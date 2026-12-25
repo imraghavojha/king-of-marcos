@@ -1,6 +1,13 @@
 state: working
 step: cloud/next (f5a71067) merged; first the two bars above the count (missions 2 and 7), as a commit of their own for the noon trial; then the bodies in fear of mission 1's run
 ## Take over
+**d4d79cfd, for the noon trial: missions 2 and 7.** One commit that can go in by itself. cloud/next (f5a71067) is merged below it.
+- Files: `src/client/stage/shock.ts`, `src/client/stage/folk/mind.ts`, `src/client/stage/missions/02.ts` (two lines), `src/client/stage/missions/07.ts` (two lines), `tests/stage/shock.test.ts`, `docs/handoff/residents/probe.mjs`.
+- Mission 2, act `stall`: Walt and the four others who push the dead car walked behind it with their arms hanging, and a bang moved their eyes only. Now their hands are on the car while it rolls (the two at the sides are turned to the door posts), and at a bang or a death they go down behind it with the arms over the head for 1.2 to 2 seconds, walking on, and then push again. **People who show nothing: 0 % of 56, before 21 %** (one try, seeds 1 to 3, all of mission 2).
+- Mission 7: the angler ducked on his chair with both arms over his head while his rod stayed in the air. He holds it with both hands, so he moves head and eyes only, like everybody whose hands are full. The chair never fell. The gauge no longer counts such a fright as `chairFrights`.
+- Proof: shock 16 of 16 (one new test), people, people-in-mission and witness 34 of 34, types clean. The pose is checked from the joints; nobody has seen it in a picture.
+
+Already in cloud/next, for the record:
 **c4388bd7.** cloud/next (fcee624e) is merged into it, so these files can be taken as they are. cloud/next has 02c17248; these came after it:
 1. **The roommate at the open fridge, mission 1** (commit c4388bd7): `src/client/stage/roommate.ts` (new), `src/client/stage/missions/01.ts` (one import, one call), `src/client/stage/people.ts`, `tests/stage/roommate.test.ts` (new). He has a mug in his hand. When the dogs bark he turns to the window, says his line half turned, drinks three seconds later, looks out again, turns back to the fridge, and so on: never more than 2.6 s without something. At the horn he drops the mug. His place and his words are untouched. He cannot shut the door: fridge and door are one fixed piece of the building.
 2. **Two who leave at the same moment wait for each other** (5d6373b9): `src/client/stage/shock.ts`, `tests/stage/shock.test.ts`. In the test 298 of 13891 steps led through somebody, now 0.
