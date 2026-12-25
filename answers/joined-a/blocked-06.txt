@@ -1,0 +1,42 @@
+
+06-home-court, 3 games
+hidden for 1.1% of 32 min on foot, longest 2.2 s behind stair (steelDeck); by held0 4 s, student 4 s, stair 3 s, held1 3 s, partition 1 s
+  1. held0 (person:coach), 2.6 s in 3 of 3 games, longest 0.9 s (9:50, seed 3), act zero: player at 573.7 -28.5 92.4, thing at 573.4 -27.1 92.5
+  2. stair (steelDeck), 2.3 s in 1 of 3 games, longest 2.2 s (5:12, seed 2), act ready: player at 597.2 -36.1 60.3, thing at 596.8 -34.9 60.6
+  3. held1 (person:NW0), 1.5 s in 3 of 3 games, longest 0.4 s (3:45, seed 1), act out: player at 599.2 -36.1 148.1, thing at 599.4 -34.6 148.7
+more than half of the picture filled by something near for 6.9 s of 32 min (1.6 s by somebody)
+  1. held0 (person:coach), 1.0 s in 3 of 3 games, longest 0.4 s, up to 79% (7:21, seed 2), act dark: player at 574.6 -29.2 91.8, thing at 573.3 -27.6 92.5
+  2. partition (woodPost), 1.0 s in 3 of 3 games, longest 0.4 s, up to 69% (7:11, seed 2), act dark: player at 573.5 -28.1 91.4, thing at 572.8 -26.6 91.2
+  3. roof (trussMetal), 0.7 s in 2 of 3 games, longest 0.4 s, up to 100% (9:52, seed 1), act roof: player at 573.1 -22.4 86.1, thing at 573.2 -21.6 86.2
+within 25 m of an explosion or a killing: 188 times somebody, of whom 16% run, 63% duck, 16% only face it, 5% do nothing for 2 s
+  3 of 25 do nothing at the killing at 601 -36 92 (1:56, seed 1), act pens: held7 (person:SE0), pose wait, 22 m away
+  3 of 40 do nothing at the killing at 600 -36 150 (3:41, seed 1), act out: student (person:student), pose wait, 13 m away
+  1 of 7 do nothing at the killing at 602 -36 71 (1:58, seed 1), act pens: held7 (person:SE0), pose wait, 24 m away
+within 12 m of a death, an explosion or something falling, in sight of it, and no turn, step, word or crouch in 2 s: 1% of 164 (soldiers 5% of 41, people 0% of 123; 2 of them faced it already). Holding on purpose: 4 of 14
+  2 of 2 at the falling at 609 -30 85 (7:39, seed 3), act board: levy, manAtArms; nearest 6 m, run
+act       minutes   close  between  about   (seconds)
+yard          1.9     0.0      0.2      0
+         between: levy for 0.1 s, up to 5% of the picture, worst at 0:15 of the game (seed 1), player at 634 -36 111
+doors         1.5     0.0      0.0      0
+keys          1.5     0.0      0.0      0
+pens          3.0     0.0      0.9      0
+         between: held1 (person:NW0) for 0.2 s, up to 23% of the picture, worst at 2:07 of the game (seed 2), player at 598 -36 76
+out           3.6     1.1      6.0      0
+         close: student (person:student) for 0.2 s, up to 100% of the picture, worst at 4:01 of the game (seed 1), player at 597 -36 150
+         between: held4 (person:janitor) for 1.4 s, up to 26% of the picture, worst at 4:00 of the game (seed 1), player at 597 -36 150
+missing       3.8     0.1      2.3      0
+         close: student (person:student) for 0.1 s, up to 28% of the picture, worst at 4:03 of the game (seed 1), player at 597 -36 152
+         between: student (person:student) for 0.2 s, up to 28% of the picture, worst at 4:03 of the game (seed 1), player at 597 -36 152
+ready         3.6     0.1      0.3      0
+         close: student (person:student) for 0.1 s, up to 39% of the picture, worst at 5:17 of the game (seed 1), player at 600 -36 102
+         between: student (person:student) for 0.2 s, up to 11% of the picture, worst at 4:21 of the game (seed 2), player at 600 -36 103
+board         4.5     0.0      0.0      0
+dark          3.8     1.6      2.1     13
+         close: held0 (person:coach) for 0.6 s, up to 81% of the picture, worst at 7:21 of the game (seed 2), player at 575 -29 92
+         between: held0 (person:coach) for 0.3 s, up to 54% of the picture, worst at 7:27 of the game (seed 2), player at 574 -29 92
+         about: 13 s from 6:46 of the game (seed 2), at 578 -31 88
+zero          1.3     0.4      1.1      0
+         close: held0 (person:coach) for 0.2 s, up to 68% of the picture, worst at 9:12 of the game (seed 1), player at 574 -29 92
+         between: student (person:student) for 0.3 s, up to 21% of the picture, worst at 10:11 of the game (seed 3), player at 605 -36 84
+roof          2.2     0.0      0.0      0
+star          1.5     0.0      0.0      0

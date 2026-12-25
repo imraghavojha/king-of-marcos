@@ -1,0 +1,36 @@
+
+16-first-day, 3 games
+hidden for 1.2% of 33 min on foot, longest 3.3 s behind cook (friend/cook); by cook 5 s, prisoner 4 s, roommate 2 s, rail 2 s, neighbour 2 s
+  1. cook (friend/cook), 4.5 s in 2 of 3 games, longest 3.3 s (10:50, seed 1), act king: player at -12.0 23.4 -9.8, thing at -14.1 25.0 -9.9
+  2. prisoner (life/receipts/man0), 1.9 s in 3 of 3 games, longest 1.1 s (7:47, seed 2), act king: player at -20.1 0.1 -8.9, thing at -20.5 1.4 -8.5
+  3. rail (railing), 1.3 s in 3 of 3 games, longest 0.4 s (1:32, seed 1), act wall: player at -323.2 -6.3 40.9, thing at -323.2 -5.1 41.7
+more than half of the picture filled by something near for 19.0 s of 34 min (2.0 s by somebody)
+  1. roof (trussShingle), 6.3 s in 3 of 3 games, longest 5.4 s, up to 100% (11:01, seed 3), act king: player at 10.9 21.4 -13.1, thing at 11.0 23.1 -13.2
+  2. partition (drywall), 1.9 s in 2 of 3 games, longest 0.6 s, up to 83% (11:39, seed 3), act king: player at 9.5 0.0 -12.9, thing at 10.4 1.8 -15.0
+  3. wall (brick), 1.8 s in 3 of 3 games, longest 0.8 s, up to 77% (9:29, seed 1), act king: player at -27.7 0.0 -7.6, thing at -28.4 1.7 -5.7
+within 25 m of an explosion or a killing: 467 times somebody, of whom 16% run, 50% duck, 23% only face it, 12% do nothing for 2 s. Head and eyes only, on purpose: 33 more
+  10 of 23 do nothing at the killing at -330 -5 42 (2:05, seed 1), act wall: neighbour (friend/forward), pose wait, 15 m away
+  9 of 41 do nothing at the killing at -236 -10 23 (5:31, seed 1), act quad: owner (friend/player1), pose wait, 18 m away
+  7 of 18 do nothing at the killing at -266 -10 17 (5:19, seed 1), act quad: cook (friend/cook), pose wait, 15 m away
+within 12 m of a death, an explosion or something falling, in sight of it, and no turn, step, word or crouch in 2 s: 9% of 732 (soldiers 14% of 463, people 0% of 269; 26 of them faced it already). Holding on purpose: 235 of 486. Head and eyes only, on purpose: 34 more
+  11 of 13 at the explosion at -304 -7 39 (0:38, seed 2), act wall: manAtArms, levy, spearman; nearest 5 m, run
+  9 of 12 at the death at -289 -9 34 (2:18, seed 2), act wall: 2 spearman, 2 manAtArms, 2 levy; nearest 7 m, walk
+  7 of 23 at the death at -316 -7 47 (1:53, seed 1), act wall: levy, spearman; nearest 11 m, run
+act      minutes   close  between  about   (seconds)
+wall        11.3     0.6      1.8      0
+        close: prisoner (friend/guard) for 0.2 s, up to 88% of the picture, worst at 2:51 of the game (seed 2), player at -320 -6 40
+        between: prisoner (friend/guard) for 0.5 s, up to 9% of the picture, worst at 2:49 of the game (seed 2), player at -321 -6 40
+breach       5.1     1.2      2.3      0
+        close: prisoner (ours/10) for 0.5 s, up to 85% of the picture, worst at 4:04 of the game (seed 2), player at -315 -7 43
+        between: prisoner (ours/10) for 0.4 s, up to 85% of the picture, worst at 4:04 of the game (seed 2), player at -315 -7 43
+quad         8.1     0.3      0.5      0
+        close: roommate (friend/binder) for 0.3 s, up to 100% of the picture, worst at 6:02 of the game (seed 1), player at -242 -10 20
+        between: roommate (friend/binder) for 0.2 s, up to 100% of the picture, worst at 6:02 of the game (seed 1), player at -242 -10 20
+hill         2.3     0.0      0.0      0
+king         7.0     1.0     10.1     66
+        close: neighbour (friend/forward) for 0.2 s, up to 65% of the picture, worst at 10:59 of the game (seed 1), player at -18 22 -8
+        between: cook (friend/cook) for 3.3 s, up to 8% of the picture, worst at 10:51 of the game (seed 1), player at -12 23 -10
+        about: 29 s from 8:21 of the game (seed 2), at 10 0 -12
+class        1.3     0.3      1.2      0
+        close: student (walker3) for 0.2 s, up to 59% of the picture, worst at 10:15 of the game (seed 2), player at -8 5 -9
+        between: student (late) for 0.5 s, up to 7% of the picture, worst at 10:45 of the game (seed 2), player at -16 5 -12

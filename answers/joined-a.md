@@ -1,6 +1,6 @@
 # joined-a (tester-k)
 
-**Does anything speak against playing this build tomorrow at noon Central? No game crashed and all 30 whole games finished, but by the bars yes: 12 times the lab's player stood still for two minutes and had to be put at the goal (14: 6 times, 07: 4, 13: 2), and the big-moment steps 06 `shuts`, 16 `turns` and 14 `in` are outside the bar. Whether that stops people from playing is for the authors; I cannot see it from a count.**
+**Does anything speak against playing this build tomorrow at noon Central? No game crashed and all 30 whole games finished, but by the bars yes: 12 times the lab's player stood still for two minutes and had to be put at the goal (14: 6 times, 07: 4, 13: 2), the big-moment steps 06 `shuts`, 16 `turns` and 14 `in` are outside the bar, and a stranger did not find 14 `store` alone in 1 of 3. Whether that stops people from playing is for the authors; I cannot see it from a count.**
 
 Commit c1bee71e, clean worktree. Pack: core and meshes from release cloud-inputs-1224-1715 (other parts from 1223-1917, 1224-0802, -1021, -1145, as tools/cloud/inputs.json names them). sha256 of assets/built/city/buildings/index.json: 6c0f61d8. Seeds 1, 2, 3. One count at a time on 4 processors. Raw lines: answers/joined-a/.
 
@@ -39,6 +39,30 @@ Commit c1bee71e, clean worktree. Pack: core and meshes from release cloud-inputs
 All 30 games finished, none crashed. A game with "put at the goal" was finished only after help, and its downs and minutes say little. With three games a row, a downs number can truly be half to twice as much.
 
 16 `wall`: near alone 67 %, four 69 % (bar about 60 or more: ok); longest quiet alone 12 s at 1:44 seed 3 OUTSIDE (bar 10), four 9 s at 0:13 seed 1 ok; downs in 10 min alone 5.3, four 2.6. `king` length not judged.
+
+## Part 3: blocked (--seeds 3)
+Bar (page): no turn, step, word or crouch within 12 m of a death below 15 %, soldiers and people apart. The rest has no bar.
+| Mission | soldiers | people | hidden | picture more than half filled | Result |
+|---|---|---|---|---|---|
+| 16 | 14 % of 463 | 0 % of 269 | 1.2 % of 33 min | 19.0 s of 34 min | ok (soldiers 1 point under) |
+| 06 | 5 % of 41 | 0 % of 123 | 1.1 % of 32 min | 6.9 s of 32 min | ok |
+| 13 | 9 % of 166 | 1 % of 251 | 0.7 % of 25 min | 5.4 s of 27 min | ok |
+
+Three worst places (no bar):
+- 16 hidden: cook 10:50 seed 1 act king (3.3 s); prisoner 7:47 seed 2 king (1.1 s); rail 1:32 seed 1 wall (0.4 s). Filled: roof 11:01 seed 3 king (5.4 s); partition 11:39 seed 3 king; brick wall 9:29 seed 1 king. Table: king has 10.1 s between, 66 s of the player with nothing to do (29 s from 8:21, seed 2).
+- 06 hidden: held0 (coach) 9:50 seed 3 zero; stair 5:12 seed 2 ready (2.2 s); held1 3:45 seed 1 out. Filled: held0 7:21 seed 2 dark; wood post 7:11 seed 2 dark; metal roof 9:52 seed 1 roof. 13 s nothing to do in dark from 6:46 seed 2.
+- 13 hidden: floor 6:09 seed 1 tower; student (lee) 6:28 seed 2 tower; stair 0:29 seed 1 rain. Filled: ground 1:00 seed 2 queue; floor 6:25 seed 2 tower; floor 0:54 seed 2 queue.
+
+## Part 4: strangers (--who stranger --seeds 3 --budget 1500)
+| Mission, act | found alone | where he stands when lost | Result |
+|---|---|---|---|
+| 13 `rain` | 3/3 (1:34, 2:45, 1:28) | - | ok |
+| 13 `tower` | 0/3 | (-579, 14, -62), 7:10, stranger 3, 66 m to go; followed lights fieldFire, garage, head; upa and upb did not draw him | no bar |
+| 14 `store` | 2/3, seed 3 not alone (7:55) | (-807, 11, 162), 18:15, stranger 3, 94 m to go | OUTSIDE |
+| 14 `gun` | 3/3 (2:57, 2:37, 2:50) | - | ok |
+| 14 `site` | 0/3 | (-805, 7, 257), 8:30, stranger 3, 66 m to go; followed stairHigh, stairLow, wayLightstair; loadWork and loadBlink did not draw him | no bar |
+
+Each mission: the stranger finished 1 of 3 games. The tool prints a place only for the first stranger lost at a spot (stranger 3 here); where seeds 1 and 2 stood in `tower` and `site` is not in the output. Also not alone: 13 `out` seed 3 (lost at (-548, 14, -48), 24:20), 14 `learned` seeds 1 and 3.
 
 ## Look at (mission, seed, time)
 - 14 alone, seed 1, 5:42 act store and 6:42 act gun; seed 2, 7:50 gun and 16:02 last; seed 3, 8:03 gun; four, seed 3, 10:05 gun: player stood two minutes, put at the goal.

@@ -1,0 +1,28 @@
+
+13-bus-loop, 3 games
+hidden for 0.7% of 25 min on foot, longest 1.0 s behind stair (slab); by student 4 s, floor 2 s, wall 1 s, stair 1 s, mechanic 1 s
+  1. floor (slab), 2.2 s in 2 of 3 games, longest 0.1 s (6:09, seed 1), act tower: player at -611.0 23.3 -47.5, thing at -611.1 24.9 -47.0
+  2. student (person:lee), 1.1 s in 2 of 3 games, longest 0.8 s (6:28, seed 2), act tower: player at -611.1 24.9 -46.1, thing at -611.3 26.1 -45.2
+  3. stair (slab), 1.0 s in 1 of 3 games, longest 1.0 s (0:29, seed 1), act rain: player at -544.2 8.8 7.9, thing at -545.3 10.2 7.4
+more than half of the picture filled by something near for 5.4 s of 27 min (0.7 s by somebody)
+  1. the ground, 1.4 s in 3 of 3 games, longest 0.4 s, up to 100% (1:00, seed 2), act queue: player at -568.5 12.6 -13.2, thing at -568.7 13.5 -13.2
+  2. floor (slab), 1.0 s in 2 of 3 games, longest 0.7 s, up to 61% (6:25, seed 2), act tower: player at -610.3 22.9 -47.1, thing at -612.6 24.6 -45.0
+  3. floor (slab), 0.5 s in 3 of 3 games, longest 0.3 s, up to 100% (0:54, seed 2), act queue: player at -569.8 12.2 -11.8, thing at -569.8 13.9 -11.6
+within 25 m of an explosion or a killing: 537 times somebody, of whom 39% run, 16% duck, 14% only face it, 31% do nothing for 2 s
+  86 of 142 do nothing at the killing at -584 14 -16 (1:32, seed 1), act queue: student (person:ballroom), pose wait, 19 m away
+  26 of 56 do nothing at the killing at -573 14 -30 (3:41, seed 1), act queue: student (ballroom1), pose wait, 18 m away
+  19 of 28 do nothing at the killing at -571 14 -22 (4:29, seed 2), act tower: student (person:jackson), pose wait, 19 m away
+within 12 m of a death, an explosion or something falling, in sight of it, and no turn, step, word or crouch in 2 s: 4% of 417 (soldiers 9% of 166, people 1% of 251; 11 of them faced it already). Holding on purpose: 10 of 20
+  4 of 4 at the death at -648 11 -82 (6:12, seed 1), act tower: pavise, crossbowman; nearest 10 m, brace, posed guard
+  4 of 8 at the death at -591 14 -25 (3:16, seed 2), act queue: manAtArms; nearest 12 m, walk
+  2 of 19 at the death at -575 14 -32 (3:31, seed 1), act queue: mechanic (driver); nearest 6 m, point
+act       minutes   close  between  about   (seconds)
+rain          2.6     0.0      0.0      0
+queue        11.0     1.3      3.7      0
+         close: student (person:jackson) for 0.4 s, up to 100% of the picture, worst at 4:13 of the game (seed 1), player at -552 17 -70
+         between: mechanic (ballroom5) for 0.5 s, up to 11% of the picture, worst at 3:02 of the game (seed 1), player at -581 14 -37
+tower         6.2     0.5      1.7      0
+         close: roommate (ballroom6) for 0.4 s, up to 100% of the picture, worst at 4:36 of the game (seed 2), player at -580 14 -36
+         between: student (ballroom8) for 0.5 s, up to 26% of the picture, worst at 4:42 of the game (seed 1), player at -581 14 -36
+out           7.7     0.0      0.0      0
+counted       0.0     0.0      0.0      0

@@ -1,0 +1,17 @@
+Up to 4 games on build 184a93ea-ad8b9c61
+....
+
+14-office-hours
+player                    finished  by accident  quiet s   KB/s  step ms   broken rules
+control                   1 of 1                       2     13      5.8   
+stranger                  1 of 3                       0      0      0.0   1 2
+stranger 2: found the way in 5 of 6 acts. site NOT alone (11:32), forge alone (1:03), store alone (3:39), gun alone (2:37), learned alone (2:32), last alone (0:01)
+stranger 1: found the way in 3 of 5 acts. site NOT alone (14:13), forge alone (0:54), store alone (4:41), gun alone (2:57), learned NOT alone (2:15)
+stranger 3: found the way in 2 of 5 acts. site NOT alone (9:34), forge alone (2:15), store NOT alone (7:55), gun alone (2:50), learned NOT alone (2:26)
+within 25 m of an explosion or a killing: 15 times somebody, of whom 40% run, 33% duck, 7% only face it, 20% do nothing for 2 s
+  2 of 2 do nothing at the killing at -704 15 77 (4:17, control 1), act gun: student (person:classmate), pose wait, 24 m away
+  1 of 2 do nothing at the killing at -692 5 194 (2:54, control 1), act store: student (person:classmate), pose wait, 15 m away
+  1  stranger lost       site                        3 games   3 strangers got lost here. The first: 243 s, most of them with enemies about, without getting nearer, still 66 m to go. Followed light "stairHigh" 38x, light "stairLow" 36x, light "wayLightstair" 27x. At the goal there is light "loadWork" and light "loadBlink", but it did not draw him   (-805, 7, 257) 8:30 stranger 3
+  2  stranger lost       store                       1 games   81 s without getting nearer, still 94 m to go. Followed light "wayLightstore" 77x, light "storeOut" 16x, light "wayLowfire" 4x. At the goal there is light "wayLightstore" and light "storeIn", but it did not draw him   (-807, 11, 162) 18:15 stranger 3
+
+4 games, 77 minutes of play in 101 s (275 s of computing). Lists: content/missions/<mission>/LAB.md
