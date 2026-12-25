@@ -8,6 +8,7 @@ import { levelFor } from '../../tools/lab/level.ts';
 import { seeker } from '../../tools/lab/players.ts';
 import { led } from '../../src/lab/adapter.ts';
 import { poses } from '../../src/sim/roles.ts';
+import { UNITS } from '../../src/shared/constants.ts';
 import { placeOf, things, tied } from '../../content/missions/02-toll-road/camp.ts';
 import { scenes, towelsAt, type Id } from '../../content/missions/02-toll-road/life.ts';
 import { deck, GATE, HOOK, ladders, wreckAt } from '../../content/missions/02-toll-road/places.ts';
@@ -935,7 +936,7 @@ test('the batteries: one pulls, both hoods, and with somebody at the second it t
   const took = (helps: boolean) => {
     const g = start(1, 'batteries'), c = g.runtime, p = g.s.players[0];
     c.act({ director: false });
-    const quiet = () => { for (const i of men(g, 'toll', 'rush')) c.retire(g.s.army.view.id[i]); };
+    const quiet = () => { for (const i of men(g, 'toll', 'rush', 'thieves', 'grabbers', 'claim')) c.retire(g.s.army.view.id[i]); };
     hold(g, 0.5); quiet();
     assert.ok(c.vehicle('one')!.held !== undefined && c.vehicle('two')!.held !== undefined, 'nothing to start them with');
     if (helps) {
@@ -1186,9 +1187,11 @@ test('the batteries: whoever came after them loses them in the dark, and nobody 
   hold(g, 1.5);
   assert.ok(c.counters['cart/moves'] !== undefined);
   // They come from where nobody looks, and that takes them up to twenty seconds.
-  hold(g, 25, 0, () => men(g, 'rush').length >= 3);
-  // Alone nobody comes but those one can see: three of them, on foot, and not one with a bow.
-  assert.ok(men(g, 'rush').length >= 3, `now they have heard it: ${men(g, 'rush').length}`);
+  const come = () => men(g, 'claim', 'thieves');
+  hold(g, 25, 0, () => come().length >= 3);
+  // Alone nobody comes but those one can see: on foot, and not one with a bow.
+  assert.ok(come().length >= 3, `now they have heard it: ${come().length}`);
+  assert.ok(come().every((i) => UNITS[a.view.unit[i]] !== 'crossbowman'));
   assert.equal(g.s.director.enabled, false);
   const two = start(2, 'batteries');
   hold(two, 0.5);

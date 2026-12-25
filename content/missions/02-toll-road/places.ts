@@ -141,9 +141,11 @@ export const queue: CompiledBuilding = {
 };
 
 /** Everything that burns, and how wide. The first ones are cars. */
+/** The can of the car park: beside the two cars, and not on the way to them. It stood where the cart has to go. */
+export const LOTFIRE: Vec3 = [2400.4, -28.9, -387.4];
 export const fires: Record<'line' | 'strip' | 'east', [Vec3, number][]> = {
   line: [[[wreckAt[1][0], wreckAt[1][1] + 0.9, wreckAt[1][2]], 1.7], [[wreckAt[5][0], wreckAt[5][1] + 0.9, wreckAt[5][2]], 1.5], [deck(-8.8, 31.4), 0.9], [deck(8.8, 31.4), 0.9], [deck(-27, 31.4), 0.9], [deck(-14.4, 31.4), 0.9], [deck(-4, 15.4), 0.5]],
-  strip: [[[2406.5, -28.9, -380.5], 0.8], [[2571, -31.7, -401.5], 1.1], [[2556.8, -31.6, -418.5], 0.9], [[2555.2, -31.9, -428.6], 0.7], [[2444, -30.4, -436], 0.8], [[2490.17, -26.29, -311.81], 0.7]],
+  strip: [[LOTFIRE, 0.8], [[2571, -31.7, -401.5], 1.1], [[2556.8, -31.6, -418.5], 0.9], [[2555.2, -31.9, -428.6], 0.7], [[2444, -30.4, -436], 0.8], [[2490.17, -26.29, -311.81], 0.7]],
   east: [[[2700, -31.8, -384], 0.8], [[2662, -32.1, -416.5], 0.8]],
 };
 

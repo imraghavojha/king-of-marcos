@@ -447,8 +447,8 @@ export function calledOff(c: C) {
   letGo(c);
 }
 /** The first seconds of an act in which nobody is after them any more: the sign goes dark and they are lost from sight, or two engines catch, and everybody has seen this morning what comes after that. */
-export function scatter(c: C) {
-  if (c.elapsed > 0.5 && c.elapsed < 14) letGo(c);
+export function scatter(c: C, but: readonly string[] = []) {
+  if (c.elapsed > 0.5 && c.elapsed < 14) letGo(c, Infinity, (group) => !but.includes(group));
 }
 /** The gate lies in the road. Whoever stood there to keep it shut has nothing left to do here, and does not want to be asked about it. */
 export function gateLost(c: C, still = false) {

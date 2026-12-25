@@ -16,6 +16,7 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 | `cart.ts` | The batteries: the cart, the two hoods, and Walt, who does all of it if nobody else does |
 | `fare.ts` | Be counted: the clerk, the row, the price, the receipt; how the truce ends, and what the receipt is good for at the gate |
 | `harold.ts` | Ten in the dining room, and Harold in the walk-in: asked for, knocked at, and what he says |
+| `tug.ts` | Who comes for the batteries: two at the other end of the cart, those who go for whoever has it, and one who runs off with a battery |
 | `trap.ts` | The box in the car park of the burger place: two carts, poles at the windows, a hook over the tailgate |
 | `stall.ts` | The first car dies in the opening: pushing it by hand, with a bumper, or Walt |
 | `life.ts` | Ten small things that go on without anybody. See below |
@@ -24,6 +25,7 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 | `src/client/stage/missions/02.ts`, `toll-kit.ts` | Lamps, gate, chain, loads, steam, wreck |
 | `src/client/stage/film/scenes/toll-road.ts` | `hazard` opens, `tray` closes |
 | `tests/missions/trap.test.ts` | The box: each way out of it, whoever sits still, whoever walks away, whoever comes on foot |
+| `tests/missions/tug.test.ts` | The tug-of-war and the battery under somebody's arm: pulled, won, hit, left alone, and nobody stuck |
 | `tests/missions/toll-road.test.ts` | One test for each promise, on the real road. `strip.test.ts` has the older ones on flat ground |
 
 ## What happens
@@ -47,7 +49,7 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 | `line` | driving |
 | `strip` | shut in between two carts, and out of it with the truck, on foot or by shooting; a question at the door; fetching Harold |
 | `ines` | sneaking, pretending, or a fight; then a rescue and an escape |
-| `batteries` | hauling and repairing, holding a place |
+| `batteries` | a tug-of-war for a cart, a thief with a battery, repairing while others hold the place |
 | `fare` | talking and pretending, nobody shoots |
 | `gate` | choosing a load, driving, sabotage with chain and winch |
 | `stall` | rescue, by pushing |
@@ -61,6 +63,10 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 - **In `strip` nobody new comes to somebody alone** (`'no waves'`). From two players on the director comes back once the box is open, and four players get a small wall from behind the place: they are out of the truck at once and shoot on all sides.
 - **`ines` is quiet on purpose** (`quiet: true`). Neither the director nor the street sends anybody. What was awake is called off for the first 16 s (`calledOff`). Without that, somebody with ten men behind him is asked to creep.
 - **`batteries` begins in the dark and without anybody** (`quiet`, `scatter`). Whoever came after Ines loses them there. The wheels on the gravel are what brings the next ones, or 30 s. With men beside the cart, the fight about Ines simply went on, for five minutes in two games of eight.
+- **In `batteries` they want the batteries back** (`tug.ts`). Why nobody touched anybody there before: `scatter` made everybody run in the first 14 s, also those the wheels had just called, so whoever took the cart quickly met nobody at all. The others came round the whole house and waited at the edge for their turn. And the can of fire stood where the cart has to go, and with four players it hurt more than the men did (`LOTFIRE` stands beside the cars now). Now `claim` goes straight for whoever has it, from the side nobody looks at (`behind`), the pair takes hold of the other end, and beside the cars somebody takes a battery and runs.
+- **Two of them pull nearly as hard as one man.** Alone he gains a hand's breadth a second, with a friend or with Walt he wins, and whoever of the two is hit lets go. After 45 s they have had enough in any case. With friends the pair is there before anybody has touched the cart and only looks: four hands have it at the cars in ten seconds.
+- **A plan knows straight lines only** (`by` in `tug.ts`). Round the house they run by one of the seven places in `ROUND`. Without that they looked for somebody to fight and not for a cart, and whoever stood quietly beside the cars never saw the thief.
+- **The porter with the car door is the one who gets there.** With a penitent in his place, faster and lighter, the share of time in which somebody strikes fell from 8.5 to 2 % in 16 games.
 - **After the batteries the road belongs to the drivers.** Two engines catch, whoever was around the cars lets go (`scatter`), and the director waits until somebody is near the gate or 50 s are over.
 - **When the gate falls, whoever kept it runs** (`gateLost`), only on the town side of x 2600. And in `out` nobody new comes from the streets at all, whoever walks and however many they are (`director: false`). Before, the men of three acts followed one player for minutes, and one game went down twelve times there.
 - **In `out` the marker goes through the open gate first** (`stretch`). What they built beside it still stands. Straight at the ramp, a car pushed against that for four minutes.
