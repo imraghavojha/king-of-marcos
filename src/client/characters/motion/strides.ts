@@ -44,7 +44,7 @@ const TRAILS = [0.36, 0.45];
 /** Metres between his feet, seen from in front, that a step to the side is wide at most. */
 const WIDEST = 0.9;
 /** Metres each foot of somebody who brakes stands further out than in the run, until he stands: 25 cm between them (GTA V, gta5-moves 180.25 to 180.6 s). */
-const APARTS = 0.06;
+const APARTS = 0.095;
 /** Metres of the last long step of somebody who brakes. */
 const BRAKES = 0.76;
 /** Seconds a first step takes at most, once the shoe has come past the other one. */

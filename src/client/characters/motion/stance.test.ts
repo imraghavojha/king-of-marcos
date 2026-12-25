@@ -34,11 +34,11 @@ test('he sets off and the rifle stays under his ribs while his body goes down in
   const low = Math.min(...start.slice(0, 9).map((s) => s.head)), sinks = (stood - low) / stood; assert.ok(sinks > 0.045 && sinks < 0.11, `his head goes down by ${(sinks * 100).toFixed(1)} %`);
   assert.ok(Math.max(...start.slice(0, 12).map((s) => s.fore)) > 10, 'the chest goes ahead');
 });
-test('a sprint ends in one long braking step, and he does not stay down in it', clips, () => {
+test('a sprint ends in one long braking step, and he comes up from it when he stands', clips, () => {
   const r = of(course(), 'sprint stops'), stand = r.findIndex((s) => s.v < 0.05), on = r.slice(stand);
   const step = Math.max(...r.slice(0, stand).filter((s) => s.v > 1 && (s.down[0] || s.down[1])).map((s) => Math.abs(s.along))); assert.ok(step > 0.5 && step < 0.9, `${cm(step)} cm`);
   const a = on[0], z = on.find((s) => s.t > a.t + 0.4)!; assert.ok(Math.abs(a.along) > 0.2 && a.across > 0.12, `he stands ${cm(a.along)} and ${cm(a.across)} cm apart`); assert.ok(Math.hypot(a.along - z.along, a.across - z.across) < 0.05, 'and leaves his feet there');
-  assert.ok(Math.min(...r.slice(0, stand).map((s) => s.hips)) < 0.78, 'the hips go down while he brakes'); const up = on.find((s) => s.hips > 0.86)!; assert.ok(up.t - a.t <= 0.14, `tall ${(up.t - a.t).toFixed(2)} s after he stands; 0.27 in walk-11`);
+  assert.ok(Math.min(...r.slice(0, stand).map((s) => s.hips)) < 0.78, 'the hips go down while he brakes'); const up = on.find((s) => s.hips > 0.86)!; /* Critic ten: he holds the lowest point, where walk-13 came up within a tenth of a second. */ assert.ok(up.t - a.t > 0.12 && up.t - a.t <= 0.3, `tall ${(up.t - a.t).toFixed(2)} s after he stands; 0.27 in walk-11, 0.1 in walk-13`);
 });
 test('he runs down a stair with the arms of a run and not with those of a walk', clips, () => {
   const r = of(course(), 'stairs').filter((x) => x.t > 57.2 && x.t < 58.3); for (const k of [0, 1] as const) { const bent = mean(r.map((x) => x.elbows[k])); assert.ok(bent > 60 && bent < 108, `elbow bent ${bent.toFixed(0)} degrees; 52 and 50 with the arms of the walk down, about 80 without the pump of walk-13`); }
