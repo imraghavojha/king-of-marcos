@@ -276,10 +276,12 @@ export const quietHours: Score = (f) => {
     // The shutter goes up, and the light of a staircase falls out under it.
     const lift = since('quiet', 2.5, 2.4);
     if (lift > 0 || act > 1) f.light('hallLight', front4(-3.4, -2.2, 0.7 + 1.5 * (act > 1 ? 1 : lift)), 3000 * (act > 1 ? 1 : lift), 20, 0xffc27a);
-    if (wing > 0) {
-      f.put('wingFireA', 'blaze', court(-5.4, -11.6, 8.4), { size: 6 * wing });
-      f.put('wingFireB', 'blaze', court(4.2, -11.6, 5.2), { size: 7 * wing });
-      f.light('wingGlow', court(-1, -21, 7.5), 42000 * wing * flicker(4), 78, 0xffaa4b, 170);
+    // Two rooms burn behind the wing's wall. The flames are wider than the rooms are deep and would come through it: they show once it has torn off.
+    const torn = since('wing', 5.8, 1.4);
+    if (torn > 0) {
+      f.put('wingFireA', 'blaze', court(-5.4, -11.6, 8.4), { size: 6 * torn });
+      f.put('wingFireB', 'blaze', court(4.2, -11.6, 5.2), { size: 7 * torn });
+      f.light('wingGlow', court(-1, -21, 7.5), 42000 * torn * flicker(4), 78, 0xffaa4b, 170);
     }
   }
 
