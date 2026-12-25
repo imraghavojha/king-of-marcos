@@ -123,3 +123,11 @@ test('a car that is hit bends on the side the blow came from, and nobody bends f
   assert.equal(dents(hit).length, 1); assert.ok(dents(hit)[0][0] > 0.6, `on its right side: ${dents(hit)[0]}`); assert.equal(dents(hits).length, 1); assert.ok(dents(hits)[0][1] < -1.5, `on its nose: ${dents(hits)[0]}`);
   hits.position.set(60, 0, 0); hit.velocity.set(-2, 0, 0); hits.velocity.set(-4, 0, 0); impacts.update(1 / 60, () => 0); assert.equal(dents(hit).length + dents(hits).length, 2);
 });
+test('out of a bend the body swings back once and is quiet, it does not rock on like a boat', { skip: !built }, () => {
+  for (const kind of KINDS) {
+    const after: number[] = []; let most = 0;
+    look(kind, 50, (l) => (l.t > 6 ? null : keys({ moveY: l.kmh < 50 ? 0.6 : 0, moveX: l.t > 1 && l.t < 3 ? 1 : 0 })), (l) => { if (l.t > 3.05) after.push(l.roll); else most = Math.max(most, l.roll); });
+    const back = Math.min(...after), again = Math.max(...after.slice(after.indexOf(back)));
+    assert.ok(most > 4, `${kind} leans ${most.toFixed(1)}`); assert.ok(back < -0.3 && back > -1.5, `${kind} swings back ${back.toFixed(2)}`); assert.ok(again < 0.3, `${kind} and again ${again.toFixed(2)}`);
+  }
+});
