@@ -3,7 +3,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { launch } from '../../../src/sim/combat.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, busWay, groups, ids, type GroupId } from './places.ts';
+import { aloft, areas, busWay, groups, ids, type GroupId } from './places.ts';
 import { lines } from './lines.ts';
 import { other } from './turn.ts';
 
@@ -247,8 +247,6 @@ export function upstairs(c: C, to: Vec3): Vec3 {
   n['deck/up'] = k;
   return STAIR[k] ?? to;
 }
-/** On the garage, above the ground, and on his own feet. */
-const aloft = (p: C['players'][number]) => p.health > 0 && p.vehicle === null && p.position[1] > 15.6 && p.position[0] < -598 && p.position[0] > -660 && p.position[2] < 6 && p.position[2] > -62;
 /** Whoever still has to come down. Lying down he does not walk anywhere, and a friend finds him by his own mark. */
 export const above = (c: C) => c.players.filter((p) => aloft(p) && p.stance !== 'downed');
 /**

@@ -469,3 +469,16 @@ test('the stage draws each of them where the simulation has them, nothing twice,
   looks();
   assert.ok(most < 110, `${most} things`);
 });
+test('whoever is left on the garage without a bus sees one light after the other down its stair, and what he has passed is dark', async () => {
+  const { Timeline } = await import('../../src/client/stage/score.ts'), { busLoop } = await import('../../src/client/stage/missions/13.ts');
+  const g = start(1, 'out'), time = new Timeline(), p = g.s.players[0];
+  const lit = (at: Vec3) => { p.position = [...at]; p.velocity = [0, 0, 0]; p.health = 100; const f = time.read(g.mission, structuredClone(g.tick().snapshot), g.events); busLoop(f); return f.notes.filter((n) => /^(roof\d|down\d+fire)$/.test(n.key) && (n.cd ?? 0) > 100).map((n) => ({ key: n.key, at: [...n.position] as Vec3 })); };
+  const seen = (at: Vec3) => lit(at).filter((n) => !g.world.covered(at[0], at[1] + 1.5, at[2], n.at[0], n.at[1] + 0.2, n.at[2])).map((n) => n.key);
+  // The torn wall, the roof, before the door, and then from corner to corner.
+  for (const [at, next] of [
+    [[-611.7, 24.9, -44.7], 'roof2'], [[-610.5, 24.9, -19], 'roof2'], [[-612.5, 24.9, -11], 'down0fire'], [[-606, 23.1, -2.6], 'down1fire'], [[-610.3, 21.3, -5.6], 'down2fire'],
+    [[-609.9, 21.3, -7], 'down3fire'], [[-606, 19.5, -2.6], 'down4fire'], [[-610.3, 17.7, -5.6], 'down5fire'], [[-609.9, 17.7, -7], 'down6fire'], [[-606, 15.9, -2.6], 'down7fire'],
+  ] as [Vec3, string][]) assert.ok(seen(at).includes(next), `${next} from ${at}: ${seen(at)}`);
+  assert.deepEqual(lit([-610.3, 17.7, -5.6]).map((n) => n.key).filter((k) => /^(roof.|down[0-3]fire)$/.test(k)), [], 'nothing above him draws him back');
+  assert.deepEqual(lit([-596, 13.9, -40]), [], 'and nothing is lit up there for whoever is down');
+});

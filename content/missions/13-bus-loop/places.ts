@@ -132,3 +132,5 @@ export const structures: CompiledBuilding[] = [
   { id: 130002, name: 'Stair railing', hero: false, enterable: false, min: [-610, 13, -7], max: [-605, 27, -2], panels: railing },
   { id: 130001, name: 'Back pavement', hero: false, enterable: false, min: [-574, 13, -44], max: [-533, 15, -6], panels: [...pavement(-565.4, 14.02, -14.6, 5.4, 3), ...pavement(-545.9, 13.68, -29.9, 5.6, 5)] },
 ];
+/** On the garage, above the ground, and on his own feet. */
+export const aloft = (p: { health: number; vehicle: number | null; position: Vec3 }) => p.health > 0 && p.vehicle === null && p.position[1] > 15.6 && p.position[0] < -598 && p.position[0] > -660 && p.position[2] < 6 && p.position[2] > -62;
