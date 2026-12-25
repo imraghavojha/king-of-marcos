@@ -1,0 +1,32 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+11.4 min in 161 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **09-top-down** | **all** | **54** | 383 | 48 | 646 | 2 | 1, 11 min |
+| 09 | soldiers above the floor | 29 | 204 | 15 | 151 | | |
+| 09 | people of the stage jumps | 7 | 14 | 0 | 0 | | |
+| 09 | soldiers appears in sight | 4 | 4 | 0 | 0 | | |
+| 09 | soldiers in a wall, house or prop | 3 | 35 | 2 | 22 | | |
+| 09 | people of the stage above the floor | 2 | 15 | 4 | 16 | | |
+| 09 | people of the stage in another body | 2 | 3 | 0 | 1 | | |
+| 09 | people of the stage appears in sight | 2 | 2 | 0 | 0 | | |
+| 09 | players in a wall, house or prop | 2 | 2 | 0 | 0 | | |
+| 09 | people of the stage in the floor | 1 | 3 | 0 | 0 | | |
+| 09 | people of the stage in a wall, house or prop | 1 | 1 | 1 | 1 | | |
+| 09 | soldiers vanishes in sight | 1 | 1 | 0 | 0 | | |
+| 09 | soldiers turns at once | 0 | 0 | 26 | 450 | | |
+| 09 | soldiers jumps | 0 | 96 | 0 | 0 | | |
+| 09 | soldiers in the floor | 0 | 3 | 0 | 2 | | |
+| 09 | soldiers in another body | 0 | 0 | 0 | 3 | | |
+
+### 09-top-down
+1. **ranks/levy** above the floor, act cloth: 67 cases, 49 severe, 25 of them in sight, in 1 of 1 games. 0.17 m above it for 27.7 s, 52.5 m from a player at 4:56 (step 8881), alone, seed 1. At 117.5 -35.3 119.9.
+2. **ranks/spearman** in a wall, house or prop, act lean: 6 cases, 3 severe, 3 of them in sight, in 1 of 1 games. In parked car 1190, 0.27 m for 101.5 s, 44.3 m from a player at 4:56 (step 8883), alone, seed 1. At 120.3 -35.3 109.6.
+3. **ranks/sergeant** above the floor, act cloth: 4 cases, 4 severe, 2 of them in sight, in 1 of 1 games. 0.23 m above it for 17.2 s, 53.7 m from a player at 5:17 (step 9523), alone, seed 1. At 115.1 -35.3 118.2.
+4. **ranks/levy** above the floor, act lean: 36 cases, 28 severe, 1 of them in sight, in 1 of 1 games. 0.27 m above it for 6.6 s, 58.1 m from a player at 4:07 (step 7412), alone, seed 1. At 118.1 -35.3 119.2.
+5. **ranks/levy** above the floor, act ward: 38 cases, 29 severe, 0 of them in sight, in 1 of 1 games. 0.17 m above it for 36.1 s, 52.6 m from a player at 7:57 (step 14331), alone, seed 1. At 114.3 -35.3 117.6.
+6. **ranks/levy** above the floor, act roof: 39 cases, 28 severe, 0 of them in sight, in 1 of 1 games. 0.17 m above it for 13.1 s, 53.1 m from a player at 0:13 (step 393), alone, seed 1. At 116.1 -35.3 120.2.
+7. **ranks/spearman** above the floor, act lean: 10 cases, 0 severe, 0 of them in sight, in 1 of 1 games. 0.06 m above it for 102.4 s, 43.1 m from a player at 4:56 (step 8884), alone, seed 1. At 123.2 -35.3 110.5.
+8. **somebody of the stage person:mason (wait)** above the floor, act drive: 5 cases, 5 severe, 1 of them in sight, in 1 of 1 games. 10.98 m above it for 53.4 s, 30.5 m from a player at 9:39 (step 17394), alone, seed 1. At 136.5 -7.4 62.5.
+9. **climbers/climber** above the floor, act cloth: 2 cases, 2 severe, 1 of them in sight, in 1 of 1 games. 10.96 m above it for 8.7 s, 2.6 m from a player at 4:43 (step 8491), alone, seed 1. At 128.9 -7.4 58.7. Moved by `content/missions/09-top-down/people.ts:71 < content/missions/09-top-down/index.ts:27 < src/sim/acts.ts:313; content/missions/09-top-down/people.ts:73 < content/missions/09-top-down/index.ts:27 < src/sim/acts.ts:313`
+10. **somebody of the stage guard (wait)** in the floor, act drive: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In the floor, 0.34 m for 13.9 s, 4.2 m from a player at 11:05 (step 19953), alone, seed 1. At 110.8 -35.8 142.2.
