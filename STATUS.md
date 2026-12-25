@@ -1,5 +1,5 @@
-state: ready
-step: the two red tests for Friday's evening build are green: way-14 (98c9e26d) and command (336b2d0b). The blow count (order 2) was stopped by hand and waits
+state: working
+step: order 2, one count for all close blows. The command test is done and pushed: 336b2d0b (`runFrom()` in army.ts, not front.ts or drive.ts, see below)
 
 ## The balance counts and the men who fall
 **A man who runs away can be thrown off any edge, not only this one. But that is older than the balance step, and is the same with and without it, so the counts need not be done again because of it.**
