@@ -52,7 +52,23 @@ const heads: Panel[] = [0, 2].flatMap((n) => {
   const f = FLIGHTS[n], g = FLIGHTS[n + 1], s = Math.sin(f.yaw), c = Math.cos(f.yaw), far = Math.hypot(g.x - f.x, g.z - f.z), [x, z] = [(g.x - f.x) / far, (g.z - f.z) / far];
   return [2.63, 3.23, 3.83].map((t): Panel => ({ kind: 'rail', surface: 'metal', build: 'railing', storey: 0, center: [f.x + s * (RUN + 0.06) + x * t, ROOF + 0.52, f.z + c * (RUN + 0.06) + z * t], half: [0.3, 0.52, 0.035], yaw: f.yaw, pitch: 0, health: 300, mass: 30, need: 0, supports: [], outline: null, opening: null }));
 });
-export const handrails: CompiledBuilding = { id: 150010, name: 'Handrails in Blanco Hall', hero: false, enterable: false, min: [-1346, 16, 221], max: [-1269, 34, 274], panels: [...rails, ...heads] };
+/**
+ * A grille from the rail to the ceiling, where nothing lies overhead: beside the last two flights, and across the well at the landing between
+ * them and at the top. Further down the flight above is in the way. Here a jump beside the rail became a climb over it, and he fell fourteen metres.
+ */
+const CEILING = 34.55;
+const bars = (x: number, z: number, y: number, wide: number, yaw: number, from: number): Panel[] => [0, 1, 2].filter((n) => n >= from && y + n * 1.04 + 1.04 < CEILING + 0.4).map((n): Panel => {
+  const top = Math.min(CEILING, y + n * 1.04 + 1.04), low = y + n * 1.04;
+  return { kind: 'rail', surface: 'metal', build: 'railing', storey: 0, center: [x, (top + low) / 2, z], half: [wide, (top - low) / 2, 0.035], yaw, pitch: 0, health: 900, mass: 30, need: 0, supports: [], outline: null, opening: null };
+});
+const grille: Panel[] = FLIGHTS.flatMap((f, n) => {
+  const s = Math.sin(f.yaw), c = Math.cos(f.yaw), [x, , z] = WELLS[n >> 1], over = Math.sign((x - f.x) * c - (z - f.z) * s), y = f.y + 4 * STOREY;
+  const beside = [-0.75, -0.25, 0.25, 0.75].flatMap((t) => { const a = t * RUN; return bars(f.x + s * a + c * over * 0.87, f.z + c * a - s * over * 0.87, y + a * RISE + 0.1, RUN / 4, f.yaw + Math.PI / 2, 1); });
+  // Where this flight ends, across the well to the other one.
+  const g = FLIGHTS[n ^ 1], wide = Math.abs((g.x - f.x) * c - (g.z - f.z) * s) - 1.74, end = RUN + 0.06, b = over * (0.87 + wide / 2);
+  return [...beside, ...bars(f.x + s * end + c * b, f.z + c * end - s * b, y + RUN * RISE, wide / 2, f.yaw, 0)];
+});
+export const handrails: CompiledBuilding = { id: 150010, name: 'Handrails in Blanco Hall', hero: false, enterable: false, min: [-1346, 16, 221], max: [-1269, 34, 274], panels: [...rails, ...heads, ...grille] };
 
 // ---- What moves
 const WIDE = 1.1, TALL = 1.9, DEEP = 0.46;
