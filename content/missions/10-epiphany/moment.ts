@@ -1,3 +1,4 @@
+import { contactPlayer } from '../../../src/sim/body.ts';
 import { leaf } from './door.ts';
 import { Course, toLocal, toWorld, type CourseDef, type Key, type Piece } from '../../../src/shared/course.ts';
 import { newMotion } from '../../../src/shared/movement.ts';
@@ -7,11 +8,13 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { atHisPlace, mode, who } from './captain.ts';
 import { stairs, toHers } from './houses.ts';
 import { lines } from './lines.ts';
+import { along as upon, edges as lips, FOOT, GOES, JOLT, LATE, lines as ways, LONG, lost, name, onMast, PART, PARTS, pieces as lengths, RESTS, SIDE, SINKS, SLAM, tip } from './mast.ts';
 import { DOME } from './places.ts';
+import { yard } from './yard.ts';
 import { ALONG, aside, drop, fallen, FLOOR, HUNG, LANDS, pieces as ringPieces, planks, RADIUS, WIDE } from './ring.ts';
 import { brought, flat, say, stopped } from './trial.ts';
 
-// The big moment. docs/SETPIECES.md says what it is for, PLAN.md where it sits in the evening.
+// The big moment, and mast.ts is the steel of it. docs/SETPIECES.md says what it is for, PLAN.md where it sits in the evening.
 //
 // An old radio mast stands on the roof of the saloon and carries the Square's Christmas star. She lights it. The Guild was
 // told to shoot at light: a burning stone takes the mast's feet away, it falls across the street, and the star goes into
@@ -22,68 +25,13 @@ import { brought, flat, say, stopped } from './trial.ts';
 type C = MissionContext;
 const sub = (a: Vec3, b: Vec3) => a.map((v, n) => v - b[n]) as Vec3;
 
-/** Foot of the mast, and where its tip comes to lie: in front of the drum, over the pediment. */
-export const FOOT: Vec3 = [-180.3, -16.9, 662];
-const TIP: Vec3 = [-180.3, -8.55, 721.4];
-/** Metres. The star sits on top of it. */
-export const LONG = 60;
-const STAR = LONG + 2;
-/** From its middle to the side one walks on, once it lies. */
-const SIDE = 0.45;
-const run = Math.hypot(TIP[0] - FOOT[0], TIP[2] - FOOT[2]), yaw = Math.atan2(TIP[0] - FOOT[0], TIP[2] - FOOT[2]);
-const RIDGE = 710.5 - FOOT[2];
-/** How far it leans once it lies over the ridge with its foot at `y`, `back` metres behind the first place. */
-const lies = (y: number, back = 0) => Math.PI / 2 - Math.atan((-10.23 - y) / (RIDGE + back));
-const LIES = Math.PI / 2 - Math.atan((TIP[1] - FOOT[1]) / run);
-/** Seconds after its start. */
-const JOLT = 0.12, GOES = 2.3, SLAM = 5.7, SINKS = 11.6, SUNK = 12.5, SLIPS = 23.5, DOWN = 25.3;
-const mast: Piece = {
-  id: 'mast', at: FOOT, yaw,
-  blocks: [
-    // What one walks on. Four pipes, a tray for the cables, and rungs.
-    { at: [0, LONG / 2, -SIDE + 0.03], half: [1, LONG / 2, 0.03], surface: 'metal', look: 'none' },
-    ...[-1, 1].flatMap((x) => [-1, 1].map((z) => ({ at: [x * 0.94, LONG / 2, z * (SIDE - 0.06)] as Vec3, half: [0.06, LONG / 2, 0.06] as Vec3, surface: 'metal' as const, look: 'steel' as const }))),
-    { at: [0, LONG / 2, -SIDE + 0.04], half: [0.3, LONG / 2, 0.035], surface: 'metal', look: 'steel' },
-    // And a narrow one on each side of it, a hand's breadth away, up to the pipes. One can walk on all of that side: with the middle one alone people walked on air.
-    ...[-1, 1].map((x) => ({ at: [x * 0.62, LONG / 2, -SIDE + 0.042] as Vec3, half: [0.21, LONG / 2, 0.02] as Vec3, surface: 'metal' as const, look: 'steel' as const })),
-    ...Array.from({ length: 30 }, (_, i) => ({ at: [0, 1 + i * 2, -SIDE + 0.045] as Vec3, half: [0.92, 0.04, 0.035] as Vec3, surface: 'metal' as const, look: 'steel' as const })),
-    // Arms for the ropes that held it. The ropes went years ago.
-    ...[-1, 1].flatMap((x) => [-1, 1].map((z) => ({ at: [x * 1.75, 30, z * (SIDE - 0.06)] as Vec3, half: [1.15, 0.05, 0.05] as Vec3, surface: 'metal' as const, look: 'steel' as const }))),
-    ...[-1, 1].flatMap((x) => [-1, 1].map((z) => ({ at: [x * 2.6, 30, z * 1.3] as Vec3, half: [0.05, 0.05, 1.2] as Vec3, surface: 'metal' as const, look: 'steel' as const }))),
-    // Every other panel has a brace on each side.
-    ...Array.from({ length: 15 }, (_, i) => ({ at: [i % 2 ? 0.94 : -0.94, 2 + i * 4, 0] as Vec3, half: [0.035, 2, 0.035] as Vec3, pitch: i % 2 ? 0.19 : -0.19, surface: 'metal' as const, look: 'steel' as const })),
-  ],
-  keys: [
-    // The stone is through its foot. It thinks about it.
-    { t: JOLT, turn: [0, 0.02, 0.012], ease: 'stop' },
-    { t: 0.5, turn: [0, 0.004, -0.006] },
-    { t: GOES, turn: [0, 0.085, 0], ease: 'linear' },
-    { t: SLAM, move: [0, -0.15, 0], turn: [0, LIES, 0], ease: 'fall' },
-    { t: SLAM + 0.2, move: [0, -0.15, 0], turn: [0, LIES - 0.011, 0.002], ease: 'stop' },
-    { t: SLAM + 0.5, move: [0, -0.15, 0], turn: [0, LIES, 0], ease: 'fall' },
-    { t: SINKS, move: [0, -0.15, 0], turn: [0, LIES, -0.004], ease: 'linear' },
-    // The roof goes under it.
-    { t: SUNK, move: [0, -3.5, 0], turn: [0, lies(FOOT[1] - 3.5), 0.006], ease: 'fall' },
-    { t: SUNK + 0.2, move: [0, -3.3, 0], turn: [0, lies(FOOT[1] - 3.3), 0.002], ease: 'stop' },
-    { t: SUNK + 0.4, move: [0, -3.5, 0], turn: [0, lies(FOOT[1] - 3.5), 0], ease: 'fall' },
-    { t: SLIPS, move: [0, -4, 0], turn: [0, lies(FOOT[1] - 4), 0.006], ease: 'linear' },
-    // And the floor under that. From now on it is a way up from the street.
-    { t: DOWN, move: [0, -7.3, -2], turn: [0, lies(FOOT[1] - 7.3, 2), 0], ease: 'fall' },
-    { t: DOWN + 0.2, move: [0, -7.1, -2], turn: [0, lies(FOOT[1] - 7.1, 2), 0], ease: 'stop' },
-    { t: DOWN + 0.4, move: [0, -7.3, -2], turn: [0, lies(FOOT[1] - 7.3, 2), 0], ease: 'fall' },
-  ],
-  cues: [
-    // Until it lies there, hardly any dust: it is to be seen against the sky, dark and clear, from its foot to the star.
-    { t: 0, what: 'hit', energy: 1, dust: 0.15 }, { t: 1, what: 'creak', at: [0, 12, 0], energy: 0.8, dust: 0 }, { t: GOES, what: 'crack', at: [0, 2, 0], energy: 1, dust: 0.15 }, { t: 3.8, what: 'creak', at: [0, 30, 0], energy: 1, dust: 0 },
-    { t: SLAM, what: 'hit', at: [0, 49, 0.4], energy: 1 }, { t: SLAM + 0.1, what: 'hit', at: [0, 59, 0], energy: 1 }, { t: SLAM + 3, what: 'creak', at: [0, 34, 0], energy: 0.7 },
-    { t: SINKS, what: 'crack', at: [0, 1, 0], energy: 1 }, { t: SUNK, what: 'hit', at: [0, 3, 0], energy: 1 }, { t: SUNK + 2.6, what: 'creak', at: [0, 44, 0], energy: 0.8 }, { t: SLIPS, what: 'creak', at: [0, 30, 0], energy: 1 }, { t: DOWN, what: 'hit', at: [0, 6, 0], energy: 1 },
-  ],
-};
+/** Metres past the end of the mast. There sits the star. */
+const STAR = 2;
 /** What is left of the saloon's sign: a platform behind the mast, and a frame without letters. They stand on it. Then it stands up. */
 export const DECK: Vec3 = [-182.5, -16.8, 661];
 const BACK = 8.4;
 const deck: Piece = {
-  id: 'deck', at: DECK,
+  id: 'deck', at: DECK, gentle: true,
   blocks: [
     { at: [0, 0, -BACK / 2], half: [2.5, 0.07, BACK / 2], surface: 'wood', look: 'wood' },
     ...[-1, 1].flatMap((x) => [-0.3, -BACK + 0.15].map((z) => ({ at: [x * 2.42, 1.7, z] as Vec3, half: [0.06, 1.7, 0.06] as Vec3, surface: 'metal' as const, look: 'steel' as const }))),
@@ -98,11 +46,11 @@ const deck: Piece = {
     { t: SLAM, turn: [0, 0.17, 0], ease: 'linear' },
     // The street jumps, and the back of it comes up like a hatch.
     { t: SLAM + 0.9, turn: [0, 0.52, 0], ease: 'fall' },
-    { t: SLAM + 1.9, turn: [0, 0.54, 0.02], ease: 'linear' },
-    { t: SLAM + 2.7, move: [0, -3.8, -1.2], turn: [0, 0.2, 0.05], ease: 'fall' },
-    { t: SLAM + 2.9, move: [0, -3.7, -1.2], turn: [0, 0.22, 0.04], ease: 'stop' },
+    { t: SLAM + 2.9, turn: [0, 0.56, 0.03], ease: 'linear' },
+    { t: SLAM + 3.6, move: [0, -3.8, -1.2], turn: [0, 0.2, 0.05], ease: 'fall' },
+    { t: SLAM + 3.8, move: [0, -3.7, -1.2], turn: [0, 0.22, 0.04], ease: 'stop' },
   ],
-  cues: [{ t: 0, what: 'crack', at: [0, 0, -1], energy: 0.8, dust: 0.1 }, { t: GOES, what: 'creak', at: [0, 0, -3], energy: 1 }, { t: SLAM + 0.1, what: 'crack', energy: 1 }, { t: SLAM + 2.7, what: 'hit', at: [0, 0, -4], energy: 1 }],
+  cues: [{ t: 0, what: 'crack', at: [0, 0, -1], energy: 0.8, dust: 0.1 }, { t: GOES, what: 'creak', at: [0, 0, -3], energy: 1 }, { t: SLAM + 0.1, what: 'crack', energy: 1 }, { t: SLAM + 3.6, what: 'hit', at: [0, 0, -4], energy: 1 }],
 };
 /** From her balcony to the roof next door, over its little wall. She put it there, some winter. It begins where the
  *  floor ends: anywhere else it is a step in one's way. */
@@ -118,39 +66,27 @@ export const POINTS = Array.from({ length: 5 }, (_, i): Vec3 => [Math.sin(i * 1.
 /** The planks, before anything happens to them. */
 const BEFORE = new Course({ pieces: ringPieces.filter((q) => q.id === 'bridge') }).poseAt(0, 0);
 /** It comes in through the wall and stops on the planks, upright, at the far end. As if somebody had carried it there. */
-const STANDS: Vec3 = [2, 1.86, 0], STOPS: Vec3 = toWorld(BEFORE, STANDS), QUARTER = ALONG + Math.PI / 2 - yaw;
+const STANDS: Vec3 = [2, 1.86, 0], STOPS: Vec3 = toWorld(BEFORE, STANDS), QUARTER = ALONG + Math.PI / 2;
 const BARS: Piece['blocks'] = POINTS.map((p, i) => {
   const q = POINTS[(i + 2) % 5], long = Math.hypot(q[0] - p[0], q[1] - p[1]) / 2;
   // In the plane of the mast's own side: a quarter turn, and then the lean of the bar.
   return { at: [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0], half: [0.05, 0.07, long], yaw: Math.PI / 2, pitch: Math.atan2(q[1] - p[1], q[0] - p[0]), surface: 'metal', look: 'steel' };
 });
 const star: Piece = (() => {
-  const alone = new Course({ pieces: [mast] });
-  alone.state.starts[0] = 1;
-  const on = (t: number) => toWorld(alone.poseAt(0, 1 + t * 30), [0, STAR, 0]), at = on(0), from = (p: Vec3) => p.map((v, n) => v - at[n]) as Vec3;
-  const times = [0.12, 0.5, 1.4, ...Array.from({ length: 18 }, (_, i) => GOES + ((SLAM - GOES) * i) / 17)];
+  const on = (t: number) => tip(t, STAR).at, at = on(0), from = (p: Vec3) => p.map((v, n) => v - at[n]) as Vec3;
+  const times = [0.12, 0.5, 1.4, ...Array.from({ length: 18 }, (_, i) => GOES + ((SLAM - GOES) * i) / 17), SLAM + 0.06, SLAM + 0.12, SLAM + 0.19];
   return {
-    id: 'star', at, yaw,
+    id: 'star', at,
     blocks: BARS,
     keys: [
-      ...times.map((t): Key => ({ t, move: from(on(t)), turn: [0, angle(t), 0], ease: 'linear' })),
+      ...times.map((t): Key => ({ t, move: from(on(t)), turn: [0, tip(t, STAR).pitch, 0], ease: 'linear' })),
       // Its foot swings down under it.
-      { t: SLAM + 0.5, move: from([STOPS[0], STOPS[1] + 0.5, STOPS[2] - 0.5]), turn: [QUARTER, 0.35, 0.3], ease: 'linear' },
+      { t: SLAM + 0.52, move: from([STOPS[0], STOPS[1] + 0.5, STOPS[2] - 0.5]), turn: [QUARTER, 0.35, 0.3], ease: 'linear' },
       { t: SLAM + 0.75, move: from([STOPS[0], STOPS[1] + 0.12, STOPS[2] + 0.15]), turn: [QUARTER, -0.12, -0.1], ease: 'stop' },
       { t: SLAM + 1.1, move: from(STOPS), turn: [QUARTER, 0, 0], ease: 'fall' },
     ],
     cues: [{ t: SLAM, what: 'hit', energy: 1 }, { t: SLAM + 0.75, what: 'hit', energy: 0.9 }],
   } satisfies Piece;
-  function angle(t: number) {
-    const { keys } = mast;
-    let a = { t: 0, turn: [0, 0, 0] as readonly number[] };
-    for (const k of keys) {
-      const turn = k.turn ?? [0, 0, 0];
-      if (t <= k.t) { const u = (t - a.t) / (k.t - a.t), e = k.ease === 'fall' ? u * u : k.ease === 'linear' ? u : k.ease === 'stop' ? 1 - (1 - u) ** 2 : u * u * (3 - 2 * u); return a.turn[1] + (turn[1] - a.turn[1]) * e; }
-      a = { t: k.t, turn };
-    }
-    return a.turn[1];
-  }
 })();
 /** The same star once more, for the way down with everybody else, whenever that is. Until then it lies where nobody ever looks. */
 const CELLAR: Vec3 = [-178, -48, 731];
@@ -159,7 +95,7 @@ const last: Piece = (() => {
   alone.state.starts[0] = 1;
   const end = planks[planks.length - 1].t, n = Math.round(end / 0.1);
   return {
-    id: 'last', at: CELLAR, yaw, blocks: BARS,
+    id: 'last', at: CELLAR, blocks: BARS,
     keys: Array.from({ length: n + 1 }, (_, i): Key => {
       const t = i ? (i * end) / n : 0.034, { p, r } = alone.poseAt(0, 1 + t * 30);
       return { t, move: sub(toWorld({ p, r }, STANDS), CELLAR), turn: [QUARTER, 0.05 * Math.sin(t * 5) * Math.min(1, t), Math.asin(Math.max(-1, Math.min(1, r[1]))) * 0.2], ease: 'linear' };
@@ -178,19 +114,17 @@ const stone: Piece = {
   cues: [{ t: FLIGHT, what: 'break', energy: 1, dust: 0.2 }],
 };
 export const course: CourseDef = {
-  pieces: [...ringPieces, mast, deck, star, last, stone, gangway, leaf],
+  pieces: [...ringPieces, ...lengths, deck, star, last, stone, gangway, leaf],
   // Whoever slips off it has a second chance.
-  edges: [...[-1, 1].map((z) => ({ id: z < 0 ? 'plankEast' : 'plankWest', on: 'bridge', a: [-3.2, 0.05, z * (WIDE + 0.02)] as Vec3, b: [3.2, 0.05, z * (WIDE + 0.02)] as Vec3, out: [0, z] as [number, number] })), ...[-1, 1].map((x) => ({ id: x < 0 ? 'west' : 'east', on: 'mast', a: [x * 1.02, 1, -SIDE] as Vec3, b: [x * 1.02, LONG - 1, -SIDE] as Vec3, out: [x, 0] as [number, number] }))],
+  edges: [...[-1, 1].map((z) => ({ id: z < 0 ? 'plankEast' : 'plankWest', on: 'bridge', a: [-3.2, 0.05, z * (WIDE + 0.02)] as Vec3, b: [3.2, 0.05, z * (WIDE + 0.02)] as Vec3, out: [0, z] as [number, number], climbs: 0.7 })), ...lips],
+  lines: ways,
 };
 
 // ---- Where people are
 type P = PlayerState;
-const pose = (c: C) => { const w = host(c).world.course!; return w.poseAt(w.piece('mast'), host(c).s.time); };
+const steel = (c: C) => host(c).world.course!;
 /** Metres along the mast, or -1 if they are not on it. */
-function along(c: C, p: P) {
-  const [x, y, z] = toLocal(pose(c), p.position);
-  return p.health > 0 && Math.abs(x) < 1.8 && z < 0.6 && z > -4 && y > 0 && y < LONG + 1 ? y : -1;
-}
+const along = (c: C, p: P) => (p.health > 0 ? upon(steel(c), host(c).s.time, p.position) : -1);
 /** Still on that roof, and not in front of it. */
 const beside = ({ health, position: [x, y, z] }: P) => health > 0 && y > -17.4 && x > -186.4 && x < -177 && z > 651.5 && z < 662;
 /** On the roof of the courthouse, or in its dome. */
@@ -225,7 +159,7 @@ const footing = (c: C, i: number): Vec3 => { const w = host(c).world.course!; re
 /** On the roof everything that matters is in front of them and over their heads. */
 const overhead = (c: C): Vec3 => { const w = host(c).world.course!; return toWorld(w.poseAt(w.piece('deck'), host(c).s.time), [1.5, 22, 4]); };
 const onDeck = (c: C, p: P) => { const w = host(c).world.course!, [x, y, z] = toLocal(w.poseAt(w.piece('deck'), host(c).s.time), p.position); return p.health > 0 && Math.abs(x) < 2.6 && y > -0.6 && y < 3 && z < 0.4 && z > -BACK - 0.1; };
-const step = (c: C, u: number): Vec3 => toWorld(pose(c), [0, Math.max(3, Math.min(LONG - 2, u)), -SIDE - 0.12]);
+const step = (c: C, u: number): Vec3 => onMast(steel(c), host(c).s.time, Math.max(3, Math.min(LONG - 2, u)), 0, SIDE + 0.12);
 /** In the middle of the well, at the height of a man's hat. */
 const UNDER: Vec3 = [HUNG[0], -22.9, HUNG[2]];
 /** At the edge of the well, on the side they came from. */
@@ -240,13 +174,18 @@ function open(c: C, test: (kind: string, x: number, y: number, z: number) => boo
 /** The north side of the drum, three walls wide, and a tooth of the roof over them. */
 const breakIn = (c: C) => open(c, (kind, x, y, z) => (kind === 'wall' && z > 722.4 && z < 723.8 && x > -181.6 && x < -176.9 && y > -11 && y < -9) || (kind === 'roof' && z > 722.4 && z < 724.4 && x > -181.4 && x < -176.9 && y > -7.6 && y < -4.8));
 
+/** The two sides of the roof over the portico. */
+const gable = (kind: string, x: number, y: number, z: number, from: number, to: number) => kind === 'roof' && Math.abs(y + 11.5) < 0.4 && x > -185 && x < -178 && z > from && z < to;
+/** The little house over the stairs behind the drum, which the tip lies on, and the railing inside. */
+const breakThrough = (c: C) => open(c, (kind, x, y, z) => x > -182.2 && x < -177.4 && ((z > 718.5 && z < 721.2 && ((kind === 'roof' && Math.abs(y + 9.5) < 0.3) || (kind === 'wall' && Math.abs(y + 11.3) < 0.3))) || (kind === 'rail' && Math.abs(y + 11.5) < 0.3 && z < 725.6)));
+
 /** Where one gets out from under it all and turns round. */
 const CLEAR: Vec3 = [-179.4, -25.34, 721.6];
 
 const ROOF = 1, HALL = 2;
 /** Seconds after it begins. The mast starts when the stone is there. */
 const HITS = FLIGHT + 0.4, at = (t: number) => HITS + t;
-export const TIMES = { hits: HITS, slam: at(SLAM), sinks: at(SINKS), slips: at(SLIPS), over: at(DOWN + 0.4) };
+export const TIMES = { hits: HITS, slam: at(SLAM), sinks: at(SINKS[0]), slips: at(LATE), over: at(LATE + RESTS) };
 /** It is over, and the hall is as it will be. Nobody goes home before that. */
 export const passed = (c: C) => c.counters['mo/done'] !== undefined;
 /** At the front of the platform. From here one watches it fall. */
@@ -281,7 +220,7 @@ export function pointer(c: C): Vec3 {
   if (since(c, 'mo/go') < TIMES.slam + 0.8) return since(c, 'mo/go') < at(GOES) ? WAIT : EDGE;
   if (fallen(c)) return DOME;
   // First to the end of it. Then through the wall.
-  return c.players.some((p) => p.health > 0 && across(p)) ? HUNG : [TIP[0], TIP[1] + 0.3, 716];
+  return c.players.some((p) => p.health > 0 && across(p)) ? HUNG : [FOOT[0], -8.3, 716];
 }
 
 export function moment(c: C) {
@@ -294,33 +233,37 @@ export function moment(c: C) {
   if (since(c, 'mo/go') < TIMES.slam) around(c);
   if (counters['mo/go'] === undefined) { if (c.big === 'light') return stay(c); if (c.big) begin(c, ROOF); else { together(c); return gather(c); } }
   const t = since(c, 'mo/go');
+  yard(c);
   // The second one has taken its place.
   if (since(c, 'mo/last') >= 0.4 && mark(c, 'mo/swap')) c.act({ piece: 'star', do: 'remove' });
   if (counters['mo/way'] === HALL) return below(c, t);
   if (!passed(c)) roofs(c, t);
-  if (t >= HITS - 0.4 && mark(c, 'mo/mast')) { for (const id of ['mast', 'star', 'deck']) c.act({ piece: id, do: 'start' }); }
+  if (t >= HITS - 0.4 && mark(c, 'mo/mast')) { for (const id of [...lengths.map((q) => q.id), 'star', 'deck']) c.act({ piece: id, do: 'start' }); }
   if (t >= HITS && mark(c, 'mo/hits')) {
     c.act({ signal: 'mast/struck' });
   }
   if (t >= at(GOES) && mark(c, 'mo/goes')) c.act({ signal: 'mast/falls' });
-  if (t >= at(SLAM) && mark(c, 'dome/hit')) {
+  // The gable first, and a moment later the tip and her star in the shell of the dome.
+  if (t >= at(SLAM) && mark(c, 'mo/gable')) {
+    c.act({ signal: 'mast/gable' });
+    open(c, (kind, x, y, z) => (kind === 'parapet' && Math.abs(x + 180.5) < 5.2 && y > -13 && Math.abs(z - 709.2) < 0.6) || gable(kind, x, y, z, 707, 710));
+  }
+  if (t >= at(SLAM + 0.12) && mark(c, 'dome/hit')) {
     c.act({ signal: 'dome/hit' });
     breakIn(c);
-    open(c, (kind, x, y, z) => kind === 'parapet' && Math.abs(x + 180.5) < 5.2 && y > -13 && Math.abs(z - 709.2) < 0.6);
   }
-  // The roof behind it goes first, and the platform with it. Nobody goes back.
-  if (t >= at(SLAM + 1.9) && mark(c, 'mo/hatch')) {
+  // The roof behind it goes first, and the platform with it. Nobody goes back. Not sooner than whoever runs at once is over it.
+  if (t >= at(SLAM + 3) && mark(c, 'mo/hatch')) {
     c.act({ signal: 'roof/falls' });
     open(c, (kind, x, y, z) => ((kind === 'roof' && Math.abs(y + 17) < 0.3) || kind === 'partition') && y > -18 && x > -185 && x < -178 && z > 656 && z < 664);
   }
-  if (t >= at(SINKS) && mark(c, 'mo/sinks')) {
-    c.act({ signal: 'mast/sinks' });
-    open(c, (kind, x, y, z) => (kind === 'roof' && Math.abs(y + 17) < 0.3 && x > -183.4 && x < -179 && z > 664 && z < 668) || (kind === 'wall' && y > -20 && y < -16 && x > -182 && x < -180 && z > 666.5 && z < 668.5));
-  }
-  if (t >= at(SLIPS) && mark(c, 'mo/slips')) {
-    c.act({ signal: 'mast/slips' });
-    open(c, (kind, x, y, z) => y < -18 && y > -24 && x > -182.8 && x < -177.8 && ((kind === 'floor' && z > 657 && z < 668) || (kind !== 'floor' && kind !== 'stair' && z > 666.5 && z < 668.5)));
-  }
+  SINKS.forEach((when, n) => {
+    if (t < at(when) || !mark(c, 'mo/sinks' + n)) return;
+    c.act({ signal: n ? 'mast/sinks/' + n : 'mast/sinks' });
+    // The edge of the saloon's roof, its front under that, and the ridge of the gable.
+    if (n === 0) open(c, (kind, x, y, z) => (kind === 'roof' && Math.abs(y + 17) < 0.3 && x > -183.4 && x < -179 && z > 664 && z < 668) || (kind === 'wall' && y > -20 && y < -16 && x > -182 && x < -180 && z > 666.5 && z < 668.5));
+    if (n === 2) open(c, (kind, x, y, z) => gable(kind, x, y, z, 710, 712.4));
+  });
 }
 
 /** Their map of the roof does not know the foot of the mast. Whoever walks against it is shown round it. */
@@ -373,11 +316,13 @@ function begin(c: C, way: number) {
   if (way === ROOF) c.act({ piece: 'stone', do: 'start' });
   else c.act({ checkpoint: true });
 }
+/** What he runs to: a length of the mast further on, from its deck to above a man's head. The lengths before it hide what is lower. */
+const AHEAD: Vec3 = [0, 1.7, 4], STEEL: Vec3 = [1.1, 1.3, 4];
 /**
  * Over the roofs, as the engine wants it told: what matters in each part, and where one stands who starts it again. When a
  * part begins is up to the clock of the mast, further down. It waits for the whole crew on the platform behind the mast.
  */
-const onto = (us: number[]): Spot[] => us.map((u) => ({ on: 'mast', at: [0, u, -SIDE - 0.12] }));
+const onto = (us: number[]): Spot[] => us.map((u) => ({ on: name(Math.floor(u / PART)), at: [0, SIDE + 0.12, u % PART] }));
 const PLACES: Vec3[] = [[0.3, 0.12, -4.4], [1.6, 0.12, -4.9], [-1.1, 0.12, -4], [0.6, 0.12, -6]];
 const after = (t: number) => (c: C) => since(c, 'mo/go') >= t;
 export const big: Big = {
@@ -389,9 +334,9 @@ export const big: Big = {
     { id: 'whistle', after: 11, matters: { on: 'deck', at: [1.5, 22, 4], pull: 0.9, wider: 8 }, stand: PLACES.map((at): Spot => ({ on: 'deck', at })), lost: Infinity, men: 'look' },
     // On from where they are looking already, and the part of it that goes over close to them. Its foot is behind the platform, and nobody
     // turns fast enough to go with its tip. It begins a second before the mast goes: whoever is looking elsewhere needs that second to be there.
-    { id: 'falls', after: 0, when: after(at(GOES - 1)), matters: { on: 'mast', at: [0, 8, 0], half: [1, 6, 1], pull: 1, wider: 12 }, men: 'busy' },
-    { id: 'bridge', after: 0, when: after(TIMES.slam + 0.4), matters: { on: 'mast', at: [0, LONG - 2, 0], pull: 0.8, wider: 4 }, stand: onto([6, 7.3, 8.6, 9.9]), lost: Infinity, men: 'busy' },
-    { id: 'sinks', after: 0, when: (c) => after(TIMES.sinks - 0.1)(c) || c.counters['mo/in'] !== undefined, matters: { on: 'mast', at: [0, LONG, -2], pull: 0.7, wider: 6 }, stand: onto([26, 24, 22, 20]), lost: Infinity, men: 'busy' },
+    { id: 'falls', after: 0, when: after(at(GOES - 1)), matters: { on: 'mast', at: [0, 0, 6], half: [1, 1, 4], pull: 1, wider: 12 }, men: 'busy' },
+    { id: 'bridge', after: 0, when: after(TIMES.slam + 0.4), matters: { on: name(0), at: [0, 1.7, 7], half: [1.1, 1.6, 3.5], pull: 0.8, wider: 4 }, stand: onto([6, 7.3, 8.6, 9.9]), lost: Infinity, men: 'busy' },
+    { id: 'sinks', after: 0, when: (c) => after(TIMES.sinks - 0.1)(c) || c.counters['mo/in'] !== undefined, matters: { on: name(PARTS - 1), at: AHEAD, half: STEEL, pull: 0.7, wider: 6 }, stand: onto([38, 36.5, 35, 33.5]), lost: Infinity, men: 'busy' },
     { id: 'planks', after: 0, when: (c) => c.counters['mo/in'] !== undefined, matters: { on: 'bridge', at: STANDS, pull: 0.75, wider: 6 }, stand: [0, 1, 2, 3].map((i): Spot => ({ on: 'bridge', at: spot(i) })), lost: Infinity, men: 'busy' },
     // The iron, three candles in four gone out, and somebody under it who gets up. The star lies beside it and is still lit.
     { id: 'down', after: 0, when: (c) => since(c, 'ring') >= LANDS + 0.4, matters: { at: [HUNG[0], FLOOR + 0.8, HUNG[2]], half: [2, 0.8, 2], pull: 0.85, back: 0.8 }, lasts: 8 },
@@ -414,52 +359,140 @@ const stay = (c: C) => {
   });
 };
 function roofs(c: C, t: number) {
-  const { counters } = c, all = host(c).s.players, now = (key: string, when: number) => t >= when && mark(c, 'mo/' + key);
+  const { counters } = c, g = host(c), all = g.s.players, now = (key: string, when: number) => t >= when && mark(c, 'mo/' + key);
   if (counters['mo/in'] !== undefined) return inside(c);
   if (t < TIMES.slam) stay(c);
   if (now('run', TIMES.slam + 0.4)) c.act({ signal: 'mast/lies' });
   if (t > TIMES.slam + 1.2) say(c, 'bridge', lines.bridge);
-  if (t > TIMES.slam + 3.4) say(c, 'move', lines.move);
+  if (t > TIMES.slam + 2.6) say(c, 'move', lines.move);
   if (t < TIMES.slam) return;
-  const front = Math.max(8, ...all.map((p) => (across(p) ? LONG - 6 : along(c, p))));
+  const clock = t - HITS;
+  SINKS.forEach((when, n) => { if (clock >= when + 0.2 && mark(c, 'mo/jolt' + n)) jolted(c, n); });
+  if (counters['mo/dive'] === undefined) {
+    const lead = Math.max(...all.map((p) => (across(p) ? LONG : along(c, p))));
+    if (all.every(inDrum) || (clock >= SINKS[2] + 1 && lead >= LONG - 9) || clock >= LATE) dive(c);
+  }
+  letGo(c, clock);
+  const dived = since(c, 'mo/dive');
+  // The tip has struck, and what was on it goes on: down the steel, in at the hole and onto the planks.
+  if (dived >= 0.4 && mark(c, 'mo/through')) breakThrough(c);
+  if (dived >= 0.35 && mark(c, 'mo/taken')) c.act({ sweep: 'in' });
   all.forEach((p, i) => {
-    if (across(p) && p.health > 0) return;
-    const u = along(c, p), low = p.position[1] < -18.4;
-    // Slipped off it: somebody had a hand on them.
-    if (u < 0 && (low || p.health <= 0 || (t > TIMES.slam + 1.5 && !p.stunt))) haul(c, p, step(c, low && p.position[2] > 672 ? (p.position[2] - FOOT[2]) / Math.sin(LIES) : t > TIMES.sinks ? Math.max(20, front - 6 - i) : 6 + i * 1.3));
-    else if (t > TIMES.sinks && u < 14) haul(c, p, step(c, Math.max(20, front - 6 - i)));
+    if (dived >= 0 || (across(p) && p.health > 0)) return;
+    const u = along(c, p), [x, y, z] = p.position;
+    if (u >= 0 || (p.stunt && p.health > 0)) return;
+    const near = Math.max(4, Math.min(LONG - 4, (z - FOOT[2]) / 0.985)), under = y < onMast(steel(c), g.s.time, near)[1] - 3.4;
+    // Still on that roof: his feet go where the roof goes.
+    if (!under && p.health > 0 && z < 664.5) { if (clock > SLAM + 2.6 && mark(c, 'mo/off/roof' + p.id)) c.act({ sweep: 'on0', near: [x, y, z], radius: 1.2 }); return; }
+    // Slipped off it and caught nothing: somebody had a hand on them.
+    if (under || p.health <= 0) haul(c, p, step(c, Math.max(near, first(c) * PART + 3 + i)));
   });
-  const there = all.every((p) => p.health > 0 && inDrum(p)), late = t > TIMES.slips - 0.3 || (all.some(inDrum) && since(c, 'mo/drum') > 7);
-  if (all.some((p) => p.health > 0 && inDrum(p))) mark(c, 'mo/drum');
-  if (!there && !late) return;
+  if (dived < 0) return;
+  keeps(c);
+  // Whoever has gone over the side of the planks hangs from them, and that is on them too.
+  const holds = (p: P) => p.health > 0 && p.stunt?.kind !== 'swept' && (onBridge(p) || (!!p.stunt && flat(p.position, HUNG) < 4.4)), arrived = all.every((p) => holds(p) || (p.health > 0 && !p.stunt && inDrum(p)));
+  for (const p of all) {
+    // It throws him in, and he comes down on his hands and knees.
+    if (!p.stunt && onBridge(p) && dived > 0.6 && mark(c, 'mo/lands' + p.id)) throws(c, p, 20, [0, 0, 0.6]);
+    // Somebody looks round on the gallery: the blow throws him back onto the planks. It asks again until he is there.
+    if (!holds(p) && !p.stunt && p.health > 0 && inDrum(p) && dived > 0.9 && (c.counters['mo/back' + p.id] === undefined || since(c, 'mo/back' + p.id) >= 0.6)) {
+      c.counters['mo/back' + p.id] = c.tick;
+      c.act({ sweep: p.position[2] > HUNG[2] ? 'back' : 'in', near: p.position.map((v, n) => v + p.velocity[n] * 0.4) as Vec3, radius: 1.8 });
+    }
+  }
+  if (arrived && dived > 0.9) mark(c, 'mo/arrived');
+  if (!all.every(holds) && since(c, 'mo/arrived') < 2.6 && dived < 13) return;
   mark(c, 'mo/in');
-  all.forEach((p, i) => { if (!onBridge(p)) haul(c, p, toWorld(BEFORE, spot(i)), toWorld(BEFORE, STANDS)); });
+  all.forEach((p, i) => { if (!onBridge(p) && !(p.stunt && p.health > 0)) haul(c, p, toWorld(BEFORE, spot(i)), toWorld(BEFORE, STANDS)); });
+}
+/** The hindmost length that still hangs there. */
+const first = (c: C) => { let k = 0; while (k < PARTS - 1 && lost(steel(c), k)) k++; return k; };
+/** Off their feet, onto hands and knees, and longer every time. Whoever hangs from it has other worries. */
+const FLOORED = [20, 24, 28];
+function jolted(c: C, n: number) {
+  const g = host(c);
+  for (const p of g.s.players) {
+    if (p.stunt || along(c, p) < 0) continue;
+    throws(c, p, FLOORED[n], [n === 1 ? 0.8 : -0.8, 0, -0.4]);
+  }
+}
+function throws(c: C, p: P, ticks: number, push: Vec3) {
+  const g = host(c), kit = g.s.kit[g.s.players.indexOf(p)];
+  p.floored = ticks;
+  p.reloading = false;
+  kit.reload = kit.stage = 0;
+  contactPlayer(g, p, { what: 'fall', cause: 'floor', push, ticks, metres: 0 });
+}
+/** From when on each length may go, and how long it waits for somebody who stands on it. */
+const GO = [SINKS[1] + 0.1, SINKS[2] + 0.1, SINKS[2] + 2.4, SINKS[2] + 4], WAITS = 4.2;
+function letGo(c: C, clock: number) {
+  const dived = since(c, 'mo/dive'), on = host(c).s.players.filter((p) => p.health > 0);
+  for (let k = 0; k < PARTS - 1; k++) {
+    if (c.counters['mo/lost' + k] !== undefined) continue;
+    const from = dived >= 0 ? 0 : GO[k] ?? Infinity;
+    // In order: nothing hangs in the air behind them.
+    if (clock < from || (k && c.counters['mo/lost' + (k - 1)] === undefined)) return;
+    mark(c, 'mo/warns' + k);
+    const late = since(c, 'mo/warns' + k), here = on.filter((p) => { const u = along(c, p); return u >= 0 && u < (k + 1) * PART + 1.2; });
+    // He stands there and looks at the view. It goes on without asking him, and he with it, forwards.
+    if (dived < 0 && here.length && late > WAITS - 2.6 && mark(c, 'mo/push' + k)) for (const p of here) if (!p.stunt) c.act({ sweep: 'on' + k, near: [...p.position], radius: 0.6 });
+    if (here.length && late < (dived >= 0 ? 6 : WAITS)) return;
+    tear(c, k);
+  }
+}
+function tear(c: C, k: number) {
+  if (!mark(c, 'mo/lost' + k)) return;
+  c.act({ piece: name(k), do: 'then' });
+  for (const e of lips) if (e.on === name(k)) c.act({ course: e.id, open: false });
+  c.act({ signal: 'mast/tears/' + k });
+  // The floor of the saloon goes with the foot.
+  if (k === 0) open(c, (kind, x, y, z) => y < -18 && y > -24 && x > -182.8 && x < -177.8 && ((kind === 'floor' && z > 657 && z < 668) || (kind !== 'floor' && kind !== 'stair' && z > 666.5 && z < 668.5)));
+}
+/** The last of it goes through the shell of the dome. */
+function dive(c: C) {
+  if (!mark(c, 'mo/dive')) return;
+  c.act({ piece: name(PARTS - 1), do: 'then' });
+  c.act({ signal: 'mast/slips' });
 }
 /** On the planks, her star in front of them, forty candles under them, and thirteen metres of nothing under those. */
 function inside(c: C) {
   const g = host(c), t = since(c, 'mo/in'), all = g.s.players, w = g.world.course!, now = w.poseAt(w.piece('bridge'), g.s.time);
   if (mark(c, 'mo/planks')) c.act({ signal: 'bridge/creaks' });
-  // It does not end before the mast lies still out there, however fast they were.
-  const i = w.piece('mast'), rests = (mast.keys.at(-1)?.t ?? 0) + 1.1 - (g.s.time - w.state.starts[i]) / 30;
-  if (t > 0.5 && rests < LANDS + 2) fall(c);
+  // Whoever comes in last lands on his hands and knees as well.
+  if (t < 0.7) for (const p of all) if (!p.stunt && onBridge(p) && mark(c, 'mo/lands' + p.id)) throws(c, p, 20, [0, 0, 0.6]);
+  // What still hangs out there comes down now, however fast they were.
+  letGo(c, Infinity);
+  if (since(c, 'mo/dive') > 0.8 && mark(c, 'mo/through')) breakThrough(c);
+  if (t > 0.6) fall(c);
+  // Nobody rides down thirteen metres on his feet.
+  if (since(c, 'ring') >= 0.42 && mark(c, 'mo/clings')) for (const p of all) if (onBridge(p)) throws(c, p, 27, [0, 0, -0.5]);
+  if (since(c, 'ring') >= 1.4 && mark(c, 'mo/rides')) for (const p of all) if (p.health > 0) throws(c, p, 52, [0, 0, 0.5]);
   // Somebody may have jumped off by themselves. Twelve metres of that, and it is still not how anybody dies tonight.
   if (since(c, 'ring') >= 0 && since(c, 'ring') < LANDS + 1.5) for (const p of all) if (p.health > 0) p.health = Math.max(p.health, 70);
   const down = since(c, 'ring');
   // Nor does anybody stay under the floor whom the planks have pushed there.
   if (down >= LANDS) all.forEach((p, k) => { if (p.position[1] < FLOOR - 0.5 && flat(p.position, HUNG) < 6) haul(c, p, [HUNG[0] + Math.sin(k * 1.6) * (RADIUS + 1.1), FLOOR + 0.05, HUNG[2] + Math.cos(k * 1.6) * (RADIUS + 1.1)]); });
   // Nobody gets off between two floors.
+  if (down < LANDS) keeps(c);
   if (down < LANDS) all.forEach((p, i) => {
     const [x, y, z] = toLocal(now, p.position);
     // Nor does anybody stay behind on a gallery while the planks go on down without them.
-    // At the open end it is just the last board: they stand there, and are not thrown back into the middle twice a second.
-    if (p.health > 0 && !p.stunt && Math.abs(x) > END && Math.abs(x) < END + 0.8 && Math.abs(z) < WIDE + 0.3 && y > -0.6 && y < 1.5) {
-      p.position = toWorld(now, [Math.sign(x) * END, Math.max(0.05, y), z]);
-      p.velocity = [0, Math.max(0, p.velocity[1]), 0];
-    } else if (p.health <= 0 || (!p.stunt && (Math.abs(x) > 3.5 || Math.abs(z) > WIDE + 0.9 || y < -1.6 || y > 2.6))) haul(c, p, toWorld(now, spot(i)), toWorld(now, STANDS));
+    if (p.health <= 0 || (!p.stunt && (Math.abs(x) > 3.5 || Math.abs(z) > WIDE + 0.9 || y < -1.6 || y > 2.6))) haul(c, p, toWorld(now, spot(i)), toWorld(now, STANDS));
   });
   if (down > LANDS + 2) over(c);
 }
 const END = 3.1;
+/** At the open end it is just the last board: they stand there, and are not thrown back into the middle twice a second. While they wait for a friend nobody steps over the side either. */
+function keeps(c: C) {
+  const g = host(c), w = steel(c), now = w.poseAt(w.piece('bridge'), g.s.time);
+  for (const p of g.s.players) {
+    const [x, y, z] = toLocal(now, p.position);
+    const waits = c.counters['mo/in'] === undefined, side = waits ? WIDE - 0.25 : Infinity;
+    if (!(p.health > 0) || p.stunt || (Math.abs(x) <= END && Math.abs(z) <= side) || Math.abs(x) >= END + 0.8 || Math.abs(z) >= WIDE + 0.3 || y <= -0.6 || y >= 1.5) continue;
+    p.position = toWorld(now, [Math.max(-END, Math.min(END, x)), Math.max(0.05, y), Math.max(-side, Math.min(side, z))]);
+    p.velocity = [0, Math.max(0, p.velocity[1]), 0];
+  }
+}
 function spot(i: number) { return [[-1.6, 0.14, 0], [0.4, 0.14, 0.4], [-0.4, 0.14, -0.5], [-2.7, 0.14, 0.2]][i % 4] as Vec3; }
 function fall(c: C) {
   drop(c);

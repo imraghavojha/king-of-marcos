@@ -1,0 +1,2 @@
+40
+node tools/cloud/head.mjs || exit 75; node --experimental-strip-types --no-warnings --test tests/sim/big.test.ts tests/sim/course.test.ts tests/sim/footing.test.ts 

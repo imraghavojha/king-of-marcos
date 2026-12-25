@@ -12,9 +12,12 @@ import { Particles } from './particles.ts';
 import { standIn, type StandIn } from './standin.ts';
 import { TIERS } from './tiers.ts';
 import { healTrodden } from './trodden.ts';
-import { readTrunks, type Trunks } from './trunks.ts';
+import { nearTrunks, readTrunks, type Trunks } from './trunks.ts';
 
 const MASS: Record<string, [number, number]> = { pickup: [2400, 1.0], sedan: [1500, 0.9], suburban: [2600, 1.05], golfCart: [450, 0.65], dirtBike: [230, 0.4], bus: [12000, 1.3], glassBoat: [6000, 1.6], horse: [560, 0.4] };
+
+/** Signals of a mission with which something long falls into trees: from, to, and how far round it the limbs go. */
+const SWEPT: Record<string, [Vec3, Vec3, number]> = { /** Mission 10: the mast, before the court house. */ 'mast/gable': [[-180.3, -13.5, 676], [-180.3, -9.5, 711], 4.6] };
 
 export interface Vegetation extends ClientModule { damage: Damage; trunks: Trunks; grass: Grass; group: THREE.Group; readonly standin: StandIn | null; atlas: ReturnType<typeof bakeImpostors> | null; report(): Record<string, number> }
 
@@ -60,7 +63,14 @@ export function create(): Vegetation {
   function handle(e: SimEvent, _ctx: ClientContext): void {
     if (e.type === 'panelBreak') sweep(e.building, (p) => p === e.panel); else if (e.type === 'collapse') { const gone = new Set(e.panels); sweep(e.building, (p) => gone.has(p)); }
     if (e.type === 'impact' && (e.surface === 'wood' || e.surface === 'foliage')) damage.impact(e.position, e.normal, e.energy, e.surface === 'wood');
+    else if (e.type === 'mission' && SWEPT[e.phase]) swept(SWEPT[e.phase]);
     else if (e.type === 'explosion') damage.explosion(e.position, e.radius, e.kind === 'firePot' || e.kind === 'propane');
+  }
+
+  /** Something long comes down through the crowns: whatever is in its way breaks off. */
+  function swept([from, to, reach]: [Vec3, Vec3, number]): void {
+    const n = Math.ceil(Math.hypot(to[0] - from[0], to[2] - from[2]) / 4);
+    for (let k = 0; k <= n; k++) { const at = from.map((v, a) => v + ((to[a] - v) * k) / n) as Vec3; nearTrunks(trunks, at[0], at[2], reach + 2.4, (i) => damage.strip(i, at, reach, 1)); }
   }
 
   /** Leaves on a roof go when their piece of roof goes. */

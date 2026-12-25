@@ -1801,8 +1801,11 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | mast/falls | Sixty metres of mast go over, away from them, across the whole street, with her star at the end. |
 | mast/lies | It lies from the saloon to the dome, and it holds. There is a way. |
 | roof/falls | The roof behind them goes in. |
-| mast/sinks | The foot of the mast drops a metre into the house. Everything on it slides once. |
-| mast/slips | The mast lets go of the saloon and hangs from the courthouse. |
+| mast/sinks | The foot of the mast drops two metres into the house. Everybody on it is thrown onto hands and knees. |
+| mast/gable | It strikes the gable of the courthouse and folds over it: tiles, stone, dust, and the old bell in the dome speaks once. |
+| mast/sinks/1, mast/sinks/2 | It gives again, lower and more crooked each time. The second time the gable goes in under it. |
+| mast/tears/0, mast/tears/1, mast/tears/2, mast/tears/3, mast/tears/4 | A length of it tears off behind them and falls into the street. |
+| mast/slips | The last of it goes through the shell of the dome, and they with it. |
 | bridge/creaks | They are inside the dome, on six planks, with the star in front of them and forty candles under them. The planks complain. |
 | moment/hauled | Somebody has them by the collar and sets them down with the others. No picture. |
 | dome/hit | The dome comes in on one side: her star, with a mast behind it, or for those who are in the hall already, a stone. Blue evening and snow fall through the hole. |

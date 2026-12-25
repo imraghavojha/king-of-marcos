@@ -76,6 +76,8 @@ export interface Piece {
   blocks: Block[];
   /** A door: how far it swings open, in radians. `{ play: 'hold' }` moves it. */
   hinge?: number;
+  /** It pushes whoever is in its way and never crushes him: for ground that jolts under his own feet. */
+  gentle?: true;
   /** Not there before it starts: for a ruin that is suddenly lying there once the dust has gone. */
   late?: true;
   keys: Key[];

@@ -258,6 +258,36 @@ const THINGS: Record<string, (put: (a: Vec3, b: Vec3, l: Look) => void, r: Rando
   door(put) { put([0, 0.01, -0.022], [0.9, 2.05, 0.022], look('lumber', '#7a5a3c', 0.5)); for (const z of [-1, 1]) put([0.8, 1, z * 0.05 - 0.02], [0.86, 1.04, z * 0.05 + 0.02], STEEL); },
   pipe(put) { put([-2.2, -0.06, -0.06], [2.2, 0.06, 0.06], RUST); },
   barrel(put, r, sink, f) { tube(sink, f, [0, 0, 0], [0, 0.88, 0], 0.28, look('steel', r() < 0.5 ? '#3f5a4a' : '#5a3a2c', 0.8), 14); for (const y of [0.02, 0.29, 0.58, 0.84]) tube(sink, f, [0, y, 0], [0, y + 0.025, 0], 0.295, STEEL, 14); void put; },
+  /**
+   * Ten metres of an old lattice mast, lying along +z, its middle at the origin: 1.9 m wide and 0.8 m high. The four pipes and the
+   * tray are blocks of the piece, this is all that is between them. Both ends show broken bars. Joined to the next length they lie inside its plates.
+   */
+  lattice(put, r, sink, f) {
+    const X = 0.94, Y = 0.39, L = 10, N = 5, d = L / N, bar = (a: Vec3, b: Vec3, w: number, l: Look, bent = 0) => {
+      if (!bent) return tube(sink, f, a, b, w, l, 5, false);
+      // Buckled: it has given way in the middle.
+      const m = a.map((v, n) => (v + b[n]) / 2) as Vec3, side = Math.abs(a[0] - b[0]) < 0.1 ? 0 : 1; m[side] += bent; tube(sink, f, a, m, w, l, 5, false); tube(sink, f, m, b, w, l, 5, false);
+    };
+    for (let i = 0; i < N; i++) {
+      const z = i * d, tired = () => (r() < 0.3 ? (r() - 0.4) * 0.3 : 0), l = r() < 0.35 ? RUST : CLAMP;
+      for (const x of [-X, X]) { bar([x, -Y, z], [x, Y, z + d], 0.028, l, tired()); bar([x, Y, z], [x, -Y, z + d], 0.028, RUST, tired()); bar([x, -Y, z + d], [x, Y, z + d], 0.034, CLAMP); }
+      bar([-X, -Y, z], [X, -Y, z + d], 0.028, RUST, -Math.abs(tired())); bar([X, -Y, z], [-X, -Y, z + d], 0.028, l); bar([-X, -Y, z + d], [X, -Y, z + d], 0.034, CLAMP);
+      // Rungs to walk on, worn in the middle. Diagonals beside the tray.
+      for (const u of [0.5, 1]) { box(sink, f, [-0.92, Y + 0.005, z + d * u - 0.045], [0.92, Y + 0.05, z + d * u + 0.045], CLAMP); box(sink, f, [-0.62, Y + 0.05, z + d * u - 0.04], [-0.34, Y + 0.054, z + d * u + 0.04], RUBBED); box(sink, f, [0.34, Y + 0.05, z + d * u - 0.04], [0.62, Y + 0.054, z + d * u + 0.04], RUBBED); }
+      for (const x of [-1, 1]) {
+        bar([x * 0.3, Y, z], [x * X, Y, z + d / 2], 0.02, RUST); bar([x * X, Y, z + d / 2], [x * 0.3, Y, z + d], 0.02, l);
+        // Plates where they meet, with four bolts each.
+        for (const y of [-Y, Y]) { const q = x * (X + 0.062); box(sink, f, [q - 0.008, y - 0.13, z + d - 0.17], [q + 0.008, y + 0.13, z + d + 0.17], l); for (const a of [-0.1, 0.1]) for (const b of [-0.07, 0.07]) box(sink, f, [q + x * 0.004 - 0.012, y + b - 0.018, z + d + a - 0.018], [q + x * 0.02 + 0.004, y + b + 0.018, z + d + a + 0.018], RUBBED); }
+      }
+    }
+    // The cables that fed the lamps, slack, and one that hangs out.
+    for (const [x, sag] of [[0.42, 0.16], [-0.5, 0.24]] as const) for (let i = 0; i < 8; i++) { const at = (u: number): Vec3 => [x + 0.04 * Math.sin(u * 9), -Y - 0.02 - sag * Math.abs(Math.sin(u * Math.PI * 2)), u * L]; tube(sink, f, at(i / 8), at((i + 1) / 8), 0.014, BLACK, 4, false); }
+    // Torn: pipes that opened like a tin, bars that went with the other half.
+    for (const [z, out] of [[0, -1], [L, 1]] as const) for (const x of [-X, X]) for (const y of [-Y, Y]) for (let i = 0; i < 3; i++) { const a = r() * 6.28, q = 0.05; bar([x + q * Math.cos(a), y + q * Math.sin(a), z - out * 0.05], [x * (1 - 0.05 * r()) + (q + 0.05 * r()) * Math.cos(a), y + (q + 0.05 * r()) * Math.sin(a), z + out * (0.05 + 0.13 * r())], 0.012, WORN); }
+    // Two arms for ropes that nobody has seen for years.
+    if (r() < 0.35) for (const x of [-1, 1]) { bar([x * X, 0, 4], [x * 1.45, 0.1 * r(), 4.1], 0.035, CLAMP); bar([x * 1.45, 0, 4.1], [x * 1.4, -1.1 - r(), 3.9 + r() * 0.6], 0.012, BLACK); }
+    void put;
+  },
   /** Boards nailed to a frame. */
   crate(put, r) {
     put([-0.375, 0.03, -0.375], [0.375, 0.77, 0.375], look('paint', '#1d1812', 0.3));

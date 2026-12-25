@@ -313,7 +313,7 @@ export function heaveTick(g: Game) {
       if (p.health <= 0 || p.vehicle !== null || (p.stunt && p.stunt.kind !== 'skid')) continue;
       // His place belongs to the tick of his last step, which on a bad line is a few before this one or after it. So does the ground around him.
       c.now = p.clock ?? now;
-      if (c.overlap(...p.position, 0.31, 1.29) > 0.12 && c.moving(c.found)) hurt(g, p, 30, [...p.position]);
+      if (c.overlap(...p.position, 0.31, 1.29) > 0.12 && c.moving(c.found) && !pieces[c.found]?.gentle) hurt(g, p, 30, [...p.position]);
       c.now = now;
     }
   const spot: Vec3 = [0, 0, 0];
