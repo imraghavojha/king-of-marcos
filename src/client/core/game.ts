@@ -56,7 +56,7 @@ export async function run(params: URLSearchParams) {
   try { await start(); } catch (error) { console.error(error); if (!card) throw error; card.fail(explain(error), lost(error) || (error instanceof InstallError && error.reason === 'offline')); }
 
   async function start() {
-    const requested = pickTier(params.get('tier') ?? (wantsLean(params) ? 'low' : null)), lean = chooseLean(params, requested, params.has('join') ? '' : missionId);
+    const requested = pickTier(params.get('tier') ?? (wantsLean(params) ? 'low' : null)), lean = chooseLean(params, requested);
     const renderer = lean ? standIn(canvas) : new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: params.has('webgl') });
     const [assets] = await Promise.all([openAssets(requested, params), renderer.init()]);
     const tier = 'tier' in assets ? assets.tier : requested;
