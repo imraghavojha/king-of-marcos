@@ -1,0 +1,52 @@
+1 plays along      saw it 65 s
+    in 82% of 7.3, up 64% of 4.9, first 82% of 8.0, higher 85% of 5.0, second 68% of 6.6, light 70% of 5.4, leap 100% of 3.4, falls 78% of 5.8, look 100% of 6.5
+1 looks away       saw it 65 s
+    in 69% of 7.3, up 56% of 4.9, first 63% of 8.0, higher 60% of 5.0, second 69% of 6.6, light 62% of 5.4, leap 100% of 3.4, falls 55% of 5.8, look 69% of 6.5
+1 stops            saw it 65 s
+    in 93% of 7.3, up 93% of 4.9, first 84% of 8.0, higher 100% of 5.0, second 91% of 6.6, light 79% of 5.4, leap 100% of 3.4, falls 79% of 5.8, look 100% of 6.5
+1 runs back        saw it 65 s
+    in 50% of 7.3, up 56% of 4.9, first 85% of 8.0, higher 85% of 5.0, second 67% of 6.6, light 14% of 5.4, leap 100% of 3.4, falls 66% of 5.8, look 58% of 6.5
+    - runs back: "in" in sight for 50% of the 7.3 s, more than half is needed @14.2s at -591,14,-47
+1 shoots elsewhere MISSED 65 s
+    in 82% of 7.3, up 62% of 4.9, first 83% of 8.0, higher 87% of 5.0, second 27% of 6.6, light 11% of 5.4, leap 100% of 3.4, falls 78% of 5.8, look 100% of 6.5
+    - shoots elsewhere: "light" in sight for 11% of the 5.4 s, more than half is needed @45.7s at -616,22,-26
+1 goes down        saw it 65 s
+    in 71% of 7.3, up 64% of 4.9, first 73% of 8.0, higher 81% of 5.0, second 66% of 6.6, light 77% of 5.4, leap 100% of 3.4, falls 78% of 5.8, look 100% of 6.5
+1 stays behind     saw it 65 s
+    in 92% of 7.3, 2:in 88% of 7.3, up 64% of 4.9, 2:up 93% of 4.9, first 69% of 8.0, 2:first 83% of 8.0, higher 87% of 5.0, 2:higher 100% of 5.0, second 84% of 6.6, 2:second 90% of 6.6, light 77% of 5.4, 2:light 80% of 5.4, leap 100% of 3.4, 2:leap 100% of 3.4, falls 59% of 5.8, 2:falls 80% of 5.8, look 100% of 6.5, 2:look 100% of 6.5
+2 plays along      saw it 65 s
+    in 82% of 7.3, up 64% of 4.9, first 80% of 8.0, higher 84% of 5.0, second 74% of 6.6, light 69% of 5.4, leap 100% of 3.4, falls 79% of 5.8, look 100% of 6.5
+2 looks away       saw it 65 s
+    in 69% of 7.3, up 56% of 4.9, first 63% of 8.0, higher 60% of 5.0, second 69% of 6.6, light 62% of 5.4, leap 100% of 3.4, falls 55% of 5.8, look 69% of 6.5
+2 stops            saw it 65 s
+    in 93% of 7.3, up 93% of 4.9, first 85% of 8.0, higher 100% of 5.0, second 91% of 6.6, light 79% of 5.4, leap 100% of 3.4, falls 79% of 5.8, look 100% of 6.5
+2 runs back        saw it 65 s
+    in 50% of 7.3, up 60% of 4.9, first 69% of 8.0, higher 61% of 5.0, second 82% of 6.6, light 66% of 5.4, leap 88% of 3.4, falls 93% of 5.8, look 47% of 6.5
+    - runs back: "in" in sight for 50% of the 7.3 s, more than half is needed @14.2s at -591,14,-47
+    - runs back: "look" in sight for 47% of the 6.5 s, more than half is needed @61.5s at -688,10,-91
+2 shoots elsewhere MISSED 65 s
+    in 82% of 7.3, up 73% of 4.9, first 80% of 8.0, higher 91% of 5.0, second 81% of 6.6, light 12% of 5.4, leap 100% of 3.4, falls 18% of 5.8, look 100% of 6.5
+    - shoots elsewhere: "falls" in sight for 18% of the 5.8 s, more than half is needed @54.6s at -695,11,-103
+2 goes down        saw it 65 s
+    in 71% of 7.3, up 58% of 4.9, first 83% of 8.0, higher 84% of 5.0, second 78% of 6.6, light 56% of 5.4, leap 100% of 3.4, falls 78% of 5.8, look 100% of 6.5
+2 stays behind     saw it 65 s
+    in 89% of 7.3, 2:in 82% of 7.3, up 62% of 4.9, 2:up 93% of 4.9, first 61% of 8.0, 2:first 85% of 8.0, higher 66% of 5.0, 2:higher 100% of 5.0, second 88% of 6.6, 2:second 90% of 6.6, light 76% of 5.4, 2:light 80% of 5.4, leap 100% of 3.4, 2:leap 100% of 3.4, falls 78% of 5.8, 2:falls 79% of 5.8, look 100% of 6.5, 2:look 100% of 6.5
+3 plays along      saw it 65 s
+    in 82% of 7.3, up 68% of 4.9, first 81% of 8.0, higher 84% of 5.0, second 77% of 6.6, light 71% of 5.4, leap 100% of 3.4, falls 78% of 5.8, look 100% of 6.5
+3 looks away       saw it 65 s
+    in 69% of 7.3, up 56% of 4.9, first 63% of 8.0, higher 60% of 5.0, second 69% of 6.6, light 62% of 5.4, leap 100% of 3.4, falls 55% of 5.8, look 69% of 6.5
+3 stops            saw it 65 s
+    in 93% of 7.3, up 93% of 4.9, first 85% of 8.0, higher 100% of 5.0, second 91% of 6.6, light 79% of 5.4, leap 100% of 3.4, falls 79% of 5.8, look 100% of 6.5
+3 runs back        saw it 65 s
+    in 50% of 7.3, up 60% of 4.9, first 83% of 8.0, higher 86% of 5.0, second 75% of 6.6, light 76% of 5.4, leap 100% of 3.4, falls 93% of 5.8, look 66% of 6.5
+    - runs back: "in" in sight for 50% of the 7.3 s, more than half is needed @14.2s at -591,14,-47
+3 shoots elsewhere MISSED 65 s
+    in 88% of 7.3, up 64% of 4.9, first 78% of 8.0, higher 87% of 5.0, second 74% of 6.6, light 66% of 5.4, leap 100% of 3.4, falls 0% of 5.8, look 0% of 6.5
+    - shoots elsewhere: "look" in sight for 0% of the 6.5 s, more than half is needed @60.4s at -699,11,-104
+3 goes down        saw it 65 s
+    in 71% of 7.3, up 63% of 4.9, first 81% of 8.0, higher 87% of 5.0, second 72% of 6.6, light 66% of 5.4, leap 100% of 3.4, falls 59% of 5.8, look 100% of 6.5
+3 stays behind     saw it 65 s
+    in 89% of 7.3, 2:in 85% of 7.3, up 65% of 4.9, 2:up 93% of 4.9, first 78% of 8.0, 2:first 84% of 8.0, higher 83% of 5.0, 2:higher 100% of 5.0, second 84% of 6.6, 2:second 92% of 6.6, light 75% of 5.4, 2:light 79% of 5.4, leap 100% of 3.4, 2:leap 100% of 3.4, falls 59% of 5.8, 2:falls 79% of 5.8, look 100% of 6.5, 2:look 100% of 6.5
+
+garage: yes
+  yes  in 6/6/6, up 7/7/7, first 7/7/7, higher 7/7/7, second 7/7/7, light 6/7/7, leap 7/7/7, falls 7/6/7, look 7/6/6

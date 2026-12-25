@@ -155,15 +155,15 @@ const after = (from: string, to: string, more = 0) => +(at[to] - at[from] + more
 const place = (u: number, v: number, y: number, half: Vec3): Pick<BigStep['matters'], 'at' | 'half'> => ({ at: uv(u, v, y), half });
 const start = (piece: string, wait = 0) => ({ piece, do: 'start' as const, ...(wait > 0 && { in: +wait.toFixed(2) }) });
 /** Seconds after the crest at which the truck has turned round and one looks back along the way it came. */
-const ROUND = 1.5, /** And before the next ramp, when that is ahead. */ NEXT = 0.5;
+const ROUND = 1.5, /** And before the next ramp, when that is ahead. */ NEXT = [0.5, 1.9];
 /** The storey behind them: the ramp first, then the lane, slab by slab. */
 const storey = (n: number): BigStep => ({
-  id: n ? 'second' : 'first', after: +(at['crest' + n] - at['foot' + n] + ROUND + (n ? NEXT : 0.4)).toFixed(2), matters: { ...place(22, -6.5, STOREYS[n + 1] + 1.2, n ? [6, 1.8, 6] : [5, 1.5, 5]), pull: 0.95, wider: 6, back: 0.4 },
+  id: n ? 'second' : 'first', after: +(at['crest' + n] - at['foot' + n] + ROUND + (n ? NEXT[0] : 0.4)).toFixed(2), matters: { ...place(22, -6.5, STOREYS[n + 1] + 1.2, n ? [6, 1.8, 6] : [5, 1.5, 5]), pull: 0.95, wider: 6, back: 0.4 },
   actions: [start('ramp' + n), ...SLABS.map((_, k) => start(`floor${n}${k}`, passed(n, k) - at['crest' + n] - ROUND))], stand: STAND,
 });
 /** The step to the next ramp, from the storey that is falling. */
-const next = (n: number) => after('crest' + n, 'foot' + (n + 1), -ROUND - NEXT);
-const LEAPS = 0.4, DOWN = 0.2;
+const next = (n: number) => after('crest' + n, 'foot' + (n + 1), -ROUND - NEXT[n]);
+const LEAPS = 0.6, DOWN = 0.2;
 export const big: Big = {
   place: 'garage',
   late: STAND,
@@ -175,10 +175,10 @@ export const big: Big = {
     storey(1),
     { id: 'light', after: next(1), matters: { ...place(36, 0, Y3 + 1.5, [4, 2, 4]), pull: 0.8 }, stand: STAND },
     // The finish. They are on what matters, and it flies. What it has shaken loose is the look back.
-    { id: 'leap', after: after('foot2', 'crest2', NEXT + LEAPS), matters: { on: 'truck', at: [0, 1.3, -0.3], half: [1.1, 1.3, 2.7], pull: 0.9, wider: 9, back: 1.2 }, actions: [{ signal: 'garage/leap' }, start('corner', after('crest2', 'lands', 2.2 - LEAPS))], stand: STAND, men: 'busy' },
+    { id: 'leap', after: after('foot2', 'crest2', NEXT[1] + LEAPS), matters: { on: 'truck', at: [0, 1.3, -0.3], half: [1.1, 1.3, 2.7], pull: 0.9, wider: 9, back: 1.2 }, actions: [{ signal: 'garage/leap' }, start('corner', after('crest2', 'lands', 2.2 - LEAPS))], stand: STAND, men: 'busy' },
     { id: 'falls', after: after('crest2', 'lands', DOWN - LEAPS), matters: { on: 'corner', at: [-0.6, 4.3, -11], half: [9.8, 7.4, 10.9], pull: 1, wider: 0, back: 0.4 }, stand: STAND, men: 'busy' },
-    // What is left standing, from the ground to the roof. In the world: the corner itself lies under its own dust by then.
-    { id: 'look', after: 7.5, matters: { ...place(54, -5, 18.5, [11, 8.5, 11]), pull: 1, wider: 0, back: 0.4 }, actions: [{ signal: 'garage/over' }], stand: STAND, men: 'busy', lasts: 6 },
+    // The gap where they stood a moment ago, and the storeys behind it, open. In the world: the corner itself lies under its own dust by then.
+    { id: 'look', after: 5.8, matters: { ...place(56, -10, 23, [9, 7.5, 9]), pull: 1, wider: 0, back: 0.4 }, actions: [{ signal: 'garage/over' }], stand: STAND, men: 'busy', lasts: 6.5 },
   ],
 };
 
@@ -186,10 +186,13 @@ export const big: Big = {
 const line = (id: string) => garage.lines!.findIndex((l) => l.id === id);
 const piece = (id: string) => garage.pieces!.findIndex((p) => p.id === id);
 const order = (id: string) => big.steps.findIndex((s) => s.id === id);
-/** Who jumps, and when: always when most of a storey has come down and before the next one goes. */
+/**
+ * Who jumps, and when: always where one looks anyway, or one would shoot at him and miss what falls. While the floor goes behind them they come
+ * over the tail, and when the next ramp is ahead on to the roof of the cab.
+ */
 export const JUMPS: Jump[] = [
-  { t: at.foot0 + 0.6, side: 1, hold: HOLDS.right }, { t: at.end0 - 1.2, side: -1, hold: HOLDS.tail }, { t: at.end0 + 0.2, side: -1, hold: HOLDS.roof, crew: 2 }, { t: at.foot1 + 1.4, side: 1, hold: HOLDS.roof },
-  { t: at.end1 - 1.2, side: -1, hold: HOLDS.left }, { t: at.end1, side: -1, hold: HOLDS.roof, crew: 3 }, { t: at.end1 + 1.8, side: -1, hold: HOLDS.tail }, { t: at.foot2 + 1.2, side: 1, hold: HOLDS.right, crew: 2 },
+  { t: at.foot0 + 0.6, side: 1, hold: HOLDS.right, lasts: 5.5 }, { t: at.end0 - 1.2, side: -1, hold: HOLDS.tail }, { t: at.end0 - 0.4, side: -1, hold: HOLDS.tail2, crew: 2 }, { t: at.foot1 + 0.3, side: 1, hold: HOLDS.roof, lasts: 5 },
+  { t: at.end1 - 1.8, side: -1, hold: HOLDS.tail, lasts: 4 }, { t: at.end1 - 1, side: -1, hold: HOLDS.tail2, lasts: 4, crew: 3 }, { t: at.end1 + 3, side: -1, hold: HOLDS.roof, lasts: 5 }, { t: at.foot2 + 1, side: 1, hold: HOLDS.roof2, crew: 2 },
 ];
 /** Somebody is between the boards. */
 const onBed = ([x, y, z]: Vec3) => Math.abs(x) < 1.4 && z > 0.1 && z < 3.5 && y > 0.3 && y < 3.2;

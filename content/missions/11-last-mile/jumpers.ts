@@ -10,11 +10,11 @@ import { own, STRIKES } from './bed.ts';
 // air, and hears his boot before he strikes. Whoever is not shot loses his grip after a while, or in the landing at the latest.
 type C = MissionContext;
 /** Second of the ride at which he lands, side he stands on (-1 left, 1 right), where he holds on. `crew`: only with so many players. */
-export interface Jump { t: number; side: -1 | 1; hold: Vec3; crew?: number }
+export interface Jump { t: number; side: -1 | 1; hold: Vec3; crew?: number; /** Seconds until he loses his grip. */ lasts?: number }
 /** On the roof of the cab, on the step behind, and on the sills. Never between the boards, where the players stand, and with head and chest above them: they stop a round. */
-export const HOLDS = { roof: [0, 1.84, -0.35], tail: [0, 0.92, 3.75], left: [-1.68, 0.85, 1.7], right: [1.68, 0.85, 1.7] } satisfies Record<string, Vec3>;
+export const HOLDS = { roof: [-0.2, 1.84, -0.35], roof2: [0.55, 1.84, -0.2], tail: [-0.45, 0.92, 3.75], tail2: [0.55, 0.92, 3.75], left: [-1.68, 0.85, 1.7], right: [1.68, 0.85, 1.7] } satisfies Record<string, Vec3>;
 /** Seconds: he gets ready, he is in the air, he pulls himself up, he hangs on in all. */
-const READY = 1.1, AIR = 0.55, CLIMB = 1.1, LASTS = 9.5, BLOW = 12;
+const READY = 1.1, AIR = 0.55, CLIMB = 1.1, LASTS = 6.5, BLOW = 12, /** Nobody is beaten to the ground in here: he would lie through what everybody came to see. */ MERCY = 35;
 
 const pieceOf = (c: C, id: string) => host(c).world.course!.piece(id);
 const start = (c: C) => host(c).world.course!.state.starts[pieceOf(c, 'truck')];
@@ -64,7 +64,7 @@ export function jumpers(c: C, list: readonly Jump[], ends: number) {
       return;
     }
     if (mark(c, key + '/lands')) c.act({ signal: 'bed/lands' });
-    if (t > LASTS || now > ends) return off(c, i, key, pose.r, j);
+    if (t > (j.lasts ?? LASTS) || now > ends) return off(c, i, key, pose.r, j);
     put(hold);
     v.anim[i] = t < CLIMB ? anim.climb : anim.kneel;
     // He looks at whoever is nearest, and one after the other they strike.
@@ -81,7 +81,7 @@ export function jumpers(c: C, list: readonly Jump[], ends: number) {
     if (beat < STRIKES - 5) v.anim[i] = anim.brace;
     else if (beat < STRIKES + 5) v.anim[i] = anim.attackHigh;
     if (beat === 9) c.act({ signal: 'bed/raises' });
-    if (beat === STRIKES) hurt(g, p.q, BLOW, hold, true, true);
+    if (beat === STRIKES && p.q.health > MERCY) hurt(g, p.q, BLOW, hold, true, true);
   });
 }
 /** Off he goes, the way the truck was not going. */
