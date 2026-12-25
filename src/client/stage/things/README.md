@@ -58,6 +58,12 @@ the place of `07`. A patch that is in is deleted here.
 |---|---|---|---|---|---|---|
 | `waves` | Two rows of painted sea on a truck with castors, a pole to push it | 2.07 × 1.085 × 0.66 | 2356 | standing | rolls and rocks | foot in the middle; the waves break to the viewer's right. `{ yaw: yaw + Math.PI, roll: 0.035 * Math.sin(f.t * 7) }` |
 | `waveRail` | Seven metres of the rail they run on | 7 × 0.03 × 0.42 | 748 | standing |  | middle, on the floor; two end to end |
+| `velvetRed` | The two red legs beside the stage: deep folds round the flat ones of the building, gold braid, dust at the hem | 14.72 × 7.94 × 0.62 | 1776 | standing |  | the stage's middle at v 4.51, turned like the stage (`TURN`) |
+| `velvetDark` | The four dark legs in the wings | 17.46 × 8.84 × 5.84 | 1488 | standing |  | the stage's middle, 1.61 m below the boards |
+| `velvetValance` | The red strip across the top | 14.86 × 1.54 × 0.62 | 1880 | standing |  | its lower edge, middle |
+| `velvetEdge` | The loose edge of a red leg | 0.7 × 7.95 × 0.32 | 576 | the hand | swings: `pitch`, `roll` | hung up at its top |
+| `velvetEdgeDark` | The same of a dark one | 0.7 × 7.24 × 0.31 | 384 | the hand | swings: `pitch`, `roll` | hung up at its top |
+| `velvetHouse` | The house curtain on its three ties | 14 × 7.02 × 0.5 | 3000 | standing | sags, falls, swings: `pitch`, `roll` | its middle |
 | `paperKing` | King of board and canvas, sawn out and painted, with struts behind; the hole of his mouth is open | 2.1 × 3.02 × 0.6 | 2788 | standing |  | foot in the middle |
 | `paperKingJaw` | His beard, lower lip and lower teeth | 0.86 × 0.86 × 0.05 | 542 | standing | slides down by up to 0.22 m | the king's own origin: `f.at(king, 0, -0.2 * open)` |
 | `paperKingLips` | His lips on one bolt | 0.6 × 0.11 × 0.047 | 220 | the hand | `roll: 0` smiles, `roll: Math.PI` does not | the bolt: `MOUTH` (1.5 m) up, 5.5 cm in front of the king |

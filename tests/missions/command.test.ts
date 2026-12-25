@@ -18,6 +18,7 @@ import definition from '../../content/missions/08-command-performance/index.ts';
 import { common } from '../../src/client/stage/common.ts';
 import { performance } from '../../src/client/stage/missions/08.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
+import { LEGS, built, curtains, round, stirred } from '../../src/client/stage/missions/08-velvet.ts';
 import { Button, type InputFrame, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 
 // What has to stay true of Command Performance. The lab says whether it can be finished, this says whether it is the same evening.
@@ -688,6 +689,23 @@ test('the crossbows at the end of the causeway look at whoever makes noise, not 
   }
 });
 
+test('velvet hangs all the way round the flat curtains of the building, and its loose edge gives way without a jump', () => {
+  for (const { wide, folds } of [...LEGS, { wide: 14.8, folds: 39 }]) for (let i = 0; i <= folds * 6; i++) {
+    const old = built((i / (folds * 6) - 0.5) * wide, wide, folds);
+    assert.ok(round(old, 1) > old + 0.04 && round(old, -1) < old - 0.04, `${wide}: ${i}`);
+  }
+  const hung = { velvetEdge: 7.95, velvetEdgeDark: 7.24 }, edges: { key: string; model: string; position: Vec3 }[] = [];
+  curtains({ t: 0, put: (key: string, model: string, position: Vec3) => { if (model in hung) edges.push({ key, model, position }); } } as never, []);
+  assert.equal(edges.length, 6);
+  for (const n of edges) assert.ok(Math.abs(n.position[1] - hung[n.model as keyof typeof hung] - STAGE) < 0.05, `${n.key} does not end on the boards`);
+  const { v, u } = LEGS[0], past = (k: number, n = 1) => stirred(u, v, Array.from({ length: n }, () => stagePoint(u + 0.1, v + k)));
+  assert.deepEqual(stirred(u, v, []), [0, 0]);
+  assert.ok(past(0.5)[1] < -0.1 && past(-0.5)[1] > 0.1, 'it does not give way');
+  for (const n of [1, 6]) for (let k = -2; k < 2; k += 0.05) {
+    const [a, b] = [past(k, n), past(k + 0.05, n)];
+    assert.ok(Math.hypot(...a) <= 0.501 && Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.3, `${n} at ${k}`);
+  }
+});
 test('every act has a finite picture, and every signal and prop a line in SIGNALS.md', () => {
   const list = readFileSync(new URL('../../content/missions/SIGNALS.md', import.meta.url), 'utf8').split('## 08 ·')[1].split('\n## ')[0], named = new Set([...list.matchAll(/^\| ([^ |]+) \|/gm)].map((m) => m[1]));
   const used = new Set((mission.props ?? []).map((p) => p.id));

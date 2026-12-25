@@ -28,8 +28,9 @@ import { beams } from './beams.ts';
 import { rigging } from './rigging.ts';
 import { hall } from './hall.ts';
 import { camp } from '../missions/06-camp.ts';
+import { drapery } from '../missions/08-velvet.ts';
 
-export const things = { ...camp, ...cases, ...theatre, ...tower, ...table, ...snow, ...sport, ...cloth, ...lake, ...dam, ...depths, ...soap, ...evening, ...newyear, ...library, ...offices, ...gym, ...lastday, ...quiet, ...lastMile, ...busLoop, ...grips, ...locks, ...bolts, ...beams, ...rigging, ...hall };
+export const things = { ...camp, ...drapery, ...cases, ...theatre, ...tower, ...table, ...snow, ...sport, ...cloth, ...lake, ...dam, ...depths, ...soap, ...evening, ...newyear, ...library, ...offices, ...gym, ...lastday, ...quiet, ...lastMile, ...busLoop, ...grips, ...locks, ...bolts, ...beams, ...rigging, ...hall };
 
 export type ThingName = keyof typeof things;
 export { kingHangs, MOUTH } from './theatre.ts';
