@@ -733,3 +733,30 @@ test('four people break more cars than one, so more of them are left at the corn
     assert.equal(horn, comes, `${crew} of them`);
   }
 });
+test('a cask goes over their tailgate when somebody walks up to the stalled truck, and when they jump the kerb with you on it', () => {
+  const casks = (g: Game) => g.s.counters.barrels ?? 0;
+  // On foot: from behind, and once.
+  const { g, truck, car } = chase(), p = g.s.players[0];
+  g.s.counters.barrels = 0;
+  exit(g, p);
+  car.position = [truck.position[0] + 400, 0, truck.position[2]];
+  g.s.counters.lifts = 6;
+  const back = (metres: number) => () => { p.position = [truck.position[0] + Math.sin(truck.yaw) * metres, 0, truck.position[2] + Math.cos(truck.yaw) * metres]; return {}; };
+  assert.ok(heard(run(g, 14, back(60)), 'crew/stalls'));
+  run(g, 3, back(60));
+  assert.equal(casks(g), 0);
+  const events = run(g, 4, back(17));
+  assert.ok(heard(events, 'crew/misses') && heard(events, 'cask/1/gone'));
+  run(g, 6, back(17));
+  assert.equal(casks(g), 1);
+  // Riding along: where the street ends and the lawns begin.
+  const ride = riding(OFF - 12, []);
+  ride.g.s.counters.barrels = 3;
+  const jump = run(ride.g, 4);
+  assert.ok(heard(jump, 'crew/misses') && jump.some((e) => e.type === 'line'), 'and it was the last one');
+  assert.equal(casks(ride.g), 4);
+  // Nothing left, nothing falls.
+  const none = riding(OFF - 12, []);
+  none.g.s.counters.barrels = 4;
+  assert.ok(!heard(run(none.g, 4), 'crew/misses'));
+});
