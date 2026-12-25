@@ -14,13 +14,13 @@ test('a wall shows three steps before it goes, never backwards', () => {
   assert.deepEqual([0, 0.2, 0.3, 0.54, 0.6, 0.79, 0.9].map(stageOf), [0, 0, 1, 1, 2, 2, 3]);
 });
 
-test('the dust of a house hides everything for two seconds, opens above first and is only a haze after six', () => {
+test('the dust of a house hides everything for a second, opens above first and is only a haze after five', () => {
   // Light that gets through six metres of it, halfway out from the middle.
   const through = (up, s) => Math.exp(-BILLOW * pall.thick(s) * mean(.75 - up * up, up, s) * 6);
-  for (const s of [1, 1.5, 2, 2.4]) for (const up of [.1, .5]) assert.ok(through(up, s) < .05, `${s} s, ${up}: ${through(up, s)}`);
-  assert.ok(through(.7, 4) > through(.1, 4) * 1.3, 'above first');
-  for (const up of [.1, .5, .8]) assert.ok(through(up, 6.2) > .6, `still thick at 6 s: ${through(up, 6.2)}`);
+  for (const s of [.8, 1, 1.2]) for (const up of [.1, .5]) assert.ok(through(up, s) < .05, `${s} s, ${up}: ${through(up, s)}`);
+  assert.ok(through(.7, 2.4) > through(.1, 2.4) * 1.3, 'above first');
+  for (const up of [.1, .5, .8]) assert.ok(through(up, 5) > .6, `still thick at 5 s: ${through(up, 5)}`);
   let last = 0;
-  for (let s = 2.4; s < pall.lasts; s += .1) { const now = through(.1, s); assert.ok(now >= last - 1e-9, `thicker again at ${s}`); last = now; }
+  for (let s = 1.4; s < pall.lasts; s += .1) { const now = through(.1, s); assert.ok(now >= last - 1e-9, `thicker again at ${s}`); last = now; }
   assert.ok(last > .97);
 });

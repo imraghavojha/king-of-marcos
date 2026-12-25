@@ -306,13 +306,14 @@ export class Specialists {
       case 'censer': {
         p.from.toArray(pos);
         const radius=p.id===-1?3.4:p.flight;
-        const n=p.step===1?6:2;
+        const bursts=p.step===1,n=bursts?8:3;
         // The rules make it hard to hit anybody behind it (`obscured`, sim/players.ts), so nobody may be seen in it either: one body of
         // smoke, higher than a man, as wide as the rules say and no wider. About a tenth of the light gets through its middle.
+        // It wells up out of the pot, in large and small pieces that the wind draws out. Eight of one size, spread at once, were balls of cotton wool.
         for(let i=0;i<n;i++) {
-          const a=r.next()*6.283,out=radius*Math.sqrt(r.next())*.85;
-          const veil=fx.haze.puff([pos[0]+Math.cos(a)*out,pos[1]-.7+r.next()*1.5,pos[2]+Math.sin(a)*out],[-Math.sin(a)*.8,.2+r.next()*.25,Math.cos(a)*.8],radius*.75,2.6+r.next()*.8,r.next()<.5?0xaaa69c:0xbab6ad,.7,radius*.4,1.4);
-          veil.drag=.4;veil.wind=.2;veil.censer=p.id;if('stays' in veil)veil.stays=true;
+          const a=r.next()*6.283,out=radius*Math.sqrt(r.next())*(bursts?.3:.85),large=.5+r.next()*.55,away=bursts?2.4:.3;
+          const veil=fx.haze.puff([pos[0]+Math.cos(a)*out,pos[1]-.7+r.next()*1.5,pos[2]+Math.sin(a)*out],[-Math.sin(a)*.7+Math.cos(a)*away,.15+r.next()*.4,Math.cos(a)*.7+Math.sin(a)*away],radius*large,2.4+r.next()*.9,[0x9f9b92,0xaaa69c,0xbab6ad,0xc6c2b9][i&3],.5+r.next()*.4,radius*(.35+r.next()*.3),bursts?1+r.next()*.5:1.5+r.next());
+          veil.drag=bursts?1.6:.4;veil.wind=.35;veil.censer=p.id;if('stays' in veil)veil.stays=veil.pot=true;
         }
         break;
       }

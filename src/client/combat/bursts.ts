@@ -1,7 +1,8 @@
 import * as T from 'three/webgpu';
-import { attribute, float, mix, positionView, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { attribute, float, mix, positionView, positionWorld, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
 import type { Vec3 } from '../../shared/types.ts';
 import type { ClientContext } from '../core/context.ts';
+import { clear } from './clear.ts';
 import { lighting } from './lighting.ts';
 import { loadSheet } from './particles.ts';
 import { openView } from './haze.ts';
@@ -74,7 +75,7 @@ class Sheet {
     const thick=gas.a.sub(fine.oneMinus().mul(gas.a.oneMinus()).mul(1.1)).clamp().toConst();
     const worn=smoothstep(gone.mul(.7),gone.mul(.7).add(.3),thick).mul(thick);
     // It rises out of the ground instead of standing on a line.
-    mat.opacityNode=worn.mul(morph.z).mul(mix(openView(),smoothstep(.6,3,positionView.z.negate()),morph.w)).mul(smoothstep(0,.05,uv().y)).mul(api?api.softEdge(.6):float(1));
+    mat.opacityNode=worn.mul(clear(positionWorld)).mul(morph.z).mul(mix(openView(),smoothstep(.6,3,positionView.z.negate()),morph.w)).mul(smoothstep(0,.05,uv().y)).mul(api?api.softEdge(.6):float(1));
     this.mesh=new T.InstancedMesh(geo,mat,most);
     this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     this.mesh.frustumCulled=this.mesh.visible=false;

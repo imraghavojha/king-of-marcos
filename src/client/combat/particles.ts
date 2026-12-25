@@ -1,7 +1,8 @@
 import * as T from 'three/webgpu';
-import { attribute, float, materialColor, mix, smoothstep, texture, vec4, vec3, screenUV, sin, time, uv, viewportSharedTexture, vec2 } from 'three/tsl';
+import { attribute, float, materialColor, mix, positionWorld, smoothstep, texture, vec4, vec3, screenUV, sin, time, uv, viewportSharedTexture, vec2 } from 'three/tsl';
 import type { ClientContext } from '../core/context.ts';
 import type { Vec3, Hit } from '../../shared/types.ts';
+import { clear } from './clear.ts';
 import { lighting } from './lighting.ts';
 import type { DecalOptions } from '../render/api.ts';
 import { dull, openView } from './haze.ts';
@@ -144,7 +145,7 @@ export class Particles {
     // Blood, chips and leaves come out of the same sheet. Only smoke gives way to the eye.
     const cloud=smoothstep(.5,.502,uv().y).oneMinus().mul(smoothstep(.375,.377,uv().y));
     if(api)smoke.colorNode=materialColor.mul(vec4(greyer(api.particleLight(vec3(1),{thickness:.61}),cloud.mul(dull).mul(.85)),1));
-    smoke.opacityNode=api?api.softEdge(.37).mul(shape).mul(mix(float(1),openView(),cloud.mul(bare.oneMinus()))):shape;
+    smoke.opacityNode=api?api.softEdge(.37).mul(shape).mul(mix(float(1),openView().mul(clear(positionWorld)),cloud.mul(bare.oneMinus()))):shape;
     this.smoke = new Batch(ctx.scene,n,smoke,20);
     const hot=new T.MeshBasicNodeMaterial({...options,blending:T.AdditiveBlending,fog:false});
     hot.name="hot particles"; hot.lights=false;

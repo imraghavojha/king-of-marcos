@@ -34,7 +34,7 @@ export function paint(k: number): Uint8ClampedArray {
 
 /**
  * The dust of a fallen house on Low, which has no volume (pall.ts): two sheets of billows over the picture that swell towards the eye. The same
- * clock: everything hidden for not quite two seconds, then it opens from above, and after six there is only a haze. Whoever plays stays a shape.
+ * clock: everything hidden for a second, then it opens from above, and after three there is only a haze. Whoever plays stays a shape.
  */
 export class Veil {
   private readonly box = document.createElement('div');
@@ -63,21 +63,22 @@ export class Veil {
   update(dt: number) {
     if (this.age < 0) return;
     const t = this.age += dt;
-    if (t > 7.5) { this.end(); return; }
+    if (t > 6) { this.end(); return; }
     // How far down it is open already, as a share of the picture.
-    const open = -.7 + 1.15 * ease((t - 1.5) / 4), me = this.ctx.local?.position;
+    const open = -.7 + 1.15 * ease((t - .8) / 2.6), me = this.ctx.local?.position;
     let holes = `linear-gradient(transparent ${open * 100}%,#000 ${(open + .7) * 100}%)`;
     if (me) {
+      // He stands with his weight on the left foot: his head is a hand to the left of where he is.
       // Cut to his body and his head. One large hole was a window: over his head stood the clear street, and whoever hides in the dust must be hidden.
       const stance = this.ctx.local!.state.stance, tall = stance === 'stand' || stance === 'air' ? 1.8 : stance === 'crouch' ? 1.25 : .8, { at } = this;
       const y = at.set(me[0], me[1], me[2]).project(this.ctx.camera).y, front = at.z < 1;
       at.set(me[0], me[1] + tall, me[2]).project(this.ctx.camera);
       const metre = (at.y - y) * 50 / tall, x = (at.x * .5 + .5) * 100, down = (up: number) => 50 - y * 50 - up * metre;
-      if (front && at.z < 1 && metre > 0) for (const [wide, high, up] of [[.4, tall * .46, tall * .43], [.13, .16, tall - .14]])
-        holes += `,radial-gradient(ellipse ${wide * metre}vh ${high * metre}vh at ${x}% ${down(up)}%,rgba(0,0,0,.45) 60%,#000)`;
+      if (front && at.z < 1 && metre > 0) for (const [wide, high, up, left] of [[.34, tall * .46, tall * .43, .06], [.12, .15, tall - .15, .05]])
+        holes += `,radial-gradient(ellipse ${wide * metre}vh ${high * metre}vh at calc(${x}% - ${left * metre}vh) ${down(up)}%,rgba(0,0,0,.2) 55%,#000)`;
     }
     this.box.style.maskImage = holes; this.box.style.setProperty('-webkit-mask-image', holes);
-    this.box.style.opacity = String(.97 * ease(t / .3) * (1 - .78 * ease((t - 2.2) / 3) - .22 * ease((t - 5) / 2.5)));
+    this.box.style.opacity = String(.97 * ease(t / .3) * (1 - .78 * ease((t - 1) / 2) - .22 * ease((t - 3.5) / 2.5)));
     this.sheets.forEach((sheet, k) => { sheet.style.transform = `translate(${(k ? 1 : -1) * t * 1.6}vmax,${-t * (1 + k)}vmax) scale(${1 + t * (k ? .16 : .09)})`; });
   }
 }

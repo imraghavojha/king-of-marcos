@@ -1,7 +1,8 @@
 import * as T from 'three/webgpu';
-import { attribute, float, mix, positionView, screenSize, screenUV, smoothstep, uniform, uv, varying, vec2, vec3 } from 'three/tsl';
+import { attribute, float, mix, positionView, positionWorld, screenSize, screenUV, smoothstep, uniform, uv, varying, vec2, vec3 } from 'three/tsl';
 import type { Vec3 } from '../../shared/types.ts';
 import type { ClientContext } from '../core/context.ts';
+import { clear, clearing } from './clear.ts';
 import { lighting } from './lighting.ts';
 import { Pall, greyer, type Roll } from './pall.ts';
 import { arrives, reached } from '../../shared/gust.ts';
@@ -32,6 +33,8 @@ class Wisp {
   age=0; life=0; size=0; growth=0; alpha=0; drag=2; gravity=0; wind=.6; seed=0; long=1; censer=-1;
   /** It belongs to a fallen house: it hangs, and only wears off where the player stands. */
   stays=false;
+  /** Smoke out of a pot: it hangs too, but torn and in uneven pieces. */
+  pot=false;
 }
 
 /** Dust and thin smoke of a fight: torn, drawn out along the way it flies, light through its thin parts, gone in a second or two. */
@@ -67,29 +70,36 @@ export class Haze {
     const geo=new T.PlaneGeometry(2,2);
     this.form=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
     this.look=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
-    this.sun=new T.InstancedBufferAttribute(new Float32Array(most*3),3).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
+    this.sun=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
     geo.setAttribute('hazeForm',this.form);geo.setAttribute('hazeLook',this.look);geo.setAttribute('hazeSun',this.sun);
-    const form=varying(attribute('hazeForm','vec4')),look=varying(attribute('hazeLook','vec4')),sunward=varying(attribute('hazeSun','vec3')),toward=sunward.xy;
-    const noise=api.surfaceNoise,p=uv().sub(.5).mul(2);
+    const form=varying(attribute('hazeForm','vec4')),look=varying(attribute('hazeLook','vec4')),sunward=varying(attribute('hazeSun','vec4')),toward=sunward.xy;
+    // The smoke of a pot: torn like loose dust, and yet it hides like the dust of a house. Its outline is bent by a slow noise, or one could count the balls.
+    const stays=sunward.z.min(1).toConst(),pot=sunward.z.sub(1).clamp().toConst(),whole=stays.mul(pot.mul(.55).oneMinus()).toConst();
+    const noise=api.surfaceNoise,square=uv().sub(.5).mul(2).toConst();
     // form: age 0..1, seed, how long it is drawn out, metres across.
     const coarse=form.w.mul(.055).clamp(.12,.5),drift=form.x.mul(.16);
+    const bent=noise(square.mul(.17).add(form.y.mul(1.7))).rg.sub(.5).mul(1.5),p=square.mul(pot.mul(.3).add(1)).toConst();
     const density=(q:T.Node<'vec2'>)=>{
       const at=q.mul(vec2(form.z.reciprocal().mul(1.15),1)).mul(coarse).add(form.y);
       const big=noise(at.add(vec2(drift,0))).r,mid=noise(at.mul(2.9).sub(vec2(drift.mul(1.7),drift))).g,small=noise(at.mul(8.3).add(drift.mul(2.2))).b;
       // The dust of a house is one body: fewer and softer holes, so that it hides what is still falling behind it.
-      const torn=big.mul(1.25).add(mid.mul(mix(float(.8),float(.5),sunward.z))).add(small.mul(mix(float(.38),float(.2),sunward.z))).sub(mix(float(1.21),float(.72),sunward.z));
-      return float(1).sub(q.dot(q)).mul(1.05).add(torn.mul(1.75));
+      const torn=big.mul(1.25).add(mid.mul(mix(float(.8),float(.5),whole))).add(small.mul(mix(float(.38),float(.2),whole.max(pot.mul(.8))))).sub(mix(float(1.21),float(.72),whole));
+      // Only the outline is bent. Bent as well, the fine grain ran like marbled paper.
+      const out=q.add(bent.mul(pot));
+      return float(1).sub(out.dot(out)).mul(1.05).add(torn.mul(1.75));
     };
     const body=density(p).sub(form.x.mul(.95)).toConst(),nearSun=density(p.add(toward.mul(.2))).sub(form.x.mul(.95));
     const solid=smoothstep(0,.95,body).toConst();
     // Bright where it gets thinner towards the light, dark in the middle, and shining through at the edges.
     const thin=smoothstep(-.38,.5,body.sub(nearSun)).mul(solid.mul(.5).oneMinus()).add(solid.oneMinus().mul(.3)).clamp(.05,1);
     // In a cloud as wide as a street the light goes round many times. Its dark sides are never black.
-    const lit=mix(thin,thin.mul(.5).add(.4),sunward.z);
+    const above=square.x.mul(sunward.w.sin()).add(square.y.mul(sunward.w.cos()));
+    // Dark below, where less of the sky gets in.
+    const lit=mix(thin,thin.mul(.5).add(.4),whole).mul(mix(float(1),smoothstep(-.9,.5,above).mul(.55).add(.5),pot));
     const mat=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false});
     mat.name='haze';mat.lights=false;
-    mat.colorNode=greyer(api.smokeLight(look.xyz,lit),mix(float(.4),float(.85),sunward.z.max(dull)));
-    mat.opacityNode=solid.mul(smoothstep(1,.62,p.length())).mul(look.w).mul(api.softEdge(.8)).mul(mix(openView(),smoothstep(.6,4.6,positionView.z.negate()),sunward.z));
+    mat.colorNode=greyer(api.smokeLight(look.xyz,lit),mix(float(.4),float(.85),whole.max(dull)));
+    mat.opacityNode=solid.mul(smoothstep(1,.62,square.length())).mul(look.w).mul(clear(positionWorld)).mul(api.softEdge(.8)).mul(mix(openView(),smoothstep(.6,4.6,positionView.z.negate()),stays));
     this.mesh=new T.InstancedMesh(geo,mat,most);
     this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     this.mesh.frustumCulled=this.mesh.visible=false;
@@ -107,7 +117,7 @@ export class Haze {
     const w=this.slots[this.cursor];this.cursor=(this.cursor+1)%this.slots.length;
     if(pos instanceof T.Vector3)w.pos.copy(pos);else w.pos.fromArray(pos);
     w.vel.fromArray(vel);w.tint.setHex(tint);
-    w.size=size;w.life=life;w.age=0;w.alpha=alpha;w.growth=growth;w.long=long;w.drag=2.4;w.gravity=0;w.wind=.6;w.censer=-1;w.stays=false;
+    w.size=size;w.life=life;w.age=0;w.alpha=alpha;w.growth=growth;w.long=long;w.drag=2.4;w.gravity=0;w.wind=.6;w.censer=-1;w.stays=w.pot=false;
     w.seed=this.particles.random.next()*7;
     return w;
   }
@@ -116,7 +126,9 @@ export class Haze {
     if(!this.palls.length)return false;
     // A piece that breaks and sends out a front is one fall, not two.
     if(this.palls.some(p=>p.same(from)))return true;
-    this.palls.reduce((a,b)=>a.left<=b.left?a:b).begin(from,roll,age);
+    // One on top of another blinds: while the first still hangs there, the next is half as thick.
+    const thick=(roll.thick??1)*(this.palls.some(p=>p.left>2.5)?.5:1);
+    this.palls.reduce((a,b)=>a.left<=b.left?a:b).begin(from,{...roll,thick},age);
     return true;
   }
   /**
@@ -164,7 +176,7 @@ export class Haze {
 
   update(dt:number) {
     const {camera,environment,local,scene}=this.ctx;void scene;
-    aiming.value=local?.zoom??0;
+    aiming.value=local?.zoom??0;clearing(this.ctx);
     if(this.due>=0&&(this.due-=dt)<0)this.veil?.begin();
     this.veil?.update(dt);
     if(!this.mesh)return;
@@ -196,7 +208,7 @@ export class Haze {
         // Behind the dome it is hidden by it. Drawn over it, dark clouds stood behind pale rubble like a cut-out.
         let clear=1;if(seen){to.copy(camera.position).sub(w.pos).setLength(size*.5).add(w.pos);for(const p of this.palls)clear*=p.through(to);}
         this.look.setXYZW(n,w.tint.r,w.tint.g,w.tint.b,w.alpha*fade*clear);
-        this.sun.setXYZ(n,sun.dot(along),sun.dot(side),w.stays?1:0);
+        this.sun.setXYZW(n,sun.dot(along),sun.dot(side),w.stays?w.pot?2:1:0,Math.atan2(along.y,side.y));
         n++;
         to.copy(w.pos).sub(camera.position);
         const far=-to.dot(back);

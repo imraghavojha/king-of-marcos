@@ -3,6 +3,7 @@ import { OVER, reached } from '../../shared/gust.ts';
 import type { Vec3 } from '../../shared/types.ts';
 import type { ClientContext } from '../core/context.ts';
 import { tsl, type Node } from '../render/tsl.ts';
+import { before, beside } from './clear.ts';
 import { lighting } from './lighting.ts';
 import { BILLOW, mean, pall } from './wear.ts';
 
@@ -91,7 +92,7 @@ export class Pall {
       If(deep.greaterThan(0), () => {
         const half = deep.sqrt().toConst(), from = b.negate().sub(half).div(a).max(.6).toConst(), to = b.negate().add(half).div(a).min(from.add(24)).toConst(), span = to.sub(from).toConst();
         If(span.greaterThan(.05).and(solid.greaterThan(from)), () => {
-          const jitter = api.pixelNoise().toConst();
+          const jitter = api.pixelNoise().toConst(), hero = beside(ray).toConst();
           Loop({ start: int(0), end: int(steps), name: 's' }, ({ s }: Node) => {
             // Short steps near the eye, long ones behind. They are the same whatever stands there and only end at it: with steps of its
             // own every tree stood in the thickest dust as a pale outline.
@@ -106,7 +107,7 @@ export class Pall {
               // Houses stop it, but not above their roofs and not with a straight edge: that stood in the air as a star of rays.
               const along = off.xz.length().toConst(), turn = off.z.atan(off.x).div(2 * Math.PI).add(1).fract().mul(WAYS).toConst(), k = turn.floor().toConst(), wall = mix(walls.element(int(k)), walls.element(int(k.add(1).mod(WAYS))), turn.sub(k)).toConst();
               // Whoever is near stays a shape, and right before the lens there is nothing. Beyond him it is as thick as it can be.
-              const dust = smoothstep(0, state.y.mul(.6).add(.34), body).mul(BILLOW).max(between).mul(smoothstep(.5, 4.6, t).add(smoothstep(3.2, 5.2, t).mul(1.4))).mul(smoothstep(wall.add(2.2), wall, along.add(big.mul(1.5))).max(smoothstep(4, 9, off.y))).mul(form.z).toConst();
+              const dust = smoothstep(0, state.y.mul(.6).add(.34), body).mul(BILLOW).max(between).mul(smoothstep(.5, 4.6, t).add(smoothstep(3.2, 5.2, t).mul(1.4))).mul(before(hero, t)).mul(smoothstep(wall.add(2.2), wall, along.add(big.mul(1.5))).max(smoothstep(4, 9, off.y))).mul(form.z).toConst();
               If(dust.greaterThan(.003), () => {
                 // Bright where there is less dust a step nearer to the sun, dark in the hollows, darker towards the ground and in the depth of it all.
                 const sunward = lumps(was(off.add(sun.mul(1.3)))).toConst(), relief = smoothstep(-.45, .5, big.sub(sunward).sub(sunward.mul(.35)).add(.02));
