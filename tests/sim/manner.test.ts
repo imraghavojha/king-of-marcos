@@ -67,7 +67,8 @@ test('whoever has seen each of them three times knows after ten seconds who it i
 });
 test('no contingent is harmless, and none kills faster than the rules allow', () => {
   for (const who of NAMES) {
-    const x = of(who, { to: 40 });
+    // Whether the household strikes him in a given fight is a coin toss: 0 to 260 health, 58 on average over 32 fights. Four are too few.
+    const x = mean([...Array(16).keys()].map((n) => clash(who, { to: 40, seed: n + 1 })));
     assert.ok(x.lost > 25, `${who} ${x.lost}`);
     assert.ok(x.lost < 40 * 14, `${who} ${x.lost}`);
   }
