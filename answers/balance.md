@@ -8,8 +8,11 @@ Goals: downs of one player in ten minutes 1 to 2.5 alone, 2 to 4.5 with four. "a
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 13 | alone | 1.92 (16 downs) |  | 8 of 8 |  | 2 |  | 8 |  | 7:40 to 12:22, mean 10:26 |  | 12% |  | 31 |  | 71 s, tower at 5:14, seed 3 |  | out (9) |  |
 | 13 | four | 1.55 (27 downs) |  | 4 of 4 |  | 1 |  | 4 |  | 7:57 to 15:59, mean 10:51 |  | 9% |  | 21 |  | 37 s, out at 9:22, seed 1 |  | tower (22) |  |
+| 14 | alone | 2.79 (27 downs) |  | 8 of 8 |  | 3 |  | 8 |  | 8:58 to 16:04, mean 12:05 |  | 22% |  | 47 |  | 16 s, gun at 7:02, seed 2 |  | learned (13) |  |
+| 14 | four | 2.02 (31 downs) |  | 4 of 4 |  | 1 |  | 1 |  | 6:58 to 11:59, mean 9:36 |  | 20% |  | 38 |  | 5 s, gun at 6:42, seed 2 |  | gun (18) |  |
 
-"Somebody attacks" and "health lost a minute" are over the dangerous acts together. My reading of "dangerous": somebody attacks at least 5 % of the time, alone or with four. The same acts will be used for "after". Each act by itself is in the logs.
+"Somebody attacks" and "health lost a minute" are over the dangerous acts together. My reading of "dangerous": somebody attacks at least 5 % of the time, alone or with four (acts shorter than 10 s on average are left out). The same acts will be used for "after". Each act by itself is in the logs.
 
-- Mission 13: rain, queue, tower, out, counted
+- Mission 13: rain, queue, tower, out
+- Mission 14: store, gun, learned
 
