@@ -1,0 +1,95 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: a man in a wall is severe and seen, a man with his back to it is nothing
+ok 1 - a man in a wall is severe and seen, a man with his back to it is nothing
+  ---
+  duration_ms: 271.215156
+  type: 'test'
+  ...
+# Subtest: a wall at his hip is a wall, a kerb is a step
+ok 2 - a wall at his hip is a wall, a kerb is a step
+  ---
+  duration_ms: 100.309502
+  type: 'test'
+  ...
+# Subtest: a man who walks through the wall is found though no step ends in it
+ok 3 - a man who walks through the wall is found though no step ends in it
+  ---
+  duration_ms: 56.314044
+  type: 'test'
+  ...
+# Subtest: a horse is measured from its nose to its croup, not at its middle
+ok 4 - a horse is measured from its nose to its croup, not at its middle
+  ---
+  duration_ms: 158.755013
+  type: 'test'
+  ...
+# Subtest: a jump is a step unlike the one before it, not a fast gallop
+ok 5 - a jump is a step unlike the one before it, not a fast gallop
+  ---
+  duration_ms: 104.462677
+  type: 'test'
+  ...
+# Subtest: a jump of the player is a case unless the mission says that it puts him there
+ok 6 - a jump of the player is a case unless the mission says that it puts him there
+  ---
+  duration_ms: 78.297781
+  type: 'test'
+  ...
+# Subtest: soles off the ground
+ok 7 - soles off the ground
+  ---
+  duration_ms: 97.5984
+  type: 'test'
+  ...
+# Subtest: a man who takes the place of another in the same step neither appears nor vanishes
+ok 8 - a man who takes the place of another in the same step neither appears nor vanishes
+  ---
+  duration_ms: 105.8793
+  type: 'test'
+  ...
+# Subtest: height 1000000 is counted for itself and is in no other number
+ok 9 - height 1000000 is counted for itself and is in no other number
+  ---
+  duration_ms: 44.904561
+  type: 'test'
+  ...
+# Subtest: one body in another
+ok 10 - one body in another
+  ---
+  duration_ms: 181.589996
+  type: 'test'
+  ...
+# Subtest: who rides in a vehicle is not a man in a car, who stands where it drives through is
+ok 11 - who rides in a vehicle is not a man in a car, who stands where it drives through is
+  ---
+  duration_ms: 0.489576
+  type: 'test'
+  ...
+# Subtest: a man handed from the army to the stage two steps later is neither gone nor new, two of them for one are
+ok 12 - a man handed from the army to the stage two steps later is neither gone nor new, two of them for one are
+  ---
+  duration_ms: 0.180051
+  type: 'test'
+  ...
+# Subtest: in deep water and on a raft nobody floats in the air, over a puddle and over dry land he does
+ok 13 - in deep water and on a raft nobody floats in the air, over a puddle and over dry land he does
+  ---
+  duration_ms: 0.048001
+  type: 'test'
+  ...
+# Subtest: the table counts by class and names the cause that was seen
+ok 14 - the table counts by class and names the cause that was seen
+  ---
+  duration_ms: 66.766748
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1840.948785
