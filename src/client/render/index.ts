@@ -264,6 +264,16 @@ export function create(): ClientModule {
   };
 
 
+  let lake = -1e4, lakeOf: unknown = null;
+  /** How high the water stands that the lens is in, over, or was over last. Ground below that is the bed of a lake, also when it is seen from a jetty. */
+  const lakeAt = ({ x, y, z }: THREE.Vector3): number => {
+    const world = ctx.level?.world;
+    if (world !== lakeOf) { lakeOf = world; lake = -1e4; }
+    if (!world || !under) return -1e4;
+    const level = y + depthAt(world, x, y, z);
+    if (Number.isFinite(level)) lake = level;
+    return under.deep || Math.abs(y - lake) < 25 ? lake : -1e4;
+  };
   let cuts = 0;
   const custom = (stage: Stage, color: THREE.RenderTarget | null, dt: number): void => {
     for (const pass of render.passes) {
@@ -326,7 +336,7 @@ export function create(): ClientModule {
     render.flames = !!flames; flames?.update(render.lights.all, ctx.level?.world ?? null, render.decals, eye, time, render.snap);
     render.probes.update(eye);
     falling.update();
-    under?.update(ctx, step); environment.bed.value = under?.deep && ctx.level ? ctx.camera.position.y + depthAt(ctx.level.world, ctx.camera.position.x, ctx.camera.position.y, ctx.camera.position.z) : -1e4; if (under?.deep) falling.active = false;
+    under?.update(ctx, step); environment.bed.value = lakeAt(ctx.camera.position); if (under?.deep) falling.active = false;
     if (smoked !== render.smokeVersion) { smoked = render.smokeVersion; columns.set(render.smoke); }
     void sky.draw(refill, gliding > 0); refill = false;
     const mask = camera.layers.mask;

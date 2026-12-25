@@ -8,7 +8,7 @@ import { api,asClass,finish,perturb,moved,sampleGround,shared,type Scans } from 
 import { dig } from './relief.ts';
 import { trodden as feetAt,troddenRange } from '../vegetation/trodden.ts';
 import { damp,greenAt,greenAtPlain,shadedAt,troddenAt } from './turf.ts';
-import { drained,inLot,nearestLot,slabTone } from './lots.ts';
+import { drained,inLot,nearestLot,slabTone,wheels } from './lots.ts';
 import { Arena,type Lane,type Piece } from '../arena.ts';
 const {Fn,If,vec4,attribute,cameraPosition,float,mix,normalWorldGeometry,positionLocal,positionWorld,texture,materialColor,vec2,vec3}=tsl;
 import type { HeightField } from '../../../shared/height.ts';
@@ -197,11 +197,11 @@ export class Land {
     const shoulder=gum.mul(.28).add(soil.mul(.45)).add(joint.mul(.65)).add(tar.mul(.39)).clamp(0,.7);
     // Its edge wanders, or the wet shine would end along a straight line.
     const driven=inLot(p.add(vec2(stain.r,stain.a).sub(.5).mul(11))).mul(walk).mul(hard.select(1,0)).toVar();
-    const cast=mix(vec3(1),slabTone(finishUV.div(2.25)),driven);
+    const cast=mix(vec3(1),slabTone(finishUV.div(2.25)).mul(mix(1.3,1,wheels)),driven);
     // A car park is never clean: rubber where cars turn in, oil where they stand, dead leaves and grit that the rain has swept together.
     const swept=texture(this.detail.macro,p.mul(1.63)),bent=rotated.x.add(rotated.y.mul(.19).sin().mul(1.9)),track=bent.div(4.4).fract().sub(.5).abs().mul(4.4);
-    const rubber=track.sub(.78).abs().smoothstep(.17,.05).mul(stain.r.smoothstep(.44,.62)).mul(wear.a.mul(.7).add(.3)).mul(driven);
-    const oil=wear.r.smoothstep(.66,.76).mul(stain.b.smoothstep(.35,.65)).mul(driven);
+    const rubber=track.sub(.78).abs().smoothstep(.17,.05).mul(stain.r.smoothstep(.44,.62)).mul(wear.a.mul(.7).add(.3)).mul(driven).mul(wheels);
+    const oil=wear.r.smoothstep(.66,.76).mul(stain.b.smoothstep(.35,.65)).mul(driven).mul(wheels);
     const heaps=stain.a.mul(.6).add(wear.a.mul(.4)).smoothstep(.5,.72).add(joint.mul(.5)).clamp(),leaves=swept.b.smoothstep(.66,.73).mul(heaps).mul(driven),gravel=swept.a.smoothstep(.7,.85).mul(driven);
     const used=mix(vec3(1),vec3(.56,.55,.55),rubber).mul(mix(vec3(1),vec3(.42,.4,.38),oil)).mul(gravel.mul(.34).add(1)).mul(mix(1,wear.g.mul(.9).add(.55),driven));
     const floor=used.toConst(),fallen=leaves.toConst();

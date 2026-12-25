@@ -11,16 +11,22 @@ interface Lot {
   drains?:{at:[number,number];from:[number,number]}[];
   /** Kept free of water: x, z, radius. */
   dry?:[number,number,number];
+  /** People walk here and nobody drives: no rubber, no oil, no kerb. */
+  walk?:true;
 }
 export const lots:Lot[]=[
   // Arba, between buildings 1 and 2. The trails follow the survey: the ground rises that way.
   {box:[3463,-347,3532,-283],drains:[{at:[3508,-326],from:[3514.6,-332.6]},{at:[3489.5,-309.5],from:[3490.2,-300]}],dry:[3502,-317,5]},
   // Arba, the east car park with the pickup, up to the fronts of the houses.
   {box:[3568,-412,3664,-252]},
+  // Paths and the bus loop, mission 13.
+  {box:[-690,-120,-440,130],walk:true},
 ];
 
 // Only the car park next to the camera is in the shader. They lie further apart than one can tell their tones.
 const box=uniform(new T.Vector4(1,1,0,0)),drains=[0,1].map(()=>uniform(new T.Vector4())),dry=uniform(new T.Vector4()),led=uniform(0);
+/** 1 where cars drive, 0 where people walk. */
+export const wheels=uniform(1);
 export function nearestLot(x:number,z:number){
   let best:Lot|undefined,least=160;
   for(const lot of lots){
@@ -28,7 +34,7 @@ export function nearestLot(x:number,z:number){
     if(far<least){least=far;best=lot;}
   }
   if(!best){box.value.set(1,1,0,0);led.value=0;return;}
-  box.value.set(...best.box);led.value=best.drains?1:0;
+  box.value.set(...best.box);wheels.value=best.walk?0:1;led.value=best.drains?1:0;
   best.drains?.forEach((d,i)=>drains[i].value.set(...d.at,...d.from));
   const [x0,z0,r]=best.dry??[0,0,0];dry.value.set(x0,z0,r,0);
 }

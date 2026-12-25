@@ -28,7 +28,7 @@ export class Mask {
     for(let p=0;p<edges.length;){
       const id=edges[p++],x0=edges[p++],z0=edges[p++],x1=edges[p++],z1=edges[p++],rings=edges[p++];
       const path=new Path2D();
-      const near=id>=8&&lots.some(({box:[a,b,c,d]})=>x0<c&&x1>a&&z0<d&&z1>b);
+      const near=id>=8&&lots.some(({box:[a,b,c,d],walk})=>!walk&&x0<c&&x1>a&&z0<d&&z1>b);
       for(let j=0;j<rings;j++){
         const n=edges[p++];
         if(near)this.kerb(edges.subarray(p,p+n*2));
@@ -69,7 +69,7 @@ export class Mask {
       const x=ring[2*i],z=ring[2*i+1],k=(i+1)%n,dx=ring[2*k]-x,dz=ring[2*k+1]-z,length=Math.hypot(dx,dz),parts=Math.ceil(length/.8);
       for(let q=0;q<parts;q++){
         const u=x+dx*(q+.5)/parts,v=z+dz*(q+.5)/parts;
-        if(!lots.some(({box:[a,b,c,d]})=>u>a&&u<c&&v>b&&v<d))continue;
+        if(!lots.some(({box:[a,b,c,d],walk})=>!walk&&u>a&&u<c&&v>b&&v<d))continue;
         const nx=-dz/length,nz=dx/length,left=this.h.materialAt(u+nx*.6,v+nz*.6)>=8,right=this.h.materialAt(u-nx*.6,v-nz*.6)>=8;
         if(left===right)continue;
         const s=left?.08:-.08,at=key(Math.floor(u/this.tile),Math.floor(v/this.tile)),piece=[x+dx*q/parts+nx*s,z+dz*q/parts+nz*s,x+dx*(q+1)/parts+nx*s,z+dz*(q+1)/parts+nz*s];

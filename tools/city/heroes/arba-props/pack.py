@@ -363,7 +363,7 @@ def main():
         done = list(pool.map(mips, jobs, chunksize=1))
     for file, part in (("colour.bin", done[:count]), ("surface.bin", done[count:])):
         (out / file).write_bytes(b"".join(b"".join(layer[level].tobytes() for layer in part) for level in range(10)))
-    (out / "library.json").write_text(json.dumps(dict(size=SIZE, layers=count, vertices=total[0], models=names), separators=(",", ":")) + "\n")
+    (out / "library.json").write_text(json.dumps(dict(size=SIZE, layers=count, painted=tiles.index("wallpaint"), clouds=[where["mark_dirt_wall"][0], *(round(v * SIZE) for v in where["mark_dirt_wall"][1:])] if "mark_dirt_wall" in where else None, vertices=total[0], models=names), separators=(",", ":")) + "\n")
     print(f"{len(names)} pieces, {total[0]} vertices, {total[1] // 3} triangles, {count} layers ({len(tiles)} surfaces), {len(blob) / 1e6:.1f} MB mesh, {(out / 'colour.bin').stat().st_size * 2 / 1e6:.1f} MB textures")
 
 
