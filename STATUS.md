@@ -1,79 +1,60 @@
-state: working
-step: the 10 m rule is built and pushed for the count. Now: the same for the build (cloud/next merged, two commits)
+state: ready
+step: the 10 m rule is built. The branch for the count is pushed: **cloud/pressure-count, c238ac1e**. Waiting for the count; after it perhaps `MOST` 3 -> 2 for mission 13, nothing else
 
-## For the testers, FIRST: the count of the 10 m rule, please start now
-- Branch **cloud/pressure-count**, commit **c238ac1e**. That is a06459f2 + 8ab49f87 (= fc899829, mission 9's loop of deaths) + c238ac1e (the rule). Nothing else.
-- The same games as for a06459f2: all 16 missions, all acts, the same players and seeds, the same tool. Compare with **0a474031** and **a06459f2**.
+## For the testers
+**1. The count of the 10 m rule. Most urgent, tonight.**
+- Branch **cloud/pressure-count**, commit **c238ac1e** = a06459f2 + 8ab49f87 (fc899829, mission 9's loop of deaths) + c238ac1e (the rule). Nothing else.
+- The same games as for a06459f2: all 16 missions, all acts, same players, same seeds, same tool. Compare with **0a474031** and **a06459f2**.
 - Wanted: downs of one player in ten minutes, falls included and also apart; games not finished; restarts; most blows at one player at once.
 - Bar of the lead: four players 2 to 4.5 in at least 10 missions; alone inside 1 to 2.5 wherever it is now; no mission with fewer finished games than before; never more than two blows at one player at once (regular).
 - If time is short: 13, 16, 02, 15 with four, then the same alone.
 
+**2. Full test run** of cloud/pressure (743baaa7 is the rule there): `tests/sim` and `tests/missions` once, against the known red ones of cloud/next 41800018.
+**3. Tick**, Mac or XPS: `node --experimental-strip-types --no-warnings tests/sim/tick-cost.ts 4 4` on a06459f2 and c238ac1e. Bar: not dearer. Here 1.92 ms against 1.93 ms on average, p95 2.42 against 2.45.
 
-## Take over first: fc899829, mission 9, by itself
-Directly on cloud/next d2286da2, without the balance step. Files: `content/missions/09-top-down/lean.ts`, `tests/missions/top-down.test.ts`.
-- **What killed him:** no soldier. Half the tower has gone, he hangs from the torn edge, and in that moment the act ended and every edge was shut. He was pressed out to the face of the floor, exactly over the line where the floor panels of all storeys meet, and fell 26 m to the street. Whoever hangs on the middle five metres of that edge meets this, with or without the balance step; further along he lands on six, hurt.
-- **Why again and again:** the next act saves only when somebody stands on firm ground. He was falling already, so the restart took the save from 12 s earlier, in the act before. The lab's player then does exactly the same again; a person could get away.
-- **Now:** the act ends when the last one is up, by himself, by the guard's hand or by the collar, 5 s later at most.
-- **Proof:** new test with one and with four players on the edge, both fail without the change. The same game (09 alone, seed 3, on a06459f2 with the repair): finished after 10:31, no down, no restart. All nine test files of mission 9 (101 passed, 0 failed), `tests/sim` 883 passed, 0 failed (merged state), types clean. Not run: `tests/missions` of the other missions.
-- **Other missions:** the restart rule is general, but it needs a death that repeats itself. In the counted games (05 to 08 as far as they were there) no other game does: the most is 4 restarts, 12 alone, and it was finished. I read every place where a mission shuts an edge: only mission 9 did it over a drop. Not tried out in play.
-- This branch now holds cloud/next d2286da2, because the repair was ordered on top of it. The count goes by commit and is not touched.
+## Take over, only after the count
+Two commits, in this order. Both go on to cloud/next 41800018 without a conflict (tried); mission 9's repair is there already.
+1. **a06459f2**, the balance step.
+2. **743baaa7**, the 10 m rule (the same change as c238ac1e). Files: `src/sim/` front, drive, fields, bosses/basis, README; `tests/sim/` drive, manner.
 
-## The balance step, waits for the lead
-**a06459f2**, one commit, goes in by itself on 0a474031. **Counted: does almost nothing with four, see the page.**
-Files: new `src/sim/drive.ts`, `tests/sim/drive.test.ts`; changed in `src/sim`: army, pressure, squad, walls, front, manner, chase, fields, cars, combat, bosses/basis, bosses/ride; tests: courage, manner, manners. Director, acts and population are untouched. The commit after it holds only README, STATUS, handover and measuring tools.
+**The rule, in one place:** `holds()` in `front.ts`, asked by `front.ts` and by `drive.ts`.
+- A place is taken by whoever is called out and within 10 m, or strikes, from wherever that is. He keeps it out to 12 m, so a push from 9.8 to 10.3 m does not take it.
+- The heads of the army (`bosses/`) strike by a file of their own and were never counted. Now each holds a place while his blow is announced.
+- `drive.ts` calls those who stand near first, then from further off, and sends from far only while fewer than three are with that player or on their way to him.
+- `front.ts` sends from far exactly as many as before. That is 3 on regular and 5 on hard, but up to 8 when the crowd grows bold. **I did not cut that to three**, because it is how a crowd surges. Say so if you meant it strictly.
+- Not touched: a third count in `bands.ts:187`, for bands with a plan. There a man far off still blocks.
 
-| The lead's sentence | How |
-|---|---|
-| 2, 3, 4, 5 at once | `drive.ts` fills up what is missing, with men within 24 m who are free. Men of a contingent could only be called from 9 to 16 m, so for more than half of the danger time in mission 13 nobody was called. Easy: one fewer |
-| alone or behind | he gets one more than the others; never more than 2 blows at one player (unchanged) |
-| from two sides | whoever is sent while all are on one side goes round first |
-| 0.7 s after a hard push | `pushed()`: shove, horse, car, a boss's push or ride from 6 m/s, the throw off a boss. Once, not renewed. Blows already begun go on |
-| whoever is down | blow, bolt or throw is dropped; none begins |
-| warning of 0.7 s | no unit is shorter today. Shortest on regular: dog and penitent 0.83 s, climber and cavalry 0.90 s, shove and grab 0.87 s; on hard 0.77 s. Bosses not checked |
+**Proof:** `tests/sim` on c238ac1e: 867 tests, 866 passed. The one that failed was a new test of mine that counted wrongly; I put the test right, not the game, and ran only that file again (15 of 15). On cloud/pressure after the merge: `drive` 15 of 15, types clean, the rest is for the testers.
 
-Unchanged: truce, duel, big moment, `rest`, men in a pose, plan or under orders, somebody weak during `fade`, and whoever runs away from them.
-My reading: "hard push" means the player **was** pushed. His own kick gives no pause, or kicking again and again would protect him for good. Say so if you meant that too.
+**Older tests I changed:**
+- With the rule: `manner`, "no contingent is harmless": 16 fights instead of 4. The household failed it with 19.5 health lost (bar 25). Over 32 fights it is 57 with the rule and 58 without, but a single fight gives anything from 0 to 262.
+- With a06459f2, as reported before: `courage` (sets the boldness itself), `manners` (men who are sent in do not count for how their contingent looks), `manner` (Orsola circles 1.6 times as much as any other, was 2).
 
-## Tested
-- `tests/sim`: 862 passed, 0 failed, on this commit. Not run: `tests/missions` and the other folders.
-- Three older tests I had to change, please look: `courage` (sets the boldness itself instead of waiting for it), `manners` (men who are sent in no longer count for how their contingent looks), `manner` (Orsola circles 1.6 times as much as any other, was 2: the Lantern Brothers now circle more, 0.22 to 0.31).
-- `tick-cost.ts`, 4 players, 300 awake, this machine: mean 1.57 to 1.62 ms, p95 2.00 to 2.04 ms, measured shortly before the last small edits. The bar of 1.5 ms cannot be judged here, the base is above it as well.
-- One game each, seed 1, before / after (same tool as step 1; one game proves nothing):
-
-| Mission, players | strike at once | on their way in | from two sides | downs in ten minutes |
+## Three single games on c238ac1e, four players, seed 1
+| Mission | downs: before / a06459f2 / now | downs in ten minutes now | arrive and strike: called by front.ts / sent by drive.ts | finished |
 |---|---|---|---|---|
-| 9, one | 0.27 / 0.38 | 0.02 / 0.02 | 1 / 1 % | 2.3 / **4.4** (2 restarts) |
-| 13, one | 0.19 / 0.16 | 0.19 / 0.41 | 1 / 1 % | 0 / 0 |
-| 13, four | 0.40 / 0.57 | 0.56 / 1.32 | 7 / 12 % | 2.5 / **5.0** (2 restarts, before 1) |
-| 16, one | 0.13 / 0.11 | 0.31 / 0.46 | 1 / 0 % | 1.0 / 2.0 |
-| 16, four | 0.28 / 0.51 | 0.67 / 1.37 | 4 / 14 % | 0.3 / 0.7 |
+| 02 | 2 / 1 / **9** | 2.1 | 43 / 11 % | yes |
+| 13 | 16 / 33 / **20** | **5.4** | 39 / 14 % | yes |
+| 16 | 1 / 3 / **5** | 1.5 | 19 / 5 % | yes |
 
-## What I expect the count to show
-- Four players: clearly more attacks and downs, most missions still below 2. **Mission 13 with four may go over 4.5.**
-- Alone: more men on their way in, but hardly more blows. In my tries on 13 and 16 most of those sent were shot on the way or left behind. Missions that had 0.0 alone may stay below 1.
-- The 2, 3, 4, 5 are **not** reached most of the time: all places filled in 3 to 18 % of the danger time (before 0 to 9 %). They are lost to shots, or there are too few fighters near.
-- Mission 9 alone: look at falls apart from wounds, I did not separate them.
+One game proves nothing. Not played: alone, two and three players, 15.
 
-## For the testers
-**1. The balance step. Decides whether it goes in.**
-- Before **0a474031** (being counted), after **a06459f2**. All 16 missions, all acts, one, two, three and four players, the same seeds as "before".
-- Wanted: downs of one player in ten minutes of his play, falls included and also apart; attacks and longest quiet of each act; games not finished; restarts.
-- Bar: alone 1 to 2.5 (missions 3, 5, 6: 0.8 to 1.5), four players 2 to 4.5. No more unfinished games than before.
-- If time is short: first 13 with four, 9 alone, then 1 and 3 alone.
+## What I expect the count to show (a guess from these games), downs in ten minutes
+| | four players | alone |
+|---|---|---|
+| 02 | 1.5 to 2.5 | a little up, back to what it was before the step |
+| 13 | 4 to 5.5, **probably over 4.5**: then `MOST` 3 -> 2 | the most likely to go over 2.5 |
+| 15 | below 1, hardly changed: too few men near | unchanged |
+| 16 | 1 to 2 | a little up |
 
-**2. Big moments**, both commits, all missions, three seeds: `npm run -s lab -- moments <nn> --draw`. Bar: none worse than before.
-**3. Full test run** of a06459f2, with `tests/missions`, against the known red ones of 0a474031.
-**4. Tick**, Mac or XPS: `node --experimental-strip-types --no-warnings tests/sim/tick-cost.ts 4 4`, both commits. Bar: p95 under 1.5 ms.
+**I do not expect 10 missions between 2 and 4.5.** After a06459f2 four reached 2 (01, 11, 13, 14). With the rule perhaps six or seven. In 03, 05, 08, 09, 10 and 15 there are too few men near, or archers decide; that is for the director and the acts.
 
 ## Needs from others
-- **Level engine, for later, no hurry:** where two floor panels only touch there is no ground in the line between them, not 2 mm wide. Whoever falls exactly there falls through every storey. In mission 9 nobody gets there any more; in the engine a hair of overlap in `groundHeight` would end it everywhere.
+- **Level engine, no hurry:** where two floor panels only touch there is no ground in the line between them. Whoever falls exactly there falls through every storey. A hair of overlap in `groundHeight` would end it everywhere.
 - If Physical bodies brings `jostle.ts`: call `pushed(g, p)` from `pressure.ts` for a hard body check.
 
 ## Pictures, please
 None before the count.
-
-## Next turn of the screw, when the lead has decided
-Proposal: a man takes a place only within **10 m**. Reasons and doubts on the page.
 
 ## Step 1: how many press at once, before (0a474031, one game each, seed 1)
 
