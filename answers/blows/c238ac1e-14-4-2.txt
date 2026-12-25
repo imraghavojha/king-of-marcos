@@ -1,0 +1,21 @@
+14-office-hours, 4 players, seed 2, regular: 677 s, finished, 18 downs, 0 restarts
+most at one player at once: 3 of all kinds, 3 from close by   (close 3, horse 0, head 0, shot 1, engine 0; not counted: shoves and grabs 1)
+three or more at one player: 3.7 s of all kinds in 18 cases, 0.4 s from close by in 2 cases
+   gun, second 316.5, player 0, regular: 3 for 0.03 s, 2 from close by: shot: levy throws #8 16.8 m, close: levy #162 1.6 m, close: spearman #172 0.8 m
+   gun, second 449.5, player 1, regular: 3 for 0.10 s, 2 from close by: close: spearman #297 2.8 m, shot: levy throws #301 10.3 m, close: sergeant #697 1.9 m
+   gun, second 450.4, player 1, regular: 3 for 0.10 s, 2 from close by: close: spearman #297 1.9 m, shot: manAtArms throws #299 7.4 m, close: sergeant #697 2.2 m
+   gun, second 467.8, player 2, regular: 3 for 0.23 s, 2 from close by: close: spearman #297 3.7 m, shot: levy throws #502 3.6 m, close: spearman #694 3.3 m
+   gun, second 468.7, player 2, regular: 3 for 0.50 s, 2 from close by: close: levy #301 1.2 m, close: spearman #694 3.4 m, shot: spearman throws #698 7.0 m
+   gun, second 469.6, player 2, regular: 3 for 0.13 s, 2 from close by: close: manAtArms #299 1.7 m, close: levy #301 1.3 m, shot: spearman throws #698 7.4 m
+   gun, second 470.4, player 2, regular: 3 for 0.23 s, 2 from close by: close: manAtArms #299 1.5 m, close: levy #319 1.5 m, shot: spearman throws #698 7.2 m
+   gun, second 485.7, player 3, regular: 3 for 0.23 s, 2 from close by: close: levy #501 2.4 m, close: spearman #694 2.5 m, shot: spearman throws #698 4.1 m
+   gun, second 486.1, player 3, regular: 3 for 0.23 s, 2 from close by: close: manAtArms #299 1.6 m, close: spearman #694 2.5 m, shot: spearman throws #698 3.7 m
+   learned, second 496.7, player 3, regular: 3 for 0.03 s, 2 from close by: close: manAtArms #299 0.7 m, shot: levy throws #695 17.5 m, close: levy #696 1.5 m
+!! learned, second 563.1, player 0, regular: 3 for 0.33 s, 3 from close by: close: spearman #698 2.8 m, close: looter #724 4.5 m, close: looter #730 1.5 m
+!! learned, second 578.7, player 3, regular: 3 for 0.10 s, 3 from close by: close: manAtArms #701 1.2 m, close: looter #720 3.0 m, close: spearman #737 1.1 m
+   learned, second 610.8, player 3, regular: 3 for 0.10 s, 2 from close by: shot: levy throws #3023 6.0 m, close: spearman #698 1.8 m, close: spearman #734 4.5 m
+   learned, second 623.1, player 0, regular: 3 for 0.13 s, 2 from close by: shot: manAtArms throws #3009 15.4 m, close: levy #699 2.6 m, close: spearman #745 1.3 m
+   learned, second 631.0, player 1, regular: 3 for 0.30 s, 2 from close by: shot: manAtArms throws #733 17.4 m, close: sergeant #744 1.8 m, close: spearman #745 4.1 m
+   learned, second 653.8, player 0, regular: 3 for 0.33 s, 2 from close by: shot: manAtArms throws #703 16.3 m, close: spearman #737 3.3 m, close: spearman #745 3.8 m
+   learned, second 654.6, player 0, regular: 3 for 0.47 s, 2 from close by: shot: manAtArms throws #703 15.1 m, close: spearman #737 4.7 m, close: spearman #741 2.9 m
+   learned, second 659.1, player 0, regular: 3 for 0.10 s, 2 from close by: shot: levy throws #19 16.1 m, close: sergeant #740 1.3 m, close: spearman #745 2.9 m

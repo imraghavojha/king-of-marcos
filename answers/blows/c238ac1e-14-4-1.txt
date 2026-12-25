@@ -1,0 +1,21 @@
+14-office-hours, 4 players, seed 1, regular: 565 s, finished, 15 downs, 1 restarts
+most at one player at once: 3 of all kinds, 2 from close by   (close 2, horse 0, head 0, shot 1, engine 0; not counted: shoves and grabs 2)
+three or more at one player: 3.5 s of all kinds in 18 cases, 0.0 s from close by in 0 cases
+   store, second 291.4, player 1, regular: 3 for 0.03 s, 2 from close by: close: sergeant #281 3.2 m, close: levy #329 1.1 m, shot: crossbowman #535 26.5 m
+   gun, second 316.1, player 0, regular: 3 for 0.07 s, 2 from close by: close: levy #472 1.7 m, close: sergeant #474 1.0 m, shot: sergeant throws #502 16.1 m
+   gun, second 317.0, player 0, regular: 3 for 0.37 s, 2 from close by: close: levy #472 2.4 m, close: levy #500 1.3 m, shot: sergeant throws #502 16.8 m
+   gun, second 317.9, player 0, regular: 3 for 0.50 s, 2 from close by: shot: spearman throws #354 6.4 m, close: levy #500 1.0 m, close: levy #505 1.6 m
+   gun, second 321.2, player 2, regular: 3 for 0.13 s, 2 from close by: close: levy #477 1.8 m, shot: sergeant throws #502 15.8 m, close: spearman #636 3.3 m
+   gun, second 321.6, player 0, regular: 3 for 0.17 s, 2 from close by: close: manAtArms #351 0.8 m, close: spearman #352 1.2 m, shot: levy throws #481 11.1 m
+   gun, second 321.7, player 3, regular: 3 for 0.57 s, 2 from close by: close: spearman #91 3.1 m, shot: crossbowman #92 3.1 m, close: spearman #93 0.7 m
+   gun, second 324.0, player 3, regular: 3 for 0.33 s, 2 from close by: shot: crossbowman #90 7.4 m, close: spearman #91 2.7 m, close: spearman #93 1.7 m
+   gun, second 354.0, player 2, regular: 3 for 0.47 s, 2 from close by: close: spearman #615 2.7 m, shot: levy throws #637 6.4 m, close: manAtArms #651 0.7 m
+   gun, second 354.9, player 2, regular: 3 for 0.07 s, 2 from close by: close: manAtArms #426 1.2 m, close: spearman #615 1.7 m, shot: levy throws #637 5.3 m
+   gun, second 355.8, player 2, regular: 3 for 0.20 s, 2 from close by: shot: levy throws #334 7.9 m, close: manAtArms #426 1.1 m, close: levy #620 1.2 m
+   gun, second 370.9, player 3, regular: 3 for 0.07 s, 2 from close by: close: sergeant #332 1.8 m, close: spearman #333 1.8 m, shot: levy throws #463 7.7 m
+   gun, second 381.8, player 0, regular: 3 for 0.07 s, 2 from close by: shot: spearman throws #354 4.7 m, close: manAtArms #426 1.7 m, close: spearman #615 1.9 m
+   gun, second 408.0, player 1, regular: 3 for 0.10 s, 2 from close by: close: spearman #354 2.6 m, shot: levy throws #468 15.8 m, close: spearman #632 3.1 m
+   gun, second 410.5, player 1, regular: 3 for 0.10 s, 2 from close by: shot: manAtArms throws #355 14.5 m, close: spearman #632 3.6 m, close: levy #633 1.2 m
+   gun, second 413.2, player 1, regular: 3 for 0.10 s, 2 from close by: close: spearman #354 3.9 m, shot: levy throws #621 17.5 m, close: spearman #632 3.1 m
+   gun, second 416.8, player 3, regular: 3 for 0.03 s, 2 from close by: shot: crossbowman #92 5.9 m, close: manAtArms #676 1.7 m, close: manAtArms #679 2.2 m
+   gun, second 421.1, player 1, regular: 3 for 0.10 s, 2 from close by: shot: spearman throws #145 18.3 m, close: spearman #354 2.9 m, close: spearman #632 2.3 m

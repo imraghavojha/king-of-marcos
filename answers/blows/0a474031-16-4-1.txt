@@ -1,0 +1,5 @@
+16-first-day, 4 players, seed 1, regular: 541 s, finished, 1 downs, 0 restarts
+most at one player at once: 3 of all kinds, 2 from close by   (close 2, horse 0, head 0, shot 1, engine 0; not counted: shoves and grabs 1)
+three or more at one player: 0.7 s of all kinds in 2 cases, 0.0 s from close by in 0 cases
+   wall, second 203.9, player 3, regular: 3 for 0.23 s, 2 from close by: close: levy #1257 1.2 m, close: spearman #1325 3.0 m, shot: pavise #1561 21.3 m
+   wall, second 204.3, player 3, regular: 3 for 0.43 s, 2 from close by: close: levy #1257 1.1 m, close: manAtArms #1317 0.9 m, shot: pavise #1561 22.0 m

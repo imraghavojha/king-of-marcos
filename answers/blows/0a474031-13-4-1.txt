@@ -1,0 +1,11 @@
+13-bus-loop, 4 players, seed 1, regular: 959 s, finished, 16 downs, 1 restarts
+most at one player at once: 3 of all kinds, 2 from close by   (close 2, horse 1, head 0, shot 1, engine 0; not counted: shoves and grabs 1)
+three or more at one player: 2.0 s of all kinds in 8 cases, 0.0 s from close by in 0 cases
+   tower, second 473.6, player 2, regular: 3 for 0.47 s, 2 from close by: shot: levy throws #478 6.3 m, close: levy #556 1.4 m, close: levy #561 1.2 m
+   tower, second 474.4, player 2, regular: 3 for 0.17 s, 2 from close by: close: looter #320 1.2 m, shot: levy throws #478 6.5 m, close: levy #556 1.8 m
+   tower, second 488.2, player 3, regular: 3 for 0.20 s, 2 from close by: close: looter #318 2.0 m, close: levy #561 1.5 m, shot: spearman throws #571 3.3 m
+   tower, second 497.3, player 1, regular: 3 for 0.57 s, 2 from close by: shot: levy throws #478 8.5 m, close: levy #479 2.0 m, close: spearman #571 1.9 m
+   tower, second 506.9, player 0, regular: 3 for 0.13 s, 2 from close by: close: levy #390 2.7 m, shot: sergeant throws #469 13.6 m, close: spearman #571 3.6 m
+   tower, second 507.6, player 0, regular: 3 for 0.07 s, 2 from close by: shot: sergeant throws #469 14.8 m, close: spearman #571 5.0 m, close: levy #572 1.6 m
+   tower, second 531.6, player 3, regular: 3 for 0.20 s, 2 from close by: shot: crossbowman #32 4.2 m, close: levy #560 1.0 m, close: levy #568 1.4 m
+   tower, second 532.4, player 3, regular: 3 for 0.23 s, 2 from close by: shot: crossbowman #32 4.3 m, close: levy #477 1.6 m, close: levy #568 1.4 m

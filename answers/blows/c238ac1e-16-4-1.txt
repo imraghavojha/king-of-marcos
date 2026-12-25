@@ -1,0 +1,4 @@
+16-first-day, 4 players, seed 1, regular: 557 s, finished, 5 downs, 0 restarts
+most at one player at once: 3 of all kinds, 2 from close by   (close 2, horse 0, head 0, shot 1, engine 0; not counted: shoves and grabs 1)
+three or more at one player: 0.4 s of all kinds in 1 cases, 0.0 s from close by in 0 cases
+   hill, second 386.2, player 1, regular: 3 for 0.43 s, 2 from close by: close: looter #3045 1.4 m, close: levy #1992 1.8 m, shot: longbowman #2039 13.6 m

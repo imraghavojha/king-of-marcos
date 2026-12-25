@@ -1,0 +1,7 @@
+14-office-hours, 4 players, seed 1, regular: 524 s, finished, 3 downs, 0 restarts
+most at one player at once: 3 of all kinds, 2 from close by   (close 2, horse 0, head 0, shot 1, engine 0; not counted: shoves and grabs 1)
+three or more at one player: 0.9 s of all kinds in 4 cases, 0.0 s from close by in 0 cases
+   gun, second 387.8, player 1, regular: 3 for 0.10 s, 2 from close by: close: spearman #498 4.9 m, close: spearman #697 2.8 m, shot: levy throws #699 5.6 m
+   learned, second 500.3, player 1, regular: 3 for 0.30 s, 2 from close by: shot: manAtArms throws #501 16.0 m, close: manAtArms #505 1.8 m, close: sergeant #662 3.6 m
+   learned, second 517.9, player 3, regular: 3 for 0.20 s, 2 from close by: close: levy #424 1.6 m, shot: manAtArms throws #501 8.5 m, close: spearman #502 3.4 m
+   learned, second 519.0, player 3, regular: 3 for 0.30 s, 2 from close by: close: levy #424 2.0 m, close: spearman #502 3.2 m, shot: levy throws #694 9.9 m

@@ -1,0 +1,8 @@
+13-bus-loop, 4 players, seed 2, regular: 951 s, finished, 15 downs, 2 restarts
+most at one player at once: 3 of all kinds, 2 from close by   (close 2, horse 0, head 0, shot 1, engine 0; not counted: shoves and grabs 1)
+three or more at one player: 1.7 s of all kinds in 5 cases, 0.0 s from close by in 0 cases
+   queue, second 235.1, player 2, regular: 3 for 0.23 s, 2 from close by: shot: levy throws #396 16.8 m, close: levy #397 1.4 m, close: sapper #703 0.7 m
+   queue, second 238.0, player 2, regular: 3 for 0.67 s, 2 from close by: close: levy #397 1.9 m, shot: levy throws #669 13.3 m, close: sapper #703 2.7 m
+   tower, second 365.9, player 3, regular: 3 for 0.10 s, 2 from close by: shot: spearman throws #527 14.1 m, close: manAtArms #529 1.1 m, close: spearman #532 1.7 m
+   tower, second 377.3, player 0, regular: 3 for 0.50 s, 2 from close by: shot: manAtArms throws #491 15.5 m, close: manAtArms #529 1.6 m, close: spearman #532 1.8 m
+   tower, second 379.3, player 0, regular: 3 for 0.23 s, 2 from close by: close: spearman #527 2.9 m, close: manAtArms #529 1.5 m, shot: manAtArms throws #534 17.3 m

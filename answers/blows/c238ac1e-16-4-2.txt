@@ -1,0 +1,18 @@
+16-first-day, 4 players, seed 2, regular: 693 s, finished, 10 downs, 0 restarts
+most at one player at once: 3 of all kinds, 2 from close by   (close 2, horse 1, head 1, shot 1, engine 0; not counted: shoves and grabs 1)
+three or more at one player: 3.8 s of all kinds in 15 cases, 0.0 s from close by in 0 cases
+   breach, second 268.7, player 1, regular: 3 for 0.13 s, 2 from close by: shot: levy throws #1365 8.7 m, close: levy #1821 1.6 m, close: levy #1823 1.5 m
+   breach, second 291.3, player 3, regular: 3 for 0.50 s, 2 from close by: close: levy #1365 1.5 m, close: knight #1824 1.9 m, shot: spearman throws #1835 7.5 m
+   hill, second 415.6, player 1, regular: 3 for 0.40 s, 2 from close by: close: levy #1938 1.6 m, close: levy #2039 0.7 m, shot: crossbowman #2061 24.9 m
+   hill, second 428.7, player 3, regular: 3 for 0.63 s, 2 from close by: close: levy #1933 1.5 m, close: levy #2047 0.7 m, shot: crossbowman #2062 24.2 m
+   hill, second 434.6, player 3, regular: 3 for 0.17 s, 2 from close by: close: levy #1938 1.7 m, close: manAtArms #2058 1.8 m, shot: crossbowman #2062 22.3 m
+   hill, second 451.4, player 1, regular: 3 for 0.17 s, 2 from close by: close: manAtArms #1934 2.1 m, shot: longbowman #2066 8.7 m, close: manAtArms #2072 1.8 m
+   hill, second 470.4, player 1, regular: 3 for 0.03 s, 2 from close by: close: manAtArms #2058 1.8 m, shot: crossbowman #2061 22.0 m, close: manAtArms #2064 1.2 m
+   hill, second 510.9, player 3, regular: 3 for 0.13 s, 2 from close by: shot: crossbowman #1396 6.4 m, close: manAtArms #2071 1.6 m, close: manAtArms #2072 2.2 m
+   hill, second 520.8, player 2, regular: 3 for 0.13 s, 2 from close by: shot: manAtArms throws #1445 14.1 m, close: levy #2070 2.7 m, close: manAtArms #2072 1.5 m
+   hill, second 565.2, player 3, regular: 3 for 0.07 s, 2 from close by: close: manAtArms #1445 1.5 m, close: manAtArms #2040 2.9 m, shot: longbowman #2067 21.8 m
+   hill, second 568.4, player 3, regular: 3 for 0.20 s, 2 from close by: close: manAtArms #1967 3.0 m, close: looter #2006 1.4 m, shot: porter #2008 9.8 m
+   hill, second 569.1, player 3, regular: 3 for 0.20 s, 2 from close by: close: looter #2006 1.6 m, shot: porter #2008 9.1 m, close: looter #2010 1.4 m
+   hill, second 572.8, player 3, regular: 3 for 0.10 s, 2 from close by: close: looter #1921 2.1 m, shot: porter #1923 5.7 m, close: porter #2008 1.3 m
+   hill, second 573.8, player 3, regular: 3 for 0.53 s, 2 from close by: shot: pavise #315 30.5 m, close: looter #2007 1.3 m, close: porter #2008 1.6 m
+   hill, second 574.5, player 3, regular: 3 for 0.40 s, 2 from close by: shot: pavise #315 29.9 m, close: looter #1922 1.1 m, close: looter #2007 1.3 m

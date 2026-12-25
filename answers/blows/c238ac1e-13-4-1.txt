@@ -1,0 +1,37 @@
+13-bus-loop, 4 players, seed 1, regular: 626 s, finished, 20 downs, 0 restarts
+most at one player at once: 3 of all kinds, 2 from close by   (close 2, horse 0, head 0, shot 1, engine 0; not counted: shoves and grabs 1)
+three or more at one player: 7.7 s of all kinds in 34 cases, 0.0 s from close by in 0 cases
+   tower, second 311.8, player 0, regular: 3 for 0.30 s, 2 from close by: close: levy #409 1.8 m, close: levy #608 1.3 m, shot: levy throws #611 16.9 m
+   tower, second 320.0, player 3, regular: 3 for 0.33 s, 2 from close by: close: spearman #606 2.4 m, shot: sergeant throws #609 10.4 m, close: spearman #610 0.7 m
+   tower, second 330.2, player 0, regular: 3 for 0.10 s, 2 from close by: close: manAtArms #523 1.8 m, close: spearman #610 3.0 m, shot: levy throws #638 9.3 m
+   tower, second 346.7, player 0, regular: 3 for 0.03 s, 2 from close by: shot: levy throws #505 10.5 m, close: looter #539 3.0 m, close: looter #540 1.2 m
+   tower, second 352.1, player 3, regular: 3 for 0.33 s, 2 from close by: shot: levy throws #464 16.5 m, close: sergeant #609 1.3 m, close: sergeant #613 1.4 m
+   tower, second 432.1, player 2, regular: 3 for 0.37 s, 2 from close by: close: spearman #98 2.4 m, shot: levy throws #99 17.3 m, close: looter #591 0.7 m
+   tower, second 436.6, player 2, regular: 3 for 0.17 s, 2 from close by: close: spearman #98 2.7 m, shot: spearman throws #210 15.2 m, close: levy #219 2.5 m
+   tower, second 441.3, player 2, regular: 3 for 0.17 s, 2 from close by: close: spearman #98 2.7 m, shot: spearman throws #210 16.3 m, close: levy #219 1.8 m
+   tower, second 444.5, player 2, regular: 3 for 0.20 s, 2 from close by: close: spearman #98 3.2 m, close: sergeant #179 1.7 m, shot: levy throws #227 15.7 m
+   tower, second 445.0, player 2, regular: 3 for 0.33 s, 2 from close by: close: spearman #98 3.8 m, shot: levy throws #227 15.4 m, close: porter #592 2.0 m
+   tower, second 454.0, player 0, regular: 3 for 0.10 s, 2 from close by: close: sergeant #179 3.0 m, shot: levy throws #226 4.3 m, close: sergeant #532 1.7 m
+   tower, second 454.9, player 0, regular: 3 for 0.10 s, 2 from close by: shot: levy throws #226 1.4 m, close: sergeant #301 1.8 m, close: sergeant #532 2.3 m
+   tower, second 456.7, player 0, regular: 3 for 0.03 s, 2 from close by: close: sergeant #179 2.4 m, close: levy #226 1.3 m, shot: levy throws #531 2.5 m
+   tower, second 457.1, player 0, regular: 3 for 0.07 s, 2 from close by: close: sergeant #179 2.9 m, shot: levy throws #216 8.5 m, close: levy #226 1.0 m
+   tower, second 457.6, player 0, regular: 3 for 0.50 s, 2 from close by: shot: levy throws #216 8.6 m, close: levy #226 1.1 m, close: porter #592 1.3 m
+   tower, second 458.9, player 0, regular: 3 for 0.67 s, 2 from close by: close: sergeant #179 1.8 m, shot: levy throws #219 3.4 m, close: porter #592 2.2 m
+   tower, second 459.8, player 0, regular: 3 for 0.10 s, 2 from close by: close: sergeant #179 2.6 m, shot: levy throws #219 5.5 m, close: sergeant #301 1.8 m
+   tower, second 466.6, player 3, regular: 3 for 0.23 s, 2 from close by: shot: spearman throws #533 12.8 m, close: spearman #537 2.5 m, close: porter #592 2.2 m
+   tower, second 469.0, player 3, regular: 3 for 0.33 s, 2 from close by: close: levy #99 1.9 m, close: levy #223 1.6 m, shot: sergeant throws #532 2.8 m
+   tower, second 474.9, player 3, regular: 3 for 0.33 s, 2 from close by: shot: crossbowman #319 50.9 m, close: spearman #537 2.3 m, close: porter #592 1.5 m
+   tower, second 475.6, player 3, regular: 3 for 0.70 s, 2 from close by: close: levy #99 1.1 m, shot: crossbowman #319 51.5 m, close: porter #592 2.1 m
+   tower, second 478.8, player 3, regular: 3 for 0.63 s, 2 from close by: close: levy #223 1.6 m, shot: manAtArms throws #383 16.4 m, close: porter #592 0.7 m
+   tower, second 543.6, player 1, regular: 3 for 0.10 s, 2 from close by: close: spearman #88 4.2 m, close: manAtArms #404 1.2 m, shot: spearman throws #459 17.9 m
+   tower, second 544.5, player 1, regular: 3 for 0.20 s, 2 from close by: close: spearman #88 2.7 m, shot: manAtArms throws #228 17.1 m, close: manAtArms #404 1.8 m
+   tower, second 546.3, player 1, regular: 3 for 0.10 s, 2 from close by: close: spearman #98 2.5 m, shot: spearman throws #229 18.1 m, close: spearman #533 1.9 m
+   tower, second 556.6, player 2, regular: 3 for 0.17 s, 2 from close by: close: spearman #88 2.8 m, close: levy #182 2.4 m, shot: spearman throws #229 16.4 m
+   tower, second 559.4, player 2, regular: 3 for 0.17 s, 2 from close by: close: levy #182 2.3 m, shot: levy throws #366 14.9 m, close: levy #504 1.5 m
+   tower, second 561.2, player 2, regular: 3 for 0.13 s, 2 from close by: close: spearman #88 2.3 m, close: spearman #98 2.6 m, shot: crossbowman #319 47.4 m
+   tower, second 564.2, player 0, regular: 3 for 0.10 s, 2 from close by: close: spearman #98 1.7 m, close: spearman #184 2.6 m, shot: levy throws #366 18.3 m
+   out, second 566.8, player 0, regular: 3 for 0.07 s, 2 from close by: close: spearman #88 3.2 m, close: spearman #98 2.6 m, shot: levy throws #534 17.7 m
+   out, second 580.9, player 2, regular: 3 for 0.10 s, 2 from close by: close: spearman #88 4.4 m, close: spearman #184 3.4 m, shot: levy throws #556 16.9 m
+   out, second 584.7, player 2, regular: 3 for 0.10 s, 2 from close by: close: spearman #88 3.3 m, close: spearman #184 2.6 m, shot: levy throws #556 15.8 m
+   out, second 585.6, player 2, regular: 3 for 0.10 s, 2 from close by: close: spearman #88 1.8 m, close: spearman #184 2.9 m, shot: levy throws #561 7.4 m
+   out, second 620.4, player 2, regular: 3 for 0.27 s, 2 from close by: close: sergeant #241 1.9 m, close: levy #324 1.0 m, shot: levy throws #328 9.0 m
