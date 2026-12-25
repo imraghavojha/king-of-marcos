@@ -164,6 +164,7 @@ the place of `07`. A patch that is in is deleted here.
 | `breathReed` | A cut reed through which somebody breathes | 0.033 × 0.754 × 0.031 | 250 | the hand | goes down: `y` | where it is cut; 0.75 m go down |
 | `skiff` | The skipper's flat boat, green once | 1.418 × 0.547 × 4.617 | 2254 | standing | drifts | waterline; one stands 0.1 m above |
 | `glassWreck` | The crew's own boat when it comes down: wells of glass, roof, planks stove in | 3.423 × 2.895 × 9.409 | 3744 | standing | sinks | 0.45 m above its floor |
+| `walkPile` | Two piles and a beam under the boardwalk | 2.0 × 2.6 × 0.16 | 220 | the hand |  | foot of the piles, 2.6 m under the planks |
 | `stringStake` | A stake in the lake with a nail | 0.192 × 2.85 × 0.128 | 933 | the hand |  | foot, 1.4 m under the surface; the nail points to +x at 2.62 m |
 | `goatBell` | A bell off some goat's neck, folded of tin | 0.1 × 0.177 × 0.076 | 642 | the hand | swings: `roll` | where it hangs |
 | `tripString` | A string with three rags | 2.201 × 0.139 × 0.027 | 490 | the hand | gone when cut | one end; it runs to +x |

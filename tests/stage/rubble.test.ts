@@ -85,3 +85,83 @@ test('a torn edge is no row of boxes, and the heap of a fallen tower can be walk
   const high = [...top.values()].sort((a, b) => a - b);
   assert.ok(high[0] > 1.1 && high.at(-1)! < 1.75, `from ${high[0].toFixed(2)} to ${high.at(-1)!.toFixed(2)}, the feet are at 1.5`);
 });
+
+test('dust that a mission asks for falls grain by grain, small and grey, and ends with the asking', async () => {
+  // It was one solid prop of cubes, pushed through the air as a whole: white dice in the stairwell of mission 9.
+  const { Sift } = await import('../../src/client/stage/sift.ts');
+  const out: { tile: number; size: number; pos: Vec3; vel: THREE.Vector3; gravity: number }[] = [];
+  let seed = 7;
+  const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const p = { random: { next, signed: () => next() * 2 - 1 }, emit: (tile: number, pos: Vec3, _: number, size: number) => { const g = { tile, size, pos: [...pos] as Vec3, vel: new THREE.Vector3(), gravity: 0 }; out.push(g); return g; } };
+  const ctx = { tier: 'high', world: { raycast: () => null, floorBelow: () => 0, groundHeight: () => 0 } }, sift = new Sift();
+  const run = (from: number, to: number, keys: number) => { for (let t = from; t < to; t += 1 / 60) { sift.begin(ctx as never, t); for (let k = 0; k < keys; k++) sift.fall('k' + k, [k, 2, 0], 1, 0.4, t, p as never, ctx as never); } };
+  run(0, 2, 1);
+  assert.ok(out.length > 40 && out.length < 80, `${out.length} in two seconds`);
+  const grit = out.filter((g) => g.gravity > 9), speeds = grit.map((g) => g.vel.y);
+  assert.ok(grit.length > out.length / 2 && grit.every((g) => g.size < 0.15 && g.vel.y < 0), 'grit is small and goes down');
+  assert.ok(Math.max(...speeds) - Math.min(...speeds) > 0.6, 'no two fall alike');
+  assert.ok(out.every((g) => g.pos[1] > 0 && Math.hypot(g.pos[0], g.pos[2]) < 1.7));
+  // Twelve sources at once leave the sheet of particles to the fight: 2,100 there are, and none lives longer than 2.2 seconds.
+  out.length = 0; run(5, 6, 12);
+  assert.ok(out.length < 420, `${out.length} in one second`);
+  // A large one is a cloud as well, a small one is not, and twelve large ones share ten puffs in a second.
+  const clouds: number[] = [], haze = { puff: (at: Vec3) => clouds.push(at[1]) };
+  const swell = (size: number) => { clouds.length = 0; for (let t = 9; t < 10; t += 1 / 60) { sift.begin(ctx as never, t); for (let k = 0; k < 12; k++) sift.fall('c' + size + k, [k, 2, 0], size, 0, t, p as never, ctx as never, haze as never); } return clouds.length; };
+  assert.equal(swell(1), 0); sift.reset();
+  const many = swell(2); assert.ok(many >= 6 && many <= 11, `${many} puffs`);
+});
+
+test('sparks fly on with what throws them, in gusts, and never fill the sheet', async () => {
+  const { Sift } = await import('../../src/client/stage/sift.ts');
+  const out: { vel: THREE.Vector3; at: number }[] = [];
+  let seed = 5, t = 0;
+  const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647, sift = new Sift(), ctx = { tier: 'high', world: { floorBelow: () => 0 } };
+  const p = { random: { next, signed: () => next() * 2 - 1 }, emit: () => { const g = { vel: new THREE.Vector3(), at: t }; out.push(g); return g; } };
+  for (; t < 2; t += 1 / 60) { sift.begin(ctx as never, t); for (let k = 0; k < 4; k++) sift.spit('s' + k, [t * 10, 5, k], 1.6, t, p as never, ctx as never); }
+  assert.ok(out.length > 80 && out.length < 900, `${out.length} in two seconds from four places`);
+  assert.ok(out.reduce((n, g) => n + g.vel.x, 0) / out.length > 3, 'they go the way it goes');
+  const each = Array.from({ length: 20 }, (_, i) => out.filter((g) => Math.floor(g.at * 10) === i).length);
+  assert.ok(Math.max(...each) > 3 * Math.min(...each), 'in gusts');
+});
+
+test('what strikes water throws up water, outside the roof it has over it, and no more than the sheet can bear', async () => {
+  const { drench } = await import('../../src/client/combat/drench.ts');
+  const out: { pos: Vec3; vel: THREE.Vector3 }[] = [], mist: Vec3[] = [];
+  let seed = 11;
+  const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const fx = { particles: { random: { next, signed: () => next() * 2 - 1 }, emit: (_: number, pos: Vec3) => { const g = { pos: [...pos] as Vec3, vel: new THREE.Vector3() }; out.push(g); return g; } }, haze: { puff: (at: Vec3) => mist.push(at) } };
+  // The room lies on the north side of the edge that struck: nothing may rise in it.
+  const roof = (at: Vec3) => (at[2] < 0 && Math.abs(at[0]) < 11 ? { distance: 3 } : null), run = (tier: string, over: typeof roof) => { out.length = mist.length = 0; drench([0, 5, 0], 3.2, 1, { tier, world: { raycast: over } } as never, fx as never); return out.length; };
+  const open = run('high', () => null);
+  assert.ok(open > 100 && open < 260, `${open} drops and jets`);
+  assert.ok(run('low', () => null) < open / 2);
+  run('high', roof);
+  const jets = out.slice(0, -1);
+  assert.ok(jets.length > 40 && [...jets.map((g) => g.pos), ...mist].every((at) => !roof(at)), 'none under the roof');
+  assert.ok(Math.max(...jets.map((g) => g.vel.y)) > 8, 'it stands higher than the windows');
+});
+
+test('rubble goes down with the floor it lay on: nothing hangs in the air after it, and no crumbs come late by themselves', async () => {
+  const { Debris } = await import('../../src/client/world/buildings/debris.ts');
+  // One corner of a floor full of rubble goes, as under a stair, and everything else stands.
+  let gone = false;
+  const floor = 3, corner = (x: number) => gone && x < 2.2;
+  const world = { groundHeight: () => 0, floorBelow: (x: number, _z: number, y?: number) => (!corner(x) && (y === undefined || y >= floor) ? floor : 0), raycast: () => null } as never;
+  const debris = new Debris(new THREE.Object3D(), new THREE.MeshStandardMaterial(), 'high', () => world, () => false);
+  const wall = (x: number, build: BuildId): PanelSpec => ({ ...panel(build, 'wall', [1.6, 1.4, 0.1]), center: [x, floor + 1.4, 0] });
+  const run = (seconds: number) => { for (let t = 0; t < seconds; t += 1 / 60) debris.update(1 / 60); };
+  for (let i = 0; i < 60; i++) debris.spawn([wall(i ? 4 + i * 3.4 : 0, i % 2 ? 'concrete' : 'drywall')], i, [0, 0, 2], null, false);
+  run(7);
+  // Every piece that can be seen: how high it is, how large, and which one.
+  const pieces = () => { const { state, used } = debris as unknown as { state: Float32Array[]; used: number[] }; return state.flatMap((a, k) => Array.from({ length: used[k] }, (_, i) => ({ id: k * 1e5 + i, x: a[i * 26], y: a[i * 26 + 1], size: Math.max(a[i * 26 + 13], a[i * 26 + 14], a[i * 26 + 15]) }))).filter((p) => p.size > 0); };
+  const all = pieces(), over = new Map(all.filter((p) => p.x < 1.8).map((p) => [p.id, p])), crumbs = [...over.values()].filter((p) => p.size < 0.13).length;
+  assert.ok(all.length > 4000 && over.size > 40 && crumbs > 20 && all.every((p) => p.y > 2.9), `${all.length} pieces, ${over.size} over the corner, ${crumbs} of them crumbs`);
+  gone = true; debris.spawn([wall(0, 'concrete')], 99, [0, 0, 2], null, false);
+  run(0.35);
+  const now = () => pieces().filter((p) => over.has(p.id) && p.x < 1.8), hang = now().filter((p) => p.y > over.get(p.id)!.y - 0.01).length;
+  assert.ok(hang < 3, `${hang} of ${over.size} still hang there`);
+  assert.equal(now().filter((p) => p.size < 0.13).length, 0, 'crumbs come late by themselves');
+  run(4);
+  assert.ok(now().every((p) => p.y < 1.5));
+  assert.ok(pieces().length > all.length * 0.9, 'what lies on a floor that stands stays');
+});
