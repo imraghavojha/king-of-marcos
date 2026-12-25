@@ -117,3 +117,20 @@ def post(s):
     for k in range(4):
         s.nail(turned(ry=k * PI / 2) @ V(.03 - .02 * k, .5 + .21 * k, .0525), turned(ry=k * PI / 2) @ V(0, 0, 1), .0045)
     return dict(foot=mud(.35, .55))
+
+
+@thing
+def rope(s):
+    """Laid hemp, two metres, its end whipped over a wooden ring to pull at."""
+    way = [(0, 1.96, 0), (.012, 1.72, .003), (.02, 1.42, -.004), (.02, 1.1, .003), (.009, .75, -.003), (.001, .42, .002), (0, .16, 0), (0, .0, 0)]
+    s.line(way, .0205, 10, 'rope', smooth=3, turns=.41, u0=0, tint=.95)
+    if s.level == 2:
+        s.line([(0, .19, 0), (0, .005, 0)], .042, 5, 'rope', turns=.6, tint=.75)
+    n = 9 * 5 if s.level < 2 else 0
+    if n:
+        s.line([(.0305 * math.cos(k * 2 * PI / 9), .012 + .175 * k / n, .0305 * math.sin(k * 2 * PI / 9)) for k in range(n + 1)], .0135, 5, 'rope', turns=.6, tint=.85)
+    if s.level < 2:
+        s.line([(.026, .19, .012), (.045, .205, .02), (.052, .18, .024), (.05, .14, .028)], [.012, .012, .011, .014], 6, 'rope', turns=.6, tint=.9, smooth=2)
+    # Round, so that a hand fits in: open at the top, where the rope goes through.
+    s.line([(.089 * math.sin(a) * (1 - .06 * math.cos(a)), -.16 + .15 * math.cos(a), .004 * math.sin(2 * a)) for a in np.linspace(0, 2 * PI, [25, 15, 9][s.level])], .0145, 8, 'plank1', v=(.1, .8), caps=False, tint=.9)
+    return dict(reach=.05)
