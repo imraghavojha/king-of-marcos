@@ -14,7 +14,7 @@ if (/tools\/lab\//.test(process.argv[1] ?? '')) {
     if (!c) return;
     const d = Math.hypot(n.position[0] - x.at[0], n.position[2] - x.at[2]);
     if (d < 24) o.chairNews++;
-    if (p.fright !== was) { o.chairFrights++; if (o.seats.length < 14) o.seats.push(`${n.key} on ${c.key}: ${x.what} ${d.toFixed(1)} m, force ${p.fright.force.toFixed(2)}, ${p.fright.how}, nerve ${n.nerve ?? f.nerve ?? '-'}, t ${f.t.toFixed(0)}`); }
+    if (p.fright !== was) { if ((n.nerve ?? f.nerve) !== 'eyes') o.chairFrights++; if (o.seats.length < 14) o.seats.push(`${n.key} on ${c.key}: ${x.what} ${d.toFixed(1)} m, force ${p.fright.force.toFixed(2)}, ${p.fright.how}, nerve ${n.nerve ?? f.nerve ?? '-'}, t ${f.t.toFixed(0)}`); }
   };
   Shock.prototype.apply = function (f, level) {
     const a = performance.now(); apply.call(this, f, level); const ms = performance.now() - a;
