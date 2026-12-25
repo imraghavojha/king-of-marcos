@@ -174,8 +174,8 @@ const stretch = (c: C): Vec3 | null => {
   if (c.id === 'out' && p[0] > 2538 && p[0] < 2566 && p[2] > -391 && p[1] > -30.5 && p[1] < -26) return [2568, -32, -400];
   if (c.id === 'out' && p[0] < 2550 && p[1] < -28) return Math.abs(p[2] + 411) < 5 && p[0] > 2526 ? [2572, -32, -411] : [2536, -31.4, -411];
   // Up there already, from the ramp or over their own gangway.
-  // Low down on it, after all is over, the way is the same as beside it: along its edge the marker went to and fro.
-  if ((onRamp(p) && !(c.id === 'motel' && p[1] < -30.3)) || (p[1] > -21 && p[0] > 2589 && p[0] < LIP + 1 && Math.abs(p[2] - Z) < 5)) return c.id === 'out' ? areas.span.center as Vec3 : rampAt(80);
+  // Low down on it, after all is over, the way is the same as beside it, and stays that (`way/off`): along its edge, and with every step up again, the marker went to and fro.
+  if ((onRamp(p) && !(c.id === 'motel' && (c.counters['way/off'] || p[1] < -30.3))) || (p[1] > -21 && p[0] > 2589 && p[0] < LIP + 1 && Math.abs(p[2] - Z) < 5)) return c.id === 'out' ? areas.span.center as Vec3 : rampAt(80);
   if (p[1] > -27 && p[0] < 2606) return [2640, -33, -448];
   // The last landing of the stair lies beside the ramp, as high as it. From there it is one step, and not back down.
   if (c.id === 'out' && p[1] > -21 && p[0] > LIP && p[0] < 2668 && Math.abs(p[2] - Z) < 11) return areas.span.center as Vec3;
@@ -264,6 +264,9 @@ const always: Beat[] = [
     if (p) c.counters['way/who'] = p.id;
     if (p && inBay(p.position, -417)) c.counters['way/bay'] = 1;
     else if (!p || !inBay(p.position, -412.5)) delete c.counters['way/bay'];
+    // Off the ramp, or at the foot of it: from then on the marker leads away from it, until he is really up there again.
+    if (c.id !== 'motel' || (p && onRamp(p.position) && p.position[1] > -26.5)) delete c.counters['way/off'];
+    else if (p && (!onRamp(p.position) || p.position[1] < -30.3)) c.counters['way/off'] = 1;
   }),
   alive('shy', shy),
   alive('fell', fell),
