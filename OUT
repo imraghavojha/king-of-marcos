@@ -1,0 +1,35 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+9.7 min in 68 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **08-command-performance** | **all** | **51** | 193 | 87 | 309 | 0 | 1, 10 min |
+| 08 | soldiers appears in sight | 14 | 14 | 0 | 0 | | |
+| 08 | people of the stage above the floor | 10 | 45 | 0 | 0 | | |
+| 08 | soldiers in a wall, house or prop | 9 | 50 | 0 | 0 | | |
+| 08 | soldiers jumps | 7 | 37 | 0 | 0 | | |
+| 08 | soldiers above the floor | 3 | 19 | 0 | 2 | | |
+| 08 | horses in a wall, house or prop | 2 | 12 | 0 | 2 | | |
+| 08 | players jumps | 1 | 1 | 5 | 5 | | |
+| 08 | horses in another body | 1 | 5 | 0 | 0 | | |
+| 08 | people of the stage jumps | 1 | 5 | 0 | 0 | | |
+| 08 | soldiers in the floor | 1 | 1 | 1 | 2 | | |
+| 08 | players in a wall, house or prop | 1 | 1 | 0 | 0 | | |
+| 08 | people of the stage in a wall, house or prop | 1 | 1 | 0 | 0 | | |
+| 08 | soldiers turns at once | 0 | 0 | 80 | 289 | | |
+| 08 | horses turns at once | 0 | 0 | 0 | 4 | | |
+| 08 | soldiers in another body | 0 | 0 | 1 | 3 | | |
+| 08 | horses jumps | 0 | 2 | 0 | 0 | | |
+| 08 | dogs turns at once | 0 | 0 | 0 | 2 | | |
+
+### 08-command-performance
+1. **somebody of the stage person:cast# (wait)** above the floor, act battle: 4 cases, 4 severe, 4 of them in sight, in 1 of 1 games. 1.62 m above it for 2.8 s, 0.1 m from a player at 2:49 (step 5076), alone, seed 1. At 150.0 -33.7 257.6.
+2. **seats#/levy** above the floor, act fall: 17 cases, 17 severe, 3 of them in sight, in 1 of 1 games. 0.89 m above it for 1.8 s, 5.5 m from a player at 8:16 (step 14899), alone, seed 1. At 155.5 -34.4 267.0; 140.8 -33.4 269.2.
+3. **somebody of the stage person:driver (wait)** above the floor, act fall: 4 cases, 4 severe, 1 of them in sight, in 1 of 1 games. 0.32 m above it for 33.2 s, 10.8 m from a player at 9:13 (step 16611), alone, seed 1. At 144.5 -36.0 321.2.
+4. **director/cavalry** in another body, act wardrobe: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In man director/spearman, 0.37 m for 246.1 s, 11.3 m from a player at 0:23 (step 718), alone, seed 1. At 127.2 -29.4 249.9.
+5. **director/cavalry** in a wall, house or prop, act wardrobe: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In partition (drywall) of 106, 0.92 m for 301.4 s, 11.3 m from a player at 0:23 (step 718), alone, seed 1. At 127.6 -29.4 249.9. Moved by `src/sim/army.ts:1409 < src/sim/index.ts:445 < src/sim/lost.ts:200; src/sim/army.ts:1410 < src/sim/index.ts:445 < src/sim/lost.ts:200`
+6. **herald/boss** in the floor, act fall: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In the floor of a piece, 0.87 m for 14.5 s, 0.7 m from a player at 8:40 (step 15601), alone, seed 1. At 145.0 -33.7 260.0.
+7. **somebody of the stage prompter (wait)** in a wall, house or prop, act queue: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In piece joists, 0.92 m for 535.6 s, 0 m from a player at 0:12 (step 369), alone, seed 1. At 147.1 -34.8 262.2.
+8. **somebody of the stage prompter (wait)** above the floor, act queue: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. 0.5 m above it for 535.6 s, 0 m from a player at 0:12 (step 369), alone, seed 1. At 147.1 -34.8 262.2.
+9. **mounts/cavalry** in a wall, house or prop, act herald: 4 cases, 4 severe, 1 of them in sight, in 1 of 1 games. In floor (slab) of 106, 1.16 m for 3.4 s, 23.1 m from a player at 7:18 (step 13168), alone, seed 1. At 137.2 -36.8 232.2; 120.3 -36.4 262.6. Moved by `src/sim/army.ts:1409 < src/sim/index.ts:445 < src/sim/lost.ts:200; src/sim/army.ts:1410 < src/sim/index.ts:445 < src/sim/lost.ts:200`
+10. **company/levy** appears in sight, act swords: 4 cases, 4 severe, 4 of them in sight, in 1 of 1 games. for 0.0 s, 12 m from a player at 3:35 (step 6453), alone, seed 1. At 149.3 -35.3 249.2; 139.4 -35.1 251.1.
+drawn, not solid beside the ways, 7 kinds of place: theatre-center floor (slab) at 134.45 -35.29 234.13 (horses); theatre-center floor (woodFloor) at 139.45 -33.82 258.64 (men); theatre-center wall (brick) at 141.88 -34.4 234.42 (men horses); theatre-center floor (steelDeck) at 141.13 -28.41 270.3 (men); theatre-center stair (slab) at 134.51 -34.57 258.53 (men); theatre-center rail (railing) at 122.45 -34.21 248.19 (horses); theatre-center partition (drywall) at 128.54 -34.39 258.73 (men)
