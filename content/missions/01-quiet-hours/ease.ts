@@ -15,12 +15,13 @@ type C = MissionContext;
 /** Men after one, two, three and four players at once. After a down, and with every new start, fewer. */
 const MOST = [13, 24, 44, 60], LEAST = 4, EASY = 40 * 30;
 const MEN: UnitId[] = ['spearman', 'levy', 'manAtArms', 'penitent', 'spearman', 'levy', 'penitent'],
-  /** For three and four. Whoever comes on foot is shot before he arrives. */
-  MARKSMEN: UnitId[] = ['crossbowman', 'crossbowman'],
+  /** For three and four a group comes from two sides at once, each half with one of these: whoever comes on foot is shot before he arrives. */
+  MARKSMAN: UnitId = 'crossbowman',
   /** Seconds between two groups for a crew that has not lost anybody for a while: with a gun for each they shot everything on the way before it came near. */
-  GROUPS = 24, FROM = ['river', 'pool', 'north', 'front'];
+  GROUPS = [24, 24, 16, 16], /** The first and the third lie across from each other, and the second and the fourth. */
+  FROM = ['river', 'pool', 'north', 'front'];
 /** In a crew: whoever nothing has touched for so many seconds is no longer looked at from a distance. So many of the nearest go straight at him. */
-const BOLD = { after: 3, men: 6, within: 26 };
+const BOLD = [{ after: 3, men: 6 }, { after: 3, men: 6 }, { after: 2, men: 9 }, { after: 2, men: 9 }], WITHIN = 26;
 /** Ticks more between two blows after a down. */
 const GAP = 36;
 /** What waits beside the rifle for each friend. One rifle for four, and three ran at the line with knives. */
@@ -50,6 +51,7 @@ export function ease(c: C) {
   if (c.id === 'armed' && c.players.length > 1 && mark(c, 'ease/rack')) RACK.slice(0, c.players.length - 1).forEach(([reward, x, z]) => c.act({ reward, at: [x, -31.94, z] }));
 
   if (hard(c)) return;
+  const crew = c.players.length, bold = BOLD[Math.min(4, crew) - 1];
   for (const p of c.players) {
     const guard = guardOf(g, p), low = 'ease/low/' + p.id, blow = 'ease/blow/' + p.id;
     if (p.health <= 0) {
@@ -67,10 +69,10 @@ export function ease(c: C) {
     const was = 'ease/was/' + p.id, touched = 'ease/touched/' + p.id;
     if (n[touched] === undefined || p.health < (n[was] ?? 100)) n[touched] = c.tick;
     n[was] = p.health;
-    if (c.players.length > 1 && c.id !== 'drive' && c.tick % 10 === 0 && p.vehicle === null && c.tick - n[touched] > BOLD.after * 30 && !(n['ease/down'] !== undefined && c.tick - n['ease/down'] < EASY)) {
+    if (c.players.length > 1 && c.id !== 'drive' && c.tick % 10 === 0 && p.vehicle === null && c.tick - n[touched] > bold.after * 30 && !(n['ease/down'] !== undefined && c.tick - n['ease/down'] < EASY)) {
       const near: number[] = [];
-      for (let i = 0; i < v.count; i++) if (fights(g, i) && !army.calm[i] && flat(i, p) < BOLD.within) near.push(i);
-      for (const i of near.sort((a, b) => flat(a, p) - flat(b, p) || a - b).slice(0, BOLD.men)) army.rage[i] = Math.max(army.rage[i], 30);
+      for (let i = 0; i < v.count; i++) if (fights(g, i) && !army.calm[i] && flat(i, p) < WITHIN) near.push(i);
+      for (const i of near.sort((a, b) => flat(a, p) - flat(b, p) || a - b).slice(0, bold.men)) army.rage[i] = Math.max(army.rage[i], 30);
     }
     // The engine has just set the time of the next blow. A little later, then.
     if (guard.strike > Math.max(g.s.time, n[blow] ?? 0)) {
@@ -81,12 +83,14 @@ export function ease(c: C) {
   }
 
   if (c.tick % 15) return;
-  const crew = c.players.length, sent = n['ease/group'] ?? c.tick;
+  const sent = n['ease/group'] ?? c.tick;
   if (n['ease/group'] === undefined) n['ease/group'] = c.tick;
-  if (c.id === 'armed' && crew > 1 && c.tick - sent > GROUPS * 30 && c.players.every((p) => p.health > 0) && !(n['ease/down'] !== undefined && c.tick - n['ease/down'] < EASY) && room(c) > crew + 2) {
+  if (c.id === 'armed' && crew > 1 && c.tick - sent > GROUPS[Math.min(4, crew) - 1] * 30 && c.players.every((p) => p.health > 0) && !(n['ease/down'] !== undefined && c.tick - n['ease/down'] < EASY) && room(c) > crew + 2) {
     n['ease/group'] = c.tick;
     n['ease/groups'] = (n['ease/groups'] ?? 0) + 1;
-    c.act({ send: crew > 2 ? [...MARKSMEN, ...MEN.slice(0, crew + 1)] : MEN.slice(0, crew + 3), from: FROM[n['ease/groups'] % FROM.length], group: 'more', contingent: 'pilgrims' });
+    const from = (side: number) => FROM[(n['ease/groups'] + side * 2) % FROM.length], more = { group: 'more', contingent: 'pilgrims' } as const;
+    if (crew < 3) c.act({ send: MEN.slice(0, crew + 3), from: from(0), ...more });
+    else for (const side of [0, 1]) c.act({ send: [MARKSMAN, ...MEN.slice(side, side + crew + 1)], from: from(side), ...more });
   }
   let over = -room(c);
   if (over <= 0) return;
