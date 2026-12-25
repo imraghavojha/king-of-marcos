@@ -1686,7 +1686,12 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | free/saloon, free/taproom, free/harvers, free/barfish, free/root | Whoever was kept there runs, and one more point of the star over the saloon has light. |
 | room/name | They are upstairs with her and take hold of something. |
 | wire/dark | Her window goes out. She needs the fuse. |
-| wire/come | Candles, at the foot of her stairs. |
+| wire/come | One candle at the foot of her stairs, and boots of more than one man. |
+| push/beam | Four men in her back yard take up a beam and come in step. |
+| ram/blow | It hits the wall on the landing while they turn it across. |
+| ladder/fall | They let go of it. It lies on the floor of her room. |
+| taper | The one candle on her stairs, in the hand of whoever is in front. Everybody behind him is in the dark. |
+| beam | The beam itself. It is where it is: on four shoulders, across the landing, on the floor. |
 | captain/leans | He is out of breath, and leans on the sword. |
 | captain/grips | His fist closes over the key, and he gets up. Whoever had a hand on it is pushed off. Once. |
 | belt | The key, on his belt. It is where he is. |
@@ -1694,7 +1699,13 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | pull0, pull1, pull2 | The cord of the same generator, now in front of the taproom, one pull after the other. |
 | engine/stops | It chokes. The lights over the stage go out again. |
 | engine/drags | Four hundred pounds of iron on floorboards. Said again every 1.3 s for as long as it moves. |
-| engine/coughs | It turns over and dies. For one second the whole star over the saloon burns. |
+| door/looks | One of them looks in by the front door of the taproom, sees what screams, and shouts. Once more each time those outside are all there and come in together. |
+| door/wedge | A shove against the front door. Five of them and it is shut. |
+| door/brace | They drive a wedge under it, two blows. |
+| wedge | The wedge under the front door, outside. |
+| door/free | It flies out from under the door, and the door swings open. |
+| engine/coughs | It turns over and dies. For one second the whole star over the saloon burns, and lights the street as far as its east end. The first time a single man stands there and turns his head. |
+| march/halt | Second and third pull. Twelve men in the street, out of the dark, stand still in the middle of a step for as long as there is light: half way the first time, within reach the second time. |
 | star/on | Over the saloon a star of bulbs as large as a room warms up, one point after another. It has been dark for nineteen years. |
 | dome/whistle | Something large is in the air, and coming closer. |
 | mast/struck | A burning stone hits the saloon at the foot of the mast. Dust, embers, and a groan of steel. |
