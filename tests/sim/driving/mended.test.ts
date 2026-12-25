@@ -69,7 +69,8 @@ test('two cars without a soul in them are left alone, as missions send them', ()
   const { go, g } = lot('bus', [saloon([40, 0, -20], 0, { tag: 'a' }), saloon([40, 0, -45], 0), { patrol: 'a', route: [[40, 0, -80]], speed: 9 }]);
   go(240, {}); assert.equal(g.s.vehicles[2].position[2], -45); assert.ok(g.s.vehicles[1].position[2] < -60);
 });
-test('the driver\'s own machine sees the same blow as the host, to the last digit', () => {
+// One step at a time from the host's last answer. Over several steps it does not hold: there the other car stands still for the driver, and he pays twice (STATUS.md).
+test('one step after the host\'s answer the driver\'s own machine sees the same blow as the host, to the last digit', () => {
   const { go, g, v, o } = lot('pickup', [saloon([0.4, 0, -22])]); v.speed = v.driveSpeed = 14;
   let same = 0, blows = 0;
   for (let i = 0; i < 40; i++) {
