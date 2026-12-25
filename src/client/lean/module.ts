@@ -37,7 +37,7 @@ const GLARE = 4;
 let renderer: LeanRenderer | null = null;
 
 /** Every army asks for this instead of a crowd of its own. All of them put their men into the same one, because that is what is drawn. */
-export async function crowd(_ctx: ClientContext, data: MotionData): Promise<LeanCrowd> { if (renderer!.crowd) return renderer!.crowd; const c = new LeanCrowd(data, renderer!.menInfo); c.room = renderer!.menInfo.vertices + 390_000; renderer!.crowd = c; return c; }
+export async function crowd(_ctx: ClientContext, data: MotionData): Promise<LeanCrowd> { if (renderer!.crowd) return renderer!.crowd; const c = new LeanCrowd(data, renderer!.menInfo); c.room = renderer!.menInfo.vertices + 390_000; renderer!.setCrowd(c); return c; }
 
 /** Takes the place of `render`, `terrain`, `buildings` and `vegetation`. Everything else runs as always and puts its things into the scene. */
 class Lean implements ClientModule {
