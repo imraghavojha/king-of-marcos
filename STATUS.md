@@ -1,1 +1,1 @@
-state: working | joined-a, part 2: 2 of 5 missions (07: put at goal 4x, quiet 74 s)
+state: working | joined-a, parts 1 and 2 done: 12x put at goal (14, 07, 13); 06 shuts, 16 turns, 14 in outside; part 3 running
