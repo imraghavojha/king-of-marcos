@@ -99,3 +99,21 @@ def lamp(s):
     s.line([(0, .1, .026), (0, .1, .07)], .002, 4, 'iron')
     s.turn([(.002, 0), (.0115, .001), (.0115, .005), (0, .006)], 8, 'brass', (0, .1, .068), (0, 0, 1))
     return dict(reach=.09)
+
+
+@thing
+def post(s):
+    """A square post that has stood in the rain, a board nailed on top, a band of iron so that it does not split any further."""
+    s.board((0, .665, 0), (.105, 1.33, .105), bevel=.0085, strip='plank0', cuts=6, wane=.0016, tint=.95, u=.12)
+    s.board((0, 1.337, 0), (.262, .028, .262), turned(ry=.03), bevel=.006, strip='plank2', cuts=1, tint=.9)
+    for y in (1.255,):
+        for k in range(4):
+            s.board(turned(ry=k * PI / 2) @ V(0, y, .0535), (.111, .032, .0026), turned(ry=k * PI / 2), bevel=0, strip='iron', ends='brass', tint=.9)
+            s.nail(turned(ry=k * PI / 2) @ V(.03, y, .055), turned(ry=k * PI / 2) @ V(0, 0, 1), .0058)
+    for x, z in ((-.03, .02), (.028, -.022), (.02, .03)):
+        s.nail((x, 1.351, z), (0, 1, 0), .0058)
+    # Somebody has hung things here before.
+    s.line([(.012, .93, .05), (.012, .932, .072), (.012, .945, .083), (.012, .958, .08)], .0034, 5, 'iron', smooth=2)
+    for k in range(4):
+        s.nail(turned(ry=k * PI / 2) @ V(.03 - .02 * k, .5 + .21 * k, .0525), turned(ry=k * PI / 2) @ V(0, 0, 1), .0045)
+    return dict(foot=mud(.35, .55))
