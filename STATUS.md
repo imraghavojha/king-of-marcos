@@ -12,12 +12,20 @@ step: the cars of Saturday joined with tonight's state, tested; one of the two p
    - Checked line by line: every line that either side had added to this file is still there, except the two old forms of `bottom()`, and nothing that either had taken out is back.
 3. 07d9a6bb mission 11, `back()` in `into.ts` also deletes `car.chassis`. It is right: the course held the truck meanwhile, so what the tyres remember is from before the garage. `content/missions/yard/drive.ts` does the same. With the switch off no car has one, and nothing changes.
 4. 07ebdcbd `held-evening.patch`, went on without a conflict. In its message only the last line is changed.
+5. Mission 9, the drive (`content/missions/09-top-down/drive.ts`, nothing else): the man who kneels at the van comes from at most 10 m.
+
+## Cured: `drive/lena` in mission 9 though nobody was to get out
+
+The mission picks the man who kneels at the van by a number made of the tick and the van's place; with the new brakes the van is there 3 ticks and 5 mm different, so it picked one 16.0 m away instead of 11.6 m, and he arrived 2.6 s later. The van then stood longer than the 500 ticks after which the lab's player takes any car for stuck: he really got out, by his own key, without a blow, and the mission rightly sent the part for that.
+
+- Tried with 32 of the men it can pick, near to far: up to 12.7 m all 28 pass, from 13.5 m on all 4 fail. b10202b8 picks from the same 17 m, so it was green by luck.
+- Now it picks among those within 10 m, and from the old 17 m only if nobody stands there. The test, the lab's player and the cars are untouched; no other mission is changed.
 
 **Left out: `line-evening.patch`.** It does not go on. Only `tests/sim/driving/today.test.ts` conflicts, the table `TODAY` (lines 11 to 18, all eight kinds): the patch has the sums of cars-evening, four a car, here stand those of Saturday, six a car. `predict.ts`, `vehicle.ts`, `sim/vehicles.ts` and `blow.test.ts` merge without a conflict; how they play together was not tested. So a driver still pays twice for a crash on the line, and `tests/net/blow.test.ts` is not here.
 
 Also not in, as ordered: 398e456a, e186a89b, `line-saturday.patch`, any switch.
 
-## Tests, on 4 with everything above in
+## Tests, on 5 with everything above in (the four in `tests/sim`: on 4)
 
 | | |
 |---|---|
@@ -26,6 +34,8 @@ Also not in, as ordered: 398e456a, e186a89b, `line-saturday.patch`, any switch.
 | `src/client/vehicles` and `tests/net/car-exact.test.ts` | 25 of 25 |
 | Mission 11: `keeps-11`, `life-11`, `wagons-11` | 49 of 49 |
 | Mission 11: `last-mile` | 41 of 41 |
+| Mission 9: `top-down-way` | 33 of 33 (32 before) |
+| Mission 9: the other eight `top-down*` | 68 of 68 |
 | The four in `tests/sim` that the cars changed: `fifth`, `mission-tools`, `simulation`, `specialists` | 80 of 80 |
 
 None skipped. No other tests were run, those of missions 1, 2 and 13 neither.
