@@ -95,6 +95,11 @@ export class Car {
     }
     const k = o + (this.nextDent++ % LIVE.dents) * 4; d[k] = at.x; d[k + 1] = at.y; d[k + 2] = at.z; d[k + 3] = Math.min(radius, 0.8);
   }
+  /** A blow: how fast it changed its way, m/s, in the car's own frame. The body goes on for a moment, swings back on its springs, and is quiet. */
+  jolt(across: number, along: number): void {
+    if (this.tyres || this.kind === 'glassBoat') return;
+    const [, , lean, dip] = RIDE[this.kind]!; this.lateral.speed += clamp(across, -9, 9) * lean * (this.kind === 'bus' ? 7 : 12); this.dive.speed += clamp(along, -9, 9) * dip * 24;
+  }
   puncture(i: number): void { if (!this.tyres) this.flat[i] = 1; }
   toLocal(point: THREE.Vector3): THREE.Vector3 { return point.applyMatrix4(m.copy(this.body).invert()); }
   partMatrix(p: number): THREE.Matrix4 { return this.parts[p]; }

@@ -144,6 +144,8 @@ export function exit(g: Game, p: PlayerState) {
   p.vehicle = null;
   p.stance = 'stand';
   p.velocity = [0, 0, 0];
+  // It does not run over whoever has just got out of it.
+  g.s.counters[`car/left/${p.id}`] = g.s.time;
 }
 function patrol(g: Game, v: Game['s']['vehicles'][number]) {
   if (!v.route?.length || !v.health) return null;
@@ -170,6 +172,93 @@ function patrol(g: Game, v: Game['s']['vehicles'][number]) {
   }
   return f;
 }
+// ---- A car and people. The car's side is here: it is never inside a person, pays for him, and says so. The body's side reads carMeets()
+// at the end of the tick, and it alone moves people, throws them and hurts players.
+export interface CarMeets {
+  /** One of the two: a player by id, or a soldier by his place in the army. */
+  player?: number; soldier?: number;
+  car: number;
+  /** How fast it comes at him, m/s. His own way in the same direction is taken off. */
+  speed: number;
+  /** Where the car goes, length one. */
+  dir: [x: number, z: number];
+  /** On his body, in the world. */
+  at: Vec3;
+  side: 'front' | 'back' | 'left' | 'right';
+  /** Metres before the middle of the car. */
+  along: number;
+  /** He was not touched in the tick before. */
+  first: boolean;
+}
+const told = new WeakMap<Game, CarMeets[]>();
+/** Everybody a car touches in this tick, new in every tick. With cars on tyres (`?car=2`) cars.ts finds them itself, and this is empty. */
+export const carMeets = (g: Game): readonly CarMeets[] => told.get(g) ?? [];
+/** From here on he is thrown, 15 km/h. Slower he is pushed. */
+export const THROWS = 15 / 3.6;
+/** Slower than this a car meets nobody: he walks into it, not it into him. */
+const MEETS = 0.3, BODY = 0.31,
+  /** Held by somebody, it goes on pressing with a walking pace. Without that nobody would push him, and both would stand there for ever. */
+  PRESSES = 1.2,
+  /** Ticks after getting out in which the car does not touch him. */
+  LEFT = 21;
+/** What a person costs a car that throws him, as it always was with soldiers. */
+const costs1 = (kind: VehicleId) => (kind === 'bus' ? 0.979 : kind === 'pickup' || kind === 'suburban' ? 0.925 : 0.875);
+/** Somebody or something else has him, or no car gets at him there. */
+function apart(g: Game, p: PlayerState) {
+  return p.vehicle !== null || p.stance === 'dead' || p.stance === 'mantle' || p.deck !== undefined || p.draggedBy !== undefined || p.hooked !== undefined || p.swimming ||
+    (!!p.stunt && p.stunt.kind !== 'skid') || g.s.time - (g.s.counters[`car/left/${p.id}`] ?? -LEFT) < LEFT;
+}
+/** Where he touches the car that came from `was`, or null. Whoever it has jumped over in one tick, on a bad line, counts as met with its front. */
+function touch(v: Car, x: number, z: number, was: Vec3) {
+  const h = handling[v.kind], fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw), ox = x - v.position[0], oz = z - v.position[2], along = ox * fx + oz * fz, side = oz * fx - ox * fz;
+  const went = (v.position[0] - was[0]) * fx + (v.position[2] - was[2]) * fz, way = went < 0 ? -1 : 1, front = h.length + BODY - along * way, flank = h.width + BODY - Math.abs(side);
+  if (flank <= 0 || front <= 0 || along * way + Math.abs(went) < -h.length - BODY) return null;
+  const before = front - Math.abs(went), head = before < 0.12 || front < flank;
+  // Behind its tail only if it has just come over him.
+  if (along * way < -h.length - BODY && before >= 0.12) return null;
+  return { along, side, head, way, front, first: before < -1e-4 || (!head && flank < 0.2) };
+}
+/** Tells it, takes off what he costs, and sets the car back to where it only touches whoever is not thrown. */
+function meetPeople(g: Game, v: Car, was: Vec3) {
+  const s = g.s, p = v.position, list = told.get(g)!, [vx, , vz] = v.velocity, fast = Math.hypot(vx, vz), h = handling[v.kind];
+  if (fast < MEETS || v.kind === 'glassBoat' || hasTyres(v.kind)) return;
+  const dir: [number, number] = [vx / fast, vz / fast];
+  let back = 0, keeps = 1, holds = false;
+  const meet = (who: { player: number } | { soldier: number }, x: number, y: number, z: number, own: number, lies: boolean, stops: boolean) => {
+    if (y > p[1] + vehicleHeight[v.kind] - 0.35 || y < p[1] - 1.2) return;
+    const t = touch(v, x, z, was);
+    if (!t) return;
+    const speed = fast - own, fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw), to = t.head ? [-fx * t.way, -fz * t.way] : [fz * Math.sign(t.side), -fx * Math.sign(t.side)];
+    if (speed <= 0 && !t.head) return;
+    list.push({ ...who, car: v.id, speed: Math.max(0, speed), dir, at: [x + to[0] * BODY, y + (lies ? 0.2 : 0.8), z + to[1] * BODY], side: t.head ? (t.way > 0 ? 'front' : 'back') : t.side > 0 ? 'right' : 'left', along: t.along, first: t.first });
+    if (!stops || !t.head) return;
+    // Whoever lies there already, or flies, is not a wall.
+    if (lies) { if (t.first) keeps *= 0.94; return; }
+    // Thrown, he is ahead of it in the next tick. If he is not, because a wall is behind him, that tick stops it.
+    if (t.first && speed >= THROWS) {
+      // Once for each throw, also if it catches up with him before he is out of its way.
+      const paid = `car/paid/${(who as { player: number }).player}`;
+      if (s.time - (s.counters[paid] ?? -LEFT) >= LEFT) { keeps *= costs1(v.kind); s.counters[paid] = s.time; }
+      return;
+    }
+    back = Math.max(back, t.front);
+    holds ||= !t.first;
+  };
+  if (!s.softCars) for (const q of s.players) if (!apart(g, q)) meet({ player: q.id }, q.position[0], q.position[1], q.position[2], q.velocity[0] * dir[0] + q.velocity[2] * dir[1], !!q.floored || q.stance === 'downed' || q.stance === 'air', true);
+  // Soldiers only for a car that a player drives. Those of the missions go on through their own men as before.
+  if (v.occupants.length) {
+    const a = s.army, b = a.view, far = (h.length + 3) ** 2;
+    for (let i = 0; i < b.count; i++) if (a.hp[i] > 0 && !a.drag[i] && !a.deck[i] && !a.thrown[i] && (b.x[i] - p[0]) ** 2 + (b.z[i] - p[2]) ** 2 < far) meet({ soldier: i }, b.x[i], b.y[i], b.z[i], a.vx[i] * dir[0] + a.vz[i] * dir[1], a.stun[i] > 0, false);
+  }
+  if (back > 0) {
+    // Never farther than it has come in this tick: it gives way to nobody, it only does not go on.
+    const wx = p[0] - was[0], wz = p[2] - was[2], went = Math.hypot(wx, wz), k = went > 0 ? Math.min(1, back / went) : 0;
+    p[0] -= wx * k; p[2] -= wz * k;
+    // He was against it already and has not made room: only as fast as he goes.
+    if (holds) { const goes = Math.max(PRESSES, went * (1 - k) * 30); if (goes < Math.abs(v.speed)) v.speed = Math.sign(v.speed) * goes; }
+  }
+  v.speed *= keeps;
+}
 /** Ticks it takes to come to a stand. */
 const STOPS = 45;
 /** Is one of the enemy's men in it, or on it? */
@@ -195,6 +284,7 @@ export function drive(g: Game) {
     b = a.view,
     W = g.world;
   punctures(g);
+  told.set(g, []);
   for (const v of s.vehicles) {
     if (v.held !== undefined) {
       // Held by hand in the middle of its way and not carried by a piece: it stands, whatever it did before.
@@ -245,6 +335,7 @@ export function drive(g: Game) {
     const dx = -Math.sin(v.yaw),
       dz = -Math.cos(v.yaw);
     if (boat) carryDeck(g, v, oldX, oldZ, oldYaw);
+    meetPeople(g, v, [oldX, 0, oldZ]);
 
     let load = 0;
     for (let i = 0; i < b.count; i++)
@@ -303,7 +394,7 @@ export function drive(g: Game) {
           b.flags[i] &= ~1;
         }
         const speed = pace, hard = aside ? Math.hypot(speed, aside) : Math.abs(speed);
-        wound(g, i, hard * 11, [dx * speed - dz * aside, hard * 0.58, dz * speed + dx * aside], 'vehicle');
+        wound(g, i, hard * 11, [dx * speed - dz * aside, hard * 0.58, dz * speed + dx * aside], 'vehicle', { at: [b.x[i] - dx * Math.sign(speed) * BODY, b.y[i] + 0.8, b.z[i] - dz * Math.sign(speed) * BODY] });
         if (!a.hp[i]) {
           a.pile[i] = 90;
           if (Math.abs(u * dz - t * dx) < h.width * 0.74 && load < 5) {
