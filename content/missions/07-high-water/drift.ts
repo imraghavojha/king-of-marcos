@@ -58,7 +58,7 @@ export function ready(c: C) {
   if (!mark(c, 'drift/there')) return;
   const at = pontoon(0, 0), men = CREW.filter((m) => c.players.length >= m.least);
   c.counters['drift/men'] = men.length;
-  for (const m of men) { const [x, z] = spot(at, m.at); c.act({ spawn: { unit: m.unit, at: [x, LAKE + RAFT.up, z], pose: 'guard', wakes: 'hurt', fixed: true, group: 'pontoon', contingent: 'redBoar' } }); }
+  for (const m of men) { const [x, z] = spot(at, m.at); c.act({ spawn: { unit: m.unit, at: [x, LAKE + RAFT.up, z], pose: 'guard', wakes: 'hurt', fixed: true, held: true, group: 'pontoon', contingent: 'redBoar' } }); }
 }
 const spot = (at: { x: number; z: number; yaw: number }, [u, w]: readonly [number, number]): [number, number] => [at.x + u * Math.cos(at.yaw) + w * Math.sin(at.yaw), at.z - u * Math.sin(at.yaw) + w * Math.cos(at.yaw)];
 /** One rope less. */

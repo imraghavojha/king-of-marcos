@@ -125,6 +125,36 @@ function range(g: Game, i: number) {
 const engineReach = [0, 125, 92, 3.2, 2, 2],
   engineHealth = [0, 310, 235, 360, 520, 260];
 
+/** A slope, a kerb, a flight of steps: so far from the written height he may be put down. More than that is the foot of a wall. */
+const LEVEL = 1.3;
+/** Where the soles of a man are who is put down. The height of the middle of his group is only where to look for the floor: on a slope
+ * everybody else used to hang in the air. Whoever would stand beyond an edge comes back towards the middle. A place written far
+ * above every floor we know stays as it is: he hangs on a ladder, stands on something that is only drawn, or is about to fall. */
+function soles(g: Game, spec: Spawn, i: number, x: number, y: number, z: number) {
+  const v = g.s.army.view,
+    w = g.world,
+    X = v.x[i],
+    Z = v.z[i],
+    floor = w.groundHeight(X, Z, y + 0.4);
+  // The deck of a boat and the depth of a diver are given, and deep water carries.
+  if (spec.held || spec.deck || spec.diver || spec.submerged || floor >= y || w.waterHeight(X, Z) > floor + w.swimDepth(X, Z)) return Math.max(y, floor);
+  // From the sky: on the topmost floor there is.
+  if (y > 1e5) return floor;
+  const middle = w.groundHeight(x, z, y + 0.4);
+  if (y - middle > LEVEL) return y;
+  if (floor > middle - LEVEL) return floor;
+  const far = Math.hypot(X - x, Z - z);
+  for (let d = far - 0.49; d > 0; d -= 0.49) {
+    const px = x + ((X - x) * d) / far,
+      pz = z + ((Z - z) * d) / far,
+      h = w.groundHeight(px, pz, y + 0.4);
+    if (h <= middle - LEVEL || w.blocked(px, h, pz, 0.28, 1.66)) continue;
+    v.x[i] = px;
+    v.z[i] = pz;
+    return h;
+  }
+  return y;
+}
 export function spawn(g: Game, spec: Spawn) {
   const s = g.s,
     a = s.army,
@@ -171,7 +201,7 @@ export function spawn(g: Game, spec: Spawn) {
           : seed;
     v.x[i] = x + side * Math.cos(yaw) + row * Math.sin(yaw);
     v.z[i] = z + row * Math.cos(yaw) - side * Math.sin(yaw);
-    v.y[i] = Math.max(y, g.world.groundHeight(v.x[i], v.z[i], y + 0.4));
+    v.y[i] = soles(g, spec, i, x, y, z);
     if (!engine && !spec.deck && !spec.diver && !spec.boss) {
       // Rows can straddle a wall even when their authored centre is clear, and two groups can
       // be given the same place. Resolve only on admission, before an actor has been seen.
@@ -183,7 +213,8 @@ export function spawn(g: Game, spec: Spawn) {
             if ((v.x[j] - x) ** 2 + (v.z[j] - z) ** 2 < 0.3 && a.hp[j] > 0 && Math.abs(v.y[j] - y) < 1.2) return false;
           return true;
         },
-        walled = !spec.pose && g.world.blocked(ox, oy, oz, 0.28, 1.66);
+        // Somebody in a pose stands where he was written, also right at a wall. But not in the kerb he hung over until now.
+        walled = (!spec.pose || oy < y - 0.1) && g.world.blocked(ox, oy, oz, 0.28, 1.66);
       if (walled || !free(ox, oy, oz))
         for (let n = 0; n < 40; n++) {
           const radius = 0.48 * (1 + (n >> 3)),

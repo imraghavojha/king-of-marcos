@@ -589,7 +589,10 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
   const mounted = !!(v.flags[lead] & 8),
     pace = fit(hunting ? (mounted ? 7 : 3.3) : mounted ? 1.9 : 1.2) / 30,
     gap = mounted ? 3 : 1.35;
-  const near = away(g, v.x[lead], v.z[lead]) < 60;
+  const far = away(g, v.x[lead], v.z[lead]),
+    near = far < 60,
+    // His soles are in the picture as far as 60 m, and the last of a row walks a good way behind its first.
+    seen = far < 75;
   // Two groups on the same way do not walk inside each other. The later one lets the first go ahead.
   if (near && !hunting && (s.time + q.first) % 8 === 0)
     for (const o of s.acts.squads) {
@@ -617,7 +620,8 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
       x = v.x[i] + dx * step,
       z = v.z[i] + dz * step;
     // Nobody can tell from far away how exactly a foot meets the ground.
-    let y = near ? g.world.groundHeight(x, z, spot[1] + 0.6) : spot[1];
+    let y = seen ? g.world.groundHeight(x, z, spot[1] + 0.6) : spot[1];
+    if (!near && low - y > 1.5) y = spot[1];
     // The floor is gone. From here on they find out for themselves. A straight line over a flight of steps runs high above
     // most of them, so only what lies below both of its ends is a hole.
     if (near && low - y > 1.5) {

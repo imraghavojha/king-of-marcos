@@ -60,6 +60,8 @@ export interface Spawn {
   deck?: string;
   diver?: boolean;
   submerged?: boolean;
+  /** The height of `at` is given: he stands on something the world does not know, or a script carries him. */
+  held?: boolean;
   boss?: Boss;
   contingent?: Contingent;
   unit: UnitId | Engine;
