@@ -7,7 +7,7 @@ On this commit `mates` is 2 by default, so `touch` is the same setting as `all`.
 |---|---|---|---|---|---|---|---|
 | before | 13 | 12 | 7.8 | 4.5 | 6/12 | 6: 21 | 0 18 5 14 2 21 5 4 14 1 1 0 |
 | grace | 13 | 12 | 8.7 | 5 | 4/12 | 1: 24 | 24 2 14 10 2 4 0 15 3 18 6 1 |
-| all | 13 | 4 | 13.2 | 12 | 1/4 | 1: 24 | 24 2 14 10 - - - - - - - - |
+| all | 13 | 6 | 9.7 | 7 | 1/6 | 1: 24 | 24 2 14 10 2 4 - - - - - - |
 | before | 16 | 8 | 4.8 | 3.5 | 5/8 | 7: 14 | 8 2 4 0 3 2 14 4 - - - - |
 
 - bar, grace, mission 13: 8.7 against at most 9.8; finished 4 against 6: NOT met

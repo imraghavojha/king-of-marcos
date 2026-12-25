@@ -18,7 +18,7 @@ Seed by seed, downs of grace against before (whole game):
 
 crash / computing budget / other: [('grace', '13', 8, 'other'), ('grace', '13', 6, 'other'), ('grace', '16', 12, 'other')]
 
-cut = still playing at 20:00. lost = not finished with five restarts or more (the ROW lines do not say how an act ended). other = not finished, under 20 minutes, fewer than five restarts. grace 13 seeds 6 and 8 are these: their ROW lines run through the last act, so the lab most likely gave up on an earlier act (no news for 4 minutes, or over 12) and went on to the next. Seconds played come from the minutes in the ROW line, to about 3 s.
+cut = still playing at 20:00. lost = not finished with five restarts or more (the ROW lines do not say how an act ended). other = not finished, under 20 minutes, fewer than five restarts. The three here (grace: 13 seeds 6 and 8, 16 seed 12) are these: their ROW lines run through the last act, so the lab most likely gave up on an earlier act (no news for 4 minutes, or over 12) and went on to the next. Seconds played come from the minutes in the ROW line, to about 3 s.
 
 Lines: pushes-long-rows.txt (variant, mission, seed, end, seconds, downs); unchanged ROW lines: pushes-long-ROW.txt.
 Seconds to look at: none, the ROW lines carry no times.
