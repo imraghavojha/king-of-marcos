@@ -2470,7 +2470,7 @@ Acts: wall, quad, hill, king, class. The mission's PLAN.md has the reasons.
 | breach/groans | The burning tower beside the gap groans and stands, until everybody has turned to it, 3.6 s at most |
 | breach/turns | It leans, twice, and goes |
 | tower0/falls | It lies across the gap, on those below |
-| tower1/falls | The other tower goes down with those on it, away from the gap. |
+| tower1/falls | The blast has taken the other tower too, with everybody on it. |
 | breach/look | They run. First light, dust, no shot |
 | breach/over | Down from the crest |
 | friends/n | n of those who were freed stand here |
