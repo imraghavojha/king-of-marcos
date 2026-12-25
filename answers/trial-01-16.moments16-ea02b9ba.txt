@@ -1,0 +1,43 @@
+
+16-first-day, seed 1
+plays along       saw it  light 54%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 99%, turns 98%, look 100%
+looks away        saw it  light 70%, goes 100%, silence 64%, meet 64%, crush 100%, hand 100%, hold 87%, turns 77%, look 78%
+stops             saw it  light 88%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 97%, turns 91%, look 100%
+runs back         saw it  light 98%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 100%, turns 72%, look 100%
+shoots elsewhere  saw it  light 59%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 89%, turns 97%, look 59%
+goes down         saw it  light 68%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 92%, turns 98%, look 100%
+stays behind      saw it  light 96%, 2nd: light 94%, goes 100%, 2nd: goes 100%, silence 100%, 2nd: silence 100%, meet 100%, 2nd: meet 100%, crush 100%, 2nd: crush 100%, hand 100%, 2nd: hand 100%, hold 100%, 2nd: hold 100%, turns 82%, 2nd: turns 94%, look 74%, 2nd: look 100%
+
+16-first-day, seed 2
+plays along       saw it  light 93%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 100%, turns 81%, look 69%
+looks away        saw it  light 63%, goes 78%, silence 64%, meet 64%, crush 100%, hand 100%, hold 90%, turns 77%, look 79%
+stops             saw it  light 79%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 92%, turns 98%, look 100%
+runs back         may miss  light 97%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 60%, turns 38%, look 99%
+  runs back: "turns" in sight for 38% of the 9.1 s, more than half is needed
+shoots elsewhere  MISSED  light 4%, goes 100%, silence 90%, meet 100%, crush 100%, hand 100%, hold 67%, turns 67%, look 57%
+  shoots elsewhere: "light" in sight for 4% of the 11.9 s, more than half is needed
+goes down         saw it  light 50%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 100%, turns 98%, look 93%
+stays behind      saw it  light 96%, 2nd: light 93%, goes 100%, 2nd: goes 100%, silence 100%, 2nd: silence 100%, meet 100%, 2nd: meet 100%, crush 100%, 2nd: crush 100%, hand 100%, 2nd: hand 100%, hold 98%, 2nd: hold 100%, turns 91%, 2nd: turns 94%, look 100%, 2nd: look 100%
+
+16-first-day, seed 3
+plays along       saw it  light 74%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 100%, turns 95%, look 57%
+looks away        saw it  light 63%, goes 77%, silence 64%, meet 64%, crush 100%, hand 100%, hold 89%, turns 78%, look 79%
+stops             saw it  light 80%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 96%, turns 91%, look 100%
+runs back         saw it  light 52%, goes 100%, silence 100%, meet 85%, crush 100%, hand 100%, hold 57%, turns 71%, look 100%
+shoots elsewhere  saw it  light 94%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 70%, turns 75%, look 74%
+goes down         saw it  light 87%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 94%, turns 90%, look 96%
+stays behind      MISSED  light 44%, 2nd: light 83%, goes 100%, 2nd: goes 100%, silence 100%, 2nd: silence 100%, meet 100%, 2nd: meet 100%, crush 100%, 2nd: crush 100%, hand 100%, 2nd: hand 100%, hold 99%, 2nd: hold 100%, turns 82%, 2nd: turns 94%, look 100%, 2nd: look 100%
+  stays behind: "light" in sight for 44% of the 13.1 s, more than half is needed
+
+Seen by six of seven, only the impatient one (runs back) may miss it, in two of three seeds (1, 2, 3):
+16-first-day: NO
+  NO   light: seen by 7, 6, 6 of 7. In sight for shoots elsewhere 4% (seed 2); stays behind 44% (seed 3)
+  yes  goes 7/7/7, silence 7/7/7, meet 7/7/7, crush 7/7/7, hand 7/7/7, hold 7/7/7, turns 7/6/7, look 7/7/7
+
+First hit and finish, which nobody may miss:
+16-first-day: goes 7/7/7; turns 7/6/7 MISSED by runs back (seed 2)
+
+Something within 1.5 m of the lens that covers a third of the player or a quarter of what matters: under 5% of a step's pictures in two of three seeds. Only a report, it fails nothing:
+16-first-day: all steps under
+  under light 1%/1%/1% (there 95%), goes 0%/0%/0% (there 100%), silence 0%/1%/0% (there 96%), meet 2%/1%/2% (there 96%), crush 1%/1%/3% (there 100%), hand 4%/2%/4% (there 100%), hold 1%/1%/1% (there 95%), turns 0%/0%/0% (there 89%), look 2%/2%/2% (there 91%)
+Only what the simulation knows is counted. Things that are only drawn (ropes, curtains, dust, smoke, flags) can hide the picture and are not in these numbers.

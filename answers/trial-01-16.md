@@ -3,7 +3,7 @@
 - **Order 1 (moments 01): holds.** Every step is seen by 6 of 7 in two of three seeds, `wing` included (7/7/6). But `quiet`, the finish, is 6/5/6, and the lab's own line "nobody may miss the finish" says MISSED.
 - **Order 2 (acts 01): does not hold.** All 12 games finish, but with four players somebody was put at the goal twice (before: 5 times). The acts counter checks no rules; a separate check (`npm run lab -- 01`) lists three broken ones.
 - **Order 3 (16 `wall`): does not hold.** Alone: 5.2 downs in ten minutes (bar 1 to 3) and a quiet of 10 s or less in only 3 of 6 games. Four: 1.6 downs (bar 2 to 4). Near and health hold.
-- **Order 4 (moments 16, `breach`): does not hold.** In seed 2 only 5 of 7 see `light` (seeds 1, 2, 3: 7/5/6), and `hand` is over 5 % near the lens (4/8/6 %). Nobody misses the first hit (`goes`) or the finish (`turns`).
+- **Order 4 (moments 16, `breach`), recounted on ea02b9baa: does not hold, by one miss of the finish.** Six of seven now see every step in every seed (`light` 7/6/6) and every step is under 5 % near the lens, but runs back misses the finish `turns` in seed 2 (38 % in sight). On 08238fc9 (below) it was 7/5/6 and `hand` 4/8/6 %.
 
 Checkout: clean worktree of 08238fc9, one folder; packs cloud-inputs-1224-2101 (core, meshes, arba, audio; models from 1224-1145, army from 1224-0802); md5sum of buildings/index.json 1bb26d05 (sha256sum 95284147). Machine: 4 processors.
 
@@ -108,6 +108,27 @@ Misses of `light` (more than half of its time in sight is needed): shoots elsewh
 Near the lens (share of a step's pictures, seeds 1/2/3): light 1/1/2, goes 0/0/0, silence 0/1/0, meet 2/0/2, crush 2/1/1, **hand 4/8/6**, hold 0/1/1, turns 0/1/0, look 3/5/2 %.
 `hand`: the railing of house 5393 (quad-grounds), mostly panel 271, storey 0, met at (-317.8, -6.4, 43.4); worst for looks away (15 %) and goes down (13 %).
 `look` reaches 5 % in seed 2 (rounded); the lab does not count it as over.
+
+## Order 4 again, on ea02b9baa (this is the one that counts)
+
+Fresh worktree of ea02b9baa, one folder, same packs, md5sum of buildings/index.json 1bb26d05. Same command: `moments 16 --draw --seeds 3`.
+
+Players (of 7) who saw the step, seeds 1/2/3:
+
+| light | goes | silence | meet | crush | hand | hold | turns | look |
+|---|---|---|---|---|---|---|---|---|
+| 7/6/6 | 7/7/7 | 7/7/7 | 7/7/7 | 7/7/7 | 7/7/7 | 7/7/7 | 7/**6**/7 | 7/7/7 |
+
+| bar | result |
+|---|---|
+| six of seven see every step | holds, in every seed |
+| nobody misses the first hit (`goes`) and the finish (`turns`) | **fails**: runs back, seed 2, `turns` 38 % of 9.1 s (more than half is needed); on 08238fc9 nobody missed it, seed 2 was 62 % |
+| less than 5 % near the lens in every step | holds: light 1/1/1, goes 0/0/0, silence 0/1/0, meet 2/1/2, crush 1/1/3, hand 4/2/4, hold 1/1/1, turns 0/0/0, look 2/2/2 % |
+
+The lab's own verdict is still NO, because others than the impatient player miss `light`: shoots elsewhere 4 % (seed 2) and stays behind 44 % (seed 3). `goes down` in seed 2 has 50 % in `light` and now counts as seen (before: 50 %, counted as a miss).
+
+Seconds to look at (from the start of the lab's recording to where the miss ends): seed 2, 1:36, runs back, `turns`; seed 2, 0:24, shoots elsewhere, `light`; seed 3, 0:20, stays behind, `light`.
+Three seeds are few: one miss decides the finish bar.
 
 ## Seconds to look at
 Mission 01, act `run`; the time is where the lab's recording of the miss ends.
