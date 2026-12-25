@@ -13,18 +13,20 @@ Checked: `touch` seed 1 is identical to `all` in both missions, so its other 22 
 | touch | 13 | 1 | 24.0 | 24 | 0/1 | 1: 24 | 24 - - - - - - - - - - - |
 | heave | 13 | 12 | 8.7 | 5 | 4/12 | 1: 24 | 24 2 14 10 2 4 0 15 3 18 6 1 |
 | noshove | 13 | 12 | 6.6 | 4 | 6/12 | 1: 22 | 22 2 5 7 2 4 0 2 4 20 5 1 |
-| nointo | 13 | 10 | 6.6 | 5.5 | 6/10 | 6: 15 | 0 6 6 10 2 15 5 14 - 1 1 - |
+| nointo | 13 | 12 | 6.3 | 5.5 | 6/12 | 6: 15 | 0 6 6 10 2 15 5 14 10 1 1 0 |
 | before | 16 | 12 | 5.0 | 3.5 | 7/12 | 7: 14 | 8 2 4 0 3 2 14 4 0 7 10 3 |
 | grace | 16 | 12 | 7.0 | 5.5 | 4/12 | 5: 17 | 5 6 3 1 17 3 1 5 9 10 12 9 |
 | all | 16 | 12 | 6.8 | 5.5 | 4/12 | 5: 15 | 5 6 3 1 15 3 1 5 9 10 12 9 |
 | touch | 16 | 1 | 5.0 | 5 | 0/1 | 1: 5 | 5 - - - - - - - - - - - |
 | heave | 16 | 12 | 7.1 | 5.5 | 4/12 | 5: 15 | 5 6 3 1 15 3 3 5 9 10 14 9 |
 | noshove | 16 | 12 | 6.2 | 6.5 | 6/12 | 5: 11 | 8 10 3 2 11 7 6 3 0 9 5 8 |
+| nointo | 16 | 10 | 4.3 | 2 | 6/10 | 5: 12 | 1 2 2 0 12 4 1 - 0 7 11 - |
 
 - bar, grace, mission 13: 8.7 against at most 9.8; finished 4 against 6: NOT met
 - bar, all, mission 13: 8.7 against at most 9.8; finished 4 against 6: NOT met
 - bar, heave, mission 13: 8.7 against at most 9.8; finished 4 against 6: NOT met
 - bar, noshove, mission 13: 6.6 against at most 9.8; finished 6 against 6: met
+- bar, nointo, mission 13: 6.3 against at most 9.8; finished 6 against 6: met
 - bar, grace, mission 16: 7.0 against at most 6.2; finished 4 against 7: NOT met
 - bar, all, mission 16: 6.8 against at most 6.2; finished 4 against 7: NOT met
 - bar, heave, mission 16: 7.1 against at most 6.2; finished 4 against 7: NOT met
