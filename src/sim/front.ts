@@ -45,7 +45,7 @@ const fronted = new Set<number>([
 ]);
 const helpers = new Set<number>([U.drummer, U.priest, U.bearer]);
 export const inFront = (u: number) => fronted.has(u);
-const attacks = (u: number) => fronted.has(u) && !helpers.has(u) && u !== U.cavalry;
+export const attacksOnFoot = (u: number) => fronted.has(u) && !helpers.has(u) && u !== U.cavalry;
 
 const SECTORS = 24,
   FAR = 34,
@@ -118,7 +118,7 @@ export function frontTick(g: Game) {
     mindset(g, k, cast);
     // A contingent with a way of its own needs no plan for a few.
     if (against(k)) delete s.squads[p.id];
-    else if (squadTick(g, k, attacks)) {
+    else if (squadTick(g, k, attacksOnFoot)) {
       cast.size = size[k];
       continue;
     }
