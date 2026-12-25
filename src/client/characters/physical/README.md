@@ -45,11 +45,23 @@ After a strong push he keeps his breath for about a second (`breath`): a small s
 * **Running into things** (`PlayerBody.runs` → `Body.meet`): the simulation stops him at a wall and lets him shoulder his way through people, and says nothing about either.
   When the speed he had towards something near is gone within a tick, his body still has it: hands or the shoulder in front take it. Shortly before a wall his hands
   come up (`expect`). Not while he aims. No foot goes into a wall (`clear`).
+* **Into a man** (`PlayerBody.passes` → `Body.sees`): faster than 2 m/s the forearm on that side is up 0.22 s before they touch, never straight, and the shoulder turns in 20 to
+  28 degrees. Slipping past at a walk he lays a hand on the other one's arm. Those who lie there are not in the way. The simulation shares the speed (`src/sim/jostle.ts`) and says so.
+* **Hands at a wall:** they go up `LEAD` = 0.24 s before it and stop on its surface, the elbows give, and his neck keeps his face off it (`FACE`). `course.mjs --walls` says when hand and
+  shoulder arrive and how far he comes back: jogging into one the hand is 0.08 s before the shoulder and his trunk comes back 16 cm.
+* **A push that moves him** (`catches`, from the event's `ticks`): as long as the game reels him his feet are his own, the walk of the animation would whirl them at the push's speed. Whoever was
+  running (> 2.4 m/s) runs on. Whoever stood never sets a foot further than `WITHIN` from the place where he will come to rest, or it would have to come back.
+* **No doll's arms** (`SOFT`): an arm that holds nothing never gets straight, hands that balance stay below the shoulders until he has really lost, and a hard push folds the trunk (`FOLDS`).
+  The course prints how long an arm was straight, how long an upper arm stood off more than 60 degrees, and when the trunk was bent.
+* **Toes** (`lies`): the foot of somebody lying there gives at the ankle. Before that they were up to 14 cm in the ground.
 * **Blasts** (`cover`, `away`, `facing`): forearms before the face, one higher than the other, elbows forward, chin down, the trunk turns one shoulder to it, and a knee
   gives way about a quarter of a second later. From behind the hands go over the back of his head. Whoever aims does none of it.
 * **Hands on the gun** (`Hook.reach`): the gun stays where the game has it. When an arm is nearly straight the shoulder comes up to 7.5 cm after the hand; with the new walk's
   stance the left hand slipped 2 cm off the gun before that.
 * **Fingers:** a palm that lies on something gets its shape from `press()` in `players/hands.ts`, in `hook.ts`; the hand on the gun does not.
+* **Thrown faster than one leg follows the other** (`LEAP` in `steps.ts`): the foot more than half a metre behind his weight leaves before the one in front is down, as in a run. Without that he sank into a split and squatted on one leg.
+* **Nobody vanishes** (`whole`, `mend` in `hook.ts`): a pose with something in it that is no number is never handed to the animator, who would go on from it for ever. He keeps the pose of the picture before and gets a new body; the console says so.
+* **On his belly** (`belly` in `body.ts`) a wounded man draws his knee out to the side. His shins stay on the ground.
 * **Low walls** (`tipped`, `crossing`): whoever is going down and meets one with his hips folds over it (`goes over the`): it stops his shins and he turns about its top.
   Where the game keeps him on this side his hips stay here and he slides down again. When the game takes him across, he goes over it hands first (scenes `over-wall`,
   `over-wall-led`). Only things up to 64 cm thick are walls; on a bonnet or a table he lands. Parked cars are ordinary boxes of the world, not `vehicles`.
@@ -57,6 +69,14 @@ After a strong push he keeps his breath for about a second (`breath`): a small s
   `lie()` lets his weight rise no faster than pushes (`hop`) and driving cars account for.
 * **Cars that drive** (`struck`, `swept`, `driven`): one that reaches somebody the game has on the floor takes his feet away at once, he comes down on it and flies off with its
   speed. The engine's boxes have no speed of their own, so every part that a car reaches is given the car's.
+* **Nobody hangs on a wall** (`crossing`, `thick`, `BACK`): half a second after his hips came to lie on it he is drawn to the side on which the game has him, but only while they are
+  above it: beside it nothing holds him up.
+* **A push arrives at the chest** (`YIELD`, `FOLDED`, `COUNTER`): the trunk goes with it at once, 22 to 35 degrees at 3.2 m/s, and the hips come after. Before, the game took the hips away
+  under him and he leaned against the push. He gives back to the animation only when his standing foot is within 12 cm of its own (`carried`), or it would slide there.
+* **Walking on after a push** (`loose`, `FAR`): a standing foot that the animation has somewhere else is taken along in a quick step once it is more than 55 cm from his hips.
+  Otherwise his leg gets too short for it, both feet leave the ground and he glides in a split.
+* **Getting up on stairs** (`under`, `base`): he gets up from the ground under him, not from the height at which the game has him. That lifted him half a metre into the air for half a second.
+  And something of him touches it all the time (`rest`, `TOUCHES`): sinking in was prevented, floating off was not, and he rose like a board.
 * **Knees** (`aside`): a knee that would be inside of a wall turns out to the side.
 * **Edges** (`brink`): pushed towards a drop of more than 80 cm half a metre in front of him, he throws his arms up and his trunk back. Scenes `ledge-near`, `ledge-back`.
 * Throws, cars and the low wall are held by `tests/characters/thrown.test.ts`.

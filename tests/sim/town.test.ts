@@ -829,3 +829,23 @@ test('a patrol walks up a flight of steps in peace, and notices when the floor i
   assert.equal(walk(0, 4), false);
   assert.equal(walk(3, 4), true);
 });
+test('a patrol does not wake at a crack between two pieces of floor, and does at a hole in it', () => {
+  /** A floor 3.4 m up, in pieces of 1.5 m, with this much air between them. */
+  const crosses = (gap: number) => {
+    const floor = Array.from({ length: 24 }, (_, n) => wall([-15, 3.3, 44 - n * (1.5 + gap)], [2, 0.1, 0.75], { kind: 'floor', health: 1e9 })),
+      g = new Game(config(11), { mission: arena({ start: [15, 0, 45], areas, acts: [act({ population: [] })] }), buildings: [building(...panels, ...floor)] });
+    g.runtime.act({ spawn: { unit: 'levy', at: [-15, 3.4, 44], count: 3, fixed: true, pose: 'patrol' } });
+    const v = g.s.army.view, first = v.count - 3, q = enlist(g, first, 0, { count: 3, going: 'walk' });
+    q.way = [-15, 3.4, 40, -15, 3.4, 20];
+    let low = 9;
+    for (let t = 0; t < 30 * 18 && !q.awake; t++) {
+      g.tick();
+      g.s.players[0].health = 100;
+      g.s.army.wits.fill(0);
+      if (!q.awake) low = Math.min(low, v.y[first], v.y[first + 1], v.y[first + 2]);
+    }
+    return { awake: q.awake, low };
+  };
+  assert.deepEqual(crosses(0.04), { awake: false, low: Math.fround(3.4) });
+  assert.equal(crosses(0.5).awake, true);
+});

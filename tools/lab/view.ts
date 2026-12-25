@@ -4,6 +4,10 @@ import type { World } from '../../src/sim/world.ts';
 import { direction, solidRay } from '../../src/client/core/aim.ts';
 import { ChaseCamera } from '../../src/client/core/camera.ts';
 import type { Matter } from '../../src/lab/adapter.ts';
+import type { Frame } from '../../src/client/stage/score.ts';
+import { toLocal } from '../../src/shared/course.ts';
+import { inOtherHands } from '../../src/shared/movement.ts';
+import { bodies, met, type Body } from './blocked.ts';
 
 const DEATH = ANIMS.indexOf('death');
 /** Width of the picture for a height of one. */
@@ -75,8 +79,8 @@ export interface Sight {
   good: boolean;
 }
 
-/** How much of the thing that matters this picture shows. */
-export function sight(world: World, eye: Eye, player: PlayerState, m: Matter): Sight {
+/** How much of the thing that matters this picture shows. `sent` takes the points of its near sides that are in the picture. */
+export function sight(world: World, eye: Eye, player: PlayerState, m: Matter, sent?: Vec3[]): Sight {
   const from = local(m, eye.at), me = local(m, player.position), N = 5;
   let rays = 0, arrive = 0, x0 = 1, x1 = -1, y0 = 1, y1 = -1;
   const bearings: number[] = [];
@@ -90,6 +94,7 @@ export function sight(world: World, eye: Eye, player: PlayerState, m: Matter): S
       const [x, y, z] = project(eye, p);
       if (z > 0.1) { const cx = Math.max(-1, Math.min(1, x)), cy = Math.max(-1, Math.min(1, y)); if (Math.abs(x) < 1.6 && Math.abs(y) < 1.6) { x0 = Math.min(x0, cx); x1 = Math.max(x1, cx); y0 = Math.min(y0, cy); y1 = Math.max(y1, cy); } }
       if (!near) continue;
+      if (z > 0.1 && Math.abs(x) <= 1 && Math.abs(y) <= 1) sent?.push(p);
       rays++;
       const d: Vec3 = [p[0] - eye.at[0], p[1] - eye.at[1], p[2] - eye.at[2]], far = Math.hypot(...d) || 1;
       // Its own walls and holes are part of it: whatever stops the ray inside the box is the thing itself.
@@ -106,8 +111,60 @@ export function sight(world: World, eye: Eye, player: PlayerState, m: Matter): S
   return { reached, height, middle, around, good: around ? some || inside : reached >= 0.6 && height > 0.05 && !!middle && Math.abs(middle[0]) <= 0.7 && Math.abs(middle[1]) <= 0.7 };
 }
 
+/** Metres from the lens within which something is in the way. */
+const NEAR = 1.5, /** Steps between two looks at it: ten pictures a second. */ EVERY = 3;
+/** The lead, 24 December: so much of the player, or so much of the rays to the thing that matters. */
+export const OF_PLAYER = 1 / 3, OF_THING = 1 / 4;
+/** What stops a ray right before the lens. `part` and `at` say where to find it: a block of a piece in the metres of that piece, everything else in the world. */
+interface Stop { thing: string; part: string; at: Vec3 }
+export interface Way { /** Share of the player and of the thing that something near covers. */ player: number; matter: number; blocked: boolean; /** What does most of it. */ by: Stop | null }
+
+/** The name met() gives, and the piece, block or house to look for. */
+function named(world: World, s: Snapshot, o: Vec3, d: Vec3, hit: { what: string; far: number }): Stop {
+  const at = o.map((v, k) => v + d[k] * hit.far) as Vec3, limit = hit.far + 0.01;
+  if (hit.what.startsWith('piece ')) {
+    const course = world.course!, i = course.ray(...o, ...d, limit, true), blocks = course.def.pieces![i].blocks, p = toLocal(course.poseAt(i, s.tick), at);
+    // How far outside of a block, 0 on its skin.
+    const out = blocks.map((b) => { const c = Math.cos(b.yaw ?? 0), n = Math.sin(b.yaw ?? 0), e = Math.cos(b.pitch ?? 0), f = Math.sin(b.pitch ?? 0), q = toLocal({ r: [c, 0, -n, n * f, e, c * f, n * e, -f, c * e], p: b.at }, p); return Math.max(...q.map((v, k) => Math.abs(v) - b.half[k])); });
+    const k = out.reduce((best, v, j) => (Math.abs(v) < Math.abs(out[best]) ? j : best), 0), b = blocks[k];
+    return { thing: hit.what, part: b ? `block ${k} at ${b.at.map((v) => +v.toFixed(2)).join(' ')}, ${b.half.map((v) => +(v * 2).toFixed(2)).join(' x ')} m${b.look === 'none' ? ', look none: only in the way if a model is drawn there' : ''}` : '', at: p };
+  }
+  const i = world.ray(...o, ...d, limit), box = world.boxes[i];
+  return box && hit.what.endsWith(`(${box.panel.build})`) ? { thing: `${hit.what} of house ${box.b}`, part: `panel ${world.boxes[box.owner]?.id ?? box.id}, storey ${box.panel.storey}, ${box.panel.half.map((v) => +(v * 2).toFixed(2)).join(' x ')} m`, at } : { thing: hit.what, part: '', at };
+}
+
+/**
+ * Is something nearer than a metre and a half to the lens in the way? It is when it covers a third of the player (one of head, chest and hip) or a quarter of
+ * the rays to what is in the picture of the thing that matters. That thing itself, `own`, never is, nor who or what carries the player.
+ */
+export function inTheWay(world: World, s: Snapshot, me: PlayerState, eye: Eye, people: readonly Body[], points: readonly Vec3[], own?: string): Way {
+  const held = inOtherHands(me), others = people.filter((b) => b.key !== `p${me.draggedBy}` && b.key !== `s${me.hooked}` && !(held && Math.hypot(b.at[0] - me.position[0], b.at[2] - me.position[2]) < 1.2));
+  const look = (list: readonly Vec3[], of: number, skin: number) => list.flatMap((p) => {
+    const d = p.map((v, k) => v - eye.at[k]) as Vec3, far = Math.hypot(...d) || 1, limit = Math.min(NEAR, far - skin);
+    d[0] /= far; d[1] /= far; d[2] /= far;
+    const hit = limit > 0 ? met(world, s, me, eye.at, d, limit, others) : null;
+    return hit && hit.what !== `piece ${own}` ? [{ d, hit, weight: 1 / of }] : [];
+  });
+  const low = me.health <= 0 ? 0.25 : me.stance === 'crouch' ? 0.65 : 1, him = [1.55, 1.15, 0.8].map((up): Vec3 => [me.position[0], me.position[1] + up * low, me.position[2]]).filter((p) => { const [x, y, z] = project(eye, p); return z > 0.1 && Math.abs(x) <= 1 && Math.abs(y) <= 1; });
+  const hides = look(him, 3, 0.45), covers = look(points, points.length, 0.35), player = hides.length / 3, matter = points.length ? covers.length / points.length : 0;
+  const most = new Map<string, { n: number; first: (typeof hides)[number] }>();
+  for (const h of [...(player >= OF_PLAYER - 1e-9 ? hides : []), ...(matter >= OF_THING ? covers : [])]) { const m = most.get(h.hit.what); if (m) m.n += h.weight; else most.set(h.hit.what, { n: h.weight, first: h }); }
+  const top = [...most.values()].sort((a, b) => b.n - a.n)[0]?.first;
+  return { player, matter, blocked: !!top, by: top ? named(world, s, eye.at, top.d, top.hit) : null };
+}
+/** One thing that was in the way: in how many pictures, in how many of them before the player and before what matters, and where it was worst. */
+export interface Culprit { thing: string; part: string; n: number; player: number; matter: number; worst: number; at: Vec3; /** Where the player stood, and the step of the recording. */ me: Vec3; tick: number }
+/** Pictures of one step, ten a second: how many had something in the way, how many had the thing that matters in them, and what was in the way. */
+export interface Ways { pictures: number; blocked: number; there: number; by: Culprit[] }
+export function addCulprit(list: Culprit[], c: Culprit) {
+  const o = list.find((x) => x.thing === c.thing && x.part === c.part);
+  if (!o) { list.push({ ...c }); return; }
+  const n = o.n + c.n, player = o.player + c.player, matter = o.matter + c.matter;
+  Object.assign(o, c.worst > o.worst ? c : {}, { n, player, matter });
+}
+
 /** What one player got out of one step of a big moment. */
-export interface Seen { step: string; player: number; from: number; to: number; good: number; ticks: number; /** Ticks until it was in sight for half a second in one piece, or null if it never was. */ late?: number | null; peak: number; around: number; busy: number; /** Ticks with weapons down. */ calm: number; /** Only a place to look at: its size says nothing. */ point: boolean; worst: { tick: number; eye: Eye; sight: Sight; at: Vec3 } | null }
+export interface Seen { /** Something near the lens in the way, see inTheWay(). */ ways?: Ways; step: string; player: number; from: number; to: number; good: number; ticks: number; /** Ticks until it was in sight for half a second in one piece, or null if it never was. */ late?: number | null; peak: number; around: number; busy: number; /** Ticks with weapons down. */ calm: number; /** Only a place to look at: its size says nothing. */ point: boolean; worst: { tick: number; eye: Eye; sight: Sight; at: Vec3 } | null }
 
 /** Watches the big moments on every player's screen. */
 export class Audience {
@@ -119,16 +176,22 @@ export class Audience {
   private readonly world: World;
   constructor(world: World) { this.world = world; }
   /** `looks`: where each player means to look. `tick` is the step of the recording. */
-  after(tick: number, s: Snapshot, events: readonly SimEvent[], looks: readonly (readonly [number, number])[], matters: readonly Matter[], guide: ChaseCamera['guide'] = null) {
+  after(tick: number, s: Snapshot, events: readonly SimEvent[], looks: readonly (readonly [number, number])[], matters: readonly Matter[], guide: ChaseCamera['guide'] = null, /** The people of the mission's stage script. */ frame: Frame | null = null) {
     const paces = s.players.map((p, i) => { const was = this.places[i] ?? p.position, far = Math.hypot(...p.position.map((v, k) => v - was[k])); this.places[i] = [...p.position]; return far * 30; });
     s.players.forEach((p, i) => { this.eyes[i] = (this.lenses[i] ??= new Lens(this.world)).step(s, p, looks[i], events, guide); });
-    const now = new Set<string>();
+    const now = new Set<string>(), { world } = this, look = tick % EVERY === 0 && matters.length > 0, people = look ? s.players.map((p) => bodies(s, p, frame, (x, z, y) => world.groundHeight(x, z, y))) : [];
     for (const m of matters) s.players.forEach((p, i) => {
-      const key = `${m.step} ${i}`, view = sight(this.world, this.eyes[i], p, m);
+      const key = `${m.step} ${i}`, sent: Vec3[] = [], view = sight(world, this.eyes[i], p, m, sent);
       now.add(key);
       let seen = this.open.get(key);
       if (!seen) this.open.set(key, (seen = { step: m.step, player: i, from: tick, to: tick, good: 0, ticks: 0, late: null, row: 0, peak: 0, around: 0, busy: 0, calm: 0, point: !!m.point, worst: null, bad: -1 }));
       seen.to = tick; seen.ticks++;
+      if (look) {
+        const ways = (seen.ways ??= { pictures: 0, blocked: 0, there: 0, by: [] }), way = inTheWay(world, s, p, this.eyes[i], people[i], sent, world.course?.state.gaze ? world.course.state.gaze.on : m.step);
+        ways.pictures++;
+        if (view.middle) ways.there++;
+        if (way.by) { ways.blocked++; addCulprit(ways.by, { ...way.by, n: 1, player: +(way.player >= OF_PLAYER - 1e-9), matter: +(way.matter >= OF_THING), worst: Math.max(way.player, way.matter), me: [...p.position], tick }); }
+      }
       if (view.good) seen.good++;
       seen.row = view.good ? seen.row + 1 : 0;
       if (seen.row === 15) seen.late ??= seen.ticks - 15;

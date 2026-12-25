@@ -50,7 +50,8 @@ export class Predictor {
     if (this.lastError < 1e-4) return;
     // Slide small corrections in; a respawn or a vehicle seat jumps.
     // Knocked off his feet he flies, and his own machine hears of it late. The way there is part of the blow, so he is not simply put there.
-    const jump = this.lastError > (next.floored ? 4.5 : 2.5) || next.vehicle !== old.vehicle;
+    // An old place that is not a number is no place to slide from, and would never leave the picture again.
+    const jump = !(this.lastError <= (next.floored ? 4.5 : 2.5)) || next.vehicle !== old.vehicle;
     for (let i = 0; i < 3; i++) {
       this.from[i] -= gap[i];
       this.offset[i] = jump ? 0 : this.offset[i] + gap[i];
@@ -101,8 +102,8 @@ export class DrivePredictor {
     for (const frame of this.pending) next = stepVehicle(next, frame, this.world, this.impact);
     this.current = next;
     if (!old || old.id !== next.id || !this.from) { this.from = next; this.offset = [0, 0, 0]; return; }
-    const gap = next.position.map((v, i) => old.position[i] - v) as Vec3, jump = (this.lastError = Math.hypot(...gap)) > 6;
-    this.from = { ...this.from, position: this.from.position.map((v, i) => v - gap[i]) as Vec3 };
+    const gap = next.position.map((v, i) => old.position[i] - v) as Vec3, jump = !((this.lastError = Math.hypot(...gap)) <= 6);
+    this.from = !Number.isFinite(this.lastError) ? next : { ...this.from, position: this.from.position.map((v, i) => v - gap[i]) as Vec3 };
     for (let i = 0; i < 3; i++) this.offset[i] = jump ? 0 : this.offset[i] + gap[i];
   }
 

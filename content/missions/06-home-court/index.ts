@@ -9,6 +9,7 @@ import { found, LOCKER, LOOK, missing, returned, wayBack } from './missing.ts';
 import { have, keys, loud, wake } from './keys.ts';
 import { ahead, back, eight, LANES, lead, waved } from './lead.ts';
 import { BREAD, LEAF, LEAVES, lost, pack, scent } from './scent.ts';
+import { siege } from './siege.ts';
 import { lines } from './lines.ts';
 import { when, balls, BALLS, count, enough, next, ready, things, wax } from './ready.ts';
 import { answered, atFour, blow, blown, has, needs, POST2, out, ranks, shoe, CORNER, OVERLOOK, wayHorn as toBlow, wayIn } from './horn.ts';
@@ -251,7 +252,7 @@ export default {
       pressure: { limit: 4, rest: [30, 45], mobs: false, specials: false },
       arrive: [cue('dock/ram')],
       beats: [
-        alive('board', once('all/free', freeAll), back, ready, register, father, ring, ball, hound, dropped, supplies, pens, strays, gone, ram, flood, fall, dusk(16.6)),
+        alive('board', once('all/free', freeAll), back, ready, register, father, ring, ball, hound, dropped, supplies, pens, strays, gone, siege, flood, fall, dusk(16.6)),
         { id: 'plan', gap: 3, when: (c) => c.elapsed > 1.5 && c.big === '', actions: [lines.plan] },
       ],
       big,

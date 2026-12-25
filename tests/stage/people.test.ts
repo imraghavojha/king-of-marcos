@@ -277,3 +277,11 @@ test('who stumbles is on hands and knees after 0.7 seconds and stays there', pac
   assert.ok(at > 0.35 && at <= FRIGHT.down + 0.05, `after ${at.toFixed(2)} s`);
   assert.ok(end < 0.56, 'got up alone');
 });
+
+test('whoever carries something has both hands under it, on the way and standing still', packed, () => {
+  for (const walk of [0, 1.2]) {
+    const { out, end } = play([['b0', 'prisoner', 'carry', [0, 0, 0]], ['b1', 'janitor', 'carry', [2, 0, 0]]], 4, { walk });
+    for (const s of out) for (const i of [9, 16]) assert.ok(s.body.p[i * 3 + 2] < -0.18, `at ${walk} m/s a hand is ${(-s.body.p[i * 3 + 2]).toFixed(2)} m in front`);
+    end();
+  }
+});

@@ -91,7 +91,7 @@ export function below(ctx: MissionContext) {
   if (t > 3 && (t > 9 || ctx.near('oldHand', 4)) && mark(ctx, 'talk')) say(ctx, lines.noise);
   if (due(ctx, 'talk/3', 'talk', 9)) say(ctx, lines.long);
   // Above them somebody else's turn ends.
-  if (c.gate === undefined && t > 31 && mark(ctx, 'walter')) {
+  if (c.gate === undefined && t > 24 && mark(ctx, 'walter')) {
     cue(ctx, 'below/roar');
     say(ctx, lines.walter);
   }
@@ -99,7 +99,7 @@ export function below(ctx: MissionContext) {
   if (c.gate === undefined) {
     if ((c.rattles ?? 0) >= 3) {
       openGate(ctx);
-    } else if (t > 52) {
+    } else if (t > 38) {
       say(ctx, lines.bring);
       openGate(ctx);
     }
@@ -111,8 +111,8 @@ export function below(ctx: MissionContext) {
     cue(ctx, 'film/tunnel');
     cue(ctx, 'mouth/wait');
   }
-  // Twenty-six seconds in the dark behind it, with everybody else's breath. Then it goes up at once.
-  if ((since(ctx, 'tunnel') > 26 || since(ctx, 'gate') > 60 || (c.shoves ?? 0) >= 4) && c.gate !== undefined) openMouth(ctx);
+  // Twenty-one seconds in the dark behind it, with everybody else's breath. Then it goes up at once.
+  if ((since(ctx, 'tunnel') > 21 || since(ctx, 'gate') > 48 || (c.shoves ?? 0) >= 4) && c.gate !== undefined) openMouth(ctx);
   if (heard(ctx, 'mouth/shove')) c.shoves = (c.shoves ?? 0) + 1;
   if (c.untied === undefined && ctx.players.some((p) => p.health > 0 && inTunnel(p.position))) {
     say(ctx, lines.hands);
@@ -151,8 +151,8 @@ function prisoners(ctx: MissionContext) {
 
 // --- The bowl ------------------------------------------------------------------------------------------------------
 
-const LONGEST = [0, 100, 110, 120, 150];
-const BREATH = 11;
+const LONGEST = [0, 80, 90, 92, 130];
+const BREATH = 9;
 
 /** A boy with a bucket. Nobody pays to watch the next one be short. It also keeps a checkpoint from saving a dying man. */
 function water(ctx: MissionContext) {
@@ -331,11 +331,11 @@ function finished(ctx: MissionContext, round: number): boolean {
     c = ctx.counters;
   // Nobody has to win it. Somebody who has already lost it once has to stand it for half as long.
   // On foot and on his knees he is not sent home by the clock: champion() finds an end of its own.
-  if (t > LONGEST[round] * (host(ctx).s.director.recovering && round < 3 ? 0.5 : 1) && (round < 4 || (c['champion/foot'] === undefined && c.yield === undefined))) return true;
+  if (t > LONGEST[round] * (host(ctx).s.director.recovering ? (round < 3 ? 0.5 : 0.65) : 1) && (round < 4 || (c['champion/foot'] === undefined && c.yield === undefined))) return true;
   if (round === 1) {
     // Four pushes from different gates, each made of something else, then one man who asks.
     const few = ctx.players.length;
-    for (const [k, late] of [[1, 17], [2, 34], [3, 52]] as const) {
+    for (const [k, late] of [[1, 14], [2, 28], [3, 42]] as const) {
       const before = k === 1 ? 'r1' : 'r1/' + (k - 1);
       if (c['r1/' + k] !== undefined || since(ctx, before) < 12 || (t < late && ctx.alive('r1') > few)) continue;
       if (k === 1) push(ctx, 'r1', ['penitent', 'levy', 'penitent'], 'west');
@@ -345,9 +345,13 @@ function finished(ctx: MissionContext, round: number): boolean {
       cue(ctx, 'gate/west');
       break;
     }
-    if (((since(ctx, 'r1/3') > 5 && ctx.alive('r1') === 0) || t > 72) && mark(ctx, 'r1/c')) {
+    if (((since(ctx, 'r1/3') > 5 && ctx.alive('r1') === 0) || t > 56) && mark(ctx, 'r1/c')) {
+      // "Alone, please." Whoever stands there by himself gets him by himself: the levy goes back through the gates.
+      if (few === 1 && ctx.alive('r1')) ctx.act({ group: 'r1', pose: 'flee' });
       const [x, z] = [-4, 26];
       ctx.act({ spawn: { unit: 'duelist', at: bowl(x, z), group: 'anselm', yaw: east, contingent: 'household', fixed: true } });
+      // Two good hits, for a man with a knife who has waited for his moment.
+      stiffen(ctx, 'anselm', 48);
       say(ctx, lines.duel);
     }
     // It is over when he is down, and the others go home with him.
@@ -357,9 +361,9 @@ function finished(ctx: MissionContext, round: number): boolean {
     if (due(ctx, 'said/wheels', 'r2', 38) && !ctx.players.some((p) => p.vehicle !== null)) say(ctx, lines.wheels);
     // Out of the dark on every side, a second apart. Nobody knows where to look.
     const more = Math.floor(ctx.players.length / 2);
-    for (const [k, late, n] of [[0, 0, 3 + more], [1, 58, 4 + more]] as const) {
+    for (const [k, late, n] of [[0, 0, 3 + more], [1, 40, 4 + more]] as const) {
       const key = 'r2/w' + k;
-      if (k && c[key] === undefined && since(ctx, 'r2/w' + (k - 1)) > 24 && (t > late || ctx.alive('r2') <= 1)) {
+      if (k && c[key] === undefined && since(ctx, 'r2/w' + (k - 1)) > 20 && (t > late || ctx.alive('r2') <= 1)) {
         mark(ctx, key);
         if (k === 1) push(ctx, 'r2/dogs', ['dog', 'dog'], 'west');
       } else if (!k) mark(ctx, key);
@@ -370,8 +374,9 @@ function finished(ctx: MissionContext, round: number): boolean {
     return since(ctx, 'r2/w1') > 7 && ctx.alive('r2') === 0;
   }
   if (round === 3) {
-    if (t > 28 && mark(ctx, 'r3/b')) push(ctx, 'r3', ['climber', 'climber', 'crossbowman'], 'north');
-    if (t > 62 && mark(ctx, 'r3/c')) push(ctx, 'r3', ['siphoneer', 'manAtArms', 'manAtArms'], 'west');
+    if (t > 24 && mark(ctx, 'r3/b')) push(ctx, 'r3', ['climber', 'climber', 'crossbowman'], 'north');
+    // Nobody else is let in while the ring is still full of them.
+    if (t > 50 && ctx.alive('r3') < 6 + 2 * ctx.players.length && mark(ctx, 'r3/c')) push(ctx, 'r3', ['siphoneer', 'manAtArms', 'manAtArms'], 'west');
     if (due(ctx, 'said/foot', 'tower/there', 1.5) && ctx.alive('tower')) say(ctx, lines.foot);
     // It is over when it is lying down. That has been said, so it has to be true.
     return since(ctx, 'tower/down') > 6;
@@ -629,7 +634,7 @@ export function field(ctx: MissionContext) {
   }
   if (round < 4) {
     // While there is still time to walk there.
-    if (round === 1 && since(ctx, over) > 6 && mark(ctx, 'said/cart')) say(ctx, lines.cart);
+    if (round === 1 && since(ctx, over) > 4 && mark(ctx, 'said/cart')) say(ctx, lines.cart);
     if (since(ctx, over) > BREATH) begin(ctx, round + 1);
   } else breakOut(ctx, c.freed !== undefined ? 'prisoners' : c['champion/dead'] !== undefined || c.yield !== undefined ? 'champion' : 'clock');
 }

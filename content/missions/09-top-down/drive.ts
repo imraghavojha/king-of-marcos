@@ -8,6 +8,7 @@ import { lines } from './lines.ts';
 import { calm } from './voice.ts';
 import { FLIGHT, hurl, living } from './tower.ts';
 import { spot } from './places.ts';
+import { tense } from './bridge.ts';
 import { truce } from './below.ts';
 
 // The van goes back down. Their last wounded lies in the back, their carts stand behind their own army, and the only way is through the
@@ -270,7 +271,7 @@ export function driveTalk(c: C) {
   const him = since(c, 'guard/follows') >= 0, t = since(c, 'last/home'), v = van(c), last = c.person('last');
   // She sees who it is while they are still coming up with him, and not when he lies in the back already.
   if (v && last?.mode === 'carry' && flat(last.position, [v.position[0], v.position[2]]) < 26) mark(c, 'van/sees');
-  if (t < 0 && since(c, 'van/sees') > 0 && calm(c, 0) && mark(c, 'said/theirs')) c.act(lines.theirs);
+  if (t < 0 && since(c, 'van/sees') > 0 && !tense(c) && calm(c, 0) && mark(c, 'said/theirs')) c.act(lines.theirs);
   if (since(c, 'said/theirs') > 3.7 && t < 1.5 && mark(c, 'said/back')) c.act(him ? lines.back : lines.backAlone);
   if (t > 3 && since(c, 'drive/off') < 0 && calm(c) && mark(c, 'said/carts')) c.act(lines.carts);
   if (since(c, 'drive/halt') > 0.3 && since(c, 'drive/stood') < 0 && mark(c, 'said/stop')) c.act(lines.stop);

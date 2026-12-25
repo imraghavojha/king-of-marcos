@@ -3,6 +3,7 @@ import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { counter, unit as U } from './state.ts';
 import { behind } from './pressure.ts';
 import { squadTick } from './squad.ts';
+import { smokeAt, smokeTick, type Growing } from './pots.ts';
 import { GONE, KNEE } from './body.ts';
 import { against, called, calledFrom, smokes } from './manner.ts';
 import { hold, HOLD, shelter } from './nerve.ts';
@@ -26,6 +27,8 @@ export interface Cast {
   camp: number;
   spot: [number, number];
   smoke: number;
+  /** Smoke that is still growing. */
+  growing?: Growing[];
   /** Men lost lately, and the direction they lay in. Too many, and the rest try another side. */
   toll: number;
   tollX: number;
@@ -111,6 +114,7 @@ export function frontTick(g: Game) {
       cast: Cast = (s.casts[p.id] ??= { next: 0, size: 0, indoors: false, hurt: s.time, lean: 0, camp: 0, spot: [0, 0], smoke: 0, toll: 0, tollX: 0, tollZ: 0, side: 0, sideUntil: 0 }),
       q = p.position;
     if ((s.time + k) % 15 === 0) cast.indoors = g.world.ray(q[0], q[1] + 1.9, q[2], 0, 1, 0, 25) >= 0;
+    if (cast.growing?.length) smokeTick(g, cast.growing);
     mindset(g, k, cast);
     // A contingent with a way of its own needs no plan for a few.
     if (against(k)) delete s.squads[p.id];
@@ -197,8 +201,7 @@ function mindset(g: Game, k: number, cast: Cast) {
         spread = (thrown - 1) * 3.2,
         x = q[0] + (b.x[i] - q[0]) * share + ((b.z[i] - q[2]) / d) * spread,
         z = q[2] + (b.z[i] - q[2]) * share - ((b.x[i] - q[0]) / d) * spread;
-      // Nobody carries this one, so it stays where it lies. The number only has to be its own.
-      s.smoke.push({ soldier: 60000 + (s.serial++ % 5000), position: [x, g.world.groundHeight(x, z, q[1] + 1) + 1, z], radius: 3.6, ticks: 250 });
+      smokeAt(g, (cast.growing ??= []), x, g.world.groundHeight(x, z, q[1] + 1), z, 3.6, 250);
       hold(g, i, HOLD.toss, 16);
       thrown++;
     }

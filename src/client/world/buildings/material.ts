@@ -3,7 +3,7 @@ import type { TierName } from '../../../shared/types.ts';
 import type { AssetStore } from '../../core/context.ts';
 import { nits, surface, surfaceNoise } from '../../render/api.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
-import { LAYERS, UV_SCALE } from './mesh.ts';
+import { GRAINED, LAYERS, UV_SCALE } from './mesh.ts';
 import { loadArray } from '../texture-array.ts';
 
 const { Discard, Fn, If, attribute, cameraPosition, cameraViewMatrix, dFdx, dFdy, float, floor, fract, int, ivec2, max, min, mix, normalGeometry, normalWorldGeometry, positionGeometry, positionLocal, positionWorld, screenCoordinate, select, smoothstep, step, texture, textureLoad, uniform, uniformArray, varying, vec2, vec3, vec4 } = tsl;
@@ -129,7 +129,10 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
     if (loose) {
       // Pieces carry colour, layer and true size per instance. The texture is laid on along the flattest axis.
       const look = attribute('look', 'vec4'), at = positionGeometry.mul(attribute('size', 'vec3')), n = normalGeometry.abs();
-      const plane = select(n.x.greaterThan(max(n.y, n.z)), at.zy, select(n.y.greaterThan(n.z), at.xz, at.xy)).add(64).add(look.x.mul(9));
+      const other = select(n.x.greaterThan(max(n.y, n.z)), at.zy, select(n.y.greaterThan(n.z), at.xz, at.xy)).add(64).add(look.x.mul(9));
+      // Boards are long along y, and wood has its grain along the length: there the texture lies the other way round, in the middle of one board.
+      const along = select(n.x.greaterThan(max(n.y, n.z)), at.yz, select(n.y.greaterThan(n.z), at.xz, at.yx)).add(vec2(look.x.mul(9).add(64), 65.07));
+      const plane = select([...GRAINED].map((l) => look.a.sub(l).abs().lessThan(0.5)).reduce((p, q) => p.or(q)), along, other);
       return paint(false, true, { tint: varying(look.rgb), layer: flat(look.a), info: vec4(0.95, 0.35, 0, 0), metre: varying(plane), coord: varying(plane.div(metres.element(int(look.a)))), metal: flat(metals.element(int(look.a))), state: vec4(1, 1, 0, 0) });
     }
     return paint(fading, false, { tint: vTint, layer: vLayer, info: vInfo, metre: vMetre, coord: vCoord, metal: vMetal, state: vState });

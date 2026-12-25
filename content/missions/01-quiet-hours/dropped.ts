@@ -46,29 +46,29 @@ const GETAWAY: Vec3[] = [[3620, GROUND, -361], [3633, GROUND, -352], [3637, GROU
 export const PIPE: Vec3 = court(6.5, MOUTH - 3.2, -0.6);
 
 /** From the kit of Arba: name, x, z, turn. `up` lifts it, `size` scales it, `lie` and `side` tip it over. */
-export interface Thing { name: string; at: [x: number, z: number]; turn: number; up?: number; /** Its height in the world, for what hangs. */ y?: number; size?: number; /** Tips it onto its back. */ lie?: number; /** Lays it on its side, for what is long and narrow. */ side?: number; depth: 0 | 1 | 2 }
+export interface Thing { name: string; at: [x: number, z: number]; turn: number; up?: number; /** Its height in the world, for what hangs. */ y?: number; size?: number; /** Tips it onto its back. */ lie?: number; /** Lays it on its side, for what is long and narrow. */ side?: number; /** For what is white in the kit and takes a colour: bags, bedding, towels. */ tint?: string; depth: 0 | 1 | 2 }
 const thing = (name: string, x: number, z: number, turn: number, depth: 0 | 1 | 2, rest: Partial<Thing> = {}): Thing => ({ name, at: [x, z], turn, depth, ...rest });
 const inside = (name: string, a: number, c: number, turn: number, depth: 0 | 1 | 2, rest: Partial<Thing> = {}): Thing => { const [x, , z] = court(a, c); return thing(name, x, z, turn, depth, rest); };
 export const THINGS: Thing[] = [
   // The passage: they came through here a minute ago.
   inside('exit_sign', LANE, MOUTH + 0.35, -0.8, 1, { y: -28.92 }),
   inside('exit_sign', LANE + 0.2, -0.75, -0.8, 1, { y: -28.82, lie: 0.35 }),
-  inside('sneakers_a', LANE + 0.7, -4.2, 1.1, 2), inside('shirt_dropped', LANE - 0.7, -6.4, 0.3, 1), inside('papers_floor', LANE + 0.2, -9.8, 1.9, 1), inside('backpack_slump', LANE + 0.85, -11.6, 2.4, 1),
+  inside('sneakers_a', LANE + 0.7, -4.2, 1.1, 2), inside('shirt_dropped', LANE - 0.7, -6.4, 0.3, 1), inside('papers_floor', LANE + 0.2, -9.8, 1.9, 1), inside('backpack_slump', LANE + 0.85, -11.6, 2.4, 1, { tint: '#6e3b2f' }),
   // Out of the door, under the windows: glass, and what came off the house with the first stones.
   inside('glass_floor', LANE - 3.4, MOUTH - 0.9, -0.8, 1), inside('glass_floor', LANE + 4.6, MOUTH - 1, -0.8, 1), inside('glass_few', LANE - 6.2, MOUTH - 1.4, 0.4, 1),
-  inside('basket_full', LANE - 1.9, MOUTH - 1.7, 0.6, 1, { lie: 1.2 }), inside('clothes_a', LANE - 2.7, MOUTH - 2.6, 1.7, 1), inside('towel_dropped', LANE - 1.6, MOUTH - 3.2, 0.2, 1), inside('sneakers_b', LANE + 1.7, MOUTH - 2.2, 2.5, 2),
+  inside('basket_full', LANE - 1.9, MOUTH - 1.7, 0.6, 1, { lie: 1.2 }), inside('clothes_a', LANE - 2.7, MOUTH - 2.6, 1.7, 1), inside('towel_dropped', LANE - 1.6, MOUTH - 3.2, 0.2, 1, { tint: '#7d5c58' }), inside('sneakers_b', LANE + 1.7, MOUTH - 2.2, 2.5, 2),
   inside('rubble_shingles', LANE + 2.4, MOUTH - 2.6, 0.5, 0), inside('rubble_timber', LANE - 4.2, MOUTH - 4.4, 1.2, 0), inside('rubble_drywall', LANE + 3.2, MOUTH - 7.2, 2.6, 0), inside('leaves_patch', LANE - 0.4, MOUTH - 5.6, 0.2, 1),
   // Thrown from a balcony: what one lands on, or what one could not leave.
-  inside('mattress_flat', LANE + 5.2, MOUTH - 4.1, 0.9, 0), inside('duvet_ground', LANE + 4.4, MOUTH - 4.9, 2.2, 1), inside('pillow_head', LANE + 3.4, MOUTH - 3.4, 0.5, 1), inside('pillow_full', LANE + 6.6, MOUTH - 5.4, 1.4, 1),
+  inside('mattress_flat', LANE + 5.2, MOUTH - 4.1, 0.9, 0), inside('duvet_ground', LANE + 4.4, MOUTH - 4.9, 2.2, 1, { tint: '#8791a0' }), inside('pillow_head', LANE + 3.4, MOUTH - 3.4, 0.5, 1), inside('pillow_full', LANE + 6.6, MOUTH - 5.4, 1.4, 1),
   // Along the way, left and right of it, every two or three metres. Left of the car on its post one gets through.
   thing('suitcase_burst', 3586.2, -327.4, 0.7, 1), thing('clothes_b', 3585.4, -328.2, 2.1, 1), thing('folded_stack', 3586.9, -328.6, 1.2, 2), thing('rubble_joist', 3591.4, -328.4, 0.9, 0), thing('rubble_insulation', 3592.2, -330.2, 0.3, 1),
   thing('pushchair', 3586.6, -334.4, 2.2, 0, { side: 1.5 }), thing('cereal_1', 3587.4, -335.2, 0.4, 2), thing('can_2', 3587.9, -334.1, 0, 2), thing('bottle_water', 3585.8, -335.6, 1, 2), thing('carton_eggs', 3587, -336, 2, 2), thing('leaves_patch', 3588.6, -333.4, 1.4, 1), thing('glass_car', 3584.2, -333.2, 0.3, 1),
   thing('pizza_box_shut', 3583.9, -340.6, 0.4, 1), thing('pizza_box_shut', 3584.4, -341.2, 1.3, 1), thing('pizza_box_shut', 3585.1, -340.4, 2.4, 1), thing('glass_car', 3590.9, -338.7, 1.1, 1), thing('rubble_timber', 3586.4, -339, 2.3, 0),
   // In the cone of the cold lamp.
-  thing('bike_blue', 3581, -343.8, 0.6, 0, { side: 1.45 }), thing('headset', 3585.4, -344.8, 0.3, 2), thing('parcel_big', 3586, -343.2, 0.9, 1), thing('papers_floor', 3588.4, -344.2, 0.8, 1), thing('sneakers_c', 3587.8, -346.6, 0.9, 2), thing('laptop', 3589.6, -348.2, 2.6, 2), thing('backpack_slump', 3590.4, -347.4, 0.4, 1), thing('papers_floor', 3591.2, -349.6, 0.8, 1), thing('binder_notebook', 3589, -349.4, 1.7, 2), thing('umbrella', 3591.8, -345.2, 2.2, 1), thing('suitcase_modern', 3592.4, -342.6, 1.1, 1, { lie: 1.5 }),
+  thing('bike_blue', 3581, -343.8, 0.6, 0, { side: 1.45 }), thing('headset', 3585.4, -344.8, 0.3, 2), thing('parcel_big', 3586, -343.2, 0.9, 1), thing('papers_floor', 3588.4, -344.2, 0.8, 1), thing('sneakers_c', 3587.8, -346.6, 0.9, 2), thing('laptop', 3589.6, -348.2, 2.6, 2), thing('backpack_slump', 3590.4, -347.4, 0.4, 1, { tint: '#39506b' }), thing('papers_floor', 3591.2, -349.6, 0.8, 1), thing('binder_notebook', 3589, -349.4, 1.7, 2), thing('umbrella', 3591.8, -345.2, 2.2, 1), thing('suitcase_modern', 3592.4, -342.6, 1.1, 1, { lie: 1.5 }),
   // The last fifteen metres before the shutter, where one looks at nothing but the wall.
-  thing('duvet_ground', 3585.2, -352.6, 2, 1), thing('rubber_duck_toy', 3585.9, -351.8, 0.5, 2), thing('leaves_patch', 3587.2, -354.6, 2.7, 1), thing('clothes_a', 3591.7, -356.8, 0.2, 1), thing('rubble_shingles', 3583.2, -355.2, 1.9, 0),
-  thing('hand_truck', 3591.6, -360.2, 0.5, 0, { lie: 1.4 }), thing('parcel_small', 3592.3, -361.2, 0.2, 1), thing('parcel_big', 3593, -359.8, 1.8, 1), thing('basket_full', 3585.6, -358.6, 1.1, 1), thing('towel_dropped', 3586.3, -358, 0.6, 1),
+  thing('duvet_ground', 3585.2, -352.6, 2, 1, { tint: '#a08c74' }), thing('rubber_duck_toy', 3585.9, -351.8, 0.5, 2), thing('leaves_patch', 3587.2, -354.6, 2.7, 1), thing('clothes_a', 3591.7, -356.8, 0.2, 1), thing('rubble_shingles', 3583.2, -355.2, 1.9, 0),
+  thing('hand_truck', 3591.6, -360.2, 0.5, 0, { lie: 1.4 }), thing('parcel_small', 3592.3, -361.2, 0.2, 1), thing('parcel_big', 3593, -359.8, 1.8, 1), thing('basket_full', 3585.6, -358.6, 1.1, 1), thing('towel_dropped', 3586.3, -358, 0.6, 1, { tint: '#5f7378' }),
   thing('cardboard_box_01', 3582.2, -361.8, 0.5, 1), thing('cardboard_box_01', 3581.6, -362.4, 1.2, 1), thing('books_pile', 3582.8, -362.6, 0.4, 2), thing('potted_plant_02', 3580.9, -361.6, 0, 1), thing('sneakers_a', 3588.2, -360.6, 2, 2), thing('mattress_kerb', 3593.8, -366.6, 0.8, 0),
   // Where the main has burst.
   inside('pipe_burst', 6.5, MOUTH - 3.2, 0.4, 0),

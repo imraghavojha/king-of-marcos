@@ -2,6 +2,7 @@ import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { counter, unit as U } from './state.ts';
 import { HOLD, hold, shelter } from './nerve.ts';
+import { smokeAt } from './pots.ts';
 
 // Two to twelve men are not a crowd and cannot afford to stand like one. Some keep his
 // eyes busy from behind something. The others go round him on both sides. Whoever he aims
@@ -122,7 +123,7 @@ export function squadTick(g: Game, k: number, usual: (u: number) => boolean) {
       pots.forEach((turn, j) => {
         const X = q[0] + Math.sin(squad.base + turn) * r,
           Z = q[2] + Math.cos(squad.base + turn) * r;
-        s.smoke.push({ soldier: 60000 + (s.serial++ % 5000), position: [X, g.world.groundHeight(X, Z, q[1] + 1) + 1, Z], radius: 3.6, ticks: SMOKE });
+        smokeAt(g, (s.casts[p.id].growing ??= []), X, g.world.groundHeight(X, Z, q[1] + 1), Z, 3.6, SMOKE);
         if (hands[j]) hold(g, hands[j], HOLD.toss, 12);
       });
       squad.smoke = s.time + AGAIN;

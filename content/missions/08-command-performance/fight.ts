@@ -128,8 +128,10 @@ function lights(c: C) {
   const him = where(c), inside = !!spot && !!him && flat(him, spot) < IN;
   if (inside !== !!m['mark/in']) {
     m['mark/in'] = inside ? 1 : 0;
-    if (inside) { c.act({ signal: 'mark/full' }); if (show) { c.act({ signal: 'house/applause' }); c.act(lines.light); } }
+    if (inside) { c.act({ signal: 'mark/full' }); if (show) c.act({ signal: 'house/applause' }); }
   }
+  // Once whoever spoke at the end of the last scene is through. It is the first hint as well, so somebody answers him.
+  if (show && inside && since(c, 'fight') > 4.5 && mark(c, 'said/light')) { c.act(lines.light); c.act(lines.idleHerald); }
   return spot;
 }
 /** Down front on the left, where everybody can see it who comes onto the stage. */

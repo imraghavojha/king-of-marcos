@@ -39,7 +39,7 @@ export function rider(ctx: MissionContext, i: number) {
   ctx.counters['way/' + a.view.id[n]] = GATES.findIndex((g) => g.name === door.gate);
 }
 
-/** From a point through another, nine metres on, or to the fence. */
+/** From a point through another, seven metres on, or to the fence. */
 function beyond(from: Vec3, through: Vec3): [number, number] {
   const [x, , z] = local(from),
     [tx, , tz] = local(through),
@@ -47,7 +47,7 @@ function beyond(from: Vec3, through: Vec3): [number, number] {
     ux = (tx - x) / d,
     uz = (tz - z) / d;
   let k = d;
-  while (k < d + 9 && ringed(x + ux * (k + 1), z + uz * (k + 1)) < 0.88) k += 1;
+  while (k < d + 7 && ringed(x + ux * (k + 1), z + uz * (k + 1)) < 0.88) k += 1;
   return [x + ux * k, z + uz * k];
 }
 
@@ -107,9 +107,22 @@ export function circling(ctx: MissionContext) {
     cue(ctx, 'rider/lane' + L);
   }
 
+  // Nobody has the room for it: whoever chases them along the fence is always close to all of them. After two seconds of that
+  // the furthest one draws off across the ring, and there he turns. It used to stop the round until the clock ended it.
+  if (busy.size || alive.some((i) => (c['way/' + v.id[i]] ?? 0) >= 0)) delete c['lane/quiet'];
+  else c['lane/quiet'] ??= ctx.tick;
+  const prey = ctx.tick - (c['lane/quiet'] ?? ctx.tick) > 60 ? crew.find((p) => ringed(...flat(local(p.position))) <= 1.02) : undefined,
+    away = (i: number) => Math.hypot(v.x[i] - prey!.position[0], v.z[i] - prey!.position[2]),
+    off = prey && alive.filter((i) => alive.length === 1 || c['lane/last'] !== v.id[i]).sort((p, q) => away(q) - away(p))[0];
   let n = 0;
   for (const i of alive) {
     n++;
+    if (i === off) {
+      const [x, , z] = local(prey!.position),
+        at = Math.atan2(RING.z - z, RING.x - x);
+      go(i, ...flat(bowl(RING.x + Math.cos(at) * RING.rx * 0.78, RING.z + Math.sin(at) * RING.rz * 0.78)));
+      continue;
+    }
     const id = v.id[i],
       key = 'way/' + id,
       way = c[key],
@@ -147,7 +160,7 @@ function pass(ctx: MissionContext, i: number, L: number, go: (i: number, X: numb
   if (c['lane/spent' + L] !== undefined) {
     // He has gone past, and has to stop the horse before he can turn it. That is when it can be reached.
     go(i, x, z);
-    if (since(ctx, 'lane/spent' + L) > 2) close(ctx, L, ctx.alive('r2'));
+    if (since(ctx, 'lane/spent' + L) > 2.8) close(ctx, L, ctx.alive('r2'));
     return;
   }
   if (age < WARNING) {

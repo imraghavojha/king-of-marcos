@@ -6,11 +6,13 @@ import { Session } from '../../src/lab/session.ts';
 import { poses } from '../../src/sim/roles.ts';
 import { areas, building, traps } from '../../content/missions/08-command-performance/places.ts';
 import { group, scenes } from '../../content/missions/08-command-performance/life.ts';
-import { SCENES, drawn, lamp, pool } from '../../content/missions/08-command-performance/scenes.ts';
+import { SCENES, drawn, lamp, pool, whisper } from '../../content/missions/08-command-performance/scenes.ts';
 import { RACKS, part, played } from '../../content/missions/08-command-performance/wardrobe.ts';
 import { across, stagePoint, STAGE } from '../../content/missions/08-command-performance/machines.ts';
+import { ANIMS } from '../../src/shared/constants.ts';
 import { aboard, bus, cast, everybody, freed, stopped } from '../../content/missions/08-command-performance/show.ts';
 import { archers, company, current, full, hiding, high, hits, lit, rigs, silenced, spent, struck, target } from '../../content/missions/08-command-performance/fight.ts';
+import { lines } from '../../content/missions/08-command-performance/lines.ts';
 import type { Mission } from '../../src/sim/mission.ts';
 import definition from '../../content/missions/08-command-performance/index.ts';
 import { common } from '../../src/client/stage/common.ts';
@@ -82,6 +84,49 @@ test('every coat gets the four off that stage, each in its own way, and nobody i
   assert.ok(took.sergeant < took.coats && took.king < took.coats, JSON.stringify(took));
 });
 
+test('what is said fits: what it is all for once, no title on top of it, and nobody talks over the one who has seen ghosts', () => {
+  const said = (heard: string[], l: { line: string }) => heard.filter((h) => h === l.line).length;
+  // One after the other, in a king's crown: his answer first, then the reason, and then the title of the first scene.
+  for (const coat of ['coats', 'king'] as const) {
+    const { c, heard, step, put } = evening('play');
+    c.counters['cast/coats'] = 1; c.counters['wears/0'] = RACKS.findIndex((r) => r.part === coat) + 1;
+    for (let i = 0; i < 120 && c.id === 'play'; i++) { const h = four(c); if (h) put([h[0], h[1], h[2]]); step(8); }
+    step(20);
+    assert.equal(c.id, 'storm', coat);
+    assert.deepEqual([said(heard, lines.reliefKing), said(heard, lines.why), said(heard, lines.storm)], [coat === 'king' ? 1 : 0, 1, 1], coat);
+  }
+  // All at once, by a machine: he shouts, somebody says why, and there is no title while they do.
+  {
+    const { g, c, heard, step, put } = evening('play');
+    put(areas.dockWest.center);
+    c.counters['cast/coats'] = 1; c.counters['wears/0'] = 1;
+    step(5);
+    pull(g, rigs.find((r) => r.by === 'deck')!.prop);
+    step(30);
+    assert.equal(c.id, 'storm');
+    assert.deepEqual([said(heard, lines.accident), said(heard, lines.why), said(heard, lines.storm)], [1, 1, 0]);
+  }
+  // After the last scene one has the word: whoever has seen ghosts, and the Herald only if nobody has.
+  for (const left of [true, false]) {
+    const { c, heard, step } = onStage0('death');
+    step(30 * 120, {}, () => c.big === 'theirs');
+    assert.equal(c.big, 'theirs');
+    // Whoever is in the hall has run off long ago. One outside is held like all of them while they act (wardrobe.ts, manners).
+    if (left) { c.act({ spawn: { unit: 'levy', at: areas.westBank.center, group: 'household' } }); step(3); }
+    assert.equal(heard.includes('men/haunted'), false);
+    step(30 * 30, {}, () => c.id === 'herald');
+    step(10);
+    assert.equal(heard.includes('men/haunted'), left);
+    assert.deepEqual([said(heard, lines.ghosts), said(heard, lines.begin)], left ? [1, 0] : [0, 1]);
+    assert.ok(stopped(c) && heard.includes('moment/spotted'));
+  }
+  // The real swords are ordered once, and after that the ropes are what helps.
+  const { c, heard, step, put } = evening('swords');
+  put(stagePoint(5.5, 3));
+  step(30 * 4);
+  assert.equal(said(heard, lines.cueReal), 1);
+  assert.equal(whisper(c), lines.hintWeight);
+});
 test('whoever was after somebody finds an actor in his place, and remembers it once the actor draws', () => {
   const { g, c, step, put, s } = evening('wardrobe');
   put(areas.rackKing.center);
@@ -401,6 +446,22 @@ test('while they die nobody near them is awake, not even he who was shot at befo
   assert.ok(slot() >= 0 && a.hp[slot()] > 0 && v.pose[slot()] !== poses.indexOf('flee'), 'he has run away');
 });
 
+test('four die alone: whoever of the household the fight has left in the house is off before the first blow, and nobody kneels on the way', () => {
+  const s = new Session({ mission: '08-command-performance', seed: 3, act: 'death', players: ['raghav', 'mohit', 'dhruv', 'aadin'].map((character, id) => ({ id, character: character as 'raghav', name: '' })) }, level()), g = s.game, c = g.runtime, a = g.s.army, v = a.view;
+  g.s.players.forEach((p, i) => { p.position = stagePoint([-1.6, 1.6, -3.2, 3.2][i], 3); c.counters['wears/' + p.id] = i + 1; });
+  c.counters['cast/coats'] = 1;
+  const all = [[0, 0.5], [-2, 1], [4.7, 1.3], [-4, -2], [6.7, 2.4], [10.4, -2]].map(([u, w]) => stagePoint(u, w));
+  for (const at of all) c.act({ spawn: { unit: 'levy', at, group: 'carters', fixed: true } });
+  const group = a.groups.indexOf('carters'), kneel = ANIMS.indexOf('kneel'), flee = poses.indexOf('flee');
+  const inside = () => Array.from({ length: v.count }, (_, i) => i).filter((i) => a.group[i] === group && a.hp[i] > 0 && Math.hypot(v.x[i] - areas.moment.center[0], v.z[i] - areas.moment.center[2]) < 14);
+  assert.equal(inside().length, all.length);
+  for (let i = 0; i < 30 * 30 && c.big !== 'first'; i++) {
+    g.tick();
+    for (let k = 0; k < v.count; k++) assert.ok(v.pose[k] !== flee || v.anim[k] !== kneel || !(a.hp[k] > 0), 'he slides away on his knees');
+  }
+  assert.equal(c.big, 'first');
+  assert.deepEqual(inside().map((i) => across(v.x[i], v.z[i]).map((n) => n.toFixed(1)).join()), []);
+});
 test('the castle comes down round whoever stands in the light, and on whoever does not', () => {
   for (const inside of [true, false]) {
     const { g, c, s, heard, step, put } = onStage0('fall');

@@ -1,8 +1,8 @@
 import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import { Course, toWorld } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { CLOCK, course, F, FENCES, T } from '../../../../content/missions/06-home-court/board.ts';
-import { areas, court, HALL, held, LINE, row, seat, sides, table, WALK, type Side } from '../../../../content/missions/06-home-court/places.ts';
+import { CLOCK, course, F, T } from '../../../../content/missions/06-home-court/board.ts';
+import { areas, court, HALL, held, inHall, LINE, row, seat, sides, table, WALK, type Side } from '../../../../content/missions/06-home-court/places.ts';
 import { BARS, BELT, FIRE, FLIES, HOOP, LEASH, LINE as THROW, PAIR, PHONES, PLACE, ROLLS, SAINT, TUTOR, WALL } from '../../../../content/missions/06-home-court/life.ts';
 import { POST2 } from '../../../../content/missions/06-home-court/horn.ts';
 import { FOOT, HATCH, HORNS, ways } from '../../../../content/missions/06-home-court/ladder.ts';
@@ -10,10 +10,11 @@ import { LOCKER, ONE } from '../../../../content/missions/06-home-court/missing.
 import { BALLS, things } from '../../../../content/missions/06-home-court/ready.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 import { along, approach, embrace, since } from '../meet.ts';
+import { AISLE, FLOOR, FRONT } from './06-camp.ts';
 import { dropped, roofLights, strikes, torches, whip } from './06-fall.ts';
 
 // Grey daylight in shafts, dust, straw on maple, and maroon seats. Then no light at all but a clock and what they carry.
-const DAY = 0xcfdcec, FLAME = 0xffa24e, CLOCKED = 0xff6a3c, SLOPE = Math.atan(0.523);
+const DAY = 0xcfdcec, FLAME = 0xffa24e, CLOCKED = 0xff6a3c;
 const LEVY = UNITS.indexOf('levy'), SERGEANT = UNITS.indexOf('sergeant'), DEAD = ANIMS.indexOf('death');
 const steel = new Course(course), BOARD = steel.piece('board');
 /** Where the daylight falls in, in hall metres on the floor. */
@@ -27,11 +28,15 @@ const EARLY = ['yard', 'doors', 'keys', 'pens'] as const, NIGHT = ['dark', 'zero
 const shut = (f: Frame, s: Side) => f.is(...EARLY) && !f.has('pen/' + s.toLowerCase());
 const dark = (f: Frame) => f.has('strahan/dark') && !f.has('strahan/power');
 
-/** Railings where people would otherwise go down eight metres. The simulation has walls in the same places. */
-function railings(f: Frame) {
-  for (const side of [-1, 1]) {
-    FENCES.forEach(({ from, z }, k) => { for (let i = 0; from + 0.9 + i * 1.86 < 26; i++) { const x = side * (from + 0.93 + i * 1.86); f.put(`fence${side}${k}${i}`, 'rail', court(x, row(x), z), { yaw: HALL, roll: side * SLOPE, far: 46 }); } });
-    for (let i = 0; i < 17; i++) { const z = -18.5 + i * 2.08; if (Math.abs(z - 0.4) > 1.4) f.put(`top${side}${i}`, 'rail', court(side * 26.3, 7.6, z), { yaw: HALL + Math.PI / 2, far: 46 }); }
+/** Railings where people would otherwise go down eight metres, and what lies in the stands round the four aisles. One mesh each, see 06-camp.ts. */
+function inStands(f: Frame) {
+  f.put('standRails', 'standRails', court(0, 0, 0), { yaw: HALL, far: 60 });
+  for (const s of [-1, 1]) for (const t of [-1, 1]) {
+    const yaw = HALL + (s * Math.PI) / 2, foot: Vec3 = [s * FRONT, FLOOR, t * AISLE], right = s * t > 0, piece = s < 0 ? steel.piece(t > 0 ? 'rowsSouth' : 'rowsNorth') : -1;
+    f.put(`camp${s}${t}`, right ? 'campRight' : 'campLeft', court(...foot), { yaw, far: 50 });
+    // The rows on both sides of the west tunnel go in, with everything on them.
+    const at = piece < 0 || !steel.state.starts[piece] ? court(...foot) : toWorld(steel.poseAt(piece, f.s.tick), [foot[0], foot[1], foot[2] - inHall(steel.def.pieces![piece].at)[2]]);
+    f.put(`campRows${s}${t}`, right ? 'campRowsRight' : 'campRowsLeft', at, { yaw, far: 50 });
   }
 }
 /** Two hundred men round their fires, and later the fires alone. */
@@ -93,6 +98,9 @@ function door(f: Frame) {
     for (const y of [0.5, 1.25]) f.put('bar' + y, 'longBar', f.at('dock', 0.4 + jolt, 1.1 * y), { yaw: HALL - Math.PI / 2, size: 1.1 });
     for (const s of [-1, 1]) f.put('barPost' + s, 'barStand', f.at('dock', 0.31, 0, s * 2.1, HALL), { yaw: HALL - Math.PI / 2, size: 1.1 });
   }
+  // The first of them do not wait for the rest of the door.
+  if (f.has('siege/door') && f.is('board') && !f.has('dock/breaks')) f.put('split', 'plank', f.at('dock', 1.6, 0.06, -0.7), { yaw: 0.7, size: 0.8 });
+  if (f.recent('siege/door', 2)) f.put('splitDust', 'dust', f.at('dock', 0.8, 1.2 - f.age('siege/door') * 0.5), { yaw: HALL });
   if (f.recent('dock/ram', 1.8) || f.recent('dock/breaks', 3)) f.put('lintel', 'dust', f.at('dock', 0.3, 2.4 - Math.max(0, f.has('dock/breaks') ? f.age('dock/breaks') : f.age('dock/ram')) * 0.9), { yaw: HALL });
   if (f.has('dock/breaks') && f.is('board', 'dark')) for (const s of [-1, 1]) f.put('shattered' + s, 'plank', f.at('dock', 1.4 + s * 0.5, 0.06, s * 1.1), { yaw: s * 0.5 + 0.8, size: 0.9 });
   if (f.has('front/locked')) { f.put('frontBar', 'doorChain', f.at('front', -0.7, 1.2, 0.05), { yaw: HALL + Math.PI / 2 }); }
@@ -416,7 +424,7 @@ export const homeCourt: Score = (f) => {
   if (f.s.course) steel.state = f.s.course;
   eight(f);
   embraces(f);
-  railings(f);
+  inStands(f);
   yard(f);
   prison(f);
   door(f);
