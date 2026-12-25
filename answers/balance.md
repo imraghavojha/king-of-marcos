@@ -8,11 +8,13 @@
 | 06 | four (4) | 2 to 4.5 | 0.00 (0 downs) | | 4 of 4 | | 0 | | 0 | | 9:17 (8:42 to 10:05) | | 3.3% | | 5.2 | | 41 s, star | | none | |
 | 07 | alone (8) | 1 to 2.5 | 1.68 (20 downs) | | 8 of 8 | | 5 | | 1 (dam 1) | | 14:54 (12:18 to 18:36) | | 15.1% | | 25.9 | | 101 s, water | | dam (9 of 20) | |
 | 07 | four (4) | 2 to 4.5 | 0.40 (8 downs) | | 4 of 4 | | 0 | | 0 | | 12:22 (10:51 to 14:18) | | 4.2% | | 12.9 | | 24 s, lake | | lake (4 of 8) | |
+| 08 | alone (8) | 1 to 2.5 | 1.57 (12 downs) | | 8 of 8 | | 4 | | 1 (swords 1) | | 9:33 (8:43 to 11:03) | | 14.9% | | 36.6 | | 16 s, wood | | swords (12 of 12) | |
+| 08 | four (4) | 2 to 4.5 | 2.17 (31 downs) | | 4 of 4 | | 1 | | 0 | | 8:56 (8:09 to 9:29) | | 12.7% | | 34.8 | | 16 s, wood | | herald (15 of 31) | |
 
 Commit 0a474031, `npm run -s lab -- acts <m>` with the order's seeds, default lanes, one count at a time on 4 processors. Raw files: `before-<mission>-<crew>.json` and `.log` here. Pack: core and meshes cloud-inputs-1224-1715, arba and models 1224-1145, army and vehicles 1224-0802, audio 1224-1021; buildings index 6c0f61d8.
 
 Readings I took (the order does not define them):
-- "Dangerous acts": acts losing 5 or more health a minute, alone or with four, in these before games. The same list is to be used for after: 05: lake, sky, house, reeds, ride, call; 06: yard, doors, keys, out, board, dark; 07: rain, bed, dam, drum, water, tide, lake, drift.
+- "Dangerous acts": acts losing 5 or more health a minute, alone or with four, in these before games. The same list is to be used for after: 05: lake, sky, house, reeds, ride, call; 06: yard, doors, keys, out, board, dark; 07: rain, bed, dam, drum, water, tide, lake, drift; 08: wardrobe, storm, wood, battle, swords, death, herald, fall, bridge.
 - Goals: missions 05 and 06 alone "may stay at 0.8 to 1.5" (of the order's 3, 5 and 6).
 - Longest quiet leaves out the `end` rows, as the lab's own table does.
 
@@ -25,6 +27,9 @@ Readings I took (the order does not define them):
 - 07, water, seed 8, 4:31 (alone): 101 s with no enemy near, no wound and nothing new
 - 07, dam, seed 3, 6:24 (alone): the player is put at the goal
 - 07, lake, seed 4, 8:43 (four): 24 s with no enemy near, no wound and nothing new
+- 08, wood, seed 6, 2:56 (alone): 16 s with no enemy near, no wound and nothing new
+- 08, swords, seed 6, 6:08 (alone): the player is put at the goal
+- 08, wood, seed 3, 2:29 (four): 16 s with no enemy near, no wound and nothing new
 
 ## Left out, and how much this proves
 
