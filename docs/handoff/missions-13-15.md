@@ -1,4 +1,4 @@
-# Hand-over: missions 13, 14, 15 (25 December, 04:53 UTC; branch `cloud/missions-13-15`)
+# Hand-over: missions 13, 14, 15 (25 December, 05:06 UTC; branch `cloud/missions-13-15`)
 
 ## 1. Who and what
 You own missions 13 Bus Loop, 14 Office Hours, 15 Open Gym: `content/missions/{13-bus-loop,14-office-hours,15-open-gym}`, `src/client/stage/missions/{13,14,14-life,14-way,15}.ts`, their tests, their rows in `content/missions/SIGNALS.md`. Push to `cloud/missions-13-15` only.
@@ -6,7 +6,7 @@ Of others, touch only by agreement: `src/client/audio/told.ts` (rows of 13), `sr
 Counting and whole games are done by the testers. One or two tries of your own change are fine. Commits, proof and orders: `STATUS.md`.
 
 ## 2. Finished (all pushed, nothing uncommitted)
-**Last session, the order "the player stands still for two minutes and is put at the goal":** six commits, A to F in STATUS.md, on top of cloud/next 58c8c4ba. They wait to be taken over.
+**Last session, the order "the player stands still for two minutes and is put at the goal":** six commits, A to F in STATUS.md, all in cloud/next 848d9849a. After it only the test of the broken stair (14), sixteen seeds instead of one, waits to be taken over.
 - **13**: nobody can take the bus away before it leaves (3e054b66); the empty bus never drives away from whoever runs after it (9369b121); whoever is still on the garage after 50 s has its stair to himself (06ad220c). All three were traps for a person too. Six whole games finish without help; before, all six needed it.
 - **14 `in`**: whoever hops off the load a second before the door still goes through it (42ba0d36).
 - **Light where a person could be stuck** (order of the lead: light, a voice or a friend, never a marker): 14 `gun` from the street into the hall (fe70be68), 13 `out` down the garage's stair when the bus has gone (2d622797).

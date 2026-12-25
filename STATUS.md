@@ -1,5 +1,12 @@
 state: handoff
-step: the coordinator's second message is answered: the torn edge in 13, which stranger count of 14 is right, and light for the two places where a person could be stuck
+step: the last order is done: the test of the broken stair in 14 is a share of sixteen games now
+
+## Take over, new
+f10e0db7 **`tests/lab/players.test.ts`, "the stair breaks above him": sixteen seeds instead of one.** One file, tried: goes onto cloud/next 848d9849a by itself.
+   Red if he misses the goal in more than 4 of 16, or falls in all 16. From Locomotion's 224 games (15 missed, 143 with a fall) chance alone does that in 0.4 % of the runs; with the figures of the worse lens (10 and 73 of 112) in 1.2 %.
+   **What it cannot do:** at a true share of just 75 % it is red in 37 % of the runs only, at 60 % in 83 %, at 50 % in 96 %. To catch 75 % in nine of ten runs takes 45 games, nearly three minutes.
+   Now: seeds 1 to 16 miss once (11), with a fall in 7. The file takes 62 s here, and it is red if his time is cut to 60 s (tried).
+Items A to F below are in cloud/next 848d9849a. Orders 1, 2 and 5 are with the testers; 3 and 4 wait for the Test lab.
 
 ## Answers
 - **13, alone seed 6, 6:12 to 6:36 at the torn edge:** cause A again. The bus stood behind the brick house already, so the mark lay on it and not on the stair. With A he goes straight down, and the game ends at 8:28 with nobody helped. Four seed 1, 3:55 at (-580, 14, -82): nobody stands there with A.
