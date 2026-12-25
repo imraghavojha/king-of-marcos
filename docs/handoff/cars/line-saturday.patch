@@ -1,0 +1,265 @@
+From 1495a97491bc04edea560b81a42beec91bb58579 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 06:13:35 +0000
+Subject: [PATCH] On the line a driver no longer pays twice for a crash: the
+ car he hits gives way in the replay on his own machine too, on a copy
+
+The correction after a blow goes from 2.4 to 4 m down to nothing in a test with answers 0, 8 and 14 steps late, 0.26 m if a friend drives the other car.
+A blow also turns the rotation at once, so that it goes over the wire; that changes only drives in which cars touch.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0132gpd6h8hUBuprxXyovFz8
+---
+ src/client/core/predict.ts      | 44 ++++++++++++++++++++++---
+ src/shared/vehicle.ts           | 23 +++++++++++--
+ src/sim/vehicles.ts             | 15 ++-------
+ tests/net/blow.test.ts          | 58 +++++++++++++++++++++++++++++++++
+ tests/sim/driving/today.test.ts |  6 ++--
+ 5 files changed, 124 insertions(+), 22 deletions(-)
+ create mode 100644 tests/net/blow.test.ts
+
+diff --git a/src/client/core/predict.ts b/src/client/core/predict.ts
+index d77a570c..cdfe52a2 100644
+--- a/src/client/core/predict.ts
++++ b/src/client/core/predict.ts
+@@ -1,6 +1,7 @@
+ import { TICK_DT } from '../../shared/constants.ts';
+ import { stepMovement, type MovementWorld } from '../../shared/movement.ts';
+-import { stepVehicle, type DrivingState, type Impact } from '../../shared/vehicle.ts';
++import { hasTyres } from '../../shared/car.ts';
++import { driven, handling, integrateVehicle, pushed, stepVehicle, type DrivingState, type Impact, type VehicleWorld } from '../../shared/vehicle.ts';
+ import type { InputFrame, PlayerState, Quat, Vec3, VehicleState } from '../../shared/types.ts';
+ 
+ const copy = (s: PlayerState): PlayerState => ({ ...s, position: [...s.position], velocity: [...s.velocity], motion: s.motion && { ...s.motion } });
+@@ -71,6 +72,14 @@ export class Predictor {
+   }
+ }
+ 
++const still: InputFrame = { seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 };
++/** What the hands in another car do, as far as this machine can tell: they go on as fast as they went. With nobody in it, it rolls out. */
++function coasts(v: DrivingState): InputFrame | null {
++  if (!v.occupants.length) return null;
++  still.moveX = v.steer; still.moveY = Math.max(-1, Math.min(1, (v.speed * 0.12) / handling[v.kind].accel));
++  return still;
++}
++
+ /** The same idea for the car this player drives online, so the wheel answers at once. */
+ export class DrivePredictor {
+   shown: VehicleState | null = null;
+@@ -82,15 +91,41 @@ export class DrivePredictor {
+   private pending: InputFrame[] = [];
+   private world: MovementWorld;
+   private impact?: Impact<DrivingState>;
++  /** Copies of the cars near him, which move on with his own: whoever he has run into gives way, instead of standing there to be hit again. */
++  private others = new Map<number, DrivingState>();
+   /** `impact`: what gives way when he drives into it. */
+   constructor(world: MovementWorld, impact?: Impact<DrivingState>) { this.world = world; this.impact = impact; }
+ 
+-  forget() { this.pending.length = 0; this.current = this.from = this.shown = null; }
++  forget() { this.pending.length = 0; this.current = this.from = this.shown = null; this.others.clear(); }
+ 
+   step(frame: InputFrame) {
+     this.pending.push(frame);
+     if (this.pending.length > 60) this.pending.shift();
+-    if (this.current) { this.from = this.current; this.current = stepVehicle(this.current, frame, this.world, this.impact); }
++    if (this.current) { this.from = this.current; this.current = this.move(this.current, frame); }
++  }
++
++  /** Whom he can reach until the next answer, as the server had them in this one. */
++  private meet(mine: VehicleState) {
++    this.others.clear();
++    if (hasTyres(mine.kind) || mine.kind === 'glassBoat' || mine.kind === 'horse') return;
++    for (const v of (this.world as VehicleWorld).boats ?? [])
++      if (v.id !== mine.id && v.kind !== 'glassBoat' && v.kind !== 'horse' && Math.hypot(v.position[0] - mine.position[0], v.position[2] - mine.position[2]) < 40) this.others.set(v.id, driven(v));
++  }
++  /** One step of his car, and of the others as drive() of the simulation does it: one after the other, and each blow counts at once. */
++  private move(car: VehicleState, frame: InputFrame): VehicleState {
++    if (!this.others.size) return stepVehicle(car, frame, this.world, this.impact);
++    const world = this.world as VehicleWorld, boats = world.boats!, mine = driven(car);
++    // Turned by a blow after his own step: his wheels do not know of it yet.
++    mine.yaw = (car as DrivingState).yaw ?? mine.yaw;
++    const all = boats.map((v) => (v.id === mine.id ? mine : this.others.get(v.id) ?? v)), shove = (o: VehicleState, x: number, z: number, turn: number, blow: number) => pushed(o as DrivingState, x, z, turn, blow);
++    world.boats = all;
++    try {
++      for (const v of all) {
++        if (v === mine) integrateVehicle(mine, frame, world, this.impact, undefined, shove);
++        else if (this.others.has(v.id)) integrateVehicle(v as DrivingState, coasts(v as DrivingState), world, undefined, undefined, shove);
++      }
++    } finally { world.boats = boats; }
++    return mine;
+   }
+ 
+   /** `state` is null when the player is not at the wheel. */
+@@ -99,7 +134,8 @@ export class DrivePredictor {
+     if (!state) { this.current = this.from = this.shown = null; return; }
+     const old = this.current;
+     let next: VehicleState = state;
+-    for (const frame of this.pending) next = stepVehicle(next, frame, this.world, this.impact);
++    this.meet(state);
++    for (const frame of this.pending) next = this.move(next, frame);
+     this.current = next;
+     if (!old || old.id !== next.id || !this.from) { this.from = next; this.offset = [0, 0, 0]; return; }
+     const gap = next.position.map((v, i) => old.position[i] - v) as Vec3, jump = !((this.lastError = Math.hypot(...gap)) <= 6);
+diff --git a/src/shared/vehicle.ts b/src/shared/vehicle.ts
+index c332442e..da14ba6d 100644
+--- a/src/shared/vehicle.ts
++++ b/src/shared/vehicle.ts
+@@ -75,9 +75,15 @@ const level: VehicleWorld = { groundHeight: () => 0 };
+  * The server can omit yaw/speed on the wire. Quaternion + longitudinal speed
+  * reconstruct the wheel frame without estimating it from a screen position. */
+ export function stepVehicle(state: VehicleState, f: InputFrame | null, world: VehicleWorld = level, impact?: Impact<DrivingState>): DrivingState {
++  const v = driven(state);
++  integrateVehicle(v, f, world, impact);
++  return v;
++}
++/** A copy that integrateVehicle can move. */
++export function driven(state: VehicleState): DrivingState {
+   const yaw = state.chassis && hasTyres(state.kind) ? yawOf(state.chassis) : 2 * Math.atan2(state.rotation[1], state.rotation[3]);
+   const speed = state.driveSpeed ?? -Math.sin(yaw) * state.velocity[0] - Math.cos(yaw) * state.velocity[2];
+-  const v: DrivingState = {
++  return {
+     ...state,
+     position: [...state.position],
+     rotation: [...state.rotation],
+@@ -86,8 +92,19 @@ export function stepVehicle(state: VehicleState, f: InputFrame | null, world: Ve
+     yaw,
+     speed,
+   };
+-  integrateVehicle(v, f, world, impact);
+-  return v;
++}
++/** What a blow does to the car that is hit, one without tyres: `shove` of integrateVehicle says how much. The host and the machine of whoever hits it do the same. */
++export function pushed(v: DrivingState, dvx: number, dvz: number, turn: number, blow: number) {
++  const dx = -Math.sin(v.yaw), dz = -Math.cos(v.yaw);
++  v.speed = v.driveSpeed = v.speed + dvx * dx + dvz * dz;
++  v.slip = (v.slip ?? 0) + dvz * dx - dvx * dz;
++  v.yaw += Math.max(-0.12, Math.min(0.12, turn * 0.08));
++  // At once, not with its next step: only this goes over the wire.
++  v.rotation[1] = Math.sin(v.yaw / 2); v.rotation[3] = Math.cos(v.yaw / 2);
++  // Whoever is hit next in this tick meets it as fast as it goes now.
++  v.velocity[0] += dvx; v.velocity[2] += dvz;
++  // A blow alone wrecks nobody's car.
++  if (blow > 4) v.health = Math.max(Math.min(v.health, 1), v.health - (blow - 4) * 0.85);
+ }
+ 
+ /** What stands on a piece goes with it and turns with it. True if it stands on one. */
+diff --git a/src/sim/vehicles.ts b/src/sim/vehicles.ts
+index 900d6902..6a651664 100644
+--- a/src/sim/vehicles.ts
++++ b/src/sim/vehicles.ts
+@@ -3,7 +3,7 @@ import { bumpParked } from './parked-combat.ts';
+ import { bump } from './cars.ts';
+ import { Button as B, type InputFrame, type PlayerState, type Vec3, type VehicleId } from '../shared/types.ts';
+ import { freePosition } from '../shared/movement.ts';
+-import { handling, integrateVehicle, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
++import { handling, integrateVehicle, pushed, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
+ export { handling } from '../shared/vehicle.ts';
+ import { unit, dist, type Car } from './state.ts';
+ import type { Game } from './index.ts';
+@@ -348,19 +348,10 @@ function burden(g: Game, v: Car, chassis: number[]) {
+ 
+ /** Another car has run into this one. Along and across are its own. */
+ function struck(g: Game, v: Car, dvx: number, dvz: number, turn: number, blow: number) {
++  if (!hasTyres(v.kind)) return pushed(v, dvx, dvz, turn, blow);
+   const dx = -Math.sin(v.yaw), dz = -Math.cos(v.yaw);
+   // Its driver's own machine knows nothing of the other one, so it comes in over a few steps.
+-  if (hasTyres(v.kind)) shoved(v, dvx * dx + dvz * dz, dvz * dx - dvx * dz, Math.max(-3, Math.min(3, turn)));
+-  else {
+-    v.speed = v.driveSpeed = v.speed + dvx * dx + dvz * dz;
+-    v.slip = (v.slip ?? 0) + dvz * dx - dvx * dz;
+-    v.yaw += Math.max(-0.12, Math.min(0.12, turn * 0.08));
+-    // Whoever is hit next in this tick meets it as fast as it goes now.
+-    v.velocity[0] += dvx; v.velocity[2] += dvz;
+-    // A blow alone wrecks nobody's car.
+-    if (blow > 4) v.health = Math.max(Math.min(v.health, 1), v.health - (blow - 4) * 0.85);
+-    return;
+-  }
++  shoved(v, dvx * dx + dvz * dz, dvz * dx - dvx * dz, Math.max(-3, Math.min(3, turn)));
+   if (blow > 4) v.health = Math.max(0, v.health - blow * blow * 0.18);
+ }
+ 
+diff --git a/tests/net/blow.test.ts b/tests/net/blow.test.ts
+new file mode 100644
+index 00000000..212e2454
+--- /dev/null
++++ b/tests/net/blow.test.ts
+@@ -0,0 +1,58 @@
++// Whoever drives into another car sees it on his own machine before the server says so. Here the server's answer comes late, as on a real line,
++// and must find his car where he had it: the other car has to give way in his replay too, or he pays for the same blow twice.
++import assert from 'node:assert/strict';
++import { after, before, test } from 'node:test';
++import { DrivePredictor } from '../../src/client/core/predict.ts';
++import { cars } from '../../src/shared/solid.ts';
++import { Button as B, type InputFrame, type VehicleId, type VehicleState } from '../../src/shared/types.ts';
++import { stepVehicle } from '../../src/shared/vehicle.ts';
++import { Game } from '../../src/sim/index.ts';
++import { arena, config } from '../sim/arenas.ts';
++
++const was = cars.on;
++before(() => { cars.on = false; });
++after(() => { cars.on = was; });
++const keys = (o: Partial<InputFrame>): InputFrame => ({ seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0, ...o });
++/** What goes over the wire: no yaw, no speed, nobody's memory. */
++const wire = (all: readonly VehicleState[]) => all.map((v) => { const { yaw: _, speed: _s, ...rest } = structuredClone(v) as VehicleState & { yaw?: number; speed?: number }; return rest as VehicleState; });
++/** He drives at `setup`; the answers are `late` steps old. The largest correction in metres, and their sum. */
++export function drive(kind: VehicleId, setup: object[], late: number, hand: (t: number) => Partial<InputFrame>, speed = 14, second?: (t: number) => Partial<InputFrame>) {
++  const g = new Game(config(3, second ? 2 : 1), { mission: arena({ setup: [{ vehicle: kind, at: [0, 0, 0] }, ...setup] } as never) }), v = g.s.vehicles[0];
++  let seq = 0;
++  const tick = (f: Partial<InputFrame>, t = 0) => { g.input(0, keys({ ...f, seq: ++seq })); if (second) g.input(1, keys({ ...second(t), seq })); g.tick(); };
++  v.occupants = [0]; g.s.players[0].vehicle = 0; g.s.players[0].stance = 'driving';
++  if (second) { g.s.vehicles[1].occupants = [1]; g.s.players[1].vehicle = 1; g.s.players[1].stance = 'driving'; }
++  tick({}); v.speed = v.driveSpeed = speed; v.velocity = [0, 0, -speed];
++  const world = { groundHeight: () => 0, boats: wire(g.s.vehicles) }, eye = new DrivePredictor(world), answers: { seq: number; all: VehicleState[] }[] = [];
++  eye.answer(world.boats[0], seq);
++  let most = 0, sum = 0, blow = 0;
++  for (let t = 0; t < 90; t++) {
++    const f = hand(t), fast = v.speed; eye.step(keys({ ...f, seq: seq + 1 })); tick(f, t); if (Math.abs(fast - v.speed) > 1) blow++;
++    answers.push({ seq, all: wire(g.s.vehicles) });
++    const a = answers[answers.length - 1 - late]; if (!a) continue;
++    const before = JSON.stringify(a.all); world.boats = a.all; eye.answer(a.all[0], a.seq); assert.equal(JSON.stringify(a.all), before, 'the answer itself is left as it came');
++    most = Math.max(most, eye.lastError); sum += eye.lastError;
++  }
++  return { most, sum, blow, v, o: g.s.vehicles[1] };
++}
++const saloon = (at: number[], yaw = Math.PI / 2) => ({ vehicle: 'sedan', at, yaw });
++test('into a car that stands across the road: no correction at all, at 270 and at 470 ms', () => {
++  for (const kind of ['pickup', 'sedan', 'suburban', 'bus'] as const) for (const late of [0, 8, 14]) {
++    const r = drive(kind, [saloon([0.5, 0, -22])], late, () => ({ moveY: 0.5 })); assert.ok(r.blow > 0 && r.o.position[2] < -24, `${kind} hits it`);
++    assert.ok(r.most < 0.01, `${kind}, ${late} steps: ${r.most.toFixed(3)} m`);
++  }
++});
++test('one car pushed into the next, at an angle, and backwards: the same', () => {
++  const chain = drive('pickup', [saloon([0.5, 0, -22]), saloon([0.8, 0, -26])], 10, () => ({ moveY: 1 }), 18), edge = drive('sedan', [saloon([1.5, 0, -20], 0.5)], 10, (t) => ({ moveY: 1, moveX: t > 20 ? -0.6 : 0 }), 16), back = drive('pickup', [saloon([0, 0, 8])], 10, () => ({ moveY: -1 }), 0);
++  for (const [name, r] of Object.entries({ chain, edge, back })) { assert.ok(Math.hypot(r.o.velocity[0], r.o.velocity[2]) > 0 || r.o.position[2] !== -22, name); assert.ok(r.most < 0.02, `${name}: ${r.most.toFixed(3)} m`); }
++});
++test('into a friend who drives: his keys are not known here, but he does not stand still either', () => {
++  const r = drive('pickup', [{ vehicle: 'sedan', at: [0, 0, -14], yaw: 0 }], 10, () => ({ moveY: 1 }), 16, () => ({ moveY: 0.6 })); assert.ok(r.blow > 0); assert.ok(r.most < 0.45, `${r.most.toFixed(3)} m`);
++});
++test('with nobody near, his machine does what it always did, to the last digit', () => {
++  const world = { groundHeight: () => 0, boats: [{ id: 0 }, { ...saloon([90, 0, 0]), kind: 'sedan', id: 1, position: [90, 0, 0] }] as never }, eye = new DrivePredictor(world);
++  let v: VehicleState = { id: 0, kind: 'pickup', position: [0, 0, 0], rotation: [0, 0, 0, 1], velocity: [0, 0, 0], steer: 0, wheelSpin: 0, health: 500, occupants: [0] };
++  eye.answer(v, 0);
++  for (let seq = 1; seq < 60; seq++) { const f = keys({ seq, moveY: 1, moveX: seq % 20 < 10 ? 0.7 : -0.7, buttons: seq > 40 ? B.crouch : 0 }); eye.step(f); v = stepVehicle(v, f, { groundHeight: () => 0 }); }
++  assert.deepEqual(eye.show(0, 1)!.position, v.position);
++});
+diff --git a/tests/sim/driving/today.test.ts b/tests/sim/driving/today.test.ts
+index 45217c36..f08ada64 100644
+--- a/tests/sim/driving/today.test.ts
++++ b/tests/sim/driving/today.test.ts
+@@ -8,10 +8,10 @@ import { ALL, drives, hosts } from './record.ts';
+ // 24 December: on the host cars that hit each other, and the slide after the handbrake (everything without a handbrake stayed the same), and all brakes.
+ /** On a plain; over hills, kerbs, water, walls and parked cars; on the host with walls, glass and other cars; there without another car; the first two without a handbrake. */
+ const TODAY = {
+-  pickup: ['a17e2e3f', '6f12e072', '5ce854f4', '0e152d4a', '6f1f4481', '9ae67e1e'],
++  pickup: ['a17e2e3f', '6f12e072', '7513621c', '0e152d4a', '6f1f4481', '9ae67e1e'],
+   sedan: ['90a2de5a', 'a20a5dc0', '0faaeb8b', '6697d2d8', 'ed689540', 'a7b8451b'],
+-  suburban: ['8d389f96', 'ffcad615', 'dcc4a9c5', '6660b9c7', 'be806bb5', 'aca2ed0c'],
+-  golfCart: ['12f5a255', '0a7cf2cc', '7b904dfa', 'edff3cce', '76d7cd04', '8a65ac67'],
++  suburban: ['8d389f96', 'ffcad615', '24c9d51e', '6660b9c7', 'be806bb5', 'aca2ed0c'],
++  golfCart: ['12f5a255', '0a7cf2cc', 'e66ecfba', 'edff3cce', '76d7cd04', '8a65ac67'],
+   dirtBike: ['f20545be', 'f5685826', '20abf476', 'fda45ab5', 'cdd17520', '2f7cecb6'],
+   bus: ['bc50b97e', 'f65bdbba', 'f4b6dec4', 'a3f9fee3', '9bfe8d5b', '87b16022'],
+   glassBoat: ['0e3bb81a', '68bc87ae', 'c3b25fae', 'c578f451', '23b93807', '6e2e0639'],
+-- 
+2.43.0
+

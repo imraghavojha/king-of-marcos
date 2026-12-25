@@ -14,7 +14,7 @@ const built = existsSync(new URL('../../../assets/built/city', import.meta.url))
 /** Missions with cars. If a new one has some, it belongs here, and into STATUS.md. */
 const WITH = ['01-quiet-hours', '02-toll-road', '03-dine-in', '04-new-year', '07-high-water', '08-command-performance', '09-top-down', '11-last-mile', '13-bus-loop', '15-open-gym'];
 const RUN = 11;
-export interface Meeting { act: string; car: string; held: boolean; /** It drove already. */ drives: boolean; left: number; pushed: number; inside: boolean; beyond: boolean; back: number }
+export interface Meeting { act: string; car: string; held: boolean; /** It drove already. */ drives: boolean; left: number; pushed: number; inside: boolean; /** On its other side, and not by sliding round the end of it. */ beyond: boolean; back: number; /** As fast as it came away from it backwards, m/s, really moved. */ away: number }
 
 export async function meetings(id: string, tell?: (m: Meeting) => void): Promise<{ all: Meeting[]; closed: string[]; seen: number }> {
   const mission = await loadMission(id), done = new Set<string>(), all: Meeting[] = [], closed: string[] = [];
@@ -44,12 +44,13 @@ export async function meetings(id: string, tell?: (m: Meeting) => void): Promise
       p.vehicle = v.id; p.stance = 'driving'; v.occupants = [p.id]; v.speed = v.driveSpeed = 14; p.health = 100;
       let inside = false, beyond = false, left = 14, least: number[];
       const ahead = () => (o.position[0] - v.position[0]) * -Math.sin(from!.a) + (o.position[2] - v.position[2]) * -Math.cos(from!.a);
-      const gone = y.play(1.6, () => ({ moveY: 0.3 }), () => { inside ||= withinVehicle(o, v.position[0], v.position[2], 0); beyond ||= ahead() < 0; left = Math.min(left, v.speed); return p.vehicle !== v.id; });
+      const gone = y.play(1.6, () => ({ moveY: 0.3 }), () => { inside ||= withinVehicle(o, v.position[0], v.position[2], 0); beyond ||= ahead() < 0 && Math.hypot(o.position[0] - v.position[0], o.position[2] - v.position[2]) < handling[o.kind].width + handling.pickup.width; left = Math.min(left, v.speed); return p.vehicle !== v.id; });
       const pushed = Math.hypot(o.position[0] - at[0], o.position[2] - at[2]); least = [...v.position];
       // The mission itself has taken him out of it: nothing is shown by that.
       if (gone) { closed.push(name); continue; }
-      y.play(1.6, () => ({ moveY: -1 }), () => p.vehicle !== v.id);
-      const m = { act: act.id, car: key, held: o.held !== undefined, drives, left, pushed, inside, beyond, back: Math.hypot(v.position[0] - least[0], v.position[2] - least[2]) };
+      let away = 0, last = [...v.position];
+      y.play(1.6, () => ({ moveY: -1 }), () => { away = Math.max(away, Math.hypot(v.position[0] - last[0], v.position[2] - last[2]) * 30); last = [...v.position]; return p.vehicle !== v.id; });
+      const m = { act: act.id, car: key, held: o.held !== undefined, drives, left, pushed, inside, beyond, back: Math.hypot(v.position[0] - least[0], v.position[2] - least[2]), away };
       all.push(m); tell?.(m);
       // Out of the way of the next one.
       v.occupants = []; p.vehicle = null; p.stance = 'stand'; v.position = [0, -900, 0]; v.held = 0; v.velocity = [0, 0, 0];
@@ -68,7 +69,8 @@ export function check(ids: readonly string[]) {
     assert.ok(seen > 0, 'no car any more');
     for (const m of all) {
       assert.ok(!m.inside && !m.beyond, `${m.act}: through ${m.car}`); assert.ok(m.drives || m.left < 12, `${m.act}: ${m.car} costs nothing`);
-      assert.ok(!m.held || m.pushed < 0.01, `${m.act}: ${m.car} is held and moved ${m.pushed.toFixed(2)} m`); assert.ok(m.left > 5 || m.back > 2, `${m.act}: hangs in ${m.car}, ${m.back.toFixed(1)} m back`);
+      assert.ok(!m.held || m.pushed < 0.01, `${m.act}: ${m.car} is held and moved ${m.pushed.toFixed(2)} m`); // Two metres, or free and at speed until a wall behind it ends the way.
+      assert.ok(m.left > 5 || m.back > 2 || (m.back > 1 && m.away > 3.5), `${m.act}: hangs in ${m.car}, ${m.back.toFixed(1)} m back`);
     }
     assert.ok(all.length >= closed.length, `only ${all.length} of ${seen} could be reached: ${closed.join(', ')}`);
   });
