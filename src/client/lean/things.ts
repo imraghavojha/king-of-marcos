@@ -24,6 +24,7 @@ uniform mat4 uModel;
 #ifdef DEPTH
 uniform mat4 uLight;
 #else
+#define WHO 1.
 ${LIGHT}
 #endif
 uniform sampler2D uBones, uMorphs; uniform mat4 uBind, uUnbind; uniform int uMorphRows, uMorphCount; uniform vec4 uMorphA; uniform vec2 uMorphB;
@@ -204,7 +205,8 @@ void main() {
 #if KIND == 1
   float gone = (1. - vTint.a) * .42; a = smoothstep(gone, gone + .55, m.a) * vTint.a; color = screen(cloud(t.rgb, .3), a); if (a < .01) discard;
 #elif KIND == 2
-  color = screen(t.rgb, a);
+  // Added by what is not bright yet, see the bridge. Flames are many of these on top of one another, and added up plainly they are a white sheet.
+  color = screen(t.rgb * a, 1.);
 #elif KIND == 3
   { float f = floor(vExtra.x); vec2 st = vec2((vUv.x - .5) * vExtra.w + .5, vUv.y), at = vec2(mod(f, 8.), 5. - floor(f / 8.)); vec4 gas = texture(uMap, (clamp(st, .008, .992) + at) / vec2(8., 6.)); float through = mix(gas.r, gas.g, uSunSide * vExtra.w + .5), q = smoothstep(.06, .8, through);
     vec3 c = cloud(vTint.rgb, q * q * .75) + vec3(1., .14, .012) * pow(gas.b * vExtra.y, 1.65) * 1.8; float g = (1. - vExtra.z) * .62; a = smoothstep(g, g + .38, gas.a) * gas.a * min(vExtra.z * 1.6, 1.); if (a < .01) discard; color = screen(c, a); }

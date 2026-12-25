@@ -13,8 +13,8 @@ export class Falling {
   readonly now: Weather = { ...WEATHER.clear }; /** How wet and how white the ground is. */ wet = 0; white = 0; /** Brightness of the lightning, 0 most of the time. */ flash = 0;
   private stroke = 0; private next = 4; private wrote = [0, 0];
   private readonly heights = new Float32Array(N * N).fill(-1e4); private readonly cells = new Int32Array(N * N * 2).fill(1 << 30); private turn = 0; private roofs: WebGLTexture | null = null; private fresh = false;
-  update(ctx: ClientContext, hour: number, dt: number, snap: boolean, seconds: number): void {
-    const e = ctx.environment, { now } = this; approach(now, weatherAt(e.weather, hour), snap ? 1 : 1 - Math.exp(-dt * 3 / seconds));
+  update(ctx: ClientContext, hour: number, dt: number, snap: boolean, seconds: number, own?: Partial<Weather>): void {
+    const e = ctx.environment, { now } = this, look = weatherAt(e.weather, hour); approach(now, own ? { ...look, ...own } : look, snap ? 1 : 1 - Math.exp(-dt * 3 / seconds));
     // The ground gets wet or white by itself, faster than it dries. Anyone who sets these values takes over.
     if (e.wetness === this.wrote[0]) e.wetness = this.wrote[0] = snap ? now.wet : e.wetness + (now.wet - e.wetness) * Math.min(1, dt / (now.wet > e.wetness ? 45 : 240));
     if (e.snow === this.wrote[1]) e.snow = this.wrote[1] = snap ? now.white : e.snow + (now.white - e.snow) * Math.min(1, dt / 120);

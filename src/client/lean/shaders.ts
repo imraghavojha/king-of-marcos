@@ -29,12 +29,14 @@ uniform int uLamps, uSmooth;
 #define uBounce uBounceAll.rgb
 #define uFog uFogAll.rgb
 #define uFogSun uFogSunAll.rgb
-#define uRoomGain uRoomGainAll.rgb`;
+#define uRoomGain uRoomGainAll.rgb
+/** The soft light beside the lens. Of an hour before sunrise: how much brighter the sky lights things than it is itself, undone for mirrors, and how far such an hour counts here. */
+#define uLens uSunAll.a
+#define uMirror uSkyUpAll.a
+#define uPrint uSkySideAll.a`;
 /** The baked light of furnished rooms, exactly as the full game samples it: rgb, and in a how much of a place belongs to a room. */
 const ROOM = `
 uniform sampler3D uProbes; uniform int uVolumes, uVolFrom;
-/** What is left where no light was baked at all: a cellar at midnight is dark, not blank. The same as in the full game, there divided by pi. */
-#define TRACE(n) (vec3(.024, .029, .038) * ((n).y * .35 + .65))
 vec4 roomLight(vec3 p, vec3 n) {
   vec4 r = vec4(0.);
   for (int s = uVolFrom; s < uVolumes; s++) {
@@ -44,11 +46,15 @@ vec4 roomLight(vec3 p, vec3 n) {
   }
   return r;
 }`;
+/** A trace of light everywhere: a cellar at midnight is dark, not blank. The same as in the full game, there divided by pi. */
+const TRACE = `
+#define TRACE(n) (vec3(.024, .029, .038) * ((n).y * .35 + .65))`;
 const LAMP = `
 vec3 lamp(int i, vec3 p, vec3 n) {
   if (any(lessThan(p, uLampLow[i].xyz)) || any(greaterThan(p, uLampHigh[i].xyz))) return vec3(0.); vec3 l = uLampAt[i].xyz - p; float d2 = dot(l, l), r = uLampAt[i].w; if (d2 > r * r) return vec3(0.);
-  float d = sqrt(d2), fade = 1. - d2 / (r * r); l /= max(d, .01); float cone = uLampTo[i].w < -1. ? 1. : smoothstep(uLampTo[i].w, mix(uLampTo[i].w, 1., .35), -dot(l, uLampTo[i].xyz));
-  return uLampLight[i].rgb * (cone * fade * fade * max(dot(n, l) * .85 + .15, 0.) / max(d2, .12));
+  float d = sqrt(d2), fade = d2 / (r * r); fade = 1. - fade * fade; fade *= fade; l /= max(d, .01); float cone = uLampTo[i].w < -1. ? 1. : smoothstep(uLampTo[i].w, mix(uLampTo[i].w, 1., .35), -dot(l, uLampTo[i].xyz));
+  // Flames are metres wide and light no white spot into the wall beside them. Under a roof floor and walls give some of the light back, wherever one stands.
+  return uLampLight[i].rgb * (fade * (cone * max(r > 30. ? dot(n, l) * .95 + .05 : dot(n, l) * .85 + .15, 0.) / max(d2 + uLampLight[i].w, .12) + uIndoor * uLampLow[i].w * .5 / (d2 + 10.)));
 }`;
 /** Adds the lamps from 0 to `uLamps`. Written out one by one: with a fixed number in the brackets the chip has the lamp at hand, in a loop it fetches it for every corner and every pixel. */
 const each = (to: string, p: string, n: string): string => `${Array.from({ length: 8 }, (_, i) => `if (uLamps > ${i}) { ${to} += lamp(${i}, ${p}, ${n}); `).join('')}${'}'.repeat(8)}`;
@@ -58,9 +64,18 @@ ${BLOCKS}
 out vec3 vPos, vNormal;
 #endif
 out vec3 vAmb, vSun, vAir, vShine, vNear, vFar; out float vKeep;
+${TRACE}
 ${LAMP}
 #ifndef FINE
 ${ROOM}
+#ifndef WHO
+#define WHO 0.
+#endif
+/** Whoever stands close to the camera never turns into a black shape. A film crew keeps this light above and beside the lens; it follows the exposure, so it is always the same small part of the picture. */
+vec3 lens(vec3 n, vec3 dir, float far) {
+  float lit = dot(n, normalize(vec3(dir.z, 0., -dir.x) * .5 + vec3(0., .62, 0.) - dir * .605)) * .5 + .5;
+  return mix(vec3(.94, .98, 1.06), vec3(1.2, 1., .8), min(uPrint * 1.6, 1.)) * (max(lit * lit * 1.2, .08) * (1. - .7 * smoothstep(.8, .98, n.y)) * smoothstep(9., 2.2, far) * uLens * (1. + WHO * 1.6 * uPrint));
+}
 #endif
 #ifdef PICKED
 /** Whoever draws many at once names the lamps for each of them. */
@@ -68,33 +83,44 @@ ivec3 gLamps;
 #endif
 void light(vec3 p, vec3 n, float sky, float shine) {
   vec3 to = p - uEye; float far = length(to), close = uIndoor * (1. - smoothstep(9., 18., far));
-  vAmb = mix(uBounce, mix(uSkySide, uSkyUp, max(n.y, 0.)), clamp(n.y * .5 + .62, 0., 1.)) * sky;
+  // Air under a roof is no morning mist, however far down the corridor.
+  float seen = smoothstep(.02, .3, sky);
+  // What the sky does not reach is lit a little by the ground outside, a ceiling most of all. Wet ground gives back less.
+  vec3 back = uSkyUp * uMirror * vec3(.079, .072, .06) * ((1. - sky) * (1. - .45 * n.y) * (1. - .45 * uWet));
+  // Before sunrise the sky reaches into yards and doorways further than it can be seen from there.
+  sky = max(sky, min(uPrint * 4., 1.) * .3 * (smoothstep(0., .16, sky) * .75 + .25));
+  vAmb = mix(uBounce, mix(uSkySide, uSkyUp, max(n.y, 0.)), clamp(n.y * .5 + .62, 0., 1.)) * sky + TRACE(n);
   vSun = uSun * max(dot(n, uSunDir), 0.);
 #ifdef FINE
+  vAmb += back;
 #ifndef BARE
   vPos = p; vNormal = n;
 #endif
   for (int i = uLamps; i < uLamps + uSmooth; i++) vAmb += lamp(i, p, n);
 #else
-  vAmb *= 1. - close * .6; float within = close;
+  vAmb = vAmb * (1. - close * .6) + back; float within = close; vec3 dir = to / max(far, 1e-3);
   if (uVolumes > 0) { vec4 r = roomLight(p, n); vAmb = mix(vAmb, r.rgb * sky + TRACE(n), r.a); vSun *= 1. - r.a; within = max(within, r.a); }
 #ifdef PICKED
   if (gLamps.x >= 0) { vAmb += lamp(gLamps.x, p, n); if (gLamps.y >= 0) { vAmb += lamp(gLamps.y, p, n); if (gLamps.z >= 0) vAmb += lamp(gLamps.z, p, n); } }
 #else
   ${each('vAmb', 'p', 'n')}
 #endif
+  // The walls of a baked room have light of their own, with a direction. Even light from the lens would paint them one grey.
+  vAmb += lens(n, dir, far) * (WHO > 0. ? 1. : 1. - .8 * within);
 #endif
+#ifdef FINE
   vec3 dir = to / max(far, 1e-3);
+#endif
   float rise = (p.y - uEye.y) * uAir.y, start = exp(-max((uEye.y - uAir.z) * uAir.y, -1.)), depth = far * (uAir.x * start * (abs(rise) < 1e-3 ? 1. : (1. - exp(-clamp(rise, -60., 60.))) / rise) + uAir.w);
   if (uMist.x > 0.) {
     float a = (uEye.y - uMist.y) / uMist.z, up = (p.y - uEye.y) / uMist.z; if (abs(up) < .02) up = .02;
-    for (int i = 0; i < 2; i++) { float h = i == 0 ? a : a + uMist.w / uMist.z, k = h + up; depth += max((k - (k > 20. ? k : log(exp(k) + 1.)) - h + (h > 20. ? h : log(exp(h) + 1.))) / up, 0.) * (i == 0 ? 1. : 1.3) * uMist.x * far; }
+    for (int i = 0; i < 2; i++) { float h = i == 0 ? a : a + uMist.w / uMist.z, k = h + up; depth += max((k - (k > 20. ? k : log(exp(k) + 1.)) - h + (h > 20. ? h : log(exp(h) + 1.))) / up, 0.) * (i == 0 ? 1. : 1.3) * uMist.x * far * (far / (far + 24.)); }
   }
-  depth *= mix(1., smoothstep(5., 26., far), uIndoor); float air = 1. - exp(-depth);
+  depth *= mix(1., smoothstep(5., 26., far) * (.25 + .75 * seen), uIndoor); float air = 1. - exp(-depth);
   float glow = max(dot(dir, uSunDir), 0.); glow *= glow; vAir = mix(uFog, uFogSun, glow * glow) * air; vKeep = 1. - air;
   vec3 r = reflect(dir, n); float edge = 1. - max(-dot(dir, n), 0.); edge *= edge; edge *= edge;
   float spot = max(dot(r, uSunDir), 0.); spot *= spot; spot *= spot; spot *= spot; spot *= spot;
-  vShine = (mix(uSkySide, uSkyUp, clamp(r.y, 0., 1.)) * (.05 + .95 * edge) + uSun * spot * .6) * shine;
+  vShine = (mix(uSkySide, uSkyUp, clamp(r.y, 0., 1.)) * uMirror * (.05 + .95 * edge) + uSun * spot * .6) * shine;
 #ifndef FINE
   vShine *= 1. - within * .88;
 #else
@@ -122,12 +148,21 @@ vec4 show(vec3 c) { c = max(c * uExposure, 0.); return vec4(c / (c + .155) * 1.0
 in vec3 vPos, vNormal;
 #ifdef ROOMS
 in float vSky;
+${TRACE}
 ${ROOM}
 #endif
 ${LAMP}
 vec3 lamps() { vec3 c = vec3(0.); if (uLamps > 0) { vec3 n = normalize(vNormal); ${each('c', 'vPos', 'n')} } return c; }
+/** Lamps and fires in wet ground: a long streak towards whoever looks. wide is how rough the water leaves it, squared. The flames of a house are metres wide, and so is their streak. */
+vec3 glint(int i, vec3 n, vec3 way, float wide) {
+  vec3 l = uLampAt[i].xyz - vPos; float d2 = dot(l, l), r = uLampAt[i].w; if (d2 > r * r) return vec3(0.); float d = sqrt(d2), fade = d2 / (r * r); fade = 1. - fade * fade; l /= max(d, .01);
+  float cone = uLampTo[i].w < -1. ? 1. : smoothstep(uLampTo[i].w, mix(uLampTo[i].w, 1., .35), -dot(l, uLampTo[i].xyz)); vec3 h = normalize(l + way); float a = wide + uLampLight[i].w * .25 / max(d2, 1.), k = max(dot(h, n), 0.), e = k * k * (a - 1.) + 1., g = 1. - max(dot(h, way), 0.), g2 = g * g;
+  return uLampLight[i].rgb * (cone * fade * fade * clamp(dot(n, l) * 8., 0., 1.) / max(d2 + uLampLight[i].w, .12) * (.04 + .96 * g2 * g2 * g) * min(wide / (e * e), 60.) * .25 / max(dot(n, way), .08));
+}
+vec3 glints(float wide) { vec3 c = vec3(0.), n = normalize(vNormal), way = normalize(uEye - vPos); for (int i = 0; i < min(uLamps + uSmooth, 8); i++) c += glint(i, n, way, wide); return c; }
 #else
 #define lamps() vec3(0.)
+#define glints(w) vec3(0.)
 #endif
 #ifdef ROOMS
 vec3 lit(vec3 base) { vec3 amb = vAmb; float out_ = 1.; if (uVolumes > 0) { vec3 n = normalize(vNormal); vec4 r = roomLight(vPos, n); amb = mix(amb, r.rgb * min(1., vSky * 2.7) + TRACE(n), r.a); out_ = 1. - r.a * .85; } return (base * (amb + lamps() + vSun * sun()) + vShine * out_) * vKeep + vAir; }
@@ -217,7 +252,12 @@ void main() {
   vec3 shine = vec3(0.);
   // The first water turns level ground dark. More of it stands in the hollows and shows the sky.
   // Paving is grey, grass and earth have a colour. They drink the rain: dark, with hardly a glint.
-  if (uWet > .01) { float w = uWet * open, most = max(base.r, max(base.g, base.b)), soil = smoothstep(.3, .55, (most - min(base.r, min(base.g, base.b))) / max(most, 1e-4)), pool = smoothstep(1.1 - .16 * uWet, 1.17 - .16 * uWet, texture(uGrain, vUv * 1.7).r + texture(uGrain, vUv * .39).r) * smoothstep(.15, .5, uWet) * (1. - .92 * soil); base *= 1. - w * mix(.42, .62, pool); shine = vShine * open * open * mix(.1 - .08 * soil, .75, pool); }
+  // Only what lies under a roof stays dry: a narrow yard sees little of the sky, but is as wet as the street.
+  if (uWet > .01) {
+    float out_ = smoothstep(.3, .45, open), w = min(uWet * (1.5 - .5 * uWet), 1.) * out_, most = max(base.r, max(base.g, base.b)), soil = smoothstep(.3, .55, (most - min(base.r, min(base.g, base.b))) / max(most, 1e-4));
+    float pool = smoothstep(1.1 - .16 * uWet, 1.17 - .16 * uWet, texture(uGrain, vUv * 1.7).r + texture(uGrain, vUv * .39).r) * smoothstep(.15, .5, uWet) * (1. - .92 * soil) * out_;
+    base *= (1. - .56 * w) * mix(vec3(1.), vec3(.52, .5, .46), pool * .8); shine = vShine * open * open * mix(.1 - .08 * soil, .75, pool) + glints(mix(.05, .012, pool)) * w * (1. - .85 * soil);
+  }
   if (uWhite > .01) { float w = smoothstep(1. - uWhite, 1.35 - uWhite, texture(uGrain, vUv * 3.1).r * .75 + .3) * smoothstep(.35, .8, open); base = mix(base, vec3(.7, .73, .78), w); shine *= 1. - w; }
   color = show((base * (vAmb * open + lamps() * (open * .5 + .5) + vSun * sun() * min(1., open * 1.6)) + shine) * vKeep + vAir);
 }`;
@@ -358,10 +398,12 @@ void main() { vec3 d = normalize(uTurn * vec3((vAt) * uLens.xy, -1.)); float up 
 /** Colours a side of the table with the film in it. With 48 it is 0.3 of 255 steps off on average. */
 export const CURVE = 48;
 /** The last pass: enlarges the picture, sharpens what the enlarging softened, and darkens the corners. The film is looked up in a table that is only made when the look of the mission changes: worked out for every dot it was more than half of this pass. */
-const lastFragment = `in vec2 vAt; uniform sampler2D uPicture; uniform vec2 uPixel, uShare; uniform vec4 uFilm, uPull; uniform vec3 uGainBy, uShadows, uHighlights; uniform float uCalm, uSeed; uniform int uPlain; uniform sampler3D uCurve; layout(location = 0) out vec4 color;
+const lastFragment = `in vec2 vAt; uniform sampler2D uPicture; uniform vec2 uPixel, uShare; uniform vec4 uFilm, uPull; uniform vec3 uGainBy, uShadows, uHighlights; uniform vec4 uTint; uniform float uCalm, uSeed; uniform int uPlain; uniform sampler3D uCurve; layout(location = 0) out vec4 color;
 float luma(vec3 c) { return dot(c, vec3(.2126, .7152, .0722)); }
 /** The full game's own film: the same curve, contrast, colours of shade and sun, and the mission's grade. */
 vec3 film(vec3 light) {
+  // A picture pushed to blue keeps its warm lamps: pushed with it, firelight turns pink.
+  light *= mix(uTint.rgb, luma(uTint.rgb) * vec3(1.04, 1.055, .724), smoothstep(1.8, 3.5, light.r / max(light.b, 1e-5)) * uTint.a);
   float near = max(luma(light), .0015); light *= pow(max(near / .5, 1.), -uPull.z) * pow(min(near / .06, 1.), -uPull.w);
   vec3 x = clamp((log2(max(mat3(.842479, .0423282, .0423757, .0784336, .8784686, .0784336, .0792237, .0791661, .879143) * light, 1e-10)) + 12.47393) / 16.5, 0., 1.), x2 = x * x, x4 = x2 * x2;
   vec3 y = max(x4 * x2 * 15.5 - x4 * x * 40.14 + x4 * 31.96 - x2 * x * 6.868 + x2 * .4298 + x * .1191 - .00232, 0.); y = pow(y, mix(vec3(uFilm.y), vec3(uFilm.x), smoothstep(.04, .34, y)) * 1.12);
@@ -379,9 +421,10 @@ void main() { vec2 uv = min((vAt * .5 + .5) * uShare, uShare - uPixel); vec3 c =
   if (uPlain == 0) c = texture(uCurve, min(c, 1.012) / 1.012 * ((${CURVE}. - 1.) / ${CURVE}.) + .5 / ${CURVE}.).rgb; else c = .155 * c / (1.019 - min(c, 1.012));
   float grain = fract(sin(dot(gl_FragCoord.xy + uSeed, vec2(12.9898, 78.233))) * 43758.5453) - .5, b = luma(c); color = vec4(c + grain * (uCalm * .028 * (b * (1. - b) * 2.4 + .12) + .004), 1.); }
 #endif`;
-/** How bright the picture is: thirty-two spots of it, most of them near the middle. Red has the middle step of brightness, green the plain mean, which whatever glares decides. */
-const meterFragment = `in vec2 vAt; uniform sampler2D uPicture; uniform vec2 uShare; layout(location = 0) out vec4 color;
-void main() { float sum = 0., all = 0.; for (int i = 0; i < 32; i++) { float a = float(i) * 2.39996, r = sqrt((float(i) + .5) / 32.) * .47; vec3 c = min(textureLod(uPicture, (vec2(cos(a), sin(a)) * r + .5) * uShare, 0.).rgb, .985); c = .155 * c / (1.019 - c); float b = max(dot(c, vec3(.2126, .7152, .0722)), .0004); all += b; sum += log2(b); } color = vec4(clamp(vec2(sum / 32., log2(all / 32.)) / 14. + .85, 0., 1.), 0., 1.); }`;
+/** How bright the picture is at sixty spots, ten across and six up. Each is the mean of a patch, as a power of two in two bytes. */
+const meterFragment = `uniform sampler2D uPicture; uniform vec2 uShare; layout(location = 0) out vec4 color;
+void main() { vec2 cell = floor(gl_FragCoord.xy); float sum = 0.; for (int i = 0; i < 16; i++) { vec3 c = min(textureLod(uPicture, (cell + (vec2(i & 3, i >> 2) + .5) / 4.) / vec2(10., 6.) * uShare, 0.).rgb, .985); c = .155 * c / (1.019 - c); sum += dot(c, vec3(.2126, .7152, .0722)); }
+  float v = clamp((log2(max(sum / 16., 1e-4)) + 14.) / 18., 0., .9999) * 256.; color = vec4(floor(v) / 255., fract(v), 0., 1.); }`;
 /** A soft dark spot under feet and cars, where the shadow map is too coarse or there is no sun. */
 const spotVertex = `
 layout(location = 0) in vec4 aPlace; uniform mat4 uViewProj; out vec3 vAt3;
@@ -399,7 +442,7 @@ in vec3 vAt; in float vDeep; uniform sampler2D uGrain; uniform float uTime;
 void main() {
   vec2 a = vAt.xz * .11 + vec2(uTime * .02, uTime * .013), b = vAt.xz * .037 - vec2(uTime * .011, -uTime * .017); vec3 n = normalize(vec3((texture(uGrain, a).r + texture(uGrain, b).r - 1.) * .9, 1., (texture(uGrain, a.yx + .4).r + texture(uGrain, b.yx + .7).r - 1.) * .9));
   vec3 to = normalize(vAt - uEye), r = reflect(to, n); float edge = 1. - max(-dot(to, n), 0.); edge = .03 + .97 * edge * edge * edge * edge * edge; float spot = pow(max(dot(r, uSunDir), 0.), 180.);
-  vec3 c = vec3(.05, .055, .035) * (vAmb + lamps() + vSun * sun()) * (1. - edge) + mix(uSkySide, uSkyUp, clamp(r.y, 0., 1.)) * edge + uSun * spot * 6. * sun();
+  vec3 c = vec3(.05, .055, .035) * (vAmb + lamps() + vSun * sun()) * (1. - edge) + mix(uSkySide, uSkyUp, clamp(r.y, 0., 1.)) * uMirror * edge + uSun * spot * 6. * sun();
   color = show(c * vKeep + vAir); color.a = clamp(.35 + vDeep * .9 + edge, 0., .97) * smoothstep(0., .12, vDeep);
 }`;
 /** Marks on walls and ground: holes, cracks, blood, soot, mud. Flat pictures made of noise, lying a finger's breadth above what they are on. */
@@ -460,7 +503,7 @@ export const SHADERS = {
   fall: [fallVertex, fallFragment, {}],
   water: [waterVertex, waterFragment, {}], pane: [townVertex, townFragment, { PANE: 1 }], marks: [markVertex, markFragment, {}],
   town: [townVertex, townFragment, { FINE: 1, ROOMS: 1 }], townLamps: [townVertex, townFragment, { FINE: 1 }], townBare: [townVertex, townFragment, { FINE: 1, BARE: 1 }], cars: [townVertex, townFragment, { CARS: 1 }], ground: [groundVertex, groundFragment, { FINE: 1 }], groundBare: [groundVertex, groundFragment, { FINE: 1, BARE: 1 }], land: [farVertex, farFragment, { FINE: 1 }],
-  men: [menVertex, menFragment, { PICKED: 1 }], menFar: [menVertex, menFragment, { FAR: 1, PICKED: 1 }],
+  men: [menVertex, menFragment, { PICKED: 1, WHO: '1.' }], menFar: [menVertex, menFragment, { FAR: 1, PICKED: 1, WHO: '1.' }],
   bark: [plantVertex, plantFragment, { UVS: '16.', FIRST: '0.' }], leaf: [plantVertex, plantFragment, { LEAF: 1, UVS: '16.', FIRST: '16.' }], cards: [cardVertex, cardFragment, {}],
   sky: [skyVertex, skyFragment, {}], last: [skyVertex, lastFragment, {}], curve: [skyVertex, lastFragment, { BAKE: 1 }], meter: [skyVertex, meterFragment, {}], spots: [spotVertex, spotFragment, {}],
   townDepth: [townVertex, DEPTH, { DEPTH: 1 }], carsDepth: [townVertex, DEPTH, { DEPTH: 1, CARS: 1 }], menDepth: [menVertex, DEPTH, { DEPTH: 1, FAR: 1 }],
