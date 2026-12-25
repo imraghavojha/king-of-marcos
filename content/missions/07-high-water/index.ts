@@ -161,8 +161,9 @@ export default {
         { id: 'many', gap: 3, when: (c) => c.elapsed > 3 && !turned(c) && !!c.near('edge', 16) && c.counters.crush === undefined, actions: [lines.many] },
         { id: 'bridge', gap: 5, when: (c) => c.elapsed > 11, actions: [lines.bridge] },
         // Seen on the bank. A company comes up the big stairs behind its cloth, and somebody on the other side winds a crossbow.
-        { id: 'cloth', when: (c) => c.elapsed > (c.players.length > 2 ? 8 : 22) && (c.seen || c.noise > 30) && !turned(c), actions: [{ send: ['bearer', 'manAtArms', 'spearman', 'levy', 'manAtArms', 'levy', 'spearman'], from: 'stairs', contingent: 'pilgrims', plan: 'cloth' }] },
-        { id: 'cloth2', when: (c) => c.players.length > 3 && c.elapsed > 13 && (c.seen || c.noise > 30) && !turned(c), actions: [{ send: ['bearer', 'manAtArms', 'levy', 'spearman', 'levy'], from: 'campWest', contingent: 'guild', plan: 'cloth' }] },
+        { id: 'cloth', when: (c) => c.elapsed > (c.players.length > 2 ? 1 : 22) && (c.seen || c.noise > 30) && !turned(c), actions: [{ send: ['bearer', 'manAtArms', 'spearman', 'levy', 'manAtArms', 'levy', 'spearman'], from: 'stairs', contingent: 'pilgrims', plan: 'cloth' }] },
+        // For four a second one at the same time, over the lawn and without a cloth. It came behind the first and stood behind it.
+        { id: 'cloth2', when: (c) => c.players.length > 3 && c.elapsed > 1 && (c.seen || c.noise > 30) && !turned(c), actions: [{ send: ['crossbowman', 'manAtArms', 'levy', 'spearman', 'crossbowman'], from: 'campWest', contingent: 'guild' }] },
         // They wake where they stand. Otherwise they would go and look what the noise was, and be on the wrong bank.
         ...(['boltsWest', 'boltsEast'] as const).map((band): Beat => ({ id: band, gap: 0, when: (c) => !!c.near(band, 56) && (c.elapsed > 9 || c.seen), actions: [{ band, plan: 'bank', goal: 'hold' }, { group: band, pose: 'join' }] })),
         { id: 'arms', gap: 2, when: (c) => c.counters.crush !== undefined, actions: [cue('bed/crush'), lines.crush] },
@@ -194,7 +195,7 @@ export default {
         { id: 'leak', when: (c) => since(c, 'dam/leaks') > 1.2 && !loose(c), actions: [lines.first] },
         // The second one. The drum stops, and all of them turn round.
         { id: 'turned', when: (c) => since(c, 'dam/alarm') > 5 && !loose(c), actions: [lines.turned] },
-        { id: 'between', when: (c) => c.players.length > 2 && since(c, 'dam/alarm') > 2 && !loose(c), actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'campEast', contingent: 'orsola', horn: true }] },
+        { id: 'between', when: (c) => c.players.length > 2 && since(c, 'dam/leaks') > 2 && !loose(c), actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'campEast', contingent: 'orsola', horn: true }] },
         { id: 'near', when: (c) => since(c, 'dam/alarm') > 0 && head(c) < 16 && !loose(c), actions: [cue('bed/near')] },
       ],
       nudge: (c) => [c.players.some((p) => hauls(c, p.id)) ? lines.idlePost : out(c, SAW) && out(c, POST) ? lines.idleBus : lines.idleDam],
@@ -216,10 +217,10 @@ export default {
         { id: 'press', gap: 2, when: (c) => c.elapsed > 6 && !beaten(c), actions: [lines.press] },
         { id: 'skin', gap: 2, when: (c) => !!c.near(SKIN, 22) && !beaten(c), actions: [lines.skin] },
         { id: 'turns', gap: 0, when: (c) => calls(c) && c.work('bigDrum') > 0.22, actions: [lines.files] },
-        // One of them knows who beats that drum, and that it is not this one.
-        { id: 'sergeant', gap: 0, when: (c) => c.work('bigDrum') > (c.players.length > 1 ? 0.4 : 0.25), actions: [{ send: ['sergeant', 'spearman', 'manAtArms', 'levy'], from: 'stairs', contingent: 'guild' }, lines.sergeant] },
+        // One of them knows who beats that drum, and that it is not this one. Three and four have beaten it before he is there, so to them he comes at once.
+        { id: 'sergeant', gap: 0, when: (c) => (c.players.length > 2 ? c.elapsed > 1 : c.work('bigDrum') > (c.players.length > 1 ? 0.4 : 0.25)), actions: [{ send: ['sergeant', 'spearman', 'manAtArms', 'levy'], from: 'stairs', contingent: 'guild' }, lines.sergeant] },
         { id: 'sergeant2', gap: 0, when: (c) => c.players.length > 1 && c.work('bigDrum') > 0.5, actions: [{ send: ['manAtArms', 'levy'], from: 'stairs', contingent: 'guild' }] },
-        { id: 'sergeant3', gap: 0, when: (c) => c.players.length > 2 && c.work('bigDrum') > 0.12, actions: [{ send: ['spearman', 'manAtArms', 'hookman', 'levy'], from: 'campWest', contingent: 'guild' }] },
+        { id: 'sergeant3', gap: 0, when: (c) => c.players.length > 2 && c.elapsed > 3, actions: [{ send: ['spearman', 'manAtArms', 'hookman', 'levy'], from: 'campWest', contingent: 'guild' }] },
       ],
       nudge: () => [lines.idleDrum],
       done: (c) => c.id === 'drum' && beaten(c),

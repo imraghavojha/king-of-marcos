@@ -11,7 +11,7 @@ import { front } from '../../content/missions/07-high-water/dam.ts';
 import { SKIN } from '../../content/missions/07-high-water/drum.ts';
 import { first } from '../../content/missions/07-high-water/life.ts';
 import { BUS, PILE, POST, SAW, TOW } from '../../content/missions/07-high-water/posts.ts';
-import { onBank, pointer } from '../../content/missions/07-high-water/moment.ts';
+import { onBank, pointer, staying } from '../../content/missions/07-high-water/moment.ts';
 import { CLOSES } from '../../content/missions/07-high-water/course.ts';
 import { UNITS } from '../../src/shared/constants.ts';
 import { toWorld } from '../../src/shared/course.ts';
@@ -716,6 +716,21 @@ test('nobody shoots from the west bank at whoever beats the drum', () => {
   run(g, 2);
   const v = g.s.army.view, a = g.s.army;
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && a.groups[a.group[i]] === 'nest') assert.equal(v.pose[i], 7);
+});
+
+test('the drum: to three and four the sergeant comes at once, to one and two only when they have beaten it for a while', () => {
+  for (const players of [1, 2, 3, 4]) {
+    const g = start(players);
+    startAt(g, 'drum');
+    run(g, 6);
+    const come = [...Array(g.s.army.view.count).keys()].filter((i) => i >= MEN && g.s.army.hp[i] > 0 && g.s.army.groups[g.s.army.group[i]] === 'sent').length;
+    if (players > 2) assert.ok(come >= 4, `${players}: ${come} have come`);
+    else assert.equal(come, 0, `${players}: too early`);
+  }
+});
+test('from the wall as many go as ever when there are one or two of them, and fewer when there are three or four', () => {
+  assert.deepEqual([1, 2].map((n) => ['dam', 'drum', 'water'].map((act) => staying(act, n))), [[2, 2, 3], [3, 3, 4]]);
+  assert.deepEqual([3, 4].map((n) => ['dam', 'drum', 'water'].map((act) => staying(act, n))), [[12, 12, 5], [16, 16, 6]]);
 });
 
 test('whoever sits in the bus after the drum is shown where to get out, and then the way up', () => {

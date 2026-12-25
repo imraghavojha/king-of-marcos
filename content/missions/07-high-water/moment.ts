@@ -100,6 +100,9 @@ function letRampGo(c: C) {
   }
   c.act({ course: 'ramp', open: false });
 }
+/** How many stay with them when the others run from the wall. For one or two it is a walk past men with something else on their minds. Three and four have
+ * hands free while somebody saws: with one more for each of them the men with the hammers were all who stayed, and everybody who was after them had turned round. */
+export const staying = (act: string, players: number) => (players > 2 && act !== 'water' ? 4 * players : (act === 'water' ? 2 : 1) + players);
 /** Everything in it that is not a step. */
 export function moment(c: C) {
   const g = host(c), { s } = g, m = c.counters, step = c.big;
@@ -117,12 +120,14 @@ export function moment(c: C) {
   if ((c.id === 'drum' || (c.id === 'dam' && c.elapsed > 4) || (c.id === 'water' && !step)) && c.tick % 45 === 0) {
     const a = s.army, v = a.view, near = (i: number) => Math.min(...s.players.map((p) => Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]))), up: number[] = [];
     for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && near(i) < 70 && (i >= MEN || c.id === 'water')) up.push(i);
+    // Those far off run too. They were counted as if they were after somebody, and whoever was sent for against three or four found no room and never came.
+    if (c.id !== 'water' && s.players.length > 2) for (let i = MEN; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && near(i) >= 70) pose(g, i, 'flee');
     // At the dam those with the hammers stay before all others.
     const first = (i: number) => near(i) - (a.groups[a.group[i]] === 'crew' ? 99 : 0);
     up.sort((i, j) => first(i) - first(j));
     // The posts on the banks stand where they were put. Nobody walks past them, and they shoot only at whoever is heard.
     const stays = (group: string) => group === 'crew' || group === 'nestEast' || (group === 'nest' && c.id === 'dam');
-    for (const i of up.slice((c.id === 'water' ? 2 : 1) + s.players.length)) if (!stays(a.groups[a.group[i]])) pose(g, i, 'flee');
+    for (const i of up.slice(staying(c.id, s.players.length))) if (!stays(a.groups[a.group[i]])) pose(g, i, 'flee');
   }
   letRampGo(c);
   if (!step || step === 'over') return;
