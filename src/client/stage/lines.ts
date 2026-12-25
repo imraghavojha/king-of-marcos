@@ -63,7 +63,7 @@ export function locate(e: Extract<SimEvent, { type: 'line' }>, f: Frame): Speech
   const speakingPerson: Record<string, string> = {
     neighbour: m.id === '06-home-court' ? 'nurse' : m.id === '08-command-performance' ? 'cast0' : 'resident',
     driver: 'driver',
-    student: m.id === '13-bus-loop' ? (e.id.startsWith('Is it') ? 'ballroom' : e.id.startsWith('We') ? 'jackson' : 'deck') : 'classmate',
+    student: m.id === '01-quiet-hours' ? 'runner0' : m.id === '13-bus-loop' ? (e.id.startsWith('Is it') ? 'ballroom' : e.id.startsWith('We') ? 'jackson' : 'deck') : 'classmate',
   };
   const lead = boss(s, speaker);
   if (lead >= 0) {
@@ -83,6 +83,8 @@ export function locate(e: Extract<SimEvent, { type: 'line' }>, f: Frame): Speech
     f.notes.find((n) => n.model === 'actor' && speaker === 'neighbour' && n.key === cast[m.id]) ??
     f.notes.find((n) => n.model === 'actor' && n.key === 'person:' + speakingPerson[speaker]) ??
     f.notes.find((n) => n.model === 'actor' && n.key === speaker) ??
+    // Somebody of the simulation under his own name. Without this the roommate called from wherever the goal was.
+    f.notes.find((n) => n.model === 'actor' && n.key === 'person:' + speaker) ??
     f.notes.find((n) => n.model === 'actor' && n.role === speaker);
   if (actor)
     return {
