@@ -1,5 +1,5 @@
-state: handoff
-step: mission 7, "the player stands still for two minutes": done. Two causes repaired, each with a test; the others are the lab's or balance, nothing changed there.
+state: working
+step: mission 8, act `bridge` with the audience (abaac3e0): where the first difference comes from and what holds him up, seed 1 alone.
 ## Take over
 **For the noon trial of 25 December, both in mission 7, in this order:**
 1. **c9eb6696, `lake`: the arrow no longer leads the boat through a wall.** `07-high-water/lakeside.ts`, `lake.ts`, `water-lake.test.ts`. The garden wall at (505.7, 125.4) to (511, 118.5) stands 30 to 90 cm out of the water and was missing in the list of what a hull cannot cross. The arrow pointed through it, and a full boat lay with her nose against it for three minutes. Now it is in the list, with open water around it, and the way is worked out from the hull and no longer from the driver's seat (that leaned over the wall).
