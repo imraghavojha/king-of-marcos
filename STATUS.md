@@ -1,9 +1,15 @@
-state: working
-step: 13 `out` alone seed 6, 6:12 to 6:36 at the torn edge (-611, 23, -48): why he stands there; then 14 `store` and `gun`, which of the two stranger counts is right for a person
+state: handoff
+step: the coordinator's second message is answered: the torn edge in 13, which stranger count of 14 is right, and light for the two places where a person could be stuck
+
+## Answers
+- **13, alone seed 6, 6:12 to 6:36 at the torn edge:** cause A again. The bus stood behind the brick house already, so the mark lay on it and not on the stair. With A he goes straight down, and the game ends at 8:28 with nobody helped. Four seed 1, 3:55 at (-580, 14, -82): nobody stands there with A.
+- **14 `store`: 3 of 3 is right for a person.** In a replay of your three games the stranger stands under the window 70, 72 and 69 s after the act begins. He is "lost" because he never shoots at a thing, and he walks back along the lamps. The goal says "Shoot the window", and the student says it too. No lamp changed. For the count: lost within 12 m of that window is found.
+- **14 `gun`: the lab was right and I was wrong.** My tool begins the act inside the hall. A person shoots from the street, and there the lamps went out with the window. Repaired by light, E below.
+- **The lead's rule (light, a voice, a friend, no marker):** A to F add no marker and make none bigger.
 
 ## Take over
-**Merge the branch.** It holds cloud/next 58c8c4ba, and in `content/`, `src/` and `tests/` nothing differs from it but these four commits. Nothing in the engine is touched.
-Picked one by one onto cloud/next, B goes in without a conflict; A, C and D conflict in NOTES.md, `west.test.ts` or both (never in the code), because the hurt man went in meanwhile. A to D do not need each other to work. To leave one out after the merge: `git revert`; for C and B without a conflict, for A and D in those two text places only.
+**Merge the branch.** It holds cloud/next 58c8c4ba, and in `content/`, `src/` and `tests/` nothing of mine differs from it but these six commits (tried again on 28c721a3: no conflict). Nothing in the engine is touched.
+Picked one by one onto cloud/next, B goes in without a conflict; A, C and D conflict in NOTES.md, `west.test.ts` or both (never in the code), because the hurt man went in meanwhile. A to F do not need each other to work; F goes on top of C and D. To leave one out after the merge: `git revert`; for C and B without a conflict, for A and D in those two text places only.
 
 A. 3e054b66 **13: nobody takes the bus away before it leaves.** `bridge.ts`, NOTES, `west.test.ts`.
    Where: alone seeds 6 and 8, four seed 1; `out` 8:41, 9:09, 8:46. **A trap for a person too.** When everybody is fetched (`queue`) the mark is the bus. He got in, drove off and left it behind the brick house at (-578, 14, -86). In `out` the mark, 50 m ahead on the way, then led straight through that house, and the bus went to and fro against its wall.
@@ -16,16 +22,24 @@ C. 9369b121 **13 `out`: the empty bus never drives away from whoever runs after 
 D. 06ad220c **13 `out`: whoever is still on the garage after 50 s has its stair to himself.** `crowd.ts`, NOTES, `west.test.ts`.
    Where: four seed 3; `out` 9:24. **A trap for a person too.** 15 to 19 men, riders among them, stood on the flights at (-608, 19, -4), and nobody got past for two minutes. Now they run after 50 s, and the chase goes on when the last of the crew is down.
 
+E. fe70be68 **14 `gun`: whoever has shot the window from the street sees a light that leads him in.** `places.ts`, `src/client/stage/missions/14.ts`, `life-14.test.ts`.
+   Two poles outside and one in the doorway; the two outside go dark when the last of the crew is in, or they drew him out again (tried). The rest of the way is as bright as before.
+   Proof (`zz-gunstart.ts`: he shoots the window himself, then the stranger's senses): nine starts from four spots in the street, 7 of 9 at the hoist before, 9 of 9 now, in 71 to 177 s.
+F. 2d622797 **13 `out`: whoever is left on the garage without a bus sees light down its stair.** `src/client/stage/missions/13.ts`, `places.ts`, `crowd.ts` (one line moved), NOTES, `life-13.test.ts`.
+   Found while looking at the torn edge: when a friend has driven off, the mark goes with the bus, and the stair was dark. Now lamps over the roof and nine oil lamps in the corners of the stair, dark behind the last of the crew; the lamps between the cars are dimmer meanwhile.
+   Proof (`zz-left.ts`, a stranger on the torn roof, bus gone, seeds 1 to 3): before, two went over the wall (19 m/s), now all three take the stair and are below 19 m after 25 to 40 s. **Not perfect:** on the lowest storey he still strays between the cars, and one was not on the road after 180 s. With the bus there all three are at its wheel, on foot.
+
 **Proof, whole games of 13**, `person`:
 - Before (65fd6b6b): helped in all six of them. With the repairs on top: alone seeds 1, 3, 6, 8 and four seeds 1, 3 all finish (473 to 556 s) and nobody is put at the goal. Four of these alone and four seed 1 had an earlier form of C ("anybody behind").
 - On the merged branch, final form: alone seed 3 (477 s) and seed 6 (508 s) finish, nobody helped, no downs.
-- Every new test fails on the code before it.
+- With E and F on top: alone seed 6 (508 s) and four seed 1 (478 s) finish, nobody helped, no downs.
+- The new tests of A to E fail on the code before them; F's was not tried on it, its lamps did not exist.
 Not played again: alone seed 2 `out` 11:27 and four seed 1 `counted` 14:15, both counted on the older c1bee71e.
 
 **14, the other places: only the lab's player does not see it, or it is a fight. Nothing changed in the mission**, see "Needs from others", 3 and 4, and "For the lead".
 
 ## Tested
-On the merged branch: all pass: west 26, home-13 5, office 11, life-13 29, turn-13 25, c-signals 16, life-14 37, stair-14, voice-14, office-bench and screen-14 33. Types clean.
+On the merged branch: all pass: west 26, home-13 5, office 11, life-13 30, turn-13 25, c-signals 16, life-14 38, stair-14, voice-14, office-bench and screen-14 33. Types clean.
 **way-14: 15 pass, 1 fails** ("along before the muzzle"), as before my first change of last night. 15 is unchanged, its tests were not run again. Not run: the acts suite, the net tests.
 
 ## For the testers
@@ -33,7 +47,8 @@ All on the last commit of this branch.
 1. **13, `npm run lab -- acts`**, alone 8 seeds, four 4 seeds. Bars: nobody put at the goal in `out` or `counted`; longest quiet in `out` 15 s; all finish.
 2. **14, `npm run lab -- moments`**, 3 seeds. Bar: `in` seen by 7 of 7 in every seed. I know that "runs back" still misses `street` in seed 3 (50 %).
 3. 14, `npm run lab -- acts`, alone 3 seeds, **only after the Test lab has done 3 and 4 below**. Bar: nobody put at the goal in `store`, and in `gun` and `last` only if he has no ammunition.
-4. 15, whole games with the disobedient players, alone, 5 seeds. Bar: `ride` and `duel` played in 5 of 5, all finish. Tell me the minutes of whoever goes up the hill first.
+4. Strangers, 14, `npm run -s lab -- 14 --who stranger --seeds 3 --budget 1500`: `gun` alone in 3 of 3. `store` counts as found if he comes within 12 m of (-713, 12, 156).
+5. 15, whole games with the disobedient players, alone, 5 seeds. Bar: `ride` and `duel` played in 5 of 5, all finish. Tell me the minutes of whoever goes up the hill first.
 The count of the hurt man is in: `across` alone, 8 seeds, no downs with him, 2 without. Thank you.
 
 ## Pictures, please
@@ -43,6 +58,9 @@ The count of the hurt man is in: `across` alone, 8 seeds, no downs with him, 2 w
 3. 13 `tower`, second 10, from (-594, 15, -49) to (-603, 17, -10): the dark bus and queue, the lit garage. Too dark for the queue?
 4. 14 `store`, second 5, from (-651, -3.5, 221) to (-636, -3.5, 208): do the poles stand free in the passage?
 5. 15 `officers`, second 15, from (-1312, 21.3, 160) to (-1303, 21.7, 191): the first fire and its men. Does the fire stand on the grass?
+
+6. 14 `gun`, second 3, from (-701, 8.8, 155.5) to (-713, 10, 151): the poles in the street and in the door while the store burns. Too much light?
+7. 13 `out`, second 3, from (-611.7, 24.9, -44.7) to (-612.8, 26, -9), and on the stair from (-609.5, 21.3, -7) to (-605.5, 19.6, -2.4): do the lamps stand on the floor, and is the stair the bright thing?
 
 ## Needs from others
 0a. **Locomotion, camera in 13 `tips`** (from signal `bridge/tips` until step `falls`, 5 to 20 s). He can only run one way, along the bridge to the garage, so a lens behind him has the tower behind it. Measured on 9da802c6: the tower itself is in 73 to 75 % of the pictures of `tips` for a person who runs and lets the mouse go, 35 to 64 % for one with a hand on the mouse. What is left is the time he runs with it behind him. **Still wanted, no longer urgent.**
@@ -56,6 +74,7 @@ The count of the hurt man is in: `across` alone, 8 seeds, no downs with him, 2 w
    Wanted: if the goal is a thing to shoot (14 `store`, the drums), he aims at the mark and fires. He also empties his gun while he waits there, which spoils the next act.
 4. **Test lab, `person.ts`: a gun that was thrown away counts as loaded.** 14 `gun` 7:50 and `last` 16:02 (seed 2). Who goes down loses the gun, `kit.clips[slot]` is -1 then (`src/sim/combat.ts:55`), and `clips + spare > 0` still says "armed". He asks for that slot for ever and backs away with an empty pistol, 40 m from the hoist.
    Tried here, not committed: `armed` also needs `kit.clips[k] >= 0`, and the list of guns counts such a slot as 0. Seed 2 then plays to the end without that help.
+   The same for the stranger (`stranger.ts`): at the window of 14 `store` he has nothing to do and walks away.
 
 ## For the lead
 Balance, so I changed nothing:
@@ -63,9 +82,9 @@ Balance, so I changed nothing:
 - 14 `gun` 10:05, seed 3 with four: a lost fight at (-691, 11, 105), up to 64 men awake within 40 m, all four down.
 
 ## Open
-- 13 `out`, a crew: the mark runs ahead of the bus as soon as one sits in it. The others run after the mark or are left behind (four, seeds 1 and 3). They finish, but it is not good.
+- 13 `out`, a crew: the mark runs ahead of the bus as soon as one sits in it. The others run after the mark or are left behind (four, seeds 1 and 3). They finish, but it is not good. In four seed 1 on the last commit one drives off alone and three run after him, about 150 m behind.
 - 13 `out`: who drives the bus behind the brick house himself still has the mark behind its wall. The way out is the way he came.
-- Strangers, counted by tester-o: 13 `rain` 3 of 3, `tower` 0, `out` 0; 14 `site` 0, `forge` 3, `store` 1, `gun` 1, `learned` 2. `tower`, `out` and `site` wait for "Needs from others", 1. `store` and `gun` were 3 of 3 and 4 of 4 in my own tool: not looked at.
+- Strangers, counted by tester-o: 13 `tower` and `out` 0 of 3, 14 `site` 0 of 3. They wait for "Needs from others", 1.
 - 13: the horn of the bus is a sound only; the lab's stranger cannot hear it, a person can.
 - 15 `ready`: the stranger tool does not find the horn, 5 m up on the climbing wall (1 of 3 found, by noise). Same limit of the tool as above, so I changed nothing. `stable` 3 of 3.
 - 15 `officers`: the test player sometimes walks to the far end of the gallery and stands there 15 to 30 s. Not looked at.

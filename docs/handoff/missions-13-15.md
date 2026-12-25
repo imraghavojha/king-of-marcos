@@ -1,4 +1,4 @@
-# Hand-over: missions 13, 14, 15 (25 December, 04:31 UTC; branch `cloud/missions-13-15`)
+# Hand-over: missions 13, 14, 15 (25 December, 04:53 UTC; branch `cloud/missions-13-15`)
 
 ## 1. Who and what
 You own missions 13 Bus Loop, 14 Office Hours, 15 Open Gym: `content/missions/{13-bus-loop,14-office-hours,15-open-gym}`, `src/client/stage/missions/{13,14,14-life,14-way,15}.ts`, their tests, their rows in `content/missions/SIGNALS.md`. Push to `cloud/missions-13-15` only.
@@ -6,9 +6,10 @@ Of others, touch only by agreement: `src/client/audio/told.ts` (rows of 13), `sr
 Counting and whole games are done by the testers. One or two tries of your own change are fine. Commits, proof and orders: `STATUS.md`.
 
 ## 2. Finished (all pushed, nothing uncommitted)
-**Last session, the order "the player stands still for two minutes and is put at the goal":** four commits, A to D in STATUS.md, on top of cloud/next 58c8c4ba. They wait to be taken over.
+**Last session, the order "the player stands still for two minutes and is put at the goal":** six commits, A to F in STATUS.md, on top of cloud/next 58c8c4ba. They wait to be taken over.
 - **13**: nobody can take the bus away before it leaves (3e054b66); the empty bus never drives away from whoever runs after it (9369b121); whoever is still on the garage after 50 s has its stair to himself (06ad220c). All three were traps for a person too. Six whole games finish without help; before, all six needed it.
 - **14 `in`**: whoever hops off the load a second before the door still goes through it (42ba0d36).
+- **Light where a person could be stuck** (order of the lead: light, a voice or a friend, never a marker): 14 `gun` from the street into the hall (fe70be68), 13 `out` down the garage's stair when the bus has gone (2d622797).
 - **14 `store`, `gun`, `last`**: not the mission. The lab's player never shoots at a thing, and takes a thrown-away gun for a loaded one. Ordered from the Test lab (STATUS.md, "Needs from others", 3 and 4). Two questions on ammunition and numbers in `gun` lie with the lead.
 **Before, all in cloud/next:** 13 the lamps in `rain` and `tower`, the way down the garage, one mark for the crew in `tower`, the hurt man (counted: no more downs with him), two neighbours, `tips` and `falls`. 14 the lamps to `store` and `gun`. 15 `officers` waits for the ride, somebody on the way up to the hall.
 
@@ -17,7 +18,7 @@ Counting and whole games are done by the testers. One or two tries of your own c
    **13 `out` with a crew**: the mark runs ahead of the bus as soon as one sits in it, and the others run after it or stay behind. The next thing to look at (`crowd.ts`).
    **Camera in 13 `tips`**: STATUS.md, "Needs from others", 0a. When it is there, look at the film again.
    **Rule for every big moment:** nothing within 1.5 m of the lens, and the thing that falls is in the picture; under 5 % of each step. `npm run -s lab -- moments <mission> --draw --seeds 3` ends with the check; one habit alone with `--habit 'plays along'` takes about 45 s. 13 is under the bar. 14 and 15 are not in the table on `cloud/lens-check`, and I have not run it for them: tester-k's count of the moments will show it.
-2. **Strangers**: 14 `store` and `gun` were found 1 of 3 each by tester-o, but 3 of 3 and 4 of 4 with `zz-stray.ts`: find out why. 13 `tower` and `out`, 14 `site` (0 of 3 each) after the Test lab has given the stranger a sense of height. He counts a lamp as reached from the storey below, so stairs cannot be proven today.
+2. **Strangers**: 14 `store` is found in 3 of 3, the tool only never shoots the window. 13 `tower` and `out`, 14 `site` (0 of 3 each) after the Test lab has given the stranger a sense of height. He counts a lamp as reached from the storey below, so stairs cannot be proven today.
 3. **Pictures**: five ordered in STATUS.md. Nobody has seen any of the new lamps.
 4. **Quiet stretches**: 13 `out` was 20 to 28 s, not measured again. 15 `officers`: the gallery inside the house, now and then 15 to 30 s.
 5. Films of 13 and 15 come from the lead: the drive home of 13 (ground left of the road was a crumpled grey sheet), the grille in Blanco, the start of 13.
@@ -45,6 +46,7 @@ Do not: touch the bus's handling, add men to `officers`, put markers behind the 
   - one act of 15 with its quiet stretches: `$N tools/zz-acts15.ts officers 1 1` (`FROM=-1218,20.1,51`: from the captain; `LOG=1`: who is near)
   - all seven kinds of player: `$N tools/zz-seeds.ts 13-bus-loop tower 1`; where one looks: `$N tools/zz-see.ts 'looks away' 13-bus-loop tower 1`; a whole game: `$N tools/zz-whole.ts 13-bus-loop 4 1`
   - **why somebody stands still**: `$N tools/zz-still.ts 13-bus-loop 1 6 620` (crew, seed, until second; `FROM=<s>`, `NEAR=<n>`, `KIT=1`) says every second where he is, his ammunition, the mark and the men near; the last line says when he was helped. `zz-bus.ts <crew> <seed> <until>`: where the bus of 13 is and who is in it; `SPOTS='x,y,z,yaw;..' zz-wedge.ts`: what stands in front of it; `zz-pane.ts <file of zz-still>`: from where a pane of 14 `store` can be hit. A whole game takes one to two minutes
+  - `zz-lost.ts <mission> <seed> <act,act>`: a stranger game of the lab told second by second (on the counted commit); `zz-gunstart.ts <seed> <x,y,z>`: 14 `gun` after he shot the window himself; `zz-left.ts <seed>`: 13 `out`, left on the roof without a bus
   - strangers through the lab: `npm run -s lab -- 14 --who stranger --seeds 3 --budget 1500` (without `--budget` it stops before the first game)
 - **The stranger**: pull = log10(1 + cd), less with distance and visits; a fire counts by its size (up to 4.0, as much as 10000 cd). He needs a sight line, does not hear the bus's horn, and starts with up to 14 s in any direction.
 - **Ground:** the new plaza of 13 is there if `assets/built/city/buildings/index.json` has the checksum 6c0f61d8 and `heroes/west-elliott-b.mesh` 4c9429b5.
@@ -55,6 +57,7 @@ Do not: touch the bus's handling, add men to `officers`, put markers behind the 
 - A wounded person within 2.2 m takes the use key before anything one picks up. Keep him away from ammunition, or change his `kind` when he is done.
 - The box of a step (`matters`) needs six of ten rays to arrive. If it reaches below the deck, whoever stands beside it on the roof misses the step: tried for `tips`, 22 to 29 %.
 - "Put at the goal" comes after 120 s in which nobody got 3 m nearer to the mark, and 60 s later the next act is forced: the second of two such seconds is only the consequence of the first.
+- **Begin a stranger where a person begins**, not where the act puts him: `zz-stray.ts` starts 14 `gun` inside the hall and said 4 of 4. A lamp behind him draws him back: let it go dark when the last of the crew has passed. Lamps for the way up are not seen on the way down.
 - A replay is exact only on the commit that was counted. The machine has four processors: three processes at once at most, or the long tests run into their time limit.
 - A rule "the bus waits if somebody is behind it" must ask whether somebody is ahead as well, or an idle friend holds it for ever.
 - A mark for a crew must not follow `players.find(...)`: the first player is not the one in front.
