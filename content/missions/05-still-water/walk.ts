@@ -158,7 +158,7 @@ export function wayWalk(c: C, end: Vec3): Vec3 {
   if (!next) return end;
   // First to the lowest step, then up them: from the side nobody gets onto the middle ones.
   const spot = (m: number, y: number) => walk(next[0] + m, next[1] * (WIDE + 0.45), LAKE + y).at, foot = spot(-0.5, -0.6);
-  return flat(last.position, foot) < 1.3 || (s > next[0] && flat(last.position, spot(s - next[0], 0)) < 0.7) ? spot(3.4, 0.5) : foot;
+  return flat(last.position, foot) < 0.8 || (s > next[0] && flat(last.position, spot(s - next[0], 0)) < 0.45) ? spot(3.4, 0.5) : foot;
 }
 
 // ---- The one who comes with them
