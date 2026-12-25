@@ -111,3 +111,24 @@ test('the check of a release changes places with somebody, and no more run than 
     tick(8); assert.ok(awake(held), 'and he stays awake');
   } finally { for (const j of jobs) { j.kill('SIGCONT'); j.kill('SIGKILL'); } rmSync(at, { recursive: true, force: true }); }
 });
+
+test('whoever holds the one open heavy slot is not left asleep on it', async () => {
+  const at = mkdtempSync(join(tmpdir(), 'guard-')), jobs = [];
+  for (const d of ['heavy', 'inside', 'line', 'home']) mkdirSync(join(at, d), { recursive: true });
+  try {
+    for (let i = 0; i < 4; i++) {
+      const job = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+      jobs.push(job);
+      const slot = join(at, 'heavy', String(4 - i)); mkdirSync(slot); writeFileSync(join(slot, 'pid'), String(job.pid)); // the last one holds slot 1
+    }
+    const env = { ...process.env, GUARD_TEST: at }, awake = () => jobs.map((j, i) => (state(j.pid) !== 'T' ? i : '')).join('');
+    const tick = (percent) => execFileSync(process.execPath, [guard, 'battery', String(percent)], { env });
+    await new Promise((r) => setTimeout(r, 400));
+    tick(8); assert.ok(awake().includes('3')); assert.equal(awake().length, 2);
+    // Asleep on the slot from before, while two others run.
+    jobs[3].kill('SIGSTOP'); jobs[0].kill('SIGCONT'); jobs[1].kill('SIGCONT'); jobs[2].kill('SIGSTOP');
+    writeFileSync(join(at, 'home', 'frozen.json'), JSON.stringify([2, 3].map((i) => ({ pid: jobs[i].pid, job: jobs[i].pid, command: execFileSync('/bin/ps', ['-o', 'command=', '-p', String(jobs[i].pid)], { encoding: 'utf8' }).trim() }))));
+    tick(8); assert.ok(awake().includes('3'), 'he changes places with somebody'); assert.equal(awake().length, 2);
+    const same = awake(); tick(8); assert.equal(awake(), same, 'and nobody goes back and forth');
+  } finally { for (const j of jobs) { j.kill('SIGCONT'); j.kill('SIGKILL'); } rmSync(at, { recursive: true, force: true }); }
+});

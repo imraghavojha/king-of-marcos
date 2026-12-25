@@ -110,8 +110,12 @@ export class LeanCrowd {
     if (this.liveRows >= LIVE || !this.data.part.has('horse_body')) return false; const look = outfit.look, name = outfit.parts.map((p) => p.name).join(); let k = this.made.get(name); if (k === undefined) this.made.set(name, k = this.build(outfit, 7, CONTINGENTS.indexOf(look.contingent)));
     this.live.set(rows, this.liveRows * STRIDE); this.put(k, 0, 0, 0, 0, 1, 0, -1 - this.liveRows++, this.wear(look, -1 - (look.mount?.coat ?? 0)), 0.5); return true;
   }
-  /** Everybody has been added. Men who share a mesh come to stand next to each other, so that one draw takes them all. */
-  flush(): void {
+  /** An army has added all of its men. There may be a second one: the people in a stand, a host before the walls. */
+  flush(): void { this.told = true; }
+  private told = false;
+  /** Before the picture is drawn. Men who share a mesh come to stand next to each other, so that one draw takes them all. A picture for which no army has said anything shows the last one again. */
+  finish(): void {
+    if (!this.told) return; this.told = false;
     const { n, raw, table, groups } = this, sorted = this.order.subarray(0, n).sort(); groups.length = 0; let last = -1;
     for (let r = 0; r < n; r++) {
       const key = Math.floor(sorted[r] / 65536), o = (sorted[r] % 65536) * 9, q = r * 12; if (key !== last) { groups.push({ kind: key % 4096, level: Math.floor(key / 4096), first: r, count: 0 }); last = key; } groups[groups.length - 1].count++;

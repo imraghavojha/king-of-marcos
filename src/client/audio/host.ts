@@ -265,8 +265,14 @@ export class Voices {
     const { mixer } = this.scene, i = this.picked[4], c = this.pickedC[4];
     if (mixer.now < this.next || i < 0 || i >= s.count) return;
     this.next = mixer.now + 4 + Math.random() * 7;
-    const who = NAMES[c], pose = s.pose?.[i] ?? 0, id = this.pick(s.unit[i] === U.priest ? `${who}.pray` : pose === 4 && Math.random() < 0.4 ? `${who}.work` : `${who}.calm`) ?? this.pick(`${who}.calm`);
+    const who = NAMES[c], pose = s.pose?.[i] ?? 0, id = this.pick(s.unit[i] === U.priest ? `${who}.pray` : pose === 4 && Math.random() < 0.4 ? `${who}.work` : Math.random() < 0.3 && this.company(s, i, c) ? `${who}.argue` : `${who}.calm`) ?? this.pick(`${who}.calm`);
     if (id) mixer.play(id, s.x[i], s.y[i] + 1.5, s.z[i]);
+  }
+
+  /** Nobody quarrels alone: another of his own within three metres. Asked once in several seconds. */
+  private company(s: SoldierView, i: number, c: number) {
+    for (let k = 0; k < s.count; k++) if (k !== i && CONTINGENT[(s.look[k] >> 10) & 15] === c && s.unit[k] !== U.dog && Math.hypot(s.x[k] - s.x[i], s.z[k] - s.z[i]) < 3 && Math.abs(s.y[k] - s.y[i]) < 1.5 && s.anim[k] !== A.death) return true;
+    return false;
   }
 
   private say([who, kind]: [Name, string], x: number, y: number, z: number, db = 0) {

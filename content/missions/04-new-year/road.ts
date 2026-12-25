@@ -646,9 +646,12 @@ function arrives(c: C) {
   const n = c.counters, top = on(c, TOWN, -26), here = living(c).filter((p) => flat(p.position, top) < 9 && Math.abs(p.position[1] - top[1]) < 4);
   if (living(c).some((p) => above(p.position))) tell(c, 'road/up');
   if (here.length && mark(c, 'rd/first')) cue(c, 'road/town');
-  if (n['rd/end'] !== undefined || !here.length) return;
-  const us = members(c), up = brought(c);
-  if (up.length < us.length || awake(c).concat(hunted(c)).some((i) => flat(where(c, i), top) < 30)) return;
+  if (n['rd/end'] !== undefined) return;
+  // Somebody who has seen the town and turns round for the others meets them on the road, or they walk past him and wait up there. All of
+  // them are up and he is not far off: that is the end too. Without this they stood there, and the marker sent him back to the bank.
+  const us = members(c), met = here.length || n['rd/first'] === undefined ? undefined : living(c).find((p) => flat(p.position, top) < 45),
+    up = met ? us.filter((id) => { const q = c.person(id)!.position; return above(q) && (flat(q, met.position) < 25 || flat(q, top) < 12); }) : brought(c);
+  if ((!here.length && !met) || up.length < us.length || awake(c).concat(hunted(c)).some((i) => flat(where(c, i), met?.position ?? top) < 30)) return;
   mark(c, 'rd/end');
   n['rd/brought'] = up.length;
   cue(c, 'road/end');

@@ -53,6 +53,8 @@ const VARIED: Partial<Record<Pose, string[]>> = { kerb: ['kerb', 'kerb', 'kerbHe
 export const FRIGHT = { late: 0.35, duck: 1.1, down: 0.7, trip: 1.5, haul: 1.6 } as const;
 /** These happen where they happen, also while the body still slides along. */
 const FALLS = new Set<Pose>(['trip', 'haul', 'hauled']);
+/** Both hands flat against the back of a car that rolls, as far ahead of the feet as in the clip where it does not. */
+const PUSHES = { L: [-0.21, 1.04, -0.62], R: [0.21, 1.04, -0.62] } as const;
 /** Nobody's shoes on the feet. */
 const BARE = new Set(['barefoot', 'oneshoe']);
 const WRAPPED = new Set(['shawl', 'robe', 'parka', 'nightcoat']);
@@ -119,6 +121,10 @@ export class Mind {
       wish.clip = this.gait(pose, speed);
       wish.arms = KEEP[pose] ?? null;
       wish.fade = 0.35;
+      // On the way already: they go on, bent low, with the arms over the head for a moment.
+      if (pose === 'startle' && now - this.began < FRIGHT.late + FRIGHT.duck) { wish.arms = 'handsHead'; wish.lean = 0.6; }
+      // The car rolls: they walk behind it, and the hands stay on it.
+      if (pose === 'push') { wish.reach = PUSHES; wish.lean = 0.5; }
       this.until = 0;
     } else if (FALLS.has(pose) || (pose === 'startle' && !this.running)) {
       // Each a little later than the other. Then down, then up again, staring at it.
@@ -172,7 +178,7 @@ export class Mind {
     // Who pulls looks back again and again. Who is pulled stumbles after.
     if (pose === 'lead') return speed < 0.55 ? 'stroll' : speed < 1.9 ? 'lookBack' : this.fast ? 'panic' : 'hasten';
     if (pose === 'led') return speed < 1.5 ? 'limp' : this.fast ? 'flail' : 'trot';
-    if (pose === 'case') return 'walk';
+    if (pose === 'case' || (pose === 'push' && speed < 1.9)) return 'walk';
     if (pose === 'urge' && speed > 1.9) return 'urge';
     if (speed < 0.55) return 'scared';
     if (old && speed > 1.2 && speed < 3.4) return 'hurry';

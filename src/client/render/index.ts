@@ -26,6 +26,7 @@ import { depthAt } from '../../shared/under.ts';
 import { Forge, Parade } from './warm.ts';
 import { guardBuffers } from './whole.ts';
 import { WEATHER, approach, weatherAt, type Weather } from './weather.ts';
+import { hourAfter, hoursTo } from '../core/hours.ts';
 import { Flames } from './flames.ts';
 
 const { context, vec4, positionWorld, float } = tsl;
@@ -80,10 +81,10 @@ export function create(): ClientModule {
     if (turn !== sky.swing) { sky.swing = turn; render.snap = refill = true; }
     // Acts of a mission set the hour in jumps. The sky must not jump, so evening falls within half a minute, and a sunrise in mist takes
     // fifteen seconds. Only the picture does this. More than three hours is a cut: then the whole sky is painted at once.
-    if (hour !== bound) { bound = hour; pace = Math.abs(hour - clock) / ((weather as string) === 'mist' ? 15 : 28); }
-    if (!render.snap && Math.abs(hour - clock) > 3) render.snap = refill = true;
+    if (hour !== bound) { bound = hour; pace = Math.abs(hoursTo(clock, hour)) / ((weather as string) === 'mist' ? 15 : 28); }
+    if (!render.snap && Math.abs(hoursTo(clock, hour)) > 3) render.snap = refill = true;
     if (render.snap) clock = hour;
-    else if (clock !== hour) { clock += THREE.MathUtils.clamp(hour - clock, -pace * dt, pace * dt); gliding = 3; }
+    else if (clock !== hour) { const left = hoursTo(clock, hour); clock = Math.abs(left) <= pace * dt ? hour : hourAfter(clock, Math.sign(left) * pace * dt); gliding = 3; }
     gliding -= dt;
     const share = render.snap ? 1 : 1 - Math.exp(-dt * 3 / render.weatherSeconds);
     const look = weatherAt(weather, clock);

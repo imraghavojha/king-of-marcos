@@ -38,11 +38,11 @@ const down = (angle: number): Vec3 => [0, 0, -Math.PI / 2 - angle];
 const seat = (x: number, z: number, up = 0): Vec3 => bowl(x, z, 0.56 + ((-40.8 - x) / 0.8) * 0.38 + up);
 /** Where the tower's top comes down, and somebody can stand afterwards. */
 export const LANDING = seat(-44.6, 40, 0.1);
-/** Where they lie when it is over. */
-const GRASS = (i: number): Vec3 => bowl(-40.1 + (i % 2) * 0.9, 44.4 + i * 0.45, 0.25);
+/** Where they lie when it is over: beside the wreck, and far enough from it that the lens behind them has two metres of air to its boards. */
+const GRASS = (i: number): Vec3 => bowl(-40.1 + (i % 2) * 0.9, 45.8 + i * 0.45, 0.25);
 /** The way the crowd takes: over the mast that lies there, over the field, through the tunnel, to the cells. */
 export const FLOOD: Vec3[] = [
-  GRASS(0), bowl(-38, 45, 0.6), bowl(-36.3, 45.4, 1.75), bowl(-34.4, 45.6, 0.6), bowl(-32.8, 45.8, 0.25), bowl(-18, 46.2, 0.25), bowl(-4, 46.4, 0.25), bowl(12, 45.2, 0.25), bowl(24, 44, 0.25), bowl(33, 45, 0.25), bowl(41, 45.9, 0.2), bowl(52, 45.9, 0.2), bowl(57.2, 45.9, 0.2),
+  GRASS(0), bowl(-38.9, 46.1, 0.6), bowl(-37.2, 46.4, 1.75), bowl(-35.3, 46.6, 0.6), bowl(-33.6, 46.7, 0.25), bowl(-18, 46.4, 0.25), bowl(-4, 46.4, 0.25), bowl(12, 45.2, 0.25), bowl(24, 44, 0.25), bowl(33, 45, 0.25), bowl(41, 45.9, 0.2), bowl(52, 45.9, 0.2), bowl(57.2, 45.9, 0.2),
 ];
 export const FLOOD_PACE = 7.6;
 /** Foot of the ladder, on the ring's side. */
@@ -121,7 +121,7 @@ export const course: CourseDef = {
   lines: [
     { id: 'ladder', kind: 'climb', out: out(1, 0), speed: 2.5, points: [LADDER, bowl(TOWER.x + 2.5, TOWER.z, 0.2), bowl(TOWER.x + 2.5, TOWER.z, TOWER.top + 0.16), bowl(TOWER.x + 1.3, TOWER.z, TOWER.top + 0.16)], shut: true },
     // Down the rows and onto the grass beside the wreck, where the lens has room and nothing but air behind it.
-    { id: 'tumble', kind: 'sweep', points: [LANDING, seat(-43.2, 43, 0.1), GRASS(1)], speed: 4.6, width: 1.2 },
+    { id: 'tumble', kind: 'sweep', points: [LANDING, seat(-44, 43.6, 0.1), GRASS(1)], speed: 6.4, width: 1.2 },
     { id: 'flood', kind: 'sweep', points: FLOOD, speed: FLOOD_PACE, width: 0.7 },
   ],
 };
@@ -176,7 +176,7 @@ export const big: Big = {
     { id: 'tips', after: BEAT.under - BEAT.mast, matters: { on: 'tower', at: [-5, 13.4, 0], half: [7.4, 3.4, 3.2], pull: 0.7, wider: 3, back: -0.75 }, truce: true, men: 'busy' },
     // On the grass, still facing the stand they fell towards. Everybody who sat in it is coming down it: the rows above and beside the
     // wreck, because the wreck and the mast lie in front of the lowest ones.
-    { id: 'thousands', after: BEAT.over + 0.35 - BEAT.under, matters: { at: bowl(-52, 50, 7.4), half: [6, 2.8, 5.5], pull: 0.85, wider: 4, back: -0.8 }, stand: [0, 1, 2, 3].map(GRASS), lost: 999, truce: true, men: 'busy' },
+    { id: 'thousands', after: BEAT.over + 0.35 - BEAT.under, matters: { at: bowl(-52, 49, 7.4), half: [6, 2.8, 5.5], pull: 0.85, wider: 4, back: -0.8 }, stand: [0, 1, 2, 3].map(GRASS), lost: 999, truce: true, men: 'busy' },
     // In the middle of them, all the way: under the feet of the ones behind, behind the one who carries the colours.
     { id: 'tunnel', after: BEAT.flood - BEAT.over - 0.35, matters: { on: 'stream', at: [7, 1.9, 0], half: [11, 3.2, 4], pull: 0.85, wider: 4 }, truce: true, men: 'busy', actions: [{ piece: 'stream', do: 'start' }] },
     { id: 'look back', after: 8, when: (ctx) => ctx.players.every(swept), atMost: 14, matters: { at: bowl(12, 46, 3), half: [6, 3, 2.6], pull: 1, wider: -20, back: -0.3 }, stand: COVE, lost: 999, truce: true, lasts: 8.4 },
@@ -189,9 +189,18 @@ export const big: Big = {
  */
 export function heed(step: string): Vec3 {
   if (step === 'midnight' || step === 'mast' || step === 'tips') return bowl(TOWER.x - 1.2, TOWER.z + 0.7, TOWER.top + 0.2);
-  if (step === 'thousands') return bowl(-41.4, 45.6, 0.25);
+  if (step === 'thousands') return bowl(-41.4, 47, 0.25);
   return step === 'tunnel' ? FLOOD[FLOOD.length - 1] : bowl(43.8, 46.4, 0.2);
 }
+
+/** A blast of this kind sets what it hits on fire. Up there it hits nothing, and seven seconds of burning petrol would hang in the sky. */
+function shell(ctx: MissionContext, at: Vec3) {
+  const { fires } = host(ctx).s;
+  ctx.act({ blast: at, radius: 7, kind: 'firework', damage: 0 });
+  for (let i = fires.length - 1; i >= 0; i--) if (fires[i].position.every((v, n) => Math.abs(v - at[n]) < 1)) fires.splice(i, 1);
+}
+/** Outside, and a kilometre and a half under the ground: nobody sees it, and all it does is make every machine do once what a shell needs. */
+const UNSEEN = bowl(0, -160, -1500);
 
 /** What the engine does not know about: the way up, the edge, the crowd, and that nobody lies on the ground through this. */
 export function moment(ctx: MissionContext, midnight: () => void) {
@@ -207,6 +216,8 @@ export function moment(ctx: MissionContext, midnight: () => void) {
     ctx.act({ checkpoint: true });
   }
   if (!step) {
+    // While they climb. The first shell of the evening used to hold up the picture for a fifth of a second.
+    if (since(ctx, 'tm') > 1.5 && mark(ctx, 'tm/warm')) shell(ctx, UNSEEN);
     // Everything else is burning. Who has not found the ladder by now is pulled up it.
     // Once, and only whoever is still down there: up here they may walk about as they like until it begins.
     if (since(ctx, 'tm') < 16 || since(ctx, 'tm/pull') >= 0 && since(ctx, 'tm/pull') < 8) return;
@@ -233,7 +244,11 @@ export function moment(ctx: MissionContext, midnight: () => void) {
   // when they look up at the rows: they would look at him.
   if (step === 'midnight' || step === 'mast' || step === 'tips' || step === 'thousands') clear(ctx, step === 'thousands');
   // Over the whole stadium at once, from every corner of it: nobody has to be told where to look.
-  if (step === 'midnight') SHELLS.forEach(([x, z, y], k) => { if (since(ctx, 'tm/midnight') > 0.15 + k * 0.24 && mark(ctx, 'tm/shell' + k)) ctx.act({ blast: bowl(x, z, y), radius: 7, kind: 'firework', damage: 0 }); });
+  if (step === 'midnight')
+    SHELLS.forEach(([x, z, y], k) => {
+      if (since(ctx, 'tm/midnight') <= 0.15 + k * 0.24 || !mark(ctx, 'tm/shell' + k)) return;
+      shell(ctx, bowl(x, z, y));
+    });
   // The stand feels it, and so does the tower.
   if (step === 'mast' && since(ctx, 'tm/mast') >= BEAT.slam - BEAT.mast && mark(ctx, 'tm/rows')) {
     ctx.act({ piece: 'tower', do: 'start' });
@@ -294,7 +309,7 @@ export function moment(ctx: MissionContext, midnight: () => void) {
       p.health = Math.max(35, p.health);
     });
   if (begins('mast')) cue('mast/falls');
-  begins('tips');
+  if (begins('tips')) emptied(ctx);
   if (step === 'tips' && since(ctx, 'tm/mast') >= BEAT.struck + 0.1 - BEAT.mast && mark(ctx, 'tm/struck')) cue('tower/struck');
   if (begins('thousands')) {
     // Nobody is left behind on the grass or under it.
@@ -332,13 +347,35 @@ const ROOM = 24;
 function clear(ctx: MissionContext, now: boolean) {
   const g = host(ctx), a = g.s.army, v = a.view, gone: number[] = [];
   for (let i = 0; i < v.count; i++) {
-    if (!(a.hp[i] > 0) || v.pose[i] || v.engine[i] || a.boss[i]) continue;
+    // A marshal on his post keeps it until the tower falls on it.
+    if (!(a.hp[i] > 0) || (v.pose[i] && !now) || v.engine[i] || a.boss[i]) continue;
     if (Math.hypot(v.x[i] - GRASS(1)[0], v.z[i] - GRASS(1)[2]) > ROOM) continue;
     a.panic[i] = Math.max(a.panic[i], 60);
     // They have had twelve seconds. Whoever is hemmed in by then is gone while everything falls and nobody looks at the grass.
     if (now) gone.push(v.id[i]);
   }
   gone.forEach((id) => g.runtime.retire(id));
+}
+/**
+ * The dead of the evening lie where the players are about to lie, and in the tunnel they are carried through: a hand's breadth from the
+ * lens. While everybody holds on to the falling deck, those few are taken over to the others in the ring.
+ */
+function emptied(ctx: MissionContext) {
+  clear(ctx, true);
+  const a = host(ctx).s.army, v = a.view, near = (x: number, z: number) => {
+    if (Math.hypot(x - GRASS(1)[0], z - GRASS(1)[2]) < 7) return true;
+    return FLOOD.some((q, k) => {
+      const p = FLOOD[k - 1];
+      if (!p || local(q)[0] < 36) return false;
+      const dx = q[0] - p[0], dz = q[2] - p[2], u = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[2]) * dz) / (dx * dx + dz * dz)));
+      return Math.hypot(p[0] + dx * u - x, p[2] + dz * u - z) < 3;
+    });
+  };
+  for (let i = 0, n = 0; i < v.count; i++) {
+    if (a.hp[i] > 0 || v.engine[i] || !near(v.x[i], v.z[i])) continue;
+    const turn = n * 2.4, far = 2 + 1.1 * Math.sqrt(n++), [x, y, z] = bowl(14 + Math.cos(turn) * far, 24 + Math.sin(turn) * far, 0.17);
+    v.x[i] = x; v.y[i] = y; v.z[i] = z;
+  }
 }
 function brought(ctx: MissionContext, p: PlayerState, at: Vec3) {
   const g = host(ctx);

@@ -57,17 +57,17 @@ export const THINGS: Thing[] = [
   // Out of the door, under the windows: glass, and what came off the house with the first stones.
   inside('glass_floor', LANE - 3.4, MOUTH - 0.9, -0.8, 1), inside('glass_floor', LANE + 4.6, MOUTH - 1, -0.8, 1), inside('glass_few', LANE - 6.2, MOUTH - 1.4, 0.4, 1),
   inside('basket_full', LANE - 1.9, MOUTH - 1.7, 0.6, 1, { lie: 1.2 }), inside('clothes_a', LANE - 2.7, MOUTH - 2.6, 1.7, 1), inside('towel_dropped', LANE - 1.6, MOUTH - 3.2, 0.2, 1, { tint: '#7d5c58' }), inside('sneakers_b', LANE + 1.7, MOUTH - 2.2, 2.5, 2),
-  inside('rubble_shingles', LANE + 2.4, MOUTH - 2.6, 0.5, 0), inside('rubble_timber', LANE - 4.2, MOUTH - 4.4, 1.2, 0), inside('rubble_drywall', LANE + 3.2, MOUTH - 7.2, 2.6, 0), inside('leaves_patch', LANE - 0.4, MOUTH - 5.6, 0.2, 1),
+  inside('rubble_shingles', LANE + 2.4, MOUTH - 2.6, 0.5, 0), thing('rubble_timber', 3592.8, -327.1, 1.2, 0), inside('rubble_drywall', LANE + 3.2, MOUTH - 7.2, 2.6, 0), inside('leaves_patch', LANE - 0.4, MOUTH - 5.6, 0.2, 1),
   // Thrown from a balcony: what one lands on, or what one could not leave.
-  inside('mattress_flat', LANE + 5.2, MOUTH - 4.1, 0.9, 0), inside('duvet_ground', LANE + 4.4, MOUTH - 4.9, 2.2, 1, { tint: '#8791a0' }), inside('pillow_head', LANE + 3.4, MOUTH - 3.4, 0.5, 1), inside('pillow_full', LANE + 6.6, MOUTH - 5.4, 1.4, 1),
+  inside('mattress_flat', LANE + 5.2, MOUTH - 4.1, 0.9, 0), inside('duvet_ground', LANE + 4.2, MOUTH - 6, 2.2, 1, { tint: '#8791a0' }), inside('pillow_head', LANE + 3.4, MOUTH - 3.4, 0.5, 1), inside('pillow_full', LANE + 6.6, MOUTH - 5.4, 1.4, 1),
   // Along the way, left and right of it, every two or three metres. Left of the car on its post one gets through.
-  thing('suitcase_burst', 3586.2, -327.4, 0.7, 1), thing('clothes_b', 3585.4, -328.2, 2.1, 1), thing('folded_stack', 3586.9, -328.6, 1.2, 2), thing('rubble_joist', 3591.4, -328.4, 0.9, 0), thing('rubble_insulation', 3592.2, -330.2, 0.3, 1),
+  thing('suitcase_burst', 3584.4, -326.4, 1.5, 1), thing('clothes_b', 3585.4, -328.2, 2.1, 1), thing('folded_stack', 3586.9, -328.6, 1.2, 2), thing('rubble_joist', 3590.8, -328.6, 0.9, 0), thing('rubble_insulation', 3592, -330.4, 1.1, 1),
   thing('pushchair', 3586.6, -334.4, 2.2, 0, { side: 1.5 }), thing('cereal_1', 3587.4, -335.2, 0.4, 2), thing('can_2', 3587.9, -334.1, 0, 2), thing('bottle_water', 3585.8, -335.6, 1, 2), thing('carton_eggs', 3587, -336, 2, 2), thing('leaves_patch', 3588.6, -333.4, 1.4, 1), thing('glass_car', 3584.2, -333.2, 0.3, 1),
-  thing('pizza_box_shut', 3583.9, -340.6, 0.4, 1), thing('pizza_box_shut', 3584.4, -341.2, 1.3, 1), thing('pizza_box_shut', 3585.1, -340.4, 2.4, 1), thing('glass_car', 3590.9, -338.7, 1.1, 1), thing('rubble_timber', 3586.4, -339, 2.3, 0),
+  thing('pizza_box_shut', 3583.9, -340.6, 0.4, 1), thing('pizza_box_shut', 3584.4, -341.2, 1.3, 1), thing('pizza_box_shut', 3585.1, -340.4, 2.4, 1), thing('glass_car', 3590.9, -338.7, 1.1, 1), thing('rubble_timber', 3583, -339.2, 2.3, 0),
   // In the cone of the cold lamp.
-  thing('bike_blue', 3581, -343.8, 0.6, 0, { side: 1.45 }), thing('headset', 3585.4, -344.8, 0.3, 2), thing('parcel_big', 3586, -343.2, 0.9, 1), thing('papers_floor', 3588.4, -344.2, 0.8, 1), thing('sneakers_c', 3587.8, -346.6, 0.9, 2), thing('laptop', 3589.6, -348.2, 2.6, 2), thing('backpack_slump', 3590.4, -347.4, 0.4, 1, { tint: '#39506b' }), thing('papers_floor', 3591.2, -349.6, 0.8, 1), thing('binder_notebook', 3589, -349.4, 1.7, 2), thing('umbrella', 3591.8, -345.2, 2.2, 1), thing('suitcase_modern', 3592.4, -342.6, 1.1, 1, { lie: 1.5 }),
+  thing('bike_blue', 3581, -343.8, 0.6, 0, { side: 1.45 }), thing('headset', 3585.4, -344.8, 0.3, 2), thing('parcel_big', 3586, -343.2, 0.9, 1), thing('papers_floor', 3588.4, -344.2, 0.8, 1), thing('sneakers_c', 3587.8, -346.6, 0.9, 2), thing('laptop', 3589.6, -348.2, 2.6, 2), thing('backpack_slump', 3590.4, -347.4, 0.4, 1, { tint: '#39506b' }), thing('papers_floor', 3591.2, -349.6, 0.8, 1), thing('binder_notebook', 3589, -349.4, 1.7, 2), thing('umbrella', 3591.8, -345.2, 2.2, 1), thing('suitcase_modern', 3592.4, -342.6, 1.1, 1),
   // The last fifteen metres before the shutter, where one looks at nothing but the wall.
-  thing('duvet_ground', 3585.2, -352.6, 2, 1, { tint: '#a08c74' }), thing('rubber_duck_toy', 3585.9, -351.8, 0.5, 2), thing('leaves_patch', 3587.2, -354.6, 2.7, 1), thing('clothes_a', 3591.7, -356.8, 0.2, 1), thing('rubble_shingles', 3583.2, -355.2, 1.9, 0),
+  thing('duvet_ground', 3585.2, -352.6, 2, 1, { tint: '#a08c74' }), thing('rubber_duck_toy', 3586.6, -351.4, 0.5, 2, { size: 0.4 }), thing('leaves_patch', 3587.2, -354.6, 2.7, 1), thing('clothes_a', 3591.7, -356.8, 0.2, 1), thing('rubble_shingles', 3583.2, -355.2, 1.9, 0, { size: 0.6 }),
   thing('hand_truck', 3591.6, -360.2, 0.5, 0, { lie: 1.4 }), thing('parcel_small', 3592.3, -361.2, 0.2, 1), thing('parcel_big', 3593, -359.8, 1.8, 1), thing('basket_full', 3585.6, -358.6, 1.1, 1), thing('towel_dropped', 3586.3, -358, 0.6, 1, { tint: '#5f7378' }),
   thing('cardboard_box_01', 3582.2, -361.8, 0.5, 1), thing('cardboard_box_01', 3581.6, -362.4, 1.2, 1), thing('books_pile', 3582.8, -362.6, 0.4, 2), thing('potted_plant_02', 3580.9, -361.6, 0, 1), thing('sneakers_a', 3588.2, -360.6, 2, 2), thing('mattress_kerb', 3593.8, -366.6, 0.8, 0),
   // Where the main has burst.
@@ -83,6 +83,21 @@ const SOLID: [x: number, z: number, turn: number, half: Vec3][] = [
   [3581, -343.8, 0.6, [0.5, 0.2, 0.85]],
   [3582, -362.1, 0.8, [0.5, 0.17, 0.45]],
   [3592.2, -360.3, 0.6, [0.7, 0.18, 0.5]],
+  // Measured on the models. None is higher than a step (0.39 m), so nobody is held up by it: he goes over it and not through it.
+  [3592.75, -320.91, 0.5, [0.55, 0.13, 0.42]],
+  [3592.81, -327.11, 1.2, [0.95, 0.18, 0.55]],
+  [3583, -339.21, 2.3, [0.95, 0.18, 0.55]],
+  [3595.68, -319.86, 0.9, [0.52, 0.12, 0.98]],
+  [3593.8, -366.6, 0.8, [0.52, 0.19, 0.98]],
+  [3584.42, -326.4, 1.5, [0.6, 0.18, 0.5]],
+  [3592.33, -342.47, 1.1, [0.47, 0.1, 0.18]],
+  [3586, -343.2, 0.9, [0.27, 0.18, 0.2]],
+  [3590.3, -347.64, 0.4, [0.15, 0.18, 0.14]],
+  [3589.1, -323.21, 0.6, [0.25, 0.18, 0.22]],
+  [3585.43, -358.69, 1.1, [0.25, 0.18, 0.19]],
+  [3580.86, -361.68, 0, [0.18, 0.19, 0.18]],
+  [3604.8, -374.95, 0.4, [0.5, 0.19, 0.3]],
+  [3611.8, -376.8, 0.6, [0.2, 0.15, 0.13]],
 ];
 const DEEP = 60;
 /** They wait under the ground until somebody needs them, and are there within two ticks. */
@@ -158,8 +173,11 @@ export function shy(c: C) {
   }
 }
 
-/** After the shutter nobody is safe behind a car. A rider looks for them along the rows, at a walk, with a torch: seconds and places. */
-const SEARCH: [t: number, x: number, z: number][] = [[0, 3627, -339], [6, 3611, -350.5], [10.5, 3602.6, -354.6], [14, 3593.6, -353.4], [17.5, 3587.2, -346], [22, 3590.4, -333]];
+/** After the shutter nobody is safe behind a car. A rider comes at a gallop, with a torch, and rides down whoever he sees. Only for somebody who hides does he slow down and look along the rows: seconds and places. */
+const SEARCH: [t: number, x: number, z: number][] = [[0, 3627, -339], [2.3, 3611, -350.5], [3.5, 3602.6, -354.6], [7, 3593.6, -353.4], [10.5, 3587.2, -346], [15, 3590.4, -333]];
+/** Until then he gallops, and sees from this far whoever does not crouch. */
+const GALLOPS = 3.5,
+  SEES = 24;
 /** Where he is so many seconds after `lot/search`, and the way he looks. The picture asks the same. */
 export function searcher(t: number): { at: Vec3; yaw: number } {
   let i = 0;
@@ -226,14 +244,15 @@ export function press(c: C) {
     for (let i = 0; i < v.count; i++) {
       if (army.group[i] !== code || !(army.hp[i] > 0)) continue;
       const { at, yaw } = searcher(t),
-        near = c.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < (p.stance === 'crouch' ? 3.5 : 6.5));
+        near = c.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < (p.stance === 'crouch' ? 3.5 : t < GALLOPS ? SEES : 9));
       v.x[i] = at[0];
       v.z[i] = at[2];
       v.y[i] = g.world.groundHeight(at[0], at[2], GROUND + 0.7);
-      v.yaw[i] = yaw + 0.35 * Math.sin(t * 1.3);
-      v.anim[i] = anim.mounted;
-      v.phase[i] = (v.phase[i] + 0.03) % 1;
-      if (near || t > 22 || c.noise > 30) {
+      v.yaw[i] = t < GALLOPS ? yaw : yaw + 0.35 * Math.sin(t * 1.3);
+      v.anim[i] = t < GALLOPS ? anim.mountedCharge : anim.mounted;
+      v.phase[i] = (v.phase[i] + (t < GALLOPS ? 0.06 : 0.03)) % 1;
+      // Never in his first second: one sees him come.
+      if (t > 0.9 && (near || t > 15 || c.noise > 30)) {
         mark(c, 'lot/found');
         c.act({ signal: 'lot/found' });
         c.act({ group: 'searcher', pose: 'join' });

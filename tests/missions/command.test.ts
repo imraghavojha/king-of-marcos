@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Session } from '../../src/lab/session.ts';
 import { poses } from '../../src/sim/roles.ts';
-import { areas, building, traps } from '../../content/missions/08-command-performance/places.ts';
+import { areas, building, gaps, traps } from '../../content/missions/08-command-performance/places.ts';
 import { group, scenes } from '../../content/missions/08-command-performance/life.ts';
 import { SCENES, drawn, lamp, pool, whisper } from '../../content/missions/08-command-performance/scenes.ts';
 import { RACKS, part, played } from '../../content/missions/08-command-performance/wardrobe.ts';
@@ -18,6 +18,12 @@ import definition from '../../content/missions/08-command-performance/index.ts';
 import { common } from '../../src/client/stage/common.ts';
 import { performance } from '../../src/client/stage/missions/08.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
+import { DRAWN, angles, boards, painted } from '../../src/client/stage/missions/08-boards.ts';
+import { Make } from '../../src/client/stage/things/make.ts';
+import { Course } from '../../src/shared/course.ts';
+import { GATE, course } from '../../content/missions/08-command-performance/sets.ts';
+import { Euler, Matrix4 } from 'three/webgpu';
+import { LEGS, built, curtains, round, stirred } from '../../src/client/stage/missions/08-velvet.ts';
 import { Button, type InputFrame, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 
 // What has to stay true of Command Performance. The lab says whether it can be finished, this says whether it is the same evening.
@@ -688,6 +694,58 @@ test('the crossbows at the end of the causeway look at whoever makes noise, not 
   }
 });
 
+test('what the army broke out for its boats are railings: nothing falls into the hall, and the house keeps its seats', () => {
+  const { g, step } = evening(), a = g.s.army, v = a.view, floor = g.world.panelBase(building)!;
+  for (const id of gaps) assert.equal(g.world.boxes[floor + id].panel.kind, 'rail', `panel ${id}`);
+  const house = Array.from({ length: v.count }, (_, i) => i).filter((i) => a.groups[a.group[i]]?.startsWith('seats'));
+  const at = house.map((i) => [v.x[i], v.z[i]]);
+  assert.equal(house.length, 60);
+  step(300);
+  for (const [k, i] of house.entries()) assert.ok(a.hp[i] === a.max[i] && v.pose[i] === poses.indexOf('spectate') && Math.hypot(v.x[i] - at[k][0], v.z[i] - at[k][1]) < 0.6, `man ${k}`);
+});
+test('the painted boards: each stands where its boxes are, none is solid without a picture, and the window is where one has to stand', () => {
+  const c = new Course(course), box = (n: keyof typeof boards) => { const m = new Make(); boards[n].draw(m); const p = m.out.position; return { m, low: [0, 1, 2].map((k) => p.reduce((a, v, i) => (i % 3 === k ? Math.min(a, v) : a), 99)), high: [0, 1, 2].map((k) => p.reduce((a, v, i) => (i % 3 === k ? Math.max(a, v) : a), -99)) }; };
+  assert.deepEqual(course.pieces!.filter((p) => p.blocks.some((b) => b.look === 'none')).map((p) => p.id).sort(), Object.keys(DRAWN).sort());
+  const seen = new Map(Object.keys(boards).map((n) => [n, box(n as keyof typeof boards)]));
+  for (const [id, model] of Object.entries(DRAWN)) {
+    const { blocks } = course.pieces![c.piece(id)], { low, high } = seen.get(model)!;
+    for (const k of [0, 1]) {
+      const a = Math.min(...blocks.map((b) => b.at[k] - b.half[k])), z = Math.max(...blocks.map((b) => b.at[k] + b.half[k]));
+      // His crown is on the face that hangs in front of him, `paperKing`.
+      assert.ok(Math.abs(low[k] - a) < 0.17 && Math.abs(high[k] - z) < (id === 'king' && k ? 0.62 : 0.17), `${id}: ${[low[k], a, high[k], z]}`);
+    }
+  }
+  const early = new Set<string>();
+  for (let t = 0; t < 10; t++) painted({ t, s: {}, is: (...a: string[]) => a.includes('play'), put: (_: string, model: string, _at: Vec3, how: { size?: number }) => { assert.equal(how.size, 0); early.add(model); } } as never);
+  assert.equal(early.size, Object.keys(boards).length);
+  // Nothing of it reaches into the window, and it is as wide as the hole in the boxes.
+  const { m: gate } = seen.get('setGate')!, p = gate.out.position, x = GATE.wide - 0.06, mid = (GATE.low + GATE.high) / 2;
+  const covers = (u: number, h: number) => { const { index: q } = gate.out; for (let i = 0; i < q.length; i += 3) { const t = [0, 1, 2].map((k) => [p[q[i + k] * 3], p[q[i + k] * 3 + 1]]), s = t.map((a, k) => { const b = t[(k + 1) % 3]; return (b[0] - a[0]) * (h - a[1]) - (b[1] - a[1]) * (u - a[0]); }); if (s.every((v) => v > 0) || s.every((v) => v < 0)) return true; } return false; };
+  for (const [u, h] of [[0, mid], [x, mid], [-x, mid], [0, GATE.low + 0.08], [0, GATE.high - 0.08], [x, GATE.high - 0.08]]) assert.ok(!covers(u, h), `${u} ${h}`);
+  for (const [u, h] of [[GATE.wide + 0.1, mid], [0, GATE.low - 0.2], [0, GATE.high + 0.2], [-2, mid]]) assert.ok(covers(u, h), `${u} ${h}`);
+  // The three angles are the pose, also when it falls flat.
+  for (const id of Object.keys(DRAWN)) {
+    const i = c.piece(id); c.state.starts[i] = 1;
+    for (let t = 1; t < 420; t += 7) { const pose = c.poseAt(i, t), a = angles(pose), e = new Matrix4().makeRotationFromEuler(new Euler(a.pitch, a.yaw, a.roll, 'YXZ')).elements, r = [0, 1, 2, 4, 5, 6, 8, 9, 10].map((k) => e[k]); assert.ok(r.every((v, k) => Math.abs(v - pose.r[k]) < 0.006), `${id} at ${t}`); }
+  }
+});
+test('velvet hangs all the way round the flat curtains of the building, and its loose edge gives way without a jump', () => {
+  for (const { wide, folds } of [...LEGS, { wide: 14.8, folds: 39 }]) for (let i = 0; i <= folds * 6; i++) {
+    const old = built((i / (folds * 6) - 0.5) * wide, wide, folds);
+    assert.ok(round(old, 1) > old + 0.04 && round(old, -1) < old - 0.04, `${wide}: ${i}`);
+  }
+  const hung = { velvetEdge: 7.95, velvetEdgeDark: 7.24 }, edges: { key: string; model: string; position: Vec3 }[] = [];
+  curtains({ t: 0, put: (key: string, model: string, position: Vec3) => { if (model in hung) edges.push({ key, model, position }); } } as never, []);
+  assert.equal(edges.length, 6);
+  for (const n of edges) assert.ok(Math.abs(n.position[1] - hung[n.model as keyof typeof hung] - STAGE) < 0.05, `${n.key} does not end on the boards`);
+  const { v, u } = LEGS[0], past = (k: number, n = 1) => stirred(u, v, Array.from({ length: n }, () => stagePoint(u + 0.1, v + k)));
+  assert.deepEqual(stirred(u, v, []), [0, 0]);
+  assert.ok(past(0.5)[1] < -0.1 && past(-0.5)[1] > 0.1, 'it does not give way');
+  for (const n of [1, 6]) for (let k = -2; k < 2; k += 0.05) {
+    const [a, b] = [past(k, n), past(k + 0.05, n)];
+    assert.ok(Math.hypot(...a) <= 0.501 && Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.3, `${n} at ${k}`);
+  }
+});
 test('every act has a finite picture, and every signal and prop a line in SIGNALS.md', () => {
   const list = readFileSync(new URL('../../content/missions/SIGNALS.md', import.meta.url), 'utf8').split('## 08 ·')[1].split('\n## ')[0], named = new Set([...list.matchAll(/^\| ([^ |]+) \|/gm)].map((m) => m[1]));
   const used = new Set((mission.props ?? []).map((p) => p.id));

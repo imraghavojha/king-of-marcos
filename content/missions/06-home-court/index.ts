@@ -332,8 +332,8 @@ export default {
         { id: 'walk', gap: 3, when: (c) => since(c, 'zero') > 5, actions: [lines.walk] },
       ],
       nudge: () => [lines.idleStar],
-      // Whoever has gone for a drink does not keep the others here for ever.
-      done: (c) => { const up = c.players.filter((p) => p.health > 0), there = up.filter((p) => Math.hypot(p.position[0] - areas.star.center[0], p.position[2] - areas.star.center[2]) < 7); if (there.length && since(c, 'there') < 0) c.counters.there = c.tick; return since(c, 'zero') > 4 && there.length > 0 && (there.length === c.players.length || since(c, 'there') > 25); },
+      // Whoever has gone for a drink does not keep the others here for ever. With everybody here it goes on once he has had her in his arms, or after 14 s if he does not come.
+      done: (c) => { const up = c.players.filter((p) => p.health > 0), there = up.filter((p) => Math.hypot(p.position[0] - areas.star.center[0], p.position[2] - areas.star.center[2]) < 7); if (there.length && since(c, 'there') < 0) c.counters.there = c.tick; return since(c, 'zero') > 4 && there.length > 0 && ((there.length === c.players.length && (since(c, 'father/meets') > 8 || since(c, 'there') > 14)) || since(c, 'there') > 25); },
     },
   ],
 } satisfies Mission;

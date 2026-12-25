@@ -6,6 +6,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import rooms  # noqa: E402
+import fronts  # noqa: E402
+import home as rooms_home  # noqa: E402
 import ways  # noqa: E402
 import lot  # noqa: E402
 from block import COR, PITCH, Block, snap  # noqa: E402
@@ -42,6 +44,7 @@ class Home(Block):
 
 
 b = Home(HERE, ring, 4, 2, (NORTH, SOUTH), cuts={-1: (-8.6, -5.6, -2.6, 0.4), 1: (0.2,)})
+b.damage = ((-15.9, -21.5, 7.6, 9.0),)  # where the opening stone hits
 b.rich = {(2, -1, 4), (1, -1, 2)}
 b.open = {(2, -1, 1), (2, -1, 2), (2, -1, 4), (1, -1, 2), (1, -1, 0), (0, -1, 2), (0, -1, 4), (3, -1, 1), (0, 1, 3), (1, 1, 4), (2, 1, 1)}  # (floor, side, flat) whose door stands open
 b.bands = {
@@ -54,10 +57,6 @@ def corridor_things():
         m = M()
         for x in (-23.9, 23.6):
             m.at = b.exit_sign((x, -9.7), s * PITCH + 2.55, 1.5708).at
-        for x, y in ((-12.12, -9.0), (12.12, 9.0)):
-            m.place(x, y, s * PITCH, 0)
-            m.box((-0.05, -0.14, 0.95), (0.05, 0.14, 1.45), "paint#b3262a")
-            m.rod((0, 0, 1.0), (0, 0, 1.38), 0.06, "paint#d83a30", 8)
         b.attach(f"hall things {s}", m, f"e{s}.-1.0")
         m = M()
         lx, ly = -12.0 + 0.09, 0.0
@@ -95,4 +94,4 @@ def carports():
 
 
 b.run(b.shell, b.skirts, b.floors, b.well, b.corridors, b.stairs, b.ramps, b.roof, b.corridor_lamps,
-      lambda: b.furnish(skip={(2, -1, 1), (2, -1, 2), (0, -1, 2)}), lambda: rooms.home(b), lambda: rooms.neighbour(b), corridor_things, lambda: ways.corridors(b), lambda: ways.stair_halls(b), lambda: ways.dress_ways(b), lambda: ways.service_door(b), lambda: ways.laundry(b, rooms.light), carports, lambda: lot.build(b), b.finish)
+      lambda: b.furnish(skip={(2, -1, 1), (2, -1, 2), (0, -1, 2)}), lambda: rooms.home(b), lambda: rooms.neighbour(b), corridor_things, lambda: ways.corridors(b), lambda: ways.stair_halls(b), lambda: ways.dress_ways(b), lambda: fronts.build(b), lambda: rooms_home.front_door(b), lambda: ways.service_door(b), lambda: ways.laundry(b, rooms.light), carports, lambda: lot.build(b), b.finish)

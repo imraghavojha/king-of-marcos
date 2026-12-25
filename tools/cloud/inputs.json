@@ -2,21 +2,21 @@
  "files": {
   "core": {
    "name": "core.tar.zst",
-   "bytes": 250431119,
-   "sha256": "180403332c1af1a22c97a976f1059c7597e3e585522ea7a2a59101bd9f7b13f6",
-   "release": "cloud-inputs-1224-1715"
+   "bytes": 250441635,
+   "sha256": "9d94d92c3ffa2df42ef4a9d973aa6e8d116992d90c9cdc760adac45650e11947",
+   "release": "cloud-inputs-1224-2101"
   },
   "meshes": {
    "name": "meshes.tar.zst",
-   "bytes": 66469473,
-   "sha256": "98751da5bb7e9b1a19d796383882ff907bae42e4dedcf93c86888d2cce101b1b",
-   "release": "cloud-inputs-1224-1715"
+   "bytes": 66687785,
+   "sha256": "096b3c9564574c61c00e481726bc97a6a597c47224775dc07ed7ac1e2673b16d",
+   "release": "cloud-inputs-1224-2101"
   },
   "arba": {
    "name": "arba.tar.zst",
-   "bytes": 43934810,
-   "sha256": "7fa28cde1f91469c3e87383efeb618d65ab7743209eb2a99bf30b740a83f5f4f",
-   "release": "cloud-inputs-1224-1145"
+   "bytes": 45429484,
+   "sha256": "13f6770e2e81f9d5bee92c4b7b69d71c4d3dbf178c9f8c73280c042f4ea04054",
+   "release": "cloud-inputs-1224-2101"
   },
   "models": {
    "name": "models.tar.zst",
@@ -26,9 +26,9 @@
   },
   "audio": {
    "name": "audio.tar.zst",
-   "bytes": 172775964,
-   "sha256": "2f697ecdeb54d5c5a75833aa3b95d353cee66839cf4902dc2289d311c989ccdb",
-   "release": "cloud-inputs-1224-1021"
+   "bytes": 173690287,
+   "sha256": "a3c34144b122c449e869d58def450e3bf32635ec140365ffea8fa7822d5e0054",
+   "release": "cloud-inputs-1224-2101"
   },
   "army": {
    "name": "army.tar.zst",

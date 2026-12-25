@@ -35,7 +35,7 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | home/box | Somebody has emptied the parcel box by the north door. |
 | run/dressed | The car park is full of what people left: cars, cases, bedding. One car stands with its nose in a post, and its horn is stuck from now on, at (3589, -340). |
 | run/groans | The whole wing of building 3 groans, at (3588, -320), 1.5 s before it begins to fall. Everybody turns round at the sound. |
-| dust/wave | The dust of the fallen house reaches them: two seconds inside the cloud, then it thins. |
+| dust/front | The dust of the fallen house reaches them. Only heard: it is drawn by the front of the piece. |
 | run/locked | Somebody has reached the shutter, hammers on it and finds it locked. |
 | lot/shot | A bolt hits the car somebody has been standing beside for four seconds. |
 | lot/pull | A neighbour runs past somebody who stands still, and pulls at their sleeve. |
@@ -496,7 +496,6 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | stadium/cheer | Most of the stand on its feet at once. |
 | stadium/countdown | Ten seconds on the boards. |
 | stadium/salvo | The show, and midnight. |
-| stadium/encore | Somebody is out and the people are with them. |
 | crowd/roar | The players step into the light. |
 | crowd/cheer | One block likes what it saw. |
 | crowd/boo | Bread. |
@@ -719,7 +718,7 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | road/leave | The horses go. |
 | road/up | Up on the road. It is dark and there is wind. |
 | road/town | The first one sees the lights. |
-| road/end | All of them are there. Nine seconds of nothing. |
+| road/end | All of them are there. Nine seconds of nothing. Frees the stadium in the campaign. |
 | lashing0, lashing1 | Those two lashings at its feet, 3.5 s of work each. Active once it stands. |
 | laneA0, laneB0, laneA1, laneB1 | Not things. Where that line begins and ends, for the first and the second one. |
 | love | Not a thing. Its x is how much the crowd likes the players. |

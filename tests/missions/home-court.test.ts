@@ -3,7 +3,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import { problems } from '../../src/sim/population.ts';
-import { startAt } from '../../src/lab/adapter.ts';
+import { guideOf, startAt } from '../../src/lab/adapter.ts';
+import { toWorld } from '../../src/shared/course.ts';
+import { inTheWay, Lens, sight } from '../../tools/lab/view.ts';
 import { PACE } from '../../src/shared/gait.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
@@ -11,7 +13,7 @@ import type { MissionContext } from '../../src/sim/mission.ts';
 import { areas, court, held, inHall, LINE, row, seat, sides, start, table, WALK, type Side } from '../../content/missions/06-home-court/places.ts';
 import { HOLDS, LEANS } from '../../content/missions/06-home-court/army.ts';
 import { boardAt, CLOCK, course, T } from '../../content/missions/06-home-court/board.ts';
-import { BARS, BELT, BOX, HOOP, HORN, LEASH, LINE as THROW, PHONES, SAINT, WALL } from '../../content/missions/06-home-court/life.ts';
+import { BARS, BELT, BOX, FRONT, HOOP, HORN, LEASH, LINE as THROW, PHONES, SAINT, WALL } from '../../content/missions/06-home-court/life.ts';
 import { lines } from '../../content/missions/06-home-court/lines.ts';
 import { Group } from 'three/webgpu';
 import { CORNER, OVERLOOK, POST2 } from '../../content/missions/06-home-court/horn.ts';
@@ -286,6 +288,26 @@ test('the big moment, alone and with four: bridge, board, swing, stand, and ever
     assert.ok(g.world.blocked(x, -35.9, z, 0.3, 1.7), 'nothing lies there');
   }
 });
+test('while the rope goes nobody on the lid looks down at his own feet through the truss', () => {
+  const g = from('board', 4), pictures = [0, 0, 0, 0], shut = [0, 0, 0, 0];
+  drop(g, 'snaps');
+  // Where they end up by themselves (the middle) and where they jump over to. What counts is the whole board, wherever the view is led to.
+  const lens = g.s.players.map(() => new Lens(g.world)), spots = [[0, 0.3], [0.7, 0.7], [-0.7, 0.4], [0, 2.8]];
+  for (let t = 0; t < 180; t++) {
+    const course = g.world.course!, pose = course.poseAt(course.piece('board'), g.s.time), places = spots.map(([x, z]) => toWorld(pose, [x, 1.98, z]));
+    run(g, 1 / 30, { at: places });
+    const s = shown(g), whole = { step: 'snaps', middle: toWorld(pose, [0, 0.9, 0.3]), half: [2.7, 2.1, 3.1] as Vec3, r: pose.r };
+    g.s.players.forEach((p, i) => {
+      // He leaves the mouse alone, so it looks from the height of his head to where the view is led, as in follow() of the camera.
+      const guide = guideOf(g)!, d = guide.at.map((v, k) => v - p.position[k] - (k === 1 ? 1.6 : 0)), pitch = Math.max(-1.15, Math.min(0.6, Math.atan2(d[1], Math.hypot(d[0], d[2]))));
+      const eye = lens[i].step(s, p, [Math.atan2(-d[0], -d[2]), pitch], [], guide), sent: Vec3[] = [];
+      if (t < 60) return;
+      sight(g.world, eye, p, whole, sent);
+      pictures[i]++; if (!sent.length || inTheWay(g.world, s, p, eye, [], sent, 'board').blocked) shut[i]++;
+    });
+  }
+  assert.ok(shut.every((n, i) => n < 0.05 * pictures[i]), `${shut} of ${pictures} pictures`);
+});
 test('eighty men come in under it, stare, and run apart as it falls; the last who push in are too late', () => {
   const g = from('board'), men = () => soldiers(g, (name) => /^(flood|pushers)/.test(name)), court_ = () => soldiers(g, (name, at) => { const p = inHall(at); return name.startsWith('flood') && Math.abs(p[0]) < 11.5 && Math.abs(p[2]) < 13 && p[1] < 1; }).length;
   drop(g, 'snaps');
@@ -419,10 +441,31 @@ test('a crew of four: other doors and other men, and never more health', () => {
 test('out by the front: everybody on the star, or everybody but one who has all the time in the world', () => {
   const g = from('star');
   assert.ok(!said(run(g, 20, { at: UP }), 'complete'), 'it ends without them');
-  assert.ok(said(run(g, 6, { at: STAR, until: (e) => said(e, 'complete') }), 'complete'));
+  // At most fourteen seconds longer, for the father.
+  assert.ok(said(run(g, 15, { at: STAR, until: (e) => said(e, 'complete') }), 'complete'));
   const two = from('star', 2), events = run(two, 24, { at: [STAR, UP] });
   assert.ok(!said(events, 'complete'));
   assert.ok(said(run(two, 12, { at: [STAR, UP], until: (e) => said(e, 'complete') }), 'complete'), 'one of them can lock up the others');
+});
+
+test('under the star he has her in his arms before it ends, and without him nobody waits longer than fourteen seconds', () => {
+  // As in a real game: he has gone round to the front while it was night in there, and she is a few steps behind them.
+  const g = from('star'), k = g.s.counters, away = () => { const [x, , z] = ctx(g).person('student')!.position; return Math.hypot(x - STAR[0], z - STAR[2]); };
+  ctx(g).person('father')!.position = [...FRONT];
+  for (let i = 0; i < 90 && away() > 11.5; i++) run(g, 0.5, { at: AWAY });
+  assert.ok(away() < 12 && k['father/meets'] === undefined, `she is ${away()} m away`);
+  const events = run(g, 60, { at: STAR, until: (e) => said(e, 'complete') });
+  assert.ok(said(events, 'father/meets') && said(events, 'complete'), 'they do not meet');
+  const [arms, there] = [k['father/meets'], k.there].map((t) => (ctx(g).tick - t) / 30);
+  assert.ok(arms > 8 && there <= 14.2, `${arms} s after they meet, ${there} s after the first one is there`);
+  for (const how of ['dead', 'nowhere'] as const) {
+    const h = from('star');
+    if (how === 'dead') ctx(h).person('father')!.health = 0;
+    else h.s.people = h.s.people.filter((p) => p.id !== 'father');
+    const e = run(h, 60, { at: STAR, until: (e) => said(e, 'complete') });
+    assert.ok(said(e, 'complete') && !said(e, 'father/meets'), how);
+    assert.ok(ctx(h).tick - h.s.counters.there < 14.2 * 30, `${how}: ${(ctx(h).tick - h.s.counters.there) / 30} s`);
+  }
 });
 
 test('a saved game goes on where it was, in the middle of every act and of the fall', () => {

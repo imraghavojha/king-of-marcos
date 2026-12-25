@@ -6,7 +6,7 @@ import { LANDED } from '../../../../content/missions/16-first-day/breach.ts';
 import { crossingHorse } from '../crossing.ts';
 import { boss } from '../lines.ts';
 import type { Pose } from '../people.ts';
-import { clamp, face, mix, type Frame, type Score } from '../score.ts';
+import { clamp, face, mix, shift, type Frame, type Score } from '../score.ts';
 import { life } from './16-life.ts';
 
 // It lives here and not beside its picture in host-lamps.ts: that file loads the burning tower, and no test can load the pictures of that.
@@ -36,8 +36,8 @@ function friends(f: Frame, saved: FirstDay['homecoming']) {
     const t = far ? clamp((gone - k * 0.35) / (far / 3.4)) : 1, at = mix(from, to, t), shot = f.recent('friend/' + one.id, 0.09), white = f.is('breach') && f.has('light/runs') && !f.has('wall/blown') ? f.s.objective?.target : undefined, east = face(at, areas.stockade.center) + Math.sin(k * 2.3) * 0.22;
     // The two on the walk beside him have seen it first: an arm out, and they shout.
     const points = !!white && (one.id === 'forward' || one.id === 'player1') && f.age('light/runs') > 0.25 + k * 0.06;
-    // On the heap they are down behind its edge until the tower lies there. They shoot from the knee, and every few seconds one of them loads.
-    const crouches = heap && t === 1 && !f.has('breach/look'), loads = crouches && !shot && (f.t + k * 2.7) % 8.1 < 2.1;
+    // On the heap they are down behind its edge until the tower lies there. Whoever has a player right beside him stays down: he would stand before the lens. They shoot from the knee, and every few seconds one of them loads.
+    const crouches = heap && t === 1 && (!f.has('breach/look') || f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 2.6)), loads = crouches && !shot && (f.t + k * 2.7) % 8.1 < 2.1;
     const low = crouches || (f.recent('quad/rise', 14) && !f.recent('quad/rise', 4)), yaw = t < 1 ? face(from, to) : white ? face(at, white) : east;
     f.actor('friend/' + one.id, one.role, at, t < 1 ? 'run' : points ? 'point' : loads ? 'tend' : low ? 'hide' : !fighting && one.id === 'cook' ? 'work' : 'wait', yaw, { ground: true });
     if (points) continue;
@@ -87,14 +87,23 @@ function ours(f: Frame) {
       const x = Math.min(mean - 1 - row * 1.05, -347 + came * 6.2 - (k % 3) * 0.7), z = 42.8 + lane * 1.05 + 0.3 * Math.sin(k * 4.7) + sway;
       at = [x, -5.4, z];
       if (all.some((p) => Math.hypot(p.position[0] - x, p.position[2] - z) < 0.7)) at[0] -= 0.7;
-      // Whoever hangs there has the lens right behind him, and nobody stands in it.
-      if (f.has('breach/hand')) for (const p of all) { const side = at[2] - p.position[2]; if (Math.abs(side) < 1.3 && at[0] < p.position[0]) at[2] = p.position[2] + (side < 0 ? -1.3 : 1.3); }
+      // The lens hangs behind him, wherever he looks, a little to the right. Nobody stands in between. Where they hang beside each other nobody can step
+      // aside without being in the way of the next one: there they go back, behind the lens.
+      const hang = f.has('breach/hand'), free = hang ? 1.6 : 1.2;
+      for (const p of all) {
+        const bx = Math.sin(p.yaw), bz = Math.cos(p.yaw), dx = at[0] - p.position[0] - 0.25 * bz, dz = at[2] - p.position[2] + 0.25 * bx, along = dx * bx + dz * bz, side = dx * bz - dz * bx;
+        if (along < 0 || along > 5 || Math.abs(side) >= free) continue;
+        const out = (side < 0 ? -free : free) - side;
+        if (hang) { at[0] += 5 * bx; at[2] += 5 * bz; } else { at[0] += out * bz; at[2] -= out * bx; }
+      }
     }
     f.actor('ours/' + k, role, at, pose, yaw, { ground: true });
   }
   // What they have brought so far. It lies at the foot of the heap, more of it every few seconds.
   if (up >= 0) for (let k = 0; k < Math.min(9, 2 + Math.floor(up / 5)); k++) f.put('heap/laid' + k, 'flourSack', [CREST.west - 0.34 - (k % 2) * 0.1, -7.2 + Math.floor(k / 6) * 0.2, 38.9 + (k % 6) * 1.7 + Math.floor(k / 6) * 0.8], { yaw: 1.57 + 0.3 * Math.sin(k * 5), ground: k < 6 });
 }
+/** Where the work lamps hang: on Derrick's north wall and on Evans, across the yard. */
+const WORK: Vec3[] = [[-329.2, 1.6, 39.02], [-324.5, 1.6, 53.52]];
 /** Cold light for a moment that would otherwise be nothing but fire: the white one they carry, our own lamps, and a grey morning behind the dust. */
 function breach(f: Frame) {
   if (!f.is('breach')) return;
@@ -107,8 +116,15 @@ function breach(f: Frame) {
   const blown = f.age('wall/blown');
   if (blown >= 0 && blown < 0.5) f.light('far/blown', [-314.5, -4, 43], 16000 * (1 - blown / 0.5) ** 2, 60, 0xf4f6ff);
   if (blown >= 0) {
-    // The two work lamps by Derrick's door: behind his back, so that whoever stands in the gap has a face.
-    for (const [i, z] of [39, 48].entries()) f.light('far/work' + i, [-331.5, -1.6, z], 1500, 26, 0xd6e4ff);
+    // Two work lamps, high up on the houses left and right of the yard, both on the crest: over the heads of whoever is in the yard, on the backs of
+    // whoever stands on the heap, and in the faces of those who come up. The fire is to the south, so each side has its own colour.
+    for (const [i, at] of WORK.entries()) {
+      const aim: Vec3 = [CREST.at[0] - 0.7, CREST.top + 0.9, 42.2], to = aim.map((v, k) => v - at[k]) as Vec3, far = Math.hypot(...to), dir = to.map((v) => v / far) as Vec3;
+      f.put('far/workHead' + i, 'workLampHead', at, { yaw: face(at, aim) });
+      f.put('far/work' + i, 'light', shift(mix(at, aim, 0.3 / far), 0, 0.12), { cd: 2600, radius: 36, color: 0xd6e4ff, dir, angle: 0.62 });
+    }
+    // And the one by Derrick's door, behind the back of whoever is in the yard.
+    f.light('far/door', [-331.5, -1.6, 48], 1500, 26, 0xd6e4ff);
     const grey = f.has('breach/turns') ? clamp(f.age('breach/turns') / 9) : 0;
     f.light('far/grey', [-301, 5, 44], 1500 + 4400 * grey, 46, 0xc3d0e2);
   }

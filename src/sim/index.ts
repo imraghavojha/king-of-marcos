@@ -33,6 +33,8 @@ import { armyTick } from './army.ts';
 import { stable } from './horse.ts';
 import { leaveLanes, takeLanes } from './lanes.ts';
 import { leaveRanks, takeRanks } from './ranks.ts';
+import { leaveGlances, takeGlances } from './glance.ts';
+import { leaveShock, takeShock } from './shock.ts';
 import { brushed, maimedList, tellBodies } from './body.ts';
 import { meetCars } from './cars.ts';
 import './groups/index.ts';
@@ -441,6 +443,8 @@ export class Game implements Sim {
       });
       stayAboard(this);
     }
+    leaveGlances(this);
+    leaveShock(this);
     leaveRanks(this);
     leaveLanes(this);
     waterTick(this);
@@ -466,10 +470,12 @@ export class Game implements Sim {
     else if (s.openingHold) s.since = s.time;
     takeLanes(this);
     takeRanks(this);
+    takeShock(this);
     stable(this);
     if (this.mission.acts) pastimes(this);
     // Whoever has knelt gets up again, also where the mission forgets to ask. A second call in the same tick costs nothing.
     if ((s as { gestures?: unknown }).gestures) gestures(this);
+    takeGlances(this);
     if (s.vehicles.length) {
       meetCars(this);
       brushed(this);
