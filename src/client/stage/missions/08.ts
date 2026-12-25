@@ -3,6 +3,7 @@ import { STAGE, SWING, across, stagePoint, swingAt, swingHeight } from '../../..
 import { LASTS, beamAt, chargeAt, waveAt } from '../../../../content/missions/08-command-performance/scenes.ts';
 import { HANDS, TABLE, scenes } from '../../../../content/missions/08-command-performance/life.ts';
 import { RACKS } from '../../../../content/missions/08-command-performance/wardrobe.ts';
+import { painted } from './08-boards.ts';
 import { curtains, stirred } from './08-velvet.ts';
 import { GATE } from '../../../../content/missions/08-command-performance/sets.ts';
 import { boss } from '../lines.ts';
@@ -80,6 +81,7 @@ function theStage(f: Frame, yaw: number) {
   f.put('readerStand', 'lecternStand', 'lectern', { yaw });
   f.put('script', 'paper', stagePoint(0, 0.49, 1.135), { yaw, pitch: -1.23 });
   curtains(f, bodies(f));
+  painted(f);
   if (playing) {
     const lead = f.s.people?.find((p) => p.id.startsWith('cast') && p.mode === 'wait')?.position;
     if (lead) { f.light('cast', f.at(lead, 0, 2.7), 1000, 5.5, 0xfff0d8); f.light('castFloor', f.at(lead, 0, 0.9), 220, 3, 0xffe2b8); }

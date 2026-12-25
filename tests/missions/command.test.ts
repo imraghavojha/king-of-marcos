@@ -20,6 +20,11 @@ import definition from '../../content/missions/08-command-performance/index.ts';
 import { common } from '../../src/client/stage/common.ts';
 import { performance } from '../../src/client/stage/missions/08.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
+import { DRAWN, angles, boards } from '../../src/client/stage/missions/08-boards.ts';
+import { Make } from '../../src/client/stage/things/make.ts';
+import { Course } from '../../src/shared/course.ts';
+import { GATE, course } from '../../content/missions/08-command-performance/sets.ts';
+import { Euler, Matrix4 } from 'three/webgpu';
 import { LEGS, built, curtains, round, stirred } from '../../src/client/stage/missions/08-velvet.ts';
 import { Button, type InputFrame, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 
@@ -699,6 +704,29 @@ test('what the army broke out for its boats are railings: nothing falls into the
   assert.equal(house.length, 60);
   step(300);
   for (const [k, i] of house.entries()) assert.ok(a.hp[i] === a.max[i] && v.pose[i] === poses.indexOf('spectate') && Math.hypot(v.x[i] - at[k][0], v.z[i] - at[k][1]) < 0.6, `man ${k}`);
+});
+test('the painted boards: each stands where its boxes are, none is solid without a picture, and the window is where one has to stand', () => {
+  const c = new Course(course), box = (n: keyof typeof boards) => { const m = new Make(); boards[n].draw(m); const p = m.out.position; return { m, low: [0, 1, 2].map((k) => p.reduce((a, v, i) => (i % 3 === k ? Math.min(a, v) : a), 99)), high: [0, 1, 2].map((k) => p.reduce((a, v, i) => (i % 3 === k ? Math.max(a, v) : a), -99)) }; };
+  assert.deepEqual(course.pieces!.filter((p) => p.blocks.some((b) => b.look === 'none')).map((p) => p.id).sort(), Object.keys(DRAWN).sort());
+  const seen = new Map(Object.keys(boards).map((n) => [n, box(n as keyof typeof boards)]));
+  for (const [id, model] of Object.entries(DRAWN)) {
+    const { blocks } = course.pieces![c.piece(id)], { low, high } = seen.get(model)!;
+    for (const k of [0, 1]) {
+      const a = Math.min(...blocks.map((b) => b.at[k] - b.half[k])), z = Math.max(...blocks.map((b) => b.at[k] + b.half[k]));
+      // His crown is on the face that hangs in front of him, `paperKing`.
+      assert.ok(Math.abs(low[k] - a) < 0.17 && Math.abs(high[k] - z) < (id === 'king' && k ? 0.62 : 0.17), `${id}: ${[low[k], a, high[k], z]}`);
+    }
+  }
+  // Nothing of it reaches into the window, and it is as wide as the hole in the boxes.
+  const { m: gate } = seen.get('setGate')!, p = gate.out.position, x = GATE.wide - 0.06, mid = (GATE.low + GATE.high) / 2;
+  const covers = (u: number, h: number) => { const { index: q } = gate.out; for (let i = 0; i < q.length; i += 3) { const t = [0, 1, 2].map((k) => [p[q[i + k] * 3], p[q[i + k] * 3 + 1]]), s = t.map((a, k) => { const b = t[(k + 1) % 3]; return (b[0] - a[0]) * (h - a[1]) - (b[1] - a[1]) * (u - a[0]); }); if (s.every((v) => v > 0) || s.every((v) => v < 0)) return true; } return false; };
+  for (const [u, h] of [[0, mid], [x, mid], [-x, mid], [0, GATE.low + 0.08], [0, GATE.high - 0.08], [x, GATE.high - 0.08]]) assert.ok(!covers(u, h), `${u} ${h}`);
+  for (const [u, h] of [[GATE.wide + 0.1, mid], [0, GATE.low - 0.2], [0, GATE.high + 0.2], [-2, mid]]) assert.ok(covers(u, h), `${u} ${h}`);
+  // The three angles are the pose, also when it falls flat.
+  for (const id of Object.keys(DRAWN)) {
+    const i = c.piece(id); c.state.starts[i] = 1;
+    for (let t = 1; t < 420; t += 7) { const pose = c.poseAt(i, t), a = angles(pose), e = new Matrix4().makeRotationFromEuler(new Euler(a.pitch, a.yaw, a.roll, 'YXZ')).elements, r = [0, 1, 2, 4, 5, 6, 8, 9, 10].map((k) => e[k]); assert.ok(r.every((v, k) => Math.abs(v - pose.r[k]) < 0.006), `${id} at ${t}`); }
+  }
 });
 test('the first two rows do something else than sit there, change it only while nobody looks, and run like everybody', () => {
   const { g, s, step } = evening('play'), a = g.s.army, v = a.view as Gestured & typeof a.view, watch = poses.indexOf('spectate');
