@@ -19,14 +19,14 @@ export class Sum {
 /** The same numbers every time, 0 to 1. */
 const dice = (seed: number) => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
 /** Somebody who presses keys and holds them for a while: bends, brakes, reverse, handbrake, and half ways of a stick. */
-export function hand(seed: number) {
+export function hand(seed: number, calm = false) {
   const r = dice(seed), f: InputFrame = { seq: 0, moveX: 0, moveY: 1, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 };
   let left = 40;
   return () => {
     f.seq++;
     if (left-- <= 0) {
       left = 6 + Math.floor(r() * 50); const a = r(), b = r();
-      f.moveX = a < 0.3 ? 0 : a < 0.55 ? 1 : a < 0.8 ? -1 : r() * 2 - 1; f.moveY = b < 0.62 ? 1 : b < 0.72 ? 0 : b < 0.88 ? -1 : r() * 2 - 1; f.buttons = r() < 0.18 ? B.crouch : 0;
+      f.moveX = a < 0.3 ? 0 : a < 0.55 ? 1 : a < 0.8 ? -1 : r() * 2 - 1; f.moveY = b < 0.62 ? 1 : b < 0.72 ? 0 : b < 0.88 ? -1 : r() * 2 - 1; f.buttons = r() < 0.18 && !calm ? B.crouch : 0;
     }
     return { ...f };
   };
@@ -43,8 +43,8 @@ function country(): VehicleWorld {
   };
   return W;
 }
-export function drives(kind: VehicleId, where: 'plain' | 'country', steps = 1800): string {
-  const sum = new Sum(), next = hand(ALL.indexOf(kind) * 7 + (where === 'plain' ? 1 : 2));
+export function drives(kind: VehicleId, where: 'plain' | 'country', calm = false, steps = 1800): string {
+  const sum = new Sum(), next = hand(ALL.indexOf(kind) * 7 + (where === 'plain' ? 1 : 2), calm);
   if (where === 'plain') { let v = fresh(kind); for (let t = 0; t < steps; t++) { v = stepVehicle(v, t % 397 === 396 ? null : next()); sum.car(v); } return sum.text; }
   const W = country(), v: DrivingState = { ...fresh(kind), yaw: 0, speed: 0 };
   for (let t = 0; t < steps; t++) {
@@ -67,5 +67,5 @@ export function hosts(kind: VehicleId, alone = false, seconds = 40): string {
   }
   return sum.text;
 }
-export const record = () => Object.fromEntries(ALL.map((k) => [k, [drives(k, 'plain'), drives(k, 'country'), hosts(k), hosts(k, true)]]));
+export const record = () => Object.fromEntries(ALL.map((k) => [k, [drives(k, 'plain'), drives(k, 'country'), hosts(k), hosts(k, true), drives(k, 'plain', true), drives(k, 'country', true)]]));
 if (process.argv[1]?.endsWith('record.ts')) { cars.on = false; for (const [k, all] of Object.entries(record())) console.log(`  ${k}: ['${all.join("', '")}'],`); }

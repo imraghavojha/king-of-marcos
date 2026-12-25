@@ -122,8 +122,8 @@ function aboard(v: DrivingState, course: NonNullable<MovementWorld['course']>) {
   p[2] += fx * slide;
 }
 
-/** What a car that nobody drives scrapes off in a step, pushed sideways, metres per second: eight tenths of a g. */
-const SCRAPES = 0.27;
+/** From so many metres per second sideways on tyres slide and no longer hold, and what they then take off it in a step: one and a half g. */
+const LOOSE = 4, RUBS = 0.5, SCRAPES = 0.27;
 const met = { x: 0, z: 0, deep: 0, at: 0 };
 /** How deep a car standing at x, z is in the other one, and which way out: three circles along it against the box of the other. */
 function meets(v: DrivingState, x: number, z: number, dx: number, dz: number, o: VehicleState) {
@@ -209,8 +209,10 @@ export function integrateVehicle<T extends DrivingState>(
   // lateral speed slowly under handbrake and quickly when grip returns.
   const turn = v.yaw - oldYaw;
   v.slip = (v.slip ?? 0) * Math.cos(turn) + v.speed * Math.sin(turn);
+  // Tyres that have let go rub off so much and no more. Only the handbrake or a blow gets a car there, no bend does.
   // A car that nobody drives scrapes along in front of whoever pushes it.
   if (road && !f && !v.occupants.length && Math.abs(v.slip) > 0.85) v.slip -= Math.sign(v.slip) * SCRAPES;
+  else if (road && !drift && Math.abs(v.slip) > LOOSE) v.slip -= Math.sign(v.slip) * RUBS;
   else v.slip *= drift ? 0.963 : boat ? 0.83 : 0.68;
   let vx = dx * v.speed - dz * v.slip,
     vz = dz * v.speed + dx * v.slip,
