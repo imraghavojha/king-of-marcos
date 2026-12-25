@@ -1850,6 +1850,12 @@ What happens on a car is heard from inside it: close, dull, through the roof. Wh
 | guest/falls | He goes down, she is on her feet, with the cooler. |
 | guest/back | She sits down again and knocks twice on the cab. |
 | lift/horn | A car horn around the corner: somebody has left you one. |
+| garage/in | The truck comes in under the concrete, tyres on a smooth floor. |
+| garage/shouts | A man on the parapet beside the ramp shouts, about a second before he jumps onto the bed. |
+| garage/leap | The last ramp. The gears, then nothing but the engine. |
+| garage/lip | The edge of the top deck: the rail breaks, and it is quiet for a second. |
+| garage/lands | The truck hits the ground and slides. For a moment the rest of the world is lower. |
+| garage/over | It stands. The metal ticks, behind it the corner of the house comes down. |
 | wagon/breaks | You go through a wagon. Boards, hay, a wheel that rolls on by itself. |
 | wagon/<n>/gone | That wagon is firewood now. No sound of its own. |
 | wall/drum | From beyond the wagons a slow drum. They have seen you. |
