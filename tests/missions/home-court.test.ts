@@ -10,7 +10,7 @@ import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/share
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { areas, court, held, inHall, LINE, row, seat, sides, start, table, WALK, type Side } from '../../content/missions/06-home-court/places.ts';
 import { HOLDS, LEANS } from '../../content/missions/06-home-court/army.ts';
-import { boardAt, CLOCK, T } from '../../content/missions/06-home-court/board.ts';
+import { boardAt, CLOCK, course, T } from '../../content/missions/06-home-court/board.ts';
 import { BARS, BELT, BOX, HOOP, HORN, LEASH, LINE as THROW, PHONES, SAINT, WALL } from '../../content/missions/06-home-court/life.ts';
 import { lines } from '../../content/missions/06-home-court/lines.ts';
 import { Group } from 'three/webgpu';
@@ -73,6 +73,14 @@ function drop(g: Game, step = 'over', places: How['at'] = BRIDGE) {
   return events;
 }
 
+test('under the roof nothing is drawn across his chest: rails to the hip, and above them only what holds him in', () => {
+  for (const [id, floor] of [['span', 0], ['wayWest', 0], ['wayEast', 0], ['board', 1.98]] as const) {
+    const bars = course.pieces!.find((p) => p.id === id)!.blocks.filter((b) => b.half.filter((h) => h <= 0.07).length > 1 && b.half[1] < 0.07);
+    const high = (all: typeof bars) => Math.max(...all.map((b) => b.at[1] - floor));
+    assert.ok(high(bars) > 2, `${id}: one climbs out over it`);
+    assert.ok(high(bars.filter((b) => b.look !== 'none')) < 1.2, `${id}: a bar runs across the picture`);
+  }
+});
 test('everybody has a place to stand', () => assert.deepEqual(problems(begin()), []));
 
 test('four ways in, and nobody has to shoot for any of them', () => {
