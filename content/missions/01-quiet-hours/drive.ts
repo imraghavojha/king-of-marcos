@@ -1,5 +1,6 @@
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { launch } from '../../../src/sim/combat.ts';
+import { enter } from '../../../src/sim/vehicles.ts';
 import { anim, type Car } from '../../../src/sim/state.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
@@ -32,16 +33,21 @@ const lead = (c: C): Car | undefined =>
   host(c)
     .s.vehicles.filter((v) => v.occupants.length && v.health > 0)
     .sort((a, b) => along(b.position, reached(c)).s - along(a.position, reached(c)).s)[0];
+/** Beside the driver's door. */
+const doorOf = (car: Car): Vec3 => [car.position[0] - Math.cos(car.yaw) * 1.9, car.position[1], car.position[2] + Math.sin(car.yaw) * 1.9];
 /** Where the way goes on. By River Road as well, for whoever leaves by the back gate. */
 export function onward(c: C): Vec3 {
   const car = lead(c),
     truck = c.vehicle('truck'),
     p = car?.position ?? c.players.find((q) => q.health > 0)?.position;
   if (!p) return on(1e4).at;
+  const door = () => doorOf(truck!);
+  // It goes nowhere without them.
+  if (waits(c)) return door();
   // It runs, and nobody sits in it. That is the way: to the driver's door, not onto the roof. Whoever has stood beside it
   // for twenty seconds does not want it, and is shown the road.
   if (!car && truck && truck.health > 0 && far(p, truck.position) < 70 && (c.counters['drive/beside it'] ?? 0) < 600)
-    return [truck.position[0] - Math.cos(truck.yaw) * 1.9, truck.position[1], truck.position[2] + Math.sin(truck.yaw) * 1.9];
+    return door();
   const here = along(p, reached(c));
   if (here.off > 45 && reached(c) < 208 && (p[2] > -235 || p[0] > 3645)) return ahead(p, c.counters.leg ?? leg(p));
   // Shorter round the corner of building 4, or people cut it.
@@ -54,11 +60,79 @@ function threatened(c: C, at: Vec3) {
   for (let i = 0; i < v.count; i++) if (army.hp[i] > 0 && !v.pose[i] && far(at, [v.x[i], 0, v.z[i]]) < 25) return true;
   return false;
 }
+// ---- The truck and a crew. Alone nothing of this happens. ----
+const crew = (c: C) => c.players.length > 1;
+const inLot = (car: Car) => far(car.position, truckAt) < 30;
+/**
+ * Before the engine runs. Its doors stay shut: whoever sat down in it, waiting, drew every blow meant for him into the truck, twice as hard,
+ * and in two of four games it was a wreck before anybody had the cables. It can burn while they fight for it, and be saved, but not be lost.
+ */
+export function shut(c: C, least: number) {
+  const truck = c.vehicle('truck');
+  if (!truck || !crew(c)) return;
+  if (!truck.occupants.length) truck.held = 0;
+  truck.health = Math.max(truck.health, least);
+}
+/** Seconds it waits at most until all of them sit in it. After that nobody can hold the others up. */
+const WAITS = 60;
+/** It stands in the lot with the engine running, and somebody is not in it yet. */
+export const waits = (c: C) => {
+  const truck = c.vehicle('truck');
+  return crew(c) && !!truck && inLot(truck) && c.counters['drive/goes'] === undefined;
+};
+/** One of four once drove off with the other three in a fight forty metres away, and they walked twelve hundred. */
+function board(c: C) {
+  const truck = c.vehicle('truck');
+  if (!truck || !crew(c)) return;
+  delete truck.held;
+  const { counters } = c;
+  if (waits(c)) {
+    // The bonnet is shut and nobody hits it any more: with what the lot has left of it, it would not have come to the 7-Eleven.
+    truck.health = Math.min(540, Math.max(truck.health, 300) + 4);
+    const game = host(c),
+      late = c.elapsed > WAITS,
+      hand = (p: C['players'][number], reach: number) => p.vehicle === null && p.health > 0 && far(p.position, truck.position) < reach;
+    if (truck.occupants.length && c.elapsed > 3 && c.players.some((p) => p.vehicle === null) && mark(c, 'drive/calls')) c.act(lines.getIn);
+    // One sits in it and the others are beside it: they pull them in, and nobody has to find the key at the same moment.
+    // When the minute is over, whoever is near enough to jump comes along as well. If it stands empty then, it goes with the first who sits down:
+    // once it was free at the sixtieth second, and one drove off a moment later past three who stood at its doors.
+    if (truck.occupants.length && (late || c.players.every((p) => p.vehicle !== null || hand(p, 9)))) {
+      for (const p of c.players)
+        if (hand(p, late ? 14 : 9)) {
+          p.position = doorOf(truck);
+          enter(game, p);
+        }
+      mark(c, 'drive/goes');
+    } else if (c.elapsed > WAITS + 30) mark(c, 'drive/goes');
+    scare(c, truck.position);
+  } else if (counters['drive/health'] > truck.health && truck.health > 0) {
+    // A blow meant for somebody in a car goes into the car, twice as hard (hurt in src/sim/combat.ts), and four in it are four who are struck at.
+    // Where it stands they reach all of them: there it is never more than the blow itself.
+    const share = [1, 1, 0.65, 0.5, 0.4][Math.min(4, c.players.length)];
+    truck.health = counters['drive/health'] - (counters['drive/health'] - truck.health) * (Math.abs(truck.speed) < 1 ? Math.min(0.5, share) : share);
+  }
+  counters['drive/health'] = truck.health;
+  // Whatever else runs in the lot waits as well. One wheel is enough to lose the others.
+  truck.throttleLocked = waits(c);
+  const other = c.vehicle('left0');
+  if (other && waits(c)) other.held = 0;
+  else if (other) delete other.held;
+}
+/** No horse has ever heard a V8 without a muffler, and no pilgrim either. Whoever is near it runs, and whoever keeps one of them from coming, until they are gone. */
+function scare(c: C, at: Vec3) {
+  if (c.tick % 30) return;
+  const { army } = host(c).s,
+    v = army.view,
+    near = new Set<string>(),
+    close = (i: number) => far(at, [v.x[i], 0, v.z[i]]) < 45 || c.players.some((p) => far(p.position, [v.x[i], 0, v.z[i]]) < 25);
+  for (let i = 0; i < v.count; i++) if (army.hp[i] > 0 && close(i)) near.add(army.groups[army.group[i]]);
+  for (const group of near) if (group) c.act({ group, pose: 'flee' });
+}
 /** Counts how far they have come. Never less than before. */
 function measure(c: C) {
   const truck = c.vehicle('truck');
   // Not while they are fighting for it.
-  if (truck && !lead(c) && c.near(truck.position, 6) && !threatened(c, truck.position)) c.counters['drive/beside it'] = (c.counters['drive/beside it'] ?? 0) + 1;
+  if (truck && !lead(c) && !waits(c) && c.near(truck.position, 6) && !threatened(c, truck.position)) c.counters['drive/beside it'] = (c.counters['drive/beside it'] ?? 0) + 1;
   for (const p of c.players) {
     if (p.health <= 0) continue;
     // People on foot count once nobody can be waiting for them in the truck.
@@ -205,10 +279,11 @@ function arrows(c: C) {
 /** Every tick of the drive. */
 export function drive(c: C) {
   measure(c);
+  board(c);
   // As in the act before: it is not lost while they still fight for it in the lot. Four men once broke it in nine seconds beside
   // the man it was meant for, and he had twelve hundred metres to walk.
   const truck = c.vehicle('truck');
-  if (truck && truck.health > 0 && far(truck.position, truckAt) < 30) truck.health = Math.max(truck.health, 150);
+  if (truck && (truck.health > 0 || crew(c)) && inLot(truck)) truck.health = Math.max(truck.health, 150);
   if (mark(c, 'drive/set')) {
     // On its side since the night. It stands where one passes it, not where one drives.
     const { at, yaw } = on(S.patrol, 5.4),

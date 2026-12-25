@@ -100,6 +100,8 @@ Thirteen sights in 1.4 km, a hundred metres apart, listed at the top of `drive.t
 
 `out` in places.ts is the way, `on(s, side)` a place on it, `along(p)` how far somebody is. `drive/s` only grows. While the truck runs and nobody sits in it, the beacon is the truck. Whoever leaves by the back gate follows the old way (`road`, `leg`) until it meets this one, and misses the first three sights.
 
+**With two to four players** (`shut`, `waits`, `board` in `drive.ts`; alone none of it happens). Before the engine runs the doors stay shut and the truck cannot be lost: whoever sat in it, waiting, drew every blow into it, twice as hard. Once it runs it is repaired, stands still with every other car in the lot, and the marker stays on its door until all of them are in, 60 s at most. When one sits in it and the others stand within 9 m, they are pulled in together; when the minute is over, whoever is within 14 m. If it is empty at that moment, that happens with the first who sits down. Whoever fights near it runs from the engine.
+
 The host is 1,740 men in nine blocks, front rank first. After a long game with four players about 1,000 of the 3,000 slots are taken, so do not add more.
 
 ## Still poorer than the models

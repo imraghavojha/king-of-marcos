@@ -262,3 +262,55 @@ test('whatever lies about for the errand can be taken', { skip: built ? false : 
   }));
   assert.deepEqual(under.map((q) => `${q.reward} ${q.position.map((n) => n.toFixed(1))}`), []);
 });
+
+// In three of four games one drove off with three still in a fight, or the truck was a wreck before they had the cables.
+test('a crew gets its truck: nobody sits in it before it runs, nobody breaks it, and it waits for all of them, but not for ever', { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
+  const { Session } = await import('../../src/lab/session.ts'), { levelFor } = await import('../../tools/lab/level.ts'), { enter } = await import('../../src/sim/vehicles.ts'), level = await levelFor(M.id);
+  const game = (act: string, crew: number) => {
+    const s = new Session({ mission: M.id, seed: 1, act, players: ['raghav', 'aadin', 'raghav', 'aadin'].slice(0, crew).map((character, id) => ({ id, character, name: '' })) } as never, level()), g = s.game, truck = g.s.vehicles.find((v) => v.tag === 'truck')!;
+    // They cannot be hurt here and stay where they are put.
+    const stay = (i: number, away: number) => { const p = g.s.players[i]; if (p.vehicle === null) p.position = [truck.position[0] - away, truck.position[1], truck.position[2] + 1]; p.health = 100; };
+    const run = (seconds: number, each: () => void) => { for (let t = 0; t < seconds * 30; t++) { each(); s.step([]); } };
+    return { g, truck, stay, run };
+  };
+  for (const act of ['armed', 'truck']) {
+    const { g, truck, stay, run } = game(act, 4);
+    run(1, () => stay(0, 2.4));
+    assert.equal(enter(g, g.s.players[0], false), false, `${act}: the doors are open`);
+    truck.health = 0;
+    run(0.2, () => stay(0, 2.4));
+    assert.ok(truck.health >= 300, `${act}: broken, ${truck.health}`);
+  }
+  // Alone everything is as it was.
+  { const { g, stay, run } = game('armed', 1); run(1, () => stay(0, 2.4)); assert.equal(enter(g, g.s.players[0], false), true); }
+  const { g, truck, stay, run } = game('drive', 4), all = (away: number) => () => [0, 1, 2, 3].forEach((i) => stay(i, i ? away : 2.4));
+  run(1, all(40));
+  assert.ok(enter(g, g.s.players[0]), 'it runs, and he cannot get in');
+  truck.health = 0;
+  run(5, all(40));
+  assert.ok(truck.throttleLocked && truck.health >= 440, `it does not wait, or it is a wreck: ${truck.health}`);
+  assert.ok(Math.hypot(g.s.objective!.target![0] - truck.position[0], g.s.objective!.target![2] - truck.position[2]) < 3, 'the others are not shown the truck');
+  // A wreck puts out whoever sat in it, and it runs again.
+  enter(g, g.s.players[0]);
+  // Two at the doors and one still on his way: it stands. All of them there: they are pulled in, and it goes.
+  run(1, () => [0, 1, 2, 3].forEach((i) => stay(i, i === 3 ? 20 : 2.4)));
+  assert.ok(truck.throttleLocked, 'it leaves one of them behind');
+  run(0.2, all(2.4));
+  assert.deepEqual(g.s.players.map((p) => p.vehicle), [truck.id, truck.id, truck.id, truck.id], 'not all of them sit in it');
+  assert.ok(!truck.throttleLocked, 'all sit in it, and it stands');
+  // Somebody who never comes holds up nobody for more than a minute.
+  const late = game('drive', 2);
+  late.run(1, () => { late.stay(0, 2.4); late.stay(1, 60); });
+  enter(late.g, late.g.s.players[0]);
+  late.run(55, () => { late.stay(0, 2.4); late.stay(1, 60); });
+  assert.ok(late.truck.throttleLocked, 'it leaves too early');
+  late.run(6, () => { late.stay(0, 2.4); late.stay(1, 60); });
+  assert.ok(!late.truck.throttleLocked, 'one man holds up everybody');
+  // Empty when the minute is over: it still takes along whoever stands beside it.
+  const free = game('drive', 3), near = () => [0, 1, 2].forEach((i) => free.stay(i, i ? 7 : 2.4));
+  free.run(65, near);
+  assert.ok(free.truck.throttleLocked, 'free for the first who comes, and the others stand beside it');
+  enter(free.g, free.g.s.players[0]);
+  free.run(0.2, near);
+  assert.deepEqual(free.g.s.players.map((p) => p.vehicle), [free.truck.id, free.truck.id, free.truck.id], 'one of three drives off alone');
+});

@@ -379,7 +379,8 @@ export const quietHours: Score = (f) => {
     }
     // The shutter goes up, and the light of a staircase falls out under it.
     const lift = since('wing', 4.6, 1.4);
-    if (lift > 0 || act > 1) f.light('hallLight', front4(-3.4, -2.2, 0.7 + 1.5 * (act > 1 ? 1 : lift)), (act > 1 ? 3000 + 9000 * clamp(1 - f.elapsed / 3) : 12000 * lift), act > 1 ? 20 : 30, 0xffc27a);
+    // It hangs under the round ceiling lamp of the hall. Eleven centimetres before the wall it once burned a white spot into it, and there was no lamp.
+    if (lift > 0 || act > 1) f.light('hallLight', front4(-3.1, 0.1, 0.7 + 1.8 * (act > 1 ? 1 : lift)), (act > 1 ? 3000 + 9000 * clamp(1 - f.elapsed / 3) : 12000 * lift), act > 1 ? 20 : 30, 0xffc27a);
     // For whoever has just been pulled up it is the one warm thing: its light lies on the wet ground as far as his feet.
     if (act === 1 && lift > 0) f.light('hallSpill', front4(1.6, -2.2, 1.7), 9000 * lift, 26, 0xffb765);
     // Rooms burn behind the wing's wall. The flames would come through it: they show once it has torn off.

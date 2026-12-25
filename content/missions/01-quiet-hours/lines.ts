@@ -67,6 +67,8 @@ export const lines = {
   block: say('player', 'I’m not stopping.'),
   stop: say('father', 'Hey! Hey! We’ve got a kid here!'),
   wrongWay: say('student', 'Wrong way! You’re going the wrong way!'),
+  /** Whoever sits in the running truck while a friend is still outside. It does not leave without them. */
+  getIn: say('player', 'Get in! Everybody in!'),
   dead: say('player', 'No. No no no. Come on.'),
   // Said by a person who has been standing around for 45 seconds
   idleHome: say('player', 'I should see what that was.'),

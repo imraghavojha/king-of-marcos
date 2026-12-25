@@ -1,7 +1,7 @@
 import type { Action, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, away, BOX, BUZZER, court, front4, HUDDLE, CROSS, look, on, PARENT, PORCH, starts, truckAt, truckYaw } from './places.ts';
-import { drive, onward, sights } from './drive.ts';
+import { drive, onward, shut, sights, waits } from './drive.ts';
 import { dress, press, shy } from './dropped.ts';
 import { alarm, back, feedBeat, guide, homeward, lead, level } from './guide.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
@@ -464,7 +464,7 @@ export default {
         { id: 'company/later', when: (c) => alone(c) && !c.person('mate'), actions: [{ person: 'mate', kind: 'student', at: NOOK }] },
         // The one who has led them so far goes on leading: through building 4, to where one sees the clubhouse.
         // He waits at every corner until somebody has come, and calls. See guide.ts.
-        { id: 'lead', when: (c) => (guide(c), false), actions: [] },
+        { id: 'lead', when: (c) => (guide(c), shut(c, 540), false), actions: [] },
         // The first fight. The line that has been standing before the fire since the dust cleared. Alone one gets it in two parts.
         { id: 'line', when: (c) => c.elapsed > 0.3, actions: [{ group: 'line/left', pose: 'join' }, { orders: 'line/left', apart: true }] },
         { id: 'line/right', // Alone four seconds to breathe and to reload after the last of the first group has fallen, and not for ever.
@@ -533,6 +533,7 @@ export default {
               c.counters['truck/low'] = Math.min(c.counters['truck/low'] ?? t.health, t.health);
               t.health = Math.max(t.health, 150);
             }
+            shut(c, 300);
             // Whoever fights at the edge of the lot is still there.
             const beside = !!atTruck(c, 26);
             if (beside) c.counters.charge = Math.min(1, (c.counters.charge ?? 0) + 1 / (30 * 110));
@@ -617,7 +618,7 @@ export default {
           },
           actions: [],
         },
-        { id: 'again', when: (c) => c.elapsed > 7, actions: [...all(chasers, 'resume'), { director: true }] },
+        { id: 'again', when: (c) => c.elapsed > 7 && !waits(c), actions: [...all(chasers, 'resume'), { director: true }] },
         ...sights,
         // Seen from the top of the bank, before anybody has stopped. 840 of them, and the haze does the rest.
         { id: 'there', when: (c) => (c.counters['drive/s'] ?? 0) > 1215, actions: [...van, cue('road/host')] },
