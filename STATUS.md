@@ -1,1 +1,1 @@
-state: working | after-balance, 2 of 4 counts (mission 15: downs 2.0 to 1.1 alone, 0.9 to 0.5 with four)
+state: ready | after-balance done, 24 of 24 games finished; downs before to after: 15 alone 2.0 to 1.1, 15 four 0.9 to 0.5, 16 alone 1.7 to 2.0, 16 four 0.8 to 0.7; both rows with four stay under the goal of 2
