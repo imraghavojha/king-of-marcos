@@ -10,7 +10,7 @@ import { hill } from './hill.ts';
 import { king, morning, release, wayUp } from './king.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { ladderProps } from './ladders.ts';
-import { lines } from './lines.ts';
+import { lines, voices } from './lines.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
 
 // The last night of the siege, and the morning after it. PLAN.md has the reasons, NOTES.md says what is where.
@@ -42,7 +42,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
   const freed = state.freed, fighting = (Object.keys(CAPTAINS) as Captain[]).filter((house) => (state.captains?.[house] ?? 'fighting') === 'fighting');
   const siege = alive('siege', wall, quad, (c) => friends(c, freed), (c) => { if ((c.id === 'wall' && c.counters.lamps !== undefined) || c.big === 'hold') fray(c, freed); if (c.id === 'breach') breach(c, freed); else if (c.id === 'quad') ruins(c); }, life);
   return {
-    id: '16-first-day',
+    id: '16-first-day', voices,
     // Whatever the host on the hill hears, it stays as it is.
     unmoved: ['hill'],
     // The stage reads what earlier missions decided from here, on entry and after a restart.
