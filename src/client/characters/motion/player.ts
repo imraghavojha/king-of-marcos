@@ -23,6 +23,9 @@ const wasX = new Float32Array(2), wasY = new Float32Array(2), wasZ = new Float32
 /** Thigh, calf, foot and toe of both legs, and a place to keep them. */
 const LEGS = [B.thighL, B.calfL, B.footL, B.toeL, B.thighR, B.calfR, B.footR, B.toeR], clip = new Float32Array(32);
 
+/** Half the distance between the feet on average, side-stepping, and how much sooner the next step comes. Of people recorded doing so (100STYLE, neutral, at 1.1 m/s): 0.1 to 0.85 m between the feet, 0.56 s for two steps, hips within 10 degrees of where they look. */
+const APART = 0.2, QUICK = 0.5;
+
 export class Body {
   /** 0 to 1: how much of the legs is planned again after a clip of the whole body had them. */
   private takes = 1;
@@ -45,7 +48,9 @@ export class Body {
   /** The foot he stopped with, 0 left and 1 right. */
   get leads() { return this.ahead; }
   /** Seconds for two steps. On stairs they are shorter. */
-  paced(cycle: number) { return (this.cycle = on.feet ? cycle * (1 - 0.6 * this.climb) : cycle); }
+  paced(cycle: number) { return (this.cycle = on.feet ? cycle * (1 - 0.6 * this.climb) * (1 - QUICK * this.aside) : cycle); }
+  /** 0 to 1: he goes sideways with the gun up. Then he does not turn his hips and walk: one foot goes out, the other comes after it, and they never cross. */
+  aside = 0;
   /** Where in the cycle he begins to walk: with the foot that is further back. */
   get begins() { return on.feet ? this.contactOf(this.feet.first(this.going)) : 0.05; }
 
@@ -76,8 +81,8 @@ export class Body {
     const g = this.going, a = this.a, { pose } = a, w = a.legs, ct = Math.cos(turn), st = Math.sin(turn), wide = 0.095 + a.low * 0.03, speed = a.pace;
     g.x = s.position[0]; g.y = s.position[1]; g.z = s.position[2]; g.vx = ease(g.vx, vx, 40, dt); g.vz = ease(g.vz, vz, 40, dt); g.floor = floor;
     // Braking shows in the speed at once and in the clip a quarter of a second later. The feet go by the speed.
-    const now = Math.hypot(g.vx, g.vz); this.climb = ease(this.climb, now > 1 ? clamp(Math.abs(this.feet.climb) / now, 0, 0.6) : 0, 7, dt); const stood = !g.walks; g.walks = now > (g.walks ? 0.4 : 0.5) && now > a.gait * 0.5; if (stood && g.walks && a.legs < 0.7) a.phase = this.contactOf(this.feet.first(g)); g.wide = wide * mix(1, 0.8, smooth(3, 7, speed)); g.brisk = s.state.aiming || a.sinceShot < 1;
-    const yaw = a.yaw + turn * 0.45; g.spin = ease(g.spin, wrap(yaw - this.wasYaw) / Math.max(dt, 1e-3), 12, dt); this.wasYaw = yaw; g.yaw = yaw; g.cycle = this.cycle;
+    const now = Math.hypot(g.vx, g.vz); this.climb = ease(this.climb, now > 1 ? clamp(Math.abs(this.feet.climb) / now, 0, 0.6) : 0, 7, dt); const stood = !g.walks; g.walks = now > (g.walks ? 0.4 : 0.5) && now > a.gait * 0.5; if (stood && g.walks && a.legs < 0.7) a.phase = this.contactOf(this.feet.first(g)); g.wide = mix(wide * mix(1, 0.8, smooth(3, 7, speed)), APART, this.aside); g.brisk = s.state.aiming || a.sinceShot < 1;
+    const yaw = a.yaw + turn * 0.45 * (1 - 0.7 * this.aside); g.spin = ease(g.spin, wrap(yaw - this.wasYaw) / Math.max(dt, 1e-3), 12, dt); this.wasYaw = yaw; g.yaw = yaw; g.cycle = this.cycle;
     g.duty = 0; for (let n = 0; n < 2; n++) {
       const o = (n ? B.toeR : B.toeL) * 3, side = n ? 1 : -1, bx = side * wide; let fx = pose.p[o], fz = pose.p[o + 2]; if (floor) { const dx = (fx - bx) * mix(1, 0.8, w), dz = fz * mix(1, stretch, w); fx = bx + dx * ct + dz * st; fz = -dx * st + dz * ct; }
       // The hips give on landing, the ground does not.
