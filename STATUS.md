@@ -1,3 +1,3 @@
-state: working | mission-11, orders 1 and 2 counted, run running
+state: working | mission-11, now 9edd1dd0, 0 of 10 whole games
 
-chase alone holds (<=150 s in 6 of 8, never over 20 s without anything, no hang); with four only one player ever gets on the truck.
+The chase and run counts of 4a266c03 are stopped (out of date); what was finished is in answers/.
