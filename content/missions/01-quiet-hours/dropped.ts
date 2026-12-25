@@ -143,7 +143,7 @@ export function shy(c: C) {
     delete horse.route;
     counters['horse/rests'] = c.tick;
   }
-  // Away from whoever is nearest, and never through them. With everybody on the ground there is nobody to run from.
+  // Away from whoever is nearest, and never through them. There may be nobody: all on the ground, or no way on foot to where the horse stands.
   const p = c.nearest([...horse.position]);
   if (p && !horse.route && close && c.tick - (counters['horse/rests'] ?? -999) > 45) {
     const to = HORSE.filter((q) => far(q) > 6).sort((a, b) => Math.hypot(b[0] - p.position[0], b[2] - p.position[2]) - Math.hypot(a[0] - p.position[0], a[2] - p.position[2]))[0];
