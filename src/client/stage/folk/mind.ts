@@ -15,8 +15,10 @@ export interface Around {
   people: { key: string; at: Vec3 }[];
   players: { at: Vec3; head: number; vx: number; vz: number }[];
   time: number;
+  /** Whom something terrible has just frightened, and where it was. Belongs to shock.ts. */
+  struck: ReadonlyMap<string, { at: Vec3; back: boolean }>;
 }
-export const around: Around = { sights: [], people: [], players: [], time: 0 };
+export const around: Around = { sights: [], people: [], players: [], time: 0, struck: new Map() };
 
 /** What everybody who may choose is doing at the moment. Two who stand together never do the same. */
 export const doing = new Map<string, string>();
@@ -30,6 +32,8 @@ export const POSES = [
   'lead', 'led', 'clutch', 'case', 'start', 'push', 'lines', 'shake', 'bread', 'asleep', 'hark',
   'sitShake', 'sitHold',
   'startle', 'frozen', 'trip', 'haul', 'hauled', 'urge', 'against',
+  // On a seat: bent over the knees with the arms over the head, a hand before the mouth, both hands on the head.
+  'sitDuck', 'sitMouth', 'sitHead',
 ] as const;
 export type Pose = (typeof POSES)[number];
 
@@ -38,6 +42,7 @@ const PLAIN: Partial<Record<Pose, string>> = {
   hide: 'hide', sit: 'chair', write: 'desk', wrap: 'desk', eat: 'desk', work: 'work', read: 'phoneFilm', wave: 'waveOn', pull: 'pull', vault: 'hide', cold: 'cold', mouth: 'mouth', head: 'handsHead', film: 'phoneFilm', call: 'phoneCall', talk: 'talk', point: 'point', beckon: 'waveOn',
   help: 'waveHelp', cough: 'cough', breathless: 'knees', bang: 'bang', listen: 'listen', shawl: 'wrap', child: 'child', bag: 'bag', hug: 'hugA', hugged: 'hugB', comfort: 'armRound', kerb: 'kerb', despair: 'kerbHead', huddle: 'kerbWrap', floor: 'floor', floorHug: 'floorHug', tend: 'tend', lie: 'lie', cower: 'cower', yield: 'yield',
   swim: 'swim', afloat: 'afloat', vest: 'vest', lead: 'restR', led: 'restL', clutch: 'restR', case: 'case', start: 'start', push: 'push', lines: 'lines', shake: 'cold', bread: 'bread', asleep: 'asleep', hark: 'restR', sitShake: 'chair', sitHold: 'chair',
+  sitDuck: 'chair', sitMouth: 'chair', sitHead: 'chair',
   startle: 'duck', frozen: 'frozen', trip: 'trip', haul: 'haul', hauled: 'hauled', urge: 'waveOn', against: 'against',
 };
 /** Arms that go on doing what they did when the legs begin to walk. */
@@ -132,7 +137,8 @@ export class Mind {
       }
       wish.clip = motion.clips[this.choice] ? this.choice : 'restR';
       // On a seat only the arms say what somebody does.
-      wish.arms = pose === 'sitShake' ? 'cold' : pose === 'sitHold' ? 'armRound' : null;
+      wish.arms = pose === 'sitShake' ? 'cold' : pose === 'sitHold' ? 'armRound' : pose === 'sitMouth' ? 'mouth' : pose === 'sitDuck' || pose === 'sitHead' ? 'handsHead' : null;
+      wish.lean = pose === 'sitDuck' ? 0.85 : pose === 'sitHead' ? 0.22 : pose === 'sitMouth' ? 0.1 : 0;
       doing.set(key, this.choice);
     }
     this.eyes(pose, here, yaw, key, fear, moving);
@@ -149,7 +155,7 @@ export class Mind {
     if (pose === 'lie' || wish.clip === 'cough' || pose === 'limp') m[FACE.pain] = 0.6;
     if (pose === 'help' || pose === 'flee' || wish.clip === 'waveHelp') m[FACE.shout] = 0.35;
     if (pose === 'urge') m[FACE.shout] = 0.7;
-    if (pose === 'startle' || pose === 'frozen' || pose === 'against') m[FACE.wide] = 0.8;
+    if (pose === 'startle' || pose === 'frozen' || pose === 'against' || around.struck.has(key)) m[FACE.wide] = 0.8;
     if (pose === 'trip' || pose === 'hauled') m[FACE.pain] = 0.5;
     void who;
     return wish;
@@ -243,8 +249,16 @@ export class Mind {
     }
     // Some poses say themselves where the head is.
     const own = pose === 'bread' || pose === 'asleep' || pose === 'push' || pose === 'lines' || pose === 'shake' || pose === 'sitShake' || pose === 'start' || pose === 'case' || pose === 'afloat' || pose === 'vest' || pose === 'despair' || pose === 'floorHug' || pose === 'cower' || pose === 'tend' || pose === 'hug' || pose === 'hugged' || pose === 'write' || pose === 'eat' || pose === 'work' || pose === 'wrap' || pose === 'cough' || pose === 'breathless' || FALLS.has(pose) || pose === 'startle' || pose === 'frozen' || pose === 'urge' || pose === 'against' || wish.clip === 'panic' || wish.clip === 'hasten' || wish.clip === 'lookBack' || wish.clip === 'kerbHead' || wish.clip === 'listen';
+    const struck = around.struck.get(key);
+    // Where it happened, and for as long as the fright lasts. Whoever ducks has the head down.
+    if (struck && pose !== 'startle' && pose !== 'sitDuck' && pose !== 'floorHug' && pose !== 'cower' && !FALLS.has(pose)) {
+      this.aim[0] = struck.at[0];
+      this.aim[1] = struck.at[1] + 0.5;
+      this.aim[2] = struck.at[2];
+      wish.look = this.aim;
+    }
     // Whoever has given up does not look up, whatever happens.
-    if (own && (now - this.noticed > 1.8 || FALLS.has(pose) || pose === 'startle' || pose === 'despair' || pose === 'floorHug' || pose === 'shake' || pose === 'sitShake' || pose === 'asleep')) wish.look = null;
+    else if (pose === 'sitDuck' || own && (now - this.noticed > 1.8 || FALLS.has(pose) || pose === 'startle' || pose === 'despair' || pose === 'floorHug' || pose === 'shake' || pose === 'sitShake' || pose === 'asleep')) wish.look = null;
     // Up to where the noise comes from, a little ahead, and nowhere else.
     else if (pose === 'hark') wish.look = [here[0] - Math.sin(yaw) * 3 + 0.4 * Math.sin(now * 0.7), here[1] + 4.2, here[2] - Math.cos(yaw) * 3];
     else if (this.target) {
@@ -257,7 +271,7 @@ export class Mind {
   }
 }
 /** 0 to 1. Names that differ in the last digit only, as those of a crowd do, are far apart. */
-const chance = (key: string) => {
+export const chance = (key: string) => {
   let h = hashOf(key);
   h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
   h = Math.imul(h ^ (h >>> 12), 0x297a2d39);

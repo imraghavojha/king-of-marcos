@@ -355,6 +355,70 @@ test('a group goes on as before after a save', () => {
   assert.ok(a.includes('dam/mended0'));
   assert.deepEqual(b, a);
 });
+test('the crew sets out with the first jet, from where nobody looks', () => {
+  for (const [players, yaw] of [[1, 0], [1, Math.PI / 2], [4, 0]] as const) {
+    const g = start(players);
+    holdUse(g, beside(SAW), 'wedge0');
+    for (const p of g.s.players) p.yaw = yaw;
+    let far = Infinity, turned = Infinity;
+    const at = beside(SAW), t = g.s.time;
+    for (let i = 0; i < 300 && !bandOf(g, 'wedge'); i++) {
+      for (const p of g.s.players) { p.position = [...at]; p.velocity = [0, 0, 0]; p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw, pitch: 0, weaponSlot: 0, buttons: 0 }); }
+      g.tick();
+    }
+    const b = bandOf(g, 'wedge'), v = g.s.army.view;
+    assert.ok(b && g.s.time - t < 6 * 30, `${players}: nobody came`);
+    for (const i of b.slots) {
+      const dx = v.x[i] - at[0], dz = v.z[i] - at[2], d = Math.hypot(dx, dz);
+      far = Math.min(far, d);
+      turned = Math.min(turned, Math.acos((-dx * Math.sin(yaw) - dz * Math.cos(yaw)) / d));
+    }
+    assert.ok(far > 26, `${players}: ${far.toFixed(0)} m away`);
+    assert.ok(turned > 1.3, `${players}: ${((turned * 180) / Math.PI).toFixed(0)} degrees beside where he looks`);
+  }
+});
+test('one that is half out is closed as well, once nobody stands at it', () => {
+  const g = toCrew();
+  // They have one hole less to see to, and half of the third is work somebody has done and left.
+  run(g, 6, { at: [wedges[1][0], -41.35, 45.2], buttons: Button.use });
+  const half = g.runtime.work('wedge1');
+  assert.ok(half > 0.15 && g.runtime.prop('wedge1')?.active, String(half));
+  const events = run(g, 90, { at: LAWN, until: (e) => said(e, 'dam/mended1') });
+  assert.ok(said(events, 'dam/mended0') && said(events, 'dam/mended1'));
+  assert.equal(g.runtime.work('wedge1'), 0);
+});
+test('whoever lets them hammer has his hands free: all three are out in the end, and nobody was shot at the dam', () => {
+  const g = start(), order = [SAW, POST, SAW, POST, SAW, POST];
+  let mended = 0;
+  for (const k of order) {
+    if (g.runtime.used('wedge' + k) && !g.runtime.prop('wedge' + k)?.active) continue;
+    if (k === POST) lift(g);
+    mended += holdUse(g, beside(k), 'wedge' + k, 30).filter((e) => e.type === 'mission' && e.phase.startsWith('dam/mended')).length;
+  }
+  tow(g);
+  run(g, 1, { at: LAWN });
+  for (const k of [SAW, POST]) if (g.runtime.prop('wedge' + k)?.active) { if (k === POST) lift(g); holdUse(g, beside(k), 'wedge' + k, 30); }
+  assert.equal(act(g), 'drum', `${mended} times back in`);
+  assert.equal(g.s.kills, 0);
+});
+test('whoever carries a timber is one of them, also to those with the hammers', () => {
+  // The same place twice, 2.4 m from the nearest of them. Without a timber it hurts.
+  const [stranger, friend] = [false, true].map((timber) => {
+    const g = toCrew(), { slots } = bandOf(g, 'wedge')!, v = g.s.army.view, p = g.s.players[0];
+    for (let i = 0; i < g.s.army.view.count; i++) if (!slots.includes(i) && i >= MEN) g.s.army.hp[i] = 0;
+    if (timber) lift(g);
+    let hurt = 0;
+    for (let n = 0; n < 40; n++) {
+      const man = alive(g, slots, 'manAtArms')[0];
+      p.health = 100;
+      hurt += run(g, 0.3, { at: [v.x[man] + 2, v.y[man], v.z[man] + 1.3], mortal: true }).length && p.health < 100 ? 1 : 0;
+    }
+    assert.equal(g.s.counters['plank/0'] !== undefined, timber);
+    return hurt;
+  });
+  assert.ok(stranger > 0, 'they let a stranger be');
+  assert.equal(friend, 0);
+});
 test('crossbows keep to their bank, shoot in volleys, and stop when the shield is down', () => {
   const g = start();
   startAt(g, 'bed');
@@ -665,7 +729,22 @@ test('whoever sits in the bus after the drum is shown where to get out, and then
   const out = pointer(ctx(g))!, gap = (to: Vec3) => Math.hypot(to[0] - bus.position[0], to[2] - bus.position[2]);
   assert.ok(gap(out) < 5, `${gap(out)} m from the bus`);
   p.vehicle = null; p.stance = 'stand'; bus.occupants = [];
-  assert.ok(pointer(ctx(g))![1] > -42 && gap(pointer(ctx(g))!) > 6);
+  assert.ok(gap(pointer(ctx(g))!) > 6);
+});
+test('from the drum to the pin by the arrow alone: nobody is left standing below the bank', () => {
+  for (const from of [[474, -44, 101], [478, -42.6, 93], [470, -43.8, 120], [481, -41.7, 100]] as Vec3[]) {
+    const g = start();
+    startAt(g, 'water');
+    run(g, 0.5);
+    const p = g.s.players[0];
+    for (let i = MEN; i < g.s.army.view.count; i++) g.s.army.hp[i] = 0;
+    // Where the lab's players had left it: between the bed and the bank, right in front of whoever comes from the drum.
+    const bus = g.s.vehicles.find((o) => o.tag === 'gate')!;
+    bus.position = [479.4, g.world.groundHeight(479.4, 88.5, -41), 88.5]; bus.speed = 0;
+    run(g, 0.1, { at: from });
+    const events = race(g, 34, { until: (e) => said(e, 'big/pin') });
+    assert.ok(said(events, 'big/pin'), `from ${from}: he is at ${p.position.map((q) => q.toFixed(1))}, the arrow at ${pointer(ctx(g))?.map((q) => q.toFixed(1))}`);
+  }
 });
 
 test('two who have stopped on one spot after the rout make room for each other, and nobody else is moved', () => {

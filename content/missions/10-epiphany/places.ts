@@ -117,7 +117,8 @@ const six = (x: number, y: number, z: number): Vec3[] => ([[0.6, 0], [-0.7, 0.6]
 /** `yaw` is where they look once they stand there. */
 export const posts: { id: string; spots: Vec3[]; yaw: number }[] = [
   { id: 'lawn', spots: spots(LAWN), yaw: -0.6 },
-  ...([[-198, -25, 701], [-171, -25.6, 697], [-212, -24.6, 692], [-161, -25.8, 689], [-148, -26.3, 692], [-177, -25.2, 685], [-203, -24.7, 686], [-157, -26.55, 712], [-150, -27.1, 724], [-222, -24.6, 701]] as Vec3[])
+  // The first of them not between the barriers at (-196, 700): that is the way across the square, and six men in it are a wall.
+  ...([[-205, -24.9, 697.5], [-171, -25.6, 697], [-212, -24.6, 692], [-161, -25.8, 689], [-148, -26.3, 692], [-177, -25.2, 685], [-203, -24.7, 686], [-157, -26.55, 712], [-150, -27.1, 724], [-222, -24.6, 701]] as Vec3[])
     .map(([x, y, z], k) => ({ id: 'file' + k, spots: six(x, y, z), yaw: 0 })),
 ];
 
