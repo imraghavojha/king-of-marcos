@@ -1,0 +1,23 @@
+buildings c0e87c54, 4 processors
+plaza 3a08f9d0 (new: 4c9429b5), cloud-inputs-1224-1145
+== $N tools/zz-seeds.ts 13-bus-loop tower 3 'looks away'
+13-bus-loop seed 3 looks away: saw it street 62, comes 77, rams 55, across 68, taut 100, tips 95, falls 86, look back 68
+== code 0
+== $N tools/zz-seeds.ts 13-bus-loop tower 3 'goes down'
+13-bus-loop seed 3 goes down: saw it street 61, comes 74, rams 100, across 83, taut 100, tips 96, falls 95, look back 75
+== code 0
+== $N tools/zz-seeds.ts 13-bus-loop tower 3 'stays behind'
+13-bus-loop seed 3 stays behind: saw it street 100, 2nd street 99, comes 66, 2nd comes 100, rams 100, 2nd rams 100, across 73, 2nd across 100, taut 100, 2nd taut 100, tips 100, 2nd tips 100, falls 96, 2nd falls 77, look back 66, 2nd look back 100
+== code 0
+== $N tools/zz-seeds.ts 13-bus-loop tower 3 'plays along'
+13-bus-loop seed 3 plays along: saw it street 66, comes 77, rams 100, across 88, taut 100, tips 100, falls 91, look back 100
+== code 0
+== $N tools/zz-seeds.ts 13-bus-loop tower 3 'stops'
+13-bus-loop seed 3 stops: saw it street 100, comes 100, rams 100, across 60, taut 100, tips 100, falls 86, look back 100
+== code 0
+== $N tools/zz-seeds.ts 13-bus-loop tower 3 'shoots elsewhere'
+13-bus-loop seed 3 shoots elsewhere: saw it street 63, comes 17, rams 94, across 81, taut 100, tips 98, falls 93, look back 100 (allowed comes)
+== code 0
+== $N tools/zz-seeds.ts 13-bus-loop tower 3 'runs back'
+13-bus-loop seed 3 runs back: saw it street 100, comes 16, rams 100, across 92, taut 100, tips 100, falls 93, look back 100 (allowed comes)
+== code 0

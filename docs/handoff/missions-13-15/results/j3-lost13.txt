@@ -1,0 +1,35 @@
+buildings 8508ebc8, 4 processors
+== npm run -s lab -- 13 --who stranger --seeds 3 --budget 1500; cat content/missions/13-bus-loop/LAB.md
+Up to 4 games on build 8c6c8cc4-557235a7
+....
+
+13-bus-loop
+player                    finished  by accident  quiet s   KB/s  step ms   broken rules
+control                   1 of 1                       1      8      8.7   
+stranger                  1 of 3                       0      0      0.0   1 2 3
+stranger 2: found the way in 3 of 5 acts. rain NOT alone (9:50), queue alone (4:11), tower NOT alone (6:21), out alone (1:52), counted alone (0:01)
+stranger 1: found the way in 1 of 4 acts. rain NOT alone (7:19), queue alone (4:15), tower NOT alone (6:40), out NOT alone (6:46)
+stranger 3: found the way in 1 of 4 acts. rain NOT alone (4:45), queue alone (4:11), tower NOT alone (6:59), out NOT alone (9:05)
+  1  stranger lost       rain                        3 games   3 strangers got lost here. The first: 81 s without getting nearer, still 169 m to go. Nothing at all drew him. At the goal there is light "head" and light "busStrip", but it did not draw him   (-424, 2, -40) 4:20 stranger 3
+  2  stranger lost       tower                       3 games   3 strangers got lost here. The first: 243 s, most of them with enemies about, without getting nearer, still 91 m to go. Followed light "head" 7x, light "fieldFire" 6x, light "hazard" 2x. At the goal there is no light, nobody looks there and no voice comes from there   (-580, 14, -86) 13:05 stranger 3
+  3  stranger lost       out                         1 games   81 s without getting nearer, still 252 m to go. Followed light "garage" 36x, light "way" 19x, light "life/sign" 12x. At the goal there is light "head" and light "hazard", but it did not draw him   (-497, 5, -20) 24:55 stranger 1
+
+4 games, 80 minutes of play in 206 s (353 s of computing). Lists: content/missions/<mission>/LAB.md
+# What the lab found
+
+Written by `npm run lab`, overwritten each time. 2026-12-25 00:02 UTC, build 8c6c8cc4-557235a7. 4 games, 2 finished, 2 were still getting on when the time was up. The well-behaved control finished.
+
+Somebody who knows nothing and does not look at the marker:
+
+- stranger 2: found the way in 3 of 5 acts. rain NOT alone (9:50), queue alone (4:11), tower NOT alone (6:21), out alone (1:52), counted alone (0:01)
+- stranger 1: found the way in 1 of 4 acts. rain NOT alone (7:19), queue alone (4:15), tower NOT alone (6:40), out NOT alone (6:46)
+- stranger 3: found the way in 1 of 4 acts. rain NOT alone (4:45), queue alone (4:11), tower NOT alone (6:59), out NOT alone (9:05)
+
+| | Rule | Act | What | Where | When | Games | Report |
+|---|---|---|---|---|---|---|---|
+| 1 | stranger lost | rain | 3 strangers got lost here. The first: 81 s without getting nearer, still 169 m to go. Nothing at all drew him. At the goal there is light "head" and light "busStrip", but it did not draw him | -424, 2, -40 | 4:20 stranger 3 | 3 | bot-13-bus-loop-01-stranger-lost |
+| 2 | stranger lost | tower | 3 strangers got lost here. The first: 243 s, most of them with enemies about, without getting nearer, still 91 m to go. Followed light "head" 7x, light "fieldFire" 6x, light "hazard" 2x. At the goal there is no light, nobody looks there and no voice comes from there | -580, 14, -86 | 13:05 stranger 3 | 3 | bot-13-bus-loop-02-stranger-lost |
+| 3 | stranger lost | out | 81 s without getting nearer, still 252 m to go. Followed light "garage" 36x, light "way" 19x, light "life/sign" 12x. At the goal there is light "head" and light "hazard", but it did not draw him | -497, 5, -20 | 24:55 stranger 1 | 1 | bot-13-bus-loop-03-stranger-lost |
+
+Watch one: open `/?lab` on this computer and click it, or `node tools/lab/watch.mjs <report>`. Map: `reports/maps/13-bus-loop.svg`. Again: `npm run lab -- 13-bus-loop`.
+== code 0

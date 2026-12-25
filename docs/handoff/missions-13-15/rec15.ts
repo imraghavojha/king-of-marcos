@@ -1,0 +1,7 @@
+// node rec15.ts <act> <seed> <seconds>: a recording for a film
+const R=''; const [act,q,most]=[process.argv[2],+process.argv[3],+process.argv[4]];
+const { levelFor, simBuild } = await import(R+'tools/lab/level.ts'); const { Session } = await import(R+'src/lab/session.ts'); const { person } = await import(R+'tools/lab/person.ts'); const { led } = await import(R+'src/lab/adapter.ts'); const { saveReport } = await import(R+'server/lab.ts');
+const build=simBuild(); const s:any=new Session({mission:'15-open-gym',seed:q,players:[{id:0,character:'raghav',name:''}],act} as any,(await levelFor('15-open-gym'))()); const g=s.game; const w:any=person(g,q,0); if(act==='officers') s.do({do:'god',on:true});
+let snap:any={tick:0,players:g.s.players,soldiers:g.s.army.view,vehicles:g.s.vehicles,objective:g.s.objective,props:g.s.props,people:g.s.people,pickups:g.s.pickups}; const t0=Date.now(); let i=0;
+for(;i<30*most&&Date.now()-t0<100000;i++){ const o=s.step([w.play(led(g,snap))],w.look); snap=o.snapshot; for(const e of o.events) if(e.type==='mission'&&/^(pass|line|captain|hall\/(in|bell|up|cup|door|spared)|banner)/.test(e.phase)) console.log((i/30).toFixed(0),e.phase); if(i%300===0) console.log('   ',(i/30),g.s.objective?.id,g.s.players[0].position.map((v:number)=>v.toFixed(0)).join(',')); }
+const id='mine-15-'+act; saveReport({meta:{id,by:'the author',mission:'15-open-gym',act,note:act,rule:'',ticks:s.tick,build,at:[0,0,0],as:0},recording:s.recording(build),picture:null}); console.log('saved',id,(i/30).toFixed(0),'s');

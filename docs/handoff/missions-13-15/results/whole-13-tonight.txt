@@ -1,0 +1,29 @@
+buildings c0e87c54, 4 processors
+plaza 3a08f9d0 (new: 4c9429b5), cloud-inputs-1224-1145
+== $N tools/zz-whole.ts 13-bus-loop 1 2
+GAME 13-bus-loop x1 seed 2: finished after 11.6 min in ?, downs 0, restarts 0
+  rain 45 s, near 75 % (free 44 %), attacks 0 %, nobody near for 11 s (until 11 s, -492,6,26), lost 0/min each, downs 0
+  queue 225 s, near 100 % (free 66 %), attacks 11 %, nobody near for 0 s (until  s, ), lost 49/min each, downs 0
+  tower 131 s, near 73 % (free 65 %), attacks 9 %, nobody near for 13 s (until 40 s, -607,16,-3), lost 16/min each, downs 0
+  out 294 s, near 88 % (free 69 %), attacks 7 %, nobody near for 18 s (until 33 s, -610,23,-47), lost 9/min each, downs 0
+  counted 1 s, near 100 % (free 3 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+  ? 0 s, near 100 % (free 0 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+== code 0
+== $N tools/zz-whole.ts 13-bus-loop 1 3
+GAME 13-bus-loop x1 seed 3: finished after 8.6 min in ?, downs 1, restarts 0
+  rain 97 s, near 89 % (free 71 %), attacks 8 %, nobody near for 11 s (until 11 s, -492,6,26), lost 0/min each, downs 0
+  queue 195 s, near 100 % (free 79 %), attacks 6 %, nobody near for 0 s (until  s, ), lost 18/min each, downs 0
+  tower 128 s, near 75 % (free 62 %), attacks 4 %, nobody near for 13 s (until 43 s, -610,14,-7), lost 8/min each, downs 0
+  out 92 s, near 82 % (free 65 %), attacks 5 %, nobody near for 10 s (until 10 s, -610,23,-47), lost 54/min each, downs 1
+  counted 1 s, near 100 % (free 97 %), attacks 3 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+  ? 0 s, near 100 % (free 100 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+== code 0
+== $N tools/zz-whole.ts 13-bus-loop 1 8
+GAME 13-bus-loop x1 seed 8: finished after 12.1 min in ?, downs 1, restarts 0
+  rain 64 s, near 85 % (free 56 %), attacks 12 %, nobody near for 10 s (until 10 s, -487,7,31), lost 0/min each, downs 0
+  queue 163 s, near 100 % (free 73 %), attacks 5 %, nobody near for 0 s (until  s, ), lost 6/min each, downs 0
+  tower 127 s, near 87 % (free 84 %), attacks 10 %, nobody near for 7 s (until 127 s, -613,25,-47), lost 16/min each, downs 0
+  out 374 s, near 82 % (free 75 %), attacks 11 %, nobody near for 30 s (until 125 s, -748,11,-40), lost 30/min each, downs 1
+  counted 1 s, near 100 % (free 3 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+  ? 0 s, near 100 % (free 0 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+== code 0
