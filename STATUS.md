@@ -1,5 +1,5 @@
-state: ready
-step: the tool for "never more than two blows at one player at once" is here (**0e93449c**, order 1b below). The rule c238ac1e is unchanged and being counted; after the count perhaps `MOST` 3 -> 2 for mission 13, nothing else
+state: working
+step: last order: the 10 m only from three players on, with one or two exactly as in a06459f2. First step: cloud/next merged, then every place the rule changed is compared with a06459f2
 
 ## For the testers
 **1. The count of the 10 m rule. Most urgent, tonight.**
