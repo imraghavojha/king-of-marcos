@@ -36,6 +36,14 @@ const LOW = 0.16;
 const UNDER = 0.7;
 /** Seconds after which it has made up its mind where to stand beside somebody who stands and looks. */
 const SETTLES = 1.2;
+/** Where the picture begins when nothing is in the way, metres from the lens. */
+export const NEAR = 0.08;
+/** Places on him that a wall may not cover: across and up, metres. */
+const BODY = [[0, 1.62], [0, 1.2], [0.27, 1.35], [-0.27, 1.35], [0, 0.9]] as const;
+/** How thick the side of a door frame is that only a ray from the lens meets, see `stands`. */
+const JAMB = 0.3;
+/** What of the picture before him always stays, metres: his back and what he carries on it. */
+const CLEAR = 0.3;
 /** Parts of the way to his shoulder it tries, the usual one first. */
 const PARTS = [1, 0.6, 0.25, 0] as const;
 /** Radians the view might turn next, and how much of the way in there is time for meanwhile. No nearer than SNUG for that. */
@@ -367,11 +375,13 @@ export class ChaseCamera {
       // In at 3 m/s and out at 1, and near to him slower still: what counts is how much larger he becomes.
       if (free < this.back) { this.wait = 0.4; this.back = Math.max(free, this.back - this.goes() * dt * Math.min(1, 0.2 + (this.back - free) * 6)); }
       else if ((this.wait -= dt * (1 + 9 * this.haste)) <= 0) this.back = Math.min(free, this.back + Math.min(OUT + 1.6 * this.open * this.open + 5 * this.haste, 0.1 + 1.1 * this.back + 5 * this.haste) * dt * Math.min(1, (free - this.back) * 3 + 0.05));
+      // On his way such a wall is left out of the picture, see `thin`. Where he and the view stand still the lens comes in and stays there.
       // Only a wall that really is between them, or one the lens would stand in, brings it in at once. An edge that passes in a tenth of a second does not.
       let now = this.stands(world, pivot, right, behind, across, high + this.lift, this.back); const in_ = now < this.back - 0.02;
-      this.cut = ''; this.behindWall = in_ ? this.behindWall + dt : 0; if (jumped) this.back = Math.min(want, now); else if (in_ && (this.behindWall > 0.12 || (this.behindWall > 0.02 && !this.passes(world, views, sign * this.beside(world, views[1].pivot, views[1].right, sign, room_ * this.part, false), high + this.lift)))) { this.cut = `${this.back.toFixed(2)} to ${now.toFixed(2)}, ${this.behindWall > 0.1 ? 'hidden' : 'in a wall'}, part ${this.part.toFixed(2)} of ${take}, soon ${much.toFixed(2)}, turns ${this.spins.toFixed(1)}`;
+      this.sided += dt; this.cut = ''; this.behindWall = in_ ? this.behindWall + dt : 0; if (jumped) this.back = Math.min(want, now); else if (in_ && (this.stays > 0 || this.shut > 0.03) && (this.behindWall > 0.12 || (this.behindWall > 0.02 && !this.passes(world, views, sign * this.beside(world, views[1].pivot, views[1].right, sign, room_ * this.part, false), high + this.lift)))) { this.cut = `${this.back.toFixed(2)} to ${now.toFixed(2)}, ${this.behindWall > 0.1 ? 'hidden' : 'in a wall'}, part ${this.part.toFixed(2)} of ${take}, soon ${much.toFixed(2)}, turns ${this.spins.toFixed(1)}`;
         // Nearer to his shoulder or behind his head it may keep its distance: a hand's breadth aside is seen far less than twice his size.
-        if (now < this.back - 0.25) for (const part of PARTS) { const aside = sign * this.beside(world, pivot, right, sign, room_ * part, false), there = this.stands(world, pivot, right, behind, aside, high + this.lift, this.back); if (there > now + 0.2) { now = there; this.part = this.chosen = part; this.aside = true; for (const i of [0, 2]) base[i] = pivot[i] + right[i] * aside; } }
+        // But only once in a while: if that is undone at once, the two would take turns for ever.
+        const again = this.sided < 0.5; if (now < this.back - 0.25 && !again) for (const part of PARTS) { const aside = sign * this.beside(world, pivot, right, sign, room_ * part, false), there = this.stands(world, pivot, right, behind, aside, high + this.lift, this.back); if (there > now + 0.2) { now = there; this.part = this.chosen = part; this.aside = true; this.sided = 0; for (const i of [0, 2]) base[i] = pivot[i] + right[i] * aside; } }
         // A post with room behind it, and he fills the picture: once over it to the other side. Otherwise it stays on this one.
         const over_ = now < 0.8 && free > now + 0.3 ? this.stands(world, pivot, right, behind, across, high + this.lift, free) : 0; if (over_ > now + 0.3) this.back = over_; else if (this.aside && now > this.back - 0.02) { this.stop = 8; this.stopAt = [shown[0], shown[2], this.yaw, this.pitch, this.part]; } else { this.back = now; this.stop = Math.max(0.12, now - 0.01); this.stopAt = [shown[0], shown[2], this.yaw, this.pitch, this.part]; }
         this.behindWall = 0; }
@@ -395,7 +405,8 @@ export class ChaseCamera {
     const half = (v: number) => Math.tan((v * Math.PI) / 360), size = 1 / (Math.max(0.12, ridden) * half(fov)); if (strict || jumped) this.size = size; else {
       this.size = Math.max(this.size * (1 - GROWS * dt), Math.min(this.size * (1 + GROWS * dt), size)); if (size > this.size) { const need = (Math.atan(1 / (Math.max(0.12, ridden) * this.size)) * 360) / Math.PI; fov = Math.max(fov, Math.min(WIDEST, need)); this.size = 1 / (Math.max(0.12, ridden) * half(fov)); }
     }
-    if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    const near = driving || down || this.apart > 0.05 || !world ? NEAR : this.thin(dt, world, player, shown, pitch, yaw, fov);
+    if (Math.abs(camera.fov - fov) > 0.01 || camera.near !== near) { camera.fov = fov; camera.near = near; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
   }
 
@@ -404,6 +415,24 @@ export class ChaseCamera {
   private snug = ROOM; private size = 1;
   /** Metres a second it may come in now: near to him less, for there every hand's breadth makes him much larger. */
   private goes() { return Math.min(IN, 0.12 + this.back); }
+  /** Metres from the lens at which the picture begins, and seconds he has been behind a wall that could not be left out. */
+  private near = NEAR; private shut = 0; /** Seconds since it stepped aside for a wall. */ private sided = 9;
+  /**
+   * He is through a door, the view turns, and the wall beside the frame sweeps between him and the lens. Then the picture begins behind that wall
+   * and not before it: he is never hidden, and the lens need not leap after him. Never nearer to him than his own back, and never so far that the floor
+   * or a ceiling before the lens would be left out as well. Returns where the picture begins.
+   */
+  private thin(dt: number, world: World, player: PlayerState, shown: Vec3, pitch: number, yaw: number, fov: number) {
+    const eye = this.position, look = direction(yaw, pitch), rx = Math.cos(yaw), rz = -Math.sin(yaw), tall = player.stance === 'crouch' ? 0.65 : 1, d: Vec3 = [0, 0, 0], at: Vec3 = [0, 0, 0]; let need = 0, middle = 0, him = 9;
+    for (const [side, up] of BODY) {
+      at[0] = shown[0] + rx * side; at[1] = this.floor! + up * tall; at[2] = shown[2] + rz * side; let l = 0, deep = 0; for (let i = 0; i < 3; i++) { d[i] = eye[i] - at[i]; deep -= d[i] * look[i]; l += d[i] * d[i]; } l = Math.sqrt(l); if (l < 0.3 || deep < 0.3) continue;
+      if (!side) him = Math.min(him, deep); for (let i = 0; i < 3; i++) d[i] /= l; let hit = solidRay(world, at, d, l, true), more = 0.07; if (hit >= l - 0.02) { for (let i = 0; i < 3; i++) d[i] = -d[i]; const there = solidRay(world, eye, d, l, true); if (there < l - 0.02) { hit = l - there; more = JAMB; } } if (hit < l - 0.02 && hit > 0.03) { const from = Math.min(deep * (1 - hit / l) + more, more === JAMB ? Math.max(him - CLEAR, deep * (1 - hit / l) + 0.07) : 9); need = Math.max(need, from); if (!side && up > 1) middle = Math.max(middle, from); }
+    }
+    const half = (fov * Math.PI) / 360; let most = him - CLEAR; for (const way of [-1, 1]) { const a = way * pitch + half; if (a > 0.05) { const gap = way < 0 ? eye[1] - this.floor! : solidRay(world, [shown[0], this.floor! + 1.2 * tall, shown[2]], [0, 1, 0], 4) + this.floor! + 1.2 * tall - eye[1]; most = Math.min(most, (Math.max(0, gap) / Math.sin(a)) * Math.cos(half) * 0.93); } }
+    this.shut = middle > most + 0.05 ? this.shut + dt : 0; const to = Math.max(NEAR, Math.min(need, most));
+    // At once when it is needed, for he may not be hidden for more than one picture, and gone again a little later than the wall.
+    this.near = to > this.near ? to : ease(this.near, to, 14, dt); if (this.near < NEAR + 0.004) this.near = NEAR; return Math.min(this.near, Math.max(NEAR, most));
+  }
   /** Why the lens was brought in at once, for the measure. */ cut = '';
   private chosen = 1; private readonly stood: Vec3 = [0, 0, 0];
   /** Where he and the view will be, if both go on as they do. No further than the next wall. */
