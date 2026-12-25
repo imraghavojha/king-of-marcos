@@ -11,6 +11,7 @@ import { basename, join, resolve } from 'node:path';
 // The test uses its own folders, so it never touches real work.
 const TEST = process.env.GUARD_TEST;
 const HOME = TEST ? join(TEST, 'home') : join(homedir(), '.cache/kingofmarcos/guard'), PROJECT = resolve(import.meta.dirname, '../..'), RELEASES = join(homedir(), '.cache/kingofmarcos/releases');
+const BUILDINGS = TEST ? join(TEST, 'buildings-lock') : join(PROJECT, 'assets/built/city/.buildings-lock');
 const HEAVY = TEST ? join(TEST, 'heavy') : '/tmp/king-of-marcos-heavy', INSIDE = TEST ? join(TEST, 'inside') : '/tmp/king-of-marcos-gpu.inside', LINE = TEST ? join(TEST, 'line') : '/tmp/king-of-marcos-gpu.line';
 mkdirSync(HOME, { recursive: true });
 const say = (text) => console.log(`${new Date().toLocaleString('sv')} ${text}`);
@@ -65,6 +66,8 @@ function heavyJobs(list) {
   const turn = new Map((existsSync(INSIDE) ? readdirSync(INSIDE) : []).map((name) => [+name.split('_')[1], name.startsWith('0') ? 0 : 1]));
   // `guard.mjs first <process>`: the check of a release that people wait for changes places with somebody else. No more run than before.
   for (const pid of read('first').split(/\s+/).filter(Boolean)) turn.set(+pid, -1);
+  // Whoever publishes buildings holds a lock that everybody else's city build waits for.
+  try { turn.set(+readFileSync(BUILDINGS, 'utf8'), -1); } catch { /* nobody publishes */ }
   for (const job of jobs) job.rank = Math.min(2, ...job.family.map((pid) => turn.get(pid) ?? 2));
   return jobs.sort((a, b) => a.rank - b.rank || b.age - a.age);
 }

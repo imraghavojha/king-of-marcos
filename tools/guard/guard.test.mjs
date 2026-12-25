@@ -53,6 +53,22 @@ test('whoever only stands in line for the graphics chip is never frozen, and is 
   } finally { for (const j of jobs) { j.kill('SIGCONT'); j.kill('SIGKILL'); } rmSync(at, { recursive: true, force: true }); }
 });
 
+test('whoever holds the lock for publishing buildings stays awake, however young', async () => {
+  const at = mkdtempSync(join(tmpdir(), 'guard-')), jobs = [];
+  for (const d of ['heavy', 'inside', 'line']) mkdirSync(join(at, d), { recursive: true });
+  try {
+    for (let i = 0; i < 5; i++) {
+      const job = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+      jobs.push(job); mkdirSync(join(at, 'heavy', String(i))); writeFileSync(join(at, 'heavy', String(i), 'pid'), String(job.pid));
+    }
+    await new Promise((r) => setTimeout(r, 400));
+    const tick = (percent) => execFileSync(process.execPath, [guard, 'battery', String(percent)], { env: { ...process.env, GUARD_TEST: at } }), awake = (job) => state(job.pid) !== 'T';
+    tick(8); const held = jobs.find((j) => !awake(j)); assert.ok(held, 'somebody sleeps');
+    writeFileSync(join(at, 'buildings-lock'), String(held.pid));
+    tick(8); assert.ok(awake(held), 'the holder of the lock is woken'); assert.equal(jobs.filter(awake).length, 2, 'and no more run than before');
+  } finally { for (const j of jobs) { j.kill('SIGCONT'); j.kill('SIGKILL'); } rmSync(at, { recursive: true, force: true }); }
+});
+
 test('whoever has a turn on the graphics chip stays awake before older jobs, and changes places with one of them if he sleeps', async () => {
   const at = mkdtempSync(join(tmpdir(), 'guard-')), jobs = [];
   for (const d of ['heavy', 'inside', 'line', 'home']) mkdirSync(join(at, d), { recursive: true });
