@@ -1,6 +1,6 @@
 # moments-balance
 
-Interim; 'before' not yet compared, so no verdict on worse yet.
+All 16 missions counted on a06459f2; the comparison with 'before' is still running.
 
 Commit a06459f2, `moments <m> --draw --seeds 3`, pack cloud-inputs (releases in tools/cloud/inputs.json of the commit: 1223-1917, 1224-0802, -1021, -1145, -1715), city index 6c0f61d8. 4 processors, one count at a time. Raw reports in moments-balance-raw/.
 
@@ -56,6 +56,13 @@ Commit a06459f2, `moments <m> --draw --seeds 3`, pack cloud-inputs (releases in 
 - 04, seed 3, runs back, "look back": "look back" in sight for 48% of the 8.4 s, more than half is needed
 - 06, seed 3, looks away, "shuts": "shuts" in sight for 48% of the 5.2 s, more than half is needed
 - 06, seed 3, stops, "runs": "runs" in sight for 46% of the 6.4 s, more than half is needed
+- 08, seed 1, runs back, "king": "king" in sight for 18% of the 6.3 s, more than half is needed
+- 08, seed 1, runs back, "theirs": "theirs" in sight for 38% of the 6.0 s, more than half is needed
+- 08, seed 2, runs back, "first": "first" in sight for 33% of the 6.0 s, more than half is needed
+- 08, seed 2, runs back, "cut": "cut" in sight for 39% of the 10.0 s, more than half is needed
+- 08, seed 3, runs back, "cut": "cut" in sight for 44% of the 11.9 s, more than half is needed
+- 08, seed 1, runs back, "sparks": "sparks" in sight for 48% of the 13.5 s, more than half is needed
+- 08, seed 3, runs back, "grid": "grid" in sight for 49% of the 8.0 s, more than half is needed
 - 01, seed 1, runs back, "quiet": "quiet" in sight for 12% of the 9.0 s, more than half is needed
 - 01, seed 2, runs back, "quiet": "quiet" in sight for 37% of the 9.0 s, more than half is needed
 - 01, seed 2, shoots elsewhere, "quiet": "quiet" in sight for 23% of the 9.0 s, more than half is needed
