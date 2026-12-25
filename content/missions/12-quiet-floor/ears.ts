@@ -5,6 +5,7 @@ import { anim } from '../../../src/sim/state.ts';
 import type { Land } from '../../../src/sim/land.ts';
 import { WEAPON_STATS } from '../../../src/shared/weapons.ts';
 import { fit } from '../../../src/shared/stride.ts';
+import { called, follows } from './reserve.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { BLIND_WAY, areas, BROTHERS, COPYISTS, WICKS, type Brother } from './places.ts';
 import { lines } from './lines.ts';
@@ -133,6 +134,7 @@ export function people(c: C) {
 }
 
 export const alarmed = (c: C) => c.counters.alarm !== undefined;
+const WAVE: UnitId[] = ['lantern', 'manAtArms', 'levy', 'lantern', 'levy', 'spearman'];
 /** The bell, or something as loud. */
 export function ring(c: C, why: 'bell' | 'horn' | 'door') {
   const { counters } = c;
@@ -152,8 +154,8 @@ export function ring(c: C, why: 'bell' | 'horn' | 'door') {
     counters['ear/' + b.id] = 0;
   }
   c.act({ director: true });
-  const crew = c.players.length, wave: UnitId[] = ['lantern', 'manAtArms', 'levy', 'lantern', 'levy', 'spearman'];
-  c.act({ send: wave.slice(0, Math.min(6, 4 + crew)), from: 'seal', group: 'column', contingent: 'lantern' });
+  const crew = c.players.length;
+  if (!called(c, WAVE)) c.act({ send: WAVE.slice(0, Math.min(6, 4 + crew)), from: 'seal', group: 'column', contingent: 'lantern' });
   if (mark(c, 'said/rung')) c.act(lines.rung);
 }
 /** Whoever has gone down begins again in a quiet house. Otherwise he would wake up in the middle of the alarm beside the old man, again and again. */
@@ -329,6 +331,7 @@ function brother(c: C, b: Brother, now: Sound[], going: number): boolean {
 /** Runs in every act. */
 export function ears(c: C) {
   again(c);
+  follows(c, WAVE);
   people(c);
   const g = host(c), a = g.s.army, v = a.view;
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && a.groups[a.group[i]] === 'copyists' && v.pose[i]) own(c, i);

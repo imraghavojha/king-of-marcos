@@ -10,6 +10,7 @@ PLAN.md says what it is. This says where things are.
 | `door.ts` | "Push until alarm sounds", the four readers, getting out |
 | `src/client/stage/missions/12.ts` | Candles, bell, door, sign. `dark()` says whether they are out |
 | `src/client/stage/film/scenes/quiet-floor.ts` | The ending. The opening `film/pen` belongs to the film author |
+| `reserve.ts` | Three and four players: from where the men come who are sent for |
 | `tests/missions/quiet-floor.test.ts` | One test for each rule of sound |
 
 **Rules that are easy to break**
@@ -85,3 +86,12 @@ The big moment (`docs/SETPIECES.md`, row 12), an act of its own between `dark` a
 - `peopled(house)` runs the house once, so that a game that starts here has the people it needs.
 - The bell is gone for good after `fire/bell`. `ears.ts` could still send somebody with a horn. The mark `boy` keeps him back.
 - Not more than 11 real flames at once (`blaze`). There are 22 of them in the whole game, 8 on a small machine. The rest are pictures of flames.
+
+## Three and four players
+
+`reserve.ts` and `near`, `PAIRS` in `hold.ts`. With one or two nothing of it runs. One game with four, seed 1, before it was changed:
+- `quiet` after the bell, 167 of 196 s dangerous, never five near, five within 25 m in 67 %: six men come in one row from the seal, two or three floors below, and arrive one at a time.
+- `dark`, 53 of 96 s, never five near, 64 % within 25 m: the same row, still on its way from floor to floor.
+- `door`, 208 of 263 s, five near in 36 %: every ten seconds four or five men from a point 27 to 33 m off, always one way at a time. The row of three ways never has two of them in it at once.
+
+What moves: whoever comes to the bell starts on the nearest stairs nobody can see (`steps` in `../nearer.ts`), three at once and three from another side nine seconds later. At the door the same eight groups start at the doors themselves, 20 to 23 m off, two and two: the second from another side eight seconds after the first, then a pause.
