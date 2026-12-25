@@ -1,4 +1,4 @@
-# pushes-2, 10-minute limit (partial)
+# pushes-2, 10-minute limit
 
 Pack cloud-inputs-1224-1715 (arba 1224-1145), city index 6c0f61d8, 4 players, seeds 1-12, code 9abe0eee01db46b477e5b184b9f5b4803ffde159. Raw lines: pushes-2-rows.txt.
 On this commit `mates` is 2 by default, so `touch` is the same setting as `all`.
@@ -20,7 +20,7 @@ Checked: `touch` seed 1 is identical to `all` in both missions, so its other 22 
 | touch | 16 | 1 | 5.0 | 5 | 0/1 | 1: 5 | 5 - - - - - - - - - - - |
 | heave | 16 | 12 | 7.1 | 5.5 | 4/12 | 5: 15 | 5 6 3 1 15 3 3 5 9 10 14 9 |
 | noshove | 16 | 12 | 6.2 | 6.5 | 6/12 | 5: 11 | 8 10 3 2 11 7 6 3 0 9 5 8 |
-| nointo | 16 | 10 | 4.3 | 2 | 6/10 | 5: 12 | 1 2 2 0 12 4 1 - 0 7 11 - |
+| nointo | 16 | 12 | 4.3 | 2 | 7/12 | 5: 12 | 1 2 2 0 12 4 1 8 0 7 11 0 |
 
 - bar, grace, mission 13: 8.7 against at most 9.8; finished 4 against 6: NOT met
 - bar, all, mission 13: 8.7 against at most 9.8; finished 4 against 6: NOT met
@@ -31,6 +31,7 @@ Checked: `touch` seed 1 is identical to `all` in both missions, so its other 22 
 - bar, all, mission 16: 6.8 against at most 6.2; finished 4 against 7: NOT met
 - bar, heave, mission 16: 7.1 against at most 6.2; finished 4 against 7: NOT met
 - bar, noshove, mission 16: 6.2 against at most 6.2; finished 6 against 7: NOT met
+- bar, nointo, mission 16: 4.3 against at most 6.2; finished 7 against 7: met
 
 crash/cut: none
 
