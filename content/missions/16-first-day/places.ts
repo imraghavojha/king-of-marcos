@@ -199,9 +199,10 @@ export const files: File[] = [
   // Both sides of the walk, facing it.
   [-117, 9.4, -62, 3.6, 7, 'pilgrims'],
   [-116, -1.6, -62, -7, -7, 'redBoar'],
-  // The plaza, west front and lawn.
-  [-56, 10, -42, 8, 5, 'household'],
-  [-58, -17, -38, -18, -8, 'household'],
+  // Both sides of the walk again, up to the fronts of Lampasas and Chemistry: behind z 6 and -19 they would stand inside.
+  // In the middle of the walk lies a bed with a low wall (-59 to -49, -8 to -1.5), and the way round it stays free on both sides.
+  [-57, 1.6, -43, 1.2, 4, 'household'],
+  [-58, -11, -38, -11.8, -6, 'household'],
   [-22, 12, 24, 6, 6, 'orsola'],
   // The hillside to the south and the road to the north.
   [-24, 24, 38, 14, 9, 'pilgrims'],
