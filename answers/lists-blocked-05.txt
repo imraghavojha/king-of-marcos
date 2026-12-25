@@ -1,0 +1,28 @@
+
+05-still-water, 1 games
+hidden for 3.1% of 11 min on foot, longest 5.1 s behind student (swimmer); by student 11 s, piece room 5 s, floor 3 s, partition 0 s, wall 0 s
+  1. student (swimmer), 5.2 s in 1 of 1 games, longest 5.1 s (8:12, seed 1), act reeds: player at 646.4 -38.0 -193.8, thing at 647.6 -36.5 -195.0
+  2. piece room, 5.1 s in 1 of 1 games, longest 4.0 s (2:11, seed 1), act hall: player at 865.5 -37.9 -529.6, thing at 864.6 -36.0 -529.6
+  3. student (swimmer), 3.2 s in 1 of 1 games, longest 3.2 s (7:57, seed 1), act reeds: player at 683.2 -38.0 -228.1, thing at 683.7 -36.2 -230.3
+more than half of the picture filled by something near for 7.3 s of 12 min (0.0 s by somebody)
+  1. piece room, 4.1 s in 1 of 1 games, longest 3.4 s, up to 85% (2:25, seed 1), act hall: player at 866.1 -41.6 -529.8, thing at 866.7 -39.9 -532.6
+  2. floor (woodFloor), 2.2 s in 1 of 1 games, longest 1.5 s, up to 100% (0:46, seed 1), act coats: player at 864.5 -39.6 -536.0, thing at 864.6 -38.0 -536.2
+  3. window (glass), 0.5 s in 1 of 1 games, longest 0.5 s, up to 76% (1:46, seed 1), act hall: player at 843.6 -30.8 -549.1, thing at 841.0 -28.9 -547.6
+nobody of the stage was within 25 m of an explosion or a killing
+within 12 m of a death, an explosion or something falling, in sight of it, and no turn, step, word or crouch in 2 s: 25% of 4 (soldiers 50% of 2, people 0% of 2; 0 of them faced it already). Holding on purpose: 29 of 36
+  1 of 1 at the falling at 658 -39 -212 (8:09, seed 1), act reeds: lantern; nearest 11 m, run
+act      minutes   close  between  about   (seconds)
+shore        0.2     0.0      0.0      0
+coats        1.5     0.0      0.0      0
+hall         0.9     0.0      0.0      0
+lake         1.0     0.0      0.0      0
+sky          0.5     0.0      0.0      0
+house        3.0     0.0      0.0      0
+reeds        1.2     0.2     11.1      0
+        close: student (swimmer) for 0.2 s, up to 50% of the picture, worst at 7:50 of the game (seed 1), player at 693 -38 -231
+        between: student (swimmer) for 5.1 s, up to 11% of the picture, worst at 8:14 of the game (seed 1), player at 642 -38 -190
+far          0.4     0.0      0.0      0
+ride         2.2     0.0      0.1      0
+        between: owner (wireMan2) for 0.1 s, up to 24% of the picture, worst at 10:06 of the game (seed 1), player at 541 -35 -179
+call         0.9     0.0      0.0      0
+lamp         0.2     0.0      0.0      0

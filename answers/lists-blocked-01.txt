@@ -1,0 +1,29 @@
+
+01-quiet-hours, 1 games
+hidden for 3.5% of 7 min on foot, longest 5.4 s behind vehicle suburban; by vehicle suburban 9 s, vehicle sedan 4 s, resident 1 s, vehicle pickup 0 s, wall 0 s
+  1. vehicle suburban, 9.1 s in 1 of 1 games, longest 5.4 s (3:27, seed 1), act armed: player at 3582.4 -31.9 -333.5, thing at 3581.7 -31.0 -333.4
+  2. vehicle sedan, 3.4 s in 1 of 1 games, longest 2.1 s (3:14, seed 1), act armed: player at 3589.0 -32.1 -340.4, thing at 3588.5 -30.7 -340.5
+  3. vehicle sedan, 0.4 s in 1 of 1 games, longest 0.4 s (3:10, seed 1), act armed: player at 3585.7 -32.4 -350.0, thing at 3585.4 -31.2 -350.4
+more than half of the picture filled by something near for 15.2 s of 9 min (0.1 s by somebody)
+  1. vehicle suburban, 9.7 s in 1 of 1 games, longest 7.9 s, up to 100% (3:25, seed 1), act armed: player at 3582.1 -31.9 -333.6, thing at 3582.0 -30.9 -333.6
+  2. partition (block), 2.9 s in 1 of 1 games, longest 2.9 s, up to 87% (5:33, seed 1), act armed: player at 3583.1 -31.9 -371.1, thing at 3583.2 -31.1 -370.7
+  3. vehicle bus, 0.4 s in 1 of 1 games, longest 0.4 s, up to 100% (8:34, seed 1), act drive: player at 2819.2 -30.9 -333.0, thing at 2823.5 -28.3 -329.5
+within 25 m of an explosion or a killing: 66 times somebody, of whom 33% run, 58% duck, 2% only face it, 8% do nothing for 2 s. Head and eyes only, on purpose: 33 more
+  2 of 10 do nothing at the killing at 3576 -32 -354 (3:05, seed 1), act armed: resident (person:parent), pose child, 11 m away
+  2 of 2 do nothing at the explosion at 3589 -32 -340 (3:25, seed 1), act armed: resident (person:parent), pose child, 25 m away
+  1 of 15 do nothing at the killing at 3613 -31 -375 (5:58, seed 1), act truck: mechanic (person:mechanic), pose work, 14 m away
+within 12 m of a death, an explosion or something falling, in sight of it, and no turn, step, word or crouch in 2 s: 3% of 80 (soldiers 2% of 49, people 3% of 31; 1 of them faced it already). Holding on purpose: 0 of 24. Head and eyes only, on purpose: 12 more
+  1 of 2 at the explosion at 3574 -32 -346 (2:30, seed 1), act run: resident (person:parent); nearest 12 m, child
+  1 of 2 at the death at 3554 -32 -343 (3:50, seed 1), act armed: levy; nearest 12 m, run
+act        minutes   close  between  about   (seconds)
+home           1.7     0.3      0.3      0
+          close: neighbour (person:neighbour) for 0.2 s, up to 34% of the picture, worst at 1:31 of the game (seed 1), player at 3509 -25 -291
+          between: neighbour (person:neighbour) for 0.2 s, up to 26% of the picture, worst at 1:31 of the game (seed 1), player at 3509 -25 -291
+run            1.3     0.1      0.0      0
+          close: resident (person:runner5) for 0.1 s, up to 35% of the picture, worst at 2:16 of the game (seed 1), player at 3581 -31 -312
+armed          3.0     0.4      0.6      0
+          close: resident (person:bang1) for 0.2 s, up to 53% of the picture, worst at 3:01 of the game (seed 1), player at 3584 -32 -368
+          between: resident (person:bang1) for 0.2 s, up to 53% of the picture, worst at 3:01 of the game (seed 1), player at 3584 -32 -368
+truck          1.4     0.0      0.0      0
+drive          1.6     0.0      0.0      0
+overpass       0.1     0.0      0.0      0

@@ -1,0 +1,33 @@
+
+02-toll-road, 1 games
+hidden for 6.3% of 9 min on foot, longest 5.1 s behind vehicle suburban; by vehicle suburban 17 s, vehicle sedan 10 s, neighbour 4 s, piece span 1 s, vehicle pickup 1 s
+  1. vehicle suburban, 11.9 s in 1 of 1 games, longest 5.1 s (4:14, seed 1), act batteries: player at 2408.9 -29.0 -385.9, thing at 2408.5 -27.4 -385.8
+  2. vehicle sedan, 6.4 s in 1 of 1 games, longest 3.9 s (5:16, seed 1), act fare: player at 2402.8 -29.0 -387.7, thing at 2401.7 -27.6 -388.0
+  3. vehicle suburban, 4.2 s in 1 of 1 games, longest 2.9 s (8:20, seed 1), act stall: player at 2553.6 -31.1 -410.5, thing at 2556.2 -29.5 -410.4
+more than half of the picture filled by something near for 17.0 s of 11 min (0.0 s by somebody)
+  1. vehicle suburban, 6.3 s in 1 of 1 games, longest 3.4 s, up to 100% (5:21, seed 1), act fare: player at 2410.3 -29.1 -386.0, thing at 2410.2 -27.5 -385.2
+  2. vehicle suburban, 5.8 s in 1 of 1 games, longest 5.8 s, up to 100% (8:20, seed 1), act stall: player at 2553.3 -31.1 -410.5, thing at 2554.3 -29.5 -410.9
+  3. vehicle suburban, 4.7 s in 1 of 1 games, longest 4.7 s, up to 100% (4:14, seed 1), act batteries: player at 2412.7 -29.2 -385.1, thing at 2411.7 -27.5 -384.7
+within 25 m of an explosion or a killing: 43 times somebody, of whom 2% run, 40% duck, 19% only face it, 40% do nothing for 2 s. Head and eyes only, on purpose: 1 more
+  10 of 11 do nothing at the explosion at 2551 -30 -411 (8:22, seed 1), act stall: neighbour (person:walt), pose work, 11 m away
+  2 of 10 do nothing at the killing at 2398 -29 -357 (3:42, seed 1), act batteries: neighbour (person:ines), pose wait, 22 m away
+  2 of 4 do nothing at the killing at 2406 -30 -397 (6:15, seed 1), act fare: neighbour (person:walt), pose wait, 13 m away
+within 12 m of a death, an explosion or something falling, in sight of it, and no turn, step, word or crouch in 2 s: 4% of 93 (soldiers 5% of 79, people 0% of 14; 1 of them faced it already). Holding on purpose: 0 of 2
+  2 of 2 at the death at 2524 -31 -406 (7:45, seed 1), act gate: levy; nearest 8 m, walk
+  2 of 2 at the death at 2607 -31 -433 (9:31, seed 1), act out: sergeant; nearest 3 m, run, posed patrol
+act         minutes   close  between  about   (seconds)
+line            0.3     0.0      0.0      0
+strip           1.4     0.0      0.6      0
+           between: neighbour (person:walt) for 0.3 s, up to 5% of the picture, worst at 1:16 of the game (seed 1), player at 2379 -28 -362
+ines            1.2     1.2      2.9      0
+           close: neighbour (person:walt) for 0.8 s, up to 38% of the picture, worst at 1:46 of the game (seed 1), player at 2379 -28 -363
+           between: neighbour (person:walt) for 2.9 s, up to 38% of the picture, worst at 1:46 of the game (seed 1), player at 2379 -28 -363
+batteries       1.8     0.0      0.3      0
+           between: neighbour (person:walt) for 0.2 s, up to 6% of the picture, worst at 3:11 of the game (seed 1), player at 2402 -29 -349
+fare            1.7     0.0      0.8      0
+           between: neighbour (person:walt) for 0.3 s, up to 21% of the picture, worst at 5:13 of the game (seed 1), player at 2401 -29 -390
+gate            1.6     0.0      0.0      0
+stall           1.4     0.0      0.0     12
+           about: 12 s from 8:35 of the game (seed 1), at 2526 -28 -391, somebody speaks for 11 s of it
+out             1.1     0.0      0.0      0
+motel           0.8     0.0      0.0      0

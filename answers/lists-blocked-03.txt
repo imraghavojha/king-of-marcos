@@ -1,0 +1,36 @@
+
+03-dine-in, 1 games
+hidden for 2.8% of 11 min on foot, longest 10.2 s behind vehicle sedan; by vehicle sedan 13 s, quartermaster 3 s, levy 1 s, a horse 1 s, vehicle suburban 0 s
+  1. vehicle sedan, 10.2 s in 1 of 1 games, longest 10.2 s (9:54, seed 1), act wash: player at 2355.1 -28.5 -379.2, thing at 2355.4 -27.3 -380.1
+  2. vehicle sedan, 2.6 s in 1 of 1 games, longest 0.9 s (10:05, seed 1), act wash: player at 2352.0 -28.3 -369.5, thing at 2352.1 -27.0 -369.9
+  3. quartermaster (counting), 2.6 s in 1 of 1 games, longest 1.9 s (6:32, seed 1), act keys: player at 2659.6 -32.3 -329.9, thing at 2659.7 -31.0 -329.1
+more than half of the picture filled by something near for 12.4 s of 11 min (0.0 s by somebody)
+  1. vehicle sedan, 9.7 s in 1 of 1 games, longest 9.7 s, up to 100% (9:54, seed 1), act wash: player at 2354.7 -28.4 -378.5, thing at 2354.7 -27.4 -379.6
+  2. partition (metalSheet), 1.4 s in 1 of 1 games, longest 0.3 s, up to 84% (6:59, seed 1), act keys: player at 2665.3 -30.8 -331.5, thing at 2665.2 -29.1 -330.9
+  3. a horse, 0.4 s in 1 of 1 games, longest 0.4 s, up to 100% (10:47, seed 1), act hide: player at 2348.9 -28.5 -360.6, thing at 2348.4 -26.8 -361.4
+within 25 m of an explosion or a killing: 30 times somebody, of whom 10% run, 37% duck, 7% only face it, 47% do nothing for 2 s
+  4 of 10 do nothing at the killing at 2688 -32 -372 (7:37, seed 1), act lane: student (person:dentist), pose wait, 23 m away
+  3 of 3 do nothing at the killing at 2671 -34 -377 (7:48, seed 1), act lane: student (kid0), pose sit, 19 m away
+  3 of 5 do nothing at the killing at 2711 -32 -370 (8:26, seed 1), act lane: student (kid0), pose sitHead, 20 m away
+within 12 m of a death, an explosion or something falling, in sight of it, and no turn, step, word or crouch in 2 s: 21% of 80 (soldiers 29% of 58, people 0% of 22; 4 of them faced it already). Holding on purpose: 70 of 110
+  14 of 14 at the falling at 2658 -28 -335 (4:56, seed 1), act supper: 5 engineer, spearman, 2 crossbowman; nearest 3 m, operate, posed work
+  2 of 2 at the death at 2663 -32 -335 (5:28, seed 1), act house: manAtArms; nearest 7 m, brace
+  1 of 3 at the death at 2334 -28 -339 (11:28, seed 1), act home: cavalry; nearest 11 m, brace, posed guard
+act       minutes   close  between  about   (seconds)
+among         1.6     0.0      1.0      0
+         between: levy for 0.3 s, up to 7% of the picture, worst at 0:38 of the game (seed 1), player at 2656 -33 -355
+kitchen       1.9     0.3      0.1      0
+         close: spearman for 0.3 s, up to 29% of the picture, worst at 2:09 of the game (seed 1), player at 2663 -32 -333
+         between: levy for 0.1 s, up to 5% of the picture, worst at 1:46 of the game (seed 1), player at 2666 -32 -323
+supper        1.8     0.0      0.1      0
+         between: student (person:boy) for 0.1 s, up to 7% of the picture, worst at 4:34 of the game (seed 1), player at 2661 -32 -333
+house         1.3     0.0      0.1      0
+         between: boss for 0.1 s, up to 6% of the picture, worst at 6:15 of the game (seed 1), player at 2667 -32 -326
+keys          0.8     0.0      2.7      0
+         between: quartermaster (counting) for 1.9 s, up to 4% of the picture, worst at 6:32 of the game (seed 1), player at 2660 -32 -330
+lane          1.3     0.0      0.1      0
+         between: boss for 0.1 s, up to 5% of the picture, worst at 7:20 of the game (seed 1), player at 2667 -32 -325
+ride          1.3     0.0      0.0      0
+wash          0.5     0.0      0.0      0
+hide          0.8     0.0      0.0      0
+home          0.5     0.0      0.0      0

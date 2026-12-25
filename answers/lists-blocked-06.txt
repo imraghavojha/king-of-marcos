@@ -1,0 +1,39 @@
+
+06-home-court, 1 games
+hidden for 1.1% of 11 min on foot, longest 1.4 s behind held4 (person:janitor); by student 2 s, held0 2 s, held4 1 s, held1 1 s, stair 0 s
+  1. held4 (person:janitor), 1.4 s in 1 of 1 games, longest 1.4 s (4:00, seed 1), act out: player at 597.6 -36.1 149.9, thing at 597.7 -34.7 150.5
+  2. held1 (person:NW0), 0.9 s in 1 of 1 games, longest 0.4 s (3:45, seed 1), act out: player at 599.2 -36.1 148.1, thing at 599.4 -34.6 148.7
+  3. held0 (person:coach), 0.6 s in 1 of 1 games, longest 0.2 s (8:25, seed 1), act dark: player at 574.6 -28.9 91.8, thing at 573.3 -27.3 92.4
+more than half of the picture filled by something near for 2.8 s of 11 min (0.8 s by somebody)
+  1. stair (steelDeck), 0.5 s in 1 of 1 games, longest 0.2 s, up to 100% (1:47, seed 1), act keys: player at 601.4 -35.8 103.3, thing at 601.3 -34.3 103.2
+  2. partition (drywall), 0.4 s in 1 of 1 games, longest 0.4 s, up to 65% (5:01, seed 1), act missing: player at 616.0 -36.1 128.1, thing at 616.7 -34.4 129.8
+  3. roof (trussMetal), 0.4 s in 1 of 1 games, longest 0.4 s, up to 100% (9:52, seed 1), act roof: player at 573.1 -22.4 86.1, thing at 573.2 -21.6 86.2
+within 25 m of an explosion or a killing: 68 times somebody, of whom 9% run, 79% duck, 9% only face it, 3% do nothing for 2 s
+  1 of 12 do nothing at the killing at 601 -36 92 (1:56, seed 1), act pens: held7 (person:SE0), pose wait, 22 m away
+  1 of 12 do nothing at the killing at 585 -34 93 (8:44, seed 1), act dark: student (person:student), pose work, 23 m away
+within 12 m of a death, an explosion or something falling, in sight of it, and no turn, step, word or crouch in 2 s: 0% of 62 (soldiers 0% of 14, people 0% of 48; 0 of them faced it already). Holding on purpose: 1 of 3
+act       minutes   close  between  about   (seconds)
+yard          0.6     0.0      0.1      0
+         between: levy for 0.1 s, up to 5% of the picture, worst at 0:15 of the game (seed 1), player at 634 -36 111
+doors         0.6     0.0      0.0      0
+keys          0.7     0.0      0.0      0
+pens          0.9     0.0      0.2      0
+         between: held0 (person:coach) for 0.2 s, up to 7% of the picture, worst at 2:24 of the game (seed 1), player at 595 -36 76
+out           1.3     0.9      3.7      0
+         close: student (person:student) for 0.2 s, up to 100% of the picture, worst at 4:01 of the game (seed 1), player at 597 -36 150
+         between: held4 (person:janitor) for 1.4 s, up to 26% of the picture, worst at 4:00 of the game (seed 1), player at 597 -36 150
+missing       1.2     0.1      0.7      0
+         close: student (person:student) for 0.1 s, up to 28% of the picture, worst at 4:03 of the game (seed 1), player at 597 -36 152
+         between: student (person:student) for 0.2 s, up to 28% of the picture, worst at 4:03 of the game (seed 1), player at 597 -36 152
+ready         1.2     0.1      0.1      0
+         close: student (person:student) for 0.1 s, up to 39% of the picture, worst at 5:17 of the game (seed 1), player at 600 -36 102
+         between: student (person:student) for 0.1 s, up to 15% of the picture, worst at 5:17 of the game (seed 1), player at 600 -36 102
+board         1.6     0.0      0.0      0
+dark          1.1     0.4      0.5      0
+         close: held0 (person:coach) for 0.4 s, up to 56% of the picture, worst at 8:25 of the game (seed 1), player at 575 -29 92
+         between: held0 (person:coach) for 0.2 s, up to 56% of the picture, worst at 8:25 of the game (seed 1), player at 575 -29 92
+zero          0.4     0.4      0.5      0
+         close: held0 (person:coach) for 0.2 s, up to 68% of the picture, worst at 9:12 of the game (seed 1), player at 574 -29 92
+         between: held5 (person:nurse) for 0.1 s, up to 100% of the picture, worst at 9:11 of the game (seed 1), player at 575 -29 93
+roof          0.7     0.0      0.0      0
+star          0.5     0.0      0.0      0

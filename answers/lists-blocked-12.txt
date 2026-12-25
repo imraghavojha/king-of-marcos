@@ -1,0 +1,23 @@
+
+12-quiet-floor, 1 games
+hidden for 0.7% of 7 min on foot, longest 0.4 s behind elder (person:returns); by student 1 s, elder 0 s, partition 0 s, stair 0 s, surgeon 0 s
+  1. elder (person:returns), 0.4 s in 1 of 1 games, longest 0.4 s (0:28, seed 1), act quiet: player at -394.1 3.2 34.5, thing at -393.7 4.4 34.4
+  2. student (person:reader/0), 0.4 s in 1 of 1 games, longest 0.4 s (6:16, seed 1), act door: player at -417.4 3.2 65.6, thing at -417.7 4.4 65.9
+  3. student (person:reader/2), 0.4 s in 1 of 1 games, longest 0.2 s (5:13, seed 1), act door: player at -410.4 3.2 58.9, thing at -410.8 4.7 60.5
+more than half of the picture filled by something near for 1.5 s of 7 min (0.0 s by somebody)
+  1. partition (concrete), 0.7 s in 1 of 1 games, longest 0.6 s, up to 61% (3:58, seed 1), act fire: player at -401.7 17.4 27.7, thing at -400.1 20.4 29.8
+  2. stair (slab), 0.3 s in 1 of 1 games, longest 0.1 s, up to 95% (4:49, seed 1), act door: player at -420.3 10.4 90.9, thing at -419.8 12.0 91.0
+  3. furniture (woodPost), 0.1 s in 1 of 1 games, longest 0.1 s, up to 52% (2:10, seed 1), act dark: player at -395.5 17.4 68.9, thing at -395.5 19.3 71.8
+within 25 m of an explosion or a killing: 10 times somebody, of whom 50% run, 50% duck, 0% only face it, 0% do nothing for 2 s
+within 12 m of a death, an explosion or something falling, in sight of it, and no turn, step, word or crouch in 2 s: 0% of 10 (soldiers 0% of 9, people 0% of 1; 0 of them faced it already). Holding on purpose: 20 of 36
+act       minutes   close  between  about   (seconds)
+candles       0.2     0.0      0.0      0
+quiet         1.8     0.0      0.6      0
+         between: elder (person:returns) for 0.3 s, up to 5% of the picture, worst at 0:28 of the game (seed 1), player at -395 3 34
+dark          1.0     0.0      0.0      0
+fire          1.3     0.0      0.1      0
+         between: surgeon for 0.1 s, up to 3% of the picture, worst at 3:08 of the game (seed 1), player at -415 26 13
+door          3.1     0.2      1.2      0
+         close: student (person:reader/1) for 0.2 s, up to 45% of the picture, worst at 6:16 of the game (seed 1), player at -417 3 65
+         between: student (person:reader/1) for 0.2 s, up to 45% of the picture, worst at 6:16 of the game (seed 1), player at -417 3 65
+names         0.0     0.0      0.0      0

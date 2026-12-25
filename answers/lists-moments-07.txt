@@ -1,0 +1,34 @@
+
+07-high-water, seed 1
+plays along       saw it  pin 100%, gives 100%, run 100%, swept 98%, bridge 100%, lookback 100%
+looks away        saw it  pin 96%, gives 100%, run 100%, swept 85%, bridge 75%, lookback 77%
+stops             saw it  pin 100%, gives 100%, run 100%, swept 96%, bridge 96%, lookback 100%
+runs back         saw it  pin 100%, gives 100%, run 94%, swept 70%, bridge 88%, lookback 100%
+shoots elsewhere  saw it  pin 85%, gives 100%, run 61%, swept 67%, bridge 100%, lookback 78%
+goes down         saw it  pin 100%, gives 97%, run 100%, swept 96%, bridge 95%, lookback 100%
+stays behind      saw it  pin 100%, 2nd: pin 100%, gives 100%, 2nd: gives 100%, run 100%, 2nd: run 100%, swept 96%, 2nd: swept 94%, bridge 84%, 2nd: bridge 96%, lookback 100%, 2nd: lookback 100%
+
+07-high-water, seed 2
+plays along       saw it  pin 90%, gives 95%, run 100%, swept 96%, bridge 63%, lookback 100%
+looks away        saw it  pin 99%, gives 100%, run 100%, swept 86%, bridge 75%, lookback 77%
+stops             saw it  pin 94%, gives 100%, run 100%, swept 96%, bridge 96%, lookback 100%
+runs back         saw it  pin 100%, gives 100%, run 100%, swept 23%, bridge 100%, lookback 57%   (refused to look at swept, one each time is allowed)
+shoots elsewhere  saw it  pin 79%, gives 100%, run 100%, swept 26%, bridge 89%, lookback 100%   (refused to look at swept, one each time is allowed)
+goes down         saw it  pin 90%, gives 100%, run 100%, swept 98%, bridge 100%, lookback 78%
+stays behind      saw it  pin 100%, 2nd: pin 100%, gives 100%, 2nd: gives 100%, run 100%, 2nd: run 100%, swept 97%, 2nd: swept 95%, bridge 92%, 2nd: bridge 95%, lookback 100%, 2nd: lookback 100%
+
+07-high-water, seed 3
+plays along       saw it  pin 100%, gives 100%, run 100%, swept 84%, bridge 100%, lookback 86%
+looks away        saw it  pin 99%, gives 100%, run 100%, swept 85%, bridge 75%, lookback 77%
+stops             saw it  pin 93%, gives 100%, run 100%, swept 96%, bridge 96%, lookback 100%
+runs back         saw it  pin 100%, gives 39%, run 51%, swept 72%, bridge 68%, lookback 100%   (refused to look at gives, one each time is allowed)
+shoots elsewhere  saw it  pin 82%, gives 100%, run 100%, swept 65%, bridge 87%, lookback 93%
+goes down         saw it  pin 100%, gives 100%, run 100%, swept 96%, bridge 100%, lookback 83%
+stays behind      saw it  pin 100%, 2nd: pin 100%, gives 100%, 2nd: gives 100%, run 100%, 2nd: run 100%, swept 98%, 2nd: swept 94%, bridge 98%, 2nd: bridge 96%, lookback 100%, 2nd: lookback 100%
+
+Seen by six of seven, only the impatient one (runs back) may miss it, in two of three seeds (1, 2, 3):
+07-high-water: yes
+  yes  pin 7/7/7, gives 7/7/7, run 7/7/7, swept 7/7/7, bridge 7/7/7, lookback 7/7/7
+
+First hit and finish, which nobody may miss:
+07-high-water: bridge 7/7/7

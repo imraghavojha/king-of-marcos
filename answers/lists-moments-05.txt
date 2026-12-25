@@ -1,0 +1,34 @@
+
+05-still-water, seed 1
+plays along       saw it  listen 100%, gives 100%, slides 100%, flood 100%, out 100%, below 89%
+looks away        saw it  listen 71%, gives 73%, slides 72%, flood 100%, out 100%, below 75%
+stops             saw it  listen 100%, gives 100%, slides 100%, flood 100%, out 100%, below 93%
+runs back         saw it  listen 100%, gives 100%, slides 100%, flood 100%, out 100%, below 100%
+shoots elsewhere  saw it  listen 81%, gives 100%, slides 100%, flood 100%, out 93%, below 88%
+goes down         saw it  listen 100%, gives 100%, slides 100%, flood 100%, out 100%, below 89%
+stays behind      saw it  listen 100%, 2nd: listen 100%, gives 100%, 2nd: gives 100%, slides 80%, 2nd: slides 100%, flood 100%, 2nd: flood 100%, out 100%, 2nd: out 100%, below 89%, 2nd: below 98%
+
+05-still-water, seed 2
+plays along       saw it  listen 100%, gives 100%, slides 80%, flood 100%, out 100%, below 93%
+looks away        saw it  listen 71%, gives 72%, slides 71%, flood 100%, out 100%, below 75%
+stops             saw it  listen 100%, gives 100%, slides 100%, flood 100%, out 100%, below 93%
+runs back         saw it  listen 95%, gives 100%, slides 5%, flood 100%, out 100%, below 87%   (refused to look at slides, one each time is allowed)
+shoots elsewhere  saw it  listen 81%, gives 69%, slides 3%, flood 100%, out 100%, below 93%   (refused to look at slides, one each time is allowed)
+goes down         saw it  listen 100%, gives 100%, slides 100%, flood 100%, out 100%, below 89%
+stays behind      saw it  listen 100%, 2nd: listen 100%, gives 100%, 2nd: gives 100%, slides 100%, 2nd: slides 100%, flood 100%, 2nd: flood 100%, out 100%, 2nd: out 100%, below 96%, 2nd: below 98%
+
+05-still-water, seed 3
+plays along       saw it  listen 100%, gives 100%, slides 86%, flood 100%, out 100%, below 100%
+looks away        saw it  listen 71%, gives 74%, slides 72%, flood 100%, out 100%, below 75%
+stops             saw it  listen 100%, gives 100%, slides 100%, flood 100%, out 100%, below 93%
+runs back         saw it  listen 100%, gives 100%, slides 100%, flood 100%, out 100%, below 95%
+shoots elsewhere  saw it  listen 81%, gives 100%, slides 74%, flood 100%, out 100%, below 80%
+goes down         saw it  listen 100%, gives 75%, slides 100%, flood 100%, out 100%, below 90%
+stays behind      saw it  listen 100%, 2nd: listen 100%, gives 100%, 2nd: gives 100%, slides 100%, 2nd: slides 100%, flood 100%, 2nd: flood 100%, out 100%, 2nd: out 100%, below 80%, 2nd: below 98%
+
+Seen by six of seven, only the impatient one (runs back) may miss it, in two of three seeds (1, 2, 3):
+05-still-water: yes
+  yes  listen 7/7/7, gives 7/7/7, slides 7/7/7, flood 7/7/7, out 7/7/7, below 7/7/7
+
+First hit and finish, which nobody may miss:
+05-still-water: gives 7/7/7; out 7/7/7

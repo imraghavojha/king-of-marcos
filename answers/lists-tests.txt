@@ -1,0 +1,61 @@
+FAILS  tests/missions/water.test.ts
+       the ramp goes, and nobody who hangs from it goes under the river with it
+       '7: 432.30029296875,-43.4287109375,207.868896484375'
+FAILS  src/client/core/awnings.test.ts
+       the list is that of the city as it is built now
+       node --experimental-strip-types tools/city/awnings.ts writes it again + actual - expected ... Skipped lines [ [ -1663.04, 31.25, -237.52, ...
+FAILS  tests/missions/toll-road.test.ts
+       the file as a whole
+       not finished after 240 s
+FAILS  tests/missions/way-14.test.ts
+       along before the muzzle: they stop, the match goes out, it is lit again, and they hit their own camp
+       '34 lost with seed 2'
+FAILS  tools/audio/listen/signals.test.mjs
+       every signal an author has written down has a sound, or a reason why it has none
+       Expected values to be strictly deep-equal: + actual - expected + [ +   '01 run/dressed', +   '01 run/groans', +   '01 dust/wave', +   '01 run/locked', +   '01 lot/shot', +   '01 lot/pull',
+FAILS  tools/audio/listen/signals.test.mjs
+       no name in the tables that the missions do not know, and every place exists
+       Expected values to be strictly deep-equal: + actual - expected + [ +   '12: nobody sends life/phones/off', +   '12: nobody sends life/slot/falls', +   '12: nobody sends life/slot/back', +   '12: nobody sends life/slot/hides', +   '12: nobody sends life/slot/runs', +   '12: nobody sends life/slot/home',
+FAILS  tools/audio/listen/signals.test.mjs
+       the script that makes the voices knows every line
+       Expected values to be strictly deep-equal: + actual - expected + [ +   'nobody plays harold', +   'dhruv: That’s their horn. Get away from the window!', +   'dhruv: Aerial’s gone over. It’s on top of the stairs, there’s a ladder.', +   'raghav: It won’t stand on its own. Somebody has to hold it!', +   'neighbour: Down here! I’m under the edge! Somebody!', +   'neighbour: Hello? Door’s fine. It’s the wall that’s moved.',
+FAILS  tools/audio/listen/signals.test.mjs
+       the siege tower of mission 13 rolls, stands, and goes over in the order of its own timetable
+       "Cannot read properties of undefined (reading 'at')"
+FAILS  tools/audio/listen/signals.test.mjs
+       what the missions really send is known to the ear, whether or not it is on the list
+       Expected values to be strictly deep-equal: + actual - expected + [ +   '10 door/looks (10-epiphany/door.ts:135)', +   '10 push/beam (10-epiphany/stairs.ts:104)', +   '11 crew/shoves (11-last-mile/crew.ts:46)', +   '11 camp/alarm (11-last-mile/wagons.ts:227)', +   '11 camp/jury/shouts (11-last-mile/wagons.ts:225)', +   '11 oxen/bolt (11-last-mile/wagons.ts:252)',
+FAILS  tools/city/heroes/quad-evans/places.test.ts
+       quad-flowers: whoever stood free at a place, a point of mission 16 or in a doorway still does
+       Expected values to be strictly deep-equal: + actual - expected + [ +   '16/aisles/0/1 at -104, -4, 4: floor -5.03, was -4.91', +   '16/areas/flights/center at -104, -3.8, 4: floor -5.03, was -4.91' + ] - []
+FAILS  tools/city/heroes/quad-evans/places.test.ts
+       quad-centennial: whoever stood free at a place, a point of mission 16 or in a doorway still does
+       Expected values to be strictly deep-equal: + actual - expected + [ +   '16/aisles/0/1 at -104, -4, 4: floor -5.03, was -4.91', +   '16/areas/flights/center at -104, -3.8, 4: floor -5.03, was -4.91' + ] - []
+FAILS  tools/city/heroes/old-main/places.test.ts
+       tools/city/heroes/old-main/places.test.ts
+       'test failed'
+FAILS  tools/city/heroes/strip-kit/access.test.mjs
+       all mapped storefronts use the shared aliases in the compiled GLB
+       "ENOENT: no such file or directory, open '/home/user/work-1/tools/city/heroes/strip-burger/model.glb'"
+FAILS  tools/city/heroes/quad-academic/places.test.ts
+       quad-academic: missions 12 and 16 find the ground beside it unchanged
+       Expected values to be strictly deep-equal: + actual - expected ... Skipped lines { '16/aisle1.0': [ -74, -13.65, 1, ...
+FAILS  tests/missions/c-game.test.ts
+       every flag of the campaign is still earned somewhere in its mission
+       '04-new-year never signals stadium/encore, so stadium can no longer be freed'
+FAILS  tools/city/buildings/hero.test.ts
+       tools/city/buildings/hero.test.ts
+       'test failed'
+skips  tests/stage/stage.test.ts: 06-home-court is made of acts now, the objectives this test stands in are gone (4)
+skips  tests/stage/stage.test.ts: 09-top-down is made of acts now, the objectives this test stands in are gone (3)
+skips  tests/stage/stage.test.ts: 05-still-water is made of acts now, the objectives this test stands in are gone (1)
+skips  tests/stage/stage.test.ts: 12-quiet-floor is made of acts now, the objectives this test stands in are gone (2)
+skips  tests/stage/stage.test.ts: 11-last-mile is made of acts now, the objectives this test stands in are gone (1)
+skips  tools/audio/listen/signals.test.mjs: no pack here (2)
+skips  tools/audio/listen/picture.test.mjs: there are no packed sounds here, and no stand-in for them (tools/audio/listen/standin.py) (1)
+skips  tools/perf/load.test.mjs: refs/perf/dist is not here, it stays on the Mac (1)
+skips  tools/audio/listen/calls.test.mjs: no pack here: tools/cloud/setup.sh --audio (1)
+skips  tests/client/indoors.test.ts: no town on this machine (1)
+
+slowest: tests/missions/top-down-4.test.ts 805.4 s, tests/missions/epiphany.test.ts 379.5 s, tests/missions/dine-in.test.ts 329.7 s, tests/missions/top-down-2.test.ts 310.6 s, tests/missions/home-court.test.ts 304.9 s, tests/missions/still-water.test.ts 302.6 s
+322 files: 3174 pass, 16 fail, 17 skip, in 2040 s with 4 at once

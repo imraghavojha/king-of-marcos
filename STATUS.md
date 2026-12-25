@@ -1,1 +1,1 @@
-state: working | lists, 0 of 2 lists (list a: tests and moments done, blocked running)
+state: working | lists, 1 of 2 lists (list a done in 84.6 min; list b running)

@@ -1,0 +1,35 @@
+
+07-high-water, 1 games
+hidden for 1.7% of 9 min on foot, longest 2.6 s behind elder (person:angler); by elder 3 s, manAtArms 2 s, vehicle bus 1 s, spearman 1 s, levy 1 s
+  1. elder (person:angler), 2.9 s in 1 of 1 games, longest 2.6 s (5:47, seed 1), act water: player at 436.3 -42.1 214.7, thing at 436.5 -40.8 215.3
+  2. vehicle bus, 1.3 s in 1 of 1 games, longest 0.4 s (4:25, seed 1), act drum: player at 472.9 -43.0 101.3, thing at 474.3 -41.1 99.7
+  3. manAtArms, 0.9 s in 1 of 1 games, longest 0.4 s (0:55, seed 1), act bed: player at 460.4 -43.6 126.1, thing at 461.1 -42.1 126.3
+more than half of the picture filled by something near for 1.9 s of 12 min (0.1 s by somebody)
+  1. vehicle bus, 1.0 s in 1 of 1 games, longest 0.5 s, up to 100% (4:37, seed 1), act water: player at 470.6 -43.7 98.1, thing at 473.0 -42.0 100.0
+  2. vehicle bus, 0.4 s in 1 of 1 games, longest 0.4 s, up to 100% (4:25, seed 1), act drum: player at 472.9 -43.0 101.3, thing at 474.3 -41.1 99.7
+  3. wall (woodPost), 0.4 s in 1 of 1 games, longest 0.3 s, up to 100% (2:33, seed 1), act dam: player at 460.1 -42.9 45.7, thing at 461.8 -41.5 45.1
+within 25 m of an explosion or a killing: 6 times somebody, of whom 17% run, 17% duck, 17% only face it, 50% do nothing for 2 s
+  2 of 2 do nothing at the killing at 427 -40 187 (7:59, seed 1), act lake: nurse (person:gardener), pose point, 15 m away
+  1 of 2 do nothing at the killing at 438 -42 191 (5:30, seed 1), act water: neighbour (person:ranger), pose wait, 24 m away
+within 12 m of a death, an explosion or something falling, in sight of it, and no turn, step, word or crouch in 2 s: 4% of 53 (soldiers 4% of 49, people 0% of 4; 2 of them faced it already). Holding on purpose: 526 of 1607
+  2 of 4 at the death at 466 -44 123 (0:43, seed 1), act bed: engineer; nearest 9 m, walk
+act      minutes   close  between  about   (seconds)
+rain         0.3     0.0      0.0      0
+bed          2.2     0.0      1.6      0
+        between: spearman for 0.2 s, up to 4% of the picture, worst at 0:48 of the game (seed 1), player at 460 -44 127
+dam          1.2     0.0      0.0      0
+drum         0.9     0.1      1.1      0
+        close: levy for 0.1 s, up to 26% of the picture, worst at 3:57 of the game (seed 1), player at 476 -44 100
+        between: manAtArms for 0.3 s, up to 4% of the picture, worst at 4:08 of the game (seed 1), player at 475 -44 101
+water        1.3     0.0      2.9      0
+        between: elder (person:angler) for 2.6 s, up to 4% of the picture, worst at 5:49 of the game (seed 1), player at 436 -42 215
+tide         1.6     0.0      0.4     13
+        between: elder (person:angler) for 0.2 s, up to 12% of the picture, worst at 6:03 of the game (seed 1), player at 438 -42 214
+        about: 13 s from 6:04 of the game (seed 1), at 440 -42 214
+lake         1.9     0.2      0.2      0
+        close: nurse (person:gardener) for 0.1 s, up to 100% of the picture, worst at 8:15 of the game (seed 1), player at 416 -39 175
+        between: nurse (person:gardener) for 0.1 s, up to 100% of the picture, worst at 8:15 of the game (seed 1), player at 416 -39 175
+horse        1.4     0.2      0.1      0
+        close: nurse (person:gardener) for 0.2 s, up to 30% of the picture, worst at 9:29 of the game (seed 1), player at 462 -41 208
+        between: nurse (person:gardener) for 0.1 s, up to 30% of the picture, worst at 9:29 of the game (seed 1), player at 462 -41 208
+drift        1.2     0.0      0.0      0

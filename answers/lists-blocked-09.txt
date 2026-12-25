@@ -1,0 +1,28 @@
+
+09-top-down, 1 games
+hidden for 0.5% of 12 min on foot, longest 0.4 s behind owner (guard); by partition 2 s, owner 1 s, elder 0 s, levy 0 s, wall 0 s
+  1. partition (woodPost), 1.2 s in 1 of 1 games, longest 0.1 s (5:08, seed 1), act cloth: player at 142.1 -18.4 58.2, thing at 141.9 -16.8 57.6
+  2. owner (guard), 0.6 s in 1 of 1 games, longest 0.4 s (2:39, seed 1), act down: player at 138.9 -3.7 65.7, thing at 138.4 -2.2 66.0
+  3. elder (stayed/case), 0.3 s in 1 of 1 games, longest 0.3 s (1:43, seed 1), act door: player at 137.7 -3.7 59.3, thing at 135.0 -2.4 60.0
+more than half of the picture filled by something near for 1.8 s of 12 min (0.7 s by somebody)
+  1. partition (drywall), 0.5 s in 1 of 1 games, longest 0.5 s, up to 51% (1:25, seed 1), act door: player at 148.7 -3.7 50.3, thing at 149.9 -2.0 52.5
+  2. owner (guard), 0.4 s in 1 of 1 games, longest 0.2 s, up to 65% (2:40, seed 1), act down: player at 139.1 -3.7 65.2, thing at 138.4 -2.1 66.0
+  3. elder (stayed/case), 0.3 s in 1 of 1 games, longest 0.3 s, up to 100% (1:43, seed 1), act door: player at 137.7 -3.7 59.3, thing at 135.0 -2.4 60.0
+within 25 m of an explosion or a killing: 21 times somebody, of whom 0% run, 81% duck, 19% only face it, 0% do nothing for 2 s. Head and eyes only, on purpose: 2 more
+within 12 m of a death, an explosion or something falling, in sight of it, and no turn, step, word or crouch in 2 s: 4% of 111 (soldiers 4% of 103, people 0% of 8; 2 of them faced it already). Holding on purpose: 4 of 7
+  2 of 18 at the death at 111 -35 103 (5:28, seed 1), act cloth: bearer; nearest 11 m, brace, posed guard
+  1 of 3 at the death at 121 -35 109 (5:29, seed 1), act cloth: sergeant; nearest 11 m, brace, posed guard
+  1 of 2 at the death at 138 -18 61 (5:40, seed 1), act cloth: crossbowman; nearest 3 m, idle
+act        minutes   close  between  about   (seconds)
+roof           1.1     0.0      0.0      0
+knocking       0.3     0.0      0.0      0
+door           0.6     0.3      0.3      0
+          close: elder (stayed/case) for 0.3 s, up to 100% of the picture, worst at 1:43 of the game (seed 1), player at 138 -4 59
+          between: elder (stayed/case) for 0.3 s, up to 100% of the picture, worst at 1:43 of the game (seed 1), player at 138 -4 59
+down           1.3     0.3      0.6      0
+          close: owner (guard) for 0.2 s, up to 64% of the picture, worst at 2:40 of the game (seed 1), player at 139 -4 65
+          between: owner (guard) for 0.4 s, up to 64% of the picture, worst at 2:40 of the game (seed 1), player at 139 -4 65
+lean           0.7     0.0      0.0      0
+cloth          8.1     0.1      0.5      0
+          close: owner (guard) for 0.1 s, up to 27% of the picture, worst at 11:27 of the game (seed 1), player at 142 -18 59
+          between: owner (guard) for 0.2 s, up to 5% of the picture, worst at 4:55 of the game (seed 1), player at 137 -18 66

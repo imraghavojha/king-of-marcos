@@ -1,0 +1,44 @@
+
+10-epiphany, 1 games
+hidden for 1.5% of 12 min on foot, longest 1.1 s behind neighbour (person:imani); by neighbour 5 s, wall 1 s, levy 1 s, spearman 1 s, partition 1 s
+  1. neighbour (person:imani), 3.3 s in 1 of 1 games, longest 1.1 s (9:42, seed 1), act power: player at -168.4 -25.5 668.3, thing at -168.1 -24.3 668.1
+  2. spearman, 0.7 s in 1 of 1 games, longest 0.5 s (0:48, seed 1), act market: player at -197.2 -25.0 700.4, thing at -196.9 -23.7 700.2
+  3. levy, 0.6 s in 1 of 1 games, longest 0.4 s (0:40, seed 1), act market: player at -196.2 -25.0 699.5, thing at -195.4 -23.1 698.1
+more than half of the picture filled by something near for 3.3 s of 12 min (0.1 s by somebody)
+  1. wall (brick), 0.6 s in 1 of 1 games, longest 0.6 s, up to 66% (7:54, seed 1), act drag: player at -176.2 -25.4 628.7, thing at -178.8 -23.6 627.6
+  2. wall (brick), 0.3 s in 1 of 1 games, longest 0.2 s, up to 69% (5:33, seed 1), act one: player at -176.8 -24.6 665.1, thing at -174.9 -22.8 666.8
+  3. partition (drywall), 0.3 s in 1 of 1 games, longest 0.3 s, up to 72% (5:46, seed 1), act wire: player at -183.1 -24.6 654.8, thing at -184.8 -22.8 653.3
+within 25 m of an explosion or a killing: 27 times somebody, of whom 4% run, 67% duck, 22% only face it, 7% do nothing for 2 s
+  1 of 12 do nothing at the killing at -159 -21 651 (6:32, seed 1), act wire: neighbour (person:bethann), pose wait, 15 m away
+  1 of 1 do nothing at the killing at -179 -25 722 (11:32, seed 1), act court: prisoner (held), pose wait, 13 m away
+within 12 m of a death, an explosion or something falling, in sight of it, and no turn, step, word or crouch in 2 s: 4% of 47 (soldiers 8% of 25, people 0% of 22; 1 of them faced it already). Holding on purpose: 35 of 77
+  1 of 1 at the death at -211 -25 693 (2:57, seed 1), act houses: spearman; nearest 10 m, walk
+  1 of 3 at the death at -161 -26 669 (9:17, seed 1), act power: sergeant; nearest 10 m, idle
+act      minutes   close  between  about   (seconds)
+market       1.1     0.0      1.9      0
+        between: levy for 0.4 s, up to 3% of the picture, worst at 0:40 of the game (seed 1), player at -196 -25 699
+reader       0.7     0.0      0.1      0
+        between: spearman for 0.1 s, up to 4% of the picture, worst at 1:30 of the game (seed 1), player at -208 -26 718
+place        0.1     0.0      0.0      0
+shot         0.5     0.0      0.0      0
+houses       1.9     0.0      0.1      0
+        between: prisoner (held) for 0.1 s, up to 20% of the picture, worst at 2:33 of the game (seed 1), player at -180 -25 707
+list         0.3     0.0      0.1      0
+        between: levy for 0.1 s, up to 5% of the picture, worst at 4:36 of the game (seed 1), player at -158 -26 644
+two          0.6     0.0      0.3      0
+        between: neighbour (person:imani) for 0.3 s, up to 5% of the picture, worst at 5:17 of the game (seed 1), player at -167 -25 643
+one          0.4     0.0      0.1      0
+        between: levy for 0.1 s, up to 5% of the picture, worst at 5:26 of the game (seed 1), player at -168 -25 658
+wire         1.7     0.0      0.1      0
+        between: neighbour (person:bethann) for 0.1 s, up to 5% of the picture, worst at 5:43 of the game (seed 1), player at -184 -25 647
+drag         1.5     0.2      0.9      0
+        close: neighbour (person:imani) for 0.2 s, up to 61% of the picture, worst at 8:41 of the game (seed 1), player at -164 -25 666
+        between: neighbour (person:imani) for 0.3 s, up to 17% of the picture, worst at 8:18 of the game (seed 1), player at -168 -25 656
+power        0.9     0.1      2.5      0
+        close: neighbour (person:imani) for 0.1 s, up to 32% of the picture, worst at 8:59 of the game (seed 1), player at -168 -26 669
+        between: neighbour (person:imani) for 0.7 s, up to 4% of the picture, worst at 9:43 of the game (seed 1), player at -168 -26 668
+star         1.6     0.0      0.2      0
+        between: neighbour (person:imani) for 0.2 s, up to 6% of the picture, worst at 9:47 of the game (seed 1), player at -167 -26 668
+court        0.5     0.0      0.0      0
+names        0.2     0.0      0.4      0
+        between: neighbour (person:held2) for 0.1 s, up to 21% of the picture, worst at 11:54 of the game (seed 1), player at -173 -25 718

@@ -1,0 +1,23 @@
+
+15-open-gym, 1 games
+hidden for 1.8% of 7 min on foot, longest 2.2 s behind a horse; by a horse 6 s, column 0 s, furniture 0 s, rail 0 s, partition 0 s
+  1. a horse, 4.4 s in 1 of 1 games, longest 2.2 s (4:45, seed 1), act duel: player at -1255.8 21.8 -7.0, thing at -1257.1 23.4 -7.7
+  2. a horse, 0.9 s in 1 of 1 games, longest 0.6 s (4:04, seed 1), act duel: player at -1255.1 21.8 -1.1, thing at -1254.7 23.4 -0.5
+  3. a horse, 0.4 s in 1 of 1 games, longest 0.4 s (4:47, seed 1), act duel: player at -1248.2 21.8 1.0, thing at -1249.5 23.5 0.1
+more than half of the picture filled by something near for 7.8 s of 9 min (0.0 s by somebody)
+  1. a horse, 3.1 s in 1 of 1 games, longest 1.8 s, up to 100% (4:45, seed 1), act duel: player at -1255.5 21.8 -6.7, thing at -1256.7 23.4 -7.0
+  2. wall (concrete), 1.3 s in 1 of 1 games, longest 1.3 s, up to 56% (1:33, seed 1), act ready: player at -1120.9 25.0 36.5, thing at -1122.9 26.7 37.9
+  3. wall (block), 0.6 s in 1 of 1 games, longest 0.6 s, up to 75% (0:26, seed 1), act ready: player at -1110.3 21.1 49.9, thing at -1110.1 22.7 49.3
+nobody of the stage was within 25 m of an explosion or a killing
+within 12 m of a death, an explosion or something falling, in sight of it, and no turn, step, word or crouch in 2 s: 0% of 15 (soldiers 0% of 15, people nobody; 0 of them faced it already). Holding on purpose: 2 of 7
+act        minutes   close  between  about   (seconds)
+stable         0.3     0.0      0.0      0
+ready          1.3     0.0      0.0      0
+stampede       0.6     0.0      0.0      0
+ride           1.1     0.0      0.0      0
+field          0.7     0.0      0.0      0
+duel           1.3     0.2      0.0      0
+          close: boss for 0.2 s, up to 33% of the picture, worst at 4:36 of the game (seed 1), player at -1262 22 -13
+officers       3.3     0.0      0.0      0
+ridge          0.4     0.0      0.0      0
+last           0.0     0.0      0.0      0

@@ -1,0 +1,21 @@
+
+14-office-hours, 1 games
+hidden for 1.5% of 12 min on foot, longest 1.1 s behind floor (slab); by floor 3 s, rail 2 s, parapet 2 s, wall 2 s, partition 1 s
+  1. floor (slab), 1.8 s in 1 of 1 games, longest 1.1 s (6:09, seed 1), act store: player at -715.0 10.7 122.5, thing at -716.2 11.0 121.6
+  2. floor (slab), 1.2 s in 1 of 1 games, longest 0.6 s (5:08, seed 1), act store: player at -715.2 20.2 123.7, thing at -712.9 22.8 124.5
+  3. rail (railing), 1.2 s in 1 of 1 games, longest 0.5 s (0:23, seed 1), act site: player at -795.5 4.6 269.0, thing at -795.7 6.0 269.7
+more than half of the picture filled by something near for 10.7 s of 12 min (0.0 s by somebody)
+  1. floor (slab), 2.2 s in 1 of 1 games, longest 1.0 s, up to 100% (6:04, seed 1), act store: player at -714.0 11.0 124.0, thing at -715.5 12.1 122.0
+  2. stair (steelDeck), 1.4 s in 1 of 1 games, longest 0.5 s, up to 100% (6:14, seed 1), act store: player at -715.3 10.7 122.7, thing at -715.4 12.0 122.7
+  3. wall (studBrick), 0.9 s in 1 of 1 games, longest 0.4 s, up to 71% (4:25, seed 1), act store: player at -709.4 10.4 124.7, thing at -710.8 12.3 123.1
+within 25 m of an explosion or a killing: 9 times somebody, of whom 22% run, 56% duck, 0% only face it, 22% do nothing for 2 s
+  1 of 1 do nothing at the killing at -668 6 165 (3:31, seed 1), act store: student (person:classmate), pose wait, 25 m away
+  1 of 2 do nothing at the killing at -733 14 115 (11:33, seed 1), act gun: student (person:classmate), pose wait, 24 m away
+within 12 m of a death, an explosion or something falling, in sight of it, and no turn, step, word or crouch in 2 s: 3% of 36 (soldiers 3% of 34, people 0% of 2; 1 of them faced it already). Holding on purpose: 1 of 5
+  1 of 1 at the death at -701 10 133 (5:38, seed 1), act store: spearman; nearest 11 m, run
+act      minutes   close  between  about   (seconds)
+site         1.6     0.0      0.0      0
+forge        0.8     0.0      0.1      0
+        between: sergeant for 0.1 s, up to 6% of the picture, worst at 1:47 of the game (seed 1), player at -651 -5 222
+store        8.2     0.0      0.0      0
+gun          1.5     0.0      0.0      0

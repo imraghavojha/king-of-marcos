@@ -1,0 +1,39 @@
+
+08-command-performance, 1 games
+hidden for 1.0% of 8 min on foot, longest 0.5 s behind owner (person:cast0); by owner 1 s, partition 1 s, floor 1 s, boss 1 s, stair 1 s
+  1. owner (person:cast0), 0.9 s in 1 of 1 games, longest 0.5 s (2:43, seed 1), act battle: player at 149.6 -35.2 257.3, thing at 149.8 -33.6 257.8
+  2. boss, 0.6 s in 1 of 1 games, longest 0.3 s (1:20, seed 1), act storm: player at 142.8 -33.7 260.5, thing at 143.5 -32.4 260.6
+  3. stair (slab), 0.5 s in 1 of 1 games, longest 0.5 s (3:27, seed 1), act battle: player at 139.3 -35.3 259.3, thing at 138.8 -34.1 259.9
+more than half of the picture filled by something near for 3.8 s of 8 min (0.2 s by somebody)
+  1. floor (woodFloor), 1.1 s in 1 of 1 games, longest 1.1 s, up to 100% (6:13, seed 1), act herald: player at 145.1 -35.3 265.9, thing at 145.3 -33.8 265.9
+  2. partition (drywall), 0.7 s in 1 of 1 games, longest 0.4 s, up to 73% (2:20, seed 1), act wood: player at 138.6 -34.4 262.0, thing at 137.0 -33.0 263.1
+  3. partition (drywall), 0.5 s in 1 of 1 games, longest 0.5 s, up to 55% (0:27, seed 1), act wardrobe: player at 136.9 -35.3 260.8, thing at 137.1 -33.5 263.8
+within 25 m of an explosion or a killing: 73 times somebody, of whom 0% run, 75% duck, 15% only face it, 10% do nothing for 2 s. Head and eyes only, on purpose: 2 more
+  4 of 12 do nothing at the killing at 142 -34 267 (0:01, seed 1), act queue: elder (regular), pose sit, 10 m away
+  2 of 28 do nothing at the killing at 151 -35 250 (5:32, seed 1), act herald: neighbour (seamstress), pose work, 20 m away
+  1 of 17 do nothing at the killing at 139 -34 261 (3:53, seed 1), act swords: elder (regular), pose sit, 13 m away
+within 12 m of a death, an explosion or something falling, in sight of it, and no turn, step, word or crouch in 2 s: 12% of 140 (soldiers 19% of 62, people 6% of 78; 5 of them faced it already). Holding on purpose: 306 of 345. Head and eyes only, on purpose: 2 more
+  6 of 19 at the death at 138 -35 259 (3:36, seed 1), act swords: boss; nearest 5 m, idle
+  4 of 16 at the death at 142 -34 267 (0:01, seed 1), act queue: elder (prompter), elder (regular), boss; nearest 7 m, wait
+  2 of 8 at the falling at 141 -34 255 (2:38, seed 1), act battle: manAtArms; nearest 4 m, idle, posed guard
+act        minutes   close  between  about   (seconds)
+queue          0.2     0.0      0.0      0
+wardrobe       0.3     0.4      0.5      0
+          close: cook (others/holds) for 0.4 s, up to 100% of the picture, worst at 0:29 of the game (seed 1), player at 138 -35 255
+          between: cook (others/holds) for 0.4 s, up to 100% of the picture, worst at 0:29 of the game (seed 1), player at 138 -35 255
+call           0.2     0.0      0.3      0
+          between: manAtArms for 0.2 s, up to 7% of the picture, worst at 0:40 of the game (seed 1), player at 142 -35 250
+play           0.1     0.0      0.0      0
+storm          0.8     0.0      0.3      0
+          between: boss for 0.3 s, up to 5% of the picture, worst at 1:20 of the game (seed 1), player at 143 -34 261
+wood           1.0     0.0      0.3      0
+          between: boss for 0.2 s, up to 5% of the picture, worst at 2:31 of the game (seed 1), player at 144 -34 261
+battle         0.9     0.0      0.9      0
+          between: owner (person:cast0) for 0.4 s, up to 5% of the picture, worst at 2:43 of the game (seed 1), player at 150 -35 257
+swords         1.2     0.0      0.0      0
+death          0.9     0.0      0.0      0
+herald         1.7     0.0      0.0      0
+fall           0.9     0.0      0.3      0
+          between: owner (person:cast0) for 0.3 s, up to 4% of the picture, worst at 8:02 of the game (seed 1), player at 138 -35 262
+bridge         0.5     0.0      0.0      0
+page           0.2     0.0      0.0      0

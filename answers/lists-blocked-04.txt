@@ -1,0 +1,27 @@
+
+04-new-year, 1 games
+hidden for 0.6% of 10 min on foot, longest 0.4 s behind held6 (person:ours/6); by held6 1 s, a siege engine 1 s, rail 0 s, janitor 0 s, cavalry 0 s
+  1. held6 (person:ours/6), 0.9 s in 1 of 1 games, longest 0.4 s (0:11, seed 1), act Below: player at 1349.2 -36.0 -217.8, thing at 1348.6 -34.3 -218.5
+  2. a siege engine, 0.4 s in 1 of 1 games, longest 0.3 s (4:42, seed 1), act The bowl: player at 1299.6 -36.1 -208.5, thing at 1299.8 -34.4 -208.3
+  3. held6 (person:ours/6), 0.4 s in 1 of 1 games, longest 0.2 s (11:26, seed 1), act The road: player at 1422.8 -28.3 -344.2, thing at 1423.4 -26.8 -344.5
+more than half of the picture filled by something near for 2.0 s of 11 min (0.4 s by somebody)
+  1. a siege engine, 0.6 s in 1 of 1 games, longest 0.5 s, up to 100% (4:42, seed 1), act The bowl: player at 1299.6 -36.1 -208.5, thing at 1299.6 -35.1 -208.3
+  2. a siege engine, 0.5 s in 1 of 1 games, longest 0.5 s, up to 100% (4:57, seed 1), act The bowl: player at 1303.5 -36.1 -205.3, thing at 1303.2 -34.1 -205.3
+  3. held6 (person:ours/6), 0.4 s in 1 of 1 games, longest 0.4 s, up to 100% (0:11, seed 1), act Below: player at 1349.2 -36.0 -217.8, thing at 1348.6 -34.3 -218.5
+within 25 m of an explosion or a killing: 22 times somebody, of whom 5% run, 14% duck, 45% only face it, 36% do nothing for 2 s
+  5 of 8 do nothing at the killing at 1320 -36 -208 (6:01, seed 1), act The bowl: held3 (penned0), pose sit, 16 m away
+  3 of 7 do nothing at the killing at 1304 -36 -207 (4:52, seed 1), act The bowl: held2 (penned3), pose sit, 22 m away
+within 12 m of a death, an explosion or something falling, in sight of it, and no turn, step, word or crouch in 2 s: 5% of 39 (soldiers 6% of 34, people 0% of 5; 1 of them faced it already). Holding on purpose: 0 of 4
+  1 of 3 at the death at 1304 -36 -207 (4:52, seed 1), act The bowl: climber; nearest 6 m, run
+  1 of 1 at the falling at 1248 -34 -175 (7:58, seed 1), act The tower: knight; nearest 9 m, brace, posed guard
+act         minutes   close  between  about   (seconds)
+Below           1.0     0.4      1.0      0
+           close: held6 (person:ours/6) for 0.4 s, up to 100% of the picture, worst at 0:11 of the game (seed 1), player at 1349 -36 -218
+           between: held6 (person:ours/6) for 0.4 s, up to 100% of the picture, worst at 0:11 of the game (seed 1), player at 1349 -36 -218
+The bowl        6.5     0.0      0.6      0
+           between: cavalry for 0.3 s, up to 16% of the picture, worst at 2:58 of the game (seed 1), player at 1316 -36 -193
+The tower       1.0     0.0      0.0      0
+Out             0.6     0.0      0.0      0
+The road        2.5     0.1      0.5      0
+           close: held6 (person:ours/6) for 0.1 s, up to 25% of the picture, worst at 11:26 of the game (seed 1), player at 1423 -28 -344
+           between: held6 (person:ours/6) for 0.2 s, up to 25% of the picture, worst at 11:26 of the game (seed 1), player at 1423 -28 -344

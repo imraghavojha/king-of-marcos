@@ -1,0 +1,21 @@
+
+11-last-mile, 1 games
+hidden for 0.4% of 3 min on foot, longest 0.3 s behind vehicle pickup; by vehicle pickup 1 s, shawl 0 s, vehicle sedan 0 s, partition 0 s
+  1. vehicle pickup, 0.4 s in 1 of 1 games, longest 0.3 s (0:15, seed 1), act load: player at -168.5 -25.5 686.4, thing at -169.8 -23.8 686.8
+  2. shawl (person:ybarra), 0.2 s in 1 of 1 games, longest 0.2 s (6:04, seed 1), act run: player at -972.6 18.3 -63.8, thing at -973.4 19.8 -62.3
+  3. vehicle sedan, 0.1 s in 1 of 1 games, longest 0.1 s (6:18, seed 1), act wagons: player at -1085.0 19.0 19.2, thing at -1085.2 20.5 18.5
+more than half of the picture filled by something near for 0.3 s of 9 min (0.0 s by somebody)
+  1. vehicle pickup, 0.2 s in 1 of 1 games, longest 0.2 s, up to 100% (0:15, seed 1), act load: player at -168.5 -25.5 686.4, thing at -171.6 -23.7 686.6
+  2. vehicle pickup, 0.1 s in 1 of 1 games, longest 0.1 s, up to 51% (9:21, seed 1), act porch: player at -1513.7 26.3 -197.5, thing at -1511.6 28.1 -196.0
+within 25 m of an explosion or a killing: 8 times somebody, of whom 0% run, 0% duck, 100% only face it, 0% do nothing for 2 s. Head and eyes only, on purpose: 1 more
+within 12 m of a death, an explosion or something falling, in sight of it, and no turn, step, word or crouch in 2 s: 0% of 52 (soldiers 0% of 52, people nobody; 0 of them faced it already). Holding on purpose: 0 of 9
+act      minutes   close  between  about   (seconds)
+load         0.3     0.0      0.0      0
+chase        1.3     0.0      0.0      0
+run          4.7     0.0      0.2      0
+        between: shawl (person:ybarra) for 0.2 s, up to 9% of the picture, worst at 6:04 of the game (seed 1), player at -973 18 -64
+wagons       1.6     0.0      0.0      0
+bed          0.4     0.0      0.0      0
+ride         0.7     0.0      0.0      0
+gold         0.4     0.0      0.0      0
+porch        0.0     0.0      0.0      0
