@@ -6,6 +6,7 @@ import { face, type Score } from '../score.ts';
 import { clamp, mix } from '../score.ts';
 import { BOX, BUZZER, court, DOORSTEP, front4, LAMP, LANE, MOUTH, on as road, FAMILY, RIDES } from '../../../../content/missions/01-quiet-hours/places.ts';
 import { life } from './01-life.ts';
+import { roommate } from '../roommate.ts';
 
 // What stays in Quiet Hours for as long as the world is in that state. Things
 // that happen once, around the player, are moments and belong to ../film.
@@ -42,6 +43,7 @@ export const quietHours: Score = (f) => {
   const people = f.s.people ?? [],
     truck = f.s.vehicles[0];
   life(f);
+  roommate(f);
 
   // The neighbour films the horse and only looks up when the horn goes.
   const neighbour = people.find((p) => p.id === 'neighbour');
