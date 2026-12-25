@@ -234,7 +234,13 @@ function ending(f: Frame) {
       f.light('torchLight' + k, p, 420 + 90 * Math.sin(f.t * 9 + k), 9, 0xff9a4a);
     }
   // The watch tower and the falling mast are drawn by bowl/tower.ts, from the same course that moves them.
-  if (!f.has('stadium/salvo')) return;
+  if (!f.has('stadium/salvo')) {
+    // While they climb, what the first second of midnight needs is made and drawn once, at no size at all: some of it is always in view.
+    if (!f.is('The tower')) return;
+    for (let i = 0; i < 6; i++) f.put('mine' + i, 'flash', bowl(-30 + 9 * Math.cos(i * 1.05), 40 + 9 * Math.sin(i * 1.05), 9), { yaw: i, size: 0 });
+    f.light('sky', bowl(-6, 27, 27), 0.001, 95, 0xffb35c);
+    return;
+  }
   for (let i = 0; i < 6; i++) {
     const t = f.age('stadium/salvo') - 0.2 * i;
     if (t > 0 && t < 0.8) f.put('mine' + i, 'flash', bowl(29 - 8 * t, 55.6 + (i - 2.5) * 2.4, 1.4 + 11 * t), { yaw: i, size: 3.4 * Math.sin((Math.PI * t) / 0.8) });

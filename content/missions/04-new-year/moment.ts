@@ -193,6 +193,15 @@ export function heed(step: string): Vec3 {
   return step === 'tunnel' ? FLOOD[FLOOD.length - 1] : bowl(43.8, 46.4, 0.2);
 }
 
+/** A blast of this kind sets what it hits on fire. Up there it hits nothing, and seven seconds of burning petrol would hang in the sky. */
+function shell(ctx: MissionContext, at: Vec3) {
+  const { fires } = host(ctx).s;
+  ctx.act({ blast: at, radius: 7, kind: 'firework', damage: 0 });
+  for (let i = fires.length - 1; i >= 0; i--) if (fires[i].position.every((v, n) => Math.abs(v - at[n]) < 1)) fires.splice(i, 1);
+}
+/** Outside, and a kilometre and a half under the ground: nobody sees it, and all it does is make every machine do once what a shell needs. */
+const UNSEEN = bowl(0, -160, -1500);
+
 /** What the engine does not know about: the way up, the edge, the crowd, and that nobody lies on the ground through this. */
 export function moment(ctx: MissionContext, midnight: () => void) {
   const g = host(ctx),
@@ -207,6 +216,8 @@ export function moment(ctx: MissionContext, midnight: () => void) {
     ctx.act({ checkpoint: true });
   }
   if (!step) {
+    // While they climb. The first shell of the evening used to hold up the picture for a fifth of a second.
+    if (since(ctx, 'tm') > 1.5 && mark(ctx, 'tm/warm')) shell(ctx, UNSEEN);
     // Everything else is burning. Who has not found the ladder by now is pulled up it.
     // Once, and only whoever is still down there: up here they may walk about as they like until it begins.
     if (since(ctx, 'tm') < 16 || since(ctx, 'tm/pull') >= 0 && since(ctx, 'tm/pull') < 8) return;
@@ -236,10 +247,7 @@ export function moment(ctx: MissionContext, midnight: () => void) {
   if (step === 'midnight')
     SHELLS.forEach(([x, z, y], k) => {
       if (since(ctx, 'tm/midnight') <= 0.15 + k * 0.24 || !mark(ctx, 'tm/shell' + k)) return;
-      const at = bowl(x, z, y), fires = s.fires;
-      ctx.act({ blast: at, radius: 7, kind: 'firework', damage: 0 });
-      // A blast of this kind sets what it hits on fire. Up there it hits nothing, and seven seconds of burning petrol would hang in the sky.
-      for (let i = fires.length - 1; i >= 0; i--) if (fires[i].position.every((v, n) => Math.abs(v - at[n]) < 1)) fires.splice(i, 1);
+      shell(ctx, bowl(x, z, y));
     });
   // The stand feels it, and so does the tower.
   if (step === 'mast' && since(ctx, 'tm/mast') >= BEAT.slam - BEAT.mast && mark(ctx, 'tm/rows')) {
