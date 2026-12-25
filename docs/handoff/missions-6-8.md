@@ -1,5 +1,5 @@
 # Handoff: missions 6 and 8 (home court, command performance)
-Branch `cloud/missions-6-8`, merged with cloud/next at 1c7ebed4. Every order given is done as far as it is polish. Read this, then `STATUS.md`, then the NOTES.md of the mission.
+Branch `cloud/missions-6-8`, merged with cloud/next at 0d762b04. Every order given is done as far as it is polish. Read this, then `STATUS.md`, then the NOTES.md of the mission.
 
 ## 1. Who and what
 King of Marcos is a browser co-op shooter for one to four: a medieval army in a Texas university town. The job: finish and polish missions 6 (`06-home-court`) and 8 (`08-command-performance`). "at this point i want perfection in what is already planned without adding more major contents": nothing new of any size.
@@ -11,7 +11,7 @@ King of Marcos is a browser co-op shooter for one to four: a medieval army in a 
 - In cloud/next: **bad8d332** (no bars above the hip before the lens), **9e3b250f** (the stands look lived in), **1ef9b2b2** (each sentence once, the right one wins).
 - **1d47e87c**, mission 6 `star`: the father has his daughter in his arms before the act ends; nobody waits longer than 14 s for a dead one.
 - **ae9fe53a**, mission 8: `gaps` held a brick wall instead of a railing, and 23 tonnes of roof fell into the hall in the first second of every game.
-- **934d1ac7**, mission 6 `snaps`: the view goes to the rope, not to one's own feet, and the lens stays out of the truss (12 % of the pictures before, 0 after, seed 3).
+- **934d1ac7** and **6b6b16da**, mission 6 `snaps`: the view goes to the rope, not to one's own feet, and the lens stays out of the truss (2 / 8 / 12 % of the pictures before, 0.2 / 0 / 0 after).
 - The film of the play, mission 8: **d1627011** velvet, **abaac3e0** the first two rows, **3a6ddec5** and **d27786e1** the painted boards.
 - `docs/handoff/missions-6-8-seats.patch`: the 5,000 seats, passed on to the owner of the stadium kit.
 - `death` was repaired by the Level engine and counted: both big moments of mission 8 are seen (tester-c, answers/moments-8.md). Balance of 8: alone 1.6 downs in ten minutes, with four 1.7 (answers/swords-8.md).
