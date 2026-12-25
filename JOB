@@ -1,0 +1,2 @@
+30
+node tools/cloud/head.mjs || exit 75; node tests/run.mjs tests/sim tests/characters tests/client tests/core tests/stage 
