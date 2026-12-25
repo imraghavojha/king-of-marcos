@@ -1,5 +1,5 @@
-state: handoff
-step: strangers without the marker in Below, Out and on the road; the sitter on the road, the jumper in Below. Done, see 2 below. Balance with four and HUNT wait for the lead
+state: working
+step: the lead's five repairs of midnight, a commit each: first the rope lashings on the tower (0:11), then fireworks, warm-up, who stands in the lens, letters. HUNT and the balance with four stay as they are until the word comes
 ## Take over
 1. **The whole game alone under 13 minutes, and nobody hangs any more.** Commit 1c23a4a4, goes in by itself: content/missions/04-new-year/{index,evening,riders,champion,road}.ts, NOTES.md, CHAMPION.md, tests/missions/road-04.test.ts. No engine, no new content.
    - Round 2 stood still: a rider only charges from 11 m, and whoever chases them along the fence is always closer to all of them. No horn for 15 to 27 seconds, until the clock ended the round. Now the furthest one draws off across the ring and rides. He also stops 7 m behind the player instead of 9, and stands 2.8 s instead of 2, so that a knife reaches him.
