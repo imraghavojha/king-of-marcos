@@ -155,6 +155,8 @@ tests/lab/rules.test.ts
 tests/lab/session.test.ts
 tests/lab/shape.test.ts
 tests/lab/stage.test.ts
+tests/missions/b-game.test.ts
+tests/stage/people.test.ts
 tests/lab/witness.test.ts
 tests/net/explore.test.ts
 tests/sim/nerve.test.ts
@@ -163,3 +165,7 @@ tools/city/heroes/quad-comal/places.test.ts
 tools/city/heroes/quad-lampasas/places.test.ts
 tools/city/heroes/quad-taylor-murphy/places.test.ts
 tools/city/heroes/strip-kit/access.test.mjs
+tests/render/mains.test.ts
+tests/render/lean-dress.test.ts
+tests/lab/numbers.test.ts
+tests/stage/meet.test.ts

@@ -49,8 +49,11 @@ test('the same for everybody: whatever the order of the list, and whenever someb
   for (const t of [31, 0.4, 7, 3, 16]) for (const { id } of p.people) assert.deepEqual(moment(p, id, t), moment(q, id, t));
 });
 test('thirty people are rehearsed in a moment and then cost nothing', () => {
+  // What this process computes, not what the clock says: next to other tests it now and then waited longer than it worked.
+  // The best of fifteen: after five the engine has not always finished translating it, and half of the time was that.
+  const own = () => { const { user, system } = process.cpuUsage(); return (user + system) / 1000; };
   let ms = Infinity, look = Infinity;
-  for (let k = 0; k < 5; k++) { const p = crowd(30, k + 20), t0 = performance.now(); lasts(p); ms = Math.min(ms, performance.now() - t0); const t1 = performance.now(); for (const q of p.people) moment(p, q.id, 8); look = Math.min(look, performance.now() - t1); }
+  for (let k = 0; k < 15; k++) { const p = crowd(30, k + 20), t0 = own(); lasts(p); ms = Math.min(ms, own() - t0); const t1 = own(); for (const q of p.people) moment(p, q.id, 8); look = Math.min(look, own() - t1); }
   console.log(`rehearsal ${ms.toFixed(1)} ms, one picture ${look.toFixed(3)} ms`);
   assert.ok(ms < 40 && look < 0.3, `${ms.toFixed(1)} and ${look.toFixed(3)} ms`);
 });
