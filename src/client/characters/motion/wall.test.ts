@@ -1,4 +1,4 @@
-// The hand on the wall: one spot, half a second at most, seldom, and never on a frame, a pane or the end of a wall.
+// The hand on the wall: one spot, half a second at most, no slipping, seldom, and never on a frame, a pane or the end of a wall.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { WallHand } from './wall.ts';
@@ -12,9 +12,9 @@ function along(v: number, seconds: number, from = -99, to = 99, bare?: () => boo
   }
   return touches;
 }
-test('it lies on one spot for a third to half a second, and again a second later at the earliest', () => {
+test('it lies on one spot for a quarter to half a second and never slips, and again a second later at the earliest', () => {
   for (const v of [1.4, 2.4]) { const all = along(v, 9); assert.ok(all.length >= 2, `${all.length}`); all.slice(0, -1).forEach((a, i) => { assert.ok(a.lasts > 0.3 && a.lasts < 0.56, `${v} m/s: ${a.lasts} s`); assert.ok(a.slips < 0.03, `${v} m/s: slips ${a.slips} m`); if (i) assert.ok(a.t - all[i - 1].t - all[i - 1].lasts > 1); }); }
-  for (const a of along(3.4, 9).slice(0, -1)) { assert.ok(a.lasts > 0.3 && a.lasts < 0.56, `running: ${a.lasts} s`); assert.ok(a.slips < 0.5, `running it slips ${a.slips} m`); }
+  for (const a of along(3.4, 9).slice(0, -1)) { assert.ok(a.lasts > 0.25 && a.lasts < 0.45, `running: ${a.lasts} s`); assert.ok(a.slips < 0.03, `running it slips ${a.slips} m`); }
 });
 test('never on the end of a wall, nor on a pane', () => {
   assert.equal(along(2.4, 5, -3.05, -2.8).length, 0, 'a post is no wall'); assert.equal(along(2.4, 5, -99, 99, () => false).length, 0, 'glass');

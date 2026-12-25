@@ -1,15 +1,15 @@
 // The hand that goes to a wall he passes and to the frame of a door. It leaves the rifle, meets the wall a little ahead of his shoulder,
-// slides back along it with him and goes home. He sees the wall coming, so the hand sets off before he is there. What stops him altogether
+// stays on that one spot while he passes and goes home. He sees the wall coming, so the hand sets off before he is there. What stops him altogether
 // is a matter for Touch in stage/film; this one belongs to the body and is there in every scene.
 import { clamp, mix, smooth } from '../players/maths.ts';
 import type { Blocked } from './walk.ts';
 
 /** Seconds: on the way there, on the way back, and until he does it again: beside a wall he only passes, and at one that pushes him along. On the wall it stays half a second and a little. */
-const THERE = 0.2, BACK = 0.3, AGAIN = 2, PRESSED = 1;
-/** Seconds the palm lies on one spot at most, and at least at any pace a man jogs: an arm is not longer. Running faster it slips the rest of the way. */
-const HOLDS = 0.5, LEAST = 0.35;
+const THERE = 0.2, BACK = 0.3, AGAIN = 2, PRESSED = 1.3;
+/** Seconds the palm lies on one spot at most. It never slips along: when the arm is at its end it lets go, at a jog after a little more than a quarter of a second. */
+const HOLDS = 0.42;
 /** Metres from the middle of the body to a surface an arm reaches, and how far ahead of him the hand meets it and lets go again. */
-const REACH = 0.74, MEETS = 0.46, LEAVES = -0.4;
+const REACH = 0.74, MEETS = 0.5, LEAVES = -0.44;
 
 export class WallHand {
   S: 'L' | 'R' = 'L'; state: 'free' | 'goes' | 'slides' | 'back' = 'free';
@@ -57,7 +57,7 @@ export class WallHand {
     if (this.state !== 'back' && (!free || v < 0.45)) this.leave();
     if (this.state === 'goes') { this.k = clamp(this.t / THERE); if (blocked) { const d = this.side(blocked, p[0] + ax * this.ahead, y, p[2] + az * this.ahead, rx, rz, 0.13, REACH); if (d < 9) this.out += (d - this.out) * (1 - Math.exp(-30 * dt)); } if (this.k >= 1) { this.state = 'slides'; this.t = 0; } }
     else if (this.state === 'slides') {
-      this.k = 1; this.ahead -= Math.min(v, (MEETS - LEAVES) / LEAST) * dt;
+      this.k = 1; this.ahead -= v * dt;
       if (blocked) {
         const get = (a: number) => this.side(blocked, p[0] + ax * a, y, p[2] + az * a, rx, rz, 0.13, REACH + 0.07), d = get(this.ahead);
         // Where the wall ends, at a corner or a door frame, the hand stays on the edge until he is past it.
