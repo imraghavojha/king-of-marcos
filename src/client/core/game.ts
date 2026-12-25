@@ -26,6 +26,7 @@ import { pickTier, settings } from './settings.ts';
 import { render } from '../render/api.ts';
 import { standIn } from '../lean/stand-in.ts';
 import { chooseLean, wantsLean } from '../lean/wanted.ts';
+import { hourAfter, hoursTo } from './hours.ts';
 import { soloTransport, type SoloTransport } from './solo.ts';
 import { connect, lastRoom, NetError, type NetTransport } from './transport.ts';
 import { Turns } from './turns.ts';
@@ -242,8 +243,8 @@ export async function run(params: URLSearchParams) {
 
     const follow = (dt: number) => {
       if (hour === null) return;
-      const e = ctx.environment, left = hour - e.hour;
-      if (!lit || Math.abs(left) > 1.5) { e.hour = hour; lit = true; } else e.hour += Math.sign(left) * Math.min(Math.abs(left), dt * 0.012);
+      const e = ctx.environment, left = hoursTo(e.hour, hour);
+      if (!lit || Math.abs(left) > 1.5) { e.hour = hour; lit = true; } else if (left) e.hour = Math.abs(left) <= dt * 0.012 ? hour : hourAfter(e.hour, Math.sign(left) * dt * 0.012);
     };
     let last = performance.now(), wasSwapping = false, warmFrames = 0, warmFrom = 0, warm = false;
     let warmed!: () => void;

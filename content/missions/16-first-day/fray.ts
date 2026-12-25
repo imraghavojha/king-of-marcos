@@ -1,6 +1,6 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { anim } from '../../../src/sim/state.ts';
+import { anim, unit as U } from '../../../src/sim/state.ts';
 import { guardOf } from '../../../src/sim/pressure.ts';
 import type { Campaign } from '../campaign.ts';
 import { host, since } from '../06-home-court/host.ts';
@@ -13,6 +13,8 @@ type C = MissionContext;
 const AT_ONCE = 2,
   /** So many may come up to one player. Two of them strike, the others are what one sees over their shoulders. */
   COME = 4,
+  /** And one with a crossbow further back, who needs no place beside him. Among the nearest four he never was, and so nobody ever shot at the wall. */
+  SHOOTS = 1, FAR = 42,
   /** Seconds after a wound in which nobody begins a blow at him. Alone there is nobody who could take one off you. */
   AFTER = [1.2, 0.8], ON_THE_HEAP = [2.6, 1.8],
   /** A friend at arm's length, and from how far off he is worth a fight. */
@@ -39,8 +41,9 @@ export function fray(c: C, freed: Campaign['freed']) {
     counters[key] = p.health;
     if (p.health < was - 2) guard.strike = Math.max(guard.strike, (guard.shot = Math.max(guard.shot, c.tick + (c.big === 'hold' ? ON_THE_HEAP : AFTER)[lone ? 0 : 1] * 30)));
     if (!(p.health > 0)) continue;
-    men.filter((i) => counters['drag/' + v.id[i]] === undefined).map((i) => [i, flat(v.x[i], v.z[i], p.position[0], p.position[2]) + Math.abs(v.y[i] - p.position[1]) * 2 - (a.wind[i] ? 50 : 0)])
-      .sort((m, n) => m[1] - n[1] || m[0] - n[0]).slice(0, COME).forEach(([i]) => { may.add(i); counters['fray/' + v.id[i]] = c.tick; });
+    const order = men.filter((i) => counters['drag/' + v.id[i]] === undefined).map((i) => [i, flat(v.x[i], v.z[i], p.position[0], p.position[2]) + Math.abs(v.y[i] - p.position[1]) * 2 - (a.wind[i] ? 50 : 0)])
+      .sort((m, n) => m[1] - n[1] || m[0] - n[0]);
+    for (const [i] of [...order.slice(0, COME), ...order.slice(COME).filter(([i, far]) => v.unit[i] === U.crossbowman && far < FAR).slice(0, c.id === 'wall' ? SHOOTS : 0)]) { may.add(i); counters['fray/' + v.id[i]] = c.tick; }
   }
   // Two blows or shots at one player are under way: whoever else stands ready waits.
   for (const p of c.players) {

@@ -1,6 +1,7 @@
 import type { CourseDef, Key } from '../../../src/shared/course.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { shock } from '../../../src/sim/shock.ts';
 import { belt } from './ride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { BENCH, furniture, room, yaw, GAP } from './places.ts';
@@ -13,8 +14,11 @@ const FOOT: Vec3 = room(0, -9.49, 3.37);
 /** Seconds between the last word at the table and the sign. Long enough for him to finish his sentence, for the men on the roof
  * to shout, and for everybody down there to hear that they have to get up, before anything falls. */
 export const LEAD = 3.2;
-/** Seconds after the start. */
-export const T = { roof: 3.7, through: 6, hangs: 6.7, tears: 11.4, down: 12.1 };
+/** Seconds after the start. From the roof giving way to the sign coming through are three and a half: whoever looked elsewhere needs up to
+ * 2.3 of them to turn round (docs/SETPIECES.md, "How long a step has to be"). */
+export const T = { roof: 3.7, through: 7.2, hangs: 7.9, tears: 11.4, down: 12.1 };
+/** From the roof until here nobody says a word. Then there are 1.3 s left to hear that it is not done. */
+export const YET = T.tears - 1.4;
 const keys: Key[] = [
   { t: 0.5, turn: [0, -0.04, 0.01], ease: 'fall' }, { t: 2.6, turn: [0, -0.13, -0.01], ease: 'linear' },
   // Down on the roof, flat.
@@ -38,9 +42,9 @@ export const course: CourseDef = {
       keys,
       cues: [
         { t: 0, what: 'creak', at: [0, 0, 0], energy: 0.5 }, { t: 1.3, what: 'crack', at: [-1.6, 0.1, 0], energy: 0.3 }, { t: 2.4, what: 'creak', at: [1, 1, 0], energy: 0.7 },
-        { t: T.roof, what: 'hit', at: [0, 1.8, 0], energy: 0.75 }, { t: 4.6, what: 'crack', at: [0, 2.4, 0], energy: 0.5 }, { t: 5.5, what: 'creak', at: [0, 2, 0], energy: 0.9 },
+        { t: T.roof, what: 'hit', at: [0, 1.8, 0], energy: 0.75 }, { t: 4.7, what: 'crack', at: [0, 2.4, 0], energy: 0.5 }, { t: 5.6, what: 'creak', at: [0, 2.2, 0], energy: 0.7 }, { t: 6.6, what: 'creak', at: [0, 2, 0], energy: 0.9 },
         { t: T.through, what: 'crack', at: [0, 2.8, 0], energy: 0.8 }, { t: T.hangs, what: 'hit', at: [0, 3.4, 0], energy: 0.9 },
-        { t: 8.4, what: 'creak', at: [0, 1, 0], energy: 0.6 }, { t: 10.2, what: 'crack', at: [1.2, 0.2, 0], energy: 0.5 }, { t: T.down, what: 'hit', at: [0, 1.4, 0], energy: 1 },
+        { t: 9, what: 'creak', at: [0, 1, 0], energy: 0.6 }, { t: 10.2, what: 'crack', at: [1.2, 0.2, 0], energy: 0.5 }, { t: T.down, what: 'hit', at: [0, 1.4, 0], energy: 1 },
       ],
     },
     // Only a frame to measure in: x across the hall, z towards the street.
@@ -60,6 +64,10 @@ export function signTick(c: C) {
   const at = (key: string, when: number, ...actions: Action[]) => { if (t >= when && mark(c, key)) for (const a of actions) c.act(a); };
   at('sign/lean', 0.05, { signal: 'sign/lean' });
   at('sign/roof', T.roof, { signal: 'sign/roof' }, { collapse: 1965, panels: [88, 76, 77, 78, 79, 80, 81] });
+  // Nobody in the hall is a soldier now: once when the roof comes in, and once more when the sign does. eater3 is the captain, behind the hole
+  // for whoever stands where the moment puts him. The two who sit right beside that place keep theirs, so nobody comes between him and the hole.
+  // All of them have their seats again before the rest of it falls (T.down). The men from the roof belong to the sign.
+  for (const [key, when] of [['shock/roof', T.roof], ['shock/through', T.through - 0.12]] as const) if (t >= when && mark(c, key)) shock(host(c), { at: room(-0.4, -5.8), reach: 13, captain: 'eater3', still: ['eater1', 'eater6'], not: ['life/*', 'riggers', 'roofmen'] });
   at('sign/through', T.through - 0.12, { signal: 'sign/through' }, { collapse: 1965, panels: [89, 40, 41] });
   // Those who came down with it sit where they landed. They have had enough of signs.
   at('sign/riggers', T.hangs + 0.8, { group: 'riggers', pose: 'sit' }, { group: 'roofmen', pose: 'flee' });

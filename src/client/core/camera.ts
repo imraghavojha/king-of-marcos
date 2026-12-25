@@ -28,6 +28,12 @@ const ease = (value: number, target: number, rate: number, dt: number) => value 
 
 const hair = (v: number) => Math.round(v * 1e4) / 1e4;
 
+/** Eight places across the picture, as tangents. */
+const ACROSS = [-0.82, -0.59, -0.35, -0.12, 0.12, 0.35, 0.59, 0.82], /** Of the sixteen rays. */ FILLED = 8;
+
+/** Metres of air under the lens where the ground rises behind him: more than the back of a seat. */
+const ABOVE = 1.15;
+
 /** Over-the-shoulder camera. `yaw` and `pitch` are where the player means to look; recoil and shake only move the picture. */
 export class ChaseCamera {
   yaw = 0;
@@ -216,7 +222,7 @@ export class ChaseCamera {
     // How tight it is, is asked of his usual place at the shoulder and never of the place the lens has just now, neither to the side nor in height.
     // Asked of that one, a door frame behind the shoulder sends it behind his head, there it has room and goes back to the shoulder, and so on in every picture.
     const room = usual * Math.abs(this.side), most = driving ? 0 : this.beside(world, pivot, right, sign, room, false), narrow = driving ? 0 : 1 - most / Math.max(0.01, room);
-    const others = this.crush * (0.65 + 0.45 * this.low) * (1 - 0.6 * z) + this.over;
+    const others = this.crush * (0.65 + 0.45 * this.low) * (1 - 0.6 * z) + this.over + (driving ? 0 : this.uphill(world, shown, over, yaw, pitch + this.tip, 2.3 + 0.78 * this.open) * (1 - z));
     let rise = others + 0.2 * narrow * (1 - this.tight) * (1 - 0.7 * z);
     // Outdoors a standing man fills six tenths of the picture's height, a running one half of it, as in The Last of Us and GTA V.
     // From further away nobody sees the weight on his feet.
@@ -257,6 +263,11 @@ export class ChaseCamera {
       // Where it would stand if it had not risen over anything, for up there it may have more room, and then it would come down again, and so on.
       const unrisen: Vec3 = [over[0], over[1] + Math.max(0, rise - this.over), over[2]], far = this.over > 0.01 ? this.beforeEngines(unrisen, plain, this.reach(world, unrisen, right, plain, want, spare, wide, false)) : free;
       free = Math.min(free, this.dodge(dt, world, player, shown, unrisen, plain, far, z));
+    }
+    // He is through a door and the lens still in the room before it: then the frame is most of the picture. It goes after him, up to the opening.
+    if (!driving) {
+      let to = free; if (z < 0.5) for (; to > 1.15 && this.framed(world, base, behind, right, to); to = Math.max(1.15, to - 0.25));
+      this.after = ease(this.after, free - to, to < free - this.after ? 11 : 5, dt); free -= Math.min(this.after, Math.max(0, free - 1.15));
     }
     // Closer than that and the lens would leave the room.
     free = Math.max(driving ? 0.35 : 0.12, free);
@@ -308,6 +319,20 @@ export class ChaseCamera {
     return this.before;
   }
   private wants = 0;
+  /**
+   * The ground rises behind him: the rows of a stand, stairs he comes down, a bank. The lens would hang a hand over it, under the seats. It rises
+   * with the ground instead. Only where the ground goes on as one: a table or a floor above it is something else.
+   */
+  private uphill(world: World | null, shown: Vec3, from: Vec3, yaw: number, pitch: number, far: number) {
+    if (!world) return 0; const x = Math.sin(yaw), z = Math.cos(yaw), out = Math.cos(pitch) * far; let high = shown[1], last = 0, need = 0;
+    for (let i = 1; i <= 4; i++) {
+      const d = (out * i) / 4, h = world.groundHeight(from[0] + x * d, from[2] + z * d, high + 0.6); if (!(h - high < 0.55) || h < high - 0.1) break;
+      high = h; last = h - shown[1]; need = last + ABOVE - (from[1] - Math.sin(pitch) * d - shown[1]);
+    }
+    const slope = clamp((last - 0.25) / 0.5); if (!slope || need <= 0) return 0;
+    // Under a flight of stairs or the ceiling of a storey it stays as it is: raised there, close before a wall, it would look down on his cap.
+    let roof = 9; for (const d of [0, 0.5, 1]) roof = Math.min(roof, solidRay(world, [from[0] + x * out * d, from[1] + 0.3 + last * d, from[2] + z * out * d], [0, 1, 0], 6, true)); return slope * clamp((roof - 2.2) / 0.8) * Math.max(0, Math.min(1.35, need / (1 + far / 7))); // Raised, the view tips down and takes the lens up once more.
+  }
   /** Metres from a point on him towards the lens until something is in the way. */
   private between(world: World | null, me: PlayerState, a: Vec3, b: Vec3, walls: boolean) {
     const d: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1; for (let i = 0; i < 3; i++) d[i] /= l;
@@ -347,6 +372,14 @@ export class ChaseCamera {
     // Rays can slip past the edge of a doorway or a stair wall. Come forward until the lens itself stands in the open.
     if (!driving) for (let i = 0; i < 16 && free > 0.12 && this.crowded(world, base, behind, free, wide); i++) free -= free > 0.6 ? 0.2 : 0.08;
     return free;
+  }
+  /** Metres the lens has gone after him through a door. */
+  private after = 0;
+  /** Do walls stand before more than half of the picture, between a lens so far behind him and him? Up to there it is a corner, and that is how a corner looks. */
+  private framed(world: World | null, base: Vec3, behind: Vec3, right: Vec3, d: number) {
+    const at: Vec3 = [base[0] + behind[0] * d, base[1] + behind[1] * d, base[2] + behind[2] * d], far = d - 0.35;
+    const shut = (x: number, up: number) => { const l = Math.hypot(1, x, up), to: Vec3 = [(-behind[0] + right[0] * x) / l, (-behind[1] + up) / l, (-behind[2] + right[2] * x) / l]; return solidRay(world, at, to, far * l, true) < far * l - 0.01; };
+    let n = 0; for (const x of ACROSS) for (const up of [0, 0.32]) if (shut(x, up)) n++; return n > FILLED;
   }
   private crowded(world: World | null, base: Vec3, behind: Vec3, d: number, wide: number) {
     const x = base[0] + behind[0] * d, y = base[1] + behind[1] * d, z = base[2] + behind[2] * d;

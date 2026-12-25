@@ -5,7 +5,7 @@ import city13 from '../../content/missions/13-bus-loop/index.ts';
 import { groups, ids, type GroupId } from '../../content/missions/13-bus-loop/places.ts';
 import { coach, everybody, upstairs } from '../../content/missions/13-bus-loop/crowd.ts';
 import { lines } from '../../content/missions/13-bus-loop/lines.ts';
-import { aboard, course, down, edge, HURT, ROLL, rolled, SAFE, WALL, WATCH } from '../../content/missions/13-bus-loop/bridge.ts';
+import { aboard, course, down, edge, ROLL, rolled, WALL, WATCH } from '../../content/missions/13-bus-loop/bridge.ts';
 import { Course } from '../../src/shared/course.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
@@ -129,41 +129,6 @@ test('bridge, cable, tilt, fall: every step once, and then the way is free', () 
   assert.ok(down(g.runtime));
   run(g, 1, LOOP);
   assert.equal(act(g), 'out');
-});
-test('while the towers come somebody has to be fetched from where the bridge will lie, and the bridge waits for that, but not for ever', () => {
-  const g = ready(), c = g.runtime, hurt = c.person('wallHurt')!, press = (at: Vec3, seconds: number, buttons = 0) => run(g, seconds, at, buttons), mark = () => g.s.objective!.target!;
-  watch(g, 6);
-  assert.equal(step(g), 'comes');
-  assert.deepEqual(mark(), HURT);
-  press(edge(11, -2.8), 0.1, Button.use);
-  assert.equal(hurt.mode, 'carry');
-  press(edge(10.5, -5), 0.3);
-  assert.deepEqual(mark(), SAFE);
-  assert.equal(step(g), 'comes');
-  // There he is put down by himself, and it is over.
-  const events = press(edge(3.8, -8.4), 0.3);
-  assert.equal(said(events, 'hurt/safe'), 1);
-  assert.notEqual(hurt.mode, 'carry');
-  assert.ok(!g.s.players[0].carrying);
-  // And he cannot be lifted again, by a hand that is after ammunition.
-  press(edge(3.8, -8.4), 0.2, Button.use);
-  assert.ok(!g.s.players[0].carrying);
-  for (const q of g.s.pickups) assert.ok(Math.hypot(q.position[0] - hurt.position[0], q.position[2] - hurt.position[2]) > 2.4 && Math.hypot(q.position[0] - HURT[0], q.position[2] - HURT[2]) > 2.4, `the key lifts him and not ${q.reward}`);
-  // He is in the middle of the roof then. The bridge gives him the time to get back to the wall.
-  watch(g, 3);
-  assert.equal(step(g), 'comes');
-  watch(g, 10);
-  assert.notEqual(step(g), 'comes');
-  // Whoever stands there with him on his back does not stop the tower.
-  const other = ready();
-  watch(other, 6);
-  run(other, 0.1, edge(11, -2.8), Button.use);
-  assert.equal(other.runtime.person('wallHurt')!.mode, 'carry');
-  watch(other, 17, edge(11, -2.8));
-  assert.notEqual(step(other), 'comes');
-  watch(other, 6, edge(11, -2.8));
-  assert.equal(step(other), 'across');
-  assert.ok(!other.s.players[0].carrying, 'he has to fight with him on his back');
 });
 test('two hold the wall with him, and go back from it before the bridge comes down on it', () => {
   const g = ready(), at = (i: number) => g.runtime.person('wall' + i)!;

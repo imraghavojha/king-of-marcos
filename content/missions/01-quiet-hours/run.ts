@@ -92,7 +92,8 @@ export const course: CourseDef = {
   pieces: [
     things,
     // Two storeys and the roof of the east corner. They turn inwards over it and lie down across the garden door.
-    piece(
+    // Its dust fills the court and shoves nobody: a shove put some behind what lies there, where they saw nothing of the next two steps.
+    { ...piece(
       'corner',
       9.2,
       0.2,
@@ -132,7 +133,7 @@ export const course: CourseDef = {
         // Its underside, seen when it tips over.
         ...edge('joists', -3.6, 4.4, [0], 0.1, '+z'),
       ],
-    ),
+    ), fronts: [{ t: 3.3, at: [-3.69, 4.5, 2.47], far: 14, speed: 9, high: 5, push: 0 }] },
     // The wall over the garden door they came in by. It drops like a curtain, a hand in front of the door.
     piece(
       'curtain',
@@ -283,7 +284,8 @@ export const course: CourseDef = {
       cues: [{ t: 0.9, what: 'hit', at: [0, 0, 0], energy: 0.3 }],
     },
     // The outside of the whole north-east wing above the ground floor, twenty metres of it.
-    piece(
+    // The dust starts under the end that lies nearest to the shutter: from there it is 17 to 25 m to whoever watches.
+    { ...piece(
       'wing',
       -1,
       -13.6,
@@ -316,7 +318,7 @@ export const course: CourseDef = {
         { t: 6.9, what: 'hit', at: [0, 9, -3], energy: 0.7 },
       ],
       [...[0.05, 3.15, 6.45].flatMap((y) => [torn('wallend', -10.6, y, 0, '-x'), torn('wallend', 10.6, y, 0, '+x')]), torn('halfwindow', -10.6, 4, 0.6, '-x'), torn('wool', 10.6, 5, 0.4, '+x'), torn('wires', -10.6, 6.2, 0.9, '-x')],
-    ),
+    ), fronts: [{ t: WING_DOWN, at: [-8.67, 8.99, -2.52], far: 30, speed: 13, high: 4, push: 1.8 }] },
     // The roof of the carport, which belongs to the same house in the city. It folds under what falls on it.
     piece(
       'carport',
@@ -335,8 +337,8 @@ export const course: CourseDef = {
 const up = (c: C) => c.players.filter((p) => p.health > 0);
 /** Somebody in the passage has come this far. */
 const deep = (c: C, d: number) => up(c).some((p) => Math.abs(local(p.position)[0]) < 5 && local(p.position)[1] < d);
-/** Somebody stands outside, on the side of the car park. */
-const outside = (c: C) => up(c).some((p) => local(p.position)[1] < MOUTH + 0.8);
+/** Somebody is out from under what hangs over the way, on the doorstep or beyond it. Whoever looks back does so from there, and nothing waits for one more step. */
+const outside = (c: C) => up(c).some((p) => local(p.position)[1] < MOUTH + 2);
 const atDoor = (p: PlayerState) => Math.hypot(p.position[0] - PORCH[0], p.position[2] - PORCH[2]) < 10;
 const start = (id: string, after = 0.4): Action => ({ piece: id, do: 'start', in: after });
 const beside = (at: Vec3): Vec3[] => [[0, 0], [1.5, 0.3], [-0.4, 1.5], [1.2, 1.8]].map(([x, z]) => [at[0] + x, at[1], at[2] + z]);
@@ -484,10 +486,9 @@ export function run(c: C) {
   if (at('corner', 0, 'stone')) stone(c, court(9.2, 0, 9.5), T.stone);
   if (at('front', 0, 'stone')) stone(c, court(0, 0.2, 2.6), T.hole);
   if (at('wing', 0, 'stone')) stone(c, court(3, -13.6, 9), WING_STARTS);
-  // The dust of both falls, over everybody's picture at once. To be replaced by `fronts` on the pieces, a wall of dust that runs and pushes, as soon as the engine has it:
-  // corner { t: 3.3, far: 14, speed: 9, high: 5, push: 2.2 }, wing { t: WING_DOWN, far: 25, speed: 11, high: 4, push: 1.8 }.
-  if (at('corner', T.stone + 3.7, 'dust')) c.act({ signal: 'dust/wave' });
-  if (at('wing', WING_STARTS + WING_DOWN + 1.6, 'dust')) c.act({ signal: 'dust/wave' });
+  // The dust itself comes from `fronts` on the two pieces. This is what one hears of it.
+  if (at('corner', T.stone + 3.7, 'dust')) c.act({ signal: 'dust/front' });
+  if (at('wing', WING_STARTS + WING_DOWN + 1.6, 'dust')) c.act({ signal: 'dust/front' });
   // Whoever stood about in the car park has seen what their own stones do. For these seconds nobody is left to look at but the wing.
   if (c.big === 'wing' && c.tick % 15 === 0) {
     const { army } = host(c).s,

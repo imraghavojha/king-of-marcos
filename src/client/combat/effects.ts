@@ -424,7 +424,7 @@ export class Effects {
         const y=1-2*(i+.5)/n, a=i*2.39996, h=Math.sqrt(1-y*y);
         const shell=i%3===0;
         const p=fx.emit(8,pos,shell?0xffce73:tint,.36+r.next()*.24,1.4+r.next()*.98,1,11,shell?.14:0);
-        p.vel.set(Math.cos(a)*h,y,Math.sin(a)*h).multiplyScalar((shell?10:19)+r.signed()*1.5);
+        p.vel.set(Math.cos(a)*h,y,Math.sin(a)*h).multiplyScalar(19+r.signed()*1.5);
         p.gravity=6.8; p.drag=.86;
         const tail=fx.emit(9,pos,shell?0xffb358:tint,.078,1.65+r.next()*.71,.94,6,shell?.14:0);
         tail.vel.copy(p.vel); tail.gravity=p.gravity; tail.drag=p.drag; tail.stretch=.255;
@@ -436,7 +436,7 @@ export class Effects {
         }
       }
       for (let i=0;i<6;i++) {
-        const p=fx.emit(i%4,pos,0x98899b,2,5,.29);
+        const p=fx.emit(i%4,pos,0x98899b,2,5,.11);
         p.growth=14; p.vel.set(r.signed()*2,r.signed()*2,r.signed()*2);
       }
       return;
@@ -611,12 +611,15 @@ export class Effects {
       f.timer+=near?(this.low?.094:.057):.22;
       r.seed=f.seed+Math.imul(++f.step,133771);
       if (near) {
-        const fire=fx.emit(4+f.step%2,f.pos,0xffc765,1.44*size,.54,.79,size>=1.2?3.4:1.9);
-        fire.pos.x+=r.signed()*size*.46;
-        fire.pos.z+=r.signed()*size*.46;
-        fire.pos.y+=size*.38;
-        fire.vel.y=size*1.36; fire.wind=.12;
-        fire.growth=-.61*size;
+        // Large ones are drawn by the renderer, with depth and into the windows beside them. See render/flames.ts.
+        if(size<1.2||!this.api?.render.flames) {
+          const fire=fx.emit(4+f.step%2,f.pos,0xffc765,1.44*size,.54,.79,size>=1.2?3.4:1.9);
+          fire.pos.x+=r.signed()*size*.46;
+          fire.pos.z+=r.signed()*size*.46;
+          fire.pos.y+=size*.38;
+          fire.vel.y=size*1.36; fire.wind=.12;
+          fire.growth=-.61*size;
+        }
         const ember=fx.emit(9,f.pos,0xff9132,.028,1.14,.94,5);
         ember.vel.set(r.signed()*size,2+r.next()*4,r.signed()*size);
         ember.wind=.56; ember.stretch=.016;

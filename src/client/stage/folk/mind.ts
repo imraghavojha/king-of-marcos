@@ -16,7 +16,7 @@ export interface Around {
   players: { at: Vec3; head: number; vx: number; vz: number }[];
   time: number;
   /** Whom something terrible has just frightened, and where it was. Belongs to shock.ts. */
-  struck: ReadonlyMap<string, { at: Vec3; back: boolean }>;
+  struck: ReadonlyMap<string, { at: Vec3; back: boolean; /** Whom they hold by the shoulder. */ hand?: string }>;
 }
 export const around: Around = { sights: [], people: [], players: [], time: 0, struck: new Map() };
 
@@ -39,20 +39,22 @@ export type Pose = (typeof POSES)[number];
 
 /** Pose to clip, for everything that is one clip whatever happens around it. */
 const PLAIN: Partial<Record<Pose, string>> = {
-  hide: 'hide', sit: 'chair', write: 'desk', wrap: 'desk', eat: 'desk', work: 'work', read: 'phoneFilm', wave: 'waveOn', pull: 'pull', vault: 'hide', cold: 'cold', mouth: 'mouth', head: 'handsHead', film: 'phoneFilm', call: 'phoneCall', talk: 'talk', point: 'point', beckon: 'waveOn',
+  carry: 'carry', hide: 'hide', sit: 'chair', write: 'desk', wrap: 'desk', eat: 'desk', work: 'work', read: 'phoneFilm', wave: 'waveOn', pull: 'pull', vault: 'hide', cold: 'cold', mouth: 'mouth', head: 'handsHead', film: 'phoneFilm', call: 'phoneCall', talk: 'talk', point: 'point', beckon: 'waveOn',
   help: 'waveHelp', cough: 'cough', breathless: 'knees', bang: 'bang', listen: 'listen', shawl: 'wrap', child: 'child', bag: 'bag', hug: 'hugA', hugged: 'hugB', comfort: 'armRound', kerb: 'kerb', despair: 'kerbHead', huddle: 'kerbWrap', floor: 'floor', floorHug: 'floorHug', tend: 'tend', lie: 'lie', cower: 'cower', yield: 'yield',
   swim: 'swim', afloat: 'afloat', vest: 'vest', lead: 'restR', led: 'restL', clutch: 'restR', case: 'case', start: 'start', push: 'push', lines: 'lines', shake: 'cold', bread: 'bread', asleep: 'asleep', hark: 'restR', sitShake: 'chair', sitHold: 'chair',
   sitDuck: 'chair', sitMouth: 'chair', sitHead: 'chair',
   startle: 'duck', frozen: 'frozen', trip: 'trip', haul: 'haul', hauled: 'hauled', urge: 'waveOn', against: 'against',
 };
 /** Arms that go on doing what they did when the legs begin to walk. */
-const KEEP: Partial<Record<Pose, string>> = { child: 'child', bag: 'bag', film: 'phoneFilm', call: 'phoneCall', shawl: 'wrap', cold: 'cold', support: 'armRound', limp: 'holdSelf', carry: 'haul', mouth: 'mouth', head: 'handsHead', yield: 'handsHead', comfort: 'armRound', case: 'case', lines: 'lines', shake: 'cold' };
+const KEEP: Partial<Record<Pose, string>> = { child: 'child', bag: 'bag', film: 'phoneFilm', call: 'phoneCall', shawl: 'wrap', cold: 'cold', support: 'armRound', limp: 'holdSelf', carry: 'carry', mouth: 'mouth', head: 'handsHead', yield: 'handsHead', comfort: 'armRound', case: 'case', lines: 'lines', shake: 'cold' };
 /** Several clips that say the same thing. People change from one to another after a while, so nothing is seen to repeat. */
 const VARIED: Partial<Record<Pose, string[]>> = { kerb: ['kerb', 'kerb', 'kerbHead'], floor: ['floor', 'floorHug'], huddle: ['kerbWrap', 'kerbWrap', 'kerb'], head: ['handsHead', 'mouth', 'handsHead'], mouth: ['mouth', 'mouth', 'holdSelf'], film: ['phoneFilm', 'phoneFilm', 'phoneFilm', 'mouth'], cough: ['cough', 'knees'], breathless: ['knees', 'cough', 'knees'], listen: ['listen', 'bang'], bang: ['bang', 'bang', 'listen'], shawl: ['wrap', 'wrap', 'holdSelf'] };
 /** Seconds the parts of a fright take, for whoever plans one: how long at most until somebody starts, the duck, from the stumble to the hands and knees, the whole fall, being pulled up. */
 export const FRIGHT = { late: 0.35, duck: 1.1, down: 0.7, trip: 1.5, haul: 1.6 } as const;
 /** These happen where they happen, also while the body still slides along. */
 const FALLS = new Set<Pose>(['trip', 'haul', 'hauled']);
+/** Both hands flat against the back of a car that rolls, as far ahead of the feet as in the clip where it does not. */
+const PUSHES = { L: [-0.21, 1.04, -0.62], R: [0.21, 1.04, -0.62] } as const;
 /** Nobody's shoes on the feet. */
 const BARE = new Set(['barefoot', 'oneshoe']);
 const WRAPPED = new Set(['shawl', 'robe', 'parka', 'nightcoat']);
@@ -119,6 +121,10 @@ export class Mind {
       wish.clip = this.gait(pose, speed);
       wish.arms = KEEP[pose] ?? null;
       wish.fade = 0.35;
+      // On the way already: they go on, bent low, with the arms over the head for a moment.
+      if (pose === 'startle' && now - this.began < FRIGHT.late + FRIGHT.duck) { wish.arms = 'handsHead'; wish.lean = 0.6; }
+      // The car rolls: they walk behind it, and the hands stay on it.
+      if (pose === 'push') { wish.reach = PUSHES; wish.lean = 0.5; }
       this.until = 0;
     } else if (FALLS.has(pose) || (pose === 'startle' && !this.running)) {
       // Each a little later than the other. Then down, then up again, staring at it.
@@ -172,7 +178,7 @@ export class Mind {
     // Who pulls looks back again and again. Who is pulled stumbles after.
     if (pose === 'lead') return speed < 0.55 ? 'stroll' : speed < 1.9 ? 'lookBack' : this.fast ? 'panic' : 'hasten';
     if (pose === 'led') return speed < 1.5 ? 'limp' : this.fast ? 'flail' : 'trot';
-    if (pose === 'case') return 'walk';
+    if (pose === 'case' || (pose === 'push' && speed < 1.9)) return 'walk';
     if (pose === 'urge' && speed > 1.9) return 'urge';
     if (speed < 0.55) return 'scared';
     if (old && speed > 1.2 && speed < 3.4) return 'hurry';

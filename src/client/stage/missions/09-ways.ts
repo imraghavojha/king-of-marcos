@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { BALES } from '../../../../content/missions/09-top-down/shaft.ts';
+import { BALES, DROPS, HIT, LANDS } from '../../../../content/missions/09-top-down/shaft.ts';
 import { FRAME, BEAM, CAPSTAN, COT, LYING, ROPES, windlass } from '../../../../content/missions/09-top-down/below.ts';
 import { CARTS } from '../../../../content/missions/09-top-down/drive.ts';
 import { COLUMNS } from '../../../../content/missions/09-top-down/life.ts';
@@ -148,11 +148,29 @@ function lift(f: Frame) {
     f.put('chest', 'tollChest', chest, { yaw: TO.engines + 0.2 });
     f.lamp('chestLamp', f.at(chest, 0.25, 0.64), true, 190);
   }
+  passes(f, roof);
   // He comes back to the edge with another one and holds it out into the shaft.
   if (f.has('lift/lamp') && f.age('lift/lamp') < 4.6) f.light('edgeLamp', spot(4, SHAFT.x - 0.4, SHAFT.front + 0.1, 1.2), 420, 7, FIRE);
   if (f.has('lift/jam') && f.age('lift/jam') < 1.2) f.put('sparks', 'flash', f.at('hook', 0.3, 0.6), { size: 0.25 + 0.2 * Math.sin(f.t * 60), yaw: f.t * 9 });
   if (f.active('hook')) f.light('hookLight', f.at('hook', 0, 0.8, 0.4), 90, 3, WARM);
   if ((f.has('lift/cut') && f.age('lift/cut') < 3.4) || (f.has('lift/jam') && f.age('lift/jam') < 2)) f.put('shaftDust', 'dust', roof(0, SHAFT.middle, 0.6), { yaw: f.t, size: 0.9 });
+}
+
+/** What one rides past: a stone from above, and at the bottom hands in the doors. */
+function passes(f: Frame, roof: (x: number, y: number, up?: number) => Vec3) {
+  const side = [0, 1].find((k) => f.has('lift/pebbles/' + k));
+  if (side !== undefined && !f.has('lift/heard')) {
+    const x = side ? HIT.x : -HIT.x, t = f.age('lift/pebbles/' + side), lands = LANDS - DROPS, down = f.has('lift/stone');
+    // Grit first, on the place itself. For the last half second one sees it as well.
+    if (!down) for (const k of [0, 1, 2]) f.put('grit' + k, 'plaster', roof(x + 0.35 * Math.sin(k * 2.4 + f.t), HIT.y + 0.3 * Math.cos(k * 1.9), 2.6 - ((t * 2.4 + k * 0.9) % 2.6)), { yaw: f.t * 3 + k, size: 0.08 + 0.03 * k });
+    if (!down && t > lands - 0.55) f.put('drop', 'rock', roof(x, HIT.y, 0.25 + 9 * (lands - t)), { yaw: f.t * 5, pitch: f.t * 3, size: 0.8 });
+    if (down) f.put('drop', 'rock', roof(x, HIT.y, 0.2), { yaw: 0.8, pitch: 0.4, size: 0.8 });
+    if (down && f.age('lift/stone') < 1.4) f.put('dropDust', 'dust', roof(x, HIT.y, 0.3), { yaw: f.t, size: 0.4 + 0.5 * f.age('lift/stone') });
+  }
+  if (!f.has('lift/hands') || f.has('lift/down')) return;
+  const t = f.age('lift/hands'), pull = clamp(t / 0.3) * (0.75 + 0.25 * Math.sin(t * 5.3) ** 2), gap = 0.11 * pull;
+  f.light('gapLight', spot(3, SHAFT.x, SHAFT.front - 0.25, 1.4), 150 * pull, 3.5, WARM);
+  for (let k = 0; k < 4; k++) f.put('gapHand' + k, 'glove', spot(3, SHAFT.x + (k % 2 ? gap : -gap), SHAFT.front - 0.1, 0.95 + 0.27 * k + 0.02 * Math.sin(t * 7 + k)), { yaw: TO.engines + (k % 2 ? 0.5 : -0.5), pitch: -0.5, size: 1.05 });
 }
 
 // ---- Three. His lamp, and three men under the front windows.

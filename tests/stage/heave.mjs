@@ -11,7 +11,7 @@ if (!process.env.GAME_CACHE) {
   const cache = (process.env.GAME_CACHE = `${process.cwd()}/refs/shots/stage/heave/.vite-${process.pid}`);
   process.on('exit', () => rmSync(cache, { recursive: true, force: true }));
 }
-const { arguments_, open } = await import('../../tools/bench/page.mjs');
+const { arguments_, open, takeTurn } = await import('../../tools/bench/page.mjs');
 const args = arguments_(), fps = 30, name = args.play ?? 'tower', out = args.out ?? `refs/shots/stage/heave/${name}`, dir = `${out}.frames`;
 const clock = () => {
   const real = performance.now.bind(performance), native = window.requestAnimationFrame.bind(window); let on = false, at = 0, queue = new Map(), next = 1e6;
@@ -20,7 +20,9 @@ const clock = () => {
   window.cancelAnimationFrame = (n) => { queue.delete(n); };
   window.__clock = { start() { at = real(); on = true; }, step(ms) { at += ms; const now = [...queue.values()]; queue.clear(); for (const f of now) f(at); } };
 };
-const session = await open({ query: `play&mission=${args.mission ?? 'yard-tower'}&tier=${args.tier ?? 'high'}&drs=0${args.query ? `&${args.query}` : ''}`, size: args.size ?? '1280x720', ready: 150_000, before: (page) => page.addInitScript(clock) });
+// An hour, which open() waits by itself, is not enough with twenty in line: it gave up and had waited for nothing. Six, as the lab does.
+const leave = await takeTurn('picture', 6 * 3_600_000);
+const session = await open({ held: true, query: `play&mission=${args.mission ?? 'yard-tower'}&tier=${args.tier ?? 'high'}&drs=0${args.query ? `&${args.query}` : ''}`, size: args.size ?? '1280x720', ready: 150_000, before: (page) => page.addInitScript(clock) }).catch(async (error) => { await leave(); throw error; });
 try {
   const { page } = session;
   page.setDefaultTimeout(120_000);
@@ -55,4 +57,4 @@ try {
     execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', String(fps), '-i', `${dir}/%05d.jpg`, '-an', '-c:v', 'libx264', '-crf', '19', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${out}.mp4`]);
     execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', `${out}.mp4`, '-vf', `fps=1,scale=480:-1,tile=6x${Math.ceil(total / fps / 6)}`, '-frames:v', '1', `${out}-sheet.jpg`]);
   }
-} finally { rmSync(dir, { recursive: true, force: true }); await session.close(); }
+} finally { rmSync(dir, { recursive: true, force: true }); await session.close(); await leave(); }

@@ -1,5 +1,5 @@
-state: handoff
-step: 13, the lead's film: item 12 is new, for the noon trial. Items 1 to 10 are in cloud/next (c1bee71e, 1c7ebed4), 11 and 12 are not
+state: working
+step: repair, "the player stands still for two minutes": first 14 alone, seed 1, played up to `store` 5:42, to see where he stands and what he waits for
 
 ## Take over
 Each commit goes in by itself, in this order. Nothing in the engine is touched.

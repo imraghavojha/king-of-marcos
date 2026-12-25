@@ -33,9 +33,12 @@ import { armyTick } from './army.ts';
 import { stable } from './horse.ts';
 import { leaveLanes, takeLanes } from './lanes.ts';
 import { leaveRanks, takeRanks } from './ranks.ts';
+import { leaveGlances, takeGlances } from './glance.ts';
+import { leaveShock, takeShock } from './shock.ts';
 import { brushed, maimedList, tellBodies } from './body.ts';
 import { meetCars } from './cars.ts';
 import './groups/index.ts';
+import { finite, places } from './finite.ts';
 import { beginPieces, heaveTick, stayAboard } from './heave.ts';
 import { Course } from '../shared/course.ts';
 import { hazards, hurt, wound } from './combat.ts';
@@ -414,6 +417,7 @@ export class Game implements Sim {
     s.time++;
     s.noise = 0;
     const before = s.players.map((p) => ({ id: p.id, seat: p.vehicle, at: [...(p.vehicle === null ? p : s.vehicles[p.vehicle]).position] as Vec3 }));
+    const kept = places(this);
     beginPieces(this);
     for (let i = 0; i < s.players.length; i++) playerTick(this, i);
     if (this.world.under) underTick(this);
@@ -423,6 +427,8 @@ export class Game implements Sim {
       this.world.settle(this, fall.building, fall.panels, fall.seed);
     }
     drive(this);
+    // Before anybody aims at them, and again before anybody is told.
+    finite(this, kept);
     if (this.world.lot) parkingTick(this);
     peopleTick(this);
     errandTick(this);
@@ -437,6 +443,8 @@ export class Game implements Sim {
       });
       stayAboard(this);
     }
+    leaveGlances(this);
+    leaveShock(this);
     leaveRanks(this);
     leaveLanes(this);
     waterTick(this);
@@ -462,10 +470,12 @@ export class Game implements Sim {
     else if (s.openingHold) s.since = s.time;
     takeLanes(this);
     takeRanks(this);
+    takeShock(this);
     stable(this);
     if (this.mission.acts) pastimes(this);
     // Whoever has knelt gets up again, also where the mission forgets to ask. A second call in the same tick costs nothing.
     if ((s as { gestures?: unknown }).gestures) gestures(this);
+    takeGlances(this);
     if (s.vehicles.length) {
       meetCars(this);
       brushed(this);
@@ -473,6 +483,7 @@ export class Game implements Sim {
     tellBodies(this);
     tell(this);
     // Mission hooks can govern the motor after the physics step.
+    finite(this, kept);
     for (const v of s.vehicles) v.driveSpeed = v.speed;
     parkedFootprints(this);
     if (this.checkpoint && s.players.length) {

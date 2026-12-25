@@ -13,6 +13,8 @@ const OTHER = Array.from({ length: JOINTS }, (_, i) => (i >= 6 && i < 13 ? i + 7
 export const AHEAD = [6, 12, 20];
 /** What is compared: place of both feet (6), their speed (6), speed of the hips (2), the way ahead (6), the way he faces there (6). */
 const PARTS: [size: number, weight: number][] = [[6, 0.9], [6, 0.75], [2, 1.3], [6, 1.35], [6, 1.1]], WIDE = 26;
+/** Pictures before the end of a take that comes to rest in which the man already brakes, and how much worse any other picture is for somebody who lets go of the keys at a run. */
+const HALT = 62, OTHERWISE = 30;
 /** Every so many pictures is one to jump to. */
 const EVERY = 1;
 
@@ -22,12 +24,12 @@ export class Moves {
   /** Per picture: x, z and yaw of the ground point, unmirrored. */
   readonly path: Float32Array; readonly end: Int32Array;
   /** Metres per second of the ground point. */
-  readonly pace: Float32Array;
+  readonly pace: Float32Array; /** Steps a second in the take around this picture, also where the man of the take gets slower or quicker. */ readonly steps: Float32Array;
   /** Steps a second the man of the take makes around this picture, 0 where he starts, stops or stands. */
   readonly beat: Float32Array;
   /** Balls of both feet in the frame of the ground point, left then right, unmirrored. */
   readonly balls: Float32Array;
-  private features: Float32Array; private from: Int32Array; readonly mean = new Float32Array(WIDE); readonly scale = new Float32Array(WIDE); private rows = 0;
+  private features: Float32Array; private from: Int32Array; /** This picture is on the way to a stop and no longer than that away from it. */ private halts: Uint8Array; /** The highest speed in its take. */ private tops: Float32Array; /** The foot that leaves the ground next, 0 left, 1 right, -1 neither. */ private lifts: Int8Array; readonly mean = new Float32Array(WIDE); readonly scale = new Float32Array(WIDE); private rows = 0;
 
   constructor(bin: Int16Array, info: MovesFile, rig: Rig, scratch: Pose) {
     this.bin = bin; this.wide = info.width; this.fps = info.fps; this.count = info.takes.reduce((n, t) => n + t.count, 0); const n = this.count;
@@ -35,7 +37,7 @@ export class Moves {
     for (const t of info.takes) t.path.forEach((p, i) => { this.path.set(p, (t.start + i) * 3); this.end[t.start + i] = t.start + t.count - 1; });
     const far = AHEAD[AHEAD.length - 1], last = (i: number) => this.end[i];
     for (let i = 0; i < n; i++) { const a = Math.max(i - 1, 0), b = Math.min(i + 1, last(i)), s = last(a) === last(i) ? a : i; this.pace[i] = Math.hypot(this.path[b * 3] - this.path[s * 3], this.path[b * 3 + 1] - this.path[s * 3 + 1]) * this.fps / Math.max(b - s, 1); }
-    this.beat = new Float32Array(n);
+    this.beat = new Float32Array(n); this.steps = new Float32Array(n);
     for (const t of info.takes) {
       const falls: number[] = [], stop = t.start + t.count; let was = -1;
       for (let i = t.start + 1; i < stop; i++) for (const k of [0, 1] as const) if (k !== was && this.carries(i, false, k) && !this.carries(i - 1, false, k)) { falls.push(i); was = k; break; }
@@ -43,13 +45,14 @@ export class Moves {
         // The two steps around the picture, so that a man who limps a little does not hurry every other step.
         let m = falls.findIndex((f) => f > i); if (m < 0) m = falls.length; const a = clamp(m - 1, 0, Math.max(0, falls.length - 3)), b = Math.min(a + 2, falls.length - 1); if (b <= a) continue;
         const step = (falls[b] - falls[a]) / (b - a); let least = 99, most = 0; for (let j = Math.max(t.start, i - 6); j <= Math.min(stop - 1, i + 6); j++) { least = Math.min(least, this.pace[j]); most = Math.max(most, this.pace[j]); }
-        if (step > 5 && step < 26 && least > 0.8 && least > most * 0.72) this.beat[i] = this.fps / step;
+        if (step > 5 && step < 26) this.steps[i] = this.fps / step; if (step > 5 && step < 26 && least > 0.8 && least > most * 0.72) this.beat[i] = this.fps / step;
       }
     }
     // Balls of the feet in the frame of the ground point.
     const balls = this.balls = new Float32Array(n * 6); for (let i = 0; i < n; i++) { this.pose(scratch, i, false); rig.solve(scratch, 0, 1); rig.solve(scratch, 20, 28); balls.set(scratch.p.subarray(TOE_L * 3, TOE_L * 3 + 3), i * 6); balls.set(scratch.p.subarray(TOE_R * 3, TOE_R * 3 + 3), i * 6 + 3); }
-    this.features = new Float32Array(n * 2 * WIDE); this.from = new Int32Array(n * 2); const row = new Float32Array(WIDE);
+    this.features = new Float32Array(n * 2 * WIDE); this.from = new Int32Array(n * 2); this.halts = new Uint8Array(n * 2); this.tops = new Float32Array(n * 2); this.lifts = new Int8Array(n * 2).fill(-1); const row = new Float32Array(WIDE);
     for (const t of info.takes) {
+      const top = Math.max(...this.pace.subarray(t.start, t.start + t.count));
       for (let i = t.start; i < t.start + t.count; i += EVERY) {
         // Near the end of a take there is no way ahead to compare. Standing still may go on for ever.
         const stands = this.pace[last(i)] < 0.25; if (i + (stands ? 4 : far) > last(i)) continue;
@@ -60,7 +63,7 @@ export class Moves {
         AHEAD.forEach((k, m) => { const j = Math.min(i + k, last(i)), turn = this.path[j * 3 + 2] - yaw; local(j, 14 + m * 2); row[20 + m * 2] = -Math.sin(turn); row[21 + m * 2] = -Math.cos(turn); });
         for (const mirror of [0, 1]) {
           if (mirror) { for (const k of [0, 6]) { for (let q = 0; q < 3; q++) { const h = row[k + q]; row[k + q] = row[k + 3 + q]; row[k + 3 + q] = h; } } for (const k of [0, 3, 6, 9, 12, 14, 16, 18, 20, 22, 24]) row[k] = -row[k]; }
-          this.features.set(row, this.rows * WIDE); this.from[this.rows++] = i * 2 + mirror;
+          this.features.set(row, this.rows * WIDE); this.halts[this.rows] = stands && last(i) - i < HALT && this.pace[i] > 0.5 ? 1 : 0; this.tops[this.rows] = top; for (let j = i; j <= last(i) && j < i + 40; j++) { const l = this.carries(j, !!mirror, 0), r = this.carries(j, !!mirror, 1); if (l && r) continue; this.lifts[this.rows] = l ? 1 : r ? 0 : -1; break; } this.from[this.rows++] = i * 2 + mirror;
         }
       }
     }
@@ -79,10 +82,10 @@ export class Moves {
   carries(frame: number, mirror: boolean, foot: 0 | 1) { return !!(this.bin[frame * this.wide + 115] & ((foot === 1) !== mirror ? 2 : 1)); }
 
   /** The picture nearest to what is asked for, as picture * 2 + mirrored. `stay` is the one that plays now and gets a bonus. */
-  find(query: Float32Array, stay: number, bonus: number): { at: number; cost: number; now: number } {
+  find(query: Float32Array, stay: number, bonus: number, halts = false, most = 99, foot = -1): { at: number; cost: number; now: number } {
     const { features, from } = this; let best = Infinity, at = -1, now = Infinity;
     for (let r = 0; r < this.rows; r++) {
-      let cost = 0; const o = r * WIDE; const mine = Math.abs(from[r] - stay) <= 2 && (from[r] & 1) === (stay & 1); if (mine) cost -= bonus;
+      let cost = 0; const o = r * WIDE; const mine = Math.abs(from[r] - stay) <= 2 && (from[r] & 1) === (stay & 1); if (mine) cost -= bonus; if (halts && !this.halts[r]) cost += OTHERWISE; if (this.tops[r] > most) cost += OTHERWISE; if (foot >= 0 && this.lifts[r] !== foot) cost += OTHERWISE;
       for (let k = 0; k < WIDE && cost < best; k++) { const d = features[o + k] - query[k]; cost += d * d; }
       if (mine && cost < now) now = cost; if (cost < best) { best = cost; at = from[r]; }
     }
@@ -98,17 +101,20 @@ const q0 = new Float32Array(4), q1 = new Float32Array(4), v0 = new Float32Array(
 export class Mover {
   frame = -1; mirror = false; /** Seconds since it was asked last, and since the last jump. */ private asked = 9; since = 9;
   /** How much longer his steps are than the recorded ones, and how much quicker. */
-  stretch = 1; quick = 1; /** 0 to 1: how much he goes down stairs or something as steep. Then he walks with quick short steps, whatever his speed: a runner would hang in the air over the treads. */ descends = 0; readonly down: [boolean, boolean] = [true, true];
+  stretch = 1; quick = 1; /** 0 to 1: how much he is on stairs or something as steep. Then he walks with quick short steps, whatever his speed: a runner would hang in the air over the treads. */ treads = 0; /** Metres the foot that carries has stayed behind him further than one does at his speed: the other one hurries then, and no step becomes a lunge. */ late = 0; /** He has let go of the keys at a run: he brakes, and does not run another step first. */ halts = false; readonly down: [boolean, boolean] = [true, true];
   private moves: Moves; private rig: Rig; private a: Pose; private b: Pose;
   private off = new Float32Array(JOINTS * 3); private offV = new Float32Array(JOINTS * 3); private rootOff = new Float32Array(3); private rootV = new Float32Array(3);
   private feet = new Float32Array(12); private had = false;
   constructor(moves: Moves, rig: Rig, a: Pose, b: Pose) { this.moves = moves; this.rig = rig; this.a = a; this.b = b; }
+  /** The foot he has to leave with, or -1. */ private goes = -1;
   /** Seconds since he left his place. */ private leaves = 9;
   get active() { return this.frame >= 0; }
   /** 0 where the left foot lands, 0.5 where the right one does. For what swings along: breath, gun, pack. */
   phase = 0;
   stop() { this.frame = -1; this.had = false; this.off.fill(0); this.offV.fill(0); this.rootOff.fill(0); this.rootV.fill(0); }
 
+  /** His feet were somewhere else than in the take for a while. It is asked again at once, for a moment that fits them: x, y, z of both balls in the body frame and their speeds. */
+  finds(feet: Float32Array) { if (this.frame < 0) return; this.feet.set(feet); this.asked = 9; this.fits = true; } private fits = false;
   /** When and where the take puts this foot down next: seconds from now, x and z of the ball in the body frame. False: not within this take. */
   lands(n: number, out: Float32Array): boolean {
     if (this.frame < 0) return false; const { moves } = this, from = Math.round(this.frame), last = moves.end[from];
@@ -118,7 +124,7 @@ export class Mover {
 
   /** Faster than the recordings go is asked for as the fastest they have; the rest comes from longer and quicker steps. */
   private ask(w: Way) {
-    const c = Math.cos(w.yaw), s = Math.sin(w.yaw), speed = Math.hypot(w.vx, w.vz), tamed = (v: number) => mix(tame(v), Math.min(tame(v), 1.55), this.descends), k = tamed(speed) / Math.max(speed, 1e-3), f = this.feet, { mean, scale } = this.moves;
+    const c = Math.cos(w.yaw), s = Math.sin(w.yaw), speed = Math.hypot(w.vx, w.vz), tamed = (v: number) => mix(tame(v), Math.min(tame(v), 1.55), this.treads), k = tamed(speed) / Math.max(speed, 1e-3), f = this.feet, { mean, scale } = this.moves;
     for (let i = 0; i < 12; i++) query[i] = f[i]; query[12] = (w.vx * c - w.vz * s) * k; query[13] = (w.vx * s + w.vz * c) * k;
     for (let m = 0; m < 3; m++) { const x = w.ahead[m * 3], z = w.ahead[m * 3 + 1], far = Math.hypot(x, z) / (AHEAD[m] / 30), h = tamed(far) / Math.max(far, 1e-3), t = wrap(w.ahead[m * 3 + 2] - w.yaw); query[14 + m * 2] = (x * c - z * s) * h; query[15 + m * 2] = (x * s + z * c) * h; query[20 + m * 2] = -Math.sin(t); query[21 + m * 2] = -Math.cos(t); }
     for (let i = 0; i < WIDE; i++) query[i] = (query[i] - mean[i]) * scale[i];
@@ -129,19 +135,21 @@ export class Mover {
     const { moves } = this; this.asked += dt; this.since += dt; const first = this.frame < 0;
     if (first) { this.measure(from, from, 1); this.had = false; this.leaves = Math.hypot(w.vx, w.vz) < 0.9 ? 0 : 9; }
     const last = first ? 0 : moves.end[this.frame | 0], over = !first && this.frame >= last - 0.5;
+    // The foot that stands behind goes first. The one in front would only be put back where it was.
+    if (first) { const c = Math.cos(w.yaw), n = Math.sin(w.yaw), x = w.ahead[6], z = w.ahead[7], l = Math.hypot(x, z) || 1, f = this.feet, on = ((f[0] - f[3]) * (x * c - z * n) + (f[2] - f[5]) * (x * n + z * c)) / l; this.goes = this.leaves > LEAVES || l < 0.2 || Math.abs(on) < 0.05 ? -1 : on > 0 ? 1 : 0; } else if (this.goes >= 0 && !this.down[this.goes]) this.goes = -1;
     if (first || over || (changed && this.asked > 0.06) || this.asked > 0.1) {
-      this.ask(w); this.asked = 0; const stay = first ? -9 : Math.round(this.frame) * 2 + (this.mirror ? 1 : 0), r = moves.find(query, stay, over ? 0 : 0.35);
+      this.ask(w); this.asked = 0; const stay = first ? -9 : Math.round(this.frame) * 2 + (this.mirror ? 1 : 0), r = moves.find(query, stay, over || this.fits ? 0 : 0.35, this.halts, this.leaves < LEAVES ? Math.max(2.1, Math.hypot(w.ahead[6] - w.ahead[3], w.ahead[7] - w.ahead[4]) / ((AHEAD[2] - AHEAD[1]) / 30) * 1.35) : 99, this.goes);
       const near = Math.abs((r.at >> 1) - this.frame) < 4 && !!(r.at & 1) === this.mirror;
       // Not again and again between two that are nearly as good.
-      if (r.at >= 0 && !near && (first || over || r.cost < r.now * (this.since < 0.2 ? 0.7 : 0.93))) this.jump(r.at >> 1, !!(r.at & 1), first ? from : null, dt);
+      if (r.at >= 0 && !near && (first || over || this.fits || r.cost < r.now * (this.since < 0.2 ? 0.7 : 0.93))) this.jump(r.at >> 1, !!(r.at & 1), first ? from : null, dt); this.fits = false;
     }
     // How often he steps is a matter of his speed; the rest comes from longer or shorter steps. Where the take has no rhythm, in a start or a
     // stop, quicker for the larger part.
-    const speed = Math.hypot(w.vx, w.vz), pace = this.at(moves.pace), ratio = pace < 0.4 || speed < 0.25 ? 1 : clamp(speed / pace, 0.5, 1.9), fit = 1 - Math.exp(-14 * dt), beat = moves.beat[this.frame | 0], sure = beat ? smooth(0.7, 1.4, speed) : 0;
-    const hurry = mix(clamp(ratio ** (ratio > 1 ? 0.75 : 0.6), 0.75, 1.42), clamp(rhythm(speed) / (beat || 1), 0.7, 1.5), sure), off = this.leaves < START ? 1 - smooth(START * 0.6, START, this.leaves) : 0;
-    this.leaves += dt; this.quick += (mix(mix(hurry, clamp(speed * 0.95, 1, 1.9), this.descends), HASTE, off) - this.quick) * (off ? 1 : fit); // Neither may jump when another take begins: the foot in the air would.
-    this.stretch += ((pace < 0.4 || speed < 0.25 ? 1 : clamp(ratio / this.quick, mix(0.7, 0.5, this.descends), 1.6)) - this.stretch) * (1 - Math.exp(-9 * dt));
-    this.frame = Math.min(this.frame + dt * moves.fps * this.quick, moves.end[this.frame | 0]);
+    const speed = Math.hypot(w.vx, w.vz), pace = this.at(moves.pace), ratio = pace < 0.4 || speed < 0.25 ? 1 : clamp(speed / pace, 0.5, 1.9), fit = 1 - Math.exp(-14 * dt), slowed = !this.halts && this.leaves > LEAVES && speed < 3 ? smooth(1.55, 1.8, speed) * smooth(3, 2.7, speed) : 0, sure_ = moves.beat[this.frame | 0], beat = sure_ || (slowed && moves.steps[this.frame | 0]), sure = sure_ ? smooth(0.7, 1.4, speed) : beat ? slowed : 0;
+    const hurry = mix(clamp(ratio ** (ratio > 1 ? 0.75 : 0.6), 0.75, 1.42), clamp(rhythm(speed) / (beat || 1), 0.7, 1.65), sure), brakes = this.halts && speed > 0.8 ? (this.down[0] || this.down[1] ? 1.25 : 1.75) : 1, off = this.leaves < START ? 1 - smooth(START * 0.6, START, this.leaves) : 0;
+    this.leaves += dt; this.quick += (mix(mix(hurry, clamp(speed * 0.95, 1, 1.9), this.treads) * brakes, HASTE, off) - this.quick) * (off ? 1 : fit); // Neither may jump when another take begins: the foot in the air would.
+    this.stretch += ((pace < 0.4 || speed < 0.25 ? 1 : clamp(ratio / this.quick, mix(0.7, 0.5, this.treads), 1.6)) - this.stretch) * (1 - Math.exp(-9 * dt));
+    this.frame = Math.min(this.frame + dt * moves.fps * this.quick * (1 + Math.min(0.8, this.late * 5)), moves.end[this.frame | 0]);
     this.sample(out, this.frame); const i = Math.round(this.frame); this.down[0] = moves.carries(i, this.mirror, 0); this.down[1] = moves.carries(i, this.mirror, 1);
     const swing = this.feetPhase(); this.phase = swing; this.fade(dt, out); this.measure(out, this.a, dt); this.a.copy(out);
   }
@@ -190,11 +198,14 @@ export class Mover {
 }
 /** He who leaves his place has its first foot off the floor within a fifth of a second: the men of the takes were in no hurry. */
 const START = 0.3, HASTE = 2.4;
+/** Seconds in which he leaves with the man who went as fast as he will: a sprinter goes down like a cat first, and nobody does that for a walk. */
+const LEAVES = 0.9;
 /** The speed a recording is looked for by. The men in them run up to 4 and 5 m/s. */
 export const tame = (v: number) => (v < 3.8 ? v : 3.8 + (v - 3.8) * 0.42);
 
-/** Steps a second at a speed: 1.7 at a walk, 2.7 at a jog, 3.85 in a sprint. */
-export const rhythm = (v: number) => (v < 1.6 ? mix(1.2, 1.7, v / 1.6) : v < 3.5 ? mix(1.7, 2.7, (v - 1.6) / 1.9) : mix(2.7, 3.85, clamp((v - 3.5) / 2.5)));
+/** Steps a second at a speed: 1.7 at a walk, 2.7 at a jog, 3.85 in a sprint. Between walk and jog, where a wall or a slope slows him, he jogs with short steps: 0.75 m at 2.1 m/s, no lunges. */
+const BEATS = [0, 1.2, 1.6, 1.7, 2.1, 3.25, 2.6, 3.15, 3.5, 2.7, 6, 3.85];
+export const rhythm = (v: number) => { let i = 0; while (i < 8 && v > BEATS[i + 2]) i += 2; return mix(BEATS[i + 1], BEATS[i + 3], clamp((v - BEATS[i]) / (BEATS[i + 2] - BEATS[i]))); };
 
 /** The turn from b to a as an axis times an angle, times k. */
 function turnOf(A: Flat, a: number, C: Flat, b: number, out: Flat, o: number, k: number) { qmulinv(q1, 0, A, a, C, b); const s = q1[3] < 0 ? -1 : 1, l = Math.hypot(q1[0], q1[1], q1[2]), t = l < 1e-6 ? 2 * s * k : ((2 * Math.atan2(l, q1[3] * s) * s) / l) * k; out[o] = q1[0] * t; out[o + 1] = q1[1] * t; out[o + 2] = q1[2] * t; }

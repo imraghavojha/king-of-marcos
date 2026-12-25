@@ -258,7 +258,7 @@ const above = (p: Vec3) => local(p)[2] < -94 && p[1] > -34.6;
 export const leader = (c: C) => c.players.find((p) => p.id === c.counters['rd/leader'] && p.health > 0);
 export const front = (c: C): Vec3 | undefined => (c.counters['rd/n'] === undefined ? undefined : along(c, c.counters['rd/at']));
 /** Metres from the leader at which they stop and call, and at which they go on. */
-const FAR = 24, NEAR = 12, PATIENCE = 45;
+const FAR = 24, NEAR = 12, PATIENCE = 25;
 
 /** Who is with you: everybody who has come out, or was right behind you. The rest have found another way. */
 function joins(c: C) {
@@ -293,7 +293,7 @@ function halted(c: C): '' | 'down' | 'fear' | 'far' | 'laid' {
   if (laid(c) && !c.players.some((q) => q.carrying === sleeps(c))) return 'laid';
   if (p.stance === 'crouch' && flat(p.position, f) < 9) return 'down';
   const d = flat(p.position, f);
-  // They wait for three quarters of a minute in all. After that they know who they are walking with, and go where they saw you go.
+  // They wait for twenty-five seconds in all. After that they know who they are walking with, and go where they saw you go.
   // With dogs behind them nobody stands about: they run where they saw him run.
   if (n['rd/h/behind'] === undefined && (n['rd/waited'] ?? 0) < PATIENCE && (n['rd/far'] !== undefined ? d > NEAR : d > FAR)) {
     if (mark(c, 'rd/far')) { cue(c, 'road/wait'); if (mark(c, 'rd/say/wait')) c.act(LINES.wait); }
@@ -307,15 +307,15 @@ export const groupPace = (c: C) => (hunting(c) ? HUNTED : c.counters['rd/h/laid'
 function slowest(c: C) {
   const us = members(c).filter((id) => rides(c, id) === undefined), lame = limps(c), p = leader(c);
   // Nobody to wait for them: two take him under the arms, and they hurry.
-  if (c.counters['rd/alone'] !== undefined) return 1.9;
+  if (c.counters['rd/alone'] !== undefined) return 2.7;
   if (lame && us.includes(lame)) {
     // Somebody walks beside him with an arm round him.
     const h = c.person(lame)!, held = living(c).some((q) => q.vehicle === null && flat(q.position, h.position) < 2.3);
-    return held ? 1.3 : 1.15;
+    return held ? 1.65 : 1.45;
   }
   const s = sleeps(c);
-  if (s && us.includes(s)) return 1.35;
-  return p?.vehicle === null || !us.length ? 1.5 : 1.6;
+  if (s && us.includes(s)) return 1.6;
+  return p?.vehicle === null || !us.length ? 1.8 : 1.9;
 }
 /** Those with a place in the row, front to back. The lame one first, so that nobody loses him. */
 const row = (c: C) => { const us = members(c).filter((id) => rides(c, id) === undefined), s = sleeps(c), l = limps(c); return us.filter((id) => id !== s || (!us.includes(bears(c)!) && !laid(c))).sort((a, b) => Number(b === l) - Number(a === l)); };
@@ -438,7 +438,7 @@ function lift(c: C) {
 }
 
 // ---- The Champion, if he is on their side. A few steps behind the last of them, and slower than they are.
-const HIS = 0.95;
+const HIS = 1.25;
 export function championAt(c: C): Vec3 | null { return c.counters.spared === undefined ? null : whereabouts(c); }
 function champion(c: C) {
   const n = c.counters, g = host(c), a = g.s.army, v = a.view, him = championAt(c);
@@ -646,9 +646,12 @@ function arrives(c: C) {
   const n = c.counters, top = on(c, TOWN, -26), here = living(c).filter((p) => flat(p.position, top) < 9 && Math.abs(p.position[1] - top[1]) < 4);
   if (living(c).some((p) => above(p.position))) tell(c, 'road/up');
   if (here.length && mark(c, 'rd/first')) cue(c, 'road/town');
-  if (n['rd/end'] !== undefined || !here.length) return;
-  const us = members(c), up = brought(c);
-  if (up.length < us.length || awake(c).concat(hunted(c)).some((i) => flat(where(c, i), top) < 30)) return;
+  if (n['rd/end'] !== undefined) return;
+  // Somebody who has seen the town and turns round for the others meets them on the road, or they walk past him and wait up there. All of
+  // them are up and he is not far off: that is the end too. Without this they stood there, and the marker sent him back to the bank.
+  const us = members(c), met = here.length || n['rd/first'] === undefined ? undefined : living(c).find((p) => flat(p.position, top) < 45),
+    up = met ? us.filter((id) => { const q = c.person(id)!.position; return above(q) && (flat(q, met.position) < 25 || flat(q, top) < 12); }) : brought(c);
+  if ((!here.length && !met) || up.length < us.length || awake(c).concat(hunted(c)).some((i) => flat(where(c, i), met?.position ?? top) < 30)) return;
   mark(c, 'rd/end');
   n['rd/brought'] = up.length;
   cue(c, 'road/end');
@@ -698,6 +701,8 @@ export function roadGoal(c: C): Vec3 {
   const p = leader(c), f = front(c);
   if (p && f && c.counters['rd/far'] !== undefined && members(c).length) return f;
   const near = p ?? living(c)[0];
+  // From the door the straight line goes through a parked car. On foot nobody notices, with the cart one hangs on it.
+  if (near && near.vehicle !== null) { const [x, , z] = local(near.position); if (x < 103 && z > 9 && z < 45) return on(c, [98.5, 6]); }
   if (near && (local(near.position)[2] < -83 && local(near.position)[0] > 120 && (flat(near.position, on(c, FOOT)) < 12 || near.position[1] > -34.6))) return near.position[1] > -34.6 ? on(c, TOWN, -26) : on(c, KERB, -28);
   return on(c, FOOT);
 }

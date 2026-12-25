@@ -233,7 +233,7 @@ export class LeanRenderer {
   private readonly litThings = { near: (p: Program, x: number, y: number, z: number, r: number, rooms: boolean): void => this.setReach(p, r < 0 ? (1 << Math.min(4, this.lampCount)) - 1 | (rooms ? this.f.rooms.count << 8 : 0) : this.reaching(x - r, y - r, z - r, x + r, y + r, z + r, 4, rooms)), apply: (p: Program): void => { this.lit(p, 4); const { gl } = this; gl.uniform3f(p.loc('uRight'), this.right[0], this.right[1], this.right[2]); gl.uniform3f(p.loc('uUp'), this.up[0], this.up[1], this.up[2]); p.float('uTime', this.f.time).float('uSunSide', this.side); } };
 
   private upload(): void {
-    const { gl, crowd } = this; if (!crowd) return; this.menTable.data.set(crowd.table.subarray(0, crowd.rows * 12)); this.menTable.send(crowd.rows); if (crowd.uploads) { this.live.data.set(crowd.live.subarray(0, crowd.uploads * 480)); this.live.send(crowd.uploads); }
+    const { gl, crowd } = this; if (!crowd) return; crowd.finish(); this.menTable.data.set(crowd.table.subarray(0, crowd.rows * 12)); this.menTable.send(crowd.rows); if (crowd.uploads) { this.live.data.set(crowd.live.subarray(0, crowd.uploads * 480)); this.live.send(crowd.uploads); }
     if (crowd.dressRows > crowd.dressFrom) { gl.bindTexture(gl.TEXTURE_2D, this.dress); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, crowd.dressFrom, 32, crowd.dressRows - crowd.dressFrom, gl.RGBA, gl.UNSIGNED_BYTE, crowd.dress, crowd.dressFrom * 128); crowd.dressFrom = crowd.dressRows; }
     for (const { vertices, indices } of crowd.fresh.splice(0)) {
       note(`outfit of ${indices.length / 3} triangles`);

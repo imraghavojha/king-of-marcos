@@ -84,6 +84,8 @@ function falls(f: Frame, put: Put) {
   candle(f, put, 'falls', bowl(62.4, 1.9, 0.2), 16);
 }
 function candle(f: Frame, put: Put, key: string, p: Vec3, cd: number, lit = true) {
+  // Once they are on the road nobody is left in there to light one, and a light behind you calls you back.
+  if (f.is('The road')) return;
   put(key + 'Candle', 'candle', p);
   if (!lit) return;
   put(key + 'Flame', 'flame', f.at(p, 0, 0.12), 0, 0.3);
@@ -159,7 +161,7 @@ function odds(f: Frame, put: Put) {
   for (const k of [0, 1]) put('stake' + k, 'cup', f.at(top, 0.2, 0, 0.18 * k - 0.1, WEST), k, 1);
   // What somebody has put on himself.
   if (!f.active('life/bet') && f.recent('odds/bet', 400)) put('mine', 'bread', f.at(top, 0.05, 0.03, 0.28, WEST), 0.4, 0.8);
-  candle(f, put, 'odds', f.at(top, 0.3, 0, -0.2, WEST), 14);
+  candle(f, put, 'odds', f.at(top, 0.3, 0, -0.2, WEST), 14, !f.is('Out'));
 }
 
 // ---- The saddles
@@ -175,7 +177,7 @@ function girths(f: Frame, put: Put) {
     else put('girth0', 'saddleGirth', bowl(RACK[0] + 0.3, RACK[1] - 0.5, 0.2), 1.1, 1, { pitch: Math.PI / 2, ground: true });
   }
   put('pail', 'bucket', bowl(TROUGH[0] + 1, TROUGH[1] - 0.6, 0.18), 0.3, 1, { ground: true });
-  candle(f, put, 'girth', bowl(RACK[0] + 0.7, RACK[1] - 1.1, 0.2), 14);
+  candle(f, put, 'girth', bowl(RACK[0] + 0.7, RACK[1] - 1.1, 0.2), 14, !f.is('Out'));
 }
 
 // ---- The ankles

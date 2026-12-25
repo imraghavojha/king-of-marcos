@@ -10,7 +10,7 @@ import { dying, falling } from './big.ts';
 import { life } from './life.ts';
 import { call as lineUp } from './call.ts';
 import { drawn, lamp, real, reads, sceneOf, scenes } from './scenes.ts';
-import { dresses, gone, hands, loud, manners, part, played } from './wardrobe.ts';
+import { dresses, gone, hands, loud, manners, off as goOff, part, played } from './wardrobe.ts';
 import { areas, building, rooms, traps } from './places.ts';
 import { lines } from './lines.ts';
 
@@ -52,8 +52,8 @@ function leave(c: C, i: number) {
   c.act({ person: cast[i], mode: 'hide' });
   c.act({ signal: 'cast/leaves' });
 }
-/** Whatever ends the play: a shot, the dark, the trap, or nobody left to act in it. */
-export function stop(c: C, quietly = false) {
+/** Whatever ends the play: a shot, the dark, the trap, or nobody left to act in it. `unsaid`: somebody else has the word already. */
+export function stop(c: C, quietly = false, unsaid = false) {
   // From the first scene on whatever goes wrong is part of it. See scenes.ts.
   if (sceneOf(c) || !mark(c, 'play/stopped')) return;
   cast.forEach((_, i) => leave(c, i));
@@ -61,7 +61,7 @@ export function stop(c: C, quietly = false) {
   c.act({ director: true });
   if (quietly) return;
   c.act({ signal: 'moment/spotted' });
-  c.act(lines.begin);
+  if (!unsaid) c.act(lines.begin);
 }
 
 /** Something falls, turns or opens under the four. In front of actors that is an accident, and accidents get the biggest laugh. */
@@ -72,7 +72,9 @@ function mishap(c: C) {
   cast.forEach((_, i) => leave(c, i));
   c.counters['house'] = (c.counters['house'] ?? 0) + 1;
   c.act({ signal: 'house/roars' });
+  mark(c, 'said/accident');
   c.act(lines.accident);
+  if (mark(c, 'said/why')) c.act(lines.why);
 }
 function perform(c: C) {
   // It has been going for a while when the party arrives. The opening scene looks in as the four run down to the footlights.
@@ -96,7 +98,9 @@ function perform(c: C) {
     // An actor relieves an actor. A sergeant sends them off with his thumb. For a king all of them back away, bowing. A tree stands in front of them until they are gone.
     if (next >= 0 && c.counters['relief'] > (as === 'sergeant' ? 1.1 : as === 'king' ? 3.2 : as === 'tree' ? 2.8 : 2.2)) {
       c.counters['relief'] = 0;
-      if (mark(c, 'said/relief')) c.act(as === 'king' ? lines.reliefKing : as === 'sergeant' ? lines.reliefSergeant : lines.relief);
+      // A crown and a sash get an answer of their own first. The next of them says what it is all for.
+      const to = mark(c, 'said/relief') && (as === 'king' ? lines.reliefKing : as === 'sergeant' ? lines.reliefSergeant : undefined);
+      if (to) c.act(to); else if (mark(c, 'said/why')) c.act(lines.why);
       leave(c, next);
       if (as === 'king') { const more = cast.findIndex((_, i) => !off(c, i)); if (more >= 0) leave(c, more); }
     }
@@ -190,6 +194,7 @@ function disguise(c: C) {
   // On the stage a gun is a prop, and gets a hand. Anywhere else it is a gun.
   hands(c, () => (sceneOf(c) ? drawn(c) : stop(c)));
   manners(c);
+  goOff(c);
   const { squads } = host(c).s.acts, on = disguised(c);
   if (on !== !!c.counters['calm/on']) c.counters['calm/on'] = on ? 1 : 0;
   // Asked again and again: men may have come since.
@@ -211,7 +216,6 @@ function witnesses(c: C) {
     const p = c.near(h.position, 3.2);
     if (!p || (inHall(p) && c.boss('herald')?.health)) continue;
     h.mode = 'follow'; h.player = p.id; h.hideAt = undefined;
-    if (mark(c, 'met')) c.act(lines.met);
   }
 }
 export const along = (c: C) => cast.map((id) => c.person(id)!).filter(Boolean);

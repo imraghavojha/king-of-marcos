@@ -3,7 +3,7 @@ No real person's voice is copied. Run with the voice environment: python voice/g
 import os, sys, time, zlib, json, warnings
 warnings.filterwarnings('ignore'); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, soundfile as sf, librosa, torch, torchaudio
-from lines import ARMY, SPECIAL, PLAYER
+from lines import ARMY, ENGLISH, SPECIAL, PLAYER
 import script
 C = os.path.expanduser(os.environ.get('KOM_AUDIO_CACHE', '~/.cache/kingofmarcos-audio')); REF = C + '/voice/ref/'; OUT = C + '/voice/raw/'; os.makedirs(OUT, exist_ok=True)
 SPK = {'pilgrims': [('im_nicola', 0), ('pm_alex', 1.5), ('bm_lewis', -1), ('em_alex', 2.5)], 'boar': [('am_onyx', -2), ('am_fenrir', 0), ('bm_george', -1.5), ('am_adam', -1)],
@@ -17,7 +17,7 @@ jobs = []
 for c, (lang, d) in ARMY.items():
     for kind, (ts, _) in d.items():
         for i, t in enumerate(ts):
-            for j in range(1 if kind in ('pray', 'work', 'order', 'rally', 'calm', 'wait', 'heard', 'taunt') else 2): jobs.append((f'{c}.{kind}.{i}{j}', lang, t, SPK[c][(i + j * 2 + len(kind)) % len(SPK[c])], {'pray': .45, 'calm': .4, 'wait': .55, 'heard': .5}.get(kind, .95)))
+            for j in range(1 if kind in ('pray', 'work', 'order', 'rally', 'calm', 'wait', 'heard', 'taunt') else 2): jobs.append((f'{c}.{kind}.{i}{j}', 'en' if kind in ENGLISH else lang, t, SPK[c][(i + j * 2 + len(kind)) % len(SPK[c])], {'pray': .45, 'calm': .4, 'wait': .55, 'heard': .5}.get(kind, .95)))
 for k, (lang, ts, _) in SPECIAL.items(): jobs += [(f'{k}.{i}', lang, t, (('im_nicola', -1) if 'whisper' in k or 'surgeon' in k else ('am_onyx', 0) if 'looter' in k else ('bm_daniel', -1)), .35 if 'whisper' in k or 'surgeon' in k else .9) for i, t in enumerate(ts)]
 pl = [(f'player.{p}.{k}.{i}', 'en', t, s, .75) for p, s in PLAY.items() for k, ts in PLAYER.items() for i, t in enumerate(ts)]
 CALLED = script.called()

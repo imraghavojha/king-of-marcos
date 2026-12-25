@@ -8,6 +8,7 @@ import { strike } from '../shared/movement.ts';
 import { joltNow } from '../shared/footing.ts';
 import { contact, contactPlayer, reel, slips } from './body.ts';
 import { letGo } from './drag.ts';
+import { gustTick } from './gust.ts';
 
 // The host's side of moving ground: soldiers, people and things ride and slide on it, somebody gives somebody
 // a hand, and whoever falls too far is dead. Players themselves move in shared/movement.ts.
@@ -299,6 +300,7 @@ export function heaveTick(g: Game) {
   // The dead keep theirs: it says that they lay on moving ground and may still have to fall.
   for (let i = 0; i < b.count; i++) if (a.hp[i] > 0 || a.aboard[i] !== 255) a.aboard[i] = 0;
   if (!pieces.length) return;
+  gustTick(g);
   if (now % 4 === 0)
     for (const p of s.players) {
       if (p.health <= 0 || p.vehicle !== null || (p.stunt && p.stunt.kind !== 'skid')) continue;

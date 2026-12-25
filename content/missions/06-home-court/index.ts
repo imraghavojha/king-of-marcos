@@ -9,6 +9,7 @@ import { found, LOCKER, LOOK, missing, returned, wayBack } from './missing.ts';
 import { have, keys, loud, wake } from './keys.ts';
 import { ahead, back, eight, LANES, lead, waved } from './lead.ts';
 import { BREAD, LEAF, LEAVES, lost, pack, scent } from './scent.ts';
+import { siege } from './siege.ts';
 import { lines } from './lines.ts';
 import { when, balls, BALLS, count, enough, next, ready, things, wax } from './ready.ts';
 import { answered, atFour, blow, blown, has, needs, POST2, out, ranks, shoe, CORNER, OVERLOOK, wayHorn as toBlow, wayIn } from './horn.ts';
@@ -251,7 +252,7 @@ export default {
       pressure: { limit: 4, rest: [30, 45], mobs: false, specials: false },
       arrive: [cue('dock/ram')],
       beats: [
-        alive('board', once('all/free', freeAll), back, ready, register, father, ring, ball, hound, dropped, supplies, pens, strays, gone, ram, flood, fall, dusk(16.6)),
+        alive('board', once('all/free', freeAll), back, ready, register, father, ring, ball, hound, dropped, supplies, pens, strays, gone, siege, flood, fall, dusk(16.6)),
         { id: 'plan', gap: 3, when: (c) => c.elapsed > 1.5 && c.big === '', actions: [lines.plan] },
       ],
       big,
@@ -331,8 +332,8 @@ export default {
         { id: 'walk', gap: 3, when: (c) => since(c, 'zero') > 5, actions: [lines.walk] },
       ],
       nudge: () => [lines.idleStar],
-      // Whoever has gone for a drink does not keep the others here for ever.
-      done: (c) => { const up = c.players.filter((p) => p.health > 0), there = up.filter((p) => Math.hypot(p.position[0] - areas.star.center[0], p.position[2] - areas.star.center[2]) < 7); if (there.length && since(c, 'there') < 0) c.counters.there = c.tick; return since(c, 'zero') > 4 && there.length > 0 && (there.length === c.players.length || since(c, 'there') > 25); },
+      // Whoever has gone for a drink does not keep the others here for ever. With everybody here it goes on once he has had her in his arms, or after 14 s if he does not come.
+      done: (c) => { const up = c.players.filter((p) => p.health > 0), there = up.filter((p) => Math.hypot(p.position[0] - areas.star.center[0], p.position[2] - areas.star.center[2]) < 7); if (there.length && since(c, 'there') < 0) c.counters.there = c.tick; return since(c, 'zero') > 4 && there.length > 0 && ((there.length === c.players.length && (since(c, 'father/meets') > 8 || since(c, 'there') > 14)) || since(c, 'there') > 25); },
     },
   ],
 } satisfies Mission;

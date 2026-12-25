@@ -76,10 +76,14 @@ export const RIFTS: Record<string, Rift> = {
   '13': { bearing: 20, width: 150, bright: 5, color: [1.45, 1, 0.55] },
 };
 
+/** How far black is lifted before sunrise, always cold. An act with great fires in the picture keeps more of it, or its blacks turn to milk beside them. */
+export const BLACK = -0.045;
+export const BLACKS: Record<string, number> = { '01/run': -0.03, '01/armed': -0.03, '01/truck': -0.03 };
+
 /** Fires burning out of sight, as [degrees to the right of the sun's bearing at the start, metres away, width, height, soot]. */
 export const FIRES: Record<string, [number, number, number, number, number][]> = {
   // The last two stand past the overpass, where the drive leads.
-  '01': [[16, 760, 62, 250, 0.9], [-38, 1250, 88, 375, 0.75], [174, 1700, 110, 400, 0.95], [140, 1900, 130, 460, 0.9]],
+  '01': [[16, 760, 62, 250, 0.9], [-38, 1250, 88, 375, 0.75], [174, 1700, 110, 400, 0.95], [140, 1900, 130, 460, 0.9], [58, 980, 44, 150, 0.85], [-82, 1350, 80, 240, 0.8]],
   '02': [[24, 900, 68, 262, 0.6]],
   '07': [[-30, 820, 57, 212, 0.6]],
   '08': [[20, 1100, 78, 325, 0.8]],

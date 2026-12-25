@@ -307,10 +307,8 @@ export default {
       enter: 'done',
       beacon: liftGoal,
       pressure: { limit: 6, mobs: false, specials: false, every: [16, 24], rest: [18, 28], mix: ropes },
-      beats: [
-        ...always,
-        { id: 'late', when: (c) => since(c, 'stairs/gone') > 5 && !riding(c), actions: [{ send: ['manAtArms', 'levy', 'spearman', 'levy'], from: 'six' }] },
-      ],
+      // Whoever comes after them down the stairs does not wait for room: shaft.ts.
+      beats: always,
       nudge: (c) => (riding(c) ? undefined : [lines.idleLift]),
       settle: [],
       done: (c) => arrived(c) || (!riding(c) && c.counters['lift/ready'] === undefined && stays(c, 4, 6)),
@@ -361,7 +359,8 @@ export default {
         // There is nobody left to carry, or nobody who would let them.
         { id: 'nobody', when: (c) => since(c, 'ward/shot') >= 0 || since(c, 'pact/broken') > 1 || (c.elapsed > 1 && !pact(c)), actions: [{ goto: 'out' }] },
       ],
-      nudge: () => [lines.last],
+      // Not once he is on somebody's back.
+      nudge: (c) => (c.person('last')?.mode === 'carry' ? undefined : [lines.last]),
       settle: [],
       done: carried,
     },

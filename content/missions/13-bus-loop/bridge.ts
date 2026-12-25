@@ -168,23 +168,13 @@ export function tower(c: C) {
 }
 /**
  * Who else holds the wall. Two who stay near whoever looks over it, never within a step of where he stands: at the wall, behind the
- * sandbags once the bridge has come down on it, and at the wall again to see it go. And one who cannot walk and lies where it will come down.
- * `SAFE` lies three metres from everything one takes with the same key: beside him it lifts him again, and not the ammunition.
+ * sandbags once the bridge has come down on it, and at the wall again to see it go.
  */
 export const WATCH: Vec3[][] = [
   [edge(9.7, -1.1), edge(7.4, -12.5), edge(9.8, -2.6)],
   [edge(-0.9, -1.1), edge(5.9, -12.5), edge(7.9, -2.3)],
 ];
-export const HURT: Vec3 = edge(11.7, -2.4), SAFE: Vec3 = edge(3, -9);
-export const keepers: Action[] = [...WATCH.map((at, i): Action => ({ person: 'wall' + i, kind: 'neighbour', at: at[0] })), { person: 'wallHurt', kind: 'wounded', at: HURT }];
-const borne = (c: C) => c.players.find((p) => p.health > 0 && (p.carrying === 'wallHurt' || p.dragging === 'wallHurt'));
-/** He has him on his back, or is on the way back to the wall. The bridge does not come down on somebody who is in the middle of the roof because he helped. */
-const busy = (c: C) => (borne(c) ? since(c, 'hurt/lifted') < 15 : since(c, 'hurt/safe') >= 0 && since(c, 'hurt/safe') < 4.5);
-/** Where he has to go, or to be fetched from, while the towers come. Null once he lies far enough from the wall, or it is too late to begin. */
-export function errand(c: C): Vec3 | null {
-  if (c.big !== 'comes' || since(c, 'hurt/safe') >= 0 || !c.person('wallHurt')) return null;
-  return borne(c) ? SAFE : HURT;
-}
+export const keepers: Action[] = [...WATCH.map((at, i): Action => ({ person: 'wall' + i, kind: 'neighbour', at: at[0] }))];
 function hold(c: C) {
   if (c.id !== 'tower') return;
   const at = c.big === 'falls' || c.big === 'look back' || c.big === 'over' ? 2 : c.big === '' || c.big === 'street' || c.big === 'comes' ? 0 : 1;
@@ -192,21 +182,6 @@ function hold(c: C) {
     c.counters['wall/at'] = at;
     WATCH.forEach((spots, i) => { if (c.person('wall' + i)) c.act({ person: 'wall' + i, to: spots[at], pace: 'run' }); });
   }
-  const p = borne(c), hurt = c.person('wallHurt');
-  if (!hurt || since(c, 'hurt/safe') >= 0) return;
-  if (p) mark(c, 'hurt/lifted');
-  const there = since(c, 'hurt/lifted') >= 0 && Math.hypot(hurt.position[0] - SAFE[0], hurt.position[2] - SAFE[2]) < 1.8, late = at > 0 && !p, fight = c.big === 'across';
-  if (!there && !late && !fight) return;
-  // Put down as soon as he is there, or when the first of them come over the bridge: nobody has to look for a key then.
-  mark(c, 'hurt/safe');
-  if (p?.carrying) c.act({ person: 'wallHurt', mode: 'drop' });
-  if (p?.dragging) delete p.dragging;
-  // From now on he sits up and nobody can lift him again. In a fight the key would take him and not the ammunition. The kind keeps his clothes.
-  hurt.kind = 'prisoner';
-  hurt.mode = 'hide';
-  hurt.hideAt = [...hurt.position];
-  if (!there) c.act({ person: 'wallHurt', to: SAFE, pace: 'run' });
-  c.act({ signal: 'hurt/safe' });
 }
 const OURS = ['bridgemen', 'outside', 'nest', 'winch', 'ladder'];
 /** They know where that bridge will come down, and have left the garage. Those nobody is near are simply gone: on a narrow stair men who run away are a cork. */
@@ -345,8 +320,8 @@ export const bridge: Big = {
     // To the right of the tower, which has already come up and hides whatever lies behind it. But not far: whoever looks at the tower from the wall begins it too.
     { id: 'street', late: wall, matters: { at: STREET, half: [10, 6, 10], pull: 0.9, wider: 6 }, stand: wall, men: 'busy', actions: [{ signal: 'tower/street' }] },
     // It stands there with its bridge in the air, and everybody can see where that will come down.
-    { id: 'comes', after: 5.2, atMost: 10, when: looked, matters: HEAD, stand: deck, behind: 'below', men: 'busy', actions: [{ signal: 'tower/comes' }, lines.bridge, lines.hurt, { reward: 'ammo', at: edge(13, -6.5) }, { reward: 'heal', at: edge(10.5, -7.5) }, ...nest] },
-    { id: 'rams', after: 3.4, atMost: 100, when: (c) => rolled(c) && !busy(c) && ((c.counters['comes/seen'] ?? 0) > 170 || since(c, 'keep/ready') > 17), faces: true, matters: { on: 'keep', at: [0, 14.6, -1], half: [2.6, 4.6, 4], pull: 1, wider: 4 }, stand: deck, men: 'busy', actions: [{ piece: 'keep', do: 'start' }, { signal: 'tower/bridge' }, ...first.map(([u, x, z, group]) => man(u, x, z, true, group, 5))] },
+    { id: 'comes', after: 5.2, atMost: 10, when: looked, matters: HEAD, stand: deck, behind: 'below', men: 'busy', actions: [{ signal: 'tower/comes' }, lines.bridge, { reward: 'ammo', at: edge(13, -6.5) }, { reward: 'heal', at: edge(10.5, -7.5) }, ...nest] },
+    { id: 'rams', after: 3.4, atMost: 100, when: (c) => rolled(c) && ((c.counters['comes/seen'] ?? 0) > 170 || since(c, 'keep/ready') > 17), faces: true, matters: { on: 'keep', at: [0, 14.6, -1], half: [2.6, 4.6, 4], pull: 1, wider: 4 }, stand: deck, men: 'busy', actions: [{ piece: 'keep', do: 'start' }, { signal: 'tower/bridge' }, ...first.map(([u, x, z, group]) => man(u, x, z, true, group, 5))] },
     {
       id: 'across', after: 4.6, matters: { on: 'keep', at: [0, 15, 0], half: [2.5, 3, 2.8], pull: 0.7, wider: 4 }, stand: deck,
       actions: [

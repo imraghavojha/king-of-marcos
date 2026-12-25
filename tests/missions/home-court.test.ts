@@ -3,15 +3,17 @@ import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import { problems } from '../../src/sim/population.ts';
-import { startAt } from '../../src/lab/adapter.ts';
+import { guideOf, startAt } from '../../src/lab/adapter.ts';
+import { toWorld } from '../../src/shared/course.ts';
+import { inTheWay, Lens, sight } from '../../tools/lab/view.ts';
 import { PACE } from '../../src/shared/gait.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { areas, court, held, inHall, LINE, row, seat, sides, start, table, WALK, type Side } from '../../content/missions/06-home-court/places.ts';
 import { HOLDS, LEANS } from '../../content/missions/06-home-court/army.ts';
-import { boardAt, CLOCK, T } from '../../content/missions/06-home-court/board.ts';
-import { BARS, BELT, BOX, HOOP, HORN, LEASH, LINE as THROW, PHONES, SAINT, WALL } from '../../content/missions/06-home-court/life.ts';
+import { boardAt, CLOCK, course, T } from '../../content/missions/06-home-court/board.ts';
+import { BARS, BELT, BOX, FRONT, HOOP, HORN, LEASH, LINE as THROW, PHONES, SAINT, WALL } from '../../content/missions/06-home-court/life.ts';
 import { lines } from '../../content/missions/06-home-court/lines.ts';
 import { Group } from 'three/webgpu';
 import { CORNER, OVERLOOK, POST2 } from '../../content/missions/06-home-court/horn.ts';
@@ -20,6 +22,10 @@ import { LOCKER, NOOK, ONE } from '../../content/missions/06-home-court/missing.
 import { BALLS, holds, things } from '../../content/missions/06-home-court/ready.ts';
 import { above } from '../../content/missions/06-home-court/roof.ts';
 import { EDGE, FOOT, HORNS, roofAt } from '../../content/missions/06-home-court/ladder.ts';
+import { shape } from '../../src/client/stage/things/index.ts';
+import { camp } from '../../src/client/stage/missions/06-camp.ts';
+import { homeCourt } from '../../src/client/stage/missions/06.ts';
+import { Frame } from '../../src/client/stage/score.ts';
 import { halted } from '../../content/missions/06-home-court/people.ts';
 
 // Mission 6 in the real hall. One test for each way it can be played, the wrong ones included.
@@ -73,6 +79,37 @@ function drop(g: Game, step = 'over', places: How['at'] = BRIDGE) {
   return events;
 }
 
+test('under the roof nothing is drawn across his chest: rails to the hip, and above them only what holds him in', () => {
+  for (const [id, floor] of [['span', 0], ['wayWest', 0], ['wayEast', 0], ['board', 1.98]] as const) {
+    const bars = course.pieces!.find((p) => p.id === id)!.blocks.filter((b) => b.half.filter((h) => h <= 0.07).length > 1 && b.half[1] < 0.07);
+    const high = (all: typeof bars) => Math.max(...all.map((b) => b.at[1] - floor));
+    assert.ok(high(bars) > 2, `${id}: one climbs out over it`);
+    assert.ok(high(bars.filter((b) => b.look !== 'none')) < 1.2, `${id}: a bar runs across the picture`);
+  }
+});
+test('what they left in the stands lies on the stands, and goes in and out with the rows', () => {
+  const g = begin(), notes = () => { const f = new Frame(g.mission, shown(g), new Map(), 'board', 0); homeCourt(f); return f.notes; };
+  startAt(g, 'board');
+  run(g, 0.2);
+  const all = notes(), laid = all.filter((n) => n.model in camp && n.model !== 'standRails'), names = Object.keys(camp).length;
+  assert.equal(laid.length, 8);
+  assert.equal(new Set(all.filter((n) => n.model in camp).map((n) => n.model)).size, names);
+  for (const n of laid) {
+    const p = shape(n.model as keyof typeof camp).getAttribute('position'), c = Math.cos(n.yaw), z = Math.sin(n.yaw);
+    for (let i = 0; i < p.count; i += 5) {
+      const at: Vec3 = [n.position[0] + p.getX(i) * c + p.getZ(i) * z, n.position[1] + p.getY(i), n.position[2] - p.getX(i) * z + p.getZ(i) * c], [x, y, along] = inHall(at);
+      // The cloth hangs over the rail at the end.
+      if (Math.abs(along) > 15) continue;
+      const under = at[1] - g.world.groundHeight(at[0], at[2], at[1] + 0.6);
+      assert.ok(under > -0.15 && under < 1.25, `${n.key}: ${under.toFixed(2)} over what is under it, at ${x.toFixed(1)}, ${y.toFixed(1)}, ${along.toFixed(1)}`);
+    }
+  }
+  const moving = (key: string) => inHall(notes().find((n) => n.key === key)!.position)[0], before = moving('campRows-11');
+  ctx(g).act({ piece: 'rowsSouth', do: 'start' });
+  run(g, 7);
+  assert.ok(Math.abs(before - moving('campRows-11') - 6.2) < 0.2, `in by ${(before - moving('campRows-11')).toFixed(2)} m`);
+  assert.ok(Math.abs(moving('campRows-1-1') - before) < 0.01, 'the other side has gone too');
+});
 test('everybody has a place to stand', () => assert.deepEqual(problems(begin()), []));
 
 test('four ways in, and nobody has to shoot for any of them', () => {
@@ -251,6 +288,26 @@ test('the big moment, alone and with four: bridge, board, swing, stand, and ever
     assert.ok(g.world.blocked(x, -35.9, z, 0.3, 1.7), 'nothing lies there');
   }
 });
+test('while the rope goes nobody on the lid looks down at his own feet through the truss', () => {
+  const g = from('board', 4), pictures = [0, 0, 0, 0], shut = [0, 0, 0, 0];
+  drop(g, 'snaps');
+  // Where they end up by themselves (the middle) and where they jump over to. What counts is the whole board, wherever the view is led to.
+  const lens = g.s.players.map(() => new Lens(g.world)), spots = [[0, 0.3], [0.7, 0.7], [-0.7, 0.4], [0, 2.8]];
+  for (let t = 0; t < 180; t++) {
+    const course = g.world.course!, pose = course.poseAt(course.piece('board'), g.s.time), places = spots.map(([x, z]) => toWorld(pose, [x, 1.98, z]));
+    run(g, 1 / 30, { at: places });
+    const s = shown(g), whole = { step: 'snaps', middle: toWorld(pose, [0, 0.9, 0.3]), half: [2.7, 2.1, 3.1] as Vec3, r: pose.r };
+    g.s.players.forEach((p, i) => {
+      // He leaves the mouse alone, so it looks from the height of his head to where the view is led, as in follow() of the camera.
+      const guide = guideOf(g)!, d = guide.at.map((v, k) => v - p.position[k] - (k === 1 ? 1.6 : 0)), pitch = Math.max(-1.15, Math.min(0.6, Math.atan2(d[1], Math.hypot(d[0], d[2]))));
+      const eye = lens[i].step(s, p, [Math.atan2(-d[0], -d[2]), pitch], [], guide), sent: Vec3[] = [];
+      if (t < 60) return;
+      sight(g.world, eye, p, whole, sent);
+      pictures[i]++; if (!sent.length || inTheWay(g.world, s, p, eye, [], sent, 'board').blocked) shut[i]++;
+    });
+  }
+  assert.ok(shut.every((n, i) => n < 0.05 * pictures[i]), `${shut} of ${pictures} pictures`);
+});
 test('eighty men come in under it, stare, and run apart as it falls; the last who push in are too late', () => {
   const g = from('board'), men = () => soldiers(g, (name) => /^(flood|pushers)/.test(name)), court_ = () => soldiers(g, (name, at) => { const p = inHall(at); return name.startsWith('flood') && Math.abs(p[0]) < 11.5 && Math.abs(p[2]) < 13 && p[1] < 1; }).length;
   drop(g, 'snaps');
@@ -384,10 +441,31 @@ test('a crew of four: other doors and other men, and never more health', () => {
 test('out by the front: everybody on the star, or everybody but one who has all the time in the world', () => {
   const g = from('star');
   assert.ok(!said(run(g, 20, { at: UP }), 'complete'), 'it ends without them');
-  assert.ok(said(run(g, 6, { at: STAR, until: (e) => said(e, 'complete') }), 'complete'));
+  // At most fourteen seconds longer, for the father.
+  assert.ok(said(run(g, 15, { at: STAR, until: (e) => said(e, 'complete') }), 'complete'));
   const two = from('star', 2), events = run(two, 24, { at: [STAR, UP] });
   assert.ok(!said(events, 'complete'));
   assert.ok(said(run(two, 12, { at: [STAR, UP], until: (e) => said(e, 'complete') }), 'complete'), 'one of them can lock up the others');
+});
+
+test('under the star he has her in his arms before it ends, and without him nobody waits longer than fourteen seconds', () => {
+  // As in a real game: he has gone round to the front while it was night in there, and she is a few steps behind them.
+  const g = from('star'), k = g.s.counters, away = () => { const [x, , z] = ctx(g).person('student')!.position; return Math.hypot(x - STAR[0], z - STAR[2]); };
+  ctx(g).person('father')!.position = [...FRONT];
+  for (let i = 0; i < 90 && away() > 11.5; i++) run(g, 0.5, { at: AWAY });
+  assert.ok(away() < 12 && k['father/meets'] === undefined, `she is ${away()} m away`);
+  const events = run(g, 60, { at: STAR, until: (e) => said(e, 'complete') });
+  assert.ok(said(events, 'father/meets') && said(events, 'complete'), 'they do not meet');
+  const [arms, there] = [k['father/meets'], k.there].map((t) => (ctx(g).tick - t) / 30);
+  assert.ok(arms > 8 && there <= 14.2, `${arms} s after they meet, ${there} s after the first one is there`);
+  for (const how of ['dead', 'nowhere'] as const) {
+    const h = from('star');
+    if (how === 'dead') ctx(h).person('father')!.health = 0;
+    else h.s.people = h.s.people.filter((p) => p.id !== 'father');
+    const e = run(h, 60, { at: STAR, until: (e) => said(e, 'complete') });
+    assert.ok(said(e, 'complete') && !said(e, 'father/meets'), how);
+    assert.ok(ctx(h).tick - h.s.counters.there < 14.2 * 30, `${how}: ${(ctx(h).tick - h.s.counters.there) / 30} s`);
+  }
 });
 
 test('a saved game goes on where it was, in the middle of every act and of the fall', () => {
@@ -429,7 +507,7 @@ test('begun in the dark by a save: the stands are shut, the board lies in the tu
 test('every signal and every prop of the mission has a staging direction', () => {
   const file = readFileSync('content/missions/SIGNALS.md', 'utf8'), part = file.slice(file.indexOf('## 06 ·')).split(/\n## /)[0];
   const rows = new Set([...part.matchAll(/^\| ([^|]+?) \|/gm)].flatMap((r) => r[1].split(', '))), dir = 'content/missions/06-home-court/';
-  const source = ['army', 'fall', 'index', 'life', 'people'].map((f) => readFileSync(`${dir}${f}.ts`, 'utf8')).join('\n');
+  const source = ['army', 'siege', 'fall', 'index', 'life', 'people'].map((f) => readFileSync(`${dir}${f}.ts`, 'utf8')).join('\n');
   const names = [...source.matchAll(/(?:signal: |cue\((?:c, )?)'([a-z]+\/[a-z0-9/]+)'(?! \+)/g)].map((m) => m[1]).concat(level().mission.props!.map((q) => q.id));
   assert.ok(names.length > 30 && readdirSync(dir).includes('fall.ts'));
   assert.deepEqual([...new Set(names)].filter((n) => !rows.has(n) && !rows.has(n.replace(/\d$/, 'n'))), []);
@@ -470,7 +548,7 @@ test('the stage follows a whole game: every thing somewhere, once, eight differe
   assert.equal(new Set(people(first).map((n) => n.role)).size, 10);
   const penned = people(first).filter((n) => !/father|mascot/.test(n.key));
   assert.ok(penned.length === 8 && penned.filter((n) => n.pose === 'floor').length > 6, penned.map((n) => n.pose).join());
-  seenAll('fire0', 'breadCart', 'shaft0', 'mote00', 'cell/NW', 'cell/SE-lamp', 'soup0', 'list', 'scoringBox', 'fence-100', 'top10', 'tunnelLight', 'boardGlow');
+  seenAll('fire0', 'breadCart', 'shaft0', 'mote00', 'cell/NW', 'cell/SE-lamp', 'soup0', 'list', 'scoringBox', 'standRails', 'camp-1-1', 'camp11', 'campRows-11', 'tunnelLight', 'boardGlow');
   play(1, { at: areas.guardSouth.center });
   assert.equal(act(g), 'keys');
   seenAll('keyRing');
@@ -599,17 +677,37 @@ test('after the horn nobody in the hall goes on fighting, whoever sent him', () 
   const v = g.s.army.view, left = soldiers(g, (_, at) => indoors(at)).filter((i) => !v.pose[i]);
   assert.deepEqual(left.map((i) => g.s.army.groups[g.s.army.group[i]]), []);
 });
+test('the hold before the fall: a plank, ropes, and the door he used himself, each heard before anybody is in, and nothing more once the brake is off', () => {
+  const g = from('board'), told: Record<string, number> = {}, seen: Record<string, number> = {};
+  clear(g);
+  const events = run(g, 40, { at: court(-9, 0, 4), each: (h) => { for (const [n, way] of ['door', 'stands', 'behind'].entries()) if (seen[way] === undefined && alive(h, 'siege' + n)) seen[way] = h.s.time; }, until: (e, h) => { for (const way of ['door', 'stands', 'behind']) if (said(e, 'siege/' + way)) told[way] ??= h.s.time; return false; } });
+  const order = ['door', 'stands', 'behind'].map((way) => when(events, 'siege/' + way));
+  assert.ok(order[0] >= 0 && order[0] < order[1] && order[1] < order[2], order.join(' '));
+  for (const way of ['door', 'stands', 'behind']) assert.ok((seen[way] - told[way]) / 30 >= 2, `${way}: ${(seen[way] - told[way]) / 30} s`);
+  // Set pieces has the court from here on.
+  const h = from('board');
+  clear(h);
+  run(h, 12, { at: court(-9, 0, 4) });
+  clearHall(h);
+  const fall = drop(h);
+  assert.ok(!fall.slice(when(fall, 'big/brake')).some((e) => e.type === 'mission' && e.phase.startsWith('siege/')));
+  assert.equal(soldiers(h, (n, at) => n.startsWith('siege') && indoors(at)).length, 0);
+});
+test('eleven of them for one of us in the first half minute, and twenty for four', () => {
+  const men = (crew: number) => { const g = from('board', crew), ids = new Set<number>(); clear(g); run(g, 30, { at: court(-9, 0, 4), each: (h) => { for (const i of soldiers(h, (n) => n.startsWith('siege'))) ids.add(h.s.army.view.id[i]); if (h.s.time % 120 === 0) clearHall(h); } }); return ids.size; };
+  assert.deepEqual([men(1), men(4)], [11, 20]);
+});
 test('whoever needs long for the way up does not have it harder and harder, and never meets the same group twice running', () => {
   // Nine who were at dinner are up already and nobody has beaten them: that is enough, no wave on top.
   const full = from('board');
   run(full, 60, { at: court(0, 0, 14) });
-  assert.equal(soldiers(full, (n) => /^ram/.test(n)).length, 0);
+  assert.equal(soldiers(full, (n) => /^siege/.test(n)).length, 0);
   // Beaten, as they are when the act begins after the pens.
   const g = from('board'), plans: string[] = [];
   clear(g);
   let most = 0, came = 0;
   const events = run(g, 200, { at: court(0, 0, 14), each: (h) => {
-    const now = soldiers(h, (n, at) => /^ram/.test(n) && indoors(at));
+    const now = soldiers(h, (n, at) => /^siege/.test(n) && indoors(at));
     if (now.length > most) { most = now.length; }
     // Beaten a quarter of a minute after they have come. Whoever does not beat them gets no more of them, see above.
     came = now.length ? came || h.s.time : 0;
@@ -1009,22 +1107,23 @@ test('everything done, and then one sits there and listens to the ram; and whoev
   assert.equal(act(idle), 'board');
 });
 test('what one has built is there when the lights go out: nobody tries a barred door before that, and then the rack holds at the first door and the chain at the second', () => {
-  const g = from('ready'), alone = (n: string | undefined) => n?.startsWith('ram') || n?.startsWith('night') || false;
+  const g = from('ready'), alone = (n: string | undefined) => /^(ram|siege|night)/.test(n ?? '');
+  // Where each of them is first seen: by the door he came in at.
+  const doors = (h: Game, met: Map<number, string>) => { const v = h.s.army.view; for (const i of soldiers(h, (n) => alone(n))) if (!met.has(v.id[i])) met.set(v.id[i], (['dock', 'weights', 'northGate', 'passage'] as const).reduce((a, b) => (flat(areas[b].center, [v.x[i], 0, v.z[i]]) < flat(areas[a].center, [v.x[i], 0, v.z[i]]) ? b : a))); return met; };
   clear(g);
   for (const t of things) use(g, t.id);
-  let came = 0;
-  const calm = (h: Game) => { came += soldiers(h, (n) => alone(n)).length; if (h.s.time % 60 === 0) clear(h); };
+  const met = new Map<number, string>(), calm = (h: Game) => { doors(h, met); if (act(h) === 'ready') assert.equal(met.size, 0, 'somebody is in before the ram has had its say'); if (h.s.time % 60 === 0) clear(h); };
   const before = run(g, 60, { at: UP, each: calm });
-  assert.ok(act(g) === 'board' && came === 0 && !said(before, 'rack/holds') && !said(before, 'chain/holds'), `${came}`);
+  assert.ok(act(g) === 'board' && met.size > 0 && [...met.values()].every((d) => d === 'dock') && !said(before, 'rack/holds') && !said(before, 'chain/holds'), [...met.values()].join(' '));
   startAt(g, 'dark');
   const events = run(g, 28, { at: UP }), rack = when(events, 'rack/holds'), chain = when(events, 'chain/holds');
   assert.ok(rack >= 0 && chain > rack, `${rack} ${chain}`);
   // With nothing across them they are the doors they come through, and only once the ram has had its say.
-  const open = from('ready');
+  const open = from('ready'), through = new Map<number, string>();
   clear(open);
-  assert.ok(!run(open, 60, { at: UP, each: () => { came += soldiers(open, (n) => alone(n)).length; } }).some((e) => e.type === 'mission' && e.phase.endsWith('/holds')) && came === 0);
-  run(open, 20, { at: UP });
-  assert.ok(soldiers(open, (n) => alone(n)).length > 0);
+  const events2 = run(open, 100, { at: UP, each: () => { doors(open, through); if (act(open) === 'ready') assert.equal(through.size, 0); if (open.s.time % 60 === 0) clear(open); } });
+  assert.ok(!events2.some((e) => e.type === 'mission' && e.phase.endsWith('/holds')));
+  assert.deepEqual([...new Set(through.values())].sort(), ['dock', 'northGate', 'weights']);
 });
 test('now: when the drum comes in he asks once and the arrow goes to the balls, and after a minute he lets them go himself', () => {
   const g = from('ready');
