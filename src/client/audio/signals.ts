@@ -1,3 +1,4 @@
+import { ANIMS, UNITS } from '../../shared/constants.ts';
 import type { Vec3 } from '../../shared/types.ts';
 import type { Hit } from './cues.ts';
 import type { Scene } from './engine.ts';
@@ -10,11 +11,12 @@ import { mute, TOWN } from './told.ts';
  * What a signal of one mission sounds like, where it happens, and what it ends. Looked up before the general table in cues.ts, because
  * two missions may use the same word for different things. `#` stands for a number in a name, `*` for whatever follows the first word.
  *
- * at: metres in the world, a prop or an area, `@piece+metres` for a piece of the moving ground, or one of the places that move with you: `ahead`, `above`, `below`, `behind`, `me`.
+ * at: metres in the world, a prop or an area, `@piece+metres` for a piece of the moving ground, `~dog` for the nearest soldier of that kind, or one of the places that move with you: `ahead`, `above`, `below`, `behind`, `me`.
  * Null hits: meant to be seen, or to be silent. `cut` ends sounds that begin so, `hush` turns the world down for that long.
  * `bed` goes on for `for` seconds, or until an entry whose `ends` its name begins with; with `follows` it goes where the thing goes. `why`: the reason why something is silent.
  */
 export interface Told { hits: Hit[] | null; at?: string | Vec3 | Record<string, string | Vec3>; cut?: string; hush?: number; bed?: Hit; for?: number; follows?: true; ends?: string; why?: string }
+const DEAD = ANIMS.indexOf('death'), DOG = UNITS.indexOf('dog');
 const BIG = OPEN | URGENT, HERE = FLAT | NOW;
 const told = (at: Told['at'], ...hits: Hit[]): Told => ({ hits, at });
 
@@ -120,6 +122,11 @@ export function spot(scene: Scene, { at }: Told, part: string, name: string): Ve
   }
   // A piece of the moving ground, and how far up.
   if (key?.startsWith('@')) { const [id, up] = key.slice(1).split('+'); return placeOf(scene, id, Number(up ?? 0)) ?? cues.where(name); }
+  // Somebody of theirs who moves about: whoever of that kind is nearest and stands.
+  if (key?.startsWith('~')) {
+    const s = ctx.snapshot?.soldiers, unit = UNITS.indexOf(key.slice(1) as (typeof UNITS)[number]); let who = -1, d = 80; for (let i = 0; i < (s?.count ?? 0); i++) if (s!.unit[i] === unit && s!.anim[i] !== DEAD) { const q = mixer.distance(s!.x[i], s!.y[i], s!.z[i]); if (q < d) { d = q; who = i; } }
+    return who < 0 ? cues.where(name) : [s!.x[who], s!.y[who] + (unit === DOG ? 0.6 : 1.5), s!.z[who]];
+  }
   if (key) {
     const props = ctx.snapshot?.props, prop = props?.find((p) => p.id === key); if (prop) return prop.position;
     const area = ctx.level?.mission.areas[key]; if (area) return area.center;
