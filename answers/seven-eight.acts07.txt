@@ -1,0 +1,37 @@
+07-high-water, 4, seed 1: 11:36 finished
+07-high-water, 4, seed 2: 20:53 finished
+07-high-water, 4, seed 3: 9:42 finished
+07-high-water, 1, seed 1: 15:21 finished
+07-high-water, 1, seed 2: 14:36 finished
+07-high-water, 1, seed 3: 14:52 finished
+## 07-high-water, alone, 3 games (seed 1, 2, 3)
+finished 3 of 3; 14:36 to 15:21 minutes; downs in ten minutes 1.8 (bar 1 to 2.5: ok); longest quiet 32 s in lake at 9:06 (seed 1); put at the goal 0x
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| rain | 3 | 0:16 to 0:21 | 68% | 5% | 4 s at 0:01 (seed 1) | 18 | 0.0 |
+| bed | 3 | 0:36 to 2:27 | 97% | 16% | 3 s at 2:07 (seed 3) | 50 | 2.0 |
+| dam | 3 | 2:06 to 2:54 | 81% | 15% | 11 s at 2:18 (seed 3) | 40 | 4.1 |
+| drum | 3 | 1:28 to 1:36 | 55% | 8% | 22 s at 5:21 (seed 1) | 16 | 0.0 |
+| water | 3 | 1:06 to 2:33 | 31% | 20% | 19 s at 4:40 (seed 2) | 25 | 4.1 |
+| tide | 3 | 1:34 to 1:39 | 32% | 5% | 20 s at 7:23 (seed 3) | 14 | 0.0 |
+| lake | 3 | 1:29 to 2:21 | 31% | 9% | 32 s at 9:06 (seed 1) | 42 | 3.7 |
+| horse | 3 | 1:07 to 1:27 | 13% | 0% | 16 s at 11:25 (seed 1) | 0 | 0.0 |
+| drift | 3 | 2:24 | 61% | 33% | 18 s at 13:14 (seed 3) | 14 | 0.0 |
+| after | 3 | 0:19 | 11% | 0% | 5 s at 13:04 (seed 2) | 0 | 0.0 |
+
+## 07-high-water, 4 players, 3 games (seed 1, 2, 3)
+finished 3 of 3; 9:42 to 20:53 minutes; downs in ten minutes 1.2 (bar 2 to 4.5: TOO FEW); longest quiet 123 s in lake at 13:14 (seed 2); put at the goal 1x: dam 9:10 (seed 2)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| rain | 3 | 0:15 to 0:24 | 66% | 2% | 3 s at 0:02 (seed 1) | 0 | 0.0 |
+| bed | 3 | 0:23 to 6:33 | 90% | 20% | 0 s at 0:00 (seed 1) | 40 | 3.5 |
+| dam | 3 | 0:43 to 3:08 | 65% | 16% | 5 s at 1:03 (seed 3) | 40 | 4.5 |
+| drum | 3 | 0:30 to 1:00 | 60% | 4% | 3 s at 3:04 (seed 1) | 7 | 0.0 |
+| water | 3 | 1:03 to 1:12 | 12% | 1% | 6 s at 3:31 (seed 1) | 0 | 0.0 |
+| tide | 3 | 1:33 to 1:36 | 11% | 1% | 20 s at 11:24 (seed 2) | 11 | 0.0 |
+| lake | 3 | 1:12 to 4:21 | 13% | 1% | 123 s at 13:14 (seed 2) | 3 | 0.0 |
+| horse | 3 | 0:38 to 1:12 | 0% | 0% | 16 s at 8:38 (seed 1) | 0 | 0.0 |
+| drift | 3 | 2:05 to 2:20 | 13% | 1% | 38 s at 8:44 (seed 3) | 3 | 0.4 |
+| after | 3 | 0:19 | 0% | 0% | 5 s at 20:16 (seed 2) | 0 | 0.0 |

@@ -1,1 +1,1 @@
-state: ready | trial-01-16 part 4 recounted on ea02b9baa: light 7/6/6 and near the lens under 5 % everywhere, but runs back misses the finish turns in seed 2
+state: working | seven-eight part 1 done: 07 moments hold, but four players have 123 s of quiet in lake (seed 2); part 2 (08) running

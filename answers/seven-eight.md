@@ -1,0 +1,43 @@
+# seven-eight (commit 28c721a35)
+
+**Part 1 (mission 7): the moments hold; the whole games do not, because with four players `lake` is quiet for 123 s once (bar 60 s). Nobody was put at the goal in `lake`, `horse` or `drift`, but one game was in `dam`. Part 2 (mission 8): running.**
+
+Fresh worktree of 28c721a35; packs core 1224-2228, models 1224-2211, meshes, arba, audio 1224-2101, army and vehicles 1224-0802, blender 1223-1917; md5sum of buildings/index.json 1bb26d05. 4 processors.
+
+## Part 1a: `acts 07 --seeds 1,2,3 --crews 1,4`
+
+| | alone | four | older, c1bee71e (tester-k) alone / four |
+|---|---|---|---|
+| finished | 3 of 3 | 3 of 3 | 3 / 3 |
+| minutes | 14:36 to 15:21 | 9:42 to 20:53 | 12:18-17:27 / 11:36-16:02 |
+| downs in ten minutes | 1.8 | 1.2 (lab's bar 2 to 4.5) | 1.6 / 0.8 |
+| put at the goal in `lake`, `horse`, `drift` | 0 | 0 | 0 / 3 |
+| put at the goal elsewhere | 0 (seed 3 `dam`, known before: gone) | 1: `dam`, seed 2, 9:10 | 1 / 0 |
+| longest quiet in `lake` | 32 s (seed 1) | **123 s** (seed 2, 13:14) | 43 s / 74 s |
+| longest quiet in `horse` / `drift` | 16 / 18 s | 16 / 38 s | |
+
+Three games a crew are very few.
+
+The one bad game is four players, seed 2 (traced in `seven-eight.trace07-four-seed2.txt`):
+- `lake`, 13:14 to about 15:20: player 1 drives to (433, -39, 86) at about 13:40 and stays there. The other three stand at (468, -41, 161) until about 14:10, then walk to about (420, -41, 175) and stand there. The goal shown is (416, -39, 177).
+- `dam`, put at the goal at 9:10: from about 7:00 the players are spread 30 to 150 m from the goal (464, -41, 46) and mostly go no nearer; one was at it at 7:00.
+
+## Part 1b: `moments 07 --draw --seeds 3`
+
+Players (of 7) who saw the step, seeds 1/2/3. Holds: every step 6 of 7 or more, first hit and finish (`bridge`) missed by nobody.
+
+| | pin | gives | run | swept | bridge | lookback |
+|---|---|---|---|---|---|---|
+| now, 28c721a35 | 7/7/7 | 7/7/7 | 7/7/6 | 7/7/7 | 7/7/7 | 7/7/7 |
+| a06459f2 (tester-m) | 7/7/7 | 7/7/7 | 7/7/6 | 7/7/7 | 7/7/7 | 7/6/7 |
+| 825dee30 (tester-i), c1bee71e (tester-k) | 7/7/7 | 7/7/7 | 7/7/7 | 7/7/7 | 7/7/7 | 7/7/7 |
+
+The one miss: runs back, seed 3, `run` 49 % of 3.0 s. Near the lens: under 5 % in every step in two of three seeds (`run` 6 % in seed 1).
+
+## Seconds to look at
+- 07 four, seed 2, 13:14 to 15:20, `lake`: 123 s with nothing
+- 07 four, seed 2, about 7:00 to 9:10, `dam`: nobody gets on, put at the goal
+- 07 alone, seed 1, 9:06, `lake`: 32 s quiet
+
+## Left out
+Nothing in part 1. Only the one bad game was traced.
