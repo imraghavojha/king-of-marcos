@@ -1,5 +1,5 @@
-state: handoff
-step: the order "stands still for two minutes" is done, four commits; `docs/handoff/missions-13-15.md` is written again
+state: working
+step: 13 `out` alone seed 6, 6:12 to 6:36 at the torn edge (-611, 23, -48): why he stands there; then 14 `store` and `gun`, which of the two stranger counts is right for a person
 
 ## Take over
 **Merge the branch.** It holds cloud/next 58c8c4ba, and in `content/`, `src/` and `tests/` nothing differs from it but these four commits. Nothing in the engine is touched.
