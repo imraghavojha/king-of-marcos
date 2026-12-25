@@ -1,2 +1,8 @@
-new red 0, parts 0 of 3, running
-Commit d9a5b559 of cloud/next against base 93d394b2. Nothing in here is from fb54fb29.
+new red 0, parts 0 of 3, running (breach, first-day and life-16 are through)
+Commit d9a5b559 of cloud/next against base 93d394b2 (same base as before), files of cloud-inputs-1224-1715. Nothing in here is from fb54fb29.
+
+MISSION 16
+    breach 4, first-day 21, life-16 41 tests: all green.
+    life-16, "on foot, quad: one gets to each of them": GREEN. Nobody stands still at -151.2, -9.1, -29.0 or anywhere else.
+    It was green on 79c70778 and on 5c3f14b6 as well, there with the older files (cloud-inputs-1224-1536). So whoever saw it stuck
+    had another state or other built files than this machine.
