@@ -1,0 +1,36 @@
+  DID 0:06.0 player 0 pushed
+  DID 0:10.0 player 1 pushed
+  DID 0:14.0 player 2 pushed
+  DID 0:20.0 player 2 thrown down
+  DID 0:28.0 player 0 pushed
+  DID 0:32.0 player 1 down
+  DID 0:32.0   server: player 1 stand -> downed
+  DID 0:34.6   server: player 1 downed -> stand
+  DID 0:46.0 player 1 is stand, no revival forced
+  DID 0:52.0 player 0 thrown down
+  DID 0:58.0 player 2 down
+  DID 0:58.0   server: player 2 stand -> downed
+  DID 1:00.0 player 1 down
+  DID 1:00.0   server: player 1 stand -> downed
+  DID 1:01.2   server: player 2 downed -> stand
+  DID 1:03.2   server: player 1 downed -> stand
+  AWAY early player 2 1:01.3 stand body off busy true told mission brought playerRevived: up to 5.4 m for 0.48 s
+  DID 0:06.0 player 0 pushed
+  DID 0:10.0 player 1 pushed
+  DID 0:14.0 player 2 pushed
+  DID 0:20.0 player 2 thrown down
+  DID 0:28.0 player 0 pushed
+  DID 0:32.0 player 1 down
+  DID 0:32.0   server: player 1 stand -> downed
+  DID 0:46.0   server: player 1 downed -> stand
+  DID 0:46.0 player 1 is stand, no revival forced
+  DID 0:52.0 player 0 thrown down
+  DID 0:58.0 player 2 down
+  DID 0:58.0   server: player 2 stand -> downed
+  DID 1:00.0 player 1 down
+  DID 1:00.0   server: player 1 stand -> downed
+  DID 1:06.0 player 1 bleeds out
+  DID 1:08.0 the fourth comes
+  DID 1:08.2   server: player 1 downed -> dead
+  DID 1:10.2   server: player 1 dead -> stand
+  AWAY late player 1 1:10.3 stand body off busy true told playerRevived mission moved: up to 21.0 m for 0.67 s

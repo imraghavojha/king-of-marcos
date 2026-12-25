@@ -51,7 +51,7 @@ const stat = (): Stat => ({ frames: 0, max: 0, over: 0, at: '' });
 const put = (s: Stat, v: number, bar: number, at: () => string) => { s.frames++; if (v > bar) s.over++; if (v > s.max) { s.max = v; s.at = at(); } };
 const stats: Record<string, Stat> = {};
 const S = (k: string) => (stats[k] ??= stat());
-let nan = 0; const nans: string[] = [], frozen: string[] = [], jumps: string[] = [], offs: string[] = [], lostBodies: number[] = [];
+let nan = 0; const nans: string[] = [], frozen: string[] = [], jumps: string[] = [], offs: string[] = [], lostBodies: number[] = [], aways: string[] = [];
 const clockOf = (t: number) => { const s = (t - t0) / 1000; return `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`; };
 let t0 = 0;
 
@@ -63,7 +63,7 @@ interface SB { last: Float32Array; older: Float32Array; n: number; still: number
 class Watcher {
   players = new Map<number, PB>();
   men: Man[] = []; previousIndex = new Map<number, number>(); frameNo = 0; time = 3; lastT = 0;
-  crowd: Crowd; falls: Falls; bodies: ArmyBodies; drawn = new Map<number, Float32Array>(); queue: SimEvent[] = []; sb = new Map<number, SB>(); used = new Set<number>();
+  told = new Set<string>(); crowd: Crowd; falls: Falls; bodies: ArmyBodies; drawn = new Map<number, Float32Array>(); queue: SimEvent[] = []; sb = new Map<number, SB>(); used = new Set<number>();
   ctx: any; most = 0;
   readonly f: Friend; readonly name: string;
   constructor(f: Friend, name: string) {
@@ -79,6 +79,7 @@ class Watcher {
   events() {
     const list = this.queue.splice(0), ctx = this.ctx;
     let hit: any;
+    for (const e of list as any[]) if (['brought', 'moved', 'playerRevived', 'restore', 'mission'].includes(e.type)) { this.told.add(e.type); }
     for (const e of list as any[]) {
       for (const [id, b] of this.players) {
         b.hook.event(e);
@@ -96,6 +97,7 @@ class Watcher {
     }
   }
   frame(at: Readonly<Vec3>, blend: number, now: number) {
+    if (this.frameNo % 120 === 0) this.told.clear();
     const f = this.f, snap = f.snapshot!, prev = f.previous ?? snap, me = f.me!, ctx = this.ctx;
     const dt = this.lastT ? Math.min((now - this.lastT) / 1000, 0.1) : 1 / 60; this.lastT = now; this.time += dt; this.frameNo++;
     Object.assign(ctx, { snapshot: snap, previous: prev, alpha: blend, level: f.level, local: { state: me, position: at } });
@@ -132,6 +134,10 @@ class Watcher {
     b.calm = Math.max(0, b.calm - dt);
     const body = b.hook.body?.body, state = body?.state ?? 'off', busy = !!b.hook.body?.busy;
     const desc = () => `${key} ${clockOf(now)} ${p.stance}${p.floored ? ' floored' : ''} body ${state}`;
+    // How long he is drawn somewhere else than where the game has him.
+    const gap = flat2(w[0] - s.position[0], w[2] - s.position[2]), any_ = b as any;
+    if (gap > 2) { any_.away ??= { from: now, most: 0, n: 0, first: `${desc()} busy ${busy} told ${[...this.told].join(' ')}` }; any_.away.most = Math.max(any_.away.most, gap); any_.away.n++; }
+    else if (any_.away) { if (aways.length < 40) aways.push(`${any_.away.first}: up to ${any_.away.most.toFixed(1)} m for ${(any_.away.n / 60).toFixed(2)} s`); any_.away = undefined; }
     const acts = p.health > 0 && !p.floored && (p.stance === 'stand' || p.stance === 'crouch');
     // Pelvis: from where the game on this machine has him, and what the body adds to the animation.
     const far = flat2(w[0] - s.position[0], w[2] - s.position[2]), added = flat2(w[0] - raw[0], w[2] - raw[2]);
@@ -281,5 +287,6 @@ for (const x of happened) console.log('  DID ' + x);
 for (const x of nans) console.log('  NAN ' + x);
 for (const x of frozen.slice(0, 30)) console.log('  FROZEN ' + x);
 for (const x of jumps) console.log('  JUMP ' + x);
+for (const x of aways) console.log('  AWAY ' + x);
 for (const x of offs.slice(0, 25)) console.log('  OFF ' + x);
 process.exit(0);

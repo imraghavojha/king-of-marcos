@@ -1,1 +1,1 @@
-state: working | bad-line, 37 of 71 games of part 1a, part 2 done 11 of 12 runs
+state: working | bad-line, part 1a new build 53 of 53, released build running, part 2 done
