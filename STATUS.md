@@ -1,4 +1,4 @@
-state: ready
+state: handoff
 step: the look through the lens is finished and has run once for missions 4, 6, 9, 13 and 16
 ## Take over
 Up to commit `ad4475df` (four commits after `2ba2a275`; they belong together, take them in one go):
