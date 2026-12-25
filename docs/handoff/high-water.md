@@ -15,7 +15,7 @@ Mission 7, `07-high-water`: three pins hold a dam, one pulls them, the flood tak
 | `e36705e9`, `3b8e523e` | `drift`: pontoon, two ropes, the hook, the roof of the bus | yes, `7c9ac8d0` |
 | `351ef8a0` | big moment: whoever stands on the ramp is taken ashore before it goes | **no, to be taken** |
 
-`cloud/next` is merged in up to `21b10d5b`. With that and the ramp all 123 tests of the mission pass, and the type check is clean.
+`cloud/next` is merged in up to `21b10d5b`. With that and the ramp all 123 tests of the mission pass, and the type check is clean. `351ef8a0` alone also goes onto `cloud/next` `b6448d47` without a conflict; there the 49 tests of `water.test.ts` pass forwards and backwards (`tests/order.mjs`).
 
 Whole games, eight alone and four with four, before -> after. **All measured before `cloud/next` was merged in, with the lab's older player:**
 
