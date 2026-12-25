@@ -39,3 +39,20 @@ Pack: cloud-inputs-1224-1715 (core, meshes), arba cloud-inputs-1224-1145; city i
 | | downs | 1 | 0 | 2 | 0 | |
 | | quiet s | 5 | 10 | 6 | 12 | |
 | put at goal | | out 8:46, counted 9:46 | - | out 9:24 | - | |
+
+## Order 2, table (b238868b, the hurt man, against 65fd6b6b)
+
+`across` is the step of that name inside the act `tower`. It is measured by replaying the lab games with my own script (own-steps.ts.txt); every replay ends at the same second as the lab game.
+
+| `across`, alone | seed 1 | seed 2 | seed 3 | seed 4 | seed 5 | seed 6 | seed 7 | seed 8 | sum | mean |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 65fd6b6b seconds | 17 | 82 | 35 | 24 | 19 | 33 | 29 | 19 | 258 | 32.2 |
+| 65fd6b6b downs | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0.2 |
+| 65fd6b6b `across` begins at | 5:44 | 5:35 | 5:58 | 5:51 | 7:02 | 5:23 | 5:58 | 5:24 | | |
+| 65fd6b6b whole `tower`, seconds | 117 | 182 | 142 | 169 | 136 | 135 | 155 | 108 | | 143 |
+| 65fd6b6b whole `tower`, downs | 0 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 3 | |
+| b238868b seconds | 12 | 18 | 23 | 29 | 16 | 16 | 32 | 15 | 162 | 20.2 |
+| b238868b downs | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0 |
+| b238868b `across` begins at | 5:45 | 5:30 | 5:58 | 6:52 | 7:02 | 5:24 | 5:58 | 5:26 | | |
+| b238868b whole `tower`, seconds | 113 | 110 | 126 | 229 | 149 | 128 | 158 | 105 | | 140 |
+| b238868b whole `tower`, downs | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | |
