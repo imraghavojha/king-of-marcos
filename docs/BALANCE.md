@@ -5,7 +5,7 @@
 **Which game.** Commit 993f1e0f of `build`: the second players' build, the missions after the gameplay pass, the new walk for everybody, no patch applied. The table of the first players' build stands further down to compare.
 
 **The table in short.**
-- All sixteen are written in acts, and **every player of the lab gets to the end of every one: 192 of 192 games.** On the build before it was 188.
+- All sixteen are written in acts, and **every player of the lab gets to the end of every one: 192 of 192 games.** On the build before it was 189.
 - No big moment as `Act.big` in **11**. In 16 there is one now, `breach`.
 - Rules still broken: a wait of 59 s in 5 `sky` that nobody can shorten, and soldiers who stand in one another in 6, 13 and 16. In 6 `board` it happens in all twelve games.
 - The big moments and the player who does not see the marker are still being played, mission by mission.
@@ -19,7 +19,7 @@
 
 ## The sixteen missions
 
-2026-12-25 03:10 UTC, commit 993f1e0f, lab build 213dfbf6-ad8b9c61, 227 games, each played to its end.
+2026-12-25 03:24 UTC, commit 993f1e0f, lab build 213dfbf6-ad8b9c61, 241 games, each played to its end.
 
 | Mission | Written in | Everybody of the lab gets to the end, from wherever they had got to | And without seeing the marker | Rules still broken, and whose | Big moment | Can it be missed? |
 |---|---|---|---|---|---|---|
@@ -32,9 +32,9 @@
 | 07-high-water | acts, 10 | **yes**, 12 of 12 | - | none | yes: water | no, 7 of 7 saw it |
 | 08-command-performance | acts, 13 | **yes**, 12 of 12 | - | none | yes: death, fall | nobody watched |
 | 09-top-down | acts, 13 | **yes**, 12 of 12 | - | none | yes: lean | nobody watched |
-| 10-epiphany | acts, 14 | **yes**, 12 of 12 | - | none | yes: star | nobody watched |
+| 10-epiphany | acts, 14 | **yes**, 12 of 12 | - | none | yes: star | no, 7 of 7 saw it |
 | 11-last-mile | acts, 8 | **yes**, 12 of 12 | - | none | **none** | - |
-| 12-quiet-floor | acts, 6 | **yes**, 12 of 12 | - | none | yes: fire | nobody watched |
+| 12-quiet-floor | acts, 6 | **yes**, 12 of 12 | - | none | yes: fire | no, 7 of 7 saw it |
 | 13-bus-loop | acts, 5 | **yes**, 12 of 12 | - | soldiers stacked (engine, soldiers) | yes: tower | nobody watched |
 | 14-office-hours | acts, 6 | **yes**, 12 of 12 | - | none | yes: site | no, 7 of 7 saw it |
 | 15-open-gym | acts, 9 | **yes**, 12 of 12 | - | none | yes: ride | nobody watched |
@@ -50,9 +50,9 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 | 02-toll-road | not measured yet | | | | |
 | 03-dine-in | not measured yet | | | | |
 | 04-new-year | not measured yet | | | | |
-| 05-still-water | not measured yet | | | | |
+| 05-still-water | 0.0 different in a game, 0.0 in 10 min, 0x the same within two | 12x, 0 of 5 less than 20 s after the last; struck meanwhile 0x | 5 of 32: crossbowman 4, lantern 1, 2 not known | 0.0 · 0.0 · 1.1; waiting 26% · 22% | 3 of 4 |
 | 06-home-court | not measured yet | | | | |
-| 07-high-water | not measured yet | | | | |
+| 07-high-water | 6.8 different in a game, 6.2 in 10 min, 9x the same within two | 0x, 0 of 0 less than 20 s after the last; struck meanwhile 0x | 2 of 83: manAtArms 2, 15 not known | 1.5 · 0.0 · 0.9; waiting 10% · 11% | 4 of 4 |
 | 08-command-performance | not measured yet | | | | |
 | 09-top-down | not measured yet | | | | |
 | 10-epiphany | not measured yet | | | | |
