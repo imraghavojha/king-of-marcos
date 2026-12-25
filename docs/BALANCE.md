@@ -22,7 +22,7 @@
 
 ## The sixteen missions
 
-2026-12-25 13:52 UTC, commit 993f1e0f, lab build 213dfbf6-ad8b9c61, 304 games, each played to its end.
+2026-12-25 14:57 UTC, commit 993f1e0f, lab build 213dfbf6-ad8b9c61, 304 games, each played to its end.
 
 | Mission | Written in | Everybody of the lab gets to the end, from wherever they had got to | And without seeing the marker | Rules still broken, and whose | Big moment | Can it be missed? |
 |---|---|---|---|---|---|---|

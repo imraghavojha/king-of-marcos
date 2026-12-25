@@ -44,7 +44,12 @@ if (args.length) files = files.filter((f) => args.some((a) => f.includes(a.repla
 if (!files.length) { console.error('No test file matches.'); process.exit(1); }
 
 // The long ones first, by the times of last time, so that none of them is left over at the end.
-const before = new Map(existsSync('tests/TABLE.md') ? [...readFileSync('tests/TABLE.md', 'utf8').matchAll(/^\| (\S.*?) \| ([\d.]+) \|/gm)].flatMap((m) => m[1].split(' ').map((f) => [f, Number(m[2])])) : []);
+const before = new Map(), shares = new Map();
+for (const [, set, total, first, pass, fail] of (existsSync('tests/TABLE.md') ? readFileSync('tests/TABLE.md', 'utf8') : '').matchAll(/^\| (\S.*?) \| ([\d.]+) \| ([\d.]+) \| (\d+) \| (\d+) \|/gm)) for (const f of set.split(' ')) {
+  before.set(f, Number(total));
+  // Never more parts than tests, and none that spends most of its time on what the others do as well.
+  shares.set(f, Math.min(Number(pass) + Number(fail), Math.round((total - first) / Math.max(PART, 2 * first))));
+}
 files.sort();
 
 const run = (command, list, more = {}, limit = LIMIT) => new Promise((done) => {
@@ -76,12 +81,14 @@ function read(file, { code, text, late, seconds }) {
   const empty = count('tests') === 1 && /^ok 1 - \S*\.test\.(ts|mjs)$/m.test(text);
   if (late) failed.push(['the file as a whole', `not finished after ${late / 1000} s`]);
   else if (code && !failed.length) failed.push(['the file as a whole', lines.filter((l) => /Error/.test(l))[0]?.trim() ?? 'exit code ' + code]);
-  return { file, seconds, pass: empty ? 0 : count('pass'), failed, skipped };
+  // What a file does before its first test, every part of it does again.
+  const first = Math.max(0, seconds - [...text.matchAll(/^  duration_ms: ([\d.]+)/gm)].reduce((n, m) => n + m[1] / 1000, 0));
+  return { file, seconds, first, pass: empty ? 0 : count('pass'), failed, skipped };
 }
 
 const began = performance.now(), results = new Map(), todo = [], again = [];
 // A long file is shared: each part is a process of its own that runs every n-th of its tests, see order.mjs. Whoever shares a process already, or wants to be alone, stays whole.
-const parts = (f) => (f.includes(' ') || ALONE.includes(f) ? 1 : Math.min(40, Math.max(1, Math.round((before.get(f) ?? 0) / PART))));
+const parts = (f) => (f.includes(' ') || ALONE.includes(f) ? 1 : Math.min(40, Math.max(1, shares.get(f) ?? 1)));
 const share = (f) => { const n = parts(f); for (let k = 0; k < n; k++) todo.push({ f, part: `${k}/${n}`, seconds: (before.get(f) ?? 5) / n }); };
 // The quick run lets the short files of the simulation share processes, nine at a time: each of them loads all of it otherwise, and that is two fifths of their time.
 const NINE = quick ? files.filter((f) => f.startsWith('tests/sim/')) : [], nines = Array.from({ length: Math.ceil(NINE.length / 9) }, (_, k) => NINE.filter((_, i) => i % Math.ceil(NINE.length / 9) === k).join(' '));
@@ -98,7 +105,7 @@ const one = async () => {
     // Sharing may be what broke it, and does not say which file it was. Each of them runs again by itself, and only that counts.
     if (r.failed.length && nines.includes(f) && f.includes(' ')) { for (const g of f.split(' ')) todo.push({ f: g, part: '0/1', seconds: 5 }); continue; }
     const all = results.get(f);
-    if (all) { all.seconds += r.seconds; all.pass += r.pass; all.failed.push(...r.failed); all.skipped.push(...r.skipped); } else results.set(f, r);
+    if (all) { const own = all.seconds - all.first + r.seconds - r.first; all.first = Math.max(all.first, r.first); all.seconds = own + all.first; all.pass += r.pass; all.failed.push(...r.failed); all.skipped.push(...r.skipped); } else results.set(f, r);
     for (const [name, why] of r.failed) console.log(`FAILS  ${f}\n       ${name}\n       ${why}`);
   }
 };
@@ -122,7 +129,7 @@ if (quick) console.log(`left out: ${all.length - files.length} slow files, see t
 console.log(`${files.length} files: ${sum('pass')} pass, ${sum('failed')} fail, ${sum('skipped')} skip, in ${seconds.toFixed(0)} s with ${jobs} at once`);
 if (table && !quick && !reverse && !args.length) {
   const cell = (s) => s.replaceAll('|', '\\|').replace(/\s+/g, ' ').slice(0, 160);
-  writeFileSync('tests/TABLE.md', `# Every test file\n\nWritten by \`node tests/run.mjs --table\`. ${files.length} files: ${sum('pass')} pass, ${sum('failed')} fail, ${sum('skipped')} skip, in ${seconds.toFixed(0)} s with ${jobs} at once.\n\n| File | Seconds | Pass | Fail | Skip | What fails, or why it is left out |\n|---|---|---|---|---|---|\n` +
-    list.map((r) => `| ${r.file} | ${r.seconds.toFixed(1)} | ${r.pass} | ${r.failed.length} | ${r.skipped.length} | ${[...r.failed.map(([n, w]) => `**${cell(n)}**: ${cell(w)}`), ...new Set(r.skipped.map(([, w]) => 'skipped: ' + cell(w)))].join('<br>')} |\n`).join(''));
+  writeFileSync('tests/TABLE.md', `# Every test file\n\nWritten by \`node tests/run.mjs --table\`. ${files.length} files: ${sum('pass')} pass, ${sum('failed')} fail, ${sum('skipped')} skip, in ${seconds.toFixed(0)} s with ${jobs} at once.\n\n| File | Seconds | Before its first test | Pass | Fail | Skip | What fails, or why it is left out |\n|---|---|---|---|---|---|---|\n` +
+    list.map((r) => `| ${r.file} | ${r.seconds.toFixed(1)} | ${Math.min(r.first, r.seconds).toFixed(1)} | ${r.pass} | ${r.failed.length} | ${r.skipped.length} | ${[...r.failed.map(([n, w]) => `**${cell(n)}**: ${cell(w)}`), ...new Set(r.skipped.map(([, w]) => 'skipped: ' + cell(w)))].join('<br>')} |\n`).join(''));
 }
 process.exit(sum('failed') || types?.code ? 1 : 0);
