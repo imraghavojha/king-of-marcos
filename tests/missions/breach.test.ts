@@ -175,3 +175,25 @@ test('everybody who kneels on the hill does it on the ground one sees, and nobod
   });
   assert.deepEqual(wrong.map((i) => [v.x[i], v.y[i], v.z[i]].map((n) => n.toFixed(1)).join()), []);
 });
+
+test('the cold lamps in the west reach whoever stands on the heap, and no wall is in between', built, () => {
+  let seen = 0; const line = new Timeline();
+  breach(150, 'turns', undefined, (g, out) => {
+    const f = line.read(g.mission, out.snapshot, out.events);
+    if (big.steps[g.s.acts.big?.step ?? -1]?.id !== 'hold' || seen++) return;
+    score(f);
+    const lamps = f.notes.filter((n) => n.key.startsWith('far/work') && n.model === 'light'), w = g.world;
+    assert.equal(lamps.length, 2);
+    for (const z of [37.5, 42.4, 46.5]) {
+      const back: Vec3 = [CREST.at[0] - 0.7, CREST.top + 1.4, z]; let lux = 0;
+      for (const { key, position: [x, y, z], cd, dir, angle } of lamps) {
+        const d = [back[0] - x, back[1] - y, back[2] - z], far = Math.hypot(...d), [i, j, k] = d.map((v) => v / far);
+        assert.equal(w.ray(x, y, z, i, j, k, far - 0.4), -1, `${key} does not see the back at ${back}`);
+        assert.ok(i * dir![0] + j * dir![1] + k * dir![2] > Math.cos(angle! * 0.6), `${key} does not point at ${back}`);
+        lux += (cd! / far ** 2) * i;
+      }
+      assert.ok(lux > 8, `only ${lux.toFixed(1)} lux on the back at ${back}`);
+    }
+  });
+  assert.ok(seen > 0);
+});

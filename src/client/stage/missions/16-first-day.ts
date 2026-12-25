@@ -6,7 +6,7 @@ import { LANDED } from '../../../../content/missions/16-first-day/breach.ts';
 import { crossingHorse } from '../crossing.ts';
 import { boss } from '../lines.ts';
 import type { Pose } from '../people.ts';
-import { clamp, face, mix, type Frame, type Score } from '../score.ts';
+import { clamp, face, mix, shift, type Frame, type Score } from '../score.ts';
 import { life } from './16-life.ts';
 
 // It lives here and not beside its picture in host-lamps.ts: that file loads the burning tower, and no test can load the pictures of that.
@@ -95,6 +95,8 @@ function ours(f: Frame) {
   // What they have brought so far. It lies at the foot of the heap, more of it every few seconds.
   if (up >= 0) for (let k = 0; k < Math.min(9, 2 + Math.floor(up / 5)); k++) f.put('heap/laid' + k, 'flourSack', [CREST.west - 0.34 - (k % 2) * 0.1, -7.2 + Math.floor(k / 6) * 0.2, 38.9 + (k % 6) * 1.7 + Math.floor(k / 6) * 0.8], { yaw: 1.57 + 0.3 * Math.sin(k * 5), ground: k < 6 });
 }
+/** Where the work lamps hang: on Derrick's north wall and on Evans, across the yard. */
+const WORK: Vec3[] = [[-329.2, 1.6, 39.02], [-324.5, 1.6, 53.52]];
 /** Cold light for a moment that would otherwise be nothing but fire: the white one they carry, our own lamps, and a grey morning behind the dust. */
 function breach(f: Frame) {
   if (!f.is('breach')) return;
@@ -107,8 +109,15 @@ function breach(f: Frame) {
   const blown = f.age('wall/blown');
   if (blown >= 0 && blown < 0.5) f.light('far/blown', [-314.5, -4, 43], 16000 * (1 - blown / 0.5) ** 2, 60, 0xf4f6ff);
   if (blown >= 0) {
-    // The two work lamps by Derrick's door: behind his back, so that whoever stands in the gap has a face.
-    for (const [i, z] of [39, 48].entries()) f.light('far/work' + i, [-331.5, -1.6, z], 1500, 26, 0xd6e4ff);
+    // Two work lamps, high up on the houses left and right of the yard, both on the crest: over the heads of whoever is in the yard, on the backs of
+    // whoever stands on the heap, and in the faces of those who come up. The fire is to the south, so each side has its own colour.
+    for (const [i, at] of WORK.entries()) {
+      const aim: Vec3 = [CREST.at[0] - 0.7, CREST.top + 0.9, 42.2], to = aim.map((v, k) => v - at[k]) as Vec3, far = Math.hypot(...to), dir = to.map((v) => v / far) as Vec3;
+      f.put('far/workHead' + i, 'workLampHead', at, { yaw: face(at, aim) });
+      f.put('far/work' + i, 'light', shift(mix(at, aim, 0.3 / far), 0, 0.12), { cd: 2600, radius: 36, color: 0xd6e4ff, dir, angle: 0.62 });
+    }
+    // And the one by Derrick's door, behind the back of whoever is in the yard.
+    f.light('far/door', [-331.5, -1.6, 48], 1500, 26, 0xd6e4ff);
     const grey = f.has('breach/turns') ? clamp(f.age('breach/turns') / 9) : 0;
     f.light('far/grey', [-301, 5, 44], 1500 + 4400 * grey, 46, 0xc3d0e2);
   }
