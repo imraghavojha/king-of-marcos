@@ -71,7 +71,7 @@ export const officeHours: Score = (f) => {
   // ---- The ways, for somebody who has never been here: one light always in sight of the last, each a little brighter
   const trail = f.is('site') && !f.has('crane/out') ? 'stair' : f.is('store') && smoke ? 'store' : f.is('gun') && !f.has('gun/fired') ? 'gun' : f.is('learned') ? 'home' : null;
   const last = Math.min(...f.s.players.filter((p) => p.health > 0).map((p) => p.position[1])), ahead = (floor: number) => clamp((floor + 1.2 - last) / 0.5);
-  if (trail) for (const [i, at] of TRAILS[trail].entries()) { f.put('way' + trail + i, 'torchPole', f.at(at, 0, 0.75)); f.light('wayLight' + trail + i, f.at(at, 0, 1.9), (1700 + i * (trail === 'store' ? 300 : 420) + 160 * Math.sin(w * 8 + i * 2)) * (trail === 'stair' ? 0.1 + 0.9 * ahead(-1.4) : 1), 9, 0xff9a48, 160); }
+  if (trail) for (const [i, at] of TRAILS[trail].entries()) { f.put('way' + trail + i, 'torchPole', f.at(at, 0, 0.75)); f.light('wayLight' + trail + i, f.at(at, 0, 1.9), ((trail === 'gun' ? 5200 : 1700) + i * (trail === 'gun' ? 700 : trail === 'store' ? 300 : 420) + 160 * Math.sin(w * 8 + i * 2)) * (trail === 'stair' ? 0.1 + 0.9 * ahead(-1.4) : 1), 9, 0xff9a48, 160); }
   if (trail === 'store') f.lamp('wayLow', LOW, true, 2600);
   // Work lamps up the open stair of Sima Hall, two for every storey: over the foot of a flight, and over the landing where one turns. Each hangs
   // above a place where one stands, or people walk to the spot below it.
