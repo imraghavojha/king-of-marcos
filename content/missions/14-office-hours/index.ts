@@ -1,3 +1,4 @@
+import { voices } from './lines.ts';
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId } from '../../../src/shared/types.ts';
 import { areas, hall, start, starts, structures } from './places.ts';
@@ -47,7 +48,7 @@ const wave = (id: string, after: number, from: string, still: (c: C) => boolean,
   }));
 
 export default {
-  id: '14-office-hours',
+  id: '14-office-hours', voices,
   day: 13,
   contingent: 'guild',
   armedLooters: true,
