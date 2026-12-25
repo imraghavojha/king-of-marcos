@@ -8,7 +8,7 @@ Counting and whole games are done by the testers. One or two tries of your own c
 ## 2. Finished this night (all pushed, nothing uncommitted)
 - **13 `rain`**: lamps in an order to the bus, 3 of 3 strangers (before 0 of 3).
 - **13 `tower`**: the bus no longer walks when somebody tries its door; lamps lead to the garage stair and up. The stair is found, the top is not proven.
-- **13 `out`**: the mark leads down the garage's stair, the bus waits at its foot. **13 `tower` with four**: the mark goes before whoever is highest, not before player 1 (108 to 136 s, before up to nine minutes).
+- **13 `out`**: the mark leads down the garage's stair, the bus waits at its foot. **13 `tower` with four**: the mark goes before whoever is highest, not before player 1 (108 to 136 s, before more than five minutes in two of four games).
 - **13, the lead's film**: no barrel beside the lens in `tips`; two neighbours at the wall; a hurt man to carry away while the towers come. The camera in `tips` is ordered from Locomotion.
 - **14 `store`** 3 of 3 (before 0 or 1), **`gun`** 4 of 4 (before 1 of 3). **`site`**: stair lamps below one go dark; not proven.
 - **15**: `officers` waits for the ride and the captain (order of the lead). The way up to the hall: from the field 13 to 22 s with nobody near instead of 26 to 44, from the captain 11 to 17 instead of up to 23. Same men, moved.

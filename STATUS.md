@@ -25,7 +25,7 @@ Each commit goes in by itself, in this order. Nothing in the engine is touched.
    Proof (`zz-off.ts`, from the torn roof): alone seeds 1 to 3 on the road in 36 to 45 s, four players seeds 2 to 4 all down in 35 to 45 s, nobody still for 15 s. **An old check in `home-13` was changed**: it demanded the mark on the bus from the roof, which was the fault.
 8. 765994db **13 `tower`: one way up for the whole crew.** `crowd.ts`, NOTES, `west.test.ts`.
    Cause: the mark followed the first living player only. When he went back for somebody it fell to the foot of the stair, and those above turned round. Now it goes before whoever is highest.
-   Proof (`zz-off.ts 4 <seed> queue`): `tower` over in 108, 116 and 136 s (seeds 1 to 3). Before, seed 1 was still at the stair after 140 s with three of four down, and seed 3 needed over 220 s to reach the wall.
+   Proof (`zz-off.ts 4 <seed> queue`): `tower` over in 108, 116 and 136 s (seeds 1 to 3). Before, seed 1 was still at the stair after 140 s with three of four down, and seed 3 needed 206 s to reach the wall.
 9. 4cf39632 **13 film 1, `tips`: no barrel beside the lens.** `bridge.ts`, `west.test.ts`.
    The two rear barrels never slid off: posts and side wall held them beside him, where the lens is. They stand on the bridge now and go with the rest. **The tower behind the lens is not solved by this**, see "Needs from others", 1.
 10. 65fd6b6b **13 film 3: two neighbours at the wall.** `bridge.ts`, `index.ts`, NOTES, `west.test.ts`. Left and right of him, behind the sandbags when the bridge comes, forward again to see it go.

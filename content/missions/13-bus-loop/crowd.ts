@@ -212,7 +212,7 @@ const STAIR = groups.deck.way.slice(1, -3).reverse();
 /**
  * Where to go next for a crew that has to get to `to` on the top deck: landing after landing, before the one who is furthest up. It was
  * the way of the first player alone. When he went back for somebody the mark fell to the foot of the stair, and those on the second floor
- * turned round: four people went up and down for nine minutes.
+ * turned round: four people went up and down for more than five minutes.
  */
 export function upstairs(c: C, to: Vec3): Vec3 {
   const n = c.counters, all = c.players.filter((p) => p.health > 0 && p.stance !== 'downed').map((p) => p.position);
