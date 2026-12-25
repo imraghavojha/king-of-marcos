@@ -32,6 +32,10 @@ const FAR_BACK = [-1e6, -1e6, -1e6], FAR_ON = [1e6, 1e6, 1e6];
 const ROOM = 0.08;
 /** The mean of a picture the eye has opened for. Beyond it the lit half of a dark place turns white. */
 const LIT = 0.26;
+/** The middle of a picture under a roof, as light on the film: what the full renderer aims at. A hall full of lamps may be no brighter, or its walls are plain white and its colours burn. */
+const READ = 0.2;
+/** So far the eye closes under a roof and no further: a sheet of paper that fills the picture stays white. */
+const PAPER = 0.1;
 /** Outdoors the eye only shuts for a picture this many times brighter than the open air: beside a fire at night, not for a white wall at noon. */
 const GLARE = 4;
 let renderer: LeanRenderer | null = null;
@@ -74,7 +78,7 @@ class Lean implements ClientModule {
     const l = { ...this.hours.update(e.weather, e.hour, dt, snap, render.weatherSeconds) }, s = l.sunDirection; this.falling.update(ctx, e.hour, dt, snap, render.weatherSeconds); if (this.falling.flash) { const k = Math.min(30, 2.2 / Math.max(1e-4, l.exposure * (l.skySide[0] + l.skySide[1] + l.skySide[2]) / 3)) * this.falling.flash; l.skyUp = l.skyUp.map((v, i) => v * (1 + k * [0.8, 0.88, 1][i])); l.skySide = l.skySide.map((v, i) => v * (1 + k * [0.8, 0.88, 1][i])); }
     const open = openAir(l), seen = this.seen = this.lean.measured / open;
     if (this.cuts !== render.cuts) { this.cuts = render.cuts; this.shut = 40; this.lean.hasty = 8; } if (snap) { this.shut = 40; this.lean.hasty = 8; }
-    if (seen > 0) { const wish = Math.min(this.roofed ? 90 : 7, Math.max(0.3, this.roofed && this.lean.measured * l.exposure < ROOM ? (ROOM / (this.lean.measured * l.exposure)) ** 0.92 : OUTSIDE * (seen < MIDDLE ? (MIDDLE / seen) ** 0.6 : (BRIGHT / Math.max(seen, BRIGHT)) ** 0.6))), most = LIT / (this.lean.glare * l.exposure), goal = Math.min(wish, Math.max(most, this.roofed ? 0.3 : Math.max(0.12, OUTSIDE * Math.min(1, GLARE * open / this.lean.glare)))); this.eye *= (goal / this.eye) ** (this.shut > 0 ? 0.4 : 1 - Math.exp(-dt * (goal > this.eye ? 1.1 : 2.2))); if (this.shut > 0) this.shut--; }
+    if (seen > 0) { const least = this.roofed ? Math.min(0.3, Math.max(PAPER, READ / (this.lean.measured * l.exposure))) : 0.3, wish = least < 0.3 ? least : Math.min(this.roofed ? 90 : 7, Math.max(0.3, this.roofed && this.lean.measured * l.exposure < ROOM ? (ROOM / (this.lean.measured * l.exposure)) ** 0.92 : OUTSIDE * (seen < MIDDLE ? (MIDDLE / seen) ** 0.6 : (BRIGHT / Math.max(seen, BRIGHT)) ** 0.6))), most = LIT / (this.lean.glare * l.exposure), goal = Math.min(wish, Math.max(most, this.roofed ? least : Math.max(0.12, OUTSIDE * Math.min(1, GLARE * open / this.lean.glare)))); this.eye *= (goal / this.eye) ** (this.shut > 0 ? 0.4 : 1 - Math.exp(-dt * (goal > this.eye ? 1.1 : 2.2))); if (this.shut > 0) this.shut--; }
     l.exposure *= this.eye; l.gains = [l.gains[0] * this.eye, l.gains[1] * this.eye]; if (this.frame) { this.frame.light = l; this.frame.skies = this.hours.skies; this.frame.skyMix = this.hours.mix; }
     // The mission's grade, or a scene's, on top of what the hour asks for.
     const g = render.grade, [contrast, foot, colour, ...pull] = l.look, bright = 2 ** g.stops / EXPOSED; if (this.frame) this.frame.grade = { film: [contrast * g.contrast, contrast * g.contrast * foot, colour * g.saturation, g.vignette], pull, gain: [(1 + g.warmth * 0.16) * bright, (1 + g.tint * 0.08) * bright, (1 - g.warmth * 0.18) * bright], shadows: g.shadows, highlights: g.highlights, grain: g.grain }; l.air = [l.air[0] * g.haze / l.hazed, l.air[1], l.air[2], l.air[3]];

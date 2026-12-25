@@ -51,7 +51,9 @@ void main() {
 #endif
 #ifdef PIECE
   // A loose piece of a house: colour, layer and true size per piece. The texture lies along its flattest side.
-  { vec3 q = p * aB.xyz, a = abs(n); tint = vec4(aA.rgb, 1.); vLayer = aA.a; vUv = (a.x > max(a.y, a.z) ? q.zy : a.y > a.z ? q.xz : q.xy) * .5 + aA.x * 9.; }
+  { vec3 q = p * aB.xyz, a = abs(n); vLayer = aA.a; vUv = (a.x > max(a.y, a.z) ? q.zy : a.y > a.z ? q.xz : q.xy) * .5 + aA.x * 9.;
+    // Where it broke it shows its inside, which has no picture. Dirty from the fall, and small ones are dirt all over: see world/buildings/debris.ts.
+    float dirt = smoothstep(.05, .22, length(aB.xyz)) * .5 + .5; tint = vec4(aA.rgb * .82 * dirt, 1.); vExtra = vec4(aColor.rgb * dirt, aColor.a); }
 #endif
 #ifdef FINISH
   shine = (1. - aC.x) * (1. - aC.x) * (.35 + .65 * aC.y); vGlow += tint.rgb * aC.z;
@@ -254,6 +256,9 @@ void main() {
 #endif
 #if defined(PIECE) || KIND == 16
   t.rgb *= vLayer < 200. ? texture(uWalls, vec3(vUv, vLayer)).rgb * 2.857 : vec3(1.);
+#endif
+#ifdef PIECE
+  t.rgb = mix(t.rgb, vExtra.rgb, vExtra.a);
 #endif
 #ifdef GLOW
   { vec3 c = t.rgb * (uGlow > 0. ? uGlow : 1. / uExposure * .3) * vKeep + vAir; if (uSpot == 1) a *= clamp(1. - length(vUv - .5) * 2., 0., 1.); color = vec4(show(c).rgb, a); }

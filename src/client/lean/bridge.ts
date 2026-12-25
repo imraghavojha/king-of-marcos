@@ -282,6 +282,6 @@ const MOVED = new Set(['banner', 'hole', 'arrow', 'breath', 'puff', 'flame', 'st
 const ownWay = (o: THREE.Mesh): boolean => { const m = o.material; if (Array.isArray(m)) return false; const kind = (m.userData.lean as LeanLook | undefined)?.kind; return kind ? kind !== 'prop' : m.name in BY_NAME || o.name in BY_THING; };
 /** A person by his bones reaches farther than his mesh at rest. */
 const PERSON = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.9);
-/** Pieces of real walls carry both a tint and their own notes. Which building they belong to does not matter here. */
-const placeOf = (a: Record<string, unknown>, name: string, usual: number): number => (a.tint && a.info ? name === 'info' ? 11 : name === 'slot' ? -1 : usual : usual);
+/** Pieces of real walls carry both a tint and their own notes. Which building they belong to does not matter here. Rubble brings the colour of its breaks beside that of the piece. */
+const placeOf = (a: Record<string, unknown>, name: string, usual: number): number => (a.tint && a.info ? name === 'info' ? 11 : name === 'slot' ? -1 : usual : name === 'own' && a.look && a.size ? 3 : usual);
 
