@@ -23,7 +23,8 @@ const some = (n: number) => {
 function under(f: Frame) {
   const dark = f.has('stadium/dark');
   if (f.active('cut')) f.put('edge', 'tornEdge', 'cut', { yaw: south });
-  f.actor('oldhand', 'prisoner', f.at('oldHand', 0, 0, 0), 'sit', west);
+  // On the road "prisoner" is one of those who walk. Without this his words would come from an empty cell behind them.
+  if (!f.is('The road')) f.actor('oldhand', 'prisoner', f.at('oldHand', 0, 0, 0), 'sit', west);
   for (const [i, [x, z, a]] of ([[66.6, 15.6, 0.3], [67.6, 17.6, 1.5], [63.8, 16.6, 0.1], [62.4, 11.8, 2], [66, 31.4, 0.5], [63.4, 34.4, 1.2]] as const).entries())
     f.put('straw' + i, 'straw', bowl(x, z, 0.28), { yaw: a });
   // The end of the tunnel. There is nothing else to look at.
@@ -71,7 +72,7 @@ function under(f: Frame) {
     const p = f.at('breaker', 0, -0.94, -1.2, north);
     f.put('breakerBox', 'switchGear', p, { yaw: south });
     f.put('breakerLever', 'switchLever', f.at(p, 0, 1.18, -0.186, south), { yaw: south, pitch: 0.9 });
-    f.light('breakerLamp', f.at('breaker', 0, 0.5, 0.4, north), 60, 4, 0xffb45e);
+    if (!f.is('The road')) f.light('breakerLamp', f.at('breaker', 0, 0.5, 0.4, north), 60, 4, 0xffb45e);
   }
   concourse(f);
 }
