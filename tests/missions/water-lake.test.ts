@@ -236,6 +236,51 @@ test('a hull finds open water from every place to every other', () => {
   for (const s of [0, 60, 140, 220]) assert.ok(Number.isFinite(along(s).yaw));
 });
 
+test('wherever a hull floats, the arrow never leads it through a wall that stands out of the water', () => {
+  const g = start('lake');
+  run(g, 1);
+  const w = g.world, h = w.ground!, y = LAKE + 0.02, walls: [number, number][] = [], open = (x: number, z: number) => w.groundHeight(x, z, y + 0.64, true) < LAKE - 0.05;
+  // What of the ground itself stops her: walls and railings, five points to the metre. The same question as in World.blocked.
+  for (let x = 376; x <= 516; x += 0.2) for (let z = 54; z <= 212; z += 0.2) if (h.nearby(x, z).some((o) => { const top = h.solidHeight(o, x, z); return top > y + 0.39 && top - h.solids[o + 12] < y + 1.5 && h.solids[o + 13] !== 7; }) && open(x, z)) walls.push([x, z]);
+  assert.ok(walls.length > 60, `${walls.length} points of wall`);
+  const near = (x: number, z: number, far: number) => walls.some(([a, b]) => Math.abs(a - x) < far && Math.abs(b - z) < far && Math.hypot(a - x, b - z) < far), bad: string[] = [];
+  // Only the way to the next place she is shown. From where she lies askew at a wall she first has to get off it.
+  const places = [SLIP, ...spots.filter((s) => s.id !== 'bus' && s.id !== 'chair').map((s) => [s.at[0], s.at[2]] as const)];
+  let asked = 0;
+  for (let x = 400; x <= 512; x += 4) for (let z = 74; z <= 206; z += 4) {
+    if (!open(x, z) || near(x, z, 2)) continue;
+    for (const to of places) {
+      const at = sail([x, z], to), far = Math.hypot(at[0] - x, at[1] - z);
+      asked++;
+      for (let s = 1; s < far - 3; s += 0.5) if (near(x + ((at[0] - x) * s) / far, z + ((at[1] - z) * s) / far, 0.5)) { bad.push(`${x}, ${z} to ${to}: through the wall at ${(x + ((at[0] - x) * s) / far).toFixed(0)}, ${(z + ((at[1] - z) * s) / far).toFixed(0)}`); break; }
+    }
+  }
+  assert.ok(asked > 2000, `${asked}`);
+  assert.deepEqual(bad.slice(0, 12), [], `${bad.length} of ${asked}`);
+});
+
+test('out of the corner behind the garden wall, by the arrow alone', () => {
+  const g = start('lake'), p = g.s.players[0];
+  run(g, 1);
+  const b = boat(g);
+  // The two from the post have just got in as well, and she is full: to the slip.
+  Object.assign(g.s.counters, { 'lake/is/table': 1, 'lake/is/rice': 1, 'lake/is/post': 1 });
+  // As a game of the lab had her on 24 December: her nose against the wall, the arrow on the far side of it, and there she stayed for three minutes.
+  b.position = [507.2, LAKE, 122.7]; b.yaw = 2.72; b.speed = 0; b.occupants = [0]; p.vehicle = b.id; p.stance = 'driving'; p.position = [...b.position];
+  let stuck = 0, was = [...b.position], out = 0;
+  for (let i = 0; i < 40 * 30 && !out; i++) {
+    const to = g.s.objective!.target!, off = Math.atan2(Math.sin(Math.atan2(b.position[0] - to[0], b.position[2] - to[2]) - b.yaw), Math.cos(Math.atan2(b.position[0] - to[0], b.position[2] - to[2]) - b.yaw));
+    if (Math.hypot(b.position[0] - was[0], b.position[2] - was[2]) > 3) { was = [...b.position]; stuck = 0; } else stuck++;
+    // Two seconds against something, and anybody goes back a little and turns.
+    const back = stuck > 60 && stuck % 120 > 60;
+    p.health = 100;
+    g.input(0, { seq: g.s.time + 1, moveX: Math.max(-1, Math.min(1, -2 * off)) * (back ? -1 : 1), moveY: back ? -1 : Math.abs(b.speed) > (Math.abs(off) > 0.5 ? 5 : 16) ? 0 : 1, yaw: b.yaw, pitch: 0, weaponSlot: 0, buttons: 0 });
+    g.tick();
+    if (b.position[0] < 498) out = i / 30;
+  }
+  assert.ok(out > 0, `she is still at ${b.position.map((v) => v.toFixed(1))}, the arrow at ${g.s.objective?.target?.map((v) => v.toFixed(1))}`);
+});
+
 test('whoever crosses the lake by himself swims with his arms, and gets up where there is ground under him', () => {
   const g = start('lake'), n0 = crew.length - EDGE - SWIMMERS.length, swam = new Set<number>(), dry = new Map<number, number>(), v = g.s.army.view;
   run(g, 100, { each: () => SWIMMERS.forEach((_, k) => {

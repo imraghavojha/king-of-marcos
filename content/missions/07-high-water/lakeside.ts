@@ -86,10 +86,10 @@ export const spots: Spot[] = [
 ];
 /** Down the river, over the lawn past both footbridges, and out of sight towards the jam. */
 export const LANE: P[] = [[467, 26], [466, 52], [467.5, 80], [469, 104], [467, 126], [463, 150], [457, 174], [450, 190], [438, 203], [418, 207], [392, 206], [352, 208], [326, 210]];
-/** What a hull cannot go over: the shed, the footbridge, the timber bridge. A line, and how far from it one has to stay. */
-const BARS: { a: P; b: P; r: number }[] = [{ a: [475, 153.5], b: [481, 153.5], r: 9.5 }, { a: [445, 125.5], b: [455, 141], r: 5.5 }, { a: [423, 186.5], b: [443, 188], r: 6 }, { a: [407, 148.5], b: [413, 148.5], r: 5 }, { a: [497, 178], b: [481, 192], r: 5 }, { a: [481, 192], b: [476, 206], r: 5 }];
+/** What a hull cannot go over: the shed, the footbridge, the timber bridge, and the garden wall in the east, whose top looks out of the water. A line, and how far from it one has to stay. */
+const BARS: { a: P; b: P; r: number }[] = [{ a: [475, 153.5], b: [481, 153.5], r: 9.5 }, { a: [445, 125.5], b: [455, 141], r: 5.5 }, { a: [423, 186.5], b: [443, 188], r: 6 }, { a: [407, 148.5], b: [413, 148.5], r: 5 }, { a: [497, 178], b: [481, 192], r: 5 }, { a: [481, 192], b: [476, 206], r: 5 }, { a: [505.8, 125.4], b: [511, 118.5], r: 4 }];
 /** Open water beside them. */
-const PASSES: P[] = [[463.5, 146], [463, 162], [476, 142], [489, 143], [490.5, 160], [478, 165], [438, 122], [448, 118], [462, 139], [452, 148], [417, 180], [420, 150], [401, 148], [430, 179], [449, 179], [452, 190]];
+const PASSES: P[] = [[463.5, 146], [463, 162], [476, 142], [489, 143], [490.5, 160], [478, 165], [438, 122], [448, 118], [462, 139], [452, 148], [417, 180], [420, 150], [401, 148], [430, 179], [449, 179], [452, 190], [500, 119], [450, 201], [424, 200]];
 const off = ([x, z]: P, { a, b }: { a: P; b: P }) => { const dx = b[0] - a[0], dz = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - dx * k, z - a[1] - dz * k); };
 /** Whoever is beside one of them already may go away from it, and to somebody who sits on it. */
 const open = (from: P, to: P) => {
@@ -106,7 +106,8 @@ export function sail(from: P, to: P): P {
   const far = PASSES.map((p) => (open(p, to) ? Math.hypot(p[0] - to[0], p[1] - to[1]) : Infinity));
   for (let n = 0; n < 3; n++) PASSES.forEach((p, i) => PASSES.forEach((q, k) => { const d = far[k] + Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < far[i] && open(p, q)) far[i] = d; }));
   let best = to, least = Infinity;
-  PASSES.forEach((p, i) => { const d = Math.hypot(p[0] - from[0], p[1] - from[1]); if (d > 6 && d + far[i] < least && open(from, p)) { least = d + far[i]; best = p; } });
+  // One she is at already is no next one. But if she lies in a corner and it is the only one she can reach, it is, and not the wall between her and them.
+  for (const beside of [6, 2.5]) if (least === Infinity) PASSES.forEach((p, i) => { const d = Math.hypot(p[0] - from[0], p[1] - from[1]); if (d > beside && d + far[i] < least && open(from, p)) { least = d + far[i]; best = p; } });
   return best;
 }
 /** What lies about in the park, floats while it can, and lies about again. With the ground under each of them. A test compares it. */
