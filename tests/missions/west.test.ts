@@ -3,7 +3,7 @@ import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import city13 from '../../content/missions/13-bus-loop/index.ts';
 import { busWay, groups, ids, type GroupId } from '../../content/missions/13-bus-loop/places.ts';
-import { along, coach, everybody, progress, upstairs } from '../../content/missions/13-bus-loop/crowd.ts';
+import { along, coach, downstairs, everybody, progress, upstairs } from '../../content/missions/13-bus-loop/crowd.ts';
 import { lines } from '../../content/missions/13-bus-loop/lines.ts';
 import { aboard, course, down, edge, HURT, ROLL, rolled, SAFE, WALL, WATCH } from '../../content/missions/13-bus-loop/bridge.ts';
 import { poses } from '../../src/sim/roles.ts';
@@ -370,6 +370,25 @@ test('from the roof the mark leads down the stair and never back up, and the bus
   assert.ok(g.runtime.elapsed > 60 && off(bus.position, from) < 3 && bus.health >= 1, `${g.runtime.elapsed} s, ${bus.position}`);
   run(g, 10, [-596, 14, -30]);
   assert.ok(off(mark(), bus.position) < 0.1 && off(bus.position, from) < 3 && bus.health >= 900);
+});
+test('down the garage the mark waits at the foot for twelve seconds, and then leads whoever is left behind', () => {
+  const g = start(), c = g.runtime, stair = groups.deck.way.slice(1, -3), foot = stair[stair.length - 2];
+  c.act({ goto: 'out' });
+  g.s.players.push({ ...structuredClone(g.s.players[0]), id: 1 });
+  const [a, b] = g.s.players, at = (p: typeof a, spot: Vec3) => { p.position = [...spot]; p.health = 100; };
+  const height = (first: Vec3, last: Vec3) => { at(a, first); at(b, last); g.s.time++; return downstairs(c)![1]; };
+  delete g.s.counters['deck/down'];
+  // The first one is all the way down. The other one stands two floors up, on the landing.
+  const landing = stair[4];
+  for (const p of stair) height(p, landing);
+  assert.equal(height([-600, 14, -20], landing), foot[1]);
+  for (let i = 0; i < 11 * 30; i++) assert.equal(height([-600, 14, -20], landing), foot[1]);
+  for (let i = 0; i < 2 * 30; i++) height([-600, 14, -20], landing);
+  let low = height([-600, 14, -20], landing);
+  assert.ok(low > foot[1] + 3 && low < landing[1], String(low));
+  // It never goes back up for him, and ends at the foot.
+  for (const p of stair.slice(5).filter((at) => at[1] > 15.6)) { const y = height([-600, 14, -20], p); assert.ok(y <= low + 0.01, `${y}`); low = y; }
+  assert.equal(low, foot[1]);
 });
 test('up the garage the mark goes before whoever is highest, whatever the first player does, and nobody can lose the way', () => {
   const g = start(), c = g.runtime, first = g.s.players[0], stair: Vec3[] = [], roof = edge(4, 2.5);
