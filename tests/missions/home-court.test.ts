@@ -505,7 +505,7 @@ test('the stage follows a whole game: every thing somewhere, once, eight differe
   assert.equal(new Set(people(first).map((n) => n.role)).size, 10);
   const penned = people(first).filter((n) => !/father|mascot/.test(n.key));
   assert.ok(penned.length === 8 && penned.filter((n) => n.pose === 'floor').length > 6, penned.map((n) => n.pose).join());
-  seenAll('fire0', 'breadCart', 'shaft0', 'mote00', 'cell/NW', 'cell/SE-lamp', 'soup0', 'list', 'scoringBox', 'fence-100', 'top10', 'tunnelLight', 'boardGlow');
+  seenAll('fire0', 'breadCart', 'shaft0', 'mote00', 'cell/NW', 'cell/SE-lamp', 'soup0', 'list', 'scoringBox', 'standRails', 'camp-1-1', 'campRows11', 'tunnelLight', 'boardGlow');
   play(1, { at: areas.guardSouth.center });
   assert.equal(act(g), 'keys');
   seenAll('keyRing');
