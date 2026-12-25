@@ -1,0 +1,19 @@
+11-last-mile, 4, seed 1: 15:34 finished
+11-last-mile, 4, seed 2: 12:17 finished
+11-last-mile, 4, seed 3: 12:13 finished
+11-last-mile, 4, seed 4: 10:30 finished
+## 11-last-mile, 4 players, 4 games (seed 1, 2, 3, 4)
+finished 4 of 4; 10:30 to 15:34 minutes; downs in ten minutes 1.3 (bar 2 to 4.5: TOO FEW); longest quiet 32 s in chase at 4:15 (seed 1); put at the goal 1x: wagons 9:13 (seed 2)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| load | 4 | 0:12 to 0:13 | 7% | 0% | 6 s at 0:04 (seed 4) | 52 | 0.0 |
+| chase | 4 | 2:02 to 6:10 | 31% | 2% | 32 s at 4:15 (seed 1) | 8 | 0.4 |
+| garage | 4 | 1:02 to 1:04 | 1% | 1% | 8 s at 2:46 (seed 4) | 0 | 0.0 |
+| run | 4 | 3:47 to 5:10 | 40% | 5% | 27 s at 5:56 (seed 2) | 16 | 1.3 |
+| wagons | 4 | 1:12 to 3:20 | 68% | 9% | 18 s at 9:51 (seed 3) | 28 | 4.7 |
+| bed | 4 | 0:14 to 0:20 | 41% | 4% | 13 s at 10:21 (seed 3) | 8 | 0.0 |
+| ride | 4 | 0:41 to 0:43 | 27% | 19% | 5 s at 13:45 (seed 1) | 31 | 0.0 |
+| gold | 4 | 0:30 to 0:55 | 74% | 13% | 2 s at 14:44 (seed 1) | 34 | 0.0 |
+| porch | 4 | 0:02 | 2% | 0% | 3 s at 14:59 (seed 1) | 0 | 0.0 |
+exit 1
