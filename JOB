@@ -1,0 +1,2 @@
+8
+node tools/cloud/head.mjs || exit 75; node --experimental-strip-types --no-warnings --test src/client/vehicles/view.test.ts 

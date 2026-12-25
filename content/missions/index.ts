@@ -21,6 +21,7 @@ const missions: Record<string, () => Promise<{ default: Mission }>> = {
   'yard-gust-court': () => import('./yard/gust.ts').then((m) => ({ default: m.inCourt })),
   'yard-gust-lot': () => import('./yard/gust.ts').then((m) => ({ default: m.inLot })),
   'yard-drive': () => import('./yard/drive.ts').then((m) => ({ default: m.drive })),
+  'yard-road': () => import('./yard/road.ts').then((m) => ({ default: m.road })),
   'yard-hunted': () => import('./yard/hunted.ts').then((m) => ({ default: m.hunted })),
   'yard-deck': () => import('./yard/deck.ts').then((m) => ({ default: m.deck })),
   'yard-bodies': () => import('./yard/bodies.ts').then((m) => ({ default: m.bodies })),

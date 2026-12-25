@@ -8,39 +8,65 @@ import { readChassis, type Chassis } from '../../shared/car-grid.ts';
 export interface DriveView {
   /** Radians to add to the camera's yaw in this frame. */
   turn: number;
+  /** The same for its pitch. */
+  tip: number;
   /** Metres farther back and lower than at rest, degrees wider, radians of roll. */
   back: number; lower: number; wider: number; roll: number;
   /** 0 to 1: how much the picture may tremble. Bad ground and speed, never a smooth road at 50. */
   tremble: number;
+  /** 0 to 1, only in the frame in which something hits the car: a parked car about 0.3, a wall at 60 all of it. */
+  hit: number;
 }
 const ease = (from: number, to: number, rate: number, dt: number): number => from + (to - from) * (1 - Math.exp(-rate * dt));
 const wrap = (a: number): number => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
 const c = {} as Chassis;
 
+/** Radians the picture looks down when nobody has touched the mouse, as in GTA V: the road in the upper half, the car in the lower. */
+const DOWN = -0.1;
 export class DriveEye {
-  private rest = 0; private pull = 0; private speed = 0; private lean = 0; private bump = 0; private springs = 0; private yaw = NaN; private rate = 0;
-  readonly out: DriveView = { turn: 0, back: 0, lower: 0, wider: 0, roll: 0, tremble: 0 };
-  /** `yaw`: where the camera looks now. `looked`: the mouse or the right stick moved it in this frame. `aims`: he shoots out of the car. */
-  update(dt: number, v: VehicleState, yaw: number, looked: boolean, aims: boolean): DriveView {
+  private rest = 0; private pull = 0; private speed = 0; private lean = 0; private bump = 0; private springs = 0; private yaw = NaN; private rate = 0; private y = NaN; private climb = 0;
+  private u = 0; private w = 0; private since = 0; private lurch = 0;
+  readonly out: DriveView = { turn: 0, tip: 0, back: 0, lower: 0, wider: 0, roll: 0, tremble: 0, hit: 0 };
+  /** `yaw`, `pitch`: where the camera looks now. `looked`: the mouse or the right stick moved it in this frame. `aims`: he shoots out of the car. */
+  update(dt: number, v: VehicleState, yaw: number, looked: boolean, aims: boolean, pitch = DOWN): DriveView {
     const { out } = this;
-    if (dt <= 0 || v.kind === 'horse' || v.kind === 'glassBoat') { out.turn = out.back = out.lower = out.wider = out.roll = out.tremble = 0; return out; }
+    if (dt <= 0 || v.kind === 'horse' || v.kind === 'glassBoat') { out.turn = out.tip = out.back = out.lower = out.wider = out.roll = out.tremble = out.hit = 0; this.y = NaN; return out; }
     if (v.chassis) readChassis(v.chassis, c); else this.guess(dt, v);
-    const u = v.driveSpeed ?? 0, w = v.slip ?? 0, fast = Math.hypot(u, w);
+    const u = v.driveSpeed ?? 0, w = v.slip ?? 0, fast = Math.hypot(u, w), fresh = !Number.isFinite(this.y);
+    if (fresh) { this.y = v.position[1]; this.speed = this.u = u; this.w = w; this.climb = this.since = 0; }
+    out.hit = this.struck(dt, v, u, w);
     // A hand on the mouse is always right. Six tenths of a second after it lets go the camera swings back behind the car.
     this.rest = looked || aims ? 0 : this.rest + dt;
     // Behind where the car goes, not where it points: in a slide one sees its flank, and the road one is heading for.
-    const slide = fast > 4 && u > 0 ? Math.atan2(w, u) * 0.65 : 0, want = c.yaw - slide + c.yawRate * 0.16 + (u < -2.5 ? Math.PI : 0), off = wrap(want - yaw);
-    const rate = this.rest > 0.6 && fast > 2 ? Math.min(1, (this.rest - 0.6) / 0.5) * Math.min(1, fast / 9) * 4.2 : 0;
+    const slide = fast > 4 && u > 0 ? Math.atan2(w, u) * 0.65 : 0, want = c.yaw - slide + (u < -2.5 ? Math.PI : 0), off = wrap(want - yaw);
+    // Unhurried, so that a bend shows the flank of the car, 20 to 30 degrees of it, and the picture comes round about a second later. That is how GTA IV
+    // and V show that a car turns. Further round than that it hurries, or he would not see the street he turns into.
+    const free = this.rest > 0.6 && fast > 2 ? Math.min(1, (this.rest - 0.6) / 0.5) * Math.min(1, fast / 9) : 0, rate = free * (1.9 + 4 * Math.max(0, Math.abs(off) - 0.4));
     out.turn = off * (1 - Math.exp(-rate * dt));
-    // It hangs back when the car pulls and closes up when it brakes. That is what acceleration looks like.
+    // Up and down with the street, and level again after a look at the sky.
+    this.climb = ease(this.climb, fast > 3 ? Math.max(-0.25, Math.min(0.25, (v.position[1] - this.y) / dt / fast)) : 0, 1.6, dt); this.y = v.position[1];
+    out.tip = (DOWN + this.climb * 0.8 * Math.sign(u) - pitch) * (1 - Math.exp(-1.3 * free * dt));
+    // It hangs back when the car pulls and closes up when it brakes. That is what acceleration looks like. In a crash the car stops and the picture does not, at first.
     const g = (u - this.speed) / dt / 9.81; this.speed = u;
-    this.pull = ease(this.pull, Math.max(-1, Math.min(1, g * 1.6)), 3.5, dt);
-    out.back = Math.max(0, fast - 8) * 0.035 + this.pull * 0.45; out.lower = Math.min(0.35, fast * 0.011);
+    this.pull = ease(this.pull, Math.max(-1, Math.min(1, g * 1.6)), 3.5, dt); this.lurch = ease(Math.max(this.lurch, out.hit), 0, 4, dt);
+    out.back = Math.max(0, fast - 8) * 0.035 + this.pull * 0.45 - this.lurch * 0.9; out.lower = Math.min(0.35, fast * 0.011);
     out.wider = Math.min(14, Math.max(0, fast - 6) * 0.5);
     this.lean = ease(this.lean, -c.roll * 0.22, 6, dt); out.roll = Math.max(-0.05, Math.min(0.05, this.lean));
     const now = c.springFL + c.springFR + c.springRL + c.springRR; this.bump = Math.max(ease(this.bump, 0, 5, dt), Math.min(1, Math.abs(now - this.springs) * 4)); this.springs = now;
     out.tremble = Math.min(1, this.bump * Math.min(1, fast / 12) + Math.max(0, fast - 24) * 0.02);
     return out;
+  }
+  /** Nobody drives now. What the car did before is forgotten, or the next one would begin with a blow. */
+  leaves(): void { this.y = this.yaw = NaN; this.rest = this.pull = this.lurch = this.lean = this.bump = 0; }
+  /** 0 to 1: how hard something hit the car in this frame. Known from the speed it lost at once, which no brake can do, or from a push to the side. */
+  private struck(dt: number, v: VehicleState, u: number, w: number): number {
+    this.since += dt;
+    if (u === this.u && w === this.w) return 0;
+    // The state may be some steps further on. The handbrake takes 15 of 100 in a step, the foot brake a metre a second.
+    const steps = Math.max(1, Math.round(this.since * 30)), lost = Math.abs(this.u) - (Math.sign(u) === Math.sign(this.u) ? Math.abs(u) : -Math.abs(u)), brakes = Math.abs(this.u) * (1 - 0.83 ** steps) + 0.6 * steps, aside = Math.abs(w - this.w);
+    this.u = u; this.w = w; this.since = 0;
+    const blow = Math.max(lost > brakes + 1 ? lost : 0, aside > 3 * steps ? aside : 0);
+    return v.health > 0 || blow > 6 ? Math.min(1, blow / 14) : 0;
   }
   /** A car without tyres (switch off) remembers less: the same worked out from how it turns and how the ground goes up and down. */
   private guess(dt: number, v: VehicleState): void {

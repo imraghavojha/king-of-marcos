@@ -10,15 +10,19 @@ const wrap = (a: number): number => a - Math.PI * 2 * Math.round(a / (Math.PI * 
 function look(keys: (t: number) => Partial<InputFrame>, ticks: number, mouse = false, on = true) {
   const old = tyres.on; tyres.on = on;
   try {
-    let v = { id: 1, kind: 'pickup', position: [0, 0, 0], rotation: [0, 0, 0, 1], velocity: [0, 0, 0], driveSpeed: 14, steer: 0, wheelSpin: 0, health: 500, occupants: [1] } as unknown as VehicleState, yaw = 0, most = 0;
+    let v = { id: 1, kind: 'pickup', position: [0, 0, 0], rotation: [0, 0, 0, 1], velocity: [0, 0, 0], driveSpeed: 14, steer: 0, wheelSpin: 0, health: 500, occupants: [1] } as unknown as VehicleState, yaw = 0, most = 0, hits = 0;
     const eye = new DriveEye();
-    for (let t = 0; t < ticks; t++) { v = stepVehicle(v, { seq: t, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0, ...keys(t) }); const o = eye.update(1 / 30, v, yaw, mouse, false); yaw += o.turn; most = Math.max(most, Math.abs(o.turn)); }
-    return { off: Math.abs(wrap(yaw - course(v))), yaw, most, eye, v };
+    for (let t = 0; t < ticks; t++) { v = stepVehicle(v, { seq: t, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0, ...keys(t) }); const o = eye.update(1 / 30, v, yaw, mouse, false); yaw += o.turn; hits = Math.max(hits, o.hit); most = Math.max(most, Math.abs(o.turn)); }
+    return { off: Math.abs(wrap(yaw - course(v))), yaw, most, hits, eye, v };
   } finally { tyres.on = old; }
 }
 for (const on of [true, false]) {
 const which = on ? 'with tyres' : 'today';
-test(`${which}: in a bend it stays behind the car, and never jerks`, () => { const r = look(() => ({ moveX: 0.6, moveY: 0.6 }), 200, false, on); assert.ok(r.off < 0.35, `${r.off}`); assert.ok(r.most < 0.09, `${r.most}`); });
+test(`${which}: in a bend it shows the flank of the car, 10 to 40 degrees, and never jerks`, () => { const r = look(() => ({ moveX: 0.6, moveY: 0.6 }), 200, false, on); assert.ok(r.off > 0.17 && r.off < 0.7, `${r.off}`); assert.ok(r.most < 0.09, `${r.most}`); });
+test(`${which}: a second and a half after the bend it is behind the car again`, () => { const r = look((t) => (t < 60 ? { moveX: 0.6, moveY: 0.6 } : { moveY: 0.6 }), 110, false, on); assert.ok(r.off < 0.12, `${r.off}`); });
+test(`${which}: neither the brakes nor the handbrake in a bend count as a blow`, () => {
+  for (const keys of [{ moveY: -1 }, { moveY: 1, moveX: 1 }, { buttons: B.crouch }, { moveX: 1, buttons: B.crouch }, { moveX: -1, moveY: -1 }]) assert.equal(look((t) => (t < 70 ? { moveY: 1 } : keys), 130, false, on).hits, 0, JSON.stringify(keys));
+});
 test(`${which}: in a slide it looks where the car goes, not where it points`, () => {
   const r = look((t) => (t < 60 ? { moveY: 1 } : t < 72 ? { moveX: 1 } : { moveX: 1, buttons: B.crouch }), 100, false, on), nose = 2 * Math.atan2(r.v.rotation[1], r.v.rotation[3]);
   assert.ok(Math.abs(wrap(r.yaw - course(r.v))) < Math.abs(wrap(nose - course(r.v))), 'nearer to the way than the nose');
@@ -29,3 +33,11 @@ test(`${which}: speed makes it wider and lower, standing still does nothing`, ()
   assert.ok(fast.wider > 9 && fast.lower > 0.25); assert.ok(still.wider < 1 && Math.abs(still.roll) < 0.01, JSON.stringify(still));
 });
 }
+test('a wall is a blow, and a parked car half of one', () => {
+  const blow = (from: number, to: number) => { const eye = new DriveEye(), v = { id: 1, kind: 'pickup', position: [0, 0, 0], rotation: [0, 0, 0, 1], velocity: [0, 0, 0], driveSpeed: from, slip: 0, health: 500, occupants: [1] } as unknown as VehicleState; for (let i = 0; i < 9; i++) eye.update(1 / 60, v, 0, false, false); return eye.update(1 / 60, { ...v, driveSpeed: to }, 0, false, false).hit; };
+  assert.equal(blow(17, -3.5), 1); assert.ok(blow(17, 11) > 0.3); assert.equal(blow(1, 0), 0); assert.equal(blow(17, 16), 0);
+});
+test('getting into another car is no blow', () => {
+  const eye = new DriveEye(), v = { id: 1, kind: 'pickup', position: [0, 0, 0], rotation: [0, 0, 0, 1], velocity: [0, 0, 0], driveSpeed: 20, slip: 0, health: 500, occupants: [1] } as unknown as VehicleState; eye.update(1 / 60, v, 0, false, false); eye.leaves();
+  assert.equal(eye.update(1 / 60, { ...v, id: 2, driveSpeed: 0, position: [50, 9, 0] }, 0, false, false).hit, 0);
+});
