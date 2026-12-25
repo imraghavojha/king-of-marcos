@@ -7,6 +7,8 @@ import { stepVehicle } from '../../../src/shared/vehicle.ts';
 import { Game } from '../../../src/sim/index.ts';
 import { arena, building, config, wall } from '../arenas.ts';
 import * as THREE from 'three/webgpu';
+import { Impacts } from '../../../src/client/vehicles/impacts.ts';
+import { LIVE } from '../../../src/client/vehicles/material.ts';
 import { vehicles } from '../../../src/client/vehicles/api.ts';
 import { built, drawn, keys, look } from './both.ts';
 
@@ -94,4 +96,14 @@ test('driver and passengers are thrown outwards in a bend and forward under the 
     }
     assert.ok(most[0] < -0.015 && most[1] < most[0], `${kind} under the brake: ${most.map((x) => x.toFixed(3))}`);
   }
+});
+test('a car that is hit bends on the side the blow came from, and nobody bends for nothing', { skip: !built }, () => {
+  const hit = drawn('sedan'), hits = drawn('pickup'), cars = new Map([[0, hit], [1, hits]]), impacts = new Impacts(cars, { near: () => {} } as never, {} as never);
+  const dents = (car: typeof hit) => { const d = (car as unknown as { pool: { data: Float32Array } }).pool.data, out: number[][] = []; for (let i = 0; i < LIVE.dents; i++) { const k = (8 + i) * 4; if (d[k + 3] > 0) out.push([d[k], d[k + 2], d[k + 3]]); } return out; };
+  // The saloon stands with its nose to the north, the pickup comes from its right.
+  hits.body.makeRotationY(Math.PI / 2); hits.position.set(4, 0, 0);
+  hits.velocity.set(-12, 0, 0); impacts.update(1 / 60, () => 0); assert.equal(dents(hit).length + dents(hits).length, 0);
+  hit.velocity.set(-6, 0, 0); hits.velocity.set(-7, 0, 0); impacts.update(1 / 60, () => 0);
+  assert.equal(dents(hit).length, 1); assert.ok(dents(hit)[0][0] > 0.6, `on its right side: ${dents(hit)[0]}`); assert.equal(dents(hits).length, 1); assert.ok(dents(hits)[0][1] < -1.5, `on its nose: ${dents(hits)[0]}`);
+  hits.position.set(60, 0, 0); hit.velocity.set(-2, 0, 0); hits.velocity.set(-4, 0, 0); impacts.update(1 / 60, () => 0); assert.equal(dents(hit).length + dents(hits).length, 2);
 });
