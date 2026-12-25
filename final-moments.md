@@ -6,8 +6,8 @@ A step passes if six of the seven players see it in two of three seeds. **yes \*
 
 ## In short
 - **08 is mended.** All 13 steps pass. The seven steps of `death`, six of which failed, are seen by 3 to 11 more players of 21 than before.
-- **13 `street` and `falls`** pass by your rule, but not by the stricter one of the lab, and by little. `street`: "goes down" misses it in seeds 2 and 3 (29 and 23 %). `falls`: "looks away" misses it in the same seeds with 45 and 47 %, so it is short by a few tenths of a second.
-- **01, the last two steps:** in seed 3 two players each miss `slab` and `wing`, in seed 2 two miss `quiet`. In the other two seeds they pass.
+- **13 `street` and `falls`** pass by your rule, but not by the stricter one of the lab. `street`: after the fall "goes down" misses it in seeds 2 and 3, clearly (29 and 23 % of 9.7 s). `falls`: "looks away" misses it in the same seeds with 45 and 47 % of 4.9 s, so it is short by a few tenths of a second.
+- **01, three steps with one weak seed:** in seed 3 two players each miss `slab` and `wing`, in seed 2 two miss `quiet`. In the other two seeds they pass.
 - **04 `thousands`** is missed only by the two who refuse to look on purpose, and each of them may refuse once. The other five see it in every seed.
 
 ## Worse than on 53d2176c
