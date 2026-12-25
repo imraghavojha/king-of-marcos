@@ -35,6 +35,7 @@ export class Car {
   readonly state: Float32Array; readonly swing: Float32Array; private readonly wanted: Float32Array;
   private readonly wheels: Wheel[]; private readonly wheelPart: number[]; private readonly drop: number[]; private readonly turned: number[]; private readonly flat: number[];
   private readonly heave = new Spring(); private readonly pitch = new Spring(); private readonly roll = new Spring(); private readonly lateral = new Spring(); private readonly dive = new Spring();
+  /** Height of the middle of the road under it in the last picture. */ private stood = 0; /** What the road is likely to rise until the next one. */ private climbs = 0;
   /** Seconds each window stays down, and how far down it is. */
   private readonly winding: number[]; private readonly wound: number[];
   private riders: readonly number[] | null = null; private readonly held: number[];
@@ -138,18 +139,22 @@ export class Car {
         if (under < -0.25) air++;
       }
       this.grounded = air < hub.length;
+      // The simulation puts it on a kerb in one step. Wheels do that; the body stays where it is and comes after them on its springs.
+      this.climbs = Math.max(0, (this.speed * dt * 2 * nose) / spec.wheelbase);
+      if (!jumped) this.heave.at -= this.step(base);
       const span = spec.wheelbase, track = Math.max(0.3, Math.abs(hub[0].center[0]) * 2), flying = !this.grounded;
       const sunk = this.flat.reduce((a, b) => a + b, 0) / Math.max(1, hub.length) * 0.095;
       if (jumped) { this.heave.at = high; this.heave.speed = 0; this.pitch.at = Math.atan((2 * nose) / span); this.roll.at = hub.length > 2 ? Math.atan((2 * tilt) / track) : 0; this.pitch.speed = this.roll.speed = 0; }
       this.heave.step(flying ? 0 : high - sunk - this.laden - (this.occupied ? 0.012 : 0), hz, damping, dt); this.pitch.step(flying ? -0.05 : Math.atan((2 * nose) / span + this.laden * 0.7), hz * 1.5, damping * 1.4, dt); this.roll.step(flying || hub.length < 3 ? 0 : Math.atan((2 * tilt) / track), hz * 1.5, damping * 1.4, dt);
       this.dive.step(clamp(along, -14, 12) * dip, hz, damping, dt); this.lateral.step(hub.length < 3 ? clamp(Math.atan(across / -9.81), -0.75, 0.75) : clamp(across, -12, 12) * lean, hub.length < 3 ? 1.6 : hz, hub.length < 3 ? 0.9 : damping, dt);
     }
+    this.stood = base;
     if (this.kind === 'dirtBike' && !this.occupied) this.lateral.at = 0.2;
     // Nose up is a positive turn about x, right side up a positive turn about z.
     const pitch = clamp(this.pitch.at + this.dive.at, -0.8, 0.8), roll = clamp(this.roll.at + this.lateral.at, -0.9, 0.9);
     q.setFromAxisAngle(X, pitch); r.setFromAxisAngle(v.set(0, 0, 1), roll); q.multiply(r).premultiply(this.spin);
     this.body.compose(w.set(position.x, base + clamp(this.heave.at, -0.8, 0.8), position.z), q, ONE);
-    if (hub.length && this.grounded) this.bottom(hub, base);
+    if (hub.length && this.grounded) this.bottom(hub, base, jumped ? 1 : 1 - Math.exp(-dt * 24));
     this.fresh = false;
     this.move(dt, to, base, around, jumped);
   }
@@ -178,8 +183,11 @@ export class Car {
     }
     this.grounded = up < hub.length; this.leaning = Math.abs(roll);
   }
+  /** How far a kerb has thrown up the place it stands on since the last picture, if one has. */
+  step(base: number): number { const up = base - this.stood - this.climbs; return this.grounded && !this.tyres && this.kind !== 'glassBoat' && up > 0.015 && up < 0.5 ? up : 0; }
+
   /** A kerb taken at speed is faster than any spring. Where a wheel runs out of travel, it lifts the body with it. */
-  private bottom(hub: Wheel[], base: number): void {
+  private bottom(hub: Wheel[], base: number, share: number): void {
     let up = 0, nose = 0, tilt = 0;
     for (let i = 0; i < hub.length; i++) {
       const [x, y, z] = hub[i].center, p = v.set(x, y, z).applyMatrix4(this.body), short = base + this.drop[i] + hub[i].radius - this.flat[i] * 0.085 - p.y - hub[i].travel * 0.5;
@@ -187,6 +195,8 @@ export class Car {
       up += short / hub.length * 1.5; nose -= short * Math.sign(z) / this.spec.wheelbase * 0.6; if (hub.length > 2) tilt += short * Math.sign(x) / (Math.abs(x) * 4) * 0.6;
     }
     if (!up) return;
+    // Over a few pictures and not in one: a tyre gives too.
+    up *= share; nose *= share; tilt *= share;
     this.heave.at += up; this.heave.speed = Math.max(this.heave.speed, up * 4); this.pitch.at += nose; this.roll.at += tilt;
     this.body.multiply(m.makeRotationFromEuler(tip.set(nose, 0, tilt))); this.body.elements[13] += up;
   }

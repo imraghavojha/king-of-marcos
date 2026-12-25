@@ -6,7 +6,9 @@ import { Button as B, type VehicleId, type VehicleState } from '../../../src/sha
 import { stepVehicle } from '../../../src/shared/vehicle.ts';
 import { Game } from '../../../src/sim/index.ts';
 import { arena, building, config, wall } from '../arenas.ts';
-import { keys } from './both.ts';
+import * as THREE from 'three/webgpu';
+import { vehicles } from '../../../src/client/vehicles/api.ts';
+import { built, drawn, keys, look } from './both.ts';
 
 const was = cars.on;
 before(() => { cars.on = false; });
@@ -52,4 +54,28 @@ test('the driver\'s own machine sees the same blow as the host, to the last digi
     assert.deepEqual([mine.position[0], mine.position[2], mine.speed, mine.slip], [v.position[0], v.position[2], v.speed, v.slip]); same++;
   }
   assert.ok(same === 40 && blows >= 1 && o.position[2] < -22);
+});
+
+test('the wheels take a kerb and the body follows on its springs, it never jumps', { skip: !built }, () => {
+  for (const kind of KINDS) for (const kmh of [15, 35, 60]) {
+    let was = NaN, most = 0, top = 0, low = 9;
+    look(kind, kmh, (l) => (l.v.position[2] < -36 ? null : keys({ moveY: l.kmh < kmh ? 0.3 : 0 })), (l) => { if (l.t > 0.3) { if (was === was) most = Math.max(most, Math.abs(l.height - was)); was = l.height; } if (l.v.position[2] < -30) low = Math.min(low, l.height); top = Math.max(top, l.height); }, { groundHeight: (_x, z) => (z < -12 ? 0.14 : 0) });
+    assert.ok(most < 0.03, `${kind} at ${kmh}: ${(most * 100).toFixed(1)} cm within one picture`); assert.ok(top > 0.13 && top < 0.26 && low > 0.08, `${kind} at ${kmh}: ${top.toFixed(2)}, ${low.toFixed(2)}`);
+  }
+});
+test('whoever sits in it goes up the kerb with the car and does not hop out of his seat', { skip: !built }, () => {
+  const car = drawn('pickup'), high = (z: number) => (z < -12 ? 0.14 : 0), around = { height: (_x: number, z: number) => high(z), night: 0, rain: 0, time: 0, cold: false }, seat = new THREE.Matrix4();
+  let v = stepVehicle(fresh('pickup', 35), keys()), base = 0, most = 0, was = NaN; vehicles.cars.set(0, car);
+  try {
+    for (let i = 0; i < 90; i++) {
+      const old = v; v = stepVehicle(v, keys({ moveY: 0.1 }), { groundHeight: (_x, z) => high(z) });
+      for (const a of [0.5, 1]) {
+        const now = old.position[1] + (v.position[1] - old.position[1]) * a; vehicles.stands = () => now;
+        // As characters/players does it: the seat of the last picture, carried to where the car is now.
+        vehicles.seat(0, 0, seat); const y = seat.elements[13] - base + now; if (i > 8) { if (was === was) most = Math.max(most, Math.abs(y - was)); was = y; }
+        car.update(1 / 60, old, v, a, around); base = now;
+      }
+    }
+  } finally { vehicles.cars.delete(0); vehicles.stands = null; }
+  assert.ok(most < 0.03, `${(most * 100).toFixed(1)} cm within one picture`);
 });
