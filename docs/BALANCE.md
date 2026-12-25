@@ -22,7 +22,7 @@
 
 ## The sixteen missions
 
-2026-12-25 21:46 UTC, commit 993f1e0f, lab build 213dfbf6-ad8b9c61, 320 games, each played to its end.
+2026-12-25 22:08 UTC, commit 993f1e0f, lab build 213dfbf6-ad8b9c61, 320 games, each played to its end.
 
 | Mission | Written in | Everybody of the lab gets to the end, from wherever they had got to | And without seeing the marker | Rules still broken, and whose | Big moment | Can it be missed? |
 |---|---|---|---|---|---|---|
@@ -187,7 +187,7 @@ What was found there and is mended by its authors in the second: the marker that
 
 ## The numbers
 
-Build `213dfbf6-ad8b9c61`, 575 games, 119 hours of play, 2 seeds. 384 of them by people.
+Build `213dfbf6-ad8b9c61`, 576 games, 119 hours of play, 2 seeds. 384 of them by people.
 
 ### All missions
 
@@ -263,7 +263,7 @@ All missions together. Those who misbehave do so for three minutes, and then pla
 | seeker | 16 | 94 % | 0.1 | 1.5 | 0.1 |
 | sitter | 16 | 88 % | 0.1 | 0.8 | 0.3 |
 | speedrunner | 16 | 94 % | 0.4 | 2.6 | 0.3 |
-| trespasser | 15 | 87 % | 0.1 | 1.0 | 0.1 |
+| trespasser | 16 | 81 % | 0.1 | 1.3 | 0.2 |
 | vandal | 16 | 94 % | 1.6 | 4.0 | 0.1 |
 | wanderer | 16 | 94 % | 0.6 | 2.8 | 0.2 |
 
@@ -285,11 +285,11 @@ Share of all games of a mission in which it broke at least once. The rules are t
 | 10-epiphany | 3 % |  |  |  |  |  |
 | 11-last-mile | 6 % |  |  |  |  |  |
 | 12-quiet-floor | 3 % |  |  |  |  |  |
-| 13-bus-loop | 3 % | 6 % | 3 % |  |  | 3 % |
+| 13-bus-loop | 3 % | 6 % | 3 % |  |  | 6 % |
 | 14-office-hours | 8 % |  |  |  |  | 3 % |
 | 15-open-gym |  | 17 % |  |  |  |  |
 | 16-first-day | 64 % |  | 3 % |  | 11 % |  |
-| **all** | 13 % | 2 % | 2 % | 1 % | 1 % | 0 % |
+| **all** | 13 % | 2 % | 2 % | 1 % | 1 % | 1 % |
 
 ### 01-quiet-hours
 
@@ -590,7 +590,7 @@ Share of all games of a mission in which it broke at least once. The rules are t
 
 ### 13-bus-loop
 
-35 games, 24 by people. The act table is about people, everything else about everybody.
+36 games, 24 by people. The act table is about people, everything else about everybody.
 
 | act | games | time (10–90 %) | ends | downs | restarts | play lost | ammunition left | dry | intensity from begin to end, calm |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -600,7 +600,7 @@ Share of all games of a mission in which it broke at least once. The rules are t
 | out | 24 | 1:29 (1:03–5:03) | 4 % late | 0.9 | 0.1 | 0:09 | 28 % | 11 % | ▁▁▁▂▃▄▄▄▄▄ 52 % |
 | counted | 24 | 0:01 (0:01–0:01) | all pass | 0.0 | 0.0 | 0:00 | 28 % | – | ▅▅▅▅▅▅▅▅▅▅ 17 % |
 
-**Ground.** `rain`: 43,746 m², 35 % ever seen, 19 % in one game in twenty. `queue`: 49,571 m², 47 % ever seen, 33 % in one game in twenty. `tower`: 201 m², 100 % ever seen, 100 % in one game in twenty. `out`: 21,400 m², 44 % ever seen, 30 % in one game in twenty. `counted`: 380 m², 0 % ever seen, 0 % in one game in twenty. Nobody goes to `lobby` (380 m² at -410, 262).
+**Ground.** `rain`: 43,746 m², 35 % ever seen, 20 % in one game in twenty. `queue`: 49,571 m², 49 % ever seen, 36 % in one game in twenty. `tower`: 201 m², 100 % ever seen, 100 % in one game in twenty. `out`: 21,400 m², 44 % ever seen, 30 % in one game in twenty. `counted`: 380 m², 0 % ever seen, 0 % in one game in twenty. Nobody goes to `lobby` (380 m² at -410, 262).
 
 **Never used**, of 57 things: things to take: `repair at -576, -38`; things to work: `tally`, `waiter`, `attendant`, `pan`, `kettle`, `fuse`, `sign`, `stopsign`, `first`; cars: `second`; beats: `out/van`, `out/relief`.
 
