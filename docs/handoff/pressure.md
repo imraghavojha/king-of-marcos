@@ -3,8 +3,8 @@
 The older handover of the Soldiers is on `cloud/soldiers` (`docs/handoff/soldiers.md`). This branch has one order only: the balance step.
 
 ## Where it stands
-- a06459f2, the balance step, is counted: with four 1.09 to 1.21 downs in ten minutes, alone 1.45 to 1.25. Hardly more than chance. Unchanged since.
-- fc899829, mission 9's loop of deaths, is repaired: one commit directly on cloud/next d2286da2. This branch has merged it, and cloud/next with it.
+- a06459f2, the balance step, is counted on all 16 missions: with four 0.99 to 1.06 downs in ten minutes, alone 1.30 to 1.19. Not more than chance. No big moment newly fails; 11 gave no summary. Unchanged since.
+- fc899829, mission 9's loop of deaths, is repaired and on cloud/next since cd59b2e24. This branch has merged cloud/next d2286da2 for it.
 - Why four players notice so little, and the proposal: `docs/handoff/pressure/four-players.md`. `STATUS.md` has everything for the others.
 
 ## Next
@@ -29,7 +29,7 @@ The older handover of the Soldiers is on `cloud/soldiers` (`docs/handoff/soldier
 ## Tools (copy into `tools/lab/`)
 - `docs/handoff/pressure/zz-press.ts play <mission> <crew> <seed>`, output to a file; `press-table.py '<files>'` makes the table.
 - `docs/handoff/pressure/zz-dbg.ts <mission> <crew> <minutes>`: why nobody was sent, and what became of those who were.
-- `docs/handoff/pressure/zz-four.ts <checkout> <mission> <crew> <seed>`: follows every man who is called out; tables with `four-table.py` and `four-way.py`.
+- `docs/handoff/pressure/zz-four.ts <checkout> <mission> <crew> <seed>`: follows every man who is called out; tables with `four-table.py` and `four-way.py`. `zz-eight.ts <checkout> <seed>`: mission 8, who wounds whom in each act.
 
 ## Not proven
 - Any effect over more than one game for each cell. Mission 13 with four and mission 9 alone went over the goal in that one game.

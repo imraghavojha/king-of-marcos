@@ -1,14 +1,8 @@
 state: ready
-step: both orders are done. 1: the loop of deaths in mission 9 is repaired, **fc899829**. 2: why the step does almost nothing with four players, one page with one proposal: `docs/handoff/pressure/four-players.md`. The balance step itself is unchanged and waits for the lead
+step: the page of order 2 is complete, with all 16 missions and why mission 8 became easier: `docs/handoff/pressure/four-players.md`. Nothing is built. The balance step a06459f2 is unchanged; the lead decides after reading the page
 
-## Take over first: fc899829, mission 9, by itself
-Directly on cloud/next d2286da2, without the balance step. Files: `content/missions/09-top-down/lean.ts`, `tests/missions/top-down.test.ts`.
-- **What killed him:** no soldier. Half the tower has gone, he hangs from the torn edge, and in that moment the act ended and every edge was shut. He was pressed out to the face of the floor, exactly over the line where the floor panels of all storeys meet, and fell 26 m to the street. Whoever hangs on the middle five metres of that edge meets this, with or without the balance step; further along he lands on six, hurt.
-- **Why again and again:** the next act saves only when somebody stands on firm ground. He was falling already, so the restart took the save from 12 s earlier, in the act before. The lab's player then does exactly the same again; a person could get away.
-- **Now:** the act ends when the last one is up, by himself, by the guard's hand or by the collar, 5 s later at most.
-- **Proof:** new test with one and with four players on the edge, both fail without the change. The same game (09 alone, seed 3, on a06459f2 with the repair): finished after 10:31, no down, no restart. All nine test files of mission 9 (101 passed, 0 failed), `tests/sim` 883 passed, 0 failed (merged state), types clean. Not run: `tests/missions` of the other missions.
-- **Other missions:** the restart rule is general, but it needs a death that repeats itself. In the counted games (05 to 08 as far as they were there) no other game does: the most is 4 restarts, 12 alone, and it was finished. I read every place where a mission shuts an edge: only mission 9 did it over a drop. Not tried out in play.
-- This branch now holds cloud/next d2286da2, because the repair was ordered on top of it. The count goes by commit and is not touched.
+## Done
+**fc899829**, mission 9's loop of deaths: on cloud/next since cd59b2e24, 101 of 101 there. This branch holds cloud/next d2286da2, because the repair was ordered on top of it.
 
 ## The balance step, waits for the lead
 **a06459f2**, one commit, goes in by itself on 0a474031. **Counted: does almost nothing with four, see the page.**
