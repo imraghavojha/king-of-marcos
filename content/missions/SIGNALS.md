@@ -306,6 +306,11 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | moths/turn | He stops and turns round. They stop. |
 | moths/down | He has put it down, and they sit round it. |
 | soap/told | He on the kerb, who cannot open his eyes, answers for everybody. For 5 s the riders believe him. |
+| hide/down | One of them gets down. His horse stands in front of the roof. |
+| horse/blows | The horse smells somebody and blows. For 3 s nobody hears a step. |
+| hide/hears | A step in the quiet. He stops and holds the light that way. |
+| hide/spared | He would have found somebody, but the horse shies, and he looks round at it. Once. |
+| hide/round | He turns round at the end and comes back down the other side. |
 | light/taken | They lift the sign off the car and ride away with it, lit. |
 | light/dead | Nobody has carried the sign off. It goes out by itself on the empty car, for good. |
 | home/past | They are gone. |

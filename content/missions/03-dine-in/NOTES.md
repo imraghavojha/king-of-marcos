@@ -35,7 +35,7 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 | `lane` | past them while they search the wrong house, then the van that will not start | 1:00 to 2:05 |
 | `ride` | driving: the light draws them off her, and two of them ride beside the window | 0:45 to 1:25 |
 | `wash` | nobody sees anybody, and then out of the car | 0:17, in the seat 0:36 |
-| `hide` | two riders come back for the lamp. Low and still under the roof | 0:30 to 0:45 |
+| `hide` | two riders come back for the lamp, and one of them gets down to look | 0:25 to 0:50 |
 | `home` | hoping, "Is it morning?", the net | 0:30 to 1:20 |
 
 **One thought holds the second half together: they follow the light.** The Quartermaster's king wants the violet sign. When it lies in the soup, the only violet thing left is the box on the roof of the delivery car. So she can get away if somebody drives that box in the other direction.
@@ -79,7 +79,9 @@ His light reaches 3.6 m. In it one does what the others do: sits, or is low and 
 
 **The car wash** is still running. The belt has the car, the brushes close, foam, no sight. Men feel their way along the car. Speaking softly means: no shots, no blows. The doors open after ten seconds, and the light goes on without anybody in it. Whoever stays in his seat is pulled out.
 
-**The end.** Two riders come back. One has a look round, one stays with the empty car. What they were after is the lamp: they take it off and ride away with it, and the camp goes after that. So it gets quiet, and somebody has promised to come. Two lights, side by side, as far apart as on a car. Then they are further apart.
+**The end.** Two riders come back. One rides to the empty car. The other stops in front of the roof, because somebody under there has said something, and gets down. What they were after is the lamp: they take it off and ride away with it, and the camp goes after that. So it gets quiet, and somebody has promised to come. Two lights, side by side, as far apart as on a car. Then they are further apart.
+
+**The one who gets down.** He walks up one side of the place where the car stood, round its end and back down the other side, with the lantern by his knee. His horse stays where he left it. It smells that somebody is there and blows, for 3 s, again and again, and always when he turns round at the end. While it blows nobody hears a step: that is the time to get to the other side, and the marker shows where that is. In the quiet he hears a step within 7 m, stops and holds the light that way for 2 s. After the second and the third he walks to where it came from. The fourth time he knows. The light reaches 3.3 m, and somebody who is low and does not move is part of the dark in it, unless he lies right in front of the boots. The first time he finds somebody the horse shies in the same moment and he looks round at it for 3.6 s, and then goes on past and does not look again until they are behind him. That happens once, so whoever only stands there gets through as well. The second time he shouts, and he alone comes. Then he gets back up, and they take the lamp. Whoever shoots has a fight with one of them, and the other one still wants the lamp. Nobody else can get onto the horse.
 
 What was changed against the assignment, and why: the chase is not only about getting away but about being followed, because a chase that one wins by losing them would have hurt her. The sign goes out half way, so that the kind of play changes once inside the drive. They leave the car in the foam, because otherwise the wash is only a tunnel.
 

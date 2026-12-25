@@ -1,3 +1,4 @@
+import { UNITS } from '../../src/shared/constants.ts';
 import { later } from '../sim/clock.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -19,7 +20,7 @@ import { BOWLS, bowl, goes, served, type Bowl } from '../../content/missions/03-
 import { asked, KNOWS, POST, warmProps } from '../../content/missions/03-dine-in/fires.ts';
 import { BOILS } from '../../content/missions/03-dine-in/chores.ts';
 import { PUSH } from '../../content/missions/03-dine-in/boy.ts';
-import { along, BELT, heading } from '../../content/missions/03-dine-in/ride.ts';
+import { waiting, along, BELT, heading } from '../../content/missions/03-dine-in/ride.ts';
 import { how, over, plan, spoons, credit } from '../../content/missions/03-dine-in/table.ts';
 import { needs } from '../../content/missions/03-dine-in/voice.ts';
 
@@ -1217,7 +1218,7 @@ test('home: whoever walks up to the empty car afterwards is not sitting in it ag
   assert.ok(apart(rest, car(g).position) < 0.1, 'and the car stays where it is');
 });
 test('home: low under the roof nobody finds them, in the open one of them comes, and either way the lamp is gone', () => {
-  for (const [spot, buttons] of [[bay(0.5, 2.6), Button.crouch], [bay(16), 0]] as const) {
+  for (const [spot, buttons] of [[waiting, Button.crouch], [bay(16), 0]] as const) {
     const { g } = washing(), seen = buttons === 0, a = g.s.army;
     stay(g, BELT.idea + 1.2);
     for (let t = 0; t < 50 && ctx(g).id === 'wash'; t++) stay(g, 1, [], Button.crouch | Button.use, () => (g.s.players[0].health = 100));
@@ -1225,7 +1226,7 @@ test('home: low under the roof nobody finds them, in the open one of them comes,
     let foes = 0;
     const events: SimEvent[] = [];
     for (let t = 0; t < 80 && ctx(g).id === 'hide'; t++) {
-      events.push(...stay(g, 1, [spot], buttons, () => (g.s.players[0].health = 100)));
+      events.push(...stay(g, 1, [typeof spot === 'function' ? spot(ctx(g)) : spot], buttons, () => (g.s.players[0].health = 100)));
       const found = [...a.view.pose!].map((p, i) => i).filter((i) => i < a.view.count && a.groups[a.group[i]] === 'found' && a.hp[i] > 0);
       foes = Math.max(foes, found.length);
       if (t > 20) for (const i of found) a.hp[i] = 0;
@@ -1237,12 +1238,13 @@ test('home: low under the roof nobody finds them, in the open one of them comes,
   }
 });
 /** Low under the roof until they have ridden off with the lamp. */
-function waited(spot = bay(0.5, 2.6), buttons: number = Button.crouch) {
+/** Low, and out of the way of the one on foot: where the marker is. */
+function waited(spot: Vec3 | ((c: ReturnType<typeof ctx>) => Vec3) = waiting, buttons: number = Button.crouch) {
   const { g } = washing(), alive = () => (g.s.players[0].health = 100);
   stay(g, BELT.idea + 1.2);
   for (let t = 0; t < 50 && ctx(g).id === 'wash'; t++) stay(g, 1, [], Button.crouch | Button.use, alive);
   const events: SimEvent[] = [];
-  for (let t = 0; t < 80 && ctx(g).id === 'hide'; t++) events.push(...stay(g, 1, [spot], buttons, alive));
+  for (let t = 0; t < 160 && ctx(g).id === 'hide'; t++) events.push(...stay(g, 0.5, [typeof spot === 'function' ? spot(ctx(g)) : spot], buttons, alive));
   return { g, events };
 }
 const slots = (g: Game, name: string) => { const a = g.s.army, out: number[] = []; for (let i = 0; i < a.view.count; i++) if (a.groups[a.group[i]] === name && a.hp[i] > 0) out.push(i); return out; };
@@ -1254,6 +1256,57 @@ test('hide: he with the soap answers for them once, and then two lights come', (
   const end = stay(g, 60, [bay(1)], 0, () => (g.s.players[0].health = 100));
   for (const x of [lines.promised, lines.hers, lines.morning, lines.noHer]) assert.ok(line(end, x), JSON.stringify(x));
   assert.ok(said(end, 'film/caught') && said(end, 'complete') && !line(end, lines.quiet));
+});
+test('hide: one of them gets down, his boots go past the gap, and nobody hears a step while the horse makes a noise', () => {
+  // Low, and on the other side as soon as he turns round: nobody has been there, and nobody has fired a shot.
+  const { g, events } = waited(), n = g.s.counters, list = phases(events);
+  for (const [a, b] of [['home/search', 'soap/told'], ['soap/told', 'hide/down'], ['hide/down', 'horse/blows'], ['horse/blows', 'hide/round'], ['hide/round', 'light/taken'], ['light/taken', 'home/past']]) assert.ok(list.includes(a) && list.indexOf(a) < list.indexOf(b), `${a} before ${b}: ${list.join(' ')}`);
+  assert.ok(!list.includes('home/seen') && !list.includes('hide/spared'), list.join(' '));
+  const long = (n['hide/over'] - n['hide/at']) / 30;
+  assert.ok(long > 26 && long < 46, 'seconds: ' + long);
+  assert.ok(!g.s.vehicles.some((v) => v.tag === 'mare' && v.position[1] > -100), 'he has taken her with him');
+  // Whoever lies right in his way has the horse on his side, and he goes past.
+  const inWay = phases(waited(bay(1, 2.3)).events);
+  assert.ok(inWay.includes('hide/spared') && !inWay.includes('home/seen') && inWay.includes('light/taken'), inWay.join(' '));
+  // But only once. Whoever is in his way on the way back as well is found.
+  const twice = phases(waited((c) => bay(1, (c.counters['hide/leg'] ?? 0) >= 2 ? 2.3 : -2.3)).events);
+  assert.ok(twice.includes('hide/spared') && twice.indexOf('hide/spared') < twice.indexOf('home/seen'), twice.join(' '));
+});
+test('hide: a step in the quiet makes him stop, the same step under the noise of the horse does not', () => {
+  const step = (loud: boolean) => {
+    const { g } = washing(), alive = () => (g.s.players[0].health = 100), n = g.s.counters;
+    stay(g, BELT.idea + 1.2);
+    for (let t = 0; t < 50 && ctx(g).id === 'wash'; t++) stay(g, 1, [], Button.crouch | Button.use, alive);
+    const quiet = () => { const t = (g.s.time - (n['horse/blows'] ?? Infinity)) / 30; return loud ? t > 0.1 && t < 0.6 : t > 3.6 && t < 5; };
+    for (let t = 0; t < 60 * 30 && !(n['hide/down'] !== undefined && quiet()); t++) stay(g, 1 / 30, [bay(1, 4)], Button.crouch, alive);
+    const had = n['hide/hears'];
+    // `stay` puts him somewhere. A step is something he has to take himself.
+    const events: SimEvent[] = [], p = g.s.players[0], to = bay(6, 4), yaw = Math.atan2(p.position[0] - to[0], p.position[2] - to[2]);
+    for (let k = 0; k < 27; k++) { alive(); g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw, pitch: 0, buttons: 0, weaponSlot: 0 }); events.push(...g.tick().events); }
+    return { heard: said(events, 'hide/hears') && had === undefined };
+  };
+  assert.ok(step(false).heard);
+  assert.ok(!step(true).heard);
+});
+test('hide: if the one on foot does not come back, the other takes the lamp all the same', () => {
+  const { g } = washing(), alive = () => (g.s.players[0].health = 100), n = g.s.counters;
+  stay(g, BELT.idea + 1.2);
+  for (let t = 0; t < 50 && ctx(g).id === 'wash'; t++) stay(g, 1, [], Button.crouch | Button.use, alive);
+  for (let t = 0; t < 60 && n['hide/down'] === undefined; t++) stay(g, 0.5, [bay(1, 2.4)], Button.crouch, alive);
+  // Nobody rides off on his horse.
+  const mare = car(g, 'mare'), p = g.s.players[0];
+  mare.occupants.push(p.id);
+  p.vehicle = mare.id;
+  stay(g, 0.2);
+  assert.equal(p.vehicle, null);
+  for (const i of slots(g, 'search')) if (UNITS[g.s.army.view.unit[i]] === 'sergeant') g.s.army.hp[i] = 0;
+  const events: SimEvent[] = [];
+  for (let t = 0; t < 120 && ctx(g).id === 'hide'; t++) events.push(...stay(g, 0.5, [bay(1, 2.4)], Button.crouch, alive));
+  assert.ok(said(events, 'light/taken') && ctx(g).id === 'home' && (n['hide/over'] - n['hide/at']) / 30 < 60);
+  mare.occupants.push(p.id);
+  p.vehicle = mare.id;
+  stay(g, 0.2);
+  assert.equal(p.vehicle, null, 'not in the last act either');
 });
 test('hide: whoever stands in the open has a few seconds more, because of him, and not if he has been hurt', () => {
   const when = (hurt: boolean) => {

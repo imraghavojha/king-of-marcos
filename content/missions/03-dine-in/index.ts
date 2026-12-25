@@ -7,7 +7,7 @@ import { lampProp, moths, mothSpawns } from './moths.ts';
 import { apart, fooled, loud, unseen } from './lane.ts';
 import { have, keys, keysDone, keysProp, wanted } from './keys.ts';
 import { atBolt, stores } from './boss.ts';
-import { atWash, base, boarded, dark, from, heading, hide, hopeful, lull, lit, locked, plugProp, ride, rideOver, waiting, washOver } from './ride.ts';
+import { atWash, base, boarded, dark, from, heading, hide, hopeful, lull, lit, locked, mare, plugProp, ride, rideOver, waiting, washOver } from './ride.ts';
 import { boy, boyDone, ours, push, pushing, pushProp } from './boy.ts';
 import { bowlProps, cleared, grief, kitchen, served, servedAll, where } from './kitchen.ts';
 import { handles, kindness, life, peopled } from './life.ts';
@@ -363,7 +363,7 @@ export default {
       beacon: waiting,
       quiet: true,
       arrive: [{ director: false }, cue('camp/silence')],
-      beats: [alive('van', van), { id: 'melt', when: (c) => (c.elapsed > 0.05 ? (melt(c), true) : false), actions: [] }, alive('hide', hide), alive('soaped', soaped), alive('scatter', scatter), alive('now', now)],
+      beats: [alive('van', van), { id: 'melt', when: (c) => (c.elapsed > 0.05 ? (melt(c), true) : false), actions: [] }, alive('hide', hide), alive('mare', mare), alive('soaped', soaped), alive('scatter', scatter), alive('now', now)],
       done: (c) => c.id === 'hide' && (!atWash(c) || since(c, 'hide/over') > 1),
     },
     {
@@ -388,6 +388,7 @@ export default {
         { id: 'said', when: (c) => c.elapsed > 9 + lull(c) && (c.act(c.counters.beaten !== undefined ? lines.truceSat : lines.truce), true), actions: [] },
         { id: 'nearer', when: (c) => c.elapsed > 15 + lull(c) && c.counters.caught === undefined && (c.act({ send: ['netter', 'manAtArms', 'netter'], from: from(c).more[0], group: 'nets2', contingent: 'redBoar' }), true), actions: [] },
         { id: 'close', when: (c) => c.elapsed > 24 + lull(c) && c.counters.caught === undefined && (c.act({ send: ['netter', 'netter', 'netter'], from: from(c).more[1], group: 'nets2', contingent: 'redBoar' }), true), actions: [{ group: 'ring', pose: 'join' }] },
+        alive('mare', mare),
         alive('soaped', soaped),
         alive('scatter', scatter),
         alive('now', now),
