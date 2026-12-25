@@ -23,7 +23,7 @@ Placed cars and a driver: 1 (18 cars), 2 (8), 3 (3), 4 (pickup, two golf carts),
 - A car with nobody in it on a slope stands, and one that is pushed there comes to a stand (`mended.test.ts`).
 ## Tested
 - Types clean. The 42 test files that touch vehicles: 419 of 419 (262bd9d6).
-- Mission tests on f2da1be1, Friday's state, all green: quiet-hours 16, strip 13, toll-road 110, dine-in 105, life-01 17, idle-04 3, life-04 44, road-04 39, water 49, water-life 22, command 44, last-mile 35, wagons-11 24, life-11 21, home-13 5, turn-13 25, life-13 30, gym 27, west 26, top-down 33; top-down-way running.
+- Mission tests on f2da1be1, Friday's state, all 21 files green: quiet-hours 16, strip 13, toll-road 110, dine-in 105, life-01 17, idle-04 3, life-04 44, road-04 39, water 49, water-life 22, command 44, last-mile 35, wagons-11 24, life-11 21, home-13 5, turn-13 25, life-13 30, gym 27, west 26, top-down 33, top-down-way 33.
 - The same on 45aec012 (contact, brakes, both patches): running, result follows here.
 - Mission 1, act drive, four of the lab, seeds 2 and 3, contact and brakes and both patches in: 90 s, as on cloud/next; the pickup ends with 140 and 167 health, there with 111 and 194.
 - Mission 1, act drive, four of the lab, seeds 2 and 3: 90 s before; 90 s with f2da1be1 and the patch; **180 s and more with f2da1be1 without the patch**, because the lab's drivers follow the marker into the burning bus, get out and walk. Beside it are ten metres of lawn on either side.
