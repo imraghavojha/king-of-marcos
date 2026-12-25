@@ -56,6 +56,15 @@ test('squeezed in beside the lockers one is still in the cell, and is sent to it
   run(0.2, bowl(65, 8, 0.2));
   assert.ok(to()[2] > 40, 'and outside its wall to the tunnel');
 });
+test('out by the back door of a cell, the marker leads round behind the cells and does not jump to and fro', { skip: !installed }, () => {
+  const { g, run } = game(), to = () => local(g.s.objective!.target!), near = (x: number, z: number) => assert.ok(Math.hypot(to()[0] - x, to()[2] - z) < 0.5, `${to().map((v) => v.toFixed(1))}, not ${x}, ${z}`);
+  // Behind the wall of the cell at z 9 it changed with every step between its front door and the tunnel, 32 m apart.
+  for (const z of [6.8, 8.5, 9.05, 9.6, 14, 25, 37]) { run(0.2, bowl(70.2, z, 0.2)); near(70.7, 39.5); }
+  run(0.2, bowl(70.7, 39.3, 0.2)); near(66, 41.5);
+  run(0.2, bowl(66, 41.3, 0.2)); near(57.8, 41.5);
+  run(0.2, bowl(57.8, 42.2, 0.2)); assert.ok(to()[0] < 51, 'and then into the tunnel');
+});
+
 test('hands are tied, and nobody has to do anything about it', { skip: !installed }, () => {
   const { g, said, run } = game();
   assert.ok(g.s.players[0].unarmed && g.s.weaponsLowered);

@@ -44,6 +44,9 @@ function way(ctx: MissionContext): Vec3 {
   if (!p) return light;
   const [x, y, z] = local(p.position);
   if (y > 3 || x < 51 || outside(p.position)) return light;
+  // Out by the back door of a cell one stands behind the cells. From there round their north end: straight on is a wall, and the marker once jumped to and fro there.
+  if (x > 69.6) return z < 38 ? bowl(70.7, 39.5, 0.2) : bowl(66, 41.5, 0.2);
+  if (x > 60 && z > 38) return bowl(57.8, 41.5, 0.2);
   // While it is shut it is the door itself: somebody who shakes it three times is let out sooner.
   // The walls are at z 9 and 19. Beside the lockers one can stand right against the first.
   if (x > 61 && z > 9 && z < 19) return bowl(ctx.counters.gate === undefined ? 62 : 59.2, 13.1, 0.3);
