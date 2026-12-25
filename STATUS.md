@@ -1,1 +1,1 @@
-state: working | pushes-3, 30 of 72 games; part 1 (16-first-day, 4 players) holds the bar
+state: working | pushes-3, 48 of 72 games; both 16-first-day parts hold the bar
