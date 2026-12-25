@@ -31,4 +31,3 @@ Moments (the counter gives no game clock, only the step; in sight = share of the
 - 1, front, seed 3, goes down: after the fall in "corner", 45% of 9.9 s
 - 1, wing, seed 1, plays along: 50% of 8.7 s; stays behind: 47% of 8.7 s
 - 1, wing, seed 3, runs back: 44% of 8.7 s; shoots elsewhere: 40% of 8.7 s
-- 1, wing, seed 2, shoots elsewhere: refused to look (0%)
