@@ -6,6 +6,7 @@ import { cars, STANDS } from '../shared/solid.ts';
 import { contactPlayer } from './body.ts';
 import { hurt } from './combat.ts';
 import { helpless, took } from './control.ts';
+import { pushed } from './pressure.ts';
 import { behindBy } from './space.ts';
 import { counter } from './state.ts';
 
@@ -168,6 +169,7 @@ function hit(g: Game, v: VehicleState, p: PlayerState, blow: number, to: Vec3, o
     kit.reload = kit.stage = 0;
     took(g, p);
   }
+  pushed(g, p);
   contactPlayer(g, p, { what: down ? 'fall' : 'stagger', part: 'torso', cause: 'vehicle', at, push, ticks: down ? LIES : 11, metres: Math.hypot(push[0], push[2]) * (down ? 0.4 : 0.1) });
   s.counters[`brush/${p.id}`] = s.time;
   const amount = Math.min(p.health - 1, down ? Math.min(20, 10 + (blow - DOWN)) : 5);

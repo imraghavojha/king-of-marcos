@@ -1,0 +1,205 @@
+diff --git a/src/client/characters/army/land.ts b/src/client/characters/army/land.ts
+index 0259c2f..c24c3d1 100644
+--- a/src/client/characters/army/land.ts
++++ b/src/client/characters/army/land.ts
+@@ -1,7 +1,7 @@
+ import type { Vector3 } from 'three/webgpu';
+ import type { ClientContext } from '../../core/context.ts';
+ import { isFlat } from '../../../shared/city.ts';
+-import { panelCovers } from '../../../shared/city-load.ts';
++import { faceCovers } from '../../../shared/city-load.ts';
+ export type FallSound = 'helmet' | 'shield' | 'weapon' | 'splash' | 'body';
+ type Listener = (sound: FallSound, x: number, y: number, z: number, speed: number) => void;
+ const listeners = new WeakMap<ClientContext, Set<Listener>>();
+@@ -38,7 +38,7 @@ export function panelContact(ctx: ClientContext, p: Vector3, prev: Vector3, r: n
+     const a = b.half[0] + r - Math.abs(u),
+       d = b.half[1] + r - Math.abs(v),
+       f = b.half[2] + r - Math.abs(h);
+-    if (a <= 0 || d <= 0 || f <= 0 || ((b.opening || b.outline) && !panelCovers(b, u, v))) continue;
++    if (a <= 0 || d <= 0 || f <= 0 || ((b.opening || b.outline) && !faceCovers(b, u, v))) continue;
+     let nx = 0,
+       ny = 0,
+       nz = 0,
+diff --git a/src/shared/city-load.ts b/src/shared/city-load.ts
+index b9f5d3f..7953a96 100644
+--- a/src/shared/city-load.ts
++++ b/src/shared/city-load.ts
+@@ -135,6 +135,17 @@ export function panelCovers(panel: Panel, a: number, b: number): boolean {
+   return true;
+ }
+ 
++const keep = (value: number, most: number) => Math.max(-most, Math.min(most, value));
++/** The same for a point that has already been found on the panel. A hit on its thin end lies exactly at half its size, where the last
++ * decimal would decide, and a ray would go on through the whole wall. So the point is first brought back onto the panel. */
++export function faceCovers(panel: Panel, a: number, b: number): boolean {
++  return panelCovers(panel, keep(a, panel.half[0]), keep(b, panel.half[isFlat(panel.kind) ? 2 : 1]));
++}
++/** And for somebody above or below a flat panel. The seam between two belongs to both of them, or he would find neither. */
++export function overPanel(panel: Panel, a: number, b: number): boolean {
++  return Math.abs(a) <= panel.half[0] + 0.01 && Math.abs(b) <= panel.half[2] + 0.01 && faceCovers(panel, a, b);
++}
++
+ /**
+  * Distance along a unit ray to a panel, or -1. Respects openings and outlines on the two broad faces and ignores
+  * the thin edges, which neighbouring panels cover. Writes the world normal into `normal` when given.
+diff --git a/src/sim/floors.ts b/src/sim/floors.ts
+index 92da69d..76f82fe 100644
+--- a/src/sim/floors.ts
++++ b/src/sim/floors.ts
+@@ -1,5 +1,5 @@
+ import type { World } from './world.ts';
+-import { panelCovers } from '../shared/city-load.ts';
++import { overPanel } from '../shared/city-load.ts';
+ import { isFlat } from '../shared/city.ts';
+ 
+ /** Numbers for each box in World.bounds. */
+@@ -70,7 +70,7 @@ export class Columns {
+       const t = cp > 0.1 ? (h[1] - depth * sp) / cp : h[1];
+       const top = p.center[1] + t;
+       if (flat && cp > 0.1) {
+-        if (!panelCovers(p, side, depth * cp - t * sp)) continue;
++        if (!overPanel(p, side, depth * cp - t * sp)) continue;
+         // Short flights leave fewer than four samples between landings.
+         // On longer runs cardinal links keep actors away from the inside rail.
+         if (p.kind === 'stair' && h[2] < 2) this.ramp[k] = 1;
+diff --git a/src/sim/world.ts b/src/sim/world.ts
+index 0fb62ab..481ae97 100644
+--- a/src/sim/world.ts
++++ b/src/sim/world.ts
+@@ -7,7 +7,7 @@ import { vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
+ import { onDeck } from './water.ts';
+ import { Columns, STRIDE } from './floors.ts';
+ import type { CompiledBuilding, Panel } from '../shared/city.ts';
+-import { panelCovers } from '../shared/city-load.ts';
++import { faceCovers, overPanel } from '../shared/city-load.ts';
+ import { isFlat } from '../shared/city.ts';
+ import type { HeightField } from '../shared/height.ts';
+ import type { MovementWorld } from '../shared/movement.ts';
+@@ -450,7 +450,7 @@ export class World implements MovementWorld {
+         dz = z - p.center[2],
+         v = dx * s + dz * c,
+         dy = (p.half[1] - v * sp) / cp;
+-      if (Math.abs(y - p.center[1] - dy) < 0.75 && panelCovers(p, dx * c - dz * s, v * cp - dy * sp)) return true;
++      if (Math.abs(y - p.center[1] - dy) < 0.75 && overPanel(p, dx * c - dz * s, v * cp - dy * sp)) return true;
+     }
+     return false;
+   }
+@@ -498,7 +498,7 @@ export class World implements MovementWorld {
+       if (Math.abs(dx * c - dz * s) > p.half[0] + 0.01 || cp < 0.1) continue;
+       const dy = (p.half[1] - v * sp) / cp;
+       if (Math.abs(v * cp - dy * sp) > p.half[2] + 0.02) continue;
+-      if (isFlat(p.kind) && !panelCovers(p, dx * c - dz * s, v * cp - dy * sp)) continue;
++      if (isFlat(p.kind) && !faceCovers(p, dx * c - dz * s, v * cp - dy * sp)) continue;
+       const top = p.center[1] + dy;
+       if (top <= maxY && top > best) best = top;
+       if (top <= maxY && (p.kind === 'floor' || p.kind === 'stair')) interior = Math.max(interior, top);
+@@ -540,7 +540,7 @@ export class World implements MovementWorld {
+       // adjacent return flight to the capsule radius pins actors at landings.
+       if (isFlat(p.kind) && cp > 0.1) {
+         const top = (p.half[1] - v * sp) / cp;
+-        if (!panelCovers(p, dx * c - dz * s, v * cp - top * sp)) continue;
++        if (!overPanel(p, dx * c - dz * s, v * cp - top * sp)) continue;
+         if (p.center[1] + top > y + 0.39 && p.center[1] + top - (2 * p.half[1]) / cp < y + h - 0.025) {
+           this.stopped = i;
+           return true;
+@@ -563,7 +563,7 @@ export class World implements MovementWorld {
+         y + h - p.center[1] <= p.opening[3]
+       )
+         continue;
+-      if (p.outline && !panelCovers(p, side, isFlat(p.kind) ? v * cp - dy * sp : dy)) continue;
++      if (p.outline && !faceCovers(p, side, isFlat(p.kind) ? v * cp - dy * sp : dy)) continue;
+       if (cp > 0.1 && p.center[1] + (p.half[1] - v * sp) / cp <= y + 0.39) continue;
+       this.stopped = i;
+       return true;
+@@ -649,7 +649,7 @@ export class World implements MovementWorld {
+           const side = (a + dx * near) * c - (f + dz * near) * s;
+           const h = b + dy * near,
+             depth = v + w * near;
+-          if (!panelCovers(p, side, isFlat(p.kind) ? depth * cp - h * sp : h * cp + depth * sp)) continue;
++          if (!faceCovers(p, side, isFlat(p.kind) ? depth * cp - h * sp : h * cp + depth * sp)) continue;
+         }
+         hit = i;
+         this.distance = near;
+@@ -705,7 +705,7 @@ export class World implements MovementWorld {
+         v = dx * s + dz * c;
+       const dy = (p.half[1] - v * sp) / cp,
+         top = p.center[1] + dy;
+-      if (top > y + 0.25 && top < from && panelCovers(p, dx * c - dz * s, v * cp - dy * sp)) return true;
++      if (top > y + 0.25 && top < from && overPanel(p, dx * c - dz * s, v * cp - dy * sp)) return true;
+     }
+     return false;
+   }
+diff --git a/tests/sim/wall-ends.test.ts b/tests/sim/wall-ends.test.ts
+new file mode 100644
+index 0000000..d7f455e
+--- /dev/null
++++ b/tests/sim/wall-ends.test.ts
+@@ -0,0 +1,68 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import type { CompiledBuilding, Panel } from '../../src/shared/city.ts';
++import type { Vec3 } from '../../src/shared/types.ts';
++import { World } from '../../src/sim/world.ts';
++
++// A hit on the thin end of a panel lies exactly at half its size. The last decimal decided whether that still was on the panel, and a ray went on
++// through the whole wall: mission 1, about one in 500.
++function panel(more: Partial<Panel>): Panel {
++  return { kind: 'wall', surface: 'brick', build: 'brick', center: [0, 0, 0], half: [2, 1.5, 0.15], yaw: 0, pitch: 0, storey: 0, health: 100, mass: 100, need: 0, supports: [], outline: null, opening: null, ...more } as unknown as Panel;
++}
++const world = (...panels: Panel[]) => new World([{ id: 0, panels } as unknown as CompiledBuilding]);
++let state = 1;
++const random = () => ((state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296);
++const YAWS = [0, 0.3, 1.2345, Math.PI / 2, 2.6, -0.777];
++const at = (p: Panel, u: number, h: number, v: number): Vec3 => {
++  const c = Math.cos(p.yaw), s = Math.sin(p.yaw), cp = Math.cos(p.pitch), sp = Math.sin(p.pitch), y = h * cp - v * sp, d = h * sp + v * cp;
++  return [p.center[0] + u * c + d * s, p.center[1] + y, p.center[2] - u * s + d * c];
++};
++/** Rays from outside at points of one thin side: how many of them the panel stops, and at the right distance. */
++function shoot(make: (yaw: number, centre: Vec3) => Panel, axis: 0 | 1 | 2, count: number) {
++  let hits = 0;
++  for (let n = 0; n < count; n++) {
++    const p = make(YAWS[n % YAWS.length], [random() * 900 - 450, random() * 30 - 20, random() * 900 - 450]), w = world(p), side = random() < 0.5 ? -1 : 1;
++    const to: [number, number, number] = [0, 1, 2].map((k) => (k === axis ? side * p.half[k] : (random() * 1.9 - 0.95) * p.half[k] * (p.outline && k === 1 ? 0.55 : 1))) as Vec3;
++    // Steeply enough that it cannot leave through the broad side before it has begun.
++    const from = to.map((x, k) => (k === axis ? x + side * (1 + 6 * random()) : x + (random() - 0.5) * 0.1)) as Vec3;
++    const A = at(p, ...from), B = at(p, ...to), d = Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]);
++    const hit = w.ray(...A, (B[0] - A[0]) / d, (B[1] - A[1]) / d, (B[2] - A[2]) / d, d + 3);
++    if (hit === 0 && Math.abs(w.distance - d) < 1e-6) hits++;
++  }
++  return hits;
++}
++const DOOR = [-0.6, -1.5, 0.6, 0.7] as const, WINDOW = [-0.8, -0.4, 0.8, 0.9] as const;
++for (const [name, more] of [['with a door', { opening: DOOR }], ['with a window', { opening: WINDOW }], ['with a slanted top', { outline: [-2, -1.5, 2, -1.5, 2, 0.9, -2, 1.5] }]] as const)
++  test(`4,000 rays at the thin end of a wall ${name}: all of them hit`, () => {
++    assert.equal(shoot((yaw, center) => panel({ ...(more as unknown as Partial<Panel>), yaw, center }), 0, 4000), 4000);
++  });
++test('4,000 rays at the edges of a flat one with a hole in it: all of them hit', () => {
++  const flat = (yaw: number, center: Vec3) => panel({ kind: 'floor', half: [2, 0.15, 1.5], opening: [-0.6, -0.5, 0.6, 0.5], yaw, center });
++  assert.equal(shoot(flat, 0, 2000) + shoot(flat, 2, 2000), 4000);
++});
++test('through the door and the window one still sees, and nothing else has grown', () => {
++  for (const [hole, h] of [[DOOR, -0.5], [WINDOW, 0.2]] as const) for (const yaw of YAWS) {
++    const p = panel({ opening: [...hole], yaw }), w = world(p), ray = (u: number) => { const a = at(p, u, h, 3), b = at(p, u, h, -3); return w.ray(...a, (b[0] - a[0]) / 6, 0, (b[2] - a[2]) / 6, 6); };
++    assert.equal(ray(0.3), -1);
++    assert.equal(ray(1.5), 0);
++    assert.equal(ray(2.001), -1);
++  }
++});
++test('exactly on the seam of two floors there is a floor, and beside them there is none', () => {
++  let holes = 0;
++  for (let n = 0; n < 2000; n++) {
++    const yaw = YAWS[n % YAWS.length], one = panel({ kind: 'floor', half: [2, 0.15, 1.5], center: [random() * 400, 3, random() * 400], yaw }), [x, , z] = at(one, 4, 0, 0), two = { ...one, center: [x, 3, z] as Vec3 }, w = world(one, two);
++    const v = random() * 2.8 - 1.4, [X, , Z] = at(one, 2, 0, v);
++    if (Math.abs(w.groundHeight(X, Z, 3.4) - 3.15) > 1e-6) holes++;
++    const [U, , V] = at(one, -2.03, 0, v);
++    assert.equal(w.groundHeight(U, V, 3.4), 0);
++  }
++  assert.equal(holes, 0);
++});
++test('nobody gets into the end of a wall with a slanted top', () => {
++  for (const yaw of YAWS) for (const side of [-1, 1]) {
++    const p = panel({ outline: [-2, -1.5, 2, -1.5, 2, 0.9, -2, 1.5], yaw }), w = world(p);
++    const [x, , z] = at(p, side * 2.2, 0, 0), [X, , Z] = at(p, side * 2.4, 0, 0);
++    assert.ok(w.blocked(x, -1.5, z, 0.3, 1.7) && !w.blocked(X, -1.5, Z, 0.3, 1.7));
++  }
++});
