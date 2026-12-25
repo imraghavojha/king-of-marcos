@@ -979,6 +979,9 @@ Small things that go on by themselves (`life.ts`, NOTES.md has the reasons). Eac
 | bread/have, bread/thrown | A crust breaks. It lands on stone and rolls. |
 | scent/eats | A dog that eats, and a man who pulls at the rope for nothing. |
 | scent/over | The chain goes away, or there is nobody left to hold it. |
+| siege/door | The ram has split a plank of the loading door. Somebody pushes through under the beams, one after the other. |
+| siege/stands | Hooks on a rail, and ropes that go tight. |
+| siege/behind | Steps and voices from where he came in himself. |
 | glow | The prisoners' phones, high in the west stand. |
 | dark/chain | Under the stand, unseen: the chain of a dog, every 1.4 s, coming nearer. |
 | dark/scrape | A shield dragged along the seats, every 1.1 s. |

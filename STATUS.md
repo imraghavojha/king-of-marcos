@@ -1,5 +1,5 @@
 state: working
-step: cloud/play-06, the gameplay pass on mission 6. The acts `out` and `dark` are done. Next the hold before the fall in `board`.
+step: cloud/play-06, the gameplay pass on mission 6. All three acts are done: `out`, `dark`, and the hold before the fall in `board`. Next the report on the mission, then mission 8.
 
 ## Missing in build, from my last work on mission 8
 `build` has it up to 84dcc149. Four commits after that are not in it, and are merged into this branch:
@@ -10,6 +10,28 @@ step: cloud/play-06, the gameplay pass on mission 6. The acts `out` and `dark` a
 The critic wants `swords` much shorter. That comes after mission 6, so there is no hurry with the first one.
 
 ## Take over
+**Gameplay pass, act `board`: the hold before the fall** (two commits: the act, and its staging in `06.ts`). Nothing in the big moment, and nothing in `fall.ts`, `board.ts`, `army.ts`, `06-fall.ts`.
+Files: `siege.ts` (new), `index.ts`, `NOTES.md`, `SIGNALS.md`, `tests/missions/home-court.test.ts`; second commit only `src/client/stage/missions/06.ts`.
+Why the danger did not arrive: the door gives after 110 s of ram, 40 to 55 s into the act. Whoever goes straight up stands at the brake after 32 to 45 s. And while somebody is up there, nobody was sent. Now they try three ways one after the other: a split plank, ropes over the stand, the door he used himself. Each heard 2.5 s before. No new spoken line.
+
+| the hold alone, from the start of `board` to the brake (begun at `ready`, the men at the table already beaten) | enemy near | attacks | health lost a minute | longest nothing | seconds |
+|---|---|---|---|---|---|
+| alone, before | 78 % | 1.0 % | 0 | 11 s | 50 |
+| alone, after | 91 % | 8.6 % | 20 | 7 s | 51 |
+| four, before | 62 % | 1.3 % | 3 | 9 s | 43 |
+| four, after | 76 % | 5.9 % | 5 | 3 s | 51 |
+
+| the whole act with the fall in it, in whole games | enemy near | attacks | health lost a minute | longest nothing | seconds |
+|---|---|---|---|---|---|
+| alone, before | 42 % | 0.4 % | 2 | 12 s | 101 |
+| alone, after | 53 % | 6.2 % | 16 | 14 s | 115 |
+| four, before | 31 % | 1.3 % | 9 | 1 s | 86 |
+| four, after | 37 % | 0.9 % | 1 | 6 s | 84 |
+
+All 12 whole games finish, 0 downs alone, one with four (none before). **Not reached:** with four the attacks: 5.9 % in the hold (8 wanted), and in whole games nothing is won for them but the nearness. They kill faster than the men arrive.
+The disobedient, alone, seeds 1 to 4, the men at the table beaten: runs past without a shot: up and through in 69 to 84 s (69 to 81 before). Stands still, and keeps running back: not finished in 4 minutes, the same before. Loaded straight into `board` there are nine unbeaten men at the table on top, and there the one who never shoots is through in about 70 s on two seeds, and needs more than 4 minutes on the other two.
+**Who sets which man:** mine are `siege0` to `siege3`, up to the brake. From the brake on all of it is Set pieces' (`flood*`, `pushers`, and `scatter()`, which sends mine away).
+
 **Gameplay pass, act `dark`: they have no light either** (two commits: the act, and its staging in `06.ts`).
 Files: `blind.ts` (new), `index.ts`, `small.ts`, `roof.ts`, `NOTES.md`, `SIGNALS.md`, `tests/missions/home-court.test.ts`; second commit only `src/client/stage/missions/06.ts`.
 Why the danger did not arrive: everybody came in at a door, with a torch, 40 m away and across the whole court, and was shot on the way. Whoever had barred the doors in `ready` met even fewer. Now three groups come through the hollow stand under him: a chain, a shield along the seats, a prayer, each heard for more than 8 s, then quiet for 1.4 s, then beside him. The last one jumps up about ten seconds before zero. The telephones (only for whoever took them back) light one corner for 7 s, and then they come at once. No new spoken line.
@@ -54,7 +76,7 @@ The disobedient, one game each: whoever shoots at once finishes in 90 s (146 bef
 And: `ready` is no longer 104 s for everybody. It ends 12 s after the last of the four things, or at 62 s for whoever does nothing, 13 s later for each thing done.
 
 ## Tested
-cloud/play-06 with `dark`: mission 6 tests 79 of 79 (4 new), the signals test, `tsc`. Not played by a person, not seen in a picture. `npm run lab` has not been run on it.
+cloud/play-06 with `out`, `dark` and `board`: mission 6 tests 81 of 81 (11 new), the signals test, `tsc`. Not played by a person, not seen in a picture. `npm run lab` has not been run on it.
 
 cloud/play-06 with `out`: mission 6 tests 75 of 75 (5 new), the signals test, `tsc`. Not played by a person, not seen in a picture.
 
@@ -62,11 +84,13 @@ cloud/play-06 with `out`: mission 6 tests 75 of 75 (5 new), the signals test, `t
 
 Mission 6 as it was, on 30f4a17d: 64 of 65 tests (the cameras of the film failed: the test was older than the scene, mended), 28 of 30 lab games finish, the stranger lost in 7 acts.
 ## Pictures, please
+- `board`: the loading door from the tunnel just after `siege/door` (the plank and the dust), and from the west steps down to the court at about 25 s.
 - `dark`: from the middle of the block (576, 91) down to its foot while a group comes up, with and without the telephones held up (`glow/up`, 7 s).
 - `out`: from the gate (600, 102) down the lane to the dog at (613, 110); the two leaves of the pool open and shut; the loaf on the table.
 ## Needs from others
 - **Sound** (`src/client/audio`), and here the act hangs on it: `dark/chain` (every 1.4 s), `dark/scrape` (every 1.1 s), `dark/prayer` (every 2.2 s), all from under the stand and nearer each time, `dark/still` (all of it stops), `dark/up`, `glow/up`, `glow/down`. As long as they are missing nobody can hear them coming, and the act is unfair. The signals carry no place: the group is `night/dog`, `night/shield`, `night/prayer`, and with three or four `/two` behind it.
-- **Set pieces**: `night`, and the table `nights` with it, in `army.ts` are no longer used by anybody. I have not touched the file. In `sitDown` in `index.ts` I mark `scatter` as well: begun from a save, it took the first men of the dark away again in the first second. eade428d changes the same file, so look at that line when merging.
+- **Sound**, too: `siege/door` (wood that splits, somebody pushing through), `siege/stands` (hooks on a rail, ropes), `siege/behind` (steps and voices). One has to hear from where.
+- **Set pieces**: the half of `ram()` in `army.ts` that is for `board` is no longer used, only the noise in `ready` is. And `night`, and the table `nights` with it, in `army.ts` are no longer used by anybody. I have not touched the file. In `sitDown` in `index.ts` I mark `scatter` as well: begun from a save, it took the first men of the dark away again in the first second. eade428d changes the same file, so look at that line when merging.
 - **Whoever has src/sim (`population.ts:623`)**: a patrol wakes when the floor under its next step is more than 1.5 m lower. The floor of the lane in mission 6 has a crack 1 mm wide at x 615.0 to 615.5, z 98 to 111 (`groundHeight(615.4058, 109.0849, -35.51)` gives -38.95, 0.1 m beside it -36.11), and more of them between x 603 and 614, z 122 to 132. A patrol crossing there gets up for no reason. One look at a second point 5 cm further on would do. I have gone round it.
 - **Sound** (`src/client/audio`): `scent/lifts` (a chain that stops), `scent/hears` (one deep breath through the nose, then the chain pulls tight), `scent/gate` (sniffing), `scent/runs` (claws on tiles, coming nearer), `scent/claws` (scratching on wood), `scent/eats`, `leaf/shut`, `leaf/opens`. Without `scent/hears` one sees it before one hears it, and it should be the other way round.
 - **Set pieces (the act `board` of mission 6)**: `fall.ts`, `board.ts`, `army.ts`, the entry `board` in `index.ts`, and the board in `src/client/stage/missions/06.ts` are yours from now on. I have nothing unpushed in them, b3ec14cc is all of it. No fault to report yet: the lab has not played `board` since b3ec14cc.
