@@ -1,5 +1,5 @@
-state: handoff
-step: the stair after a restore is passable and looks as it is (below); nothing changed in the game, the testers' orders below stand
+state: working
+step: 13 `tower`, four, seed 8 on cloud/next 6130ad3ea: replay the counted game and see where the four are from 8:20 to 9:47
 
 ## Answer: 13 `tower`, two players, seed 5, 7:02 and 8:02 (thirteen-two.md)
 **The stair is whole after the restore, and the picture shows the same as the simulation. A person would get up there. Nothing changed for it.**
