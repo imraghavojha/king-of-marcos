@@ -46,7 +46,7 @@ export function dresses(c: C) {
     m['wears/' + who.id] = PARTS.indexOf(which) + 1;
     c.act({ signal: 'wears/' + which });
     if (first) { mark(c, 'cast/coats'); c.act({ signal: 'part/coats' }); }
-    c.act(say);
+    if (mark(c, 'said/' + which)) c.act(say);
   }
   // The others do not stand about: each of them takes what is left, and can change it like anybody else. So does somebody who joins late.
   if (costume(c)) for (const p of c.players) if (m['wears/' + p.id] === undefined) {
