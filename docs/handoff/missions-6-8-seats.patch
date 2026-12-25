@@ -1,0 +1,71 @@
+diff --git a/tools/city/heroes/stadium/kit.mjs b/tools/city/heroes/stadium/kit.mjs
+index fcc8b4a8..cdc1c542 100644
+--- a/tools/city/heroes/stadium/kit.mjs
++++ b/tools/city/heroes/stadium/kit.mjs
+@@ -182,8 +182,13 @@ export function bank(model,name,front,yaw,width,count,rise,depth,seat,support,op
+     }
+     const style=typeof seat==='function'?seat(i):seat;
+     const inset=u-.1;
+-    slab.face(style,p(-inset,y+.32,a+.07),p(-inset,y+.32,a+.47),p(inset,y+.32,a+.47),p(inset,y+.32,a+.07));
+-    slab.face(style,p(-inset,y+.32,a+.07),p(inset,y+.32,a+.07),p(inset,y+.24,a+.07),p(-inset,y+.24,a+.07));
++    // `used(row, seat)`: what years and an army have done to it. Nothing is added: a seat that is gone costs less than one that is there.
++    const count_=Math.floor(inset*2/.51),worn=opts.used&&style!==steel?range(count_).map(j=>opts.used(i,j)??{}):[];
++    const strips=worn.some(w=>w.gone)?worn.reduce((all,w,j)=>{const x=-inset+2*inset*j/count_,X=x+2*inset/count_,last=all.at(-1);if(!w.gone)last&&Math.abs(last[1]-x)<1e-6?last[1]=X:all.push([x,X]);return all},[]):[[-inset,inset]];
++    for(const [f,t] of strips){
++    slab.face(style,p(f,y+.32,a+.07),p(f,y+.32,a+.47),p(t,y+.32,a+.47),p(t,y+.32,a+.07));
++    slab.face(style,p(f,y+.32,a+.07),p(t,y+.32,a+.07),p(t,y+.24,a+.07),p(f,y+.24,a+.07));
++    }
+     if(i%5===0){
+       const row=String(i+1).padStart(2,'0');
+       const x=-inset+.19;
+@@ -203,10 +208,13 @@ export function bank(model,name,front,yaw,width,count,rise,depth,seat,support,op
+       const n=Math.floor(inset*2/.51),step=2*inset/n;
+       for(let j=0;j<n;j++){
+         const x=j*step-inset+.018,U=x+step-.036;
+-        const high=y+.79+(j%3)*.004;
+-        const q=[p(x+.043,high,a+.54),p(U-.043,high,a+.54),p(U,y+.34,a+.45),p(x,y+.34,a+.45)];
+-        slab.face(style,...q);slab.face(style,...q.reverse());
+-        slab.face(style===red?'paint#9b4354':'paint#c6a161',p(x+.043,high,a+.54),p(x+.043,high+.024,a+.588),p(U-.043,high+.024,a+.588),p(U-.043,high,a+.54));
++        const w=worn[j]??{};
++        if(w.gone)continue;
++        // How far its back leans from the usual, in radians: 0.1 is worn out, 1.5 lies on the seat.
++        const lean=w.lean??0,own=w.tint??style,high=y+.79+(j%3)*.004,turn_=(v,d)=>lean?[y+.34+(v-y-.34)*Math.cos(lean)+(d-a-.45)*Math.sin(lean),a+.45+(d-a-.45)*Math.cos(lean)-(v-y-.34)*Math.sin(lean)]:[v,d],P=(u,v,d)=>p(u,...turn_(v,d));
++        const q=[P(x+.043,high,a+.54),P(U-.043,high,a+.54),P(U,y+.34,a+.45),P(x,y+.34,a+.45)];
++        slab.face(own,...q);slab.face(own,...q.reverse());
++        slab.face(style===red?'paint#9b4354':'paint#c6a161',P(x+.043,high,a+.54),P(x+.043,high+.024,a+.588),P(U-.043,high+.024,a+.588),P(U-.043,high,a+.54));
+         slab.face(iron,p(x,y+.42,a+.02),p(x,y+.42,a+.465),p(x+.037,y+.42,a+.465),p(x+.037,y+.42,a+.02));
+       }
+     }
+diff --git a/tools/city/heroes/strahan/model.mjs b/tools/city/heroes/strahan/model.mjs
+index ccf49085..ffb8d66b 100644
+--- a/tools/city/heroes/strahan/model.mjs
++++ b/tools/city/heroes/strahan/model.mjs
+@@ -228,6 +228,10 @@ for(const i of range(4)){
+   const a=i*turn;
+   m.screens.push({panel:m.panels.indexOf(hub),position:m.world(offset(hub.at,a,0,0,2.53)),yaw:m.info.yaw+a,width:4.85,height:3.08});
+ }
++// An army has lived here. Always the same seats, from their number alone: one in nine gone, one in eight folded on to the seat, every back a little different.
++const luck=(...k)=>{const x=Math.sin(k.reduce((sum,v,i)=>sum+v*[127.1,311.7,74.7,41.3][i],0))*43758.5453;return x-Math.floor(x)};
++const used=(where,tints)=>(row,seat)=>{const a=luck(where,row,seat,1),b=luck(where,row,seat,2);return a<.11?{gone:true}:{lean:a<.235?1.52+.1*b:.2*b-.07,tint:b>.72?tints[seat%tints.length]:undefined}};
++const LOW=['paint#4a3036','paint#63483f'],HIGH=['paint#a1814b','paint#8c7549'];
+ for(const s of sides){
+   for(const side of [true,false]){
+     const a=side?s*turn:s===1?0:pi,f=offset([X,Y,Z],a,0,0,side?10.7:18.3);
+@@ -237,7 +241,7 @@ for(const s of sides){
+         const [x,,z]=loc(u,0,d);return m.post(x,z,Y+d*.53,.34,iron,-.5,{build:'steelColumn'});
+       });
+       const base=loc(u,0,0);
+-      const lower=bank(m,'telescopic',base,a,pitch-2.3,10,.395,.78,'paint#593543',feet);
++      const lower=bank(m,'telescopic',base,a,pitch-2.3,10,.395,.78,'paint#593543',feet,{used:used(s*10+(side?1:2)+j*.37,LOW)});
+       lower.props.set='bleachers';
+       const foldedAt=loc(u,0,7.76);
+       const folded=m.wall('folded risers',foldedAt[0],foldedAt[2],pitch-2.34,Y,Y+3.91,red,a,{build:'metalSheet',support:feet},.19);
+@@ -246,7 +250,7 @@ for(const s of sides){
+         for(const t of sides)folded.box(steel,t*(pitch/2-1.53),k*.389-1.86,-.18,.225,.11,.18);
+       }
+       folded.text(NAMES.TXST,gold,0,.14,-.21,3.41,1.32,pi);
+-      bank(m,'upper',loc(u,3.95,7.8),a,pitch-2.3,10,.42,.78,'paint#c59950',feet);
++      bank(m,'upper',loc(u,3.95,7.8),a,pitch-2.3,10,.42,.78,'paint#c59950',feet,{used:used(s*10+(side?3:4)+j*.37,HIGH)});
+       if(j===n-1||j===n/2-1)continue;
+       m.ramp('Bleacher aisle',loc(u+pitch/2,0,0),loc(u+pitch/2,8.15,15.6),2.18,feet);
+     }
