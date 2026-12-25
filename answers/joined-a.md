@@ -21,3 +21,11 @@ Commit c1bee71e, clean worktree. Pack: core and meshes from release cloud-inputs
 
 06, the failing step:
 - `shuts`: looks away, seed 2 (49 %) and seed 3 (50 %), more than half is needed; so only seed 1 passes (the one who misses is not "runs back"). Shoots elsewhere refused to look in seed 2 (46 %, one refusal allowed).
+
+## Part 2: whole games (acts, seeds 1,2,3, alone and with four)
+| Mission, crew | finished | minutes | downs in 10 min (bar alone 1 to 2.5, four 2 to 4.5) | longest quiet | put at the goal | Result |
+|---|---|---|---|---|---|---|
+| 16 alone | 3/3 | 11:03 to 12:36 | 2.2 | 34 s king 8:21 seed 2 | 0 | ok, but `wall` quiet 12 s (bar 10) OUTSIDE |
+| 16 four | 3/3 | 9:48 to 12:05 | 1.4 TOO FEW | 16 s king 8:23 seed 1 | 0 | downs OUTSIDE; seed 3 lasts 9:48 (bar 10 to 14) OUTSIDE |
+
+16 `wall`: near alone 67 %, four 69 % (bar about 60 or more: ok); longest quiet alone 12 s at 1:44 seed 3 OUTSIDE (bar 10), four 9 s at 0:13 seed 1 ok; downs in 10 min alone 5.3, four 2.6. `king` length not judged.
