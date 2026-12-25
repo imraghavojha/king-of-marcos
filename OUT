@@ -1,0 +1,29 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+13.3 min in 266 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **10-epiphany** | **all** | **229** | 294 | 124 | 370 | 0 | 1, 13 min |
+| 10 | soldiers vanishes in sight | 53 | 53 | 0 | 0 | | |
+| 10 | players in another body | 49 | 49 | 9 | 9 | | |
+| 10 | soldiers in a wall, house or prop | 47 | 76 | 0 | 4 | | |
+| 10 | soldiers jumps | 47 | 63 | 0 | 0 | | |
+| 10 | soldiers in another body | 16 | 17 | 20 | 30 | | |
+| 10 | soldiers above the floor | 6 | 17 | 10 | 14 | | |
+| 10 | people of the stage in another body | 6 | 11 | 1 | 1 | | |
+| 10 | players jumps | 2 | 2 | 18 | 18 | | |
+| 10 | people of the stage jumps | 2 | 4 | 0 | 0 | | |
+| 10 | soldiers in the floor | 1 | 1 | 0 | 0 | | |
+| 10 | soldiers turns at once | 0 | 0 | 65 | 291 | | |
+| 10 | people of the stage in a wall, house or prop | 0 | 1 | 1 | 3 | | |
+
+### 10-epiphany
+1. **crowd/levy** vanishes in sight, act houses: 47 cases, 47 severe, 47 of them in sight, in 1 of 1 games. for 0.0 s, 48.6 m from a player at 2:45 (step 4956), 4 players, seed 1. At -108.9 -28.1 674.4.
+2. **crowd/levy** jumps, act houses: 48 cases, 48 severe, 41 of them in sight, in 1 of 1 games. 0.79 m for 0.0 s, 13.4 m from a player at 2:18 (step 4143), 4 players, seed 1. At -194.5 -24.9 694.6; -174.8 -25.4 694.3; -203.3 -24.8 692.7; -204.3 -24.9 700.8.
+3. **crowd/levy** in another body, act houses: 16 cases, 5 severe, 5 of them in sight, in 1 of 1 games. In man crowd/levy, 0.34 m for 2.9 s, 20.9 m from a player at 2:22 (step 4285), 4 players, seed 1. At -168.1 -25.7 694.0; -201.6 -24.8 690.6; -209.4 -24.9 700.5; -197.0 -25.0 699.9.
+4. **crowd/levy** in a wall, house or prop, act houses: 15 cases, 14 severe, 14 of them in sight, in 1 of 1 games. In wall (brick) of 2151, 0.42 m for 0.4 s, 51.8 m from a player at 2:40 (step 4806), 4 players, seed 1. At -171.6 -25.8 708.3; -109.7 -28.0 683.1.
+5. **crowd/levy** in a wall, house or prop, act houses: 9 cases, 9 severe, 9 of them in sight, in 1 of 1 games. In parked car 3122, 0.27 m for 1.7 s, 51.5 m from a player at 2:37 (step 4724), 4 players, seed 1. At -121.6 -28.1 728.1.
+6. **player aadin** in another body, act list: 4 cases, 4 severe, 4 of them in sight, in 1 of 1 games. In player player mohit, 0.34 m for 6.0 s, 0 m from a player at 5:27 (step 9833), 4 players, seed 1. At -161.7 -24.1 642.0; -158.2 -21.5 653.9.
+7. **player raghav** in another body, act wire: 4 cases, 3 severe, 3 of them in sight, in 1 of 1 games. In player player aadin, 0.36 m for 3.3 s, 0 m from a player at 7:38 (step 13769), 4 players, seed 1. At -157.3 -25.9 649.0; -155.5 -21.5 661.4.
+8. **crowd/levy** in another body, act houses: 5 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In man crowd/penitent, 0.33 m for 3.5 s, 31.9 m from a player at 2:20 (step 4229), 4 players, seed 1. At -177.3 -25.2 688.6; -218.7 -24.5 692.6; -146.5 -26.5 695.8; -138.5 -27.0 702.1.
+9. **player raghav** in another body, act wire: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. In player player dhruv, 0.29 m for 4.6 s, 0 m from a player at 7:40 (step 13811), 4 players, seed 1. At -157.0 -25.9 649.5; -155.5 -21.5 661.4.
+10. **player dhruv** in another body, act market: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In player player mohit, 0.38 m for 5.1 s, 0 m from a player at 0:12 (step 389), 4 players, seed 1. At -209.8 -24.6 684.9; -197.1 -25.0 699.1.
