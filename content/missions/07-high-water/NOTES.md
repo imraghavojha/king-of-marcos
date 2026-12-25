@@ -174,7 +174,7 @@ The water stands 2.76 m higher, up to the steps of the river centre. 32 s up, 46
 - The men in the bed are soldiers 0 to 299. `...column` must stay first in `setup`. Hook and stage count on it.
 - The fourteen of `life.ts` are 300 to 313. `...people` must come right after `...column`: `first()` counts on it.
 - `own()` in life.ts takes a man away from the engine every tick. Without it `lure.ts` sends him to look at whatever he half sees, walking on the spot. The one adrift in the pool is an exception in `front()` too, or he drowns with everybody else.
-- The edge of the ramp is shut 2.9 s before the ramp has gone (`letRampGo`). Whoever still had it in his hands went four metres into the river bed with it.
+- The edge of the ramp is shut 2.9 s before the ramp has gone (`letRampGo`). Whoever still had it in his hands went four metres into the river bed with it. The same second takes ashore whoever stands on its planks, also where they lie over the bank (up to about 0.4 m), or he slides into the pool with it. Only him, 1 m round: friends on the bank stay where they are.
 - They belong to `bed.ts` as long as they have pose 8, `steady` far in the future and `max` equal to `hp`. A man who is let go (`release`) belongs to the engine.
 - `fleeX` is how far down the bed a man is who has left his file, `fleeZ` how far from its middle. Everything else is in counters. No variables in the files.
 - `PACE` and `LANE` in bed.ts keep three hundred running men out of each other. With random numbers two of them always share a place somewhere. A sidestep (`round`) is for the picture only: stored, it adds up until all of them run in one line.
