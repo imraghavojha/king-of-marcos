@@ -26,6 +26,10 @@ export const REACT = 0.16;
 const LONGEST = 0.82;
 /** So many metres behind his weight a foot can no longer hold him. */
 const LEAP = 0.5;
+/** A push this fast, m/s, ends the quiet way home of a foot. */
+const SHAKES = 0.8;
+/** Seconds in which neither foot stands. */
+const BOTH = 0;
 /** How little he likes to lift the foot that he needs to stand on: the one nearer to where his weight will be. */
 const LOAD = 1;
 const turn = (a: number) => { a = (a + Math.PI) % (2 * Math.PI); return (a < 0 ? a + 2 * Math.PI : a) - Math.PI; };
@@ -57,7 +61,7 @@ export class Steps {
     for (const f of this.feet) if (!f.planted) this.go(f, f.hx, f.hz, f.hyaw, 0.2, 0.03, null, f.hy + 1);
   }
   /** The harder the push the sooner the foot: the leg is dragged along before he has thought of it. */
-  startle(speed = 1, chance = 0.5) { if (this.out < 0.02) this.wait = Math.max(0.05, REACT - Math.max(0, speed - 1.2) * 0.04 + (chance - 0.5) * 0.07); this.side = chance < 0.5 ? 0.09 : -0.09; }
+  startle(speed = 1, chance = 0.5) { if (this.homing && speed > SHAKES) { this.homing = false; for (const f of this.feet) if (f.at < 1) f.took = Math.max(0.16, f.took * 0.55); } /* a foot on its quiet way home is needed at once: else he waits for it while the game takes him along */ if (this.out < 0.02) this.wait = Math.max(0.05, REACT - Math.max(0, speed - 1.2) * 0.04 + (chance - 0.5) * 0.07); this.side = chance < 0.5 ? 0.09 : -0.09; }
   get moving() { return this.feet[0].at < 1 || this.feet[1].at < 1; }
 
   /** The foot that was in the air comes down where he will be, so much further on, instead of standing there at once. */
@@ -97,7 +101,7 @@ export class Steps {
     // Thrown forward faster than one leg can follow the other: the foot behind him leaves before the one in front is down. Else he would sink into a split.
     if (this.moving && !this.homing && (L.planted || R.planted)) {
       const i = L.planted ? 0 : 1, f = this.feet[i], o = this.feet[1 - i], v = Math.hypot(vx, vz) || 1, gone = ((x - f.x) * vx + (z - f.z) * vz) / v;
-      if (v > 1.2 && gone > LEAP * this.size && o.at > 0.25) { const took = Math.max(0.16, o.took * (1 - o.at) + 0.13), go = Math.min(0.55, v * 0.15); this.beside(i, o.tx + vx / v * go, o.tz + vz / v * go, yaw, keen); this.go(f, this.ax, this.az, f.yaw + turn(yaw - f.yaw) * 0.8, took, 0.1, ground, floor + 0.5); this.count++; }
+      if (v > 1.2 && gone > LEAP * this.size && o.took * (1 - o.at) < BOTH) { const took = Math.max(0.16, o.took * (1 - o.at) + 0.13), go = Math.min(0.55, v * 0.15); this.beside(i, o.tx + vx / v * go, o.tz + vz / v * go, yaw, keen); this.go(f, this.ax, this.az, f.yaw + turn(yaw - f.yaw) * 0.8, took, 0.1, ground, floor + 0.5); this.count++; }
     }
     if (this.moving || this.wait > 0) return;
     const speed = Math.hypot(vx - rvx, vz - rvz), dx = ox / (far || 1), dz = oz / (far || 1);

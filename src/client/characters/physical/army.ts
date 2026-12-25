@@ -41,6 +41,11 @@ export class ArmyBodies {
     // What the clips would play for it, the body does.
     m.reaction = m.clips[0].name; m.staggerX = m.staggerZ = m.push = m.side = 0; m.recoil.active = m.recoil.head = m.recoil.shoulder = 0; s.event(e); if (!s.busy) this.leave(m);
   }
+  /** Kicked, or bowled over by somebody who was: the simulation says it in words of its own (sim/kick.ts). Over an edge or through a window his clips have him, that is far from any ground his body knows. */
+  thrown(e: Extract<SimEvent, { type: 'kick' | 'tumble' }>, m: Man | undefined, time: number, frame: number) {
+    if (!m?.alive || (e.type === 'kick' ? e.edge : e.what !== 'struck')) { if (m?.alive && e.type === 'tumble' && e.what !== 'landed') this.leave(m); return; } const [vx, , vz] = e.type === 'kick' ? e.direction : e.velocity, l = Math.hypot(vx, vz) || 1, v = clamp((e.type === 'kick' ? e.push : l) * 0.5, 4.3, 6);
+    this.event({ type: 'body', who: m.id, what: 'fall', part: 'torso', cause: 'hands', push: [vx / l * v, 1, vz / l * v], ticks: 34, metres: clamp((e.type === 'kick' ? e.push : l) * 0.16, 0.8, 2) }, m, time, frame);
+  }
   /** True when a body dies for him. Legs that come off, riders and deep water stay with falls.ts. */
   die(m: Man, motion: DeathMotion, e: Extract<SimEvent, { type: 'soldierDeath' }>, hit: Strike | undefined, ctx: ClientContext, time: number, frame: number) {
     const [x, y, z] = m.position; if (motion.sever || motion.mounted || motion.linger || (ctx.level?.world.waterHeight(x, z) ?? -1e9) > y + 0.35) { this.leave(m); return false; }

@@ -212,6 +212,7 @@ export class Army implements ClientModule {
         }
       }
       if (e.type === 'body' && !e.player) this.bodies?.event(e, this.men[e.who], this.time, this.frame);
+      if (e.type === 'kick' || e.type === 'tumble') this.bodies?.thrown(e, this.men[e.soldier], this.time, this.frame);
       if (e.type !== 'soldierHit' && e.type !== 'soldierDeath') continue;
       const m = this.men[e.soldier];
       if (!m) continue;

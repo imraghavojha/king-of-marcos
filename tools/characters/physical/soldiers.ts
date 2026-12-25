@@ -31,11 +31,12 @@ export const SCENES: Record<string, Scene> = {
   pellets: { seconds: 3.6, view: side, anim: () => 'idle', events: [[0.5, { ...bullet('legR', -3.7), what: 'kneel', ticks: 60 }], [0.5, { ...bullet('legL', -3.7), what: 'kneel', ticks: 60 }], [0.5, bullet('legL', -10, { ticks: 6 })], [0.5, { ...bullet('legL', -3.7), what: 'kneel', ticks: 60 }], [2.6, { what: 'up', push: [0, 0, 0], ticks: 0, metres: 0 }]] },
   thrown: { seconds: 4.2, view: side, anim: (t) => (t < 0.5 ? 'idle' : t < 1.9 ? 'knockdown' : t < 3.4 ? 'getUp' : 'idle'), events: [[0.5, { what: 'fall', part: 'torso', push: [0, 1.4, -4], ticks: 42, metres: 0.9, cause: 'blast' }], [1.9, { what: 'up', push: [0, 0, 0], ticks: 0, metres: 0 }]] },
   headshot: { seconds: 3.4, part: 'head', view: side, anim: (t) => (t < 0.5 ? 'idle' : 'death'), events: [[0.5, 'dies']] },
+  headRifle: { seconds: 3.4, part: 'head', force: 5.5, view: side, anim: (t) => (t < 0.5 ? 'idle' : 'death'), events: [[0.5, 'dies']] },
   diesLeg: { seconds: 4.4, part: 'leg', view: side, anim: (t) => (t < 0.5 ? 'idle' : 'death'), events: [[0.5, 'dies']] },
   dies: { seconds: 5, view: side, anim: (t) => (t < 0.5 ? 'idle' : 'death'), events: [[0.5, 'dies']] },
 };
 let data: MotionData | undefined;
-function army(): MotionData {
+export function army(): MotionData {
   if (data) return data; const dir = 'assets/built/characters/army/'; const d = backup(); if (!existsSync(`${dir}army.json`)) return (data = d); const motion = JSON.parse(readFileSync(`${dir}motion.json`, 'utf8')), info = JSON.parse(readFileSync(`${dir}army.json`, 'utf8')), raw = readFileSync(`${dir}motion.bin`), frames = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
   return (data = { ...d, clips: motion.clips, frames: new Uint32Array(frames), skeletons: motion.skeletons.map((s: { parents: number[]; rest: number[][] }) => ({ parents: s.parents, rest: Float32Array.from(s.rest.flat()) })), clip: new Map(motion.clips.map((c: Clip) => [c.name, c])), part: new Map(info.parts.map((p: { name: string }, id: number) => [p.name, { ...p, id }])) } as MotionData);
 }
