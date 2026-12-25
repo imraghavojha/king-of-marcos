@@ -1,1 +1,1 @@
-state: working | evening-lens, 8 of 8 missions done on e0750b1cc, now rerunning those that miss on 28c721a35
+state: ready | evening-lens done, new with the evening lens and walk: mission 10 never begins for "stays behind" (2 of 3 seeds), 09 "slides", 12 "beam" and 14 "quiet" (brick wall before the lens) are missed; all four passed on 28c721a35

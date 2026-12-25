@@ -1,0 +1,26 @@
+09 looks away 1 slides near 0% of 168; in view 77%; 
+09 stops 1 slides near 0% of 168; in view 81%; 
+09 stays behind 2 slides near 2% of 332; in view 95%; neighbour (person:mason) 3; levy 3
+10 runs back 2 down near 11% of 80; in view 88%; boss 4; partition (brick) of house 328 (courthouse) 4
+12 plays along 1 cane near 0% of 54; in view 67%; 
+12 runs back 1 spark near 1% of 120; in view 58%; partition (block) of house 26 (alkek) 1
+12 shoots elsewhere 2 sheet near 5% of 66; in view 100%; surgeon 2; floor (slab) of house 26 (alkek) 1
+12 goes down 2 pages near 0% of 90; in view 76%; 
+12 runs back 3 beam near 2% of 120; in view 81%; partition (block) of house 26 (alkek) 3
+13 runs back 1 falls near 0% of 49; in view 31%; 
+13 stops 2 across near 0% of 882; in view 52%; prisoner (person:wallHurt) 3
+13 runs back 2 look back near 0% of 60; in view 47%; 
+13 runs back 2 street near 0% of 86; in view 60%; 
+13 runs back 3 comes near 1% of 170; in view 21%; neighbour (person:wall1) 1
+13 runs back 3 street near 0% of 77; in view 60%; 
+13 shoots elsewhere 3 street near 0% of 52; in view 87%; 
+14 stops 1 quiet near 62% of 60; in view 97%; wall (studBrick) of house 37 (landmark-ingram) 37
+14 looks away 2 quiet near 55% of 60; in view 80%; wall (studBrick) of house 37 (landmark-ingram) 27; parapet (metalSheet) of house 37 (landmark-ingram) 6
+14 stops 2 quiet near 62% of 60; in view 98%; wall (studBrick) of house 37 (landmark-ingram) 37
+14 runs back 2 in near 0% of 56; in view 32%; 
+14 runs back 2 quiet near 27% of 60; in view 62%; parapet (metalSheet) of house 37 (landmark-ingram) 15; rail (railing) of house 37 (landmark-ingram) 1
+14 stops 3 quiet near 62% of 60; in view 98%; wall (studBrick) of house 37 (landmark-ingram) 37
+16 plays along 1 light near 3% of 119; in view 87%; piece stair 3; wall (woodPost) of house 5393 (quad-grounds) 1
+16 shoots elsewhere 2 light near 1% of 120; in view 67%; column (woodPost) of house 5393 (quad-grounds) 1
+16 goes down 2 light near 1% of 151; in view 96%; piece stair 1; door (woodDoor) of house 5393 (quad-grounds) 1
+16 stays behind 3 light near 2% of 238; in view 90%; piece stair 2; aadin 2
