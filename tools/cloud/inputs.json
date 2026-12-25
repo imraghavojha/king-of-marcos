@@ -2,9 +2,9 @@
  "files": {
   "core": {
    "name": "core.tar.zst",
-   "bytes": 250651023,
-   "sha256": "0557b00863de0afc69f0f3940f278de42cc18515640d642a5c86b3262cf6cc0b",
-   "release": "cloud-inputs-1224-2211"
+   "bytes": 251042726,
+   "sha256": "0ad9594fda2b774994ffe7dde4fed1d3b94dda3dbfb1a2c5be9ba2fdbf423a30",
+   "release": "cloud-inputs-1224-2228"
   },
   "meshes": {
    "name": "meshes.tar.zst",
