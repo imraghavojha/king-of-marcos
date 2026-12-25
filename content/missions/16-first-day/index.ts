@@ -8,7 +8,7 @@ import { atBreach, big, breach, course, ruins } from './breach.ts';
 import { friends } from './friends.ts';
 import { hill } from './hill.ts';
 import { king, morning, release, wayUp } from './king.ts';
-import { since } from '../06-home-court/host.ts';
+import { mark, since } from '../06-home-court/host.ts';
 import { ladderProps } from './ladders.ts';
 import { lines } from './lines.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
@@ -150,9 +150,10 @@ export function firstDay(state: Campaign = {}): FirstDay {
           alive('night', keepers, (c) => hour(c, 6.75, 0.006)),
           { id: 'where', when: (c) => c.elapsed > 6, actions: [lines.fire] },
           { id: 'engine', gap: 4, when: (c) => !!c.near('engine', 26), actions: [lines.engine] },
-          { id: 'round', gap: 4, when: (c) => c.elapsed > 70 && !c.near('engine', 26), actions: [lines.round] },
+          { id: 'round', gap: 4, when: (c) => c.elapsed > 70 && !c.near('engine', 26) && !c.near('stockade', 14), actions: [lines.round] },
         ],
-        nudge: (c) => (c.near('engine', 40) ? [lines.engine] : [lines.round]),
+        // Each of them once more at most: in one game it was seven times. Whoever stands at the gate has been told what is there.
+        nudge: (c) => (c.near('stockade', 14) ? undefined : c.near('engine', 40) ? (mark(c, 'again/engine') ? [lines.engine] : undefined) : mark(c, 'again/round') ? [lines.round] : undefined),
         settle: [cue('stockade/falls')],
         done: openQuad,
       },

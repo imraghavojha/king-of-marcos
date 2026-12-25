@@ -6,11 +6,11 @@ import { wound } from '../../src/sim/combat.ts';
 import { startAt } from '../../src/lab/adapter.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { big } from '../../content/missions/16-first-day/breach.ts';
-import { CREST } from '../../content/missions/16-first-day/places.ts';
+import { areas, CREST } from '../../content/missions/16-first-day/places.ts';
 import { firstDay as score } from '../../src/client/stage/missions/16-first-day.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
 import { FRIENDS, HEAP, stands } from '../../content/missions/16-first-day/friends.ts';
-import type { SimEvent } from '../../src/shared/types.ts';
+import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
 // The big moment of the last mission, on its real ground.
 const built = { skip: existsSync('assets/built/city') ? false : 'the city is not built here: tools/cloud/setup.sh' };
@@ -97,4 +97,30 @@ test('while they hold the heap everybody on it is down, and everybody behind it 
   });
   assert.ok(frames > 20 && armed > 100 && ['push', 'carry', 'tend', 'run'].every((p) => seen.has(p)), `${frames} ${armed} ${[...seen]}`);
   for (const f of FRIENDS) { const [x, y, z] = stands(f, HEAP); assert.ok(Math.abs(g.world.groundHeight(x, z, y + 0.5) - y) < 0.25, f.id); }
+});
+
+test('at the gate of the stockade somebody says what holds it, once, and the marker waits for whoever lifts the beam', built, () => {
+  const quad = () => { const g = new Game({ seed: 3, mission: '16-first-day', players: [{ id: 0, name: '', character: 'raghav' }] }, level()); startAt(g, 'quad'); return g; };
+  const stands = (g: Game, seconds: number, [x, y, z]: Vec3, buttons = 0) => {
+    const events: SimEvent[] = [], p = g.s.players[0];
+    for (let t = 0; t < seconds * 30; t++) {
+      p.position = [x, g.world.groundHeight(x, z, y + 1), z]; p.velocity = [0, 0, 0]; p.health = 100; p.stance = 'stand';
+      g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: -Math.PI / 2, pitch: 0, weaponSlot: 0, buttons });
+      events.push(...g.tick().events);
+    }
+    return events;
+  };
+  const said = (events: SimEvent[], what: string) => events.filter((e) => e.type === 'line' && e.id.startsWith(what)).length;
+  const g = quad(), at: Vec3 = [areas.bar.center[0] - 1.4, areas.bar.center[1] - 1, areas.bar.center[2]], target = () => g.s.objective!.target;
+  const events = stands(g, 80, at);
+  assert.equal(said(events, 'There’s a beam across it.'), 1);
+  assert.equal(said(events, 'We can go round'), 0);
+  assert.deepEqual(target(), areas.stockade.center);
+  g.s.counters.before = 2800;
+  stands(g, 0.2, at);
+  assert.deepEqual(target(), areas.behind.center, 'a minute and a half, and nobody has touched it');
+  stands(g, 3, at, Button.use);
+  assert.ok(g.runtime.work('bar') > 0.3 && g.runtime.work('bar') < 1, String(g.runtime.work('bar')));
+  assert.deepEqual(target(), areas.stockade.center, 'half of it is lifted, and what is lifted stays so');
+  assert.ok(said(stands(quad(), 200, [-262, -9.5, 20]), 'We can go round') <= 2);
 });

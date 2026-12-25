@@ -331,10 +331,16 @@ export function keepers(c: C) {
   counters['keepers/next'] = c.tick + (n ? 24 : 9) * 30;
   c.act({ encounter: { band: n === 1 ? 'archers' : 'shields', goal: 'hold', from: 'stockade' } });
 }
-/** The fire on their stockade. Whoever has stood before it for a while is shown the way round, whoever still can the engine. */
+/**
+ * The fire on their stockade. Whoever has stood before it for a minute and a half is shown the way round, but nobody who has begun
+ * with the beam: the marker jumped away when it was nearly out of its hooks, and he went after it.
+ */
 export function atQuad(c: C): Vec3 {
   const { counters } = c;
-  if (c.near('stockade', 12) && counters.stockade === undefined) counters.before = (counters.before ?? 0) + 1;
-  return (counters.before ?? 0) > 1500 ? areas.behind.center : areas.stockade.center;
+  if (c.id === 'quad' && c.near('stockade', 12) && counters.stockade === undefined) {
+    counters.before = (counters.before ?? 0) + 1;
+    if (mark(c, 'said/beam')) c.act(c.players.length > 1 ? lines.beam : lines.beamAlone);
+  }
+  return (counters.before ?? 0) > 2700 && !c.work('bar') ? areas.behind.center : areas.stockade.center;
 }
 export const openQuad = (c: C) => since(c, 'stockade') > 5.5;

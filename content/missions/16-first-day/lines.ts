@@ -27,6 +27,9 @@ export const lines = {
   engine: say('mohit', 'That thing throws a piano. Turn it around.'),
   engineOurs: say('mohit', 'Fire’s straight ahead. Up a bit. There.'),
   miss: say('dhruv', 'Wrong building.'),
+  // Both wanted for the voices: raghav, low, already with his shoulder under it.
+  beam: say('raghav', 'There’s a beam across it. Cover me.'),
+  beamAlone: say('raghav', 'There’s a beam across it.'),
   round: say('aadin', 'We can go round. Behind Comal, or down the trail.'),
   fell: say('raghav', 'It’s open. It’s open!'),
   // The hill
