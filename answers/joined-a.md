@@ -27,5 +27,7 @@ Commit c1bee71e, clean worktree. Pack: core and meshes from release cloud-inputs
 |---|---|---|---|---|---|---|
 | 16 alone | 3/3 | 11:03 to 12:36 | 2.2 | 34 s king 8:21 seed 2 | 0 | ok, but `wall` quiet 12 s (bar 10) OUTSIDE |
 | 16 four | 3/3 | 9:48 to 12:05 | 1.4 TOO FEW | 16 s king 8:23 seed 1 | 0 | downs OUTSIDE; seed 3 lasts 9:48 (bar 10 to 14) OUTSIDE |
+| 07 alone | 3/3 | 12:18 to 17:27 | 1.6 | 43 s lake 8:33 seed 1 | **1x**: dam 6:24 seed 3 | OUTSIDE: put at goal; seed 3 17:27 |
+| 07 four | 3/3 | 11:36 to 16:02 | 0.8 TOO FEW | **74 s** lake 7:38 seed 3 (over 60) | **3x**: drift 12:17 seed 2; lake 9:07 and horse 10:07 seed 3 | OUTSIDE: put at goal, quiet, downs; seed 2 16:02 |
 
 16 `wall`: near alone 67 %, four 69 % (bar about 60 or more: ok); longest quiet alone 12 s at 1:44 seed 3 OUTSIDE (bar 10), four 9 s at 0:13 seed 1 ok; downs in 10 min alone 5.3, four 2.6. `king` length not judged.
