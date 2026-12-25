@@ -1,4 +1,4 @@
-new red 0, parts 2 of 3 (the whole list of the order is through)
+new red 0, parts 3 of 3
 Commit d9a5b559 of cloud/next against base 93d394b2 (same base as before), files of cloud-inputs-1224-1715. Nothing in here is from fb54fb29.
 
 MISSION 16
@@ -23,4 +23,11 @@ PARTS                                                                      files
 1 tests/missions of the list, with breach and first-day                       31  1 (0)
 2 tests/sim course, plays, big; tests/characters; src/client/core/*           17  1 (0)
 3 not on the list: water-lake, water-tide, water-tide-picture (changed since
-  79c70778), and "everything else" of round 2, on d9a5b559                   140  running
+  79c70778), and "everything else" of round 2, on d9a5b559                   140  0 (0)
+188 files, 1987 tests green, 2 red, both old. Every file whole, four side by side, net/server alone.
+
+NOT PLAYED ON d9a5b559
+    72 of the 260 files, all of them from the tests of missions, lab and stage that were not on the list. They ran on 79c70778 (round 2).
+    Red there: water "the ramp goes ..." (old), c-game (old, no loss in play, see next-tests-2.txt) and way-14 (the test, luck of the seed).
+LEFT OUT BY THE TESTS THEMSELVES
+    tests/client/indoors.test.ts: 1, "no town on this machine" (pack). Plants inside buildings are not checked here.
