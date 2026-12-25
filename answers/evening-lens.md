@@ -17,7 +17,7 @@ How I read the bars: "seen" as the tool decides it (in a seed everybody but the 
 
 Only the one who runs back misses 08 king and sparks. Without that player, 01 quiet (shoots elsewhere), 02 falls (stays behind) and 06 brake (shoots elsewhere) would still be missed.
 
-Missed on 28c721a35 and not any more: 01 "front" (seen 6, 6, 6) and 01 "wing" (5, 7, 5) failed the 6 of 7 bar there and pass now (7, 7, 7 and 7, 7, 6); 01 first hit "corner" (shoots elsewhere, seed 3).
+Missed on 28c721a35 and not any more: 01 "front" (seen 6, 6, 6) and 01 "wing" (5, 7, 5) failed the "seen" bar there and pass now (7, 7, 7 and 7, 7, 6); "front" fails only as the tool counts, since the one who missed it was not the one who runs back; 01 first hit "corner" (shoots elsewhere, seed 3).
 
 ## Seconds to look at (e0750b1cc)
 
@@ -43,7 +43,7 @@ Time is minute:second of that game. For a step not seen, "before the lens" is wh
 | 08, fall, 3, 0:14 | runs back | sparks | 49 % of 12.8 s | nothing | was there before |
 
 ## Read with the tables
-- One miss is one game. The two commits do not play the same games second for second (the lens changes where players look), so a different player missing the same step can be chance. 07 "bridge" is 1 to 2 points over the bar in two seeds and 1 to 4 points above before.
+- One miss is one game. The two commits do not play the same games second for second (the lens changes where players look), so a different player missing the same step can be chance. 07 "bridge" is only 0.9 and 1.6 points over the bar in two seeds, and about 2 to 4 points above before.
 - Not played to the step, so counted neither way: 03 count, boy and knock by "shoots elsewhere" in all three seeds (boy and knock also "looks away", seed 2): 03 holds on the players who got there. 08 "death" second, fall and cut by "shoots elsewhere", seed 3.
 - Under the bar but worth knowing: 03 "terms" 18 % blocked in seed 3 alone.
 
