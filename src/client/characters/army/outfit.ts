@@ -201,7 +201,8 @@ export function dressUp(data: MotionData, look: Look): Outfit {
   dress[42] = (byte(look.dirt) | (byte(look.wear) << 8) | (byte(look.rust) << 16) | (byte(look.tear) << 24)) >>> 0;
   // A strap across the back, drawn by the material. Packs bring their own, and nobody wears one over a bare breastplate.
   const slung = look.pack === 'none' && !look.cloak && look.over !== 'hoodie' && look.over !== 'mattress' && (look.body !== 'plate' || look.over !== 'none') && (look.wear * 57.3) % 1 < 0.6;
-  const stubble = look.beard === 'none' ? 0 : look.beard === 'stubble' ? 0.55 : 0.85;
+  // Above 0.9 the material paints a whole beard under the strips.
+  const stubble = look.beard === 'none' ? 0 : look.beard === 'stubble' ? 0.75 : look.beard === 'moustache' ? 0.6 : 1;
   dress[43] =
     (CHARGES.indexOf(h.device) |
       (DIVISIONS.indexOf(h.division) << 5) |

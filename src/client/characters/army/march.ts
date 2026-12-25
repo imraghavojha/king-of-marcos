@@ -1,4 +1,4 @@
-import { FIRST_MORE, hold, names } from '../../stage/gestures.ts';
+import { FIRST_MORE, MORE, hold, names } from '../../stage/gestures.ts';
 import type { DeathMotion } from './impact.ts';
 import type { Beast } from './beasts.ts';
 import type { Far } from './ranks.ts';
@@ -151,7 +151,11 @@ export class Man implements SoldierPose {
   recovery?: Clip;
   recoveryPhase = 0;
   armMix = 0;
+  /** How far his mouth is open with his own voice: below zero he shouts. */
   speech = 0;
+  /** Whom he speaks to or listens to, instead of a player, and until when. */
+  mate?: Man;
+  turned = 0;
   clips: Clip[];
   outfit: Outfit;
   offset: number;
@@ -306,6 +310,10 @@ const YOKE = 'stand_pole_c';
 const fighting = (anim: number) => (anim >= 2 && anim <= 13) || anim === 15 || anim >= REACTIONS;
 /** Everything after the original list is a reaction. -1 while the simulation does not know a name yet. */
 const REACTIONS = 23;
+/** Who gives up looks at the one who has the gun. */
+const PLEADS = new Set<number>([MORE.letGo, MORE.beg, MORE.handsUp]);
+/** Talk that nobody hears: a few words, and a pause in which the other one has his turn. */
+const murmur = (time: number, offset: number) => Math.max(0, Math.sin(time * 0.9 + offset * 40)) ** 0.5 * 0.45 * Math.abs(Math.sin(time * 13 + offset * 9) * Math.sin(time * 7.3));
 const act = (name: string) => (ANIMS as readonly string[]).indexOf(name);
 const FLINCH = act('flinch'),
   PRAY = act('pray'),
@@ -450,10 +458,18 @@ export function pose(
         yaw = angle(Math.atan2(-x, -z) - m.yaw);
         pitch = Math.atan2(q[1] + 1.5 - m.head[1], Math.sqrt(d));
       }
+    // Whoever quarrels or tells something looks at the other one, and that one at him.
+    const mate = m.turned > time && m.mate?.alive ? m.mate : undefined;
+    if (mate) {
+      const x = mate.head[0] - m.head[0],
+        z = mate.head[2] - m.head[2];
+      yaw = angle(Math.atan2(-x, -z) - m.yaw);
+      pitch = Math.atan2(mate.head[1] - m.head[1], Math.hypot(x, z));
+    }
     // The front that waits for its turn stands idle and faces the player. That is no rest.
-    if (!seat && best < 32 * 32 && Math.abs(yaw) < 0.3) m.unease = Math.max(m.unease, 0.6);
+    if (!mate && !seat && best < 32 * 32 && Math.abs(yaw) < 0.3) m.unease = Math.max(m.unease, 0.6);
     // Left in peace, only some men stare. The others mind their own business and glance over now and then.
-    const watching = seat >= FIRST_LIFE ? 0 : m.unease > 0.12 || m.offset < 0.3 || Math.sin(time * 0.37 + m.offset * 61) > 0.72 ? 1 : 0.12;
+    const watching = mate || PLEADS.has(seat) ? 1 : seat >= FIRST_LIFE ? 0 : m.unease > 0.12 || m.offset < 0.3 || Math.sin(time * 0.37 + m.offset * 61) > 0.72 ? 1 : 0.12;
     m.gaze += clamp(clamp(yaw, 0.85) * watching - m.gaze, dt * 3);
     m.pitch += clamp(clamp(pitch, 0.45) * watching - m.pitch, dt * 2);
     if (m.distance < 18 && anim !== 16 && (fresh || ((Math.floor(time * 60) + m.id) & 3) === 0)) {
@@ -505,8 +521,9 @@ export function pose(
   a[o + 23] = !m.alive ? bits(Math.min(1, (dying?.age ?? m.elapsed) * 1.8)) : 0;
   a[o + 24] = m.alive ? Math.round(m.fade * 255) : 0;
   const blink = near ? Math.max(0, 1 - Math.abs(((time + 5 * m.offset) % (3 + m.offset * 2)) - 0.09) / 0.09) : 0;
-  // Nobody here has slept. Lids hang by age and character, and open wide when he is frightened.
-  const heavy = (0.56 + l.age * 0.1 + Math.max(0, -l.posture) * 0.14 + ((m.offset * 7) % 1) * 0.14) * (1 - 0.7 * m.unease),
+  // Nobody here has slept. Lids hang by age and character, and open wide when he is frightened. At 0 they cover a quarter of the iris
+  // (flesh.ts); more than 0.25 looks drunk.
+  const heavy = (0.03 + l.age * 0.07 + Math.max(0, -l.posture) * 0.06 + ((m.offset * 7) % 1) * 0.08) * (1 - 0.8 * m.unease),
     timid = l.contingent === 'pilgrims' || l.unit === 'levy' || l.unit === 'looter' ? 1 : l.contingent === 'lantern' || l.boss ? 0.25 : 0.55,
     fear = hurry || anim === 14 || (reaction && (anim === FLINCH || anim === PRAY || anim === COWER)) ? 220 : Math.round(170 * m.unease * timid * (0.45 + 0.55 * ((m.offset * 13) % 1)));
   a[o + 25] = near
@@ -516,8 +533,8 @@ export function pose(
       (Math.round(f * 235) << 24)
     : 0;
   a[o + 26] = near
-    ? (action ? 227 : reaction && (anim === SHOUT || anim === POINT) ? 255 : charge ? Math.round(85 + 153 * Math.max(0, Math.sin(time * 4.1 + m.offset * 33))) : 0) |
-      ((l.boss ? Math.round(m.speech * 255) : seat === 5 ? Math.floor(90 + 80 * Math.sin(time * 18)) : 0) << 8)
+    ? (action ? Math.round(227 * Math.sin(Math.PI * clamp(m.phase, 1)) ** 0.5) : m.speech < 0 ? Math.round(-m.speech * 235) : reaction && (anim === SHOUT || anim === POINT) ? 255 : charge ? Math.round(85 + 153 * Math.max(0, Math.sin(time * 4.1 + m.offset * 33))) : 0) |
+      (Math.round(Math.max(0, m.speech, seat === 5 && !m.speech ? murmur(time, m.offset) : 0) * 255) << 8)
     : 0;
   a[o + 21] = 0;
   if (!m.alive && (!dying || dying.sleeping) && m.cycle === 1 && m.blend === 1) {
@@ -535,5 +552,8 @@ export function pose(
         dying.linger ? Math.sin(Math.PI * m.cycle) ** 4 : 0
       )
     : 0;
-  a[o + 20] = half2(gaze * 0.2, pitch * 0.2);
+  // Eyes never rest on one point: they jump, a degree or two, once or twice in a second.
+  const beat = near ? Math.floor(time * 1.7 + m.offset * 31) : 0,
+    dart = (k: number) => (near && m.alive ? (((Math.imul(beat + k, 2654435761) ^ (m.id * 7919)) >>> 8) % 1000) / 1000 - 0.5 : 0);
+  a[o + 20] = half2(gaze * 0.2 + dart(0) * 0.09, pitch * 0.2 + dart(77) * 0.04);
 }

@@ -1,6 +1,7 @@
 import type { TierName } from '../../shared/types.ts';
 import type { Bank, Take } from './bank.ts';
 import { BUS, Core, FLAT_MODE, NEAR_MODE, OP, PAN_MODE } from './core.ts';
+import { SPOKEN, voiced } from '../core/voices.ts';
 import { airCutoff, falloff, specOf, toGain, type Bus, type Spec } from './sounds.ts';
 
 /** Heard inside the head: own gun, weather, interface. No position. */
@@ -173,6 +174,8 @@ export class Mixer {
     this.core.say(OP.start, c.index, take.slot, Math.round(at * this.core.rate), speed, 0, 0, 0, flags & CALL ? BUS.ui : LINE[spec.bus], c.mode, level, this.dull(spec, this.cuts.x), this.cuts.send, 0, x, y, z);
     this.played++;
     this.heard?.('play', id, take, at, c.level, spec.bus, flags, d);
+    // Mouths move to it (characters/army/speech.ts).
+    if (!flat && SPOKEN.test(id)) voiced({ id, at: [x, y, z], wait: at - this.now, seconds: take.seconds / speed, bytes: () => this.bank.spoken(id) });
     return take.seconds / speed + (at - this.now);
   }
 

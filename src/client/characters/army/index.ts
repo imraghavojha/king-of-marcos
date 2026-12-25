@@ -18,6 +18,7 @@ import * as T from 'three/webgpu';
 import type { ClientContext, ClientModule } from '../../core/context.ts';
 import { isLean } from '../../lean/wanted.ts';
 import { lookOf } from '../../../shared/look.ts';
+import type { SoldierView } from '../../../shared/types.ts';
 import { loadArmy } from './data.ts';
 import { bits, Crowd } from './crowd.ts';
 import { dressUp, PartFlag } from './outfit.ts';
@@ -59,6 +60,8 @@ export function stageSoldier(ctx: ClientContext, id: number, pose: keyof typeof 
   active.get(ctx)?.stage(id, CrowdPose[pose]);
 }
 
+/** Men who give up. They speak to the one with the gun. */
+const PLEADING = new Set<number>([MORE.letGo, MORE.beg, MORE.handsUp]);
 const active = new WeakMap<ClientContext, Army>();
 export function soldierPose(ctx: ClientContext, id: number): SoldierPose | undefined {
   const army = active.get(ctx),
@@ -300,12 +303,70 @@ export class Army implements ClientModule {
     return Math.max(0.86 * hides, fills);
   }
 
-  /** The player lies on the ground and this man stands right at his lens. A little further out he counts as gone aside, or he would flicker. */
+  /**
+   * The player lies on the ground, and this man fills his lens or stands between it and him, up to 4 m out. Whoever stands beside or
+   * behind the player stays. Every border is wider for a man who is already gone, or he would flicker on it.
+   */
   private atLens(m: Man, ctx: ClientContext) {
     const me = ctx.local, eye = ctx.camera.position;
     if (!me || me.state.stance !== 'downed' || ctx.film?.active) return false;
-    const [x, y, z] = m.position, up = Math.max(y - eye.y, eye.y - y - 1.85, 0);
-    return Math.hypot(x - eye.x, up, z - eye.z) < (m.parted ? 1.05 : 0.9);
+    const [x, y, z] = m.position, up = Math.max(y - eye.y, eye.y - y - 1.85, 0), more = m.parted ? 0.15 : 0;
+    const dx = x - eye.x, dz = z - eye.z, off = Math.hypot(dx, dz);
+    if (Math.hypot(off, up) < 0.9 + more) return true;
+    const px = me.position[0] - eye.x, pz = me.position[2] - eye.z, far = Math.hypot(px, pz);
+    if (off > 4 + more || far < 0.4) return false;
+    const ahead = (dx * px + dz * pz) / far, aside = Math.abs(dx * pz - dz * px) / far;
+    if (ahead < 0 || ahead > far - 0.45 + more || aside > 0.6 + more) return false;
+    // The line from the lens to the man on the ground has to go through him, not over his head and not under the floor he stands on.
+    const line = eye.y + (me.position[1] + 0.3 - eye.y) * (ahead / far), top = y + (m.flags & 8 ? 2.7 : 1.95);
+    return line < top + more && line > y - 0.1 - more;
+  }
+
+  /** Every voice that was started since the last frame gets the mouth it came out of, and whoever stands by looks at him. */
+  private voices(now: number, v: SoldierView) {
+    for (const voice of this.speech.heard) {
+      const [x, y, z] = voice.at;
+      let who: Man | undefined,
+        best = 1.2;
+      for (let i = 0; i < v.count; i++) {
+        const d = Math.hypot(v.x[i] - x, v.z[i] - z);
+        if (d >= best || Math.abs(v.y[i] + 1.4 - y) > 1.3) continue;
+        const m = this.men[v.id[i]];
+        if (m?.alive && m.unit !== 10 && m.distance < 16 && !m.outfit.look.boss) (who = m), (best = d);
+      }
+      if (!who) continue;
+      this.speech.says(who.id, voice, now);
+      if (PLEADING.has(who.staging) || who.unease > 0.3) continue;
+      // At peace he says it to somebody: the nearest one within three metres.
+      let friend: Man | undefined;
+      best = 3;
+      for (let i = 0; i < v.count; i++) {
+        const m = this.men[v.id[i]];
+        if (!m?.alive || m === who || m.unit === 10 || Math.abs(m.position[1] - who.position[1]) > 1.5) continue;
+        const d = Math.hypot(m.position[0] - who.position[0], m.position[2] - who.position[2]);
+        if (d < best) (friend = m), (best = d);
+      }
+      if (friend) this.face(who, friend, voice.wait + voice.seconds + 1.5);
+    }
+    this.speech.heard.length = 0;
+  }
+  private quarrel(m: Man, other: number, v: SoldierView) {
+    let friend: Man | undefined,
+      best = 3;
+    for (let i = 0; i < v.count; i++) {
+      const q = this.men[v.id[i]];
+      if (!q?.alive || q === m || q.staging !== other) continue;
+      const d = Math.hypot(q.position[0] - m.position[0], q.position[2] - m.position[2]);
+      if (d < best) (friend = q), (best = d);
+    }
+    if (friend) this.face(m, friend, 2);
+    else (m.mate = undefined), (m.turned = this.time + 1);
+  }
+  /** The two look at each other for so many seconds. */
+  private face(a: Man, b: Man, seconds: number) {
+    a.mate = b;
+    b.mate = a;
+    a.turned = b.turned = this.time + seconds;
   }
 
   update(dt: number, ctx: ClientContext) {
@@ -388,6 +449,8 @@ export class Army implements ClientModule {
       this.first[k] = i;
     }
     this.contact.finish(dt);
+    if (c) this.voices(now, v);
+    else this.speech.heard.length = 0;
     if (c) {
       c.begin();
       this.falls.update(dt, ctx, c);
@@ -449,7 +512,9 @@ export class Army implements ClientModule {
           count++;
           continue;
         }
-        if (outfit.look.boss) m.speech = m.alive ? this.speech.sample(outfit.look.boss, m.id, now) : 0;
+        m.speech = !m.alive ? 0 : outfit.look.boss ? this.speech.sample(outfit.look.boss, m.id, now) : m.distance < 16 ? (this.speech.spoken(m.id, now) ?? 0) : 0;
+        // Two who quarrel (src/sim/pastime.ts, duo.ts) have eyes for nobody else.
+        if ((seat === MORE.argue || seat === MORE.answer) && m.distance < 16 && m.turned < this.time + 0.3) this.quarrel(m, seat === MORE.argue ? MORE.answer : MORE.argue, v);
         if (!c) {
           if (this.gl!.available(m)) {
             if (outfit.look.unit === 'manAtArms' || outfit.look.unit === 'porter') m.shield = mask;
@@ -485,8 +550,8 @@ export class Army implements ClientModule {
         // Whoever stands between the lens and the player turns thin, or a crowd hides the one it is about.
         const thin = m.alive && m.distance < 6 ? this.between(m, ctx) : 0;
         m.veil = fresh ? thin : m.veil + (thin - m.veil) * (1 - Math.exp(-9 * dt));
-        // Lying there, he sees past whoever stands at his lens. In a fifth of a second, both ways. The shadow stays.
-        const part = m.alive && m.distance < 3 && this.atLens(m, ctx) ? 1 : 0;
+        // Lying there, he sees past whoever stands at his lens or between it and him. In a fifth of a second, both ways. The shadow stays.
+        const part = m.alive && m.distance < 6 && this.atLens(m, ctx) ? 1 : 0;
         m.parted = fresh || !m.alive ? part : m.parted + Math.max(-dt * 5, Math.min(dt * 5, part - m.parted));
         const thinned = m.veil + (1 - m.veil) * m.parted,
           veiled = thinned > 0.03;

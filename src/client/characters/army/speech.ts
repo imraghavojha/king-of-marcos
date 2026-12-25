@@ -3,6 +3,7 @@ import type { ClientContext, AssetStore } from '../../core/context.ts';
 import type { SoundManifest } from '../../audio/bank.ts';
 import { BOSSES } from '../../../shared/look.ts';
 import { shouted } from '../../core/turns.ts';
+import { onVoice, type Voiced } from '../../core/voices.ts';
 
 const RATE = 60;
 const commanders = new Set<string>(BOSSES);
@@ -43,6 +44,16 @@ interface Line {
   levels?: Float32Array;
 }
 
+/** What a man says who is no commander: a call, a curse, a prayer for his life. */
+interface Saying {
+  start: number;
+  end: number;
+  /** With his mouth wide open, or as people talk. */
+  loud: boolean;
+  levels?: Float32Array;
+}
+const LOUD = /\.(pain|cry|charge|rally|order|spot|flee)\b/;
+
 /** Shared by the combat army and the staging company's cast in the same scene. */
 export class Dialogue {
   private lines: Line[] = [];
@@ -68,7 +79,54 @@ export class Dialogue {
       if (!cue) d.reset();
       else if (!d.mission || d.mission === cue.mission) d.queue(cue);
     });
+    const deaf = onVoice((voice) => {
+      const d = ref.deref();
+      if (!d) deaf();
+      // Where nobody asks for them, nothing piles up.
+      else if (d.heard.length < 12) d.heard.push(voice);
+    });
     if (ctx.level) void this.load();
+  }
+  /** Voices since the last frame. The army finds out whose they are. */
+  heard: Voiced[] = [];
+  private sayings = new Map<number, Saying>();
+  private curves = new Map<string, Promise<Float32Array>>();
+  /** This soldier is the one who says it. */
+  says(id: number, voice: Voiced, now: number) {
+    const start = now + voice.wait,
+      saying: Saying = { start, end: start + voice.seconds, loud: LOUD.test(voice.id) };
+    this.sayings.set(id, saying);
+    let curve = this.curves.get(voice.id);
+    if (!curve) {
+      const data = voice.bytes();
+      if (!data) return;
+      const decoder = (this.decoder ??= new OfflineAudioContext(1, 1, 24000));
+      curve = decoder.decodeAudioData(data).then((pcm) => envelope(pcm.getChannelData(0), pcm.sampleRate));
+      this.curves.set(voice.id, curve);
+    }
+    curve.then(
+      (levels) => {
+        saying.levels = levels;
+      },
+      () => {
+        /* Then his jaw goes by the clock, as below. */
+      }
+    );
+  }
+  /** How far his mouth is open now, negative when he shouts, and undefined when he has nothing to say. */
+  spoken(id: number, now: number): number | undefined {
+    const s = this.sayings.get(id);
+    if (!s) return undefined;
+    if (now >= s.end) {
+      this.sayings.delete(id);
+      return undefined;
+    }
+    const t = now - s.start;
+    if (t < 0) return 0;
+    const f = t * RATE,
+      i = f | 0,
+      level = s.levels ? (s.levels[i] ?? 0) + ((s.levels[i + 1] ?? 0) - (s.levels[i] ?? 0)) * (f - i) : 0.18 + 0.38 * Math.abs(Math.sin(15 * t) * Math.sin(9 * t));
+    return s.loud ? -level : level;
   }
   private loading?: Promise<void>;
   private load() {
@@ -82,6 +140,8 @@ export class Dialogue {
   reset() {
     this.lines.length = 0;
     this.busy = 0;
+    this.heard.length = 0;
+    this.sayings.clear();
   }
   private async decode(meta: [number, number, number]) {
     const data = await (this.bank ??= this.assets.buffer('audio/voice.bin'));
