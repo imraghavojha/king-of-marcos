@@ -1,0 +1,16 @@
+Machine at 6b26f6ca of 2026-12-24 23:21, packs cloud-inputs-1224-2228; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  tests/characters/bars.test.ts
+       at a wall the palm is there before the trunk and the arm gives like a spring
+       Expected values to be strictly deep-equal: + actual - expected + [ +   '83° 3.1: palm 0.28, trunk 0.33' + ] - []
+FAILS  tests/client/wear.test.ts
+       king: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+       Expected values to be strictly deep-equal: + actual - expected + [ +   'raghav drive: 3.4% comes through (upperarmL 1.2 back 100%), torn 9 cm (36 to 36, from 4 cm at -0.36 1.09 0.10), 0 points before the face' + ] - []
+skips  tests/stage/stage.test.ts: 06-home-court is made of acts now, the objectives this test stands in are gone (4)
+skips  tests/stage/stage.test.ts: 09-top-down is made of acts now, the objectives this test stands in are gone (3)
+skips  tests/stage/stage.test.ts: 05-still-water is made of acts now, the objectives this test stands in are gone (1)
+skips  tests/stage/stage.test.ts: 12-quiet-floor is made of acts now, the objectives this test stands in are gone (2)
+skips  tests/stage/stage.test.ts: 11-last-mile is made of acts now, the objectives this test stands in are gone (1)
+skips  tests/client/indoors.test.ts: no town on this machine (1)
+
+slowest: tests/characters/still.test.ts 91.2 s, tests/client/wear.test.ts 65.5 s, tests/sim/answers-bots.test.ts 57.0 s, tests/stage/venues.test.ts 49.6 s, tests/sim/answers-shapes.test.ts 47.1 s, tests/sim/boss-yards.test.ts 42.3 s
+138 files: 1118 pass, 2 fail, 12 skip, in 291 s with 4 at once
