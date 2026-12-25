@@ -61,8 +61,8 @@ const board: Piece = {
   cues: [
     { t: 0, what: 'crack', at: [0, 2, 0], energy: 0.6 }, { t: 1.7, what: 'creak', at: [0, 2, 0], energy: 0.8 }, { t: T.level, what: 'hit', at: [0, 2, 0], energy: 0.5 }, { t: 5.2, what: 'creak', at: [2, 2, 2], energy: 1 },
     { t: T.snaps, what: 'crack', at: [2.4, 2, 2.4], energy: 1 }, { t: 9.4, what: 'creak', at: [-2, 2, 0], energy: 0.9 }, { t: 11.6, what: 'crack', at: [-2.4, 2, 2.4], energy: 0.6 },
-    { t: T.drops, what: 'crack', at: [0, 2, 0], energy: 1 }, { t: T.swings, what: 'hit', at: [0, 2, 0], energy: 1 }, { t: 17.2, what: 'creak', at: [0, 2, 0], energy: 1 }, { t: 20.6, what: 'creak', at: [2, 2, 0], energy: 0.9 }, { t: 23.8, what: 'creak', at: [-2, 2, 0], energy: 1 },
-    { t: T.runs, what: 'crack', at: [0, 2, 0], energy: 1 }, { t: T.hits, what: 'hit', at: [-2.4, -1, 0], energy: 1 }, { t: T.lies, what: 'hit', at: [0, -1.9, 0], energy: 1 },
+    { t: T.drops, what: 'crack', at: [0, 2, 0], energy: 1 }, { t: T.swings, what: 'hit', at: [0, 2, 0], energy: 1, dust: 0.2 }, { t: 17.2, what: 'creak', at: [0, 2, 0], energy: 1 }, { t: 20.6, what: 'creak', at: [2, 2, 0], energy: 0.9 }, { t: 23.8, what: 'creak', at: [-2, 2, 0], energy: 1 },
+    { t: T.runs, what: 'crack', at: [0, 2, 0], energy: 1 }, { t: T.hits, what: 'hit', at: [-2.4, -1, 0], energy: 1, dust: 0.45 }, { t: T.lies, what: 'hit', at: [0, -1.9, 0], energy: 1, dust: 0.45 },
   ],
 };
 
@@ -156,7 +156,7 @@ const rows = (id: string, z0: number, z1: number): Piece => {
     // Steps, so that one runs on them as on any stand.
     blocks: Array.from({ length: 9 }, (_, i): Block => ({ at: [x0 + ((x1 - x0) * (i + 0.5)) / 9, (row(x0 + ((x1 - x0) * (i + 0.5)) / 9) + 0.06) / 2, 0], half: [Math.abs(x1 - x0) / 18, (row(x0 + ((x1 - x0) * (i + 0.5)) / 9) + 0.06) / 2, (z1 - z0) / 2], surface: 'wood', look: 'wood' })),
     keys: [{ t: 0.3, move: [-0.12, 0.03, 0], turn: [0, 0, 0.012], ease: 'slam' }, { t: F.goes, move: [-0.4, 0, 0], ease: 'linear' }, { t: F.shut, move: [-DEEP, 0, 0], ease: 'fall' }],
-    cues: [{ t: 0, what: 'crack', at: [-15, 1, 0], energy: 0.8 }, { t: F.goes, what: 'creak', at: [-15, 1, 0], energy: 1 }, { t: F.shut, what: 'hit', at: [-15, 2, 0], energy: 1 }],
+    cues: [{ t: 0, what: 'crack', at: [-15, 1, 0], energy: 0.8 }, { t: F.goes, what: 'creak', at: [-15, 1, 0], energy: 1 }, { t: F.shut, what: 'hit', at: [-15, 2, 0], energy: 1, dust: 0.45 }],
     // And out again, at whoever stands in front of it.
     then: { keys: [{ t: F.opens, move: [0, 0, 0], ease: 'fall' }], cues: [{ t: 0.1, what: 'creak', at: [-15, 1, 0], energy: 1 }, { t: F.opens, what: 'hit', at: [-15, 1, 0], energy: 1 }] },
   };

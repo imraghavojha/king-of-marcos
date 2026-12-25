@@ -328,6 +328,22 @@ test('then they are given real swords: guns are up at once, it ends by itself, a
     for (let i = 0; i < 30 * 12; i++) { const were = up(); step(1); for (const id of were) { const k = a.view.id.indexOf(id); assert.ok(k < 0 || a.view.y[k] > STAGE + 3, `${crew}: ${id} jumps off the gantry`); } }
   }
 });
+test('whoever runs from up on a gantry runs along it and is gone, wherever the nearest player stands', () => {
+  // Until 25 December runFrom() in army.ts pushed him straight away from that player every fourth tick: he stood there as if nailed down, or went over the rail.
+  for (const [side, u, w] of [[-1, -3, 9], [-1, -8, 6], [1, 3, 9], [1, 8, 6], [1, 5, 1]]) {
+    const { g, c, step, put } = evening('death'), a = g.s.army, v = a.view;
+    put(stagePoint(u, w));
+    step(1);
+    const [x, y, z] = stagePoint(side * 8, 0.8, 4.35);
+    c.act({ spawn: { unit: 'crossbowman', at: [x, y, z], group: 'company', fixed: true } });
+    const id = v.id[v.count - 1];
+    step(1);
+    c.act({ group: 'company', pose: 'flee' });
+    for (let i = 0; i < 30 * 5; i++) { step(1); const k = v.id.indexOf(id); assert.ok(k < 0 || !(a.hp[k] > 0) || v.y[k] > STAGE + 3, `player at ${u} ${w}: he is over the rail after ${i} ticks`); }
+    const k = v.id.indexOf(id);
+    assert.ok(k < 0 || !(a.hp[k] > 0), `player at ${u} ${w}: still there after five seconds, ${across(v.x[k], v.z[k])}`);
+  }
+});
 test('somebody may draw in the very tick in which a scene begins, in every one of them', () => {
   for (const scene of ['storm', 'wood', 'battle', 'swords']) {
     const { c, heard, step, put } = evening(scene);

@@ -132,3 +132,54 @@ test('the two who run out of the dust get to him, alone', { skip: built ? false 
   assert.equal(near.size, 2);
   assert.ok([...near.values()].some((d) => d < 4), 'nearest they came: ' + [...near.values()].map((d) => d.toFixed(1)));
 });
+
+// A stranger who never looks at the marker was lost in five of six games: the friend ran ahead and waited where nobody came, and
+// called from the clubhouse instead of from where he stood.
+test('whoever stays behind is fetched by the friend, alone', { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
+  const { Session } = await import('../../src/lab/session.ts'), { levelFor } = await import('../../tools/lab/level.ts');
+  const s = new Session({ mission: M.id, seed: 1, act: 'run', players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor(M.id))()), g = s.game.s;
+  s.do({ do: 'god', on: true });
+  const away = () => { const p = g.players[0].position, q = g.people.find((h) => h.id === 'mate')!.position; return Math.hypot(p[0] - q[0], p[2] - q[2]) + 2 * Math.abs(p[1] - q[1]); };
+  // He stands still in the flat for forty seconds. The friend goes off, notices, and is back beside him.
+  g.players[0].position = [3524, -25.36, -291];
+  let left = 0, back = 99;
+  for (let t = 0; t < 30 * 40; t++) {
+    s.step([]);
+    if (away() > 8) left = t;
+    else if (left) back = Math.min(back, away());
+  }
+  assert.ok(left > 0, 'he never ran ahead');
+  assert.ok(back < 5.5, `the friend came no nearer than ${back.toFixed(1)} m`);
+});
+test('the roommate, and the friend of a crew, are heard from where they stand', async () => {
+  const { locate } = await import('../../src/client/stage/lines.ts');
+  const at = [3570, -32, -366] as const, frame = { m: M, s: { players: [{ id: 0, character: 'raghav', health: 100, position: [3500, -32, -300] }], soldiers: { count: 0, boss: [], id: [] }, objective: { target: [3515, -32, -363] } }, notes: [{ key: 'person:mate', model: 'actor', role: 'resident', position: at }, { key: 'person:runner0', model: 'actor', role: 'resident', position: at }], from: () => false };
+  for (const speaker of ['mate', 'student']) {
+    const { position } = locate({ type: 'line', id: 'In here!', speaker } as never, frame as never);
+    assert.ok(Math.hypot(position![0] - at[0], position![2] - at[2]) < 0.5, `${speaker}: ${position}`);
+  }
+});
+test('with the cables the friend leads round the shutter that has come down, not into it', { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
+  const { Session } = await import('../../src/lab/session.ts'), { levelFor } = await import('../../tools/lab/level.ts'), { front4 } = await import('../../content/missions/01-quiet-hours/places.ts'), { Button: B } = await import('../../src/shared/types.ts');
+  const s = new Session({ mission: M.id, seed: 1, act: 'armed', players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor(M.id))()), g = s.game.s, door = front4(-1.75, -2.2), me = g.players[0];
+  s.do({ do: 'god', on: true });
+  const idle = { seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 };
+  s.step([idle]);
+  const mate = g.people.find((h) => h.id === 'mate')!;
+  // They came through building 4, and he takes the cables.
+  g.counters['way/came'] = 1;
+  let taken = -1, nearest = 99, end = 99;
+  for (let t = 0; t < 30 * 75 && end > 3; t++) {
+    if (taken < 0) { me.position = [3514.8, -31.9, -362.4]; mate.position = [3519, -32, -362]; }
+    // Whoever follows is always just behind him.
+    else if (t % 6 === 0) me.position = [mate.position[0] - 1.5, mate.position[1], mate.position[2]];
+    s.step([{ ...idle, buttons: taken < 0 && t % 20 < 10 ? B.use : 0 }]);
+    if (taken < 0 && g.props.find((p) => p.id === 'leads')?.active === false) taken = t;
+    if (taken < 0) continue;
+    nearest = Math.min(nearest, Math.hypot(mate.position[0] - door[0], mate.position[2] - door[2]));
+    end = Math.hypot(mate.position[0] - 3616.8, mate.position[2] + 374.6);
+  }
+  assert.ok(taken >= 0, 'the cables were never taken');
+  assert.ok(nearest > 6, `he came within ${nearest.toFixed(1)} m of the closed shutter`);
+  assert.ok(end < 12, `he got no nearer to the truck than ${end.toFixed(0)} m`);
+});

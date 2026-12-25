@@ -111,7 +111,7 @@ Did not run: nothing.   (or: blocked 09, broke twice, "<last lines>")
 7. **Another player.** Compare only numbers made with the same command. `--who stranger` or `--who quiet` is another player. So is every game played before 7dffbea6 (25 December): from there on the lab's player looks for walls from himself on, and not from 2.6 m before the lens. That goes for `acts`, `moments` and `blocked`.
 
 ## What is counted on every build before it goes to people
-Two machines side by side, each alone with its list (how long that takes is being measured): the first runs `tools/lab/testers.sh a`, the second `tools/lab/testers.sh b`. In the order of importance:
+Two machines side by side, each alone with its list (measured on 24 December on two cloud machines with 4 processors: list a 85 minutes, list b 83 minutes, never less than 7.8 GiB of memory free): the first runs `tools/lab/testers.sh a`, the second `tools/lab/testers.sh b`. In the order of importance:
 1. **Tests** (a): nothing red that was green before.
 2. **Moments** of every mission, three seeds (01 to 09 in a, 10 to 16 in b).
 3. **Whole games** of every mission, alone and with four, three seeds (b): finished, nobody put at the goal, downs, quiet, minutes.

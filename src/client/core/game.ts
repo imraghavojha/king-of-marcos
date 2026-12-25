@@ -27,6 +27,7 @@ import { render } from '../render/api.ts';
 import { standIn } from '../lean/stand-in.ts';
 import { chooseLean, wantsLean } from '../lean/wanted.ts';
 import { hourAfter, hoursTo } from './hours.ts';
+import { inPicture } from './seen.ts';
 import { soloTransport, type SoloTransport } from './solo.ts';
 import { connect, lastRoom, NetError, type NetTransport } from './transport.ts';
 import { Turns } from './turns.ts';
@@ -212,12 +213,16 @@ export async function run(params: URLSearchParams) {
       setTimeout(show, 2500);
     }
 
-    /** Somebody is put where it happens. One closing of the eyes hides the jump. */
+    /** Somebody is put where it happens. Nobody is moved by more than a step in a picture that somebody sees: a quarter of a second of black hides the jump, and in it camera and body come to rest. */
+    let lids = 0;
     function blink() {
+      // Two who are fetched at once are one blink.
+      if (performance.now() - lids < 250) return;
+      lids = performance.now();
       const lid = document.createElement('div');
       lid.style.cssText = 'position:absolute;inset:0;background:#000;pointer-events:none';
       ui.prepend(lid);
-      lid.animate([{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }], 500).finished.finally(() => lid.remove());
+      lid.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], 420).finished.finally(() => lid.remove());
     }
 
     function react(events: SimEvent[]) {
@@ -228,6 +233,11 @@ export async function run(params: URLSearchParams) {
         else if (e.type === 'brought' && e.player === transport.playerId) { view.yaw = e.yaw; view.pitch = 0; blink(); }
         // In a scene the camera is elsewhere and nobody sees it.
         else if (e.type === 'moved' && e.player === transport.playerId && !ctx.film?.active) blink();
+        // A friend who goes from here, or comes to here, in front of my eyes.
+        else if ((e.type === 'brought' || e.type === 'moved') && !ctx.film?.active) {
+          const places = [ctx.previous, ctx.snapshot].flatMap((s) => s?.players.find((p) => p.id === e.player)?.position ?? []);
+          if ([0, 3].some((k) => places.length > k && inPicture(ctx.camera, [places[k], places[k + 1], places[k + 2]], ctx.world))) blink();
+        }
         else if (e.type === 'playerHurt' && e.player === transport.playerId) view.shake(Math.min(0.6, 0.15 + e.amount / 60));
         else if (e.type === 'explosion' && me) view.shake(Math.max(0, 0.9 - Math.hypot(...e.position.map((v, i) => v - me.position[i])) / (e.radius * 5)));
         else if (e.type === 'pickup' && e.player === transport.playerId && !guns.includes(e.weapon)) { guns.push(e.weapon); input.slots = guns.length; }
@@ -292,7 +302,7 @@ export async function run(params: URLSearchParams) {
         view.others = ctx.snapshot;
         view.slope = course?.def.pieces?.length && me.vehicle === null && footing(course, position, (me.clock ?? course.now) - 1 + ctx.alpha, underfoot) ? underfoot.up : null;
         view.update(dt, me, position, level?.world ?? null, ctx.camera, me.vehicle === null ? null : ctx.snapshot?.vehicles.find((v) => v.id === me.vehicle)?.kind);
-        const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, depth: -Infinity, shake: (n) => view.shake(n) });
+        const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, depth: -Infinity, shake: (n) => view.shake(n), turned: () => (ctx.film?.active ? [0, 0] : input.since(view.zoom)) });
         local.state = me; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.shoulder;
         ctx.film?.camera(Math.min(0.1, dt + skippedTime), ctx);
         lab?.camera(ctx.camera, Math.min(real, 0.1));

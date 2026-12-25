@@ -1,6 +1,6 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, busYaw, groups, ids, start, starts, structures } from './places.ts';
-import { ahead, board, called, calm, coach, everybody, people, place, queued, ride, downstairs, upstairs, volley } from './crowd.ts';
+import { ahead, board, called, calm, coach, everybody, people, place, queued, ride, climb, downstairs, upstairs, volley } from './crowd.ts';
 import { aboard, bridge, course, down, edge, errand, keepers, rolled, rolling, tower, AFTER, LADDERS, NEARER, OVER, SIGN, STANDS } from './bridge.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
@@ -167,7 +167,7 @@ export default {
       // Dusk. What is left of the day is a strip behind the tower.
       arrive: [{ weather: 'storm', hour: 16.9 }, { reward: 'ammo', at: 'queue' }, { reward: 'heal', at: 'queue' }, { reward: 'ammo', at: 'launcher' }, { person: 'lee', kind: 'student', at: [-617, 24.91, -36] }, ...keepers],
       quiet: true,
-      beats: [...towerParts, alive('life', life), { id: 'full', when: (c) => c.elapsed > 0.5 && c.big === '', actions: [lines.full] }],
+      beats: [...towerParts, alive('climb', climb), alive('life', life), { id: 'full', when: (c) => c.elapsed > 0.5 && c.big === '', actions: [lines.full] }],
       big: bridge,
       nudge: () => [lines.idleTower],
       done: (c) => c.id === 'tower' && c.big === 'over',
@@ -176,7 +176,7 @@ export default {
       id: 'out',
       goal: 'Tower Hall',
       // The tower is down. For a moment there is only rain.
-      breath: 14,
+      breath: 12,
       // The loop itself is not in it: whoever walks there has not left yet.
       region: ['road'],
       // Not by walking there: whoever went south in the rain had no queue and no tower.

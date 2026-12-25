@@ -4,7 +4,7 @@ import { areas, bearing, BELLS, booth, COAT, DECK, FLOOR, hall, HALL, house, LAK
 import { ROAD } from '../../../../content/missions/05-still-water/call.ts';
 import { DECKED, HIGH, SPAN } from '../../../../content/missions/05-still-water/cable.ts';
 import { COIL, TRIDENT } from '../../../../content/missions/05-still-water/house.ts';
-import { stand } from '../../../../content/missions/05-still-water/walk.ts';
+import { planks, stand } from '../../../../content/missions/05-still-water/walk.ts';
 import { course, GLASS, RISES, T } from '../../../../content/missions/05-still-water/room.ts';
 import { BOTTLES, COUNTER, CRUMBS, CUP, GRASS, LINE, LOG, RACK, SHOES, SHUTTER, WAITER, WAY } from '../../../../content/missions/05-still-water/life.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
@@ -39,6 +39,12 @@ function ballroom(f: Frame) {
     for (let i = 0; i < 10; i++) { const u = (f.t * 0.09 + i * 0.1) % 1; f.put('mote' + i, 'dust', at([GLASS.x + Math.sin(i * 2.4 + u * 2) * 1.2, 3 - u * 2.8, GLASS.z + Math.cos(i * 1.7 + u) * 1.2]), { size: 0.32 }); }
   }
   if (age > T.drops && age < T.drops + 5) for (let i = 0; i < 9; i++) f.put('plaster' + i, 'dust', at([-9 + i * 2.2, 0.4 + (i % 3) * 0.7, 5.6 - (age - T.drops) * 0.3]), { size: 1.6 + (age - T.drops) * 0.5 });
+  // Both ends tear off the house: the day comes in where a wall was, all at once, and the edge crumbles for as long as it goes downhill.
+  const torn = age > T.slides && age < T.under ? clamp((age - T.slides) / 0.5) : 0;
+  if (torn > 0) for (const side of [-1, 1]) {
+    f.light('torn' + side, at([side * 10.4, 2.1, 0.6]), torn * (1 - 0.7 * clamp((age - T.floats) / (T.under - T.floats))) * 2600, 10, GREY, 120);
+    if (age < T.splash) for (let i = 0; i < 3; i++) f.put('tornDust' + side + i, 'dust', at([side * 10.9, 2.9 - (i % 2) * 0.5, -2.6 + i * 3.4]), { size: age < T.slides + 1.2 ? 1.7 : 0.9 });
+  }
   // The bow wave, and after it white water along the windows.
   const wash = age - T.splash;
   if (wash > -0.7 && wash < 5) for (let i = 0; i < 8; i++) f.put('wash' + i, 'spume', f.at(at([-9.8 + i * 2.8, 0, -7.4 - wash * 0.5]), 0, LAKE - at([-9.8 + i * 2.8, 0, -7.4])[1] + 0.3 * Math.sin(i + wash * 5)), { yaw: yaw + i, size: 1.5 * (1 - clamp(wash / 5)) + 0.4 });
@@ -377,6 +383,8 @@ function boardwalk(f: Frame) {
     // Whatever stands here has been moving since long before there was any wind.
     for (let j = 0; j < 2; j++) f.put(`wetReed${i}${j}`, 'reedClump', f.at(spot.at, Math.sin(i + j * 2) * 0.7, 0, Math.cos(i * 2 + j) * 0.8), { size: 0.85 + 0.15 * ((i + j) % 3), roll: 0.12 * Math.sin(f.t * 0.7 + i + j), pitch: 0.08 * Math.sin(f.t * 0.5 + i), yaw: i });
   }
+  // Where one plank ends and the next begins it stands on piles. They stay when it breaks, and the end that stays up lies on them.
+  planks.forEach(({ to }, i) => { const under = walk(to, 0, DECK - 0.16 - 2.6); if (close(f, under.at, 45)) f.put('walkPile' + i, 'walkPile', under.at, { yaw: under.yaw }); });
   STRINGS.forEach((s, i) => {
     const rung = f.age('string/rings/' + i), cut = f.has('string/cut/' + i), here = walk(s);
     if (!close(f, here.at, 45)) return;

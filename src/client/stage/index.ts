@@ -22,6 +22,7 @@ import { workshops } from './workshops.ts';
 import { build, isThing } from './things/index.ts';
 import { bore, sprite } from './sprites.ts';
 import { Shock } from './shock.ts';
+import { Sift } from './sift.ts';
 import { around } from './folk/mind.ts';
 import { Siege } from './siege/index.ts';
 import { Stand } from './stand.ts';
@@ -39,6 +40,7 @@ import { Heaving } from './heave.ts';
 import { locate, publish } from './lines.ts';
 import { Venues } from './venues.ts';
 import { loadScore } from './missions.ts';
+import type { combatFor } from '../combat/index.ts';
 import { ENDS, Film, SCENES, Moments, MOMENTS, Gaze, Morning, SETS, WALKS, Walks, worth, Touch, HOLDS, heard, quiet, watcher } from './film/index.ts';
 export { onStageLine, onStageSound, type Sound, type Speech } from './lines.ts';
 const catalogue = { ...models, ...supplies, ...street, ...effects, ...business, ...crossing, ...arena, ...river, ...workshops };
@@ -88,6 +90,7 @@ export function create(): ClientModule & { film(id: string): void } {
     timeline = new Timeline(),
     company = new Company(),
     shock = new Shock(),
+    sift = new Sift(),
     heaving = new Heaving(),
     stand = new Stand(),
     siege = new Siege(),
@@ -105,6 +108,7 @@ export function create(): ClientModule & { film(id: string): void } {
     filmed = -99;
   let asked: string | null = null;
   let ignite: ((at: Note['position'], size: number, seed: number) => void) | undefined;
+  let grains: (() => NonNullable<ReturnType<typeof combatFor>>['fx'] | undefined) | undefined;
   const speech = new Map<string, number>();
   let soldierPose: typeof import('../characters/army/index.ts').soldierPose | undefined;
   let openTrunk: number | undefined;
@@ -128,6 +132,7 @@ export function create(): ClientModule & { film(id: string): void } {
     siege.reset();
     timeline.reset();
     shock.reset();
+    sift.reset();
     venues.reset(broken);
     canopy.reset();
     trunk();
@@ -172,6 +177,13 @@ export function create(): ClientModule & { film(id: string): void } {
           : 76);
     if ((eye.x - x) ** 2 + (eye.z - z) ** 2 + (eye.y - y) ** 2 > range * range || (n.model === 'actor' && !ready))
       return;
+    // Dust and sparks as well: every grain flies by itself.
+    if (n.model === 'dust' || n.model === 'sparks') {
+      const fx = grains?.();
+      if (fx && n.model === 'sparks') sift.spit(n.key, n.position, n.size ?? 1, time, fx.particles, ctx);
+      else if (fx) sift.fall(n.key, n.position, n.size ?? 1, n.yaw, time, fx.particles, ctx, fx.haze);
+      return;
+    }
     const signature = n.model + (n.role ?? '') + (n.height ?? '');
     let item = items.get(n.key);
     if (!item || item.signature !== signature) {
@@ -229,6 +241,7 @@ export function create(): ClientModule & { film(id: string): void } {
       if (!ctx.level) return;
       void import('../combat/index.ts').then(({ combatFor }) => {
         ignite = (at, size, seed) => combatFor(ctx)?.fx.ignite(at, size, 0.4, seed);
+        grains = () => combatFor(ctx)?.fx;
       });
       army = !!ctx.scene.getObjectByName('Army') || !!ctx.scene.getObjectByName('Army hair');
       if (army) ({ soldierPose } = await import('../characters/army/index.ts'));
@@ -356,6 +369,7 @@ export function create(): ClientModule & { film(id: string): void } {
       pending.length = 0;
       serial++;
       making = 0;
+      sift.begin(ctx, f.t);
       for (const n of f.notes) present(n, ctx, f.t);
       drawn(f.notes);
       for (const [key, item] of items)

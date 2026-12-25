@@ -93,7 +93,7 @@ export interface Materials {
 }
 
 /** Turns a normal from texture space to view space, using how the texture lies on the surface. */
-const bend = Fn(([tilt, at]: Node[]) => {
+export const bend = Fn(([tilt, at]: Node[]) => {
   const n = normalWorldGeometry.normalize().toConst(), px = dFdx(positionWorld).toConst(), py = dFdy(positionWorld).toConst(), ux = dFdx(at).toConst(), uy = dFdy(at).toConst();
   const a = py.cross(n).toConst(), b = n.cross(px).toConst();
   const t = a.mul(ux.x).add(b.mul(uy.x)).toConst(), s = a.mul(ux.y).add(b.mul(uy.y)).toConst();

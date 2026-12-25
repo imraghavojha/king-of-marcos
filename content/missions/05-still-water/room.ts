@@ -83,8 +83,9 @@ const room: Piece = {
   blocks, keys,
   cues: [
     { t: 0, what: 'crack', at: [0, 0, BACK], energy: 0.7 }, { t: 1.6, what: 'creak', at: [-6, 0, 0], energy: 0.8 }, { t: 3.4, what: 'crack', at: [SX, HIGH, 0], energy: 0.7 },
-    { t: T.drops, what: 'hit', at: [0, 0, 0], energy: 1 }, { t: 5.7, what: 'creak', at: [0, 0, BACK], energy: 1 }, { t: T.slides, what: 'crack', at: [0, 1, BACK], energy: 1 },
-    { t: 8.8, what: 'hit', at: [0, 0, FRONT], energy: 0.8 }, { t: 11.1, what: 'hit', at: [0, 0, BAY], energy: 1 }, { t: 14.4, what: 'creak', at: [6, 0, 0], energy: 0.7 },
+    // Everybody is inside: the dust of a whole house would hide the windows, and what comes at them.
+    { t: T.drops, what: 'hit', at: [0, 0, 0], energy: 1, dust: 0.4 }, { t: 5.7, what: 'creak', at: [0, 0, BACK], energy: 1 }, { t: T.slides, what: 'crack', at: [0, 1, BACK], energy: 1 },
+    { t: 8.8, what: 'hit', at: [0, 0, FRONT], energy: 0.8, dust: 0.4 }, { t: 11.1, what: 'hit', at: [0, 0, BAY], energy: 1 }, { t: 14.4, what: 'creak', at: [6, 0, 0], energy: 0.7 },
     { t: 16, what: 'creak', at: [-8, HIGH, 0], energy: 0.8 }, { t: 19.8, what: 'crack', at: [7, HIGH, 0], energy: 0.6 }, { t: T.leaves + 1, what: 'creak', energy: 1 },
   ],
   loose: [

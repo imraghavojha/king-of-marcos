@@ -163,8 +163,26 @@ function uncork(c: C) {
   if (n['stair/free'] === undefined ? !stuck || c.elapsed < 50 : n['stair/done'] !== undefined) return;
   if (mark(c, 'stair/free')) c.act({ director: false });
   if (!stuck) { mark(c, 'stair/done'); c.act({ director: true }); return; }
+  empty(c);
+}
+/** Whoever of them stands on the stair runs. Again and again, because more come up behind them. */
+function empty(c: C) {
   const g = host(c), { army } = g.s, v = army.view;
   if (c.tick % 15 === 0) for (let i = 0; i < v.count; i++) if (army.hp[i] > 0 && !v.engine[i] && inStair(v.x[i], v.y[i], v.z[i])) pose(g, i, 'flee');
+}
+/** Seconds after the first of the crew has come to the stair in which they are up, if nothing holds them. */
+const CLIMB = 25;
+/**
+ * The same way up. Four storeys take 25 to 30 s. But every street of the act before sends its men after the crew, and nothing takes them
+ * off the stair until somebody is on the roof: with four players, one of them down at its foot, twenty-five stood on the flights and around
+ * them, whoever was helped up fell again, and after two minutes three of the four had a handful of rounds left. The men know what comes down on this garage. So
+ * after `CLIMB` they leave its stair to whoever is on it, standing or lying.
+ */
+export function climb(c: C) {
+  if (c.id !== 'tower' || !['', 'street', 'comes', 'rams'].includes(c.big)) return;
+  if (!c.players.some((p) => p.stance !== 'dead' && p.position[1] < 24.3 && inStair(...p.position))) return;
+  mark(c, 'climb/began');
+  if (since(c, 'climb/began') > CLIMB) empty(c);
 }
 /** On the way out. Slows down for people on foot who want to get in, and frees itself when it is stuck. */
 export function ride(c: C) {
@@ -253,14 +271,26 @@ export const above = (c: C) => c.players.filter((p) => aloft(p) && p.stance !== 
  * The same stair down, landing after landing. The bus stands right below the gap that the bridge has torn into the wall. With the mark on
  * the bus people walked into that gap, caught the edge, pulled themselves up and walked into it again. It goes before the first of them
  * and never back up: with the mark of the last one those further down climbed up to it again, and were the last ones then.
+ * Only if it has not moved for `WAITS`, somebody is left behind: the first one stands at the foot, and the last one sees the mark through
+ * two floors, pushes against the railing and gets nowhere. Then it is his, step by step, until he has caught up.
  */
+const WAITS = 12;
 export function downstairs(c: C): Vec3 | null {
   const all = above(c), down = [...STAIR].reverse();
   if (!all.length) return null;
   const me = all.reduce((a, b) => (b.position[1] < a.position[1] - 0.3 ? b : a)).position;
-  let k = c.counters['deck/down'] ?? 0;
-  while (k < down.length - 1 && (down[k][1] > me[1] + 0.6 || (flat(down[k], me) < 2.2 && Math.abs(me[1] - down[k][1]) < 1.6))) k++;
-  c.counters['deck/down'] = k;
+  const n = c.counters, last = all.reduce((a, b) => (b.position[1] > a.position[1] + 0.3 ? b : a)).position, who = n['deck/last'] ? last : me;
+  let k = n['deck/down'] ?? 0;
+  while (k < down.length - 1 && (down[k][1] > who[1] + 0.6 || (flat(down[k], who) < 2.2 && Math.abs(who[1] - down[k][1]) < 1.6))) k++;
+  if (k !== n['deck/down']) n['deck/step'] = c.tick;
+  else if (since(c, 'deck/step') > WAITS) {
+    // The next one below him. Not the landing he has just left, or he turns round for it.
+    const next = down.findIndex((at) => at[1] < last[1] - 0.3);
+    if (next >= 0 && next < k) { k = next; n['deck/last'] = 1; }
+    n['deck/step'] = c.tick;
+  }
+  if (down[k][1] < 15) delete n['deck/last'];
+  n['deck/down'] = k;
   return down[k];
 }
 /** It is over. The near ones run, the others stand where they are: a whole army on the move is more than a line can carry. */

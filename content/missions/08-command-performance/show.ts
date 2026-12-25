@@ -5,7 +5,7 @@ import { poses } from '../../../src/sim/roles.ts';
 import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { across, call, land, onIt, spin, SPIN, stagePoint, STAGE, swing, SWING, X, Z } from './machines.ts';
-import { above, bolts, caught, fight, fighting, PAUSE, rigs } from './fight.ts';
+import { above, bolts, caught, fight, fighting, leaves, PAUSE, rigs } from './fight.ts';
 import { dying, falling } from './big.ts';
 import { firstRows } from './house.ts';
 import { life } from './life.ts';
@@ -361,6 +361,7 @@ export function evening(c: C) {
   scenes(c);
   dying(c);
   falling(c);
+  leaves(c);
   if (!stopped(c) && ['queue', 'wardrobe', 'call', 'play'].includes(c.id)) {
     perform(c);
     // Only what happens in the hall can end the play. The first shot there gets applause: they think it is part of it.

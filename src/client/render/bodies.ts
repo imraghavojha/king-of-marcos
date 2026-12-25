@@ -82,7 +82,7 @@ export class Bodies {
     const low = float(1).sub(above.max(0).div(TALL)).clamp().toConst(), near = above.greaterThan(-0.7);
     // His own body is in the map as well. It is no neighbour of his own coat.
     const crowd = here.x.mul(255 / 128).sub(normal.y.abs().oneMinus().mul(0.24)).max(0).mul(low.mul(low.mul(0.5).add(0.5)));
-    return inside.and(near).select(crowd.mul(-2.1).exp().mul(0.78).add(0.22), 1);
+    return inside.and(near).select(crowd.mul(-3.2).exp().mul(0.78).add(0.22), 1);
   }, { position: 'vec3', normal: 'vec3', return: 'float' });
 
   dispose(): void { this.map.dispose(); }

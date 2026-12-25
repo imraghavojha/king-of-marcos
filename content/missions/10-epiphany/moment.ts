@@ -385,8 +385,8 @@ export const big: Big = {
     // What comes for it comes in from the left.
     { id: 'whistle', after: 11, matters: { on: 'deck', at: [1.5, 22, 4], pull: 0.9, wider: 8 }, stand: PLACES.map((at): Spot => ({ on: 'deck', at })), lost: Infinity, men: 'look' },
     // On from where they are looking already, and the part of it that goes over close to them. Its foot is behind the platform, and nobody
-    // turns fast enough to go with its tip.
-    { id: 'falls', after: 0, when: after(at(GOES)), matters: { on: 'mast', at: [0, 8, 0], half: [1, 6, 1], pull: 1, wider: 12 }, men: 'busy' },
+    // turns fast enough to go with its tip. It begins a second before the mast goes: whoever is looking elsewhere needs that second to be there.
+    { id: 'falls', after: 0, when: after(at(GOES - 1)), matters: { on: 'mast', at: [0, 8, 0], half: [1, 6, 1], pull: 1, wider: 12 }, men: 'busy' },
     { id: 'bridge', after: 0, when: after(TIMES.slam + 0.4), matters: { on: 'mast', at: [0, LONG - 2, 0], pull: 0.8, wider: 4 }, stand: onto([6, 7.3, 8.6, 9.9]), lost: Infinity, men: 'busy' },
     { id: 'sinks', after: 0, when: (c) => after(TIMES.sinks - 0.1)(c) || c.counters['mo/in'] !== undefined, matters: { on: 'mast', at: [0, LONG, -2], pull: 0.7, wider: 6 }, stand: onto([26, 24, 22, 20]), lost: Infinity, men: 'busy' },
     { id: 'planks', after: 0, when: (c) => c.counters['mo/in'] !== undefined, matters: { on: 'bridge', at: STANDS, pull: 0.75, wider: 6 }, stand: [0, 1, 2, 3].map((i): Spot => ({ on: 'bridge', at: spot(i) })), lost: Infinity, men: 'busy' },
