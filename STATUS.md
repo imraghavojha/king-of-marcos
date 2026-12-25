@@ -1,4 +1,4 @@
-state: working
+state: handoff
 step: strangers without the marker in Below, Out and on the road; the sitter on the road, the jumper in Below. Done, see 2 below. Balance with four and HUNT wait for the lead
 ## Take over
 1. **The whole game alone under 13 minutes, and nobody hangs any more.** Commit 1c23a4a4, goes in by itself: content/missions/04-new-year/{index,evening,riders,champion,road}.ts, NOTES.md, CHAMPION.md, tests/missions/road-04.test.ts. No engine, no new content.
@@ -9,7 +9,7 @@ step: strangers without the marker in Below, Out and on the road; the sitter on 
    - The Champion: after a minute his horse goes down by itself at the end of a ride (before, up to 115 s in the saddle). On foot 50 s at most instead of 80. Whoever has lost round 3 or 4 once has it a third shorter, as it was in 1 and 2.
    - Round 3: nobody else is let in while the ring is still full. Shorter waits below, between the rounds and at the end of each.
 Step 1 is in cloud/next (45e9b013).
-2. **Without the marker one finds the way out of the stadium and home.** The commit named "strangers find the way" goes in by itself after step 1: content/missions/04-new-year/{index,road}.ts, src/client/stage/missions/{04,04-road,04-life}.ts, src/client/stage/bowl/concourse.ts, tests/missions/{gladiator,road-04}.test.ts. No new line, no new model, nothing in the engine, nothing in the balance.
+2. **Without the marker one finds the way out of the stadium and home.** Commit c57e62f9 goes in by itself after step 1: content/missions/04-new-year/{index,road}.ts, src/client/stage/missions/{04,04-road,04-life}.ts, src/client/stage/bowl/concourse.ts, tests/missions/{gladiator,road-04}.test.ts. No new line, no new model, nothing in the engine, nothing in the balance.
    - Out: people from the queue stand with torches at the mouth of the tunnel, at the corner and at the gap in the second wall, and point: to the cells while people wait there, then to the door. A fire basket at the end of the tunnel. "Don't leave us!" now comes from the mouth of the tunnel. Before, it came from the middle of the grass and called everybody the wrong way.
    - The road: a fire basket and somebody who points at the edge of the road above the bank, a torch half way, a torch and somebody sitting where one sees the town. Behind them it is dark: candles, torch and breaker lamp in the stadium are out, and "Go on ahead" no longer comes from the empty cell.
    - A real fault: whoever had been at the top and turned round for the others could miss them. They stood up there, all ten, and the mission did not end. Now it does (within 45 m).
@@ -25,7 +25,7 @@ Step 1 is in cloud/next (45e9b013).
 - Tests: gladiator 17/17, road-04 37/37, life-04 44/44, idle-04 3/3, types clean. In road-04 I changed expectations, because they described the old pace: the limits of two walks (120 to 200 s and 120 to 190 s, before 150 to 265 and 150 to 250), the speed of the group (1.1 to 1.7 m/s, before 0.8 to 1.35), the two paces of the one with the limp, one title.
 ## For the testers
 The count of 1c23a4a4 is in (answers/gladiator.md, tester-e): thank you.
-1. The commit "strangers find the way", mission 04, `lab 04 --who stranger --seeds 6`. Bar: nobody lost in Below, Out or on the road in five of six.
+1. Commit c57e62f9, mission 04, `lab 04 --who stranger --seeds 6`. Bar: nobody lost in Below, Out or on the road in five of six.
 ## Pictures, please
 Act "Out", from the grass at 25, 46, looking at the tunnel: does one see the torch, the one who points and the basket behind them? And act "The road", from the fire at 195, -65, looking up at 206, -99: is the basket at the edge of the road the brightest thing, and do its feet stand on the ground? The same for the torches at 180, -105 and 147, -98. (Stadium metres.)
 One, when a film is made anyway: mission 4, act "The road", 20 to 30 s after it begins, from the side of the ten, 6 m away. Does the one with the limp still limp at 1.45 m/s?
