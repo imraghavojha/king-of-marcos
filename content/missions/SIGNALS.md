@@ -1861,6 +1861,7 @@ What happens on a car is heard from inside it: close, dull, through the roof. Wh
 | crew/up | Three men get up from the kerb at once and run. Mail, boots, no word. |
 | crew/drives | Two doors slam, the gears scream, and a truck that is not theirs leaves with its tyres smoking. |
 | crew/shoves | Somebody has hold of the door of the truck that is just being stolen, and is pushed off it by the man on the bed. A hand on a jacket, a door |
+| crew/ducks | Bullets have hit the back of their cab. The one at the wheel shouts and pulls his head down. The sparks have their own sound. |
 | crew/aims | On their bed one winds and lays his crossbow on the tailgate. Three quarters of a second until the string. |
 | crew/stalls | Far ahead the engine of their truck coughs and dies. They shout at each other, and one gets out his whip. |
 | crew/brushes | Their truck brushes somebody aside who stood in its way. Sheet metal against a shoulder. |

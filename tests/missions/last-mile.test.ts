@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import { addVehicle, enter, exit } from '../../src/sim/vehicles.ts';
-import { unit } from '../../src/sim/state.ts';
+import { anim, unit } from '../../src/sim/state.ts';
 import { withinVehicle } from '../../src/shared/vehicle.ts';
 import { Button, type InputFrame, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import mile from '../../content/missions/11-last-mile/index.ts';
@@ -548,4 +548,35 @@ test('a truck that hangs with you on it does not hang for ever', () => {
   for (let k = 0; k < 120 && g.s.counters['truck/at'] < at + 20; k++) { run(g, 0.1); hung = Math.max(hung, g.s.counters['truck/hangs'] ?? 0); }
   assert.ok(hung > 30, 'the post has stopped him');
   assert.ok(g.s.counters['truck/at'] >= at + 20 && truck.health > 0, 'and he is past it');
+});
+
+test('whoever shoots at the thief at the wheel sees that it is no use: sparks, he ducks, and the bed answers', () => {
+  const { g, truck, car } = chase(), v = g.s.army.view, p = g.s.players[0], events: SimEvent[] = [];
+  const on = (slot: number) => { for (let i = 0; i < v.count; i++) if (g.s.army.hp[i] > 0 && g.s.counters['on/' + v.id[i]] === truck.id + 1 && g.s.counters[`on/${v.id[i]}/s`] === slot) return i; return -1; };
+  // The men on the bed need four seconds until they have a hand free.
+  run(g, 3);
+  // Out of the car far away from them: whoever steps out beside a moving truck lands on it.
+  car.position = [0, 0, 0];
+  car.speed = 0;
+  exit(g, p);
+  run(g, 0.1);
+  assert.equal(p.vehicle, null);
+  const wheel = on(0), id = v.id[wheel];
+  assert.ok(wheel >= 0 && on(1) >= 0, 'one drives and one stands on the bed');
+  let low = 0, first = -1, aims = -1;
+  for (let t = 0; t < 150; t++) {
+    // From the front, past the hood: nobody stands between them there.
+    const s = Math.sin(truck.yaw), k = Math.cos(truck.yaw), at: Vec3 = [truck.position[0] - s * 15 - k * 6, 0, truck.position[2] - k * 15 + s * 6];
+    p.position = at;
+    const dx = v.x[on(0)] - at[0], dz = v.z[on(0)] - at[2], up = v.y[on(0)] + 1.2 - (at[1] + 1.55);
+    const now = run(g, 1 / 30, () => ({ yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(up, Math.hypot(dx, dz)), buttons: t < 60 && t % 6 < 3 ? Button.fire : 0 }));
+    events.push(...now);
+    if (first < 0 && heard(now, 'crew/ducks')) first = t;
+    if (first >= 0 && aims < 0 && heard(now, 'crew/aims')) aims = t;
+    if (v.anim[on(0)] === anim.cower) low++;
+  }
+  assert.ok(first >= 0, 'he has been hit');
+  assert.ok(events.some((e) => e.type === 'impact' && e.surface === 'metal') && !events.some((e) => e.type === 'soldierHit' && e.soldier === id), 'sparks and no blood');
+  assert.ok(low >= 40 && low < 140, `his head is down for ${low} ticks, and comes up again`);
+  assert.ok(aims >= 0 && aims - first <= 1, `and somebody on the bed aims at once, not ${aims - first} ticks later`);
 });

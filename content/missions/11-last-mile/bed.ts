@@ -93,6 +93,8 @@ export function thrown(c: C, i: number, car: Car, side: number) {
   wound(g, i, 400, [car.velocity[0] * 0.7 + side * 4 * k, 3.4, car.velocity[2] * 0.7 - side * 4 * s], 'vehicle');
   c.act({ signal: 'bed/falls' });
 }
+/** Whoever of you is nearest as the crow flies. */
+const close = (c: C, x: number, z: number) => c.players.filter((p) => p.health > 0).sort((a, b) => Math.hypot(a.position[0] - x, a.position[2] - z) - Math.hypot(b.position[0] - x, b.position[2] - z))[0];
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const bolt = (c: C, from: Vec3, to: PlayerState, off: number) => {
   const g = host(c), speed = 46, d = Math.hypot(to.position[0] - from[0], to.position[2] - from[2]), t = d / speed;
@@ -103,6 +105,10 @@ const bolt = (c: C, from: Vec3, to: PlayerState, off: number) => {
 /** Seconds after landing in which he only holds on. */
 /** Ticks from his first step to the blow. At least 0.7 s of it after the last sound. */
 export const STRIKES = 36;
+/** Ticks from one shot of a man on their bed to his next. */
+export const BEAT = 110;
+/** Ticks for which the one at the wheel keeps his head down after a bullet. */
+export const DUCKS = 45;
 const CLIMB = 1.2,
   /** Then his arms get tired, and so long later he lets go, even of somebody who only ever drives straight on. */
   TIRED = 11, SPENT = 11;
@@ -149,13 +155,17 @@ export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
     own(g, i);
     v.yaw[i] = car.yaw;
     v.phase[i] = 0;
-    v.anim[i] = wheel ? anim.operate : rise < 1 ? anim.climb : anim.kneel;
+    v.anim[i] = wheel ? (car.occupants[0] === THIEF && c.tick - (counters['wheel/ducks'] ?? -99) < DUCKS ? anim.cower : anim.operate) : rise < 1 ? anim.climb : anim.kneel;
     if (wheel || t < CLIMB) {
       if (wheel) continue;
     }
     if (!mine) {
       // Still theirs: they shoot at whoever comes after them, one after the other, and you see it coming.
-      const beat = (c.tick + slot * 47) % 110, p = c.nearest([v.x[i], v.y[i], v.z[i]]);
+      // Has somebody shot at the one at the wheel? Then it is his turn now, and the next one is not cut short by it.
+      const since = counters['wheel/by'] === slot ? c.tick - counters['wheel/answer'] : 9999, usual = (c.tick + slot * 47) % BEAT;
+      const beat = since < BEAT ? since : since - usual < BEAT ? BEAT : usual;
+      // `nearest` asks for the way on foot, and from a truck that drives there often is none. Whoever has just shot at them is seen all the same.
+      const p = since < BEAT ? close(c, v.x[i], v.z[i]) : c.nearest([v.x[i], v.y[i], v.z[i]]);
       if (!p || t < 4) continue;
       const d = Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]);
       if (d > 48 || d < 3) continue;

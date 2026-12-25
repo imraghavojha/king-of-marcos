@@ -6,7 +6,7 @@ import { enter, exit } from '../../../src/sim/vehicles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { may } from './alone.ts';
-import { aboard, board, driven, forget, loose, ours, own, point, room, thrown, type Car } from './bed.ts';
+import { aboard, BEAT, board, driven, DUCKS, forget, loose, ours, own, point, room, thrown, type Car } from './bed.ts';
 import { CREW, HALVES, homeward, roads, TRUCK, type RoadId } from './places.ts';
 import { spotOn } from './riders.ts';
 import { IN, OFF, real, TOUGH } from './into.ts';
@@ -102,6 +102,24 @@ export function around(road: RoadId, at: number): number | undefined {
 const lead = (c: C, car: Car) => Math.min(...c.players.filter((p) => p.health > 0).map((p) => Math.hypot(p.position[0] - car.position[0], p.position[2] - car.position[2])));
 /** Seconds with nobody after them until they stall it. By then they are round the corner, and whoever comes on foot sees it standing there. */
 const CARELESS = 10;
+/** Whoever shoots at the one at the wheel hits the cab, and sees it: sparks instead of blood, his head goes down, and one of those on the bed aims at once. */
+function ducks(c: C, car: Car, wheel: number) {
+  const { counters } = c, { events, s } = host(c), id = s.army.view.id[wheel];
+  let hit = false;
+  for (let k = 0; k < events.length; k++) {
+    const e = events[k];
+    if (e.type !== 'soldierHit' || e.soldier !== id) continue;
+    const [x, , z] = e.impulse, d = Math.hypot(x, z) || 1, normal: Vec3 = [-x / d, 0, -z / d], [u, y, w] = e.position;
+    events[k] = { type: 'impact', surface: 'metal', position: [u + normal[0] * 0.6, y, w + normal[2] * 0.6], normal, energy: 60, seed: e.soldier + k };
+    hit = true;
+  }
+  if (!hit) return;
+  if (c.tick - (counters['wheel/ducks'] ?? -99) > DUCKS) c.act({ signal: 'crew/ducks' });
+  counters['wheel/ducks'] = c.tick;
+  const by = aboard(c, car).findIndex((i, slot) => slot > 0 && i !== undefined);
+  // Not oftener than he shoots anyway.
+  if (by > 0 && c.tick - (counters['wheel/answer'] ?? -999) >= BEAT) [counters['wheel/answer'], counters['wheel/by']] = [c.tick, by];
+}
 /** They drive as people drive who learned it by watching. Fast while nobody is near, badly when somebody is. */
 export function flight(c: C) {
   const { counters } = c, g = host(c), car = truck(c);
@@ -119,6 +137,7 @@ export function flight(c: C) {
   if (t > LOCKED) car.occupants = [THIEF, ...on];
   // The cab is between you and him. One burst through the back window must not end the chase before the garage.
   g.s.army.hp[wheel] = TOUGH;
+  ducks(c, car, wheel);
   // Uncatchable at first, so that there is a chase. Then tired, then careless. Far ahead they wait to be seen.
   const near = driven(c).reduce((most, v) => Math.max(most, v.speed), 0), calm = Math.max(0, Math.min(1, (t - 42) / 45)), pace = 22 - 8 * calm;
   // Nobody comes after them but on foot. That makes them careless, and they stall it.

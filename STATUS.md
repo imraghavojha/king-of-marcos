@@ -1,9 +1,11 @@
 state: working
-step: the chase of 11 is short enough (below); next: the thief at the wheel shows that shooting at him is no use, then `run`
+step: the chase of 11 is short enough and the thief at the wheel ducks (both below); now `run`, 3 to 4 minutes for quick and slow players
 ## Take over
 Goes in together with the garage (8e1af43f), after tester-l has said yes to it. On cloud/next alone it changes nothing for the worse, but it needs the garage to end the ride.
 1. "Mission 11: the chase is short enough" (the commit of this STATUS). Files: `content/missions/11-last-mile/` crew, guest, index, into, places, riders, NOTES.md; `tests/missions/last-mile.test.ts`; `tools/lab/zz-into.ts, zz-in.ts, zz-cut.ts`.
    Proof, one try each, alone: catching and riding together 150 / 128 / 131 s in seeds 1 / 2 / 3 (before: 297 / 182 / 181). Riding along 81 to 82 s (before 101 to 108), longest time without anything happening 15 / 20 / 13 s. last-mile 30/30, life-11 21/21, wagons-11 23/23, stage 46/46, types clean.
+2. "Mission 11: shooting at the thief at the wheel shows that it is no use" (after 1). Files: `content/missions/11-last-mile/` bed, crew; `content/missions/SIGNALS.md`; `src/client/audio/signals.ts` (one entry, `crew/ducks`, a sound that exists); `tests/missions/last-mile.test.ts`.
+   A hit on him becomes sparks on the cab instead of blood, he shouts and keeps his head down for 1.5 s, and one of those on the bed takes his next shot at once, never oftener than before. Proof: last-mile 31/31, c-signals 16/16, signals.test.mjs 21/21, life-11 21/21, wagons-11 23/23, types clean; the chase takes the same time as before it (150 / 128 / 131 s).
 ## Tested
 - What was wrong in the chase, one after the other: the mark led round the first bend through the corner of a house (seed 1 drove against it for 100 s); the thieves stalled only after 30 s; the ride was 2.1 km long; at speed the thief hit his own wagons and hung on trees, which could have happened to a player for good. All with tests, or with `tools/lab/zz-in.ts`.
 - With four, seed 1, one try: chase 232 s (160 s of it catching), one down. Not better than before (199 s). See Open.
@@ -25,6 +27,7 @@ OLD, running with tester-l: commit 8e1af43f.
 3. Nothing more: the numbers of tonight's build are in `docs/handoff/missions-11-12/results/`.
 ## Pictures, please
 NEW, act `chase`, 15:24, clear: camera (-408, -2, -262), target (-436, 2, -243), when the truck comes up there: does the way over the grass look like somebody driving over a lawn, or does the truck sink into the slope?
+NEW, act `chase`, 14:36 to 15:24: from 12 m behind the truck, while somebody shoots at the cab: are the sparks at the back of the cab, and is his head gone from the window?
 Mission 11, act `garage`, 15:24, clear. Seconds count from the start of the act. A film of the whole act (60 s) from the eyes of a player on the bed would replace all of them.
 1. Second 13, player on the bed: does the ramp behind it fall in as one sees it, target (-634, 18.9, -36).
 2. Second 40, player on the bed: the leap. Is the rail in the way, does the lens stay calm on landing (second 41 to 42)?
@@ -38,6 +41,6 @@ Mission 11, act `garage`, 15:24, clear. Seconds count from the start of the act.
 - With four, catching took 160 s in the one try: they walk, and the truck starts again as soon as one of them has a car. Not touched, no count yet.
 - Alone and on foot at the first bend the street keeps sending new people; in one try (thieves stalling after 8 s, not in the game) he never got away from there. That is danger, so it waits for the decision about a06459f2.
 - Danger in the chase: not begun. Known now: a pose blinds the lab's player (`tools/lab/person.ts:92`). The men on the bed no longer have one; the riders beside the car still do (`pack()` in riders.ts). So the old numbers for attacks in the chase are not to be trusted.
-- The thief at the wheel cannot be shot (5000 health), or one burst would end the chase before the garage. Whoever shoots at him sees nothing happen.
+- The thief at the wheel shows in the chase that he cannot be shot. In the act `garage` itself (into.ts) he does not yet: left alone while the garage is being counted.
 - Nobody has seen the garage in a picture, nor measured what 52 panels falling at once cost.
 - That it is fun is unproven until people have played it.
