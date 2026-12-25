@@ -1,4 +1,5 @@
 import type { Action } from '../../../src/sim/mission.ts';
+import type { Voices } from '../../../src/sim/voices.ts';
 
 // Said out loud at 6:41 in the morning by people who have not slept enough.
 // `player` is whoever is closest. The words of the phone call belong to film/wake.
@@ -76,3 +77,17 @@ export const lines = {
   idleTruck: say('mechanic', 'Hey! I can’t do this alone!'),
   idleRoad: say('player', 'The interstate. Get up on the interstate.'),
 } satisfies Record<string, Action>;
+
+/** Whose mouth it comes out of where the name alone does not say it, see src/sim/voices.ts. */
+export const voices: Voices = {
+  // Whoever runs ahead calls the others. In a crew that is the first of the runners.
+  student: ['runner0', 'mate'],
+  'My keys. I don’t have my keys!': ['starter', 'runner*'],
+  'Move! You can’t stay here!': ['pulls*', 'runner0', 'mate'],
+  'Wrong way! You’re going the wrong way!': 'flees*',
+  ahead: 'ahead',
+  dryer: 'dryer',
+  homesick: 'homesick',
+  priest: 'flock:priest',
+  looter: 'thieves',
+};

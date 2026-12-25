@@ -7,7 +7,7 @@ import { alarm, back, feedBeat, guide, homeward, lead, level } from './guide.ts'
 import { host, mark, since } from '../06-home-court/host.ts';
 import { AROUND, AWAY, BEHIND, GUIDE, LINE, NOOK, ROOTED, ROUND, SCATTER } from './crowd.ts';
 import { flow } from './flow.ts';
-import { lines } from './lines.ts';
+import { lines, voices } from './lines.ts';
 import { big, course, drivenHome, hurry, run, runAreas, way } from './run.ts';
 import { lifeBeat, lifeProps, lifeSetup } from './life.ts';
 
@@ -180,7 +180,7 @@ const main: Action[] = [
 ];
 
 export default {
-  id: '01-quiet-hours',
+  id: '01-quiet-hours', voices,
   day: 0,
   contingent: 'pilgrims',
   start: starts[0],
