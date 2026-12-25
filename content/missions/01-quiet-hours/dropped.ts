@@ -80,8 +80,7 @@ export const THINGS: Thing[] = [
 const SOLID: [x: number, z: number, turn: number, half: Vec3][] = [
   [3586.6, -334.4, 2.2, [0.5, 0.26, 0.45]],
   [3597.2, -365.2, 0.7, [0.3, 0.5, 0.5]],
-  [3581, -343.8, 0.6, [0.5, 0.2, 0.85]],
-  [3582, -362.1, 0.8, [0.5, 0.17, 0.45]],
+  // Two low boxes, at 3581 -343.8 and 3582 -362.1, are not in this list: soldiers do not step over anything lower than 39 cm, and half of the first line stood at them for ever.
   [3592.2, -360.3, 0.6, [0.7, 0.18, 0.5]],
   // Measured on the models. None is higher than a step (0.39 m), so nobody is held up by it: he goes over it and not through it.
   [3592.75, -320.91, 0.5, [0.55, 0.13, 0.42]],
@@ -227,7 +226,7 @@ function idle(c: C) {
 export function charging(c: C) {
   if (c.tick % 10) return;
   const { army } = host(c).s;
-  for (const [group, key, seconds] of [['line/charge', 'line/runs', 14], ['line/left', 'line/comes', 9], ['searcher', 'lot/found', 9]] as const) {
+  for (const [group, key, seconds] of [['line/charge', 'line/runs', 14], ['line/left', 'line/comes', 13], ['searcher', 'lot/found', 9]] as const) {
     const code = army.groups.indexOf(group), t = since(c, key);
     if (code < 0 || t < 0 || t > seconds) continue;
     for (let i = 0; i < army.view.count; i++) if (army.group[i] === code && army.hp[i] > 0 && !army.view.pose[i]) army.rage[i] = Math.max(army.rage[i], 30);
