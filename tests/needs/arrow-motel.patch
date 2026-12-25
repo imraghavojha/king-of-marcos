@@ -1,0 +1,48 @@
+diff --git a/content/missions/02-toll-road/index.ts b/content/missions/02-toll-road/index.ts
+index e15b4a60..967c099c 100644
+--- a/content/missions/02-toll-road/index.ts
++++ b/content/missions/02-toll-road/index.ts
+@@ -143,9 +143,12 @@ const stretch = (c: C): Vec3 | null => {
+   if (c.id === 'out' && p[1] > -21 && p[0] > LIP && p[0] < 2668 && Math.abs(p[2] - Z) < 11) return areas.span.center as Vec3;
+   // On foot, below the new bridge: up the workmen's stair. At its foot and on it, simply on.
+   if (c.id === 'out' && who!.vehicle === null && p[0] > 2600 && p[0] < (c.counters['way/stair'] ? 2700 : 2668) && p[1] < -19) return (p[1] > -31 && p[2] < -420 && p[2] > -424) || Math.hypot(p[0] - stairFoot[0], p[2] - stairFoot[2]) < 3 ? areas.span.center as Vec3 : stairFoot;
+-  if (p[0] > 2574 && p[0] < 2622 && p[2] < -417 && p[2] > -442 && p[1] < -26.4) return [2606, -31.9, -410];
++  // Whoever has come out from under it on his way to the motel is out. The next goal lies behind it, and on the edge the arrow sprang to and fro ten times a second.
++  const under = p[0] > 2574 && p[0] < 2622 && p[2] < -417 && p[2] > -442 && p[1] < -26.4;
++  if (c.id === 'motel' && p[2] > -413) c.counters['way/clear'] = 1;
++  if (under && !(c.id === 'motel' && c.counters['way/clear'])) return [2606, -31.9, -410];
+   // It changes where nothing stands beside the road. At the stair a truck went to and fro between the two for a minute and a half.
+-  if (p[0] < 2656 && c.id === 'out') return [2672, -32.2, -411];
++  if (p[0] < 2656 && (c.id === 'out' || (c.id === 'motel' && c.counters['way/clear']))) return [2672, -32.2, -411];
+   return p[0] < 2690 && c.id === 'motel' ? [2698, -32.2, -438] : null;
+ };
+ /** Nobody tells stories while the bridge breaks. */
+diff --git a/tests/missions/toll-road.test.ts b/tests/missions/toll-road.test.ts
+index 5b4e54b5..860722f7 100644
+--- a/tests/missions/toll-road.test.ts
++++ b/tests/missions/toll-road.test.ts
+@@ -460,6 +460,24 @@ test('when their road is gone, whoever is still after them lets go of them', ()
+   const far = theirs().map((i) => Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]));
+   assert.ok(far.length <= 4 && far.every((d) => d > 12), far.map((d) => d.toFixed(0)).join());
+ });
++test('whoever comes out from under the new bridge on his way to the motel is not called back under it', () => {
++  for (const at of [[2614, -32, -418.5], [2610, -32, -413], [2612, -32, -426]] as Vec3[]) {
++    const g = start(2, 'motel');
++    g.runtime.act({ director: false });
++    stand(g, at);
++    let turns = 0, was: number[] | null = null;
++    // It may name one stretch after the other. It may not point back.
++    follow(g, 40, () => act(g) !== 'motel' || g.s.players[0].position[0] > 2672, () => {
++      const p = g.s.players[0].position, to = g.s.objective?.target;
++      if (!to) return;
++      const way = [to[0] - p[0], to[2] - p[2]];
++      if (was && way[0] * was[0] + way[1] * was[1] < 0) turns++;
++      was = way;
++    });
++    assert.ok(turns <= 1, `from ${at.join()} the arrow turned round ${turns} times`);
++    assert.ok(g.s.players[0].position[0] > 2660 || act(g) !== 'motel', `after 40 s he is at ${g.s.players[0].position.map(Math.round).join()}`);
++  }
++});
+ test('nobody from the shield wall crouches at the motel', () => {
+   const g = start(1, 'out');
+   g.runtime.act({ director: false });
