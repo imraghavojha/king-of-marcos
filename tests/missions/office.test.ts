@@ -137,3 +137,15 @@ test('the crane waits until somebody is on the load, goes once round, and ends i
   assert.equal(said(events, 'big/over'), 1);
   assert.equal(act(g), 'forge');
 });
+test('whoever jumps off the load in the street, a second before the door, goes through it all the same', () => {
+  const g = start();
+  // He has to look at it before it goes.
+  for (let i = 0; i < 30 * 5; i++) { g.s.players[0].position = [-791.2, 25, 266.8]; g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: Math.atan2(-791.2 - loadAt(0)[0], 266.8 - loadAt(0)[2]), pitch: 0, weaponSlot: 0, buttons: 0 }); g.tick(); }
+  for (let i = 0; i < 500 && g.runtime.piece('load') < 21.1; i++) run(g, 0.1, loadAt(Math.max(0, g.runtime.piece('load')), seat(-0.4, 0.3)));
+  assert.equal(g.runtime.big, 'in');
+  delete g.s.counters['crane/off/0'];
+  const p = g.s.players[0], off = loadAt(21.1);
+  p.position = [off[0] + 8, off[1], off[2] + 3];
+  const back = run(g, 1).findLast((e) => e.type === 'brought');
+  assert.ok(back, 'he stands in the street and hears it');
+});
