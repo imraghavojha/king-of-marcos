@@ -18,7 +18,8 @@ const LOUD = 2.9;
 /** Metres from which it hears legs, and while it listens at the pipe. Ticks of kicking before it minds. */
 const HEARS = 19, LISTENS = 6, MINDS = 12;
 /** Seconds a knock keeps it at the pipe: one of hers, and one of theirs. */
-const HERS = 5, THEIRS = 11;
+export const HERS = 5;
+const THEIRS = 11;
 /** Seconds from the moment one hears it turn until it can have reached anybody. */
 const WARNS = 2;
 /** What it leaves of the air, in ticks: enough from the ground to the surface, twice over. And seconds until it does that to anybody again. */
@@ -116,4 +117,3 @@ export function trails(c: C) {
   if (far > 3) { k['pit/back/x'] += (x * (far - 3)) / far; k['pit/back/z'] += (z * (far - 3)) / far; }
   if (c.tick % 3 === 0) move(c, 'sleeper', [k['pit/back/x'], LAKE - 2.9, k['pit/back/z']]);
 }
-export { HERS };
