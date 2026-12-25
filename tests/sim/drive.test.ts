@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../../src/sim/index.ts';
 import { PRESS } from '../../src/sim/drive.ts';
+import { holds, PLACE } from '../../src/sim/front.ts';
+import { BOSSES } from '../../src/shared/look.ts';
 import { guardOf, pushed, warned } from '../../src/sim/pressure.ts';
 import { UNITS } from '../../src/shared/constants.ts';
 import type { UnitId, Vec3 } from '../../src/shared/types.ts';
@@ -170,4 +172,134 @@ test('it sends nobody in a truce, a duel or a big moment, or while they are let 
       assert.ok(!g.s.army.sent.some((x) => x > 0));
     }
   }
+});
+
+// ---- The places: only within 10 m, or while he strikes
+const count = (g: Game) => [...Array(g.s.army.view.count).keys()].filter((i) => g.s.army.hp[i] > 0);
+const put = (g: Game, i: number, x: number, z: number) => { const v = g.s.army.view; v.x[i] = x; v.z[i] = z; v.y[i] = 0; };
+/** Everybody a good way off, held there. A crowd, so that no squad (squad.ts) takes them over. */
+function apart(players = 1, unit: UnitId = 'manAtArms') {
+  const g = field(players, { count: 16, unit, at: [0, 0, -30] }), a = g.s.army;
+  for (let t = 0; t < 10; t++) { alive(g); g.tick(); }
+  const ids = count(g);
+  const rest = () => ids.forEach((i, n) => { put(g, i, (n - 8) * 1.4, -30); a.vx[i] = a.vz[i] = a.cast[i] = a.sent[i] = a.wind[i] = a.press[i] = 0; a.tired[i] = 0; });
+  rest();
+  return { g, a, ids, rest };
+}
+
+test('somebody 20 m away on his way in holds no place, and whoever stands 6 m away is called beside him', () => {
+  const { g, a, ids, rest } = apart(), [near, ...far] = ids;
+  // Three on their way, more than the two who press in on one player. Both, front.ts and drive.ts, have as many as they send.
+  for (let t = 0; t < 40 && !a.cast[near]; t++) {
+    alive(g);
+    rest();
+    far.slice(0, 3).forEach((i, n) => { put(g, i, (n - 1) * 3, -20); a.cast[i] = 1; a.sent[i] = g.s.time; });
+    put(g, near, 0, 6);
+    a.delay[near] = 60;
+    g.tick();
+    assert.ok(far.slice(0, 3).every((i) => !holds(g, i)));
+  }
+  assert.ok(a.cast[near], 'nobody called him');
+  g.tick();
+  assert.ok(holds(g, near));
+});
+
+test('from further off it sends nobody to a player to whom three are on their way already', () => {
+  // Whoever only stands in a wall of shields is not on his way.
+  let sent = 0;
+  for (const seed of [1, 2, 3, 4])
+    for (const players of [1, 4]) {
+      const g = field(players, { seed, count: 24, at: [0, 0, -22] }), a = g.s.army;
+      g.tick();
+      for (let t = 0; t < 300; t++) {
+        alive(g);
+        // front.ts calls nobody, so that all of them are drive.ts's own. And some of them fall on the way.
+        for (const p of g.s.players) if (g.s.casts[p.id]) g.s.casts[p.id].next = g.s.time + 99;
+        if (t % 40 === 39) for (const i of count(g).filter((i) => a.cast[i]).slice(0, 2)) a.hp[i] = 0;
+        const was = a.sent.slice(), slot = a.slotUntil.slice(), way = g.s.players.map(() => 0);
+        g.tick();
+        const ids = count(g), fresh = ids.filter((i) => a.cast[i] && a.sent[i] === g.s.time && !was[i] && !holds(g, i));
+        for (const i of ids) if (a.cast[i] && !holds(g, i) && !a.stun[i] && !a.flinch[i] && !a.hold[i] && !a.panic[i] && slot[i] < g.s.time && g.crowd.distance[i] < 24) way[g.playerIndex(a.cast[i] - 1)]++;
+        for (const i of fresh) {
+          // A few men go in together, with a plan of their own (squad.ts).
+          if (g.s.squads[a.cast[i] - 1]) continue;
+          sent++;
+          const n = way[g.playerIndex(a.cast[i] - 1)];
+          assert.ok(n <= 3, `${n} on their way`);
+        }
+      }
+    }
+  assert.ok(sent > 5, `only ${sent} sent from afar`);
+});
+
+test('the place is his from 10 m on, and a push from 9.8 to 10.3 m does not take it from him', () => {
+  const { g, a, ids, rest } = apart(), i = ids[0], at = (d: number) => {
+    alive(g);
+    rest();
+    put(g, i, 0, d);
+    a.cast[i] = 1;
+    a.delay[i] = 60;
+    g.tick();
+    return holds(g, i);
+  };
+  assert.equal(at(PLACE + 0.6), false);
+  assert.equal(at(PLACE - 0.4), true);
+  // To and fro over the edge: he keeps it all the time.
+  for (let n = 0; n < 40; n++) assert.equal(at(n % 2 ? 9.8 : 10.3), true, String(n));
+  // Really gone, and then not back before he is near again.
+  assert.equal(at(13), false);
+  assert.equal(at(PLACE + 0.6), false);
+  assert.equal(at(PLACE - 0.4), true);
+  // Whoever is no longer called out holds nothing.
+  rest();
+  put(g, i, 0, 9);
+  a.panic[i] = 60;
+  g.tick();
+  assert.equal(holds(g, i), false);
+});
+
+test('whoever strikes from further off holds a place: a shot, a horse, the head of an army', () => {
+  // With two strikes going on from afar, both places are taken, and the man at 6 m is not sent. When they are over, he is.
+  const sent = (strike: (g: Game, i: number, n: number) => void) => {
+    const { g, a, ids, rest } = apart(), [near, one, two] = ids;
+    let calls = 0;
+    for (let t = 0; t < 40; t++) {
+      alive(g);
+      rest();
+      put(g, near, 0, 6);
+      a.delay[near] = 60;
+      // front.ts has a rule of its own for those it calls. Here only drive.ts is asked.
+      g.s.casts[0].next = g.s.time + 99;
+      [one, two].forEach((i, n) => { put(g, i, n * 4 - 2, -21); strike(g, i, n); });
+      g.tick();
+      if (a.sent[near]) calls++;
+    }
+    return calls;
+  };
+  const wind = (unit: number) => (g: Game, i: number) => { const a = g.s.army; a.view.unit[i] = unit; a.wind[i] = a.windup[i] = 40; a.target[i] = 0; };
+  assert.ok(sent(() => {}) > 0);
+  assert.equal(sent(wind(UNITS.indexOf('crossbowman'))), 0);
+  assert.equal(sent(wind(UNITS.indexOf('cavalry'))), 0);
+  const head = (g: Game, i: number, n: number) => { const a = g.s.army; a.boss[i] = BOSSES.indexOf('champion') + 1 + n; a.view.pose[i] = 8; a.passive[i] = 1; a.blow[i] = g.s.time + 20; };
+  assert.equal(sent(head), 0);
+});
+
+test('four players and thirty men near, a whole fight: never more than two blows at one of them at once', () => {
+  let most = 0, blows = 0;
+  for (const seed of [1, 2, 3]) {
+    const g = field(4, { seed, count: 30, at: [1, 0, -9] }), a = g.s.army;
+    for (let t = 0; t < 1800; t++) {
+      alive(g);
+      const was = a.wind.slice();
+      g.tick();
+      const n = [0, 0, 0, 0];
+      for (const i of count(g)) {
+        if (a.wind[i]) n[g.playerIndex(a.target[i])]++;
+        if (a.wind[i] && !was[i]) blows++;
+      }
+      most = Math.max(most, ...n);
+    }
+  }
+  assert.equal(most, 2);
+  assert.ok(blows > 100, `only ${blows} blows`);
 });

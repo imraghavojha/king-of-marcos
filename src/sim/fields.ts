@@ -44,6 +44,10 @@ export function crowdings(n: number) {
     round: new Uint8Array(n),
     bearing: new Float32Array(n),
     tired: new Uint32Array(n),
+    /** He holds one of the places at his player: called out and near him. See holds() in front.ts. */
+    place: new Uint8Array(n),
+    /** The head of an army strikes until this tick. Those have a file of their own and no wind. See bosses/basis.ts. */
+    blow: new Uint32Array(n),
     /** Ticks for which he steps back, because somebody fell. */
     recoil: new Uint8Array(n),
     /** Ticks for which he has to move on, because he was standing in a doorway. */
