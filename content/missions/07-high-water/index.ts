@@ -74,7 +74,7 @@ export default {
     ...spots.map((s) => ({ setProp: 'save/' + s.id, active: false })),
     // Nobody needs it before the wall stands, and whoever tried it earlier had the whole act behind him without seeing it.
     { setProp: 'bigDrum', active: false },
-    ...['lake/tent', 'lake/push', 'lake/tube', 'raft/hand', ...PLANKS.map((_, n) => 'raft/plank' + n)].map((setProp) => ({ setProp, active: false })),
+    ...['lake/tent', 'lake/push', 'lake/tube', 'drift/rope0', 'drift/rope1', 'raft/hand', ...PLANKS.map((_, n) => 'raft/plank' + n)].map((setProp) => ({ setProp, active: false })),
     { person: 'ranger', kind: 'neighbour', at: 'hire' },
     { vehicle: 'bus', at: BUS.at, yaw: BUS.yaw, tag: BUS.tag },
     { vehicle: 'pickup', at: [470, -37.8, 246], yaw: 0.9, tag: 'truck' },
@@ -104,6 +104,8 @@ export default {
     // On the door, tide.ts: somebody's wrist, and the planks that lie there.
     { id: 'raft/hand', at: [447, -38.8, 207] as [number, number, number], via: 'use' as const, radius: 2, work: 1.5, repeat: true, actions: [] },
     ...PLANKS.map((_, n) => ({ id: 'raft/plank' + n, at: [447, -38.8, 207] as [number, number, number], via: 'use' as const, radius: 1.1, work: 0.6, actions: [] })),
+    // The ropes of the pontoon at both ends of the bus, drift.ts.
+    ...[0, 1].map((k) => ({ id: 'drift/rope' + k, at: [466, -39, 24 + 11 * k] as [number, number, number], via: 'use' as const, radius: 4.2, work: 3, actions: [] })),
     { id: 'lake/tent', at: [470, -39.6, 160], via: 'use', radius: 3.4, work: 6, actions: [] },
     ...things,
   ],

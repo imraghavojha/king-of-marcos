@@ -4,6 +4,7 @@ import type { Game } from '../../src/sim/index.ts';
 import { Session } from '../../src/lab/session.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { levelFor } from '../../tools/lab/level.ts';
+import { wound } from '../../src/sim/combat.ts';
 import { ANIMS, UNITS } from '../../src/shared/constants.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { lake as flood, LAKE, meadows, RIVER, spread, squares } from '../../content/missions/07-high-water/basin.ts';
@@ -42,11 +43,18 @@ function moor(g: Game, x: number, z: number) {
   b.position = [x, up(g), z]; b.velocity = [0, 0, 0]; b.speed = 0; b.occupants.length = 0;
   g.s.players.forEach((p, k) => { p.vehicle = null; p.stance = 'stand'; p.velocity = [0, 0, 0]; p.deck = b.id; p.position = [x + 0.5 * (k % 2), b.position[1] + 0.5, z + 0.6 * k - 0.6]; });
 }
-const beside = (g: Game, id: string): [number, number] => { const [x, , z] = where(ctx(g), spot(id)); return id === 'bus' ? [x + 4.5, z] : [x + 2.6, z + 1.4]; };
+const beside = (g: Game, id: string): [number, number] => { const [x, , z] = where(ctx(g), spot(id)); const yaw = bus(g).yaw; return id === 'bus' ? [x + 3.4 * Math.cos(yaw), z - 3.4 * Math.sin(yaw)] : [x + 2.6, z + 1.4]; };
 function save(g: Game, id: string, seconds = 14) {
   moor(g, ...beside(g, id));
   // The door does not wait: whoever is at the wheel stays beside it.
   return run(g, seconds, { buttons: Button.use, each: (_, t) => { if (id === 'chair' && Math.round(t * 30) % 15 === 0) moor(g, ...beside(g, id)); }, until: (e) => said(e, 'lake/aboard/' + id) });
+}
+/** Their pontoon has had its ropes on the bus, and nobody is left to hold them. water-drift.test.ts has the other ways. */
+function unroped(g: Game) {
+  run(g, 13);
+  const a = g.s.army, group = a.groups.indexOf('pontoon');
+  for (let i = 0; i < a.view.count; i++) if (a.group[i] === group) wound(g, i, 500, [0, 0, 0], 'bullet');
+  run(g, 4);
 }
 /** At the slip until the last has got out. */
 const land = (g: Game, ...ids: string[]) => { moor(g, SLIP[0] - 12, SLIP[1] - 6); run(g, 0.2); moor(g, ...SLIP); return run(g, 8, { until: (e) => ids.every((id) => said(e, 'lake/ashore/' + id)) }); };
@@ -157,7 +165,7 @@ test('the horse swims behind the boat, never faster than she can, and is somebod
 
 test('the bus is tied to whoever comes alongside, and goes on without them', () => {
   const g = start('drift');
-  run(g, 6);
+  unroped(g);
   const b = boat(g), four = men(g, 'bus'), v = g.s.army.view;
   assert.ok(four.every((i) => v.y[i] > bus(g).position[1] + 2));
   moor(g, ...beside(g, 'bus'));
@@ -185,7 +193,7 @@ test('nobody helps anybody: it still ends, the lake goes, and everybody can walk
 
 test('while the lake runs out there is time to fetch the man on the door', () => {
   const g = start('drift');
-  run(g, 5);
+  unroped(g);
   save(g, 'bus');
   land(g, 'bus');
   run(g, 70, { until: (e) => said(e, 'lake/jam') });

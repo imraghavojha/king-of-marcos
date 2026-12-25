@@ -10,8 +10,10 @@ import { calm, closed } from './dam.ts';
 import { ANGLER } from './places.ts';
 import { lines } from './lines.ts';
 import { EDGE } from './shallows.ts';
+import { carries, drift, end, pulled, ready, riders, ropes, shoots, swings } from './drift.ts';
+import { berth, LONG } from './pontoon.ts';
 import { believes, tide } from './tide.ts';
-import { crew, DECK, DECK_Y, DOOR, door, DOWN, ebb, FLOATS, goes, HOLDS, LANE, MOORED, sail, SHORE, SLIP, spots, STALL, SWIMMERS, turns, UP, type Spot } from './lakeside.ts';
+import { crew, DECK, DECK_Y, DOOR, door, DOWN, ebb, FLOATS, goes, HOLDS, MOORED, sail, SHORE, SLIP, spots, STALL, SWIMMERS, turns, UP, type Spot } from './lakeside.ts';
 
 /**
  * The same park, and two metres of water on it. What the army put into its river has stopped at the next bridge, and the
@@ -37,6 +39,8 @@ const slip: Vec3 = [SLIP[0], LAKE, SLIP[1]];
 export const ROOM = 4;
 /** How near the hull has to be before somebody can take a hand. */
 const REACH = 7.5;
+/** From the middle of the bus to the middle of the boat, when she lies beside it. */
+const ALONGSIDE = 3.4;
 
 export const boat = (c: C) => host(c).s.vehicles.find((v) => v.tag === 'glass');
 export const bus = (c: C) => host(c).s.vehicles.find((v) => v.tag === 'gate');
@@ -292,13 +296,7 @@ function fouls(c: C, b: NonNullable<ReturnType<typeof boat>>) {
 }
 /** Metres a second it drifts while somebody sits on its roof, and after that. */
 const DRIFTS = 1.7, RUNS = 9;
-const lane = LANE.map((p, i) => (i ? Math.hypot(p[0] - LANE[i - 1][0], p[1] - LANE[i - 1][1]) : 0)), LONG = lane.reduce((n, d) => n + d, 0);
-export function along(s: number): { x: number; z: number; yaw: number } {
-  let rest = Math.max(0, Math.min(LONG - 0.01, s)), i = 1;
-  while (i < LANE.length - 1 && rest > lane[i]) rest -= lane[i++];
-  const [ax, az] = LANE[i - 1], [bx, bz] = LANE[i], k = rest / lane[i];
-  return { x: ax + (bx - ax) * k, z: az + (bz - az) * k, yaw: Math.atan2(ax - bx, az - bz) };
-}
+export const along = (s: number) => berth(s);
 function adrift(c: C) {
   const g = host(c), m = c.counters, v = bus(c), b = boat(c), s = spots.find((o) => o.id === 'bus')!;
   if (!v) return;
@@ -311,25 +309,49 @@ function adrift(c: C) {
     v.occupants.length = 0;
     v.throttleLocked = true;
     v.health = Math.max(v.health, 400);
-    c.act({ setProp: 'save/bus', active: true });
   }
   if (since(c, 'lake/jam') >= 0) {
     // It lies where the river has put it down.
     v.speed = 0;
+    drift(c, v, b, LONG);
+    carries(v, riders(c, v));
     return;
   }
+  // Whoever has fallen off her just now is waited for: they hold her line, and the bus drags over the lawn. Half a minute, then nobody can hold it any longer.
+  const swims = b !== undefined && since(c, 'lake/stood') >= 0 && since(c, 'lake/stood') < 30 && g.s.players.some((p) => p.health > 0 && p.vehicle === null && p.deck === undefined && p.position[1] < RIVER + height(c) + 0.3 && flat(p.position, b.position) < 16);
   const off = state(c, s) !== undefined, last = m['lake/way'] ?? 0, held = !off && (m['work/save/bus'] ?? 0) > 0;
-  const now = (m['lake/way'] = Math.min(LONG, last + (off || last > LONG - 95 ? Math.min(RUNS, DRIFTS + 0.02 * (m['lake/fast'] = (m['lake/fast'] ?? 0) + 1)) : held ? 0.8 : DRIFTS) / 30)), to = along(now), turn = 0.35 * Math.sin(now * 0.07);
+  const now = (m['lake/way'] = Math.min(LONG, last + (off || last > LONG - 95 ? Math.min(RUNS, DRIFTS + 0.02 * (m['lake/fast'] = (m['lake/fast'] ?? 0) + 1)) : held || swims ? 0.8 : DRIFTS + 0.45 * ropes(c)) / 30)), to = along(now), turn = 0.35 * Math.sin(now * 0.07) + swings(c);
   const y = RIVER + height(c) - FLOATS + 0.07 * Math.sin(c.tick * 0.05), yaw = to.yaw + 0.5 + turn;
   // Somebody up there has her rope in his hands as soon as she is near enough.
-  const tied = !off && b && !b.occupants.length && Math.hypot(b.position[0] - v.position[0], b.position[2] - v.position[2]) < REACH && g.s.players.some((p) => p.deck === b.id);
-  if (tied) { b.position[0] += to.x - v.position[0]; b.position[2] += to.z - v.position[2]; for (const p of g.s.players) if (p.deck === b.id) { p.position[0] += to.x - v.position[0]; p.position[2] += to.z - v.position[2]; } }
+  const roof = riders(c, v), on = roof.length > 0 || g.s.players.some((p) => p.deck === b?.id);
+  if (on) m['lake/stood'] = c.tick;
+  // They catch it as well when somebody comes near slowly and is still at the wheel. Whoever wants to get away only has to give throttle.
+  if (on || swims || (b?.occupants.length && Math.abs(b.speed) < 3.2)) m['lake/line'] = c.tick;
+  else if (b?.occupants.length) m['lake/line'] = -1000;
+  const tied = !off && b && Math.hypot(b.position[0] - v.position[0], b.position[2] - v.position[2]) < REACH + (ropes(c) ? 3 : 0) && since(c, 'lake/line') >= 0 && since(c, 'lake/line') < 2;
+  if (tied) {
+    // She goes where it goes, and round when it goes round. Otherwise its tail sweeps her away just when one has cut the last rope.
+    const by = yaw - v.yaw, s = Math.sin(by), k = Math.cos(by), goes = (at: number[]) => { const dx = at[0] - v.position[0], dz = at[2] - v.position[2]; at[0] = to.x + dx * k + dz * s; at[2] = to.z - dx * s + dz * k; };
+    // And whoever holds her line up there pulls her in, half a metre a second, until she lies alongside, and to the nearest rope as long as there is one.
+    const x = b.position[0] - v.position[0], z = b.position[2] - v.position[2], e = Math.cos(v.yaw), f = Math.sin(v.yaw), u = x * e - z * f, w = x * f + z * e, most = 0.5 / 30, knot = pulled(c, w), along = knot ?? Math.max(-4.6, Math.min(4.6, w));
+    const du = Math.max(-most, Math.min(most, Math.sign(u) * Math.min(Math.abs(u), ALONGSIDE) - u)), dw = Math.max(-most, Math.min(most, along - w)), pull = [du * e + dw * f, dw * e - du * f];
+    for (const at of [b.position, ...g.s.players.flatMap((p) => (p.deck === b.id ? [p.position] : []))]) { at[0] += pull[0]; at[2] += pull[1]; }
+    // Round until she lies along it, bow or stern first, whichever is less. The deck turns, and those on it with it.
+    const askew = 0.5 * Math.atan2(Math.sin(2 * (v.yaw - b.yaw)), Math.cos(2 * (v.yaw - b.yaw))), swing = Math.max(-0.35 / 30, Math.min(0.35 / 30, askew)), i = Math.cos(swing), j = Math.sin(swing);
+    for (const p of g.s.players) if (p.deck === b.id) { const dx = p.position[0] - b.position[0], dz = p.position[2] - b.position[2]; p.position[0] = b.position[0] + dx * i + dz * j; p.position[2] = b.position[2] - dx * j + dz * i; }
+    goes(b.position);
+    b.yaw += by + swing;
+    b.rotation = [0, Math.sin(b.yaw / 2), 0, Math.cos(b.yaw / 2)];
+    for (const p of g.s.players) if (p.deck === b.id) goes(p.position);
+  }
   v.position = [to.x, y, to.z];
   v.velocity = [0, 0, 0];
   v.speed = 0;
   v.yaw = yaw;
   const roll = 0.05 * Math.sin(c.tick * 0.037), h = yaw / 2;
   v.rotation = [Math.sin(roll) * Math.cos(h), Math.sin(h), -Math.sin(roll) * Math.sin(h), Math.cos(h)];
+  drift(c, v, b, now);
+  carries(v, roof);
   if (now >= LONG - 0.05 && mark(c, 'lake/jam')) { c.act(cue('lake/jam')); c.act(lines.jam); if (!off) { m['lake/is/bus'] = 2; c.act({ setProp: 'save/bus', active: false }); } }
 }
 /** A few who swim, each to the nearest thing he can stand on. Nobody chases them. */
@@ -373,9 +395,13 @@ function holdouts(c: C) {
   if (since(c, 'lake/ours') < 0) return;
   // The bus. It passes so close that nobody has to be told.
   if (since(c, 'lake/bus') >= 0 && h && since(c, 'lake/jump') < 0 && Math.hypot(h.position[0] - 440, h.position[2] - 190) < 13 && mark(c, 'lake/jump')) { c.act(cue('lake/jump')); c.act(lines.jump); }
-  const t = since(c, 'lake/jump');
+  const t = since(c, 'lake/jump'), up = g.s.players.filter((p) => p.health > 0);
+  // Once the bus is on its way they look out for that. They shoot at whoever comes close, and leave the others to those on the pontoon.
+  const watch = t < 0 && since(c, 'lake/bus') >= 0 && !up.some((p) => Math.hypot(p.position[0] - 433, p.position[2] - 187) < 30);
   men.forEach((i, n) => {
     if (t < 0) {
+      if (watch) keep(c, i);
+      else if (a.passive[i]) pose(g, i, 'join');
       // Each keeps his own metre of it, or they would all stand at the end that is nearest to somebody.
       const room = (DECK.to[0] - DECK.from[0]) / men.length, own = DECK.from[0] + room * (n + 0.5), x = Math.max(own - room * 0.3, Math.min(own + room * 0.3, v.x[i]));
       if (v.water[i] || v.x[i] !== x || Math.abs(v.z[i] - DECK.from[1]) > 0.45 || v.y[i] < DECK.y - 0.5) {
@@ -397,7 +423,7 @@ function holdouts(c: C) {
 /** Nobody on dry ground is an enemy any more. Those on the planks are. */
 export function truce(c: C) {
   const no = (name: string) => host(c).s.army.groups.indexOf(name), ours = since(c, 'lake/ours') >= 0 && since(c, 'lake/jump') < 0;
-  calm(c, [no('holdouts'), ...(believes(c) ? [no('believer')] : [])], ours || believes(c));
+  calm(c, [no('holdouts'), no('pontoon'), ...(believes(c) ? [no('believer')] : [])], ours || believes(c) || shoots(c));
 }
 export function lake(c: C) {
   const g = host(c), m = c.counters;
@@ -416,6 +442,7 @@ export function lake(c: C) {
   people(c);
   swim(c);
   holdouts(c);
+  ready(c);
   reins(c);
   // It hurts nobody any more. Cold, that is all.
   if (since(c, 'lake/jam') > DOWN + 1.5 && mark(c, 'lake/over')) {
@@ -457,9 +484,11 @@ function point(c: C): Vec3 | null {
   }
   const adrift = since(c, 'lake/bus') >= 0, next = ebbs ? (state(c, chair) === undefined && height(c) > 1.1 ? chair : undefined) : adrift ? (state(c, last) === undefined ? last : undefined) : left(c)[0];
   if (b.throttleLocked) return flat(me.position, b.position) > 5 || me.vehicle !== null ? [...b.position] : host(c).s.props.find((p) => p.id === 'lake/tent')?.position ?? null;
-  const full = towed(c) || heads(c) > 0 && (!next || heads(c) + next.men + (next.person ? 1 : 0) > ROOM), to = full ? slip : next && where(c, next);
+  const full = towed(c) || heads(c) > 0 && (!next || heads(c) + next.men + (next.person ? 1 : 0) > ROOM), tied = adrift && !ebbs && ropes(c) > 0, to = full ? slip : tied ? end(c) : next && where(c, next);
+  // On her deck one waits until they have pulled her there. Whoever walks towards the rope walks into the lake.
+  if (tied && !full && me.deck === b.id && flat(to!, b.position) < REACH + 3) return flat(to!, me.position) < 4 ? to! : [...b.position];
   // Nobody at the wheel, and nobody within reach who needs a hand: there is the boat. Beside her it is quiet.
-  if (to && !b.occupants.length && !(full ? flat(slip, b.position) < 12 : flat(to, b.position) < REACH && me.deck === b.id)) return flat(me.position, b.position) > (ebbs ? 2.4 : 5) ? [...b.position] : ebbs || flat(to, b.position) > 62 ? to : null;
+  if (to && !b.occupants.length && !(full ? flat(slip, b.position) < 12 : flat(to, b.position) < REACH && me.deck === b.id)) return flat(me.position, b.position) > (ebbs || adrift ? 2.4 : 5) ? [...b.position] : ebbs || flat(to, b.position) > 62 ? to : null;
   if (!to || !next) return to ?? null;
   if (full) return slip;
   // They get out one after the other, and she waits for the last.
