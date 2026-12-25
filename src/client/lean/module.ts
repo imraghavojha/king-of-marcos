@@ -13,6 +13,7 @@ import { LeanCrowd } from './crowd.ts';
 import { leanFiles } from './files.ts';
 import { Ground, type GroundIndex } from './ground.ts';
 import { EXPOSED, Hours, openAir } from './light.ts';
+import { turnLate } from './late.ts';
 import type { StandIn } from './stand-in.ts';
 import { LeanRenderer, type Knobs, type Lamp, type LeanFrame } from './renderer.ts';
 
@@ -44,14 +45,14 @@ class Lean implements ClientModule {
   readonly rows: number[][] = []; /** For the tools. */ readonly notes = notes; private last = 0; private paced = 0; private gaps = 0;
   /**
    * Draws a smaller picture when a fight is more than the chip can do, and goes back when it is over. The chip's own clock decides; a machine
-   * without one is judged by how far apart its pictures are. `CALM` leaves room, because the processor heats the same few watts.
+   * without one is judged by how far apart its pictures are, which is twice as far when they are held at 30. `CALM` leaves room, because the processor heats the same few watts.
    */
   private pace(gap: number): void {
-    const { lean } = this; this.gaps += gap; if (++this.paced < 24) return; const told = lean.clock.spent > 0, ms = lean.clock.spent > 0 ? lean.clock.spent / this.paced : this.gaps / this.paced * 0.8; this.paced = this.gaps = lean.clock.spent = 0; if (this.fixed) { lean.share = this.fixed; return; }
+    const { lean } = this; this.gaps += gap; if (++this.paced < 24) return; const told = lean.clock.spent > 0, ms = told ? lean.clock.spent / this.paced : this.gaps / this.paced * (this.stand.apart ? 0.4 : 0.8); this.paced = this.gaps = lean.clock.spent = 0; if (this.fixed) { lean.share = this.fixed; return; }
     this.idle = told && lean.share === 1 && ms < IDLE ? this.idle + 1 : 0; if (this.idle > 5 && lean.knobs.pixels < Math.min(MOST, this.window[0] * this.window[1])) { this.idle = 0; lean.knobs.pixels = Math.min(MOST, lean.knobs.pixels * STEP); lean.resize(this.window[0], this.window[1]); }
     const k = Math.sqrt((ms > CALM[1] ? CALM[1] : ms < CALM[0] ? CALM[0] : ms) / Math.max(ms, 0.5)); lean.share = Math.min(1, Math.max(LEAST, lean.share * (1 + (Math.min(k, 1.25) - 1) * (k < 1 ? 0.6 : 0.3))));
   }
-  private fixed = 0; private idle = 0; private window = [1280, 720];
+  private stand!: StandIn; private fixed = 0; private idle = 0; private window = [1280, 720];
 
   async init(ctx: ClientContext): Promise<void> {
     const files = leanFiles(ctx.assets), knobs: Partial<Knobs> = {}; for (const k of ['pixels', 'detail', 'rooms', 'trees', 'cards', 'shadows', 'first', 'near', 'split', 'film', 'ahead'] as const) if (ctx.params.has(k)) knobs[k] = Number(ctx.params.get(k)) as never;
@@ -61,7 +62,7 @@ class Lean implements ClientModule {
     this.fixed = Number(ctx.params.get('share') ?? 0); this.hours = hours; this.buildings = buildings; lean.town = buildings.town; lean.town.changed = (x, z) => lean.dirty(x, z);
     lean.ground = new Ground(gl, files, { height: (x, z) => height?.heightAt(x, z, 'terrain') ?? 0, water: (x, z) => height?.waterLevel(x, z) ?? -1e5, colour: (x, z) => GROUND[height?.materialAt(x, z) ?? 0] ?? none }, index); lean.finish();
     this.lean.falling = this.falling; this.frame = { wind: ctx.environment.wind, eye: [0, 0, 0], view: [], world: [], fov: 60, aspect: 1, time: 0, centre: this.centre, light: null as never, skies: ['', ''], skyMix: 0, lamps: this.lamps, spots: this.spots, spotCount: 0, marks: render.decals, panes: [0, 0], rooms: { count: 0, low: new Float32Array(12), scale: new Float32Array(12), rows: new Float32Array(16), gain: [0, 0, 0], data: new Uint16Array(), version: -1, height: 0 }, indoor: 0, grade: { film: [], pull: [], gain: [1, 1, 1], shadows: [0, 0, 0], highlights: [0, 0, 0], grain: 0 } };
-    render.lights.cells = false; const stand = ctx.renderer as unknown as StandIn; ctx.draw = () => { if (lean.knobs.ahead) stand.owed = () => this.draw(ctx); else this.draw(ctx); }; Object.assign(window, { __lean: this }); this.light(ctx, 0, true);
+    render.lights.cells = false; const stand = this.stand = ctx.renderer as unknown as StandIn; ctx.draw = () => { const scene = !!ctx.film?.active; if (lean.knobs.ahead) stand.owed = () => { const me = ctx.local, /** A scene that ends between working out and drawing leaves its last picture as it was. */ turn = scene ? undefined : me?.turned?.(), back = me && turn && turnLate(ctx.camera, me.position, me.pitch, turn); this.draw(ctx); back?.(); }; else this.draw(ctx); }; Object.assign(window, { __lean: this }); this.light(ctx, 0, true);
   }
   /** The first pictures upload and compile a lot, so the title card stays until they flow. */
   settled(): boolean { return this.frames > 40 && !this.lean.bridge.pending && this.lean.settled && this.slow === 0; }

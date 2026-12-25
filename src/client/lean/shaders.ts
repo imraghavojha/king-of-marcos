@@ -62,6 +62,10 @@ ${LAMP}
 #ifndef FINE
 ${ROOM}
 #endif
+#ifdef PICKED
+/** Whoever draws many at once names the lamps for each of them. */
+ivec3 gLamps;
+#endif
 void light(vec3 p, vec3 n, float sky, float shine) {
   vec3 to = p - uEye; float far = length(to), close = uIndoor * (1. - smoothstep(9., 18., far));
   vAmb = mix(uBounce, mix(uSkySide, uSkyUp, max(n.y, 0.)), clamp(n.y * .5 + .62, 0., 1.)) * sky;
@@ -74,7 +78,11 @@ void light(vec3 p, vec3 n, float sky, float shine) {
 #else
   vAmb *= 1. - close * .6; float within = close;
   if (uVolumes > 0) { vec4 r = roomLight(p, n); vAmb = mix(vAmb, r.rgb * sky + TRACE(n), r.a); vSun *= 1. - r.a; within = max(within, r.a); }
+#ifdef PICKED
+  if (gLamps.x >= 0) { vAmb += lamp(gLamps.x, p, n); if (gLamps.y >= 0) { vAmb += lamp(gLamps.y, p, n); if (gLamps.z >= 0) vAmb += lamp(gLamps.z, p, n); } }
+#else
   ${each('vAmb', 'p', 'n')}
+#endif
 #endif
   vec3 dir = to / max(far, 1e-3);
   float rise = (p.y - uEye.y) * uAir.y, start = exp(-max((uEye.y - uAir.z) * uAir.y, -1.)), depth = far * (uAir.x * start * (abs(rise) < 1e-3 ? 1. : (1. - exp(-clamp(rise, -60., 60.))) / rise) + uAir.w);
@@ -252,6 +260,10 @@ void main() {
   uint k = aKind.y; float metal = k == 2u || k == 3u || k == 13u ? .85 : k == 1u ? .4 : 0.;
   // Mail is half shadow. Mud climbs from the feet, more on some than on others.
   if (k == 1u) tint *= .55; float mud = clamp((.62 - aHigh * 2.55 + aWear * .15) * 1.7, 0., .85) * texelFetch(uTable, ivec2(2, row), 0).x; tint = mix(tint, vec3(.082, .058, .036), mud);
+  gLamps = ivec3(texelFetch(uTable, ivec2(2, row), 0).yzw);
+#ifdef FAR
+  gLamps.z = -1;
+#endif
   light(p, n, aSky * .85 + .15, metal * (1. - mud)); vTint = tint * (1. - metal * .6);
 #ifndef FAR
   vCloth = aCloth; vMade = aKind.x == 6u ? 100 : int(k);
@@ -448,7 +460,7 @@ export const SHADERS = {
   fall: [fallVertex, fallFragment, {}],
   water: [waterVertex, waterFragment, {}], pane: [townVertex, townFragment, { PANE: 1 }], marks: [markVertex, markFragment, {}],
   town: [townVertex, townFragment, { FINE: 1, ROOMS: 1 }], townLamps: [townVertex, townFragment, { FINE: 1 }], townBare: [townVertex, townFragment, { FINE: 1, BARE: 1 }], cars: [townVertex, townFragment, { CARS: 1 }], ground: [groundVertex, groundFragment, { FINE: 1 }], groundBare: [groundVertex, groundFragment, { FINE: 1, BARE: 1 }], land: [farVertex, farFragment, { FINE: 1 }],
-  men: [menVertex, menFragment, {}], menFar: [menVertex, menFragment, { FAR: 1 }],
+  men: [menVertex, menFragment, { PICKED: 1 }], menFar: [menVertex, menFragment, { FAR: 1, PICKED: 1 }],
   bark: [plantVertex, plantFragment, { UVS: '16.', FIRST: '0.' }], leaf: [plantVertex, plantFragment, { LEAF: 1, UVS: '16.', FIRST: '16.' }], cards: [cardVertex, cardFragment, {}],
   sky: [skyVertex, skyFragment, {}], last: [skyVertex, lastFragment, {}], curve: [skyVertex, lastFragment, { BAKE: 1 }], meter: [skyVertex, meterFragment, {}], spots: [spotVertex, spotFragment, {}],
   townDepth: [townVertex, DEPTH, { DEPTH: 1 }], carsDepth: [townVertex, DEPTH, { DEPTH: 1, CARS: 1 }], menDepth: [menVertex, DEPTH, { DEPTH: 1, FAR: 1 }],

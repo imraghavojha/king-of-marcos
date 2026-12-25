@@ -120,7 +120,8 @@ export class Army implements ClientModule {
     this.speech = dialogue(ctx);
     this.support = new Support(ctx);
     this.breath = new Breath(ctx);
-    this.limit = ctx.tier === 'low' ? 600 : ctx.tier === 'medium' ? 1500 : 3000;
+    // As many as the lean renderer has rows for: on the hill of mission 16 one sees 1250 men, in the stadium 900. tests/render/lean-all.test.ts counts them.
+    this.limit = isLean(ctx) ? 1500 : ctx.tier === 'low' ? 600 : ctx.tier === 'medium' ? 1500 : 3000;
     if (ctx.params.has('only') && !ctx.params.has('play') && ctx.params.has('army')) this.drill = new Drill(ctx, this.limit);
     this.ranks = new Ranks(this.limit);
     ctx.scene.add(this.ranks.mesh);

@@ -15,7 +15,7 @@ const byteOf = (v: number): number => Math.round(Math.sqrt(v <= 0.04045 ? v / 12
 /** What does not differ from man to man: white, metal, wood, gold, dark, sign colours, rope, green, blood. */
 const FIXED: Record<number, number> = { 0: 0xd8d2c4, 5: 0x8f9296, 8: 0x7a5c3c, 9: 0xb08a3a, 10: 0x1a1a1c, 12: 0xa02420, 13: 0xd9a51c, 14: 0xe6e6e0, 15: 0x8a7650, 16: 0x2f5a34, 17: 0x4a0c0a };
 const NAMED: Record<string, string> = { idle_a: 'idle0', idle_b: 'idle1', guard_a: 'guard', walk_a: 'walk0', walk_c: 'walk1', march: 'walk2', run_a: 'run0', run_c: 'run1' };
-export const MOST = 1024, LIVE = 48, DRESSES = 2048;
+export const /** Men in one picture. On the hill of mission 16 one sees 1250 of them. */ MOST = 1536, LIVE = 48, DRESSES = 2048;
 const STRIDE = BONES * 12;
 /** Pictures from one pose of a man to his next. His place moves in every picture. */
 const every = (far: number): number => far < 15 ? 1 : far < 35 ? 2 : far < 70 ? 3 : 4;
