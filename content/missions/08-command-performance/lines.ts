@@ -1,3 +1,5 @@
+import type { Voices } from '../../../src/sim/voices.ts';
+
 export const lines = {
   bill: { speaker: 'mohit', line: 'Is that supposed to be me?' },
   laugh: { speaker: 'aadin', line: 'My mom came to mine. That was the audience.' },
@@ -82,4 +84,14 @@ export const lines = {
   idleBridge: { speaker: 'mohit', line: 'She’s going to sit on that horn all night.' },
   last: { speaker: 'neighbour', line: 'It just stops. Where’s the last page?' },
   torn: { speaker: 'prompter', line: 'I tore it out Tuesday. He never noticed.' },
+};
+
+/** Whose mouth it comes out of where the name alone does not say it, see src/sim/voices.ts. */
+export const voices: Voices = {
+  neighbour: 'cast*',
+  'In here! The dressing room!': ['cast*', 'others/*'],
+  'It just stops. Where’s the last page?': 'cast1',
+  prompter: ['prompter', 'prompterRides'],
+  sergeant: 'inspector',
+  'They were dead! I saw them dead!': ['company:sergeant', 'sergeant', 'company'],
 };
