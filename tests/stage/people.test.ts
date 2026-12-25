@@ -6,6 +6,8 @@ import * as T from 'three/webgpu';
 import type { ClientContext } from '../../src/client/core/context.ts';
 import type { Snapshot, Vec3 } from '../../src/shared/types.ts';
 import { around, FRIGHT, POSES, type Pose } from '../../src/client/stage/folk/mind.ts';
+import type { Body } from '../../src/client/stage/folk/body.ts';
+import { FACE } from '../../src/client/stage/folk/data.ts';
 import { Small, type Paint } from '../../src/client/stage/folk/small.ts';
 import { Casting } from '../../src/client/stage/folk/roles.ts';
 import { facing, gather, heard, onStage, performer, strike, wardrobe } from '../../src/client/stage/people.ts';
@@ -284,4 +286,34 @@ test('whoever carries something has both hands under it, on the way and standing
     for (const s of out) for (const i of [9, 16]) assert.ok(s.body.p[i * 3 + 2] < -0.18, `at ${walk} m/s a hand is ${(-s.body.p[i * 3 + 2]).toFixed(2)} m in front`);
     end();
   }
+});
+
+test('whoever runs for their life has the shoulders up, an arm over the head now and then, and looks back', packed, () => {
+  const ids = ['barefoot', 'oneshoe', 'parka', 'nightcoat', 'runner', 'hoodie', 'bun', 'heavy', 'denim', 'scarf', 'courier', 'shirtless'], over = new Map<string, number>(), back = new Set<string>();
+  let n = 0, up = 0, calm = 0, most = 0, wide = 0;
+  const height = (b: Body) => (b.p[7 * 3 + 1] + b.p[14 * 3 + 1]) / 2 - b.p[4 * 3 + 1], near = (b: Body, i: number) => Math.hypot(...[0, 1, 2].map((k) => b.p[i * 3 + k] - b.p[5 * 3 + k])) < 0.2;
+  fright(ids.map((id, i) => ['flee/' + i, id, 'flee', [i * 1.5, 0, 0]]), 14, { walk: 5.8 }, (t, find) => {
+    if (t < 1) return;
+    for (const id of ids) {
+      const { body } = find(id); n++; up += height(body);
+      if (near(body, 9) || near(body, 16)) over.set(id, (over.get(id) ?? 0) + 1);
+      if (Math.abs(turnOf(body.q, 5)) > 0.8) back.add(id);
+      most = Math.max(most, body.face[FACE.shout] + body.face[FACE.jaw]); wide = Math.max(wide, body.face[FACE.wide]);
+    }
+  });
+  fright(ids.map((id, i) => ['walks/' + i, id, 'walk', [i * 1.5, 0, 0]]), 2, { walk: 1.3 }, (t, find) => { if (t > 1.9 && !calm) for (const id of ids) calm += height(find(id).body) / ids.length; });
+  const share = [...over.values()].reduce((a, b) => a + b, 0) / n;
+  assert.ok(up / n > calm + 0.025, `shoulders ${(up / n).toFixed(3)} against ${calm.toFixed(3)}`);
+  assert.ok(share > 0.2 && share < 0.6 && over.size >= 6 && over.size < ids.length, `${over.size} of ${ids.length}, ${share.toFixed(2)} of the time`);
+  assert.equal(back.size, ids.length, 'everybody looks back within fourteen seconds');
+  assert.ok(most < 0.62 && wide < 0.2, `mouth ${most.toFixed(2)}, eyes ${wide.toFixed(2)}`);
+});
+test('after the duck at most every fifth stands and stares, and the others stay bent with both feet on the ground', packed, () => {
+  const ids = ['robe', 'denim', 'office', 'nurse', 'scarf', 'vest', 'hoodie', 'cook', 'parka', 'courier'], seen = new Map<string, string>();
+  for (let k = 0; k < 6; k++) fright(ids.map((id, i) => [`p${k}/${i}`, id, 'startle', [i * 1.5, 0, 0]]), 4, {}, (t, find) => {
+    if (t < 3.9) return;
+    for (const id of ids) { const s = find(id), b = s.body, low = Math.min(b.p[23 * 3 + 1], b.p[27 * 3 + 1]); seen.set(k + id, (b as unknown as { clip: { name: string } }).clip.name); assert.ok(low > -0.02 && low < 0.035, `${id} stands at ${low.toFixed(3)}`); }
+  });
+  const stare = [...seen.values()].filter((c) => c === 'frozen').length;
+  assert.ok(stare > 0 && stare <= seen.size / 5, `${stare} of ${seen.size}`);
 });

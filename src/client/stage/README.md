@@ -103,7 +103,7 @@ The recorder steps the page's clock one frame at a time, so the result has its r
 | `lead` with `led` | One pulls the other along by the hand. Put them within 2.6 m of each other: `led` is placed behind `lead` and goes the same way. **`lead` alone has a child at the hand** |
 | `clutch` | Holds on to the arm of whoever is nearest, with both hands |
 | `case` | Drags a suitcase that is too heavy, and brings it along. `yaw` is the way they go; moving, they walk backwards with the face to it |
-| `push` | Leans into the back of a car and heaves three times, without moving. The hands are 0.6 m ahead at the height of the chest |
+| `push` | Leans into the back of a car and heaves three times. The hands are 0.6 m ahead at the height of the chest. Move them and they walk behind the car with the hands on it; at a bang they duck behind it and go on |
 | `lines` | Learns lines: eyes on a script, then up with the words on the lips. The script is in the hands |
 | `shake` | Arms round themselves and cannot stop trembling. With `comfort` 0.42 m to the right of them somebody holds them |
 | `bread` | Kneels, tears a piece of bread and holds the larger half out, once in eleven seconds. Give it for one or two rounds at a time |
@@ -111,7 +111,7 @@ The recorder steps the page's clock one frame at a time, so the result has its r
 | `asleep` | Asleep on the floor, sunk to the left on to somebody who sits there (`floorHug`) with them 0.4 m to the right |
 | `hark` | Stands and looks up to where a noise comes from. For some seconds |
 | `start` | Sits in a car, turns the key, hits the wheel. The place is 0.5 m below the hips on the driver's seat, `yaw` the car's |
-| `startle` | A fright: each a little later than the other they duck with the arms over the head, then stare towards `yaw`. All are up again after 1.45 s. Move them after that and it becomes `flee` by itself |
+| `startle` | A fright: each a little later than the other they duck with the arms over the head, then stay bent: arms over the head, holding on to themselves or a hand before the mouth, at most every fifth stares. All are up again after 1.45 s. Move them after that and it becomes `flee` by itself |
 | `frozen` | Stands rooted, hands half up. Runs as soon as you move them |
 | `trip` | Stumbles at a run, is on hands and knees after 0.7 s (slide the place 1.5 m meanwhile) and looks back until the pose changes |
 | `haul` with `hauled` | One pulls the other up, 1.6 s, both at the same moment and within 2.6 m. The fallen one keeps the place, the helper is put 1 m in front. The times are in `FRIGHT`, folk/mind.ts |
@@ -122,6 +122,8 @@ The recorder steps the page's clock one frame at a time, so the result has its r
 Turning, looking, starting at shots and stepping out of the way of a running player are done for you. Nobody turns to the player with the whole body: `yaw` is where they stand, the head does the rest. `f.actor(..., { pitch: 1.5 })` or `roll` still lays somebody down stiffly.
 
 How somebody flees depends on who they are and how fast you move them: above 4.6 m/s a sprint or one with flailing arms (up to 7.4), below that five others, two of them for people without shoes. Whoever is over 60 walks fast up to 3.4 m/s. `limp` above 1.9 m/s is a hobbling run.
+
+**Fear:** whoever is frightened has the shoulders up and the brows drawn; whoever runs from something looks back every few seconds and has one or both arms over the head about a quarter of the time. It comes from the pose, from bangs and from soldiers near by. Where everybody is afraid whatever they see just now, set `f.dread` (0 to 1) in every picture for as long as it lasts, as mission 1 does while the house comes down.
 
 **Something terrible near by:** [shock.ts](shock.ts) runs over the finished notes of every mission, so nothing has to be written for it. Within 0.3 to 0.9 s people duck, step back, freeze, raise a hand to the mouth or pull a neighbour down, and go on looking there. Some leave for a corner that hides them, stop with their hands up when a soldier would come within 2 m, and come back after a good minute. A scene that needs its people as they are sets `f.nerve = 'eyes'` (only eyes and head) or `'still'` (nothing) for as long as it lasts, or `nerve` on one note. Whoever sits on a loose `chair` stays on it.
 

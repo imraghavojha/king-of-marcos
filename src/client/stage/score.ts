@@ -184,6 +184,8 @@ export class Frame {
   house?: number[];
   /** For a scene that needs its people where they are: the same as on a note, for everybody, in this picture only. shock.ts */
   nerve?: Note['nerve'];
+  /** How frightened everybody is in this picture whatever they see just now, 0 to 1: a house comes down, an army is in the street. Shoulders, faces, and how they run. folk/mind.ts */
+  dread?: number;
   shown(slug: string, name: string, fallback = true) {
     return this.sets?.[slug]?.[name] ?? fallback;
   }

@@ -180,7 +180,7 @@ class Actor extends T.Object3D {
       still = Math.abs(this.rotation.x) + Math.abs(this.rotation.z) > 0.35 || this.fall > 0,
       here: Vec3 = [this.at[0] + this.aside[0], this.at[1], this.at[2] + this.aside[2]];
     const wish = this.mind!.think(this.pose, here, this.yaw, this.speed, this.talk, this.key, troupe!.motion, still || this.carried);
-    if (inHand.bearers.size && inHand.bearers.has(this.key)) wish.arms = inHand.arms(troupe!.motion.clips, this.key);
+    if (inHand.bearers.size && inHand.bearers.has(this.key)) { wish.arms = inHand.arms(troupe!.motion.clips, this.key); wish.side = 0; }
     if (this.pose in HOLD) Object.assign(wish, HOLD[this.pose as keyof typeof HOLD]);
     if (this.pose === 'haul' || this.pose === 'hauled') {
       // One hand in the other, however tall the two are, from the grip until the one stands.
@@ -424,6 +424,7 @@ export function gather(f: Frame, ctx: ClientContext, dt: number) {
   step = Math.min(dt, 0.1);
   clock += Math.max(step, 1e-5);
   around.time = clock;
+  around.dread = f.dread ?? 0;
   forget(f.t);
   const { sights, people, players } = around;
   sights.length = people.length = players.length = 0;

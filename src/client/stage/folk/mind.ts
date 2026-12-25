@@ -15,10 +15,12 @@ export interface Around {
   people: { key: string; at: Vec3 }[];
   players: { at: Vec3; head: number; vx: number; vz: number }[];
   time: number;
+  /** How frightened everybody is whatever there is to see, 0 to 1. The mission says it, see `dread` in score.ts. */
+  dread: number;
   /** Whom something terrible has just frightened, and where it was. Belongs to shock.ts. */
   struck: ReadonlyMap<string, { at: Vec3; back: boolean; /** Whom they hold by the shoulder. */ hand?: string }>;
 }
-export const around: Around = { sights: [], people: [], players: [], time: 0, struck: new Map() };
+export const around: Around = { sights: [], people: [], players: [], time: 0, dread: 0, struck: new Map() };
 
 /** What everybody who may choose is doing at the moment. Two who stand together never do the same. */
 export const doing = new Map<string, string>();
@@ -55,6 +57,14 @@ export const FRIGHT = { late: 0.35, duck: 1.1, down: 0.7, trip: 1.5, haul: 1.6 }
 const FALLS = new Set<Pose>(['trip', 'haul', 'hauled']);
 /** Both hands flat against the back of a car that rolls, as far ahead of the feet as in the clip where it does not. */
 const PUSHES = { L: [-0.21, 1.04, -0.62], R: [0.21, 1.04, -0.62] } as const;
+/** How frightened somebody is who does this, whatever there is to see. */
+const SCARED: Partial<Record<Pose, number>> = { startle: 1, frozen: 0.8, flee: 1, trip: 1, haul: 0.8, hauled: 0.9, urge: 0.8, against: 1, cower: 1, help: 0.6, sitDuck: 1, sitHead: 0.7, sitMouth: 0.6 };
+/** Their hands hold somebody or something at a place: shoulders that go up would take them away from it. */
+const HELD = new Set<Pose>(['hug', 'hugged', 'comfort', 'support', 'tend', 'clutch', 'lie', 'asleep', 'swim', 'afloat', 'vest', 'start', 'push', 'case', 'child', 'bread', 'lines', 'carry', 'write', 'wrap', 'eat', 'read', 'film', 'call', 'pull', 'vault', 'sit', 'sitHold']);
+/** Runs in which the head is over the shoulder by itself. */
+const TURNED = new Set(['panic', 'hasten', 'urge', 'lookBack']);
+/** What somebody does when the duck is over and it still goes on: arms over the head and bent, holding on to themselves, a hand before the mouth. At most every fifth stares. */
+const AFTER = [[0.18, 'frozen', 0.08], [0.56, 'handsHead', 0.36], [0.8, 'holdSelf', 0.24], [1, 'mouth', 0.14]] as const;
 /** Nobody's shoes on the feet. */
 const BARE = new Set(['barefoot', 'oneshoe']);
 const WRAPPED = new Set(['shawl', 'robe', 'parka', 'nightcoat']);
@@ -76,6 +86,9 @@ export class Mind {
   private target: Vec3 | null = null;
   private readonly aim: Vec3 = [0, 0, 0];
   private noticed = -99;
+  /** How frightened, 0 to 1. Comes at once and goes slowly. */
+  private scare = 0;
+  private thought = 0;
   private greeted = 0;
   constructor(who: Who, seed: number) {
     this.who = who;
@@ -93,7 +106,7 @@ export class Mind {
       now = around.time;
     wish.talk = talk || pose === 'lines';
     wish.reach = null;
-    wish.lean = 0;
+    wish.side = wish.fear = wish.lean = 0;
     wish.shake = pose === 'shake' || pose === 'sitShake' ? 1 : 0;
     wish.still = still;
     if (still) {
@@ -108,6 +121,13 @@ export class Mind {
       fear = Math.max(fear, s.fear * Math.max(0, 1 - d / 45));
       if (s.kind === 'fire') fire = Math.max(fire, s.pull * Math.max(0, 1 - d / 110));
     }
+    fear = Math.max(fear, around.dread);
+    // Whoever runs where there is something to be afraid of runs from it.
+    const told = Math.max(SCARED[pose] ?? 0, around.struck.has(key) ? 0.75 : 0, speed > 2.4 && fear > 0.15 ? 0.85 : 0, fear > 0.25 ? fear * 0.8 : 0);
+    this.scare = Math.max(told, this.scare - clamp(now - this.thought, 0, 0.2) / 6);
+    this.thought = now;
+    const { scare } = this;
+    wish.fear = HELD.has(pose) ? 0 : scare;
     const fresh = pose !== this.pose;
     this.pose = pose;
     if (fresh || now < this.began) {
@@ -122,7 +142,8 @@ export class Mind {
       wish.arms = KEEP[pose] ?? null;
       wish.fade = 0.35;
       // On the way already: they go on, bent low, with the arms over the head for a moment.
-      if (pose === 'startle' && now - this.began < FRIGHT.late + FRIGHT.duck) { wish.arms = 'handsHead'; wish.lean = 0.6; }
+      if (pose === 'startle' && now - this.began < FRIGHT.late + FRIGHT.duck) { wish.arms = 'handsHead'; wish.lean = speed > 2.2 ? 0.24 : 0.6; }
+      else if (scare > 0.5 && speed > 1.2 && (pose === 'flee' || pose === 'startle' || pose === 'wait' || pose === 'run' || pose === 'frozen')) this.cover(key, now);
       // The car rolls: they walk behind it, and the hands stay on it.
       if (pose === 'push') { wish.reach = PUSHES; wish.lean = 0.5; }
       this.until = 0;
@@ -130,9 +151,9 @@ export class Mind {
       // Each a little later than the other. Then down, then up again, staring at it.
       const t = now - this.began,
         late = pose === 'startle' ? FRIGHT.late * chance(key) : 0;
-      wish.clip = pose === 'startle' ? (t < late ? wish.clip : t < late + FRIGHT.duck ? 'duck' : chance(key + '!') < 0.66 ? 'frozen' : 'mouth') : pose === 'trip' && t > FRIGHT.trip ? 'fallen' : PLAIN[pose]!;
+      wish.clip = pose === 'startle' ? (t < late ? wish.clip : t < late + FRIGHT.duck ? 'duck' : this.after(key)) : pose === 'trip' && t > FRIGHT.trip ? 'fallen' : PLAIN[pose]!;
       if (t >= late) wish.arms = null;
-      wish.fade = wish.clip === 'duck' ? 0.1 : wish.clip === 'mouth' ? 0.5 : 0.16;
+      wish.fade = wish.clip === 'duck' ? 0.1 : pose === 'startle' && wish.clip !== 'frozen' ? 0.5 : 0.16;
       doing.set(key, wish.clip);
     } else {
       if (fresh || now > this.until || now < this.until - 60) {
@@ -147,31 +168,54 @@ export class Mind {
       wish.lean = pose === 'sitDuck' ? 0.85 : pose === 'sitHead' ? 0.22 : pose === 'sitMouth' ? 0.1 : 0;
       doing.set(key, this.choice);
     }
-    this.eyes(pose, here, yaw, key, fear, moving);
-    const m = wish.mood;
+    this.eyes(pose, here, yaw, key, speed, moving);
+    const m = wish.mood, own = chance(key + '^');
     m.fill(0);
-    m[FACE.worry] = Math.min(0.9, 0.12 + fire * 0.5 + fear * 0.6);
-    m[FACE.wide] = Math.min(0.7, fear * 0.7 + (now - this.noticed < 1.6 ? 0.5 : 0));
-    m[FACE.jaw] = Math.min(0.35, fire * 0.12 + fear * 0.25 + (pose === 'breathless' || speed > 2.4 ? 0.3 : 0));
+    // Fear sits in the brows and in lids that narrow. The eyes fly open for half a second only, and the mouth is a slit that opens for breath.
+    m[FACE.worry] = Math.min(0.9, 0.12 + fire * 0.5 + Math.max(fear * 0.6, scare * 0.8));
+    m[FACE.wide] = now - this.noticed < 0.5 ? 0.3 : 0.12 * Math.max(fear, scare);
+    m[FACE.pain] = scare * (0.16 + 0.16 * own);
+    m[FACE.blink] = scare * 0.08;
+    const pant = pose === 'breathless' || speed > 2.4 ? 1 : scare * 0.45;
+    m[FACE.jaw] = Math.min(0.24, fire * 0.08 + pant * (0.03 + (0.09 + 0.1 * own) * Math.max(0, Math.sin(now * (speed > 2.4 ? 9.4 : 5.2) + own * 6.3))));
     if (pose === 'asleep') {
       m.fill(0);
       m[FACE.blink] = 1;
       m[FACE.jaw] = 0.12;
     }
     if (pose === 'lie' || wish.clip === 'cough' || pose === 'limp') m[FACE.pain] = 0.6;
-    if (pose === 'help' || pose === 'flee' || wish.clip === 'waveHelp') m[FACE.shout] = 0.35;
-    if (pose === 'urge') m[FACE.shout] = 0.7;
-    if (pose === 'startle' || pose === 'frozen' || pose === 'against' || around.struck.has(key)) m[FACE.wide] = 0.8;
+    // Whoever calls does it word by word, with the mouth shut between them.
+    const call = Math.max(0, Math.sin(now * 3.1 + own * 6.3)) ** 0.5;
+    if (pose === 'help' || wish.clip === 'waveHelp') m[FACE.shout] = 0.26 * call;
+    if (pose === 'urge') m[FACE.shout] = 0.3 * call;
+    // One in five of those who run screams now and then.
+    if (pose === 'flee' && own < 0.2 && (now * 0.2 + own * 5) % 1 < 0.3) m[FACE.shout] = 0.34;
     if (pose === 'trip' || pose === 'hauled') m[FACE.pain] = 0.5;
     void who;
     return wish;
+  }
+
+  /** Who stands there after the duck, and how bent. */
+  private after(key: string): string {
+    const [, clip, lean] = AFTER.find(([k]) => chance(key + '!') < k)!;
+    this.wish.lean = lean;
+    return clip;
+  }
+  /** Arms over the head while they run: some with both for a few steps, some with one and longer, some never. After a bang all of them. */
+  private cover(key: string, now: number) {
+    const { wish } = this, kind = chance(key + '#'), u = (now / (4.2 + 2.6 * chance(key + '~')) + chance(key + '%')) % 1, bang = now - this.noticed < 1.7;
+    if (!bang && (kind > 0.74 || u > (kind < 0.42 ? 0.42 : 0.6))) return;
+    wish.arms = 'handsHead';
+    // Over the shoulder one looks past one arm only.
+    wish.side = TURNED.has(wish.clip) || (!bang && kind >= 0.42) ? (chance(key + '&') < 0.5 ? -1 : 1) : 0;
+    wish.lean = 0.14;
   }
 
   private gait(pose: Pose, speed: number): string {
     const { who } = this,
       old = who.age > 60,
       own = hashOf(who.id),
-      flees = pose === 'flee' || pose === 'startle' || pose === 'frozen' || pose === 'trip' || pose === 'against';
+      flees = pose === 'flee' || pose === 'startle' || pose === 'frozen' || pose === 'trip' || pose === 'against' || ((pose === 'wait' || pose === 'run') && this.scare > 0.5);
     // Not to and fro where one run becomes another.
     this.fast = speed > (this.fast ? 4.1 : 4.6);
     if (pose === 'limp') return speed > 1.9 ? 'hobble' : speed > 1.2 ? 'limp' : 'drag';
@@ -206,7 +250,7 @@ export class Mind {
   }
 
   /** Eyes go to a bang at once, to the fire again and again, to each other, to the ground, and to a player only if one is close and in front. */
-  private eyes(pose: Pose, here: Vec3, yaw: number, key: string, fear: number, moving: boolean) {
+  private eyes(pose: Pose, here: Vec3, yaw: number, key: string, speed: number, moving: boolean) {
     const { wish } = this,
       now = around.time;
     const bang = around.sights.find((s) => s.kind === 'bang');
@@ -251,7 +295,6 @@ export class Mind {
         }
         this.glance = now + 1 + this.dice() * 1.8;
       } else this.glance = now + 1 + this.dice() * 2.2;
-      void fear;
     }
     // Some poses say themselves where the head is.
     const own = pose === 'bread' || pose === 'asleep' || pose === 'push' || pose === 'lines' || pose === 'shake' || pose === 'sitShake' || pose === 'start' || pose === 'case' || pose === 'afloat' || pose === 'vest' || pose === 'despair' || pose === 'floorHug' || pose === 'cower' || pose === 'tend' || pose === 'hug' || pose === 'hugged' || pose === 'write' || pose === 'eat' || pose === 'work' || pose === 'wrap' || pose === 'cough' || pose === 'breathless' || FALLS.has(pose) || pose === 'startle' || pose === 'frozen' || pose === 'urge' || pose === 'against' || wish.clip === 'panic' || wish.clip === 'hasten' || wish.clip === 'lookBack' || wish.clip === 'kerbHead' || wish.clip === 'listen';
@@ -262,6 +305,11 @@ export class Mind {
       this.aim[1] = struck.at[1] + 0.5;
       this.aim[2] = struck.at[2];
       wish.look = this.aim;
+    }
+    // Whoever runs for their life looks where they run. The run turns the head back by itself; whoever's does not, does it now and then.
+    else if (moving && (wish.fear ?? 0) > 0.5 && speed > 1.9) {
+      const over = !TURNED.has(wish.clip) && (now * 0.27 + chance(key + '<')) % 1 < 0.24, side = yaw + (chance(key + '&') < 0.5 ? 1.9 : -1.9);
+      wish.look = over ? [here[0] - Math.sin(side) * 6, here[1] + 1.5, here[2] - Math.cos(side) * 6] : null;
     }
     // Whoever has given up does not look up, whatever happens.
     else if (pose === 'sitDuck' || own && (now - this.noticed > 1.8 || FALLS.has(pose) || pose === 'startle' || pose === 'despair' || pose === 'floorHug' || pose === 'shake' || pose === 'sitShake' || pose === 'asleep')) wish.look = null;
@@ -276,6 +324,7 @@ export class Mind {
     } else wish.look = null;
   }
 }
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 /** 0 to 1. Names that differ in the last digit only, as those of a crowd do, are far apart. */
 export const chance = (key: string) => {
   let h = hashOf(key);

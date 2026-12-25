@@ -18,6 +18,8 @@ const GRIPPED = [
 const TWISTS = [{ hand: 9, twist: 46, upper: 7, root: 63, fore: 8 }, { hand: 16, twist: 47, upper: 14, root: 75, fore: 15 }];
 /** Clips where left and right mean something: a prop in the right hand, or somebody at one side. */
 const SIDED = new Set(['phoneFilm', 'phoneCall', 'bag', 'child', 'hugA', 'hugB', 'armRound', 'point', 'bread', 'asleep', 'duck', 'trip', 'fallen', 'haul', 'hauled']);
+/** Clips with both hands on the head. */
+const OVERHEAD = new Set(['handsHead', 'duck', 'cower', 'kerbHead']);
 /** Two steps with each foot instead of one before they begin again. */
 const TWICE = new Set(['panic', 'hasten', 'urge', 'lookBack']);
 const PAIRS = [[6, 13], [7, 14], [8, 15], [9, 16], [10, 17], [11, 18], [12, 19], [20, 24], [21, 25], [22, 26], [23, 27]];
@@ -32,6 +34,8 @@ export interface Wish {
   clip: string;
   /** Arms from another clip, for example a phone held up while walking. */
   arms: string | null;
+  /** Which arm that is: -1 the left one, 1 the right one, 0 or nothing both. */
+  side?: number;
   /** World point to look at, or null for wherever the clip looks. */
   look: ArrayLike<number> | null;
   /** 0 to 1 per expression, see FACE. */
@@ -43,6 +47,8 @@ export interface Wish {
   reach?: { L?: readonly [number, number, number]; R?: readonly [number, number, number] } | null;
   /** Bows the whole trunk forwards, in radians. */
   lean?: number;
+  /** 0 to 1: shoulders up, the head drawn in between them, the upper back round. */
+  fear?: number;
   /** Trembles, 0 to 1. It comes in waves and never quite stops. */
   shake?: number;
   /** Stays as it was put: lying, hanging or held by something. */
@@ -74,7 +80,9 @@ export class Body {
   private time = 0;
   private clip: Clip | null = null;
   private arms: Clip | null = null;
-  private armed = 0;
+  /** How far each arm is taken over by the other clip: left, right. */
+  private readonly armed = [0, 0];
+  private scared = 0;
   private phase = 0;
   private armPhase = 0;
   private readonly from: Flat = new Float32Array(BONES * 4);
@@ -170,13 +178,13 @@ export class Body {
       this.arms = arms;
       this.armPhase += (dt * 0.93) / arms.seconds;
     }
-    this.armed = ease(this.armed, arms ? 1 : 0, 6, dt);
+    for (const s of [0, 1]) this.armed[s] = ease(this.armed[s], arms && (!wish.side || wish.side > 0 === (s === 1)) ? 1 : 0, 6, dt);
     const now = arms ?? clip;
     this.close(now, wish, dt);
     this.holds = this.fading > this.fade * 0.5 ? this.holds : (now.prop ?? (now.carries === 'bag' ? 'bag' : null));
-    if (this.arms && this.armed > 0.01) {
+    if (this.arms && Math.max(...this.armed) > 0.01) {
       this.sample(this.arms, this.armPhase, this.kept, ARMS[0], ARMS[1], null);
-      for (let j = ARMS[0]; j <= ARMS[1]; j++) qblend(this.local, j * 4, this.local, j * 4, this.kept, j * 4, this.armed);
+      for (let j = ARMS[0]; j <= ARMS[1]; j++) qblend(this.local, j * 4, this.local, j * 4, this.kept, j * 4, this.armed[j < 13 ? 0 : 1]);
     }
     if (this.fading > 0) {
       this.fading = Math.max(0, this.fading - dt);
@@ -203,8 +211,18 @@ export class Body {
       this.lift(6, -0.2 * jolt);
       this.lift(13, 0.2 * jolt);
     }
+    this.scared = ease(this.scared, wish.still ? 0 : (wish.fear ?? 0), wish.fear ? 7 : 2, dt);
+    if (this.scared > 0.01) this.shrink(this.scared * (clip.at === 'low' ? 0.5 : 1));
     this.leaned = ease(this.leaned, wish.lean ?? 0, 5, dt);
     if (Math.abs(this.leaned) > 0.004) for (const i of [1, 2, 3]) this.bend(i, -this.leaned / 3);
+    // Whoever stands there bent with fear has soft knees, or they would stand like a folded ruler. The hips come down as far as the legs get shorter.
+    const soft = clip.at === 'stand' ? Math.min(1, this.leaned / 0.36) * this.scared : 0;
+    if (soft > 0.01) {
+      this.root[1] -= 0.097 * soft * soft;
+      for (const i of [20, 24]) this.bend(i, 0.36 * soft);
+      for (const i of [21, 25]) this.bend(i, -0.6 * soft);
+      for (const i of [22, 26]) this.bend(i, 0.24 * soft);
+    }
     this.shaken = ease(this.shaken, wish.shake ?? 0, 3, dt);
     if (this.shaken > 0.01) this.tremble(dt);
     this.hang(dt, speed);
@@ -212,6 +230,19 @@ export class Body {
     this.solve(wish, dt, at, yaw);
     this.expression(dt, wish, jolt);
     this.write();
+  }
+  /** What fear does to a body: the shoulders go up to the ears, the neck shortens, the head comes forwards and the back bows over the belly. */
+  private shrink(a: number) {
+    this.lift(6, -0.36 * a);
+    this.lift(13, 0.36 * a);
+    // The arms do not fly out with them: the elbows stay at the body. Hands on the head stay there.
+    const free = (side: number) => 0.4 * a * (1 - (OVERHEAD.has(this.clip!.name) ? 1 : OVERHEAD.has(this.arms?.name ?? '') ? this.armed[side] : 0));
+    this.lift(7, free(0));
+    this.lift(14, -free(1));
+    this.bend(2, -0.07 * a);
+    this.bend(3, -0.09 * a);
+    this.bend(4, -0.2 * a);
+    this.bend(5, 0.2 * a);
   }
   /** Eight or nine small jerks a second in jaw, shoulders and arms, and every few seconds one that takes the whole back. */
   private tremble(dt: number) {

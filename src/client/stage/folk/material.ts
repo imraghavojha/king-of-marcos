@@ -135,9 +135,10 @@ export function looks(sheets: Sheets, table: T.DataTexture, faces: T.DataTexture
       a = at.y.atan(at.x).toConst(),
       fibres = hash(a.mul(28).floor()).mul(0.4).add(a.mul(41).sin().mul(0.15)).add(0.75);
     const iris = linear(tint.rgb).mul(fibres).mul(smoothstep(0.12, 0.42, r).mul(0.7).add(0.6)).mul(smoothstep(0.5, 0.42, r).mul(0.75).add(0.25)),
-      white = mix(vec3(0.5, 0.44, 0.4), vec3(0.42, 0.24, 0.19), smoothstep(0.62, 1, r));
+      // Never whiter than the skin round it, and in the shadow of the upper lid.
+      white = mix(vec3(0.36, 0.31, 0.28), vec3(0.3, 0.17, 0.135), smoothstep(0.62, 1, r));
     // Teeth and tongue share the layer. Their wear says so, and they bring their own colour.
-    const wet = mix(vec3(0.004), mix(iris, white, smoothstep(0.455, 0.505, r)), smoothstep(0.155, 0.18, r)).mul(smoothstep(0.95, 0.2, at.y).mul(0.4).add(0.6));
+    const wet = mix(vec3(0.004), mix(iris, white, smoothstep(0.455, 0.505, r)), smoothstep(0.155, 0.18, r)).mul(smoothstep(0.95, 0.2, at.y).mul(0.55).add(0.45));
     return select(extra.y.greaterThan(0.3), linear(tint.rgb), wet);
   });
   const glass: Node = is('glass'),
@@ -177,14 +178,15 @@ export function looks(sheets: Sheets, table: T.DataTexture, faces: T.DataTexture
       });
     return glow;
   })();
-  const rough = select(is('skin'), pores.b.add(extra.z.mul(-0.35)), select(eye, 0.05, look.y.add(weave.b.sub(0.5).mul(-0.12))));
+  const rough = select(is('skin'), pores.b.add(0.08).add(weave.b.sub(0.5).mul(0.3)).add(extra.z.mul(-0.35)).clamp(0.2, 0.95), select(eye, 0.05, look.y.add(weave.b.sub(0.5).mul(-0.12))));
   body.roughnessNode = rough;
   body.metalnessNode = look.z;
   body.aoNode = select(is('skin'), tint.a.mul(0.75).add(0.25), select(eye, 0.9, tint.a));
   body.normalNode = Fn(() => {
     const n = vec2(0).toVar();
     If(is('skin'), () => {
-      n.assign(pores.rg.sub(0.5).mul(2).mul(1.1));
+      // The relief of a young face is a quarter as deep as that of an old one: too smooth beside cloth. The fine pores are the players'.
+      n.assign(pores.rg.sub(0.5).mul(2).mul(select(age.lessThan(0.5), float(2.7), select(age.lessThan(1.5), float(1.9), float(1.2)))).add(weave.rg.sub(0.5).mul(2).mul(look.w)));
     }).ElseIf(eye.or(tress).not(), () => {
       const s = broad.rg.sub(0.5).mul(2).toConst(),
         loose = extra.z;

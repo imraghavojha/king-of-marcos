@@ -301,6 +301,8 @@ export const quietHours: Score = (f) => {
         f.notes = f.notes.filter((q) => q.key !== 'person:' + id);
         f.actor('person:' + id, 'resident', place, pose, yaw, { ground: true, far: 130, ...rest });
       };
+    // From the horn on nobody here is calm, whatever they look at just now. When it is over it lasts on, less.
+    f.dread = quiet ? 0.5 : 0.8;
     for (const p of people) {
       const n = p.id === 'mate' ? 0 : p.id.startsWith('runner') ? Number(p.id.slice(6)) + 1 : -1,
         way = turned.get(p.id) ?? 0,

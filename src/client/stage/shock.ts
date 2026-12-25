@@ -324,12 +324,13 @@ export class Shock {
     const s = p.fright?.step, by = s && (s[0] || s[1]) ? s : p.offset;
     return [o.position[0] + by[0], o.position[1], o.position[2] + by[1]];
   }
+  /** At most every fifth stands there and stares. */
   private stands(s: Fright, t: number, own: number, base: Pose): Pose {
     // Down and up again is one movement of 1.1 seconds, see `startle` in folk/mind.ts. It has its own small delay, so ours is shorter there.
-    if (s.how === 'duck') return t < 1.9 ? 'startle' : s.pair ? 'cower' : s.quick ? base : s.force > 0.7 && own < 0.45 ? 'cower' : own < 0.7 ? 'frozen' : own < 0.88 ? 'mouth' : 'head';
+    if (s.how === 'duck') return t < 1.9 ? 'startle' : s.pair ? 'cower' : s.quick ? base : s.force > 0.7 && own < 0.45 ? 'cower' : own < 0.2 || (own > 0.45 && own < 0.56) ? 'frozen' : own < 0.76 ? 'mouth' : 'head';
     if (s.how === 'back') return t < 2.6 || !s.quick ? (own < 0.6 ? 'mouth' : 'head') : base;
-    if (s.how === 'hold') return own < 0.4 ? 'frozen' : own < 0.75 ? 'mouth' : 'head';
-    return s.force > 0.3 || base === 'work' ? 'frozen' : base;
+    if (s.how === 'hold') return own < 0.18 ? 'frozen' : own < 0.6 ? 'mouth' : 'head';
+    return s.force > 0.3 || base === 'work' ? (own < 0.18 ? 'frozen' : own < 0.6 ? 'mouth' : 'head') : base;
   }
 
   /** Is there a place to stand, with nobody and nothing on it, and the floor no higher or lower? */
