@@ -1,5 +1,5 @@
-state: handoff
-step: the garage of 11 stands and is in the mission, the testers' counts are missing; handover: docs/handoff/missions-11-12.md
+state: working
+step: the chase of 11: measuring where the time goes while riding along, then the smallest change that brings it under 150 s
 ## Take over
 Nothing yet, on purpose: first the two orders below. If they pass, everything of commit 8e1af43f goes in as one step:
 `content/missions/11-last-mile/` (garage.ts, jumpers.ts, into.ts new; bed, crew, guest, ahead, wheel, places, index), `content/missions/SIGNALS.md` (section 11), `src/client/audio/signals.ts` (six `garage/…`), `tests/missions/last-mile.test.ts`, `tools/lab/zz-*`.
