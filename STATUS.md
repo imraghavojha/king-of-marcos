@@ -1,5 +1,5 @@
-state: handoff
-step: patch, soldier rule, chair and the order of the count are done; docs/handoff/residents.md is new. Next: the testers' answer, then the notes on the films
+state: working
+step: mission 1, the man at the open fridge: one small action after his line, only what his body does
 ## Take over
 **5d6373b9** (on top of tonight's build). Take these files as they are there, they belong together:
 `src/client/stage/shock.ts`, `src/client/stage/people.ts`, `src/client/stage/folk/mind.ts`, `src/client/stage/folk/data.ts`, `src/client/stage/README.md`, `tests/stage/shock.test.ts`, `tests/stage/people.test.ts`, `tools/characters/people/clips.py`, `tools/characters/people/changed.mjs`, `tools/characters/people/README.md`, `docs/handoff/residents/`
