@@ -5,7 +5,7 @@ import { aboveSkyline, indirectShare, roomShare, wallLight } from './lighting.ts
 import { eachLight } from './lights.ts';
 import type { Bodies } from './bodies.ts';
 import type { Probes } from './probes.ts';
-import type { Quality } from './quality.ts';
+import { PLAIN, type Quality } from './quality.ts';
 import { Layer, type Cover, type Shadows } from './shadows.ts';
 import { skyMirror, type Sky } from './sky.ts';
 import { tsl, type Node } from './tsl.ts';
@@ -242,8 +242,9 @@ export class Screen {
       // Sixteen neighbours each start at a different depth, and the next pass averages exactly those sixteen.
       const half = (a: Node): Node => a.x.mul(0.5).add(a.y.mul(a.y).mul(0.75)).fract(), pixel = screenCoordinate.xy.floor().toConst();
       const noise = half(pixel.mul(0.5).floor()).mul(0.25).add(half(pixel)).add(frame.index.mul(0.618034).fract().mul(0.0625)).toConst(), light = vec3(0).toVar(), left = float(1).toVar(), last = float(0).toVar(), passed = float(0).toVar();
-      Loop(quality.shaftSteps, ({ i }: Node) => {
-        const share = float(i).add(noise).div(quality.shaftSteps).toConst(), t = share.mul(share).mul(end).toConst(), step = t.sub(last).toConst();
+      const looks = PLAIN.has('shafts') ? Math.round(quality.shaftSteps * 0.56) : quality.shaftSteps;
+      Loop(looks, ({ i }: Node) => {
+        const share = float(i).add(noise).div(looks).toConst(), t = share.mul(share).mul(end).toConst(), step = t.sub(last).toConst();
         last.assign(t);
         const p = frame.cameraPosition.add(unit.mul(t)).toConst(), inside = cover.heightAt(p.xz).greaterThan(p.y.add(0.3)).toConst(), thick = inside.select(environment.roomAir, fogAt(p.y)).toConst();
         const sun = shadows.sunAtPoint(p), open = inside.select(0.15, 1);
@@ -318,7 +319,10 @@ export class Screen {
         const suns = gives.x.add(gives.y).add(gives.z).div(has.x.add(has.y).add(has.z).max(1e-6)).clamp().toConst();
         // Under cloud the main light comes from half the sky, so what stands around takes it away like all other light from there.
         contact.assign(mix(1, contact.mul(mix(1, occlusion.a, environment.blur.div(0.3).mul(0.85))), suns));
-        color.assign(scene.rgb.mul(mix(contact, occlusion.a, scene.a)));
+        // Lamps and fires pass through people and things, all but the four with a shadow map. So what is deep in a corner, under a sole, a knee, a car or something
+        // that was dropped loses most of their light as well, or everything floats as soon as the light does not come from the sky.
+        const held = occlusion.a.oneMinus().mul(smoothstep(40, 20, distance)).mul(suns.oneMinus()).mul(0.8).oneMinus().toConst();
+        color.assign(scene.rgb.mul(mix(contact.mul(held), occlusion.a, scene.a)));
         // Where a sole meets the ground it is dark whatever the light comes from. With fires on all sides there is no other shadow, and people would hang in the air.
         if (quality.contactShadows) If(distance.lessThan(20).and(world.y.greaterThan(0.6)), () => {
           const spotOnGround = frame.cameraPosition.add(unit.mul(length)).toConst();

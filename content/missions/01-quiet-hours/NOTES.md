@@ -71,6 +71,8 @@ The way they came by is shut when they have the leads: a shutter falls, or a ban
 
 By people first: your roommate (solo) and eight neighbours run into building 3. By light and sound: one warm lamp over the shutter, later an amber beacon and a dragging starter behind building 4. By text last: a goal of at most four words, once.
 
+**Whoever plays alone and does not read the marker** (25 December). The roommate runs ahead, and when nobody follows he stops, points, calls and comes back to fetch him: from home to the court, through 4 to the clubhouse, round by the pool when the shutter has come down behind them, and back to the truck (`lead` in `guide.ts`). He calls only on the same floor, stays beside a fight for 20 s and comes ten times at most in one act. With friends he does not fetch: four players needed more help that way, not less. Before the corner falls, battery lamps burn at the stairs and at both doors of building 3, and one over the door of the clubhouse. Nothing here is a marker.
+
 ## Guns
 
 None at first, and none in the flat. The hunting rifle leans behind the shutter and appears when the run is over. Pistols by the parked midsize under carport 1 and on the north way, shotgun with the leads in the lounge, an old double barrel at the maintenance truck.

@@ -1,3 +1,5 @@
+import { TILE } from './particles.ts';
+import { dimmed, indoors } from './shade.ts';
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../core/context.ts';
 import type { Vec3 } from '../../shared/types.ts';
@@ -52,6 +54,7 @@ export class Hazards {
   private waveTick=-1;
   private waveZ=-Infinity;
   private stage=-1;
+  private readonly eye:number[]=[0,0,0];
 
   constructor(ctx:ClientContext,fx:Effects) {
     this.ctx=ctx;this.fx=fx;
@@ -140,9 +143,15 @@ export class Hazards {
       const slab=ceiling??ctx.world.raycast(p,down,3.5);
       if(slab && slab.building>=0) {
         p[1]=slab.point[1]+(ceiling?-.065:.085);
-        const dust=fx.emit(r.seed%4,p,0xb39f86,.31,1.34,.59);
+        const dark=ceiling?indoors(ctx,cam.toArray(this.eye) as Vec3):1,dust=fx.emit(r.seed%4,p,dimmed(0xb39f86,dark),.31,1.34,.59);
         dust.growth=1.29;dust.vel.y=ceiling?-1.19:.89;dust.gravity=1;dust.wind=.07;
-        this.fx.debris.burst(p,ceiling?fall:up,slab.surface,r.seed,6,.042);
+        // Grit runs out of the crack, and now and then a scale of plaster comes with it. Six solid lumps every time were white dice.
+        const low=ctx.world.floorBelow?.(p[0],p[2],cam.y)??ctx.world.groundHeight(p[0],p[2]);
+        for(let i=0,n=ctx.tier==='low'?6:14;i<n;i++) {
+          const grit=fx.emit(TILE.lump+(i&3),p,dimmed(i%3?0x8b8070:0x6b6256,dark),.006+r.next()**3*.022,.7+r.next()*.5,1,0,ceiling?r.next()*.35:0);
+          grit.vel.set(r.signed()*.35,ceiling?-.2-r.next()*.8:.8+r.next()*1.4,r.signed()*.35);grit.gravity=9.81;grit.stretch=.02;grit.floor=low+.01;
+        }
+        if(ceiling&&r.next()<.3)this.fx.debris.burst(p,fall,'drywall',r.seed,1,.09);
       }
     }
     this.shedding=Math.max(0,this.shedding-dt);

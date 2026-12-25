@@ -20,11 +20,13 @@ const STRIDE = BONES * 12;
 /** Pictures from one pose of a man to his next. His place moves in every picture. */
 const every = (far: number): number => far < 15 ? 1 : far < 35 ? 2 : far < 70 ? 3 : 4;
 /** Metres from which a man is 14 points tall in a picture 720 high: the coarsest form, and no shadow in the map around the player, which ends long before. */
-const FAR = 60, /** Metres of one cell of it. */ CELL = 0.14;
-/** The far form once more with a third of its corners: of all corners in a cell that hang on the same bone, one stands for the rest. A man keeps 93 % of his outline (refs/perf/pass14/coarse.py). */
+const FAR = 60, /** Metres of one cell of it, and of the head's: in the others nothing was left of a head but the brim of its hat. */ CELL = 0.14, FINE = 0.05, HEAD = 5;
+/** Whoever takes aim sees a man as large as if he were nearer. */
+const nearer = (fov: number): number => Math.max(1, Math.tan(75 * Math.PI / 360) / Math.tan(fov * Math.PI / 360));
+/** The far form once more with half its corners: of all corners in a cell that hang on the same bone and have the same colours, one stands for the rest. Without the colours a cloak turned pink where it touches the neck. */
 export function coarser(vertices: Uint8Array, indices: Uint32Array, first: number, count: number, base = 0): number[] {
-  const at = new DataView(vertices.buffer, vertices.byteOffset), cells = new Map<number, number>(), stand = new Map<number, number>(), out: number[] = [], had = new Set<number>(), size = CELL * 12000; let low = Infinity; for (let q = first; q < first + count; q++) low = Math.min(low, indices[q]);
-  const of = (i: number): number => { let to = stand.get(i); if (to !== undefined) return to; const b = (i - base) * 24, cell = (k: number): number => Math.floor(at.getInt16(b + k, true) / size) + 32, key = ((cell(0) * 64 + cell(2)) * 64 + cell(4)) * 256 + vertices[b + 6]; to = cells.get(key); if (to === undefined) cells.set(key, to = i); stand.set(i, to); return to; };
+  const at = new DataView(vertices.buffer, vertices.byteOffset), cells = new Map<number, number>(), stand = new Map<number, number>(), out: number[] = [], had = new Set<number>(); let low = Infinity; for (let q = first; q < first + count; q++) low = Math.min(low, indices[q]);
+  const of = (i: number): number => { let to = stand.get(i); if (to !== undefined) return to; const b = (i - base) * 24, size = (vertices[b + 6] === HEAD ? FINE : CELL) * 12000, cell = (k: number): number => Math.floor(at.getInt16(b + k, true) / size) + 64, key = (((cell(0) * 128 + cell(2)) * 128 + cell(4)) * 256 + vertices[b + 6]) * 1024 + (vertices[b + 13] & 31) * 32 + (vertices[b + 14] & 31); to = cells.get(key); if (to === undefined) cells.set(key, to = i); stand.set(i, to); return to; };
   for (let q = first; q < first + count; q += 3) { const a = of(indices[q]), b = of(indices[q + 1]), c = of(indices[q + 2]); if (a === b || b === c || a === c) continue; const x = Math.min(a, b, c) - low, z = Math.max(a, b, c) - low, key = (x * 65536 + a + b + c - 2 * low - x - z - low) * 65536 + z; if (!had.has(key)) { had.add(key); out.push(a, b, c); } }
   return out;
 }
@@ -118,10 +120,12 @@ export class LeanCrowd {
     const n = every(m.distance); if (!this.sparing || n === 1 || fresh || (this.turn + m.id) % n === 0 || m.anim !== o.anim || seat !== o.seat || m.flinch > 0.8 || !m.alive && m.cycle < 1 || m.beast?.riding || m.outfit.look.boss) return true;
     o.dt += dt; o.travel += m.travel; return false;
   }
+  private fov = 0; private lens = 1;
   add(m: Man & { fine?: boolean }, ctx: ClientContext, dt: number, time: number, fresh: boolean, seat: number): void {
+    const fov = ctx.camera?.fov ?? 75; if (fov !== this.fov) { this.fov = fov; this.lens = nearer(fov); }
     const { outfit } = m, look = outfit.look, near = m.distance < 14 || !!look.boss && m.distance < 40; let o = this.owed.get(m); if (!o) this.owed.set(m, o = { dt: 0, travel: 0, anim: -1, seat: -1, at: -9, x: 0, y: 0, z: 0, yaw: 0, head: new Float32Array(6) });
     const due = this.due(m, o, dt, fresh, seat); if (due) { m.travel += fresh ? 0 : o.travel; pose(this, m, 0, ctx, dt + (fresh ? 0 : o.dt), time, fresh, near, seat); o.dt = o.travel = 0; o.anim = m.anim; o.seat = seat; this.posed++; }
-    const own = m.distance < (m.fine ? 7 : 6) && !outfit.look.mount && this.data.part.size ? this.ownKind(m) : null; m.fine = own !== null; const kind = own ?? this.kind(outfit, m.unit, m.seed, m.offset), dress = this.wear(look, m.unit * 65536 + m.seed), level = m.distance < (m.level === 0 ? 13.5 : 12) || !!look.boss && m.distance < 25 ? 0 : m.distance < (m.level === 2 ? FAR - 2 : FAR) || look.boss ? 1 : 2; m.level = level;
+    const own = m.distance < (m.fine ? 7 : 6) && !outfit.look.mount && this.data.part.size ? this.ownKind(m) : null; m.fine = own !== null; const kind = own ?? this.kind(outfit, m.unit, m.seed, m.offset), dress = this.wear(look, m.unit * 65536 + m.seed), level = m.distance < (m.level === 0 ? 13.5 : 12) || !!look.boss && m.distance < 25 ? 0 : m.distance < (m.level === 2 ? FAR - 2 : FAR) * this.lens || look.boss ? 1 : 2; m.level = level;
     const x = m.position[0] + m.seatX, y = m.position[1] + m.seatY, z = m.position[2] + m.seatZ, at = this.spotted++ * 4, { spots } = this; spots[at] = x; spots[at + 1] = m.position[1]; spots[at + 2] = z; spots[at + 3] = m.alive ? 0.55 : 0.8;
     const alive = m.alive || !m.dying, close = near || m.distance < 30 && (seat !== 0 || !m.alive || m.seatY !== 0), h = look.height, mud = 0.45 + look.dirt * 0.75;
     if (close && this.liveRows < LIVE) this.bones(m, o, due, time, fresh, alive, kind, level, dress, mud, x, y, z); else this.figure(m, alive, kind, level, dress, mud, x + m.staggerX, y, z + m.staggerZ, h);

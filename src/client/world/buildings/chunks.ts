@@ -12,9 +12,9 @@ export interface Slab { x: number; z: number; cos: number; sin: number; w: numbe
 /**
  * block: bars, rails and sheets of steel, bent. rough: stone and concrete. slab: concrete with its bars. board: wood, torn at both ends, grain along its length. flake: plaster, board
  * and other skins with an uneven edge. shard: glass. brick: one brick or block. courses: some bricks that still hold together. crumb: the
- * small stuff between them. frame: the corner of a window with its wall. room: papered board with a socket, on its studs.
+ * small stuff between them. frame: the corner of a window with its wall. room: papered board with a socket, on its studs. lamp, chair: what hung or stood there, still whole.
  */
-export const SHAPES = ['block', 'rough', 'slab', 'board', 'flake', 'shard', 'brick', 'courses', 'crumb', 'frame', 'room'] as const;
+export const SHAPES = ['block', 'rough', 'slab', 'board', 'flake', 'shard', 'brick', 'courses', 'crumb', 'frame', 'room', 'lamp', 'chair'] as const;
 export type Shape = (typeof SHAPES)[number];
 /** Position and size in the panel's own space. */
 export interface Chunk { shape: Shape; x: number; y: number; z: number; w: number; h: number; d: number; spin: number; layer: number; tint: Tint; heavy: number }
@@ -90,16 +90,28 @@ export function cutPanel(p: PanelSpec, seed: number, detail: number): Chunk[] {
     }
     case 'concrete': grid(0.95, 0.85, false, (a, b, c, d) => {
       // Few large ones, more that a man could lift: one size and one colour is what gives rubble away.
-      const l = (): Skin => { const s = r() < 0.55 ? RAW.concrete : p.outer, k = 0.68 + r() * 0.4; return { ...s, tint: [s.tint[0] * k, s.tint[1] * k, s.tint[2] * k] }; }, pick = r(), m = a + (c - a) * (0.35 + r() * 0.3), n = b + (d - b) * (0.35 + r() * 0.3);
-      if (pick < 0.16) { add(r() < 0.6 ? 'slab' : 'rough', a, b, c, d, 0, 1, l(), 3); return; }
-      if (pick < 0.4) { add('slab', a, b, m, d, 0, 1, l(), 2.8); add('rough', m, b, c, d, 0, 1, l(), 2.6); return; }
+      const l = (): Skin => { const s = r() < 0.55 ? RAW.concrete : p.outer, k = 0.5 + r() * 0.5; return { ...s, tint: [s.tint[0] * k, s.tint[1] * k, s.tint[2] * k] }; }, pick = r(), m = a + (c - a) * (0.35 + r() * 0.3), n = b + (d - b) * (0.35 + r() * 0.3);
+      if (pick < 0.1) { add(r() < 0.6 ? 'slab' : 'rough', a, b, c, d, 0, 1, l(), 3); return; }
+      if (pick < 0.26) { add('slab', a, b, m, d, 0, 1, l(), 2.8); add('rough', m, b, c, d, 0, 1, l(), 2.6); return; }
       for (const [x, y, X, Y] of [[a, b, m, n], [m, b, c, n], [a, n, m, d], [m, n, c, d]]) {
-        if (r() < 0.5) { add(r() < 0.2 ? 'slab' : 'rough', x, y, X, Y, r() < 0.5 ? 0.35 : 0, r() < 0.5 ? 0.7 : 1, l(), 2.2); continue; }
+        if (r() < 0.3) { add(r() < 0.2 ? 'slab' : 'rough', x, y, X, Y, r() < 0.5 ? 0.35 : 0, r() < 0.5 ? 0.7 : 1, l(), 2.2); continue; }
         // As large as a fist or a loaf, flat or long, and one of them went to dust.
         const u = x + (X - x) * (0.3 + r() * 0.4), v = y + (Y - y) * (0.3 + r() * 0.4);
-        for (const [e, f, E, F] of [[x, y, u, v], [u, y, X, v], [x, v, u, Y], [u, v, X, Y]]) if (r() < 0.78) { const from = r() * 0.6; add('rough', e, f, E, F, from, Math.min(1, from + 0.2 + r() * 0.4), l(), 1.9); }
+        for (const [e, f, E, F] of [[x, y, u, v], [u, y, X, v], [x, v, u, Y], [u, v, X, Y]]) {
+          const luck = r(), from = r() * 0.6, U = E - e, V = F - f;
+          // Some stay a loaf, others came apart where they lie, into two or three as large as a fist and flat. The rest is dust.
+          if (luck < 0.4) add('rough', e, f, e + U * (0.55 + r() * 0.75), f + V * (0.4 + r() * 0.7), from, Math.min(1, from + 0.12 + r() * 0.4), l(), 1.9);
+          else if (luck < 0.62) for (let k = 0; k < 3; k++) { const s = 0.16 + r() ** 2 * 0.34, g = e + U * r() * 0.55, h = f + V * r() * 0.55; add('rough', g, h, g + Math.max(0.035, U * s * 1.3), h + Math.max(0.035, V * s), from, Math.min(1, from + 0.06 + r() * 0.12), l(), 1.7); }
+        }
       }
-    }); for (let i = 0; i < Math.ceil(area * 0.5 * detail); i++) { const x = (r() * 2 - 1) * W, y = (r() * 2 - 1) * H * 0.4; add('block', x, y, x + 0.03, y + 0.7 + r() * 0.8, 0.46, 0.46 + 0.02 / (2 * T), RAW.rebar, 1); } break;
+    }); for (let i = 0; i < Math.ceil(area * 0.5 * detail); i++) { const x = (r() * 2 - 1) * W, y = (r() * 2 - 1) * H * 0.4; add('block', x, y, x + 0.03, y + 0.7 + r() * 0.8, 0.46, 0.46 + 0.02 / (2 * T), RAW.rebar, 1); }
+      // One or two things that are still what they were. They tell the eye how large everything else is.
+      if (flat && fine && area > 6) {
+        const thing = (shape: 'lamp' | 'chair', w: number, h: number, d: number, y: number) => out.push({ shape, x: (r() - 0.5) * (2 * W - 1.2), y, z: (r() - 0.5) * (2 * H - 1.2), w, h: d, d: h, spin: r() * 6.28, heavy: 1.2, ...raw(RAW.steel) });
+        if (r() < 0.4) thing('lamp', 0.3, 1.2, 0.09, -T - 0.05);
+        if (r() < 0.2) thing('chair', 0.56, 0.92, 0.52, T + 0.27);
+      }
+      break;
     case 'stud': {
       if (p.build === 'studSiding') planks(1.1, 0.2, (a, b, c, d) => add('board', a, b, c, d, 0, 0.13, p.outer));
       else if (p.build === 'studBrick') bricks(0, 0.38, 1.8);
@@ -134,7 +146,8 @@ export function cutPanel(p: PanelSpec, seed: number, detail: number): Chunk[] {
   // Between the pieces one can name lies three times as much that one cannot.
   if (family !== 'glass' && family !== 'metal') {
     const dry = family === 'stud' || family === 'board' || family === 'timber';
-    for (let i = 0, n = Math.min(60, Math.round(area * 7 * Math.max(detail, 0.75))); i < n; i++) {
+    const stone = family === 'concrete' || family === 'masonry';
+    for (let i = 0, n = Math.min(stone ? 110 : 60, Math.round(area * (stone ? 14 : 7) * Math.max(detail, 0.75))); i < n; i++) {
       const x = (r() * 2 - 1) * (W - 0.05), y = (r() * 2 - 1) * (H - 0.05), s = 0.022 + r() ** 3 * 0.1, thin = dry && r() < 0.5, at = 0.35 + r() * 0.35, l = r() < 0.4 ? p.outer : dry ? (r() < 0.5 ? RAW.board : p.inner) : RAW.mortar;
       add(thin ? 'flake' : 'crumb', x, y, x + Math.max(0.031, s * (thin ? 1.8 : 0.9 + r() * 1.2)), y + Math.max(0.031, s * (thin ? 1.4 : 0.6 + r() * 0.5)), at, at + (thin ? 0.012 : s * (0.25 + r() * 0.4)) / (2 * T), l, dry ? 0.8 : 1.6, r() * 6);
     }

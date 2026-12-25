@@ -228,6 +228,21 @@ function corner(c: C, from: Vec3, to: Vec3) {
   if (Math.hypot(t.x[n] - from[0], t.z[n] - from[2]) > 14 || Math.hypot(t.x[aim] - to[0], t.z[aim] - to[2]) > 14) return false;
   return Math.abs(aim - n) > inSight(t, n, aim < n ? -1 : 1);
 }
+/** Back onto the street, but not through the wall of a front garden: the nearest point of it with nothing between. */
+function open(c: C, t: ReturnType<typeof track>, n: number, way: number, from: Vec3) {
+  const W = host(c).world;
+  for (let k = 0; k <= 24; k++) {
+    const i = n + (k % 2 ? way : -way) * Math.ceil(k / 2), dx = t.x[i] - from[0], dz = t.z[i] - from[2], d = Math.hypot(dx, dz);
+    let y = from[1], free = d < 40;
+    for (let m = 1.5; free && m < d; m += 0.8) {
+      const x = from[0] + (dx * m) / d, z = from[2] + (dz * m) / d;
+      y = W.groundHeight(x, z, y + 0.6);
+      free = !W.blocked(x, y + 0.5, z, 0.7, 0.8);
+    }
+    if (free) return i;
+  }
+  return n + way * Math.min(5, inSight(t, n, way));
+}
 export function lane(c: C, to: Vec3, end: 'west' | 'thief' | 'any' = 'west'): Vec3 {
   const p = guide(c, to), g = host(c);
   if (!p || (Math.hypot(p.position[0] - to[0], p.position[2] - to[2]) < SEEN && !corner(c, p.position, to))) return to;
@@ -239,7 +254,7 @@ export function lane(c: C, to: Vec3, end: 'west' | 'thief' | 'any' = 'west'): Ve
   const over = (to[0] - areas.wall.center[0]) * OUT[0] + (to[2] - areas.wall.center[2]) * OUT[1] > 0;
   if (past && !over && Math.hypot(p.position[0] - areas.wall.center[0], p.position[2] - areas.wall.center[2]) < 40) return [...areas.before.center];
   for (const id of end === 'thief' ? (['river'] as const) : past ? (['out'] as const) : homeward(c).filter((r) => r !== 'out')) {
-    const t = track(roads[id]), n = nearest(t, p.position[0], p.position[2]), off = Math.hypot(t.x[n] - p.position[0], t.z[n] - p.position[2]), aim = nearest(t, to[0], to[2]), way = aim < n - 6 ? -1 : 1, at = Math.max(0, Math.min(t.x.length - 1, n + way * (off > 25 ? 4 : off > BESIDE && id === 'home' ? Math.min(5, inSight(t, n, way)) : inSight(t, n, way))));
+    const t = track(roads[id]), n = nearest(t, p.position[0], p.position[2]), off = Math.hypot(t.x[n] - p.position[0], t.z[n] - p.position[2]), aim = nearest(t, to[0], to[2]), way = aim < n - 6 ? -1 : 1, at = Math.max(0, Math.min(t.x.length - 1, n + way * (off > 25 ? 4 : off > BESIDE && id === 'home' ? (open(c, t, n, way, p.position) - n) * way : inSight(t, n, way))));
     if (!best || off < best.off - 1) best = { x: t.x[at], z: t.z[at], off };
   }
   // A wagon stands across one half there. The mark is on the other half.
@@ -251,6 +266,8 @@ export function lane(c: C, to: Vec3, end: 'west' | 'thief' | 'any' = 'west'): Ve
   }
   return [best!.x, g.world.groundHeight(best!.x, best!.z, p.position[1] + 6), best!.z];
 }
+/** Metres from her within which a car that is driven comes back for her. */
+const PICKS = 150;
 /** Where to, with her and without: to her, with her to the nearest car, and in the car to the end of this part. */
 export function toward(c: C, goal: keyof typeof areas): Vec3 {
   const t = truck(c);
@@ -261,7 +278,8 @@ export function toward(c: C, goal: keyof typeof areas): Vec3 {
   if (parked && parked.health > 0 && !ours(c, parked) && !driven(c).length) return lane(c, [...parked.position], 'any');
   if (state(c) === HER.car || state(c) === HER.trunk) return lane(c, areas[goal].center);
   const p = state(c) === HER.road ? c.person(NAME) : undefined;
-  if (p?.mode !== 'follow') return lane(c, her(c));
+  // Somebody of yours is driving near her: she is where that car has to go, also while she walks behind somebody. The end of the street would only lead it away from her again.
+  if (p?.mode !== 'follow' || driven(c).some((v) => v.occupants.length < 4 && Math.hypot(v.position[0] - p.position[0], v.position[2] - p.position[2]) < PICKS)) return lane(c, her(c));
   const far = (v: Car) => Math.hypot(v.position[0] - p.position[0], v.position[2] - p.position[2]);
   const car = host(c).s.vehicles.filter((v) => v.health > 0 && far(v) < 70 && Math.abs(v.speed) < 3).sort((a, b) => far(a) - far(b))[0];
   return car ? [...car.position] : lane(c, areas[goal].center);

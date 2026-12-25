@@ -28,6 +28,10 @@ export type Model =
   | 'light'
   /** Real flames, smoke, embers and their light, `size` metres across. */
   | 'blaze'
+  /** Grit and thin dust that fall from there, over about `size` metres to every side (sift.ts). */
+  | 'dust'
+  /** A torn cable or steel on stone: sparks fly from there for as long as it is asked for. `size` 1 is a cable as thick as a thumb (sift.ts). */
+  | 'sparks'
   | 'sedan'
   | 'spring'
   | 'torchFire'

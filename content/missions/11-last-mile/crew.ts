@@ -200,7 +200,29 @@ export function barrels(c: C) {
   c.act({ signal: `cask/${counters.barrels}/gone` });
   if (counters.barrels === BARRELS) c.act(lines.empty);
 }
-const LIFTS = 6;
+/** Metres behind their tailgate at which whoever comes on foot makes the one at the wheel nervous. */
+const NERVOUS = [8, 21];
+/** Twice one of the casks goes over the tailgate by itself: when he tries to get the stalled truck going because somebody walks up to it,
+ *  and when they jump the kerb and leave the street for the lawns. Nobody has lifted it, so it hits nobody. */
+export function loses(c: C) {
+  const { counters } = c, car = truck(c);
+  if (!car || counters.stolen === undefined || counters.barrel !== undefined || (counters.barrels ?? 0) >= BARRELS || aboard(c, car)[0] === undefined) return;
+  const s = Math.sin(car.yaw), k = Math.cos(car.yaw), walks = Math.abs(car.speed) < 1 && !driven(c).length && c.players.some((p) => {
+    const x = p.position[0] - car.position[0], z = p.position[2] - car.position[2], back = x * s + z * k;
+    return p.health > 0 && p.vehicle === null && back > NERVOUS[0] && back < NERVOUS[1] && Math.abs(x * k - z * s) < 8;
+  });
+  const why = walks && (counters['truck/bored'] ?? 0) > CARELESS * 30 ? 'jumps' : counters['truck/at'] > OFF && car.speed > 8 ? 'kerb' : '';
+  if (!why || !mark(c, 'cask/' + why)) return;
+  // It jumps forward once and dies again.
+  if (why === 'jumps') car.speed = 3;
+  counters.barrels = (counters.barrels ?? 0) + 1;
+  counters['barrel/next'] = c.tick + 40;
+  c.act({ signal: 'crew/misses' });
+  c.act({ signal: `cask/${counters.barrels}/gone` });
+  if (counters.barrels === BARRELS) c.act(lines.empty);
+}
+/** How many of these there are in the whole mission. Four people break twice as many: with six they walked the last three hundred metres of Lindsey Street. */
+const LIFTS = (c: C) => (c.players.length > 2 ? 12 : 6);
 /** Nobody has a car, and there is none near. Somebody from the houses has left one at the corner. */
 export function lift(c: C) {
   const { counters } = c, g = host(c), p = c.players.find((q) => q.health > 0);
@@ -209,7 +231,7 @@ export function lift(c: C) {
   counters['lift/waits'] = by ? (counters['lift/waits'] ?? 0) + 1 : 0;
   const waits = counters['lift/waits'] > 90, clear = waits ? 24 : 42;
   if (waits && (counters['lift/next'] ?? 0) > c.tick + 8 * 30) counters['lift/next'] = c.tick + 8 * 30;
-  if (!p || c.tick < (counters['lift/next'] ?? 0) || (counters.lifts ?? 0) >= LIFTS || c.players.some((q) => q.health > 0 && q.vehicle !== null)) return;
+  if (!p || c.tick < (counters['lift/next'] ?? 0) || (counters.lifts ?? 0) >= LIFTS(c) || c.players.some((q) => q.health > 0 && q.vehicle !== null)) return;
   if (g.s.vehicles.some((v) => v.health > 60 && Math.hypot(v.position[0] - p.position[0], v.position[2] - p.position[2]) < clear)) return;
   let best: { at: Vec3; yaw: number } | undefined, near = 42;
   for (const id of Object.keys(roads) as RoadId[]) {

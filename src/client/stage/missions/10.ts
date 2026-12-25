@@ -84,8 +84,12 @@ function star(f: Frame) {
     f.put('starBulb' + i, burns ? 'headlamp' : 'coldBulb', toWorld(pose, p), { far: 420, size: 1.5 });
   });
   const flicker = broken >= 0 ? 0.55 + 0.35 * Math.sin(f.t * 11) * Math.sin(f.t * 3.7) : 1;
-  // For that one second it reaches the east end of the street, where somebody stands.
-  f.light('starLight', toWorld(pose, [0, 0, 0]), on * (cough ? 560 : 260) * flicker, broken >= 0 ? 17 : cough ? 62 : 34, BULB, 420);
+  // Its cable tears as it goes over, and the light dies in jerks. In the dome all of it burns up at once: for a third of a second the hall is white.
+  const tears = over >= 0 && broken < 0 ? clamp((f.age('mast/falls') - 0.4) / 2.6) : 0, burst = broken >= 0 && broken < 0.6 ? (1 - broken / 0.6) ** 2 : 0;
+  const jerk = tears > 0 ? 1 - 0.75 * tears * (Math.sin(f.t * 41) * Math.sin(f.t * 17.3) > -0.1 ? 0 : 1) : 1;
+  // For that one second it reaches the east end of the street, where somebody stands. While it falls, its light runs down the fronts of the street with it.
+  f.light('starLight', toWorld(pose, [0, 0, 0]), burst > 0 ? 4200 + 26000 * burst : on * (cough ? 560 : tears > 0 ? 520 : 260) * flicker * jerk, burst > 0 ? 40 : broken >= 0 ? 17 : cough || tears > 0 ? 62 : 34, burst > 0.4 ? 0xfff3dc : BULB, 420);
+  if (tears > 0 || (broken >= 0 && broken < 2.4)) f.put('starSparks', 'sparks', toWorld(pose, [0, broken >= 0 ? 1.2 : -1.6, 0]), { size: broken >= 0 ? 3.2 - broken : 1.6, far: 200 });
   // An aircraft lamp, halfway. Someone is still paying for it.
   const foot = hung.poseAt(MAST, f.s.tick);
   if (n > 0 && over < 14) f.light('mastRed', toWorld(foot, [0, LONG * 0.5, -0.7]), f.t % 1.6 < 0.8 ? 420 : 30, 9, RED, 300);
@@ -98,6 +102,10 @@ function star(f: Frame) {
     f.light('fireLight', fire, 5200, 34, 0xff7a2a, 400);
   }
   if (over >= 0 && over < 2.6) for (let i = 0; i < 9; i++) { const a = i * 0.7, r = 0.6 + over * (1.6 + 0.4 * (i % 3)); f.put('footDust' + i, 'dust', f.at(FOOT, Math.cos(a) * r, 0.5 + over * (0.3 + (i % 4) * 0.35), Math.sin(a) * r), { size: 1.4 + over }); }
+  // What fed it hangs out of the foot and strikes against the steel until the roof takes it.
+  if (over >= 0 && over < 12) f.put('footSparks', 'sparks', toWorld(foot, [-0.7, 0.8, 0.4]), { size: over < 1 ? 2.4 : 0.8, far: 200 });
+  // Steel on the stone of the pediment, where it comes to lie.
+  if (broken >= 0 && broken < 0.9) for (const y of [48, 50.5]) f.put('ridgeSparks' + y, 'sparks', toWorld(foot, [0, y, 0.5]), { size: 2.4 - 2 * broken, far: 200 });
   // Embers under its foot for the rest of the evening.
   if (over >= 0) { f.put('footFire', 'blaze', f.at(FOOT, 1.9, over > 12 ? -3.6 : 0.1, 1.2), { size: 1, far: 200 }); f.light('footLight', f.at(FOOT, 1.9, 1, 1.2), 900 + 200 * Math.sin(f.t * 9), 12, FLAME); }
   // Snow off sixty metres of roof edge and pipe, when it comes to rest.

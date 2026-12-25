@@ -4,6 +4,7 @@ import type { Effects, EventOf } from './effects.ts';
 import { TINT } from './debris.ts';
 import { lighting } from './lighting.ts';
 import { TILE } from './particles.ts';
+import { dimmed, indoors } from './shade.ts';
 import { stageOf } from './wear.ts';
 
 /** What each kind of explosion does at its centre, as in the simulation. */
@@ -67,8 +68,9 @@ export class Strain {
     const wood=surface==='wood',tint=TINT[surface],skin=surface==='drywall'||surface==='stucco';
     // Skin and corners come off and lie at its foot.
     if(stage>1||!wood)fx.debris.burst(spot(0,.1),[normal[0]*1.8,.4,normal[2]*1.8],surface,r.seed,(this.ctx.tier==='low'?3:5)*stage,wood?.1:.035+.014*stage);
+    const shade=indoors(this.ctx,[point[0]+normal[0]*.2,point[1],point[2]+normal[2]*.2]);
     for(let k=0,n=(this.ctx.tier==='low'?5:12)*stage;k<n;k++) {
-      const chip=fx.particles.emit(wood?TILE.splinter+(k&1):TILE.lump+(k&3),spot(r.signed()*.3*stage,r.signed()*.3*stage),k%3?tint:0xb9b1a3,wood?.12+r.next()*.16:.02+r.next()**3*.09,.7+r.next()*.7,1);
+      const chip=fx.particles.emit(wood?TILE.splinter+(k&1):TILE.lump+(k&3),spot(r.signed()*.3*stage,r.signed()*.3*stage),dimmed(k%3?tint:0xb9b1a3,shade),wood?.12+r.next()*.16:.01+r.next()**4*.05,.7+r.next()*.7,1);
       chip.vel.set(normal[0]*(1+r.next()*2)+r.signed(),r.next()*1.8,normal[2]*(1+r.next()*2)+r.signed());chip.gravity=9.81;chip.spin=r.signed()*12;
     }
     fx.haze.puff(spot(0,0),[normal[0]*1.6,-.2,normal[2]*1.6],.35,.6+.15*stage,skin?0xcfc8ba:wood?0xa8977c:surface==='brick'?0xa88470:0xaca595,.4,.8+.4*stage,2);
