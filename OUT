@@ -1,0 +1,32 @@
+Machine at 53d694f0c of 2026-12-25 06:30, packs cloud-inputs-1225-0624; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+12-quiet-floor, 4, seed 1: 8:26 finished
+12-quiet-floor, 4, seed 2: 16:40 finished
+12-quiet-floor, 4, seed 3: 7:02 finished
+12-quiet-floor, 4, seed 4: 8:10 finished
+12-quiet-floor, 1, seed 1: 7:57 finished
+12-quiet-floor, 1, seed 2: 10:46 finished
+12-quiet-floor, 1, seed 3: 8:00 finished
+12-quiet-floor, 1, seed 4: 8:42 finished
+## 12-quiet-floor, alone, 4 games (seed 1, 2, 3, 4)
+finished 4 of 4; 7:57 to 10:46 minutes; downs in ten minutes 0.0 (bar 1 to 2.5: TOO FEW); longest quiet 48 s in door at 5:28 (seed 2); put at the goal 0x; restarts 0x
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| candles | 4 | 0:09 to 0:11 | 0% | 0% | 8 s at 0:02 (seed 1) | 0 | 0.0 |
+| quiet | 4 | 1:53 to 2:55 | 73% | 4% | 8 s at 0:39 (seed 2) | 0 | 0.0 |
+| dark | 4 | 0:51 to 1:22 | 70% | 3% | 14 s at 3:13 (seed 1) | 39 | 0.0 |
+| fire | 4 | 1:19 to 1:23 | 38% | 0% | 1 s at 3:36 (seed 1) | 0 | 0.0 |
+| door | 4 | 2:51 to 5:15 | 75% | 10% | 48 s at 5:28 (seed 2) | 20 | 0.0 |
+| names | 4 | 0:01 to 0:11 | 3% | 0% | 9 s at 8:30 (seed 4) | 0 | 0.0 |
+
+## 12-quiet-floor, 4 players, 4 games (seed 1, 2, 3, 4)
+finished 4 of 4; 7:02 to 16:40 minutes; downs in ten minutes 1.8 (bar 2 to 4.5: TOO FEW); longest quiet 144 s in door at 7:47 (seed 2); put at the goal 3x: dark 6:20 (seed 2), door 15:01 (seed 2), names 16:01 (seed 2); restarts 2x (seed 2: 2)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| candles | 4 | 0:08 to 0:09 | 0% | 0% | 7 s at 0:02 (seed 1) | 0 | 0.0 |
+| quiet | 4 | 1:47 to 2:37 | 77% | 4% | 4 s at 0:18 (seed 2) | 6 | 0.3 |
+| dark | 4 | 0:49 to 5:09 | 84% | 2% | 4 s at 2:04 (seed 2) | 61 | 5.1 |
+| fire | 4 | 1:20 to 1:35 | 35% | 0% | 2 s at 3:50 (seed 1) | 1 | 0.0 |
+| door | 4 | 2:40 to 7:15 | 62% | 11% | 144 s at 7:47 (seed 2) | 27 | 1.9 |
+| names | 4 | 0:00 to 0:38 | 0% | 0% | 26 s at 11:05 (seed 2) | 0 | 0.0 |
