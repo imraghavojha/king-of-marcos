@@ -1,1 +1,1 @@
-state: working | after-balance, 0 of 24 games
+state: working | after-balance, 12 of 24 games (mission 13 done)
