@@ -51,7 +51,7 @@ function uses(side: Side, mission: Mission) {
   const same = new Map<string, string[]>();
   for (const n of beats) { const name = hasActs(mission) ? n.slice(n.lastIndexOf('/') + 1) : n; same.set(name, [...(same.get(name) ?? []), n]); }
   return [
-    ...gifts.map((k) => line('gift', k.name)), ...props.map((n) => line('prop', n)), ...cars.map((n) => line('car', n)),
+    ...gifts.map((k) => line('gift', k.name, side.all.filter((g) => g.took))), ...props.map((n) => line('prop', n)), ...cars.map((n) => line('car', n)),
 ...[...same].map(([name, all]) => { const acts = all.map((n) => n.slice(0, n.lastIndexOf('/'))), games = side.all.filter((g) => g.parts.some((p) => acts.includes(p.id))); return { kind: 'beat', name: all.length > 1 ? name : all[0], share: games.length ? games.filter((g) => all.some((n) => g.used[`beat ${n}`])).length / games.length : NaN, games: games.length }; }),
     // A knife makes no shot, so nobody can tell from here.
     ...guns.filter((n) => !['knife', 'poleaxe'].includes(n)).map((n) => line('gun', n)),

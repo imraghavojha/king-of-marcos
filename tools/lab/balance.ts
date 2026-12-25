@@ -41,7 +41,7 @@ export interface Part {
   /** Squares of 4 m that somebody stood on, and the storey, "x,z,y" in steps of 4, 4 and 3 m. */
   cells: string[];
 }
-export interface Played { job: Job; parts: Part[]; /** Mean intensity in every half minute of the whole game. */ line: number[]; finished: boolean; seconds: number; used: Record<string, number>; broken: { rule: string; act: string; what: string }[]; cost: number; crash?: string; /** The lab gave up because it took too long to work out. That says nothing about the mission, and no table counts it. */ cut?: true }
+export interface Played { job: Job; parts: Part[]; /** Mean intensity in every half minute of the whole game. */ line: number[]; finished: boolean; seconds: number; used: Record<string, number>; /** Knows which of the things on the ground was taken. Older games only guessed it. */ took?: true; broken: { rule: string; act: string; what: string }[]; cost: number; crash?: string; /** The lab gave up because it took too long to work out. That says nothing about the mission, and no table counts it. */ cut?: true }
 
 const MISBEHAVE = 5400, STUCK = 7200, LOST = 5, ACT = 21_600, GAME = 63_000, COMPUTING = 900;
 export const CELL = 4, STOREY = 3;
@@ -134,7 +134,7 @@ export function play(job: Job, level: () => SimOptions & { mission: Mission }, m
           return f;
         });
         names.forEach(({ id }, i) => g.input(id, { ...frames[i], seq: clock.tick + 1 }));
-        const before = g.s.time, { snapshot, events } = g.tick();
+        const before = g.s.time, lay = [...g.s.pickups], { snapshot, events } = g.tick();
         s = snapshot; tick++; clock.tick++;
         // How long a step takes is not asked here: four games at once would answer something else.
         rules.after(s, events, frames, 0);
@@ -154,7 +154,9 @@ export function play(job: Job, level: () => SimOptions & { mission: Mission }, m
           else if (e.type === 'soldierDeath') p.kills++;
           else if (e.type === 'shot') { p.shots++; use(`gun ${e.weapon}`); }
           else if (e.type === 'pickup' || e.type === 'supply') {
-            const what = e.type === 'pickup' ? e.weapon : e.reward, at = s.players.find((q) => q.id === e.player)!.position, gift = gifts.filter((k) => k.name.startsWith(`${what} at`) && Math.hypot(k.at[0] - at[0], k.at[2] - at[2]) < 3)[0];
+            const what = e.type === 'pickup' ? e.weapon : e.reward, at = s.players.find((q) => q.id === e.player)!.position, far = (q: Vec3) => Math.hypot(q[0] - at[0], q[2] - at[2]);
+            // Which one is gone from the ground: he gets it from seven metres away, so where he stands says nothing.
+            const [gone] = lay.filter((k) => k.reward === what && !g.s.pickups.includes(k)).sort((a, b) => far(a.position) - far(b.position)), gift = gone && gifts.find((k) => k.name.startsWith(`${what} at`) && Math.hypot(k.at[0] - gone.position[0], k.at[2] - gone.position[2]) < 1);
             use(gift ? `gift ${gift.name}` : `found ${what}`);
           }
           if (e.type === 'line' ? !heard.has(e.id) : e.type === 'mission' && !/^(encounter|director|special)\/|^restore$/.test(e.phase) && !heard.has(e.phase)) { heard.add(e.type === 'line' ? e.id : (e as { phase: string }).phase); news = tick; }
@@ -190,7 +192,7 @@ export function play(job: Job, level: () => SimOptions & { mission: Mission }, m
     if (tick === base) break;
   }
   return {
-    job, line, finished, seconds: Math.round(tick / 30), used, broken, cost: +cost().toFixed(1), ...(crash && { crash }), ...(cut && { cut }),
+    job, line, finished, took: true, seconds: Math.round(tick / 30), used, broken, cost: +cost().toFixed(1), ...(crash && { crash }), ...(cut && { cut }),
     parts: [...parts.values()].map(({ list, seen, ...p }) => ({ ...p, hurt: Math.round(p.hurt), ammo: p.ammo === null ? null : +p.ammo.toFixed(2), calm: +(p.calm / p.ticks).toFixed(2), hot: +(p.hot / p.ticks).toFixed(2), cells: [...seen], heat: Array.from({ length: 10 }, (_, k) => { const a = Math.floor((k * list.length) / 10), b = Math.max(a + 1, Math.floor(((k + 1) * list.length) / 10)), some = list.slice(a, b); return +(some.reduce((x, y) => x + y, 0) / (some.length || 1)).toFixed(2); }) })),
   };
 }
