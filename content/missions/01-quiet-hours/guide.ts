@@ -1,4 +1,4 @@
-import type { MissionContext } from '../../../src/sim/mission.ts';
+import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { WEAPON_STATS } from '../../../src/shared/weapons.ts';
 import { host } from '../06-home-court/host.ts';
@@ -8,27 +8,130 @@ import { lines } from './lines.ts';
 // building 4 after a restart, with the friend already gone, and 24 m from a truck that had stopped charging without a word.
 type C = MissionContext;
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
-/** Through building 4 to where one sees the clubhouse. The friend waits at each of them until somebody has come. */
-export const LEAD: Vec3[] = [[3577.5, -31.94, -374.2], [3566, -31.94, -366.5], [3555.5, -32.1, -355], [3547, -32, -357]];
-/** So near he goes on. So long he waits before he calls again. So often he calls at one place. */
-const COMES = 6, CALLS = 10 * 30, TIMES = 3;
+/** Through building 4 to where one sees the clubhouse, and in. */
+export const LEAD: Vec3[] = [[3577.5, -31.94, -374.2], [3566, -31.94, -366.5], [3555.5, -32.1, -355], [3547, -32, -357], [3519, -32, -362]];
+/** With friends as far as where one sees it. */
+const CREW = LEAD.slice(0, 4);
+/** Beside the truck, out of the way of its doors. */
+const BESIDE: Vec3 = [3616.8, -32.8, -374.6];
+/** Back with the cables. The way they came is shut by then, and his legs know nothing of a shutter: whoever came through 4 goes back past the pool and across the car park. */
+const THROUGH: Vec3[] = [[3547, -32, -357], [3566, -31.94, -366.5], [3577.5, -31.94, -374.2], BESIDE];
+export const ROUND: Vec3[] = [[3547, -32, -352], [3560, -32, -341], [3590, -32, -353], BESIDE];
+/** So near he goes on. So long nobody may stay behind before he calls. So long he is quiet after a call. So often he fetches somebody in one act. */
+const COMES = 6, CREW_CALLS = 10 * 30, CREW_TIMES = 3, ANSWER = 5 * 30, QUIET = 6 * 30, TIMES = 10, WITH = 20 * 30;
 
-/** Somebody who fights is within 22 m. */
-function busy(c: C, at: Vec3) {
+/** Somebody who fights is so near, and not in the street below a balcony. */
+function busy(c: C, at: Vec3, reach = 22, floor = true) {
   const { army } = host(c).s,
     v = army.view;
-  for (let i = 0; i < v.count; i++) if (army.hp[i] > 0 && !v.pose[i] && !v.engine[i] && flat([v.x[i], 0, v.z[i]], at) < 22) return true;
+  for (let i = 0; i < v.count; i++) if (army.hp[i] > 0 && !v.pose[i] && !v.engine[i] && (!floor || Math.abs(v.y[i] - at[1]) < 3) && flat([v.x[i], 0, v.z[i]], at) < reach) return true;
   return false;
 }
 /** Who leads: the roommate, or with friends the one who has run ahead of them all morning. */
 export const leader = (c: C) => (c.players.length > 1 ? 'runner0' : 'mate');
-/** Leads them from the hall to the clubhouse, and begins again beside them after a restart. */
-export function guide(c: C) {
+/** On the same floor. */
+export const level = (a: Vec3, b: Vec3) => Math.abs(a[1] - b[1]) < 3;
+/** The first of these places that somebody at `p` has not passed yet. */
+const next = (places: Vec3[], p: Vec3) => {
+  const last = places[places.length - 1],
+    i = places.findIndex((q) => flat(p, q) > COMES && flat(p, last) > flat(q, last));
+  return i < 0 ? places.length - 1 : i;
+};
+/**
+ * He runs ahead from place to place. Whoever stays behind by more than `slack` is called, and after three more seconds he comes back
+ * and fetches him: a friend who waits where nobody comes helps nobody. After TIMES he leaves it to them.
+ */
+export function lead(c: C, who: string, places: Vec3[], calls: Action[], key: string, slack = 14) {
+  const n = c.counters,
+    mate = c.person(who),
+    k = (what: string) => `lead/${key}/${what}`;
+  if (!mate) return;
+  const far = (p: Vec3) => flat(p, mate.position) + 2 * Math.abs(p[1] - mate.position[1]),
+    me = c.players.filter((p) => p.health > 0).sort((a, b) => far(a.position) - far(b.position))[0];
+  if (!me) return;
+  const d = far(me.position),
+    end = places[places.length - 1],
+    go = (i: number) => {
+      n[k('n')] = i;
+      n[k('stop')] = 0;
+      n[k('call')] = c.tick + ANSWER;
+      c.act({ person: who, to: places[i], pace: 'run' });
+    },
+    say = () => {
+      // Not from another floor: whoever is outside already would run back into the house.
+      if (c.tick < (n[k('said')] ?? 0) || !level(me.position, mate.position)) return;
+      // The longer nobody listens, the less he shouts.
+      n[k('said')] = c.tick + QUIET * (1 + Math.floor((n[k('calls')] ?? 0) / 3));
+      n[k('calls')] = (n[k('calls')] ?? 0) + 1;
+      c.act(calls[(n[k('calls')] - 1) % calls.length]);
+    };
+  // While somebody fights he stays with him, and comes back for it. He goes on when it is over.
+  // Not for ever: after WITH seconds the way out is the better help.
+  const near = key !== 'home' && busy(c, me.position, 12);
+  if (!near) n[k('fight')] = c.tick;
+  const fight = near && c.tick - (n[k('fight')] ??= c.tick) < WITH;
+  // A new order costs him his run-up, so only when they have gone somewhere else meanwhile.
+  const come = (p: Vec3) => {
+    n[k('toX')] = p[0];
+    n[k('toZ')] = p[2];
+    c.act({ person: who, to: [...p], pace: 'run' });
+  };
+  if (n[k('fetch')]) {
+    // Beside him, or as near as there is a way.
+    if (c.tick % 30 === 0) {
+      const [x, , z] = mate.position;
+      n[k('stuck')] = Math.hypot(x - (n[k('x')] ?? 0), z - (n[k('z')] ?? 0)) < 0.5 ? (n[k('stuck')] ?? 0) + 1 : 0;
+      n[k('x')] = x;
+      n[k('z')] = z;
+    }
+    if (d < 5 || n[k('stuck')] > 1) {
+      n[k('fetch')] = n[k('stuck')] = 0;
+      if (fight) return void (n[k('stop')] = 1);
+      return go(next(places, me.position));
+    }
+    if (d < 30 && !fight) say();
+    if (c.tick % 20 === 0 && Math.hypot(me.position[0] - (n[k('toX')] ?? 0), me.position[2] - (n[k('toZ')] ?? 0)) > 2.5) come(me.position);
+    return;
+  }
+  if (fight) {
+    n[k('call')] = c.tick + 2 * 30;
+    if (d > slack) {
+      n[k('fetch')] = 1;
+      n[k('stuck')] = 0;
+      come(me.position);
+    } else if (!n[k('stop')]) {
+      n[k('stop')] = 1;
+      c.act({ person: who, to: [...mate.position], pace: 'run' });
+    }
+    return;
+  }
+  const at = n[k('n')];
+  if (at === undefined) return go(next(places, me.position));
+  // Whoever is ahead of him already needs no guide. He comes after them and is quiet.
+  if (flat(me.position, end) < flat(mate.position, end) - 3) return at < places.length - 1 ? go(places.length - 1) : undefined;
+  if (d < COMES && at < places.length - 1 && flat(mate.position, places[at]) < 2.5) return go(at + 1);
+  if (d < slack) return n[k('stop')] ? go(next(places, me.position)) : undefined;
+  if (c.tick < n[k('call')] || (key !== 'home' && busy(c, me.position))) return;
+  if (!n[k('stop')]) {
+    n[k('stop')] = 1;
+    n[k('call')] = c.tick + 3 * 30;
+    c.act({ person: who, to: [...mate.position], pace: 'run' });
+    return say();
+  }
+  if ((n[k('times')] ?? 0) >= TIMES) return;
+  n[k('times')] = (n[k('times')] ?? 0) + 1;
+  n[k('fetch')] = 1;
+  n[k('stuck')] = 0;
+  come(me.position);
+}
+
+/** With friends: one of them runs ahead, waits at each corner and calls three times, and that is all. When he fetched them as well, four players needed more help than before and not less. They have each other. */
+function waits(c: C) {
   const n = c.counters,
     { s, land } = host(c),
     who = leader(c),
     mate = c.person(who),
-    calls = c.players.length > 1 ? [lines.inHereCrew, lines.move] : [lines.inHere, lines.clubhouse];
+    calls = [lines.inHereCrew, lines.move];
   if (!mate || c.used('leads')) return;
   const me = c.players.filter((p) => p.health > 0).sort((a, b) => flat(a.position, mate.position) - flat(b.position, mate.position))[0];
   if (!me) return;
@@ -36,10 +139,10 @@ export function guide(c: C) {
   if (again > 0 && n['lead/again'] !== again) {
     // The picture is black. Whoever has just got up sees the friend first.
     n['lead/again'] = again;
-    const last = LEAD[LEAD.length - 1],
-      ahead = LEAD.findIndex((p) => flat(me.position, p) > COMES && flat(me.position, last) > flat(p, last)),
-      next = ahead < 0 ? LEAD.length - 1 : ahead,
-      to = LEAD[next],
+    const last = CREW[CREW.length - 1],
+      ahead = CREW.findIndex((p) => flat(me.position, p) > COMES && flat(me.position, last) > flat(p, last)),
+      next = ahead < 0 ? CREW.length - 1 : ahead,
+      to = CREW[next],
       d = Math.max(0.1, flat(me.position, to)),
       at: Vec3 = [me.position[0] + ((to[0] - me.position[0]) / d) * 2.4, me.position[1], me.position[2] + ((to[2] - me.position[2]) / d) * 2.4],
       place = land?.near(at, 3) ?? -1;
@@ -52,31 +155,70 @@ export function guide(c: C) {
   if (c.tick < n['lead/from']) return;
   const at = n['lead/n'] ?? -1;
   // Not away from the first fight. He goes when it is quiet round the hall, or when it has lasted half a minute.
-  if (at < 0 && c.elapsed < 34 && busy(c, me.position)) return void (n['lead/from'] = c.tick + 30);
+  if (at < 0 && c.elapsed < 34 && busy(c, me.position, 22, false)) return void (n['lead/from'] = c.tick + 30);
   // Gone on to the next place as soon as he is caught up with.
-  if (at < 0 || (at < LEAD.length - 1 && flat(me.position, mate.position) < COMES && flat(mate.position, LEAD[at]) < 2.5)) {
+  if (at < 0 || (at < CREW.length - 1 && flat(me.position, mate.position) < COMES && flat(mate.position, CREW[at]) < 2.5)) {
     n['lead/n'] = at + 1;
-    n['lead/call'] = c.tick + CALLS;
+    n['lead/call'] = c.tick + CREW_CALLS;
     n['lead/calls'] = 0;
-    c.act({ person: who, to: LEAD[at + 1], pace: 'run' });
+    c.act({ person: who, to: CREW[at + 1], pace: 'run' });
     if (at < 0) c.act(calls[1]);
     return;
   }
   // Whoever is ahead of him already needs no guide. He comes after them and is quiet.
-  const end = LEAD[LEAD.length - 1];
+  const end = CREW[CREW.length - 1];
   if (flat(me.position, end) < flat(mate.position, end) - 3 || me.position[0] < end[0]) {
-    if (at < LEAD.length - 1) {
-      n['lead/n'] = LEAD.length - 1;
+    if (at < CREW.length - 1) {
+      n['lead/n'] = CREW.length - 1;
       c.act({ person: who, to: end, pace: 'run' });
     }
-    n['lead/calls'] = TIMES;
+    n['lead/calls'] = CREW_TIMES;
     return;
   }
   // Nobody comes. He calls from where he waits, so that one hears where that is.
-  if (flat(me.position, mate.position) < COMES || c.tick < n['lead/call'] || n['lead/calls'] >= TIMES) return;
-  n['lead/call'] = c.tick + CALLS;
+  if (flat(me.position, mate.position) < COMES || c.tick < n['lead/call'] || n['lead/calls'] >= CREW_TIMES) return;
+  n['lead/call'] = c.tick + CREW_CALLS;
   n['lead/calls'] = (n['lead/calls'] ?? 0) + 1;
   c.act(calls[(n['lead/calls'] + 1) % 2]);
+}
+/** Leads whoever plays alone from the hall to the clubhouse, and begins again beside him after a restart. With the cables, back to the truck. */
+export function guide(c: C) {
+  if (c.players.length > 1) return waits(c);
+  const n = c.counters,
+    { s, land } = host(c),
+    who = leader(c),
+    mate = c.person(who),
+    calls = [lines.clubhouse, lines.inHere, lines.mateRun];
+  if (!mate) return;
+  if (c.used('leads')) return back(c);
+  const me = c.players.filter((p) => p.health > 0).sort((a, b) => flat(a.position, mate.position) - flat(b.position, mate.position))[0];
+  if (!me) return;
+  const again = s.acts.retries;
+  if (again > 0 && n['lead/again'] !== again) {
+    // The picture is black. Whoever has just got up sees the friend first.
+    n['lead/again'] = again;
+    const to = LEAD[next(LEAD, me.position)],
+      d = Math.max(0.1, flat(me.position, to)),
+      at: Vec3 = [me.position[0] + ((to[0] - me.position[0]) / d) * 2.4, me.position[1], me.position[2] + ((to[2] - me.position[2]) / d) * 2.4],
+      place = land?.near(at, 3) ?? -1;
+    if (place >= 0) mate.position = [...land.point(place)] as Vec3;
+    for (const what of ['n', 'fetch', 'times']) delete n['lead/there/' + what];
+    n['lead/from'] = c.tick + 60;
+  }
+  if (n['lead/from'] === undefined) n['lead/from'] = c.tick + 200;
+  if (c.tick < n['lead/from']) return;
+  // Not away from the first fight. He goes when it is quiet round the hall, or when it has lasted half a minute.
+  if (n['lead/there/n'] === undefined) {
+    if (c.elapsed < 34 && busy(c, me.position)) return void (n['lead/from'] = c.tick + 30);
+    c.act(calls[0]);
+    n['lead/there/calls'] = 1;
+    n['lead/there/said'] = c.tick + QUIET;
+  }
+  lead(c, who, LEAD, calls, 'there');
+}
+/** At the truck, and whoever runs off from it is fetched. */
+export function back(c: C, slack = 14) {
+  if (c.players.length < 2) lead(c, 'mate', c.counters['way/came'] === 1 ? ROUND : THROUGH, [lines.mateRun, lines.inHere], 'back', slack);
 }
 
 /** The battery stands still when everybody is out hunting. The mechanic says so, from the bonnet, and the starter is heard. */

@@ -3,7 +3,7 @@ import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, away, BOX, BUZZER, court, DOORSTEP, front4, HUDDLE, CROSS, look, on, PARENT, starts, truckAt, truckYaw } from './places.ts';
 import { drive, onward, sights } from './drive.ts';
 import { dress, press, shy } from './dropped.ts';
-import { alarm, feedBeat, guide, leader } from './guide.ts';
+import { alarm, back, feedBeat, guide, lead, leader, level } from './guide.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { AROUND, GUIDE, LINE, ROOTED, SCATTER } from './crowd.ts';
 import { lines } from './lines.ts';
@@ -350,7 +350,9 @@ export default {
         // Whoever begins here, and not at home, has a roommate as well.
         { id: 'company/late', when: (c) => alone(c) && !c.person('mate'), actions: [{ person: 'mate', kind: 'student', at: 'mate' }] },
         // The roommate knows where to and is the first to run. Whatever has not been said when it begins is left out.
-        { id: 'follow', when: (c) => c.elapsed > 1.2 && alone(c), actions: [lines.mateRun1, { person: 'mate', to: court(-1.1, 1.5), pace: 'run' }] },
+        { id: 'follow', when: (c) => c.elapsed > 1.2 && alone(c) && c.players.some((p) => level(p.position, matePlace(c))), actions: [lines.mateRun1] },
+        // He does not run off alone either: whoever has gone somewhere else is fetched, so that nobody needs the marker.
+        { id: 'follow/lead', when: (c) => (!c.big && c.elapsed > 1.2 && alone(c) && lead(c, 'mate', [court(-1.1, 1.5)], [lines.inHere, lines.mateRun1], 'home', c.players[0].position[1] > -28 ? 8 : 14), false), actions: [] },
         { id: 'swords', when: (c) => c.elapsed > 7 && !c.big && alone(c) && !!c.near(matePlace(c), 9), actions: [lines.mateHorn2] },
         // The first crack. Everybody ducks (the picture does that), and then they run, away from the corner. One stands rooted.
         { id: 'scatter', when: (c) => c.big === 'corner' && c.tick - c.counters['run/corner'] > 72, actions: SCATTER.flatMap((to, i): Action[] => (i === ROOTED ? [] : [{ person: 'runner' + i, to, pace: 'run' }])) },
@@ -527,6 +529,7 @@ export default {
             const beside = !!atTruck(c, 26);
             if (beside) c.counters.charge = Math.min(1, (c.counters.charge ?? 0) + 1 / (30 * 110));
             alarm(c, beside);
+            back(c, 24);
             return false;
           },
           actions: [],
@@ -579,6 +582,8 @@ export default {
         cue('moment/truck'),
         lines.mechanic4,
         { person: 'mechanic', mode: 'hide' },
+        // The friend goes with him.
+        { person: 'mate', to: 'hall', pace: 'run' },
         // A V8 with no muffler, the horn stuck on, high beams. No horse here has ever heard that.
         ...all(chasers, 'flee'),
         { director: false },
