@@ -1,0 +1,65 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: a man in a wall is severe and seen, a man with his back to it is nothing
+ok 1 - a man in a wall is severe and seen, a man with his back to it is nothing
+  ---
+  duration_ms: 243.702651
+  type: 'test'
+  ...
+# Subtest: a man who walks through the wall is found though no step ends in it
+ok 2 - a man who walks through the wall is found though no step ends in it
+  ---
+  duration_ms: 54.979036
+  type: 'test'
+  ...
+# Subtest: a horse is measured from its nose to its croup, not at its middle
+ok 3 - a horse is measured from its nose to its croup, not at its middle
+  ---
+  duration_ms: 142.502181
+  type: 'test'
+  ...
+# Subtest: a jump is a step unlike the one before it, not a fast gallop
+ok 4 - a jump is a step unlike the one before it, not a fast gallop
+  ---
+  duration_ms: 135.828748
+  type: 'test'
+  ...
+# Subtest: a jump of the player is a case unless the mission says that it puts him there
+ok 5 - a jump of the player is a case unless the mission says that it puts him there
+  ---
+  duration_ms: 121.473814
+  type: 'test'
+  ...
+# Subtest: soles off the ground
+ok 6 - soles off the ground
+  ---
+  duration_ms: 104.742595
+  type: 'test'
+  ...
+# Subtest: height 1000000 is counted for itself and is in no other number
+ok 7 - height 1000000 is counted for itself and is in no other number
+  ---
+  duration_ms: 51.005525
+  type: 'test'
+  ...
+# Subtest: one body in another
+ok 8 - one body in another
+  ---
+  duration_ms: 179.368138
+  type: 'test'
+  ...
+# Subtest: the table counts by class and names the cause that was seen
+ok 9 - the table counts by class and names the cause that was seen
+  ---
+  duration_ms: 57.708473
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1630.229624
