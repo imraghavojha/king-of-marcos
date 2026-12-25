@@ -220,8 +220,8 @@ export class Animator {
     const recorded = this.walk?.turn(dt, s, ground && (stance === 'stand' || stance === 'crouch') && !this.act && !p.dragging && !p.netTicks, this.sinceShot, this.vx, this.vz, this.yaw, world?.blocked ? (x, y, z, r, h) => world.blocked(x, y, z, r, h) : undefined) ?? false;
     if (this.walk?.started) { this.jolt(0.16); this.own?.feet.foot.forEach((f, n) => { const d = this.feet[n]; d.fx = f.x; d.fz = f.z; d.fyaw = f.yaw; }); }
     if (this.walk?.ended) { this.jolt(0.34); this.own?.adopt(this.walk.strides.foot, s.position); if (this.own && this.own.leads >= 0) { this.waits.stands(this.own.leads ? 0 : 1); this.lean2 = this.waits.weight; } }
-    // Sideways with the gun up he keeps his hips to the front and steps after himself, see motion/player.ts.
-    const own_side = this.own, aside = own_side ? (own_side.aside = ease(own_side.aside, ground && !this.walk?.on && speed > 0.35 ? smooth(0.35, 0.85, Math.abs(Math.sin(travel))) * smooth(2.6, 1.9, speed) : 0, 10, dt)) : 0;
+    // Sideways with the gun up he keeps his hips to the front and steps after himself, see motion/player.ts. Only where he goes by himself: whoever is shoved turns with the push.
+    const own_side = this.own, aside = own_side ? (own_side.aside = ease(own_side.aside, ground && !this.walk?.on && p.motion?.wish && speed > 0.35 ? smooth(0.35, 0.85, Math.abs(Math.sin(travel))) * smooth(2.6, 1.9, speed) : 0, 10, dt)) : 0;
     if (driving) this.yaw = s.seat!.pose === 'stand' ? this.yaw : 0;
     else if (mode === 'dead') { /* stays as he fell */ }
     else if (this.towed) { const o = s.other, dx = o ? o[0] - s.position[0] : -Math.sin(this.yaw), dz = o ? o[2] - s.position[2] : -Math.cos(this.yaw), turn = p.hooked !== undefined ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz); this.yaw += wrap(turn - this.yaw) * (1 - Math.exp(-9 * dt)); }
