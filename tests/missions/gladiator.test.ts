@@ -47,6 +47,15 @@ test('places survive the trip through world space, and the stand is full', { ski
   assert.ok(seats.length > 2400 && seats.length < 3400, String(seats.length));
   assert.ok(outside(bowl(0, 146)) && outside(bowl(3, -83)) && outside(bowl(86, 14)) && !outside(grass));
 });
+test('squeezed in beside the lockers one is still in the cell, and is sent to its door', { skip: !installed }, () => {
+  const { g, run } = game(), to = () => local(g.s.objective!.target!);
+  for (const at of [bowl(69, 9.45, 0.26), bowl(66, 15, 0.3)]) {
+    run(0.2, at);
+    assert.ok(Math.hypot(to()[0] - 62, to()[2] - 13.1) < 1, to().join());
+  }
+  run(0.2, bowl(65, 8, 0.2));
+  assert.ok(to()[2] > 40, 'and outside its wall to the tunnel');
+});
 test('hands are tied, and nobody has to do anything about it', { skip: !installed }, () => {
   const { g, said, run } = game();
   assert.ok(g.s.players[0].unarmed && g.s.weaponsLowered);

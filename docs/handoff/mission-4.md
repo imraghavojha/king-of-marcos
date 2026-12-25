@@ -11,11 +11,12 @@ Shared: life.ts, idle.ts, crowd.ts `odds()`, idle-04.test.ts, stage/missions/04.
   - Anselm asks for him "alone": alone, the levy goes home. The Champion's horse goes down by itself after 60 s. On foot 50 s at most. After a lost round 3 or 4 it is 0.65 as long.
   - The ten walk 1.45 to 1.8 m/s (1.15 to 1.5 before), alone 2.7, and wait 25 s in all instead of 45.
 - **Taken back: 4514e7a3, harder with friends.** The lead decides in one place for all missions how many attack at once. Nothing from us for the balance with four until then. It is only kept in the history.
-- Tests: gladiator 17/17 and life-04 44/44 road-04 37/37 and idle-04 3/3 on 1c23a4a4. Types clean.
+- Tests: gladiator 17/17 and life-04 44/44, road-04 37/37 and idle-04 3/3 on 1c23a4a4. Types clean.
+- **Strangers find the way** (step 2 in STATUS.md): `guides` in stage/missions/04-road.ts puts torches and people who point at every corner of Out and at the bank; the road ends when all are up and somebody who has been there is within 45 m; the jumper's corner of the cell belongs to the cell.
 - The big moment (moment.ts) is untouched since the lab said yes on seeds 1 to 4.
 
 ## 3. Next steps
-1. Read the testers' answer (order in STATUS.md). Alone over 13:00: look at rounds 3 and 4 first, a lost round is what costs time.
+1. The count of 1c23a4a4 is in: alone 11:11 to 12:21, downs 1, 1, 0, 2, 1, 1, 0, 4. `moments 04`: "thousands" under 60 % in three seeds, "look back" in one. The lead has to say whether that is enough for HUNT.
 2. Only when whole games alone stay **under two downs**: HUNT = true in hunt.ts. On its own the hunt takes 169 to 223 s, in whole games it was 189 and 199 s without a down (seeds 1, 2), 328 s with 5 and 421 s with 9 (seeds 3, 4). The road has become faster and its marker better since, so measure again before looking for the reason. Then find what differs from the walk on its own (walk-dbg.ts): enemies who come along from Out are the first suspect (`line/5` and `Out/street` follow him, seen in seed 1).
 3. The three riders who ask at the fire then go with the new road. The lead has agreed.
 4. The rounds of the bowl: nothing new until the critic has judged the lead's film.
@@ -31,6 +32,7 @@ Shared: life.ts, idle.ts, crowd.ts `odds()`, idle-04.test.ts, stage/missions/04.
 
 ## 5. Learnt
 - docs/handoff/mission-4/*-dbg.ts: copy to tests/missions/, run with `node --experimental-strip-types --no-warnings`. watch-dbg `<seed> <players>` prints a whole game act by act in 30 to 100 s. bowl-dbg adds every four seconds of the rounds, riders, foes, goals and where the ten are; a third argument stops it at an act. Do not commit the copies.
+- stray-dbg `<seed> <Below|Out|road|all>`: the stranger. He goes for light + what stands within 4 m of it, so a fire with somebody pointing beside it beats a lone lamp. A line whose speaker is nobody on the stage comes from a mark or from the goal: an actor with the speaker's name as its key gives it a place.
 - One small change makes every later second of a game different: seed 3 had 6 downs in round 3 in one try and none in the next. Two seeds prove nothing about downs.
 - The lab's person walks and drives straight at the marker. Where he hangs, the marker usually lies behind a wall: a stranger would hang there too.
 - Measure the road with `person`, never only with the scripted player of road-04.test.ts.
@@ -42,5 +44,5 @@ Shared: life.ts, idle.ts, crowd.ts `odds()`, idle-04.test.ts, stage/missions/04.
 ## 6. Not proven
 - Nobody has seen the changed tower, wave, flag, drapes or the fleeing fighters in a picture. New since: a rider drawing off across the ring, and the horse going down at the end of its line. Both use movements and falls that existed.
 - A limp at 1.45 m/s: whether it still looks like a limp.
-- Strangers without the marker got lost in Out and on the road (no light or voice at the goal): the marker is better, for them nothing has changed. Sitter stuck in the road, jumper "out of reach" in Below: not looked at.
+- The new torches and people in Out and on the road: no picture yet. Strangers: 3 of 4 alone in Out, 3 of 4 on the road. Seed 4 gets lost at the top, 33 m from the end; not looked into. Seed 1 stops in the tunnel at 43, 48 and presses nothing: the lab's stranger.
 - Round 1 is still ended by the clock in most games, because the lab's person rarely beats Anselm in 24 s.
