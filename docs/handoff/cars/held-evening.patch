@@ -1,0 +1,271 @@
+From 90bc4e2dd3bfa6dc17bf36004ce879cea6bc6b02 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 25 Dec 2026 05:47:21 +0000
+Subject: [PATCH] Cars that a mission holds in their place are solid too, such
+ as the bus across the road in mission 1; with a patch for that mission's
+ marker, which leads through them
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0132gpd6h8hUBuprxXyovFz8
+---
+ src/shared/cars-mission-1.patch  | 24 +++++++++
+ src/shared/vehicle.ts            | 10 ++--
+ src/sim/vehicles.ts              |  6 ++-
+ tests/sim/driving/meet-1.test.ts |  3 ++
+ tests/sim/driving/meet-2.test.ts |  3 ++
+ tests/sim/driving/meet-3.test.ts |  3 ++
+ tests/sim/driving/meet-4.test.ts |  5 ++
+ tests/sim/driving/meet.ts        | 85 ++++++++++++++++++++++++++++++++
+ tests/sim/driving/mended.test.ts | 15 ++++++
+ 9 files changed, 149 insertions(+), 5 deletions(-)
+ create mode 100644 src/shared/cars-mission-1.patch
+ create mode 100644 tests/sim/driving/meet-1.test.ts
+ create mode 100644 tests/sim/driving/meet-2.test.ts
+ create mode 100644 tests/sim/driving/meet-3.test.ts
+ create mode 100644 tests/sim/driving/meet-4.test.ts
+ create mode 100644 tests/sim/driving/meet.ts
+
+diff --git a/src/shared/cars-mission-1.patch b/src/shared/cars-mission-1.patch
+new file mode 100644
+index 00000000..a74ef531
+--- /dev/null
++++ b/src/shared/cars-mission-1.patch
+@@ -0,0 +1,24 @@
++diff --git a/content/missions/01-quiet-hours/drive.ts b/content/missions/01-quiet-hours/drive.ts
++index 66e0452b..fd8c96a3 100644
++--- a/content/missions/01-quiet-hours/drive.ts
+++++ b/content/missions/01-quiet-hours/drive.ts
++@@ -32,6 +32,9 @@ const lead = (c: C): Car | undefined =>
++   host(c)
++     .s.vehicles.filter((v) => v.occupants.length && v.health > 0)
++     .sort((a, b) => along(b.position, reached(c)).s - along(a.position, reached(c)).s)[0];
+++/** Cars do not drive through each other: the way leads past the wreck on its right and past the bus over the lawn on its left, and back to the middle. */
+++const round = (s: number) => 7.5 * past(s, S.stone) - 9.5 * past(s, S.bus);
+++const past = (s: number, at: number) => Math.max(0, Math.min(1, (s - at + 45) / 25, (at + 70 - s) / 25));
++ /** Where the way goes on. By River Road as well, for whoever leaves by the back gate. */
++ export function onward(c: C): Vec3 {
++   const car = lead(c),
++@@ -45,7 +48,8 @@ export function onward(c: C): Vec3 {
++   const here = along(p, reached(c));
++   if (here.off > 45 && reached(c) < 208 && (p[2] > -235 || p[0] > 3645)) return ahead(p, c.counters.leg ?? leg(p));
++   // Shorter round the corner of building 4, or people cut it.
++-  return on(Math.max(reached(c) - 20, here.s) + (here.s < 200 ? 22 : 42)).at;
+++  const s = Math.max(reached(c) - 20, here.s) + (here.s < 200 ? 22 : 42);
+++  return on(s, round(s)).at;
++ }
++ /** Somebody who fights is within 25 m. */
++ function threatened(c: C, at: Vec3) {
+diff --git a/src/shared/vehicle.ts b/src/shared/vehicle.ts
+index a4b739e5..a967037f 100644
+--- a/src/shared/vehicle.ts
++++ b/src/shared/vehicle.ts
+@@ -127,7 +127,7 @@ const SCRAPES = 0.27;
+ const met = { x: 0, z: 0, deep: 0, at: 0 };
+ /** How deep a car standing at x, z is in the other one, and which way out: three circles along it against the box of the other. */
+ function meets(v: DrivingState, x: number, z: number, dx: number, dz: number, o: VehicleState) {
+-  const h = handling[v.kind], O = handling[o.kind], reach = Math.max(0, h.length - h.width), s = 2 * o.rotation[1] * o.rotation[3], c = 1 - 2 * o.rotation[1] ** 2;
++  const h = handling[v.kind], O = handling[o.kind], reach = Math.max(0, h.length - h.width), [X, Y, Z, w4] = o.rotation, s = 2 * (Y * w4 + X * Z), c = 1 - 2 * (Y * Y + X * X);
+   met.deep = 0;
+   for (let k = -1; k < 2; k++) {
+     const u = x + dx * reach * k - o.position[0], w = z + dz * reach * k - o.position[2], side = u * c - w * s, end = u * s + w * c;
+@@ -151,20 +151,22 @@ const DENTS = 4, COSTS = 0.85;
+ function shares(v: DrivingState, x: number, z: number, dx: number, dz: number, boats: readonly VehicleState[], shove?: Shove) {
+   let hit = false;
+   for (const o of boats) {
+-    if (o.id === v.id || o.held !== undefined || o.kind === 'glassBoat' || o.kind === 'horse' || (!v.occupants.length && !o.occupants.length)) continue;
++    if (o.id === v.id || o.kind === 'glassBoat' || o.kind === 'horse' || (!v.occupants.length && !o.occupants.length)) continue;
+     const u = x - o.position[0], w = z - o.position[2], near = handling[v.kind].length + handling[o.kind].length + 1.4;
+     if (u * u + w * w > near * near || Math.abs(o.position[1] - v.position[1]) > 1.5 || !meets(v, x, z, dx, dz, o)) continue;
+     const closing = -((dx * v.speed - dz * (v.slip ?? 0) - o.velocity[0]) * met.x + (dz * v.speed + dx * (v.slip ?? 0) - o.velocity[2]) * met.z);
+     if (closing <= 0) continue;
++    // One that the mission holds in its place, such as a wreck across the road, gives no way at all.
+     // A tenth of it comes back, the rest is bent metal. Whoever is deeper in it than this step can have brought him gets no further.
+-    const m = heft(v), M = heft(o), own = met.deep > 0.25 + closing / 30 ? closing : (1.1 * closing * M) / (m + M), his = (1.1 * closing * m) / (m + M);
++    const m = heft(v), M = heft(o), his = o.held === undefined ? (1.1 * closing * m) / (m + M) : 0, own = met.deep > 0.25 + closing / 30 ? closing : o.held === undefined ? (1.1 * closing * M) / (m + M) : 1.1 * closing;
+     v.speed += (met.x * dx + met.z * dz) * own;
+     v.slip = (v.slip ?? 0) + (met.z * dx - met.x * dz) * own;
+     v.health = Math.max(0, v.health - Math.max(0, own - DENTS) * COSTS);
++    hit = true;
++    if (o.held !== undefined) continue;
+     // Met before or behind the middle of the other one, it turns.
+     const lat = (x + dx * met.at - met.x * handling[v.kind].width - o.position[0]) * met.z - (z + dz * met.at - met.z * handling[v.kind].width - o.position[2]) * met.x;
+     shove?.(o, -met.x * his, -met.z * his, (-lat * his) / (handling[o.kind].length ** 2 * 0.45), his);
+-    hit = true;
+   }
+   return hit;
+ }
+diff --git a/src/sim/vehicles.ts b/src/sim/vehicles.ts
+index 900d6902..0bbe4316 100644
+--- a/src/sim/vehicles.ts
++++ b/src/sim/vehicles.ts
+@@ -196,7 +196,11 @@ export function drive(g: Game) {
+     W = g.world;
+   punctures(g);
+   for (const v of s.vehicles) {
+-    if (v.held !== undefined) continue;
++    if (v.held !== undefined) {
++      // Held by hand in the middle of its way and not carried by a piece: it stands, whatever it did before.
++      if (v.tag === undefined || W.course?.def.pieces?.[v.held]?.vehicle !== v.tag) v.velocity.fill(0);
++      continue;
++    }
+     if (W.course) {
+       // Into the depths with it.
+       if (W.course.def.pit !== undefined && v.position[1] < W.course.def.pit) v.health = 0;
+diff --git a/tests/sim/driving/meet-1.test.ts b/tests/sim/driving/meet-1.test.ts
+new file mode 100644
+index 00000000..389c8cb0
+--- /dev/null
++++ b/tests/sim/driving/meet-1.test.ts
+@@ -0,0 +1,3 @@
++import { check, PARTS } from './meet.ts';
++
++check(PARTS[0]);
+diff --git a/tests/sim/driving/meet-2.test.ts b/tests/sim/driving/meet-2.test.ts
+new file mode 100644
+index 00000000..32e0baf0
+--- /dev/null
++++ b/tests/sim/driving/meet-2.test.ts
+@@ -0,0 +1,3 @@
++import { check, PARTS } from './meet.ts';
++
++check(PARTS[1]);
+diff --git a/tests/sim/driving/meet-3.test.ts b/tests/sim/driving/meet-3.test.ts
+new file mode 100644
+index 00000000..7faa1e96
+--- /dev/null
++++ b/tests/sim/driving/meet-3.test.ts
+@@ -0,0 +1,3 @@
++import { check, PARTS } from './meet.ts';
++
++check(PARTS[2]);
+diff --git a/tests/sim/driving/meet-4.test.ts b/tests/sim/driving/meet-4.test.ts
+new file mode 100644
+index 00000000..be0b6656
+--- /dev/null
++++ b/tests/sim/driving/meet-4.test.ts
+@@ -0,0 +1,5 @@
++import { test } from 'node:test';
++import { check, others, PARTS } from './meet.ts';
++
++check(PARTS[3]);
++test('no other mission places a car', others);
+diff --git a/tests/sim/driving/meet.ts b/tests/sim/driving/meet.ts
+new file mode 100644
+index 00000000..e9ed4fa1
+--- /dev/null
++++ b/tests/sim/driving/meet.ts
+@@ -0,0 +1,85 @@
++// Nobody drives through a car that a mission has placed. Every mission of the campaign, every act, every car that stands there four seconds
++// after it began: a pickup comes at it with 50 km/h, from a side that is free, and drives away again backwards.
++import assert from 'node:assert/strict';
++import { existsSync, readdirSync, readFileSync } from 'node:fs';
++import { after, before, test } from 'node:test';
++import { CAMPAIGN, loadMission } from '../../../content/missions/index.ts';
++import { acts, startAt } from '../../../src/lab/adapter.ts';
++import { cars } from '../../../src/shared/solid.ts';
++import { handling, withinVehicle } from '../../../src/shared/vehicle.ts';
++import { addVehicle } from '../../../src/sim/vehicles.ts';
++import { Yard } from '../boss-yard.ts';
++
++const built = existsSync(new URL('../../../assets/built/city', import.meta.url));
++/** Missions with cars. If a new one has some, it belongs here, and into STATUS.md. */
++const WITH = ['01-quiet-hours', '02-toll-road', '03-dine-in', '04-new-year', '07-high-water', '08-command-performance', '09-top-down', '11-last-mile', '13-bus-loop', '15-open-gym'];
++const RUN = 11;
++export interface Meeting { act: string; car: string; held: boolean; /** It drove already. */ drives: boolean; left: number; pushed: number; inside: boolean; /** On its other side, and not by sliding round the end of it. */ beyond: boolean; back: number; /** As fast as it came away from it backwards, m/s, really moved. */ away: number }
++
++export async function meetings(id: string, tell?: (m: Meeting) => void): Promise<{ all: Meeting[]; closed: string[]; seen: number }> {
++  const mission = await loadMission(id), done = new Set<string>(), all: Meeting[] = [], closed: string[] = [];
++  for (const act of acts(mission)) {
++    // Jumping into this act never comes to an end (24 December, before anything was changed here: STATUS.md). The van is the same in all others.
++    if (id === '09-top-down' && act.id === 'door') continue;
++    const y = Yard.open(mission); startAt(y.g, act.id); y.play(4);
++    const { g } = y, { s, world: W } = g, list = s.vehicles.filter((o) => o.kind !== 'horse' && o.kind !== 'glassBoat' && o.position[1] > -500);
++    for (const o of list) {
++      const key = `${o.tag ?? o.id} ${o.kind}${o.held === undefined ? '' : ', held'}`, name = `${key} ${o.position.map((n) => n.toFixed(0))}`;
++      if (done.has(name)) continue; done.add(name);
++      // A straight run on level ground without a wall, a thing or another car in the way.
++      let from: { x: number; z: number; a: number } | null = null;
++      for (let k = 0; k < 24 && !from; k++) {
++        const a = o.yaw + (k * Math.PI) / 12, far = RUN + handling[o.kind].length, x = o.position[0] + Math.sin(a) * far, z = o.position[2] + Math.cos(a) * far;
++        let free = true, y0 = o.position[1];
++        for (let d = 0; d <= far + 3 && free; d += 0.5) {
++          const X = o.position[0] + Math.sin(a) * d, Z = o.position[2] + Math.cos(a) * d, Y = W.groundHeight(X, Z, y0 + 0.6);
++          free = Math.abs(Y - y0) < 0.3 && !s.vehicles.some((q) => q !== o && withinVehicle(q, X, Z, 2)) && (withinVehicle(o, X, Z, 1.5) || (!W.blocked(X, Y, Z, 1.25, 1.5) && !W.lot?.overlap(X, Y, Z, 1.5, 1.5)));
++          y0 = Y;
++        }
++        if (free) from = { x, z, a };
++      }
++      if (!from) { closed.push(name); continue; }
++      addVehicle(g, 'pickup', [from.x, W.groundHeight(from.x, from.z, o.position[1] + 1.5), from.z], from.a);
++      const v = s.vehicles[s.vehicles.length - 1], p = s.players[0], at = [...o.position], drives = Math.hypot(...o.velocity) > 0.5;
++      p.vehicle = v.id; p.stance = 'driving'; v.occupants = [p.id]; v.speed = v.driveSpeed = 14; p.health = 100;
++      let inside = false, beyond = false, left = 14, least: number[];
++      const ahead = () => (o.position[0] - v.position[0]) * -Math.sin(from!.a) + (o.position[2] - v.position[2]) * -Math.cos(from!.a);
++      const gone = y.play(1.6, () => ({ moveY: 0.3 }), () => { inside ||= withinVehicle(o, v.position[0], v.position[2], 0); beyond ||= ahead() < 0 && Math.hypot(o.position[0] - v.position[0], o.position[2] - v.position[2]) < handling[o.kind].width + handling.pickup.width; left = Math.min(left, v.speed); return p.vehicle !== v.id; });
++      const pushed = Math.hypot(o.position[0] - at[0], o.position[2] - at[2]); least = [...v.position];
++      // The mission itself has taken him out of it: nothing is shown by that.
++      if (gone) { closed.push(name); continue; }
++      let away = 0, last = [...v.position];
++      y.play(1.6, () => ({ moveY: -1 }), () => { away = Math.max(away, Math.hypot(v.position[0] - last[0], v.position[2] - last[2]) * 30); last = [...v.position]; return p.vehicle !== v.id; });
++      const m = { act: act.id, car: key, held: o.held !== undefined, drives, left, pushed, inside, beyond, back: Math.hypot(v.position[0] - least[0], v.position[2] - least[2]), away };
++      all.push(m); tell?.(m);
++      // Out of the way of the next one.
++      v.occupants = []; p.vehicle = null; p.stance = 'stand'; v.position = [0, -900, 0]; v.held = 0; v.velocity = [0, 0, 0];
++      if (o.held === undefined) { o.position = at as typeof o.position; o.speed = o.slip = 0; o.velocity = [0, 0, 0]; }
++    }
++  }
++  return { all, closed, seen: done.size };
++}
++/** The missions of one test file. There are four, so that they run side by side. */
++export function check(ids: readonly string[]) {
++  const was = cars.on;
++  before(() => { cars.on = false; });
++  after(() => { cars.on = was; });
++  for (const id of ids) test(`${id}: nobody drives through a car that stands there`, { skip: !built }, async () => {
++    const { all, closed, seen } = await meetings(id);
++    assert.ok(seen > 0, 'no car any more');
++    for (const m of all) {
++      assert.ok(!m.inside && !m.beyond, `${m.act}: through ${m.car}`); assert.ok(m.drives || m.left < 12, `${m.act}: ${m.car} costs nothing`);
++      assert.ok(!m.held || m.pushed < 0.01, `${m.act}: ${m.car} is held and moved ${m.pushed.toFixed(2)} m`); // Two metres, or free and at speed until a wall behind it ends the way.
++      assert.ok(m.left > 5 || m.back > 2 || (m.back > 1 && m.away > 3.5), `${m.act}: hangs in ${m.car}, ${m.back.toFixed(1)} m back`);
++    }
++    assert.ok(all.length >= closed.length, `only ${all.length} of ${seen} could be reached: ${closed.join(', ')}`);
++  });
++}
++/** All of them in four parts of about the same length. */
++export const PARTS = [WITH.slice(0, 2), WITH.slice(2, 6), ['11-last-mile'], WITH.filter((id, n) => n > 5 && id !== '11-last-mile')] as const;
++/** No other mission places a car. Whoever adds one adds it to the list above. */
++export function others() {
++  const here = new URL('../../../content/missions/', import.meta.url);
++  for (const id of CAMPAIGN) if (!WITH.includes(id)) for (const file of readdirSync(new URL(id + '/', here))) if (file.endsWith('.ts'))
++    assert.doesNotMatch(readFileSync(new URL(id + '/' + file, here), 'utf8'), /\bvehicle: '(pickup|sedan|suburban|bus|golfCart|dirtBike)'/, `${id}/${file} places a car: add it to WITH in tests/sim/driving/meet.ts`);
++}
+diff --git a/tests/sim/driving/mended.test.ts b/tests/sim/driving/mended.test.ts
+index f06eec8a..d2b9c99f 100644
+--- a/tests/sim/driving/mended.test.ts
++++ b/tests/sim/driving/mended.test.ts
+@@ -57,6 +57,21 @@ test('the driver\'s own machine sees the same blow as the host, to the last digi
+   }
+   assert.ok(same === 40 && blows >= 1 && o.position[2] < -22);
+ });
++test('a car that the mission holds across the road gives no way, also one on its side, and whoever hits it gets away', () => {
++  for (const side of [0, 1]) {
++    const { go, v, o } = lot('pickup', [saloon([0, 0, -22])]); o.held = 0; if (side) { const k = Math.sin(o.yaw / 2) * Math.SQRT1_2, w = Math.cos(o.yaw / 2) * Math.SQRT1_2; o.rotation = [k, k, w, w]; }
++    v.speed = v.driveSpeed = 16; go(60, { moveY: 1 }); assert.ok(v.position[2] > -20, `at ${v.position[2].toFixed(1)}`); assert.deepEqual(o.position, [0, 0, -22]); assert.ok(v.health > 480);
++    const at = v.position[2]; go(60, { moveY: -1 }); assert.ok(v.position[2] > at + 3);
++  }
++});
++test('a car with nobody in it stands on a slope, and one that is pushed there comes to a stand again', () => {
++  const W = { groundHeight: (_x: number, z: number) => z * 0.18 };
++  for (const kind of KINDS) for (const [speed, slip] of [[0, 0], [6, 0], [-3, 4], [0, 7]]) {
++    let v: VehicleState = { ...fresh(kind, 0), occupants: [], driveSpeed: speed, slip }; for (let i = 0; i < 240; i++) v = stepVehicle(v, null, W);
++    const at = [...v.position]; assert.ok(Math.hypot(at[0], at[2]) < 13, `${kind} rolls ${Math.hypot(at[0], at[2]).toFixed(1)} m`); if (!speed && !slip) assert.deepEqual([at[0], at[2]], [0, 0]);
++    for (let i = 0; i < 60; i++) v = stepVehicle(v, null, W); assert.ok(Math.hypot(v.position[0] - at[0], v.position[2] - at[2]) < 0.1, kind);
++  }
++});
+ 
+ test('the wheels take a kerb and the body follows on its springs, it never jumps', { skip: !built }, () => {
+   for (const kind of KINDS) for (const kmh of [15, 35, 60]) {
+-- 
+2.43.0
+

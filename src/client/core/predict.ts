@@ -104,12 +104,12 @@ export class DrivePredictor {
     if (this.current) { this.from = this.current; this.current = this.move(this.current, frame); }
   }
 
-  /** Whom he can reach until the next answer, as the server had them in this one. */
+  /** Whom he can reach until the next answer, as the server had them in this one. What a mission holds in its place stays there. */
   private meet(mine: VehicleState) {
     this.others.clear();
     if (hasTyres(mine.kind) || mine.kind === 'glassBoat' || mine.kind === 'horse') return;
     for (const v of (this.world as VehicleWorld).boats ?? [])
-      if (v.id !== mine.id && v.kind !== 'glassBoat' && v.kind !== 'horse' && Math.hypot(v.position[0] - mine.position[0], v.position[2] - mine.position[2]) < 40) this.others.set(v.id, driven(v));
+      if (v.id !== mine.id && v.held === undefined && v.kind !== 'glassBoat' && v.kind !== 'horse' && Math.hypot(v.position[0] - mine.position[0], v.position[2] - mine.position[2]) < 40) this.others.set(v.id, driven(v));
   }
   /** One step of his car, and of the others as drive() of the simulation does it: one after the other, and each blow counts at once. */
   private move(car: VehicleState, frame: InputFrame): VehicleState {
