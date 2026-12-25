@@ -241,6 +241,7 @@ test('the sign: it leans, lies down on the roof, comes through and tears loose, 
   for (const e of events) if (e.type === 'playerHurt') hurt.push(e);
   assert.ok(at['sign/lean'] < at['sign/roof'] && at['sign/roof'] < at['sign/through'] && at['sign/through'] < at['sign/down'], JSON.stringify(at));
   assert.ok(at['sign/roof'] > 6, 'there is a warning of three seconds, after everybody has finished his sentence');
+  assert.ok(T.through - T.roof >= 3.5 && T.tears - T.through >= 3.5, 'whoever looked elsewhere needs up to 2.3 s to turn round');
   assert.ok(said(events, 'big/over') && ctx(g).id !== 'among');
   assert.equal(hurt.length, 0);
   // It lies where the table was, and the sky is over it.
