@@ -75,7 +75,7 @@ export const DETAIL: Record<string, Record<string, Told>> = {
     'crate/#': near('me', ['break.glass', -16], ['gear', 2, 0.02]), 'crate/out/#': near('me', ['cloth.snap', -4]),
     // Ten men who go after a lantern. Seen from the car it is a joke, and it is heard as one: a few feet, and then nobody knows why he has stopped.
     'moths/up': near('lantern', ['lantern.shutter', 3], ...again(5, 0.35, ['mail.move', 14, 0.6]), ['shelf.creak', 0, 0.8]), 'moths/turn': near('lantern', ['mail.move', 14], ['plate.move', 11, 0.15], ['tell.grumbles', 1, 1.1]), 'moths/down': near('lantern', ['imp.metal', -3], ['cloth.snap', -9, 0.4], ['mail.move', 12, 0.6]), 'soap/told': line,
-    'light/dead': near('ahead', ['light.clunk', 2], ['film.engine.dies', -4, 0.05]), handcart: near('handcart', ['cart.roll', 2]),
+    'light/dead': near('ahead', ['light.clunk', 2], ['film.engine.dies', -4, 0.05]),
     'door/told': look, 'door/round': line, 'kitchen/open': t(['shutter', 0], ['sig.lamps.hum', -6, 0.3]), 'tray/up/*': t(...TRAY), 'tray/window/#': t(...TRAY), 'tray/cold/#': t(...TRAY), 'tray/wall/#': t(...TRAY), 'tray/his/#': t(...TRAY),
     'tray/slides/#': t(['drag.loop', -5, 0, URGENT], ['spoon', 10, 0.15, URGENT]), 'tray/spilt/#': t(['hit.clang', 3, 0, URGENT], ['splash.big', -10, 0.03], ['break.glass', -4, 0.05], ['spoon', 6, 0.4]), 'tray/down/*': t(...DOWN),
     'cooler/knock': near('cooler', ['knock', -4], ['knock', -4, 0.3], ['knock', -3, 0.6]), 'his/looks': still(1.2), 'his/word': line, 'boy/in': t(['shelf.creak', 0], ['foot.wood', 12, 0.5], ['foot.wood', 10, 0.75]), 'keys/have': t(['sig.keys.tries', -4]),

@@ -24,7 +24,7 @@ const WATER: Record<string, Record<string, Told>> = {
   ...TOWN,
   '05': {
     'turtles/up': told(undefined, ['splash.big', -16]), 'lesson/back': told(undefined, ['splash.big', -13]),
-    'hall/bell': told('lobby', ['sig.bell.hall', 0, 0, BIG]), 'heron/#': told('heron#', ['falcon.wing', 3], ['crow', -8, 0.3, 0, 0.7]), 'steps/beside': told('steps', ['foot.wet', 20]), 'steps/stop': told('ahead', ['foot.wet', 24], ['foot.wet', 18, 0.24]),
+    'hall/bell': told('lobby', ['sig.bell.hall', 0, 0, BIG]), 'heron/#': told({ 0: 'heron1', 1: 'heron2', 2: 'heron3' }, ['falcon.wing', 3], ['crow', -8, 0.3, 0, 0.7]), 'steps/beside': told('steps', ['foot.wet', 20]), 'steps/stop': told('ahead', ['foot.wet', 24], ['foot.wet', 18, 0.24]),
     'booth/dark': told('shutter', ['lantern.snuff', 2]), 'booth/light': told('shutter', ['lantern.shutter', -4]), 'booth/looks': told('shutter', ['shelf.creak', -5]), 'booth/knock': told('shutter', ['knock', 2]), 'booth/gives': told('shutter', ['cloth.snap', -7], ['shelf.creak', -9]), 'booth/bolts': told('shutter', ['gear', 8]),
     'cup/pours': told('cup', ['drop.gutter', 6], ['drop.gutter', 4, 0.2], ['drop.gutter', 5, 0.35], ['drop.gutter', 4, 0.8]), 'cup/gives': told('cup', ['splash.big', -16]), 'cup/shared': told('cup', ['spoon', 5]), 'cup/drinks': mute('he drinks'), 'cup/answers': told('cup', ['drop.well', 3, 0.5]),
     'flock/hush': told('flock', ['crow', -6]), 'flock/warns': told('flock', ['crow', 4], ['crow', 3, 0.3], ['falcon.wing', 5]), 'flock/up': told('flock', ['crow', 6], ['falcon.wing', 8], ['crow', 5, 0.35], ['falcon.wing', 7, 0.2]), 'flock/fed': told('flock', ['falcon.wing', 0]),
@@ -78,7 +78,7 @@ const WATER: Record<string, Record<string, Told>> = {
     'wave/front': told('behind', ['sig.wave.front', 5, 0, BIG]), 'wave/hits': told('behind', ['sig.wave.hits', 6, 0, BIG]), 'wave/takes': told('me', ['sig.wave.takes', 2, 0, HERE]), 'wave/after': mute('the river is heard as a river'),
     'mast/falls': told('ahead', ['sig.mast.falls', 6, 0, BIG]), 'bridge/struck': told('upperBridge', ['sig.bridge.struck', 6, 0, BIG]), 'bridge/breaks': told('below', ['sig.bridge.breaks', 6, 0, BIG | NOW]), 'hand/ramp': told('ahead', ['sig.hand.wrist', 6, 0, URGENT], ['hand.clasp', 4, 0.05]),
     'rope/bank': mute('a state for later missions'), 'storm/eases': mute('the rain is heard to thin'), 'moment/lookback': mute('a look back'), dam: mute('a state'),
-    'life/rope': told('life/rope', ['sig.rope.pull', 0]), 'life/saw': told('life/saw', ['shelf.creak', -4]), 'life/bucket': told('life/bucket', ['splash.big', -14]), 'life/boat': told('life/boat', ['drop.gutter', 0]), 'life/stuck/free': told('life/rope', ['sig.wedge.in', -10]), 'life/table/pour': told('ahead', ['splash.big', -16]),
+    'life/rope': told('life/rope', ['sig.rope.pull', 0]), 'life/saw': told('wedge0', ['shelf.creak', -4]), 'life/bucket': told('life/bucket', ['splash.big', -14]), 'life/boat': told('life/boat', ['drop.gutter', 0]), 'life/stuck/free': told('life/rope', ['sig.wedge.in', -10]), 'life/table/pour': told('ahead', ['splash.big', -16]),
     'life/table/over': told('ahead', ['shelf.fall', 0]), 'life/crushed/#': told('life/boat', ['pocket.bottle', 6]), 'life/ford/over#': told('life/shield', ['drop.shield', 4]), 'life/ford/lost': mute('he sits down'),
   },
   // On a car most of it comes through the roof, close and dull. Beside it goes past.
