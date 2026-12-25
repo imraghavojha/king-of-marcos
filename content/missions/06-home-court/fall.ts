@@ -100,7 +100,8 @@ export function wayOut(c: C): Vec3 {
   }
   const t = c.piece('board'), pose = poseOf(c, 'board');
   if (t < T.snaps && !upright(c).some((p) => aboard(pose, p))) return court(-1.5, WALK, LINE);
-  return toWorld(pose, [0, 1.95, 0]);
+  // Not into the middle while it still hangs high: there one stands right under the truss, and so does the lens.
+  return toWorld(pose, [0, 1.95, t < T.drops ? 1.6 : 0]);
 }
 /** From the floor of the hall to the bridge: aisle, top row, steps. */
 export function wayUp(c: C, west = false): Vec3 {
