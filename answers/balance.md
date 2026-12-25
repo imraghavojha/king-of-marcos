@@ -2,6 +2,8 @@
 
 Before: commit 0a474031. After: not ordered yet. Pack: releases cloud-inputs-1223-1917, -1224-0802, -1224-1021, -1224-1145, -1224-1715; city index.json 6c0f61d8. Machine: 4 processors, one count at a time, 3 lanes (default). Goals for downs in ten minutes: alone 1 to 2.5, with four 2 to 4.5 (mission 3 alone may stay at 0.8 to 1.5).
 
+Before, against the goals: inside are 01 with four (2.0) and 04 alone (1.1). Below are 01 alone (0.7), 02 alone (0.8), 03 alone (0.1, under 0.8 too), and with four 02 (0.4), 03 (0.1), 04 (0.1). Rows with 1, 2, 6, 7, 8 or 10 downs prove little: the true value can be far from the one shown.
+
 | mission | crew | games | downs in 10 min (downs): before | after | games finished: before | after | restarts: before | after | put at goal: before | after | minutes of a game (range): before | after | attacked, dangerous acts: before | after | health lost a minute, dangerous acts: before | after | longest quiet, where: before | after | act with most downs: before | after |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 01 | alone | 8 | 0.7 (6) |  | 8 of 8 |  | 0 |  | 1 |  | 10.9 (9:03 to 16:44) |  | 7% |  | 20 |  | 35 s, home 0:40 seed 5 |  | drive: 4 of 6, 1.6 in ten min |  |
@@ -10,6 +12,8 @@ Before: commit 0a474031. After: not ordered yet. Pack: releases cloud-inputs-122
 | 02 | four | 4 | 0.4 (7) |  | 4 of 4 |  | 0 |  | 2 |  | 12.2 (11:58 to 12:44) |  | 3% |  | 12 |  | 29 s, ines 2:00 seed 4 |  | out: 3 of 7, 1.1 in ten min |  |
 | 03 | alone | 8 | 0.1 (1) |  | 8 of 8 |  | 0 |  | 0 |  | 11.0 (9:31 to 12:19) |  | 12% |  | 25 |  | 28 s, ride 9:11 seed 1 |  | home: 1 of 1, 1.7 in ten min |  |
 | 03 | four | 4 | 0.1 (1) |  | 4 of 4 |  | 0 |  | 0 |  | 10.4 (9:42 to 10:43) |  | 4% |  | 13 |  | 29 s, home 9:06 seed 1 |  | lane: 1 of 1, 0.4 in ten min |  |
+| 04 | alone | 8 | 1.1 (10) |  | 8 of 8 |  | 2 |  | 0 |  | 11.8 (11:11 to 12:21) |  | 21% |  | 82 |  | 22 s, The road 9:22 seed 7 |  | The bowl: 10 of 10, 1.9 in ten min |  |
+| 04 | four | 4 | 0.1 (2) |  | 4 of 4 |  | 0 |  | 0 |  | 10.1 (8:55 to 11:25) |  | 22% |  | 41 |  | 42 s, The road 10:02 seed 4 |  | Out: 2 of 2, 1.8 in ten min |  |
 
 ## Seconds to look at
 
@@ -30,6 +34,8 @@ Before: commit 0a474031. After: not ordered yet. Pack: releases cloud-inputs-122
 - mission 02, four: act fare, seed 4, 8:21, got no further for two minutes and was put at the goal
 - mission 03, alone: longest quiet, act ride, seed 1, 9:11 (28 s with nothing)
 - mission 03, four: longest quiet, act home, seed 1, 9:06 (29 s with nothing)
+- mission 04, alone: longest quiet, act The road, seed 7, 9:22 (22 s with nothing)
+- mission 04, four: longest quiet, act The road, seed 4, 10:02 (42 s with nothing)
 
 ## How to read
 
@@ -91,8 +97,19 @@ Before: commit 0a474031. After: not ordered yet. Pack: releases cloud-inputs-122
 | 03 | four | wash |  | 0% | 0 | 0 |
 | 03 | four | hide |  | 0% | 0 | 0 |
 | 03 | four | home | yes | 1% | 2 | 0 |
+| 04 | alone | Below |  | 0% | 0 | 0 |
+| 04 | alone | The bowl | yes | 26% | 102 | 10 |
+| 04 | alone | The tower | yes | 0% | 3 | 0 |
+| 04 | alone | Out | yes | 5% | 4 | 0 |
+| 04 | alone | The road |  | 0% | 0 | 0 |
+| 04 | four | Below |  | 0% | 0 | 0 |
+| 04 | four | The bowl | yes | 27% | 50 | 0 |
+| 04 | four | The tower | yes | 1% | 6 | 0 |
+| 04 | four | Out | yes | 16% | 32 | 2 |
+| 04 | four | The road |  | 0% | 0 | 0 |
 
 ## Left out
 
-- No game left out or repeated.
+- No game left out or repeated. No crash.
+- Time: all eight counts took 32 minutes; mission 01 took longest (about 15 minutes), 03 and 04 about 5 minutes each.
 - When the restarts happened is not in the counter's files.

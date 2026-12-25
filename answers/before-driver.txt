@@ -11,3 +11,7 @@ end 03 crew 1 exit 1 02:24:16
 start 03 crew 4 02:24:16
 end 03 crew 4 exit 1 02:27:18
 start 04 crew 1 02:27:18
+end 04 crew 1 exit 0 02:28:54
+start 04 crew 4 02:28:54
+end 04 crew 4 exit 1 02:31:01
+ALLDONE
