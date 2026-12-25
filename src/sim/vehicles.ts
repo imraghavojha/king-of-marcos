@@ -351,7 +351,16 @@ function struck(g: Game, v: Car, dvx: number, dvz: number, turn: number, blow: n
   const dx = -Math.sin(v.yaw), dz = -Math.cos(v.yaw);
   // Its driver's own machine knows nothing of the other one, so it comes in over a few steps.
   if (hasTyres(v.kind)) shoved(v, dvx * dx + dvz * dz, dvz * dx - dvx * dz, Math.max(-3, Math.min(3, turn)));
-  else v.speed += dvx * dx + dvz * dz;
+  else {
+    v.speed = v.driveSpeed = v.speed + dvx * dx + dvz * dz;
+    v.slip = (v.slip ?? 0) + dvz * dx - dvx * dz;
+    v.yaw += Math.max(-0.12, Math.min(0.12, turn * 0.08));
+    // Whoever is hit next in this tick meets it as fast as it goes now.
+    v.velocity[0] += dvx; v.velocity[2] += dvz;
+    // A blow alone wrecks nobody's car.
+    if (blow > 4) v.health = Math.max(Math.min(v.health, 1), v.health - (blow - 4) * 0.85);
+    return;
+  }
   if (blow > 4) v.health = Math.max(0, v.health - blow * blow * 0.18);
 }
 
