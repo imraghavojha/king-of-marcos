@@ -1,0 +1,38 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+9.4 min in 64 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **11-last-mile** | **all** | **62** | 95 | 45 | 147 | 0 | 1, 9 min |
+| 11 | soldiers in another body | 22 | 27 | 0 | 0 | | |
+| 11 | horses jumps | 6 | 17 | 0 | 0 | | |
+| 11 | soldiers jumps | 5 | 14 | 0 | 0 | | |
+| 11 | soldiers above the floor | 5 | 6 | 5 | 5 | | |
+| 11 | cars in a wall, house or prop | 3 | 3 | 0 | 1 | | |
+| 11 | soldiers in a wall, house or prop | 3 | 4 | 0 | 0 | | |
+| 11 | soldiers appears in sight | 3 | 3 | 0 | 0 | | |
+| 11 | horses appears in sight | 3 | 3 | 0 | 0 | | |
+| 11 | horses in another body | 2 | 3 | 0 | 0 | | |
+| 11 | dogs in another body | 2 | 2 | 0 | 0 | | |
+| 11 | cars in another body | 2 | 2 | 0 | 0 | | |
+| 11 | soldiers vanishes in sight | 2 | 2 | 0 | 0 | | |
+| 11 | players jumps | 1 | 1 | 0 | 0 | | |
+| 11 | people of the stage appears in sight | 1 | 1 | 0 | 0 | | |
+| 11 | dogs appears in sight | 1 | 1 | 0 | 0 | | |
+| 11 | dogs vanishes in sight | 1 | 1 | 0 | 0 | | |
+| 11 | soldiers turns at once | 0 | 0 | 38 | 134 | | |
+| 11 | dogs turns at once | 0 | 0 | 2 | 6 | | |
+| 11 | horses in a wall, house or prop | 0 | 4 | 0 | 0 | | |
+| 11 | horses above the floor | 0 | 1 | 0 | 0 | | |
+| 11 | soldiers in the floor | 0 | 0 | 0 | 1 | | |
+
+### 11-last-mile
+1. **pack/manAtArms** in another body, act chase: 4 cases, 4 severe, 4 of them in sight, in 1 of 1 games. In car driven pickup, 0.58 m for 20.5 s, 2.1 m from a player at 1:33 (step 2792), alone, seed 2. At 390.2 -38.3 73.0; 120.2 -34.3 -167.4; -330.0 -19.6 -278.5; -392.0 -18.0 -300.8. Moved by `content/missions/11-last-mile/bed.ts:152 < content/missions/11-last-mile/index.ts:25 < content/missions/11-last-mile/index.ts:24`
+2. **rivals/manAtArms** in another body, act gold: 6 cases, 6 severe, 3 of them in sight, in 1 of 1 games. In car pickup, 0.54 m for 19.2 s, 0.2 m from a player at 9:13 (step 16602), alone, seed 2. At -1267.6 18.9 117.2; -1430.4 24.8 -93.5; -1504.2 26.5 -193.8; -1502.1 26.3 -173.3. Moved by `content/missions/11-last-mile/bed.ts:152 < content/missions/11-last-mile/index.ts:25 < content/missions/11-last-mile/index.ts:24`
+3. **pack/manAtArms** in another body, act ride: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. In car driven pickup, 0.58 m for 20.8 s, 1.1 m from a player at 8:26 (step 15190), alone, seed 2. At -1253.6 22.2 51.2; -1247.8 18.0 95.7.
+4. **rivals/manAtArms** in another body, act gold: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. In car driven pickup, 0.59 m for 4.1 s, 2.1 m from a player at 9:18 (step 16749), alone, seed 2. At -1485.8 25.1 -153.7.
+5. **pack/manAtArms** in another body, act run: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In car driven pickup, 0.58 m for 19.8 s, 2.2 m from a player at 3:57 (step 7112), alone, seed 2. At -530.6 -4.9 325.3; -527.9 -6.1 348.5. Moved by `src/sim/army.ts:1409 < src/sim/index.ts:445 < src/sim/lost.ts:200; src/sim/army.ts:1410 < src/sim/index.ts:445 < src/sim/lost.ts:200; content/missions/11-last-mile/bed.ts:152 < content/missions/11-last-mile/index.ts:25 < content/missions/11-last-mile/index.ts:24`
+6. **camp/watch/spearman** above the floor, act wagons: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. 0.3 m above it for 15.3 s, 27.6 m from a player at 6:48 (step 12249), alone, seed 2. At -1117.5 19.2 -1.7.
+7. **wall/crossbowman** above the floor, act wagons: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. 0.51 m above it for 23.8 s, 23.4 m from a player at 6:42 (step 12064), alone, seed 2. At -1117.3 19.8 1.9.
+8. **wall/spearman** in a wall, house or prop, act wagons: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In parked car 1046, 0.27 m for 20.6 s, 29.3 m from a player at 6:41 (step 12056), alone, seed 2. At -1124.7 19.8 14.3.
+9. **pack/manAtArms** in another body, act gold: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In car driven pickup, 0.61 m for 19.9 s, 2.2 m from a player at 8:56 (step 16090), alone, seed 2. At -1430.1 24.9 -97.0.
+10. **driven pickup** in another body, act gold: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In car pickup, 2.4 m for 5.3 s, 0.6 m from a player at 9:15 (step 16659), alone, seed 2. At -1488.3 25.0 -156.9; -1503.9 25.9 -185.8.
