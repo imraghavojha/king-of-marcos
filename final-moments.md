@@ -1,10 +1,14 @@
 # Big moments, the last count before the freeze, cloud/next, fb54fb29
 
-14 of 16 missions with all three seeds, 16, 11 has no big moment to play. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3). Compared with `next-moments.md` (53d2176c), same seeds, same seven players. Nothing was repaired.
+14 of 16 missions with all three seeds, 16 and 11 have no big moment to play. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3). Compared with `next-moments.md` (53d2176c), same seeds, same seven players. Nothing was repaired.
 
 A step passes if six of the seven players see it in two of three seeds. **yes \***: passes by that rule, but not by the one of the lab, where only the impatient one, "runs back", may be the seventh. "Not there": his game ended or went another way before the step began. Forgiven: in sight for half or less, but counted as seen by the lab, because he refused on purpose with a hand on the mouse, or because he saw another piece that began in the same second. **†**: passes only because of that. Change: how many more or fewer players see it, all three seeds together, of 21.
 
 ## In short
+- **No step fails.** 109 steps in 14 missions, all three seeds, all pass by your rule. 11 and 16 have no big moment, so the lab played nothing there: that is not a pass.
+- **The new camera costs nothing on the whole.** In the eight missions of the last table besides 08, a step was in sight for 92.6 % of its time on the average, and it is 92.6 % now (1309 looks of single players). Only 06 loses a little (83.2 to 81.4 %), 14, whose files have not changed since, gains (87.4 to 88.7 %).
+- **Six steps got worse, five by one player and one by two, and all still pass.** The one to look at is **06 `shuts`** (−2): "looks away" now has it in sight for exactly 50 % in seeds 1 and 2, and more than half is needed. It was 53 and 62 %. By the stricter rule of the lab it fails, and it did not before. Whether the camera or the changes to the mission did it these games do not say.
+- **The other five:** 03 `through` and 10 `falls` were just above the half and are now just below it (53 to 49, 54 to 49 %). 06 `runs`, 02 `falls` and 14 `quiet` are missed only by the impatient one, who may.
 - **08 is mended.** All 13 steps pass. The seven steps of `death`, six of which failed, are seen by 3 to 11 more players of 21 than before.
 - **13 `street` and `falls`** pass by your rule, but not by the stricter one of the lab. `street`: after the fall "goes down" misses it in seeds 2 and 3, clearly (29 and 23 % of 9.7 s). `falls`: "looks away" misses it in the same seeds with 45 and 47 % of 4.9 s, so it is short by a few tenths of a second.
 - **01, three steps with one weak seed:** in seed 3 two players each miss `slab` and `wing`, in seed 2 two miss `quiet`. In the other two seeds they pass.
