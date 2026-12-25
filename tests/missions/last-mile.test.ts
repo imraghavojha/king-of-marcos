@@ -645,3 +645,91 @@ test('whoever comes out of the garage half beaten gets his breath back before th
   g.tick();
   assert.ok(p.health >= 75, String(p.health));
 });
+test('on a street that climbs they stand ahead of you as well, and riders come up it behind you', () => {
+  const { g, truck } = owned(), t = track(roads.home), from = 300, a = g.s.army, v = a.view;
+  // Eighteen metres in a hundred, as on Lindsey Street. Whoever asks for the ground from below the ground does not find it.
+  const y = (x: number, z: number) => nearest(t, x, z) * 0.36;
+  g.world.groundHeight = (x: number, z: number, top = 1e9) => (y(x, z) <= top ? y(x, z) : -50);
+  for (let i = 0; i < v.count; i++) a.hp[i] = 0;
+  const old = new Set([...v.id.subarray(0, v.count)]);
+  g.s.counters['garage/back'] = 1;
+  g.s.counters.lid = 1;
+  g.s.counters['pack/next'] = 0;
+  for (const key of Object.keys(g.s.counters)) if (key.startsWith('ahead/')) delete g.s.counters[key];
+  for (let i = 0; i < 12; i++) {
+    [truck.position, truck.yaw, truck.speed] = [[t.x[from], y(t.x[from], t.z[from]), t.z[from]], Math.atan2(t.x[from] - t.x[from + 1], t.z[from] - t.z[from + 1]), 12];
+    g.tick();
+  }
+  const now = [...v.id.subarray(0, v.count)].map((id, i) => [id, i]).filter(([id]) => !old.has(id)).map(([, i]) => ({ who: a.groups[a.group[i]], at: nearest(t, v.x[i], v.z[i]) }));
+  assert.ok(now.some((m) => m.who === 'street' && m.at > from + 50), 'nobody ahead');
+  assert.ok(now.some((m) => m.who === 'pack' && m.at < from - 15), 'nobody behind');
+});
+test('whoever stands in the street on the way home and gets no farther is looked for, but not for ever', () => {
+  const { g } = owned(), p = g.s.players[0], t = track(roads.home), a = g.s.army, v = a.view;
+  exit(g, p);
+  for (const car of g.s.vehicles) car.position = [t.x[300] + 300, 0, t.z[300]];
+  g.s.counters.lifts = 6;
+  let came = 0, first = 0;
+  for (let k = 0; k < 90 * 30; k++) {
+    [p.position, p.health] = [[t.x[300], 0, t.z[300]], 100];
+    for (let i = 0; i < v.count; i++) if (a.groups[a.group[i]] === 'street') a.hp[i] = 0;
+    const { events } = g.tick();
+    if (!heard(events, 'riders/horn')) continue;
+    came++;
+    first ||= k / 30;
+    const mine = [...Array(v.count).keys()].filter((i) => a.hp[i] > 0 && a.groups[a.group[i]] === 'pack');
+    assert.equal(mine.length, 1, 'alone it is one');
+    assert.equal(v.pose[mine[0]], 0, 'and he takes part at once');
+    // He is shot, and it is quiet again.
+    for (const i of mine) a.hp[i] = 0;
+  }
+  assert.ok(first > 5 && first < 15, `the first after ${first.toFixed(0)} s`);
+  assert.equal(came, 3);
+});
+test('while somebody drives, the goal stays on her until she sits in the car, also when she already runs after it', () => {
+  const { g, truck } = owned(), t = track(roads.home), n = 300;
+  g.s.counters.lid = 1;
+  g.s.counters['garage/back'] = 1;
+  g.s.counters.her = 3;
+  g.s.counters['her/safe'] = 1e9;
+  put(g, truck, 'home', n, 0, 8);
+  g.runtime.act({ person: 'ybarra', kind: 'neighbour', at: [t.x[n - 10], 0, t.z[n - 10]] });
+  g.runtime.act({ person: 'ybarra', mode: 'follow', player: 0 });
+  run(g, 0.2);
+  assert.equal(g.s.people.find((h) => h.id === 'ybarra')!.mode, 'follow');
+  const to = g.s.objective!.target!, she = g.s.people.find((h) => h.id === 'ybarra')!.position;
+  assert.ok(Math.hypot(to[0] - she[0], to[2] - she[2]) < 6, `the goal is ${Math.hypot(to[0] - she[0], to[2] - she[2]).toFixed(0)} m from her`);
+});
+test('back to the street the goal does not lead through a garden wall', () => {
+  const t = track(roads.home), n = 300, dx = t.x[n + 1] - t.x[n], dz = t.z[n + 1] - t.z[n], d = Math.hypot(dx, dz), yaw = Math.atan2(-dz, dx);
+  // Six metres beside the middle of the street, ten metres long, and he stands behind it.
+  const at = (side: number, fore = 0): Vec3 => [t.x[n] - (dz / d) * side + (dx / d) * fore, 0, t.z[n] + (dx / d) * side + (dz / d) * fore], [x, , z] = at(6);
+  const wood: typeof structures = [{ ...structures[0], id: WALL + 90, min: [x - 9, -1, z - 9], max: [x + 9, 3, z + 9], panels: [{ ...structures[0].panels[0], center: [x, 1, z], half: [5, 1, 0.1], yaw }] }];
+  const g = start('run', true, wood), p = g.s.players[0];
+  run(g, 0.2);
+  exit(g, p);
+  g.s.counters['garage/back'] = 1;
+  p.position = at(9);
+  const to = lane(g.runtime as never, [t.x[n + 200], 0, t.z[n + 200]]);
+  assert.ok(nearest(t, to[0], to[2]) < n + 30, 'it leads back to the street first');
+  for (let u = 0; u <= 1; u += 0.02) {
+    const q = [p.position[0] + (to[0] - p.position[0]) * u, 0, p.position[2] + (to[2] - p.position[2]) * u];
+    assert.ok(!g.world.blocked(q[0], 0.5, q[2], 0.4, 0.8), `blocked after ${(u * 100).toFixed(0)} % of the way`);
+  }
+});
+test('four people break more cars than one, so more of them are left at the corner', () => {
+  for (const [crew, comes] of [[1, false], [4, true]] as const) {
+    const mission = { ...mile, structures: [], acts: mile.acts!.map((a) => ({ ...a, pressure: undefined })) };
+    const g = new Game({ seed: 5, mission: mission.id, players: ['raghav', 'aadin', 'mohit', 'dhruv'].slice(0, crew).map((character, id) => ({ id, name: '', character })) } as never, { mission, capacity: 600 }), t = track(roads.home);
+    g.s.next = 'run';
+    g.tick();
+    for (const v of g.s.vehicles) v.health = 0;
+    g.s.counters.lifts = 6;
+    let horn = false;
+    for (let k = 0; k < 6 * 30; k++) {
+      for (const p of g.s.players) [p.vehicle, p.position, p.health] = [null, [t.x[300] + p.id, 0, t.z[300]], 100];
+      horn ||= heard(g.tick().events, 'lift/horn');
+    }
+    assert.equal(horn, comes, `${crew} of them`);
+  }
+});

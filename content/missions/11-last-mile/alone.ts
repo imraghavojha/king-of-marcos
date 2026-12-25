@@ -31,7 +31,7 @@ export function mercy(c: C) {
   if (c.players.length > 1) return;
   const p = c.players[0];
   if (!(p.health > 0) || p.stance === 'downed') return;
-  // On foot he is not a chase any more. Those who are there stay, and nobody new is sent.
+  // On foot he is not a chase any more. Those who are there stay, and nobody new is sent. (On the way home one rider, when it stays quiet: `halted` in riders.ts.)
   counters.walks = p.vehicle === null ? (counters.walks ?? 0) + 1 : 0;
   const walks = counters.walks >= WALKS * 30;
   if (walks && g.s.director.enabled) (counters['walks/quiet'] = 1), c.act({ director: false });

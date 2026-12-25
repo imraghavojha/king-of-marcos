@@ -38,6 +38,13 @@ export function spotOn(c: C, t: Track, at: number, side: number, y: number): { a
   if (Math.abs(h - y) > 3 || W.blocked(x, h + 0.3, z, 0.4, 1.8)) return;
   return { at: [x, h, z], yaw: Math.atan2(-dx, -dz) };
 }
+/** The height of a street at one of its points, followed from another one whose height is known. A street here climbs eighteen
+ *  metres in two hundred: whoever asks for the height far ahead with the height he has here finds no ground there. */
+export function climb(c: C, t: Track, from: number, to: number, y: number) {
+  const W = host(c).world, end = Math.max(0, Math.min(t.x.length - 1, Math.round(to)));
+  for (let i = from; i !== end; i += Math.sign(end - i)) y = W.groundHeight(t.x[i], t.z[i], y + 1.6);
+  return W.groundHeight(t.x[end], t.z[end], y + 1.6);
+}
 
 const ride = { comes: 1, beside: 2, stands: 3 } as const;
 /** What he is after: a place on your bed, or the person on it. */
@@ -49,7 +56,7 @@ export function pack(c: C, car: Car, count: number, aim: Aim = 'bed') {
   if (s.off > 12) return false;
   let sent = 0;
   for (let k = 0; k < count; k++) {
-    const side = k % 2 ? -3.4 : 3.4, at = s.at - s.way * (23 + 3 * k), p = spotOn(c, t, at, side, car.position[1]);
+    const side = k % 2 ? -3.4 : 3.4, at = s.at - s.way * (23 + 3 * k), p = spotOn(c, t, at, side, climb(c, t, s.at, at, car.position[1]));
     if (!p) continue;
     const first = g.s.army.view.count;
     c.act({ spawn: { unit: 'cavalry', at: p.at, group: 'pack', pose: 'guard', yaw: p.yaw, fixed: true } });
@@ -201,5 +208,29 @@ export function hunted(c: C, every: number, count: number, most = 4, aims: Aim[]
   const sent = pack(c, cars[(c.tick >> 5) % cars.length], men, aim);
   if (sent) (counters['pack/n'] = n + 1), (counters[act] = (counters[act] ?? 0) + 1);
   counters['pack/next'] = c.tick + (sent ? every * (many ? 15 : 30) : 60);
+}
+/** Seconds in which nobody drives and nobody is near, until somebody looks for you. And how often that happens in one part. */
+const HALT = 8, LOOKS = 3;
+/** You stand, she lies on the road, the car is a hundred metres back. A turn needs a car that drives, so nothing at all came then.
+ *  Now one of the same riders comes up the street from behind and rides at you. With friends two. */
+export function halted(c: C) {
+  const { counters } = c, g = host(c), a = g.s.army, v = a.view, up = c.players.filter((p) => p.health > 0 && p.stance !== 'downed');
+  const near = () => { for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !a.calm[i] && up.some((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < 40)) return true; return false; };
+  if (!up.length || driven(c).some((o) => Math.abs(o.speed) > 6) || riding(c) || near()) { counters.halt = c.tick; return; }
+  if (c.tick - (counters.halt ??= c.tick) < HALT * 30 || (counters.looks ?? 0) >= LOOKS || !may(c, 1)) return;
+  counters.halt = c.tick;
+  const p = up[0], t = track(roads.home), n = nearest(t, p.position[0], p.position[2]);
+  if (Math.hypot(t.x[n] - p.position[0], t.z[n] - p.position[2]) > 30) return;
+  const y = climb(c, t, n, n, p.position[1]);
+  let sent = 0;
+  for (let k = 0; k < Math.min(2, c.players.length); k++) {
+    const at = n - 22 - 3 * k, q = [2.4, -2.4, 0].map((side) => spotOn(c, t, at, k % 2 ? -side : side, climb(c, t, n, at, y))).find((o) => o);
+    if (!q) continue;
+    c.act({ spawn: { unit: 'cavalry', at: q.at, group: 'pack', yaw: q.yaw, fixed: true } });
+    sent++;
+  }
+  if (!sent) return;
+  counters.looks = (counters.looks ?? 0) + 1;
+  c.act({ signal: 'riders/horn' });
 }
 export { point };
