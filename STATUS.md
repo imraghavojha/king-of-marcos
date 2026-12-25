@@ -1,6 +1,6 @@
 state: working
-step: **the table of all sixteen missions stands for e1cccb2a, the first players' build with the new walk: docs/BALANCE.md.** Now playing: variety, control, warning and company, four big moments again, then the balance in bulk on the same build
-**MISSING IN BUILD e1cccb2a, please take:** `tests/run.mjs` with `tests/order.mjs` (without it a test that hangs goes on for ever and holds a core), five tests that follow today's game, `tests/stage/stage.test.ts` without the eleven dead ones, `docs/BALANCE.md`, and in `tests/needs` the new `lookout`, `gatemen`, `campaign` and above all **`arrow-motel` (mission 2: the marker springs to and fro ten times a second on the way to the motel, every player sees it)**, **`bus` (mission 8 cannot end when the bus stands off the bank)** and **`person`: without it the lab of today's build reports big moments as missed that everybody sees**: the exact list is under "Take over".
+step: the table of all sixteen missions stands for the first players' build (e1cccb2a). **It is being played again on the second, 993f1e0f**, with variety, control, warning and company; then the balance in bulk on that one
+**MISSING IN BUILD 993f1e0f, please take:** `tests/run.mjs` with `tests/order.mjs` (without it a test that hangs goes on for ever and holds a core), `tests/stage/stage.test.ts` without the eleven dead ones, `docs/BALANCE.md`, and in `tests/needs` **`bus` (mission 8 cannot end when the bus stands off the bank)**, `campaign`, `row` and `speed`: the exact list is under "Take over".
 ## The downs with the old walk
 Commit e0ef4115, `LAB_GAIT=1`, one call of `zz-acts.ts play` for each game, seeds 1 and 2, clean checkout with `setup.sh --no-check`. The switch was checked first, through the same `level.ts` the games load: a sprint of 7.65 m/s with it, 6.00 without. The lines as they came are in `acts-old-walk.jsonl`. Downs are per player in ten minutes: the mean of both seeds in bold, then seed 1 / seed 2. Two seeds are few: where they differ by one down or more, so does the truth.
 
@@ -17,31 +17,24 @@ Commit e0ef4115, `LAB_GAIT=1`, one call of `zz-acts.ts play` for each game, seed
 
 The last two columns are seed 1 and 2 alone, then seed 1 and 2 with four. "Helped on": after two minutes without getting nearer the lab puts the players at the goal.
 ## Take over
-Merged with `build` e1cccb2a. New or changed against it, and nothing else:
+Merged with `build` 993f1e0f. New or changed against it, and nothing else:
 - `tests/run.mjs`, `tests/order.mjs`; `tests/reverse.mjs` goes. A test that does not finish is ended with everything it has started
 - `tests/sim/crew.test.ts`: a warning need not wait for the 90 ticks
-- `tests/missions/fire-12.test.ts`, `home-court.test.ts`, `water.test.ts`, `tower.ts`, `src/client/characters/motion/motion.test.ts`: each follows something that was changed on purpose, no value was made softer
-- `tools/lab/balance-road.ts`: a driver who does not turn round for an arrow that jumps
-- `tests/needs/`: `person`, `arrow-motel`, `bus`, `campaign`, `gatemen`, `lookout` new, `signals`, `row` and `speed` made again; `arrow-11`, `arrow-12`, `arrow-tool`, `bench`, `speaker` deleted
+- `tests/missions/home-court.test.ts`: the film's dress gets a real group. `src/client/characters/motion/motion.test.ts`: a line that only imports types is no import
 - `tests/stage/stage.test.ts`: the eleven skipped ones, see below
-- `acts-old-walk.jsonl`
-- `tools/lab/balance-table.ts` (new), `docs/BALANCE.md` (being filled for e1cccb2a, whole for b62c332c)
+- `tools/lab/balance-road.ts`: a driver who does not turn round for an arrow that jumps. `tools/lab/balance-table.ts` new, `balance-tell.ts` one word
+- `docs/BALANCE.md`, `acts-old-walk.jsonl`
+- `tests/needs/`: `bus` and `campaign` new, `row` and `speed` made again. All others that lay there loose go: `arrow-11`, `arrow-12`, `arrow-tool`, `bench`, `speaker`, `cloth`, `signals`
 ## Patches
-Every one applies to e1cccb2a with `git apply tests/needs/<name>.patch`. All were tried without and with it on b62c332c, except where it says so. On e1cccb2a: `row`, `campaign`, `signals`, `lookout` and `person` fail without theirs and pass with it, `all.test` passes 32 of 32 with all of them together.
+Every one applies to 993f1e0f with `git apply tests/needs/<name>.patch`.
 | patch | for | what it mends | shown by |
 |---|---|---|---|
-| **`person`** | `tools/lab/person.ts` | **The measuring tool itself.** Since today the lab's person takes the mouse back when he has moved backwards for 25 ticks, also while he hangs from a hook or slides. So the lab says that the big moment is missed by whoever plays along. 14 without it: `out` 22 %, `round` 20 %, `street` 21 % in sight, three seeds of three; with it 83 to 100 %. Nothing is wrong with mission 14 | `fire-12.test.ts`, "killed the blind man", fails on e1cccb2a without it and passes with it |
-| **`arrow-motel`** | `content/missions/02-toll-road/index.ts` | **The marker springs to and fro, up to ten times a second**, between two goals 90 m apart, for everybody who comes out from under the new bridge on the way to the motel. A pair stayed there for four minutes. Whoever is out once is not called back any more | brings its test: the arrow turns round 210 times in 40 s without it, once at most with it |
-| **`bus`** | `content/missions/08-command-performance/show.ts` | **The mission cannot end** when the bus stands off the bank: three are aboard, the last finds no way nearer than 10.1 m, 8.5 are asked, and goes round the pond for ever, while the marker shows only the bus. Now the distance grows each time he had to be helped | the lab's own game (pacifist, seed 1) played again from its recording: without it six minutes and no end, with it over within half a minute. No test of its own: I could not set the same place up by hand. `command.test.ts` passes 37 of 37 with it |
-| `lookout` | `content/missions/13-bus-loop/life.ts` | The arrows on the queue come every 17 s now, but the lookout still counts to 48 from the fourth on: the fifth flight comes **without a warning**, and after the last he warns of nothing | `life-13`: 28 of 29, with it 29 |
-| `gatemen` | `content/missions/14-office-hours/index.ts`, `places.ts` | The men at the gate stand 22 m outside the region of their act | `all.test`, mission 14 fails, with it passes |
+| **`bus`** | `content/missions/08-command-performance/show.ts` | **The mission cannot end** when the bus stands off the bank: three are aboard, the last finds no way nearer than 10.1 m, 8.5 are asked, and goes round the pond for ever, while the marker shows only the bus. Now the distance grows each time he had to be helped | the lab's own game (pacifist, seed 1, on e1cccb2a) played again from its recording: without it six minutes and no end, with it over within half a minute. No test of its own: I could not set the same place up by hand. `command.test.ts` passes 37 of 37 with it |
 | `campaign` | `content/missions/campaign.ts` | The stadium is never freed: mission 4 no longer sends `stadium/encore`. `road/end` takes its place | `c-game`: 1 of 2, with it 2 |
 | `row` | `src/sim/groups/ground.ts` | Who was in panic when his group formed stands nowhere (NaN) once the others of his row have fallen | brings its test, which fails without it |
-| `signals` | `content/missions/SIGNALS.md` | The lines that are missing, now with `lantern` (3), `mason/hangs` and `mason/up` (9) | `c-signals`: 9 of 16, with it 16 |
-| `cloth` | `content/missions/09-top-down/cloth.ts` | The second hanging cloth does not get its stones: `cloth/0` to `2` are also the counters of the players | read in the code, no test of its own yet |
-| `speed` | `src/shared/course.ts`, `height.ts` | Same results, less computing for every man and step | measured earlier, not again today |
+| `speed` | `src/shared/course.ts`, `height.ts` | Same results, less computing for every man and step | `course.test.ts` passes 30 of 30 with it; the gain was measured earlier, not again today |
 
-Dropped, one line each: `gestures`, the engine calls `gestures()` itself since b6dfec0d. `gantry`, the gantry in 8 was rebuilt and 37 of 37 pass without it. `bench`, the one lamp of the new bench is there once. `arrow-tool`, `speaker`, `arrow-11`, `arrow-12`: taken over or solved better. The folders `arrow/`, `net/` and `speed/` belong to others and were not touched.
+No longer needed, mended by their authors in 993f1e0f: `arrow-motel` (the marker that sprang in 2), `person` (the lab's player who looked away), `lookout` (13), `gatemen` (14), `cloth` (9), `signals`. Dropped before that: `gestures`, `gantry`, `bench`, `arrow-tool`, `speaker`, `arrow-11`, `arrow-12`. The folders `arrow/`, `net/` and `speed/` belong to others and were not touched.
 ## From the coordinator's list
 - `stage.test.ts:70` and `:180` pass on b62c332c, so do `acts`, `fifth` and `mission-tools` in `tests/sim`: nothing to mend any more
 - The eleven skipped tests in `stage.test.ts`: no mission is a chain any more, so they could never run again. One was moved to today's mission 6 (whoever is carried hangs from the one who carries). Ten are gone with the scenes they stood in: roll call, keys, the old thermos, the glass boat, the bell rope, the two old sets, the latch of mission 11. Two of the ten were the same test twice
