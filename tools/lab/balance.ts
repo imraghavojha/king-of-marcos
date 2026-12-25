@@ -43,7 +43,7 @@ export interface Part {
 }
 export interface Played { job: Job; parts: Part[]; /** Mean intensity in every half minute of the whole game. */ line: number[]; finished: boolean; seconds: number; used: Record<string, number>; /** Knows which of the things on the ground was taken. Older games only guessed it. */ took?: true; broken: { rule: string; act: string; what: string }[]; cost: number; crash?: string; /** The lab gave up because it took too long to work out. That says nothing about the mission, and no table counts it. */ cut?: true }
 
-const MISBEHAVE = 5400, STUCK = 7200, LOST = 5, ACT = 21_600, GAME = 63_000, COMPUTING = 900;
+const MISBEHAVE = 5400, STUCK = 7200, LOST = 5, ACT = 21_600, GAME = 63_000, COMPUTING = 2400;
 /** Minutes. A game gives up after COMPUTING seconds by itself, but it only looks at the clock between two steps. */
 const HANGS = 60;
 export const CELL = 4, STOREY = 3;
