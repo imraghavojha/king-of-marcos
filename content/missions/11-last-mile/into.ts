@@ -91,6 +91,8 @@ export function back(c: C) {
   c.act({ piece: 'bed', do: 'remove' });
   if (!car) return;
   delete car.held;
+  // Tyres and springs begin anew where it stands now, not where the course took hold of it.
+  delete car.chassis;
   [car.tag, car.position, car.velocity, car.yaw, car.speed, car.steer, car.health, car.occupants] = ['truck', [...p] as Vec3, [0, 0, 0], Math.atan2(r[6], r[8]), 0, 0, handling.pickup.hp, []];
   car.rotation = [0, Math.sin(car.yaw / 2), 0, Math.cos(car.yaw / 2)];
   // Whoever begins in the car park has skipped the theft, and with it the key.
