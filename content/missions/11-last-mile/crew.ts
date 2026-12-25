@@ -7,7 +7,7 @@ import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { may } from './alone.ts';
 import { aboard, board, driven, forget, loose, ours, own, point, room, thrown, type Car } from './bed.ts';
-import { CREW, HALVES, roads, TRUCK, type RoadId } from './places.ts';
+import { CREW, HALVES, homeward, roads, TRUCK, type RoadId } from './places.ts';
 import { spotOn } from './riders.ts';
 import { IN, real, TOUGH } from './into.ts';
 import { nearest, steer, THIEF, track } from './wheel.ts';
@@ -207,7 +207,7 @@ export function together(c: C, all: boolean) {
   if (all) {
     // On the wheels and in the lane, not where it stood against a wall.
     let best: { at: Vec3; yaw: number } | undefined, near = 60;
-    for (const id of ['river', 'hill', 'south', 'out'] as RoadId[]) {
+    for (const id of homeward(c)) {
       const t = track(roads[id]), n = nearest(t, car.position[0], car.position[2]), p = spotOn(c, t, n, 0, car.position[1]), d = p ? Math.hypot(p.at[0] - car.position[0], p.at[2] - car.position[2]) : 99;
       if (p && d < near) [near, best] = [d, p];
     }

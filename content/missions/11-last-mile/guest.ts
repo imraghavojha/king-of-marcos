@@ -4,7 +4,7 @@ import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { withinVehicle } from '../../../src/shared/vehicle.ts';
 import { aboard, driven, forget, loose, own, saddle, ours, point, type Car } from './bed.ts';
-import { areas, HALVES, OUT, roads } from './places.ts';
+import { areas, HALVES, homeward, OUT, roads } from './places.ts';
 import { truck } from './crew.ts';
 import { spotOn, street } from './riders.ts';
 import { nearest, track } from './wheel.ts';
@@ -103,7 +103,7 @@ export function takes(c: C) {
 }
 /** The way home from anywhere: the street that is nearest, always towards the west. */
 function here(c: C, at: Vec3) {
-  const all = (['river', 'hill', 'south', 'out'] as const).map((id) => {
+  const all = homeward(c).map((id) => {
     const t = track(roads[id]), n = nearest(t, at[0], at[2]);
     return { id, t, at: n, off: Math.hypot(t.x[n] - at[0], t.z[n] - at[2]) };
   });
@@ -216,7 +216,7 @@ export function lane(c: C, to: Vec3, end: 'west' | 'thief' | 'any' = 'west'): Ve
   // On this side of the wall, or back through it to somebody who is still on the other.
   const over = (to[0] - areas.wall.center[0]) * OUT[0] + (to[2] - areas.wall.center[2]) * OUT[1] > 0;
   if (past && !over && Math.hypot(p.position[0] - areas.wall.center[0], p.position[2] - areas.wall.center[2]) < 40) return [...areas.before.center];
-  for (const id of end === 'thief' ? (['river'] as const) : past ? (['out'] as const) : (['river', 'hill', 'south'] as const)) {
+  for (const id of end === 'thief' ? (['river'] as const) : past ? (['out'] as const) : homeward(c).filter((r) => r !== 'out')) {
     const t = track(roads[id]), n = nearest(t, p.position[0], p.position[2]), off = Math.hypot(t.x[n] - p.position[0], t.z[n] - p.position[2]), aim = nearest(t, to[0], to[2]), way = aim < n - 6 ? -1 : 1, at = Math.max(0, Math.min(t.x.length - 1, n + way * (off > 25 ? 4 : LEAD)));
     if (!best || off < best.off - 1) best = { x: t.x[at], z: t.z[at], off };
   }

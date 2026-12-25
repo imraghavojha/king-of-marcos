@@ -168,7 +168,9 @@ const storey = (n: number): BigStep => ({
 });
 /** The step to the next ramp, from the storey that is falling. */
 const next = (n: number) => after('crest' + n, 'foot' + (n + 1), -ROUND - NEXT[n]);
-const LEAPS = 0.6, DOWN = 0.2;
+/** The corner of the house, where it stands and where it is missing afterwards. Not on the piece: that takes it down behind the wall in front of it. */
+const CORNER = place(56, -10, 23, [9, 7.5, 9]);
+const LEAPS = 0.6, DOWN = 1.2;
 export const big: Big = {
   place: 'garage',
   late: STAND,
@@ -181,9 +183,9 @@ export const big: Big = {
     { id: 'light', after: next(1), matters: { ...place(36, 0, Y3 + 1.5, [4, 2, 4]), pull: 0.8 }, stand: STAND },
     // The finish. They are on what matters, and it flies. What it has shaken loose is the look back.
     { id: 'leap', after: after('foot2', 'crest2', NEXT[1] + LEAPS), matters: { on: 'truck', at: [0, 1.3, -0.3], half: [1.1, 1.3, 2.7], pull: 0.9, wider: 9, back: 1.2 }, actions: [{ signal: 'garage/leap' }, start('corner', after('crest2', 'lands', 2.2 - LEAPS))], stand: STAND, men: 'busy' },
-    { id: 'falls', after: after('crest2', 'lands', DOWN - LEAPS), matters: { on: 'corner', at: [-0.6, 7, -11], half: [9.8, 5.6, 10.9], pull: 1, wider: 0, back: 0.4 }, stand: STAND, men: 'busy' },
-    // The gap where they stood a moment ago, and the storeys behind it, open. In the world: the corner itself lies under its own dust by then.
-    { id: 'look', after: 5.8, matters: { ...place(56, -10, 23, [9, 7.5, 9]), pull: 1, wider: 0, back: 0.4 }, actions: [{ signal: 'garage/over' }], stand: STAND, men: 'busy', lasts: 6.5 },
+    { id: 'falls', after: after('crest2', 'lands', DOWN - LEAPS), matters: { ...CORNER, pull: 1, wider: 0, back: 0.4 }, stand: STAND, men: 'busy' },
+    // The gap where they stood a moment ago, and the storeys behind it, open.
+    { id: 'look', after: 7, matters: { ...CORNER, pull: 1, wider: 0, back: 0.4 }, actions: [{ signal: 'garage/over' }], stand: STAND, men: 'busy', lasts: 6.5 },
   ],
 };
 

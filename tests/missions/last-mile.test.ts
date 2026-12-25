@@ -7,7 +7,7 @@ import { withinVehicle } from '../../src/shared/vehicle.ts';
 import { Button, type InputFrame, type SimEvent } from '../../src/shared/types.ts';
 import mile from '../../content/missions/11-last-mile/index.ts';
 import { areas, HALVES, roads, structures, WAGONS, wagon, WALL } from '../../content/missions/11-last-mile/places.ts';
-import { nearest, steer, track } from '../../content/missions/11-last-mile/wheel.ts';
+import { nearest, steer, THIEF, track } from '../../content/missions/11-last-mile/wheel.ts';
 import { takes } from '../../content/missions/11-last-mile/guest.ts';
 import { past } from '../../content/missions/11-last-mile/wall.ts';
 
@@ -82,14 +82,20 @@ function chase() {
   g.s.counters.stolen = g.s.time - 10 * 30;
   return { g, truck, car };
 }
-test('whoever steps out of a moving car beside theirs is at their wheel, and the thief is not', () => {
+test('whoever steps out of a moving car beside theirs rides along with them, and the thief keeps the wheel', () => {
   const { g, truck } = chase();
   run(g, 0.1, () => ({ moveY: 1 }));
   let pressed = false;
   const events = run(g, 0.4, () => { const buttons = pressed ? 0 : Button.use; pressed = true; return { moveY: 1, buttons }; });
   assert.ok(heard(events, 'leap'));
   assert.equal(g.s.players[0].vehicle, truck.id);
-  assert.equal(aboard(g, truck), 2);
+  // On it, not at its wheel: that comes after the garage. All three of them are still there.
+  assert.deepEqual(truck.occupants, [THIEF, 0]);
+  assert.equal(aboard(g, truck), 3);
+  run(g, 3);
+  assert.equal(g.s.players[0].vehicle, truck.id);
+  assert.ok(truck.occupants[0] === THIEF && truck.speed > 4, 'he drives on, with you on it');
+  assert.equal(g.mission.acts![g.s.step].id, 'chase');
 });
 test('they have four barrels, and one flies to where you were', () => {
   for (const dodge of [false, true]) {
@@ -327,7 +333,8 @@ test('nobody takes the truck back in the second in which it is stolen', () => {
   run(g, 3);
   sit(g, truck);
   run(g, 0.3);
-  assert.equal(g.mission.acts![g.s.step].id, 'run', 'later it counts');
+  assert.equal(p.vehicle, truck.id, 'later it counts');
+  assert.ok(truck.occupants[0] === THIEF && g.mission.acts![g.s.step].id === 'chase', 'as a passenger, as far as the garage');
 });
 test('she never gets out into a wreck', () => {
   const { g, truck } = owned();
