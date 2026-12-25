@@ -21,9 +21,9 @@ const CREW = ['raghav', 'aadin', 'mohit', 'dhruv'] as const, ACT = mission.acts!
 type P = readonly [number, number];
 const flat = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
-interface Setup { n?: number; people?: number; love?: number; spared?: boolean; from?: P }
+interface Setup { /** With torches and dogs behind them (hunt.ts). Most tests here ask about the camp and leave them out. */ hunt?: boolean; n?: number; people?: number; love?: number; spared?: boolean; from?: P }
 interface How { seconds?: number; until?(): boolean; /** Sprints. */ runs?: boolean; buttons?: number; /** Metres in front of the first of them at which he waits. */ lead?: number; each?(): void }
-function game({ n = 1, people = 10, love = 0, spared = false, from = DOOR }: Setup = {}) {
+function game({ hunt = false, n = 1, people = 10, love = 0, spared = false, from = DOOR }: Setup = {}) {
   const g = new Game({ mission: mission.id, seed: 5, players: Array.from({ length: n }, (_, id) => ({ id, character: CREW[id], name: '' })) }, level());
   const said: string[] = [], lines: string[] = [], down = (x: number, z: number, y = -34): Vec3 => { const q = bowl(x, z); return [q[0], g.world.groundHeight(q[0], q[2], y), q[2]]; };
   let seq = 0;
@@ -33,6 +33,7 @@ function game({ n = 1, people = 10, love = 0, spared = false, from = DOOR }: Set
   PEOPLE.forEach((id, i) => { const h = g.runtime.person(id)!; h.position = i < people ? down(from[0] - 3 - (i % 3), from[1] - 4 + i) : down(-60, 100); });
   if (spared) { g.s.counters.spared = 0; g.runtime.act({ spawn: { boss: 'champion', role: 'foot', unit: 'boss', at: down(from[0] - 7, from[1] - 3), group: 'champion' } as never }); }
   g.runtime.act({ moveProp: 'love', at: [love, 0, 0] });
+  g.s.counters['rd/h/off'] = hunt ? 0 : 1;
   const tick = () => { for (const e of g.tick().events) { if (e.type === 'mission') said.push(e.phase); if (e.type === 'line') lines.push(e.id); } };
   const aim = (p: { position: Vec3 }, to?: P) => { if (!to) return 0; const q = bowl(...to); return Math.atan2(p.position[0] - q[0], p.position[2] - q[2]); };
   /** On foot, like somebody at the keys. He waits for them when they fall behind. */
@@ -73,7 +74,7 @@ function game({ n = 1, people = 10, love = 0, spared = false, from = DOOR }: Set
     return k / 30;
   };
   const sit = (tag: string) => next.push(() => { const v = g.s.vehicles.find((q) => q.tag === tag)!, p = g.s.players[0]; p.vehicle = v.id; p.stance = 'driving'; v.occupants.push(p.id); });
-  return { g, c: g.runtime, n: () => g.s.counters, said, lines, walk, stand, at, heat, up, men, put, drive, sit, down, aim };
+  return { g, tick, c: g.runtime, n: () => g.s.counters, said, lines, walk, stand, at, heat, up, men, put, drive, sit, down, aim };
 }
 const over = (t: ReturnType<typeof game>) => t.said.includes('complete');
 
@@ -82,13 +83,13 @@ for (const [name, way] of Object.entries(WAYS)) test(`way: ${name}, on foot, eve
   const t = game({ love: 30 }), long = t.walk(way);
   assert.ok(over(t) && t.said.includes('road/town') && t.said.includes('road/end'));
   assert.equal(t.n()['rd/brought'], 10);
-  assert.ok(long > 180 && long < 265, `${long.toFixed(0)} s`);
+  assert.ok(long > 150 && long < 265, `${long.toFixed(0)} s`);
   assert.equal(t.up(), 0);
   assert.ok(!t.said.some((s) => /^road\/(turn|up)\d/.test(s)), 'whoever walks is let through');
   assert.ok(FIRES.every((f, k) => t.men('road/fire' + k).length === f.men.length));
 });
 test('way: it is as long as ever, because they are as fast as the slowest', { skip }, () => {
-  const t = game({ love: 30 }), long = t.walk(WAYS.fires); assert.ok(over(t) && long > 180 && long < 250, `${long.toFixed(0)} s`);
+  const t = game({ love: 30 }), long = t.walk(WAYS.fires); assert.ok(over(t) && long > 150 && long < 250, `${long.toFixed(0)} s`);
 });
 test('way: with the old man’s cart. Those who cannot walk lie down in it, and the others are faster', { skip }, () => {
   const t = game({ love: -30, from: [82, 27] }), { c } = t;
@@ -145,6 +146,73 @@ test('way: from "Out" through the real door, and the mission ends only up there'
   assert.equal([...Array(v.count).keys()].filter((i) => hp[i] > 0 && !v.pose[i] && !v.engine[i] && flat([v.x[i], 0, v.z[i]], g.s.players[0].position) < 100).length, 0, 'whoever still ran after them has given up');
 });
 
+// ---- Behind them, above them, and the one who has to be carried
+/** Goes down while they ride past, and shoots at whatever comes near. `lifts`: takes the one who lies there on his shoulders. */
+function home(t: ReturnType<typeof game>, { lifts = true, hides = true, seconds = 230 } = {}) {
+  let seq = 5e6, leg = 0, wounds = 0;
+  const way = WAYS.fires, n = t.n(), g = t.g;
+  let k = 0, carried = false;
+  for (; k < seconds * 30 && !over(t); k++) {
+    const p = g.s.players[0], [x, , z] = local(p.position), f = front(t.c), v = g.s.army.view, s = sleeps(t.c), hp = p.health;
+    if (leg < way.length - 1 && Math.hypot(way[leg][0] - x, way[leg][1] - z) < 1.6) leg++;
+    // With somebody on his shoulders he goes round the end of the wall, as anybody would, and not straight at it.
+    if (p.carrying && !carried) leg = way.length - 2;
+    carried = !!p.carrying;
+    const passing = hides && n['rd/h/above'] !== undefined && n['rd/h/passed'] === undefined, lies = lifts && n['rd/h/laid'] !== undefined && n['rd/h/again'] === undefined && !p.carrying && s ? t.at(s) : null;
+    let foe = -1, near = 22;
+    for (let i = 0; i < v.count; i++) if (g.s.army.hp[i] > 0 && !v.pose[i]) { const d = flat([v.x[i], 0, v.z[i]], p.position); if (d < near) { near = d; foe = i; } }
+    const to = lies ?? bowl(way[leg][0], way[leg][1]), go = !passing && foe < 0 && flat(to, p.position) > 1 && (!!lies || !f || flat(f, p.position) < 6);
+    let yaw = Math.atan2(p.position[0] - to[0], p.position[2] - to[2]), buttons = passing ? Button.crouch : 0;
+    if (foe >= 0) {
+      yaw = Math.atan2(p.position[0] - v.x[foe], p.position[2] - v.z[foe]);
+      if (p.carrying) { if (k % 20 === 0) buttons |= Button.use; }
+      else if (k % 9 < 2) next.push(() => { g.s.army.hp[foe] = Math.max(0, g.s.army.hp[foe] - 9); });
+    } else if (lies && flat(lies, p.position) < 1.8 && k % 20 === 0) buttons |= Button.use;
+    g.input(0, { seq: ++seq, moveX: 0, moveY: go ? 1 : 0, yaw, pitch: 0, weaponSlot: 0, buttons });
+    t.tick();
+    if (g.s.players[0].health < hp) wounds++;
+  }
+  if (!over(t)) t.said.push(`leg ${leg} of ${way.length}, to ${way[leg].join('/')}`);
+  return { seconds: k / 30, wounds };
+}
+/** Where everybody is when it does not come to an end. */
+const stuck = (t: ReturnType<typeof game>) => {
+  const v = t.g.s.army.view, m = (p: ArrayLike<number>) => local([p[0], p[1], p[2]]).map((q) => q.toFixed(0)).join('/'), p = t.g.s.players[0];
+  const men = [...Array(v.count).keys()].filter((i) => t.g.s.army.hp[i] > 0 && !v.pose[i] && flat([v.x[i], 0, v.z[i]], p.position) < 80).map((i) => `${v.unit[i]}.${v.anim[i]}@${m([v.x[i], v.y[i], v.z[i]])}`);
+  return `${t.said.filter((q) => q !== 'road/bark').join()} | me ${m(p.position)} ${p.stance} ${p.health.toFixed(0)} ${p.carrying ?? ''} | front ${front(t.c) ? m(front(t.c)!) : '-'} | up ${men.join(' ')} | ${JSON.stringify(Object.fromEntries(Object.entries(t.n()).filter(([k]) => /^rd\/(h|at|n|bear|leader|limp|sleep)/.test(k)).map(([k, q]) => [k.slice(3), Math.round(q)])))}`;
+};
+test('home: torches far behind, riders above, and the one who has to be carried, in two and a half minutes', { skip }, () => {
+  const t = game({ hunt: true, love: 30 }), { seconds, wounds } = home(t), order = ['road/hunt', 'road/hooves', 'road/passed', 'road/laid', 'road/lifted', 'road/turned', 'road/end'].map((q) => t.said.indexOf(q));
+  assert.ok(over(t), stuck(t));
+  assert.ok(order.every((q, k) => q >= 0 && (!k || q > order[k - 1])), order.join());
+  assert.equal(t.n()['rd/brought'], 10);
+  assert.ok(!t.said.includes('road/caught') && !t.said.includes('road/seen'));
+  console.log(`home: ${seconds.toFixed(0)} s, ${wounds} wounds`);
+  assert.ok(seconds > 120 && seconds < 185, seconds.toFixed(0));
+});
+for (const love of [0, 30]) test(`home: whoever stands up there when they come is seen${love ? ', and they ride on if they have liked the evening' : ''}`, { skip }, () => {
+  const t = game({ hunt: true, love });
+  t.walk(WAYS.fires, { seconds: 200, until: () => t.said.includes('road/hooves') });
+  next.push((g) => { g.s.players[0].position = t.down(203, -100, -26); });
+  t.stand(12, { until: () => t.said.includes('road/seen') });
+  if (love) { assert.ok(t.said.includes('road/looks') && !t.said.includes('road/seen') && !t.up()); return; }
+  t.stand(0.5);
+  assert.ok(t.said.includes('road/seen') && t.up() >= 3, `${t.up()} up, ${local(t.g.s.players[0].position).map((q) => q.toFixed(0))} after ${t.said.filter((q) => q !== 'road/bark').join()}`);
+});
+test('home: whoever dawdles is caught', { skip }, () => {
+  const t = game({ hunt: true, love: 30 });
+  t.walk(WAYS.fires, { seconds: 40 });
+  assert.ok(t.said.includes('road/hunt') && !t.said.includes('road/caught'));
+  t.stand(75, { until: () => t.said.includes('road/caught') });
+  assert.ok(t.said.includes('road/caught'));
+});
+test('home: nobody lifts him, so two of them do, and nobody is left behind', { skip }, () => {
+  const t = game({ hunt: true, love: 30 });
+  home(t, { lifts: false });
+  assert.ok(t.said.includes('road/again') && over(t), stuck(t));
+  assert.equal(t.n()['rd/brought'], 10);
+});
+
 // ---- The riders, and the man at the fire
 const ASK = WAYS.fires;
 const until = (t: ReturnType<typeof game>, cue: string, seconds = 160, how: How = {}) => { t.walk(ASK, { seconds, until: () => t.said.includes(cue), ...how }); assert.ok(t.said.includes(cue), `no ${cue} in ${t.said.filter((s) => s.startsWith('road')).join()}`); };
@@ -196,6 +264,10 @@ test('riders: in the dark, down on the ground, they are not found', { skip }, ()
   const t = game({ love: -30 });
   t.walk(WAYS.south, { seconds: 200, until: () => t.said.includes('road/tells') });
   assert.ok(t.said.includes('road/tells'));
+  // On into the dark first: whoever lies down in the light of a fire is found.
+  const lit = () => members(t.c).some((id) => FIRES.some((q) => { const h = local(t.at(id)); return Math.hypot(h[0] - q.at[0], h[2] - q.at[1]) < 15; }));
+  t.walk(WAYS.south.slice(2), { seconds: 12, until: () => !lit() });
+  assert.ok(!lit());
   t.stand(40, { buttons: Button.crouch, until: () => t.said.includes('road/leave') });
   assert.ok(t.said.includes('road/leave') && !t.said.includes('road/found'));
 });

@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../../core/context.ts';
 import { render, type LocalLight } from '../../render/api.ts';
-import { toWorld, type Pose } from '../../../shared/course.ts';
+import { toWorld, type Course, type Pose } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { bowl } from '../../../../content/missions/04-new-year/places.ts';
 import { BEAT, MAST, TOWER } from '../../../../content/missions/04-new-year/moment.ts';
@@ -33,6 +33,7 @@ function mast(p: Part) {
 function lenses(p: Part) {
   for (let i = 0; i < 10; i++) for (let j = 0; j < 4; j++) if ((i * 7 + j * 3) % 11 !== 4) p.box(0xfff1de, [0.41, 22.25 + j * 0.86, (i - 4.5) * 0.8], [0.02, 0.54, 0.56], undefined, 0, 1);
 }
+const UP = new T.Vector3(0, 1, 0);
 /** Which of the loose things on the deck is the fire. */
 const BASKET = 3;
 /** Draws the two pieces of the course where the course says they are, and what they do to the air. */
@@ -40,6 +41,7 @@ export class Tower {
   private readonly tower = new T.Group(); private readonly mast = new T.Group(); private readonly glass: T.Mesh; private readonly paint: T.Material;
   private readonly stump: T.Mesh; private readonly lamp: LocalLight; private readonly spill: LocalLight; private readonly loads: T.Mesh[] = [];
   private readonly near: T.Mesh; private readonly far: T.Mesh; private readonly fire: Fires; private readonly flag: Flag; private readonly dusk: LocalLight;
+  private readonly colours: Flag; private readonly pole: T.Mesh; private readonly torch: LocalLight;
   /** The air in front of the falling bank. */
   private readonly shaft: Beam;
   private readonly m = new T.Matrix4(); private slam = false; private hit = false; private down = false;
@@ -55,6 +57,9 @@ export class Tower {
     (ctx.level?.mission.course?.pieces?.[0].loose ?? []).forEach((l, i) => this.loads.push(oak(i === BASKET ? basket : l.model === 'barrel' ? cask : chest, low ? 1 : 0)));
     this.fire = new Fires(ctx, 1, 1);
     const w = bowl(-0.3, 0.95), o0 = bowl(0, 0); this.flag = new Flag(ctx, { wind: [w[0] - o0[0], 0, w[2] - o0[2]], design: 2 });
+    this.colours = new Flag(ctx, { long: 2.3, high: 1.5, wind: [(w[0] - o0[0]) * 0.3, 0, (w[2] - o0[2]) * 0.3], design: 2 });
+    this.pole = new T.Mesh(new T.CylinderGeometry(0.022, 0.028, 3.25, 7), new T.MeshStandardNodeMaterial({ color: 0x4a3827, roughness: 0.85 })); this.pole.castShadow = true; this.pole.frustumCulled = false; ctx.scene.add(this.pole);
+    this.torch = render.lights.add({ position: [0, -500, 0], candela: 0, radius: 13, color: 0xff8a3a });
     for (const g of [this.tower, this.mast]) { g.matrixAutoUpdate = false; ctx.scene.add(g); }
     this.tower.name = 'Watch tower'; this.mast.name = 'Lamp mast';
     // What stays standing of it.
@@ -67,6 +72,17 @@ export class Tower {
     this.shaft = new Beam(ctx, [0, 0, 0], [0, -40, 0], 2.2, 11);
   }
   private put(o: T.Object3D, { r, p }: Pose) { this.m.set(r[0], r[3], r[6], p[0], r[1], r[4], r[7], p[1], r[2], r[5], r[8], p[2], 0, 0, 0, 1); o.matrix.copy(this.m); o.matrixWorldNeedsUpdate = true; }
+  /** The one everybody runs behind: he has torn the colours off something and holds them up, with a torch in the other hand. */
+  private lead(f: Frame, course: Course, tick: number, dt: number) {
+    const i = course.piece('stream'), runs = f.is('The tower') && course.state.starts[i] > 0 && tick >= course.state.starts[i] && !f.has('moment/lookback');
+    this.colours.shown = this.pole.visible = runs;
+    if (!runs) { this.torch.candela = 0; return; }
+    const pose = course.poseAt(i, tick), foot = toWorld(pose, [8, 0, 0.25]), low = bowl(0, 0, 0.17)[1], bob = 0.06 * Math.abs(Math.sin(f.t * 9)), lean = toWorld(pose, [7.75, 0, 0.3]);
+    const hand: Vec3 = [foot[0], low + 1 + bob, foot[2]], top: Vec3 = [lean[0], low + 4.2 + bob, lean[2]], under: Vec3 = [foot[0] + (lean[0] - foot[0]) * 0.5, low + 2.6 + bob, foot[2] + (lean[2] - foot[2]) * 0.5];
+    this.pole.position.set((hand[0] + top[0]) / 2, (hand[1] + top[1]) / 2, (hand[2] + top[2]) / 2); this.pole.quaternion.setFromUnitVectors(UP, new T.Vector3(top[0] - hand[0], top[1] - hand[1], top[2] - hand[2]).normalize());
+    this.colours.update(dt, f.t, top, under, 0, low + 0.2);
+    this.torch.set({ position: toWorld({ ...pose, p: [pose.p[0], low, pose.p[2]] }, [7.6, 2.5, -0.5]), candela: 420 * (0.85 + 0.1 * Math.sin(f.t * 11) + 0.05 * Math.sin(f.t * 23)) });
+  }
   /** The coals, the colours, and the light of the burning field that comes over the edge as the deck turns its face to the stand. */
   private burn(f: Frame, coals: { at: Vec3; off?: number } | undefined, tower: Pose, age: number, moves: boolean, eye: T.Vector3, dt: number) {
     const q = coals && !coals.off ? toWorld(tower, [coals.at[0], coals.at[1] + 0.62, coals.at[2]]) : null;
@@ -92,6 +108,7 @@ export class Tower {
     const eye = ctx.camera.position, mid = toWorld(tower, [0, 12, 0]), close = Math.hypot(eye.x - mid[0], eye.y - mid[1], eye.z - mid[2]) < 15;
     this.near.visible = close; this.far.visible = !close; for (const o of this.loads) if (!close) o.visible = false;
     this.burn(f, course.loose(a, tick)[BASKET], tower, course.age(a, tick), course.state.starts[a] > 0, eye, dt);
+    this.lead(f, course, tick, dt);
     const slam = BEAT.slam - BEAT.mast, struck = BEAT.struck - BEAT.mast, alive = !gone ? 0 : age < slam ? 1 : age < struck ? (Math.sin(f.t * 47) * Math.sin(f.t * 13) > -0.35 ? 0.8 : 0.4)
       : age < struck + 5 ? (Math.sin(f.t * 61) * Math.sin(f.t * 17) > -0.2 ? 0.5 : 0.22) * clamp((struck + 5 - age) / 1.5) : 0;
     const head = toWorld(pole, [0.6, MAST.long - 1.8, 0]), way = toWorld(pole, [9, MAST.long - 1.8 - 3.4 * clamp(1 - age / 2), 0]);
@@ -116,5 +133,5 @@ export class Tower {
     if (gone && age > struck && !this.hit) { this.hit = true; burst(bowl(TOWER.x, TOWER.z, 0.5), 12, 2.3, 1.2, 0.45); }
     if (gone && age > BEAT.over - BEAT.mast && !this.down) { this.down = true; burst(bowl(-44, TOWER.z, 2.4), 20, 2.8, 1.5, 0.5); }
   }
-  dispose() { this.stump.removeFromParent(); this.stump.geometry.dispose(); for (const g of [this.tower, this.mast]) { g.removeFromParent(); g.traverse((o) => (o as T.Mesh).geometry?.dispose()); } this.paint.dispose(); (this.glass.material as T.Material).dispose(); this.lamp.remove(); this.spill.remove(); this.dusk.remove(); this.fire.dispose(); this.flag.dispose(); this.shaft.dispose(); }
+  dispose() { this.stump.removeFromParent(); this.stump.geometry.dispose(); for (const g of [this.tower, this.mast]) { g.removeFromParent(); g.traverse((o) => (o as T.Mesh).geometry?.dispose()); } this.paint.dispose(); (this.glass.material as T.Material).dispose(); this.lamp.remove(); this.spill.remove(); this.dusk.remove(); this.fire.dispose(); this.flag.dispose(); this.colours.dispose(); this.torch.remove(); this.pole.removeFromParent(); this.pole.geometry.dispose(); (this.pole.material as T.Material).dispose(); this.shaft.dispose(); }
 }

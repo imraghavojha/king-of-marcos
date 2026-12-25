@@ -492,13 +492,10 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | goalpost/south | The south post goes down. |
 | tower/stands | The siege tower has reached its place in the ring. It goes no further, and its lashings can be cut. |
 | tower/cut0, tower/cut1 | One of its two lashings is through. With both it falls. |
-| lashing0, lashing1 | Those two lashings at its feet, 3.5 s of work each. Active once it stands. |
 | rider/horn, rider/lane0, rider/lane1 | A rider stops at the fence, and torches are thrown down along the line from prop `laneA0` to `laneB0` (or 1). 2.3 s later he rides it. |
-| laneA0, laneB0, laneA1, laneB1 | Not things. Where that line begins and ends, for the first and the second one. |
 | rider/rides0, rider/rides1 | The horse goes. |
 | rider/falls | It has found a cart, stakes or the fallen tower. |
 | crowd/coins | They have liked something: bread and small money from the stand. |
-| love | Not a thing. Its x is how much the crowd likes the players. |
 | bed/drum/ring | One stroke of the drums at the fence, with a blow of the players, once the stand likes them a little. |
 | champion/watches | He sits on his horse outside the south gate and looks at nobody but the players. From round two. |
 | champion/enters | He rides in. |
@@ -569,10 +566,8 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | grille/a | The wheel of the north-east grille has been turned. |
 | grille/b | The south-east one. |
 | grille/s | The south one. |
-| grilleA, grilleB, grilleS | The three wheels that turn the bars up again, seven seconds of work: north-east, south-east, south. Active once the bars are down. |
 | mouth/wait | They stand behind the boards at the end of the tunnel. |
 | mouth/shove | Somebody pushes at them. |
-| mouth | The two leaves in the mouth of the east tunnel, to be pushed with use until they open. |
 | mouth/opens | They go up. |
 | mast/falls | Thirty-eight metres of steel make up their mind. |
 | mast/lands | It lies down across the seats with its lamps on the grass. |
@@ -663,6 +658,14 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | road/lift | What the three are lifting: hold use at the free end. |
 | road/heat0, heat1, heat2, heat3, heat4, heat5, heat6 | Not things. x is how uneasy that fire is, 0 to 130. |
 | road/who | Not a thing. x, y, z: who is lame, who sleeps, who carries him, as places in PEOPLE. |
+| road/torches | Not a thing. x, y, z: the numbers of the three with torches who come after them. |
+| road/hunt, road/bark | Torches and two dogs come out of the door behind them. The dogs are heard every few seconds. |
+| road/caught | They have dawdled, and those behind have them. |
+| road/hooves | Four riders and dogs on the road above. Everybody down at the foot of the bank. |
+| road/seen, road/passed | One of them has seen somebody and turns (after an evening they liked they only look: road/looks). Or they are past. |
+| road/laid, road/lifted | Whoever carried the sleeper cannot any more. A player has him on his shoulders. |
+| road/turned | The dogs come back along the road. |
+| road/again | Nobody took him, so two of them do. |
 | road/turn0 to turn6 | Heads turn at one of the seven fires. Talk stops there. |
 | road/up0 to up6 | They stand up at that fire. |
 | road/enough | It is over. They sit down again. |
@@ -689,7 +692,12 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | road/leave | The horses go. |
 | road/up | Up on the road. It is dark and there is wind. |
 | road/town | The first one sees the lights. |
-| road/end | All of them are there. Eleven seconds of nothing. |
+| road/end | All of them are there. Nine seconds of nothing. |
+| lashing0, lashing1 | Those two lashings at its feet, 3.5 s of work each. Active once it stands. |
+| laneA0, laneB0, laneA1, laneB1 | Not things. Where that line begins and ends, for the first and the second one. |
+| love | Not a thing. Its x is how much the crowd likes the players. |
+| grilleA, grilleB, grilleS | The three wheels that turn the bars up again, seven seconds of work: north-east, south-east, south. Active once the bars are down. |
+| mouth | The two leaves in the mouth of the east tunnel, to be pushed with use until they open. |
 
 ## 05 · Still Water
 
