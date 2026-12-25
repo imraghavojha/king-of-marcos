@@ -1,10 +1,10 @@
 # Residents (the townspeople) — handover, 25 December
 
-For a cloud session with only the repository. Branch cloud/residents; the newest finished state is 5d6373b9 (STATUS.md, "Take over").
+For a cloud session with only the repository. Branch cloud/residents; the newest finished state is c4388bd7 (cloud/next merged in) (STATUS.md, "Take over").
 
 ## 1. Who and what
 You build the civilians of King of Marcos: bodies, faces, movements, what they decide and do in the scenes. T3 thread on the Mac: "Residents".
-**Yours:** src/client/stage/{people,meet,panic,shock}.ts, folk/, things/cases.ts, the civilian part of common.ts and company.ts, tools/characters/people, assets/built/characters/people, tests/stage/{people,people-in-mission,panic,meet,shock}.test.ts, your sections in the READMEs.
+**Yours:** src/client/stage/{people,meet,panic,shock,roommate}.ts, folk/, things/cases.ts, the civilian part of common.ts and company.ts, tools/characters/people, assets/built/characters/people, tests/stage/{people,people-in-mission,panic,meet,shock}.test.ts, your sections in the READMEs.
 **Others' files with lines of yours:** stage/score.ts (`nerve` in Note and Frame), stage/index.ts (Shock), stage/missions/02, 06, 08, 09 (your blocks), `queue` in 04. The rest of missions/ belongs to the missions' authors.
 **Agreed:** Test lab runs shock.ts in tools/lab/witness.ts and owns the lab. Keep `sprinter` and `elder` in roles.ts and panic.ts as it is until Mission 1's film of the run is through; they send the folder.
 **Beside this file, docs/handoff/residents/:** probe.mjs and probe-sum.mjs (the gauge: pulls, ways, steps in walls, through people, near soldiers, waits, who sits on a loose chair), counts-11d95e46.txt (before all this), gauge.txt (single tries of 25 December).
@@ -14,12 +14,13 @@ You build the civilians of King of Marcos: bodies, faces, movements, what they d
 - **Leaving:** a soldier who would come within 2 m (a player: 1 m): they stop, turn to him, hands half up (`frozen`), and go on once he has passed (`crosses` in shock.ts looks 1.3 s ahead). The minute stands still meanwhile, so nobody turns back into the crowd because of him. Two who leave at once: the one behind waits, or always the same one of two who cross. Nobody walks over the dead.
 - **The falling chair is out again:** it can happen in no mission without a new scene. Reasons in STATUS.md.
 - **Hands under what they carry:** two clips were called `haul`. folk/data.ts calls the first one `carry` until the next motion file does it itself.
+- **The roommate at the fridge (roommate.ts, mission 1):** mug, window at the dogs, a sip after his line, dropped at the horn. The times hang on the signal `moment/dogs`. Not filmed.
 - 64 of 64 tests (shock, people, panic, meet, people-in-mission, gestures), types clean.
 
 ## 3. Next, in this order
 1. **The testers' answer** to the count in STATUS.md (1 to 16, seeds 1 to 3, with the gauge). Bars are written there. Repair what is above them. Not one person had to stop for a soldier in my tries: look at `stops` first, and whether `held` (longer than 20 s) is ever above 0. `chairFrights` above 0 means the reasoning about the chairs is wrong.
 2. **Mission 13:** 5 steps within 0.35 m of ballroom6, who stands beside ballroom7's way home (second 301). Only a brush of the shoulder; the way was free when it was chosen.
-3. **Mission 6, father and daughter:** they never meet, the mission ends seconds too early. The repair belongs to the mission's author and stands in STATUS.md. Then order the film `06 --act star --seconds 60`. `ring/asks` needs the ring to be found and both within 5 m of the star: same act, same trouble.
+3. **Mission 6, father and daughter:** they never meet, the mission ends seconds too early. The repair belongs to the mission's author and stands in STATUS.md. With it they hug from second 42.8 of the act on. Then order the film `06 --act star --seconds 60`, seconds 41 to 50. `ring/asks` needs the ring to be found and both within 5 m of the star: same act, same trouble.
 4. **The parcel through water:** the Mac command is in STATUS.md. Not `build.sh clips`, it would publish an empty people.json from an empty folder. When the two new files are in, the line about `haul` in folk/data.ts can go.
 5. **Notes on the films** of 13 `queue`, 2 `ines`, 9 `drive`, when they come.
 6. **Panic for 7, 9 and 13:** offered to their authors, no scene yet. Wait for places and ways, check with tests/stage/panic-walls.ts.
