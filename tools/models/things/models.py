@@ -329,3 +329,28 @@ def parcel(s):
         s.line([(0, .177, 0), (.03 * x, .197, .012), (.062 * x, .196, .024), (.066 * x, .181, .008), (.034 * x, .178, -.004), (0, .176, 0)], .0027, 4, 'rope', turns=2.4, tint=.9, caps=False, smooth=3)
         s.line([(0, .177, 0), (.022 * x, .179, -.024), (.045 * x, .1735, -.05)], .0027, 4, 'rope', turns=2.4, tint=.9, smooth=2)
     return dict(reach=.07)
+
+
+@thing
+def quill(s):
+    """A goose feather, cut. Its point is at the origin."""
+    way = lambda t: V(.17 * t + .014 * math.sin(PI * t), .3 * t - .006 * math.sin(PI * t), .006 * math.sin(PI * t * .8))
+    s.line([way(t) for t in np.linspace(0, .97, 9)], [.0009, .0021, .0024, .0023, .002, .0017, .0013, .0009, .0005], 5, 'feather', v=(.485, .515), turns=2.7, u0=.0, caps=False)
+    n = [18, 8, 3][s.level]
+    ts = np.linspace(.27, 1, n + 1)
+    torn = s.r.uniform(.82, 1, (2, n + 1))
+    for k, side in enumerate(SIDES):
+        wide = lambda i, t: (.021 if side < 0 else .015) * (math.sin(PI * min(1, (t - .27) / .73 * .93 + .07)) ** .55) * (torn[k, i] if not s.level else .93)
+        across = V(.87, -.5, 0) * side
+        for back in SIDES:
+            s.begin()
+            p, uv = [], []
+            for i, t in enumerate(ts):
+                w = wide(i, t)
+                c = way(t)
+                # Barbs point forward.
+                p.append([c, c + across * w * .55 + V(.3, .5, 0) * w * .45 + V(0, 0, .0035), c + across * w + V(.5, .85, 0) * w * .8 + V(0, 0, -.001)])
+                uv.append([s.on('feather', .06 + .9 * (t - .27) / .73, .5 + .47 * side * f) for f in (0, .5, 1)])
+            p = np.array(p) + V(0, 0, .0002 * back)
+            s.net(p, uv, 1, out=V(.08, .15, -9 * back), crease=80)
+    return dict(reach=.02)
