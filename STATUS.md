@@ -18,7 +18,7 @@ Commit e0ef4115, `LAB_GAIT=1`, one call of `zz-acts.ts play` for each game, seed
 The last two columns are seed 1 and 2 alone, then seed 1 and 2 with four. "Helped on": after two minutes without getting nearer the lab puts the players at the goal.
 ## Take over
 Merged with `build` 993f1e0f. New or changed against it, and nothing else:
-- `tests/run.mjs`, `tests/order.mjs`; `tests/reverse.mjs` goes. A test that does not finish is ended with everything it has started
+- `tests/run.mjs`, `tests/order.mjs`, `tests/quick.txt`; `tests/reverse.mjs` goes. A test that does not finish is ended with everything it has started
 - `tests/sim/crew.test.ts`: a warning need not wait for the 90 ticks
 - `tests/missions/home-court.test.ts`: the film's dress gets a real group. `src/client/characters/motion/motion.test.ts`: a line that only imports types is no import
 - `tests/stage/stage.test.ts`: the eleven skipped ones, see below
@@ -44,6 +44,12 @@ No longer needed, mended by their authors in 993f1e0f: `arrow-motel` (the marker
 - `stage.test.ts:70` and `:180` pass on b62c332c, so do `acts`, `fifth` and `mission-tools` in `tests/sim`: nothing to mend any more
 - The eleven skipped tests in `stage.test.ts`: no mission is a chain any more, so they could never run again. One was moved to today's mission 6 (whoever is carried hangs from the one who carries). Ten are gone with the scenes they stood in: roll call, keys, the old thermos, the glass boat, the bell rope, the two old sets, the latch of mission 11. Two of the ten were the same test twice
 - `src/client/stage/index.ts:294` opens a boot for `f.cargo`, which nobody sets any more: a dead line
+## The quick check, and what it does not see
+`node tests/run.mjs --quick`: 162 files, 1095 checks and the types in 58 to 62 s on the four slow cores here (2.1 GHz). It had grown to two minutes. The limit for a file is three seconds now instead of eight, the short files of the simulation share processes (one that fails there runs again alone, and only that counts), 151 files wait for the full run.
+
+**What it catches, measured and not guessed:** sixteen random faults, one at a time (a comparison turned round, an "and" made an "or", a number changed). In `src/sim` and `src/shared` it saw 4 of 8. **In the missions it saw 0 of 8.** So it is no proof for whoever works on a mission: run `node tests/run.mjs <mission's files>` as well. Those slow tests saw 2 of the same eight (in 2 the men who chase, in 9 the stones). Six went through everything: 2 `fare.ts:118`, 3 `keys.ts:177` and `soaped.ts:28`, 8 `fight.ts:166`, 9 `index.ts:120`, 13 `life.ts:204`. They look like small things, waiting times and who says something when. Whether a player would notice I did not check. The brief's "catches most breakage" holds for things that do not start any more, not for this.
+
+Tried and dropped: keeping the ground of a mission between two games of the same test file. 16 % less on `toll-road`, for a helper that has to know the inside of `land.ts`.
 ## Needs from others
 - **Sound**: five of the 22 tests of `tools/audio/listen/signals.test.mjs` fail, and I mended none of them, they are right. 208 signals the authors have written down have no sound and no reason why not (38 of them in mission 3, 26 in 2); 114 places really send one the ear does not know; two names in the tables are sent by nobody any more; the script for the voices lacks lines (a whole speaker, harold, among them); the siege tower of 13 is looked for in a timetable that no longer has it. The test prints every name
 - **Mission 14, its author**: `way-14.test.ts`, "along before the muzzle", fails with seed 2 of three: 34 health lost, 25 allowed. It is not the gun. One lantern man of `gun/street` survives the ball and hits the player twice for 17 while the test keeps him standing still (at 1042 and 1096). Either nobody there may live through it, or the test must let him walk away. I left the limit alone
