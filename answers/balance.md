@@ -1,0 +1,22 @@
+# before-balance
+
+| mission | crew (games) | goal for downs | downs/10 min: before | after | finished: before | after | restarts: before | after | put at goal: before | after | minutes a game: before | after | attacks, dangerous acts: before | after | health lost/min, dangerous acts: before | after | longest quiet: before | after | most downs: before | after |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 05 | alone (8) | 0.8 to 2.5 (may stay at 0.8 to 1.5) | 0.00 (0 downs) | | 8 of 8 | | 0 | | 0 | | 11:28 (10:35 to 12:34) | | 2.8% | | 8.3 | | 58 s, ride | | none | |
+| 05 | four (4) | 2 to 4.5 | 0.34 (5 downs) | | 4 of 4 | | 0 | | 0 | | 9:15 (8:45 to 9:35) | | 3.2% | | 12.3 | | 29 s, reeds | | ride (5 of 5) | |
+
+Commit 0a474031, `npm run -s lab -- acts <m>` with the order's seeds, default lanes, one count at a time on 4 processors. Raw files: `before-<mission>-<crew>.json` and `.log` here. Pack: core and meshes cloud-inputs-1224-1715, arba and models 1224-1145, army and vehicles 1224-0802, audio 1224-1021; buildings index 6c0f61d8.
+
+Readings I took (the order does not define them):
+- "Dangerous acts": acts losing 5 or more health a minute, alone or with four, in these before games. The same list is to be used for after: 05: lake, sky, house, reeds, ride, call.
+- Goals: missions 05 and 06 alone "may stay at 0.8 to 1.5" (of the order's 3, 5 and 6).
+- Longest quiet leaves out the `end` rows, as the lab's own table does.
+
+## Seconds to look at
+
+- 05, ride, seed 6, 8:24 (alone): 58 s with no enemy near, no wound and nothing new
+- 05, reeds, seed 4, 6:41 (four): 29 s with no enemy near, no wound and nothing new
+
+## Left out, and how much this proves
+
+No game is left out or repeated. Eight games alone and four with four players are few: where a row has about five downs or fewer in all, the true value can be anything from half to twice as much, or further with fewer. The downs have no minute:second in the raw file, so none are listed above.
