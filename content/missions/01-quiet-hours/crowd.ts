@@ -149,6 +149,8 @@ export const SCATTER: Vec3[] = [court(-1.7, 1.1), court(-4.4, 2.6), court(-3.5, 
 export const ROOTED = 4;
 /** The first line, left and right of the house that has come down, with the fire behind them. They stand there when the dust clears. */
 export const LINE = {
-  left: [[3574.2, -331], [3577.6, -328.4], [3580.4, -325.8], [3576.4, -335], [3580.6, -335.8]],
-  right: [[3611.4, -321.6], [3614.8, -325.4], [3609, -325.6], [3615.6, -331.4]],
+  /** Two who do not wait for the others. They run out of the dust while the shutter is still going up. Every place here is free and has a way to the shutter: between the cars and the rubble most have not, and whoever stood there never took a step. */
+  charge: [[3600, -330], [3598, -334]],
+  left: [[3576, -334], [3576, -338], [3574, -336], [3572, -338]],
+  right: [[3604, -328], [3608, -330], [3602, -334], [3610, -334]],
 } satisfies Record<string, Spot[]>;

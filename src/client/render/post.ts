@@ -22,6 +22,8 @@ export class Post {
   private readonly tiles: THREE.RenderTarget; private readonly tilePass: Pass;
   private readonly blurred: THREE.RenderTarget; private readonly blurPass: Pass | null; private readonly blurIn: Node;
   private readonly focused: THREE.RenderTarget; private readonly focusPass: Pass; private readonly focusIn: Node;
+  /** What is out of focus, smaller and smaller, without the sharp things in front of it. */
+  private readonly soft: THREE.RenderTarget[] = []; private readonly softPasses: Pass[] = [];
   private readonly downs: THREE.RenderTarget[] = []; private readonly ups: THREE.RenderTarget[] = [];
   private readonly downPasses: Pass[] = []; private readonly upPasses: Pass[] = []; private readonly bloomIn: Node;
   private readonly meterTarget = target('Meter', 1, 1); private readonly meterPass: Pass; private reading = false; private count = 0; private turn = 0; private era = 0; private asked = -Infinity;
@@ -146,23 +148,71 @@ export class Post {
 
     this.focused = target('Focus', width, height);
     this.focusIn = texture(this.fresh.texture);
+    const blurOf = (d: Node): Node => {
+      const off = d.sub(this.focus.distance);
+      return off.abs().sub(this.focus.range).max(0).div(d).clamp(0, 1).mul(off.lessThan(0).select(this.focus.near, 0.75)).mul(this.focus.amount).clamp();
+    }, farAt = (spot: Node): Node => texture(screen.far.texture, internalUv(spot)).level(0).r;
+    // The places of a wide disc lie many pixels apart. If each gave one sharp pixel, an edge back there would turn into a row of copies. So each
+    // gives the mean of its surroundings, from pictures that only hold what is out of focus. The share of that is in the alpha: a sharp cheek must
+    // not colour the wall behind it.
+    for (let i = 0; i < 4; i++) {
+      const w = Math.max(2, width >> i + 1), h = Math.max(2, height >> i + 1), from = i ? this.soft[i - 1] : null, texel = vec2(1).div(from ? vec2(from.width, from.height) : outSize);
+      this.soft.push(target(`Focus soft ${i}`, w, h));
+      this.softPasses.push(new Pass('Focus soft', Fn(() => {
+        const at = uv().toConst(), sum = vec4(0).toVar();
+        for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+          const spot = at.add(texel.mul(vec2(x, y)).mul(from ? 0.9 : 0.7)).toConst();
+          if (from) sum.addAssign(texture(from.texture, spot).level(0));
+          else { const w = smoothstep(0.02, 0.08, blurOf(farAt(spot))).toConst(); sum.addAssign(vec4(this.focusIn.sample(spot).level(0).rgb.mul(w), w)); }
+        }
+        return sum.div(4);
+      })()));
+    }
     // Only what lies behind the target blurs. The gun, the hands and the player stay sharp.
     this.focusPass = new Pass('Focus', Fn(() => {
-      const at = uv().toConst(), blurOf = (d: Node): Node => {
-        const off = d.sub(this.focus.distance);
-        return off.abs().sub(this.focus.range).max(0).div(d).clamp(0, 1).mul(off.lessThan(0).select(this.focus.near, 0.75)).mul(this.focus.amount).clamp();
+      const at = uv().toConst(), mine = farAt(at).toConst(), bare = blurOf(mine).toConst(), sharp = this.focusIn.sample(at).level(0).rgb.toConst(), result = sharp.toVar();
+      const most: Node = this.focus.spread.mul(height * 0.0065);
+      const taken = (spot: Node, level: Node): Node => {
+        const c = vec4(0).toVar();
+        this.soft.forEach((t, i) => { const k = (i ? level.sub(i) : level.sub(i).max(0)).abs().oneMinus().max(0).toConst(); If(k.greaterThan(0.001), () => { c.addAssign(texture(t.texture, spot).level(0).mul(k)); }); });
+        return c.toConst();
       };
-      const mine = texture(screen.far.texture, internalUv(at)).level(0).r.toConst(), own3 = blurOf(mine).toConst();
-      const sum = this.focusIn.sample(at).level(0).rgb.toVar(), total = float(1).toVar(), most: Node = this.focus.spread.mul(height * 0.0065);
-      // Nothing smooths the picture after this step, so a disc that is turned at random would stay on it as a pattern of dots. More places, always the same ones.
-      for (let i = 0; i < 22; i++) {
-        const r = Math.sqrt((i + 0.5) / 22), a = i * 2.39996;
-        const spot = at.add(vec2(Math.cos(a), Math.sin(a)).mul(most.mul(r)).div(outSize)).toConst(), d = texture(screen.far.texture, internalUv(spot)).level(0).r.toConst();
-        // A sharp leaf in front must not smear over the soft background, so whatever is nearer counts only by its own blur.
-        const reach = blurOf(d), w = smoothstep(r - 0.25, r + 0.25, d.greaterThan(mine.mul(1.02)).select(own3.min(reach), d.lessThan(mine.mul(0.98)).select(reach, reach.max(own3)))).toConst();
-        sum.addAssign(this.focusIn.sample(spot).level(0).rgb.mul(w)); total.addAssign(w);
-      }
-      return vec4(sum.div(total), 1);
+      // How far apart the places are decides how much each one stands for.
+      const levelOf = (radius: Node, places: number): Node => radius.mul(1.77 / Math.sqrt(places) / 2.2).max(1e-3).log2().clamp(0, 3).toConst();
+      // How wide the disc is follows the surroundings that are out of focus too. By its own distance alone, a gap of one pixel between two slats of a
+      // blind, with the street behind it, would get a much wider disc than the slats and stand there as a sharp line.
+      const own3 = Fn(() => {
+        const sum = bare.toVar(), total = float(1).toVar();
+        If(bare.mul(most).greaterThan(0.4), () => {
+          for (let i = 0; i < 10; i++) {
+            const r = Math.sqrt((i + 0.5) / 10) * 0.8, a = i * 2.39996 + 0.5, b = blurOf(farAt(at.add(vec2(Math.cos(a), Math.sin(a)).mul(bare.mul(most).mul(r)).div(outSize)))).toConst();
+            const near = smoothstep(bare.mul(0.2), bare.mul(0.5), b).toConst(); sum.addAssign(b.mul(near)); total.addAssign(near);
+          }
+        });
+        return sum.div(total);
+      })().toConst(), radius = own3.mul(most).toConst();
+      If(radius.greaterThan(0.4), () => {
+        const level = levelOf(radius, 22), here = taken(at, level), first = smoothstep(0.02, 0.2, here.a).toConst(), sum = here.rgb.div(here.a.max(1e-3)).mul(first).toVar(), total = first.toVar();
+        // Always the same places: nothing smooths the picture after this step, and a disc that is turned at random would stay on it as dots.
+        for (let i = 0; i < 22; i++) {
+          const r = Math.sqrt((i + 0.5) / 22), a = i * 2.39996, spot = at.add(vec2(Math.cos(a), Math.sin(a)).mul(radius.mul(r)).div(outSize)).toConst(), wide = own3.mul(r).toConst();
+          // Everything counts only by its own blur, so that a sharp leaf in front does not smear over the soft background.
+          const w = smoothstep(wide.mul(0.3), wide.mul(0.7).add(0.01), blurOf(farAt(spot))).toConst();
+          If(w.greaterThan(0.001), () => { const c = taken(spot, level), k = w.mul(smoothstep(0.02, 0.2, c.a)).toConst(); sum.addAssign(c.rgb.div(c.a.max(1e-3)).mul(k)); total.addAssign(k); });
+        }
+        result.assign(mix(sharp, sum.div(total.max(1e-3)), smoothstep(0.4, 1.6, radius).mul(smoothstep(0, 0.3, total))));
+      });
+      // Something out of focus in front of the target lies over what is sharp behind it.
+      If(this.focus.near.greaterThan(0.01), () => {
+        const level = levelOf(most.mul(this.focus.near), 10), sum = vec3(0).toVar(), total = float(0).toVar();
+        for (let i = 0; i < 10; i++) {
+          const r = Math.sqrt((i + 0.5) / 10), a = i * 2.39996 + 1, spot = at.add(vec2(Math.cos(a), Math.sin(a)).mul(most.mul(r)).div(outSize)).toConst(), d = farAt(spot).toConst();
+          const w = d.lessThan(mine.mul(0.9)).and(d.lessThan(this.focus.distance)).select(smoothstep(r - 0.2, r + 0.1, blurOf(d)), 0).toConst();
+          If(w.greaterThan(0.001), () => { const c = taken(spot, level); sum.addAssign(c.rgb.div(c.a.max(1e-3)).mul(w)); total.addAssign(w); });
+        }
+        result.assign(mix(result, sum.div(total.max(1e-3)), total.div(10).mul(1.6).clamp()));
+      });
+      return vec4(result, 1);
     })());
 
     // Glare: shrink the picture step by step, then add the steps back together.
@@ -316,6 +366,7 @@ export class Post {
     }
     if (this.focus.amount.value > 0.01) {
       this.focusIn.value = last.texture;
+      gpu.begin('Focus soft'); this.softPasses.forEach((pass, i) => pass.render(gpu, this.soft[i], undefined, undefined, false)); gpu.end();
       this.focusPass.render(gpu, this.focused); last = this.focused;
     }
     this.bloomIn.value = this.fresh.texture;
@@ -338,8 +389,8 @@ export class Post {
   }
 
   dispose(): void {
-    for (const t of [this.old, this.fresh, this.tiles, this.blurred, this.focused, ...this.downs, ...this.ups, this.meterTarget]) t.dispose();
-    for (const p of [this.resolve, this.tilePass, this.blurPass, this.focusPass, this.meterPass, this.finalPass, ...this.downPasses, ...this.upPasses]) p?.dispose();
+    for (const t of [this.old, this.fresh, this.tiles, this.blurred, this.focused, ...this.soft, ...this.downs, ...this.ups, this.meterTarget]) t.dispose();
+    for (const p of [this.resolve, this.tilePass, this.blurPass, this.focusPass, ...this.softPasses, this.meterPass, this.finalPass, ...this.downPasses, ...this.upPasses]) p?.dispose();
   }
 }
 

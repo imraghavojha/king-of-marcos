@@ -39,7 +39,7 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | run/locked | Somebody has reached the shutter, hammers on it and finds it locked. |
 | lot/shot | A bolt hits the car somebody has been standing beside for four seconds. |
 | lot/pull | A neighbour runs past somebody who stands still, and pulls at their sleeve. |
-| lot/search | A rider with a torch begins to search the rows of cars, at a walk. Where he is: `searcher(t)` in dropped.ts. |
+| lot/search | A rider with a torch gallops in from the patrol car and rides down whoever he sees. If everybody hides he slows down after 3.5 s and searches the rows of cars. Where he is: `searcher(t)` in dropped.ts. |
 | lot/found | He has seen somebody. |
 | fire/outA | A car that people hide behind catches fire. It blows up 3.5 s later. |
 | fire/outB | The same, another car. |
@@ -2117,6 +2117,7 @@ What the big moment says (`12-quiet-floor/fire.ts`). Nothing here has a sound ye
 | bus/doors | The doors fold shut. |
 | bus/loop | The bus stands at Tower Hall. |
 | tower/here | It stands in front of the garage, its bridge in the air. |
+| hurt/safe | The man who lay where the bridge comes down is out of its way. |
 | tower/street | Somebody looks over the wall of the roof: the whole street full of men and torches, twelve metres below. Their noise all at once. |
 | tower/comes | The queue turns round and looks up. |
 | tower/bridge | It rolls the last five metres and drives the bridge through the parapet. |
