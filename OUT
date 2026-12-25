@@ -1,0 +1,45 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+6 games on 4 cores
+01-quiet-hours seed 1: 1.2 min, time, 491 s of bodies, took 53 s
+01-quiet-hours seed 1: 1.2 min, time, 318 s of bodies, took 69 s
+01-quiet-hours seed 1: 0.1 min, finished, 26 s of bodies, took 7 s
+01-quiet-hours seed 1: 1.2 min, time, 1081 s of bodies, took 101 s
+01-quiet-hours seed 1: 1.2 min, time, 751 s of bodies, took 50 s
+01-quiet-hours seed 1: 1.2 min, time, 1230 s of bodies, took 106 s
+6.1 minutes of play
+| Cause | severe | light | seconds in sight | half as deep as, cm | worst, cm |
+|---|---|---|---|---|---|
+| foot slides | 145 | 409 | 155 | 10 | 317 |
+| left hand off the weapon | 42 | 1 | 22 | 65 | 106 |
+| body in car | 33 | 17 | 50 | 27 | 44 |
+| weapon in wall | 18 | 4 | 7 | 43 | 128 |
+| weapon in own body | 3 | 68 | 62 | 20 | 29 |
+| stands in the air | 14 | 0 | 10 | 89 | 152 |
+| stands on a car | 8 | 0 | 3 | 132 | 135 |
+| shield in wall | 7 | 1 | 4 | 28 | 71 |
+| cape in the horse | 5 | 1 | 3 | 28 | 30 |
+| weapon in comrade | 4 | 1 | 3 | 29 | 69 |
+| weapon in car | 4 | 0 | 2 | 62 | 120 |
+| hoof in the ground | 2 | 0 | 1 | 21 | 21 |
+| body in wall | 0 | 9 | 7 | 10 | 15 |
+| shield in comrade | 1 | 4 | 3 | 21 | 25 |
+| shield in car | 1 | 1 | 1 | 45 | 45 |
+| gun in comrade, bodies too close | 1 | 0 | 0 | 51 | 51 |
+| gun in wall | 0 | 2 | 2 | 13 | 13 |
+| weapon in enemy | 0 | 1 | 0 | 25 | 25 |
+| body in furniture | 0 | 1 | 0 | 11 | 11 |
+| pack in car | 0 | 0 | 0 |  |  |
+| leg in the horse | 0 | 0 | 0 |  |  |
+| rider seat | 0 | 0 | 0 |  |  |
+| cape in own legs | 0 | 0 | 0 |  |  |
+| foot in the ground | 0 | 0 | 0 |  |  |
+| shield in enemy | 0 | 0 | 0 |  |  |
+| shield in enemy, bodies too close | 0 | 0 | 0 |  |  |
+| weapon in enemy, bodies too close | 0 | 0 | 0 |  |  |
+| weapon in comrade, bodies too close | 0 | 0 | 0 |  |  |
+| weapon in horse | 0 | 0 | 0 |  |  |
+| weapon in comrade (dead) | 0 | 0 | 0 |  |  |
+| gun in own body | 0 | 0 | 0 |  |  |
+| weapon in comrade (dead), bodies too close | 0 | 0 | 0 |  |  |
+| shield in comrade (dead), bodies too close | 0 | 0 | 0 |  |  |
+| gun in enemy | 0 | 0 | 0 |  |  |
