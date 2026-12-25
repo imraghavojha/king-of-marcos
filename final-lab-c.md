@@ -2,10 +2,13 @@
 
 Commit fff68294 (cloud/next), clean checkout, pack cloud-inputs-1224-1715. `npm run lab -- <mission> --seeds 2`, one mission after the other, every game played. 2 of 5 missions. The games that only watch the big moment are not in here.
 
+**02, `line`:** one game does not end, the same as on 4d65fd8e. Nothing blocks the way there. The marker (`lanes`, content/missions/02-toll-road/index.ts, unchanged) jumps to and fro when he stands on the line 122 m before the bridge, 326 times in a minute, and the lab's player changes between walking and going back to the car each time (tools/lab/players.ts:469). For a person the marker flickers there, but the way is open. **No reason to hold the build.**
+
 | Mission | Finished of all | Still getting on at the end of the time | Not finished | Standstills and falls | A stranger without the marker gets lost |
 |---|---|---|---|---|---|
 | 02-toll-road | **23 of 25** | 1 (stranger 1) | 1 (wanderer 2) | 1 | 2 |
 | 09-top-down | **25 of 25** | 0 | 0 | 0 | 2 |
+| 14-office-hours (stopped, not all games) | **1 of 1** | 0 | 0 | 0 | 0 |
 
 Finished: to the end, or two acts further after the misbehaviour. Falls: under the ground, into a wall, out for too long, crash of a game. The lab does not count how often a player goes down in a fight.
 
@@ -25,3 +28,7 @@ Still getting on when the time was over: stranger 1 (in `out` after 25 min)
 |---|---|---|---|---|---|
 | stranger lost | `door` | 135, -11, 59 | stranger 1 | 6:20 | 81 s without getting nearer, still 19 m to go. Followed light "rack" 29x, light "ways/deskLampfire" 6x, light "ways/doorFoot" 2x. At the goal there is light "rack", but it did not draw him |
 | stranger lost | `saws` | 139, -25, 70 | stranger 1 | 21:05 | 81 s without getting nearer, still 32 m to go. Followed light "glow3/" 27x, light "wardLamp2fire" 11x, light "ways/surgeonLampfire" 9x. At the goal there is light "glow2/" and light "glow3/", but it did not draw him |
+
+### 14-office-hours
+
+No standstill, no fall.

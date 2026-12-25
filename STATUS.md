@@ -1,4 +1,4 @@
-final, 2 of 5, 02 cannot finish in line
+final, 2 of 5, 02 cannot finish in line, 1 of 25: the marker flickers, the way is open
 
 state: done
 step: The deaf guard once more, commit 34f9499a, 32 of 32 games
