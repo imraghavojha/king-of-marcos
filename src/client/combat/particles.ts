@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu';
-import { attribute, float, materialColor, mix, smoothstep, texture, vec4, vec3, screenUV, sin, time, uv, viewportSharedTexture, vec2, positionWorld, positionView } from 'three/tsl';
+import { attribute, float, materialColor, mix, smoothstep, texture, output, vec4, vec3, screenUV, sin, time, uv, viewportSharedTexture, vec2, positionWorld, positionView } from 'three/tsl';
 import type { ClientContext } from '../core/context.ts';
 import type { Vec3, Hit } from '../../shared/types.ts';
 import { clear } from './clear.ts';
@@ -147,11 +147,14 @@ export class Particles {
     if(api)smoke.colorNode=materialColor.mul(vec4(greyer(api.particleLight(vec3(1),{thickness:.61}),cloud.mul(dull).mul(.85)),1));
     smoke.opacityNode=api?api.softEdge(.37).mul(shape).mul(mix(float(1),openView().mul(clear(positionWorld)),cloud.mul(bare.oneMinus()))):shape;
     this.smoke = new Batch(ctx.scene,n,smoke,20);
-    const hot=new T.MeshBasicNodeMaterial({...options,blending:T.AdditiveBlending,fog:false});
+    const covers=!!api&&ctx.tier!=='low';
+    const hot=new T.MeshBasicNodeMaterial({...options,...covers?{premultipliedAlpha:true}:{blending:T.AdditiveBlending},fog:false});
     hot.name="hot particles"; hot.lights=false;
     // The upper edge of the flame tiles holds loose scraps. Blown up to the size of a car they are squares in the air.
     const flames=smoothstep(.499,.5,uv().x).mul(smoothstep(.75,.749,uv().x)).mul(smoothstep(.874,.875,uv().y)),scraps=smoothstep(.965,.918,uv().y);
     if(api)hot.opacityNode=api.softEdge(.095).mul(mix(float(1),scraps,flames));
+    // Light alone is glass: before a bright field one sees the field through the flame. So a flame also hides what is behind it, and a spark does not.
+    if(covers)hot.outputNode=vec4(output.rgb,output.a.mul(flames).mul(.85));
     if(api) {
       // Flames are many sprites on top of one another. Beside the lens their sum is one yellow blob, so there all of them are dark in the same places:
       // the folds stand in the air, not on the sprite, and climb with the fire.

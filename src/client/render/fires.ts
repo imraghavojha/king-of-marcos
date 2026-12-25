@@ -8,7 +8,8 @@ interface Hearth { light: LocalLight; x: number; y: number; z: number; /** Sum o
 const FLAME = new Color().setRGB(1, 0.3, 0.045);
 
 /** Smaller flames keep the light they came with. */
-const BIG = 1.2, TOGETHER = 20;
+export const BIG = 1.2;
+const TOGETHER = 20;
 /** Six with a reach of 88 m cost 4 ms at 1920x1200. So only the three that matter most from where one stands, and one shadow. */
 const MOST = 3, FARTHEST = 60;
 /** From this size on a fire counts in full. Twenty small ones along a fence are not one burning house: each lights what stands beside it, and together they would paint a whole square orange. */

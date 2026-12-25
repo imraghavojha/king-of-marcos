@@ -13,14 +13,25 @@ import { Haze } from './haze.ts';
 import { Drops } from './drops.ts';
 import { HEAT, Particles, TILE } from './particles.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
+import { ANIMS } from '../../shared/constants.ts';
+import { Seats } from './seat.ts';
 
 export type EventOf<K extends SimEvent['type']> = Extract<SimEvent,{type:K}>;
 const up: Vec3=[0,1,0], down:Vec3=[0,-1,0];
+const DEATH=ANIMS.indexOf('death');
+/** Ticks a man burns on after he has died. The rules leave the mark on him for good. */
+const DEAD=75;
+/** SoldierView.engine of a siege tower. */
+const TOWER=4;
+/** From this size on the renderer draws a flame as a body, with an edge, that hides what is behind it. A sprite only adds its light, and by day that is orange glass. */
+const BODY=.3;
 const festival=[0xff3159,0x59ffbf,0x549eff,0xffbb44,0xf75bff,0xfcf3cf];
 
 class Fire {
   pos: Vec3=[0,0,0];
-  lamp?:Lamp; seed=0; life=0; size=1; timer=0; step=0; column=false; trail=false;
+  lamp?:Lamp; seed=0; life=0; size=1; timer=0; step=0; column=false; trail=false; embers=false;
+  /** Seconds before its end at which it begins to sink, and its size at this moment. */
+  fade=1; shown=0;
 }
 
 class Pulse {
@@ -59,6 +70,8 @@ export class Effects {
   private readonly direction: Vec3 = [0,0,0];
   private readonly vector = new T.Vector3();
   private readonly low: boolean;
+  private readonly seats=new Seats();
+  private readonly dead=new Map<number,number>();
   private fireIndex=0;
   private tick=-1;
   private readonly lastDirection=new T.Vector3();
@@ -91,6 +104,7 @@ export class Effects {
     this.tick=-1;this.fireIndex=this.impactTime=0;
     this.lastDirection.setScalar(0);
     for(const f of this.fires){f.life=f.timer=f.step=0;if(f.lamp)f.lamp.candela=0;}
+    this.seats.reset();this.dead.clear();
     for(const s of this.lamps){
       s.life=s.age=s.intensity=s.power=0;
       if(s.shared)s.shared.candela=0;
@@ -415,6 +429,7 @@ export class Effects {
     const radius=Math.min(10,Math.max(1,e.radius));
     const fx=this.particles, r=fx.random;
     r.seed=eventSeed(e.seed);
+    if(kind==='firework'||kind==='firePot'||kind==='propane')this.seats.burst(pos,this.tick);
     if (kind==='firework') {
       const tint=festival[Math.floor(r.next()*festival.length)];
       this.light(pos,tint,2600,45,.64);
@@ -550,7 +565,7 @@ export class Effects {
   private damp() { return Math.max(Number(this.api?.environment.rain.value??0),this.ctx.environment.wetness>.6?.6:0); }
 
   /** `column`: sends up a tall black column, as a burning vehicle does. Left out, everything as large as a burning room does. */
-  ignite(pos: Vec3, size: number, seconds: number, seed: number, column?: boolean) {
+  ignite(pos: Vec3, size: number, seconds: number, seed: number, column?: boolean, embers=false) {
     let f: Fire | undefined;
     for (const b of this.fires) {
       if (b.life>0 && (b.pos[0]-pos[0])**2+(b.pos[1]-pos[1])**2+(b.pos[2]-pos[2])**2<.36) { f=b; break; }
@@ -560,11 +575,41 @@ export class Effects {
       this.fireIndex=(this.fireIndex+1)%this.fires.length;
       f.seed=seed;
       f.timer=f.step=0;
-      f.life=0;
+      f.life=f.shown=0;
     }
     f.pos[0]=pos[0]; f.pos[1]=pos[1]; f.pos[2]=pos[2];
-    f.size=size;f.column=column??size>=2.5;f.trail=column===undefined;
+    f.size=size;f.column=column??size>=2.5;f.trail=column===undefined;f.embers=embers;f.fade=Math.min(1,seconds);
     f.life=Math.max(f.life,seconds);
+  }
+
+  /** The fires of the simulation, each where something is left that burns. See seat.ts. */
+  private burning(fires: readonly { position: Vec3; radius: number; ticks: number }[]) {
+    const { ctx }=this, army=ctx.snapshot!.soldiers, eye=ctx.camera.position;
+    const held=(at: Vec3)=>{
+      if (army.engine) for (let i=0;i<army.count;i++)
+        if (army.engine[i]===TOWER && army.anim[i]!==DEATH && (army.x[i]-at[0])**2+(army.z[i]-at[2])**2<25) return true;
+      return false;
+    };
+    // More than there is room for would take each other's place in every step. The nearest ones count.
+    const room=this.fires.length-(this.low?2:4), far=(p: Vec3)=>(p[0]-eye.x)**2+(p[1]-eye.y)**2+(p[2]-eye.z)**2;
+    const list=fires.length>room ? [...fires].sort((a,b)=>far(a.position)-far(b.position)).slice(0,room) : fires;
+    for (const f of list) {
+      const seat=this.seats.find(ctx.level?.world??null,f.position,f.radius,held);
+      // Asked for in every step, so it lasts no longer than the wood under it. Puddles of burning petrol send up no column, however wide.
+      if (seat) this.ignite(seat.at,seat.size,.5,this.tick,false,seat.embers);
+    }
+  }
+
+  /** What lies there and still burns whoever steps on it: coals close to the ground, a lick of flame now and then, bent air over it. */
+  private glowing(f: Fire) {
+    const fx=this.particles, r=fx.random, a=r.next()*6.283, out=Math.sqrt(r.next())*1.1, at: Vec3=[f.pos[0]+Math.cos(a)*out,f.pos[1]+.06,f.pos[2]+Math.sin(a)*out];
+    const coal=fx.emit(TILE.glow,at,0xff5a14,.16+r.next()*.22,.5+r.next()*.5,.8,1.6);
+    coal.flat=true;
+    if (f.step%2) {
+      const lick=fx.emit(TILE.flame+(f.step>>1)%2,[at[0],at[1]+.1,at[2]],0xffb050,.3+r.next()*.22,.4,.85,2);
+      lick.vel.y=.5;lick.growth=-.2;lick.wind=.1;
+    }
+    if (!this.low&&f.step%8===1) { const bent=fx.emit(HEAT,[f.pos[0],f.pos[1]+.6,f.pos[2]],0xffffff,1.5,.6);bent.vel.y=.8; }
   }
 
   update(dt: number) {
@@ -572,20 +617,27 @@ export class Effects {
     const ctx=this.ctx, snap=ctx.snapshot, fx=this.particles,r=fx.random;
     if (snap && snap.tick!==this.tick) {
       this.tick=snap.tick;
-      if (snap.fires) for (const f of snap.fires)
-        // Puddles of burning petrol, however wide.
-        this.ignite(f.position,f.radius,f.ticks/30,this.tick,false);
+      if (snap.fires) this.burning(snap.fires);
       // Sample a bounded set of burning soldiers at 10 Hz. The sim owns ignition and spread.
       if (this.tick%3===0) {
         const army=snap.soldiers;
         let left=this.low?8:20;
         for (let i=0;i<army.count && left>0;i++) {
           if (!(army.flags[i]&4)) continue;
-          this.position[0]=army.x[i]; this.position[1]=army.y[i]+1; this.position[2]=army.z[i];
+          let gone=0;
+          if (army.anim[i]===DEATH) {
+            const since=this.dead.get(army.id[i])??this.tick;
+            this.dead.set(army.id[i],since);
+            gone=(this.tick-since)/DEAD;
+            if (gone>=1||gone<0) continue;
+          } else this.dead.delete(army.id[i]);
+          // Whoever lies burns along the ground, and less and less.
+          const down=Math.min(1,gone*5);
+          this.position[0]=army.x[i]; this.position[1]=army.y[i]+1-.75*down; this.position[2]=army.z[i];
           if (this.vector.fromArray(this.position).distanceToSquared(ctx.camera.position)>1800) continue;
           left--;
           r.seed=this.tick+army.id[i]*719;
-          fx.emit(4+this.tick%2,this.position,0xffc470,1.3,.34,.88,2.5).vel.y=1.3;
+          fx.emit(4+this.tick%2,this.position,0xffc470,1.3*(1-.35*down)*(1-.6*gone),.34,.88,2.5).vel.y=1.3-.6*down;
           const soot=fx.emit(army.id[i]%4,this.position,0x3a342e,.4,.8,.4);
           soot.vel.y=1.61; soot.growth=1.28;
         }
@@ -605,14 +657,18 @@ export class Effects {
     for (const f of this.fires) {
       if (f.life<=0) {if(f.lamp)f.lamp.candela=0;continue;}
       f.life-=dt; f.timer-=dt;
+      // It grows out of what it catches and sinks back into it. Switched on and off it is a lamp.
+      const goal=f.size*Math.min(1,Math.max(0,f.life/f.fade*1.5));
+      f.shown+=(goal-f.shown)*(1-Math.exp(-dt*(goal<f.shown?9:5)));
       if (f.timer>0) continue;
-      const size=f.size;
+      const size=f.shown;
       const near=this.vector.fromArray(f.pos).distanceToSquared(ctx.camera.position)<3600;
       f.timer+=near?(this.low?.094:.057):.22;
       r.seed=f.seed+Math.imul(++f.step,133771);
       if (near) {
         // Large ones are drawn by the renderer, with depth and into the windows beside them. See render/flames.ts.
-        if(size<1.2||!this.api?.render.flames) {
+        if(f.embers) this.glowing(f);
+        else if(size<BODY||!this.api?.render.flames) {
           const fire=fx.emit(4+f.step%2,f.pos,0xffc765,1.44*size,.54,.79,size>=1.2?3.4:1.9);
           fire.pos.x+=r.signed()*size*.46;
           fire.pos.z+=r.signed()*size*.46;
@@ -620,14 +676,16 @@ export class Effects {
           fire.vel.y=size*1.36; fire.wind=.12;
           fire.growth=-.61*size;
         }
-        const ember=fx.emit(9,f.pos,0xff9132,.028,1.14,.94,5);
-        ember.vel.set(r.signed()*size,2+r.next()*4,r.signed()*size);
-        ember.wind=.56; ember.stretch=.016;
+        if(!f.embers||f.step%4===0) {
+          const ember=fx.emit(9,f.pos,0xff9132,.028,1.14,.94,5);
+          ember.vel.set(r.signed()*size,2+r.next()*4,r.signed()*size);
+          ember.wind=.56; ember.stretch=.016;
+        }
       }
       if(f.lamp){
         f.lamp.position.fromArray(f.pos);f.lamp.position.y+=.72*size;
         // From 1.2 m on the renderer makes one large breathing light with a shadow of it. See render/fires.ts.
-        f.lamp.radius=4+size*3.3;f.lamp.fire=size;
+        f.lamp.radius=4+size*3.3;f.lamp.fire=f.embers?0:size;
         f.lamp.candela=near||size>=1.2?520*size*size:0;
       }
       if (!near || f.step%3===0) {

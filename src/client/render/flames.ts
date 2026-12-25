@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { World } from '../../sim/world.ts';
 import { exactDistance } from './api.ts';
 import type { Decals } from './decals.ts';
-import { Hearths } from './fires.ts';
+import { BIG } from './fires.ts';
 import { fogDepth } from './fog.ts';
 import { grainy, pixelNoise } from './gpu.ts';
 import { LocalLight, type Lights } from './lights.ts';
@@ -18,6 +18,8 @@ const filled = (x: Node, rim: Node): Node => { const t = x.div(rim).clamp(); ret
 export interface Opening { id: number; at: [number, number, number]; /** Half its width and height. */ half: [number, number]; /** Away from the house, level. */ out: [number, number] }
 interface Tongue { x: number; y: number; z: number; out: [number, number]; half: number; height: number; deep: number; /** Height of the opening it comes out of, 0 for a fire of its own. */ hole: number; heat: number; seed: number; /** How much more than the others it gives way to the wind. */ lean: number; /** The size of the fire, for its light. */ fire: number; key: number }
 
+/** Smaller ones are sprites (combat/effects.ts). */
+const LEAST = 0.3;
 const MOST = 20, HOUSE = 2.5;
 /** No two fires alike, and none of them a pillar: what burns in the open is as wide as it is high. Three widths, two heights, and one in three leans with the wind. */
 const WIDE = [0.66, 0.8, 0.94], TALL = [1.3, 1.6], LEAN = [0.9, 0.9, 2.6];
@@ -80,6 +82,10 @@ export class Flames {
       const solid = exactDistance().mul(length.div(positionView.z.negate().max(0.01))).toConst();
       const from = first.x.max(first.y).max(first.z).max(0.25).toConst(), to = second.x.min(second.y).min(second.z).min(solid).toConst(), step = to.sub(from).max(0).div(steps).toConst();
       const left = float(1).toVar(), light = vec3(0).toVar(), before = float(-9).toVar(), wide = window.select(0.62, half).toConst(), seed = at.w;
+      // A small one is no danger to the picture. It stays whole nearer to the lens.
+      const near = window.select(1, smoothstep(0.15, 0.9, half).mul(0.65).add(0.35)).toConst();
+      // It gets air from all sides: hardly any soot, a body that narrows to its tip, yellow right through. Only from the size of a car on does it burn like oil.
+      const oily = window.select(1, smoothstep(0.7, 1.5, half)).toConst();
       const blow = local(vec3(environment.wind.x, 0, environment.wind.z)).xz.mul(0.045).toConst();
       If(step.greaterThan(1e-4), () => {
         // Large fires move slowly for their size. Each tongue runs up at about the speed of falling the width of the fire.
@@ -114,21 +120,21 @@ export class Flames {
             const seats = smoothstep(0.2, 0, above).mul(float(0.42).sub(low.mul(3.2))).clamp(0, 2).mul(way.z.lessThan(0).select(0, 1)).toConst();
             // The higher, the more it is torn. Pieces come off, stand alone for a moment and go out.
             const torn = big.r.sub(0.67).mul(1.5).add(big.g.sub(0.36).mul(1.15)).add(fine.g.sub(0.36).mul(0.8)).add(lick).mul(u.mul(2).add(1.15));
-            body.assign(out.mul(-0.74).add(0.58).sub(seats).sub(u.div(reach).mul(0.8)).add(torn).sub(smoothstep(0.55, 1, u).mul(1.9)).sub(smoothstep(0.95, 1.35, p.x.abs().div(half).add(u.mul(0.2))).mul(1.5)).sub(smoothstep(0.3, 0, u).mul(way.z.lessThan(0).select(1.5, 0))));
+            body.assign(out.mul(-0.74).sub(out.sqrt().mul(u).mul(1.5).mul(oily.oneMinus())).add(oily.oneMinus().mul(0.22)).add(0.58).sub(seats.mul(oily.mul(0.7).add(0.3))).sub(u.div(reach).mul(0.8)).add(torn).sub(smoothstep(0.55, 1, u).mul(1.9)).sub(smoothstep(0.95, 1.35, p.x.abs().div(half).add(u.mul(0.2))).mul(1.5)).sub(smoothstep(0.3, 0, u).mul(way.z.lessThan(0).select(1.5, 0))));
             // A big fire is so full of soot that one sees only its skin. The skin is patches of yellow and orange with dark between them, not a glow that fades outwards.
-            hot.assign(smoothstep(0.3, 0.72, fine.g.mul(0.62).add(fine.b.mul(0.38)).add(big.g.sub(0.36).mul(0.35)).sub(u.mul(0.13)).add(0.02).add(lick.mul(0.42))).mul(smoothstep(0, 0.13, above.add(low.mul(0.2))).mul(0.65).add(0.35)));
-            heap.assign(smoothstep(0, 0.05, low.mul(0.16).add(0.05).sub(above)).mul(smoothstep(1.15, 0.7, vec2(p.x.div(half), p.z.div(deep)).length())).mul(way.z.lessThan(0).select(0, 2.4)));
+            hot.assign(smoothstep(0.3, 0.72, fine.g.mul(0.62).add(fine.b.mul(0.38)).add(big.g.sub(0.36).mul(0.35)).sub(u.mul(0.13)).add(0.02).add(oily.oneMinus().mul(0.14)).add(lick.mul(0.42))).mul(smoothstep(0, 0.13, above.add(low.mul(0.2))).mul(0.65).add(0.35)));
+            heap.assign(smoothstep(0, 0.05, low.mul(0.16).add(0.05).sub(above)).mul(smoothstep(1.15, 0.7, vec2(p.x.div(half), p.z.div(deep)).length())).mul(way.z.lessThan(0).select(0, oily.mul(2.4))));
             // Oil and rubber smoke from the first half metre on. It stands in the gaps, wraps round the flame and thins out into the column above.
-            If(u.greaterThan(0.1), () => {
+            If(u.greaterThan(0.1).and(oily.greaterThan(0.02)), () => {
               const at = vec3(q.x.sub(p.y.mul(0.1)), p.y.mul(0.55).sub(rise.mul(0.35)), q.z).div(tile.mul(0.95)).toConst();
               const thick = texture3D(shapes, at.add(vec3(0.4, seed, 0.7)), 0).r.mul(0.7).add(texture3D(shapes, at.mul(1.9).add(0.1), 0).g.mul(0.45)).sub(0.63).toConst();
               const spread = vec2(p.x.sub(lean.x).sub(p.y.mul(0.1)).div(half.mul(u.mul(0.35).add(0.75))), p.z.sub(lean.y).div(deep.mul(u.mul(0.5).add(0.7)))).toConst();
-              fume.assign(smoothstep(0, 0.5, thick.mul(2.6).add(spread.dot(spread).oneMinus().mul(0.5))).mul(smoothstep(0.1, 0.4, u)).mul(smoothstep(1, 0.4, u.sub(thick.mul(0.7)))).mul(smoothstep(1, 0.88, u)).mul(smoothstep(1.44, 1.05, p.x.abs().div(half))).mul(smoothstep(1.44, 1.1, p.z.abs().div(deep))));
+              fume.assign(oily.mul(smoothstep(0, 0.5, thick.mul(2.6).add(spread.dot(spread).oneMinus().mul(0.5))).mul(smoothstep(0.1, 0.4, u)).mul(smoothstep(1, 0.4, u.sub(thick.mul(0.7)))).mul(smoothstep(1, 0.88, u)).mul(smoothstep(1.44, 1.05, p.x.abs().div(half))).mul(smoothstep(1.44, 1.1, p.z.abs().div(deep)))));
             });
           });
           // Whoever stands in front of a burning car must not have the fire in the lens. Toward it the flame is eaten away from its rim, so it stays torn and orange. Only made thinner, its yellow lies over a cold wall like green glass.
-          const f = body.add(window.select(rough.mul(u.mul(1.5).add(1.5)), 0)).add(size.w.sub(1)).sub(smoothstep(5, 2.1, t).mul(2.7)).toConst(),
-            open = smoothstep(2, 2.9, t).toConst(), rim = window.select(0.5, 0.17).toConst(), was = before.lessThan(-8).select(f, before).toConst(), change = f.sub(was).toConst();
+          const f = body.add(window.select(rough.mul(u.mul(1.5).add(1.5)), 0)).add(size.w.sub(1)).sub(smoothstep(5, 2.1, t.div(near)).mul(2.7)).toConst(),
+            open = smoothstep(2, 2.9, t.div(near)).toConst(), rim = window.select(0.5, 0.17).toConst(), was = before.lessThan(-8).select(f, before).toConst(), change = f.sub(was).toConst();
           // The rim of a flame is thinner than a step. One look per step finds it in one pixel and misses it in the next, and the flame ends in dots. This is the mean of the whole step.
           const flame = change.abs().greaterThan(0.02).select(filled(f, rim).sub(filled(was, rim)).div(change.abs().greaterThan(0.02).select(change, 1)), smoothstep(0, rim, f.add(was).mul(0.5))).clamp().mul(open).toConst();
           before.assign(f);
@@ -176,7 +182,7 @@ export class Flames {
     const list: { t: Tongue; far: number }[] = [], taken = new Set<number>();
     const put = (t: Tongue): void => { list.push({ t, far: (t.x - eye.x) ** 2 + (t.y - eye.y) ** 2 + (t.z - eye.z) ** 2 }); };
     for (const light of lights) {
-      if (!Hearths.takes(light) || light.candela <= 0) continue;
+      if (light.fire < LEAST || light.candela <= 0) continue;
       const fire = light.fire, { x, z } = light.position, y = light.position.y - 0.72 * fire;
       let k = this.known.get(light);
       // A jump is a new fire on an old light. One that moves, on a car or on a tower that leans, keeps its shape, and only looks for other windows.
@@ -196,7 +202,7 @@ export class Flames {
       if (!high || !k.windows.length) {
         const wide = fire * WIDE[key % 3];
         // Its foot is inside whatever burns.
-        put({ x, y: y - 0.15 * fire, z, out: [0, 1], half: wide, height: fire * (0.15 + TALL[(key >> 2) % 2]), deep: Math.min(wide * 0.8, fire * 0.7), hole: high ? -1 : 0, heat: 1, seed, lean: LEAN[(key >> 3) % 3], fire, key });
+        put({ x, y: y - 0.15 * fire, z, out: [0, 1], half: wide, height: fire * (0.15 + TALL[(key >> 2) % 2] * Math.min(1, 0.6 + 0.25 * fire)), deep: Math.min(wide * 0.8, fire * 0.7), hole: high ? -1 : 0, heat: 1, seed, lean: LEAN[(key >> 3) % 3], fire, key });
       }
       for (const { o, from } of k.windows) {
         const grown = THREE.MathUtils.smoothstep(time - from, 0, 1.6);
@@ -216,7 +222,8 @@ export class Flames {
       const a = list[i].t, b = list[j].t;
       if (a.hole <= 0 && b.hole <= 0 && Math.hypot(a.x - b.x, a.z - b.z) < (a.half + b.half) * 0.75 && Math.abs(a.y - b.y) < Math.max(a.height, b.height) * 0.6) list.splice(j, 1);
     }
-    list.length = Math.min(list.length, MOST);
+    // Where there are too many, the small and far ones are not missed.
+    if (list.length > MOST) { const worth = (e: { t: Tongue; far: number }): number => e.t.fire ** 2 / (e.far + 9); list.sort((p, q) => worth(q) - worth(p)).length = MOST; list.sort((p, q) => p.far - q.far); }
     // Far ones first: they are drawn over one another.
     list.reverse().forEach(({ t }, i) => { this.place.setXYZW(i, t.x, t.y, t.z, t.seed); this.form.setXYZW(i, t.half, t.height, t.deep, t.heat); this.face.setXYZW(i, t.out[0], t.out[1], t.hole, t.lean); });
     this.shine(list, instant);
@@ -226,7 +233,7 @@ export class Flames {
 
   /** The nearest flames light the door, the ground and the man beside them, no further than a few metres, and they flicker each in their own way. */
   private shine(list: readonly { t: Tongue; far: number }[], instant: boolean): void {
-    const near = [...list].sort((p, q) => p.far - q.far).filter((e) => e.far < 45 ** 2).slice(0, NEAR);
+    const near = [...list].sort((p, q) => p.far - q.far).filter((e) => e.far < 45 ** 2 && (e.t.hole > 0 || e.t.fire >= BIG)).slice(0, NEAR);
     const free = near.filter((e) => !this.lamps.some((l) => l.key === e.t.key));
     for (const lamp of this.lamps) {
       let mine = near.find((e) => e.t.key === lamp.key);
