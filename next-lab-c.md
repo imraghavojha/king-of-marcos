@@ -1,13 +1,14 @@
 # Lab of 01 and 13 for the second build, commit 01b867e1
 
-What looks bad (part 3 still running):
+What looks bad (all three parts are in, the standstills are being looked at more closely):
 
 - **13: whoever walks south along the street in the first act skips the queue and the tower, and so the whole big moment.** `out` begins as soon as somebody stands on the ground `road`, from any earlier act. Driver, runner and vandal with seed 1 stood there at 0:54, at (-565, 181), 160 m from the start and on foot, and got from `rain` straight to `out`. The lab calls these games finished. (Those three are one and the same game, see part 1.)
 - **13 with four players is too easy: 0.31 downs in ten minutes for each player** (goal 2 to 4.5). Seed 2 has none at all, seed 1 two, both of the same player.
 - **Alone both are low against the goal of 1 to 2.5: 01 has 0.77, 13 has 1.01, just on the edge.** Two of the four games of each have no down at all.
-- **13 alone: in 3 of 4 games the player got no nearer to the goal for two minutes and had to be put there by the tool.** In 01 the same once alone (seed 3) and once with four (seed 2).
+- **13 alone, seed 4: the player hangs at the edge of the garage for two and a half minutes while the bus drives off without him.** From 6:18 in `out`, at (-609, 23 to 25, -46): he wants straight down to the bus, falls, catches the edge, climbs up, falls again. The bus leaves at about 6:55 and is at Tower Hall when he dies at 8:48. No rule of the lab notices this. It is a bot that always takes the straight way, a person may step aside. How often it happens is being counted.
+- **13: the big moment fails at `falls` by the tool's rule** (only the impatient one may miss it), and just passes by six of seven in two of three seeds. Whoever looks away sees 46% of its 5.2 s in seed 1, whoever shoots elsewhere 41% in seed 2. 01 passes everything.
 - **Strangers (no marker, only what they see) get lost in both.** 01: neither of the two gets to the end in 25 minutes, both are lost in `run`. 13: one of two gets to the end, after 23 minutes, both are lost in `rain` and in `tower`.
-- 13, backtracker seed 2 did not run to its end: 300 s of computing for 350 s of play, all in `rain`. Every other game needs a third of a second or less for a second. It is being played again.
+- 13, backtracker seed 2 never ends, in three tries of three. In `rain` he stands at (-538, 8, 26) from about 1:50 on and does not get away. The computing goes into the bot's search for a way (up to 34 s for 20 s of play), the game itself needs 1 s for it.
 - 01 with four has 1.99, at the lower edge of its goal. Almost all of it comes from one act, `armed`.
 
 ## 1. Lab, --seeds 2
@@ -64,3 +65,37 @@ All seeds together (downs added up, health and minutes for one game). All 12 gam
 | 01 | 4 | **1.99** | 2 to 4.5 | 10:40 | armed | home 0 / 0 / 1.5, run 0 / 26 / 1.5, armed 12 / 842 / 4.8, truck 2 / 188 / 1.2, drive 2 / 190 / 1.4, overpass 1 / 2 / 0.2 |
 | 13 | 1 | **1.01** | 1 to 2.5 | 9:51 | out | rain 0 / 0 / 0.8, queue 0 / 66 / 3.6, tower 2 / 56 / 2.5, out 2 / 71 / 2.9 |
 | 13 | 4 | **0.31** | 2 to 4.5 | 8:08 | queue | rain 0 / 6 / 0.9, queue 0 / 324 / 3.7, tower 2 / 147 / 2.4, out 0 / 21 / 1.2 |
+
+## 3. Big moments
+
+`npm run lab -- moments 01 --draw --seeds 3`, the same with 13. All seven habits, seeds 1, 2, 3, 42 games, every step was reached in all of them. A step counts as seen with more than half of it in sight.
+
+By the order's rule (six of seven in two of three seeds) every step of both missions passes. The tool is stricter, only `runs back` (the impatient one) may miss a step, and by that rule **13 fails at `falls`**: in seed 1 the one who missed it is `looks away`.
+
+### 01
+
+| Step | Seen by, seed 1 / 2 / 3 | Six of seven in two of three seeds | The tool's stricter rule | Who missed it: in sight (seed) |
+|---|---|---|---|---|
+| corner | 7 / 7 / 7 | yes | yes | - |
+| front | 6 / 7 / 7 | yes | yes | stays behind 34% of 7.0 s (1) |
+| slab | 7 / 7 / 5 | yes | yes | runs back 39% of 10.4 s (3), shoots elsewhere 42% of 10.4 s (3) |
+| lot | 7 / 7 / 7 | yes | yes | - |
+| wing | 7 / 7 / 7 | yes | yes | - |
+| quiet | 6 / 6 / 6 | yes | yes | runs back 13% of 9.0 s (1), runs back 6% of 9.0 s (2), runs back 13% of 9.0 s (3) |
+
+### 13
+
+| Step | Seen by, seed 1 / 2 / 3 | Six of seven in two of three seeds | The tool's stricter rule | Who missed it: in sight (seed) |
+|---|---|---|---|---|
+| street | 6 / 5 / 7 | yes | yes | runs back 27% of 8.5 s (1), runs back 11% of 9.1 s (2), shoots elsewhere 21% of 5.2 s (2) |
+| comes | 7 / 7 / 7 | yes | yes | - |
+| rams | 7 / 7 / 7 | yes | yes | - |
+| across | 7 / 7 / 6 | yes | yes | plays along 44% of 70.5 s (3) |
+| taut | 7 / 7 / 7 | yes | yes | - |
+| tips | 7 / 7 / 7 | yes | yes | - |
+| falls | 6 / 5 / 7 | yes | **no** | looks away 46% of 5.2 s (1), runs back 39% of 5.2 s (2), shoots elsewhere 41% of 5.2 s (2) |
+| look back | 7 / 7 / 7 | yes | yes | - |
+
+- `falls` is the thinnest of all. Whoever looks away was 0.2 s short in seed 1 and had 54% in seed 2, whoever stops had 58% in seed 1. It lasts 5.2 s.
+- `across` in 13, seed 3: even the one who plays along saw only 44%. The step waits for the player and took 16 to 80 s, 70 s here.
+- `quiet` in 01 is missed by `runs back` in every seed (6 to 13%). That is allowed by both rules.

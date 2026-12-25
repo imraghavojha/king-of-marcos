@@ -1,2 +1,2 @@
 state: working
-step: missions 01 and 13 for the second build, on 01b867e1: downs first, then the lab, then the big moments. Result comes as next-lab-c.md
+step: all three parts are in next-lab-c.md. Now counting how often somebody hangs at an edge or stands still, which the lab does not notice
