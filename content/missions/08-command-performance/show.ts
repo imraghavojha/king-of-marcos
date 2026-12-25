@@ -10,7 +10,7 @@ import { dying, falling } from './big.ts';
 import { life } from './life.ts';
 import { call as lineUp } from './call.ts';
 import { drawn, lamp, real, reads, sceneOf, scenes } from './scenes.ts';
-import { dresses, gone, hands, loud, manners, part, played } from './wardrobe.ts';
+import { dresses, gone, hands, loud, manners, off as goOff, part, played } from './wardrobe.ts';
 import { areas, building, rooms, traps } from './places.ts';
 import { lines } from './lines.ts';
 
@@ -190,6 +190,7 @@ function disguise(c: C) {
   // On the stage a gun is a prop, and gets a hand. Anywhere else it is a gun.
   hands(c, () => (sceneOf(c) ? drawn(c) : stop(c)));
   manners(c);
+  goOff(c);
   const { squads } = host(c).s.acts, on = disguised(c);
   if (on !== !!c.counters['calm/on']) c.counters['calm/on'] = on ? 1 : 0;
   // Asked again and again: men may have come since.
