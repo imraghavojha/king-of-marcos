@@ -22,13 +22,13 @@
 
 - Standstill: stranger 1 in act "battle" and stranger 2 in act "herald", both at the bus, (141, -38, 293), until the 25 min are over. **No trap for a person**: he drives the bus there, it stops, he gets out, reads "drive" and gets in again. It is the lab's player, as at the truck in mission 11.
 - "death": nobody stands still in it. 24 of 25 get through, stranger 1 never comes that far.
-- Falls of more than 5 m, all games replayed but one: six, each 5 to 7 m, none leads to a standstill: control 1 in "swords" (154, -35, 249), jumper 2 in "herald" (140, -34, 256), pacifist 1 (135, -35, 250) and vandal 2 (154, -35, 248) in "bridge", stranger 1 in "storm" (147, -35, 249), trespasser 2 in "queue" (9, -16, 48).
+- Falls of more than 5 m, all 25 games replayed: six, each 5 to 7 m, none leads to a standstill: control 1 in "swords" (154, -35, 249), jumper 2 in "herald" (140, -34, 256), pacifist 1 (135, -35, 250) and vandal 2 (154, -35, 248) in "bridge", stranger 1 in "storm" (147, -35, 249), trespasser 2 in "queue" (9, -16, 48).
 
 ## 06 Home Court
 
 **23 of 25 finished**, and 6 of the 7 moment games had their moment.
 
 - Not finished: stranger 1, still in "ready", and stranger 2, just come into "board", when the 25 min are over. No standstill: both move until the end, they only need 4 to 9 min for each of "pens", "out", "missing" and "ready". They got lost in these four acts: stranger 1 at (554, -37, 102), (607, -36, 72), (693, -37, 132), (587, -37, 28); stranger 2 at (544, -38, 78), (599, -36, 91), (691, -37, 150), (730, -38, 180).
-- **Men inside each other, act "board", in all 23 games that play it through**, mostly at (589, -36, 84). It is the crowd that floods the court (groups flood0 to flood5) and runs away about 40 s into the act. In the three games looked at closely, 5 to 12 pairs stand in one spot for 5 to 10 s, some of them within 5 m of the player. A fault to see, not one that stops anybody. Once also in "missing" (599, -36, 163), jumper 1.
+- **Men inside each other, act "board", in all 23 games that play it through**, mostly at (589, -36, 84). It is the crowd that floods the court (groups flood0 to flood5) and runs away about 40 s into the act. In the three games looked at closely, 5 to 10 pairs stand in one spot for 5 to 10 s, some of them within 5 m of the player. A fault to see, not one that stops anybody. Once also in "missing" (599, -36, 163), jumper 1.
 - Moment missed: whoever looks away sees "shuts" for 50% of its 5.2 s, more than half is needed. By a hair.
-- Falls: being counted from the replays.
+- Falls of more than 5 m: nine in 8 of 25 games, each 5 to 7 m, all without harm and none before a standstill: "yard" (664, -40, 84) pacifist 1, (661, -41, 84) wanderer 2; "missing" (662, -41, 84) stranger 1; "board" (599, -30, 81) pacifist 2, (596, -30, 82) sitter 1, (582, -36, 89) speedrunner 2, (582, -36, 86) wanderer 2; "zero" (591, -36, 84) vandal 2; "star" (622, -36, 81) pair 2. Nobody falls out of the world.
