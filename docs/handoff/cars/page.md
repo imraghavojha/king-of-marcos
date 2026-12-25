@@ -24,7 +24,7 @@ Our two columns: `node --experimental-strip-types --no-warnings tests/sim/drivin
 
 [1] gta5-mods.com, "Handling Clone from GTA IV". [2] positioniseverything.net, "GTA 4 vs GTA 5". [3] kotaku.com, "15 small things GTA IV does better". [4] destructoid.com, "a GTA IV driving guide", and a Steam discussion. [5] gtacars.net, Bobcat XL. [6] a change log on nexusmods.com. [7] nodo.freeforums.net, one player's theory. [8] vgchartz.com, "Hands-On".
 
-**What the changes made of it** (cloud/cars, switch off, 25 December, 00:10 Central; the same script, same order of cars). The two lines with * are one commit, 262bd9d6, and stay out if the testers' count fails.
+**What the changes made of it** (cloud/cars, switch off, 25 December, 00:10 Central; the same script, same order of cars). The two lines with * are on cloud/cars-saturday and stay out if the testers' count fails.
 
 | | Before | Now |
 |---|---|---|
