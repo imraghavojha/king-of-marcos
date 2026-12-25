@@ -1,6 +1,6 @@
 # The lab on the final build, missions 02, 09, 14, 16, 03
 
-Commit fff68294 (cloud/next), clean checkout, pack cloud-inputs-1224-1715. `npm run lab -- <mission> --seeds 2`, one mission after the other, every game played. 2 of 5 missions. The games that only watch the big moment are not in here.
+Commit fff68294 (cloud/next), clean checkout, pack cloud-inputs-1224-1715. `npm run lab -- <mission> --seeds 2`, one mission after the other, every game played. 3 of 5 missions. The games that only watch the big moment are not in here.
 
 **02, `line`:** one game does not end, the same as on 4d65fd8e. Nothing blocks the way there. The marker (`lanes`, content/missions/02-toll-road/index.ts, unchanged) jumps to and fro when he stands on the line 122 m before the bridge, 326 times in a minute, and the lab's player changes between walking and going back to the car each time (tools/lab/players.ts:469). For a person the marker flickers there, but the way is open. **No reason to hold the build.**
 
@@ -8,7 +8,7 @@ Commit fff68294 (cloud/next), clean checkout, pack cloud-inputs-1224-1715. `npm 
 |---|---|---|---|---|---|
 | 02-toll-road | **23 of 25** | 1 (stranger 1) | 1 (wanderer 2) | 1 | 2 |
 | 09-top-down | **25 of 25** | 0 | 0 | 0 | 2 |
-| 14-office-hours (stopped, not all games) | **1 of 1** | 0 | 0 | 0 | 0 |
+| 14-office-hours | **23 of 25** | 2 (stranger 1, stranger 2) | 0 | 0 | 3 |
 
 Finished: to the end, or two acts further after the misbehaviour. Falls: under the ground, into a wall, out for too long, crash of a game. The lab does not count how often a player goes down in a fight.
 
@@ -31,4 +31,10 @@ Still getting on when the time was over: stranger 1 (in `out` after 25 min)
 
 ### 14-office-hours
 
-No standstill, no fall.
+| What | Act | Place x, y, z | Who, seed | When | Said |
+|---|---|---|---|---|---|
+| stranger lost | `gun` | -737, 6, 219 | stranger 2 | 19:15 | 243 s, most of them with enemies about, without getting nearer, still 165 m to go. Followed light "life/fish/lampfire" 4x, light "storeFire" 3x, voice "aadin: My ears. Whose idea was that?". At the goal there is light "gunFire" and light "hoistLight", but it did not draw him |
+| stranger lost | `site` | -799, 3, 253 | stranger 1 | 16:15 | 81 s without getting nearer, still 73 m to go. Followed light "stairLow" 62x, light "stairHigh" 47x, light "wayLightstair" 27x. At the goal there is light "loadWork" and light "loadBlink", but it did not draw him |
+| stranger lost | `site` | -806, 3, 279 | stranger 2 | 9:40 | 243 s, most of them with enemies about, without getting nearer, still 74 m to go. Followed light "stairLow" 36x, light "wayLightstair" 30x, light "stairHigh" 29x. At the goal there is light "loadWork" and light "loadBlink", but it did not draw him |
+
+Still getting on when the time was over: stranger 1 (in `store` after 25 min), stranger 2 (in `learned` after 25 min)
