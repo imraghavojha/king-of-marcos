@@ -321,7 +321,11 @@ class Fall {
       m.physics = false;
       m.frozen = true;
       this.man = undefined;
-      if (world?.course) m.ride = { bones: this.matrices.slice(), moving: false, gone: false };
+      if (world?.course) {
+        m.ride = { bones: this.matrices.slice(), moving: false, gone: false };
+        // ride() never lets his chest come lower than this. Drawn it may lie a little lower, and the first move would lift him by that.
+        m.chest[1] = Math.max(m.chest[1], floorAt(ctx, m.chest[0], m.chest[1] + 0.5, m.chest[2]) + 0.1);
+      }
       for (const i of [0, 3, 4, 20, 24]) {
         const a = p[i],
           k = cell(a.x, a.z);
