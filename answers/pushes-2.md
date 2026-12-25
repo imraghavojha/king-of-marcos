@@ -1,11 +1,13 @@
-# pushes-2 (partial, games still running)
+# pushes-2, 10-minute limit (partial)
 
-Code 9abe0eee01db46b477e5b184b9f5b4803ffde159, pack cloud-inputs-1224-1715 (arba 1224-1145), city index 6c0f61d8, 4 players, seeds 1-12. Raw lines: pushes-2-rows.txt.
+Pack cloud-inputs-1224-1715 (arba 1224-1145), city index 6c0f61d8, 4 players, seeds 1-12, code 9abe0eee01db46b477e5b184b9f5b4803ffde159. Raw lines: pushes-2-rows.txt.
+On this commit `mates` is 2 by default, so `touch` is the same setting as `all`.
 
 | variant | mission | games | downs in 10 min | median downs a game | finished | worst game (seed: downs) | downs of seeds 1-12 |
 |---|---|---|---|---|---|---|---|
 | before | 13 | 12 | 7.8 | 4.5 | 6/12 | 6: 21 | 0 18 5 14 2 21 5 4 14 1 1 0 |
 | grace | 13 | 12 | 8.7 | 5 | 4/12 | 1: 24 | 24 2 14 10 2 4 0 15 3 18 6 1 |
+| before | 16 | 4 | 3.6 | 3 | 2/4 | 1: 8 | 8 2 4 0 - - - - - - - - |
 
 - bar, grace, mission 13: 8.7 against at most 9.8; finished 4 against 6: NOT met
 
