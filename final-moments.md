@@ -4,10 +4,18 @@
 
 A step passes if six of the seven players see it in two of three seeds. **yes \***: passes by that rule, but not by the one of the lab, where only the impatient one, "runs back", may be the seventh. "Not there": his game ended or went another way before the step began. Forgiven: in sight for half or less, but counted as seen by the lab, because he refused on purpose with a hand on the mouse, or because he saw another piece that began in the same second. **†**: passes only because of that. Change: how many more or fewer players see it, all three seeds together, of 21.
 
+## In short
+- **08 is mended.** All 13 steps pass. The seven steps of `death`, six of which failed, are seen by 3 to 11 more players of 21 than before.
+- **13 `street` and `falls`** pass by your rule, but not by the stricter one of the lab, and by little. `street`: "goes down" misses it in seeds 2 and 3 (29 and 23 %). `falls`: "looks away" misses it in the same seeds with 45 and 47 %, so it is short by a few tenths of a second.
+- **01, the last two steps:** in seed 3 two players each miss `slab` and `wing`, in seed 2 two miss `quiet`. In the other two seeds they pass.
+- **04 `thousands`** is missed only by the two who refuse to look on purpose, and each of them may refuse once. The other five see it in every seed.
+
 ## Worse than on 53d2176c
 | step | was, by seed | now | fewer players, of 21 | passes now | who misses it now, and how much of it was in sight (seed) |
 |---|---|---|---|---|---|
 | 03 through | 7 / 7 / 7 | 7 / 6 / 7 | **−1** | yes | plays along 49 % (2) |
+
+Fewer in one seed, but not in all three together: 03 roof, seed 3: 6 to 5 (goes down 28 %, stays behind 45 %).
 
 Better: 08 death/rise +11, 08 death/first +9, 08 death/second +9, 08 death/theirs +9, 08 death/fall +8, 08 death/cut +5, 08 death/king +3, 07 lookback +2, 09 slides +2, 03 roof +1, 09 hangs and falls +1.
 Without an old number, because they were not in the last job: 01, 04, 11, 12, 13, 15.
