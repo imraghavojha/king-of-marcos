@@ -24,16 +24,16 @@ Our two columns: `node --experimental-strip-types --no-warnings tests/sim/drivin
 
 [1] gta5-mods.com, "Handling Clone from GTA IV". [2] positioniseverything.net, "GTA 4 vs GTA 5". [3] kotaku.com, "15 small things GTA IV does better". [4] destructoid.com, "a GTA IV driving guide", and a Steam discussion. [5] gtacars.net, Bobcat XL. [6] a change log on nexusmods.com. [7] nodo.freeforums.net, one player's theory. [8] vgchartz.com, "Hands-On".
 
-**What the changes made of it** (cloud/cars, switch off, 23:15; the same script, same order of cars)
+**What the changes made of it** (cloud/cars, switch off, 25 December, 00:10 Central; the same script, same order of cars). The two lines with * are one commit, 262bd9d6, and stay out if the testers' count fails.
 
 | | Before | Now |
 |---|---|---|
-| Into another car at 50 km/h | through it | 26 / 20 / 29 / 43 km/h left, it is pushed 4.1 / 3.2 / 4.4 / 6.5 m, dents where they met |
-| Back in line after the handbrake | 0.2 to 0.3 s | 0.8 / 0.9 / 0.7 / 0.4 s |
-| 60 km/h to 0: foot, handbrake | 5.6 to 10.4 m, 3.6 m | 9.7 / 9.7 / 9.7 / 10.4 m, 10.8 m |
-| Body jumps on a kerb within one picture | 7.1 to 9.7 cm | 1.4 / 2.0 / 1.4 / 2.3 cm |
-| Trunk and head of whoever sits in it | 0° | sway out of the bend and forward under the brake |
-| Camera with keys alone | up to 164° off | 15° at most, once its owner takes the patch |
+| Into another car at 50 km/h | through it | 26 / 20 / 29 / 43 km/h left, it is pushed 4.1 / 3.2 / 4.4 / 6.5 m, dents where they met; one that a mission holds in its place stops it |
+| Back in line after the handbrake * | 0.2 to 0.3 s | 0.8 / 0.9 / 0.7 / 0.6 s, caught by steering in 0.4 s |
+| 60 km/h to 0: foot, handbrake * | 5.6 to 10.4 m, 3.6 m | 11.2 m, 9.0 m, every car |
+| Into a person | through him | stops against him up to 15 km/h, above that he is thrown (the body side is Physical bodies'), a shallow dent, the nose dips 1° |
+| Body jumps on a kerb within one picture; people in it | 7.1 to 9.7 cm; stiff | 1.4 / 2.0 / 1.4 / 2.3 cm; sway out of the bend and forward under the brake |
+| Camera with keys alone | up to 164° off | lags up to 7° for half a second, then looks 2 to 7° into the bend, once its owner takes the patch |
 
 **What it says.** Today's cars look heavy (they lean and dive as far as IV) and drive like toys: they stop in a third of the way, hold twice what a tyre can, and pass through each other. The tyre model is right in every line that is bold, but no human has driven it, and children take half as long again for a road.
 **Advice: leave the switch off for Sunday, and mend the bold lines in today's cars.** Five changes, in the order a player notices: 1 cars hit each other, with dents where they met; 2 the camera comes back behind the car (a patch for its owner); 3 a slide that lasts and brakes that need their way; 4 driver and passengers sway, brace and look; 5 wheels take a kerb, the body follows. 1, 3 are new for today's cars only; 2, 4, 5 serve both.
