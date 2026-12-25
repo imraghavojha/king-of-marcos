@@ -1,12 +1,22 @@
-state: working
-step: mission 8, the step `sparks` for somebody who shoots elsewhere (section 4, point 2)
+state: handoff
+step: the lead's two orders for mission 6 and section 4, points 2, 4 and 5 are done as far as they are polish. Three questions for the lead under "Open".
 ## Take over
-(This branch starts from cloud/next at 45e9b013. Each commit can go in by itself, in this order.)
+(This branch starts from cloud/next at 45e9b013. Each commit can go in by itself, in this order. The whole branch still merges without a conflict into c1bee71e; the first one is in there already, as 04d6bd2b.)
 1. **bad8d332, mission 6, the bars across the lens.** `content/missions/06-home-court/board.ts`, one test in `tests/missions/home-court.test.ts`. Bridge, landings and board are drawn with a knee rail and a hand rail. What is above 1.2 m is still solid, block for block, but no longer drawn. Counted with the real camera at 23 places, before / after: bars nearer than 6 m in the picture 8 to 22 / 4 to 13; across him between head and hips on the bridge 1 to 2 / 0, and 1 if he looks dead level; nearer than 1.5 m to the lens up to 3 / up to 1.
 2. **9e3b250f, mission 6, the stands.** New `src/client/stage/missions/06-camp.ts`, `06.ts`, one line in `things/index.ts`, rows in `things/README.md`, `PIECES` in `tests/stage/things.test.ts`, one test in `home-court.test.ts`. Blankets, straw, torn-off seats, pails, sacks and a cloth on the rail round the four aisles, thinner further up, nothing far away. On the rows that go in and out they go along. Cost: 8 meshes and 7,168 triangles more, and the 80 single railings (15,360 triangles) are now one mesh of 3,904. Together 9 draw calls instead of 80.
+3. **1ef9b2b2, mission 8, the sentences** (the critic's list). `lines.ts`, `show.ts`, `scenes.ts`, `big.ts`, `fight.ts`, `wardrobe.ts`, `index.ts`, `PLAN.md`, one new test in `command.test.ts`. Who comes, how many and how long is unchanged: the same two whole games (seed 1, alone and with four) take 8:55 and 8:08 before and after. Heard before / after:
+   - After the last scene "Friends! They have come in person." on top of "I saw them dead!", and "My light! At last." never / one of the two, then "My light!" at 4.5 s, and "He can’t leave a light empty. Watch him." as the answer and first hint.
+   - The order for the real swords twice, "eleven times" twice / once each. A coat's sentence comes once an evening.
+   - The second light over the first cue (read for 1.0 of 2.5 s) / after it (3.0 s).
+   - The wiring warning not at all when alone, and it said "Go!" where one has to stay / always, and it says "Stay in the light!".
+   - Nobody said why one should go on acting / the second of the four does. After an accident on the stage there is no title on top.
+   - Goals: wood and battle "Play along. Or don’t." like the storm; `fall` "Trust the prompter".
+   - `tests/needs/words/must/08.patch` is in this commit and can go from the list.
 ## Tested
 - `home-court.test.ts`: all 77 older tests passed on commit 1; the new one of each commit passes. After commit 2 only the two new ones were run again, commit 2 changes nothing the simulation reads.
 - `things.test.ts` 10 of 10, `stage.test.ts` 46 of 46, `people-in-mission.test.ts` 1 of 1, `tsc` clean.
+- Mission 8: `command.test.ts` 40 of 40; `references`, `stage`, `meet`, `wear`, `fifth`, `occupied` pass; `tsc` clean. `c-game.test.ts` has one red test, "every flag of the campaign", and it is red on 45e9b013 without my commits too: see "Needs from others".
+- Section 4, point 2 (`sparks` for "shoots elsewhere"): nothing to repair. 80, 82 and 96 % with seeds 1 to 3 before commit 3, 80 % with seed 1 after it; the 28 % were an older walk. Both big moments were seen every time.
 - No time per picture has been measured, only calls and triangles counted.
 ## Pictures, please
 1. Mission 6, act `board`, the film of the falling board again, 0:05 to 0:25 ("brake", "snaps"): are the bars out of his way?
@@ -15,7 +25,14 @@ step: mission 8, the step `sparks` for somebody who shoots elsewhere (section 4,
 ## Needs from others
 - **Locomotion, `src/client/core/camera.ts`.** On the bridge of mission 6 the walkway is 1.6 m wide and the lens hangs 2 to 3 m behind him, so outside the rail. It gets there because rays with `eye` skip every bar thinner than 7 cm (`thin` in `src/shared/course.ts:281`). It should stay outside, further in there is no room, but: (a) in `dodge()`, if a ray WITHOUT `eye` from his chest (1.2 m) to the lens meets such a bar and the ray with `eye` does not, count it like a low wall: raise the lens by up to 0.35 m until the bar passes under his hips. That is the one case left, somebody who looks dead level. (b) Bars nearer than 1.5 m to the lens should dissolve. They are drawn in `heave.ts`, one mesh per piece, all with the town's material: blocks with `look: 'pipe'` or `'guard'` need a mark per vertex, and the shader drops them by the screen pattern the players use (`thin_` in `characters/players/material.ts:35`), from 1.5 m (all there) to 0.7 m (gone).
 - **Whoever owns the stadium kit and the hall** (`tools/city/heroes/stadium/kit.mjs`, `strahan/model.mjs`): the lead wants the 5,000 seats no longer all at one angle. Ready as `docs/handoff/missions-6-8-seats.patch` (`git apply` it, then build the hall's model again). One seat in nine is gone, one in eight folded down on itself, every other back leans a little differently, one in four is dirtier. Proven in a private copy: the same 535 panels with the same names, sizes, places and extras, `venue.json` the same byte for byte, 1,600 triangles fewer (132,584 instead of 134,184), four more colours, twice the same file. Without `used` the kit draws as before, so the stadium does not change. Not seen by anybody.
+- **Voices**, two sentences with new words, both read on the screen until then: neighbour "Keep them looking. We need the bus." (instead of "Oh, thank God. Stage left.", which is no longer used), prompter "I’ve told them about that wiring since August. Stay in the light!" (instead of "... Go!").
+- **Mission 4:** nothing gives the signal `stadium/encore` any more, so the campaign never frees the stadium (`campaign.ts:23`, `c-game.test.ts:18`). Still so on c1bee71e.
 - Still waiting from before: sounds for `siege/door`, `siege/stands`, `siege/behind`, `scent/*`, `leaf/*`; voices for the new lines of the way in; the crack at `population.ts:623` (x 615).
 ## For the testers
-Nothing yet.
+1. `npm run -s lab -- moments 08`, commit 1ef9b2b2, acts `death` and `fall`, one player, seeds 1 to 3. Bar: every step seen by 6 of 7 in two of three seeds.
+2. `home-court.test.ts` as a whole on 9e3b250f or later (I ran only the two new ones after the second commit). Bar: 79 of 79.
 ## Open
+For the lead, all three change the balance, so nothing is done:
+1. Fewer cues: the critic wants two instead of three in `storm` and `wood` (out: "Down on your knees", "Now you creep"). The house is won with cues, and the house decides how hard the Herald's company fights (`fight.ts:264`). Yes or no?
+2. Section 4, point 5, one of four with nothing to do in `storm` and `wood`: idea 10 of encounter-groups is small and uses the thunder sheet that hangs there (somebody keeps it rolling: the light waits 6 s longer; somebody holds the lamp on the west gallery: the light is wider). It is a new thing to do and it makes the scenes easier. Yes or no? Idea 7, the walking trees, needs two new pieces: I would leave it.
+3. Still on the critic's list: `swords` half as long, real swords after three coughs, `fall` without `mast` and `trees` ("shoots elsewhere" sees 9 % of `trees`).
