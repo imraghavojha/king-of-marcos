@@ -17,7 +17,7 @@ From before: 15's ride seen by 7 of 7; 14's steps by 6 or 7 of 7; 13 `falls` by 
 ## 3. Open, in this order
 1. **The count of 13** (`npm run lab -- acts`), ordered in STATUS.md. If `across` has more downs with the hurt man than without, take b238868b out. The balance is decided elsewhere (how many soldiers attack at once): change nothing for it.
    **Camera in 13 `tips`**: STATUS.md, "Needs from others", 0a. When it is there, look at the film again.
-   **Rule for every big moment:** nothing within 1.5 m of the lens, and the thing that falls is in the picture; under 5 % of each step. `npm run -s lab -- moments <mission> --draw --seeds 3` ends with the check; one habit alone with `--habit 'plays along'` takes about 45 s. 13 is under the bar. 14 and 15: see the table on `cloud/lens-check`.
+   **Rule for every big moment:** nothing within 1.5 m of the lens, and the thing that falls is in the picture; under 5 % of each step. `npm run -s lab -- moments <mission> --draw --seeds 3` ends with the check; one habit alone with `--habit 'plays along'` takes about 45 s. 13 is under the bar. 14 and 15 are not in the table on `cloud/lens-check`, and I have not run it for them: tester-k's count of the moments will show it.
 2. **Strangers**: 13 `tower` and `out`, 14 `site` after the Test lab has given the stranger a sense of height. He counts a lamp as reached from the storey below, so stairs cannot be proven today.
 3. **Pictures**: five ordered in STATUS.md. Nobody has seen any of the new lamps.
 4. **Quiet stretches**: 13 `out` 20 to 28 s. 15 `officers`: the gallery inside the house, now and then 15 to 30 s.
