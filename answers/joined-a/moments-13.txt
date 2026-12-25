@@ -1,0 +1,38 @@
+
+13-bus-loop, seed 1
+plays along       saw it  street 100%, comes 86%, rams 91%, across 75%, taut 100%, tips 89%, falls 80%, look back 100%
+looks away        saw it  street 60%, comes 76%, rams 59%, across 63%, taut 100%, tips 97%, falls 59%, look back 71%
+stops             saw it  street 100%, comes 87%, rams 100%, across 67%, taut 100%, tips 100%, falls 100%, look back 100%
+runs back         saw it  street 67%, comes 80%, rams 100%, across 89%, taut 20%, tips 100%, falls 95%, look back 100%   (refused to look at taut, one each time is allowed)
+shoots elsewhere  saw it  street 76%, comes 70%, rams 100%, across 55%, taut 100%, tips 74%, falls 95%, look back 73%
+goes down         saw it  street 61%, comes 76%, rams 91%, across 96%, taut 93%, tips 100%, falls 96%, look back 100%
+stays behind      saw it  street 100%, 2nd: street 100%, comes 73%, 2nd: comes 100%, rams 79%, 2nd: rams 100%, across 66%, 2nd: across 100%, taut 100%, 2nd: taut 100%, tips 89%, 2nd: tips 100%, falls 95%, 2nd: falls 81%, look back 100%, 2nd: look back 100%
+
+13-bus-loop, seed 2
+plays along       saw it  street 100%, comes 76%, rams 100%, across 76%, taut 100%, tips 100%, falls 93%, look back 100%
+looks away        saw it  street 60%, comes 81%, rams 55%, across 80%, taut 100%, tips 97%, falls 59%, look back 71%
+stops             saw it  street 100%, comes 100%, rams 100%, across 88%, taut 100%, tips 98%, falls 95%, look back 100%
+runs back         may miss  street 13%, comes 100%, rams 85%, across 76%, taut 100%, tips 44%, falls 97%, look back 100%   (refused to look at tips, one each time is allowed)
+  runs back: "street" in sight for 13% of the 8.9 s, more than half is needed
+shoots elsewhere  saw it  street 76%, comes 93%, rams 91%, across 84%, taut 100%, tips 97%, falls 86%, look back 76%
+goes down         MISSED  street 29%, comes 72%, rams 95%, across 81%, taut 100%, tips 100%, falls 100%, look back 100%
+  goes down: after the fall in "street", "street" in sight for 29% of the 9.7 s, more than half is needed
+stays behind      saw it  street 100%, 2nd: street 100%, comes 81%, 2nd: comes 100%, rams 100%, 2nd: rams 100%, across 73%, 2nd: across 100%, taut 100%, 2nd: taut 100%, tips 100%, 2nd: tips 100%, falls 62%, 2nd: falls 81%, look back 100%, 2nd: look back 100%
+
+13-bus-loop, seed 3
+plays along       saw it  street 100%, comes 87%, rams 96%, across 83%, taut 100%, tips 100%, falls 98%, look back 90%
+looks away        saw it  street 62%, comes 74%, rams 56%, across 73%, taut 100%, tips 100%, falls 59%, look back 71%
+stops             saw it  street 100%, comes 100%, rams 100%, across 85%, taut 100%, tips 98%, falls 95%, look back 100%
+runs back         may miss  street 38%, comes 10%, rams 95%, across 90%, taut 100%, tips 92%, falls 95%, look back 100%
+  runs back: "street" in sight for 38% of the 10.0 s, more than half is needed
+  runs back: "comes" in sight for 10% of the 17.0 s, more than half is needed
+shoots elsewhere  saw it  street 76%, comes 20%, rams 60%, across 94%, taut 100%, tips 100%, falls 65%, look back 100%   (refused to look at comes, one each time is allowed)
+goes down         saw it  street 62%, comes 89%, rams 100%, across 56%, taut 100%, tips 86%, falls 95%, look back 100%
+stays behind      saw it  street 100%, 2nd: street 100%, comes 77%, 2nd: comes 100%, rams 96%, 2nd: rams 100%, across 96%, 2nd: across 100%, taut 100%, 2nd: taut 100%, tips 95%, 2nd: tips 100%, falls 75%, 2nd: falls 81%, look back 100%, 2nd: look back 100%
+
+Seen by six of seven, only the impatient one (runs back) may miss it, in two of three seeds (1, 2, 3):
+13-bus-loop: yes
+  yes  street 7/5/6, comes 7/7/6, rams 7/7/7, across 7/7/7, taut 7/7/7, tips 7/7/7, falls 7/7/7, look back 7/7/7
+
+First hit and finish, which nobody may miss:
+13-bus-loop: rams 7/7/7; falls 7/7/7

@@ -10,6 +10,9 @@ Commit c1bee71e, clean worktree. Pack: core and meshes from release cloud-inputs
 | 16 | light 7/5/7, goes 7/7/7, silence 7/7/7, meet 7/7/7, crush 7/7/7, hand 7/7/6, hold 7/7/7, turns 7/6/7, look 6/6/7 | all steps pass the 6-of-7 bar; finish step `turns` OUTSIDE (nobody may miss it) |
 | 06 | brake 7/7/7, snaps 7/7/7, drops 7/7/6, runs 7/6/7, shuts 7/6/6, quiet 7/6/7 | `shuts` fails (OUTSIDE); first hit and finish ok |
 | 07 | pin, gives, run, swept, bridge, lookback all 7/7/7 | ok |
+| 13 | street 7/5/6, comes 7/7/6, rams, across, taut, tips, falls, look back all 7/7/7 | ok (street seed 2 is 5 of 7: goes down 29 % after the fall, runs back 13 %) |
+| 14 | hook, out, round, rope 7/7/7, street 7/7/6, in 7/6/7, quiet 7/6/7 | all steps pass; finish step `in` OUTSIDE: runs back, seed 2, in sight 26 % |
+| 15 | saddles, go, corner, wall, pool, sun, grass, free all 7/7/7 | ok |
 
 16, who misses:
 - `turns` (finish step, nobody may miss): runs back, seed 2, in sight 38 %.
