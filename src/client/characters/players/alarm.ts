@@ -6,7 +6,7 @@ interface Fire { position: { x: number; y: number; z: number }; fire: number; ca
 interface Heaves { def: { pieces?: readonly unknown[] }; state: { gaze?: { on?: string }; gone: readonly number[] }; moving(i: number, tick?: number): boolean; piece(id: string): number; poseAt(i: number, tick: number): { r: ArrayLike<number>; p: ArrayLike<number> } }
 
 /** Metres from the edge of the flames: from here on he feels it, and here nobody keeps his arm down. */
-export const FEELS = 4.2, BURNS = 1.1;
+export const FEELS = 5, BURNS = 1.1;
 /** Smaller than this it is a torch or a candle. */
 const LEAST = 0.3;
 const clamp = (v: number) => Math.max(0, Math.min(1, v));

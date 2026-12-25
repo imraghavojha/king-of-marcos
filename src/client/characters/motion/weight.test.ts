@@ -12,10 +12,12 @@ test('he sets off by falling: chest and head go first, the first step is low and
   }
   const chest = (t: number) => all().find((b) => b.leg === 'sprint' && b.t >= t)!.chest; for (let t = 0.05; t < 0.8; t += 1 / 60) assert.ok(chest(t + 1 / 60) - chest(t) > -1, `the chest swings back at ${t.toFixed(2)} s`);
 });
-test('a sprint goes from leg to leg: the head travels three and a half per cent of his height and more, over the foot that carries', clips, () => {
-  const s = sprint(all()), told = JSON.stringify({ ...s, row: 0 }); assert.ok(s.head > 3.4 && s.head < 4.2, told); assert.ok(s.twist > 10 && s.twist < 16, told); assert.ok(s.hips > 2.9 && s.hips < 5, told); assert.ok(s.bob > 6 && s.bob < 11, told);
+test('a sprint goes from leg to leg: the head goes a little to the side and well up and down, and the hips go over the foot that carries', clips, () => {
+  // Critic seven, measured alike in films from behind: the head of GTA V (gta5-moves 192.6 to 194.6 s) goes 3.1 % of his height to the side and 7.8 % up and down, ours went 4.4 and 5.0 (here 3.8 and 5.8). Less to the side, more up.
+  // Twist: up to 16 to each side until walk-9. The shoulders of RDR2 (rdr2-run 28 to 30 s) tip by 19 degrees; ours, leaning as far, need a twist of 25 for that. The twist itself cannot be measured there.
+  const s = sprint(all()), told = JSON.stringify({ ...s, row: 0 }); assert.ok(s.head > 2 && s.head < 3.2, told); assert.ok(s.twist > 14 && s.twist < 24, told); assert.ok(s.hips > 1.6 && s.hips < 4, told); assert.ok(s.bob > 10.5 && s.bob < 14, told);
   // Left foot down: head left of where it is with the right one down.
-  const mean = (n: number) => { const r = s.row.filter((b) => b.down[n] && !b.down[1 - n]); return r.reduce((a, b) => a + b.side, 0) / r.length; }; assert.ok(mean(1) - mean(0) > 0.03, `${mean(0)} to ${mean(1)} m`);
+  const mean = (n: number) => { const r = s.row.filter((b) => b.down[n] && !b.down[1 - n]); return r.reduce((a, b) => a + b.side, 0) / r.length; }; assert.ok(mean(1) - mean(0) > 0.02, `${mean(0)} to ${mean(1)} m`);
 });
 test('into a sharp turn the eyes go first, then the hips, and the trunk leans with the legs', clips, () => {
   const F: [number, number] = [0, 1], turn = body([{ name: 'stand', time: 1 }, { name: 'jog', move: F, time: 1.8 }, { name: 'right', move: [1, 0], time: 1.2 }, { name: 'left', move: F, time: 1.2 }, { name: 'round', move: [0, -1], time: 1.6 }]), off = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
