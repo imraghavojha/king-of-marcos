@@ -49,8 +49,8 @@ test('he climbs stairs step by step: two treads at most, three steps a second an
   const all = stands(steady('stairs')).filter((s) => s.at[1] > 0.1 && -s.at[2] < 7.2); assert.ok(all.length >= 5, `${all.length} steps on the stairs`);
   all.forEach((s, i) => { assert.ok(s.slip < 0.02, `slips ${s.slip} m at ${s.from}`); assert.ok(s.to - s.from < 0.36, `carries ${s.to - s.from} s at ${s.from}`); if (!i) return; const b = all[i - 1]; assert.notEqual(s.n, b.n, 'one foot after the other'); assert.ok(s.at[1] - b.at[1] < 0.4, `${s.at[1] - b.at[1]} m up in one step`); assert.ok(s.from - b.from < 0.34, `${s.from - b.from} s between two steps`); });
 });
-test('at the wall his hand stays half a second and longer, his body turns where he goes, and no step becomes a lunge', clips, () => {
-  const wall = steady('along the wall'), on = wall.filter((r) => r.wall === 'slides').length / 60; assert.ok(on >= 0.5 && on < 0.85, `the hand lay there for ${on} s`);
+test('at the wall his hand stays on one spot for a third to half a second, his body turns where he goes, and no step becomes a lunge', clips, () => {
+  const wall = steady('along the wall'), on = wall.filter((r) => r.wall === 'slides').length / 60; assert.ok(on >= 0.33 && on < 0.56, `the hand lay there for ${on} s`);
   const off = (r: Row) => Math.abs(Math.atan2(Math.sin(r.yaw - r.path), Math.cos(r.yaw - r.path))), turns = wall.findIndex((r) => off(r) > 0.3), back = wall.findIndex((r, i) => i > turns && off(r) < 0.26); assert.ok(turns > 0 && back - turns <= 13, `${(back - turns) / 60} s until he faces his way`);
   const at = (t: number) => wall.find((r) => r.t >= t)!.v, all = stands(wall.filter((r) => r.v < 2.55)); assert.ok(all.length >= 2); all.forEach((s, i) => { if (i) { const b = all[i - 1], far = Math.hypot(s.at[0] - b.at[0], s.at[2] - b.at[2]); assert.ok(far < (at(s.from) > 2.25 ? 0.92 : 0.75), `a step of ${far} m at ${at(s.from)} m/s`); } });
 });
