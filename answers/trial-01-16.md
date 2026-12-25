@@ -54,8 +54,8 @@ Five downs alone prove little: the true value can be half to twice as much.
 Both times at the **end of `armed`**, not in `truck` as the lab's line says (the act changes in the same second). Replayed both games with positions.
 A player **without** the cables reaches the truck (3622, -376); whoever holds them does not come within 9 m, so the act waits. The lab puts all
 four at the goal when nobody has come closer than the best so far for two minutes.
-- seed 2: player 2 reaches the truck at about 3:40, then walks back west (x 3535 to 3582). Cables: players 1 and later 3, x 3519 to 3599. Put at the goal at 5:33.
-- seed 4: player 0 reaches the truck at about 3:50 and stays near it until at least 5:00. Cables: player 3, x 3508 to 3571, at times with 5 to 10 health. Put at the goal at 5:50.
+- seed 2: player 2 is within 13 m of the truck from about 3:20 to 3:50, then walks off (40 to 100 m). Cables: player 1, later also 3; sampled, they come no nearer than 28 m (at 5:31). Put at the goal at 5:33.
+- seed 4: a player without cables is at the truck from about 3:50 to 5:00, and again around 5:20. Cables: player 3 (up to 115 m away, at times with 5 to 10 health), later also player 1; sampled, they come no nearer than 18 m. Put at the goal at 5:50.
 
 This is a bot's behaviour meeting the rule "a carrier within 9 m of the truck" (`content/missions/01-quiet-hours/index.ts`, `carried`). I do not say whether people would do the same.
 Nobody was seen hanging on the apartment floors, landings or doorsteps in these two games; I did not trace the other ten.
