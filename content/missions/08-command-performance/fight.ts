@@ -3,7 +3,7 @@ import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { ANIMS, UNITS } from '../../../src/shared/constants.ts';
 import { ended, phaseOf, strikes } from '../../../src/sim/bosses/basis.ts';
 import { herald as script, type Stage } from '../../../src/sim/bosses/herald.ts';
-import { bossIndex } from '../../../src/sim/roles.ts';
+import { bossIndex, poses } from '../../../src/sim/roles.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { hurt, wound } from '../../../src/sim/combat.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
@@ -217,22 +217,29 @@ export function coming(c: C) {
 }
 /** How many of them for this crew. A bolt has one target, so a crew needs more of them than one player does. */
 export const archers = (c: C) => [3, 4, 6, 8][Math.min(4, c.players.length) - 1] ?? 2;
+const FLEES = poses.indexOf('flee'), WALKS = poses.indexOf('patrol');
+/** It is over: those on the gantries go back the way they came, and are gone behind the booth. Without this they run straight off the edge.
+ * After everything that may send them away in this tick. */
+export function leaves(c: C) {
+  const g = host(c), { army: a } = g.s, v = a.view;
+  const group = a.groups.indexOf('company');
+  for (let i = v.count - 1; i >= 0; i--) {
+    if (a.group[i] !== group || a.hp[i] <= 0 || !v.pose[i] || v.y[i] < STAGE + 3) continue;
+    const [u, w] = across(v.x[i], v.z[i]);
+    if (w > FROM - 1) { c.retire(v.id[i]); continue; }
+    // As one who flees the army would push him as well, straight away from the nearest player: he got no further, and at last over the rail.
+    if (v.pose[i] === FLEES) v.pose[i] = WALKS;
+    const from = stagePoint(Math.sign(u) * HIGH, w), to = stagePoint(Math.sign(u) * HIGH, w + RUN / 30);
+    v.x[i] = to[0]; v.z[i] = to[2]; v.y[i] = g.world.groundHeight(to[0], to[2], v.y[i] + 0.4); a.vx[i] = a.vy[i] = a.vz[i] = 0;
+    v.yaw[i] = Math.atan2(from[0] - to[0], from[2] - to[2]); v.anim[i] = ANIMS.indexOf('run');
+  }
+}
 /** Crossbows on the gantries, once the first lot has been seen: whoever stands and fights below is stood over from above.
  * They come from behind the lighting booth, where nobody sees them, and run the length of the house before they kneel: three seconds in which everybody can see what is coming.
  * For a crew two in three carry a shield. He turns it to whoever he shoots at, so somebody else takes him from the other half of the stage. A blast or a heavy rifle does it too.
  * The next one comes five seconds after the last, sooner for a crew, and on the other side. */
 export function above(c: C) {
   const g = host(c), { army: a } = g.s, v = a.view, up = high(c);
-  // It is over: back the way they came, and gone behind the booth. Without this they run straight off the edge.
-  const group = a.groups.indexOf('company');
-  for (let i = v.count - 1; i >= 0; i--) {
-    if (a.group[i] !== group || a.hp[i] <= 0 || !v.pose[i] || v.y[i] < STAGE + 3) continue;
-    const [u, w] = across(v.x[i], v.z[i]);
-    if (w > FROM - 1) { c.retire(v.id[i]); continue; }
-    const from = stagePoint(Math.sign(u) * HIGH, w), to = stagePoint(Math.sign(u) * HIGH, w + RUN / 30);
-    v.x[i] = to[0]; v.z[i] = to[2]; v.y[i] = g.world.groundHeight(to[0], to[2], v.y[i] + 0.4); a.vx[i] = a.vy[i] = a.vz[i] = 0;
-    v.yaw[i] = Math.atan2(from[0] - to[0], from[2] - to[2]); v.anim[i] = ANIMS.indexOf('run');
-  }
   for (const i of up) {
     const [u, w] = across(v.x[i], v.z[i]), off = Math.abs(u) - HIGH, runs = w > 1 + 1.6 * (v.id[i] % 3) && Math.abs(off) <= 1.5;
     // Up here he stays. After a minute of this men lose their nerve and run, and up here that means over the edge. Whoever has nowhere to run to goes on shooting.
