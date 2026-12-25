@@ -30,6 +30,8 @@ const LEAP = 0.5;
 const SHAKES = 0.8;
 /** Seconds in which neither foot stands. */
 const BOTH = 0;
+/** Metres a second with which a foot comes down that was in the air when he stopped walking. */
+const SETS = 1.6;
 /** How little he likes to lift the foot that he needs to stand on: the one nearer to where his weight will be. */
 const LOAD = 1;
 const turn = (a: number) => { a = (a + Math.PI) % (2 * Math.PI); return (a < 0 ? a + 2 * Math.PI : a) - Math.PI; };
@@ -80,6 +82,8 @@ export class Steps {
     const [L, R] = this.feet, cx = x + vx / W, cz = z + vz / W, wx = rx + rvx / W, wz = rz + rvz / W; this.wx = wx; this.wz = wz;
     this.wait = Math.max(0, this.wait - h); this.tripped = false;
     for (const f of this.feet) if (f.at < 1) this.swing(f, h, ground, floor);
+    // It counts as standing from that moment, so it has to get there, and the other one waits for it. Else he hangs in the air between two steps.
+    for (const f of this.feet) if (f.planted && f.sy > f.y) { f.sy = Math.max(f.y, f.sy - SETS * h); if (f.sy > f.y + 0.02) this.wait = Math.max(this.wait, 2 * h); }
     // Where he would like to press: beyond the capture point, seen from where he wants to be, which sends him back.
     let qx = cx + (cx - wx) * 0.55, qz = cz + (cz - wz) * 0.55;
     const both = L.planted && R.planted || this.homing && this.moving; if (L.planted && R.planted) this.homing = false;
