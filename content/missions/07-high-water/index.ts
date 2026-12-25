@@ -17,7 +17,7 @@ import { edge } from './edge.ts';
 import { room } from './room.ts';
 import { drained, heading, lake, landed, truce } from './lake.ts';
 import { spots } from './lakeside.ts';
-import { lines } from './lines.ts';
+import { lines, voices } from './lines.ts';
 
 // The army drained a river to march in it. All of it is behind the road bridge. See PLAN.md.
 type C = MissionContext;
@@ -46,7 +46,7 @@ const back = (c: C) => {
 const atDam = (c: C) => !!c.near('crown', 14) || !!c.near('foot', 7) || wedges.some((_, k) => c.work('wedge' + k) > 0 || out(c, k)) || begun(c);
 
 export default {
-  id: '07-high-water',
+  id: '07-high-water', voices,
   day: 5,
   contingent: 'guild',
   start,
@@ -329,7 +329,8 @@ export default {
         { id: 'all', when: (c) => c.elapsed > 6, actions: [lines.boot] },
         // The third time in the same place: mud, straw, a boat on the grass, and everybody sits down.
         { id: 'kayaks', gap: 4, when: (c) => c.elapsed > 10, actions: [lines.kayaks] },
-        { id: 'tomorrow', gap: 4, when: (c) => c.elapsed > 14, actions: [lines.tomorrow] },
+        // Said to somebody who stands with him, not across the whole park.
+        { id: 'tomorrow', gap: 4, when: (c) => c.elapsed > 14 && !!c.person('angler') && !!c.near(c.person('angler')!.position, 12), actions: [lines.tomorrow] },
       ],
       done: (c) => c.id === 'after' && over(c) && broken(c) && c.elapsed > 19,
     },
