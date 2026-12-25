@@ -16,6 +16,7 @@ import { environment, frame } from './uniforms.ts';
 export { surface, moving, skyOpen, type SurfaceOptions } from './surface.ts';
 export { surfaceNoise } from './noise.ts';
 export { environment } from './uniforms.ts';
+export { grainy, pixelNoise } from './gpu.ts';
 export { Layer } from './shadows.ts';
 export type { Grade } from './grade.ts';
 export type { LightOptions, LocalLight } from './lights.ts';
@@ -66,6 +67,8 @@ class RenderApi {
   motionBlur = true;
   /** The renderer draws large flames itself. Where it does not, whoever makes the fire uses sprites. */
   flames = false;
+  /** Somebody besides the flames needs exactDistance() in this picture. */
+  sharp = false;
   /** Far smoke from fires out of sight. Set by the mission's entry in grade.ts; call it to change them. */
   smoke: Column[] = []; smokeVersion = 0;
   setSmoke(columns: Column[]): void { this.smoke = columns; this.smokeVersion++; }

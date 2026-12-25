@@ -5,7 +5,9 @@ import { gait } from '../../src/shared/gait.ts';
 import { arrives, lasts, reached, shoves, type Front } from '../../src/shared/gust.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
 import { spawn } from '../../src/sim/army.ts';
+import { choked, THICK } from '../../src/sim/gust.ts';
 import { Game } from '../../src/sim/index.ts';
+import { HOLD } from '../../src/sim/nerve.ts';
 import { arena, building, config, wall } from './arenas.ts';
 
 const front: Front = { t: 1, at: [0, 0, 0], far: 14, speed: 9, high: 5, push: 1.5 };
@@ -82,4 +84,21 @@ test('it pushes nobody over an edge, and on the same floor away from the edge it
       assert.equal(flat(p.position, at) > 0.3, moves, `${x}: ${flat(p.position, at)} m`);
     }
   } finally { gait.on = was; }
+});
+
+test('in the thickest part nobody begins a blow, and afterwards they come for him again', () => {
+  const { g, run } = yard([6, 0, 0], { ...front, t: 0.1, push: 0 }); run(2);
+  const a = g.s.army, b = a.view, p = g.s.players[0];
+  for (const z of [1.6, -1.6, 3]) spawn(g, { unit: 'manAtArms', at: [7.6, 0, z] });
+  g.world.course!.state.starts[0] = g.s.time;
+  const due = 3 + arrives(front, 6) * 30;
+  let inside = 0, held = 0, after = 0;
+  run(300, (t) => {
+    p.health = 100;
+    const winding = [0, 1, 2].filter((n) => a.wind[n] > 0).length, thick = choked(g, p.position);
+    if (t > due + 10 && t < due + THICK * 30 - 2) { assert(thick, `tick ${t}`); inside += winding; held += [0, 1, 2].filter((n) => a.hold[n] === HOLD.dust).length; }
+    if (t > due + THICK * 30 + 2) { assert(!thick, `tick ${t}`); after += winding; }
+  });
+  console.log(`# blows begun in it ${inside}, ticks they grope ${held}, winding up afterwards ${after}, alive ${b.count}`);
+  assert.equal(inside, 0); assert(held > 60, `${held}`); assert(after > 0);
 });

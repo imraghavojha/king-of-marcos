@@ -3,11 +3,14 @@ import { attribute, float, mix, positionView, screenSize, screenUV, smoothstep, 
 import type { Vec3 } from '../../shared/types.ts';
 import type { ClientContext } from '../core/context.ts';
 import { lighting } from './lighting.ts';
+import { Pall, greyer, type Roll } from './pall.ts';
 import { TILE, type Particles } from './particles.ts';
 import { settling, worn } from './wear.ts';
 
 /** 0 at the hip, 1 aiming. */
 const aiming=uniform(0);
+/** 1 while the dust of a house stands. Its light is grey, and a small cloud in the last sun glowed orange through it. */
+export const dull=uniform(0);
 /**
  * Whoever plays must see what he shoots at. Between the lens and the point he aims at every cloud thins out first, and right in front of
  * the lens there is none. Far away nothing changes.
@@ -45,6 +48,8 @@ export class Haze {
   private full=0;
   private readonly ctx:ClientContext;
   private readonly particles:Particles;
+  /** The air of a fallen house. Two, because mission 1 has two falls and the first is still in the air. None on Low. */
+  private readonly palls:Pall[]=[];
   /** Share of the picture under dust in the last frame, each cloud weighed by how dense it still is. */
   cover=0;
   constructor(ctx:ClientContext,particles:Particles) {
@@ -53,6 +58,7 @@ export class Haze {
     this.slots=Array.from({length:most},()=>new Wisp());
     // The simple renderer of the weak machines has no such shader. There the torn sprites do it.
     if(!most||!api)return;
+    this.palls.push(new Pall(ctx),new Pall(ctx));
     const geo=new T.PlaneGeometry(2,2);
     this.form=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
     this.look=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
@@ -77,7 +83,7 @@ export class Haze {
     const lit=mix(thin,thin.mul(.5).add(.4),sunward.z);
     const mat=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false});
     mat.name='haze';mat.lights=false;
-    mat.colorNode=api.smokeLight(look.xyz,lit);
+    mat.colorNode=greyer(api.smokeLight(look.xyz,lit),mix(float(.4),float(.85),sunward.z.max(dull)));
     mat.opacityNode=solid.mul(smoothstep(1,.62,p.length())).mul(look.w).mul(api.softEdge(.8)).mul(mix(openView(),smoothstep(.6,4.6,positionView.z.negate()),sunward.z));
     this.mesh=new T.InstancedMesh(geo,mat,most);
     this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -100,40 +106,54 @@ export class Haze {
     w.seed=this.particles.random.next()*7;
     return w;
   }
+  /** A wall of dust runs out along the ground and hangs (pall.ts). `age`: seconds it is already on its way. False if this tier has none. */
+  roll(from:Vec3,roll:Roll,age=0) {
+    if(!this.palls.length)return false;
+    // A piece that breaks and sends out a front is one fall, not two.
+    if(this.palls.some(p=>p.same(from)))return true;
+    this.palls.reduce((a,b)=>a.left<=b.left?a:b).begin(from,roll,age);
+    return true;
+  }
   /**
-   * A house has come down. A front of dust rolls out over the ground on every side, as far as the next wall, and then hangs between the
-   * houses for eight to ten seconds with the light standing in it. `reach`: half the width of what fell.
+   * A house has come down. Its dust rolls out over the ground on every side, over the rubble and whoever stands there, as far as the next
+   * wall, and hides everything for about three seconds. Then it sinks: the broken edge comes out first, the heap last. `reach`: half the
+   * width of what fell. The clouds here are only the torn edge of it. Where the volume does not exist they have to do it alone.
    */
   collapse(at:Vec3,reach:number,tint:number,pale:number) {
     const now=performance.now();
     if(now-this.fell<900&&this.at.distanceTo(this.to.fromArray(at))<16)return;
     this.fell=now;this.at.fromArray(at);
+    const alone=!this.roll(at,{far:22,speed:12,high:12,wide:reach});
     const r=this.particles.random,few=this.mesh?1:.5,world=this.ctx.world,rain=this.ctx.environment.weather==='rain'||this.ctx.environment.weather==='storm'?.3:1;
-    // First the front, then what fills the street behind it: without the second a ring runs away and leaves clear air in the middle.
-    const front=Math.round(16*few),body=Math.round(20*few);
+    const front=Math.round(16*few),body=Math.round((alone?20:6)*few);
     for(let i=0;i<front+body;i++) {
       const first=i<front,a=first?(i+r.next()*.8)*6.283/front:i*2.4+r.next()*.5,dx=Math.cos(a),dz=Math.sin(a),drag=first?.62:.5,edge=reach*(first?.5:.25+r.next()*.4);
       // Looked for at the height of a van's roof: walls stop it, parked cars do not.
       const free=Math.min(19,(world.raycast([at[0]+dx*edge,at[1]+2.4,at[2]+dz*edge],[dx,0,dz],20)?.distance??20)+edge),share=first?1:Math.sqrt((i-front+.5)/body)*.8,out=Math.max(1.5,free-2)*drag*share;
-      const w=this.puff([at[0]+dx*edge,at[1]+.9+r.next()*(first?.9:1.6),at[2]+dz*edge],[dx*out,.12+r.next()*.2,dz*out],first?3.4+r.next():3.8+r.next()*1.4,12+r.next()*2.5,i%3?pale:tint,(first?.62+r.next()*.14:.5+r.next()*.14)*rain,first?5.5+r.next()*2.5:4.5+r.next()*2.5,1.4);
+      const w=this.puff([at[0]+dx*edge,at[1]+.9+r.next()*(first?.9:1.6),at[2]+dz*edge],[dx*out,.12+r.next()*.2,dz*out],first?3.4+r.next():3.8+r.next()*1.4,alone?12+r.next()*2.5:5+r.next()*2,i%3?pale:tint,(first?.62+r.next()*.14:.5+r.next()*.14)*rain*(alone?1:.8),first?5.5+r.next()*2.5:4.5+r.next()*2.5,1.4);
       w.drag=drag;w.wind=.25;w.age=-r.next()*(first?.12:.5);if(w instanceof Wisp)w.stays=true;
     }
     for(let i=0,n=Math.round(8*few);i<n;i++) {
       const a=r.next()*6.283,out=reach*(.3+r.next()*1.1);
-      const w=this.puff([at[0]+Math.cos(a)*out,at[1]+2+r.next()*5,at[2]+Math.sin(a)*out],[Math.cos(a)*1.4,.5+r.next()*.4,Math.sin(a)*1.4],5.5+r.next()*2,12+r.next()*2.5,i%2?pale:tint,(.5+r.next()*.12)*rain,6+r.next()*2.5,1.25);
+      const w=this.puff([at[0]+Math.cos(a)*out,at[1]+2+r.next()*5,at[2]+Math.sin(a)*out],[Math.cos(a)*1.4,.5+r.next()*.4,Math.sin(a)*1.4],5.5+r.next()*2,alone?12+r.next()*2.5:6+r.next()*2,i%2?pale:tint,(.5+r.next()*.12)*rain,6+r.next()*2.5,1.25);
       w.drag=.45;w.wind=.5;w.age=-.2-r.next()*.5;if(w instanceof Wisp)w.stays=true;
     }
   }
+  private first=60;
   private fell=-1e9;
   private readonly at=new T.Vector3();
   disperse(id:number) { for(const w of this.slots)if(w.censer===id)w.age=Math.max(w.age,w.life-.25); }
-  reset() { this.cursor=this.full=this.cover=0;for(const w of this.slots)w.age=w.life=0;if(this.mesh){this.mesh.count=0;this.mesh.visible=false;} }
+  reset() { for(const p of this.palls)p.end();this.cursor=this.full=this.cover=0;for(const w of this.slots)w.age=w.life=0;if(this.mesh){this.mesh.count=0;this.mesh.visible=false;} }
 
   update(dt:number) {
     const {camera,environment,local,scene}=this.ctx;void scene;
     aiming.value=local?.zoom??0;
     if(!this.mesh)return;
-    const api=lighting(this.ctx)!,sun=api.environment.sunDirection.value as T.Vector3,rain=Number(api.environment.rain.value);
+    const api=lighting(this.ctx)!;let seen=false;
+    for(const p of this.palls)if(p.update(dt))seen=true;
+    // In the first pictures, behind the title, so that its step is there when it is needed.
+    api.render.sharp=seen||this.first>0;this.first--;dull.value=seen?1:Math.max(0,dull.value-dt);
+    const sun=api.environment.sunDirection.value as T.Vector3,rain=Number(api.environment.rain.value);
     const {right,up,back,along,side,to,m}=this;
     right.set(1,0,0).applyQuaternion(camera.quaternion);up.set(0,1,0).applyQuaternion(camera.quaternion);back.crossVectors(right,up);
     // More dust than a fight can bear wears off faster, the more there is.
@@ -154,7 +174,9 @@ export class Haze {
         this.mesh.setMatrixAt(n,m);
         // What hangs between houses opens slowly. Its share of holes grows with its age, so it is told a smaller one.
         this.form.setXYZW(n,w.stays?.1+t*.34:t,w.seed,s,size*2);
-        this.look.setXYZW(n,w.tint.r,w.tint.g,w.tint.b,w.alpha*fade);
+        // Behind the dome it is hidden by it. Drawn over it, dark clouds stood behind pale rubble like a cut-out.
+        let clear=1;if(seen){to.copy(camera.position).sub(w.pos).setLength(size*.5).add(w.pos);for(const p of this.palls)clear*=p.through(to);}
+        this.look.setXYZW(n,w.tint.r,w.tint.g,w.tint.b,w.alpha*fade*clear);
         this.sun.setXYZ(n,sun.dot(along),sun.dot(side),w.stays?1:0);
         n++;
         to.copy(w.pos).sub(camera.position);
