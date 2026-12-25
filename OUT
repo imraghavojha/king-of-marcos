@@ -1,0 +1,36 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+11.8 min in 100 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **02-toll-road** | **all** | **269** | 350 | 126 | 292 | 0 | 1, 12 min |
+| 02 | soldiers above the floor | 167 | 179 | 47 | 48 | | |
+| 02 | soldiers appears in sight | 41 | 41 | 0 | 0 | | |
+| 02 | people of the stage in another body | 11 | 11 | 1 | 1 | | |
+| 02 | soldiers jumps | 10 | 46 | 0 | 0 | | |
+| 02 | soldiers in a wall, house or prop | 8 | 17 | 2 | 2 | | |
+| 02 | cars in a wall, house or prop | 8 | 9 | 3 | 4 | | |
+| 02 | people of the stage vanishes in sight | 8 | 8 | 0 | 0 | | |
+| 02 | cars in another body | 4 | 4 | 0 | 0 | | |
+| 02 | soldiers vanishes in sight | 4 | 4 | 0 | 0 | | |
+| 02 | soldiers in another body | 3 | 9 | 0 | 1 | | |
+| 02 | people of the stage appears in sight | 3 | 3 | 0 | 0 | | |
+| 02 | players jumps | 1 | 1 | 0 | 0 | | |
+| 02 | players in another body | 1 | 1 | 0 | 0 | | |
+| 02 | soldiers turns at once | 0 | 0 | 73 | 236 | | |
+| 02 | people of the stage in a wall, house or prop | 0 | 13 | 0 | 0 | | |
+| 02 | horses in another body | 0 | 2 | 0 | 0 | | |
+| 02 | people of the stage jumps | 0 | 1 | 0 | 0 | | |
+| 02 | soldiers in a moving piece | 0 | 1 | 0 | 0 | | |
+
+### 02-toll-road
+1. **wallWest** above the floor, act line, gate, stall: 61 cases, 61 severe, 55 of them in sight, in 1 of 1 games. 0.2 m above it for 8.2 s, 18.4 m from a player at 0:11 (step 346), alone, seed 2. At 2581.2 -25.5 -463.0; 2576.3 -25.5 -469.8.
+2. **column** appears in sight, act out: 41 cases, 41 severe, 41 of them in sight, in 1 of 1 games. for 0.0 s, 28.1 m from a player at 9:44 (step 17539), alone, seed 2. At 2589.4 -25.5 -448.7; 2594.2 -25.5 -442.1; 2580.8 -25.5 -435.3.
+3. **column** above the floor, act out: 79 cases, 34 severe, 32 of them in sight, in 1 of 1 games. 0.17 m above it for 49.0 s, 26.3 m from a player at 10:19 (step 18576), alone, seed 2. At 2580.8 -25.5 -435.3; 2587.5 -25.5 -448.7; 2594.2 -25.5 -444.1.
+4. **wallRight** above the floor, act line: 26 cases, 25 severe, 25 of them in sight, in 1 of 1 games. 0.23 m above it for 8.6 s, 2.3 m from a player at 0:11 (step 343), alone, seed 2. At 2602.3 -25.5 -449.3; 2593.2 -25.5 -440.8.
+5. **wallMiddle** above the floor, act line: 25 cases, 25 severe, 25 of them in sight, in 1 of 1 games. 0.2 m above it for 8.6 s, 1.1 m from a player at 0:11 (step 343), alone, seed 2. At 2598.9 -25.5 -452.0.
+6. **wallLeft** above the floor, act line: 25 cases, 24 severe, 24 of them in sight, in 1 of 1 games. 0.27 m above it for 8.5 s, 6.4 m from a player at 0:11 (step 343), alone, seed 2. At 2594.0 -25.5 -455.8; 2587.9 -25.5 -445.0.
+7. **somebody of the stage person:walt** in another body, act batteries: 7 cases, 7 severe, 7 of them in sight, in 1 of 1 games. In car sedan, 0.7 m for 17.0 s, 0.2 m from a player at 3:13 (step 5793), alone, seed 2. At 2400.6 -28.8 -348.3.
+8. **bows** above the floor, act line: 6 cases, 6 severe, 6 of them in sight, in 1 of 1 games. 0.17 m above it for 3.7 s, 4.7 m from a player at 0:11 (step 352), alone, seed 2. At 2590.2 -25.5 -451.1; 2596.9 -25.5 -445.8.
+9. **line/street** jumps, act line, fare, gate, stall, out: 23 cases, 23 severe, 5 of them in sight, in 1 of 1 games. 0.71 m for 0.0 s, 36.1 m from a player at 7:40 (step 13809), alone, seed 2. At 2589.5 -31.5 -528.5; 2450.9 -30.0 -349.3; 2549.7 -29.1 -387.1; 2527.0 -31.5 -450.9.
+10. **column** in a wall, house or prop, act out: 6 cases, 4 severe, 4 of them in sight, in 1 of 1 games. In rail (woodPost) of 20004, 0.37 m for 48.7 s, 27.2 m from a player at 10:19 (step 18575), alone, seed 2. At 2588.5 -25.5 -445.8.
+drawn, not solid beside the ways, 3 kinds of place: strip-burger column (steelColumn) at 2392.54 -27.47 -361.11 (men); strip-burger wall (studStucco) at 2388.78 -27.06 -360.42 (men); house 69 wall (studStucco) at 2763.64 -31.09 -431.96 (men)
