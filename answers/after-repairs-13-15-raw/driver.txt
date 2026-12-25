@@ -1,0 +1,8 @@
+start 13 crew 1 05:02:07
+end 13 crew 1 exit 1 05:05:18
+start 13 crew 4 05:05:18
+end 13 crew 4 exit 1 05:10:51
+P1DONE
+start 15 05:15:02
+end 15 exit 0 05:32:20
+end 14 exit 1 05:38:29

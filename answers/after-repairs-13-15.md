@@ -1,4 +1,4 @@
-Fails so far: part 1 (mission 13): four players, seed 4, somebody put at the goal in `out` at 8:51; alone, `out` quiet 17 s (bar 15 s) in seeds 3 and 6. All 12 games finished. Part 2 (mission 14, `in` 7 of 7) holds. Part 3 (mission 15, `ride` and `duel` 5 of 5, all finished) holds. Part 4 is still running.
+**Only part 1 fails** (mission 13): four players, seed 4, somebody put at the goal in `out` at 8:51; alone, `out` quiet 17 s (bar 15 s) in seeds 3 and 6. Mission 14 moments, mission 15 and mission 14 whole games hold.
 
 # after-repairs-13-15, commit 848d9849a
 
@@ -64,6 +64,18 @@ First up the hill (areas `blanco` and `heights` of places.ts) before the ride en
 
 First of all: `trespasser` seed 1, on the hill at 0:48; its game lasted 12:28. `runner`, `driver` and `vandal` seed 1 have the same times, so 55 games are fewer than 55 samples. `duel` lasted 1:48 to 1:50 in 12 games.
 
+## Part 4: mission 14, whole games, four players, seeds 1 to 4 (bar: holds)
+
+| seed | finished | minutes | downs | restarts | put at the goal (act, time) | most downs in one act |
+|---|---|---|---|---|---|---|
+| 1 | yes | 8:17 | 5 | 0 | `last` 8:16 | 5 in `learned` |
+| 2 | yes | 9:39 | 8 | 1 | `gun` 7:10 | 8 in `gun` |
+| 3 | yes | 8:06 | 1 | 0 | nobody | 1 in `store` |
+| 4 | yes | 13:37 | 23 | 1 | nobody | 12 in `gun` |
+
+All 4 finished. Put at the goal: seed 1 in `last` (an act under a second long) at 8:16, seed 2 in `gun` at 7:10. The counter gives the act and the time, not which player or what place.
+Downs in ten minutes 2.3 (37). Seed 4 had 12 downs in the one act `gun`: without that game 1.3 (14).
+
 ## Seconds to look at
 
 | mission, act | game | minute:second | what happens |
@@ -73,3 +85,15 @@ First of all: `trespasser` seed 1, on the hill at 0:48; its game lasted 12:28. `
 | 13 `out` | alone, seed 6 | 6:50 | 17.4 s quiet (breaks the bar) |
 | 13 `out` | alone, seed 3 | 5:56 | 17.2 s quiet (breaks the bar) |
 | 15 before `ride` | `trespasser`, seed 1 | 0:48 | on the hill, almost seven minutes before the ride ends |
+| 14 `gun` | four, seed 2 | 7:10 | put at the goal |
+| 14 `last` | four, seed 1 | 8:16 | put at the goal |
+| 14 `gun` | four, seed 4 | whole act (4:44 at the longest of the four) | 12 downs; the counter gives no times for downs |
+| 14 moments | seed 3, `runs back` | `street` | in sight for 50% of 4.6 s (known) |
+
+## Left out, and why
+- No game left out or repeated, no crash. The labs exit 1 when a figure is outside their own bars; that is not a crash.
+- Part 1: with four, downs and with one, downs are report only; 1 and 17 downs prove little. Parts 1, 3 and 4 have 4 to 8 games a row.
+- Part 2: `--draw` draws from what the simulation knows; no pictures from the real game, and nothing was looked at by eye.
+- The counter gives no seconds for downs or restarts. No pictures, no judging.
+
+Raw files: `after-repairs-13-15-raw/`.
