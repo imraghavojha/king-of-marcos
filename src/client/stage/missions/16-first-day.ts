@@ -121,10 +121,10 @@ function breach(f: Frame) {
     for (const [i, at] of WORK.entries()) {
       const aim: Vec3 = [CREST.at[0] - 0.7, CREST.top + 0.9, 42.2], to = aim.map((v, k) => v - at[k]) as Vec3, far = Math.hypot(...to), dir = to.map((v) => v / far) as Vec3;
       f.put('far/workHead' + i, 'workLampHead', at, { yaw: face(at, aim) });
-      f.put('far/work' + i, 'light', shift(mix(at, aim, 0.3 / far), 0, 0.12), { cd: 2600, radius: 36, color: 0xd6e4ff, dir, angle: 0.62 });
+      f.put('far/work' + i, 'light', shift(mix(at, aim, 0.3 / far), 0, 0.12), { cd: 7500, radius: 70, color: 0xd6e4ff, dir, angle: 0.62 });
     }
     // And the one by Derrick's door, behind the back of whoever is in the yard.
-    f.light('far/door', [-331.5, -1.6, 48], 1500, 26, 0xd6e4ff);
+    f.light('far/door', [-331.5, -1.6, 48], 7500, 70, 0xd6e4ff);
     const grey = f.has('breach/turns') ? clamp(f.age('breach/turns') / 9) : 0;
     f.light('far/grey', [-301, 5, 44], 1500 + 4400 * grey, 46, 0xc3d0e2);
   }
