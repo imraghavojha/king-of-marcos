@@ -95,6 +95,28 @@ test('bullets do nothing to a tower, the rockets burn both', () => {
   assert.ok(heard(events, 'tower1/falls') && !heard(events, 'tower0/falls'), 'the first one is still needed');
   assert.ok(heard(events, 'light/runs') || act(g) === 'breach', 'then the man with the light');
 });
+test('the sentence about the host stands alone, and nobody talks of the rack once something burns', () => {
+  const g = start();
+  towers(g);
+  // Everything about the towers and the gate has been said by then.
+  run(g, 12, WALL);
+  g.s.counters['tower0/here'] = g.s.time - 7 * 30;
+  run(g, 0.1, WALL);
+  g.s.army.hp[men(g, 'tower0')[0]] = 1;
+  const events: [number, SimEvent][] = [];
+  for (let t = 0; t < 60 * 10; t++) events.push(...run(g, 0.1, WALL).map((e): [number, SimEvent] => [t / 10, e]));
+  const seen = events.find(([, e]) => e.type === 'mission' && e.phase === 'quad/seen')![0];
+  const said = events.filter(([t, e]) => e.type === 'line' && t >= seen && t < seen + 5.4).map(([, e]) => (e as { id: string }).id);
+  assert.deepEqual(said, ['Oh my God. Look how many.']);
+  assert.ok(!events.some(([, e]) => e.type === 'line' && e.id.startsWith('The rack’s by')));
+});
+test('no marker while they are eating, and then the basket', () => {
+  const g = start();
+  run(g, 6, WALL);
+  assert.equal(g.s.objective!.target, null);
+  run(g, 9, WALL);
+  assert.deepEqual(g.s.objective!.target, areas.basket.center);
+});
 test('what bursts on a rolling tower stops it for a moment, and it burns only when one sees into it', () => {
   const g = start();
   towers(g);

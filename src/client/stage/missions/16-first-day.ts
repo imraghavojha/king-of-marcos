@@ -175,13 +175,13 @@ function towers(f: Frame) {
     const at = found[k], burnt = f.age('tower' + k + '/burns');
     if (!at) continue;
     if (burnt < 0) {
-      f.light('far/tower' + k, f.at(at, 0, 9.4), 700 * flicker(f.t, k), 17, 0xff8a3a);
-      f.light('far/foot' + k, f.at(at, -3.4, 1.7), 420, 9, 0xff9b55);
+      f.light('far/tower' + k, f.at(at, 0, 9.4), 330 * flicker(f.t, k), 14, 0xff7a30);
+      f.light('far/foot' + k, f.at(at, -3.4, 1.7), 200, 8, 0xff8a40);
       continue;
     }
     const grown = clamp(burnt / 2.6), down = f.has('tower' + k + '/falls'), low = down ? 0.35 : 1;
     // The torch that shows what stands behind it.
-    f.light('far/torch' + k, f.at(at, 0, 8 * low + 1), 9000 * only * grown * (down ? 0.35 : 1) * flicker(f.t, k), 56, 0xff8030);
+    f.light('far/torch' + k, f.at(at, 0, 8 * low + 1), 3600 * grown * (down ? 0.3 : 1) * flicker(f.t, k), 56, 0xff6f28);
   }
 }
 
