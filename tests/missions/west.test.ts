@@ -40,6 +40,14 @@ test('whoever walks onto the loop skips the student centre, and its people still
   assert.equal(act(g), 'queue');
   assert.ok(ids.every((id) => g.runtime.person(id)));
 });
+test('whoever walks south along the street misses neither the queue nor the tower', () => {
+  for (const from of ['rain', 'queue', 'tower']) for (const at of [[-565, 10, 181], [-690, 10, 70]] as Vec3[]) {
+    const g = start();
+    if (from !== 'rain') g.runtime.act({ goto: from });
+    run(g, 0.2); run(g, 3, at);
+    assert.equal(act(g), from, `${from} at ${at}`);
+  }
+});
 test('people can be fetched in any order, and before anybody has seen the bus', () => {
   for (const order of [['deck', 'ballroom', 'jackson'], ['jackson', 'deck', 'ballroom']] as GroupId[][]) {
     const g = start();
@@ -146,6 +154,7 @@ test('if nobody dares to cross, the tower does not stand there for ever', () => 
 });
 test('a wrecked bus is replaced, and the empty one follows whoever walks home', () => {
   const g = start();
+  g.runtime.act({ goto: 'out' });
   run(g, 0.2, [-690, 10, 70]);
   assert.equal(act(g), 'out');
   g.runtime.vehicle('coach')!.health = 0;
@@ -158,6 +167,7 @@ test('a wrecked bus is replaced, and the empty one follows whoever walks home', 
 });
 test('the empty bus waits for people on foot, but not for ever', () => {
   const g = start();
+  g.runtime.act({ goto: 'out' });
   run(g, 0.2, [-690, 10, 70]);
   const from = [...coach(g.runtime)!.position], moved = () => Math.hypot(coach(g.runtime)!.position[0] - from[0], coach(g.runtime)!.position[2] - from[2]);
   run(g, 35, [-690, 10, 70]);

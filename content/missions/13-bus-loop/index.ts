@@ -179,6 +179,8 @@ export default {
       breath: 14,
       // The loop itself is not in it: whoever walks there has not left yet.
       region: ['road'],
+      // Not by walking there: whoever went south in the rain had no queue and no tower.
+      enter: 'done',
       beacon: (c) => {
         const bus = coach(c), aboard = c.players.some((p) => p.vehicle !== null);
         if (bus && aboard) return ahead(bus.position);
