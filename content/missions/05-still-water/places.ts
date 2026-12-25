@@ -122,6 +122,8 @@ export const areas = {
   bank: at([602, -36, -138], 7),
   /** The walk and the water around it, and where it comes ashore. */
   walk: polygon([[739, -268], [742, -246], [700, -214], [664, -186], [640, -178], [626, -181], [630, -202], [664, -236], [706, -268]], LAKE, 8),
+  /** Where the current goes and where it throws them out. Without this they are off the ground of the mission there, and riders come for them. */
+  foot: polygon([[636, -285], [690, -312], [745, -305], [758, -240], [738, -232], [690, -240], [636, -246]], LAKE, 14),
   landing: at([633, -36.9, -184], 4.5),
   theatre: water(S[0], S[2], 17),
   /** Under the boats across the narrows. */
