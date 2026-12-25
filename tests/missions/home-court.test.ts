@@ -11,7 +11,7 @@ import type { MissionContext } from '../../src/sim/mission.ts';
 import { areas, court, held, inHall, LINE, row, seat, sides, start, table, WALK, type Side } from '../../content/missions/06-home-court/places.ts';
 import { HOLDS, LEANS } from '../../content/missions/06-home-court/army.ts';
 import { boardAt, CLOCK, course, T } from '../../content/missions/06-home-court/board.ts';
-import { BARS, BELT, BOX, HOOP, HORN, LEASH, LINE as THROW, PHONES, SAINT, WALL } from '../../content/missions/06-home-court/life.ts';
+import { BARS, BELT, BOX, FRONT, HOOP, HORN, LEASH, LINE as THROW, PHONES, SAINT, WALL } from '../../content/missions/06-home-court/life.ts';
 import { lines } from '../../content/missions/06-home-court/lines.ts';
 import { Group } from 'three/webgpu';
 import { CORNER, OVERLOOK, POST2 } from '../../content/missions/06-home-court/horn.ts';
@@ -419,10 +419,31 @@ test('a crew of four: other doors and other men, and never more health', () => {
 test('out by the front: everybody on the star, or everybody but one who has all the time in the world', () => {
   const g = from('star');
   assert.ok(!said(run(g, 20, { at: UP }), 'complete'), 'it ends without them');
-  assert.ok(said(run(g, 6, { at: STAR, until: (e) => said(e, 'complete') }), 'complete'));
+  // At most fourteen seconds longer, for the father.
+  assert.ok(said(run(g, 15, { at: STAR, until: (e) => said(e, 'complete') }), 'complete'));
   const two = from('star', 2), events = run(two, 24, { at: [STAR, UP] });
   assert.ok(!said(events, 'complete'));
   assert.ok(said(run(two, 12, { at: [STAR, UP], until: (e) => said(e, 'complete') }), 'complete'), 'one of them can lock up the others');
+});
+
+test('under the star he has her in his arms before it ends, and without him nobody waits longer than fourteen seconds', () => {
+  // As in a real game: he has gone round to the front while it was night in there, and she is a few steps behind them.
+  const g = from('star'), k = g.s.counters, away = () => { const [x, , z] = ctx(g).person('student')!.position; return Math.hypot(x - STAR[0], z - STAR[2]); };
+  ctx(g).person('father')!.position = [...FRONT];
+  for (let i = 0; i < 90 && away() > 11.5; i++) run(g, 0.5, { at: AWAY });
+  assert.ok(away() < 12 && k['father/meets'] === undefined, `she is ${away()} m away`);
+  const events = run(g, 60, { at: STAR, until: (e) => said(e, 'complete') });
+  assert.ok(said(events, 'father/meets') && said(events, 'complete'), 'they do not meet');
+  const [arms, there] = [k['father/meets'], k.there].map((t) => (ctx(g).tick - t) / 30);
+  assert.ok(arms > 8 && there <= 14.2, `${arms} s after they meet, ${there} s after the first one is there`);
+  for (const how of ['dead', 'nowhere'] as const) {
+    const h = from('star');
+    if (how === 'dead') ctx(h).person('father')!.health = 0;
+    else h.s.people = h.s.people.filter((p) => p.id !== 'father');
+    const e = run(h, 60, { at: STAR, until: (e) => said(e, 'complete') });
+    assert.ok(said(e, 'complete') && !said(e, 'father/meets'), how);
+    assert.ok(ctx(h).tick - h.s.counters.there < 14.2 * 30, `${how}: ${(ctx(h).tick - h.s.counters.there) / 30} s`);
+  }
 });
 
 test('a saved game goes on where it was, in the middle of every act and of the fall', () => {
