@@ -1,0 +1,27 @@
+Machine at 9e16c7383 of 2026-12-24 23:48, packs cloud-inputs-1224-2228; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+
+16-first-day
+plays along       saw it  light 78%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 100%, turns 82%, look 97%
+looks away        saw it  light 66%, goes 86%, silence 69%, meet 69%, crush 100%, hand 100%, hold 96%, turns 80%, look 81%
+stops             saw it  light 80%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 100%, turns 98%, look 100%
+runs back         saw it  light 92%, goes 100%, silence 100%, meet 97%, crush 100%, hand 100%, hold 64%, turns 71%, look 98%
+shoots elsewhere  MISSED  light 4%, goes 100%, silence 81%, meet 100%, crush 100%, hand 100%, hold 66%, turns 73%, look 80%
+  shoots elsewhere: "light" in sight for 4% of the 11.9 s, more than half is needed
+goes down         MISSED  light 49%, goes 100%, silence 87%, meet 100%, crush 100%, hand 100%, hold 99%, turns 82%, look 67%
+  goes down: after the fall in "light", "light" in sight for 49% of the 15.0 s, more than half is needed
+stays behind      saw it  light 93%, 2nd: light 93%, goes 100%, 2nd: goes 100%, silence 100%, 2nd: silence 100%, meet 100%, 2nd: meet 100%, crush 100%, 2nd: crush 100%, hand 100%, 2nd: hand 100%, hold 100%, 2nd: hold 100%, turns 93%, 2nd: turns 95%, look 63%, 2nd: look 100%
+
+Seen by six of seven, only the impatient one (runs back) may miss it:
+16-first-day: NO
+  NO   light: seen by 5 of 7. In sight for shoots elsewhere 4% (seed 2); goes down 49% (seed 2)
+  yes  goes 7, silence 7, meet 7, crush 7, hand 7, hold 7, turns 7, look 7
+
+First hit and finish, which nobody may miss:
+16-first-day: goes 7; turns 7
+
+Something within 1.5 m of the lens that covers a third of the player or a quarter of what matters: under 5% of a step's pictures in two of three seeds. Only a report, it fails nothing:
+16-first-day: 2 of 9 steps over
+  over hand: 5% blocked, what matters is in 100% of the pictures. Worst for stays behind 17%, looks away 14%. 2% piece heap, mostly block 0 at 0 0.5 0, 2.8 x 3 x 10.2 m, met at -1.4 2.0 1.7 of the piece, hides the player (looks away, seed 2, 0:44.9, player at -314.8 -7.4 42.6); 2% parapet (brick) of house 5393 (quad-grounds), mostly panel 275, storey 0, 3.8 x 4.03 x 0.34 m, met at -316.9 -6.0 38.2, hides both (stays behind, seed 2, 0:53.4, player at -314.8 -7.7 40.4); 1% levy, met at -316.7 -5.9 43.6, hides what matters (stays behind, seed 2, 0:52.7, player at -315.0 -7.4 42.6)
+  over look: 5% blocked, what matters is in 91% of the pictures. Worst for shoots elsewhere 19%, runs back 9%. 2% mechanic (friend/groundsman), met at -312.3 -4.7 45.4, hides both (shoots elsewhere, seed 2, 1:35.1, player at -309.7 -6.6 44.0); 2% column (steelColumn) of house 82 (quad-derrick), mostly panel 2307, storey 0, 4.1 x 0.95 x 2.3 m, met at -304.5 -6.2 36.5, hides the player (runs back, seed 2, 1:46.2, player at -301.5 -7.5 35.9); 1% piece heap, mostly block 0 at 0 0.5 0, 2.8 x 3 x 10.2 m, met at 1.4 1.6 -3.8 of the piece, hides the player (goes down, seed 2, 1:36.5, player at -308.1 -7.8 37.5)
+  under light 2% (there 94%), goes 0% (there 100%), silence 3% (there 97%), meet 1% (there 97%), crush 4% (there 100%), hold 1% (there 96%), turns 1% (there 90%)
+Only what the simulation knows is counted. Things that are only drawn (ropes, curtains, dust, smoke, flags) can hide the picture and are not in these numbers.
