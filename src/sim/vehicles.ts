@@ -3,7 +3,7 @@ import { bumpParked } from './parked-combat.ts';
 import { bump } from './cars.ts';
 import { Button as B, type InputFrame, type PlayerState, type Vec3, type VehicleId } from '../shared/types.ts';
 import { freePosition } from '../shared/movement.ts';
-import { handling, integrateVehicle, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
+import { handling, integrateVehicle, pushed, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 export { handling } from '../shared/vehicle.ts';
 import { unit, dist, type Car } from './state.ts';
 import type { Game } from './index.ts';
@@ -443,19 +443,10 @@ function burden(g: Game, v: Car, chassis: number[]) {
 
 /** Another car has run into this one. Along and across are its own. */
 function struck(g: Game, v: Car, dvx: number, dvz: number, turn: number, blow: number) {
+  if (!hasTyres(v.kind)) return pushed(v, dvx, dvz, turn, blow);
   const dx = -Math.sin(v.yaw), dz = -Math.cos(v.yaw);
   // Its driver's own machine knows nothing of the other one, so it comes in over a few steps.
-  if (hasTyres(v.kind)) shoved(v, dvx * dx + dvz * dz, dvz * dx - dvx * dz, Math.max(-3, Math.min(3, turn)));
-  else {
-    v.speed = v.driveSpeed = v.speed + dvx * dx + dvz * dz;
-    v.slip = (v.slip ?? 0) + dvz * dx - dvx * dz;
-    v.yaw += Math.max(-0.12, Math.min(0.12, turn * 0.08));
-    // Whoever is hit next in this tick meets it as fast as it goes now.
-    v.velocity[0] += dvx; v.velocity[2] += dvz;
-    // A blow alone wrecks nobody's car.
-    if (blow > 4) v.health = Math.max(Math.min(v.health, 1), v.health - (blow - 4) * 0.85);
-    return;
-  }
+  shoved(v, dvx * dx + dvz * dz, dvz * dx - dvx * dz, Math.max(-3, Math.min(3, turn)));
   if (blow > 4) v.health = Math.max(0, v.health - blow * blow * 0.18);
 }
 

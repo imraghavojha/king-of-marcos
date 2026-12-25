@@ -75,9 +75,15 @@ const level: VehicleWorld = { groundHeight: () => 0 };
  * The server can omit yaw/speed on the wire. Quaternion + longitudinal speed
  * reconstruct the wheel frame without estimating it from a screen position. */
 export function stepVehicle(state: VehicleState, f: InputFrame | null, world: VehicleWorld = level, impact?: Impact<DrivingState>): DrivingState {
+  const v = driven(state);
+  integrateVehicle(v, f, world, impact);
+  return v;
+}
+/** A copy that integrateVehicle can move. */
+export function driven(state: VehicleState): DrivingState {
   const yaw = state.chassis && hasTyres(state.kind) ? yawOf(state.chassis) : 2 * Math.atan2(state.rotation[1], state.rotation[3]);
   const speed = state.driveSpeed ?? -Math.sin(yaw) * state.velocity[0] - Math.cos(yaw) * state.velocity[2];
-  const v: DrivingState = {
+  return {
     ...state,
     position: [...state.position],
     rotation: [...state.rotation],
@@ -86,8 +92,19 @@ export function stepVehicle(state: VehicleState, f: InputFrame | null, world: Ve
     yaw,
     speed,
   };
-  integrateVehicle(v, f, world, impact);
-  return v;
+}
+/** What a blow does to the car that is hit, one without tyres: `shove` of integrateVehicle says how much. The host and the machine of whoever hits it do the same. */
+export function pushed(v: DrivingState, dvx: number, dvz: number, turn: number, blow: number) {
+  const dx = -Math.sin(v.yaw), dz = -Math.cos(v.yaw);
+  v.speed = v.driveSpeed = v.speed + dvx * dx + dvz * dz;
+  v.slip = (v.slip ?? 0) + dvz * dx - dvx * dz;
+  v.yaw += Math.max(-0.12, Math.min(0.12, turn * 0.08));
+  // At once, not with its next step: only this goes over the wire.
+  v.rotation[1] = Math.sin(v.yaw / 2); v.rotation[3] = Math.cos(v.yaw / 2);
+  // Whoever is hit next in this tick meets it as fast as it goes now.
+  v.velocity[0] += dvx; v.velocity[2] += dvz;
+  // A blow alone wrecks nobody's car.
+  if (blow > 4) v.health = Math.max(Math.min(v.health, 1), v.health - (blow - 4) * 0.85);
 }
 
 /** What stands on a piece goes with it and turns with it. True if it stands on one. */

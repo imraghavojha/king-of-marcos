@@ -8,10 +8,10 @@ import { ALL, drives, hosts } from './record.ts';
 // 24 December: only what happens on the host when cars hit each other (third column).
 /** On a plain; over hills, kerbs, water, walls and parked cars; on the host with walls, glass and other cars; the first two without a handbrake. */
 const TODAY = {
-  pickup: ['a17e2e3f', '6f12e072', '6acbbbd6', '6f1f4481', '9ae67e1e'],
+  pickup: ['a17e2e3f', '6f12e072', '1ce18bbe', '6f1f4481', '9ae67e1e'],
   sedan: ['90a2de5a', 'a20a5dc0', '0faaeb8b', 'ed689540', 'a7b8451b'],
-  suburban: ['8d389f96', 'ffcad615', 'dcc4a9c5', 'be806bb5', 'aca2ed0c'],
-  golfCart: ['12f5a255', '0a7cf2cc', '3cdbde3d', '76d7cd04', '8a65ac67'],
+  suburban: ['8d389f96', 'ffcad615', '24c9d51e', 'be806bb5', 'aca2ed0c'],
+  golfCart: ['12f5a255', '0a7cf2cc', 'd4518219', '76d7cd04', '8a65ac67'],
   dirtBike: ['f20545be', 'f5685826', '20abf476', 'cdd17520', '2f7cecb6'],
   bus: ['bc50b97e', 'f65bdbba', 'f4b6dec4', '9bfe8d5b', '87b16022'],
   glassBoat: ['0e3bb81a', '68bc87ae', 'c3b25fae', '23b93807', '6e2e0639'],

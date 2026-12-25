@@ -1,6 +1,7 @@
 import { TICK_DT } from '../../shared/constants.ts';
 import { stepMovement, type MovementWorld } from '../../shared/movement.ts';
-import { stepVehicle, type DrivingState, type Impact } from '../../shared/vehicle.ts';
+import { hasTyres } from '../../shared/car.ts';
+import { driven, handling, integrateVehicle, pushed, stepVehicle, type DrivingState, type Impact, type VehicleWorld } from '../../shared/vehicle.ts';
 import type { InputFrame, PlayerState, Quat, Vec3, VehicleState } from '../../shared/types.ts';
 
 const copy = (s: PlayerState): PlayerState => ({ ...s, position: [...s.position], velocity: [...s.velocity], motion: s.motion && { ...s.motion } });
@@ -71,6 +72,14 @@ export class Predictor {
   }
 }
 
+const still: InputFrame = { seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 };
+/** What the hands in another car do, as far as this machine can tell: they go on as fast as they went. With nobody in it, it rolls out. */
+function coasts(v: DrivingState): InputFrame | null {
+  if (!v.occupants.length) return null;
+  still.moveX = v.steer; still.moveY = Math.max(-1, Math.min(1, (v.speed * 0.12) / handling[v.kind].accel));
+  return still;
+}
+
 /** The same idea for the car this player drives online, so the wheel answers at once. */
 export class DrivePredictor {
   shown: VehicleState | null = null;
@@ -82,15 +91,41 @@ export class DrivePredictor {
   private pending: InputFrame[] = [];
   private world: MovementWorld;
   private impact?: Impact<DrivingState>;
+  /** Copies of the cars near him, which move on with his own: whoever he has run into gives way, instead of standing there to be hit again. */
+  private others = new Map<number, DrivingState>();
   /** `impact`: what gives way when he drives into it. */
   constructor(world: MovementWorld, impact?: Impact<DrivingState>) { this.world = world; this.impact = impact; }
 
-  forget() { this.pending.length = 0; this.current = this.from = this.shown = null; }
+  forget() { this.pending.length = 0; this.current = this.from = this.shown = null; this.others.clear(); }
 
   step(frame: InputFrame) {
     this.pending.push(frame);
     if (this.pending.length > 60) this.pending.shift();
-    if (this.current) { this.from = this.current; this.current = stepVehicle(this.current, frame, this.world, this.impact); }
+    if (this.current) { this.from = this.current; this.current = this.move(this.current, frame); }
+  }
+
+  /** Whom he can reach until the next answer, as the server had them in this one. */
+  private meet(mine: VehicleState) {
+    this.others.clear();
+    if (hasTyres(mine.kind) || mine.kind === 'glassBoat' || mine.kind === 'horse') return;
+    for (const v of (this.world as VehicleWorld).boats ?? [])
+      if (v.id !== mine.id && v.kind !== 'glassBoat' && v.kind !== 'horse' && Math.hypot(v.position[0] - mine.position[0], v.position[2] - mine.position[2]) < 40) this.others.set(v.id, driven(v));
+  }
+  /** One step of his car, and of the others as drive() of the simulation does it: one after the other, and each blow counts at once. */
+  private move(car: VehicleState, frame: InputFrame): VehicleState {
+    if (!this.others.size) return stepVehicle(car, frame, this.world, this.impact);
+    const world = this.world as VehicleWorld, boats = world.boats!, mine = driven(car);
+    // Turned by a blow after his own step: his wheels do not know of it yet.
+    mine.yaw = (car as DrivingState).yaw ?? mine.yaw;
+    const all = boats.map((v) => (v.id === mine.id ? mine : this.others.get(v.id) ?? v)), shove = (o: VehicleState, x: number, z: number, turn: number, blow: number) => pushed(o as DrivingState, x, z, turn, blow);
+    world.boats = all;
+    try {
+      for (const v of all) {
+        if (v === mine) integrateVehicle(mine, frame, world, this.impact, undefined, shove);
+        else if (this.others.has(v.id)) integrateVehicle(v as DrivingState, coasts(v as DrivingState), world, undefined, undefined, shove);
+      }
+    } finally { world.boats = boats; }
+    return mine;
   }
 
   /** `state` is null when the player is not at the wheel. */
@@ -99,7 +134,8 @@ export class DrivePredictor {
     if (!state) { this.current = this.from = this.shown = null; return; }
     const old = this.current;
     let next: VehicleState = state;
-    for (const frame of this.pending) next = stepVehicle(next, frame, this.world, this.impact);
+    this.meet(state);
+    for (const frame of this.pending) next = this.move(next, frame);
     this.current = next;
     if (!old || old.id !== next.id || !this.from) { this.from = next; this.offset = [0, 0, 0]; return; }
     const gap = next.position.map((v, i) => old.position[i] - v) as Vec3, jump = !((this.lastError = Math.hypot(...gap)) <= 6);
