@@ -20,6 +20,7 @@ while (session.tick < most * 30 && !isComplete(events)) {
   const sits = g.players.some((q: any) => car && q.vehicle === car.id); if (sits !== on) { on = sits; console.log(`  ${t.toFixed(1)} ${on ? 'on the truck' : 'off the truck'}`); }
   // JUMP=1150: eight seconds after the theft the truck is at that point of its road, with everybody on it.
   if (process.env.JUMP && now === 'chase' && t - began > 8 && !jumped) { jumped = true; const r = track(IN), n = +process.env.JUMP, w = session.game.world as any; g.counters['truck/at'] = n; car.position = [r.x[n], w.groundHeight(r.x[n], r.z[n], 30), r.z[n]]; car.yaw = Math.atan2(r.x[n] - r.x[n + 1], r.z[n] - r.z[n + 1]); car.speed = 10; for (const q of g.players) { if (q.vehicle !== null) { const o = g.vehicles[q.vehicle]; o.occupants = o.occupants.filter((x: number) => x !== q.id); q.vehicle = null; } q.position = [...car.position]; enter(session.game, q); } }
+  if (process.env.EVENTS && now === 'run') { const said = events.filter((e: any) => e.type === 'playerHurt' || (e.type === 'mission' && /^(riders|guest|bed\/(lands|falls)|trunk|ahead|said|big|restore)/.test(e.phase))); if (said.length) console.log('    ' + (t - began).toFixed(1), said.map((e: any) => e.phase ?? 'hurt').join(' ')); }
   // Riding along: what happens to him, and the longest time in which nothing does.
   if (now === 'chase' && on) {
     const signals = events.filter((e: any) => e.type === 'playerHurt' || (e.type === 'mission' && HAPPENS.test(e.phase)));
@@ -30,8 +31,9 @@ while (session.tick < most * 30 && !isComplete(events)) {
   if (!on) rides = 0;
   if (now === 'garage' && last) { still = Math.max(still, began - last); console.log(`riding along ${(began - from).toFixed(0)} s, longest nothing ${still.toFixed(0)} s`); last = 0; }
   if (now === 'garage' && process.env.CHASE) break;
+  if (now === 'wagons' && process.env.RUN) break;
   if (now === 'chase' && t - began > 500) { console.log('the chase does not end'); break; }
   if (process.env.SLOW && now === 'chase' && on && session.tick % 15 === 0 && Math.abs(car.speed) < 8) console.log(`    slow ${t.toFixed(1)} ${car.position.map((n: number) => n.toFixed(1))} v${car.speed.toFixed(1)} yaw ${car.yaw.toFixed(2)} at ${g.counters['truck/at']} hangs ${g.counters['truck/hangs']}`);
-  if (session.tick % 300 === 0) console.log(`  ${f(t)} ${id} me ${p.position.map(f)} hp${f(p.health)} ${p.stance} car ${p.vehicle} | truck ${car?.position.map(f)} v${f(car?.speed ?? 0)} ${car?.tag} occ ${car?.occupants} at ${f(g.counters['truck/at'] ?? 0)} her ${g.counters.her}`);
+  if (session.tick % 300 === 0) console.log(`  ${f(t)} ${id} [${(performance.now() / 1000).toFixed(0)} s] me ${p.position.map(f)} hp${f(p.health)} ${p.stance} car ${p.vehicle} | truck ${car?.position.map(f)} v${f(car?.speed ?? 0)} ${car?.tag} occ ${car?.occupants} at ${f(g.counters['truck/at'] ?? 0)} her ${g.counters.her}`);
 }
 console.log(`${now}: ${(session.tick / 30 - began).toFixed(0)} s, lost ${hurt.toFixed(0)}, downs ${downs}, brought ${brought}`);

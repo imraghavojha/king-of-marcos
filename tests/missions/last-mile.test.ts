@@ -8,7 +8,7 @@ import { Button, type InputFrame, type SimEvent, type Vec3 } from '../../src/sha
 import mile from '../../content/missions/11-last-mile/index.ts';
 import { areas, HALVES, roads, structures, WAGONS, wagon, WALL } from '../../content/missions/11-last-mile/places.ts';
 import { nearest, steer, THIEF, track } from '../../content/missions/11-last-mile/wheel.ts';
-import { takes } from '../../content/missions/11-last-mile/guest.ts';
+import { lane, takes } from '../../content/missions/11-last-mile/guest.ts';
 import { IN, OFF } from '../../content/missions/11-last-mile/into.ts';
 import { past } from '../../content/missions/11-last-mile/wall.ts';
 
@@ -154,6 +154,8 @@ function pursued(aim: 'bed' | 'guest', wag: number, seconds: number) {
   run(g, 6, driver('river', 14));
   g.s.counters['her/safe'] = 0;
   g.s.counters['pack/n'] = aim === 'bed' ? 0 : 1;
+  // Alone they are after her until she has been taken once, and only then after the bed.
+  g.s.counters['her/took'] = aim === 'bed' ? 1 : 0;
   g.s.counters['pack/next'] = 0;
   const events: SimEvent[] = [];
   let landed = false;
@@ -458,6 +460,10 @@ test('whoever steps onto the bed leaves his horse behind, and whoever takes her 
   assert.ok(men.length > 0);
   for (const i of men) assert.ok(v.unit[i] !== unit.cavalry && !(v.flags[i] & 8));
   g.s.counters['her/safe'] = 0;
+  // Alone she is taken once on the way home, and after that nobody can.
+  g.s.counters['her/took'] = 1;
+  assert.ok(!takes(g.runtime as never)(men[0], truck));
+  g.s.counters['her/took'] = 0;
   assert.ok(takes(g.runtime as never)(men[0], truck));
   assert.ok(v.unit[men[0]] === unit.cavalry && v.flags[men[0]] & 8);
 });
@@ -579,4 +585,31 @@ test('whoever shoots at the thief at the wheel sees that it is no use: sparks, h
   assert.ok(events.some((e) => e.type === 'impact' && e.surface === 'metal') && !events.some((e) => e.type === 'soldierHit' && e.soldier === id), 'sparks and no blood');
   assert.ok(low >= 40 && low < 140, `his head is down for ${low} ticks, and comes up again`);
   assert.ok(aims >= 0 && aims - first <= 1, `and somebody on the bed aims at once, not ${aims - first} ticks later`);
+});
+
+test('on the way home the mark never leads through the house at a corner, however near she is', () => {
+  const g = start('run'), t = track(roads.home), p = g.s.players[0], n = nearest(t, -476, 724);
+  run(g, 0.2);
+  exit(g, p);
+  g.s.counters['garage/back'] = 1;
+  // He comes down Comanche, and she is round the corner on Hopkins: 34 m of street, 24 m through the house.
+  p.position = [t.x[n - 9], 0, t.z[n - 9]];
+  const off = (at: readonly number[]) => { const k = nearest(t, at[0], at[2]); return Math.hypot(t.x[k] - at[0], t.z[k] - at[2]); };
+  const mark = lane(g.runtime as never, [t.x[n + 8], 0, t.z[n + 8]]), half = [(mark[0] + p.position[0]) / 2, 0, (mark[2] + p.position[2]) / 2];
+  assert.ok(off(mark) < 3 && off(half) < 3, `the straight line there is ${off(half).toFixed(1)} m off the street`);
+  // On the straight part it goes to her, wherever she stands.
+  p.position = [t.x[n + 12], 0, t.z[n + 12]];
+  const she: Vec3 = [t.x[n + 32] + 2, 0, t.z[n + 32]];
+  assert.deepEqual(lane(g.runtime as never, she), she);
+});
+test('a rider stays behind you when the street gets another name', () => {
+  const { g, truck } = pursued('bed', 0, 1), v = g.s.army.view, c = g.s.counters;
+  const id = [...v.id.subarray(0, v.count)].find((q, i) => g.s.army.hp[i] > 0 && c['ride/' + q] !== undefined && c['ride/' + q + '/gap'] !== undefined)!;
+  assert.ok(id !== undefined && truck.health > 0);
+  const gap = c[`ride/${id}/gap`];
+  // The numbers of another street, on which he would be half a mile away.
+  c[`ride/${id}/n`] = 99;
+  c[`ride/${id}/at`] = 5;
+  run(g, 1 / 30);
+  assert.ok(Math.abs(c[`ride/${id}/gap`] - gap) < 3, `${gap} points behind, and now ${c[`ride/${id}/gap`]}`);
 });

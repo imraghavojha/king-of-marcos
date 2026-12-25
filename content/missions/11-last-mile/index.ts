@@ -6,7 +6,7 @@ import { ahead } from './ahead.ts';
 import { mercy } from './alone.ts';
 import { beds, driven, ours } from './bed.ts';
 import { again, aside, barrels, saves, together, flight, kerb, leaps, lift, limit, patch, rival, theft, touch, truck, locked, LOCKED } from './crew.ts';
-import { grab, guest, her, lane, ready, takes, toward } from './guest.ts';
+import { grab, guest, her, lane, ready, takes, toward, wanted } from './guest.ts';
 import { hunted, riders } from './riders.ts';
 import { wagons, wall } from './wall.ts';
 import { GATE, behind, boarded, boarding, camp, campAreas, campPeople, campProps, campSetup, campStructures, handed, hints, inside, onward, opened, riding, rode } from './wagons.ts';
@@ -130,7 +130,7 @@ export function lastMile(state: Campaign = {}): Mission {
         beacon: (c) => toward(c, 'before'),
         arrive: [cue('truck/ours'), { weather: 'clear', hour: 16.4 }],
         pressure: street,
-        beats: [alive('life', life), alive('drive', back, guest, ...wheels, (c) => { if (c.counters.lid !== undefined) hunted(c, 33, 2, 4, (c.counters['her/took'] ?? 0) < (c.players.length > 1 ? 2 : 1) ? ['bed', 'guest'] : ['bed'], 5); }, saves, (c) => together(c, false), wall)],
+        beats: [alive('life', life), alive('drive', back, guest, ...wheels, homeHunt, saves, (c) => together(c, false), wall)],
         // Twice is a hint. The third time it is a parrot, and from another man's saddle it is a joke at her cost.
         nudge: (c) => (c.counters.her === 2 || (c.counters.nudged = (c.counters.nudged ?? 0) + 1) > 2 ? [] : [lines.idleRun]),
         done: (c) => c.counters.lid !== undefined && !!c.near('before', 50),
@@ -199,6 +199,12 @@ export function lastMile(state: Campaign = {}): Mission {
     ],
   };
 }
+/** The riders on the way home. They reach for her until they have had her, and then for the car. Five turns, and alone they come farther apart, because the way is longer than it was. */
+const homeHunt = (c: C) => {
+  if (c.counters.lid === undefined) return;
+  const one = c.players.length < 2;
+  hunted(c, one ? 39 : 33, 2, 4, wanted(c) ? (one ? ['guest'] : ['guest', 'bed']) : ['bed'], 5);
+};
 /** What the ride has left of them is not enough for what comes now. */
 const rested = (c: C) => { for (const p of c.players) if (p.health > 0) p.health = Math.max(65, p.health); };
 /** She is at her own door, and whoever brought her is not going past it at seventy. */
