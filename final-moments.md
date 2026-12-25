@@ -1,0 +1,34 @@
+# Big moments, the last count before the freeze, cloud/next, fb54fb29
+
+0 of 16 missions with all three seeds, 08 with fewer, not played: 04, 07, 15, 01, 13, 03, 09, 02, 05, 06, 10, 14, 16, 11, 12. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3). Compared with `next-moments.md` (53d2176c), same seeds, same seven players. Nothing was repaired.
+
+A step passes if six of the seven players see it in two of three seeds. **yes \***: passes by that rule, but not by the one of the lab, where only the impatient one, "runs back", may be the seventh. "Not there": his game ended or went another way before the step began. Forgiven: in sight for half or less, but counted as seen by the lab, because he refused on purpose with a hand on the mouse, or because he saw another piece that began in the same second. **†**: passes only because of that. Change: how many more or fewer players see it, all three seeds together, of 21.
+
+## Worse than on 53d2176c
+No step so far.
+
+Better: 08 death/rise +8, 08 death/first +7, 08 death/theirs +7, 08 death/second +6, 08 death/fall +6, 08 death/cut +4, 08 death/king +2.
+Without an old number, because they were not in the last job: 01, 04, 11, 12, 13, 15.
+
+## All missions
+| mission | seeds | steps | pass | fail | only the lab says no (*) | passes only by forgiveness (†) |
+|---|---|---|---|---|---|---|
+| 08-command-performance | 2 | 13 | 13 | - | - | death/rise, fall/trees, fall/castle |
+
+## Every step
+### 08-command-performance, only seed 1 and 2
+| act | step | seed 1 | seed 2 | seed 3 | passes | on 53d2176c | change | who misses it, and how much of it was in sight (seed) |
+|---|---|---|---|---|---|---|---|---|
+| death | king | 6 | 7 | - | yes | 5 / 6 | +2 | runs back: 18 % (1) |
+| death | first | 7 | 6 | - | yes | 3 / 3 | +7 | runs back: 33 % (2) |
+| death | second | 7 | 7 | - | yes | 3 / 5 | +6 |  |
+| death | fall | 7 | 7 | - | yes | 4 / 4 | +6 |  |
+| death | cut | 7 | 6 | - | yes | 5 / 4 | +4 | runs back: 39 % (2); forgiven: runs back 2 % (1) |
+| death | rise | 7 | 7 | - | yes † | 3 / 3 | +8 | forgiven: shoots elsewhere 3 % (1), runs back 4 % (2), shoots elsewhere 7 % (2) |
+| death | theirs | 6 | 7 | - | yes | 3 / 3 | +7 | runs back: 38 % (1) |
+| fall | sparks | 6 | 7 | - | yes | 6 / 7 | 0 | runs back: 48 % (1) |
+| fall | mast | 7 | 7 | - | yes | 7 / 7 | 0 |  |
+| fall | trees | 7 | 7 | - | yes † | 7 / 7 | 0 | forgiven: runs back 7 % (1), shoots elsewhere 9 % (1) |
+| fall | castle | 7 | 7 | - | yes † | 7 / 7 | 0 | forgiven: runs back 35 % (2), shoots elsewhere 2 % (2) |
+| fall | grid | 7 | 7 | - | yes | 7 / 7 | 0 |  |
+| fall | look back | 7 | 7 | - | yes | 7 / 7 | 0 |  |
