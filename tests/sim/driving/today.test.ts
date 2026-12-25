@@ -5,15 +5,15 @@ import { ALL, drives, hosts } from './record.ts';
 
 // How every car drives with the switch off, to the last digit, so that nobody changes it without knowing. If one of these is red, players
 // feel it: new numbers belong here only together with a change that is meant (tests/sim/driving/record.ts prints them). Changed since
-// 24 December: on the host cars that hit each other, and the slide after the handbrake (everything without a handbrake stayed the same).
+// 24 December: on the host cars that hit each other, and the slide after the handbrake (everything without a handbrake stayed the same), and all brakes.
 /** On a plain; over hills, kerbs, water, walls and parked cars; on the host with walls, glass and other cars; there without another car; the first two without a handbrake. */
 const TODAY = {
-  pickup: ['bacc9fc7', 'a8e855c4', 'e3072c40', 'cecf26c3', '377859ab', '37579ae2'],
-  sedan: ['dbbce991', 'ce46968c', 'c4e90779', '8569217a', 'f887e548', '52b149d4'],
-  suburban: ['06ed0959', 'ca84fccb', '80d98f2d', '1898aef8', 'e3478d2b', 'f2d02808'],
-  golfCart: ['467db7b2', '540f9b40', '4c071847', 'b5fb55b4', 'fab17188', '1d707874'],
-  dirtBike: ['f20545be', 'f5685826', '20abf476', 'fda45ab5', 'cdd17520', '2f7cecb6'],
-  bus: ['69004f5f', '41cdc275', 'e5cbcbd5', '86192ee5', '63acfa84', '1d21e7fc'],
+  pickup: ['db85a2d6', '2d0e4af8', '7be8d0b6', '9ddf2e89', 'ac4447a5', 'fd781472'],
+  sedan: ['68b5af75', '3796a220', '374d62a2', 'c50b1d61', 'f0355851', '49525cea'],
+  suburban: ['015dd7db', '9569b902', 'f87d0f03', '5c232912', '605444a9', 'c6f011e6'],
+  golfCart: ['06d22f52', 'e271f9ce', 'e08789b1', 'c5685909', '5f7b0859', '7140f934'],
+  dirtBike: ['6e40fb57', 'ec50779a', '20abf476', 'fda45ab5', '2751ee3f', 'a6474ae6'],
+  bus: ['3b4a8339', '03e29248', 'e2aa3743', '001e9cea', '63acfa84', '1d21e7fc'],
   glassBoat: ['0e3bb81a', '68bc87ae', 'c3b25fae', 'c578f451', '23b93807', '6e2e0639'],
   horse: ['66d62cef', 'cbe6972b', 'b87182aa', 'a1c7e635', 'f0db60cd', '744ab660'],
 } as const;
