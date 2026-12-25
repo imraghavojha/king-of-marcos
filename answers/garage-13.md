@@ -1,5 +1,12 @@
 # garage-13
 
+1. **Order 1 (65fd6b6b) does not hold:** somebody was put at the goal in `out` in 4 of 8 games alone and 2 of 4 with four players, two players stood still for more than 20 s in `tower` and one in `out` (four players, seed 1), and the longest quiet alone was 103 s; only `tower` under five minutes with four holds (2:06 to 2:32).
+2. **Order 2 holds: take the hurt man.** With him `across` had 0 downs (2 without) and averaged 20 s (32 s without); with two downs in all this proves little, but nothing speaks against him.
+3. **Order 3 does not hold:** `rain` was found alone in 3 of 3, `store` in 1 of 3 and `gun` in 1 of 3 (one stranger never got to `gun`); the hurt man was not part of the question (both runs are on b238868b, which has him).
+4. **Order 4 holds:** `ride` and `duel` were played in 5 of 5 for each of the 11 disobedient players and all 56 games finished, but the lab's invincible finisher takes over after the three minutes of disobedience and is the one who plays both.
+
+The hurt man does not repair order 1: on b238868b alone, somebody was put at the goal in `out` in 5 of 8 games, and the longest quiet was 32 s.
+
 Pack: cloud-inputs-1224-1715 (core, meshes), arba cloud-inputs-1224-1145; city index 6c0f61d8. Same for both commits. 4 processors, lab lanes 3, one count at a time.
 
 ## Order 1, table (65fd6b6b)
@@ -72,3 +79,59 @@ The lab prints only the first place a stranger is lost. All places come from rep
 | 14 store | 3 of 3 | 1 of 3 | alone 3:58 | lost 16:50 at (-717.7, 9.1, 163.9), act took 12:24 | lost 13:40 at (-657.8, 6.5, 154), act took 5:04 |
 | 14 gun | 3 of 3 | 1 of 3 | lost 19:30 at (-695.6, 7.1, 181.7), act took 5:27 | not reached | alone 2:45 |
 | 14 learned | - | 2 of 3 | alone 2:55 | not reached | alone 3:07 |
+
+## Order 4, table (b238868b, mission 15, alone, 5 seeds, plus the lab's control)
+
+| player | games | finished | `ride` | `duel` | game minutes, seeds 1-5 | minute on the hill first reached, seeds 1-5 |
+|---|---|---|---|---|---|---|
+| backtracker | 5 | 5 | 5 | 5 | 9:44, 10:53, 11:26, 12:45, 10:54 | 6:51, 7:12, 8:22, 7:35, 8:05 |
+| control | 1 | 1 | 1 | 1 | 7:05 | 5:13 |
+| driver | 5 | 5 | 5 | 5 | 12:34, 13:14, 13:56, 13:40, 14:58 | 1:44, 10:12, 11:25, 9:45, 12:02 |
+| jumper | 5 | 5 | 5 | 5 | 11:21, 12:05, 12:44, 10:17, 10:54 | 7:53, 8:16, 9:18, 7:52, 8:18 |
+| pacifist | 5 | 5 | 5 | 5 | 12:26, 12:43, 9:25, 11:14, 9:53 | 9:41, 8:42, 6:53, 7:40, 6:29 |
+| pair | 5 | 5 | 5 | 5 | 7:28, 8:07, 7:24, 7:27, 7:27 | 4:55, 5:34, 5:10, 4:41, 5:08 |
+| runner | 5 | 5 | 5 | 5 | 12:34, 13:14, 13:56, 13:40, 14:58 | 1:44, 10:12, 11:25, 9:45, 12:02 |
+| sitter | 5 | 5 | 5 | 5 | 10:31, 11:15, 12:43, 11:20, 11:18 | 7:53, 7:38, 8:23, 7:38, 8:19 |
+| speedrunner | 5 | 5 | 5 | 5 | 9:34, 7:49, 8:34, 9:19, 8:08 | 5:48, 4:48, 4:12, 7:15, 5:18 |
+| trespasser | 5 | 5 | 5 | 5 | 11:54, 12:01, 11:35, 13:13, 10:46 | 0:48, 8:28, 8:01, 1:09, 1:13 |
+| vandal | 5 | 5 | 5 | 5 | 12:34, 12:34, 13:56, 11:26, 14:58 | 1:44, 10:15, 11:25, 8:38, 12:02 |
+| wanderer | 5 | 5 | 5 | 5 | 11:17, 12:08, 11:04, 11:04, 11:54 | 8:54, 8:31, 8:28, 1:51, 8:28 |
+
+On the hill before the ride (the hill = the areas `blanco` and `heights` of places.ts, read from the lab's track of the player twice a second):
+
+| player, seed | on the hill at | `ride` ends | `duel` ends | game over at |
+|---|---|---|---|---|
+| trespasser 1 | 0:48 | 7:17 | 8:32 | 11:54 |
+| trespasser 4 | 1:09 | 6:55 | 8:14 | 13:13 |
+| trespasser 5 | 1:13 | 6:26 | 7:40 | 10:46 |
+| driver 1 | 1:44 | 8:39 | 9:52 | 12:34 |
+| runner 1 | 1:44 | 8:39 | 9:52 | 12:34 |
+| vandal 1 | 1:44 | 8:39 | 9:52 | 12:34 |
+| wanderer 4 | 1:51 | 6:39 | 7:54 | 11:04 |
+
+`duel` lasted 1:48 to 1:50 in 11 of 56 games: backtracker 5, driver 3, driver 5, jumper 3, pacifist 1, pacifist 2, runner 3, runner 5, sitter 3, vandal 3, vandal 5.
+
+## Seconds to look at
+| mission, act | game | minute:second | what happens |
+|---|---|---|---|
+| 13 `out` | 65fd6b6b, alone, seed 6 | 7:58 | 103 s without an enemy near, a wound, a new sentence or a signal |
+| 13 `out` | 65fd6b6b, alone, seeds 1, 3, 6, 8 | 9:18, 10:10, 8:41, 9:09 | put at the goal |
+| 13 `out` | 65fd6b6b, four, seeds 1, 3 | 8:46, 9:24 | put at the goal |
+| 13 `tower` | 65fd6b6b, four, seed 1 | 3:55 to 4:24 | players 1 and 2 do not move from (-580, 14, -82) |
+| 13 `out` | 65fd6b6b, four, seed 1 | 8:28 to 8:50 | player 1 does not move from (-637, 11, -97) |
+| 13 `out` | b238868b, alone, seed 6 | 6:12 to 6:36 | the player does not move from (-611, 23, -48) |
+| 13 `tower` | stranger, seeds 1, 2, 3 | 10:10, 14:35, 9:20 | lost, places in the table of order 3 |
+| 14 `site` | stranger, seeds 1, 2, 3 | 9:25, 10:30, 5:55 | lost |
+| 14 `store` | stranger, seeds 2, 3 | 16:50, 13:40 | lost |
+| 14 `gun` | stranger, seed 1 | 19:30 | lost |
+| 15 before `ride` | trespasser, seed 1 | 0:48 | on the hill, more than six minutes before the ride ends |
+
+## Left out, and why
+- b238868b with four players: not ordered.
+- The act `counted` (1 s long) is not in the tables. The lab also reports somebody put at the goal there (65fd6b6b: alone seeds 6 and 8, four players seed 1).
+- "Still" is my reading: a player on their feet, not in a vehicle, who does not get more than 1.5 m from one spot (the measure of the author's zz-off.ts). The lab table does not count it; own-steps.ts does, on replays of the same games.
+- "Quiet" is the lab's column, which is not the same as standing still.
+- Order 4: the games are not all different. `runner` and `driver` have the same times in all five seeds, and `vandal` in seeds 1, 3 and 5, so 55 games are fewer than 55 samples.
+- Order 4 ran as `--share 1/1`, so that each game's track and acts are kept: 4 games side by side, up to 300 s of computing each; none was cut off.
+- A `duel` of 1:48 to 1:50 fits the captain's own limit of 100 s plus the ending (field.ts), so I take it that nobody beat him there; I did not check it in the games.
+- No pictures, no judging of how anything looks or feels.

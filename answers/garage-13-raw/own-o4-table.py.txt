@@ -1,0 +1,13 @@
+exec(open("/home/user/runs/o4.py").read())
+who=list(dict.fromkeys(r["job"]["who"] for r,_,_ in rows))
+print("| player | games | finished | `ride` | `duel` | game minutes, seeds 1-5 | minute on the hill first reached, seeds 1-5 |\n|---|---|---|---|---|---|---|")
+for w in who:
+    R=[x for x in rows if x[0]["job"]["who"]==w]
+    print(f"| {w} | {len(R)} | {sum(r['finished']=='seeker' for r,_,_ in R)} | {sum('ride' in A for _,A,_ in R)} | {sum('duel' in A for _,A,_ in R)} | "+", ".join(c(r["seconds"]) for r,_,_ in R)+" | "+", ".join(c(f) for _,_,f in R)+" |")
+early=[(r,A,f) for r,A,f in rows if f<A["ride"]["end"]/30]
+print("\nOn the hill before the ride (the hill = the areas `blanco` and `heights` of places.ts, read from the lab's track of the player twice a second):\n")
+print("| player, seed | on the hill at | `ride` ends | `duel` ends | game over at |\n|---|---|---|---|---|")
+for r,A,f in sorted(early,key=lambda x:x[2]):
+    print(f"| {r['job']['who']} {r['job']['seed']} | {c(f)} | {c(A['ride']['end']/30)} | {c(A['duel']['end']/30)} | {c(r['seconds'])} |")
+long=[f"{r['job']['who']} {r['job']['seed']}" for r,A,_ in rows if A["duel"]["ticks"]/30>100]
+print("\n`duel` lasted 1:48 to 1:50 in %d of %d games: "%(len(long),len(rows))+", ".join(long)+".")

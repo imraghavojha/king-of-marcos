@@ -1,0 +1,15 @@
+import json,gzip,glob,collections
+d=json.load(gzip.open(glob.glob("/home/user/runs/o4/*.gz")[0]))
+blanco=[[-1222,88],[-1250,88],[-1322,34],[-1335,70],[-1372,120],[-1384,190],[-1352,236],[-1330,278],[-1268,276],[-1240,246],[-1222,204],[-1206,150],[-1232,104]]
+heights=[[-1301,-127],[-1395,-46],[-1322,34],[-1335,70],[-1372,120],[-1420,100],[-1424,-60],[-1446,-130],[-1512,-190],[-1484,-230],[-1400,-216],[-1326,-152]]
+def inside(p,poly):
+    x,z=p;r=False
+    for (ax,az),(bx,bz) in zip(poly,poly[1:]+poly[:1]):
+        if (az>z)!=(bz>z) and x<(bx-ax)*(z-az)/(bz-az)+ax: r=not r
+    return r
+c=lambda s:"%d:%02d"%divmod(int(s),60)
+rows=[]
+for r in sorted(d["results"],key=lambda r:(r["job"]["who"],r["job"]["seed"])):
+    A={a["id"]:a for a in r["acts"]}
+    first=next((i*0.5 for i,p in enumerate(r["track"]) if inside(p,blanco) or inside(p,heights)),None)
+    rows.append((r,A,first))
