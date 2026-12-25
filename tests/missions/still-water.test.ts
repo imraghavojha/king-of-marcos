@@ -8,7 +8,7 @@ import { startAt } from '../../src/lab/adapter.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
-import { toLocal } from '../../src/shared/course.ts';
+import { toLocal, toWorld } from '../../src/shared/course.ts';
 import { wayDoor } from '../../content/missions/05-still-water/choir.ts';
 import { boxOf, COIL, TRIDENT } from '../../content/missions/05-still-water/house.ts';
 import { MOUTH } from '../../content/missions/05-still-water/pit.ts';
@@ -134,11 +134,33 @@ test('the ballroom takes everybody along who stands in it, and gives everybody b
     const g = begin(players), events = throughHall(g);
     for (const [a, b] of [['hall/listen', 'glass/falls'], ['glass/falls', 'room/slides'], ['room/slides', 'room/splash'], ['room/splash', 'room/roof'], ['room/roof', 'deep/passes']]) assert.ok(when(events, a) >= 0 && when(events, a) < when(events, b), `${a} before ${b}`);
     assert.equal(act(g), 'lake');
+    // The wash has carried them off the roof before it went under, to the side of the lake.
     const pose = g.world.course!.pose(0, g.s.time);
-    for (const p of g.s.players) { const at = toLocal(pose, p.position); assert.ok(at[1] > 2.6 && Math.abs(at[0]) < 13 && Math.abs(at[2]) < 8, `player ${p.id} at ${at.map((v) => v.toFixed(1))}`); }
+    for (const p of g.s.players) { const at = toLocal(pose, p.position); assert.ok(at[1] > 2.6 && Math.abs(at[0]) < 15 && at[2] > -17 && at[2] < 8, `player ${p.id} at ${at.map((v) => v.toFixed(1))}`); }
     // Both the roof and the boat are within a few strokes.
     assert.ok(flat(g.s.players[0].position, boat(g).position) < 24);
     assert.ok(!said(events, 'shore/alarm'), 'falling glass is not a shot');
+  }
+});
+test('the hall goes down in front of those who swim: its torn end stands up out of the lake, goes under, and takes nobody along', () => {
+  for (const players of [1, 4]) {
+    const g = begin(players); run(g, 1, { at: LOBBY }); opened(g);
+    const course = g.world.course!, i = course.piece('room'), high = () => toWorld(course.pose(i, g.s.time), [-11, 3.44, 1])[1] - LAKE;
+    run(g, 24, { at: ON_STAND, until: (e) => said(e, 'big/gives') });
+    run(g, 80, { until: (e) => said(e, 'big/sinks') });
+    assert.ok(high() < 0, 'until then the roof is under water');
+    let most = -9, long = 0, far = 0, near = 99, deep = 9, side = -99;
+    const hurt: string[] = [];
+    run(g, 12, { until: () => { for (const p of g.s.players) if (p.health < 100) hurt.push(`${p.id} ${p.health.toFixed(0)}`); return high() < -1.5 && most > 0; }, each: () => {
+      const h = high(), end = toWorld(course.pose(i, g.s.time), [-11, 3.44, 1]);
+      most = Math.max(most, h); if (h > 2) long += 1 / 30;
+      for (const p of g.s.players) { deep = Math.min(deep, p.position[1] + 1.62 - LAKE); if (h > 2) { side = Math.max(side, toLocal(course.pose(i, g.s.time), p.position)[2]); far = Math.max(far, flat(p.position, end)); near = Math.min(near, flat(p.position, end)); } }
+    } });
+    assert.ok(most > 3 && most < 5 && long > 3, `${most.toFixed(1)} m for ${long.toFixed(1)} s`);
+    assert.ok(side < -5, `everybody has the front of the house before him and nobody looks over its roof, ${side.toFixed(1)}`);
+    assert.ok(near > 5 && far < 26, `${near.toFixed(0)} to ${far.toFixed(0)} m away`);
+    assert.ok(deep > -0.6, `somebody's eyes were ${deep.toFixed(2)} m over the water`);
+    assert.deepEqual(hurt, []);
   }
 });
 test('whoever is not in the room when it breaks is brought in, and those on their knees go under with it', () => {

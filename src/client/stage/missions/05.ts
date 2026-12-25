@@ -5,13 +5,16 @@ import { ROAD } from '../../../../content/missions/05-still-water/call.ts';
 import { DECKED, HIGH, SPAN } from '../../../../content/missions/05-still-water/cable.ts';
 import { COIL, TRIDENT } from '../../../../content/missions/05-still-water/house.ts';
 import { planks, stand } from '../../../../content/missions/05-still-water/walk.ts';
-import { course, GLASS, RISES, T } from '../../../../content/missions/05-still-water/room.ts';
+import { course, GLASS, RISES, SINKS, T } from '../../../../content/missions/05-still-water/room.ts';
 import { BOTTLES, COUNTER, CRUMBS, CUP, GRASS, LINE, LOG, RACK, SHOES, SHUTTER, WAITER, WAY } from '../../../../content/missions/05-still-water/life.ts';
+import { render } from '../../render/api.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 
 // Almost no colour: grey, black, and the amber of a few flames. The only blue comes from below, and from there it is wrong.
 const EARLY = ['shore', 'coats', 'hall'], LAST_ACTS = ['far', 'ride', 'call', 'lamp', 'complete'];
-const FLAME = 0xffa24e, GREY = 0xc9d6e2, BELOW = 0x8ecbff;
+const FLAME = 0xffa24e, GREY = 0xc9d6e2, BELOW = 0x8ecbff, SUN = 0xffc486;
+/** Towards the gap in the fog, twelve degrees up over the open lake: ahead of whoever stands in the room and looks out, so it comes in against him, through the torn end and over the water. It stands still while the room turns. */
+const GAP: Vec3 = (() => { const [x, y, z] = [0.845, 0.2, -0.5], c = Math.cos(HALL), s = Math.sin(HALL); return [x * c + z * s, y, z * c - x * s]; })();
 const room = new Course(course), ROOM = room.piece('room');
 /** Lamps on the floor of the ballroom, in front of those who kneel. */
 const LAMPS: Vec3[] = Array.from({ length: 12 }, (_, i) => [-7.6 + i * 1.55, 0, i % 2 ? -3.3 : -5.3 + (i < 5 || i > 8 ? 1.9 : 0)]);
@@ -21,7 +24,9 @@ const TRAIL: Vec3[] = [[start[0] - 3, start[1], start[2] - 6], [896, -36.4, -508
 function ballroom(f: Frame) {
   if (f.s.course) room.state = f.s.course;
   const start = room.state.starts[ROOM], age = start ? Math.max(0, (f.s.tick - start) / 30) : 0, lies = !start && (f.has('room/gone') || f.has('lake/begins'));
-  if (lies || age > T.gone + 25) return;
+  const sinks = f.age('room/leaves');
+  clears(lies ? 0 : age, sinks);
+  if (lies || sinks > SINKS + 25) return;
   const pose = room.poseAt(ROOM, f.s.tick), at = (p: Vec3) => toWorld(pose, p), yaw = Math.atan2(pose.r[6], pose.r[8]), pitch = Math.asin(Math.max(-1, Math.min(1, -pose.r[7])));
   LAMPS.forEach(([x, , z], i) => {
     // They roll to the windows when it tips, and burn on under water.
@@ -45,12 +50,40 @@ function ballroom(f: Frame) {
     f.light('torn' + side, at([side * 10.4, 2.1, 0.6]), torn * (1 - 0.7 * clamp((age - T.floats) / (T.under - T.floats))) * 2600, 10, GREY, 120);
     if (age < T.splash) for (let i = 0; i < 3; i++) f.put('tornDust' + side + i, 'dust', at([side * 10.9, 2.9 - (i % 2) * 0.5, -2.6 + i * 3.4]), { size: age < T.slides + 1.2 ? 1.7 : 0.9 });
   }
+  // The one hard light of the morning, in at the end that looks out over the lake.
+  if (torn > 0) { const [x, y, z] = at([11, 2, 0.6]); beam(f, 'sunbeam', [x, Math.max(y, LAKE + 0.7), z], torn * (1 - clamp((age - T.under + 2) / 2)) * 8); }
   // The bow wave, and after it white water along the windows.
   const wash = age - T.splash;
   if (wash > -0.7 && wash < 5) for (let i = 0; i < 8; i++) f.put('wash' + i, 'spume', f.at(at([-9.8 + i * 2.8, 0, -7.4 - wash * 0.5]), 0, LAKE - at([-9.8 + i * 2.8, 0, -7.4])[1] + 0.3 * Math.sin(i + wash * 5)), { yaw: yaw + i, size: 1.5 * (1 - clamp(wash / 5)) + 0.4 });
   if (age > T.floats && age < T.under) for (const [i, x] of [-11.4, -4, 5, 11.4].entries()) { const p = at([x, 0, i % 3 ? -6.6 : 0]); f.put('gush' + i, 'springBoil', [p[0], LAKE + 0.05, p[2]], { yaw: yaw + i, size: 1.3 + 0.2 * Math.sin(f.t * 4 + i) }); }
-  if (age > T.under - 3 && age < T.gone) for (let i = 0; i < 6; i++) { const p = at([-9 + i * 3.6, 0, 6.8 - (i % 2) * 13]); f.put('foam' + i, 'bubbles', [p[0], LAKE + 0.06, p[2]], { yaw: i, size: 1.1 }); }
+  if (age > T.under - 3 && sinks < 2) for (let i = 0; i < 6; i++) { const p = at([-9 + i * 3.6, 0, 6.8 - (i % 2) * 13]); f.put('foam' + i, 'bubbles', [p[0], LAKE + 0.06, p[2]], { yaw: i, size: 1.1 }); }
   passes(f, at, yaw, pitch);
+  if (sinks >= 0 && sinks < SINKS + 3) goesDown(f, at, yaw, sinks);
+}
+/** Daylight on the lake in lux. Lamps in candela mean nothing beside it, so what has to show against the morning is measured by it. */
+const daylight = () => Math.max(render.lights?.sky || 0, 100);
+/** The sun through one gap in the fog, `times` as bright as the grey sky. It enters at `to` and goes on from there; the edges of the hole make its edges. */
+const beam = (f: Frame, key: string, to: Vec3, times: number) => { if (times > 0.01) f.put(key, 'light', [to[0] + GAP[0] * 24, to[1] + GAP[1] * 24, to[2] + GAP[2] * 24], { cd: times * daylight() * 576, radius: 80, color: SUN, dir: [-GAP[0], -GAP[1], -GAP[2]], angle: 0.2, far: 200 }); };
+/** From the moment the room tears off the fog is half as thick, or the lake, the banks and in the end the hall itself are one grey. Then it closes again. */
+function clears(age: number, sinks: number) {
+  const want = age <= 0 ? 1 : 1 - 0.5 * clamp((age - T.drops) / (T.slides - T.drops)) * (sinks < 0 ? 1 : 1 - clamp((sinks - SINKS) / 10));
+  if (Math.abs(render.grade.haze - want) > (want === 1 ? 0 : 0.004)) render.setGrade({ haze: want });
+}
+/** The torn end stands up out of the lake, the low sun rakes along its front, the lamps burn on behind the windows, water runs out of it, and what is left at last is air that comes up. */
+function goesDown(f: Frame, at: (p: Vec3) => Vec3, yaw: number, t: number) {
+  const front = -4.1, wet = (y: number) => { const a = at([-11, y, front])[1], b = at([11, y, front])[1]; return clamp((a - LAKE) / Math.max(0.1, a - b)) * 22 - 11; };
+  const high = at([-11, 3.4, front])[1] - LAKE, roof = wet(3.4), floor = wet(0), up = clamp(high / 2);
+  if (high > 0) {
+    // White water along the line where the front goes in, from its floor to its roof, and over the roof behind it.
+    for (let i = 0; i < 8; i++) { const p = at([floor + ((roof - floor) * (i + 0.5)) / 8, 0, front - 0.5]); f.put('cut' + i, i % 3 ? 'spume' : 'springBoil', [p[0], LAKE + 0.1, p[2]], { yaw: yaw + i * 1.3, size: (0.9 + 0.35 * Math.sin(f.t * 5 + i * 2)) * (0.6 + 0.6 * up) }); }
+    // It pours out of the windows that have come up, less and less.
+    const pours = clamp(t - 1.2) * (1 - clamp((t - 5) / 4));
+    if (pours > 0) for (let i = 0; i < 5; i++) { const x = -10.6 + i * 2.3, p = at([x, 0.7, front - 0.2]); if (p[1] > LAKE + 0.2) f.put('pours' + i, 'spume', [p[0], (p[1] + LAKE) / 2, p[2]], { yaw: yaw + i, size: Math.min(1.8, p[1] - LAKE + 0.5) * pours }); }
+    for (const [i, x] of [-9.3, -5.6, -2].entries()) { const p = at([x, 1.7, -1.6]); if (p[1] > LAKE - 0.3) f.light('hallLamp' + i, p, daylight() * 14 * up * (i === 1 && Math.sin(f.t * 23) > 0.7 ? 0.4 : 1), 7, FLAME, 120); }
+    beam(f, 'sunsink', at([-6, 2, front]), 6 * clamp((t - 0.8) / 1.5) * clamp(high / 1.5));
+  }
+  const air = clamp((t - 6.5) / 2.5) * (1 - clamp((t - SINKS) / 3));
+  if (air > 0) for (let i = 0; i < 7; i++) { const p = at([-9 + (i % 4) * 2.6, 0, -2 + Math.floor(i / 4) * 4.5]); f.put('lastAir' + i, i % 2 ? 'bubbles' : 'springBoil', [p[0], LAKE + 0.06, p[2]], { yaw: i, size: (0.8 + 0.25 * Math.sin(f.t * 6 + i)) * (0.4 + 1.3 * air) }); }
 }
 /** What slides past the roof. Longer than the roof, no head, no end, and it takes its time. */
 function passes(f: Frame, at: (p: Vec3) => Vec3, yaw: number, _pitch: number) {

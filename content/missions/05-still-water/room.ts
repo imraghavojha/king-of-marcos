@@ -1,4 +1,4 @@
-import { toLocal, toWorld, type Block, type CourseDef, type Edge, type Key, type Piece, type Pose } from '../../../src/shared/course.ts';
+import { toLocal, toWorld, type Block, type CourseDef, type Edge, type Key, type Line, type Piece, type Pose } from '../../../src/shared/course.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import type { Big, MissionContext } from '../../../src/sim/mission.ts';
 import { settle, solid } from '../06-home-court/solid.ts';
@@ -23,7 +23,9 @@ const HIGH = 3.2, TOP = 3.44, FRONT = -3.82, BACK = 6.12, BAY = -6.03;
 export const GLASS = { x: STAND.x - MID, z: STAND.z, half: [1.6, 1.66] as const };
 const SX = STAND.x - MID;
 /** Seconds after the start. */
-export const T = { drops: 4.2, slides: 6.8, splash: 11.8, floats: 13.4, lifts: 17.4, open: 21, under: 26.5, leaves: 39.5, gone: 49.5 };
+export const T = { drops: 4.2, slides: 6.8, splash: 11.8, floats: 13.4, lifts: 17.4, open: 21, under: 26.5, rests: 39.5 };
+/** And how long it takes to go under when it is told to. */
+export const SINKS = 10.2;
 
 const flat = (x0: number, x1: number, z0: number, z1: number, y: number, h: number, more: Partial<Block> = {}): Block => ({ at: [(x0 + x1) / 2, y, (z0 + z1) / 2], half: [(x1 - x0) / 2, h, (z1 - z0) / 2], surface: 'wood', look: 'none', ...more });
 const G = GLASS;
@@ -66,9 +68,23 @@ const keys: Key[] = [
   { t: 23.5, move: go(25.9, -11.6), turn: [0.04, -0.02, 0], ease: 'linear' },
   // The roof goes under and stays, waist deep.
   { t: T.under, move: go(26, -12.32), turn: [0.04, -0.01, 0], ease: 'stop' },
-  { t: T.leaves, move: go(26, -12.45), turn: [0.04, 0, 0], ease: 'linear' },
-  { t: T.gone, move: go(27, -19), turn: [0.1, -0.12, 0.06], ease: 'fall' },
+  { t: T.rests, move: go(26, -12.45), turn: [0.04, 0, 0], ease: 'linear' },
 ];
+/**
+ * How it goes down, once whatever was under it has passed. The end over the deep water fills first and drops from under their feet. Then the wash shoves it back
+ * against the bank, and whoever swims has its whole long side in front of him, windows and all, with the torn end four metres out of the lake. It stands for a
+ * breath, and then it slides under. In its own metres +x is the deep end and -z the side to the lake.
+ */
+const sinks: Key[] = [
+  { t: 1.3, move: go(26.1, -12.8), turn: [0.03, 0, -0.16], ease: 'fall' },
+  { t: 4.2, move: go(21.2, -11.8), turn: [-0.1, 0.02, -0.38] },
+  { t: 6, move: go(21, -12), turn: [-0.12, 0.03, -0.42], ease: 'linear' },
+  { t: SINKS, move: go(22, -19.5), turn: [-0.14, 0.06, -0.6], ease: 'fall' },
+];
+/** A place in the metres of the room as it rests, y over the lake, that stays when the room goes. */
+const beside = (x: number, y: number, z: number): Vec3 => { const p = hall(MID + x, 0, z), o = go(26, 0); return [p[0] + o[0], LAKE + y, p[2] + o[2]]; };
+/** The wash that clears the roof: off over the side to the lake, into the open water between the house and the boat. One line for each of a crew, or they would all come up in one place. */
+const washed: Line[] = [[0, 0], [1.6, 0.5], [-1.2, 1.2], [3.1, 1.3]].map(([x, z], i) => ({ id: 'washed' + i, kind: 'sweep', speed: 5, width: 1.2, points: [beside(3 + x, -0.3, 5.5), beside(5.6 + x, -0.4, 1 + z), beside(7.4 + x, -0.7, -3.5 + z), beside(8.2 + x, -1.1, -7 + z)] }));
 const room: Piece = {
   id: 'room', at: hall(MID, FLOOR, 0), yaw: HALL,
   from: {
@@ -81,12 +97,13 @@ const room: Piece = {
     ] as const).map(([x0, x1, z0, z1, y0, y1]) => ({ at: hall(MID + (x0 + x1) / 2, FLOOR + (y0 + y1) / 2, (z0 + z1) / 2), half: [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2] as Vec3, yaw: HALL })),
   },
   blocks, keys,
+  then: { keys: sinks, cues: [{ t: 0.3, what: 'creak', at: [-6, HIGH, 0], energy: 1 }, { t: 2.8, what: 'crack', at: [-9, HIGH, 1], energy: 0.8 }, { t: 5, what: 'creak', at: [-8, HIGH, 0], energy: 1 }] },
   cues: [
     { t: 0, what: 'crack', at: [0, 0, BACK], energy: 0.7 }, { t: 1.6, what: 'creak', at: [-6, 0, 0], energy: 0.8 }, { t: 3.4, what: 'crack', at: [SX, HIGH, 0], energy: 0.7 },
     // Everybody is inside: the dust of a whole house would hide the windows, and what comes at them.
     { t: T.drops, what: 'hit', at: [0, 0, 0], energy: 1, dust: 0.4 }, { t: 5.7, what: 'creak', at: [0, 0, BACK], energy: 1 }, { t: T.slides, what: 'crack', at: [0, 1, BACK], energy: 1 },
     { t: 8.8, what: 'hit', at: [0, 0, FRONT], energy: 0.8, dust: 0.4 }, { t: 11.1, what: 'hit', at: [0, 0, BAY], energy: 1 }, { t: 14.4, what: 'creak', at: [6, 0, 0], energy: 0.7 },
-    { t: 16, what: 'creak', at: [-8, HIGH, 0], energy: 0.8 }, { t: 19.8, what: 'crack', at: [7, HIGH, 0], energy: 0.6 }, { t: T.leaves + 1, what: 'creak', energy: 1 },
+    { t: 16, what: 'creak', at: [-8, HIGH, 0], energy: 0.8 }, { t: 19.8, what: 'crack', at: [7, HIGH, 0], energy: 0.6 },
   ],
   loose: [
     ...[-9.5, -7.4, 1.5, 3.4, 6.2, 8.8].map((x, i) => ({ model: 'chair', at: [x, 0, i % 2 ? 4.4 : -1.4] as Vec3, half: [0.24, 0.45, 0.24] as Vec3, yaw: i * 1.3, grip: 0.1 })),
@@ -103,7 +120,7 @@ export const course: CourseDef = {
   lines: [
     // Whoever is still in there when it fills goes out with the air.
     { id: 'glass', kind: 'sweep', on: 'room', speed: 3, width: 0.5, points: [[SX + 4, 1.2, 3.4], [SX + 0.5, 1.5, STAND.z + 0.6], [SX, 2.6, STAND.z], [SX + 0.4, TOP + 0.35, STAND.z], [SX + 4.4, TOP + 0.1, 1.6]] },
-    current, ashore,
+    ...washed, current, ashore,
   ],
   edges: [
     rim('glassWest', [gx0, TOP, gz0], [gx0, TOP, gz1], [1, 0]), rim('glassEast', [gx1, TOP, gz0], [gx1, TOP, gz1], [-1, 0]),
@@ -140,7 +157,12 @@ export function building(c: C) {
     const pose = poseOf(c);
     for (const p of c.players) if (p.health > 0 && within(pose, p.position)) c.act({ sweep: 'glass', near: [...p.position], radius: 0.8 });
   }
-  if (t > T.leaves && mark(c, 'room/leaves')) c.act({ signal: 'room/leaves' });
+  // It drops from under them and the wash has them. Whoever has swum off to the lake already is left where he is.
+  const w = g.world.course!, leaves = w.state.thens[w.piece('room')];
+  if (leaves && g.s.time > leaves + 18 && mark(c, 'room/washed')) {
+    const o = go(26, 0);
+    for (const [i, p] of c.players.entries()) { const [a, , z] = inHall([p.position[0] - o[0], 0, p.position[2] - o[2]]), x = a - MID; if (p.health > 0 && p.vehicle === null && Math.abs(x) < HALF + 1 && z > -6 && z < BACK + 1) c.act({ sweep: 'washed' + (i % 4), near: [...p.position], radius: 0.45 }); }
+  }
   if (t > T.under && mark(c, 'room/drowned')) {
     // Nobody who was in there stays behind in a door frame.
     const v = g.s.army.view, inside = ['choir', 'ushers', 'precentor'].map((id) => g.s.army.groups.indexOf(id));
@@ -170,7 +192,7 @@ function within(pose: Pose, at: Vec3) {
 }
 /** Where the arrow points while it lasts: up under the glass, and then to the dry end of the roof. */
 export function wayOut(c: C): Vec3 | null {
-  if (c.big === 'listen') return null;
+  if (c.big === 'listen' || c.big === 'sinks') return null;
   const pose = poseOf(c);
   if (c.big === 'below') return toWorld(pose, [9.6, TOP, RISES[2]]);
   return c.players.some((p) => p.health > 0 && within(pose, p.position)) ? toWorld(pose, [SX, 0.84, STAND.z]) : toWorld(pose, [2.4, TOP, 1.4]);
@@ -198,7 +220,9 @@ export const big: Big = {
     { id: 'slides', after: 6.7, matters: { on: 'room', at: [1.6, 1.6, BAY], half: [3.2, 1.7, 0.4], pull: 1, wider: 4 }, late: inside, stand: inside, behind: 'hole', men: 'busy' },
     { id: 'flood', after: 6.4, matters: { on: 'room', ...WATER, pull: 0.9, wider: 6 }, actions: [lines.up], late: wet, stand: wet, men: 'busy' },
     { id: 'out', after: 5, when: outside, atMost: 14, matters: { on: 'room', at: [0, TOP, 1], half: [HALF, 0.3, 5], pull: 0.8, wider: 8 }, actions: [{ signal: 'room/roof' }], late: above, stand: above, lost: 16, men: 'busy' },
-    { id: 'below', after: 4, when: (c) => c.piece('room') > T.under - 1, atMost: 12, matters: { on: 'room', at: RISES, half: [2.2, 1.5, 8], pull: 1, wider: 1 }, actions: [{ signal: 'deep/passes' }], late: near, stand: near, lost: 10, men: 'flee', lasts: 8 },
+    { id: 'below', after: 4, when: (c) => c.piece('room') > T.under - 1, atMost: 12, matters: { on: 'room', at: RISES, half: [2.2, 1.5, 8], pull: 1, wider: 1 }, actions: [{ signal: 'deep/passes' }], late: near, stand: near, lost: 10, men: 'flee' },
+    // Its deep end goes down from under their feet. They swim, and the rest of the house stands up out of the water in front of them.
+    { id: 'sinks', after: 8, matters: { on: 'room', at: [-6, 2, FRONT], half: [5, 1.5, 0.5], pull: 1, wider: 5, back: 1 }, actions: [{ piece: 'room', do: 'then' }, { signal: 'room/leaves' }], men: 'flee', lasts: SINKS },
   ],
 };
 /** All who still stand are on the roof. */
