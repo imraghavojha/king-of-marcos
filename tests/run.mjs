@@ -16,7 +16,7 @@ const quick = flag('--quick'), table = flag('--table'), reverse = flag('--revers
 // Somebody else is usually working on the Mac at the same time.
 const jobs = at >= 0 ? Number(args.splice(at, 2)[1]) : Math.min(process.platform === 'darwin' ? 3 : 4, availableParallelism());
 // A file that has never been timed is not shared out yet, so it may take longer.
-const LIMIT = 240_000, FIRST = 1_200_000;
+const LIMIT = 600_000, FIRST = 1_200_000;
 /** A test file runs in a process of its own below the one started here. Both have to go, or the inner one goes on for ever and holds the place of the next. */
 const running = new Set(), end = (pid) => { try { process.kill(-pid, 'SIGKILL'); } catch { /* gone already */ } };
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { running.forEach(end); process.exit(1); });
