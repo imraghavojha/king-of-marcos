@@ -41,4 +41,4 @@ PARTS                                                          files  red tests 
 1 the missions named in the order                                 13  3 (0)
 2 tests/stage, tests/characters, tests/lab                        43  2 (1)
 3 the rest of tests/missions                                      52  2 (2)
-4 everything else                                                142  running after round 3, without the five files that round plays again
+4 everything else                                                142  not played on this commit: it is played on d9a5b559 instead, see next-tests-3.txt
