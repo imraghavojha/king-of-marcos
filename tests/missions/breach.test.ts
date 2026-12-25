@@ -124,3 +124,39 @@ test('at the gate of the stockade somebody says what holds it, once, and the mar
   assert.deepEqual(target(), areas.stockade.center, 'half of it is lifted, and what is lifted stays so');
   assert.ok(said(stands(quad(), 200, [-262, -9.5, 20]), 'We can go round') <= 2);
 });
+test('along the ridge, from the king\'s ladder to the rope and back, nobody falls through the roof', built, () => {
+  const g = new Game({ seed: 3, mission: '16-first-day', players: [{ id: 0, name: '', character: 'raghav' }] }, level()), p = g.s.players[0];
+  startAt(g, 'king');
+  const go = (to: Vec3, buttons: number, moveY = 1, pitch = 0) => {
+    p.health = 100;
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY, yaw: Math.atan2(p.position[0] - to[0], p.position[2] - to[2]), pitch, weaponSlot: 0, buttons });
+    g.tick();
+  };
+  // The hatch takes its panels out of the roof first.
+  for (let t = 0; t < 60; t++) go(areas.king.center, 0, 0);
+  // Boards two metres to both sides of the way, all along the hole. Only the ladder has its gap.
+  const [wx, , wz] = areas.walk.center, open: string[] = [];
+  for (let along = -3.5; along <= 5.5; along += 0.5) for (let beside = -2; beside <= 2; beside += 0.5) {
+    if (Math.abs(along) < 0.8 && Math.abs(beside) < 1) continue;
+    if (g.world.groundHeight(wx + along * Math.cos(0.133) + beside * Math.sin(0.133), wz - along * Math.sin(0.133) + beside * Math.cos(0.133), 24) < 22.5) open.push(`${along}/${beside}`);
+  }
+  assert.deepEqual(open, []);
+  const foot = areas.ladder.center, rope = areas.rope.center, top: Vec3 = [10.4, 23.4, -12.6];
+  p.position = [foot[0], 0.05, foot[2] + 1];
+  for (let t = 0; t < 12 * 30 && p.position[1] < 23.2; t++) go(foot, 0, 1, 1);
+  assert.ok(p.position[1] >= 23.2, 'he is not up');
+  for (const [from, to] of [[null, rope], [rope, top], [top, rope]] as const) for (const buttons of [0, Button.sprint]) for (const beside of [-0.4, 0, 0.4]) {
+    if (from) {
+      p.position = [from[0], 23.4, from[2] + beside];
+      p.velocity = [0, 0, 0];
+      for (let t = 0; t < 10; t++) go(to, 0, 0);
+    }
+    const at: Vec3 = [to[0], to[1], to[2] + (from ? beside : 0)];
+    let low = 99;
+    for (let t = 0; t < 20 * 30 && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) > 1.5; t++) {
+      go(at, buttons);
+      low = Math.min(low, p.position[1]);
+    }
+    assert.ok(low > 22.5 && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) <= 1.5, `${from ? 'to ' + to[0] : 'from the ladder'}, ${beside} beside, ${buttons ? 'running' : 'walking'}: ${p.position.map((v) => v.toFixed(1))}, lowest ${low.toFixed(1)}`);
+  }
+});
