@@ -362,7 +362,7 @@ function town(f: Frame) {
     if (seat || pool) {
       const yaw = pool ? face(here, across(0, y, 4)) : west, u = f.t % 44, hush = f.recent('life/angler/hush', 7), bite = u > 33 && u < 41 && !wild;
       lie(f, 'hisChair', 'chair', [x, z], y + 0.05, { yaw });
-      f.actor('person:angler', 'elder', here, hush ? 'point' : wild && !pool ? 'stand' : 'sit', yaw + (hush ? 2.4 : 0));
+      f.actor('person:angler', 'elder', here, hush ? 'point' : wild && !pool ? 'stand' : 'sit', yaw + (hush ? 2.4 : 0), { nerve: 'eyes' }); // The rod is in both hands.
       // His float goes where the river goes: to the middle of the wall. It has done that all evening.
       const out = clamp((u - 2) / 26), float: Vec3 = pool ? across(2 - 2 * out, -42.34, 7 + 3 * out) : [466.3 - 3.3 * out, -42.23, 12.4 + 5.4 * out], up = bite ? clamp((u - 33) / 2) : 0;
       const tip = f.at(here, 0.22, 1.62 + 0.45 * up, -2.6 + 0.5 * up, yaw), end = mix(float, f.at(here, 0.2, 1, -1, yaw), up);
@@ -508,7 +508,7 @@ function park(f: Frame) {
   }
   if (him) {
     const at: Vec3 = [...him.position] as Vec3, is = rescued(f, 'chair'), on = !is && !gone, yaw = on ? lies.yaw + (f.recent('lake/slips', 60) || f.has('lake/jam') ? 0.4 : Math.PI) : is === 1 ? nose - 1 : is === 2 ? trail(f, 'angler', at) : face(at, across(0, at[1], 4));
-    f.actor('person:angler', 'elder', at, is === 2 ? 'wait' : on && f.has('lake/jam') ? 'point' : 'sit', yaw);
+    f.actor('person:angler', 'elder', at, is === 2 ? 'wait' : on && f.has('lake/jam') ? 'point' : 'sit', yaw, { nerve: 'eyes' });
     if (is !== 2) f.put('hisChair', 'chair', on ? at : is === 1 ? toWorld(pose, [0.5, 0.07, -1.35]) : at, { yaw: on ? yaw : lies.yaw, far: 120 });
     f.put('hisRod', 'rod', f.at(at, 0.22, 0.85, -0.35, yaw), { yaw, pitch: 0.12 + 0.03 * Math.sin(f.t * 0.8), far: 90 });
     if (on) f.lamp('anglerLamp', toWorld(pose, [-0.6, 0.07, -1.6]), true, 900);

@@ -45,7 +45,8 @@ function way(ctx: MissionContext): Vec3 {
   const [x, y, z] = local(p.position);
   if (y > 3 || x < 51 || outside(p.position)) return light;
   // While it is shut it is the door itself: somebody who shakes it three times is let out sooner.
-  if (x > 61 && z > 9.5 && z < 20) return bowl(ctx.counters.gate === undefined ? 62 : 59.2, 13.1, 0.3);
+  // The walls are at z 9 and 19. Beside the lockers one can stand right against the first.
+  if (x > 61 && z > 9 && z < 19) return bowl(ctx.counters.gate === undefined ? 62 : 59.2, 13.1, 0.3);
   return z < 42 ? bowl(57.4, 45.6, 0.2) : light;
 }
 const exits = ['southOut', 'eastOut', 'westOut'] as const;
@@ -70,7 +71,7 @@ function through(at: Vec3): Vec3 | null {
   if (y > 3 || x < 51 || x > 73.4 || z < 0 || z > 48 || outside(at)) return null;
   // Behind the cells, in a cell with its back door open, or out in the passage.
   if (x > 69.6) return z > 38 ? bowl(75.5, 39.5, 0.2) : bowl(70.7, 39.5, 0.2);
-  if (x > 61 && z < 37 && z > 9.5) return bowl(70.7, z < 23 ? 14 : 32, 0.2);
+  if (x > 61 && z < 37 && z > 9) return bowl(70.7, z < 23 ? 14 : 32, 0.2);
   return z < 39 ? bowl(57.8, 41.5, 0.2) : x < 64 ? bowl(66, 41.5, 0.2) : bowl(75.5, 39.5, 0.2);
 }
 

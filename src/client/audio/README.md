@@ -192,7 +192,7 @@ A sound is a WAV in the build cache with an entry in its catalogue. `tools/audio
 | File | What it answers |
 |---|---|
 | `film.ts` | sounds of the film scenes, by the id that arrives through `onStageSound`. One recording belongs to one place in one scene (`REELS`), the next is decoded while the one before it plays, and a null cuts everything within 0.04 s. Also the tunnel of mission 4: behind boards the crowd is 10 dB down and dull above 500 Hz, then they tear and it is 6 dB up |
-| `signals.ts`, `told.ts` | the names of [SIGNALS.md](../../../content/missions/SIGNALS.md), a table for each mission, looked up before the general rules in `cues.ts`. Because of that `board/hits` can be a scoreboard in one mission and a plank in another. An entry says what sounds, where (`@piece+metres` follows moving ground), what it ends (`cut`) and whether the world holds its breath (`hush`) |
+| `signals.ts`, `told.ts` | the names of [SIGNALS.md](../../../content/missions/SIGNALS.md), a table for each mission, looked up before the general rules in `cues.ts`. Because of that `board/hits` can be a scoreboard in one mission and a plank in another. An entry says what sounds, where (`@piece+metres` follows moving ground, `~unit` is the nearest living soldier of that kind), what it ends (`cut`) and whether the world holds its breath (`hush`) |
 | `detail.ts` | the same kind of table for the small things: doors in the dark, dogs, seats, telephones, saws. `bed` goes on until an entry with `ends` stops it, or for `for` seconds (with `follows` it goes where its thing goes); a checkpoint ends them all. `mute('why')` is a signal that is silent on purpose, and says why |
 | `cover.ts` | who snores in the library of mission 12, and when. The host sends nothing for it, so the same clock is read here: he is heard in exactly the seconds in which nobody hears a foot |
 | `words.ts` | the name of a spoken line, and words that belong to a place: `says('ceiling', '...')` in `detail.ts` is a line like any other, and `voice/script.py` reads it there |
@@ -219,6 +219,8 @@ python tools/audio/voice/make.py            # every line the pack does not have.
 ```
 
 It reads the lines out of the code (`script.py`: missions, `crew.ts`, `answers.ts`, film scenes), so new ones are found by running it again. It can be stopped at any time. A speech recogniser throws out what it does not understand; what fails three times gets the calm voice, so nothing is missing. A speaker nobody has cast yet gets a steady voice until they are in `CAST`.
+
+`voice/army.py` speaks what soldiers say in English: `<contingent>.beg` (he gives up) and `<contingent>.argue` (two who quarrel). The words are in `BEG` and `ARGUE` of `lines.py`.
 
 **Without a graphics chip** (a cloud machine, four processors): `tools/audio/voice/cloud.sh DIR IDS` fetches Kokoro as ONNX and a recogniser from GitHub, speaks every line in the file `IDS` calmly and listens to it. 1.4 to 2.2 s for a line on one processor. `cloud.py bundle FILE.tar` puts the takes into one archive of FLAC files, `cloud.py take FILE.tar` puts them where `finish.py` looks for them; what is there already stays. Acted takes need the weights of Chatterbox, which are only on Hugging Face.
 
