@@ -1,6 +1,6 @@
 # Big moments, the last count before the freeze, cloud/next, fb54fb29
 
-12 of 16 missions with all three seeds, 14 with fewer, not played: 16, 11, 12. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3). Compared with `next-moments.md` (53d2176c), same seeds, same seven players. Nothing was repaired.
+13 of 16 missions with all three seeds, 16, 11 has no big moment to play, not played: 12. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3). Compared with `next-moments.md` (53d2176c), same seeds, same seven players. Nothing was repaired.
 
 A step passes if six of the seven players see it in two of three seeds. **yes \***: passes by that rule, but not by the one of the lab, where only the impatient one, "runs back", may be the seventh. "Not there": his game ended or went another way before the step began. Forgiven: in sight for half or less, but counted as seen by the lab, because he refused on purpose with a hand on the mouse, or because he saw another piece that began in the same second. **†**: passes only because of that. Change: how many more or fewer players see it, all three seeds together, of 21.
 
@@ -18,10 +18,11 @@ A step passes if six of the seven players see it in two of three seeds. **yes \*
 | 02 falls | 7 / 7 / 7 | 7 / 6 / 7 | **−1** | yes | runs back 38 % (2) |
 | 06 runs | 7 / 7 / 7 | 7 / 6 / 7 | **−1** | yes | runs back 48 % (2) |
 | 10 falls | 7 / 7 / 7 | 7 / 6 / 7 | **−1** | yes | looks away 49 % (2) |
+| 14 quiet | 7 / 7 / 7 | 7 / 6 / 7 | **−1** | yes | runs back 0 % (2) |
 
 Fewer in one seed, but not in all three together: 03 roof, seed 3: 6 to 5 (goes down 28 %, stays behind 45 %).
 
-Better: 08 death/rise +11, 08 death/first +9, 08 death/second +9, 08 death/theirs +9, 08 death/fall +8, 08 death/cut +5, 08 death/king +3, 07 lookback +2, 09 slides +2, 03 roof +1, 09 hangs and falls +1.
+Better: 08 death/rise +11, 08 death/first +9, 08 death/second +9, 08 death/theirs +9, 08 death/fall +8, 08 death/cut +5, 08 death/king +3, 07 lookback +2, 09 slides +2, 03 roof +1, 09 hangs and falls +1, 14 hook +1.
 Without an old number, because they were not in the last job: 01, 04, 11, 12, 13, 15.
 
 ## All missions
@@ -39,7 +40,9 @@ Without an old number, because they were not in the last job: 01, 04, 11, 12, 13
 | 05-still-water | 3 | 6 | 6 | - | - | - |
 | 06-home-court | 3 | 6 | 6 | - | shuts | - |
 | 10-epiphany | 3 | 7 | 7 | - | - | - |
-| 14-office-hours | 1 | 7 | 7 | - | - | - |
+| 14-office-hours | 3 | 7 | 7 | - | - | - |
+| 16-first-day | none | - | - | **not a pass: no game was played.** The lab says "has no big moment yet: its course has no piece that moves." | - | - |
+| 11-last-mile | none | - | - | **not a pass: no game was played.** The lab says "has no big moment yet: its course has no piece that moves." | - | - |
 
 ## Every step
 ### 08-command-performance
@@ -179,13 +182,13 @@ Without an old number, because they were not in the last job: 01, 04, 11, 12, 13
 | planks | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 |  |
 | down | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 |  |
 
-### 14-office-hours, only seed 1
+### 14-office-hours
 | step | seed 1 | seed 2 | seed 3 | passes | on 53d2176c | change | who misses it, and how much of it was in sight (seed) |
 |---|---|---|---|---|---|---|---|
-| hook | 7 | - | - | yes | 7 | 0 |  |
-| out | 7 | - | - | yes | 7 | 0 |  |
-| round | 7 | - | - | yes | 7 | 0 |  |
-| rope | 7 | - | - | yes | 7 | 0 |  |
-| street | 7 | - | - | yes | 7 | 0 | forgiven: runs back 46 % (1) |
-| in | 7 | - | - | yes | 7 | 0 |  |
-| quiet | 7 | - | - | yes | 7 | 0 |  |
+| hook | 7 | 7 | 7 | yes | 7 / 7 / 6 | +1 |  |
+| out | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 |  |
+| round | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 | forgiven: runs back 2 % (3), shoots elsewhere 2 % (3) |
+| rope | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 |  |
+| street | 7 | 7 | 6 | yes | 7 / 7 / 6 | 0 | runs back: 50 % (3); forgiven: runs back 46 % (1), runs back 43 % (2), shoots elsewhere 42 % (2) |
+| in | 7 | 6 | 7 | yes | 7 / 6 / 7 | 0 | runs back: 26 % (2) |
+| quiet | 7 | 6 | 7 | yes | 7 / 7 / 7 | **−1** | runs back: 0 % (2) |

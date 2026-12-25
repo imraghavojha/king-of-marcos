@@ -1,4 +1,4 @@
-state: working. final, 12 of 16 missions, moments on fb54fb29 (`final-moments.md`). No step fails so far. Worse than on 53d2176c: 06 shuts −2, 03 through −1, 02 falls −1, 06 runs −1, 10 falls −1. Only by the stricter rule of the lab fails: 13 street, falls; 06 shuts.
+state: working. final, 13 of 16 missions (16, 11 has no big moment), moments on fb54fb29 (`final-moments.md`). No step fails so far. Worse than on 53d2176c: 06 shuts −2, 03 through −1, 02 falls −1, 06 runs −1, 10 falls −1, 14 quiet −1. Only by the stricter rule of the lab fails: 13 street, falls; 06 shuts.
 
 state: ready. next, 9 of 10 missions (16 has no big moment, so nothing could be played), moments on 53d2176c (`next-moments.md`). Looks bad: 08 death/first, death/second, death/fall, death/cut, death/rise, death/theirs. Only by the stricter rule of the lab (nobody but the impatient one may miss it) fails: 03 roof; 08 death/king. The failures of 08 are the lab's player, not the mission: he takes the actors on the stage for a threat (`person.ts`, `drawn`); with that one condition changed in a scratch copy all of 08 passes in 42 games. Not the wall repair either.
 
