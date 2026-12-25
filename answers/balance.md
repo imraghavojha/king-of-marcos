@@ -17,7 +17,7 @@ Goals, downs of one player in 10 minutes: alone 1 to 2.5, with four 2 to 4.5.
 | 12 | four | 0.82 (11 downs) |  | 4 of 4 |  | 0 |  | 0 |  | 8:24 (7:23-10:12) |  | 5% |  | 20 |  | 43 s, door, seed 4, 6:39 |  | dark (6 of 11) |  |
 
 **Rows that are outside their goal, finish fewer games, or have more restarts or more "put at the goal" after**
-- 09, alone: outside its goal of 1 to 2.5: 0.32 -> 9.55 (above), was outside before; finishes fewer games: 8 -> 7 of 8; more restarts: 0 -> 94; more put at the goal: 1 -> 2
+- 09, alone: outside its goal of 1 to 2.5: 0.32 -> 9.55 (above), was outside before; finishes fewer games: 8 -> 7 of 8; more restarts: 0 -> 94; more put at the goal: 1 -> 2; ONE GAME carries the number: seed 3 has 92 of 102 downs and 92 of 94 restarts (not finished); the other 7 games together have 1.22 (given for reading only, the table counts all games)
 - 09, four: outside its goal of 2 to 4.5: 0.13 -> 0.20 (below), was outside before
 
 **Falls apart from wounds:** the counter does not give them; its downs count both together.
