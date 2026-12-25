@@ -267,3 +267,65 @@ def bucket(s):
     s.line([(.17 * math.cos(a) * (1 + .06 * math.sin(a) ** 6 * 0), .3 + .2 * math.sin(a) ** .8, 0) for a in np.linspace(0, PI, 13)], .0032, 5, 'iron', smooth=2)
     s.turn([(.005, -.057), (.0125, -.055), (.0145, -.03), (.0145, .03), (.0125, .055), (.005, .057)], 9, 'plank0', (0, .5, 0), (1, 0, 0), u=(.3, .33), tint=.85)
     return dict(foot=mud(.09, .35), reach=.14)
+
+
+@thing
+def parcel(s):
+    """Brown paper round something that is not quite square, string, a label."""
+    half, mid = V(.203, .081, .1555), V(0, .0885, 0)
+    m = [6, 3, 1][s.level]
+    lump = lambda p: p * (1 + .012 * math.sin(p[0] * 23 + p[2] * 17) + .012 * math.sin(p[1] * 31 + p[0] * 9))
+    def skin(d):
+        """From a cube of -1..1 to the paper."""
+        q = np.clip(d, -.93, .93)
+        e = d - q
+        k = np.linalg.norm(e)
+        q = (q + (e / k * .07 if k > 1e-9 else 0)) * half
+        sag = V(0, -.004 * (1 - d[0] ** 2) * (1 - d[2] ** 2) if d[1] > .5 else 0, 0)
+        return mid + lump(q) + sag
+    steps = [-1, -.93] + [(-.93 + 1.86 * k / m) for k in range(1, m)] + [.93, 1] if s.level < 2 else [-1, 1]
+    s.begin()
+    for a in range(3):
+        b, c = (a + 1) % 3, (a + 2) % 3
+        for sign in SIDES:
+            p, uv = [], []
+            for v in steps:
+                row, places = [], []
+                for u in steps:
+                    d = np.zeros(3)
+                    d[a], d[b], d[c] = sign, u, v
+                    row.append(skin(d))
+                    x, y = (u * half[b], v * half[c]) if half[b] > half[c] else (v * half[c], u * half[b])
+                    places.append(s.on('kraft', .3 + .13 * a + .12 * sign + x * 1.35, .5 + y * 2.7))
+                p.append(row)
+                uv.append(places)
+            s.net(p, uv, .97, out=mid, crease=50)
+    # The ends are folded in: two flaps over each other.
+    for x in SIDES:
+        s.begin()
+        for sign, lift in ((1, .0015), (-1, .003)):
+            e = .2045 * x + lift * x
+            p = [V(e - .003 * x, .087 + .079 * sign, -.146), V(e - .003 * x, .087 + .079 * sign, .146), V(e, .087 - .022 * sign, .052), V(e, .087 - .022 * sign, -.052)]
+            uv = [s.on('kraft', .1 + .9 * (q[2] + .146) / .4, .1 + 3 * abs(q[1] - .087)) for q in p]
+            turn = np.cross(p[1] - p[0], p[2] - p[0])[0] * x < 0
+            s.face(p[::-1] if turn else p, uv[::-1] if turn else uv, .9, 0)
+    s.begin()
+    corner = [(-.187, .035), (-.045, .035), (-.045, .128), (-.187, .128)]
+    up = lambda x, z: skin(V(np.clip(x / half[0], -.93, .93), 1, np.clip(z / half[2], -.93, .93)))[1] + .0016
+    places = [s.on('address', u, v) for u, v in ((0, 0), (1, 0), (1, 1), (0, 1))]
+    s.face([V(x, up(x, z), z) for x, z in corner][::-1], places[::-1], 1, 0)
+    # String, crosswise, and the bow.
+    def loop(axis):
+        q = []
+        for u, v in ((-.93, -1), (0, -1), (.93, -1), (1, -.93), (1, 0), (1, .93), (.93, 1), (0, 1), (-.93, 1), (-1, .93), (-1, 0), (-1, -.93), (-.93, -1)):
+            d = V(u, v, 0) if axis == 0 else V(0, v, u)
+            p = skin(d) + d * .0028
+            q.append(p)
+        return q
+    s.line(loop(0), .0032, 5, 'rope', turns=2.4, tint=.9, caps=False)
+    s.line(loop(2), .0032, 5, 'rope', turns=2.4, tint=.9, caps=False)
+    s.turn([(.002, -.004), (.0085, 0), (.0085, .006), (.002, .01)], 7, 'rope', (0, .172, 0), u=(0, .1), tint=.8)
+    for x in SIDES:
+        s.line([(0, .177, 0), (.03 * x, .197, .012), (.062 * x, .196, .024), (.066 * x, .181, .008), (.034 * x, .178, -.004), (0, .176, 0)], .0027, 4, 'rope', turns=2.4, tint=.9, caps=False, smooth=3)
+        s.line([(0, .177, 0), (.022 * x, .179, -.024), (.045 * x, .1735, -.05)], .0027, 4, 'rope', turns=2.4, tint=.9, smooth=2)
+    return dict(reach=.07)
