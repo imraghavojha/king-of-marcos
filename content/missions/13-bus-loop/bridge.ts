@@ -139,6 +139,7 @@ export function tower(c: C) {
     overboard(c);
   }
   // While somebody hangs on the edge or climbs back over it, nobody watches a tower. It hangs too, and its beams creak.
+  if (c.big === 'taut') mark(c, 'taut/began');
   if (c.big === 'tips') {
     const { starts, thens } = state;
     // Both, so that what stands loose on it waits too.
@@ -310,8 +311,12 @@ const HEAD = { on: 'keep', at: [0, 16, 0] as Vec3, half: [2.6, 4.1, 2.9] as Vec3
 /** Nobody of the living stands on it any more. */
 const off = (c: C) => c.players.every((p) => p.health <= 0 || p.stunt !== undefined || (p.position[0] - DOCK[0]) * 0.71 + (p.position[2] - DOCK[2]) * -0.704 < -10.4);
 
+/** Somebody runs along the bridge, or nobody is on it any more and one of them looks back at the tower. */
+const gives = (c: C) => (off(c) ? since(c, 'taut/began') > 2.5 && (upright(c).some((p) => faces(p, SHORT)) || since(c, 'taut/began') > 4.5) : c.players.some((p) => p.health > 0 && faces(p, edge(15, 2.6))));
+/** Below the lip or on the way up over it. The deck itself is before the lens then, and hides the tower. */
+const OVER_EDGE = new Set(['hang', 'pull', 'held', 'lift']);
 /** Everybody alive is off the bridge and stands on the deck, a step inside the wall. Whoever still stands on the end of the bridge would turn round to get down while it falls. */
-const home = (c: C) => off(c) && c.players.every((p) => p.health <= 0 || p.stunt !== undefined || (p.position[1] > 24.3 && p.position[1] < 25.4 && p.stance !== 'mantle' && 0.71 * (p.position[0] + 600) - 0.704 * (p.position[2] + 36.1) < -0.9));
+const home = (c: C) => off(c) && c.players.every((p) => p.health <= 0 || (p.stunt !== undefined && !OVER_EDGE.has(p.stunt.kind)) || (p.position[1] > 24.3 && p.position[1] < 25.4 && p.stance !== 'mantle' && 0.71 * (p.position[0] + 600) - 0.704 * (p.position[2] + 36.1) < -0.9));
 /** At the wall, right of where the bridge will come down. From here one looks straight down on all of them. */
 export const WALL: Vec3 = edge(4, -1.5);
 /**
@@ -352,8 +357,10 @@ export const bridge: Big = {
     // They see what the cable is tied to. Nobody who is left on the bridge fights any more, or one looks at him and not at what the tower does.
     { id: 'taut', after: 3, atMost: 80, when: (c) => c.used('eye'), matters: { on: 'keep', at: [0, 14.2, -1], half: [2.3, 2.9, 3.4] }, stand: floor, late: floor, men: 'busy', actions: [{ setProp: 'eye', active: false }, { signal: 'hook/taut' }, lines.hooked, { group: 'bridgemen', pose: 'flee' }] },
     // Whoever falls off now is put back on the tower, not on the roof: it has to tip with somebody on it.
-    // The cable holds, the wheels of the bus spin. It gives when somebody looks along the bridge. Uphill, over what slides towards them, to where the deck begins.
-    { id: 'tips', after: 2.4, faces: true, when: (c) => !off(c), atMost: 9, matters: { on: 'keep', at: [0, 14, -6.6], half: [2.6, 2.5, 5], pull: 1, wider: 8 }, actions: [{ piece: 'keep', do: 'then' }, { signal: 'bridge/tips' }, { group: 'ladder', pose: 'flee' }] },
+    // The cable holds, the wheels of the bus spin. It gives when somebody looks along the bridge, or as soon as he runs: at 2.4 s whoever
+    // ran at once was over it, and it waited seven more, until he stood on the roof with his back to it and saw sky and houses.
+    // Uphill, over what slides towards them, to where the deck begins.
+    { id: 'tips', after: 1.3, when: gives, atMost: 9, matters: { on: 'keep', at: [0, 14, -6.6], half: [2.6, 2.5, 5], pull: 1, wider: 8 }, actions: [{ piece: 'keep', do: 'then' }, { signal: 'bridge/tips' }, { group: 'ladder', pose: 'flee' }] },
     // Whoever is slow to turn round needs twenty seconds to get off it, and is on it when it goes otherwise.
     { id: 'falls', after: HANGS + 0.4, atMost: 26, faces: true, actions: [{ reward: 'ammo', at: edge(15.5, -7) }], when: (c) => (c.counters['roof/home'] ?? 0) > 12, matters: { on: 'keep', at: [0, 15.2, 0], half: [2.6, 4.3, 2.9], pull: 1, wider: 2 }, stand: deck, men: 'flee' },
     // It lies on the ground at 4.6. Longer than this there is only an empty edge to see.

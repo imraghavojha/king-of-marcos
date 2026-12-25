@@ -186,6 +186,44 @@ test('nothing stands loose where the lens is when he turns round at the eye, and
   c.now = 100 + 30 * then!.keys.at(-1)!.t;
   assert.deepEqual(c.loose(keep).map((l) => !!l.off), loose!.map(() => true));
 });
+test('it tips while whoever runs at once is still on it, not after he is on the roof with his back to it', () => {
+  const g = ready();
+  watch(g, 19.5);
+  g.s.army.hp.fill(0, 0, g.s.army.view.count);
+  watch(g, 3);
+  const eye = g.runtime.prop('eye')!.position;
+  watch(g, 0.2, [eye[0], eye[1] - 1.1, eye[2]]);
+  g.runtime.activate(g.mission.props!.findIndex((p) => p.id === 'eye'));
+  for (let n = 0; n < 50 && step(g) !== 'taut'; n++) watch(g, 0.1, aboard(0, 12, 0));
+  assert.equal(step(g), 'taut');
+  // Half a second to turn round, then six metres a second towards the garage.
+  let z = 0;
+  for (let n = 0; n < 90 && step(g) === 'taut'; n++) {
+    if (n > 15) z -= 0.2;
+    stand(g, aboard(0, 12, z));
+    const p = g.s.players[0].position, to = n > 15 ? edge(15, -3) : aboard(0, 12, 6);
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: Math.atan2(p[0] - to[0], p[2] - to[2]), pitch: 0, weaponSlot: 0, buttons: 0 });
+    g.tick();
+  }
+  assert.equal(step(g), 'tips');
+  assert.ok(z > -6.6, 'he was already at ' + z);
+});
+
+test('whoever hangs below the lip is not home: it does not fall while the deck is before his lens', () => {
+  const g = ready();
+  watch(g, 19.5);
+  g.s.army.hp.fill(0, 0, g.s.army.view.count);
+  watch(g, 3);
+  const eye = g.runtime.prop('eye')!.position;
+  watch(g, 0.2, [eye[0], eye[1] - 1.1, eye[2]]);
+  g.runtime.activate(g.mission.props!.findIndex((p) => p.id === 'eye'));
+  for (let n = 0; n < 200 && step(g) !== 'tips'; n++) watch(g, 0.1, aboard(0, 12, 0));
+  assert.equal(step(g), 'tips');
+  const p = g.s.players[0];
+  for (let n = 0; n < 240; n++) { p.stunt = { kind: 'hang' } as never; watch(g, 0.03, edge(15, 0.6, 22.9)); }
+  assert.equal(step(g), 'tips');
+});
+
 test('it hangs until somebody who is still outside the wall is back on the roof, and lands five seconds after that', () => {
   const g = ready();
   watch(g, 19.5);
