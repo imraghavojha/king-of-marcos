@@ -1,6 +1,6 @@
 # joined-a (tester-k)
 
-**Does anything speak against playing this build tomorrow at noon Central? No game crashed in any part and all 30 whole games of part 2 finished, but by the bars yes: 12 times the lab's player stood still for two minutes and had to be put at the goal (14: 6 times, 07: 4, 13: 2), the big-moment steps 06 `shuts`, 16 `turns` and 14 `in` are outside the bar, and a stranger did not find 14 `store` alone in 1 of 3. Whether that stops people from playing is for the authors; I cannot see it from a count.**
+**Does anything speak against playing this build tomorrow at noon Central? No game crashed in any part and all 30 whole games of part 2 finished, but by the bars yes: 12 times the lab's player stood still for two minutes and had to be put at the goal (14: 6 times, 07: 4, 13: 2), the big-moment steps 06 `shuts`, 16 `turns` and 14 `in` are outside the bar, and a stranger did not find 14 `store` alone in 1 of 3. Also outside: downs too few or too many in several rows, quiet stretches (07 four 74 s, 15 `officers` 35 s, 16 `wall` 12 s) and some game lengths. Whether that stops people from playing is for the authors; I cannot see it from a count.**
 
 Commit c1bee71e, clean worktree. Pack: core and meshes from release cloud-inputs-1224-1715 (other parts from 1223-1917, 1224-0802, -1021, -1145, as tools/cloud/inputs.json names them). sha256 of assets/built/city/buildings/index.json: 6c0f61d8. Seeds 1, 2, 3. One count at a time on 4 processors. Raw lines: answers/joined-a/.
 
