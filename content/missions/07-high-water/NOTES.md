@@ -9,6 +9,7 @@ PLAN.md says what it is. This says where things are, what they are modelled on, 
 | `bed.ts` | Three hundred men, ten companies: how they stand, march, start, press, slip, lose heart and run |
 | `bands.ts` | Three groups with an idea: `bank`, `wedge`, `cloth` |
 | `dam.ts` | What the river does about it: jets, repair, the break, the wave, the quiet afterwards |
+| `mend.ts` | Who comes to put the pins back, when, and from where |
 | `posts.ts`, `pins.ts` | Who stands at the three pins, and the three ways to undo them |
 | `drum.ts` | Three hundred men who follow a drum, whoever beats it |
 | `basin.ts` | The park as a lake: which squares of the ground get water, and its surface for the picture |
@@ -52,17 +53,19 @@ Measured with a scripted player who runs where the arrow points: pin up to 24, g
 |---|---|---|
 | A company in the bed, 30 | stands by its cloth | the bearer: most of them run to the narrows and climb over each other, one gets out every five seconds |
 | `bank`: tall shield, two crossbows | stays on its bank opposite the player, steps out, shoots once, winds | the shield |
-| `wedge`: one or two engineers, two with shields | puts a wedge back, 9 s of hammering, twice at most | the last hammer. Standing next to him also stops him |
+| `wedge`: one or two engineers, two with shields, with three and four players two spears who go for them | puts a wedge back, 9 s of hammering, twice at most, and closes one that is only half out in 4 s. It leaves whoever carries a timber alone | the last hammer. Standing next to him also stops him. Or let them hammer and take the other two |
 | `cloth`: bearer and six | comes up the big stairs, sends three at a time | the bearer |
 
 | Players | What is new |
 |---|---|
-| 1 | bolts from the west bank, one repair crew |
-| 2 | bolts on both banks, a second crew from the other end of the road |
-| 3 | three riders between the banks |
+| 1 | bolts from the west bank, a repair crew 2 s after the first jet, a second one when nobody of the first is left to hammer |
+| 2 | bolts on both banks, the second crew comes in any case, from the other end of the road |
+| 3 | their crew is on the way with new wood when it begins, with two spears; three riders between the banks |
 | 4 | a second cloth from the west camp |
 
 Nobody ever has more health, and nothing needs two people at once.
+
+**Why nobody defended the dam** until 24 December: the crew was sent 12 s after the second pin, then waited for "room" behind the mission's own crossbows (up to 20 s), and always tried the gate nearest to a point, so it never came while somebody looked that way. `mend.ts` asks `muster()` itself, at eight places in turn: both ends of the road, and the banks behind whoever looks at the pins. No closer than 30 m, never in view.
 
 ## Life
 

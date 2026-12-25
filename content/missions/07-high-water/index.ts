@@ -2,6 +2,7 @@ import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../
 import { across, areas, BEHIND, BANK, dam as wall, ladders, look, PIN, start, starts, wedges } from './places.ts';
 import { bed, column, head, turned } from './bed.ts';
 import { broken, calm, closed, dam, loose, out, over } from './dam.ts';
+import { braces } from './mend.ts';
 import { begun, drives, hauls, next, pins } from './pins.ts';
 import { BOTTLES, BUS, nests, PILE, POST, SAW, TOW } from './posts.ts';
 import { BEATS, beaten, calls, drum, SKIN } from './drum.ts';
@@ -21,7 +22,7 @@ import { lines } from './lines.ts';
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 /** Not an event: the men in the bed and the dam live in every act. */
-const always: Beat = { id: 'river', when: (c) => (moment(c), pins(c), dam(c), drum(c), bed(c), life(c), lake(c), edge(c), room(c), false), actions: [] };
+const always: Beat = { id: 'river', when: (c) => (moment(c), pins(c), dam(c), braces(c), drum(c), bed(c), life(c), lake(c), edge(c), room(c), false), actions: [] };
 
 const wet: Encounter[] = [
   { id: 'pickets', contingent: 'pilgrims', units: ['levy', 'spearman', 'levy'] },
@@ -187,10 +188,6 @@ export default {
         { id: 'leak', when: (c) => since(c, 'dam/leaks') > 1.2 && !loose(c), actions: [lines.first] },
         // The second one. The drum stops, and all of them turn round.
         { id: 'turned', when: (c) => since(c, 'dam/alarm') > 5 && !loose(c), actions: [lines.turned] },
-        // Four people have the other two pins out in half a minute. What is meant for them has to be there by then.
-        { id: 'braces', when: (c) => since(c, 'dam/alarm') > (c.players.length > 2 ? 4 : 12) && !loose(c), actions: [{ send: ['engineer', 'manAtArms', 'spearman', 'engineer'], from: 'farEast', contingent: 'guild', group: 'crew', plan: 'wedge' }, lines.crew] },
-        // One player has one hammer to look for. Two have one from each end of the road, three have riders between the banks as well.
-        { id: 'braces2', when: (c) => c.players.length > 1 && since(c, 'dam/alarm') > (c.players.length > 2 ? 8 : 20) && !loose(c), actions: [{ send: ['engineer', 'manAtArms', 'spearman'], from: 'univ', contingent: 'guild', group: 'crew', plan: 'wedge' }] },
         { id: 'between', when: (c) => c.players.length > 2 && since(c, 'dam/alarm') > 2 && !loose(c), actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'campEast', contingent: 'orsola', horn: true }] },
         { id: 'near', when: (c) => since(c, 'dam/alarm') > 0 && head(c) < 16 && !loose(c), actions: [cue('bed/near')] },
       ],
