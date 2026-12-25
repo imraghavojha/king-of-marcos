@@ -37,6 +37,8 @@ class Wisp {
   pot=false;
 }
 
+/** Share of a cloud the dome lets through below which it is not drawn. Up to twice as much it comes in softly, so none pops up. */
+const FAINT=.025,smoothly=(x:number)=>{const k=Math.min(1,Math.max(0,x));return k*k*(3-2*k);};
 /** Dust and thin smoke of a fight: torn, drawn out along the way it flies, light through its thin parts, gone in a second or two. */
 export class Haze {
   private readonly slots:Wisp[];
@@ -199,17 +201,21 @@ export class Haze {
         const size=(w.size+w.growth*(1-(1-t)**2))*.5,fade=w.stays?settling(t):worn(t)*Math.min(1,.3+w.age*14);
         // Its long side lies along the way it flies, as far as one can see that from here.
         const vx=w.vel.dot(right),vy=w.vel.dot(up),v=Math.hypot(vx,vy),s=1+(w.long-1)*Math.min(1,v/2.5+.25);
-        if(v>.05)along.copy(right).multiplyScalar(vx/v).addScaledVector(up,vy/v);else along.copy(right);
-        side.crossVectors(back,along);
-        m.makeBasis(along,side,back);m.scale(to.set(size*s,size,1));m.setPosition(w.pos);
-        this.mesh.setMatrixAt(n,m);
-        // What hangs between houses opens slowly. Its share of holes grows with its age, so it is told a smaller one.
-        this.form.setXYZW(n,w.stays?.1+t*.34:t,w.seed,s,size*2);
         // Behind the dome it is hidden by it. Drawn over it, dark clouds stood behind pale rubble like a cut-out.
         let clear=1;if(seen){to.copy(camera.position).sub(w.pos).setLength(size*.5).add(w.pos);for(const p of this.palls)clear*=p.through(to);}
-        this.look.setXYZW(n,w.tint.r,w.tint.g,w.tint.b,w.alpha*fade*clear);
-        this.sun.setXYZW(n,sun.dot(along),sun.dot(side),w.stays?w.pot?2:1:0,Math.atan2(along.y,side.y));
-        n++;
+        // What the dome hides altogether is not drawn: 24 of the 30 clouds of a house in its thickest second, each as wide as the picture, 1 ms.
+        const show=smoothly((clear-FAINT)/FAINT);
+        if(show>0) {
+          if(v>.05)along.copy(right).multiplyScalar(vx/v).addScaledVector(up,vy/v);else along.copy(right);
+          side.crossVectors(back,along);
+          m.makeBasis(along,side,back);m.scale(to.set(size*s,size,1));m.setPosition(w.pos);
+          this.mesh.setMatrixAt(n,m);
+          // What hangs between houses opens slowly. Its share of holes grows with its age, so it is told a smaller one.
+          this.form.setXYZW(n,w.stays?.1+t*.34:t,w.seed,s,size*2);
+          this.look.setXYZW(n,w.tint.r,w.tint.g,w.tint.b,w.alpha*fade*clear*show);
+          this.sun.setXYZW(n,sun.dot(along),sun.dot(side),w.stays?w.pot?2:1:0,Math.atan2(along.y,side.y));
+          n++;
+        }
         to.copy(w.pos).sub(camera.position);
         const far=-to.dot(back);
         if(far>1) { const h=2*size/(far*tall);if(Math.abs(to.dot(up))/(far*tall)<.5+h&&Math.abs(to.dot(right))/(far*tall*camera.aspect)<.5+h)if(!w.stays)cover+=Math.min(1,h*h*s*.6/camera.aspect)*w.alpha*fade; }

@@ -1,49 +1,50 @@
-// What the dust of a house costs on the graphics chip in the real game, in its thickest second:
-//   node src/client/combat/bake/cost.mjs [--mission 01-quiet-hours --act run] [--tier high] [--size 1920x1200] [--seconds 60] [--pairs 3]
-// The test pilot plays the act, with the dust and without it in turns (the same game otherwise, the picture always at full size), and then
-// once more with the dust switched every eight pictures, which leaves no difference but the dust. Milliseconds from timestamp queries.
-import { readFileSync } from 'node:fs';
+// What the dust of a fallen house costs on the graphics chip in the real game, in its thickest second:
+//   node src/client/combat/bake/cost.mjs [--mission 01-quiet-hours --act run] [--tier high] [--size 1920x1200] [--scale 1] [--rounds 8] [--stand 3595,-30.8,-342] [--shot PICTURE.png]
+// He stands out of doors where the wing comes down, a house falls 12 m ahead (`haze.collapse`, what the game calls then), and at `--at` 1.5 s the dust is held still.
+// Then it is drawn whole, only the dome, only the clouds, and not at all, in turns of 40 pictures; the first 14 of each are thrown away, because answers come late.
+// Falls with and without dust one after the other were no use: the clock of the chip and he himself change more in between than the dust costs.
+// He cannot be hurt, the army stands still, and a lens that has moved is an error: once he died of the soldiers meanwhile, and half the rounds measured the wall of his flat.
 import { arguments_, open } from '../../../../tools/bench/page.mjs';
-const { mission = '01-quiet-hours', act = 'run', tier = 'high', size = '1920x1200', seconds = 60, pairs = 3, pilot = 'refs/perf/pass10/pilot.js' } = arguments_();
-/** Seconds after the strike: closed all round, and the whole time it is there. */
-const THICK = [1, 2], WHOLE = [0, 8];
-const play = ({ how, seconds }) => new Promise((done) => {
-  const { ctx, modules } = window.__game, g = window.__render.gpu, palls = modules.find((m) => m.name === 'combat').fx.haze.palls, rows = [];
-  if (!palls.length) return done({ error: 'no volume on this tier' });
-  let n = 0, on = how !== 'off', age = -1, seen = false;
-  for (const p of palls) { const step = p.update.bind(p); p.update = (dt) => { const there = step(dt); if (there && !on) p.mesh.visible = false; return there; }; }
-  window.__pilot.start('good'); window.__lab.speed = 1; g.timings.clear(); g.profiling = true;
-  const from = performance.now(), draw = ctx.draw;
-  // Answers come some pictures late. So each turn throws its first four away.
-  ctx.draw = () => {
-    draw(); age = Math.max(...palls.map((p) => p.age)); n++;
-    if (how === 'turns') { if (n % 8 === 0) { take(); on = !on; } else if (n % 8 === 4) g.timings.clear(); } else if (n % 6 === 0) take();
-    // The dust has come and gone: nothing more to learn from this play.
-    if (age > 0) seen = true;
-    if ((seen && age < 0) || performance.now() - from > seconds * 1000) { ctx.draw = draw; g.profiling = false; done({ rows, met: Math.max(...rows.map((r) => r.age)), size: window.__render.frame?.size.value.toArray().join('x') }); }
-  };
-  function take() { const frames = g.timings.get('frame')?.length; if (frames) rows.push({ age, on, passes: Object.fromEntries([...g.timings].map(([k, l]) => [k, l.reduce((a, b) => a + b, 0) / frames])) }); g.timings.clear(); }
-});
-const mid = (l) => l.length ? [...l].sort((a, b) => a - b)[l.length >> 1] : NaN;
-const at = (rows, [a, b], pass, on = null) => mid(rows.filter((r) => r.age >= a && r.age < b && (on === null || r.on === on)).map((r) => r.passes[pass] ?? 0));
-const session = await open({ query: 'only=render', size, flags: ['--disable-gpu-vsync', '--disable-frame-rate-limit', '--enable-webgpu-developer-features'], kind: 'timing' }), { page } = session, all = { on: [], off: [], turns: [] };
+const { mission = '01-quiet-hours', act = 'run', tier = 'high', size = '1920x1200', scale = 1, rounds = 8, stand = '3595,-30.8,-342', at = 1.5, shot } = arguments_();
+const session = await open({ query: 'only=render', size, flags: ['--disable-gpu-vsync', '--disable-frame-rate-limit', '--enable-webgpu-developer-features'], kind: 'timing' }), { page } = session;
+const part = (l, p) => [...l].sort((a, b) => a - b)[Math.floor(l.length * p)];
 try {
-  const home = new URL(page.url()).origin;
-  for (const how of [...Array.from({ length: pairs * 2 }, (_, k) => k % 2 ? 'off' : 'on'), 'turns']) {
-    await page.goto(`${home}/?lab&go&loose&seed=1&mission=${mission}&act=${act}&tier=${tier}&res=${size}&drs=0`);
-    await page.waitForFunction(() => window.__game?.ready && window.__render, null, { timeout: 240_000 });
-    const start = page.locator('.pick', { hasText: 'Start' }).first(); await start.waitFor({ timeout: 240_000 });
-    await page.addScriptTag({ content: readFileSync(pilot, 'utf8') }); await start.click();
-    const { error, rows, met, size: real } = await page.evaluate(play, { how, seconds: Number(seconds) });
-    if (error) { console.log(error); break; }
-    all[how].push(rows);
-    const say = (on) => ['frame', 'Transparent'].map((p) => `${p} ${at(rows, THICK, p, on).toFixed(2)} (whole ${at(rows, WHOLE, p, on).toFixed(2)})`).join(', ');
-    console.log(`${how.padEnd(6)}${real} dust seen to ${met.toFixed(1)} s, thickest second: ${how === 'turns' ? `on ${say(true)}; off ${say(false)}` : say(null)}`);
+  await page.goto(`${new URL(page.url()).origin}/?lab&go&loose&seed=1&mission=${mission}&act=${act}&tier=${tier}&res=${size}&drs=0&scale=${scale}`);
+  await page.waitForFunction(() => window.__game?.ready && window.__render, null, { timeout: 240_000 });
+  const start = page.locator('.pick', { hasText: 'Start' }).first(); await start.waitFor({ timeout: 240_000 }); await start.click();
+  await page.waitForTimeout(3000);
+  await page.evaluate((to) => { for (const it of ['god', 'freeze']) window.__lab.command({ do: it, on: true }); window.__lab.command({ do: 'teleport', player: 0, to }); }, stand.split(',').map(Number));
+  await page.waitForTimeout(5000);
+  const { error, rows, clouds, age } = await page.evaluate(({ at, rounds }) => new Promise((done) => {
+    const { ctx, modules } = window.__game, g = window.__render.gpu, { haze } = modules.find((m) => m.name === 'combat').fx, { palls } = haze, { draw } = ctx, { update } = haze;
+    if (!palls.length) return done({ error: 'no volume on this tier' });
+    const eye = ctx.camera.position, home = eye.clone(), e = ctx.camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]), x = eye.x - e[8] / l * 12, z = eye.z - e[10] / l * 12;
+    if (ctx.world.raycast([eye.x, eye.y, eye.z], [0, 1, 0], 30)) return done({ error: 'something is over his head: nothing falls on him there' });
+    const WAYS = ['whole', 'dome', 'clouds', 'none', 'none', 'clouds', 'dome', 'whole'], rows = []; let n = -1;
+    const end = (what) => { ctx.draw = draw; haze.update = update; g.profiling = false; done({ rows, clouds: haze.mesh.count, age: Math.max(...palls.map((p) => p.age)), ...what }); };
+    haze.collapse([x, ctx.world.groundHeight(x, z, eye.y), z], 9, 0x968d81, 0xbdb29f); g.profiling = true;
+    ctx.draw = () => {
+      if (n < 0) { draw(); if (Math.max(...palls.map((p) => p.age)) >= at) { haze.update = () => {}; n = 0; } return; }
+      const way = WAYS[Math.floor(n / 40) % WAYS.length], domes = palls.map((p) => p.mesh), all = [...domes, haze.mesh], were = all.map((m) => m.visible);
+      if (way === 'clouds' || way === 'none') for (const m of domes) m.visible = false;
+      if (way === 'dome' || way === 'none') haze.mesh.visible = false;
+      draw(); all.forEach((m, i) => { m.visible = were[i]; });
+      const k = n++ % 40, sum = (pass) => (g.timings.get(pass) ?? []).reduce((a, b) => a + b, 0);
+      if (k === 13) g.timings.clear();
+      if (k === 39) { const pictures = g.timings.get('frame')?.length; if (pictures) rows.push({ round: Math.floor(n / 160 - .01), way, frame: sum('frame') / pictures, glass: sum('Transparent') / pictures }); g.timings.clear(); }
+      if (eye.distanceTo(home) > 1.5) return end({ error: `the lens went ${eye.distanceTo(home).toFixed(1)} m away after ${n} pictures` });
+      if (n >= 160 * rounds) end({});
+    };
+  }), { at: Number(at), rounds: Number(rounds) });
+  if (shot) await page.screenshot({ path: shot });
+  if (error) throw new Error(error);
+  console.log(`${mission}/${act}, ${tier}, ${size} at ${scale}, held at ${age.toFixed(2)} s, ${clouds} clouds, ${rounds} rounds`);
+  // Only neighbours are compared, so whatever drifts falls out.
+  for (const [name, way] of [['dust, whole', 'whole'], ['dome alone', 'dome'], ['clouds alone', 'clouds']]) for (const pass of ['frame', 'glass']) {
+    const more = rows.filter((r) => r.way === way).flatMap((r) => rows.filter((o) => o.round === r.round && o.way === 'none').map((o) => r[pass] - o[pass]));
+    console.log(`${name.padEnd(13)}${(pass === 'glass' ? 'Transparent' : 'frame').padEnd(12)}${part(more, .5).toFixed(2)} ms (half of ${more.length} rounds ${part(more, .25).toFixed(2)} to ${part(more, .75).toFixed(2)})`);
   }
-  for (const span of [THICK, WHOLE]) for (const pass of ['frame', 'Transparent']) {
-    const one = (list) => list.map((rows) => at(rows, span, pass)), a = one(all.on), b = one(all.off), t = all.turns[0] ?? [];
-    console.log(`${pass}, ${span.join(' to ')} s: dust costs ${(mid(a) - mid(b)).toFixed(2)} ms between plays (${a.map((x, i) => (x - b[i]).toFixed(2)).join(', ')}), ${(at(t, span, pass, true) - at(t, span, pass, false)).toFixed(2)} ms switched every eight pictures`);
-  }
+  const none = rows.filter((r) => r.way === 'none').map((r) => r.frame); console.log(`the picture without dust ${part(none, .5).toFixed(2)} ms (${Math.min(...none).toFixed(2)} to ${Math.max(...none).toFixed(2)})`);
   console.log('errors', JSON.stringify(session.errors().slice(0, 4)));
-} finally { await session.close(); }
-process.stdout.write('', () => process.exit(0));
+} catch (error) { console.log(String(error)); process.exitCode = 1; } finally { await session.close(); }
+process.stdout.write('', () => process.exit());

@@ -191,8 +191,9 @@ for (const name of wanted) {
     }
     if (i === (lob === null ? Math.round((seconds - .9) * 60) : 16)) input.release(1);
     // `fake=propane`: looks only, for what a player cannot set off alone. Everybody hears of it, but nobody is hurt.
-    if (i === 12 && params.has('fake')) {
-      const [x, , z] = ctx.local.position, d = near + 2, e = { type: 'explosion', position: [x - 1, ctx.world.groundHeight(x - 1, z - d) + .4, z - d], radius: { propane: 6, firePot: 4, boulder: 4, grenade: 5 }[params.get('fake')] ?? 4, kind: params.get('fake'), seed: .37 };
+    // `twice`: a second one .7 s later, two metres beside it.
+    if (params.has('fake') && (i === 12 || i === 54 && params.has('twice'))) {
+      const d = near + 2, side = i === 12 ? -1 : 1, x = ctx.local.position[0] - Math.sin(view.yaw) * d + Math.cos(view.yaw) * side, z = ctx.local.position[2] - Math.cos(view.yaw) * d - Math.sin(view.yaw) * side, e = { type: 'explosion', position: [x, ctx.world.groundHeight(x, z) + .4, z], radius: { propane: 6, firePot: 4, boulder: 4, grenade: 5 }[params.get('fake')] ?? 4, kind: params.get('fake'), seed: .37 };
       for (const m of modules) m.events?.([e], ctx);
       view.shake(Math.max(0, .9 - d / (e.radius * 5))); marks += 'e';
     }
