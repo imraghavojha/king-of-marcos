@@ -1,0 +1,54 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+11 games on 4 cores
+13-bus-loop seed 1: 1.0 min, finished, 318 s of bodies, took 82 s
+13-bus-loop seed 1: 1.2 min, time, 320 s of bodies, took 94 s
+13-bus-loop seed 1: 0.0 min, finished, 4 s of bodies, took 11 s
+13-bus-loop seed 1: 1.2 min, time, 917 s of bodies, took 144 s
+16-first-day seed 1: 1.2 min, time, 540 s of bodies, took 102 s
+16-first-day seed 1: 1.2 min, time, 363 s of bodies, took 86 s
+13-bus-loop seed 1: 1.2 min, time, 812 s of bodies, took 239 s
+16-first-day seed 1: 0.5 min, finished, 133 s of bodies, took 20 s
+16-first-day seed 1: 1.2 min, time, 1343 s of bodies, took 226 s
+16-first-day seed 1: 1.2 min, time, 613 s of bodies, took 90 s
+16-first-day seed 1: 1.2 min, time, 2447 s of bodies, took 141 s
+11.1 minutes of play
+| Cause | severe | light | seconds in sight | half as deep as, cm | worst, cm |
+|---|---|---|---|---|---|
+| foot slides | 169 | 797 | 234 | 6 | 81 |
+| left hand off the weapon | 34 | 1 | 17 | 74 | 98 |
+| stands in the air | 27 | 0 | 3 | 212 | 221 |
+| gun in comrade, bodies too close | 16 | 1 | 6 | 39 | 58 |
+| weapon in comrade | 15 | 4 | 6 | 27 | 37 |
+| weapon in wall | 10 | 2 | 4 | 94 | 137 |
+| shield in comrade | 8 | 7 | 6 | 27 | 46 |
+| weapon in own body | 2 | 15 | 11 | 18 | 31 |
+| gun in wall | 4 | 1 | 1 | 43 | 56 |
+| gun in comrade | 3 | 0 | 2 | 31 | 36 |
+| gun in piece | 3 | 0 | 1 | 31 | 56 |
+| weapon in comrade (dead) | 2 | 0 | 0 | 32 | 32 |
+| shield in wall | 2 | 0 | 0 | 44 | 44 |
+| body in piece | 1 | 2 | 1 | 18 | 33 |
+| gun in enemy | 1 | 0 | 0 | 27 | 27 |
+| shield in comrade (dead) | 1 | 0 | 0 | 25 | 25 |
+| shield in comrade (dead), bodies too close | 1 | 0 | 0 | 30 | 30 |
+| body in wall | 0 | 4 | 2 | 13 | 16 |
+| gun in car | 0 | 1 | 1 | 14 | 14 |
+| stands in wall himself | 0 | 1 | 1 | 12 | 12 |
+| rider seat | 0 | 0 | 0 |  |  |
+| body in car | 0 | 0 | 0 |  |  |
+| gun in own body | 0 | 0 | 0 |  |  |
+| foot in the ground | 0 | 0 | 0 |  |  |
+| cape in own legs | 0 | 0 | 0 |  |  |
+| weapon in comrade (dead), bodies too close | 0 | 0 | 0 |  |  |
+| shield in comrade, bodies too close | 0 | 0 | 0 |  |  |
+| weapon in comrade, bodies too close | 0 | 0 | 0 |  |  |
+| shield in piece | 0 | 0 | 0 |  |  |
+| stands in piece himself | 0 | 0 | 0 |  |  |
+| weapon in enemy | 0 | 0 | 0 |  |  |
+| weapon in enemy, bodies too close | 0 | 0 | 0 |  |  |
+| weapon in piece | 0 | 0 | 0 |  |  |
+| shield in enemy | 0 | 0 | 0 |  |  |
+| gun in enemy (dead), bodies too close | 0 | 0 | 0 |  |  |
+| gun in enemy (dead) | 0 | 0 | 0 |  |  |
+| gun in enemy, bodies too close | 0 | 0 | 0 |  |  |
+| pack in wall | 0 | 0 | 0 |  |  |
