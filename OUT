@@ -1,0 +1,40 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+7.8 min in 182 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **01-quiet-hours** | **all** | **107** | 212 | 241 | 928 | 0 | 1, 8 min |
+| 01 | people of the stage jumps | 28 | 36 | 0 | 0 | | |
+| 01 | people of the stage appears in sight | 22 | 22 | 0 | 0 | | |
+| 01 | people of the stage in a wall, house or prop | 15 | 57 | 1 | 2 | | |
+| 01 | soldiers above the floor | 10 | 11 | 20 | 27 | | |
+| 01 | soldiers jumps | 6 | 29 | 0 | 0 | | |
+| 01 | soldiers in a wall, house or prop | 5 | 22 | 0 | 1 | | |
+| 01 | players in another body | 5 | 8 | 1 | 1 | | |
+| 01 | people of the stage vanishes in sight | 5 | 5 | 0 | 0 | | |
+| 01 | soldiers appears in sight | 4 | 4 | 0 | 0 | | |
+| 01 | soldiers in another body | 2 | 3 | 0 | 2 | | |
+| 01 | horses in a wall, house or prop | 1 | 5 | 0 | 0 | | |
+| 01 | people of the stage in another body | 1 | 2 | 1 | 1 | | |
+| 01 | cars in a wall, house or prop | 1 | 1 | 1 | 2 | | |
+| 01 | players jumps | 1 | 1 | 1 | 1 | | |
+| 01 | soldiers in the floor | 1 | 1 | 1 | 1 | | |
+| 01 | soldiers turns at once | 0 | 0 | 213 | 879 | | |
+| 01 | horses jumps | 0 | 4 | 0 | 0 | | |
+| 01 | dogs turns at once | 0 | 0 | 1 | 4 | | |
+| 01 | horses turns at once | 0 | 0 | 1 | 4 | | |
+| 01 | people of the stage above the floor | 0 | 0 | 0 | 3 | | |
+| 01 | horses in another body | 0 | 1 | 0 | 0 | | |
+
+### 01-quiet-hours
+1. **somebody of the stage flee/#** jumps, act run, armed: 24 cases, 24 severe, 21 of them in sight, in 1 of 1 games. 2.87 m for 0.1 s, 2 m from a player at 2:39 (step 4788), 4 players, seed 1. At 3590.4 -31.8 -326.0; 3590.3 -32.1 -345.9; 3589.2 -32.5 -359.1; 3537.5 -31.9 -361.3.
+2. **somebody of the stage flee/#** appears in sight, act run, armed: 15 cases, 15 severe, 15 of them in sight, in 1 of 1 games. for 0.0 s, 2.2 m from a player at 2:30 (step 4524), 4 players, seed 1. At 3576.1 -31.5 -332.2; 3591.7 -31.6 -321.8; 3612.6 -32.7 -364.6; 3607.4 -32.4 -346.0.
+3. **drive/street** above the floor, act drive: 29 cases, 8 severe, 8 of them in sight, in 1 of 1 games. 0.29 m above it for 9.0 s, 2.8 m from a player at 7:21 (step 13254), 4 players, seed 1. At 3263.0 -32.3 -211.9; 2718.1 -32.0 -405.6; 2685.2 -32.0 -484.9; 2694.5 -32.0 -486.4.
+4. **armed/street** jumps, act armed, truck, drive: 12 cases, 12 severe, 6 of them in sight, in 1 of 1 games. 0.95 m for 0.0 s, 19 m from a player at 6:05 (step 10968), 4 players, seed 1. At 3527.4 -31.9 -365.1; 3594.4 -31.9 -327.2; 3582.6 -31.8 -331.3; 3622.1 -32.7 -363.1. Moved by `src/sim/army.ts:1440 < src/sim/index.ts:445`
+5. **players** in another body, act run, armed, overpass: 9 cases, 8 severe, 5 of them in sight, in 1 of 1 games. In player player dhruv, 0.18 m for 1.4 s, 0 m from a player at 2:52 (step 5163), 4 players, seed 1. At 3587.4 -31.3 -319.4; 3589.1 -32.2 -349.6; 3584.8 -32.2 -366.0; 3561.7 -31.9 -361.6.
+6. **somebody of the stage flee/#** in a wall, house or prop, act run, armed: 28 cases, 27 severe, 5 of them in sight, in 1 of 1 games. In wall (studStone) of 105, 0.37 m for 0.6 s, 2.4 m from a player at 3:36 (step 6507), 4 players, seed 1. At 3557.3 -32.1 -345.6; 3533.6 -32.0 -369.3.
+7. **somebody of the stage flee/#** vanishes in sight, act run, armed: 5 cases, 5 severe, 5 of them in sight, in 1 of 1 games. for 0.0 s, 30.1 m from a player at 2:41 (step 4842), 4 players, seed 1. At 3560.4 -32.1 -341.2; 3623.9 -32.7 -367.7.
+8. **fence** appears in sight, act armed: 4 cases, 4 severe, 4 of them in sight, in 1 of 1 games. for 0.0 s, 17.8 m from a player at 3:24 (step 6130), 4 players, seed 1. At 3550.5 -31.9 -343.4.
+9. **somebody of the stage person:runner#** jumps, act run, armed: 8 cases, 8 severe, 3 of them in sight, in 1 of 1 games. 2.72 m for 0.1 s, 5.4 m from a player at 2:19 (step 4179), 4 players, seed 1. At 3565.6 -31.3 -309.5; 3575.4 -31.4 -310.6; 3589.0 -31.5 -320.0; 3603.8 -32.7 -370.1.
+10. **somebody of the stage person:cross#** appears in sight, act run, drive: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. for 0.0 s, 11.1 m from a player at 6:00 (step 10821), 4 players, seed 1. At 3603.0 -32.4 -347.0; 3602.9 -32.7 -371.5.
+drawn, not solid beside the ways, 17 kinds of place: arba-club floor (slab) at 3527.08 -31.87 -347.54 (men); landmark-oaks-c22760 wall (studSiding) at 3383.3 -30.6 -296.66 (men); arba-four roof (trussShingle) at 3537.17 -17.52 -373.37 (men); landmark-villa-c28464 wall (studSiding) at 2998.49 -29.57 -171.29 (men); strip-stripes column (steelColumn) at 2704.58 -30.71 -368.49 (men); house 132 wall (studSiding) at 2857.92 -29.36 -249.42 (men); arba-club partition (woodFloor) at 3554.64 -30.92 -329.13 (men); house 1741 wall (studSiding) at 2841.7 -29.3 -357.5 (men)
+solid, not drawn beside the ways, 21 kinds of place: arba-club partition (woodFloor) 1.3 x 0.8 m at 3524.22 -31.53 -361.32 (men); arba partition (woodFloor) 0.8 x 1.8 m at 3514.16 -24.46 -289.52 (men); arba partition (woodFloor) 0.7 x 1.0 m at 3511.98 -31.37 -284.35 (men); arba-club partition (woodFloor) 1.5 x 0.5 m at 3500.38 -31.65 -352.14 (men); arba partition (woodFloor) 1.9 x 0.9 m at 3522.21 -24.9 -293.6 (men); arba furniture (woodFloor) 0.8 x 1.8 m at 3523.67 -24.49 -291.1 (men); arba partition (woodFloor) 2.1 x 0.9 m at 3516.9 -24.9 -283.55 (men); arba furniture (woodFloor) 1.6 x 0.9 m at 3510.63 -31.41 -280.28 (men)
