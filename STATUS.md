@@ -1,6 +1,27 @@
 state: ready | mission 3, gameplay pass: `keys`, `ride` and `hide`, one commit each
 step: the three acts are measured, before and after
 
+## For Soldiers
+For "the men at the supper react when the sign comes through the roof".
+
+**Build on these two:** `7a2dfc7a` and `8cb8aef7` (the second repairs the test of the first). `roof` now lasts 3.5 s: `T.roof` 3.7 as before, `T.through` 6 → **7.2**, `T.hangs` 6.7 → **7.9**. `T.tears` and `T.down` are as they were. Only the times above it in `sign.ts` have changed, not a line of `signTick()`. Please take the times from `T`, never as numbers.
+
+**a) Nobody builds the same thing here.** I have no open changes in `signTick()` or `dazed()`, and I leave both alone until your patch is there.
+
+**b) The captain is `eater3`**, a man-at-arms at room(-5.5, -4.5), and the one who pulls him down is `eater4`, a spearman 1.8 m beside him. Nobody in the hall has a rank, so give him one if you like. Those two sit beyond the hole for somebody who stands where the moment puts him (`clear` in `index.ts`), so one sees them behind the falling sign and not in front of it. **Not the Quartermaster.** He stays the one who does not flinch: 8 s after `T.hangs` he has them count off, and that only works if he has kept his head. If `eater3` is dead or gone: `eater2`, pulled down by `eater5`, 1.3 m beside him.
+
+**c) What must not happen in those three seconds**
+1. **No word and no shout.** From `T.roof` - 0.3 to `T.through` + 4 nobody in this mission speaks, on purpose (`picture()` in `voice.ts`). "Off the table!" comes 0.7 s after the sign has started, long before. Gasps and the noise of bodies are welcome.
+2. **Nobody becomes a fighter.** The one who draws keeps `passive` at 1, has no target, and gets no `wind`. No shot either: until "Where's three?" there is none in the hall. This is also what the lab found: with somebody awake within 8 m a player fights and does not look up.
+3. **Nobody between the player and the hole.** The four places of `clear` and the way from there to room(-0.4, -5.8) stay free, 1.5 m wide. So the one who is thrown falls away from it, to the west wall or the street. `eater1` (1.9, -3.4) and `eater6` (4.6, -2.2) sit right beside `clear`: they only start and turn.
+4. **Nobody dies and nobody is retired by the shock.** The sign itself may.
+5. **Each has his old place and his old pose back afterwards**, by `T.down` at the latest. Whoever has put his spoon down stands there as `guard` and comes for you later. The others sit (`sit`, no longer `eat`) and stay: `rise()` and `settle()` in `boss.ts` go by the group name `eater0` to `eater7`, so please do not change `army.group`. 0.3 s after `T.down` `dazed()` takes everybody with pose 0 within 40 m.
+6. **Not yours:** `riggers` and `roofmen`. They come down with the sign, and `signTick()` seats them at `T.hangs` + 0.8.
+
+For the count-off itself nobody has to stand anywhere: it is only voices.
+
+**d)** Name me the commit, and the scene gets a test and a look from here (see the handoff: another session may do it).
+
 ## Take over
 From `cloud/play-03`, on top of 12bb555c. Each act also applies by itself to the finished state.
 
