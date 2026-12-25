@@ -51,6 +51,8 @@ git diff --cached -U0 --no-color --no-ext-diff --no-renames HEAD | perl -ne 'if 
   was=$(git ls-tree HEAD -- "$f" | awk '{ print $1 "," $3 }')
   if [ -n "$was" ]; then git update-index --cacheinfo "$was,$f"; else git update-index --force-remove -- "$f"; fi
 done
+# The machines hold the packs that cloud/next names, and leave a job that wants others. With SEND_FILES, or from an older copy, it named the packs of the last commit and waited for ever.
+packs=$(git rev-parse -q --verify refs/remotes/origin/cloud/next:tools/cloud/inputs.json || true); [ -z "$packs" ] || git update-index --add --cacheinfo "100644,$packs,tools/cloud/inputs.json"
 job=$(printf '%s\n' "${SEND_MINUTES:-40}" "$(printf '%q ' "$@")" | git hash-object -w --stdin)
 git update-index --add --cacheinfo "100644,$job,JOB"
 id=$(date +%m%d-%H%M%S)-$$
