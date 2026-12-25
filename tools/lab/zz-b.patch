@@ -1,0 +1,281 @@
+--- a/src/client/vehicles/car.ts
++++ b/src/client/vehicles/car.ts
+@@ -95,6 +95,11 @@
+     }
+     const k = o + (this.nextDent++ % LIVE.dents) * 4; d[k] = at.x; d[k + 1] = at.y; d[k + 2] = at.z; d[k + 3] = Math.min(radius, 0.8);
+   }
++  /** A blow: how fast it changed its way, m/s, in the car's own frame. The body goes on for a moment, swings back on its springs, and is quiet. */
++  jolt(across: number, along: number): void {
++    if (this.tyres || this.kind === 'glassBoat') return;
++    const [, , lean, dip] = RIDE[this.kind]!; this.lateral.speed += clamp(across, -9, 9) * lean * (this.kind === 'bus' ? 7 : 12); this.dive.speed += clamp(along, -9, 9) * dip * 24;
++  }
+   puncture(i: number): void { if (!this.tyres) this.flat[i] = 1; }
+   toLocal(point: THREE.Vector3): THREE.Vector3 { return point.applyMatrix4(m.copy(this.body).invert()); }
+   partMatrix(p: number): THREE.Matrix4 { return this.parts[p]; }
+--- a/src/client/vehicles/impacts.ts
++++ b/src/client/vehicles/impacts.ts
+@@ -58,9 +58,28 @@
+         for (let i = 0; i < many; i++) { d.fromArray(e.direction); if (many > 1) d.add(t.set(Math.sin(e.seed + i * 7.1), Math.sin(e.seed * 1.7 + i * 3.3), Math.sin(e.seed * 2.3 + i * 5.7)).multiplyScalar(0.045)); this.trace(o, d.normalize(), far, big, e.weapon === 'crossbow', own); }
+       } else if (e.type === 'projectile' && (e.kind === 'arrow' || e.kind === 'bolt') && this.flights.length < 220) this.flights.push({ at: new THREE.Vector3(...e.origin), v: new THREE.Vector3(...e.velocity), age: 0, heavy: e.kind === 'bolt' });
+       else if (e.type === 'explosion') this.blast(e.position, e.radius);
+-      else if (e.type === 'soldierDeath' && e.cause === 'vehicle') { for (const c of this.cars.values()) if (Math.hypot(c.position.x - e.position[0], c.position.z - e.position[2]) < 5.5) { c.blood = Math.min(0.95, c.blood + 0.11); at.fromArray(e.position); at.y += 0.75; c.toLocal(at); at.x = THREE.MathUtils.clamp(at.x, -0.8, 0.8); at.y = THREE.MathUtils.clamp(at.y, 0.5, 0.85); at.z = c.model.min.z + 0.06; c.dent(at, 0.24 + Math.random() * 0.12); if (Math.random() < 0.25) c.crack(c.part('glassWS'), 0.2, at.set(at.x * 0.7, 1.3, c.model.min.z * 0.4)); } }
++      else if (e.type === 'body' && e.cause === 'vehicle' && e.at && (e.what === 'fall' || e.what === 'stagger')) this.body(e.at, e.push);
++      else if (e.type === 'soldierDeath' && e.cause === 'vehicle') { for (const c of this.cars.values()) if (Math.hypot(c.position.x - e.position[0], c.position.z - e.position[2]) < 5.5) { c.blood = Math.min(0.95, c.blood + 0.11); this.nudge(c, e.impulse); at.fromArray(e.position); at.y += 0.75; c.toLocal(at); at.x = THREE.MathUtils.clamp(at.x, -0.8, 0.8); at.y = THREE.MathUtils.clamp(at.y, 0.5, 0.85); at.z = c.model.min.z + 0.06; c.dent(at, 0.24 + Math.random() * 0.12); if (Math.random() < 0.25) c.crack(c.part('glassWS'), 0.2, at.set(at.x * 0.7, 1.3, c.model.min.z * 0.4)); } }
+     }
+   }
++  /** A car has hit somebody there: a shallow dent where he was, and a nudge through the body. */
++  private body(where: Vec3, push: Vec3): void {
++    let car: Car | null = null, near = 0.9;
++    for (const c of this.cars.values()) {
++      if (c.kind === 'glassBoat' || Math.hypot(c.position.x - where[0], c.position.z - where[2]) > c.model.radius + 2) continue;
++      c.toLocal(t.fromArray(where)); const { min, max } = c.model, far = Math.max(min.x - t.x, t.x - max.x, min.z - t.z, t.z - max.z, 0);
++      if (far < near) { near = far; car = c; best.copy(t); }
++    }
++    if (!car) return;
++    const { min, max } = car.model, force = Math.min(16, Math.hypot(push[0], push[2]));
++    car.dent(at.set(THREE.MathUtils.clamp(best.x, min.x * 0.92, max.x * 0.92), THREE.MathUtils.clamp(best.y, 0.5, 0.9), THREE.MathUtils.clamp(best.z, min.z + 0.05, max.z - 0.05)), Math.min(0.32, 0.08 + force * 0.015));
++    this.nudge(car, push);
++  }
++  /** He is flung one way, the car feels a little of it the other way. */
++  private nudge(car: Car, push: Vec3): void {
++    const force = Math.min(16, Math.hypot(push[0], push[2])); if (force < 0.5) return;
++    t.set(push[0], 0, push[2]).transformDirection(m.copy(car.body).invert()); car.jolt(-t.x * force * 0.12, t.z * force * 0.12);
++  }
+   private blast([x, y, z]: Vec3, radius: number): void {
+     const reach = radius + 2.5;
+     for (const c of this.cars.values()) {
+@@ -108,6 +127,8 @@
+     const { min, max } = c.model, wide = max.x * 0.92, middle = (min.z + max.z) / 2, long = (max.z - min.z) / 2 - 0.05, reach = 1 / Math.max(Math.abs(t.x) / wide, Math.abs(t.z) / long, 0.001), hit = at.set(t.x * reach + (Math.random() - 0.5) * 0.5, t.y > 0.5 ? max.y - 0.1 : 0.62, middle + t.z * reach);
+     hit.x = THREE.MathUtils.clamp(hit.x, -wide, wide); hit.z = THREE.MathUtils.clamp(hit.z, min.z + 0.05, max.z - 0.05);
+     c.dent(hit, Math.min(0.8, 0.12 + blow * 0.045));
++    // Braking dips it already. What comes from the side nobody else shows.
++    c.jolt(-t.x * blow, 0);
+     // The panes nearest to it go first, and the bumper on that end.
+     if (blow > 6) c.model.parts.forEach((p, i) => { if (p.kind === 'glass' && Math.hypot(p.pivot[0] - hit.x, p.pivot[2] - hit.z) < 1.7) c.crack(i, blow * 0.055, side.fromArray(p.pivot).clone()); });
+     if (blow > 8 && Math.abs(t.z) > 0.6) c.lose(c.part(t.z < 0 ? 'bumperF' : 'bumperR'));
+--- a/src/sim/vehicles.ts
++++ b/src/sim/vehicles.ts
+@@ -144,6 +144,8 @@
+   p.vehicle = null;
+   p.stance = 'stand';
+   p.velocity = [0, 0, 0];
++  // It does not run over whoever has just got out of it.
++  g.s.counters[`car/left/${p.id}`] = g.s.time;
+ }
+ function patrol(g: Game, v: Game['s']['vehicles'][number]) {
+   if (!v.route?.length || !v.health) return null;
+@@ -170,6 +172,93 @@
+   }
+   return f;
+ }
++// ---- A car and people. The car's side is here: it is never inside a person, pays for him, and says so. The body's side reads carMeets()
++// at the end of the tick, and it alone moves people, throws them and hurts players.
++export interface CarMeets {
++  /** One of the two: a player by id, or a soldier by his place in the army. */
++  player?: number; soldier?: number;
++  car: number;
++  /** How fast it comes at him, m/s. His own way in the same direction is taken off. */
++  speed: number;
++  /** Where the car goes, length one. */
++  dir: [x: number, z: number];
++  /** On his body, in the world. */
++  at: Vec3;
++  side: 'front' | 'back' | 'left' | 'right';
++  /** Metres before the middle of the car. */
++  along: number;
++  /** He was not touched in the tick before. */
++  first: boolean;
++}
++const told = new WeakMap<Game, CarMeets[]>();
++/** Everybody a car touches in this tick, new in every tick. With cars on tyres (`?car=2`) cars.ts finds them itself, and this is empty. */
++export const carMeets = (g: Game): readonly CarMeets[] => told.get(g) ?? [];
++/** From here on he is thrown, 15 km/h. Slower he is pushed. */
++export const THROWS = 15 / 3.6;
++/** Slower than this a car meets nobody: he walks into it, not it into him. */
++const MEETS = 0.3, BODY = 0.31,
++  /** Held by somebody, it goes on pressing with a walking pace. Without that nobody would push him, and both would stand there for ever. */
++  PRESSES = 1.2,
++  /** Ticks after getting out in which the car does not touch him. */
++  LEFT = 21;
++/** What a person costs a car that throws him, as it always was with soldiers. */
++const costs1 = (kind: VehicleId) => (kind === 'bus' ? 0.979 : kind === 'pickup' || kind === 'suburban' ? 0.925 : 0.875);
++/** Somebody or something else has him, or no car gets at him there. */
++function apart(g: Game, p: PlayerState) {
++  return p.vehicle !== null || p.stance === 'dead' || p.stance === 'mantle' || p.deck !== undefined || p.draggedBy !== undefined || p.hooked !== undefined || p.swimming ||
++    (!!p.stunt && p.stunt.kind !== 'skid') || g.s.time - (g.s.counters[`car/left/${p.id}`] ?? -LEFT) < LEFT;
++}
++/** Where he touches the car that came from `was`, or null. Whoever it has jumped over in one tick, on a bad line, counts as met with its front. */
++function touch(v: Car, x: number, z: number, was: Vec3) {
++  const h = handling[v.kind], fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw), ox = x - v.position[0], oz = z - v.position[2], along = ox * fx + oz * fz, side = oz * fx - ox * fz;
++  const went = (v.position[0] - was[0]) * fx + (v.position[2] - was[2]) * fz, way = went < 0 ? -1 : 1, front = h.length + BODY - along * way, flank = h.width + BODY - Math.abs(side);
++  if (flank <= 0 || front <= 0 || along * way + Math.abs(went) < -h.length - BODY) return null;
++  const before = front - Math.abs(went), head = before < 0.12 || front < flank;
++  // Behind its tail only if it has just come over him.
++  if (along * way < -h.length - BODY && before >= 0.12) return null;
++  return { along, side, head, way, front, first: before < -1e-4 || (!head && flank < 0.2) };
++}
++/** Tells it, takes off what he costs, and sets the car back to where it only touches whoever is not thrown. */
++function meetPeople(g: Game, v: Car, was: Vec3) {
++  const s = g.s, p = v.position, list = told.get(g)!, [vx, , vz] = v.velocity, fast = Math.hypot(vx, vz), h = handling[v.kind];
++  if (fast < MEETS || v.kind === 'glassBoat' || hasTyres(v.kind)) return;
++  const dir: [number, number] = [vx / fast, vz / fast];
++  let back = 0, keeps = 1, holds = false;
++  const meet = (who: { player: number } | { soldier: number }, x: number, y: number, z: number, own: number, lies: boolean, stops: boolean) => {
++    if (y > p[1] + vehicleHeight[v.kind] - 0.35 || y < p[1] - 1.2) return;
++    const t = touch(v, x, z, was);
++    if (!t) return;
++    const speed = fast - own, fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw), to = t.head ? [-fx * t.way, -fz * t.way] : [fz * Math.sign(t.side), -fx * Math.sign(t.side)];
++    if (speed <= 0 && !t.head) return;
++    list.push({ ...who, car: v.id, speed: Math.max(0, speed), dir, at: [x + to[0] * BODY, y + (lies ? 0.2 : 0.8), z + to[1] * BODY], side: t.head ? (t.way > 0 ? 'front' : 'back') : t.side > 0 ? 'right' : 'left', along: t.along, first: t.first });
++    if (!stops || !t.head) return;
++    // Whoever lies there already, or flies, is not a wall.
++    if (lies) { if (t.first) keeps *= 0.94; return; }
++    // Thrown, he is ahead of it in the next tick. If he is not, because a wall is behind him, that tick stops it.
++    if (t.first && speed >= THROWS) {
++      // Once for each throw, also if it catches up with him before he is out of its way.
++      const paid = `car/paid/${(who as { player: number }).player}`;
++      if (s.time - (s.counters[paid] ?? -LEFT) >= LEFT) { keeps *= costs1(v.kind); s.counters[paid] = s.time; }
++      return;
++    }
++    back = Math.max(back, t.front);
++    holds ||= !t.first;
++  };
++  if (!s.softCars) for (const q of s.players) if (!apart(g, q)) meet({ player: q.id }, q.position[0], q.position[1], q.position[2], q.velocity[0] * dir[0] + q.velocity[2] * dir[1], !!q.floored || q.stance === 'downed' || q.stance === 'air', true);
++  // Soldiers only for a car that a player drives. Those of the missions go on through their own men as before.
++  if (v.occupants.length) {
++    const a = s.army, b = a.view, far = (h.length + 3) ** 2;
++    for (let i = 0; i < b.count; i++) if (a.hp[i] > 0 && !a.drag[i] && !a.deck[i] && !a.thrown[i] && (b.x[i] - p[0]) ** 2 + (b.z[i] - p[2]) ** 2 < far) meet({ soldier: i }, b.x[i], b.y[i], b.z[i], a.vx[i] * dir[0] + a.vz[i] * dir[1], a.stun[i] > 0, false);
++  }
++  if (back > 0) {
++    // Never farther than it has come in this tick: it gives way to nobody, it only does not go on.
++    const wx = p[0] - was[0], wz = p[2] - was[2], went = Math.hypot(wx, wz), k = went > 0 ? Math.min(1, back / went) : 0;
++    p[0] -= wx * k; p[2] -= wz * k;
++    // He was against it already and has not made room: only as fast as he goes.
++    if (holds) { const goes = Math.max(PRESSES, went * (1 - k) * 30); if (goes < Math.abs(v.speed)) v.speed = Math.sign(v.speed) * goes; }
++  }
++  v.speed *= keeps;
++}
+ /** Ticks it takes to come to a stand. */
+ const STOPS = 45;
+ /** Is one of the enemy's men in it, or on it? */
+@@ -195,6 +284,7 @@
+     b = a.view,
+     W = g.world;
+   punctures(g);
++  told.set(g, []);
+   for (const v of s.vehicles) {
+     if (v.held !== undefined) continue;
+     if (W.course) {
+@@ -241,6 +331,7 @@
+     const dx = -Math.sin(v.yaw),
+       dz = -Math.cos(v.yaw);
+     if (boat) carryDeck(g, v, oldX, oldZ, oldYaw);
++    meetPeople(g, v, [oldX, 0, oldZ]);
+ 
+     let load = 0;
+     for (let i = 0; i < b.count; i++)
+@@ -299,7 +390,7 @@
+           b.flags[i] &= ~1;
+         }
+         const speed = pace, hard = aside ? Math.hypot(speed, aside) : Math.abs(speed);
+-        wound(g, i, hard * 11, [dx * speed - dz * aside, hard * 0.58, dz * speed + dx * aside], 'vehicle');
++        wound(g, i, hard * 11, [dx * speed - dz * aside, hard * 0.58, dz * speed + dx * aside], 'vehicle', { at: [b.x[i] - dx * Math.sign(speed) * BODY, b.y[i] + 0.8, b.z[i] - dz * Math.sign(speed) * BODY] });
+         if (!a.hp[i]) {
+           a.pile[i] = 90;
+           if (Math.abs(u * dz - t * dx) < h.width * 0.74 && load < 5) {
+--- a/tests/sim/driving/met.test.ts
++++ b/tests/sim/driving/met.test.ts
+@@ -0,0 +1,93 @@
++// The car's side of a contact with people (src/sim/vehicles.ts, carMeets): it is never inside anybody, slows down, and says so.
++// Who is moved, and how, belongs to the bodies' side. Where a test needs him to give way, `gives` below stands in for it.
++import assert from 'node:assert/strict';
++import { after, before, test } from 'node:test';
++import { cars } from '../../../src/shared/solid.ts';
++import { Button as B, type VehicleId } from '../../../src/shared/types.ts';
++import { handling, withinVehicle } from '../../../src/shared/vehicle.ts';
++import { Game } from '../../../src/sim/index.ts';
++import { carMeets, exit, THROWS, type CarMeets } from '../../../src/sim/vehicles.ts';
++import { arena, building, config, wall } from '../arenas.ts';
++import * as THREE from 'three/webgpu';
++import { Impacts } from '../../../src/client/vehicles/impacts.ts';
++import { LIVE } from '../../../src/client/vehicles/material.ts';
++import { built, drawn, keys } from './both.ts';
++
++const was = cars.on;
++before(() => { cars.on = false; });
++after(() => { cars.on = was; });
++/** A driver, and a friend on foot at x, z. The car comes at him and is a good metre away. */
++function road(kmh: number, { kind = 'pickup' as VehicleId, x = 0, walls = false, setup = [] as object[] } = {}) {
++  const g = new Game(config(3, 3), { mission: arena({ setup: [{ vehicle: kind, at: [0, 0, 0] }, ...setup] } as never), buildings: walls ? [building(wall([0, 1.5, -21.2], [9, 1.5, 0.3], { health: 1e6 }))] : [] });
++  const [driver, friend, third] = g.s.players, v = g.s.vehicles[0];
++  driver.vehicle = 0; driver.stance = 'driving'; v.occupants = [driver.id]; third.position = [40, 0, 40]; friend.position = [x, 0, -20]; friend.health = 100;
++  v.position[2] = -20 + handling[kind].length + 1.2; v.speed = v.driveSpeed = kmh / 3.6;
++  const all: CarMeets[] = []; let seq = 0, inside = 0;
++  const go = (ticks: number, each: () => void = () => {}, f: object | null = null) => { for (let t = 0; t < ticks; t++) {
++    seq++; for (const p of g.s.players) g.input(p.id, keys({ seq, ...(p === driver ? f ?? { moveY: v.speed * 3.6 < kmh ? 1 : 0 } : {}) }));
++    g.tick(); all.push(...carMeets(g)); each(); if (friend.vehicle === null && withinVehicle(v, friend.position[0], friend.position[2], 0)) inside++;
++  } };
++  return { g, v, driver, friend, all, go, inside: () => inside };
++}
++/** The other side, as small as it can be: thrown ahead faster than the car, pushed along with it. */
++const gives = (g: Game) => () => { for (const m of carMeets(g)) if (m.player !== undefined) { const p = g.s.players[m.player], far = (m.speed >= THROWS ? m.speed * 1.2 : m.speed) / 30 + 0.02; if (!g.world.blocked(p.position[0] + m.dir[0] * (far + 0.3), 0.3, p.position[2] + m.dir[1] * (far + 0.3), 0.3, 1.5, true)) { p.position[0] += m.dir[0] * far; p.position[2] += m.dir[1] * far; } } };
++
++test('at no speed is a car inside somebody who stands before it, and it tells him with speed, way and place', () => {
++  for (const kind of ['pickup', 'sedan', 'bus'] as const) for (const kmh of [5, 12, 30, 60]) {
++    const r = road(kmh, { kind, x: 0.4 }); r.go(60, gives(r.g)); const m = r.all[0];
++    assert.equal(r.inside(), 0, `${kind} at ${kmh}`); assert.equal(m.player, r.friend.id); assert.equal(m.car, 0); assert.equal(m.side, 'front'); assert.ok(m.first);
++    assert.ok(Math.abs(m.speed * 3.6 - kmh) < 3, `${m.speed}`); assert.ok(m.dir[1] < -0.99); assert.ok(m.at[2] > -20 && m.at[2] < -19 && m.at[1] > 0.5); assert.ok(m.along > handling[kind].length - 0.5);
++  }
++});
++test('above 15 km/h he costs it a little speed, below nothing', () => {
++  const fast = road(50); let least = 99; fast.go(12, () => { gives(fast.g)(); if (fast.all.length) least = Math.min(least, fast.v.speed); });
++  assert.ok(least < 13.2 && least > 11, `${least}`); assert.ok(fast.v.speed > 11);
++  const slow = road(10); least = 99; slow.go(40, () => { gives(slow.g)(); if (slow.all.length) least = Math.min(least, slow.v.speed); }); assert.ok(least > 2.4, `${least}`);
++});
++test('between a car and a wall nobody is squeezed: it stops against him, goes on pressing, and gets away backwards', () => {
++  for (const kmh of [4, 12, 30, 60]) {
++    const r = road(kmh, { walls: true }); r.go(90, gives(r.g)); const stood = r.v.position[2];
++    assert.ok(stood > r.friend.position[2] + handling.pickup.length - 0.1, `${kmh}: car ${stood.toFixed(1)}, he ${r.friend.position[2].toFixed(1)}`); assert.ok(r.v.speed < 1.6);
++    const from = r.all.length; r.go(5); assert.ok(r.all.length > from && !r.all.at(-1)!.first); r.go(60, undefined, { moveY: -1 }); assert.ok(r.v.position[2] > stood + 2);
++  }
++});
++test('whoever sits in it, has just got out, is dead, carried or in a soft mission is not touched', () => {
++  const none = (change: (r: ReturnType<typeof road>) => void) => { const r = road(30); change(r); r.go(8); return r.all.length; };
++  assert.ok(none(() => {}) > 0);
++  assert.equal(none((r) => { r.friend.vehicle = 0; r.friend.stance = 'driving'; r.v.occupants.push(r.friend.id); }), 0, 'a friend in the same car');
++  assert.equal(none((r) => { r.g.s.softCars = true; }), 0, 'soft'); assert.equal(none((r) => { r.friend.stance = 'dead'; r.friend.health = 0; }), 0, 'dead'); assert.equal(none((r) => { r.friend.draggedBy = 2; }), 0, 'carried');
++  // Out of the door while it drives: the car goes on, and touches him with nothing.
++  const r = road(30); r.friend.vehicle = 0; r.friend.stance = 'driving'; r.v.occupants.push(r.friend.id); r.go(5); const speed = r.v.speed; exit(r.g, r.friend); r.friend.position = [r.v.position[0], 0, r.v.position[2] - 2.4];
++  r.go(6); assert.equal(r.all.length, 0, 'just out'); assert.ok(r.v.speed > speed * 0.9);
++});
++test('whoever gets in beside a car that rolls is in it and never under it', () => {
++  const r = road(5, { x: 1.9 }); r.v.position[2] = -20; let in_ = false; r.go(1, undefined, { moveY: 0.2 }); r.g.input(r.friend.id, keys({ seq: 900, buttons: B.use })); r.g.tick(); in_ = r.friend.vehicle === 0;
++  assert.ok(in_); r.all.length = 0; r.go(20); assert.equal(r.all.length, 0); assert.equal(r.inside(), 0);
++});
++test('a car that stands meets nobody, and one that backs up meets with its tail', () => {
++  const still = road(0); still.v.position[2] = -20 + 2.2; still.go(10, undefined, {}); assert.equal(still.all.length, 0);
++  const r = road(0); r.v.position[2] = -20 - handling.pickup.length - 0.6; r.go(60, gives(r.g), { moveY: -1 }); assert.ok(r.all.length); assert.ok(r.all.every((m) => m.side === 'back' && m.dir[1] > 0.99)); assert.equal(r.inside(), 0);
++});
++test('soldiers: the same event at every speed, wounds only above 3 m/s, as before', () => {
++  for (const kmh of [6, 40]) {
++    const r = road(kmh, { setup: [{ spawn: { unit: 'levy', at: [0, 0, -14], count: 1, fixed: true, pose: 'guard' } }] }); r.friend.position = [40, 0, 0]; r.v.position[2] = -14 + 3.4; const { army } = r.g.s, hp = army.hp[0];
++    r.go(14); const m = r.all.filter((e) => e.soldier === 0); assert.ok(m.length > 0, `${kmh}`); assert.equal(m[0].side, 'front'); assert.equal(army.hp[0] < hp, kmh > 11, `${kmh}: ${hp} to ${army.hp[0]}`); assert.equal(m[0].speed > 3, kmh > 11);
++  }
++});
++test('the same drive once more is the same, to the last digit', () => {
++  const run = () => { const r = road(25, { x: 0.5 }); r.go(90, gives(r.g)); return JSON.stringify([r.v, r.friend, r.all]); };
++  assert.equal(run(), run());
++});
++test('one sees it: a shallow dent where he was, the nose dips once and comes to rest; for a shove nothing', { skip: !built }, () => {
++  const still = { id: 0, kind: 'sedan', position: [0, 0, 0], rotation: [0, 0, 0, 1], velocity: [0, 0, 0], driveSpeed: 0, steer: 0, wheelSpin: 0, health: 1000, occupants: [0] }, around = { height: () => 0, night: 0, rain: 0, time: 0, cold: false };
++  const seen = (what: string, push: [number, number, number], at: [number, number, number]) => {
++    const car = drawn('sedan'), impacts = new Impacts(new Map([[0, car]]), { near: () => {} } as never, {} as never), frame = () => { car.update(1 / 60, still as never, still as never, 1, around as never); return Math.asin(-new THREE.Vector3(0, 0, 1).transformDirection(car.body).y) * 180 / Math.PI; };
++    for (let i = 0; i < 120; i++) frame(); const rest = frame(); impacts.events([{ type: 'body', who: 1, player: true, what, cause: 'vehicle', push, at, ticks: 9, metres: 1 } as never], () => 0);
++    let low = 0, last = 0; for (let i = 0; i < 180; i++) { last = frame() - rest; low = Math.min(low, last); }
++    const d = (car as unknown as { pool: { data: Float32Array } }).pool.data, dents: number[][] = []; for (let i = 0; i < LIVE.dents; i++) { const k = (8 + i) * 4; if (d[k + 3] > 0) dents.push([d[k], d[k + 2], d[k + 3]]); }
++    return { low, last, dents };
++  };
++  const hit = seen('fall', [0, 3, -13], [0.5, 0.8, -2.5]); assert.equal(hit.dents.length, 1); assert.ok(Math.abs(hit.dents[0][0] - 0.5) < 0.1 && hit.dents[0][1] < -1.9 && hit.dents[0][2] <= 0.32, `${hit.dents[0]}`);
++  assert.ok(hit.low < -0.5 && hit.low > -2, `${hit.low}`); assert.ok(Math.abs(hit.last) < 0.05);
++  const shove = seen('shove', [0, 0, -2], [0.5, 0.8, -2.5]); assert.equal(shove.dents.length, 0); assert.ok(shove.low > -0.05); assert.equal(seen('fall', [0, 3, -13], [9, 0.8, 0]).dents.length, 0, 'far away');
++});

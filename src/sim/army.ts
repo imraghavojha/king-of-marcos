@@ -12,6 +12,7 @@ import type { Game } from './index.ts';
 import { slot } from './slots.ts';
 import { explode, hurt, launch, wound } from './combat.ts';
 import { HOLD, hold, nerveTick, ringing, standing } from './nerve.ts';
+import { spareHim } from './jostle.ts';
 import { flying, shy } from './kick.ts';
 import { dazed } from './toss.ts';
 import { lureTick } from './lure.ts';
@@ -22,7 +23,7 @@ import { behind, CRY, crowdIn, crowdTick, guardOf, knock, pressing, rules, stati
 import { apart, clinging, dropping, hurl, mayHurl, slabTick, FALLS } from './slabs.ts';
 import { crewFactor } from './difficulty.ts';
 import { bandAims, bandErrand, bandPlace, bandStrikes, bandTick } from './bands.ts';
-import { controlTick, mayControl, netsLeft, reach as reachFor, spared, took } from './control.ts';
+import { controlTick, mayControl, netsLeft, reach as reachFor, resting, spared, took } from './control.ts';
 import { herdTick } from './herd.ts';
 import { dress } from './armour.ts';
 import { lookoutTick } from './lookout.ts';
@@ -406,6 +407,7 @@ function strike(g: Game, i: number, p: PlayerState) {
   } else if (u === U.sapper) {
     explode(g, o, 4, 'dynamite', 145);
   } else {
+    if (resting(g, p)) return;
     const q = p.position;
     const r = range(g, i);
     if (
@@ -792,6 +794,7 @@ export function armyTick(g: Game) {
       !(u === U.duelist && s.duel && s.duel.soldier !== i + 1) &&
       !a.delay[i] &&
       d <= r &&
+      (ranged || e > 0 || !spareHim(g, p)) &&
       attacks[k] < (ranged ? rule.ranged : regroup ? 1 : rule.melee) &&
       (e > 0 || s.time >= (ranged ? guard.shot : guard.strike)) &&
       e !== 5 &&

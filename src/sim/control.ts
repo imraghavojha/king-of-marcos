@@ -28,6 +28,11 @@ export function controlOf(g: Game, p: PlayerState): Control {
 export const helpless = (g: Game, p: PlayerState) =>
   !!(p.netTicks || p.hooked !== undefined || p.blindTicks || p.floored || g.s.guards[p.id]?.held);
 
+/** Ticks after he stands again in which nobody strikes him. */
+export const REST = 21;
+/** Something heavy has thrown him (felled.ts): he lies, gets up, or has only just found his feet. Nobody begins a blow at him, and none that has begun hits him. */
+export const resting = (g: Game, p: PlayerState) => g.s.time < (g.s.counters[`fall/rest/${p.id}`] ?? 0);
+
 /** Keeps the time between two losses of control, whatever caused them. */
 export function controlTick(g: Game) {
   for (const p of g.s.players) {
@@ -40,7 +45,7 @@ export function mayControl(g: Game, p: PlayerState, i: number) {
   const s = g.s,
     a = s.army,
     c = controlOf(g, p);
-  if (s.time < c.next || s.time < c.until || helpless(g, p) || p.health <= 0 || (p.stunt && p.stunt.kind !== 'skid')) return false;
+  if (s.time < c.next || s.time < c.until || helpless(g, p) || resting(g, p) || p.health <= 0 || (p.stunt && p.stunt.kind !== 'skid')) return false;
   // All of them, and not only the crowd: a boss who is moved by his own rules is not in it.
   const v = a.view,
     [x, , z] = p.position;
@@ -64,6 +69,6 @@ export function took(g: Game, p: PlayerState) {
 /** Somebody else is at it, he cannot defend himself, or the dust is so thick that nobody sees him. Nobody starts a blow now. */
 export function spared(g: Game, p: PlayerState, i: number) {
   const c = g.s.controls[p.id];
-  return helpless(g, p) || choked(g, p.position) || (!!c && g.s.time < c.until && c.by !== g.s.army.view.id[i]);
+  return helpless(g, p) || resting(g, p) || choked(g, p.position) || (!!c && g.s.time < c.until && c.by !== g.s.army.view.id[i]);
 }
 export const netsLeft = (g: Game) => (g.s.counters['net/thrown'] ?? 0) < NETS;

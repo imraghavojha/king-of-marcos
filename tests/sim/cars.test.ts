@@ -45,12 +45,12 @@ test('slowly a car pushes him along or aside, and does him no harm', () => {
     assert.ok(Math.max(...r.bumps) > 0 && Math.max(...r.bumps) < 0.1);
   }
 });
-test('from 3 m/s he stumbles, from 7 he goes down for 1.2 s and is thrown along', () => {
-  const slow = pass(5), fast = pass(12, { seconds: 3 }), mad = pass(30, { from: 30, seconds: 2 });
-  assert.equal(slow.hurt, 5);
+test('from 2.5 m/s he stumbles, from 15 km/h he goes down for 1.2 s and is thrown along, and it costs him no health', () => {
+  const slow = pass(3.6, { seconds: 6 }), fast = pass(12, { seconds: 3 }), mad = pass(30, { from: 30, seconds: 2 });
+  assert.equal(slow.hurt, 0);
   assert.equal(slow.downFor, 0);
   assert.ok(slow.told.some((e) => e.what === 'stagger' && e.cause === 'vehicle'));
-  assert.ok(fast.hurt >= 10 && fast.hurt <= 20 && mad.hurt === 20, `${fast.hurt} ${mad.hurt}`);
+  assert.equal(fast.hurt + mad.hurt, 0);
   assert.ok(fast.downFor >= 33 && fast.downFor <= 37, `${fast.downFor}`);
   assert.ok(fast.told.some((e) => e.what === 'fall'));
   if (process.env.SAY) console.log(fast.at, mad.at);
@@ -63,9 +63,9 @@ test('nobody drives through him, however fast', () => {
     assert.ok(r.inside <= 7, `${speed} m/s, ${x} m off the middle: ${r.inside} ticks inside`);
   }
 });
-test('it never kills him, and hits him at most once in four seconds', () => {
+test('it takes nothing even from somebody who has six left, and throws him at most once in eight seconds', () => {
   const r = pass(14, { prepare: (g) => { g.s.players[0].health = 6; } });
-  assert.equal(r.game.s.players[0].health, 1);
+  assert.equal(r.game.s.players[0].health, 6);
   // To and fro over the same man.
   const g = new Game(config(3), { mission: arena({ setup: [{ vehicle: 'pickup', at: [0, 0, 8], tag: 'car' }] as never }) }), p = g.s.players[0], v = g.s.vehicles[0];
   g.tick(); v.occupants = [9];
@@ -74,10 +74,10 @@ test('it never kills him, and hits him at most once in four seconds', () => {
     p.health = Math.max(p.health, 60);
     const phase = (t % 60) / 60, way = Math.floor(t / 60) % 2 ? 1 : -1;
     Object.assign(v, { position: [p.position[0], 0, p.position[2] - way * (8 - phase * 16)], yaw: way > 0 ? Math.PI : 0, rotation: way > 0 ? [0, 1, 0, 0] : [0, 0, 0, 1], speed: 8, health: 500 });
-    for (const e of g.tick().events) if (e.type === 'playerHurt') hits.push(t);
+    for (const e of g.tick().events) if (e.type === 'body' && e.player && e.what === 'fall') hits.push(t);
   }
-  for (let n = 1; n < hits.length; n++) assert.ok(hits[n] - hits[n - 1] >= 120, hits.join());
-  assert.ok(hits.length >= 2 && hits.length <= 3, hits.join());
+  for (let n = 1; n < hits.length; n++) assert.ok(hits[n] - hits[n - 1] >= 240, hits.join());
+  assert.ok(hits.length === 2, hits.join());
 });
 test('a graze along its side is only a push or a stumble', () => {
   // He walks into the flank of a car that passes: he sets off when its nose is level with him.
@@ -109,13 +109,14 @@ test('a car with somebody at the wheel is a wall while it stands', () => {
   for (let t = 0; t < 120; t++) { g.input(0, { seq: t + 2, moveX: 0, moveY: 1, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 }); g.tick(); v.speed = 0; }
   assert.ok(p.position[2] > -2.6 && p.position[2] < -2.2, `${p.position}`);
 });
-test('the mission can switch it off, and without the switch nothing changes', () => {
-  assert.equal(pass(12, { prepare: (g) => g.runtime.act({ cars: 'soft' }) }).hurt, 0);
+test('the mission can switch it off, and it needs no tyres', () => {
+  const soft = pass(12, { prepare: (g) => g.runtime.act({ cars: 'soft' }) });
+  assert.deepEqual([soft.at[0], soft.at[2], soft.downFor], [0, 0, 0]);
   cars.on = false;
   const r = pass(12);
   cars.on = true;
   assert.equal(r.hurt, 0);
-  assert.deepEqual([r.at[0], r.at[2]], [0, 0]);
+  assert.ok(r.downFor > 30 && r.inside <= 2, `${r.downFor} ${r.inside}`);
 });
 test('what a car owes belongs to the save, so the same save goes on the same way', () => {
   let save: ReturnType<Game['save']> | undefined;

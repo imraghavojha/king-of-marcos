@@ -73,7 +73,7 @@ for (const ping of ([80, 150] as const).filter((n) => !only || +only === n)) {
       const mine = pulls.filter((p) => p.who === n && p.metres > 0.15);
       assert.ok(mine.length <= 3, mine.map((p) => p.line).join('\n'));
     }
-    assert.ok(seen.least >= 80 - 1 && seen.least < 100, `${seen.least}`);
+    assert.equal(seen.least, 100, 'it costs nobody health');
   });
   test(`pushed along slowly at ${ping} ms nobody is hurt or pulled about`, async () => {
     const { e, seen, v } = await road(ping, seed ?? 6, (speed) => (speed < 1.2 ? 0.4 : 0), 12, undefined, 6);

@@ -7,6 +7,7 @@ import { contact, reel, shoved } from './body.ts';
 import { hurt } from './combat.ts';
 import { herdBodies } from './herd.ts';
 import { mayControl, reach, spared } from './control.ts';
+import { shove, spareHim } from './jostle.ts';
 import { gait } from '../shared/gait.ts';
 import { heed, LEAN, nudge } from '../shared/stride.ts';
 
@@ -280,7 +281,7 @@ export function crowdIn(g: Game, i: number, p: PlayerState, d: number) {
     a = s.army,
     b = a.view,
     u = b.unit[i];
-  if (d > 1.95 || a.delay[i] || p.vehicle !== null || p.health <= 0 || u === U.dog || u === U.cavalry || b.flags[i] & 8 || a.boss[i]) return false;
+  if (d > 1.95 || a.delay[i] || p.vehicle !== null || p.health <= 0 || u === U.dog || u === U.cavalry || b.flags[i] & 8 || a.boss[i] || spareHim(g, p)) return false;
   const m = guardOf(g, p);
   let kind = 0;
   if (s.time >= m.grab && !m.held && mayControl(g, p, i) && !b.shield[i] && u !== U.spearman && d < 1.7 && (goalX[g.playerIndex(p.id)] || goalZ[g.playerIndex(p.id)] || behind(p, b.x[i], b.z[i]))) {
@@ -342,9 +343,12 @@ export function pressing(g: Game, i: number) {
     m.until = s.time + 42;
     counter(s, 'press/grab');
   } else {
-    knock(p, dx, dz, nudge(b.shield[i] ? 12 : 9));
-    // With his back to a flight of stairs this throws him.
-    shoved(g, p, i, dx, dz, b.shield[i] ? 12 : 9, true);
+    // With his back to a flight of stairs this throws him. Else he has to catch himself.
+    if (!gait.on) {
+      knock(p, dx, dz, nudge(b.shield[i] ? 12 : 9));
+      shoved(g, p, i, dx, dz, b.shield[i] ? 12 : 9, true);
+    } else if (shoved(g, p, i, dx, dz, b.shield[i] ? 12 : 9, true)) knock(p, dx, dz, nudge(b.shield[i] ? 12 : 9));
+    else shove(g, p, i, dx, dz);
     hurt(g, p, 3, [b.x[i], b.y[i] + 1.4, b.z[i]], false, true);
     counter(s, 'press/shove');
   }

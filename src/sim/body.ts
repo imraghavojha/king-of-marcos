@@ -1,8 +1,9 @@
 import type { Game } from './index.ts';
 import type { BodyEvent, PlayerState, Vec3 } from '../shared/types.ts';
-import { withinVehicle } from '../shared/vehicle.ts';
+import { gait } from '../shared/gait.ts';
+import { handling, withinVehicle } from '../shared/vehicle.ts';
 import { anim as A, counter, unit as U, type Cause, type Part } from './state.ts';
-import { mayControl, took } from './control.ts';
+import { mayControl, resting, took } from './control.ts';
 import { topple } from './kick.ts';
 import { run } from './nerve.ts';
 import { mayHurl } from './slabs.ts';
@@ -251,7 +252,8 @@ export function sway(g: Game, i: number) {
   return false;
 }
 
-/** A push that a player feels. With his back to a drop it takes him off his feet, but never twice in a row (control.ts). */
+/** A push that a player feels. With his back to a drop a hard one takes him off his feet, but never twice in a row (control.ts). True if it has.
+ * Any other hard one is a matter for jostle.ts. */
 export function shoved(g: Game, p: PlayerState, i: number, dx: number, dz: number, speed: number, hard: boolean) {
   const d = Math.max(0.01, Math.hypot(dx, dz)),
     push: Vec3 = [(dx / d) * speed, 0, (dz / d) * speed],
@@ -268,10 +270,12 @@ export function shoved(g: Game, p: PlayerState, i: number, dx: number, dz: numbe
       kit.reload = kit.stage = 0;
       contactPlayer(g, p, { what: 'fall', cause: 'hands', by, push, ticks: 20, metres: speed * 0.05 });
       counter(g.s, 'body/playerFell');
-      return;
+      return true;
     }
   }
+  if (hard && gait.on) return false;
   contactPlayer(g, p, { what: 'shove', part: 'torso', cause: 'hands', by, push, metres: speed * 0.035 });
+  return false;
 }
 /** A moving car that brushes a player on foot. Only told, once in half a second: nothing is taken from him and nobody is moved. */
 export function brushed(g: Game) {
@@ -282,20 +286,22 @@ export function brushed(g: Game) {
     if (speed < 1.5) continue;
     for (const p of s.players) {
       const [x, y, z] = p.position;
-      if (p.health <= 0 || p.vehicle !== null || p.deck !== undefined || p.stance === 'air' || y > v.position[1] + 1 || y < v.position[1] - 1.5 || !withinVehicle(v, x, z, 0.55)) continue;
+      if (p.health <= 0 || p.vehicle !== null || p.deck !== undefined || p.stance === 'air' || resting(g, p) || y > v.position[1] + 1 || y < v.position[1] - 1.5 || !withinVehicle(v, x, z, 0.55)) continue;
       // Not one who walks along behind it: it has to come towards him, or past him.
       if ((x - v.position[0]) * vx + (z - v.position[2]) * vz < -1.2 * speed) continue;
       const key = `brush/${p.id}`;
       if (s.time - (s.counters[key] ?? -99) < 15) continue;
-      s.counters[key] = s.time;
       const ox = x - v.position[0],
         oz = z - v.position[2],
-        along = (ox * vx + oz * vz) / speed,
-        // Away from its side, and a good part of the way it goes.
+        along = (ox * vx + oz * vz) / speed;
+      // Straight before it he is about to be thrown (cars.ts), and that tells itself.
+      if (gait.on && !s.softCars && speed >= 15 / 3.6 && along > 0 && Math.abs(ox * vz - oz * vx) / speed < handling[v.kind].width + 0.31) continue;
+      const // Away from its side, and a good part of the way it goes.
         ax = ox - (vx / speed) * along,
         az = oz - (vz / speed) * along,
         l = Math.max(0.2, Math.hypot(ax, az)),
         k = Math.min(9, speed * 0.6);
+      s.counters[key] = s.time;
       contactPlayer(g, p, { what: 'shove', part: 'torso', cause: 'vehicle', at: [x - (ax / l) * 0.3, y + 0.95, z - (az / l) * 0.3], push: [(ax / l) * k * 0.7 + (vx / speed) * k * 0.7, 0, (az / l) * k * 0.7 + (vz / speed) * k * 0.7] });
     }
   }

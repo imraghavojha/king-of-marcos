@@ -78,19 +78,20 @@ The parking test exercises prediction and a real encoder/decoder round trip with
 
 ## Cars and players on foot
 
-[cars.ts](cars.ts), with `?car=2` or `KOM_CAR=2` (the switch is in [solid.ts](../shared/solid.ts)). A car is solid and heavy for a player on foot, and it never kills him: a friend may be at the wheel.
+[cars.ts](cars.ts), always. A car is solid and heavy for a player on foot, and it costs him no health: a friend may be at the wheel. The car's own side, its brakes, dents and what it pays, is in [vehicles.ts](vehicles.ts), which says in every tick whom it touches: `carMeets(g)`.
 
 | Speed it meets him with | What happens |
 | --- | --- |
 | under 0.6 m/s | It stands. It is a wall, whoever sits in it |
-| under 3 m/s | It pushes him along or aside. No harm |
-| 3 to 7 m/s | He stumbles, 5 health |
-| over 7 m/s | He is thrown along and lies for 1.2 s, 10 to 20 health, never below 1 |
+| under 2.5 m/s | It pushes him along or aside |
+| 2.5 m/s to 15 km/h | He stumbles aside |
+| 15 km/h and more | He is thrown ahead of it and to the side, lies for 1.2 s and gets up |
 
-A blow along its side counts a third. The same player is hit at most once in 4 s, until then the car only pushes. Nobody is hit who dives, rolls, is in the air, hangs, swims, is held, hooked, dragged, carried or down, or stands on a moving floor. A car faster than 7 m/s that comes from behind sends the mission event `car/warns` with its place about a second ahead, for a horn or tyres.
+In the same tick he is out ahead of it, so it is never inside him, and nobody ends up on its roof. A blow along its side counts a third. The same player is hit at most once in 4 s and falls at most once in 8, until then the car only pushes. Nobody is hit who dives, rolls, is in the air, hangs, swims, is held, hooked, dragged, carried or down, stands on a moving floor, or got out in the last 0.7 s.
 
+- Soldiers: from 15 km/h whoever lives through it is thrown (`topple()` in [kick.ts](kick.ts)), below that he is pushed aside. `wound()` and its numbers are unchanged. `meetMen()` leaves nobody inside a car that a player drives.
 - `{ cars: 'soft' }` switches it off in a mission, `{ cars: 'solid' }` on again.
-- `meetCars()` runs at the end of the tick. `bump(g, vehicle)` then says which share of its speed the car owes, to be read before it drives on: 0.04 for a push, 0.08 for a stumble, 0.12 for a knock-down, 1 when he is wedged between it and a wall.
+- `meetCars()` and `meetMen()` run at the end of the tick. With tyres (`?car=2`) `bump(g, vehicle)` says which share of its speed the car owes, and a car faster than 7 m/s that comes from behind sends the mission event `car/warns` with its place about a second ahead, for a horn or tyres.
 - His own machine is told through `swept`, `floored` and his speed. A push grows and fades over a few ticks, because that machine carries on with the last one until it hears of the next. Whoever is thrown gets no push on top.
 
 Tests: `tests/sim/cars.test.ts`, and four players at 80 and 150 ms in `tests/net/cars.test.ts`.

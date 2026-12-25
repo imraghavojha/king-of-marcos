@@ -48,5 +48,13 @@
    "sha256": "32949925325bb85ee4273ea4c05841aa7abad81c5549c1543409f6824bc182fe",
    "release": "cloud-inputs-1223-1917"
   }
+ },
+ "sums": {
+  "assets/built/characters/players/motion.bin": "3c9f5310",
+  "assets/built/characters/people/motion.bin": "6fb84c5e",
+  "assets/built/characters/players/raghav.bin.gz": "aaeec7ca",
+  "assets/built/characters/players/raghav_home.bin.gz": "57ba76df",
+  "assets/built/city/ground/height.bin": "e09f7b15",
+  "assets/built/city/buildings/index.json": "1bb26d05"
  }
 }
