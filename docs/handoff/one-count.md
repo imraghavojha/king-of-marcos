@@ -8,6 +8,7 @@ Branch cloud/one-count, base cloud/next with cloud/pressure and the mission 4 co
 | Mission 14, the muzzle | 98c9e26d | `frees()` in life.ts, `release` in way.ts |
 | Mission 8, the gantry | 336b2d0b | `leaves()` in fight.ts |
 | One count for all close blows | bb90b913 | `turn()`, `strikesAt()`, `headsTick()` in src/sim/front.ts |
+| Mission 2, the workmen's stair | 7729b0d0 | `doorOpen()` in index.ts |
 | Mission 4, the gateway | e00eef4b | `TUNNELS` in src/client/core/leaves.ts, `mouth` in places.ts |
 
 ## How the one count works

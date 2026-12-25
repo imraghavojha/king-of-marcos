@@ -1,5 +1,5 @@
 state: handoff
-step: all four orders are done: way-14 (98c9e26d), command (336b2d0b), one count for all close blows (bb90b913), the gateway of mission 4 (e00eef4b). Counts for the testers below. Handover: docs/handoff/one-count.md
+step: five orders are done: way-14 (98c9e26d), command (336b2d0b), one count for all close blows (bb90b913), the gateway of mission 4 (e00eef4b), the workmen's stair of mission 2 (7729b0d0). Counts for the testers below. Handover: docs/handoff/one-count.md
 
 ## The balance counts and the men who fall
 **A man who runs away can be thrown off any edge, not only this one. But that is older than the balance step, and is the same with and without it, so the counts need not be done again because of it.**
@@ -28,12 +28,18 @@ step: all four orders are done: way-14 (98c9e26d), command (336b2d0b), one count
    - Lens in or behind a wall: 248 of 400 views in the tunnel before. The test asks both places and 192 views: none any more.
    - Way to the field, second in which each is out: with four, seeds 1 to 6, and alone, seeds 1 to 5, within 4 s of before.
    - What stays: **a player can still walk through these walls.** The games are not the same to the last number, for the players of the lab look through this lens.
+5. **Mission 2, the workmen's stair: 7729b0d0.** Files: `content/missions/02-toll-road/index.ts`, `tests/missions/toll-road.test.ts`. Nothing in src/sim. It goes in by itself, also without 3 and 4.
+   - Nobody holds them there: no man within 3 m, 100 health all the way. **The marker called them back.** With the balance step the game runs a little differently, and one of the four falls off the stair (tick 585). Then Rosa's car stops for him (738), and the one marker they share went to its door because that was within 45 m on the map, thirteen metres below the other three. They turned round just below the top. 2654.75, -416.72 is only where the minute was over.
+   - A person would have been sent down as well: it is the marker everybody sees. On cloud/next nobody falls in this game, so no car came.
+   - Now it shows the car only to whoever is down on the road (below -26, as the cars themselves have it) and not on the stair. The red test is as it was. A new one asks the marker in five places on the stair and at its top; it is red before.
 
 ## Tested
 way-14 16 of 16, life-14 and office-bench 54 of 54, office, screen, stair, voice 28 of 28, types clean.
 command: 45 of 45, types clean.
 One count: 13 files in tests/sim that touch it 170 of 170; gladiator, epiphany, life-04, road-04, idle-04 186 of 186. zz-blows with four, one try each: 04 seed 3 and 14 seed 2, no "!!".
 Gateway: gate-04, gladiator, life-04, road-04, idle-04, blows, under and the tests of the lens 157 of 157, types clean. The two that ask for the lens are red before.
+
+Stair of mission 2: toll-road 121 of 121, types clean. The commit alone, on 336b2d0b and on cloud/next: the red test and the new one green.
 
 ## For the testers
 1. bb90b913, `zz-blows` (the new one) in 04, 13, 14 and 16, four players, seeds 1 to 8. Bar: no line with "!!".
