@@ -77,6 +77,7 @@ export function create(): VehiclesModule {
       const only = ctx.params.get('only')?.split(','); if (!only || only.includes('combat')) void import('../combat/index.ts').then(({ combatFor }) => { fires = (at, size, seed) => { const fx = combatFor(ctx)?.fx; fx?.ignite([at.x, at.y, at.z], size, 0.25, seed); return !!fx; }; });
       pool.group.add(puffs.mesh); ctx.scene.add(pool.group, still.group);
       const world = ctx.level?.world;
+      vehicles.stands = (id) => { const now = ctx.snapshot?.vehicles.find((v) => v.id === id)?.position[1], old = ctx.previous?.vehicles.find((v) => v.id === id)?.position[1] ?? now; return now === undefined ? undefined : old! + (now - old!) * ctx.alpha; };
       around.height = world ? (x, z, from) => Math.max(world.groundHeight(x, z, from, true), world.course?.top(x, z, from) ?? -Infinity) : (x, z) => ctx.world.groundHeight(x, z);
       land = (x, z) => world?.ground?.heightAt(x, z) ?? ctx.world.groundHeight(x, z);
       fill = () => { parked = new Parked(still, pool, stillMarks, marks, puffs, blaze, ground); if (file) parked.fill(library!, file, ctx.level?.mission ?? null); impacts = new Impacts(cars, parked, marks); };
