@@ -1,0 +1,30 @@
+import json,gzip,glob
+d=json.load(gzip.open(glob.glob('/tmp/claude-0/s/069694702266/scratchpad/r15/m15/*.gz')[0]))
+blanco=[[-1222,88],[-1250,88],[-1322,34],[-1335,70],[-1372,120],[-1384,190],[-1352,236],[-1330,278],[-1268,276],[-1240,246],[-1222,204],[-1206,150],[-1232,104]]
+heights=[[-1301,-127],[-1395,-46],[-1322,34],[-1335,70],[-1372,120],[-1420,100],[-1424,-60],[-1446,-130],[-1512,-190],[-1484,-230],[-1400,-216],[-1326,-152]]
+def inside(p,poly):
+    x,z=p;r=False
+    for (ax,az),(bx,bz) in zip(poly,poly[1:]+poly[:1]):
+        if (az>z)!=(bz>z) and x<(bx-ax)*(z-az)/(bz-az)+ax: r=not r
+    return r
+c=lambda s:"%d:%02d"%divmod(int(s),60)
+rows=[]
+for r in sorted(d['results'],key=lambda r:(r['job']['who'],r['job']['seed'])):
+    A={a['id']:a for a in r['acts']}
+    first=next((i*0.5 for i,p in enumerate(r['track']) if inside(p,blanco) or inside(p,heights)),None)
+    rows.append((r,A,first))
+print('results',len(rows),'broken',len(d.get('broken',[])),'finished',sorted({str(r['finished']) for r,_,_ in rows}))
+who=list(dict.fromkeys(r['job']['who'] for r,_,_ in rows))
+T=['| player | games | finished | `ride` | `duel` | game minutes, seeds 1-5 | on the hill first at, seeds 1-5 |','|---|---|---|---|---|---|---|']
+for w in who:
+    R=[x for x in rows if x[0]['job']['who']==w]
+    T.append(f"| {w} | {len(R)} | {sum(r['finished'] not in (None,'late') for r,_,_ in R)} | {sum('ride' in A for _,A,_ in R)} | {sum('duel' in A for _,A,_ in R)} | "+', '.join(c(r['seconds']) for r,_,_ in R)+' | '+', '.join('never' if f is None else c(f) for _,_,f in R)+' |')
+print('\n'.join(T))
+print('EARLY')
+for r,A,f in sorted([x for x in rows if x[2] is not None and 'ride' in x[1] and x[2]<x[1]['ride']['end']/30],key=lambda x:x[2]):
+    print(f"| {r['job']['who']} {r['job']['seed']} | {c(f)} | {c(A['ride']['end']/30)} | {c(A['duel']['end']/30) if 'duel' in A else '-'} | {c(r['seconds'])} | {r['finished']} |")
+print('duelEndsAfter', [f"{r['job']['who']} {r['job']['seed']} {c(A['duel']['ticks']/30)}" for r,A,_ in rows if 'duel' in A and A['duel']['ticks']/30>100])
+fails=[(r['job']['who'],r['job']['seed'],f['rule'],f.get('what','')[:120],f.get('act'),f.get('tick',0)/30) for r,_,_ in rows for f in r['failures']]
+print('failures',len(fails))
+for f in fails[:20]: print(f)
+e=sorted((A['ride']['end']/30,r['job']['who'],r['job']['seed']) for r,A,_ in rows if 'ride' in A); print('ride ends earliest',[(c(t),w,s) for t,w,s in e[:4]],'duel before 3:00',sum(A['duel']['end']<5400 for _,A,_ in rows))

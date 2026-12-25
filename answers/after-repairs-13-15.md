@@ -1,4 +1,4 @@
-Fails so far: part 1 (mission 13): four players, seed 4, somebody put at the goal in `out` at 8:51; alone, `out` quiet 17 s (bar 15 s) in seeds 3 and 6. All 12 games finished. Part 2 (mission 14, `in` 7 of 7) holds. Parts 3 and 4 are still running.
+Fails so far: part 1 (mission 13): four players, seed 4, somebody put at the goal in `out` at 8:51; alone, `out` quiet 17 s (bar 15 s) in seeds 3 and 6. All 12 games finished. Part 2 (mission 14, `in` 7 of 7) holds. Part 3 (mission 15, `ride` and `duel` 5 of 5, all finished) holds. Part 4 is still running.
 
 # after-repairs-13-15, commit 848d9849a
 
@@ -31,6 +31,39 @@ With 1 and 17 downs the rates prove little.
 `in` was seen by 7 of 7 in seeds 1, 2 and 3 (first hit and finish too: `out` and `in` 7/7/7). The known miss is there: seed 3, `runs back` has `street` in sight for 50% of 4.6 s. Seeds 1, 2, 3 otherwise: hook, out, round, rope, quiet 7/7/7, street 7/7/6.
 Also from the lab, report only: something within 1.5 m of the lens is over its limit in 1 of 7 steps (`quiet`: 6%, 6%, 4% blocked; a parapet of house 37).
 
+## Part 3: mission 15, disobedient players, alone, 5 seeds (bar: holds)
+
+`ride` and `duel` were played in 5 of 5 for each of the 11 players, and all 56 games finished (55 plus the lab's control), no failure reported. As in tester-o's run, the lab's invincible finisher takes over after three minutes of disobedience, so every `duel` was played by it; the `ride` was over within the player's own three minutes only for `pair` seed 4 and `speedrunner` seeds 2 and 3 (seed 5 at 3:00).
+
+| player | games | finished | `ride` | `duel` | game minutes, seeds 1-5 | on the hill first at, seeds 1-5 |
+|---|---|---|---|---|---|---|
+| backtracker | 5 | 5 | 5 | 5 | 9:44, 10:53, 11:26, 12:45, 10:45 | 6:51, 7:12, 8:22, 7:35, 7:41 |
+| control | 1 | 1 | 1 | 1 | 7:58 | 5:10 |
+| driver | 5 | 5 | 5 | 5 | 13:07, 14:04, 13:56, 13:15, 14:58 | 1:44, 11:35, 11:25, 10:17, 12:02 |
+| jumper | 5 | 5 | 5 | 5 | 11:21, 11:14, 12:44, 10:17, 10:54 | 7:53, 8:24, 9:18, 7:52, 8:18 |
+| pacifist | 5 | 5 | 5 | 5 | 10:17, 9:36, 10:18, 11:14, 9:53 | 7:01, 7:15, 6:55, 7:40, 6:29 |
+| pair | 5 | 5 | 5 | 5 | 7:28, 8:07, 7:24, 6:37, 7:27 | 4:55, 5:34, 5:10, 3:41, 5:08 |
+| runner | 5 | 5 | 5 | 5 | 13:07, 14:04, 13:56, 13:15, 14:58 | 1:44, 11:35, 11:25, 10:17, 12:02 |
+| sitter | 5 | 5 | 5 | 5 | 10:41, 11:14, 12:43, 11:20, 11:18 | 7:37, 7:58, 8:23, 7:38, 8:19 |
+| speedrunner | 5 | 5 | 5 | 5 | 8:34, 7:49, 8:34, 9:19, 9:08 | 5:40, 4:48, 4:12, 7:15, 5:00 |
+| trespasser | 5 | 5 | 5 | 5 | 12:28, 12:01, 12:44, 12:55, 10:46 | 0:48, 8:28, 9:00, 1:09, 1:13 |
+| vandal | 5 | 5 | 5 | 5 | 13:07, 12:33, 13:56, 10:38, 14:58 | 1:44, 10:02, 11:25, 8:35, 12:02 |
+| wanderer | 5 | 5 | 5 | 5 | 11:17, 12:08, 11:54, 11:04, 11:54 | 8:54, 8:31, 8:28, 1:51, 8:28 |
+
+First up the hill (areas `blanco` and `heights` of places.ts) before the ride ended:
+
+| player, seed | on the hill at | `ride` ends | `duel` ends | game over at (minutes of the whole game) |
+|---|---|---|---|---|
+| trespasser 1 | 0:48 | 7:34 | 9:10 | 12:28 |
+| trespasser 4 | 1:09 | 7:17 | 9:49 | 12:55 |
+| trespasser 5 | 1:13 | 6:26 | 7:40 | 10:46 |
+| driver 1 | 1:44 | 8:39 | 9:52 | 13:07 |
+| runner 1 | 1:44 | 8:39 | 9:52 | 13:07 |
+| vandal 1 | 1:44 | 8:39 | 9:52 | 13:07 |
+| wanderer 4 | 1:51 | 6:39 | 7:54 | 11:04 |
+
+First of all: `trespasser` seed 1, on the hill at 0:48; its game lasted 12:28. `runner`, `driver` and `vandal` seed 1 have the same times, so 55 games are fewer than 55 samples. `duel` lasted 1:48 to 1:50 in 12 games.
+
 ## Seconds to look at
 
 | mission, act | game | minute:second | what happens |
@@ -39,3 +72,4 @@ Also from the lab, report only: something within 1.5 m of the lens is over its l
 | 13 `tower` | four, seed 4 | 7:51 | got no further for two minutes and was put at the goal; 13 downs in this act |
 | 13 `out` | alone, seed 6 | 6:50 | 17.4 s quiet (breaks the bar) |
 | 13 `out` | alone, seed 3 | 5:56 | 17.2 s quiet (breaks the bar) |
+| 15 before `ride` | `trespasser`, seed 1 | 0:48 | on the hill, almost seven minutes before the ride ends |
