@@ -186,7 +186,6 @@ function goal(ctx: MissionContext) {
   if (objective?.id === 'The bowl') objective.goal = GOALS[ctx.counters.round ?? 0];
 }
 function begin(ctx: MissionContext, round: number) {
-  const friends = ctx.players.length - 1;
   ctx.counters.round = round;
   goal(ctx);
   ctx.players.forEach((p) => delete ctx.counters['fell/' + p.id]);
@@ -211,9 +210,9 @@ function begin(ctx: MissionContext, round: number) {
     cue(ctx, 'tower/rolls');
     mark(ctx, 'tower/rolls');
     ctx.act({ group: 'tower', pose: 'join' });
-    // Green oak, and a great deal of rope. Four people pull it down before its crew has arrived, so for them it is the better one.
-    stiffen(ctx, 'tower', 1700 + 800 * friends);
-    ctx.act({ spawn: { unit: 'manAtArms', at: bowl(14, -20), group: 'r3', count: 3 + friends, yaw: south, contingent: 'guild' } });
+    // Green oak, and a great deal of rope.
+    stiffen(ctx, 'tower', 1700);
+    ctx.act({ spawn: { unit: 'manAtArms', at: bowl(14, -20), group: 'r3', count: 3, yaw: south, contingent: 'guild' } });
     ctx.act({ spawn: { unit: 'pavise', at: bowl(7, -23), group: 'r3', count: 2, yaw: south, contingent: 'guild' } });
     ctx.act({ spawn: { unit: 'engineer', at: bowl(20, -25), group: 'r3', count: 4, yaw: south, contingent: 'guild' } });
     ctx.act({ reward: 'propane', at: clear(ctx, 33, 30) });
@@ -240,8 +239,8 @@ function begin(ctx: MissionContext, round: number) {
 function push(ctx: MissionContext, group: string, units: UnitId[], through: 'west' | 'south' | 'north') {
   const g = GATES.find((q) => q.name === through)!,
     a = Math.atan2((g.z - RING.z) / RING.rz, (g.x - RING.x) / RING.rx);
-  // One more for every friend: the first is frightened, the others have done this before.
-  units = [...units, ...(['levy', 'spearman', 'manAtArms'] as const).slice(0, ctx.players.length - 1)];
+  // One more frightened man for every friend.
+  units = [...units, ...Array.from({ length: ctx.players.length - 1 }, () => 'levy' as const)];
   units.forEach((unit, i) => {
     const out = 5.5 + Math.floor(i / 2) * 1.4,
       [x, z] = onRing(a + (i % 2 ? 0.05 : -0.05), out);
@@ -352,7 +351,7 @@ function finished(ctx: MissionContext, round: number): boolean {
       const [x, z] = [-4, 26];
       ctx.act({ spawn: { unit: 'duelist', at: bowl(x, z), group: 'anselm', yaw: east, contingent: 'household', fixed: true } });
       // Two good hits, for a man with a knife who has waited for his moment.
-      stiffen(ctx, 'anselm', 48 + 48 * (few - 1));
+      stiffen(ctx, 'anselm', 48);
       say(ctx, lines.duel);
     }
     // It is over when he is down, and the others go home with him.
@@ -456,15 +455,13 @@ function fair(ctx: MissionContext) {
   // Its foot is where it is weak, and where everybody has been told to go. It has no arms down there.
   for (let i = 0; i < v.count; i++)
     if (v.engine[i] && a.hp[i] > 0 && ctx.players.some((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < 4.5)) a.delay[i] = Math.max(a.delay[i], 20);
-  // What is given back to somebody alone, a friend gives back: he can pull him up. 1 alone, nothing with four.
-  const alone = Math.max(0, 1 - (ctx.players.length - 1) / 3);
   for (const e of g.events) {
     if (e.type === 'playerDowned') c['fell/' + e.player] = (c['fell/' + e.player] ?? 0) + 1;
     if (e.type !== 'playerHurt') continue;
     const p = g.s.players[g.playerIndex(e.player)];
     if (!p) continue;
     // It is a show. In the first round nobody has been told to kill them, and in the second only the horses have not been told.
-    const held = c.broken !== undefined ? 0 : ([0, 0.6, 0.55, 0.5, 0.4][c.round ?? 0] ?? 0) * alone;
+    const held = c.broken !== undefined ? 0 : ([0, 0.6, 0.55, 0.5, 0.4][c.round ?? 0] ?? 0);
     if (held && p.health > 0) p.health = Math.min(100, p.health + Math.floor(e.amount * held));
     const ahead = (x: number, z: number) => {
         const X = x - p.position[0],
@@ -473,11 +470,11 @@ function fair(ctx: MissionContext) {
       },
       blind = !ahead(e.from[0], e.from[2]),
       guard = guardOf(g, p),
-      rest = (c['fell/' + p.id] ?? 0) >= 2 ? 110 : Math.round((blind ? 90 : e.amount >= 20 ? 60 : 24) * (0.5 + alone / 2));
+      rest = (c['fell/' + p.id] ?? 0) >= 2 ? 110 : blind ? 90 : e.amount >= 20 ? 60 : 24;
     guard.strike = Math.max(guard.strike, ctx.tick + rest);
     // The same for bolts, and longer: whoever has been hit from somewhere has to be able to find out from where.
     if (blind || rest >= 100) guard.shot = Math.max(guard.shot, ctx.tick + 120);
-    if (!blind && (c['fell/' + p.id] ?? 0) < 2) continue;
+    if (!blind && rest < 100) continue;
     for (let i = 0; i < v.count; i++) {
       if (!a.wind[i] || v.engine[i] || a.boss[i] || Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) > 7 || (rest < 100 && ahead(v.x[i], v.z[i]))) continue;
       a.wind[i] = 0;

@@ -10,12 +10,12 @@ Shared: life.ts, idle.ts, crowd.ts `odds()`, idle-04.test.ts, stage/missions/04.
   - Markers through walls in Below and Out (index.ts, `way` and `through`), and into a parked car on the road for whoever drives (road.ts, `roadGoal`).
   - Anselm asks for him "alone": alone, the levy goes home. The Champion's horse goes down by itself after 60 s. On foot 50 s at most. After a lost round 3 or 4 it is 0.65 as long.
   - The ten walk 1.45 to 1.8 m/s (1.15 to 1.5 before), alone 2.7, and wait 25 s in all instead of 45.
-- **4514e7a3, with friends.** Nothing of a blow is given back with four (alone up to 60 % as before), friends in a push are levy, spearman, man-at-arms, the tower has 1700 + 800 for each friend, Anselm 48 + 48. Four players, seeds 1 and 2: 6 and 9 downs, which is 1.4 and 2.3 for each player in ten minutes (0.3 before, goal 2 to 4.5). 10:36 and 9:46. Alone seed 1 is the same game to the second.
-- Tests: gladiator 17/17 and life-04 44/44 on 4514e7a3; road-04 37/37 and idle-04 3/3 on 1c23a4a4 (nothing of theirs has changed since). Types clean.
+- **Taken back: 4514e7a3, harder with friends.** The lead decides in one place for all missions how many attack at once. Nothing from us for the balance with four until then. It is only kept in the history.
+- Tests: gladiator 17/17 and life-04 44/44 road-04 37/37 and idle-04 3/3 on 1c23a4a4. Types clean.
 - The big moment (moment.ts) is untouched since the lab said yes on seeds 1 to 4.
 
 ## 3. Next steps
-1. Read the testers' answer (order in STATUS.md). Alone over 13:00: look at rounds 3 and 4 first, a lost round is what costs time. Four players below 2 downs: next would be `water()` (health 85 between rounds) and the men of round 4, not the first round.
+1. Read the testers' answer (order in STATUS.md). Alone over 13:00: look at rounds 3 and 4 first, a lost round is what costs time.
 2. Only when whole games alone stay **under two downs**: HUNT = true in hunt.ts. On its own the hunt takes 169 to 223 s, in whole games it was 189 and 199 s without a down (seeds 1, 2), 328 s with 5 and 421 s with 9 (seeds 3, 4). The road has become faster and its marker better since, so measure again before looking for the reason. Then find what differs from the walk on its own (walk-dbg.ts): enemies who come along from Out are the first suspect (`line/5` and `Out/street` follow him, seen in seed 1).
 3. The three riders who ask at the fire then go with the new road. The lead has agreed.
 4. The rounds of the bowl: nothing new until the critic has judged the lead's film.
