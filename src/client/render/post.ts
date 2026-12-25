@@ -59,13 +59,14 @@ export class Post {
       const load = (t: THREE.Texture, p: Node): Node => textureLoad(t, ivec2(p.clamp(vec2(0), last)));
       // Motion of the nearest thing around the pixel, so that edges move with their object.
       const reversed = gpu.renderer.reversedDepthBuffer;
-      const best = float(reversed ? -1 : 2).toVar(), where = middle.toVar();
+      const murk = float(0).toVar(), best = float(reversed ? -1 : 2).toVar(), where = middle.toVar();
       const sum = vec3(0).toVar(), tent = vec3(0).toVar(), weight = float(0).toVar(), m1 = vec3(0).toVar(), m2 = vec3(0).toVar(), least = vec3(1e4).toVar(), most = vec3(0).toVar();
       const ratio = outSize.div(frame.size).min(2).toConst();
       for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) {
         const p = middle.add(vec2(x, y)).toConst(), d = x && y && !quality.settleOcclusion ? null : load(screen.depth, p).r.toConst();
         if (d) If(reversed ? d.greaterThan(best) : d.lessThan(best), () => { best.assign(d); where.assign(p); });
-        const c = squeeze(load(screen.lit.texture, p).rgb.max(0)).toConst();
+        const seen = load(screen.lit.texture, p).toConst(), c = squeeze(seen.rgb.max(0)).toConst();
+        murk.addAssign(seen.a.oneMinus().mul((2 - Math.abs(x)) * (2 - Math.abs(y)) / 16));
         const off = spot.sub(p.add(0.5).add(frame.jitter)).mul(ratio).toConst(), dd = off.dot(off).toConst();
         const w = dd.mul(0.25).oneMinus().max(0).pow(3).mul(dd.oneMinus()).toConst();
         sum.addAssign(c.mul(w)); tent.addAssign(c.mul((2 - Math.abs(x)) * (2 - Math.abs(y)) / 16)); weight.addAssign(w); m1.addAssign(c); m2.addAssign(c.mul(c));
@@ -77,7 +78,10 @@ export class Post {
       const then = background.select(skyBefore, at.sub(load(screen.motion, where).xy)).toConst();
       const shift = at.sub(then).mul(outSize).length().toConst();
       const mean = m1.div(9).toConst(), spreadOf = m2.div(9).sub(mean.mul(mean)).max(0).sqrt().toConst();
-      const now = weight.greaterThan(0.02).select(sum.div(weight.max(0.02)), mean).clamp(least, most).toConst();
+      // Fire and smoke are full of the grain of their steps. Over three by three pixels it cancels out.
+      // All of them say how much there is: a pixel that the flame just missed knows nothing of it.
+      const grain = smoothstep(0.02, 0.25, murk).toConst();
+      const now = mix(weight.greaterThan(0.02).select(sum.div(weight.max(0.02)), mean).clamp(least, most), tent, grain).toConst();
 
       // Sharp history lookup in five taps.
       const p = then.mul(outSize).toConst(), c = p.sub(0.5).floor().add(0.5).toConst(), f = p.sub(c).toConst(), f2 = f.mul(f).toConst(), f3 = f2.mul(f).toConst();
