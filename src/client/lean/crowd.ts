@@ -52,7 +52,7 @@ export class LeanCrowd {
   readonly spots = new Float32Array(MOST * 4); spotCount = 0; private spotted = 0;
   constructor(data: MotionData, info: MenInfo) {
     this.data = data; this.info = { ...info, kinds: [...info.kinds] }; this.rig = new Rig(data); this.vertexCount = info.vertices; this.indexCount = info.indices;
-    info.kinds.forEach((k, i) => { const key = `${k.unit}/${k.contingent}`, l = this.kinds.get(key); if (l) l.push(i); else this.kinds.set(key, [i]); });
+    this.baked0 = info.kinds.length; info.kinds.forEach((k, i) => { const key = `${k.unit}/${k.contingent}`, l = this.kinds.get(key); if (l) l.push(i); else this.kinds.set(key, [i]); });
   }
   /** Gives every baked outfit its coarsest form, before anybody is drawn. The corners are the ones that are there. */
   coarsen(vertices: Uint8Array, indices: Uint32Array): Uint32Array {
@@ -68,10 +68,22 @@ export class LeanCrowd {
     put(1, look.house.field); put(2, look.cloth); put(3, look.under); put(4, look.leather); put(6, look.skin); put(7, look.hair); put(11, look.mount?.coat ?? look.dog?.coat ?? 0x5a4630);
     this.dressFrom = Math.min(this.dressFrom, row); this.looks.set(key, row); return row;
   }
-  private kind(outfit: Outfit, unit: number, seed: number, offset: number): number {
+  private kind(outfit: Outfit, unit: number, seed: number, offset: number, near: boolean): number {
     const contingent = CONTINGENTS.indexOf(outfit.look.contingent), list = outfit.look.mount ? undefined : this.kinds.get(`${unit}/${contingent}`); if (list) return list[Math.floor(offset * 997) % list.length];
-    const key = unit === 16 ? `boss ${seed & 1023}` : `${unit}/${contingent}`; let k = this.made.get(key); if (k === undefined) this.made.set(key, k = this.build(outfit, unit, contingent)); return k;
+    const key = unit === 16 ? `boss ${seed & 1023}` : `${unit}/${contingent}`; let k = this.made.get(key); if (k !== undefined) return k;
+    if (this.full(near)) { const c = this.common(contingent, outfit.stance, offset); if (c !== undefined) return c; }
+    this.made.set(key, k = this.build(outfit, unit, contingent)); return k;
   }
+  /** Vertices and triangle ends that may ever be there, and how much of that is kept for whoever is near. */
+  most: [number, number] = [Infinity, Infinity]; private static readonly KEPT = [80_000, 250_000];
+  private full(near: boolean): boolean { const [v, i] = near ? [0, 0] : LeanCrowd.KEPT; return this.vertexCount > this.most[0] - v || this.indexCount > this.most[1] - i; }
+  /** When nothing more may be made: what the common soldiers of his army wear, at best those who stand as he does. He never keeps it: as soon as he is near he may still get his own. */
+  private common(contingent: number, stance: string, offset: number): number | undefined {
+    const key = `common ${contingent}/${stance}`; let l = this.kinds.get(key);
+    if (!l) { const all = [...Array(this.baked0).keys()], of = (f: (k: MenInfo['kinds'][number]) => boolean): number[] => all.filter((i) => f(this.info.kinds[i])); l = [of((k) => k.contingent === contingent && k.stance === stance), of((k) => k.contingent === contingent), all].find((x) => x.length) ?? []; this.kinds.set(key, l); }
+    return l[Math.floor(offset * 997) % l.length];
+  }
+  /** How many outfits come from the baked file. */ private readonly baked0: number; /** A horse that is there already. */ private horse: number | undefined;
   /** One outfit as a finished mesh in the baked file's own format, see tools/lean/men.mjs. */
   build(outfit: Outfit, unit: number, contingent: number, finest = outfit.look.boss ? 1 : 2): number {
     if (!('vertices' in this.data)) return 0;
@@ -100,10 +112,10 @@ export class LeanCrowd {
   }
   /** Whoever stands right in front of the lens is worth his own clothes. One outfit every six pictures is made, the rest wait a moment. */
   private ownKind(m: Man): number | null {
-    const key = m.outfit.parts.map((p) => p.id).join(), had = this.made.get(key); if (had !== undefined) return had; if (this.rest || this.vertexCount > this.room) return null; this.rest = 6;
+    const key = m.outfit.parts.map((p) => p.id).join(), had = this.made.get(key); if (had !== undefined) return had; if (this.rest || this.vertexCount > this.room || this.indexCount > this.ends) return null; this.rest = 6;
     const k = this.build(m.outfit, m.unit, CONTINGENTS.indexOf(m.outfit.look.contingent), 1); this.made.set(key, k); return k;
   }
-  /** Pictures until the next outfit may be made. Seven in a row were one long halt on a small chip. */ private rest = 0; /** Vertices there is room for, see the renderer. */ room = 0;
+  /** Pictures until the next outfit may be made. Seven in a row were one long halt on a small chip. */ private rest = 0; /** Vertices and triangle ends that may be there before nobody gets clothes of his own any more. What a man cannot do without is made all the same, see the renderer. */ room = 0; ends = 0;
   private baked(clip: Clip, stance: string, offset: number): Pose {
     const key = `${stance}/${clip.name}`; let p = this.found.get(key); if (p) return p; const { poses } = this.info, own = (n: string): Pose | undefined => poses[`${stance}/${n}`] ?? poses[`onehand/${n}`], v = Math.floor(offset * 6);
     p = own(NAMED[clip.name] ?? '-') ?? poses[`any/${clip.name}`] ?? own(clip.anim) ?? (clip.anim === 'walk' || clip.anim === 'climb' ? own(`walk${v % 3}`) : clip.anim === 'run' ? own(`run${v & 1}`) : clip.anim === 'flee' ? poses['any/flee_a'] : clip.anim === 'death' ? poses['any/death_side'] : clip.anim === 'brace' || clip.anim === 'shieldWall' ? own('guard') : poses[`any/${clip.anim}`]) ?? own(clip.stride ? 'walk0' : 'idle0')!;
@@ -125,7 +137,7 @@ export class LeanCrowd {
     const fov = ctx.camera?.fov ?? 75; if (fov !== this.fov) { this.fov = fov; this.lens = nearer(fov); }
     const { outfit } = m, look = outfit.look, near = m.distance < 14 || !!look.boss && m.distance < 40; let o = this.owed.get(m); if (!o) this.owed.set(m, o = { dt: 0, travel: 0, anim: -1, seat: -1, at: -9, x: 0, y: 0, z: 0, yaw: 0, head: new Float32Array(6) });
     const due = this.due(m, o, dt, fresh, seat); if (due) { m.travel += fresh ? 0 : o.travel; pose(this, m, 0, ctx, dt + (fresh ? 0 : o.dt), time, fresh, near, seat); o.dt = o.travel = 0; o.anim = m.anim; o.seat = seat; this.posed++; }
-    const own = m.distance < (m.fine ? 7 : 6) && !outfit.look.mount && this.data.part.size ? this.ownKind(m) : null; m.fine = own !== null; const kind = own ?? this.kind(outfit, m.unit, m.seed, m.offset), dress = this.wear(look, m.unit * 65536 + m.seed), level = m.distance < (m.level === 0 ? 13.5 : 12) || !!look.boss && m.distance < 25 ? 0 : m.distance < (m.level === 2 ? FAR - 2 : FAR) * this.lens || look.boss ? 1 : 2; m.level = level;
+    const own = m.distance < (m.fine ? 7 : 6) && !outfit.look.mount && this.data.part.size ? this.ownKind(m) : null; m.fine = own !== null; const kind = own ?? this.kind(outfit, m.unit, m.seed, m.offset, m.distance < 20 || !!look.boss), dress = this.wear(look, m.unit * 65536 + m.seed), level = m.distance < (m.level === 0 ? 13.5 : 12) || !!look.boss && m.distance < 25 ? 0 : m.distance < (m.level === 2 ? FAR - 2 : FAR) * this.lens || look.boss ? 1 : 2; m.level = level;
     const x = m.position[0] + m.seatX, y = m.position[1] + m.seatY, z = m.position[2] + m.seatZ, at = this.spotted++ * 4, { spots } = this; spots[at] = x; spots[at + 1] = m.position[1]; spots[at + 2] = z; spots[at + 3] = m.alive ? 0.55 : 0.8;
     const alive = m.alive || !m.dying, close = near || m.distance < 30 && (seat !== 0 || !m.alive || m.seatY !== 0), h = look.height, mud = 0.45 + look.dirt * 0.75;
     if (close && this.liveRows < LIVE) this.bones(m, o, due, time, fresh, alive, kind, level, dress, mud, x, y, z); else this.figure(m, alive, kind, level, dress, mud, x + m.staggerX, y, z + m.staggerZ, h);
@@ -149,7 +161,7 @@ export class LeanCrowd {
     this.put(kind, level, x, y, z, h, m.yaw, p.first + f, dress, mud); m.head[0] = m.chest[0] = px; m.head[2] = m.chest[2] = pz; m.head[1] = py + m.seatY + 1.62 * h * tall; m.chest[1] = py + m.seatY + 1.25 * h * tall;
   }
   addHorse(_ctx: ClientContext, outfit: Outfit, rows: Float32Array): boolean {
-    if (this.liveRows >= LIVE || !this.data.part.has('horse_body')) return false; const look = outfit.look, name = outfit.parts.map((p) => p.name).join(); let k = this.made.get(name); if (k === undefined) this.made.set(name, k = this.build(outfit, 7, CONTINGENTS.indexOf(look.contingent)));
+    if (this.liveRows >= LIVE || !this.data.part.has('horse_body')) return false; const look = outfit.look, name = outfit.parts.map((p) => p.name).join(); let k = this.made.get(name) ?? (this.full(true) ? this.horse : undefined); if (k === undefined) this.made.set(name, k = this.horse = this.build(outfit, 7, CONTINGENTS.indexOf(look.contingent)));
     this.live.set(rows, this.liveRows * STRIDE); this.put(k, 0, 0, 0, 0, 1, 0, -1 - this.liveRows++, this.wear(look, -1 - (look.mount?.coat ?? 0)), 0.5); return true;
   }
   /** An army has added all of its men. There may be a second one: the people in a stand, a host before the walls. */

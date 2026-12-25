@@ -35,7 +35,7 @@ const LEAST_SEEN = 0.0012;
 const SOFT = 36;
 /** Different sets of lamps in one picture. */
 const SLOTS = 96, /** Metres from which on a thing has no single place any more. */ WIDE = 8;
-const NEAR_MAP = 1024, FAR_MAP = 2048, NEAR_HALF = 26, FAR_HALF = 190, DEEP = 700, /** Corners and triangle ends of outfits made while playing. */ MORE = [420_000, 1_300_000], SPOTS = 1100, MARKS = 1536;
+const NEAR_MAP = 1024, FAR_MAP = 2048, NEAR_HALF = 26, FAR_HALF = 190, DEEP = 700, /** Corners and triangle ends there is room for from the start, for outfits made while playing: all that the crowd may ever make, and one more. */ MORE = [840_000, 2_620_000], SPOTS = 1100, MARKS = 1536;
 
 export class LeanRenderer {
   /** Rain and snow, if somebody makes any. */ falling: Falling | null = null;
@@ -69,7 +69,7 @@ export class LeanRenderer {
     // Room for the outfits that are only made when somebody in them turns up.
     const V = men.vertices + MORE[0], I = men.indices + MORE[1], vb = gl.createBuffer()!, ib = gl.createBuffer()!, bytes = new Uint8Array(menData, 0, men.vertices * 24);
     gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V * 24, gl.STATIC_DRAW); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bytes); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I * 4, gl.STATIC_DRAW); gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, new Uint32Array(menData, men.vertices * 24, men.indices));
-    const MEN: Attribute[] = [[0, 3, gl.SHORT, 0, true], [1, 2, gl.UNSIGNED_BYTE, 6, false, true], [2, 3, gl.BYTE, 8, true], [3, 1, gl.UNSIGNED_BYTE, 11, true], [4, 1, gl.UNSIGNED_BYTE, 12, true], [5, 2, gl.UNSIGNED_BYTE, 13, false, true], [6, 1, gl.UNSIGNED_BYTE, 15, true], [7, 2, gl.HALF_FLOAT, 16], [8, 1, gl.UNSIGNED_BYTE, 20, true]];
+    const MEN: Attribute[] = this.menShape = [[0, 3, gl.SHORT, 0, true], [1, 2, gl.UNSIGNED_BYTE, 6, false, true], [2, 3, gl.BYTE, 8, true], [3, 1, gl.UNSIGNED_BYTE, 11, true], [4, 1, gl.UNSIGNED_BYTE, 12, true], [5, 2, gl.UNSIGNED_BYTE, 13, false, true], [6, 1, gl.UNSIGNED_BYTE, 15, true], [7, 2, gl.HALF_FLOAT, 16], [8, 1, gl.UNSIGNED_BYTE, 20, true]];
     this.menVao = vertexArray(gl, vb, 24, MEN, ib); this.menBuffers = [vb, ib]; this.menUsed = [men.vertices, men.indices]; this.menRoom = [V, I]; this.men = men; this.menRaw = [bytes, new Uint32Array(menData, men.vertices * 24, men.indices)];
     this.poses = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.poses); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, 120, men.frames); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 120, men.frames, gl.RGBA, gl.HALF_FLOAT, new Uint16Array(menData, men.vertices * 24 + men.indices * 4, 120 * men.frames * 4)); nearest(gl, gl.TEXTURE_2D);
     this.wallPictures(new Uint8Array(walls)); this.noise(); this.shadowMaps(); this.plants.portraits();
@@ -125,6 +125,16 @@ export class LeanRenderer {
   }
   private castTown(clip: Mat, x: number, z: number, detail: number, plants: boolean): void {
     const { gl, cast } = this; planes(cast, clip); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); const p = this.programs.townDepth.use(); p.mat('uLight', clip).float('uScale', 1 / 128); this.town.draw(p, cast, x, z, detail, 0, this.pass); if (plants) this.plants.cast(clip); gl.disable(gl.POLYGON_OFFSET_FILL);
+  }
+  private menShape: Attribute[] = [];
+  /** Larger buffers for the outfits, with everything that is in them. Without room an outfit was left out, and whoever wore it was not there. It should never come to this: it costs one picture of 150 to 300 ms on a small chip, so there is room for all from the start. */
+  private enlarge(corners: number, ends: number): void {
+    const { gl } = this, room = [corners, ends].map((n, i) => n > this.menRoom[i] ? Math.ceil(n * 1.15) : this.menRoom[i]); gl.bindVertexArray(null);
+    this.menBuffers = this.menBuffers.map((old, i) => {
+      if (room[i] === this.menRoom[i]) return old; const size = i ? 4 : 24, b = gl.createBuffer()!, target = i ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER;
+      gl.bindBuffer(target, b); gl.bufferData(target, room[i] * size, gl.STATIC_DRAW); gl.bindBuffer(gl.COPY_READ_BUFFER, old); gl.copyBufferSubData(gl.COPY_READ_BUFFER, target, 0, 0, this.menUsed[i] * size); gl.bindBuffer(gl.COPY_READ_BUFFER, null); gl.deleteBuffer(old); return b;
+    }) as [WebGLBuffer, WebGLBuffer];
+    gl.deleteVertexArray(this.menVao); this.menVao = vertexArray(gl, this.menBuffers[0], 24, this.menShape, this.menBuffers[1]); this.menRoom = room; note(`room for outfits: ${room.join(' corners, ')} triangle ends`);
   }
   /** The baked meshes, until the crowd has made its coarsest form of them. */ private menRaw: [Uint8Array, Uint32Array] | null = null;
   setCrowd(crowd: LeanCrowd): void { this.crowd = crowd; if (this.menRaw) crowd.fresh.push({ vertices: new Uint8Array(0), indices: crowd.coarsen(...this.menRaw) }); this.menRaw = null; }
@@ -261,7 +271,7 @@ export class LeanRenderer {
     if (crowd.dressRows > crowd.dressFrom) { gl.bindTexture(gl.TEXTURE_2D, this.dress); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, crowd.dressFrom, 32, crowd.dressRows - crowd.dressFrom, gl.RGBA, gl.UNSIGNED_BYTE, crowd.dress, crowd.dressFrom * 128); crowd.dressFrom = crowd.dressRows; }
     for (const { vertices, indices } of crowd.fresh.splice(0)) {
       note(`outfit of ${indices.length / 3} triangles`);
-      const n = vertices.length / 24; if (this.menUsed[0] + n > this.menRoom[0] || this.menUsed[1] + indices.length > this.menRoom[1]) { console.warn('No room for more outfits'); for (const k of crowd.info.kinds) for (const level of k.levels) if (level[0] >= this.menUsed[1]) level[1] = 0; continue; }
+      const n = vertices.length / 24; if (this.menUsed[0] + n > this.menRoom[0] || this.menUsed[1] + indices.length > this.menRoom[1]) this.enlarge(this.menUsed[0] + n, this.menUsed[1] + indices.length);
       gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.menBuffers[0]); gl.bufferSubData(gl.ARRAY_BUFFER, this.menUsed[0] * 24, vertices); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.menBuffers[1]); gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, this.menUsed[1] * 4, indices); this.menUsed[0] += n; this.menUsed[1] += indices.length;
     }
   }
