@@ -14,6 +14,13 @@ export const starts: Vec3[] = [start, [-344.4, -3.7, 46.6], [-343.6, -3.7, 42.4]
 export const EAST = -1.44;
 export const WEST = 1.7;
 
+/** The fighting walk behind the palisade, south of the gate: its foot at the wall, and how high it stands. One looks over the points of the logs from it. */
+export const WALK = { at: [-317.1, -7, 49] as Vec3, yaw: 1.7, high: 2.7 };
+/** The heap in the gap once the wall has gone: middle, its west face, and the height of its top. */
+export const CREST = { at: [-313.1, -7.42, 42.3] as Vec3, west: -314.5, top: -5.42 };
+/** Where somebody lies on it and reaches down, one for each player. */
+export const HANDS = [42.6, 40.4, 44.8, 38.6];
+
 /** As in the hero kit: u is west along Old Main's ridge, v is south. */
 function room(u: number, v: number, h: number): Vec3 {
   const a = -3.0085963111451988;
@@ -35,8 +42,10 @@ export const areas = {
   // The wall
   gate: spot([-315.4, -7.4, 42], 3),
   /** Behind the wall, between the gate and the step: from here one is at every ladder in five seconds. The marker stood outside before, and everybody went out to it. */
-  yard: spot([-321.8, -6.9, 45.8], 4),
-  basket: spot([-321.6, -6.9, 44.9], 2),
+  yard: spot([-322.2, -6.4, 43.4], 4),
+  /** Up on the fighting walk. */
+  rampart: spot([-318.4, -4.3, 46.5], 1.9, 0.6),
+  basket: spot([-321.6, -6.4, 44], 2),
   rack: spot([-342.4, -2.8, 47], 2),
   field1: spot([-292, -8.6, 33], 6),
   powder: spot([-296.5, -8.2, 36.5], 4),
@@ -155,14 +164,16 @@ export interface Climb { run: Vec3[]; top: Vec3; land: Vec3; hand: Vec3; bridge?
 /** Derrick has no door on this side upstairs. So they leave by the south window, and drop into the yard beside the gate. */
 export const OUT_OF: Vec3 = [-321.9, -2.3, 37.6];
 const YARD: Vec3[] = [OUT_OF, [-321.7, -6.4, 39.3]];
+/** Along the walk, down its stair, and they are in the yard. */
+const DOWN: Vec3[] = [[-318.5, -4.3, 46.2], [-319.6, -4.5, 46], [-323.2, -6.4, 45.6]];
 const ROOMS: Vec3[] = [[-320.5, -3.6, 30.9], [-319.4, -3.6, 32.2], [-318.6, -3.6, 34.5], [-318.7, -3.6, 36.6], [-321.3, -3.6, 37], ...YARD];
 export const CLIMBS: Climb[] = [
   { run: [[-274, -9.6, 22], [-306, -8, 23], [-316.7, -7.6, 20.9]], top: [-319.1, -2.25, 20.6], land: [-320.5, -3.6, 20.4], hand: [-319.7, -2.4, 20.5], through: [[-320.5, -3.6, 26.5], [-321.9, -3.6, 27.8], [-323.4, -3.6, 29.6], [-322.7, -3.6, 33.7], [-322.1, -3.6, 36.6], ...YARD] },
   { run: [[-274, -9.6, 31], [-304, -8, 32], [-315.6, -7.5, 29.7]], top: [-317.9, -2.25, 29.4], land: [-319.5, -3.6, 29.2], hand: [-318.6, -2.4, 29.3], through: ROOMS },
-  { run: [[-274, -9.4, 45], [-300, -8.2, 42], [-313, -7.5, 44.6], [-315.4, -7.3, 47.9]], top: [-317.2, -3, 47.8], land: [-318.4, -5.7, 48], hand: [-317.8, -4.4, 47.8] },
-  { run: [[-274, -9.4, 41], [-300, -8.2, 40], [-313, -7.5, 44.6], [-315.2, -7.1, 50.8]], top: [-316.9, -3, 50.9], land: [-318.2, -5.7, 50.9], hand: [-317.5, -4.4, 50.9] },
+  { run: [[-274, -9.4, 45], [-300, -8.2, 42], [-313, -7.5, 44.6], [-315.4, -7.3, 47.9]], top: [-317.2, -3, 47.8], land: [-318.4, -4.3, 48], hand: [-317.8, -4.3, 47.8], through: DOWN },
+  { run: [[-274, -9.4, 41], [-300, -8.2, 40], [-313, -7.5, 44.6], [-315.2, -7.1, 50.8]], top: [-316.9, -3, 50.9], land: [-318.2, -4.3, 50.9], hand: [-317.5, -4.3, 50.9], through: DOWN },
   { run: [[-307.5, -2.6, 27.5]], top: [-318.3, -2.25, 27.2], land: [-319.6, -3.6, 27.2], hand: [-318.8, -2.4, 27.2], bridge: true, through: ROOMS },
-  { run: [[-309.5, -2.9, 46.5]], top: [-317.3, -2.95, 47], land: [-318.5, -5.7, 47.3], hand: [-317.8, -4.4, 47], bridge: true },
+  { run: [[-309.5, -2.9, 46.5]], top: [-317.3, -2.95, 47], land: [-318.5, -4.3, 47.3], hand: [-317.8, -4.3, 47], bridge: true, through: DOWN },
 ];
 /** How many of them are ladders. */
 export const LADDERS = 4;

@@ -2458,11 +2458,22 @@ Acts: wall, quad, hill, king, class. The mission's PLAN.md has the reasons.
 | ladder/n/falls | Shoved over, with everybody on it. Wood, and then men |
 | tower0/stops, tower1/stops | Something has burst on the wet hide. It stands for three seconds, and those behind it shout. Five times at most |
 | quad/seen | A tower burns, and behind it stands the host. Four seconds without a shot |
-| light/runs | One man with a white light, through his own ranks |
-| light/falls | He is down. The light lies in front of their own powder |
-| powder/blows | Their powder, 1.1 s later |
-| wall/blown | He got through. The palisade runs down like sand, dust for 12 s |
-| crush/comes | Shapes in the dust, then the crush in the gap |
+| light/runs | One man with a white light and seven round him. Their own people run from our wall, every other lamp goes out. It stands there for 2.3 s, then it runs |
+| light/falls | He is down. A second later the next one has picked it up: this comes several times |
+| wall/blown | They got through, and their powder goes up under the walk. The palisade runs down like sand, the players are thrown off it. Dust for 12 s |
+| breach/silence | On the ground. Five seconds in which there is nothing but one's own breath |
+| breach/meet | The sound comes back at once: thousands meet in the gap |
+| crush/comes | The crush. One is carried along in it, shoulder to shoulder |
+| breach/hand | Under the heap. A hand has him by the collar |
+| hand/hand0 to hand/hand3 | Up. One for each player |
+| breach/hold | On the crest, with the friends. They come up from below, three times |
+| breach/groans | The burning tower beside the gap groans and stands, until everybody has turned to it, 3.6 s at most |
+| breach/turns | It leans, twice, and goes |
+| tower0/falls | It lies across the gap, on those below |
+| tower1/falls | The other tower goes down with those on it, away from the gap. |
+| breach/look | They run. First light, dust, no shot |
+| breach/over | Down from the crest |
+| friends/n | n of those who were freed stand here |
 | quad/out | Everybody goes out |
 | stockade/falls | The last stockade runs down |
 | sky/opens | The crack over Old Main opens and the whole host looks up. Everything else falls silent |

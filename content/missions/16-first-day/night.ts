@@ -113,7 +113,7 @@ function towers(c: C) {
     a.passive[i] = 1;
     a.wind[i] = a.burn[i] = 0;
     const burnt = since(c, name + '/burns');
-    if (burnt > 9.5 || a.hp[i] <= 0) {
+    if ((burnt > 9.5 && (k === 1 || (c.id !== 'wall' && c.id !== 'breach'))) || a.hp[i] <= 0) {
       mark(c, name + '/burns');
       mark(c, name + '/down');
       if (a.hp[i] > 0) wound(g, i, a.hp[i], [4, -2, 0], 'crush');
@@ -139,14 +139,14 @@ function towers(c: C) {
     const here = since(c, name + '/here');
     // Out of the tower, over the bridge, onto the wall. For as long as it does not burn.
     const count = Math.min(3, most(c) - c.alive('assault'));
-    if (c.id === 'wall' && counters.runner === undefined && counters.open === undefined && here > 1.6 && c.tick >= (counters[name + '/next'] ?? 0) && count > 0) {
+    if (c.id === 'wall' && here > 1.6 && c.tick >= (counters[name + '/next'] ?? 0) && count > 0) {
       counters[name + '/next'] = c.tick + (c.players.length > 1 ? 7 : 10) * 30;
       send(c, 4 + k, count);
     }
   });
 }
 /** One of them has caught fire. */
-function torch(c: C, k: number) {
+export function torch(c: C, k: number) {
   if (!mark(c, 'tower' + k + '/burns')) return;
   c.act({ signal: 'tower' + k + '/burns' });
   // In that light they see what stands behind it.
@@ -167,53 +167,11 @@ function rockets(c: C) {
 }
 const counters = (c: C, key: string, value: number) => { c.counters[key] ??= value; };
 
-const RUN: Vec3[] = [[-238, -10.1, 30], [-268, -9.6, 32], [-297, -8.2, 36.5], [-317.6, -7.2, 42.2]];
-/** One man with a white light. Everybody makes way for him. */
-function runner(c: C) {
-  if (c.counters.runner === undefined || c.counters.open !== undefined) return;
-  const g = host(c), a = g.s.army, v = a.view, [i] = slots(c, 'light');
-  if (i === undefined) return;
-  const life = c.counters['light/hp'] ?? a.max[i], hurt = life - Math.max(0, a.hp[i]);
-  if (hurt > 0) {
-    c.counters['light/hits'] = (c.counters['light/hits'] ?? 0) + (hurt > 150 ? 4 : 1);
-    if (c.counters['light/hits'] < 4) a.hp[i] = life;
-  }
-  c.counters['light/hp'] = a.hp[i];
-  if ((c.counters['light/hits'] ?? 0) >= 4) {
-    if (a.hp[i] > 0) wound(g, i, a.hp[i], [0, 0, 0], 'bullet');
-    c.counters['light/x'] = v.x[i];
-    c.counters['light/z'] = v.z[i];
-    c.counters.how = 1;
-    mark(c, 'open');
-    c.act({ signal: 'light/falls' });
-    c.act(lines.got);
-    return;
-  }
-  let d = (c.counters['light/d'] = (c.counters['light/d'] ?? 0) + (5.2 - (since(c, 'runner') < 1 ? 3 : 0)) / 30), n = 1;
-  while (n < RUN.length && d > flat(RUN[n - 1], RUN[n])) d -= flat(RUN[n - 1], RUN[n++]);
-  if (n === RUN.length) {
-    wound(g, i, a.hp[i], [2, 3, 0], 'blast');
-    c.counters.how = 2;
-    mark(c, 'open');
-    c.act({ signal: 'wall/blown' });
-    c.act(lines.blown);
-    return;
-  }
-  const p = RUN[n - 1], q = RUN[n], t = d / flat(p, q);
-  v.x[i] = p[0] + (q[0] - p[0]) * t;
-  v.z[i] = p[2] + (q[2] - p[2]) * t;
-  v.y[i] = g.world.groundHeight(v.x[i], v.z[i], p[1] + (q[1] - p[1]) * t + 0.8);
-  v.yaw[i] = Math.atan2(p[0] - q[0], p[2] - q[2]);
-  v.anim[i] = anim.run;
-  v.phase[i] = ((c.tick - c.counters.runner) / 19) % 1;
-  a.passive[i] = 1;
-}
-
 /** Wood that goes one bay after the other, from the middle. */
-function rundown(c: C, building: number, panels: [number, number][], from: string, delay: number, middle: number) {
+function rundown(c: C, building: number, panels: [number, number][], from: string, delay: number, middle: number, each = 0.3) {
   const t = since(c, from) - delay;
   if (t < 0 || t > 6) return;
-  const order = [...panels].sort((p, q) => Math.abs(p[1] - middle) - Math.abs(q[1] - middle)), k = Math.floor(t / 0.3);
+  const order = [...panels].sort((p, q) => Math.abs(p[1] - middle) - Math.abs(q[1] - middle)), k = Math.floor(t / each);
   for (let j = 0; j <= Math.min(k, order.length - 1); j++) if (mark(c, `${from}/${building}/${order[j][0]}`)) c.act({ collapse: building, panels: [order[j][0]] });
 }
 let palisade: { index: unknown; id: number; panels: [number, number][] } | undefined;
@@ -227,41 +185,19 @@ function theirWood(c: C) {
   const panels = setPanels(g.cityIndex, 'quad-grounds', 'wall').filter((p) => g.world.boxes[base + p].panel.surface === 'wood').map((p): [number, number] => [p, g.world.boxes[base + p].panel.center[2]]);
   return (palisade = { index: g.cityIndex, id, panels });
 }
-function opened(c: C) {
-  const { counters } = c, t = since(c, 'open');
-  if (t < 0 || t > 90) return;
-  if (counters.how === 1) {
-    if (t > 1.1 && mark(c, 'powder')) {
-      const x = Math.min(-280, counters['light/x'] ?? -297), z = counters['light/z'] ?? 36;
-      c.act({ signal: 'powder/blows' });
-      c.act({ blast: [x, -8, z], radius: 10, kind: 'dynamite', damage: 330 });
-      dust(c, Array.from({ length: 9 }, (_, i): Vec3 => [x - 4 + (i % 3) * 5, -8.6, z - 6 + Math.floor(i / 3) * 6]), 8);
-      c.act({ group: 'assault', pose: 'flee' });
-    }
-    if (t > 5 && mark(c, 'said/go')) c.act(lines.go);
-  } else {
-    const wood = theirWood(c);
-    if (wood) rundown(c, wood.id, wood.panels, 'open', 0.5, 42);
-    if (mark(c, 'blast')) {
-      c.act({ blast: 'gate', radius: 5, kind: 'dynamite', damage: 70 });
-      dust(c, Array.from({ length: 16 }, (_, i): Vec3 => [-323 + (i % 4) * 5, -7.4, 32 + Math.floor(i / 4) * 7.4]), 12);
-    }
-    if (t > 4 && mark(c, 'said/shapes')) c.act(lines.shapes);
-    // Dust first, men second.
-    if (t > 8 && mark(c, 'crush')) {
-      const n = Math.round((12 + 5 * (c.players.length - 1)) * (host(c).s.acts.retries ? 0.7 : 1));
-      for (let i = 0; i < n; i++) men(c, (['manAtArms', 'spearman', 'levy', 'knight', 'levy'] as const)[i % 5], [-298 + (i % 3) * 1.3, -8.4, 34 + Math.floor(i / 3) * 1.5], 'crush', 1, { fixed: true, contingent: 'household' });
-      c.act({ signal: 'crush/comes' });
-    }
-    if (t > 12 && c.alive('crush') <= 3 && mark(c, 'said/go')) c.act(lines.go);
-  }
-  // Those who only stood behind the towers have seen enough.
-  for (let k = 0; k < 4; k++) if (t > 3 + k * 1.4 && mark(c, 'mass/' + k)) c.act({ group: 'mass' + k, pose: 'flee' });
+/** Their wall stands until it goes. Fire pots burned the walk behind it in the first minute, and with it the only place from which two of the ladders can be reached. */
+function stands(c: C) {
+  const wood = theirWood(c), { world } = host(c), base = wood && world.panelBase(wood.id);
+  if (!wood || base === undefined) return;
+  for (const [p] of wood.panels) if (world.hp[base + p] > 0) world.hp[base + p] = world.boxes[base + p].panel.health;
 }
-export const decided = (c: C) => {
-  const t = since(c, 'open');
-  return t >= 0 && (c.counters.how === 1 ? t > 8 : t > 13 && (c.alive('crush') <= 3 || t > 60));
-};
+/** From the bay beside the gate outwards, once somebody has lit it. */
+export function palisadeGoes(c: C) {
+  const wood = since(c, 'open') < 8 ? theirWood(c) : undefined;
+  if (wood) rundown(c, wood.id, wood.panels, 'open', 0.1, 42, 0.13);
+}
+/** Both towers have had their say. What comes now is their last idea, and it has an act of its own. */
+export const decided = (c: C) => c.counters.last !== undefined;
 
 /** Whoever was told to run is gone once he is far enough from everybody. The engine does the running. */
 export function retreat(c: C) {
@@ -276,7 +212,8 @@ export function wall(c: C) {
   still(c);
   retreat(c);
   if (counters.stockade === undefined) burn(c, SIGNAL, 2.4);
-  if (!mine && counters.open === undefined && mark(c, 'late')) for (let k = 0; k < 4; k++) c.act({ group: 'mass' + k, pose: 'flee' });
+  if (!mine && c.id !== 'breach' && counters.open === undefined && mark(c, 'late')) for (let k = 0; k < 4; k++) c.act({ group: 'mass' + k, pose: 'flee' });
+  if (counters.open === undefined) stands(c);
   if (mine && counters.lamps === undefined) {
     if (c.elapsed > 13 && mark(c, 'said/soup')) c.act(lines.soup);
     if (c.elapsed > 18 && mark(c, 'said/basket')) c.act(lines.basket);
@@ -294,9 +231,8 @@ export function wall(c: C) {
   fires(c);
   towers(c);
   rockets(c);
-  runner(c);
-  opened(c);
-  if (!mine || counters.open !== undefined) {
+  palisadeGoes(c);
+  if (!mine) {
     if (mark(c, 'lad/over')) drop(c);
     return;
   }
@@ -309,8 +245,8 @@ export function wall(c: C) {
   const n = counters.waves ?? 0, last = n ? since(c, 'wave/' + (n - 1)) : 99, calm = since(c, 'seen'), breath = calm >= 0 && calm < 9;
   // First over the palisade, then at the house, until all four stand. Beside the towers only two.
   const order = counters.towers === undefined ? [2, 0, 3, 1].filter((_, j) => t > 19 + j * 7) : [3, 0];
-  ladders(c, counters.runner === undefined && !breath ? order : []);
-  if (counters.runner === undefined && t > 17 && !breath && last > 14 && c.alive('assault') <= most(c) - 4) wave(c);
+  ladders(c, !breath ? order : []);
+  if (t > 17 && !breath && last > 14 && c.alive('assault') <= most(c) - 4) wave(c);
   if (counters.towers === undefined && t > 78) {
     mark(c, 'towers');
     towerWays.forEach((way, k) => men(c, 'siegeTower', way[0], 'tower' + k, 1, { contingent: 'guild' }));
@@ -329,23 +265,15 @@ export function wall(c: C) {
   if (later(c, 'said/seen', 'seen', 2.6)) c.act(lines.seen);
   // Fire has decided the towers, or the towers have had their say. Then the last idea they have.
   const burnt = [0, 1].every((k) => counters['tower' + k + '/burns'] !== undefined), stuck = Math.min(since(c, 'tower0/here'), since(c, 'tower1/here'));
-  if (counters.runner === undefined && ((burnt && since(c, 'seen') > 9 && [0, 1].every((k) => since(c, 'tower' + k + '/burns') > 6)) || stuck > 55 || since(c, 'towers') > 150)) {
-    mark(c, 'runner');
-    men(c, 'penitent', 'light', 'light', 1, { fixed: true, contingent: 'guild' });
-    c.act({ signal: 'light/runs' });
-    c.act({ checkpoint: true });
-    c.act(lines.light);
-  }
+  if ((burnt && since(c, 'seen') > 9 && [0, 1].every((k) => since(c, 'tower' + k + '/burns') > 6)) || stuck > 55 || since(c, 'towers') > 150) mark(c, 'last');
 }
 /** Where act 1 is to be looked for just now. */
 export function atWall(c: C): Vec3 {
-  const { counters } = c, i = slots(c, 'light')[0], v = host(c).s.army.view;
+  const { counters } = c;
   if (counters.lamps === undefined) return areas.basket.center;
-  if (counters.open === undefined && counters.runner !== undefined && i !== undefined) return [v.x[i], v.y[i], v.z[i]];
-  if (counters.open === undefined && counters.towers !== undefined && counters['rack/ready'] !== undefined && !c.used('rack') && counters.seen === undefined) return areas.rack.center;
+  if (counters.towers !== undefined && counters['rack/ready'] !== undefined && !c.used('rack') && counters.seen === undefined) return areas.rack.center;
   const call = calls(c);
-  if (counters.open === undefined && call) return call;
-  return counters.open === undefined ? areas.yard.center : areas.gate.center;
+  return call ?? areas.yard.center;
 }
 
 // --- The Quad ------------------------------------------------------------------------------------------------------

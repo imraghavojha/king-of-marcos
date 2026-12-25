@@ -72,8 +72,7 @@ test('a ladder that is shoved over takes down who is on it, and nobody raises it
 test('when the wall is decided nobody is left hanging on a ladder', () => {
   const g = start();
   siege(g, 30);
-  g.s.counters.how = 2;
-  g.s.counters.open = g.s.time;
+  g.s.counters.last = g.s.time;
   run(g, 0.3, WALL);
   assert.deepEqual(Object.keys(g.s.counters).filter((k) => /^up\//.test(k)), []);
   assert.ok(g.s.props.filter((p) => /^ladder\d$/.test(p.id)).every((p) => !p.active));
@@ -92,8 +91,9 @@ test('bullets do nothing to a tower, the rockets burn both', () => {
   assert.ok(bridge > 0 && g.s.props.find((p) => p.id === 'rack')!.active);
   assert.equal(heard(run(g, 0.4, [areas.rack.center[0], 0, areas.rack.center[2]], Button.use), 'rack/lit'), 1);
   const events = run(g, 16, WALL);
-  for (const k of [0, 1]) assert.ok(heard(events, `tower${k}/burns`) && heard(events, `tower${k}/falls`), 'tower ' + k);
-  assert.ok(heard(events, 'light/runs'), 'then the man with the light');
+  for (const k of [0, 1]) assert.ok(heard(events, `tower${k}/burns`), 'tower ' + k);
+  assert.ok(heard(events, 'tower1/falls') && !heard(events, 'tower0/falls'), 'the first one is still needed');
+  assert.ok(heard(events, 'light/runs') || act(g) === 'breach', 'then the man with the light');
 });
 test('what bursts on a rolling tower stops it for a moment, and it burns only when one sees into it', () => {
   const g = start();
@@ -117,23 +117,8 @@ test('towers that nobody burns arrive, and the siege goes on without the players
   const g = start();
   towers(g);
   const events = run(g, 140, WALL);
-  assert.ok(heard(events, 'tower0/bridge') && heard(events, 'light/runs'));
+  assert.ok(heard(events, 'tower0/bridge') && act(g) === 'breach');
 });
-for (const hit of [true, false])
-  test(hit ? 'four hits stop the light carrier, and it is their powder that goes' : 'if he gets through, the wall goes, and dust comes before men', () => {
-    const g = start();
-    g.s.counters.lamps = g.s.time - 79 * 30;
-    g.s.counters.towers = g.s.time - 151 * 30;
-    run(g, 1, WALL);
-    const [i] = men(g, 'light'), events: SimEvent[] = [];
-    assert.ok(i >= 0);
-    if (hit) for (let k = 0; k < 4; k++) { assert.ok(g.s.army.hp[i] > 0); g.s.army.hp[i] -= 20; events.push(...run(g, 0.1, WALL)); }
-    events.push(...run(g, 26, WALL));
-    assert.equal(heard(events, 'light/falls'), hit ? 1 : 0);
-    assert.equal(heard(events, 'powder/blows'), hit ? 1 : 0);
-    assert.equal(heard(events, 'wall/blown'), hit ? 0 : 1);
-    assert.equal(heard(events, 'crush/comes'), hit ? 0 : 1);
-  });
 
 test('the stockade opens by hand, and by anything that breaks two bays', () => {
   const hand = start('quad');

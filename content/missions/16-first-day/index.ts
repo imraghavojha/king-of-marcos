@@ -4,6 +4,7 @@ import { ranks } from './ranks.ts';
 import { areas, aisles, EAST, files, ladders, mass, start, starts, structures, WEST } from './places.ts';
 import { atQuad, atWall, decided, hour, keepers, openQuad, quad, wall } from './night.ts';
 import { fray } from './fray.ts';
+import { atBreach, big, breach, course, ruins } from './breach.ts';
 import { friends } from './friends.ts';
 import { hill } from './hill.ts';
 import { king, morning, release, wayUp } from './king.ts';
@@ -39,7 +40,7 @@ const CAPTAINS = {
 export type FirstDay = Mission & { homecoming: Campaign };
 export function firstDay(state: Campaign = {}): FirstDay {
   const freed = state.freed, fighting = (Object.keys(CAPTAINS) as Captain[]).filter((house) => (state.captains?.[house] ?? 'fighting') === 'fighting');
-  const siege = alive('siege', wall, quad, (c) => friends(c, freed), (c) => { if (c.id === 'wall' && c.counters.lamps !== undefined) fray(c, freed); }, life);
+  const siege = alive('siege', wall, quad, (c) => friends(c, freed), (c) => { if ((c.id === 'wall' && c.counters.lamps !== undefined) || c.big === 'hold') fray(c, freed); if (c.id === 'breach') breach(c, freed); else if (c.id === 'quad') ruins(c); }, life);
   return {
     id: '16-first-day',
     // Whatever the host on the hill hears, it stays as it is.
@@ -53,6 +54,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
     yaw: EAST,
     areas,
     structures,
+    course,
     ladders,
     weapons: ['battleRifle', 'pumpShotgun', 'poleaxe'],
     objectives: [],
@@ -98,8 +100,23 @@ export function firstDay(state: Campaign = {}): FirstDay {
         done: decided,
       },
       {
+        // One way, three minutes. Nobody can walk round it: `quad` only begins behind it.
+        id: 'breach',
+        goal: 'Up on the wall',
+        region: ['west', 'field'],
+        enter: 'done',
+        beacon: atBreach,
+        quiet: true,
+        arrive: [{ setProp: 'rack', active: false }, { reward: 'ammo', at: [-321.8, -6.4, 43.6] }, { reward: 'heal', at: [-322.6, -6.4, 42.6] }],
+        beats: [siege],
+        big,
+        settle: [cue('wall/blown')],
+        done: (c) => c.big === 'over',
+      },
+      {
         id: 'quad',
         goal: 'Their signal fire',
+        enter: 'done',
         // Not our own camp: nobody may be put there any more.
         region: ['low', 'north', 'south', 'field'],
         beacon: atQuad,
@@ -147,7 +164,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
         quiet: true,
         breath: 30,
         arrive: [{ setProp: 'bar', active: false }, { reward: 'heal', at: 'behind' }, { reward: 'ammo', at: 'behind' }],
-        beats: [alive('host', hill, quad, life)],
+        beats: [alive('host', hill, quad, ruins, life)],
         nudge: () => [lines.quiet],
         settle: [cue('sky/opens')],
         done: (c) => c.inside('westDoor') || c.inside('southDoors') || c.inside('eastPorch') || c.inside('main'),

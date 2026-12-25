@@ -14,7 +14,7 @@ const AT_ONCE = 2,
   /** So many may come up to one player. Two of them strike, the others are what one sees over their shoulders. */
   COME = 4,
   /** Seconds after a wound in which nobody begins a blow at him. Alone there is nobody who could take one off you. */
-  AFTER = [1.2, 0.8],
+  AFTER = [1.2, 0.8], ON_THE_HEAP = [2.6, 1.8],
   /** A friend at arm's length, and from how far off he is worth a fight. */
   ARM = 1.5, WORTH = 9,
   /** Out here nobody sees them any more. */
@@ -27,7 +27,7 @@ export const breath = (c: C) => { const t = since(c, 'seen'); return t > 0.5 && 
 export function fray(c: C, freed: Campaign['freed']) {
   const g = host(c), a = g.s.army, v = a.view, { counters } = c, lone = c.players.length === 1;
   const men: number[] = [];
-  for (const name of ['assault', 'crush']) {
+  for (const name of ['assault', 'holders', 'press']) {
     const group = a.groups.indexOf(name);
     if (group > 0) for (let i = 0; i < v.count; i++) if (a.group[i] === group && a.hp[i] > 0 && !v.pose[i] && !a.panic[i] && !climbing(c, v.id[i])) men.push(i);
   }
@@ -37,7 +37,7 @@ export function fray(c: C, freed: Campaign['freed']) {
   for (const p of c.players) {
     const key = 'fray/hp/' + p.id, was = counters[key] ?? p.health, guard = guardOf(g, p);
     counters[key] = p.health;
-    if (p.health < was - 2) guard.strike = Math.max(guard.strike, (guard.shot = Math.max(guard.shot, c.tick + AFTER[lone ? 0 : 1] * 30)));
+    if (p.health < was - 2) guard.strike = Math.max(guard.strike, (guard.shot = Math.max(guard.shot, c.tick + (c.big === 'hold' ? ON_THE_HEAP : AFTER)[lone ? 0 : 1] * 30)));
     if (!(p.health > 0)) continue;
     men.filter((i) => counters['drag/' + v.id[i]] === undefined).map((i) => [i, flat(v.x[i], v.z[i], p.position[0], p.position[2]) + Math.abs(v.y[i] - p.position[1]) * 2 - (a.wind[i] ? 50 : 0)])
       .sort((m, n) => m[1] - n[1] || m[0] - n[0]).slice(0, COME).forEach(([i]) => { may.add(i); counters['fray/' + v.id[i]] = c.tick; });
