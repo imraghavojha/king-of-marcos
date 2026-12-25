@@ -6,6 +6,18 @@ import { PARKED } from '../siege/roof.ts';
 import { counts, life } from './13-life.ts';
 
 const ROLES = ['roommate', 'student', 'owner', 'neighbour', 'student', 'mechanic', 'roommate', 'prisoner', 'student'];
+/** Lamps that hang, and their candela. First the way to the bus in its order, then what lies beside it. */
+const WAY: [Vec3, number][] = [
+  [[-533, 11.8, 20], 1500], [[-545.4, 11.4, 8.7], 1900], [[-553.9, 11.6, -1.2], 2300], [[-568, 11.6, -1], 2800], [[-571.5, 13, -11], 3300], [[-583, 16.2, -23], 3900],
+  [[-552.5, 11.8, 14], 900], [[-545.4, 15.9, 8.7], 900], [[-487.4, 7.4, -12.4], 800], [[-534.7, 7.3, -17.4], 800], [[-518.5, 7.6, 10], 900], [[-509, 7.2, -48], 1000],
+  [[-512.5, 16.8, 12], 1300], [[-524.9, 16.4, -1.9], 1300], [[-549, 16.4, -26], 1700],
+];
+/** Oil lamps on the ground: up the steps from the Mall, inside at the doors, below at the stair, and round Jackson from Matthews Street. */
+const SET_DOWN: [Vec3, number][] = [
+  [[-477.5, 6.47, 45], 420], [[-487.5, 6.76, 35], 520], [[-505, 7.23, 36], 650],
+  [[-533.4, 9.56, 19.2], 520], [[-548.6, 9.56, 6], 560], [[-568, 9.56, -1], 700], [[-583, 13.88, -23], 900],
+  [[-541, 7.34, 4.7], 700], [[-509.6, 5.12, -47], 420], [[-520, 8.85, -66], 620], [[-535, 13.29, -60.5], 800], [[-549.6, 14.27, -24.4], 520],
+];
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 /** How far along its way a group is, read from where its first person stands. */
 function progress(way: readonly Vec3[], at: Vec3) {
@@ -54,9 +66,10 @@ export const busLoop: Score = (f) => {
 
   // ---- What shows the way: a lit thing behind every dark one
   f.light('porchFire', f.at('porch', 0, 0.9), 1500 + Math.sin(f.t * 9) * 260, 11, 0xff9440);
-  // Stair, desk, store, food court, booths, landing, back door: one lamp at each decision, the next always in sight of the last.
-  for (const [i, at] of ([[-545.4, 11.4, 8.7], [-545.4, 15.9, 8.7], [-553.9, 11.6, -1.2], [-533, 11.8, 20], [-552.5, 11.8, 14], [-487.4, 7.4, -12.4], [-534.7, 7.3, -17.4], [-509, 7.2, -48], [-518.5, 7.6, 10], [-549, 16.4, -26], [-524.9, 16.4, -1.9], [-512.5, 16.8, 12]] as Vec3[]).entries()) f.light('way' + i, at, i === 11 ? 2600 : 1900, 11, i % 3 === 2 ? 0xfff0d2 : 0xffc98a);
-  for (const [i, at] of ([[-548.6, 9.56, 6], [-533.4, 9.56, 19.2], [-509.6, 5.12, -47], [-549.6, 14.27, -24.4]] as Vec3[]).entries()) f.lamp('floor' + i, f.at(at, 0, 0.05), true, 520);
+  // One lamp at each decision, the next always in sight of the last, and brighter: over the Mall's steps, the porch, the desk, the
+  // west doors, up to the loop. What lies beside that way (the shop, the food court, the booths, upstairs) is lit, but dimmer.
+  for (const [i, [at, cd]] of WAY.entries()) f.light('way' + i, at, cd, 11, i % 3 === 2 ? 0xfff0d2 : 0xffc98a);
+  for (const [i, [at, cd]] of SET_DOWN.entries()) f.lamp('floor' + i, f.at(at, 0, 0.05), true, cd);
   for (const [i, at] of ([[-616.1, 15.8, -26.4], [-616.1, 19.4, -26.4], [-616.1, 23, -26.4], [-640.9, 15.8, -54], [-640.9, 19.4, -54], [-640.9, 23, -54]] as Vec3[]).entries()) f.light('garage' + i, at, 1900, 9, 0xdfe6ea);
   f.lamp('deskWick', f.at('desk', 0.45, 1.08), true, 700);
   if (!gone) {
