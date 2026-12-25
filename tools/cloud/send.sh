@@ -33,6 +33,8 @@ fetch() {
 # A copy of the list of files, so that nobody's own is touched. Tracked files as they lie here, and new ones that are code.
 list=$(git rev-parse --git-path index) mine=$(mktemp -t kom-send); trap 'rm -f "$mine"' EXIT
 cp "$list" "$mine"; export GIT_INDEX_FILE=$mine
+# The ignore list was once cut short by accident. Then nothing leaves this Mac.
+for d in refs/x dist/x assets/built/x; do git check-ignore -q --no-index "$d" || { echo "Stopped: .gitignore does not cover $d any more." >&2; exit 2; }; done
 read -r -a only <<< "${SEND_FILES:-src content tests tools server}"
 [ -z "${SEND_FILES:-}" ] || git read-tree HEAD
 have=(); for f in "${only[@]}"; do [ ! -e "$f" ] || have+=("$f"); done
