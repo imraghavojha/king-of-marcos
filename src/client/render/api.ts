@@ -69,6 +69,8 @@ class RenderApi {
   flames = false;
   /** Somebody besides the flames needs exactDistance() in this picture. */
   sharp = false;
+  /** The cloud shapes of the sky (noise.ts), for dust that is marched through. Repeats every 1. There once `render` has started. */
+  shapes: THREE.Data3DTexture | null = null;
   /** Far smoke from fires out of sight. Set by the mission's entry in grade.ts; call it to change them. */
   smoke: Column[] = []; smokeVersion = 0;
   setSmoke(columns: Column[]): void { this.smoke = columns; this.smokeVersion++; }

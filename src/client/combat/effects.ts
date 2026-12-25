@@ -212,15 +212,14 @@ export class Effects {
       puff.drag=4.6;puff.gravity=-.4;
       if(confined){puff.life*=1.5;puff.wind=.027;puff.drag=5;puff.gravity=-.12;puff.growth*=1.2;}
     }
-    // One thin thread stays where the muzzle was and drifts off, if he stands still. It is drawn a second time with a little light of its
-    // own, which is only seen where it is dark behind it.
+    // One thin thread stays where the muzzle was and drifts off, if he stands still.
     // One at a time: twelve shots of a pistol made a torn feather of it.
     if (!quick&&this.clock-this.thread>.45&&(!carry||Math.hypot(carry[0],carry[2])<STILL)) {
       const seconds=.7+r.next()*.4;this.thread=this.clock;
       for(let i=0;i<3;i++) {
         // Three soft lengths over each other, drawn out upwards. Their tiles are empty at the ends, so they begin a little below the muzzle.
         const wisp=fx.emit(TILE.smoke,pos,0xb9b7b1,.05+i*.015,seconds*(.75+i*.13),.17,i===1?.05:0);
-        wisp.along.set(r.signed()*.2,1,r.signed()*.2).normalize();wisp.long=.2+i*.07+feel.flash*.05;wisp.pos.y+=i*.06-wisp.long*.3;
+        wisp.bare=true;wisp.along.set(r.signed()*.2,1,r.signed()*.2).normalize();wisp.long=.2+i*.07+feel.flash*.05;wisp.pos.y+=i*.06-wisp.long*.3;
         wisp.growth=.12+feel.flash*.08;wisp.vel.copy(dir).multiplyScalar(.35);wisp.vel.y+=.16+i*.05;wisp.drag=2;wisp.gravity=-.12;wisp.wind=.3;
       }
     }

@@ -385,6 +385,7 @@ export function create(): ClientModule {
     p.focus.near.value = render.lens ? 1 : 0; p.focus.spread.value = render.lens?.spread ?? 1;
     if (render.lens) { p.focus.distance.value = render.lens.distance; p.focus.range.value = render.lens.range; p.focus.amount.value = 1; }
     if (parading) { p.focus.amount.value = Math.max(p.focus.amount.value as number, 0.02); p.blur.amount = Math.max(p.blur.amount, 0.03); }
+    p.swift.value = render.sharp ? 0.17 : 0;
     p.draw(s, step);
     custom('afterTonemap', null, step);
     if (parading) { parade.leave(); if (!parade.waiting) { shadows.changed(); cover.changed(); shadows.always = false; lantern?.remove(); lantern = null; if (parade.active) { render.snap = true; p.reset(); } } }
@@ -421,7 +422,7 @@ export function create(): ClientModule {
       for (const name of params.get('plain')?.split(',') ?? []) PLAIN.add(name);
       render.lights.most = quality.maxLights; render.decals.capacity = quality.decals;
       mark('start');
-      const shapes = await createNoises(gpu);
+      const shapes = render.shapes = await createNoises(gpu);
       mark('noise');
       shadows = new Shadows(gpu, scene, quality); cover = new Cover(gpu, scene, quality); bodies = new Bodies(quality.aoSlices > 1); lamps = new LampShadows(gpu, scene, quality);
       render.sun = shadows; render.lampShadow = lamps; useCover(cover);
