@@ -1,6 +1,6 @@
 # The lab on cloud/next: missions 05, 07, 08, 10
 
-next, 4 of 4 missions, WHAT LOOKS BAD: mission 7 on 8b7418c6 can be finished, but in `horse` whoever steps off the glass boat at 472,-39,165 does not get back on it (7 of 23 games, 60 to 170 s, trial 32 s at most), and at the drum (475,-44,100) most are held 10 to 27 s. Missions 5, 8, 10: nothing new that stops anybody. Lab, finished: 05: 6/8 on 53d2176c (still playing), 05: 23/25 on ea800de7, 07: 23/25 on 8b7418c6, 07: 22/25 on ea800de7, 08: 23/25 on 53d2176c, 08: 23/25 on ea800de7, 10: 23/25 on 53d2176c, 10: 23/25 on ea800de7
+next, 4 of 4 missions, WHAT LOOKS BAD: mission 7 on 8b7418c6 can be finished, but in `horse` whoever steps off the glass boat at 472,-39,165 does not get back on it (7 of 23 games, 60 to 170 s, trial 32 s at most), and at the drum (475,-44,100) most are held 10 to 27 s. Missions 5, 8, 10: nothing new that stops anybody. Lab, finished: 05: 14/16 on 53d2176c (stopped for the time, not all games played), 05: 23/25 on ea800de7, 07: 23/25 on 8b7418c6, 07: 22/25 on ea800de7, 08: 23/25 on 53d2176c, 08: 23/25 on ea800de7, 10: 23/25 on 53d2176c, 10: 23/25 on ea800de7
 
 `npm run lab -- <mission> --seeds 2`, all games, four at a time, up to 25 minutes to finish. Finished: without the moment games. A standstill: he wants to go and stays within 1.2 m for 10 s. A fall: more than 4 m. Both are logged by a watcher beside the lab, which changes nothing.
 Trial is 2e34ca2f with the pack of its own inputs.json. Between the two differ the code, the pack (next has the new ground) and the lab's player, who is newer on next.
@@ -15,10 +15,10 @@ Commits: 05, 07, 08 and 10 were first played on ea800de7, so WITHOUT the wall re
 - **Mission 7, `drum`, 475, -44, 100.** Now most games are held there, on ea800de7 four, on trial three. In control 1 the bus stops beside the drum, he gets out between it and 16 men, and it takes him 30 s to the drum. The act is not longer for it: median 49 s, trial 50 s.
 - **Mission 7 as a whole is not slower:** median over the 16 games played on all three builds 980 s, ea800de7 1051 s, trial 1013 s.
 - **Mission 8, `death`:** 4 of 14 moment games miss a part of the big moment, on trial the same four too.
-- **Pair 1 in mission 7** was first cut off at 300 s of computing, because this machine played too much at once. Played again with more room it finishes on 8b7418c6 after 917 s. On trial it was cut off the same way, and played again: finishes after 797 s.
+- **The pair in mission 7** (two players) needs far more computing than one player. On 8b7418c6 both its games were first cut off at 300 s of computing while this machine played a lot at once. Played again with more room both finish, seed 1 after 917 s, seed 2 after 755 s. On trial both were cut off the same way; seed 1 played again finishes after 797 s, seed 2 was not played again. Whether the pair has become heavier cannot be said from this, because the load was not the same.
 - **What this does not show:** how hard it is. The players who bring a mission to its end cannot be hurt and never run out of ammunition, so a deadly fall and the effect of the wall repair on hits and downs cannot be seen here. Falls are listed with their depth for that reason. In a hang or a stand only somebody who wants to move counts.
 
-## Mission 05 on 53d2176c: 6 of 8 finished (still playing)
+## Mission 05 on 53d2176c: 14 of 16 finished (stopped for the time, not all games played)
 
 Not finished:
 
@@ -35,8 +35,8 @@ Falls: 3 places
 
 | act | lands at | who (seed) | how deep | on trial |
 |---|---|---|---|---|
-| `call` | 597, -37, -176 | backtracker 1, control 1, jumper 1, runner 1, sitter 1, wanderer 1 | 6x, 6 to 6 m | there too: pacifist 2, trespasser 2, wanderer 1 |
-| `hall` | 857, -38, -538 | backtracker 1, control 1, jumper 1 | 3x, 6 to 8 m | there too: pacifist 2, wanderer 1 |
+| `call` | 597, -37, -176 | backtracker 1, control 1, driver 1, jumper 1+2, pacifist 1, pair 1, runner 1, sitter 1, speedrunner 1, trespasser 1, vandal 1, wanderer 1+2 | 15x, 6 to 6 m | there too: pacifist 2, trespasser 2, wanderer 1 |
+| `hall` | 857, -38, -538 | backtracker 1, control 1, jumper 1+2, sitter 2, trespasser 1, vandal 2 | 7x, 6 to 8 m | there too: pacifist 2, wanderer 1 |
 | `hall` | 860, -40, -533 | wanderer 1 | 1x, 6 to 6 m | not there, 1 of these 1 games played |
 
 Moment games without a miss: 7 of 7.
