@@ -1,0 +1,33 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+12.5 min in 264 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **07-high-water** | **all** | **134** | 165 | 179 | 249 | 0 | 1, 13 min |
+| 07 | soldiers jumps | 63 | 83 | 0 | 0 | | |
+| 07 | soldiers in a wall, house or prop | 26 | 29 | 1 | 1 | | |
+| 07 | soldiers above the floor | 15 | 20 | 2 | 2 | | |
+| 07 | soldiers appears in sight | 12 | 12 | 0 | 0 | | |
+| 07 | soldiers in another body | 7 | 7 | 103 | 103 | | |
+| 07 | people of the stage above the floor | 3 | 4 | 0 | 0 | | |
+| 07 | horses in a wall, house or prop | 3 | 3 | 0 | 0 | | |
+| 07 | people of the stage jumps | 2 | 3 | 0 | 0 | | |
+| 07 | horses jumps | 1 | 2 | 0 | 0 | | |
+| 07 | players jumps | 1 | 1 | 0 | 0 | | |
+| 07 | cars in a wall, house or prop | 1 | 1 | 0 | 0 | | |
+| 07 | soldiers turns at once | 0 | 0 | 68 | 137 | | |
+| 07 | soldiers in the floor | 0 | 0 | 3 | 3 | | |
+| 07 | horses turns at once | 0 | 0 | 0 | 1 | | |
+| 07 | horses in another body | 0 | 0 | 1 | 1 | | |
+| 07 | people of the stage in another body | 0 | 0 | 1 | 1 | | |
+
+### 07-high-water
+1. **bed/manAtArms** jumps, act water: 35 cases, 35 severe, 33 of them in sight, in 1 of 1 games. 1.25 m for 0.0 s, 7.4 m from a player at 4:53 (step 8797), alone, seed 1. At 474.0 -43.0 103.0; 466.9 -42.2 86.1; 467.1 -41.5 107.6; 473.5 -44.1 118.4.
+2. **bed/manAtArms** in another body, act water: 37 cases, 0 severe, 0 of them in sight, in 1 of 1 games. In man bed/manAtArms, 0.37 m for 10.6 s, 8.9 m from a player at 4:54 (step 8823), alone, seed 1. At 468.6 -43.9 81.7; 471.1 -43.7 98.5; 470.7 -43.5 89.5; 479.0 -43.7 102.4.
+3. **lake/levy** above the floor, act tide: 4 cases, 4 severe, 3 of them in sight, in 1 of 1 games. 0.45 m above it for 12.4 s, 31 m from a player at 5:33 (step 10011), alone, seed 1. At 452.0 -41.0 158.0; 462.0 -41.0 176.0; 458.0 -41.0 184.0; 466.0 -41.0 196.0.
+4. **bed/levy** in another body, act water: 17 cases, 0 severe, 0 of them in sight, in 1 of 1 games. In man bed/manAtArms, 0.35 m for 9.1 s, 9.9 m from a player at 4:55 (step 8862), alone, seed 1. At 469.8 -43.6 102.5; 466.0 -43.4 114.8; 475.1 -43.9 113.7; 458.3 -43.1 132.2.
+5. **bed/manAtArms** in another body, act water: 15 cases, 0 severe, 0 of them in sight, in 1 of 1 games. In man bed/levy, 0.31 m for 6.3 s, 12.3 m from a player at 4:55 (step 8859), alone, seed 1. At 472.6 -43.7 96.7; 466.9 -43.2 110.6; 478.5 -43.9 102.8; 466.3 -42.9 128.4.
+6. **pontoon/crossbowman** above the floor, act drift: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. 5.32 m above it for 94.5 s, 2.4 m from a player at 10:01 (step 18043), alone, seed 1. At 344.0 -39.2 214.8; 372.2 -39.2 212.0. Moved by `content/missions/07-high-water/lake.ts:120 < content/missions/07-high-water/drift.ts:174 < content/missions/07-high-water/drift.ts:160`
+7. **pontoon/hookman** above the floor, act drift: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. 5.32 m above it for 94.9 s, 1.5 m from a player at 10:01 (step 18045), alone, seed 1. At 343.7 -39.2 215.1; 399.9 -39.2 210.7. Moved by `content/missions/07-high-water/lake.ts:120 < content/missions/07-high-water/drift.ts:174 < content/missions/07-high-water/drift.ts:160`
+8. **bed/levy** jumps, act water: 10 cases, 10 severe, 9 of them in sight, in 1 of 1 games. 1.97 m for 0.0 s, 10.5 m from a player at 4:56 (step 8883), alone, seed 1. At 474.1 -44.1 101.5; 467.4 -41.8 115.4; 459.1 -42.8 134.3; 447.8 -42.8 139.8.
+9. **bed/spearman** in another body, act water: 11 cases, 0 severe, 0 of them in sight, in 1 of 1 games. In man bed/manAtArms, 0.36 m for 11.0 s, 12.3 m from a player at 4:56 (step 8884), alone, seed 1. At 466.2 -43.9 73.7; 470.0 -43.5 82.5; 479.5 -43.5 101.8; 467.2 -43.2 108.7.
+10. **lake/spearman** above the floor, act drift: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. 6.61 m above it for 22.9 s, 6.6 m from a player at 11:03 (step 19890), alone, seed 1. At 445.8 -37.9 197.0; 346.2 -37.9 210.5. Moved by `content/missions/07-high-water/lake.ts:120 < content/missions/07-high-water/lake.ts:150 < content/missions/07-high-water/lake.ts:442`
