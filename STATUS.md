@@ -22,7 +22,8 @@ These are the last numbers, with all three acts in. The tables under Take over w
 All 12 games finish, as before: 10:14 to 12:45 alone (10:02 to 12:42 before), 8:25 to 10:11 with four (8:44 to 9:13).
 **Not reached:**
 - **Downs.** 0 in eight games alone and 1 in four games with four. Wanted are 1 to 2.5 and 2 to 4.5 in ten minutes. The three acts hurt now, but nobody goes down in them. The bots shoot well; whether people do go down has to be seen before anybody makes it harder.
-- **Near**, 60 % in all three alone, and the attacks in `out`, and in `board` with four.
+- **Near**, 60 %: alone in none of the three (46, 53 and 53 %), with four not in `board` (37 %). In `board` the fall counts too, and in it nobody is meant to fight.
+- **Attacks**, 8 to 20 %: only `dark` alone gets there. `dark` with four has 7.0 %, `board` 6.2 and 0.9 %, `out` 3.8 and 2.4 %.
 
 **What only people can judge:** whether one hears where the chain, the shield and the prayer are (the sounds do not exist yet, and without them the dark is unfair); whether the 1.4 s of silence frighten or only confuse; whether anybody thinks of shutting the door on the dog, or of the bread; whether one stays and fights on the court before the bridge or simply runs; whether the hold makes the fall smaller or bigger.
 
