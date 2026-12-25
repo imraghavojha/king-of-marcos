@@ -1,8 +1,8 @@
 state: handoff
-step: the three things left in mission 11 are done, one try each. Two commits to take over, one order for tester-q. Handover: docs/handoff/missions-11-12.md
+step: the three things left in mission 11 are done, one try each. Two commits to take over, one order for tester-q. The step `falls` of the garage is not begun. Handover: docs/handoff/missions-11-12.md
 ## Take over
 On top of cloud/next 848d9849; both merge into d7da451e without a conflict.
-1. 67211d2a "Mission 11: nothing stands still on the way home". Files: `content/missions/11-last-mile/` ahead, alone, crew, guest, index, riders, NOTES.md; `tests/missions/last-mile.test.ts`; `tools/lab/zz-quiet.ts, zz-spot.ts`.
+1. FOR THE NOON TRIAL OF FRIDAY, goes in by itself: 67211d2a "Mission 11: nothing stands still on the way home". Files: `content/missions/11-last-mile/` ahead, alone, crew, guest, index, riders, NOTES.md; `tests/missions/last-mile.test.ts`; `tools/lab/zz-quiet.ts, zz-spot.ts`.
    What was missing at those three seconds, and what mends it: (a) on a climbing street nobody was ever put ahead or behind: the ground 124 m away was looked for at the height of the car. That was a third of the way home. (b) The mark led back to the street through garden walls: seed 1 drove against one for 30 s. (c) The mark sent the driver on to the wall while she ran after his car; now it stays on her. (d) Riders came only after a car that drives. Whoever stands for 8 s with nobody near gets one from behind (two with friends), three times at most. (e) With four the six spare cars ran out and they walked 230 m; with three or four players it is twelve now.
    Riders alone: three turns 50 s apart (were two, 70 s apart). With three or four a turn every 21 s (was 16 s), because on the slopes all of them arrive now.
    Proof, my last try of each seed (with four it is the fourth version: the earlier ones were too hard or left them on foot), `run`, alone, seeds 1 to 6: 159 / 157 / 155 / 147 / 157 / 189 s, one down in each, longest quiet 18 / 15 / 12 / under 12 / 19 / 17 s. With four, seeds 1 to 4: 192 / 225 / 197 / 190 s, downs 6 / 4 / 3 / 3, longest quiet 12 s. So seed 4 alone is 3 s under the 150. last-mile 40/40, types clean. Each of the five new tests fails without its repair.
@@ -12,7 +12,7 @@ On top of cloud/next 848d9849; both merge into d7da451e without a conflict.
 `wagons` was not touched, and not played again. Not measured: downs in ten minutes over a whole game.
 ## For the testers
 For tester-q, in place of all older orders for 11: commit 8df23302 on cloud/missions-11-12.
-Whole games of 11-last-mile, limit 1500 s, as in answers/mission-11.md: alone seeds 1 to 6, four players seeds 1 to 4. Per act: seconds, downs, longest quiet and when; who was put at the goal where; minutes of the whole game.
+Whole games of 11-last-mile, limit 1500 s, as in answers/mission-11.md: alone seeds 1 to 6, four players seeds 1 to 4 and 7 (seed 7 had 33 s of nothing in `run` at 6:56 on 848d9849). Per act: seconds, downs, longest quiet and when; who was put at the goal where; minutes of the whole game.
 Bar: all finish, nobody is put at the goal; no quiet above 20 s; `run` 150 to 280 s in 5 of 6 alone and 3 of 4 with four; downs in ten minutes alone 1 to 2.5, with four 2 to 4.5 (report only); `wagons` report only. The whole game will probably be under 10 minutes alone: report it, the lead decides.
 If a quiet stretch fails: `node --experimental-strip-types --no-warnings tools/lab/zz-quiet.ts <crew> <seed>` prints what was round them there.
 ## Pictures, please
