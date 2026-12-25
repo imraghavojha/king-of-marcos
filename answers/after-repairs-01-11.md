@@ -1,0 +1,21 @@
+FAILS so far: mission 1 downs, alone 0.0 (bar 1 to 2.5) and with four 1.1 (bar 2 to 4.5). Parts 2, 3 and 4 are still running.
+
+# after-repairs-01-11
+
+Commit 848d9849a. Packs: core cloud-inputs-1224-2228; meshes, arba, audio 1224-2101; models 1224-2211; army, vehicles 1224-0802; blender 1223-1917. index.json 95284147. 4 processors, one count at a time.
+
+| part | what | bar | found | holds |
+|---|---|---|---|---|
+| 1 | mission 1 alone, seeds 1-8, finished | all | 8 of 8 (7:39 to 9:49 minutes) | yes |
+| 1 | mission 1 alone, downs in ten minutes | 1 to 2.5 | 0.00 (0 downs) | NO |
+| 1 | mission 1 alone, put at the goal | nobody (seed 6 twice known) | 0, also seed 6 | yes |
+| 1 | mission 1 four, seeds 1-4, finished | all | 4 of 4 (6:00 to 9:35) | yes |
+| 1 | mission 1 four, downs in ten minutes | 2 to 4.5 | 1.1 (14 downs: armed 7, drive 7) | NO |
+| 1 | mission 1 four, put at the goal | nobody | 0 | yes |
+
+Restarts: 0 in all 12 games. With four, 14 downs are too few to fix the value closely, but it is about half the lower bar.
+
+## Seconds to look at
+- 1, home, seed 2, 1:43 (alone): 38 s with no enemy near, no wound and nothing new
+- 1, run, seed 4, 1:38 (alone): 29 s of the same
+- 1, home, seed 3, 1:55 (four): 42 s of the same
