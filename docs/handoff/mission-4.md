@@ -13,11 +13,12 @@ Shared: life.ts, idle.ts, crowd.ts `odds()`, idle-04.test.ts, stage/missions/04.
 - **Taken back: 4514e7a3, harder with friends.** The lead decides in one place for all missions how many attack at once. Nothing from us for the balance with four until then. It is only kept in the history.
 - Tests: gladiator 17/17 and life-04 44/44, road-04 37/37 and idle-04 3/3 on 1c23a4a4. Types clean.
 - **Strangers find the way** (step 2 in STATUS.md): `guides` in stage/missions/04-road.ts puts torches and people who point at every corner of Out and at the bank; the road ends when all are up and somebody who has been there is within 45 m; the jumper's corner of the cell belongs to the cell.
-- The big moment (moment.ts) is untouched since the lab said yes on seeds 1 to 4.
+- **The lead's five repairs of midnight** (STATUS.md, steps 3 to 7: c29d6c6a, f2da2632, 8c690151, 71b6a1dd, 3ad9e331). drapes.ts, ropes.ts, watchtower.ts, tower.ts, moment.ts (`shell`, `UNSEEN`, `emptied`, GRASS at z 45.8), stand.ts (`part`: the crowd goes round the lens), stage/missions/04.ts. Not met: 5 % near the lens in "tips" (0 to 8) and "thousands" (8 to 11). That second, 14.0 to 15.7, is Locomotion's.
 
 ## 3. Next steps
-1. The count of 1c23a4a4 is in: alone 11:11 to 12:21, downs 1, 1, 0, 2, 1, 1, 0, 4. `moments 04`: "thousands" under 60 % in three seeds, "look back" in one. The lead has to say whether that is enough for HUNT.
-2. Only when whole games alone stay **under two downs**: HUNT = true in hunt.ts. On its own the hunt takes 169 to 223 s, in whole games it was 189 and 199 s without a down (seeds 1, 2), 328 s with 5 and 421 s with 9 (seeds 3, 4). The road has become faster and its marker better since, so measure again before looking for the reason. Then find what differs from the walk on its own (walk-dbg.ts): enemies who come along from Out are the first suspect (`line/5` and `Out/street` follow him, seen in seed 1).
+0. After the film of 3ad9e331: frame times at the first shell, words on the stand, ropes, the crowd that parts. After Locomotion's change: lens-dbg again. Rule of the lead for every big moment: nothing within 1.5 m of the lens, under 5 % of each step, and what falls is in the picture. A check for it comes into `lab moments`.
+1. Nothing for the balance with four. The Soldiers change how many attack at once, for all missions; the testers count before and after.
+2. Only then, and only if mission 4 is still too easy with four, and only when the lead gives the word: HUNT = true in hunt.ts. On its own the hunt takes 169 to 223 s; in whole games 189 and 199 s without a down (seeds 1, 2), 328 s with 5 and 421 s with 9 (seeds 3, 4), before the road became faster. If it is too hard, find what differs from the walk on its own (walk-dbg.ts): `line/5` and `Out/street` follow him from Out, seen in seed 1.
 3. The three riders who ask at the fire then go with the new road. The lead has agreed.
 4. The rounds of the bowl: nothing new until the critic has judged the lead's film.
 
@@ -31,6 +32,8 @@ Shared: life.ts, idle.ts, crowd.ts `odds()`, idle-04.test.ts, stage/missions/04.
 - Later, if asked: something within 4 to 10 m all the time in the ring; a spark or fire through cracks after the slam; hands chained in pairs. Keep "nobody gets up for the first five seconds".
 
 ## 5. Learnt
+- docs/handoff/mission-4/lens-dbg.ts `<seed> [--each]` runs where it is, in under two minutes: what is within 1.5 m of the lens and in the picture, second by second. Baseline and result in STATUS.md, step 6.
+- render/warm.ts shows one thing of each *kind*. Things with the same material and another shape still go to the graphics chip when first seen: draw them once at size 0.
 - docs/handoff/mission-4/*-dbg.ts: copy to tests/missions/, run with `node --experimental-strip-types --no-warnings`. watch-dbg `<seed> <players>` prints a whole game act by act in 30 to 100 s. bowl-dbg adds every four seconds of the rounds, riders, foes, goals and where the ten are; a third argument stops it at an act. Do not commit the copies.
 - stray-dbg `<seed> <Below|Out|road|all>`: the stranger. He goes for light + what stands within 4 m of it, so a fire with somebody pointing beside it beats a lone lamp. A line whose speaker is nobody on the stage comes from a mark or from the goal: an actor with the speaker's name as its key gives it a place.
 - One small change makes every later second of a game different: seed 3 had 6 downs in round 3 in one try and none in the next. Two seeds prove nothing about downs.
