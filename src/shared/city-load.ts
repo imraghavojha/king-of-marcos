@@ -135,6 +135,13 @@ export function panelCovers(panel: Panel, a: number, b: number): boolean {
   return true;
 }
 
+const keep = (value: number, most: number) => Math.max(-most, Math.min(most, value));
+/** The same for a point that has already been found on the panel. A hit on its thin end lies exactly at half its size, where the last
+ * decimal would decide, and a ray would go on through the whole wall. So the point is first brought back onto the panel. */
+export function faceCovers(panel: Panel, a: number, b: number): boolean {
+  return panelCovers(panel, keep(a, panel.half[0]), keep(b, panel.half[isFlat(panel.kind) ? 2 : 1]));
+}
+
 /**
  * Distance along a unit ray to a panel, or -1. Respects openings and outlines on the two broad faces and ignores
  * the thin edges, which neighbouring panels cover. Writes the world normal into `normal` when given.

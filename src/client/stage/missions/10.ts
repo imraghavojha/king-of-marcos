@@ -3,6 +3,7 @@ import type { Vec3 } from '../../../shared/types.ts';
 import { ANSWER, bars, DOCK, DOME, doorways, FLIGHT, gaps, HERS, JUDGE, middle, RETURN, SILL, STAY, toSnow, WINDOW } from '../../../../content/missions/10-epiphany/places.ts';
 import { course, FOOT, LONG, POINTS } from '../../../../content/missions/10-epiphany/moment.ts';
 import { BAG, BASKET, CAKE, DOORS, flame, LANDED, LIGHTS, LODGER, PANE, PLUG, POSTS, QUARTERS, ROPE, SHOP, SILL_OUT, SLEEPER, SLICE, SNOWMEN, TALLY, TREE, VIGIL } from '../../../../content/missions/10-epiphany/life.ts';
+import { WEDGE } from '../../../../content/missions/10-epiphany/door.ts';
 import { ENGINE, OUTSIDE, OVEN, PANEL, PHONES, TABLE } from '../../../../content/missions/10-epiphany/list.ts';
 import { middleOf, TALKS } from '../../../../content/missions/10-epiphany/market.ts';
 import { COUNTER, FIRE, KNOTS, PAIRS, RELICS, RUG, SALE, SEAT, swapped } from '../../../../content/missions/10-epiphany/stalls.ts';
@@ -83,7 +84,8 @@ function star(f: Frame) {
     f.put('starBulb' + i, burns ? 'headlamp' : 'coldBulb', toWorld(pose, p), { far: 420, size: 1.5 });
   });
   const flicker = broken >= 0 ? 0.55 + 0.35 * Math.sin(f.t * 11) * Math.sin(f.t * 3.7) : 1;
-  f.light('starLight', toWorld(pose, [0, 0, 0]), on * 260 * flicker, broken >= 0 ? 17 : 34, BULB, 420);
+  // For that one second it reaches the east end of the street, where somebody stands.
+  f.light('starLight', toWorld(pose, [0, 0, 0]), on * (cough ? 560 : 260) * flicker, broken >= 0 ? 17 : cough ? 62 : 34, BULB, 420);
   // An aircraft lamp, halfway. Someone is still paying for it.
   const foot = hung.poseAt(MAST, f.s.tick);
   if (n > 0 && over < 14) f.light('mastRed', toWorld(foot, [0, LONG * 0.5, -0.7]), f.t % 1.6 < 0.8 ? 420 : 30, 9, RED, 300);
@@ -280,6 +282,8 @@ function kept(f: Frame) {
     if (runs >= 0 || coughs) f.put('engineSmoke', 'fume', f.at(from, -0.5, 0.7), { size: 0.8 });
   }
   // Her cable: out of her window, along the fronts, and down in front of the taproom. Its end hangs there until something stands under it.
+  // Under the front door of the taproom, from outside.
+  if (f.active('wedge')) f.put('doorWedge', 'plank', f.at(WEDGE, 0, 0.1), { yaw: 0.146 + Math.PI / 2, pitch: 0.35, size: 0.3 });
   if (f.is('drag', 'power', 'star', 'court', 'names') && near(OUTSIDE, 60)) {
     const from: Vec3 = [-155, -20.2, 664.1], corner: Vec3 = [-168.8, -22.4, 666.3], half: Vec3 = [-162, -21.7, 665.1], end: Vec3 = out ? f.at(engine, 0.16, 0.5, -0.59, turned) : [corner[0] - 0.15, corner[1] - 2 + 0.05 * Math.sin(f.t * 1.3), corner[2] + 0.5];
     ([[from, half], [half, corner], [corner, end]] as const).forEach(([a, b], k) => {
@@ -309,16 +313,19 @@ function kept(f: Frame) {
     f.light('callLight' + k, f.at(at, 0, 1.1), rings ? 210 : f.has('calls/up' + k) ? 40 : 8, 3.2, 0xa8c8ff);
   });
 }
-/** Whoever comes up her stairs in the dark carries a candle. It is all one sees of them. */
+/** Whoever comes up her stairs first carries a candle. Whoever is behind him has none, and it is dark. */
 function stairs(f: Frame) {
+  // The beam, lengthwise on the stairs, across on the landing, and at last on the floor.
+  const beam = f.s.props?.find((p) => p.id === 'beam')?.position;
+  if (beam && f.has('push/beam') && f.is('wire', 'drag', 'power')) {
+    const turned = f.has('ram/blow') ? Math.min(1, f.age('ram/blow') + 0.4) : 0;
+    f.put('beamCarried', 'doorBar', beam, { yaw: (1 - turned) * (Math.PI / 2), size: 1.35 });
+  }
   if (!f.is('wire')) return;
-  const a = f.s.soldiers;
-  let n = 0;
-  for (let i = 0; i < a.count && n < 8; i++) {
-    if (a.pose?.[i] || a.engine?.[i] || Math.hypot(a.x[i] + 157, a.z[i] - 652) > 15 || a.y[i] < -26.4) continue;
-    const hand: Vec3 = [a.x[i] - 0.34 * Math.sin(a.yaw[i] + 0.5), a.y[i] + 1.25, a.z[i] - 0.34 * Math.cos(a.yaw[i] + 0.5)];
-    f.put('taper' + a.id[i], 'flame', hand, { size: 0.5 });
-    if (n++ < 4) f.light('taperLight' + n, hand, 230 + 30 * Math.sin(f.t * 9 + i), 5, FLAME);
+  const hand = f.s.props?.find((p) => p.id === 'taper')?.position;
+  if (hand && hand[1] > -40) {
+    f.put('taper', 'flame', hand, { size: 0.5 });
+    f.light('taperLight', hand, 260 + 30 * Math.sin(f.t * 9), 5, FLAME);
   }
   // Her torch, on the floor beside her, and the end of a wire.
   f.put('herWire', 'spool', f.at(HERS, 0.9, 0.1, -0.6), { yaw: 0.4 });

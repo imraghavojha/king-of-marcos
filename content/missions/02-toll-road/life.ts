@@ -2,6 +2,7 @@ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { lure } from '../../../src/sim/lure.ts';
 import { anim as A } from '../../../src/sim/state.ts';
+import { gesture, gestures } from '../../../src/sim/gesture.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { host, mark, reach, since } from '../06-home-court/host.ts';
 import type { CompiledBuilding } from '../../../src/shared/city.ts';
@@ -70,15 +71,15 @@ export const scenes: Record<Id, Scene> = {
   stocking: { id: 'stocking', at: POT, acts: ['line'], round: 32, shy: 26, then: 'flee', tool: POT, work: 0.4, after: 1.5,
     men: [man('porter', deck(-3, 16.2, -25.61), POT), man('levy', deck(-3.2, 13.9, -25.61), POT)] },
   kettle: { id: 'kettle', at: KETTLE, acts: ['line'], round: 45, shy: 4, then: 'flee', tool: KETTLE, work: 0.5, men: [] },
-  receipt: { id: 'receipt', at: WINDOW, acts: ['strip', 'ines', 'batteries', 'gate'], round: 36, shy: 22, then: 'flee', tool: RECEIPTS, work: 0.8,
+  receipt: { id: 'receipt', at: WINDOW, acts: ['strip', 'ines', 'batteries', 'fare', 'gate'], round: 36, shy: 22, then: 'flee', tool: RECEIPTS, work: 0.8,
     men: [man('levy', WINDOW, PAID), man('levy', [2426.4, -29.9, -381.2], PAID)] },
-  wash: { id: 'wash', at: HOSE, acts: ['strip', 'ines', 'batteries', 'gate'], round: 28, shy: 20, then: 'flee', tool: [2349, -28.34, -373.2], work: 0.6, after: 0.4,
+  wash: { id: 'wash', at: HOSE, acts: ['strip', 'ines', 'batteries', 'fare', 'gate'], round: 28, shy: 20, then: 'flee', tool: [2349, -28.34, -373.2], work: 0.6, after: 0.4,
     men: [man('looter', HOSE, SHIELD), man('looter', [2354.6, -28.34, -370.2], SHIELD)] },
-  phones: { id: 'phones', at: PHONES, acts: ['strip', 'ines', 'batteries', 'gate'], round: 40, shy: 24, then: 'flee', tool: PHONES, work: 0.8, after: 4,
+  phones: { id: 'phones', at: PHONES, acts: ['strip', 'ines', 'batteries', 'fare', 'gate'], round: 40, shy: 24, then: 'flee', tool: PHONES, work: 0.8, after: 4,
     men: [man('levy', [2436.4, -30.19, -421.8], PHONES), man('penitent', [2439.4, -30.2, -421.4], PHONES), man('levy', [2438, -30.15, -420.6], PHONES)] },
-  drill: { id: 'drill', at: [2480, -30.8, -422], acts: ['strip', 'ines', 'batteries', 'gate'], round: 24, shy: 26, then: 'join', tool: DRUM, work: 0.6, after: 4,
+  drill: { id: 'drill', at: [2480, -30.8, -422], acts: ['strip', 'ines', 'batteries', 'fare', 'gate'], round: 24, shy: 26, then: 'join', tool: DRUM, work: 0.6, after: 4,
     men: [...[-1, 0, 1, 2].map((k): Man => ({ unit: 'manAtArms', at: drillAt(k), yaw: Math.PI / 2 })), man('sergeant', [2478.4, -30.77, -424.6], drillAt(1))] },
-  wedding: { id: 'wedding', at: WEDDING, acts: ['strip', 'ines', 'batteries', 'gate', 'out'], round: 40, shy: 5, then: 'flee', tool: CANS, work: 0.3, men: [] },
+  wedding: { id: 'wedding', at: WEDDING, acts: ['strip', 'ines', 'batteries', 'fare', 'gate', 'stall', 'out'], round: 40, shy: 5, then: 'flee', tool: CANS, work: 0.3, men: [] },
   window: { id: 'window', at: CAR, acts: ['out'], round: 28, shy: 24, then: 'join', tool: KEYS, work: 0.4, after: 0.5,
     men: [{ ...man('looter', [2716.9, -31.77, -385.2], CAR), hired: 'life/window/arm' }, man('looter', [2719.2, -31.77, -385.4], CAR)] },
   roof: { id: 'roof', at: ROOF, acts: ['out', 'motel'], round: 30, shy: 13, then: 'flee', tool: ROOF, work: 1.5, men: [] },
@@ -188,8 +189,8 @@ function lasting(c: C) {
   }
   // The light says "this way", and the patrol on the drive goes to where it points.
   if (c.counters['life/roof/used'] !== undefined && c.counters['life/roof/sent'] === undefined) for (const q of of('drive')) {
-    // Off their round first, or the next step of it puts them back on it.
-    q.going = undefined; q.way = [];
+    // Off their round first, or the next step of it puts them back on it. And what they heard of the gate does not call them the other way.
+    q.going = undefined; q.way = []; q.alert = 0;
     if (mark(c, 'life/roof/sent')) c.act({ group: 'drive', pose: 'flee' });
   }
 }
@@ -201,6 +202,7 @@ function spoil(c: C, s: Scene) {
 const leave = (c: C, s: Scene, how: 'flee' | 'join') => { if (s.men.length) c.act({ group: 'life/' + s.id, pose: how }); };
 
 export function life(c: C) {
+  gestures(c);
   lasting(c);
   const g = host(c), v = g.s.army.view, now = c.tick / 30;
   for (const s of all) {
@@ -253,6 +255,11 @@ export function life(c: C) {
     const stops = guest && looked >= 0 && looked < 2.4;
     for (const { i, k, up, calm } of men) {
       if (!up || !calm) continue;
+      // He sits down in the wet road to write, and gets up to hand it in.
+      if (s.id === 'receipt' && k === 0) {
+        if ((t < 20 || t > 32) && !done) { gesture(g, i, 'write', { yaw: s.men[0].yaw }); continue; }
+        if (!gesture(g, i, null)) continue;
+      }
       const d = does(s.id, k, t, used), at = d.at ?? s.men[k].at, dx = at[0] - v.x[i], dz = at[2] - v.z[i], way = Math.hypot(dx, dz);
       if (stops && k !== 0) { v.anim[i] = A.idle; v.yaw[i] = to([v.x[i], 0, v.z[i]], guest.position); continue; }
       if (way > 0.04 && way < 4) {

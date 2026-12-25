@@ -174,6 +174,16 @@ the place of `07`. A patch that is in is deleted here.
 | `dogLeash` | Clothes-line round a post, down to a collar | 0.16 × 0.544 × 0.932 | 1036 | the hand | goes when he is free | the knot, 0.7 m up; the dog is towards -z |
 | `shoeLace` | A bow, as you show it to somebody | 0.203 × 0.185 × 0.018 | 644 | the hand |  | the knot |
 
+### Mission 6, the big moment
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `roofLights` | Four lights in one frame of angle iron: trays, two tubes each, crossed wire, a sticker, a cable | 2.75 × 0.627 × 0.65 | 3820 | standing | swings: `roll`, `pitch` | its hooks under the roof, long side x |
+| `roofLightsDead` | The same after the blow: dark, two tubes gone, the wire bent | 2.75 × 0.67 × 0.65 | 3820 | standing | the same | the same |
+| `handRam` | A roof beam with a boot of iron and rope loops for eight hands | 0.524 × 0.368 × 4.546 | 2014 | standing | is carried, falls: `pitch`, `roll` | its middle, the head at −z |
+| `seatShell` | The shell of a seat with its hinge, torn off its bracket | 0.46 × 0.621 × 0.447 | 620 | the hand | flies | its middle |
+| `pitchTorch` | Ash wood with a pitched rag; its flame is `flame` 0.45 up | 0.119 × 0.79 × 0.113 | 224 | the hand | lies: `pitch` 1.5 | where the hand is |
+
 ### Mission 6, the long evening
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |

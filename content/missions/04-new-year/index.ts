@@ -4,7 +4,7 @@ import { seated } from './crowd.ts';
 import { camp, ladders, RING } from './camp.ts';
 import { first, whereabouts } from './champion.ts';
 import { PLACE } from './siege.ts';
-import { course, LADDER, big } from './moment.ts';
+import { course, heed, LADDER, big } from './moment.ts';
 import { areas, bowl, doors, east, local, outside, south, start, west, yaw } from './places.ts';
 import { lines } from './lines.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
@@ -89,7 +89,7 @@ const acts: Act[] = [
     // Its own top, and outside, so that somebody out there is not taken for having left already. Not the bowl: the engine
     // moves on to the furthest act whose ground somebody enters, and this one has to be begun.
     region: ['towerTop', ...AROUND],
-    beacon: (ctx) => (ctx.big ? null : LADDER),
+    beacon: (ctx) => (ctx.big === '' ? LADDER : ctx.big === 'over' ? null : heed(ctx.big)),
     quiet: true,
     big,
     beats: [always(life, evening, climbing)],

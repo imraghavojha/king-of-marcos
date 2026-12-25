@@ -32,6 +32,8 @@ export const areas = {
   westBank: polygon([[2452, -440], [2470, -462], [2530, -520], [2600, -545], [2618, -530], [2556, -452], [2500, -430]], -29.6, 3.2),
   under: polygon([[2553, -438], [2592, -438], [2592, -382], [2553, -384]], -31.4, 1.8),
   west: polygon([[2330, -430], [2450, -436], [2500, -434], [2553, -438], [2553, -384], [2500, -392], [2462, -338], [2420, -318], [2330, -330]], -29.8, 3),
+  /** From the gate to the ramp, and the workmen's stair between the two. It belonged to no act, so whoever walked there counted as gone and had riders sent after them, up the stair as well. */
+  between: polygon([[2588, -446], [2680, -446], [2680, -380], [2588, -380]], -26, 7.6),
   east: polygon([[2676, -470], [2690, -520], [2724, -540], [2790, -530], [2836, -470], [2820, -400], [2770, -372], [2756, -330], [2690, -330], [2676, -396]], -31.4, 2.6),
 
   // The line on the bridge
@@ -139,9 +141,11 @@ export const queue: CompiledBuilding = {
 };
 
 /** Everything that burns, and how wide. The first ones are cars. */
+/** The can of the car park: beside the two cars, and not on the way to them. It stood where the cart has to go. */
+export const LOTFIRE: Vec3 = [2400.4, -28.9, -387.4];
 export const fires: Record<'line' | 'strip' | 'east', [Vec3, number][]> = {
   line: [[[wreckAt[1][0], wreckAt[1][1] + 0.9, wreckAt[1][2]], 1.7], [[wreckAt[5][0], wreckAt[5][1] + 0.9, wreckAt[5][2]], 1.5], [deck(-8.8, 31.4), 0.9], [deck(8.8, 31.4), 0.9], [deck(-27, 31.4), 0.9], [deck(-14.4, 31.4), 0.9], [deck(-4, 15.4), 0.5]],
-  strip: [[[2406.5, -28.9, -380.5], 0.8], [[2571, -31.7, -401.5], 1.1], [[2556.8, -31.6, -418.5], 0.9], [[2555.2, -31.9, -428.6], 0.7], [[2444, -30.4, -436], 0.8], [[2490.17, -26.29, -311.81], 0.7]],
+  strip: [[LOTFIRE, 0.8], [[2571, -31.7, -401.5], 1.1], [[2556.8, -31.6, -418.5], 0.9], [[2555.2, -31.9, -428.6], 0.7], [[2444, -30.4, -436], 0.8], [[2490.17, -26.29, -311.81], 0.7]],
   east: [[[2700, -31.8, -384], 0.8], [[2662, -32.1, -416.5], 0.8]],
 };
 

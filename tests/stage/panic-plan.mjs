@@ -1,0 +1,11 @@
+// A crowd that runs, seen from above at eight moments, without a graphics chip. For whoever sets up a panic.
+// node --experimental-strip-types tests/stage/panic-plan.mjs <module that exports `plan`> <out.png>
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import sharp from 'sharp';
+const [file, out] = process.argv.slice(2), { plan: p } = await import(pathToFileURL(resolve(file)).href), { lasts, moment } = await import('../../src/client/stage/panic.ts');
+const COLOUR = { startle: '#f4d03f', frozen: '#9b59b6', flee: '#ecf0f1', urge: '#2ecc71', trip: '#e74c3c', haul: '#e67e22', hauled: '#e74c3c', lead: '#1abc9c', led: '#9b59b6', breathless: '#7f8c8d', hug: '#ff69b4' };
+const end = lasts(p), times = [0.8, 2, 3.5, 5, 7, 9.5, end * 0.75, end + 7], all = [...p.ways.flat(), ...p.people.map((q) => q.at), p.end.at, p.from], [x0, x1, z0, z1] = [0, 0, 2, 2].map((c, i) => (i % 2 ? Math.max : Math.min)(...all.map((a) => a[c])) + (i % 2 ? 4 : -4)), k = Math.min(230 / (x1 - x0), 460 / (z1 - z0)), W = Math.ceil((x1 - x0) * k), H = Math.ceil((z1 - z0) * k) + 18;
+const at = (a) => `${((a[0] - x0) * k).toFixed(1)},${((a[2] - z0) * k + 18).toFixed(1)}`, cell = (t, i) => `<g transform="translate(${(i % 4) * (W + 6)},${Math.floor(i / 4) * (H + 6)})"><rect width="${W}" height="${H}" fill="#1c2026"/><text x="5" y="13" fill="#fff" font-size="12" font-family="Helvetica">${t.toFixed(1)} s</text>${p.ways.map((w) => `<polyline points="${w.map(at).join(' ')}" fill="none" stroke="#3a4350" stroke-width="${2 * (p.wide ?? 2) * k}" stroke-linejoin="round"/>`).join('')}<circle cx="${at(p.from).split(',')[0]}" cy="${at(p.from).split(',')[1]}" r="7" fill="#ff5a1f"/>${p.people.map((q) => { const m = moment(p, q.id, t), [x, y] = at(m.at).split(',').map(Number); return `<line x1="${x}" y1="${y}" x2="${x - Math.sin(m.yaw) * 7}" y2="${y - Math.cos(m.yaw) * 7}" stroke="#fff"/><circle cx="${x}" cy="${y}" r="3.6" fill="${COLOUR[m.pose] ?? '#5dade2'}"/>`; }).join('')}</g>`;
+await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${4 * (W + 6)}" height="${2 * (H + 6)}">${times.map(cell).join('')}</svg>`)).png().toFile(out);
+console.log('yellow duck, violet frozen, red fallen, orange helps, green calls, teal leads, white runs, grey out of breath, pink hug, blue the rest;', end.toFixed(1), 's until the last one stops');

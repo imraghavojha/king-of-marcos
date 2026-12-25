@@ -332,6 +332,10 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
       /** Players who have left all the ground of the mission, and since when. */
       outside: {} as Record<number, number>,
       hunts: 0,
+      /** When they were last shown that somebody has seen them leave. */
+      warned: -9000,
+      /** By player: where the marker was, the least distance to it since, and when he last came closer. */
+      nearer: {} as Record<number, { x: number; z: number; best: number; at: number }>,
       nextRefill: 0,
       nextHunt: 0,
       /** By player: the square he was on when the wide field around him was last worked out. */

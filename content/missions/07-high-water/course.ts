@@ -1,5 +1,6 @@
 import type { Block, CourseDef, Piece } from '../../../src/shared/course.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { SCREENS, SCREEN_YAW } from './hands.ts';
 import { raft } from './lakeside.ts';
 import { across, BANK, crosswise, DECK, down, inBed, LIP, WAGON } from './places.ts';
 
@@ -127,7 +128,8 @@ const ashore: Vec3[] = [across(-9, AFLOAT, 3), across(2, AFLOAT, 5), across(BANK
 
 export const RIDE = 9.5;
 export const course: CourseDef = {
-  pieces: [wagon, mast, ...bridge, ways, raft],
+  // They have put two shields up on the roof of the river centre, tide.ts. Those never move.
+  pieces: [wagon, mast, ...bridge, ways, raft, ...SCREENS.map((at, k): Piece => ({ id: 'screen' + k, at, yaw: SCREEN_YAW, keys: [], blocks: [wood([0, 0.8, 0], [0.56, 0.8, 0.05]), wood([0, 0.45, 0.16], [0.5, 0.05, 0.1])] }))],
   lines: [
     { id: 'wave', kind: 'sweep', points: way, speed: RIDE, width: 1.6 },
     { id: 'ashore', kind: 'sweep', points: ashore, speed: 5, width: 0.8 },

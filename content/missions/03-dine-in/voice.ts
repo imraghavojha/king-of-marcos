@@ -56,7 +56,7 @@ function scene(c: C) {
 function say(c: C, key: string) {
   const [speaker, line] = key.split('|');
   c.counters['mouth/until'] = c.tick + Math.round((needs(line) + BREATH) * 30);
-  host(c).events.push({ type: 'line', speaker, id: line });
+  host(c).events.push({ type: 'line', speaker, id: line, ...(MUST.has(key) && { must: true }) });
 }
 /** Last in every tick of an act: takes what everybody has wanted to say in it, and lets one of them speak. */
 export function mouth(c: C) {
@@ -64,11 +64,14 @@ export function mouth(c: C) {
   // For tests that ask who wants to say something, not who gets to.
   if (n['mouth/off']) return;
   for (let i = events.length - 1; i >= 0; i--) { const e = events[i]; if (e.type === 'line' && index.has(e.speaker + '|' + e.id)) { wants.unshift(e.speaker + '|' + e.id); events.splice(i, 1); } }
+  const alone = picture(c), busy = scene(c);
+  // What the friends shout by themselves, whatever mission it is. Nobody talks into that either, and they do not talk into a scene.
+  for (let i = events.length - 1; i >= 0; i--) { const e = events[i]; if (e.type !== 'line') continue; if (alone || busy) events.splice(i, 1); else n['mouth/until'] = Math.max(n['mouth/until'] ?? 0, c.tick + Math.round((needs(e.id) + BREATH) * 30)); }
   const queue: [key: string, until: number][] = [];
   const step = host(c).s.step, moved = n['mouth/act'] !== step;
   for (let k = 0; k < SLOTS && n['mouth/' + k] !== undefined; k++) { const key = all[n['mouth/' + k]], until = n[`mouth/${k}/by`]; if (until > c.tick && (!moved || MUST.has(key))) queue.push([key, until]); delete n['mouth/' + k]; delete n[`mouth/${k}/by`]; }
   n['mouth/act'] = step;
-  const alone = picture(c), busy = scene(c), calm = hushed(c);
+  const calm = hushed(c);
   for (const key of wants) {
     if (NOW.has(key)) { queue.length = 0; say(c, key); continue; }
     const must = MUST.has(key), aside = ASIDE.has(key), his = key.startsWith('quartermaster|');

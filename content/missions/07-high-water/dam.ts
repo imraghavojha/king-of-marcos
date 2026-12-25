@@ -6,7 +6,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { settle } from '../06-home-court/solid.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { fit, stretch } from '../../../src/shared/stride.ts';
-import { LANE, MEN, PACE } from './bed.ts';
+import { LANE, left, MEN, PACE } from './bed.ts';
 import { along, bays, CROSSING, DAM, down, FULL, wedges } from './places.ts';
 import { RIDE } from './course.ts';
 import { lines } from './lines.ts';
@@ -70,6 +70,8 @@ export const holes = (c: C) => [0, 2].filter((k) => out(c, k));
 function mend(c: C) {
   // Twice at most. After that the wood round the hole is splinters, and nobody plays this for an hour.
   const hole = holes(c)[0] ?? -1, k = driven(c);
+  // One that was only half out goes back in more quickly, and is as firm as it was.
+  if (k >= 0 && !out(c, k) && c.work('wedge' + k) > 0) { c.counters['work/wedge' + k] = 0; c.act(cue('dam/mended' + k)); c.act(lines.back); return; }
   if (k >= 0 && out(c, k) && (c.counters['dam/again'] ?? 0) < 2) { c.counters['dam/again'] = (c.counters['dam/again'] ?? 0) + 1; again(c, k); return; }
   if (hole < 0 || c.near('crown', 26) || c.near('foot', 26)) { delete c.counters.mend; return; }
   c.counters.mend ??= c.tick;
@@ -153,7 +155,7 @@ function release(c: C) {
   for (let i = 0; i < v.count; i++) {
     if (a.hp[i] <= 0 || i === m['life/float'] || v.engine[i] || v.x[i] < 335 || v.x[i] > 490 || v.y[i] > -41.75 || v.z[i] < 40) continue;
     // One who has left his file knows where he is.
-    const { s: at, off } = i < MEN && a.fleeX[i] ? { s: a.fleeX[i], off: Math.abs(a.fleeZ[i]) } : along(v.x[i], v.z[i]);
+    const { s: at, off } = left(g, i) ? { s: a.fleeX[i], off: Math.abs(a.fleeZ[i]) } : along(v.x[i], v.z[i]);
     if (at > s || at < s - 60) continue;
     const way = down(at);
     if (off > way.half + 1.5) continue;
@@ -242,13 +244,13 @@ function tired(c: C) {
   }
 }
 /** Nobody gives an order any more. Those further off sit down where they are, the others go. Asked again and again, because habit is strong. */
-/** `but`: a group that has not had enough. `loud`: it still shoots. */
-export function calm(c: C, but = -1, loud = false) {
+/** `but`: groups that have not had enough. `loud`: they still shoot. */
+export function calm(c: C, but: number[] = [], loud = false) {
   const g = host(c), a = g.s.army, v = a.view;
   if (!loud) g.s.missiles.length = 0;
   if (c.tick % 8) return;
   for (let i = 0; i < v.count; i++) {
-    if (a.hp[i] <= 0 || v.engine[i] || a.boss[i] || (but >= 0 && a.group[i] === but) || (!over(c) && v.y[i] < -42.5) || (v.pose[i] && since(c, 'calm/' + 0) >= 0)) continue;
+    if (a.hp[i] <= 0 || v.engine[i] || a.boss[i] || but.includes(a.group[i]) || (!over(c) && v.y[i] < -42.5) || (v.pose[i] && since(c, 'calm/' + 0) >= 0)) continue;
     const far = Math.min(...c.players.map((p) => Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2])));
     // Nobody sits down on somebody else.
     let taken = false;

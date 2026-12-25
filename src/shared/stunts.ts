@@ -329,11 +329,18 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
       if (goal) { leap(p, course, goal); return true; }
       if (away) { push(p, e.ox, e.oz, wish); return true; }
     }
-    if (ready && !p.aiming && (jumps || (toward > 0.5 && s.t > 14))) {
+    if ((ready && !p.aiming && (jumps || (toward > 0.5 && s.t > 14))) || (def.climbs !== undefined && s.t > def.climbs * 30)) {
       const top = place(course, s.on, s.u, -0.5, -0.02);
       if (clear(top, 1.29)) {
         Object.assign(s, { kind: 'pull', t: 0, n: PULL });
         return true;
+      }
+      // Something stands up there: on hand over hand to the nearest place with room, where nobody has to ask for it.
+      if (def.climbs !== undefined && Math.abs(side) <= 0.25) for (let d = 0.25; d < 4; d += 0.25) {
+        const way = [d, -d].find((o) => s.u + o > 0.2 && s.u + o < e.length - 0.2 && clear(place(course, s.on, s.u + o, -0.5, -0.02), 1.29));
+        if (way === undefined) continue;
+        s.u += Math.sign(way) * 1.1 * dt;
+        break;
       }
     }
   }

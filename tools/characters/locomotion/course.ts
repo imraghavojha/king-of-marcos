@@ -12,6 +12,10 @@ export const S0 = 4, S1 = S0 + STEPS * TREAD, S2 = S1 + 3, S3 = S2 + STEPS * TRE
 const LANE = 24;
 export const STAIRS: Box[] = Array.from({ length: STEPS }, (_, i) => [[LANE - 1.6, LANE + 1.6, S0 + i * TREAD, S0 + (i + 1) * TREAD, 0, STEP * (i + 1)], [LANE - 1.6, LANE + 1.6, S2 + i * TREAD, S2 + (i + 1) * TREAD, 0, HIGH - STEP * i]] as Box[]).flat().concat([[LANE - 1.6, LANE + 1.6, S1, S2, 0, HIGH]]);
 export const KERB: Box = [30, 34, 14, 20, 0, 0.15];
+/** As high as a man steps without his hands: a loading ramp. */
+export const BLOCK: Box = [36, 39, 20, 26, 0, 0.34];
+/** Three centimetres too high for that. He stops in front of it with both feet on the ground. */
+export const PLANTER: Box = [44, 47, 20, 22, 0, 0.42];
 export const WALLS: Box[] = [
   [28, 31.5, 10, 10.25, 0, 2.6], [32.45, 36, 10, 10.25, 0, 2.6], [31.5, 32.45, 10, 10.25, 2.1, 2.6],
   [31.1, 31.3, 3.2, 10, 0, 2.6], [32.65, 32.85, 1.6, 10, 0, 2.6], [26, 31.3, 3.2, 3.4, 0, 2.6], [26, 32.85, 1.4, 1.6, 0, 2.6],
@@ -23,12 +27,13 @@ export function height(x: number, d: number, max: number) {
   let h = 0;
   for (const b of STAIRS) if (b[5] <= max && b[5] > h && inside(b, x, d)) h = b[5];
   if (inside(KERB, x, d) && KERB[5] <= max) h = Math.max(h, KERB[5]);
+  for (const b of [BLOCK, PLANTER]) if (inside(b, x, d) && b[5] <= max) h = Math.max(h, b[5]);
   if (Math.abs(x - LANE) < 1.6) h = Math.max(h, Math.min(ramp(d), max));
   return h;
 }
 const solid = (x: number, y: number, d: number, r: number, h: number) =>
   WALLS.some((b) => y < b[5] && y + h > b[4] && Math.hypot(x - Math.max(b[0], Math.min(b[1], x)), d - Math.max(b[2], Math.min(b[3], d))) < r)
-  || STAIRS.some((b) => y + 0.39 < b[5] && y + h > 0 && inside(b, x, d, r)) || (y + 0.39 < 1.5 && Math.abs(x - LANE) < 1.6 + r && d > R0 && d < R3 && y + 0.39 < ramp(d));
+  || (y + 0.39 < PLANTER[5] && inside(PLANTER, x, d, r)) || STAIRS.some((b) => y + 0.39 < b[5] && y + h > 0 && inside(b, x, d, r)) || (y + 0.39 < 1.5 && Math.abs(x - LANE) < 1.6 + r && d > R0 && d < R3 && y + 0.39 < ramp(d));
 
 export interface Leg {
   /** What is judged here. */
@@ -44,6 +49,8 @@ export interface Leg {
   /** A shot is fired every so many seconds. */
   shots?: number;
   weapon?: WeaponId;
+  /** Nothing in his hands, and somebody nine metres behind him who is after him. Until a leg says otherwise. */
+  empty?: boolean; chased?: boolean;
 }
 const RUN = K.sprint, F: [number, number] = [0, 1];
 export const COURSE: Leg[] = [
@@ -77,6 +84,32 @@ export const COURSE: Leg[] = [
   { name: 'crouched', move: F, keys: K.crouch, time: 2 },
   { name: 'stand', time: 1.6 },
 ];
+/** Something in his way: straight at a wall, then along it. Only with --walls. */
+export const AGAINST: Leg[] = [
+  { name: 'stand', time: 0.6 }, { name: 'to the wall', move: F, to: [28, -2, 0.5] }, { name: 'at the wall', move: F, to: [28.4, 9, 0], time: 2.2 }, { name: 'stand', time: 0.6 },
+  { name: 'back', move: F, to: [27, -1.4, 0.4] }, { name: 'along the wall', move: F, to: [36, 6, 0], time: 3.6 }, { name: 'stand', time: 0.6 },
+  { name: 'to the block', move: F, to: [37.5, 15, 0.5] }, { name: 'up the block', move: F, to: [37.5, 29, 0.4] }, { name: 'stand', time: 0.6 },
+  { name: 'to the planter', move: F, to: [45.5, 15, 0.5] }, { name: 'at the planter', move: F, to: [45.5, 30, 0], time: 2.4 }, { name: 'stand', time: 0.8 },
+  { name: 'back again', move: F, to: [45.5, 14, 0.5] }, { name: 'brakes at the planter', move: F, to: [45.5, 19.05, 0.3] }, { name: 'before the planter', time: 1.2 },
+];
+
+/** What the long course leaves out, for a short film: --legs short. Pistol, empty hands, crouched, chased, a high step, a door frame. */
+export const SHORT: Leg[] = [
+  { name: 'pistol jog', move: F, weapon: 'pistol', time: 2.4 }, { name: 'pistol sprint', move: F, keys: RUN, time: 2.4 }, { name: 'pistol stops', time: 1.1 },
+  { name: 'empty jog', move: F, empty: true, flick: [Math.PI, 0.35], time: 2.4 }, { name: 'empty sprint', move: F, keys: RUN, time: 2 }, { name: 'empty stops', time: 1 },
+  { name: 'crouched', move: F, keys: K.crouch, empty: false, weapon: 'carbine', flick: [-Math.PI / 2, 0.5], time: 3 },
+  { name: 'chased', move: F, keys: RUN, chased: true, to: [22, -5, 2] }, { name: 'chased', move: F, keys: RUN, to: [38, -3, 2.5] }, { name: 'chased', move: F, keys: RUN, to: [38, 15, 1] }, { name: 'up the block', move: F, chased: false, to: [37.5, 28, 0.6] },
+  { name: 'to the door', move: F, to: [33, 27, 1] }, { name: 'to the door', move: F, to: [32, 13, 0.6] }, { name: 'door', move: F, to: [32, 9] }, { name: 'corridor', move: F, to: [32, 2.7, 0.5] }, { name: 'corner', move: F, to: [27, 2.4] }, { name: 'stand', time: 0.8 },
+];
+
+/** For the critic, one shot without a cut: --legs critic. Stand, walk, jog, sprint, hard stop, round on the spot, off the other way, along a wall with a hand on it, over a step and a kerb, through a door. */
+export const CRITIC: Leg[] = [
+  { name: 'stand', time: 2, calm: true }, { name: 'walk', move: F, time: 4, calm: true }, { name: 'jog', move: F, time: 3.2 }, { name: 'sprint', move: F, keys: RUN, time: 3 }, { name: 'sprint stops', time: 2.4 },
+  { name: 'turn on the spot', flick: [Math.PI, 0.7], time: 1.8 }, { name: 'off the other way', move: F, time: 2.4 }, { name: 'jog stops', time: 1.6 },
+  { name: 'to the wall', move: F, keys: RUN, to: [20, -3, 2] }, { name: 'to the wall', move: F, to: [27, -1.4, 0.5] }, { name: 'along the wall', move: F, to: [36, 6, 0], time: 3.6 }, { name: 'round the wall', move: F, to: [36.5, 0, 1] },
+  { name: 'to the block', move: F, to: [37.5, 15, 0.8] }, { name: 'over the block', move: F, to: [37.5, 29, 0.6] }, { name: 'to the kerb', move: F, to: [32, 25, 1] }, { name: 'over the kerb', move: F, to: [32, 12.6, 0.5] },
+  { name: 'door', move: F, to: [32, 9, 0.5] }, { name: 'corridor', move: F, to: [32, 2.7, 0.5] }, { name: 'corner', move: F, to: [27, 2.4] }, { name: 'out', move: F, to: [21, 1] }, { name: 'stand', time: 2.5 },
+];
 
 export interface Seen { state: PlayerState; before: PlayerState; /** Between the last two steps, 0 to 1. */ alpha: number; position: Vec3; yaw: number; pitch: number; leg: Leg; index: number; shot: boolean; time: number }
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -96,8 +129,8 @@ export class Walker {
   step(dt: number): Seen {
     const s = this.seen; this.clock += dt; s.time = this.clock; s.shot = false;
     const x = s.position[0] - this.at[0], d = this.at[2] - s.position[2]; let leg = s.leg, t = this.clock - this.began;
-    const there = leg.to ? Math.hypot(leg.to[0] - x, leg.to[1] - d) < (leg.to[2] ?? 0.7) || t > 14 : t >= leg.time!;
-    if (there) { if (s.index + 1 >= this.legs.length) { this.done = true; return s; } leg = s.leg = this.legs[++s.index]; this.began = this.clock; t = 0; this.from = s.yaw; this.lastShot = this.clock; if (leg.weapon) s.state = { ...s.state, weapon: leg.weapon }; }
+    const there = leg.to ? Math.hypot(leg.to[0] - x, leg.to[1] - d) < (leg.to[2] ?? 0.7) || t > (leg.time ?? 14) : t >= leg.time!;
+    if (there) { if (s.index + 1 >= this.legs.length) { this.done = true; return s; } leg = s.leg = this.legs[++s.index]; this.began = this.clock; t = 0; this.from = s.yaw; this.lastShot = this.clock; if (leg.weapon) s.state = { ...s.state, weapon: leg.weapon }; if (leg.empty !== undefined) s.state = { ...s.state, unarmed: leg.empty }; }
     if (leg.flick) { const k = Math.min(1, t / leg.flick[1]); s.yaw = this.from + leg.flick[0] * k * k * (3 - 2 * k); }
     else if (leg.spin) s.yaw += leg.spin * dt;
     else if (leg.to) { this.goal = Math.atan2(-(leg.to[0] - x), leg.to[1] - d); s.yaw += Math.max(-4.2 * dt, Math.min(4.2 * dt, wrap(this.goal - s.yaw) * (1 - Math.exp(-7 * dt)))); }

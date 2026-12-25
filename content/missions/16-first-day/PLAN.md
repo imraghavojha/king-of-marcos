@@ -41,7 +41,7 @@ On the ridge the king needs hands on a rope: his wounded, a horse, then he, last
 
 ## The big moment: the breach, and the stairs
 
-*Next step, with `course` (docs/SETPIECES.md). Today's version is acts 1 to 3 without the tight path.* Model: Kingdom of Heaven. About five minutes, one way through, starting at the wall with everybody facing it.
+*This was the first idea. What stands is in NOTES.md, "The breach": the crowd carries him, a hand pulls him up, he holds the heap, and the burning tower falls along the wall. The stockade and the walk between kneeling men are acts of their own.* Model: Kingdom of Heaven. About five minutes, one way through, starting at the wall with everybody facing it.
 1. **Warning.** The runner is hit or not. Either way the light reaches powder. The horn stops in the middle of a note.
 2. **The wall goes** bay by bay towards you, the fighting step tips, you slide off it, shooting. Dust.
 3. **The crush.** Shapes, then no room. The crowd carries you *forward*, out through the gap (`sweep`). A friend's hand once.

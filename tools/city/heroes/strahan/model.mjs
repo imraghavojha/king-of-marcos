@@ -194,7 +194,13 @@ for(let j=-5;j<=5;j++){
   for(const s of sides)g.box(iron,0,s*.8,0,60,.16,.26);
   for(let i=-13;i<13;i++)g.beam(iron,[i*2.3,i%2?.8:-.8,0],[(i+1)*2.3,i%2?-.8:.8,0],.13);
   if(j%2===0)for(const x of [-11,0,11]){
-    for(const t of range(4))g.box('paint#fff6de!1',x+t*.7-1,-1,0,.55,.14,.68);
+    // The nine frames over the court swing and burst in mission 6. They are things of the stage: src/client/stage/missions/06-fall.ts.
+    if(Math.abs(j)>2)for(const t of range(4)){
+      const u=x+t*.7-1;
+      g.box('paint#8f938c',u,-.93,0,.58,.03,.7);
+      for(const s of sides){g.box('paint#8f938c',u+s*.285,-.99,0,.02,.13,.7);g.box('paint#34393b',u,-.99,s*.345,.64,.05,.02);g.box('paint#fff6de!1',u,-.99,s*.15,.5,.04,.045)}
+      for(const k of [-1,0,1]){g.box(iron,u+k*.16,-1.05,0,.008,.008,.7);g.box(iron,u,-1.05,k*.2,.58,.008,.008)}
+    }
     // Render one source per cluster rather than a light per lens. Keep the
     // near-camera light lists small enough to retain the opposite side.
     if(x!==0&&Math.abs(j)<=2)m.lamp(X+x*.7,12.2,z,275000,22,0xfff2dc);
@@ -216,9 +222,10 @@ for(const j of range(11)){
   for(const a of [-19,-10,0,10,19])ceiling.box(iron,a,-.29,0,.2,.44,6.65);
 }
 const hub=m.wall('display',X,Z,5,8.9,12.8,black,0,{build:'metalSheet',support:m.panels.filter(g=>g.name.startsWith('truss'))},5);
+// Below the lid: two faces at one height fight.
+hub.box(red,0,1.74,0,5.2,.34,5.2);
 for(const i of range(4)){
   const a=i*turn;
-  hub.box(red,0,1.78,0,5.2,.34,5.2);
   m.screens.push({panel:m.panels.indexOf(hub),position:m.world(offset(hub.at,a,0,0,2.53)),yaw:m.info.yaw+a,width:4.85,height:3.08});
 }
 for(const s of sides){

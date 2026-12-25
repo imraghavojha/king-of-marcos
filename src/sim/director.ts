@@ -583,18 +583,67 @@ export function press(g: Game) {
   d.next = s.time + Math.round(30 * (every[0] + (every[1] - every[0]) * chance(g)) * (idle ? 0.45 : bored ? 0.7 : 1));
 }
 
+/** Metres beside a named road, and around a companion, that belong to the mission. */
+const BESIDE = 40, TOGETHER = 25;
+/** Ticks without coming closer to the marker until he is no longer on his way to it. */
+const PATIENCE = 600;
+function onRoad(g: Game, [x, , z]: Vec3) {
+  for (const way of Object.values(g.mission.roads ?? {}))
+    for (let i = 1; i < way.length; i++) {
+      const [ax, az] = way[i - 1], dx = way[i][0] - ax, dz = way[i][1] - az,
+        t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+      if (Math.hypot(ax + dx * t - x, az + dz * t - z) < BESIDE) return true;
+    }
+  return false;
+}
+/** He comes closer to the marker, or did so a moment ago. A marker that moves on ahead of him counts from where it now is. */
+function onHisWay(g: Game, id: number, [x, , z]: Vec3) {
+  const { nearer } = g.s.acts, to = g.s.objective?.target, now = g.s.time;
+  if (!to) { delete nearer[id]; return false; }
+  const d = Math.hypot(to[0] - x, to[2] - z), n = nearer[id];
+  if (!n) nearer[id] = { x: to[0], z: to[2], best: d, at: now };
+  else if (Math.hypot(to[0] - n.x, to[2] - n.z) > 2) {
+    // It was moved because he had reached it, or it runs ahead of him: he is on his way. Otherwise the time goes on.
+    const reached = Math.hypot(n.x - x, n.z - z) < Math.max(15, n.best - 3);
+    nearer[id] = { x: to[0], z: to[2], best: d, at: reached ? now : n.at };
+  } else if (d < n.best - 3 || d < 12) Object.assign(n, { best: Math.min(d, n.best), at: now });
+  return now - nearer[id].at < PATIENCE;
+}
+/** One rider far away who only looks, and a horn. It says: they have seen you go. */
+function warn(g: Game, p: { position: Vec3; velocity: Vec3; yaw: number }) {
+  const s = g.s, w = g.world, [px, py, pz] = p.position;
+  s.acts.warned = s.time;
+  for (let t = 0; t < 12; t++) {
+    // Beside and behind him: nobody appears in view. He hears the horn, looks there, and on the hill stands a rider.
+    const angle = p.yaw + Math.PI + (t % 2 ? 1 : -1) * (1.8 + 0.09 * t), r = 95 - 3 * t, x = px + r * Math.sin(angle), z = pz + r * Math.cos(angle), y = w.groundHeight(x, z, py + 8);
+    if (Math.abs(y - py) > 4 + r * 0.25 || w.blocked(x, y, z, 0.4, 2.2) || w.waterHeight(x, z) > y + 0.5 || !hidden(g, x, y, z)) continue;
+    const first = open(g, ['cavalry']);
+    if (first >= 0) {
+      spawn(g, { unit: 'cavalry', contingent: 'orsola', group: 'hunt', at: [x, y, z], yaw: Math.atan2(x - px, z - pz), fixed: true, pose: 'guard' });
+      close(g);
+      enlist(g, first, s.step, { hired: true, count: 1, pause: s.time + 900 });
+    }
+    g.events.push({ type: 'mission', id: g.mission.id, phase: 'special/horn', at: [x, y, z] });
+    return;
+  }
+  g.events.push({ type: 'mission', id: g.mission.id, phase: 'special/horn', at: [px, py, pz] });
+}
+
 /**
- * Whoever leaves the ground of the mission is hunted by riders, more of them each time,
- * until he turns back. There is no map out there, so they come across the open.
+ * Whoever leaves the ground of the mission is hunted by riders, more of them each time, until he turns back. First they
+ * let him see and hear that they have noticed. There is no map out there, so they come across the open.
+ * The ground is every region, every named road, and wherever somebody is on his way to the marker or beside a companion.
  */
 export function hunt(g: Game) {
   const s = g.s,
     m = s.acts,
     w = g.world;
   if (s.time % 15) return;
-  const all = g.mission.acts!.map((_, i) => regionOf(g, i)).flat();
+  const all = g.mission.acts!.map((_, i) => regionOf(g, i)).flat(),
+    ground = s.players.filter((p) => p.health > 0 && (within(all, p.position) || g.land.near(p.position, 8) >= 0 || onRoad(g, p.position)));
   for (const p of s.players) {
-    if (p.health <= 0 || within(all, p.position) || g.land.near(p.position, 8) >= 0) delete m.outside[p.id];
+    const [x, , z] = p.position, close = (q: Vec3) => Math.hypot(q[0] - x, q[2] - z) < TOGETHER, coming = onHisWay(g, p.id, p.position);
+    if (p.health <= 0 || ground.includes(p) || coming || ground.some((o) => close(o.position)) || s.people.some((o) => close(o.position))) delete m.outside[p.id];
     else m.outside[p.id] ??= s.time;
   }
   const gone = s.players.filter((p) => m.outside[p.id] !== undefined);
@@ -606,6 +655,11 @@ export function hunt(g: Game) {
   if (s.time < m.nextHunt || s.time < m.calmUntil || s.weaponsLowered || s.duel?.accepted) return;
   const p = gone[Math.floor(chance(g) * gone.length)];
   if (s.time - m.outside[p.id] < 120) return;
+  if (!m.hunts) {
+    // Time to turn round. Whoever has been shown it in the last minute knows.
+    if (s.time - m.warned > 1800) return warn(g, p);
+    if (s.time - m.warned < 300) return;
+  }
   const v = s.army.view;
   let after = 0;
   for (let i = 0; i < v.count; i++)

@@ -17,7 +17,7 @@ const SEGMENTS: [x: number, y: number, tall: boolean][] = [[0, 0.24, false], [0.
 /** Three seconds of a game, on the face towards the camera. Then it stays at nothing. */
 function counts(root: T.Group): SetPiece {
   // A small clock of its own over the painted 00:00, under the names and the score. On the west face and on the south one.
-  const black = surface(new T.MeshStandardNodeMaterial({ color: 0x060505, roughness: 0.5 }), { sheltered: true, porosity: 0 }), glow = new T.MeshStandardNodeMaterial({ color: 0x1a0604, emissive: 0xff5630, emissiveIntensity: 420 });
+  const black = surface(new T.MeshStandardNodeMaterial({ color: 0x060505, roughness: 0.5 }), { sheltered: true, porosity: 0 }), glow = new T.MeshStandardNodeMaterial({ color: 0x1a0604, emissive: 0xff3414, emissiveIntensity: 420 });
   const last: T.Mesh[][] = [-1, 0].map((side) => {
     const face = new T.Group(), box = (w: number, h: number, x: number, y: number, m: T.Material, z = 0.035) => { const b = new T.Mesh(new T.BoxGeometry(w, h, 0.03), m); b.position.set(x, y, z); face.add(b); return b; };
     face.position.fromArray(hung(side ? [-2.64, -1.38, 0] : [0, -1.38, 2.64])); face.rotation.y = HALL + (side ? -Math.PI / 2 : 0);
@@ -31,7 +31,7 @@ function counts(root: T.Group): SetPiece {
     staged(f, t) {
       const left = Math.max(0, Math.ceil(ZERO - t));
       for (const ones of last) ones.forEach((bar, k) => { bar.visible = !!(FIGURES[left] & (1 << k)); });
-      f.light('clock', hung([-4, 0.4, 1.5]), left ? 1500 : 900, 14, 0xff6a3c, 90);
+      f.light('clock', hung([-4, 0.4, 1.5]), left ? 260 : 150, 14, 0xff6a3c, 90);
     },
   };
 }
@@ -60,7 +60,7 @@ function lastOne(): SetPiece {
 export const zero = opening('Home Court', [
   take(3.9, { from: court(-9.4, 3, -3), to: court(-8.7, 3.2, -2.7), look: hung([-2.6, -0.25, 0]), lens: 27, hand: 0.2 }),
   // From the floor between the pens, and slowly away from it. Short of the basket: its frame stands behind the line.
-  take(4.5, { from: court(0.15, 0.7, 8.6), to: court(0.15, 0.72, 10.4), look: court(0, 4.4, 1), lens: 58, hand: 0.3 }),
+  take(4.5, { from: court(0.15, 0.7, 8.6), to: court(0.15, 0.72, 10.4), look: court(0, 4.75, 1), lens: 58, hand: 0.3 }),
   take(3.8, { from: [start[0] + 5.4, start[1] + 1.9, start[2] + 0.9], to: [start[0] + 3.5, start[1] + 1.8, start[2] + 0.5], look: [start[0] - 12, start[1] + 1.4, start[2]], lens: 42, hand: 0.7 }),
 ], {
   facing: YAW, grade: { stops: -0.2, saturation: 0.72, contrast: 1.12, vignette: 0.4 },

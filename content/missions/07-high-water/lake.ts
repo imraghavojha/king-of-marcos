@@ -2,7 +2,7 @@ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { ANIMS, UNITS } from '../../../src/shared/constants.ts';
 import { launch } from '../../../src/sim/combat.ts';
-import { gesture, gestures } from '../../../src/sim/gesture.ts';
+import { gesture } from '../../../src/sim/gesture.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { lake as level, LAKE, RISE, RIVER, spread, wet } from './basin.ts';
@@ -10,6 +10,7 @@ import { calm, closed } from './dam.ts';
 import { ANGLER } from './places.ts';
 import { lines } from './lines.ts';
 import { EDGE } from './shallows.ts';
+import { believes, tide } from './tide.ts';
 import { crew, DECK, DECK_Y, DOOR, door, DOWN, ebb, FLOATS, goes, HOLDS, LANE, MOORED, sail, SHORE, SLIP, spots, STALL, SWIMMERS, turns, UP, type Spot } from './lakeside.ts';
 
 /**
@@ -133,7 +134,12 @@ function people(c: C) {
       keep(c, i);
       a.deck[i] = 0;
       if (is === 1 && b) { put(c, i, onDeck(c, seat), b.yaw + (seat % 2 ? 1.2 : -1.2), 'kneel'); a.deck[i] = b.id + 1; seat++; }
-      else if (is === 2) { const go = ashore(c, s, k, [v.x[i], v.y[i], v.z[i]]); put(c, i, go.at, go.yaw, go.walks ? 'walk' : 'kneel'); }
+      else if (is === 2) {
+        const go = ashore(c, s, k, [v.x[i], v.y[i], v.z[i]]);
+        put(c, i, go.at, go.yaw, go.walks ? 'walk' : 'kneel');
+        // The one who was held by his boots has lost more than those. He walks as far as the grass, and then he lies down.
+        if (!go.walks) gesture(g, i, s.id === 'post' && k === 0 ? 'hurt' : null, { yaw: go.yaw });
+      }
       else if (since(c, 'lake/over') < 0 && height(c) > 0.3) {
         const [u, w] = s.stand?.[k] ?? [0, 0], near = me && flat(me.position, at) < 32, y = s.floats || s.id === 'bus' ? at[1] : s.at[1];
         // Whoever is seen from up there is called at. The others hold on.
@@ -170,6 +176,12 @@ function hands(c: C) {
     const id = 'save/' + s.id, prop = g.s.props.find((p) => p.id === id), at = where(c, s);
     if (!prop) continue;
     if (s.floats || s.id === 'bus') prop.position = [at[0], Math.min(at[1] + (s.floats ? 0.9 : 0), LAKE + 1.2), at[2]];
+    // A hand held out: on the side somebody comes from, never inside the horse and never behind the boards of the shed.
+    const arm = ARMS[s.id];
+    if (arm) {
+      const p = up(c).sort((q, r) => flat(q.position, at) - flat(r.position, at))[0]?.position ?? at, d = flat(p, at) || 1, k = Math.max(s.id === 'horse' ? arm : 0, Math.min(arm, d - 0.3)) / d;
+      prop.position = [at[0] + (p[0] - at[0]) * k, prop.position[1], at[2] + (p[2] - at[2]) * k];
+    }
     const work = m['work/' + id] ?? 0;
     if (state(c, s) !== undefined) continue;
     if (work > 0) {
@@ -215,6 +227,8 @@ function reins(c: C) {
 }
 /** Metres a second. */
 const SWIMS = 4.4;
+/** How far from their middle one can take hold of those who have something around them. */
+const ARMS: Record<string, number> = { horse: 1.7, roof: 3 };
 
 // ---- What floats
 /** The door, and the man on it. It waits for somebody, and not for ever. */
@@ -226,7 +240,10 @@ function raft(c: C) {
   const on = up(c).filter((p) => p.vehicle === null && flat(p.position, at) < 3 && p.position[1] > at[1] - 0.4);
   if (up(c).some((p) => flat(p.position, at) < 7) && mark(c, 'lake/hello')) c.act(lines.aboard);
   if (on.length && t > UP - 4) mark(c, 'lake/ride');
+  tide(c, t, on);
   if (t >= UP + 1 && m['lake/ride'] === undefined && t < UP + 2 && since(c, 'lake/at') < UP + 26) course.state.starts[i]++;
+  // Somebody is in the water beside it. It turns on the spot for a while, so that one gets back.
+  if (m['lake/ride'] !== undefined && t > UP + 1 && t < DOOR.ends - 4 && c.tick % 3 && (m['raft/turns'] ?? 0) < 450 && up(c).some((p) => !on.includes(p) && flat(p.position, at) < 14)) { m['raft/turns'] = (m['raft/turns'] ?? 0) + 1; course.state.starts[i]++; }
   if (since(c, 'lake/jam') > 0 && mark(c, 'lake/slips')) { c.act({ piece: 'door', do: 'then' }); c.act({ setProp: 'save/chair', active: true }); }
   if (since(c, 'lake/jam') > 9 && state(c, spot('chair')) === undefined && mark(c, 'lake/help')) c.act(lines.help);
   if (state(c, spot('chair')) !== undefined) return;
@@ -318,7 +335,6 @@ function adrift(c: C) {
 /** A few who swim, each to the nearest thing he can stand on. Nobody chases them. */
 function swim(c: C) {
   const g = host(c), a = g.s.army, v = a.view, n0 = crew.length - EDGE - SWIMMERS.length, t = since(c, 'lake/at');
-  gestures(g);
   SWIMMERS.forEach(({ from, to, starts }, k) => {
     const i = slot(c, n0 + k);
     if (i < 0 || a.hp[i] <= 0) return;
@@ -364,6 +380,8 @@ function holdouts(c: C) {
       const room = (DECK.to[0] - DECK.from[0]) / men.length, own = DECK.from[0] + room * (n + 0.5), x = Math.max(own - room * 0.3, Math.min(own + room * 0.3, v.x[i]));
       if (v.water[i] || v.x[i] !== x || Math.abs(v.z[i] - DECK.from[1]) > 0.45 || v.y[i] < DECK.y - 0.5) {
         v.x[i] += Math.max(-0.25, Math.min(0.25, x - v.x[i])); v.z[i] = Math.max(DECK.from[1] - 0.45, Math.min(DECK.from[1] + 0.45, v.z[i])); v.y[i] = g.world.groundHeight(v.x[i], v.z[i], -38.4); v.water[i] = 0;
+        // There is no way on. He stands and looks across, he does not run against nothing.
+        if (v.anim[i] === code('run') || v.anim[i] === code('walk')) v.anim[i] = code('brace');
       }
       return;
     }
@@ -378,9 +396,8 @@ function holdouts(c: C) {
 }
 /** Nobody on dry ground is an enemy any more. Those on the planks are. */
 export function truce(c: C) {
-  const group = host(c).s.army.groups.indexOf('holdouts');
-  if (since(c, 'lake/ours') < 0 || since(c, 'lake/jump') >= 0) { calm(c, group); return; }
-  calm(c, group, true);
+  const no = (name: string) => host(c).s.army.groups.indexOf(name), ours = since(c, 'lake/ours') >= 0 && since(c, 'lake/jump') < 0;
+  calm(c, [no('holdouts'), ...(believes(c) ? [no('believer')] : [])], ours || believes(c));
 }
 export function lake(c: C) {
   const g = host(c), m = c.counters;
@@ -432,9 +449,11 @@ function point(c: C): Vec3 | null {
   if (!me || !b || !course || drained(c)) return null;
   const t = age(c), raftAt = door(t), last = spot('bus'), chair = spot('chair'), ebbs = since(c, 'lake/jam') >= 0;
   if (since(c, 'lake/boat') < 0 && flat(me.position, b.position) > 5) {
-    // Whoever stands on it has nothing to do but stand on it.
+    // Whoever has fallen in is shown the way back onto it, and not a boat at the far end of the lake.
+    const back = c.counters['lake/ride'] === undefined || flat(me.position, raftAt) < 16;
+    // Whoever stands on it has nothing to do but stay on it, and the middle is the best place for that.
     const rides = flat(me.position, raftAt) < 3 && me.position[1] > raftAt[1] - 0.4;
-    return rides && t < DOOR.ends ? [...me.position] : t < DOOR.ends - 6 && c.counters['lake/ride'] === undefined ? raftAt : [...b.position];
+    return (rides && t < DOOR.ends) || (t < DOOR.ends - 6 && back) ? raftAt : [...b.position];
   }
   const adrift = since(c, 'lake/bus') >= 0, next = ebbs ? (state(c, chair) === undefined && height(c) > 1.1 ? chair : undefined) : adrift ? (state(c, last) === undefined ? last : undefined) : left(c)[0];
   if (b.throttleLocked) return flat(me.position, b.position) > 5 || me.vehicle !== null ? [...b.position] : host(c).s.props.find((p) => p.id === 'lake/tent')?.position ?? null;

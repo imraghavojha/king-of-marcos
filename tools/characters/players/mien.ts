@@ -1,7 +1,7 @@
 // Faces in ordinary play, in numbers: do the eyes look at things, does effort build up and fade, does the mouth breathe with the chest, and what does it cost?
 import { Animator, type Shown } from '../../../src/client/characters/players/animator.ts';
 import { B, FACE } from '../../../src/client/characters/players/data.ts';
-import { rotate } from '../../../src/client/characters/players/maths.ts';
+import { qeuler, rotate } from '../../../src/client/characters/players/maths.ts';
 import { Mien, type Sight, type Toil } from '../../../src/client/characters/players/mien.ts';
 import { newMotion, stepMovement, type MovementWorld } from '../../../src/shared/movement.ts';
 import { Button as K, type PlayerState } from '../../../src/shared/types.ts';
@@ -11,7 +11,7 @@ import type { Rig } from '../../../src/client/characters/players/skeleton.ts';
 const dt = 1 / 60, flat: MovementWorld = { groundHeight: () => 0 };
 /** Somebody who plays, without a game round him. `now` is called before every picture and may change everything. */
 class Actor {
-  a: Animator; m = new Mien(); toil: Toil = { speed: 0, heavy: 0, down: false, aims: false, speaks: false, dead: false, blind: false }; sights: Sight[] = []; keys = 0; ahead = 0; f = 0; p: PlayerState; s: Shown;
+  a: Animator; m = new Mien(); toil: Toil = { speed: 0, heavy: 0, down: false, aims: false, speaks: false, dead: false, blind: false }; sights: Sight[] = []; keys = 0; ahead = 0; /** Turns the head after the animator, as the look over the shoulder does. */ head: ((i: number) => void) | null = null; f = 0; p: PlayerState; s: Shown;
   private rig: Rig;
   constructor(rig: Rig, change: Partial<PlayerState> = {}) {
     this.rig = rig; this.m.stern = true; this.a = new Animator(rig); this.p = { id: 0, character: 'raghav', position: [0, 0, 0], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'pistol', ammo: 9, reserve: 9, reloading: false, aiming: false, vehicle: null, ackSeq: 0, motion: newMotion(), ...change };
@@ -20,7 +20,7 @@ class Actor {
   local = (x: number, y: number, z: number, out: Float32Array) => { const c = Math.cos(this.a.yaw), n = Math.sin(this.a.yaw), dx = x - this.s.position[0], dz = z - this.s.position[2]; out[0] = dx * c - dz * n; out[1] = y - this.s.position[1]; out[2] = dx * n + dz * c; };
   step() {
     const { p, s, a, m, toil: t } = this; if (this.f % 2 === 0) this.p = stepMovement(p, { seq: this.f, moveX: 0, moveY: this.ahead, yaw: 0, pitch: 0, buttons: this.keys, weaponSlot: 0 }, flat); this.f++; s.state = this.p; s.position = [...this.p.position];
-    t.speed = Math.hypot(this.p.velocity[0], this.p.velocity[2]); t.down = this.p.stance === 'downed'; t.aims = this.p.aiming; m.breathe(dt, t); (s as { breath?: number }).breath = m.breath; a.update(dt, s, flat as never, null); m.toil(dt, t, a.face); m.look(dt, t, this.sights, this.rig, a.pose, this.local);
+    t.speed = Math.hypot(this.p.velocity[0], this.p.velocity[2]); t.down = this.p.stance === 'downed'; t.aims = this.p.aiming; m.breathe(dt, t); (s as { breath?: number }).breath = m.breath; a.update(dt, s, flat as never, null); this.head?.(this.f); m.toil(dt, t, a.face); m.look(dt, t, this.sights, this.rig, a.pose, this.local);
   }
   /** Degrees between where the left eye points and a place in the world. */
   off(to: Sight): number { const v = new Float32Array(3), w = new Float32Array(3), { p, q } = this.a.pose, e = B.eyeL; rotate(v, 0, q, e * 4, 0, 0, -1); this.local(to.x, to.y, to.z, w); for (let k = 0; k < 3; k++) w[k] -= (p[B.eyeL * 3 + k] + p[B.eyeR * 3 + k]) / 2; const l = Math.hypot(...w); return Math.acos(Math.min(1, (v[0] * w[0] + v[1] * w[1] + v[2] * w[2]) / l)) * 180 / Math.PI; }
@@ -45,6 +45,12 @@ export function mien(folder: string, print = false): { problems: string[]; shots
   watch('a soldier to the left', [{ kind: 'danger', id: 1, x: -5, y: 1.6, z: -12 }], 0.35, 0.9); watch('a soldier behind him', [{ kind: 'danger', id: 1, x: 2, y: 1.6, z: 12 }], 0, 0.001);
   watch('a friend who speaks', [{ kind: 'speaks', id: 2, x: 0.9, y: 1.68, z: -2 }, { kind: 'friend', id: 2, x: 0.9, y: 1.68, z: -2 }], 0.45, 0.92); watch('a bottle on the ground', [{ kind: 'reach', id: 3, x: 0.5, y: 0.4, z: -2.9 }], 0.05, 0.4);
   const walks: Sight = { kind: 'danger', id: 4, x: -4, y: 1.6, z: -9 }; watch('a soldier who walks past', [walks], 0.3, 0.9, (_x, i) => { walks.x = 4 * Math.sin(i / 60 * 0.35); });
+  for (const [name, x0, z0] of [['straight behind him', 0.4, 8], ['behind him to the left', -5, 7]] as const) { // The head goes round for 0.8 s every 3 s; a friend walks beside him.
+    const x = new Actor(rig); x.sights = [{ kind: 'danger', id: 1, x: x0, y: 1.6, z: z0 }, { kind: 'friend', id: 2, x: 1.2, y: 1.68, z: -1.5 }]; let there = 0, wrong = 0, n = 0, was = 0, jump = 0; const turn = new Float32Array(4);
+    x.head = (i) => { const u = (i / 60) % 3, k = u < 0.8 ? Math.sin(Math.PI * Math.min(1, u / 0.3) / 2) * (u > 0.6 ? 1 - (u - 0.6) / 0.2 : 1) : 0; qeuler(turn, 0, 1.35 * k, 0, 0); const l = x.a.pose.local, o = B.head * 4; l.set(turn, o); for (const b of [B.head, B.eyeL, B.eyeR]) rig.joint(x.a.pose, b); };
+    for (let i = 0; i < 1800; i++) { x.step(); const u = (i / 60) % 3, l = x.a.pose.local, o = B.eyeL * 4, yaw = 2 * Math.atan2(l[o + 1], l[o + 3]); if (i > 60) jump = Math.max(jump, Math.abs(yaw - was)); was = yaw; if (u > 0.35 && u < 0.58) { n++; if (yaw > 0.4) there++; if (yaw < -0.05) wrong++; if (i === 570) keep(`over the shoulder, ${name}`, x); } }
+    say(`somebody ${name}: while the head is round, eyes are in that corner ${(there / n * 100).toFixed(0)}% of the time and on the wrong side ${(wrong / n * 100).toFixed(0)}%`); want(there / n > 0.85 && wrong === 0, `somebody ${name}: head and eyes disagree`);
+  }
   { // A sprint of 12 s, then standing.
     const x = new Actor(rig), line: number[] = [], open: number[] = [], air: number[] = []; let jump = 0, last = 0; for (let i = 0; i < 60 * 52; i++) { x.ahead = i < 720 ? 1 : 0; x.keys = i < 720 ? K.sprint : 0; x.step(); if (i > 60) jump = Math.max(jump, Math.abs(x.m.breath - last)); last = x.m.breath; line.push(Math.max(x.m.face[FACE.effort], x.m.face[FACE.worry], x.m.face[FACE.jaw])); if (i > 720 && i < 1200) { open.push(x.m.face[FACE.jaw]); air.push(x.m.breath); } if (i === 150) keep('sprint, 2 s', x, 'ease'); if (i === 700) keep('sprint, 12 s', x); if (i === 960) keep('4 s after', x); if (i === 2400) keep('28 s after', x); }
     const peak = Math.max(...line.slice(600, 720)), mean = (from: number, to: number) => line.slice(from, to).reduce((a, b) => a + b, 0) / (to - from), back = line.findIndex((_, i) => i > 720 && i + 120 < line.length && mean(i, i + 120) < peak * 0.35) - 720, [mo, so] = spread(open), [ma, sa] = spread(air), joint = open.reduce((s, o, i) => s + (o - mo) * (air[i] - ma), 0) / open.length / (so * sa);

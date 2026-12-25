@@ -56,6 +56,8 @@ export const closed: Action[] = [{ vehicle: 'sedan', at: SEDAN, yaw: NORTH, tag:
 
 export const opened = (c: C) => c.counters['ines/open'] !== undefined;
 export const inesHome = (c: C) => c.counters['ines/home'] !== undefined;
+/** She stands in front of him. */
+export const inesAtWalt = (c: C) => { const a = c.person('ines'), b = c.person('walt'); return !!a && !!b && inesHome(c) && flat(a.position, b.position) < 4.5; };
 const DOOR = areas.bar.center as Vec3, TABLE: Vec3 = [2375.8, -28.1, -361.2];
 /** Nobody drives it as long as somebody sits in it who will not open. */
 const LOCKED = 90;

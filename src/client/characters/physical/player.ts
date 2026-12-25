@@ -1,6 +1,6 @@
 // A player's body. The animator makes the pose first; this takes it into the world, lets the body do what it has to and gives the same pose back,
 // changed in place. Asleep it costs two copies. How to read the order of things: README.md.
-import { BONES as ALL } from '../players/data.ts';
+import { B, BONES as ALL } from '../players/data.ts';
 import { clamp, qblend, qinvmul, qmul, rotate, smooth } from '../players/maths.ts';
 import { Pose as Drawn, type Rig } from '../players/skeleton.ts';
 import { left, newRising, Risings } from '../motion/rise.ts';
@@ -17,6 +17,12 @@ const WAYS = [['getUp', 1, 0.62], ['deathKnees', -1, 0.6], ['deathSide', -1, 0.6
 /** Seconds he may fight before he goes down, when the game has him on the floor for so many ticks: most of them, for down there nothing happens. What lifts him or sweeps him away leaves him less. */
 export const struggle = (ticks: number, push: readonly number[]) => clamp((ticks / 30) * 0.7, 0.4, 1.35) * (1 - 0.6 * smooth(1.5, 3.5, push[1])) * (1 - 0.45 * smooth(4.5, 8, Math.hypot(push[0], push[2])));
 const shelves = new WeakMap<Rig, Risings>();
+/** Turns a bone, and what hangs on it, the shortest way from one direction to another of the same length. */
+function arc(Q: Float32Array, o: number, from: ArrayLike<number>, x: number, y: number, z: number) {
+  const l = Math.hypot(from[0], from[1], from[2]) * Math.hypot(x, y, z) || 1; bow[0] = (from[1] * z - from[2] * y) / l; bow[1] = (from[2] * x - from[0] * z) / l; bow[2] = (from[0] * y - from[1] * x) / l; bow[3] = 1 + (from[0] * x + from[1] * y + from[2] * z) / l;
+  const m = Math.hypot(bow[0], bow[1], bow[2], bow[3]); if (m < 1e-3) return; for (let k = 0; k < 4; k++) bow[k] /= m; qmul(Q, o, bow, 0, Q, o);
+}
+const bow = new Float32Array(4), NOW = new Float32Array(BONES * 4);
 export class PlayerBody {
   private readonly rig: Rig; readonly body: Body; readonly want: Pose = newPose();
   readonly truth: Truth = { acts: true, falls: false, dead: false, aims: 0, x: 0, z: 0, vx: 0, vz: 0 };
@@ -33,22 +39,45 @@ export class PlayerBody {
 
   /** From however he lies on to his hands and knees, or on to his belly, whatever the animator has him in: seconds since it began, or -1. */
   turning = -1; private takes = 0.8; private toLie = 0;
-  /** One movement of the whole man: he rolls about his own long axis the short way, his limbs go under him meanwhile, and he turns to where he wants to go. */
-  crawl(seconds: number) { const b = this.body; this.from.p.set(b.out.p); this.from.q.set(b.out.q); b.end(); this.rising = -1; this.turning = 0; this.takes = seconds; this.over = 0; }
+  /** One movement of the whole man: arms and legs come in along him, he rolls about his own long axis the short way, low, and only then his limbs go where the animator has them. */
+  crawl(seconds: number) { const b = this.body; this.from.p.set(b.out.p); this.from.q.set(b.out.q); b.end(); this.rising = -1; this.turning = 0; this.turnAt = -1; this.takes = seconds; this.over = 0; }
+  /** How each bone sits on its parent in somebody who makes himself as narrow as he can: straight, his arms along his sides. */
+  private slender: Float32Array | null = null; private readonly locals = new Float32Array(BONES * 4); private turnAt = -1;
+  private narrow() {
+    if (this.slender) return this.slender; const n = (this.slender = new Float32Array(BONES * 4)), { rest } = this.rig; for (let b = 0; b < BONES; b++) n[b * 4 + 3] = 1;
+    for (const [arm, hand] of [[B.upperarmL, B.handL], [B.upperarmR, B.handR]]) { // the shortest way round that takes the arm down
+      const x = rest[hand * 3] - rest[arm * 3], y = rest[hand * 3 + 1] - rest[arm * 3 + 1], z = rest[hand * 3 + 2] - rest[arm * 3 + 2], l = Math.hypot(x, y, z), side = Math.sign(x) * 0.08, tx = side, ty = -0.997, vx = x / l, vy = y / l, vz = z / l, o = arm * 4;
+      n[o] = -vz * ty; n[o + 1] = vz * tx; n[o + 2] = vx * ty - vy * tx; n[o + 3] = 1 + vx * tx + vy * ty; const m = Math.hypot(n[o], n[o + 1], n[o + 2], n[o + 3]) || 1; for (let k = 0; k < 4; k++) n[o + k] /= m;
+    }
+    return n;
+  }
   /** Faster, because his player wants something of him. */
   hurry(seconds: number) { if (this.turning >= 0) this.takes = Math.min(this.takes, Math.max(seconds, this.turning + 0.2)); }
   private turned() {
-    const t = clamp(this.turning / this.takes), F = this.from, W = this.want, c = this.clip, { rest, parent } = this.rig, roll = smooth(0, 0.72, t), about = smooth(0.1, 1, t), limbs = smooth(0.08, 0.85, t);
+    const t = clamp(this.turning / this.takes), F = this.from, W = this.want, c = this.clip, { rest, parent } = this.rig, roll = smooth(0.14, 0.78, t), about = smooth(0.1, 1, t), limbs = smooth(0.62, 1, t), slim = smooth(0, 0.36, t); const N = this.narrow();
     // Where his head points, seen from above, now and then.
     const n = 5 * 3, fx = F.p[n] - F.p[0], fz = F.p[n + 2] - F.p[2], wx = W.p[n] - W.p[0], wz = W.p[n + 2] - W.p[2]; let d = Math.hypot(fx, fz) > 0.12 && Math.hypot(wx, wz) > 0.12 ? Math.atan2(wx, wz) - Math.atan2(fx, fz) : 0; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > 2.6 && this.toLie) d = Math.abs(d) * this.toLie; else this.toLie = Math.sign(d) || 1;
     const Y = turn; Y[0] = Y[2] = 0; Y[1] = Math.sin(d / 2); Y[3] = Math.cos(d / 2); qmul(q0, 0, Y, 0, F.q, 0); qinvmul(q1, 0, q0, 0, W.q, 0); // what is left once his head points the right way: the roll
-    qblend(q1, 0, UNIT, 0, q1, 0, roll); Y[1] = Math.sin(d * about / 2); Y[3] = Math.cos(d * about / 2); qmul(q0, 0, Y, 0, F.q, 0); qmul(c.q, 0, q0, 0, q1, 0); for (let k = 0; k < 3; k++) c.p[k] = F.p[k] + (W.p[k] - F.p[k]) * about;
+    qblend(q1, 0, UNIT, 0, q1, 0, roll); Y[1] = Math.sin(d * about / 2); Y[3] = Math.cos(d * about / 2); qmul(q0, 0, Y, 0, F.q, 0); qmul(c.q, 0, q0, 0, q1, 0);
+    // Straight as a board he lies along the ground, and does not stand on it at a slant.
+    { rotate(t3, 0, c.q, 0, 0, 1, 0); const l = Math.hypot(t3[0], t3[2]) || 1, tilt = Math.atan2(t3[1], l) * slim * (1 - limbs), s = Math.sin(tilt / 2); q0[0] = t3[2] / l * s; q0[1] = 0; q0[2] = -t3[0] / l * s; q0[3] = Math.cos(tilt / 2); qmul(c.q, 0, q0, 0, c.q, 0); }
+    for (let k = 0; k < 3; k++) c.p[k] = F.p[k] + (W.p[k] - F.p[k]) * about;
     for (let b = 1; b < BONES; b++) {
-      const a = parent[b]; qinvmul(q0, 0, F.q, a * 4, F.q, b * 4); qinvmul(q1, 0, W.q, a * 4, W.q, b * 4); qblend(q0, 0, q0, 0, q1, 0, limbs); qmul(c.q, b * 4, c.q, a * 4, q0, 0);
-      rotate(t3, 0, c.q, a * 4, rest[b * 3] - rest[a * 3], rest[b * 3 + 1] - rest[a * 3 + 1], rest[b * 3 + 2] - rest[a * 3 + 2]); for (let k = 0; k < 3; k++) c.p[b * 3 + k] = c.p[a * 3 + k] + t3[k];
+      const a = parent[b], o = b * 3, u = a * 3; qinvmul(q0, 0, F.q, a * 4, F.q, b * 4); qinvmul(q1, 0, W.q, a * 4, W.q, b * 4); qblend(q0, 0, q0, 0, N, b * 4, slim); qblend(q0, 0, q0, 0, q1, 0, limbs);
+      rotate(t3, 0, c.q, a * 4, rest[o] - rest[u], rest[o + 1] - rest[u + 1], rest[o + 2] - rest[u + 2]);
+      // He lies on the ground, not in it. The trunk carries him; an arm or a leg that would go through the ground slides along it and lifts nobody.
+      if (b >= B.clavL && (c.p[u + 1] + t3[1] < this.p[1] + 0.05) && t < 0.96) {
+        // The way out is away from his trunk, or an arm that passes straight below him would whip round.
+        const dy = Math.min(0, this.p[1] + 0.05 - c.p[u + 1]), l = Math.hypot(t3[0], t3[1], t3[2]), deep = clamp((dy - t3[1]) / (0.35 * l)), hub = b < B.thighL ? B.chest * 3 : 0, ox = c.p[u] - c.p[hub], oz = c.p[u + 2] - c.p[hub + 2], ol = Math.hypot(ox, oz) || 1, x = t3[0] + ox / ol * l * 0.9 * deep, z = t3[2] + oz / ol * l * 0.9 * deep, flat = Math.hypot(x, z), side = Math.sqrt(Math.max(0, l * l - dy * dy)) / (flat || 1);
+        if (flat > 0.01 && -dy < l) { arc(c.q, a * 4, t3, x * side, dy, z * side); t3[0] = x * side; t3[1] = dy; t3[2] = z * side; }
+      }
+      for (let k = 0; k < 3; k++) c.p[o + k] = c.p[u + k] + t3[k]; qmul(c.q, b * 4, c.q, a * 4, q0, 0);
+      if (b === B.head) { let low = 9; for (let i = 0; i <= b; i++) low = Math.min(low, c.p[i * 3 + 1] - this.p[1] - 0.11); const up = low < 0 ? -low * (1 - smooth(0.8, 1, t)) : 0; for (let i = 0; i <= b; i++) c.p[i * 3 + 1] += up; }
     }
-    // He lies on the ground, not in it. The trunk is thicker than a hand.
-    let low = 9; for (let b = 0; b < BONES; b++) low = Math.min(low, c.p[b * 3 + 1] - this.p[1] - (b < 4 ? 0.1 : 0.04)); const up = low < 0 ? -low * (1 - smooth(0.8, 1, t)) : 0; for (let b = 0; b < BONES; b++) c.p[b * 3 + 1] += up;
+    // No limb turns faster than a tired man turns it: what it did a picture ago is still in it.
+    const L = this.locals, k = this.turnAt < 0 ? 0 : Math.exp((this.turnAt - this.turning) * 45) * (1 - smooth(0.84, 1, t)); this.turnAt = this.turning;
+    for (let b = B.clavL; b < BONES; b++) { qinvmul(NOW, b * 4, c.q, parent[b] * 4, c.q, b * 4); }
+    for (let b = B.clavL; b < BONES; b++) { const a = parent[b], o = b * 3, u = a * 3; if (k) qblend(L, b * 4, NOW, b * 4, L, b * 4, k); else for (let i = 0; i < 4; i++) L[b * 4 + i] = NOW[b * 4 + i]; rotate(t3, 0, c.q, a * 4, rest[o] - rest[u], rest[o + 1] - rest[u + 1], rest[o + 2] - rest[u + 2]); for (let i = 0; i < 3; i++) c.p[o + i] = c.p[u + i] + t3[i]; qmul(c.q, b * 4, c.q, a * 4, L, b * 4); }
   }
 
   /** The finished pose of the animator, before anything is hung on the hands. */
