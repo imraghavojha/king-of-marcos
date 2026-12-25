@@ -10,6 +10,7 @@ import { Canopy } from './canopy.ts';
 import { loadTransport, transport } from './transport.ts';
 import { piece } from './kit.ts';
 import { ladder, models } from './props.ts';
+import { loadReal, Real, real } from './real.ts';
 import { spring } from './spring.ts';
 import { crossing } from './crossing.ts';
 import { business } from './business.ts';
@@ -77,6 +78,8 @@ function make(n: Note, signature: string): Item {
     for (const c of n.key) seed = (Math.imul(seed, 31) + c.charCodeAt(0)) >>> 0;
     return { signature, seen: 0, actor, offset: (seed % 19) * 0.23, object: actor.mesh };
   }
+  const made = real(n.model);
+  if (made) return { signature, seen: 0, object: made };
   const object =
     n.model === 'ladder' ? piece(signature, (p) => ladder(p, n.height!)) : piece(n.model, catalogue[n.model as keyof typeof catalogue]);
   if (rough.has(n.model)) object.material = weave ??= material();
@@ -227,6 +230,7 @@ export function create(): ClientModule & { film(id: string): void } {
       n.carrier !== undefined,
       n.fall,
     );
+    if (obj instanceof Real) obj.near(eye.distanceTo(obj.position) / (n.size ?? 1));
     if (item.actor && n.leftHand) reach(item.actor.mesh, -1, n.leftHand);
     if (item.actor && n.rightHand) reach(item.actor.mesh, 1, n.rightHand);
   }
@@ -279,6 +283,7 @@ export function create(): ClientModule & { film(id: string): void } {
       if (day === 7) early.push(bore());
       render.prepare(...early);
       await Promise.all([
+        loadReal(ctx),
         car &&
           loadTransport(ctx.assets, car)
             .then(() => render.prepare(transport(car)!))
