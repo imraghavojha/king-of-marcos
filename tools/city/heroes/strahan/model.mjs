@@ -228,6 +228,10 @@ for(const i of range(4)){
   const a=i*turn;
   m.screens.push({panel:m.panels.indexOf(hub),position:m.world(offset(hub.at,a,0,0,2.53)),yaw:m.info.yaw+a,width:4.85,height:3.08});
 }
+// An army has lived here. Always the same seats, from their number alone: one in nine gone, one in eight folded on to the seat, every back a little different.
+const luck=(...k)=>{const x=Math.sin(k.reduce((sum,v,i)=>sum+v*[127.1,311.7,74.7,41.3][i],0))*43758.5453;return x-Math.floor(x)};
+const used=(where,tints)=>(row,seat)=>{const a=luck(where,row,seat,1),b=luck(where,row,seat,2);return a<.11?{gone:true}:{lean:a<.235?1.52+.1*b:.2*b-.07,tint:b>.72?tints[seat%tints.length]:undefined}};
+const LOW=['paint#4a3036','paint#63483f'],HIGH=['paint#a1814b','paint#8c7549'];
 for(const s of sides){
   for(const side of [true,false]){
     const a=side?s*turn:s===1?0:pi,f=offset([X,Y,Z],a,0,0,side?10.7:18.3);
@@ -237,7 +241,7 @@ for(const s of sides){
         const [x,,z]=loc(u,0,d);return m.post(x,z,Y+d*.53,.34,iron,-.5,{build:'steelColumn'});
       });
       const base=loc(u,0,0);
-      const lower=bank(m,'telescopic',base,a,pitch-2.3,10,.395,.78,'paint#593543',feet);
+      const lower=bank(m,'telescopic',base,a,pitch-2.3,10,.395,.78,'paint#593543',feet,{used:used(s*10+(side?1:2)+j*.37,LOW)});
       lower.props.set='bleachers';
       const foldedAt=loc(u,0,7.76);
       const folded=m.wall('folded risers',foldedAt[0],foldedAt[2],pitch-2.34,Y,Y+3.91,red,a,{build:'metalSheet',support:feet},.19);
@@ -246,7 +250,7 @@ for(const s of sides){
         for(const t of sides)folded.box(steel,t*(pitch/2-1.53),k*.389-1.86,-.18,.225,.11,.18);
       }
       folded.text(NAMES.TXST,gold,0,.14,-.21,3.41,1.32,pi);
-      bank(m,'upper',loc(u,3.95,7.8),a,pitch-2.3,10,.42,.78,'paint#c59950',feet);
+      bank(m,'upper',loc(u,3.95,7.8),a,pitch-2.3,10,.42,.78,'paint#c59950',feet,{used:used(s*10+(side?3:4)+j*.37,HIGH)});
       if(j===n-1||j===n/2-1)continue;
       m.ramp('Bleacher aisle',loc(u+pitch/2,0,0),loc(u+pitch/2,8.15,15.6),2.18,feet);
     }

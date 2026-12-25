@@ -1,11 +1,12 @@
 import * as THREE from 'three/webgpu';
 import type { TierName } from '../../../shared/types.ts';
 import { surface } from '../../render/api.ts';
+import { pixelNoise } from '../../render/gpu.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
 import type { Person, Shared } from './data.ts';
 import { ClothLight, HairLight, LitMaterial, SkinLight } from './light.ts';
 
-const { Fn, If, Discard, float, vec2, vec3, vec4, attribute, uniform, uniformArray, texture, uv, mix, smoothstep, normalMap, screenCoordinate, positionGeometry, hash, varying, faceDirection, max, select, positionView, positionViewDirection, dFdx, dFdy } = tsl;
+const { Fn, If, Discard, float, vec2, vec3, vec4, attribute, uniform, uniformArray, texture, uv, mix, smoothstep, normalMap, screenCoordinate, positionGeometry, hash, varying, faceDirection, max, select, positionLocal, normalLocal, positionView, positionViewDirection, normalViewGeometry, dFdx, dFdy } = tsl;
 
 // Same order as LAYERS in tools/characters/players/cloth.py.
 export const LAYERS = ['denim', 'canvas', 'jersey', 'nylon', 'flannel', 'leather', 'rubber', 'webbing', 'metal', 'plastic', 'rib', 'stitch', 'fleece', 'skin', 'eye', 'hair', 'glass', 'print', 'indigo'] as const;
@@ -92,18 +93,23 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
   const places: Node = varying(vec4(wounded(), extra.z, extra.z.greaterThan(0.9).select(0, extra.z.mul(1.67)), smoothstep(0.058, 0.066, positionGeometry.x.abs()))), raw: Node = places.x, under: Node = places.y.greaterThan(0.9), wet: Node = places.z, ear: Node = places.w;
   // Between the hairs the skin is dark and dull.
   const mark: Node = face.a.oneMinus(), thin: Node = mark.mul(ear), night: Node = mark.mul(ear.oneMinus()), root: Node = pores.a.oneMinus();
+  // Metres of skin in one pixel. A pore is a millimetre wide: when it gets smaller than two pixels its slopes only speckle the shine, so they fade to what the wider unevenness of a face still needs, and the skin gets a little rougher instead.
+  const grain: Node = max(dFdx(positionView).length(), dFdy(positionView).length()), poreSeen: Node = smoothstep(0.0007, 0.0002, grain);
+  // Which way the eye's own coordinates run: across the iris and up.
+  const sight = (() => { const x = dFdx(positionView), y = dFdy(positionView), a = dFdx(uv()), b = dFdy(uv()), det = a.x.mul(b.y).sub(a.y.mul(b.x)).sign(); return { x: x.mul(b.y).sub(y.mul(a.y)).mul(det).add(1e-9).normalize(), y: y.mul(a.x).sub(x.mul(b.x)).mul(det).add(1e-9).normalize() }; })();
   const skinned = (limb: boolean): THREE.MeshStandardNodeMaterial => {
-    const skin = new LitMaterial({}, () => new SkinLight({ eye: limb ? float(0) : eye.mul(oral.oneMinus()), oral: limb ? float(0) : max(oral, inner.mul(0.3)), thin, oil: limb ? float(0.10) : mix(mix(scalp.oneMinus().mul(0.25), 1.5, max(eye, wet)), 0.35, oral) }));
+    const skin = new LitMaterial({}, () => new SkinLight({ eye: limb ? float(0) : eye.mul(oral.oneMinus()), oral: limb ? float(0) : max(oral, inner.mul(0.3)), thin, // Cheeks are dull, forehead, nose, lids and the lower lip are not. The sheet says where.
+      oil: limb ? float(0.06) : mix(mix(scalp.oneMinus().mul(smoothstep(0.60, 0.46, pores.b).mul(0.30).add(0.05)), 1.5, max(eye, wet)), 0.35, oral), wet: limb ? float(0) : wet.mul(eye.oneMinus()).mul(oral.oneMinus()), sight }));
     // The body under the clothes is only there inside a tear.
     if (limb) skin.maskNode = under.not().or(raw.greaterThan(0.3));
     const iris = Fn(() => {
       // The iris lies behind the clear dome of the cornea, so it shifts as you move past it.
-      const x = dFdx(positionView), y = dFdy(positionView), a = dFdx(uv()), b = dFdy(uv()), det = a.x.mul(b.y).sub(a.y.mul(b.x)).sign(), pu = x.mul(b.y).sub(y.mul(a.y)).mul(det).add(1e-9).normalize(), pv = y.mul(a.x).sub(x.mul(b.x)).mul(det).add(1e-9).normalize(), v = positionViewDirection, dome = smoothstep(0.52, 0.36, uv().length());
+      const { x: pu, y: pv } = sight, v = positionViewDirection, dome = smoothstep(0.52, 0.36, uv().length());
       const q = uv().sub(vec2(v.dot(pu), v.dot(pv)).mul(0.17).mul(dome)).toConst(), r = q.length().toConst(), w = q.y.atan(q.x).toConst();
       const fibres = hash(w.mul(34).floor()).mul(0.30).add(hash(w.mul(13).floor().add(70)).mul(0.25)).add(w.mul(41).sin().mul(0.10)).add(0.62), ring = smoothstep(0.20, 0.27, r).mul(smoothstep(0.38, 0.29, r));
       const colour = linear(tint.rgb).mul(fibres).mul(smoothstep(0.14, 0.40, r).mul(0.55).add(0.75)).add(linear(tint.rgb).mul(vec3(1.25, 1.0, 0.7)).mul(ring).mul(0.35)).mul(smoothstep(0.475, 0.40, r).mul(0.86).add(0.14)).mul(1.25);
       const o = uv().length().toConst(), veins = texture(shared.folds, uv().mul(vec2(0.21, 0.5))).b.mul(0.7).add(texture(shared.folds, uv().mul(vec2(0.5, 1.3))).b.mul(0.3)), red = smoothstep(0.55, 0.95, uv().x.abs()).mul(tired.mul(0.55).add(0.35)).add(smoothstep(0.62, 0.8, veins).mul(tired.mul(0.45).add(0.12))).clamp();
-      const white = mix(vec3(0.44, 0.385, 0.35), vec3(0.36, 0.14, 0.11), red);
+      const white = mix(vec3(0.33, 0.285, 0.26), vec3(0.28, 0.11, 0.085), red);
       // The upper lid and its lashes shade the ball, and the corners lie deep.
       const lid = smoothstep(0.62, 0.05, uv().y).mul(0.55).add(0.45).mul(smoothstep(1.02, 0.55, uv().x.abs()).mul(0.45).add(0.55));
       const globe = mix(vec3(0.0025), mix(colour, white, smoothstep(0.445, 0.515, o)), smoothstep(0.150, 0.178, r)).mul(lid);
@@ -111,7 +117,9 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
       return oral.greaterThan(0.5).select(linear(tint.rgb), globe);
     });
     const flesh = Fn(() => {
-      const c = face.rgb.pow(2.2).mul(linear(tint.rgb)).toVar(); c.assign(mix(c, vec3(c.dot(vec3(0.3, 0.6, 0.1))), 0.27));
+      const c = face.rgb.pow(2.2).mul(linear(tint.rgb)).toVar(); c.assign(mix(c, vec3(c.dot(vec3(0.3, 0.6, 0.1))), 0.12));
+      // Blood drinks green and blue light. A bedside lamp gives hardly any of either, so under it cheeks, nose and ears would be as yellow as the rest: they get a deeper tone as well.
+      const rosy = face.r.div(face.g.max(0.001)).sub(1.38).mul(2.6).clamp(0, 1); c.mulAssign(vec3(1).sub(vec3(0.16, 0.42, 0.36).mul(rosy).mul(0.5)));
       if (!limb) {
         const beard = extra.y.mul(stubble).toConst();
         // Stubble: a blue-grey shade below the skin, and the cut hairs themselves.
@@ -124,18 +132,26 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
       return limb ? c : eye.greaterThan(0.5).select(iris(), c);
     });
     skin.colorNode = Fn(() => { thin_(); return flesh(); })();
-    skin.roughnessNode = limb ? pores.b.add(0.02) : mix(mix(mix(pores.b.add(extra.y.mul(0.12)), 0.95, scalp), 0.16, wet), 0.115, eye); skin.metalnessNode = float(0); skin.aoNode = limb ? tint.a.mul(0.8).add(0.2) : mix(tint.a.mul(0.75).add(0.25), 0.85, eye);
-    skin.normalNode = normalMap(vec3(pores.rg.sub(0.5).mul(1.6).mul(limb ? 1 : eye.oneMinus()).mul(0.5).add(0.5), 1));
+    const dull: Node = pores.b.add(poreSeen.oneMinus().mul(0.05)); skin.roughnessNode = limb ? dull.add(0.02) : mix(mix(mix(dull.add(extra.y.mul(0.12)), 0.95, scalp), 0.16, wet), 0.115, eye); skin.metalnessNode = float(0); skin.aoNode = limb ? tint.a.mul(0.8).add(0.2) : mix(tint.a.mul(0.75).add(0.25), 0.85, eye);
+    skin.normalNode = normalMap(vec3(pores.rg.sub(0.5).mul(poreSeen.mul(0.85).add(0.45)).mul(limb ? 1 : eye.oneMinus()).mul(0.5).add(0.5), 1));
     surface(skin, { porosity: 0.15, puddles: 0, snow: 0, dirt: dirt.mul(0.5), blood: blood.mul(0.6).add(raw.mul(1.2)).clamp() }); return skin;
   };
   const skin = skinned(false), limb = skinned(true);
 
   // ---- hair, brows and lashes
-  // Dithered by coverage: the antialiasing turns the dither into soft strand ends. Further off the strands are finer than a pixel and are filled up.
+  // Dithered by coverage with another pattern in every picture: the antialiasing adds the pictures up to soft strand ends. (alphaHash is fixed to the body,
+  // so the same pixels were missing in every picture and the edge stayed a staircase.) Further off the strands are finer than a pixel and are filled up.
   const stranded = (brows: boolean): THREE.MeshStandardNodeMaterial => {
-    const hair = new LitMaterial({ side: THREE.DoubleSide, alphaHash: true }, () => new HairLight(tint.a)), strand: Node = texture(person.hair, uv()), card: Node = uv().y.greaterThan(0.5).and(uv().y.lessThan(0.625)), far: Node = smoothstep(0.7, 5, positionView.z.negate());
-    hair.colorNode = Fn(() => { thin_(); return linear(tint.rgb).mul(strand.r.mul(1.35).add(0.12)).mul(mix(0.72, 1, smoothstep(0, 0.3, uv().y.mul(2)))); })(); hair.opacityNode = strand.a.mul(brows ? card.select(uv().x.lessThan(0.5).select(1.15, 0.85), 1.35) : mix(1.25, 2.6, far)).clamp();
-    hair.roughnessNode = float(0.55); hair.metalnessNode = float(0); hair.aoNode = tint.a.mul(0.6).add(0.4); hair.userData.nearFade = false;
+    const strand: Node = texture(person.hair, uv()), hair = new LitMaterial({ side: THREE.DoubleSide }, () => new HairLight(tint.a.mul(strand.r.mul(1.1).add(0.35).clamp(0, 1.5)), strand.r.sub(0.45).mul(0.10))), card: Node = uv().y.greaterThan(0.5).and(uv().y.lessThan(0.625)), far: Node = smoothstep(0.7, 5, positionView.z.negate());
+    hair.colorNode = Fn(() => { thin_(); return linear(tint.rgb).mul(strand.r.mul(brows ? card.select(0.35, 1.35) : 1.35).add(0.12)).mul(mix(0.88, 1, smoothstep(0, 0.3, uv().y.mul(2)))); })(); 
+    // A card has soft sides and a soft root, or one sees a roof of little tiles.
+    const lane: Node = uv().x.mul(8).fract(), feather: Node = smoothstep(0, 0.34, lane).mul(smoothstep(1, 0.66, lane)).mul(smoothstep(0, 0.05, uv().y)), cover: Node = strand.a.mul(brows ? card.select(uv().x.lessThan(0.5).select(1.25, 1.1), feather.mul(1.1)) : uv().y.lessThan(0.5).select(feather, 1).mul(mix(2.1, 2.8, far))).clamp();
+    // Cards that lie on each other get their own share of the pattern, or they would all be missing in the same pixel.
+    hair.maskNode = cover.greaterThan(pixelNoise().add(uv().x.mul(8).floor().mul(0.618)).add(tint.g.mul(97)).fract().max(0.004)); hair.maskShadowNode = strand.a.greaterThan(0.4);
+    // Cards a few millimetres apart threw square shadows on each other. They cast from a centimetre further in: on the wall and the neck nobody can tell.
+    if (!brows) hair.castShadowPositionNode = positionLocal.sub(normalLocal.normalize().mul(0.01));
+    // A card has the normal of the head below it, whichever side of it is seen. Turned over like the back of a leaf, every fifth card was lit from inside the head: dark tiles.
+    hair.normalNode = normalViewGeometry; hair.roughnessNode = float(0.55); hair.metalnessNode = float(0); hair.aoNode = tint.a.mul(0.6).add(0.4); hair.userData.nearFade = false;
     surface(hair, { porosity: 0.5, puddles: 0, snow: brows ? 0 : 0.3 }); return hair;
   };
   const hair = stranded(false), brow = stranded(true);

@@ -1,4 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
+import { lashing } from '../bowl/ropes.ts';
 import { Build, rand } from './build.ts';
 
 // The siege tower, nineteen metres to its roof. Origin in the middle of its foot, its bridge towards -z. Every measure that somebody
@@ -32,7 +33,8 @@ export function boards(b: Build, seed: number, count: number, at: (i: number, t:
 }
 const both = [-1, 1];
 export const log = (b: Build, color: number, p: Vec3, q: Vec3, d: number) => b.rod('wood', color, b.fine === 2 ? [p, q] : [p, [(p[0] + q[0]) / 2 + d * 0.16, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2 - d * 0.12], q], d, 0.86);
-export const lash = (b: Build, at: Vec3, d: number) => { if (!b.fine) for (let i = 0; i < 4; i++) b.rod('cloth', rope, Array.from({ length: 9 }, (_, k) => { const a = (k / 8) * 6.283; return [at[0] + Math.cos(a) * d * 0.56, at[1] + i * 0.06 + 0.03 * Math.sin(a), at[2] + Math.sin(a) * d * 0.56] as Vec3; }), 0.045, 1, 4); };
+/** Rope round an upright post, `d` a little wider than the post. Laid in strands only where somebody's eye comes up to it: that costs twenty times as much. */
+export const lash = (b: Build, [x, y, z]: Vec3, d: number, near = false) => lashing(b, [[[x, y, z], [x, y + 1, z], d]], y, { d: 0.036, turns: near ? 4 : 3, near });
 export function ladder(b: Build, a: Vec3, c: Vec3, wide: Vec3) {
   for (const s of both) log(b, raw, [a[0] + wide[0] * s, a[1], a[2] + wide[2] * s], [c[0] + wide[0] * s, c[1], c[2] + wide[2] * s], 0.085);
   if (b.fine === 2) return;
@@ -82,7 +84,7 @@ export const PARTS: Record<string, Draw> = {
     if (b.fine < 2) for (const x of both) log(b, grey, [x * 2.1, 1.1, x * 2.2], [x * 2.1, 7.6, -x * 2.2], 0.17);
   },
   frameHigh(b) {
-    for (const x of both) for (const z of both) { log(b, dark, [x * 2.05, 9.5, z * 2.35], [x * 2.05, 18.75, z * 2.35], 0.33); lash(b, [x * 2.05, 11.45, z * 2.35], 0.4); lash(b, [x * 2.05, 14.9, z * 2.35], 0.4); }
+    for (const x of both) for (const z of both) { log(b, dark, [x * 2.05, 9.5, z * 2.35], [x * 2.05, 18.75, z * 2.35], 0.33); lash(b, [x * 2.05, 11.45, z * 2.35], 0.4); lash(b, [x * 2.05, 14.9, z * 2.35], 0.4, true); }
     for (const z of both) { log(b, oak, [-2.5, 11.6, z * 2.45], [2.5, 11.6, z * 2.45], 0.3); log(b, oak, [-2.6, 15.02, z * 2.5], [2.6, 15.02, z * 2.5], 0.25); }
     for (const x of both) { log(b, dark, [x * 2.2, 11.66, -2.9], [x * 2.2, 11.66, 2.9], 0.27); log(b, oak, [x * 2.25, 15, -2.9], [x * 2.25, 15, 2.9], 0.24); }
     boards(b, 21, 11, (i, t) => [-2.28 + 0.456 * i, TOP - 0.03, -2.6 + 5.2 * t], { w: 0.055, h: 0.43, miss: 0, joints: 2 });

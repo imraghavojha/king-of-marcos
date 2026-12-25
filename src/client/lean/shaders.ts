@@ -33,6 +33,8 @@ uniform int uLamps, uSmooth;
 /** The baked light of furnished rooms, exactly as the full game samples it: rgb, and in a how much of a place belongs to a room. */
 const ROOM = `
 uniform sampler3D uProbes; uniform int uVolumes, uVolFrom;
+/** What is left where no light was baked at all: a cellar at midnight is dark, not blank. The same as in the full game, there divided by pi. */
+#define TRACE(n) (vec3(.024, .029, .038) * ((n).y * .35 + .65))
 vec4 roomLight(vec3 p, vec3 n) {
   vec4 r = vec4(0.);
   for (int s = uVolFrom; s < uVolumes; s++) {
@@ -71,7 +73,7 @@ void light(vec3 p, vec3 n, float sky, float shine) {
   for (int i = uLamps; i < uLamps + uSmooth; i++) vAmb += lamp(i, p, n);
 #else
   vAmb *= 1. - close * .6; float within = close;
-  if (uVolumes > 0) { vec4 r = roomLight(p, n); vAmb = mix(vAmb, r.rgb * sky, r.a); vSun *= 1. - r.a; within = max(within, r.a); }
+  if (uVolumes > 0) { vec4 r = roomLight(p, n); vAmb = mix(vAmb, r.rgb * sky + TRACE(n), r.a); vSun *= 1. - r.a; within = max(within, r.a); }
   ${each('vAmb', 'p', 'n')}
 #endif
   vec3 dir = to / max(far, 1e-3);
@@ -120,7 +122,7 @@ vec3 lamps() { vec3 c = vec3(0.); if (uLamps > 0) { vec3 n = normalize(vNormal);
 #define lamps() vec3(0.)
 #endif
 #ifdef ROOMS
-vec3 lit(vec3 base) { vec3 amb = vAmb; float out_ = 1.; if (uVolumes > 0) { vec4 r = roomLight(vPos, normalize(vNormal)); amb = mix(amb, r.rgb * min(1., vSky * 2.7), r.a); out_ = 1. - r.a * .85; } return (base * (amb + lamps() + vSun * sun()) + vShine * out_) * vKeep + vAir; }
+vec3 lit(vec3 base) { vec3 amb = vAmb; float out_ = 1.; if (uVolumes > 0) { vec3 n = normalize(vNormal); vec4 r = roomLight(vPos, n); amb = mix(amb, r.rgb * min(1., vSky * 2.7) + TRACE(n), r.a); out_ = 1. - r.a * .85; } return (base * (amb + lamps() + vSun * sun()) + vShine * out_) * vKeep + vAir; }
 #else
 vec3 lit(vec3 base) { return (base * (vAmb + lamps() + vSun * sun()) + vShine) * vKeep + vAir; }
 #endif`;

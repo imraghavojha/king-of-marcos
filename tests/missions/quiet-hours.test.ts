@@ -99,3 +99,36 @@ test('the dust of both falls starts on the ground, and that of the wing reaches 
     if (id === 'wing') assert.ok(Math.hypot(at[0] - PORCH[0], at[2] - PORCH[2]) < front.far - 3);
   }
 });
+
+// He once stood behind the fallen corner and was ten metres further on in the next picture. The pieces wait for people, not the other way round.
+for (const seed of [1, 2])
+  test(`alone, seed ${seed}: from the court to the shutter nobody is moved further than he can step`, { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
+    const { Session } = await import('../../src/lab/session.ts'), { levelFor } = await import('../../tools/lab/level.ts'), { person } = await import('../../tools/lab/person.ts');
+    const s = new Session({ mission: M.id, seed, act: 'run', players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor(M.id))()), g = s.game.s, who = person(s.game, seed);
+    let snap = { tick: 0, players: g.players, soldiers: g.army.view, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups } as Parameters<typeof who.play>[0], was = [...g.players[0].position], most = 0;
+    const steps = new Set<number>();
+    for (let t = 0; t < 30 * 150 && g.objective?.id !== 'armed'; t++) {
+      snap = s.step([who.play(snap)], who.look).snapshot;
+      const p = g.players[0].position, step = g.acts.big?.step ?? -1;
+      if (step >= 0) { steps.add(step); most = Math.max(most, Math.hypot(p[0] - was[0], p[2] - was[2])); }
+      was = [...p];
+    }
+    assert.equal(steps.size, 6, 'steps seen: ' + [...steps]);
+    assert.ok(most < 0.7, `moved ${most.toFixed(2)} m in one tick`);
+  });
+
+// Both once stood among rubble and never took a step, and the first fight had no beginning.
+test('the two who run out of the dust get to him, alone', { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
+  const { Session } = await import('../../src/lab/session.ts'), { levelFor } = await import('../../tools/lab/level.ts'), { person } = await import('../../tools/lab/person.ts');
+  const s = new Session({ mission: M.id, seed: 1, act: 'run', players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor(M.id))()), g = s.game.s, who = person(s.game, 1), v = g.army.view;
+  let snap = { tick: 0, players: g.players, soldiers: v, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups } as Parameters<typeof who.play>[0], armed = 0;
+  const near = new Map<number, number>();
+  for (let t = 0; t < 30 * 160 && armed < 30 * 15; t++) {
+    snap = s.step([who.play(snap)], who.look).snapshot;
+    if (g.objective?.id === 'armed') armed++;
+    const p = g.players[0].position, code = g.army.groups.indexOf('line/charge');
+    for (let i = 0; i < v.count; i++) if (code >= 0 && g.army.group[i] === code) near.set(v.id[i], Math.min(near.get(v.id[i]) ?? 99, Math.hypot(v.x[i] - p[0], v.z[i] - p[2])));
+  }
+  assert.equal(near.size, 2);
+  assert.ok([...near.values()].some((d) => d < 4), 'nearest they came: ' + [...near.values()].map((d) => d.toFixed(1)));
+});

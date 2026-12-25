@@ -32,12 +32,12 @@ const kindOf = (layer) => (LAYERS[layer] === 'skin' || LAYERS[layer] === 'eye' ?
 /** Only faces act. Hands, arms and the hair on top of the head go without the fifteen expressions, which are large. */
 const splitKind = (d, groups, t) => { const v = d.tri[t], kind = kindOf(d.layer[v]), group = groups[d.group[t / 3]]; return kind === 1 && (group === 'under' || Math.abs(d.p[v * 3]) > 0.2 || d.p[v * 3 + 1] < 1.3) ? 4 : kind === 2 && group === 'face' ? 5 : kind; };
 // Share of a kind's triangles kept at each level, for the body as a whole: near on High, near on Low, middle, far.
-const TARGET = [[37000, 15000, 4200, 900], [24000, 7000, 1000, 200], [1800, 1200, 420, 0], [500, 260, 0, 0], [12000, 3600, 700, 260], [1800, 1200, 420, 0]];
+const TARGET = [[37000, 15000, 4200, 1300], [24000, 7000, 2200, 420], [1800, 1200, 420, 0], [500, 260, 0, 0], [12000, 3600, 700, 260], [1800, 1200, 420, 0]];
 
 /** Hats, packs and shoes are looked at from behind all game, so they keep more. One number per level; Low starts at the second. */
-const RICH = { hat: [2.2, 3, 4, 5], pack: [1.7, 3.6, 2.2, 1.7], shoes: [1.6, 3.2, 2.6, 3], under: [0.5, 0.5, 0.5, 0.5] };
+const RICH = { hat: [2.2, 3, 4, 5], pack: [1.7, 3.6, 2.4, 3], shoes: [1.6, 3.2, 3.8, 4], under: [0.5, 0.5, 0.5, 0.5] };
 /** Strands near by, a one-piece shell far away. Values are triangle limits per level. */
-const HAIR = { hair: [26000, 9000, 0, 0], face: [7000, 2600, 0, 0], hairfar: [0, 0, 420, 160] };
+const HAIR = { hair: [31000, 9000, 0, 0], face: [7000, 2600, 0, 0], hairfar: [0, 0, 480, 300] };
 /** Metres and slope that the largest stored morph value stands for. */
 const MORPH = 0.06, SLOPE = 2, MORPHS = [5, 15, 0, 0, 0, 15];
 
@@ -69,28 +69,45 @@ function shuffled(index) {
 function welder(position, n) {
   const at = new Map(), out = new Uint32Array(n); for (let i = 0; i < n; i++) { const key = `${Math.round(position[i * 3] * 5000)} ${Math.round(position[i * 3 + 1] * 5000)} ${Math.round(position[i * 3 + 2] * 5000)}`, old = at.get(key); if (old === undefined) at.set(key, i); out[i] = old ?? i; } return out;
 }
+const NONE = [];
 /** The far levels of clothes. Thinning joins points of different cloth, and a triangle between leather and denim would be drawn as everything whose number lies between
- *  them: metal, lettering, holes. So every coarse triangle gets one material and new corners, with colour, shade and slope of the cloth it stands for. */
-function dyed(coarse, fine, { position, color, extra, normal }, add) {
-  const mid = [], CELL = 0.03, cells = new Map(), area = (a, b, c) => { const u = [0, 1, 2].map((k) => position[b * 3 + k] - position[a * 3 + k]), v = [0, 1, 2].map((k) => position[c * 3 + k] - position[a * 3 + k]); return [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; };
-  for (let t = 0; t < fine.length; t += 3) { const q = [fine[t], fine[t + 1], fine[t + 2]], f = area(...q), size = Math.hypot(...f) / 2; if (size < 1e-9) continue; const c = [0, 1, 2].map((k) => (position[q[0] * 3 + k] + position[q[1] * 3 + k] + position[q[2] * 3 + k]) / 3), key = c.map((x) => Math.floor(x / CELL)).join(' '); mid.push({ q, c, size, f: f.map((x) => x / (size * 2)) }); (cells.get(key) ?? cells.set(key, []).get(key)).push(mid.length - 1); }
+ *  them: metal, lettering, holes. So every coarse triangle gets one material and new corners, with colour, shade and slope of the cloth it stands for.
+ *  It gets one dye too (`tone`, in steps of 40): where white meets red, a triangle is one or the other, and the stripe keeps its edge. */
+function dyed(coarse, fine, { position, color, extra, normal, uv }, add) {
+  // Where two pieces of cloth meet, points at the same place lie far apart on the cloth. A triangle takes the three that belong together; if there are none it is laid out flat from its
+  // first corner (cloth is measured in metres). Else the folds of half a shirt are squeezed into it: fine lines across the shoulder.
+  const spot = (v) => `${Math.round(position[v * 3] * 5000)} ${Math.round(position[v * 3 + 1] * 5000)} ${Math.round(position[v * 3 + 2] * 5000)}`, twins = new Map(); for (const v of new Set(fine)) { const k = spot(v); if (!twins.has(k)) twins.set(k, []); twins.get(k).push(v); }
+  const apart = (a, b) => Math.hypot(...[0, 1, 2].map((k) => position[a * 3 + k] - position[b * 3 + k])), on = (a, b) => Math.hypot(uv[a * 2] - uv[b * 2], uv[a * 2 + 1] - uv[b * 2 + 1]);
+  const laid = (q) => {
+    const own = q.map((v) => twins.get(spot(v)) ?? [v]), far = [apart(q[0], q[1]), apart(q[1], q[2]), apart(q[2], q[0])].map((x) => Math.max(x, 1e-4)); let best = q, least = Infinity;
+    for (const a of own[0]) for (const b of own[1]) for (const c of own[2]) { const worst = Math.max(on(a, b) / far[0], on(b, c) / far[1], on(c, a) / far[2]); if (worst < least) { least = worst; best = [a, b, c]; } }
+    if (least < 3) return { from: best, flat: null };
+    const x = (far[0] ** 2 + far[2] ** 2 - far[1] ** 2) / (2 * far[0]), y = Math.sqrt(Math.max(0, far[2] ** 2 - x * x)), [u, v] = [uv[best[0] * 2], uv[best[0] * 2 + 1]]; return { from: best, flat: [[u, v], [u + far[0], v], [u + x, v + y]] };
+  };
+  const mid = [], CELL = 0.03, cells = new Map(), cell = (i, j, k) => ((i + 512) * 1024 + j + 512) * 1024 + k + 512, area = (a, b, c) => { const u = [0, 1, 2].map((k) => position[b * 3 + k] - position[a * 3 + k]), v = [0, 1, 2].map((k) => position[c * 3 + k] - position[a * 3 + k]); return [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; };
+  for (let t = 0; t < fine.length; t += 3) { const q = [fine[t], fine[t + 1], fine[t + 2]], f = area(...q), size = Math.hypot(...f) / 2; if (size < 1e-9) continue; const c = [0, 1, 2].map((k) => (position[q[0] * 3 + k] + position[q[1] * 3 + k] + position[q[2] * 3 + k]) / 3), key = cell(...c.map((x) => Math.floor(x / CELL))), paint = q[0] * 4; mid.push({ q, c, size, f: f.map((x) => x / (size * 2)), layer: extra[paint], tone: ((extra[paint] * 8 + Math.round(color[paint] / 40)) * 8 + Math.round(color[paint + 1] / 40)) * 8 + Math.round(color[paint + 2] / 40) }); (cells.get(key) ?? cells.set(key, []).get(key)).push(mid.length - 1); }
   // Only cloth that faces the same way counts: the tread under a shoe and the lining of a coat are close by and never seen from here.
-  const near = (x, y, z, r, to) => { for (let reach = r; ; reach *= 1.8) { const out = [], lo = [x, y, z].map((v) => Math.floor((v - reach) / CELL)), hi = [x, y, z].map((v) => Math.floor((v + reach) / CELL)); for (let i = lo[0]; i <= hi[0]; i++) for (let j = lo[1]; j <= hi[1]; j++) for (let k = lo[2]; k <= hi[2]; k++) for (const m of cells.get(`${i} ${j} ${k}`) ?? []) { const c = mid[m].c, d = Math.hypot(c[0] - x, c[1] - y, c[2] - z); if (d < reach) out.push([mid[m], mid[m].size * (1 - d / reach) * Math.max(0.02, mid[m].f[0] * to[0] + mid[m].f[1] * to[1] + mid[m].f[2] * to[2]) ** 2]); } if (out.length || reach > 0.5) return out; } };
+  const near = (x, y, z, r, to) => { for (let reach = r; ; reach *= 1.8) { const out = [], lo = [x, y, z].map((v) => Math.floor((v - reach) / CELL)), hi = [x, y, z].map((v) => Math.floor((v + reach) / CELL)); for (let i = lo[0]; i <= hi[0]; i++) for (let j = lo[1]; j <= hi[1]; j++) for (let k = lo[2]; k <= hi[2]; k++) for (const m of cells.get(cell(i, j, k)) ?? NONE) { const c = mid[m].c, d = Math.hypot(c[0] - x, c[1] - y, c[2] - z); if (d < reach) out.push([mid[m], mid[m].size * (1 - d / reach) * Math.max(0.02, mid[m].f[0] * to[0] + mid[m].f[1] * to[1] + mid[m].f[2] * to[2]) ** 2]); } if (out.length || reach > 0.5) return out; } };
   const facing = new Map(), wide = new Map(); for (let t = 0; t < coarse.length; t += 3) { const q = [coarse[t], coarse[t + 1], coarse[t + 2]], f = area(...q); for (let e = 0; e < 3; e++) { const a = q[e], b = q[(e + 1) % 3], n = facing.get(a) ?? facing.set(a, [0, 0, 0]).get(a), w = wide.get(a) ?? wide.set(a, [0, 0]).get(a); for (let k = 0; k < 3; k++) n[k] += f[k]; w[0] += Math.hypot(...[0, 1, 2].map((k) => position[a * 3 + k] - position[b * 3 + k])); w[1]++; } }
   const made = new Map(), out = new Uint32Array(coarse.length);
   for (let t = 0; t < coarse.length; t += 3) {
-    const q = [coarse[t], coarse[t + 1], coarse[t + 2]], c = [0, 1, 2].map((k) => (position[q[0] * 3 + k] + position[q[1] * 3 + k] + position[q[2] * 3 + k]) / 3), votes = new Map(), face = area(...q), wideness = Math.hypot(...face) || 1, side = Math.sqrt(wideness) * 0.6 + 0.006; for (const [m, w] of near(...c, side, face.map((x) => x / wideness))) { const l = extra[m.q[0] * 4]; votes.set(l, (votes.get(l) ?? 0) + w); }
-    const layer = [...votes].sort((a, b) => b[1] - a[1])[0]?.[0] ?? extra[q[0] * 4];
+    const q = [coarse[t], coarse[t + 1], coarse[t + 2]], c = [0, 1, 2].map((k) => (position[q[0] * 3 + k] + position[q[1] * 3 + k] + position[q[2] * 3 + k]) / 3), votes = new Map(), dyes = new Map(), face = area(...q), wideness = Math.hypot(...face) || 1, side = Math.sqrt(wideness) * 0.6 + 0.006; for (const [m, w] of near(...c, side, face.map((x) => x / wideness))) { votes.set(m.layer, (votes.get(m.layer) ?? 0) + w); dyes.set(m.tone, (dyes.get(m.tone) ?? 0) + w); }
+    const layer = [...votes].sort((a, b) => b[1] - a[1])[0]?.[0] ?? extra[q[0] * 4], dye = [...dyes].filter(([k]) => k >> 9 === layer).sort((a, b) => b[1] - a[1])[0]?.[0] ?? -1 - layer, main = dye < 0 ? NONE : [(dye >> 6) & 7, (dye >> 3) & 7, dye & 7].map((x) => x * 40);
+    const sheet = laid(q);
     for (let e = 0; e < 3; e++) {
-      const a = q[e], key = a * 32 + layer; let i = made.get(key);
+      const a = q[e], key = `${sheet.from[e]} ${dye}${sheet.flat ? ` ${t}` : ''}`; let i = made.get(key);
       if (i === undefined) {
-        const [far, times] = wide.get(a), sum = [0, 0, 0, 0, 0, 0], slope = [0, 0, 0]; let weight = 0; const f = facing.get(a), l = Math.hypot(...f) || 1, all = near(position[a * 3], position[a * 3 + 1], position[a * 3 + 2], Math.max(0.012, (far / times) * 0.55), f.map((x) => x / l)), same = all.filter(([m]) => extra[m.q[0] * 4] === layer);
-        for (const [m, w] of same.length ? same : all) for (const v of m.q) { for (let k = 0; k < 4; k++) sum[k] += color[v * 4 + k] * w; sum[4] += extra[v * 4 + 1] * w; sum[5] += extra[v * 4 + 2] * w; for (let k = 0; k < 3; k++) slope[k] += normal[v * 4 + k] * w; weight += w; }
-        const h = Math.hypot(...slope) || 1, turn = f[0] * slope[0] + f[1] * slope[1] + f[2] * slope[2] < 0 ? -1 : 1, n = [0, 1, 2].map((k) => (f[k] / l) * turn * 0.65 + (slope[k] / h) * 0.35), g = Math.hypot(...n) || 1; made.set(key, i = add(a, n.map((x) => Math.round((x / g) * 127)), sum.slice(0, 4).map((x) => Math.round(x / weight)), [layer, Math.round(sum[4] / weight), Math.round(sum[5] / weight)]));
+        const [far, times] = wide.get(a), sum = [0, 0, 0, 0, 0, 0], slope = [0, 0, 0]; let weight = 0; const f = facing.get(a), l = Math.hypot(...f) || 1, all = near(position[a * 3], position[a * 3 + 1], position[a * 3 + 2], Math.max(0.012, (far / times) * 0.55), f.map((x) => x / l)), same = all.filter(([m]) => extra[m.q[0] * 4] === layer && main.every((x, k) => Math.abs(color[m.q[0] * 4 + k] - x) < 44)), alike = same.length ? same : all.filter(([m]) => extra[m.q[0] * 4] === layer);
+        for (const [m, w] of alike.length ? alike : all) for (const v of m.q) { for (let k = 0; k < 4; k++) sum[k] += color[v * 4 + k] * w; sum[4] += extra[v * 4 + 1] * w; sum[5] += extra[v * 4 + 2] * w; for (let k = 0; k < 3; k++) slope[k] += normal[v * 4 + k] * w; weight += w; }
+        const h = Math.hypot(...slope) || 1, turn = f[0] * slope[0] + f[1] * slope[1] + f[2] * slope[2] < 0 ? -1 : 1, n = [0, 1, 2].map((k) => (f[k] / l) * turn * 0.65 + (slope[k] / h) * 0.35), g = Math.hypot(...n) || 1; made.set(key, i = add(sheet.from[e], n.map((x) => Math.round((x / g) * 127)), sum.slice(0, 4).map((x) => Math.round(x / weight)), [layer, Math.round(sum[4] / weight), Math.round(sum[5] / weight)], sheet.flat?.[e]));
       }
       out[t + e] = i;
     }
   }
+  // A sole two centimetres high falls between such large triangles. What is lost in detail stays in the mean: the garment as a whole keeps its colour.
+  const mean = (index, dye) => { const s = [0, 0, 0]; let all = 0; for (let t = 0; t < index.length; t += 3) { const q = [index[t], index[t + 1], index[t + 2]], w = q.map((v) => v), f = area(...w.map((v) => dye.place(v))), l = Math.hypot(...f); if (l < 1e-9 || f[1] / l < -0.5) continue; for (const v of q) { const c = dye.colour(v), open = l * (c[3] / 255) ** 2; for (let k = 0; k < 3; k++) s[k] += c[k] * open; all += open; } } return s.map((x) => x / (all || 1)); };
+  const was = mean(fine, { place: (v) => v, colour: (v) => color.subarray(v * 4, v * 4 + 4) }), now = mean(out, { place: (v) => add.of(v).from, colour: (v) => add.of(v).dye }), gain = was.map((x, k) => Math.max(0.7, Math.min(1.4, x / (now[k] || 1))));
+  for (const v of made.values()) { const d = add.of(v).dye; for (let k = 0; k < 3; k++) d[k] = Math.max(0, Math.min(255, Math.round(d[k] * gain[k]))); }
   return out;
 }
 
@@ -98,30 +115,57 @@ function dyed(coarse, fine, { position, color, extra, normal }, add) {
 function occlusion(d, body, hidden, clothes) {
   // Gear comes and goes, so clothes are shaded by clothes alone and gear by everything.
   const result = new Float32Array(d.p.length / 3), geared = new Uint8Array(d.p.length / 3); for (let t = 0; t < d.tri.length; t += 3) if (![body, hidden].includes(d.group[t / 3]) && !clothes.includes(d.group[t / 3])) for (let k = 0; k < 3; k++) geared[d.tri[t + k]] = 1;
+  // How much each point follows the left arm, less how much it follows the right one.
+  const ARM = [new Set([7, 8, 9, 10, 11, 12, 40, 41, 42, 46, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63]), new Set([14, 15, 16, 17, 18, 19, 43, 44, 45, 47, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75])], pull = Float32Array.from({ length: d.p.length / 3 }, (_, i) => { let w = 0; for (let k = 0; k < 4; k++) ARM.forEach((s, n) => { if (s.has(d.joints[i * 4 + k])) w += n ? -d.weights[i * 4 + k] : d.weights[i * 4 + k]; }); return w; });
   for (const pass of [0, 1]) {
   const solid = []; for (let t = 0; t < d.tri.length; t += 3) if (kindOf(d.layer[d.tri[t]]) < 2 && d.group[t / 3] !== hidden && LAYERS[d.layer[d.tri[t]]] !== 'print' && (pass || d.group[t / 3] === body || clothes.includes(d.group[t / 3]))) solid.push(d.tri[t], d.tri[t + 1], d.tri[t + 2]);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(d.p, 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(solid), 1));
   const bvh = new MeshBVH(g), ray = new THREE.Ray(), n = new THREE.Vector3(), t = new THREE.Vector3(), b = new THREE.Vector3(), rays = 28, dirs = Array.from({ length: rays }, (_, i) => { const u = (i + 0.5) / rays, a = i * 2.399963, r = Math.sqrt(u); return [r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - u)]; });
+  // Arms hang when this is worked out and are somewhere else in play. What an arm shades on his side, and his side on the arm, would stay there as a black patch and
+  // look like a hole under the armpit. So the two do not see each other, except where they are one piece of cloth and touch.
+  const at = g.index.array, parts = (h, i) => h.distance > 0.006 && Math.abs(pull[at[h.faceIndex * 3]] - pull[i]) > 0.22, near = (i) => { let first = bvh.raycastFirst(ray, THREE.DoubleSide, 0, 0.25); if (first && parts(first, i)) { first = null; for (const h of bvh.raycast(ray, THREE.DoubleSide, 0, 0.25)) if (!parts(h, i) && (!first || h.distance < first.distance)) first = h; } return first ? Math.min(1, first.distance / 0.25) : 1; };
   for (let i = 0; i < result.length; i++) {
     if (geared[i] !== pass) continue;
     n.fromArray(d.n, i * 3).normalize(); t.set(Math.abs(n.y) < 0.9 ? 0 : 1, Math.abs(n.y) < 0.9 ? 1 : 0, 0).cross(n).normalize(); b.crossVectors(n, t); let open = 0;
-    for (const q of dirs) { ray.direction.set(0, 0, 0).addScaledVector(t, q[0]).addScaledVector(b, q[1]).addScaledVector(n, q[2]); ray.origin.fromArray(d.p, i * 3).addScaledVector(n, d.fold[i] > 0.5 ? 0.006 : 0.0035); const hit = bvh.raycastFirst(ray, THREE.DoubleSide, 0, 0.25); open += hit ? Math.min(1, hit.distance / 0.25) ** 1.5 : 1; }
+    for (const q of dirs) { ray.direction.set(0, 0, 0).addScaledVector(t, q[0]).addScaledVector(b, q[1]).addScaledVector(n, q[2]); ray.origin.fromArray(d.p, i * 3).addScaledVector(n, d.fold[i] > 0.5 ? 0.006 : 0.0035); open += near(i) ** 1.5; }
     result[i] = open / rays;
   }
   }
   return result;
 }
 
+/** The share of strands that end below the sheet: fewer for a close crop, whose last strands are single ones, more for hair that is combed up. */
+const ENDS = { raghav_home: 0.55, mohit: 0.93 };
+/** Without a hat, the sheet rises to where most strands end, or a full head of hair becomes a bathing cap at twenty metres. */
+function fluffed(d, groups, sheet, ends) {
+  const strands = groups.indexOf('hair'), mine = new Set(), tips = new Set(); for (let t = 0; t < d.tri.length; t += 3) { const set = d.group[t / 3] === sheet ? mine : d.group[t / 3] === strands ? tips : null; if (set) for (let k = 0; k < 3; k++) set.add(d.tri[t + k]); }
+  const o = [0, 1.675, -0.045], polar = (i) => { const v = [0, 1, 2].map((k) => d.p[i * 3 + k] - o[k]), l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l, l]; }, all = [...tips].map(polar), new_ = new Map();
+  for (const i of mine) { const v = polar(i), near = []; for (const q of all) if (Math.abs(v[1] - q[1]) < 0.18 && v[0] * q[0] + v[1] * q[1] + v[2] * q[2] > 0.985) near.push(q[3]); if (near.length < 12) continue; near.sort((a, b) => a - b); const top = near[Math.floor(near.length * ends)]; if (top > v[3]) new_.set(i, [0, 1, 2].map((k) => o[k] + v[k] * Math.min(top, v[3] + 0.04))); }
+  for (const [i, v] of new_) for (let k = 0; k < 3; k++) d.p[i * 3 + k] = v[k]; return d;
+}
+
+/** The far sheet has a fringe of its own that hangs over the forehead. It ends where the hair itself begins: `hairline` in head.py. */
+function trimmed(d, hair) {
+  const A = [0, 26, 42, 54, 64, 70, 75, 79, 87, 91, 104, 116, 130, 150, 180], Y = [1.720, 1.721, 1.719, 1.710, 1.692, 1.674, 1.652, 1.634, 1.634, 1.652, 1.656, 1.640, 1.603, 1.583, 1.576], tri = [], group = [];
+  for (let t = 0; t < d.tri.length; t += 3) {
+    const v = [d.tri[t], d.tri[t + 1], d.tri[t + 2]]; if (d.group[t / 3] === hair) {
+      const [x, y, z] = [0, 1, 2].map((k) => v.reduce((s, i) => s + d.p[i * 3 + k], 0) / 3), a = Math.atan2(Math.abs(x), -(z + 0.05)) * 180 / Math.PI, i = Math.max(1, A.findIndex((q) => q >= a)), line = Y[i - 1] + (Y[i] - Y[i - 1]) * (a - A[i - 1]) / (A[i] - A[i - 1]); if (a < 100 && y < line - 0.008) continue; // the strands near by hang that much lower
+    }
+    tri.push(...v); group.push(d.group[t / 3]);
+  }
+  return { ...d, tri: Uint32Array.from(tri), group: d.group.constructor.from(group) };
+}
+
 /** Far hair is one sheet over the skull, and a coarse hat would let it through. It goes a centimetre under the hat. */
-function tucked(d, groups) {
-  const hat = groups.indexOf('hat'), hair = groups.indexOf('hairfar'); if (hat < 0 || hair < 0) return d; const lid = [], mine = new Set(); for (let t = 0; t < d.tri.length; t += 3) { if (d.group[t / 3] === hat) lid.push(d.tri[t], d.tri[t + 1], d.tri[t + 2]); if (d.group[t / 3] === hair) for (let k = 0; k < 3; k++) mine.add(d.tri[t + k]); }
+function tucked(d, groups, id) {
+  const hat = groups.indexOf('hat'), hair = groups.indexOf('hairfar'); if (hair < 0) return d; if (hat < 0) return trimmed(fluffed(d, groups, hair, ENDS[id] ?? 0.86), hair); const lid = [], mine = new Set(); for (let t = 0; t < d.tri.length; t += 3) { if (d.group[t / 3] === hat) lid.push(d.tri[t], d.tri[t + 1], d.tri[t + 2]); if (d.group[t / 3] === hair) for (let k = 0; k < 3; k++) mine.add(d.tri[t + k]); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(d.p, 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(lid), 1)); const bvh = new MeshBVH(g, { indirect: true }), ray = new THREE.Ray(), o = new THREE.Vector3(0, 1.675, -0.045), v = new THREE.Vector3();
   for (const i of mine) { v.fromArray(d.p, i * 3); const far = v.distanceTo(o); ray.origin.copy(o); ray.direction.copy(v).sub(o).normalize(); const hit = bvh.raycastFirst(ray, THREE.DoubleSide), most = hit ? hit.distance - 0.012 : Infinity; if (far > most) v.copy(o).addScaledVector(ray.direction, most).toArray(d.p, i * 3); }
   return d;
 }
 
 for (const id of ids) {
-  const groups = JSON.parse(readFileSync(join(work, 'built', `${id}.json`))), d = tucked(npz(join(work, 'built', `${id}.npz`)), groups), ao = occlusion(d, groups.indexOf('body'), groups.indexOf('under'), [groups.indexOf('hat'), groups.indexOf('shoes')]), kinds = [], blobs = []; let bytes = 0;
+  const groups = JSON.parse(readFileSync(join(work, 'built', `${id}.json`))), d = tucked(npz(join(work, 'built', `${id}.npz`)), groups, id), ao = occlusion(d, groups.indexOf('body'), groups.indexOf('under'), [groups.indexOf('hat'), groups.indexOf('shoes')]), kinds = [], blobs = []; let bytes = 0;
   const put = (array) => { const at = bytes; blobs.push(Buffer.from(array.buffer, array.byteOffset, array.byteLength)); bytes += array.byteLength; const pad = (4 - (bytes % 4)) % 4; if (pad) { blobs.push(Buffer.alloc(pad)); bytes += pad; } return at; };
   for (let kind = 0; kind < KINDS.length; kind++) {
     const map = new Map(), source = [], perGroup = groups.map(() => []);
@@ -137,20 +181,22 @@ for (const id of ids) {
     for (let m = 0; m < morphs; m++) source.forEach((v, i) => { for (let k = 0; k < 3; k++) { morph[(m * n + i) * 3 + k] = Math.round(Math.max(-1, Math.min(1, d.morph[(m * all + v) * 3 + k] / MORPH)) * 32767); if (slope) slope[(m * n + i) * 3 + k] = Math.round(Math.max(-1, Math.min(1, d.morphn[(m * all + v) * 3 + k] / SLOPE)) * 127); } });
     const total = perGroup.reduce((s, g) => s + g.length, 0) / 3, bodyTotal = (perGroup[groups.indexOf('body')]?.length ?? total * 3) / 3;
     // Corners made for the far levels, behind the real ones: whose place, weights and folds they take, and their own slope, colour and material.
-    const extras = [], add = (from, slope, dye, kindOfCloth) => { extras.push({ from, slope, dye, cloth: kindOfCloth }); return n + extras.length - 1; }, weld = kind === 0 ? welder(position, n) : null;
+    const extras = [], add = (from, slope, dye, kindOfCloth, place) => { extras.push({ from, slope, dye, cloth: kindOfCloth, place }); return n + extras.length - 1; }; add.of = (v) => extras[v - n]; const weld = kind === 0 ? welder(position, n) : null;
     const levels = groups.map((name, g) => TARGET[kind].map((target, level) => {
       let index = new Uint32Array(perGroup[g]); if (!index.length || (name === 'under' && level > 1)) return [0, 0];
-      if (kind === 2 || kind === 5) { const limit = HAIR[name][level]; if (!limit) return [0, 0]; if (index.length / 3 > limit) { if (name === 'hairfar') [index] = MeshoptSimplifier.simplifySloppy(index, position, 3, null, limit * 3, 1); else if (kind === 5) { const high = (i) => position[index[i] * 3 + 1] > 1.64, first = [], rest = []; for (let i = 0; i < index.length; i += 6) (high(i) ? first : rest).push(...index.subarray(i, i + 6)); index = new Uint32Array([...first, ...shuffled(new Uint32Array(rest))]).slice(0, Math.floor(limit / 2) * 6); /* a man without brows is seen at once, a thinner beard is not */ } else index = shuffled(index).slice(0, Math.floor(limit / 2) * 6); } return [put(index), index.length]; }
+      if (kind === 2 || kind === 5) { const limit = HAIR[name][level]; if (!limit) return [0, 0]; if (index.length / 3 > limit) { if (name === 'hairfar') [index] = MeshoptSimplifier.simplify(index, position, 3, limit * 3, 1, ['Permissive']); else if (kind === 5) { const high = (i) => position[index[i] * 3 + 1] > 1.64, first = [], rest = []; for (let i = 0; i < index.length; i += 6) (high(i) ? first : rest).push(...index.subarray(i, i + 6)); index = new Uint32Array([...first, ...shuffled(new Uint32Array(rest))]).slice(0, Math.floor(limit / 2) * 6); /* a man without brows is seen at once, a thinner beard is not */ } else index = shuffled(index).slice(0, Math.floor(limit / 2) * 6); } return [put(index), index.length]; }
       // Stitching is finer than a pixel beyond a few metres.
       if (level >= 2 && kind === 0) index = index.filter((_, i) => LAYERS[extra[index[i - (i % 3)] * 4]] !== 'stitch');
       const want = Math.floor(Math.min(1, (target * (RICH[name]?.[level] ?? 1)) / bodyTotal) * (index.length / 3)) * 3; if (!want) return [0, 0];
       if (level >= 2) {
         // Folded cloth is full of edges that a plain collapse may not touch: it stops at a quarter of the triangles or throws the coat away. 'Permissive' may cross them and lands on the budget.
         // For limbs, take whichever attempt lands nearest the budget without losing one.
-        const fine = index, from = weld ? index.map((v) => weld[v]).filter((_, i, a) => { const t = i - (i % 3); return a[t] !== a[t + 1] && a[t + 1] !== a[t + 2] && a[t] !== a[t + 2]; }) : index;
+        // Cloth beneath other cloth (belt, waist of the trousers, lining) is never seen from there, and thinned out it would come through what covers it.
+        const hidden = (t) => weld && name === 'body' && color[index[t] * 4 + 3] < 13 && color[index[t + 1] * 4 + 3] < 13 && color[index[t + 2] * 4 + 3] < 13;
+        const fine = index.filter((_, i) => !hidden(i - (i % 3))), from = weld ? fine.map((v) => weld[v]).filter((_, i, a) => { const t = i - (i % 3); return a[t] !== a[t + 1] && a[t + 1] !== a[t + 2] && a[t] !== a[t + 2]; }) : fine;
         const tries = (weld ? [1] : [0.03, 0.08, 0.2, 0.5, 1]).map((error) => (weld ? MeshoptSimplifier.simplify(from, position, 3, want, error, ['Prune', 'Permissive']) : MeshoptSimplifier.simplifyWithAttributes(from, position, 3, traits, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, want, error, error < 0.4 ? ['Prune'] : ['Prune', 'Permissive']))[0]);
         const cost = tries.map((x) => Math.abs(Math.log(Math.max(x.length, 3) / want)) + (name === 'body' ? Math.max(0, 0.55 - kept(fine, x, position, joints, weights)) * 12 : 0)); index = tries[cost.indexOf(Math.min(...cost))];
-        if (weld) index = dyed(index, fine, { position, color, extra, normal }, add);
+        if (weld) index = dyed(index, fine, { position, color, extra, normal, uv }, add);
       } else if (want < index.length) {
         // Collars are what a face is framed by, so what lies round the neck is thinned out by itself, and less.
         const near = [], rest = [], around = (i) => kind === 0 && name === 'body' && position[i * 3 + 1] > 1.42 && Math.abs(position[i * 3]) < 0.17; for (let i = 0; i < index.length; i += 3) (around(index[i]) && around(index[i + 1]) && around(index[i + 2]) ? near : rest).push(index[i], index[i + 1], index[i + 2]);
@@ -161,10 +207,10 @@ for (const id of ids) {
     }));
     const more = extras.length, longer = (a, wide, own) => { const b = new a.constructor((n + more) * wide); b.set(a.subarray(0, n * wide)); extras.forEach((x, i) => { for (let k = 0; k < wide; k++) b[(n + i) * wide + k] = own?.(x)[k] ?? a[x.from * wide + k]; }); return b; };
     const shapes = (a, pad = 0) => { const b = new a.constructor((n + more) * morphs * 3 + pad); for (let m = 0; m < morphs; m++) { b.set(a.subarray(m * n * 3, (m + 1) * n * 3), m * (n + more) * 3); extras.forEach((x, i) => { for (let k = 0; k < 3; k++) b[(m * (n + more) + n + i) * 3 + k] = a[(m * n + x.from) * 3 + k]; }); } return b; }, even = (4 - (((n + more) * morphs * 3) % 4)) % 4;
-    kinds.push({ name: KINDS[kind], vertices: n + more, position: put(longer(position, 3)), normal: put(longer(normal, 4, (x) => [...x.slope, 0])), uv: put(longer(uv, 2)), skinIndex: put(longer(joints, 4)), skinWeight: put(longer(weights, 4)), color: put(longer(color, 4, (x) => x.dye)), extra: put(longer(extra, 4, (x) => [...x.cloth, 0])), morphs, morph: morphs ? put(shapes(morph)) : 0, slope: slope && morphs ? put(shapes(slope, even)) : -1, levels });
+    kinds.push({ name: KINDS[kind], vertices: n + more, position: put(longer(position, 3)), normal: put(longer(normal, 4, (x) => [...x.slope, 0])), uv: put(longer(uv, 2, (x) => x.place ?? [undefined, undefined])), skinIndex: put(longer(joints, 4)), skinWeight: put(longer(weights, 4)), color: put(longer(color, 4, (x) => x.dye)), extra: put(longer(extra, 4, (x) => [...x.cloth, 0])), morphs, morph: morphs ? put(shapes(morph)) : 0, slope: slope && morphs ? put(shapes(slope, even)) : -1, levels });
   }
   const packed = gzipSync(Buffer.concat(blobs), { level: 9 }); 
   // Swapped in one step, so a running page never reads half a file.
-  for (const [name, data] of [[`${id}.bin.gz`, packed], [`${id}.json`, JSON.stringify({ bones: BONES, faces: MORPHS[1], bytes, groups, morphRange: MORPH, slopeRange: SLOPE, kinds })]]) { writeFileSync(join(out, `.${name}`), data); renameSync(join(out, `.${name}`), join(out, name)); }
+  for (const [name, data] of [[`${id}.bin.gz`, packed], [`${id}.json`, JSON.stringify({ bones: BONES, faces: MORPHS[1], mood: 2, bytes, groups, morphRange: MORPH, slopeRange: SLOPE, kinds })]]) { writeFileSync(join(out, `.${name}`), data); renameSync(join(out, `.${name}`), join(out, name)); }
   console.log(id, (packed.length / 1e6).toFixed(2), 'MB', kinds.map((k) => `${k.name} ${[0, 1, 2, 3].map((l) => k.levels.reduce((s, g) => s + g[l][1] / 3, 0)).join('/')}`).join('  '));
 }

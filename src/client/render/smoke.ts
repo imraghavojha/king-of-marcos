@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { Vec3 } from '../../shared/types.ts';
 import { farGlow, fogDepth } from './fog.ts';
-import { pixelNoise } from './gpu.ts';
+import { grainy, pixelNoise } from './gpu.ts';
 import { phaseM, skyIrradiance } from './sky.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment, frame } from './uniforms.ts';
@@ -94,7 +94,7 @@ export class Columns {
       return vec4(light, left.oneMinus());
     })().toVar();
     m.colorNode = shade.xyz.div(shade.w.max(1e-3)); m.opacityNode = shade.w;
-    this.mesh = new THREE.Mesh(geometry, material); this.mesh.frustumCulled = false; this.mesh.renderOrder = -10; this.mesh.visible = false; this.mesh.name = 'Smoke columns'; this.mesh.matrixAutoUpdate = false;
+    this.mesh = new THREE.Mesh(geometry, material); this.mesh.frustumCulled = false; this.mesh.renderOrder = -10; this.mesh.visible = false; this.mesh.name = 'Smoke columns'; grainy(material); this.mesh.matrixAutoUpdate = false;
     scene.add(this.mesh);
     // Before sunrise what burns over there lights the haze around it. Trees and roofs stand black in front, and that makes a town of the horizon.
     const card = new THREE.InstancedBufferGeometry(), plane = new THREE.PlaneGeometry(2, 1).translate(0, 0.5, 0);

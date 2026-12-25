@@ -8,7 +8,7 @@ import type { Action, Area, Big, MissionContext } from '../../../src/sim/mission
 import { polygon } from '../../../src/sim/region.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { GUIDE } from './crowd.ts';
-import { dress, getaway, things } from './dropped.ts';
+import { charging, dress, getaway, things, unstick } from './dropped.ts';
 import { cos, court, DOOR, front4, LAMP, LANE, MOUTH, O, PORCH, RIDES, sin, YAW } from './places.ts';
 
 // The run. docs/SETPIECES.md says what it is for, NOTES.md where it sits in the morning. Model: the street in The Last of Us.
@@ -116,11 +116,12 @@ export const course: CourseDef = {
         { t: 3.8, turn: [0.08, 1.02, 0.86], move: [-2.8, -5.7, 5.2], ease: 'stop' },
       ],
       [
-        { t: 0, what: 'hit', at: [0, 4, 0], energy: 0.9 },
-        { t: 0.4, what: 'creak', at: [0, 1, 0], energy: 0.6 },
-        { t: 0.8, what: 'crack', at: [-3.6, 3.3, 0], energy: 0.4, dust: 0.3 },
-        { t: 1.25, what: 'crack', at: [-2, 0, 0], energy: 0.9 },
-        { t: 1.8, what: 'creak', at: [0, 3, 0], energy: 1 },
+        // Until it strikes the ground only dribbles of dust: whoever looks sees the crack, the tilting and the fall, and then nothing.
+        { t: 0, what: 'hit', at: [0, 4, 0], energy: 0.9, dust: 0.2 },
+        { t: 0.4, what: 'creak', at: [0, 1, 0], energy: 0.6, dust: 0 },
+        { t: 0.8, what: 'crack', at: [-3.6, 3.3, 0], energy: 0.4, dust: 0.15 },
+        { t: 1.25, what: 'crack', at: [-2, 0, 0], energy: 0.9, dust: 0.2 },
+        { t: 1.8, what: 'creak', at: [0, 3, 0], energy: 1, dust: 0 },
         { t: 3.3, what: 'hit', at: [0, 3, 2], energy: 1 },
         { t: 3.8, what: 'hit', at: [-2, 5, 2], energy: 0.7 },
         { t: 4.1, what: 'hit', at: [-3, 7.5, 3], energy: 0.6 },
@@ -150,7 +151,7 @@ export const course: CourseDef = {
       [{ t: 0, what: 'crack', at: [0, 0, 0], energy: 0.8 }, { t: 1.3, what: 'hit', at: [0, 0, 0], energy: 0.9 }],
     ),
     // Storeys two to four above the hole. They lean out further with every jolt, and then come down flat, like a page.
-    piece(
+    { ...piece(
       'front',
       0,
       0.05,
@@ -164,7 +165,8 @@ export const course: CourseDef = {
         { t: 4.6, turn: [0, 0.15, 0.01], ease: 'linear' },
         { t: 4.85, turn: [0, 0.21, 0], ease: 'fall' },
         { t: T.fall - T.hole, turn: [0, 0.25, 0], ease: 'linear' },
-        { t: T.flat - T.hole, turn: [0, 1.55, 0], move: [0, -3.02, 0.5], ease: 'fall' },
+        // It goes on leaning for as long as somebody stands under it.
+        { t: 60, turn: [0, 0.34, 0], ease: 'linear' },
       ],
       [
         { t: 0, what: 'hit', at: [0, 0, 0], energy: 0.8 },
@@ -172,11 +174,9 @@ export const course: CourseDef = {
         { t: 2.6, what: 'crack', at: [-3, 3, 0], energy: 0.7 },
         { t: 3.6, what: 'creak', at: [0, 5, 0], energy: 1 },
         { t: 4.85, what: 'crack', at: [2, 0.4, 0], energy: 0.9 },
-        { t: T.fall - T.hole, what: 'crack', at: [0, 0, 0], energy: 1 },
         { t: T.fall - T.hole - 2.4, what: 'creak', at: [0, 0, 0], energy: 0.6 },
         { t: T.fall - T.hole - 0.9, what: 'crack', at: [-3, 0, 0], energy: 0.4, dust: 0.3 },
-        { t: T.flat - T.hole, what: 'hit', at: [0, 5, 0], energy: 1 },
-        { t: T.flat - T.hole + 0.35, what: 'hit', at: [0, 10, 1], energy: 0.6 },
+        ...[12, 17, 23, 30].map((t, i) => ({ t, what: i % 2 ? 'crack' as const : 'creak' as const, at: [i - 2, i % 2 ? 0 : 5, 0] as Vec3, energy: 0.7, dust: 0.2 })),
       ],
       [
         // Along its lower edge, over the heads of everybody who runs under it, and up both sides.
@@ -184,7 +184,10 @@ export const course: CourseDef = {
         ...[0.05, 3.15, 6.45].flatMap((y) => [torn('wallend', -5.5, y, 0, '-x'), torn('wallend', 5.4, y, 0, '+x')]),
         torn('wires', -3.4, -0.05, -0.2, '+z'), torn('wires', 0.8, -0.05, -0.2, '+z'), torn('wires', 4.3, -0.05, -0.2, '+z'), torn('wool', -1.9, -0.05, -0.1, '+z'), torn('wool', 2.9, -0.05, -0.1, '+z'), torn('bulb', -0.9, -0.1, -0.5, '-z'), torn('bulb', 3.6, 3, -0.5, '-z'),
       ],
-    ),
+    ), then: {
+      keys: [{ t: T.flat - T.fall, turn: [0, 1.55, 0], move: [0, -3.02, 0.5], ease: 'fall' }],
+      cues: [{ t: 0, what: 'crack', at: [0, 0, 0], energy: 1 }, { t: T.flat - T.fall, what: 'hit', at: [0, 5, 0], energy: 1 }, { t: T.flat - T.fall + 0.35, what: 'hit', at: [0, 10, 1], energy: 0.6 }],
+    } },
     // The wall panel itself, with its window. It is knocked in and is gone in a third of a second.
     piece(
       'plug',
@@ -229,7 +232,8 @@ export const course: CourseDef = {
       [{ t: 0, what: 'crack', at: [0, 0, 0], energy: 0.8 }, { t: 1.5, what: 'hit', at: [0, 0, -2], energy: 0.9 }],
     ),
     // The ceiling of the passage. Its far end drops to the height of a table, stops, and goes on sinking.
-    piece(
+    // It goes all the way down behind the last of them, never on somebody.
+    { ...piece(
       'slab',
       LANE,
       -7.6,
@@ -240,17 +244,15 @@ export const course: CourseDef = {
         { t: 0.1, turn: [0, -0.04, 0.02], ease: 'stop' },
         { t: 0.55, turn: [0, -0.25, 0.03], ease: 'fall' },
         // A crouching body is 1.29 m high. Under it there is a hand more than that, and nobody has to be told to duck.
-        { t: T.shut - 0.9, turn: [0, -0.266, 0.02], ease: 'linear' },
-        { t: T.shut - 0.4, turn: [0, -0.6, 0], ease: 'fall' },
+        { t: 60, turn: [0, -0.27, 0.02], ease: 'linear' },
       ],
       [
         { t: 0, what: 'crack', at: [0, 0, -2], energy: 0.7 },
         { t: 0.55, what: 'hit', at: [0, 0, -5.2], energy: 0.8 },
         { t: 4, what: 'creak', at: [0, 0, -3], energy: 0.9 },
-        { t: T.shut - 0.4, what: 'hit', at: [0, 0, -5], energy: 0.9 },
       ],
       [torn('joists', 0, 0.1, -5.5, '-z'), torn('wires', -0.7, -0.15, -3.2, '-z'), torn('wires', 0.6, -0.15, -1.2, '-z'), torn('bulb', 0.1, -0.15, -2.2, '-z'), torn('wool', 0.7, -0.15, -4.4, '-z'), torn('wool', -0.8, -0.15, -5.2, '-z')],
-    ),
+    ), then: { keys: [{ t: 0.5, turn: [0, -0.6, 0], ease: 'fall' }], cues: [{ t: 0.5, what: 'hit', at: [0, 0, -5], energy: 0.9 }] } },
     scar('scar/corner', 9.2, 0.2, THREE, [
       ...[0, 3.3, 6.5].map((y) => torn('joists', -3.65, y, -1.4, '+x')), torn('wallend', -3.65, 0.05, -0.2, '+x'), torn('wallend', -3.65, 3.35, -0.2, '+x'), torn('wires', -3.6, 3, -1, '+x'), torn('wires', -3.6, 6.2, -1.8, '+x'), torn('bulb', -3.3, 3, -1.9, '+x'),
       ...edge('joists', -3.6, 4.4, [0], -2.9, '+z'), torn('wool', 0.5, 2.6, -2.8, '+z'), torn('halfwindow', 2.6, 0.9, -2.8, '+z'),
@@ -318,7 +320,7 @@ export const course: CourseDef = {
         { t: 6.9, what: 'hit', at: [0, 9, -3], energy: 0.7 },
       ],
       [...[0.05, 3.15, 6.45].flatMap((y) => [torn('wallend', -10.6, y, 0, '-x'), torn('wallend', 10.6, y, 0, '+x')]), torn('halfwindow', -10.6, 4, 0.6, '-x'), torn('wool', 10.6, 5, 0.4, '+x'), torn('wires', -10.6, 6.2, 0.9, '-x')],
-    ), fronts: [{ t: WING_DOWN, at: [-8.67, 8.99, -2.52], far: 30, speed: 13, high: 4, push: 1.8 }] },
+    ), fronts: [{ t: WING_DOWN, at: [-8.67, 8.99, -2.52], far: 30, speed: 13, high: 4, push: 3 }] },
     // The roof of the carport, which belongs to the same house in the city. It folds under what falls on it.
     piece(
       'carport',
@@ -339,6 +341,14 @@ const up = (c: C) => c.players.filter((p) => p.health > 0);
 const deep = (c: C, d: number) => up(c).some((p) => Math.abs(local(p.position)[0]) < 5 && local(p.position)[1] < d);
 /** Somebody is out from under what hangs over the way, on the doorstep or beyond it. Whoever looks back does so from there, and nothing waits for one more step. */
 const outside = (c: C) => up(c).some((p) => local(p.position)[1] < MOUTH + 2);
+/** Behind the corner of the house that has come down across the court. The way round it is open. */
+const cutOff = (p: PlayerState) => { const [a, d] = local(p.position); return a > 2.9 && a < 13 && d > 0 && d < 13; };
+/** Where the wall comes down: under it, or in the court as far as it reaches. */
+const underFront = (p: PlayerState) => { const [a, d] = local(p.position); return a > -6.6 && a < 6.6 && d > -1.2 && d < 14.5; };
+/** In the court or in the passage: not out yet. */
+const inPassage = (p: PlayerState) => { const [a, d] = local(p.position); return a > -7 && a < 13 && d > MOUTH - 0.5 && d < 17; };
+/** Far enough in to see the ceiling of the passage. */
+const inside = (p: PlayerState) => Math.abs(local(p.position)[0]) < 5 && local(p.position)[1] < -2.4;
 const atDoor = (p: PlayerState) => Math.hypot(p.position[0] - PORCH[0], p.position[2] - PORCH[2]) < 10;
 const start = (id: string, after = 0.4): Action => ({ piece: id, do: 'start', in: after });
 const beside = (at: Vec3): Vec3[] => [[0, 0], [1.5, 0.3], [-0.4, 1.5], [1.2, 1.8]].map(([x, z]) => [at[0] + x, at[1], at[2] + z]);
@@ -347,6 +357,8 @@ const beside = (at: Vec3): Vec3[] => [[0, 0], [1.5, 0.3], [-0.4, 1.5], [1.2, 1.8
 const FRONT: Vec3[] = [court(-2.4, 6.6), court(-3.4, 8), court(-2.2, 9.4), court(-3.6, 10.4)];
 /** In the passage, one behind the other, before the ceiling that comes down. */
 const SLAB: Vec3[] = [court(LANE, -5), court(LANE + 0.4, -4.2), court(LANE - 0.4, -3.8), court(LANE, -3)];
+/** On the doorstep, out from under everything. */
+const LOT: Vec3[] = [court(LANE - 1.5, MOUTH - 1), court(LANE - 3, MOUTH - 0.6), court(LANE - 2.4, MOUTH - 2.2), court(LANE - 4.4, MOUTH - 1.4)];
 export const big: Big = {
   place: 'court',
   steps: [
@@ -355,13 +367,18 @@ export const big: Big = {
       matters: { on: 'corner', at: [0, 3.2, 0.8], half: [3.7, 3.2, 2.6], pull: 1, wider: 8 },
       stand: [court(-2.6, 7), court(-3.4, 8.4), court(-2.4, 9.6), court(-3.6, 10.8)],
       // The door they came by is no way back.
-      actions: [{ signal: 'run/stone' }, start('corner', T.stone), start('scar/corner', T.stone), start('curtain', 0.5)],
+      actions: [{ signal: 'run/stone' }, start('corner', T.stone), start('scar/corner', T.stone), start('curtain', 0.5),
+        // With his head back nobody runs. The view is led up to the corner, and whoever only holds forward would run under it. Sprinting works as ever.
+        { pace: 'walk' }],
       behind: 'west',
       men: 'flee',
     },
     {
       id: 'front',
       after: 7,
+      // Behind the corner that lies there now nothing of it can be seen. It waits until they have come round, and nobody is ever set down there.
+      when: (c) => !up(c).some(cutOff),
+      atMost: 16,
       matters: { on: 'front', at: [0, 4.8, 0], half: [5.5, 4.8, 0.4], pull: 0.9, wider: 10 },
       stand: FRONT,
       actions: [{ signal: 'run/stone' }, start('front', T.hole), start('scar/front', T.hole), start('plug', T.hole), start('left', T.hole + 0.6), start('right', T.hole + 0.8)],
@@ -371,23 +388,22 @@ export const big: Big = {
     {
       id: 'slab',
       after: 1.5,
-      when: (c) => deep(c, -3.4),
-      atMost: 7,
-      matters: { on: 'slab', at: [0, -0.1, -2.6], half: [1.1, 0.3, 2.7], pull: 1, wider: 6 },
+      // Its ceiling cannot be seen from the court, so it waits until somebody has gone in, however long that takes.
+      when: (c) => deep(c, -2.8),
+      // The lens goes in, not out: whoever stops dead at the first crack still sees it large.
+      matters: { on: 'slab', at: [0, -0.1, -2.6], half: [1.1, 0.3, 2.7], pull: 1, wider: -5 },
       stand: SLAB,
       actions: [start('slab'), start('flight', 0.9)],
-      behind: 'court',
       men: 'flee',
     },
     {
       id: 'lot',
       after: 1,
       // With friends it waits until the last one has been under it as well. Whoever is out first looks back for them.
+      // Alone it waits for him, however long he stands in there: from inside there is no lamp to be seen.
       when: (c) => outside(c) && (c.players.length < 2 || since(c, 'run/slab') > 7.5),
-      atMost: 10.4,
       matters: { at: LAMP, pull: 0.45, wider: 4 },
-      stand: [court(LANE - 1.5, MOUTH - 1), court(LANE - 3, MOUTH - 0.6), court(LANE - 2.4, MOUTH - 2.2), court(LANE - 4.4, MOUTH - 1.4)],
-      behind: 'passage',
+      stand: LOT,
       men: 'flee',
       // The door is far away on purpose.
       lost: 75,
@@ -395,11 +411,13 @@ export const big: Big = {
     {
       id: 'wing',
       // He has to find the key. Long enough for everybody to have their hands on that door.
-      when: (c) => c.counters['run/knock'] > 270,
+      when: (c) => c.counters['run/knock'] > 270 && !up(c).some(inPassage),
       atMost: 32,
       matters: { on: 'wing', at: [0, 5, 0.6], half: [10.5, 5, 1.2], pull: 1, wider: -10 },
       stand: beside(PORCH),
       actions: [{ signal: 'run/stone' }, start('wing', WING_STARTS), start('scar/wing', WING_STARTS)],
+      // Now there is no way out of it any more. Only somebody who has stood in there for half a minute is still in it.
+      behind: 'passage',
       men: 'flee',
     },
     {
@@ -486,6 +504,18 @@ export function run(c: C) {
   if (at('corner', 0, 'stone')) stone(c, court(9.2, 0, 9.5), T.stone);
   if (at('front', 0, 'stone')) stone(c, court(0, 0.2, 2.6), T.hole);
   if (at('wing', 0, 'stone')) stone(c, court(3, -13.6, 9), WING_STARTS);
+  // Whoever has been leant on by the dust is taken by the sleeve. Somebody comes running out of it behind them, and on to the door.
+  const first = up(c)[0];
+  if (first && at('quiet', 0.6, 'pull')) {
+    const [x, y, z] = first.position, bx = Math.sin(first.yaw), bz = Math.cos(first.yaw);
+    c.act({ person: 'pullsUp', kind: 'neighbour', at: [x + bx * 8 + bz * 1.2, y, z + bz * 8 - bx * 1.2] });
+    c.act({ person: 'pullsUp', to: [x + bz * 1.1, y, z - bx * 1.1], pace: 'run' });
+    c.act({ signal: 'lot/pull' });
+  }
+  if (at('quiet', 2, 'charge')) c.counters['line/runs'] = c.tick;
+  charging(c);
+  unstick(c);
+  if (at('quiet', 3.8, 'pulled')) c.act({ person: 'pullsUp', to: front4(-6.2, -3), pace: 'run' });
   // The dust itself comes from `fronts` on the two pieces. This is what one hears of it.
   if (at('corner', T.stone + 3.7, 'dust')) c.act({ signal: 'dust/front' });
   if (at('wing', WING_STARTS + WING_DOWN + 1.6, 'dust')) c.act({ signal: 'dust/front' });
@@ -496,8 +526,19 @@ export function run(c: C) {
     for (let i = 0; i < army.view.count; i++) if (army.hp[i] > 0 && !army.view.engine[i] && army.view.pose[i] !== FLEES && Math.hypot(army.view.x[i] - PORCH[0], army.view.z[i] - PORCH[2]) < 85) near.add(army.groups[army.group[i]]);
     for (const group of near) if (group && !group.startsWith('crossing')) c.act({ group, pose: 'flee' });
   }
-  // Behind the corner that lies there now nothing of the front can be seen. In the dust of the second stone they are on this side of it.
-  if (at('front', 0, 'round')) c.players.forEach((p, i) => { const [a, d] = local(p.position); if (a > 2.9 && d < 13 && p.health > 0) put(c, i, FRONT[i % FRONT.length], court(0, 0)); });
+  // A friend who has let go of the keys is taken along by the others, as everywhere in the game. Whoever moves by himself, and whoever plays alone, never is.
+  if ((c.big === 'slab' || c.big === 'lot') && c.players.length > 1 && since(c, 'run/' + c.big) > 2.5 && c.tick % 5 === 0)
+    c.players.forEach((p, i) => {
+      const lot = c.big === 'lot', ahead = up(c).some((q) => q !== p && (lot ? local(q.position)[1] < MOUTH : inside(q)));
+      if (p.health > 0 && ahead && Math.hypot(p.velocity[0], p.velocity[2]) < 0.3 && inPassage(p) && (lot || !inside(p))) put(c, i, (lot ? LOT : SLAB)[i % 4], lot ? LAMP : court(LANE, MOUTH));
+    });
+  // Once it lies there nothing more happens at the corner. The view is his own again, and with it the way he runs.
+  if (at('corner', T.stone + 4.2, 'seen')) c.act({ gaze: null });
+  // They run once the wall has opened and hangs there. Before that whoever only holds forward would be under it, where nobody sees it.
+  if (at('front', T.hole + 1.9, 'runs')) c.act({ pace: 'run' });
+  // The wall comes down when its time has come and nobody is under it any more.
+  if (since(c, 'run/front') >= T.fall - 0.4 && !up(c).some(underFront) && mark(c, 'run/front/falls')) c.act({ piece: 'front', do: 'then', in: 0.4 });
+  if (since(c, 'run/slab') >= T.shut - 0.9 && !up(c).some(inPassage) && mark(c, 'run/slab/shuts')) c.act({ piece: 'slab', do: 'then', in: 0.4 });
   // They do not stop at the next corner, all in one heap. Out of sight they are gone.
   if ((c.big === 'wing' || c.big === 'quiet') && c.tick % 15 === 7) {
     const g = host(c),
@@ -506,8 +547,6 @@ export function run(c: C) {
     for (let i = v.count - 1; i >= 0; i--)
       if (army.hp[i] > 0 && v.pose[i] === FLEES && Math.hypot(v.x[i] - PORCH[0], v.z[i] - PORCH[2]) > 30 && hidden(g, v.x[i], v.y[i], v.z[i])) c.retire(v.id[i]);
   }
-  // Nobody has gone in and the step would not wait any longer. From the court its ceiling cannot be seen, so they are under the wall when it breaks.
-  if (at('slab', 0, 'pulled') && !deep(c, -2.4)) c.players.forEach((_, i) => put(c, i, SLAB[i % SLAB.length], court(LANE, MOUTH)));
   // Its posts go in the same tick as its roof, and only when nobody stands under it.
   if (since(c, 'run/wing') >= WING_STARTS + WING_DOWN - 0.12 && c.counters['run/carport'] === undefined && !c.players.some((p) => { const [a, d] = local(p.position); return p.health > 0 && a > -14.5 && a < 12 && d > -32 && d < -24; })) {
     mark(c, 'run/carport');
