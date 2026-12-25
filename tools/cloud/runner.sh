@@ -6,7 +6,7 @@
 set -uo pipefail
 main() {
 cd "$(dirname "$0")/../.."
-root=$PWD remote=${RUN_REMOTE:-origin} home=${RUN_HOME:-$HOME/.cache/kom-run} most=${RUN_JOBS:-3} until=$((SECONDS + ${1:-9} * 60)) did=0
+root=$PWD remote=${RUN_REMOTE:-origin} home=${RUN_HOME:-$HOME/.cache/kom-run} most=${RUN_JOBS:-3} until=$((SECONDS + ${1:-9} * 60)) did=0 passed=
 mkdir -p "$home"
 # One of these at a time on a machine.
 if ! mkdir "$home.lock" 2> /dev/null; then
@@ -19,7 +19,7 @@ begin() {
   local id=$1 at=$home/$1 dir claim want
   # Only with the packs the job was sent with: on 24 December machines with the houses of the morning answered for the evening.
   want=$(git show "refs/remotes/run/$id:tools/cloud/inputs.json" 2> /dev/null | node -p 'JSON.parse(require("fs").readFileSync(0)).files.core.sha256' 2> /dev/null) || want=
-  if [ -n "$want" ] && [ -e "$root/.cloud-core" ] && [ "$want" != "$(cat "$root/.cloud-core")" ]; then echo "$id left for others: it wants other packs. Here: git fetch, checkout of origin/build, tools/cloud/setup.sh --no-check"; return 0; fi
+  if [ -n "$want" ] && [ -e "$root/.cloud-core" ] && [ "$want" != "$(cat "$root/.cloud-core")" ]; then echo "$id left for others: it wants other packs. Here: git fetch, checkout of origin/build, tools/cloud/setup.sh --no-check"; passed+="$id"$'\n'; return 0; fi
   # Whoever pushes this name first has the job: a second push of another commit is refused.
   claim=$(me commit-tree "$(git mktree < /dev/null)" -m "$(hostname) $$ $RANDOM $(date +%s%N)")
   git push -q "$remote" "$claim:refs/heads/took/$id" 2> /dev/null || return 0
@@ -58,8 +58,9 @@ while :; do
   if [ $SECONDS -ge $until ]; then [ $running = 0 ] && [ $did = 0 ] && exit 0; echo "$running running. Call me again."; exit 4; fi
   if [ $running -lt "$most" ]; then
     git fetch -q --prune "$remote" '+refs/heads/run/*:refs/remotes/run/*' '+refs/heads/took/*:refs/remotes/took/*' 2> /dev/null
-    next=$(comm -23 <(git for-each-ref --format='%(refname:lstrip=3)' refs/remotes/run | sort) <(git for-each-ref --format='%(refname:lstrip=3)' refs/remotes/took | sort) | head -1)
-    [ -z "$next" ] || { begin "$next"; did=1; continue; }
+    # What was left for others is not looked at again. Once the oldest of them kept every later job waiting on all machines.
+    next=$(comm -23 <(git for-each-ref --format='%(refname:lstrip=3)' refs/remotes/run | sort) <({ git for-each-ref --format='%(refname:lstrip=3)' refs/remotes/took; printf '%s' "$passed"; } | sort) | head -1)
+    [ -z "$next" ] || { was=$passed; begin "$next"; [ "$was" != "$passed" ] || did=1; continue; }
   fi
   sleep "${RUN_POLL:-10}"
 done
