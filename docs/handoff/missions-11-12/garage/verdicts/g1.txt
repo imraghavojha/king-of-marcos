@@ -1,0 +1,166 @@
+1 plays along      MISSED 58 s
+    in 93% of 7.3, up 92% of 3.9, first 1% of 9.2, higher 91% of 3.8, second 2% of 8.0, light 68% of 3.9, leap 100% of 4.2, falls 0% of 6.0, look 100% of 7.0
+    - plays along: "first" in sight for 1% of the 9.2 s, more than half is needed @23.6s at -613,19,-15
+    - plays along: "second" in sight for 2% of the 8.0 s, more than half is needed @36.5s at -613,22,-15
+    - plays along: "leap" never larger than 25% of the picture's height, a quarter is needed @41.1s at -632,25,-44
+    - plays along: "falls" in sight for 0% of the 6.0 s, more than half is needed @49.8s at -706,11,-109
+    - plays along: "look" never larger than 16% of the picture's height, a quarter is needed @51.3s at -706,11,-110
+1 looks away       MISSED 58 s
+    in 70% of 7.3, up 45% of 3.9, first 1% of 9.2, higher 46% of 3.8, second 1% of 8.0, light 45% of 3.9, leap 100% of 4.2, falls 0% of 6.0, look 71% of 7.0
+    - looks away: "up" in sight for 45% of the 3.9 s, more than half is needed @14.1s at -626,16,-36
+    - looks away: "first" in sight for 1% of the 9.2 s, more than half is needed @23.5s at -614,18,-16
+    - looks away: "higher" in sight for 46% of the 3.8 s, more than half is needed @27.1s at -626,20,-36
+    - looks away: "second" in sight for 1% of the 8.0 s, more than half is needed @36.5s at -613,22,-16
+    - looks away: "light" in sight for 45% of the 3.9 s, more than half is needed @39.0s at -619,23,-29
+    - looks away: "falls" in sight for 0% of the 6.0 s, more than half is needed @47.2s at -697,11,-105
+1 stops            MISSED 58 s
+    in 93% of 7.3, up 91% of 3.9, first 10% of 9.2, higher 95% of 3.8, second 11% of 8.0, light 79% of 3.9, leap 100% of 4.2, falls 0% of 6.0, look 100% of 7.0
+    - stops: "first" in sight for 10% of the 9.2 s, more than half is needed @23.5s at -614,18,-16
+    - stops: "second" in sight for 11% of the 8.0 s, more than half is needed @36.5s at -613,22,-16
+    - stops: "falls" in sight for 0% of the 6.0 s, more than half is needed @49.8s at -706,11,-111
+    - stops: "look" never larger than 16% of the picture's height, a quarter is needed @51.3s at -706,11,-111
+1 runs back        saw it 65 s
+    in 50% of 7.3, up 59% of 3.9, first 3% of 9.2, higher 46% of 3.8, second 3% of 8.0, light 25% of 3.9, leap 79% of 4.2, falls 4% of 6.0, look 51% of 7.0
+    - runs back: "in" in sight for 50% of the 7.3 s, more than half is needed @14.2s at -591,14,-47
+    - runs back: "first" in sight for 3% of the 9.2 s, more than half is needed @30.7s at -613,18,-15
+    - runs back: "higher" in sight for 46% of the 3.8 s, more than half is needed @34.4s at -627,20,-37
+    - runs back: "light" in sight for 25% of the 3.9 s, more than half is needed @46.9s at -623,24,-34
+    - runs back: "falls" in sight for 4% of the 6.0 s, more than half is needed @56.8s at -706,11,-109
+1 shoots elsewhere MISSED 65 s
+    in 82% of 7.3, up 91% of 3.9, first 6% of 9.2, higher 93% of 3.8, second 2% of 8.0, light 0% of 3.9, leap 90% of 4.2, falls 0% of 6.0, look 100% of 7.0
+    - shoots elsewhere: "first" in sight for 6% of the 9.2 s, more than half is needed @30.8s at -613,18,-16
+    - shoots elsewhere: "light" in sight for 0% of the 3.9 s, more than half is needed @46.1s at -619,23,-29
+    - shoots elsewhere: "falls" in sight for 0% of the 6.0 s, more than half is needed @56.8s at -706,11,-109
+    - shoots elsewhere: "look" never larger than 16% of the picture's height, a quarter is needed @58.3s at -706,11,-110
+1 goes down        MISSED 58 s
+    in 71% of 7.3, up 92% of 3.9, first 5% of 9.2, higher 92% of 3.8, second 4% of 8.0, light 68% of 3.9, leap 100% of 4.2, falls 0% of 6.0, look 100% of 7.0
+    - goes down: after the fall in "in", "first" in sight for 5% of the 9.2 s, more than half is needed @23.7s at -613,18,-15
+    - goes down: after the fall in "in", "second" in sight for 4% of the 8.0 s, more than half is needed @31.1s at -646,22,-48
+    - goes down: after the fall in "in", "leap" never larger than 25% of the picture's height, a quarter is needed @41.1s at -632,25,-44
+    - goes down: after the fall in "in", "falls" in sight for 0% of the 6.0 s, more than half is needed @49.8s at -706,12,-110
+    - goes down: after the fall in "in", "look" never larger than 16% of the picture's height, a quarter is needed @51.3s at -706,12,-110
+1 stays behind     MISSED 56 s
+    in 94% of 7.3, 2:in 89% of 7.3, up 91% of 3.9, 2:up 91% of 3.9, first 5% of 9.2, 2:first 9% of 9.2, higher 92% of 3.8, 2:higher 100% of 3.8, second 15% of 8.0, 2:second 11% of 8.0, light 67% of 3.9, 2:light 81% of 3.9, leap 100% of 4.2, 2:leap 100% of 4.2, falls 0% of 6.0, 2:falls 0% of 6.0, look 100% of 7.0, 2:look 100% of 7.0
+    - stays behind: "first" in sight for 5% of the 9.2 s, more than half is needed @21.8s at -613,18,-16
+    - stays behind, second player: "first" in sight for 9% of the 9.2 s, more than half is needed @21.4s at -614,18,-16
+    - stays behind: "second" in sight for 15% of the 8.0 s, more than half is needed @34.7s at -613,22,-16
+    - stays behind, second player: "second" in sight for 11% of the 8.0 s, more than half is needed @34.4s at -614,22,-16
+    - stays behind: "leap" never larger than 23% of the picture's height, a quarter is needed @39.1s at -632,25,-43
+    - stays behind: "falls" in sight for 0% of the 6.0 s, more than half is needed @47.8s at -706,12,-109
+    - stays behind, second player: "falls" in sight for 0% of the 6.0 s, more than half is needed @47.8s at -705,11,-111
+    - stays behind: "look" never larger than 16% of the picture's height, a quarter is needed @49.3s at -705,12,-109
+    - stays behind, second player: "look" never larger than 16% of the picture's height, a quarter is needed @49.3s at -705,11,-111
+2 plays along      MISSED 58 s
+    in 93% of 7.3, up 92% of 3.9, first 5% of 9.2, higher 91% of 3.8, second 17% of 8.0, light 67% of 3.9, leap 100% of 4.2, falls 0% of 6.0, look 100% of 7.0
+    - plays along: "first" in sight for 5% of the 9.2 s, more than half is needed @23.8s at -613,18,-15
+    - plays along: "second" in sight for 17% of the 8.0 s, more than half is needed @36.8s at -613,22,-16
+    - plays along: "leap" never larger than 23% of the picture's height, a quarter is needed @41.2s at -632,25,-43
+    - plays along: "falls" in sight for 0% of the 6.0 s, more than half is needed @49.9s at -706,11,-109
+    - plays along: "look" never larger than 16% of the picture's height, a quarter is needed @51.4s at -705,12,-109
+2 looks away       MISSED 58 s
+    in 70% of 7.3, up 45% of 3.9, first 1% of 9.2, higher 46% of 3.8, second 1% of 8.0, light 45% of 3.9, leap 100% of 4.2, falls 0% of 6.0, look 71% of 7.0
+    - looks away: "up" in sight for 45% of the 3.9 s, more than half is needed @14.2s at -626,16,-36
+    - looks away: "first" in sight for 1% of the 9.2 s, more than half is needed @23.6s at -614,18,-16
+    - looks away: "higher" in sight for 46% of the 3.8 s, more than half is needed @27.2s at -626,20,-36
+    - looks away: "second" in sight for 1% of the 8.0 s, more than half is needed @36.6s at -613,22,-16
+    - looks away: "light" in sight for 45% of the 3.9 s, more than half is needed @39.1s at -619,23,-29
+    - looks away: "falls" in sight for 0% of the 6.0 s, more than half is needed @47.3s at -697,11,-105
+2 stops            MISSED 58 s
+    in 93% of 7.3, up 91% of 3.9, first 10% of 9.2, higher 96% of 3.8, second 12% of 8.0, light 78% of 3.9, leap 100% of 4.2, falls 0% of 6.0, look 100% of 7.0
+    - stops: "first" in sight for 10% of the 9.2 s, more than half is needed @23.6s at -614,18,-16
+    - stops: "second" in sight for 12% of the 8.0 s, more than half is needed @36.6s at -613,22,-16
+    - stops: "falls" in sight for 0% of the 6.0 s, more than half is needed @49.9s at -706,11,-111
+    - stops: "look" never larger than 16% of the picture's height, a quarter is needed @51.4s at -706,11,-111
+2 runs back        saw it 65 s
+    in 50% of 7.3, up 59% of 3.9, first 3% of 9.2, higher 93% of 3.8, second 17% of 8.0, light 64% of 3.9, leap 78% of 4.2, falls 13% of 6.0, look 51% of 7.0
+    - runs back: "in" in sight for 50% of the 7.3 s, more than half is needed @14.2s at -591,14,-47
+    - runs back: "first" in sight for 3% of the 9.2 s, more than half is needed @30.7s at -613,19,-15
+    - runs back: "second" in sight for 17% of the 8.0 s, more than half is needed @43.7s at -613,22,-16
+    - runs back: "falls" in sight for 13% of the 6.0 s, more than half is needed @56.8s at -706,11,-111
+2 shoots elsewhere MISSED 65 s
+    in 82% of 7.3, up 91% of 3.9, first 6% of 9.2, higher 93% of 3.8, second 15% of 8.0, light 0% of 3.9, leap 12% of 4.2, falls 0% of 6.0, look 100% of 7.0
+    - shoots elsewhere: "first" in sight for 6% of the 9.2 s, more than half is needed @30.7s at -613,18,-15
+    - shoots elsewhere: "second" in sight for 15% of the 8.0 s, more than half is needed @43.7s at -613,22,-16
+    - shoots elsewhere: "leap" in sight for 12% of the 4.2 s, more than half is needed @50.1s at -650,26,-59
+    - shoots elsewhere: "falls" in sight for 0% of the 6.0 s, more than half is needed @54.3s at -697,11,-105
+    - shoots elsewhere: "look" never larger than 16% of the picture's height, a quarter is needed @58.3s at -706,11,-111
+2 goes down        MISSED 58 s
+    in 71% of 7.3, up 92% of 3.9, first 4% of 9.2, higher 91% of 3.8, second 17% of 8.0, light 48% of 3.9, leap 100% of 4.2, falls 0% of 6.0, look 100% of 7.0
+    - goes down: after the fall in "in", "first" in sight for 4% of the 9.2 s, more than half is needed @23.8s at -613,18,-15
+    - goes down: after the fall in "in", "second" in sight for 17% of the 8.0 s, more than half is needed @36.8s at -613,22,-16
+    - goes down: after the fall in "in", "light" in sight for 48% of the 3.9 s, more than half is needed @39.2s at -618,23,-30
+    - goes down: after the fall in "in", "falls" in sight for 0% of the 6.0 s, more than half is needed @49.9s at -706,11,-109
+    - goes down: after the fall in "in", "look" never larger than 16% of the picture's height, a quarter is needed @51.4s at -706,12,-109
+2 stays behind     MISSED 56 s
+    in 94% of 7.3, 2:in 86% of 7.3, up 91% of 3.9, 2:up 91% of 3.9, first 6% of 9.2, 2:first 10% of 9.2, higher 91% of 3.8, 2:higher 100% of 3.8, second 17% of 8.0, 2:second 10% of 8.0, light 67% of 3.9, 2:light 81% of 3.9, leap 100% of 4.2, 2:leap 100% of 4.2, falls 0% of 6.0, 2:falls 0% of 6.0, look 100% of 7.0, 2:look 100% of 7.0
+    - stays behind: "first" in sight for 6% of the 9.2 s, more than half is needed @21.8s at -613,18,-16
+    - stays behind, second player: "first" in sight for 10% of the 9.2 s, more than half is needed @21.5s at -614,18,-16
+    - stays behind: "second" in sight for 17% of the 8.0 s, more than half is needed @34.8s at -613,22,-16
+    - stays behind, second player: "second" in sight for 10% of the 8.0 s, more than half is needed @34.4s at -614,22,-16
+    - stays behind: "leap" never larger than 23% of the picture's height, a quarter is needed @39.1s at -632,25,-43
+    - stays behind: "falls" in sight for 0% of the 6.0 s, more than half is needed @47.9s at -705,12,-109
+    - stays behind, second player: "falls" in sight for 0% of the 6.0 s, more than half is needed @47.9s at -705,11,-111
+    - stays behind: "look" never larger than 16% of the picture's height, a quarter is needed @49.3s at -705,12,-110
+    - stays behind, second player: "look" never larger than 16% of the picture's height, a quarter is needed @49.3s at -705,11,-111
+3 plays along      MISSED 58 s
+    in 93% of 7.3, up 92% of 3.9, first 1% of 9.2, higher 91% of 3.8, second 3% of 8.0, light 72% of 3.9, leap 100% of 4.2, falls 0% of 6.0, look 100% of 7.0
+    - plays along: "first" in sight for 1% of the 9.2 s, more than half is needed @23.7s at -613,19,-15
+    - plays along: "second" in sight for 3% of the 8.0 s, more than half is needed @36.7s at -613,22,-15
+    - plays along: "leap" never larger than 25% of the picture's height, a quarter is needed @41.2s at -632,25,-44
+    - plays along: "falls" in sight for 0% of the 6.0 s, more than half is needed @50.0s at -706,12,-110
+    - plays along: "look" never larger than 16% of the picture's height, a quarter is needed @51.4s at -705,12,-109
+3 looks away       MISSED 58 s
+    in 70% of 7.3, up 45% of 3.9, first 1% of 9.2, higher 46% of 3.8, second 1% of 8.0, light 46% of 3.9, leap 100% of 4.2, falls 0% of 6.0, look 71% of 7.0
+    - looks away: "up" in sight for 45% of the 3.9 s, more than half is needed @14.3s at -626,16,-36
+    - looks away: "first" in sight for 1% of the 9.2 s, more than half is needed @23.6s at -614,18,-16
+    - looks away: "higher" in sight for 46% of the 3.8 s, more than half is needed @27.3s at -626,20,-36
+    - looks away: "second" in sight for 1% of the 8.0 s, more than half is needed @36.6s at -613,22,-16
+    - looks away: "light" in sight for 46% of the 3.9 s, more than half is needed @39.2s at -619,23,-29
+    - looks away: "falls" in sight for 0% of the 6.0 s, more than half is needed @47.4s at -697,11,-105
+3 stops            MISSED 58 s
+    in 93% of 7.3, up 91% of 3.9, first 10% of 9.2, higher 94% of 3.8, second 11% of 8.0, light 79% of 3.9, leap 100% of 4.2, falls 0% of 6.0, look 100% of 7.0
+    - stops: "first" in sight for 10% of the 9.2 s, more than half is needed @23.6s at -614,18,-16
+    - stops: "second" in sight for 11% of the 8.0 s, more than half is needed @36.6s at -613,22,-16
+    - stops: "falls" in sight for 0% of the 6.0 s, more than half is needed @50.0s at -706,11,-111
+    - stops: "look" never larger than 16% of the picture's height, a quarter is needed @51.4s at -706,11,-111
+3 runs back        saw it 65 s
+    in 50% of 7.3, up 61% of 3.9, first 3% of 9.2, higher 45% of 3.8, second 15% of 8.0, light 69% of 3.9, leap 87% of 4.2, falls 16% of 6.0, look 100% of 7.0
+    - runs back: "in" in sight for 50% of the 7.3 s, more than half is needed @14.2s at -591,14,-47
+    - runs back: "first" in sight for 3% of the 9.2 s, more than half is needed @30.7s at -613,19,-15
+    - runs back: "higher" in sight for 45% of the 3.8 s, more than half is needed @34.4s at -627,20,-37
+    - runs back: "second" in sight for 15% of the 8.0 s, more than half is needed @43.6s at -614,22,-15
+    - runs back: "falls" in sight for 16% of the 6.0 s, more than half is needed @56.8s at -705,12,-110
+    - runs back: "look" never larger than 16% of the picture's height, a quarter is needed @58.3s at -706,12,-110
+3 shoots elsewhere MISSED 65 s
+    in 88% of 7.3, up 91% of 3.9, first 7% of 9.2, higher 90% of 3.8, second 16% of 8.0, light 67% of 3.9, leap 17% of 4.2, falls 0% of 6.0, look 58% of 7.0
+    - shoots elsewhere: "first" in sight for 7% of the 9.2 s, more than half is needed @30.7s at -613,18,-15
+    - shoots elsewhere: "second" in sight for 16% of the 8.0 s, more than half is needed @43.7s at -613,22,-16
+    - shoots elsewhere: "falls" in sight for 0% of the 6.0 s, more than half is needed @54.3s at -697,11,-105
+3 goes down        MISSED 58 s
+    in 71% of 7.3, up 92% of 3.9, first 4% of 9.2, higher 90% of 3.8, second 16% of 8.0, light 67% of 3.9, leap 99% of 4.2, falls 0% of 6.0, look 100% of 7.0
+    - goes down: after the fall in "in", "first" in sight for 4% of the 9.2 s, more than half is needed @23.8s at -613,18,-15
+    - goes down: after the fall in "in", "second" in sight for 16% of the 8.0 s, more than half is needed @36.9s at -613,22,-16
+    - goes down: after the fall in "in", "falls" in sight for 0% of the 6.0 s, more than half is needed @50.0s at -706,12,-110
+    - goes down: after the fall in "in", "look" never larger than 16% of the picture's height, a quarter is needed @51.4s at -705,12,-109
+3 stays behind     MISSED 56 s
+    in 94% of 7.3, 2:in 83% of 7.3, up 91% of 3.9, 2:up 91% of 3.9, first 6% of 9.2, 2:first 9% of 9.2, higher 91% of 3.8, 2:higher 100% of 3.8, second 17% of 8.0, 2:second 11% of 8.0, light 67% of 3.9, 2:light 81% of 3.9, leap 100% of 4.2, 2:leap 100% of 4.2, falls 0% of 6.0, 2:falls 0% of 6.0, look 100% of 7.0, 2:look 100% of 7.0
+    - stays behind: "first" in sight for 6% of the 9.2 s, more than half is needed @21.8s at -613,18,-16
+    - stays behind, second player: "first" in sight for 9% of the 9.2 s, more than half is needed @21.5s at -614,18,-16
+    - stays behind: "second" in sight for 17% of the 8.0 s, more than half is needed @34.8s at -613,22,-16
+    - stays behind, second player: "second" in sight for 11% of the 8.0 s, more than half is needed @34.4s at -614,22,-16
+    - stays behind: "leap" never larger than 23% of the picture's height, a quarter is needed @39.1s at -632,25,-43
+    - stays behind: "falls" in sight for 0% of the 6.0 s, more than half is needed @47.9s at -705,12,-109
+    - stays behind, second player: "falls" in sight for 0% of the 6.0 s, more than half is needed @47.9s at -705,11,-111
+    - stays behind: "look" never larger than 16% of the picture's height, a quarter is needed @49.3s at -705,12,-109
+    - stays behind, second player: "look" never larger than 16% of the picture's height, a quarter is needed @49.3s at -705,11,-111
+
+garage: NO
+  NO   up: seen by 6, 6, 6 of 7. In sight for looks away 45% (seed 1), 45% (seed 2), 45% (seed 3)
+  NO   first: seen by 0, 0, 0 of 7. In sight for plays along 1% (seed 1), 5% (seed 2), 1% (seed 3); looks away 1% (seed 1), 1% (seed 2), 1% (seed 3); stops 10% (seed 1), 10% (seed 2), 10% (seed 3); runs back 3% (seed 1), 3% (seed 2), 3% (seed 3); shoots elsewhere 6% (seed 1), 6% (seed 2), 7% (seed 3); goes down 5% (seed 1), 4% (seed 2), 4% (seed 3); stays behind 5% (seed 1), 6% (seed 2), 6% (seed 3)
+  NO   higher: seen by 5, 6, 5 of 7. In sight for looks away 46% (seed 1), 46% (seed 2), 46% (seed 3); runs back 46% (seed 1), 45% (seed 3)
+  NO   second: seen by 2, 0, 0 of 7. In sight for plays along 2% (seed 1), 17% (seed 2), 3% (seed 3); looks away 1% (seed 1), 1% (seed 2), 1% (seed 3); stops 11% (seed 1), 12% (seed 2), 11% (seed 3); goes down 4% (seed 1), 17% (seed 2), 16% (seed 3); stays behind 11% (seed 1), 10% (seed 2), 11% (seed 3); runs back 17% (seed 2), 15% (seed 3); shoots elsewhere 15% (seed 2), 16% (seed 3)
+  NO   light: seen by 4, 5, 6 of 7. In sight for looks away 45% (seed 1), 45% (seed 2), 46% (seed 3); runs back 25% (seed 1); shoots elsewhere 0% (seed 1); goes down 48% (seed 2)
+  NO   leap: seen by 4, 4, 5 of 7. In sight for plays along long enough, but too small or down too long (seed 1), long enough, but too small or down too long (seed 2), long enough, but too small or down too long (seed 3); goes down long enough, but too small or down too long (seed 1); stays behind long enough, but too small or down too long (seed 1), long enough, but too small or down too long (seed 2), long enough, but too small or down too long (seed 3); shoots elsewhere 12% (seed 2)
+  NO   falls: seen by 0, 0, 0 of 7. In sight for plays along 0% (seed 1), 0% (seed 2), 0% (seed 3); looks away 0% (seed 1), 0% (seed 2), 0% (seed 3); stops 0% (seed 1), 0% (seed 2), 0% (seed 3); runs back 4% (seed 1), 13% (seed 2), 16% (seed 3); shoots elsewhere 0% (seed 1), 0% (seed 2), 0% (seed 3); goes down 0% (seed 1), 0% (seed 2), 0% (seed 3); stays behind 0% (seed 1), 0% (seed 2), 0% (seed 3)
+  NO   look: seen by 2, 2, 2 of 7. In sight for plays along long enough, but too small or down too long (seed 1), long enough, but too small or down too long (seed 2), long enough, but too small or down too long (seed 3); stops long enough, but too small or down too long (seed 1), long enough, but too small or down too long (seed 2), long enough, but too small or down too long (seed 3); shoots elsewhere long enough, but too small or down too long (seed 1), long enough, but too small or down too long (seed 2); goes down long enough, but too small or down too long (seed 1), long enough, but too small or down too long (seed 2), long enough, but too small or down too long (seed 3); stays behind long enough, but too small or down too long (seed 1), long enough, but too small or down too long (seed 2), long enough, but too small or down too long (seed 3); runs back long enough, but too small or down too long (seed 3)
+  yes  in 6/6/6

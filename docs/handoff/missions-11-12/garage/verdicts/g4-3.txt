@@ -1,0 +1,47 @@
+A cloud machine has it.
+3 plays along      MISSED 61 s
+    in 93% of 7.3, up 94% of 4.9, first 99% of 6.6, higher 29% of 6.4, second 63% of 6.6, light 13% of 5.2, leap 100% of 3.6, falls 57% of 9.5, look 0% of 6.0
+    - plays along: "higher" in sight for 29% of the 6.4 s, more than half is needed @25.9s at -616,19,-28
+    - plays along: "light" in sight for 13% of the 5.2 s, more than half is needed @38.9s at -616,23,-28
+    - plays along: "look" in sight for 0% of the 6.0 s, more than half is needed @57.7s at -698,12,-104
+3 looks away       MISSED 69 s
+    in 70% of 7.3, up 56% of 4.9, first 73% of 6.6, higher 68% of 6.4, second 71% of 6.6, light 38% of 13.4, leap 100% of 3.6, falls 33% of 9.5, look 0% of 6.0
+    - looks away: "light" in sight for 38% of the 13.4 s, more than half is needed @38.9s at -617,22,-27
+    - looks away: "falls" in sight for 33% of the 9.5 s, more than half is needed @55.8s at -695,11,-103
+    - looks away: "look" in sight for 0% of the 6.0 s, more than half is needed @65.2s at -699,11,-104
+3 stops            MISSED 69 s
+    in 93% of 7.3, up 93% of 4.9, first 97% of 6.6, higher 88% of 6.4, second 93% of 6.6, light 38% of 13.4, leap 100% of 3.6, falls 48% of 9.5, look 0% of 6.0
+    - stops: "light" in sight for 38% of the 13.4 s, more than half is needed @43.5s at -654,26,-63
+    - stops: "falls" in sight for 48% of the 9.5 s, more than half is needed @54.4s at -686,11,-96
+    - stops: "look" in sight for 0% of the 6.0 s, more than half is needed @65.3s at -699,11,-104
+3 runs back        saw it 68 s
+    in 50% of 7.3, up 69% of 4.9, first 76% of 6.6, higher 27% of 6.4, second 72% of 6.6, light 11% of 5.2, leap 100% of 3.6, falls 57% of 9.5, look 0% of 6.0
+    - runs back: "in" in sight for 50% of the 7.3 s, more than half is needed @14.2s at -591,14,-47
+    - runs back: "higher" in sight for 27% of the 6.4 s, more than half is needed @32.8s at -616,19,-26
+    - runs back: "light" in sight for 11% of the 5.2 s, more than half is needed @45.7s at -616,23,-26
+    - runs back: "look" in sight for 0% of the 6.0 s, more than half is needed @66.3s at -699,11,-103
+3 shoots elsewhere MISSED 68 s
+    in 88% of 7.3, up 91% of 4.9, first 94% of 6.6, higher 27% of 6.4, second 79% of 6.6, light 11% of 5.2, leap 100% of 3.6, falls 1% of 9.5, look 0% of 6.0
+    - shoots elsewhere: "higher" in sight for 27% of the 6.4 s, more than half is needed @32.8s at -616,19,-26
+    - shoots elsewhere: "light" in sight for 11% of the 5.2 s, more than half is needed @45.7s at -616,23,-26
+    - shoots elsewhere: "look" in sight for 0% of the 6.0 s, more than half is needed @64.1s at -699,11,-104
+3 goes down        MISSED 61 s
+    in 71% of 7.3, up 94% of 4.9, first 90% of 6.6, higher 27% of 6.4, second 79% of 6.6, light 38% of 5.2, leap 100% of 3.6, falls 36% of 9.5, look 0% of 6.0
+    - goes down: after the fall in "in", "higher" in sight for 27% of the 6.4 s, more than half is needed @25.9s at -616,19,-26
+    - goes down: after the fall in "in", "light" in sight for 38% of the 5.2 s, more than half is needed @38.9s at -616,22,-27
+    - goes down: after the fall in "in", "falls" in sight for 36% of the 9.5 s, more than half is needed @46.2s at -686,11,-95
+    - goes down: after the fall in "in", "look" in sight for 0% of the 6.0 s, more than half is needed @60.9s at -699,11,-103
+3 stays behind     MISSED 59 s
+    in 94% of 7.3, 2:in 83% of 7.3, up 93% of 4.9, 2:up 93% of 4.9, first 91% of 6.6, 2:first 97% of 6.6, higher 38% of 6.4, 2:higher 87% of 6.4, second 72% of 6.6, 2:second 94% of 6.6, light 36% of 5.2, 2:light 82% of 5.2, leap 100% of 3.6, 2:leap 100% of 3.6, falls 50% of 9.5, 2:falls 44% of 9.5, look 0% of 6.0, 2:look 0% of 6.0
+    - stays behind: "higher" in sight for 38% of the 6.4 s, more than half is needed @23.8s at -616,19,-26
+    - stays behind: "light" in sight for 36% of the 5.2 s, more than half is needed @37.7s at -623,23,-33
+    - stays behind, second player: "falls" in sight for 44% of the 9.5 s, more than half is needed @44.1s at -686,11,-96
+    - stays behind: "look" in sight for 0% of the 6.0 s, more than half is needed @55.6s at -698,12,-103
+    - stays behind, second player: "look" in sight for 0% of the 6.0 s, more than half is needed @55.1s at -698,11,-104
+
+garage: NO
+  NO   higher: seen by 2 of 7. In sight for plays along 29% (seed 3); runs back 27% (seed 3); shoots elsewhere 27% (seed 3); goes down 27% (seed 3); stays behind 38% (seed 3)
+  NO   light: seen by 0 of 7. In sight for plays along 13% (seed 3); looks away 38% (seed 3); stops 38% (seed 3); runs back 11% (seed 3); shoots elsewhere 11% (seed 3); goes down 38% (seed 3); stays behind 36% (seed 3)
+  NO   falls: seen by 3 of 7. In sight for looks away 33% (seed 3); stops 48% (seed 3); goes down 36% (seed 3); stays behind 44% (seed 3)
+  NO   look: seen by 0 of 7. In sight for plays along 0% (seed 3); looks away 0% (seed 3); stops 0% (seed 3); runs back 0% (seed 3); shoots elsewhere 0% (seed 3); goes down 0% (seed 3); stays behind 0% (seed 3)
+  yes  in 6, up 7, first 7, second 7, leap 7

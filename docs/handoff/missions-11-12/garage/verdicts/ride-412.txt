@@ -1,0 +1,12 @@
+remote: 
+remote: Create a pull request for 'run/1224-180004-29367' on GitHub by visiting:        
+remote:      https://github.com/imraghavojha/king-of-marcos/pull/new/run/1224-180004-29367        
+remote: 
+Sent as 1224-180004-29367
+A cloud machine has it.
+crew 4 seed 1: finished after 57 s, health lost 102 in 19 blows, downs 0, restarts 0, shots 0, brought 2, farthest from the bed's middle 2.3 m, longest without shot or blow 13.7 s, jumped on 7 (0,1,2,3,4,6,7), had no room 5, health 95,95,53,55
+   50.2s brought 1
+   55.0s brought 0
+crew 4 seed 2: finished after 57 s, health lost 144 in 19 blows, downs 0, restarts 0, shots 0, brought 2, farthest from the bed's middle 2.3 m, longest without shot or blow 13.7 s, jumped on 7 (0,1,2,3,4,6,7), had no room 5, health 68,83,35,70
+   54.4s brought 2
+   55.7s brought 1

@@ -1,0 +1,60 @@
+remote: 
+remote: Create a pull request for 'run/1224-175907-27640' on GitHub by visiting:        
+remote:      https://github.com/imraghavojha/king-of-marcos/pull/new/run/1224-175907-27640        
+remote: 
+Sent as 1224-175907-27640
+A cloud machine has it.
+1 plays along      MISSED 59 s
+    in 93% of 7.3, up 73% of 4.9, first 54% of 7.2, higher 21% of 5.8, second 43% of 7.2, light 4% of 4.6, leap 100% of 3.8, falls 69% of 7.5, look 0% of 6.0
+    - plays along: "higher" in sight for 21% of the 5.8 s, more than half is needed @26.3s at -620,19,-32
+    - plays along: "second" in sight for 43% of the 7.2 s, more than half is needed @36.9s at -611,22,-17
+    - plays along: "light" in sight for 4% of the 4.6 s, more than half is needed @39.3s at -620,23,-32
+    - plays along: "look" in sight for 0% of the 6.0 s, more than half is needed @58.7s at -699,12,-102
+1 looks away       MISSED 66 s
+    in 70% of 7.3, up 55% of 4.9, first 45% of 7.2, higher 58% of 5.8, second 31% of 14.0, light 2% of 4.6, leap 100% of 3.8, falls 39% of 7.5, look 0% of 6.0
+    - looks away: "first" in sight for 45% of the 7.2 s, more than half is needed @24.0s at -611,18,-18
+    - looks away: "second" in sight for 31% of the 14.0 s, more than half is needed @37.0s at -611,22,-18
+    - looks away: "light" in sight for 2% of the 4.6 s, more than half is needed @46.1s at -686,11,-96
+    - looks away: "falls" in sight for 39% of the 7.5 s, more than half is needed @54.5s at -699,11,-104
+    - looks away: "look" in sight for 0% of the 6.0 s, more than half is needed @61.9s at -699,11,-104
+1 stops            MISSED 66 s
+    in 93% of 7.3, up 67% of 4.9, first 48% of 7.2, higher 57% of 5.8, second 33% of 14.0, light 16% of 4.6, leap 100% of 3.8, falls 60% of 7.5, look 0% of 6.0
+    - stops: "first" in sight for 48% of the 7.2 s, more than half is needed @24.0s at -611,18,-18
+    - stops: "second" in sight for 33% of the 14.0 s, more than half is needed @37.0s at -611,22,-18
+    - stops: "light" in sight for 16% of the 4.6 s, more than half is needed @46.1s at -686,11,-96
+    - stops: "look" in sight for 0% of the 6.0 s, more than half is needed @66.0s at -699,11,-104
+1 runs back        saw it 66 s
+    in 50% of 7.3, up 25% of 4.9, first 65% of 7.2, higher 19% of 5.8, second 44% of 7.2, light 3% of 4.6, leap 100% of 3.8, falls 55% of 7.5, look 0% of 6.0
+    - runs back: "in" in sight for 50% of the 7.3 s, more than half is needed @14.2s at -591,14,-47
+    - runs back: "up" in sight for 25% of the 4.9 s, more than half is needed @21.3s at -625,16,-37
+    - runs back: "higher" in sight for 19% of the 5.8 s, more than half is needed @33.4s at -619,19,-31
+    - runs back: "light" in sight for 3% of the 4.6 s, more than half is needed @46.3s at -619,24,-30
+    - runs back: "look" in sight for 0% of the 6.0 s, more than half is needed @63.4s at -698,12,-104
+1 shoots elsewhere MISSED 66 s
+    in 82% of 7.3, up 65% of 4.9, first 53% of 7.2, higher 21% of 5.8, second 33% of 7.2, light 0% of 4.6, leap 100% of 3.8, falls 69% of 7.5, look 0% of 6.0
+    - shoots elsewhere: "higher" in sight for 21% of the 5.8 s, more than half is needed @33.4s at -620,19,-32
+    - shoots elsewhere: "light" in sight for 0% of the 4.6 s, more than half is needed @46.3s at -620,23,-32
+    - shoots elsewhere: "look" in sight for 0% of the 6.0 s, more than half is needed @64.9s at -699,11,-104
+1 goes down        MISSED 59 s
+    in 71% of 7.3, up 66% of 4.9, first 51% of 7.2, higher 23% of 5.8, second 27% of 7.2, light 2% of 4.6, leap 97% of 3.8, falls 58% of 7.5, look 0% of 6.0
+    - goes down: after the fall in "in", "higher" in sight for 23% of the 5.8 s, more than half is needed @26.3s at -620,19,-30
+    - goes down: after the fall in "in", "second" in sight for 27% of the 7.2 s, more than half is needed @36.8s at -612,22,-17
+    - goes down: after the fall in "in", "light" in sight for 2% of the 4.6 s, more than half is needed @39.3s at -620,23,-30
+    - goes down: after the fall in "in", "look" in sight for 0% of the 6.0 s, more than half is needed @55.2s at -699,12,-103
+1 stays behind     MISSED 57 s
+    in 94% of 7.3, 2:in 89% of 7.3, up 65% of 4.9, 2:up 67% of 4.9, first 56% of 7.2, 2:first 47% of 7.2, higher 19% of 5.8, 2:higher 61% of 5.8, second 74% of 7.2, 2:second 45% of 7.2, light 2% of 4.6, 2:light 58% of 4.6, leap 100% of 3.8, 2:leap 100% of 3.8, falls 60% of 7.5, 2:falls 59% of 7.5, look 0% of 6.0, 2:look 0% of 6.0
+    - stays behind, second player: "first" in sight for 47% of the 7.2 s, more than half is needed @22.0s at -611,18,-18
+    - stays behind: "higher" in sight for 19% of the 5.8 s, more than half is needed @24.8s at -623,20,-33
+    - stays behind, second player: "second" in sight for 45% of the 7.2 s, more than half is needed @35.0s at -611,22,-18
+    - stays behind: "light" in sight for 2% of the 4.6 s, more than half is needed @37.3s at -620,23,-30
+    - stays behind: "look" in sight for 0% of the 6.0 s, more than half is needed @53.3s at -699,12,-103
+    - stays behind, second player: "look" in sight for 0% of the 6.0 s, more than half is needed @57.3s at -698,11,-104
+
+garage: NO
+  NO   first: seen by 4 of 7. In sight for looks away 45% (seed 1); stops 48% (seed 1); stays behind 47% (seed 1)
+  NO   higher: seen by 2 of 7. In sight for plays along 21% (seed 1); runs back 19% (seed 1); shoots elsewhere 21% (seed 1); goes down 23% (seed 1); stays behind 19% (seed 1)
+  NO   second: seen by 2 of 7. In sight for plays along 43% (seed 1); looks away 31% (seed 1); stops 33% (seed 1); goes down 27% (seed 1); stays behind 45% (seed 1)
+  NO   light: seen by 0 of 7. In sight for plays along 4% (seed 1); looks away 2% (seed 1); stops 16% (seed 1); runs back 3% (seed 1); shoots elsewhere 0% (seed 1); goes down 2% (seed 1); stays behind 2% (seed 1)
+  NO   falls: seen by 6 of 7. In sight for looks away 39% (seed 1)
+  NO   look: seen by 0 of 7. In sight for plays along 0% (seed 1); looks away 0% (seed 1); stops 0% (seed 1); runs back 0% (seed 1); shoots elsewhere 0% (seed 1); goes down 0% (seed 1); stays behind 0% (seed 1)
+  yes  in 6, up 6, leap 7
