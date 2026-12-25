@@ -1,0 +1,421 @@
+x1/09-top-down.p200hs2.txt:GAME {"mission":"09-top-down","ping":200,"seed":2,"minutes":5.1,"acts":"roof knocking door down lean cloth lift","complete":0,"pulls5cm":6.4,"pulls30cm":0.87,"jumps":0,"kbs":11.4,"kbsTop":16.3,"missing":0,"late":0,"twice":0,"waited":19.8,"dropped":0,"lost":0,"statuses":"","wall":196,"stopped":""}
+x1/09-top-down.p200hs2.txt:  PULL on foot                      64  >5cm    49  >30cm    1  middle 0.09  worst 0.46
+x1/09-top-down.p200hs2.txt:  PULL dragging                     33  >5cm    30  >30cm    4  middle 0.12  worst 0.73
+x1/09-top-down.p200hs2.txt:  PULL on a moving piece             9  >5cm     7  >30cm    2  middle 0.16  worst 0.88
+x1/09-top-down.p200hs2.txt:  PULL stunt grip                    5  >5cm     5  >30cm    5  middle 0.77  worst 1.24
+x1/09-top-down.p200hs2.txt:  PULL put somewhere                 3  >5cm     3  >30cm    3  middle 5.57  worst 5.89
+x1/09-top-down.p200hs2.txt:  PULL in a crowd                    2  >5cm     2  >30cm    0  middle 0.21  worst 0.21
+x1/09-top-down.p200hs2.txt:  PULL downed                        1  >5cm     1  >30cm    0  middle 0.20  worst 0.20
+x1/09-top-down.p200hs2.txt:  PULL stunt swept                   1  >5cm     1  >30cm    0  middle 0.18  worst 0.18
+x1/09-top-down.p200hs2.txt:  PULL stunt hang                    1  >5cm     1  >30cm    1  middle 0.88  worst 0.88
+x1/09-top-down.p200hs2.txt:  JERKS a minute: on foot 13.3, riding 0 in 0 minutes, worst 1.71 m
+x1/09-top-down.p200hs2.txt:  PICTURE a soldier near by is in the wrong place: 193 in 2385 looks
+x1/09-top-down.p200hs2.txt:  PICTURE props differ: 113 in 2385 looks
+x1/09-top-down.p200hs2.txt:  PICTURE a friend is more than 0.5 m away from his place: 107 in 2385 looks
+x1/09-top-down.p200hs2.txt:  PICTURE a soldier near by is missing: 53 in 2385 looks
+x1/09-top-down.p200hs2.txt:  PICTURE told differ: 19 in 2385 looks
+x1/09-top-down.p200hs2.txt:  PICTURE walls that stand here and not there, or the other way round: 5 in 2385 looks
+x1/09-top-down.p200hs2.txt:  PICTURE a friend is down, or not: 3 in 2385 looks
+x1/09-top-down.p200hs2.txt:  PICTURE course differ: 3 in 2385 looks
+x1/09-top-down.p200hs2.txt:  PICTURE panels apart: 19 19 19 0
+x1/09-top-down.p200hs2.txt:EXIT 0
+x1/09-top-down.p200hs3.txt:GAME {"mission":"09-top-down","ping":200,"seed":3,"minutes":5.1,"acts":"roof knocking door down lean cloth lift","complete":0,"pulls5cm":7.8,"pulls30cm":1.14,"jumps":0,"kbs":12.2,"kbsTop":20.4,"missing":0,"late":0,"twice":0,"waited":19.2,"dropped":0,"lost":0,"statuses":"","wall":232,"stopped":""}
+x1/09-top-down.p200hs3.txt:  PULL dragging                    114  >5cm    80  >30cm   13  middle 0.09  worst 0.92
+x1/09-top-down.p200hs3.txt:  PULL on foot                      52  >5cm    31  >30cm    2  middle 0.09  worst 0.44
+x1/09-top-down.p200hs3.txt:  PULL put somewhere                 4  >5cm     4  >30cm    4  middle 7.92  worst 8.48
+x1/09-top-down.p200hs3.txt:  PULL stunt grip                    3  >5cm     3  >30cm    2  middle 0.75  worst 0.93
+x1/09-top-down.p200hs3.txt:  PULL on a moving piece             2  >5cm     2  >30cm    0  middle 0.26  worst 0.26
+x1/09-top-down.p200hs3.txt:  PULL in a crowd                    1  >5cm     0  >30cm    0  middle 0.03  worst 0.03
+x1/09-top-down.p200hs3.txt:  JERKS a minute: on foot 15.2, riding 0 in 0 minutes, worst 1.25 m
+x1/09-top-down.p200hs3.txt:  PICTURE a soldier near by is in the wrong place: 100 in 2382 looks
+x1/09-top-down.p200hs3.txt:  PICTURE a friend is more than 0.5 m away from his place: 92 in 2382 looks
+x1/09-top-down.p200hs3.txt:  PICTURE props differ: 85 in 2382 looks
+x1/09-top-down.p200hs3.txt:  PICTURE a soldier near by is missing: 50 in 2382 looks
+x1/09-top-down.p200hs3.txt:  PICTURE told differ: 28 in 2382 looks
+x1/09-top-down.p200hs3.txt:  PICTURE course differ: 4 in 2382 looks
+x1/09-top-down.p200hs3.txt:  PICTURE another act: 2 in 2382 looks
+x1/09-top-down.p200hs3.txt:  PICTURE ladders differ: 1 in 2382 looks
+x1/09-top-down.p200hs3.txt:EXIT 0
+x1/09-top-down.p200s2.txt:GAME {"mission":"09-top-down","ping":200,"seed":2,"minutes":5.1,"acts":"roof knocking door down lean cloth","complete":0,"pulls5cm":2.5,"pulls30cm":0.19,"jumps":1,"kbs":11.9,"kbsTop":19.4,"missing":0,"late":0,"twice":0,"waited":15.7,"dropped":0,"lost":0,"statuses":"","wall":155,"stopped":""}
+x1/09-top-down.p200s2.txt:  PULL on foot                      43  >5cm    28  >30cm    0  middle 0.08  worst 0.25
+x1/09-top-down.p200s2.txt:  PULL put somewhere                 4  >5cm     4  >30cm    4  middle 6.88  worst 9.54
+x1/09-top-down.p200s2.txt:  PULL in a crowd                    4  >5cm     2  >30cm    1  middle 0.12  worst 0.35
+x1/09-top-down.p200s2.txt:  PULL downed                        3  >5cm     3  >30cm    0  middle 0.10  worst 0.13
+x1/09-top-down.p200s2.txt:  PULL dragging                      2  >5cm     2  >30cm    0  middle 0.13  worst 0.13
+x1/09-top-down.p200s2.txt:  PULL on a moving piece             2  >5cm     2  >30cm    0  middle 0.20  worst 0.20
+x1/09-top-down.p200s2.txt:  PULL stunt hang                    1  >5cm     1  >30cm    1  middle 3.74  worst 3.74
+x1/09-top-down.p200s2.txt:  PULL stunt grip                    1  >5cm     1  >30cm    1  middle 0.69  worst 0.69
+x1/09-top-down.p200s2.txt:  JERKS a minute: on foot 1.2, riding 0 in 0 minutes, worst 3.97 m
+x1/09-top-down.p200s2.txt:  PICTURE a soldier near by is in the wrong place: 160 in 2436 looks
+x1/09-top-down.p200s2.txt:  PICTURE a friend is more than 0.5 m away from his place: 86 in 2436 looks
+x1/09-top-down.p200s2.txt:  PICTURE a soldier near by is missing: 63 in 2436 looks
+x1/09-top-down.p200s2.txt:  PICTURE props differ: 46 in 2436 looks
+x1/09-top-down.p200s2.txt:  PICTURE told differ: 20 in 2436 looks
+x1/09-top-down.p200s2.txt:  PICTURE course differ: 5 in 2436 looks
+x1/09-top-down.p200s2.txt:EXIT 0
+x1/09-top-down.p200s3.txt:GAME {"mission":"09-top-down","ping":200,"seed":3,"minutes":5.1,"acts":"roof knocking door down lean cloth","complete":0,"pulls5cm":2.5,"pulls30cm":0.32,"jumps":0,"kbs":11.6,"kbsTop":16.8,"missing":0,"late":0,"twice":0,"waited":15.3,"dropped":0,"lost":0,"statuses":"","wall":153,"stopped":""}
+x1/09-top-down.p200s3.txt:  PULL on foot                      46  >5cm    33  >30cm    3  middle 0.08  worst 1.13
+x1/09-top-down.p200s3.txt:  PULL put somewhere                 6  >5cm     6  >30cm    6  middle 5.16  worst 10.47
+x1/09-top-down.p200s3.txt:  PULL in a crowd                    3  >5cm     3  >30cm    0  middle 0.26  worst 0.30
+x1/09-top-down.p200s3.txt:  PULL stunt hang                    2  >5cm     2  >30cm    1  middle 0.72  worst 0.72
+x1/09-top-down.p200s3.txt:  PULL stunt grip                    1  >5cm     1  >30cm    1  middle 0.33  worst 0.33
+x1/09-top-down.p200s3.txt:  JERKS a minute: on foot 1, riding 0 in 0 minutes, worst 0.79 m
+x1/09-top-down.p200s3.txt:  PICTURE a soldier near by is in the wrong place: 88 in 2434 looks
+x1/09-top-down.p200s3.txt:  PICTURE a friend is more than 0.5 m away from his place: 81 in 2434 looks
+x1/09-top-down.p200s3.txt:  PICTURE props differ: 55 in 2434 looks
+x1/09-top-down.p200s3.txt:  PICTURE a soldier near by is missing: 52 in 2434 looks
+x1/09-top-down.p200s3.txt:  PICTURE told differ: 20 in 2434 looks
+x1/09-top-down.p200s3.txt:  PICTURE course differ: 5 in 2434 looks
+x1/09-top-down.p200s3.txt:  PICTURE walls that stand here and not there, or the other way round: 2 in 2434 looks
+x1/09-top-down.p200s3.txt:  PICTURE panels apart: 0 1 0 1
+x1/09-top-down.p200s3.txt:EXIT 0
+x1/09-top-down.p80s2.txt:GAME {"mission":"09-top-down","ping":80,"seed":2,"minutes":5.1,"acts":"roof knocking door down lean cloth lift","complete":0,"pulls5cm":1.9,"pulls30cm":0.22,"jumps":0,"kbs":11.4,"kbsTop":15,"missing":0,"late":0,"twice":0,"waited":4.2,"dropped":0,"lost":0,"statuses":"","wall":176,"stopped":""}
+x1/09-top-down.p80s2.txt:  PULL on foot                      33  >5cm    22  >30cm    0  middle 0.12  worst 0.16
+x1/09-top-down.p80s2.txt:  PULL on a moving piece             8  >5cm     5  >30cm    0  middle 0.07  worst 0.14
+x1/09-top-down.p80s2.txt:  PULL stunt grip                    3  >5cm     3  >30cm    3  middle 0.91  worst 1.05
+x1/09-top-down.p80s2.txt:  PULL dragging                      2  >5cm     2  >30cm    0  middle 0.11  worst 0.11
+x1/09-top-down.p80s2.txt:  PULL in a crowd                    2  >5cm     1  >30cm    0  middle 0.06  worst 0.06
+x1/09-top-down.p80s2.txt:  PULL downed                        2  >5cm     2  >30cm    1  middle 1.41  worst 1.41
+x1/09-top-down.p80s2.txt:  PULL put somewhere                 1  >5cm     1  >30cm    1  middle 3.03  worst 3.03
+x1/09-top-down.p80s2.txt:  JERKS a minute: on foot 1.4, riding 0 in 0 minutes, worst 0.66 m
+x1/09-top-down.p80s2.txt:  PICTURE a soldier near by is in the wrong place: 63 in 2435 looks
+x1/09-top-down.p80s2.txt:  PICTURE props differ: 51 in 2435 looks
+x1/09-top-down.p80s2.txt:  PICTURE a soldier near by is missing: 38 in 2435 looks
+x1/09-top-down.p80s2.txt:  PICTURE told differ: 16 in 2435 looks
+x1/09-top-down.p80s2.txt:  PICTURE a friend is more than 0.5 m away from his place: 16 in 2435 looks
+x1/09-top-down.p80s2.txt:  PICTURE another act: 1 in 2435 looks
+x1/09-top-down.p80s2.txt:EXIT 0
+x1/09-top-down.p80s3.txt:GAME {"mission":"09-top-down","ping":80,"seed":3,"minutes":5.1,"acts":"roof knocking door down lean cloth","complete":0,"pulls5cm":2.8,"pulls30cm":0.22,"jumps":0,"kbs":11.4,"kbsTop":14.8,"missing":0,"late":0,"twice":0,"waited":3.9,"dropped":0,"lost":0,"statuses":"","wall":163,"stopped":""}
+x1/09-top-down.p80s3.txt:  PULL on foot                      57  >5cm    40  >30cm    0  middle 0.10  worst 0.18
+x1/09-top-down.p80s3.txt:  PULL on a moving piece            13  >5cm     3  >30cm    0  middle 0.03  worst 0.16
+x1/09-top-down.p80s3.txt:  PULL in a crowd                    4  >5cm     3  >30cm    0  middle 0.16  worst 0.28
+x1/09-top-down.p80s3.txt:  PULL stunt grip                    3  >5cm     3  >30cm    3  middle 0.81  worst 0.85
+x1/09-top-down.p80s3.txt:  PULL put somewhere                 2  >5cm     2  >30cm    1  middle 3.70  worst 3.70
+x1/09-top-down.p80s3.txt:  PULL downed                        2  >5cm     2  >30cm    0  middle 0.11  worst 0.11
+x1/09-top-down.p80s3.txt:  PULL stunt hang                    1  >5cm     1  >30cm    1  middle 0.40  worst 0.40
+x1/09-top-down.p80s3.txt:  JERKS a minute: on foot 1.3, riding 0 in 0 minutes, worst 0.95 m
+x1/09-top-down.p80s3.txt:  PICTURE a soldier near by is in the wrong place: 81 in 2434 looks
+x1/09-top-down.p80s3.txt:  PICTURE a soldier near by is missing: 42 in 2434 looks
+x1/09-top-down.p80s3.txt:  PICTURE props differ: 32 in 2434 looks
+x1/09-top-down.p80s3.txt:  PICTURE told differ: 9 in 2434 looks
+x1/09-top-down.p80s3.txt:  PICTURE a friend is more than 0.5 m away from his place: 8 in 2434 looks
+x1/09-top-down.p80s3.txt:  PICTURE course differ: 2 in 2434 looks
+x1/09-top-down.p80s3.txt:  PICTURE a friend is missing: 1 in 2434 looks
+x1/09-top-down.p80s3.txt:EXIT 0
+x1/16-first-day.p200hs2.txt:GAME {"mission":"16-first-day","ping":200,"seed":2,"minutes":5.1,"acts":"wall breach","complete":0,"pulls5cm":21.3,"pulls30cm":4.56,"jumps":0,"kbs":22.7,"kbsTop":40.7,"missing":0,"late":0,"twice":0,"waited":19.8,"dropped":0,"lost":0,"statuses":"","wall":220,"stopped":""}
+x1/16-first-day.p200hs2.txt:  PULL carried by a crowd          633  >5cm   285  >30cm   63  middle 0.04  worst 0.95
+x1/16-first-day.p200hs2.txt:  PULL on foot                      27  >5cm    18  >30cm    4  middle 0.13  worst 0.43
+x1/16-first-day.p200hs2.txt:  PULL put somewhere                26  >5cm    21  >30cm   19  middle 2.67  worst 20.10
+x1/16-first-day.p200hs2.txt:  PULL on a moving piece            15  >5cm     7  >30cm    1  middle 0.04  worst 1.22
+x1/16-first-day.p200hs2.txt:  PULL in a crowd                    7  >5cm     5  >30cm    0  middle 0.13  worst 0.17
+x1/16-first-day.p200hs2.txt:  PULL dragging                      6  >5cm     2  >30cm    0  middle 0.05  worst 0.20
+x1/16-first-day.p200hs2.txt:  PULL downed                        1  >5cm     1  >30cm    0  middle 0.06  worst 0.06
+x1/16-first-day.p200hs2.txt:  JERKS a minute: on foot 19.4, riding 0 in 0 minutes, worst 1.65 m
+x1/16-first-day.p200hs2.txt:  PICTURE a soldier near by is in the wrong place: 609 in 2385 looks
+x1/16-first-day.p200hs2.txt:  PICTURE a friend is more than 0.5 m away from his place: 119 in 2385 looks
+x1/16-first-day.p200hs2.txt:  PICTURE told differ: 41 in 2385 looks
+x1/16-first-day.p200hs2.txt:  PICTURE a soldier near by is missing: 21 in 2385 looks
+x1/16-first-day.p200hs2.txt:  PICTURE walls that stand here and not there, or the other way round: 10 in 2385 looks
+x1/16-first-day.p200hs2.txt:  PICTURE props differ: 6 in 2385 looks
+x1/16-first-day.p200hs2.txt:  PICTURE course differ: 2 in 2385 looks
+x1/16-first-day.p200hs2.txt:  PICTURE another act: 1 in 2385 looks
+x1/16-first-day.p200hs2.txt:  PICTURE panels apart: 12 12 12 12
+x1/16-first-day.p200hs2.txt:EXIT 0
+x1/16-first-day.p200hs3.txt:GAME {"mission":"16-first-day","ping":200,"seed":3,"minutes":5.1,"acts":"wall breach","complete":0,"pulls5cm":11.5,"pulls30cm":1.88,"jumps":0,"kbs":23.7,"kbsTop":39.8,"missing":0,"late":0,"twice":0,"waited":19.2,"dropped":0,"lost":0,"statuses":"","wall":189,"stopped":""}
+x1/16-first-day.p200hs3.txt:  PULL carried by a crowd          427  >5cm   149  >30cm   24  middle 0.03  worst 1.19
+x1/16-first-day.p200hs3.txt:  PULL on foot                      19  >5cm    11  >30cm    2  middle 0.12  worst 0.37
+x1/16-first-day.p200hs3.txt:  PULL put somewhere                14  >5cm    12  >30cm   12  middle 4.44  worst 32.54
+x1/16-first-day.p200hs3.txt:  PULL in a crowd                   11  >5cm     8  >30cm    0  middle 0.10  worst 0.19
+x1/16-first-day.p200hs3.txt:  PULL on a moving piece             2  >5cm     2  >30cm    1  middle 0.38  worst 0.38
+x1/16-first-day.p200hs3.txt:  PULL downed                        1  >5cm     1  >30cm    1  middle 0.41  worst 0.41
+x1/16-first-day.p200hs3.txt:  JERKS a minute: on foot 16.2, riding 0 in 0 minutes, worst 1.03 m
+x1/16-first-day.p200hs3.txt:  PICTURE a soldier near by is in the wrong place: 464 in 2382 looks
+x1/16-first-day.p200hs3.txt:  PICTURE a friend is more than 0.5 m away from his place: 92 in 2382 looks
+x1/16-first-day.p200hs3.txt:  PICTURE told differ: 35 in 2382 looks
+x1/16-first-day.p200hs3.txt:  PICTURE a soldier near by is missing: 25 in 2382 looks
+x1/16-first-day.p200hs3.txt:  PICTURE walls that stand here and not there, or the other way round: 12 in 2382 looks
+x1/16-first-day.p200hs3.txt:  PICTURE course differ: 4 in 2382 looks
+x1/16-first-day.p200hs3.txt:  PICTURE props differ: 3 in 2382 looks
+x1/16-first-day.p200hs3.txt:  PICTURE panels apart: 13 12 12 12
+x1/16-first-day.p200hs3.txt:EXIT 0
+x1/16-first-day.p200s2.txt:GAME {"mission":"16-first-day","ping":200,"seed":2,"minutes":5.1,"acts":"wall breach","complete":0,"pulls5cm":21.3,"pulls30cm":3.29,"jumps":0,"kbs":23.7,"kbsTop":40,"missing":0,"late":0,"twice":0,"waited":15.7,"dropped":0,"lost":0,"statuses":"","wall":200,"stopped":""}
+x1/16-first-day.p200s2.txt:  PULL carried by a crowd          538  >5cm   284  >30cm   48  middle 0.06  worst 2.23
+x1/16-first-day.p200s2.txt:  PULL on foot                      33  >5cm    22  >30cm    1  middle 0.08  worst 0.38
+x1/16-first-day.p200s2.txt:  PULL in a crowd                   27  >5cm    19  >30cm    3  middle 0.09  worst 1.16
+x1/16-first-day.p200s2.txt:  PULL put somewhere                13  >5cm    13  >30cm   13  middle 5.56  worst 30.45
+x1/16-first-day.p200s2.txt:  PULL on a moving piece            13  >5cm    11  >30cm    0  middle 0.11  worst 0.24
+x1/16-first-day.p200s2.txt:  JERKS a minute: on foot 4.7, riding 0 in 0 minutes, worst 0.5 m
+x1/16-first-day.p200s2.txt:  PICTURE a soldier near by is in the wrong place: 342 in 2436 looks
+x1/16-first-day.p200s2.txt:  PICTURE a friend is more than 0.5 m away from his place: 68 in 2436 looks
+x1/16-first-day.p200s2.txt:  PICTURE a soldier near by is missing: 30 in 2436 looks
+x1/16-first-day.p200s2.txt:  PICTURE walls that stand here and not there, or the other way round: 23 in 2436 looks
+x1/16-first-day.p200s2.txt:  PICTURE told differ: 23 in 2436 looks
+x1/16-first-day.p200s2.txt:  PICTURE props differ: 1 in 2436 looks
+x1/16-first-day.p200s2.txt:  PICTURE panels apart: 12 12 13 12
+x1/16-first-day.p200s2.txt:EXIT 0
+x1/16-first-day.p200s3.txt:GAME {"mission":"16-first-day","ping":200,"seed":3,"minutes":5.1,"acts":"wall breach quad","complete":0,"pulls5cm":18.1,"pulls30cm":2.87,"jumps":0,"kbs":23.8,"kbsTop":40.8,"missing":0,"late":0,"twice":0,"waited":15.3,"dropped":0,"lost":0,"statuses":"","wall":184,"stopped":""}
+x1/16-first-day.p200s3.txt:  PULL carried by a crowd          724  >5cm   260  >30cm   41  middle 0.03  worst 0.82
+x1/16-first-day.p200s3.txt:  PULL put somewhere                21  >5cm    21  >30cm   19  middle 3.83  worst 16.41
+x1/16-first-day.p200s3.txt:  PULL on foot                      21  >5cm     9  >30cm    2  middle 0.04  worst 0.67
+x1/16-first-day.p200s3.txt:  PULL in a crowd                   10  >5cm     7  >30cm    2  middle 0.13  worst 0.42
+x1/16-first-day.p200s3.txt:  PULL on a moving piece             9  >5cm     6  >30cm    0  middle 0.08  worst 0.24
+x1/16-first-day.p200s3.txt:  PULL downed                        1  >5cm     1  >30cm    0  middle 0.08  worst 0.08
+x1/16-first-day.p200s3.txt:  JERKS a minute: on foot 6.4, riding 0 in 0 minutes, worst 0.64 m
+x1/16-first-day.p200s3.txt:  PICTURE a soldier near by is in the wrong place: 556 in 2434 looks
+x1/16-first-day.p200s3.txt:  PICTURE a soldier near by is missing: 140 in 2434 looks
+x1/16-first-day.p200s3.txt:  PICTURE a friend is more than 0.5 m away from his place: 104 in 2434 looks
+x1/16-first-day.p200s3.txt:  PICTURE told differ: 30 in 2434 looks
+x1/16-first-day.p200s3.txt:  PICTURE walls that stand here and not there, or the other way round: 9 in 2434 looks
+x1/16-first-day.p200s3.txt:  PICTURE course differ: 3 in 2434 looks
+x1/16-first-day.p200s3.txt:  PICTURE a soldier who is not there: 3 in 2434 looks
+x1/16-first-day.p200s3.txt:  PICTURE a friend is down, or not: 2 in 2434 looks
+x1/16-first-day.p200s3.txt:  PICTURE panels apart: 13 12 12 13
+x1/16-first-day.p200s3.txt:EXIT 0
+x1/16-first-day.p80s2.txt:GAME {"mission":"16-first-day","ping":80,"seed":2,"minutes":5.1,"acts":"wall breach","complete":0,"pulls5cm":14.6,"pulls30cm":1.26,"jumps":0,"kbs":23.7,"kbsTop":38.5,"missing":0,"late":0,"twice":0,"waited":4.2,"dropped":0,"lost":0,"statuses":"","wall":182,"stopped":""}
+x1/16-first-day.p80s2.txt:  PULL carried by a crowd          874  >5cm   235  >30cm   21  middle 0.03  worst 0.56
+x1/16-first-day.p80s2.txt:  PULL put somewhere                24  >5cm    23  >30cm   21  middle 4.79  worst 18.98
+x1/16-first-day.p80s2.txt:  PULL on foot                      24  >5cm    17  >30cm    1  middle 0.09  worst 0.46
+x1/16-first-day.p80s2.txt:  PULL in a crowd                   18  >5cm    11  >30cm    1  middle 0.06  worst 0.30
+x1/16-first-day.p80s2.txt:  PULL on a moving piece            12  >5cm     4  >30cm    0  middle 0.03  worst 0.16
+x1/16-first-day.p80s2.txt:  JERKS a minute: on foot 4.6, riding 0 in 0 minutes, worst 0.4 m
+x1/16-first-day.p80s2.txt:  PICTURE a soldier near by is in the wrong place: 360 in 2435 looks
+x1/16-first-day.p80s2.txt:  PICTURE told differ: 29 in 2435 looks
+x1/16-first-day.p80s2.txt:  PICTURE a soldier near by is missing: 18 in 2435 looks
+x1/16-first-day.p80s2.txt:  PICTURE a friend is more than 0.5 m away from his place: 17 in 2435 looks
+x1/16-first-day.p80s2.txt:  PICTURE walls that stand here and not there, or the other way round: 14 in 2435 looks
+x1/16-first-day.p80s2.txt:  PICTURE a friend is down, or not: 1 in 2435 looks
+x1/16-first-day.p80s2.txt:  PICTURE props differ: 1 in 2435 looks
+x1/16-first-day.p80s2.txt:  PICTURE course differ: 1 in 2435 looks
+x1/16-first-day.p80s2.txt:  PICTURE panels apart: 12 12 12 12
+x1/16-first-day.p80s2.txt:EXIT 0
+x1/16-first-day.p80s3.txt:GAME {"mission":"16-first-day","ping":80,"seed":3,"minutes":5.1,"acts":"wall breach","complete":0,"pulls5cm":13.5,"pulls30cm":0.99,"jumps":0,"kbs":22.6,"kbsTop":39.3,"missing":0,"late":0,"twice":0,"waited":3.9,"dropped":0,"lost":0,"statuses":"","wall":127,"stopped":""}
+x1/16-first-day.p80s3.txt:  PULL carried by a crowd          891  >5cm   216  >30cm   14  middle 0.03  worst 0.62
+x1/16-first-day.p80s3.txt:  PULL put somewhere                22  >5cm    22  >30cm   19  middle 5.18  worst 43.30
+x1/16-first-day.p80s3.txt:  PULL on foot                      22  >5cm    16  >30cm    0  middle 0.07  worst 0.19
+x1/16-first-day.p80s3.txt:  PULL in a crowd                    8  >5cm     8  >30cm    3  middle 0.23  worst 0.39
+x1/16-first-day.p80s3.txt:  PULL on a moving piece             8  >5cm     5  >30cm    0  middle 0.14  worst 0.16
+x1/16-first-day.p80s3.txt:  PULL downed                        2  >5cm     1  >30cm    0  middle 0.09  worst 0.09
+x1/16-first-day.p80s3.txt:  PULL stunt hang                    1  >5cm     1  >30cm    1  middle 1.35  worst 1.35
+x1/16-first-day.p80s3.txt:  JERKS a minute: on foot 8.7, riding 0 in 0 minutes, worst 0.3 m
+x1/16-first-day.p80s3.txt:  PICTURE a soldier near by is in the wrong place: 233 in 2434 looks
+x1/16-first-day.p80s3.txt:  PICTURE a soldier near by is missing: 72 in 2434 looks
+x1/16-first-day.p80s3.txt:  PICTURE walls that stand here and not there, or the other way round: 16 in 2434 looks
+x1/16-first-day.p80s3.txt:  PICTURE told differ: 15 in 2434 looks
+x1/16-first-day.p80s3.txt:  PICTURE a friend is more than 0.5 m away from his place: 10 in 2434 looks
+x1/16-first-day.p80s3.txt:  PICTURE a friend is missing: 1 in 2434 looks
+x1/16-first-day.p80s3.txt:  PICTURE panels apart: 12 12 12 12
+x1/16-first-day.p80s3.txt:EXIT 0
+xb/09-top-down.p200hs2.txt:GAME {"mission":"09-top-down","ping":200,"seed":2,"minutes":5.1,"acts":"roof knocking door down lean cloth lift","complete":0,"pulls5cm":4.4,"pulls30cm":0.6,"jumps":0,"kbs":11.1,"kbsTop":16.1,"missing":0,"late":0,"twice":0,"waited":19.8,"dropped":0,"lost":0,"statuses":"","wall":156,"stopped":""}
+xb/09-top-down.p200hs2.txt:  PULL on foot                      63  >5cm    48  >30cm    1  middle 0.09  worst 0.46
+xb/09-top-down.p200hs2.txt:  PULL on a moving piece             9  >5cm     7  >30cm    2  middle 0.16  worst 0.88
+xb/09-top-down.p200hs2.txt:  PULL stunt grip                    5  >5cm     5  >30cm    5  middle 0.77  worst 1.24
+xb/09-top-down.p200hs2.txt:  PULL put somewhere                 3  >5cm     3  >30cm    3  middle 5.57  worst 5.89
+xb/09-top-down.p200hs2.txt:  PULL dragging                      2  >5cm     2  >30cm    0  middle 0.23  worst 0.23
+xb/09-top-down.p200hs2.txt:  PULL downed                        1  >5cm     1  >30cm    0  middle 0.20  worst 0.20
+xb/09-top-down.p200hs2.txt:  PULL stunt swept                   1  >5cm     1  >30cm    0  middle 0.18  worst 0.18
+xb/09-top-down.p200hs2.txt:  PULL stunt hang                    1  >5cm     1  >30cm    1  middle 0.88  worst 0.88
+xb/09-top-down.p200hs2.txt:  JERKS a minute: on foot 13.6, riding 0 in 0 minutes, worst 1.71 m
+xb/09-top-down.p200hs2.txt:  PICTURE a soldier near by is in the wrong place: 204 in 2385 looks
+xb/09-top-down.p200hs2.txt:  PICTURE props differ: 113 in 2385 looks
+xb/09-top-down.p200hs2.txt:  PICTURE a friend is more than 0.5 m away from his place: 112 in 2385 looks
+xb/09-top-down.p200hs2.txt:  PICTURE a soldier near by is missing: 53 in 2385 looks
+xb/09-top-down.p200hs2.txt:  PICTURE told differ: 22 in 2385 looks
+xb/09-top-down.p200hs2.txt:  PICTURE walls that stand here and not there, or the other way round: 4 in 2385 looks
+xb/09-top-down.p200hs2.txt:  PICTURE course differ: 3 in 2385 looks
+xb/09-top-down.p200hs2.txt:  PICTURE a friend is down, or not: 1 in 2385 looks
+xb/09-top-down.p200hs2.txt:  PICTURE panels apart: 19 19 19 0
+xb/09-top-down.p200hs2.txt:EXIT 0
+xb/09-top-down.p200hs3.txt:GAME {"mission":"09-top-down","ping":200,"seed":3,"minutes":5.1,"acts":"roof knocking door down lean cloth lift","complete":0,"pulls5cm":9.1,"pulls30cm":0.74,"jumps":0,"kbs":12,"kbsTop":20.3,"missing":0,"late":0,"twice":0,"waited":19.2,"dropped":0,"lost":0,"statuses":"","wall":237,"stopped":""}
+xb/09-top-down.p200hs3.txt:  PULL dragging                    134  >5cm   102  >30cm    7  middle 0.09  worst 0.85
+xb/09-top-down.p200hs3.txt:  PULL on foot                      47  >5cm    29  >30cm    2  middle 0.09  worst 0.44
+xb/09-top-down.p200hs3.txt:  PULL put somewhere                 4  >5cm     4  >30cm    4  middle 7.92  worst 8.48
+xb/09-top-down.p200hs3.txt:  PULL stunt grip                    3  >5cm     3  >30cm    2  middle 0.75  worst 0.93
+xb/09-top-down.p200hs3.txt:  PULL on a moving piece             2  >5cm     2  >30cm    0  middle 0.26  worst 0.26
+xb/09-top-down.p200hs3.txt:  PULL in a crowd                    1  >5cm     0  >30cm    0  middle 0.03  worst 0.03
+xb/09-top-down.p200hs3.txt:  JERKS a minute: on foot 15.5, riding 0 in 0 minutes, worst 1.25 m
+xb/09-top-down.p200hs3.txt:  PICTURE a soldier near by is in the wrong place: 113 in 2382 looks
+xb/09-top-down.p200hs3.txt:  PICTURE props differ: 95 in 2382 looks
+xb/09-top-down.p200hs3.txt:  PICTURE a friend is more than 0.5 m away from his place: 88 in 2382 looks
+xb/09-top-down.p200hs3.txt:  PICTURE a soldier near by is missing: 55 in 2382 looks
+xb/09-top-down.p200hs3.txt:  PICTURE told differ: 35 in 2382 looks
+xb/09-top-down.p200hs3.txt:  PICTURE course differ: 4 in 2382 looks
+xb/09-top-down.p200hs3.txt:  PICTURE another act: 2 in 2382 looks
+xb/09-top-down.p200hs3.txt:  PICTURE walls that stand here and not there, or the other way round: 1 in 2382 looks
+xb/09-top-down.p200hs3.txt:  PICTURE ladders differ: 1 in 2382 looks
+xb/09-top-down.p200hs3.txt:  PICTURE panels apart: 0 2 0 0
+xb/09-top-down.p200hs3.txt:EXIT 0
+xb/09-top-down.p200s2.txt:GAME {"mission":"09-top-down","ping":200,"seed":2,"minutes":5.1,"acts":"roof knocking door down lean cloth","complete":0,"pulls5cm":2.2,"pulls30cm":0.13,"jumps":1,"kbs":11.7,"kbsTop":19.2,"missing":0,"late":0,"twice":0,"waited":15.7,"dropped":0,"lost":0,"statuses":"","wall":145,"stopped":""}
+xb/09-top-down.p200s2.txt:  PULL on foot                      46  >5cm    25  >30cm    0  middle 0.06  worst 0.25
+xb/09-top-down.p200s2.txt:  PULL put somewhere                 4  >5cm     4  >30cm    4  middle 6.88  worst 9.54
+xb/09-top-down.p200s2.txt:  PULL downed                        3  >5cm     3  >30cm    0  middle 0.10  worst 0.13
+xb/09-top-down.p200s2.txt:  PULL dragging                      2  >5cm     2  >30cm    0  middle 0.13  worst 0.13
+xb/09-top-down.p200s2.txt:  PULL on a moving piece             2  >5cm     2  >30cm    0  middle 0.20  worst 0.20
+xb/09-top-down.p200s2.txt:  PULL in a crowd                    2  >5cm     1  >30cm    0  middle 0.12  worst 0.12
+xb/09-top-down.p200s2.txt:  PULL stunt hang                    1  >5cm     1  >30cm    1  middle 3.74  worst 3.74
+xb/09-top-down.p200s2.txt:  PULL stunt grip                    1  >5cm     1  >30cm    1  middle 0.69  worst 0.69
+xb/09-top-down.p200s2.txt:  JERKS a minute: on foot 1.2, riding 0 in 0 minutes, worst 3.97 m
+xb/09-top-down.p200s2.txt:  PICTURE a soldier near by is in the wrong place: 152 in 2436 looks
+xb/09-top-down.p200s2.txt:  PICTURE a friend is more than 0.5 m away from his place: 81 in 2436 looks
+xb/09-top-down.p200s2.txt:  PICTURE a soldier near by is missing: 63 in 2436 looks
+xb/09-top-down.p200s2.txt:  PICTURE props differ: 46 in 2436 looks
+xb/09-top-down.p200s2.txt:  PICTURE told differ: 17 in 2436 looks
+xb/09-top-down.p200s2.txt:  PICTURE course differ: 5 in 2436 looks
+xb/09-top-down.p200s2.txt:EXIT 0
+xb/09-top-down.p200s3.txt:GAME {"mission":"09-top-down","ping":200,"seed":3,"minutes":5.1,"acts":"roof knocking door down lean cloth","complete":0,"pulls5cm":2.5,"pulls30cm":0.32,"jumps":0,"kbs":11.5,"kbsTop":16.6,"missing":0,"late":0,"twice":0,"waited":15.3,"dropped":0,"lost":0,"statuses":"","wall":176,"stopped":""}
+xb/09-top-down.p200s3.txt:  PULL on foot                      46  >5cm    33  >30cm    3  middle 0.08  worst 1.13
+xb/09-top-down.p200s3.txt:  PULL put somewhere                 6  >5cm     6  >30cm    6  middle 5.16  worst 10.47
+xb/09-top-down.p200s3.txt:  PULL in a crowd                    3  >5cm     3  >30cm    0  middle 0.26  worst 0.30
+xb/09-top-down.p200s3.txt:  PULL stunt hang                    2  >5cm     2  >30cm    1  middle 0.72  worst 0.72
+xb/09-top-down.p200s3.txt:  PULL stunt grip                    1  >5cm     1  >30cm    1  middle 0.33  worst 0.33
+xb/09-top-down.p200s3.txt:  JERKS a minute: on foot 1, riding 0 in 0 minutes, worst 0.79 m
+xb/09-top-down.p200s3.txt:  PICTURE a soldier near by is in the wrong place: 88 in 2434 looks
+xb/09-top-down.p200s3.txt:  PICTURE a friend is more than 0.5 m away from his place: 81 in 2434 looks
+xb/09-top-down.p200s3.txt:  PICTURE props differ: 55 in 2434 looks
+xb/09-top-down.p200s3.txt:  PICTURE a soldier near by is missing: 52 in 2434 looks
+xb/09-top-down.p200s3.txt:  PICTURE told differ: 20 in 2434 looks
+xb/09-top-down.p200s3.txt:  PICTURE course differ: 5 in 2434 looks
+xb/09-top-down.p200s3.txt:  PICTURE walls that stand here and not there, or the other way round: 2 in 2434 looks
+xb/09-top-down.p200s3.txt:  PICTURE panels apart: 0 1 0 1
+xb/09-top-down.p200s3.txt:EXIT 0
+xb/09-top-down.p80s2.txt:GAME {"mission":"09-top-down","ping":80,"seed":2,"minutes":5.1,"acts":"roof knocking door down lean cloth lift","complete":0,"pulls5cm":4.6,"pulls30cm":0.27,"jumps":0,"kbs":11.1,"kbsTop":14.4,"missing":0,"late":0,"twice":0,"waited":4.2,"dropped":0,"lost":0,"statuses":"","wall":174,"stopped":""}
+xb/09-top-down.p80s2.txt:  PULL dragging                     89  >5cm    46  >30cm    0  middle 0.05  worst 0.22
+xb/09-top-down.p80s2.txt:  PULL on foot                      38  >5cm    25  >30cm    0  middle 0.10  worst 0.26
+xb/09-top-down.p80s2.txt:  PULL stunt grip                   21  >5cm     5  >30cm    3  middle 0.03  worst 1.80
+xb/09-top-down.p80s2.txt:  PULL in a crowd                    6  >5cm     4  >30cm    0  middle 0.07  worst 0.16
+xb/09-top-down.p80s2.txt:  PULL put somewhere                 5  >5cm     5  >30cm    5  middle 5.86  worst 9.57
+xb/09-top-down.p80s2.txt:  PULL on a moving piece             5  >5cm     3  >30cm    1  middle 0.05  worst 0.57
+xb/09-top-down.p80s2.txt:  PULL stunt hang                    1  >5cm     1  >30cm    1  middle 2.50  worst 2.50
+xb/09-top-down.p80s2.txt:  JERKS a minute: on foot 1.2, riding 0 in 0 minutes, worst 0.45 m
+xb/09-top-down.p80s2.txt:  PICTURE a soldier near by is in the wrong place: 53 in 2435 looks
+xb/09-top-down.p80s2.txt:  PICTURE a soldier near by is missing: 36 in 2435 looks
+xb/09-top-down.p80s2.txt:  PICTURE props differ: 31 in 2435 looks
+xb/09-top-down.p80s2.txt:  PICTURE told differ: 12 in 2435 looks
+xb/09-top-down.p80s2.txt:  PICTURE a friend is more than 0.5 m away from his place: 7 in 2435 looks
+xb/09-top-down.p80s2.txt:  PICTURE walls that stand here and not there, or the other way round: 4 in 2435 looks
+xb/09-top-down.p80s2.txt:  PICTURE course differ: 2 in 2435 looks
+xb/09-top-down.p80s2.txt:  PICTURE panels apart: 2 2 2 2
+xb/09-top-down.p80s2.txt:EXIT 0
+xb/09-top-down.p80s3.txt:GAME {"mission":"09-top-down","ping":80,"seed":3,"minutes":5.1,"acts":"roof knocking door down lean cloth","complete":0,"pulls5cm":2.6,"pulls30cm":0.22,"jumps":0,"kbs":11.2,"kbsTop":14.8,"missing":0,"late":0,"twice":0,"waited":3.9,"dropped":0,"lost":0,"statuses":"","wall":207,"stopped":""}
+xb/09-top-down.p80s3.txt:  PULL on foot                      49  >5cm    35  >30cm    0  middle 0.12  worst 0.19
+xb/09-top-down.p80s3.txt:  PULL on a moving piece            13  >5cm     3  >30cm    0  middle 0.03  worst 0.16
+xb/09-top-down.p80s3.txt:  PULL in a crowd                    5  >5cm     3  >30cm    0  middle 0.06  worst 0.28
+xb/09-top-down.p80s3.txt:  PULL stunt grip                    3  >5cm     3  >30cm    3  middle 0.81  worst 0.85
+xb/09-top-down.p80s3.txt:  PULL put somewhere                 2  >5cm     2  >30cm    1  middle 3.70  worst 3.70
+xb/09-top-down.p80s3.txt:  PULL downed                        2  >5cm     2  >30cm    0  middle 0.11  worst 0.11
+xb/09-top-down.p80s3.txt:  PULL stunt hang                    1  >5cm     1  >30cm    1  middle 0.40  worst 0.40
+xb/09-top-down.p80s3.txt:  JERKS a minute: on foot 1.3, riding 0 in 0 minutes, worst 0.95 m
+xb/09-top-down.p80s3.txt:  PICTURE a soldier near by is in the wrong place: 91 in 2434 looks
+xb/09-top-down.p80s3.txt:  PICTURE a soldier near by is missing: 42 in 2434 looks
+xb/09-top-down.p80s3.txt:  PICTURE props differ: 32 in 2434 looks
+xb/09-top-down.p80s3.txt:  PICTURE a friend is more than 0.5 m away from his place: 8 in 2434 looks
+xb/09-top-down.p80s3.txt:  PICTURE told differ: 7 in 2434 looks
+xb/09-top-down.p80s3.txt:  PICTURE course differ: 2 in 2434 looks
+xb/09-top-down.p80s3.txt:  PICTURE a friend is missing: 1 in 2434 looks
+xb/09-top-down.p80s3.txt:EXIT 0
+xb/16-first-day.p200hs2.txt:GAME {"mission":"16-first-day","ping":200,"seed":2,"minutes":5.1,"acts":"wall breach quad","complete":0,"pulls5cm":13.3,"pulls30cm":2.88,"jumps":0,"kbs":22.6,"kbsTop":40.7,"missing":0,"late":0,"twice":0,"waited":19.8,"dropped":0,"lost":0,"statuses":"","wall":218,"stopped":""}
+xb/16-first-day.p200hs2.txt:  PULL carried by a crowd          460  >5cm   174  >30cm   39  middle 0.03  worst 1.01
+xb/16-first-day.p200hs2.txt:  PULL on foot                      23  >5cm    15  >30cm    4  middle 0.13  worst 0.43
+xb/16-first-day.p200hs2.txt:  PULL put somewhere                15  >5cm    15  >30cm   15  middle 4.73  worst 19.84
+xb/16-first-day.p200hs2.txt:  PULL on a moving piece             8  >5cm     4  >30cm    0  middle 0.05  worst 0.17
+xb/16-first-day.p200hs2.txt:  PULL in a crowd                    7  >5cm     4  >30cm    0  middle 0.07  worst 0.17
+xb/16-first-day.p200hs2.txt:  PULL stunt hang                    1  >5cm     1  >30cm    0  middle 0.17  worst 0.17
+xb/16-first-day.p200hs2.txt:  PULL downed                        1  >5cm     1  >30cm    0  middle 0.07  worst 0.07
+xb/16-first-day.p200hs2.txt:  JERKS a minute: on foot 19.7, riding 0 in 0 minutes, worst 1.31 m
+xb/16-first-day.p200hs2.txt:  PICTURE a soldier near by is in the wrong place: 417 in 2385 looks
+xb/16-first-day.p200hs2.txt:  PICTURE a friend is more than 0.5 m away from his place: 129 in 2385 looks
+xb/16-first-day.p200hs2.txt:  PICTURE told differ: 43 in 2385 looks
+xb/16-first-day.p200hs2.txt:  PICTURE a soldier near by is missing: 20 in 2385 looks
+xb/16-first-day.p200hs2.txt:  PICTURE walls that stand here and not there, or the other way round: 14 in 2385 looks
+xb/16-first-day.p200hs2.txt:  PICTURE props differ: 7 in 2385 looks
+xb/16-first-day.p200hs2.txt:  PICTURE course differ: 3 in 2385 looks
+xb/16-first-day.p200hs2.txt:  PICTURE another act: 2 in 2385 looks
+xb/16-first-day.p200hs2.txt:  PICTURE panels apart: 12 12 12 12
+xb/16-first-day.p200hs2.txt:EXIT 0
+xb/16-first-day.p200hs3.txt:GAME {"mission":"16-first-day","ping":200,"seed":3,"minutes":5.1,"acts":"wall breach","complete":0,"pulls5cm":14.4,"pulls30cm":2.95,"jumps":0,"kbs":22.4,"kbsTop":39.1,"missing":0,"late":0,"twice":0,"waited":19.2,"dropped":0,"lost":0,"statuses":"","wall":145,"stopped":""}
+xb/16-first-day.p200hs3.txt:  PULL carried by a crowd          663  >5cm   197  >30cm   39  middle 0.03  worst 1.05
+xb/16-first-day.p200hs3.txt:  PULL on foot                      16  >5cm     8  >30cm    1  middle 0.10  worst 0.31
+xb/16-first-day.p200hs3.txt:  PULL put somewhere                10  >5cm     9  >30cm    9  middle 4.54  worst 21.62
+xb/16-first-day.p200hs3.txt:  PULL in a crowd                    6  >5cm     4  >30cm    2  middle 0.25  worst 0.42
+xb/16-first-day.p200hs3.txt:  PULL on a moving piece             5  >5cm     1  >30cm    0  middle 0.03  worst 0.08
+xb/16-first-day.p200hs3.txt:  PULL stunt hang                    3  >5cm     3  >30cm    2  middle 0.95  worst 1.28
+xb/16-first-day.p200hs3.txt:  PULL downed                        1  >5cm     1  >30cm    0  middle 0.10  worst 0.10
+xb/16-first-day.p200hs3.txt:  JERKS a minute: on foot 20.4, riding 0 in 0 minutes, worst 1.19 m
+xb/16-first-day.p200hs3.txt:  PICTURE a soldier near by is in the wrong place: 334 in 2382 looks
+xb/16-first-day.p200hs3.txt:  PICTURE a friend is more than 0.5 m away from his place: 90 in 2382 looks
+xb/16-first-day.p200hs3.txt:  PICTURE told differ: 50 in 2382 looks
+xb/16-first-day.p200hs3.txt:  PICTURE a soldier near by is missing: 28 in 2382 looks
+xb/16-first-day.p200hs3.txt:  PICTURE walls that stand here and not there, or the other way round: 15 in 2382 looks
+xb/16-first-day.p200hs3.txt:  PICTURE course differ: 4 in 2382 looks
+xb/16-first-day.p200hs3.txt:  PICTURE a friend is down, or not: 2 in 2382 looks
+xb/16-first-day.p200hs3.txt:  PICTURE props differ: 1 in 2382 looks
+xb/16-first-day.p200hs3.txt:  PICTURE panels apart: 13 12 12 12
+xb/16-first-day.p200hs3.txt:EXIT 0
+xb/16-first-day.p200s2.txt:GAME {"mission":"16-first-day","ping":200,"seed":2,"minutes":5.1,"acts":"wall breach","complete":0,"pulls5cm":8.9,"pulls30cm":1.14,"jumps":0,"kbs":23.7,"kbsTop":40,"missing":0,"late":0,"twice":0,"waited":15.7,"dropped":0,"lost":0,"statuses":"","wall":206,"stopped":""}
+xb/16-first-day.p200s2.txt:  PULL carried by a crowd          343  >5cm    92  >30cm   10  middle 0.03  worst 0.92
+xb/16-first-day.p200s2.txt:  PULL put somewhere                36  >5cm    32  >30cm   27  middle 5.19  worst 32.28
+xb/16-first-day.p200s2.txt:  PULL in a crowd                   29  >5cm    21  >30cm    2  middle 0.10  worst 1.16
+xb/16-first-day.p200s2.txt:  PULL on foot                      29  >5cm    21  >30cm    2  middle 0.12  worst 0.59
+xb/16-first-day.p200s2.txt:  PULL on a moving piece             6  >5cm     5  >30cm    3  middle 0.32  worst 2.42
+xb/16-first-day.p200s2.txt:  PULL stunt hang                    1  >5cm     1  >30cm    1  middle 1.32  worst 1.32
+xb/16-first-day.p200s2.txt:  JERKS a minute: on foot 3.4, riding 0 in 0 minutes, worst 0.44 m
+xb/16-first-day.p200s2.txt:  PICTURE a soldier near by is in the wrong place: 372 in 2436 looks
+xb/16-first-day.p200s2.txt:  PICTURE a friend is more than 0.5 m away from his place: 68 in 2436 looks
+xb/16-first-day.p200s2.txt:  PICTURE a soldier near by is missing: 30 in 2436 looks
+xb/16-first-day.p200s2.txt:  PICTURE told differ: 23 in 2436 looks
+xb/16-first-day.p200s2.txt:  PICTURE walls that stand here and not there, or the other way round: 19 in 2436 looks
+xb/16-first-day.p200s2.txt:  PICTURE props differ: 1 in 2436 looks
+xb/16-first-day.p200s2.txt:  PICTURE panels apart: 12 12 13 12
+xb/16-first-day.p200s2.txt:EXIT 0
+xb/16-first-day.p200s3.txt:GAME {"mission":"16-first-day","ping":200,"seed":3,"minutes":5.1,"acts":"wall breach quad","complete":0,"pulls5cm":11.1,"pulls30cm":2.04,"jumps":0,"kbs":23,"kbsTop":40.8,"missing":0,"late":0,"twice":0,"waited":15.3,"dropped":0,"lost":0,"statuses":"","wall":204,"stopped":""}
+xb/16-first-day.p200s3.txt:  PULL carried by a crowd          391  >5cm   149  >30cm   27  middle 0.03  worst 0.98
+xb/16-first-day.p200s3.txt:  PULL on foot                      29  >5cm    15  >30cm    2  middle 0.06  worst 0.67
+xb/16-first-day.p200s3.txt:  PULL put somewhere                19  >5cm    18  >30cm   16  middle 4.05  worst 20.00
+xb/16-first-day.p200s3.txt:  PULL in a crowd                    6  >5cm     3  >30cm    0  middle 0.07  worst 0.13
+xb/16-first-day.p200s3.txt:  PULL on a moving piece             6  >5cm     4  >30cm    1  middle 0.14  worst 2.16
+xb/16-first-day.p200s3.txt:  PULL downed                        2  >5cm     1  >30cm    1  middle 0.49  worst 0.49
+xb/16-first-day.p200s3.txt:  PULL stunt hang                    2  >5cm     2  >30cm    1  middle 0.40  worst 0.40
+xb/16-first-day.p200s3.txt:  PULL dragging                      2  >5cm     0  >30cm    0  middle 0.04  worst 0.04
+xb/16-first-day.p200s3.txt:  JERKS a minute: on foot 6.5, riding 0 in 0 minutes, worst 0.39 m
+xb/16-first-day.p200s3.txt:  PICTURE a soldier near by is in the wrong place: 350 in 2434 looks
+xb/16-first-day.p200s3.txt:  PICTURE a soldier near by is missing: 142 in 2434 looks
+xb/16-first-day.p200s3.txt:  PICTURE a friend is more than 0.5 m away from his place: 87 in 2434 looks
+xb/16-first-day.p200s3.txt:  PICTURE told differ: 31 in 2434 looks
+xb/16-first-day.p200s3.txt:  PICTURE walls that stand here and not there, or the other way round: 9 in 2434 looks
+xb/16-first-day.p200s3.txt:  PICTURE another act: 1 in 2434 looks
+xb/16-first-day.p200s3.txt:  PICTURE props differ: 1 in 2434 looks
+xb/16-first-day.p200s3.txt:  PICTURE course differ: 1 in 2434 looks
+xb/16-first-day.p200s3.txt:  PICTURE panels apart: 13 12 12 13
+xb/16-first-day.p200s3.txt:EXIT 0
+xb/16-first-day.p80s2.txt:GAME {"mission":"16-first-day","ping":80,"seed":2,"minutes":5.1,"acts":"wall breach quad","complete":0,"pulls5cm":9.4,"pulls30cm":0.71,"jumps":0,"kbs":22.5,"kbsTop":39.9,"missing":0,"late":0,"twice":0,"waited":4.2,"dropped":0,"lost":0,"statuses":"","wall":185,"stopped":""}
+xb/16-first-day.p80s2.txt:  PULL carried by a crowd          655  >5cm   155  >30cm   11  middle 0.03  worst 0.53
+xb/16-first-day.p80s2.txt:  PULL on foot                      22  >5cm    13  >30cm    1  middle 0.08  worst 0.46
+xb/16-first-day.p80s2.txt:  PULL put somewhere                13  >5cm    13  >30cm   12  middle 7.57  worst 20.77
+xb/16-first-day.p80s2.txt:  PULL in a crowd                    3  >5cm     1  >30cm    0  middle 0.04  worst 0.10
+xb/16-first-day.p80s2.txt:  PULL stunt hang                    2  >5cm     2  >30cm    1  middle 0.84  worst 0.84
+xb/16-first-day.p80s2.txt:  PULL on a moving piece             1  >5cm     1  >30cm    0  middle 0.14  worst 0.14
+xb/16-first-day.p80s2.txt:  JERKS a minute: on foot 7.2, riding 0 in 0 minutes, worst 0.22 m
+xb/16-first-day.p80s2.txt:  PICTURE a soldier near by is in the wrong place: 195 in 2435 looks
+xb/16-first-day.p80s2.txt:  PICTURE told differ: 30 in 2435 looks
+xb/16-first-day.p80s2.txt:  PICTURE a soldier near by is missing: 27 in 2435 looks
+xb/16-first-day.p80s2.txt:  PICTURE a friend is more than 0.5 m away from his place: 12 in 2435 looks
+xb/16-first-day.p80s2.txt:  PICTURE walls that stand here and not there, or the other way round: 8 in 2435 looks
+xb/16-first-day.p80s2.txt:  PICTURE course differ: 3 in 2435 looks
+xb/16-first-day.p80s2.txt:  PICTURE props differ: 1 in 2435 looks
+xb/16-first-day.p80s2.txt:  PICTURE panels apart: 12 12 12 12
+xb/16-first-day.p80s2.txt:EXIT 0
+xb/16-first-day.p80s3.txt:GAME {"mission":"16-first-day","ping":80,"seed":3,"minutes":5.1,"acts":"wall breach","complete":0,"pulls5cm":8,"pulls30cm":0.93,"jumps":0,"kbs":21.7,"kbsTop":38.3,"missing":0,"late":0,"twice":0,"waited":3.9,"dropped":0,"lost":0,"statuses":"","wall":179,"stopped":""}
+xb/16-first-day.p80s3.txt:  PULL carried by a crowd          480  >5cm   123  >30cm   15  middle 0.03  worst 0.55
+xb/16-first-day.p80s3.txt:  PULL on foot                      20  >5cm    13  >30cm    0  middle 0.07  worst 0.21
+xb/16-first-day.p80s3.txt:  PULL put somewhere                15  >5cm    15  >30cm   15  middle 6.15  worst 47.76
+xb/16-first-day.p80s3.txt:  PULL on a moving piece             6  >5cm     6  >30cm    0  middle 0.14  worst 0.16
+xb/16-first-day.p80s3.txt:  PULL in a crowd                    4  >5cm     3  >30cm    1  middle 0.11  worst 0.55
+xb/16-first-day.p80s3.txt:  PULL stunt hang                    1  >5cm     1  >30cm    1  middle 2.14  worst 2.14
+xb/16-first-day.p80s3.txt:  JERKS a minute: on foot 6.9, riding 0 in 0 minutes, worst 0.4 m
+xb/16-first-day.p80s3.txt:  PICTURE a soldier near by is in the wrong place: 123 in 2434 looks
+xb/16-first-day.p80s3.txt:  PICTURE walls that stand here and not there, or the other way round: 12 in 2434 looks
+xb/16-first-day.p80s3.txt:  PICTURE told differ: 12 in 2434 looks
+xb/16-first-day.p80s3.txt:  PICTURE a friend is more than 0.5 m away from his place: 9 in 2434 looks
+xb/16-first-day.p80s3.txt:  PICTURE course differ: 2 in 2434 looks
+xb/16-first-day.p80s3.txt:  PICTURE a friend is missing: 1 in 2434 looks
+xb/16-first-day.p80s3.txt:  PICTURE panels apart: 12 12 12 12
+xb/16-first-day.p80s3.txt:EXIT 0

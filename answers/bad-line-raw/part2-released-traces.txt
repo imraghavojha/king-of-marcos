@@ -1,0 +1,37 @@
+base-04-new-year.txt:RESULT {"mission":"04-new-year","act":"tower","seed":1,"ping":0,"seconds":75,"stats":{"player far":{"frames":11321,"max":0.62,"over":631,"at":"early player 2 0:02.7 stand body up"},"player animation alone far":{"frames":11321,"max":0.31,"over":23,"at":"early player 1 0:36.4 stand body up"},"player body adds":{"frames":11321,"max":0.66,"over":443,"at":"early player 2 0:02.7 stand body up"},"player far from server":{"frames":11321,"max":0.66,"over":2110,"at":"early player 2 0:02.7 stand body up"},"player body.off":{"frames":4434,"max":0.42,"over":50,"at":"early player 1 0:35.0 stand body off"},"player jump, the place the machine has":{"frames":14731,"max":0.11,"over":0,"at":"late player 0 1:11.3 air body off"},"player jump the body adds":{"frames":14731,"max":1.14,"over":36,"at":"early player 1 0:35.5 stand body off"},"player jump":{"frames":14731,"max":1.14,"over":50,"at":"early player 1 0:35.5 stand body off"},"player jump, animation alone":{"frames":14731,"max":0.79,"over":19,"at":"early player 0 0:23.7 stand body off"},"soldier far":{"frames":458,"max":0.43,"over":53,"at":"late soldier 56 1:13.0 shieldWall body up"},"soldier body.off":{"frames":458,"max":0.25,"over":0,"at":"early soldier 56 1:11.3 stagger body up"},"soldier jump":{"frames":454,"max":0.34,"over":0,"at":"late soldier 56 1:14.2 shieldWall body up"}},"nan":0,"frozen":0,"lost":[0,0,0,0],"soldiers":[{"most":1,"different":1},{"most":1,"different":1}],"late":[{"after":0.5,"player":0,"stance":"s
+base-04-new-year.txt:  DID 0:06.0 player 0 pushed
+base-04-new-year.txt:  DID 0:10.0 player 1 pushed
+base-04-new-year.txt:  DID 0:14.0 player 2 pushed
+base-04-new-year.txt:  DID 0:20.0 player 2 thrown down
+base-04-new-year.txt:  DID 0:28.0 player 0 pushed
+base-04-new-year.txt:  DID 0:32.0 player 1 down
+base-04-new-year.txt:  DID 0:32.0   server: player 1 stand -> downed
+base-04-new-year.txt:  DID 0:35.0   server: player 1 downed -> stand
+base-04-new-year.txt:  DID 0:46.0 player 1 is stand, no revival forced
+base-04-new-year.txt:  DID 0:52.0 player 0 thrown down
+base-04-new-year.txt:  DID 0:58.0 player 2 down
+base-04-new-year.txt:  DID 0:58.0   server: player 2 stand -> downed
+base-04-new-year.txt:  DID 1:00.0 player 1 down
+base-04-new-year.txt:  DID 1:00.0   server: player 1 stand -> downed
+base-04-new-year.txt:  DID 1:06.0 player 1 bleeds out
+base-04-new-year.txt:  DID 1:06.1   server: player 1 downed -> dead
+base-04-new-year.txt:  DID 1:08.0 the fourth comes
+base-04-new-year.txt:  DID 1:08.1   server: player 1 dead -> stand
+base-16-first-day.txt:The body of player 2 was lost and is made again (4.8 m).
+base-16-first-day.txt:RESULT {"mission":"16-first-day","act":"breach","seed":1,"ping":0,"seconds":66,"stats":{"player far":{"frames":9015,"max":0.9,"over":200,"at":"early player 2 0:20.8 stand body off"},"player animation alone far":{"frames":9015,"max":0.3,"over":4,"at":"early player 1 0:10.4 stand body up"},"player body adds":{"frames":9015,"max":0.87,"over":179,"at":"early player 2 0:20.8 stand body off"},"player far from server":{"frames":9015,"max":3.75,"over":352,"at":"early player 0 0:42.2 stand body off"},"player jump, the place the machine has":{"frames":10869,"max":0.21,"over":0,"at":"early player 1 0:58.5 stand body off"},"player jump the body adds":{"frames":10869,"max":1.14,"over":12,"at":"early player 1 0:56.6 stand body off"},"player jump":{"frames":10869,"max":1.3,"over":43,"at":"early player 1 0:24.3 stand body off"},"player jump, animation alone":{"frames":10869,"max":1.29,"over":40,"at":"early player 1 0:24.3 stand body off"},"player body.off":{"frames":1545,"max":1.05,"over":191,"at":"early player 0 0:53.4 stand body down"},"soldier jump":{"frames":23914,"max":1.02,"over":171,"at":"early soldier 1541 0:29.3 idle body up"},"soldier far":{"frames":6412,"max":0.53,"over":839,"at":"early soldier 1607 1:03.8 stagger body up"},"soldier body.off":{"frames":6369,"max":0.25,"over":0,"at":"early soldier 1488 0:17.1 run body up"}},"nan":0,"frozen":0,"lost":[1,0],"soldiers":[{"most":12,"different":95}],"late":[],"stopped":""}
+base-16-first-day.txt:  DID 0:06.0 player 0 pushed
+base-16-first-day.txt:  DID 0:10.0 player 1 pushed
+base-16-first-day.txt:  DID 0:14.0 player 2 pushed
+base-16-first-day.txt:  DID 0:20.0 player 2 thrown down
+base-16-first-day.txt:  DID 0:28.0 player 0 pushed
+base-16-first-day.txt:  DID 0:32.0 player 1 down
+base-16-first-day.txt:  DID 0:32.0   server: player 1 stand -> downed
+base-16-first-day.txt:  DID 0:34.6   server: player 1 downed -> stand
+base-16-first-day.txt:  DID 0:46.0 player 1 is stand, no revival forced
+base-16-first-day.txt:  DID 0:52.0 player 0 thrown down
+base-16-first-day.txt:  DID 0:58.0 player 2 down
+base-16-first-day.txt:  DID 0:58.0   server: player 2 air -> downed
+base-16-first-day.txt:  DID 1:00.0 player 1 down
+base-16-first-day.txt:  DID 1:00.0   server: player 1 stand -> downed
+base-16-first-day.txt:  DID 1:01.2   server: player 2 downed -> stand
+base-16-first-day.txt:  DID 1:03.2   server: player 1 downed -> stand
