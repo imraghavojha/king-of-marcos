@@ -211,6 +211,8 @@ The engine saves when an act begins and at the start of a rest, never in mid-air
 
 **Ranks that stand.** Men with `steady` set for good react to a death beside them without leaving the scene: they flinch, raise shields, close the gap, and fall back for a while where several die in one place. Nothing to call. Where a scene must not move at all, name its groups in the mission: `unmoved: ['company', 'seats*']`.
 
+**Something big strikes.** `shock(host(c), { at, reach: 12, captain: 'group', not: ['life/*'] })` from [shock.ts](shock.ts), once in the tick of the blow: three seconds of confusion among the men around `at`, which is a point on the floor. `captain` is whom somebody pulls down (else the highest rank, else one who sits close to another), `not` are groups that keep to their scene, `still` those that only start and turn, because they sit where a player has to look or walk. Call it again for a second blow, nobody gets a new part then. Mission 3 uses it for the sign.
+
 ## Explore
 
 [explore.ts](../../content/missions/explore.ts) makes a mission without an end from an id such as `explore:hill,14.5,fog`: one act with `refill`, `cars`, `clock` and light pressure. A new area is one line there.
