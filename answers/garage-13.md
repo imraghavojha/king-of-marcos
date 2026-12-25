@@ -3,7 +3,7 @@
 1. **Order 1 (65fd6b6b) does not hold:** somebody was put at the goal in `out` in 4 of 8 games alone and 2 of 4 with four players, two players stood still for more than 20 s in `tower` and one in `out` (four players, seed 1), and the longest quiet alone was 103 s; only `tower` under five minutes with four holds (2:06 to 2:32).
 2. **Order 2 holds: take the hurt man.** With him `across` had 0 downs (2 without) and averaged 20 s (32 s without); with two downs in all this proves little, but nothing speaks against him.
 3. **Order 3 does not hold:** `rain` was found alone in 3 of 3, `store` in 1 of 3 and `gun` in 1 of 3 (one stranger never got to `gun`); the hurt man was not part of the question (both runs are on b238868b, which has him).
-4. **Order 4 holds:** `ride` and `duel` were played in 5 of 5 for each of the 11 disobedient players and all 56 games finished, but the lab's invincible finisher takes over after the three minutes of disobedience and is the one who plays both.
+4. **Order 4 holds:** `ride` and `duel` were played in 5 of 5 for each of the 11 disobedient players and all 56 games finished, but the lab's invincible finisher takes over after the three minutes of disobedience: every `duel` was played by it, and so was most or all of the `ride`, except for `speedrunner` seeds 2, 3 and 5, whose `ride` was over within their own three minutes.
 
 The hurt man does not repair order 1: on b238868b alone, somebody was put at the goal in `out` in 5 of 8 games, and the longest quiet was 32 s.
 
