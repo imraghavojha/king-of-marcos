@@ -7,9 +7,9 @@
 **The table in short.**
 - All sixteen are written in acts, and **every player of the lab gets to the end of every one: 192 of 192 games.** On the build before it was 189.
 - No big moment as `Act.big` in **11**. In 16 there is one now, `breach`.
-- Rules still broken: a wait of 59 s in 5 `sky` that nobody can shorten, and soldiers who stand in one another in 6, 13 and 16. In 6 `board` it happens in all twelve games.
+- Rules still broken: a wait nobody can shorten in 3 and in 5 (`sky`, 59 s), once no way on foot to the goal in 4 `Below` (the jumper, 51 m away), and soldiers who stand in one another in 6, 13 and 16. In 6 `board` that happens in all twelve games.
 - **Nobody misses a big moment any more but whoever looks away on purpose**, in 6 `board` and 16 `breach`. On the build before, 4 and 13 were missed by all seven.
-- The player who does not see the marker has not been played on this build. On the one before he was lost in nearly every mission, see further down.
+- The player who does not see the marker reaches the end of **6 of 16** missions. Where he gets lost, and what he followed, stands further down.
 
 **How to read the table.**
 - *Everybody gets to the end*: the players of the lab, who play the game wrongly for three minutes (walk back, sit, shoot everything, run for the border, split up, go straight into a later act and so on, see `tools/lab/README.md`), then somebody who cannot be hurt tries to finish from exactly where that left off. The one who behaves is among them. The stranger, who does not see the marker, has a column of his own. Each mission was played alone, to the last game, with 900 s of computing for each game so that none is cut off.
@@ -22,26 +22,26 @@
 
 ## The sixteen missions
 
-2026-12-25 20:15 UTC, commit 993f1e0f, lab build 213dfbf6-ad8b9c61, 304 games, each played to its end.
+2026-12-25 20:33 UTC, commit 993f1e0f, lab build 213dfbf6-ad8b9c61, 320 games, each played to its end.
 
 | Mission | Written in | Everybody of the lab gets to the end, from wherever they had got to | And without seeing the marker | Rules still broken, and whose | Big moment | Can it be missed? |
 |---|---|---|---|---|---|---|
-| 01-quiet-hours | acts, 6 | **yes**, 12 of 12 | - | none | yes: run | no, 7 of 7 saw it |
-| 02-toll-road | acts, 9 | **yes**, 12 of 12 | - | none | yes: out | no, 7 of 7 saw it |
-| 03-dine-in | acts, 10 | **yes**, 12 of 12 | - | fixed wait (author) | yes: supper | no, 7 of 7 saw it |
-| 04-new-year | acts, 5 | **yes**, 12 of 12 | - | goal out of reach (author) | yes: The tower | no, 7 of 7 saw it |
-| 05-still-water | acts, 11 | **yes**, 12 of 12 | - | fixed wait (author) | yes: hall | no, 7 of 7 saw it |
-| 06-home-court | acts, 12 | **yes**, 12 of 12 | - | moment missed (author), soldiers stacked 2x (engine, soldiers) | yes: board | **yes**, by 1 of 7: looks away |
-| 07-high-water | acts, 10 | **yes**, 12 of 12 | - | none | yes: water | no, 7 of 7 saw it |
-| 08-command-performance | acts, 13 | **yes**, 12 of 12 | - | none | yes: death, fall | no, 14 of 14 saw it |
-| 09-top-down | acts, 13 | **yes**, 12 of 12 | - | none | yes: lean | no, 7 of 7 saw it |
-| 10-epiphany | acts, 14 | **yes**, 12 of 12 | - | none | yes: star | no, 7 of 7 saw it |
-| 11-last-mile | acts, 8 | **yes**, 12 of 12 | - | none | **none** | - |
-| 12-quiet-floor | acts, 6 | **yes**, 12 of 12 | - | none | yes: fire | no, 7 of 7 saw it |
-| 13-bus-loop | acts, 5 | **yes**, 12 of 12 | - | soldiers stacked (engine, soldiers) | yes: tower | no, 7 of 7 saw it |
-| 14-office-hours | acts, 6 | **yes**, 12 of 12 | - | none | yes: site | no, 7 of 7 saw it |
-| 15-open-gym | acts, 9 | **yes**, 12 of 12 | - | none | yes: ride | no, 7 of 7 saw it |
-| 16-first-day | acts, 6 | **yes**, 12 of 12 | - | moment missed (author), soldiers stacked 3x (engine, soldiers) | yes: breach | **yes**, by 1 of 7: looks away |
+| 01-quiet-hours | acts, 6 | **yes**, 12 of 12 | 0 of 1, still in "armed" after 25 minutes | stranger lost (author) | yes: run | no, 7 of 7 saw it |
+| 02-toll-road | acts, 9 | **yes**, 12 of 12 | 0 of 1, still in "strip" after 25 minutes | none | yes: out | no, 7 of 7 saw it |
+| 03-dine-in | acts, 10 | **yes**, 12 of 12 | 1 of 1 | stranger lost (author), fixed wait (author) | yes: supper | no, 7 of 7 saw it |
+| 04-new-year | acts, 5 | **yes**, 12 of 12 | 1 of 1 | goal out of reach (author), stranger lost (author) | yes: The tower | no, 7 of 7 saw it |
+| 05-still-water | acts, 11 | **yes**, 12 of 12 | 0 of 1, still in "coats" after 25 minutes | fixed wait (author) | yes: hall | no, 7 of 7 saw it |
+| 06-home-court | acts, 12 | **yes**, 12 of 12 | 0 of 1, still in "ready" after 25 minutes | moment missed (author), stranger lost 4x (author), soldiers stacked 2x (engine, soldiers) | yes: board | **yes**, by 1 of 7: looks away |
+| 07-high-water | acts, 10 | **yes**, 12 of 12 | 0 of 1, still in "drum" after 25 minutes | stranger lost 2x (author) | yes: water | no, 7 of 7 saw it |
+| 08-command-performance | acts, 13 | **yes**, 12 of 12 | 0 of 1, still in "battle" after 25 minutes | none | yes: death, fall | no, 14 of 14 saw it |
+| 09-top-down | acts, 13 | **yes**, 12 of 12 | 1 of 1 | stranger lost (author) | yes: lean | no, 7 of 7 saw it |
+| 10-epiphany | acts, 14 | **yes**, 12 of 12 | 0 of 1, still in "star" after 25 minutes | stranger lost 6x (author) | yes: star | no, 7 of 7 saw it |
+| 11-last-mile | acts, 8 | **yes**, 12 of 12 | 0 of 1, still in "load" after 25 minutes | none | **none** | - |
+| 12-quiet-floor | acts, 6 | **yes**, 12 of 12 | 1 of 1 | stranger lost 3x (author) | yes: fire | no, 7 of 7 saw it |
+| 13-bus-loop | acts, 5 | **yes**, 12 of 12 | 0 of 1, still in "out" after 25 minutes | stranger lost 2x (author), soldiers stacked (engine, soldiers) | yes: tower | no, 7 of 7 saw it |
+| 14-office-hours | acts, 6 | **yes**, 12 of 12 | 0 of 1, still in "store" after 25 minutes | stranger lost (author) | yes: site | no, 7 of 7 saw it |
+| 15-open-gym | acts, 9 | **yes**, 12 of 12 | 1 of 1 | stranger lost 3x (author) | yes: ride | no, 7 of 7 saw it |
+| 16-first-day | acts, 6 | **yes**, 12 of 12 | 1 of 1 | moment missed (author), stranger lost (author), soldiers stacked 3x (engine, soldiers) | yes: breach | **yes**, by 1 of 7: looks away |
 
 ## Variety, control, warning, company
 
@@ -70,14 +70,40 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 
 | | Rule | Act | What | Where | Games | Whose |
 |---|---|---|---|---|---|---|
+| 01 | stranger lost | run | 243 s, most of them with enemies about, without getting nearer, still 185 m to go. Followed light "life/starLight". At the goal there is light "courtLamp" and gaze "person:runner", but it did not draw him | 3438, -33, -406 | 1 | author |
+| 03 | stranger lost | among | 81 s without getting nearer, still 55 m to go. Followed light "camp" 5x, light "cartLampfire", light "stove". At the goal there is light "neonPole", but it did not draw him | 2689, -32, -373 | 1 | author |
 | 03 | fixed wait | home | takes 77 s for everybody, whatever they do | 2339, 0, -327 | 12 | author |
 | 04 | goal out of reach | Below | no way on foot to "Below", 51 m away | 1355, -36, -222 | 1 | author |
+| 04 | stranger lost | The road | 81 s without getting nearer, still 380 m to go. Followed light "torchLight" 10x, light "way/glow" 4x, light "road/0/fire" 2x. At the goal there is no light, nobody looks there and no voice comes from there | 1221, -37, -76 | 1 | author |
 | 05 | fixed wait | sky | takes 59 s for everybody, whatever they do | 651, 0, -379 | 12 | author |
 | 06 | moment missed | board | "shuts" missed by whoever looks away. looks away: "shuts" in sight for 50% of the 5.2 s, more than half is needed | 585, -31, 86 | 1 | author |
+| 06 | stranger lost | pens | 81 s without getting nearer, still 57 m to go. Followed light "fire" 30x, light "fireLight" 25x, light "shaft" 17x. At the goal there is light "shaft" and light "cell/SE-lamp", but it did not draw him | 554, -37, 102 | 1 | author |
+| 06 | stranger lost | out | 81 s without getting nearer, still 81 m to go. Followed light "shaft" 38x, light "boardGlow" 9x, light "courtTable" 9x. At the goal there is light "tunnelLight", but it did not draw him | 607, -36, 72 | 1 | author |
+| 06 | stranger lost | missing | 81 s without getting nearer, still 95 m to go. Followed light "tunnelLight" 8x, light "candles" 5x, light "lockerLight" 5x. At the goal there is light "lockerLight", but it did not draw him | 693, -37, 132 | 1 | author |
+| 06 | stranger lost | ready | 81 s without getting nearer, still 24 m to go. Followed light "shaft" 42x, light "courtTable" 9x, light "boardGlow" 9x. At the goal there is voice "neighbour: Weights go in front of the south gate. Come on, push.", but it did not draw him | 587, -37, 28 | 1 | author |
 | 06 | soldiers stacked | board | two men in one place for 3 s | 589, -36, 83 | 12 | engine, soldiers |
 | 06 | soldiers stacked | missing | two men in one place for 3 s | 599, -36, 163 | 1 | engine, soldiers |
+| 07 | stranger lost | bed | 81 s without getting nearer, still 171 m to go. Followed light "torchLight" 18x, light "fireLight" 8x, light "bridgeLight" 8x. At the goal there is light "basketFire" and light "wedgeLight", but it did not draw him | 427, -43, 193 | 1 | author |
+| 07 | stranger lost | dam | 81 s without getting nearer, still 180 m to go. Followed light "fireLight" 9x, light "torchLight" 4x, light "basketFire" 3x. At the goal there is light "basketFire" and light "wedgeLight", but it did not draw him | 436, -44, 201 | 1 | author |
+| 09 | stranger lost | door | 81 s without getting nearer, still 19 m to go. Followed light "rack" 29x, light "ways/deskLampfire" 6x, light "ways/doorFoot" 2x. At the goal there is light "rack", but it did not draw him | 135, -11, 59 | 1 | author |
+| 10 | stranger lost | houses | 81 s without getting nearer, still 59 m to go. Followed light "bulbOut" 11x, light "droppedLight" 10x, light "evening" 6x. At the goal there is light "bulbOut" and light "hersIn", but it did not draw him | -199, -25, 695 | 1 | author |
+| 10 | stranger lost | list | 81 s without getting nearer, still 59 m to go. Followed light "hersIn" 14x, light "evening" 3x, light "bulbOut" 2x. At the goal there is light "bulbIn", but it did not draw him | -213, -25, 702 | 1 | author |
+| 10 | stranger lost | two | 81 s without getting nearer, still 37 m to go. Followed light "droppedLight" 5x, light "bulbOut" 3x, light "bootBlaze" 3x. At the goal there is light "candleIn", but it did not draw him | -190, -16, 659 | 1 | author |
+| 10 | stranger lost | wire | 81 s without getting nearer, still 39 m to go. Followed light "bulbIn" 7x, light "drillLampfire" 5x, light "bulbOut" 4x. At the goal there is light "herTorch" and light "bulbOut", but it did not draw him | -171, -25, 695 | 1 | author |
+| 10 | stranger lost | drag | 81 s without getting nearer, still 54 m to go. Followed light "bulbOut" 6x, light "evening" 5x, light "droppedLight" 5x. At the goal there is light "bulbIn" and light "bulbOut", but it did not draw him | -210, -16, 668 | 1 | author |
+| 10 | stranger lost | power | 81 s without getting nearer, still 15 m to go. Followed light "bulbOut" 5x, light "hersOut" 4x, light "engineLight" 2x. At the goal there is light "engineLight" and light "bulbOut", but it did not draw him | -156, -26, 666 | 1 | author |
+| 12 | stranger lost | quiet | 81 s without getting nearer, still 90 m to go. Followed light "stepFire" 9x, light "under" 8x, light "guide0fire" 5x. At the goal there is light "deskcellarfire" and light "step3fire", but it did not draw him | -408, -3, 68 | 1 | author |
+| 12 | stranger lost | dark | 81 s without getting nearer, still 55 m to go. Followed light "novice" 5x, light "guide6fire" 4x, noise "explosion" 4x. At the goal there is light "deskcellarfire" and light "step3fire", but it did not draw him | -407, -3, 29 | 1 | author |
+| 12 | stranger lost | door | 81 s without getting nearer, still 102 m to go. Followed voice "aadin: Nobody say shh.". At the goal there is no light, nobody looks there and no voice comes from there | -417, 9, 4 | 1 | author |
+| 13 | stranger lost | rain | 243 s, most of them with enemies about, without getting nearer, still 273 m to go. Nothing at all drew him. At the goal there is light "head" and light "busStrip", but it did not draw him | -353, -2, 87 | 1 | author |
+| 13 | stranger lost | tower | 243 s, most of them with enemies about, without getting nearer, still 207 m to go. Followed light "head" 9x, light "hazard" 8x, light "busStrip" 5x. At the goal there is no light, nobody looks there and no voice comes from there | -576, 6, -195 | 1 | author |
 | 13 | soldiers stacked | rain | two men in one place for 3 s | -403, -3, -8 | 1 | engine, soldiers |
+| 14 | stranger lost | site | 81 s without getting nearer, still 73 m to go. Followed light "stairLow" 62x, light "stairHigh" 47x, light "wayLightstair" 27x. At the goal there is light "loadWork" and light "loadBlink", but it did not draw him | -799, 3, 253 | 1 | author |
+| 15 | stranger lost | stable | 81 s without getting nearer, still 230 m to go. Followed light "fall" 16x, light "saddlesLamp" 6x, voice "dhruv: Is that… does the gym smell like a farm?". At the goal there is no light, nobody looks there and no voice comes from there | -1272, 22, -7 | 1 | author |
+| 15 | stranger lost | ready | 243 s, most of them with enemies about, without getting nearer, still 73 m to go. Followed light "dusk" 13x, light "alarmLight", voice "groom: Easy. Easy! They’ll go through the wall if you do that.". At the goal there is light "saddlesLamp", but it did not dr | -1195, 19, 73 | 1 | author |
+| 15 | stranger lost | officers | 81 s without getting nearer, still 46 m to go. Followed light "watch" 21x, light "watchLight" 18x, light "hall/spill" 14x. At the goal there is light "hall/porch0fire" and light "hall/porch1fire", but it did not draw him | -1318, 22, 169 | 1 | author |
 | 16 | moment missed | breach | "look" missed by whoever looks away. looks away: "look" in sight for 7% of the 9.0 s, more than half is needed | -311, -6, 45 | 1 | author |
+| 16 | stranger lost | hill | 81 s without getting nearer, still 107 m to go. Followed light "far/signal" 7x, voice "aadin: They’re not looking at us.", light "fire". At the goal there is no light, nobody looks there and no voice comes from there | -135, -7, -5 | 1 | author |
 | 16 | soldiers stacked | breach | two men in one place for 3 s | -266, -10, 43 | 5 | engine, soldiers |
 | 16 | soldiers stacked | quad | two men in one place for 3 s | -190, -10, 24 | 2 | engine, soldiers |
 | 16 | soldiers stacked | wall | two men in one place for 3 s | -318, -7, 40 | 2 | engine, soldiers |
@@ -107,6 +133,30 @@ What `reports/gameplay/orders.md` already asks for is not repeated here. No miss
 - *Shoots at everything*, mission 9: the whole game stood still for ever, a loop without an end (`sweeper.patch`). That one game is in the numbers as it went with the patch.
 - *Walks back*, mission 9 with three: the last act waits for ever for whoever is still in the house, and tells nobody (`left-behind.patch`).
 - *Never shoots*: 9 of 16 missions can be finished without a shot. Nobody has asked for more.
+
+## Without the marker
+
+The lab's stranger does not see the marker and follows what a person would: light, voices, noise, where people look. One game alone for each mission on 993f1e0f: **6 of 16 reach the end.** Lost means 81 s without getting nearer. What he went to instead stands beside it: often something draws him more than what is at the goal, and 5 times there is nothing there at all. Where he is still in an act without being lost, the lab only says that he did not get through, not why. He is a machine and people see the marker, so this is about how well a place explains itself, not about who gets through.
+
+| mission | to the end | where he got lost |
+|---|---|---|
+| 01-quiet-hours | no, still in `armed` after 25 minutes | `run` (185 m to go, went to `life/starLight`) |
+| 02-toll-road | no, still in `strip` after 25 minutes | - |
+| 03-dine-in | yes, 13 minutes | `among` (55 m to go, went to `camp`) |
+| 04-new-year | yes, 21 minutes | `The road` (380 m to go, went to `torchLight`, **nothing at the goal**) |
+| 05-still-water | no, still in `coats` after 25 minutes | - |
+| 06-home-court | no, still in `ready` after 25 minutes | `pens` (57 m to go, went to `fire`); `out` (81 m to go, went to `shaft`); `missing` (95 m to go, went to `tunnelLight`); `ready` (24 m to go, went to `shaft`) |
+| 07-high-water | no, still in `drum` after 25 minutes | `bed` (171 m to go, went to `torchLight`); `dam` (180 m to go, went to `fireLight`) |
+| 08-command-performance | no, still in `battle` after 25 minutes | - |
+| 09-top-down | yes, 16 minutes | `door` (19 m to go, went to `rack`) |
+| 10-epiphany | no, still in `star` after 25 minutes | `houses` (59 m to go, went to `bulbOut`); `list` (59 m to go, went to `hersIn`); `two` (37 m to go, went to `droppedLight`); `wire` (39 m to go, went to `bulbIn`); `drag` (54 m to go, went to `bulbOut`); `power` (15 m to go, went to `bulbOut`) |
+| 11-last-mile | no, still in `load` after 25 minutes | - |
+| 12-quiet-floor | yes, 23 minutes | `quiet` (90 m to go, went to `stepFire`); `dark` (55 m to go, went to `novice`); `door` (102 m to go, went to `aadin: Nobody say shh.`, **nothing at the goal**) |
+| 13-bus-loop | no, still in `out` after 25 minutes | `rain` (273 m to go, nothing drew him); `tower` (207 m to go, went to `head`, **nothing at the goal**) |
+| 14-office-hours | no, still in `store` after 25 minutes | `site` (73 m to go, went to `stairLow`) |
+| 15-open-gym | yes, 22 minutes | `stable` (230 m to go, went to `fall`, **nothing at the goal**); `ready` (73 m to go, went to `dusk`); `officers` (46 m to go, went to `watch`) |
+| 16-first-day | yes, 13 minutes | `hill` (107 m to go, went to `far/signal`, **nothing at the goal**) |
+
 ## The first players' build, e1cccb2a
 
 What was found there and is mended by its authors in the second: the marker that sprang to and fro in 2 `motel`, whoever stood still in 12 `fire`, the towers of 4 and 13 that nobody saw whole. In missions 1, 5, 7 and 14 the last column is wrong: the lab's person of that build looked away while he hung from something. The table before that, with the old walk (b62c332c), is in this file at commit 6a6602a1 of `cloud/green-tests`.
