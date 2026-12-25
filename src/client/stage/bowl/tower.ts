@@ -131,7 +131,9 @@ export class Tower {
     // Kept low: the eye has just opened on dark boards, and the dust should stay the colour of the fires.
     // What it throws on the rows it rolls over, the flash as it lands, and the torn cables afterwards.
     const flash = gone && age > slam ? Math.exp(-(age - slam) * 5) * 60000 : 0, over = toWorld(pole, [0, age < struck ? MAST.long - 5 : 14, 0]);
-    this.spill.set({ position: [over[0], over[1] + 3.2, over[2]], candela: flash + (age > slam && age < struck ? 6000 : age < struck + 5 ? 900 : 0) * alive + (arcing ? (age < struck ? 3000 : 350) : 0) });
+    // Half the bank burns on where it lies, to the end of the act: the one cold light beside all the fire.
+    const cold = gone && age > slam ? (age < struck ? 6000 * alive : 1700 + 200 * Math.sin(f.t * 23) * Math.sin(f.t * 7)) : 0;
+    this.spill.set({ position: [over[0], over[1] + 3.2, over[2]], candela: flash + cold + (arcing ? (age < struck ? 3000 : 350) : 0) });
     if (!air) return;
     if (!gone) this.slam = this.hit = this.down = false;
     const burst = (at: Vec3, n: number, size: number, up: number, alpha: number) => { for (let i = 0; i < n; i++) { const q = i * 2.399, r = Math.sqrt(i) * size * 0.45; air.puff({ x: at[0] + Math.cos(q) * r, y: at[1] + 0.6 + (i % 3) * 0.5, z: at[2] + Math.sin(q) * r, size, grow: 2.6, rise: up * (0.5 + (i % 4) * 0.25), dx: Math.cos(q) * 1.6, dz: Math.sin(q) * 1.6, life: 9 + (i % 5), alpha, tone: 0.85 }); } };
