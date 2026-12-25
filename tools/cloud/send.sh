@@ -53,7 +53,9 @@ git diff --cached -U0 --no-color --no-ext-diff --no-renames HEAD | perl -ne 'if 
 done
 # The machines hold the packs that cloud/next names, and leave a job that wants others. With SEND_FILES, or from an older copy, it named the packs of the last commit and waited for ever.
 packs=$(git rev-parse -q --verify refs/remotes/origin/cloud/next:tools/cloud/inputs.json || true); [ -z "$packs" ] || git update-index --add --cacheinfo "100644,$packs,tools/cloud/inputs.json"
-job=$(printf '%s\n' "${SEND_MINUTES:-40}" "$(printf '%q ' "$@")" | git hash-object -w --stdin)
+# First the machine says with what it works, and refuses if that is out of date: also one with an old runner.sh. An older copy gets the script from cloud/next.
+head=$(git rev-parse -q --verify refs/remotes/origin/cloud/next:tools/cloud/head.mjs || git rev-parse -q --verify :tools/cloud/head.mjs || true); [ -z "$head" ] || git update-index --add --cacheinfo "100644,$head,tools/cloud/head.mjs"
+job=$(printf '%s\n' "${SEND_MINUTES:-40}" "${head:+node tools/cloud/head.mjs || exit 75; }$(printf '%q ' "$@")" | git hash-object -w --stdin)
 git update-index --add --cacheinfo "100644,$job,JOB"
 id=$(date +%m%d-%H%M%S)-$$
 sha=$(git commit-tree "$(git write-tree)" -p HEAD -m "Run: $(printf '%s ' "$@" | cut -c1-90)")
