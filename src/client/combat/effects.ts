@@ -37,6 +37,9 @@ class Pulse {
 
 export function eventSeed(x: number) { return (x%1 ? x*4294967296 : x)>>>0; }
 
+/** Metres a second below which somebody stands. */
+export const STILL=.6;
+
 export class Effects {
   readonly plumes: Plumes;
   readonly bursts: Bursts;
@@ -99,7 +102,7 @@ export class Effects {
     let slot=this.lamps[0];
     for(const s of this.lamps) if(s.power<slot.power)slot=s;
     if(slot.power>power)return;
-    slot.power=slot.intensity=power;slot.hold=muzzle?.42:0;
+    slot.power=slot.intensity=power;slot.hold=muzzle?.2:0;
     if (slot.shared&&this.api) {
       // Measured against the exposure, so a shot is as bright to the eye at noon as at night without burning the wall out.
       const exposure=Math.max(.00002,Number(frame.exposure.value));
@@ -121,6 +124,8 @@ export class Effects {
   readonly moments=new Set<MomentListener>();
   tell(moment:Moment,position:Vec3,strength:number,weapon?:WeaponId){for(const listener of this.moments)listener(moment,position,strength,weapon);}
   private impactTime=0;
+  /** Seconds this has run, and when the last thread of smoke began. */
+  private clock=0;private thread=-9;
   private response=1;
   private readonly lateral=new T.Vector3();
 
@@ -143,8 +148,9 @@ export class Effects {
 
   /** Smoke curling out of a hot barrel. */
   wisp(pos: Vec3, heat: number, carry: Vec3) {
-    const p=this.particles.emit(TILE.smoke,pos,0xc9c5bb,.03,.7+heat*.7,.2+heat*.2);
-    p.growth=.16+heat*.22;p.vel.set(carry[0]*.5,.42+heat*.3,carry[2]*.5);p.drag=1.6;p.wind=.3;
+    // One every .07 s. Five of them lie over each other at the muzzle: at a third each they were a ball of cotton in front of his hands.
+    const p=this.particles.emit(TILE.smoke,pos,0xc9c5bb,.022,.7+heat*.6,.1+heat*.07);
+    p.along.set(0,1,0);p.long=.14;p.growth=.08+heat*.1;p.vel.set(carry[0]*.5,.5+heat*.35,carry[2]*.5);p.drag=.7;p.wind=.3;
   }
 
   blaze(e: EventOf<'shot'>, pos: Vec3, looted=false, carry?: Vec3) {
@@ -194,7 +200,8 @@ export class Effects {
     const at=this.position;
     for(let i=0;i<3;i++)at[i]=pos[i]+e.direction[i]*.06;
     at[1]+=.16;
-    this.light(at,0xffb673,60*feel.flash**.7*(looted?.6:1),5.5+feel.flash*5,quick?.07:.085,true);
+    // Pale, and over almost with the picture it came in: a room that stays orange for a tenth of a second looks like a lamp.
+    this.light(at,0xffcf9e,60*feel.flash**.7*(looted?.6:1),5.5+feel.flash*5,quick?.05:.058,true);
     const inside=this.ctx.world.raycast(pos,up,4.2)?.building;
     const confined=inside!==undefined&&inside>=0;
     for (let i=0;i<feel.smoke+(confined?2:0);i++) {
@@ -205,10 +212,17 @@ export class Effects {
       puff.drag=4.6;puff.gravity=-.4;
       if(confined){puff.life*=1.5;puff.wind=.027;puff.drag=5;puff.gravity=-.12;puff.growth*=1.2;}
     }
-    // One thin thread stays where the muzzle was and drifts off.
-    if (!quick) {
-      const wisp=fx.emit(TILE.smoke,pos,0xa9a7a1,.05,1.5+r.next()*.8,.2);
-      wisp.growth=.34+feel.flash*.3;wisp.vel.copy(dir).multiplyScalar(.5);wisp.vel.y+=.12;wisp.drag=2.4;wisp.gravity=-.07;wisp.wind=.3;
+    // One thin thread stays where the muzzle was and drifts off, if he stands still. It is drawn a second time with a little light of its
+    // own, which is only seen where it is dark behind it.
+    // One at a time: twelve shots of a pistol made a torn feather of it.
+    if (!quick&&this.clock-this.thread>.45&&(!carry||Math.hypot(carry[0],carry[2])<STILL)) {
+      const seconds=.7+r.next()*.4;this.thread=this.clock;
+      for(let i=0;i<3;i++) {
+        // Three soft lengths over each other, drawn out upwards. Their tiles are empty at the ends, so they begin a little below the muzzle.
+        const wisp=fx.emit(TILE.smoke,pos,0xb9b7b1,.05+i*.015,seconds*(.75+i*.13),.17,i===1?.05:0);
+        wisp.along.set(r.signed()*.2,1,r.signed()*.2).normalize();wisp.long=.2+i*.07+feel.flash*.05;wisp.pos.y+=i*.06-wisp.long*.3;
+        wisp.growth=.12+feel.flash*.08;wisp.vel.copy(dir).multiplyScalar(.35);wisp.vel.y+=.16+i*.05;wisp.drag=2;wisp.gravity=-.12;wisp.wind=.3;
+      }
     }
     if (w==='firework') this.spray(pos,up,0xff9a35,12,2,4);
     if (!this.low) fx.emit(HEAT,pos,0xffffff,.2+size*.3,.2+size*.24).vel.y=.27;
@@ -568,7 +582,7 @@ export class Effects {
   }
 
   update(dt: number) {
-    this.impactTime-=dt;this.sparks=this.low?44:150;this.lastClang=-1;
+    this.clock+=dt;this.impactTime-=dt;this.sparks=this.low?44:150;this.lastClang=-1;
     const ctx=this.ctx, snap=ctx.snapshot, fx=this.particles,r=fx.random;
     if (snap && snap.tick!==this.tick) {
       this.tick=snap.tick;

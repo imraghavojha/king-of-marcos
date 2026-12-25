@@ -15,9 +15,9 @@ export interface Block {
   surface?: SurfaceId;
   /**
    * What it is drawn as. Default concrete. floor: carpet above, ceiling tiles below. facade: storeys with windows
-   * all round, for the mass of a building. window: a row of broken windows. none: only there to stand on.
+   * all round, for the mass of a building. window: a row of broken windows. wreck: a heap of beams and boards. none: only there to stand on.
    */
-  look?: 'concrete' | 'floor' | 'road' | 'wall' | 'window' | 'facade' | 'brick' | 'steel' | 'wood' | 'pipe' | 'plate' | 'guard' | 'none';
+  look?: 'concrete' | 'floor' | 'road' | 'wall' | 'window' | 'facade' | 'brick' | 'steel' | 'wood' | 'pipe' | 'plate' | 'guard' | 'wreck' | 'none';
   /** Sides that have been torn off: rubble edge and reinforcing bars. */
   torn?: ('x0' | 'x1' | 'z0' | 'z1')[];
   /** look 'floor': the paper, tiles and rubble on it slide once it tips, and fall over its torn sides. Only for the eye. */

@@ -71,6 +71,14 @@ def noise(p, size):
     return out * 1.9
 
 
+TURN = np.linalg.qr(np.random.default_rng(5).standard_normal((3, 3)))[0].astype(np.float32)
+
+
+def cloud(p, size):
+    """Noise at three scales laid at different angles, so that no lattice shows. Spread about 1."""
+    return (noise(p, size) + 0.6 * noise(p @ TURN + 0.31, size * 0.47) + 0.36 * noise(p @ TURN @ TURN + 0.77, size * 0.21)) / 1.2
+
+
 def cells(p, size):
     """Distance to the nearest and the second nearest of scattered points, in units of `size`."""
     q = p / size; i = np.floor(q).astype(int); near = np.full(len(p), 9.0, np.float32); second = near.copy()
@@ -79,6 +87,28 @@ def cells(p, size):
             for c in (-1, 0, 1):
                 k = i + [a, b, c]; h = (k[:, 0] * 73856093) ^ (k[:, 1] * 19349663) ^ (k[:, 2] * 83492791); r = np.stack([((h >> s) & 1023) / 1023 for s in (0, 7, 13)], 1); d = np.linalg.norm(k + r - q, axis=1).astype(np.float32); second = np.where(d < near, near, np.minimum(second, d)); near = np.minimum(near, d)
     return near, second
+
+
+def pieces(f):
+    from concurrent.futures import ThreadPoolExecutor
+    def run(p, size):
+        if p.ndim != 2 or len(p) < 200_000:
+            return f(p, size)
+        with ThreadPoolExecutor(4) as pool:
+            got = list(pool.map(lambda q: f(q, size), np.array_split(p, len(p) // 200_000 + 1)))
+        return np.concatenate(got) if isinstance(got[0], np.ndarray) else tuple(np.concatenate(g) for g in zip(*got))
+    return run
+
+
+noise, cells = pieces(noise), pieces(cells)
+
+
+def kept_map():
+    import hashlib, inspect
+    at = B.WORK / "work" / f"map_{SIZE}_{hashlib.sha1((inspect.getsource(sheet_map) + inspect.getsource(place)).encode()).hexdigest()[:10]}.npz"
+    if at.exists():
+        d = np.load(at); return d["P"], d["N"], d["S"], d["on"]
+    P, N, S, on = sheet_map(); at.parent.mkdir(parents=True, exist_ok=True); np.savez(at, P=P, N=N, S=S, on=on); return P, N, S, on
 
 
 def around(p, c, r):
@@ -91,7 +121,7 @@ EYE, MOUTH_Y, NOSE = (0.0296, 1.6502, -0.131), 1.5835, (0, 1.608, -0.1765)
 
 def make(out):
     from PIL import Image
-    P, N, S, on = sheet_map(); im = np.asarray(Image.open(B.ASSETS / "skins/young_caucasian_male/young_lightskinned_male_diffuse.png").convert("RGB")).astype(np.float32) / 255
+    P, N, S, on = kept_map(); im = np.asarray(Image.open(B.ASSETS / "skins/young_caucasian_male/young_lightskinned_male_diffuse.png").convert("RGB")).astype(np.float32) / 255
     x, y = np.clip(S[..., 0] - 0.5, 0, 2046.0), np.clip(S[..., 1] - 0.5, 0, 2046.0); i, j = x.astype(int), y.astype(int); fx, fy = (x - i)[..., None], (y - j)[..., None]; fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy); take = lambda a: (a[j, i] * (1 - fx) + a[j, i + 1] * fx) * (1 - fy) + (a[j + 1, i] * (1 - fx) + a[j + 1, i + 1] * fx) * fy
     blur = lambda a, r: np.asarray(__import__("PIL.ImageFilter", fromlist=["x"]) and Image.fromarray((np.clip(a, 0, 1) * 255).astype("u1")).filter(__import__("PIL.ImageFilter", fromlist=["x"]).GaussianBlur(r))).astype(np.float32) / 255
     soft = take(blur(im, 5)); fine = take(im - blur(im, 5)); lum = (take(im) - soft).mean(-1)
@@ -106,12 +136,21 @@ def make(out):
     src_red = np.clip((soft[on][:, 0] - soft[on][:, 1]) / 0.33 - 0.95, 0, 1) * (np.abs(ly) < 0.017) * (ax < 0.032) * (z_ < -0.11); lips = np.clip(np.maximum(red_lips * 0.35, smooth(0.12, 0.5, src_red)), 0, 1)
     nose = around(p, NOSE, (0.016, 0.018, 0.022)); wing = around(p, (0.0165, 1.605, -0.150), (0.009, 0.011, 0.014)); cheek = around(p, (0.044, 1.612, -0.125), (0.021, 0.019, 0.03)); ear = smooth(0.066, 0.074, ax) * smooth(1.59, 1.605, y_) * smooth(1.70, 1.68, y_) * smooth(-0.075, -0.05, z_) * head; chin = around(p, (0, 1.548, -0.135), (0.02, 0.015, 0.03))
     lid = around(p, (0.0305, 1.6600, -0.135), (0.019, 0.0075, 0.03)); below = around(p, (0.0275, 1.6345, -0.135), (0.0175, 0.0062, 0.03)); hollow = around(p, (0.0125, 1.643, -0.135), (0.006, 0.010, 0.025)); brow = around(p, (0.03, 1.675, -0.14), (0.026, 0.01, 0.03)); forehead = around(p, (0, 1.70, -0.14), (0.045, 0.02, 0.05)); round_mouth = around(p, (0, MOUTH_Y, -0.15), (0.038, 0.026, 0.04)) * (1 - lips); knuckle = np.zeros(len(p))
-    slow, mid, quick = noise(p, 0.031), noise(p + 3, 0.0085), noise(p + 7, 0.0023); blotch = np.clip(0.5 + 0.28 * slow + 0.24 * mid, 0, 1)
+    # The rim of the lids: how far a point is from the opening of the eye, measured from the edge of the hole in the sheet.
+    hole = ~(np.roll(on, 1, 0) & np.roll(on, -1, 0) & np.roll(on, 1, 1) & np.roll(on, -1, 1)); near_eye = (np.abs(ax - EYE[0]) < 0.024) & (np.abs(y_ - EYE[1]) < 0.018) & (z_ < -0.09); edge_ = p[hole[on] & near_eye & (np.abs(y_ - EYE[1]) < 0.009)]; rim = np.zeros(len(p), np.float32); idx = np.flatnonzero(near_eye)
+    edge_ = np.unique(np.round(edge_ / 0.00025).astype(int), axis=0).astype(np.float32) * 0.00025
+    for part in np.array_split(idx, max(1, len(idx) // 4000)):
+        if len(edge_):
+            rim[part] = np.linalg.norm(p[part][:, None] - edge_[None], axis=2).min(1)
+    margin = np.zeros(len(p), np.float32); margin[idx] = smooth(0.0052, 0.0008, rim[idx])
+    slow, mid, quick = noise(p, 0.031), noise(p + 3, 0.0085), noise(p + 7, 0.0023); blotch = np.clip(0.5 + 0.26 * slow + 0.24 * mid, 0, 1); fleck, vein, grain = cloud(p + 1, 0.0056), cloud(p + 5, 0.013), noise(p @ TURN + 7, 0.0011)
 
     # ---- colour: blood near the surface, melanin in the hollows, never one even tone
-    mul = lambda c, k, rgb: c * (1 + k[:, None] * (np.asarray(rgb) - 1)); blood = np.clip(0.9 * nose + 0.85 * wing + 0.75 * cheek + 0.9 * ear + 0.35 * chin, 0, 1) * (0.55 + 0.75 * blotch)
-    c = mul(c, np.clip(blood, 0, 1), (1.04, 0.83, 0.80)); c = mul(c, np.clip(forehead * 0.7, 0, 1), (0.98, 0.985, 0.94)); c = mul(c, np.clip(0.8 * lid + 0.25 * brow, 0, 1), (0.86, 0.77, 0.76)); c = mul(c, np.clip(0.55 * below + 0.75 * hollow, 0, 1), (0.85, 0.78, 0.82)); c = mul(c, round_mouth * 0.6, (0.90, 0.86, 0.84))
-    c = c * (1 + 0.016 * slow + 0.016 * mid + 0.016 * quick)[:, None]; c = mul(c, np.clip(blotch - 0.45, 0, 1) * 0.8, (1.03, 0.93, 0.91))
+    mul = lambda c, k, rgb: c * (1 + k[:, None] * (np.asarray(rgb) - 1)); flush = around(p, (0.047, 1.608, -0.115), (0.032, 0.031, 0.045)); blood = np.clip(0.95 * nose + 1.0 * wing + 0.26 * flush + 1.0 * ear + 0.35 * chin, 0, 1.1) * 0.78 * np.clip(0.72 + 0.17 * vein + 0.10 * fleck, 0.25, 1.15)
+    c = mul(c, np.clip(blood, 0, 1), (1.04, 0.83, 0.80)); c = mul(c, np.clip(forehead * 0.7, 0, 1), (0.98, 0.985, 0.94)); c = mul(c, np.clip(0.8 * lid + 0.25 * brow, 0, 1), (0.86, 0.77, 0.76)); c = mul(c, np.clip(0.55 * below + 0.75 * hollow, 0, 1), (0.85, 0.78, 0.82)); c = mul(c, round_mouth * 0.6, (0.90, 0.86, 0.84)); c = mul(c, margin * 0.9, (0.93, 0.66, 0.64))
+    c = c * (1 + 0.016 * slow + 0.008 * mid + 0.010 * quick)[:, None]; c = mul(c, np.clip(blotch - 0.45, 0, 1) * 0.8, (1.03, 0.93, 0.91))
+    # What a face has from sun and shaving: flecks of two to four millimetres, some red, some brown, thicker on cheeks, nose and forehead.
+    n1, _ = cells(p + 0.7, 0.0058); n2, _ = cells(p + 1.9, 0.0041); where = np.clip(0.30 + 0.9 * flush + 0.6 * nose + 0.45 * forehead + 0.35 * chin, 0, 1) * head * (1 - lips); c = mul(c, smooth(0.42, 0.06, n1) * np.clip(0.35 + 0.55 * vein, 0, 1) * where * 0.20, (0.95, 0.82, 0.78)); c = mul(c, smooth(0.30, 0.08, n2) * np.clip(0.15 + 0.6 * mid, 0, 1) * where * 0.24, (0.82, 0.73, 0.65)); c = c * (1 + 0.010 * fleck * head)[:, None]
     lip_colour = mean * np.array([0.80, 0.56, 0.56]) * (1 + 0.05 * mid + 0.04 * quick)[:, None] * np.where(ly > 0, 0.88, 1.03)[:, None]; c = c * (1 - lips[:, None] * 0.86) + lip_colour * lips[:, None] * 0.86
     # A few moles and old marks. Never two alike on both sides.
     for q, r, k in (((0.041, 1.598, -0.13), 0.0011, 0.55), ((-0.052, 1.632, -0.10), 0.0009, 0.5), ((-0.018, 1.553, -0.14), 0.0008, 0.45), ((0.024, 1.704, -0.15), 0.0009, 0.35), ((0.058, 1.565, -0.07), 0.0013, 0.5), ((-0.034, 1.615, -0.14), 0.0007, 0.4), ((-0.047, 1.50, -0.05), 0.0014, 0.5), ((0.40, 1.17, -0.08), 0.0013, 0.5), ((-0.42, 1.14, -0.13), 0.0010, 0.45)):
@@ -122,17 +161,20 @@ def make(out):
 
     # ---- relief, in metres: pores, the net of fine lines between them, creases
     h = np.zeros(len(p), np.float32); face = head > 0.01
-    q = p[face]; n1, n2 = cells(q, 0.00135); net = np.clip(n2 - n1, 0, 0.6) / 0.6; pore = smooth(0.36, 0.05, n1); m1, m2 = cells(q + 1, 0.00072); net2 = np.clip(m2 - m1, 0, 0.6) / 0.6; oily = np.clip(1.2 * nose + 1.1 * wing + 0.9 * cheek + 0.55 * chin + 0.45 * forehead, 0, 1)[face]
-    h[face] = (net * 0.6 + net2 * 0.4) * 34e-6 - pore * (22e-6 + 95e-6 * oily) + 16e-6 * quick[face]
-    rest = ~face; n1, n2 = cells(p[rest], 0.0019); h[rest] = np.clip(n2 - n1, 0, 0.6) / 0.6 * 60e-6 + 25e-6 * quick[rest]
+    q = p[face]; n1, n2 = cells(q, 0.00135); net = np.clip(n2 - n1, 0, 0.6) / 0.6; pore = smooth(0.36, 0.05, n1); m1, m2 = cells(q + 1, 0.00072); net2 = np.clip(m2 - m1, 0, 0.6) / 0.6; oily = np.clip(1.2 * nose + 1.1 * wing + 0.35 * cheek + 0.45 * chin + 0.35 * forehead, 0, 1)[face]
+    h[face] = (net * 0.6 + net2 * 0.4) * 34e-6 * np.clip(1 + 0.35 * mid[face], 0.4, 1.7) - pore * (26e-6 + 95e-6 * oily) * np.clip(1 + 0.45 * fleck[face], 0.25, 1.9) + 5e-6 * grain[face] + 42e-6 * fleck[face] * (1 - lips[face])
+    rest = ~face; n1, n2 = cells(p[rest], 0.0019); h[rest] = np.clip(n2 - n1, 0, 0.6) / 0.6 * 60e-6 + 9e-6 * grain[rest]
     line = lambda d, w: np.exp(-(d / w) ** 2)
     # Forehead, between the brows, corners of the eyes, under the eyes, beside the mouth.
-    wob = 0.0016 * noise(p * [0.35, 1, 1], 0.012); h -= sum(k * line(y_ - yy - wob - 0.05 * ax * ax / 0.05, 0.00065) for yy, k in ((1.693, 45e-6), (1.7025, 60e-6), (1.7115, 40e-6))) * smooth(0.055, 0.03, ax) * front * (0.6 + 0.4 * np.clip(mid, -1, 1))
+    wob = 0.0016 * noise(p * [0.35, 1, 1], 0.012); h -= sum(k * line(y_ - yy - wob - 0.05 * ax * ax / 0.05, 0.00065) for yy, k in ((1.693, 80e-6), (1.7025, 105e-6), (1.7115, 70e-6))) * smooth(0.055, 0.03, ax) * front * (0.6 + 0.4 * np.clip(mid, -1, 1))
     h -= 40e-6 * line(ax - 0.0062 - 0.12 * np.maximum(1.668 - y_, 0), 0.00065) * smooth(1.652, 1.662, y_) * smooth(1.682, 1.674, y_) * front
-    e = np.stack([ax - 0.0475, y_ - 1.6490], 1); er, ea = np.hypot(e[:, 0], e[:, 1]), np.degrees(np.arctan2(e[:, 1], e[:, 0])); crow = sum(line(ea - w - 6 * np.sin(er * 300 + w), 2.6 + 0.0 * ea) for w in (32, 14, -4, -22, -40)); h -= 45e-6 * crow * smooth(0.002, 0.005, er) * smooth(0.017, 0.007, er) * front
+    e = np.stack([ax - 0.0475, y_ - 1.6490], 1); er, ea = np.hypot(e[:, 0], e[:, 1]), np.degrees(np.arctan2(e[:, 1], e[:, 0])); crow = sum(line(ea - w - 6 * np.sin(er * 300 + w), 2.6 + 0.0 * ea) for w in (32, 14, -4, -22, -40)); h -= 85e-6 * crow * smooth(0.002, 0.005, er) * smooth(0.017, 0.007, er) * front
     for k, (yy, amp) in enumerate(((1.6392, 80e-6), (1.6355, 45e-6), (1.6310, 30e-6))):
         h -= amp * line(y_ - yy - 6.0 * (ax - 0.030) ** 2 + 0.0008 * k + wob * 0.4, 0.00055) * smooth(0.011, 0.018, ax) * smooth(0.047, 0.040, ax) * front
     h -= 110e-6 * line(y_ - 1.6605 + 9.0 * (ax - 0.030) ** 2, 0.0006) * smooth(0.014, 0.020, ax) * smooth(0.047, 0.042, ax) * front
+    # At arm's length a pore is as wide as a pixel and its slope is lost. What is left of it there is that it is a little darker, and so are the lines.
+    dark = np.zeros(len(p), np.float32); dark[face] = pore * (0.05 + 0.13 * oily) + (0.5 - net) * 0.035; lines = np.clip(sum(k * line(y_ - yy - wob - 0.05 * ax * ax / 0.05, 0.0008) for yy, k in ((1.693, 0.7), (1.7025, 1.0), (1.7115, 0.6))) * smooth(0.055, 0.03, ax) * front * (0.6 + 0.4 * np.clip(mid, -1, 1)) + 0.8 * crow * smooth(0.002, 0.005, er) * smooth(0.017, 0.007, er) * front, 0, 1)
+    c = mul(c, np.clip(dark, -0.03, 0.2) * (1 - lips), (0.55, 0.38, 0.32)); c = mul(c, lines * 0.30, (0.72, 0.60, 0.56))
     h += lips * (30e-6 * np.sin(p[:, 0] / 0.00052 + 1.4 * noise(p, 0.004)) * (0.6 + 0.4 * mid) + 38e-6 * noise(p * [1, 0.3, 1], 0.0011)) - np.where(lips > 0.05, h * 0.75, 0)
     # On hands and feet the photo's fine dark lines are the creases.
     body_detail = np.clip(lum[on], -0.12, 0.12) * np.where(face, 0, 1); h += body_detail * np.where(hand | (y_ < 0.15), 2.6e-3, 6e-4)
@@ -140,7 +182,7 @@ def make(out):
     dpx = lambda axis: np.linalg.norm(np.roll(P, -1, axis) - np.roll(P, 1, axis), axis=-1) / 2; du, dv = np.maximum(dpx(1), 2e-5), np.maximum(dpx(0), 2e-5); gx, gy = (np.roll(H, -1, 1) - np.roll(H, 1, 1)) / 2 / du, (np.roll(H, -1, 0) - np.roll(H, 1, 0)) / 2 / dv; edge = on & np.roll(on, 1, 0) & np.roll(on, -1, 0) & np.roll(on, 1, 1) & np.roll(on, -1, 1) & (du < 0.004) & (dv < 0.004); gx, gy = np.where(edge, gx, 0), np.where(edge, gy, 0); k = 1 / np.sqrt(gx * gx + gy * gy + 1); nx, ny = -gx * k, -gy * k
 
     # ---- gloss: oil on forehead, nose and lids, wet lips, dry cheeks where a beard grows
-    rough = np.full(len(p), 0.60, np.float32); rough -= 0.12 * np.clip(nose + 0.7 * forehead + 0.5 * wing + 0.35 * chin, 0, 1) + 0.12 * lid + 0.05 * cheek; rough += 0.035 * mid + 0.03 * quick; rough = rough * (1 - lips) + (0.37 + 0.05 * quick) * lips; rough = np.where(face, rough, 0.66 + 0.03 * mid)
+    rough = np.full(len(p), 0.64, np.float32); rough -= 0.17 * np.clip(nose + 0.75 * forehead + 0.5 * wing + 0.35 * chin, 0, 1) + 0.12 * lid; deep = np.zeros(len(p), np.float32); deep[face] = pore * (0.35 + 0.65 * oily); rough += 0.010 * vein + 0.010 * fleck + 0.008 * grain + 0.07 * deep + 0.05 * smooth(0.045, 0.062, ax) * (1 - ear); rough -= 0.05 * margin; rough = rough * (1 - lips) + (0.42 - 0.06 * smooth(0.0, -0.006, ly) + 0.02 * quick) * lips; rough = np.where(face, rough, 0.66 + 0.03 * mid)
     thin = np.where(ax > 0.060, np.clip(0.95 * ear, 0, 1), np.clip(1.0 * below + 0.8 * hollow + 0.55 * lid, 0, 1)) # ears let light through, the rest of the mask is where a bad night shows
     b1, _ = cells(p, 0.00115); beard = smooth(0.30, 0.13, b1) * np.clip(0.75 + 0.5 * quick, 0.2, 1) * head
     fill = lambda v, default: (lambda o: (o.__setitem__(on, v), o)[1])(np.zeros((SIZE, SIZE) + v.shape[1:], np.float32) + default)

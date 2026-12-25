@@ -80,8 +80,7 @@ export const THINGS: Thing[] = [
 const SOLID: [x: number, z: number, turn: number, half: Vec3][] = [
   [3586.6, -334.4, 2.2, [0.5, 0.26, 0.45]],
   [3597.2, -365.2, 0.7, [0.3, 0.5, 0.5]],
-  [3581, -343.8, 0.6, [0.5, 0.2, 0.85]],
-  [3582, -362.1, 0.8, [0.5, 0.17, 0.45]],
+  // Two low boxes, at 3581 -343.8 and 3582 -362.1, are not in this list: soldiers do not step over anything lower than 39 cm, and half of the first line stood at them for ever.
   [3592.2, -360.3, 0.6, [0.7, 0.18, 0.5]],
   // Measured on the models. None is higher than a step (0.39 m), so nobody is held up by it: he goes over it and not through it.
   [3592.75, -320.91, 0.5, [0.55, 0.13, 0.42]],
@@ -143,7 +142,8 @@ export function getaway(c: C) {
     car.held = 0;
   }
 }
-const HORSE: Vec3[] = [[3575.4, GROUND, -346], [3578.6, GROUND, -356.2], [3573.4, GROUND, -333.6], [3577.6, GROUND, -339]];
+/** Along the wall of building 4, none of them closer than nine metres to a fire: no horse stands beside one. */
+const HORSE: Vec3[] = [[3578.6, GROUND, -356.2], [3574.5, GROUND, -352.5], [3562, GROUND, -338], [3568.5, GROUND, -346.5]];
 /** The loose horse goes to the next of its places when somebody comes within eight metres, or when something blows up. */
 export function shy(c: C) {
   const horse = c.vehicle('loose');
@@ -222,6 +222,45 @@ function idle(c: C) {
     }
   });
 }
+/** The two who run out of the dust, those who come behind them, and the rider who has seen somebody do not wait in the loose line with the others. For these seconds they keep on until they have struck, and after that the line sends its men as ever. */
+export function charging(c: C) {
+  if (c.tick % 10) return;
+  const { army } = host(c).s;
+  for (const [group, key, seconds] of [['line/charge', 'line/runs', 14], ['line/left', 'line/comes', 13], ['searcher', 'lot/found', 9]] as const) {
+    const code = army.groups.indexOf(group), t = since(c, key);
+    if (code < 0 || t < 0 || t > seconds) continue;
+    for (let i = 0; i < army.view.count; i++) if (army.group[i] === code && army.hp[i] > 0 && !army.view.pose[i]) army.rage[i] = Math.max(army.rage[i], 30);
+  }
+}
+/** What lies about is low, and a soldier neither steps nor climbs over anything between a hand and 39 cm: he runs against it for ever. Whoever of the first line has got no further for a second and a half goes three metres to the side, where it is free, and comes on from there. */
+export function unstick(c: C) {
+  if (c.tick % 10) return;
+  const g = host(c), { army } = g.s, v = army.view, { counters } = c;
+  for (const group of ['line/charge', 'line/left', 'line/right']) {
+    const code = army.groups.indexOf(group);
+    if (code < 0) continue;
+    for (let i = 0; i < v.count; i++) {
+      if (army.group[i] !== code || !(army.hp[i] > 0) || v.pose[i] || army.panic[i] || army.orders[i] || army.wind[i] || army.climb[i]) continue;
+      const x = v.x[i], y = v.y[i], z = v.z[i], key = 'held/' + v.id[i], here = Math.round(x) * 10000 + Math.round(z);
+      let to: Vec3 | null = null, d = Infinity;
+      for (const p of c.players) if (p.health > 0 && Math.hypot(p.position[0] - x, p.position[2] - z) < d) { d = Math.hypot(p.position[0] - x, p.position[2] - z); to = p.position; }
+      // Near enough to him they stand on purpose and wait for their turn.
+      if (!to || d < (group === 'line/charge' ? 3 : 16) || counters[key] !== here) { counters[key] = here; counters[key + '/n'] = 0; continue; }
+      if ((counters[key + '/n'] = (counters[key + '/n'] ?? 0) + 1) < 5) continue;
+      const turn = counters[key + '/side'] = (counters[key + '/side'] ?? v.id[i]) + 1, ahead = Math.atan2(to[0] - x, to[2] - z);
+      counters[key + '/n'] = 0;
+      for (const a of turn % 2 ? [1.4, -1.4, 2.3, -2.3] : [-1.4, 1.4, -2.3, 2.3]) {
+        const free = [1, 2, 3].every((m) => { const X = x + Math.sin(ahead + a) * m, Z = z + Math.cos(ahead + a) * m, h = g.world.groundHeight(X, Z, y + 0.4); return Math.abs(h - y) < 0.5 && !g.world.blocked(X, h, Z, 0.3, 1.66); });
+        if (!free) continue;
+        army.turnX[i] = x + Math.sin(ahead + a) * 3;
+        army.turnZ[i] = z + Math.cos(ahead + a) * 3;
+        army.orders[i] = 2;
+        army.jam[i] = 0;
+        break;
+      }
+    }
+  }
+}
 /** What makes them move on, every tick of the errand, for as long as somebody stands about in the car park. Not more men: a reason. */
 export function press(c: C) {
   const { counters } = c,
@@ -230,6 +269,9 @@ export function press(c: C) {
     v = army.view,
     code = army.groups.indexOf('searcher');
   idle(c);
+  mark(c, 'line/comes');
+  charging(c);
+  unstick(c);
   if (counters['lot/search'] === undefined) {
     if (c.elapsed < 0.6 || !c.players.some(inTheOpen)) return;
     mark(c, 'lot/search');

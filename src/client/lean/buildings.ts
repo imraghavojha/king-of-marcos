@@ -62,7 +62,7 @@ export class LeanBuildings implements CityHost {
     }
   }
   light(building: string | number, share: number): void { this.town.light(typeof building === 'string' ? heroId(this.index, building) : building, share); }
-  rubble(specs: PanelSpec[], seed: number, push: Vec3, dusty = true): void { this.debris.spawn(specs, seed, push, null, dusty); }
+  rubble(specs: PanelSpec[], seed: number, push: Vec3, dusty = true): void { this.debris.spawn(specs, seed, push, null, dusty, true); }
 
   private ask(body: Ask): Promise<Reply | null> {
     if (!this.worker) {

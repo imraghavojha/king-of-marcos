@@ -39,7 +39,7 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | run/locked | Somebody has reached the shutter, hammers on it and finds it locked. |
 | lot/shot | A bolt hits the car somebody has been standing beside for four seconds. |
 | lot/pull | A neighbour runs past somebody who stands still, and pulls at their sleeve. |
-| lot/search | A rider with a torch begins to search the rows of cars, at a walk. Where he is: `searcher(t)` in dropped.ts. |
+| lot/search | A rider with a torch gallops in from the patrol car and rides down whoever he sees. If everybody hides he slows down after 3.5 s and searches the rows of cars. Where he is: `searcher(t)` in dropped.ts. |
 | lot/found | He has seen somebody. |
 | fire/outA | A car that people hide behind catches fire. It blows up 3.5 s later. |
 | fire/outB | The same, another car. |
@@ -1860,6 +1860,7 @@ What happens on a car is heard from inside it: close, dull, through the roof. Wh
 | crew/up | Three men get up from the kerb at once and run. Mail, boots, no word. |
 | crew/drives | Two doors slam, the gears scream, and a truck that is not theirs leaves with its tyres smoking. |
 | crew/shoves | Somebody has hold of the door of the truck that is just being stolen, and is pushed off it by the man on the bed. A hand on a jacket, a door |
+| crew/ducks | Bullets have hit the back of their cab. The one at the wheel shouts and pulls his head down. The sparks have their own sound. |
 | crew/aims | On their bed one winds and lays his crossbow on the tailgate. Three quarters of a second until the string. |
 | crew/stalls | Far ahead the engine of their truck coughs and dies. They shout at each other, and one gets out his whip. |
 | crew/brushes | Their truck brushes somebody aside who stood in its way. Sheet metal against a shoulder. |
@@ -1889,6 +1890,12 @@ What happens on a car is heard from inside it: close, dull, through the roof. Wh
 | guest/falls | He goes down, she is on her feet, with the cooler. |
 | guest/back | She sits down again and knocks twice on the cab. |
 | lift/horn | A car horn around the corner: somebody has left you one. |
+| garage/in | The truck comes in under the concrete, tyres on a smooth floor. |
+| garage/shouts | A man on the parapet beside the ramp shouts, about a second before he jumps onto the bed. |
+| garage/leap | The last ramp. The gears, then nothing but the engine. |
+| garage/lip | The edge of the top deck: the rail breaks, and it is quiet for a second. |
+| garage/lands | The truck hits the ground and slides. For a moment the rest of the world is lower. |
+| garage/over | It stands. The metal ticks, behind it the corner of the house comes down. |
 | wagon/breaks | You go through a wagon. Boards, hay, a wheel that rolls on by itself. |
 | wagon/<n>/gone | That wagon is firewood now. No sound of its own. |
 | wall/drum | From beyond the wagons a slow drum. They have seen you. |

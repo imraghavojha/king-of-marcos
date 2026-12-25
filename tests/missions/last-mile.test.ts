@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
-import { addVehicle, enter } from '../../src/sim/vehicles.ts';
-import { unit } from '../../src/sim/state.ts';
+import { addVehicle, enter, exit } from '../../src/sim/vehicles.ts';
+import { anim, unit } from '../../src/sim/state.ts';
 import { withinVehicle } from '../../src/shared/vehicle.ts';
-import { Button, type InputFrame, type SimEvent } from '../../src/shared/types.ts';
+import { Button, type InputFrame, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import mile from '../../content/missions/11-last-mile/index.ts';
 import { areas, HALVES, roads, structures, WAGONS, wagon, WALL } from '../../content/missions/11-last-mile/places.ts';
-import { nearest, steer, track } from '../../content/missions/11-last-mile/wheel.ts';
-import { takes } from '../../content/missions/11-last-mile/guest.ts';
+import { nearest, steer, THIEF, track } from '../../content/missions/11-last-mile/wheel.ts';
+import { lane, takes } from '../../content/missions/11-last-mile/guest.ts';
+import { NO_BOWS } from '../../content/missions/11-last-mile/ahead.ts';
+import { IN, OFF } from '../../content/missions/11-last-mile/into.ts';
 import { past } from '../../content/missions/11-last-mile/wall.ts';
 
 // The rules of the road on an empty plain: no houses, no hills, and nobody on the street who is not needed.
@@ -67,8 +69,8 @@ test('the engine starts, and it is not you who drives away', () => {
   assert.equal(truck.held, undefined);
 });
 
-function chase() {
-  const g = start('load');
+function chase(wood: typeof structures = []) {
+  const g = start('load', true, wood);
   run(g, 0.2);
   g.s.used.push('cooler', 'bonnet');
   run(g, 5);
@@ -82,14 +84,39 @@ function chase() {
   g.s.counters.stolen = g.s.time - 10 * 30;
   return { g, truck, car };
 }
-test('whoever steps out of a moving car beside theirs is at their wheel, and the thief is not', () => {
+test('whoever steps out of a moving car beside theirs rides along with them, and the thief keeps the wheel', () => {
   const { g, truck } = chase();
   run(g, 0.1, () => ({ moveY: 1 }));
   let pressed = false;
   const events = run(g, 0.4, () => { const buttons = pressed ? 0 : Button.use; pressed = true; return { moveY: 1, buttons }; });
   assert.ok(heard(events, 'leap'));
   assert.equal(g.s.players[0].vehicle, truck.id);
-  assert.equal(aboard(g, truck), 2);
+  // On it, not at its wheel: that comes after the garage. All three of them are still there.
+  assert.deepEqual(truck.occupants, [THIEF, 0]);
+  assert.equal(aboard(g, truck), 3);
+  run(g, 3);
+  assert.equal(g.s.players[0].vehicle, truck.id);
+  assert.ok(truck.occupants[0] === THIEF && truck.speed > 4, 'he drives on, with you on it');
+  assert.equal(g.mission.acts![g.s.step].id, 'chase');
+});
+test('whoever rides along with the thief is hurt by the men on the bed, and not beaten down', () => {
+  const { g, truck } = chase();
+  run(g, 0.1, () => ({ moveY: 1 }));
+  let pressed = false;
+  run(g, 0.4, () => { const buttons = pressed ? 0 : Button.use; pressed = true; return { moveY: 1, buttons }; });
+  const p = g.s.players[0];
+  assert.deepEqual(truck.occupants, [THIEF, 0]);
+  p.health = 60;
+  let least = 60, blows = 0;
+  for (let i = 0; i < 60 * 30; i++) {
+    const was = p.health;
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 });
+    g.tick();
+    if (p.health < was) blows++;
+    least = Math.min(least, p.health);
+    assert.notEqual(p.stance, 'downed');
+  }
+  assert.ok(blows > 0 && least >= 38, `${blows} blows, least ${least}`);
 });
 test('they have four barrels, and one flies to where you were', () => {
   for (const dodge of [false, true]) {
@@ -128,6 +155,8 @@ function pursued(aim: 'bed' | 'guest', wag: number, seconds: number) {
   run(g, 6, driver('river', 14));
   g.s.counters['her/safe'] = 0;
   g.s.counters['pack/n'] = aim === 'bed' ? 0 : 1;
+  // Alone they are after her until she has been taken once, and only then after the bed.
+  g.s.counters['her/took'] = aim === 'bed' ? 1 : 0;
   g.s.counters['pack/next'] = 0;
   const events: SimEvent[] = [];
   let landed = false;
@@ -327,7 +356,8 @@ test('nobody takes the truck back in the second in which it is stolen', () => {
   run(g, 3);
   sit(g, truck);
   run(g, 0.3);
-  assert.equal(g.mission.acts![g.s.step].id, 'run', 'later it counts');
+  assert.equal(p.vehicle, truck.id, 'later it counts');
+  assert.ok(truck.occupants[0] === THIEF && g.mission.acts![g.s.step].id === 'chase', 'as a passenger, as far as the garage');
 });
 test('she never gets out into a wreck', () => {
   const { g, truck } = owned();
@@ -431,6 +461,10 @@ test('whoever steps onto the bed leaves his horse behind, and whoever takes her 
   assert.ok(men.length > 0);
   for (const i of men) assert.ok(v.unit[i] !== unit.cavalry && !(v.flags[i] & 8));
   g.s.counters['her/safe'] = 0;
+  // Alone she is taken once on the way home, and after that nobody can.
+  g.s.counters['her/took'] = 1;
+  assert.ok(!takes(g.runtime as never)(men[0], truck));
+  g.s.counters['her/took'] = 0;
   assert.ok(takes(g.runtime as never)(men[0], truck));
   assert.ok(v.unit[men[0]] === unit.cavalry && v.flags[men[0]] & 8);
 });
@@ -484,4 +518,130 @@ test('it is over when she is home and one of you is with her', () => {
   p.position = [x + 5, 0, z];
   run(g, 0.3);
   assert.equal(g.mission.acts![g.s.step].id, 'porch');
+});
+
+/** Somebody is on their truck at that point of the thieves' way, long after the theft. */
+function riding(at: number, wood: typeof structures) {
+  const { g, truck, car } = chase(wood), t = track(IN);
+  exit(g, g.s.players[0]);
+  car.position = [0, 0, 0];
+  [truck.position, truck.yaw, truck.speed] = [[t.x[at], 0, t.z[at]], Math.atan2(t.x[at] - t.x[at + 1], t.z[at] - t.z[at + 1]), 14];
+  g.s.counters['truck/at'] = at;
+  sit(g, truck);
+  return { g, truck, t };
+}
+test('with somebody on the bed the thief passes all four wagons on the free side, whenever he comes, and stops at the garage', () => {
+  // The town lies lower than this plain, and its wagons with it.
+  const wood = structures.map((b) => ({ ...b, min: [b.min[0], -1, b.min[2]] as Vec3, max: [b.max[0], 4, b.max[2]] as Vec3, panels: b.panels.map((p) => ({ ...p, center: [p.center[0], 1.05, p.center[2]] as Vec3 })) }));
+  // He sways from side to side, so it matters when he gets there.
+  for (const from of [240, 246, 252, 258]) {
+    const { g, truck } = riding(from, wood), id = () => g.mission.acts![g.s.step].id;
+    let slowest = 99, where = 0, seconds = 0;
+    for (; seconds < 110 && id() === 'chase'; seconds += 0.1) {
+      run(g, 0.1);
+      const at = g.s.counters['truck/at'];
+      if (seconds > 2 && at < track(IN).x.length - 40 && truck.speed < slowest) [slowest, where] = [truck.speed, at];
+    }
+    assert.equal(id(), 'garage');
+    assert.ok(seconds < 85, `from ${from} he needs ${seconds.toFixed(0)} s`);
+    assert.ok(slowest > 6, `from ${from} he only does ${slowest.toFixed(1)} at ${where}`);
+  }
+});
+test('a truck that hangs with you on it does not hang for ever', () => {
+  const at = OFF + 30, t = track(IN), yaw = Math.atan2(t.x[at] - t.x[at + 1], t.z[at] - t.z[at + 1]);
+  const post: typeof structures = [{ ...structures[0], id: WALL + 90, min: [t.x[at] - 3, -1, t.z[at] - 3], max: [t.x[at] + 3, 3, t.z[at] + 3], panels: [{ ...structures[0].panels[0], center: [t.x[at], 1, t.z[at]], half: [1.5, 1, 0.1], yaw }] }];
+  const { g, truck } = riding(OFF, post);
+  let hung = 0;
+  for (let k = 0; k < 120 && g.s.counters['truck/at'] < at + 20; k++) { run(g, 0.1); hung = Math.max(hung, g.s.counters['truck/hangs'] ?? 0); }
+  assert.ok(hung > 30, 'the post has stopped him');
+  assert.ok(g.s.counters['truck/at'] >= at + 20 && truck.health > 0, 'and he is past it');
+});
+
+test('whoever shoots at the thief at the wheel sees that it is no use: sparks, he ducks, and the bed answers', () => {
+  const { g, truck, car } = chase(), v = g.s.army.view, p = g.s.players[0], events: SimEvent[] = [];
+  const on = (slot: number) => { for (let i = 0; i < v.count; i++) if (g.s.army.hp[i] > 0 && g.s.counters['on/' + v.id[i]] === truck.id + 1 && g.s.counters[`on/${v.id[i]}/s`] === slot) return i; return -1; };
+  // The men on the bed need four seconds until they have a hand free.
+  run(g, 3);
+  // Out of the car far away from them: whoever steps out beside a moving truck lands on it.
+  car.position = [0, 0, 0];
+  car.speed = 0;
+  exit(g, p);
+  run(g, 0.1);
+  assert.equal(p.vehicle, null);
+  const wheel = on(0), id = v.id[wheel];
+  assert.ok(wheel >= 0 && on(1) >= 0, 'one drives and one stands on the bed');
+  let low = 0, first = -1, aims = -1;
+  for (let t = 0; t < 150; t++) {
+    // From the front, past the hood: nobody stands between them there.
+    const s = Math.sin(truck.yaw), k = Math.cos(truck.yaw), at: Vec3 = [truck.position[0] - s * 15 - k * 6, 0, truck.position[2] - k * 15 + s * 6];
+    p.position = at;
+    const dx = v.x[on(0)] - at[0], dz = v.z[on(0)] - at[2], up = v.y[on(0)] + 1.2 - (at[1] + 1.55);
+    const now = run(g, 1 / 30, () => ({ yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(up, Math.hypot(dx, dz)), buttons: t < 60 && t % 6 < 3 ? Button.fire : 0 }));
+    events.push(...now);
+    if (first < 0 && heard(now, 'crew/ducks')) first = t;
+    if (first >= 0 && aims < 0 && heard(now, 'crew/aims')) aims = t;
+    if (v.anim[on(0)] === anim.cower) low++;
+  }
+  assert.ok(first >= 0, 'he has been hit');
+  assert.ok(events.some((e) => e.type === 'impact' && e.surface === 'metal') && !events.some((e) => e.type === 'soldierHit' && e.soldier === id), 'sparks and no blood');
+  assert.ok(low >= 40 && low < 140, `his head is down for ${low} ticks, and comes up again`);
+  assert.ok(aims >= 0 && aims - first <= 1, `and somebody on the bed aims at once, not ${aims - first} ticks later`);
+});
+
+test('on the way home the mark never leads through the house at a corner, however near she is', () => {
+  const g = start('run'), t = track(roads.home), p = g.s.players[0], n = nearest(t, -476, 724);
+  run(g, 0.2);
+  exit(g, p);
+  g.s.counters['garage/back'] = 1;
+  // He comes down Comanche, and she is round the corner on Hopkins: 34 m of street, 24 m through the house.
+  p.position = [t.x[n - 9], 0, t.z[n - 9]];
+  const off = (at: readonly number[]) => { const k = nearest(t, at[0], at[2]); return Math.hypot(t.x[k] - at[0], t.z[k] - at[2]); };
+  const mark = lane(g.runtime as never, [t.x[n + 8], 0, t.z[n + 8]]), half = [(mark[0] + p.position[0]) / 2, 0, (mark[2] + p.position[2]) / 2];
+  assert.ok(off(mark) < 3 && off(half) < 3, `the straight line there is ${off(half).toFixed(1)} m off the street`);
+  // On the straight part it goes to her, wherever she stands.
+  p.position = [t.x[n + 12], 0, t.z[n + 12]];
+  const she: Vec3 = [t.x[n + 32] + 2, 0, t.z[n + 32]];
+  assert.deepEqual(lane(g.runtime as never, she), she);
+});
+test('a rider stays behind you when the street gets another name', () => {
+  const { g, truck } = pursued('bed', 0, 1), v = g.s.army.view, c = g.s.counters;
+  const id = [...v.id.subarray(0, v.count)].find((q, i) => g.s.army.hp[i] > 0 && c['ride/' + q] !== undefined && c['ride/' + q + '/gap'] !== undefined)!;
+  assert.ok(id !== undefined && truck.health > 0);
+  const gap = c[`ride/${id}/gap`];
+  // The numbers of another street, on which he would be half a mile away.
+  c[`ride/${id}/n`] = 99;
+  c[`ride/${id}/at`] = 5;
+  run(g, 1 / 30);
+  assert.ok(Math.abs(c[`ride/${id}/gap`] - gap) < 3, `${gap} points behind, and now ${c[`ride/${id}/gap`]}`);
+});
+
+test('no crossbows beside the street where they would have the back of whoever works at the chain', () => {
+  const t = track(roads.home), end = nearest(t, areas.wall.center[0], areas.wall.center[2]), wall = areas.wall.center;
+  const bows = (from: number, n: number) => {
+    const { g, truck } = owned();
+    const a = g.s.army, v = a.view;
+    for (let i = 0; i < v.count; i++) a.hp[i] = 0;
+    truck.position = [t.x[from], g.world.groundHeight(t.x[from], t.z[from], 40), t.z[from]];
+    truck.yaw = Math.atan2(t.x[from] - t.x[from + 1], t.z[from] - t.z[from + 1]);
+    truck.speed = 12;
+    g.s.counters['garage/back'] = 1;
+    for (const key of Object.keys(g.s.counters)) if (key.startsWith('ahead/')) delete g.s.counters[key];
+    g.s.counters['ahead/n'] = n;
+    const old = new Set([...v.id.subarray(0, v.count)]);
+    for (let i = 0; i < 12; i++) { truck.speed = 12; g.tick(); }
+    return [...v.id.subarray(0, v.count)].map((id, i) => [id, i]).filter(([id, i]) => !old.has(id) && [unit.crossbowman, unit.pavise].includes(v.unit[i] as never)).map(([, i]) => Math.hypot(v.x[i] - wall[0], v.z[i] - wall[2]));
+  };
+  let far = 0;
+  for (let n = 1; n < 6; n++) {
+    for (const d of bows(end - 62 - 30, n)) assert.ok(d >= NO_BOWS, `one stands ${d.toFixed(0)} m from the wall`);
+    far += bows(end - 62 - 250, n).length;
+  }
+  assert.ok(far > 0, 'farther away they still stand there');
+});
+test('whoever comes out of the garage half beaten gets his breath back before the way home', () => {
+  const g = start('run', true), p = g.s.players[0];
+  p.health = 27;
+  g.tick();
+  g.tick();
+  assert.ok(p.health >= 75, String(p.health));
 });
