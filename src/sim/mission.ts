@@ -292,7 +292,7 @@ export type Play = { lost?: string } & (
 export interface BigStep {
   id: string;
   /** What the picture is about. The view leans towards it, and the test lab checks that everybody sees it. */
-  matters: { at: Place; /** The piece it is on. `at` is then in its metres. */ on?: string; /** Half its size, if it is not the whole piece. */ half?: Vec3; pull?: number; wider?: number; back?: number; /** The lens stands here and not behind him, see Gaze. */ stands?: Place };
+  matters: { at: Place; /** The piece it is on. `at` is then in its metres. */ on?: string; /** Half its size, if it is not the whole piece. */ half?: Vec3; pull?: number; wider?: number; back?: number; /** Metres the lens stands lower. */ low?: number; /** The lens stands here and not behind him, see Gaze. */ stands?: Place };
   /** Begins when all of these are true: seconds since the step before (4), somebody in this place, somebody facing what matters, your own condition. */
   after?: number;
   place?: Spot;

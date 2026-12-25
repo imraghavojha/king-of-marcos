@@ -298,7 +298,7 @@ export async function run(params: URLSearchParams) {
       if (playing && me) {
         const position = mirror ? mirror.show(dt, stepper.alpha, net, ctx.previous, ctx.snapshot, ctx.alpha) : predictor.show(dt, stepper.alpha);
         const course = level?.world.course, gaze = course?.state.gaze;
-        view.guide = gaze ? { at: gaze.on ? toWorld(course!.pose(course!.piece(gaze.on)), gaze.at) : gaze.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0, stands: gaze.stands } : null;
+        view.guide = gaze ? { at: gaze.on ? toWorld(course!.pose(course!.piece(gaze.on)), gaze.at) : gaze.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0, low: gaze.low ?? 0, stands: gaze.stands } : null;
         view.army = ctx.snapshot?.soldiers ?? null;
         view.others = ctx.snapshot;
         view.slope = course?.def.pieces?.length && me.vehicle === null && footing(course, position, (me.clock ?? course.now) - 1 + ctx.alpha, underfoot) ? underfoot.up : null;

@@ -30,7 +30,7 @@ export class Car {
   /** Seconds each window stays down, and how far down it is. */
   private readonly winding: number[]; private readonly wound: number[];
   private riders: readonly number[] | null = null; private readonly held: number[];
-  private readonly lastVelocity = new THREE.Vector3(); private yaw = 0; private yawRate = 0; private readonly push = new THREE.Vector3(); private fresh = true; private wiper = 0; private blink = 0; private gas = 0; private nextDent = 0;
+  private readonly lastVelocity = new THREE.Vector3(); private yaw = 0; private yawRate = 0; private readonly push = new THREE.Vector3(); private fresh = true; /** Metres a second up or down, for a landing. */ private falls = 0; private wiper = 0; private blink = 0; private gas = 0; private nextDent = 0;
   private readonly pool: Pool; private readonly finish: Finish; private readonly plate: number; private readonly parts: THREE.Matrix4[]; private readonly wheelSpin: number[];
 
   constructor(pool: Pool, model: Model, kind: VehicleId, id: number, nth: number) {
@@ -47,12 +47,20 @@ export class Car {
   part(name: string): number { return this.model.part.get(name) ?? -1; }
   /** Metres by which something heavy presses the back down at the moment: a man who has jumped on. The springs do the rest. */
   laden = 0;
+  /** So badly hurt it looks at least, whatever its health says: steps of hurt.ts. For a car a story has been hard on. */
+  worn = 0;
+  /** Its lamps burn although it is day: a cellar, a car park. */
+  lamps = false;
+  /** Parts that hang by one corner: where that is, and how far they have turned about it to the side. */
+  private readonly bent = new Map<number, { at: THREE.Vector3; roll: number }>();
+  /** A tailgate on one hinge: open by `angle`, and down on one side by `roll` about the point `at`, in the car's own metres. */
+  dangle(name: string, angle: number, roll: number, at: readonly number[]): void { const p = this.part(name); if (p < 0) return; this.wanted[p] = angle; const b = this.bent.get(p); if (b) b.roll = roll; else this.bent.set(p, { at: new THREE.Vector3(at[0], at[1], at[2]), roll }); }
   open(name: string, wide: boolean): void { this.hang(name, wide ? 1.12 : 0); }
   /** Leaves a part standing at an angle: a bonnet on its catch, a bumper on its last bracket. */
   hang(name: string, angle: number): void { const p = this.part(name); if (p >= 0) this.wanted[p] = angle; }
   has(name: string): boolean { const p = this.part(name); return p >= 0 && this.state[p * 4] < GONE; }
   /** As it left the yard. */
-  mend(): void { this.state.fill(0); this.wanted.fill(0); this.flat.fill(0); this.nextDent = 0; const o = (this.row * this.pool.width + 8) * 4; this.pool.data.fill(0, o, o + LIVE.dents * 4); }
+  mend(): void { this.state.fill(0); this.wanted.fill(0); this.bent.clear(); this.flat.fill(0); this.nextDent = 0; const o = (this.row * this.pool.width + 8) * 4; this.pool.data.fill(0, o, o + LIVE.dents * 4); }
   carries(player: number): boolean { return this.riders?.includes(player) ?? false; }
   /** Someone in this seat shoots or aims, so their window goes down for a while. */
   lower(player: number): void {
@@ -105,15 +113,24 @@ export class Car {
     }
     const along = this.push.dot(this.forward), across = -this.yawRate * this.speed;
     this.throttle = ease(this.throttle, clamp(along / 6, 0, 1), 5, dt); this.braking = along * Math.sign(this.speed) < -4 && Math.abs(this.speed) > 0.6 || (this.occupied && Math.abs(this.speed) < 0.4);
-    this.steer = ease(this.steer, from.steer + (to.steer - from.steer) * alpha, 16, dt); this.engine = this.occupied && !this.wrecked;
+    this.steer = ease(this.steer, from.steer + (to.steer - from.steer) * alpha, 16, dt); this.engine = (this.occupied || (to.held !== undefined && Math.abs(this.speed) > 1.5)) && !this.wrecked;
 
     // The simulation's deck is 9 cm higher above the water than the model's.
     this.board(to.occupants, dt);
     const [hz, damping, lean, dip] = RIDE[this.kind]!, hub: Wheel[] = this.wheels, base = position.y + (this.kind === 'glassBoat' ? 0.09 : 0);
     if (to.held !== undefined) {
-      // It hangs or falls as part of something larger, which knows its whole attitude. No spring has a say in that.
-      for (const s of [this.heave, this.pitch, this.roll, this.dive, this.lateral]) s.at = s.speed = 0;
-      this.grounded = false;
+      // It hangs, falls or drives as part of something larger, which knows its whole attitude. The springs only answer to that: it squats,
+      // leans out of a corner, and where it comes down hard it goes down to the stops.
+      let air = 0; this.pitch.at = this.pitch.speed = this.roll.at = this.roll.speed = 0;
+      for (let i = 0; i < hub.length; i++) {
+        const c = hub[i].center; v.set(c[0], 0, c[2]).applyQuaternion(this.spin).add(position);
+        const under = around.height(v.x, v.z, v.y + 0.4) - base; this.drop[i] = under; if (under < v.y - base - 0.3) air++;
+      }
+      const flies = air > hub.length - 2, sinks = this.falls; this.grounded = !flies; this.falls = velocity.y;
+      if (jumped) for (const s of [this.heave, this.dive, this.lateral]) s.at = s.speed = 0;
+      if (!flies && sinks < -5 && velocity.y > sinks * 0.5) { this.heave.speed = Math.max(-3.4, sinks * 0.24); this.dive.speed -= 0.7; }
+      this.heave.step(flies ? 0.07 : -this.laden, hz, damping, dt); this.heave.at = clamp(this.heave.at, -0.2, 0.12);
+      this.dive.step(flies ? 0 : clamp(along, -14, 12) * dip, hz, damping, dt); this.lateral.step(flies ? 0 : clamp(across, -12, 12) * lean, hz, damping, dt);
     } else if (this.kind === 'glassBoat') {
       const t = around.time, loose = 0.4 + Math.min(1, Math.abs(this.speed) / 5) * 0.6;
       this.heave.at = Math.sin(t * 1.05 + this.id) * 0.018 * loose; this.dive.step(clamp(along, -4, 4) * -dip * 3 - Math.abs(this.speed) * 0.0022, hz, damping, dt); this.lateral.step(clamp(across, -4, 4) * lean, hz, damping, dt);
@@ -139,7 +156,7 @@ export class Car {
     const pitch = clamp(this.pitch.at + this.dive.at, -0.8, 0.8), roll = clamp(this.roll.at + this.lateral.at, -0.9, 0.9);
     q.setFromAxisAngle(X, pitch); r.setFromAxisAngle(v.set(0, 0, 1), roll); q.multiply(r).premultiply(this.spin);
     this.body.compose(w.set(position.x, base + clamp(this.heave.at, -0.8, 0.8), position.z), q, ONE);
-    if (hub.length && this.grounded) this.bottom(hub, base);
+    if (hub.length && this.grounded && to.held === undefined) this.bottom(hub, base);
     this.fresh = false;
     this.move(dt, to, base, around, jumped);
   }
@@ -179,6 +196,8 @@ export class Car {
       if (Math.abs(angle) > 1e-5) {
         m.makeRotationAxis(axis, angle); n.makeTranslation(-p.pivot[0], -p.pivot[1], -p.pivot[2]); m.multiply(n).premultiply(n.makeTranslation(p.pivot[0], p.pivot[1], p.pivot[2])); out.multiply(m);
       }
+      const bent = this.bent.get(i);
+      if (bent) out.multiply(n.makeTranslation(bent.at.x, bent.at.y, bent.at.z)).multiply(m.makeRotationZ(bent.roll)).multiply(n.makeTranslation(-bent.at.x, -bent.at.y, -bent.at.z));
       if (i === 0 && shudder) out.multiply(m.makeRotationZ(shudder));
     }
     for (let i = 0; i < parts.length; i++) {
@@ -193,7 +212,7 @@ export class Car {
         if (this.wound[i] > 0) old[o + 24] += Math.max(1, Math.round((pane[1] - (pane[1] - pane[0] - 0.03) * this.wound[i]) / WOUND));
       }
     }
-    const lit = this.engine && around.night > 0.4 ? 1 : 0, [paint, second, metallic, fade, rust] = this.finish;
+    const lit = this.engine && (around.night > 0.4 || this.lamps) ? 1 : 0, [paint, second, metallic, fade, rust] = this.finish;
     this.blink = Math.abs(this.steer) > 0.7 && this.engine && Math.abs(this.speed) < 9 ? this.blink + dt : 0;
     const flash = this.blink > 0.35 && this.blink * 1.5 % 1 < 0.55 ? 1 : 0;
     this.burnt = this.wrecked ? Math.min(1, this.burnt + dt * 0.22) : 0;

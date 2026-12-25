@@ -5,12 +5,12 @@ import { GATE } from '../../../../content/missions/11-last-mile/wagons.ts';
 import { DOOR as HOME, HALVES, OUT, TRUCK, WAGONS, wagon } from '../../../../content/missions/11-last-mile/places.ts';
 import { clamp, mix, type Frame, type Score } from '../score.ts';
 import { life } from './11-life.ts';
+import { bolted, over, slides, worn } from './11-truck.ts';
 import { atWheel, camp, pulled, wheel } from './11-wagons.ts';
 
 type Car = Frame['s']['vehicles'][number];
-const heading = ([x, y, z, w]: readonly number[]) => Math.atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y));
 /** Right, up and back from the middle of a car. */
-const on = (f: Frame, car: Car, x: number, y: number, z: number) => f.at(car.position, x, y, z, heading(car.rotation));
+const on = (car: Car, x: number, y: number, z: number) => bolted(car).at(x, y, z);
 const dead = ANIMS.indexOf('death');
 /** In front of her door, `out` metres towards the street and `side` to the right of whoever comes out. */
 const step = (out: number, side = 0, up = 0): Vec3 => [HOME.at[0] + HOME.out[0] * out - HOME.out[1] * side, HOME.at[1] - 1.05 + up, HOME.at[2] + HOME.out[1] * out + HOME.out[0] * side];
@@ -39,12 +39,25 @@ export const lastMile: Score = (f) => {
   // The bed of the truck: what was on it from the beginning, and what you put there.
   const guest = f.s.props?.find((p) => p.id === 'her'), out = !!guest?.active;
   if (truck) {
-    const yaw = heading(truck.rotation), back = (x: number, y: number, z: number) => on(f, truck, x, y, z);
+    const fixed = bolted(truck), { yaw, pitch, roll } = fixed, back = fixed.at, slip = slides(f, truck, yaw);
+    if (f.has('crew/drives') || over(f)) worn(f, truck, fixed);
     if (truck.health > 0) {
       const knock = f.age('trunk/knock'), beat = knock >= 0 && !out && knock % 1.4 < 0.5 ? Math.abs(Math.sin(knock * 21)) : 0, open = f.age('trunk/opens'), lid = open >= 0 ? clamp(open / 0.4) * (1 - clamp((open - 2.6) / 0.5)) : beat * 0.05;
-      f.put('hamper', 'wickerHamper', back(0, 0.74 + beat * 0.012, 1.1), { yaw });
-      f.put('lid', 'wickerLid', back(0, 1.35 + beat * 0.02, 0.79), { yaw, pitch: -lid * 1.9 });
-      for (let n = 1; n <= 4; n++) if (!f.has(`cask/${n}/gone`) && !(n === casks(f) + 1 && f.recent('crew/lifts', 0.8))) f.put('cask' + n, 'oakCask', back(n % 2 ? -0.62 : 0.62, 0.74, n > 2 ? 2.05 : 1.45), { yaw: yaw + n, size: 0.8 });
+      f.put('hamper', 'wickerHamper', back(slip * 0.3, 0.74 + beat * 0.012, 1.1), { yaw, pitch, roll });
+      f.put('lid', 'wickerLid', back(slip * 0.3, 1.35 + beat * 0.02, 0.79), { yaw, pitch: pitch - lid * 1.9, roll });
+      for (let n = 1; n <= 4; n++) if (!f.has(`cask/${n}/gone`) && !(n === casks(f) + 1 && f.recent('crew/lifts', 0.8))) {
+        // Two and two, one on top of the other, behind the hamper: the top ones go first. The last of them goes through the back window when the truck comes down.
+        if (n === 4 && over(f)) { f.put('cask4', 'oakCask', back(0.3, 1.27, 0.62), { yaw: yaw + 0.4, pitch: pitch - 1.25, roll: roll + 0.2, size: 0.8 }); continue; }
+        const top = n < 3, side = n % 2 ? -0.63 : 0.63, gone = f.age('truck/spills');
+        if (top && (over(f) || gone >= 0)) {
+          // Outward, down, and in pieces.
+          const t = gone - n * 0.12;
+          if (gone >= 0 && t > 0 && t < 0.75) f.put('cask' + n, 'oakCask', back(side * (1 + 3.4 * t), 1.32 + 1.6 * t - 4.9 * t * t, 1.62 + 5 * t), { yaw: yaw + t * 4, pitch: t * 7, roll: side * t * 9, size: 0.8 });
+          else if (gone >= 0 && t >= 0.75 && t < 1.4) f.put('spilt' + n, 'dust', back(side * 3.6, 0.2, 5.4 + 9 * (t - 0.75)), { size: 1.4 });
+          continue;
+        }
+        f.put('cask' + n, 'oakCask', back(side + slip * (top ? 0.2 : 0.1), top ? 1.32 : 0.74, 1.62), { yaw: yaw + n * 0.3, pitch, roll: roll + (top ? slip * 0.25 : 0), size: 0.8 });
+      }
     }
     // Over his head, and then where you are, or were.
     const lift = f.age('crew/lifts'), n = casks(f);
@@ -59,7 +72,7 @@ export const lastMile: Score = (f) => {
 
   // Mrs. Ybarra and the cooler. She does not let go of it.
   if (!f.has('cooler/up')) f.put('cold', 'iceChest', 'cooler', { ground: true });
-  else if (!out && truck) f.put('cold', 'iceChest', on(f, truck, 0.56, 0.74, 0.75), { yaw: heading(truck.rotation) + 1.57 });
+  else if (!out && truck) f.put('cold', 'iceChest', bolted(truck).at(0.5 + slides(f, truck, bolted(truck).yaw), 0.74, 0.75), { yaw: bolted(truck).yaw + 1.57 });
   if (out && guest && !f.s.people?.some((p) => p.id === 'ybarra')) {
     let rider = -1, near = 2.2;
     for (let i = 0; i < soldiers.count; i++) {
@@ -75,9 +88,9 @@ export const lastMile: Score = (f) => {
       f.actor('ybarra/taken', 'shawl', f.at(at, 0.05, 0.95, -0.55, yaw), 'sit', yaw + 1.3, { roll: 0.14 * Math.sin(f.t * 9) });
       f.put('cold', 'iceChest', f.at(at, -0.32, 1.35, -0.62, yaw), { yaw, size: 0.8 });
     } else if (car) {
-      const yaw = heading(car.rotation), open = car.kind === 'pickup', up = 0.55 * (1 - clamp((f.age('trunk/opens') - 0.3) / 1.6)), seat = open ? on(f, car, 0, 0.95 - (f.recent('trunk/opens', 2) ? up : 0), 1.1) : on(f, car, 0.42, 0.32, 0.62);
+      const yaw = bolted(car).yaw, open = car.kind === 'pickup', up = 0.55 * (1 - clamp((f.age('trunk/opens') - 0.3) / 1.6)), seat = open ? on(car, 0, 0.95 - (f.recent('trunk/opens', 2) ? up : 0), 1.1) : on(car, 0.42, 0.32, 0.62);
       f.actor('ybarra', 'shawl', seat, 'sit', open ? yaw + Math.PI : yaw);
-      if (open) f.put('cold', 'iceChest', on(f, car, 0, 1.5, 1.48), { yaw, size: 0.8 });
+      if (open) f.put('cold', 'iceChest', on(car, 0, 1.5, 1.48), { yaw, size: 0.8 });
     }
   } else if (out && guest) f.put('cold', 'iceChest', f.at(guest.position, 0.35, 0, 0.1), { ground: true, size: 0.8 });
 
@@ -98,10 +111,10 @@ export const lastMile: Score = (f) => {
   });
 
   // Before the engine runs somebody has to look under the hood.
-  if (truck && f.has('cooler/up') && !f.has('engine/starts')) f.lamp('hood', on(f, truck, 0, 1.2, -2.2), true, 30);
+  if (truck && f.has('cooler/up') && !f.has('engine/starts')) f.lamp('hood', on(truck, 0, 1.2, -2.2), true, 30);
   if (f.recent('engine/starts', 5) && truck) for (let i = 0; i < 3; i++) {
     const u = (f.t * 0.8 + i / 3) % 1;
-    f.put('cough' + i, 'steam', on(f, truck, -0.5, 0.3 + 0.8 * u, 2.5 + u), { size: 0.3 + 0.6 * u });
+    f.put('cough' + i, 'steam', on(truck, -0.5, 0.3 + 0.8 * u, 2.5 + u), { size: 0.3 + 0.6 * u });
   }
 
   // A light over a door, switched on in daylight, and everybody who has been waiting.

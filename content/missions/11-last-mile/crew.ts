@@ -98,6 +98,17 @@ export function around(road: RoadId, at: number): number | undefined {
   }
   return list.find((w) => at > w.at - 25 && at < w.at + 4)?.lane;
 }
+/** Half a street is narrow for somebody who looks over his shoulder. At every wagon he leaves something of the truck, and always the same. */
+function knocks(c: C, car: Car) {
+  const at = c.counters['truck/at'];
+  around('river', 0);
+  passes.get('river')!.forEach((w, n) => {
+    if (w.at > OFF || at < w.at - 1 || at > w.at + 6 || car.speed < 6 || !mark(c, 'truck/knock' + n)) return;
+    car.speed *= 0.86;
+    c.act({ signal: `truck/knock/${n + 1}` });
+    c.act({ signal: 'truck/scrapes' });
+  });
+}
 /** How far ahead of the nearest of you along its road, roughly. */
 const lead = (c: C, car: Car) => Math.min(...c.players.filter((p) => p.health > 0).map((p) => Math.hypot(p.position[0] - car.position[0], p.position[2] - car.position[2])));
 /** Seconds with nobody after them until they stall it. By then they are round the corner, and whoever comes on foot sees it standing there. */
@@ -146,12 +157,13 @@ export function flight(c: C) {
   counters['truck/bored'] = after || on.length ? 0 : (counters['truck/bored'] ?? 0) + 1;
   const stalled = counters['truck/bored'] > CARELESS * 30;
   if (counters['truck/bored'] === CARELESS * 30 + 1) c.act({ signal: 'crew/stalls' });
-  const cruise = Math.min(99, stalled ? 0 : on.length ? 30 : far > 150 ? 5 : far > 80 ? 11 : far < 34 ? Math.max(pace, Math.min(25.5, near + 5 - 9 * calm)) : pace);
+  const cruise = Math.min(99, stalled ? 0 : on.length ? 25 : far > 150 ? 5 : far > 80 ? 11 : far < 34 ? Math.max(pace, Math.min(25.5, near + 5 - 9 * calm)) : pace);
   // With somebody on their bumper they take the corners on two wheels.
   if (far < 34 && calm < 0.5 && car.speed > 6 && car.speed < cruise) car.speed += 0.12;
   const lane = around('river', counters['truck/at']) ?? Math.sin(c.tick / 34) * (counters['truck/at'] > OFF ? 0.3 : far < 22 ? 1.9 : 0.8);
   const n = track(road).x.length;
   counters['truck/at'] = steer(car, road, counters['truck/at'], counters['truck/at'] > n - 14 ? Math.max(0, (n - 4 - counters['truck/at']) * 2) : cruise, lane, on.length ? 1.4 : 1.3 - 0.3 * calm);
+  knocks(c, car);
   // Whoever rides along cannot get him off a tree. After two seconds against something he is back in the middle of his way.
   counters['truck/hangs'] = on.length && t > LOCKED && counters['truck/at'] < n - 14 && Math.abs(car.speed) < 1 ? (counters['truck/hangs'] ?? 0) + 1 : 0;
   if (counters['truck/hangs'] > 60) {

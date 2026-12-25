@@ -155,6 +155,8 @@ export function riders(c: C, grab?: Grab) {
     v.yaw[i] = p.yaw + (s.way < 0 ? Math.PI : 0);
     v.anim[i] = anim.mountedCharge;
     v.phase[i] = (c.tick % 14) / 14;
+    // Up to here he comes, from here on he is somebody one shoots at. With the pose of a guard the lab's player looked at him until he stood on the bed.
+    if (want < 14) v.pose[i] = 0;
     const reaches = counters[k + '/aim'] === 1 && !!grab?.can(car);
     const level = Math.abs(want) < 2.2 && Math.abs(car.speed) > 3;
     if (phase === ride.comes && level) {

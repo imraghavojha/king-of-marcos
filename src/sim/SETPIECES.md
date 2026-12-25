@@ -23,7 +23,7 @@ A complete example to copy from: [the leaning tower](../../content/missions/yard
 
 | Step | |
 |---|---|
-| `matters` | What the picture is about: a point in the world, or with `on` in the metres of a piece. Give `half` if it is less than the whole piece. The view leans towards it (`pull`, `wider`, `back`), and the lab checks that every player sees it large and clear |
+| `matters` | What the picture is about: a point in the world, or with `on` in the metres of a piece. Give `half` if it is less than the whole piece. The view leans towards it (`pull`, `wider`, `back`, and `low`: metres the lens stands lower), and the lab checks that every player sees it large and clear |
 | `after`, `place`, `faces`, `when` | All must be true: seconds since the last step (4), somebody there, somebody facing it, your condition. A `place` may ride along: `{ on: 'truck', at }`, within 3 m of that point and not on the ground beside it. `atMost` seconds and it comes anyway |
 | `actions` | Start pieces, open edges, send water, drop a gate |
 | `stand` | One place per player, also on a piece: `{ on: 'tower', at }`. It makes the step a checkpoint. Whoever dies starts this step again there, on his feet. Leave it out where no safe place exists, and the last checkpoint counts |
@@ -106,7 +106,7 @@ With `on`, an edge or line is given in the metres of that piece and moves with i
 | `{ piece: 'door', do: 'open' }`, `'shut'` | A piece with a `hinge` stands wide open, or is shut |
 | `{ course: 'lip', open: false }` | An edge or line can no longer be used. `shut: true` in the definition starts it that way |
 | `{ sweep: 'wave', near?, radius? }` | Carries off everybody on foot, or those within `radius` (8 m) of `near` |
-| `{ gaze: { on?, at, pull?, wider?, back? } }` | The view of everybody leans gently towards a place, or a point of the piece `on`, while he neither aims nor moves the mouse. `pull` 0 to 1 (0.5), `wider` in degrees, `back` in metres. `{ gaze: null }` ends it. Off for players who asked their system for less motion |
+| `{ gaze: { on?, at, pull?, wider?, back?, low? } }` | The view of everybody leans gently towards a place, or a point of the piece `on`, while he neither aims nor moves the mouse. `pull` 0 to 1 (0.5), `wider` in degrees, `back` in metres. `{ gaze: null }` ends it. Off for players who asked their system for less motion |
 | `{ person: 'lee', hang: 'lip' }` | Somebody of the story hangs from the middle of the edge until a player holds use beside it. After 30 s he climbs up alone |
 
 `c.piece('floor')` in a beat is the number of seconds since it began to move, 0 before.

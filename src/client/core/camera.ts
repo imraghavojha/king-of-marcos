@@ -139,7 +139,7 @@ export class ChaseCamera {
   private time = 0;
 
   /** What the moment is about, in the world. The view leans towards it while the player neither aims nor looks around. */
-  guide: { at: Vec3; pull: number; wider: number; back: number; /** The lens leaves his shoulder and stands here, for a scene that is behind him while he has only one way to run. */ stands?: Vec3 } | null = null;
+  guide: { at: Vec3; pull: number; wider: number; back: number; /** Metres the lens stands lower. */ low?: number; /** The lens leaves his shoulder and stands here, for a scene that is behind him while he has only one way to run. */ stands?: Vec3 } | null = null;
   /** 0 to 1: how far it has left his shoulder for that, and the place. */
   private apart = 0; private spot: Vec3 = [0, 0, 0];
   /** No key is pressed: from now on they mean what the view shows. Not while the lens stands apart, or the next step would lead back into what he runs from. */
@@ -159,6 +159,7 @@ export class ChaseCamera {
   private lean = 0;
   private wider = 0;
   private further = 0;
+  private sunk = 0;
 
   /** How fast the view is rising for a scene, radians a second, and how high something overhead lets it look. */
   private rising = 0;
@@ -176,6 +177,7 @@ export class ChaseCamera {
     if (pace < 0.4 || player.vehicle !== null) { if (this.apart < 0.3 || player.vehicle !== null) this.bent = 0; } else if (player.aiming || this.sinceShot < 0.5) this.bent = ease(this.bent, 0, 8, dt);
     this.wider = ease(this.wider, g && !player.aiming ? g.wider : 0, 1.6, dt);
     this.further = ease(this.further, g && !player.aiming ? g.back : 0, 1.6, dt);
+    this.sunk = ease(this.sunk, g && !player.aiming ? (g.low ?? 0) : 0, 1.6, dt);
     // The mouse always wins. Half a second after it rests the pull comes back, softly.
     const want = g && !player.aiming && this.sinceShot > 0.5 && this.idle > 0.45 ? g.pull : 0;
     this.lean = ease(this.lean, want, want > this.lean ? 2 + 4 * this.missed : 14, dt);
@@ -197,7 +199,7 @@ export class ChaseCamera {
     const down = stands ? -1.15 : mix(-UNDER, -1.15, clamp(flat - 1.5)), up = Math.max(down, Math.min(this.roof, high)) - this.pitch;
     // A few degrees off is close enough. Beyond that never faster than a person turns the head.
     // Far out of sight it is a hand on the shoulder: a second, whatever the pull.
-    const lost = Math.max(0, Math.min(1, (Math.max(Math.abs(side), Math.abs(up) * 1.4) - 0.6) / 0.8)); this.missed = lost; const lean = this.lean / g.pull * (g.pull + (1 - g.pull) * lost);
+    const lost = Math.max(0, Math.min(1, (Math.max(Math.abs(side), Math.abs(up) * 1.4) - 0.6) / 0.8)); this.missed = lost; const lean = this.lean / Math.max(0.05, g.pull) * (g.pull + (1 - g.pull) * lost);
     const step = (v: number, slack: number, most: number) => Math.sign(v) * Math.min(Math.max(0, Math.abs(v) - slack) * 2.4, most * (1 + lost)) * lean * dt;
     // Almost straight above or below there is no side to turn to: he runs beneath it, and the view would swing right round.
     const beneath = clamp((1.15 - Math.abs(sheer)) / 0.25) * clamp((flat - 0.8) / 0.8); let to = side;
@@ -255,7 +257,7 @@ export class ChaseCamera {
     this.pace = ease(this.pace, !driving && speed > 5 ? 1 : 0, 4, dt);
     // Somebody who crouches keeps their head lower than the eyes the simulation gives them. The lens goes down with it, or only the cap is in the picture.
     const low = !driving && player.stance === 'crouch' && !player.under;
-    this.height = ease(this.height, driving ? seat[1] : low ? 1 : eyeHeight(player) + 0.08, 12, dt);
+    this.height = ease(this.height, driving ? seat[1] + 0.2 * this.further : low ? 1 : eyeHeight(player) + 0.08, 12, dt);
     this.low = ease(this.low, low ? 1 : 0, 10, dt);
     // Stairs and kerbs glide instead of stepping. Falls and jumps are followed directly.
     if (this.floor === null || Math.abs(shown[1] - this.floor) > 1.2 || player.stance === 'air') this.floor = shown[1];
@@ -279,7 +281,7 @@ export class ChaseCamera {
     const z = this.zoom, look = direction(yaw, pitch), right: Vec3 = [Math.cos(yaw), 0, -Math.sin(yaw)];
     // He sets off first and the lens after him; when he stops it comes up and settles. Aiming, it is on him to the millimetre.
     const lag = driving || calm.matches ? 0 : 0.05; for (const i of [0, 1]) this.trail[i] = ease(this.trail[i], player.velocity[i * 2] * lag, 5.5, dt);
-    const hangs = (1 - z) * (1 - this.tight), pivot: Vec3 = [shown[0] - this.trail[0] * hangs, this.floor + this.height, shown[2] - this.trail[1] * hangs];
+    const hangs = (1 - z) * (1 - this.tight), pivot: Vec3 = [shown[0] - this.trail[0] * hangs, this.floor + this.height - this.sunk, shown[2] - this.trail[1] * hangs];
     const usual = driving ? 0 : 0.5 + 0.12 * z, wantSide = driving ? 0 : Math.min(mix(usual, 0.14, this.tight), usual * this.sees) * this.side, sign = Math.sign(wantSide) || 1, beside = this.beside(world, pivot, right, sign, Math.abs(wantSide), driving);
     const side = sign * beside;
     this.crush = ease(this.crush, driving ? 0 : this.pressed(pivot, look), 2.2, dt);
@@ -291,7 +293,7 @@ export class ChaseCamera {
     let rise = others + 0.2 * narrow * (1 - this.tight) * (1 - 0.7 * z);
     // Outdoors a standing man fills six tenths of the picture's height, a running one half of it, as in The Last of Us and GTA V.
     // From further away nobody sees the weight on his feet.
-    const far = mix(ROOM, 3.08, this.open * this.open * (3 - 2 * this.open)), want = driving ? seat[0] : far + (1.15 + 0.4 * this.low - far) * z + (0.32 * this.pace * this.open + this.further * (0.3 + 0.7 * this.open) + 0.9 * this.under + 0.5 * this.crush) * (1 - z);
+    const far = mix(ROOM, 3.08, this.open * this.open * (3 - 2 * this.open)), want = driving ? Math.max(seat[0] * 0.6, seat[0] + this.further) : far + (1.15 + 0.4 * this.low - far) * z + (0.32 * this.pace * this.open + this.further * (0.3 + 0.7 * this.open) + 0.9 * this.under + 0.5 * this.crush) * (1 - z);
     // Looking up for a scene: his head goes into the lower third of the picture.
     const lifts = this.guide && !calm.matches && !driving ? clamp((this.pitch - 0.04) / 0.3) : 0;
     this.under = ease(this.under, lifts * (1 - z), 3, dt);

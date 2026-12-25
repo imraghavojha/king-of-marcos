@@ -4,6 +4,7 @@ import { toWorld } from '../../../src/shared/course.ts';
 import { wound } from '../../../src/sim/combat.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
+import { handling } from '../../../src/shared/vehicle.ts';
 import { host, mark } from '../06-home-court/host.ts';
 import { aboard, forget, own, thrown, type Car } from './bed.ts';
 import { at, garage, moment, RIDE, ridden } from './garage.ts';
@@ -81,13 +82,18 @@ export function into(c: C) {
   }
   moment(c);
 }
-/** It stands where it stopped, and from now on it is a car like any other. */
+/** It stands where it stopped, and from now on it is a car like any other. The same one: everything that has happened to it is still to be seen on it. */
 export function back(c: C) {
   const g = host(c), k = g.world.course!;
   if (!k.state.starts[pieceOf(c, 'truck')] || !mark(c, 'garage/back')) return;
-  const { p, r } = k.pose(pieceOf(c, 'truck'), c.tick);
+  const { p, r } = k.pose(pieceOf(c, 'truck'), c.tick), car = g.s.vehicles.find((o) => o.tag === CAR);
   c.act({ piece: 'truck', do: 'remove' });
   c.act({ piece: 'bed', do: 'remove' });
-  c.act({ vehicle: 'pickup', tag: 'truck', at: [...p] as Vec3, yaw: Math.atan2(r[6], r[8]) });
+  if (!car) return;
+  delete car.held;
+  [car.tag, car.position, car.velocity, car.yaw, car.speed, car.steer, car.health, car.occupants] = ['truck', [...p] as Vec3, [0, 0, 0], Math.atan2(r[6], r[8]), 0, 0, handling.pickup.hp, []];
+  car.rotation = [0, Math.sin(car.yaw / 2), 0, Math.cos(car.yaw / 2)];
+  // Whoever begins in the car park has skipped the theft, and with it the key.
+  c.act({ throttle: 'truck', enabled: true });
 }
 export { garage };

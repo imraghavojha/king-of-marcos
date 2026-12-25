@@ -30,13 +30,15 @@ export function ahead(c: C) {
   if (c.tick % 10) return;
   for (const car of driven(c)) {
     const s = street(c, car);
-    if (s.off > 14 || car.speed < 5 || car.occupants[0] === THIEF) continue;
-    const at = s.at + s.way * FAR, key = `ahead/${s.n}/${Math.floor(at / EVERY)}`;
+    // The thief knows them. They step out of his way, and what they have in their hands is for whoever stands on his bed.
+    const thief = car.occupants[0] === THIEF;
+    if (s.off > 14 || car.speed < 5) continue;
+    const at = s.at + s.way * FAR, key = `ahead/${s.n}/${Math.floor(at / (thief ? EVERY * 2 : EVERY))}`;
     if (counters[key] !== undefined) continue;
     counters[key] = c.tick;
     const n = (counters['ahead/n'] = (counters['ahead/n'] ?? -1) + 1);
     // The first two are easy, and it never sends the same twice in a row.
-    const next = KINDS[n < 2 ? n * 3 : (n * 3 + ((s.n + Math.floor(at / EVERY)) % 2)) % KINDS.length], flip = (n + s.n) % 2 ? -1 : 1;
+    const next = thief ? KINDS[n % 2 ? 3 : 2] : KINDS[n < 2 ? n * 3 : (n * 3 + ((s.n + Math.floor(at / EVERY)) % 2)) % KINDS.length], flip = (n + s.n) % 2 ? -1 : 1;
     const near = at < 1 || at > s.t.x.length - 2 ? undefined : spotOn(c, s.t, at, 0, climb(c, s.t, s.at, at, car.position[1]));
     if (!near) continue;
     const [x, , z] = areas.wall.center, kind = SHOOT.includes(next.id) && Math.hypot(near.at[0] - x, near.at[2] - z) < NO_BOWS ? KINDS[0] : next;

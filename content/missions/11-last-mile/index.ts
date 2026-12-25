@@ -13,6 +13,7 @@ import { GATE, behind, boarded, boarding, camp, campAreas, campPeople, campProps
 import { arrived, back, coming, garage, into } from './into.ts';
 import { big } from './garage.ts';
 import { lines } from './lines.ts';
+import { lens } from './lens.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
 
 // Somebody steals your truck. You steal it back, and it turns out that somebody else has been stolen as well. See PLAN.md.
@@ -21,7 +22,7 @@ const cue = (signal: string): Action => ({ signal });
 const gift = (reward: 'heal' | 'repair' | 'ammo', at: [number, number, number]): Action => ({ reward, at });
 /** Not an event: something that lives while its act runs. */
 const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { for (const part of parts) part(c); return false; }, actions: [] });
-const wheels = [mercy, aside, again, lift, leaps, touch, (c: C) => beds(c, takes(c)), (c: C) => riders(c, grab(c)), ahead, limit, wagons];
+const wheels = [mercy, aside, again, lift, leaps, touch, (c: C) => beds(c, takes(c)), (c: C) => riders(c, grab(c)), ahead, limit, wagons, lens];
 /** While she waits for you or drives herself: no spare cars, and nobody is thrown aside twice. */
 const onFoot = [mercy, again, leaps, touch, (c: C) => beds(c, takes(c)), (c: C) => riders(c, grab(c)), limit, wagons];
 
@@ -102,7 +103,7 @@ export function lastMile(state: Campaign = {}): Mission {
         beats: [
           alive('life', life),
           // Whoever rides along has nothing to do but to look round. So they come sooner after each other then.
-          alive('drive', locked, flight, barrels, loses, ...wheels, (c) => { const t = truck(c), rides = !!t && ours(c, t); hunted(c, rides ? 20 : 30, 1, 2, ['bed'], rides ? 5 : 3); }),
+          alive('drive', locked, flight, barrels, loses, ...wheels, (c) => { const t = truck(c), rides = !!t && ours(c, t); if (rides && mark(c, 'rides')) c.counters['pack/next'] = c.tick + 30; hunted(c, rides ? 16 : 30, 1, 2, ['bed'], rides ? 6 : 3); }),
           { id: 'cars', gap: 1.5, when: (c) => c.elapsed > 1.5 && !driven(c).length, actions: [lines.cars] },
         ],
         nudge: () => [lines.idleChase],
@@ -144,7 +145,7 @@ export function lastMile(state: Campaign = {}): Mission {
         arrive: [{ checkpoint: true }, { director: false }, { weather: 'clear', hour: 17 }],
         population: campPeople,
         pressure: { ...street, limit: 7, mobs: false, specials: false, goals: ['kill', 'hold'] },
-        beats: [alive('life', life), alive('drive', (c) => { if (c.elapsed < 0.1) (ready(c), patch(c)); }, camp, guest, ...onFoot, wall)],
+        beats: [alive('life', life), alive('drive', lens, (c) => { if (c.elapsed < 0.1) (ready(c), patch(c)); }, camp, guest, ...onFoot, wall)],
         nudge: hints,
         done: opened,
         settle: [{ collapse: WALL, panels: [GATE] }, cue(`wagon/${GATE}/gone`), cue('wall/breaks')],
