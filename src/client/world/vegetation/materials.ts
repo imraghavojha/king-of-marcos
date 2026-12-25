@@ -12,9 +12,18 @@ export const shared = {
   wind: uniform(new THREE.Vector3(1, 0, 0.3)), gust: uniform(0), wet: uniform(0), snow: uniform(0), eye: uniform(new THREE.Vector3()),
   /** Size of one pixel at 1 m, for keeping twigs at least a pixel wide. */
   pixel: uniform(0.001), clock: uniform(0), clockBefore: uniform(0), jitter: uniform(0),
+  /**
+   * The clock for the camera that is drawing. The sun's shadow maps keep plants from one redrawing to the next, up to half a minute, or a tenth of a second
+   * in a moving car. With the real time in it their shadows jumped to another pose of the wind at every redrawing, so there it stands still.
+   */
+  pose: uniform(0),
   /** A reach without water, from the snapshot's flood: first z, last z, where the water has got to, 1 if there is one. River plants lie down there. */
   dry: uniform(new THREE.Vector4()),
 };
+
+shared.pose.onRenderUpdate(({ camera }: Node) => (camera?.isOrthographicCamera ? 0 : shared.clock.value));
+/** The antialiasing believes a vertex shader's own word on where a point was last frame only with this mark, see Motion in render/screen.ts. */
+export const sways = (position: Node): Node => { position.isMoving = true; return position; };
 
 /** Slowly rolling gusts that travel with the wind. Returns 0..1. */
 export const gustAt = Fn(([p, t]: Node) => {
@@ -97,7 +106,7 @@ export function plantPosition(kind: 'bark' | 'leaf', damage: THREE.DataTexture):
     v.normal.assign(n0); v.uv.assign(attribute('coord', 'vec2').mul(16)); v.layer.assign(info.x.mul(255).add(0.5).floor());
     v.misc.assign(vec4(info.z, extra.y, fract(form.z), cover)); v.more.assign(vec4(p0.y, burnt, kind === 'leaf' ? 1 : 0, phase));
     if (builder.needsPreviousData()) positionPrevious.assign(sway(shared.clockBefore));
-    return sway(shared.clock);
+    return sway(shared.pose);
   })();
 }
 
@@ -143,7 +152,7 @@ export interface Textures { foliage: THREE.Texture; foliageNormal: THREE.Texture
 
 export function plantMaterial(kind: 'bark' | 'leaf', tex: Textures, damage: THREE.DataTexture): Node {
   const m: Node = new PlantMaterial(), toView = (n: Node) => normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);
-  m.positionNode = plantPosition(kind, damage);
+  m.positionNode = sways(plantPosition(kind, damage));
   const ao = v.misc.x, fade = v.misc.y, seed = v.misc.z;
   if (kind === 'leaf') {
     const layer = int(v.layer.sub(16).add(0.5)), t = texture(tex.foliage, v.uv).depth(layer).bias(-0.8), twig = among(layer, TWIGS); // Texels per pixel. Up close leaves have hard edges; once several share a pixel they become a fine dither, so crowns get ragged outlines.

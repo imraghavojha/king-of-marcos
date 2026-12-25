@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { Cover, Instances, PlantData } from './data.ts';
-import { PlantMaterial, T, fall, force, gustAt, noise, shared, type Node } from './materials.ts';
+import { PlantMaterial, T, fall, force, gustAt, noise, shared, sways, type Node } from './materials.ts';
 import type { Tier } from './tiers.ts';
 import { followTrodden, tread, trodden } from './trodden.ts';
 import { damp, greenAt, shadedAt, troddenAt } from '../terrain/turf.ts';
@@ -69,7 +69,7 @@ export class Grass {
 
   private bladeMaterial(width: number, from: number, to: number): Node {
     const m: Node = new PlantMaterial(), look = varyingProperty('vec4', 'vBladeLook'), vn = varyingProperty('vec3', 'vBladeNormal'), shade = varyingProperty('float', 'vBladeShade'), movers = uniformArray(this.movers, 'vec4');
-    m.positionNode = Fn((_: Node, builder: Node) => {
+    m.positionNode = sways(Fn((_: Node, builder: Node) => {
       const place = attribute('place', 'vec4'), b = attribute('blade', 'vec4'), s = attribute('seed', 'vec4'), t = b.w, flip = select(place.z.greaterThan(0.5), vec2(b.y, b.x), vec2(b.x, float(PATCH).sub(b.y))), root = place.xy.add(flip), g = this.sample(root);
       const code = floor(g.z), kind = mod(code, 8), mow = mod(floor(code.div(8)), 4), green8 = mod(floor(code.div(32)), 8), tone = floor(code.div(256)).div(7), dens = fract(g.z).mul(1.02), dist = length(vec3(root.x, g.x, root.y).sub(shared.eye)), broad = T.mx_noise_float(root.mul(0.21)).mul(0.5).add(0.5), clumps = T.mx_noise_float(root.mul(2.3)).mul(0.5).add(0.5), patchy = clamp(broad.mul(0.45).add(clumps.mul(0.65)).sub(0.05), 0, 1).toVar();
       // 1 dormant lawn, 2 rough grass, 3 under trees, 4 river bank, 5 mown rye.
@@ -89,8 +89,8 @@ export class Grass {
       };
       const lit = green8.div(7), worn = clumps.sub(0.5), sown = greenAt(root, worn, lit.max(shadedAt(root, g.x))).mul(0.9).add(0.04), green = select(lawn, max(broad.mul(broad).mul(0.10), smoothstep(0.2, 0.85, lit).mul(0.92)), select(rough, float(0.05).add(lit.mul(0.3)), select(wood, 0.35, select(lush, 0.45, sown)))), isGreen = s.w.lessThan(green);
       look.assign(vec4(t, select(isGreen, float(1).add(lit), 0), s.y, max(flat, 0))); shade.assign(mix(0.70, 1.16, tone).mul(select(mow.greaterThan(1.5), 0.94, 1))); vn.assign(normalize(vec3(lean.x.add(b.z.mul(dir.y).mul(0.5)), select(tall.lessThan(0.12), 3.2, 1.5), lean.y.sub(b.z.mul(dir.x).mul(0.5)))));
-      if (builder.needsPreviousData()) positionPrevious.assign(place3(shared.clockBefore)); return place3(shared.clock);
-    })();
+      if (builder.needsPreviousData()) positionPrevious.assign(place3(shared.clockBefore)); return place3(shared.pose);
+    })());
     // The terrain's own dormant turf is (0.34, 0.24, 0.09). Blades bracket it and fade into it at the root, so a lawn reads as one surface.
     const tan = mix(vec3(0.27, 0.195, 0.080), vec3(0.50, 0.385, 0.190), look.z), grn = mix(vec3(0.095, 0.115, 0.036), vec3(0.185, 0.205, 0.070), look.z), rye = grn.mul(vec3(0.94, 0.98, 0.72)), c = mix(tan, mix(grn, rye, clamp(look.y.sub(1))), clamp(look.y)).mul(shade).mul(look.x.mul(0.30).add(0.80)).mul(float(1).sub(look.w.mul(0.22)));
     m.colorNode = vec4(mix(c.mul(float(1).sub(shared.wet.mul(0.38))), vec3(0.8, 0.83, 0.88), shared.snow.mul(smoothstep(0.25, 0.9, look.x)).mul(0.8)), 1); m.normalNode = normalize(cameraViewMatrix.mul(vec4(normalize(vn), 0)).xyz); m.through = float(1.15); m.gloss = shared.wet.mul(0.10).add(0.03); return m;
