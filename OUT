@@ -1,0 +1,38 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+13.6 min in 233 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **16-first-day** | **all** | **143** | 315 | 215 | 832 | 0 | 1, 14 min |
+| 16 | soldiers in another body | 62 | 78 | 65 | 86 | | |
+| 16 | soldiers appears in sight | 21 | 21 | 0 | 0 | | |
+| 16 | soldiers in a wall, house or prop | 16 | 61 | 3 | 4 | | |
+| 16 | soldiers jumps | 10 | 25 | 0 | 0 | | |
+| 16 | people of the stage above the floor | 9 | 9 | 0 | 0 | | |
+| 16 | soldiers above the floor | 6 | 17 | 0 | 0 | | |
+| 16 | engines in a wall, house or prop | 5 | 21 | 2 | 2 | | |
+| 16 | people of the stage vanishes in sight | 4 | 4 | 0 | 0 | | |
+| 16 | people of the stage jumps | 3 | 26 | 0 | 0 | | |
+| 16 | people of the stage in another body | 3 | 3 | 0 | 1 | | |
+| 16 | people of the stage in a wall, house or prop | 1 | 33 | 1 | 11 | | |
+| 16 | horses in a wall, house or prop | 1 | 9 | 0 | 4 | | |
+| 16 | horses in another body | 1 | 3 | 1 | 3 | | |
+| 16 | soldiers vanishes in sight | 1 | 1 | 0 | 0 | | |
+| 16 | soldiers turns at once | 0 | 0 | 142 | 719 | | |
+| 16 | engines jumps | 0 | 2 | 0 | 0 | | |
+| 16 | players jumps | 0 | 1 | 1 | 1 | | |
+| 16 | soldiers in the floor | 0 | 1 | 0 | 0 | | |
+| 16 | people of the stage in the floor | 0 | 0 | 0 | 1 | | |
+
+### 16-first-day
+1. **mass#** in another body, act wall, breach: 150 cases, 70 severe, 58 of them in sight, in 1 of 1 games. In man mass3/manAtArms, 0.21 m for 22.3 s, 30.4 m from a player at 6:00 (step 10828), alone, seed 1. At -250.0 -10.0 32.0; -258.0 -9.9 25.4; -261.4 -10.0 14.0; -266.2 -9.8 21.4. Moved by `src/sim/herd.ts:97 < src/sim/army.ts:462`
+2. **assault** appears in sight, act wall: 21 cases, 21 severe, 21 of them in sight, in 1 of 1 games. for 0.0 s, 28.3 m from a player at 2:03 (step 3692), alone, seed 1. At -274.0 -9.4 45.0; -280.0 -8.6 29.6; -274.0 -9.6 22.0.
+3. **mass#** in a wall, house or prop, act wall, breach: 14 cases, 14 severe, 10 of them in sight, in 1 of 1 games. In parapet (limestone) of 5393, 0.47 m for 87.5 s, 31.5 m from a player at 1:23 (step 2493), alone, seed 1. At -263.3 -10.0 22.8; -276.4 -9.7 38.5; -277.2 -9.8 19.2. Moved by `src/sim/recovery.ts:131 < src/sim/recovery.ts:271`
+4. **mass#** jumps, act breach: 10 cases, 10 severe, 9 of them in sight, in 1 of 1 games. 0.81 m for 0.0 s, 36.5 m from a player at 6:26 (step 11606), alone, seed 1. At -276.8 -9.7 25.6; -267.3 -9.8 36.3; -276.7 -9.5 39.8; -259.1 -10.1 35.5.
+5. **assault** above the floor, act wall: 16 cases, 16 severe, 6 of them in sight, in 1 of 1 games. 5.32 m above it for 3.8 s, 1.9 m from a player at 2:40 (step 4824), alone, seed 1. At -279.5 -8.6 34.5; -309.6 -2.9 46.5; -317.7 -2.3 27.2; -322.4 -6.4 38.2. Moved by `content/missions/16-first-day/ladders.ts:104 < content/missions/16-first-day/ladders.ts:146`
+6. **press** in another body, act breach: 8 cases, 4 severe, 4 of them in sight, in 1 of 1 games. In man press/spearman, 0.35 m for 1.6 s, 1.3 m from a player at 5:14 (step 9444), alone, seed 1. At -322.7 -6.4 42.1. Moved by `src/sim/army.ts:1409 < src/sim/index.ts:445`
+7. **somebody of the stage friend/player#** above the floor, act quad: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. 3.6 m above it for 94.8 s, 9.7 m from a player at 7:49 (step 14073), alone, seed 1. At -287.9 -6.3 43.8; -254.9 -7.3 39.6; -210.3 -7.7 31.5.
+8. **somebody of the stage ours/#** in another body, act breach: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. In man press/manAtArms, 0.35 m for 2.2 s, 2.1 m from a player at 5:20 (step 9609), alone, seed 1. At -324.3 -5.7 43.6.
+9. **tower#** in a wall, house or prop, act wall: 12 cases, 12 severe, 3 of them in sight, in 1 of 1 games. In column (brick) of 36, 0.25 m for 0.6 s, 39.8 m from a player at 1:58 (step 3541), alone, seed 1. At -252.6 -9.6 41.3; -264.1 -9.6 42.4. Moved by `content/missions/16-first-day/night.ts:142 < content/missions/16-first-day/night.ts:100`
+10. **light** in a wall, house or prop, act breach: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. In parapet (woodPost) of 5393, 0.47 m for 0.6 s, 40.9 m from a player at 4:57 (step 8925), alone, seed 1. At -276.3 -9.3 39.3. Moved by `content/missions/16-first-day/breach.ts:226 < content/missions/16-first-day/breach.ts:268`
+drawn, not solid beside the ways, 32 kinds of place: quad-grounds column (woodPost) at -250.23 -9.46 14.36 (men); quad-derrick wall (brick) at -287.62 -6.31 -4.16 (men); quad-derrick floor (slab) at -287.28 -3.69 -18.75 (men); quad-taylor-murphy floor (slab) at -229.69 -8.92 2.7 (horses); quad-grounds parapet (woodPost) at -246.06 -9.53 17.56 (men); quad-evans floor (slab) at -269.32 -8.99 79.66 (men); quad-evans stair (steelDeck) at -272.2 -9.07 55.86 (men); quad-grounds floor (slab) at -204.37 -10.04 9.27 (men)
+solid, not drawn beside the ways, 1 kinds of place: quad-derrick column (steelColumn) 3.0 x 3.6 m at -305 -4.11 35 (men)
