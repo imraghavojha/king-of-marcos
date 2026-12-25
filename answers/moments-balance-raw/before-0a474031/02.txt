@@ -1,0 +1,35 @@
+
+02-toll-road, seed 1
+plays along       saw it  groans 100%, gives 100%, trestle 100%, hangs 100%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 55%, look 93%
+looks away        saw it  groans 99%, gives 100%, trestle 100%, hangs 100%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 56%, look 78%
+stops             saw it  groans 100%, gives 100%, trestle 100%, hangs 100%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 100%, look 100%
+runs back         saw it  groans 100%, gives 100%, trestle 100%, hangs 100%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 67%, look 100%
+shoots elsewhere  saw it  groans 76%, gives 100%, trestle 100%, hangs 100%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 52%, look 100%
+goes down         saw it  groans 100%, gives 100%, trestle 100%, hangs 100%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 100%, look 96%
+stays behind      saw it  groans 100%, 2nd: groans 100%, gives 100%, 2nd: gives 100%, trestle 100%, 2nd: trestle 100%, hangs 100%, 2nd: hangs 100%, abyss 100%, 2nd: abyss 100%, climb 100%, 2nd: climb 100%, slips 100%, 2nd: slips 100%, truck 100%, 2nd: truck 100%, hand 100%, 2nd: hand 100%, falls 100%, 2nd: falls 100%, look 100%, 2nd: look 100%
+
+02-toll-road, seed 2
+plays along       saw it  groans 100%, gives 100%, trestle 100%, hangs 100%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 61%, look 100%
+looks away        saw it  groans 100%, gives 100%, trestle 100%, hangs 100%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 56%, look 78%
+stops             saw it  groans 100%, gives 100%, trestle 100%, hangs 100%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 100%, look 100%
+runs back         may miss  groans 100%, gives 100%, trestle 100%, hangs 89%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 38%, look 100%
+  runs back: "falls" in sight for 38% of the 4.4 s, more than half is needed
+shoots elsewhere  saw it  groans 100%, gives 100%, trestle 100%, hangs 100%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 12%, look 100%
+goes down         saw it  groans 100%, gives 100%, trestle 100%, hangs 100%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 59%, look 100%
+stays behind      saw it  groans 100%, 2nd: groans 100%, gives 100%, 2nd: gives 100%, trestle 100%, 2nd: trestle 100%, hangs 100%, 2nd: hangs 100%, abyss 100%, 2nd: abyss 100%, climb 100%, 2nd: climb 100%, slips 100%, 2nd: slips 100%, truck 100%, 2nd: truck 100%, hand 100%, 2nd: hand 100%, falls 100%, 2nd: falls 100%, look 100%, 2nd: look 100%
+
+02-toll-road, seed 3
+plays along       saw it  groans 100%, gives 100%, trestle 100%, hangs 100%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 100%, look 100%
+looks away        saw it  groans 96%, gives 99%, trestle 67%, hangs 93%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 56%, look 78%
+stops             saw it  groans 100%, gives 100%, trestle 100%, hangs 99%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 100%, look 100%
+runs back         saw it  groans 100%, gives 100%, trestle 100%, hangs 100%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 95%, look 77%
+shoots elsewhere  saw it  groans 94%, gives 100%, trestle 100%, hangs 100%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 0%, look 38%   (refused to look at look, one each time is allowed)
+goes down         saw it  groans 100%, gives 96%, trestle 100%, hangs 100%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 100%, look 98%
+stays behind      saw it  groans 100%, 2nd: groans 100%, gives 100%, 2nd: gives 100%, trestle 100%, 2nd: trestle 100%, hangs 100%, 2nd: hangs 100%, abyss 100%, 2nd: abyss 100%, climb 100%, 2nd: climb 100%, slips 100%, 2nd: slips 100%, truck 100%, 2nd: truck 100%, hand 100%, 2nd: hand 100%, falls 100%, 2nd: falls 100%, look 100%, 2nd: look 100%
+
+Seen by six of seven, only the impatient one (runs back) may miss it, in two of three seeds (1, 2, 3):
+02-toll-road: yes
+  yes  groans 7/7/7, gives 7/7/7, trestle 7/7/7, hangs 7/7/7, abyss 7/7/7, climb 7/7/7, slips 7/7/7, truck 7/7/7, hand 7/7/7, falls 7/6/7, look 7/7/7
+
+First hit and finish, which nobody may miss:
+02-toll-road: gives 7/7/7; falls 7/6/7 MISSED by runs back (seed 2)

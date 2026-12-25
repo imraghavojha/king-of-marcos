@@ -1,0 +1,37 @@
+
+14-office-hours, seed 1
+plays along       saw it  hook 100%, out 100%, round 100%, rope 100%, street 88%, in 92%, quiet 100%
+looks away        saw it  hook 85%, out 57%, round 55%, rope 100%, street 57%, in 65%, quiet 95%
+stops             saw it  hook 100%, out 100%, round 100%, rope 100%, street 83%, in 93%, quiet 96%
+runs back         saw it  hook 99%, out 100%, round 100%, rope 91%, street 47%, in 70%, quiet 100%   (refused to look at street, one each time is allowed)
+shoots elsewhere  saw it  hook 90%, out 100%, round 100%, rope 100%, street 86%, in 61%, quiet 100%
+goes down         saw it  hook 66%, out 100%, round 100%, rope 100%, street 88%, in 92%, quiet 100%
+stays behind      saw it  hook 100%, 2nd: hook 100%, out 100%, 2nd: out 100%, round 100%, 2nd: round 100%, rope 100%, 2nd: rope 100%, street 83%, 2nd: street 88%, in 93%, 2nd: in 93%, quiet 91%, 2nd: quiet 100%
+
+14-office-hours, seed 2
+plays along       saw it  hook 100%, out 100%, round 100%, rope 100%, street 88%, in 92%, quiet 100%
+looks away        saw it  hook 85%, out 57%, round 55%, rope 100%, street 57%, in 65%, quiet 95%
+stops             saw it  hook 100%, out 100%, round 100%, rope 100%, street 83%, in 93%, quiet 96%
+runs back         may miss  hook 100%, out 100%, round 100%, rope 100%, street 43%, in 26%, quiet 0%   (refused to look at street, one each time is allowed)
+  runs back: "in" in sight for 26% of the 5.6 s, more than half is needed
+  runs back: "quiet" in sight for 0% of the 6.0 s, more than half is needed
+shoots elsewhere  saw it  hook 51%, out 100%, round 100%, rope 100%, street 42%, in 57%, quiet 100%   (refused to look at street, one each time is allowed)
+goes down         saw it  hook 75%, out 100%, round 100%, rope 100%, street 88%, in 92%, quiet 100%
+stays behind      saw it  hook 100%, 2nd: hook 100%, out 96%, 2nd: out 100%, round 100%, 2nd: round 100%, rope 100%, 2nd: rope 100%, street 84%, 2nd: street 88%, in 93%, 2nd: in 93%, quiet 100%, 2nd: quiet 100%
+
+14-office-hours, seed 3
+plays along       saw it  hook 100%, out 100%, round 100%, rope 100%, street 88%, in 92%, quiet 100%
+looks away        saw it  hook 85%, out 57%, round 55%, rope 100%, street 57%, in 65%, quiet 95%
+stops             saw it  hook 100%, out 100%, round 100%, rope 100%, street 83%, in 93%, quiet 100%
+runs back         may miss  hook 100%, out 100%, round 2%, rope 63%, street 50%, in 92%, quiet 81%   (refused to look at round, one each time is allowed)
+  runs back: "street" in sight for 50% of the 4.6 s, more than half is needed
+shoots elsewhere  saw it  hook 100%, out 100%, round 2%, rope 100%, street 93%, in 93%, quiet 100%   (refused to look at round, one each time is allowed)
+goes down         saw it  hook 65%, out 100%, round 71%, rope 100%, street 88%, in 92%, quiet 100%
+stays behind      saw it  hook 100%, 2nd: hook 100%, out 100%, 2nd: out 100%, round 100%, 2nd: round 100%, rope 100%, 2nd: rope 100%, street 82%, 2nd: street 88%, in 93%, 2nd: in 93%, quiet 80%, 2nd: quiet 100%
+
+Seen by six of seven, only the impatient one (runs back) may miss it, in two of three seeds (1, 2, 3):
+14-office-hours: yes
+  yes  hook 7/7/7, out 7/7/7, round 7/7/7, rope 7/7/7, street 7/7/6, in 7/6/7, quiet 7/6/7
+
+First hit and finish, which nobody may miss:
+14-office-hours: out 7/7/7; in 7/6/7 MISSED by runs back (seed 2)

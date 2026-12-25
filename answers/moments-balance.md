@@ -1,6 +1,6 @@
 # moments-balance
 
-16 missions counted on a06459f2. 'Before' so far: 08 and 01 give the same report on 0a474031; 02, 03, 12, 14 still running.
+**One moment is slightly worse than before, none newly fails.** Mission 02's finish "falls" went from 7/6/7 to 6/6/7 (a player who runs back now misses it in two seeds, not one; it was already OUTSIDE before). 07 "run" and "lookback" lost one player in one seed and still pass. 06 "shuts" went from failing to passing. For 10, 13, 15 and 16 there is no "before" to compare with.
 
 Commit a06459f2, `moments <m> --draw --seeds 3`, pack cloud-inputs (releases in tools/cloud/inputs.json of the commit: 1223-1917, 1224-0802, -1021, -1145, -1715), city index 6c0f61d8. 4 processors, one count at a time. Raw reports in moments-balance-raw/.
 
@@ -87,3 +87,39 @@ Commit a06459f2, `moments <m> --draw --seeds 3`, pack cloud-inputs (releases in 
 - 08 "death": not played to this step: second by shoots elsewhere (seed 3); fall by shoots elsewhere (seed 3); cut by shoots elsewhere (seed 3)
 - 03: not played to this step: count by shoots elsewhere (seed 1, 2, 3); boy by shoots elsewhere (seed 1, 2, 3), looks away (seed 2); knock by shoots elsewhere (seed 1, 2, 3), looks away (seed 2)
 - 11: 11-last-mile has no big moment yet: its course has no piece that moves.
+
+## Worse than before? (side by side; "before" = 825dee30 from tester-i for 01-09, 0a474031 by me for 08 01 02 03 12 14)
+
+| mission, step | before | after (a06459f2) | what it means |
+|---|---|---|---|
+| **02 falls (the finish)** | 7/6/7, runs back misses in seed 2 (38 %) | 6/6/7, runs back misses in seed 1 (40 %, was 67 %) and 2 (45 %) | **worse by one player in one seed**; still passes the step bar; as a finish it was OUTSIDE before and is now |
+| 07 run | 7/7/7 (runs back seed 3: 51 %) | 7/7/6 (49 %) | one player lower in one seed, passes; 51 → 49 % is at the edge |
+| 07 lookback | 7/7/7 (runs back seed 2: 57 %) | 7/6/7 (29 %) | one player lower in one seed, passes |
+| 06 shuts | 7/6/6, **failed** (looks away 49 %, 50 %) | 7/7/6, passes | better |
+| 06 drops, runs, quiet | 7/7/6, 7/6/7, 7/6/7 | 7/7/7, 7/7/6, 7/7/7 | better or moved to another seed |
+| 14 quiet | 7/6/7 (runs back seed 2: 0 %) | 7/7/7 | better |
+| 14 in (the finish) | 7/6/7, runs back seed 2 (26 %) | 7/6/7, same player (3 %) | same count, shorter sight; OUTSIDE before and after |
+| 08 king, sparks, grid (first hits and finish) | the same report, line for line | | not new |
+| 01 quiet (the finish) | the same report, line for line | | not new |
+| 03, 12 | the same report, line for line | | not new |
+| 04, 05, 09 | same step numbers | | not new |
+
+## Missed first hits and finishes on a06459f2 (all OUTSIDE by the bar "missed by nobody")
+
+08 king, sparks, grid; 01 quiet; 02 falls; 12 beam; 14 in. All but 02's seed 1 are as they were before.
+03 count (the first hit) is 6/6/6: the one who did not see it shoots elsewhere and never played to that step. The report does not print MISSED for it and calls the mission "yes". Same on 0a474031.
+
+## Seconds to look at
+
+The moments report prints no clock, so there is no minute:second to give. To look at, by mission, seed, kind of player and step (length of the step's window):
+- 02, seed 1, runs back, "falls" (4.4 s): in sight 40 % after, 67 % before. This is the one change for the worse.
+- 07, seed 2, runs back, "lookback" (8.0 s): 29 % after, 57 % before.
+- 02, seed 1, shoots elsewhere, "falls": 17 % after, 52 % before (counted as seen: refusing to look once is allowed).
+- 14, seed 2, runs back, "in" (5.6 s): 3 % after, 26 % before.
+
+## Left out, and limits
+
+- 10, 13, 15, 16 have no "before" numbers (tester-i's list b had not arrived; no step fails there, so I did not replay them). A drop that still passes (like 13 street 7/5/6) could be new or old: not known.
+- 11 has no big moment yet: "its course has no piece that moves".
+- "Something within 1.5 m of the lens": neither commit's report prints it, so it is not counted.
+- Three seeds of seven scripted players: a change of one player in one seed is a single game going differently, not a rate.
