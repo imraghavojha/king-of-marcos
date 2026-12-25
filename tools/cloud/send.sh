@@ -11,11 +11,28 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 remote=${RUN_REMOTE:-origin} wait=${SEND_WAIT:-150}
 
+# How many seconds ago this file or folder was written; very many when there is none.
+age() { echo $(( $(date +%s) - $(stat -f %m "$1" 2> /dev/null || stat -c %Y "$1" 2> /dev/null || echo 0) )); }
+
+# Is there such a branch? One question to the server every 15 seconds for everybody who waits on this Mac. When each asked for itself, two hundred of them kept several cores busy.
+heads() {
+  local list="$HOME/.cache/kingofmarcos/cloud-heads-$(printf %s "$remote" | tr -c 'A-Za-z0-9' _)"
+  mkdir -p "${list%/*}"
+  if [ "$(age "$list")" -ge 15 ]; then
+    [ ! -d "$list.asking" ] || [ "$(age "$list.asking")" -lt 60 ] || rmdir "$list.asking" 2> /dev/null || true
+    if mkdir "$list.asking" 2> /dev/null; then
+      if git ls-remote --heads "$remote" 'refs/heads/ran/*' 'refs/heads/took/*' > "$list.$$" 2> /dev/null; then mv "$list.$$" "$list"; else rm -f "$list.$$"; fi
+      rmdir "$list.asking" 2> /dev/null || true
+    fi
+  fi
+  grep -q "refs/heads/$1\$" "$list" 2> /dev/null
+}
+
 fetch() {
   local id=$1 until=$((SECONDS + wait * 60)) said= code
-  while [ -z "$(git ls-remote --heads "$remote" "refs/heads/ran/$id" 2> /dev/null)" ]; do
+  while ! heads "ran/$id"; do
     [ $SECONDS -lt $until ] || { echo "No answer yet. Later: tools/cloud/send.sh --fetch $id" >&2; exit 75; }
-    if [ -z "$said" ] && [ -n "$(git ls-remote --heads "$remote" "refs/heads/took/$id" 2> /dev/null)" ]; then echo "A cloud machine has it." >&2; said=1; fi
+    if [ -z "$said" ] && heads "took/$id"; then echo "A cloud machine has it." >&2; said=1; fi
     sleep "${SEND_POLL:-15}"
   done
   # By its own number and without touching FETCH_HEAD or origin/*: others fetch in this folder at the same moment, and one would read their answer.
