@@ -55,7 +55,7 @@ tests/missions/toll-road-tests.sh          # the 110, about 3 minutes, in the ba
 HANDS=1 HOLD=1 tests/missions/toll-road-acts.sh <folder> "1:1 1:2 1:3 1:4 1:5 1:6 1:7 1:8" 5.5 strip batteries hold   # 100 s
 tests/missions/toll-road-acts.sh <folder> "1:1 1:2 1:3 1:4 1:5 1:6 1:7 1:8 4:1 4:2 4:3 4:4"      # whole games, 6 to 7 minutes
 node --experimental-strip-types --no-warnings tests/missions/toll-road-odd-batteries.ts still 1 1  # still past back shoots pulls
-npm run lab -- moments 02                  # who sees the big moment, about 5 minutes
+npm run lab -- moments 02 # who sees the big moment, 9 minutes. After seed 3 it waits for a graphics chip for ever: stop it there
 ```
 
 ## 6. Running or waiting
@@ -65,4 +65,4 @@ Nothing runs. Waiting for others: `src/client/stage/things/tent.ts` in build, th
 - Nobody has seen either act. Is the box frightening or annoying? Does one understand without words that they pull the other way, and is the thief noticed?
 - Not reached: with four players attacks stay under 8 % in both acts; `strip` takes 92 s and not 40 to 60; downs over the whole mission are below the bar.
 - Whoever never fires a shot alone in `batteries` does not get through it, as before.
-runs at this minute with the new player; the result follows in the next commit.
+- Proven, but by the lab's players only: the big moment. `npm run lab -- moments 02` with the new player: **seen by seven of seven in seeds 1 and 3, by six of seven in seed 2** (`runs back` has `falls` in sight for 38 % of its 4.4 s). So it passes. The weakest step in all seeds is `falls`.

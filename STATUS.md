@@ -91,7 +91,7 @@ Twelve whole games on it, with somebody who holds the cart: 8 of 8 alone in 10.0
 
 Before the merge, on b32d5e33: `toll-road.test.ts` 109 of 109, `strip.test.ts` 13 of 13, `trap.test.ts` 12 of 12, `tug.test.ts` 8 of 8, `every-2.test.ts` 6 of 6, `stage.test.ts` 46 passed, 0 failed, **11 skipped** (missions that are being made anew). `tsc` clean but for `tests/sim/gait.test.ts`, which is not mine. The 109 ran before the last small change (the battery follows the runner's arm); the five tests about the batteries ran again after it.
 In `toll-road.test.ts` I changed two tests of the batteries: they looked for the old group `rush`, which alone does not come any more.
-The big moment: runs at this minute with the new player; the result follows in the next commit.
+The big moment: `npm run lab -- moments 02` with the new player: **seen by seven of seven in seeds 1 and 3, by six of seven in seed 2** (`runs back` has `falls` in sight for 38 % of its 4.4 s). So it passes. The weakest step in all seeds is `falls`.
 Not run: the tests of other missions.
 
 ## Pictures, please
