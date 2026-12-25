@@ -3,6 +3,7 @@
 Pack cloud-inputs-1224-1715 (arba 1224-1145), city index 6c0f61d8, 4 players, seeds 1-12, code 9abe0eee01db46b477e5b184b9f5b4803ffde159. Raw lines: pushes-2-rows.txt.
 On this commit `mates` is 2 by default, so `touch` is the same setting as `all`.
 Mission 13: `all` and `grace` gave the same downs on all 12 seeds; 9 of the 12 games are identical in every counter, so the 0.7 s of grace changed little there.
+Checked: `touch` seed 1 is identical to `all` in both missions, so its other 22 games were not played. `heave` is identical to `all` in all 12 games of mission 13.
 
 | variant | mission | games | downs in 10 min | median downs a game | finished | worst game (seed: downs) | downs of seeds 1-12 |
 |---|---|---|---|---|---|---|---|
@@ -14,7 +15,7 @@ Mission 13: `all` and `grace` gave the same downs on all 12 seeds; 9 of the 12 g
 | before | 16 | 8 | 4.8 | 3.5 | 5/8 | 7: 14 | 8 2 4 0 3 2 14 4 - - - - |
 | all | 16 | 12 | 6.8 | 5.5 | 4/12 | 5: 15 | 5 6 3 1 15 3 1 5 9 10 12 9 |
 | touch | 16 | 1 | 5.0 | 5 | 0/1 | 1: 5 | 5 - - - - - - - - - - - |
-| heave | 16 | 3 | 4.8 | 5 | 1/3 | 2: 6 | 5 6 3 - - - - - - - - - |
+| heave | 16 | 6 | 5.7 | 4 | 3/6 | 5: 15 | 5 6 3 1 15 3 - - - - - - |
 
 - bar, grace, mission 13: 8.7 against at most 9.8; finished 4 against 6: NOT met
 - bar, all, mission 13: 8.7 against at most 9.8; finished 4 against 6: NOT met
