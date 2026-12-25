@@ -115,7 +115,7 @@ The line makes little difference, so this is the body, not the line. Body "throw
 
 **The one who comes late** (players lying down when he arrives, early machine against late machine):
 - 1 to 4 s after arriving, in most cases not the same: middle 0.4-0.6 m apart at the pelvis, worst 0.74 m; often one machine has him with the head at 0.8-1.2 m and the other flat at 0.36 m. The early one draws a body, the late one the clip.
-- After 8 and 14 s most are the same (0-0.04 m), but two of the eight runs with somebody lying still differ by 0.6-0.7 m at 14 s (04 seed 2 ping 200, 13 seed 2 ping 0). In the other four runs (mission 16) nobody was lying when the fourth came.
+- After 8 and 14 s most are the same (0-0.04 m), but two of the seven runs with somebody lying still differ by 0.6-0.7 m at 14 s (04 seed 2 ping 200, 13 seed 2 ping 0). In the other five runs (all four of mission 16, and 13 seed 1 ping 200) nobody was lying when the fourth came.
 - Dead on arrival happened in only one run (players get up again after 2 s): 0.41 m apart. One case proves nothing.
 
 The released build has an older version of the bodies. Two short runs of the same script on it (04 and 16, seed 1, 0 ms): nobody drawn over 2 m away; in 16 a body was thrown away and made again (4.8 m). Too few to compare.
