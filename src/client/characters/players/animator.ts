@@ -18,6 +18,15 @@ import { LASTS, Quiet, type Small } from '../motion/quiet.ts';
 import { footfall } from '../../audio/steps.ts';
 import { gait as newGait, PACE, wished } from '../../../shared/gait.ts';
 
+/** Is the wall there one to put a hand on? Not a pane, a window or its frame, a rail. */
+function bare(world: World, x: number, y: number, z: number) {
+  for (const i of world.around(x, z, 0.5)) {
+    const { center: c, half: h, yaw, kind, surface } = world.boxes[i].panel; if (surface !== 'glass' && kind !== 'window' && kind !== 'rail') continue;
+    const dx = x - c[0], dz = z - c[2], cos = Math.cos(yaw), sin = Math.sin(yaw); if (Math.abs(dx * cos - dz * sin) < h[0] + 0.15 && Math.abs(y - c[1]) < h[1] + 0.12 && Math.abs(dx * sin + dz * cos) < h[2] + 0.12) return false;
+  }
+  return true;
+}
+
 /** What one player is doing this frame, already smoothed. */
 export interface Shown {
   state: PlayerState;
@@ -709,7 +718,7 @@ export class Animator {
     // The floor may give way under him for one step of the simulation, in a crack or on a stair. His hand on the wall does not.
     if (!w) return; const c = B.upperarmL * 3, since = this.wasAt - s.position[1]; this.wasAt = s.position[1]; // The shoulders are those of the last picture.
     const rides = w.on && !Number.isNaN(w.strides.rides) ? w.strides.rides - s.position[1] : 0, high = rides + clamp((this.pose.p[c + 1] + this.pose.p[B.upperarmR * 3 + 1]) / 2 + (Math.abs(since) < 0.5 ? since : 0) - 0.13 - rides, 0.9, 1.35);
-    this.wall.step(dt, s.position, this.vx, this.vz, high, world?.blocked ? (x, y, z, r, h) => world.blocked(x, y, z, r, h) : undefined, may, may && (!!p.unarmed || (HOLDS[p.weapon].kind === 'long' && this.dash < 0.1 && this.carries * this.strolls < 0.3)), w.against === 'along', may && HOLDS[p.weapon].kind === 'long' && this.dash < 0.1);
+    this.wall.step(dt, s.position, this.vx, this.vz, high, world?.blocked ? (x, y, z, r, h) => world.blocked(x, y, z, r, h) : undefined, may, may && (!!p.unarmed || (HOLDS[p.weapon].kind === 'long' && this.dash < 0.1 && this.carries * this.strolls < 0.3)), w.against === 'along', may && HOLDS[p.weapon].kind === 'long' && this.dash < 0.1, world && 'boxes' in world ? (x, y, z) => bare(world, x, y, z) : undefined);
     this.glances = ease(this.glances, this.wall.looks(w.door), 14, dt); this.ducks = ease(this.ducks, w.frame ? 0.09 : 0, 12, dt);
   }
   private relax(dt: number, s: Shown, mode: string) {

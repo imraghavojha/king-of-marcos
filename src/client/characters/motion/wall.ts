@@ -5,9 +5,11 @@ import { clamp, mix, smooth } from '../players/maths.ts';
 import type { Blocked } from './walk.ts';
 
 /** Seconds: on the way there, on the way back, and until he does it again: beside a wall he only passes, and at one that pushes him along. On the wall it stays half a second and a little. */
-const THERE = 0.2, BACK = 0.3, AGAIN = 2, PRESSED = 0.55;
+const THERE = 0.2, BACK = 0.3, AGAIN = 2, PRESSED = 1;
+/** Seconds the palm lies on one spot at most, and at least at any pace a man jogs: an arm is not longer. Running faster it slips the rest of the way. */
+const HOLDS = 0.5, LEAST = 0.35;
 /** Metres from the middle of the body to a surface an arm reaches, and how far ahead of him the hand meets it and lets go again. */
-const REACH = 0.74, MEETS = 0.38, LEAVES = -0.16;
+const REACH = 0.74, MEETS = 0.46, LEAVES = -0.4;
 
 export class WallHand {
   S: 'L' | 'R' = 'L'; state: 'free' | 'goes' | 'slides' | 'back' = 'free';
@@ -27,8 +29,8 @@ export class WallHand {
     for (let d = from; d <= to; d += 0.07) if (b(x + rx * d, y, z + rz * d, 0.03, 0.05)) { let a = d - 0.07, c = d; for (let i = 0; i < 4; i++) { const m = (a + c) / 2; if (b(x + rx * m, y, z + rz * m, 0.03, 0.05)) c = m; else a = m; } return c + 0.03; }
     return 9;
   }
-  /** `may`: which hands are free for it. `high`: metres from his feet to where the hand goes. `pressed`: the wall pushes him along. */
-  step(dt: number, p: readonly number[], vx: number, vz: number, high: number, blocked: Blocked | undefined, mayL: boolean, mayR: boolean, pressed: boolean, holdsR = false) {
+  /** `may`: which hands are free for it. `high`: metres from his feet to where the hand goes. `pressed`: the wall pushes him along. `bare`: a wall one puts a hand on, no pane and no window frame. */
+  step(dt: number, p: readonly number[], vx: number, vz: number, high: number, blocked: Blocked | undefined, mayL: boolean, mayR: boolean, pressed: boolean, holdsR = false, bare: (x: number, y: number, z: number) => boolean = () => true) {
     const v = Math.hypot(vx, vz), ux = vx / (v || 1), uz = vz / (v || 1), y = p[1] + high; this.t += dt; this.rest = Math.max(0, this.rest - dt);
     if (this.state === 'free') {
       this.k = 0; if (!blocked || this.rest > 0 || v < 0.7 || !(mayL || mayR || holdsR)) { this.asksR = false; return; } if ((this.asks += dt) < 0.05) return; this.asks = 0; const early = holdsR && !mayR; this.asksR = false;
@@ -38,7 +40,11 @@ export class WallHand {
         for (const s of ['L', 'R'] as const) { if (s === 'L' ? !mayL : !mayR && !early) continue; const n = s === 'R' ? 1 : -1; for (const o of [0.01, 0.35, 0.7, 1.05]) { this.lies(ux, uz, n, o); const [ax, az, rx, rz] = this.along, d = this.side(blocked, p[0] + ux * v * THERE + ax * MEETS, y, p[2] + uz * v * THERE + az * MEETS, rx, rz, 0.13, REACH); if (d < best - 0.03) { best = d; S = s; this.off = o; } } }
         if (this.off > 0.9) return; if (best <= REACH) { const n = S === 'R' ? 1 : -1; this.lies(ux, uz, n, this.off); }
       } else for (const s of ['L', 'R'] as const) { if (s === 'L' ? !mayL : !mayR && !early) continue; const n = s === 'R' ? 1 : -1, d = this.side(blocked, x, y, z, -uz * n, ux * n, 0.2, REACH); if (d < best - 0.03) { best = d; S = s; } }
-      if (best > REACH) return; if (S === 'R' && early) { this.asksR = true; return; } this.S = S; this.asksR = S === 'R'; this.state = 'goes'; this.t = 0; this.out = best; this.ahead = MEETS; this.slope = 0; this.stuck = false;
+      if (best > REACH) return;
+      // Not on the edge of a frame, nor at the end of a wall: a hand's breadth before and behind the place it is the same wall.
+      if (this.off === 0 && !pressed) { const n = S === 'R' ? 1 : -1; for (const d of [-0.2, 0.2]) if (Math.abs(this.side(blocked, x + ux * d, y, z + uz * d, -uz * n, ux * n, 0.13, REACH + 0.1) - best) > 0.05) return; }
+      { const n = S === 'R' ? 1 : -1; if (!bare(x - uz * n * best, y, z + ux * n * best)) { this.rest = 0.3; return; } }
+      if (S === 'R' && early) { this.asksR = true; return; } this.S = S; this.asksR = S === 'R'; this.state = 'goes'; this.t = 0; this.out = best; this.ahead = MEETS; this.slope = 0; this.stuck = false;
     }
     const n = this.S === 'R' ? 1 : -1, free = this.S === 'R' ? mayR : mayL;
     if (this.off > 0 && v > 0.45) {
@@ -51,13 +57,13 @@ export class WallHand {
     if (this.state !== 'back' && (!free || v < 0.45)) this.leave();
     if (this.state === 'goes') { this.k = clamp(this.t / THERE); if (blocked) { const d = this.side(blocked, p[0] + ax * this.ahead, y, p[2] + az * this.ahead, rx, rz, 0.13, REACH); if (d < 9) this.out += (d - this.out) * (1 - Math.exp(-30 * dt)); } if (this.k >= 1) { this.state = 'slides'; this.t = 0; } }
     else if (this.state === 'slides') {
-      this.k = 1; this.ahead -= (this.stuck ? v : mix(0.5, 0.85, smooth(1, 3.5, v))) * dt;
+      this.k = 1; this.ahead -= Math.min(v, (MEETS - LEAVES) / LEAST) * dt;
       if (blocked) {
         const get = (a: number) => this.side(blocked, p[0] + ax * a, y, p[2] + az * a, rx, rz, 0.13, REACH + 0.07), d = get(this.ahead);
         // Where the wall ends, at a corner or a door frame, the hand stays on the edge until he is past it.
         if (d > REACH + 0.07) this.stuck = true; else { this.stuck = false; const e = get(this.ahead + 0.1); this.slope += ((e > 1 ? 0 : clamp((e - d) / 0.1, -0.7, 0.7)) - this.slope) * (1 - Math.exp(-20 * dt)); this.out += (d - this.out) * (1 - Math.exp(-30 * dt)); }
       }
-      if (this.ahead < LEAVES || (this.stuck && this.ahead < -0.05)) this.leave();
+      if (this.ahead < LEAVES || this.t > HOLDS || this.stuck) this.leave();
     } else if (this.state === 'back') { this.k = this.from * (1 - clamp(this.t / BACK)); if (this.k <= 0) { this.state = 'free'; this.rest = pressed ? PRESSED : AGAIN; } }
     if (this.state !== 'back') {
       const l = Math.hypot(1, this.slope); this.normal[0] = (-rx + ax * this.slope) / l; this.normal[1] = 0; this.normal[2] = (-rz + az * this.slope) / l; this.way[0] = ax; this.way[1] = 0; this.way[2] = az;
