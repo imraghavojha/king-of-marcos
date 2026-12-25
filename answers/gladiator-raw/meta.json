@@ -1,0 +1,18 @@
+{
+ "id": "moment-04-new-year-runs-back-s3-1",
+ "by": "runs back",
+ "mission": "04-new-year",
+ "act": "The tower",
+ "note": "moment missed: runs back: \"look back\" in sight for 48% of the 8.4 s, more than half is needed",
+ "rule": "moment missed",
+ "ticks": 1673,
+ "build": "06c4f6b2-ad8b9c61",
+ "at": [
+  1337.49,
+  -36.03,
+  -182.26
+ ],
+ "as": 0,
+ "when": "2026-12-25T01:57:33.006Z",
+ "picture": "picture.svg"
+}
