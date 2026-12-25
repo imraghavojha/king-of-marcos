@@ -1,4 +1,4 @@
-state: ready
+state: handoff
 step: the roommate at the fridge is done; the two who brush past each other were already done in 5d6373b9, which is NOT in cloud/next yet; the second in mission 6 is found
 ## Take over
 **c4388bd7.** cloud/next (fcee624e) is merged into it, so these files can be taken as they are. cloud/next has 02c17248; these came after it:
