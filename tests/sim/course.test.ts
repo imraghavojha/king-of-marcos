@@ -314,6 +314,19 @@ test('the dead slide with the floor they lie on, and do not stay in the air when
   assert.ok(Math.abs(b.y[0]) < 0.01 && Math.abs(b.y[1]) < 0.01, 'on the ground');
 });
 
+test('a man at rest whom the floor throws off gets up again, and whoever was made passive on purpose stays so', () => {
+  const g = new Game(config(), { mission: arena({ start: [0, 0, 60], course: { pieces: [floor([{ t: 1.5, turn: [0, -0.7, 0] }])] }, setup: [
+    { spawn: { unit: 'levy', at: [-2, 20, 2], count: 1, fixed: true, pose: 'sit' } }, { spawn: { unit: 'levy', at: [2, 20, 2], count: 1, fixed: true, passive: true } }] }) }), a = g.s.army, b = a.view;
+  g.tick();
+  assert.ok(b.pose[0] && a.passive[0] && !b.pose[1] && a.passive[1], 'one sits, one is only passive');
+  g.runtime.act({ piece: 'floor', do: 'start' });
+  let slid = -1;
+  for (let t = 0; t < 60 && slid < 0; t++) { g.tick(); if (!b.pose[0]) slid = t; }
+  assert.ok(slid >= 0, 'he slides');
+  assert.equal(a.passive[0], 0, 'without his pose nobody else would ever move him again');
+  assert.equal(a.passive[1], 1);
+});
+
 test('whoever is stuck on a bad line is not crushed by a floor that has moved on without him', () => {
   for (const stall of [50, MOST_MISSED + 25]) {
     const g = new Game(config(), { mission: arena({ start: [0, 20, 0], course: { pieces: [floor([{ t: 3, move: [0, 6, 0] }])] } }) }), p = g.s.players[0], k = g.s.kit[0];
