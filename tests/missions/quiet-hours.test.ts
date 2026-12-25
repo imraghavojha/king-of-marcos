@@ -87,3 +87,15 @@ for (const [name, at] of Object.entries(SPOTS))
     for (let k = 0; k < 90 && !target; k++) target = !!g.tick().snapshot.objective?.target;
     assert.ok(target, 'nobody shows the way');
   });
+
+test('the dust of both falls starts on the ground, and that of the wing reaches the shutter', { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
+  const { Course } = await import('../../src/shared/course.ts'), { starts } = await import('../../src/shared/gust.ts'), { course } = await import('../../content/missions/01-quiet-hours/run.ts'), { PORCH } = await import('../../content/missions/01-quiet-hours/places.ts');
+  const { World } = await import('../../src/sim/world.ts'), { level } = await import('./m1/level.ts'), l = level(mission), w = new World(l.buildings, l.ground, []), c = new Course(course);
+  for (const id of ['corner', 'wing']) {
+    const i = course.pieces!.findIndex((p) => p.id === id), [front] = course.pieces![i].fronts!;
+    c.state.starts[i] = 1;
+    const at = starts(c, i, front);
+    assert.ok(Math.abs(at[1] - w.groundHeight(at[0], at[2], at[1] + 0.6)) < 0.25, `${id}: starts at ${at.map((v) => v.toFixed(2))}`);
+    if (id === 'wing') assert.ok(Math.hypot(at[0] - PORCH[0], at[2] - PORCH[2]) < front.far - 3);
+  }
+});
