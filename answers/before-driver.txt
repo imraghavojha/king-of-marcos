@@ -1,3 +1,7 @@
 start 01 crew 1 01:58:59
 end 01 crew 1 exit 1 02:05:14
 start 01 crew 4 02:05:14
+end 01 crew 4 exit 1 02:13:48
+start 02 crew 1 02:13:48
+end 02 crew 1 exit 1 02:17:45
+start 02 crew 4 02:17:45
