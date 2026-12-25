@@ -1,3 +1,4 @@
+import { voices } from './lines.ts';
 import type { Action, Beat, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { mark, since } from '../06-home-court/host.ts';
@@ -77,7 +78,7 @@ const inHall_ = [
 const keeper = once('keeper', (c) => c.act({ spawn: { unit: 'lantern', at: [585.4, -36.7, -152.6], group: 'keeper', pose: 'spectate', wakes: 'hurt', fixed: true, yaw: 0.6, contingent: 'lantern' } }));
 
 export default {
-  id: '05-still-water',
+  id: '05-still-water', voices,
   day: 3,
   contingent: 'lantern',
   // Everything here is about noise, and what noise calls. Nobody rings.
