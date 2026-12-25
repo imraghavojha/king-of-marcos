@@ -1,0 +1,60 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+#### a s/\* 0\.3; T\.x = x \* k \+ z/* 0; T.x = x * k + z/
+== bars # pass 11 # fail 1 
+not ok 2 - whoever is thrown on while he runs does not sail along on his feet
+  error: '226° 3.6: lies 51 degrees off the way'
+== critic5 # pass 7 # fail 0 
+== rates # pass 8 # fail 1 
+not ok 5 - at every rhythm dead means limp, and flat on the ground
+  error: 'uneven, 315° 0.9: 0.36 m up at the end'
+== critic6 # pass 24 # fail 0 
+== thrown # pass 6 # fail 0 
+== falls # pass 3 # fail 1 
+not ok 3 - a fast car rolls him on: he does not sit up in front of it
+  error: 'car from 0, 60: he stopped after 0.74 m'
+== getup # pass 2 # fail 0 
+#### b s/\* 0\.3; T\.x = x \* k \+ z/* 0; T.x = x * k + z/ s/let x = \(p\[6\] - p\[0\]\) \* 3 \+ this/let x = (p[6] - p[0]) * 1.5 + this/; s/z = \(p\[8\] - p\[2\]\) \* 3 \+ this/z = (p[8] - p[2]) * 1.5 + this/
+== bars # pass 11 # fail 1 
+not ok 2 - whoever is thrown on while he runs does not sail along on his feet
+  error: '226° 3.6: lies 51 degrees off the way'
+== critic5 # pass 6 # fail 1 
+not ok 2 - helpless on the ground he draws up a knee, a hand goes to his belly, and he breathes
+    +   'from 90, 15: a hip bent by 76 degrees, hand 0.23 m from his belly, chest goes 0.4 cm, slides 0.03 m'
+== rates # pass 8 # fail 1 
+not ok 5 - at every rhythm dead means limp, and flat on the ground
+  error: 'uneven, 315° 0.9: 0.36 m up at the end'
+== critic6 # pass 24 # fail 0 
+== thrown # pass 6 # fail 0 
+== falls # pass 3 # fail 1 
+not ok 3 - a fast car rolls him on: he does not sit up in front of it
+  error: 'car from 0, 60: he stopped after 0.74 m'
+== getup # pass 2 # fail 0 
+#### c s/\* 0\.3; T\.x = x \* k \+ z/* 0; T.x = x * k + z/ s/let x = \(p\[6\] - p\[0\]\) \* 3 \+ this/let x = (p[6] - p[0]) * 0.5 + this/; s/z = \(p\[8\] - p\[2\]\) \* 3 \+ this/z = (p[8] - p[2]) * 0.5 + this/
+== bars # pass 11 # fail 1 
+not ok 2 - whoever is thrown on while he runs does not sail along on his feet
+  error: '226° 3.6: lies 51 degrees off the way'
+== critic5 # pass 7 # fail 0 
+== rates # pass 8 # fail 1 
+not ok 5 - at every rhythm dead means limp, and flat on the ground
+  error: 'uneven, 315° 0.9: 0.36 m up at the end'
+== critic6 # pass 24 # fail 0 
+== thrown # pass 6 # fail 0 
+== falls # pass 3 # fail 1 
+not ok 3 - a fast car rolls him on: he does not sit up in front of it
+  error: 'car from 0, 60: he stopped after 0.74 m'
+== getup # pass 2 # fail 0 
+#### d s/\* 0\.3; T\.x = x \* k \+ z/* 0; T.x = x * k + z/ s/const turn = i < 3 \? 2\.6 : 1\.4/const turn = i < 3 ? 3.4 : 1.8/
+== bars # pass 11 # fail 1 
+not ok 2 - whoever is thrown on while he runs does not sail along on his feet
+  error: '226° 3.6: lies 54 degrees off the way'
+== critic5 # pass 7 # fail 0 
+== rates # pass 8 # fail 1 
+not ok 5 - at every rhythm dead means limp, and flat on the ground
+  error: 'uneven, 315° 0.9: 0.36 m up at the end'
+== critic6 # pass 24 # fail 0 
+== thrown # pass 6 # fail 0 
+== falls # pass 3 # fail 1 
+not ok 3 - a fast car rolls him on: he does not sit up in front of it
+  error: 'car from 0, 60: he stopped after 0.74 m'
+== getup # pass 2 # fail 0 
+SIX done
