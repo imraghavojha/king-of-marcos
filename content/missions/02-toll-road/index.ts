@@ -12,6 +12,7 @@ import { closed as nothingYet, load, props as loads, stacks } from './load.ts';
 import { closed as shut, ines, inesAtWalt, CREW, opened, patrolWay, pickers, props as inesProps, SEDAN, shoulder, southQueue } from './ines.ts';
 import { batteries, cartRolls, CARS_AT, closed as noCart, HOODS, props as cartProps, ready, there, fitted } from './cart.ts';
 import { closed as noFare, fare, fareBeacon, honoured, props as fareProps, settled as counted, SPOT } from './fare.ts';
+import { BACK, BACKMEN, closed as noTrap, FRONT, FRONTMEN, loose, POLEMEN, props as trapProps, shafts, SIDE, trap } from './trap.ts';
 import { closed as noHarold, everybody, harold, haroldWaits, props as haroldProps, WALKIN } from './harold.ts';
 import { BESIDE, closed as noStall, props as stallProps, rolls, stall, stallBeacon } from './stall.ts';
 import { offIt } from './bands.ts';
@@ -229,6 +230,7 @@ const always: Beat[] = [
   alive('remains', remains),
   alive('fires', (c) => { if (c.id === 'line') keepFires(c, fires.line); if (c.id !== 'motel') keepFires(c, fires.strip); if (open(c)) keepFires(c, fires.east); }),
   alive('doors', (c) => { if (!freed(c) && (inPlace(c) || c.counters['door/asks'] !== undefined) && (!['line', 'strip'].includes(c.id) || trusted(c))) free(c); }),
+  alive('trap', trap),
   alive('harold', harold),
   alive('ines', ines),
   alive('batteries', (c) => batteries(c, () => board(c))),
@@ -300,6 +302,7 @@ export default {
     ...noFare,
     ...noStall,
     ...noHarold,
+    ...noTrap,
     host(-6, 338, 90), host(6, 338, 90), host(0, 352, 90),
     // One who carries the colours or gives the orders for every thirty.
     ...Array.from({ length: 10 }, (_, i): Action => ({ spawn: { unit: i % 2 ? 'sergeant' : 'bearer', at: deck(-9 + (i % 5) * 4.5, 329 + (i > 4 ? 10 : 0), -28.2), group: 'host', yaw: SOUTH, pose: 'guard', fixed: true } })),
@@ -336,6 +339,7 @@ export default {
     ...fareProps,
     ...stallProps,
     ...haroldProps,
+    ...trapProps,
     { id: 'hook', at: HOOK, via: 'use', radius: 2.4, actions: [] },
     { id: 'windlass', at: [2554.6, -30.6, -411], via: 'use', radius: 2.4, work: 6, actions: [cue('windlass/turned')] },
     { id: 'pumps', at: [2708.6, -30.6, -373.1], via: 'shot', radius: 1.3, actions: [] },
@@ -359,6 +363,12 @@ export default {
         { id: 'third', kind: 'camp', pastime: true, at: deck(-11, 112, -26.3), count: [5, 5, 6, 7], units: ['levy', 'levy', 'manAtArms'] },
         { id: 'jam', kind: 'looters', pastime: true, at: 'jam', count: [3, 3, 4, 5], units: ['looter', 'looter', 'levy'], contingent: 'redBoar' },
         { id: 'bank', kind: 'patrol', pastime: true, at: [2672, -31.5, -470], count: [3, 4, 5, 5] },
+        // Down at the burger place, two carts and whoever pushes them, see trap.ts, and the men at the scale. They stand here because of whoever drives in there with the whole car park
+        // before his eyes: once the game runs nobody is put where somebody looks, and the place was empty until he had turned his back on it.
+        { id: FRONTMEN, kind: 'guard', at: FRONT, count: [3, 4, 5, 5], units: ['levy', 'looter', 'levy'], contingent: 'redBoar' },
+        { id: BACKMEN, kind: 'guard', at: BACK, count: [3, 4, 5, 6], units: ['spearman', 'hookman', 'looter', 'levy'], contingent: 'redBoar' },
+        { id: POLEMEN, kind: 'guard', at: SIDE, count: [1, 1, 2, 2], units: ['spearman', 'levy'], contingent: 'redBoar' },
+        { id: 'clerk', kind: 'guard', at: [2392, -28.6, -377], count: [4, 5, 6, 8], units: ['manAtArms', 'levy', 'spearman', 'crossbowman'] },
       ],
       pressure: { limit: 9, rest: [16, 28], mix: road },
       beats: [
@@ -394,12 +404,10 @@ export default {
       goal: 'The burger place',
       region: everywhere,
       // From far away the sign, close up the door under it.
-      beacon: (c) => down(c) ?? (haroldWaits(c) ? WALKIN : c.near('bar', 45) ? 'bar' : 'sign'),
-      arrive: [{ director: true }, { weather: 'rain', hour: clock(17, 18) }, cue('sign/horn'), { group: 'wallWest', pose: 'flee' }],
+      beacon: (c) => down(c) ?? shafts(c) ?? (haroldWaits(c) ? WALKIN : c.near('bar', 45) ? 'bar' : 'sign'),
+      // Nobody new comes: those who are here have an idea of their own.
+      arrive: [{ director: 'no waves' }, { weather: 'rain', hour: clock(17, 18) }, cue('sign/horn'), { group: 'wallWest', pose: 'flee' }],
       population: [
-        { id: 'clerk', kind: 'guard', at: 'clerk', count: [4, 5, 6, 8], units: ['manAtArms', 'levy', 'spearman', 'crossbowman'] },
-        { id: 'lot', kind: 'camp', pastime: true, at: 'lot', count: [4, 5, 7, 8], units: ['levy', 'looter', 'levy', 'spearman'] },
-        { id: 'penned', kind: 'looters', pastime: true, at: 'penned', count: [3, 3, 4, 5], units: ['looter', 'looter', 'porter'], contingent: 'redBoar' },
         { id: 'inn', kind: 'patrol', pastime: true, at: 'innLot', count: [4, 5, 6, 7] },
         { id: 'corner', kind: 'guard', at: 'frontage', count: [3, 4, 5, 5], units: ['pavise', 'crossbowman', 'levy'], contingent: 'redBoar' },
         { id: 'fires', kind: 'camp', pastime: true, at: 'fires', count: [6, 7, 9, 10], units: ['levy', 'spearman', 'levy', 'manAtArms'] },
@@ -415,8 +423,12 @@ export default {
         { id: 'whose', gap: 3, when: (c) => c.elapsed > 6, actions: [lines.horn] },
         { id: 'afoot', gap: 3, when: (c) => !truck(c), actions: [lines.walked] },
         { id: 'list', gap: 2, when: (c) => !!c.near('clerk', 26) && !c.seen, actions: [lines.clerk] },
+        // Four are out of the truck at once and shoot on all sides. So a second side: shields and bows from behind the place.
+        { id: 'second', when: (c) => c.players.length > 3 && since(c, 'trap/at') > 2, actions: [wall(4, 2, 'washer', true)] },
+        // Several of them have the car park to themselves within ten seconds. Alone, those who are here are enough.
+        { id: 'more', when: (c) => c.players.length > 1 && !freed(c) && (loose(c) || c.elapsed > 30), actions: [{ director: true }] },
         // The door is shut behind them. Nobody new comes for one man in a fridge.
-        { id: 'inside', when: (c) => freed(c) && c.elapsed > 0.5, actions: [{ director: false }] },
+        { id: 'inside', when: (c) => freed(c) && c.elapsed > 0.5, actions: [{ director: 'no waves' }] },
       ],
       nudge: (c) => (freed(c) ? [] : [lines.idleStrip, cue('sign/horn')]),
       // Ten of them, and Harold. See harold.ts.

@@ -1,10 +1,12 @@
 import { WALKIN } from '../../../../content/missions/02-toll-road/harold.ts';
+import { UNITS } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { areas, barrier, convoyWay, deck, HOOK, jam, jamYaw, NORTH, RING, wreckAt, wrecks } from '../../../../content/missions/02-toll-road/places.ts';
 import { placeOf, things, yawOf } from '../../../../content/missions/02-toll-road/camp.ts';
 import { CANS, CAR, CAR_YAW, DOORS, DRUM, HOSE, KETTLE, KEYS, PAID, PAID_YAW, PHONES, RECEIPTS, ROOF, SHIELD, towelsAt, TROLLEY, turn, WEDDING, WEDDING_YAW, type Id } from '../../../../content/missions/02-toll-road/life.ts';
 import { DRUM_FIRE, HORN, SEDAN, stoppedAt, stoppedYaw, stopped } from '../../../../content/missions/02-toll-road/ines.ts';
 import { HOODS } from '../../../../content/missions/02-toll-road/cart.ts';
+import { FRONT } from '../../../../content/missions/02-toll-road/trap.ts';
 import { stacks } from '../../../../content/missions/02-toll-road/load.ts';
 import { LIP, onSpan, PIER_AT, rampAt, SPAN, TOP, WRECK, Z } from '../../../../content/missions/02-toll-road/flyover.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
@@ -12,7 +14,7 @@ import { along, embrace, since } from '../meet.ts';
 
 // Ten past five in heavy rain: slate blue, and it gets dark while they are at it. Everything warm in the picture is a headlight, a fire or a
 // lantern somebody has carried here, and every one of them is a decision. Nobody has mains, except the motel.
-const FIRE = 0xff8a36, HEAD = 0xffe9c8, TAIL = 0xff2a18, CANDLE = 0xffa24a, AMBER = 0xff9a20;
+const FIRE = 0xff8a36, HEAD = 0xffe9c8, TAIL = 0xff2a18, CANDLE = 0xffa24a, AMBER = 0xff9a20, HOOKMAN = UNITS.indexOf('hookman');
 const ROLES = ['neighbour', 'student', 'owner', 'roommate', 'neighbour', 'mechanic', 'student', 'roommate'];
 const near = (f: Frame, at: Vec3, far: number) => f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < far);
 const flicker = (f: Frame, k: number) => 1 + 0.16 * Math.sin(f.t * 9.1 + k * 2.4) + 0.09 * Math.sin(f.t * 23 + k);
@@ -42,6 +44,31 @@ const frame = (v: { position: Vec3; rotation: readonly number[] }) => ({
 });
 /** The three leaves of the gate: middle, and which model. Their panels stand in places.ts. */
 const LEAF = [[-414.6, 'tollLeaf'], [-409.8, 'tollLeaf'], [-406.1, 'tollWicket']] as const;
+
+/** The two carts of the car park, see trap.ts of the mission. They stand across the way of whatever they have shut in, and one of them lies on its side in the end. */
+function box(f: Frame) {
+  const ends = ['front', 'back'].map((id) => f.s.props?.find((p) => p.id === 'trap/' + id)?.position);
+  if (!ends[0] || !ends[1]) return;
+  const middle = mix(ends[0], ends[1], 0.5), car = f.has('trap/roll') ? [...f.s.vehicles].filter((v) => v.kind !== 'horse').sort((a, b) => Math.hypot(a.position[0] - middle[0], a.position[2] - middle[2]) - Math.hypot(b.position[0] - middle[0], b.position[2] - middle[2]))[0] : undefined;
+  const open = f.has('trap/open'), across = car && !open ? face(car.position, frame(car).at(0, 0, -1)) + Math.PI / 2 : 0.2;
+  for (const [k, at] of (ends as Vec3[]).entries()) {
+    const over = f.has(k ? 'trap/back' : 'trap/over') ? clamp(f.age(k ? 'trap/back' : 'trap/over') / 0.7) : 0, lifted = !k && f.has('trap/lifted') ? clamp(f.age('trap/lifted') / 1.2) : 0;
+    f.put('trapCart' + k, 'tollCart', [at[0], at[1] + 0.45 * over, at[2]], { yaw: across + 0.5 * over, roll: 1.5 * over * over, pitch: 0.42 * lifted, ground: !over });
+    // The one in front is meant to be seen from the road.
+    if (!k && !over) lantern(f, 'trapLamp', f.at(at, 0, 1.62, 0, across), 700, 9);
+  }
+  if (!car || !f.has('trap/hook') || f.has('trap/slack') || open) return;
+  // From the tailgate to whoever holds the other end.
+  const v = f.s.soldiers, tail = frame(car).at(0.5, 0.75, 2.5);
+  let who = -1, least = 9;
+  for (let i = 0; i < v.count; i++) if (v.unit[i] === HOOKMAN) { const d = Math.hypot(v.x[i] - tail[0], v.z[i] - tail[2]); if (d < least) { least = d; who = i; } }
+  if (who < 0) return;
+  const hand: Vec3 = [v.x[who], v.y[who] + 1.05, v.z[who]], end = mix(hand, tail, clamp(f.age('trap/hook') / 0.35)), yaw = face(hand, end);
+  // The same links as at the gate. One hangs a metre down from its place, so it is turned up until it points along the line.
+  const flat = Math.hypot(end[0] - hand[0], end[2] - hand[2]), n = Math.max(1, Math.ceil(Math.hypot(flat, end[1] - hand[1])));
+  for (let i = 0; i < n; i++) f.put('trapRope' + i, 'towLength', mix(hand, end, i / n).map((x, k) => x + (k === 1 && i ? 0.012 * Math.sin(f.t * 47 + i) : 0)) as Vec3, { yaw, pitch: Math.atan2(flat, hand[1] - end[1]) });
+  f.put('trapHook', 'towHook', end, { yaw });
+}
 
 /** Ten small things that go on without anybody, see life.ts of the mission. Its clock is the tick, and so is this one. Soldiers draw themselves. */
 function living(f: Frame) {
@@ -324,6 +351,8 @@ export const tollRoad: Score = (f) => {
   }
   // Rows of cars nobody will ever move again. Only those somebody could see.
   if (near(f, jam[16], 190)) for (const [k, p] of jam.entries()) if (near(f, p, 150)) f.put('jam' + k, k % 3 ? 'tollWreck' : 'sedan', p, { yaw: jamYaw + Math.PI / 2 + ((k * 37) % 7) * 0.03, ground: true });
+
+  if (near(f, FRONT, 130) && f.is('line', 'strip', 'ines', 'batteries', 'fare', 'gate')) box(f);
 
   // ---- The strip: one sign, and people behind glass
   if (near(f, areas.bar.center, 190)) {

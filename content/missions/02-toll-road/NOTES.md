@@ -16,12 +16,14 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 | `cart.ts` | The batteries: the cart, the two hoods, and Walt, who does all of it if nobody else does |
 | `fare.ts` | Be counted: the clerk, the row, the price, the receipt; how the truce ends, and what the receipt is good for at the gate |
 | `harold.ts` | Ten in the dining room, and Harold in the walk-in: asked for, knocked at, and what he says |
+| `trap.ts` | The box in the car park of the burger place: two carts, poles at the windows, a hook over the tailgate |
 | `stall.ts` | The first car dies in the opening: pushing it by hand, with a bumper, or Walt |
 | `life.ts` | Ten small things that go on without anybody. See below |
 | `fires.ts`, `lines.ts` | Fires; what is said |
 | `index.ts` | The nine acts. `always` is what goes on in all of them |
 | `src/client/stage/missions/02.ts`, `toll-kit.ts` | Lamps, gate, chain, loads, steam, wreck |
 | `src/client/stage/film/scenes/toll-road.ts` | `hazard` opens, `tray` closes |
+| `tests/missions/trap.test.ts` | The box: each way out of it, whoever sits still, whoever walks away, whoever comes on foot |
 | `tests/missions/toll-road.test.ts` | One test for each promise, on the real road. `strip.test.ts` has the older ones on flat ground |
 
 ## What happens
@@ -43,7 +45,7 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 | Act | Kind of play |
 |---|---|
 | `line` | driving |
-| `strip` | driving, or a fight on foot; a question at the door; fetching Harold |
+| `strip` | shut in between two carts, and out of it with the truck, on foot or by shooting; a question at the door; fetching Harold |
 | `ines` | sneaking, pretending, or a fight; then a rescue and an escape |
 | `batteries` | hauling and repairing, holding a place |
 | `fare` | talking and pretending, nobody shoots |
@@ -52,6 +54,11 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 | `out` | climbing, and the big moment |
 | `motel` | quiet |
 
+- **In `strip` they want the truck and not him** (`trap.ts`). Why nobody touched anybody there before: the car park slept until the first shot, he had driven through it by then, and whoever woke waited 12 to 25 m from the door for his turn. Now one cart stands across the way in with a lantern on it. Whoever comes near in anything with wheels hears the second one being rolled out behind him (`trap/roll`), five to eight seconds later it is shut (`trap/shut`), then comes the hook (`trap/hook`) and a pole at each window. The first thrust takes only the glass. It ends when the truck has shoved a cart eight metres, forward or back, when somebody has lifted the shafts, when nobody holds it any more, or after 34 s by itself.
+- **The hook is slack in reverse.** Forward it holds the truck to a crawl; a metre back and it drops off. After 13 s it slips by itself, and it falls when whoever holds it is down.
+- **A truck nobody stays with is rolled off,** backwards, 26 m at most, and whole. Whoever comes within seven metres or shoots one of them has it back.
+- **The men of the box stand there from the start of the mission** (population of `line`). In that of `strip` they were missing: he drives in with the whole car park before his eyes, and nobody is put where somebody looks.
+- **In `strip` nobody new comes to somebody alone** (`'no waves'`). From two players on the director comes back once the box is open, and four players get a small wall from behind the place: they are out of the truck at once and shoot on all sides.
 - **`ines` is quiet on purpose** (`quiet: true`). Neither the director nor the street sends anybody. What was awake is called off for the first 16 s (`calledOff`). Without that, somebody with ten men behind him is asked to creep.
 - **`batteries` begins in the dark and without anybody** (`quiet`, `scatter`). Whoever came after Ines loses them there. The wheels on the gravel are what brings the next ones, or 30 s. With men beside the cart, the fight about Ines simply went on, for five minutes in two games of eight.
 - **After the batteries the road belongs to the drivers.** Two engines catch, whoever was around the cars lets go (`scatter`), and the director waits until somebody is near the gate or 50 s are over.
@@ -191,5 +198,6 @@ Seconds from the first groan. The clock leads up to `climb`; from there the play
 - **A thing to look at begins beyond the edge, and its middle lies low.** The box of `falls` (`gap` in `moment.ts`) once had its front inside the road: half hidden from every place. And the view is led to its middle: led higher, the camera sinks behind the lip.
 - **One marker for the whole crew: it goes by whoever is furthest along** (`foremost`), and changes hands only when somebody else is 25 m nearer. By the first in the list, it told one player in the truck to leave the ramp, because another was still in town: two and a half minutes along the rail.
 - **The motel yard has one open side.** Two ladders make its roof a second way in and out. They reach over the parapet, 5 m and not 3.9: shorter ones look right, count as a way, and nobody gets over the top.
+- **The carts of the box stop nobody on foot, and a car only through `trap.ts`.** They are props, and props are not solid. Once it is open, whatever drives at one of them knocks it to the side (`aside`).
 - **`start(1, 'strip')` in the test file stands in the dining room,** and there that act is over. For the strip itself use `goto` and stand somewhere else.
 - Each piece of the course costs every step of every player and soldier, also from far away. Thirteen are enough.

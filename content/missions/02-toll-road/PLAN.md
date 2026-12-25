@@ -44,6 +44,12 @@ A column on the bridge, forty-two and an officer, that never gets across.
 |---|---|
 | stay in the truck and do nothing | riders come from behind, then the host |
 | wreck the truck | there is a Suburban among the tolls, and the windlass needs no car |
+| drive on the moment they hear the cart behind them | the one in front still stands there, and shoving takes a quarter of a minute |
+| back out at once | they are out before it is shut, and nobody follows far |
+| sit still in the box | the glass goes, then it hurts, and after 34 s an axle breaks and the way is open |
+| get out and walk away from the truck | it is rolled off, 26 m at most, and stands there |
+| shoot everybody at the carts | the way is open, with nothing left to lift |
+| come to the car park on foot | nobody rolls a cart at them |
 | never go to the burger place | the people come by themselves when the gate is down, late and chased |
 | never shoot at the scale, and take a receipt first | the men there let them pass |
 | never knock at Ines's window | she stays there, and the others say where she is. Whoever goes on without her finds her on the other side |
