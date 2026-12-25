@@ -69,6 +69,14 @@ After a strong push he keeps his breath for about a second (`breath`): a small s
   `lie()` lets his weight rise no faster than pushes (`hop`) and driving cars account for.
 * **Cars that drive** (`struck`, `swept`, `driven`): one that reaches somebody the game has on the floor takes his feet away at once, he comes down on it and flies off with its
   speed. The engine's boxes have no speed of their own, so every part that a car reaches is given the car's.
+* **Nobody hangs on a wall** (`crossing`, `thick`, `BACK`): half a second after his hips came to lie on it he is drawn to the side on which the game has him, but only while they are
+  above it: beside it nothing holds him up.
+* **A push arrives at the chest** (`YIELD`, `FOLDED`, `COUNTER`): the trunk goes with it at once, 22 to 35 degrees at 3.2 m/s, and the hips come after. Before, the game took the hips away
+  under him and he leaned against the push. He gives back to the animation only when his standing foot is within 12 cm of its own (`carried`), or it would slide there.
+* **Walking on after a push** (`loose`, `FAR`): a standing foot that the animation has somewhere else is taken along in a quick step once it is more than 55 cm from his hips.
+  Otherwise his leg gets too short for it, both feet leave the ground and he glides in a split.
+* **Getting up on stairs** (`under`, `base`): he gets up from the ground under him, not from the height at which the game has him. That lifted him half a metre into the air for half a second.
+  And something of him touches it all the time (`rest`, `TOUCHES`): sinking in was prevented, floating off was not, and he rose like a board.
 * **Knees** (`aside`): a knee that would be inside of a wall turns out to the side.
 * **Edges** (`brink`): pushed towards a drop of more than 80 cm half a metre in front of him, he throws his arms up and his trunk back. Scenes `ledge-near`, `ledge-back`.
 * Throws, cars and the low wall are held by `tests/characters/thrown.test.ts`.

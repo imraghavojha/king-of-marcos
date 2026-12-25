@@ -8,6 +8,7 @@ import { ANGLER, BOATS, CRATE, DRY, first, GRAVES, HEAP, HOOK, LOADS, MUD, NORTH
 import { LAKE, RIVER } from '../../../../content/missions/07-high-water/basin.ts';
 import { afloat, CLING, crewOf, GROUND, queue, served, vests } from '../../../../content/missions/07-high-water/shallows.ts';
 import { DECK_Y, FLOTSAM, spots, turns } from '../../../../content/missions/07-high-water/lakeside.ts';
+import { CREW, farAlong, FLIES, pontoon, RAFT, RINGS, RING_UP } from '../../../../content/missions/07-high-water/pontoon.ts';
 import { car, CAR, PLANKS, SCREENS, tilt, TREE } from '../../../../content/missions/07-high-water/hands.ts';
 import { ANIMS } from '../../../shared/constants.ts';
 import { gestured, MORE } from '../gestures.ts';
@@ -403,6 +404,38 @@ function carried(f: Frame, pose: Pose, yaw: number, leans: number, y: number) {
   // Its lights are still on, under water. Later one of them.
   for (const side of [-1, 1]) if (side > 0 || f.age('raft/car') < CAR.comes) f.light('riverCarLight' + side, f.at([at.at[0], y - 0.15, at.at[1]], side * 0.6, 0, -2.2, at.yaw), 500, 9, 0xfff0c8, 200);
 }
+/** Their pontoon, and its two ropes on the bus. pontoon.ts has where it is, and the signals say what it does. */
+function theirs(f: Frame, y: number) {
+  const bus = f.s.vehicles.find((v) => v.kind === 'bus');
+  if (!bus) return;
+  const [qx, qy, qz, qw] = bus.rotation, nose = Math.atan2(2 * (qw * qy + qx * qz), 1 - 2 * (qy * qy + qx * qx)), t = f.age('drift/comes');
+  // The metre at which the last rope came off is in the name of the signal.
+  const free = [...f.cues.keys()].find((cue) => cue.startsWith('drift/free/')), at = pontoon(t < 0 ? 0 : farAlong(bus.position[0], bus.position[2]), Math.max(0, t), free ? f.age(free) : -1, free ? +free.slice(11) : 0);
+  // As high as the feet of those who stand on it: it floats, and later it lies on the lawn. Never lower than it floats: under it, on the bed, others lie.
+  const men = f.s.soldiers;
+  let deck = y + RAFT.up;
+  const s = Math.sin(at.yaw), k = Math.cos(at.yaw), spots = CREW.map(({ at: [u, w] }) => [at.x + u * k + w * s, at.z - u * s + w * k]);
+  for (let i = 0; i < men.count; i++) if (men.y[i] > deck - 0.3 && men.y[i] < deck + 3 && spots.some(([x, z]) => Math.hypot(men.x[i] - x, men.z[i] - z) < 0.45)) { deck = men.y[i]; break; }
+  const mid: Vec3 = [at.x, deck, at.z], sways = 0.02 * Math.sin(f.t * 1.2), on = (k: number, x: number, up: number, z: number, opts: Parameters<Frame['put']>[3] = {}) => ({ at: f.at(mid, x, up, z, at.yaw), opts: { yaw: at.yaw, roll: sways, far: 260, ...opts }, k });
+  // Three beams, seventeen boards.
+  for (const x of [-1.3, 0, 1.3]) for (const z of [-1.35, 1.35]) { const p = on(0, x, -0.24, z, { size: 1.12 }); f.put(`pontoonBeam${x}/${z}`, 'propTimber', p.at, p.opts); }
+  for (let k = 0; k < 17; k++) { const p = on(k, 0, -0.06, -2.56 + 0.32 * k, { yaw: at.yaw + 1.57, size: 1.34 }); f.put('pontoonBoard' + k, 'plank', p.at, p.opts); }
+  // One lamp at the bow. One sees it come long before one sees the men.
+  const lamp = on(0, 1.35, 0.02, -2.3).at;
+  f.lamp('pontoonLamp', lamp, f.age('drift/enough') < 0, 420);
+  for (const k of [0, 1]) {
+    // Whoever has lost his rope to a knife whirls the hook over his head, until it flies. The rest is the hookman's own.
+    const whirls = f.age('drift/whirls/' + k), whose = CREW[k].at;
+    if (whirls >= 0 && whirls < 2.2) { const a = whirls * 9, over = on(k, whose[0] + 0.9 * Math.cos(a), 2.35, whose[1] + 0.9 * Math.sin(a)).at; rope(f, 'whirl' + k, on(k, whose[0], 1.95, whose[1]).at, over as Vec3, 0.05, 'tow', 4); }
+    const thrown = f.age('drift/throws/' + k), off = Math.max(f.age('drift/cut/' + k), f.age('drift/slips/' + k)), hand = on(k, k ? 1.05 : -1.05, 0.95, 2.35).at;
+    if (thrown < 0 || off > 6) continue;
+    const ring: Vec3 = [bus.position[0] + Math.sin(nose) * RINGS[k], bus.position[1] + 1.55 + RING_UP, bus.position[2] + Math.cos(nose) * RINGS[k]], flies = Math.min(1, thrown / FLIES);
+    // In the air, tight, and when it is off its end trails in the water behind them.
+    const end = off >= 0 ? mix(ring, f.at(mid, k ? 1.05 : -1.05, y - deck, 6.5, at.yaw), Math.min(1, off / 0.7)) : mix(hand, ring, flies);
+    if (off < 0 && flies < 1) end[1] += 1.6 * Math.sin(flies * Math.PI);
+    rope(f, 'hook' + k, hand, end as Vec3, off >= 0 ? 0.25 : flies < 1 ? 0.4 : 0.06, 'tow', 14);
+  }
+}
 /** What floats, who sits on what, and what has got caught where. The water over the lawns is in film/scenes/high-water.ts. */
 function park(f: Frame) {
   if (!f.has('lake/rises')) return;
@@ -413,6 +446,7 @@ function park(f: Frame) {
   const leans = tilt((k) => f.age('raft/holds/' + k), (k) => f.age('raft/off/' + k));
   f.put('frontDoors', 'frontDoors', pose.p, { ...lies, pitch: lies.pitch + bob, roll: lies.roll + bob * 0.7 - leans, far: 260 });
   carried(f, pose, lies.yaw, leans, y);
+  theirs(f, y);
   if (f.age('lake/bolt') > 0.45) f.put('strayBolt', 'arrow', toWorld(pose, [0.7, 0.42, 0.9]), { yaw: lies.yaw + 0.5, pitch: -1.15 });
   // Two lamps, each with somebody on it, and a table.
   for (const id of ['rice', 'post']) {

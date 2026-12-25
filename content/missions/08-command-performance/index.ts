@@ -153,12 +153,12 @@ export default {
       done: (c) => over(c, 'storm'),
     },
     {
-      id: 'wood', goal: 'The second scene', region: ['pond'], enter: 'done', beacon: light, quiet: true,
+      id: 'wood', goal: 'Play along. Or don’t.', region: ['pond'], enter: 'done', beacon: light, quiet: true,
       beats: [always], pressure: { limit: 6, mix: household }, nudge: (c) => [whisper(c)],
       done: (c) => over(c, 'wood'),
     },
     {
-      id: 'battle', goal: 'The third scene', region: ['pond'], enter: 'done', beacon: light, quiet: true,
+      id: 'battle', goal: 'Play along. Or don’t.', region: ['pond'], enter: 'done', beacon: light, quiet: true,
       beats: [always], pressure: { limit: 6, mix: household }, nudge: (c) => [whisper(c)],
       done: (c) => over(c, 'battle'),
     },
@@ -191,7 +191,7 @@ export default {
       done: (c) => silenced(c),
     },
     {
-      id: 'fall', goal: 'Out of there', region: ['pond'], enter: 'done', beacon: light, quiet: true, big: fall,
+      id: 'fall', goal: 'Trust the prompter', region: ['pond'], enter: 'done', beacon: light, quiet: true, big: fall,
       arrive: [cue('moment/fire')],
       beats: [always], pressure: { limit: 4, mix: household }, nudge: () => [lines.burns],
       done: (c) => c.id === 'fall' && c.big === 'over',

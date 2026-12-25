@@ -617,10 +617,14 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
       x = v.x[i] + dx * step,
       z = v.z[i] + dz * step;
     // Nobody can tell from far away how exactly a foot meets the ground.
-    const y = near ? g.world.groundHeight(x, z, spot[1] + 0.6) : spot[1];
+    let y = near ? g.world.groundHeight(x, z, spot[1] + 0.6) : spot[1];
     // The floor is gone. From here on they find out for themselves. A straight line over a flight of steps runs high above
     // most of them, so only what lies below both of its ends is a hole.
-    if (near && low - y > 1.5) return wake(g, q);
+    if (near && low - y > 1.5) {
+      // Between two pieces of ground there can be a crack a millimetre wide. A hole is still there five centimetres to either side.
+      for (const [u, w] of [[dx, dz], [-dz, dx]]) y = Math.max(y, g.world.groundHeight(x + (u / d) * 0.05, z + (w / d) * 0.05, spot[1] + 0.6));
+      if (low - y > 1.5) return wake(g, q);
+    }
     v.x[i] = x;
     v.y[i] = y;
     v.z[i] = z;

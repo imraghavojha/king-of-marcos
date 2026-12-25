@@ -335,8 +335,8 @@ export const course: CourseDef = {
 const up = (c: C) => c.players.filter((p) => p.health > 0);
 /** Somebody in the passage has come this far. */
 const deep = (c: C, d: number) => up(c).some((p) => Math.abs(local(p.position)[0]) < 5 && local(p.position)[1] < d);
-/** Somebody stands outside, on the side of the car park. */
-const outside = (c: C) => up(c).some((p) => local(p.position)[1] < MOUTH + 0.8);
+/** Somebody is out from under what hangs over the way, on the doorstep or beyond it. Whoever looks back does so from there, and nothing waits for one more step. */
+const outside = (c: C) => up(c).some((p) => local(p.position)[1] < MOUTH + 2);
 const atDoor = (p: PlayerState) => Math.hypot(p.position[0] - PORCH[0], p.position[2] - PORCH[2]) < 10;
 const start = (id: string, after = 0.4): Action => ({ piece: id, do: 'start', in: after });
 const beside = (at: Vec3): Vec3[] => [[0, 0], [1.5, 0.3], [-0.4, 1.5], [1.2, 1.8]].map(([x, z]) => [at[0] + x, at[1], at[2] + z]);

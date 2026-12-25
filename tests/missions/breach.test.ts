@@ -6,8 +6,11 @@ import { wound } from '../../src/sim/combat.ts';
 import { startAt } from '../../src/lab/adapter.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { big } from '../../content/missions/16-first-day/breach.ts';
-import { CREST } from '../../content/missions/16-first-day/places.ts';
-import type { SimEvent } from '../../src/shared/types.ts';
+import { areas, CREST } from '../../content/missions/16-first-day/places.ts';
+import { firstDay as score } from '../../src/client/stage/missions/16-first-day.ts';
+import { Timeline } from '../../src/client/stage/score.ts';
+import { FRIENDS, HEAP, stands } from '../../content/missions/16-first-day/friends.ts';
+import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
 // The big moment of the last mission, on its real ground.
 const built = { skip: existsSync('assets/built/city') ? false : 'the city is not built here: tools/cloud/setup.sh' };
@@ -15,7 +18,7 @@ const level = built.skip ? undefined! : await levelFor('16-first-day');
 const heard = (events: SimEvent[], phase: string) => events.filter((e) => e.type === 'mission' && e.phase === phase).length;
 
 /** Up on the wall, looking out. `play` puts him somewhere, or leaves him to the game. */
-function breach(seconds: number, until = 'over', each?: (g: Game) => void) {
+function breach(seconds: number, until = 'over', each?: (g: Game) => void, after?: (g: Game, out: ReturnType<Game['tick']>) => void) {
   const g = new Game({ seed: 3, mission: '16-first-day', players: [{ id: 0, name: '', character: 'raghav' }] }, level()), events: SimEvent[] = [];
   startAt(g, 'breach');
   g.s.players[0].position = [-318.3, -4.3, 46.4];
@@ -25,7 +28,9 @@ function breach(seconds: number, until = 'over', each?: (g: Game) => void) {
     p.health = Math.max(p.health, 60);
     g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: Math.atan2(p.position[0] - at[0], p.position[2] - at[2]), pitch: 0, weaponSlot: 0, buttons: 0 });
     each?.(g);
-    events.push(...g.tick().events);
+    const out = g.tick();
+    events.push(...out.events);
+    after?.(g, out);
   }
   return { g, events };
 }
@@ -71,4 +76,87 @@ test('whoever goes down at the foot of the heap is not stood up without health',
   });
   assert.equal(lies, 48, 'he lay there');
   assert.equal(stood, 0, 'on his feet and dead: nobody can help him then');
+});
+
+test('while they hold the heap everybody on it is down, and everybody behind it has work and ground under his feet', built, () => {
+  const seen = new Set<string>(), hold = big.steps.findIndex((s) => s.id === 'hold'), line = new Timeline();
+  let frames = 0, armed = 0;
+  const { g } = breach(130, 'turns', undefined, (q, out) => {
+    const f = line.read(q.mission, out.snapshot, out.events);
+    if (q.s.acts.big?.step !== hold || q.s.time % 10) return;
+    score(f);
+    for (const n of f.notes) {
+      if (n.key.startsWith('friend/') && q.s.time - q.s.counters['breach/hold'] > 200) { armed++; assert.ok(n.pose === 'hide' || n.pose === 'tend', `${n.key} ${n.pose}`); }
+      if (!n.key.startsWith('ours/')) continue;
+      const [x, , z] = n.position, y = q.world.groundHeight(x, z, n.position[1] + 0.9);
+      assert.ok(n.pose !== 'wait' && Math.abs(y - n.position[1]) < 0.95, `${n.key} ${n.pose} ${n.position} on ${y}`);
+      assert.ok(!q.world.blocked(x, y + 0.35, z, 0.2, 1.2), `${n.key} stands in something at ${n.position}`);
+      seen.add(n.pose!);
+    }
+    frames++;
+  });
+  assert.ok(frames > 20 && armed > 100 && ['push', 'carry', 'tend', 'run'].every((p) => seen.has(p)), `${frames} ${armed} ${[...seen]}`);
+  for (const f of FRIENDS) { const [x, y, z] = stands(f, HEAP); assert.ok(Math.abs(g.world.groundHeight(x, z, y + 0.5) - y) < 0.25, f.id); }
+});
+
+test('at the gate of the stockade somebody says what holds it, once, and the marker waits for whoever lifts the beam', built, () => {
+  const quad = () => { const g = new Game({ seed: 3, mission: '16-first-day', players: [{ id: 0, name: '', character: 'raghav' }] }, level()); startAt(g, 'quad'); return g; };
+  const stands = (g: Game, seconds: number, [x, y, z]: Vec3, buttons = 0) => {
+    const events: SimEvent[] = [], p = g.s.players[0];
+    for (let t = 0; t < seconds * 30; t++) {
+      p.position = [x, g.world.groundHeight(x, z, y + 1), z]; p.velocity = [0, 0, 0]; p.health = 100; p.stance = 'stand';
+      g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: -Math.PI / 2, pitch: 0, weaponSlot: 0, buttons });
+      events.push(...g.tick().events);
+    }
+    return events;
+  };
+  const said = (events: SimEvent[], what: string) => events.filter((e) => e.type === 'line' && e.id.startsWith(what)).length;
+  const g = quad(), at: Vec3 = [areas.bar.center[0] - 1.4, areas.bar.center[1] - 1, areas.bar.center[2]], target = () => g.s.objective!.target;
+  const events = stands(g, 80, at);
+  assert.equal(said(events, 'There’s a beam across it.'), 1);
+  assert.equal(said(events, 'We can go round'), 0);
+  assert.deepEqual(target(), areas.stockade.center);
+  g.s.counters.before = 2800;
+  stands(g, 0.2, at);
+  assert.deepEqual(target(), areas.behind.center, 'a minute and a half, and nobody has touched it');
+  stands(g, 3, at, Button.use);
+  assert.ok(g.runtime.work('bar') > 0.3 && g.runtime.work('bar') < 1, String(g.runtime.work('bar')));
+  assert.deepEqual(target(), areas.stockade.center, 'half of it is lifted, and what is lifted stays so');
+  assert.ok(said(stands(quad(), 200, [-262, -9.5, 20]), 'We can go round') <= 2);
+});
+test('along the ridge, from the king\'s ladder to the rope and back, nobody falls through the roof', built, () => {
+  const g = new Game({ seed: 3, mission: '16-first-day', players: [{ id: 0, name: '', character: 'raghav' }] }, level()), p = g.s.players[0];
+  startAt(g, 'king');
+  const go = (to: Vec3, buttons: number, moveY = 1, pitch = 0) => {
+    p.health = 100;
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY, yaw: Math.atan2(p.position[0] - to[0], p.position[2] - to[2]), pitch, weaponSlot: 0, buttons });
+    g.tick();
+  };
+  // The hatch takes its panels out of the roof first.
+  for (let t = 0; t < 60; t++) go(areas.king.center, 0, 0);
+  // Boards two metres to both sides of the way, all along the hole. Only the ladder has its gap.
+  const [wx, , wz] = areas.walk.center, open: string[] = [];
+  for (let along = -3.5; along <= 5.5; along += 0.5) for (let beside = -2; beside <= 2; beside += 0.5) {
+    if (Math.abs(along) < 0.8 && Math.abs(beside) < 1) continue;
+    if (g.world.groundHeight(wx + along * Math.cos(0.133) + beside * Math.sin(0.133), wz - along * Math.sin(0.133) + beside * Math.cos(0.133), 24) < 22.5) open.push(`${along}/${beside}`);
+  }
+  assert.deepEqual(open, []);
+  const foot = areas.ladder.center, rope = areas.rope.center, top: Vec3 = [10.4, 23.4, -12.6];
+  p.position = [foot[0], 0.05, foot[2] + 1];
+  for (let t = 0; t < 12 * 30 && p.position[1] < 23.2; t++) go(foot, 0, 1, 1);
+  assert.ok(p.position[1] >= 23.2, 'he is not up');
+  for (const [from, to] of [[null, rope], [rope, top], [top, rope]] as const) for (const buttons of [0, Button.sprint]) for (const beside of [-0.4, 0, 0.4]) {
+    if (from) {
+      p.position = [from[0], 23.4, from[2] + beside];
+      p.velocity = [0, 0, 0];
+      for (let t = 0; t < 10; t++) go(to, 0, 0);
+    }
+    const at: Vec3 = [to[0], to[1], to[2] + (from ? beside : 0)];
+    let low = 99;
+    for (let t = 0; t < 20 * 30 && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) > 1.5; t++) {
+      go(at, buttons);
+      low = Math.min(low, p.position[1]);
+    }
+    assert.ok(low > 22.5 && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) <= 1.5, `${from ? 'to ' + to[0] : 'from the ladder'}, ${beside} beside, ${buttons ? 'running' : 'walking'}: ${p.position.map((v) => v.toFixed(1))}, lowest ${low.toFixed(1)}`);
+  }
 });

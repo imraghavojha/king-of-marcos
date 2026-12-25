@@ -132,7 +132,9 @@ class SceneLights extends THREE.LightsNode {
     // follows the exposure, so it is always the same small part of the picture and nobody sees it in daylight.
     // It stands above and beside the lens, so a face has a shape in it, and it is kept off the ground, so people stand out from what they stand on.
     const lit = normalView.dot(vec3(-0.5, 0.62, 0.605)).mul(0.5).add(0.5).toConst();
-    trace.addAssign(mix(vec3(0.94, 0.98, 1.06), vec3(1.2, 1, 0.8), environment.body.sub(1).clamp()).mul(lit.mul(lit).mul(1.2).max(0.08)).mul(smoothstep(0.8, 0.98, normalWorld.y).mul(-0.7).add(1)).mul(smoothstep(9, 2.2, positionView.z.negate())).mul(environment.fill).mul(moves().mul(environment.body.sub(1)).add(1)).div(frame.exposure));
+    trace.addAssign(mix(vec3(0.94, 0.98, 1.06), vec3(1.2, 1, 0.8), environment.body.sub(1).clamp()).mul(lit.mul(lit).mul(1.2).max(0.08)).mul(smoothstep(0.8, 0.98, normalWorld.y).mul(-0.7).add(1)).mul(smoothstep(9, 2.2, positionView.z.negate())).mul(environment.fill).mul(moves().mul(environment.body.sub(1)).add(1))
+      // The walls of a baked room have light of their own, with a direction. Even light from the lens would paint them one grey.
+      .mul(mix(1, 0.2, baked.a.mul(someone.oneMinus()))).div(frame.exposure));
     // Out of the sun, too, light comes from somewhere: from above, and a little of it warm from the ground. What turns away from the sky is dark.
     const upward = smoothstep(-0.7, 0.75, normalWorld.y).toConst();
     bounced.addAssign(ground.mul(Math.PI).mul(vec3(1.3, 1, 0.68)).mul(upward.oneMinus()).mul(open).mul(0.45));

@@ -24,7 +24,7 @@ A complete example to copy from: [the leaning tower](../../content/missions/yard
 | Step | |
 |---|---|
 | `matters` | What the picture is about: a point in the world, or with `on` in the metres of a piece. Give `half` if it is less than the whole piece. The view leans towards it (`pull`, `wider`, `back`), and the lab checks that every player sees it large and clear |
-| `after`, `place`, `faces`, `when` | All must be true: seconds since the last step (4), somebody there, somebody facing it, your condition. `atMost` seconds and it comes anyway |
+| `after`, `place`, `faces`, `when` | All must be true: seconds since the last step (4), somebody there, somebody facing it, your condition. A `place` may ride along: `{ on: 'truck', at }`, within 3 m of that point and not on the ground beside it. `atMost` seconds and it comes anyway |
 | `actions` | Start pieces, open edges, send water, drop a gate |
 | `stand` | One place per player, also on a piece: `{ on: 'tower', at }`. It makes the step a checkpoint. Whoever dies starts this step again there, on his feet. Leave it out where no safe place exists, and the last checkpoint counts |
 | `behind` | An area that is closed from now on, for good. Close it for the eye with an action. Whoever is still in it is brought along |
@@ -119,6 +119,8 @@ With `on`, an edge or line is given in the metres of that piece and moves with i
 - `hand: 'aadin'` catches from 2.2 m away. The person comes running from up to 25 m, holds his wrist and pulls him up. He must exist: `{ person: 'aadin', kind: 'neighbour', at }`. If something stands above the edge they go along it to the nearest free spot. Without any, he does not take the hand.
 - A friend beside a hanging player holds use and pulls him up, at any edge. `alone: false`: he needs a hand, and manages alone only after 8 s.
 
+`climbs: 0.9` on an edge: after so many seconds he pulls himself up unasked. Use it on every edge that only catches somebody during a big moment. Whoever hangs sees a wall, and in the tower some players hung there for fifteen seconds while half the house went down behind them.
+
 ## Ground that tips
 
 Up to 12° people walk normally. From there they lose their footing, and from 25° they slide: 4 to 8 m/s, steering, with any weapon. Walking uphill barely holds at 35°, sprinting climbs. Over 60° it is a wall. Soldiers go down between 15 and 18° and slide off. Things in `loose` go at 17° unless you give them `grip`, stop at blocks, and knock people over. Nobody loses the ground under a piece that sinks slower than 16 m/s. Jumping off, he keeps its speed.
@@ -170,6 +172,8 @@ Small things say how far the ground has tipped, and cost little: `litter: true` 
 Look back for 3 to 4 seconds, no longer, and with the town in the picture. Then play goes on.
 
 `cues: [{ t, what, at?, energy? }]` on a piece: `creak` (warning, dust trickles), `crack`, `hit`, and `break`, after which the piece is gone and becomes rubble. Each sends the event `heave` for dust, sound and shaking. `dust` sets the dust apart from the force: indoors 0 to 0.3, or nobody sees the men slide.
+
+`fronts: [{ t, at, far, speed, high, push }]` on a piece: a wall of dust that starts at `at` in second `t`, when the piece strikes. `at` is in metres from the pivot as the piece lies then, and has to be on the ground: if the pivot has gone down 3.4 m, write `[0, 3.4, 0]`. It runs out `far` metres, first with `speed` (default 10 m/s), at its end with a third of it. It is `high` metres high (4). Whoever it reaches sees nothing for a second and a half, and it shoves him `push` metres (1.5, less further out, 0 for none), soldiers too. It harms nobody, turns no view, pushes nobody over an edge, and stops at walls. A yard of 18 x 16 m: `{ far: 14, speed: 9, high: 5, push: 2.15 }`, which moves a player 1.5 to 2 m there. One metre is only wind. Outside: `{ far: 25, speed: 11, high: 4, push: 1.8 }`. Both can be tried: `?mission=yard-gust-court` and `?mission=yard-gust-lot`.
 
 ## Rhythm, from what works in the tower
 

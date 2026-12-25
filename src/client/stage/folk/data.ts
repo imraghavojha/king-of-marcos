@@ -146,8 +146,38 @@ export async function loadSheets(assets: AssetStore, tier: string): Promise<Shee
 
 export async function loadMotion(assets: AssetStore): Promise<Motion> {
   const [info, frames] = await Promise.all([assets.json<{ parents: number[]; rest: number[][]; clips: Clip[]; grips: Grips }>(PATH + '/motion.json'), assets.buffer(PATH + '/motion.bin')]);
-  return { grips: info.grips, frames: new Int16Array(frames), // Until the next motion file two clips are called haul: carrying, which goes round, and pulling somebody up, which happens once.
+  const all = new Int16Array(frames.slice(0));
+  for (const c of info.clips) if (c.at === 'move') straighten(all, c);
+  return { grips: info.grips, frames: all, // Until the next motion file two clips are called haul: carrying, which goes round, and pulling somebody up, which happens once.
     clips: Object.fromEntries(info.clips.map((c) => (c.name === 'haul' && c.loop ? { ...c, name: 'carry' } : c)).map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()) };
+}
+type Turn = [number, number, number, number];
+const times = (a: Turn, b: Turn): Turn => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+const back = (q: Turn): Turn => [-q[0], -q[1], -q[2], q[3]];
+/** How far a bone leans forwards, in radians. */
+const leans = (q: Turn) => Math.atan2(-2 * (q[1] * q[2] + q[0] * q[3]), 1 - 2 * (q[0] ** 2 + q[2] ** 2));
+/** Hips, two joints of the spine, chest and neck: each is the child of the one before. The thighs hang from the hips. */
+const TRUNK = [0, 1, 2, 3, 4], THIGHS = [20, 24];
+/**
+ * Whoever runs leans forwards from the ankles, the chest a little further than the hips. The one who ran for `sprint`, and so for `flail`, `panic`
+ * and `urge`, was measured with the hips tipped forwards by 26 degrees under an upright chest: a hollow back, and a shirt folded over the
+ * behind. The hips come back up and the chest goes on ahead of them, half of the bend each way and a little more. Legs and gaze stay as they were.
+ */
+export function straighten(frames: Int16Array, { start, count }: Pick<Clip, 'start' | 'count'>) {
+  const read = (f: number, i: number): Turn => { const o = (start + f) * FRAME + i * 4, n = Math.hypot(frames[o], frames[o + 1], frames[o + 2], frames[o + 3]) || 1; return [frames[o] / n, frames[o + 1] / n, frames[o + 2] / n, frames[o + 3] / n]; };
+  const write = (f: number, i: number, q: Turn) => q.forEach((v, k) => (frames[(start + f) * FRAME + i * 4 + k] = Math.round(v * 32767)));
+  const world = (f: number) => TRUNK.reduce<Turn[]>((all, i) => [...all, i ? times(all[i - 1], read(f, i)) : read(f, i)], []);
+  let bend = 0;
+  for (let f = 0; f < count; f++) { const w = world(f); bend += (leans(w[0]) - leans(w[3])) / count; }
+  // The stroll and a limp have five degrees of it, and that is how they walk.
+  if (bend < 0.14) return;
+  // By how much each of them tips further forwards.
+  const hips = -bend * 0.72, chest = bend * 0.42, by = [hips, hips * 0.62 + chest * 0.38, hips * 0.28 + chest * 0.72, chest, 0];
+  for (let f = 0; f < count; f++) {
+    const w = world(f), now = w.map((q, i) => times([Math.sin(-by[i] / 2), 0, 0, Math.cos(by[i] / 2)], q)), legs = THIGHS.map((i) => times(w[0], read(f, i)));
+    TRUNK.forEach((i) => write(f, i, i ? times(back(now[i - 1]), now[i]) : now[0]));
+    THIGHS.forEach((i, k) => write(f, i, times(back(now[0]), legs[k])));
+  }
 }
 export const loadCast = (assets: AssetStore) => assets.json<{ people: Who[] }>(PATH + '/people.json').then((x) => x.people);
 

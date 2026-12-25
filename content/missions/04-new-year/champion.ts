@@ -158,7 +158,8 @@ export function champion(ctx: MissionContext): boolean {
   }
   if (c.yield !== undefined) return lost(ctx, i);
   // He has been on his feet in that iron since before midnight mass. When it has gone on for too long it ends the same way.
-  if (since(ctx, 'champion/foot') > 80 && since(ctx, 'r4') > 160 && c['ch/mode'] !== DOWN) {
+  const worn = g.s.director.recovering ? 0.65 : 1;
+  if (since(ctx, 'champion/foot') > 50 * worn && since(ctx, 'r4') > 108 * worn && c['ch/mode'] !== DOWN) {
     beaten(ctx, i, false);
     return false;
   }
@@ -285,6 +286,8 @@ function riding(ctx: MissionContext, i: number, crew: PlayerState[]) {
       l = Math.hypot(lx, lz) || 1,
       off = ((p.position[0] - c['ch/px']) * lz - (p.position[2] - c['ch/pz']) * lx) / l;
     if (Math.abs(off) > 0.9) c['ch/side'] = Math.sign(off) === Math.sign(c['ch/side'] ?? 0) ? c['ch/side'] + Math.sign(off) : Math.sign(off);
+    // A horse under that much iron does not do this all night. After a minute it goes down by itself, at the end of its line.
+    if (since(ctx, 'r4') > 60 * (g.s.director.recovering ? 0.65 : 1)) return fall(ctx, i);
     // The long lance is in the wood of the fence, and he has to get it out.
     c['ch/for'] = long ? 115 : 84;
     cue(ctx, 'champion/spent');
@@ -566,7 +569,7 @@ function lost(ctx: MissionContext, i: number): boolean {
     please(ctx, 'mercy', 1.6);
     return false;
   }
-  if ((arrived && t > 17) || t > 25) {
+  if ((arrived && t > 14) || t > 20) {
     // They take him by the arms. He goes with them, and does not look at anybody.
     mark(ctx, 'left');
     cue(ctx, 'champion/taken');

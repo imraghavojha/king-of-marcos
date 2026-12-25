@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { TRAILS, areas, hall, LANDING_RAILS, porch, porchYaw, RAILS, targets, TOP_RAILS } from '../../../../content/missions/14-office-hours/places.ts';
+import { TRAILS, areas, hall, LANDING_RAILS, LOW, porch, porchYaw, RAILS, targets, TOP_RAILS } from '../../../../content/missions/14-office-hours/places.ts';
 import { armAt, JIB, loadAt, MAST, seat } from '../../../../content/missions/14-office-hours/crane.ts';
 import { LAY, MASTER, PROOF, TABLE, TANK } from '../../../../content/missions/14-office-hours/bench.ts';
 import { clamp, face, type Score } from '../score.ts';
@@ -70,10 +70,13 @@ export const officeHours: Score = (f) => {
 
   // ---- The ways, for somebody who has never been here: one light always in sight of the last, each a little brighter
   const trail = f.is('site') && !f.has('crane/out') ? 'stair' : f.is('store') && smoke ? 'store' : f.is('gun') && !f.has('gun/fired') ? 'gun' : f.is('learned') ? 'home' : null;
-  if (trail) for (const [i, at] of TRAILS[trail].entries()) { f.put('way' + trail + i, 'torchPole', f.at(at, 0, 0.75)); f.light('wayLight' + trail + i, f.at(at, 0, 1.9), 1700 + i * 420 + 160 * Math.sin(w * 8 + i * 2), 9, 0xff9a48, 160); }
+  const last = Math.min(...f.s.players.filter((p) => p.health > 0).map((p) => p.position[1])), ahead = (floor: number) => clamp((floor + 1.2 - last) / 0.5);
+  if (trail) for (const [i, at] of TRAILS[trail].entries()) { f.put('way' + trail + i, 'torchPole', f.at(at, 0, 0.75)); f.light('wayLight' + trail + i, f.at(at, 0, 1.9), ((trail === 'gun' ? 5200 : 1700) + i * (trail === 'gun' ? 700 : trail === 'store' ? 300 : 420) + 160 * Math.sin(w * 8 + i * 2)) * (trail === 'stair' ? 0.1 + 0.9 * ahead(-1.4) : 1), 9, 0xff9a48, 160); }
+  if (trail === 'store') f.lamp('wayLow', LOW, true, 2600);
   // Work lamps up the open stair of Sima Hall, two for every storey: over the foot of a flight, and over the landing where one turns. Each hangs
   // above a place where one stands, or people walk to the spot below it.
-  if (trail === 'stair') for (let k = 0; k < 6; k++) { const y = -1.4 + k * 4.4; f.light('stairLow' + k, [-791.8, y + 2, 268.4], 2600 + k * 500, 8, 0xffe2b0, 170); f.light('stairHigh' + k, [-797.2, y + 4.1, 268.1], 2900 + k * 500, 7, 0xffe2b0, 170); }
+  // What the last of them has climbed past goes dark, or it draws them down again.
+  if (trail === 'stair') for (let k = 0; k < 6; k++) { const y = -1.4 + k * 4.4; f.light('stairLow' + k, [-791.8, y + 2, 268.4], (2600 + k * 500) * ahead(y), 8, 0xffe2b0, 170); f.light('stairHigh' + k, [-797.2, y + 4.1, 268.1], (2900 + k * 500) * ahead(y + 2.2), 7, 0xffe2b0, 170); }
   if (trail === 'gun') for (const [i, at] of ([[-730.4, 15.65, 80.6], [-738.6, 15.9, 78.4]] as Vec3[]).entries()) { f.put('gunBasket' + i, 'fireBasket', at); f.light('gunFire' + i, f.at(at, 0, 1.5), 9000 + 1100 * Math.sin(w * 9 + i * 3), 17, 0xff8a34, 220); }
 
   // ---- Her bench: printers that never stop, and what comes out of them

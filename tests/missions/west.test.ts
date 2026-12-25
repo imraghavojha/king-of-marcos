@@ -4,6 +4,7 @@ import { Game } from '../../src/sim/index.ts';
 import city13 from '../../content/missions/13-bus-loop/index.ts';
 import { groups, ids, type GroupId } from '../../content/missions/13-bus-loop/places.ts';
 import { coach, everybody } from '../../content/missions/13-bus-loop/crowd.ts';
+import { lines } from '../../content/missions/13-bus-loop/lines.ts';
 import { aboard, down, edge, ROLL, rolled, WALL } from '../../content/missions/13-bus-loop/bridge.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
@@ -164,6 +165,19 @@ test('a wrecked bus is replaced, and the empty one follows whoever walks home', 
   assert.equal(act(g), 'counted', coach(g.runtime)!.position.map((v) => v.toFixed(0)).join());
   run(g, 2);
   assert.equal(g.s.objective, null);
+});
+test('whoever tries the wheel again and again while the tower stands does not walk the bus up the drive', () => {
+  const g = start();
+  g.runtime.act({ goto: 'tower' });
+  run(g, 0.2, LOOP);
+  const bus = coach(g.runtime)!, from = [...bus.position], events: SimEvent[] = [];
+  for (let i = 0; i < 30 * 30; i++) {
+    if (i % 14 === 0) stand(g, [bus.position[0] - 2, bus.position[1], bus.position[2] + 1.5]);
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw: 0.63, pitch: 0, weaponSlot: 0, buttons: i % 14 === 0 ? Button.use : 0 });
+    events.push(...g.tick().events);
+  }
+  assert.ok(events.some((e) => e.type === 'line' && e.id === lines.seat.line));
+  assert.ok(Math.hypot(bus.position[0] - from[0], bus.position[2] - from[2]) < 1.5, String(bus.position));
 });
 test('the empty bus waits for people on foot, but not for ever', () => {
   const g = start();
