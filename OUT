@@ -1,0 +1,41 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+11.2 min in 96 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **04-new-year** | **all** | **173** | 317 | 68 | 152 | 0 | 1, 11 min |
+| 04 | soldiers above the floor | 105 | 153 | 2 | 8 | | |
+| 04 | people of the stage in the floor | 14 | 15 | 0 | 0 | | |
+| 04 | people of the stage in another body | 9 | 16 | 0 | 0 | | |
+| 04 | horses in a wall, house or prop | 7 | 13 | 2 | 3 | | |
+| 04 | soldiers appears in sight | 7 | 7 | 0 | 0 | | |
+| 04 | soldiers vanishes in sight | 5 | 5 | 0 | 0 | | |
+| 04 | dogs above the floor | 4 | 25 | 0 | 0 | | |
+| 04 | people of the stage jumps | 4 | 8 | 0 | 0 | | |
+| 04 | cars in a wall, house or prop | 4 | 7 | 1 | 1 | | |
+| 04 | soldiers jumps | 3 | 31 | 0 | 0 | | |
+| 04 | people of the stage above the floor | 2 | 4 | 2 | 5 | | |
+| 04 | players jumps | 2 | 2 | 2 | 2 | | |
+| 04 | soldiers in a wall, house or prop | 1 | 5 | 0 | 0 | | |
+| 04 | horses jumps | 1 | 4 | 0 | 0 | | |
+| 04 | horses in another body | 1 | 1 | 0 | 1 | | |
+| 04 | horses appears in sight | 1 | 1 | 0 | 0 | | |
+| 04 | people of the stage vanishes in sight | 1 | 1 | 0 | 0 | | |
+| 04 | dogs appears in sight | 1 | 1 | 0 | 0 | | |
+| 04 | people of the stage appears in sight | 1 | 1 | 0 | 0 | | |
+| 04 | soldiers turns at once | 0 | 0 | 53 | 112 | | |
+| 04 | people of the stage in a wall, house or prop | 0 | 13 | 0 | 1 | | |
+| 04 | dogs turns at once | 0 | 0 | 4 | 14 | | |
+| 04 | horses turns at once | 0 | 0 | 2 | 5 | | |
+| 04 | dogs in a wall, house or prop | 0 | 4 | 0 | 0 | | |
+
+### 04-new-year
+1. **road/fire#/levy** above the floor, act The road: 84 cases, 84 severe, 56 of them in sight, in 1 of 1 games. 1.14 m above it for 33.0 s, 1.2 m from a player at 9:50 (step 17724), alone, seed 1. At 1418.4 -36.2 -257.8; 1393.8 -36.2 -226.3; 1418.5 -36.2 -288.9; 1440.8 -36.2 -283.6.
+2. **road/fire#/spearman** above the floor, act The road: 41 cases, 41 severe, 28 of them in sight, in 1 of 1 games. 1.1 m above it for 44.1 s, 1.2 m from a player at 9:40 (step 17427), alone, seed 1. At 1419.8 -36.2 -258.8; 1392.0 -36.2 -255.8; 1416.7 -36.2 -286.0; 1443.5 -36.2 -282.6.
+3. **road/fire#/manAtArms** above the floor, act The road: 15 cases, 15 severe, 10 of them in sight, in 1 of 1 games. 1.05 m above it for 14.2 s, 4 m from a player at 9:49 (step 17690), alone, seed 1. At 1415.1 -36.2 -262.0; 1394.0 -36.2 -253.0.
+4. **one of the army on the stage herald (wave)** in the floor, act The bowl: 6 cases, 6 severe, 6 of them in sight, in 1 of 1 games. In the floor, 0.26 m for 64.5 s, 19.4 m from a player at 6:05 (step 10974), alone, seed 1. At 1246.3 -31.1 -189.8.
+5. **one of the army on the stage king (wait)** in the floor, act The bowl: 6 cases, 6 severe, 5 of them in sight, in 1 of 1 games. In the floor, 0.26 m for 29.4 s, 17.3 m from a player at 6:47 (step 12219), alone, seed 1. At 1246.9 -31.1 -186.9.
+6. **life/dogs/dog** above the floor, act The bowl: 23 cases, 23 severe, 4 of them in sight, in 1 of 1 games. 0.22 m above it for 18.9 s, 45.8 m from a player at 4:46 (step 8591), alone, seed 1. At 1330.7 -36.0 -247.3.
+7. **somebody of the stage person:ours/# (glance)** in another body, act The road: 6 cases, 6 severe, 6 of them in sight, in 1 of 1 games. In car driven golfCart, 0.4 m for 1.9 s, 0.2 m from a player at 9:32 (step 17160), alone, seed 1. At 1398.6 -37.0 -229.6.
+8. **one of the army on the stage herald (read)** in the floor, act The bowl: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. In the floor, 0.26 m for 42.3 s, 38.4 m from a player at 3:50 (step 6903), alone, seed 1. At 1246.3 -31.1 -189.8.
+9. **road/fire#/levy** above the floor, act Out: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. 0.7 m above it for 61.9 s, 1.5 m from a player at 8:16 (step 14900), alone, seed 1. At 1391.0 -36.2 -227.6.
+10. **road/fire#/sergeant** above the floor, act The road: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. 1.18 m above it for 57.4 s, 15.7 m from a player at 9:09 (step 16485), alone, seed 1. At 1418.5 -36.2 -283.9.
