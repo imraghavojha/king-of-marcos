@@ -8,7 +8,8 @@
 - All sixteen are written in acts, and **every player of the lab gets to the end of every one: 192 of 192 games.** On the build before it was 189.
 - No big moment as `Act.big` in **11**. In 16 there is one now, `breach`.
 - Rules still broken: a wait of 59 s in 5 `sky` that nobody can shorten, and soldiers who stand in one another in 6, 13 and 16. In 6 `board` it happens in all twelve games.
-- The big moments and the player who does not see the marker are still being played, mission by mission.
+- **Nobody misses a big moment any more but whoever looks away on purpose**, in 6 `board` and 16 `breach`. On the build before, 4 and 13 were missed by all seven.
+- The player who does not see the marker has not been played on this build. On the one before he was lost in nearly every mission, see further down.
 
 **How to read the table.**
 - *Everybody gets to the end*: the players of the lab, who play the game wrongly for three minutes (walk back, sit, shoot everything, run for the border, split up, go straight into a later act and so on, see `tools/lab/README.md`), then somebody who cannot be hurt tries to finish from exactly where that left off. The one who behaves is among them. The stranger, who does not see the marker, has a column of his own. Each mission was played alone, to the last game, with 900 s of computing for each game so that none is cut off.
@@ -19,26 +20,26 @@
 
 ## The sixteen missions
 
-2026-12-25 03:24 UTC, commit 993f1e0f, lab build 213dfbf6-ad8b9c61, 241 games, each played to its end.
+2026-12-25 03:46 UTC, commit 993f1e0f, lab build 213dfbf6-ad8b9c61, 304 games, each played to its end.
 
 | Mission | Written in | Everybody of the lab gets to the end, from wherever they had got to | And without seeing the marker | Rules still broken, and whose | Big moment | Can it be missed? |
 |---|---|---|---|---|---|---|
 | 01-quiet-hours | acts, 6 | **yes**, 12 of 12 | - | none | yes: run | no, 7 of 7 saw it |
 | 02-toll-road | acts, 9 | **yes**, 12 of 12 | - | none | yes: out | no, 7 of 7 saw it |
-| 03-dine-in | acts, 10 | **yes**, 12 of 12 | - | fixed wait (author) | yes: supper | nobody watched |
-| 04-new-year | acts, 5 | **yes**, 12 of 12 | - | goal out of reach (author) | yes: The tower | nobody watched |
+| 03-dine-in | acts, 10 | **yes**, 12 of 12 | - | fixed wait (author) | yes: supper | no, 7 of 7 saw it |
+| 04-new-year | acts, 5 | **yes**, 12 of 12 | - | goal out of reach (author) | yes: The tower | no, 7 of 7 saw it |
 | 05-still-water | acts, 11 | **yes**, 12 of 12 | - | fixed wait (author) | yes: hall | no, 7 of 7 saw it |
-| 06-home-court | acts, 12 | **yes**, 12 of 12 | - | soldiers stacked 2x (engine, soldiers) | yes: board | nobody watched |
+| 06-home-court | acts, 12 | **yes**, 12 of 12 | - | moment missed (author), soldiers stacked 2x (engine, soldiers) | yes: board | **yes**, by 1 of 7: looks away |
 | 07-high-water | acts, 10 | **yes**, 12 of 12 | - | none | yes: water | no, 7 of 7 saw it |
-| 08-command-performance | acts, 13 | **yes**, 12 of 12 | - | none | yes: death, fall | nobody watched |
-| 09-top-down | acts, 13 | **yes**, 12 of 12 | - | none | yes: lean | nobody watched |
+| 08-command-performance | acts, 13 | **yes**, 12 of 12 | - | none | yes: death, fall | no, 14 of 14 saw it |
+| 09-top-down | acts, 13 | **yes**, 12 of 12 | - | none | yes: lean | no, 7 of 7 saw it |
 | 10-epiphany | acts, 14 | **yes**, 12 of 12 | - | none | yes: star | no, 7 of 7 saw it |
 | 11-last-mile | acts, 8 | **yes**, 12 of 12 | - | none | **none** | - |
 | 12-quiet-floor | acts, 6 | **yes**, 12 of 12 | - | none | yes: fire | no, 7 of 7 saw it |
-| 13-bus-loop | acts, 5 | **yes**, 12 of 12 | - | soldiers stacked (engine, soldiers) | yes: tower | nobody watched |
+| 13-bus-loop | acts, 5 | **yes**, 12 of 12 | - | soldiers stacked (engine, soldiers) | yes: tower | no, 7 of 7 saw it |
 | 14-office-hours | acts, 6 | **yes**, 12 of 12 | - | none | yes: site | no, 7 of 7 saw it |
-| 15-open-gym | acts, 9 | **yes**, 12 of 12 | - | none | yes: ride | nobody watched |
-| 16-first-day | acts, 6 | **yes**, 12 of 12 | - | soldiers stacked 3x (engine, soldiers) | yes: breach | nobody watched |
+| 15-open-gym | acts, 9 | **yes**, 12 of 12 | - | none | yes: ride | no, 7 of 7 saw it |
+| 16-first-day | acts, 6 | **yes**, 12 of 12 | - | moment missed (author), soldiers stacked 3x (engine, soldiers) | yes: breach | **yes**, by 1 of 7: looks away |
 
 ## Variety, control, warning, company
 
@@ -47,7 +48,7 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 | Mission | Groups with an idea | Control taken | Hits without a tell | Downs and waiting | To the end |
 |---|---|---|---|---|---|
 | 01-quiet-hours | 4.3 different in a game, 6.3 in 10 min, 2x the same within two | 3x, 0 of 0 less than 20 s after the last; struck meanwhile 0x | 0 of 84, 2 not known | 0.0 · 2.1 · 2.8; waiting 15% · 14% | 3 of 4 |
-| 02-toll-road | not measured yet | | | | |
+| 02-toll-road | 6.3 different in a game, 9.1 in 10 min, 14x the same within two | 5x, 0 of 1 less than 20 s after the last; struck meanwhile 0x | 0 of 88, 25 not known | 1.3 · 1.9 · 0.0; waiting 15% · 12% | 3 of 4 |
 | 03-dine-in | not measured yet | | | | |
 | 04-new-year | not measured yet | | | | |
 | 05-still-water | 0.0 different in a game, 0.0 in 10 min, 0x the same within two | 12x, 0 of 5 less than 20 s after the last; struck meanwhile 0x | 5 of 32: crossbowman 4, lantern 1, 2 not known | 0.0 · 0.0 · 1.1; waiting 26% · 22% | 3 of 4 |
@@ -55,13 +56,13 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 | 07-high-water | 6.8 different in a game, 6.2 in 10 min, 9x the same within two | 0x, 0 of 0 less than 20 s after the last; struck meanwhile 0x | 2 of 83: manAtArms 2, 15 not known | 1.5 · 0.0 · 0.9; waiting 10% · 11% | 4 of 4 |
 | 08-command-performance | not measured yet | | | | |
 | 09-top-down | not measured yet | | | | |
-| 10-epiphany | not measured yet | | | | |
+| 10-epiphany | 0.0 different in a game, 0.0 in 10 min, 0x the same within two | 0x, 0 of 0 less than 20 s after the last; struck meanwhile 0x | 64 of 79: boss 64, 7 not known | 3.9 · 1.7 · 1.0; waiting 17% · 20% | 4 of 4 |
 | 11-last-mile | not measured yet | | | | |
-| 12-quiet-floor | not measured yet | | | | |
-| 13-bus-loop | not measured yet | | | | |
+| 12-quiet-floor | 5.5 different in a game, 10.3 in 10 min, 0x the same within two | 5x, 0 of 1 less than 20 s after the last; struck meanwhile 0x | 0 of 63, 45 not known | 0.0 · 1.0 · 0.6; waiting 19% · 19% | 4 of 4 |
+| 13-bus-loop | 7.5 different in a game, 9.9 in 10 min, 1x the same within two | 2x, 0 of 0 less than 20 s after the last; struck meanwhile 0x | 0 of 97, 16 not known | 1.9 · 1.7 · 1.7; waiting 14% · 13% | 3 of 4 |
 | 14-office-hours | 9.3 different in a game, 14.3 in 10 min, 0x the same within two | 3x, 0 of 0 less than 20 s after the last; struck meanwhile 0x | 0 of 129, 44 not known | 1.5 · 1.4 · 1.0; waiting 16% · 17% | 3 of 4 |
-| 15-open-gym | not measured yet | | | | |
-| 16-first-day | not measured yet | | | | |
+| 15-open-gym | 2.0 different in a game, 2.2 in 10 min, 0x the same within two | 2x, 0 of 0 less than 20 s after the last; struck meanwhile 0x | 1 of 85: knight 1, 26 not known | 1.1 · 1.2 · 2.3; waiting 15% · 13% | 4 of 4 |
+| 16-first-day | 7.5 different in a game, 9.7 in 10 min, 4x the same within two | 3x, 0 of 1 less than 20 s after the last; struck meanwhile 0x | 1 of 105: levy 1, 15 not known | 0.9 · 0.8 · 1.6; waiting 16% · 17% | 4 of 4 |
 
 ## Every broken rule
 
@@ -70,9 +71,11 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 | 03 | fixed wait | home | takes 77 s for everybody, whatever they do | 2339, 0, -327 | 12 | author |
 | 04 | goal out of reach | Below | no way on foot to "Below", 51 m away | 1355, -36, -222 | 1 | author |
 | 05 | fixed wait | sky | takes 59 s for everybody, whatever they do | 651, 0, -379 | 12 | author |
+| 06 | moment missed | board | "shuts" missed by whoever looks away. looks away: "shuts" in sight for 50% of the 5.2 s, more than half is needed | 585, -31, 86 | 1 | author |
 | 06 | soldiers stacked | board | two men in one place for 3 s | 589, -36, 83 | 12 | engine, soldiers |
 | 06 | soldiers stacked | missing | two men in one place for 3 s | 599, -36, 163 | 1 | engine, soldiers |
 | 13 | soldiers stacked | rain | two men in one place for 3 s | -403, -3, -8 | 1 | engine, soldiers |
+| 16 | moment missed | breach | "look" missed by whoever looks away. looks away: "look" in sight for 7% of the 9.0 s, more than half is needed | -311, -6, 45 | 1 | author |
 | 16 | soldiers stacked | breach | two men in one place for 3 s | -266, -10, 43 | 5 | engine, soldiers |
 | 16 | soldiers stacked | quad | two men in one place for 3 s | -190, -10, 24 | 2 | engine, soldiers |
 | 16 | soldiers stacked | wall | two men in one place for 3 s | -318, -7, 40 | 2 | engine, soldiers |
