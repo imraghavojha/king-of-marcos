@@ -1,5 +1,5 @@
-state: handoff
-step: what the count of 8e1af43f found is repaired (4 under "Take over"); the new count is ordered below. The garage stays out of the game until it is back
+state: working
+step: tester-q's second count: the quiet stretches of `run` (seed 1 at 5:59, seed 2 at 5:12, four players seed 1 at 7:49), then those of `chase`
 ## Take over
 Goes in together with the garage (8e1af43f), all four, after tester-l has counted the whole game again: the garage itself passed, the game round it did not. On cloud/next alone it changes nothing for the worse, but it needs the garage to end the ride.
 1. "Mission 11: the chase is short enough" (the commit of this STATUS). Files: `content/missions/11-last-mile/` crew, guest, index, into, places, riders, NOTES.md; `tests/missions/last-mile.test.ts`; `tools/lab/zz-into.ts, zz-in.ts, zz-cut.ts`.
