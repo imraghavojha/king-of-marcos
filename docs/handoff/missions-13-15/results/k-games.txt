@@ -1,0 +1,19 @@
+buildings c0e87c54, 4 processors
+== $N tools/zz-acts15.ts officers 1 1
+officers person x1 seed 1: 164 s -> ridge, enemy near 54 % (not in a scene 38 %), attacks 2 %, longest without 38 s, lost 0/min each, downs 0, falls 0  | 84 in, 84 shout, 89 bell, 89 post/west, 93 door/shut, 97 cask/west, 101 cupboard/west, 139 door/gives, 143 post/mast, 144 door/runs, 146 spared, 158 banner/down
+== code 0
+== $N tools/zz-acts15.ts officers 1 2
+officers person x1 seed 2: 229 s -> ridge, enemy near 66 % (not in a scene 19 %), attacks 1 %, longest without 29 s, lost 6/min each, downs 0, falls 0  | 48 shout, 53 bell, 53 post/west, 58 door/shut, 140 in, 147 cask/west, 148 cupboard/west, 151 cupboard/hit, 189 door/gives, 194 door/runs, 195 spared, 224 banner/down
+== code 0
+== $N tools/zz-acts15.ts officers 1 3
+officers person x1 seed 3: 234 s -> ridge, enemy near 64 % (not in a scene 32 %), attacks 1 %, longest without 44 s, lost 13/min each, downs 0, falls 0  | 51 shout, 56 bell, 56 post/west, 60 door/shut, 126 in, 135 cask/west, 137 cupboard/west, 140 cupboard/hit, 143 cask/west, 191 door/gives, 195 door/runs, 197 spared, 228 banner/down
+== code 0
+== $N tools/zz-acts15.ts officers 1 4
+officers person x1 seed 4: 221 s -> ridge, enemy near 69 % (not in a scene 50 %), attacks 0 %, longest without 30 s, lost 21/min each, downs 0, falls 0  | 51 shout, 56 bell, 56 post/west, 60 door/shut, 114 in, 125 cask/west, 126 cupboard/west, 130 cupboard/hit, 137 cask/west, 145 cask/west, 181 door/gives, 185 door/runs, 187 spared, 215 banner/down
+== code 0
+== $N tools/zz-acts15.ts officers 1 5
+officers person x1 seed 5: 273 s -> ridge, enemy near 68 % (not in a scene 28 %), attacks 2 %, longest without 35 s, lost 16/min each, downs 0, falls 0  | 51 shout, 56 bell, 56 post/west, 60 door/shut, 132 in, 140 cask/west, 142 cupboard/west, 145 cupboard/hit, 180 cask/west, 188 cask/west, 226 door/gives, 231 door/runs, 233 spared, 268 banner/down
+== code 0
+== $N tools/zz-acts15.ts officers 4 1
+officers person x4 seed 1: 118 s -> ridge, enemy near 54 % (not in a scene 17 %), attacks 2 %, longest without 34 s, lost 6/min each, downs 0, falls 0  | 26 shout, 31 bell, 31 post/west, 36 door/shut, 45 in, 53 cask/west, 55 cupboard/west, 58 cupboard/hit, 91 door/gives, 95 door/runs, 97 spared, 113 banner/down
+== code 0

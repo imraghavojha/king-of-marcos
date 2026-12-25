@@ -1,0 +1,563 @@
+buildings c0e87c54, 4 processors
+== $N tools/zz-stray.ts 13-bus-loop rain 1 220
+0 s at -466,4,52 goal -593,13,-45 (160 m) | lit: 
+6 s at -461,8,33 goal -593,13,-45 (153 m) -> light "way"
+10 s at -479,8,22 goal -593,13,-45 (132 m) | lit: l:way5 35m 3.3, l:way11 36m 3.4, l:way8 41m 3.3, l:porchFire 43m 3.2, l:way10 52m 3.3, l:way3 54m 3.3, l:floor1fire 54m 2.7, g:ballroom5 60m 1.2, g:ballroom2 63m 1.2
+20 s at -514,5,8 goal -593,13,-45 (95 m) -> light "way"
+20 s at -515,5,9 goal -593,13,-45 (95 m) | lit: l:way8 5m 3.3, l:way11 12m 3.4, l:way10 19m 3.3, l:floor1fire 22m 2.7, l:way3 22m 3.3, l:porchFire 26m 3.1, g:ballroom2 27m 1.2, g:ballroom5 30m 1.2, l:way0 31m 3.3
+20 s at -516,5,9 goal -593,13,-45 (94 m) -> light "way"
+20 s at -516,5,9 goal -593,13,-45 (94 m) -> light "way"
+21 s at -516,5,9 goal -593,13,-45 (94 m) -> light "way"
+21 s at -516,5,9 goal -593,13,-45 (94 m) -> light "way"
+21 s at -517,5,9 goal -593,13,-45 (94 m) -> light "way"
+21 s at -517,5,9 goal -593,13,-45 (94 m) -> light "way"
+23 s at -523,5,17 goal -593,13,-45 (93 m) -> light "floor2fire"
+30 s at -506,5,-0 goal -593,13,-45 (98 m) | lit: l:way8 16m 3.3, l:way11 18m 3.4, l:way10 22m 3.3, l:way5 22m 3.3, g:ballroom5 27m 1.2, l:way6 33m 3.3, l:floor1fire 34m 2.7, l:way3 34m 3.3, g:ballroom2 35m 1.2
+37 s at -510,5,-39 goal -593,13,-45 (83 m) -> light "way"
+40 s at -502,5,-31 goal -593,13,-45 (92 m) | lit: l:floor2fire 18m 2.7, l:way7 18m 3.3, l:way5 24m 3.3, g:ballroom5 27m 1.2, l:way6 35m 3.3, l:way10 39m 3.3, l:torch 41m 3.2, l:way8 44m 3.3, l:way11 46m 3.4
+45 s at -488,5,-15 goal -593,13,-45 (109 m) -> light "way"
+50 s at -500,5,-33 goal -593,13,-45 (94 m) | lit: l:floor2fire 17m 2.7, l:way7 18m 3.3, l:way5 24m 3.3, g:ballroom5 29m 1.2, l:way6 38m 3.3, l:way10 42m 3.3, l:torch 44m 3.3, l:life/sign0 46m 2.5, l:way8 47m 3.3
+54 s at -508,5,-46 goal -593,13,-45 (85 m) -> light "life/sign"
+60 s at -512,8,-71 goal -593,13,-45 (85 m) | lit: l:life/sign0 6m 2.5, l:life/sign1 16m 2.5, l:way7 24m 3.3, l:floor2fire 25m 2.7, g:jackson2 30m 1.2, l:jacksonLamp 40m 3.2, g:ballroom5 54m 1.2, l:way6 59m 3.3, l:way9 59m 3.3
+61 s at -513,8,-74 goal -593,13,-45 (85 m) -> light "life/sign"
+65 s at -501,8,-80 goal -593,13,-45 (98 m) -> light "life/sign"
+65 s at -501,8,-80 goal -593,13,-45 (98 m) -> light "way"
+70 s at -505,8,-61 goal -593,13,-45 (89 m) | lit: l:way7 14m 3.3, l:floor2fire 15m 2.7, l:life/sign0 18m 2.6, l:life/sign1 20m 2.6, g:jackson2 39m 1.2, g:ballroom5 47m 1.2, l:jacksonLamp 50m 3.2, l:way5 52m 3.3, l:way6 53m 3.3
+74 s at -508,5,-50 goal -593,13,-45 (85 m) -> light "floor2fire"
+74 s at -509,5,-49 goal -593,13,-45 (84 m) -> light "floor2fire"
+74 s at -509,5,-49 goal -593,13,-45 (84 m) -> light "life/sign"
+80 s at -512,8,-70 goal -593,13,-45 (85 m) | lit: l:life/sign0 7m 2.5, l:life/sign1 17m 2.5, l:way7 22m 3.3, l:floor2fire 23m 2.7, g:jackson2 31m 1.2, l:jacksonLamp 41m 3.2, g:ballroom5 53m 1.2, l:way6 57m 3.3, l:way9 58m 3.3
+82 s at -513,8,-74 goal -593,13,-45 (85 m) -> light "life/sign"
+82 s at -513,8,-74 goal -593,13,-45 (85 m) -> light "life/sign"
+87 s at -501,8,-80 goal -593,13,-45 (98 m) -> light "life/sign"
+90 s at -509,8,-77 goal -593,13,-45 (90 m) | lit: l:life/sign0 6m 2.5, l:life/sign1 11m 2.5, l:way7 29m 3.3, l:floor2fire 30m 2.7, g:jackson2 33m 1.2, l:jacksonLamp 41m 3.2, g:ballroom5 61m 1.2, l:way6 65m 3.3, l:way9 65m 3.3
+91 s at -511,8,-77 goal -593,13,-45 (88 m) -> light "way"
+99 s at -509,5,-50 goal -593,13,-45 (84 m) -> light "way"
+100 s at -508,5,-48 goal -593,13,-45 (85 m) | lit: l:floor2fire 2m 2.7, l:life/sign0 29m 2.5, l:life/sign1 34m 2.5, g:ballroom5 35m 1.2, l:way6 41m 3.3, l:way5 41m 3.3, g:jackson2 44m 1.2, l:torch 47m 3.4, l:way9 48m 3.3
+108 s at -488,5,-15 goal -593,13,-45 (109 m) -> light "way"
+108 s at -488,5,-15 goal -593,13,-45 (109 m) -> light "way"
+108 s at -488,5,-14 goal -593,13,-45 (109 m) -> light "way"
+110 s at -491,5,-9 goal -593,13,-45 (108 m) | lit: l:way5 6m 3.3, l:way11 32m 3.4, l:way8 33m 3.3, g:ballroom5 35m 1.2, l:way10 36m 3.3, l:floor2fire 42m 2.7, l:way7 43m 3.3, l:way6 45m 3.3, l:torch 48m 3.1
+112 s at -496,5,-3 goal -593,13,-45 (106 m) -> light "way"
+117 s at -489,5,-11 goal -593,13,-45 (110 m) -> light "way"
+120 s at -499,5,-25 goal -593,13,-45 (96 m) | lit: l:way5 18m 3.3, l:floor2fire 24m 2.7, l:way7 25m 3.3, g:ballroom5 27m 1.2, l:way6 36m 3.3, l:way10 36m 3.3, l:way8 40m 3.3, l:way11 41m 3.4, l:torch 41m 3.4
+125 s at -508,5,-46 goal -593,13,-45 (85 m) -> light "way"
+125 s at -508,5,-46 goal -593,13,-45 (85 m) -> light "life/sign"
+130 s at -508,7,-57 goal -593,13,-45 (85 m) | lit: l:way7 9m 3.3, l:floor2fire 11m 2.7, l:life/sign0 20m 2.5, l:life/sign1 25m 2.5, g:jackson2 38m 1.2, g:ballroom5 42m 1.2, l:way6 48m 3.3, l:jacksonLamp 49m 3.2, l:way5 50m 3.3
+134 s at -513,8,-74 goal -593,13,-45 (85 m) -> light "life/sign"
+134 s at -513,8,-74 goal -593,13,-45 (85 m) -> gaze "ballroom"
+== 13-bus-loop rain seed 1: found it: queue. Followed light "way" 19x, light "life/sign" 9x, light "floor2fire" 3x, gaze "ballroom"
+== code 0
+== $N tools/zz-stray.ts 13-bus-loop rain 3 220
+0 s at -466,4,52 goal -593,13,-45 (160 m) | lit: 
+6 s at -454,8,36 goal -593,13,-45 (161 m) -> light "way"
+10 s at -471,7,24 goal -593,13,-45 (140 m) | lit: l:way5 40m 3.3, l:way11 44m 3.4, l:way8 49m 3.3, l:porchFire 50m 3.2, l:way10 60m 3.3, l:way3 62m 3.3, l:floor1fire 63m 2.7, g:ballroom5 68m 1.2
+20 s at -507,5,8 goal -593,13,-45 (100 m) -> light "way"
+20 s at -508,5,8 goal -593,13,-45 (100 m) | lit: l:way8 11m 3.3, l:way11 13m 3.4, l:way10 23m 3.3, l:floor1fire 29m 2.7, l:way5 29m 3.3, l:way3 29m 3.3, l:porchFire 29m 3.1, g:ballroom5 32m 1.2, g:ballroom2 34m 1.2
+30 s at -494,5,-8 goal -593,13,-45 (106 m) | lit: l:way5 8m 3.3, l:way11 30m 3.4, l:way8 31m 3.3, g:ballroom5 33m 1.2, l:way10 34m 3.3, l:floor2fire 42m 2.7, l:way6 42m 3.3, l:way7 43m 3.3, l:torch 45m 3.5
+32 s at -489,5,-11 goal -593,13,-45 (109 m) -> light "way"
+40 s at -506,5,-38 goal -593,13,-45 (87 m) | lit: l:floor2fire 10m 2.7, l:way7 11m 3.3, g:ballroom5 28m 1.2, l:way5 32m 3.3, l:way6 36m 3.3, l:life/sign0 39m 2.6, l:torch 42m 3.2, l:way10 42m 3.3, l:life/sign1 43m 2.6
+42 s at -508,5,-46 goal -593,13,-45 (85 m) -> light "life/sign"
+50 s at -513,8,-74 goal -593,13,-45 (85 m) -> light "life/sign"
+50 s at -513,8,-75 goal -593,13,-45 (86 m) | lit: l:life/sign0 3m 2.5, l:life/sign1 15m 2.5, l:way7 27m 3.3, l:floor2fire 28m 2.7, g:jackson2 29m 1.2, l:jacksonLamp 38m 3.2, g:ballroom5 58m 1.2, l:way9 61m 3.3, l:way6 61m 3.3
+55 s at -501,8,-80 goal -593,13,-45 (98 m) -> light "floor2fire"
+60 s at -507,7,-56 goal -593,13,-45 (87 m) | lit: l:way7 8m 3.3, l:floor2fire 9m 2.7, g:jackson2 40m 1.2, g:ballroom5 41m 1.2, l:way6 47m 3.3, l:way5 47m 3.3, l:jacksonLamp 51m 3.2, l:way9 52m 3.3, l:torch 53m 3.5
+62 s at -509,5,-49 goal -593,13,-45 (84 m) -> light "floor2fire"
+62 s at -509,5,-49 goal -593,13,-45 (84 m) -> light "way"
+62 s at -509,5,-49 goal -593,13,-45 (84 m) -> light "life/sign"
+70 s at -512,8,-74 goal -593,13,-45 (85 m) | lit: l:life/sign0 4m 2.5, l:life/sign1 15m 2.5, l:way7 26m 3.3, l:floor2fire 27m 2.7, g:jackson2 29m 1.2, l:jacksonLamp 39m 3.2, g:ballroom5 57m 1.2, l:way6 61m 3.3, l:way9 61m 3.3
+70 s at -513,8,-74 goal -593,13,-45 (85 m) -> light "life/sign"
+74 s at -501,8,-80 goal -593,13,-45 (98 m) -> light "life/sign"
+74 s at -501,8,-80 goal -593,13,-45 (98 m) -> light "way"
+80 s at -507,7,-56 goal -593,13,-45 (87 m) | lit: l:way7 8m 3.3, l:floor2fire 9m 2.7, l:life/sign0 22m 2.5, l:life/sign1 26m 2.5, g:jackson2 40m 1.2, g:ballroom5 41m 1.2, l:way5 47m 3.3, l:way6 47m 3.3, l:jacksonLamp 52m 3.2
+82 s at -508,5,-50 goal -593,13,-45 (85 m) -> light "floor2fire"
+83 s at -509,5,-49 goal -593,13,-45 (84 m) -> light "way"
+90 s at -489,5,-18 goal -593,13,-45 (107 m) | lit: l:way5 6m 3.3, l:floor2fire 35m 2.7, g:ballroom5 35m 1.2, l:way7 36m 3.3, l:way11 40m 3.4, l:way8 41m 3.3, l:way10 41m 3.3, l:way6 46m 3.3, l:torch 50m 3.5
+91 s at -488,5,-15 goal -593,13,-45 (109 m) -> light "way"
+91 s at -488,5,-15 goal -593,13,-45 (109 m) -> light "way"
+91 s at -488,5,-15 goal -593,13,-45 (109 m) -> light "way"
+91 s at -488,5,-14 goal -593,13,-45 (109 m) -> light "way"
+100 s at -479,5,-4 goal -593,13,-45 (121 m) | lit: l:way5 12m 3.3, l:way11 39m 3.4, l:way8 42m 3.3, l:way10 47m 3.3, g:ballroom5 47m 1.2, l:floor2fire 53m 2.7, l:way7 53m 3.3, l:porchFire 56m 3.2, l:way6 57m 3.3
+101 s at -477,5,-7 goal -593,13,-45 (122 m) -> light "way"
+110 s at -501,5,-37 goal -593,13,-45 (93 m) | lit: l:floor2fire 14m 2.7, l:way7 14m 3.3, l:way5 28m 3.3, g:ballroom5 31m 1.2, l:way6 39m 3.3, l:life/sign0 42m 2.5, l:life/sign1 44m 2.5, l:way10 44m 3.3, l:torch 45m 3.1
+113 s at -508,5,-46 goal -593,13,-45 (85 m) -> light "way"
+113 s at -508,5,-46 goal -593,13,-45 (85 m) -> light "way"
+113 s at -508,5,-46 goal -593,13,-45 (85 m) -> light "life/sign"
+120 s at -512,8,-72 goal -593,13,-45 (85 m) | lit: l:life/sign0 5m 2.5, l:life/sign1 16m 2.5, l:way7 24m 3.3, l:floor2fire 26m 2.7, g:jackson2 29m 1.2, l:jacksonLamp 39m 3.2, g:ballroom5 55m 1.2, l:way6 59m 3.3, l:way9 60m 3.3
+121 s at -513,8,-74 goal -593,13,-45 (85 m) -> light "life/sign"
+121 s at -513,8,-74 goal -593,13,-45 (85 m) -> light "life/sign"
+== 13-bus-loop rain seed 3: found it: queue. Followed light "way" 13x, light "life/sign" 8x, light "floor2fire" 3x
+== code 0
+== $N tools/zz-stray.ts 13-bus-loop tower 1 220
+0 s at -537,14,-13 goal -610,14,-10 (74 m) | lit: 
+1 s at -536,14,-15 goal -610,14,-10 (74 m) -> voice "student: Is it a real bus?"
+2 s at -536,14,-15 goal -610,14,-10 (74 m) -> light "way"
+10 s at -538,14,-32 goal -610,14,-10 (76 m) | lit: l:way9 13m 3.3, l:floor3fire 14m 2.7, l:way6 17m 3.3, l:life/cardLight 32m 2.0, l:floor2fire 33m 2.7, l:way10 33m 3.3, l:way7 34m 3.3, l:deskWickfire 35m 2.8, l:way2 35m 3.3
+13 s at -547,14,-27 goal -610,14,-10 (66 m) -> light "floor3fire"
+13 s at -548,14,-26 goal -610,14,-10 (65 m) -> light "way"
+20 s at -550,14,2 goal -610,14,-10 (61 m) | lit: l:way2 6m 3.3, l:deskWickfire 6m 2.8, l:floor0fire 6m 2.7, l:way1 9m 3.3, l:way0 9m 3.3, l:way4 13m 3.3, l:floor1fire 25m 2.7, l:way3 25m 3.3, l:way6 25m 3.3
+22 s at -547,15,7 goal -610,14,-10 (66 m) -> light "way"
+22 s at -547,15,7 goal -610,14,-10 (66 m) -> light "way"
+22 s at -547,15,7 goal -610,14,-10 (66 m) -> light "way"
+22 s at -547,15,7 goal -610,14,-10 (66 m) -> light "way"
+22 s at -547,15,7 goal -610,14,-10 (66 m) -> light "way"
+27 s at -536,14,24 goal -610,14,-10 (81 m) -> light "way"
+30 s at -541,14,16 goal -610,14,-10 (73 m) | lit: l:way1 8m 3.3, l:way0 8m 3.3, l:way3 10m 3.3, l:floor1fire 10m 2.7, l:way4 12m 3.3, l:floor0fire 13m 2.7, l:deskWickfire 21m 2.8, l:way2 21m 3.3, l:way10 24m 3.3
+32 s at -544,14,11 goal -610,14,-10 (69 m) -> light "way"
+40 s at -553,14,22 goal -610,14,-10 (66 m) | lit: l:way4 9m 3.3, l:way1 16m 3.3, l:way0 16m 3.3, l:floor0fire 17m 2.7, l:way3 20m 3.3, l:floor1fire 20m 2.7, l:way2 24m 3.3, l:deskWickfire 24m 2.8, l:porchFire 35m 3.2
+42 s at -561,14,22 goal -610,14,-10 (58 m) -> light "hazard"
+50 s at -574,14,-16 goal -610,14,-10 (37 m) | lit: l:way2 25m 3.3, l:deskWickfire 25m 2.8, l:floor3fire 26m 2.7, l:life/cardLight 27m 2.0, l:way9 27m 3.3, l:life/alarmLight 28m 2.2, g:deck2 29m 1.2, l:fieldFire0 33m 4.0, l:floor0fire 34m 2.7
+56 s at -590,14,-38 goal -610,14,-10 (35 m) -> light "hazard"
+56 s at -594,13,-44 goal -610,14,-10 (38 m) -> voice "driver: That’s my seat. The garage is that way."
+60 s at -595,13,-45 goal -610,14,-10 (38 m) | lit: l:busStrip 3m 2.3, v:driver: That’s my seat. The garage is that way. 5m 5.0, l:hazard-1 6m 2.8, l:head-1 6m 3.0, l:hazard1 6m 2.8, l:head1 7m 3.0, g:ballroom8 8m 1.2, g:ballroom7 11m 1.2, g:ballroom6 11m 1.2
+70 s at -599,13,-50 goal -610,14,-10 (42 m) | lit: g:ballroom8 2m 1.2, l:busStrip 3m 2.3, g:ballroom7 5m 1.2, l:head-1 6m 3.0, l:head1 6m 3.0, g:ballroom5 7m 1.2, g:ballroom4 7m 1.2, g:ballroom6 9m 1.2, g:waiter 10m 1.2
+71 s at -599,13,-51 goal -610,14,-10 (43 m) -> light "head"
+80 s at -600,13,-51 goal -610,14,-10 (43 m) | lit: g:ballroom8 2m 1.2, l:busStrip 3m 2.3, g:ballroom7 4m 1.2, l:hazard-1 6m 2.8, g:ballroom4 6m 1.2, l:head-1 6m 3.0, g:ballroom5 6m 1.2, l:hazard1 6m 2.8, l:head1 6m 3.0
+85 s at -600,13,-51 goal -610,14,-10 (43 m) -> light "fieldFire"
+87 s at -600,13,-51 goal -610,14,-10 (43 m) -> voice "driver: They’re coming out by themselves. Cover them!"
+90 s at -600,13,-50 goal -610,14,-10 (42 m) | lit: g:ballroom8 2m 1.2, l:busStrip 3m 2.3, g:ballroom7 5m 1.2, l:head-1 6m 3.0, g:ballroom5 6m 1.2, v:driver: They’re coming out by themselves. Cover them! 7m 5.0, g:ballroom4 7m 1.2, l:head1 7m 3.0, g:ballroom6 9m 1.2
+100 s at -599,13,-50 goal -610,14,-10 (42 m) | lit: g:ballroom8 2m 1.2, l:busStrip 3m 2.3, g:ballroom7 5m 1.2, l:hazard-1 6m 2.8, l:head-1 6m 3.0, v:driver: Top deck! It’s going to put that bridge down on the top deck! 6m 5.0, l:hazard1 6m 2.8, l:head1 6m 3.0, g:ballroom5 7m 1.2
+102 s at -599,13,-50 goal -610,14,-10 (42 m) -> voice "driver: Top deck! It’s going to put that bridge down on the top deck!"
+110 s at -599,13,-50 goal -610,14,-10 (42 m) | lit: g:ballroom8 3m 1.2, l:busStrip 3m 2.3, g:ballroom7 5m 1.2, l:head-1 6m 3.0, l:head1 7m 3.0, g:ballroom5 7m 1.2, g:ballroom4 8m 1.2, g:ballroom6 9m 1.2, g:ballroom2 12m 1.2
+116 s at -599,13,-50 goal -610,14,-10 (42 m) -> light "hazard"
+119 s at -599,13,-50 goal -610,14,-10 (42 m) -> voice "driver: Thirteen. I’m not leaving on thirteen."
+120 s at -599,13,-49 goal -610,14,-10 (42 m) | lit: g:ballroom8 3m 1.2, l:busStrip 3m 2.3, l:hazard-1 5m 2.8, g:ballroom7 6m 1.2, l:head-1 6m 3.0, v:driver: Thirteen. I’m not leaving on thirteen. 6m 5.0, l:hazard1 6m 2.8, l:head1 7m 3.0, g:ballroom5 7m 1.2
+130 s at -598,13,-49 goal -610,14,-10 (42 m) | lit: l:busStrip 3m 2.3, g:ballroom8 3m 1.2, l:head-1 6m 3.0, g:ballroom7 6m 1.2, g:deck1 6m 1.2, l:head1 6m 3.0, g:ballroom5 8m 1.2, g:ballroom4 9m 1.2, g:deck2 9m 1.2
+133 s at -598,13,-49 goal -610,14,-10 (41 m) -> light "fieldFire"
+140 s at -598,13,-49 goal -610,14,-10 (41 m) | lit: l:busStrip 3m 2.3, g:ballroom8 4m 1.2, l:hazard-1 5m 2.8, g:deck1 6m 1.2, l:head-1 6m 3.0, l:hazard1 6m 2.8, g:ballroom7 6m 1.2, l:head1 6m 3.0, g:ballroom5 8m 1.2
+147 s at -598,13,-49 goal -610,14,-10 (41 m) -> light "hazard"
+150 s at -598,13,-49 goal -610,14,-10 (41 m) | lit: l:busStrip 3m 2.3, g:ballroom8 4m 1.2, l:head-1 6m 3.0, g:deck1 6m 1.2, g:ballroom7 6m 1.2, l:head1 6m 3.0, g:ballroom5 8m 1.2, g:deck2 8m 1.2, g:ballroom4 9m 1.2
+160 s at -598,13,-49 goal -610,14,-10 (41 m) | lit: l:busStrip 3m 2.3, g:ballroom8 4m 1.2, l:hazard-1 6m 2.8, l:head-1 6m 3.0, g:deck1 6m 1.2, l:hazard1 6m 2.8, g:ballroom7 6m 1.2, l:head1 7m 3.0, g:ballroom5 8m 1.2
+161 s at -598,13,-49 goal -610,14,-10 (41 m) -> gaze "deck"
+170 s at -598,13,-49 goal -610,14,-10 (41 m) | lit: l:busStrip 3m 2.3, g:ballroom8 4m 1.2, l:head-1 6m 3.0, g:deck1 6m 1.2, g:ballroom7 6m 1.2, l:head1 6m 3.0, g:ballroom5 8m 1.2, g:deck2 8m 1.2, g:ballroom4 9m 1.2
+175 s at -598,13,-49 goal -610,14,-10 (41 m) -> light "busStrip"
+175 s at -598,13,-49 goal -610,14,-10 (41 m) -> light "fieldFire"
+180 s at -598,13,-49 goal -610,14,-10 (41 m) | lit: l:busStrip 3m 2.3, g:ballroom8 4m 1.2, l:hazard-1 6m 2.8, l:head-1 6m 3.0, g:deck1 6m 1.2, g:ballroom7 6m 1.2, l:head1 6m 3.0, l:hazard1 6m 2.8, g:ballroom5 8m 1.2
+189 s at -598,13,-49 goal -610,14,-10 (41 m) -> light "head"
+190 s at -598,13,-49 goal -610,14,-10 (41 m) | lit: l:busStrip 3m 2.3, g:ballroom8 4m 1.2, g:deck1 6m 1.2, l:head-1 6m 3.0, v:driver: Top deck! It’s going to put that bridge down on the top deck! 6m 5.0, g:ballroom7 6m 1.2, l:head1 7m 3.0, g:ballroom5 8m 1.2, g:deck2 8m 1.2
+200 s at -598,13,-49 goal -610,14,-10 (41 m) | lit: l:busStrip 3m 2.3, g:ballroom8 4m 1.2, l:hazard-1 5m 2.8, g:deck1 6m 1.2, l:head-1 6m 3.0, l:hazard1 6m 2.8, g:ballroom7 7m 1.2, l:head1 7m 3.0, g:ballroom5 8m 1.2
+203 s at -598,13,-49 goal -610,14,-10 (41 m) -> gaze "waiter"
+210 s at -598,13,-49 goal -610,14,-10 (41 m) | lit: l:busStrip 3m 2.3, g:ballroom8 4m 1.2, g:deck1 6m 1.2, l:head-1 6m 3.0, g:ballroom7 6m 1.2, l:head1 6m 3.0, g:ballroom5 8m 1.2, g:deck2 8m 1.2, g:waiter 9m 1.2
+217 s at -598,13,-49 goal -610,14,-10 (41 m) -> gaze "ballroom"
+== 13-bus-loop tower seed 1: not found in 220 s. Followed light "way" 9x, light "hazard" 4x, light "fieldFire" 3x, light "head" 2x, voice "student: Is it a real bus?", light "floor3fire"
+== code 0
+== $N tools/zz-stray.ts 13-bus-loop tower 3 220
+0 s at -537,14,-12 goal -610,14,-10 (74 m) | lit: 
+1 s at -536,15,-11 goal -610,14,-10 (74 m) -> voice "student: Is it a real bus?"
+2 s at -536,14,-11 goal -610,14,-10 (74 m) -> light "way"
+10 s at -544,14,-29 goal -610,14,-10 (69 m) | lit: l:way9 6m 3.3, l:floor3fire 7m 2.7, l:way6 16m 3.3, l:life/cardLight 28m 2.0, l:deskWickfire 29m 2.8, l:way2 29m 3.3, l:way10 33m 3.3, l:floor0fire 35m 2.7, l:way1 37m 3.3
+11 s at -547,14,-27 goal -610,14,-10 (66 m) -> light "floor3fire"
+11 s at -548,14,-26 goal -610,14,-10 (65 m) -> light "way"
+20 s at -547,15,7 goal -610,14,-10 (66 m) -> light "way"
+20 s at -547,15,7 goal -610,14,-10 (66 m) -> light "way"
+20 s at -547,15,7 goal -610,14,-10 (66 m) -> light "way"
+20 s at -547,15,7 goal -610,14,-10 (66 m) -> light "way"
+20 s at -546,15,7 goal -610,14,-10 (66 m) -> light "way"
+20 s at -546,15,8 goal -610,14,-10 (67 m) | lit: l:way1 2m 3.3, l:way0 3m 3.3, l:floor0fire 6m 2.7, l:way4 10m 3.3, l:deskWickfire 12m 2.8, l:way2 12m 3.3, l:floor1fire 18m 2.7, l:way3 18m 3.3, l:way10 23m 3.3
+25 s at -534,14,22 goal -610,14,-10 (83 m) -> light "way"
+30 s at -544,14,11 goal -610,14,-10 (69 m) -> light "way"
+30 s at -546,14,11 goal -610,14,-10 (68 m) | lit: l:way1 3m 3.3, l:way0 3m 3.3, l:floor0fire 7m 2.7, l:way4 8m 3.3, l:deskWickfire 15m 2.8, l:way2 15m 3.3, l:floor1fire 15m 2.7, l:way3 16m 3.3, l:way10 24m 3.3
+35 s at -558,14,25 goal -610,14,-10 (63 m) -> light "way"
+40 s at -544,14,16 goal -610,14,-10 (71 m) | lit: l:way1 8m 3.3, l:way0 8m 3.3, l:way4 9m 3.3, l:floor1fire 12m 2.7, l:way3 12m 3.3, l:floor0fire 12m 2.7, l:deskWickfire 20m 2.8, l:way2 20m 3.3, l:way10 26m 3.3
+48 s at -527,14,-1 goal -610,14,-10 (84 m) -> light "way"
+50 s at -523,15,3 goal -610,14,-10 (88 m) | lit: l:way10 5m 3.3, l:way8 11m 3.3, l:way11 14m 3.4, l:floor1fire 20m 2.7, l:way3 20m 3.3, l:way1 23m 3.3, l:way0 24m 3.3, l:way6 25m 3.3, l:floor0fire 27m 2.7
+53 s at -515,14,12 goal -610,14,-10 (98 m) -> light "way"
+53 s at -515,14,12 goal -610,14,-10 (98 m) -> light "way"
+59 s at -524,14,0 goal -610,14,-10 (87 m) -> light "way"
+60 s at -526,14,-5 goal -610,14,-10 (84 m) | lit: l:way10 4m 3.3, l:way6 17m 3.3, l:way8 18m 3.3, l:way11 22m 3.4, l:way1 23m 3.3, l:way0 23m 3.3, l:floor0fire 25m 2.7, l:floor1fire 25m 2.7, l:way3 26m 3.3
+69 s at -547,14,-27 goal -610,14,-10 (66 m) -> light "floor3fire"
+70 s at -548,14,-26 goal -610,14,-10 (65 m) -> light "floor3fire"
+70 s at -548,14,-26 goal -610,14,-10 (65 m) -> light "life/alarmLight"
+70 s at -549,14,-26 goal -610,14,-10 (64 m) | lit: l:floor3fire 2m 2.7, l:way6 18m 3.3, l:deskWickfire 25m 2.8, l:way2 25m 3.3, l:life/cardLight 26m 2.0, l:floor0fire 32m 2.7, l:way10 34m 3.3, l:way1 35m 3.3, l:way0 35m 3.3
+80 s at -593,14,-32 goal -610,14,-10 (28 m) | lit: l:hazard-1 9m 2.8, l:life/alarmLight 9m 2.2, l:hazard1 10m 2.8, l:busStrip 13m 2.3, g:deck2 14m 1.2, l:head-1 18m 3.0, l:head1 19m 3.0, g:ballroom6 19m 1.2, l:fieldFire0 19m 4.0
+80 s at -593,14,-32 goal -610,14,-10 (28 m) -> light "garage"
+85 s at -614,14,-27 goal -610,14,-10 (18 m) -> light "head"
+87 s at -606,14,-32 goal -610,14,-10 (23 m) -> voice "driver: They’re coming out by themselves. Cover them!"
+90 s at -598,13,-40 goal -610,14,-10 (33 m) | lit: l:busStrip 7m 2.3, l:head-1 9m 3.0, g:ballroom6 10m 1.2, l:head1 10m 3.0, v:driver: They’re coming out by themselves. Cover them! 10m 5.0, g:ballroom8 11m 1.2, l:life/alarmLight 12m 2.2, g:ballroom5 13m 1.2, g:ballroom3 13m 1.2
+100 s at -597,13,-47 goal -610,14,-10 (40 m) | lit: l:busStrip 3m 2.3, l:hazard-1 5m 2.8, l:head-1 6m 3.0, g:ballroom8 6m 1.2, l:hazard1 6m 2.8, l:head1 6m 3.0, g:ballroom7 9m 1.2, g:ballroom6 10m 1.2, g:ballroom5 10m 1.2
+102 s at -597,13,-48 goal -610,14,-10 (40 m) -> light "head"
+110 s at -598,13,-49 goal -610,14,-10 (41 m) | lit: l:busStrip 3m 2.3, g:ballroom8 4m 1.2, l:head-1 6m 3.0, g:ballroom7 7m 1.2, l:head1 7m 3.0, g:ballroom5 8m 1.2, g:ballroom4 9m 1.2, g:ballroom6 9m 1.2, g:ballroom2 13m 1.2
+116 s at -598,13,-49 goal -610,14,-10 (41 m) -> light "hazard"
+119 s at -598,13,-49 goal -610,14,-10 (41 m) -> voice "driver: Thirteen. I’m not leaving on thirteen."
+120 s at -598,13,-49 goal -610,14,-10 (41 m) | lit: l:busStrip 3m 2.3, g:ballroom8 4m 1.2, l:hazard-1 5m 2.8, l:head-1 6m 3.0, v:driver: Thirteen. I’m not leaving on thirteen. 6m 5.0, l:hazard1 6m 2.8, g:ballroom7 6m 1.2, l:head1 6m 3.0, g:ballroom5 8m 1.2
+130 s at -598,13,-49 goal -610,14,-10 (41 m) | lit: l:busStrip 3m 2.3, g:ballroom8 4m 1.2, l:head-1 6m 3.0, v:driver: Top deck! It’s going to put that bridge down on the top deck! 6m 5.0, g:deck1 6m 1.2, g:ballroom7 6m 1.2, l:head1 6m 3.0, g:ballroom5 8m 1.2, g:deck2 9m 1.2
+133 s at -598,13,-49 goal -610,14,-10 (41 m) -> voice "driver: Top deck! It’s going to put that bridge down on the top deck!"
+140 s at -598,13,-49 goal -610,14,-10 (41 m) | lit: l:busStrip 3m 2.3, g:ballroom8 4m 1.2, l:hazard-1 5m 2.8, g:deck1 6m 1.2, l:head-1 6m 3.0, l:hazard1 6m 2.8, g:ballroom7 6m 1.2, l:head1 6m 3.0, g:ballroom5 8m 1.2
+147 s at -598,13,-49 goal -610,14,-10 (41 m) -> light "hazard"
+150 s at -598,13,-49 goal -610,14,-10 (41 m) | lit: l:busStrip 3m 2.3, g:ballroom8 4m 1.2, l:head-1 6m 3.0, g:deck1 6m 1.2, g:ballroom7 6m 1.2, l:head1 6m 3.0, g:ballroom5 8m 1.2, g:deck2 8m 1.2, g:ballroom4 9m 1.2
+160 s at -598,13,-48 goal -610,14,-10 (41 m) | lit: l:busStrip 3m 2.3, g:ballroom8 4m 1.2, l:hazard-1 5m 2.8, g:deck1 5m 1.2, l:hazard1 6m 2.8, l:head-1 6m 3.0, g:ballroom7 7m 1.2, l:head1 7m 3.0, g:deck2 8m 1.2
+161 s at -598,13,-49 goal -610,14,-10 (41 m) -> light "hazard"
+170 s at -598,13,-49 goal -610,14,-10 (41 m) | lit: l:busStrip 3m 2.3, g:ballroom8 4m 1.2, g:deck1 6m 1.2, l:head-1 6m 3.0, g:ballroom7 6m 1.2, l:head1 7m 3.0, g:ballroom5 8m 1.2, g:deck2 8m 1.2, g:ballroom4 9m 1.2
+175 s at -598,13,-49 goal -610,14,-10 (41 m) -> light "fieldFire"
+180 s at -598,13,-48 goal -610,14,-10 (41 m) | lit: l:busStrip 3m 2.3, g:ballroom8 4m 1.2, l:hazard-1 5m 2.8, g:deck1 6m 1.2, l:hazard1 6m 2.8, l:head-1 6m 3.0, v:driver: Top deck! It’s going to put that bridge down on the top deck! 6m 5.0, g:ballroom7 7m 1.2, l:head1 7m 3.0
+189 s at -598,13,-49 goal -610,14,-10 (41 m) -> light "busStrip"
+189 s at -598,13,-49 goal -610,14,-10 (41 m) -> light "fieldFire"
+190 s at -598,13,-49 goal -610,14,-10 (41 m) | lit: l:busStrip 3m 2.3, g:ballroom8 4m 1.2, l:head-1 6m 3.0, g:deck1 6m 1.2, g:ballroom7 6m 1.2, l:head1 6m 3.0, g:ballroom5 8m 1.2, g:deck2 8m 1.2, g:ballroom4 9m 1.2
+200 s at -598,13,-49 goal -610,14,-10 (41 m) | lit: l:busStrip 3m 2.3, g:ballroom8 4m 1.2, l:hazard-1 6m 2.8, l:head-1 6m 3.0, g:deck1 6m 1.2, g:ballroom7 6m 1.2, l:head1 6m 3.0, l:hazard1 6m 2.8, g:ballroom5 8m 1.2
+203 s at -598,13,-49 goal -610,14,-10 (41 m) -> gaze "deck"
+210 s at -598,13,-49 goal -610,14,-10 (41 m) | lit: l:busStrip 3m 2.3, g:ballroom8 4m 1.2, g:deck1 6m 1.2, l:head-1 6m 3.0, g:ballroom7 6m 1.2, l:head1 7m 3.0, g:ballroom5 8m 1.2, g:deck2 8m 1.2, g:waiter 9m 1.2
+217 s at -598,13,-49 goal -610,14,-10 (41 m) -> gaze "ballroom"
+== 13-bus-loop tower seed 3: not found in 220 s. Followed light "way" 14x, light "floor3fire" 3x, light "hazard" 3x, light "head" 2x, light "fieldFire" 2x, voice "student: Is it a real bus?"
+== code 0
+== $N tools/zz-stray.ts 13-bus-loop out 1 220
+0 s at -610,14,-10 goal -593,13,-45 (40 m) | lit: 
+5 s at -626,14,-22 goal -593,13,-45 (40 m) -> light "garage"
+8 s at -618,14,-26 goal -593,13,-45 (32 m) -> light "garage"
+10 s at -623,15,-31 goal -593,13,-45 (33 m) | lit: l:garage0 8m 3.3, l:garage1 9m 3.3, l:garage2 11m 3.3, l:life/stoveLight 17m 1.9, l:garage3 30m 3.3, l:garage4 30m 3.3, l:garage5 31m 3.3, l:head-1 32m 3.0, l:busStrip 33m 2.3
+16 s at -640,18,-52 goal -593,13,-45 (48 m) -> light "garage"
+16 s at -640,18,-52 goal -593,13,-45 (48 m) -> light "garage"
+16 s at -640,18,-52 goal -593,13,-45 (48 m) -> light "garage"
+20 s at -631,16,-42 goal -593,13,-45 (38 m) | lit: l:garage3 16m 3.3, l:garage4 16m 3.3, l:garage5 17m 3.3, l:garage0 22m 3.3, l:garage1 22m 3.3, l:garage2 23m 3.3, l:life/stoveLight 28m 1.9, l:life/bay0 29m 3.0, l:head-1 34m 3.0
+25 s at -617,14,-29 goal -593,13,-45 (29 m) -> light "head"
+25 s at -616,14,-29 goal -593,13,-45 (28 m) -> voice "driver: You drive. I’ll count."
+30 s at -615,14,-28 goal -593,13,-45 (27 m) | lit: l:garage0 3m 3.3, l:garage1 6m 3.3, l:garage2 9m 3.3, l:life/stoveLight 18m 1.9, l:hazard-1 27m 2.0, l:head-1 27m 3.0, l:busStrip 27m 2.3, v:driver: You drive. I’ll count. 28m 5.0, l:hazard1 29m 2.0
+40 s at -600,13,-46 goal -593,13,-45 (7 m) -> light "head"
+40 s at -599,13,-47 goal -593,13,-45 (6 m) -> light "head"
+40 s at -599,13,-47 goal -593,13,-45 (6 m) | lit: l:head-1 3m 3.0, l:head1 4m 3.0, l:busStrip 7m 2.3, l:hazard-1 11m 2.0, l:hazard1 12m 2.0, l:garage0 27m 3.3, l:garage1 28m 3.3, g:driver 28m 1.2, l:garage2 29m 3.3
+41 s at -597,13,-49 goal -593,13,-45 (6 m) -> light "hazard"
+== 13-bus-loop out seed 1: at the wheel. Followed light "garage" 5x, light "head" 3x, voice "driver: You drive. I’ll count.", light "hazard"
+== code 0
+== $N tools/zz-stray.ts 13-bus-loop out 3 220
+0 s at -610,14,-10 goal -593,13,-45 (40 m) | lit: 
+5 s at -611,14,-29 goal -593,13,-45 (24 m) -> light "garage"
+7 s at -614,14,-27 goal -593,13,-45 (27 m) -> light "head"
+10 s at -606,14,-39 goal -593,13,-45 (15 m) | lit: l:head-1 14m 3.0, l:busStrip 15m 2.3, l:head1 16m 3.0, l:hazard-1 16m 2.0, l:garage0 16m 3.3, l:garage1 17m 3.3, l:hazard1 18m 2.0, l:garage2 18m 3.3, l:life/stoveLight 31m 1.9
+12 s at -604,13,-43 goal -593,13,-45 (11 m) -> voice "driver: You drive. I’ll count."
+== 13-bus-loop out seed 3: at the wheel. Followed light "garage", light "head", voice "driver: You drive. I’ll count."
+== code 0
+== $N tools/zz-stray.ts 14-office-hours site 1 220
+0 s at -745,-4,296 goal -793,25,269 (55 m) | lit: 
+4 s at -742,-3,284 goal -793,25,269 (53 m) -> light "wayLightstair"
+8 s at -751,-3,292 goal -793,25,269 (47 m) -> light "stairLow"
+10 s at -759,-3,288 goal -793,25,269 (38 m) | lit: l:life/hats/flame 3m 1.8, l:wayLightstair1 4m 3.3, l:wayLightstair0 8m 3.2, l:life/wait/glow 8m 2.6, l:wayLightstair2 15m 3.4, l:wayLightstair3 24m 3.4, l:wayLightstair4 34m 3.5, l:stairLow0 38m 3.4, l:stairLow1 39m 3.5
+14 s at -775,-1,274 goal -793,25,269 (18 m) -> voice "dhruv: Hear that? They’ve got the machine shop running. During break."
+16 s at -775,-1,275 goal -793,25,269 (19 m) -> light "wayLightstair"
+17 s at -773,-2,277 goal -793,25,269 (21 m) -> light "wayLightstair"
+17 s at -773,-2,277 goal -793,25,269 (22 m) -> light "wayLightstair"
+17 s at -773,-2,278 goal -793,25,269 (22 m) -> light "wayLightstair"
+17 s at -772,-2,278 goal -793,25,269 (22 m) -> light "wayLightstair"
+17 s at -772,-2,278 goal -793,25,269 (22 m) -> light "wayLightstair"
+17 s at -772,-2,278 goal -793,25,269 (22 m) -> light "wayLightstair"
+20 s at -781,-1,280 goal -793,25,269 (15 m) | lit: l:wayLightstair3 7m 3.5, v:dhruv: Hear that? They’ve got the machine shop running. During break. 10m 5.0, l:wayLightstair2 11m 3.4, l:wayLightstair4 11m 3.5, l:stairLow0 16m 3.4, l:stairLow1 17m 3.5, l:stairLow2 19m 3.6, l:stairHigh0 20m 3.5, l:wayLightstair1 20m 3.3
+21 s at -783,-1,280 goal -793,25,269 (14 m) -> light "wayLightstair"
+23 s at -780,-1,275 goal -793,25,269 (14 m) -> light "wayLightstair"
+23 s at -780,-1,275 goal -793,25,269 (14 m) -> light "wayLightstair"
+23 s at -780,-1,275 goal -793,25,269 (14 m) -> light "wayLightstair"
+23 s at -780,-1,275 goal -793,25,269 (14 m) -> light "wayLightstair"
+23 s at -780,-1,275 goal -793,25,269 (14 m) -> light "wayLightstair"
+25 s at -780,-1,279 goal -793,25,269 (16 m) -> voice "aadin: You want to go in by crane."
+27 s at -778,-2,278 goal -793,25,269 (17 m) -> voice "aadin: See the crane? It hangs right over their roof. And that house has a stair on the outside."
+28 s at -778,-1,279 goal -793,25,269 (18 m) -> light "wayLightstair"
+30 s at -773,-1,278 goal -793,25,269 (22 m) | lit: l:wayLightstair2 2m 3.4, v:aadin: See the crane? It hangs right over their roof. And that house has a stair on the outside. 7m 5.0, l:wayLightstair3 8m 3.5, v:aadin: You want to go in by crane. 9m 5.0, l:wayLightstair1 13m 3.3, l:life/hats/flame 17m 1.8, l:wayLightstair4 18m 3.5, l:life/wait/glow 21m 2.6, l:stairLow0 22m 3.4
+39 s at -778,-2,296 goal -793,25,269 (31 m) -> light "life/wait/glow"
+40 s at -775,-2,297 goal -793,25,269 (33 m) | lit: l:life/wait/glow 13m 2.6, l:wayLightstair1 16m 3.4, l:wayLightstair2 19m 3.4, l:life/hats/flame 21m 1.8, l:wayLightstair0 22m 3.2, l:wayLightstair3 24m 3.5, l:wayLightstair4 29m 3.5, l:stairLow0 33m 3.4, l:stairLow1 34m 3.5
+44 s at -764,-3,297 goal -793,25,269 (40 m) -> light "loadBlink"
+50 s at -780,-2,294 goal -793,25,269 (28 m) | lit: l:wayLightstair2 19m 3.4, l:life/wait/glow 19m 2.6, l:wayLightstair1 20m 3.3, l:wayLightstair3 21m 3.5, l:wayLightstair4 25m 3.5, l:life/hats/flame 25m 1.8, l:wayLightstair0 26m 3.2, l:stairLow0 29m 3.4, l:stairLow1 29m 3.5
+58 s at -791,3,271 goal -793,25,269 (2 m) -> light "stairLow"
+58 s at -791,3,271 goal -793,25,269 (2 m) -> light "stairHigh"
+60 s at -795,5,269 goal -793,25,269 (3 m) -> light "stairHigh"
+60 s at -795,5,269 goal -793,25,269 (3 m) -> light "stairLow"
+60 s at -795,5,269 goal -793,25,269 (3 m) | lit: l:stairHigh0 3m 3.5, l:stairHigh1 3m 3.5, l:stairLow1 4m 3.5, l:stairLow0 5m 3.4, l:stairLow2 6m 3.6, l:stairHigh2 7m 3.6, l:wayLightstair4 8m 3.5, l:stairLow3 10m 3.6, l:stairHigh3 11m 3.6
+61 s at -794,5,269 goal -793,25,269 (1 m) -> light "stairHigh"
+62 s at -795,4,269 goal -793,25,269 (2 m) -> light "stairLow"
+62 s at -794,4,269 goal -793,25,269 (2 m) -> light "stairLow"
+63 s at -794,4,269 goal -793,25,269 (2 m) -> light "stairHigh"
+63 s at -795,4,269 goal -793,25,269 (2 m) -> light "stairHigh"
+63 s at -795,4,269 goal -793,25,269 (3 m) -> light "stairLow"
+63 s at -794,5,269 goal -793,25,269 (2 m) -> light "stairLow"
+63 s at -794,5,269 goal -793,25,269 (2 m) -> light "stairHigh"
+64 s at -795,4,269 goal -793,25,269 (2 m) -> light "stairLow"
+65 s at -794,4,269 goal -793,25,269 (2 m) -> light "stairHigh"
+65 s at -795,4,269 goal -793,25,269 (2 m) -> light "stairLow"
+66 s at -794,5,269 goal -793,25,269 (2 m) -> light "stairLow"
+66 s at -794,5,269 goal -793,25,269 (2 m) -> light "stairHigh"
+66 s at -795,4,269 goal -793,25,269 (2 m) -> light "stairHigh"
+66 s at -795,4,269 goal -793,25,269 (2 m) -> light "stairHigh"
+66 s at -795,4,269 goal -793,25,269 (3 m) -> light "stairLow"
+68 s at -794,5,269 goal -793,25,269 (2 m) -> light "stairLow"
+68 s at -794,5,269 goal -793,25,269 (2 m) -> light "stairHigh"
+68 s at -795,4,269 goal -793,25,269 (2 m) -> light "stairHigh"
+68 s at -795,4,269 goal -793,25,269 (3 m) -> light "stairLow"
+69 s at -794,5,269 goal -793,25,269 (2 m) -> light "stairHigh"
+70 s at -794,4,269 goal -793,25,269 (2 m) | lit: l:stairLow1 3m 3.5, l:stairHigh0 3m 3.5, l:stairHigh1 4m 3.5, l:stairLow0 5m 3.4, l:stairLow2 6m 3.6, l:wayLightstair4 7m 3.5, l:stairHigh2 8m 3.6, l:stairLow3 10m 3.6, l:stairHigh3 12m 3.6
+70 s at -795,4,269 goal -793,25,269 (2 m) -> light "stairLow"
+71 s at -794,4,269 goal -793,25,269 (2 m) -> light "stairLow"
+71 s at -794,5,269 goal -793,25,269 (2 m) -> light "stairHigh"
+72 s at -795,4,269 goal -793,25,269 (2 m) -> light "stairLow"
+72 s at -794,5,269 goal -793,25,269 (2 m) -> light "stairHigh"
+78 s at -781,3,271 goal -793,25,269 (12 m) -> light "stairHigh"
+80 s at -784,3,270 goal -793,25,269 (9 m) | lit: l:wayLightstair4 6m 3.5, l:wayLightstair3 7m 3.4, l:stairLow1 8m 3.5, l:stairLow0 8m 3.4, l:stairLow2 10m 3.6, l:stairHigh0 13m 3.5, l:stairLow3 13m 3.6, l:stairHigh1 14m 3.5, l:stairHigh2 16m 3.6
+83 s at -795,4,269 goal -793,25,269 (2 m) -> light "stairLow"
+90 s at -783,3,268 goal -793,25,269 (10 m) | lit: l:wayLightstair4 7m 3.5, l:wayLightstair3 8m 3.5, l:stairLow1 9m 3.5, l:stairLow0 9m 3.4, l:stairLow2 11m 3.6, l:stairLow3 14m 3.6, l:stairHigh0 14m 3.5, l:stairHigh1 15m 3.5, l:stairHigh2 17m 3.6
+93 s at -792,3,266 goal -793,25,269 (4 m) -> light "stairHigh"
+94 s at -795,2,267 goal -793,25,269 (3 m) -> light "stairHigh"
+95 s at -795,2,267 goal -793,25,269 (3 m) -> light "stairHigh"
+95 s at -795,2,267 goal -793,25,269 (3 m) -> light "stairHigh"
+95 s at -795,2,267 goal -793,25,269 (3 m) -> light "stairHigh"
+95 s at -795,2,267 goal -793,25,269 (3 m) -> light "wayLightstair"
+98 s at -791,-1,270 goal -793,25,269 (2 m) -> light "stairLow"
+98 s at -791,-1,271 goal -793,25,269 (2 m) -> light "stairLow"
+98 s at -791,-1,271 goal -793,25,269 (2 m) -> light "stairLow"
+98 s at -791,-1,271 goal -793,25,269 (2 m) -> light "wayLightstair"
+98 s at -791,-1,271 goal -793,25,269 (2 m) -> light "stairLow"
+98 s at -790,-1,271 goal -793,25,269 (2 m) -> light "stairLow"
+99 s at -790,-1,271 goal -793,25,269 (2 m) -> light "wayLightstair"
+99 s at -790,-1,271 goal -793,25,269 (2 m) -> light "wayLightstair"
+99 s at -790,-1,270 goal -793,25,269 (2 m) -> light "stairLow"
+99 s at -790,-1,270 goal -793,25,269 (2 m) -> light "stairLow"
+99 s at -790,-1,270 goal -793,25,269 (2 m) -> light "stairLow"
+99 s at -791,-1,270 goal -793,25,269 (2 m) -> light "wayLightstair"
+99 s at -791,-1,270 goal -793,25,269 (2 m) -> light "stairLow"
+99 s at -791,-1,270 goal -793,25,269 (2 m) -> light "stairHigh"
+100 s at -793,-1,269 goal -793,25,269 (0 m) | lit: l:wayLightstair4 5m 3.5, l:stairHigh0 6m 3.5, l:stairLow1 7m 3.5, l:stairHigh1 10m 3.5, l:stairLow2 11m 3.6, l:stairHigh2 14m 3.6, l:wayLightstair3 15m 3.5, l:stairLow3 15m 3.6, l:stairHigh3 18m 3.6
+101 s at -795,0,269 goal -793,25,269 (2 m) -> light "stairLow"
+102 s at -794,1,269 goal -793,25,269 (2 m) -> light "wayLightstair"
+103 s at -791,-1,270 goal -793,25,269 (2 m) -> light "stairHigh"
+105 s at -795,-0,269 goal -793,25,269 (2 m) -> light "stairHigh"
+105 s at -795,-0,269 goal -793,25,269 (3 m) -> light "stairLow"
+107 s at -794,0,269 goal -793,25,269 (2 m) -> light "stairLow"
+107 s at -794,-0,269 goal -793,25,269 (2 m) -> light "wayLightstair"
+108 s at -792,-1,270 goal -793,25,269 (1 m) -> voice "mohit: Top floor. Two staircases, or the scaffold round the back. Pick one."
+108 s at -792,-1,270 goal -793,25,269 (1 m) -> light "wayLightstair"
+109 s at -791,-1,271 goal -793,25,269 (2 m) -> light "stairLow"
+109 s at -791,-1,271 goal -793,25,269 (2 m) -> light "stairHigh"
+110 s at -792,-1,270 goal -793,25,269 (1 m) | lit: l:stairLow0 3m 3.4, v:mohit: Top floor. Two staircases, or the scaffold round the back. Pick one. 3m 5.0, l:wayLightstair4 4m 3.5, l:stairLow1 7m 3.5, l:stairHigh0 7m 3.5, l:stairHigh1 10m 3.5, l:stairLow2 11m 3.6, l:wayLightstair3 14m 3.5, l:stairHigh2 14m 3.6
+111 s at -795,0,269 goal -793,25,269 (3 m) -> light "stairHigh"
+116 s at -781,-1,267 goal -793,25,269 (12 m) -> light "wayLightstair"
+120 s at -789,-1,269 goal -793,25,269 (4 m) | lit: l:wayLightstair4 3m 3.5, l:stairLow0 4m 3.4, l:stairLow1 7m 3.5, l:stairHigh0 10m 3.5, l:stairLow2 11m 3.6, l:wayLightstair3 11m 3.4, l:stairHigh1 12m 3.5, l:stairHigh2 15m 3.6, l:stairLow3 16m 3.6
+123 s at -798,-1,265 goal -793,25,269 (7 m) -> light "stairLow"
+130 s at -802,-1,258 goal -793,25,269 (15 m) | lit: l:stairHigh0 12m 3.5, l:stairHigh1 14m 3.5, l:stairLow0 15m 3.4, l:stairLow1 16m 3.5, l:stairHigh2 17m 3.6, l:stairLow2 18m 3.6, l:wayLightstair4 19m 3.5, l:stairHigh3 21m 3.6, l:stairLow3 21m 3.6
+139 s at -804,-1,292 goal -793,25,269 (25 m) -> light "stairHigh"
+140 s at -803,-1,289 goal -793,25,269 (22 m) | lit: l:stairHigh0 22m 3.5, l:wayLightstair4 23m 3.5, l:stairHigh1 23m 3.5, l:stairLow0 23m 3.4, l:stairLow1 24m 3.5, l:stairHigh2 25m 3.6, l:stairLow2 26m 3.6, l:stairHigh3 28m 3.6, l:stairLow3 28m 3.6
+147 s at -795,-0,269 goal -793,25,269 (2 m) -> light "wayLightstair"
+150 s at -790,-1,270 goal -793,25,269 (3 m) | lit: v:mohit: Top floor. Two staircases, or the scaffold round the back. Pick one. 2m 5.0, l:wayLightstair4 3m 3.5, l:stairLow0 3m 3.4, l:stairLow1 7m 3.5, l:stairHigh0 8m 3.5, l:stairLow2 11m 3.6, l:stairHigh1 11m 3.5, l:wayLightstair3 12m 3.5, l:stairHigh2 15m 3.6
+160 s at -801,-1,244 goal -793,25,269 (27 m) | lit: l:stairHigh0 25m 3.5, l:stairHigh1 26m 3.5, l:stairLow0 27m 3.4, l:stairLow1 27m 3.5, l:stairHigh2 28m 3.6, l:stairLow2 29m 3.6, l:stairHigh3 30m 3.6, l:wayLightstair4 31m 3.5, l:stairLow3 31m 3.6
+170 s at -796,-1,246 goal -793,25,269 (23 m) | lit: l:stairHigh0 22m 3.5, l:stairLow0 23m 3.4, l:stairLow1 24m 3.5, l:stairHigh1 24m 3.5, l:stairLow2 25m 3.6, l:stairHigh2 25m 3.6, l:wayLightstair4 26m 3.5, l:stairLow3 27m 3.6, l:stairHigh3 28m 3.6
+180 s at -808,-1,243 goal -793,25,269 (30 m) | lit: l:stairHigh0 28m 3.5, l:stairHigh1 29m 3.5, l:stairLow0 30m 3.4, l:stairHigh2 30m 3.6, l:stairLow1 31m 3.5, l:stairLow2 32m 3.6, l:stairHigh3 32m 3.6, l:stairLow3 34m 3.6, l:wayLightstair4 34m 3.5
+190 s at -801,-1,255 goal -793,25,269 (16 m) | lit: l:stairHigh0 14m 3.5, l:stairHigh1 16m 3.5, l:stairLow0 16m 3.4, l:stairLow1 17m 3.5, l:stairHigh2 18m 3.6, l:stairLow2 19m 3.6, l:wayLightstair4 20m 3.5, l:stairHigh3 22m 3.6, l:stairLow3 22m 3.6
+192 s at -797,-1,260 goal -793,25,269 (11 m) -> light "wayLightstair"
+200 s at -788,-1,268 goal -793,25,269 (4 m) | lit: v:mohit: Top floor. Two staircases, or the scaffold round the back. Pick one. 3m 5.0, l:wayLightstair4 4m 3.5, l:stairLow0 4m 3.4, l:stairLow1 7m 3.5, l:stairHigh0 10m 3.5, l:stairLow2 11m 3.6, l:wayLightstair3 11m 3.5, l:stairHigh1 12m 3.5, l:stairLow3 16m 3.6
+210 s at -803,-1,261 goal -793,25,269 (14 m) | lit: l:stairHigh0 10m 3.5, l:stairHigh1 13m 3.5, l:stairLow0 14m 3.4, l:stairLow1 15m 3.5, l:stairHigh2 16m 3.6, l:stairLow2 17m 3.6, l:wayLightstair4 18m 3.5, l:stairHigh3 20m 3.6, l:stairLow3 20m 3.6
+== 14-office-hours site seed 1: not found in 220 s. Followed light "stairLow" 31x, light "stairHigh" 27x, light "wayLightstair" 26x, voice "dhruv: Hear that? They’ve got the machine shop running. During break.", voice "aadin: You want to go in by crane.", voice "aadin: See the crane? It hangs right over their roof. And that house has a stair on the outside."
+== code 0
+== $N tools/zz-stray.ts 14-office-hours site 2 220
+0 s at -745,-4,296 goal -793,25,269 (55 m) | lit: 
+5 s at -748,-4,312 goal -793,25,269 (62 m) -> light "wayLightstair"
+10 s at -754,-3,295 goal -793,25,269 (47 m) -> light "wayLightstair"
+10 s at -754,-3,295 goal -793,25,269 (46 m) | lit: l:wayLightstair0 3m 3.2, l:life/wait/glow 8m 2.6, l:life/hats/flame 10m 1.8, l:wayLightstair1 12m 3.3, l:wayLightstair2 23m 3.4, l:wayLightstair3 33m 3.4, l:wayLightstair4 42m 3.5, l:stairLow0 46m 3.4, l:stairLow1 47m 3.5
+13 s at -760,-3,289 goal -793,25,269 (37 m) -> light "life/wait/glow"
+15 s at -761,-3,294 goal -793,25,269 (40 m) -> voice "dhruv: Hear that? They’ve got the machine shop running. During break."
+15 s at -761,-3,294 goal -793,25,269 (40 m) -> light "loadBlink"
+20 s at -782,-2,294 goal -793,25,269 (27 m) | lit: l:wayLightstair2 19m 3.4, l:life/wait/glow 20m 2.6, l:wayLightstair3 20m 3.5, l:wayLightstair1 21m 3.3, v:dhruv: Hear that? They’ve got the machine shop running. During break. 21m 5.0, l:wayLightstair4 23m 3.5, l:life/hats/flame 26m 1.8, l:stairLow0 27m 3.4, l:stairLow1 28m 3.5
+23 s at -785,1,285 goal -793,25,269 (17 m) -> voice "aadin: You want to go in by crane."
+24 s at -785,2,285 goal -793,25,269 (18 m) -> light "stairHigh"
+26 s at -786,2,282 goal -793,25,269 (14 m) -> voice "aadin: See the crane? It hangs right over their roof. And that house has a stair on the outside."
+27 s at -787,3,282 goal -793,25,269 (14 m) -> light "wayLightstair"
+30 s at -778,-2,279 goal -793,25,269 (18 m) | lit: l:wayLightstair3 6m 3.5, l:wayLightstair2 8m 3.4, v:aadin: See the crane? It hangs right over their roof. And that house has a stair on the outside. 11m 5.0, v:aadin: You want to go in by crane. 12m 5.0, l:wayLightstair4 13m 3.5, l:stairLow0 18m 3.4, l:wayLightstair1 18m 3.3, l:stairLow1 19m 3.5, l:stairLow2 21m 3.6
+32 s at -773,-2,279 goal -793,25,269 (22 m) -> light "craneTip"
+40 s at -797,1,268 goal -793,25,269 (4 m) | lit: l:stairLow0 5m 3.4, l:stairHigh1 6m 3.5, l:stairLow1 7m 3.5, l:wayLightstair4 9m 3.5, l:stairLow2 10m 3.6, l:stairHigh2 11m 3.6, l:stairLow3 14m 3.6, l:stairHigh3 15m 3.6, l:stairLow4 18m 3.7
+41 s at -795,2,268 goal -793,25,269 (3 m) -> light "stairLow"
+42 s at -794,2,268 goal -793,25,269 (2 m) -> light "stairHigh"
+42 s at -795,3,268 goal -793,25,269 (3 m) -> light "stairLow"
+43 s at -794,2,267 goal -793,25,269 (3 m) -> light "stairHigh"
+44 s at -795,2,268 goal -793,25,269 (3 m) -> light "stairLow"
+45 s at -794,3,267 goal -793,25,269 (3 m) -> light "stairHigh"
+45 s at -795,2,267 goal -793,25,269 (3 m) -> light "stairHigh"
+45 s at -795,2,267 goal -793,25,269 (3 m) -> light "stairLow"
+46 s at -794,2,268 goal -793,25,269 (2 m) -> light "stairLow"
+46 s at -794,2,268 goal -793,25,269 (2 m) -> light "stairHigh"
+47 s at -795,3,267 goal -793,25,269 (3 m) -> light "stairHigh"
+47 s at -795,3,267 goal -793,25,269 (3 m) -> light "stairLow"
+48 s at -794,2,267 goal -793,25,269 (2 m) -> light "stairHigh"
+49 s at -795,3,268 goal -793,25,269 (3 m) -> light "stairLow"
+50 s at -794,3,267 goal -793,25,269 (2 m) -> light "stairHigh"
+50 s at -794,3,268 goal -793,25,269 (2 m) | lit: l:stairLow1 3m 3.5, l:stairHigh0 3m 3.5, l:stairLow0 3m 3.4, l:stairHigh1 5m 3.5, l:stairLow2 7m 3.6, l:wayLightstair4 7m 3.5, l:stairHigh2 9m 3.6, l:stairLow3 11m 3.6, l:stairHigh3 13m 3.6
+50 s at -795,3,267 goal -793,25,269 (3 m) -> light "stairLow"
+51 s at -794,3,267 goal -793,25,269 (2 m) -> light "stairHigh"
+52 s at -795,3,267 goal -793,25,269 (3 m) -> light "stairLow"
+53 s at -794,2,267 goal -793,25,269 (2 m) -> light "stairHigh"
+53 s at -795,2,267 goal -793,25,269 (3 m) -> light "stairHigh"
+53 s at -795,2,267 goal -793,25,269 (3 m) -> light "stairHigh"
+54 s at -795,2,267 goal -793,25,269 (3 m) -> light "stairLow"
+54 s at -794,2,268 goal -793,25,269 (2 m) -> light "stairLow"
+54 s at -794,2,268 goal -793,25,269 (2 m) -> light "stairHigh"
+60 s at -780,3,271 goal -793,25,269 (12 m) -> light "stairHigh"
+60 s at -780,3,271 goal -793,25,269 (13 m) | lit: l:wayLightstair3 4m 3.5, l:wayLightstair4 9m 3.5, l:stairLow1 12m 3.5, l:stairLow0 12m 3.4, l:wayLightstair2 13m 3.4, l:stairLow2 14m 3.6, l:stairLow3 16m 3.6, l:stairHigh0 17m 3.5, l:stairHigh1 18m 3.5
+64 s at -795,4,269 goal -793,25,269 (2 m) -> light "stairHigh"
+64 s at -795,5,269 goal -793,25,269 (2 m) -> light "stairHigh"
+64 s at -795,5,269 goal -793,25,269 (2 m) -> light "stairHigh"
+64 s at -795,5,269 goal -793,25,269 (2 m) -> light "stairHigh"
+64 s at -795,5,269 goal -793,25,269 (2 m) -> light "stairHigh"
+64 s at -795,5,269 goal -793,25,269 (3 m) -> light "stairHigh"
+64 s at -795,5,269 goal -793,25,269 (3 m) -> light "stairHigh"
+64 s at -795,5,269 goal -793,25,269 (3 m) -> light "stairHigh"
+65 s at -796,5,269 goal -793,25,269 (3 m) -> light "stairHigh"
+65 s at -796,5,269 goal -793,25,269 (3 m) -> light "stairLow"
+66 s at -794,4,269 goal -793,25,269 (2 m) -> light "stairLow"
+66 s at -794,4,269 goal -793,25,269 (2 m) -> light "stairHigh"
+67 s at -795,4,269 goal -793,25,269 (2 m) -> light "stairHigh"
+70 s at -787,3,269 goal -793,25,269 (6 m) | lit: l:wayLightstair4 4m 3.5, l:stairLow1 5m 3.5, l:stairLow0 6m 3.4, l:stairLow2 8m 3.6, l:wayLightstair3 10m 3.5, l:stairHigh0 10m 3.5, l:stairHigh1 11m 3.5, l:stairLow3 12m 3.6, l:stairHigh2 13m 3.6
+72 s at -780,3,268 goal -793,25,269 (12 m) -> light "stairLow"
+75 s at -789,3,268 goal -793,25,269 (4 m) -> light "stairLow"
+75 s at -789,3,268 goal -793,25,269 (3 m) -> light "stairLow"
+75 s at -790,3,268 goal -793,25,269 (3 m) -> light "stairLow"
+79 s at -800,3,273 goal -793,25,269 (8 m) -> light "stairHigh"
+80 s at -799,3,272 goal -793,25,269 (7 m) | lit: l:stairHigh0 4m 3.5, l:stairHigh1 6m 3.5, l:stairLow1 8m 3.5, l:stairLow0 8m 3.4, l:stairHigh2 9m 3.6, l:stairLow2 10m 3.6, l:wayLightstair4 11m 3.5, l:stairLow3 13m 3.6, l:stairHigh3 13m 3.6
+85 s at -808,3,262 goal -793,25,269 (17 m) -> light "stairHigh"
+90 s at -801,4,270 goal -793,25,269 (8 m) | lit: l:stairHigh0 4m 3.5, l:stairHigh1 5m 3.5, l:stairHigh2 9m 3.6, l:stairLow1 9m 3.5, l:stairLow0 10m 3.4, l:stairLow2 11m 3.6, l:wayLightstair4 13m 3.5, l:stairHigh3 13m 3.6, l:stairLow3 14m 3.6
+100 s at -806,3,262 goal -793,25,269 (15 m) | lit: l:stairHigh0 11m 3.5, l:stairHigh1 12m 3.5, l:stairHigh2 14m 3.6, l:stairLow1 16m 3.5, l:stairLow0 16m 3.4, l:stairHigh3 17m 3.6, l:stairLow2 17m 3.6, l:stairLow3 19m 3.6, l:wayLightstair4 20m 3.5
+110 s at -802,3,267 goal -793,25,269 (9 m) -> voice "mohit: Top floor. Two staircases, or the scaffold round the back. Pick one."
+110 s at -802,3,267 goal -793,25,269 (9 m) | lit: v:mohit: Top floor. Two staircases, or the scaffold round the back. Pick one. 3m 5.0, l:stairHigh0 5m 3.5, l:stairHigh1 6m 3.5, l:stairHigh2 10m 3.6, l:stairLow1 10m 3.5, l:stairLow0 10m 3.4, l:stairLow2 12m 3.6, l:stairHigh3 14m 3.6, l:wayLightstair4 14m 3.5
+110 s at -802,3,267 goal -793,25,269 (10 m) -> light "stairLow"
+114 s at -793,3,270 goal -793,25,269 (1 m) -> light "stairLow"
+114 s at -793,3,270 goal -793,25,269 (1 m) -> light "stairHigh"
+120 s at -782,3,268 goal -793,25,269 (11 m) | lit: l:wayLightstair3 7m 3.4, l:wayLightstair4 8m 3.5, l:stairLow1 10m 3.5, l:stairLow0 10m 3.4, l:stairLow2 12m 3.6, l:stairLow3 15m 3.6, l:stairHigh0 16m 3.5, l:wayLightstair2 16m 3.4, l:stairHigh1 16m 3.5
+120 s at -780,3,267 goal -793,25,269 (12 m) -> light "stairLow"
+130 s at -789,3,274 goal -793,25,269 (5 m) | lit: l:wayLightstair4 3m 3.5, l:stairLow1 6m 3.5, l:stairLow0 6m 3.4, l:stairLow2 9m 3.6, l:stairHigh0 10m 3.5, l:stairHigh1 11m 3.5, l:wayLightstair3 11m 3.5, l:stairLow3 12m 3.6, l:stairHigh2 13m 3.6
+140 s at -790,3,262 goal -793,25,269 (8 m) | lit: l:stairLow1 7m 3.5, l:stairLow0 7m 3.4, l:stairLow2 9m 3.6, l:stairHigh0 10m 3.5, l:wayLightstair4 10m 3.5, l:stairHigh1 10m 3.5, l:stairLow3 13m 3.6, l:stairHigh2 13m 3.6, l:stairHigh3 16m 3.6
+150 s at -788,3,279 goal -793,25,269 (11 m) | lit: l:wayLightstair4 8m 3.5, l:stairLow1 12m 3.5, l:wayLightstair3 12m 3.5, l:stairLow0 12m 3.4, l:stairLow2 13m 3.6, l:stairHigh0 14m 3.5, l:stairHigh1 15m 3.5, l:stairLow3 16m 3.6, l:stairHigh2 17m 3.6
+152 s at -782,3,278 goal -793,25,269 (14 m) -> light "wayLightstair"
+156 s at -773,-2,279 goal -793,25,269 (22 m) -> light "wayLightstair"
+156 s at -773,-2,279 goal -793,25,269 (22 m) -> light "wayLightstair"
+156 s at -773,-2,279 goal -793,25,269 (22 m) -> light "wayLightstair"
+156 s at -773,-2,279 goal -793,25,269 (22 m) -> light "wayLightstair"
+156 s at -772,-2,279 goal -793,25,269 (22 m) -> light "wayLightstair"
+159 s at -774,-1,289 goal -793,25,269 (27 m) -> light "loadBlink"
+160 s at -775,-2,290 goal -793,25,269 (27 m) | lit: v:mohit: Top floor. Two staircases, or the scaffold round the back. Pick one. 12m 5.0, l:wayLightstair2 12m 3.4, l:wayLightstair1 13m 3.3, l:life/wait/glow 15m 2.6, l:wayLightstair3 17m 3.5, l:life/hats/flame 18m 1.8, l:wayLightstair0 21m 3.2, l:wayLightstair4 23m 3.5, l:stairLow0 28m 3.4
+170 s at -793,3,269 goal -793,25,269 (1 m) | lit: l:stairLow0 3m 3.4, l:stairHigh0 4m 3.5, l:wayLightstair4 6m 3.5, l:stairHigh1 6m 3.5, l:stairLow2 7m 3.6, l:stairHigh2 10m 3.6, l:stairLow3 11m 3.6, l:stairHigh3 14m 3.6, l:stairLow4 15m 3.7
+173 s at -794,7,268 goal -793,25,269 (2 m) -> light "stairLow"
+173 s at -794,7,268 goal -793,25,269 (2 m) -> light "stairLow"
+174 s at -793,7,268 goal -793,25,269 (2 m) -> light "stairLow"
+174 s at -793,7,268 goal -793,25,269 (2 m) -> light "stairLow"
+174 s at -793,7,268 goal -793,25,269 (2 m) -> light "stairLow"
+174 s at -793,7,268 goal -793,25,269 (2 m) -> light "stairLow"
+174 s at -793,7,268 goal -793,25,269 (2 m) -> light "stairLow"
+174 s at -793,7,268 goal -793,25,269 (2 m) -> light "stairLow"
+174 s at -793,7,268 goal -793,25,269 (2 m) -> light "stairLow"
+174 s at -793,7,268 goal -793,25,269 (2 m) -> light "stairLow"
+174 s at -793,7,268 goal -793,25,269 (2 m) -> light "stairLow"
+174 s at -793,7,268 goal -793,25,269 (2 m) -> light "stairLow"
+174 s at -793,7,268 goal -793,25,269 (2 m) -> light "stairHigh"
+175 s at -795,6,268 goal -793,25,269 (3 m) -> light "stairLow"
+175 s at -794,7,267 goal -793,25,269 (2 m) -> light "stairLow"
+175 s at -794,7,267 goal -793,25,269 (2 m) -> light "stairHigh"
+180 s at -787,7,259 goal -793,25,269 (12 m) | lit: l:stairLow2 10m 3.6, l:stairLow1 11m 3.5, l:stairLow3 12m 3.6, l:stairLow0 12m 3.4, l:stairHigh1 13m 3.5, l:stairHigh2 14m 3.6, l:wayLightstair4 14m 3.5, l:stairHigh0 14m 3.5, l:stairLow4 15m 3.7
+183 s at -781,7,253 goal -793,25,269 (20 m) -> light "loadBlink"
+190 s at -793,7,269 goal -793,25,269 (1 m) | lit: l:stairLow1 3m 3.5, l:stairHigh1 4m 3.5, l:stairHigh2 6m 3.6, l:stairHigh0 6m 3.5, l:stairLow3 7m 3.6, l:stairLow0 7m 3.4, l:wayLightstair4 8m 3.5, l:stairHigh3 10m 3.6, l:stairLow4 11m 3.7
+200 s at -793,12,269 goal -793,25,269 (0 m) -> light "stairHigh"
+200 s at -793,12,269 goal -793,25,269 (0 m) | lit: l:stairLow3 2m 3.6, l:stairLow2 3m 3.6, l:stairHigh2 4m 3.6, l:stairHigh3 6m 3.6, l:stairHigh1 6m 3.5, l:stairLow4 7m 3.7, l:stairLow1 7m 3.5, l:stairHigh4 10m 3.7, l:stairHigh0 10m 3.5
+201 s at -795,13,269 goal -793,25,269 (2 m) -> light "stairLow"
+201 s at -794,14,269 goal -793,25,269 (2 m) -> light "stairLow"
+202 s at -794,14,269 goal -793,25,269 (2 m) -> light "stairHigh"
+202 s at -795,13,269 goal -793,25,269 (2 m) -> light "stairLow"
+203 s at -794,14,269 goal -793,25,269 (2 m) -> light "stairHigh"
+204 s at -795,14,269 goal -793,25,269 (2 m) -> light "stairLow"
+205 s at -794,14,269 goal -793,25,269 (2 m) -> light "stairLow"
+205 s at -794,14,269 goal -793,25,269 (2 m) -> light "stairHigh"
+205 s at -795,13,269 goal -793,25,269 (2 m) -> light "stairHigh"
+206 s at -795,13,269 goal -793,25,269 (2 m) -> light "stairLow"
+206 s at -794,13,269 goal -793,25,269 (2 m) -> light "stairHigh"
+207 s at -795,13,269 goal -793,25,269 (2 m) -> light "stairLow"
+208 s at -794,13,269 goal -793,25,269 (2 m) -> light "stairLow"
+208 s at -794,13,269 goal -793,25,269 (2 m) -> light "stairHigh"
+208 s at -795,13,269 goal -793,25,269 (2 m) -> light "stairLow"
+210 s at -794,14,268 goal -793,25,269 (2 m) -> light "stairLow"
+210 s at -794,14,268 goal -793,25,269 (2 m) -> light "stairHigh"
+210 s at -794,13,269 goal -793,25,269 (2 m) | lit: l:stairLow3 3m 3.6, l:stairHigh2 3m 3.6, l:stairHigh3 4m 3.6, l:stairLow2 4m 3.6, l:stairLow4 6m 3.7, l:stairHigh1 7m 3.5, l:stairHigh4 8m 3.7, l:stairLow1 8m 3.5, l:stairLow5 10m 3.7
+210 s at -795,13,269 goal -793,25,269 (2 m) -> light "stairLow"
+211 s at -794,14,269 goal -793,25,269 (1 m) -> light "stairLow"
+211 s at -794,14,269 goal -793,25,269 (1 m) -> light "stairHigh"
+212 s at -795,13,269 goal -793,25,269 (2 m) -> light "stairHigh"
+212 s at -795,13,269 goal -793,25,269 (2 m) -> light "stairHigh"
+212 s at -795,13,269 goal -793,25,269 (3 m) -> light "stairHigh"
+212 s at -795,13,269 goal -793,25,269 (3 m) -> light "stairHigh"
+212 s at -795,13,269 goal -793,25,269 (3 m) -> light "stairLow"
+213 s at -794,13,269 goal -793,25,269 (2 m) -> light "stairLow"
+213 s at -794,13,269 goal -793,25,269 (2 m) -> light "stairLow"
+213 s at -794,13,269 goal -793,25,269 (2 m) -> light "stairHigh"
+214 s at -795,13,269 goal -793,25,269 (2 m) -> light "stairLow"
+214 s at -794,14,269 goal -793,25,269 (2 m) -> light "stairHigh"
+216 s at -793,12,269 goal -793,25,269 (1 m) -> light "stairHigh"
+217 s at -795,13,269 goal -793,25,269 (2 m) -> light "stairLow"
+218 s at -794,14,269 goal -793,25,269 (2 m) -> light "stairHigh"
+== 14-office-hours site seed 2: not found in 220 s. Followed light "stairLow" 51x, light "stairHigh" 48x, light "wayLightstair" 9x, light "loadBlink" 3x, light "life/wait/glow", voice "dhruv: Hear that? They’ve got the machine shop running. During break."
+== code 0
+== $N tools/zz-stray.ts 14-office-hours store 2 220
+0 s at -650,-5,220 goal -713,12,156 (91 m) | lit: 
+1 s at -647,-5,219 goal -713,12,156 (92 m) -> voice "mohit: Those are firing pins. They’re printing firing pins."
+2 s at -647,-4,219 goal -713,12,156 (92 m) -> light "forgeRoof"
+2 s at -647,-4,219 goal -713,12,156 (92 m) -> light "forge"
+6 s at -656,-5,226 goal -713,12,156 (91 m) -> light "forgeFire"
+6 s at -656,-5,226 goal -713,12,156 (91 m) -> light "benchLamp"
+9 s at -652,-5,222 goal -713,12,156 (90 m) -> light "roll"
+10 s at -651,-5,222 goal -713,12,156 (91 m) | lit: l:benchLamp 3m 3.0, l:forgeRoof 4m 3.3, l:print0 7m 1.9, l:print1 7m 2.2, l:print2 7m 2.2, l:forgeFire 8m 3.2, l:forge 8m 3.8, l:life/hours/glow 12m 2.6, l:roll0 13m 3.7
+15 s at -643,-5,227 goal -713,12,156 (101 m) -> light "forgeRoof"
+18 s at -646,-5,222 goal -713,12,156 (95 m) -> light "print"
+19 s at -646,-5,221 goal -713,12,156 (94 m) -> light "print"
+19 s at -646,-5,221 goal -713,12,156 (94 m) -> light "print"
+19 s at -645,-5,221 goal -713,12,156 (94 m) -> light "forge"
+20 s at -646,-4,222 goal -713,12,156 (95 m) | lit: l:forgeRoof 3m 3.4, l:benchLamp 6m 3.0, l:roll0 9m 3.8, l:forgeFire 12m 3.2, l:forge 12m 3.8, l:life/hours/glow 13m 2.6, l:glow 19m 4.2, l:roll1 20m 3.8, l:life/printer/glow 21m 2.6
+24 s at -656,-5,226 goal -713,12,156 (91 m) -> light "roll"
+30 s at -655,-5,238 goal -713,12,156 (100 m) | lit: l:roll1 4m 3.7, l:forgeFire 9m 3.2, l:forge 9m 3.8, l:roll0 18m 3.7, l:forgeRoof 19m 3.3, l:benchLamp 19m 3.0, l:life/hours/glow 26m 2.6, l:chimney 31m 3.0, l:glow 36m 4.1
+30 s at -655,-5,238 goal -713,12,156 (101 m) -> light "roll"
+30 s at -655,-5,238 goal -713,12,156 (101 m) -> light "forge"
+36 s at -658,-5,229 goal -713,12,156 (91 m) -> light "forgeFire"
+36 s at -658,-5,229 goal -713,12,156 (91 m) -> light "benchLamp"
+39 s at -652,-5,221 goal -713,12,156 (90 m) -> light "roll"
+40 s at -650,-5,223 goal -713,12,156 (93 m) | lit: l:forgeRoof 4m 3.3, l:benchLamp 4m 3.0, l:forgeFire 8m 3.2, l:forge 8m 3.7, l:roll0 11m 3.7, l:life/hours/glow 13m 2.6, l:roll1 18m 3.7, l:glow 23m 4.1, l:life/printer/glow 24m 2.6
+43 s at -643,-5,227 goal -713,12,156 (101 m) -> light "forgeRoof"
+46 s at -646,-4,222 goal -713,12,156 (95 m) -> light "forgeFire"
+50 s at -655,-5,225 goal -713,12,156 (91 m) | lit: l:forgeFire 3m 3.2, l:forge 4m 3.6, l:benchLamp 8m 3.0, l:forgeRoof 9m 3.3, l:life/hours/glow 15m 2.6, l:roll0 15m 3.7, l:roll1 15m 3.7, l:chimney 28m 3.0, l:life/printer/glow 28m 2.6
+50 s at -656,-5,226 goal -713,12,156 (91 m) -> light "benchLamp"
+53 s at -652,-5,222 goal -713,12,156 (90 m) -> light "forge"
+56 s at -656,-5,226 goal -713,12,156 (91 m) -> light "forgeFire"
+56 s at -656,-5,226 goal -713,12,156 (91 m) -> light "roll"
+60 s at -660,-5,234 goal -713,12,156 (94 m) | lit: l:forgeFire 7m 3.2, l:forge 7m 3.6, l:roll1 10m 3.7, l:forgeRoof 18m 3.3, l:roll0 20m 3.7, l:life/hours/glow 23m 2.6, l:chimney 30m 3.0, l:glow 37m 4.1, l:door 40m 3.8
+64 s at -654,-4,238 goal -713,12,156 (102 m) -> light "fire"
+65 s at -657,-5,234 goal -713,12,156 (96 m) -> light "fire"
+66 s at -658,-5,234 goal -713,12,156 (96 m) -> light "fire"
+66 s at -658,-5,234 goal -713,12,156 (96 m) -> light "fire"
+67 s at -659,-5,233 goal -713,12,156 (94 m) -> light "burnt"
+68 s at -657,-5,230 goal -713,12,156 (93 m) -> light "burnt"
+68 s at -657,-5,230 goal -713,12,156 (93 m) -> light "burnt"
+69 s at -654,-5,226 goal -713,12,156 (92 m) -> light "burnt"
+70 s at -654,-5,226 goal -713,12,156 (92 m) | lit: l:burnt1 2m 3.7, l:burnt0 3m 4.0, l:fire 3m 2.5, l:fire 6m 2.5, l:burnt2 6m 3.4, l:fire 9m 2.5, l:fire 12m 2.5, l:life/hours/glow 15m 2.6, l:life/printer/glow 28m 2.6
+70 s at -654,-4,227 goal -713,12,156 (92 m) -> light "burnt"
+71 s at -654,-5,226 goal -713,12,156 (92 m) -> light "burnt"
+71 s at -654,-4,227 goal -713,12,156 (93 m) -> light "burnt"
+72 s at -654,-5,227 goal -713,12,156 (93 m) -> light "burnt"
+72 s at -653,-5,227 goal -713,12,156 (93 m) -> light "fire"
+72 s at -653,-5,226 goal -713,12,156 (93 m) -> light "burnt"
+73 s at -654,-5,226 goal -713,12,156 (92 m) -> light "burnt"
+74 s at -654,-5,227 goal -713,12,156 (93 m) -> light "burnt"
+75 s at -654,-5,227 goal -713,12,156 (93 m) -> light "burnt"
+75 s at -654,-5,227 goal -713,12,156 (93 m) -> light "fire"
+76 s at -653,-5,226 goal -713,12,156 (93 m) -> light "burnt"
+77 s at -654,-4,227 goal -713,12,156 (93 m) -> light "burnt"
+77 s at -654,-4,227 goal -713,12,156 (93 m) -> light "fire"
+79 s at -650,-5,225 goal -713,12,156 (94 m) -> light "fire"
+79 s at -650,-5,225 goal -713,12,156 (94 m) -> light "fire"
+80 s at -648,-5,221 goal -713,12,156 (92 m) | lit: l:fire 3m 2.5, l:fire 4m 2.5, l:burnt1 5m 3.7, l:burnt0 11m 4.0, l:life/hours/glow 12m 2.6, l:burnt2 13m 3.4, l:life/printer/glow 21m 2.6, l:wayLightstore0 40m 3.2, l:wayLightstore1 53m 3.4
+88 s at -634,-5,196 goal -713,12,156 (89 m) -> light "wayLightstore"
+90 s at -626,-5,196 goal -713,12,156 (96 m) | lit: l:wayLightstore0 8m 3.2, l:life/printer/glow 19m 2.6, l:wayLightstore1 20m 3.3, l:wayLightstore2 34m 3.4, l:fire 35m 2.5, l:fire 37m 2.5, l:wayLightstore3 44m 3.5, l:wayLightstore4 47m 3.5, l:wayLightstore5 54m 3.6
+92 s at -620,-5,195 goal -713,12,156 (101 m) -> light "wayLightstore"
+92 s at -620,-5,195 goal -713,12,156 (101 m) -> light "wayLightstore"
+92 s at -620,-5,195 goal -713,12,156 (101 m) -> light "wayLightstore"
+92 s at -620,-5,195 goal -713,12,156 (101 m) -> light "wayLightstore"
+92 s at -620,-5,195 goal -713,12,156 (101 m) -> light "wayLightstore"
+92 s at -620,-5,195 goal -713,12,156 (101 m) -> light "wayLightstore"
+92 s at -620,-5,195 goal -713,12,156 (101 m) -> light "wayLightstore"
+100 s at -641,-5,202 goal -713,12,156 (86 m) | lit: l:life/printer/glow 12m 2.6, l:life/hours/glow 17m 2.6, l:fire 23m 2.5, l:fire 24m 2.5, l:wayLightstore0 24m 3.3, l:wayLightstore1 35m 3.3, l:wayLightstore2 47m 3.4, l:wayLightstore4 50m 3.5, l:wayLightstore3 52m 3.5
+110 s at -627,-5,214 goal -713,12,156 (104 m) | lit: l:life/printer/glow 18m 2.6, l:wayLightstore0 21m 3.2, l:fire 24m 2.5, l:life/hours/glow 26m 2.6, l:fire 26m 2.5, l:wayLightstore1 35m 3.3, l:wayLightstore2 49m 3.4, l:wayLightstore3 61m 3.5, l:wayLightstore4 63m 3.5
+120 s at -613,-5,212 goal -713,12,156 (115 m) | lit: l:wayLightstore0 19m 3.2, l:life/printer/glow 28m 2.6, l:wayLightstore1 31m 3.3, l:fire 37m 2.5, l:fire 40m 2.5, l:wayLightstore2 44m 3.4, l:wayLightstore3 61m 3.4, l:wayLightstore4 66m 3.5
+130 s at -596,-3,214 goal -713,12,156 (130 m) | lit: l:wayLightstore0 29m 3.2, l:wayLightstore1 37m 3.3, l:wayLightstore2 47m 3.4, l:fire 53m 2.5, l:fire 56m 2.5, l:wayLightstore3 68m 3.5
+140 s at -595,-4,227 goal -713,12,156 (138 m) | lit: l:wayLightstore0 40m 3.3, l:wayLightstore1 49m 3.3, l:fire 53m 2.5, l:fire 56m 2.5, l:wayLightstore2 60m 3.4
+150 s at -604,-6,243 goal -713,12,156 (140 m) | lit: l:fire 48m 2.5, l:fire 51m 2.5, l:wayLightstore0 51m 3.2, l:wayLightstore1 63m 3.4
+160 s at -628,-7,262 goal -713,12,156 (136 m) | lit: l:fire 43m 2.5, l:fire 45m 2.5, l:wayLightstore0 69m 3.2
+170 s at -633,-8,274 goal -713,12,156 (143 m) | lit: l:fire 52m 2.5, l:fire 53m 2.5
+180 s at -607,-7,273 goal -713,12,156 (159 m) | lit: l:fire 65m 2.5, l:fire 67m 2.5
+190 s at -619,-9,297 goal -713,12,156 (170 m) | lit: 
+200 s at -643,-10,320 goal -713,12,156 (178 m) | lit: 
+210 s at -654,-9,308 goal -713,12,156 (163 m) | lit: 
+== 14-office-hours store seed 2: not found in 220 s. Followed light "burnt" 14x, light "fire" 9x, light "wayLightstore" 8x, light "roll" 5x, light "forge" 4x, light "forgeFire" 4x
+== code 0

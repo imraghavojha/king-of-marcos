@@ -1,0 +1,139 @@
+buildings c0e87c54, 4 processors
+== LOG=tower $N tools/zz-whole.ts 13-bus-loop 4 1
+   0 s big - restarts 0 | -593,14,-69 83 stand | -596,14,-69 66 air | -592,14,-66 42 stand | -596,14,-68 100 air | deckmen 2, rain/street 5, queue/street 12
+   10 s big - restarts 0 | -593,13,-49 83 stand | -597,13,-46 66 stand | -578,14,-37 100 stand | -597,13,-46 100 stand | nineteen 1, rain/street 6, queue/street 3
+   20 s big - restarts 0 | -602,14,-32 83 stand | -602,14,-31 66 stand | -590,14,-29 100 stand | -601,14,-33 100 stand | nineteen 1, rain/street 2, queue/street 7
+   30 s big - restarts 0 | -606,14,-16 83 stand | -610,14,-10 66 stand | -586,14,-7 100 stand | -610,15,-14 100 air | west 1, rain/street 4, queue/street 5
+   40 s big - restarts 0 | -605,14,-14 66 stand | -609,15,-13 66 air | -583,14,-19 66 stand | -609,15,-5 100 stand | west 1, rain/street 7, queue/street 10
+   50 s big - restarts 0 | -605,14,-14 49 stand | -612,14,-19 66 stand | -589,14,-13 66 stand | -610,14,-10 100 stand | west 1, rain/street 8, queue/street 9
+   60 s big - restarts 0 | -606,16,-4 49 stand | -606,16,-3 66 stand | -602,15,-3 49 air | -596,14,-10 100 crouch | west 1, rain/street 11, queue/street 9
+   70 s big - restarts 0 | -610,21,-6 49 stand | -627,18,-17 66 stand | -606,16,-4 49 stand | -604,16,-3 100 stand | west 1, rain/street 14, queue/street 13
+   80 s big - restarts 0 | -607,25,-26 49 stand | -614,18,-8 66 stand | -606,19,-2 32 stand | -606,19,-1 100 stand | rain/street 13, queue/street 9
+   90 s big - restarts 0 | -604,25,-38 49 stand | -616,18,-12 13 stand | -607,24,-6 32 stand | -610,22,-5 100 stand | nineteen 1, rain/street 7, queue/street 5
+   100 s big comes restarts 0 | -607,25,-35 49 stand | -604,25,-38 40 stand | -608,25,-36 40 stand | -611,25,-41 100 stand | rain/street 9, queue/street 1, nest 2
+   110 s big across restarts 0 | -610,25,-45 100 stand | -609,26,-47 40 air | -609,25,-47 40 stand | -609,25,-47 100 stand | rain/street 6, queue/street 2, nest 2, bridgemen 3, ladder 1
+   120 s big taut restarts 0 | -608,25,-48 66 stand | -606,25,-50 40 stand | -611,25,-46 40 stand | -611,25,-45 66 stand | rain/street 8, queue/street 5, nest 1, bridgemen 4, ladder 4
+   130 s big tips restarts 0 | -614,22,-48 32 dive | -612,25,-45 40 stand | -611,25,-43 6 stand | -609,25,-43 66 stand | queue/street 4, bridgemen 2
+   140 s big tips restarts 0 | -609,25,-43 40 stand | -610,25,-44 40 stand | -610,25,-44 6 stand | -609,25,-43 66 stand | rain/street 1, bridgemen 1
+   150 s big look back restarts 0 | -609,25,-43 40 stand | -606,25,-39 40 stand | -612,25,-44 6 stand | -611,25,-44 66 stand | bridgemen 1
+GAME 13-bus-loop x4 seed 1: finished after 13.2 min in ?, downs 13, restarts 1
+  rain 53 s, near 84 % (free 45 %), attacks 6 %, nobody near for 9 s (until 9 s, -486,7,32), lost 5/min each, downs 0
+  queue 153 s, near 92 % (free 83 %), attacks 15 %, nobody near for 5 s (until 105 s, -558,14,-55), lost 26/min each, downs 0
+  tower 155 s, near 66 % (free 64 %), attacks 16 %, nobody near for 17 s (until 144 s, -604,25,-38), lost 28/min each, downs 0
+  out 426 s, near 80 % (free 67 %), attacks 18 %, nobody near for 21 s (until 256 s, -605,13,-77), lost 34/min each, downs 13
+  counted 1 s, near 50 % (free 18 %), attacks 0 %, nobody near for 1 s (until 1 s, -426,-3,187), lost 0/min each, downs 0
+  ? 0 s, near 50 % (free 50 %), attacks 0 %, nobody near for 0 s (until 0 s, -426,-3,187), lost 0/min each, downs 0
+== code 0
+== LOG=tower $N tools/zz-whole.ts 13-bus-loop 4 3
+   0 s big - restarts 0 | -557,14,-63 100 stand | -597,14,-70 62 stand | -576,14,-62 100 stand | -595,13,-47 66 stand | rain/street 6, queue/street 7, street 6
+   10 s big - restarts 0 | -560,14,-56 83 stand | -610,13,-78 62 stand | -587,14,-53 100 stand | -581,14,-37 100 stand | rain/street 5, queue/street 6
+   20 s big - restarts 0 | -558,14,-59 49 stand | -600,13,-72 28 stand | -609,14,-16 100 stand | -610,14,-10 100 stand | rain/street 6, queue/street 6, street 6
+   30 s big - restarts 0 | -559,14,-56 49 stand | -596,14,-69 28 stand | -607,14,-3 100 crouch | -607,14,-5 100 stand | rain/street 6, queue/street 6, street 1
+   down 1 at 30 s: {"type":"playerHurt","player":1,"from":[-620.7276000976562,12.99338523864746,-81.50016021728516],"amount":28}
+   down 3 at 38 s: {"type":"playerHurt","player":3,"from":[-608.0484619140625,15.4698046875,-9.470641136169434],"amount":5}
+   40 s big - restarts 0 | -593,13,-64 49 stand | -596,14,-69 0 downed | -607,14,-3 100 crouch | -609,14,-8 0 downed | archers 3, rain/street 4, queue/street 6
+   50 s big - restarts 0 | -596,13,-72 15 stand | -596,14,-71 0 downed | -608,14,-5 100 stand | -609,14,-8 0 downed | archers 3, rain/street 5, queue/street 7, street 1
+   60 s big - restarts 0 | -596,14,-56 27 air | -596,13,-62 78 stand | -610,15,-10 66 air | -611,14,-7 78 stand | archers 3, rain/street 8, queue/street 3
+   70 s big - restarts 0 | -608,14,-9 27 stand | -600,14,-34 78 stand | -602,14,-3 66 stand | -601,14,-25 78 stand | mall 2, mccoymen 2, out/street 2, rain/street 15, queue/street 1
+   80 s big - restarts 0 | -604,16,-4 27 stand | -610,15,-4 53 stand | -604,16,-4 49 stand | -604,16,-4 78 stand | mall 3, mccoymen 2, out/street 3, rain/street 15, queue/street 1
+   down 3 at 87 s: {"type":"playerHurt","player":3,"from":[-606.7459716796875,17.685220642089845,-4.0336503982543945],"amount":24}
+   90 s big - restarts 0 | -614,18,-12 27 stand | -612,19,-8 36 air | -605,14,-3 15 crouch | -605,16,-5 0 downed | mall 3, mccoymen 3, out/street 2, archers 3, rain/street 14, queue/street 2
+   down 1 at 91 s: {"type":"playerHurt","player":1,"from":[-609.9156494140625,19.089921875,-6.3928656578063965],"amount":19}
+   down 2 at 93 s: {"type":"playerHurt","player":2,"from":[-608.1611328125,16.07813446044922,-4.945455551147461],"amount":15}
+   down 0 at 96 s: {"type":"playerHurt","player":0,"from":[-613.6883544921875,19.089921875,-9.721948623657227],"amount":2}
+   100 s big - restarts 1 | -556,14,-60 100 stand | -596,14,-69 100 stand | -579,14,-59 100 stand | -594,13,-45 100 stand | street 6
+   110 s big - restarts 1 | -585,14,-32 100 stand | -596,13,-67 66 stand | -599,14,-27 100 stand | -597,14,-21 100 stand | rain/street 1, queue/street 1
+   120 s big - restarts 1 | -600,14,-18 100 stand | -606,13,-62 32 stand | -605,14,-15 100 stand | -607,14,-9 100 stand | out/street 1, rain/street 2, queue/street 1
+   130 s big - restarts 1 | -606,14,-9 100 stand | -591,14,-47 32 stand | -610,14,-6 100 stand | -609,14,-10 100 stand | mall 1, mccoymen 1, out/street 3, rain/street 5
+   140 s big - restarts 1 | -609,15,-10 100 air | -592,14,-32 100 stand | -608,17,-6 100 air | -609,14,-10 100 air | mccoymen 1, out/street 2, rain/street 9, queue/street 1
+   150 s big - restarts 1 | -609,14,-10 100 stand | -598,14,-28 100 stand | -610,14,-7 100 stand | -609,15,-10 100 air | mccoymen 2, out/street 3, rain/street 11, queue/street 1, street 1
+   down 1 at 154 s: {"type":"playerHurt","player":1,"from":[-599.2978515625,17.525390625,-19.38671875],"amount":95}
+   down 1 at 154 s: {"type":"playerHurt","player":1,"from":[-599.2978515625,21.14453125,-19.38671875],"amount":5}
+   160 s big - restarts 1 | -602,14,-21 100 stand | -600,14,-23 0 downed | -601,14,-20 100 stand | -606,14,-19 100 stand | out/street 1, rain/street 6, queue/street 4
+   170 s big - restarts 1 | -606,14,-12 100 stand | -608,14,-13 78 stand | -608,14,-12 100 stand | -608,14,-9 100 stand | out/street 2, rain/street 2, queue/street 3
+   180 s big - restarts 1 | -608,15,-4 100 crouch | -608,15,-4 78 stand | -608,15,-3 100 stand | -609,14,-10 100 stand | mccoymen 2, out/street 3, rain/street 2, queue/street 2
+   190 s big - restarts 1 | -606,16,-3 100 air | -609,18,-8 44 stand | -609,18,-8 100 stand | -610,14,-7 66 stand | mccoymen 2, out/street 2, rain/street 4, queue/street 3
+   200 s big - restarts 1 | -608,15,-3 100 stand | -611,18,-9 44 stand | -609,18,-5 100 stand | -608,17,-6 66 stand | mccoymen 2, out/street 6, rain/street 5, queue/street 3, street 2
+   210 s big - restarts 1 | -608,16,-3 66 air | -625,18,-16 44 stand | -600,18,-14 100 stand | -606,19,-3 66 stand | mccoymen 2, out/street 12, rain/street 6, queue/street 1, street 4
+   220 s big - restarts 1 | -608,19,-3 66 stand | -612,18,-6 44 stand | -594,18,-17 100 stand | -607,21,-5 66 air | carts 1, mccoymen 3, out/street 12, rain/street 7, queue/street 1, street 1
+   230 s big - restarts 1 | -607,24,-6 66 stand | -608,22,-4 44 stand | -609,18,-5 100 stand | -608,24,-6 66 stand | carts 2, mccoymen 5, out/street 10, rain/street 8, queue/street 1
+   240 s big - restarts 1 | -604,25,-37 66 stand | -607,25,-32 44 stand | -608,22,-4 100 stand | -607,25,-32 66 stand | out/street 3, rain/street 1
+   250 s big street restarts 1 | -604,25,-39 66 stand | -603,25,-38 44 stand | -603,25,-38 100 stand | -604,25,-39 66 stand | rain/street 2
+   260 s big rams restarts 1 | -605,25,-40 66 stand | -611,25,-42 44 stand | -604,25,-38 100 stand | -603,25,-37 66 stand | nest 2, bridgemen 8, outside 2
+   270 s big across restarts 1 | -607,25,-49 66 stand | -607,25,-50 100 stand | -608,25,-48 100 stand | -610,25,-47 66 stand | rain/street 1, queue/street 1, nest 2, ladder 2, bridgemen 3
+   280 s big tips restarts 1 | -609,25,-49 66 stand | -604,26,-52 100 air | -610,25,-47 100 stand | -610,25,-48 66 stand | queue/street 1, nest 2, ladder 5, bridgemen 1
+   290 s big falls restarts 1 | -612,26,-46 66 air | -611,23,-47 100 mantle | -611,25,-46 100 stand | -612,25,-45 66 stand | queue/street 1, bridgemen 1
+GAME 13-bus-loop x4 seed 3: finished after 19.6 min in ?, downs 30, restarts 1
+  rain 59 s, near 84 % (free 50 %), attacks 6 %, nobody near for 9 s (until 9 s, -486,7,32), lost 50/min each, downs 0
+  queue 224 s, near 97 % (free 87 %), attacks 17 %, nobody near for 6 s (until 172 s, -565,14,-33), lost 15/min each, downs 1
+  tower 299 s, near 83 % (free 82 %), attacks 22 %, nobody near for 20 s (until 119 s, -598,14,-21), lost 41/min each, downs 7
+  out 595 s, near 86 % (free 79 %), attacks 37 %, nobody near for 28 s (until 101 s, -726,10,-57), lost 41/min each, downs 22
+  counted 1 s, near 100 % (free 94 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+  ? 0 s, near 100 % (free 100 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+== code 0
+== LOG=tower $N tools/zz-whole.ts 13-bus-loop 4 4
+   0 s big - restarts 1 | -616,13,-55 32 stand | -588,14,-54 59 stand | -573,14,-67 59 air | -595,14,-70 76 driving | porter 1, lamp 1, out/street 1, archers 3, deckmen 1, rain/street 4, queue/street 20
+   10 s big - restarts 1 | -613,14,-21 66 stand | -576,14,-34 100 stand | -573,14,-57 59 stand | -597,14,-31 76 stand | mall 1, archers 1, rain/street 4, queue/street 3
+   20 s big - restarts 1 | -611,18,-8 66 stand | -607,14,-15 100 stand | -585,15,-46 42 air | -609,15,-3 76 stand | mall 1, rain/street 3, queue/street 1
+   30 s big - restarts 1 | -623,18,-15 66 stand | -614,14,-7 100 stand | -592,14,-39 25 stand | -607,17,-6 76 stand | out/street 2, rain/street 5, queue/street 3
+   down 2 at 36 s: {"type":"playerHurt","player":2,"from":[-622.126708984375,14.217470092773437,-63.518951416015625],"amount":8}
+   40 s big - restarts 1 | -609,18,-17 66 stand | -607,14,-13 100 stand | -595,14,-32 0 downed | -610,14,-5 76 stand | west 1, out/street 1, rain/street 22, queue/street 11
+   down 3 at 47 s: {"type":"playerHurt","player":3,"from":[-617.6055908203125,15.4698046875,-7.770545482635498],"amount":2}
+   50 s big - restarts 1 | -609,18,-24 66 stand | -593,14,-28 21 stand | -595,14,-32 0 downed | -609,14,-9 0 downed | west 3, out/street 1, rain/street 24, queue/street 13, street 1
+   down 1 at 52 s: {"type":"playerHurt","player":1,"from":[-593.2009887695312,15.4698046875,-26.528043746948242],"amount":4}
+   60 s big - restarts 1 | -591,14,-27 32 stand | -593,14,-27 0 downed | -593,18,-18 45 stand | -609,14,-9 0 downed | west 3, out/street 1, kitchen 1, rain/street 28, queue/street 13, street 1
+   down 0 at 65 s: {"type":"playerHurt","player":0,"from":[-622.126708984375,14.217470092773437,-63.518951416015625],"amount":32}
+   70 s big - restarts 1 | -593,14,-31 0 downed | -593,14,-27 0 downed | -595,18,-17 45 stand | -589,18,-16 45 stand | west 3, kitchen 1, rain/street 25, queue/street 12, street 1
+   down 2 at 72 s: {"type":"playerHurt","player":2,"from":[-602.6480712890625,19.089921875,-24.343822479248047],"amount":28}
+   80 s big - restarts 1 | -593,14,-31 0 downed | -613,18,-24 45 stand | -597,18,-20 0 downed | -593,19,-24 45 air | west 3, out/street 2, kitchen 1, rain/street 21, queue/street 9, street 1
+   90 s big - restarts 1 | -621,18,-26 45 stand | -600,18,-23 45 stand | -599,18,-18 78 stand | -599,18,-19 57 stand | west 3, out/street 2, kitchen 1, archers 1, rain/street 23, queue/street 10, street 1
+   100 s big - restarts 1 | -616,18,-9 45 air | -608,18,-14 45 stand | -613,18,-7 78 air | -612,18,-9 57 stand | west 3, out/street 3, kitchen 1, rain/street 20, queue/street 8, street 1
+   110 s big - restarts 1 | -614,18,-6 45 stand | -612,18,-10 45 stand | -614,18,-10 78 stand | -609,19,-10 26 air | west 3, out/street 3, kitchen 1, rain/street 18, queue/street 7
+   down 1 at 114 s: {"type":"playerHurt","player":1,"from":[-611.2570190429688,19.069921875,-8.767744064331055],"amount":3}
+   down 3 at 118 s: {"type":"playerHurt","player":3,"from":[-611.8757934570312,19.089921875,-11.491421699523926],"amount":23}
+   120 s big - restarts 1 | -615,18,-5 45 stand | -612,18,-11 0 downed | -614,18,-13 11 stand | -609,18,-10 0 downed | west 3, out/street 3, kitchen 1, rain/street 18, queue/street 7, street 1
+   down 2 at 121 s: {"type":"playerHurt","player":2,"from":[-612.209716796875,19.089921875,-10.594266891479492],"amount":11}
+   down 0 at 128 s: {"type":"playerHurt","player":0,"from":[-606.3262329101562,18.149568481445314,-6.001254558563232],"amount":5}
+   130 s big - restarts 2 | -616,13,-56 100 stand | -589,14,-55 100 stand | -573,14,-67 100 stand | -596,14,-69 100 stand | queue/street 15
+   140 s big - restarts 2 | -605,14,-33 100 stand | -594,14,-31 100 stand | -596,14,-69 100 stand | -602,13,-39 100 stand | mall 1, rain/street 1, queue/street 5
+   150 s big - restarts 2 | -609,14,-10 100 stand | -607,14,-11 100 stand | -606,13,-66 32 stand | -605,14,-25 100 stand | rain/street 5, queue/street 1
+   160 s big - restarts 2 | -608,14,-10 100 stand | -609,15,-5 100 air | -619,14,-38 100 stand | -606,14,-16 100 stand | rain/street 5, queue/street 2
+   170 s big - restarts 2 | -609,14,-10 100 stand | -610,14,-7 100 stand | -608,14,-24 100 crouch | -599,14,-9 100 stand | west 2, carts 1, rain/street 8, queue/street 3
+   180 s big - restarts 2 | -609,14,-10 100 stand | -597,14,-30 100 stand | -611,14,-16 100 stand | -608,14,-11 100 stand | carts 1, archers 1, rain/street 7, queue/street 6
+   190 s big - restarts 2 | -609,14,-7 49 stand | -591,14,-32 83 stand | -610,14,-8 100 stand | -607,14,-5 100 stand | carts 2, out/street 1, rain/street 9, queue/street 5
+   200 s big - restarts 2 | -608,15,-3 49 stand | -590,15,-29 83 air | -610,15,-4 83 stand | -612,18,-9 100 stand | carts 3, out/street 2, rain/street 9, queue/street 1
+   210 s big - restarts 2 | -606,16,-3 49 stand | -601,14,-20 83 stand | -607,16,-5 83 stand | -624,18,-14 100 stand | carts 3, out/street 1, rain/street 1, queue/street 1
+   220 s big - restarts 2 | -610,18,-6 49 stand | -604,14,-8 83 stand | -609,18,-4 83 stand | -609,18,-5 100 stand | carts 3, out/street 1, rain/street 8, queue/street 7
+   down 1 at 222 s: {"type":"playerHurt","player":1,"from":[-602.541015625,17.525390625,-5.25],"amount":83}
+   230 s big - restarts 2 | -603,14,-7 49 stand | -603,14,-7 0 downed | -602,14,-7 83 stand | -602,14,-7 100 stand | mall 1, carts 3, rain/street 11, queue/street 3, street 1
+   240 s big - restarts 2 | -607,14,-3 61 crouch | -608,15,-4 78 crouch | -601,14,-4 49 crouch | -607,16,-3 100 stand | carts 1, out/street 3, archers 1, rain/street 6, queue/street 5
+   250 s big - restarts 2 | -607,14,-3 61 crouch | -607,16,-4 78 stand | -608,14,-6 49 stand | -606,20,-4 100 stand | carts 2, archers 1, out/street 3, rain/street 9, queue/street 5
+   down 1 at 254 s: {"type":"playerHurt","player":1,"from":[-605.5478515625,19.3603515625,-2.24609375],"amount":52}
+   down 3 at 254 s: {"type":"playerHurt","player":3,"from":[-605.5478515625,19.3603515625,-2.24609375],"amount":95}
+   down 3 at 254 s: {"type":"playerHurt","player":3,"from":[-605.5478515625,22.98046875,-2.24609375],"amount":5}
+   260 s big - restarts 2 | -609,14,-6 61 stand | -605,16,-5 0 downed | -609,14,-8 49 crouch | -603,14,-3 0 downed | carts 1, out/street 5, archers 1, rain/street 9, queue/street 2, street 2
+   down 2 at 268 s: {"type":"playerHurt","player":2,"from":[-600.54931640625,15.4698046875,-18.26002311706543],"amount":15}
+   270 s big - restarts 2 | -606,14,-3 23 crouch | -605,16,-5 0 downed | -612,14,-6 0 downed | -603,14,-3 0 downed | carts 3, mccoymen 1, out/street 4, archers 1, rain/street 10, queue/street 2, street 3
+   down 0 at 272 s: {"type":"playerHurt","player":0,"from":[-606.2859497070312,15.4698046875,-3.550760507583618],"amount":6}
+   280 s big - restarts 3 | -621,14,-42 100 stand | -597,13,-40 100 stand | -583,14,-46 100 stand | -599,13,-49 100 stand | rain/street 1, queue/street 5
+   290 s big - restarts 3 | -620,14,-38 100 stand | -604,14,-28 100 stand | -598,14,-19 100 stand | -608,14,-23 100 stand | queue/street 7
+   300 s big - restarts 3 | -616,14,-32 83 stand | -609,14,-17 100 stand | -609,14,-10 100 stand | -611,14,-9 100 stand | rain/street 5, queue/street 4
+   310 s big - restarts 3 | -612,14,-17 66 stand | -610,14,-8 100 stand | -611,14,-10 66 stand | -609,15,-5 100 stand | rain/street 7, queue/street 5
+   320 s big - restarts 3 | -610,14,-5 66 stand | -609,14,-7 100 stand | -609,14,-5 66 stand | -610,14,-8 100 crouch | rain/street 6, queue/street 5
+   330 s big - restarts 3 | -608,19,-3 66 stand | -606,14,-5 100 crouch | -608,19,-4 66 crouch | -609,14,-6 83 crouch | rain/street 3, queue/street 3
+   340 s big - restarts 3 | -609,22,-5 66 stand | -609,15,-5 100 stand | -607,20,-4 66 stand | -609,18,-5 83 stand | carts 1, archers 2, rain/street 3, queue/street 1
+   350 s big - restarts 3 | -610,25,-9 66 stand | -607,19,-3 100 stand | -609,25,-7 66 stand | -610,25,-9 83 stand | carts 1, out/street 3, rain/street 10, queue/street 1, street 1
+   360 s big - restarts 3 | -610,25,-9 66 stand | -610,25,-10 100 stand | -603,25,-39 66 stand | -610,25,-9 83 stand | carts 1, mccoymen 2, out/street 2, rain/street 12
+   370 s big street restarts 3 | -604,25,-38 66 stand | -604,25,-38 100 stand | -603,25,-39 66 stand | -604,25,-38 83 stand | rain/street 4
+   380 s big rams restarts 3 | -605,25,-40 66 stand | -605,25,-40 100 stand | -606,25,-39 66 stand | -606,25,-40 83 stand | street 2, nest 2, bridgemen 8, outside 2
+   390 s big across restarts 3 | -609,23,-45 66 mantle | -612,25,-44 100 stand | -608,25,-50 66 stand | -606,25,-49 83 stand | out/street 2, street 2, nest 1, ladder 2, bridgemen 1
+   400 s big tips restarts 3 | -611,25,-45 66 stand | -611,25,-44 100 stand | -609,26,-48 66 stand | -611,25,-47 83 stand | ladder 4
+   410 s big look back restarts 3 | -612,25,-46 66 stand | -613,25,-46 100 stand | -613,25,-47 66 stand | -613,25,-43 83 stand | 
+GAME 13-bus-loop x4 seed 4: finished after 15.1 min in ?, downs 20, restarts 3
+  rain 53 s, near 78 % (free 67 %), attacks 14 %, nobody near for 12 s (until 12 s, -496,5,22), lost 19/min each, downs 0
+  queue 280 s, near 98 % (free 73 %), attacks 18 %, nobody near for 4 s (until 244 s, -580,14,-39), lost 39/min each, downs 5
+  tower 414 s, near 82 % (free 79 %), attacks 27 %, nobody near for 15 s (until 414 s, -613,25,-47), lost 45/min each, downs 14
+  out 158 s, near 67 % (free 39 %), attacks 2 %, nobody near for 23 s (until 145 s, -657,14,-37), lost 9/min each, downs 1
+  counted 1 s, near 75 % (free 25 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+  ? 0 s, near 75 % (free 25 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+== code 0

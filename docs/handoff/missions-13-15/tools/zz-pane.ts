@@ -1,0 +1,8 @@
+// From which of the spots he stood on does a shot at the marker of 14 `store` break a pane? Spots: the lines "store x,y,z" of a zz-still file
+import { readFileSync } from 'node:fs'; import { levelFor } from './lab/level.ts'; import { Session } from '../src/lab/session.ts'; import { areas, PANES } from '../content/missions/14-office-hours/places.ts';
+const s: any = new Session({ mission: '14-office-hours', seed: 1, act: 'store', players: [{ id: 0, character: 'raghav', name: '' }] } as any, (await levelFor('14-office-hours'))()), w = s.game.world, mark = areas.storeWindow.center;
+let all = 0, any = 0, straight = 0; const no: string[] = [];
+for (const l of readFileSync(process.argv[2], 'utf8').split('\n')) { const m = /^(\d+) store (\S+) /.exec(l); if (!m) continue; const p = m[2].split(',').map(Number), eye = [p[0], p[1] + 1.6, p[2]]; if (Math.hypot(p[0] - mark[0], p[2] - mark[2]) > 40) continue; all++;
+  const hit = (t: any) => { const d = [t[0] - eye[0], t[1] - eye[1], t[2] - eye[2]], k = Math.hypot(...d), j = w.ray(eye[0], eye[1], eye[2], d[0] / k, d[1] / k, d[2] / k, k + 0.5); if (!(j >= 0)) return false; const { panel } = w.boxes[j], [a, b, c] = panel.center; return panel.surface === 'glass' && PANES.some(([x, y, z]) => Math.hypot(a - x, b - y, c - z) < 0.4); };
+  if (hit(mark)) straight++; if (hit(mark) || PANES.some(hit)) any++; else no.push(m[1] + ':' + m[2]); }
+console.log(process.argv[2], 'seconds within 40 m', all, 'marker itself is glass in sight', straight, 'some pane in sight', any, 'none:', no.length, no.filter((_, i) => i % 12 === 0).join(' ')); process.exit(0);

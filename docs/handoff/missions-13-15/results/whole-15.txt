@@ -1,0 +1,131 @@
+buildings c0e87c54, 4 processors
+== $N tools/zz-whole.ts 15-open-gym 1 1
+GAME 15-open-gym x1 seed 1: finished after 8.0 min in ?, downs 1, restarts 0
+  stable 18 s, near 13 % (free 0 %), attacks 0 %, nobody near for 11 s (until 11 s, -1109,21,43), lost 0/min each, downs 0
+  ready 77 s, near 90 % (free 51 %), attacks 2 %, nobody near for 8 s (until 69 s, -1139,25,29), lost 0/min each, downs 0
+  stampede 53 s, near 100 % (free 94 %), attacks 5 %, nobody near for 0 s (until  s, ), lost 40/min each, downs 0
+  ride 57 s, near 86 % (free 61 %), attacks 2 %, nobody near for 5 s (until 51 s, -1225,22,34), lost 0/min each, downs 0
+  field 41 s, near 56 % (free 13 %), attacks 1 %, nobody near for 12 s (until 17 s, -1255,22,-4), lost 29/min each, downs 0
+  duel 37 s, near 90 % (free 82 %), attacks 3 %, nobody near for 4 s (until 16 s, -1250,22,2), lost 125/min each, downs 1
+  officers 174 s, near 72 % (free 25 %), attacks 1 %, nobody near for 39 s (until 67 s, -1306,21,173), lost 9/min each, downs 0
+  ridge 23 s, near 98 % (free 10 %), attacks 0 %, nobody near for 0 s (until 16 s, -1432,24,-99), lost 0/min each, downs 0
+  last 1 s, near 100 % (free 0 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+  ? 0 s, near 100 % (free 0 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+== code 0
+== $N tools/zz-whole.ts 15-open-gym 1 2
+GAME 15-open-gym x1 seed 2: finished after 9.6 min in ?, downs 0, restarts 0
+  stable 20 s, near 21 % (free 12 %), attacks 0 %, nobody near for 13 s (until 20 s, -1112,21,55), lost 0/min each, downs 0
+  ready 75 s, near 100 % (free 88 %), attacks 2 %, nobody near for 0 s (until 0 s, -1112,21,55), lost 27/min each, downs 0
+  stampede 56 s, near 100 % (free 98 %), attacks 0 %, nobody near for 0 s (until 16 s, -1125,20,41), lost 52/min each, downs 0
+  ride 56 s, near 85 % (free 64 %), attacks 0 %, nobody near for 9 s (until 56 s, -1257,22,-7), lost 0/min each, downs 0
+  field 41 s, near 66 % (free 12 %), attacks 2 %, nobody near for 12 s (until 17 s, -1255,22,-4), lost 0/min each, downs 0
+  duel 110 s, near 88 % (free 85 %), attacks 13 %, nobody near for 7 s (until 80 s, -1256,22,-6), lost 69/min each, downs 0
+  officers 196 s, near 63 % (free 28 %), attacks 2 %, nobody near for 71 s (until 75 s, -1318,22,186), lost 7/min each, downs 0
+  ridge 23 s, near 86 % (free 8 %), attacks 0 %, nobody near for 2 s (until 8 s, -1390,24,-6), lost 0/min each, downs 0
+  last 1 s, near 100 % (free 0 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+  ? 0 s, near 100 % (free 0 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+== code 0
+== $N tools/zz-whole.ts 15-open-gym 1 3
+GAME 15-open-gym x1 seed 3: finished after 8.9 min in ?, downs 1, restarts 0
+  stable 16 s, near 28 % (free 0 %), attacks 0 %, nobody near for 11 s (until 11 s, -1108,21,42), lost 0/min each, downs 0
+  ready 73 s, near 92 % (free 74 %), attacks 3 %, nobody near for 4 s (until 38 s, -1136,20,38), lost 0/min each, downs 0
+  stampede 32 s, near 97 % (free 68 %), attacks 0 %, nobody near for 1 s (until 1 s, -1121,25,37), lost 90/min each, downs 0
+  ride 71 s, near 83 % (free 61 %), attacks 3 %, nobody near for 11 s (until 71 s, -1257,22,-7), lost 0/min each, downs 0
+  field 41 s, near 62 % (free 29 %), attacks 1 %, nobody near for 11 s (until 17 s, -1255,22,-4), lost 0/min each, downs 0
+  duel 110 s, near 74 % (free 53 %), attacks 1 %, nobody near for 14 s (until 97 s, -1234,22,-17), lost 54/min each, downs 1
+  officers 163 s, near 63 % (free 17 %), attacks 3 %, nobody near for 43 s (until 43 s, -1317,22,184), lost 9/min each, downs 0
+  ridge 23 s, near 95 % (free 6 %), attacks 0 %, nobody near for 1 s (until 12 s, -1409,24,-47), lost 0/min each, downs 0
+  last 1 s, near 100 % (free 0 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+  ? 0 s, near 100 % (free 0 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+== code 0
+== $N tools/zz-whole.ts 15-open-gym 1 4
+GAME 15-open-gym x1 seed 4: finished after 8.7 min in ?, downs 1, restarts 0
+  stable 23 s, near 38 % (free 22 %), attacks 0 %, nobody near for 7 s (until 17 s, -1110,21,45), lost 0/min each, downs 0
+  ready 79 s, near 100 % (free 87 %), attacks 7 %, nobody near for 0 s (until 0 s, -1112,21,55), lost 0/min each, downs 0
+  stampede 29 s, near 100 % (free 86 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 172/min each, downs 0
+  ride 67 s, near 85 % (free 65 %), attacks 2 %, nobody near for 8 s (until 67 s, -1257,22,-7), lost 0/min each, downs 0
+  field 42 s, near 53 % (free 12 %), attacks 0 %, nobody near for 12 s (until 17 s, -1255,22,-4), lost 0/min each, downs 0
+  duel 29 s, near 69 % (free 46 %), attacks 0 %, nobody near for 6 s (until 21 s, -1259,22,-7), lost 204/min each, downs 1
+  officers 227 s, near 65 % (free 17 %), attacks 1 %, nobody near for 37 s (until 75 s, -1319,23,186), lost 12/min each, downs 0
+  ridge 23 s, near 92 % (free 5 %), attacks 0 %, nobody near for 2 s (until 7 s, -1382,24,12), lost 0/min each, downs 0
+  last 1 s, near 100 % (free 0 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+  ? 0 s, near 100 % (free 0 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+== code 0
+== $N tools/zz-whole.ts 15-open-gym 1 5
+GAME 15-open-gym x1 seed 5: finished after 8.0 min in ?, downs 1, restarts 0
+  stable 21 s, near 14 % (free 0 %), attacks 0 %, nobody near for 11 s (until 11 s, -1109,21,43), lost 0/min each, downs 0
+  ready 70 s, near 89 % (free 50 %), attacks 1 %, nobody near for 7 s (until 66 s, -1127,25,32), lost 0/min each, downs 0
+  stampede 33 s, near 100 % (free 100 %), attacks 3 %, nobody near for 0 s (until  s, ), lost 58/min each, downs 0
+  ride 54 s, near 87 % (free 58 %), attacks 0 %, nobody near for 7 s (until 50 s, -1248,22,3), lost 0/min each, downs 0
+  field 41 s, near 56 % (free 12 %), attacks 0 %, nobody near for 12 s (until 17 s, -1255,22,-4), lost 0/min each, downs 0
+  duel 46 s, near 73 % (free 32 %), attacks 0 %, nobody near for 7 s (until 12 s, -1252,22,-2), lost 89/min each, downs 1
+  officers 190 s, near 53 % (free 22 %), attacks 1 %, nobody near for 37 s (until 42 s, -1318,22,183), lost 16/min each, downs 0
+  ridge 23 s, near 100 % (free 9 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+  last 1 s, near 100 % (free 0 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+  ? 0 s, near 100 % (free 0 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+== code 0
+== $N tools/zz-whole.ts 15-open-gym 1 6
+GAME 15-open-gym x1 seed 6: finished after 9.9 min in ?, downs 1, restarts 0
+  stable 17 s, near 35 % (free 0 %), attacks 0 %, nobody near for 11 s (until 11 s, -1109,21,44), lost 0/min each, downs 0
+  ready 70 s, near 95 % (free 92 %), attacks 5 %, nobody near for 3 s (until 67 s, -1128,25,34), lost 29/min each, downs 0
+  stampede 77 s, near 100 % (free 96 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 37/min each, downs 0
+  ride 63 s, near 82 % (free 68 %), attacks 0 %, nobody near for 11 s (until 63 s, -1257,22,-7), lost 0/min each, downs 0
+  field 41 s, near 54 % (free 19 %), attacks 0 %, nobody near for 12 s (until 17 s, -1256,22,-5), lost 29/min each, downs 0
+  duel 53 s, near 95 % (free 69 %), attacks 8 %, nobody near for 3 s (until 18 s, -1251,22,-3), lost 91/min each, downs 1
+  officers 223 s, near 60 % (free 43 %), attacks 1 %, nobody near for 50 s (until 217 s, -1328,32,214), lost 6/min each, downs 0
+  ridge 50 s, near 82 % (free 3 %), attacks 0 %, nobody near for 5 s (until 38 s, -1457,25,-134), lost 0/min each, downs 0
+  last 1 s, near 100 % (free 0 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+  ? 0 s, near 100 % (free 0 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+== code 0
+== $N tools/zz-whole.ts 15-open-gym 1 7
+GAME 15-open-gym x1 seed 7: finished after 10.5 min in ?, downs 0, restarts 0
+  stable 21 s, near 14 % (free 0 %), attacks 0 %, nobody near for 11 s (until 11 s, -1108,21,43), lost 0/min each, downs 0
+  ready 50 s, near 73 % (free 46 %), attacks 1 %, nobody near for 13 s (until 39 s, -1159,25,24), lost 0/min each, downs 0
+  stampede 49 s, near 100 % (free 100 %), attacks 3 %, nobody near for 0 s (until  s, ), lost 107/min each, downs 0
+  ride 164 s, near 95 % (free 86 %), attacks 4 %, nobody near for 3 s (until 146 s, -1161,21,51), lost 12/min each, downs 0
+  field 41 s, near 90 % (free 23 %), attacks 1 %, nobody near for 4 s (until 34 s, -1253,22,-3), lost 0/min each, downs 0
+  duel 40 s, near 84 % (free 74 %), attacks 0 %, nobody near for 4 s (until 7 s, -1247,22,8), lost 68/min each, downs 0
+  officers 240 s, near 38 % (free 8 %), attacks 1 %, nobody near for 104 s (until 204 s, -1283,32,258), lost 8/min each, downs 0
+  ridge 24 s, near 97 % (free 11 %), attacks 0 %, nobody near for 1 s (until 24 s, -1468,26,-178), lost 0/min each, downs 0
+  last 1 s, near 0 % (free 0 %), attacks 0 %, nobody near for 1 s (until 1 s, -1469,26,-180), lost 0/min each, downs 0
+  ? 0 s, near 0 % (free 0 %), attacks 0 %, nobody near for 0 s (until 0 s, -1469,26,-180), lost 0/min each, downs 0
+== code 0
+== $N tools/zz-whole.ts 15-open-gym 1 8
+GAME 15-open-gym x1 seed 8: finished after 8.7 min in ?, downs 0, restarts 0
+  stable 18 s, near 20 % (free 0 %), attacks 0 %, nobody near for 11 s (until 11 s, -1108,21,42), lost 0/min each, downs 0
+  ready 72 s, near 100 % (free 95 %), attacks 4 %, nobody near for 0 s (until 0 s, -1112,21,56), lost 0/min each, downs 0
+  stampede 43 s, near 100 % (free 100 %), attacks 2 %, nobody near for 0 s (until  s, ), lost 44/min each, downs 0
+  ride 58 s, near 80 % (free 61 %), attacks 0 %, nobody near for 9 s (until 58 s, -1257,22,-7), lost 0/min each, downs 0
+  field 42 s, near 52 % (free 12 %), attacks 0 %, nobody near for 12 s (until 17 s, -1255,22,-4), lost 0/min each, downs 0
+  duel 82 s, near 78 % (free 54 %), attacks 0 %, nobody near for 11 s (until 16 s, -1250,22,3), lost 32/min each, downs 0
+  officers 184 s, near 69 % (free 45 %), attacks 3 %, nobody near for 33 s (until 179 s, -1328,32,214), lost 15/min each, downs 0
+  ridge 23 s, near 82 % (free 5 %), attacks 0 %, nobody near for 3 s (until 14 s, -1420,24,-71), lost 0/min each, downs 0
+  last 1 s, near 100 % (free 0 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+  ? 0 s, near 100 % (free 0 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+== code 0
+== $N tools/zz-whole.ts 15-open-gym 4 1
+GAME 15-open-gym x4 seed 1: finished after 8.0 min in ?, downs 0, restarts 0
+  stable 17 s, near 56 % (free 42 %), attacks 0 %, nobody near for 6 s (until 16 s, -1114,21,53), lost 0/min each, downs 0
+  ready 65 s, near 97 % (free 85 %), attacks 3 %, nobody near for 0 s (until 27 s, -1128,21,50), lost 0/min each, downs 0
+  stampede 41 s, near 100 % (free 100 %), attacks 23 %, nobody near for 0 s (until  s, ), lost 21/min each, downs 0
+  ride 58 s, near 89 % (free 88 %), attacks 0 %, nobody near for 7 s (until 58 s, -1257,22,-7), lost 0/min each, downs 0
+  field 48 s, near 38 % (free 15 %), attacks 0 %, nobody near for 20 s (until 25 s, -1254,22,-3), lost 19/min each, downs 0
+  duel 46 s, near 42 % (free 21 %), attacks 0 %, nobody near for 24 s (until 28 s, -1263,22,-6), lost 0/min each, downs 0
+  officers 184 s, near 54 % (free 35 %), attacks 3 %, nobody near for 31 s (until 34 s, -1321,23,186), lost 13/min each, downs 0
+  ridge 23 s, near 100 % (free 15 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+  last 1 s, near 100 % (free 0 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+  ? 0 s, near 100 % (free 0 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+== code 0
+== $N tools/zz-whole.ts 15-open-gym 4 2
+GAME 15-open-gym x4 seed 2: finished after 8.3 min in ?, downs 5, restarts 1
+  stable 22 s, near 56 % (free 49 %), attacks 0 %, nobody near for 6 s (until 15 s, -1100,20,34), lost 0/min each, downs 0
+  ready 62 s, near 100 % (free 100 %), attacks 3 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+  stampede 46 s, near 100 % (free 100 %), attacks 6 %, nobody near for 0 s (until  s, ), lost 16/min each, downs 0
+  ride 59 s, near 91 % (free 67 %), attacks 3 %, nobody near for 6 s (until 59 s, -1258,22,-6), lost 9/min each, downs 0
+  field 47 s, near 38 % (free 14 %), attacks 0 %, nobody near for 20 s (until 25 s, -1253,22,-2), lost 17/min each, downs 0
+  duel 129 s, near 89 % (free 61 %), attacks 4 %, nobody near for 16 s (until 117 s, -1252,22,-4), lost 37/min each, downs 4
+  officers 112 s, near 69 % (free 52 %), attacks 6 %, nobody near for 13 s (until 27 s, -1313,22,173), lost 17/min each, downs 1
+  ridge 23 s, near 100 % (free 11 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+  last 1 s, near 100 % (free 0 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+  ? 0 s, near 100 % (free 0 %), attacks 0 %, nobody near for 0 s (until  s, ), lost 0/min each, downs 0
+== code 0
