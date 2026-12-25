@@ -193,6 +193,16 @@ Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the
 | life/kettle/whistles | The kettle on the camp stove. Every 45 s until somebody takes it off. |
 | life/wedding/rattle | Cans on strings. Can repeat. |
 | life/roof/warns, life/roof/ducks | The flashlight goes fast because men are near; it goes out for 15 s because somebody shot. Both can repeat. |
+| trap/front | A thing. The cart that stands across the way in: shafts to lift, 2.6 s, and it rolls away by itself. |
+| trap/back | A thing. The second cart, rolled out behind the truck. |
+| trap/crash | The truck has driven into the front cart, faster than 6 m/s. Wood and iron. |
+| trap/pole | A pole through a side window, at whoever sits there. |
+| trap/slack | The hook has come off the tailgate, the rope falls slack. |
+| trap/open | The trap is over, whichever way: shoved over, backed out, shafts lifted, or nobody left to hold it. |
+| tug/pull | Two men take the other end of the battery cart and pull it back. |
+| battery/loose | A thing. The battery somebody has carried off, where it lies or stands now. |
+| battery/taken | One of them takes a battery off the cart and runs with it under his arm. |
+| battery/home | One of us has the battery again: a player has picked it up, or Walt has fetched it. |
 
 The engine adds `band/tollwall/<form, walk, open, volley, close>` and `band/tollworks/<form, work, lift, built>` for groups in the free fight, and `big/<step>` for the steps of the deck.
 
@@ -1628,6 +1638,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | drive/lena | Everybody has got out, so the sister sits down behind the wheel. |
 | drive/broken | Somebody has fired out of it. From now on it is a chase. |
 | drive/home | They stand at the carts, beside a fire, and he is lifted out. He turns round to them once more. |
+| planks | A thing, in `lean`: the boards across eight with somebody shut in behind them. One pulls at them from the groan until the first jolt takes them; hands alone are never enough. |
 
 ## 10 · Epiphany
 
