@@ -2,7 +2,7 @@ state: handoff
 step: done; every signal of the sixteen missions has a sound or a reason. Details and the list of missing voices: docs/handoff/signals.md
 
 ## Take over
-All of them, in this order. Each merges cleanly alone, but the tests are green only with all of them.
+All of them, in this order: tried on `cloud/next` f5a71067, no conflict, `signals` green at the end. `69fd8ec9`, `9d098a5c` and `352c5ded` also apply alone; `d22461c2` and `7fc3bab4` need the ones before them.
 - `69fd8ec9` 09, 13: the stone in the shaft, the men on the stairs, the chest, the tower. Also the rows `cloud/sound` had left behind (3, 9, 11, 13, 15), and `~unit` as a place.
 - `9d098a5c` 06, 07: the siege, the nose, the horn, the leaf; the door on the river, the raft, the hooks.
 - `d22461c2` **01, 02, 03, 05, 10, 11, 12 and 15.** My mistake: the title names only four, and these should have been four or five commits. It was pushed before I saw it, and I do not force. If one of these missions has to stay out, take its block out of `src/client/audio/detail.ts`.
@@ -11,7 +11,7 @@ All of them, in this order. Each merges cleanly alone, but the tests are green o
 - the last one: README, handoff, STATUS.
 
 ## Tested
-On this branch merged with `cloud/next` of 02:50 UTC (a trial, not pushed): `tsc` clean; `signals`, `calls`, `crowd`, `exact`, `music`, `picture`, `rooms`, `steps`, `under` all green, 4 tests skipped there because they need a sound pack.
+On this branch merged with `cloud/next` f5a71067 (a trial, not pushed): `tsc` clean; `signals`, `calls`, `crowd`, `exact`, `music`, `picture`, `rooms`, `steps`, `under` all green, 4 tests skipped there because they need a sound pack.
 On the branch itself with the stand-in pack: `signals` 22 of 23. The red one is `mech.doubleBarrel.dry is not packed`: the stand-in has no recordings of guns. With the real pack: **not tested**, it is not here.
 `core.test.mjs` alone on a quiet machine: 12 of 12, a full mix costs 3.33 ms a frame, a lean one 1.62.
 No game was played, and nobody has listened.
