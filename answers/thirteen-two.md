@@ -13,7 +13,7 @@ The counter lists "tower 7:02" and "out 8:02". Both happen **in tower**. The sec
 | tower, 7:02 | both moved to the goal | p0 had just gone down at (-599, 14, -8), 11 m flat from the goal at the stair's foot, walls between (the lab's route finder still found a way); p1 stood at (-609, 14, -10), 5 m from it, waiting. |
 | tower, 8:02 | both, next act begun | Goal up the stair (-609, 17.7, -8). p1 (hp 10) was at its foot, (-607, 15.7, -3), and after the first move never got above height 16.8; p0 (hp 45) was 35 m away flat at (-624, 15.6, -39), walking. Neither down, route found for both, no straight line (walls or floor between). |
 
-How it came to 7:02: at 5:03 they were on the stair at height 24.9. Then p1 was down (5:04 to 5:26), then both (p0 5:56, p1 6:14) and the game was restored (6:16). They walked back to the foot. The counter's two-minute clock runs on the flat distance and on goal spots it has not seen before, so climbing the same steps again did not restart it: it had last restarted at 5:03.
+How it came to 7:02: at 5:03 p0 was on the stair at height 22 and climbing (goal at 24.9), p1 still on the ground. Then p1 was down (5:04 to 5:26), then both (p0 5:56, p1 6:14) and the game was restored (6:16). Both walked back to the foot. The counter's two-minute clock runs on the flat distance and on goal spots it has not seen before, so climbing the same steps again did not restart it: it had last restarted at 5:03.
 
 **For the author:** the thing to look at is the stair of the tower after a restore, and why p1 hops at its foot (7:05 to 8:02, heights 14 to 16). For the counter, not the mission: the second entry follows from the first, because after a move to the goal nobody can come 3 m nearer to it.
 
