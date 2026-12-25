@@ -29,6 +29,19 @@ const FRONT: Vec3 = [-170.4, -25.4, 668.6];
 const HALF = 16, REACH = 2.7;
 /** So far from the engine nobody of them runs after anybody. */
 const AFAR = 32;
+/** Three and four have four rifles between them, and whoever sets off thirty metres away is dead before he is there. So for them the same men come out of
+ * the nearest dark, one from the left and one from the right, and a man on his way takes nobody's turn before he is this near. For one and two nothing of this holds. */
+const CREW = 3, NEAR = 10, ON_THEIR_WAY = 3;
+/** Where the next one comes from, the best place first: `sent` of them are out there already. */
+export const ways = (sent: number, crew: number, engine: Vec3): Vec3[] => {
+  const round = FROM.map((_, k) => FROM[(k + sent * 3) % FROM.length]);
+  if (sent >= ALL) return round.sort((p, q) => flat(p, engine) - flat(q, engine));
+  if (crew < CREW) return round;
+  const other = (p: Vec3) => (p[0] < engine[0] === (sent % 2 === 0) ? 0 : 100);
+  return round.sort((p, q) => flat(p, engine) + other(p) - flat(q, engine) - other(q));
+};
+/** How many more may leave their place: `front` may be at somebody at once, `fight` are up, `near` of them there or striking. */
+export const turns = (front: number, fight: number, near: number, crew: number) => (crew < CREW ? front - fight : Math.min(front - near, front + ON_THEIR_WAY - fight));
 /** Each of them has a place in a half circle round the front door. The row leans, and so does the circle. */
 const place = (at: Vec3, k: number, r: number): Vec3 => { const a = 0.1 + k * 0.235; return [at[0] + Math.cos(a) * r, at[1], at[2] + Math.sin(a) * r]; };
 const up = (c: C) => c.players.filter((p) => p.health > 0);
@@ -74,17 +87,15 @@ export function dark(c: C, engine: Vec3, n: number, t: number) {
   // Shooting them is no way out: for as long as it is dark somebody steps into the place of whoever falls. Only the light ends it.
   const more = sent < ALL ? 4 : sent < most(crew) && men(c).length < keep(crew) ? Math.round(90 / crew) : 0;
   if (more && c.tick % more === 0) {
-    const round = FROM.map((_, k) => FROM[(k + sent * 3) % FROM.length]);
     // Whoever takes somebody's place comes from close by.
-    if (sent >= ALL) round.sort((p, q) => flat(p, engine) - flat(q, engine));
-    const from = round.find((p) => hidden(g, ...p) && up(c).every((q) => flat(q.position, p) > 13) && men(c).every((i) => flat(at(c, i), p) > 1));
+    const from = ways(sent, crew, engine).find((p) => hidden(g, ...p) && up(c).every((q) => flat(q.position, p) > 13) && men(c).every((i) => flat(at(c, i), p) > 1));
     if (from) { counters['dark/sent'] = sent + 1; comes(c, sent, from); }
   }
   // Somebody shoots. Now they know who it is, and the next ones come running.
   if (c.tick - (counters['dark/shot'] ?? -99) > 8 && bang(c, engine, 40)) { counters['dark/shot'] = c.tick; counters['dark/shots'] = (counters['dark/shots'] ?? 0) + 1; }
   const loud = counters['dark/shots'] !== undefined && c.tick - counters['dark/shot'] < 240;
   // Nobody has to pull a second time for them to come. It only shows them. Then they come all at once.
-  const close = n > 1 || since(c, 'dark/lit1') > 17, fights = men(c).filter((i) => !a.view.pose[i]).length;
+  const close = n > 1 || since(c, 'dark/lit1') > 17, fighting = men(c).filter((i) => !a.view.pose[i]), there = fighting.filter((i) => a.wind[i] > 0 || up(c).some((p) => flat(p.position, at(c, i)) < NEAR));
   // The third time he pulls, and only for as long as he does: nobody lifts a hand, and all of them come up to him. Whoever holds on has the light.
   // Whoever lets go has them round him in the dark.
   const work = n > 1 ? c.work('pull' + n) : 0;
@@ -97,11 +108,12 @@ export function dark(c: C, engine: Vec3, n: number, t: number) {
     pose(g, i, 'patrol');
     [a.steady[i], a.calm[i], a.rage[i]] = [4e9, 1, 0];
   }
+  const free = turns(front, fighting.length, there.length, crew);
   // The nearest of them want whoever has his hands on the cord, or runs away from it, and the others stop round the engine and wait for their turn.
   const beside = (i: number) => up(c).filter((p) => flat(p.position, engine) < 34 && Math.abs(p.position[1] - a.view.y[i]) < 2).sort((p, q) => flat(p.position, at(c, i)) - flat(q.position, at(c, i)))[0];
   const calm = cast(c, DARK).filter((i) => !a.stun[i] && !a.vy[i]), far = new Map(calm.map((i) => { const p = beside(i); return [i, p ? flat(p.position, at(c, i)) : 99]; }));
   calm.sort((i, j) => far.get(i)! - far.get(j)!).forEach((i, n) => {
-    const k = counters['dark/k' + a.view.id[i]] ?? 0, d = far.get(i)!, wants = !pulls && n < front - fights && d < 30;
+    const k = counters['dark/k' + a.view.id[i]] ?? 0, d = far.get(i)!, wants = !pulls && n < free && d < 30;
     // Whoever has come this far does not lie down at the first bang. For five seconds.
     if (d < (pulls ? 0.7 : wants ? (loud ? 14 : 5) : 1.5)) { rise(c, DARK, i); a.rage[i] = 150; return; }
     const to = wants ? beside(i)!.position : place(engine, k, pulls ? REACH - 0.5 + (k % 3) * 0.6 : close ? REACH + (k % 3) * 0.8 : HALF + (k % 3) * 1.6);

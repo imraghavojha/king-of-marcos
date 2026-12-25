@@ -15,6 +15,7 @@ import { barAt, DOCK, doorways, HERS, JUDGE, ladders, middle, NORTH_DOOR, READER
 import { passed, WAIT } from '../../content/missions/10-epiphany/moment.ts';
 import { BAG, BASKET, CAKE, DOORS, LANDED, PANE, PLUG, SILL_OUT, SLEEPER, SLICE, SNOWMEN, TREE, VIGIL } from '../../content/missions/10-epiphany/life.ts';
 import { cordAt, ENGINE, haulTo, HOUSES, PANEL, OUTSIDE, PHONES, PULLS, SONG, TABLE, TRACK } from '../../content/missions/10-epiphany/list.ts';
+import { turns, ways } from '../../content/missions/10-epiphany/dark.ts';
 import { next as nextTo, SILL_A, SILL_B, WEDGE } from '../../content/missions/10-epiphany/door.ts';
 import { TALKS } from '../../content/missions/10-epiphany/market.ts';
 import { COUNTER, FIRE, RUG, SEAT, SALE } from '../../content/missions/10-epiphany/stalls.ts';
@@ -1221,6 +1222,48 @@ test('whoever pulls once and then waits has them round him in the dark, and shoo
   assert.ok(fell >= 10 && fell <= 34, `${fell} fell`);
   run(g, 20, { at: CORD });
   assert.ok(inTheDark(g).length <= 4, 'it never ends');
+});
+test('one and two meet the dark street as it always was, three and four from the nearest corners on both sides of the engine', () => {
+  // As it stood before there was a difference: the same thirteen corners in turn, and everybody who is up takes a turn, wherever he is.
+  const all = ways(0, 1, OUTSIDE), old = (sent: number) => all.map((_, k) => all[(k + sent * 3) % all.length]);
+  assert.equal(all.length, 13);
+  for (const crew of [1, 2]) {
+    for (let sent = 0; sent < 12; sent++) assert.deepEqual(ways(sent, crew, OUTSIDE), old(sent), `${crew} players, number ${sent}`);
+    for (let front = 0; front < 9; front++) for (let up = 0; up < 9; up++) for (let near = 0; near <= up; near++) assert.equal(turns(front, up, near, crew), front - up);
+  }
+  // Whoever steps into a gap does it as before for everybody.
+  for (const crew of [1, 2, 3, 4]) assert.deepEqual(ways(14, crew, OUTSIDE), old(14).sort((p, q) => flat(p, OUTSIDE) - flat(q, OUTSIDE)));
+  for (const crew of [3, 4]) {
+    const first = Array.from({ length: 12 }, (_, sent) => ways(sent, crew, OUTSIDE)[0]);
+    assert.ok(first.every((p) => flat(p, OUTSIDE) < 20), `they begin ${first.map((p) => flat(p, OUTSIDE).toFixed(0))} m away`);
+    assert.equal(first.filter((p) => p[0] < OUTSIDE[0]).length, 6, 'all of them from one side');
+    // A man on his way blocks nobody, but no more than three are on their way beside those who are there.
+    assert.equal(turns(5, 3, 0, crew), 5);
+    assert.equal(turns(5, 8, 0, crew), 0);
+    assert.equal(turns(5, 5, 5, crew), 0);
+  }
+});
+test('four at the cord: they come from both sides, nobody appears in view, and the second light still shows them half way', () => {
+  const g = start(4), known = new Set<number>(), { world } = g, at = [CORD, [-168.6, -25.4, 668.9], [-172.2, -25.4, 668.4], [-170.2, -25.4, 670.6]] as Vec3[], from: Vec3[] = [];
+  startAt(g, 'power');
+  run(g, 1, { at, look: ENGINE });
+  for (const { i } of inTheDark(g)) known.add(g.s.army.view.id[i]);
+  // All four look at the engine. Whoever looks at the Square keeps everybody away from the places he sees.
+  let second = 0;
+  for (let n = 0; n < 1100 && !second; n++) {
+    if (said(run(g, 1 / 30, { at, look: ENGINE, buttons: Button.use }), 'engine/coughs') && g.runtime.counters.pulls === 2) second = inTheDark(g).filter((m) => m.d > 7 && m.d < 24).length;
+    for (const { i, at: spot } of inTheDark(g)) if (!known.has(g.s.army.view.id[i])) {
+      known.add(g.s.army.view.id[i]);
+      from.push(spot);
+      for (const p of at) {
+        const ahead = (spot[0] - p[0]) * (ENGINE[0] - p[0]) + (spot[2] - p[2]) * (ENGINE[2] - p[2]) > 0;
+        assert.ok(!ahead || world.covered(p[0], p[1] + 1.65, p[2], spot[0], spot[1] + 1.4, spot[2]), `one appears at ${spot.map(Math.round)}`);
+        assert.ok(flat(p, spot) > 12, `one appears ${flat(p, spot).toFixed(1)} m from somebody`);
+      }
+    }
+  }
+  assert.ok(from.length >= 10 && from.filter((p) => p[0] < OUTSIDE[0]).length >= 3 && from.filter((p) => p[0] > OUTSIDE[0]).length >= 3, `they come from ${from.map((p) => p.map(Math.round).join())}`);
+  assert.ok(second >= 7, `the second light shows ${second}`);
 });
 test('whoever runs from them out of the dark street is let go, and they stand at the cord when he comes back', () => {
   const g = start(), v = g.s.army.view;
