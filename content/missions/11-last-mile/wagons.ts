@@ -546,7 +546,10 @@ export function inside(c: C): Vec3 {
   // Whoever has her and is still about is worth a chase. Whoever has her at the other end of town will be sorry: `bitten`.
   if (lost && flat(her(c), PIN) < 160 && c.counters.her === HER.taken && !foot) return toward(c, 'before');
   // On foot first past the end of the ditch, and only then to the pin. Up the middle of the street they shoot.
-  if (foot && !lost && !up(c).some((p) => p.vehicle === null && past(p.position) > -1 && flat(p.position, PIN) < 40)) return YARD;
+  // Once somebody is there it stays the pin till he is well back in the street, or the mark jumps to and fro at the end of the ditch.
+  const there = (line: number) => up(c).some((p) => p.vehicle === null && past(p.position) > line && flat(p.position, PIN) < 40);
+  c.counters['camp/yard'] = there(c.counters['camp/yard'] ? -14 : -1) ? 1 : 0;
+  if (foot && !lost && !c.counters['camp/yard']) return YARD;
   return foot || lost ? PIN : lane(c, COVER);
 }
 export const behind = (c: C): Vec3 => { const car = carOf(c); return seated(c) && car ? [...car.position] : her(c); };
