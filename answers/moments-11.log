@@ -1,0 +1,44 @@
+
+11-last-mile, seed 1
+plays along       saw it  in 100%, up 60%, first 85%, higher 89%, second 73%, light 71%, leap 100%, falls 85%, look 100%
+looks away        saw it  in 76%, up 55%, first 63%, higher 60%, second 64%, light 62%, leap 100%, falls 65%, look 68%
+stops             saw it  in 98%, up 94%, first 84%, higher 100%, second 89%, light 78%, leap 100%, falls 84%, look 100%
+runs back         may miss  in 46%, up 32%, first 79%, higher 87%, second 68%, light 21%, leap 100%, falls 23%, look 0%   (refused to look at up and light, one each time is allowed)
+  runs back: "in" in sight for 46% of the 8.0 s, more than half is needed
+  runs back: "falls" in sight for 23% of the 7.0 s, more than half is needed
+  runs back: "look" in sight for 0% of the 6.5 s, more than half is needed
+shoots elsewhere  MISSED  in 83%, up 60%, first 82%, higher 86%, second 26%, light 10%, leap 100%, falls 85%, look 99%   (refused to look at second, one each time is allowed)
+  shoots elsewhere: "light" in sight for 10% of the 5.4 s, more than half is needed
+goes down         saw it  in 75%, up 65%, first 78%, higher 87%, second 64%, light 63%, leap 100%, falls 85%, look 93%
+stays behind      MISSED  in 100%, 2nd: in 96%, up 60%, 2nd: up 93%, first 76%, 2nd: first 79%, higher 88%, 2nd: higher 100%, second 72%, 2nd: second 90%, light 72%, 2nd: light 79%, leap 100%, 2nd: leap 100%, falls 27%, 2nd: falls 87%, look 100%, 2nd: look 100%
+  stays behind: "falls" in sight for 27% of the 7.0 s, more than half is needed
+
+11-last-mile, seed 2
+plays along       saw it  in 100%, up 59%, first 76%, higher 91%, second 79%, light 75%, leap 100%, falls 84%, look 100%
+looks away        saw it  in 76%, up 55%, first 63%, higher 60%, second 64%, light 62%, leap 100%, falls 65%, look 68%
+stops             saw it  in 98%, up 94%, first 84%, higher 100%, second 89%, light 78%, leap 100%, falls 84%, look 100%
+runs back         may miss  in 46%, up 32%, first 79%, higher 60%, second 77%, light 62%, leap 96%, falls 34%, look 36%   (refused to look at up, one each time is allowed)
+  runs back: "in" in sight for 46% of the 8.0 s, more than half is needed
+  runs back: "falls" in sight for 34% of the 7.0 s, more than half is needed
+  runs back: "look" in sight for 36% of the 6.5 s, more than half is needed
+shoots elsewhere  saw it  in 83%, up 57%, first 78%, higher 91%, second 77%, light 10%, leap 100%, falls 51%, look 100%   (refused to look at light, one each time is allowed)
+goes down         saw it  in 75%, up 62%, first 80%, higher 86%, second 70%, light 57%, leap 100%, falls 85%, look 100%
+stays behind      saw it  in 100%, 2nd: in 96%, up 66%, 2nd: up 93%, first 77%, 2nd: first 80%, higher 87%, 2nd: higher 100%, second 76%, 2nd: second 88%, light 74%, 2nd: light 79%, leap 100%, 2nd: leap 100%, falls 61%, 2nd: falls 87%, look 88%, 2nd: look 100%
+
+11-last-mile, seed 3
+plays along       saw it  in 100%, up 60%, first 82%, higher 91%, second 79%, light 74%, leap 100%, falls 85%, look 100%
+looks away        saw it  in 76%, up 55%, first 62%, higher 60%, second 64%, light 62%, leap 100%, falls 65%, look 68%
+stops             saw it  in 98%, up 94%, first 84%, higher 100%, second 89%, light 78%, leap 100%, falls 84%, look 100%
+runs back         may miss  in 45%, up 32%, first 81%, higher 89%, second 77%, light 73%, leap 100%, falls 76%, look 19%   (refused to look at up and look, one each time is allowed)
+  runs back: "in" in sight for 45% of the 8.0 s, more than half is needed
+shoots elsewhere  MISSED  in 83%, up 58%, first 78%, higher 81%, second 79%, light 77%, leap 100%, falls 0%, look 0%   (refused to look at falls, one each time is allowed)
+  shoots elsewhere: "look" in sight for 0% of the 6.5 s, more than half is needed
+goes down         saw it  in 75%, up 64%, first 75%, higher 91%, second 77%, light 73%, leap 100%, falls 69%, look 100%
+stays behind      saw it  in 100%, 2nd: in 96%, up 60%, 2nd: up 93%, first 76%, 2nd: first 79%, higher 91%, 2nd: higher 100%, second 80%, 2nd: second 90%, light 74%, 2nd: light 79%, leap 100%, 2nd: leap 100%, falls 64%, 2nd: falls 87%, look 100%, 2nd: look 100%
+
+Seen by six of seven, only the impatient one (runs back) may miss it, in two of three seeds (1, 2, 3):
+11-last-mile: yes
+  yes  in 6/6/6, up 7/7/7, first 7/7/7, higher 7/7/7, second 7/7/7, light 6/7/7, leap 7/7/7, falls 5/6/7, look 6/6/6
+
+First hit and finish, which nobody may miss:
+11-last-mile: in 6/6/6 MISSED by runs back (seed 1), runs back (seed 2), runs back (seed 3); leap 7/7/7
