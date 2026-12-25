@@ -26,7 +26,14 @@ class VehiclesApi {
   onHit: ((report: HitReport) => void) | null = null;
 
   /** World matrix of an occupant's hip, looking along -z. False when the vehicle or the seat is unknown. */
-  seat(id: EntityId, index: number, target: THREE.Matrix4): boolean { return this.cars.get(id)?.seat(index, target) ?? false; }
+  seat(id: EntityId, index: number, target: THREE.Matrix4): boolean {
+    const car = this.cars.get(id); if (!car?.seat(index, target)) return false;
+    // The seat is that of the last picture and is carried to where the car is now. On a kerb the body has stayed behind, and so do they.
+    const now = this.stands?.(id); if (now !== undefined) target.elements[13] -= car.step(now);
+    return true;
+  }
+  /** Set by the module: how high a vehicle stands in this picture. */
+  stands: ((id: EntityId) => number | undefined) | null = null;
   /** Where the driver's hands are on the wheel or the bars. */
   grips(id: EntityId, left: THREE.Vector3, right: THREE.Vector3): boolean { const car = this.cars.get(id); car?.grips(left, right); return !!car; }
   /** Any name in `SPECS[kind].points`. */

@@ -84,7 +84,10 @@ export class Impacts {
       if (last && c.kind !== 'glassBoat') {
         const lost = last.length() - speed;
         // The simulation stops dead against a wall. That is a crash.
-        if (lost > 4.5) { const front = last.dot(c.forward) > 0; at.set((Math.random() - 0.5) * 1.1, 0.62, front ? c.model.min.z + 0.05 : c.model.max.z - 0.05); c.dent(at, Math.min(0.75, lost * 0.045)); if (lost > 9) { c.lose(Math.random() < 0.5 ? c.part(front ? 'bumperF' : 'bumperR') : -1); c.crack(c.part('glassWS'), 0.5, at.set(0.2, 1.3, c.model.min.z * 0.35)); } }
+        if (c.tyres) this.bend(c, last);
+        else if (lost > 4.5 && !this.beside(c)) { const front = last.dot(c.forward) > 0; at.set((Math.random() - 0.5) * 1.1, 0.62, front ? c.model.min.z + 0.05 : c.model.max.z - 0.05); c.dent(at, Math.min(0.75, lost * 0.045)); if (lost > 9) { c.lose(Math.random() < 0.5 ? c.part(front ? 'bumperF' : 'bumperR') : -1); c.crack(c.part('glassWS'), 0.5, at.set(0.2, 1.3, c.model.min.z * 0.35)); } }
+        // Hit by another car, or into one: bent on the side the blow came from. Nobody else changes how a car goes that fast from the side.
+        else if (t.copy(last).sub(c.velocity).setY(0).length() > 3.2 && this.beside(c)) this.bend(c, last);
         last.copy(c.velocity);
       } else this.speeds.set(c, c.velocity.clone());
       if (speed > 2.5) this.parked.near(c.position.x, c.position.z, c.model.radius, (s) => this.bump(c, s));
@@ -94,6 +97,21 @@ export class Impacts {
       if (this.trace(o, d, step, f.heavy ? 1500 : 150, true) || f.age > 6 || f.at.y < ground(f.at.x, f.at.z) - 0.2) { this.flights.splice(i, 1); continue; }
       f.at.addScaledVector(f.v, dt); f.v.y += GRAVITY * dt;
     }
+  }
+  /** Is there another car it may have met? */
+  private beside(c: Car): boolean { for (const o of this.cars.values()) if (o !== c && o.kind !== 'glassBoat' && o.position.distanceTo(c.position) < o.model.radius + c.model.radius + 0.5) return true; return false; }
+  /** A blow has changed how it goes. The body gives way on the side the blow came from, be it the nose, a door or the roof. */
+  private bend(c: Car, last: THREE.Vector3): void {
+    t.copy(last).sub(c.velocity); t.y *= c.leaning > 0.7 ? 1 : 0;
+    const blow = t.length(); if (blow < 3.2) return;
+    t.divideScalar(blow).transformDirection(m.copy(c.body).invert());
+    const { min, max } = c.model, wide = max.x * 0.92, middle = (min.z + max.z) / 2, long = (max.z - min.z) / 2 - 0.05, reach = 1 / Math.max(Math.abs(t.x) / wide, Math.abs(t.z) / long, 0.001), hit = at.set(t.x * reach + (Math.random() - 0.5) * 0.5, t.y > 0.5 ? max.y - 0.1 : 0.62, middle + t.z * reach);
+    hit.x = THREE.MathUtils.clamp(hit.x, -wide, wide); hit.z = THREE.MathUtils.clamp(hit.z, min.z + 0.05, max.z - 0.05);
+    c.dent(hit, Math.min(0.8, 0.12 + blow * 0.045));
+    // The panes nearest to it go first, and the bumper on that end.
+    if (blow > 6) c.model.parts.forEach((p, i) => { if (p.kind === 'glass' && Math.hypot(p.pivot[0] - hit.x, p.pivot[2] - hit.z) < 1.7) c.crack(i, blow * 0.055, side.fromArray(p.pivot).clone()); });
+    if (blow > 8 && Math.abs(t.z) > 0.6) c.lose(c.part(t.z < 0 ? 'bumperF' : 'bumperR'));
+    if (blow > 9 && Math.abs(t.x) > 0.6) for (const name of t.x < 0 ? ['doorFL'] : ['doorFR']) c.open(name, true);
   }
   private readonly struck = new WeakMap<Spot, number>(); private clock = 0;
   private bump(c: Car, s: Spot): void {

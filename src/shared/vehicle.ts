@@ -1,5 +1,7 @@
 import { Button as B, type Vec3, type VehicleState, type VehicleId, type InputFrame } from './types.ts';
 import type { MovementWorld } from './movement.ts';
+import { hasTyres, heft, rollCar } from './car.ts';
+import { yawOf } from './car-grid.ts';
 interface Handling {
   max: number;
   accel: number;
@@ -52,7 +54,19 @@ export function withinVehicle(
   return Math.max(0, side) ** 2 + Math.max(0, end) ** 2 < r * r;
 }
 
-export type VehicleWorld = MovementWorld & { ground?: unknown };
+/** What a car asks of the place it is in. A World of the simulation has all of it, a plain in a test nothing but the height of the ground. */
+export type VehicleWorld = MovementWorld & {
+  ground?: { surfaceAt(x: number, z: number, layer: number): import('./types.ts').SurfaceId };
+  ray?(x: number, y: number, z: number, dx: number, dy: number, dz: number, limit: number): number;
+  distance?: number;
+  normal?: Vec3;
+  /** Parked cars, by the number that parkedAt() gives. */
+  lot?: { bodies: ReadonlyMap<number, { state: { x: number; z: number }; c: number; s: number; hulls: readonly { width: number; front: number; back: number }[] }> };
+  /** All cars that somebody can drive, himself included. */
+  boats?: readonly VehicleState[];
+};
+/** Somebody else is hit: how much faster he goes for it, in metres per second, how much he turns, and how hard the blow was. */
+export type Shove = (other: VehicleState, dvx: number, dvz: number, turn: number, blow: number) => void;
 export type DrivingState = VehicleState & { yaw: number; speed: number };
 export type Impact<T> = (state: T, dx: number, dz: number, vx: number, vz: number) => void;
 const level: VehicleWorld = { groundHeight: () => 0 };
@@ -61,7 +75,7 @@ const level: VehicleWorld = { groundHeight: () => 0 };
  * The server can omit yaw/speed on the wire. Quaternion + longitudinal speed
  * reconstruct the wheel frame without estimating it from a screen position. */
 export function stepVehicle(state: VehicleState, f: InputFrame | null, world: VehicleWorld = level, impact?: Impact<DrivingState>): DrivingState {
-  const yaw = 2 * Math.atan2(state.rotation[1], state.rotation[3]);
+  const yaw = state.chassis && hasTyres(state.kind) ? yawOf(state.chassis) : 2 * Math.atan2(state.rotation[1], state.rotation[3]);
   const speed = state.driveSpeed ?? -Math.sin(yaw) * state.velocity[0] - Math.cos(yaw) * state.velocity[2];
   const v: DrivingState = {
     ...state,
@@ -76,17 +90,23 @@ export function stepVehicle(state: VehicleState, f: InputFrame | null, world: Ve
   return v;
 }
 
-/** What stands on a piece goes with it, turns with it, and rolls or slides once it tips. */
-function aboard(v: DrivingState, course: NonNullable<MovementWorld['course']>) {
+/** What stands on a piece goes with it and turns with it. True if it stands on one. */
+export function carried(v: DrivingState, course: NonNullable<MovementWorld['course']>) {
   const p = v.position,
     now = (course.now = v.clock = (v.clock ?? 0) + 1),
     on = course.under(p, now - 1);
-  if (on < 0) return;
+  if (on < 0) return false;
   const ahead: Vec3 = [p[0] - Math.sin(v.yaw), p[1], p[2] - Math.cos(v.yaw)];
   if (course.carry(on, p)) {
     course.carry(on, ahead);
     v.yaw = Math.atan2(p[0] - ahead[0], p[2] - ahead[2]);
   }
+  return true;
+}
+/** And it rolls or slides once the piece tips. */
+function aboard(v: DrivingState, course: NonNullable<MovementWorld['course']>) {
+  if (!carried(v, course)) return;
+  const p = v.position;
   if (course.top(p[0], p[2], p[1] + 0.64) === -Infinity) return;
   const [nx, ny, nz] = course.normal,
     slope = Math.hypot(nx, nz);
@@ -102,6 +122,59 @@ function aboard(v: DrivingState, course: NonNullable<MovementWorld['course']>) {
   p[2] += fx * slide;
 }
 
+/** What a car that nobody drives scrapes off in a step, pushed sideways, metres per second: eight tenths of a g. */
+const SCRAPES = 0.27;
+const met = { x: 0, z: 0, deep: 0, at: 0 };
+/** How deep a car standing at x, z is in the other one, and which way out: three circles along it against the box of the other. */
+function meets(v: DrivingState, x: number, z: number, dx: number, dz: number, o: VehicleState) {
+  const h = handling[v.kind], O = handling[o.kind], reach = Math.max(0, h.length - h.width), s = 2 * o.rotation[1] * o.rotation[3], c = 1 - 2 * o.rotation[1] ** 2;
+  met.deep = 0;
+  for (let k = -1; k < 2; k++) {
+    const u = x + dx * reach * k - o.position[0], w = z + dz * reach * k - o.position[2], side = u * c - w * s, end = u * s + w * c;
+    const over = Math.abs(side) - O.width, far = Math.abs(end) - O.length;
+    if (over >= h.width || far >= h.width) continue;
+    let a = 0, b = 0, deep: number;
+    if (over > 0 && far > 0) { const d = Math.sqrt(over * over + far * far); deep = h.width - d; a = (Math.sign(side) * over) / d; b = (Math.sign(end) * far) / d; }
+    else if (over > far) { deep = h.width - over; a = Math.sign(side) || 1; }
+    else { deep = h.width - far; b = Math.sign(end) || 1; }
+    if (deep > met.deep) { met.deep = deep; met.x = a * c + b * s; met.z = b * c - a * s; met.at = reach * k; }
+  }
+  return met.deep > 0;
+}
+/** From this speed on a blow between two cars costs health, metres per second, and how much for each one above it. As with parked cars. */
+const DENTS = 4, COSTS = 0.85;
+/**
+ * Cars do not drive through each other. Whoever moves shares his push with the other one by weight, and only as long as they come nearer,
+ * so nobody is ever held. Two cars without a soul in them are left alone: missions send those along their ways.
+ * True if `v` has another speed now.
+ */
+function shares(v: DrivingState, x: number, z: number, dx: number, dz: number, boats: readonly VehicleState[], shove?: Shove) {
+  let hit = false;
+  for (const o of boats) {
+    if (o.id === v.id || o.held !== undefined || o.kind === 'glassBoat' || o.kind === 'horse' || (!v.occupants.length && !o.occupants.length)) continue;
+    const u = x - o.position[0], w = z - o.position[2], near = handling[v.kind].length + handling[o.kind].length + 1.4;
+    if (u * u + w * w > near * near || Math.abs(o.position[1] - v.position[1]) > 1.5 || !meets(v, x, z, dx, dz, o)) continue;
+    const closing = -((dx * v.speed - dz * (v.slip ?? 0) - o.velocity[0]) * met.x + (dz * v.speed + dx * (v.slip ?? 0) - o.velocity[2]) * met.z);
+    if (closing <= 0) continue;
+    // A tenth of it comes back, the rest is bent metal. Whoever is deeper in it than this step can have brought him gets no further.
+    const m = heft(v), M = heft(o), own = met.deep > 0.25 + closing / 30 ? closing : (1.1 * closing * M) / (m + M), his = (1.1 * closing * m) / (m + M);
+    v.speed += (met.x * dx + met.z * dz) * own;
+    v.slip = (v.slip ?? 0) + (met.z * dx - met.x * dz) * own;
+    v.health = Math.max(0, v.health - Math.max(0, own - DENTS) * COSTS);
+    // Met before or behind the middle of the other one, it turns.
+    const lat = (x + dx * met.at - met.x * handling[v.kind].width - o.position[0]) * met.z - (z + dz * met.at - met.z * handling[v.kind].width - o.position[2]) * met.x;
+    shove?.(o, -met.x * his, -met.z * his, (-lat * his) / (handling[o.kind].length ** 2 * 0.45), his);
+    hit = true;
+  }
+  return hit;
+}
+// ---- Braking and sliding. Everything that belongs to it is below this line and in the lines of integrateVehicle that name these.
+/** What the brake and the handbrake take off, metres per second and second. From 60 km/h: 10.6 m and 8.4 m. */
+const FOOT = 11, HAND = 16;
+/** Faster than this sideways, metres per second, tyres slide. No bend alone gets there, only the handbrake or a blow. Then they rub off so much in a
+ *  step and no more, a bus less, and front wheels that slide as well turn the car on by only so much. Without that it would slide on for as long as
+ *  somebody holds the wheel. Steering the other way works in full: so he catches it. */
+const LOOSE = 3, RUBS = 0.5, WIDE = 0.25;
 /** Changes `v`. Only the host really breaks walls. Whoever predicts can say in `impact` what he expects to give way. */
 export function integrateVehicle<T extends DrivingState>(
   v: T,
@@ -109,7 +182,9 @@ export function integrateVehicle<T extends DrivingState>(
   W: VehicleWorld,
   impact?: Impact<T>,
   bump?: (id: number, vx: number, vz: number, speed: number) => void,
+  shove?: Shove,
 ) {
+  if (hasTyres(v.kind)) return rollCar(v, f, W, impact, bump, shove);
   const h = handling[v.kind],
     p = v.position,
     boat = v.kind === 'glassBoat',
@@ -119,16 +194,19 @@ export function integrateVehicle<T extends DrivingState>(
     oldZ = p[2],
     oldYaw = v.yaw;
   const gas = f && !v.throttleLocked && v.health > 0 ? f.moveY : 0;
-  v.speed += (gas * h.accel * (v.speed * gas < 0 ? 2.4 : 1)) / 30;
+  const road = !boat && v.kind !== 'horse' && v.kind !== 'dirtBike';
+  const foot = road && v.speed * gas < 0 ? Math.min(FOOT, h.accel * 2.4) : 0;
+  v.speed += foot ? (gas * foot) / 30 : (gas * h.accel * (v.speed * gas < 0 ? 2.4 : 1)) / 30;
   const brake = !!(f && f.buttons & B.crouch);
   const drift = brake && !boat && v.kind !== 'horse' && Math.abs(v.speed) > 5 && Math.abs(f?.moveX ?? 0) > 0.15;
-  v.speed *= drift ? 0.976 : brake ? 0.85 : gas ? 0.996 : boat ? 0.968 : 0.982;
-  const road = !boat && v.kind !== 'horse' && v.kind !== 'dirtBike';
+  if (road && brake && !drift) v.speed -= Math.sign(v.speed) * Math.min(Math.abs(v.speed) * 0.15, (HAND - foot) / 30);
+  else v.speed *= drift ? 0.976 : brake ? 0.85 : gas ? 0.996 : boat ? 0.968 : 0.982;
   const reverse = road ? Math.min(4.25, h.max * 0.17) : h.max * 0.36;
   v.speed = Math.max(-reverse, Math.min(v.speed, h.max));
   v.steer += ((f?.moveX ?? 0) - v.steer) * 0.29;
+  const loose = road && !drift && Math.abs(v.slip ?? 0) > LOOSE;
   v.yaw -=
-    (v.steer * h.turn * (drift ? 1.62 : 1) * Math.min(1, Math.abs(v.speed) / 3) * Math.sign(v.speed)) /
+    (v.steer * h.turn * (drift ? 1.62 : loose && v.steer * v.speed * v.slip! < 0 ? WIDE : 1) * Math.min(1, Math.abs(v.speed) / 3) * Math.sign(v.speed)) /
     (30 + Math.abs(v.speed) * 0.86);
   // Rear steering corrections oversteer at the top of reverse gear.
   if (road && v.speed < -2) {
@@ -140,11 +218,21 @@ export function integrateVehicle<T extends DrivingState>(
   // Rotate the old momentum into the new wheel frame, then bleed
   // lateral speed slowly under handbrake and quickly when grip returns.
   const turn = v.yaw - oldYaw;
-  v.slip = ((v.slip ?? 0) * Math.cos(turn) + v.speed * Math.sin(turn)) * (drift ? 0.963 : boat ? 0.83 : 0.68);
-  const vx = dx * v.speed - dz * v.slip,
-    vz = dz * v.speed + dx * v.slip;
-  const x = p[0] + vx / 30,
+  v.slip = (v.slip ?? 0) * Math.cos(turn) + v.speed * Math.sin(turn);
+  // A car that nobody drives scrapes along in front of whoever pushes it.
+  if (road && !f && !v.occupants.length && Math.abs(v.slip) > 0.85) v.slip -= Math.sign(v.slip) * SCRAPES;
+  else if (loose) v.slip -= Math.sign(v.slip) * RUBS * (v.kind === 'bus' ? 0.6 : 1);
+  else v.slip *= drift ? 0.963 : boat ? 0.83 : 0.68;
+  let vx = dx * v.speed - dz * v.slip,
+    vz = dz * v.speed + dx * v.slip,
+    x = p[0] + vx / 30,
     z = p[2] + vz / 30;
+  if (!boat && v.kind !== 'horse' && W.boats && shares(v, x, z, dx, dz, W.boats, shove)) {
+    vx = dx * v.speed - dz * v.slip;
+    vz = dz * v.speed + dx * v.slip;
+    x = p[0] + vx / 30;
+    z = p[2] + vz / 30;
+  }
   const water = W.waterHeight?.(x, z) ?? -Infinity,
     floor = Math.max(W.groundHeight(x, z, p[1] + 0.64, true), course ? course.top(x, z, p[1] + 0.64) : -Infinity);
   const front = Math.sign(v.speed) * Math.max(0, h.length - h.width);
