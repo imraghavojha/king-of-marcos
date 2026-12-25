@@ -239,6 +239,21 @@ test('whoever tries the wheel again and again while the tower stands does not wa
   assert.ok(events.some((e) => e.type === 'line' && e.id === lines.seat.line));
   assert.ok(Math.hypot(bus.position[0] - from[0], bus.position[2] - from[2]) < 1.5, String(bus.position));
 });
+test('while people are being fetched nobody can take the bus away: whoever came to the mark on it left it behind the brick house', () => {
+  const g = start();
+  g.runtime.act({ goto: 'queue' });
+  run(g, 0.2, LOOP);
+  const bus = coach(g.runtime)!, from = [...bus.position], events: SimEvent[] = [];
+  for (let i = 0; i < 20 * 30; i++) {
+    if (i % 60 === 0) stand(g, [bus.position[0] - 2, bus.position[1], bus.position[2] + 1.5]);
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw: 0.63, pitch: 0, weaponSlot: 0, buttons: i % 60 === 0 ? Button.use : 0 });
+    events.push(...g.tick().events);
+  }
+  assert.equal(act(g), 'queue');
+  // The words about the garage are for the next act.
+  assert.ok(events.some((e) => e.type === 'line' && e.id === lines.idleQueue.line) && !events.some((e) => e.type === 'line' && e.id === lines.seat.line));
+  assert.ok(Math.hypot(bus.position[0] - from[0], bus.position[2] - from[2]) < 1.5, String(bus.position));
+});
 test('the empty bus waits for people on foot, but not for ever', () => {
   const g = start();
   g.runtime.act({ goto: 'out' });
