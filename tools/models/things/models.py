@@ -70,3 +70,32 @@ def rockets(s):
                 s.line([at + way * (h - .06), at + way * (h + .006) + out * (r - .012), at + way * (h + .004) + out * (r + .007), at + way * (h - .06) + out * (r + .012)], .0022, 3, 'tissue', tint=.75, caps=False)
             n += 1
     return dict(foot=mud(.12))
+
+
+@thing
+def lamp(s):
+    """A storm lantern: tank, burner, two air tubes, hood, wires where the glass was. The flame has its place at 0.18 and belongs to the mission."""
+    dent = lambda a, r, y: (r * (1 - .035 * math.exp(-((a - 1.2) / .35) ** 2)), y)
+    s.turn([(0, .002), (.098, .002), (.108, .006), (.113, .016), (.113, .04), (.108, .05), (.07, .062), (.05, .067), (.046, .084), (.03, .086)], 22, 'paint', u=(0, .34), v=(.02, .2, .24, .3, .5, .56, .8, .88, .95, 1), dent=dent)
+    s.turn([(.02, 0), (.021, .009), (.018, .013), (0, .014)], 8, 'brass', (.062, .06, .052), (.35, 1, .3), tint=.85)
+    s.turn([(.034, .078), (.036, .088), (.024, .094), (.03, .108), (.014, .122), (.008, .118)], 14, 'brass', tint=.9)
+    s.turn([(.05, .254), (.083, .263), (.089, .27), (.084, .277), (.062, .297), (.054, .312), (.057, .33), (.05, .343), (.03, .362), (.012, .368), (0, .368)], 22, 'paint', u=(.4, .72), dent=dent)
+    s.turn([(.05, .254), (.045, .262), (.05, .29), (0, .31)], 14, 'inside', tint=.5)
+    s.turn([(.058, .306), (.061, .312), (.061, .32), (.057, .326)], 14, 'iron', tint=.9)
+    for x in SIDES:
+        s.line([(.09 * x, .044, 0), (.106 * x, .062, 0), (.115 * x, .12, 0), (.116 * x, .2, 0), (.11 * x, .262, 0), (.088 * x, .3, 0), (.05 * x, .318, 0)], .0092, 7, 'paint', smooth=2, turns=.5)
+        s.turn([(.012, -.003), (.012, .003), (0, .004)], 7, 'iron', (.1175 * x, .247, 0), (x, 0, 0))
+    if s.level == 2:
+        s.line([(.118 * math.cos(a), .247 + .236 * math.sin(a), .03 * math.sin(a)) for a in np.linspace(0, PI, 7)], .003, 3, 'iron', caps=False)
+        return dict(reach=.09)
+    ring = lambda r, y, n=14: [(r * math.cos(k * 2 * PI / n), y, r * math.sin(k * 2 * PI / n)) for k in range(n + 1)]
+    for r, y in ((.0665, .165), (.0665, .205)):
+        s.line(ring(r, y), .0016, 3, 'iron', caps=False)
+    for k in range(4):
+        a = PI / 4 + k * PI / 2
+        s.line([(r * math.cos(a), y, r * math.sin(a)) for r, y in ((.05, .076), (.061, .115), (.068, .185), (.062, .24), (.056, .262))], .0016, 3, 'iron', caps=False, smooth=2)
+    # Handle, a little to one side: it always is.
+    s.line([(.121 * math.cos(a), .247 + .236 * math.sin(a), .03 * math.sin(a)) for a in np.linspace(0, PI, 11)], .0026, 5, 'iron', smooth=2)
+    s.line([(0, .1, .026), (0, .1, .07)], .002, 4, 'iron')
+    s.turn([(.002, 0), (.0115, .001), (.0115, .005), (0, .006)], 8, 'brass', (0, .1, .068), (0, 0, 1))
+    return dict(reach=.09)
