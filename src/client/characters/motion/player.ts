@@ -43,11 +43,11 @@ export class Body {
   /** He begins, joined late or was moved through space: the next frame has the feet under him. */
   forget() { this.mass.forget(); this.feet.forget(); this.hand.reset(); this.lower = this.lowerV = this.climb = 0; this.set = false; this.takes = 1; }
   /** Somebody else has drawn the legs until now, see walk.ts: go on from there. One in the air finishes its step. */
-  adopt(from: readonly { x: number; z: number; yaw: number; shoe: { y: number }; down?: boolean; vx?: number; vz?: number }[], p: readonly number[], /** Where his hips ride now, metres above the place the game has him, and how far a short leg pulls them down. What this body knew of it is from before the run. */ rides = 0, lower = 0) {
+  adopt(from: readonly { x: number; z: number; yaw: number; shoe: { y: number }; down?: boolean; vx?: number; vz?: number }[], p: readonly number[], /** Where his hips ride now, metres above the place the game has him, and how far a short leg pulls them down. What this body knew of it is from before the run. */ rides = 0, lower = 0, /** He came to a stand behind his gun, from the side or backwards. */ faces = false) {
     this.lower = lower; this.lowerV = 0;
     from.forEach((d, n) => { const f = this.feet.foot[n]; f.x = f.tx = f.sx = d.x; f.z = f.tz = f.sz = d.z; f.yaw = f.tyaw = f.syaw = d.yaw; f.y = f.base = f.ty = d.shoe.y; f.down = true; f.since = 1; f.t = 1; f.load = 1; f.vx = f.vz = f.mx = f.mz = f.over = f.extra = 0; });
     // He ends with one foot ahead, the one that is.
-    const [l, r_] = from; this.ahead = (r_.x - l.x) * -Math.sin(this.a.yaw) + (r_.z - l.z) * -Math.cos(this.a.yaw) > 0 ? 1 : 0;
+    const [l, r_] = from; this.ahead = (r_.x - l.x) * -Math.sin(this.a.yaw) + (r_.z - l.z) * -Math.cos(this.a.yaw) > 0 ? 1 : 0; /* From there he may have to turn round at once: his feet stand side by side, or the legs cross. */ if (faces) this.ahead = 1;
     this.feet.stands(p[1] + rides); from.forEach((d, n) => { if (d.down === false && d.shoe.y - p[1] > 0.02) this.feet.hangs(n, p[1], d.vx ?? 0, d.vz ?? 0, 0.24); }); this.wasYaw = this.a.yaw; this.x = p[0]; this.y = p[1]; this.z = p[2]; this.set = true; this.going.vx = this.going.vz = 0; this.going.walks = false; this.takes = 1;
   }
   /** He does something else from this frame on. From hands and knees it is half a metre to the clip that gets up, see bench/rises.ts. */

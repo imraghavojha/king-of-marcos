@@ -6,6 +6,10 @@ Takes come from the Open Motion Project (ACCAD, The Ohio State University, CC BY
 The fast ones come from subject 127 of the Carnegie Mellon University motion capture database (free to use, mocap.cs.cmu.edu).
 Every take is put on the players' bones at 30 pictures a second, its feet are held still while they carry, and it is written with what the
 search in the game needs: where the body goes, where the feet are and how fast both move.
+
+ARMY_CACHE=... python -I moves.py --more <ACCAD takes> <100STYLE takes> <CMU takes> <recorded.ts>
+Second set, for src/client/characters/motion/recorded.ts: steps to the side and backwards for somebody who aims (100STYLE, Ian Mason and others, CC BY 4.0;
+ACCAD, CC BY 3.0), and single strides whose trunk and arms are laid over the legs on stairs and in bends (CMU 143_17, 113_20, 16_54, 127_16).
 """
 import json
 import os
@@ -17,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "army"))
 from rig import *  # noqa: E402,F401,F403
 from rig import C, read_bvh  # noqa: E402
 
+MORE = sys.argv[1] == "--more"; sys.argv = sys.argv[1:] if MORE else sys.argv
 SRC, OUT = Path(sys.argv[1]), Path(sys.argv[2]); CMU_SRC = Path(sys.argv[3]) if len(sys.argv) > 3 else None
 STORE = 28
 BONES = dict(pelvis="Hips", spine1="ToSpine", spine2="Spine", chest="Spine1", neck="Neck", head="Head", clavL="LeftShoulder", upperarmL="LeftArm", forearmL="LeftForeArm", handL="LeftHand", clavR="RightShoulder", upperarmR="RightArm", forearmR="RightForeArm", handR="RightHand", thighL="LeftUpLeg", calfL="LeftLeg", footL="LeftFoot", toeL="LeftToeBase", thighR="RightUpLeg", calfR="RightLeg", footR="RightFoot", toeR="RightToeBase")
@@ -171,5 +176,100 @@ def write(takes):
     a = np.clip(np.round(np.array(rows)), -32767, 32767).astype("<i2"); (OUT / "moves.bin").write_bytes(a.tobytes()); json.dump(dict(fps=FPS, width=a.shape[1], takes=meta), open(OUT / "moves.json", "w")); print(a.shape, a.nbytes // 1000, "KB")
 
 
+# ---------------------------------------------------------------- the second set
+STYLE = dict(pelvis="Hips", spine1="Chest", spine2="Chest2", chest="Chest4", neck="Neck", head="Head", clavL="LeftCollar", upperarmL="LeftShoulder", forearmL="LeftElbow", handL="LeftWrist", clavR="RightCollar", upperarmR="RightShoulder", forearmR="RightElbow", handR="RightWrist", thighL="LeftHip", calfL="LeftKnee", footL="LeftAnkle", toeL="LeftToe", thighR="RightHip", calfR="RightKnee", footR="RightAnkle", toeR="RightToe")
+# Seconds of each that are kept. 100STYLE: SR and SW go sideways, BR and BW backwards; the hurried man (Rushed) goes at the pace of somebody who aims, 1.1 to 1.7 metres a second.
+SIDES = [("Neutral_SW", 33, 39), ("Rushed_SW", 6, 41), ("Rushed_BW", 6.5, 20), ("Rushed_BR", 7.5, 14)]
+BACKS = ["Male2_B4_StandToWalkBackwards", "Male2_C6_StandToRunBackwards", "Male2_C7_RunBackwards", "Male2_C24_QuickSidestepLeft", "Male2_C25_QuickSidestepRight"]
+# Name, CMU take, second at which a foot lands, second at which the same foot lands again, is it the left one; made even: the stride and its mirror image, half a stride later, are one.
+STRIDES = [("climb", "143_17", 0.3, 1.12, True, True), ("descend", "113_20", 3.55, 4.72, False, True), ("bend", "16_54", 0.3, 0.87, True, False), ("run", "127_16", 0.45, 1.05, True, True)]
+KEEP = ["pelvis", "spine1", "spine2", "chest", "clavL", "upperarmL", "forearmL", "clavR", "upperarmR", "forearmR", "thighL", "calfL", "footL", "toeL", "thighR", "calfR", "footR", "toeR"]; PHASES = 24
+
+
+def spun(axis, deg):
+    a = np.radians(deg); c, s = np.cos(a), np.sin(a); R = np.tile(I3, (len(a), 1, 1)); x, y = [(1, 2), (2, 0), (0, 1)][axis]; R[:, x, x] = c; R[:, y, y] = c; R[:, x, y] = -s; R[:, y, x] = s; return R
+
+
+def forward(parent, offset, channels, data):
+    G, P, k = [], [], 0
+    for i, ch in enumerate(channels):
+        R = np.tile(I3, (len(data), 1, 1)); p = np.tile(offset[i], (len(data), 1))
+        for c in ch:
+            if c.endswith("position"):
+                p = p.copy(); p[:, "XYZ".index(c[0])] = data[:, k] if i == 0 else p[:, "XYZ".index(c[0])]
+            else:
+                R = R @ spun("XYZ".index(c[0]), data[:, k])
+            k += 1
+        q = parent[i]; G.append(R if q < 0 else G[q] @ R); P.append(p if q < 0 else P[q] + np.einsum("nij,nj->ni", G[q], p))
+    return np.array(G), np.array(P)
+
+
+def style(path, a, b):
+    """100STYLE stands with its arms out when every joint is at zero, so it goes the same way as the CMU takes. 60 pictures a second."""
+    names, parent, offset, channels, data = read_bvh(path); at = {n: i for i, n in enumerate(names)}; data = data[int(a * 60):int(b * 60):2]
+    P0 = forward(parent, offset, channels, np.zeros((1, data.shape[1])))[1][:, 0]; G, P = forward(parent, offset, channels, data); far = lambda m, n: np.linalg.norm(P0[at[STYLE[m]]] - P0[at[STYLE[n]]])
+    k = (np.linalg.norm(LOCAL[INDEX["calfL"]]) + np.linalg.norm(LOCAL[INDEX["footL"]])) / (far("thighL", "calfL") + far("calfL", "footL")); out = []
+    for f in range(len(data)):
+        p = Pose()
+        for n, c in STYLE.items():
+            p.G[INDEX[n]] = C @ G[at[c], f] @ C @ ALIGN[n]
+        for i, n in enumerate(NAMES):
+            if n not in STYLE:
+                p.G[i] = p.G[PARENT[i]]
+        hips = C @ ((P[at["LeftHip"], f] + P[at["RightHip"], f]) / 2 * k); p.root = hips - p.G[0] @ ((LOCAL[INDEX["thighL"]] + LOCAL[INDEX["thighR"]]) / 2); out.append(p)
+    return out
+
+
+def rows_of(P, down):
+    """The same as in write(), but only the joints that are used, and the way as whole numbers."""
+    X = np.array([p.root for p in P]) - REST[0] * [1, 0, 1]; ground = smoothed(X * [1, 0, 1], 5); face = smoothed(np.array([flat(p.G[0] @ np.array([0, 0, -1.0]) + p.G[INDEX["chest"]] @ np.array([0, 0, -1.0])) for p in P]), 5); yaw = np.unwrap([yaw_of(f) for f in face]); out, prev = [], None; first = ground[0].copy(); turned = np.round(yaw[0] / (2 * np.pi)) * 2 * np.pi
+    for i, p in enumerate(P):
+        H = axis_angle((0, 1, 0), -np.degrees(yaw[i])); q = p.copy(); q.G = H @ q.G; L = q.local(); r = np.array([quat(L[INDEX[k]]) for k in KEEP])
+        if prev is not None:
+            r = np.where(((r * prev).sum(1) < 0)[:, None], -r, r)
+        prev = r; at = H @ (X[i] - ground[i]); at[1] = p.root[1] - REST[0][1]; g = ground[i] - first
+        out.append(np.concatenate([r.ravel() * 32767, at * 8192, [down["L"][i] + 2 * down["R"][i]], [g[0] * 2048, g[2] * 2048, (yaw[i] - turned) * 4096]]))
+    return np.array(out)
+
+
+def stride(name, take, a, b, left, even):
+    """One stride as PHASES pictures, 0 where the left foot lands, seen along the way he goes. The seam is closed over the whole of it."""
+    P = mocap(CMU_SRC / f"{take}.bvh"); X = np.array([p.root for p in P]); g = smoothed(X * [1, 0, 1], 8); v = np.gradient(g, axis=0); i0, n = a * FPS, (b - a) * FPS; w = smoothed(v, 6); out = []
+    def at(t):
+        t = np.clip(t, 0, len(P) - 1.001); i = int(t); f = t - i; H = [axis_angle((0, 1, 0), -np.degrees(yaw_of(flat(w[j])))) for j in (i, i + 1)]; L = [(lambda q: (setattr(q, "G", H[k] @ q.G), q.local())[1])(P[i + k].copy()) for k in (0, 1)]
+        return np.array([slerp(quat(L[0][INDEX[k]]), quat(L[1][INDEX[k]]), f) for k in KEEP])
+    raw = [at(i0 + n * j / PHASES) for j in range(PHASES + 1)]; mul = lambda p, q: quat(mat(p) @ mat(q)); inv = lambda q: q * [-1, -1, -1, 1]
+    def closed(q, first, last, t):
+        """Half of what the ends differ by is given to each of them, less and less towards the middle."""
+        d = slerp(np.array([0, 0, 0, 1.0]), mul(first, inv(last)), abs(0.5 - t)); return mul(inv(d) if t < 0.5 else d, q)
+    out = [np.array([closed(q, first, last, j / PHASES) for q, first, last in zip(raw[j], raw[0], raw[-1])]) for j in range(PHASES)]
+    if not left:
+        out = out[PHASES // 2:] + out[:PHASES // 2]
+    if even:
+        other = {k: k[:-1] + ("R" if k[-1] == "L" else "L") if k[-1] in "LR" else k for k in KEEP}; turned = [np.array([o[KEEP.index(other[k])] * [1, -1, -1, 1] for k in KEEP]) for o in out]; out = [np.array([slerp(p, q, 0.5) for p, q in zip(out[j], turned[(j + PHASES // 2) % PHASES])]) for j in range(PHASES)]
+    r = np.array(out)
+    for j in range(1, PHASES):
+        r[j] = np.where(((r[j] * r[j - 1]).sum(1) < 0)[:, None], -r[j], r[j])
+    return r
+
+
+def more(styles, cmu, out):
+    import base64
+    global CMU_SRC
+    CMU_SRC = cmu; cal = calibrate(); takes, rows = [], []
+    for name, P in [(f"{n} {a}", style(styles / f"{n}.bvh", a, b)) for n, a, b in SIDES] + [(n[6:], poses(Take(n), cal)[2:]) for n in BACKS]:
+        S = soles(P); low = np.percentile([min(s[1] for s in x) for x in np.concatenate([S["L"], S["R"]], 1)], 3)
+        for p in P:
+            p.root[1] -= low
+        down = contacts(soles(P)); hold(P, down); r = rows_of(P, down); rows.append(r); takes.append([name, len(P)]); v = np.linalg.norm(np.diff(r[:, -3:-1] / 2048, axis=0), axis=1) * FPS
+        print(f"{name:32s} {len(P) / FPS:5.1f} s  speed median {np.median(v):.2f} most {v.max():.2f}  hips {r[:, -6].min() / 8192:.2f} to {r[:, -6].max() / 8192:.2f}  down {np.mean(down['L']):.2f} {np.mean(down['R']):.2f}")
+    a = np.clip(np.round(np.concatenate(rows)), -32767, 32767).astype("<i2"); b = np.clip(np.round(np.concatenate([stride(*s).reshape(PHASES, -1) for s in STRIDES]) * 32767), -32767, 32767).astype("<i2"); text = lambda x: base64.b64encode(x.tobytes()).decode()
+    out.write_text("// Made by tools/characters/players/moves.py --more, not by hand. What it is and whose: motion/README.md and SOURCES.md.\n// Steps to the side and backwards: 100STYLE (Ian Mason and others, CC BY 4.0) and the Open Motion Project (ACCAD, The Ohio State University, CC BY 3.0). Strides: CMU motion capture database.\n"
+        + f"export const RECORDED = {{ fps: {FPS}, joints: {json.dumps(KEEP)}, takes: {json.dumps(takes)} as [string, number][], phases: {PHASES}, strides: {json.dumps([s[0] for s in STRIDES])},\n  bin: '{text(a)}',\n  laid: '{text(b)}' }};\n"); print(a.shape, a.nbytes // 1000, "KB,", b.nbytes // 1000, "KB")
+
+
 if __name__ == "__main__":
-    write(build())
+    if MORE:
+        more(OUT, CMU_SRC, Path(sys.argv[4]))
+    else:
+        write(build())

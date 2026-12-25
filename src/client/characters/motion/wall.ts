@@ -5,7 +5,7 @@ import { clamp, mix, smooth } from '../players/maths.ts';
 import type { Blocked } from './walk.ts';
 
 /** Seconds: on the way there, on the way back, and until he does it again: beside a wall he only passes, and at one that pushes him along. On the wall it stays half a second and a little. */
-const THERE = 0.25, BACK = 0.3, AGAIN = 2, PRESSED = 1.3;
+const THERE = 0.25, BACK = 0.2, AGAIN = 2, PRESSED = 1.3;
 /** Seconds the palm lies on one spot at most. It never slips along: when the arm is at its end it lets go, at a jog after a little more than a quarter of a second. */
 const HOLDS = 0.42;
 /** Metres from the middle of the body to a surface an arm reaches, and how far ahead of him the hand meets it and lets go again. */

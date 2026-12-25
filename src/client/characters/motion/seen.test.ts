@@ -29,7 +29,8 @@ test('sprinting the pack stays over the road, the heel folds up behind him, and 
     r.push({ side: p[B.pack * 3] + 0.2 * (x * y - w * z), heel: [p[B.footL * 3 + 1], p[B.footR * 3 + 1]], elbow: Math.acos((u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / Math.hypot(...u) / Math.hypot(...v)) * 180 / Math.PI, hand: p[B.pelvis * 3 + 2] - p[B.handL * 3 + 2] });
   });
   const wide = (v: number[]) => ((Math.max(...v) - Math.min(...v)) / 1.78) * 100, side = wide(r.map((b) => b.side)); assert.ok(side < 3.5, `the pack goes ${side.toFixed(1)} % to the side`);
-  for (const n of [0, 1]) { const up = (Math.max(...r.map((b) => b.heel[n])) / 1.78) * 100; assert.ok(up > 36 && up < 46, `heel ${n}: ${up.toFixed(0)} %`); }
+  // Walk-12: up by another 5 % of his height, as critic eight asked beside gta5-moves 193.73 s; 38 and 43 in walk-11.
+  for (const n of [0, 1]) { const up = (Math.max(...r.map((b) => b.heel[n])) / 1.78) * 100; assert.ok(up > 40 && up < 50, `heel ${n}: ${up.toFixed(0)} %`); }
   assert.ok(r.every((b) => b.elbow > 78 && b.elbow < 102), 'the free elbow'); assert.ok(Math.min(...r.map((b) => b.hand)) > -0.06, 'the hand stays before the hip');
 });
 test('pushed along a wall he runs upright: the carrying knee nearly straight, the trunk up and a little away from it', clips, () => {

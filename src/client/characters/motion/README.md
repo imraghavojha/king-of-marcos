@@ -57,6 +57,8 @@ risings.find(joints, floor, found); inertia.start(pose, hips, found.seconds); in
 ## Files
 
 `measure.ts` judges a film of any body from the drawn soles, never from what the code claims. `feet.ts` players. `crowd.ts` + `legs.ts` soldiers, `crowd.wgsl.ts` the same legs for the graphics chip, `army.ts` between them and `march.ts`.
+`moves.ts` finds the recorded picture that fits, `walk.ts` decides when it plays and where the hips point, `strides.ts` puts the shoes on the ground, `carriage.ts` adds weight. `recorded.ts` holds the second set of takes (side steps, backwards, stairs, bends), `laid.ts` reads it. Down a stair the arms are those of a recorded walk up to 1.3 m/s and those of a recorded run from 2 m/s on (HURRIES): he trots down at 2.
+A number to look at before a film: `tools/characters/locomotion/stance.ts` (feet under him, hands, trunk, picture by picture), its limits stand in `stance.test.ts`.
 `switch.ts` the switches, `player.ts` between the players' parts and `animator.ts`, `mount.ts` between `horse.ts` and `mounts.ts`.
 `balance.ts`, `heft.ts` (starts, stops, landings), `inertia.ts`, `rise.ts`, `reach.ts`, `horse.ts`. `sheets/`: 45 films as numbers, today and planted, columns named in each file; write them again with `bench/sheets.ts`. Where the ideas come from: `SOURCES.md`.
 

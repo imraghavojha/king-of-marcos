@@ -28,6 +28,8 @@ export interface Danger {
 
 /** Numbers from 0 to 1 that look like chance and are the same in every game: the picture may not know the simulation, nor roll dice of its own. */
 const dice = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+/** How hot it is where the arm goes up: about five metres from the middle of a fire as big as a man, as Joel does. */
+const SCORCHES = 0.1;
 export class Peril {
   /** What he does now with the trunk and with the head. */
   now: { kind: Fear; t: number; /** 0 to 1, how far it has come. */ k: number; much: number; side: number; until: number } | null = null; look: { kind: Fear; t: number; k: number; until: number } | null = null;
@@ -55,11 +57,11 @@ export class Peril {
     const kind = much > 0.45 ? this.may('duck', 'flinch') : this.may('flinch'); if (kind) this.begin(kind, much * (free ? 1 : 0.35), at);
   }
   step(dt: number, d: Danger) {
-    this.time += dt; this.rested -= dt; this.felt = d.quake > 0.25 ? this.felt + dt : 0; this.scorched = d.heat > 0.35 ? this.scorched + dt : d.heat < 0.2 ? 0 : this.scorched;
+    this.time += dt; this.rested -= dt; this.felt = d.quake > 0.25 ? this.felt + dt : 0; this.scorched = d.heat > SCORCHES ? this.scorched + dt : d.heat < SCORCHES * 0.6 ? 0 : this.scorched;
     if (d.free && this.rested <= 0 && !this.now) {
       // A jolt, not every tremble: it has to last for two pictures and he has to be on his way. Standing he staggers.
       const shaken = this.felt > 0.03 ? this.may(d.runs ? 'stumble' : 'stagger') : null, hot = this.scorched > 0.12 ? this.may('shield', 'turn away') : null;
-      if (shaken) this.begin(shaken, clamp(d.quake * 1.3, 0.4, 1), this.chance() < 0.5 ? 1 : -1); else if (hot) this.begin(hot, clamp(0.5 + d.heat * 0.6), d.heatAt);
+      if (shaken) this.begin(shaken, clamp(d.quake * 1.3, 0.4, 1), this.chance() < 0.5 ? 1 : -1); else if (hot) this.begin(hot, clamp(0.8 + d.heat * 0.3), d.heatAt);
     }
     // A spear before his chest: he leans back and aside, away from it, once to each side. Aiming too, but then it is chest and hips and the gun stays where it was.
     if (!this.now && this.rested <= 0 && d.point !== undefined && d.point < POINT && Math.abs(d.pointAt ?? 0) < 1.5) { const at = d.pointAt ?? 0, kind = Math.abs(at) < 0.12 ? (this.chance() < 0.5 ? this.may('dodge left', 'dodge right') : this.may('dodge right', 'dodge left')) : at < 0 ? this.may('dodge left', 'dodge right') : this.may('dodge right', 'dodge left'); if (kind) this.begin(kind, d.free ? 1 : 0.7, kind === 'dodge left' ? -1 : 1); }
@@ -71,7 +73,7 @@ export class Peril {
     this.drop = this.tip = this.turn = this.roll = this.nod = this.away = this.arm = this.over = this.fling = this.back = this.up = 0;
     const m = this.now; if (m) {
       const [rise, , most, fall] = TIMES[m.kind]; m.t += dt;
-      if (!d.free && m.t < m.until && m.kind !== 'duck' && m.kind !== 'flinch' && !m.kind.startsWith('dodge')) m.until = m.t; else if ((m.kind === 'shield' || m.kind === 'turn away') && d.heat > 0.3 && m.t < rise + most) { m.until = Math.max(m.until, m.t + dt); if (Math.abs(d.heatAt) > 0.25) m.side += clamp((d.heatAt > 0 ? 1 : -1) - m.side, -dt * 6, dt * 6); }
+      if (!d.free && m.t < m.until && m.kind !== 'duck' && m.kind !== 'flinch' && !m.kind.startsWith('dodge')) m.until = m.t; else if ((m.kind === 'shield' || m.kind === 'turn away') && d.heat > SCORCHES * 0.8 && m.t < rise + most) { m.until = Math.max(m.until, m.t + dt); if (Math.abs(d.heatAt) > 0.25) m.side += clamp((d.heatAt > 0 ? 1 : -1) - m.side, -dt * 6, dt * 6); }
       m.k = clamp(m.k + (m.t < m.until ? dt / rise : -dt / fall)); const k = smooth(m.k) * m.much, s = m.side;
       if (m.t >= m.until && m.k <= 0) this.now = null;
       if (m.kind === 'duck') { this.drop = 0.17 * k; this.tip = 0.38 * k; this.nod = 0.3 * k; this.away = -0.2 * s * k; this.arm = k; this.over = 1; }

@@ -9,6 +9,8 @@ type Ground = (x: number, z: number, most: number) => number;
 const BEAT = 0.3, FRONT = 0.34, BOTH = 0.035;
 /** Metres of a tread the ball of the foot keeps from the edge behind it. */
 const EDGE = 0.09;
+/** Metres he rather reaches further than set his foot down right in front of the first tread: the next step would have to take three. */
+const SHY = 0.2;
 
 export class Climb {
   on = false; /** 0 where the left foot lands, 0.5 where the right one does. */ phase = 0;
@@ -29,7 +31,7 @@ export class Climb {
     const n = this.n, f = foot[n], other = foot[1 - n], out = n ? track : -track, bx = x - dz * out, bz = z + dx * out, stands = other.down, long = clamp(speed * BEAT, 0.28, 0.95), o = stands ? (other.x - x) * dx + (other.z - z) * dz : 0, want = stands ? o + long : speed * 0.12 + long * 0.5, most = speed > 2.7 ? 3 : 2;
     let was = stands ? other.floor : y, from = -9, up = 0, best = 9, at = want, high = was; const begins = stands ? o : -0.1;
     const take = (to: number, last: boolean) => {
-      const lo = from + EDGE, hi = to - TIP - 0.02, s = last ? Math.max(want, lo) : hi < lo ? mix(from, to, 0.55) : clamp(want, lo, hi), cost = Math.abs(s - want) + Math.max(0, up - most) * 5 + (up === 0 && !last ? (stands && other.floor > f.lf + 0.05 ? 0.6 : 0) : 0); if (cost < best) { best = cost; at = s; high = was; }
+      const lo = from + EDGE, hi = to - TIP - 0.02, s = last ? Math.max(want, lo) : hi < lo ? mix(from, to, 0.55) : clamp(want, lo, hi), cost = Math.abs(s - want) + Math.max(0, up - most) * 5 + (up === 0 && !last ? (stands && other.floor > f.lf + 0.05 ? 0.6 : SHY) : 0); if (cost < best) { best = cost; at = s; high = was; }
     };
     let s = begins; for (; s < want + 0.6 && up <= most; s += 0.04) { const h = ground(bx + dx * s, bz + dz * s, was + 0.395); if (Number.isNaN(h) || Math.abs(h - was) < 0.05) continue; let a = s - 0.04, b = s; for (let i = 0; i < 4; i++) { const m = (a + b) / 2; if (Math.abs(ground(bx + dx * m, bz + dz * m, was + 0.395) - was) < 0.05) a = m; else b = m; } take(b, false); from = b; if (h > was) up++; was = h; }
     if (up <= most) take(s, true); f.nx = bx + dx * at; f.nz = bz + dz * at; f.next = high; return long;

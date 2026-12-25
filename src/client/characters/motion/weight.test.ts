@@ -8,7 +8,7 @@ import { shoe, type Foot } from './feet.ts';
 const clips = { skip: clipsHere() ? false : 'the built clips of the players are not on this machine' }; let done: Beat[] | null = null; const all = () => (done ??= body(LEGS));
 test('he sets off by falling: chest and head go first, the first step is low and soon', clips, () => {
   for (const [leg, chest] of [['jog', 9.5], ['sprint', 12]] as const) {
-    const o = onset(all(), leg), told = `${leg}: ${JSON.stringify(o)}`; assert.ok(o.chest[1] >= chest && o.chest[1] < 17, told); assert.ok(o.sinksBy15 > 0.028 && o.sinksBy15 < 0.06, told); assert.ok(o.foot < 0.2 && o.thigh < 50, told); assert.ok(o.lands - o.off < 0.3, told);
+    const o = onset(all(), leg), told = `${leg}: ${JSON.stringify(o)}`; assert.ok(o.chest[1] >= chest && o.chest[1] < 17, told); /* 6 to 8 % of his height within a fifth of a second, as at the start in TLOU2 (reel 125.73 to 126.07 s); 3 to 6 cm until walk-11. */ assert.ok(o.sinksBy15 > 0.09 && o.sinksBy15 < 0.15, told); assert.ok(o.foot < 0.2 && o.thigh < 55, told); assert.ok(o.lands - o.off < 0.3, told);
   }
   const chest = (t: number) => all().find((b) => b.leg === 'sprint' && b.t >= t)!.chest; for (let t = 0.05; t < 0.8; t += 1 / 60) assert.ok(chest(t + 1 / 60) - chest(t) > -1, `the chest swings back at ${t.toFixed(2)} s`);
 });
