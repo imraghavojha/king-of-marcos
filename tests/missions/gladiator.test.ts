@@ -3,12 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import mission from '../../content/missions/04-new-year/index.ts';
 import { bowl, local, outside, seats } from '../../content/missions/04-new-year/places.ts';
-import { COVERS } from '../../content/missions/04-new-year/evening.ts';
+import { COVERS, givenBack } from '../../content/missions/04-new-year/evening.ts';
 import { WON, won } from '../../content/missions/04-new-year/crowd.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Game } from '../../src/sim/index.ts';
-import { wound } from '../../src/sim/combat.ts';
+import { hurt, wound } from '../../src/sim/combat.ts';
 import { Button, type Vec3 } from '../../src/shared/types.ts';
 
 // Rules of the evening, on the installed city because most of them are about places. gladiator-runs.ts plays all of it.
@@ -285,4 +285,24 @@ test('whoever stands in line has something to do, stays where he stands, and is 
   c.hush = g.s.time + 900;
   run(8);
   assert.equal(mine.filter((i) => v.gesture?.[i]).length, 0, 'somebody goes on while everybody holds his breath');
+});
+
+test('it is a show: one or two get part of every wound back, three and four have each other and get nothing', { skip: !installed }, () => {
+  // One and two players: these numbers and no others, or their games change.
+  for (const crew of [1, 2]) assert.deepEqual([0, 1, 2, 3, 4, 5].map((round) => givenBack(round, crew)), [0, 0.6, 0.55, 0.5, 0.4, 0]);
+  for (const crew of [3, 4]) assert.deepEqual([0, 1, 2, 3, 4, 5].map((round) => givenBack(round, crew)), [0, 0, 0, 0, 0, 0]);
+  const left = (crew: number) => {
+    const { g, run } = game(crew);
+    run(60, bowl(20, 27), () => g.s.counters.round === 1);
+    assert.equal(g.s.counters.round, 1);
+    const p = g.s.players[0], had = p.health;
+    // Between two ticks, as a blow comes from the mission itself: it is read in the same tick in which it is told.
+    const act = g.mission.acts![g.s.step].beats![0], when = act.when!;
+    const once = { done: false };
+    act.when = (c) => { if (!once.done) { once.done = true; hurt(g, p, 20, [p.position[0], p.position[1], p.position[2] - 1]); } return when(c); };
+    try { run(1 / 30); } finally { act.when = when; }
+    assert.ok(once.done);
+    return had - p.health;
+  };
+  assert.deepEqual([left(1), left(2), left(3), left(4)], [8, 8, 20, 20]);
 });
