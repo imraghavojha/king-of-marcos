@@ -462,6 +462,25 @@ test('in the motel act the marker leads on from everywhere under the broken brid
     assert.ok(back <= 1, `${at}: sent back ${back} times`);
   }
 });
+test('in the motel act the marker that has changed at the foot of the ramp stays changed, whoever steps up it again or walks along its edge', () => {
+  // Down the ramp a step and up it a step, where it changes; and over its edge and back, beside the place where one gets off.
+  const places: [string, Vec3, Vec3][] = [
+    ...[69, 70.5, 71.5].map((d): [string, Vec3, Vec3] => [`ramp ${d}`, rampAt(d), rampAt(d + 1.6)]),
+    ...[60, 66, 70].flatMap((d) => [-1, 1].map((side): [string, Vec3, Vec3] => [`edge ${d}, ${side}`, rampAt(d, side * 4.6), rampAt(d, side * 5.6)])),
+    ...[2677, 2679, 2681].map((x): [string, Vec3, Vec3] => [`beside ${x}`, [x, -31.2, -432.6], [x, -31.2, -433.4]]),
+  ];
+  for (const [name, here, there] of places) {
+    const g = start(1, 'motel'), p = g.s.players[0], seen: number[] = [];
+    for (let i = 0; i < 16; i++) {
+      const at = i % 2 ? there : here;
+      p.position = [at[0], at[1] + 0.05, at[2]]; p.velocity = [0, 0, 0];
+      hold(g, 0.2);
+      const now = Math.round(g.s.objective!.target![0]);
+      if (now !== seen.at(-1)) seen.push(now);
+    }
+    assert.ok(seen.length <= 2 && seen.every((x, k) => !k || x > seen[k - 1]), `${name}: ${seen.join(' ')}`);
+  }
+});
 test('nobody counts as gone between the gate and the ramp, or on the stair, and no act begins there too early', () => {
   for (const at of [[2600, -32, -411], [2640, -32, -412], [2637, -32, -423], [2632, -26, -422], [2670, -32, -405]] as Vec3[]) {
     const g = start(1, 'out'), p = g.s.players[0];
