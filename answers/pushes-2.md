@@ -10,12 +10,15 @@ Mission 13: `all` and `grace` gave the same downs on all 12 seeds; 9 of the 12 g
 | grace | 13 | 12 | 8.7 | 5 | 4/12 | 1: 24 | 24 2 14 10 2 4 0 15 3 18 6 1 |
 | all | 13 | 12 | 8.7 | 5 | 4/12 | 1: 24 | 24 2 14 10 2 4 0 15 3 18 6 1 |
 | touch | 13 | 1 | 24.0 | 24 | 0/1 | 1: 24 | 24 - - - - - - - - - - - |
-| heave | 13 | 3 | 14.3 | 14 | 1/3 | 1: 24 | 24 2 14 - - - - - - - - - |
+| heave | 13 | 12 | 8.7 | 5 | 4/12 | 1: 24 | 24 2 14 10 2 4 0 15 3 18 6 1 |
 | before | 16 | 8 | 4.8 | 3.5 | 5/8 | 7: 14 | 8 2 4 0 3 2 14 4 - - - - |
 | all | 16 | 12 | 6.8 | 5.5 | 4/12 | 5: 15 | 5 6 3 1 15 3 1 5 9 10 12 9 |
+| touch | 16 | 1 | 5.0 | 5 | 0/1 | 1: 5 | 5 - - - - - - - - - - - |
+| heave | 16 | 3 | 4.8 | 5 | 1/3 | 2: 6 | 5 6 3 - - - - - - - - - |
 
 - bar, grace, mission 13: 8.7 against at most 9.8; finished 4 against 6: NOT met
 - bar, all, mission 13: 8.7 against at most 9.8; finished 4 against 6: NOT met
+- bar, heave, mission 13: 8.7 against at most 9.8; finished 4 against 6: NOT met
 
 crash/cut: none
 
