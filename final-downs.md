@@ -1,8 +1,8 @@
-final, 2 of 6, what looks bad: 04 with four 0.3 too easy; 05 alone 0.2 too easy; 05 with four 0.0 too easy
+final, 3 of 6, what looks bad: 04 with four 0.3 too easy; 05 alone 0.2 too easy; 05 with four 0.0 too easy; 07 with four 1.2 too easy
 
 # Downs on cloud/next, fff68294: missions 04, 05, 07, 10, 15, 08
 
-A clean checkout, tools/cloud/setup.sh --no-check, tools/lab/zz-acts.ts from cloud/unrest-2 laid on it, new walk, regular. Alone seeds 1 to 4, four players seeds 1 and 2, twenty minutes at most. 12 of 36 games played. Nothing repaired.
+A clean checkout, tools/cloud/setup.sh --no-check, tools/lab/zz-acts.ts from cloud/unrest-2 laid on it, new walk, regular. Alone seeds 1 to 4, four players seeds 1 and 2, twenty minutes at most. 18 of 36 games played. Nothing repaired.
 Goals: alone 1 to 2.5, with four 2 to 4.5 downs in ten minutes **for each player**.
 
 | mission | players | downs in ten minutes for each player (downs of all players, game by game) | length, game by game | finished | the act that costs most |
@@ -11,8 +11,8 @@ Goals: alone 1 to 2.5, with four 2 to 4.5 downs in ten minutes **for each player
 | 04 | 4 | **0.3** too easy (1, 2 downs) | 12:09, 12:53 | 2 of 2 | `The bowl`: 1 of 3 downs in 6:45 a game |
 | 05 | 1 | **0.2** too easy (0, 0, 1, 0 downs) | 10:12, 10:58, 11:39, 11:08 | 4 of 4 | `lake`: 1 of 1 downs in 1:00 a game |
 | 05 | 4 | **0.0** too easy (0, 0 downs) | 9:12, 8:18 | 2 of 2 | `lake`: no downs, 4 health a player and game |
-| 07 | 1 | not played | | | |
-| 07 | 4 | not played | | | |
+| 07 | 1 | **1.8** in the goal (2, 2, 3, 3 downs) | 13:44, 13:24, 17:52, 11:30 | 4 of 4, helped on 1× | `drum`: 4 of 10 downs in 0:52 a game |
+| 07 | 4 | **1.2** too easy (0, 13 downs) | 10:32, 16:34 | 2 of 2, helped on 3× | `drift`: 7 of 13 downs in 2:46 a game |
 | 10 | 1 | not played | | | |
 | 10 | 4 | not played | | | |
 | 15 | 1 | not played | | | |
@@ -30,6 +30,8 @@ The new camera is played with. The new way he moves is not in these numbers: it 
 |---|---|---|---|
 | 05 | 1 | 0.0 (0) on 53d2176c | 0.2 (1) |
 | 05 | 4 | 0.1 (1) on 53d2176c | 0.0 (0) |
+| 07 | 1 | 1.3 (8) on 8b7418c6 | 1.8 (10) |
+| 07 | 4 | 0.3 (3) on 8b7418c6 | 1.2 (13) |
 
 ## Act by act: downs of all players in all games / length of the act in a game / health lost for each player and game
 
@@ -37,3 +39,5 @@ The new camera is played with. The new way he moves is not in these numbers: it 
 - 04, with four: Below 0 / 0:47 / 0, The bowl 1 / 6:45 / 353, The tower 0 / 1:03 / 4, Out 1 / 0:27 / 25, The road 1 / 3:26 / 20
 - 05, alone: shore 0 / 0:11 / 0, coats 0 / 1:41 / 0, hall 0 / 0:50 / 0, lake 1 / 1:00 / 50, sky 0 / 0:28 / 17, house 0 / 2:27 / 0, reeds 0 / 1:11 / 0, far 0 / 0:22 / 0, ride 0 / 1:46 / 0, call 0 / 0:50 / 0, lamp 0 / 0:08 / 0
 - 05, with four: shore 0 / 0:12 / 0, coats 0 / 1:35 / 0, hall 0 / 0:53 / 0, lake 0 / 0:51 / 4, sky 0 / 0:30 / 4, house 0 / 1:12 / 0, reeds 0 / 1:08 / 0, far 0 / 0:21 / 0, ride 0 / 1:43 / 0, call 0 / 0:15 / 0, lamp 0 / 0:01 / 0
+- 07, alone: rain 0 / 0:19 / 8, bed 1 / 1:42 / 64, dam 4 / 2:05 / 76, drum 4 / 0:52 / 76, water 0 / 1:21 / 17, tide 0 / 1:33 / 30, lake 1 / 1:32 / 57, horse 0 / 1:20 / 0, drift 0 / 3:01 / 0, after 0 / 0:19 / 0
+- 07, with four: rain 0 / 0:22 / 0, bed 0 / 1:52 / 13, dam 0 / 0:46 / 8, drum 2 / 1:06 / 45, water 0 / 1:07 / 11, tide 1 / 1:34 / 24, lake 3 / 1:16 / 33, horse 0 / 2:20 / 0, drift 7 / 2:46 / 68, after 0 / 0:19 / 0
