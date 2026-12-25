@@ -1,9 +1,13 @@
-new red 0, parts 1 of 4
+new red 1, parts 2 of 4 (the 1 is left over from the last round, nothing new since 5c3f14b6)
 Commit 79c70778 of cloud/next against base 93d394b2 (same base as in next-tests.txt), files of cloud-inputs-1224-1715. 250 test files,
 every file run whole, four side by side, net/server alone.
 
 NEW RED
-    none so far
+1   tests/characters/thrown.test.ts                                                         TEST, known from the last round (its 7)
+    "the dead lie still, also when others step over them"
+    says: falls forward 0: he lies
+    why: unchanged, neither the test nor the bodies have been touched since. It wants more than 60 pictures, he is frozen on purpose
+    after 55, and "is struck again" behind it cannot reach 60 at all. The base does not have this test.
 
 CURED SINCE 5c3f14b6
     tests/missions/water.test.ts        all four of the repair crew (1 to 4 of the last round)
@@ -13,6 +17,7 @@ RED ON BOTH, OLD
     tests/missions/water.test.ts        the ramp goes, and nobody who hangs from it goes under the river with it
     tests/missions/still-water.test.ts  whoever goes in beside the walk: the arrow leads to steps ...: 44/2.4: at 42.7
     tests/missions/c-game.test.ts       every flag of the campaign ...: 04-new-year never signals stadium/encore
+    tests/characters/players-hands.test.ts  nobody has claws ...: runs, no weapon: the hand closes in 800 ms
 
 C-GAME, LOOKED AT WITH CARE: the signal is missing, but nothing is lost in play
     True: no file of 04-new-year sends stadium/encore, and gladiator.test.ts even asserts at two places that it does not come. So a
@@ -28,6 +33,6 @@ C-GAME, LOOKED AT WITH CARE: the signal is missing, but nothing is lost in play
 
 PARTS                                                          files  red tests (new)
 1 the missions named in the order                                 13  3 (0)
-2 tests/stage, tests/characters, tests/lab                        43  running
-3 the rest of tests/missions                                      52
+2 tests/stage, tests/characters, tests/lab                        43  2 (1)
+3 the rest of tests/missions                                      52  running
 4 everything else                                                142
