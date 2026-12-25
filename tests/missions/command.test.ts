@@ -20,7 +20,7 @@ import definition from '../../content/missions/08-command-performance/index.ts';
 import { common } from '../../src/client/stage/common.ts';
 import { performance } from '../../src/client/stage/missions/08.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
-import { DRAWN, angles, boards } from '../../src/client/stage/missions/08-boards.ts';
+import { DRAWN, angles, boards, painted } from '../../src/client/stage/missions/08-boards.ts';
 import { Make } from '../../src/client/stage/things/make.ts';
 import { Course } from '../../src/shared/course.ts';
 import { GATE, course } from '../../content/missions/08-command-performance/sets.ts';
@@ -717,6 +717,9 @@ test('the painted boards: each stands where its boxes are, none is solid without
       assert.ok(Math.abs(low[k] - a) < 0.17 && Math.abs(high[k] - z) < (id === 'king' && k ? 0.62 : 0.17), `${id}: ${[low[k], a, high[k], z]}`);
     }
   }
+  const early = new Set<string>();
+  for (let t = 0; t < 10; t++) painted({ t, s: {}, is: (...a: string[]) => a.includes('play'), put: (_: string, model: string, _at: Vec3, how: { size?: number }) => { assert.equal(how.size, 0); early.add(model); } } as never);
+  assert.equal(early.size, Object.keys(boards).length);
   // Nothing of it reaches into the window, and it is as wide as the hole in the boxes.
   const { m: gate } = seen.get('setGate')!, p = gate.out.position, x = GATE.wide - 0.06, mid = (GATE.low + GATE.high) / 2;
   const covers = (u: number, h: number) => { const { index: q } = gate.out; for (let i = 0; i < q.length; i += 3) { const t = [0, 1, 2].map((k) => [p[q[i + k] * 3], p[q[i + k] * 3 + 1]]), s = t.map((a, k) => { const b = t[(k + 1) % 3]; return (b[0] - a[0]) * (h - a[1]) - (b[1] - a[1]) * (u - a[0]); }); if (s.every((v) => v > 0) || s.every((v) => v < 0)) return true; } return false; };

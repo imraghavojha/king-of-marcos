@@ -1,6 +1,6 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { Course, type Pose } from '../../../shared/course.ts';
-import { STAGE } from '../../../../content/missions/08-command-performance/machines.ts';
+import { STAGE, stagePoint } from '../../../../content/missions/08-command-performance/machines.ts';
 import { FLAP, GATE, course } from '../../../../content/missions/08-command-performance/sets.ts';
 import { blend, look, mix, sides, thing, w, type Look, type Make, type P2 } from '../things/make.ts';
 import type { Frame } from '../score.ts';
@@ -208,6 +208,8 @@ const sets = new Course(course), all = Object.entries(DRAWN).map(([id, model]) =
 /** Up there they are behind the ceiling. */
 const SEEN = STAGE + 9;
 export function painted(f: Frame): void {
+  // Each takes a few hundredths of a second to make, and they come in by surprise. So one after another is made on the way to the stage, at no size at all.
+  if (f.is('queue', 'wardrobe', 'call', 'play')) { const names = Object.keys(boards) as (keyof typeof boards)[]; f.put('set/early', names[Math.floor(f.t) % names.length], stagePoint(0, 0), { size: 0, far: 200 }); }
   if (!f.s.course) return;
   sets.state = f.s.course;
   for (const { id, model, i } of all) {
