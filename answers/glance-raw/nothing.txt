@@ -1,0 +1,40 @@
+before/03.json: 3 games, soldiers doing nothing 55 of 211 = 26 %; falling 25/27, death 30/180, explosion 0/4 | holding on purpose {'asked': 289, 'nothing': 211}
+    15 supper engineer operate, posed work (act asked 45 )
+    15 supper manAtArms brace, posed guard (act asked 45 )
+    6 supper crossbowman brace, posed guard (act asked 45 )
+    6 supper spearman brace, posed guard (act asked 45 )
+    3 lane spearman brace, posed guard (act asked 106 )
+    2 lane levy brace, posed guard (act asked 106 )
+    boss: {'house turn': 3}
+after/03.json: 3 games, soldiers doing nothing 6 of 210 = 3 %; falling 0/27, death 6/182, explosion 0/1 | holding on purpose {'asked': 319, 'nothing': 194}
+    2 home cavalry brace, posed guard (act asked 5 )
+    1 house spearman walk, posed patrol (act asked 37 )
+    1 lane manAtArms brace (act asked 109 )
+    1 lane spearman brace, posed guard (act asked 109 )
+    1 lane manAtArms brace, posed guard (act asked 109 )
+    boss: {'house crouch': 3}
+before/08.json: 3 games, soldiers doing nothing 31 of 181 = 17 %; death 20/150, falling 11/31 | holding on purpose {'asked': 1234, 'nothing': 1071}
+    12 swords boss idle (act asked 58 )
+    3 queue boss idle, posed talk (act asked 28 )
+    2 storm sergeant brace, posed guard (act asked 15 )
+    2 storm manAtArms brace, posed guard (act asked 15 )
+    2 battle sergeant brace, posed guard (act asked 37 )
+    2 battle manAtArms brace, posed guard (act asked 37 )
+    boss: {'queue nothing': 3, 'storm word': 3, 'battle word': 4, 'battle nothing': 1, 'swords nothing': 12, 'death nothing': 1, 'death word': 4, 'herald nothing': 4, 'herald turn': 4, 'herald step': 6, 'herald crouch': 2, 'fall crouch': 10, 'battle crouch': 1, 'herald word': 1}
+after/08.json: 3 games, soldiers doing nothing 1 of 177 = 1 %; death 1/146, falling 0/31 | holding on purpose {'asked': 1220, 'nothing': 875}
+    1 swords crossbowman idle (act asked 58 )
+    boss: {'queue crouch': 3, 'storm crouch': 3, 'battle crouch': 6, 'swords crouch': 12, 'death crouch': 4, 'herald crouch': 9, 'herald turn': 2, 'herald step': 4, 'fall crouch': 9, 'herald nothing': 1, 'death turn': 1, 'herald word': 1}
+before/13.json: 3 games, soldiers doing nothing 12 of 140 = 9 %; death 12/120, falling 0/17, explosion 0/3 | holding on purpose {'asked': 24, 'nothing': 13}
+    2 tower crossbowman brace, posed guard (act asked 38 )
+    2 tower pavise brace, posed guard (act asked 38 )
+    2 queue manAtArms walk (act asked 63 )
+    2 out sergeant run (act asked 38 )
+    1 tower engineer brace (act asked 38 )
+    1 tower spearman brace (act asked 38 )
+after/13.json: 3 games, soldiers doing nothing 8 of 140 = 6 %; death 8/120, falling 0/17, explosion 0/3 | holding on purpose {'asked': 24, 'nothing': 2}
+    2 tower crossbowman brace, posed guard (act asked 38 )
+    2 out sergeant run (act asked 38 )
+    1 tower pavise brace, posed guard (act asked 38 )
+    1 queue manAtArms walk (act asked 63 )
+    1 tower spearman brace (act asked 38 )
+    1 out levy run (act asked 38 )

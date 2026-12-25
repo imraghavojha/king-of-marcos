@@ -1,0 +1,46 @@
+
+08-command-performance, 3 games
+hidden for 0.7% of 25 min on foot, longest 1.3 s behind stair (slab); by stair 2 s, boss 2 s, owner 2 s, floor 1 s, partition 1 s
+  1. boss, 1.7 s in 3 of 3 games, longest 0.3 s (1:20, seed 1), act storm: player at 142.8 -33.7 260.5, thing at 143.5 -32.4 260.6
+  2. owner (person:cast0), 1.4 s in 2 of 3 games, longest 0.5 s (2:43, seed 1), act battle: player at 149.6 -35.2 257.3, thing at 149.8 -33.6 257.8
+  3. stair (slab), 1.3 s in 1 of 3 games, longest 1.3 s (5:48, seed 2), act herald: player at 154.1 -35.3 260.3, thing at 154.5 -34.1 259.7
+more than half of the picture filled by something near for 13.5 s of 25 min (0.5 s by somebody)
+  1. floor (woodFloor), 3.7 s in 1 of 3 games, longest 3.7 s, up to 100% (5:43, seed 1), act herald: player at 142.4 -35.3 263.6, thing at 142.4 -34.4 263.5
+  2. partition (drywall), 1.9 s in 3 of 3 games, longest 0.5 s, up to 77% (2:37, seed 2), act wood: player at 138.6 -34.4 261.5, thing at 137.0 -32.9 262.9
+  3. floor (woodFloor), 1.9 s in 1 of 3 games, longest 1.9 s, up to 100% (6:54, seed 1), act herald: player at 149.3 -35.3 262.6, thing at 149.1 -34.4 262.5
+within 25 m of an explosion or a killing: 137 times somebody, of whom 0% run, 59% duck, 20% only face it, 21% do nothing for 2 s. Head and eyes only, on purpose: 2 more
+  8 of 24 do nothing at the killing at 142 -34 267 (0:01, seed 1), act queue: elder (regular), pose sit, 10 m away
+  8 of 15 do nothing at the killing at 153 -36 323 (8:17, seed 1), act bridge: owner (person:cast0), pose sit, 19 m away
+  5 of 27 do nothing at the killing at 139 -34 261 (3:53, seed 1), act swords: elder (regular), pose sit, 13 m away
+within 12 m of a death, an explosion or something falling, in sight of it, and no turn, step, word or crouch in 2 s: 3% of 308 (soldiers 1% of 177, people 7% of 131; 2 of them faced it already). Holding on purpose: 875 of 1220. Head and eyes only, on purpose: 2 more
+  7 of 38 at the death at 142 -34 267 (0:01, seed 1), act queue: elder (prompter), elder (regular); nearest 7 m, wait
+  1 of 6 at the death at 144 -34 259 (4:21, seed 1), act swords: crossbowman; nearest 12 m, idle
+  1 of 2 at the death at 143 -34 257 (6:59, seed 2), act herald: elder (prompter); nearest 7 m, wait
+act        minutes   close  between  about   (seconds)
+queue          0.7     0.0      0.0      0
+wardrobe       0.9     0.4      0.8      0
+          close: cook (others/holds) for 0.4 s, up to 100% of the picture, worst at 0:29 of the game (seed 1), player at 138 -35 255
+          between: cook (others/holds) for 0.4 s, up to 100% of the picture, worst at 0:29 of the game (seed 1), player at 138 -35 255
+call           0.4     0.0      0.3      0
+          between: manAtArms for 0.2 s, up to 7% of the picture, worst at 0:40 of the game (seed 1), player at 142 -35 250
+play           0.6     0.4      0.5      0
+          close: levy for 0.2 s, up to 100% of the picture, worst at 0:43 of the game (seed 3), player at 139 -35 251
+          between: roommate (person:cast1) for 0.2 s, up to 5% of the picture, worst at 0:48 of the game (seed 3), player at 149 -34 257
+storm          2.8     0.0      0.3      0
+          between: boss for 0.3 s, up to 5% of the picture, worst at 1:20 of the game (seed 1), player at 143 -34 261
+wood           2.9     0.0      1.0      0
+          between: boss for 0.2 s, up to 6% of the picture, worst at 2:12 of the game (seed 2), player at 144 -34 260
+battle         2.6     0.0      0.9      0
+          between: owner (person:cast0) for 0.4 s, up to 5% of the picture, worst at 2:43 of the game (seed 1), player at 150 -35 257
+swords         3.5     0.0      0.4      0
+          between: levy for 0.4 s, up to 23% of the picture, worst at 4:18 of the game (seed 2), player at 139 -35 252
+death          2.7     0.7      0.2      0
+          close: boss for 0.7 s, up to 28% of the picture, worst at 5:11 of the game (seed 2), player at 142 -34 259
+          between: boss for 0.2 s, up to 2% of the picture, worst at 5:14 of the game (seed 2), player at 146 -34 258
+herald         4.4     0.3      0.4      0
+          close: owner (person:cast0) for 0.2 s, up to 47% of the picture, worst at 6:32 of the game (seed 1), player at 151 -35 258
+          between: owner (person:cast0) for 0.2 s, up to 47% of the picture, worst at 6:32 of the game (seed 1), player at 151 -35 258
+fall           2.7     0.0      0.1      0
+          between: owner (person:cast0) for 0.1 s, up to 3% of the picture, worst at 7:50 of the game (seed 1), player at 139 -34 261
+bridge         1.7     0.0      0.0      0
+page           0.7     0.0      0.0      0

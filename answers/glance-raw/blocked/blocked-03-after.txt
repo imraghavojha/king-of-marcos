@@ -1,0 +1,41 @@
+
+03-dine-in, 3 games
+hidden for 3.3% of 31 min on foot, longest 10.2 s behind vehicle sedan; by vehicle sedan 46 s, levy 4 s, a horse 4 s, engineer 3 s, cook 1 s
+  1. vehicle sedan, 30.6 s in 3 of 3 games, longest 10.2 s (9:41, seed 1), act wash: player at 2355.2 -28.5 -379.4, thing at 2355.5 -27.3 -380.3
+  2. vehicle sedan, 11.8 s in 3 of 3 games, longest 4.5 s (8:53, seed 2), act wash: player at 2350.6 -28.3 -367.9, thing at 2350.5 -27.0 -366.9
+  3. a horse, 3.8 s in 3 of 3 games, longest 1.5 s (10:39, seed 3), act home: player at 2348.8 -28.5 -360.0, thing at 2347.8 -26.8 -359.1
+more than half of the picture filled by something near for 34.1 s of 33 min (0.3 s by somebody)
+  1. vehicle sedan, 29.1 s in 3 of 3 games, longest 9.7 s, up to 100% (9:41, seed 1), act wash: player at 2354.8 -28.4 -378.7, thing at 2354.8 -27.4 -379.8
+  2. a horse, 2.2 s in 2 of 3 games, longest 1.2 s, up to 100% (10:40, seed 3), act home: player at 2348.8 -28.5 -360.0, thing at 2347.9 -26.9 -359.6
+  3. wall (studStucco), 0.7 s in 2 of 3 games, longest 0.5 s, up to 71% (5:29, seed 1), act house: player at 2671.0 -32.3 -329.6, thing at 2673.1 -30.6 -328.4
+within 25 m of an explosion or a killing: 107 times somebody, of whom 7% run, 41% duck, 12% only face it, 39% do nothing for 2 s
+  14 of 37 do nothing at the killing at 2686 -34 -364 (6:46, seed 1), act lane: student (person:dentist), pose wait, 23 m away
+  10 of 16 do nothing at the killing at 2682 -32 -391 (6:54, seed 1), act lane: elder (wife), pose sit, 24 m away
+  5 of 5 do nothing at the killing at 2695 -34 -349 (7:14, seed 1), act lane: cook (person:cook), pose wait, 23 m away
+within 12 m of a death, an explosion or something falling, in sight of it, and no turn, step, word or crouch in 2 s: 3% of 259 (soldiers 3% of 210, people 4% of 49; 2 of them faced it already). Holding on purpose: 194 of 319
+  2 of 8 at the death at 2709 -32 -392 (7:26, seed 2), act ride: cook (cookPoints); nearest 2 m, point
+  2 of 4 at the death at 2349 -28 -335 (10:11, seed 2), act home: cavalry; nearest 11 m, brace, posed guard
+  1 of 2 at the death at 2658 -32 -339 (5:27, seed 1), act house: spearman; nearest 8 m, walk, posed patrol
+act       minutes   close  between  about   (seconds)
+among         4.9     0.1      3.3      0
+         close: levy for 0.1 s, up to 33% of the picture, worst at 0:25 of the game (seed 2), player at 2688 -34 -365
+         between: levy for 0.4 s, up to 5% of the picture, worst at 0:44 of the game (seed 3), player at 2656 -32 -346
+kitchen       4.8     0.4      0.3      0
+         close: spearman for 0.3 s, up to 29% of the picture, worst at 2:09 of the game (seed 1), player at 2663 -32 -333
+         between: levy for 0.1 s, up to 33% of the picture, worst at 2:51 of the game (seed 2), player at 2661 -32 -325
+supper        5.2     0.0      0.6      0
+         between: manAtArms for 0.2 s, up to 7% of the picture, worst at 3:26 of the game (seed 3), player at 2657 -32 -334
+house         2.3     0.3      1.2      0
+         close: cook (person:cook) for 0.3 s, up to 56% of the picture, worst at 5:48 of the game (seed 1), player at 2670 -32 -328
+         between: cook (person:cook) for 0.3 s, up to 19% of the picture, worst at 5:13 of the game (seed 3), player at 2672 -32 -328
+keys          1.8     0.0      3.2      0
+         between: engineer for 1.9 s, up to 6% of the picture, worst at 5:37 of the game (seed 3), player at 2660 -32 -330
+lane          4.7     0.1      0.3      0
+         close: spearman for 0.1 s, up to 28% of the picture, worst at 6:40 of the game (seed 2), player at 2687 -33 -369
+         between: levy for 0.2 s, up to 6% of the picture, worst at 7:49 of the game (seed 1), player at 2669 -33 -347
+ride          3.8     0.3      0.0      0
+         close: cavalry for 0.1 s, up to 66% of the picture, worst at 8:27 of the game (seed 2), player at 2418 -30 -406
+wash          1.4     0.0      0.6      0
+         between: levy for 0.2 s, up to 10% of the picture, worst at 9:24 of the game (seed 3), player at 2350 -28 -366
+hide          2.5     0.0      0.0      0
+home          2.4     0.0      0.0      0
