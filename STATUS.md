@@ -1,5 +1,12 @@
-state: working
-step: 13 `tower`, four, seed 8 on cloud/next 6130ad3ea: replay the counted game and see where the four are from 8:20 to 9:47
+state: handoff
+step: 13 `tower`, four, seed 8: done. A trap for a person, repaired in one commit, d19f296f. Four, seed 2 went worse in the one game I have of it: read "Not proven"
+
+## Answer: 13 `tower`, four players, seed 8, 8:20 to 9:47
+**A trap for a person too: the front of the garage's roof is gone, and with it the only place where the big moment begins.** Replayed on 6130ad3ea.
+- **Why it is gone:** the crew shot the garage down themselves. A column holds 707, a round of theirs takes up to 108. Rounds that went past the men on the lowest storey broke four columns: 2:26, 2:27, 2:43 (behind the wall; all three decks above fell at 2:44) and 5:00 (the piece beside it, down at 5:01, as `tower` began). All four by the crew's guns, none by a blast or by men.
+- **The place:** `street` begins when somebody stands at the wall, within 2.8 m of it (`wallside`). There is no floor there any more, nor for five metres and more behind it, from 24 m left of the bridge to 21 m right of it (map of the roof at 8:00). The mark hangs in the air at (-601, 24.9, -40.7).
+- **The four:** nobody down, nobody under a flight, no man within 25 m. They come up the stair (7:36 to 8:00), run to the broken edge at about (-602, 24.9, -30), 10.5 to 11 m from the mark, and stay there from 8:05 on. One after the other falls or jumps down (8:11, 8:19, 8:40), walks round, climbs up again and stands at the same edge. At 9:47 the clock of 120 s runs out.
+- **Repair:** columns, decks and stairs of the garage hold (`holds` in `bridge.ts`): 131, 398 and 16 pieces of that one building. Walls, windows, parapets and every other house break as before, and what the mission itself tears down still falls.
 
 ## Answer: 13 `tower`, two players, seed 5, 7:02 and 8:02 (thirteen-two.md)
 **The stair is whole after the restore, and the picture shows the same as the simulation. A person would get up there. Nothing changed for it.**
@@ -14,7 +21,8 @@ Replayed on 51d5f44c2 with tester-q's own script; every second up to 8:10 is the
 **Left open, on purpose:** for somebody on the ground the mark can still be the landing over his head while a friend is one storey up. He stands two metres from the lowest step, so it is a nuisance. Leading the lowest one instead would turn round those further up, which once cost nine minutes. If the testers find another case, that is the place: `upstairs` in `crowd.ts`.
 
 ## Take over
-Three commits, each goes in by itself in this order. On cloud/next 33ee3015, nothing in `src/` is touched. Files: `content/missions/13-bus-loop/{crowd,index}.ts`, `NOTES.md`, `tests/missions/west.test.ts`.
+**New: d19f296f "13: the garage under the big moment cannot be shot down".** One commit on cloud/next a3c796cf, goes in by itself. Files: `content/missions/13-bus-loop/{bridge.ts,NOTES.md}`, `tests/missions/west.test.ts`. Nothing in `src/`.
+Already in cloud/next (6130ad3ea): three commits, each goes in by itself in this order. On cloud/next 33ee3015, nothing in `src/` is touched. Files: `content/missions/13-bus-loop/{crowd,index}.ts`, `NOTES.md`, `tests/missions/west.test.ts`.
 1. 520d9658 **13 `tower`: a crew that is on its way up the garage has its stair to itself after 25 s.** `crowd.ts` (`climb`), `index.ts`, NOTES, a test.
    **A trap for a person too.** Four, seed 4: they come to the stair at 4:44, one falls at its foot at 4:54. Nothing takes the men off that stair until somebody is on the roof, so the men of every street of the acts before come up behind them: 25 to 30 on and around the flights from 5:24 on. Whoever is helped up falls again, by 6:10 two of the four have four rounds left, and it never ends. The clock "nobody got nearer" runs out at 7:51.
    Now the men on the stair run after 25 s (a climb without trouble takes 25 to 30 s), as they do in `out` since 06ad220c. It ends when the bridge has come down.
@@ -24,6 +32,17 @@ Three commits, each goes in by itself in this order. On cloud/next 33ee3015, not
 4. 83cde9eb Comments and NOTES of step 1 only, two figures put right. Take it with 1.
 
 ## Tested
+**d19f296f.** The new test fails without the repair and passes with it. On a3c796cf with it: west 29, home, life and turn 60 pass, types clean. Not run: the acts suite, the net tests. Games, one each, on 6130ad3ea with and without the repair:
+| players, seed | without | with |
+|---|---|---|
+| four, 8 | 12:19, helped 9:47 and 10:47; `tower` 5:46 | 8:52, 2 downs, nobody helped |
+| four, 4 | 8:16, 2 downs (19423a06) | 8:30, 3 downs, nobody helped |
+| two, 5 | 10:09, 4 downs, 1 restart (19423a06) | 11:06, 1 down, nobody helped, but 20 s quiet in `out` at 8:49 |
+| **four, 2** | **8:28, 3 downs, nobody helped** | **12:50, 13 downs, helped in `tower` 9:04** |
+**I played more than ordered.** `--seeds 8` means seeds 1 to 8, not seed 8, so I ran four 1 to 4 and two 1 to 5 before I saw it, and stopped four 1 to 8. The others: four 1 and 3, two 1 to 4 finish between 7:50 and 9:41, nobody helped, longest quiet 13 s.
+**Not proven: that four, seed 2 is chance.** Both games are the same until 2:42; then one deck slab falls without the repair and not with it, and the fight goes another way. With it the four have no ammunition from about 5:00 on and fight in the street in front of the garage, with 13 downs; at 9:04 they are on the stair, five men near. That is not this trap, but a crew without ammunition in `tower` is a thing of its own. I left it: not in the order. One game cannot say whether the repair makes it more frequent; the count can.
+
+Before that, the three commits already in:
 One game each with zz-still.ts, "helped" = put at the goal:
 | players, seed | before (33ee3015) | now (19423a06) |
 |---|---|---|
@@ -36,13 +55,13 @@ Tests of 13: west 28, home, life and turn 60, all pass. The two new tests fail o
 **Not proven:** single games. A changed game goes another way from there on, so seed for seed they show that the trap is gone, not how often there is another. Alone I played only seeds 3 and 6.
 
 ## For the testers
-All on 19423a06, mission 13, whole games, `npm run -s lab -- acts 13`.
-1. Four players, seeds 1 to 8 (`--crews 4 --seeds 1,2,3,4,5,6,7,8`). Bar: all finish, nobody put at the goal in any act. Report: downs in `tower`, its length.
-2. Two players, seeds 1 to 6 (`--crews 2 --seeds 1,2,3,4,5,6`). Same bar. Report: restarts, and where both were down.
-3. Alone, seeds 1 to 8. Bar: longest quiet in `out` 15 s, all finish, nobody put at the goal.
+On d19f296f, mission 13, whole games, `npm run -s lab -- acts 13` (`--seeds 8` plays 1 to 8). Bar: all finish, nobody put at the goal, longest quiet 15 s.
+1. Four players, seeds 1 to 8. Report downs in `tower` and its length. Seed 2 failed here (above): is it alone?
+2. Two players, seeds 1 to 6. Seed 5 had 20 s quiet in `out` here.
+3. Alone, seeds 1 to 8. Not played by me with this commit.
 
 ## Needs from others
-Nothing blocks. To the lead: with two players seeds 4 and 5 lose everybody once in `tower` (6:36, 7:29) and begin again from the last save. Seed 4 falls on the loop, before the stair. That is the strength of the fight and not a standstill, so I left it.
+To the lead: whether this goes in before the count of four players, because of seed 2 above. Also, from before: with two players seeds 4 and 5 lose everybody once in `tower` (6:36, 7:29) and begin again from the last save. Seed 4 falls on the loop, before the stair. That is the strength of the fight and not a standstill, so I left it.
 
 ## Pictures, please
 None needed for this.

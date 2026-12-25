@@ -1,0 +1,19 @@
+// tools/lab/zz-four.ts <crew> <seed> <from> <until>: a counted game of 13, as acts.ts plays it. Reads only. Each second from <from> on: big step, mark, every player, men near, what the tower waits for
+import { play } from './curve.ts'; import { levelFor } from './level.ts';
+const [crew, seed, from, until] = process.argv.slice(2).map(Number), f = (p: any) => p ? p.map((n: number) => n.toFixed(1)).join(',') : '-'; let n = 0; let gone = new Set<number>(), was = '';
+const edge = (a: number, o: number) => [-600 - 0.704 * a + 0.71 * o, -36.1 - 0.71 * a - 0.704 * o];
+const roof = (w: any) => { let r = '      ' + Array.from({ length: 23 }, (_, i) => String(-24 + i * 2).padStart(3)).join('') + '  (a: along the wall)\n'; for (let o = 1; o >= -34; o -= 1) { r += String(o).padStart(5) + ' '; for (let a = -24; a <= 21; a += 1) { const [x, z] = edge(a, o), y = w.groundHeight(x, z, 25.9); r += y < 24.4 ? 'o' : w.blocked(x, y, z, 0.31, 1.75) ? '#' : y > 25.1 ? '^' : '.'; if (a % 2) r += ''; else r += ''; } r += '\n'; } return r; };
+const c = play({ mission: '13-bus-loop', seed, crew, minutes: 25 } as any, await levelFor('13-bus-loop'), 1500, (g: any, events: any[]) => {
+  const s = g.s, t = ++n, a = s.army, v = a.view; if (t / 30 > until) { process.stdout.write('', () => process.exit(0)); process.exitCode = 0; throw new Error('enough'); }
+  for (const e of events) if (['playerDowned', 'playerRevived', 'brought', 'line'].includes(e.type) || (e.type === 'mission' && !/^(director|habits|answer)/.test(e.phase))) if (t / 30 > from) console.log(`E ${(t / 30).toFixed(1)} ${e.type} ${e.phase ?? e.id ?? ''} ${e.player ?? ''}`);
+  const w = g.world;
+  for (const e of events) if (e.type === 'panelBreak' || e.type === 'collapse') { const base = w.panelBase(e.building); for (const p of e.type === 'panelBreak' ? [e.panel] : e.panels) { const c = w.boxes[base + p]?.panel; if (c && ['floor', 'roof', 'stair'].includes(c.kind) && c.center[0] > -665 && c.center[0] < -575 && c.center[2] > -90 && c.center[2] < 10 && c.center[1] > 12) console.log(`B ${(t / 30).toFixed(1)} ${s.step} ${e.type} ${c.kind}/${c.build}/${c.surface} at ${f(c.center)} half ${f(c.half)} health ${c.health} supports ${c.supports?.length}`); } }
+  for (const e of events) if (e.type === 'explosion' && Math.hypot(e.position[0] + 602, e.position[2] + 32) < 40) console.log(`X ${(t / 30).toFixed(1)} ${JSON.stringify(e).slice(0, 200)}`);
+  if (t % 30 === 0 && [300, 480, 520, 580].includes(t / 30)) console.log(`ROOF ${t / 30}\n` + roof(w));
+  if (t % 30 || t / 30 < from) return;
+  const ps = s.players.map((p: any, i: number) => { let near = 0, best = 99; for (let k = 0; k < v.count; k++) if (a.hp[k] > 0) { const d = Math.hypot(v.x[k] - p.position[0], v.z[k] - p.position[2], v.y[k] - p.position[1]); if (d < 25) near++; best = Math.min(best, d); }
+    const o = s.objective?.target; return `p${i}[${f(p.position)} v${Math.hypot(p.velocity[0], p.velocity[2]).toFixed(1)} hp${Math.round(p.health)} ${p.stance}${p.stunt ? ' ' + p.stunt.kind : ''}${p.use ? ' use:' + p.use : ''}${p.carrying ? ' carries ' + p.carrying : ''}${p.dragging !== undefined ? ' drags ' + p.dragging : ''} y${p.yaw.toFixed(1)} am${p.ammo}/${p.reserve} d${o ? Math.hypot(o[0] - p.position[0], o[2] - p.position[2]).toFixed(1) : '-'} men${near}/${best.toFixed(0)}]`; });
+  const k = s.counters, since = (x: string) => k[x] === undefined ? '-' : ((s.time - k[x]) / 30).toFixed(0);
+  console.log(`S ${t / 30} ${g.mission.acts[s.step]?.id}/${g.runtime.big} mark ${f(s.objective?.target)} ${ps.join(' ')} up${k['deck/up'] ?? '-'} climb${since('climb/began')} rolled${since('keep/ready')} seen${k['comes/seen'] ?? '-'} hurt:${since('hurt/lifted')}/${since('hurt/safe')} roller${g.runtime.piece('roller').toFixed(0)}`);
+});
+console.log('helped', c.helped, 'downs', c.downs, 'seconds', c.seconds, 'finished', c.finished);
