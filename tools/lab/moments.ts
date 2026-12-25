@@ -275,16 +275,18 @@ export function turnsText(list: readonly Verdict[], keys: ReadonlyMap<string, Re
 
 /** What one kind of player had before the lens in one step of one game, over all tries at it. */
 export interface Way1 extends Ways { step: string }
-export function ways(seen: readonly Seen[]): Way1[] {
+export function ways(seen: readonly Seen[], /** Names of houses by their number. */ houses?: ReadonlyMap<number, string>): Way1[] {
   const out = new Map<string, Way1>();
   for (const { step, ways: w } of seen) if (w) {
     let o = out.get(step);
     if (!o) out.set(step, (o = { step, pictures: 0, blocked: 0, there: 0, by: [] }));
     o.pictures += w.pictures; o.blocked += w.blocked; o.there += w.there;
-    for (const c of w.by) addCulprit(o.by, c);
+    for (const c of w.by) addCulprit(o.by, { ...c, thing: c.thing.replace(/house (\d+)$/, (all, id) => { const name = houses?.get(+id); return name ? `${all} (${name})` : all; }) });
   }
   return [...out.values()];
 }
+/** The folder of a hero building in tools/city/heroes, and the name a mission gives to what it has built itself. */
+export const housesOf = ({ cityIndex: c, mission }: SimOptions & { mission: Mission }): Map<number, string> => new Map([...(c?.buildings ?? []).flatMap((b, i): [number, string][] => { const name = c!.heroes?.[b.source]; return name ? [[i, name]] : []; }), ...(mission.structures ?? []).flatMap((b): [number, string][] => (b.name ? [[b.id, b.name]] : []))]);
 /** Of the pictures of a step, so many may have something in the way. */
 export const IN_WAY = 0.05;
 type From = { habit: Habit; seed: number };
@@ -379,10 +381,12 @@ export async function moments(args: string[], project: string): Promise<number> 
   return (habits.length === HABITS.length ? list_.some((v) => !v.passes) : told.some((x) => x.counted)) ? 1 : 0;
 }
 
-const levels = new Map<string, ReturnType<typeof levelFor>>(), scores = new Map<string, Promise<Score | null>>();
+const levels = new Map<string, ReturnType<typeof levelFor>>(), scores = new Map<string, Promise<Score | null>>(), houses = new Map<string, Map<number, string>>();
 worker<Turn, Told>(import.meta.url, async (t, build) => {
   if (!levels.has(t.mission)) levels.set(t.mission, levelFor(t.mission));
   if (!scores.has(t.mission)) scores.set(t.mission, loadScore(t.mission));
-  const { habit, misses, allowed, recording, seen } = watch(t.mission, await levels.get(t.mission)!, build, t.habit, t.seed, t.act, await scores.get(t.mission)!);
-  return { habit, misses, allowed, recording, best: best(seen), looks: looks({ seen, misses }), ways: ways(seen) };
+  const level = await levels.get(t.mission)!;
+  if (!houses.has(t.mission)) houses.set(t.mission, housesOf(level()));
+  const { habit, misses, allowed, recording, seen } = watch(t.mission, level, build, t.habit, t.seed, t.act, await scores.get(t.mission)!);
+  return { habit, misses, allowed, recording, best: best(seen), looks: looks({ seen, misses }), ways: ways(seen, houses.get(t.mission)) };
 });

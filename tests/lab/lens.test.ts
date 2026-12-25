@@ -31,7 +31,7 @@ test('nothing before the lens is nothing in the way', () => {
 test('a box one metre before the lens counts, the same box at two metres does not', () => {
   const near = look(new World([box(-0.3, -1)])), far = look(new World([box(-0.6, -2, 0.8)]));
   assert.ok(near.blocked && near.matter > 0.9, JSON.stringify(near));
-  assert.match(near.by!.thing, /^wall \(brick\) of house 77$/); assert.equal(near.by!.part, 'panel 0, storey 2');
+  assert.match(near.by!.thing, /^wall \(brick\) of house 77$/); assert.equal(near.by!.part, 'panel 0, storey 2, 0.8 x 2 x 0.1 m');
   assert.ok(Math.abs(near.by!.at[2] + 0.95) < 0.01, 'its place in the world');
   assert.equal(far.blocked, false); assert.equal(far.matter, 0);
 });
@@ -74,6 +74,10 @@ test('two tries at a step are added up, thing by thing', () => {
   const [w, ...rest] = ways([seen(5, 90, 0.4), seen(10, 300, 0.9), seen(0, 0, 0)]);
   assert.equal(rest.length, 0); assert.deepEqual([w.pictures, w.blocked, w.there], [150, 15, 120]);
   assert.equal(w.by.length, 1); assert.deepEqual([w.by[0].n, w.by[0].matter, w.by[0].tick], [15, 15, 300]);
+});
+test('a house has the name of its folder', () => {
+  const seen = { step: 'mast', ways: { pictures: 5, blocked: 1, there: 5, by: [culprit('wall (brick) of house 77', 1, 3)] } } as unknown as Seen;
+  assert.equal(ways([seen], new Map([[77, 'tower-hall']]))[0].by[0].thing, 'wall (brick) of house 77 (tower-hall)'); assert.equal(ways([seen])[0].by[0].thing, 'wall (brick) of house 77');
 });
 test('a step is over the bar when it is in two of three seeds, and its line says what and where', () => {
   const way = (step: string, blocked: number): Way1 => ({ step, pictures: 100, blocked, there: 90, by: blocked ? [culprit('piece crane', blocked, 1845)] : [] });

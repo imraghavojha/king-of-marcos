@@ -130,7 +130,7 @@ function named(world: World, s: Snapshot, o: Vec3, d: Vec3, hit: { what: string;
     return { thing: hit.what, part: b ? `block ${k} at ${b.at.map((v) => +v.toFixed(2)).join(' ')}, ${b.half.map((v) => +(v * 2).toFixed(2)).join(' x ')} m${b.look === 'none' ? ', look none: only in the way if a model is drawn there' : ''}` : '', at: p };
   }
   const i = world.ray(...o, ...d, limit), box = world.boxes[i];
-  return box && hit.what.endsWith(`(${box.panel.build})`) ? { thing: `${hit.what} of house ${box.b}`, part: `panel ${world.boxes[box.owner]?.id ?? box.id}, storey ${box.panel.storey}`, at } : { thing: hit.what, part: '', at };
+  return box && hit.what.endsWith(`(${box.panel.build})`) ? { thing: `${hit.what} of house ${box.b}`, part: `panel ${world.boxes[box.owner]?.id ?? box.id}, storey ${box.panel.storey}, ${box.panel.half.map((v) => +(v * 2).toFixed(2)).join(' x ')} m`, at } : { thing: hit.what, part: '', at };
 }
 
 /**
