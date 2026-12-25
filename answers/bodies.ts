@@ -98,7 +98,7 @@ class Watcher {
   frame(at: Readonly<Vec3>, blend: number, now: number) {
     const f = this.f, snap = f.snapshot!, prev = f.previous ?? snap, me = f.me!, ctx = this.ctx;
     const dt = this.lastT ? Math.min((now - this.lastT) / 1000, 0.1) : 1 / 60; this.lastT = now; this.time += dt; this.frameNo++;
-    Object.assign(ctx, { snapshot: snap, previous: prev, alpha: blend, level: f.level, local: { state: me } });
+    Object.assign(ctx, { snapshot: snap, previous: prev, alpha: blend, level: f.level, local: { state: me, position: at } });
     this.events();
     for (const p of snap.players) {
       const mine = p.id === f.net.playerId; let b = this.players.get(p.id);

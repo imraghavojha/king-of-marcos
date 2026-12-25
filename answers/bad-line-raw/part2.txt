@@ -1,0 +1,998 @@
+g2/04-new-year.tower.s1.p0.txt:The body of player 1 was lost and is made again (21.0 m).
+g2/04-new-year.tower.s1.p0.txt:RESULT {"mission":"04-new-year","act":"tower","seed":1,"ping":0,"seconds":120,"stats":{"player far":{"frames":28410,"max":20.99,"over":1222,"at":"late player 1 1:10.3 stand body off"},"player animation alone far":{"frames":28410,"max":0.35,"over":48,"at":"early player 3 1:24.1 stand body off"},"player body adds":{"frames":28410,"max":20.99,"over":965,"at":"late player 1 1:10.3 stand body off"},"player far from server":{"frames":28410,"max":20.99,"over":5050,"at":"late player 1 1:10.3 stand body off"},"player jump, the place the machine has":{"frames":36309,"max":0.21,"over":0,"at":"late player 3 1:26.8 stand body up"},"player jump the body adds":{"frames":36309,"max":1.42,"over":89,"at":"early player 2 1:52.3 stand body up"},"player jump":{"frames":36309,"max":1.55,"over":235,"at":"late player 3 1:38.5 stand body off"},"player jump, animation alone":{"frames":36309,"max":1.55,"over":145,"at":"late player 3 1:38.5 stand body off"},"player body.off":{"frames":12195,"max":0.67,"over":139,"at":"early player 3 1:50.8 stand body off"},"soldier far":{"frames":16189,"max":0.54,"over":1140,"at":"late soldier 56 1:54.5 stagger body up"},"soldier body.off":{"frames":16113,"max":0.25,"over":0,"at":"early soldier 60 0:56.0 run body up"},"soldier jump":{"frames":17510,"max":1.26,"over":19,"at":"early soldier 83 1:42.1 climb body up"}},"nan":0,"frozen":0,"lost":[1,0,0,0],"soldiers":[{"most":12,"different":15},{"most":12,"different":18}],"late":[{"after":0.5,"player":0,"stance":"stand","pelvis":0.07,"jointsMean":0.1,"jointMost":0.3,"shape":0.1,"head":[1.6,1.57],"lateHasBody":false},{"after":0.5,"player":1,"stance":"dead","pelvis":0.35,"jointsMean":0.3,"jointMost":0.46,"shape":0.33,"head":[0.32,0.33],"lateHasBody":true},{"after":0.5,"player":2,"stance":"downed","pelvis":0.52,"jointsMean":0.81,"jointMost":2.33,"shape":0.88,"head":[0.18,0.37],"lateHasBody":false},{"after":1,"player":0,"stance":"stand","pelvis":0.06,"jointsMean":0.2,"jointMost":0.82,"shape":0.18,"head":[1.47,1.48],"lateHasBody":false},{"after":1,"player":1,"stance":"dead","pelvis":0.42,"jointsMean":0.39,"jointMost":0.54,"shape":0.36,"head":[0.38,0.24],"lateHasBody":true},{"after":1,"player":2,"stance":"downed","pelvis":0.53,"jointsMean":0.8,"jointMost":2.31,"shape":0.88,"head":[0.19,0.36],"lateHasBody":false},{"after":2,"player":0,"stance":"stand","pelvis":0.09,"jointsMean":0.22,"jointMost":0.56,"shape":0.16,"head":[1.35,1.35],"lateHasBody":false},{"after":2,"player":1,"stance":"dead","pelvis":0.41,"jointsMean":0.4,"jointMost":0.55,"shape":0.36,"head":[0.3,0.24],"lateHasBody":true},{"after":2,"player":2,"stance":"downed","pelvis":0.57,"jointsMean":0.77,"jointMost":2.27,"shape":0.86,"head":[0.19,0.36],"lateHasBody":false},{"after":4,"player":0,"stance":"crouch","pelvis":0.05,"jointsMean":0.21,"jointMost":1.12,"shape":0.22,"head":[1.27,1.25],"lateHasBody":false},{"after":4,"player":1,"stance":"stand","pelvis":0.56,"jointsMean":0.56,"jointMost":1.06,"shape":0.11,"head":[1.37,1.34],"lateHasBody":false},{"after":4,"player":2,"stance":"downed","pelvis":0.61,"jointsMean":0.75,"jointMost":2.24,"shape":0.82,"head":[0.19,0.36],"lateHasBody":false},{"after":8,"player":0,"stance":"crouch","pelvis":0,"jointsMean":0.01,"jointMost":0.01,"shape":0,"head":[1.24,1.23],"lateHasBody":false},{"after":8,"player":1,"stance":"stand","pelvis":0.2,"jointsMean":0.19,"jointMost":0.32,"shape":0.1,"head":[1.49,1.45],"lateHasBody":false},{"after":8,"player":2,"stance":"downed","pelvis":0,"jointsMean":0,"jointMost":0,"shape":0,"head":[0.58,0.58],"lateHasBody":false},{"after":14,"player":0,"stance":"air","pelvis":0.01,"jointsMean":0.02,"jointMost":0.06,"shape":0.01,"head":[1.56,1.57],"lateHasBody":false},{"after":14,"player":1,"stance":"stand","pelvis":0.38,"jointsMean":0.48,"jointMost":1.18,"shape":0.23,"head":[1.32,1.4],"lateHasBody":true},{"after":14,"player":2,"stance":"downed","pelvis":0,"jointsMean":0,"jointMost":0,"shape":0,"head":[0.36,0.36],"lateHasBody":false}],"stopped":""}
+g2/04-new-year.tower.s1.p0.txt:  DID 0:06.0 player 0 pushed
+g2/04-new-year.tower.s1.p0.txt:  DID 0:10.0 player 1 pushed
+g2/04-new-year.tower.s1.p0.txt:  DID 0:14.0 player 2 pushed
+g2/04-new-year.tower.s1.p0.txt:  DID 0:20.0 player 2 thrown down
+g2/04-new-year.tower.s1.p0.txt:  DID 0:28.0 player 0 pushed
+g2/04-new-year.tower.s1.p0.txt:  DID 0:32.0 player 1 down
+g2/04-new-year.tower.s1.p0.txt:  DID 0:32.0   server: player 1 stand -> downed
+g2/04-new-year.tower.s1.p0.txt:  DID 0:46.0   server: player 1 downed -> stand
+g2/04-new-year.tower.s1.p0.txt:  DID 0:46.0 player 1 is stand, no revival forced
+g2/04-new-year.tower.s1.p0.txt:  DID 0:52.0 player 0 thrown down
+g2/04-new-year.tower.s1.p0.txt:  DID 0:58.0 player 2 down
+g2/04-new-year.tower.s1.p0.txt:  DID 0:58.0   server: player 2 stand -> downed
+g2/04-new-year.tower.s1.p0.txt:  DID 1:00.0 player 1 down
+g2/04-new-year.tower.s1.p0.txt:  DID 1:00.0   server: player 1 stand -> downed
+g2/04-new-year.tower.s1.p0.txt:  DID 1:06.0 player 1 bleeds out
+g2/04-new-year.tower.s1.p0.txt:  DID 1:08.0 the fourth comes
+g2/04-new-year.tower.s1.p0.txt:  DID 1:08.2   server: player 1 downed -> dead
+g2/04-new-year.tower.s1.p0.txt:  DID 1:10.2   server: player 1 dead -> stand
+g2/04-new-year.tower.s1.p0.txt:  DID 1:29.9   server: player 2 downed -> stand
+g2/04-new-year.tower.s1.p0.txt:  DID 1:36.0 player 2 is stand, no revival forced
+g2/04-new-year.tower.s1.p0.txt:  DID 1:40.0 player 3 pushed
+g2/04-new-year.tower.s1.p0.txt:  DID 1:44.0 player 0 pushed
+g2/04-new-year.tower.s1.p0.txt:  DID 1:50.0 player 3 thrown down
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 0 0:09.0 stand body up 0.58 m (animation alone 0.60, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 0 0:09.0 stand body up 0.51 m (animation alone 0.54, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 0 0:11.0 stand body up 0.56 m (animation alone 0.08, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 0 0:11.0 stand body up 0.62 m (animation alone 0.10, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 1 0:11.0 stand body up 0.64 m (animation alone 0.03, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 1 0:11.0 stand body up 0.64 m (animation alone 0.61, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 1 0:14.9 stand body up 0.45 m (animation alone 0.03, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 2 0:26.4 stand body off 0.62 m (animation alone 0.62, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 2 0:26.4 stand body off 0.59 m (animation alone 0.61, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 2 0:26.5 stand body off 0.65 m (animation alone 0.34, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 2 0:26.5 stand body off 0.51 m (animation alone 0.05, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 0 0:30.6 stand body up 0.83 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 0 0:30.6 stand body up 0.82 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 0 0:31.2 stand body up 0.52 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 0 0:31.2 stand body up 1.09 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 0 0:31.2 stand body up 1.08 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 0 0:31.4 stand body up 0.64 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 0 0:31.4 stand body up 0.64 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 0 0:31.4 stand body up 1.08 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 0 0:31.4 stand body up 1.01 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 2 0:31.8 stand body up 0.74 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 2 0:31.8 stand body up 0.61 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 2 0:32.9 stand body up 0.69 m (animation alone 0.01, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 2 0:32.9 stand body up 0.67 m (animation alone 0.01, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 2 0:33.0 stand body up 0.81 m (animation alone 0.01, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 2 0:33.1 stand body up 0.80 m (animation alone 0.01, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 0 0:33.2 stand body up 1.01 m (animation alone 0.01, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 0 0:33.2 stand body up 1.01 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 2 0:33.8 stand body up 0.71 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 2 0:33.8 stand body up 0.72 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 2 0:33.9 stand body up 0.82 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 2 0:33.9 stand body up 0.79 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 2 0:34.0 stand body up 0.69 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 2 0:34.0 stand body up 0.70 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 2 0:34.0 stand body up 0.82 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 2 0:34.1 stand body up 0.79 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 2 0:34.1 stand body up 0.75 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 2 0:34.2 stand body up 0.73 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 2 0:34.2 stand body up 0.82 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  JUMP early player 2 0:34.2 stand body up 0.79 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 0 0:01.5 stand body up 0.28 m (animation alone 0.12)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 0 0:02.0 stand body up 0.29 m (animation alone 0.09)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 1 0:02.3 stand body up 0.25 m (animation alone 0.14)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 2 0:04.3 stand body up 0.26 m (animation alone 0.03)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 2 0:05.4 stand body up 0.25 m (animation alone 0.02)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 0 0:06.2 stand body up 0.26 m (animation alone 0.14)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 1 0:06.9 stand body off 0.25 m (animation alone 0.13)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 0 0:08.2 stand body up 0.26 m (animation alone 0.09)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 1 0:08.8 stand body up 0.25 m (animation alone 0.02)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 0 0:10.6 stand body up 0.26 m (animation alone 0.11)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 1 0:10.8 stand body up 0.26 m (animation alone 0.11)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 0 0:10.8 stand body up 0.35 m (animation alone 0.12)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 1 0:10.8 stand body up 0.27 m (animation alone 0.11)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 0 0:10.8 stand body up 0.33 m (animation alone 0.12)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 1 0:10.8 stand body up 0.29 m (animation alone 0.11)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 0 0:10.8 stand body up 0.30 m (animation alone 0.13)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 1 0:10.8 stand body up 0.30 m (animation alone 0.12)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 0 0:10.8 stand body up 0.26 m (animation alone 0.14)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 1 0:10.8 stand body up 0.31 m (animation alone 0.12)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 1 0:11.0 stand body up 0.29 m (animation alone 0.11)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 0 0:11.4 stand body up 0.25 m (animation alone 0.02)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 1 0:13.4 stand body up 0.27 m (animation alone 0.08)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 1 0:14.2 stand body up 0.28 m (animation alone 0.04)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 2 0:14.6 stand body up 0.26 m (animation alone 0.02)
+g2/04-new-year.tower.s1.p0.txt:  OFF early player 0 0:14.7 stand body up 0.26 m (animation alone 0.05)
+g2/04-new-year.tower.s1.p0.txt:EXIT 0
+g2/04-new-year.tower.s1.p200.txt:RESULT {"mission":"04-new-year","act":"tower","seed":1,"ping":200,"seconds":120,"stats":{"player far":{"frames":27721,"max":1.26,"over":1578,"at":"late player 3 1:50.6 stand body down"},"player animation alone far":{"frames":27721,"max":0.37,"over":37,"at":"early player 3 1:24.9 stand body off"},"player body adds":{"frames":27721,"max":1.22,"over":1221,"at":"late player 3 1:50.6 stand body down"},"player far from server":{"frames":27721,"max":2.5,"over":17960,"at":"early player 1 0:59.8 stand body off"},"player jump, the place the machine has":{"frames":36204,"max":0.5,"over":1,"at":"late player 0 1:37.3 air body off"},"player jump the body adds":{"frames":36204,"max":1.68,"over":76,"at":"late player 0 1:34.4 stand body off"},"player jump":{"frames":36204,"max":1.68,"over":346,"at":"late player 0 1:34.4 stand body off"},"player jump, animation alone":{"frames":36204,"max":0.98,"over":298,"at":"late player 2 1:20.9 downed body off"},"player body.off":{"frames":11548,"max":0.61,"over":308,"at":"late player 3 1:50.6 stand body down"},"soldier far":{"frames":6809,"max":0.55,"over":422,"at":"late soldier 76 1:58.6 stagger body up"},"soldier body.off":{"frames":6630,"max":0.25,"over":0,"at":"early soldier 60 0:48.3 stagger body up"},"soldier jump":{"frames":8644,"max":1.75,"over":32,"at":"early soldier 75 1:49.1 dead body down"}},"nan":0,"frozen":0,"lost":[0,0,0,0],"soldiers":[{"most":10,"different":17},{"most":10,"different":16}],"late":[{"after":1,"player":0,"stance":"stand","pelvis":0.48,"jointsMean":0.6,"jointMost":1.02,"shape":0.33,"head":[0.94,1.37],"lateHasBody":false},{"after":1,"player":1,"stance":"stand","pelvis":0.83,"jointsMean":0.87,"jointMost":1.01,"shape":0.28,"head":[1.04,1.5],"lateHasBody":false},{"after":1,"player":2,"stance":"downed","pelvis":0.59,"jointsMean":0.66,"jointMost":1.03,"shape":0.4,"head":[1.02,0.37],"lateHasBody":false},{"after":2,"player":0,"stance":"stand","pelvis":0.29,"jointsMean":0.35,"jointMost":0.57,"shape":0.24,"head":[1.13,1.35],"lateHasBody":true},{"after":2,"player":1,"stance":"stand","pelvis":1.16,"jointsMean":1.2,"jointMost":2.08,"shape":0.2,"head":[1.36,1.26],"lateHasBody":false},{"after":2,"player":2,"stance":"downed","pelvis":0.59,"jointsMean":0.65,"jointMost":1,"shape":0.4,"head":[1.04,0.36],"lateHasBody":false},{"after":4,"player":0,"stance":"stand","pelvis":1.13,"jointsMean":1.04,"jointMost":1.33,"shape":0.28,"head":[1.4,1.36],"lateHasBody":true},{"after":4,"player":1,"stance":"stand","pelvis":1.95,"jointsMean":1.97,"jointMost":2.74,"shape":0.31,"head":[1.37,1.29],"lateHasBody":true},{"after":4,"player":2,"stance":"downed","pelvis":0.58,"jointsMean":0.65,"jointMost":1.01,"shape":0.4,"head":[1.04,0.37],"lateHasBody":false},{"after":8,"player":0,"stance":"stand","pelvis":0.09,"jointsMean":0.1,"jointMost":0.13,"shape":0.04,"head":[1.57,1.55],"lateHasBody":false},{"after":8,"player":1,"stance":"stand","pelvis":1.33,"jointsMean":1.18,"jointMost":2.19,"shape":0.66,"head":[1.11,1.48],"lateHasBody":false},{"after":8,"player":2,"stance":"downed","pelvis":0,"jointsMean":0.06,"jointMost":0.14,"shape":0.06,"head":[0.36,0.36],"lateHasBody":false},{"after":14,"player":0,"stance":"stand","pelvis":0.03,"jointsMean":0.03,"jointMost":0.07,"shape":0.02,"head":[1.57,1.56],"lateHasBody":false},{"after":14,"player":1,"stance":"stand","pelvis":0.55,"jointsMean":0.58,"jointMost":1.02,"shape":0.13,"head":[1.51,1.51],"lateHasBody":false},{"after":14,"player":2,"stance":"downed","pelvis":0.03,"jointsMean":0.15,"jointMost":0.28,"shape":0.14,"head":[0.36,0.37],"lateHasBody":false}],"stopped":""}
+g2/04-new-year.tower.s1.p200.txt:  DID 0:06.0 player 0 pushed
+g2/04-new-year.tower.s1.p200.txt:  DID 0:10.0 player 1 pushed
+g2/04-new-year.tower.s1.p200.txt:  DID 0:14.0 player 2 pushed
+g2/04-new-year.tower.s1.p200.txt:  DID 0:20.0 player 2 thrown down
+g2/04-new-year.tower.s1.p200.txt:  DID 0:28.0 player 0 pushed
+g2/04-new-year.tower.s1.p200.txt:  DID 0:32.0 player 1 down
+g2/04-new-year.tower.s1.p200.txt:  DID 0:32.0   server: player 1 stand -> downed
+g2/04-new-year.tower.s1.p200.txt:  DID 0:33.7   server: player 1 downed -> stand
+g2/04-new-year.tower.s1.p200.txt:  DID 0:46.0 player 1 is stand, no revival forced
+g2/04-new-year.tower.s1.p200.txt:  DID 0:52.0 player 0 thrown down
+g2/04-new-year.tower.s1.p200.txt:  DID 0:58.0 player 2 down
+g2/04-new-year.tower.s1.p200.txt:  DID 0:58.0   server: player 2 air -> downed
+g2/04-new-year.tower.s1.p200.txt:  DID 1:00.0 player 1 down
+g2/04-new-year.tower.s1.p200.txt:  DID 1:00.0   server: player 1 stand -> downed
+g2/04-new-year.tower.s1.p200.txt:  DID 1:06.0 player 1 bleeds out
+g2/04-new-year.tower.s1.p200.txt:  DID 1:06.1   server: player 1 downed -> dead
+g2/04-new-year.tower.s1.p200.txt:  DID 1:08.0 the fourth comes
+g2/04-new-year.tower.s1.p200.txt:  DID 1:08.1   server: player 1 dead -> stand
+g2/04-new-year.tower.s1.p200.txt:  DID 1:36.0 player 2 revived by the script
+g2/04-new-year.tower.s1.p200.txt:  DID 1:36.0   server: player 2 downed -> crouch
+g2/04-new-year.tower.s1.p200.txt:  DID 1:40.0 player 3 pushed
+g2/04-new-year.tower.s1.p200.txt:  DID 1:44.0 player 0 pushed
+g2/04-new-year.tower.s1.p200.txt:  DID 1:50.0 player 3 thrown down
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 1 0:06.4 stand body up 0.54 m (animation alone 0.04, place 0.00)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 1 0:06.4 stand body up 0.58 m (animation alone 0.04, place 0.00)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 1 0:14.7 stand body up 0.70 m (animation alone 0.69, place 0.00)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 1 0:14.7 stand body up 0.69 m (animation alone 0.68, place 0.00)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 2 0:20.4 dive floored body up 0.46 m (animation alone 0.08, place 0.00)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 1 0:28.4 stand body off 0.48 m (animation alone 0.49, place 0.00)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 0 0:28.8 stand body off 0.63 m (animation alone 0.67, place 0.01)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 0 0:28.8 stand body off 0.70 m (animation alone 0.15, place 0.02)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 0 0:29.2 air body off 0.45 m (animation alone 0.43, place 0.00)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 0 0:34.9 stand body off 0.49 m (animation alone 0.48, place 0.00)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 0 0:34.9 stand body off 0.49 m (animation alone 0.48, place 0.00)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 0 0:37.8 stand body off 0.52 m (animation alone 0.52, place 0.00)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 0 0:38.1 stand body off 0.47 m (animation alone 0.01, place 0.00)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 0 0:41.5 stand body up 0.74 m (animation alone 0.01, place 0.00)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 0 0:41.5 stand body up 0.85 m (animation alone 0.01, place 0.00)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 0 0:41.7 stand body up 0.71 m (animation alone 0.01, place 0.00)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 0 0:41.7 stand body up 0.67 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 0 0:42.5 stand body up 0.81 m (animation alone 0.01, place 0.00)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 0 0:42.5 stand body up 0.79 m (animation alone 0.01, place 0.00)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 2 0:45.7 stand body up 0.57 m (animation alone 0.45, place 0.20)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 2 0:45.7 stand body up 0.61 m (animation alone 0.51, place 0.19)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 0 0:46.3 stand body up 0.45 m (animation alone 0.11, place 0.00)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early soldier 58 0:50.2 run body up 0.58 m
+g2/04-new-year.tower.s1.p200.txt:  JUMP early soldier 58 0:50.2 run body up 0.61 m
+g2/04-new-year.tower.s1.p200.txt:  JUMP early soldier 58 0:50.3 run body up 0.53 m
+g2/04-new-year.tower.s1.p200.txt:  JUMP early soldier 58 0:53.3 run body up 0.51 m
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 2 0:54.0 stand body off 0.49 m (animation alone 0.53, place 0.00)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 2 0:54.0 mantle body off 0.51 m (animation alone 0.54, place 0.05)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 2 0:55.1 stand body off 0.55 m (animation alone 0.55, place 0.00)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early soldier 58 0:56.4 run body up 0.53 m
+g2/04-new-year.tower.s1.p200.txt:  JUMP early soldier 58 0:56.4 run body up 0.50 m
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 0 0:59.1 stand body up 0.48 m (animation alone 0.49, place 0.00)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 0 0:59.5 stand body up 0.74 m (animation alone 0.65, place 0.00)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 0 0:59.5 stand body up 0.66 m (animation alone 0.66, place 0.00)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 1 1:00.2 downed body up 0.66 m (animation alone 0.33, place 0.21)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 1 1:00.2 downed body up 0.60 m (animation alone 0.20, place 0.03)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 1 1:01.2 downed body off 0.65 m (animation alone 0.45, place 0.00)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 0 1:04.2 stand body up 0.47 m (animation alone 0.44, place 0.13)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 0 1:05.0 stand body up 0.45 m (animation alone 0.47, place 0.08)
+g2/04-new-year.tower.s1.p200.txt:  JUMP early player 0 1:05.1 stand body up 0.49 m (animation alone 0.48, place 0.07)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 1 0:05.6 stand body up 0.25 m (animation alone 0.14)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 1 0:06.0 stand body up 0.59 m (animation alone 0.10)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 0 0:06.5 stand body up 0.26 m (animation alone 0.06)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 1 0:06.6 stand body up 0.26 m (animation alone 0.10)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 0 0:06.6 stand body up 0.31 m (animation alone 0.06)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 1 0:06.6 stand body up 0.27 m (animation alone 0.10)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 0 0:06.6 stand body up 0.27 m (animation alone 0.07)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 1 0:06.6 stand body up 0.27 m (animation alone 0.10)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 0 0:07.3 stand body up 0.25 m (animation alone 0.07)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 0 0:08.2 stand body up 0.27 m (animation alone 0.12)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 0 0:11.0 stand body up 0.26 m (animation alone 0.10)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 2 0:11.4 stand body up 0.29 m (animation alone 0.12)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 2 0:12.4 stand body up 0.25 m (animation alone 0.10)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 2 0:14.1 stand body up 0.26 m (animation alone 0.17)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 2 0:15.1 stand body up 0.26 m (animation alone 0.09)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 2 0:16.0 stand body up 0.26 m (animation alone 0.03)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 0 0:16.0 stand body up 0.26 m (animation alone 0.03)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 2 0:16.0 stand body up 0.28 m (animation alone 0.02)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 0 0:16.0 stand body up 0.28 m (animation alone 0.03)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 2 0:16.0 stand body up 0.29 m (animation alone 0.02)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 0 0:16.0 stand body up 0.29 m (animation alone 0.03)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 2 0:16.0 stand body up 0.29 m (animation alone 0.02)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 0 0:16.0 stand body up 0.28 m (animation alone 0.03)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 2 0:16.0 stand body up 0.28 m (animation alone 0.02)
+g2/04-new-year.tower.s1.p200.txt:  OFF early player 0 0:16.1 stand body up 0.27 m (animation alone 0.03)
+g2/04-new-year.tower.s1.p200.txt:EXIT 0
+g2/04-new-year.tower.s2.p0.txt:RESULT {"mission":"04-new-year","act":"tower","seed":2,"ping":0,"seconds":120,"stats":{"player far":{"frames":27281,"max":0.57,"over":1308,"at":"early player 1 0:46.0 stand body off"},"player animation alone far":{"frames":27281,"max":0.39,"over":37,"at":"late player 2 1:53.7 stand body up"},"player body adds":{"frames":27281,"max":0.56,"over":959,"at":"early player 1 0:46.0 stand body off"},"player far from server":{"frames":27281,"max":0.72,"over":4246,"at":"early player 1 1:40.4 stand body up"},"player jump, the place the machine has":{"frames":36331,"max":0.19,"over":0,"at":"late player 3 1:27.5 stand body off"},"player jump the body adds":{"frames":36331,"max":1.18,"over":53,"at":"early player 2 0:31.6 stand body up"},"player jump":{"frames":36331,"max":1.18,"over":285,"at":"early player 2 0:31.6 stand body up"},"player jump, animation alone":{"frames":36331,"max":1.01,"over":246,"at":"late player 2 1:34.3 downed body off"},"player body.off":{"frames":11245,"max":0.6,"over":199,"at":"early player 0 0:52.9 stand body down"},"soldier far":{"frames":10817,"max":0.85,"over":950,"at":"late soldier 82 1:55.1 brace body off"},"soldier body.off":{"frames":10737,"max":0.25,"over":0,"at":"early soldier 60 0:57.0 walk body up"},"soldier jump":{"frames":12365,"max":1.06,"over":32,"at":"early soldier 75 1:55.7 knockdown body up"}},"nan":0,"frozen":0,"lost":[0,0,0,0],"soldiers":[{"most":9,"different":16},{"most":10,"different":16}],"late":[{"after":0.5,"player":0,"stance":"air","pelvis":0.06,"jointsMean":0.07,"jointMost":0.17,"shape":0.03,"head":[1.56,1.58],"lateHasBody":false},{"after":0.5,"player":1,"stance":"stand","pelvis":13.13,"jointsMean":13.22,"jointMost":13.48,"shape":0.35,"head":[0.1,1.55],"lateHasBody":false},{"after":0.5,"player":2,"stance":"downed","pelvis":0.74,"jointsMean":0.78,"jointMost":0.98,"shape":0.5,"head":[1.25,0.37],"lateHasBody":false},{"after":1,"player":0,"stance":"stand","pelvis":0.04,"jointsMean":0.04,"jointMost":0.08,"shape":0.01,"head":[1.58,1.59],"lateHasBody":false},{"after":1,"player":1,"stance":"stand","pelvis":0.54,"jointsMean":0.49,"jointMost":0.91,"shape":0.26,"head":[1.35,1.3],"lateHasBody":false},{"after":1,"player":2,"stance":"downed","pelvis":0.74,"jointsMean":0.79,"jointMost":1,"shape":0.51,"head":[1.24,0.36],"lateHasBody":false},{"after":2,"player":0,"stance":"stand","pelvis":0.02,"jointsMean":0.03,"jointMost":0.07,"shape":0.02,"head":[1.47,1.47],"lateHasBody":true},{"after":2,"player":1,"stance":"stand","pelvis":0.59,"jointsMean":0.6,"jointMost":0.91,"shape":0.12,"head":[1.37,1.34],"lateHasBody":false},{"after":2,"player":2,"stance":"downed","pelvis":0.74,"jointsMean":0.79,"jointMost":1.01,"shape":0.51,"head":[1.25,0.37],"lateHasBody":false},{"after":4,"player":0,"stance":"stand","pelvis":0.03,"jointsMean":0.05,"jointMost":0.09,"shape":0.04,"head":[1.3,1.31],"lateHasBody":true},{"after":4,"player":1,"stance":"stand","pelvis":0.56,"jointsMean":0.59,"jointMost":1.06,"shape":0.16,"head":[1.4,1.39],"lateHasBody":true},{"after":4,"player":2,"stance":"downed","pelvis":0.74,"jointsMean":0.79,"jointMost":0.99,"shape":0.51,"head":[1.25,0.37],"lateHasBody":false},{"after":8,"player":0,"stance":"stand","pelvis":0,"jointsMean":0.01,"jointMost":0.03,"shape":0,"head":[1.49,1.5],"lateHasBody":false},{"after":8,"player":1,"stance":"stand","pelvis":0.43,"jointsMean":0.42,"jointMost":0.57,"shape":0.12,"head":[1.38,1.43],"lateHasBody":false},{"after":8,"player":2,"stance":"downed","pelvis":0,"jointsMean":0,"jointMost":0.01,"shape":0,"head":[0.78,0.78],"lateHasBody":false},{"after":14,"player":0,"stance":"stand","pelvis":0,"jointsMean":0,"jointMost":0,"shape":0,"head":[1.46,1.46],"lateHasBody":false},{"after":14,"player":1,"stance":"stand","pelvis":0.29,"jointsMean":0.52,"jointMost":0.91,"shape":0.38,"head":[1.24,0.75],"lateHasBody":true},{"after":14,"player":2,"stance":"downed","pelvis":0,"jointsMean":0,"jointMost":0,"shape":0,"head":[0.57,0.57],"lateHasBody":false}],"stopped":""}
+g2/04-new-year.tower.s2.p0.txt:  DID 0:06.0 player 0 pushed
+g2/04-new-year.tower.s2.p0.txt:  DID 0:10.0 player 1 pushed
+g2/04-new-year.tower.s2.p0.txt:  DID 0:14.0 player 2 pushed
+g2/04-new-year.tower.s2.p0.txt:  DID 0:20.0 player 2 thrown down
+g2/04-new-year.tower.s2.p0.txt:  DID 0:28.0 player 0 pushed
+g2/04-new-year.tower.s2.p0.txt:  DID 0:32.0 player 1 down
+g2/04-new-year.tower.s2.p0.txt:  DID 0:32.0   server: player 1 stand -> downed
+g2/04-new-year.tower.s2.p0.txt:  DID 0:46.0   server: player 1 downed -> stand
+g2/04-new-year.tower.s2.p0.txt:  DID 0:46.0 player 1 is stand, no revival forced
+g2/04-new-year.tower.s2.p0.txt:  DID 0:52.0 player 0 thrown down
+g2/04-new-year.tower.s2.p0.txt:  DID 0:58.0 player 2 down
+g2/04-new-year.tower.s2.p0.txt:  DID 0:58.0   server: player 2 air -> downed
+g2/04-new-year.tower.s2.p0.txt:  DID 1:00.0 player 1 down
+g2/04-new-year.tower.s2.p0.txt:  DID 1:00.0   server: player 1 stand -> downed
+g2/04-new-year.tower.s2.p0.txt:  DID 1:06.0 player 1 bleeds out
+g2/04-new-year.tower.s2.p0.txt:  DID 1:06.1   server: player 1 downed -> dead
+g2/04-new-year.tower.s2.p0.txt:  DID 1:08.0 the fourth comes
+g2/04-new-year.tower.s2.p0.txt:  DID 1:08.1   server: player 1 dead -> stand
+g2/04-new-year.tower.s2.p0.txt:  DID 1:36.0 player 2 revived by the script
+g2/04-new-year.tower.s2.p0.txt:  DID 1:36.0   server: player 2 downed -> crouch
+g2/04-new-year.tower.s2.p0.txt:  DID 1:40.0 player 3 pushed
+g2/04-new-year.tower.s2.p0.txt:  DID 1:44.0 player 0 pushed
+g2/04-new-year.tower.s2.p0.txt:  DID 1:50.0 player 3 thrown down
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 0 0:09.0 stand body up 0.57 m (animation alone 0.60, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 0 0:09.0 stand body up 0.51 m (animation alone 0.54, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 0 0:11.0 stand body up 0.59 m (animation alone 0.08, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 0 0:11.0 stand body up 0.64 m (animation alone 0.10, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 1 0:11.0 stand body up 0.63 m (animation alone 0.03, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 1 0:11.0 stand body up 0.64 m (animation alone 0.61, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 1 0:14.9 stand body up 0.46 m (animation alone 0.03, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 2 0:26.5 stand body off 0.49 m (animation alone 0.12, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 2 0:26.5 stand body off 0.51 m (animation alone 0.02, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 2 0:26.5 stand body off 0.59 m (animation alone 0.05, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 2 0:26.6 stand body off 0.63 m (animation alone 0.04, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 0 0:31.4 stand body up 1.02 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 0 0:31.4 stand body up 1.07 m (animation alone 0.01, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 0 0:31.5 stand body up 0.92 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 0 0:31.6 stand body up 1.00 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 2 0:31.6 stand body up 1.18 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 2 0:31.6 stand body up 0.98 m (animation alone 0.04, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 2 0:31.9 stand body up 0.57 m (animation alone 0.01, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 2 0:31.9 stand body up 0.56 m (animation alone 0.01, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 0 0:32.0 stand body up 1.05 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 0 0:32.0 stand body up 1.06 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 2 0:32.8 stand body up 0.76 m (animation alone 0.01, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 2 0:32.8 stand body up 0.77 m (animation alone 0.02, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 2 0:33.5 stand body up 0.62 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 2 0:33.5 stand body up 0.70 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 0 0:33.6 stand body up 0.89 m (animation alone 0.01, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 0 0:33.6 stand body up 0.98 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 2 0:40.3 stand body off 0.63 m (animation alone 0.24, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 2 0:40.3 stand body off 0.51 m (animation alone 0.30, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 0 0:46.5 stand body off 0.48 m (animation alone 0.48, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 1 0:47.0 stand body up 0.50 m (animation alone 0.00, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 0 0:55.6 stand body up 0.54 m (animation alone 0.03, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early soldier 60 1:02.6 run body up 0.49 m
+g2/04-new-year.tower.s2.p0.txt:  JUMP early soldier 60 1:02.7 run body up 0.50 m
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 2 1:15.1 downed body off 0.69 m (animation alone 0.18, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 2 1:15.1 downed body off 0.54 m (animation alone 0.18, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP late player 1 1:17.4 stand body up 0.48 m (animation alone 0.03, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP late player 1 1:17.4 stand body up 0.45 m (animation alone 0.01, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP late player 0 1:21.0 stand body up 0.59 m (animation alone 0.03, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  JUMP early player 0 1:21.0 stand body up 0.69 m (animation alone 0.03, place 0.00)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 0 0:01.5 stand body up 0.26 m (animation alone 0.12)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 0 0:02.0 stand body up 0.30 m (animation alone 0.09)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 1 0:02.3 stand body up 0.26 m (animation alone 0.12)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 2 0:04.3 stand body up 0.27 m (animation alone 0.03)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 2 0:05.4 stand body up 0.25 m (animation alone 0.02)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 0 0:06.2 stand body up 0.26 m (animation alone 0.14)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 1 0:06.9 stand body off 0.25 m (animation alone 0.13)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 0 0:08.1 stand body up 0.25 m (animation alone 0.08)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 1 0:08.8 stand body up 0.25 m (animation alone 0.02)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 0 0:10.6 stand body up 0.26 m (animation alone 0.11)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 1 0:10.8 stand body up 0.26 m (animation alone 0.11)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 0 0:10.8 stand body up 0.35 m (animation alone 0.12)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 1 0:10.8 stand body up 0.27 m (animation alone 0.11)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 0 0:10.8 stand body up 0.33 m (animation alone 0.12)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 1 0:10.8 stand body up 0.28 m (animation alone 0.11)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 0 0:10.8 stand body up 0.30 m (animation alone 0.13)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 1 0:10.8 stand body up 0.29 m (animation alone 0.12)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 0 0:10.8 stand body up 0.26 m (animation alone 0.14)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 1 0:10.8 stand body up 0.30 m (animation alone 0.12)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 1 0:11.0 stand body up 0.31 m (animation alone 0.11)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 0 0:11.4 stand body up 0.26 m (animation alone 0.02)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 1 0:13.4 stand body up 0.27 m (animation alone 0.08)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 1 0:14.2 stand body up 0.28 m (animation alone 0.04)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 2 0:14.6 stand body up 0.27 m (animation alone 0.02)
+g2/04-new-year.tower.s2.p0.txt:  OFF early player 0 0:14.7 stand body up 0.27 m (animation alone 0.05)
+g2/04-new-year.tower.s2.p0.txt:EXIT 0
+g2/04-new-year.tower.s2.p200.txt:RESULT {"mission":"04-new-year","act":"tower","seed":2,"ping":200,"seconds":120,"stats":{"player far":{"frames":29489,"max":0.68,"over":879,"at":"early player 2 0:20.9 stand body off"},"player animation alone far":{"frames":29489,"max":0.36,"over":8,"at":"early player 0 0:18.4 stand body up"},"player body adds":{"frames":29489,"max":0.64,"over":793,"at":"early player 2 0:20.9 stand body off"},"player far from server":{"frames":29489,"max":2.98,"over":14721,"at":"late player 3 1:33.2 stand body up"},"player jump, the place the machine has":{"frames":36604,"max":0.83,"over":5,"at":"early player 3 1:40.4 stand body up"},"player jump the body adds":{"frames":36604,"max":1.14,"over":34,"at":"early player 2 1:38.7 stand body up"},"player jump":{"frames":36604,"max":1.14,"over":110,"at":"early player 2 1:38.7 stand body up"},"player jump, animation alone":{"frames":36604,"max":1.09,"over":75,"at":"late player 1 1:48.6 stand body off"},"player body.off":{"frames":10039,"max":0.68,"over":233,"at":"early player 0 0:53.2 stand body down"},"soldier far":{"frames":3019,"max":0.44,"over":187,"at":"early soldier 60 1:53.8 stagger body up"},"soldier body.off":{"frames":3019,"max":0.25,"over":0,"at":"late soldier 58 1:35.2 stagger body up"},"soldier jump":{"frames":3631,"max":0.6,"over":4,"at":"late soldier 59 1:58.6 dead body down"}},"nan":0,"frozen":0,"lost":[0,0,0,0],"soldiers":[{"most":3,"different":3},{"most":3,"different":3}],"late":[{"after":1,"player":0,"stance":"stand","pelvis":0.03,"jointsMean":0.24,"jointMost":0.41,"shape":0.22,"head":[0.89,0.95],"lateHasBody":false},{"after":1,"player":1,"stance":"stand","pelvis":0,"jointsMean":0.02,"jointMost":0.03,"shape":0.02,"head":[0.93,0.95],"lateHasBody":false},{"after":1,"player":2,"stance":"downed","pelvis":0.58,"jointsMean":0.73,"jointMost":1.24,"shape":0.58,"head":[0.86,0.38],"lateHasBody":false},{"after":2,"player":0,"stance":"stand","pelvis":0.03,"jointsMean":0.12,"jointMost":0.2,"shape":0.11,"head":[0.9,0.95],"lateHasBody":false},{"after":2,"player":1,"stance":"stand","pelvis":0,"jointsMean":0,"jointMost":0.01,"shape":0,"head":[0.95,0.95],"lateHasBody":false},{"after":2,"player":2,"stance":"downed","pelvis":0.59,"jointsMean":0.69,"jointMost":1.27,"shape":0.58,"head":[0.81,0.37],"lateHasBody":false},{"after":4,"player":0,"stance":"stand","pelvis":0.03,"jointsMean":0.04,"jointMost":0.07,"shape":0.03,"head":[0.95,0.91],"lateHasBody":false},{"after":4,"player":1,"stance":"stand","pelvis":0,"jointsMean":0,"jointMost":0.01,"shape":0,"head":[0.91,0.91],"lateHasBody":false},{"after":4,"player":2,"stance":"downed","pelvis":0.61,"jointsMean":0.71,"jointMost":1.25,"shape":0.59,"head":[0.85,0.36],"lateHasBody":false},{"after":8,"player":0,"stance":"stand","pelvis":0.03,"jointsMean":0.05,"jointMost":0.07,"shape":0.03,"head":[0.9,0.95],"lateHasBody":false},{"after":8,"player":1,"stance":"stand","pelvis":0,"jointsMean":0,"jointMost":0.01,"shape":0,"head":[0.95,0.95],"lateHasBody":false},{"after":8,"player":2,"stance":"downed","pelvis":0.6,"jointsMean":0.71,"jointMost":1.35,"shape":0.58,"head":[0.89,0.36],"lateHasBody":false},{"after":14,"player":0,"stance":"stand","pelvis":0.03,"jointsMean":0.04,"jointMost":0.07,"shape":0.02,"head":[0.9,0.95],"lateHasBody":false},{"after":14,"player":1,"stance":"stand","pelvis":0,"jointsMean":0,"jointMost":0,"shape":0,"head":[0.95,0.95],"lateHasBody":false},{"after":14,"player":2,"stance":"downed","pelvis":0.61,"jointsMean":0.71,"jointMost":1.26,"shape":0.58,"head":[0.88,0.37],"lateHasBody":false}],"stopped":""}
+g2/04-new-year.tower.s2.p200.txt:  DID 0:06.0 player 0 pushed
+g2/04-new-year.tower.s2.p200.txt:  DID 0:10.0 player 1 pushed
+g2/04-new-year.tower.s2.p200.txt:  DID 0:14.0 player 2 pushed
+g2/04-new-year.tower.s2.p200.txt:  DID 0:20.0 player 2 thrown down
+g2/04-new-year.tower.s2.p200.txt:  DID 0:28.0 player 0 pushed
+g2/04-new-year.tower.s2.p200.txt:  DID 0:32.0 player 1 down
+g2/04-new-year.tower.s2.p200.txt:  DID 0:32.0   server: player 1 stand -> downed
+g2/04-new-year.tower.s2.p200.txt:  DID 0:35.1   server: player 1 downed -> stand
+g2/04-new-year.tower.s2.p200.txt:  DID 0:46.0 player 1 is air, no revival forced
+g2/04-new-year.tower.s2.p200.txt:  DID 0:52.0 player 0 thrown down
+g2/04-new-year.tower.s2.p200.txt:  DID 0:58.0 player 2 down
+g2/04-new-year.tower.s2.p200.txt:  DID 0:58.0   server: player 2 air -> downed
+g2/04-new-year.tower.s2.p200.txt:  DID 1:00.0 player 1 down
+g2/04-new-year.tower.s2.p200.txt:  DID 1:00.0   server: player 1 stand -> downed
+g2/04-new-year.tower.s2.p200.txt:  DID 1:06.0 player 1 bleeds out
+g2/04-new-year.tower.s2.p200.txt:  DID 1:07.4   server: player 1 downed -> stand
+g2/04-new-year.tower.s2.p200.txt:  DID 1:08.0 the fourth comes
+g2/04-new-year.tower.s2.p200.txt:  DID 1:27.3   server: player 2 downed -> stand
+g2/04-new-year.tower.s2.p200.txt:  DID 1:36.0 player 2 is crouch, no revival forced
+g2/04-new-year.tower.s2.p200.txt:  DID 1:40.0 player 3 pushed
+g2/04-new-year.tower.s2.p200.txt:  DID 1:44.0 player 0 pushed
+g2/04-new-year.tower.s2.p200.txt:  DID 1:50.0 player 3 thrown down
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 2 0:09.8 stand body off 0.52 m (animation alone 0.52, place 0.27)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 2 0:23.3 stand body off 0.58 m (animation alone 0.81, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 2 0:23.3 stand body off 0.62 m (animation alone 0.83, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 1 0:26.4 stand body off 0.55 m (animation alone 0.12, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 0 0:28.7 stand body up 0.71 m (animation alone 0.16, place 0.01)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 1 0:30.5 stand body off 0.77 m (animation alone 0.48, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 1 0:30.5 stand body off 0.48 m (animation alone 0.44, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 1 0:30.6 stand body off 0.45 m (animation alone 0.38, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 2 0:33.8 stand body off 0.52 m (animation alone 0.07, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 2 0:33.8 stand body off 0.55 m (animation alone 0.10, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 0 0:36.7 stand body off 0.60 m (animation alone 0.61, place 0.02)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 0 0:36.8 stand body off 0.52 m (animation alone 0.55, place 0.09)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 2 0:38.2 stand body off 0.51 m (animation alone 0.51, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 2 0:38.6 stand body off 0.65 m (animation alone 0.65, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 2 0:38.6 stand body off 0.67 m (animation alone 0.66, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 2 0:46.6 stand body off 0.47 m (animation alone 0.48, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 2 0:51.0 stand body off 0.48 m (animation alone 0.47, place 0.28)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 0 0:51.1 stand body off 0.70 m (animation alone 0.70, place 0.02)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 2 0:54.9 stand body off 0.45 m (animation alone 0.43, place 0.28)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 2 0:55.0 stand body off 0.46 m (animation alone 0.44, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 2 0:57.8 crouch body off 0.60 m (animation alone 0.60, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 2 0:57.8 crouch body off 0.61 m (animation alone 0.61, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 2 0:58.3 downed body down 0.62 m (animation alone 0.01, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 2 0:58.3 downed body down 0.56 m (animation alone 0.01, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 1 1:00.3 downed body off 0.57 m (animation alone 0.47, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 1 1:00.3 downed body off 0.57 m (animation alone 0.43, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 1 1:00.3 downed body off 0.55 m (animation alone 0.48, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 1 1:00.3 downed body off 0.56 m (animation alone 0.56, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 1 1:00.4 downed body off 0.56 m (animation alone 0.66, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 1 1:00.4 downed body off 0.57 m (animation alone 0.71, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 1 1:00.4 downed body off 0.56 m (animation alone 0.76, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 1 1:00.4 downed body off 0.57 m (animation alone 0.78, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 1 1:00.4 downed body off 0.56 m (animation alone 0.80, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 1 1:00.4 downed body off 0.55 m (animation alone 0.80, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 1 1:00.5 downed body off 0.58 m (animation alone 0.81, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 1 1:00.5 downed body off 0.61 m (animation alone 0.81, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 1 1:00.5 downed body off 0.64 m (animation alone 0.82, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 1 1:00.5 downed body off 0.67 m (animation alone 0.82, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 1 1:00.5 downed body off 0.69 m (animation alone 0.82, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  JUMP early player 1 1:00.5 downed body off 0.72 m (animation alone 0.82, place 0.00)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 1 0:05.6 stand body up 0.26 m (animation alone 0.06)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 1 0:10.5 stand body up 0.27 m (animation alone 0.05)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 2 0:15.1 stand body up 0.26 m (animation alone 0.14)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 0 0:18.1 stand body up 0.29 m (animation alone 0.13)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 1 0:18.2 stand body up 0.27 m (animation alone 0.05)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 0 0:18.3 stand body up 0.44 m (animation alone 0.14)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 1 0:18.3 stand body up 0.29 m (animation alone 0.06)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 0 0:18.3 stand body up 0.43 m (animation alone 0.14)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 1 0:18.3 stand body up 0.31 m (animation alone 0.06)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 0 0:18.3 stand body up 0.42 m (animation alone 0.14)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 1 0:18.3 stand body up 0.32 m (animation alone 0.05)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 0 0:18.3 stand body up 0.41 m (animation alone 0.14)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 1 0:18.3 stand body up 0.31 m (animation alone 0.05)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 0 0:18.3 stand body up 0.39 m (animation alone 0.15)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 1 0:18.3 stand body up 0.29 m (animation alone 0.04)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 0 0:18.3 stand body up 0.38 m (animation alone 0.16)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 1 0:18.3 stand body up 0.27 m (animation alone 0.05)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 0 0:18.4 stand body up 0.36 m (animation alone 0.17)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 1 0:18.4 stand body up 0.25 m (animation alone 0.05)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 0 0:18.4 stand body up 0.34 m (animation alone 0.18)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 1 0:18.6 stand body up 0.25 m (animation alone 0.08)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 2 0:18.9 stand body up 0.25 m (animation alone 0.14)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 2 0:19.0 stand body up 0.33 m (animation alone 0.13)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 2 0:20.9 stand body off 0.68 m (animation alone 0.05)
+g2/04-new-year.tower.s2.p200.txt:  OFF early player 2 0:21.0 stand body off 0.65 m (animation alone 0.03)
+g2/04-new-year.tower.s2.p200.txt:EXIT 0
+g2/13-bus-loop.tower.s1.p0.txt:RESULT {"mission":"13-bus-loop","act":"tower","seed":1,"ping":0,"seconds":120,"stats":{"player far":{"frames":31398,"max":0.59,"over":1252,"at":"early player 0 0:52.8 stand body down"},"player animation alone far":{"frames":31398,"max":0.3,"over":15,"at":"early player 1 1:53.0 stand body up"},"player body adds":{"frames":31398,"max":0.62,"over":1275,"at":"early player 0 0:52.9 stand body down"},"player far from server":{"frames":31398,"max":0.62,"over":3569,"at":"late player 1 1:44.2 stand body up"},"player jump, the place the machine has":{"frames":36757,"max":0.12,"over":0,"at":"early player 1 0:31.6 air body off"},"player jump the body adds":{"frames":36757,"max":1.08,"over":24,"at":"late player 0 1:52.5 stand body up"},"player jump":{"frames":36757,"max":1.08,"over":40,"at":"late player 0 1:52.5 stand body up"},"player jump, animation alone":{"frames":36757,"max":0.76,"over":25,"at":"early player 2 1:07.6 downed body off"},"player body.off":{"frames":8120,"max":0.78,"over":261,"at":"early player 0 0:53.0 stand body down"},"soldier jump":{"frames":4175,"max":0.48,"over":3,"at":"late soldier 163 1:58.2 run body up"},"soldier far":{"frames":1932,"max":0.28,"over":21,"at":"early soldier 162 1:57.5 stagger body up"},"soldier body.off":{"frames":1932,"max":0.25,"over":0,"at":"early soldier 27 0:55.5 stagger body up"}},"nan":0,"frozen":0,"lost":[0,0,0,0],"soldiers":[{"most":12,"different":13},{"most":12,"different":12}],"late":[{"after":0.5,"player":0,"stance":"crouch","pelvis":0.15,"jointsMean":0.13,"jointMost":0.18,"shape":0.05,"head":[1.18,1.16],"lateHasBody":false},{"after":0.5,"player":1,"stance":"stand","pelvis":0.26,"jointsMean":0.31,"jointMost":0.45,"shape":0.14,"head":[1.19,0.91],"lateHasBody":false},{"after":0.5,"player":2,"stance":"downed","pelvis":0.04,"jointsMean":0.15,"jointMost":0.26,"shape":0.13,"head":[0.36,0.37],"lateHasBody":false},{"after":1,"player":0,"stance":"crouch","pelvis":0.04,"jointsMean":0.04,"jointMost":0.09,"shape":0.01,"head":[1.18,1.17],"lateHasBody":false},{"after":1,"player":1,"stance":"stand","pelvis":0.06,"jointsMean":0.05,"jointMost":0.07,"shape":0.02,"head":[0.97,0.93],"lateHasBody":false},{"after":1,"player":2,"stance":"downed","pelvis":0.04,"jointsMean":0.15,"jointMost":0.26,"shape":0.13,"head":[0.36,0.36],"lateHasBody":false},{"after":2,"player":0,"stance":"crouch","pelvis":0.05,"jointsMean":0.05,"jointMost":0.09,"shape":0.01,"head":[1.17,1.17],"lateHasBody":false},{"after":2,"player":1,"stance":"stand","pelvis":0.02,"jointsMean":0.03,"jointMost":0.05,"shape":0.01,"head":[0.93,0.9],"lateHasBody":false},{"after":2,"player":2,"stance":"downed","pelvis":0.04,"jointsMean":0.15,"jointMost":0.26,"shape":0.13,"head":[0.36,0.36],"lateHasBody":false},{"after":4,"player":0,"stance":"crouch","pelvis":0.05,"jointsMean":0.05,"jointMost":0.09,"shape":0.01,"head":[1.17,1.17],"lateHasBody":false},{"after":4,"player":1,"stance":"stand","pelvis":0.02,"jointsMean":0.02,"jointMost":0.03,"shape":0.01,"head":[0.93,0.91],"lateHasBody":false},{"after":4,"player":2,"stance":"downed","pelvis":0.04,"jointsMean":0.15,"jointMost":0.26,"shape":0.13,"head":[0.36,0.37],"lateHasBody":false},{"after":8,"player":0,"stance":"crouch","pelvis":0.05,"jointsMean":0.05,"jointMost":0.09,"shape":0.01,"head":[1.16,1.16],"lateHasBody":false},{"after":8,"player":1,"stance":"stand","pelvis":0.02,"jointsMean":0.03,"jointMost":0.05,"shape":0.01,"head":[0.93,0.9],"lateHasBody":false},{"after":8,"player":2,"stance":"downed","pelvis":0.04,"jointsMean":0.15,"jointMost":0.26,"shape":0.13,"head":[0.36,0.37],"lateHasBody":false},{"after":14,"player":0,"stance":"crouch","pelvis":0.05,"jointsMean":0.05,"jointMost":0.09,"shape":0.01,"head":[1.17,1.17],"lateHasBody":false},{"after":14,"player":1,"stance":"stand","pelvis":0.02,"jointsMean":0.03,"jointMost":0.05,"shape":0.01,"head":[0.93,0.9],"lateHasBody":false},{"after":14,"player":2,"stance":"downed","pelvis":0.04,"jointsMean":0.15,"jointMost":0.26,"shape":0.13,"head":[0.36,0.37],"lateHasBody":false}],"stopped":""}
+g2/13-bus-loop.tower.s1.p0.txt:  DID 0:06.0 player 0 pushed
+g2/13-bus-loop.tower.s1.p0.txt:  DID 0:10.0 player 1 pushed
+g2/13-bus-loop.tower.s1.p0.txt:  DID 0:14.0 player 2 pushed
+g2/13-bus-loop.tower.s1.p0.txt:  DID 0:20.0 player 2 thrown down
+g2/13-bus-loop.tower.s1.p0.txt:  DID 0:28.0 player 0 pushed
+g2/13-bus-loop.tower.s1.p0.txt:  DID 0:32.0 player 1 down
+g2/13-bus-loop.tower.s1.p0.txt:  DID 0:32.0   server: player 1 stand -> downed
+g2/13-bus-loop.tower.s1.p0.txt:  DID 0:33.6   server: player 1 downed -> stand
+g2/13-bus-loop.tower.s1.p0.txt:  DID 0:46.0 player 1 is stand, no revival forced
+g2/13-bus-loop.tower.s1.p0.txt:  DID 0:52.0 player 0 thrown down
+g2/13-bus-loop.tower.s1.p0.txt:  DID 0:58.0 player 2 down
+g2/13-bus-loop.tower.s1.p0.txt:  DID 0:58.0   server: player 2 stand -> downed
+g2/13-bus-loop.tower.s1.p0.txt:  DID 1:00.0 player 1 down
+g2/13-bus-loop.tower.s1.p0.txt:  DID 1:00.0   server: player 1 stand -> downed
+g2/13-bus-loop.tower.s1.p0.txt:  DID 1:06.0 player 1 bleeds out
+g2/13-bus-loop.tower.s1.p0.txt:  DID 1:07.4   server: player 1 downed -> stand
+g2/13-bus-loop.tower.s1.p0.txt:  DID 1:08.0 the fourth comes
+g2/13-bus-loop.tower.s1.p0.txt:  DID 1:27.4   server: player 2 downed -> stand
+g2/13-bus-loop.tower.s1.p0.txt:  DID 1:36.0 player 2 is stand, no revival forced
+g2/13-bus-loop.tower.s1.p0.txt:  DID 1:40.0 player 3 pushed
+g2/13-bus-loop.tower.s1.p0.txt:  DID 1:44.0 player 0 pushed
+g2/13-bus-loop.tower.s1.p0.txt:  DID 1:50.0 player 3 thrown down
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 2 0:34.9 crouch body off 0.49 m (animation alone 0.49, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 2 0:35.2 crouch body off 0.57 m (animation alone 0.57, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 2 0:35.2 crouch body off 0.49 m (animation alone 0.49, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 0 0:37.3 stand body off 0.66 m (animation alone 0.11, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 0 0:37.3 stand body off 0.51 m (animation alone 0.02, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 0 0:37.8 stand body off 0.59 m (animation alone 0.01, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 0 0:37.8 stand body off 0.51 m (animation alone 0.01, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 1 0:37.9 stand body up 0.48 m (animation alone 0.07, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 1 0:37.9 stand body up 0.59 m (animation alone 0.06, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 1 0:37.9 stand body up 0.56 m (animation alone 0.07, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 0 0:40.8 stand body off 0.54 m (animation alone 0.33, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 1 0:40.9 stand body up 0.51 m (animation alone 0.01, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 1 0:40.9 stand body up 0.62 m (animation alone 0.01, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 2 0:44.5 stand body off 0.63 m (animation alone 0.63, place 0.01)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 1 0:45.5 stand body up 0.68 m (animation alone 0.54, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 1 0:45.5 stand body up 0.60 m (animation alone 0.44, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 1 0:46.8 stand body up 0.63 m (animation alone 0.07, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 1 0:46.8 stand body up 0.61 m (animation alone 0.07, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 1 0:47.0 stand body up 0.50 m (animation alone 0.02, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 1 0:47.0 stand body up 0.47 m (animation alone 0.04, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 1 0:47.6 stand body up 0.78 m (animation alone 0.59, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 1 0:47.6 stand body up 0.54 m (animation alone 0.54, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 1 0:48.0 stand body up 0.50 m (animation alone 0.65, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 1 0:48.1 stand body up 0.48 m (animation alone 0.53, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 1 0:57.7 stand body off 0.54 m (animation alone 0.53, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 1 0:57.7 stand body off 0.54 m (animation alone 0.54, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 2 1:07.6 downed body off 0.86 m (animation alone 0.76, place 0.04)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP late player 3 1:28.6 stand body up 0.52 m (animation alone 0.45, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 1 1:33.9 stand body off 0.48 m (animation alone 0.50, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 1 1:33.9 stand body off 0.49 m (animation alone 0.50, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 3 1:46.3 stand body up 0.49 m (animation alone 0.00, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 3 1:46.3 stand body up 0.49 m (animation alone 0.00, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 1 1:50.3 stand body up 0.61 m (animation alone 0.02, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP early player 1 1:50.3 stand body up 0.61 m (animation alone 0.02, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP late player 1 1:50.4 stand body up 0.71 m (animation alone 0.01, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP late player 1 1:50.4 stand body up 0.65 m (animation alone 0.02, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP late player 0 1:52.5 stand body up 0.99 m (animation alone 0.03, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP late player 0 1:52.5 stand body up 0.58 m (animation alone 0.04, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP late player 0 1:52.5 stand body up 1.08 m (animation alone 0.11, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  JUMP late player 0 1:52.5 stand body up 0.64 m (animation alone 0.17, place 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 2 0:04.7 stand body up 0.27 m (animation alone 0.05)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 0 0:06.0 stand body up 0.25 m (animation alone 0.06)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 2 0:06.1 stand body up 0.26 m (animation alone 0.07)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 0 0:06.1 stand body up 0.33 m (animation alone 0.06)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 2 0:06.1 stand body up 0.26 m (animation alone 0.06)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 0 0:06.1 stand body up 0.33 m (animation alone 0.05)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 2 0:06.1 stand body up 0.26 m (animation alone 0.05)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 0 0:06.1 stand body up 0.32 m (animation alone 0.04)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 2 0:06.1 stand body up 0.27 m (animation alone 0.04)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 0 0:06.1 stand body up 0.31 m (animation alone 0.03)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 2 0:06.1 stand body up 0.27 m (animation alone 0.03)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 0 0:06.2 stand body up 0.31 m (animation alone 0.03)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 2 0:06.2 stand body up 0.27 m (animation alone 0.01)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 0 0:06.2 stand body up 0.30 m (animation alone 0.04)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 2 0:06.2 stand body up 0.27 m (animation alone 0.00)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 0 0:06.2 stand body up 0.28 m (animation alone 0.04)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 2 0:06.2 stand body up 0.26 m (animation alone 0.01)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 0 0:06.2 stand body up 0.25 m (animation alone 0.03)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 1 0:06.9 stand body up 0.27 m (animation alone 0.04)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 1 0:07.0 stand body up 0.30 m (animation alone 0.04)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 0 0:07.2 stand body up 0.25 m (animation alone 0.05)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 1 0:07.2 stand body up 0.32 m (animation alone 0.11)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 0 0:07.2 stand body up 0.25 m (animation alone 0.06)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 1 0:07.2 stand body up 0.33 m (animation alone 0.11)
+g2/13-bus-loop.tower.s1.p0.txt:  OFF early player 0 0:07.2 stand body up 0.25 m (animation alone 0.06)
+g2/13-bus-loop.tower.s1.p0.txt:EXIT 0
+g2/13-bus-loop.tower.s1.p200.txt:The body of soldier 155 was lost and is made again.
+g2/13-bus-loop.tower.s1.p200.txt:The body of soldier 161 was lost and is made again.
+g2/13-bus-loop.tower.s1.p200.txt:The body of soldier 161 was lost and is made again.
+g2/13-bus-loop.tower.s1.p200.txt:The body of soldier 168 was lost and is made again.
+g2/13-bus-loop.tower.s1.p200.txt:The body of soldier 162 was lost and is made again.
+g2/13-bus-loop.tower.s1.p200.txt:The body of soldier 162 was lost and is made again.
+g2/13-bus-loop.tower.s1.p200.txt:RESULT {"mission":"13-bus-loop","act":"tower","seed":1,"ping":200,"seconds":120,"stats":{"player far":{"frames":32553,"max":0.96,"over":1986,"at":"early player 0 1:30.3 stand body up"},"player animation alone far":{"frames":32553,"max":0.38,"over":28,"at":"early player 1 1:53.5 stand body up"},"player body adds":{"frames":32553,"max":0.82,"over":1713,"at":"early player 0 1:30.3 stand body up"},"player far from server":{"frames":32553,"max":2.56,"over":19288,"at":"early player 0 0:11.3 stand body off"},"player jump, the place the machine has":{"frames":35897,"max":0.51,"over":4,"at":"late player 1 1:41.3 air body off"},"player jump the body adds":{"frames":35897,"max":1.03,"over":77,"at":"early player 2 0:36.8 stand body up"},"player jump":{"frames":35897,"max":1.28,"over":126,"at":"early player 0 0:53.8 stand body off"},"player jump, animation alone":{"frames":35897,"max":1.27,"over":62,"at":"early player 0 0:53.8 stand body off"},"player body.off":{"frames":16253,"max":0.36,"over":74,"at":"early player 2 0:21.0 stand body down"},"soldier jump":{"frames":26990,"max":4.32,"over":26,"at":"early soldier 169 1:27.8 dead body down"},"soldier far":{"frames":7384,"max":0.78,"over":504,"at":"late soldier 188 1:34.8 run body off"},"soldier body.off":{"frames":6900,"max":0.25,"over":0,"at":"late soldier 156 1:19.5 stagger body up"}},"nan":0,"frozen":0,"lost":[0,2,0,4],"soldiers":[{"most":12,"different":48},{"most":12,"different":47}],"late":[{"after":1,"player":0,"stance":"air","pelvis":0.3,"jointsMean":0.3,"jointMost":0.32,"shape":0.03,"head":[1.61,1.61],"lateHasBody":false},{"after":1,"player":1,"stance":"stand","pelvis":0.76,"jointsMean":0.8,"jointMost":1.69,"shape":0.24,"head":[1.38,1.41],"lateHasBody":false},{"after":1,"player":2,"stance":"stand","pelvis":0.19,"jointsMean":0.27,"jointMost":0.74,"shape":0.12,"head":[1.44,1.47],"lateHasBody":false},{"after":2,"player":0,"stance":"stand","pelvis":0.05,"jointsMean":0.09,"jointMost":0.3,"shape":0.06,"head":[1.57,1.59],"lateHasBody":false},{"after":2,"player":1,"stance":"stand","pelvis":0.17,"jointsMean":0.17,"jointMost":0.33,"shape":0.08,"head":[1.56,1.55],"lateHasBody":false},{"after":2,"player":2,"stance":"stand","pelvis":0.13,"jointsMean":0.16,"jointMost":0.36,"shape":0.07,"head":[1.48,1.55],"lateHasBody":false},{"after":4,"player":0,"stance":"stand","pelvis":0.1,"jointsMean":0.2,"jointMost":0.42,"shape":0.15,"head":[1.56,1.55],"lateHasBody":false},{"after":4,"player":1,"stance":"air","pelvis":1.1,"jointsMean":1.15,"jointMost":1.26,"shape":0.29,"head":[1.49,1.59],"lateHasBody":false},{"after":4,"player":2,"stance":"stand","pelvis":0.19,"jointsMean":0.29,"jointMost":0.61,"shape":0.15,"head":[1.56,1.55],"lateHasBody":false},{"after":8,"player":0,"stance":"stand","pelvis":0.39,"jointsMean":0.39,"jointMost":0.72,"shape":0.24,"head":[1.57,1.52],"lateHasBody":true},{"after":8,"player":1,"stance":"stand","pelvis":0.76,"jointsMean":0.76,"jointMost":1.18,"shape":0.22,"head":[1.54,1.55],"lateHasBody":true},{"after":8,"player":2,"stance":"stand","pelvis":0.12,"jointsMean":0.28,"jointMost":0.59,"shape":0.22,"head":[1.55,1.57],"lateHasBody":true},{"after":14,"player":0,"stance":"stand","pelvis":0.04,"jointsMean":0.14,"jointMost":0.68,"shape":0.14,"head":[1.55,1.49],"lateHasBody":true},{"after":14,"player":1,"stance":"stand","pelvis":1.24,"jointsMean":1.6,"jointMost":2.84,"shape":0.51,"head":[1.35,1.52],"lateHasBody":true},{"after":14,"player":2,"stance":"stand","pelvis":0.09,"jointsMean":0.18,"jointMost":0.4,"shape":0.16,"head":[1.5,1.51],"lateHasBody":true}],"stopped":""}
+g2/13-bus-loop.tower.s1.p200.txt:  DID 0:06.0 player 0 pushed
+g2/13-bus-loop.tower.s1.p200.txt:  DID 0:10.0 player 1 pushed
+g2/13-bus-loop.tower.s1.p200.txt:  DID 0:14.0 player 2 pushed
+g2/13-bus-loop.tower.s1.p200.txt:  DID 0:20.0 player 2 thrown down
+g2/13-bus-loop.tower.s1.p200.txt:  DID 0:28.0 player 0 pushed
+g2/13-bus-loop.tower.s1.p200.txt:  DID 0:32.0 player 1 down
+g2/13-bus-loop.tower.s1.p200.txt:  DID 0:32.0   server: player 1 stand -> downed
+g2/13-bus-loop.tower.s1.p200.txt:  DID 0:33.7   server: player 1 downed -> stand
+g2/13-bus-loop.tower.s1.p200.txt:  DID 0:46.0 player 1 is stand, no revival forced
+g2/13-bus-loop.tower.s1.p200.txt:  DID 0:52.0 player 0 thrown down
+g2/13-bus-loop.tower.s1.p200.txt:  DID 0:58.0 player 2 down
+g2/13-bus-loop.tower.s1.p200.txt:  DID 0:58.0   server: player 2 stand -> downed
+g2/13-bus-loop.tower.s1.p200.txt:  DID 0:58.2   server: player 2 downed -> stand
+g2/13-bus-loop.tower.s1.p200.txt:  DID 1:00.0 player 1 down
+g2/13-bus-loop.tower.s1.p200.txt:  DID 1:00.0   server: player 1 stand -> downed
+g2/13-bus-loop.tower.s1.p200.txt:  DID 1:03.4   server: player 1 downed -> stand
+g2/13-bus-loop.tower.s1.p200.txt:  DID 1:08.0 the fourth comes
+g2/13-bus-loop.tower.s1.p200.txt:  DID 1:36.0 player 2 is stand, no revival forced
+g2/13-bus-loop.tower.s1.p200.txt:  DID 1:40.0 player 3 pushed
+g2/13-bus-loop.tower.s1.p200.txt:  DID 1:44.0 player 0 pushed
+g2/13-bus-loop.tower.s1.p200.txt:  DID 1:50.0 player 3 thrown down
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 2 0:06.6 stand body up 0.46 m (animation alone 0.08, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 2 0:06.6 stand body up 0.49 m (animation alone 0.13, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 2 0:06.8 stand body up 0.86 m (animation alone 0.03, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 2 0:06.9 stand body up 0.54 m (animation alone 0.24, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 2 0:07.0 stand body up 0.45 m (animation alone 0.26, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 1 0:10.1 stand body up 0.68 m (animation alone 0.69, place 0.44)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 2 0:17.9 stand body up 0.94 m (animation alone 0.02, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 2 0:18.0 stand body up 0.72 m (animation alone 0.03, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 1 0:18.0 stand body up 0.46 m (animation alone 0.08, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 1 0:18.0 stand body up 0.56 m (animation alone 0.05, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 0 0:19.6 stand body up 0.62 m (animation alone 0.06, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 0 0:19.6 stand body up 0.87 m (animation alone 0.01, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 0 0:19.7 stand body up 0.83 m (animation alone 0.05, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 0 0:19.7 stand body up 0.82 m (animation alone 0.02, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 0 0:19.7 stand body up 0.79 m (animation alone 0.02, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 2 0:27.1 stand body up 0.76 m (animation alone 0.04, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 2 0:27.1 stand body up 0.84 m (animation alone 0.02, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 2 0:27.1 stand body up 0.47 m (animation alone 0.01, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 2 0:27.9 stand body up 0.50 m (animation alone 0.53, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 2 0:27.9 stand body up 0.57 m (animation alone 0.50, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 0 0:31.4 stand body off 0.73 m (animation alone 0.73, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 0 0:31.4 stand body off 0.72 m (animation alone 0.72, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 1 0:32.2 downed body up 0.47 m (animation alone 0.36, place 0.02)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 2 0:36.8 stand body up 0.95 m (animation alone 0.02, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 2 0:36.8 stand body up 1.03 m (animation alone 0.02, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 2 0:38.1 stand body up 0.50 m (animation alone 0.26, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 2 0:38.1 stand body up 0.51 m (animation alone 0.12, place 0.02)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 0 0:38.7 stand body up 0.48 m (animation alone 0.23, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 2 0:38.7 stand body up 0.45 m (animation alone 0.41, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 2 0:41.0 stand body up 0.49 m (animation alone 0.05, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 2 0:41.0 stand body up 0.46 m (animation alone 0.05, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 2 0:42.0 stand body up 0.53 m (animation alone 0.20, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 2 0:42.1 stand body up 0.48 m (animation alone 0.18, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 0 0:53.8 stand body off 0.77 m (animation alone 0.77, place 0.11)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 0 0:53.8 stand body off 1.28 m (animation alone 1.27, place 0.47)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 0 0:53.9 stand body off 1.03 m (animation alone 1.02, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 1 1:01.3 downed body off 0.49 m (animation alone 0.39, place 0.00)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early player 1 1:01.9 downed body off 0.86 m (animation alone 0.86, place 0.11)
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early soldier 153 1:05.1 dead body down 1.42 m
+g2/13-bus-loop.tower.s1.p200.txt:  JUMP early soldier 154 1:05.1 dead body down 1.40 m
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 1 0:04.9 stand body up 0.25 m (animation alone 0.01)
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 0 0:05.6 stand body up 0.25 m (animation alone 0.07)
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 2 0:05.8 stand body up 0.26 m (animation alone 0.11)
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 2 0:06.0 stand body up 0.32 m (animation alone 0.08)
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 0 0:06.0 stand body up 0.26 m (animation alone 0.15)
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 1 0:06.0 stand body up 0.25 m (animation alone 0.13)
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 2 0:06.0 stand body up 0.31 m (animation alone 0.06)
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 0 0:06.0 stand body up 0.29 m (animation alone 0.15)
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 2 0:06.0 stand body up 0.31 m (animation alone 0.05)
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 0 0:06.0 stand body up 0.32 m (animation alone 0.14)
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 2 0:06.0 stand body up 0.30 m (animation alone 0.04)
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 0 0:06.0 stand body up 0.34 m (animation alone 0.14)
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 2 0:06.0 stand body up 0.28 m (animation alone 0.04)
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 0 0:06.1 stand body up 0.34 m (animation alone 0.14)
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 2 0:06.1 stand body up 0.27 m (animation alone 0.03)
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 0 0:06.1 stand body up 0.33 m (animation alone 0.13)
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 2 0:06.1 stand body up 0.25 m (animation alone 0.03)
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 0 0:06.1 stand body up 0.31 m (animation alone 0.13)
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 2 0:06.2 stand body up 0.26 m (animation alone 0.02)
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 2 0:07.0 stand body up 0.41 m (animation alone 0.02)
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 0 0:08.0 stand body up 0.26 m (animation alone 0.01)
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 1 0:10.2 stand body up 0.25 m (animation alone 0.05)
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 2 0:14.2 stand body up 0.26 m (animation alone 0.07)
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 1 0:18.2 stand body up 0.26 m (animation alone 0.01)
+g2/13-bus-loop.tower.s1.p200.txt:  OFF early player 1 0:19.0 stand body up 0.25 m (animation alone 0.13)
+g2/13-bus-loop.tower.s1.p200.txt:EXIT 0
+g2/13-bus-loop.tower.s2.p0.txt:RESULT {"mission":"13-bus-loop","act":"tower","seed":2,"ping":0,"seconds":120,"stats":{"player far":{"frames":31150,"max":0.7,"over":1259,"at":"early player 2 1:27.4 stand body off"},"player animation alone far":{"frames":31150,"max":0.32,"over":22,"at":"early player 0 1:44.6 stand body up"},"player body adds":{"frames":31150,"max":0.74,"over":1179,"at":"early player 2 1:27.6 stand body off"},"player far from server":{"frames":31150,"max":0.7,"over":3369,"at":"early player 2 1:27.5 stand body off"},"player jump, the place the machine has":{"frames":36677,"max":0.13,"over":0,"at":"early player 1 0:43.1 air body off"},"player jump the body adds":{"frames":36677,"max":1.1,"over":33,"at":"early player 0 0:32.7 stand body up"},"player jump":{"frames":36677,"max":1.1,"over":52,"at":"early player 0 0:32.7 stand body up"},"player jump, animation alone":{"frames":36677,"max":0.99,"over":33,"at":"late player 0 1:54.8 stand body off"},"player body.off":{"frames":11744,"max":0.69,"over":285,"at":"early player 0 0:53.0 stand body down"},"soldier far":{"frames":6310,"max":0.38,"over":135,"at":"early soldier 167 1:57.2 cheer body up"},"soldier body.off":{"frames":6230,"max":0.25,"over":0,"at":"late soldier 160 1:52.7 stagger body up"},"soldier jump":{"frames":9396,"max":1.73,"over":22,"at":"late soldier 158 1:59.3 climb body up"}},"nan":0,"frozen":0,"lost":[0,0,0,0],"soldiers":[{"most":12,"different":15},{"most":12,"different":15}],"late":[{"after":0.5,"player":0,"stance":"stand","pelvis":0,"jointsMean":0,"jointMost":0.01,"shape":0,"head":[0.9,0.91],"lateHasBody":false},{"after":0.5,"player":1,"stance":"stand","pelvis":0.19,"jointsMean":0.24,"jointMost":0.37,"shape":0.13,"head":[1.08,0.91],"lateHasBody":false},{"after":0.5,"player":2,"stance":"downed","pelvis":0.36,"jointsMean":0.71,"jointMost":2.02,"shape":0.8,"head":[0.2,0.37],"lateHasBody":false},{"after":1,"player":0,"stance":"stand","pelvis":0.01,"jointsMean":0.02,"jointMost":0.03,"shape":0.01,"head":[0.95,0.93],"lateHasBody":false},{"after":1,"player":1,"stance":"stand","pelvis":0.02,"jointsMean":0.1,"jointMost":0.18,"shape":0.1,"head":[0.93,0.93],"lateHasBody":false},{"after":1,"player":2,"stance":"downed","pelvis":0.37,"jointsMean":0.71,"jointMost":2.05,"shape":0.8,"head":[0.19,0.37],"lateHasBody":false},{"after":2,"player":0,"stance":"stand","pelvis":0.03,"jointsMean":0.03,"jointMost":0.05,"shape":0.02,"head":[0.94,0.9],"lateHasBody":false},{"after":2,"player":1,"stance":"stand","pelvis":0.02,"jointsMean":0.03,"jointMost":0.05,"shape":0.02,"head":[0.93,0.9],"lateHasBody":false},{"after":2,"player":2,"stance":"downed","pelvis":0.38,"jointsMean":0.7,"jointMost":2.06,"shape":0.78,"head":[0.19,0.37],"lateHasBody":false},{"after":4,"player":0,"stance":"stand","pelvis":0.01,"jointsMean":0.01,"jointMost":0.02,"shape":0.01,"head":[0.89,0.91],"lateHasBody":false},{"after":4,"player":1,"stance":"stand","pelvis":0.02,"jointsMean":0.08,"jointMost":0.13,"shape":0.07,"head":[0.93,0.91],"lateHasBody":false},{"after":4,"player":2,"stance":"downed","pelvis":0.49,"jointsMean":0.69,"jointMost":2.07,"shape":0.77,"head":[0.21,0.37],"lateHasBody":false},{"after":8,"player":0,"stance":"stand","pelvis":0.03,"jointsMean":0.03,"jointMost":0.05,"shape":0.02,"head":[0.94,0.9],"lateHasBody":false},{"after":8,"player":1,"stance":"stand","pelvis":0.02,"jointsMean":0.03,"jointMost":0.05,"shape":0.01,"head":[0.93,0.9],"lateHasBody":false},{"after":8,"player":2,"stance":"downed","pelvis":0.61,"jointsMean":0.67,"jointMost":2.19,"shape":0.75,"head":[0.2,0.37],"lateHasBody":false},{"after":14,"player":0,"stance":"stand","pelvis":0.03,"jointsMean":0.03,"jointMost":0.05,"shape":0.02,"head":[0.94,0.9],"lateHasBody":false},{"after":14,"player":1,"stance":"stand","pelvis":0.02,"jointsMean":0.03,"jointMost":0.05,"shape":0.01,"head":[0.93,0.9],"lateHasBody":false},{"after":14,"player":2,"stance":"downed","pelvis":0.71,"jointsMean":0.66,"jointMost":2.25,"shape":0.74,"head":[0.22,0.37],"lateHasBody":false}],"stopped":""}
+g2/13-bus-loop.tower.s2.p0.txt:  DID 0:06.0 player 0 pushed
+g2/13-bus-loop.tower.s2.p0.txt:  DID 0:10.0 player 1 pushed
+g2/13-bus-loop.tower.s2.p0.txt:  DID 0:14.0 player 2 pushed
+g2/13-bus-loop.tower.s2.p0.txt:  DID 0:20.0 player 2 thrown down
+g2/13-bus-loop.tower.s2.p0.txt:  DID 0:28.0 player 0 pushed
+g2/13-bus-loop.tower.s2.p0.txt:  DID 0:32.0 player 1 down
+g2/13-bus-loop.tower.s2.p0.txt:  DID 0:32.0   server: player 1 air -> downed
+g2/13-bus-loop.tower.s2.p0.txt:  DID 0:33.5   server: player 1 downed -> stand
+g2/13-bus-loop.tower.s2.p0.txt:  DID 0:46.0 player 1 is stand, no revival forced
+g2/13-bus-loop.tower.s2.p0.txt:  DID 0:52.0 player 0 thrown down
+g2/13-bus-loop.tower.s2.p0.txt:  DID 0:58.0 player 2 down
+g2/13-bus-loop.tower.s2.p0.txt:  DID 0:58.0   server: player 2 stand -> downed
+g2/13-bus-loop.tower.s2.p0.txt:  DID 1:00.0 player 1 down
+g2/13-bus-loop.tower.s2.p0.txt:  DID 1:00.0   server: player 1 stand -> downed
+g2/13-bus-loop.tower.s2.p0.txt:  DID 1:06.0 player 1 bleeds out
+g2/13-bus-loop.tower.s2.p0.txt:  DID 1:07.4   server: player 1 downed -> stand
+g2/13-bus-loop.tower.s2.p0.txt:  DID 1:08.0 the fourth comes
+g2/13-bus-loop.tower.s2.p0.txt:  DID 1:27.4   server: player 2 downed -> stand
+g2/13-bus-loop.tower.s2.p0.txt:  DID 1:36.0 player 2 is stand, no revival forced
+g2/13-bus-loop.tower.s2.p0.txt:  DID 1:40.0 player 3 pushed
+g2/13-bus-loop.tower.s2.p0.txt:  DID 1:44.0 player 0 pushed
+g2/13-bus-loop.tower.s2.p0.txt:  DID 1:50.0 player 3 thrown down
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 2 0:17.0 stand body up 0.73 m (animation alone 0.06, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 2 0:17.1 stand body up 0.68 m (animation alone 0.08, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 1 0:19.1 stand body up 0.47 m (animation alone 0.07, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 1 0:19.1 stand body up 0.56 m (animation alone 0.08, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 1 0:19.1 stand body up 0.54 m (animation alone 0.03, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 1 0:19.2 stand body up 0.63 m (animation alone 0.02, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 1 0:26.1 stand body up 0.51 m (animation alone 0.50, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 1 0:26.1 stand body up 0.49 m (animation alone 0.34, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 1 0:27.4 stand body up 0.71 m (animation alone 0.74, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 1 0:27.4 stand body up 0.61 m (animation alone 0.66, place 0.01)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 0 0:29.9 stand body up 0.51 m (animation alone 0.53, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 0 0:29.9 stand body up 0.45 m (animation alone 0.43, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 2 0:29.9 stand body off 0.69 m (animation alone 0.69, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 2 0:30.0 stand body off 0.67 m (animation alone 0.67, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 0 0:30.6 stand body up 0.50 m (animation alone 0.48, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 2 0:31.2 stand body up 0.62 m (animation alone 0.05, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 2 0:31.2 stand body up 0.56 m (animation alone 0.05, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 1 0:32.0 downed body down 0.61 m (animation alone 0.61, place 0.01)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 1 0:32.0 downed body down 0.50 m (animation alone 0.49, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 0 0:32.7 stand body up 1.10 m (animation alone 0.03, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 0 0:32.7 stand body up 0.97 m (animation alone 0.04, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 0 0:32.7 stand body up 0.60 m (animation alone 0.04, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 0 0:32.7 stand body up 0.71 m (animation alone 0.04, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 0 0:33.1 stand body up 0.95 m (animation alone 0.03, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 0 0:33.1 stand body up 0.95 m (animation alone 0.03, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 1 0:33.7 stand body off 0.56 m (animation alone 0.02, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 1 0:33.7 stand body off 0.45 m (animation alone 0.02, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 2 0:40.6 stand body up 0.77 m (animation alone 0.06, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 2 0:40.7 stand body up 0.93 m (animation alone 0.07, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 2 0:44.3 stand body up 0.46 m (animation alone 0.07, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 1 0:45.9 stand body off 0.71 m (animation alone 0.10, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 1 0:45.9 stand body off 0.61 m (animation alone 0.07, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 0 0:47.2 stand body up 0.64 m (animation alone 0.06, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 0 0:47.2 stand body up 0.61 m (animation alone 0.06, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 0 0:49.1 stand body up 0.55 m (animation alone 0.02, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 0 0:49.1 stand body up 0.47 m (animation alone 0.36, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 1 0:52.3 stand body off 0.51 m (animation alone 0.10, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP early player 3 1:38.4 stand body up 0.81 m (animation alone 0.08, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP late player 3 1:39.6 stand body up 0.48 m (animation alone 0.45, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  JUMP late player 1 1:45.1 stand body off 0.48 m (animation alone 0.49, place 0.00)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 2 0:04.7 stand body up 0.26 m (animation alone 0.04)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 2 0:05.0 stand body up 0.27 m (animation alone 0.08)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 0 0:05.9 stand body up 0.25 m (animation alone 0.05)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 0 0:06.0 stand body up 0.31 m (animation alone 0.06)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 2 0:06.0 stand body up 0.25 m (animation alone 0.09)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 0 0:06.0 stand body up 0.34 m (animation alone 0.02)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 2 0:06.0 stand body up 0.25 m (animation alone 0.08)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 0 0:06.1 stand body up 0.35 m (animation alone 0.01)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 2 0:06.1 stand body up 0.25 m (animation alone 0.07)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 0 0:06.1 stand body up 0.34 m (animation alone 0.01)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 2 0:06.1 stand body up 0.25 m (animation alone 0.07)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 0 0:06.1 stand body up 0.35 m (animation alone 0.01)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 2 0:06.1 stand body up 0.26 m (animation alone 0.06)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 0 0:06.1 stand body up 0.38 m (animation alone 0.02)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 2 0:06.1 stand body up 0.26 m (animation alone 0.05)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 0 0:06.1 stand body up 0.40 m (animation alone 0.03)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 2 0:06.1 stand body up 0.26 m (animation alone 0.05)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 0 0:06.1 stand body up 0.39 m (animation alone 0.04)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 2 0:06.1 stand body up 0.26 m (animation alone 0.04)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 0 0:06.2 stand body up 0.37 m (animation alone 0.04)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 2 0:06.2 stand body up 0.26 m (animation alone 0.04)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 0 0:06.2 stand body up 0.35 m (animation alone 0.05)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 2 0:06.2 stand body up 0.26 m (animation alone 0.04)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 0 0:06.2 stand body up 0.33 m (animation alone 0.04)
+g2/13-bus-loop.tower.s2.p0.txt:  OFF early player 2 0:06.2 stand body up 0.26 m (animation alone 0.05)
+g2/13-bus-loop.tower.s2.p0.txt:EXIT 0
+g2/13-bus-loop.tower.s2.p200.txt:RESULT {"mission":"13-bus-loop","act":"tower","seed":2,"ping":200,"seconds":120,"stats":{"player far":{"frames":29195,"max":0.76,"over":1316,"at":"late player 3 1:50.7 stand body down"},"player animation alone far":{"frames":29195,"max":0.31,"over":7,"at":"early player 1 1:56.5 stand body off"},"player body adds":{"frames":29195,"max":0.71,"over":1221,"at":"late player 3 1:50.7 stand body down"},"player far from server":{"frames":29195,"max":2.58,"over":17793,"at":"early player 1 0:05.2 stand body up"},"player jump, the place the machine has":{"frames":36204,"max":0.62,"over":3,"at":"early player 3 1:35.1 air body off"},"player jump the body adds":{"frames":36204,"max":1.45,"over":84,"at":"early player 2 0:34.7 stand body up"},"player jump":{"frames":36204,"max":1.45,"over":126,"at":"early player 2 0:34.7 stand body up"},"player jump, animation alone":{"frames":36204,"max":1.2,"over":54,"at":"early player 1 0:44.1 stand body up"},"player body.off":{"frames":9551,"max":0.63,"over":72,"at":"late player 3 1:50.7 stand body down"},"soldier jump":{"frames":3949,"max":0.45,"over":1,"at":"early soldier 35 1:13.3 dead body up"}},"nan":0,"frozen":0,"lost":[0,0,0,0],"soldiers":[{"most":2,"different":9},{"most":2,"different":8}],"late":[{"after":1,"player":0,"stance":"stand","pelvis":0.01,"jointsMean":0.03,"jointMost":0.05,"shape":0.03,"head":[0.95,0.95],"lateHasBody":false},{"after":1,"player":1,"stance":"stand","pelvis":0.92,"jointsMean":1.12,"jointMost":1.28,"shape":0.41,"head":[1.09,1.57],"lateHasBody":false},{"after":1,"player":2,"stance":"downed","pelvis":0,"jointsMean":0.09,"jointMost":0.21,"shape":0.09,"head":[0.37,0.38],"lateHasBody":false},{"after":2,"player":0,"stance":"stand","pelvis":0.2,"jointsMean":0.2,"jointMost":0.22,"shape":0.05,"head":[1.48,1.52],"lateHasBody":false},{"after":2,"player":1,"stance":"stand","pelvis":0.83,"jointsMean":0.81,"jointMost":1.28,"shape":0.32,"head":[1.4,1.54],"lateHasBody":false},{"after":2,"player":2,"stance":"downed","pelvis":0,"jointsMean":0.09,"jointMost":0.21,"shape":0.09,"head":[0.36,0.37],"lateHasBody":false},{"after":4,"player":0,"stance":"stand","pelvis":0.09,"jointsMean":0.08,"jointMost":0.15,"shape":0.09,"head":[1.59,1.56],"lateHasBody":false},{"after":4,"player":1,"stance":"stand","pelvis":1.59,"jointsMean":1.57,"jointMost":1.87,"shape":0.12,"head":[1.38,1.33],"lateHasBody":false},{"after":4,"player":2,"stance":"downed","pelvis":0,"jointsMean":0.03,"jointMost":0.06,"shape":0.03,"head":[0.38,0.41],"lateHasBody":false},{"after":8,"player":0,"stance":"stand","pelvis":0.15,"jointsMean":0.21,"jointMost":0.36,"shape":0.11,"head":[1.39,1.56],"lateHasBody":false},{"after":8,"player":1,"stance":"stand","pelvis":0.18,"jointsMean":0.25,"jointMost":0.44,"shape":0.12,"head":[1.57,1.6],"lateHasBody":false},{"after":8,"player":2,"stance":"downed","pelvis":0,"jointsMean":0.01,"jointMost":0.03,"shape":0.01,"head":[0.36,0.36],"lateHasBody":false},{"after":14,"player":0,"stance":"stand","pelvis":0,"jointsMean":0,"jointMost":0,"shape":0,"head":[0.95,0.95],"lateHasBody":false},{"after":14,"player":1,"stance":"stand","pelvis":0.54,"jointsMean":0.55,"jointMost":0.75,"shape":0.27,"head":[1.49,1.52],"lateHasBody":true},{"after":14,"player":2,"stance":"downed","pelvis":0,"jointsMean":0.01,"jointMost":0.03,"shape":0.01,"head":[0.36,0.36],"lateHasBody":false}],"stopped":""}
+g2/13-bus-loop.tower.s2.p200.txt:  DID 0:06.0 player 0 pushed
+g2/13-bus-loop.tower.s2.p200.txt:  DID 0:10.0 player 1 pushed
+g2/13-bus-loop.tower.s2.p200.txt:  DID 0:14.0 player 2 pushed
+g2/13-bus-loop.tower.s2.p200.txt:  DID 0:20.0 player 2 thrown down
+g2/13-bus-loop.tower.s2.p200.txt:  DID 0:28.0 player 0 pushed
+g2/13-bus-loop.tower.s2.p200.txt:  DID 0:32.0 player 1 down
+g2/13-bus-loop.tower.s2.p200.txt:  DID 0:32.0   server: player 1 air -> downed
+g2/13-bus-loop.tower.s2.p200.txt:  DID 0:41.3   server: player 1 downed -> crouch
+g2/13-bus-loop.tower.s2.p200.txt:  DID 0:46.0 player 1 is stand, no revival forced
+g2/13-bus-loop.tower.s2.p200.txt:  DID 0:52.0 player 0 thrown down
+g2/13-bus-loop.tower.s2.p200.txt:  DID 0:58.0 player 2 down
+g2/13-bus-loop.tower.s2.p200.txt:  DID 0:58.0   server: player 2 air -> downed
+g2/13-bus-loop.tower.s2.p200.txt:  DID 1:00.0 player 1 down
+g2/13-bus-loop.tower.s2.p200.txt:  DID 1:00.0   server: player 1 stand -> downed
+g2/13-bus-loop.tower.s2.p200.txt:  DID 1:06.0 player 1 bleeds out
+g2/13-bus-loop.tower.s2.p200.txt:  DID 1:06.0   server: player 1 downed -> dead
+g2/13-bus-loop.tower.s2.p200.txt:  DID 1:08.0 the fourth comes
+g2/13-bus-loop.tower.s2.p200.txt:  DID 1:08.0   server: player 1 dead -> stand
+g2/13-bus-loop.tower.s2.p200.txt:  DID 1:27.3   server: player 2 downed -> stand
+g2/13-bus-loop.tower.s2.p200.txt:  DID 1:36.0 player 2 is stand, no revival forced
+g2/13-bus-loop.tower.s2.p200.txt:  DID 1:40.0 player 3 pushed
+g2/13-bus-loop.tower.s2.p200.txt:  DID 1:44.0 player 0 pushed
+g2/13-bus-loop.tower.s2.p200.txt:  DID 1:50.0 player 3 thrown down
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 1 0:10.5 stand body up 0.83 m (animation alone 0.08, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 1 0:10.5 stand body up 0.59 m (animation alone 0.07, place 0.01)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 2 0:18.2 stand body up 1.01 m (animation alone 0.06, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 2 0:18.2 stand body up 0.82 m (animation alone 0.08, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 2 0:18.2 stand body up 0.61 m (animation alone 0.01, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 2 0:18.2 stand body up 0.56 m (animation alone 0.05, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 1 0:18.5 stand body up 0.50 m (animation alone 0.04, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 2 0:18.5 stand body up 0.66 m (animation alone 0.02, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 2 0:18.5 stand body up 0.71 m (animation alone 0.02, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 0 0:20.8 stand body up 0.75 m (animation alone 0.08, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 0 0:20.8 stand body up 0.79 m (animation alone 0.06, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 0 0:21.0 stand body up 0.51 m (animation alone 0.03, place 0.02)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 0 0:21.0 stand body up 0.49 m (animation alone 0.02, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 1 0:30.7 stand body up 0.71 m (animation alone 0.56, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 1 0:30.7 stand body up 0.54 m (animation alone 0.42, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 1 0:31.1 stand body up 0.47 m (animation alone 0.71, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 1 0:31.2 stand body up 0.71 m (animation alone 0.64, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 1 0:31.2 stand body up 1.38 m (animation alone 0.68, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 1 0:31.2 stand body up 0.72 m (animation alone 0.05, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 2 0:31.9 stand body up 0.48 m (animation alone 0.19, place 0.02)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 2 0:32.1 stand body up 0.79 m (animation alone 0.16, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 2 0:32.1 stand body up 0.67 m (animation alone 0.09, place 0.01)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 1 0:32.1 downed body down 0.64 m (animation alone 0.64, place 0.02)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 1 0:32.2 downed body down 0.69 m (animation alone 0.51, place 0.01)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 2 0:32.3 stand body up 0.64 m (animation alone 0.23, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 2 0:32.3 stand body up 0.67 m (animation alone 0.19, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 0 0:33.2 stand body up 0.54 m (animation alone 0.04, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 0 0:33.3 stand body up 0.51 m (animation alone 0.04, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 2 0:33.4 stand body up 0.49 m (animation alone 0.07, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 2 0:33.4 stand body up 0.91 m (animation alone 0.06, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 2 0:33.4 stand body up 0.62 m (animation alone 0.06, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 2 0:33.5 stand body up 0.83 m (animation alone 0.06, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 2 0:33.5 stand body up 0.82 m (animation alone 0.01, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 0 0:34.0 stand body up 0.69 m (animation alone 0.03, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 0 0:34.0 stand body up 0.62 m (animation alone 0.03, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 2 0:34.2 stand body up 0.62 m (animation alone 0.06, place 0.01)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 2 0:34.2 stand body up 0.46 m (animation alone 0.03, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 0 0:34.2 stand body up 0.45 m (animation alone 0.03, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 0 0:34.3 stand body up 0.47 m (animation alone 0.03, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  JUMP early player 0 0:34.5 stand body up 1.20 m (animation alone 0.04, place 0.00)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 2 0:05.9 stand body up 0.26 m (animation alone 0.05)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 2 0:06.0 stand body up 0.31 m (animation alone 0.04)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 0 0:06.3 stand body up 0.33 m (animation alone 0.07)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 1 0:06.3 stand body up 0.26 m (animation alone 0.10)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 0 0:06.3 stand body up 0.34 m (animation alone 0.05)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 2 0:06.5 stand body up 0.26 m (animation alone 0.02)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 1 0:06.7 stand body up 0.28 m (animation alone 0.07)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 1 0:10.3 stand body up 0.37 m (animation alone 0.02)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 2 0:14.4 stand body up 0.25 m (animation alone 0.11)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 2 0:16.2 stand body up 0.27 m (animation alone 0.06)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 2 0:19.1 stand body up 0.25 m (animation alone 0.09)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 0 0:21.4 stand body up 0.26 m (animation alone 0.04)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 1 0:24.1 stand body up 0.26 m (animation alone 0.08)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 2 0:24.1 stand body up 0.25 m (animation alone 0.03)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 1 0:24.1 stand body up 0.28 m (animation alone 0.06)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 2 0:24.1 stand body up 0.26 m (animation alone 0.04)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 1 0:24.1 stand body up 0.29 m (animation alone 0.06)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 2 0:24.1 stand body up 0.27 m (animation alone 0.05)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 1 0:24.1 stand body up 0.30 m (animation alone 0.06)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 2 0:24.1 stand body up 0.28 m (animation alone 0.06)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 1 0:24.1 stand body up 0.30 m (animation alone 0.05)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 2 0:24.1 stand body up 0.28 m (animation alone 0.06)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 1 0:24.2 stand body up 0.30 m (animation alone 0.04)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 2 0:24.2 stand body up 0.29 m (animation alone 0.06)
+g2/13-bus-loop.tower.s2.p200.txt:  OFF early player 1 0:24.2 stand body up 0.29 m (animation alone 0.03)
+g2/13-bus-loop.tower.s2.p200.txt:EXIT 0
+g2/16-first-day.breach.s1.p0.txt:The body of soldier 1299 was lost and is made again.
+g2/16-first-day.breach.s1.p0.txt:The body of soldier 1569 was lost and is made again.
+g2/16-first-day.breach.s1.p0.txt:The body of soldier 1604 was lost and is made again.
+g2/16-first-day.breach.s1.p0.txt:RESULT {"mission":"16-first-day","act":"breach","seed":1,"ping":0,"seconds":120,"stats":{"player far":{"frames":30195,"max":5.38,"over":671,"at":"early player 2 1:01.3 stand body off"},"player animation alone far":{"frames":30195,"max":0.32,"over":7,"at":"late player 3 1:12.2 stand body off"},"player body adds":{"frames":30195,"max":5.49,"over":569,"at":"early player 2 1:01.4 stand body off"},"player far from server":{"frames":30195,"max":5.38,"over":1771,"at":"early player 2 1:01.3 stand body off"},"player jump, the place the machine has":{"frames":33736,"max":0.44,"over":0,"at":"early player 1 1:23.5 stand body off"},"player jump the body adds":{"frames":33736,"max":0.69,"over":9,"at":"early player 0 0:52.1 stand floored body up"},"player jump":{"frames":33736,"max":1.24,"over":61,"at":"early player 1 0:24.2 air body off"},"player jump, animation alone":{"frames":33736,"max":1.3,"over":65,"at":"early player 1 0:56.3 stand body up"},"player body.off":{"frames":6364,"max":0.62,"over":130,"at":"early player 2 0:20.8 stand body off"},"soldier jump":{"frames":39867,"max":1.34,"over":147,"at":"early soldier 1529 0:33.0 shove body up"},"soldier far":{"frames":11024,"max":0.59,"over":594,"at":"early soldier 1628 1:17.4 flee body off"},"soldier body.off":{"frames":11016,"max":0.25,"over":0,"at":"early soldier 1488 0:17.1 run body up"}},"nan":0,"frozen":0,"lost":[0,3,0,0],"soldiers":[{"most":12,"different":119},{"most":12,"different":26}],"late":[{"after":0.5,"player":0,"stance":"stand","pelvis":0.28,"jointsMean":0.42,"jointMost":0.7,"shape":0.25,"head":[1.49,0.95],"lateHasBody":true},{"after":0.5,"player":1,"stance":"stand","pelvis":0.26,"jointsMean":0.22,"jointMost":0.28,"shape":0.06,"head":[1.52,1.53],"lateHasBody":false},{"after":0.5,"player":2,"stance":"stand","pelvis":0.02,"jointsMean":0.05,"jointMost":0.16,"shape":0.04,"head":[1.55,1.57],"lateHasBody":false},{"after":1,"player":0,"stance":"stand","pelvis":0.03,"jointsMean":0.24,"jointMost":0.65,"shape":0.23,"head":[1.53,1.58],"lateHasBody":true},{"after":1,"player":1,"stance":"stand","pelvis":0.16,"jointsMean":0.21,"jointMost":0.5,"shape":0.08,"head":[1.53,1.56],"lateHasBody":false},{"after":1,"player":2,"stance":"stand","pelvis":0.03,"jointsMean":0.05,"jointMost":0.16,"shape":0.04,"head":[1.54,1.56],"lateHasBody":false},{"after":2,"player":0,"stance":"stand","pelvis":0.14,"jointsMean":0.37,"jointMost":0.58,"shape":0.31,"head":[1.53,1.44],"lateHasBody":true},{"after":2,"player":1,"stance":"stand","pelvis":0.31,"jointsMean":0.35,"jointMost":0.55,"shape":0.21,"head":[1.45,1.46],"lateHasBody":true},{"after":2,"player":2,"stance":"stand","pelvis":0.01,"jointsMean":0.04,"jointMost":0.16,"shape":0.04,"head":[1.56,1.58],"lateHasBody":false},{"after":4,"player":0,"stance":"stand","pelvis":0.03,"jointsMean":0.13,"jointMost":0.57,"shape":0.11,"head":[1.5,1.49],"lateHasBody":false},{"after":4,"player":1,"stance":"air","pelvis":0.24,"jointsMean":0.19,"jointMost":0.28,"shape":0.09,"head":[1.5,1.55],"lateHasBody":false},{"after":4,"player":2,"stance":"stand","pelvis":0,"jointsMean":0.01,"jointMost":0.08,"shape":0.01,"head":[1.55,1.56],"lateHasBody":false},{"after":8,"player":0,"stance":"stand","pelvis":0.19,"jointsMean":0.18,"jointMost":0.2,"shape":0.05,"head":[1.14,0.94],"lateHasBody":false},{"after":8,"player":1,"stance":"stand","pelvis":0.4,"jointsMean":0.42,"jointMost":0.77,"shape":0.17,"head":[0.66,0.99],"lateHasBody":false},{"after":8,"player":2,"stance":"stand","pelvis":0.13,"jointsMean":0.13,"jointMost":0.22,"shape":0.04,"head":[1.06,0.93],"lateHasBody":false},{"after":14,"player":0,"stance":"stand","pelvis":0.16,"jointsMean":0.15,"jointMost":0.24,"shape":0.06,"head":[1.58,1.59],"lateHasBody":false},{"after":14,"player":1,"stance":"stand","pelvis":0.11,"jointsMean":0.14,"jointMost":0.42,"shape":0.15,"head":[1.53,1.59],"lateHasBody":true},{"after":14,"player":2,"stance":"stand","pelvis":0.08,"jointsMean":0.15,"jointMost":0.44,"shape":0.11,"head":[1.53,1.56],"lateHasBody":true}],"stopped":""}
+g2/16-first-day.breach.s1.p0.txt:  DID 0:06.0 player 0 pushed
+g2/16-first-day.breach.s1.p0.txt:  DID 0:10.0 player 1 pushed
+g2/16-first-day.breach.s1.p0.txt:  DID 0:14.0 player 2 pushed
+g2/16-first-day.breach.s1.p0.txt:  DID 0:20.0 player 2 thrown down
+g2/16-first-day.breach.s1.p0.txt:  DID 0:28.0 player 0 pushed
+g2/16-first-day.breach.s1.p0.txt:  DID 0:32.0 player 1 down
+g2/16-first-day.breach.s1.p0.txt:  DID 0:32.0   server: player 1 stand -> downed
+g2/16-first-day.breach.s1.p0.txt:  DID 0:34.6   server: player 1 downed -> stand
+g2/16-first-day.breach.s1.p0.txt:  DID 0:46.0 player 1 is stand, no revival forced
+g2/16-first-day.breach.s1.p0.txt:  DID 0:52.0 player 0 thrown down
+g2/16-first-day.breach.s1.p0.txt:  DID 0:58.0 player 2 down
+g2/16-first-day.breach.s1.p0.txt:  DID 0:58.0   server: player 2 stand -> downed
+g2/16-first-day.breach.s1.p0.txt:  DID 1:00.0 player 1 down
+g2/16-first-day.breach.s1.p0.txt:  DID 1:00.0   server: player 1 stand -> downed
+g2/16-first-day.breach.s1.p0.txt:  DID 1:01.2   server: player 2 downed -> stand
+g2/16-first-day.breach.s1.p0.txt:  DID 1:03.2   server: player 1 downed -> stand
+g2/16-first-day.breach.s1.p0.txt:  DID 1:08.0 the fourth comes
+g2/16-first-day.breach.s1.p0.txt:  DID 1:36.0 player 2 is stand, no revival forced
+g2/16-first-day.breach.s1.p0.txt:  DID 1:40.0 player 3 pushed
+g2/16-first-day.breach.s1.p0.txt:  DID 1:44.0 player 0 pushed
+g2/16-first-day.breach.s1.p0.txt:  DID 1:50.0 player 3 thrown down
+g2/16-first-day.breach.s1.p0.txt:  JUMP early player 0 0:00.3 stand body up 0.55 m (animation alone 0.54, place 0.00)
+g2/16-first-day.breach.s1.p0.txt:  JUMP early player 0 0:00.3 stand body up 0.56 m (animation alone 0.53, place 0.00)
+g2/16-first-day.breach.s1.p0.txt:  JUMP early player 0 0:00.3 stand body up 0.51 m (animation alone 0.55, place 0.06)
+g2/16-first-day.breach.s1.p0.txt:  JUMP early player 0 0:00.3 stand body up 0.56 m (animation alone 0.57, place 0.07)
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1495 0:19.5 run body up 0.46 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1499 0:20.1 dead body down 0.64 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early player 2 0:20.3 dive floored body up 0.54 m (animation alone 0.01, place 0.00)
+g2/16-first-day.breach.s1.p0.txt:  JUMP early player 1 0:20.8 stand body off 0.52 m (animation alone 0.51, place 0.00)
+g2/16-first-day.breach.s1.p0.txt:  JUMP early player 1 0:20.9 stand body off 0.51 m (animation alone 0.49, place 0.01)
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1505 0:23.1 dead body down 0.55 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1500 0:23.1 dead body down 0.57 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1505 0:23.1 dead body down 0.55 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1505 0:23.1 dead body down 0.46 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1505 0:23.2 dead body down 0.60 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1505 0:23.2 dead body down 0.64 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1505 0:23.2 dead body down 0.56 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1505 0:23.2 dead body down 0.48 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1505 0:23.3 dead body down 0.66 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1505 0:23.3 dead body down 0.57 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1505 0:23.4 dead body down 0.52 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1506 0:23.5 dead body down 0.47 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1505 0:23.5 dead body down 0.48 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1506 0:23.5 dead body down 0.45 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1507 0:23.5 dead body down 0.61 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1507 0:23.5 dead body down 0.58 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1506 0:23.6 dead body down 0.46 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1508 0:23.6 dead body down 0.47 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1505 0:23.7 dead body down 0.51 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1508 0:23.7 dead body down 0.50 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1508 0:23.9 dead body down 0.60 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1508 0:23.9 dead body down 0.53 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1507 0:24.0 dead body down 0.48 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1506 0:24.1 dead body down 0.50 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early soldier 1508 0:24.1 dead body down 0.50 m
+g2/16-first-day.breach.s1.p0.txt:  JUMP early player 1 0:24.1 air body off 0.54 m (animation alone 0.54, place 0.00)
+g2/16-first-day.breach.s1.p0.txt:  JUMP early player 1 0:24.2 air body off 0.95 m (animation alone 0.95, place 0.03)
+g2/16-first-day.breach.s1.p0.txt:  JUMP early player 1 0:24.2 air body off 1.24 m (animation alone 1.24, place 0.00)
+g2/16-first-day.breach.s1.p0.txt:  JUMP early player 0 0:24.2 air body off 1.07 m (animation alone 1.07, place 0.01)
+g2/16-first-day.breach.s1.p0.txt:  JUMP early player 2 0:24.2 air body off 1.07 m (animation alone 1.07, place 0.01)
+g2/16-first-day.breach.s1.p0.txt:  JUMP early player 0 0:24.2 air body off 0.94 m (animation alone 0.93, place 0.01)
+g2/16-first-day.breach.s1.p0.txt:  OFF early player 1 0:10.4 stand body up 0.27 m (animation alone 0.30)
+g2/16-first-day.breach.s1.p0.txt:  OFF early player 1 0:11.5 stand body up 0.25 m (animation alone 0.08)
+g2/16-first-day.breach.s1.p0.txt:  OFF early player 1 0:15.8 stand body up 0.27 m (animation alone 0.06)
+g2/16-first-day.breach.s1.p0.txt:  OFF early player 2 0:20.8 stand body off 0.69 m (animation alone 0.05)
+g2/16-first-day.breach.s1.p0.txt:  OFF early player 2 0:21.0 stand body off 0.72 m (animation alone 0.05)
+g2/16-first-day.breach.s1.p0.txt:  OFF early player 0 0:21.3 stand body up 0.25 m (animation alone 0.07)
+g2/16-first-day.breach.s1.p0.txt:  OFF early player 2 0:24.5 stand body up 0.28 m (animation alone 0.04)
+g2/16-first-day.breach.s1.p0.txt:  OFF early player 1 0:31.7 stand body up 0.26 m (animation alone 0.12)
+g2/16-first-day.breach.s1.p0.txt:  OFF early player 0 0:32.6 stand body up 0.26 m (animation alone 0.12)
+g2/16-first-day.breach.s1.p0.txt:  OFF early player 0 0:33.0 stand body up 0.29 m (animation alone 0.04)
+g2/16-first-day.breach.s1.p0.txt:  OFF early player 0 0:34.0 stand body up 0.41 m (animation alone 0.15)
+g2/16-first-day.breach.s1.p0.txt:  OFF early player 1 0:34.6 stand body down 0.30 m (animation alone 0.01)
+g2/16-first-day.breach.s1.p0.txt:  OFF early player 0 0:34.7 stand body up 0.27 m (animation alone 0.09)
+g2/16-first-day.breach.s1.p0.txt:  OFF early player 1 0:34.8 stand body off 0.27 m (animation alone 0.07)
+g2/16-first-day.breach.s1.p0.txt:  OFF early player 1 0:35.0 stand body off 0.54 m (animation alone 0.13)
+g2/16-first-day.breach.s1.p0.txt:  OFF early player 1 0:41.6 stand body off 0.27 m (animation alone 0.12)
+g2/16-first-day.breach.s1.p0.txt:  OFF early player 0 0:52.8 stand body down 0.33 m (animation alone 0.05)
+g2/16-first-day.breach.s1.p0.txt:  OFF early player 0 0:53.0 stand body off 0.36 m (animation alone 0.09)
+g2/16-first-day.breach.s1.p0.txt:  OFF early player 1 0:56.4 stand body up 0.25 m (animation alone 0.07)
+g2/16-first-day.breach.s1.p0.txt:  OFF early player 1 0:59.1 stand body up 0.25 m (animation alone 0.02)
+g2/16-first-day.breach.s1.p0.txt:  OFF early player 2 1:01.3 stand body off 5.38 m (animation alone 0.08)
+g2/16-first-day.breach.s1.p0.txt:  OFF early player 1 1:10.0 stand body up 0.29 m (animation alone 0.04)
+g2/16-first-day.breach.s1.p0.txt:  OFF late player 0 1:10.2 stand body up 0.27 m (animation alone 0.01)
+g2/16-first-day.breach.s1.p0.txt:  OFF early player 1 1:10.2 stand body up 0.29 m (animation alone 0.01)
+g2/16-first-day.breach.s1.p0.txt:  OFF late player 0 1:10.2 stand body up 0.31 m (animation alone 0.01)
+g2/16-first-day.breach.s1.p0.txt:EXIT 0
+g2/16-first-day.breach.s1.p200.txt:The body of soldier 1386 was lost and is made again.
+g2/16-first-day.breach.s1.p200.txt:The body of soldier 1578 was lost and is made again.
+g2/16-first-day.breach.s1.p200.txt:The body of soldier 1581 was lost and is made again.
+g2/16-first-day.breach.s1.p200.txt:RESULT {"mission":"16-first-day","act":"breach","seed":1,"ping":200,"seconds":120,"stats":{"player far":{"frames":29618,"max":5.22,"over":827,"at":"early player 2 1:01.4 stand body off"},"player animation alone far":{"frames":29618,"max":0.3,"over":12,"at":"early player 1 0:49.3 stand body off"},"player body adds":{"frames":29618,"max":5.17,"over":827,"at":"early player 2 1:01.5 stand body off"},"player far from server":{"frames":29618,"max":16.96,"over":16618,"at":"early player 1 0:22.1 stand body off"},"player jump, the place the machine has":{"frames":34652,"max":0.59,"over":2,"at":"early player 2 0:01.3 mantle body off"},"player jump the body adds":{"frames":34652,"max":1.33,"over":59,"at":"early player 1 0:35.5 stand body off"},"player jump":{"frames":34652,"max":1.33,"over":158,"at":"early player 1 0:35.5 stand body off"},"player jump, animation alone":{"frames":34652,"max":1.41,"over":147,"at":"early player 1 0:20.8 stand body off"},"player body.off":{"frames":9857,"max":0.67,"over":195,"at":"late player 3 1:50.6 stand body down"},"soldier jump":{"frames":39115,"max":1.33,"over":114,"at":"early soldier 1498 0:23.9 dead body down"},"soldier far":{"frames":10611,"max":0.84,"over":641,"at":"early soldier 1471 1:10.8 cheer body off"},"soldier body.off":{"frames":10448,"max":0.25,"over":0,"at":"early soldier 1490 0:21.2 run body up"}},"nan":0,"frozen":0,"lost":[0,2,0,1],"soldiers":[{"most":12,"different":111},{"most":12,"different":37}],"late":[{"after":1,"player":0,"stance":"stand","pelvis":0.4,"jointsMean":0.44,"jointMost":0.52,"shape":0.1,"head":[1.76,1.47],"lateHasBody":false},{"after":1,"player":1,"stance":"stand","pelvis":0.77,"jointsMean":0.82,"jointMost":0.93,"shape":0.09,"head":[1.52,1.55],"lateHasBody":false},{"after":1,"player":2,"stance":"stand","pelvis":0.11,"jointsMean":0.14,"jointMost":0.32,"shape":0.05,"head":[1.52,1.51],"lateHasBody":false},{"after":2,"player":0,"stance":"air","pelvis":0.19,"jointsMean":0.38,"jointMost":0.98,"shape":0.37,"head":[0.82,0.62],"lateHasBody":true},{"after":2,"player":1,"stance":"stand","pelvis":0.39,"jointsMean":0.51,"jointMost":1.05,"shape":0.28,"head":[1.55,1.39],"lateHasBody":true},{"after":2,"player":2,"stance":"stand","pelvis":0.1,"jointsMean":0.16,"jointMost":0.68,"shape":0.14,"head":[1.56,1.57],"lateHasBody":false},{"after":4,"player":0,"stance":"stand","pelvis":0.3,"jointsMean":0.27,"jointMost":0.62,"shape":0.23,"head":[1.43,0.83],"lateHasBody":true},{"after":4,"player":1,"stance":"air","pelvis":1.03,"jointsMean":1.07,"jointMost":1.27,"shape":0.12,"head":[1.44,1.56],"lateHasBody":false},{"after":4,"player":2,"stance":"air","pelvis":0.67,"jointsMean":0.67,"jointMost":0.76,"shape":0.03,"head":[1.48,1.52],"lateHasBody":false},{"after":8,"player":0,"stance":"stand","pelvis":0.01,"jointsMean":0.03,"jointMost":0.1,"shape":0.02,"head":[1.54,1.54],"lateHasBody":false},{"after":8,"player":1,"stance":"stand","pelvis":0.66,"jointsMean":0.73,"jointMost":1.32,"shape":0.32,"head":[1.3,1.43],"lateHasBody":true},{"after":8,"player":2,"stance":"stand","pelvis":0.14,"jointsMean":0.16,"jointMost":0.4,"shape":0.07,"head":[1.38,1.5],"lateHasBody":false},{"after":14,"player":0,"stance":"stand","pelvis":0.06,"jointsMean":0.12,"jointMost":0.34,"shape":0.09,"head":[1.54,1.51],"lateHasBody":true},{"after":14,"player":1,"stance":"stand","pelvis":0.44,"jointsMean":0.5,"jointMost":0.96,"shape":0.21,"head":[1.74,1.41],"lateHasBody":true},{"after":14,"player":2,"stance":"stand","pelvis":0.12,"jointsMean":0.16,"jointMost":0.5,"shape":0.08,"head":[1.43,1.54],"lateHasBody":false}],"stopped":""}
+g2/16-first-day.breach.s1.p200.txt:  DID 0:06.0 player 0 pushed
+g2/16-first-day.breach.s1.p200.txt:  DID 0:10.0 player 1 pushed
+g2/16-first-day.breach.s1.p200.txt:  DID 0:14.0 player 2 pushed
+g2/16-first-day.breach.s1.p200.txt:  DID 0:20.0 player 2 thrown down
+g2/16-first-day.breach.s1.p200.txt:  DID 0:28.0 player 0 pushed
+g2/16-first-day.breach.s1.p200.txt:  DID 0:32.0 player 1 down
+g2/16-first-day.breach.s1.p200.txt:  DID 0:32.0   server: player 1 stand -> downed
+g2/16-first-day.breach.s1.p200.txt:  DID 0:35.0   server: player 1 downed -> stand
+g2/16-first-day.breach.s1.p200.txt:  DID 0:46.0 player 1 is stand, no revival forced
+g2/16-first-day.breach.s1.p200.txt:  DID 0:52.0 player 0 thrown down
+g2/16-first-day.breach.s1.p200.txt:  DID 0:58.0 player 2 down
+g2/16-first-day.breach.s1.p200.txt:  DID 0:58.0   server: player 2 stand -> downed
+g2/16-first-day.breach.s1.p200.txt:  DID 1:00.0 player 1 down
+g2/16-first-day.breach.s1.p200.txt:  DID 1:00.0   server: player 1 stand -> downed
+g2/16-first-day.breach.s1.p200.txt:  DID 1:01.2   server: player 2 downed -> stand
+g2/16-first-day.breach.s1.p200.txt:  DID 1:03.2   server: player 1 downed -> stand
+g2/16-first-day.breach.s1.p200.txt:  DID 1:08.0 the fourth comes
+g2/16-first-day.breach.s1.p200.txt:  DID 1:36.0 player 2 is stand, no revival forced
+g2/16-first-day.breach.s1.p200.txt:  DID 1:40.0 player 3 pushed
+g2/16-first-day.breach.s1.p200.txt:  DID 1:44.0 player 0 pushed
+g2/16-first-day.breach.s1.p200.txt:  DID 1:50.0 player 3 thrown down
+g2/16-first-day.breach.s1.p200.txt:  JUMP early player 1 0:00.6 stand body up 0.55 m (animation alone 0.45, place 0.00)
+g2/16-first-day.breach.s1.p200.txt:  JUMP early player 2 0:01.3 mantle body off 0.54 m (animation alone 0.54, place 0.53)
+g2/16-first-day.breach.s1.p200.txt:  JUMP early player 2 0:01.3 mantle body off 0.61 m (animation alone 0.61, place 0.59)
+g2/16-first-day.breach.s1.p200.txt:  JUMP early player 0 0:02.0 stand body off 0.49 m (animation alone 0.49, place 0.06)
+g2/16-first-day.breach.s1.p200.txt:  JUMP early player 1 0:06.8 stand body up 0.46 m (animation alone 0.13, place 0.00)
+g2/16-first-day.breach.s1.p200.txt:  JUMP early player 1 0:06.8 stand body up 0.47 m (animation alone 0.09, place 0.00)
+g2/16-first-day.breach.s1.p200.txt:  JUMP early player 1 0:18.8 stand body up 0.54 m (animation alone 0.51, place 0.00)
+g2/16-first-day.breach.s1.p200.txt:  JUMP early player 1 0:18.8 stand body up 0.73 m (animation alone 0.69, place 0.00)
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1489 0:20.2 dead body down 0.52 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early player 1 0:20.9 stand body off 0.53 m (animation alone 0.58, place 0.00)
+g2/16-first-day.breach.s1.p200.txt:  JUMP early player 1 0:21.0 stand body off 0.69 m (animation alone 0.78, place 0.00)
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1490 0:21.1 run body up 0.61 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early player 0 0:21.2 stand body off 0.49 m (animation alone 0.46, place 0.00)
+g2/16-first-day.breach.s1.p200.txt:  JUMP early player 0 0:21.2 stand body off 0.46 m (animation alone 0.43, place 0.00)
+g2/16-first-day.breach.s1.p200.txt:  JUMP early player 1 0:21.2 stand body off 0.65 m (animation alone 0.50, place 0.00)
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1491 0:22.1 dead body down 0.78 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1491 0:22.2 dead body down 0.68 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1496 0:23.5 dead body down 0.90 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1496 0:23.5 dead body down 1.17 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1498 0:23.5 dead body down 0.48 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1496 0:23.5 dead body down 0.67 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1498 0:23.5 dead body down 0.64 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1498 0:23.6 dead body down 0.56 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1498 0:23.8 dead body down 0.60 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1498 0:23.8 dead body down 0.64 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1498 0:23.8 dead body down 0.51 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1498 0:23.8 dead body down 0.71 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1498 0:23.8 dead body down 0.69 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1498 0:23.8 dead body down 1.05 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1498 0:23.9 dead body down 1.33 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1498 0:23.9 dead body down 0.99 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1498 0:23.9 dead body down 0.84 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1498 0:23.9 dead body down 0.71 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1498 0:23.9 dead body down 0.51 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1498 0:24.0 dead body down 0.49 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1498 0:24.1 dead body down 0.71 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1490 0:24.1 dead body down 0.57 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1498 0:24.1 dead body down 0.51 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1498 0:24.1 dead body down 0.62 m
+g2/16-first-day.breach.s1.p200.txt:  JUMP early soldier 1498 0:24.2 dead body down 0.58 m
+g2/16-first-day.breach.s1.p200.txt:  OFF early player 0 0:06.1 stand body up 0.25 m (animation alone 0.06)
+g2/16-first-day.breach.s1.p200.txt:  OFF early player 1 0:07.1 stand body up 0.26 m (animation alone 0.03)
+g2/16-first-day.breach.s1.p200.txt:  OFF early player 2 0:14.4 stand body up 0.27 m (animation alone 0.06)
+g2/16-first-day.breach.s1.p200.txt:  OFF early player 0 0:14.5 stand body up 0.25 m (animation alone 0.02)
+g2/16-first-day.breach.s1.p200.txt:  OFF early player 2 0:16.4 stand body up 0.26 m (animation alone 0.03)
+g2/16-first-day.breach.s1.p200.txt:  OFF early player 1 0:20.9 stand body off 0.26 m (animation alone 0.26)
+g2/16-first-day.breach.s1.p200.txt:  OFF early player 2 0:20.9 stand body off 0.40 m (animation alone 0.08)
+g2/16-first-day.breach.s1.p200.txt:  OFF early player 1 0:21.0 stand body off 0.25 m (animation alone 0.25)
+g2/16-first-day.breach.s1.p200.txt:  OFF early player 2 0:21.0 stand body off 0.39 m (animation alone 0.07)
+g2/16-first-day.breach.s1.p200.txt:  OFF early player 2 0:29.5 stand body up 0.26 m (animation alone 0.14)
+g2/16-first-day.breach.s1.p200.txt:  OFF early player 0 0:32.8 stand body up 0.26 m (animation alone 0.05)
+g2/16-first-day.breach.s1.p200.txt:  OFF early player 0 0:34.3 stand body up 0.26 m (animation alone 0.07)
+g2/16-first-day.breach.s1.p200.txt:  OFF early player 1 0:35.3 stand body off 0.27 m (animation alone 0.06)
+g2/16-first-day.breach.s1.p200.txt:  OFF early player 0 0:35.7 stand body up 0.26 m (animation alone 0.13)
+g2/16-first-day.breach.s1.p200.txt:  OFF early player 0 0:36.1 stand body up 0.26 m (animation alone 0.12)
+g2/16-first-day.breach.s1.p200.txt:  OFF early player 0 0:37.0 stand body up 0.28 m (animation alone 0.06)
+g2/16-first-day.breach.s1.p200.txt:  OFF early player 1 0:49.3 stand body off 0.26 m (animation alone 0.30)
+g2/16-first-day.breach.s1.p200.txt:  OFF early player 2 1:01.4 stand body off 5.22 m (animation alone 0.07)
+g2/16-first-day.breach.s1.p200.txt:  OFF early player 2 1:02.0 stand body off 2.08 m (animation alone 0.10)
+g2/16-first-day.breach.s1.p200.txt:  OFF early player 1 1:03.4 stand body off 0.26 m (animation alone 0.01)
+g2/16-first-day.breach.s1.p200.txt:  OFF late player 1 1:10.4 stand body up 0.28 m (animation alone 0.05)
+g2/16-first-day.breach.s1.p200.txt:  OFF late player 2 1:11.0 stand body up 0.25 m (animation alone 0.02)
+g2/16-first-day.breach.s1.p200.txt:  OFF early player 0 1:11.7 stand body up 0.26 m (animation alone 0.01)
+g2/16-first-day.breach.s1.p200.txt:  OFF late player 0 1:11.9 stand body up 0.27 m (animation alone 0.05)
+g2/16-first-day.breach.s1.p200.txt:  OFF late player 0 1:12.0 stand body up 0.28 m (animation alone 0.05)
+g2/16-first-day.breach.s1.p200.txt:EXIT 0
+g2/16-first-day.breach.s2.p0.txt:The body of soldier 1580 was lost and is made again.
+g2/16-first-day.breach.s2.p0.txt:The body of soldier 1573 was lost and is made again.
+g2/16-first-day.breach.s2.p0.txt:The body of soldier 1575 was lost and is made again.
+g2/16-first-day.breach.s2.p0.txt:The body of soldier 1593 was lost and is made again.
+g2/16-first-day.breach.s2.p0.txt:The body of soldier 1613 was lost and is made again.
+g2/16-first-day.breach.s2.p0.txt:RESULT {"mission":"16-first-day","act":"breach","seed":2,"ping":0,"seconds":120,"stats":{"player far":{"frames":30036,"max":4.96,"over":790,"at":"early player 2 1:01.3 stand body off"},"player animation alone far":{"frames":30036,"max":0.3,"over":7,"at":"early player 0 0:44.0 stand body up"},"player body adds":{"frames":30036,"max":5.06,"over":811,"at":"early player 2 1:01.4 stand body off"},"player far from server":{"frames":30036,"max":4.96,"over":1678,"at":"early player 2 1:01.3 stand body off"},"player jump, the place the machine has":{"frames":34146,"max":0.85,"over":2,"at":"late player 1 1:25.9 stand body off"},"player jump the body adds":{"frames":34146,"max":1.26,"over":32,"at":"early player 2 1:09.9 stand body up"},"player jump":{"frames":34146,"max":1.26,"over":95,"at":"early player 2 1:09.9 stand body up"},"player jump, animation alone":{"frames":34146,"max":1.25,"over":80,"at":"early player 2 0:25.4 air body off"},"player body.off":{"frames":8071,"max":0.95,"over":173,"at":"early player 2 0:20.8 stand body off"},"soldier jump":{"frames":47005,"max":1.77,"over":407,"at":"early soldier 1630 1:28.0 flee body up"},"soldier far":{"frames":16976,"max":0.86,"over":1568,"at":"early soldier 1570 1:13.7 stagger body off"},"soldier body.off":{"frames":16832,"max":0.25,"over":0,"at":"early soldier 1494 0:19.2 kneel body up"}},"nan":0,"frozen":0,"lost":[0,5,0,0],"soldiers":[{"most":12,"different":119},{"most":12,"different":30}],"late":[{"after":0.5,"player":0,"stance":"air","pelvis":0.03,"jointsMean":0.12,"jointMost":0.59,"shape":0.11,"head":[1.51,1.58],"lateHasBody":false},{"after":0.5,"player":1,"stance":"stand","pelvis":0.16,"jointsMean":0.16,"jointMost":0.2,"shape":0.05,"head":[1.57,1.53],"lateHasBody":false},{"after":0.5,"player":2,"stance":"stand","pelvis":0.14,"jointsMean":0.17,"jointMost":0.27,"shape":0.08,"head":[1.57,1.53],"lateHasBody":true},{"after":1,"player":0,"stance":"air","pelvis":0.06,"jointsMean":0.08,"jointMost":0.16,"shape":0.03,"head":[1.55,1.55],"lateHasBody":false},{"after":1,"player":1,"stance":"air","pelvis":0.52,"jointsMean":0.57,"jointMost":0.71,"shape":0.11,"head":[1.62,1.6],"lateHasBody":false},{"after":1,"player":2,"stance":"air","pelvis":0.14,"jointsMean":0.15,"jointMost":0.45,"shape":0.09,"head":[1.55,1.56],"lateHasBody":false},{"after":2,"player":0,"stance":"air","pelvis":0.08,"jointsMean":0.09,"jointMost":0.13,"shape":0.04,"head":[1.66,1.67],"lateHasBody":false},{"after":2,"player":1,"stance":"air","pelvis":0.29,"jointsMean":0.32,"jointMost":0.56,"shape":0.15,"head":[1.57,1.66],"lateHasBody":false},{"after":2,"player":2,"stance":"stand","pelvis":0.2,"jointsMean":0.19,"jointMost":0.35,"shape":0.1,"head":[0.84,0.88],"lateHasBody":false},{"after":4,"player":0,"stance":"stand","pelvis":0.02,"jointsMean":0.02,"jointMost":0.04,"shape":0.01,"head":[1.46,1.44],"lateHasBody":false},{"after":4,"player":1,"stance":"stand","pelvis":0.2,"jointsMean":0.21,"jointMost":0.28,"shape":0.05,"head":[1.53,1.64],"lateHasBody":false},{"after":4,"player":2,"stance":"stand","pelvis":0.06,"jointsMean":0.07,"jointMost":0.1,"shape":0.02,"head":[1.47,1.48],"lateHasBody":false},{"after":8,"player":0,"stance":"air","pelvis":0.28,"jointsMean":0.25,"jointMost":0.38,"shape":0.16,"head":[1.64,1.4],"lateHasBody":false},{"after":8,"player":1,"stance":"air","pelvis":0.51,"jointsMean":0.52,"jointMost":0.58,"shape":0.14,"head":[1.6,1.6],"lateHasBody":false},{"after":8,"player":2,"stance":"stand","pelvis":0.01,"jointsMean":0.01,"jointMost":0.02,"shape":0,"head":[1.53,1.53],"lateHasBody":false},{"after":14,"player":0,"stance":"stand","pelvis":0.07,"jointsMean":0.15,"jointMost":0.45,"shape":0.15,"head":[1.14,1.12],"lateHasBody":true},{"after":14,"player":1,"stance":"stand","pelvis":0.04,"jointsMean":0.21,"jointMost":0.7,"shape":0.22,"head":[1.59,1.57],"lateHasBody":true},{"after":14,"player":2,"stance":"stand","pelvis":0,"jointsMean":0.01,"jointMost":0.04,"shape":0.01,"head":[1.42,1.42],"lateHasBody":false}],"stopped":""}
+g2/16-first-day.breach.s2.p0.txt:  DID 0:06.0 player 0 pushed
+g2/16-first-day.breach.s2.p0.txt:  DID 0:10.0 player 1 pushed
+g2/16-first-day.breach.s2.p0.txt:  DID 0:14.0 player 2 pushed
+g2/16-first-day.breach.s2.p0.txt:  DID 0:20.0 player 2 thrown down
+g2/16-first-day.breach.s2.p0.txt:  DID 0:28.0 player 0 pushed
+g2/16-first-day.breach.s2.p0.txt:  DID 0:32.0 player 1 down
+g2/16-first-day.breach.s2.p0.txt:  DID 0:32.0   server: player 1 stand -> downed
+g2/16-first-day.breach.s2.p0.txt:  DID 0:35.8   server: player 1 downed -> stand
+g2/16-first-day.breach.s2.p0.txt:  DID 0:46.0 player 1 is mantle, no revival forced
+g2/16-first-day.breach.s2.p0.txt:  DID 0:52.0 player 0 thrown down
+g2/16-first-day.breach.s2.p0.txt:  DID 0:58.0 player 2 down
+g2/16-first-day.breach.s2.p0.txt:  DID 0:58.0   server: player 2 stand -> downed
+g2/16-first-day.breach.s2.p0.txt:  DID 0:58.6   server: player 1 stand -> downed
+g2/16-first-day.breach.s2.p0.txt:  DID 1:00.0 down of player 1 left out: downed
+g2/16-first-day.breach.s2.p0.txt:  DID 1:01.2   server: player 2 downed -> stand
+g2/16-first-day.breach.s2.p0.txt:  DID 1:01.8   server: player 1 downed -> stand
+g2/16-first-day.breach.s2.p0.txt:  DID 1:08.0 the fourth comes
+g2/16-first-day.breach.s2.p0.txt:  DID 1:36.0 player 2 is stand, no revival forced
+g2/16-first-day.breach.s2.p0.txt:  DID 1:40.0 player 3 pushed
+g2/16-first-day.breach.s2.p0.txt:  DID 1:44.0 player 0 pushed
+g2/16-first-day.breach.s2.p0.txt:  DID 1:50.0 player 3 thrown down
+g2/16-first-day.breach.s2.p0.txt:  JUMP early player 0 0:00.3 stand body up 0.56 m (animation alone 0.54, place 0.00)
+g2/16-first-day.breach.s2.p0.txt:  JUMP early player 0 0:00.3 stand body up 0.57 m (animation alone 0.53, place 0.00)
+g2/16-first-day.breach.s2.p0.txt:  JUMP early player 0 0:00.3 stand body up 0.52 m (animation alone 0.55, place 0.06)
+g2/16-first-day.breach.s2.p0.txt:  JUMP early player 0 0:00.3 stand body up 0.57 m (animation alone 0.57, place 0.07)
+g2/16-first-day.breach.s2.p0.txt:  JUMP early player 2 0:13.2 stand body off 0.48 m (animation alone 0.48, place 0.00)
+g2/16-first-day.breach.s2.p0.txt:  JUMP early player 2 0:13.2 stand body off 0.54 m (animation alone 0.54, place 0.00)
+g2/16-first-day.breach.s2.p0.txt:  JUMP early player 2 0:14.1 stand body up 0.65 m (animation alone 0.06, place 0.01)
+g2/16-first-day.breach.s2.p0.txt:  JUMP early player 2 0:14.1 stand body up 0.60 m (animation alone 0.04, place 0.00)
+g2/16-first-day.breach.s2.p0.txt:  JUMP early player 2 0:14.2 stand body up 0.61 m (animation alone 0.03, place 0.00)
+g2/16-first-day.breach.s2.p0.txt:  JUMP early player 2 0:14.2 stand body up 0.65 m (animation alone 0.02, place 0.00)
+g2/16-first-day.breach.s2.p0.txt:  JUMP early soldier 1494 0:19.2 kneel body up 0.56 m
+g2/16-first-day.breach.s2.p0.txt:  JUMP early player 2 0:21.3 stand body off 0.45 m (animation alone 0.09, place 0.00)
+g2/16-first-day.breach.s2.p0.txt:  JUMP early player 2 0:21.3 stand body off 0.46 m (animation alone 0.10, place 0.00)
+g2/16-first-day.breach.s2.p0.txt:  JUMP early player 1 0:21.4 stand body off 0.63 m (animation alone 0.63, place 0.00)
+g2/16-first-day.breach.s2.p0.txt:  JUMP early player 1 0:21.4 stand body off 1.17 m (animation alone 1.17, place 0.01)
+g2/16-first-day.breach.s2.p0.txt:  JUMP early player 1 0:21.4 stand body off 0.62 m (animation alone 0.62, place 0.00)
+g2/16-first-day.breach.s2.p0.txt:  JUMP early soldier 1502 0:21.9 dead body down 0.55 m
+g2/16-first-day.breach.s2.p0.txt:  JUMP early soldier 1504 0:23.4 dead body down 0.69 m
+g2/16-first-day.breach.s2.p0.txt:  JUMP early soldier 1504 0:23.4 dead body down 0.59 m
+g2/16-first-day.breach.s2.p0.txt:  JUMP early soldier 1504 0:23.4 dead body down 0.56 m
+g2/16-first-day.breach.s2.p0.txt:  JUMP early soldier 1504 0:23.4 dead body down 0.59 m
+g2/16-first-day.breach.s2.p0.txt:  JUMP early soldier 1504 0:23.4 dead body down 0.46 m
+g2/16-first-day.breach.s2.p0.txt:  JUMP early soldier 1508 0:24.5 dead body down 0.53 m
+g2/16-first-day.breach.s2.p0.txt:  JUMP early player 1 0:25.2 air body off 1.07 m (animation alone 1.07, place 0.00)
+g2/16-first-day.breach.s2.p0.txt:  JUMP early soldier 1504 0:25.2 dead body down 0.58 m
+g2/16-first-day.breach.s2.p0.txt:  JUMP early player 1 0:25.2 air body off 0.93 m (animation alone 0.93, place 0.02)
+g2/16-first-day.breach.s2.p0.txt:  JUMP early soldier 1504 0:25.2 dead body down 0.53 m
+g2/16-first-day.breach.s2.p0.txt:  JUMP early player 0 0:25.3 air body off 0.75 m (animation alone 0.75, place 0.01)
+g2/16-first-day.breach.s2.p0.txt:  JUMP early player 0 0:25.3 air body off 0.55 m (animation alone 0.55, place 0.01)
+g2/16-first-day.breach.s2.p0.txt:  JUMP early player 2 0:25.4 air body off 0.55 m (animation alone 0.55, place 0.02)
+g2/16-first-day.breach.s2.p0.txt:  JUMP early player 2 0:25.4 air body off 0.93 m (animation alone 0.93, place 0.01)
+g2/16-first-day.breach.s2.p0.txt:  JUMP early player 2 0:25.4 air body off 1.25 m (animation alone 1.25, place 0.01)
+g2/16-first-day.breach.s2.p0.txt:  JUMP early soldier 1508 0:25.8 dead body down 0.63 m
+g2/16-first-day.breach.s2.p0.txt:  JUMP early soldier 1508 0:25.9 dead body down 0.48 m
+g2/16-first-day.breach.s2.p0.txt:  JUMP early soldier 1508 0:25.9 dead body down 0.53 m
+g2/16-first-day.breach.s2.p0.txt:  JUMP early soldier 1508 0:26.1 dead body down 0.51 m
+g2/16-first-day.breach.s2.p0.txt:  JUMP early soldier 1508 0:26.2 dead body down 0.47 m
+g2/16-first-day.breach.s2.p0.txt:  JUMP early soldier 1508 0:26.7 dead body down 0.49 m
+g2/16-first-day.breach.s2.p0.txt:  JUMP early soldier 1508 0:26.7 dead body down 0.58 m
+g2/16-first-day.breach.s2.p0.txt:  JUMP early soldier 1508 0:26.8 dead body down 0.52 m
+g2/16-first-day.breach.s2.p0.txt:  OFF early player 0 0:07.1 stand body up 0.25 m (animation alone 0.04)
+g2/16-first-day.breach.s2.p0.txt:  OFF early player 1 0:10.4 stand body up 0.27 m (animation alone 0.23)
+g2/16-first-day.breach.s2.p0.txt:  OFF early player 1 0:12.7 stand body up 0.26 m (animation alone 0.06)
+g2/16-first-day.breach.s2.p0.txt:  OFF early player 2 0:14.1 stand body up 0.26 m (animation alone 0.01)
+g2/16-first-day.breach.s2.p0.txt:  OFF early player 2 0:20.8 stand body off 1.08 m (animation alone 0.05)
+g2/16-first-day.breach.s2.p0.txt:  OFF early player 2 0:21.0 stand body off 1.32 m (animation alone 0.03)
+g2/16-first-day.breach.s2.p0.txt:  OFF early player 2 0:22.3 stand body off 0.26 m (animation alone 0.26)
+g2/16-first-day.breach.s2.p0.txt:  OFF early player 1 0:25.6 stand body up 0.26 m (animation alone 0.06)
+g2/16-first-day.breach.s2.p0.txt:  OFF early player 0 0:31.5 stand body up 0.25 m (animation alone 0.05)
+g2/16-first-day.breach.s2.p0.txt:  OFF early player 0 0:33.1 stand body up 0.25 m (animation alone 0.10)
+g2/16-first-day.breach.s2.p0.txt:  OFF early player 1 0:35.8 stand body off 0.57 m (animation alone 0.02)
+g2/16-first-day.breach.s2.p0.txt:  OFF early player 1 0:36.0 stand body off 0.34 m (animation alone 0.12)
+g2/16-first-day.breach.s2.p0.txt:  OFF early player 0 0:41.8 stand body up 0.25 m (animation alone 0.05)
+g2/16-first-day.breach.s2.p0.txt:  OFF early player 0 0:42.0 stand body up 0.29 m (animation alone 0.03)
+g2/16-first-day.breach.s2.p0.txt:  OFF early player 0 0:43.0 stand body up 0.25 m (animation alone 0.04)
+g2/16-first-day.breach.s2.p0.txt:  OFF early player 0 0:44.1 stand body up 0.25 m (animation alone 0.13)
+g2/16-first-day.breach.s2.p0.txt:  OFF early player 0 0:56.4 stand body up 0.25 m (animation alone 0.04)
+g2/16-first-day.breach.s2.p0.txt:  OFF early player 0 0:57.3 stand body up 0.27 m (animation alone 0.04)
+g2/16-first-day.breach.s2.p0.txt:  OFF early player 2 1:01.3 stand body off 4.96 m (animation alone 0.06)
+g2/16-first-day.breach.s2.p0.txt:  OFF early player 0 1:04.7 stand body up 0.31 m (animation alone 0.03)
+g2/16-first-day.breach.s2.p0.txt:  OFF early player 0 1:05.3 stand body up 0.26 m (animation alone 0.03)
+g2/16-first-day.breach.s2.p0.txt:  OFF early player 2 1:08.4 stand body up 0.26 m (animation alone 0.05)
+g2/16-first-day.breach.s2.p0.txt:  OFF early player 3 1:11.2 stand body up 0.25 m (animation alone 0.04)
+g2/16-first-day.breach.s2.p0.txt:  OFF late player 3 1:11.8 stand body up 0.25 m (animation alone 0.02)
+g2/16-first-day.breach.s2.p0.txt:  OFF early player 3 1:11.8 stand body up 0.26 m (animation alone 0.04)
+g2/16-first-day.breach.s2.p0.txt:EXIT 0
+g2/16-first-day.breach.s2.p200.txt:EXIT 137
