@@ -1,0 +1,45 @@
+
+01-quiet-hours, seed 1
+plays along       saw it  corner 93%, front 62%, slab 100%, lot 88%, wing 70%, quiet 56%
+looks away        saw it  corner 70%, front 72%, slab 84%, lot 78%, wing 71%, quiet 77%
+stops             saw it  corner 93%, front 99%, slab 100%, lot 83%, wing 96%, quiet 100%
+runs back         may miss  corner 86%, front 73%, slab 100%, lot 51%, wing 51%, quiet 47%
+  runs back: "quiet" in sight for 47% of the 9.0 s, more than half is needed
+shoots elsewhere  saw it  corner 85%, front 63%, slab 100%, lot 45%, wing 65%, quiet 72%   (refused to look at lot, one each time is allowed)
+goes down         saw it  corner 92%, front 71%, slab 100%, lot 91%, wing 67%, quiet 66%
+stays behind      saw it  corner 100%, 2nd: corner 99%, front 55%, 2nd: front 98%, slab 100%, 2nd: slab 68%, lot 87%, 2nd: lot 81%, wing 58%, 2nd: wing 100%, quiet 71%, 2nd: quiet 100%
+
+01-quiet-hours, seed 2
+plays along       saw it  corner 82%, front 66%, slab 97%, lot 90%, wing 64%, quiet 72%
+looks away        saw it  corner 73%, front 72%, slab 84%, lot 80%, wing 75%, quiet 77%
+stops             saw it  corner 95%, front 99%, slab 100%, lot 80%, wing 100%, quiet 100%
+runs back         may miss  corner 71%, front 70%, slab 100%, lot 90%, wing 99%, quiet 22%
+  runs back: "quiet" in sight for 22% of the 9.0 s, more than half is needed
+shoots elsewhere  MISSED  corner 84%, front 58%, slab 93%, lot 89%, wing 0%, quiet 39%   (refused to look at wing, one each time is allowed)
+  shoots elsewhere: "quiet" in sight for 39% of the 9.0 s, more than half is needed
+goes down         saw it  corner 93%, front 58%, slab 100%, lot 85%, wing 69%, quiet 73%
+stays behind      saw it  corner 100%, 2nd: corner 99%, front 90%, 2nd: front 99%, slab 80%, 2nd: slab 100%, lot 91%, 2nd: lot 81%, wing 69%, 2nd: wing 100%, quiet 65%, 2nd: quiet 100%
+
+01-quiet-hours, seed 3
+plays along       saw it  corner 94%, front 60%, slab 100%, lot 87%, wing 67%, quiet 73%
+looks away        saw it  corner 71%, front 72%, slab 84%, lot 86%, wing 70%, quiet 77%
+stops             saw it  corner 94%, front 99%, slab 100%, lot 84%, wing 90%, quiet 100%
+runs back         may miss  corner 79%, front 0%, slab 38%, lot 84%, wing 44%, quiet 10%   (refused to look at front, one each time is allowed)
+  runs back: "slab" in sight for 38% of the 10.4 s, more than half is needed
+  runs back: "wing" in sight for 44% of the 8.7 s, more than half is needed
+  runs back: "quiet" in sight for 10% of the 9.0 s, more than half is needed
+shoots elsewhere  saw it  corner 85%, front 2%, slab 50%, lot 90%, wing 66%, quiet 72%   (refused to look at front, one each time is allowed)
+goes down         saw it  corner 93%, front 61%, slab 94%, lot 91%, wing 66%, quiet 71%
+stays behind      saw it  corner 100%, 2nd: corner 99%, front 62%, 2nd: front 98%, slab 100%, 2nd: slab 54%, lot 89%, 2nd: lot 77%, wing 70%, 2nd: wing 99%, quiet 73%, 2nd: quiet 100%
+
+Seen by six of seven, only the impatient one (runs back) may miss it, in two of three seeds (1, 2, 3):
+01-quiet-hours: yes
+  yes  corner 7/7/7, front 7/7/7, slab 7/7/6, lot 7/7/7, wing 7/7/6, quiet 6/5/6
+
+First hit and finish, which nobody may miss:
+01-quiet-hours: corner 7/7/7; quiet 6/5/6 MISSED by runs back (seed 1), runs back (seed 2), shoots elsewhere (seed 2), runs back (seed 3)
+
+Something within 1.5 m of the lens that covers a third of the player or a quarter of what matters: under 5% of a step's pictures in two of three seeds. Only a report, it fails nothing:
+01-quiet-hours: all steps under
+  under corner 1%/0%/1% (there 95%), front 0%/1%/0% (there 87%), slab 0%/1%/1% (there 92%), lot 2%/3%/2% (there 88%), wing 0%/0%/0% (there 81%), quiet 0%/2%/1% (there 76%)
+Only what the simulation knows is counted. Things that are only drawn (ropes, curtains, dust, smoke, flags) can hide the picture and are not in these numbers.

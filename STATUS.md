@@ -1,1 +1,1 @@
-state: working | trial-01-16, 0 of 4 parts (part 1: moments 01, seeds 1-3, running)
+state: working | trial-01-16, part 1 of 4 done: moments 01 holds (wing 7/7/6, finish quiet 6/5/6); part 2 running
