@@ -21,6 +21,7 @@ import { asked, KNOWS, POST, warmProps } from '../../content/missions/03-dine-in
 import { BOILS } from '../../content/missions/03-dine-in/chores.ts';
 import { PUSH } from '../../content/missions/03-dine-in/boy.ts';
 import { waiting, along, BELT, heading } from '../../content/missions/03-dine-in/ride.ts';
+import { T } from '../../content/missions/03-dine-in/sign.ts';
 import { how, over, plan, spoons, credit } from '../../content/missions/03-dine-in/table.ts';
 import { needs } from '../../content/missions/03-dine-in/voice.ts';
 
