@@ -3,7 +3,7 @@
 ## Does it hold
 
 1. **Mission 8, ae9fe53a against abaac3e0: holds.** abaac3e0 is not clearly worse (21 downs against 22, mean length 10:27 against 10:02, both finished 8 of 8), but its act `bridge` ran longer than 60 s in 4 of 8 games against 0 of 8.
-2. Mission 4, stranger: running.
+2. **Mission 4, stranger: holds.** Nobody was lost in Below, Out or The road in 5 of 6 seeds; stranger 4 was lost once, on The road.
 3. The tower: to do.
 4. Mission 8 `death`/`fall` and mission 6: to do.
 5. Mission 4, whole games: to do.
@@ -38,4 +38,30 @@ Seconds to look at (mission 8, abaac3e0, one player; times from the start of the
 | 8 | 10:20 to 12:05 | `bridge` takes 105 s; 13 s quiet from 9:51 (lab's clock) |
 | 2 | 10:11 to 11:24 | `bridge` takes 73 s |
 | 2 | 6:08 | swords: player put at the goal (both commits) |
+
+## 2. 04 --who stranger --seeds 6 (08238fc9)
+
+The first run stopped at the lab's default time budget after 2 strangers ("No time for 4 more"); it is kept as `midnight/stranger04-first-cut-short.txt`. The count is from the second run with `--budget 3000`, all 6 seeds (seeds 1 and 2 came out identical). Raw: `midnight/stranger04.txt`, `stranger04-LAB.md`.
+
+"alone" = got through without the marker; time = length of the act.
+
+| seed | Below | The bowl (not in bar) | The tower (not in bar) | Out | The road |
+|---|---|---|---|---|---|
+| 1 | alone 2:11 | alone 6:26 | alone 1:01 | alone 1:53 | alone 3:16 |
+| 2 | alone 1:56 | alone 8:02 | alone 2:44 | alone 1:25 | alone 4:00 |
+| 3 | alone 1:58 | alone 5:15 | alone 2:45 | alone 1:18 | alone 2:47 |
+| 4 | alone 2:17 | alone 7:08 | alone 2:36 | alone 0:46 | **NOT alone 6:21** |
+| 5 | alone 2:22 | alone 6:31 | alone 1:08 | alone 1:16 | alone 2:20 |
+| 6 | alone 1:39 | alone 7:26 | alone 1:40 | alone 0:46 | alone 3:06 |
+
+Seconds to look at (mission 4, seed 4, stranger; game clock):
+
+| minute:second | coordinates x, y, z | what happens |
+|---|---|---|
+| 12:47 | | The road begins |
+| 15:40 to 17:30 | wanders x 1394..1474, z -255..-350 | back and forth, not closing in |
+| 17:40 to 18:10 | 1394,-37,-231 / 1379,-36,-232 / 1374,-36,-245 | farthest west |
+| 18:20 | 1402,-37,-256 | declared lost: 81 s no nearer, 110 m still to go |
+
+The lab's words: followed light `road/1/fire` 7 times, light `road/0/fire` 6 times, light `road/1/light` 6 times; at the goal there is no light, nobody looks there and no voice comes from there. Positions are from replaying the recording (replay matched every fingerprint). Files: `midnight/stranger4-lost.svg`, `stranger4-meta.json`, `stranger4-recording.json`.
 

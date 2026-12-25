@@ -1,0 +1,12 @@
+Up to 7 games on build 233ecf36-ad8b9c61
+...
+
+04-new-year
+player                    finished  by accident  quiet s   KB/s  step ms   broken rules
+control                   1 of 1                       0     11      4.8   
+stranger                  2 of 2                       0      0      0.0   
+stranger 1: found the way in 5 of 5 acts. Below alone (2:11), The bowl alone (6:26), The tower alone (1:01), Out alone (1:53), The road alone (3:16)
+stranger 2: found the way in 5 of 5 acts. Below alone (1:56), The bowl alone (8:02), The tower alone (2:44), Out alone (1:25), The road alone (4:00)
+within 25 m of an explosion or a killing: 5 times somebody, of whom 0% run, 40% duck, 60% only face it, 0% do nothing for 2 s
+
+3 games, 45 minutes of play in 81 s (159 s of computing). No time for 4 more. Lists: content/missions/<mission>/LAB.md

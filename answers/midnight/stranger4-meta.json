@@ -1,0 +1,19 @@
+{
+ "id": "bot-04-new-year-01-stranger-lost",
+ "by": "stranger 4",
+ "mission": "04-new-year",
+ "act": "The road",
+ "note": "stranger lost: 81 s without getting nearer, still 110 m to go. Followed light \"road/1/fire\" 7x, light \"road/0/fire\" 6x, light \"road/1/light\" 6x. At the goal there is no light, nobody looks there and no voice comes from there",
+ "rule": "stranger lost",
+ "ticks": 33000,
+ "build": "233ecf36-ad8b9c61",
+ "at": [
+  1401.77,
+  -37.14,
+  -256.27
+ ],
+ "games": 1,
+ "as": 0,
+ "when": "2026-12-25T03:30:50.327Z",
+ "picture": "picture.svg"
+}
