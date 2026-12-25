@@ -38,3 +38,11 @@ grace 16-first-day 1 finished 732 5
 grace 16-first-day 2 finished 654 6
 grace 16-first-day 3 finished 564 3
 grace 16-first-day 4 finished 516 1
+grace 16-first-day 5 finished 804 19
+grace 16-first-day 6 finished 576 3
+grace 16-first-day 7 finished 522 1
+grace 16-first-day 8 finished 660 5
+grace 16-first-day 9 finished 684 9
+grace 16-first-day 10 finished 732 10
+grace 16-first-day 11 finished 714 12
+grace 16-first-day 12 other 750 12
