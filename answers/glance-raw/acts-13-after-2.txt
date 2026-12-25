@@ -1,0 +1,21 @@
+## 13-bus-loop, alone, 4 games (seed 5, 6, 7, 8)
+finished 4 of 4; 9:58 to 11:50 minutes; downs in ten minutes 2.2 (bar 1 to 2.5: ok); longest quiet 21 s in out at 6:49 (seed 7); put at the goal 4x: out 10:39 (seed 5), out 9:32 (seed 7), out 8:48 (seed 8), out 11:37 (seed 8)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| rain | 4 | 0:41 to 1:57 | 84% | 7% | 6 s at 0:00 (seed 5) | 22 | 2.2 |
+| queue | 4 | 3:04 to 3:38 | 95% | 12% | 9 s at 4:27 (seed 5) | 24 | 0.7 |
+| tower | 4 | 1:45 to 2:35 | 67% | 15% | 20 s at 4:51 (seed 7) | 40 | 2.2 |
+| out | 4 | 3:07 to 5:44 | 68% | 11% | 21 s at 6:49 (seed 7) | 37 | 3.5 |
+| counted | 4 | 0:01 | 75% | 0% | 1 s at 11:15 (seed 6) | 0 | 0.0 |
+
+## 13-bus-loop, 4 players, 4 games (seed 5, 6, 7, 8)
+finished 4 of 4; 9:54 to 14:08 minutes; downs in ten minutes 2.5 (bar 2 to 4.5: ok); longest quiet 24 s in out at 8:12 (seed 8); put at the goal 6x: tower 9:49 (seed 6), out 10:49 (seed 6), tower 7:11 (seed 7), tower 9:29 (seed 7), out 10:29 (seed 7), out 13:50 (seed 7)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| rain | 4 | 0:47 to 1:05 | 78% | 4% | 6 s at 0:00 (seed 5) | 5 | 0.0 |
+| queue | 4 | 3:06 to 3:43 | 88% | 14% | 5 s at 3:28 (seed 5) | 29 | 0.7 |
+| tower | 4 | 3:08 to 6:40 | 76% | 18% | 17 s at 6:45 (seed 6) | 40 | 4.3 |
+| out | 4 | 1:00 to 3:37 | 49% | 8% | 24 s at 8:12 (seed 8) | 23 | 2.2 |
+| counted | 4 | 0:01 | 100% | 3% | 0 s at 0:00 (seed 5) | 0 | 0.0 |

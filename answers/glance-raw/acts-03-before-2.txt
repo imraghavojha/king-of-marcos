@@ -1,0 +1,31 @@
+## 03-dine-in, alone, 4 games (seed 5, 6, 7, 8)
+finished 4 of 4; 10:13 to 11:55 minutes; downs in ten minutes 0.0 (bar 1 to 2.5: TOO FEW); longest quiet 22 s in among at 1:08 (seed 6); put at the goal 0x
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| among | 4 | 1:19 to 1:36 | 0% | 0% | 22 s at 1:08 (seed 6) | 0 | 0.0 |
+| kitchen | 4 | 1:22 to 1:42 | 0% | 0% | 9 s at 2:28 (seed 8) | 0 | 0.0 |
+| supper | 4 | 1:26 to 1:54 | 15% | 0% | 3 s at 3:02 (seed 6) | 0 | 0.0 |
+| house | 4 | 0:41 to 1:15 | 97% | 14% | 2 s at 4:23 (seed 7) | 27 | 0.0 |
+| keys | 4 | 0:35 to 0:47 | 69% | 0% | 10 s at 6:13 (seed 7) | 0 | 0.0 |
+| lane | 4 | 1:05 to 1:57 | 91% | 28% | 8 s at 6:28 (seed 7) | 46 | 0.0 |
+| ride | 4 | 0:51 to 1:01 | 36% | 12% | 8 s at 8:06 (seed 7) | 36 | 0.0 |
+| wash | 4 | 0:26 to 0:29 | 0% | 0% | 9 s at 9:45 (seed 6) | 0 | 0.0 |
+| hide | 4 | 0:44 to 0:50 | 1% | 0% | 11 s at 10:19 (seed 5) | 0 | 0.0 |
+| home | 4 | 0:28 to 1:17 | 40% | 3% | 16 s at 10:13 (seed 8) | 0 | 0.0 |
+
+## 03-dine-in, 4 players, 4 games (seed 5, 6, 7, 8)
+finished 4 of 4; 10:01 to 10:46 minutes; downs in ten minutes 0.1 (bar 2 to 4.5: TOO FEW); longest quiet 27 s in home at 9:33 (seed 7); put at the goal 0x
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| among | 4 | 1:08 to 1:15 | 0% | 0% | 13 s at 0:45 (seed 5) | 0 | 0.0 |
+| kitchen | 4 | 1:19 to 1:42 | 0% | 0% | 12 s at 2:14 (seed 7) | 0 | 0.0 |
+| supper | 4 | 1:18 to 1:31 | 1% | 0% | 2 s at 2:58 (seed 6) | 4 | 0.0 |
+| house | 4 | 0:18 to 1:08 | 93% | 8% | 2 s at 3:48 (seed 8) | 52 | 0.0 |
+| keys | 4 | 0:28 to 1:06 | 60% | 0% | 6 s at 5:40 (seed 5) | 0 | 0.0 |
+| lane | 4 | 1:16 to 1:49 | 64% | 9% | 5 s at 6:47 (seed 7) | 15 | 0.0 |
+| ride | 4 | 0:44 to 1:00 | 33% | 5% | 8 s at 7:38 (seed 5) | 20 | 0.0 |
+| wash | 4 | 0:28 to 0:30 | 0% | 0% | 13 s at 7:59 (seed 8) | 0 | 0.0 |
+| hide | 4 | 0:24 to 0:28 | 6% | 1% | 8 s at 8:27 (seed 7) | 0 | 0.0 |
+| home | 4 | 1:11 to 1:17 | 38% | 3% | 27 s at 9:33 (seed 7) | 5 | 0.5 |
