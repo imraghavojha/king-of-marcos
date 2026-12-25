@@ -3,7 +3,7 @@ import { areas, busYaw, groups, ids, start, starts, structures } from './places.
 import { ahead, board, called, calm, coach, everybody, people, place, queued, ride, climb, downstairs, upstairs, volley } from './crowd.ts';
 import { aboard, bridge, course, down, edge, errand, keepers, rolled, rolling, tower, AFTER, LADDERS, NEARER, OVER, SIGN, STANDS } from './bridge.ts';
 import { mark, since } from '../06-home-court/host.ts';
-import { lines } from './lines.ts';
+import { lines, voices } from './lines.ts';
 import { drive, gawk, jolt } from './home.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
 import { aside, turnProps, turnSetup } from './turn.ts';
@@ -47,7 +47,7 @@ const towerParts = [
 ] satisfies Beat[];
 
 export default {
-  id: '13-bus-loop',
+  id: '13-bus-loop', voices,
   day: 12,
   contingent: 'guild',
   start,
