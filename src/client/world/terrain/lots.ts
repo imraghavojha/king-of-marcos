@@ -15,8 +15,8 @@ interface Lot {
 export const lots:Lot[]=[
   // Arba, between buildings 1 and 2. The trails follow the survey: the ground rises that way.
   {box:[3463,-347,3532,-283],drains:[{at:[3508,-326],from:[3514.6,-332.6]},{at:[3489.5,-309.5],from:[3490.2,-300]}],dry:[3502,-317,5]},
-  // Arba, the east car park with the pickup.
-  {box:[3598,-404,3652,-268]},
+  // Arba, the east car park with the pickup, up to the fronts of the houses.
+  {box:[3568,-412,3664,-252]},
 ];
 
 // Only the car park next to the camera is in the shader. They lie further apart than one can tell their tones.
@@ -36,12 +36,12 @@ export function nearestLot(x:number,z:number){
 /** 1 inside the car park next to the camera, softly 0 outside. */
 export const inLot=(p:Node):Node=>{
   const edge=p.sub(box.xy).min(box.zw.sub(p)).toConst();
-  return edge.x.min(edge.y).smoothstep(0,1.5);
+  return edge.x.min(edge.y).smoothstep(0,3);
 };
 /** Tint of a cast panel. `at` counts panels. */
 export const slabTone=(at:Node):Node=>{
   const cell=at.floor().toConst(),h=vec2(cell.dot(vec2(127.1,311.7)),cell.dot(vec2(269.5,183.3))).sin().mul(43758.5453).fract().toConst();
-  return vec3(.545,.505,.455).mul(h.x.mul(.18).add(.91)).mul(mix(vec3(1),vec3(1.02,1,.97),h.y));
+  return vec3(.27,.252,.23).mul(h.x.mul(.18).add(.91)).mul(mix(vec3(1),vec3(1.02,1,.97),h.y));
 };
 /** x: how far the drains decide where water stands. y: how low the place is, 0 dry to 1 deep. */
 export const drained=Fn(([p,inside]:Node[])=>{

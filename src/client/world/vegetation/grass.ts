@@ -114,10 +114,12 @@ export class Grass {
     for (let k = 0; k < 4; k++) { dens += ((q[k] >> 3) / 31) * w[k]; if ((q[k] & 7) && q[k] !== FLOOR && w[k] >= best) { best = w[k]; kind = q[k] & 7; } }
     const cell = c.yard[Math.min(Math.max(Math.round(gz), 0), c.height - 1) * c.width + Math.min(Math.max(Math.round(gx), 0), c.width - 1)] ?? 97, mow = cell & 3;
     // Fallen leaves gather under the crowns that dropped them, and blow a little way onto paths.
-    let leaves = kind === 3 ? 0.55 : 0, row = 0, most = 0; const s = this.instances.data;
+    let leaves = kind === 3 ? 0.55 : 0, row = 0, most = 0, pile = 0; const s = this.instances.data;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const t of this.canopy.get(this.cell(x + a * 16, z + b * 16)) ?? []) {
-      const v = this.plants.variants[s[t * 8 + 7]], r = v.radius * s[t * 8 + 4] * 1.25, l = Math.hypot(s[t * 8] - x, s[t * 8 + 2] - z); if (l > r) continue; const k = (1 - (l / r) ** 2) * (v.name === 'liveoak' ? 0.55 : v.name === 'cypress' ? 1 : v.name === 'juniper' ? 0.45 : 0.8); leaves += k * 0.6; if (k > most) { most = k; row = LITTER_ROW[v.name] ?? 0; }
+      const v = this.plants.variants[s[t * 8 + 7]], r = v.radius * s[t * 8 + 4] * 1.25, l = Math.hypot(s[t * 8] - x, s[t * 8 + 2] - z); if (l > r) continue; pile = Math.max(pile, 1 - Math.max(0, l - v.trunk) / 1.3); const k = (1 - (l / r) ** 2) * (v.name === 'liveoak' ? 0.55 : v.name === 'cypress' ? 1 : v.name === 'juniper' ? 0.45 : 0.8); leaves += k * 0.6; if (k > most) { most = k; row = LITTER_ROW[v.name] ?? 0; }
     }
+    // They stay lying against a trunk.
+    if (pile > 0) leaves += pile * 0.55;
     // A floor of a building lies here (planted.mjs). The terrain below still calls itself a lawn.
     if (at(Math.round(gx), Math.round(gz)) === FLOOR) { d[o] = this.ground(x, z); d[o + 1] = d[o + 2] = d[o + 3] = 0; return; }
     let open = kind ? 1 : 0, paved = !kind, edge = false, wet = -1;
@@ -125,7 +127,7 @@ export class Grass {
       // The terrain knows every kerb and path. Four looks per sample put the edge of the grass within a few centimetres of theirs.
       open = 0; let green = 0, duff = 0, hard = 0; for (const [u, v] of LOOKS) { const g = this.soil(x + u, z + v); if (g < 3) open += 0.25; if (g === 1) green++; else if (g === 2) duff++; else if (g > 3) hard++; }
       paved = hard > 1; edge = hard > 0;
-      if (green > 1) { kind = 5; dens = Math.max(dens, 0.9); wet = Math.round(damp.at(x, z) * 7); } else if (duff > 1) { kind = 3; dens = Math.max(dens, 0.6); } else if (open && !kind) { kind = 1; dens = 0.85; } else if (open && kind === 5) kind = 1;
+      if (green > 1) { kind = 5; dens = Math.max(dens, 0.9); wet = Math.round(damp.at(x, z) * 7); } else if (duff > 1) { if (kind !== 3) leaves += 0.4; kind = 3; dens = Math.max(dens, 0.6); } else if (open && !kind) { kind = 1; dens = 0.85; } else if (open && kind === 5) kind = 1;
       if (open && kind < 3) dens = mow ? Math.max(dens, 0.72) : Math.min(dens, 0.18);
     }
     if (paved) leaves *= 0.28; else if (edge) { leaves += 0.3; if (!most) row = 1; } d[o] = this.ground(x, z); d[o + 1] = open; d[o + 2] = kind + 8 * mow + 32 * (wet >= 0 ? wet : (cell >> 2) & 7) + 256 * (cell >> 5) + Math.min(dens, 0.97); d[o + 3] = row + Math.min(leaves, 0.94);
