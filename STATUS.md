@@ -1,1 +1,1 @@
-state: working | midnight, orders 1 and 2 done, order 3 running
+state: working | midnight, orders 1 to 4 done, order 5 running (8 games)

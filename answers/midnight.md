@@ -4,8 +4,8 @@
 
 1. **Mission 8, ae9fe53a against abaac3e0: holds.** abaac3e0 is not clearly worse (21 downs against 22, mean length 10:27 against 10:02, both finished 8 of 8), but its act `bridge` ran longer than 60 s in 4 of 8 games against 0 of 8.
 2. **Mission 4, stranger: holds.** Nobody was lost in Below, Out or The road in 5 of 6 seeds; stranger 4 was lost once, on The road.
-3. The tower: to do.
-4. Mission 8 `death`/`fall` and mission 6: to do.
+3. **The tower: holds by the lab's rule.** Every step 7/7/7 and under 5% near the lens; but in `thousands` the lab counts two players who refused to look as seeing it (`runs back` had it in sight 0% in all three seeds).
+4. **Mission 8 `death`, `fall` and mission 6: holds.** Every step is seen by 6 of 7 in at least two of three seeds; all steps are under 5% near the lens. `sparks` passes with nothing to spare (6/6/6).
 5. Mission 4, whole games: to do.
 
 Set-up: clean worktrees, `tools/cloud/setup.sh --no-check`; 4 processors; lab's default lanes, one count at a time. Packs: ae9fe53a and abaac3e0 core+meshes `cloud-inputs-1224-1715`, arba `cloud-inputs-1224-1145`; 08238fc9 all three `cloud-inputs-1224-2101`. `assets/built/city/buildings/index.json` sha256 begins `6c0f61d8` on all three.
@@ -64,4 +64,60 @@ Seconds to look at (mission 4, seed 4, stranger; game clock):
 | 18:20 | 1402,-37,-256 | declared lost: 81 s no nearer, 110 m still to go |
 
 The lab's words: followed light `road/1/fire` 7 times, light `road/0/fire` 6 times, light `road/1/light` 6 times; at the goal there is no light, nobody looks there and no voice comes from there. Positions are from replaying the recording (replay matched every fingerprint). Files: `midnight/stranger4-lost.svg`, `stranger4-meta.json`, `stranger4-recording.json`.
+
+## 3. moments 04 --draw --seeds 3, "The tower" (08238fc9)
+
+Raw: `midnight/moments04.txt` (every kind of player, every seed, with the share of time in sight).
+
+| step | seen by, of 7 (seed 1/2/3) | within 1.5 m of the lens (seed 1/2/3) | step was there |
+|---|---|---|---|
+| midnight | 7/7/7 | 0/0/0% | 100% |
+| mast | 7/7/7 | 0/0/0% | 95% |
+| tips | 7/7/7 | 0/0/0% | 99% |
+| thousands | 7/7/7 | 1/1/0% | 74% |
+| tunnel | 7/7/7 | 1/1/1% | 100% |
+| look back | 7/7/7 | 0/0/0% | 95% |
+
+"Seen" in the lab's sense allows each refusing player one lost step. In `thousands` this was used by `runs back` and `shoots elsewhere` in all three seeds: in sight 0/0/0% and 0/19/5%. Counted without that allowance `thousands` would be lower than 7 in every seed.
+
+## 4. moments 08 and moments 06, --draw --seeds 3 (08238fc9)
+
+Raw: `midnight/moments08.txt`, `moments06.txt`.
+
+| mission, act | step | seen by, of 7 (seed 1/2/3) | within 1.5 m of the lens (seed 1/2/3) | step was there |
+|---|---|---|---|---|
+| 08 death | king | 6/7/7 | 0/0/0% | 93% |
+| 08 death | first | 7/6/7 | 0/0/0% | 94% |
+| 08 death | second | 7/6/6 | 1/1/1% | 93% |
+| 08 death | fall | 7/7/6 | 0/1/0% | 91% |
+| 08 death | cut | 6/7/5 | 1/2/1% | 87% |
+| 08 death | rise | 7/7/7 | 0/0/0% | 88% |
+| 08 death | theirs | 7/7/7 | 0/0/0% | 95% |
+| 08 fall | sparks | 6/6/6 | 0/0/0% | 89% |
+| 08 fall | mast | 7/7/6 | 0/0/0% | 81% |
+| 08 fall | trees | 7/7/7 | 0/0/0% | 87% |
+| 08 fall | castle | 7/7/7 | 1/0/0% | 87% |
+| 08 fall | grid | 7/7/7 | 0/0/0% | 90% |
+| 08 fall | look back | 7/7/7 | 0/0/0% | 96% |
+| 06 | brake | 7/7/6 | 0/0/0% | 92% |
+| 06 | snaps | 7/7/7 | 1/1/5% | 99% |
+| 06 | drops | 7/7/6 | 0/0/0% | 88% |
+| 06 | runs | 7/7/7 | 0/1/0% | 90% |
+| 06 | shuts | 7/7/7 | 0/0/0% | 96% |
+| 06 | quiet | 7/7/7 | 0/0/0% | 93% |
+
+In `death`, seed 3, `shoots elsewhere` was never played to `second`, `fall` and `cut`.
+Refusals counted as seen (lab's rule): `death` rise (seed 2: runs back, shoots elsewhere), first (seed 3: shoots elsewhere); `fall` trees (seed 1), castle (seed 2, both), mast (seed 3); 06 runs (seed 1, both), quiet (seed 2), drops (seed 3, both).
+
+Seconds to look at (times are the lab's own clock for that game, which starts shortly before the moment):
+
+| mission, act | seed | minute:second | what happens |
+|---|---|---|---|
+| 08 fall | 1, 2, 3 | 0:14 | `runs back` has `sparks` in sight only 43 to 49% of about 13 s (needs more than 50%) |
+| 08 fall | 3 | 0:26 | `runs back`: `mast` in sight 1% of 14.9 s |
+| 08 death | 1 | 0:16 / 0:42 | `runs back` misses `king` (18%) / `cut` (2%) |
+| 08 death | 2 | 0:23 / 0:26 | `runs back` misses `first` (48%) / `shoots elsewhere` misses `second` (42%) |
+| 08 death | 3 | 0:44 | `runs back` misses `cut` (45%) |
+| 06 | 3 | 1:19 | `goes down`: after the fall in `brake`, `drops` in sight 47% of 10.2 s |
+| 06 | 3 | 1:44 | `stays behind`: first player has `brake` (first hit) in sight 17% of 8.6 s |
 

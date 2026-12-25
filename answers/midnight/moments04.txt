@@ -1,0 +1,39 @@
+
+04-new-year, seed 1
+plays along       saw it  midnight 100%, mast 94%, tips 100%, thousands 89%, tunnel 100%, look back 98%
+looks away        saw it  midnight 100%, mast 70%, tips 100%, thousands 68%, tunnel 100%, look back 64%
+stops             saw it  midnight 100%, mast 100%, tips 100%, thousands 88%, tunnel 100%, look back 100%
+runs back         saw it  midnight 100%, mast 100%, tips 96%, thousands 0%, tunnel 100%, look back 72%   (refused to look at thousands, one each time is allowed)
+shoots elsewhere  saw it  midnight 100%, mast 100%, tips 100%, thousands 0%, tunnel 100%, look back 100%   (refused to look at thousands, one each time is allowed)
+goes down         saw it  midnight 100%, mast 100%, tips 100%, thousands 73%, tunnel 100%, look back 100%
+stays behind      saw it  midnight 100%, 2nd: midnight 100%, mast 94%, 2nd: mast 100%, tips 100%, 2nd: tips 100%, thousands 89%, 2nd: thousands 84%, tunnel 100%, 2nd: tunnel 100%, look back 100%, 2nd: look back 100%
+
+04-new-year, seed 2
+plays along       saw it  midnight 100%, mast 100%, tips 100%, thousands 82%, tunnel 100%, look back 87%
+looks away        saw it  midnight 100%, mast 70%, tips 100%, thousands 68%, tunnel 100%, look back 65%
+stops             saw it  midnight 100%, mast 100%, tips 100%, thousands 88%, tunnel 100%, look back 100%
+runs back         saw it  midnight 100%, mast 76%, tips 81%, thousands 0%, tunnel 100%, look back 83%   (refused to look at thousands, one each time is allowed)
+shoots elsewhere  saw it  midnight 100%, mast 97%, tips 100%, thousands 19%, tunnel 100%, look back 100%   (refused to look at thousands, one each time is allowed)
+goes down         saw it  midnight 100%, mast 100%, tips 100%, thousands 85%, tunnel 100%, look back 100%
+stays behind      saw it  midnight 100%, 2nd: midnight 100%, mast 100%, 2nd: mast 100%, tips 100%, 2nd: tips 100%, thousands 82%, 2nd: thousands 84%, tunnel 100%, 2nd: tunnel 100%, look back 87%, 2nd: look back 100%
+
+04-new-year, seed 3
+plays along       saw it  midnight 100%, mast 89%, tips 100%, thousands 92%, tunnel 100%, look back 99%
+looks away        saw it  midnight 100%, mast 70%, tips 100%, thousands 68%, tunnel 100%, look back 65%
+stops             saw it  midnight 100%, mast 100%, tips 100%, thousands 88%, tunnel 100%, look back 100%
+runs back         saw it  midnight 100%, mast 97%, tips 99%, thousands 0%, tunnel 100%, look back 79%   (refused to look at thousands, one each time is allowed)
+shoots elsewhere  saw it  midnight 100%, mast 100%, tips 100%, thousands 5%, tunnel 100%, look back 100%   (refused to look at thousands, one each time is allowed)
+goes down         saw it  midnight 100%, mast 100%, tips 100%, thousands 73%, tunnel 100%, look back 99%
+stays behind      saw it  midnight 100%, 2nd: midnight 100%, mast 89%, 2nd: mast 100%, tips 100%, 2nd: tips 100%, thousands 94%, 2nd: thousands 84%, tunnel 100%, 2nd: tunnel 100%, look back 99%, 2nd: look back 100%
+
+Seen by six of seven, only the impatient one (runs back) may miss it, in two of three seeds (1, 2, 3):
+04-new-year: yes
+  yes  midnight 7/7/7, mast 7/7/7, tips 7/7/7, thousands 7/7/7, tunnel 7/7/7, look back 7/7/7
+
+First hit and finish, which nobody may miss:
+04-new-year: mast 7/7/7; tunnel 7/7/7
+
+Something within 1.5 m of the lens that covers a third of the player or a quarter of what matters: under 5% of a step's pictures in two of three seeds. Only a report, it fails nothing:
+04-new-year: all steps under
+  under midnight 0%/0%/0% (there 100%), mast 0%/0%/0% (there 95%), tips 0%/0%/0% (there 99%), thousands 1%/1%/0% (there 74%), tunnel 1%/1%/1% (there 100%), look back 0%/0%/0% (there 95%)
+Only what the simulation knows is counted. Things that are only drawn (ropes, curtains, dust, smoke, flags) can hide the picture and are not in these numbers.

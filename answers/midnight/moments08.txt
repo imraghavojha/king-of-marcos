@@ -1,0 +1,81 @@
+
+08-command-performance, "death", seed 1
+plays along       saw it  king 100%, first 67%, second 73%, fall 100%, cut 78%, rise 100%, theirs 69%
+looks away        saw it  king 83%, first 76%, second 84%, fall 54%, cut 87%, rise 78%, theirs 78%
+stops             saw it  king 100%, first 100%, second 100%, fall 100%, cut 100%, rise 100%, theirs 100%
+runs back         may miss  king 18%, first 61%, second 67%, fall 55%, cut 2%, rise 64%, theirs 71%
+  runs back: "king" in sight for 18% of the 6.3 s, more than half is needed
+  runs back: "cut" in sight for 2% of the 14.1 s, more than half is needed
+shoots elsewhere  saw it  king 78%, first 100%, second 100%, fall 78%, cut 63%, rise 3%, theirs 100%
+goes down         saw it  king 100%, first 100%, second 79%, fall 100%, cut 100%, rise 95%, theirs 100%
+stays behind      saw it  king 100%, 2nd: king 100%, first 67%, 2nd: first 100%, second 73%, 2nd: second 100%, fall 100%, 2nd: fall 100%, cut 100%, 2nd: cut 100%, rise 73%, 2nd: rise 100%, theirs 98%, 2nd: theirs 100%
+
+08-command-performance, "death", seed 2
+plays along       saw it  king 100%, first 97%, second 73%, fall 100%, cut 76%, rise 100%, theirs 100%
+looks away        saw it  king 83%, first 76%, second 84%, fall 54%, cut 87%, rise 78%, theirs 77%
+stops             saw it  king 100%, first 100%, second 100%, fall 100%, cut 100%, rise 100%, theirs 100%
+runs back         may miss  king 60%, first 48%, second 57%, fall 58%, cut 53%, rise 3%, theirs 73%   (refused to look at rise, one each time is allowed)
+  runs back: "first" in sight for 48% of the 6.0 s, more than half is needed
+shoots elsewhere  MISSED  king 63%, first 100%, second 42%, fall 100%, cut 100%, rise 4%, theirs 100%   (refused to look at rise, one each time is allowed)
+  shoots elsewhere: "second" in sight for 42% of the 10.6 s, more than half is needed
+goes down         saw it  king 100%, first 100%, second 77%, fall 100%, cut 100%, rise 78%, theirs 100%
+stays behind      saw it  king 100%, 2nd: king 100%, first 97%, 2nd: first 100%, second 73%, 2nd: second 100%, fall 100%, 2nd: fall 100%, cut 77%, 2nd: cut 100%, rise 77%, 2nd: rise 100%, theirs 100%, 2nd: theirs 100%
+
+08-command-performance, "death", seed 3
+plays along       saw it  king 100%, first 100%, second 62%, fall 100%, cut 80%, rise 75%, theirs 100%
+looks away        saw it  king 83%, first 76%, second 84%, fall 54%, cut 88%, rise 77%, theirs 77%
+stops             saw it  king 100%, first 100%, second 100%, fall 100%, cut 100%, rise 100%, theirs 100%
+runs back         may miss  king 55%, first 100%, second 64%, fall 100%, cut 45%, rise 93%, theirs 81%
+  runs back: "cut" in sight for 45% of the 9.9 s, more than half is needed
+shoots elsewhere  saw it  king 61%, first 44%, rise 2%, theirs 100%   (refused to look at first, one each time is allowed)
+goes down         saw it  king 100%, first 100%, second 78%, fall 100%, cut 100%, rise 75%, theirs 87%
+stays behind      saw it  king 100%, 2nd: king 100%, first 100%, 2nd: first 100%, second 61%, 2nd: second 100%, fall 100%, 2nd: fall 100%, cut 100%, 2nd: cut 100%, rise 83%, 2nd: rise 100%, theirs 84%, 2nd: theirs 100%
+
+08-command-performance, "fall", seed 1
+plays along       saw it  sparks 79%, mast 100%, trees 98%, castle 91%, grid 76%, look back 74%
+looks away        saw it  sparks 81%, mast 69%, trees 75%, castle 81%, grid 78%, look back 71%
+stops             saw it  sparks 100%, mast 100%, trees 100%, castle 96%, grid 100%, look back 100%
+runs back         may miss  sparks 43%, mast 75%, trees 100%, castle 61%, grid 61%, look back 53%
+  runs back: "sparks" in sight for 43% of the 13.0 s, more than half is needed
+shoots elsewhere  saw it  sparks 80%, mast 72%, trees 5%, castle 92%, grid 82%, look back 77%   (refused to look at trees, one each time is allowed)
+goes down         saw it  sparks 100%, mast 75%, trees 71%, castle 89%, grid 100%, look back 100%
+stays behind      saw it  sparks 79%, 2nd: sparks 100%, mast 100%, 2nd: mast 100%, trees 98%, 2nd: trees 100%, castle 91%, 2nd: castle 96%, grid 77%, 2nd: grid 100%, look back 72%, 2nd: look back 100%
+
+08-command-performance, "fall", seed 2
+plays along       saw it  sparks 96%, mast 100%, trees 100%, castle 94%, grid 75%, look back 100%
+looks away        saw it  sparks 84%, mast 69%, trees 75%, castle 81%, grid 78%, look back 71%
+stops             saw it  sparks 100%, mast 100%, trees 100%, castle 94%, grid 100%, look back 100%
+runs back         may miss  sparks 43%, mast 81%, trees 53%, castle 1%, grid 62%, look back 56%   (refused to look at castle, one each time is allowed)
+  runs back: "sparks" in sight for 43% of the 13.6 s, more than half is needed
+shoots elsewhere  saw it  sparks 82%, mast 73%, trees 100%, castle 13%, grid 100%, look back 100%   (refused to look at castle, one each time is allowed)
+goes down         saw it  sparks 79%, mast 100%, trees 100%, castle 92%, grid 100%, look back 100%
+stays behind      saw it  sparks 96%, 2nd: sparks 100%, mast 94%, 2nd: mast 100%, trees 98%, 2nd: trees 100%, castle 91%, 2nd: castle 96%, grid 89%, 2nd: grid 100%, look back 100%, 2nd: look back 100%
+
+08-command-performance, "fall", seed 3
+plays along       saw it  sparks 81%, mast 100%, trees 100%, castle 93%, grid 74%, look back 74%
+looks away        saw it  sparks 81%, mast 69%, trees 75%, castle 81%, grid 78%, look back 71%
+stops             saw it  sparks 100%, mast 100%, trees 100%, castle 96%, grid 100%, look back 100%
+runs back         may miss  sparks 49%, mast 1%, trees 69%, castle 67%, grid 62%, look back 100%
+  runs back: "sparks" in sight for 49% of the 12.9 s, more than half is needed
+  runs back: "mast" in sight for 1% of the 14.9 s, more than half is needed
+shoots elsewhere  saw it  sparks 95%, mast 4%, trees 100%, castle 92%, grid 72%, look back 74%   (refused to look at mast, one each time is allowed)
+goes down         saw it  sparks 100%, mast 72%, trees 100%, castle 91%, grid 100%, look back 100%
+stays behind      saw it  sparks 81%, 2nd: sparks 100%, mast 100%, 2nd: mast 100%, trees 100%, 2nd: trees 100%, castle 91%, 2nd: castle 96%, grid 100%, 2nd: grid 100%, look back 100%, 2nd: look back 100%
+
+Seen by six of seven, only the impatient one (runs back) may miss it, in two of three seeds (1, 2, 3):
+08-command-performance, "death": yes
+  yes  king 6/7/7, first 7/6/7, second 7/6/6, fall 7/7/6, cut 6/7/5, rise 7/7/7, theirs 7/7/7
+  not played to this step: second by shoots elsewhere (seed 3); fall by shoots elsewhere (seed 3); cut by shoots elsewhere (seed 3)
+08-command-performance, "fall": yes
+  yes  sparks 6/6/6, mast 7/7/6, trees 7/7/7, castle 7/7/7, grid 7/7/7, look back 7/7/7
+
+First hit and finish, which nobody may miss:
+08-command-performance, "death": king 6/7/7 MISSED by runs back (seed 1); fall 7/7/6
+08-command-performance, "fall": sparks 6/6/6 MISSED by runs back (seed 1), runs back (seed 2), runs back (seed 3); grid 7/7/7
+
+Something within 1.5 m of the lens that covers a third of the player or a quarter of what matters: under 5% of a step's pictures in two of three seeds. Only a report, it fails nothing:
+08-command-performance, "death": all steps under
+  under king 0%/0%/0% (there 93%), first 0%/0%/0% (there 94%), second 1%/1%/1% (there 93%), fall 0%/1%/0% (there 91%), cut 1%/2%/1% (there 87%), rise 0%/0%/0% (there 88%), theirs 0%/0%/0% (there 95%)
+08-command-performance, "fall": all steps under
+  under sparks 0%/0%/0% (there 89%), mast 0%/0%/0% (there 81%), trees 0%/0%/0% (there 87%), castle 1%/0%/0% (there 87%), grid 0%/0%/0% (there 90%), look back 0%/0%/0% (there 96%)
+Only what the simulation knows is counted. Things that are only drawn (ropes, curtains, dust, smoke, flags) can hide the picture and are not in these numbers.
