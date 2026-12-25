@@ -130,7 +130,7 @@ export function lastMile(state: Campaign = {}): Mission {
         beacon: (c) => toward(c, 'before'),
         arrive: [cue('truck/ours'), { weather: 'clear', hour: 16.4 }],
         pressure: street,
-        beats: [alive('life', life), alive('drive', back, guest, ...wheels, homeHunt, saves, (c) => together(c, false), wall)],
+        beats: [alive('life', life), alive('drive', back, (c) => { if (c.elapsed < 0.1) rested(c, 75); }, guest, ...wheels, homeHunt, saves, (c) => together(c, false), wall)],
         // Twice is a hint. The third time it is a parrot, and from another man's saddle it is a joke at her cost.
         nudge: (c) => (c.counters.her === 2 || (c.counters.nudged = (c.counters.nudged ?? 0) + 1) > 2 ? [] : [lines.idleRun]),
         done: (c) => c.counters.lid !== undefined && !!c.near('before', 50),
@@ -199,14 +199,14 @@ export function lastMile(state: Campaign = {}): Mission {
     ],
   };
 }
-/** The riders on the way home. They reach for her until they have had her, and then for the car. Five turns, and alone they come farther apart, because the way is longer than it was. */
+/** The riders on the way home. They reach for her until they have had her, and then for the car. With friends five turns. Alone two, farther apart: they all reach him now, each one that lands costs a third of his health, and nobody else is there to get him off the bed. */
 const homeHunt = (c: C) => {
   if (c.counters.lid === undefined) return;
   const one = c.players.length < 2;
-  hunted(c, one ? 39 : 33, 2, 4, wanted(c) ? (one ? ['guest'] : ['guest', 'bed']) : ['bed'], 5);
+  hunted(c, one ? 70 : 33, 2, 4, wanted(c) ? (one ? ['guest'] : ['guest', 'bed']) : ['bed'], one ? 2 : 5);
 };
 /** What the ride has left of them is not enough for what comes now. */
-const rested = (c: C) => { for (const p of c.players) if (p.health > 0) p.health = Math.max(65, p.health); };
+const rested = (c: C, least = 65) => { for (const p of c.players) if (p.health > 0) p.health = Math.max(least, p.health); };
 /** She is at her own door, and whoever brought her is not going past it at seventy. */
 const home = (c: C) => {
   const [x, , z] = her(c), [u, , w] = areas.porch.center, car = host(c).s.vehicles[c.counters['her/car']];

@@ -9,6 +9,7 @@ import mile from '../../content/missions/11-last-mile/index.ts';
 import { areas, HALVES, roads, structures, WAGONS, wagon, WALL } from '../../content/missions/11-last-mile/places.ts';
 import { nearest, steer, THIEF, track } from '../../content/missions/11-last-mile/wheel.ts';
 import { lane, takes } from '../../content/missions/11-last-mile/guest.ts';
+import { NO_BOWS } from '../../content/missions/11-last-mile/ahead.ts';
 import { IN, OFF } from '../../content/missions/11-last-mile/into.ts';
 import { past } from '../../content/missions/11-last-mile/wall.ts';
 
@@ -612,4 +613,35 @@ test('a rider stays behind you when the street gets another name', () => {
   c[`ride/${id}/at`] = 5;
   run(g, 1 / 30);
   assert.ok(Math.abs(c[`ride/${id}/gap`] - gap) < 3, `${gap} points behind, and now ${c[`ride/${id}/gap`]}`);
+});
+
+test('no crossbows beside the street where they would have the back of whoever works at the chain', () => {
+  const t = track(roads.home), end = nearest(t, areas.wall.center[0], areas.wall.center[2]), wall = areas.wall.center;
+  const bows = (from: number, n: number) => {
+    const { g, truck } = owned();
+    const a = g.s.army, v = a.view;
+    for (let i = 0; i < v.count; i++) a.hp[i] = 0;
+    truck.position = [t.x[from], g.world.groundHeight(t.x[from], t.z[from], 40), t.z[from]];
+    truck.yaw = Math.atan2(t.x[from] - t.x[from + 1], t.z[from] - t.z[from + 1]);
+    truck.speed = 12;
+    g.s.counters['garage/back'] = 1;
+    for (const key of Object.keys(g.s.counters)) if (key.startsWith('ahead/')) delete g.s.counters[key];
+    g.s.counters['ahead/n'] = n;
+    const old = new Set([...v.id.subarray(0, v.count)]);
+    for (let i = 0; i < 12; i++) { truck.speed = 12; g.tick(); }
+    return [...v.id.subarray(0, v.count)].map((id, i) => [id, i]).filter(([id, i]) => !old.has(id) && [unit.crossbowman, unit.pavise].includes(v.unit[i] as never)).map(([, i]) => Math.hypot(v.x[i] - wall[0], v.z[i] - wall[2]));
+  };
+  let far = 0;
+  for (let n = 1; n < 6; n++) {
+    for (const d of bows(end - 62 - 30, n)) assert.ok(d >= NO_BOWS, `one stands ${d.toFixed(0)} m from the wall`);
+    far += bows(end - 62 - 250, n).length;
+  }
+  assert.ok(far > 0, 'farther away they still stand there');
+});
+test('whoever comes out of the garage half beaten gets his breath back before the way home', () => {
+  const g = start('run', true), p = g.s.players[0];
+  p.health = 27;
+  g.tick();
+  g.tick();
+  assert.ok(p.health >= 75, String(p.health));
 });

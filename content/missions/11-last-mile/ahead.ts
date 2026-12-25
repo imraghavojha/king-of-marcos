@@ -2,6 +2,7 @@ import type { MissionContext, Spawn } from '../../../src/sim/mission.ts';
 import { host } from '../06-home-court/host.ts';
 import { driven } from './bed.ts';
 import { THIEF } from './wheel.ts';
+import { areas } from './places.ts';
 import { spotOn, street } from './riders.ts';
 
 // What stands on the street. It is always about a hundred and twenty metres in front of you, whichever street you take,
@@ -20,6 +21,10 @@ const KINDS: { id: string; men: Man[]; pose: Spawn['pose'] }[] = [
 ];
 /** Points of the street, two metres each. */
 const FAR = 62, EVERY = 46;
+/** Metres before the wall of wagons. Whoever stands beside the street there with a crossbow is driven past, and then he has the back of everybody who works at the chain. */
+export const NO_BOWS = 150;
+/** The kinds with a crossbow in them. Whoever carries the big shield has one as well. */
+const SHOOT = ['bows', 'shields'];
 export function ahead(c: C) {
   const { counters } = c, g = host(c), a = g.s.army, v = a.view;
   if (c.tick % 10) return;
@@ -31,10 +36,11 @@ export function ahead(c: C) {
     counters[key] = c.tick;
     const n = (counters['ahead/n'] = (counters['ahead/n'] ?? -1) + 1);
     // The first two are easy, and it never sends the same twice in a row.
-    const kind = KINDS[n < 2 ? n * 3 : (n * 3 + ((s.n + Math.floor(at / EVERY)) % 2)) % KINDS.length], flip = (n + s.n) % 2 ? -1 : 1;
+    const next = KINDS[n < 2 ? n * 3 : (n * 3 + ((s.n + Math.floor(at / EVERY)) % 2)) % KINDS.length], flip = (n + s.n) % 2 ? -1 : 1;
     const from = spotOn(c, s.t, at, 0, car.position[1]);
     const near = from ?? spotOn(c, s.t, at, 0, car.position[1] + 4) ?? spotOn(c, s.t, at, 0, car.position[1] - 4);
     if (!near) continue;
+    const [x, , z] = areas.wall.center, kind = SHOOT.includes(next.id) && Math.hypot(near.at[0] - x, near.at[2] - z) < NO_BOWS ? KINDS[0] : next;
     for (const [unit, side, fore] of kind.men) {
       const p = spotOn(c, s.t, at + (fore * s.way) / 2, side * flip, near.at[1]);
       if (p) c.act({ spawn: { unit, at: p.at, yaw: p.yaw + (s.way > 0 ? Math.PI : 0), group: 'street', pose: kind.pose, fixed: true, wakes: 'seen' } });

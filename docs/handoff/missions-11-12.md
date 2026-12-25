@@ -4,10 +4,11 @@ For a cloud session that has only the repository. Branch `cloud/missions-11-12`,
 
 **1. Who and what.** You own `content/missions/11-last-mile` and `12-quiet-floor`: rules, stage (`src/client/stage/missions/11.ts, 11-life.ts, 11-wagons*.ts, 12.ts`), tests (`tests/missions/last-mile, wagons-11, life-11, fire-12, quiet-floor, life-12`), their sections in `content/missions/SIGNALS.md`. Mission 16 is somebody else's. In files of others we added: `src/client/vehicles/api.ts, car.ts` (`load`: the truck sinks when a man jumps on), one entry `bed/steps` in `src/client/audio/signals.ts`. `src/sim/heave.ts`, `src/sim/big.ts`, `src/shared/course.ts` belong to "Set pieces": ask, do not edit. Also ours: `crew/ducks` in `src/client/audio/signals.ts`. NOTES.md of 11 has the chase and the way home of 25 December; the garage is only described here.
 
-**2. Finished.** Three commits of 25 December, each with files and proof in STATUS.md under "Take over":
+**2. Finished.** Four commits of 25 December, each with files and proof in STATUS.md under "Take over":
 - e8baaa47, the chase: catching and riding 150 / 128 / 131 s alone in seeds 1 / 2 / 3 (before 297 / 182 / 181), longest nothing 20 s.
 - 9594c966, the thief at the wheel: a hit makes sparks, he ducks, a man on the bed answers. Only in the chase, not in the act `garage`.
 - 4a266c03, `run`: 219 / 239 / 170 s alone (before 118 / 102 / 167), downs 2 / 1 / 2 (before 1 / 1 / 1). With four, seeds 1 / 2: 153 / 231 s, downs 2 / 1. Wanted were 180 to 240 s: seed 3 alone and seed 1 with four are still too quick.
+- "Mission 11: what the garage did to the way home and to the wagons": answer to tester-l's count of 8e1af43f (`answers/garage-11.md` on cloud/tester-l: the garage passes, the whole game did not). At least 75 health after the garage, two turns of riders alone, no crossbows on Academy Street in the last 150 m, the mark stays on the chain. Alone, seeds 1 to 4: `run` 283 / 236 / 290 / 224 s without a down, `wagons` 1 / 1 / 0 / 2 downs. This replaces the numbers of 4a266c03.
 All one try each: do not call them proven. Before that: Mission 12 and the rest of 11 as in tonight's build (last-mile, wagons-11, life-11, fire-12, quiet-floor, life-12 were all green there).
 NOT in the build of 24 December: the big moment of 11, in the mission as act `garage` between `chase` and `run`. Passes with three seeds and seven kinds (`missions-11-12/garage/verdicts/g9.txt`). At 4a266c03: last-mile 33/33, life-11 21/21, wagons-11 23/23, stage 46/46, c-signals 16/16, types clean. Alone, seed 1, one whole game reached the end. No counts yet: do not call it proven.
 How it works:
@@ -20,8 +21,8 @@ How it works:
 
 **3. Very next steps**
 1. Read the testers' answer. Red results first.
-2. Do not touch `garage.ts` before tester-l has answered, unless you find a fault. If the garage cannot be finished and proven by Saturday evening, say so early.
-3. When the count of `run` comes: too many downs means `homeHunt` in index.ts, 45 s and 4 turns (203 / 241 / 168 s, downs 2 / 1 / 1).
+2. The garage goes into the game only when the whole game passes. `garage.ts` passed: do not touch it. If it cannot be proven by Saturday evening, say so early.
+3. Mission 12: the lead wrote "as ordered before", and no such order is known here. Asked in STATUS.md. Do not begin before the answer.
 4. Danger in the chase and at the wagon wall, order 2 below: NOT before the decision about pressure a06459f2 (cloud/pressure) is there. First clear the pose in `pack()` (riders.ts) as `board()` does it, play one game, then measure, then change.
 5. The short way after the garage cannot be closed: open ground for 60 m beside the street. Only the mark leads the long way. The lead has been told.
 
@@ -39,7 +40,7 @@ How it works:
 - A pose makes the lab's player ignore a soldier (`person.ts:92`). A soldier who cannot die and has no pose is shot at for ever: the thief keeps his.
 - `missionTiles` loads only tiles near `areas` (radius and 120 m), not those of `roads`. A new way needs both, or you drive through houses that are not there. `zz-home.ts [road]` says where a street has no room, `zz-in.ts` the same for the truck's way, `zz-cut.ts` looks for a way over open ground.
 - A car stops at a kerb higher than 0.39 m. Counters of riders belong to one street: when the car changes its street they must be carried over (riders.ts).
-- `CHASE=1` or `RUN=1` with `zz-into.ts` plays only that act, `EVENTS=1` prints what happens. The long pauses in the garage are the lab player's route planner, not the game.
+- `CHASE=1` or `RUN=1` with `zz-into.ts` plays only that act, `EVENTS=1` prints what happens. `zz-pain.ts <crew> <seed>`: who hurts whom in each act, and from how far. Begin there when downs are too many. The long pauses in the garage are the lab player's route planner, not the game.
 - One index of a `track` is 2 m, so `LEAD = 20` is 40 m. A tree stops a truck dead: before laying a road, print how far it is to the nearest thing.
 - What matters must lie above the floor's edge and not beyond the crest. Start a step only when people have had time to turn (1.2 s after the landing).
 - The box of a step on a piece with real panels needs `on` that piece, or the house hides it.
@@ -47,7 +48,7 @@ How it works:
 - Only the event `restore` in `host(c).events` tells of a restart. `since()` is -1 if it never was.
 - `tools/audio/listen/signals.test.mjs` has 5 failures that were there before.
 
-**6. Running or waiting.** Nothing runs. Waiting: tester-l on the garage, the counts of the chase and of `run`, the decision about a06459f2, the pictures. All in STATUS.md.
+**6. Running or waiting.** Nothing runs. Waiting: tester-l's second count of the whole game, the decision about a06459f2, the pictures. All in STATUS.md.
 
 **7. Not proven, and known faults**
 - Never seen in a picture either: the hold at the door of 12, the truck that sinks, the candles at the stairs of 12, the lens under the 158 awnings.
