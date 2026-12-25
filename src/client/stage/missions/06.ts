@@ -92,6 +92,9 @@ function door(f: Frame) {
     for (const y of [0.5, 1.25]) f.put('bar' + y, 'longBar', f.at('dock', 0.4 + jolt, 1.1 * y), { yaw: HALL - Math.PI / 2, size: 1.1 });
     for (const s of [-1, 1]) f.put('barPost' + s, 'barStand', f.at('dock', 0.31, 0, s * 2.1, HALL), { yaw: HALL - Math.PI / 2, size: 1.1 });
   }
+  // The first of them do not wait for the rest of the door.
+  if (f.has('siege/door') && f.is('board') && !f.has('dock/breaks')) f.put('split', 'plank', f.at('dock', 1.6, 0.06, -0.7), { yaw: 0.7, size: 0.8 });
+  if (f.recent('siege/door', 2)) f.put('splitDust', 'dust', f.at('dock', 0.8, 1.2 - f.age('siege/door') * 0.5), { yaw: HALL });
   if (f.recent('dock/ram', 1.8) || f.recent('dock/breaks', 3)) f.put('lintel', 'dust', f.at('dock', 0.3, 2.4 - Math.max(0, f.has('dock/breaks') ? f.age('dock/breaks') : f.age('dock/ram')) * 0.9), { yaw: HALL });
   if (f.has('dock/breaks') && f.is('board', 'dark')) for (const s of [-1, 1]) f.put('shattered' + s, 'plank', f.at('dock', 1.4 + s * 0.5, 0.06, s * 1.1), { yaw: s * 0.5 + 0.8, size: 0.9 });
   if (f.has('front/locked')) { f.put('frontBar', 'doorChain', f.at('front', -0.7, 1.2, 0.05), { yaw: HALL + Math.PI / 2 }); }
