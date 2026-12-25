@@ -1,6 +1,6 @@
 # Big moments, the last count before the freeze, cloud/next, fb54fb29
 
-13 of 16 missions with all three seeds, 16, 11 has no big moment to play, not played: 12. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3). Compared with `next-moments.md` (53d2176c), same seeds, same seven players. Nothing was repaired.
+14 of 16 missions with all three seeds, 16, 11 has no big moment to play. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3). Compared with `next-moments.md` (53d2176c), same seeds, same seven players. Nothing was repaired.
 
 A step passes if six of the seven players see it in two of three seeds. **yes \***: passes by that rule, but not by the one of the lab, where only the impatient one, "runs back", may be the seventh. "Not there": his game ended or went another way before the step began. Forgiven: in sight for half or less, but counted as seen by the lab, because he refused on purpose with a hand on the mouse, or because he saw another piece that began in the same second. **†**: passes only because of that. Change: how many more or fewer players see it, all three seeds together, of 21.
 
@@ -43,6 +43,7 @@ Without an old number, because they were not in the last job: 01, 04, 11, 12, 13
 | 14-office-hours | 3 | 7 | 7 | - | - | - |
 | 16-first-day | none | - | - | **not a pass: no game was played.** The lab says "has no big moment yet: its course has no piece that moves." | - | - |
 | 11-last-mile | none | - | - | **not a pass: no game was played.** The lab says "has no big moment yet: its course has no piece that moves." | - | - |
+| 12-quiet-floor | 3 | 13 | 13 | - | - | - |
 
 ## Every step
 ### 08-command-performance
@@ -192,3 +193,20 @@ Without an old number, because they were not in the last job: 01, 04, 11, 12, 13
 | street | 7 | 7 | 6 | yes | 7 / 7 / 6 | 0 | runs back: 50 % (3); forgiven: runs back 46 % (1), runs back 43 % (2), shoots elsewhere 42 % (2) |
 | in | 7 | 6 | 7 | yes | 7 / 6 / 7 | 0 | runs back: 26 % (2) |
 | quiet | 7 | 6 | 7 | yes | 7 / 7 / 7 | **−1** | runs back: 0 % (2) |
+
+### 12-quiet-floor
+| step | seed 1 | seed 2 | seed 3 | passes | on 53d2176c | change | who misses it, and how much of it was in sight (seed) |
+|---|---|---|---|---|---|---|---|
+| nods | 7 | 7 | 7 | yes | - | - |  |
+| line | 7 | 7 | 7 | yes | - | - |  |
+| beam | 7 | 7 | 6 | yes | - | - | runs back: 48 % (3) |
+| spark | 6 | 7 | 7 | yes | - | - | runs back: 43 % (1) |
+| far | 7 | 7 | 7 | yes | - | - |  |
+| banner | 7 | 7 | 7 | yes | - | - |  |
+| slide | 7 | 7 | 7 | yes | - | - |  |
+| smoke | 7 | 7 | 7 | yes | - | - | forgiven: runs back 30 % (1), runs back 15 % (2) |
+| rows | 7 | 7 | 7 | yes | - | - | forgiven: runs back 7 % (3), shoots elsewhere 1 % (3) |
+| cane | 7 | 7 | 7 | yes | - | - |  |
+| sheet | 7 | 7 | 7 | yes | - | - |  |
+| bell | 7 | 7 | 7 | yes | - | - |  |
+| pages | 7 | 6 | 7 | yes | - | - | goes down: 0 % (2) |
