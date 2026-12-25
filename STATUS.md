@@ -1,5 +1,5 @@
-state: handoff
-step: the order for 13 is done; what is left are the testers' counts below
+state: working
+step: 13 `tower`, two players, seed 5: is the garage's stair passable after a restore; compare what is solid on it before and after 6:16
 
 ## Take over
 Three commits, each goes in by itself in this order. On cloud/next 33ee3015, nothing in `src/` is touched. Files: `content/missions/13-bus-loop/{crowd,index}.ts`, `NOTES.md`, `tests/missions/west.test.ts`.
