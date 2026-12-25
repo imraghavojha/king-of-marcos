@@ -1,0 +1,23 @@
+03-dine-in, 1, seed 1: 11:40 finished
+03-dine-in, 1, seed 2: 11:10 finished
+03-dine-in, 1, seed 3: 11:42 finished
+03-dine-in, 1, seed 4: 9:31 finished
+03-dine-in, 1, seed 5: 12:19 finished
+03-dine-in, 1, seed 6: 10:27 finished
+03-dine-in, 1, seed 7: 10:39 finished
+03-dine-in, 1, seed 8: 10:52 finished
+## 03-dine-in, alone, 8 games (seed 1, 2, 3, 4, 5, 6, 7, 8)
+finished 8 of 8; 9:31 to 12:19 minutes; downs in ten minutes 0.1 (bar 1 to 2.5: TOO FEW); longest quiet 28 s in ride at 9:11 (seed 1); put at the goal 0x
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| among | 8 | 1:19 to 1:40 | 0% | 0% | 27 s at 1:08 (seed 2) | 0 | 0.0 |
+| kitchen | 8 | 1:22 to 1:51 | 0% | 0% | 14 s at 2:49 (seed 1) | 0 | 0.0 |
+| supper | 8 | 1:21 to 1:54 | 1% | 0% | 3 s at 3:02 (seed 6) | 0 | 0.0 |
+| house | 8 | 0:29 to 1:15 | 98% | 13% | 1 s at 4:52 (seed 3) | 31 | 0.0 |
+| keys | 8 | 0:40 to 1:02 | 74% | 0% | 13 s at 7:02 (seed 1) | 0 | 0.0 |
+| lane | 8 | 1:08 to 2:14 | 82% | 16% | 12 s at 8:02 (seed 5) | 28 | 0.0 |
+| ride | 8 | 0:55 to 1:33 | 26% | 8% | 28 s at 9:11 (seed 1) | 26 | 0.0 |
+| wash | 8 | 0:00 to 0:28 | 0% | 0% | 8 s at 10:12 (seed 1) | 0 | 0.0 |
+| hide | 8 | 0:00 to 0:52 | 2% | 0% | 11 s at 10:50 (seed 5) | 0 | 0.0 |
+| home | 8 | 0:14 to 1:17 | 40% | 9% | 22 s at 10:23 (seed 8) | 9 | 1.7 |

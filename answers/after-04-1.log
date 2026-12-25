@@ -1,0 +1,18 @@
+04-new-year, 1, seed 1: 11:51 finished
+04-new-year, 1, seed 2: 12:25 finished
+04-new-year, 1, seed 3: 12:04 finished
+04-new-year, 1, seed 4: 12:18 finished
+04-new-year, 1, seed 5: 10:21 finished
+04-new-year, 1, seed 6: 11:01 finished
+04-new-year, 1, seed 7: 12:31 finished
+04-new-year, 1, seed 8: 12:05 finished
+## 04-new-year, alone, 8 games (seed 1, 2, 3, 4, 5, 6, 7, 8)
+finished 8 of 8; 10:21 to 12:31 minutes; downs in ten minutes 1.4 (bar 1 to 2.5: ok); longest quiet 35 s in The road at 8:14 (seed 5); put at the goal 1x: The bowl 7:57 (seed 3)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| Below | 8 | 0:41 to 1:18 | 0% | 0% | 22 s at 0:48 (seed 2) | 0 | 0.0 |
+| The bowl | 8 | 5:34 to 7:08 | 90% | 25% | 10 s at 5:00 (seed 5) | 112 | 2.3 |
+| The tower | 8 | 1:00 | 21% | 0% | 16 s at 7:44 (seed 4) | 1 | 0.0 |
+| Out | 8 | 0:26 to 0:58 | 80% | 12% | 9 s at 7:22 (seed 5) | 36 | 1.9 |
+| The road | 8 | 2:19 to 2:56 | 34% | 0% | 35 s at 8:14 (seed 5) | 0 | 0.0 |

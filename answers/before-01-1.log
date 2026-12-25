@@ -1,0 +1,19 @@
+01-quiet-hours, 1, seed 1: 9:03 finished
+01-quiet-hours, 1, seed 2: 11:44 finished
+01-quiet-hours, 1, seed 3: 9:45 finished
+01-quiet-hours, 1, seed 4: 16:44 finished
+01-quiet-hours, 1, seed 5: 9:04 finished
+01-quiet-hours, 1, seed 6: 9:34 finished
+01-quiet-hours, 1, seed 7: 9:14 finished
+01-quiet-hours, 1, seed 8: 12:11 finished
+## 01-quiet-hours, alone, 8 games (seed 1, 2, 3, 4, 5, 6, 7, 8)
+finished 8 of 8; 9:03 to 16:44 minutes; downs in ten minutes 0.7 (bar 1 to 2.5: TOO FEW); longest quiet 35 s in home at 0:40 (seed 5); put at the goal 1x: armed 5:52 (seed 8)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| home | 8 | 1:14 to 1:52 | 0% | 0% | 35 s at 0:40 (seed 5) | 0 | 0.0 |
+| run | 8 | 1:13 to 1:57 | 18% | 2% | 19 s at 1:53 (seed 7) | 7 | 0.0 |
+| armed | 8 | 2:04 to 4:28 | 97% | 9% | 10 s at 5:37 (seed 8) | 17 | 0.4 |
+| truck | 8 | 1:07 to 2:00 | 96% | 7% | 7 s at 7:33 (seed 3) | 32 | 0.9 |
+| drive | 8 | 1:28 to 8:08 | 87% | 8% | 14 s at 7:32 (seed 6) | 24 | 1.6 |
+| overpass | 8 | 0:06 to 0:23 | 0% | 0% | 22 s at 9:11 (seed 6) | 0 | 0.0 |
