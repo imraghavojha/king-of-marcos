@@ -5,6 +5,7 @@ import { areas, bays, CLASS, CLIMBS, CREST, LADDERS, LAYS, towerWays } from '../
 import { LANDED } from '../../../../content/missions/16-first-day/breach.ts';
 import { crossingHorse } from '../crossing.ts';
 import { boss } from '../lines.ts';
+import type { Pose } from '../people.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 import { life } from './16-life.ts';
 
@@ -35,12 +36,14 @@ function friends(f: Frame, saved: FirstDay['homecoming']) {
     const t = far ? clamp((gone - k * 0.35) / (far / 3.4)) : 1, at = mix(from, to, t), shot = f.recent('friend/' + one.id, 0.09), white = f.is('breach') && f.has('light/runs') && !f.has('wall/blown') ? f.s.objective?.target : undefined, east = face(at, areas.stockade.center) + Math.sin(k * 2.3) * 0.22;
     // The two on the walk beside him have seen it first: an arm out, and they shout.
     const points = !!white && (one.id === 'forward' || one.id === 'player1') && f.age('light/runs') > 0.25 + k * 0.06;
-    const low = f.recent('quad/rise', 14) && !f.recent('quad/rise', 4), yaw = t < 1 ? face(from, to) : white ? face(at, white) : east;
-    f.actor('friend/' + one.id, one.role, at, t < 1 ? 'run' : points ? 'point' : low ? 'hide' : !fighting && one.id === 'cook' ? 'work' : 'wait', yaw, { ground: true });
+    // On the heap they are down behind its edge until the tower lies there. They shoot from the knee, and every few seconds one of them loads.
+    const crouches = heap && t === 1 && !f.has('breach/look'), loads = crouches && !shot && (f.t + k * 2.7) % 8.1 < 2.1;
+    const low = crouches || (f.recent('quad/rise', 14) && !f.recent('quad/rise', 4)), yaw = t < 1 ? face(from, to) : white ? face(at, white) : east;
+    f.actor('friend/' + one.id, one.role, at, t < 1 ? 'run' : points ? 'point' : loads ? 'tend' : low ? 'hide' : !fighting && one.id === 'cook' ? 'work' : 'wait', yaw, { ground: true });
     if (points) continue;
     if (!fighting && one.id === 'cook') continue;
-    const y = low && t === 1 ? 0.72 : 1.32;
-    f.put('arm/' + one.id, one.bow ? 'bow' : k % 2 ? 'shotgun' : 'rifle', f.at(at, 0.12, y, -0.34, yaw), { yaw, ground: false });
+    const y = loads ? 0.5 : low && t === 1 ? 0.72 : 1.32;
+    f.put('arm/' + one.id, one.bow ? 'bow' : k % 2 ? 'shotgun' : 'rifle', f.at(at, 0.12, y, -0.34, yaw), { yaw, ground: false, ...(loads && { pitch: 0.5 }) });
     if (shot && !one.bow) {
       f.put('flash/' + one.id, 'flash', f.at(at, 0.12, y + 0.03, -1.05, yaw), { size: 0.5, yaw });
       f.light('shot/' + one.id, f.at(at, 0.1, y, -1.2, yaw), 420, 6, 0xffc27a);
@@ -49,6 +52,21 @@ function friends(f: Frame, saved: FirstDay['homecoming']) {
 }
 
 const CLOTHES = ['student', 'neighbour', 'roommate', 'mechanic', 'student', 'cook', 'owner', 'neighbour', 'roommate', 'student', 'prisoner', 'neighbour', 'student', 'mechanic'];
+/** One way with a sack, in seconds: up to the heap, down with it, back. */
+const LANES = [40, 41.3, 42.6, 44.5], HAUL = [2.6, 1.1, 2.1] as const, ROUND = HAUL[0] + HAUL[1] + HAUL[2] + 0.5;
+/** While they fight up there, the town holds the heap from behind: seven at the boards, four who bring sacks, three who pack them in. Nobody looks on. */
+export function works(k: number, t: number): { at: Vec3; pose: Pose; yaw: number; sack?: boolean } {
+  const east = -Math.PI / 2;
+  // Their hands are 0.6 m in front of them, and there the boards begin.
+  if (k < 7) return { at: [CREST.west - 0.66, -7.2, 38.7 + k * 1.3], pose: 'push', yaw: east + 0.08 * Math.sin(k * 3) };
+  if (k > 10) return { at: [CREST.west - 1.05, -7.2, 39.35 + (k - 11) * 2.6], pose: 'tend', yaw: east + 0.3 * Math.sin(k * 5) };
+  // Each has a lane of his own, between what is left of the gate, and as far as the step in the yard.
+  const u = (t + (k - 7) * (ROUND / 4)) % ROUND, z = LANES[k - 7], far: Vec3 = [CREST.west - 7.1, -6.4, z], near: Vec3 = [CREST.west - 1.9, -7.2, z];
+  if (u < HAUL[0]) return { at: mix(far, near, u / HAUL[0]), pose: 'carry', yaw: east, sack: true };
+  if (u < HAUL[0] + HAUL[1]) return { at: near, pose: 'tend', yaw: east };
+  const back = clamp((u - HAUL[0] - HAUL[1]) / HAUL[2]);
+  return { at: mix(near, far, back), pose: back < 1 ? 'run' : 'tend', yaw: back < 1 ? -east : east };
+}
 /** A town that comes running. They were behind the houses all night, and now they are behind you, and then beside you. */
 function ours(f: Frame) {
   if (!f.is('breach') || !f.has('breach/meet')) return;
@@ -57,11 +75,14 @@ function ours(f: Frame) {
   const mean = all.reduce((n, p) => n + p.position[0], 0) / all.length, pressing = f.has('crush/comes');
   for (const [k, role] of CLOTHES.entries()) {
     const lane = (k % 7) - 3, row = Math.floor(k / 7), sway = 0.14 * Math.sin(f.t * 1.6 + k * 2.1);
-    let at: Vec3, pose: 'run' | 'carry' | 'wait' = pressing ? 'carry' : 'run';
+    let at: Vec3, pose: Pose = pressing ? 'carry' : 'run', yaw = -Math.PI / 2 + 0.2 * Math.sin(k * 3);
     if (up >= 0) {
-      // On the north steps of the heap and behind it, where they are in nobody's way.
-      at = [CREST.west - 1.2 - row * 1.1, -7.2, 38.8 + (k % 7) * 1.25];
-      pose = 'wait';
+      const job = f.has('breach/look') ? undefined : works(k, f.t);
+      // Once the tower lies there they stand up and look, like everybody.
+      at = job?.at ?? [CREST.west - 1.2 - row * 1.1, -7.2, 38.8 + (k % 7) * 1.25];
+      pose = job?.pose ?? 'wait';
+      yaw = job?.yaw ?? yaw;
+      if (job?.sack) f.put('heap/sack' + k, 'flourSack', f.at(at, 0.02, 0.98, -0.38, yaw), { yaw });
     } else {
       const x = Math.min(mean - 1 - row * 1.05, -347 + came * 6.2 - (k % 3) * 0.7), z = 42.8 + lane * 1.05 + 0.3 * Math.sin(k * 4.7) + sway;
       at = [x, -5.4, z];
@@ -69,8 +90,10 @@ function ours(f: Frame) {
       // Whoever hangs there has the lens right behind him, and nobody stands in it.
       if (f.has('breach/hand')) for (const p of all) { const side = at[2] - p.position[2]; if (Math.abs(side) < 1.3 && at[0] < p.position[0]) at[2] = p.position[2] + (side < 0 ? -1.3 : 1.3); }
     }
-    f.actor('ours/' + k, role, at, pose, -Math.PI / 2 + 0.2 * Math.sin(k * 3), { ground: true });
+    f.actor('ours/' + k, role, at, pose, yaw, { ground: true });
   }
+  // What they have brought so far. It lies at the foot of the heap, more of it every few seconds.
+  if (up >= 0) for (let k = 0; k < Math.min(9, 2 + Math.floor(up / 5)); k++) f.put('heap/laid' + k, 'flourSack', [CREST.west - 0.34 - (k % 2) * 0.1, -7.2 + Math.floor(k / 6) * 0.2, 38.9 + (k % 6) * 1.7 + Math.floor(k / 6) * 0.8], { yaw: 1.57 + 0.3 * Math.sin(k * 5), ground: k < 6 });
 }
 /** Cold light for a moment that would otherwise be nothing but fire: the white one they carry, our own lamps, and a grey morning behind the dust. */
 function breach(f: Frame) {
@@ -180,7 +203,8 @@ function stockade(f: Frame) {
     // On a beam rammed into the ground behind the logs.
     f.put('far/mast', 'longBar', f.at(at, 0, -3.05), { roll: Math.PI / 2 });
     f.put('far/basket', 'watchBasket', f.at(at, 0, -1.5), { size: 1.6 });
-    blaze(f, 'signal', at, open ? 200 : 1500, open ? 12 : 34);
+    // From our wall one looks at the outside of their logs. With the light behind them there was a piece of fire in the sky, and nothing that carried it.
+    blaze(f, 'signal', f.is('wall', 'breach') ? f.at(at, -9.4, 1.6) : at, open ? 200 : 1500, open ? 12 : 34);
   }
   if (f.is('quad') && !open) {
     for (const s of [-1, 1]) f.put('grip' + s, 'rope', f.at('engine', s * 1.2, 0.9, 1.4), { pitch: 1.2 });
