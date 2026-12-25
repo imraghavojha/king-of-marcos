@@ -2117,6 +2117,7 @@ What the big moment says (`12-quiet-floor/fire.ts`). Nothing here has a sound ye
 | bus/doors | The doors fold shut. |
 | bus/loop | The bus stands at Tower Hall. |
 | tower/here | It stands in front of the garage, its bridge in the air. |
+| hurt/safe | The man who lay where the bridge comes down is out of its way. |
 | tower/street | Somebody looks over the wall of the roof: the whole street full of men and torches, twelve metres below. Their noise all at once. |
 | tower/comes | The queue turns round and looks up. |
 | tower/bridge | It rolls the last five metres and drives the bridge through the parapet. |
