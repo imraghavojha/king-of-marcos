@@ -512,6 +512,19 @@ test('the last forty metres: every bell at once, and the walk goes under behind 
   run(g, 4);
   assert.ok(g.s.players.every((p) => p.health > 0 && !p.stunt && flat(p.position, areas.landing.center) < 14), 'somebody is still in the water');
 });
+test('one of them is far behind when it breaks: every plank has a place in the world until it lies still, and so has everybody', () => {
+  const g = from('reeds', 4), course = g.world.course!, places = () => course.def.pieces!.every((_, i) => { const { r, p } = course.pose(i, g.s.time); return [...r, ...p].every(Number.isFinite); });
+  run(g, 1);
+  const e: SimEvent[] = [];
+  for (let k = 0; k < 40; k++) {
+    e.push(...run(g, 0.5, { at: k ? [undefined] : [walk(LAST + 1).at, walk(LAST - 6).at, walk(LAST - 12).at, walk(26).at] }));
+    assert.ok(places(), `a piece has no place ${k / 2} seconds after the bells`);
+    assert.ok(g.s.players.every((p) => p.position.every(Number.isFinite)), `somebody has no place after ${k / 2} seconds`);
+  }
+  assert.ok(said(e, 'walk/breaks') && planks.every((q, i) => q.to > 26 || g.s.counters['plank/' + i] === undefined || q.from >= g.s.counters['walk/from'] - 0.1));
+  // And every plank by itself, also the ones that nobody has broken here.
+  course.def.pieces!.forEach((q) => { for (const key of [...q.keys, ...(q.then?.keys ?? [])]) assert.ok([...(key.move ?? []), ...(key.turn ?? [])].every(Number.isFinite), q.id); });
+});
 test('nobody can be left in a box: once the others are over the water he is carried after them', () => {
   const g = from('reeds', 2);
   g.s.players[1].position = [...pocket(1)];
