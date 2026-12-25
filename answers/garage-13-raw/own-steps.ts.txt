@@ -1,0 +1,21 @@
+// tester's own look into the same games as `lab acts` (same player, same seeds). argv: worktree seed crew
+const [root, seed, crew] = [process.argv[2], +process.argv[3], +process.argv[4]];
+const { levelFor } = await import(root + '/tools/lab/level.ts'), { play } = await import(root + '/tools/lab/curve.ts');
+const level = await levelFor('13-bus-loop');
+const parts: Record<string, { seconds: number; downs: number; at: number }> = {}, still: { from: number; to: number; p: number; act: string; at: number[] }[] = [];
+let anchor: { at: number[]; t: number; act: string; to: number }[] = [], n = 0;
+const flush = (k: number) => { const a = anchor[k]; if (a && a.to - a.t > 20 * 30) still.push({ from: a.t / 30, to: a.to / 30, p: k + 1, act: a.act, at: a.at.map(Math.round) }); };
+const c = play({ mission: '13-bus-loop', seed, crew, minutes: 25 }, level, 1500, (g: any, events: any[]) => {
+  const { s } = g, act = g.mission.acts?.[s.step], b = s.acts.big;
+  const part = `${act?.id ?? 'end'}/${b && b.step >= 0 && !b.over ? act?.big?.steps[b.step]?.id : ''}`;
+  const r = (parts[part] ??= { seconds: 0, downs: 0, at: n / 30 }); r.seconds += 1 / 30;
+  for (const e of events) if (e.type === 'playerDowned') r.downs++;
+  s.players.forEach((p: any, k: number) => {
+    const counted = (act?.id === 'out' || act?.id === 'tower') && p.health > 0 && p.vehicle === null, a = anchor[k];
+    if (!counted) { flush(k); delete anchor[k]; return; }
+    if (!a || a.act !== act.id || Math.hypot(p.position[0] - a.at[0], p.position[1] - a.at[1], p.position[2] - a.at[2]) > 1.5) { flush(k); anchor[k] = { at: [...p.position], t: n, act: act.id, to: n }; } else a.to = n;
+  });
+  n++;
+});
+for (let k = 0; k < crew; k++) flush(k);
+process.stdout.write(JSON.stringify({ seed, crew, seconds: c.seconds, finished: c.finished, helped: c.helped, parts, still }) + '\n', () => process.exit(0));
