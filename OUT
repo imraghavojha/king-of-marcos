@@ -1,0 +1,113 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: the breach goes through all its steps for somebody who does nothing at all
+ok 1 - the breach goes through all its steps for somebody who does nothing at all
+  ---
+  duration_ms: 7514.737155
+  type: 'test'
+  ...
+# Subtest: the wall is the real one, and it breaks before his eyes: nobody is set down somewhere else, and no picture goes black
+ok 2 - the wall is the real one, and it breaks before his eyes: nobody is set down somewhere else, and no picture goes black
+  ---
+  duration_ms: 5774.435905
+  type: 'test'
+  ...
+# Subtest: whoever runs off the wall while the light comes is held up there, and the blow has him wherever he is
+ok 3 - whoever runs off the wall while the light comes is held up there, and the blow has him wherever he is
+  ---
+  duration_ms: 9251.032895
+  type: 'test'
+  ...
+# Subtest: one can stop the man with the light, and not the light
+ok 4 - one can stop the man with the light, and not the light
+  ---
+  duration_ms: 3899.946766
+  type: 'test'
+  ...
+# Subtest: the crowd carries him to the gap, though he only stands there
+ok 5 - the crowd carries him to the gap, though he only stands there
+  ---
+  duration_ms: 2827.6391
+  type: 'test'
+  ...
+# Subtest: the two ladders beside the gate can still be reached when everything has burned
+ok 6 - the two ladders beside the gate can still be reached when everything has burned
+  ---
+  duration_ms: 4938.620805
+  type: 'test'
+  ...
+# Subtest: whoever goes down at the foot of the heap is not stood up without health
+ok 7 - whoever goes down at the foot of the heap is not stood up without health
+  ---
+  duration_ms: 4740.923475
+  type: 'test'
+  ...
+# Subtest: while they hold the heap everybody on it is down, and everybody behind it has work and ground under his feet
+ok 8 - while they hold the heap everybody on it is down, and everybody behind it has work and ground under his feet
+  ---
+  duration_ms: 4719.693869
+  type: 'test'
+  ...
+# Subtest: at the gate of the stockade somebody says what holds it, once, and the marker waits for whoever lifts the beam
+ok 9 - at the gate of the stockade somebody says what holds it, once, and the marker waits for whoever lifts the beam
+  ---
+  duration_ms: 13037.570599
+  type: 'test'
+  ...
+# Subtest: along the ridge, from the king's ladder to the rope and back, nobody falls through the roof
+ok 10 - along the ridge, from the king's ladder to the rope and back, nobody falls through the roof
+  ---
+  duration_ms: 4361.820787
+  type: 'test'
+  ...
+# Subtest: everybody who kneels on the hill does it on the ground one sees, and nobody inside a house
+ok 11 - everybody who kneels on the hill does it on the ground one sees, and nobody inside a house
+  ---
+  duration_ms: 1674.455673
+  type: 'test'
+  ...
+# Subtest: the cold lamps in the west reach whoever stands on the heap, and no wall is in between
+ok 12 - the cold lamps in the west reach whoever stands on the heap, and no wall is in between
+  ---
+  duration_ms: 4942.11234
+  type: 'test'
+  ...
+# Subtest: nothing lies or stands where the lens has to be: the wreck is out in the field, the lane behind him is free, and what he is carried to stays ahead of him
+ok 13 - nothing lies or stands where the lens has to be: the wreck is out in the field, the lane behind him is free, and what he is carried to stays ahead of him
+  ---
+  duration_ms: 4873.894915
+  type: 'test'
+  ...
+# Subtest: nobody of the town stands between the lens and one of two who hang beside each other
+ok 14 - nobody of the town stands between the lens and one of two who hang beside each other
+  ---
+  duration_ms: 3431.81614
+  type: 'test'
+  ...
+# Subtest: the burning tower: all of it is in the picture for more than two and a half seconds with nothing round him, and then it comes down beside him
+ok 15 - the burning tower: all of it is in the picture for more than two and a half seconds with nothing round him, and then it comes down beside him
+  ---
+  duration_ms: 5655.997885
+  type: 'test'
+  ...
+# Subtest: who runs for the light is held on the wall: nobody climbs over it into the field and misses the blow
+ok 16 - who runs for the light is held on the wall: nobody climbs over it into the field and misses the blow
+  ---
+  duration_ms: 2199.02139
+  type: 'test'
+  ...
+# Subtest: docs/CONTACT.md: our own people walk on the ground, are never in a wall, do not jump, do not run on the spot, and neither come nor go before his eyes
+ok 17 - docs/CONTACT.md: our own people walk on the ground, are never in a wall, do not jump, do not run on the spot, and neither come nor go before his eyes
+  ---
+  duration_ms: 6800.698676
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 91384.400329
