@@ -87,9 +87,13 @@ function ours(f: Frame) {
       const x = Math.min(mean - 1 - row * 1.05, -347 + came * 6.2 - (k % 3) * 0.7), z = 42.8 + lane * 1.05 + 0.3 * Math.sin(k * 4.7) + sway;
       at = [x, -5.4, z];
       if (all.some((p) => Math.hypot(p.position[0] - x, p.position[2] - z) < 0.7)) at[0] -= 0.7;
-      // Whoever is carried along or hangs there has the lens right behind him, and nobody stands in it.
-      const free = f.has('breach/hand') ? 1.7 : 1.1;
-      if (pressing) for (const p of all) { const side = at[2] - p.position[2]; if (Math.abs(side) < free && at[0] < p.position[0]) at[2] = p.position[2] + (side < 0 ? -free : free); }
+      // The lens hangs behind him, wherever he looks, a little to the right. Nobody stands in between.
+      const free = f.has('breach/hand') ? 1.6 : 1.2;
+      for (const p of all) {
+        const bx = Math.sin(p.yaw), bz = Math.cos(p.yaw), dx = at[0] - p.position[0] - 0.25 * bz, dz = at[2] - p.position[2] + 0.25 * bx, along = dx * bx + dz * bz, side = dx * bz - dz * bx;
+        if (along < 0 || along > 5 || Math.abs(side) >= free) continue;
+        const out = (side < 0 ? -free : free) - side; at[0] += out * bz; at[2] -= out * bx;
+      }
     }
     f.actor('ours/' + k, role, at, pose, yaw, { ground: true });
   }
