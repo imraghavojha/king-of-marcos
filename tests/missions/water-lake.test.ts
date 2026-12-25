@@ -75,7 +75,8 @@ test('the door comes for whoever waits at the pool, and carries everybody up the
   for (const players of [1, 4]) {
     const g = start('tide', players), { course } = g.world, i = course!.piece('door'), at = () => course!.poseAt(i, g.s.time).p, seen: SimEvent[] = [];
     let on = false, wet = 0;
-    seen.push(...run(g, DOOR.ends + 12, { each: (_, t) => {
+    // Down on their knees, or it tips them off, water-tide.test.ts.
+    seen.push(...run(g, DOOR.ends + 12, { buttons: Button.crouch, each: (_, t) => {
       const d = at();
       if (!on && t > UP + 1) { on = true; g.s.players.forEach((p, k) => { p.position = [d[0] - 0.6 + 0.8 * (k % 2), d[1] + 0.1, d[2] + 0.2 + 0.9 * (k >> 1)]; p.velocity = [0, 0, 0]; }); }
       if (on && t > UP + 2 && course!.age(i, g.s.time) < DOOR.ends - 1) for (const p of g.s.players) if (p.position[1] < LAKE - 0.3) wet++;

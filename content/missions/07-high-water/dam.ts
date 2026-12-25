@@ -244,13 +244,13 @@ function tired(c: C) {
   }
 }
 /** Nobody gives an order any more. Those further off sit down where they are, the others go. Asked again and again, because habit is strong. */
-/** `but`: a group that has not had enough. `loud`: it still shoots. */
-export function calm(c: C, but = -1, loud = false) {
+/** `but`: groups that have not had enough. `loud`: they still shoot. */
+export function calm(c: C, but: number[] = [], loud = false) {
   const g = host(c), a = g.s.army, v = a.view;
   if (!loud) g.s.missiles.length = 0;
   if (c.tick % 8) return;
   for (let i = 0; i < v.count; i++) {
-    if (a.hp[i] <= 0 || v.engine[i] || a.boss[i] || (but >= 0 && a.group[i] === but) || (!over(c) && v.y[i] < -42.5) || (v.pose[i] && since(c, 'calm/' + 0) >= 0)) continue;
+    if (a.hp[i] <= 0 || v.engine[i] || a.boss[i] || but.includes(a.group[i]) || (!over(c) && v.y[i] < -42.5) || (v.pose[i] && since(c, 'calm/' + 0) >= 0)) continue;
     const far = Math.min(...c.players.map((p) => Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2])));
     // Nobody sits down on somebody else.
     let taken = false;
