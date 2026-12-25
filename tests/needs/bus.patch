@@ -1,0 +1,14 @@
+diff --git a/content/missions/08-command-performance/show.ts b/content/missions/08-command-performance/show.ts
+index c171f4fd..309ed0ea 100644
+--- a/content/missions/08-command-performance/show.ts
++++ b/content/missions/08-command-performance/show.ts
+@@ -238,7 +238,8 @@ function escape(c: C) {
+     const h = c.person(id);
+     if (!h || !called || aboard(c, i)) continue;
+     if (since(c, 'called') < i * (m['shoes'] === undefined ? 1.7 : 0.6)) continue;
+-    if (flat(h.position, to) < 8.5) {
++    // Where the bus stands off the bank nobody gets nearer than ten metres. Whoever had to be helped on his way is taken aboard from farther off each time, or he goes round the pond for ever.
++    if (flat(h.position, to) < 8.5 + 2 * Math.min(5, (m['hop/' + i] ?? -1) + 1)) {
+       mark(c, 'aboard/' + i); mark(c, 'out/' + i);
+       c.act({ person: id, mode: 'wait' });
+       const n = cast.filter((_, k) => aboard(c, k)).length;

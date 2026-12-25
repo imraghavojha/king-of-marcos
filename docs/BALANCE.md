@@ -6,7 +6,7 @@
 
 **The table in short.**
 - All sixteen are written in acts.
-- Whoever sees the marker gets to the end everywhere but in two places. **2 `motel`**: the marker springs to and fro between two goals 90 m apart, up to ten times a second, on the line where one comes out from under the new bridge. A pair hung there for four minutes. The patch is `tests/needs/arrow-motel.patch`. **12 `fire`**: one of twelve stood at the marker for some seconds, went down again, and the big moment never began, with the new walk as with the old. It waits for somebody who *stays* in `scribes`, 12 s when he does not look at the first piece, and the marker stands 2.5 m inside its edge: whoever stops a metre short of it stands on the edge itself. An area that begins three metres earlier would end it.
+- Whoever sees the marker gets to the end everywhere but in three places. **8 `bridge`**: the bus stood 10 m from where one can walk, the last of the four could not get aboard and went round the pond for ever. The patch is `tests/needs/bus.patch`. **2 `motel`**: the marker springs to and fro between two goals 90 m apart, up to ten times a second, on the line where one comes out from under the new bridge. A pair hung there for four minutes. The patch is `tests/needs/arrow-motel.patch`. **12 `fire`**: one of twelve stood at the marker for some seconds, went down again, and the big moment never began, with the new walk as with the old. It waits for somebody who *stays* in `scribes`, 12 s when he does not look at the first piece, and the marker stands 2.5 m inside its edge: whoever stops a metre short of it stands on the edge itself. An area that begins three metres earlier would end it.
 - No big moment as `Act.big`: **11 and 16**.
 - In 13 nobody sees the step `street`, with either walk, not even whoever plays along: from the wall a quarter of the lines to it arrive, the parapet hides the rest.
 - *Stranger lost* is broken almost everywhere: whoever does not look at the marker does not find the way by light, voices and people alone. That stops nobody who has the marker. It says that the place itself does not lead.
@@ -22,13 +22,13 @@
 
 ## The sixteen missions
 
-2026-12-25 00:57 UTC, commit e1cccb2a, lab build 4d176ec6-557235a7, 291 games, each played to its end. **Not played yet: 03-dine-in, 09-top-down.**
+2026-12-25 01:10 UTC, commit e1cccb2a, lab build 4d176ec6-557235a7, 312 games, each played to its end. **Not played yet: 09-top-down.**
 
 | Mission | Written in | Everybody of the lab gets to the end, from wherever they had got to | And without seeing the marker | Rules still broken, and whose | Big moment | Can it be missed? |
 |---|---|---|---|---|---|---|
 | 01-quiet-hours | acts, 6 | **yes**, 12 of 12 | 2 of 2 | moment missed 4x (author), stranger lost 3x (author) | yes: run | **yes**, by 5 of 7: goes down, plays along, runs back, shoots elsewhere, stays behind |
 | 02-toll-road | acts, 7 | **not all**, 11 of 12. Not: pair 1 in "motel" | 1 of 2, still in "gate" after 25 minutes | cannot finish (author), moment missed (author), stranger lost (author) | yes: out | **yes**, by 1 of 7: stays behind |
-| 03-dine-in | acts, 10 | not played yet | | | supper | |
+| 03-dine-in | acts, 10 | **yes**, 12 of 12 | 2 of 2 | stranger lost (author) | yes: supper | no, 7 of 7 saw it |
 | 04-new-year | acts, 5 | **yes**, 12 of 12 | 0 of 2, still in "Out", "The road" after 25 minutes | moment missed 7x (author), goal out of reach (author), stranger lost (author) | yes: The tower | **yes**, by 7 of 7: goes down, looks away, plays along, runs back, shoots elsewhere, stays behind, stops |
 | 05-still-water | acts, 11 | **yes**, 12 of 12 | 0 of 2, still in "coats", "coats" after 25 minutes | soldiers stacked (engine, soldiers) | yes: hall | no, 7 of 7 saw it |
 | 06-home-court | acts, 12 | **yes**, 12 of 12 | 0 of 2, still in "missing", "dark" after 25 minutes | stranger lost 5x (author), fixed wait (author) | yes: board | no, 7 of 7 saw it |
@@ -51,6 +51,7 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 |---|---|---|---|---|---|
 | 01-quiet-hours | not measured yet | | | | |
 | 02-toll-road | not measured yet | | | | |
+| 03-dine-in | not measured yet | | | | |
 | 04-new-year | not measured yet | | | | |
 | 05-still-water | not measured yet | | | | |
 | 06-home-court | not measured yet | | | | |
@@ -78,6 +79,7 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 | 02 | cannot finish | motel | left at "batteries", nothing new for 4 minutes in "motel" | 2632, -32, -429 | 1 | author |
 | 02 | moment missed | out | "falls" missed by whoever stays behind. stays behind: "falls" in sight for 29% of the 4.4 s, more than half is needed | 2627, -19, -430 | 1 | author |
 | 02 | stranger lost | gate | 81 s without getting nearer, still 24 m to go. Followed light "gateFireA" 8x, light "washLight" 6x, light "fire" 6x. At the goal there is light "fire" and light "gateFireB", but it did not draw him | 2576, -31, -419 | 1 | author |
+| 03 | stranger lost | among | 2 strangers got lost here. The first: 81 s without getting nearer, still 55 m to go. Followed light "camp" 5x, light "lanternfire", light "way2fire". At the goal there is light "neonPole", but it did not draw him | 2689, -32, -373 | 2 | author |
 | 04 | moment missed | The tower | "tips" missed by whoever goes down, plays along, runs back, stays behind. plays along: "tips" in sight for 38% of the 5.3 s, more than half is needed | 1256, -35, -177 | 4 | author |
 | 04 | moment missed | The tower | "midnight" missed by whoever goes down, looks away. looks away: "midnight" in sight for 14% of the 2.6 s, more than half is needed | 1262, -22, -179 | 2 | author |
 | 04 | moment missed | The tower | "tunnel" missed by whoever runs back, shoots elsewhere. runs back: "tunnel" in sight for 27% of the 9.0 s, more than half is needed | 1296, -36, -178 | 2 | author |
