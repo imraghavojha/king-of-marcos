@@ -6,8 +6,9 @@ import { host } from '../06-home-court/host.ts';
 import { TURN, across, stagePoint } from './machines.ts';
 
 // The first two rows: they came to laugh at us. One eats, one drinks, one is on his feet and tells the actors how it is done, and
-// whoever sits beside a friend leans over to him every few seconds. It is only what one sees. For the simulation all of them go on
-// sitting there as `spectate`, so they hear, count and run as before.
+// whoever sits beside a friend leans over to him every few seconds. For the simulation all of them go on sitting there as `spectate`,
+// so they hear, count and run as before. But where a man stands and looks is real: he is in somebody's way and in a line of aim. So
+// a game with them is not the same game tick for tick, and two games are no proof of anything they do.
 
 type C = MissionContext;
 const WATCHES = poses.indexOf('spectate');
