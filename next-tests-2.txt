@@ -1,4 +1,4 @@
-new red 1, parts 2 of 4 (the 1 is left over from the last round, nothing new since 5c3f14b6)
+new red 3, parts 3 of 4 (all 3 known from the last round, nothing new since 5c3f14b6)
 Commit 79c70778 of cloud/next against base 93d394b2 (same base as in next-tests.txt), files of cloud-inputs-1224-1715. 250 test files,
 every file run whole, four side by side, net/server alone.
 
@@ -8,6 +8,12 @@ NEW RED
     says: falls forward 0: he lies
     why: unchanged, neither the test nor the bodies have been touched since. It wants more than 60 pictures, he is frozen on purpose
     after 55, and "is struck again" behind it cannot reach 60 at all. The base does not have this test.
+2   tests/missions/toll-road.test.ts                                                        GAME, small, known (its 5)
+    "in the motel act the marker leads on from everywhere under the broken bridge, and never back": 2610,-32,-417: sent back 2 times
+    why: unchanged, the marker changes at the edge of the ramp's foot. For the repair in fb54fb29 see next-tests-3.txt.
+3   tests/missions/way-14.test.ts                                                           TEST, known (its 6)
+    "along before the muzzle ...": 34 lost with seed 2
+    why: unchanged, luck of the seed. The base does the same with other seeds.
 
 CURED SINCE 5c3f14b6
     tests/missions/water.test.ts        all four of the repair crew (1 to 4 of the last round)
@@ -34,5 +40,5 @@ C-GAME, LOOKED AT WITH CARE: the signal is missing, but nothing is lost in play
 PARTS                                                          files  red tests (new)
 1 the missions named in the order                                 13  3 (0)
 2 tests/stage, tests/characters, tests/lab                        43  2 (1)
-3 the rest of tests/missions                                      52  running
-4 everything else                                                142
+3 the rest of tests/missions                                      52  2 (2)
+4 everything else                                                142  running after round 3, without the five files that round plays again
