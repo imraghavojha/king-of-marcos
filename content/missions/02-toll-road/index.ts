@@ -5,7 +5,7 @@ import { alone, noRiders, ride, below, calledUp, heldBack, rounds, aboard, along
 import { keepFires } from './fires.ts';
 import { camp, trodden } from './camp.ts';
 import { host as game, mark, since } from '../06-home-court/host.ts';
-import { lines } from './lines.ts';
+import { lines, voices } from './lines.ts';
 import { volley } from './volley.ts';
 import { life, lifeClosed, lifeProps, lifeSetup, parked } from './life.ts';
 import { closed as nothingYet, load, props as loads, stacks } from './load.ts';
@@ -290,7 +290,7 @@ const always: Beat[] = [
 ];
 
 export default {
-  id: '02-toll-road',
+  id: '02-toll-road', voices,
   day: 1,
   contingent: 'household',
   start: starts[0],
