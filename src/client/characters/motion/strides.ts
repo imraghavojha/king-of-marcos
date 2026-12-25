@@ -24,6 +24,8 @@ const BEND = 14;
 const LINE = 0.45;
 /** In a bend the shoe in front of him is carried at most this high. */
 const CARRY = 0.1;
+/** Setting off, metres the shoe is lifted at most, more or less. */
+const FIRST = 0.09;
 /** Setting off, the front shoe leaves the ground when the hips are this far from being over it. */
 const PASSED = 0;
 /** Where he will be in `s` seconds, seen from here, which way he goes then and which way he faces: x, z, x, z, yaw; and the lean he has then, radians to the right. */
@@ -100,6 +102,8 @@ export class Strides {
       const tx = at[0] + px * cy + pz * sy, tz = at[2] - px * sy + pz * cy; rotate(v0, 0, pose.q, (n ? B.footR : B.footL) * 4, 1, 0, 0); let tyaw = yaw + Math.atan2(-v0[2], v0[0]); if (brake > 0.01 && speed > 0.5) { const on = Math.atan2(-vx, -vz), off = wrap(tyaw - on); tyaw += (clamp(off, -0.16, 0.16) - off) * brake; } let high = Math.max(0, pose.p[o + 1] - gives - 0.0084);
       // Nor does the knee come up in a bend as if he climbed: in front of him the shoe goes no higher than in a run straight on.
       if (lies && high > CARRY) high -= (high - CARRY) * lies * smooth(-0.05, 0.2, px * ux + pz * uz);
+      // Nor when he sets off: the first step comes low and soon under a body that falls already.
+      if (this.leaves < 0.62 && high > FIRST) high -= (high - FIRST) * 0.85 * smooth(0.62, 0.42, this.leaves);
       if (first) { f.x = shown[n * 3]; f.z = shown[n * 3 + 1]; f.yaw = shown[n * 3 + 2]; f.ox = f.x - tx; f.oz = f.z - tz; f.oyaw = wrap(f.yaw - tyaw); f.dx = f.dz = f.vx = f.vz = 0; f.down = true; f.since = 0.2; f.own = 1; f.gx = f.gz = 0; const h = ground(f.x, f.z, y + 0.4); f.floor = Number.isNaN(h) ? y : h; f.shoe.tilt = 0; f.next = f.floor; }
       if (first) { f.wx = vx; f.wz = vz; } else { f.wx = (tx - f.tx) * inv; f.wz = (tz - f.tz) * inv; } f.tx = tx; f.tz = tz;
       if (this.left) { f.ox = f.x - tx; f.oz = f.z - tz; f.oyaw = wrap(f.yaw - tyaw); f.dx = f.vx - f.wx; f.dz = f.vz - f.wz; f.own = 1; f.gx = f.gz = f.asked = 0; f.since = Math.max(0, f.since); if (f.down) f.vx = f.vz = 0; }

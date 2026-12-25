@@ -23,8 +23,9 @@ export class Carriage {
   /** Lean of the trunk, radians, forward. */
   get pitch() { return this.lean + this.swing; }
   private lean = 0; private swing = 0; private swingV = 0; private ahead = 0; private vf = 0; private set = false; private level = 0; /** Where the hips ride while he brakes. */ private low = 0; private sway = 0;
+  /** Metres a second he wants to go. */ asks = 0; /** Radians he falls forward to set off, and metres his hips go down with it. */ private fall = 0; private falls = 0;
   /** Seconds since he left his place, and where his hips were then. */ private leaves = 9; private stood = 0;
-  forget() { this.set = false; this.slip = this.look = this.flees = this.sway = this.bob = this.lean = this.swing = this.swingV = this.ahead = this.drop = 0; }
+  forget() { this.set = false; this.slip = this.look = this.flees = this.sway = this.bob = this.lean = this.swing = this.swingV = this.ahead = this.drop = this.fall = this.falls = 0; }
   /** `forward`: metres per second along the way the hips face. */
   step(dt: number, pose: Pose, speed: number, forward: number, weight: number, phase: number, climbs = 0, low_ = 0, side = 0) {
     if (!this.set) { this.leaves = speed < 0.9 ? 0 : 9; this.stood = pose.root[1]; this.set = true; this.vf = forward; this.level = pose.root[1]; }
@@ -41,6 +42,8 @@ export class Carriage {
     { let take = 0; for (const b of TRUNK) take -= 2 * Math.atan2(local[b * 4], local[b * 4 + 3]); const over = -0.08 - 0.09 * this.brake - (take + all); all += over > 0 ? over * weight : 0;
       // And pushing off out of a turn he leans as far as a sprinter in his third step, not as if he picked something up.
       const deep = take + all - by(speed, 0.24, 0.32, 0.46) - low_ * 0.4; if (deep > 0) all -= deep * 0.85 * weight; }
+    // Nobody sets off with the leg. He lets himself fall, chest and head first, and the foot comes under him just in time. A walk begins with half of it.
+    { const t = this.leaves, k = smooth(-0.02, 0.12, t) * smooth(0.4, 0.15, t) * smooth(0.4, 3, this.asks) * weight * (1 - low_); this.fall = k * FALL[0]; this.falls = k * FALL[1]; all += this.fall; root[1] -= this.falls; }
     // Up and down with every step: the men of the takes ran for a camera in a small room and hardly left the floor.
     // The men of the takes went down before they left, for a camera or out of habit. Half of it is enough to see that he gathers himself.
     this.leaves += dt; if (this.leaves < 1.1) root[1] += Math.max(0, this.stood - 0.02 - root[1]) * 0.6 * smooth(1.1, 0.6, this.leaves) * smooth(0, 0.1, this.leaves) * weight;
@@ -52,18 +55,24 @@ export class Carriage {
     if (this.brake > 0.01) { root[1] += (this.low - root[1]) * 0.8 * this.brake * weight; }
     // The weight goes over the foot that stands before the other one can leave the floor. `side`: -1 only the left one stands, 1 only the right one.
     this.sway += (side * mix(0.03, by(speed, 0.03, 0.01, 0), smooth(0, 1.6, speed)) - this.sway) * (1 - Math.exp(-11 * dt)); root[0] += this.sway * weight;
+    // A sprint goes from leg to leg. The hips come over the shoe that carries and the trunk with them; in the air between two steps he changes sides.
+    const leg = Math.cos((phase - CARRIES) * Math.PI * 2) * by(speed, 0, 0.35, 1) * weight * (1 - this.brake); root[0] -= leg * OVER[0];
     // The hips tip a little and the legs do not go with them.
     was.set(local.subarray(0, 4)); qeuler(q0, 0, 0, -(this.lean * 0.3 + this.swing * 0.25) * weight, 0); qmul(local, 0, q0, 0, local, 0);
     // The hips turn with the stride and drop on the free side, a little more than recorded: from three metres away the true size reads as nothing.
     { const x = local[0], y = local[1], z = local[2], w_ = local[3], yaw = Math.atan2(2 * (x * z + w_ * y), 1 - 2 * (x * x + y * y)), roll = Math.asin(clamp(2 * (x * y + w_ * z), -1, 1)); qeuler(q0, 0, (clamp(yaw, -0.22, 0.22) * by(speed, -0.3, -0.15, 0.3) - Math.cos(phase * Math.PI * 2) * by(speed, 0, 0, 0.105) + this.slip * 0.4) * weight, 0, clamp(roll, -0.15, 0.15) * -0.5 * (1 - this.bent) * weight); qmul(local, 0, local, 0, q0, 0); }
     for (const t of [B.thighL, B.thighR]) { qmul(q1, 0, was, 0, local, t * 4); qinvmul(local, t * 4, local, 0, q1, 0); }
-    // Shoulders against hips: the takes have plenty of it at a walk and too little in a sprint. In a door frame they hold still, turned.
-    const holds = Math.min(1, Math.abs(this.slip) * 2.3), turn = mix(by(speed, -0.3, 0.35, 1.2), -0.75, holds), beat = Math.cos(phase * Math.PI * 2) * (1 - holds);
-    for (const [b, k] of BACK) { const o = b * 4, yaw = 2 * Math.atan2(local[o + 1], local[o + 3]); qeuler(q0, 0, (yaw * turn + beat * by(speed, 0, 0.01, 0.08) + (this.slip + this.look + this.lead) * k) * weight, -all * k, 0); qmul(local, o, q0, 0, local, o); }
+    // Shoulders against hips: the takes have plenty of it at a walk and a little too little in a sprint: twelve degrees or so, with both hands on a rifle. In a door frame they hold still, turned.
+    const holds = Math.min(1, Math.abs(this.slip) * 2.3), turn = mix(by(speed, -0.3, 0.35, 0.3), -0.75, holds), beat = Math.cos(phase * Math.PI * 2) * (1 - holds);
+    for (const [b, k] of BACK) { const o = b * 4, yaw = 2 * Math.atan2(local[o + 1], local[o + 3]); qeuler(q0, 0, (yaw * turn + beat * by(speed, 0, 0.01, 0.02) + (this.slip + this.look + this.lead) * k) * weight, -all * k, leg * OVER[1] * k); qmul(local, o, q0, 0, local, o); }
     { const o = B.chest * 4, tip = 2 * Math.atan2(local[o + 2], local[o + 3]); qeuler(q0, 0, 0, 0, clamp(tip, -0.2, 0.2) * by(speed, 0, 0.2, 0.6) * weight); qmul(local, o, local, o, q0, 0); }
     root[2] += all * 0.1 + low_ * 0.05 * weight;
   }
 }
+/** Radians and metres of the fall into the first step. */
+const FALL = [0.3, 0.075];
+/** Where in the stride the left shoe carries; metres the hips go over it, and radians the trunk tips to it by itself. */
+const CARRIES = 0.87, OVER = [0.015, 0];
 /** The hips of the take when he stands, against the pose of the rig. */
 const HIPS = 0.007;
 /** Pelvis to chest. */

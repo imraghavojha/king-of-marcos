@@ -27,7 +27,7 @@ export class Bend {
   /** `ahead`: ground point and yaw after 0.2, 0.4 and 0.67 s, see Way. */
   step(dt: number, vx: number, vz: number, yaw: number, ahead: Float32Array) {
     const v = Math.hypot(vx, vz), goes = smooth(1.5, 2.8, v) * (this.runs = Math.min(smooth(1.2, 2.3, Math.hypot(ahead[3] - ahead[0], ahead[4] - ahead[1]) / 0.2), this.runs + dt * 4)), across = v > 0.3 ? (ahead[0] * -vz + ahead[1] * vx) / v : 0, to = leans((2 * across) / 0.04, v) * this.runs, w = to * this.lean < 0 || Math.abs(to) > Math.abs(this.lean) || this.runs < 0.9 ? 17 : LEAVES, h = Math.min(dt, 1 / 30); this.speed += ((to - this.lean) * w * w - 2 * w * this.speed) * h; this.lean += this.speed * h;
-    const turn = (i: number) => Math.atan2(Math.sin(ahead[i] - yaw), Math.cos(ahead[i] - yaw)) * goes; this.head += (clamp(turn(5) * 0.6, -0.55, 0.55) - this.head) * (1 - Math.exp(-16 * dt)); this.chest += (clamp(turn(2) * 0.4, -0.22, 0.22) - this.chest) * (1 - Math.exp(-14 * dt));
+    const turn = (i: number) => Math.atan2(Math.sin(ahead[i] - yaw), Math.cos(ahead[i] - yaw)) * goes; this.head += (clamp(turn(5) * 0.6, -0.55, 0.55) - this.head) * (1 - Math.exp(-16 * dt)); this.chest += (clamp(turn(2) * 0.55, -0.34, 0.34) - this.chest) * (1 - Math.exp(-24 * dt));
     this.much = smooth(0.04, 0.16, Math.abs(this.lean));
   }
   /** Tips the hips, and all that stands on them, until hips and neck lie on the line. `ux uz`: the way he goes, in the body frame. `bows`: radians he leans forwards at most. */
