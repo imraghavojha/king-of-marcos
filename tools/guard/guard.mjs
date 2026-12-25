@@ -23,6 +23,7 @@ const write = (name, text) => writeFileSync(join(HOME, name), String(text));
 
 /** Level 0 is normal, 4 is a full stop. tools/heavy.sh and tools/bench/page.mjs read the level before they start anything. */
 const JOBS = [99, 4, 2, 1, 0];
+const OPEN = [3, 2, 1, 0, 0]; // heavy slots that tools/heavy.sh gives out at each level
 const targetLevel = (percent) => (percent <= 5 ? 4 : percent <= 6 ? 3 : percent <= 8 ? 2 : percent < 10 ? 1 : 0);
 
 function processes() {
@@ -47,7 +48,7 @@ function heavyJobs(list) {
   const roots = new Set();
   for (const slot of existsSync(HEAVY) ? readdirSync(HEAVY) : []) try { roots.add(+readFileSync(join(HEAVY, slot, 'pid'), 'utf8')); } catch { /* just ended */ }
   for (const name of existsSync(INSIDE) ? readdirSync(INSIDE) : []) roots.add(+name.split('_')[1]);
-  const maybe = TEST ? [] : [...list.values()].filter((p) => p.age > 20 && /(^|\/)(node|python3?|Python|ffmpeg|Blender|blender)( |$)/.test(p.command) && /tests\/|tools\/|probe\/|runs?\.(ts|mjs)|film|lab|bench|[Bb]lender|ffmpeg|\.py/.test(p.command) && !/server\/main\.ts|serve\.mjs|http\.server|mcp|claude|codex|T3 Code|language-server/i.test(p.command)); // A file server does nothing until it is asked.
+  const maybe = TEST ? [] : [...list.values()].filter((p) => p.age > 20 && /(^|\/)(node|python3?|Python|ffmpeg|Blender|blender)( |$)/.test(p.command) && /tests\/|tools\/|probe\/|runs?\.(ts|mjs)|film|lab|bench|[Bb]lender|ffmpeg|\.py/.test(p.command) && !/heavy\.sh|server\/main\.ts|serve\.mjs|http\.server|mcp|claude|codex|T3 Code|language-server/i.test(p.command)); // A file server does nothing until it is asked. Whoever waits in tools/heavy.sh uses nothing either; whoever got a slot there is in the list already.
   if (maybe.length) {
     const where = run('/usr/sbin/lsof', ['-a', '-d', 'cwd', '-Fpn', '-p', maybe.map((p) => p.pid).join(',')]);
     let pid = 0;
@@ -68,7 +69,9 @@ function heavyJobs(list) {
   for (const pid of read('first').split(/\s+/).filter(Boolean)) turn.set(+pid, -1);
   // Whoever publishes buildings holds a lock that everybody else's city build waits for.
   try { turn.set(+readFileSync(BUILDINGS, 'utf8'), -1); } catch { /* nobody publishes */ }
-  for (const job of jobs) job.rank = Math.min(2, ...job.family.map((pid) => turn.get(pid) ?? 2));
+  // Whoever holds a heavy slot that is still open at this level: asleep they keep it, and nobody else gets it.
+  for (const slot of existsSync(HEAVY) ? readdirSync(HEAVY) : []) if (+slot <= OPEN[+read('level', '0')]) try { const pid = +readFileSync(join(HEAVY, slot, 'pid'), 'utf8'); if (!turn.has(pid)) turn.set(pid, 2); } catch { /* just ended */ }
+  for (const job of jobs) job.rank = Math.min(3, ...job.family.map((pid) => turn.get(pid) ?? 3));
   return jobs.sort((a, b) => a.rank - b.rank || b.age - a.age);
 }
 
@@ -119,10 +122,10 @@ function battery(percent) {
   }
   // Asleep, but no heavy job any more by the rules of today.
   for (const job of [...asleep].filter((pid) => !jobs.some((j) => j.pid === pid))) wake(job);
-  // Somebody asleep has a turn on the graphics chip and somebody awake has none: they change places.
-  if (JOBS[level]) for (const job of jobs.filter((j) => asleep.has(j.pid) && j.rank < 2)) {
+  // Somebody asleep has a turn on the graphics chip or an open heavy slot and somebody awake has none: they change places.
+  if (JOBS[level]) for (const job of jobs.filter((j) => asleep.has(j.pid) && j.rank < 3)) {
     const worst = awake.at(-1);
-    if (awake.length < JOBS[level]) wake(job.pid); else if (worst && worst.rank === 2) { sleep(worst); wake(job.pid); } else break;
+    if (awake.length < JOBS[level]) wake(job.pid); else if (worst && worst.rank > Math.max(1, job.rank)) { sleep(worst); wake(job.pid); } else break;
     awake = jobs.filter((j) => !asleep.has(j.pid));
   }
   if (awake.length > JOBS[level]) awake.slice(JOBS[level]).forEach(sleep); // the youngest have the least to lose
