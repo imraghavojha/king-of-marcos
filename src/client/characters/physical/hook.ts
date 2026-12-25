@@ -78,6 +78,8 @@ export class Hook {
   /** Has him let go: another mission, a checkpoint, a car door. */
   rest() { this.told.length = 0; this.sinks = 0; this.dies = false; if (this.body) this.body.stood = false; if (this.awake && this.body) { this.body.body.end(); this.body.rising = this.body.turning = -1; } this.awake = false; }
 
+  /** Is he being thrown, does he lie, or is he getting up? For the lens. */ get falls(): boolean { const b = this.body; return !!b && this.awake && (b.body.losing || b.body.state === 'down' || b.turning >= 0 || (b.rising >= 0 && b.up.gone < 0.5)); }
+
   /** What was last drawn, and how much of it is left when something else takes him over in the middle: a car seat, a ladder, a scene. */
   private readonly local0 = new Float32Array(BONES * 4); private readonly root0 = new Float32Array(3); private fade = 0; private fadeFor = 0.22;
   /** How the game had him last; whether he died while we looked; and seconds he may still go down after his health is gone, before he crawls. */

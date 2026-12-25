@@ -1,3 +1,4 @@
+import type { Down } from './fallen.ts';
 import type * as THREE from 'three/webgpu';
 import type { Hit, PlayerState, SimEvent, Snapshot, TierName, Transport, Vec3, WeatherId } from '../../shared/types.ts';
 import type { Level } from './level.ts';
@@ -48,6 +49,10 @@ export interface LocalPlayer {
   shoulder: 1 | -1;
   /** Metres of water above the lens, less than nothing in the air. -Infinity in a mission without `under`. For the light, the haze and the sound under water. */
   depth: number;
+  /** Hips and head as they were drawn last, seen from his feet, and whether he is thrown, lies or gets up. The players write it, the lens follows it. */
+  down?: Down;
+  /** Where he would stand if his chest were where the lens looks: for whatever goes away because it hides him. His place, and while he lies something lower and at his hips. */
+  seen: Vec3;
   shake(amount: number): void;
   /** What the mouse has turned since this picture was worked out, in radians. For a renderer that draws it a refresh later. */
   turned?(): readonly [yaw: number, pitch: number];

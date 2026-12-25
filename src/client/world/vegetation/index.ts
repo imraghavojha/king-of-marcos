@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { SimEvent, Vec3 } from '../../../shared/types.ts';
 import type { ClientContext, ClientModule } from '../../core/context.ts';
+import { Gone, hides } from '../../core/near.ts';
 import { PlantBatch } from './batch.ts';
 import { Damage } from './damage.ts';
 import { loadCover, loadInstances, loadPlants, loadTextureArray } from './data.ts';
@@ -18,7 +19,7 @@ const MASS: Record<string, [number, number]> = { pickup: [2400, 1.0], sedan: [15
 export interface Vegetation extends ClientModule { damage: Damage; trunks: Trunks; grass: Grass; group: THREE.Group; readonly standin: StandIn | null; atlas: ReturnType<typeof bakeImpostors> | null; report(): Record<string, number> }
 
 export function create(): Vegetation {
-  let batch: PlantBatch, far: Impostors, grass: Grass, particles: Particles, damage: Damage, trunks: Trunks, standin: StandIn | null = null, memory = 0, tick = -1; let plantRows: Float32Array = new Float32Array(0); const roofs = new Map<number, { row: number; panel: number; size: number }[]>(); const group = new THREE.Group(); group.name = 'vegetation';
+  const going = new Gone<number>(); let batch: PlantBatch, far: Impostors, grass: Grass, particles: Particles, damage: Damage, trunks: Trunks, standin: StandIn | null = null, memory = 0, tick = -1; let plantRows: Float32Array = new Float32Array(0); const roofs = new Map<number, { row: number; panel: number; size: number }[]>(); const group = new THREE.Group(); group.name = 'vegetation';
   const steps = new Float32Array(65536 * 2);
   const self: Vegetation = {
     name: 'vegetation', group, atlas: null, get damage() { return damage; }, get trunks() { return trunks; }, get grass() { return grass; }, get standin() { return standin; },
@@ -45,7 +46,7 @@ export function create(): Vegetation {
     update(dt, ctx) {
       const env = ctx.environment, cam = ctx.camera; cam.updateMatrixWorld(); standin?.follow();
       shared.eye.value.setFromMatrixPosition(cam.matrixWorld); shared.wind.value.set(...env.wind); shared.wet.value = env.wetness; { const q = ctx.snapshot?.flood; shared.dry.value.set(q?.startZ ?? 0, q?.endZ ?? 0, q?.frontZ ?? 0, q && q.drawdown > 0 ? 1 : 0); } shared.snow.value = env.snow; shared.clockBefore.value = shared.clock.value; shared.clock.value += dt; shared.pixel.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / (cam.zoom * ctx.renderer.domElement.height);
-      shared.jitter.value = ctx.draw ? (batch.frame % 32) * 5.588238 : 0; batch.frame++; movers(ctx); damage.update(dt, env.wetness, Math.min(Math.hypot(...env.wind) / 10, 1)); particles.update(dt, env.wind); grass.update(dt, cam, env.wind);
+      shared.jitter.value = ctx.draw ? (batch.frame % 32) * 5.588238 : 0; batch.frame++; aside(ctx, dt); movers(ctx); damage.update(dt, env.wetness, Math.min(Math.hypot(...env.wind) / 10, 1)); particles.update(dt, env.wind); grass.update(dt, cam, env.wind);
       // A leaf or two comes down on its own, more in a gust.
       if (Math.random() < dt * (0.25 + Math.hypot(...env.wind) * 0.06)) { const a = Math.random() * 6.28, d = 4 + Math.random() * 14, x = shared.eye.value.x + Math.cos(a) * d, z = shared.eye.value.z + Math.sin(a) * d; particlesNear(x, z); }
     },
@@ -64,6 +65,12 @@ export function create(): Vegetation {
 
   /** Leaves on a roof go when their piece of roof goes. */
   function sweep(building: number, gone: (panel: number) => boolean): void { for (const q of roofs.get(building) ?? []) if (gone(q.panel)) plantRows[q.row * 8 + 4] = 0; }
+
+  /** A trunk right before the lens, or between it and the player, goes away. */
+  function aside(ctx: ClientContext, dt: number): void {
+    const me = ctx.local; batch.gone.clear(); if (!me || ctx.film?.active || me.state.vehicle !== null) { going.clear(); return; } const { x, y, z } = shared.eye.value as THREE.Vector3;
+    batch.trunksNear(x, z, 6, (i, trunk) => { const at: Vec3 = [plantRows[i * 8], plantRows[i * 8 + 1], plantRows[i * 8 + 2]], far = Math.max(0, Math.hypot(at[0] - x, at[2] - z) - trunk), share = going.ask(i, far, dt, hides([x, y, z], me.seen, at, 9, trunk)); if (share) batch.gone.set(i, share); });
+  }
 
   /** People, horses and vehicles bend the grass; vehicles also push trees over. */
   function movers(ctx: ClientContext): void {

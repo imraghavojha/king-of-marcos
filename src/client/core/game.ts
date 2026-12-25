@@ -185,7 +185,7 @@ export async function run(params: URLSearchParams) {
       let yaw = view.yaw, pitch = view.pitch, moveX = still ? 0 : input.moveX * pace, moveY = still ? 0 : input.moveY * pace;
       if (me && ctx.local) {
         const eye: Vec3 = [me.position[0], me.position[1] + eyeHeight(me) - 0.09, me.position[2]];
-        const aim = aimPoint(level?.world ?? null, ctx.snapshot?.soldiers, DEATH, view.position, direction(view.yaw, view.pitch - view.tip), eye);
+        const aim = aimPoint(level?.world ?? null, ctx.snapshot?.soldiers, DEATH, view.position, direction(view.yaw + view.glance, view.pitch - view.tip), eye);
         ctx.local.aim = aim;
         if (me.vehicle === null) {
           [yaw, pitch] = anglesTo(eye, aim);
@@ -302,9 +302,10 @@ export async function run(params: URLSearchParams) {
         view.army = ctx.snapshot?.soldiers ?? null;
         view.others = ctx.snapshot;
         view.slope = course?.def.pieces?.length && me.vehicle === null && footing(course, position, (me.clock ?? course.now) - 1 + ctx.alpha, underfoot) ? underfoot.up : null;
+        view.down = ctx.local?.down ?? null;
         view.update(dt, me, position, level?.world ?? null, ctx.camera, me.vehicle === null ? null : ctx.snapshot?.vehicles.find((v) => v.id === me.vehicle)?.kind);
-        const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, depth: -Infinity, shake: (n) => view.shake(n), turned: () => (ctx.film?.active ? [0, 0] : input.since(view.zoom)) });
-        local.state = me; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.shoulder;
+        const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, depth: -Infinity, seen: [...position], shake: (n) => view.shake(n), turned: () => (ctx.film?.active ? [0, 0] : input.since(view.zoom)) });
+        local.state = me; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.shoulder; view.sights(position, local.seen);
         ctx.film?.camera(Math.min(0.1, dt + skippedTime), ctx);
         lab?.camera(ctx.camera, Math.min(real, 0.1));
         if (level?.world.under) local.depth = depthAt(level.world, ctx.camera.position.x, ctx.camera.position.y, ctx.camera.position.z);

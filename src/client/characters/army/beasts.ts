@@ -147,7 +147,9 @@ export class Beast {
     this.riding = false;
     if (this.slot < 0 || c.commandCount >= c.budget.live - (dog ? 0 : 1)) return false;
     const lod = m.distance < 6 ? 0 : m.distance < 16 ? 1 : m.distance < 39 ? 2 : 3;
-    if (!c.solid.add(this.slot, lod, this.outfit.solid[lod])) return false;
+    // It stands before the player or right at the lens: as with a man, see index.ts.
+    const veiled = m.veil > 0.03 && c.cards.add(this.slot | 32768, lod, this.outfit.solid[lod]);
+    if (!veiled && !c.solid.add(this.slot, lod, this.outfit.solid[lod])) return false;
     c.cards.add(this.slot, lod, this.outfit.cards[lod]);
     if (m.distance < 44) c.shadow.add(this.slot, 3, this.outfit.solid[3]);
     const o = c.command(),
@@ -192,6 +194,7 @@ export class Beast {
     a[o + 17] = this.slot | (this.frame === frame - 1 ? 0 : 8192) | ((dog ? 2 : 1) << 16);
     a[o + 18] = half2(1, 1);
     a[o + 19] = half2(Math.min(1, m.speed * 0.52), m.alive ? 0 : Math.min(1, m.elapsed * 1.3));
+    a[o + 24] = veiled ? Math.round(m.veil * 255) : 0;
     a[o + 31] = bits(this.cycle);
     a[o + 32] = clip ? 0 : 1;
     this.frame = frame;

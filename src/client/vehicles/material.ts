@@ -17,6 +17,8 @@ export const LIVE = { width: 16 + MOST_PARTS * 7, parts: 16, stride: 7, dents: 8
 export const STILL = { width: 22, parts: 12, dents: 4 } as const;
 /** Part numbers in a still row. Below 10: swing in radians, or for glass how cracked, 0 to 1. */
 export const GONE = 100;
+/** The number of its row also says how far a car has gone away before the lens: by this much more when it is all gone. */
+export const GOES = 0.45;
 /** A pane's number also says how far it is wound down: whole steps of 2 cm up to its upper edge, plus the cracks. */
 export const WOUND = 0.02;
 const SCALE = 16;
@@ -262,10 +264,13 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
   const open = new THREE.MeshStandardNodeMaterial(); open.name = live ? 'Vehicles' : 'Parked cars';
   open.positionNode = position(false, false); open.colorNode = color; open.roughnessNode = look.x; open.metalnessNode = look.y; open.emissiveNode = glow; open.aoNode = vInfo.y;
   if (!cheap) open.normalNode = bumped;
+  // Before the lens a car goes away within 0.15 s. Nearly always this is one comparison.
+  const gone: Node = vInfo.w.sub(vInfo.w.round()).div(GOES), stays: Node = gone.lessThan(0.01).or(gone.lessThan(interleavedGradientNoise(screenCoordinate.xy)));
+  open.maskNode = stays;
   surface(open, { sheltered: true, puddles: 0 });
 
   const far = new THREE.MeshStandardNodeMaterial(); far.name = `${open.name}, far`;
-  far.positionNode = position(false, false); far.colorNode = plain; far.roughnessNode = look.x; far.metalnessNode = look.y; far.emissiveNode = glow; far.aoNode = vInfo.y;
+  far.positionNode = position(false, false); far.colorNode = plain; far.roughnessNode = look.x; far.metalnessNode = look.y; far.emissiveNode = glow; far.aoNode = vInfo.y; far.maskNode = stays;
 
   const clear = seeThrough(new THREE.MeshStandardNodeMaterial({ transparent: true, depthWrite: false })); clear.name = live ? 'Vehicle glass' : 'Parked glass';
   clear.positionNode = position(true, false);
@@ -306,7 +311,7 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
     alpha.assign(mix(alpha, 1, rim.mul(0.75)));
     return vec4(tint.mul(alpha), alpha.clamp());
   })();
-  clear.roughnessNode = look.x; clear.metalnessNode = float(0); clear.emissiveNode = glow;
+  clear.maskNode = stays; clear.roughnessNode = look.x; clear.metalnessNode = float(0); clear.emissiveNode = glow;
 
   const shadow = new THREE.MeshStandardNodeMaterial(); shadow.name = 'Vehicle shadow'; shadow.positionNode = position(false, true); shadow.colorNode = vec4(0.05, 0.05, 0.05, 1);
   // What the lean renderer reads instead of the shaders above.

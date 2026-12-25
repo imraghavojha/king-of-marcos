@@ -67,6 +67,8 @@ export class Parked {
   }
   private cell(x: number, z: number): number { return (Math.floor(x / CELL) + 4096) * 8192 + Math.floor(z / CELL) + 4096; }
   private index(spot: Spot): void { const k = this.cell(spot.at.x, spot.at.z), list = this.cells.get(k); if (list) list.push(spot); else this.cells.set(k, [spot]); }
+  /** Every car whose middle is in the cells round this place, 12 metres and more. */
+  beside(x: number, z: number, visit: (spot: Spot) => void): void { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const s of this.cells.get(this.cell(x + a * CELL, z + b * CELL)) ?? []) visit(s); }
   private unindex(spot: Spot): void { const list = this.cells.get(this.cell(spot.at.x, spot.at.z)), i = list?.indexOf(spot) ?? -1; if (i >= 0) list!.splice(i, 1); }
   private under(x: number, z: number, yaw: number): [front: number, back: number, left: number, right: number] {
     const s = Math.sin(yaw), c = Math.cos(yaw), ground = (a: number, b: number): number => this.height(x + a * c + b * s, z - a * s + b * c);

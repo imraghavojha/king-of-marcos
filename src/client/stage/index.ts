@@ -37,6 +37,7 @@ import { Timeline, type Note } from './score.ts';
 import { common } from './common.ts';
 import { Company } from './company.ts';
 import { Heaving } from './heave.ts';
+import { Aside, thin } from './aside.ts';
 import { locate, publish, Speaking } from './lines.ts';
 import { Venues } from './venues.ts';
 import { loadScore } from './missions.ts';
@@ -93,6 +94,7 @@ export function create(): ClientModule & { film(id: string): void } {
     sift = new Sift(),
     heaving = new Heaving(),
     stand = new Stand(),
+    aside = new Aside(),
     siege = new Siege(),
     canopy = new Canopy(),
     venues = new Venues(),
@@ -275,6 +277,7 @@ export function create(): ClientModule & { film(id: string): void } {
           return one as T.Object3D;
         }),
       );
+      for (const m of [...early]) if (m instanceof T.Mesh) { const one = m.clone(); one.material = thin(m.material as T.Material); early.push(one); }
       for (const kind of ['torchFire', 'steam', 'fume', 'spume', 'silt'] as const) early.push(sprite(kind));
       // The wreck is a big thing: made in the moment it sinks, it stops the picture for half a second.
       if (day === 5) early.push(spring(true), spring(false), build('glassWreck'), build('deepBack'));
@@ -375,9 +378,15 @@ export function create(): ClientModule & { film(id: string): void } {
       making = 0;
       sift.begin(ctx, f.t);
       for (const n of f.notes) present(n, ctx, f.t);
+      aside.begin(ctx);
+      for (const n of f.notes) {
+        const o = items.get(n.key)?.object;
+        if (o instanceof T.Mesh && !(o instanceof T.SkinnedMesh) && n.carrier === undefined) aside.ask(o, dt);
+      }
       drawn(f.notes);
       for (const [key, item] of items)
         if (item.seen !== serial) {
+          if (item.object) aside.drop(item.object);
           drop(item);
           items.delete(key);
         }

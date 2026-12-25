@@ -52,8 +52,8 @@ test('backwards only for the length of a glance', () => {
   }
 });
 
-// Between walls the lens stands nearer to his head than at his usual place beside the shoulder. Somebody who reckons with the usual place shoots past a man at arm's length.
-test('he hits a close man with the lens near his head, in three of four places', async () => {
+// Between walls the lens stands nearer to his head, or on his other side, and not at its usual place beside the shoulder. Somebody who reckons with the usual place shoots past a man at arm's length.
+test('he hits a close man with the lens away from its usual place, in three of four places', async () => {
   const id = '14-office-hours', level = await levelFor(id), missed: string[] = [];
   const lens = { position: { fromArray() {} }, rotation: { set() {} }, fov: 56, updateProjectionMatrix() {}, updateMatrixWorld() {} } as never;
   // Indoors: by the printers, in the second lab, in the lounge, in the lobby of Sima Hall. Where he stands, which way he faces in sixteenths of a turn, how far the man is.
@@ -68,12 +68,13 @@ test('he hits a close man with the lens near his head, in three of four places',
     const floor = w.groundHeight(x, z, at[1] + 1);
     game.runtime.act({ spawn: { unit: 'levy', at: [x, floor, z], fixed: true, count: 1, passive: true } });
     const man = army.hp.findIndex((hp) => hp > 0);
-    // The place is what it claims to be: the game's own camera comes in here, and a wall is within a metre behind him or beside him.
+    // The place is what it claims to be: the game's own camera is not at its usual place beside his right shoulder here, and a wall is within a metre behind him or beside him.
     const camera = new ChaseCamera(), y = at[1] + eyeHeight(me) - 0.09;
     camera.yaw = yaw;
     for (let t = 0; t < 30; t++) camera.update(1 / 30, me, me.position, w, lens);
-    const beside = Math.abs((camera.position[0] - at[0]) * Math.cos(yaw) - (camera.position[2] - at[2]) * Math.sin(yaw));
-    assert.ok(beside < 0.35, `${at}: the lens stands ${beside.toFixed(2)} m beside his eye`);
+    // Without room behind him it comes to his head or goes round him to the other side. Usual is about 0.45 m to the right.
+    const right = (camera.position[0] - at[0]) * Math.cos(yaw) - (camera.position[2] - at[2]) * Math.sin(yaw);
+    assert.ok(right < 0.2, `${at}: the lens stands ${right.toFixed(2)} m to the right of his eye, as usual`);
     assert.ok([Math.PI, Math.PI / 2, -Math.PI / 2].some((turn) => w.covered(at[0], y, at[2], at[0] - Math.sin(yaw + turn), y, at[2] - Math.cos(yaw + turn))), `${at}: no wall near him`);
     assert.ok(man >= 0 && !w.covered(at[0], y, at[2], x, floor + 1.15, z), `${at}: no man in front of him`);
     for (let t = 0; t < 4 * 30 && army.hp[man] > 0; t++) {

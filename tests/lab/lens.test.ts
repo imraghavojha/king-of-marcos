@@ -51,9 +51,9 @@ test('what matters is never in its own way, another piece is, and its block has 
   assert.equal(by!.thing, 'piece mast'); assert.match(by!.part, /^block 1 at 0 1\.6 0, 0\.8 x 2 x 0\.2 m, look none/);
   assert.ok(Math.abs(by!.at[0]) < 0.7 && Math.abs(by!.at[2]) < 0.5, 'its place is in the metres of the piece');
 });
-test('a soldier one metre before the lens has a name, and one whom the game thins out does not count', () => {
-  // Beside the line to the player the crowd is not thinned, right before the lens it is.
-  const beside = look(new World([]), { people: [man([-0.55, 0, -1.1])], matter: tower(-11) });
+test('a soldier a step and a half before the lens has a name, and one whom the game thins out does not count', () => {
+  // Beside the line to the player and a little further than 1.2 m off the crowd stays, right before the lens it goes.
+  const beside = look(new World([]), { people: [man([-0.7, 0, -1.3])], matter: tower(-11) });
   assert.ok(beside.blocked, JSON.stringify(beside)); assert.equal(beside.by!.thing, 'swordsman');
   assert.equal(look(new World([]), { people: [man([0.15, 0, -1])] }).blocked, false);
   assert.equal(look(new World([]), { people: [man([0.15, 0, -1], false)] }).blocked, true, 'somebody of the stage is not thinned');

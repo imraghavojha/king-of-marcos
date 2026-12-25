@@ -51,11 +51,10 @@ export async function build(game: any, o: Options) {
   if (o.gait === 3) { for (let i = 0; i < 600 && !animator(); i++) await new Promise(requestAnimationFrame); const a = animator()!, trial = await (await import('./procedural.ts')).procedural((a as unknown as { rig: import('../../../src/client/characters/players/skeleton.ts').Rig }).rig, walker, at, '/refs/study/three-procedural-locomotion/src/index.ts'); (a as unknown as { walk: unknown }).walk = trial.hook; }
   // His breath stays out of the film: he runs through it, and from behind it hangs over cap and pack.
   ctx.scene.getObjectByName('breath')?.layers.disableAll();
-  // In the corridor and round its corner the lens keeps its distance, and a wall between it and him is not drawn: this film is about the body.
-  const narrow = () => seen.leg.name === 'corridor' || seen.leg.name === 'corner', hides = () => { const e = cam.position, open = o.view === 'play' && narrow(); for (const { b, mesh } of walls) { let between = false; if (open) for (let k = 0; k <= 40 && !between; k++) for (const up of [0.1, 0.9, 1.7]) { const f = k / 44, x = e.x + (seen.position[0] - e.x) * f - at[0], y = e.y + (seen.position[1] + up - e.y) * f - at[1], d = at[2] - (e.z + (seen.position[2] - e.z) * f); if (x > b[0] - 0.35 && x < b[1] + 0.35 && d > b[2] - 0.35 && d < b[3] + 0.35 && y < b[5] + 0.2) { between = true; break; } } mesh.visible = !between; } };
-  // The lens must see walls the way it does in the game.
-  const lens = { distance: Infinity, blocked: (...a: [number, number, number, number, number]) => !narrow() && walker.world.blocked!(...a), groundHeight: walker.world.groundHeight, terrainRay: () => Infinity,
-    ray(x: number, y: number, z: number, dx: number, dy: number, dz: number, limit: number) { this.distance = Infinity; for (let t = 0.1; t < limit; t += 0.1) if ((!narrow() && walker.world.blocked!(x + dx * t, y + dy * t - 0.05, z + dz * t, 0.03, 0.1)) || walker.world.groundHeight(x + dx * t, z + dz * t, y + 1.2) > y + dy * t) { this.distance = t; break; } } } as unknown as World;
+  // The lens must see walls the way it does in the game, and what it does with them belongs to the film.
+  const all = walker.world.blocked!.bind(walker.world), ground = walker.world.groundHeight.bind(walker.world), hit = (x: number, y: number, z: number) => all(x, y - 0.05, z, 0.005, 0.1) || ground(x, z, y + 1.2) > y;
+  const lens = { distance: Infinity, blocked: all, groundHeight: ground, terrainRay: () => Infinity,
+    ray(x: number, y: number, z: number, dx: number, dy: number, dz: number, limit: number) { this.distance = Infinity; for (let t = 0; t < limit; t += 0.06) if (hit(x + dx * t, y + dy * t, z + dz * t)) { let a = Math.max(0, t - 0.06), b = t; for (let i = 0; i < 5; i++) { const m = (a + b) / 2; if (hit(x + dx * m, y + dy * m, z + dz * m)) b = m; else a = m; } this.distance = b; return; } } } as unknown as World;
   const rows: Row[] = []; let rolling = false, chased = false, passed: object | null = null;
   /** Puts the lens where the picture is taken from. The body chooses its level of detail by it, so it has to stand there before he is drawn. */
   let low = 0; const was = new THREE.Quaternion();
@@ -84,7 +83,7 @@ export async function build(game: any, o: Options) {
   let turn = 0;
   ctx.draw = () => {
     if (rolling && turn++ % o.every) return;
-    place(); hides(); draw(); grab?.();
+    place(); draw(); grab?.();
   };
   return {
     rows,

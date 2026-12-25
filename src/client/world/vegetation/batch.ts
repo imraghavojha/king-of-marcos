@@ -38,6 +38,9 @@ class Cells {
 
 interface View { camera: THREE.Camera; index: number; stamp: number; frame: number; matrix: Float32Array; starts: Record<'bark' | 'leaf', Int32Array>; counts: Record<'bark' | 'leaf', Int32Array>; sizes: Record<'bark' | 'leaf', Int32Array>; draws: Record<'bark' | 'leaf', number>; from: Int32Array; size: Int32Array }
 
+/** Metres from the middle to the stems or boughs of a tree at 1.6 m, measured in plants.bin. The others stand on one trunk. */
+const WIDE: Record<string, number> = { crepe: 0.6, juniper: 0.9 };
+
 /**
  * Draws every nearby plant with one draw per mesh level in use. Lists are rebuilt for each camera that looks at the scene,
  * so shadow cascades and reflections get their own. Every camera has its own stretch of the buffer, because three.js
@@ -53,6 +56,12 @@ export class PlantBatch {
   private readonly frustum = new THREE.Frustum(); private readonly m = new THREE.Matrix4(); private readonly sphere = new THREE.Sphere(); private readonly bounds = new THREE.Box3();
   /** Share of the full range at which small plants still show. */
   private readonly sight: Float32Array;
+  /** Trees that make room for the lens, by their row, and how far each has gone, 0 to 1. Only the player's own picture knows of it; the shadow stays. */
+  readonly gone = new Map<number, number>();
+  /** Trees whose trunk stands within `radius` of a place, and how wide they are at the height of a man's eyes: a crape myrtle stands on many stems that lean apart, a juniper has its boughs down there. */
+  trunksNear(x: number, z: number, radius: number, visit: (row: number, trunk: number) => void): void {
+    const { data } = this.instances, { box } = this.trees; for (const c of this.trees.within(x, z, radius)) if (x > box[c * 6] - radius && x < box[c * 6 + 3] + radius && z > box[c * 6 + 2] - radius && z < box[c * 6 + 5] + radius) for (let i = this.trees.start[c]; i < this.trees.end[c]; i++) { const r = i * 8; if (Math.hypot(data[r] - x, data[r + 2] - z) < radius && !this.damage.slotOf[i]) { const v = this.plants.variants[data[r + 7]]; visit(i, (WIDE[v.name] ?? v.trunk) * data[r + 4]); } }
+  }
   private clock = 0; private keys = new Float64Array(1024); private readonly sorted = new Uint32Array(16384);
   private readonly plants: PlantData; private readonly instances: Instances; private readonly tier: Tier; private readonly damage: Damage;
 
@@ -151,6 +160,7 @@ export class PlantBatch {
             // Big trees hold their detail for longer than small ones.
             const e = d / Math.min(Math.max(h / 11, (variant.boundRadius * data[r + 4]) / 8, 0.7), 1.35);
             if (shadow) { if (d < l2 * 0.98) put(i, b + (e < s0 ? 0 : e < s1 ? 1 : 2), 1); continue; }
+            const gone = main && this.gone.size ? this.gone.get(i) ?? 0 : 0; if (gone) { if (gone < 1) put(i, b, 1 - gone); continue; }
             const w0 = band(e, l0), w1 = band(e, l1), w2 = band(d, l2);
             if (w0 > 0) put(i, b, w0); if (w0 < 1 && w1 > 0) put(i, b + 1, w0 > 0 ? -w0 : w1); if (w1 < 1 && w2 > 0) put(i, b + 2, w1 > 0 ? -w1 : w2);
           } else {

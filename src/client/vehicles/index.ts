@@ -1,4 +1,4 @@
-import type { SimEvent, VehicleState } from '../../shared/types.ts';
+import type { SimEvent, Vec3, VehicleState } from '../../shared/types.ts';
 import { isLean } from '../lean/wanted.ts';
 import type { ClientContext, ClientModule } from '../core/context.ts';
 import { environment, render } from '../render/api.ts';
@@ -6,7 +6,7 @@ import { vehicles } from './api.ts';
 import { Car, type Surroundings } from './car.ts';
 import * as THREE from 'three/webgpu';
 import { wellMaterial } from './material.ts';
-import { loadLibrary, type Library } from './library.ts';
+import { loadLibrary, type Library, type Model } from './library.ts';
 import { Demo } from './demo.ts';
 import { hurt } from './hurt.ts';
 import { Impacts } from './impacts.ts';
@@ -14,6 +14,7 @@ import { Marks } from './marks.ts';
 import type { ParkedFile } from '../../shared/parked.ts';
 import { loadParked, Parked, type Spot } from './parked.ts';
 import { Pool } from './pool.ts';
+import { boxed, Gone } from '../core/near.ts';
 import { Puffs, type Blaze } from './puffs.ts';
 import { SiegeTrain } from './siege.ts';
 import { Belongings } from './belongings.ts';
@@ -65,6 +66,20 @@ export function create(): VehiclesModule {
     for (const [id, car] of cars) if (!seen.has(id)) { drop(car); cars.delete(id); }
   }
 
+  /** An empty car right before the lens, or between it and the player, goes away. One with people in it stays, or they would sit in the air. So does the one that threw him: what knocked him down is the thing to see in that second. */
+  const going = new Gone<string>(), low: Vec3 = [0, 0, 0], high: Vec3 = [0, 0, 0], eye: Vec3 = [0, 0, 0];
+  function aside(ctx: ClientContext, dt: number): void {
+    for (const p of [pool, still]) p.gone.clear(); marks.away.value = stillMarks.away.value = -1;
+    const me = ctx.local; if (!me || ctx.film?.active || me.state.vehicle !== null) { going.clear(); return; }
+    ctx.camera.position.toArray(eye); const tall = me.state.stance === 'crouch' ? 0.65 : 1;
+    const ask = (key: string, in_: Pool, on: Marks, row: number, model: Model, body: THREE.Matrix4) => {
+      const e = body.elements, reach = model.radius + 5; if (Math.abs(e[12] - eye[0]) > reach || Math.abs(e[14] - eye[2]) > reach) { going.forget(key); return; }
+      const { far, hides } = boxed(e, model.min.toArray(low), model.max.toArray(high), eye, me.seen, tall), share = going.ask(key, far, dt, hides); if (share) in_.gone.set(row, share); if (share > 0.5) on.away.value = row;
+    };
+    for (const v of ctx.snapshot!.vehicles) { const car = cars.get(v.id); if (car && Math.abs(car.speed) < 3 && v.kind !== 'glassBoat' && !v.occupants.some((o) => o !== null && o >= 0) && me.state.deck !== v.id) ask(`${v.id}`, pool, marks, car.row, car.model, car.body); }
+    parked.beside(eye[0], eye[2], (s) => ask(`parked ${s.id}`, s.slide ? pool : still, s.slide ? marks : stillMarks, s.slide?.row ?? s.row, s.model, s.body));
+  }
+
   return {
     name: 'vehicles', cars, spot: (id) => parked?.byId.get(id),
     report: () => ({ live: pool?.shown ?? 0, liveTriangles: pool?.triangles ?? 0, parked: still?.shown ?? 0, parkedTriangles: still?.triangles ?? 0, town: parked?.spots.length ?? 0, megabytes: Math.round((library?.bytes ?? 0) / 1e5) / 10 }),
@@ -90,7 +105,7 @@ export function create(): VehiclesModule {
       const { weather } = ctx.environment, sun = (environment.solarDirection.value as THREE.Vector3).y;
       around.time += dt; around.cold = true; around.rain = environment.rain.value as number; around.night = sun < 0.07 || around.rain > 0.2 || weather === 'fog' ? 1 : 0;
       demo?.update(dt); follow(ctx, dt); train.update(dt, demo ? demo.machines : vehicles.machines, around.time, ground, puffs);
-      parked.follow(dt, ctx.snapshot.parked, ctx.previous?.parked, ctx.alpha, ctx.camera.position); impacts.update(dt, ground); puffs.update(dt, ctx.environment.wind);
+      parked.follow(dt, ctx.snapshot.parked, ctx.previous?.parked, ctx.alpha, ctx.camera.position); impacts.update(dt, ground); puffs.update(dt, ctx.environment.wind); aside(ctx, dt);
       pool.texture.needsUpdate = cars.size > 0 || parked.busy || train.busy;
       cull(ctx.camera, true);
     },

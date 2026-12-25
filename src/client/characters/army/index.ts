@@ -24,7 +24,7 @@ import { bits, Crowd } from './crowd.ts';
 import { dressUp, PartFlag } from './outfit.ts';
 import { FIRST_LIFE, Man, pose, seatOf, type SoldierPose } from './march.ts';
 import { MORE, armed, gestured, type Hands } from '../../stage/gestures.ts';
-import { near } from '../../core/near.ts';
+import { Gone, parts, stands } from '../../core/near.ts';
 
 export const CrowdPose = {
   snapshot: 0,
@@ -288,19 +288,12 @@ export class Army implements ClientModule {
       if (m.slot >= 0) c.redress(m.slot);
     }
   }
-  /** 0 to 0.86: how much of a man has to go so that he doesn't hide the player, or fill the lens. */
-  private between(m: Man, ctx: ClientContext) {
-    const me = ctx.local, eye = ctx.camera.position;
-    if (!me || ctx.film?.active || me.state.vehicle !== null) return 0;
-    const x = me.position[0] - eye.x, z = me.position[2] - eye.z, far = Math.hypot(x, z);
-    const dx = m.position[0] - eye.x, dz = m.position[2] - eye.z, tall = m.flags & 8 ? 2.7 : 1.9, fills = near(Math.hypot(dx, dz), Math.max(m.position[1] - eye.y, eye.y - m.position[1] - tall, 0));
-    if (far < 0.4 || far > 6) return fills;
-    const ahead = (dx * x + dz * z) / far, aside = Math.abs(dx * z - dz * x) / far;
-    // He stands well in front of the player, and the line from the lens to the player's chest goes through him, not over him.
-    const step = (v: number, none: number, all: number) => { const t = Math.max(0, Math.min(1, (v - none) / (all - none))); return t * t * (3 - 2 * t); };
-    const line = eye.y + (me.position[1] + 1.1 - eye.y) * Math.max(0, Math.min(1, ahead / far)), top = m.position[1] + (m.flags & 8 ? 2.7 : 1.95);
-    const hides = step(far - ahead, 0.35, 0.8) * step(ahead, -0.5, 0) * step(aside, 0.85, 0.45) * step(top - line, -0.05, 0.25);
-    return Math.max(0.86 * hides, fills);
+  /** 0 to 1: a man goes away, wholly and within 0.15 s, when he fills the lens or hides the player. */
+  private readonly gone = new Gone<Man>();
+  private between(m: Man, ctx: ClientContext, dt: number) {
+    const me = ctx.local, eye = ctx.camera.position; if (!me || ctx.film?.active || me.state.vehicle !== null) return 0;
+    const { far, hides } = stands([eye.x, eye.y, eye.z], parts(me), m.position, m.yaw, m.unit === 10 ? 'dog' : m.flags & 8 || m.outfit.look.mount ? 'rider' : 'man', !!me.down?.falls);
+    return this.gone.ask(m, far, dt, hides, me.down?.falls ? 0.5 : 0);
   }
 
   /**
@@ -489,6 +482,8 @@ export class Army implements ClientModule {
         m.seatX = m.alive ? m.shiftX : 0;
         m.seatY = 0;
         m.seatZ = m.alive ? m.shiftZ : 0;
+        // Whoever stands between the lens and the player goes, or a crowd hides the one it is about.
+        m.veil = m.alive && m.distance < 6 ? this.between(m, ctx, dt) : 0;
         if (engine || m.unit === 10 || m.flags & 8 || outfit.look.mount) {
           const dog = m.unit === 10;
           let animated = false;
@@ -548,9 +543,6 @@ export class Army implements ClientModule {
         if (level === 0) fine++;
         else if (level === 1) rich++;
         else if (level === 2) some++;
-        // Whoever stands between the lens and the player turns thin, or a crowd hides the one it is about.
-        const thin = m.alive && m.distance < 6 ? this.between(m, ctx) : 0;
-        m.veil = fresh ? thin : m.veil + (thin - m.veil) * (1 - Math.exp(-9 * dt));
         // Lying there, he sees past whoever stands at his lens or between it and him. In a fifth of a second, both ways. The shadow stays.
         const part = m.alive && m.distance < 6 && this.atLens(m, ctx) ? 1 : 0;
         m.parted = fresh || !m.alive ? part : m.parted + Math.max(-dt * 5, Math.min(dt * 5, part - m.parted));

@@ -269,6 +269,7 @@ export class Stand {
     v.count = n;
     this.extra.snapshot = { ...f.s, soldiers: v, birds: [], vehicles: [], smoke: [] };
     this.extra.previous = this.extra.snapshot;
+    this.extra.local = ctx.local; this.extra.film = ctx.film; // The player and a film, too: a copy from the time of loading knows neither, and nobody would go out of the lens's way.
     this.army.update(dt, this.extra);
   }
   /** Whoever has a seat. Those close by move every frame, the rest one after another: nobody can see the difference at forty metres. */

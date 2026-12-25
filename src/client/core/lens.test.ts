@@ -5,7 +5,7 @@ import type * as THREE from 'three/webgpu';
 import { newMotion } from '../../shared/movement.ts';
 import type { PlayerState, Vec3, VehicleState } from '../../shared/types.ts';
 import type { World } from '../../sim/world.ts';
-import { ChaseCamera, TILT } from './camera.ts';
+import { ChaseCamera, CLEARS, NEAR, TILT } from './camera.ts';
 import { settings } from './settings.ts';
 
 const man = (more: Partial<PlayerState> = {}): PlayerState => ({ id: 0, character: 'raghav', position: [0, 0, 0], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'carbine', ammo: 1, reserve: 1, reloading: false, aiming: false, vehicle: null, ackSeq: 0, motion: newMotion(), ...more });
@@ -15,25 +15,27 @@ const world = (boxes: Box[]): World => {
   const solid = (x: number, y: number, z: number, r: number, h: number) => boxes.some((b) => y < b[4] && y + h > 0 && x > b[0] - r && x < b[1] + r && z > b[2] - r && z < b[3] + r);
   return { distance: Infinity, blocked: solid, groundHeight: () => 0, terrainRay: () => Infinity, ray(this: { distance: number }, x: number, y: number, z: number, dx: number, dy: number, dz: number, far: number) { this.distance = Infinity; for (let t = 0; t < far; t += 0.02) if (solid(x + dx * t, y + dy * t, z + dz * t, 0, 0.001)) { this.distance = t; return; } } } as unknown as World;
 };
-class Lens { p: Vec3 = [0, 0, 0]; r = [0, 0]; fov = 60; position = { fromArray: (a: number[]) => { this.p = [a[0], a[1], a[2]]; } }; rotation = { set: (x: number, y: number) => { this.r = [x, y]; } }; updateProjectionMatrix() {} updateMatrixWorld() {} }
+class Lens { p: Vec3 = [0, 0, 0]; r = [0, 0]; fov = 60; near = 0.08; position = { fromArray: (a: number[]) => { this.p = [a[0], a[1], a[2]]; } }; rotation = { set: (x: number, y: number) => { this.r = [x, y]; } }; updateProjectionMatrix() {} updateMatrixWorld() {} }
 function after(seconds: number, boxes: Box[], me: Partial<PlayerState> = {}, set: (c: ChaseCamera) => void = () => {}) {
   const camera = new ChaseCamera(), lens = new Lens(), p = man(me), w = world(boxes); camera.pitch = -0.08; set(camera);
   for (let t = 0; t < seconds; t += 1 / 60) camera.update(1 / 60, p, p.position, w, lens as unknown as THREE.PerspectiveCamera); return { camera, lens };
 }
 /** Is this point in the frame, and nothing of the boxes before it? */
 function sees(lens: Lens, q: Vec3, boxes: Box[] = []) {
-  const x = q[0] - lens.p[0], y = q[1] - lens.p[1], z = q[2] - lens.p[2], c = Math.cos(lens.r[0]), s = Math.sin(lens.r[0]), depth = -z * c + y * s, Y = y * c + z * s, tan = Math.tan((lens.fov * Math.PI) / 360); if (depth < 0.09 || Math.abs(x) > depth * tan * 1.78 || Math.abs(Y) > depth * tan) return false;
-  for (let k = 0.02; k < 0.97; k += 0.01) { const X = lens.p[0] + x * k, H = lens.p[1] + y * k, Z = lens.p[2] + z * k; if (boxes.some((b) => X > b[0] && X < b[1] && Z > b[2] && Z < b[3] && H > 0 && H < b[4])) return false; } return true;
+  const X_ = q[0] - lens.p[0], Z_ = q[2] - lens.p[2], turn = lens.r[1], y = q[1] - lens.p[1], x = X_ * Math.cos(turn) - Z_ * Math.sin(turn), z = X_ * Math.sin(turn) + Z_ * Math.cos(turn), c = Math.cos(lens.r[0]), s = Math.sin(lens.r[0]), depth = -z * c + y * s, Y = y * c + z * s, tan = Math.tan((lens.fov * Math.PI) / 360); if (depth < 0.09 || Math.abs(x) > depth * tan * 1.78 || Math.abs(Y) > depth * tan) return false;
+  for (let k = 0.02; k < 0.97; k += 0.01) { const X = lens.p[0] + X_ * k, H = lens.p[1] + y * k, Z = lens.p[2] + Z_ * k; if (boxes.some((b) => X > b[0] && X < b[1] && Z > b[2] && Z < b[3] && H > 0 && H < b[4])) return false; } return true;
 }
 /** Aiming, his head bends to the gun and forward: the middle of what tools/characters/locomotion/aims.ts measured in five games. */
 const BENT: Vec3 = [0.1, 1.62, -0.14];
 const HEAD: Vec3 = [0, 1.64, 0], HIPS: Vec3 = [0, 0.98, 0], SHOULDER: Vec3 = [0.19, 1.42, 0];
 
 test('with room behind him the lens is where it was', () => { const { lens } = after(2, []); assert.ok(lens.p[2] > 2.9 && lens.p[2] < 3.2 && Math.abs(lens.p[0] - 0.5) < 0.02 && Math.abs(lens.fov - settings.fov) < 0.1, `lens ${lens.p} fov ${lens.fov}`); });
-test('a wall at his back: his head stays in the picture, and the middle of it stays free', () => {
+// With a wall at his back the lens goes beside him and up, and does not come into him. Aiming, the picture may not turn, so there it does come in to his shoulder.
+test('a wall at his back: the lens goes round him and up, keeps its distance, and what he looks at stays in the picture', () => {
   for (const back of [0.32, 0.5, 0.8, 1.2]) for (const aiming of [false, true]) {
     const wall: Box = [-9, 9, back, back + 0.3, 3], { lens } = after(2, [wall], { aiming }); assert.ok(lens.p[2] < back, `the lens stands in the wall, ${back}`);
-    assert.ok(sees(lens, aiming ? BENT : HEAD), `wall ${back} m behind him, aiming ${aiming}: lens ${lens.p.map((v) => v.toFixed(2))} fov ${lens.fov.toFixed(0)}`); assert.ok(lens.p[0] > 0.12, 'he is not before the crosshair');
+    assert.ok(sees(lens, aiming ? BENT : HEAD), `wall ${back} m behind him, aiming ${aiming}: lens ${lens.p.map((v) => v.toFixed(2))} fov ${lens.fov.toFixed(0)}`); assert.ok(Math.abs(lens.p[0]) > 0.12, 'he is not before the crosshair');
+    if (!aiming) { assert.ok(Math.hypot(lens.p[0], lens.p[1] - 1.5, lens.p[2]) > 1.8, `wall ${back}: ${lens.p.map((v) => v.toFixed(2))}`); assert.ok(Math.abs(lens.r[1]) < 0.7 && Math.abs(lens.r[0]) < 0.6, `looks ${lens.r.map((v) => v.toFixed(2))} past the hand`); }
   }
 });
 test('a low wall and a car roof between them: the lens rises until it sees his hips, and comes down again', () => {
@@ -41,10 +43,11 @@ test('a low wall and a car roof between them: the lens rises until it sees his h
   const quick = after(0.2, [low]).lens; assert.ok(quick.p[1] < 1.95, 'not for something that is gone in a fifth of a second');
   for (let t = 0; t < 2; t += 1 / 60) camera.update(1 / 60, man(), [0, 0, 0], world([]), lens as unknown as THREE.PerspectiveCamera); assert.ok(lens.p[1] < 1.95, 'down again');
 });
-test('a horse, a friend or somebody who waits before the lens: it comes in front of them', () => {
+// A friend or a neighbour goes away for the lens, see near.ts. A horse does not, for somebody sits on it.
+test('a horse before the lens: it comes in front of it, and for a friend it stays where it is', () => {
   const horse = { id: 1, kind: 'horse', position: [0.3, 0, 2], rotation: [0, Math.SQRT1_2, 0, Math.SQRT1_2], velocity: [0, 0, 0], occupants: [] } as unknown as VehicleState;
   const back = (others: NonNullable<ChaseCamera['others']>) => after(1.5, [], {}, (c) => { c.others = others; }).lens.p[2], rider = back({ vehicles: [horse], players: [] }), friend = back({ vehicles: [], players: [man({ id: 1, position: [0.2, 0, 1.8] })] }), waits = back({ vehicles: [], players: [], people: [{ position: [0.2, 0, 1.8] }] }), alone = back({ vehicles: [], players: [man()] });
-  assert.ok(rider < 1.8, `horse: ${rider}`); assert.ok(friend < 1.5, `friend: ${friend}`); assert.ok(waits < 1.5, `somebody: ${waits}`); assert.ok(alone > 2.9, `he himself: ${alone}`);
+  assert.ok(rider < 1.9, `horse: ${rider}`); assert.ok(friend > 2.9, `friend: ${friend}`); assert.ok(waits > 2.9, `somebody: ${waits}`); assert.ok(alone > 2.9, `he himself: ${alone}`);
 });
 /** A scene that draws the view to a place high above, second by second. `hand`: the mouse moves at that moment. `over`: when the scene ends. */
 function drawn(seconds: number, boxes: Box[] = [], hand = 99, over = 99) {
@@ -129,4 +132,31 @@ test('a thin bar across his back: the lens goes up a little, and a thick wall is
   // Only rays that ask for bars meet it, as on the pieces of a big moment.
   const bar = (thin: boolean) => { const w = world([]) as unknown as { distance: number; ray: () => void; course: unknown }; w.course = { distance: 0, ray(this: { distance: number }, x: number, y: number, z: number, _dx: number, dy: number, dz: number, far: number, eye: boolean) { const t = (0.9 - z) / dz, h = y + dy * t; if (!thin || eye || !(t > 0 && t < far) || h < 1 || h > 1.42 || Math.abs(x) > 3) return -1; this.distance = t; return 0; } }; const camera = new ChaseCamera(), lens = new Lens(), p = man(); camera.pitch = -0.02; for (let t = 0; t < 2; t += 1 / 60) camera.update(1 / 60, p, p.position, w as unknown as World, lens as unknown as THREE.PerspectiveCamera); return lens.p[1]; };
   const up = bar(true) - bar(false); assert.ok(up > 0.15 && up < 0.45, `up by ${up} m`);
+});
+
+test('he begins to aim beside a wall: the crosshair stays on what it was on, and the hand has it', () => {
+  const camera = new ChaseCamera(), lens = new Lens(), w = world([[-9, 9, 0.8, 1.1, 3]]); camera.pitch = -0.08; const go = (n: number, me: PlayerState) => { for (let i = 0; i < n; i++) camera.update(1 / 60, me, me.position, w, lens as unknown as THREE.PerspectiveCamera); };
+  go(120, man()); const before = [...lens.r]; assert.ok(Math.abs(before[1]) > 0.05, `the picture is turned: ${before}`); go(1, man({ aiming: true })); assert.ok(Math.abs(lens.r[1] - before[1]) < 0.02 && Math.abs(lens.r[0] - before[0]) < 0.02, `${before} ${lens.r}`);
+  go(60, man({ aiming: true })); assert.ok(Math.abs(lens.r[1] - before[1]) < 0.03 && Math.abs(lens.r[1] - camera.yaw) < 0.02, `${before} ${lens.r} ${camera.yaw}`);
+});
+// A handlebar or a twig 0.6 m before the lens lay across the whole picture (run20, 55 s). With room there the picture begins behind it; a wall is never cut open for it.
+test('in the open the picture begins 0.9 m before the lens, beside a wall in front of the wall, and never in him', () => {
+  assert.ok(Math.abs(after(1, []).lens.near - CLEARS) < 0.01); assert.ok(after(1, [], { aiming: true }).lens.near < 0.95);
+  for (const side of [0.9, 1.1, 1.3]) { const { lens } = after(1, [[side, side + 0.3, -9, 9, 3]]), tan = Math.tan((lens.fov * Math.PI) / 360) * 1.78, reach = lens.p[0] + lens.near * (tan * Math.cos(lens.r[1]) - Math.sin(lens.r[1])); assert.ok(lens.near === NEAR || reach < side, `a wall ${side} m beside him: the picture begins at ${lens.near.toFixed(2)}, ${reach.toFixed(2)} m to the side`); }
+});
+
+test('he climbs on the rail of a balcony: the lens stays under what hangs from the ceiling, and he stays in the picture', () => {
+  const ROOF = 3.09, camera = new ChaseCamera(), lens = new Lens(), p = man(), w = { distance: Infinity, blocked: () => false, groundHeight: () => 0, terrainRay: () => Infinity,
+    ray(this: { distance: number }, _x: number, y: number, _z: number, _dx: number, dy: number, _dz: number, far: number) { const t = dy > 0.01 ? (ROOF - y) / dy : Infinity; this.distance = t >= 0 && t < far ? t : Infinity; } } as unknown as World;
+  camera.pitch = -0.2; let was = 0, most = 0, step = 0; for (let t = 0; t < 2.4; t += 1 / 60) {
+    const up = Math.max(0, Math.min(1.07, (t - 1.2) * 7.2)); p.position[1] = up; p.stance = up > 0 && t < 1.5 ? 'mantle' : 'stand'; camera.update(1 / 60, p, p.position, w, lens as unknown as THREE.PerspectiveCamera);
+    if (t > 1) { most = Math.max(most, lens.p[1]); step = Math.max(step, Math.abs(lens.p[1] - was)); assert.ok(sees(lens, [0, up + 1.3, 0]), `his chest at ${t.toFixed(2)} s: lens ${lens.p.map((v) => v.toFixed(2))} looks ${lens.r[0].toFixed(2)}`); } was = lens.p[1]; }
+  assert.ok(most < ROOF - 0.8, `up to ${most.toFixed(2)} m under a ceiling at ${ROOF}`); assert.ok(step < 0.13, `${step.toFixed(2)} m in one picture`);
+});
+
+test('in a corner with walls on three sides, not aiming: the lens does not hang so steeply over him that he is out of the picture', () => {
+  for (const [side, back] of [[0.45, 0.4], [0.6, 0.45], [0.5, 0.6]]) { const boxes: Box[] = [[-4, 4, back, back + 0.3, 6], [-side - 0.3, -side, -3, 4, 6], [side, side + 0.3, -3, 4, 6]];
+    const camera = new ChaseCamera(), lens = new Lens(), p = man(), w = world(boxes); camera.pitch = -0.08; let gone = 0;
+    for (let t = 0; t < 4; t += 1 / 60) { camera.update(1 / 60, p, p.position, w, lens as unknown as THREE.PerspectiveCamera); if (t > 1 && !sees(lens, HEAD) && !sees(lens, SHOULDER)) gone += 1 / 60; }
+    assert.ok(gone < 0.1, `walls ${side} beside and ${back} behind him: out of the picture for ${gone.toFixed(2)} s, lens ${lens.p.map((v) => v.toFixed(2))} looks ${lens.r.map((v) => v.toFixed(2))}`); }
 });

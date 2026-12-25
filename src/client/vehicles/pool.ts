@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { Layer } from '../render/api.ts';
 import { slice, type Library, type Model } from './library.ts';
-import { LIVE, materials, shadeMaterial, STILL, type Look } from './material.ts';
+import { GOES, LIVE, materials, shadeMaterial, STILL, type Look } from './material.ts';
 
 export interface Reach { /** Metres at which each level gives way to the next, for a 60 degree lens. The last is where cars stop. */ parked: number[]; hero: number[]; /** First level that uses the plain surface. */ plain: number }
 export const REACH: Record<'lean' | 'low' | 'medium' | 'high', Reach> = {
@@ -24,6 +24,8 @@ export class Pool {
   /** Centre and radius of each vehicle, for culling. */
   readonly spheres: Float32Array;
   shown = 0; triangles = 0;
+  /** Rows that make room for the lens, and how far each has gone, 0 to 1. A row that is gone casts its shadow all the same. */
+  readonly gone = new Map<number, number>();
   private readonly look: Look; private readonly batches = new Map<Model, Batch>(); private readonly free: number[] = [];
   private readonly far: Float32Array;
   private readonly frustum = new THREE.Frustum(); private readonly matrix = new THREE.Matrix4(); private readonly sphere = new THREE.Sphere();
@@ -88,12 +90,12 @@ export class Pool {
     return batch;
   }
   private ball(row: number): THREE.Sphere { const o = row * 4, s = this.spheres; this.sphere.center.set(s[o], s[o + 1], s[o + 2]); this.sphere.radius = s[o + 3]; return this.sphere; }
-  private push(draw: Draw, row: number): void {
+  private push(draw: Draw, row: number, share = 0): void {
     if (draw.count === draw.slots.array.length) {
       const bigger = new THREE.InstancedBufferAttribute(new Float32Array(draw.count * 2), 1); bigger.setUsage(THREE.DynamicDrawUsage); (bigger.array as Float32Array).set(draw.slots.array as Float32Array);
       draw.slots = bigger; draw.geometry.setAttribute('slot', bigger);
     }
-    (draw.slots.array as Float32Array)[draw.count++] = row;
+    (draw.slots.array as Float32Array)[draw.count++] = row + share * GOES;
   }
   private finish(draw: Draw): void { draw.geometry.instanceCount = draw.count; if (draw.count) draw.slots.needsUpdate = true; }
 
@@ -120,7 +122,7 @@ export class Pool {
         if (far > levels[4]) break;
         if ( !this.frustum.intersectsSphere(this.ball(row))) continue;
         let level = model.first; while (level < 4 && far > levels[level]) level++;
-        this.push(batch.open[level], row); if (batch.clear[level]) this.push(batch.clear[level], row);
+        const gone = this.gone.get(row) ?? 0; if (gone < 1) { this.push(batch.open[level], row, gone); if (batch.clear[level]) this.push(batch.clear[level], row, gone); }
         if (far < 70 && shaded < 200 && model.name !== 'glassBoat') {
           const wide = model.class === 'parked' || model.parts.length > 15 ? 0.9 : 0.62;
           (slots.array as Float32Array)[shaded] = row; (size.array as Float32Array).set([model.max.x * wide, (model.max.z - model.min.z) / 2, (model.max.z + model.min.z) / 2, Math.min(1, (70 - far) / 25)], shaded++ * 4);

@@ -24,6 +24,8 @@ import { Outfits, Worn, type Piece } from './wear.ts';
 import { CLOSE, YIELDS } from '../motion/shock.ts';
 import { heatOf, heavesOf, type Alarm } from './alarm.ts';
 import { render } from '../../render/api.ts';
+import { Gone, hides, parts } from '../../core/near.ts';
+import { B } from './data.ts';
 import { toWorld } from '../../../shared/course.ts';
 
 const direction = new THREE.Vector3(), eye = new THREE.Vector3(), from = new THREE.Vector3(), turn = new THREE.Quaternion(), other = new THREE.Quaternion(), shift = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
@@ -46,10 +48,10 @@ const SPOTS: [number, number, number, number, number, number][] = [
 export const struck = (x: number, z: number, packed: boolean) => SPOTS.filter((s) => s[3] * x + s[5] * z > 0.25 && !(packed && s[1] > 1 && s[2] > 0.1));
 
 /**
- * How solid he is with the lens so near: metres from it to the middle of his chest and of his head. What counts is the air between lens and body. From a hand's
- * length on he is all there, also with a wall at his back and the lens over his shoulder; only a lens inside him makes him vanish, or one would see his skull from within.
+ * Is the lens inside the player's own body, or so near that one would see his skull from within? Metres from it to the middle of his chest and of his head. The
+ * lens keeps its distance (NEAREST in core/camera.ts), so this is for the rare picture in which it cannot. Then he goes wholly: half of him was a screen of grain.
  */
-export const clear = (chest: number, head: number) => clamp(0.45 + Math.min(chest - 0.22, head - 0.13) * 3.4, 0.12, 1);
+export const inside = (chest: number, head: number) => chest < 0.36 || head < 0.27;
 
 const full = (g: THREE.BufferGeometry): boolean => (g.index?.count ?? 0) > 0;
 
@@ -170,7 +172,7 @@ export class Body {
     this.mount.position.fromArray(a.mountPosition); this.mount.quaternion.fromArray(a.mountQuaternion);
     if (seated) { this.group.matrix.copy(this.seat).multiply(shift.makeTranslation(-SEATED[0], -SEATED[1], -SEATED[2])); this.group.matrix.decompose(this.group.position, this.group.quaternion, this.group.scale); this.mount.position.applyMatrix4(this.group.matrix); this.mount.quaternion.premultiply(this.group.quaternion); }
     else { this.group.position.fromArray(s.position); this.group.quaternion.setFromAxisAngle(UP, a.yaw); }
-    this.flesh.update(dt, ctx, a, s, this.mount);
+    this.flesh.update(dt, ctx, a, s, this.mount); if (ctx.local && this.id === ctx.transport.playerId) this.tells(ctx.local, a);
     this.held.update(p.holding ?? null, a, this.rig, this.group);
     const filmed = ctx.film?.body(this.id, a, this.rig, this.group) ?? false;
     if (filmed !== this.filmed) { this.filmed = filmed; this.mount.userData.hidden = filmed; for (const mesh of this.meshes) mesh.frustumCulled = !filmed; }
@@ -185,13 +187,26 @@ export class Body {
     if (p.health < this.health) this.wounds = Math.min(1, this.wounds + (this.health - p.health) / 130); else this.wounds = ease(this.wounds, clamp(1 - p.health / 100) * 0.6, 0.02, dt); this.health = p.health;
     this.soil(dt, ctx, p, a);
     const m = this.materials.state; m.blood.value = this.wounds * 0.55; m.bends.fromArray(a.bends); for (let i = 0; i < 3; i++) this.folds[i] = a.folds[i]; this.folds[3] = a.folds[3]; this.folds[4] = this.strapped * (0.5 + this.hang.pull * 0.5);
-    const away = ctx.camera.getWorldPosition(eye).distanceTo(direction.set(s.position[0], s.position[1] + 1.3, s.position[2])), own = ctx.local?.state === p; m.fade.value = own && !filmed ? clear(away, eye.distanceTo(direction.set(a.pose.p[15], a.pose.p[16] + 0.06, a.pose.p[17]).applyQuaternion(this.group.quaternion).add(this.group.position))) : 1;
+    const away = ctx.camera.getWorldPosition(eye).distanceTo(direction.set(s.position[0], s.position[1] + 1.3, s.position[2])), own = ctx.local?.state === p; m.fade.value = 1 - this.leaves(dt, ctx, own, filmed, away, eye.distanceTo(direction.set(a.pose.p[15], a.pose.p[16] + 0.06, a.pose.p[17]).applyQuaternion(this.group.quaternion).add(this.group.position)));
     const seen = away * Math.tan((ctx.camera.fov * Math.PI) / 360) / 0.577, r = REACH[ctx.tier], base = ctx.tier === 'low' ? 1 : 0;
     // The body this player looks at all game has one level and keeps it. Others change a little later than they came, or they would flicker at the border.
     let level = 0; while (level < 3 && seen >= r[level] * (this.level > level ? 0.88 : 1)) level++; if (own || (seen < 7 && ctx.tier === 'high')) level = base;
     const spare = isLean(ctx) && !filmed ? 1 : 0;
     this.worn.update(dt, a, this.rig.rest, this.skeleton.boneMatrices!, this.group, Math.min(3, level + spare), s.seat === null && !p.swimming && (!p.stunt || p.stunt.kind === 'skid'), filmed);
     if (level !== this.level || spare !== this.spare) { this.level = level; this.spare = spare; this.meshes.forEach((mesh, i) => { const g = this.shapes[i][/cloth|limb/.test(mesh.name) ? Math.min(3, level + spare) : level]; mesh.visible = full(g); if (mesh.visible) mesh.geometry = g; }); }
+  }
+  /** Tells the lens where hips and head were drawn, seen from his feet, and whether he is on the ground. */
+  private tells(me: NonNullable<ClientContext['local']>, a: Animator): void {
+    const d = (me.down ??= { hips: [0, 1, 0], head: [0, 1.6, 0], falls: false }), c = Math.cos(a.yaw), s = Math.sin(a.yaw), { p } = a.pose; d.falls = this.flesh.falls;
+    for (const [to, b] of [[d.hips, B.pelvis * 3], [d.head, B.head * 3]] as const) { to[0] = p[b] * c + p[b + 2] * s; to[1] = p[b + 1]; to[2] = p[b + 2] * c - p[b] * s; }
+  }
+  private readonly gone = new Gone<string>();
+  /** 0 there, 1 gone, and 0.15 s between them: the player himself when the lens is inside him, a friend who stands right before it or hides the player. Not in a film. */
+  private leaves(dt: number, ctx: ClientContext, own: boolean, filmed: boolean, chest: number, head: number): number {
+    if (filmed || ctx.film?.active || !ctx.local) { this.gone.clear(); return 0; } const s = this.shown, me = ctx.local, lens = ctx.camera.position;
+    if (own) return this.gone.ask('me', inside(chest, head) ? 0 : 9, dt); if (s.state.vehicle !== null || me.state.vehicle !== null || me.state.stance === 'downed') return this.gone.ask('friend', 9, dt);
+    const tall = s.state.stance === 'crouch' ? 1.25 : s.state.stance === 'downed' ? 0.6 : 1.85, up = Math.max(lens.y - s.position[1] - tall, s.position[1] - lens.y, 0), far = Math.hypot(Math.max(0, Math.hypot(lens.x - s.position[0], lens.z - s.position[2]) - 0.26), up);
+    return this.gone.ask('friend', far, dt, parts(me).some((part) => hides([lens.x, lens.y, lens.z], part, s.position, tall, me.down?.falls ? 0.4 : 0.26)));
   }
   /** Dirt comes from the ground he slides, dives, crawls and is dragged over, faster where it is wet, and goes in water and rain. */
   private mud = 0;
