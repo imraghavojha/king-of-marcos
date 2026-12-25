@@ -1,6 +1,6 @@
 # joined-a (tester-k)
 
-**Does anything speak against playing this build tomorrow at noon Central? No game crashed and all 30 whole games finished, but by the bars yes: 12 times the lab's player stood still for two minutes and had to be put at the goal (14: 6 times, 07: 4, 13: 2), the big-moment steps 06 `shuts`, 16 `turns` and 14 `in` are outside the bar, and a stranger did not find 14 `store` alone in 1 of 3. Whether that stops people from playing is for the authors; I cannot see it from a count.**
+**Does anything speak against playing this build tomorrow at noon Central? No game crashed in any part and all 30 whole games of part 2 finished, but by the bars yes: 12 times the lab's player stood still for two minutes and had to be put at the goal (14: 6 times, 07: 4, 13: 2), the big-moment steps 06 `shuts`, 16 `turns` and 14 `in` are outside the bar, and a stranger did not find 14 `store` alone in 1 of 3. Whether that stops people from playing is for the authors; I cannot see it from a count.**
 
 Commit c1bee71e, clean worktree. Pack: core and meshes from release cloud-inputs-1224-1715 (other parts from 1223-1917, 1224-0802, -1021, -1145, as tools/cloud/inputs.json names them). sha256 of assets/built/city/buildings/index.json: 6c0f61d8. Seeds 1, 2, 3. One count at a time on 4 processors. Raw lines: answers/joined-a/.
 
@@ -64,9 +64,38 @@ Three worst places (no bar):
 
 Each mission: the stranger finished 1 of 3 games. The tool prints a place only for the first stranger lost at a spot (stranger 3 here); where seeds 1 and 2 stood in `tower` and `site` is not in the output. Also not alone: 13 `out` seed 3 (lost at (-548, 14, -48), 24:20), 14 `learned` seeds 1 and 3.
 
+## Part 5: mission 15, alone, players who do not do what they are told
+```
+npm run -s lab -- 15 --who wanderer,jumper,runner,sitter,vandal,driver,backtracker,speedrunner,pacifist,trespasser --seeds 5 --share 1/1 --into <folder> --commit c1bee71e
+```
+Ten kinds (`pair` left out: two players), 5 seeds each, plus the control the tool always adds (8.0 min). In this tool each of them misbehaves for 3 minutes, then an invincible player with endless ammunition finishes from that spot.
+
+| Player | minutes, seeds 1 to 5 | ride | duel | finished | Result |
+|---|---|---|---|---|---|
+| backtracker | 9.7, 10.9, 11.4, 12.8, 10.8 | 5/5 | 5/5 | 5/5 | ok |
+| driver | 13.1, 14.1, 13.9, 13.3, 15.0 | 5/5 | 5/5 | 5/5 | ok |
+| jumper | 11.4, 11.2, 12.7, 10.3, 10.9 | 5/5 | 5/5 | 5/5 | ok |
+| pacifist | 10.7, 9.6, 9.4, 11.2, 9.9 | 5/5 | 5/5 | 5/5 | ok |
+| runner | 13.1, 14.1, 13.9, 13.3, 15.0 | 5/5 | 5/5 | 5/5 | ok |
+| sitter | 10.7, 11.2, 12.7, 11.3, 11.3 | 5/5 | 5/5 | 5/5 | ok |
+| speedrunner | 8.4, 7.8, 8.6, 9.3, 9.1 | 5/5 | 5/5 | 5/5 | ok |
+| trespasser | 12.5, 12.0, 12.7, 12.9, 10.8 | 5/5 | 5/5 | 5/5 | ok |
+| vandal | 13.1, 12.6, 13.9, 11.4, 15.0 | 5/5 | 5/5 | 5/5 | ok |
+| wanderer | 11.3, 12.1, 11.9, 11.1, 11.9 | 5/5 | 5/5 | 5/5 | ok |
+
+The bar holds, but it says less than it looks: after their 3 minutes the player was still in `stable` in 35 of 50 games, `ready` 11, `ride` 2, `field` 2. `ride` began inside those 3 minutes in only 4 of 50 games and `duel` in none. So the invincible finisher, not the disobedient player, played the duel every time. `duel` lasted about 110 s in 12 games (driver 2,3,5; runner 2,3,5; jumper 3; sitter 3; trespasser 3,4; vandal 3,5). `runner` and `driver` have the same minutes in all five seeds. No rule was reported broken.
+
 ## Look at (mission, seed, time)
 - 14 alone, seed 1, 5:42 act store and 6:42 act gun; seed 2, 7:50 gun and 16:02 last; seed 3, 8:03 gun; four, seed 3, 10:05 gun: player stood two minutes, put at the goal.
 - 07 alone seed 3, 6:24 dam: put at goal. 07 four: seed 2, 12:17 drift; seed 3, 9:07 lake and 10:07 horse: put at goal; seed 3, 7:38 lake: 74 s quiet.
 - 13 alone seed 2, 11:27 out; four seed 1, 14:15 counted: put at goal.
 - 15 seed 1, officers: quiet 35 s at 8:00 (alone), 20 s at 7:20 (four).
 - 16 alone seed 3, 1:44 wall: 12 s quiet.
+
+## Left out, and why
+- `king` length in 16: not judged, as ordered.
+- `pair` in part 5: it is two players, the order says alone.
+- Where strangers 1 and 2 stood when lost: the tool does not print it.
+- Nothing else. No game was repeated to get a better number. The replays for part 5 (answers/joined-a/acts15.ts) play the same 51 games a second time only to read the acts; their minutes equal the first run.
+
+So few games (three per row) prove little: a downs number can truly be half to twice as much.
