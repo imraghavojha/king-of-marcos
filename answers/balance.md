@@ -111,5 +111,5 @@ Before, against the goals: inside are 01 with four (2.0) and 04 alone (1.1). Bel
 ## Left out
 
 - No game left out or repeated. No crash.
-- Time: all eight counts took 32 minutes; mission 01 took longest (about 15 minutes), 03 and 04 about 5 minutes each.
+- Time: all eight counts took 32 minutes; mission 01 took longest (about 15 minutes), then 02 (about 9), 03 (about 5) and 04 (about 4). One quiet is over 60 s: mission 02 alone, 68 s in motel, seed 8.
 - When the restarts happened is not in the counter's files.
