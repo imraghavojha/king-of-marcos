@@ -1,0 +1,129 @@
+Machine at 53d694f0c of 2026-12-25 06:30, packs cloud-inputs-1225-0624; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: with tyres: in a bend it shows the flank of the car, 10 to 40 degrees, and never jerks
+not ok 1 - with tyres: in a bend it shows the flank of the car, 10 to 40 degrees, and never jerks
+  ---
+  duration_ms: 37.279483
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-122736-21015/tree/src/client/vehicles/view.test.ts:21:1'
+  failureType: 'testCodeFailure'
+  error: '0.13651044593025574'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-122736-21015/tree/src/client/vehicles/view.test.ts:21:177)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: with tyres: a second and a half after the bend it is behind the car again
+ok 2 - with tyres: a second and a half after the bend it is behind the car again
+  ---
+  duration_ms: 10.049998
+  type: 'test'
+  ...
+# Subtest: with tyres: neither the brakes nor the handbrake in a bend count as a blow
+ok 3 - with tyres: neither the brakes nor the handbrake in a bend count as a blow
+  ---
+  duration_ms: 38.288797
+  type: 'test'
+  ...
+# Subtest: with tyres: in a slide it looks where the car goes, not where it points
+ok 4 - with tyres: in a slide it looks where the car goes, not where it points
+  ---
+  duration_ms: 4.589745
+  type: 'test'
+  ...
+# Subtest: with tyres: a hand on the mouse is right
+ok 5 - with tyres: a hand on the mouse is right
+  ---
+  duration_ms: 5.250637
+  type: 'test'
+  ...
+# Subtest: with tyres: speed makes it wider and lower, standing still does nothing
+ok 6 - with tyres: speed makes it wider and lower, standing still does nothing
+  ---
+  duration_ms: 34.217538
+  type: 'test'
+  ...
+# Subtest: today: in a bend it shows the flank of the car, 10 to 40 degrees, and never jerks
+ok 7 - today: in a bend it shows the flank of the car, 10 to 40 degrees, and never jerks
+  ---
+  duration_ms: 7.714425
+  type: 'test'
+  ...
+# Subtest: today: a second and a half after the bend it is behind the car again
+ok 8 - today: a second and a half after the bend it is behind the car again
+  ---
+  duration_ms: 0.772315
+  type: 'test'
+  ...
+# Subtest: today: neither the brakes nor the handbrake in a bend count as a blow
+ok 9 - today: neither the brakes nor the handbrake in a bend count as a blow
+  ---
+  duration_ms: 14.731423
+  type: 'test'
+  ...
+# Subtest: today: in a slide it looks where the car goes, not where it points
+ok 10 - today: in a slide it looks where the car goes, not where it points
+  ---
+  duration_ms: 0.902304
+  type: 'test'
+  ...
+# Subtest: today: a hand on the mouse is right
+ok 11 - today: a hand on the mouse is right
+  ---
+  duration_ms: 0.752614
+  type: 'test'
+  ...
+# Subtest: today: speed makes it wider and lower, standing still does nothing
+ok 12 - today: speed makes it wider and lower, standing still does nothing
+  ---
+  duration_ms: 6.551213
+  type: 'test'
+  ...
+# Subtest: a wall is a blow, and a parked car half of one
+not ok 13 - a wall is a blow, and a parked car half of one
+  ---
+  duration_ms: 17.241022
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-122736-21015/tree/src/client/vehicles/view.test.ts:36:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(blow(17, 11) > 0.3)
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-122736-21015/tree/src/client/vehicles/view.test.ts:38:43)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: getting into another car is no blow
+ok 14 - getting into another car is no blow
+  ---
+  duration_ms: 0.184494
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 12
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 466.146915
