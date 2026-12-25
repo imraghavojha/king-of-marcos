@@ -127,7 +127,7 @@ const SCRAPES = 0.27;
 const met = { x: 0, z: 0, deep: 0, at: 0 };
 /** How deep a car standing at x, z is in the other one, and which way out: three circles along it against the box of the other. */
 function meets(v: DrivingState, x: number, z: number, dx: number, dz: number, o: VehicleState) {
-  const h = handling[v.kind], O = handling[o.kind], reach = Math.max(0, h.length - h.width), [X, Y, Z, w4] = o.rotation, s = 2 * (Y * w4 + X * Z), c = 1 - 2 * (Y * Y + X * X);
+  const h = handling[v.kind], O = handling[o.kind], reach = Math.max(0, h.length - h.width), s = 2 * o.rotation[1] * o.rotation[3], c = 1 - 2 * o.rotation[1] ** 2;
   met.deep = 0;
   for (let k = -1; k < 2; k++) {
     const u = x + dx * reach * k - o.position[0], w = z + dz * reach * k - o.position[2], side = u * c - w * s, end = u * s + w * c;
@@ -151,32 +151,23 @@ const DENTS = 4, COSTS = 0.85;
 function shares(v: DrivingState, x: number, z: number, dx: number, dz: number, boats: readonly VehicleState[], shove?: Shove) {
   let hit = false;
   for (const o of boats) {
-    if (o.id === v.id || o.kind === 'glassBoat' || o.kind === 'horse' || (!v.occupants.length && !o.occupants.length)) continue;
+    if (o.id === v.id || o.held !== undefined || o.kind === 'glassBoat' || o.kind === 'horse' || (!v.occupants.length && !o.occupants.length)) continue;
     const u = x - o.position[0], w = z - o.position[2], near = handling[v.kind].length + handling[o.kind].length + 1.4;
     if (u * u + w * w > near * near || Math.abs(o.position[1] - v.position[1]) > 1.5 || !meets(v, x, z, dx, dz, o)) continue;
     const closing = -((dx * v.speed - dz * (v.slip ?? 0) - o.velocity[0]) * met.x + (dz * v.speed + dx * (v.slip ?? 0) - o.velocity[2]) * met.z);
     if (closing <= 0) continue;
-    // One that the mission holds in its place, such as a wreck across the road, gives no way at all.
     // A tenth of it comes back, the rest is bent metal. Whoever is deeper in it than this step can have brought him gets no further.
-    const m = heft(v), M = heft(o), his = o.held === undefined ? (1.1 * closing * m) / (m + M) : 0, own = met.deep > 0.25 + closing / 30 ? closing : o.held === undefined ? (1.1 * closing * M) / (m + M) : 1.1 * closing;
+    const m = heft(v), M = heft(o), own = met.deep > 0.25 + closing / 30 ? closing : (1.1 * closing * M) / (m + M), his = (1.1 * closing * m) / (m + M);
     v.speed += (met.x * dx + met.z * dz) * own;
     v.slip = (v.slip ?? 0) + (met.z * dx - met.x * dz) * own;
     v.health = Math.max(0, v.health - Math.max(0, own - DENTS) * COSTS);
-    hit = true;
-    if (o.held !== undefined) continue;
     // Met before or behind the middle of the other one, it turns.
     const lat = (x + dx * met.at - met.x * handling[v.kind].width - o.position[0]) * met.z - (z + dz * met.at - met.z * handling[v.kind].width - o.position[2]) * met.x;
     shove?.(o, -met.x * his, -met.z * his, (-lat * his) / (handling[o.kind].length ** 2 * 0.45), his);
+    hit = true;
   }
   return hit;
 }
-// ---- Braking and sliding. Everything that belongs to it is below this line and in the lines of integrateVehicle that name these.
-/** What the brake and the handbrake take off, metres per second and second. From 60 km/h: 10.6 m and 8.4 m. */
-const FOOT = 11, HAND = 16;
-/** Faster than this sideways, metres per second, tyres slide. No bend alone gets there, only the handbrake or a blow. Then they rub off so much in a
- *  step and no more, a bus less, and front wheels that slide as well turn the car on by only so much. Without that it would slide on for as long as
- *  somebody holds the wheel. Steering the other way works in full: so he catches it. */
-const LOOSE = 3, RUBS = 0.5, WIDE = 0.25;
 /** Changes `v`. Only the host really breaks walls. Whoever predicts can say in `impact` what he expects to give way. */
 export function integrateVehicle<T extends DrivingState>(
   v: T,
@@ -196,19 +187,16 @@ export function integrateVehicle<T extends DrivingState>(
     oldZ = p[2],
     oldYaw = v.yaw;
   const gas = f && !v.throttleLocked && v.health > 0 ? f.moveY : 0;
-  const road = !boat && v.kind !== 'horse' && v.kind !== 'dirtBike';
-  const foot = road && v.speed * gas < 0 ? Math.min(FOOT, h.accel * 2.4) : 0;
-  v.speed += foot ? (gas * foot) / 30 : (gas * h.accel * (v.speed * gas < 0 ? 2.4 : 1)) / 30;
+  v.speed += (gas * h.accel * (v.speed * gas < 0 ? 2.4 : 1)) / 30;
   const brake = !!(f && f.buttons & B.crouch);
   const drift = brake && !boat && v.kind !== 'horse' && Math.abs(v.speed) > 5 && Math.abs(f?.moveX ?? 0) > 0.15;
-  if (road && brake && !drift) v.speed -= Math.sign(v.speed) * Math.min(Math.abs(v.speed) * 0.15, (HAND - foot) / 30);
-  else v.speed *= drift ? 0.976 : brake ? 0.85 : gas ? 0.996 : boat ? 0.968 : 0.982;
+  v.speed *= drift ? 0.976 : brake ? 0.85 : gas ? 0.996 : boat ? 0.968 : 0.982;
+  const road = !boat && v.kind !== 'horse' && v.kind !== 'dirtBike';
   const reverse = road ? Math.min(4.25, h.max * 0.17) : h.max * 0.36;
   v.speed = Math.max(-reverse, Math.min(v.speed, h.max));
   v.steer += ((f?.moveX ?? 0) - v.steer) * 0.29;
-  const loose = road && !drift && Math.abs(v.slip ?? 0) > LOOSE;
   v.yaw -=
-    (v.steer * h.turn * (drift ? 1.62 : loose && v.steer * v.speed * v.slip! < 0 ? WIDE : 1) * Math.min(1, Math.abs(v.speed) / 3) * Math.sign(v.speed)) /
+    (v.steer * h.turn * (drift ? 1.62 : 1) * Math.min(1, Math.abs(v.speed) / 3) * Math.sign(v.speed)) /
     (30 + Math.abs(v.speed) * 0.86);
   // Rear steering corrections oversteer at the top of reverse gear.
   if (road && v.speed < -2) {
@@ -223,7 +211,6 @@ export function integrateVehicle<T extends DrivingState>(
   v.slip = (v.slip ?? 0) * Math.cos(turn) + v.speed * Math.sin(turn);
   // A car that nobody drives scrapes along in front of whoever pushes it.
   if (road && !f && !v.occupants.length && Math.abs(v.slip) > 0.85) v.slip -= Math.sign(v.slip) * SCRAPES;
-  else if (loose) v.slip -= Math.sign(v.slip) * RUBS * (v.kind === 'bus' ? 0.6 : 1);
   else v.slip *= drift ? 0.963 : boat ? 0.83 : 0.68;
   let vx = dx * v.speed - dz * v.slip,
     vz = dz * v.speed + dx * v.slip,

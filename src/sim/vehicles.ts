@@ -196,11 +196,7 @@ export function drive(g: Game) {
     W = g.world;
   punctures(g);
   for (const v of s.vehicles) {
-    if (v.held !== undefined) {
-      // Held by hand in the middle of its way and not carried by a piece: it stands, whatever it did before.
-      if (v.tag === undefined || W.course?.def.pieces?.[v.held]?.vehicle !== v.tag) v.velocity.fill(0);
-      continue;
-    }
+    if (v.held !== undefined) continue;
     if (W.course) {
       // Into the depths with it.
       if (W.course.def.pit !== undefined && v.position[1] < W.course.def.pit) v.health = 0;

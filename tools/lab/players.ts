@@ -540,7 +540,7 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
     if (flat(car.position, drive.at) > 3 || s.tick < drive.since) { drive.at = [...car.position]; drive.since = s.tick; }
     const stuck = s.tick - drive.since;
     const runs = !!target && flees(i, s.tick, target);
-    if (!target || (flat(car.position, target) < Math.max(5, (speed * speed) / 26) && !runs) || stuck > 500) { f.buttons |= speed > 1 ? B.crouch : bodies[i].tap(s, i, 30); if (stuck > 500) dead[i] = { car: car.id, until: s.tick + 600 }; if (stuck > 560) drive.since = s.tick; return f; }
+    if (!target || (flat(car.position, target) < 5 && !runs) || stuck > 500) { f.buttons |= speed > 1 ? B.crouch : bodies[i].tap(s, i, 30); if (stuck > 500) dead[i] = { car: car.id, until: s.tick + 600 }; if (stuck > 560) drive.since = s.tick; return f; }
     const off = wrap(bearing(car.position, target) - yaw), back = stuck > 60 && stuck % 120 > 60;
     f.yaw = yaw; f.moveX = Math.max(-1, Math.min(1, -off * 2)) * (back ? -1 : 1);
     f.moveY = back ? -1 : speed > (Math.abs(off) > 0.5 ? 5 : 16) ? 0 : 1;

@@ -17,28 +17,6 @@ before(() => { cars.on = false; });
 after(() => { cars.on = was; });
 const KINDS: readonly VehicleId[] = ['pickup', 'sedan', 'suburban', 'bus'];
 const fresh = (kind: VehicleId, kmh: number): VehicleState => ({ id: 0, kind, position: [0, 0, 0], rotation: [0, 0, 0, 1], velocity: [0, 0, -kmh / 3.6], driveSpeed: kmh / 3.6, steer: 0, wheelSpin: 0, health: 1000, occupants: [0] });
-/** A tug at the handbrake for 0.7 s in a bend at 60 km/h, then hands off and a foot on the gas. */
-const tug = (i: number) => (i < 12 ? keys({ moveX: 1, moveY: 0.3 }) : i < 33 ? keys({ moveX: 1, buttons: B.crouch }) : keys({ moveY: 0.5 }));
-
-test('after a tug at the handbrake a car slides on for a moment and comes back into line by itself', () => {
-  for (const kind of KINDS) {
-    let v = stepVehicle(fresh(kind, 60), keys()), out = 0, back = 0;
-    for (let i = 0; i < 200; i++) { v = stepVehicle(v, tug(i)); const a = Math.abs(Math.atan2(v.slip!, Math.abs(v.speed))) * 57.3; out = Math.max(out, a); if (a > 4) back = i; }
-    const s = (back - 33) / 30;
-    assert.ok(out > 30 && out < 65, `${kind}: ${out.toFixed(0)} degrees`); assert.ok(s > 0.3 && s < 1.5, `${kind}: ${s.toFixed(1)} s until it is back`);
-  }
-});
-test('no bend alone makes a car let go, at no speed', () => {
-  for (const kind of KINDS) { let v = stepVehicle(fresh(kind, 0), keys()), most = 0; for (let i = 0; i < 600; i++) { v = stepVehicle(v, keys({ moveY: 1, moveX: i < 300 ? 0 : i % 80 < 40 ? 1 : -1 })); most = Math.max(most, Math.abs(v.slip!)); } assert.ok(most < 4, `${kind}: ${most.toFixed(1)} m/s aside`); }
-});
-test('a slide begun again from any of its steps goes on to the last digit', () => {
-  for (const kind of KINDS) {
-    const all: VehicleState[] = [stepVehicle(fresh(kind, 60), keys())];
-    for (let i = 0; i < 90; i++) all.push(stepVehicle(all[i], tug(i)));
-    for (let from = 10; from < 80; from += 7) { const plain = (v: object) => JSON.parse(JSON.stringify(v)) as VehicleState; let v = plain({ ...all[from], yaw: undefined, speed: undefined }); for (let i = from; i < 90; i++) v = stepVehicle(v, tug(i)); assert.deepEqual(v.slip, (all[90]).slip); assert.deepEqual(v.position, all[90].position, `${kind} from ${from}`); }
-  }
-});
-
 const lot = (kind: VehicleId, cars: object[], walls = false) => {
   const g = new Game(config(3, 1), { mission: arena({ setup: [{ vehicle: kind, at: [0, 0, 0] }, ...cars] } as never), buildings: walls ? [building(wall([0, 1.5, -26], [9, 1.5, 0.3], { health: 1e6 }))] : [] });
   let seq = 0; const go = (n: number, f: object, each: () => void = () => {}) => { for (let i = 0; i < n; i++) { g.input(0, keys({ seq: ++seq, ...f })); g.tick(); each(); } };
@@ -78,21 +56,6 @@ test('the driver\'s own machine sees the same blow as the host, to the last digi
     assert.deepEqual([mine.position[0], mine.position[2], mine.speed, mine.slip], [v.position[0], v.position[2], v.speed, v.slip]); same++;
   }
   assert.ok(same === 40 && blows >= 1 && o.position[2] < -22);
-});
-test('a car that the mission holds across the road gives no way, also one on its side, and whoever hits it gets away', () => {
-  for (const side of [0, 1]) {
-    const { go, v, o } = lot('pickup', [saloon([0, 0, -22])]); o.held = 0; if (side) { const k = Math.sin(o.yaw / 2) * Math.SQRT1_2, w = Math.cos(o.yaw / 2) * Math.SQRT1_2; o.rotation = [k, k, w, w]; }
-    v.speed = v.driveSpeed = 16; go(60, { moveY: 1 }); assert.ok(v.position[2] > -20, `at ${v.position[2].toFixed(1)}`); assert.deepEqual(o.position, [0, 0, -22]); assert.ok(v.health > 480);
-    const at = v.position[2]; go(60, { moveY: -1 }); assert.ok(v.position[2] > at + 3);
-  }
-});
-test('a car with nobody in it stands on a slope, and one that is pushed there comes to a stand again', () => {
-  const W = { groundHeight: (_x: number, z: number) => z * 0.18 };
-  for (const kind of KINDS) for (const [speed, slip] of [[0, 0], [6, 0], [-3, 4], [0, 7]]) {
-    let v: VehicleState = { ...fresh(kind, 0), occupants: [], driveSpeed: speed, slip }; for (let i = 0; i < 240; i++) v = stepVehicle(v, null, W);
-    const at = [...v.position]; assert.ok(Math.hypot(at[0], at[2]) < 13, `${kind} rolls ${Math.hypot(at[0], at[2]).toFixed(1)} m`); if (!speed && !slip) assert.deepEqual([at[0], at[2]], [0, 0]);
-    for (let i = 0; i < 60; i++) v = stepVehicle(v, null, W); assert.ok(Math.hypot(v.position[0] - at[0], v.position[2] - at[2]) < 0.1, kind);
-  }
 });
 
 test('the wheels take a kerb and the body follows on its springs, it never jumps', { skip: !built }, () => {
@@ -143,11 +106,4 @@ test('a car that is hit bends on the side the blow came from, and nobody bends f
   hit.velocity.set(-6, 0, 0); hits.velocity.set(-7, 0, 0); impacts.update(1 / 60, () => 0);
   assert.equal(dents(hit).length, 1); assert.ok(dents(hit)[0][0] > 0.6, `on its right side: ${dents(hit)[0]}`); assert.equal(dents(hits).length, 1); assert.ok(dents(hits)[0][1] < -1.5, `on its nose: ${dents(hits)[0]}`);
   hits.position.set(60, 0, 0); hit.velocity.set(-2, 0, 0); hits.velocity.set(-4, 0, 0); impacts.update(1 / 60, () => 0); assert.equal(dents(hit).length + dents(hits).length, 2);
-});
-test('from 60 km/h a car needs about two of its lengths to stop, with either brake or both, and it stands and stays', () => {
-  for (const kind of KINDS) for (const f of [{ moveY: -1 }, { buttons: B.crouch }, { moveY: -1, buttons: B.crouch }]) {
-    let v = stepVehicle(fresh(kind, 60), keys()), i = 0; const from = v.position[2]; for (; i < 90 && v.speed > 0.3; i++) v = stepVehicle(v, keys(f));
-    const way = from - v.position[2]; assert.ok(way > 8 && way < 13, `${kind} ${JSON.stringify(f)}: ${way.toFixed(1)} m`);
-    if (!('moveY' in f)) { for (let n = 0; n < 60; n++) v = stepVehicle(v, keys(f)); assert.ok(Math.abs(v.speed) < 0.01); }
-  }
 });
