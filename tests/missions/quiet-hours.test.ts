@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import mission from '../../content/missions/01-quiet-hours/index.ts';
+import { shy } from '../../content/missions/01-quiet-hours/dropped.ts';
 import { ahead, progress, road } from '../../content/missions/01-quiet-hours/places.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
@@ -33,6 +34,18 @@ test('once out of the gate, the way never points backwards', () => {
   assert.equal(last, road.length - 1);
 });
 
+test('the loose horse shies from whoever is near, even when no way leads from them to it', () => {
+  const horse = { position: [3575.4, -31.9, -346], health: 100, occupants: [] } as { position: number[]; health: number; occupants: number[]; route?: number[][] };
+  const player = (x: number, health = 100) => ({ health, vehicle: null, stance: 'stand', position: [x, -31.9, -346] });
+  const c = { vehicle: () => horse, counters: {}, tick: 1000, g: { s: { counters: {} } }, players: [player(3574, 0), player(3581), player(3578)], nearest: () => undefined, act: () => {} };
+  shy(c as unknown as Parameters<typeof shy>[0]);
+  assert.ok(horse.route, 'it goes');
+  delete horse.route;
+  c.players = [player(3574, 0)];
+  c.counters = {};
+  shy(c as unknown as Parameters<typeof shy>[0]);
+  assert.equal(horse.route, undefined, 'nobody alive is near');
+});
 test('text stays rare: four words at most for a goal, and never the same goal twice', () => {
   const goals = M.acts!.flatMap((a) => (a.goal ? [a.goal] : []));
   assert.ok(goals.every((g) => g.split(' ').length <= 4));
