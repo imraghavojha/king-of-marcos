@@ -44,8 +44,11 @@ export function castSize(g: Game, friends = 0) {
  * would take it from him and give it back. */
 export const PLACE = 10;
 const KEEPS = 12;
-/** Does he hold one of the places at his player? Near him, or while he strikes, from wherever that is. Whoever is still on his way
- * holds none: most of those are shot before they arrive, and meanwhile nobody who already stands there would be called. */
+/** With one or two players a place is taken from the moment he sets off: alone, more of them at once is too much. By the number of
+ * players in the game and not of those on their feet, or a fight would change because somebody goes down. */
+export const byDistance = (g: Game) => g.s.players.length > 2;
+/** Does he hold one of the places at his player? Near him, or while he strikes, from wherever that is. From three players on,
+ * whoever is still on his way holds none: most of those are shot before they arrive, and meanwhile nobody who already stands there would be called. */
 export function holds(g: Game, i: number) {
   const a = g.s.army;
   return a.place[i] > 0 || a.wind[i] > 0 || a.press[i] > 0;
@@ -86,6 +89,7 @@ export function frontTick(g: Game) {
   // All who are out there, and those of them who hold a place.
   const size = [0, 0, 0, 0],
     held = [0, 0, 0, 0],
+    distant = byDistance(g),
     outX = [0, 0, 0, 0],
     outZ = [0, 0, 0, 0];
   for (let n = 0; n < c.count; n++) {
@@ -94,7 +98,7 @@ export function frontTick(g: Game) {
       k = c.near[i];
     if (!a.hp[i] || a.passive[i]) continue;
     if (a.cast[i]) a.cast[i] = a.panic[i] || d > FAR + 8 || (b.unit[i] === U.cavalry && s.casts[s.players[k].id]?.indoors) ? 0 : s.players[k].id + 1;
-    a.place[i] = a.cast[i] && d <= (a.place[i] ? KEEPS : PLACE) ? 1 : 0;
+    a.place[i] = a.cast[i] && (!distant || d <= (a.place[i] ? KEEPS : PLACE)) ? 1 : 0;
     if (d > DEEP) break;
     const p = s.players[k],
       x = (b.x[i] - p.position[0]) / Math.max(0.1, d),
@@ -152,7 +156,7 @@ export function frontTick(g: Game) {
       if (i < 0) break;
       a.cast[i] = p.id + 1;
       const d = Math.max(0.1, c.distance[i]);
-      if (d <= PLACE) {
+      if (!distant || d <= PLACE) {
         a.place[i] = 1;
         more--;
         for (let j = k + 1; j < s.players.length; j++) held[j]++;
