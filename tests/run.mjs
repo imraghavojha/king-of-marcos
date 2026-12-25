@@ -81,14 +81,20 @@ const began = performance.now(), results = new Map(), todo = [], again = [];
 // A long file is shared: each part is a process of its own that runs every n-th of its tests, see order.mjs. Whoever shares a process already, or wants to be alone, stays whole.
 const parts = (f) => (f.includes(' ') || ALONE.includes(f) ? 1 : Math.min(40, Math.max(1, Math.round((before.get(f) ?? 0) / PART))));
 const share = (f) => { const n = parts(f); for (let k = 0; k < n; k++) todo.push({ f, part: `${k}/${n}`, seconds: (before.get(f) ?? 5) / n }); };
-for (const f of files) { const set = files.filter((g) => TOGETHER.some((t) => t.includes(f) && t.includes(g))); if (!set.length) share(f); else if (set[0] === f) share(set.join(' ')); }
+// The quick run lets the short files of the simulation share processes, nine at a time: each of them loads all of it otherwise, and that is two fifths of their time.
+const NINE = quick ? files.filter((f) => f.startsWith('tests/sim/')) : [], nines = Array.from({ length: Math.ceil(NINE.length / 9) }, (_, k) => NINE.filter((_, i) => i % Math.ceil(NINE.length / 9) === k).join(' '));
+for (const f of nines) todo.push({ f, part: '0/1', seconds: 5 * f.split(' ').length });
+for (const f of files.filter((g) => !NINE.includes(g))) { const set = files.filter((g) => TOGETHER.some((t) => t.includes(f) && t.includes(g))); if (!set.length) share(f); else if (set[0] === f) share(set.join(' ')); }
 todo.sort((a, b) => b.seconds - a.seconds);
 let types = null;
+// Without --test a file runs in the process started here instead of one more below it: the same tests, a seventh less time for a short file.
 const one = async () => {
   for (let job; (job = todo.shift()); ) {
     const { f, part } = job, whole = part === '0/1', env = { ...(!whole && { TEST_PART: part }), ...(reverse && { TEST_REVERSE: '1' }) };
-    const r = read(f, await run(process.execPath, ['--test', ...(reverse || !whole ? ['--import', './tests/order.mjs'] : []), '--test-reporter=tap', '--experimental-strip-types', '--no-warnings', ...(f.includes(' ') ? ['--experimental-test-isolation=none'] : []), ...f.split(' ')], env, before.has(f.split(' ')[0]) ? LIMIT : FIRST));
+    const r = read(f, await run(process.execPath, [...(quick && !f.includes(' ') && whole ? [] : ['--test']), ...(reverse || !whole ? ['--import', './tests/order.mjs'] : []), '--test-reporter=tap', '--experimental-strip-types', '--no-warnings', ...(f.includes(' ') ? ['--experimental-test-isolation=none'] : []), ...f.split(' ')], env, before.has(f.split(' ')[0]) ? LIMIT : FIRST));
     if (r.failed.length && ALONE.includes(f) && !again.includes(job)) { again.push(job); continue; }
+    // Sharing may be what broke it, and does not say which file it was. Each of them runs again by itself, and only that counts.
+    if (r.failed.length && nines.includes(f) && f.includes(' ')) { for (const g of f.split(' ')) todo.push({ f: g, part: '0/1', seconds: 5 }); continue; }
     const all = results.get(f);
     if (all) { all.seconds += r.seconds; all.pass += r.pass; all.failed.push(...r.failed); all.skipped.push(...r.skipped); } else results.set(f, r);
     for (const [name, why] of r.failed) console.log(`FAILS  ${f}\n       ${name}\n       ${why}`);
@@ -108,7 +114,7 @@ const seconds = (performance.now() - began) / 1000, sum = (key) => list.reduce((
 const reasons = new Map();
 for (const r of list) for (const [name, why] of r.skipped) { const k = `${r.file}: ${why}`; reasons.set(k, [...(reasons.get(k) ?? []), name]); }
 for (const [k, names] of reasons) console.log(`skips  ${k} (${names.length})`);
-console.log(`\nslowest: ${list.slice(0, 6).map((r) => `${r.file} ${r.seconds.toFixed(1)} s`).join(', ')}`);
+console.log(`\nslowest: ${list.filter((r) => !nines.includes(r.file)).slice(0, 6).map((r) => `${r.file} ${r.seconds.toFixed(1)} s`).join(', ')}`);
 if (types) console.log(`types: ${types.code ? 'FAIL' : 'clean'}, ${types.seconds.toFixed(1)} s`);
 if (quick) console.log(`left out: ${all.length - files.length} slow files, see tests/quick.txt`);
 console.log(`${files.length} files: ${sum('pass')} pass, ${sum('failed')} fail, ${sum('skipped')} skip, in ${seconds.toFixed(0)} s with ${jobs} at once`);

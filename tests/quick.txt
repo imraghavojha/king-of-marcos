@@ -1,7 +1,9 @@
-# What `node tests/run.mjs --quick` leaves out. Everything else runs, with the type check next to it, in under a minute on four
-# cores. A new test is in from its first day. Put it here only when it needs more than about eight seconds.
+# What `node tests/run.mjs --quick` leaves out. Everything else runs, with the type check next to it, in about a minute on
+# four cores. A new test is in from its first day. Put it here only when it needs more than about three seconds. A few longer
+# ones stay in for what they catch: tests/missions/all starts every mission on its real ground.
 
-# Whole missions on their real ground, act by act. every-7 stays in, for the machinery all of them share.
+# Whole missions on their real ground, act by act.
+tests/missions/every-7.test.ts
 tests/missions/every-1.test.ts
 tests/missions/every-2.test.ts
 tests/missions/every-3.test.ts
@@ -41,3 +43,123 @@ tools/city/buildings/fronts.test.ts
 tools/city/buildings/roofs.test.ts
 # Walks through every room of a large building
 tools/city/heroes/quad-evans/places.test.ts
+# One mission each, its own ground, people and scenes. Run the one you work on by its name: node tests/run.mjs life-13 turn-13
+tests/missions/home-13.test.ts
+tests/missions/office.test.ts
+tests/missions/rooms-12.test.ts
+tests/missions/stair-14.test.ts
+tests/missions/water-tide-picture.test.ts
+tests/missions/blanco-15.test.ts
+tests/missions/breach.test.ts
+tests/missions/caught.test.ts
+tests/missions/command.test.ts
+tests/missions/fire-12.test.ts
+tests/missions/ground-15.test.ts
+tests/missions/gym.test.ts
+tests/missions/home-court.test.ts
+tests/missions/idle-04.test.ts
+tests/missions/last-mile.test.ts
+tests/missions/life-01.test.ts
+tests/missions/life-04.test.ts
+tests/missions/life-11.test.ts
+tests/missions/life-12.test.ts
+tests/missions/life-13.test.ts
+tests/missions/life-14.test.ts
+tests/missions/life-15.test.ts
+tests/missions/life-16.test.ts
+tests/missions/office-bench.test.ts
+tests/missions/quiet-floor.test.ts
+tests/missions/road-04.test.ts
+tests/missions/screen-14.test.ts
+tests/missions/stairs-15.test.ts
+tests/missions/strip.test.ts
+tests/missions/toll-road.test.ts
+tests/missions/top-down-crate.test.ts
+tests/missions/top-down-gait.test.ts
+tests/missions/top-down-life.test.ts
+tests/missions/top-down-way.test.ts
+tests/missions/trap.test.ts
+tests/missions/tug.test.ts
+tests/missions/turn-13.test.ts
+tests/missions/voice-14.test.ts
+tests/missions/wagons-11.test.ts
+tests/missions/water-lake.test.ts
+tests/missions/water-life.test.ts
+tests/missions/water-shallows.test.ts
+tests/missions/water-tide.test.ts
+tests/missions/way-14.test.ts
+tests/missions/well-15.test.ts
+tests/missions/west.test.ts
+# Soldiers and bosses in long fights
+tests/sim/boss-basis.test.ts
+tests/sim/control.test.ts
+tests/sim/courage.test.ts
+tests/sim/ranks.test.ts
+tests/sim/stairs.test.ts
+tests/sim/answers-bots.test.ts
+tests/sim/answers.test.ts
+tests/sim/boss-gait.test.ts
+tests/sim/boss-places.test.ts
+tests/sim/boss-yards.test.ts
+tests/sim/course.test.ts
+tests/sim/crew.test.ts
+tests/sim/director.test.ts
+tests/sim/groups-all.test.ts
+tests/sim/groups-director.test.ts
+tests/sim/groups-residents.test.ts
+tests/sim/habits.test.ts
+tests/sim/manner.test.ts
+tests/sim/pressure.test.ts
+# Everything else that is slow: bodies, the network with several players, the lab, models that are built first
+tests/characters/players-hands.test.ts
+tests/lab/blocked.test.ts
+tests/lab/person.test.ts
+tests/lab/picture.test.ts
+tests/lab/quiet.test.ts
+tests/net/cars.test.ts
+tools/city/heroes/quad-math/places.test.ts
+tools/city/heroes/quad-nueces/places.test.ts
+tools/city/heroes/quad-trauth-huffman/places.test.ts
+tools/guard/guard.test.mjs
+src/client/core/awnings.test.ts
+tests/characters/physical.test.ts
+tests/characters/players-mien.test.ts
+tests/characters/players-stunts.test.ts
+tests/characters/players-whole.test.ts
+tests/characters/still.test.ts
+tests/characters/thrown.test.ts
+tests/client/wear.test.ts
+tests/lab/car.test.ts
+tests/lab/players.test.ts
+tests/lab/stranger.test.ts
+tests/net/life.test.ts
+tests/net/moments.test.ts
+tests/net/together.test.ts
+tests/stage/people-in-mission.test.ts
+tests/stage/stage.test.ts
+tests/stage/things.test.ts
+tests/stage/venues.test.ts
+tools/audio/listen/core.test.mjs
+tools/bench/line.test.mjs
+tools/city/buildings/facade.test.ts
+tools/city/buildings/strip.test.ts
+tools/city/buildings/works.test.ts
+tools/city/heroes/quad-academic/places.test.ts
+tools/city/heroes/quad-derrick/places.test.ts
+# The lab's own tools and single buildings: short, but they only matter to whoever works on these
+tests/characters/players-ground.test.ts
+tests/characters/players-hang.test.ts
+tests/lab/build.test.ts
+tests/lab/bystanders.test.ts
+tests/lab/rules.test.ts
+tests/lab/session.test.ts
+tests/lab/shape.test.ts
+tests/lab/stage.test.ts
+tests/lab/witness.test.ts
+tests/net/explore.test.ts
+tests/sim/nerve.test.ts
+tools/city/heroes/quad-brazos/places.test.ts
+tools/city/heroes/quad-comal/places.test.ts
+tools/city/heroes/quad-lampasas/places.test.ts
+tools/city/heroes/quad-taylor-murphy/places.test.ts
+tools/city/heroes/strip-kit/access.test.mjs
