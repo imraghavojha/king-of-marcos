@@ -16,6 +16,8 @@ export const LEAD = 3.2;
 /** Seconds after the start. From the roof giving way to the sign coming through are three and a half: whoever looked elsewhere needs up to
  * 2.3 of them to turn round (docs/SETPIECES.md, "How long a step has to be"). */
 export const T = { roof: 3.7, through: 7.2, hangs: 7.9, tears: 11.4, down: 12.1 };
+/** From the roof until here nobody says a word. Then there are 1.3 s left to hear that it is not done. */
+export const YET = T.tears - 1.4;
 const keys: Key[] = [
   { t: 0.5, turn: [0, -0.04, 0.01], ease: 'fall' }, { t: 2.6, turn: [0, -0.13, -0.01], ease: 'linear' },
   // Down on the roof, flat.
