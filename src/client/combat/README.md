@@ -130,13 +130,13 @@ Everything a fight throws into the air goes through `fx.haze.puff(position, velo
 
 Three layers, one front. `src/sim/gust.ts` decides where it is and whom it reaches; pictures only follow.
 
-1. **The volume** (`pall.ts`, class `Pall`): a dome of dust on the ground, worked out in the shader for every pixel, that rolls over cars, rubble, the player and the lens. 32 rays to the houses around it (`ways()`) say how far it can run on each side. It covers rubble and men beyond 3 to 5 m until about 3.5 s, then sinks: first the broken edge of the building stands free, then the heap. `fx.haze.roll(from, {far, speed, high, thick, tint}, age)` starts one; two at the same place within 1.6 s are one. Curves: `pall` in `wear.ts`.
+1. **The volume** (`pall.ts`, class `Pall`): a dome of dust on the ground, worked out in the shader for every pixel, that rolls over cars, rubble, the player and the lens. 32 rays to the houses around it (`ways()`) say how far it can run on each side. Inside it stands in billows of two to five metres (the sky's own noise volume, `render.shapes`) that roll towards whoever looks, over him and past him: bright where there is less dust a step nearer to the sun, dark in the hollows and towards the ground. Everything is hidden from about 0.7 to 2.6 s, then it tears open: first the broken edge above, then the heap. After 6 s there is a haze. `fx.haze.roll(from, {far, speed, high, thick, tint}, age)` starts one; two at the same place within 1.6 s are one. Curves: `pall` in `wear.ts`; `mean()` there is the same dust without its lumps, for the clouds behind it and for `bake/dust.ts`.
 2. **Its torn edge**: 16 + 6 + 8 clouds of `fx.haze.collapse()`; `alone` gives the older 16 + 20 + 8 without a volume.
-3. **Low** has no volume: there are the clouds and Set pieces' veil over the picture.
+3. **Low** has no volume: there are fewer clouds, gone after 6 s, and `veil.ts` over the picture from the moment the front reaches the lens: two drifting sheets of painted billows that open from above on the same clock. Painted while loading, nothing in a fight.
 
-Who has a front of his own (`stage/heave-gust.ts`) hands it to `roll()` too. No second kind of dust for falling things. While somebody stands in the thick part nobody strikes him (`choked()` in `sim/gust.ts`): men turn, look and shield their faces.
+Who has a front of his own (`stage/heave-gust.ts`) hands it to `roll()` too. No second kind of dust for falling things. While somebody stands in the thick part nobody strikes him (`choked()` in `sim/gust.ts`): men turn, look and shield their faces (`THICK`, 2 s from when its edge has passed). Whoever stands in it coughs, and now and then one calls out: the moments `cough` and `lost`, played by `audio/touch.ts`.
 
-Cost: at most two full-screen passes with 9 steps on High, 6 below, for up to 10.5 s, and the depth of the scene drawn at full size for as long (`render.sharp`). Warmed behind the title: nothing is compiled or uploaded in play. Not measured in milliseconds on a graphics chip.
+Cost: at most two full-screen passes with 9 steps on High, 6 below, for up to 10.5 s, and the depth of the scene drawn at full size for as long (`render.sharp`). Warmed behind the title: nothing is compiled or uploaded in play. `node src/client/combat/bake/cost.mjs` measures it.
 
 `node --experimental-strip-types src/client/combat/bake/dust.ts 14` prints how much of the view is blocked, without a picture.
 

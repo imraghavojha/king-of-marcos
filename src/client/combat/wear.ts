@@ -10,13 +10,21 @@ export const stageOf=(lost:number)=>STAGES.reduce((n,s)=>n+(lost>=s?1:0),0);
 
 const ease=(t:number)=>{const k=Math.max(0,Math.min(1,t));return k*k*(3-2*k);};
 /**
- * The air over a fallen house, by the seconds since it struck (pall.ts). It stands up from the ground in a second and a half, hides
- * everything for about three, and then sinks: first the broken edge of the roof comes out of it, then the heap, last the street.
+ * The air over a fallen house, by the seconds since it struck (pall.ts). Up in a second, everything hidden for not quite two, then it tears
+ * open: first round the broken edge above, then before the heap. After six seconds there is only a haze.
  */
 export const pall={
   lasts:10.5,
   /** Share of its full height. */
-  high:(s:number)=>(.32+.68*ease(s/1.5))*(1-.93*ease((s-4)/6.2)),
-  /** How thick it is, 0 to 1. */
-  thick:(s:number)=>Math.min(1,Math.max(0,s)*4)*(s<3.6?1:Math.max(0,1-(s-3.6)/6.9)**1.7),
+  high:(s:number)=>.32+.68*ease(s/1.3),
+  /** How thick a billow is, 0 to 1. */
+  thick:(s:number)=>Math.min(1,Math.max(0,s)*4)*(s<2.8?1:Math.max(0,1-(s-2.8)/7.7)**1.7),
+  /** How far it has torn open, 0 to 1. */
+  open:(s:number)=>ease((s-1.7)/4),
+  /** The dust between the billows, as long as nothing may be seen through them. */
+  fill:(s:number)=>ease((s-.3)/.4)*(1-ease((s-1.8)/1.1)),
 };
+/** Light lost per metre in the middle of a billow. */
+export const BILLOW=1.5;
+/** How thick it is on average in a place: `inside` 1 in the middle of the dome, 0 at its edge, `up` its height there as a share. */
+export const mean=(inside:number,up:number,s:number)=>inside<=-.3?0:Math.max(ease((Math.min(.42,inside*1.6)-pall.open(s)*(.55+.75*Math.min(1,up*1.6))+.35)/1.05),pall.fill(s)*Math.min(1,Math.max(0,inside*3))*.2,.035*Math.min(1,Math.max(0,inside*2)));

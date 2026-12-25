@@ -146,6 +146,13 @@ export class Touch {
       mixer.play('wall.crack', x, y, z, strength > 0.9 ? 3 : 0, OPEN); if (strength > 0.5) mixer.play('wall.skin', x, y, z, 0, 0, 1, 0.05); if (strength > 0.9) mixer.play('wall.leans', x, y, z, 2, OPEN, 1, 0.35);
       return;
     }
+    if (moment === 'cough') { mixer.play('cough', x, y, z, 7, OPEN, 0.86 + (strength % 7) * 0.05); return; }
+    if (moment === 'lost') {
+      // "What was that?", "I will go and see": what they say when they have heard something and see nobody.
+      const who = `${TRIBES[(strength >> 10) & 15]}.heard`, ids = Object.entries(this.scene.bank.manifest.voice ?? {}).filter(([, v]) => v.group === who);
+      if (ids.length) mixer.play(ids[Math.floor(Math.random() * ids.length)][0], x, y, z, 4, OPEN, 1);
+      return;
+    }
     if (!weapon) return;
     const at = ctx.local?.position, own = !!at && (at[0] - x) ** 2 + (at[2] - z) ** 2 < 2.6, f = own ? FLAT : 0, gun = weapon === 'revolver' || weapon === 'grenadeLauncher' ? 'doubleBarrel' : weapon;
     if (moment === 'dry') { if (!THROWN.has(weapon)) mixer.play(weapon === 'crossbow' ? 'mech.pistol.dry' : `mech.${gun}.dry`, x, y, z, 5, f | NOW); return; }

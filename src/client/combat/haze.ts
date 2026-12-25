@@ -4,7 +4,9 @@ import type { Vec3 } from '../../shared/types.ts';
 import type { ClientContext } from '../core/context.ts';
 import { lighting } from './lighting.ts';
 import { Pall, greyer, type Roll } from './pall.ts';
+import { arrives, reached } from '../../shared/gust.ts';
 import { TILE, type Particles } from './particles.ts';
+import { Veil } from './veil.ts';
 import { settling, worn } from './wear.ts';
 
 /** 0 at the hip, 1 aiming. */
@@ -21,6 +23,8 @@ export const openView=():T.Node<'float'>=>{
   return smoothstep(.9,5.5,far).mul(mix(centre,float(1),smoothstep(7,17,far)));
 };
 
+/** The front of a fallen house whose half is so wide. The simulation knows the same one (HOUSE in sim/gust.ts). */
+const HOUSE=(wide:number):Roll&{speed:number}=>({far:22,speed:12,high:12,wide});
 /** Share of the picture that dust may cover for longer than a moment. */
 const MOST=.3;
 class Wisp {
@@ -56,9 +60,10 @@ export class Haze {
     this.ctx=ctx;this.particles=particles;
     const api=lighting(ctx), most=ctx.tier==='low'?0:ctx.tier==='high'?260:150;
     this.slots=Array.from({length:most},()=>new Wisp());
-    // The simple renderer of the weak machines has no such shader. There the torn sprites do it.
+    if(!most)this.veil=new Veil(ctx);
+    // The simple renderer of the weak machines has no such shader. There the torn sprites and a veil do it.
     if(!most||!api)return;
-    this.palls.push(new Pall(ctx),new Pall(ctx));
+    if(api.render.shapes)this.palls.push(new Pall(ctx),new Pall(ctx));
     const geo=new T.PlaneGeometry(2,2);
     this.form=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
     this.look=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
@@ -116,38 +121,52 @@ export class Haze {
   }
   /**
    * A house has come down. Its dust rolls out over the ground on every side, over the rubble and whoever stands there, as far as the next
-   * wall, and hides everything for about three seconds. Then it sinks: the broken edge comes out first, the heap last. `reach`: half the
+   * wall, and hides everything for not quite two seconds. Then it tears open: the broken edge comes out first, the heap last. `reach`: half the
    * width of what fell. The clouds here are only the torn edge of it. Where the volume does not exist they have to do it alone.
    */
   collapse(at:Vec3,reach:number,tint:number,pale:number) {
     const now=performance.now();
     if(now-this.fell<900&&this.at.distanceTo(this.to.fromArray(at))<16)return;
     this.fell=now;this.at.fromArray(at);
-    const alone=!this.roll(at,{far:22,speed:12,high:12,wide:reach});
+    const alone=!this.roll(at,HOUSE(reach));
+    // Without the volume a veil hides everything while the front passes over the lens.
+    if(alone) { const eye=this.ctx.camera.position,d=Math.hypot(eye.x-at[0],eye.z-at[2]),far=d-reach;
+      if(far<HOUSE(reach).far&&eye.y<at[1]+9&&eye.y>at[1]-2&&!((this.ctx.world.raycast([eye.x,at[1]+2.4,eye.z],[(at[0]-eye.x)/d,0,(at[2]-eye.z)/d],Math.max(0,far-1))?.building??-1)>=0))this.due=arrives({...HOUSE(reach),t:0,at:[0,0,0]},Math.max(0,far)); }
     const r=this.particles.random,few=this.mesh?1:.5,world=this.ctx.world,rain=this.ctx.environment.weather==='rain'||this.ctx.environment.weather==='storm'?.3:1;
     const front=Math.round(16*few),body=Math.round((alone?20:6)*few);
     for(let i=0;i<front+body;i++) {
       const first=i<front,a=first?(i+r.next()*.8)*6.283/front:i*2.4+r.next()*.5,dx=Math.cos(a),dz=Math.sin(a),drag=first?.62:.5,edge=reach*(first?.5:.25+r.next()*.4);
       // Looked for at the height of a van's roof: walls stop it, parked cars do not.
       const free=Math.min(19,(world.raycast([at[0]+dx*edge,at[1]+2.4,at[2]+dz*edge],[dx,0,dz],20)?.distance??20)+edge),share=first?1:Math.sqrt((i-front+.5)/body)*.8,out=Math.max(1.5,free-2)*drag*share;
-      const w=this.puff([at[0]+dx*edge,at[1]+.9+r.next()*(first?.9:1.6),at[2]+dz*edge],[dx*out,.12+r.next()*.2,dz*out],first?3.4+r.next():3.8+r.next()*1.4,alone?12+r.next()*2.5:5+r.next()*2,i%3?pale:tint,(first?.62+r.next()*.14:.5+r.next()*.14)*rain*(alone?1:.8),first?5.5+r.next()*2.5:4.5+r.next()*2.5,1.4);
+      const w=this.puff([at[0]+dx*edge,at[1]+.9+r.next()*(first?.9:1.6),at[2]+dz*edge],[dx*out,.12+r.next()*.2,dz*out],first?3.4+r.next():3.8+r.next()*1.4,alone?5.5+r.next()*1.5:3.4+r.next()*1.2,i%3?pale:tint,(first?.62+r.next()*.14:.5+r.next()*.14)*rain*(alone?1:.8),first?5.5+r.next()*2.5:4.5+r.next()*2.5,1.4);
       w.drag=drag;w.wind=.25;w.age=-r.next()*(first?.12:.5);if(w instanceof Wisp)w.stays=true;
     }
     for(let i=0,n=Math.round(8*few);i<n;i++) {
       const a=r.next()*6.283,out=reach*(.3+r.next()*1.1);
-      const w=this.puff([at[0]+Math.cos(a)*out,at[1]+2+r.next()*5,at[2]+Math.sin(a)*out],[Math.cos(a)*1.4,.5+r.next()*.4,Math.sin(a)*1.4],5.5+r.next()*2,alone?12+r.next()*2.5:6+r.next()*2,i%2?pale:tint,(.5+r.next()*.12)*rain,6+r.next()*2.5,1.25);
+      const w=this.puff([at[0]+Math.cos(a)*out,at[1]+2+r.next()*5,at[2]+Math.sin(a)*out],[Math.cos(a)*1.4,.5+r.next()*.4,Math.sin(a)*1.4],5.5+r.next()*2,alone?4+r.next()*1.5:3.8+r.next()*1.2,i%2?pale:tint,(.5+r.next()*.12)*rain,6+r.next()*2.5,1.25);
       w.drag=.45;w.wind=.5;w.age=-.2-r.next()*.5;if(w instanceof Wisp)w.stays=true;
     }
+  }
+  /** Seconds until the front reaches the lens on Low, less than nothing if none is on its way. */
+  private due=-1;
+  private readonly veil:Veil|null=null;
+  /** Whether somebody there stands in the dust of a house. On Low, without the volume, only for one that has just come down. */
+  chokes(x:number,y:number,z:number) {
+    if(this.palls.length)return this.palls.some(p=>p.chokes(x,y,z));
+    const s=(performance.now()-this.fell)/1000;
+    return s>.3&&s<5&&Math.abs(y-this.at.y)<9&&Math.hypot(x-this.at.x,z-this.at.z)<4+reached({...HOUSE(4),t:0,at:[0,0,0]},s)*.9;
   }
   private first=60;
   private fell=-1e9;
   private readonly at=new T.Vector3();
   disperse(id:number) { for(const w of this.slots)if(w.censer===id)w.age=Math.max(w.age,w.life-.25); }
-  reset() { for(const p of this.palls)p.end();this.cursor=this.full=this.cover=0;for(const w of this.slots)w.age=w.life=0;if(this.mesh){this.mesh.count=0;this.mesh.visible=false;} }
+  reset() { this.due=-1;this.veil?.end();for(const p of this.palls)p.end();this.cursor=this.full=this.cover=0;for(const w of this.slots)w.age=w.life=0;if(this.mesh){this.mesh.count=0;this.mesh.visible=false;} }
 
   update(dt:number) {
     const {camera,environment,local,scene}=this.ctx;void scene;
     aiming.value=local?.zoom??0;
+    if(this.due>=0&&(this.due-=dt)<0)this.veil?.begin();
+    this.veil?.update(dt);
     if(!this.mesh)return;
     const api=lighting(this.ctx)!;let seen=false;
     for(const p of this.palls)if(p.update(dt))seen=true;

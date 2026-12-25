@@ -25,7 +25,7 @@ function open(g: Game, from: Vec3, to: Vec3) {
 const safe = (g: Game, at: Vec3, x: number, z: number, far: number) => [0.5, 1].every((k) => g.world.groundHeight(at[0] + x * far * k, at[2] + z * far * k, at[1] + 0.4) > at[1] - 0.6);
 
 /** Seconds after its edge has passed in which one sees two or three metres. As long as the picture hides everything (`pall`, client/combat/wear.ts). */
-export const THICK = 2.6;
+export const THICK = 2;
 /** The dust of a part of a house that breaks on the ground, as the picture draws it: `collapse` in client/combat/haze.ts. It shoves nobody. */
 const HOUSE = { far: 22, speed: 12, high: 8, push: 0 }, WIDE = 4;
 /** Whether the edge of a front, or of the dust of a fallen part of a house, passed there less than `THICK` seconds ago. */
