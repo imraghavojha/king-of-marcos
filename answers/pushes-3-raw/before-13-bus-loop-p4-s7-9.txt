@@ -1,2 +1,3 @@
 ROW {"variant":"before","mission":"13-bus-loop","crew":4,"seed":7,"minutes":14,"downs":21,"helped":17,"restarts":1,"hurt":1943,"kills":382,"done":true,"acts":["rain done 1.1m 2d","queue done 3.7m 3d","tower done 7.2m 16d","out done 1.9m 0d","counted done 0.0m 0d"]}
 ROW {"variant":"before","mission":"13-bus-loop","crew":4,"seed":8,"minutes":10.4,"downs":9,"helped":5,"restarts":1,"hurt":1189,"kills":425,"done":true,"acts":["rain done 0.8m 0d","queue done 3.2m 0d","tower done 4.3m 9d","out done 2.0m 0d","counted done 0.0m 0d"]}
+ROW {"variant":"before","mission":"13-bus-loop","crew":4,"seed":9,"minutes":20,"downs":22,"helped":21,"restarts":0,"hurt":2400,"kills":522,"done":false,"acts":["rain done 1.1m 0d","queue done 3.5m 1d","tower done 3.5m 5d","out late 11.9m 16d"]}

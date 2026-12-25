@@ -1,0 +1,2 @@
+ROW {"variant":"pushes","mission":"13-bus-loop","crew":1,"seed":7,"minutes":8,"downs":0,"helped":0,"restarts":0,"hurt":92,"kills":91,"done":true,"acts":["rain done 0.8m 0d","queue done 3.5m 0d","tower done 2.0m 0d","out done 1.7m 0d","counted done 0.0m 0d"]}
+ROW {"variant":"pushes","mission":"13-bus-loop","crew":1,"seed":8,"minutes":13.8,"downs":2,"helped":2,"restarts":0,"hurt":238,"kills":211,"done":true,"acts":["rain done 0.9m 0d","queue done 3.5m 0d","tower done 2.4m 0d","out done 7.1m 2d","counted done 0.0m 0d"]}
