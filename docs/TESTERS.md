@@ -34,8 +34,8 @@ tools/lab/testers.sh show                      # what is there so far
 Seven kinds of player come to it: plays along, looks away, stops, runs back, shoots elsewhere, goes down, stays behind. For each step the report says how many of the seven saw it, once for each seed: `mast 3/5/5`.
 - **Bar:** a step passes with 6 of 7 or more in two of three seeds, if the one who missed it is "runs back". 5 of 7 is a **near miss**: write "near miss", it still fails.
 - **The first hit and the finish may be missed by nobody.** The last lines of the report name these two steps of every mission, and who missed them. MISSED there is OUTSIDE, also if the step passed above.
-- Copy: every step with its three numbers. For each step that fails: the kind of player, the seed and the percent.
-- "never began", "out of reach" or "has no big moment yet": copy the sentence.
+- Copy: every step with its three numbers. For each step that fails: the kind of player, the seed and the percent. "never began", "out of reach" or "has no big moment yet": copy the sentence.
+- **Something in the way** (after "Something within 1.5 m of the lens"): share of a step's pictures in which something close hides the player or the thing that falls, once for each seed. **Bar:** under 5 % in two of three seeds. It never makes code 1. Copy every line that begins with `over` as it is, and the line `under`. Things that are only drawn (ropes, smoke, flags) are not in it: a low number does not prove a clear picture.
 
 ### 2. Whole games and acts: is it too easy, too hard, too empty?
 `tools/lab/testers.sh one acts-04 npm run -s lab -- acts 04 --seeds 3 --crews 1,4` · time: 3 to 5 minutes
