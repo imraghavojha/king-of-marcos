@@ -233,7 +233,14 @@ export function moment(ctx: MissionContext, midnight: () => void) {
   // when they look up at the rows: they would look at him.
   if (step === 'midnight' || step === 'mast' || step === 'tips' || step === 'thousands') clear(ctx, step === 'thousands');
   // Over the whole stadium at once, from every corner of it: nobody has to be told where to look.
-  if (step === 'midnight') SHELLS.forEach(([x, z, y], k) => { if (since(ctx, 'tm/midnight') > 0.15 + k * 0.24 && mark(ctx, 'tm/shell' + k)) ctx.act({ blast: bowl(x, z, y), radius: 7, kind: 'firework', damage: 0 }); });
+  if (step === 'midnight')
+    SHELLS.forEach(([x, z, y], k) => {
+      if (since(ctx, 'tm/midnight') <= 0.15 + k * 0.24 || !mark(ctx, 'tm/shell' + k)) return;
+      const at = bowl(x, z, y), fires = s.fires;
+      ctx.act({ blast: at, radius: 7, kind: 'firework', damage: 0 });
+      // A blast of this kind sets what it hits on fire. Up there it hits nothing, and seven seconds of burning petrol would hang in the sky.
+      for (let i = fires.length - 1; i >= 0; i--) if (fires[i].position.every((v, n) => Math.abs(v - at[n]) < 1)) fires.splice(i, 1);
+    });
   // The stand feels it, and so does the tower.
   if (step === 'mast' && since(ctx, 'tm/mast') >= BEAT.slam - BEAT.mast && mark(ctx, 'tm/rows')) {
     ctx.act({ piece: 'tower', do: 'start' });

@@ -71,7 +71,15 @@ test('the evening reaches midnight and a way out with nobody lifting a hand', { 
   assert.equal(act(), 'The bowl');
   run(1100, grass, () => said.includes('moment/tower'));
   // From here on nobody holds him to the grass, and somebody pulls him up.
-  run(100, undefined, () => act() === 'Out');
+  // The shells of midnight are light and sparks. Nothing burns up there after them.
+  let shells = 0, sky = 0;
+  run(100, undefined, () => {
+    shells = Object.keys(c).filter((k) => k.startsWith('tm/shell')).length;
+    sky = Math.max(sky, g.s.fires.filter((f) => local(f.position)[1] > 20).length);
+    return act() === 'Out';
+  });
+  assert.equal(shells, 12);
+  assert.equal(sky, 0);
   for (const step of ['round/1', 'round/2', 'round/3', 'round/4', 'evening/breaks', 'stadium/salvo']) assert.ok(said.includes(step), step);
   // Outside alone is not enough. Three minutes and forty seconds after midnight the others have found their own way.
   const midnight = () => (g.s.time - c.midnight) / 30;
