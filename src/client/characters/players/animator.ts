@@ -80,6 +80,8 @@ const cadence = (v: number) => v < 1.3 ? 1.12 : v < 3.1 ? mix(1.12, 0.8, (v - 1.
 
 /** Radians the muzzle turns and dips, and the gun tips, for each metre a second with which a step moves the shoulders. */
 export const HEFT = [0.06, 0.075, 0.09] as const;
+/** Metres he stands higher beside a wall that takes his pace. The straighter knee comes from 42 to 25 degrees: tools/characters/locomotion/pressed.ts. */
+const UPRIGHT = 0.085;
 export class Animator {
   /** Face, 0 to 1 each, in the order of FACE in data.ts. */
   readonly face = new Float32Array(FACES);
@@ -310,7 +312,7 @@ export class Animator {
     // A runner in a bend leans until his weight falls through his feet. We show a bit more than half of that, and less while he aims.
     const bend = clamp(this.turnRate * speed / 9.8, -0.75, 0.75) * 0.6; const own_ = this.walk?.weight ?? 0; this.lean = ease(this.lean, clamp(forward * 0.02, -0.2, 0.27) * moving * (1 - 0.35 * own_), 9, dt); const bent = this.walk?.on ? own_ : 0; this.roll = ease(this.roll, mix(clamp(clamp(-sideways * 0.014, -0.15, 0.15) + bend, -0.34, 0.34) * moving * (1 - s.zoom * 0.5), -(this.walk?.bend.lean ?? 0), bent), bent ? 30 : 7, dt);
     if (this.hurt > 0) this.hurt = Math.max(0, this.hurt - dt * 2.8);
-    this.dipV += (-this.dip * 190 - this.dipV * 19) * dt; this.dip += this.dipV * dt; const body = gunMotion?.body; this.tall = ease(this.tall, this.walk?.on && this.walk.against === 'along' ? 0.035 * (1 - this.low) : 0, 6, dt); this.gives = moving && !whole ? clamp(this.dip, -0.26, 0.05) + (body ? body.hips[1] : 0) - (this.peril.drop + this.shock.drop) * (1 - this.low * 0.7) + this.tall : 0; pose.root[1] += this.gives;
+    this.dipV += (-this.dip * 190 - this.dipV * 19) * dt; this.dip += this.dipV * dt; const body = gunMotion?.body; this.tall = ease(this.tall, this.walk?.on && this.walk.against === 'along' ? UPRIGHT * (1 - this.low) : 0, this.walk?.against === 'along' ? 9 : 5, dt); if (this.walk) this.walk.carriage.beside = this.walk.side * this.tall / UPRIGHT; this.gives = moving && !whole ? clamp(this.dip, -0.26, 0.05) + (body ? body.hips[1] : 0) - (this.peril.drop + this.shock.drop) * (1 - this.low * 0.7) + this.tall : 0; pose.root[1] += this.gives;
     if (moving) { const tip = this.roll * (1 - bent); qeuler(q0, 0, 0, -this.lean * 0.6, tip * 0.7); qmul(pose.local, 0, q0, 0, pose.local, 0); pose.root[0] -= tip * 0.42; if (bent && speed > 0.3) { toBody(this.vx / speed, this.vz / speed, v0); this.walk!.bend.apply(rig, pose, v0[0], v0[2], bent, this.low > 0.05 ? 9 : mix(0.36, 0.6, smooth(3.6, 5.5, speed))); } pose.root[2] -= Math.max(0, this.lean) * 0.12; }
     // At rest he does not stand like a soldier on parade: the weight is on the leg that stopped him, the other hip hangs and its knee gives.
     { const rests = moving && !whole && !taken && speed < 0.3 ? Math.max(this.rest, this.calm) * (1 - this.low) * (1 - s.zoom) : 0; this.onOne = ease(this.onOne, rests, rests > this.onOne ? 5 : 11, dt); const side = 1 - 2 * this.lean2, k = this.onOne;

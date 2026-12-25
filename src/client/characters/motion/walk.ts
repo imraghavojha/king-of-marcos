@@ -31,14 +31,14 @@ export class Walk {
    * Something stands in his way. 'along': he is pushed along it, so his body turns that way and his legs do the speed he really has.
    * 'held': it stops him, so the run ends and he stands at it.
    */
-  against: '' | 'along' | 'held' = ''; private stuck = 0;
+  against: '' | 'along' | 'held' = ''; private stuck = 0; /** Which side of him the wall is on that pushes him along: -1 left, 1 right. */ side = 0;
   private press(dt: number, s: Shown, vx: number, vz: number, blocked: Blocked | undefined) {
     const ask = Math.hypot(wish.x, wish.z), speed = Math.hypot(vx, vz), p = s.position, ux = wish.x / (ask || 1), uz = wish.z / (ask || 1);
     // The wall is asked for only when he does not get what he wants. Low things he steps over are not in the way.
     const lost = ask > 0.5 && (vx * ux + vz * uz < ask * 0.8), wall = lost && !!blocked && blocked(p[0] + ux * 0.13, p[1] + 0.42, p[2] + uz * 0.13, 0.31, 0.95);
     this.stuck = wall && speed < (this.against === 'held' ? 0.6 : 0.4) ? this.stuck + dt : 0;
     this.against = !wall ? '' : this.stuck > 0.15 ? 'held' : speed > 0.5 ? 'along' : this.against;
-    if (this.against === 'along' && speed > 0.3) { wish.x = vx; wish.z = vz; } else if (this.against === 'held') wish.x = wish.z = 0;
+    if (this.against === 'along' && speed > 0.3) { const a = (wish.x * -vz + wish.z * vx) / speed; if (Math.abs(a) > 0.2) this.side = Math.sign(a); wish.x = vx; wish.z = vz; } else if (this.against === 'held') wish.x = wish.z = 0;
   }
   /** He is on his way through a door frame. */
   get frame() { return this.on && this.slot !== 0; }

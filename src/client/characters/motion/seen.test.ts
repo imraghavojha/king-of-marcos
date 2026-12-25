@@ -1,7 +1,8 @@
-// A sprint is told from a jog in a single picture from behind. The goals were measured in films of RDR2 and GTA V, the
+// A sprint is told from a jog in a single picture from behind, and he runs upright beside a wall. The goals were measured in films of RDR2 and GTA V, the
 // same crop for them and for him: docs/LOCOMOTION-STUDY.md. What counts is seen from where the lens stands: tools/characters/locomotion/seen.ts.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { beside, sums } from '../../../../tools/characters/locomotion/pressed.ts';
 import { seen, told } from '../../../../tools/characters/locomotion/seen.ts';
 import { clipsHere } from './bench/today.ts';
 
@@ -14,4 +15,7 @@ test('sprinting his back rolls as one piece and the elbows go back past the pack
   // The shoulder of the arm that is behind is the high one, in all of the films.
   const after = (a: number, b: number) => Math.abs(((a - b + 1.5) % 1) - 0.5); assert.ok(after(run.tip[2], run.elbowL[2]) > 0.4, told(run));
   for (const k of ['against', 'chest', 'tip', 'edge', 'upright', 'elbowL', 'elbowR'] as const) assert.ok(jog[k][0] < run[k][0] * 0.75, `${k}: jog ${jog[k][0].toFixed(1)}, sprint ${run[k][0].toFixed(1)}`);
+});
+test('pushed along a wall he runs upright: the carrying knee nearly straight, the trunk up and a little away from it', clips, () => {
+  const s = sums(beside()), said = JSON.stringify(s); assert.ok(s.n > 40, said); assert.ok(s.knee < 28, said); assert.ok(s.head > 1.59, said); assert.ok(s.lean < 10, said); assert.ok(s.away > 1.5 && s.away < 6, said); assert.ok(s.jump < 2.5, said);
 });
