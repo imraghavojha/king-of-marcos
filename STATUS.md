@@ -49,7 +49,7 @@ No longer needed, mended by their authors in 993f1e0f: `arrow-motel` (the marker
 
 **What it catches, measured and not guessed:** sixteen random faults, one at a time (a comparison turned round, an "and" made an "or", a number changed). In `src/sim` and `src/shared` it saw 4 of 8. **In the missions it saw 0 of 8.** So it is no proof for whoever works on a mission: run `node tests/run.mjs <mission's files>` as well. Those slow tests saw 2 of the same eight (in 2 the men who chase, in 9 the stones). Six went through everything: 2 `fare.ts:118`, 3 `keys.ts:177` and `soaped.ts:28`, 8 `fight.ts:166`, 9 `index.ts:120`, 13 `life.ts:204`. They look like small things, waiting times and who says something when. Whether a player would notice I did not check. The brief's "catches most breakage" holds for things that do not start any more, not for this.
 
-Everything, with all ten patches in and every file from its last test to its first: 3242 pass, 13 fail. Eleven of them are listed under "Needs from others" (5 sound, 3 campus, mission 7, mission 14, and one of the two that need models of yours; the other is the twelfth). The thirteenth was a test that leaned on the one before it, `switch.test.ts`: mended.
+Everything, with all nine patches in and every file from its last test to its first: 3242 pass, 13 fail. Ten of them wait for their authors, see "Needs from others" (5 sound, 3 campus, 1 in mission 7, 1 in mission 14), two need models that are only on your machine. The thirteenth was a test that leaned on the one before it, `switch.test.ts`: mended.
 
 Tried and dropped: keeping the ground of a mission between two games of the same test file. 16 % less on `toll-road`, for a helper that has to know the inside of `land.ts`.
 ## Needs from others
