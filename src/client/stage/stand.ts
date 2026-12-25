@@ -38,6 +38,8 @@ const hop = (x: number, z: number) => {
 const RUNNERS = 340,
   /** How many of them are on the players' own way, all round them. */
   WITH_YOU = 130,
+  /** Metres to either side of the lens that they leave free. */
+  PARTS = 2.05,
   RINGSIDE = 9,
   POSTED = 10,
   WORK = 4,
@@ -46,8 +48,8 @@ const RUNNERS = 340,
   DEAD = 99,
   /** Two men and what they are pulling, over and over. */
   CREW = 3,
-  /** The marshals who kept watch on the tower, in its own metres. The second is on the high side when it goes. */
-  ABOARD: [number, number][] = [[-1.85, 1.75], [0.35, -1.95]];
+  /** The marshals who kept watch on the tower, in its own metres. The second a step behind him, where the lens never comes. */
+  ABOARD: [number, number][] = [[-1.85, 1.75], [-0.9, -1.95]];
 
 /** The way of those who come down from the seats: x, z, and how much of their own line they keep. The first is the foot of the rows. */
 const EAST = [[-38.4, 42, -1], [-22, 44, 1], [12, 45.4, 1], [33, 45.2, 0.4], [41, 45.9, 0.17], [57, 45.9, 0.17]] as const,
@@ -203,6 +205,8 @@ export class Stand {
     // Quiet once they are lying in the tunnel: the last of them have run through it, over them.
     this.still = f.has('moment/lookback') || past;
     this.eye = [eye.x, eye.z];
+    const with_ = f.s.players.length ? this.nearest(f.s.players, eye) : null;
+    this.gaze = with_ ? [with_.position[0] - eye.x, with_.position[2] - eye.z] : [0, 0];
     this.free = f.s.players.map((p) => [p.position[0], p.position[2]]);
     this.sitting(t, eye.x, eye.z, gone, below, f.recent('stadium/cheer', 5));
     let n = this.seated;
@@ -291,6 +295,8 @@ export class Stand {
           continue;
         }
         const x = p.at[0] + Math.sin(MODEL) * went, z = p.at[2] + Math.cos(MODEL) * went;
+        // The deck comes down among them. Where the lens goes through a row nobody stands in it.
+        if (this.inTheWay(x, z)) { this.place(i, i, 0, -900, 0, 0, SIT, 0); continue; }
         if (went && went !== far) { this.place(i, i, x, p.at[1], z, far > 0 ? MODEL + Math.PI : MODEL, RUN, phase); continue; }
         // Up, and round to what makes that noise behind them.
         const up = gone - p.late * 1.4, turn = Math.atan2(x - this.mast[0], z - this.mast[2]) - p.yaw, u = Math.max(0, Math.min(1, (up - 0.7) / 0.5));
@@ -348,6 +354,11 @@ export class Stand {
         at[0] += (e[0] - o[0]) * 4 * s; at[2] += (e[2] - o[2]) * 4 * s;
       }
       const id = this.people.length + RUNNERS + CREW + i, rocks = age > 0;
+      // As long as he is up there he makes room for the lens, along the rail he holds on to.
+      if (over <= 0) {
+        const u = bowl(0, 1), eye = ctx.camera.position, e = [at[0] - eye.x, at[1] + 1 - eye.y, at[2] - eye.z], room = Math.hypot(...e) - 2.1, w = [u[0] - o[0], u[2] - o[2]];
+        if (room < 0) { const q = Math.max(-0.45, Math.min(0.45, -room)) * (i ? -1 : 1); at[0] += w[0] * q; at[2] += w[1] * q; }
+      }
       this.view.id[n] = id + 1; this.view.unit[n] = UNITS.indexOf('manAtArms');
       this.place(n, id, at[0], y, at[2], i && !rocks ? west : east, rocks ? 0 : GUARD, lies ? 1 : (t * 0.9 + i * 0.4) % 1);
       if (rocks) this.view.anim[n] = ANIMS.indexOf(lies ? 'death' : slid > 0 ? 'stagger' : 'cower');
@@ -414,6 +425,22 @@ export class Stand {
   private still = false;
   private eye: [number, number] = [0, 0];
   private free: number[][] = [];
+  /** From the lens to whoever it follows. */
+  private gaze: [number, number] = [0, 0];
+  private nearest(players: Frame['s']['players'], eye: { x: number; z: number }) {
+    return players.reduce((a, b) => (Math.hypot(b.position[0] - eye.x, b.position[2] - eye.z) < Math.hypot(a.position[0] - eye.x, a.position[2] - eye.z) ? b : a));
+  }
+  /**
+   * The crowd parts round the lens and round whoever runs before it, as water does round a post: nobody within two metres to either side,
+   * and nobody who is there in one picture and gone in the next. `side`: which way this one always passes, 1 or -1. Into `aside`.
+   */
+  private readonly aside: [number, number] = [0, 0];
+  private part(x: number, z: number, side: number) {
+    const [ex, ez] = this.eye, [gx, gz] = this.gaze, l = Math.hypot(gx, gz) || 1, hx = gx / l, hz = gz / l, a = (x - ex) * hx + (z - ez) * hz, s = ((z - ez) * hx - (x - ex) * hz) * side;
+    // Full from a step behind the lens to a step past him, and three metres to come and go.
+    const near = Math.max(0, Math.min(1, (a + 4.6) / 3)) * Math.max(0, Math.min(1, (Math.min(l, 5) + 3.6 - a) / 3)), least = -6 + (6 + PARTS) * near * near * (3 - 2 * near), by = l > 9 ? 0 : Math.max(0, least - s) * side;
+    this.aside[0] = x - hz * by; this.aside[1] = z + hx * by;
+  }
   /** Not in the lens, and not between it and whoever it is looking at. */
   private inTheWay(x: number, z: number) {
     const [ex, ez] = this.eye;
@@ -449,8 +476,10 @@ export class Stand {
         tight = local([p[k * 3], 0, p[k * 3 + 2]])[0] > 37,
         off = ((r * 13) % 17) / 16,
         side = with_ ? (r % 2 ? 1 : -1) * (0.75 + off * (tight ? 0.3 : 2.4)) : (off - 0.5) * 2.1;
-      const X = p[k * 3] + dx * u - (dz / length) * side,
+      let X = p[k * 3] + dx * u - (dz / length) * side,
         Z = p[k * 3 + 2] + dz * u + (dx / length) * side;
+      // In the tunnels there is no room to go round anybody.
+      if (with_ && !tight) { this.part(X, Z, Math.sign(side) * (this.gaze[0] * dx + this.gaze[1] * dz < 0 ? -1 : 1)); [X, Z] = this.aside; }
       if (this.hidden(X, Z)) continue;
       const id = this.people.length + r;
       this.view.id[n] = id + 1;
