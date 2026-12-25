@@ -1,5 +1,5 @@
-state: working
-step: 13 `out`: what holds people on the roof at (-611, 24, -48); then `tower` with four, then the three points of the film
+state: handoff
+step: 13 `out`, `tower` with four and the three points of the film are repaired; waiting for the count, the camera and the pictures
 
 ## Take over
 Each commit goes in by itself, in this order. Nothing in the engine is touched.
@@ -20,18 +20,34 @@ Each commit goes in by itself, in this order. Nothing in the engine is touched.
    Proof (`zz-acts15.ts officers 1`, seeds 1 to 3): longest stretch on the way up with nobody within 25 m, old and new state with the same tool: from the field 38, 26, 44 s before, 13, 22, 18 s now; from the captain up to 23 s before, 11 to 17 s now. No downs. Still over the bar of 15 s: four of these six runs, by 1 to 7 s, and the rope (about 30 s: the men who gave up kneel round it, and the tool does not count them).
 6. 47298cc9 **14 `gun`: out of the store.** `places.ts`, `14.ts`. No spot on the way could see the first pole, and none could be seen from inside the store. Two poles where the way runs, and all poles of this way brighter.
    Proof: `zz-stray.ts 14-office-hours gun`: 1 of 3 in 260 s before, 4 of 4 in 200 s now (seeds 1 to 4).
+7. bdfafa97 **13 `out`: down the stair, and the bus waits.** `crowd.ts`, `index.ts`, `bridge.ts`, NOTES, `west.test.ts`, `home-13.test.ts`.
+   Cause at (-611, 24, -48): the mark was on the bus, right below the gap the bridge had torn. People walked over the edge after it, caught it, pulled up, and again. Now the mark leads down the stair, landing by landing, never back up; the bus waits and does not burn; whoever hangs is up after 4 s.
+   Proof (`zz-off.ts`, from the torn roof): alone seeds 1 to 3 on the road in 36 to 45 s, four players seeds 2 to 4 all down in 35 to 45 s, nobody still for 15 s. **An old check in `home-13` was changed**: it demanded the mark on the bus from the roof, which was the fault.
+8. 765994db **13 `tower`: one way up for the whole crew.** `crowd.ts`, NOTES, `west.test.ts`.
+   Cause: the mark followed the first living player only. When he went back for somebody it fell to the foot of the stair, and those above turned round. Now it goes before whoever is highest.
+   Proof (`zz-off.ts 4 <seed> queue`): `tower` over in 108, 116 and 136 s (seeds 1 to 3). Before, seed 1 was still at the stair after 140 s with three of four down, and seed 3 needed over 220 s to reach the wall.
+9. 4cf39632 **13 film 1, `tips`: no barrel beside the lens.** `bridge.ts`, `west.test.ts`.
+   The two rear barrels never slid off: posts and side wall held them beside him, where the lens is. They stand on the bridge now and go with the rest. **The tower behind the lens is not solved by this**, see "Needs from others", 1.
+10. 65fd6b6b **13 film 3: two neighbours at the wall.** `bridge.ts`, `index.ts`, NOTES, `west.test.ts`. Left and right of him, behind the sandbags when the bridge comes, forward again to see it go.
+11. b238868b **13 film 2: a hurt man to carry out of the way while the towers come.** The same files, `lines.ts`, one row in SIGNALS. Goes on top of 10; leave it out if the count says so.
+   He lies where the bridge will come down; the mark leads to him and to a safe place. The bridge waits for it, 15 s at most. New line, not voiced: student, "He’s hurt, and it’ll come down right on him! Get him back from the wall!"
+   **Watch the fight after it.** `across`, alone, seeds 1, 2, 3, 5: 44, 19, 21, 38 s and no downs before; 25, 15, 29, 60 s after, and seed 5 went down twice. Too few to tell from chance.
 
 ## Tested
+Mission 13 on b238868b: west 21, turn-13 25, life-13 29, home-13 5, c-signals 16, all pass, types clean. For 14 and 15, unchanged since:
 west 15, life-13 29, turn-13 25, home-13 5, gym 27, life-15 39, blanco-15 29, stairs-15 11, ground-15 3, well-15 2, office 10, office-bench 16, screen-14 10, stair-14 2, life-14 37, voice-14 5: all pass on the last code commit of their mission. Types clean. The `acts` suite was not run.
 **way-14: 15 pass, 1 fails** ("along before the muzzle", 34 lost with seed 2). It fails the same way on 0db20099, before my first change.
 
 ## For the testers
 All on the last commit of this branch.
+0. **First: 13, `npm run lab -- acts`**, alone 8 games, with four 4 games. Bars: nobody put at the goal in `out` or `tower`; nobody still for more than 20 s in them; `tower` with four under five minutes in every game; longest quiet 15 s.
+   And for item 11: downs and seconds in `across`, alone, 8 seeds on 65fd6b6b and on b238868b. Bar: no more downs than without it.
 1. Strangers: `npm run -s lab -- 13 --who stranger --seeds 3 --budget 1500`, the same with 14. Bar: `rain`, `store` and `gun` alone in 3 of 3; `tower` and `site`: tell me where he stands when he is lost.
 2. 15, whole games with the disobedient players, alone, 5 seeds. Bar: `ride` and `duel` played in 5 of 5, all finish. Tell me the minutes of whoever goes up the hill first.
    My one try of a whole game (person, alone, seed 1, before item 5): finished in 8.2 min, every step in order, no downs.
 
 ## Pictures, please
+0. 13 `tower`, film from the first look over the wall to the fall, alone and played like a person who runs forwards: does he see his neighbours, is the hurt man understood, what hides him in `tips`?
 1. 13 `rain`, second 5, from (-466, 6, 52) to (-487, 8, 35): can one see the lamps on the steps?
 2. 13 `rain`, from (-553, 11.2, 0) to (-568, 11, -1): the lamp in the west doors. Too bright?
 3. 13 `tower`, second 10, from (-594, 15, -49) to (-603, 17, -10): the dark bus and queue, the lit garage. Too dark for the queue?
@@ -39,6 +55,11 @@ All on the last commit of this branch.
 5. 15 `officers`, second 15, from (-1312, 21.3, 160) to (-1303, 21.7, 191): the first fire and its men. Does the fire stand on the grass?
 
 ## Needs from others
+0a. **Locomotion, camera in 13 `tips`** (from signal `bridge/tips` until step `falls`, 5 to 20 s). He can only run one way, along the bridge to the garage, so a lens behind him has the tower behind it. Measured: the tower itself is in the picture 17 % of `tips` for a player who runs forwards ("runs back"), 59 to 78 % for those who let the view go.
+   Wanted: the lens stands on the deck at about (-609.5, 27.2, -40.0), left of the bridge's end, and looks at `aboard(0, 14, -3)`: he runs towards it, three quarters from the front, the tower goes over behind him. "Forward" has to stay the direction he was running in, or he turns round and runs back into the tower; that is why I did not simply move the step's box. Nothing within 1.5 m of that place.
+   The same for `taut`: he stands between the posts, the lens (3.3 m behind) outside the rear ones. Something within 1.5 m is in the picture 3 to 17 % of `taut` and 0 to 7 % of `tips` (bar 5 %), nearly always the tower's own wood.
+0b. **Gladiator**: the chain with the eye (`siege/index.ts`, `gear`) and the two chains of the bridge (`recipe.ts`, line 144) pass within 1.5 m of the lens in `taut` and `tips`. Hide a chain while the lens is that near, or let it end higher.
+0c. **Test lab**: `docs/handoff/missions-13-15/tools/zz-lens.ts` measures the new rule (player covered, thing covered, anything within 1.5 m) for this moment. Take from it what helps for `lab moments`.
 1. **Test lab, `tools/lab/stranger.ts`**: (a) he counts a lamp as reached when he is within 2.6 m seen from above, on whatever storey. In a stairwell he "reaches" lamps he stands under and turns back. With a check of the height (0.6 m, tried here, not committed) he got 12 m up in 14 `site` in 2 of 3 seeds. (b) His first look comes at tick 15, but he chooses at tick 1 with an empty list, so he always starts with up to 14 s in any direction.
 2. **Level engine**: a way for a mission to say that a vehicle cannot be boarded. In 13 `tower` the screen offers "Drive" at the bus, and the driver throws everybody out.
 

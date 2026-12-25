@@ -1,4 +1,4 @@
-# Hand-over: missions 13, 14, 15 (25 December, 02:15 UTC; branch `cloud/missions-13-15`)
+# Hand-over: missions 13, 14, 15 (25 December, 03:00 UTC; branch `cloud/missions-13-15`)
 
 ## 1. Who and what
 You own missions 13 Bus Loop, 14 Office Hours, 15 Open Gym: `content/missions/{13-bus-loop,14-office-hours,15-open-gym}`, `src/client/stage/missions/{13,14,14-life,14-way,15}.ts`, their tests, their rows in `content/missions/SIGNALS.md`. Push to `cloud/missions-13-15` only.
@@ -8,13 +8,16 @@ Counting and whole games are done by the testers. One or two tries of your own c
 ## 2. Finished this night (all pushed, nothing uncommitted)
 - **13 `rain`**: lamps in an order to the bus, 3 of 3 strangers (before 0 of 3).
 - **13 `tower`**: the bus no longer walks when somebody tries its door; lamps lead to the garage stair and up. The stair is found, the top is not proven.
+- **13 `out`**: the mark leads down the garage's stair, the bus waits at its foot. **13 `tower` with four**: the mark goes before whoever is highest, not before player 1 (108 to 136 s, before up to nine minutes).
+- **13, the lead's film**: no barrel beside the lens in `tips`; two neighbours at the wall; a hurt man to carry away while the towers come. The camera in `tips` is ordered from Locomotion.
 - **14 `store`** 3 of 3 (before 0 or 1), **`gun`** 4 of 4 (before 1 of 3). **`site`**: stair lamps below one go dark; not proven.
 - **15**: `officers` waits for the ride and the captain (order of the lead). The way up to the hall: from the field 13 to 22 s with nobody near instead of 26 to 44, from the captain 11 to 17 instead of up to 23. Same men, moved.
 From before: 15's ride seen by 7 of 7; 14's steps by 6 or 7 of 7; 13 `falls` by everybody but "runs back"; 13 `street` in two of three seeds.
 
 ## 3. Open, in this order
-1. **Answers that will come as messages**: whole games of 13 on the new plaza (alone and with four); the comparison of the three counting tools. Until then change nothing for the balance of 13 or 15.
-   Last known downs: 13 alone 0, 1, 1 per game; with four 13, 20, 30 (all together); 15 alone 0.6, with four 0 and 5. Bar now: downs of one player in ten minutes of his play, falls included.
+1. **The count of 13** (`npm run lab -- acts`), ordered in STATUS.md. If `across` has more downs with the hurt man than without, take b238868b out. The balance is decided elsewhere (how many soldiers attack at once): change nothing for it.
+   **Camera in 13 `tips`**: STATUS.md, "Needs from others", 0a. When it is there, look at the film again.
+   **Rule for every big moment:** nothing within 1.5 m of the lens, and the thing that falls is in the picture; under 5 % of each step. A check comes into `lab moments`. Only 13's siege tower has been measured, 14 and 15 have not.
 2. **Strangers**: 13 `tower` and `out`, 14 `site` after the Test lab has given the stranger a sense of height. He counts a lamp as reached from the storey below, so stairs cannot be proven today.
 3. **Pictures**: five ordered in STATUS.md. Nobody has seen any of the new lamps.
 4. **Quiet stretches**: 13 `out` 20 to 28 s. 15 `officers`: the gallery inside the house, now and then 15 to 30 s.
@@ -37,6 +40,8 @@ Do not: touch the bus's handling, add men to `officers`, put markers behind the 
   - a stranger in one act: `$N tools/zz-stray.ts 13-bus-loop rain 1 220` (`UNTIL=<signal>`, `FROM=x,y,z` in front)
   - the way of an act and which lamps one sees every 7 m: `$N tools/zz-way.ts 14-office-hours gun [from] [to]`. **Run this first**: two lamps of the old ways could be seen from nowhere.
   - which spot sees which lamp, the floor, "IN A WALL": `EYES='x,y,z;..' LAMPS='x,y,z;..' $N tools/zz-sees.ts <mission> <act>`
+  - where a crew stands and stays, second by second: `$N tools/zz-off.ts 4 1 queue 12` (`WHO=1`, `ALL=tower`, `GAP=1`, `FROM=x,y,z`)
+  - what is near the lens in each step of 13's tower: `$N tools/zz-lens.ts 'looks away' 1` (`FOES=1`: the fight). Loose things while it tips: `$N tools/zz-loose.ts`
   - can one get away from a spot: `tools/zz-trap.ts`
   - one act of 15 with its quiet stretches: `$N tools/zz-acts15.ts officers 1 1` (`FROM=-1218,20.1,51`: from the captain; `LOG=1`: who is near)
   - all seven kinds of player: `$N tools/zz-seeds.ts 13-bus-loop tower 1`; where one looks: `$N tools/zz-see.ts 'looks away' 13-bus-loop tower 1`; a whole game: `$N tools/zz-whole.ts 13-bus-loop 4 1`
@@ -47,11 +52,12 @@ Do not: touch the bus's handling, add men to `officers`, put markers behind the 
 - The test player: a marker he cannot reach makes him bump, jump and turn away; one within 1.1 m holds him for five seconds; awake soldiers in sight turn him round.
 - 13: `keep` holds by moving `starts` and `thens` together, or the barrels jump. `falls` starts at HANGS + 0.4, and told.ts counts from there. places.ts imports `edge` from bridge.ts, never the other way.
 - A jump at a rail becomes a climb over it if the top is less than 1.94 m above one's feet and there is room for a man above it (`movement.ts`).
-- `c-signals` fails for eight other missions, not for these.
+- A wounded person within 2.2 m takes the use key before anything one picks up. Keep him away from ammunition, or change his `kind` when he is done.
+- A mark for a crew must not follow `players.find(...)`: the first player is not the one in front.
 
 ## 6. Not proven
-- 13 on the new plaza: no whole game yet. 15 after the last change: `officers` in three seeds, no whole game; with four players nothing.
+- 13: no whole game after these changes. The hurt man in the fight that follows, the neighbours by eye. 15 after the last change: `officers` in three seeds, no whole game; with four players nothing.
 - 13 `tower`, `out` and 14 `site` for a stranger. All lamps, by eye.
-- Whether four players still get stuck in 13 `tower` now and then.
-- Signals `pass/*` and `hall/*` have no sounds. Unvoiced lines: 13 driver3, counts (4, 5, 9, 13, 14), fire, go, pedal, wood, door, ticket; 14 `stair`.
+- 13 `tower` with four: three seeds only.
+- Signals `pass/*` and `hall/*` have no sounds. Unvoiced lines: 13 hurt, driver3, counts (4, 5, 9, 13, 14), fire, go, pedal, wood, door, ticket; 14 `stair`.
 - 15 `field` stays under 60 % "near" by design: the line forms 100 m away.
