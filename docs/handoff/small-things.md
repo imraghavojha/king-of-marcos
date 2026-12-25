@@ -1,6 +1,10 @@
 # The small things of props.ts
 
-Branch `cloud/small-things`, from `cloud/evening-2` at 87bef5a3.
+Branch `cloud/small-things`, from `cloud/evening-2` at 87bef5a3. All ten have a real model. **Nobody has seen one of them yet:** only the painted sheet and numbers were looked at. The pictures come first, see STATUS.md.
+
+`tools/heavy.sh tools/models/things/make.sh` writes `assets/built/things/things.glb`. How it works and how to add a thing: [tools/models/things/README.md](../../tools/models/things/README.md). The game's side is `src/client/stage/real.ts`; `stage/index.ts` asks it first and takes the drawn thing when it has none.
+
+**To leave one out:** take its name out of `REAL` in `real.ts`. The drawn one is back and nothing has to be built again.
 
 ## Where they stand
 
@@ -44,3 +48,22 @@ Counted with `tools/models/things/where.ts`, 25 December. Nobody played: every a
 | wheel | 0 | 0 | 0 | none |
 
 **Bold: the ten that are replaced.** `flame` and the leds are light and not things. `cover` is the same book as `ledger` and gets the same model, or a shelf would show two kinds.
+
+## Who uses the ten, and what they need of the model
+
+Origin, size and outline are those of the drawn ones, within 4.5 cm (tested). No mission was changed.
+
+| thing | used by | has to stay |
+|---|---|---|
+| rockets | 16 rack (lit, burns, flash 1.1 m above its foot), 9 floors, 4 gift that is thrown and turns, pickup of fireworks (`common.ts`), blast `rockets` in 4 | turns about its foot; open at the top |
+| lamp | `f.lamp()` everywhere; 5 swings, 6 candles, 7 watch lamp in a hand, 12 fire, 15 carried | a flame stands free at 0.18 m |
+| post | stakes in 8, signs in 1, 14, 16, candles in 9 (size 0.12) up to size 1.84 | top at 1.352 m |
+| rope | hangs in 5, 8, 9, 10; pulled tight between two points in 3, 6, 12, 16 (pieces of 1.95 m, one after the other) | runs from the origin to 1.96 m, the same thickness all the way |
+| crate | seat, table, stack in 3, 4, 6, 9, 10, 12, 14, 16; tips over in 3 | flat top at 0.48 m |
+| ledger, cover | lie open or shut in 3, 5, 6, 10, 12, 14, 16; thrown and falling in 12; stand on carts | `ledger` open, lies on y 0; `cover` shut |
+| paper | tickets in 3, letters in 6, lists in 8 and 10, sheets in the air in 12, boards in 14, flakes of snow and paint in 8 and 10 (size 0.09 to 0.16) | thin, both sides, middle at the origin |
+| bucket | stands in 1, 3, 7, 9, 11, 14, 15; tipped over in 4, 6, 8 | open, with an inside |
+| parcel | gifts in 1, grows as it is wrapped in 3, lies in 6, 9, 14, 16 | scales evenly |
+| quill | 3, 6, 9, 12, 14, 16; writes by rocking about its point | the point is the origin |
+
+`gestures.ts` and `heave-look.ts` draw their own parcel, lamp and paper. They are as they were.
