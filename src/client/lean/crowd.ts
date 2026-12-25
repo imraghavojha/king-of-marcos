@@ -17,6 +17,10 @@ const FIXED: Record<number, number> = { 0: 0xd8d2c4, 5: 0x8f9296, 8: 0x7a5c3c, 9
 const NAMED: Record<string, string> = { idle_a: 'idle0', idle_b: 'idle1', guard_a: 'guard', walk_a: 'walk0', walk_c: 'walk1', march: 'walk2', run_a: 'run0', run_c: 'run1' };
 export const MOST = 1024, LIVE = 48, DRESSES = 2048;
 const STRIDE = BONES * 12;
+/** Pictures from one pose of a man to his next. His place moves in every picture. */
+const every = (far: number): number => far < 15 ? 1 : far < 35 ? 2 : far < 70 ? 3 : 4;
+/** What a man is owed since his last pose, and where he stood then. */
+interface Owed { dt: number; travel: number; anim: number; seat: number; at: number; x: number; y: number; z: number; yaw: number; head: Float32Array }
 
 /** Where a corner of the part at hand went, or -1. A part never has more than 16-bit numbers can count. */
 const HAD = new Int32Array(65536);
@@ -92,19 +96,38 @@ export class LeanCrowd {
   private put(kind: number, level: number, x: number, y: number, z: number, scale: number, yaw: number, frame: number, dress: number, mud: number): void {
     const n = this.n; if (n >= MOST) return; const o = n * 9, r = this.raw; r[o] = x; r[o + 1] = y; r[o + 2] = z; r[o + 3] = scale; r[o + 4] = Math.cos(yaw); r[o + 5] = Math.sin(yaw); r[o + 6] = frame; r[o + 7] = dress; r[o + 8] = mud; this.order[n] = (level * 4096 + kind) * 65536 + n; this.n++;
   }
+  /** False: everybody is posed in every picture. For measuring. */ sparing = true; /** Poses worked out in this picture, and bones. For the tools. */ posed = 0; boned = 0; private turn = 0;
+  private readonly owed = new WeakMap<Man, Owed>();
+  /** Whether he gets a new pose in this picture. What must be seen at once never waits: a blow, a fall, another thing to do. Everybody else takes turns by his number, so that no picture gets them all. */
+  private due(m: Man, o: Owed, dt: number, fresh: boolean, seat: number): boolean {
+    const n = every(m.distance); if (!this.sparing || n === 1 || fresh || (this.turn + m.id) % n === 0 || m.anim !== o.anim || seat !== o.seat || m.flinch > 0.8 || !m.alive && m.cycle < 1 || m.beast?.riding || m.outfit.look.boss) return true;
+    o.dt += dt; o.travel += m.travel; return false;
+  }
   add(m: Man & { fine?: boolean }, ctx: ClientContext, dt: number, time: number, fresh: boolean, seat: number): void {
-    const { outfit } = m, look = outfit.look, near = m.distance < 14 || !!look.boss && m.distance < 40; pose(this, m, 0, ctx, dt, time, fresh, near, seat);
+    const { outfit } = m, look = outfit.look, near = m.distance < 14 || !!look.boss && m.distance < 40; let o = this.owed.get(m); if (!o) this.owed.set(m, o = { dt: 0, travel: 0, anim: -1, seat: -1, at: -9, x: 0, y: 0, z: 0, yaw: 0, head: new Float32Array(6) });
+    const due = this.due(m, o, dt, fresh, seat); if (due) { m.travel += fresh ? 0 : o.travel; pose(this, m, 0, ctx, dt + (fresh ? 0 : o.dt), time, fresh, near, seat); o.dt = o.travel = 0; o.anim = m.anim; o.seat = seat; this.posed++; }
     const own = m.distance < (m.fine ? 7 : 6) && !outfit.look.mount && this.data.part.size ? this.ownKind(m) : null; m.fine = own !== null; const kind = own ?? this.kind(outfit, m.unit, m.seed, m.offset), dress = this.wear(look, m.unit * 65536 + m.seed), level = m.distance < (m.level === 0 ? 13.5 : 12) || !!look.boss && m.distance < 25 ? 0 : 1; m.level = level;
-    this.spots.set([m.position[0] + m.seatX, m.position[1], m.position[2] + m.seatZ, m.alive ? 0.55 : 0.8], this.spotted++ * 4);
+    const x = m.position[0] + m.seatX, y = m.position[1] + m.seatY, z = m.position[2] + m.seatZ, at = this.spotted++ * 4, { spots } = this; spots[at] = x; spots[at + 1] = m.position[1]; spots[at + 2] = z; spots[at + 3] = m.alive ? 0.55 : 0.8;
     const alive = m.alive || !m.dying, close = near || m.distance < 30 && (seat !== 0 || !m.alive || m.seatY !== 0), h = look.height, mud = 0.45 + look.dirt * 0.75;
-    if (close && this.liveRows < LIVE) {
-      // Whoever lies still is not worked out again.
-      const rig = this.rig, saved = (m.saved ??= new Float32Array(STRIDE)), done = !alive && !fresh && m.cycle >= 1 && m.blend >= 1 && m.drawn >= 0 && (m as { rested?: boolean }).rested;
-      if (!done) { rig.sample(m, time); for (let b = 0; b < BONES; b++) bone(saved, b * 12, rig.q[b], rig.p[b], rig.rest[b], h); skirts(saved, rig, h); rig.p[5].toArray(m.head); rig.p[3].toArray(m.chest); (m as { rested?: boolean }).rested = !alive && m.cycle >= 1 && m.blend >= 1; }
-      this.live.set(saved, this.liveRows * STRIDE); this.put(kind, level, 0, 0, 0, 1, 0, -1 - this.liveRows++, dress, mud); return;
+    if (close && this.liveRows < LIVE) this.bones(m, o, due, time, fresh, alive, kind, level, dress, mud, x, y, z); else this.figure(m, alive, kind, level, dress, mud, x + m.staggerX, y, z + m.staggerZ, h);
+  }
+  /** Close by: bones of his own. */
+  private bones(m: Man, o: Owed, due: boolean, time: number, fresh: boolean, alive: boolean, kind: number, level: number, dress: number, mud: number, x: number, y: number, z: number): void {
+    const { rig, live } = this, first = this.liveRows * STRIDE, h = m.outfit.look.height, saved = (m.saved ??= new Float32Array(STRIDE)), row = -1 - this.liveRows++;
+    // Whoever lies still is not worked out again.
+    const lies = !alive && !fresh && m.cycle >= 1 && m.blend >= 1 && m.drawn >= 0 && (m as { rested?: boolean }).rested; if (lies) { live.set(saved, first); this.put(kind, level, 0, 0, 0, 1, 0, row, dress, mud); return; }
+    if (due || this.turn - o.at > 3) {
+      rig.sample(m, time); for (let b = 0; b < BONES; b++) bone(saved, b * 12, rig.q[b], rig.p[b], rig.rest[b], h); skirts(saved, rig, h); rig.p[5].toArray(m.head); rig.p[3].toArray(m.chest); (m as { rested?: boolean }).rested = !alive && m.cycle >= 1 && m.blend >= 1; live.set(saved, first); this.boned++;
+      o.at = this.turn; o.x = x; o.y = y; o.z = z; o.yaw = m.yaw; for (let i = 0; i < 3; i++) { o.head[i] = m.head[i]; o.head[i + 3] = m.chest[i]; } this.put(kind, level, 0, 0, 0, 1, 0, row, dress, mud); return;
     }
-    const p = this.baked(m.body, outfit.stance, m.offset), f = p.loop ? Math.floor((m.cycle - Math.floor(m.cycle)) * p.count) : Math.round(Math.min(1, Math.max(0, m.cycle)) * (p.count - 1)), [x, y, z] = m.position, tall = alive ? 1 : 0.2;
-    this.put(kind, level, x + m.seatX + m.staggerX, y + m.seatY, z + m.seatZ + m.staggerZ, h, m.yaw, p.first + f, dress, mud); m.head[0] = m.chest[0] = x; m.head[2] = m.chest[2] = z; m.head[1] = y + m.seatY + 1.62 * h * tall; m.chest[1] = y + m.seatY + 1.25 * h * tall;
+    // The bones of a picture ago, carried to where he is now and turned with him.
+    live.set(saved, first); const yaw = m.yaw - o.yaw, c = Math.cos(yaw), s = Math.sin(yaw), { head } = o; this.put(kind, level, x - (o.x * c + o.z * s), y - o.y, z - (o.z * c - o.x * s), 1, yaw, row, dress, mud);
+    for (let i = 0; i < 2; i++) { const to = i ? m.chest : m.head, dx = head[i * 3] - o.x, dz = head[i * 3 + 2] - o.z; to[0] = x + dx * c + dz * s; to[1] = y + head[i * 3 + 1] - o.y; to[2] = z + dz * c - dx * s; }
+  }
+  /** Further away: one of the poses in the file. */
+  private figure(m: Man, alive: boolean, kind: number, level: number, dress: number, mud: number, x: number, y: number, z: number, h: number): void {
+    const p = this.baked(m.body, m.outfit.stance, m.offset), f = p.loop ? Math.floor((m.cycle - Math.floor(m.cycle)) * p.count) : Math.round(Math.min(1, Math.max(0, m.cycle)) * (p.count - 1)), tall = alive ? 1 : 0.2, [px, py, pz] = m.position;
+    this.put(kind, level, x, y, z, h, m.yaw, p.first + f, dress, mud); m.head[0] = m.chest[0] = px; m.head[2] = m.chest[2] = pz; m.head[1] = py + m.seatY + 1.62 * h * tall; m.chest[1] = py + m.seatY + 1.25 * h * tall;
   }
   addHorse(_ctx: ClientContext, outfit: Outfit, rows: Float32Array): boolean {
     if (this.liveRows >= LIVE || !this.data.part.has('horse_body')) return false; const look = outfit.look, name = outfit.parts.map((p) => p.name).join(); let k = this.made.get(name); if (k === undefined) this.made.set(name, k = this.build(outfit, 7, CONTINGENTS.indexOf(look.contingent)));
@@ -121,7 +144,7 @@ export class LeanCrowd {
       const key = Math.floor(sorted[r] / 65536), o = (sorted[r] % 65536) * 9, q = r * 12; if (key !== last) { groups.push({ kind: key % 4096, level: Math.floor(key / 4096), first: r, count: 0 }); last = key; } groups[groups.length - 1].count++;
       for (let i = 0; i < 9; i++) table[q + i] = raw[o + i];
     }
-    this.spotCount = this.spotted; this.spotted = 0; this.rows = n; this.uploads = this.liveRows; this.n = this.liveRows = 0; if (this.rest) this.rest--;
+    this.spotCount = this.spotted; this.spotted = 0; this.rows = n; this.uploads = this.liveRows; this.n = this.liveRows = 0; this.turn++; if (this.rest) this.rest--;
   }
   /** Live rows of the last finished frame. */
   uploads = 0;

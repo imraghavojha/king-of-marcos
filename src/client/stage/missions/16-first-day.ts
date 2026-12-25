@@ -36,8 +36,8 @@ function friends(f: Frame, saved: FirstDay['homecoming']) {
     const t = far ? clamp((gone - k * 0.35) / (far / 3.4)) : 1, at = mix(from, to, t), shot = f.recent('friend/' + one.id, 0.09), white = f.is('breach') && f.has('light/runs') && !f.has('wall/blown') ? f.s.objective?.target : undefined, east = face(at, areas.stockade.center) + Math.sin(k * 2.3) * 0.22;
     // The two on the walk beside him have seen it first: an arm out, and they shout.
     const points = !!white && (one.id === 'forward' || one.id === 'player1') && f.age('light/runs') > 0.25 + k * 0.06;
-    // On the heap they are down behind its edge until the tower lies there. They shoot from the knee, and every few seconds one of them loads.
-    const crouches = heap && t === 1 && !f.has('breach/look'), loads = crouches && !shot && (f.t + k * 2.7) % 8.1 < 2.1;
+    // On the heap they are down behind its edge until the tower lies there. Whoever has a player right beside him stays down: he would stand before the lens. They shoot from the knee, and every few seconds one of them loads.
+    const crouches = heap && t === 1 && (!f.has('breach/look') || f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 2.6)), loads = crouches && !shot && (f.t + k * 2.7) % 8.1 < 2.1;
     const low = crouches || (f.recent('quad/rise', 14) && !f.recent('quad/rise', 4)), yaw = t < 1 ? face(from, to) : white ? face(at, white) : east;
     f.actor('friend/' + one.id, one.role, at, t < 1 ? 'run' : points ? 'point' : loads ? 'tend' : low ? 'hide' : !fighting && one.id === 'cook' ? 'work' : 'wait', yaw, { ground: true });
     if (points) continue;
@@ -87,12 +87,14 @@ function ours(f: Frame) {
       const x = Math.min(mean - 1 - row * 1.05, -347 + came * 6.2 - (k % 3) * 0.7), z = 42.8 + lane * 1.05 + 0.3 * Math.sin(k * 4.7) + sway;
       at = [x, -5.4, z];
       if (all.some((p) => Math.hypot(p.position[0] - x, p.position[2] - z) < 0.7)) at[0] -= 0.7;
-      // The lens hangs behind him, wherever he looks, a little to the right. Nobody stands in between.
-      const free = f.has('breach/hand') ? 1.6 : 1.2;
+      // The lens hangs behind him, wherever he looks, a little to the right. Nobody stands in between. Where they hang beside each other nobody can step
+      // aside without being in the way of the next one: there they go back, behind the lens.
+      const hang = f.has('breach/hand'), free = hang ? 1.6 : 1.2;
       for (const p of all) {
         const bx = Math.sin(p.yaw), bz = Math.cos(p.yaw), dx = at[0] - p.position[0] - 0.25 * bz, dz = at[2] - p.position[2] + 0.25 * bx, along = dx * bx + dz * bz, side = dx * bz - dz * bx;
         if (along < 0 || along > 5 || Math.abs(side) >= free) continue;
-        const out = (side < 0 ? -free : free) - side; at[0] += out * bz; at[2] -= out * bx;
+        const out = (side < 0 ? -free : free) - side;
+        if (hang) { at[0] += 5 * bx; at[2] += 5 * bz; } else { at[0] += out * bz; at[2] -= out * bx; }
       }
     }
     f.actor('ours/' + k, role, at, pose, yaw, { ground: true });

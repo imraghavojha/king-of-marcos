@@ -25,7 +25,9 @@ export const big: Big = {
   late: bridge,
   steps: [
     { id: 'brake', matters: { on: 'board', at: [0, 1.85, 0.2], half: [2.5, 1.15, 2.5], pull: 1, wider: 4 }, actions: [{ signal: 'board/brake' }, { piece: 'board', do: 'start' }, { piece: 'wayWest', do: 'start', in: 1.5 }, { piece: 'wayEast', do: 'start', in: 2.3 }, lines.brake], behind: 'cutWest', stand: bridge, lost: 4.4, men: 'busy' },
-    { id: 'snaps', after: T.snaps, matters: { on: 'board', at: [0, 0.9, 0.3], half: [2.7, 2.1, 3.1], pull: 1, wider: 5 }, actions: [{ signal: 'board/cable' }, { piece: 'span', do: 'start' }, lines.jump], behind: 'cutEast', late: top, stand: top, lost: 7, men: 'look' },
+    // They stand on it by then, so the view goes to the rope and the rails on the far side, a little under the height of their eyes. With the middle of the box under their feet
+    // it looked straight down, and the lens hung between the bars of the truss.
+    { id: 'snaps', after: T.snaps, matters: { on: 'board', at: [0, 2.6, -0.6], half: [2.7, 2.6, 3.6], pull: 1, wider: 5 }, actions: [{ signal: 'board/cable' }, { piece: 'span', do: 'start' }, lines.jump], behind: 'cutEast', late: top, stand: top, lost: 7, men: 'look' },
     // Everything they came for is under them now, and it looks up.
     { id: 'drops', after: T.drops - T.snaps - 0.1, matters: { at: court(-13, 3.2, 1), half: [1.8, 2.5, 5], pull: 1, wider: 8 }, actions: [{ signal: 'board/falls' }], late: top, stand: top, lost: 5, men: 'busy' },
     // The rows over the tunnel, where it goes in. On its line and above the steps: any deeper and the box lies in the concrete, any further north and the edge of the board covers it.
@@ -98,7 +100,8 @@ export function wayOut(c: C): Vec3 {
   }
   const t = c.piece('board'), pose = poseOf(c, 'board');
   if (t < T.snaps && !upright(c).some((p) => aboard(pose, p))) return court(-1.5, WALK, LINE);
-  return toWorld(pose, [0, 1.95, 0]);
+  // Not into the middle while it still hangs high: there one stands right under the truss, and so does the lens.
+  return toWorld(pose, [0, 1.95, t < T.drops ? 1.6 : 0]);
 }
 /** From the floor of the hall to the bridge: aisle, top row, steps. */
 export function wayUp(c: C, west = false): Vec3 {

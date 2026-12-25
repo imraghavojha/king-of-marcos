@@ -5,7 +5,7 @@ import city13 from '../../content/missions/13-bus-loop/index.ts';
 import { groups, ids, type GroupId } from '../../content/missions/13-bus-loop/places.ts';
 import { coach, everybody, upstairs } from '../../content/missions/13-bus-loop/crowd.ts';
 import { lines } from '../../content/missions/13-bus-loop/lines.ts';
-import { aboard, course, down, edge, ROLL, rolled, WALL, WATCH } from '../../content/missions/13-bus-loop/bridge.ts';
+import { aboard, course, down, edge, HURT, ROLL, rolled, SAFE, WALL, WATCH } from '../../content/missions/13-bus-loop/bridge.ts';
 import { Course } from '../../src/shared/course.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
@@ -130,6 +130,41 @@ test('bridge, cable, tilt, fall: every step once, and then the way is free', () 
   run(g, 1, LOOP);
   assert.equal(act(g), 'out');
 });
+test('while the towers come somebody has to be fetched from where the bridge will lie, and the bridge waits for that, but not for ever', () => {
+  const g = ready(), c = g.runtime, hurt = c.person('wallHurt')!, press = (at: Vec3, seconds: number, buttons = 0) => run(g, seconds, at, buttons), mark = () => g.s.objective!.target!;
+  watch(g, 6);
+  assert.equal(step(g), 'comes');
+  assert.deepEqual(mark(), HURT);
+  press(edge(11, -2.8), 0.1, Button.use);
+  assert.equal(hurt.mode, 'carry');
+  press(edge(10.5, -5), 0.3);
+  assert.deepEqual(mark(), SAFE);
+  assert.equal(step(g), 'comes');
+  // There he is put down by himself, and it is over.
+  const events = press(edge(3.8, -8.4), 0.3);
+  assert.equal(said(events, 'hurt/safe'), 1);
+  assert.notEqual(hurt.mode, 'carry');
+  assert.ok(!g.s.players[0].carrying);
+  // And he cannot be lifted again, by a hand that is after ammunition.
+  press(edge(3.8, -8.4), 0.2, Button.use);
+  assert.ok(!g.s.players[0].carrying);
+  for (const q of g.s.pickups) assert.ok(Math.hypot(q.position[0] - hurt.position[0], q.position[2] - hurt.position[2]) > 2.4 && Math.hypot(q.position[0] - HURT[0], q.position[2] - HURT[2]) > 2.4, `the key lifts him and not ${q.reward}`);
+  // He is in the middle of the roof then. The bridge gives him the time to get back to the wall.
+  watch(g, 3);
+  assert.equal(step(g), 'comes');
+  watch(g, 10);
+  assert.notEqual(step(g), 'comes');
+  // Whoever stands there with him on his back does not stop the tower.
+  const other = ready();
+  watch(other, 6);
+  run(other, 0.1, edge(11, -2.8), Button.use);
+  assert.equal(other.runtime.person('wallHurt')!.mode, 'carry');
+  watch(other, 17, edge(11, -2.8));
+  assert.notEqual(step(other), 'comes');
+  watch(other, 6, edge(11, -2.8));
+  assert.equal(step(other), 'across');
+  assert.ok(!other.s.players[0].carrying, 'he has to fight with him on his back');
+});
 test('two hold the wall with him, and go back from it before the bridge comes down on it', () => {
   const g = ready(), at = (i: number) => g.runtime.person('wall' + i)!;
   watch(g, 3);
@@ -151,6 +186,44 @@ test('nothing stands loose where the lens is when he turns round at the eye, and
   c.now = 100 + 30 * then!.keys.at(-1)!.t;
   assert.deepEqual(c.loose(keep).map((l) => !!l.off), loose!.map(() => true));
 });
+test('it tips while whoever runs at once is still on it, not after he is on the roof with his back to it', () => {
+  const g = ready();
+  watch(g, 19.5);
+  g.s.army.hp.fill(0, 0, g.s.army.view.count);
+  watch(g, 3);
+  const eye = g.runtime.prop('eye')!.position;
+  watch(g, 0.2, [eye[0], eye[1] - 1.1, eye[2]]);
+  g.runtime.activate(g.mission.props!.findIndex((p) => p.id === 'eye'));
+  for (let n = 0; n < 50 && step(g) !== 'taut'; n++) watch(g, 0.1, aboard(0, 12, 0));
+  assert.equal(step(g), 'taut');
+  // Half a second to turn round, then six metres a second towards the garage.
+  let z = 0;
+  for (let n = 0; n < 90 && step(g) === 'taut'; n++) {
+    if (n > 15) z -= 0.2;
+    stand(g, aboard(0, 12, z));
+    const p = g.s.players[0].position, to = n > 15 ? edge(15, -3) : aboard(0, 12, 6);
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: Math.atan2(p[0] - to[0], p[2] - to[2]), pitch: 0, weaponSlot: 0, buttons: 0 });
+    g.tick();
+  }
+  assert.equal(step(g), 'tips');
+  assert.ok(z > -6.6, 'he was already at ' + z);
+});
+
+test('whoever hangs below the lip is not home: it does not fall while the deck is before his lens', () => {
+  const g = ready();
+  watch(g, 19.5);
+  g.s.army.hp.fill(0, 0, g.s.army.view.count);
+  watch(g, 3);
+  const eye = g.runtime.prop('eye')!.position;
+  watch(g, 0.2, [eye[0], eye[1] - 1.1, eye[2]]);
+  g.runtime.activate(g.mission.props!.findIndex((p) => p.id === 'eye'));
+  for (let n = 0; n < 200 && step(g) !== 'tips'; n++) watch(g, 0.1, aboard(0, 12, 0));
+  assert.equal(step(g), 'tips');
+  const p = g.s.players[0];
+  for (let n = 0; n < 240; n++) { p.stunt = { kind: 'hang' } as never; watch(g, 0.03, edge(15, 0.6, 22.9)); }
+  assert.equal(step(g), 'tips');
+});
+
 test('it hangs until somebody who is still outside the wall is back on the roof, and lands five seconds after that', () => {
   const g = ready();
   watch(g, 19.5);

@@ -209,5 +209,21 @@ test('nothing lies or stands where the lens has to be: the wreck is out in the f
   assert.ok(carried > 200 && covered < carried * 0.1, `${covered} of ${carried}`);
   const { army } = g.s, k = army.groups.indexOf('tower1'), i = army.group.findIndex((n, j) => n === k && j < army.view.count);
   assert.ok(i >= 0 && Math.abs(army.view.yaw[i]) < 0.1, `the wreck lies at ${army.view.yaw[i]}`);
+  for (const z of [40.4, 41, 42.6, 43.4]) assert.equal(g.world.ray(-318.6, -6.1, z, 1, 0, 0, 1.6), -1, `something of the gate still stands in the gap at ${z}`);
   for (const f of FRIENDS) { const [x, y, z] = stands(f, HEAP); assert.ok(!g.world.blocked(x, y + 0.3, z, 0.28, 1), `${f.id} is in a wall`); }
+});
+
+test('nobody of the town stands between the lens and one of two who hang beside each other', built, () => {
+  const line = new Timeline(); let hung = 0;
+  breach(110, 'hold', undefined, (g, out) => {
+    const step = big.steps[g.s.acts.big?.step ?? -1]?.id, [one] = out.snapshot.players, pair = [one, { ...one, id: 1, position: [one.position[0], one.position[1], one.position[2] - 2.2] as Vec3 }];
+    const f = line.read(g.mission, { ...out.snapshot, players: pair }, out.events);
+    if (step !== 'hand') return;
+    score(f); hung++;
+    for (const n of f.notes) if (n.key.startsWith('ours/')) for (const p of pair) {
+      const dx = n.position[0] - p.position[0], dz = n.position[2] - p.position[2], back = dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw), side = dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw);
+      assert.ok(back < 0 || back > 4.5 || Math.abs(side) > 1.2, `${n.key} is ${back.toFixed(1)} m behind him and ${side.toFixed(1)} m beside the line`);
+    }
+  });
+  assert.ok(hung > 30, `${hung}`);
 });
