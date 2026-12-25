@@ -134,3 +134,44 @@ def rope(s):
     # Round, so that a hand fits in: open at the top, where the rope goes through.
     s.line([(.089 * math.sin(a) * (1 - .06 * math.cos(a)), -.16 + .15 * math.cos(a), .004 * math.sin(2 * a)) for a in np.linspace(0, 2 * PI, [25, 15, 9][s.level])], .0145, 8, 'plank1', v=(.1, .8), caps=False, tint=.9)
     return dict(reach=.05)
+
+
+@thing
+def crate(s):
+    """A box that has been on many trucks. Flat on top at 0.48: people sit on it, write on it and stack it."""
+    if s.level == 2:
+        for k in range(2):
+            for z in SIDES:
+                s.board((0, .119 + k * .237, .284 * z), (.852, .234, .018), strip=f'plank{k}')
+                s.board((.417 * z, .119 + k * .237, 0), (.018, .234, .548), strip=f'plank{k + 1}')
+            s.board((0, .4705, (k - .5) * .293), (.856, .019, .29), strip=f'plank{k + 1}')
+        for x in SIDES:
+            for z in SIDES:
+                s.board((.372 * x, .23, .302 * z), (.074, .456, .017), strip='plank1', tint=.9)
+        return dict(foot=mud(.1, .45), reach=.12)
+    for k in range(4):
+        y = .06 + k * .1185
+        for z in SIDES:
+            print_ = k == 2
+            s.board((0, y, .284 * z), (.852, .1155, .018), turned(ry=0 if z > 0 else PI), strip='print' if print_ else f'plank{(k + (z > 0)) % 3}', u=.502 if print_ else None, v=0 if print_ else None, cuts=1)
+        for x in SIDES:
+            s.board((.417 * x, y, 0), (.018, .1155, .548), strip=f'plank{(k + (x > 0) + 1) % 3}', cuts=1, ends='end1')
+            for z in SIDES:
+                s.nail((.4265 * x, y + .02, .235 * z), (x, 0, 0))
+    for k in range(4):
+        s.board((0, .4705, (k - 1.5) * .1465), (.856, .019, .1435), turned(rz=0), strip=f'plank{(k * 2 + 1) % 3}', cuts=2, tint=s.r.uniform(.85, 1.02))
+    s.board((0, .012, 0), (.83, .02, .55), bevel=0, strip='plank2', tint=.6)
+    for x in SIDES:
+        for z in SIDES:
+            s.board((.372 * x, .23, .302 * z), (.074, .456, .017), strip=f'plank{(x + z) % 3}', cuts=1, tint=.9)
+            for k in range(4):
+                s.nail((.372 * x + .014 * (-1) ** k, .06 + k * .1185, .311 * z), (0, 0, z), .0062)
+        # A steel band, nailed down, starting to rust.
+        s.board((.2 * x, .4812, 0), (.032, .0024, .59), bevel=0, strip='iron', ends='brass', tint=.9)
+        for z in SIDES:
+            s.board((.2 * x, .24, .2943 * z), (.032, .482, .0024), bevel=0, strip='iron', ends='brass', tint=.9)
+            s.nail((.2 * x, .42, .2957 * z), (0, 0, z), .0055)
+            s.nail((.2 * x, .4825, .24 * z), (0, 1, 0), .0055)
+        for k in range(4):
+            s.nail((.395 * x, .4803, (k - 1.5) * .1465 + .03), (0, 1, 0), .0055)
+    return dict(foot=mud(.1, .45), reach=.12)
