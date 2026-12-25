@@ -1,0 +1,6 @@
+FAILS  tests/missions/toll-road.test.ts
+       the file as a whole
+       not finished after 240 s
+
+slowest: tests/missions/toll-road.test.ts 240.1 s
+1 files: 0 pass, 1 fail, 0 skip, in 240 s with 4 at once

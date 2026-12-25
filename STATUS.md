@@ -1,1 +1,1 @@
-state: working | lists, 2 of 2 lists done (a 84.6 min, b 82.8 min); toll-road passes alone, re-counts of moments 01/02 running
+state: ready | lists done, no newly red test against 993f1e0f; 01 02 06 08 12 14 fail moments and no whole-game row is inside every bar

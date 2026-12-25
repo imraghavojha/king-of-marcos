@@ -128,8 +128,17 @@ Put at the goal means the player stood still two minutes and was helped: read th
 | 16 | 0.8 s (worst class 0.7) | 2.1 s (worst king 1.0) | 0.0 s |
 | **all 16** | 8.5 s | 52.0 s | 25.0 s |
 
+### Counted again with three seeds (the page asks this for a mission over 15 %)
+| Mission | soldiers showing nothing | people showing nothing | soldiers, seeds 1 / 2 / 3 | Result |
+|---|---|---|---|---|
+| 03 | 49/167 (29 %) | 1/61 (2 %) | 29 / 33 / 27 % | OUTSIDE |
+| 08 | 30/168 (18 %) | 11/137 (8 %) | 19 / 14 / 21 % | OUTSIDE |
+| 16 | 56/469 (12 %) | 0/256 (0 %) | 17 / 6 / 13 % | ok |
+
 ## 4. Tests: 322 files, 3174 pass, 16 fail, 17 skip
-No list of red tests of the build before came with the order. `tests/missions/toll-road.test.ts` counts among the 16 but is only "not finished after 240 s".
+No list of red tests of the build before came with the order. `tests/missions/toll-road.test.ts` counts among the 16 but is only "not finished after 240 s": alone it did not finish within 240 s either, and run directly without the limit it passed 110 of 110 in 636 s. It is not red.
+
+The other 15 are red. I ran their 10 files on 993f1e0f: each of the same test names is red there too, so **none is new**. `tests/missions/water.test.ts` shows only "test failed" in that run; run directly there it gives 48 of 49, and the one is the same "the ramp goes…" test.
 
 | Test file | name of the test | first line of the error |
 |---|---|---|

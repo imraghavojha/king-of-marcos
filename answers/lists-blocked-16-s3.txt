@@ -1,0 +1,32 @@
+
+16-first-day, 3 games
+hidden for 0.8% of 32 min on foot, longest 1.9 s behind rail (railing); by rail 5 s, parapet 2 s, prisoner 2 s, column 1 s, neighbour 1 s
+  1. rail (railing), 4.7 s in 2 of 3 games, longest 1.9 s (0:39, seed 2), act wall: player at -322.9 -6.3 43.5, thing at -322.7 -4.9 44.0
+  2. prisoner (life/receipts/man0), 1.3 s in 2 of 3 games, longest 0.9 s (9:58, seed 1), act king: player at -19.2 0.0 -8.8, thing at -19.5 1.6 -8.6
+  3. floor (steelDeck), 0.7 s in 2 of 3 games, longest 0.3 s (10:24, seed 3), act king: player at 11.0 3.6 -12.9, thing at 11.5 5.0 -12.9
+more than half of the picture filled by something near for 10.9 s of 32 min (1.8 s by somebody)
+  1. floor (steelDeck), 2.1 s in 3 of 3 games, longest 0.7 s, up to 100% (10:01, seed 3), act king: player at 10.9 3.4 -13.1, thing at 11.0 5.0 -13.3
+  2. partition (drywall), 1.4 s in 3 of 3 games, longest 0.3 s, up to 100% (8:32, seed 2), act king: player at 8.9 0.9 -13.0, thing at 10.7 2.3 -13.1
+  3. partition (drywall), 0.8 s in 1 of 3 games, longest 0.4 s, up to 80% (9:14, seed 2), act king: player at 13.0 5.0 -7.7, thing at 11.6 6.7 -7.9
+within 25 m of an explosion or a killing: 473 times somebody, of whom 22% run, 47% duck, 18% only face it, 14% do nothing for 2 s. Head and eyes only, on purpose: 28 more
+  12 of 33 do nothing at the killing at -204 -11 8 (6:45, seed 1), act quad: neighbour (friend/forward), pose wait, 15 m away
+  10 of 17 do nothing at the killing at -313 -8 20 (5:06, seed 1), act quad: cook (friend/cook), pose wait, 19 m away
+  7 of 28 do nothing at the killing at -190 -10 25 (6:46, seed 1), act quad: prisoner (friend/guard), pose wait, 13 m away
+within 12 m of a death, an explosion or something falling, in sight of it, and no turn, step, word or crouch in 2 s: 8% of 725 (soldiers 12% of 469, people 0% of 256; 24 of them faced it already). Holding on purpose: 219 of 441. Head and eyes only, on purpose: 27 more
+  14 of 24 at the death at -148 -9 13 (7:11, seed 3), act quad: 3 crossbowman, 2 longbowman, 3 manAtArms; nearest 8 m, brace, posed guard
+  9 of 17 at the death at -288 -9 38 (2:08, seed 1), act wall: levy, spearman; nearest 10 m, run
+  5 of 24 at the explosion at -319 -6 39 (4:01, seed 1), act breach: sergeant, levy; nearest 10 m, cheer
+act      minutes   close  between  about   (seconds)
+wall         9.5     0.0      0.3      0
+        between: janitor (life/shirts/she) for 0.3 s, up to 7% of the picture, worst at 0:31 of the game (seed 1), player at -354 -4 39
+breach       5.0     0.6      0.9      0
+        close: neighbour (ours/11) for 0.3 s, up to 50% of the picture, worst at 3:55 of the game (seed 3), player at -327 -5 44
+        between: neighbour (ours/11) for 0.3 s, up to 50% of the picture, worst at 3:55 of the game (seed 3), player at -327 -5 44
+quad        10.1     0.0      0.0      0
+hill         2.0     0.0      0.0      0
+king         4.5     0.9      2.8      0
+        close: neighbour (ward7) for 0.3 s, up to 100% of the picture, worst at 10:16 of the game (seed 3), player at 9 0 -13
+        between: prisoner (life/receipts/man0) for 0.4 s, up to 100% of the picture, worst at 8:03 of the game (seed 2), player at -16 0 -10
+class        2.6     0.9      0.8      0
+        close: student (walker3) for 0.5 s, up to 100% of the picture, worst at 11:37 of the game (seed 1), player at -3 5 -10
+        between: student (walker3) for 0.4 s, up to 100% of the picture, worst at 11:37 of the game (seed 1), player at -3 5 -10

@@ -1,0 +1,41 @@
+
+03-dine-in, 3 games
+hidden for 3.5% of 32 min on foot, longest 10.2 s behind vehicle sedan; by vehicle sedan 45 s, a horse 5 s, levy 3 s, quartermaster 3 s, cook 3 s
+  1. vehicle sedan, 30.5 s in 3 of 3 games, longest 10.2 s (9:54, seed 1), act wash: player at 2355.1 -28.5 -379.2, thing at 2355.4 -27.3 -380.1
+  2. vehicle sedan, 13.6 s in 3 of 3 games, longest 4.9 s (10:29, seed 3), act wash: player at 2350.3 -28.3 -366.6, thing at 2349.9 -27.1 -366.1
+  3. a horse, 5.2 s in 3 of 3 games, longest 1.7 s (9:37, seed 2), act hide: player at 2348.8 -28.5 -361.1, thing at 2347.2 -26.9 -359.1
+more than half of the picture filled by something near for 37.7 s of 33 min (0.4 s by somebody)
+  1. vehicle sedan, 29.1 s in 3 of 3 games, longest 9.7 s, up to 100% (9:54, seed 1), act wash: player at 2354.7 -28.4 -378.5, thing at 2354.7 -27.4 -379.6
+  2. a horse, 2.7 s in 3 of 3 games, longest 1.5 s, up to 100% (9:37, seed 2), act hide: player at 2348.8 -28.5 -361.1, thing at 2348.1 -26.8 -360.4
+  3. partition (metalSheet), 1.4 s in 1 of 3 games, longest 0.3 s, up to 84% (6:59, seed 1), act keys: player at 2665.3 -30.8 -331.5, thing at 2665.2 -29.1 -330.9
+within 25 m of an explosion or a killing: 92 times somebody, of whom 7% run, 35% duck, 15% only face it, 43% do nothing for 2 s
+  13 of 36 do nothing at the killing at 2688 -32 -372 (7:37, seed 1), act lane: student (person:dentist), pose wait, 23 m away
+  7 of 7 do nothing at the killing at 2678 -33 -355 (8:13, seed 1), act lane: student (kid0), pose sit, 24 m away
+  7 of 15 do nothing at the killing at 2711 -32 -370 (8:26, seed 1), act lane: student (kid0), pose sitHead, 20 m away
+within 12 m of a death, an explosion or something falling, in sight of it, and no turn, step, word or crouch in 2 s: 22% of 228 (soldiers 29% of 167, people 2% of 61; 14 of them faced it already). Holding on purpose: 204 of 310
+  42 of 42 at the falling at 2658 -28 -335 (4:56, seed 1), act supper: 5 engineer, spearman, 2 crossbowman; nearest 3 m, operate, posed work
+  4 of 11 at the death at 2663 -32 -335 (5:28, seed 1), act house: manAtArms; nearest 7 m, brace
+  1 of 3 at the death at 2334 -28 -339 (11:28, seed 1), act home: cavalry; nearest 11 m, brace, posed guard
+act       minutes   close  between  about   (seconds)
+among         4.9     0.1      3.3      0
+         close: levy for 0.1 s, up to 33% of the picture, worst at 0:25 of the game (seed 2), player at 2688 -34 -365
+         between: levy for 0.4 s, up to 5% of the picture, worst at 0:44 of the game (seed 3), player at 2656 -32 -346
+kitchen       4.8     0.4      0.3      0
+         close: spearman for 0.3 s, up to 29% of the picture, worst at 2:09 of the game (seed 1), player at 2663 -32 -333
+         between: levy for 0.1 s, up to 33% of the picture, worst at 2:51 of the game (seed 2), player at 2661 -32 -325
+supper        5.2     0.1      0.6      0
+         close: spearman for 0.1 s, up to 32% of the picture, worst at 4:38 of the game (seed 2), player at 2662 -32 -333
+         between: manAtArms for 0.2 s, up to 7% of the picture, worst at 3:26 of the game (seed 3), player at 2657 -32 -334
+house         3.0     0.0      1.8      0
+         between: cook (person:cook) for 0.6 s, up to 22% of the picture, worst at 5:07 of the game (seed 2), player at 2671 -32 -328
+keys          2.5     0.0      4.5      0
+         between: quartermaster (counting) for 1.9 s, up to 4% of the picture, worst at 6:32 of the game (seed 1), player at 2660 -32 -330
+lane          4.3     0.5      1.4      0
+         close: cook (person:cook) for 0.2 s, up to 100% of the picture, worst at 8:28 of the game (seed 3), player at 2689 -32 -372
+         between: cook (person:cook) for 0.7 s, up to 100% of the picture, worst at 8:28 of the game (seed 3), player at 2689 -32 -372
+ride          4.1     0.7      0.0      0
+         close: cavalry for 0.2 s, up to 42% of the picture, worst at 9:03 of the game (seed 3), player at 2588 -32 -413
+wash          1.3     0.0      0.1      0
+         between: levy for 0.1 s, up to 14% of the picture, worst at 10:23 of the game (seed 3), player at 2350 -28 -367
+hide          2.3     0.0      0.0      0
+home          2.1     0.0      0.0      0
