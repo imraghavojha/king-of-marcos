@@ -172,7 +172,11 @@ export function ride(c: C) {
   if (waits) bus.health = Math.max(bus.health, 900);
   if (lost) counters.lost = (counters.lost ?? 0) + 1;
   else delete counters.lost;
-  steer(c, lost ? (counters.lost < 1200 ? 0 : 8.5) : waits || far < 16 || c.elapsed < 40 ? 0 : 3.4);
+  // It never drives away from anybody. It used to: whoever was held up at the loop for half a minute ran after its lamps all the way to
+  // Comanche, twenty-five metres behind, with the mark on it.
+  // It goes only after somebody who is ahead of it, and not while somebody else is still running after it.
+  const here = progress(bus.position), up = c.players.filter((p) => p.health > 0).map((p) => p.position), before = up.filter((at) => progress(at) > here + 10);
+  steer(c, !before.length || up.some((at) => !before.includes(at) && flat(at, bus.position) < 60) ? 0 : lost ? (counters.lost < 1200 ? 0 : 8.5) : waits || far < 16 || c.elapsed < 40 ? 0 : 3.4);
   const x = counters.busX ?? 0, z = counters.busZ ?? 0;
   if (Math.hypot(bus.position[0] - x, bus.position[2] - z) > 1.5 || bus.cruise === 0) {
     counters.busX = bus.position[0];
