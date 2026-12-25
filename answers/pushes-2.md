@@ -2,6 +2,7 @@
 
 Pack cloud-inputs-1224-1715 (arba 1224-1145), city index 6c0f61d8, 4 players, seeds 1-12, code 9abe0eee01db46b477e5b184b9f5b4803ffde159. Raw lines: pushes-2-rows.txt.
 On this commit `mates` is 2 by default, so `touch` is the same setting as `all`.
+Mission 13: `all` and `grace` gave the same downs on all 12 seeds; 9 of the 12 games are identical in every counter, so the 0.7 s of grace changed little there.
 
 | variant | mission | games | downs in 10 min | median downs a game | finished | worst game (seed: downs) | downs of seeds 1-12 |
 |---|---|---|---|---|---|---|---|
