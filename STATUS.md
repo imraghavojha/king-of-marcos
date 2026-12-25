@@ -1,5 +1,5 @@
-state: done
-step: all tests of 5c3f14b6 against base 93d394b2: 248 files, 7 new red tests in 4 files, 4 causes. See next-tests.txt
+state: working
+step: round 2, commit 79c70778 against base 93d394b2, part 1 of 4 is running. Round 1 (5c3f14b6) is finished, see next-tests.txt
 ## Take over
 next-tests.txt. No game file and no test was changed.
 ## Tested
