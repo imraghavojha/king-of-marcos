@@ -111,9 +111,9 @@ export class Hook {
     if ((st.floored || st.dead) && !me.stood && !me.busy) this.drops();
     for (const e of this.told) this.tell(e, st); this.told.length = 0;
     if (!me.busy) { this.aim = st.aims; this.leave(dt, a); return; }
-    const armed = a.armed; if (armed) this.keep(a, mount); this.physics!.step(dt, this.pose, this.truth, ground); if (!this.sound()) return; me.after(a.pose); if (!whole(a.pose)) { this.mend(a); this.lose('a limb is nowhere'); return; } this.aim += (st.aims - this.aim) * (1 - Math.exp(-dt * 22)); if (Math.abs(st.aims - this.aim) < 0.02) this.aim = st.aims; if (armed) this.grip(a, mount, this.aim);
+    const armed = a.armed; if (armed) this.keep(a, mount); this.physics!.step(dt, this.pose, this.truth, ground); if (!this.sound()) return; me.after(a.pose); if (!whole(a.pose)) { this.mend(a); this.lose('a limb is nowhere'); return; } const aims = me.rising >= 0 ? st.aims * me.up.gone : st.aims; /* nobody aims from his hands and knees */ this.aim += (aims - this.aim) * (1 - Math.exp(-dt * 22)); if (Math.abs(aims - this.aim) < 0.02) this.aim = aims; if (armed) this.grip(a, mount, this.aim);
     // Fingers of a palm that lies on something. The one that holds the gun keeps holding it.
-    for (let i = armed ? 0 : 1; i >= 0; i--) { const h = me.body.hands[i], k = me.body.state === 'off' ? 0 : h.palm * clamp(h.on) / 0.9 * (armed ? 1 - this.aim : 1); if (k > 0.02) press(this.rig, a.pose, i ? 'R' : 'L', h.on_ === 'wall' ? 0 : k, h.on_ === 'wall' ? k : 0); }
+    for (let i = armed ? 0 : 1; i >= 0; i--) { const h = me.body.hands[i], k = me.rising >= 0 ? me.up.palms[i] : me.body.state === 'off' ? 0 : h.palm * clamp(h.on) / 0.9 * (armed ? 1 - this.aim : 1); if (k > 0.02) { const wall = me.rising < 0 && h.on_ === 'wall'; press(this.rig, a.pose, i ? 'R' : 'L', wall ? 0 : k, wall ? k : 0); }; }
     this.local0.set(a.pose.local); this.root0.set(a.pose.root); this.fade = 0;
     if (!me.busy) a.adopt(a.pose); // his own steps go on from here
   }
@@ -152,7 +152,7 @@ export class Hook {
   private grip(a: Animator, mount: Object3D, aims: number) {
     const pose = a.pose, b = this.body!.body, st = this.state, h = B.handR, up = b.state !== 'down';
     if (aims < 1) { rotate(v, 0, pose.q, h * 4, this.relP[0], this.relP[1], this.relP[2]); for (let i = 0; i < 3; i++) gunP[i] = pose.p[h * 3 + i] + v[i] + (gunP[i] - pose.p[h * 3 + i] - v[i]) * aims; qmul(q, 0, pose.q, h * 4, this.relQ, 0); qblend(gunQ, 0, q, 0, gunQ, 0, aims); Y[1] = Math.sin(a.yaw / 2); Y[3] = Math.cos(a.yaw / 2); rotate(v, 0, Y, 0, gunP[0], gunP[1], gunP[2]); mount.position.set(st.x + v[0], st.y + v[1], st.z + v[2]); qmul(q, 0, Y, 0, gunQ, 0); mount.quaternion.fromArray(q); }
-    for (let i = aims > 0.01 ? 1 : 0; i >= 0; i--) { const hand = b.hands[i], on = up ? Math.max(aims, 1 - clamp(hand.on)) : 0; if (on > 0.02) this.reach(a, i, on); }
+    for (let i = aims > 0.01 ? 1 : 0; i >= 0; i--) { const hand = b.hands[i], on = !up ? 0 : this.body!.rising >= 0 ? (i ? aims : Math.max(aims, 1 - this.body!.up.busy)) : Math.max(aims, 1 - clamp(hand.on)); if (on > 0.02) this.reach(a, i, on); }
   }
   private reach(a: Animator, i: number, on: number) {
     const { pose } = a, { rig } = this, h = KEPT[i], fore = i ? B.forearmR : B.forearmL, up = i ? B.upperarmR : B.upperarmL, p = pose.p; rotate(v, 0, gunQ, 0, this.gripP[i][0], this.gripP[i][1], this.gripP[i][2]); const x = p[h * 3] + (gunP[0] + v[0] - p[h * 3]) * on, y = p[h * 3 + 1] + (gunP[1] + v[1] - p[h * 3 + 1]) * on, z = p[h * 3 + 2] + (gunP[2] + v[2] - p[h * 3 + 2]) * on;

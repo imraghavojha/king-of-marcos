@@ -19,7 +19,8 @@ aims, and the gun stays exactly where the animator has it. A body more than 4 m 
 | `ground.ts` | What a body asks the world: floor, grip, things near |
 | `parts.ts` | Bones, masses, limits, and `apart`/`still` for blends that cannot flip |
 | `physics.ts` | The Rapier world of one body, stepped with the picture. When the engine fails it says `broken`, and whoever owns it makes a new one |
-| `player.ts` | A player's body: getting up out of any pose into three takes |
+| `getup.ts` | Getting up by what touches the ground: palms, knees and feet that hold their place, hips and trunk over them. No recording |
+| `player.ts` | A player's body: when he falls, rises, crawls, runs into something |
 | `hook.ts` | A player's body in the game: events, late joiners, cars, gun, when to let go. `players/index.ts` calls `event`, `update` and `rest` |
 | `soldier.ts` | A soldier's body, what falls out of his hands, and the pool |
 | `army.ts` | Soldiers' bodies in the game. `army/index.ts` calls `event`, `die`, `leave`, `update` and `reset` |
@@ -75,8 +76,6 @@ After a strong push he keeps his breath for about a second (`breath`): a small s
   under him and he leaned against the push. He gives back to the animation only when his standing foot is within 12 cm of its own (`carried`), or it would slide there.
 * **Walking on after a push** (`loose`, `FAR`): a standing foot that the animation has somewhere else is taken along in a quick step once it is more than 55 cm from his hips.
   Otherwise his leg gets too short for it, both feet leave the ground and he glides in a split.
-* **Getting up on stairs** (`under`, `base`): he gets up from the ground under him, not from the height at which the game has him. That lifted him half a metre into the air for half a second.
-  And something of him touches it all the time (`rest`, `TOUCHES`): sinking in was prevented, floating off was not, and he rose like a board.
 * **Knees** (`aside`): a knee that would be inside of a wall turns out to the side.
 * **Edges** (`brink`): pushed towards a drop of more than 80 cm half a metre in front of him, he throws his arms up and his trunk back. Scenes `ledge-near`, `ledge-back`.
 * Throws, cars and the low wall are held by `tests/characters/thrown.test.ts`.
@@ -84,6 +83,34 @@ After a strong push he keeps his breath for about a second (`breath`): a small s
   Soldiers who fight back write the slide for the simulation (2.5 m/s, at most 4 m, `ticks` and `metres` in the event hold the whole of it).
 * **Floors that move** (`Ground.drift`, `shared/footing.ts`): planted feet ride along, his weight comes after. What the course offers to hold is a rail.
 * Walls come from buildings (`world.boxes`) and from the course (`Course.around`, upright blocks only).
+
+## The five changes of the second critic (24 December, night)
+
+What each of them may not fall behind again is in `tests/characters/bars.test.ts` and `getup.test.ts`, measured by `bars.ts`, `over.ts`, `gaps.ts` and `rises.mjs` on the pose that is drawn.
+
+* **Getting up** (`getup.ts`): over his hands from the belly (palms, hands and knees, left foot in front, stand), over one hip from back or side (that hand behind him, the
+  other foot flat, the lower leg threads through under him on to its knee, stand). 1.85 s; whoever wants to run goes `HURRY` times faster and is let go when the front foot carries,
+  after 1.05 to 1.1 s. What carries slides about 2 cm at most. As long as neither knee nor foot carries him, hip or shoulder lie on the ground (`PACK`). A knee points where his hips look (`KNEES`): it is never lifted over his back to get to the other side.
+* **Thrown** (`flies`, `FLIES` = 4 m/s, what he had in his bones included): no balancing any more, `TORN` = 0.1 s later he is a body that goes that way, chest before hips before feet,
+  legs slack (`SLACK`), hands to the ground. Hips down after 0.42 to 0.55 s.
+* **The arm as a spring** (`spring`, `flat`, `arrives`): the palm is on the wall 0.12 s and more before the trunk, gives 14 to 29 cm from the front, and sends him off with about `SENDS` = 0.7 m/s.
+  Where the palm lies leaves the elbow room (`SHORT`), so no arm folds into its sleeve.
+* **Dead means limp** (`slack`, `HOLD`, `LASTS`, `burden`): no strength after 0.3 s, and the backpack is no longer a stool. Hit in the head he drops where he stands, his knees first (`drops`).
+* **One foot on the ground** (`SPREAD` = 0.12 s, `WHIRL`, `BOTH`, `DRAGS`): a push of hands arrives over 0.12 s; he goes on looking where he looked and turns only while a foot is in the air; the
+  game may take him along faster than he steps, then he drags the foot that stays behind. A push also ends the quiet way home of a foot (`SHAKES`): he used to wait for that foot
+  while the game took him along, and hung in the air on stretched legs. **`planted` is what a foot is meant to do. Measure the sole that is drawn** (`airs.mjs`): only a film from three
+  sides showed it. One sole is on the ground all the time now, also after a hard push (`airs.mjs`: 0 s in the air, at most 3 cm); how far the dragged foot slides nobody measures yet.
+
+## Thrown by the game (24 December, late)
+
+* **Legs** (`low`, `raised`, `hung`): in the air and on the ground they are heavy above his hips, so nobody stands on his shoulders. Backwards he lands sitting or rolls over one
+  shoulder; on his belly he stays on his belly. No foot more than 40 cm above the hips (at most 23 cm in 144 throws). Over a low wall and on stairs they are free.
+* **A car that throws him** (`rammed`, `swept`, `flown`, `past`): the whole body turns once, as one, and follows the flight the game gives him; the car that has passed is no thing any more.
+  Before, his body stayed at the car while the game flew on, and was thrown away 4 m behind it.
+* **Only `?car=2` throws a player.** Without it, as in the players' build, a car is a shove of 4.6 m/s and drives through him while the world lifts him over it. Blasts and horses
+  never put a player down, whatever the switch: he staggers. Measure with `real.mjs` (`CARS=0` for the players' build, `PUSHES=0` without the pushes between people).
+* **A knee that leaves the ground** (`LIFTS`): what it carried goes at 1.5 m/s and not in one picture. Before, all of him jumped up to 34 cm, 1.30 s after he began to get up.
+* **Soldiers in one piece** (`anchor` in `army/falls.ts`): the chest is drawn from the hips. Before it was 7 cm off for 0.2 s.
 
 ## A player who is out of strength or dies
 
@@ -94,6 +121,10 @@ After a strong push he keeps his breath for about a second (`breath`): a small s
 
 ## Soldiers
 
+* **Kicked or thrown over, he gets up like a player** (`soldier.ts`, `ArmyBodies.thrown`, called by `army/index.ts` for `kick` and `tumble`): `getup.ts` instead of the army's clip, for those who
+  have a body. It begins with the game's own `getUp` or `up` and is over when the game has him strike (`urgent`). Knights take longer (`HEAVY`), one in three stays on one knee and shakes his
+  head (`DAZED`), but only as long as the game leaves him standing: after a kick he walks at once, so there it does not show. The simulation is not changed. Whoever goes over an edge,
+  over or through something keeps his clips.
 * Nobody has a body until something happens to him. Then the pool gives one (12 on high, 10 on medium, 2 on low), at the pose last drawn. When all are taken, or
   he is more than 24 m away, mounted, at an engine, in a scene or in deep water, today's clips and `army/falls.ts` have him.
 * `Man.physics` keeps the crowd from drawing him; his clips go on into a spare buffer, because they are what the body wants to do.
@@ -112,6 +143,13 @@ No graphics chip needed, except for the last. Same numbers every time.
     node tools/characters/physical/soldiers.mjs --who levy,knight --by a,b --size 180 --out folder       9 scenes for four kinds of soldier, through army.ts as in the game
     node tools/characters/physical/many.mjs crowd|slow|long|mixed [seed]       many deaths, or everything at random: is anybody stuck, lost or left out of the picture?
     GPU_FIRST=1 node tools/characters/physical/army.mjs            the real game, its own camera, ?mission=yard-bodies: he shoots nine soldiers
+    node tools/characters/physical/bars.mjs throw,throw-run,dead,push,wall,run,man [n] [seed] [only]     the critic's limits, on the pose that is drawn
+    node tools/characters/physical/rises.mjs [n] [seed] [folder]   getting up from n random falls. GO=1: he wants to run at once
+    node tools/characters/physical/airs.mjs [folder]             pushes one after the other through the game's own hook: are both feet in the air?
+    node tools/characters/physical/over.mjs, gaps.mjs             the low wall; soldiers in one piece
+    node tools/characters/physical/feet.mjs [n] [seed]            how high feet go above the hips in random throws, and does belly stay belly?
+    node tools/characters/physical/real.mjs blast,car,horse [folder] [degrees]       the real simulation throws him; nothing told by hand
+    node tools/characters/physical/kicked.mjs [folder]            a real kick on four kinds of soldier: when does he stand, when does he strike?
     node tools/characters/physical/cost.mjs                        milliseconds for 1, 4 and 16
     GPU_FIRST=1 node tools/characters/physical/game.mjs --body 2   strips from the real game, through the queue. --own: its own camera behind him
     GPU_FIRST=1 node tools/characters/physical/critic.mjs          one film of a minute along the way of ?mission=yard-street, for judging beside GTA IV and V

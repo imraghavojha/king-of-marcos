@@ -1,12 +1,14 @@
 // Bodies for the nearest soldiers. The army's skeleton shares its first 28 bones with the players', so the same body fits; what he holds and his eyes ride
 // along on their bones. While a man is in here the crowd draws him from our matrices (Man.physics), otherwise from his clips on the graphics chip.
 import type RAPIER from '@dimforge/rapier3d-compat';
+import { ANIMS } from '../../../shared/constants.ts';
 import type { BodyEvent } from '../../../shared/types.ts';
 import { BONES as ALL } from '../army/data.ts';
 import type { Man } from '../army/march.ts';
 import { bone, type Rig } from '../army/rig.ts';
 import { smooth } from '../players/maths.ts';
 import type { Body, Truth } from './body.ts';
+import { GetUp } from './getup.ts';
 import type { Ground } from './ground.ts';
 import { struggle } from './player.ts';
 import { BONES, newPose, apart, still, type Place, type Pose } from './parts.ts';
@@ -15,7 +17,9 @@ import { Quaternion, Vector3 } from 'three/webgpu';
 
 const q = new Quaternion(), v = new Vector3();
 /** Kilograms and how hard he is to move: mail and plate are heavy, but they do not make him clumsy. */
-export function build(m: Man) { const heavy = /knight|manAtArms|pavise|sergeant|boss|duelist/.test(m.outfit.look.unit ?? ''); return { size: m.outfit.look.height, mass: heavy ? 104 : 78 }; }
+export function build(m: Man) { const heavy = /knight|manAtArms|pavise|sergeant|boss|duelist/.test(m.outfit.look.unit ?? ''); return { size: m.outfit.look.height, mass: heavy ? 104 : 78, heavy }; }
+/** The game has him getting up, or striking. Seconds one in three stays on one knee, and how much slower somebody in mail or plate is. */
+const RISES = ANIMS.indexOf('getUp'), STRIKES = ANIMS.map((a) => /^(attackHigh|attackLow|thrust|shoot|throw|shove|grab)$/.test(a)), DAZED = 0.95, HEAVY = 0.78;
 
 const HELD = 30, SHIELD = 31, SHAFT = new Quaternion().setFromUnitVectors(new Vector3(-0.38009, 0.4492, -0.80855).normalize(), new Vector3(0, 0, 1)), BOARD = new Quaternion().setFromUnitVectors(new Vector3(-0.73, 0.68, 0.05).normalize(), new Vector3(0, 1, 0)), UP = new Vector3(0, 1, 0);
 /** Something that has left his hand: it flies, turns and ends up flat on the ground, like the kit in army/falls.ts. */
@@ -38,12 +42,14 @@ export class SoldierBody {
   /** Dead for certain, whatever the snapshot still says, and for how long. */ gone = false; late = 0; x = 0; y = 0; z = 0;
   /** What he hears hit the ground in this frame: kind (0 he, 1 weapon, 2 shield), place, speed. */ readonly heard: number[] = [];
   /** Eyes, weapon, shield and whatever else rides on his bones: how each sits on its parent. */ private readonly rides = Array.from({ length: ALL - BONES }, () => new Quaternion()); private readonly kit = [new Loose(), new Loose()]; private thud = false;
-  constructor(api: typeof RAPIER, rest: Float32Array, parent: number[]) { this.physics = new Physics(api); this.body = this.physics.body({ rest, parent }, 1, 80); }
-  step(dt: number, ground: Ground) { this.physics.step(dt, this.pose, this.own, ground); }
-  take(m: Man) { const { size, mass } = build(m); this.man = m; this.body.end(); this.body.who = m.id + 11; this.body.fit(size, mass); this.back = -1; this.fell = false; this.had = false; this.truth.dead = false; this.gone = this.thud = false; this.late = 0; this.heard.length = 0; for (const k of this.kit) k.on = false; }
-  leave() { if (this.man) this.man.physics = false; this.man = undefined; if (!this.physics.broken) this.body.end(); this.back = -1; }
+  /** Getting up by his hands and knees like a player (getup.ts), out of however he lies. When he is his own master again is the game's affair; this only shows it. */
+  readonly up: GetUp; private ground: Ground | null = null; private dt = 1 / 60;
+  constructor(api: typeof RAPIER, rest: Float32Array, parent: number[]) { this.physics = new Physics(api); this.body = this.physics.body({ rest, parent }, 1, 80); this.up = new GetUp({ rest, parent }); }
+  step(dt: number, ground: Ground) { this.ground = ground; this.physics.step(dt, this.pose, this.own, ground); }
+  take(m: Man) { const { size, mass } = build(m); this.man = m; this.body.end(); this.body.who = m.id + 11; this.body.fit(size, mass); this.up.fit(size); this.up.time = -1; this.back = -1; this.fell = false; this.had = false; this.truth.dead = false; this.gone = this.thud = false; this.late = 0; this.heard.length = 0; for (const k of this.kit) k.on = false; }
+  leave() { if (this.man) this.man.physics = false; this.man = undefined; if (!this.physics.broken) this.body.end(); this.back = this.up.time = -1; }
   /** Something is under way with him. */
-  get busy() { return this.body.state !== 'off' || this.back >= 0; }
+  get busy() { return this.body.state !== 'off' || this.back >= 0 || this.up.time >= 0; }
   /** Dead and at rest. */
   get lies() { return this.gone && (this.body.frozen || (this.body.state === 'down' && this.body.down > 6)); }
   /** Where his clips have him, with the speed he goes at. For somebody who had no body until now. */
@@ -56,11 +62,13 @@ export class SoldierBody {
   before(dt: number, rig: Rig, time: number) {
     const m = this.man!; if (this.gone) { this.late += dt; return; } this.read(rig, time); [this.x, this.y, this.z] = m.position;
     const t = this.truth, [x, , z] = m.position; if (this.had && dt > 0) { t.vx = (x - this.lx) / dt; t.vz = (z - this.lz) / dt; } this.lx = t.x = x; this.lz = t.z = z; this.had = true; t.dead = !m.alive; t.falls = this.fell || t.dead; t.acts = !t.falls;
-    const b = this.body; if (b.state === 'off') { b.watch(this.want, dt); if (this.back >= 0) { this.back += dt; if (this.back > 0.7) this.back = -1; } }
+    const b = this.body; this.dt = dt; if (this.fell && !t.dead && m.anim === RISES && b.state === 'down') this.rise(); if (this.up.time >= 0) { this.up.urgent = STRIKES[m.anim]; return; }
+    if (b.state === 'off') { b.watch(this.want, dt); if (this.back >= 0) { this.back += dt; if (this.back > 0.7) this.back = -1; } }
   }
   event(e: BodyEvent) {
     const b = this.body, [x, y, z] = e.push, speed = Math.hypot(x, z), part = (e.part ?? 'torso') as Place;
     if (e.what === 'up') { this.fell = false; b.knee(false); this.rise(); return; } if (e.what === 'kneel') { const k = Math.min(1, 1.2 / (speed || 1)); b.shove(this.want, part, x * k, 0, z * k, e.at, 0.4, e.metres); b.knee(true); return; }
+    if (this.up.time >= 0) { if (e.what !== 'fall') return; this.again(); }
     if (e.what === 'fall') { this.fell = true; b.bound = false; b.shove(this.want, part, x, y, z, e.at, 0.5, e.metres); b.lose(struggle(e.ticks || 20, e.push), e.metres || 0.4); return; }
     // Somebody who already kneels or sits has no balance to keep on two feet. That is not built yet: his clips answer.
     if (e.what !== 'stagger' && e.what !== 'shove' || b.state === 'off' && this.want.p[1] - this.man!.position[1] < 0.7 * this.man!.outfit.look.height) return; b.bound = !this.fell;
@@ -68,13 +76,18 @@ export class SoldierBody {
   }
   /** He dies: whatever he still has in his legs is used up first, for so many seconds. Somebody thrown has nothing left to do it with. */
   die(part: Place, x: number, y: number, z: number, at?: ArrayLike<number>, seconds = 1.2, metres = 0.5, thrown = false) {
-    const b = this.body, t = this.truth; t.dead = t.falls = true; t.acts = b.bound = false; this.gone = true; this.fell = true; this.back = -1; if (thrown) b.shove(this.want, part, x, y, z, at, 0.5, metres); else b.hurt(this.want, part, x, y, z, 1, at, metres);
-    if (part === 'head') b.life = 0.12; b.lose(seconds, metres); if (thrown) b.fall();
+    const b = this.body, t = this.truth; t.dead = t.falls = true; t.acts = b.bound = false; this.gone = true; this.fell = true; this.back = -1; if (this.up.time >= 0) this.again(); if (thrown) b.shove(this.want, part, x, y, z, at, 0.5, metres); else b.hurt(this.want, part, x, y, z, 1, at, metres);
+    if (part === 'head' && !thrown) { b.drops(); return; } b.lose(seconds, metres); if (thrown) b.fall();
   }
-  private rise() { const b = this.body; if (b.state === 'off') return; this.from.p.set(b.out.p); this.from.q.set(b.out.q); b.end(); this.back = 0; this.fresh = true; }
+  private rise() {
+    const b = this.body, m = this.man!; if (b.state === 'off') return; this.from.p.set(b.out.p); this.from.q.set(b.out.q); const lay = b.state === 'down', h = m.outfit.look.height; b.end(); if (!lay && this.from.p[1] - m.position[1] > 0.55 * h) { this.back = 0; this.fresh = true; return; }
+    const { up } = this, [x, y, z] = m.position, { heavy } = build(m); up.begin(this.from, this.want, x, y, z, m.yaw, m.outfit.heldAt >= 0 && !m.aside, this.ground); up.leisure = heavy ? HEAVY : 1; up.dazed = m.id % 3 === 0 ? DAZED * (0.8 + 0.4 * m.offset) : 0;
+  }
+  /** Struck down again on his way up: from where he is. */
+  private again() { this.up.time = -1; this.want.p.set(this.up.out.p); this.want.q.set(this.up.out.q); }
   /** True while there is something to draw. */
   after(rig: Rig, dt = 1 / 60, ground?: Ground) {
-    const m = this.man!, b = this.body; let o: Pose; if (b.state !== 'off') o = b.out; else if (this.back >= 0) {
+    const m = this.man!, b = this.body; let o: Pose; if (b.state !== 'off') o = b.out; else if (this.up.time >= 0) { const [x, y, z] = m.position, t = this.truth; this.up.step(dt, this.want, x, y, z, m.yaw, t.vx, t.vz, 0); o = this.up.out; b.watch(o, dt); } else if (this.back >= 0) {
       // Towards the clip in which the game has him getting up. That clip only shows now: at the news he was still in the one before.
       if (this.fresh) { this.fresh = false; apart(this.gap, this.from.q, this.want.q); this.back = 0; }
       const k = 1 - smooth(0, 0.7, this.back), { p, q: Q } = this.want, f = this.from; for (let i = 0; i < 3; i++) p[i] += (f.p[i] - p[i]) * k; for (let i = 0; i < BONES; i++) { still(Q, i * 4, this.gap, k); const a = rig.parents[i]; if (a >= 0) { v.subVectors(rig.rest[i], rig.rest[a]).multiplyScalar(m.outfit.look.height).applyQuaternion(q.fromArray(Q, a * 4)); p[i * 3] = p[a * 3] + v.x; p[i * 3 + 1] = p[a * 3 + 1] + v.y; p[i * 3 + 2] = p[a * 3 + 2] + v.z; } } o = this.want;
