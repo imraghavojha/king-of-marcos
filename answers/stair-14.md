@@ -1,3 +1,5 @@
+**Closed by the coordinator: stair-14 is settled, Locomotion played 112 games with each lens and the same dice, no difference beyond chance.** What follows is what I had counted before that order (another measure: the one scripted stair scene).
+
 **Result: MISSES the bar on falls. e0750b1cc: at least one fall in 41 of 48 seeds, against 11 of 48 on 28c721a35. Arrival: 46 of 48 against 48 of 48 (two games do not show a difference).**
 
 Order 2. Copy of the test "the stair breaks above him" (tests/lab/players.test.ts) in tools/lab/zz-stair.ts (not committed), seeds 1 to 48 on both commits, 96 games, no crash, none left out.
