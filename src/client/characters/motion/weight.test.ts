@@ -13,7 +13,8 @@ test('he sets off by falling: chest and head go first, the first step is low and
   const chest = (t: number) => all().find((b) => b.leg === 'sprint' && b.t >= t)!.chest; for (let t = 0.05; t < 0.8; t += 1 / 60) assert.ok(chest(t + 1 / 60) - chest(t) > -1, `the chest swings back at ${t.toFixed(2)} s`);
 });
 test('a sprint goes from leg to leg: the head travels three and a half per cent of his height and more, over the foot that carries', clips, () => {
-  const s = sprint(all()), told = JSON.stringify({ ...s, row: 0 }); assert.ok(s.head > 3.4 && s.head < 4.2, told); assert.ok(s.twist > 10 && s.twist < 16, told); assert.ok(s.hips > 2.9 && s.hips < 5, told); assert.ok(s.bob > 6 && s.bob < 11, told);
+  // Twist: up to 16 to each side until walk-9. The shoulders of RDR2 (rdr2-run 28 to 30 s) tip by 19 degrees; ours, leaning as far, need a twist of 25 for that. The twist itself cannot be measured there.
+  const s = sprint(all()), told = JSON.stringify({ ...s, row: 0 }); assert.ok(s.head > 3.4 && s.head < 4.2, told); assert.ok(s.twist > 18 && s.twist < 26, told); assert.ok(s.hips > 2.9 && s.hips < 5, told); assert.ok(s.bob > 6 && s.bob < 11, told);
   // Left foot down: head left of where it is with the right one down.
   const mean = (n: number) => { const r = s.row.filter((b) => b.down[n] && !b.down[1 - n]); return r.reduce((a, b) => a + b.side, 0) / r.length; }; assert.ok(mean(1) - mean(0) > 0.03, `${mean(0)} to ${mean(1)} m`);
 });

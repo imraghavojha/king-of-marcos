@@ -64,7 +64,7 @@ export class Carriage {
     { const x = local[0], y = local[1], z = local[2], w_ = local[3], yaw = Math.atan2(2 * (x * z + w_ * y), 1 - 2 * (x * x + y * y)), roll = Math.asin(clamp(2 * (x * y + w_ * z), -1, 1)); qeuler(q0, 0, (clamp(yaw, -0.22, 0.22) * by(speed, -0.3, -0.15, 0.3) - Math.cos(phase * Math.PI * 2) * by(speed, 0, 0, 0.105) + this.slip * 0.4) * weight, 0, clamp(roll, -0.15, 0.15) * -0.5 * (1 - this.bent) * weight); qmul(local, 0, local, 0, q0, 0); }
     for (const t of [B.thighL, B.thighR]) { qmul(q1, 0, was, 0, local, t * 4); qinvmul(local, t * 4, local, 0, q1, 0); }
     // Shoulders against hips: the takes have plenty of it at a walk and a little too little in a sprint: twelve degrees or so, with both hands on a rifle. In a door frame they hold still, turned.
-    const holds = Math.min(1, Math.abs(this.slip) * 2.3), lives = this.alive * (1 - holds) * (1 - this.brake) * (1 - 0.7 * low_), sway = Math.cos((phase - CARRIES) * Math.PI * 2) * by(speed, ...TIPS) * lives, turn = mix(by(speed, -0.3, 0.35, 0.3), -0.75, holds), beat = Math.cos(phase * Math.PI * 2) * (1 - holds);
+    const holds = Math.min(1, Math.abs(this.slip) * 2.3), lives = this.alive * (1 - holds) * (1 - this.brake) * (1 - 0.7 * low_), sway = Math.cos((phase - CARRIES) * Math.PI * 2) * by(speed, ...TIPS) * lives, turn = mix(by(speed, -0.3, 0.1, 0.3), -0.75, holds), beat = Math.cos(phase * Math.PI * 2) * (1 - holds);
     for (const [b, k] of BACK) { const o = b * 4, yaw = 2 * Math.atan2(local[o + 1], local[o + 3]); qeuler(q0, 0, (yaw * turn + beat * by(speed, ...TURNS) * this.alive + (this.slip + this.look + this.lead) * k) * weight, -all * k, 0); qmul(local, o, q0, 0, local, o); }
     { const o = B.chest * 4, tip = 2 * Math.atan2(local[o + 2], local[o + 3]); qeuler(q0, 0, 0, 0, clamp(tip, -0.2, 0.2) * by(speed, 0, 0.2, 0.6) * weight + sway * weight); qmul(local, o, local, o, q0, 0);
       // The small of the back takes it back, so that the shoulders tip and the head stays over the road.
@@ -79,12 +79,14 @@ const FALL = [0.3, 0.075];
 /** Where in the stride the left shoe carries; metres the hips go over it, and radians the trunk tips to it by itself. */
 const CARRIES = 0.87, OVER = [0.015];
 /**
- * Walking, jogging, sprinting. From behind a turn of the shoulders hardly shows, a line of the shoulders that tips from step to step does (RDR2, GTA V):
- * radians the chest turns against the hips on top of the take, for each of three joints; radians it tips towards the shoe that carries; radians it nods with every landing.
+ * Walking, jogging, sprinting. A sprint is known by the back that rolls as one piece, the shoulder of the arm that is behind always the high one. Films from behind, the same crop,
+ * end to end: RDR2 (rdr2-run 28 to 30 s) shoulders 19 degrees, back 20; GTA V (gta5-moves 192.6 to 194.6 s) shoulders 13 and 10; ours had 7 and 3. See tools/characters/locomotion/seen.ts.
+ * From behind a turn of the shoulders hardly shows, a line of the shoulders that tips from step to step does (RDR2, GTA V):
+ * radians the chest turns against the hips on top of the take, for each of three joints; radians it tips towards the shoe that carries, less than nothing away from it; radians it nods with every landing.
  */
-const TURNS = [0, 0.01, 0.037] as const, TIPS = [0.03, 0.1, 0.2] as const, NODS = [0.008, 0.022, 0.034] as const;
-/** How much of that tip the small of the back takes back in a sprint. */
-const COUNTER = 0.8;
+const TURNS = [0, -0.01, 0.13] as const, TIPS = [0.03, -0.08, -0.4] as const, NODS = [0.008, 0.022, 0.034] as const;
+/** How much of that tip the small of the back takes back in a sprint: low in the back he goes over the shoe that carries, higher up the shoulders roll against it. So the head stays quiet and over that shoe, as in the films. */
+const COUNTER = 0.79;
 /** The hips of the take when he stands, against the pose of the rig. */
 const HIPS = 0.007;
 /** Pelvis to chest. */
