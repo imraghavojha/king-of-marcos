@@ -1,4 +1,4 @@
-next, 4 of 4 missions (lab 05, 07, 08, 10 on ea800de7), finished 05: 23/25, 07: 22/25, 08: 23/25, 10: 23/25. WHAT LOOKS BAD: mission 7, the ordinary player with seed 1 does not get out of `water` (478,-43,93), new since 6cd9f572; seeds 2, 3, 4 finish. Trial comparison is still playing `next-lab-b.md`
+next, 3 of 4 missions, WHAT LOOKS BAD: only mission 7 on ea800de7, where the ordinary player with seed 1 does not get out of `water` (478,-43,93), new since 6cd9f572. Mission 7 is playing again on 8b7418c6. Lab, finished: 05: 23/25 on ea800de7, 07: 22/25 on ea800de7, 08: 23/25 on ea800de7, 10: 23/25 on ea800de7 `next-lab-b.md`
 next, part 5 of 5, new red 0. `next-rest.txt`
 state: ready
 DRUM, MISSION 7, OLD AGAINST NEW GROUND: THE GROUND STAYS, by the lead's rule. All 20 games ended, and the median is 103.0 s on both sides (limit: a quarter slower).
