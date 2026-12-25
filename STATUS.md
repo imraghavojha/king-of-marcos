@@ -1,4 +1,4 @@
-final, 1 of 5, 02 cannot finish in line
+final, 2 of 5, 02 cannot finish in line
 
 state: done
 step: The deaf guard once more, commit 34f9499a, 32 of 32 games
