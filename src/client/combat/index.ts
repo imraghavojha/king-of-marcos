@@ -198,7 +198,7 @@ export class Combat implements ClientModule {
           // Half a house and more: its dust fills the street.
           if(known>=14&&this.toward.set(x/known,low,z/known).distanceTo(ctx.camera.position)<140) {
             const floor=ctx.world.floorBelow?.(x/known,z/known,low)??ctx.world.groundHeight(x/known,z/known);
-            this.fx.haze.collapse([x/known,floor+.3,z/known],Math.min(9,wide),0x9d9486,0xc4bdb0);
+            this.fx.haze.collapse([x/known,floor+.3,z/known],Math.min(9,wide),0x9d9fa4,0xc9ccd1);
           }
         }
         break;

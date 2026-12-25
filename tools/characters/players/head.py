@@ -206,8 +206,8 @@ def locks(h, field, count, seed, flow, length, width, lift=0.35, gravity=0.35, s
 
 
 def off_ear(v):
-    """0 on the ear and just above where it begins. Hairs rooted there lay across it."""
-    return 1 - smooth(0.0705, 0.0735, np.abs(v[:, 0])) * smooth(1.684, 1.674, v[:, 1]) * smooth(-0.084, -0.075, v[:, 2])
+    """0 on the ear and just above where it begins. Hairs rooted there lay across it. Behind it the hair goes on down to the neck."""
+    return 1 - smooth(0.0705, 0.0735, np.abs(v[:, 0])) * smooth(1.684, 1.674, v[:, 1]) * smooth(-0.084, -0.075, v[:, 2]) * smooth(-0.002, -0.013, v[:, 2])
 
 
 def before_ear(p):

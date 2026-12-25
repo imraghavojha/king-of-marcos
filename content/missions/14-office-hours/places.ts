@@ -157,9 +157,13 @@ export const TRAILS: Record<'stair' | 'store' | 'gun' | 'home', Vec3[]> = {
   // The first ones stand beside the way out of the workshop and at every bend of the stair behind the lobby, which goes up, down and up
   // again. Without them its own fires were all there was to see.
   store: [[-643.6, -5.07, 213.3], [-636.6, -5.07, 208.3], [-616.4, -5.07, 199.4], [-618.4, -5.1, 194], [-620.6, -5.07, 186], [-615.7, -2.52, 180], [-611.7, -0.7, 174.3], [-608.8, 1, 168.6], [-612.8, 1.13, 158.5], [-615.5, 2.35, 153], [-626.5, 3.4, 153.8], [-642, 5.2, 153.8], [-657, 6.6, 153.8], [-672, 7.4, 153.8], [-687, 8.2, 153.8], [-699.5, 8.9, 155.6], [-709.4, 9.1, 153.4], [-716, 10.2, 145.6]],
-  gun: [[-722.5, 10.2, 147.5], [-721, 10.2, 140], [-713.2, 10.2, 131.6], [-708.8, 9.9, 121], [-717.2, 12.7, 110.8], [-722.2, 14.2, 100], [-724.8, 15.1, 88.4]],
+  // The first three stand outside and in the doorway: whoever has just shot the window stands in the street, and the lamps to the store go out
+  // with it. The burning drums light it for 40 s only. The two outside go dark when the last of the crew is in (`outdoors`), or they draw him back.
+  gun: [[-709.4, 9.1, 153.4], [-715.2, 10.15, 150.2], [-716, 10.2, 145.6], [-722.5, 10.2, 147.5], [-721, 10.2, 140], [-713.2, 10.2, 131.6], [-708.8, 9.9, 121], [-717.2, 12.7, 110.8], [-722.2, 14.2, 100], [-724.8, 15.1, 88.4]],
   home: [[-718, 15, 85], [-706.4, 13.9, 93.4], [-694, 12.1, 98], [-682.4, 10.4, 106], [-671, 9.3, 117.4], [-658.6, 8.4, 125.4], [-644, 7.9, 129.4], [-630, 4.3, 134.8], [-615, 3.3, 137.2], [-600.6, 2.3, 140.6], [-589.4, 2.2, 144]],
 };
+/** On the street before the window or beside the hall, not on its landing and not in it. The wall with the panes runs aslant. */
+export const outdoors = ([x, , z]: Vec3) => z > 147 && (x > -713.6 || z > 167 || 0.8 * (x + 714.2) + 0.6 * (z - 154.3) > 0.8);
 export const structures: CompiledBuilding[] = [
   { id: 140006, name: 'Tables in the workshop', hero: false, enterable: false, min: [-654, -5.1, 217], max: [-646, -4, 226], panels: tables },
   { id: 140005, name: 'Stair and top floor, made safe', hero: false, enterable: false, min: [-799, 0, 266], max: [-787, 27, 272], panels: topFloor },

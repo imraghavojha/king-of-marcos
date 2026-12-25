@@ -4,7 +4,7 @@ import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { withinVehicle } from '../../../src/shared/vehicle.ts';
 import { aboard, driven, forget, loose, own, saddle, ours, point, type Car } from './bed.ts';
-import { areas, HALVES, OUT, roads } from './places.ts';
+import { areas, HALVES, homeward, OUT, roads } from './places.ts';
 import { truck } from './crew.ts';
 import { spotOn, street } from './riders.ts';
 import { nearest, track } from './wheel.ts';
@@ -73,10 +73,12 @@ export function ready(c: C) {
   mark(c, 'knock');
   mark(c, 'lid');
 }
+/** On the way home she is taken once, by whoever gets to her first, and with friends twice. After that they only want the car. */
+export const wanted = (c: C) => c.id !== 'run' || (c.counters['her/took'] ?? 0) < (c.players.length > 1 ? 2 : 1);
 /** Two hands under her arms, and over to the horse that has kept up all this time. */
 export function takes(c: C) {
   return (i: number, car: Car) => {
-    if (state(c) !== HER.car || c.counters['her/car'] !== car.id || (c.counters['her/safe'] ?? 0) > c.tick) return false;
+    if (state(c) !== HER.car || c.counters['her/car'] !== car.id || (c.counters['her/safe'] ?? 0) > c.tick || !wanted(c)) return false;
     const g = host(c), v = g.s.army.view, id = v.id[i], { t, at, side } = street(c, car);
     // On the side he came from, and beside the car, wherever on the street that is.
     const right = (v.x[i] - car.position[0]) * Math.cos(car.yaw) - (v.z[i] - car.position[2]) * Math.sin(car.yaw) < 0 ? -1 : 1;
@@ -103,7 +105,7 @@ export function takes(c: C) {
 }
 /** The way home from anywhere: the street that is nearest, always towards the west. */
 function here(c: C, at: Vec3) {
-  const all = (['river', 'hill', 'south', 'out'] as const).map((id) => {
+  const all = homeward(c).map((id) => {
     const t = track(roads[id]), n = nearest(t, at[0], at[2]);
     return { id, t, at: n, off: Math.hypot(t.x[n] - at[0], t.z[n] - at[2]) };
   });
@@ -180,7 +182,7 @@ function talks(c: C) {
 }
 /** For riders who reach for her straight from the saddle. */
 export const grab = (c: C) => ({
-  can: (car: Car) => state(c) === HER.car && c.counters['her/car'] === car.id && (c.counters['her/safe'] ?? 0) <= c.tick,
+  can: (car: Car) => state(c) === HER.car && c.counters['her/car'] === car.id && (c.counters['her/safe'] ?? 0) <= c.tick && wanted(c),
   do: takes(c),
 });
 /** For the stage: where she is, and whether she is out of the trunk. Nobody can use it. */
@@ -206,9 +208,29 @@ function guide(c: C, to: Vec3) {
 }
 /** Farther than a street can be seen the goal is the street itself: a point on it, that far ahead of you, whichever street you are on. */
 const SEEN = 62, LEAD = 20;
+/** How far ahead on a road between houses: as far as the straight line there stays on it. Otherwise the mark leads into the wall of the corner. */
+function inSight(t: ReturnType<typeof track>, n: number, way: number) {
+  for (let far = 7; far <= LEAD; far++) {
+    const k = Math.max(0, Math.min(t.x.length - 1, n + way * far)), dx = t.x[k] - t.x[n], dz = t.z[k] - t.z[n], d = Math.hypot(dx, dz) || 1;
+    for (let j = 1; j < far; j++) {
+      const i = Math.max(0, Math.min(t.x.length - 1, n + way * j));
+      if (Math.abs((t.x[i] - t.x[n]) * dz - (t.z[i] - t.z[n]) * dx) / d > 2.5) return far - 1;
+    }
+  }
+  return LEAD;
+}
+/** Metres from the middle of the street from which on the mark first of all leads back onto it. */
+const BESIDE = 5;
+/** Near, but round the corner: on the new way home the straight line there would go through a house. */
+function corner(c: C, from: Vec3, to: Vec3) {
+  if (!c.counters['garage/back']) return false;
+  const t = track(roads.home), n = nearest(t, from[0], from[2]), aim = nearest(t, to[0], to[2]);
+  if (Math.hypot(t.x[n] - from[0], t.z[n] - from[2]) > 14 || Math.hypot(t.x[aim] - to[0], t.z[aim] - to[2]) > 14) return false;
+  return Math.abs(aim - n) > inSight(t, n, aim < n ? -1 : 1);
+}
 export function lane(c: C, to: Vec3, end: 'west' | 'thief' | 'any' = 'west'): Vec3 {
   const p = guide(c, to), g = host(c);
-  if (!p || Math.hypot(p.position[0] - to[0], p.position[2] - to[2]) < SEEN) return to;
+  if (!p || (Math.hypot(p.position[0] - to[0], p.position[2] - to[2]) < SEEN && !corner(c, p.position, to))) return to;
   // Back to something that stands still: straight there, whichever way the street goes.
   if (end === 'any') return to;
   const past = (p.position[0] - areas.wall.center[0]) * OUT[0] + (p.position[2] - areas.wall.center[2]) * OUT[1] > 0;
@@ -216,8 +238,8 @@ export function lane(c: C, to: Vec3, end: 'west' | 'thief' | 'any' = 'west'): Ve
   // On this side of the wall, or back through it to somebody who is still on the other.
   const over = (to[0] - areas.wall.center[0]) * OUT[0] + (to[2] - areas.wall.center[2]) * OUT[1] > 0;
   if (past && !over && Math.hypot(p.position[0] - areas.wall.center[0], p.position[2] - areas.wall.center[2]) < 40) return [...areas.before.center];
-  for (const id of end === 'thief' ? (['river'] as const) : past ? (['out'] as const) : (['river', 'hill', 'south'] as const)) {
-    const t = track(roads[id]), n = nearest(t, p.position[0], p.position[2]), off = Math.hypot(t.x[n] - p.position[0], t.z[n] - p.position[2]), aim = nearest(t, to[0], to[2]), way = aim < n - 6 ? -1 : 1, at = Math.max(0, Math.min(t.x.length - 1, n + way * (off > 25 ? 4 : LEAD)));
+  for (const id of end === 'thief' ? (['river'] as const) : past ? (['out'] as const) : homeward(c).filter((r) => r !== 'out')) {
+    const t = track(roads[id]), n = nearest(t, p.position[0], p.position[2]), off = Math.hypot(t.x[n] - p.position[0], t.z[n] - p.position[2]), aim = nearest(t, to[0], to[2]), way = aim < n - 6 ? -1 : 1, at = Math.max(0, Math.min(t.x.length - 1, n + way * (off > 25 ? 4 : off > BESIDE && id === 'home' ? Math.min(5, inSight(t, n, way)) : inSight(t, n, way))));
     if (!best || off < best.off - 1) best = { x: t.x[at], z: t.z[at], off };
   }
   // A wagon stands across one half there. The mark is on the other half.
@@ -261,7 +283,8 @@ export function guest(c: C) {
       c.act(lines.trunk);
       if (t.health > 0) seat(c, t);
       else stand(c, point(t, [2.2, -1, 0]));
-      counters['her/safe'] = c.tick + 25 * 30;
+      // As long as she needs to say who she is. The first ones who come already want her.
+      counters['her/safe'] = c.tick + 14 * 30;
     }
     return;
   }

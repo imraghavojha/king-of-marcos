@@ -42,7 +42,7 @@ const swing: Key[] = [
   key(17, 2.57, -25, 0.05, 1, 'fall'), key(17.7, 2.7, -26, -0.05, 1, 'stop'), key(21, 3.3, -28.7, 0.02, 3, 'linear'), key(22.5, 3.56, -29.35, 0.02, 3.9, 'linear'),
   key(23.6, 3.66, -29.5, 0.09, 3.9, 'stop'),
 ];
-const PORCH_AT = 21.6, DOOR_AT = 22.2, HOME = 23.6;
+const /** From here on it runs just above the street. */ LOW_AT = 19, PORCH_AT = 21.6, DOOR_AT = 22.2, HOME = 23.6;
 const at0: Vec3 = [MAST[0], DECK, MAST[2]];
 /** Where a point of the load is, `t` seconds after the brake, for ropes, lamps and shadows. */
 export function loadAt(t: number, p: Vec3 = [OUT, 0, SIDE]): Vec3 {
@@ -119,13 +119,16 @@ function watchers(c: C) {
     v.yaw[i] = Math.atan2(v.x[i] - x, v.z[i] - z);
   }
 }
-/** Over the rail and off it: he hangs on to it after all. There is nothing below but the end of the ride for him. */
+/**
+ * Over the rail and off it: he hangs on to it after all. There is nothing below but the end of the ride for him. In the street he lands at
+ * once, and the load is at the door a second later: there it goes quicker, or whoever jumps off last stands outside and sees no finish.
+ */
 function holds(c: C, t: number) {
   host(c).s.players.forEach((p, i) => {
     const key = 'crane/off/' + p.id, n = c.counters;
     if (p.health <= 0 || on(c, p)) { delete n[key]; return; }
     n[key] = (n[key] ?? 0) + 1;
-    if (n[key] < 24) return;
+    if (n[key] < (t > LOW_AT ? 9 : 24)) return;
     delete n[key];
     p.position = loadAt(t, seat(i % 2 ? 0.7 : -0.7, i > 1 ? 1 : -1));
     p.velocity = [0, 0, 0];
@@ -137,7 +140,7 @@ export function crane(c: C) {
   const t = c.piece('load');
   if (RIDING.includes(c.big)) {
     watchers(c);
-    if (t > 3 && t < DOOR_AT - 0.5) holds(c, t);
+    if (t > 3 && t < DOOR_AT + 0.4) holds(c, t);
   }
   // Nobody goes on without somebody who lies on the floor up there, or has not made up their mind. The others have pulled them on.
   if (c.big === 'out' && t < 3) {

@@ -11,16 +11,18 @@ import { seeded } from './wounds.ts';
 
 // Loose pieces of buildings. They fall, topple, pile up and stay. Looks only: the sim never sees them.
 
-const LIMIT: Record<TierName, { pieces: number; puffs: number; detail: number; perFrame: number }> = {
-  low: { pieces: 3400, puffs: 90, detail: 0.62, perFrame: 350 }, medium: { pieces: 10000, puffs: 160, detail: 0.8, perFrame: 600 }, high: { pieces: 21000, puffs: 260, detail: 1, perFrame: 900 },
+const LIMIT: Record<TierName, { pieces: number; puffs: number; detail: number; perFrame: number; sweep: number }> = {
+  low: { pieces: 3400, puffs: 90, detail: 0.62, perFrame: 350, sweep: 160 }, medium: { pieces: 10000, puffs: 160, detail: 0.8, perFrame: 600, sweep: 300 }, high: { pieces: 21000, puffs: 260, detail: 1, perFrame: 900, sweep: 480 },
 };
 /** How the pieces are shared out between the shapes. */
-const SHARE: Record<Shape, number> = { block: 0.05, rough: 0.09, board: 0.15, flake: 0.28, shard: 0.08, brick: 0.09, courses: 0.045, crumb: 0.2, frame: 0.0075, room: 0.0075 };
+const SHARE: Record<Shape, number> = { block: 0.05, rough: 0.105, slab: 0.035, board: 0.15, flake: 0.26, shard: 0.08, brick: 0.09, courses: 0.045, crumb: 0.17, frame: 0.0075, room: 0.0075 };
 /** One mesh for every variant of every shape. */
 const MESHES = SHAPES.flatMap((name) => Array.from({ length: VARIANTS[name] }, (_, variant) => ({ name, variant })));
 const FIRST = Object.fromEntries(SHAPES.map((name) => [name, MESHES.findIndex((m) => m.name === name)])) as Record<Shape, number>;
 /** Cells of the height map of the rubble. */
 const CELL = 0.4;
+/** So many pieces are remembered for each cell. Where more lie one does not fall through. */
+const MANY = 24;
 const NEAR = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 /** Values per piece: position 3, velocity 3, turn 4, spin 3, size 3, floor, weight class, bounces, seconds it has been toppling (0: it falls), turn it topples to 4, height it topples to, height it cannot rise above. */
 const STRIDE = 26;
@@ -28,8 +30,8 @@ const STRIDE = 26;
 /** Called when something heavy comes down, for sound: at most a few in a picture, the heaviest first. The position is borrowed. */
 export type Knock = (what: 'wood' | 'stone' | 'brick' | 'plaster' | 'glass' | 'metal', at: Vec3, kilograms: number, speed: number) => void;
 export const knocks = new Set<Knock>();
-const SOUND: Record<Shape, Parameters<Knock>[0]> = { block: 'metal', rough: 'stone', board: 'wood', flake: 'plaster', shard: 'glass', brick: 'brick', courses: 'brick', crumb: 'stone', frame: 'wood', room: 'wood' };
-const DENSITY: Record<Shape, number> = { block: 1600, rough: 2200, board: 550, flake: 750, shard: 2500, brick: 1800, courses: 1800, crumb: 1500, frame: 300, room: 260 };
+const SOUND: Record<Shape, Parameters<Knock>[0]> = { block: 'metal', rough: 'stone', slab: 'stone', board: 'wood', flake: 'plaster', shard: 'glass', brick: 'brick', courses: 'brick', crumb: 'stone', frame: 'wood', room: 'wood' };
+const DENSITY: Record<Shape, number> = { block: 1600, rough: 2200, slab: 2300, board: 550, flake: 750, shard: 2500, brick: 1800, courses: 1800, crumb: 1500, frame: 300, room: 260 };
 
 /** What comes out of a wall when it breaks. */
 function dustOf(build: BuildId): Vec3 {
@@ -42,7 +44,7 @@ function dustOf(build: BuildId): Vec3 {
   }
 }
 
-interface Spot { ground: number; pile: number; /** From this height down it is known that nothing lies in between. */ seen: number }
+interface Spot { ground: number; pile: number; /** From this height down it is known that nothing lies in between. */ seen: number; /** Which pieces came to rest here: kind × 65536 + number. */ by: number[] }
 
 export class Debris {
   private readonly meshes: THREE.InstancedMesh[];
@@ -56,7 +58,7 @@ export class Debris {
   /** What lies under each cell: the ground, a floor or the roof of a car, and how high the rubble reaches on it. One entry for every storey. */
   private readonly cells = new Map<number, Spot[]>();
   private probes = 0;
-  private readonly queue: { spec: PanelSpec; seed: number; delay: number; push: Vec3; from: Vec3 | null; detail: number }[] = [];
+  private readonly queue: { spec: PanelSpec; seed: number; delay: number; push: Vec3; from: Vec3 | null; detail: number; falling?: boolean }[] = [];
   private readonly limit: (typeof LIMIT)[TierName];
   private readonly puffs: THREE.InstancedMesh;
   private readonly puffData: Float32Array;
@@ -64,8 +66,12 @@ export class Debris {
   private puffLive = 0;
   private readonly world: () => WorldQuery;
   private readonly gone: (building: number, panel: number) => boolean;
+  /** Height at which a piece lay when it was last let go because nothing was under it. */
+  private readonly dropped = new Map<number, number>();
   /** Next resting piece to be asked whether its floor is still there. */
   private sweep = 0;
+  /** So many more are asked quickly, because one was found without a floor. 0: nothing is going on. */
+  private hurry = 0;
   private readonly loud: { k: Shape; at: Vec3; kg: number; speed: number }[] = [];
   private readonly m = new THREE.Matrix4();
   private readonly q = new THREE.Quaternion();
@@ -109,15 +115,20 @@ export class Debris {
     scene.add(this.puffs);
   }
 
+  /** Panels whose pieces are not there yet. */
+  get pending() { return this.queue.length; }
   get moving() { return this.queue.length + this.live.reduce((n, l) => n + l.size, 0); }
   get settledCount() { return this.used.reduce((a, b) => a + b, 0) - this.live.reduce((n, l) => n + l.size, 0); }
 
-  /** Breaks panels. `from` is where the blow landed; without it they simply fall, lowest first. */
-  spawn(specs: PanelSpec[], seed: number, push: Vec3, from: Vec3 | null, dusty = true) {
+  /**
+   * Breaks panels. `from` is where the blow landed; without it they simply fall, lowest first. `falling`: they were part of something that
+   * was already on its way down and is gone from this picture on, so all of them have to be there at once and keep its speed.
+   */
+  spawn(specs: PanelSpec[], seed: number, push: Vec3, from: Vec3 | null, dusty = true, falling = false) {
     const r = seeded(seed), low = Math.min(...specs.map((s) => s.center[1]));
     // A whole building goes to larger pieces, so its rubble fits and stays instead of pushing itself out.
     const detail = Math.min(this.limit.detail, Math.max(0.34, (this.limit.pieces * 0.42) / (specs.length * 120)));
-    specs.forEach((spec, i) => this.queue.push({ spec, seed: (seed + i * 7919) >>> 0, push, from, detail, delay: from ? 0 : 0.05 + (spec.center[1] - low) * 0.07 + r() * 0.18 }));
+    specs.forEach((spec, i) => this.queue.push({ spec, seed: (seed + i * 7919) >>> 0, push, from, detail, falling, delay: from || falling ? 0 : 0.05 + (spec.center[1] - low) * 0.07 + r() * 0.18 }));
     this.queue.sort((a, b) => a.delay - b.delay);
     // Dust sized to what broke, a few puffs per panel at most.
     const every = Math.max(1, Math.ceil(specs.length / (this.limit.puffs * 0.3)));
@@ -175,15 +186,17 @@ export class Debris {
     // A roof or an upper floor close above the wall. Nothing flies up through it.
     const crown = spec.center[1] + (flat ? 0 : spec.half[1]), sx0 = Math.sin(spec.yaw) * 0.6, sz0 = Math.cos(spec.yaw) * 0.6, over = Math.max(this.floorAt([spec.center[0] + sx0, crown + 2.4, spec.center[2] + sz0], spec.slabs), this.floorAt([spec.center[0] - sx0, crown + 2.4, spec.center[2] - sz0], spec.slabs)), lid = !flat && over > crown - 0.15 ? Math.max(crown, over - 0.2) : Infinity;
     const lx = (r() - 0.5) * 1.4, lz = (r() - 0.5) * 1.4, tx = (r() - 0.5) * 1.1, ty = (r() - 0.5) * 0.5, tz = (r() - 0.5) * 1.1;
+    let again = false;
     for (const c of chunks) {
       const k = FIRST[c.shape] + (VARIANTS[c.shape] > 1 ? Math.floor(r() * VARIANTS[c.shape]) : 0), i = this.next[k]++ % this.capacity[k], at = i * STRIDE, a = this.state[k], mesh = this.meshes[k];
+      if (i < this.used[k] && !this.live[k].has(i)) again = true;
       this.used[k] = Math.max(this.used[k], i + 1);
       v.set(c.x, c.y, c.z).applyQuaternion(turn);
       a[at] = spec.center[0] + v.x; a[at + 1] = spec.center[1] + v.y; a[at + 2] = spec.center[2] + v.z;
       if (from) {
         const dx = a[at] - from[0], dy = a[at + 1] - from[1], dz = a[at + 2] - from[2], d = Math.hypot(dx, dy, dz) + 0.35, blow = Math.min(force / 40, 9) / (c.heavy * d) + 0.5;
         a[at + 3] = (push[0] / (force || 1)) * blow * (0.6 + r() * 0.8) + (dx / d) * blow * 0.35; a[at + 4] = (push[1] / (force || 1)) * blow * 0.6 + r() * 1.4 / c.heavy; a[at + 5] = (push[2] / (force || 1)) * blow * (0.6 + r() * 0.8) + (dz / d) * blow * 0.35;
-      } else { a[at + 3] = lx + tz * -v.y * 0.5; a[at + 4] = -0.4; a[at + 5] = lz + tx * v.y * 0.5; }
+      } else { a[at + 3] = lx + tz * -v.y * 0.5; a[at + 4] = job.falling ? -3.5 : -0.4; a[at + 5] = lz + tx * v.y * 0.5; }
       // Shapes are thin along z and boards long along y, in walls and floors alike.
       let sx = c.w, sy = flat ? c.d : c.h, sz = flat ? c.h : c.d;
       q.copy(turn);
@@ -202,6 +215,8 @@ export class Debris {
       this.live[k].add(i); this.slabsOf[k][i] = spec.slabs;
       this.write(k, i);
     }
+    // What lay on those that were used again has to be asked soon.
+    if (again) this.hurry = this.used.reduce((n, u) => n + u, 0);
     return chunks.length;
   }
 
@@ -217,13 +232,15 @@ export class Debris {
 
   /** Takes every piece away, for a checkpoint. */
   clear() {
-    this.queue.length = 0; this.cells.clear(); this.puffLive = 0; this.sweep = 0;
+    this.queue.length = 0; this.cells.clear(); this.dropped.clear(); this.puffLive = 0; this.sweep = this.hurry = 0;
     this.meshes.forEach((m, k) => { m.count = 0; this.next[k] = this.used[k] = 0; this.live[k].clear(); });
   }
 
   update(dt: number) {
     let budget = this.limit.perFrame;
     for (const job of this.queue) job.delay -= dt;
+    // Until they are there one looks through a hole in the air.
+    if (this.queue[0]?.falling) budget *= 2;
     while (this.queue.length && this.queue[0].delay <= 0 && budget > 0) budget -= this.release(this.queue.shift()!);
     const step = Math.min(dt, 1 / 30);
     this.probes = this.limit.perFrame;
@@ -269,7 +286,7 @@ export class Debris {
             // The end that hit is held, the rest goes on: it begins to turn over.
             for (let n = 10; n < 13; n++) a[at + n] *= 0.7;
             a[at + 10] += a[at + 5] * 0.5; a[at + 12] -= a[at + 3] * 0.5;
-          } else this.settle(a, at, this.slabsOf[k][i]);
+          } else this.settle(a, at, this.slabsOf[k][i], k * 65536 + i);
         }
         this.write(k, i);
       }
@@ -303,7 +320,7 @@ export class Debris {
     // In the middle of the cell, so that whoever asks first does not matter.
     const mx = (cx + 0.5) * CELL, mz = (cz + 0.5) * CELL, found = this.floorAt([mx, y + 0.2, mz], slabs), ground = Number.isFinite(found) ? found : this.world().groundHeight(mx, mz);
     if (best && Math.abs(best.ground - ground) < 0.1) { best.seen = y; return best; }
-    const made = { ground, pile: 0, seen: y };
+    const made: Spot = { ground, pile: 0, seen: y, by: [] };
     if (!list) this.cells.set(id, (list = []));
     list.push(made);
     return made;
@@ -344,7 +361,7 @@ export class Debris {
   private readonly across: [number, number] = [0, 0];
 
   /** Finds how a piece will lie, and lets it topple there. What it adds to the pile counts from now on. */
-  private settle(a: Float32Array, at: number, slabs: readonly Slab[]) {
+  private settle(a: Float32Array, at: number, slabs: readonly Slab[], id: number) {
     const { q, u, v, w, n } = this, size = [a[at + 13], a[at + 14], a[at + 15]], thin = size.indexOf(Math.min(...size)), long = size.indexOf(Math.max(...size)) === thin ? (thin + 1) % 3 : size.indexOf(Math.max(...size)), mid = 3 - thin - long;
     if (size[long] < 0.13) {
       // Crumbs stay as they fall.
@@ -380,15 +397,46 @@ export class Debris {
     a[at + 20] = this.q2.x; a[at + 21] = this.q2.y; a[at + 22] = this.q2.z; a[at + 23] = this.q2.w;
     a[at + 24] = height + size[thin] / 2; a[at + 19] = 0.001;
     a[at + 3] *= 0.4; a[at + 5] *= 0.4;
-    this.heap(a[at], a[at + 2], u.x, u.z, L, M, height, size[0] * size[1] * size[2], slabs);
+    this.heap(a[at], a[at + 2], u.x, u.z, L, M, height, size[0] * size[1] * size[2], slabs, id);
+  }
+
+  /** The places a piece covers, as `heap` counts them. */
+  private under(a: Float32Array, at: number, slabs: readonly Slab[], each: (s: Spot) => void) {
+    const x = a[at + 6], y = a[at + 7], z = a[at + 8], w = a[at + 9], y0 = a[at + 1] + 0.1;
+    // Two of its sides lie flat enough to count: the third is the one it stands thin on.
+    const ax = [[1 - 2 * (y * y + z * z), 2 * (x * z - y * w)], [2 * (x * y - z * w), 2 * (y * z + x * w)], [2 * (x * z + y * w), 1 - 2 * (x * x + y * y)]].map(([p, q], i) => [p * a[at + 13 + i], q * a[at + 13 + i]]).sort((p, q) => Math.hypot(q[0], q[1]) - Math.hypot(p[0], p[1]));
+    const nu = Math.max(1, Math.ceil(Math.hypot(ax[0][0], ax[0][1]) / CELL)), nv = Math.max(1, Math.ceil(Math.hypot(ax[1][0], ax[1][1]) / CELL));
+    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const s = i / nu - 0.5, t = j / nv - 0.5; each(this.spot(a[at] + ax[0][0] * s + ax[1][0] * t, a[at + 2] + ax[0][1] * s + ax[1][1] * t, y0, slabs)); }
+  }
+
+  /** Whether something still lies under a resting piece. When many fall, old ones are used again elsewhere, and what lay on them would stay in the air. */
+  private held(k: number, i: number): boolean {
+    const a = this.state[k], at = i * STRIDE, me = k * 65536 + i, low = a[at + 1] - this.tall(a, at), near = Math.max(a[at + 13], a[at + 14], a[at + 15]) / 2;
+    if (Math.max(a[at + 13], a[at + 14], a[at + 15]) < 0.13 || low < a[at + 16] + 0.1) return true;
+    let yes = false; const spots: Spot[] = [];
+    this.under(a, at, this.slabsOf[k][i], (s) => {
+      if (yes) return;
+      if (s.by.length >= MANY || low < s.ground + 0.1) { yes = true; return; }
+      spots.push(s);
+      for (const id of s.by) if (id !== me && this.reaches(id, a[at], a[at + 2], near) > low - 0.1 && this.state[id >> 16][(id & 65535) * STRIDE + 1] < a[at + 1]) { yes = true; return; }
+    });
+    // The heap there is only as high as what is left of it.
+    if (!yes) for (const s of spots) { s.by = s.by.filter((id) => id !== me && this.reaches(id, a[at], a[at + 2], near) > -Infinity); s.pile = Math.max(0, ...s.by.map((id) => this.reaches(id, a[at], a[at + 2], near) - s.ground)); }
+    return yes;
+  }
+  /** Upper end of a piece that rests near a point. One that was used again lies somewhere else, or still falls. */
+  private reaches(id: number, x: number, z: number, near: number): number {
+    const k = id >> 16, i = id & 65535, a = this.state[k], at = i * STRIDE;
+    return this.live[k].has(i) || Math.hypot(a[at] - x, a[at + 2] - z) > near + Math.max(a[at + 13], a[at + 14], a[at + 15]) / 2 ? -Infinity : a[at + 1] + this.tall(a, at);
   }
 
   /** Spreads a volume over what a piece covers. Whatever gets steeper than rubble can stand runs down, off the roof of a car as well. */
-  private heap(x: number, z: number, ux: number, uz: number, L: number, M: number, height: number, volume: number, slabs: readonly Slab[]) {
+  private heap(x: number, z: number, ux: number, uz: number, L: number, M: number, height: number, volume: number, slabs: readonly Slab[], id: number) {
     const nu = Math.max(1, Math.round((2 * L) / CELL)), nv = Math.max(1, Math.round((2 * M) / CELL)), each = (volume / (nu * nv * CELL * CELL)) * 1.7, l = Math.hypot(ux, uz) || 1, ax = ux / l, az = uz / l;
     for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
       const s = ((i + 0.5) / nu - 0.5) * 2 * L, t = ((j + 0.5) / nv - 0.5) * 2 * M;
       let cx = x + ax * s - az * t, cz = z + az * s + ax * t, more = each, y = height + 0.3 + L;
+      const by = this.spot(cx, cz, y + 0.35, slabs).by; if (by.length < MANY && !by.includes(id)) by.push(id);
       for (let n = 0; n < 6; n++) {
         const here = this.spot(cx, cz, y + 0.35, slabs), h = here.ground + here.pile + more; let low = h, dx = 0, dz = 0;
         for (const [ex, ez] of NEAR) { const o = this.top(cx + ex * CELL, cz + ez * CELL, h, slabs); if (o < low) { low = o; dx = ex; dz = ez; } }
@@ -418,17 +466,28 @@ export class Debris {
     return done;
   }
 
-  /** Looks at a few resting pieces in every picture. If the floor under one has gone, it falls on. */
+  /**
+   * Looks at a few resting pieces in every picture. If the floor under one has gone, it falls on, and then many times as many are asked
+   * until a whole round finds no other. It goes through them in wide steps: pieces of one wall lie side by side in the list, and one
+   * of them has to be met soon. A question costs about 3 microseconds.
+   */
   private undermined() {
     const total = this.used.reduce((n, u) => n + u, 0);
-    for (let n = Math.min(24, total); n > 0; n--) {
-      let i = this.sweep++ % total, k = 0;
+    const step = total % 7919 ? 7919 : 1;
+    for (let n = Math.min(this.hurry ? this.limit.sweep : 24, total); n > 0; n--) {
+      let i = (this.sweep = (this.sweep + step) % total), k = 0;
+      if (this.hurry) this.hurry--;
       while (i >= this.used[k]) i -= this.used[k++];
       if (this.live[k].has(i)) continue;
       const a = this.state[k], at = i * STRIDE, floor = this.floorAt([a[at], a[at + 1] + 0.3, a[at + 2]], this.slabsOf[k][i]);
-      if (floor > a[at + 16] - 0.2 || !Number.isFinite(floor)) continue;
-      this.cells.delete((Math.floor(a[at] / CELL) * 73856093) ^ (Math.floor(a[at + 2] / CELL) * 19349663));
-      a[at + 16] = floor; a[at + 18] = a[at + 19] = 0; a[at + 4] = -0.1;
+      const stands = floor > a[at + 16] - 0.2 || !Number.isFinite(floor);
+      if (stands && this.held(k, i)) continue;
+      // Let go once already and it came to lie where it had been: it has found its place. Else it would fall a finger's breadth for ever.
+      if (stands) { const id = k * 65536 + i, was = this.dropped.get(id); if (was !== undefined && Math.abs(was - a[at + 1]) < 0.05) continue; this.dropped.set(id, a[at + 1]); }
+      if (!stands) this.cells.delete((Math.floor(a[at] / CELL) * 73856093) ^ (Math.floor(a[at + 2] / CELL) * 19349663));
+      if (!stands) a[at + 16] = floor;
+      a[at + 18] = a[at + 19] = 0; a[at + 4] = -0.1;
+      this.hurry = total;
       this.live[k].add(i);
     }
   }

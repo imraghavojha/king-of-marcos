@@ -194,9 +194,16 @@ export class Flights {
         if ((f.kind==='firePot'||f.kind==='rocket') && (f.trail-=dt)<=0) {
           f.trail+=.022;
           fx.random.seed=f.id+Math.floor(f.age*1000);
-          fx.emit(4,this.pos,0xffce6e,.59,.21,.97,4);
-          const puff=fx.emit(f.id%4,this.pos,0x928779,.19,.79,.56);
-          puff.growth=.43;
+          if(f.kind==='firePot') {
+            // A rag burns in its neck, no larger than a hand, and leaves a thin dark thread. Larger, it was read as a man on fire.
+            fx.emit(4,this.pos,0xffc060,.17,.05,.9,3);
+            const thread=fx.emit(32+f.id%4,this.pos,0x3b3733,.07,.55,.5);
+            thread.growth=.22;thread.wind=.3;
+          } else {
+            fx.emit(4,this.pos,0xffce6e,.59,.21,.97,4);
+            const puff=fx.emit(f.id%4,this.pos,0x928779,.19,.79,.56);
+            puff.growth=.43;
+          }
         }
       }
       d.position.copy(f.pos);

@@ -8,9 +8,11 @@ import { seeded } from './wounds.ts';
 type Own = readonly [r: number, g: number, b: number, share: number];
 const GYPSUM: Own = [0.5, 0.475, 0.43, 0.85], FRESH: Own = [0.36, 0.235, 0.13, 0.8], MORTAR: Own = [0.34, 0.31, 0.275, 0.6], NONE: Own = [0, 0, 0, 0];
 const TIMBER: Own = [0.27, 0.185, 0.11, 1], WHITE: Own = [0.56, 0.55, 0.52, 1], PAPER: Own = [0.17, 0.23, 0.21, 0.85], DARK: Own = [0.03, 0.03, 0.03, 1];
+/** Fresh breaks in stone and concrete lie deep and are darker than any face, and a bar in them has rusted. */
+const BREAK: Own = [0.15, 0.138, 0.12, 0.78], RUST: Own = [0.13, 0.062, 0.034, 1], EDGE: Own = [0.2, 0.19, 0.18, 0.6];
 
 /** Each shape has some variants, so that no heap shows the same outline twice in a row. */
-export const VARIANTS: Record<Shape, number> = { block: 1, rough: 1, board: 2, flake: 5, shard: 1, brick: 1, courses: 1, crumb: 1, frame: 1, room: 1 };
+export const VARIANTS: Record<Shape, number> = { block: 3, rough: 4, slab: 3, board: 4, flake: 5, shard: 2, brick: 3, courses: 2, crumb: 3, frame: 1, room: 1 };
 
 const paint = (g: THREE.BufferGeometry, pick: (nx: number, ny: number, nz: number) => Own): THREE.BufferGeometry => {
   const flat = g.index ? g.toNonIndexed() : g, n = flat.attributes.normal, own = new Float32Array(n.count * 4);
@@ -69,26 +71,75 @@ function crack(r: () => number, a: readonly [number, number], b: readonly [numbe
   return go(a, b, off, 3);
 }
 
+/** Triangles with one normal each. `own` is asked once for each, so that no two facets of a break are quite the same. */
+function facets(list: (readonly [a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, own: Own])[]): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry(), position = new Float32Array(list.length * 9), own = new Float32Array(list.length * 12);
+  list.forEach(([a, b, c, o], i) => { [a, b, c].forEach((p, k) => { p.toArray(position, i * 9 + k * 3); own.set(o, i * 12 + k * 4); }); });
+  g.setAttribute('position', new THREE.BufferAttribute(position, 3)); g.computeVertexNormals(); g.setAttribute('own', new THREE.BufferAttribute(own, 4));
+  return g;
+}
+/**
+ * A lump out of a wall or a floor, thin along z: an uneven outline, both faces still flat but smaller than the middle, and between them the
+ * break, which has crumbled. `slant`: how far the break leans, so that one face is larger than the other. `bars`: stubs that stick out.
+ */
+function lump(r: () => number, corners: number, slant: number, bars = 0): THREE.BufferGeometry {
+  const turn = r() * 6.28, ring = (z: number, k: number, loose: number, deep = 0) => Array.from({ length: corners }, (_, i) => {
+    const a = turn + ((i + spread[i]) / corners) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), out = (0.5 / Math.max(Math.abs(c), Math.abs(s))) * (1 - bite[i]) * k * (1 - r() * loose);
+    return new THREE.Vector3(c * out, s * out, z + (r() - 0.5) * deep);
+  });
+  const spread = Array.from({ length: corners }, () => (r() - 0.5) * 0.95), bite = Array.from({ length: corners }, () => (r() < 0.36 ? 0.14 + r() * 0.24 : r() * 0.06));
+  const rings = [ring(-0.5, 0.97 - slant * r(), 0.24), ring((r() - 0.5) * 0.3, 1, 0.04, 0.62), ring(0.5, 0.99, 0.2)], out: Parameters<typeof facets>[0][number][] = [];
+  const broken = (): Own => { const k = 0.7 + r() * 0.6; return [BREAK[0] * k, BREAK[1] * k, BREAK[2] * k, BREAK[3]]; };
+  for (let j = 0; j < 2; j++) for (let i = 0; i < corners; i++) { const n = (i + 1) % corners, a = rings[j][i], b = rings[j][n], c = rings[j + 1][n], d = rings[j + 1][i]; out.push([a, b, c, broken()], [a, c, d, broken()]); }
+  for (const [k, list] of [rings[0], rings[2]].entries()) for (let i = 2; i < corners; i++) out.push(k ? [list[0], list[i - 1], list[i], NONE] : [list[0], list[i], list[i - 1], NONE]);
+  // Steel is as thick as a finger however large the piece: about 0.6 by 0.5 by 0.25 m.
+  for (let b = 0; b < bars; b++) {
+    const long = b % 2, u = -0.3 + (0.6 * (b + 0.5)) / bars + (r() - 0.5) * 0.12, z = (r() - 0.5) * 0.4, side = r() < 0.5 ? -1 : 1, far = 0.62 + r() * 0.3, bend = (r() - 0.6) * 0.5;
+    const at = (o: number, i: number, dz: number) => { const e = (i / 4) * 6.283, w = u + 0.014 * Math.cos(e), t = z + dz + 0.036 * Math.sin(e); return long ? new THREE.Vector3(side * o, w, t) : new THREE.Vector3(w, side * o, t); };
+    for (const [o0, o1, z0, z1] of [[0.3, (0.45 + far) / 2, 0, bend * 0.2], [(0.45 + far) / 2, far, bend * 0.2, bend]]) for (let i = 0; i < 4; i++) {
+      const p = at(o0, i, z0), q = at(o0, i + 1, z0), s = at(o1, i + 1, z1), t = at(o1, i, z1), turned = (side > 0) === !!long;
+      out.push(turned ? [p, q, s, RUST] : [p, s, q, RUST], turned ? [p, s, t, RUST] : [p, t, s, RUST]);
+    }
+  }
+  return facets(out);
+}
+/** Sheet metal, a rail or a bar that was torn off: long along y, bowed, with a kink in it, its ends uneven. Its bow is a little more than it is thick. */
+function bent(r: () => number, bow: number): THREE.BufferGeometry {
+  const rows = 6, cols = 3, kink = 0.3 + r() * 0.4, much = (r() < 0.5 ? -1 : 1) * bow, twist = (r() - 0.5) * bow, grid = Array.from({ length: rows }, (_, j) => Array.from({ length: cols }, (_, i) => {
+    const v = j / (rows - 1), u = i / (cols - 1), end = j === 0 || j === rows - 1, rim = i !== 1;
+    return [(u - 0.5) * (rim ? 1 - r() * 0.13 : 1), (v - 0.5) * (end ? 1 - r() * 0.17 : 1), much * (v < kink ? v / kink : (1 - v) / (1 - kink)) - much / 2 + twist * (u - 0.5) * (v - 0.5) * 4 + (r() - 0.5) * 0.3];
+  }));
+  const p = (j: number, i: number, s: number) => new THREE.Vector3(grid[j][i][0], grid[j][i][1], grid[j][i][2] + s * 0.4), out: Parameters<typeof facets>[0][number][] = [];
+  const quad = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, o: Own) => out.push([a, b, c, o], [a, c, d, o]);
+  for (let j = 0; j + 1 < rows; j++) for (let i = 0; i + 1 < cols; i++) { quad(p(j, i, 1), p(j, i + 1, 1), p(j + 1, i + 1, 1), p(j + 1, i, 1), NONE); quad(p(j, i, -1), p(j + 1, i, -1), p(j + 1, i + 1, -1), p(j, i + 1, -1), NONE); }
+  for (let j = 0; j + 1 < rows; j++) { quad(p(j, 0, -1), p(j, 0, 1), p(j + 1, 0, 1), p(j + 1, 0, -1), EDGE); quad(p(j, cols - 1, 1), p(j, cols - 1, -1), p(j + 1, cols - 1, -1), p(j + 1, cols - 1, 1), EDGE); }
+  for (let i = 0; i + 1 < cols; i++) { quad(p(0, i, -1), p(0, i + 1, -1), p(0, i + 1, 1), p(0, i, 1), EDGE); quad(p(rows - 1, i, 1), p(rows - 1, i + 1, 1), p(rows - 1, i + 1, -1), p(rows - 1, i, -1), EDGE); }
+  return facets(out);
+}
+
 export function shape(name: Shape, variant = 0): THREE.BufferGeometry {
   const r = seeded(name.length * 977 + variant * 4051);
   switch (name) {
-    case 'block': return paint(new THREE.BoxGeometry(1, 1, 1), () => NONE);
-    case 'rough': case 'brick': {
-      // A cube cut into 2 x 2 faces, corners knocked in, flat shaded. A brick only loses a little at its corners.
-      const parts = name === 'brick' ? 1 : 2, k0 = name === 'brick' ? 0.3 : 1, g = new THREE.BoxGeometry(1, 1, 1, parts, parts, parts), p = g.attributes.position, moved = new Map<string, [number, number, number]>();
+    case 'block': return bent(r, [0.5, 1.15, 0.85][variant]);
+    // One nearly square, one long and pointed, one with a leaning break, one with many corners.
+    case 'rough': return lump(r, [6, 5, 7, 9][variant], [0.06, 0.2, 0.42, 0.1][variant]);
+    case 'slab': return lump(r, [7, 6, 8][variant], [0.12, 0.3, 0.1][variant], [3, 2, 4][variant]);
+    case 'brick': {
+      // A cube cut into 2 x 2 faces, corners knocked in, flat shaded. The first only loses a little at its corners, of the others an end is gone.
+      const parts = variant ? 2 : 1, k0 = variant ? 0.5 : 0.3, g = new THREE.BoxGeometry(1, 1, 1, parts, parts, parts), p = g.attributes.position, moved = new Map<string, [number, number, number]>();
       for (let i = 0; i < p.count; i++) {
         const c = [p.getX(i), p.getY(i), p.getZ(i)], key = c.map((v) => v.toFixed(2)).join(), edges = c.filter((v) => Math.abs(v) > 0.4).length;
         let v = moved.get(key);
-        if (!v) { const k = 1 - k0 * (edges === 3 ? 0.12 + r() * 0.26 : edges === 2 ? r() * 0.16 : -r() * 0.05); moved.set(key, (v = [c[0] * k, c[1] * k, c[2] * k])); }
+        if (!v) { const k = 1 - k0 * (edges === 3 ? 0.12 + r() * 0.26 : edges === 2 ? r() * 0.16 : -r() * 0.05); const end = variant && c[0] > 0.4 ? 0.62 + r() * 0.38 : 1; moved.set(key, (v = [c[0] * k * end, c[1] * k, c[2] * k])); }
         p.setXYZ(i, ...v);
       }
       const flat = g.toNonIndexed(); flat.computeVertexNormals();
-      return paint(flat, (_, __, nz) => (name === 'brick' && Math.abs(nz) < 0.5 ? [...MORTAR.slice(0, 3), 0.3] as unknown as Own : NONE));
+      return paint(flat, (_, __, nz) => (Math.abs(nz) < 0.5 ? [...MORTAR.slice(0, 3), 0.3] as unknown as Own : NONE));
     }
     case 'board': {
       // Snapped across the grain: a few long splinters at both ends, clean edges along it.
-      const line: [number, number][] = [];
-      for (const end of [-1, 1]) for (let k = 0; k <= 6; k++) { const long = r() < 0.3; line.push([end * (k / 6 - 0.5) * -1, end * (0.5 - (long ? 0 : 0.012 + r() * 0.04))]); }
+      const line: [number, number][] = [], lean = [0, 0.07, 0.16, -0.11][variant];
+      for (const end of [-1, 1]) for (let k = 0; k <= 6; k++) { const long = r() < 0.3, x = end * (k / 6 - 0.5) * -1; line.push([x, end * (0.5 - Math.max(0, lean * (x * end + 0.5)) - Math.max(0, -lean * (0.5 - x * end)) - (long ? 0 : 0.012 + r() * 0.04))]); }
       return paint(new THREE.ExtrudeGeometry(new THREE.Shape(line.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5), (_, ny) => (Math.abs(ny) > 0.35 ? FRESH : NONE));
     }
     case 'flake': {
@@ -100,13 +151,13 @@ export function shape(name: Shape, variant = 0): THREE.BufferGeometry {
     }
     case 'courses':
       // Three courses, each set off by half a brick.
-      return sheet([[-0.46, -0.5], [0.29, -0.5], [0.31, -0.17], [0.5, -0.17], [0.48, 0.17], [0.24, 0.17], [0.22, 0.5], [-0.5, 0.48], [-0.5, 0.17], [-0.27, 0.17], [-0.25, -0.17], [-0.46, -0.17]], -0.5, 0.5, NONE, MORTAR);
-    case 'shard': return sheet([[-0.5, -0.38], [0.36, -0.5], [0.5, 0.16], [-0.12, 0.5]], -0.5, 0.5, NONE, NONE);
+      return sheet((variant ? (l: [number, number][]) => l.map(([x, y]): [number, number] => [-x, -y]) : (l: [number, number][]) => l)([[-0.46, -0.5], [0.29, -0.5], [0.31, -0.17], [0.5, -0.17], [0.48, 0.17], [0.24, 0.17], [0.22, 0.5], [-0.5, 0.48], [-0.5, 0.17], [-0.27, 0.17], [-0.25, -0.17], [-0.46, -0.17]]), -0.5, 0.5, NONE, MORTAR);
+    case 'shard': return sheet(variant ? [[-0.5, -0.2], [-0.05, -0.5], [0.5, -0.36], [0.22, 0.05], [0.3, 0.5]] : [[-0.5, -0.38], [0.08, -0.33], [0.36, -0.5], [0.5, 0.16], [-0.12, 0.5]], -0.5, 0.5, NONE, NONE);
     case 'crumb': {
       const g = new THREE.IcosahedronGeometry(0.5, 0), p = g.attributes.position, moved = new Map<string, number>();
       for (let i = 0; i < p.count; i++) { const key = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => v.toFixed(2)).join(); let k = moved.get(key); if (!k) moved.set(key, (k = 0.65 + r() * 0.5)); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); }
       g.computeVertexNormals();
-      return paint(g, () => NONE);
+      return paint(g, () => (r() < 0.12 ? BREAK : NONE));
     }
     case 'frame': {
       // The lower corner of a window with what was left of the wall round it: 1.3 by 1.5 by 0.16 m.

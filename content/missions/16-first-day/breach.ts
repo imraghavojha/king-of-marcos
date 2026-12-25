@@ -48,9 +48,9 @@ const stair: Piece = {
 const heap: Piece = {
   id: 'heap', at: CREST.at, late: true, keys: [],
   blocks: [
-    wood([0, 0.5, 0], [1.4, 1.5, 5.1]),
-    ...[1, 2, 3, 4].map((n) => wood([1.4 + 0.75 * (n - 0.5), 0.5 - 0.2 * n, 0], [0.375, 1.5 - 0.2 * n, 5.1])),
-    ...[1, 2, 3, 4].map((n) => wood([0, 0.5 - 0.2 * n, -5.1 - 0.75 * (n - 0.5)], [1.4, 1.5 - 0.2 * n, 0.375])),
+    wood([0, 0.5, 0], [1.4, 1.5, 5.1], { look: 'wreck' }),
+    ...[1, 2, 3, 4].map((n) => wood([1.4 + 0.75 * (n - 0.5), 0.5 - 0.2 * n, 0], [0.375, 1.5 - 0.2 * n, 5.1], { look: 'wreck' })),
+    ...[1, 2, 3, 4].map((n) => wood([0, 0.5 - 0.2 * n, -5.1 - 0.75 * (n - 0.5)], [1.4, 1.5 - 0.2 * n, 0.375], { look: 'wreck' })),
   ],
 };
 /** The first tower burns until it has nothing left to stand on, and goes along the wall, right in front of the gap. */

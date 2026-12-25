@@ -306,12 +306,13 @@ export class Specialists {
       case 'censer': {
         p.from.toArray(pos);
         const radius=p.id===-1?3.4:p.flight;
-        const n=p.step===1?5:2;
-        // Incense: a low veil round the man that carries it, always moving. It hides him, not the whole street.
+        const n=p.step===1?6:2;
+        // The rules make it hard to hit anybody behind it (`obscured`, sim/players.ts), so nobody may be seen in it either: one body of
+        // smoke, higher than a man, as wide as the rules say and no wider. About a tenth of the light gets through its middle.
         for(let i=0;i<n;i++) {
           const a=r.next()*6.283,out=radius*Math.sqrt(r.next())*.85;
-          const veil=fx.haze.puff([pos[0]+Math.cos(a)*out,pos[1]-.5+r.next()*1.1,pos[2]+Math.sin(a)*out],[-Math.sin(a)*.8,.25+r.next()*.3,Math.cos(a)*.8],radius*.5,1.7+r.next()*.7,0xaaa395,.4,radius*.45,1.9);
-          veil.drag=.4;veil.wind=.35;veil.censer=p.id;
+          const veil=fx.haze.puff([pos[0]+Math.cos(a)*out,pos[1]-.7+r.next()*1.5,pos[2]+Math.sin(a)*out],[-Math.sin(a)*.8,.2+r.next()*.25,Math.cos(a)*.8],radius*.75,2.6+r.next()*.8,r.next()<.5?0xaaa69c:0xbab6ad,.7,radius*.4,1.4);
+          veil.drag=.4;veil.wind=.2;veil.censer=p.id;if('stays' in veil)veil.stays=true;
         }
         break;
       }

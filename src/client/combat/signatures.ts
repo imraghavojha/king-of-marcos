@@ -21,7 +21,7 @@ export interface Signature {
 
 type Gun = [flash: number, flame: number, jets: number, tint: number, smoke: number];
 type Hands = [recovery: number, rise: number, roll: number, push: number];
-/** Ejection delay (-1 keeps the case), colour, diameter, length, speed. */
+/** Ejection delay (-1 keeps the case), colour, diameter and length in metres as measured on the real one (7.62 x 51, 5.56 x 45, 9 x 19, 12/70, .30-30, .30-06, .50), speed. */
 type Case = [eject: number, hull: number, diameter: number, length: number, throwSpeed: number];
 const none: Case = [-1, 0, 0, 0, 0], quiet: Gun = [0, 0, 0, 0, 0], still = [0, 0, 0, .2] as const;
 
@@ -30,29 +30,30 @@ function feel(report: string, [flash, flame, jets, tint, smoke]: Gun, [recovery,
   return { report, flash, flame, jets, tint, smoke, recovery, rise, roll, push, view, eject, hull, diameter, length, throwSpeed, impact };
 }
 
-const brass = 0xf0b95a;
+/** Fired brass: dull and brownish. Brighter, it was the most colourful thing in a dark street. */
+const brass = 0xb4925c;
 export const SIGNATURES: Record<WeaponId, Signature> = {
   // Snaps up in the wrists and is back before the next squeeze.
   pistol:          feel('pistol-crack',   [.5, .8, 0, 0xffe6bf, 2],     [.3, .5, .05, .03],  [.018, .008, .004, .11],  [0, brass, .01, .019, 2.6], .77),
   // Rolls right over the hand, fire out of the cylinder gap.
   revolver:        feel('cylinder-boom',  [.95, .75, 2, 0xffc987, 4],   [.44, .66, .1, .045],    [.04, .05, .014, .26],  [-1, brass, .011, .033, .8], 1.15),
   // A shove, then the hand goes to work.
-  pumpShotgun:     feel('pump-thunder',   [1.15, 1.05, 0, 0xffc27d, 5], [.64, .46, .05, .1],  [.085, .06, .014, .44],   [.287, 0xd4301d, .019, .065, 2.2], .76),
+  pumpShotgun:     feel('pump-thunder',   [1.15, 1.05, 0, 0xffc27d, 5], [.64, .46, .05, .1],  [.085, .06, .014, .44],   [.287, 0xd4301d, .0205, .07, 2.2], .76),
   // The biggest kick you can hold with bare arms.
-  doubleBarrel:    feel('break-roar',     [1.4, 1.1, 0, 0xffcf8c, 6],   [.66, .54, -.085, .12],[.11, .078, -.02, .25],   [-1, 0xd46a1d, .019, .069, 1.2], .9),
+  doubleBarrel:    feel('break-roar',     [1.4, 1.1, 0, 0xffcf8c, 6],   [.66, .54, -.085, .12],[.11, .078, -.02, .25],   [-1, 0xd46a1d, .0205, .07, 1.2], .9),
   // Drives forward, a piston rather than a slap.
-  autoShotgun:     feel('auto-bark',      [1, .9, 0, 0xffdc9e, 3],      [.24, .17, -.04, .078],[.055, .02, -.009, .17], [0, 0x3f8a5c, .019, .068, 3.4], .68),
+  autoShotgun:     feel('auto-bark',      [1, .9, 0, 0xffdc9e, 3],      [.24, .17, -.04, .078],[.055, .02, -.009, .17], [0, 0x3f8a5c, .0205, .07, 3.4], .68),
   // One hard, clean blow with a long way back.
   huntingRifle:    feel('hunting-clap',   [.62, 1.3, 0, 0xfff3d8, 2],    [.6, .28, .045, .1],  [.072, .042, .01, .5],  [.372, brass, .012, .063, 1.3], 1.32),
-  leverAction:     feel('lever-snap',     [.82, .9, 0, 0xffc98a, 4],    [.36, .27, -.05, .075],[.05, .026, -.01, .28],  [.167, 0xf0ab4c, .012, .051, 3.1], 1.17),
+  leverAction:     feel('lever-snap',     [.82, .9, 0, 0xffc98a, 4],    [.36, .27, -.05, .075],[.05, .026, -.01, .28],  [.167, 0xf0ab4c, .011, .052, 3.1], 1.17),
   // Buzzes in the shoulder. The picture hardly moves.
   carbine:         feel('carbine-pop',    [.48, .8, 0, 0xfff0c8, 1],    [.1, .036, .02, .032],   [.016, .004, .003, .08], [0, brass, .01, .045, 4.2], .89),
-  battleRifle:     feel('battle-crack',   [.7, .8, 2, 0xffdba0, 2],    [.18, .085, -.03, .058],[.034, .01, -.006, .14], [0, 0xd0a95c, .012, .051, 3.7], 1.19),
+  battleRifle:     feel('battle-crack',   [.7, .8, 2, 0xffdba0, 2],    [.18, .085, -.03, .058],[.034, .01, -.006, .14], [0, brass, .012, .051, 3.7], 1.19),
   // The brake throws fire to both sides and the whole body goes back.
   fiftyCal:        feel('brake-blast',    [1.3, .85, 2, 0xffedcf, 7],    [.72, .26, .035, .17],  [.16, .085, .016, .66],   [.424, brass, .021, .099, 1.57], 1.85),
   // Climbs into a steady hammering, twisting left and right.
-  beltFed:         feel('belt-rattle',    [.78, .7, 0, 0xffce85, 1],    [.09, .032, .035, .038],[.022, .0045, .006, .085],[0, 0xd8b168, .012, .051, 3.9], .94),
-  grenadeLauncher: feel('launcher-thump', [.55, .6, 0, 0xffa866, 5],    [.6, .38, -.05, .09], [.06, .04, -.01, .42],  [-1, 0xd8b168, .041, .046, .81], 1.42),
+  beltFed:         feel('belt-rattle',    [.78, .7, 0, 0xffce85, 1],    [.09, .032, .035, .038],[.022, .0045, .006, .085],[0, brass, .012, .051, 3.9], .94),
+  grenadeLauncher: feel('launcher-thump', [.55, .6, 0, 0xffa866, 5],    [.6, .38, -.05, .09], [.06, .04, -.01, .42],  [-1, brass, .041, .046, .81], 1.42),
   grenade:         feel('grenade-spoon',  quiet, [.33, 0, 0, 0], still, none, 1.2),
   dynamite:        feel('fuse-hiss',      quiet, [.46, 0, 0, 0], still, none, 1.45),
   propane:         feel('tank-heave',     quiet, [.71, 0, 0, 0], still, none, 1.65),
