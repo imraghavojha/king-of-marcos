@@ -126,8 +126,9 @@ export class Flames {
               fume.assign(smoothstep(0, 0.5, thick.mul(2.6).add(spread.dot(spread).oneMinus().mul(0.5))).mul(smoothstep(0.1, 0.4, u)).mul(smoothstep(1, 0.4, u.sub(thick.mul(0.7)))).mul(smoothstep(1, 0.88, u)).mul(smoothstep(1.44, 1.05, p.x.abs().div(half))).mul(smoothstep(1.44, 1.1, p.z.abs().div(deep))));
             });
           });
-          const f = body.add(window.select(rough.mul(u.mul(1.5).add(1.5)), 0)).add(size.w.sub(1)).toConst(), // Whoever stands in front of a burning car must not have the fire in the lens.
-            open = smoothstep(2, 4.6, t).toConst(), rim = window.select(0.5, 0.17).toConst(), was = before.lessThan(-8).select(f, before).toConst(), change = f.sub(was).toConst();
+          // Whoever stands in front of a burning car must not have the fire in the lens. Toward it the flame is eaten away from its rim, so it stays torn and orange. Only made thinner, its yellow lies over a cold wall like green glass.
+          const f = body.add(window.select(rough.mul(u.mul(1.5).add(1.5)), 0)).add(size.w.sub(1)).sub(smoothstep(5, 2.1, t).mul(2.7)).toConst(),
+            open = smoothstep(2, 2.9, t).toConst(), rim = window.select(0.5, 0.17).toConst(), was = before.lessThan(-8).select(f, before).toConst(), change = f.sub(was).toConst();
           // The rim of a flame is thinner than a step. One look per step finds it in one pixel and misses it in the next, and the flame ends in dots. This is the mean of the whole step.
           const flame = change.abs().greaterThan(0.02).select(filled(f, rim).sub(filled(was, rim)).div(change.abs().greaterThan(0.02).select(change, 1)), smoothstep(0, rim, f.add(was).mul(0.5))).clamp().mul(open).toConst();
           before.assign(f);
@@ -157,6 +158,9 @@ export class Flames {
       const within = smoothstep(1.5, 0.7, eye.xz.length().div(half)).mul(smoothstep(-0.5, 0.3, eye.y)).mul(smoothstep(high.add(0.5), high.sub(0.5), eye.y)).mul(window.select(0, 1)).toConst();
       const keep = within.mul(smoothstep(0.35, 0.72, screenUV.sub(0.5).length()).mul(-0.55).add(1)).oneMinus().toConst();
       const clear = fogDepth(whole.div(length), length).negate().exp().toConst();
+      // A thin flame is orange, its yellow needs depth. Thin yellow over a cold wall is green.
+      const deepEnough = smoothstep(0.45, 0.98, left.oneMinus()).toConst();
+      light.mulAssign(window.select(vec3(1), mix(vec3(1, 0.42, 0.18), vec3(1), deepEnough)));
       return vec4(light.mul(clear).mul(keep), left.oneMinus().mul(clear).mul(keep));
     })().toVar();
     m.colorNode = shade.xyz.div(shade.w.max(1e-3)); m.opacityNode = shade.w;

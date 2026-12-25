@@ -421,7 +421,7 @@ export class Cover {
   /** The same in w. x and z: which way the open part of the sky lies, 0 where all sides are alike. y: 1 right under something low, such as a car. Only of use for floors. */
   readonly skyView = Fn(([position, noise]: Node[]) => {
     const total = float(0).toVar(), way = vec2(0).toVar(), turn = noise.mul(1.0472).toConst();
-    const count = this.taps[1];
+    const count = PLAIN.has('sky') ? 2 : this.taps[1];
     for (let i = 0; i < count; i++) {
       const a = turn.mul(6 / count).add(i * 2 * Math.PI / count), reach = float([0.9, 6.5, 2.6, 11][i]).mul(noise.mul(0.4).add(0.8)).toConst();
       const side = vec2(a.cos(), a.sin()).toConst(), rise = this.heightAt(position.xz.add(side.mul(reach))).sub(position.y).max(0).div(reach);

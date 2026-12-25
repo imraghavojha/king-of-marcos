@@ -148,7 +148,7 @@ class SceneLights extends THREE.LightsNode {
     const toward = mix(mirror, normalView, wide.mul(wide)).normalize().transformDirection(cameraWorld).toConst();
     // A mirror shows the sky only where nothing stands in the way. Otherwise it shows a wall in ordinary light, or the baked room.
     const free = share.toVar();
-    If(roughness.lessThan(0.65), () => { free.assign(mix(cover.clearPath(position.add(flat.mul(0.1)), toward, pixelNoise()), share, smoothstep(0.35, 0.65, roughness))); });
+    if (!PLAIN.has('mirrors')) If(roughness.lessThan(0.65), () => { free.assign(mix(cover.clearPath(position.add(flat.mul(0.1)), toward, pixelNoise()), share, smoothstep(0.35, 0.65, roughness))); });
     free.mulAssign(aboveSkyline(normalWorld, toward));
     roomShare.assign(baked.a);
     const outside = mix(wallLight(share), skyMirror(toward, roughness), free).mul(baked.a.oneMinus());

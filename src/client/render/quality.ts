@@ -37,7 +37,8 @@ export interface Quality {
   lampShadows: { count: number; size: number };
 }
 
-/** Effects switched back to their simple form with ?plain=edges,lamps,rim, so that their cost can be timed on one build. Read once, at the start. */
+/** Effects switched back to their simple form with ?plain=edges,lamps,rim, so that their cost can be timed on one build. Read once, at the start.
+ * For the gate as well: faint, sky, mirrors, shafts (README). */
 export const PLAIN = new Set<string>();
 
 export const QUALITY: Record<TierName, Quality> = {

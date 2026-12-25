@@ -3,6 +3,7 @@ import type { Vec3 } from '../../shared/types.ts';
 import { tsl, type Node } from './tsl.ts';
 import { frame } from './uniforms.ts';
 import { CORE, Hearths } from './fires.ts';
+import { PLAIN } from './quality.ts';
 
 const { Fn, If, Loop, Break, textureLoad, float, ivec2, int, vec3, vec4, smoothstep, uniform, renderGroup } = tsl;
 
@@ -254,6 +255,8 @@ export class Lights {
 
 /** Metres of reach from which on houses stand in the way of a light. A lamp at a door reaches less: the map of heights is so coarse that its light would lie on the wall beside it in stripes. */
 const FAR_LIGHT = 30;
+/** Smallest share of the picture's white a lamp must add to a pixel to be worth its price, with ?plain=faint. */
+const FAINT = 0.0004;
 /**
  * Calls `shade` for every light that reaches a point. `wall` says how much gets past the houses, for far-reaching lights without a shadow map.
  * `face`: which way the surface looks, if it is one. `direction` points at the light, `lux` is its light there.
@@ -289,6 +292,8 @@ export const eachLight = (position: Node, shade: (light: { direction: Node; lux:
             kept.assign(smoothstep(-0.12, 0.02, inside.x.min(inside.y).min(inside.z)));
             power.mulAssign(kept);
           });
+          // A lamp whose share of this pixel nobody can see is not asked for its shadow or its shine.
+          if (PLAIN.has('faint')) power.mulAssign(smoothstep(FAINT * 0.5, FAINT, tint.x.max(tint.y).max(tint.z).mul(power).mul(frame.exposure)));
           // Only a few lamps have a shadow map. A great fire without one would shine through a whole house and light its corridors like a box.
           if (wall) If(tint.w.mod(2).lessThan(0.75).and(place.w.greaterThan(FAR_LIGHT)).and(power.greaterThan(0)), () => { kept.assign(wall(direction, distance)); If(tint.w.lessThan(1.5), () => { power.mulAssign(kept); }); });
           // What comes back from the floor and walls. In a room it hardly depends on where you stand.
