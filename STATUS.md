@@ -1,5 +1,5 @@
 state: handoff
-step: 13 `out`, `tower` with four and the three points of the film are repaired; waiting for the count, the camera and the pictures
+step: 13, the lead's film: item 12 is new, for the noon trial. Items 1 to 10 are in cloud/next (c1bee71e, 1c7ebed4), 11 and 12 are not
 
 ## Take over
 Each commit goes in by itself, in this order. Nothing in the engine is touched.
@@ -32,14 +32,23 @@ Each commit goes in by itself, in this order. Nothing in the engine is touched.
 11. b238868b **13 film 2: a hurt man to carry out of the way while the towers come.** The same files, `lines.ts`, one row in SIGNALS. Goes on top of 10; leave it out if the count says so.
    He lies where the bridge will come down; the mark leads to him and to a safe place. The bridge waits for it, 15 s at most. New line, not voiced: student, "He’s hurt, and it’ll come down right on him! Get him back from the wall!"
    **Watch the fight after it.** `across`, alone, seeds 1, 2, 3, 5: 44, 19, 21, 38 s and no downs before; 25, 15, 29, 60 s after, and seed 5 went down twice. Too few to tell from chance.
+12. 9da802c6 **13 film 1: the tower is in the picture when it tips.** `bridge.ts`, NOTES, `west.test.ts`. Goes onto cloud/next (1c7ebed4) by itself, tried; item 11 is not needed for it.
+   - `tips` waited 2.4 s and then for somebody on the bridge. Whoever ran at once came to its end just as it tipped, dropped onto the torn edge and hung there under panel 753 while the tower leaned. Now it leans 1.3 s after the hook bites, as soon as he looks along the bridge.
+   - `falls` could begin while he hung there. Whoever hangs or pulls himself up is not home yet, and the tower waits for him.
+   - Proof, all against 1c7ebed4, seeds 1 to 3. A person who hears "run", turns, runs and lets the mouse go (`RUN=1`, `zz-lens.ts`), in `tips`: tower's step box covered 42 / 44 / 46 % before, 0 / 0 / 0 % now; something within 1.5 m 60 / 58 / 56 % before, 4 / 4 / 4 % now. The tower itself is in 73 to 75 % of his pictures; it was in all of them before, but half hidden.
+   - `lab moments 13 --draw`, seeds 1 to 3, each of the seven habits: nothing missed that counts, all steps under the bar. `falls` for "plays along": 6 / 29 / 0 % blocked before, 0 / 4 / 0 % now. Highest single seeds: "runs back" 13 % of `tips`, "plays along" 5 % of `look back`.
+   - "Runs back" (jumps on with a hand on the mouse), tower itself in the picture during `tips`: 46 / 34 / 35 % before, 64 / 54 / 35 % now.
+   - Closest to a miss: "plays along", seed 3, has `falls` in sight for 54 % (more than half is needed; 96 % before). He turns his back for two seconds, nothing hides the tower.
+   - The price: who never lets go of the forward key (`KEYS=1`, seed 1) falls over the edge again and again, and `tips` then lasts its full 26 s instead of 5.
+   - Two new tests, both fail on the old code.
 
 ## Tested
-Mission 13 on b238868b: west 21, turn-13 25, life-13 29, home-13 5, c-signals 16, all pass, types clean. For 14 and 15, unchanged since:
+Mission 13 on 9da802c6: west 23, turn-13 25, life-13 29, home-13 5, c-signals 16, net/life 11, net/together 18, all pass, types clean. On cloud/next with this commit alone: west 22, home-13 5, c-signals 16. For 14 and 15, unchanged since:
 west 15, life-13 29, turn-13 25, home-13 5, gym 27, life-15 39, blanco-15 29, stairs-15 11, ground-15 3, well-15 2, office 10, office-bench 16, screen-14 10, stair-14 2, life-14 37, voice-14 5: all pass on the last code commit of their mission. Types clean. The `acts` suite was not run.
 **way-14: 15 pass, 1 fails** ("along before the muzzle", 34 lost with seed 2). It fails the same way on 0db20099, before my first change.
 
 ## For the testers
-All on the last commit of this branch.
+All on the last commit of this branch. For 13, item 12 changes the end of `tower`: count with it.
 0. **First: 13, `npm run lab -- acts`**, alone 8 games, with four 4 games. Bars: nobody put at the goal in `out` or `tower`; nobody still for more than 20 s in them; `tower` with four under five minutes in every game; longest quiet 15 s.
    And for item 11: downs and seconds in `across`, alone, 8 seeds on 65fd6b6b and on b238868b. Bar: no more downs than without it.
 1. Strangers: `npm run -s lab -- 13 --who stranger --seeds 3 --budget 1500`, the same with 14. Bar: `rain`, `store` and `gun` alone in 3 of 3; `tower` and `site`: tell me where he stands when he is lost.
@@ -55,11 +64,11 @@ All on the last commit of this branch.
 5. 15 `officers`, second 15, from (-1312, 21.3, 160) to (-1303, 21.7, 191): the first fire and its men. Does the fire stand on the grass?
 
 ## Needs from others
-0a. **Locomotion, camera in 13 `tips`** (from signal `bridge/tips` until step `falls`, 5 to 20 s). He can only run one way, along the bridge to the garage, so a lens behind him has the tower behind it. Measured: the tower itself is in the picture 17 % of `tips` for a player who runs forwards ("runs back"), 59 to 78 % for those who let the view go.
+0a. **Locomotion, camera in 13 `tips`** (from signal `bridge/tips` until step `falls`, 5 to 20 s). He can only run one way, along the bridge to the garage, so a lens behind him has the tower behind it. Measured with item 12: the tower itself is in 73 to 75 % of the pictures of `tips` for a person who runs and lets the mouse go, 35 to 64 % for one with a hand on the mouse. What is left is the time he runs with it behind him. **Still wanted, no longer urgent.**
    Wanted: the lens stands on the deck at about (-609.5, 27.2, -40.0), left of the bridge's end, and looks at `aboard(0, 14, -3)`: he runs towards it, three quarters from the front, the tower goes over behind him. "Forward" has to stay the direction he was running in, or he turns round and runs back into the tower; that is why I did not simply move the step's box. Nothing within 1.5 m of that place.
    The same for `taut`: he stands between the posts, the lens (3.3 m behind) outside the rear ones. Something within 1.5 m is in the picture 3 to 17 % of `taut` and 0 to 7 % of `tips` (bar 5 %), nearly always the tower's own wood.
 0b. **Gladiator**: the chain with the eye (`siege/index.ts`, `gear`) and the two chains of the bridge (`recipe.ts`, line 144) pass within 1.5 m of the lens in `taut` and `tips`. Hide a chain while the lens is that near, or let it end higher.
-0c. **Test lab**: `docs/handoff/missions-13-15/tools/zz-lens.ts` measures the new rule (player covered, thing covered, anything within 1.5 m) for this moment. Take from it what helps for `lab moments`.
+0c. **Test lab**: done, your check in `lab moments` does it. One thing it cannot tell: whether the tower itself is in the picture or only the box of the step; `zz-lens.ts` counts that.
 1. **Test lab, `tools/lab/stranger.ts`**: (a) he counts a lamp as reached when he is within 2.6 m seen from above, on whatever storey. In a stairwell he "reaches" lamps he stands under and turns back. With a check of the height (0.6 m, tried here, not committed) he got 12 m up in 14 `site` in 2 of 3 seeds. (b) His first look comes at tick 15, but he chooses at tick 1 with an empty list, so he always starts with up to 14 s in any direction.
 2. **Level engine**: a way for a mission to say that a vehicle cannot be boarded. In 13 `tower` the screen offers "Drive" at the bus, and the driver throws everybody out.
 
