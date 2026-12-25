@@ -1,5 +1,5 @@
-state: ready
-step: the balance step for all missions is built and waits for the count
+state: working
+step: order 1 of the second round, the loop of deaths in mission 09 alone, seed 3, act `cloth`: playing exactly that game again to see what kills him and why the restart puts him back. Then the page about four players. Nothing in the balance step is changed meanwhile
 
 ## Take over
 **a06459f2**, one commit, goes in by itself on 0a474031 (nothing merged into this branch). **Not before the count.**
