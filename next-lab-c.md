@@ -5,7 +5,7 @@ What looks bad (all three parts are in, the standstills are being looked at more
 - **13: whoever walks south along the street in the first act skips the queue and the tower, and so the whole big moment.** `out` begins as soon as somebody stands on the ground `road`, from any earlier act. Driver, runner and vandal with seed 1 stood there at 0:54, at (-565, 181), 160 m from the start and on foot, and got from `rain` straight to `out`. The lab calls these games finished. (Those three are one and the same game, see part 1.)
 - **13 with four players is too easy: 0.31 downs in ten minutes for each player** (goal 2 to 4.5). Seed 2 has none at all, seed 1 two, both of the same player.
 - **Alone both are low against the goal of 1 to 2.5: 01 has 0.77, 13 has 1.01, just on the edge.** Two of the four games of each have no down at all.
-- **13 alone, seed 4: the player hangs at the edge of the garage for two and a half minutes while the bus drives off without him.** From 6:18 in `out`, at (-609, 23 to 25, -46): he wants straight down to the bus, falls, catches the edge, climbs up, falls again. The bus leaves at about 6:55 and is at Tower Hall when he dies at 8:48. No rule of the lab notices this. It is a bot that always takes the straight way, a person may step aside. How often it happens is being counted.
+- **13 alone: the player catches the edge of the garage at (-609, 23, -46) in all four games when he wants down to the bus in `out`, and hangs there: 4, 65, 12 and 119 s at a time.** In seed 4 the bus drives off without him and is at Tower Hall when he is shot off the wall, in seed 2 he loses 84 health there. The straight way to the bus leads over this edge, and whoever walks over it catches it by himself. This is partly the tool's player: he pushes away from the wall and does not know that crouch lets go, a person can. The lab has no rule for it.
 - **13: the big moment fails at `falls` by the tool's rule** (only the impatient one may miss it), and just passes by six of seven in two of three seeds. Whoever looks away sees 46% of its 5.2 s in seed 1, whoever shoots elsewhere 41% in seed 2. 01 passes everything.
 - **Strangers (no marker, only what they see) get lost in both.** 01: neither of the two gets to the end in 25 minutes, both are lost in `run`. 13: one of two gets to the end, after 23 minutes, both are lost in `rain` and in `tower`.
 - 13, backtracker seed 2 never ends, in three tries of three. In `rain` he stands at (-538, 8, 26) from about 1:50 on and does not get away. The computing goes into the bot's search for a way (up to 34 s for 20 s of play), the game itself needs 1 s for it.
@@ -40,7 +40,7 @@ Strangers found the way without help in 1 of 3 and 1 of 4 acts of 01 (`home`), i
 
 ## 2. Downs
 
-`tools/lab/zz-acts.ts` of cloud/unrest-2 on 01b867e1. Each act: downs / health lost / minutes. "Helped": two minutes without getting nearer, then put at the goal.
+`tools/lab/zz-acts.ts` of cloud/unrest-2 on 01b867e1. Each act: downs / health lost / minutes. "Helped": two minutes without getting nearer, then put at the goal. Only 13 seed 4 is a real standstill (the hang at the garage). In 13 seeds 1 and 2 it is a false alarm: he sat in the bus or followed it, and its goal always runs ahead of him. In 01 seed 3 he had been at the truck, fought 35 m around it and came back. The down of 13 seed 4 came while he hung there.
 
 | Mission | Players | Seed | Downs in ten minutes, each | Length | Who fell | Helped | Starts again |
 |---|---|---|---|---|---|---|---|
