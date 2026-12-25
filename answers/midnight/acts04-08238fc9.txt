@@ -1,0 +1,29 @@
+04-new-year, 4, seed 1: 9:08 finished
+04-new-year, 4, seed 2: 10:11 finished
+04-new-year, 4, seed 3: 10:11 finished
+04-new-year, 4, seed 4: 10:20 finished
+04-new-year, 1, seed 1: 11:11 finished
+04-new-year, 1, seed 2: 11:29 finished
+04-new-year, 1, seed 3: 11:38 finished
+04-new-year, 1, seed 4: 13:32 finished
+## 04-new-year, alone, 4 games (seed 1, 2, 3, 4)
+finished 4 of 4; 11:11 to 13:32 minutes; downs in ten minutes 0.4 (bar 1 to 2.5: TOO FEW); longest quiet 22 s in The road at 11:43 (seed 4); put at the goal 2x: The bowl 7:46 (seed 3), The bowl 8:39 (seed 4)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| Below | 4 | 0:47 to 1:22 | 0% | 0% | 21 s at 0:48 (seed 2) | 0 | 0.0 |
+| The bowl | 4 | 6:05 to 7:32 | 91% | 25% | 9 s at 5:46 (seed 1) | 74 | 0.7 |
+| The tower | 4 | 1:00 | 21% | 0% | 16 s at 7:48 (seed 3) | 12 | 0.0 |
+| Out | 4 | 0:28 to 1:23 | 76% | 10% | 8 s at 8:21 (seed 1) | 30 | 0.0 |
+| The road | 4 | 2:12 to 2:22 | 33% | 0% | 22 s at 11:43 (seed 4) | 0 | 0.0 |
+
+## 04-new-year, 4 players, 4 games (seed 1, 2, 3, 4)
+finished 4 of 4; 9:08 to 10:20 minutes; downs in ten minutes 0.3 (bar 2 to 4.5: TOO FEW); longest quiet 29 s in The road at 8:18 (seed 2); put at the goal 1x: The bowl 5:46 (seed 3)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| Below | 4 | 0:26 to 1:01 | 1% | 0% | 11 s at 0:23 (seed 1) | 0 | 0.0 |
+| The bowl | 4 | 4:13 to 5:45 | 97% | 26% | 5 s at 2:13 (seed 1) | 48 | 0.6 |
+| The tower | 4 | 1:00 to 1:07 | 35% | 0% | 16 s at 6:12 (seed 2) | 8 | 0.0 |
+| Out | 4 | 0:25 to 0:35 | 74% | 5% | 7 s at 6:22 (seed 1) | 5 | 0.0 |
+| The road | 4 | 2:19 to 2:31 | 38% | 0% | 29 s at 8:18 (seed 2) | 0 | 0.0 |

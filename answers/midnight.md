@@ -6,7 +6,7 @@
 2. **Mission 4, stranger: holds.** Nobody was lost in Below, Out or The road in 5 of 6 seeds; stranger 4 was lost once, on The road.
 3. **The tower: holds by the lab's rule.** Every step 7/7/7 and under 5% near the lens; but in `thousands` the lab counts two players who refused to look as seeing it (`runs back` had it in sight 0% in all three seeds).
 4. **Mission 8 `death`, `fall` and mission 6: holds.** Every step is seen by 6 of 7 in at least two of three seeds; all steps are under 5% near the lens. `sparks` passes with nothing to spare (6/6/6).
-5. Mission 4, whole games: to do.
+5. **Mission 4, whole games: no bar.** Alone it takes 11:11 to 13:32, mean 11:58 (window 11:30 to 13:00): two games a little under, one in it, one over. Downs are very few.
 
 Set-up: clean worktrees, `tools/cloud/setup.sh --no-check`; 4 processors; lab's default lanes, one count at a time. Packs: ae9fe53a and abaac3e0 core+meshes `cloud-inputs-1224-1715`, arba `cloud-inputs-1224-1145`; 08238fc9 all three `cloud-inputs-1224-2101`. `assets/built/city/buildings/index.json` sha256 begins `6c0f61d8` on all three.
 
@@ -121,3 +121,41 @@ Seconds to look at (times are the lab's own clock for that game, which starts sh
 | 06 | 3 | 1:19 | `goes down`: after the fall in `brake`, `drops` in sight 47% of 10.2 s |
 | 06 | 3 | 1:44 | `stays behind`: first player has `brake` (first hit) in sight 17% of 8.6 s |
 
+## 5. acts 04, seeds 1-4, crews 1 and 4 (08238fc9)
+
+Raw: `midnight/acts04-08238fc9.txt` and `.json`. All 8 games finished.
+
+| length | seed 1 | seed 2 | seed 3 | seed 4 | mean |
+|---|---|---|---|---|---|
+| alone | 11:11 | 11:29 | 11:38 (helped) | 13:32 (helped) | 11:58 |
+| 4 players | 9:08 | 10:11 | 10:11 (helped) | 10:20 | 9:58 |
+
+"helped" = put at the goal once in The bowl because he got no further for two minutes (alone seed 3 at 7:46, seed 4 at 8:39; 4 players seed 3 at 5:46). One restart, alone seed 2.
+
+| act | alone: length | downs in 10 min | downs (count) | longest quiet | 4 players: length | downs in 10 min | downs (count) | longest quiet |
+|---|---|---|---|---|---|---|---|---|
+| Below | 0:47 to 1:22 | 0.0 | 0 | 21 s, seed 2 at 0:48 | 0:26 to 1:01 | 0.0 | 0 | 11 s, seed 1 at 0:23 |
+| The bowl | 6:05 to 7:32 | 0.7 | 2 | 9 s, seed 1 at 5:46 | 4:13 to 5:45 | 0.6 | 4 | 5 s, seed 1 at 2:13 |
+| The tower | 1:00 | 0.0 | 0 | 16 s, seed 3 at 7:48 | 1:00 to 1:07 | 0.0 | 0 | 16 s, seed 2 at 6:12 |
+| Out | 0:28 to 1:23 | 0.0 | 0 | 8 s, seed 1 at 8:21 | 0:25 to 0:35 | 0.0 | 0 | 7 s, seed 1 at 6:22 |
+| The road | 2:12 to 2:22 | 0.0 | 0 | 22 s, seed 4 at 11:43 | 2:19 to 2:31 | 0.0 | 0 | 29 s, seed 2 at 8:18 |
+| whole | | 0.4 (lab's bar 1 to 2.5: too few) | 2 | | | 0.3 (bar 2 to 4.5: too few) | 4 | |
+
+With 2 and 4 downs in all, the true rate can easily be half or twice as much.
+
+Seconds to look at (mission 4):
+
+| players, seed | minute:second | what happens |
+|---|---|---|
+| 4, seed 2 | 8:18 | The road: 29 s with nothing happening |
+| alone, seed 4 | 11:43 | The road: 22 s quiet |
+| alone, seed 2 | 0:48 | Below: 21 s quiet |
+| alone, seed 4 | 8:39 | The bowl: stuck two minutes, put at the goal |
+| alone, seed 3 | 7:46 | The bowl: the same |
+| 4, seed 3 | 5:46 | The bowl: the same; 3 downs in this act |
+
+## Left out
+
+- No films or pictures from the real game; `--draw` counts only what the simulation knows, so ropes, smoke, dust or flags that hide the view are not counted.
+- Order 2: the first, cut-short run is kept but not used for the count.
+- No tests or type checks were run (`setup.sh --no-check`); none were ordered.
