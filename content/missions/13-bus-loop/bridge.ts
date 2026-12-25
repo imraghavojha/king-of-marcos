@@ -1,5 +1,5 @@
 import type { Block, CourseDef, Key } from '../../../src/shared/course.ts';
-import type { Big, MissionContext, Spot } from '../../../src/sim/mission.ts';
+import type { Action, Big, MissionContext, Spot } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
@@ -76,7 +76,8 @@ export const course: CourseDef = {
     {
       id: 'keep', at: SHORT, yaw: YAW, blocks,
       // All of it at the sides. Whatever stands on the line from the deck to the eye stops people, and fills the picture.
-      loose: [{ model: 'barrel', at: [1.85, TOP, 1.95], half: [0.3, 0.45, 0.3], grip: 0.14 }, { model: 'barrel', at: [-1.85, TOP, 1.95], half: [0.3, 0.45, 0.3], grip: 0.17 }, { model: 'crate', at: [1.5, TOP, -4.4], half: [0.35, 0.35, 0.35], grip: 0.16 }, { model: 'barrel', at: [-1.55, TOP, -7.4], half: [0.3, 0.45, 0.3], grip: 0.13 }],
+      // And nothing behind the eye or beside it: there the lens is when he turns round to run, and between the posts nothing slides off.
+      loose: [{ model: 'barrel', at: [1.55, TOP, -6.1], half: [0.3, 0.45, 0.3], grip: 0.14 }, { model: 'barrel', at: [-1.55, TOP, -4.5], half: [0.3, 0.45, 0.3], grip: 0.17 }, { model: 'crate', at: [1.5, TOP, -4.4], half: [0.35, 0.35, 0.35], grip: 0.16 }, { model: 'barrel', at: [-1.55, TOP, -7.4], half: [0.3, 0.45, 0.3], grip: 0.13 }],
       keys: [{ t: 0.5, move: [0, 0, 0] }, { t: 1.9, move: RAM, ease: 'fall' }],
       cues: [{ t: 0, what: 'creak', at: [0, 8, 0], energy: 0.7 }, { t: 1.9, what: 'hit', at: [0, TOP, -11], energy: 0.9 }],
       then: {
@@ -89,7 +90,7 @@ export const course: CourseDef = {
     },
   ],
   // What is left of the parapet after the bridge has come down on it. Whoever slides past it can catch it, and somebody has not gone to the bus yet.
-  edges: [{ id: 'lip', a: edge(12.6, 0.04), b: edge(18.6, 0.04), out: [0.71, -0.704], hand: 'lee', reach: 2.4 }],
+  edges: [{ id: 'lip', a: edge(12.6, 0.04), b: edge(18.6, 0.04), out: [0.71, -0.704], hand: 'lee', reach: 2.4, climbs: 4 }],
 };
 
 // ---- The simulation's side
@@ -156,12 +157,30 @@ export function tower(c: C) {
   }
   // The ladders go with the men on them, by hand or when the tower does.
   if (c.big === 'falls' && mark(c, 'ladders/gone')) for (const { id } of LADDERS) c.act({ setProp: id, active: false });
+  hold(c);
   climbers(c);
   winch(c);
   // Lee's petrol. It never reaches anybody: the fire is for the eye, and for the light. stage/siege/inferno.ts draws it.
   if (c.big === 'across' && since(c, 'bridge/first') > BURNS && mark(c, 'tower/burns')) for (const act of [{ signal: 'tower/burns' }, lines.fire]) c.act(act);
   waves(c);
   if ((c.big === 'falls' || c.big === 'look back' || c.big === 'over') && mark(c, 'tower/down')) c.act({ signal: 'tower/falls' });
+}
+/**
+ * Who else holds the wall. Two who stay near whoever looks over it, never within a step of where he stands: at the wall, behind the
+ * sandbags once the bridge has come down on it, and at the wall again to see it go.
+ */
+export const WATCH: Vec3[][] = [
+  [edge(9.7, -1.1), edge(7.4, -12.5), edge(9.8, -2.6)],
+  [edge(-0.9, -1.1), edge(5.9, -12.5), edge(7.9, -2.3)],
+];
+export const keepers: Action[] = [...WATCH.map((at, i): Action => ({ person: 'wall' + i, kind: 'neighbour', at: at[0] }))];
+function hold(c: C) {
+  if (c.id !== 'tower') return;
+  const at = c.big === 'falls' || c.big === 'look back' || c.big === 'over' ? 2 : c.big === '' || c.big === 'street' || c.big === 'comes' ? 0 : 1;
+  if (at > (c.counters['wall/at'] ?? 0)) {
+    c.counters['wall/at'] = at;
+    WATCH.forEach((spots, i) => { if (c.person('wall' + i)) c.act({ person: 'wall' + i, to: spots[at], pace: 'run' }); });
+  }
 }
 const OURS = ['bridgemen', 'outside', 'nest', 'winch', 'ladder'];
 /** They know where that bridge will come down, and have left the garage. Those nobody is near are simply gone: on a narrow stair men who run away are a cork. */
