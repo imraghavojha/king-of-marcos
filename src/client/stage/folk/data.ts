@@ -146,7 +146,8 @@ export async function loadSheets(assets: AssetStore, tier: string): Promise<Shee
 
 export async function loadMotion(assets: AssetStore): Promise<Motion> {
   const [info, frames] = await Promise.all([assets.json<{ parents: number[]; rest: number[][]; clips: Clip[]; grips: Grips }>(PATH + '/motion.json'), assets.buffer(PATH + '/motion.bin')]);
-  return { grips: info.grips, frames: new Int16Array(frames), clips: Object.fromEntries(info.clips.map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()) };
+  return { grips: info.grips, frames: new Int16Array(frames), // Until the next motion file two clips are called haul: carrying, which goes round, and pulling somebody up, which happens once.
+    clips: Object.fromEntries(info.clips.map((c) => (c.name === 'haul' && c.loop ? { ...c, name: 'carry' } : c)).map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()) };
 }
 export const loadCast = (assets: AssetStore) => assets.json<{ people: Who[] }>(PATH + '/people.json').then((x) => x.people);
 
