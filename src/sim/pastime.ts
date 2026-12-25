@@ -403,8 +403,8 @@ export function pastimes(g: Game) {
   }
 }
 /** For a file of men a mission has lined up itself, who have to stand there for a long time: now and then one of each group shifts,
- * has a word with his neighbour, sees to his boot. Then he faces `yaw` again. Call it in every tick. */
-export function restless(g: Game, groups: readonly string[], yaw: number, what: readonly Gesture[] = ['laces', 'drink', 'chat', 'tend']) {
+ * has a word with his neighbour, sees to his boot. Then he faces `yaw` again. `who` keeps some of them out of it. Call it in every tick. */
+export function restless(g: Game, groups: readonly string[], yaw: number, what: readonly Gesture[] = ['laces', 'drink', 'chat', 'tend'], who: (i: number) => boolean = () => true) {
   const { army: a, time } = g.s,
     v = a.view;
   if (time % 3) return;
@@ -417,7 +417,7 @@ export function restless(g: Game, groups: readonly string[], yaw: number, what: 
       if (a.group[i] !== code || a.hp[i] <= 0 || v.pose[i] !== GUARD) continue;
       if (doing(g, i)) busy = true;
       else if (settled(g, i)) {
-        men.push(i);
+        if (who(i)) men.push(i);
         turnTo(g, i, yaw, 0.2);
       }
     }

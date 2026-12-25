@@ -35,7 +35,8 @@ export type Model =
   | 'fume'
   | 'spume'
   | 'silt'
-  | 'bore';
+  | 'bore'
+  | 'lakeSeam';
 export type Mark = string | Vec3;
 export interface Note {
   key: string;
@@ -61,6 +62,8 @@ export interface Note {
   angle?: number;
   /** Seen from this many metres away instead of the usual 76. */
   far?: number;
+  /** What a death or a bang does to this person, see shock.ts: 'eyes' moves only the head, 'still' nothing. */
+  nerve?: 'eyes' | 'still';
 }
 type Options = Partial<Omit<Note, 'key' | 'model' | 'position'>>;
 export type Score = (frame: Frame) => void;
@@ -177,6 +180,10 @@ export class Frame {
   courtHeight?: number;
   cargo?: Snapshot['vehicles'][number];
   sets: Snapshot['heroSets'];
+  /** How bright each of the great lamps of a hall still is, 0 to 1, for a mission that breaks them. */
+  house?: number[];
+  /** For a scene that needs its people where they are: the same as on a note, for everybody, in this picture only. shock.ts */
+  nerve?: Note['nerve'];
   shown(slug: string, name: string, fallback = true) {
     return this.sets?.[slug]?.[name] ?? fallback;
   }

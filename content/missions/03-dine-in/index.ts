@@ -7,12 +7,12 @@ import { lampProp, moths, mothSpawns } from './moths.ts';
 import { apart, fooled, loud, unseen } from './lane.ts';
 import { have, keys, keysDone, keysProp, wanted } from './keys.ts';
 import { atBolt, stores } from './boss.ts';
-import { atWash, base, boarded, dark, from, heading, hide, hopeful, lull, lit, locked, plugProp, ride, rideOver, waiting, washOver } from './ride.ts';
+import { atWash, base, boarded, dark, from, heading, hide, hopeful, lull, lit, locked, mare, plugProp, ride, rideOver, waiting, washOver } from './ride.ts';
 import { boy, boyDone, ours, push, pushing, pushProp } from './boy.ts';
 import { bowlProps, cleared, grief, kitchen, served, servedAll, where } from './kitchen.ts';
 import { handles, kindness, life, peopled } from './life.ts';
 import { askRound, covered, how, manners, over, roundDone, ruined, sits, spoons } from './table.ts';
-import { course, signTick, T } from './sign.ts';
+import { course, propUp, signTick, T } from './sign.ts';
 import { keepFires } from '../02-toll-road/fires.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cold, fires4, first, warden, warmProps } from './fires.ts';
@@ -45,7 +45,7 @@ const lane: Encounter[] = [
 
 /** Lives in every act: nobody has to do any of it in this order. */
 const always: Beat[] = [
-  alive('truce', truce), alive('after', aftermath), alive('sign', signTick), alive('stores', stores), alive('cook', cook), alive('van', van), alive('locked', locked), alive('strays', strays), alive('mourner', grief), alive('boy', boy), alive('push', push), alive('now', now), alive('life', life), alive('warm', fires4),
+  alive('truce', truce), alive('after', aftermath), alive('sign', signTick), alive('props', propUp), alive('stores', stores), alive('cook', cook), alive('van', van), alive('locked', locked), alive('strays', strays), alive('mourner', grief), alive('boy', boy), alive('push', push), alive('now', now), alive('life', life), alive('warm', fires4),
   alive('fires', (c) => { if (!['hide', 'home'].includes(c.id)) keepFires(c, fires); }),
 ];
 /** One file of the company for each player, one after the other. The others have eaten with you. */
@@ -59,6 +59,8 @@ const TABLE = { on: 'board', at: [-1.5, 1, 4.9] as Vec3, half: [2.7, 1.5, 3.8] a
 const HOLE = { on: 'board', at: [-0.4, 1.9, 5.8] as Vec3, half: [3.9, 1.8, 3.6] as Vec3 };
 /** Not under it: by the counter, on the side towards the lane. */
 const clear: Vec3[] = [room(3, -1.4), room(2.6, -3.2), room(1.9, -0.9), room(3, -5.2)];
+/** Nobody gets to hear the questions that are left, so nobody has to see them begin: what he was looking at stays until the groan, and they go by in a blink. */
+const broken = (c: C) => ruined(c) && since(c, 'tb/ended') > 1.1;
 const seated = (c: C) => c.players.every((p) => p.health <= 0 || sits(p));
 /** He sits, and you do not: the free bench. Then his face. */
 const place = (c: C) => (c.big === 'seat' && !seated(c) ? 'seat' : c.big === '' || c.big === 'seat' ? 'booth' : over(c) ? 'counter' : 'bowls');
@@ -209,9 +211,9 @@ export default {
           { id: 'seat', matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy', actions: [cue('ledger/open')] },
           { id: 'count', after: 1.5, when: (c) => ruined(c) || seated(c), atMost: 15, matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
           // Somebody wants something. It has nothing to do with them, and they are asked.
-          { id: 'boy', after: 0.1, when: (c) => ruined(c) || (roundDone(c, 0) && !covered(c)), atMost: 60, matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
-          { id: 'knock', after: 0.1, when: (c) => ruined(c) || boyDone(c), atMost: 45, matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
-          { id: 'terms', after: 0.1, when: (c) => ruined(c) || (roundDone(c, 2) && !covered(c)), atMost: 60, behind: 'back_rooms', matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
+          { id: 'boy', after: 0.1, when: (c) => broken(c) || (roundDone(c, 0) && !covered(c)), atMost: 60, matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
+          { id: 'knock', after: 0.1, when: (c) => broken(c) || boyDone(c), atMost: 45, behind: 'cabinets', matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
+          { id: 'terms', after: 0.1, when: (c) => broken(c) || (roundDone(c, 2) && !covered(c)), atMost: 60, behind: 'back_rooms', matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
           // Whatever it was, the men on the roof have let go.
           { id: 'groan', after: 0.1, when: (c) => ruined(c) && since(c, 'tb/ended') > (how(c) === 'refused' ? 2.6 : 1.2), atMost: 22, behind: 'doorsteps', late: clear, stand: clear, matters: { on: 'board', at: [-1, 2.1, 5], half: [3, 1.7, 3.4], pull: 0.9, wider: 9, back: 0.2 }, men: 'busy' },
           { id: 'roof', after: 1, when: (c) => c.piece('sign') > T.roof, behind: 'doorsteps', late: clear, stand: clear, matters: { ...HOLE, pull: 0.9, wider: 9, back: 0.4 }, men: 'busy' },
@@ -262,8 +264,8 @@ export default {
         { id: 'cold', gap: 3, when: (c) => c.counters['cooler/out'] === undefined && c.work('breakerPin') < 0.02 && c.elapsed > 22, actions: [lines.cold] },
         // Whoever has listened to the speaker knows how it goes.
         { id: 'knack', when: (c) => c.counters['knows/bolt'] !== undefined && !free(c) && c.work('breakerPin') > 0.02 && (c.counters['work/breakerPin'] += 5 * 30) > 0, actions: [cue('cooler/knack')] },
-        { id: 'hold', when: (c) => !free(c) && c.counters.risen !== undefined && c.work('breakerPin') > 0.12 && (c.work('breakerPin') < 0.5 && c.act(lines.hold), true), actions: [send(['levy', 'manAtArms', 'levy', 'looter'], 'behind', 'hunt', true)] },
-        { id: 'half', when: (c) => !free(c) && c.counters.risen !== undefined && c.work('breakerPin') > 0.55, actions: [lines.half, send(['porter', 'levy', 'levy', 'spearman'], 'strip')] },
+        { id: 'hold', when: (c) => !free(c) && c.counters.risen !== undefined && c.work('breakerPin') > 0.12 && (c.work('breakerPin') < 0.5 && c.counters['cooler/out'] === undefined && c.act(lines.hold), true), actions: [send(['levy', 'manAtArms', 'levy', 'looter'], 'behind', 'hunt', true)] },
+        { id: 'half', when: (c) => !free(c) && c.counters.risen !== undefined && c.work('breakerPin') > 0.55 && (c.counters['cooler/out'] === undefined && c.act(lines.half), true), actions: [send(['porter', 'levy', 'levy', 'spearman'], 'strip')] },
         { id: 'told', when: (c) => since(c, 'cook/out') > 3.5 && since(c, 'cook/out') < 30, actions: [lines.cook2] },
         // From above, now that there is a hole.
         { id: 'up', when: (c) => c.elapsed > 34, actions: [send(['climber', 'climber', 'climber'], 'behind')] },
@@ -361,7 +363,7 @@ export default {
       beacon: waiting,
       quiet: true,
       arrive: [{ director: false }, cue('camp/silence')],
-      beats: [alive('van', van), { id: 'melt', when: (c) => (c.elapsed > 0.05 ? (melt(c), true) : false), actions: [] }, alive('hide', hide), alive('soaped', soaped), alive('scatter', scatter), alive('now', now)],
+      beats: [alive('van', van), { id: 'melt', when: (c) => (c.elapsed > 0.05 ? (melt(c), true) : false), actions: [] }, alive('hide', hide), alive('mare', mare), alive('soaped', soaped), alive('scatter', scatter), alive('now', now)],
       done: (c) => c.id === 'hide' && (!atWash(c) || since(c, 'hide/over') > 1),
     },
     {
@@ -386,6 +388,7 @@ export default {
         { id: 'said', when: (c) => c.elapsed > 9 + lull(c) && (c.act(c.counters.beaten !== undefined ? lines.truceSat : lines.truce), true), actions: [] },
         { id: 'nearer', when: (c) => c.elapsed > 15 + lull(c) && c.counters.caught === undefined && (c.act({ send: ['netter', 'manAtArms', 'netter'], from: from(c).more[0], group: 'nets2', contingent: 'redBoar' }), true), actions: [] },
         { id: 'close', when: (c) => c.elapsed > 24 + lull(c) && c.counters.caught === undefined && (c.act({ send: ['netter', 'netter', 'netter'], from: from(c).more[1], group: 'nets2', contingent: 'redBoar' }), true), actions: [{ group: 'ring', pose: 'join' }] },
+        alive('mare', mare),
         alive('soaped', soaped),
         alive('scatter', scatter),
         alive('now', now),

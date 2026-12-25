@@ -22,7 +22,7 @@ const COVER: Vec3 = room(-2.45, 1.95), STOVE: Vec3 = room(0.2, 5.6), /** Open fl
 const HIDES = 1, OUT = 2, DUST = 3;
 /** Metres. */
 const LADLE = 2.5;
-const OUT_FOR = 6.5, /** Seconds without a shot after which he has had enough of waiting. */ BORED = 17, DUST_FOR = 13, DUST_AGAIN = 15, CLOUD = 3.4;
+const OUT_FOR = 6.5, /** Seconds without a shot after which he has had enough of waiting. */ BORED = 17, DUST_FOR = 13, /** Seconds from his first step out, the walk to the open floor included. */ SEEN = 5, DUST_AGAIN = 15, CLOUD = 3.4;
 export const beaten = (c: C) => c.counters.beaten !== undefined;
 const enter = (c: C, to: number) => { c.counters.host = to; c.counters['host/at'] = c.tick; };
 
@@ -91,6 +91,10 @@ export function stores(c: C) {
   const g = host(c), a = g.s.army, v = a.view, i = v.id.indexOf(him.id), { counters: n } = c;
   if (i < 0) return;
   const at: Vec3 = [v.x[i], v.y[i], v.z[i]];
+  // Four rifles are through with him in a second, before he has counted a single round. He has no more health for that, but
+  // nobody shoots him past something he has not done yet: first he stands in the open, then he opens the flour.
+  const least = n.dust !== undefined ? 0 : since(c, 'host/came') < SEEN ? 0.6 : 0.4;
+  if (a.hp[i] > 0) a.hp[i] = Math.max(a.hp[i], a.max[i] * least);
   const drop = (key: string, used: boolean, what: Action[], under: Vec3, reach: number) => {
     if (!used || !mark(c, key)) return;
     for (const x of what) c.act(x);
@@ -107,7 +111,9 @@ export function stores(c: C) {
   if (!c.used('book')) book.active = n['host/came'] !== undefined;
   if (c.used('book') && mark(c, 'book/taken')) { c.act(lines.ledger); c.act(cue('book/taken')); n['book/at'] = c.tick; }
   if (since(c, 'book/taken') > 2.6 && !beaten(c)) return down(c, i, at, true);
-  if (a.hp[i] > 0 && a.hp[i] < 90) return down(c, i, at, false);
+  // A shelf on his head brings him out from behind it. What happens to him happens on the open floor, where everybody sees it.
+  if (a.hp[i] > 0 && a.hp[i] < 90 && n['host/came'] !== undefined && n['host/walks'] === undefined) return down(c, i, at, false);
+  const shaken = n['fell/hit'] === c.tick;
 
   const mode = n.host ?? HIDES, t = since(c, 'host/at'), guns = shooters(c), inside = alive(c).some((p) => indoors(p.position) && depthOf(p.position) > 0.9);
   for (const e of g.events) if (e.type === 'shot') n['shot/at'] = c.tick;
@@ -120,8 +126,8 @@ export function stores(c: C) {
   if (mode === HIDES) {
     if (t > 1.5 && mark(c, 'said/behind')) c.act(lines.behind);
     const dry = guns.find((p) => empty(p) && depthOf(p.position) < 3), quiet = Math.min(t, n['shot/at'] === undefined ? 99 : since(c, 'shot/at'));
-    if (t > 2.5 && (dry || inside || (guns.length && quiet > BORED))) {
-      if (dry) c.act(lines.none); else if (!inside) c.act(lines.saving); else if (mark(c, 'said/behind')) c.act(lines.behind);
+    if (shaken || (t > 2.5 && (dry || inside || (guns.length && quiet > BORED)))) {
+      if (!shaken) { if (dry) c.act(lines.none); else if (!inside) c.act(lines.saving); else if (mark(c, 'said/behind')) c.act(lines.behind); }
       c.act(cue('host/out'));
       mark(c, 'host/came');
       enter(c, OUT);
@@ -148,7 +154,7 @@ export function stores(c: C) {
     // Caught on something: down from it, and round it.
     if (a.jam[i] > 45) { pose(g, i, 'patrol'); a.steady[i] = 4e9; a.calm[i] = 1; a.jam[i] = 0; n['host/walks'] = c.tick; return; }
     // Under half he goes to his stoves, and opens the sacks.
-    if (a.hp[i] < a.max[i] * 0.62) { enter(c, DUST); c.act(cue('host/back')); }
+    if (a.hp[i] < a.max[i] * 0.62 && since(c, 'host/came') > SEEN) { enter(c, DUST); c.act(cue('host/back')); }
     else if (t > OUT_FOR && !inside && n['fell/cases'] === undefined && !guns.some(empty)) { enter(c, HIDES); c.act(cue('host/back')); }
   } else {
     if (flat(at, STOVE) < 1.2 && !cloudy(c) && (n.dust === undefined || since(c, 'dust') > DUST_FOR + DUST_AGAIN || n['dust/lit'] !== undefined && since(c, 'dust/lit') > DUST_AGAIN)) {
@@ -187,7 +193,7 @@ function count(c: C, guns: PlayerState[]) {
  * shoots you from where you cannot see him. */
 export function atBolt(c: C) {
   const g = host(c);
-  for (const p of alive(c)) if (p.use === 'work' && flat(p.position, areas.ice.center) < 3.4) guardOf(g, p).shot = Math.max(guardOf(g, p).shot, c.tick + 20);
+  for (const p of alive(c)) if (p.use === 'work' && flat(p.position, areas.ice.center) < 3.4) guardOf(g, p).shot = Math.max(guardOf(g, p).shot, c.tick + 45);
 }
 /** He sits down on what is left of his bench and counts. Nobody who still fights fights for him. */
 function down(c: C, i: number, at: Vec3, book: boolean) {

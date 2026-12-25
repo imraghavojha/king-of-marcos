@@ -1,4 +1,5 @@
 import { gait } from '../shared/gait.ts';
+import { crept } from '../shared/stride.ts';
 import type { Game } from './index.ts';
 import type { Vec3 } from '../shared/types.ts';
 import { anim as A, unit as U, counter } from './state.ts';
@@ -8,6 +9,10 @@ import { gather } from './legs.ts';
 // Something breaks in the dark. Whoever has not noticed anybody turns his head, one or two of a squad go
 // and look, find nothing, and walk back the way they came. Nobody wakes from it: a noise alone is no fight.
 // Until he is back in his place such a man belongs to this file. If anything else wakes him he leaves it at once.
+//
+// A bottle is thrown so that somebody can creep past meanwhile, and he creeps at 1.5 m/s now and not at 2.65. So a noise keeps a man
+// as much longer: he goes there and back with care, looks down at the pieces for longer, looks round, down again and round again, and
+// stops half way home to look back once more. Whoever thinks he has seen somebody (`stare`) goes as he always did.
 
 const SPECTATOR = 6,
   FLEEING = 7,
@@ -15,8 +20,18 @@ const SPECTATOR = 6,
   GUARD = 3,
   PACE = 1.5 / 30,
   LOOK = 150,
+  /** Of that he looks down at the pieces for so long, and once left and right takes him ROUND. */
+  DOWN = 40,
+  ROUND = 114,
+  /** Half way home he stops and looks back once more. */
+  AGAIN = 75,
   /** A man who has not arrived after this many ticks looks from where he stands. */
   PATIENCE = 420;
+
+/** What is left of his pace after a noise. 1 without the new gait. */
+const care = (l: Lured) => (l.noise ? crept(1) : 1);
+const down = (l: Lured) => Math.round(DOWN / care(l));
+const look = (l: Lured) => (l.noise && gait.on ? down(l) + 2 * ROUND + DOWN : LOOK);
 
 export interface Lured {
   slot: number;
@@ -31,6 +46,10 @@ export interface Lured {
   /** The way he came: x, y, z of every half metre. */
   trail: number[];
   home: { yaw: number; pose: number; anim: number };
+  /** Something broke or rang, and he has not seen anybody. */
+  noise?: boolean;
+  /** How much of his way is left when he looks back once more. 0: he has done so. */
+  again?: number;
 }
 
 function temper(g: Game, i: number) {
@@ -80,6 +99,7 @@ export function lure(g: Game, at: Vec3, reach: number) {
       // Called away a second time he still knows the way home.
       trail: old?.trail ?? [b.x[i], b.y[i], b.z[i]],
       home: old?.home ?? { yaw: b.yaw[i], pose: b.pose[i], anim: b.anim[i] },
+      noise: true,
     };
     if (old) s.lures[s.lures.indexOf(old)] = l;
     else s.lures.push(l);
@@ -120,6 +140,7 @@ export function stare(g: Game, i: number, at: Vec3, goes: boolean, calls = false
     s.lures.push(l);
   } else {
     l.to = [...at];
+    delete l.noise;
     if (goes && (l.stage === 'stare' || l.stage === 'back')) {
       l.stage = 'stare';
       l.until = s.time + 8;
@@ -239,30 +260,34 @@ export function lureTick(g: Game) {
       if (l.goes) {
         b.pose[i] = WALKING;
         l.stage = 'go';
-        l.until = s.time + PATIENCE;
+        l.until = s.time + Math.round(PATIENCE / care(l));
       } else {
         l.stage = 'back';
       }
     } else if (l.stage === 'go') {
       const x = b.x[i],
         z = b.z[i],
-        far = stepTo(g, i, l.to, PACE, n);
+        far = stepTo(g, i, l.to, PACE * care(l), n);
       b.anim[i] = A.walk;
-      b.phase[i] = (b.phase[i] + 0.025) % 1;
+      b.phase[i] = (b.phase[i] + 0.025 * care(l)) % 1;
       const t = l.trail.length - 3;
       if (Math.hypot(b.x[i] - l.trail[t], b.z[i] - l.trail[t + 2]) > 0.5) l.trail.push(b.x[i], b.y[i], b.z[i]);
       if (far > l.near && !over && Math.hypot(b.x[i] - x, b.z[i] - z) > 0.004) continue;
       l.stage = 'look';
-      l.until = s.time + LOOK;
+      l.until = s.time + look(l);
       b.pose[i] = GUARD;
       b.anim[i] = A.brace;
       if (far <= l.near + 0.1) counter(s, 'lure/there');
     } else if (l.stage === 'look') {
       // Down at the pieces first, then left and right into the dark.
       const left = l.until - s.time;
-      turnTo(g, i, facing + (left < LOOK - 40 ? Math.sin((LOOK - 40 - left) * 0.055) * 1.2 : 0), 0.12);
+      let past = l.again === undefined ? look(l) - down(l) - left : ((AGAIN - left) * ROUND) / AGAIN;
+      // Between the first time round and the second he looks down once more.
+      if (past > ROUND) past = Math.max(ROUND, past - DOWN);
+      turnTo(g, i, facing + (past > 0 ? Math.sin(past * 0.055) * 1.2 : 0), 0.12);
       if (over) {
         l.stage = 'back';
+        if (l.noise && gait.on) l.again ??= l.trail.length > 12 ? l.trail.length >> 1 : 0;
         b.pose[i] = WALKING;
       }
     } else if (gait.on && !l.goes && Math.hypot(b.x[i] - l.trail[0], b.z[i] - l.trail[2]) > 2) {
@@ -270,15 +295,23 @@ export function lureTick(g: Game) {
       s.lures.splice(n--, 1);
     } else {
       const t = l.trail.length - 3;
+      if (l.again && t <= l.again) {
+        l.stage = 'look';
+        l.until = s.time + AGAIN;
+        l.again = 0;
+        b.pose[i] = GUARD;
+        b.anim[i] = A.brace;
+        continue;
+      }
       // Pushed half a step aside in a crowd, he stays there. Only a man who has been away walks home.
       if (t > 0 || Math.hypot(b.x[i] - l.trail[0], b.z[i] - l.trail[2]) > (l.goes ? 0.08 : 0.8)) {
         const to: Vec3 = [l.trail[t], l.trail[t + 1], l.trail[t + 2]],
           x = b.x[i],
           z = b.z[i],
-          far = stepTo(g, i, to, PACE, n);
+          far = stepTo(g, i, to, PACE * care(l), n);
         b.pose[i] = WALKING;
         b.anim[i] = A.walk;
-        b.phase[i] = (b.phase[i] + 0.025) % 1;
+        b.phase[i] = (b.phase[i] + 0.025 * care(l)) % 1;
         // Somebody stands in his way, or the floor has gone. Here is as good as there.
         const stuck = far > 0.3 && Math.hypot(b.x[i] - x, b.z[i] - z) < 0.004;
         if (stuck) l.near++;

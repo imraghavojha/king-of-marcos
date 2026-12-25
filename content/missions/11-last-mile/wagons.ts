@@ -198,6 +198,11 @@ function alarm(c: C) {
     return;
   }
   if (since(c, 'camp/alarm') > 1 && mark(c, 'camp/up')) { for (const group of GROUPS) c.act({ group, pose: 'join' }); c.act({ director: true }); }
+  // Three or four of you have the camp in half a minute. The ones in the field have heard it as well.
+  if (c.players.length > 2 && counters['camp/open'] === undefined) {
+    if (since(c, 'camp/alarm') > 5 && mark(c, 'camp/field')) c.act({ send: ['manAtArms', 'levy', 'spearman', 'levy', 'manAtArms', 'crossbowman'], from: 'field', group: 'camp', contingent: 'orsola', horn: true });
+    if (since(c, 'camp/alarm') > 24 && mark(c, 'camp/field2')) c.act({ send: ['dog', 'dog', 'spearman', 'manAtArms', 'levy', 'levy'], from: 'field', group: 'camp', contingent: 'orsola' });
+  }
 }
 /** Off the beam and away, each to a place of his own and round the tents. Once nobody can see them they are gone. */
 function scatter(c: C) {
@@ -298,13 +303,12 @@ function arrive(c: C) {
   // Nobody is sent back through the whole town for a car. It stands there, and one may ask Mrs. Ybarra how it got there.
   if (car && car.health > 0 && !car.occupants.length && flat(car.position, COVER) > 150 && c.players.every((p) => flat(p.position, car.position) > 90)) stop(c, car);
 }
-/** Nobody has come any closer for ten seconds, and nobody has been seen: one of you knows a way. Twice, then the hints of the act go on. */
+/** Nobody has come any closer for ten seconds, and nobody has been seen: one of you knows a way. Once. */
 function astray(c: C) {
   const { counters } = c, near = c.players.reduce((d, p) => (p.health > 0 ? Math.min(d, flat(p.position, PIN)) : d), Infinity);
   if (loud(c) || near < 22 || near < (counters['camp/near'] ?? Infinity) - 4) { counters['camp/near'] = near; counters['camp/astray'] = 0; return; }
   const t = (counters['camp/astray'] = (counters['camp/astray'] ?? 0) + 1);
-  if (t !== 300 && t !== 720) return;
-  c.act(t === 300 ? says.front : says.stands);
+  if (t === 300 && mark(c, 'said/stands')) c.act(says.stands);
 }
 /** On foot, a long way off, and no car in sight: after eight seconds somebody has picked them up. Whoever has a car drives. */
 function stragglers(c: C) {
@@ -534,11 +538,15 @@ export function handed(c: C) {
 
 // ---- What index.ts takes from here
 export const opened = (c: C) => since(c, 'camp/open') > 0.4 || round(c);
+/** Beside the gardens, where the ditch ends. */
+const YARD = spot(14, -1);
 /** With the truck: behind the wagon that stands across the street. On foot: the pin, from whichever side. */
 export function inside(c: C): Vec3 {
   const foot = up(c).some((p) => p.vehicle === null && flat(p.position, PIN) < 130), lost = !seated(c);
   // Whoever has her and is still about is worth a chase. Whoever has her at the other end of town will be sorry: `bitten`.
   if (lost && flat(her(c), PIN) < 160 && c.counters.her === HER.taken && !foot) return toward(c, 'before');
+  // On foot first past the end of the ditch, and only then to the pin. Up the middle of the street they shoot.
+  if (foot && !lost && !up(c).some((p) => p.vehicle === null && past(p.position) > -1 && flat(p.position, PIN) < 40)) return YARD;
   return foot || lost ? PIN : lane(c, COVER);
 }
 export const behind = (c: C): Vec3 => { const car = carOf(c); return seated(c) && car ? [...car.position] : her(c); };
@@ -550,4 +558,5 @@ export function onward(c: C): Vec3 {
   const n = Math.min(t.x.length - 1, here(c, car) + 15);
   return [t.x[n], car.position[1], t.z[n]];
 }
-export const hints = (c: C): Action[] => [(c.tick >> 5) % 2 ? says.front : says.stands];
+// `wall.ts` says the first of the two when they arrive. Each of them once: said again it is no hint any more.
+export const hints = (c: C): Action[] => (mark(c, 'said/yards') ? [says.front] : mark(c, 'said/stands') ? [says.stands] : []);

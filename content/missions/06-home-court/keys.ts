@@ -28,7 +28,7 @@ export function keys(c: C) {
   if (pressed(c, 'keys')) {
     mark(c, 'keys/have');
     cue(c, 'keys/have');
-    c.act(man ? lines.took : lines.keys);
+    c.act(man && k['shoe/at'] === undefined ? lines.took : lines.keys);
     return on(c, 'keys', false);
   }
   const kneels = since(c, 'laces/at'), alive = !!q && army.hp[q.first] > 0;
@@ -38,5 +38,5 @@ export function keys(c: C) {
   if (alive && since(c, 'keys/awake') > KEEPS && mark(c, 'keys/thrown')) { cue(c, 'keys/thrown'); c.act({ group: 'jailer', pose: 'flee' }); k['keys/tx'] = at[0]; k['keys/ty'] = at[1] - 0.75; k['keys/tz'] = at[2]; }
   const thrown = k['keys/thrown'] !== undefined;
   if (c.tick % 5 === 0) move(c, 'keys', thrown ? [k['keys/tx'], k['keys/ty'], k['keys/tz']] : at);
-  on(c, 'keys', thrown || !alive || (!!man && kneels > 1 && kneels < 12));
+  on(c, 'keys', thrown || !alive || (!!man && ((kneels > 1 && kneels < 12) || since(c, 'shoe/at') > 1)));
 }

@@ -4,7 +4,7 @@ import { lure } from '../../../src/sim/lure.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cast, dismiss, engage, hurt, leave, one, play, rise, seen, tell, towards, type Step } from '../10-epiphany/cast.ts';
 import { anim } from '../../../src/sim/state.ts';
-import { held, queued } from './crowd.ts';
+import { pauseOf, held, queued } from './crowd.ts';
 import { ids } from './places.ts';
 import { edge } from './bridge.ts';
 
@@ -127,7 +127,7 @@ function lookout(c: C) {
   else { const there = c.id === 'queue' && (quiet < 0 || quiet > 9); offer(c, 'pan', there); c.counters['pan/there'] = there ? 1 : 0; }
   if (hides) return;
   // The same clock as the arrows in crowd.ts, a little earlier.
-  const age = since(c, 'volley'), due = (c.counters.volleys ?? 0) < 4 ? 17 : 48;
+  const age = since(c, 'volley'), due = pauseOf(c);
   if (c.id === 'queue' && c.big === '' && !held(c) && age >= due - WARNING && ids.some((id) => queued(c, id))) { const said = since(c, 'look/warns'); if (said < 0 || said > WARNING + 2) again(c, 'look/warns'); }
   walks(c, 'attendant', since(c, 'life') % 34 < 17 ? POSTS[0] : POSTS[1], 1.1);
 }

@@ -23,6 +23,8 @@ const long: Omit<Hold, 'support' | 'slope' | 'load'> = {
   aim: { at: [0.082, 0.078, -0.285] }, ready: { at: [0.135, -0.075, -0.265] },
   rest: { at: [0.115, -0.235, -0.255], yaw: 0.62, pitch: -0.5, roll: 0.12 }, run: { at: [0.125, -0.2, -0.27], yaw: 0.95, pitch: 0.42, roll: 0.1 },
 };
+/** Low ready, for a jog with the recorded walk: stock at the right hip, left hand on the fore-end, the muzzle at the ground two to three metres ahead. */
+export const LOW: Carry = { at: [0.1, -0.27, -0.13], yaw: 0.5, pitch: -0.42, roll: 0.14 };
 const short: Omit<Hold, 'support' | 'slope' | 'load'> = {
   kind: 'short', blade: [-0.12, -0.2],
   aim: { at: [0.028, 0.1, -0.5] }, ready: { at: [0.07, -0.055, -0.41] },

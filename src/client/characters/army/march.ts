@@ -116,6 +116,8 @@ export class Man implements SoldierPose {
   squeeze = 0;
   /** Share of his pixels left out while he stands between the lens and the player. */
   veil = 0;
+  /** 0 to 1: gone altogether, because he stands at the lens of somebody who lies on the ground. */
+  parted = 0;
   flinch = 0;
   side = 0;
   push = 0;
@@ -370,9 +372,13 @@ export function pose(
     if (m.recoveryPhase >= 1) m.recovery = undefined;
   }
   if (clip !== m.body || fresh) {
-    m.old = fresh ? clip : m.body;
-    m.oldCycle = m.cycle;
-    m.blend = fresh ? 1 : 0;
+    // Interrupted before the last change is half done, he still mostly shows the clip before it. Dropping that one made a man jump upright
+    // out of his blow within one picture (refs/shots/army/crush/jumps.mjs).
+    if (fresh || m.blend >= 0.5) {
+      m.old = fresh ? clip : m.body;
+      m.oldCycle = m.cycle;
+      m.blend = fresh ? 1 : 0;
+    }
     m.body = clip;
     m.cycle = clip.loop ? m.offset + m.phase : 0;
   }

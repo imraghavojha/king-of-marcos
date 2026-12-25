@@ -5,7 +5,7 @@ import { tsl, type Node } from '../../render/tsl.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { painted } from '../film/banners.ts';
 
-const { attribute, positionLocal, texture, uv, vec2, normalLocal, transformNormalToView, negateOnBackSide } = tsl;
+const { attribute, positionLocal, texture, uv, normalLocal, transformNormalToView, negateOnBackSide } = tsl;
 const ALONG = 15, DOWN = 10, POINTS = ALONG * DOWN;
 
 /**
@@ -20,7 +20,7 @@ export class Flag {
     this.long = long; this.high = high; this.wind = wind;
     const g = new T.BufferGeometry(), uvs = new Float32Array(POINTS * 2), index: number[] = [], id = (i: number, j: number) => j * ALONG + i;
     for (let j = 0; j < DOWN; j++) for (let i = 0; i < ALONG; i++) {
-      uvs.set([i / (ALONG - 1), 1 - j / (DOWN - 1)], id(i, j) * 2);
+      uvs.set([i / (ALONG - 1), (1 - j / (DOWN - 1) + 3 - design) / 4], id(i, j) * 2);
       if (i + 1 < ALONG && j + 1 < DOWN) index.push(id(i, j), id(i, j + 1), id(i + 1, j), id(i + 1, j), id(i, j + 1), id(i + 1, j + 1));
       const w = long / (ALONG - 1), h = high / (DOWN - 1);
       if (i + 1 < ALONG) this.threads.push([id(i, j), id(i + 1, j), w]);
@@ -29,9 +29,9 @@ export class Flag {
     }
     this.place = new T.BufferAttribute(new Float32Array(POINTS * 3), 3).setUsage(T.DynamicDrawUsage); this.before = new T.BufferAttribute(new Float32Array(POINTS * 3), 3).setUsage(T.DynamicDrawUsage);
     g.setAttribute('position', this.place); g.setAttribute('before', this.before); g.setAttribute('uv', new T.BufferAttribute(uvs, 2)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(POINTS * 3), 3).setUsage(T.DynamicDrawUsage)); g.setIndex(index);
-    const m = new T.MeshStandardNodeMaterial({ side: T.DoubleSide, roughness: 0.94 }), cloth = painted(), at: Node = vec2(uv().x, uv().y.add(3 - design).div(4));
+    const m = new T.MeshStandardNodeMaterial({ side: T.DoubleSide, roughness: 0.94 }), cloth = painted(), at: Node = uv();
     m.colorNode = (texture(cloth, at) as Node).rgb.mul(0.9); m.normalNode = negateOnBackSide(transformNormalToView(normalLocal)); m.positionNode = moving(positionLocal, attribute('before', 'vec3'));
-    m.userData.nearFade = false;
+    m.userData.nearFade = false; m.userData.lean = { color: 0xf3f3f3, map: cloth };
     this.mesh = new T.Mesh(g, surface(m as never, { porosity: 0.8, puddles: 0 }) as unknown as T.Material); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.name = 'Tower flag'; ctx.scene.add(this.mesh);
   }
   /** `top` and `foot`: where its edge is tied to the pole. `loose`, 0 to 1: how much of that edge has torn. `ground` for afterwards. */
@@ -72,5 +72,6 @@ export class Flag {
     }
     for (let k = 1; k < POINTS * 3; k += 3) if (now[k] < ground) { now[k] = ground; was[k - 1] = now[k - 1]; was[k + 1] = now[k + 1]; }
   }
+  set shown(on: boolean) { this.mesh.visible = on; if (!on) this.started = false; }
   dispose() { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); (this.mesh.material as T.Material).dispose(); }
 }

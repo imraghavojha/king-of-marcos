@@ -2,6 +2,7 @@ import type { Snapshot, SimEvent, Vec3 } from '../shared/types.ts';
 // First the simulation as the game loads it. Its files import each other, and starting in the middle fails.
 import '../sim/index.ts';
 import { enterAct } from '../sim/acts.ts';
+import { spot } from '../sim/big.ts';
 import { regionOf, within } from '../sim/population.ts';
 import { toWorld } from '../shared/course.ts';
 import type { Game, Mission } from '../sim/index.ts';
@@ -166,6 +167,12 @@ export function guideOf(g: Game): { at: Vec3; pull: number; wider: number; back:
 }
 /** The acts that have a big moment of their own (Act.big, see sim/big.ts). */
 export const bigActs = (mission: Mission): string[] => (mission.acts ?? []).flatMap((a) => (a.big && !a.big.pass ? [a.id] : []));
+/** The first hit and the finish, which nobody may miss: the first and the last step in which something of the course starts or something blows up. Without such a step the second one, and the last but one, because the last is the look back. */
+export function turning(mission: Mission, act: string): Set<string> {
+  const steps = (mission.acts?.find((a) => a.id === act)?.big?.steps ?? []).filter((s) => !s.onlyDrawn), hits = steps.filter((s) => s.actions?.some((a) => ('piece' in a && 'do' in a && a.do === 'start') || 'blast' in a || 'collapse' in a || 'sweep' in a));
+  const [first, last] = hits.length > 1 ? [hits[0], hits.at(-1)!] : [hits[0] ?? steps[1] ?? steps[0], steps.at(-2) ?? steps.at(-1)];
+  return new Set([first, last].flatMap((s) => (s ? [s.id] : [])));
+}
 /** '' before the big moment of this act, then the step, then 'over'. */
 export const bigStep = (g: Game): string => g.runtime.big;
 /** Where a big moment waits for somebody: before it begins, or before its next step. */
@@ -175,8 +182,8 @@ export function waitsFor(g: Game): Wait | null {
   if (!big || b?.over) return null;
   const begun = !!b && b.step >= 0, place = begun ? big.steps.slice(b.step + 1).find((s) => !s.onlyDrawn)?.place : big.place;
   if (!place) return null;
-  const at = g.point(place), area = typeof place === 'string' ? g.mission.areas[place] : null;
-  return { name: typeof place === 'string' ? place : at.map(Math.round).join(), at, radius: area?.radius ?? 6, begun, since: begun ? (g.s.time - b.since) / 30 : g.runtime.elapsed, inside: (p) => (area ? within([area], p) : Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]) < 6) };
+  const at = spot(g, place), area = typeof place === 'string' ? g.mission.areas[place] : null, rides = typeof place === 'object' && !Array.isArray(place);
+  return { name: typeof place === 'string' ? place : at.map(Math.round).join(), at, radius: area?.radius ?? (rides ? 3 : 6), begun, since: begun ? (g.s.time - b.since) / 30 : g.runtime.elapsed, inside: (p) => (area ? within([area], p) : Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]) < (rides ? 3 : 6)) };
 }
 /** What a player goes for: the marker. Only without one is it the place where the big moment waits, and never for somebody in a car, who would turn round for it. */
 export function led(g: Game, s: Snapshot): Snapshot {

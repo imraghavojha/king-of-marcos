@@ -17,3 +17,5 @@ tests/missions/*-footage/
 tools/city/heroes/arba-props/library.bin
 tools/city/heroes/arba-props/colour.bin
 tools/city/heroes/arba-props/surface.bin
+# pages one helper leaves for the next: home paths, addresses of threads
+reports/handoff/

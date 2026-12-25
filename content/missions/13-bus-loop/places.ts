@@ -34,6 +34,8 @@ export const areas = {
   below: spot([-607, 15.5, -45], 70, 7.6),
   /** The top deck, where the bridge will come down. Deep enough that a hole in the roof at the edge does not keep it from beginning. */
   deckEdge: polygon([edge(1, -1), edge(18, -1), edge(18, -14), edge(1, -14)].map((p) => [p[0], p[2]] as [number, number]), 25.6, 1.6),
+  /** Four metres along the wall of the top deck. The big moment begins here, while somebody still walks the last steps to it. */
+  wallside: polygon([edge(0, 0.5), edge(13, 0.5), edge(13, -2.8), edge(0, -2.8)].map((p) => [p[0], p[2]] as [number, number]), 25.6, 1.6),
   porch: spot([-520, 8.25, 34.2], 7),
   gallery: spot([-552.4, 14.27, 43.11], 8),
   desk: spot([-553.86, 9.56, -1.23]),

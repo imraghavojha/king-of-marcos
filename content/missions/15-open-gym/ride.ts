@@ -153,7 +153,7 @@ const seat = (k: number): Spot => ({ on: 'pen' + k, at: [0, 0.05, 0] });
 const seats = Array.from({ length: HORSES }, (_, k) => seat(k)), beside: Spot[] = stands.map(({ at, yaw }) => [at[0] - Math.cos(yaw) * 1.7, at[1], at[2] + Math.sin(yaw) * 1.7]);
 const row: Vec3 = [(stands[0].at[0] + stands[2].at[0]) / 2, 22.4, (stands[0].at[2] + stands[2].at[2]) / 2];
 export const theRide: Big = {
-  place: 'courts',
+  place: 'horses',
   late: beside,
   steps: [
     // The hall is empty but for four that were saddled for the king, and somebody is closing the doors.

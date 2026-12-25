@@ -3,6 +3,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { handling } from '../../../src/shared/vehicle.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark } from '../06-home-court/host.ts';
+import { may } from './alone.ts';
 import { board, driven, loose, own, saddle, point, room, type Car } from './bed.ts';
 import { roads, type RoadId } from './places.ts';
 import { nearest, track, type Track } from './wheel.ts';
@@ -78,8 +79,9 @@ export const riding = (c: C) => {
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && c.counters['ride/' + v.id[i]] !== undefined) n++;
   return n;
 };
-/** As fast as a horse can go, and a little faster than you believe. */
-const GALLOP = 19.5;
+/** As fast as a horse can go, and always a little faster than the car he is after. Whoever drives flat out has to be
+ *  worth riding after as well. Far behind, where nobody sees it, they make up for more. */
+const GALLOP = 19.5, FLAT_OUT = 31;
 export function riders(c: C, grab?: Grab) {
   const { counters } = c, g = host(c), a = g.s.army, v = a.view;
   for (let i = 0; i < v.count; i++) {
@@ -108,9 +110,11 @@ export function riders(c: C, grab?: Grab) {
     own(g, i);
     saddle(g, i, true);
     // He is level with your door, not with your bumper.
-    const want = gap - 1, reach = Math.min(GALLOP, Math.max(4, car.speed + (want > 0 ? Math.min(7, want * 0.8) : Math.max(-6, want))));
+    const want = gap - 1, reach = Math.min(Math.max(GALLOP, Math.min(FLAT_OUT, car.speed + 1.8 + Math.max(0, Math.min(4.5, (want - 6) * 0.14)))), Math.max(4, car.speed + (want > 0 ? Math.min(7, want * 0.8) : Math.max(-6, want))));
     const next = at + (s.way * reach) / 60, wide = handling[car.kind].width + 1.4, lane = s.side + side * (Math.abs(want) < 7 ? wide : 3.6);
-    const p = s.off < 9 ? spotOn(c, s.t, next, Math.max(-7, Math.min(7, lane)), v.y[i]) : undefined;
+    let p = s.off < 9 ? spotOn(c, s.t, next, Math.max(-7, Math.min(7, lane)), v.y[i]) : undefined;
+    // A horse is longer than it is wide: its head and its croup need room as well.
+    if (p && [1.25, -1.05].some((n) => g.world.blocked(p!.at[0] - Math.sin(p!.yaw) * n, p!.at[1] + 0.4, p!.at[2] - Math.cos(p!.yaw) * n, 0.26, 1.2))) p = undefined;
     if (!p || (p.at[0] - v.x[i]) ** 2 + (p.at[2] - v.z[i]) ** 2 > 60) {
       // A wall, a corner, a lawn. He reins in, and after a moment he is out of it.
       counters[k + '/at'] = next;
@@ -145,6 +149,7 @@ export function riders(c: C, grab?: Grab) {
         counters[k] = ride.stands;
         counters[k + '/t'] = c.tick;
         c.act({ signal: reaches ? 'riders/reaches' : 'riders/stands' });
+        if (reaches && mark(c, 'said/reaches')) c.act(lines.reaches);
       }
     } else if (phase === ride.stands) {
       v.anim[i] = anim.mounted;
@@ -154,11 +159,11 @@ export function riders(c: C, grab?: Grab) {
         counters[k] = ride.comes;
         if (reaches) c.act({ signal: 'riders/misses' });
       } else if (reaches) {
-        if (t > 45) {
+        if (t > (c.players.length > 1 ? 45 : 60)) {
           drop(c, id);
           if (!grab!.do(i, car)) counters[k] = undefined as never, delete counters[k], loose(g, i);
         }
-      } else if (t > 30) {
+      } else if (t > (c.players.length > 1 ? 30 : 42)) {
         const slot = room(c, car);
         if (!slot) counters[k] = ride.beside;
         else {
@@ -173,13 +178,18 @@ export function riders(c: C, grab?: Grab) {
 export function hunted(c: C, every: number, count: number, most = 4, aims: Aim[] = ['bed'], turns = 5) {
   const { counters } = c, act = 'pack/' + c.id;
   // So many turns in one part, and then they have no fresh horses. The street remains.
-  if ((counters[act] ?? 0) >= turns) return;
+  const many = c.players.length > 2;
+  if ((counters[act] ?? 0) >= (many ? turns * 2 : turns)) return;
   counters['pack/next'] ??= c.tick + 8 * 30;
-  if (c.tick < counters['pack/next'] || riding(c) >= most) return;
+  if (c.tick < counters['pack/next'] || riding(c) >= (many ? most + 3 : most)) return;
   const cars = driven(c).filter((v) => v.speed > 6);
   if (!cars.length) return;
-  const n = counters['pack/n'] ?? 0, sent = pack(c, cars[(c.tick >> 5) % cars.length], count + c.players.length - 1, aims[n % aims.length]);
+  // Alone one fewer, but never fewer than one, and two when one of them reaches for her: the other one keeps you busy.
+  const n = counters['pack/n'] ?? 0, aim = aims[n % aims.length], crew = c.players.length, men = crew > 1 ? count + crew - 1 : Math.max(aim === 'guest' ? 2 : 1, count - 1);
+  // Alone never more than two at a time, whoever is on the bed already counted.
+  if (!may(c, men)) { counters['pack/next'] = c.tick + 45; return; }
+  const sent = pack(c, cars[(c.tick >> 5) % cars.length], men, aim);
   if (sent) (counters['pack/n'] = n + 1), (counters[act] = (counters[act] ?? 0) + 1);
-  counters['pack/next'] = c.tick + (sent ? every * 30 : 60);
+  counters['pack/next'] = c.tick + (sent ? every * (many ? 15 : 30) : 60);
 }
 export { point };

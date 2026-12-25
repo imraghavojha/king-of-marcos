@@ -22,8 +22,9 @@ export const BALLS: Vec3 = high(seat(-20.8, -5), 0.9);
 export const done = (c: C, id: string) => c.used(id);
 export const count = (c: C) => things.filter((t) => done(c, t.id)).length;
 /** Everything is where it should be, and they are not in yet. Seconds after the first of it, and at the latest. */
-const QUIET = 66, LATEST = 104;
-export const enough = (c: C) => { const t = since(c, 'ready/at'); return (count(c) === things.length && t > QUIET && since(c, 'ready/all') > 9) || t > LATEST; };
+const HEARS = 12, LATEST = 62, MORE = 13;
+/** All four: then one sits there and hears the ram, three times. Otherwise they come sooner to whoever does nothing, and nobody is taken away from what he has in his hands. */
+export const enough = (c: C) => since(c, 'ready/all') > HEARS || (since(c, 'ready/at') > LATEST + MORE * count(c) && count(c) < things.length && !things.some((t) => c.work(t.id) > 0));
 export const next = (c: C): Vec3 | null => {
   const all = up(c);
   if (!all.length) return null;
@@ -37,6 +38,7 @@ export function ready(c: C) {
     if (done(c, t.id) && mark(c, 'ready/' + t.id)) { cue(c, 'ready/' + t.id); if (c.id === 'ready' && t.id !== 'rack') c.act(lines[t.id as 'chain' | 'wax' | 'cage']); }
   }
 }
+export const barred = (c: C, from: string) => done(c, from === 'weights' ? 'rack' : 'chain') && c.counters[(from === 'weights' ? 'rack' : 'chain') + '/holds'] === undefined;
 /** Do they stay outside this once? The first who try a door that is barred go away again. */
 export function holds(c: C, from: string): boolean {
   const id = from === 'weights' ? 'rack' : from === 'northGate' ? 'chain' : '';
@@ -63,10 +65,13 @@ export function wax(c: C) {
     } else if (t < SLIPS) floors(c, i);
   });
 }
+/** The drum comes in at the north gate, and everybody down there runs behind it: this is when. He asks for as long as somebody can still say yes. */
+const WHEN = 31, ASKS = 8, LETS = 60;
+export const when = (c: C) => done(c, 'cage') && c.id === 'dark' && c.counters['balls/go'] === undefined && since(c, 'night') > WHEN && since(c, 'night') < WHEN + ASKS;
 /** Once, and then there are sixty balls on a dark floor. */
 export function balls(c: C) {
   on(c, 'balls', done(c, 'cage') && c.counters['balls/go'] === undefined && c.id === 'dark');
-  if (pressed(c, 'balls') && mark(c, 'balls/go')) cue(c, 'balls/go');
+  if (((c.prop('balls')?.active && since(c, 'night') > LETS) || pressed(c, 'balls')) && mark(c, 'balls/go')) cue(c, 'balls/go');
   const t = since(c, 'balls/go');
   if (t < 1.2 || t > 1.2 + FLOW) return;
   eachSoldier(c, (i, x, y, z) => { const p = inHall([x, y, z]); if (p[0] > -20 + 0 && p[0] < 14 && Math.abs(p[2]) < 17 && p[1] < row(p[0]) + 0.8 && p[1] < 4.6 && !/^(host|hound|home)/.test(host(c).s.army.groups[host(c).s.army.group[i]] ?? '') && (t - 1.2) * 11 > p[0] + 18) floors(c, i); });

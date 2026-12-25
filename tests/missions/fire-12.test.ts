@@ -19,7 +19,7 @@ const { Session } = await import('../../src/lab/session.ts');
 const level = built.skip ? null : await levelFor(M.id);
 
 interface How { act?: string; crew?: number; seed?: number; bell?: boolean; blind?: boolean; until?: (p: Play) => boolean; each?: (p: Play) => void; seconds?: number }
-interface Play { g: InstanceType<typeof Session>['game']; s: Snapshot; events: SimEvent[]; heard: string[]; steps: [string, number, floor: number][]; t: number; low: number }
+interface Play { g: InstanceType<typeof Session>['game']; s: Snapshot; events: SimEvent[]; heard: string[]; steps: [string, number][]; t: number; low: number }
 /** Somebody plays it who does nothing wrong. */
 function play({ act = 'fire', crew = 1, seed = 1, bell = false, blind = true, until = (p) => p.heard.includes('big/over'), each, seconds = 200 }: How = {}): Play {
   const names = ['raghav', 'aadin', 'mohit', 'dhruv'] as const, players = names.slice(0, crew).map((character, id) => ({ id, character, name: '' }));
@@ -30,7 +30,7 @@ function play({ act = 'fire', crew = 1, seed = 1, bell = false, blind = true, un
     ({ snapshot: p.s, events: p.events } = session.step(who.map((w) => w.play(led(g, p.s))), ...who.map((w) => w.look)));
     for (const e of p.events) {
       if (e.type === 'brought') who[g.s.players.findIndex((q) => q.id === e.player)]?.brought(e.yaw);
-      if (e.type === 'mission' && e.phase) { p.heard.push(e.phase); if (e.phase.startsWith('big/')) p.steps.push([e.phase.slice(4), p.t / 30, g.s.players[0].position[1]]); }
+      if (e.type === 'mission' && e.phase) { p.heard.push(e.phase); if (e.phase.startsWith('big/')) p.steps.push([e.phase.slice(4), p.t / 30]); }
     }
     for (const q of g.s.players) p.low = Math.min(p.low, q.health);
     if (!blind && p.t === 2) { const a = g.s.army; for (let i = 0; i < a.view.count; i++) if (a.boss[i]) a.hp[i] = 0; }
@@ -52,7 +52,8 @@ test('the fire has its own act between the dark and the door, and nobody walks i
 });
 for (const [name, how] of [['nobody has heard anything', {}], ['the bell has rung and the candles are out', { bell: true, seed: 2 }], ['somebody has killed the blind man', { blind: false, seed: 3 }]] as [string, How][]) {
   test(`the fire, when ${name}: every step in its turn, everybody out alive`, built, () => {
-    const p = play({ ...how, each: (q) => { if (q.steps.length) for (const o of q.g.s.players) assert.ok(o.position[1] > 2, 'fell down the house at ' + q.g.runtime.big); } });
+    let landed = NaN;
+    const p = play({ ...how, each: (q) => { if (Number.isNaN(landed) && q.steps.at(-1)?.[0] === 'bell') landed = q.g.s.players[0].position[1]; if (q.steps.length) for (const o of q.g.s.players) assert.ok(o.position[1] > 2, 'fell down the house at ' + q.g.runtime.big); } });
     assert.deepEqual(p.steps.map((s) => s[0]), ORDER);
     const long = p.steps.at(-1)![1] - p.steps[0][1];
     assert.ok(long > 55 && long < 110, `${long} s`);
@@ -61,8 +62,10 @@ for (const [name, how] of [['nobody has heard anything', {}], ['the bell has run
     assert.ok([...group(p, 'copyists'), ...group(p, 'life/sleeper/0')].every(([x, y]) => x > -350 && y < 0), 'they sit in the grass');
     for (let k = 0; k < 4; k++) { const h = p.g.runtime.person('reader/' + k)!; assert.ok(Math.abs(h.position[1] - 3.18) < 0.6 && Math.hypot(h.position[0] + 407, h.position[2] - 63) < 6, 'reader ' + k); }
     assert.deepEqual(fields(p), [[false, false], [false, false], [false, false]]);
-    // Down there when he has jumped. After that he may go where he likes.
-    assert.ok(Math.abs(p.steps.find((s) => s[0] === 'pages')![2] - FOUR) < 1);
+    // `bell` begins when he has landed: on floor 4. After that nobody holds him. The stairwell beside him is open, and some step into it: unhurt onto
+    // the stair at floor 3 (traced, 24 December). Not into the cellar.
+    assert.ok(Math.abs(landed - FOUR) < 1, 'landed at ' + landed);
+    assert.ok(p.g.s.players[0].position[1] > 5, 'ends at ' + p.g.s.players[0].position[1]);
     assert.equal(p.heard.filter((h) => h === 'alkek/horn').length, 0);
     assert.ok(p.heard.includes(how.blind === false ? 'fire/rings' : 'fire/taps'));
   });
@@ -121,4 +124,17 @@ test('while the list is read, those who got out sit in the grass, each in his ow
   assert.ok(seats.has('fire/blind') && seats.size >= 9, [...seats.keys()].join());
   const all = [...seats.values()];
   for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) assert.ok(Math.hypot(a[0] - b[0], a[2] - b[2]) > 0.7, `${a} and ${b}`);
+});
+
+test('two who run off in different directions before it begins do not hold it up for ever', built, () => {
+  const session = new Session({ mission: M.id, seed: 3, players: [{ id: 0, character: 'raghav', name: '' }, { id: 1, character: 'aadin', name: '' }], act: 'fire' }, level!()), g = session.game, still = { seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 };
+  // One on the way down the corner stair, one still on floor 7, but at the other end of it.
+  const run = (seconds: number) => { for (let t = 0; t < seconds * 30; t++) session.step([still, still]); };
+  run(0.1);
+  g.s.players[0].position = [-420, 8.6, 89];
+  g.s.players[1].position = [-399, 26.2, 3.5];
+  assert.equal(g.runtime.big, '');
+  run(14);
+  assert.notEqual(g.runtime.big, '', 'it has begun');
+  for (const p of g.s.players) assert.ok(Math.abs(p.position[1] - SEVEN) < 1, 'both are there');
 });

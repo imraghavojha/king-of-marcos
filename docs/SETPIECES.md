@@ -49,4 +49,11 @@ Each author may improve on theirs, never make it smaller. Model first, then ours
 
 In the lab, for every step of a big moment and every player: project the thing that matters (its box, over time) into that player's camera. It must be seen (at least 60% of rays from the eye reach it), large (at its peak at least a quarter of the picture's height, or around the player on two sides) and not at the edge (its middle inside the central 70%) for most of the step. The player must be moving or fighting *because* of it. The disobedient players try to miss it: they look away, stop, run back, shoot at something else. **If any of them can miss it, the build fails**, with a picture of what they saw instead.
 
+**How long a step has to be.** Whoever looks elsewhere when it begins has turned to it after 1.9 seconds in half of all cases, and after 2.3 in nine of ten (59 cases in five missions, three seeds: a player who has turned right round and then leaves the mouse alone). It counts as seen if it was in sight for more than half of its time. So:
+
+- **5 seconds** from its first sound to its end, if it begins somewhere else than where the step before has led the eye.
+- **3.5 seconds** are enough if it begins where he is looking already, or if its warning (a sound, dust, a groan) has drawn the view there before. Below 2.5 seconds hardly anybody who looked away sees any of it: join it to its neighbour, or let it wait with `faces`.
+
+It passes if six of the seven kinds of player see it in two of three seeds; only the impatient one may miss it: `npm run lab -- moments 09`.
+
 **The first hit and the finish may never be missed by anybody, and every player must have seen at least two thirds of the whole.** Only somebody who runs back or aims elsewhere on purpose, with a hand on the mouse, may pay with one step in the middle each time.
