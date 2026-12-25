@@ -1,3 +1,3 @@
-state: working | mission-11, 0 of 10 whole games, then chase, run, moments
+state: working | mission-11, 6 of 10 whole games, then chase, run, moments
 
-step: order 1, whole games running (commit 4a266c03, buildings index 6c0f61d8)
+alone: 6 of 6 finish, downs in ten minutes 3.4 (bar 1 to 2.5), put at the goal 4 times. Four players running.
