@@ -525,6 +525,15 @@ test('one of them is far behind when it breaks: every plank has a place in the w
   // And every plank by itself, also the ones that nobody has broken here.
   course.def.pieces!.forEach((q) => { for (const key of [...q.keys, ...(q.then?.keys ?? [])]) assert.ok([...(key.move ?? []), ...(key.turn ?? [])].every(Number.isFinite), q.id); });
 });
+test('the way through the current and the foot of the boardwalk belong to the mission: no riders come for whoever looks about there', () => {
+  const g = from('house', 2);
+  g.s.counters.turned = 0;
+  run(g, 0.5);
+  g.s.weaponsLowered = false;
+  const line = g.world.course!.def.lines!.find((l) => l.id === 'current')!, spots = [...line.points, walk(-3).at, walk(0.5, 8).at, walk(0.5, -8).at], e: SimEvent[] = [];
+  for (const at of spots) for (let k = 0; k < 2; k++) { g.s.players.forEach((p) => { p.position = [...at] as Vec3; p.velocity = [0, 0, 0]; }); e.push(...run(g, 0.5)); assert.deepEqual(g.s.acts.outside, {}, at.map((v) => v.toFixed(0)).join()); }
+  assert.ok(!said(e, 'special/horn'));
+});
 test('nobody can be left in a box: once the others are over the water he is carried after them', () => {
   const g = from('reeds', 2);
   g.s.players[1].position = [...pocket(1)];

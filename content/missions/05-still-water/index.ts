@@ -236,7 +236,7 @@ export default {
     {
       id: 'house',
       goal: 'Follow the knocking',
-      region: ['lake'],
+      region: ['lake', 'foot'],
       enter: 'done',
       beacon: wayDown,
       quiet: true,
@@ -252,7 +252,7 @@ export default {
     {
       id: 'reeds',
       goal: 'Over the water',
-      region: ['walk'],
+      region: ['walk', 'foot'],
       enter: 'done',
       beacon: (c) => wayWalk(c, areas.landing.center),
       quiet: true,
