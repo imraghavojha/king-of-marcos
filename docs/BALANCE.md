@@ -4,6 +4,12 @@
 
 **Which game.** Commit 993f1e0f of `build`: the second players' build, the missions after the gameplay pass, the new walk for everybody, no patch applied. The table of the first players' build stands further down to compare.
 
+**The table in short.**
+- All sixteen are written in acts, and **every player of the lab gets to the end of every one: 192 of 192 games.** On the build before it was 188.
+- No big moment as `Act.big` in **11**. In 16 there is one now, `breach`.
+- Rules still broken: a wait of 59 s in 5 `sky` that nobody can shorten, and soldiers who stand in one another in 6, 13 and 16. In 6 `board` it happens in all twelve games.
+- The big moments and the player who does not see the marker are still being played, mission by mission.
+
 **How to read the table.**
 - *Everybody gets to the end*: the players of the lab, who play the game wrongly for three minutes (walk back, sit, shoot everything, run for the border, split up, go straight into a later act and so on, see `tools/lab/README.md`), then somebody who cannot be hurt tries to finish from exactly where that left off. The one who behaves is among them. The stranger, who does not see the marker, has a column of his own. Each mission was played alone, to the last game, with 900 s of computing for each game so that none is cut off.
 - *Can it be missed*: seven people at the big moment. One plays along, the others look away, stop, run back, shoot at something else, go down, stay behind. Missed means that a named part of it was in their sight for less than half of its time.
@@ -13,24 +19,24 @@
 
 ## The sixteen missions
 
-2026-12-25 02:42 UTC, commit 993f1e0f, lab build 213dfbf6-ad8b9c61, 156 games, each played to its end. **Not played yet: 03-dine-in, 04-new-year, 09-top-down.**
+2026-12-25 03:10 UTC, commit 993f1e0f, lab build 213dfbf6-ad8b9c61, 227 games, each played to its end.
 
 | Mission | Written in | Everybody of the lab gets to the end, from wherever they had got to | And without seeing the marker | Rules still broken, and whose | Big moment | Can it be missed? |
 |---|---|---|---|---|---|---|
-| 01-quiet-hours | acts, 6 | **yes**, 12 of 12 | - | none | yes: run | nobody watched |
-| 02-toll-road | acts, 9 | **yes**, 12 of 12 | - | none | yes: out | nobody watched |
-| 03-dine-in | acts, 10 | not played yet | | | supper | |
-| 04-new-year | acts, 5 | not played yet | | | The tower | |
-| 05-still-water | acts, 11 | **yes**, 12 of 12 | - | fixed wait (author) | yes: hall | nobody watched |
+| 01-quiet-hours | acts, 6 | **yes**, 12 of 12 | - | none | yes: run | no, 7 of 7 saw it |
+| 02-toll-road | acts, 9 | **yes**, 12 of 12 | - | none | yes: out | no, 7 of 7 saw it |
+| 03-dine-in | acts, 10 | **yes**, 12 of 12 | - | fixed wait (author) | yes: supper | nobody watched |
+| 04-new-year | acts, 5 | **yes**, 12 of 12 | - | goal out of reach (author) | yes: The tower | nobody watched |
+| 05-still-water | acts, 11 | **yes**, 12 of 12 | - | fixed wait (author) | yes: hall | no, 7 of 7 saw it |
 | 06-home-court | acts, 12 | **yes**, 12 of 12 | - | soldiers stacked 2x (engine, soldiers) | yes: board | nobody watched |
-| 07-high-water | acts, 10 | **yes**, 12 of 12 | - | none | yes: water | nobody watched |
+| 07-high-water | acts, 10 | **yes**, 12 of 12 | - | none | yes: water | no, 7 of 7 saw it |
 | 08-command-performance | acts, 13 | **yes**, 12 of 12 | - | none | yes: death, fall | nobody watched |
-| 09-top-down | acts, 13 | not played yet | | | lean | |
+| 09-top-down | acts, 13 | **yes**, 12 of 12 | - | none | yes: lean | nobody watched |
 | 10-epiphany | acts, 14 | **yes**, 12 of 12 | - | none | yes: star | nobody watched |
 | 11-last-mile | acts, 8 | **yes**, 12 of 12 | - | none | **none** | - |
 | 12-quiet-floor | acts, 6 | **yes**, 12 of 12 | - | none | yes: fire | nobody watched |
 | 13-bus-loop | acts, 5 | **yes**, 12 of 12 | - | soldiers stacked (engine, soldiers) | yes: tower | nobody watched |
-| 14-office-hours | acts, 6 | **yes**, 12 of 12 | - | none | yes: site | nobody watched |
+| 14-office-hours | acts, 6 | **yes**, 12 of 12 | - | none | yes: site | no, 7 of 7 saw it |
 | 15-open-gym | acts, 9 | **yes**, 12 of 12 | - | none | yes: ride | nobody watched |
 | 16-first-day | acts, 6 | **yes**, 12 of 12 | - | soldiers stacked 3x (engine, soldiers) | yes: breach | nobody watched |
 
@@ -40,17 +46,20 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 
 | Mission | Groups with an idea | Control taken | Hits without a tell | Downs and waiting | To the end |
 |---|---|---|---|---|---|
-| 01-quiet-hours | not measured yet | | | | |
+| 01-quiet-hours | 4.3 different in a game, 6.3 in 10 min, 2x the same within two | 3x, 0 of 0 less than 20 s after the last; struck meanwhile 0x | 0 of 84, 2 not known | 0.0 · 2.1 · 2.8; waiting 15% · 14% | 3 of 4 |
 | 02-toll-road | not measured yet | | | | |
+| 03-dine-in | not measured yet | | | | |
+| 04-new-year | not measured yet | | | | |
 | 05-still-water | not measured yet | | | | |
 | 06-home-court | not measured yet | | | | |
 | 07-high-water | not measured yet | | | | |
 | 08-command-performance | not measured yet | | | | |
+| 09-top-down | not measured yet | | | | |
 | 10-epiphany | not measured yet | | | | |
 | 11-last-mile | not measured yet | | | | |
 | 12-quiet-floor | not measured yet | | | | |
 | 13-bus-loop | not measured yet | | | | |
-| 14-office-hours | not measured yet | | | | |
+| 14-office-hours | 9.3 different in a game, 14.3 in 10 min, 0x the same within two | 3x, 0 of 0 less than 20 s after the last; struck meanwhile 0x | 0 of 129, 44 not known | 1.5 · 1.4 · 1.0; waiting 16% · 17% | 3 of 4 |
 | 15-open-gym | not measured yet | | | | |
 | 16-first-day | not measured yet | | | | |
 
@@ -58,6 +67,8 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 
 | | Rule | Act | What | Where | Games | Whose |
 |---|---|---|---|---|---|---|
+| 03 | fixed wait | home | takes 77 s for everybody, whatever they do | 2339, 0, -327 | 12 | author |
+| 04 | goal out of reach | Below | no way on foot to "Below", 51 m away | 1355, -36, -222 | 1 | author |
 | 05 | fixed wait | sky | takes 59 s for everybody, whatever they do | 651, 0, -379 | 12 | author |
 | 06 | soldiers stacked | board | two men in one place for 3 s | 589, -36, 83 | 12 | engine, soldiers |
 | 06 | soldiers stacked | missing | two men in one place for 3 s | 599, -36, 163 | 1 | engine, soldiers |

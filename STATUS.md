@@ -1,5 +1,5 @@
 state: working
-step: the table of all sixteen missions stands for the first players' build (e1cccb2a). **It is being played again on the second, 993f1e0f**, with variety, control, warning and company; then the balance in bulk on that one
+step: **the table stands for the second players' build, 993f1e0f: everybody gets to the end of all sixteen missions, 192 of 192 (docs/BALANCE.md).** Still playing: the big moments, variety, control, warning and company; then the balance in bulk
 **MISSING IN BUILD 993f1e0f, please take:** `tests/run.mjs` with `tests/order.mjs` (without it a test that hangs goes on for ever and holds a core), `tests/stage/stage.test.ts` without the eleven dead ones, `docs/BALANCE.md`, and in `tests/needs` **`bus` (mission 8 cannot end when the bus stands off the bank)**, `campaign`, `row` and `speed`: the exact list is under "Take over".
 ## The downs with the old walk
 Commit e0ef4115, `LAB_GAIT=1`, one call of `zz-acts.ts play` for each game, seeds 1 and 2, clean checkout with `setup.sh --no-check`. The switch was checked first, through the same `level.ts` the games load: a sprint of 7.65 m/s with it, 6.00 without. The lines as they came are in `acts-old-walk.jsonl`. Downs are per player in ten minutes: the mean of both seeds in bold, then seed 1 / seed 2. Two seeds are few: where they differ by one down or more, so does the truth.
