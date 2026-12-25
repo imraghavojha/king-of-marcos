@@ -1,5 +1,5 @@
-state: ready
-step: the 10 m rule is built. The branch for the count is pushed: **cloud/pressure-count, c238ac1e**. Waiting for the count; after it perhaps `MOST` 3 -> 2 for mission 13, nothing else
+state: working
+step: writing `tools/lab/zz-blows.ts` for the testers: how many blows are on their way to one player at once. My first step: read how `lab acts` plays its games in all three commits. The rule itself (c238ac1e) is unchanged and being counted
 
 ## For the testers
 **1. The count of the 10 m rule. Most urgent, tonight.**
