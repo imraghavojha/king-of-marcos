@@ -1,5 +1,11 @@
-state: working
-step: order 2, one count for all close blows: the test first
+state: ready
+step: the two red tests for Friday's evening build are green: way-14 (98c9e26d) and command (336b2d0b). The blow count (order 2) was stopped by hand and waits
+
+## The balance counts and the men who fall
+**A man who runs away can be thrown off any edge, not only this one. But that is older than the balance step, and is the same with and without it, so the counts need not be done again because of it.**
+- The line: `runFrom()` in `src/sim/army.ts` (called by `select()` for every man in the pose "flee", every fourth tick). It puts him 0.59 m further away from the nearest player and on whatever ground is below, however deep. `front.ts` and `drive.ts` have nothing to do with it: they only made it another game, in which somebody was still up there.
+- One whole game of mission 8 with four, seed 1, men in that pose more than 1.2 m lower within one tick: 124 on cloud/next, 87 on this branch. Up to 5.9 m. Most of them in `battle`. Other missions were not looked at.
+- Such a man is out of the fight already, and a player loses nothing by it. What I have not checked: whether some of them come back into the fight further down than they were.
 
 ## Take over
 1. **Mission 14, the muzzle** (the commit "Mission 14: after the shot"). Files: `content/missions/14-office-hours/life.ts`, `way.ts`, `NOTES.md`, `tests/missions/way-14.test.ts`, `tools/lab/zz-muzzle.ts`.
@@ -7,6 +13,18 @@ step: order 2, one count for all close blows: the test first
    - But whoever does what the act asks, six metres aside and stand there, lost 16 to 67 in 23 of 24 seeds, first 2.1 s after the shot (levy #7, seed 1, tick 1011, a stone). The act says "they run". The three recruits and the sergeant of the flag, and the queue for the stamp, stood up to fight instead: their own scene was over and took them out of the panic, the flag crew in the very tick of the shot.
    - Repaired: after the shot they run like everybody else. Before the shot every tick is as it was. Now 0 lost in 19 of 24 seeds; in the other five one bolt or two (34, 68) from a crossbowman 27 to 31 m off who never was in the scene, 3.2 s after the shot or later: an ordinary shot.
    - The test measures now: nothing before the shot with any of six seeds, nobody of the gun's own men fights 2.5 s after it, and six seeds together cost at most one bolt. Red before the repair ("#5 beside the gun fights 2.5 s after the shot").
+2. **Mission 8, the gantry: 336b2d0b.** Files: `content/missions/08-command-performance/fight.ts`, `show.ts`, `tests/missions/command.test.ts`. Nothing in src/sim.
+   - #132 did not stand there quietly, he was running away: the mission took him along the gantry at 4.8 m/s, and `runFrom()` pushed him back every fourth tick, so he hardly moved for three seconds. At tick 3300 the push went over the rail.
+   - Now the mission alone moves whoever leaves a gantry, and he is gone behind the booth after three seconds, as it was meant.
+   - A new test puts a man up there with the player in five places. It is red before (he is still there after five seconds).
 
 ## Tested
 way-14 16 of 16, life-14 and office-bench 54 of 54, office, screen, stair, voice 28 of 28, types clean.
+command: 45 of 45, types clean.
+
+## Needs from others
+**The Level engine, one line in `runFrom()`, `src/sim/army.ts`**, before the line that asks `g.world.blocked(X, y, Z, 0.25, 1.6)`:
+`if (y < v.y[i] - 1) continue;` (not over an edge; if there is one on every side he stays). Tried in a copy of cloud/pressure without my repair: "then they are given real swords" is green with this line alone. Not tried: anything else, and it changes every game in which somebody runs away near an edge.
+
+## Open
+Order 2 (one count for all close blows) is begun and not pushed. Order 3 (the gateway of mission 4) is not begun.
