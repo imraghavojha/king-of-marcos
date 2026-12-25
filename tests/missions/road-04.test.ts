@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { record, type Campaign } from '../../content/missions/campaign.ts';
 import mission from '../../content/missions/04-new-year/index.ts';
 import { bowl, local } from '../../content/missions/04-new-year/places.ts';
 import { DOOR, FIRES, FOOT, KERB, PEOPLE, ROAD, TOWN, WAYS, bears, championAt, front, groupPace, limps, members, rides, sleeps, verdict } from '../../content/missions/04-new-year/road.ts';
@@ -82,6 +83,7 @@ const over = (t: ReturnType<typeof game>) => t.said.includes('complete');
 for (const [name, way] of Object.entries(WAYS)) test(`way: ${name}, on foot, everybody arrives and nobody has been fought`, { skip }, () => {
   const t = game({ love: 30 }), long = t.walk(way);
   assert.ok(over(t) && t.said.includes('road/town') && t.said.includes('road/end'));
+  assert.equal(t.said.reduce<Campaign>((state, signal) => record(state, signal), {}).freed?.stadium, true, 'the campaign does not hear that the stadium is free');
   assert.equal(t.n()['rd/brought'], 10);
   assert.ok(long > 120 && long < 200, `${long.toFixed(0)} s`);
   assert.equal(t.up(), 0);
