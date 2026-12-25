@@ -13,7 +13,7 @@
 
 ## The sixteen missions
 
-2026-12-25 02:20 UTC, commit 993f1e0f, lab build 213dfbf6-ad8b9c61, 96 games, each played to its end. **Not played yet: 03-dine-in, 04-new-year, 06-home-court, 08-command-performance, 09-top-down, 11-last-mile, 13-bus-loop, 15-open-gym.**
+2026-12-25 02:42 UTC, commit 993f1e0f, lab build 213dfbf6-ad8b9c61, 156 games, each played to its end. **Not played yet: 03-dine-in, 04-new-year, 09-top-down.**
 
 | Mission | Written in | Everybody of the lab gets to the end, from wherever they had got to | And without seeing the marker | Rules still broken, and whose | Big moment | Can it be missed? |
 |---|---|---|---|---|---|---|
@@ -22,16 +22,16 @@
 | 03-dine-in | acts, 10 | not played yet | | | supper | |
 | 04-new-year | acts, 5 | not played yet | | | The tower | |
 | 05-still-water | acts, 11 | **yes**, 12 of 12 | - | fixed wait (author) | yes: hall | nobody watched |
-| 06-home-court | acts, 12 | not played yet | | | board | |
+| 06-home-court | acts, 12 | **yes**, 12 of 12 | - | soldiers stacked 2x (engine, soldiers) | yes: board | nobody watched |
 | 07-high-water | acts, 10 | **yes**, 12 of 12 | - | none | yes: water | nobody watched |
-| 08-command-performance | acts, 13 | not played yet | | | death, fall | |
+| 08-command-performance | acts, 13 | **yes**, 12 of 12 | - | none | yes: death, fall | nobody watched |
 | 09-top-down | acts, 13 | not played yet | | | lean | |
 | 10-epiphany | acts, 14 | **yes**, 12 of 12 | - | none | yes: star | nobody watched |
-| 11-last-mile | acts, 8 | not played yet | | | none | |
+| 11-last-mile | acts, 8 | **yes**, 12 of 12 | - | none | **none** | - |
 | 12-quiet-floor | acts, 6 | **yes**, 12 of 12 | - | none | yes: fire | nobody watched |
-| 13-bus-loop | acts, 5 | not played yet | | | tower | |
+| 13-bus-loop | acts, 5 | **yes**, 12 of 12 | - | soldiers stacked (engine, soldiers) | yes: tower | nobody watched |
 | 14-office-hours | acts, 6 | **yes**, 12 of 12 | - | none | yes: site | nobody watched |
-| 15-open-gym | acts, 9 | not played yet | | | ride | |
+| 15-open-gym | acts, 9 | **yes**, 12 of 12 | - | none | yes: ride | nobody watched |
 | 16-first-day | acts, 6 | **yes**, 12 of 12 | - | soldiers stacked 3x (engine, soldiers) | yes: breach | nobody watched |
 
 ## Variety, control, warning, company
@@ -43,10 +43,15 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 | 01-quiet-hours | not measured yet | | | | |
 | 02-toll-road | not measured yet | | | | |
 | 05-still-water | not measured yet | | | | |
+| 06-home-court | not measured yet | | | | |
 | 07-high-water | not measured yet | | | | |
+| 08-command-performance | not measured yet | | | | |
 | 10-epiphany | not measured yet | | | | |
+| 11-last-mile | not measured yet | | | | |
 | 12-quiet-floor | not measured yet | | | | |
+| 13-bus-loop | not measured yet | | | | |
 | 14-office-hours | not measured yet | | | | |
+| 15-open-gym | not measured yet | | | | |
 | 16-first-day | not measured yet | | | | |
 
 ## Every broken rule
@@ -54,6 +59,9 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 | | Rule | Act | What | Where | Games | Whose |
 |---|---|---|---|---|---|---|
 | 05 | fixed wait | sky | takes 59 s for everybody, whatever they do | 651, 0, -379 | 12 | author |
+| 06 | soldiers stacked | board | two men in one place for 3 s | 589, -36, 83 | 12 | engine, soldiers |
+| 06 | soldiers stacked | missing | two men in one place for 3 s | 599, -36, 163 | 1 | engine, soldiers |
+| 13 | soldiers stacked | rain | two men in one place for 3 s | -403, -3, -8 | 1 | engine, soldiers |
 | 16 | soldiers stacked | breach | two men in one place for 3 s | -266, -10, 43 | 5 | engine, soldiers |
 | 16 | soldiers stacked | quad | two men in one place for 3 s | -190, -10, 24 | 2 | engine, soldiers |
 | 16 | soldiers stacked | wall | two men in one place for 3 s | -318, -7, 40 | 2 | engine, soldiers |
