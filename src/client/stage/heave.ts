@@ -12,6 +12,7 @@ import { city } from '../world/buildings/api.ts';
 import type { PanelSpec } from '../world/buildings/chunks.ts';
 import type { MeshData } from '../world/buildings/mesh.ts';
 import { dice, drawLoose, drawPiece } from './heave-look.ts';
+import { Gusts } from './heave-gust.ts';
 import { broken, DustWave, Litter, Sign, Swing } from './heave-things.ts';
 
 // Draws the big moving pieces. Everything follows from the definition and the simulation's clock.
@@ -75,6 +76,7 @@ export class Heaving {
   private swings: Swing[][] = [];
   private signs: Sign[][] = [];
   private readonly wave = new DustWave();
+  private readonly gusts = new Gusts();
   private things: Thing[][] = [];
   private readonly m = new T.Matrix4();
   private readonly q = new T.Quaternion();
@@ -207,6 +209,7 @@ export class Heaving {
       for (const w of this.signs[i]) w.update(dt, age, pose, piece.visible, ctx);
       for (const w of this.swings[i]) w.update(dt, pose, piece.visible, ctx.camera.position);
       if (piece.visible && age > 0) for (const jet of def.jets ?? []) if (age > jet.t && age < jet.t + (jet.lasts ?? 60)) spray(jet.at, jet.dir, pose, ctx, dt);
+      if (def.fronts && age > 0) this.gusts.update(course, i, def.fronts, age, ctx, () => this.wave.begin(ctx, true));
       if (!things.length) return;
       const spots = course.loose(i, Math.floor(clock)), next = course.loose(i, Math.floor(clock) + 1), k = clock - Math.floor(clock);
       things.forEach((thing, n) => {
