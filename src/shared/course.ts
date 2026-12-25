@@ -260,10 +260,29 @@ const REST: Key = { t: 0 };
 /** Steepest surface anybody can have under his feet: 60 degrees. */
 const STEEP = 0.5;
 
+const real = (...all: (number | undefined)[]) => all.every((n) => n === undefined || Number.isFinite(n));
+/** The keys before the first one that has no place, so that the piece stays where it was in the tick before. */
+const until = (keys: Key[]) => { const i = keys.findIndex((k) => !real(k.t, ...(k.move ?? []), ...(k.turn ?? []))); return i < 0 ? keys : keys.slice(0, i); };
+/** Not there for anybody, but still in its place in the list. */
+const AWAY = { at: [0, -900, 0] as Vec3, half: [0, 0, 0] as Vec3, yaw: 0, pitch: 0, look: 'none' as const };
+/**
+ * One angle that does not exist has cost a whole crew their mission: whoever asked where the ground was got no answer. So every machine puts
+ * right the same way what the definition got wrong, once, before anybody asks. A sound piece comes back as it is.
+ */
+function mended(p: Piece): Piece {
+  const keys = until(p.keys), then = p.then && until(p.then.keys), placed = real(...p.at, p.yaw, p.hinge);
+  const blocks = p.blocks.map((b) => (placed && real(...b.at, ...b.half, b.yaw, b.pitch) ? b : { ...b, ...AWAY })), put = (c: Cue) => (real(...(c.at ?? []), c.energy, c.dust) ? c : { t: c.t, what: c.what });
+  const cues = p.cues?.map(put), later = p.then?.cues?.map(put), same = <T>(a?: T[], b?: T[]) => !a || a.every((v, i) => v === b![i]) && a.length === b!.length;
+  if (placed && keys === p.keys && then === p.then?.keys && same(p.blocks, blocks) && same(p.cues, cues) && same(p.then?.cues, later)) return p;
+  return { ...p, ...(!placed && { at: p.at.map((n) => (Number.isFinite(n) ? n : 0)) as Vec3, yaw: 0, hinge: 0 }), blocks, keys: placed ? keys : [], cues, then: p.then && { keys: placed ? then! : [], cues: later } };
+}
+
 /** A bar or a post, no thicker than a leg. */
 const thin = (h: Vec3) => +(h[0] <= 0.07) + +(h[1] <= 0.07) + +(h[2] <= 0.07) > 1;
 export class Course {
   readonly def: CourseDef;
+  /** Pieces with a number in them that is none. They stay where they last had a place, or away if they never had one. */
+  readonly broken: string[] = [];
   state: CourseState;
   /** The tick all questions are about. */
   now = 0;
@@ -282,6 +301,9 @@ export class Course {
   surface: SurfaceId = 'concrete';
 
   constructor(def: CourseDef) {
+    const pieces = def.pieces?.map(mended);
+    pieces?.forEach((p, i) => { if (p !== def.pieces![i]) this.broken.push(p.id); });
+    if (this.broken.length) def = { ...def, pieces };
     this.def = def;
     this.state = { starts: (def.pieces ?? []).map(() => 0), thens: (def.pieces ?? []).map(() => 0), held: [], gone: [], shut: [...(def.edges ?? []), ...(def.lines ?? [])].filter((e) => e.shut).map((e) => e.id), sweeps: [] };
     this.memo = (def.pieces ?? []).map(() => []);
