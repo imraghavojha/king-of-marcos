@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Session } from '../../src/lab/session.ts';
 import { poses } from '../../src/sim/roles.ts';
-import { areas, building, traps } from '../../content/missions/08-command-performance/places.ts';
+import { areas, building, gaps, traps } from '../../content/missions/08-command-performance/places.ts';
 import { group, scenes } from '../../content/missions/08-command-performance/life.ts';
 import { SCENES, drawn, lamp, pool, whisper } from '../../content/missions/08-command-performance/scenes.ts';
 import { RACKS, part, played } from '../../content/missions/08-command-performance/wardrobe.ts';
@@ -689,6 +689,15 @@ test('the crossbows at the end of the causeway look at whoever makes noise, not 
   }
 });
 
+test('what the army broke out for its boats are railings: nothing falls into the hall, and the house keeps its seats', () => {
+  const { g, step } = evening(), a = g.s.army, v = a.view, floor = g.world.panelBase(building)!;
+  for (const id of gaps) assert.equal(g.world.boxes[floor + id].panel.kind, 'rail', `panel ${id}`);
+  const house = Array.from({ length: v.count }, (_, i) => i).filter((i) => a.groups[a.group[i]]?.startsWith('seats'));
+  const at = house.map((i) => [v.x[i], v.z[i]]);
+  assert.equal(house.length, 60);
+  step(300);
+  for (const [k, i] of house.entries()) assert.ok(a.hp[i] === a.max[i] && v.pose[i] === poses.indexOf('spectate') && Math.hypot(v.x[i] - at[k][0], v.z[i] - at[k][1]) < 0.6, `man ${k}`);
+});
 test('velvet hangs all the way round the flat curtains of the building, and its loose edge gives way without a jump', () => {
   for (const { wide, folds } of [...LEGS, { wide: 14.8, folds: 39 }]) for (let i = 0; i <= folds * 6; i++) {
     const old = built((i / (folds * 6) - 0.5) * wide, wide, folds);
