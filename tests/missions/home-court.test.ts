@@ -1125,6 +1125,40 @@ test('what one has built is there when the lights go out: nobody tries a barred 
   assert.ok(!events2.some((e) => e.type === 'mission' && e.phase.endsWith('/holds')));
   assert.deepEqual([...new Set(through.values())].sort(), ['dock', 'northGate', 'weights']);
 });
+test('in the dark a bar buys time and sends nobody home, both ends come up at once, and nobody is left under the rows', () => {
+  for (const barred of [false, true]) {
+    const g = from('ready');
+    clear(g);
+    if (barred) for (const t of things) use(g, t.id);
+    run(g, 1, { at: UP });
+    startAt(g, 'dark');
+    clear(g);
+    const near = new Map<string, number>(), v = g.s.army.view;
+    // Each of them has half a minute to get up to him, and is taken away then: in a fight he would be dead long before.
+    const events = run(g, 60, { at: UP, each: (h) => { for (const i of soldiers(h, (n) => n.startsWith('night'))) { const n = h.s.army.groups[h.s.army.group[i]], p = h.s.players[0].position; near.set(n, Math.min(near.get(n) ?? 99, Math.hypot(v.x[i] - p[0], v.y[i] - p[1], v.z[i] - p[2]))); } } });
+    assert.equal(!!said(events, 'rack/holds') && !!said(events, 'chain/holds'), barred);
+    const k = g.s.counters, up = (i: number) => k['night/up' + i];
+    // The drum, the north and the south: all three are there, whatever is across the doors.
+    for (const i of [0, 1, 2]) assert.ok(up(i) !== undefined, `group ${i} never came, barred ${barred}`);
+    assert.ok(Math.abs(up(1) - up(2)) <= 5 * 30, `${Math.abs(up(1) - up(2)) / 30} s between the two ends`);
+    for (const i of [1, 2]) assert.ok(near.get('night' + i)! < 3, `night${i} got no nearer than ${near.get('night' + i)} m`);
+  }
+});
+test('no bandage is laid while somebody is on them, and of those there is one for that end of the stand', () => {
+  const g = from('dark');
+  clear(g);
+  const heals = () => g.s.pickups.filter((q) => q.reward === 'heal' && flat(q.position, seat(-23, 9)) < 6);
+  run(g, 3, { at: UP });
+  assert.equal(heals().length, 1);
+  g.s.pickups = g.s.pickups.filter((q) => q.reward !== 'heal');
+  const [x, y, z] = UP;
+  ctx(g).act({ spawn: { at: [x + 6, y, z], unit: 'levy', count: 1, group: 'night9' } });
+  run(g, 5, { at: UP, look: undefined, each: (h) => { for (const i of soldiers(h, (n) => n === 'night9')) h.s.army.hp[i] = 100; } });
+  assert.equal(heals().length, 0, 'in the middle of a fight');
+  clear(g);
+  run(g, 45, { at: UP, each: (h) => { if (h.s.time % 15 === 0) clear(h); } });
+  assert.ok(heals().length <= 1);
+});
 test('now: when the drum comes in he asks once and the arrow goes to the balls, and after a minute he lets them go himself', () => {
   const g = from('ready');
   clear(g);

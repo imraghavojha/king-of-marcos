@@ -64,6 +64,8 @@ export function wait(c: C) {
   if (mark(c, 'wait')) {
     const names = new Set<string>();
     eachSoldier(c, (i, x, y, z) => { const p = inHall([x, y, z]), name = a.groups[a.group[i]]; if (theirs(name) && p[1] < 13) names.add(name); });
+    // Whoever was about to strike or to shoot has seen the clock as well.
+    for (let i = 0; i < a.view.count; i++) if (names.has(a.groups[a.group[i]] ?? '')) a.wind[i] = 0;
     for (const name of names) {
       c.act({ group: name, pose: 'guard' });
       c.counters['wait/' + name] = 1;

@@ -60,8 +60,9 @@ export const areas = {
   under: box(-10.8, 28, -34, 34, -36, 1.9),
   /** The upper rows of the west stand. */
   seats: at(court(-22.5, 5.9, 6), 8, 4),
-  /** The two ends of the west stand, where they come up in the dark. */
-  endSouth: at(court(-20.5, 0, 23.5)), endNorth: at(court(-20.5, 0, -23.5)),
+  /** The two ends of the west stand, where they come up in the dark. In the north on the side of the court: from behind the stand their way led
+   * through the loading tunnel, where the board lies, and there half of them stuck, six metres under whom they came for. */
+  endSouth: at(court(-20.5, 0, 23.5)), endNorth: at(court(-10.5, 0, -23)),
 } satisfies Record<string, Area>;
 
 export type Side = 'NW' | 'SW' | 'NE' | 'SE';

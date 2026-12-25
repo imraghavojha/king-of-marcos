@@ -15,7 +15,7 @@ import { when, balls, BALLS, count, enough, next, ready, things, wax } from './r
 import { answered, atFour, blow, blown, has, needs, POST2, out, ranks, shoe, CORNER, OVERLOOK, wayHorn as toBlow, wayIn } from './horn.ts';
 import { quietNow, among, button, climb, cutter, EDGE, fires, FOOT, goHome, HORNS, onRoad, splice, wait, wayDown, wayHorn } from './roof.ts';
 import { flat, up } from './small.ts';
-import { cue, freeAll, bag, leave, opened, pens, strays } from './people.ts';
+import { cue, freeAll, bag, leave, opened, pens, pressing, strays } from './people.ts';
 import { areas, diners, held, seat, sides, start } from './places.ts';
 
 // Eight people are locked up on a basketball court. Getting in is easy. PLAN.md has the reasons, NOTES.md says what is where.
@@ -24,7 +24,7 @@ type C = MissionContext;
 const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { for (const part of parts) part(c); return false; }, actions: [] });
 const once = (key: string, run: (c: C) => void) => (c: C) => { if (mark(c, key)) run(c); };
 /** On the way up, on both sides, for as long as it takes: nobody stands up there with nothing in the gun. */
-const supplies = (c: C) => { if (c.big === '' && c.tick % 900 === 30) for (const x of [-22.6, 22.6]) { bag(c, 'ammo', x, 9); bag(c, 'heal', x, 9.9); } };
+const supplies = (c: C) => { if (c.big === '' && c.tick % 900 === 30) for (const x of [-22.6, 22.6]) { bag(c, 'ammo', x, 9); if (!pressing(c)) bag(c, 'heal', x, 9.9); } };
 /** The afternoon goes while they work. */
 const dusk = (to: number) => (c: C) => { if (c.tick % 90 === 0) { const h = Math.min(to, (c.counters.hour ?? 15.2) + 0.03); if (h !== c.counters.hour) { c.counters.hour = h; c.act({ weather: 'overcast', hour: h }); } } };
 /** From the lane they hear nothing in there. */
@@ -249,7 +249,10 @@ export default {
       region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
       beacon: (c) => (c.big === '' ? wayUp(c) : wayOut(c)),
-      pressure: { limit: 4, rest: [30, 45], mobs: false, specials: false },
+      // Whoever comes here is sent by siege.ts, and it asks itself whether there are enough. Room for two of the three ways at once, and for the third when
+      // some of them are beaten: with less each waited outside until the one before was dead, and he met them one after the other.
+      quiet: 'no waves',
+      pressure: { limit: 6, mobs: false, specials: false },
       arrive: [cue('dock/ram')],
       beats: [
         alive('board', once('all/free', freeAll), back, ready, register, father, ring, ball, hound, dropped, supplies, pens, strays, gone, siege, flood, fall, dusk(16.6)),

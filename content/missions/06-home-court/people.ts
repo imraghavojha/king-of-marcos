@@ -54,11 +54,20 @@ const helps: Record<Side, (c: C) => void> = {
   // Their own order, in her voice.
   SE: (c) => { c.act(lines.student); c.act(cue('help/student')); halt(c, 4); },
 };
+/** Somebody of theirs is on his feet and close to one of us. Nobody lays out bandages then: health comes back between two fights, not in the middle of one. */
+const CLOSE = 18;
+export const pressing = (c: C) => {
+  const a = host(c).s.army, v = a.view;
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !a.passive[i] && !a.panic[i] && c.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < CLOSE)) return true;
+  return false;
+};
 /** Something to take, up in the stand. It lies on the step, not on the slope: sunk in by a hand's breadth nobody can pick it up. And one is enough until somebody has it. */
 export function bag(c: C, reward: 'heal' | 'ammo', x: number, z: number) {
   const { s, world } = host(c), at = seat(x, z);
   at[1] = world.groundHeight(at[0], at[2], at[1] + 0.6) + 0.02;
-  if (!s.pickups.some((q) => q.reward === reward && Math.hypot(q.position[0] - at[0], q.position[2] - at[2]) < 1)) c.act({ reward, at });
+  // Of bandages one for the whole end of the stand. Three lay there on the same few steps, and each of them gives back everything.
+  const apart = reward === 'heal' ? 8 : 1;
+  if (!s.pickups.some((q) => q.reward === reward && Math.hypot(q.position[0] - at[0], q.position[2] - at[2]) < apart)) c.act({ reward, at });
 }
 /** Every tick of the acts in the hall. */
 export function pens(c: C) {
@@ -71,7 +80,7 @@ export function pens(c: C) {
   }
   halts(c);
   // As long as somebody of theirs has a bag, there is always something by the bench.
-  if (open(c, 'SW') && c.id !== 'star' && c.id !== 'pens' && c.id !== 'out' && c.tick % 30 === 0 && (since(c, 'nurse/last') < 0 || since(c, 'nurse/last') > 40)) { c.counters['nurse/last'] = c.tick; bag(c, 'heal', -24.6, 8.6); }
+  if (open(c, 'SW') && c.id !== 'star' && c.id !== 'pens' && c.id !== 'out' && c.tick % 30 === 0 && (since(c, 'nurse/last') < 0 || since(c, 'nurse/last') > 40) && !pressing(c)) { c.counters['nurse/last'] = c.tick; bag(c, 'heal', -24.6, 8.6); }
   if (open(c, 'NE') && c.id === 'dark' && c.tick % 30 === 0 && (since(c, 'ammo/last') < 0 || since(c, 'ammo/last') > 35)) { c.counters['ammo/last'] = c.tick; bag(c, 'ammo', -24.6, 3); }
 }
 /** Skipped over: they are out, and nobody has to see how. */
