@@ -422,5 +422,7 @@ export interface Mission {
   contingent?: Contingent;
   day?: number;
   armedLooters?: boolean;
+  /** Horses squeeze through nothing, no wall and no car (horse.ts). */
+  firmHorses?: boolean;
   ladders?: { id?: string; foot: Vec3; height: number }[];
 }

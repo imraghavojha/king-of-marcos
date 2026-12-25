@@ -4,13 +4,14 @@ import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { contactPlayer } from '../../../src/sim/body.ts';
 import { launch } from '../../../src/sim/combat.ts';
 import { hidden } from '../../../src/sim/director.ts';
-import { anim, unit } from '../../../src/sim/state.ts';
+import { unit } from '../../../src/sim/state.ts';
 import type { Action, Area, Big, MissionContext } from '../../../src/sim/mission.ts';
 import { polygon } from '../../../src/sim/region.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { gone, GUIDE, INSIDE, TURN } from './crowd.ts';
 import { charging, dress, getaway, things, unstick } from './dropped.ts';
-import { cos, court, DOOR, front4, LAMP, LANE, MOUTH, O, PORCH, RIDES, sin, YAW } from './places.ts';
+import { crossings } from './riders.ts';
+import { cos, court, DOOR, front4, LAMP, LANE, MOUTH, O, PORCH, sin, YAW } from './places.ts';
 
 // The run. docs/SETPIECES.md says what it is for, NOTES.md where it sits in the morning. Model: the street in The Last of Us.
 //
@@ -451,35 +452,6 @@ function stone(c: C, to: Vec3, seconds: number, harm = false) {
     g = 9.81;
   launch(host(c), 'boulder', from, [(to[0] - from[0]) / seconds, (to[1] - from[1]) / seconds + (g * seconds) / 2, (to[2] - from[2]) / seconds], false, 0, g, harm ? 'boulder' : undefined, harm ? 3.4 : 0, Math.round(seconds * 30) + 2);
 }
-function riders(c: C) {
-  const g = host(c),
-    w = g.world,
-    a = g.s.army,
-    v = a.view;
-  RIDES.forEach(([after, line, from, to], n) => {
-    const t = since(c, 'run/lot') - after,
-      group = 'crossing' + n,
-      way = Math.sign(to - from);
-    if (t < 0 || c.counters['run/rode' + n]) return;
-    if (mark(c, 'run/rides' + n)) c.act({ spawn: { unit: 'cavalry', at: court(from, line), count: 2, fixed: true, group, pose: 'guard', yaw: YAW - (way * Math.PI) / 2 } });
-    const code = a.groups.indexOf(group),
-      far = from + way * 11.5 * t;
-    let k = 0;
-    for (let i = 0; i < v.count; i++) {
-      if (a.group[i] !== code || !(a.hp[i] > 0)) continue;
-      const [x, y, z] = court(far - way * 4.2 * k, line + k * 1.7);
-      k++;
-      v.x[i] = x;
-      v.z[i] = z;
-      v.y[i] = w.groundHeight(x, z, y + 1.2);
-      v.yaw[i] = YAW - (way * Math.PI) / 2;
-      v.anim[i] = anim.mountedCharge;
-      v.phase[i] = (v.phase[i] + 0.06) % 1;
-      if (way * (far - to) > 0) c.retire(v.id[i]);
-    }
-    if (way * (far - to) > 6) c.counters['run/rode' + n] = 1;
-  });
-}
 /** Where the way goes on, for the beacon and for people who run ahead. */
 export function way(c: C): Vec3 {
   if (!c.big) return court(-1.5, 8);
@@ -495,7 +467,9 @@ export function run(c: C) {
   if (!c.big || c.big === 'over') return;
   mark(c, 'run/' + c.big);
   dress(c);
-  if (since(c, 'run/lot') >= 0) riders(c);
+  // Half way through the passage. The first pair needs four seconds from behind the house to its door.
+  if (c.big === 'lot' || (c.big === 'slab' && deep(c, -5))) mark(c, 'run/nears');
+  crossings(c);
   if (since(c, 'run/lot') > 1.2) getaway(c);
   // The garden doors are wide enough for a horse now. In the court nobody has room for one, least of all the camera.
   if ((c.big === 'corner' || c.big === 'front') && c.tick % 10 === 0) {

@@ -1,11 +1,11 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { hidden } from '../../../src/sim/director.ts';
-import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { light, room } from './ease.ts';
 import { lines } from './lines.ts';
-import { cos, DOOR, front4, PORCH, sin } from './places.ts';
+import { cos, DOOR, front4, PORCH, sin, WAYS } from './places.ts';
+import { begin, passer } from './riders.ts';
 
 // From the shutter to the clubhouse. It was half a minute through an empty estate. Now something happens every two or three seconds, and
 // it hangs on where they are and not on a clock: whoever stays and fights finds it all still waiting.
@@ -31,35 +31,6 @@ const AHEAD: Vec3[] = [[3589, Y, -347], [3578, Y, -343], [3562, Y, -342.4], [355
 const BEHIND_THEM: Vec3[] = [front4(3, -13), front4(6, -15), [3608, Y, -352], [3604, Y, -338], [3594, Y, -334], [3576, Y, -336]];
 /** On the pool side of the fence. */
 const FENCE: Vec3[] = [[3551, Y, -343.4], [3548, Y, -346.4], [3545, Y, -349.2], [3542.4, Y, -352]];
-const PASS: [x: number, z: number][] = [[3546, -316], [3553, -328], [3561, -338], [3570, -345.4], [3582, -346.6], [3593, -352], [3604, -361.4], [3620, -362.4], [3634, -350]];
-const GALLOP = 10.5;
-/** Where the rider is, so many seconds after `flow/rider`. Undefined: he is gone. The picture asks the same for his torch. */
-export function passes(t: number): { at: Vec3; yaw: number } | undefined {
-  let left = t * GALLOP;
-  for (let i = 0; i + 1 < PASS.length; i++) {
-    const [x0, z0] = PASS[i], [x1, z1] = PASS[i + 1], d = Math.hypot(x1 - x0, z1 - z0);
-    if (left <= d) return { at: [x0 + ((x1 - x0) * left) / d, Y, z0 + ((z1 - z0) * left) / d], yaw: Math.atan2(x0 - x1, z0 - z1) };
-    left -= d;
-  }
-  return;
-}
-function rider(c: C) {
-  const t = since(c, 'flow/rider');
-  if (t < 0) return;
-  const g = host(c), { army } = g.s, v = army.view, code = army.groups.indexOf('passes'), spot = passes(t);
-  for (let i = 0; i < v.count; i++) {
-    if (code < 0 || army.group[i] !== code || !(army.hp[i] > 0)) continue;
-    if (!spot) { c.retire(v.id[i]); continue; }
-    let [x, , z] = spot.at;
-    // A length beside them, never through them.
-    for (const p of up(c)) { const dx = x - p.position[0], dz = z - p.position[2], d = Math.hypot(dx, dz); if (d < 2.4) { x += (d > 0.1 ? dx / d : 1) * (2.4 - d); z += (d > 0.1 ? dz / d : 0) * (2.4 - d); } }
-    v.x[i] = x; v.z[i] = z;
-    v.y[i] = g.world.groundHeight(x, z, Y + 0.9);
-    v.yaw[i] = spot.yaw;
-    v.anim[i] = anim.mountedCharge;
-    v.phase[i] = (v.phase[i] + 0.06) % 1;
-  }
-}
 /** Somebody comes from behind them, runs past them and is six to eight metres ahead when he calls. Never from further off, and never twice the same. */
 function caller(c: C) {
   const g = host(c), h = c.person('ahead'), me = up(c).sort((a, b) => a.position[0] - b.position[0])[0], n = c.counters;
@@ -128,7 +99,7 @@ export function flow(c: C) {
   breaks(c);
   if (who.some(atBack) && mark(c, 'flow/back')) c.act({ signal: 'flow/back' });
   if (c.elapsed < 9) return;
-  rider(c);
+  passer(c);
   if (since(c, 'flow/yard') < 0 && since(c, 'flow/pool') < 0 && who.some(inYard)) { mark(c, 'flow/yard'); c.act({ signal: 'flow/yard' }); }
   const yard = since(c, 'flow/yard');
   // They are three alone and five for a crew, and only if not enough of the first line are still after them.
@@ -141,9 +112,8 @@ export function flow(c: C) {
       c.act({ orders: 'after', apart: true });
     }
   }
-  if ((yard > 4 || since(c, 'flow/pool') > 0.4) && mark(c, 'flow/rider')) {
-    const s = passes(0)!;
-    c.act({ spawn: { unit: 'cavalry', at: s.at, count: 1, fixed: true, group: 'passes', contingent: 'orsola', pose: 'guard', yaw: s.yaw } });
+  if ((yard > 4 || since(c, 'flow/pool') > 0.4) && c.counters['flow/rider'] === undefined && begin(c, 'passes', WAYS.gardenCorner)) {
+    mark(c, 'flow/rider');
     c.act({ signal: 'flow/rider' });
   }
   if (who.some(atPool) && mark(c, 'flow/pool')) {

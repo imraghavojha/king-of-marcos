@@ -2,12 +2,13 @@ import { ANIMS } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import type { Pose } from '../people.ts';
 import { BEHIND, clear, GUIDE, IN, OUT, ROOTED, runner, RUNNERS } from '../../../../content/missions/01-quiet-hours/crowd.ts';
-import { BANG, CARS, CONE, FIRES, GROUND, onCar, PIPE, searcher, SOOT, STARTER } from '../../../../content/missions/01-quiet-hours/dropped.ts';
-import { passes } from '../../../../content/missions/01-quiet-hours/flow.ts';
+import { BANG, CARS, CONE, FIRES, GROUND, onCar, PIPE, SOOT, STARTER } from '../../../../content/missions/01-quiet-hours/dropped.ts';
 import { LEAD } from '../../../../content/missions/01-quiet-hours/guide.ts';
 import { face, type Score } from '../score.ts';
 import { clamp, mix } from '../score.ts';
-import { BOX, BUZZER, court, DOORSTEP, front4, LAMP, LANE, MOUTH, on as road, FAMILY, RIDES } from '../../../../content/missions/01-quiet-hours/places.ts';
+import { on as onWay } from '../../../sim/mover.ts';
+import { passes, searcher } from '../../../../content/missions/01-quiet-hours/riders.ts';
+import { BOX, BUZZER, court, DOORSTEP, front4, LAMP, LANE, MOUTH, on as road, FAMILY, RIDE, RIDES, WAYS } from '../../../../content/missions/01-quiet-hours/places.ts';
 import { life } from './01-life.ts';
 
 // What stays in Quiet Hours for as long as the world is in that state. Things
@@ -59,6 +60,13 @@ function fights(f: Parameters<Score>[0], at: Vec3) {
   const v = f.s.soldiers;
   for (let i = 0; i < v.count; i++) if (!v.pose?.[i] && v.anim[i] !== DEATH && Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) < 16) return true;
   return false;
+}
+/** The rider who should be about here. Something may have held him up, so he is looked for and not reckoned. */
+function rider(f: Parameters<Score>[0], x: number, z: number): { at: Vec3; yaw: number } | undefined {
+  const v = f.s.soldiers;
+  let best = 14, i = -1;
+  for (let j = 0; j < v.count; j++) if (v.flags[j] & 8 && v.anim[j] !== DEATH) { const d = Math.hypot(v.x[j] - x, v.z[j] - z); if (d < best) [best, i] = [d, j]; }
+  return i < 0 ? undefined : { at: [v.x[i], v.y[i], v.z[i]], yaw: v.yaw[i] };
 }
 /** How somebody waits who has got away: nobody stands. */
 const LOW: Pose[] = ['cower', 'hide', 'huddle', 'cower', 'despair', 'hide'];
@@ -205,15 +213,15 @@ export const quietHours: Score = (f) => {
       f.light('lotGlow2', [3576, -29.2, -341], 9000 * burns * flicker(6), 42, 0xffaa4b, 170);
       if (!wing) {
         // The riders have torches. In this fog one sees the torch first and then the horse.
-        const t = f.age('big/lot');
-        RIDES.forEach(([after, line, from, to], n) => {
-          const way = Math.sign(to - from),
-            far = from + way * 11.5 * (t - after);
-          if (t < after || way * (far - to) > 0) return;
+        RIDES.forEach(([, , name], n) => {
+          const t = f.age('run/ride' + n), s = 4.2 + RIDE * t;
+          if (t < 0 || s > WAYS[name].length) return;
+          const p = onWay(WAYS[name], s, 0.6), him = rider(f, p.x, p.z);
+          if (!him) return;
           // In the hand of the one in front, beside the horse's neck: a handle and a flame, or it is only a flame in the air.
-          f.put('ride/stick' + n, 'torchPole', court(far + way * 0.35, line + 0.45, 0.78), { far: 60 });
-          f.put('ride/torch' + n, 'torchFire', court(far + way * 0.35, line + 0.45, 1.35), { size: 0.6, far: 170 });
-          f.light('ride/glow' + n, court(far + way * 0.6, line + 0.8, 2.3), 3400 * flicker(n * 3), 24, 0xffa040, 170);
+          f.put('ride/stick' + n, 'torchPole', f.at(him.at, 0.45, 1.68, 0.35, him.yaw), { far: 60 });
+          f.put('ride/torch' + n, 'torchFire', f.at(him.at, 0.45, 2.25, 0.35, him.yaw), { size: 0.6, far: 170 });
+          f.light('ride/glow' + n, f.at(him.at, 0.8, 3.2, 0.6, him.yaw), 3400 * flicker(n * 3), 24, 0xffa040, 170);
         });
       }
     }
@@ -285,7 +293,7 @@ export const quietHours: Score = (f) => {
       const looks = f.age('lot/search'),
         found = f.age('lot/found');
       if (looks >= 0 && looks < 60) {
-        const { at, yaw } = searcher(found >= 0 ? looks - found : Math.min(looks, 22)),
+        const line = searcher(found >= 0 ? looks - found : Math.min(looks, 22)), { at, yaw } = (found < 0 && rider(f, line.at[0], line.at[2])) || line,
           hand = f.at([at[0], GROUND, at[2]], -0.55, found >= 0 ? 0.12 : 2.25, -0.35, yaw);
         if (found < 0) f.put('search/pole', 'torchPole', f.at(hand, 0, -0.6, 0), { far: 90 });
         f.put('search/flame', 'torchFire', hand, { size: 0.7, far: 170 });
@@ -364,7 +372,7 @@ export const quietHours: Score = (f) => {
       }
       f.put('garden/lamp', 'led', [3554.4, -29.5, -354.2], { size: 1.6, far: 170 });
       f.light('garden/door', [3553.6, -30.2, -353.4], 7000, 24, 0xffb765, 170);
-      const rides = f.age('flow/rider'), at = rides >= 0 ? passes(rides) : undefined;
+      const rides = f.age('flow/rider'), line = rides >= 0 ? passes(rides) : undefined, at = line && rider(f, line.at[0], line.at[2]);
       if (at) {
         const hand = f.at(at.at, -0.55, 2.25, -0.35, at.yaw);
         f.put('flow/pole', 'torchPole', f.at(hand, 0, -0.6, 0), { far: 90 });

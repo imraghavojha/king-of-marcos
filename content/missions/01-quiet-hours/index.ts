@@ -142,7 +142,7 @@ function atShutter(c: C) {
   return there;
 }
 const matePlace = (c: C): Vec3 => c.person('mate')?.position ?? areas.mate.center;
-const chasers = ['hunters', 'siege', 'firstRiders', 'armed/riders', ...lastPush.map((e) => e.id)];
+const chasers = ['hunters', 'siege', 'armed/riders', ...lastPush.map((e) => e.id)];
 // The engine fills quiet corners of an act with men of its own, in groups called <act>/street.
 const street = ['home', 'run', 'armed', 'truck', 'drive'].map((act) => act + '/street');
 const everyone = [...chasers, ...street, 'cart', 'fires', 'bridge', 'shop', 'verge', 'lastRank', 'overrun', 'hunters1', 'column', 'marching'];
@@ -184,6 +184,7 @@ export default {
   id: '01-quiet-hours', voices,
   day: 0,
   contingent: 'pilgrims',
+  firmHorses: true,
   start: starts[0],
   starts,
   yaw: look,
@@ -334,7 +335,6 @@ export default {
         ...morning,
         cue('moment/run'),
         { person: 'mechanic', to: 'hall', pace: 'run' },
-        { send: ['cavalry', 'cavalry'], from: 'front', contingent: 'orsola', group: 'firstRiders' },
         ...runners,
       ],
       population: [

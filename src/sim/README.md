@@ -225,7 +225,7 @@ It is laid over whatever the mission does: `leaveRanks()` takes it off at the st
 
 [lanes.ts](lanes.ts). Whoever moves men in poses 7 and 8 along a way (a patrol, a march, a flight, a mission's own mover) puts them on their line in every tick, so two groups on one line would overlap. Each man has a lane beside it, up to 0.95 m, or falls back where there is no room. `leaveLanes()` takes that off before habits, director and acts run, `takeLanes()` puts it on afterwards. A mover need know nothing of it, as long as it runs between the two.
 
-[horse.ts](horse.ts). A horse is as long as it looks, 2.5 m. After everybody has moved, head and croup are held out of walls, parked cars and other horses: it takes the wider bend, turns where it stands or backs up. Held for two seconds it squeezes through, and from a dead end it goes back.
+[horse.ts](horse.ts). A horse is as long as it looks, 2.5 m. After everybody has moved, head and croup are held out of walls, parked cars and other horses: it takes the wider bend, turns where it stands or backs up. Held for two seconds it squeezes through, and from a dead end it goes back. In a mission with `firmHorses` it goes through nothing: it goes back to where it stood free and looks for another way, or is further along it if nobody sees that.
 
 ## Nobody walks on the spot
 

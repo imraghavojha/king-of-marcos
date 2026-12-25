@@ -182,8 +182,8 @@ export const INSIDE: Vec3 = front4(-12.4, 1.5);
 export const ROUND: Vec3[] = [[3577, Y, -345.4], [3574.6, Y, -343], [3575.4, Y, -347], [3572, Y, -341.4], [3570, Y, -344.6], [3568, Y, -341.6], [3566, Y, -343.6], [3564, Y, -341.8], [3573, Y, -345.8]];
 /** And do not come back: on past the pool and the clubhouse, before the first shot can fall. */
 export const AWAY: Vec3[] = [[3536, Y, -366], [3534.4, Y, -367.4], [3533, Y, -369], [3531.6, Y, -370.6], [3530.6, Y, -372.4], [3529.6, Y, -374], [3529, Y, -376], [3528.4, Y, -378], [3535, Y, -369]];
-/** Where the nine go when the wall opens: past the shutter and round the corner. They come back when the house falls. */
-export const AROUND: Vec3[] = [front4(1.6, -16), front4(2.6, -17.4), front4(1.4, -18.6), front4(3, -20), front4(1.8, -21.4), front4(3.2, -15), front4(4, -18.4), front4(4.4, -21)];
+/** Where the nine go when the wall opens: past the shutter, behind the pickup that stands across the lane. They come back when the house falls. The lane itself, along building 4 and round its corner, is where the riders go. */
+export const AROUND: Vec3[] = [front4(9.4, -15.6), front4(9, -17), front4(8.6, -18.4), front4(8, -19.6), front4(7.4, -20.8), front4(10.6, -16.6), front4(10.2, -18), front4(6.6, -20)];
 /** Pushes a place out of the picture between somebody and the lens behind them, which is up to 3.2 m away. */
 export function clear(at: Vec3, players: readonly { position: readonly number[]; yaw: number }[], room = 2.6): Vec3 {
   let [x, , z] = at;
@@ -221,7 +221,7 @@ export const LINE = {
 /** Before the first shot nobody of theirs is between the door and the line. A few run in, through the hall and round the corner of the corridor behind it. */
 export const IN: Record<string, Vec3> = { bang0: front4(-11.9, -6.4), bang1: front4(-13, -7.4), runner0: front4(-12.6, 5), runner1: front4(-13.1, -9.6), runner5: front4(-11.9, -8.5), pullsUp: front4(-11.9, -10.6) };
 /** All others along the front, away from the line, and round the corner of the house. */
-export const OUT: Record<string, Vec3> = { runner2: AROUND[2], runner3: AROUND[3], runner4: AROUND[4], runner6: AROUND[5], runner7: AROUND[0], cross0: AROUND[1], cross1: AROUND[6], parent: AROUND[7], drags: front4(2.2, -22.6), starter: front4(3.4, -23) };
+export const OUT: Record<string, Vec3> = { runner2: AROUND[2], runner3: AROUND[3], runner4: AROUND[4], runner6: AROUND[5], runner7: AROUND[0], cross0: AROUND[1], cross1: AROUND[6], parent: AROUND[7], drags: front4(6.4, -21.4), starter: front4(5.6, -20.8) };
 /** Where the friend waits while they fight: inside, round the other corner, where the way goes on. */
 export const NOOK: Vec3 = front4(-12.6, 5);
 /** The mechanic stands behind whoever has the rifle, never before him. */

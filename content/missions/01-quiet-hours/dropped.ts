@@ -6,7 +6,8 @@ import { lines } from './lines.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import { gone, IN, OUT } from './crowd.ts';
-import { court, front4, LANE, MOUTH } from './places.ts';
+import { court, front4, LANE, MOUTH, WAYS } from './places.ts';
+import { begin, crossings, galloping, search } from './riders.ts';
 
 // What lies on the way of the run and after it. Every few metres something that tells what has just happened, and people have to
 // go around it. It is put there when the big moment begins: until then everybody is in the court and nobody can see the car park.
@@ -144,7 +145,7 @@ export function getaway(c: C) {
   }
 }
 /** Along the wall of building 4, none of them closer than nine metres to a fire: no horse stands beside one. */
-const HORSE: Vec3[] = [[3568.5, GROUND, -346.5], [3574.5, GROUND, -351.5], [3562, GROUND, -338], [3584, GROUND, -356]];
+const GATE: Vec3 = [3562, GROUND, -338], HORSE: Vec3[] = [[3568.5, GROUND, -347], [3574.5, GROUND, -351.5], GATE, [3584, GROUND, -356]];
 /** The loose horse goes to the next of its places when somebody comes within eight metres, or when something blows up. */
 export function shy(c: C) {
   const horse = c.vehicle('loose');
@@ -166,7 +167,8 @@ export function shy(c: C) {
   if (!horse.route && from && c.tick - (counters['horse/rests'] ?? -999) > (wild ? 12 : 45)) {
     // Away from whoever is nearest, and never through them.
     const p = from,
-      to = HORSE.filter((q) => far(q) > 6).sort((a, b) => Math.hypot(b[0] - p.position[0], b[2] - p.position[2]) - Math.hypot(a[0] - p.position[0], a[2] - p.position[2]))[0];
+      // In the run the pairs gallop through the gate of the garden: not to that side of their way, and never across it.
+      to = HORSE.filter((q) => far(q) > 6 && !(c.id === 'run' && q === GATE)).sort((a, b) => Math.hypot(b[0] - p.position[0], b[2] - p.position[2]) - Math.hypot(a[0] - p.position[0], a[2] - p.position[2]))[0];
     horse.route = [to];
     horse.waypoint = 0;
     horse.cruise = 7.5;
@@ -177,20 +179,9 @@ export function shy(c: C) {
   }
 }
 
-/** After the shutter nobody is safe behind a car. A rider comes at a gallop, with a torch, and rides down whoever he sees. Only for somebody who hides does he slow down and look along the rows: seconds and places. */
-const SEARCH: [t: number, x: number, z: number][] = [[0, 3627, -339], [2.3, 3611, -350.5], [3.5, 3602.6, -354.6], [7, 3593.6, -353.4], [10.5, 3587.2, -346], [15, 3590.4, -333]];
-/** Until then he gallops, and sees from this far whoever does not crouch. */
-const GALLOPS = 3.5,
-  SEES = 24;
-/** Where he is so many seconds after `lot/search`, and the way he looks. The picture asks the same. */
-export function searcher(t: number): { at: Vec3; yaw: number } {
-  let i = 0;
-  while (i + 2 < SEARCH.length && SEARCH[i + 1][0] < t) i++;
-  const [t0, x0, z0] = SEARCH[i],
-    [t1, x1, z1] = SEARCH[i + 1],
-    k = Math.max(0, Math.min(1, (t - t0) / (t1 - t0)));
-  return { at: [x0 + (x1 - x0) * k, GROUND, z0 + (z1 - z0) * k], yaw: Math.atan2(x0 - x1, z0 - z1) };
-}
+/** After the shutter nobody is safe behind a car. A rider comes at a gallop round the corner of building 4, with a torch, and rides down whoever he sees. Only for somebody who hides does he slow down and look along the rows (riders.ts).
+ * While he gallops he sees from this far whoever does not crouch. */
+const SEES = 24;
 /** Under the open sky between the two buildings. */
 const inTheOpen = (p: { position: readonly number[]; health: number }) => p.health > 0 && p.position[0] > 3573 && p.position[0] < 3622 && p.position[2] > -365.5 && p.position[2] < -324;
 /** Whoever stands still under the open sky for four seconds, with nobody fighting near, gets a reason to go. In turn: a bolt into the car beside them, a neighbour who pulls at their sleeve. */
@@ -285,6 +276,8 @@ export function press(c: C) {
     { army } = g.s,
     v = army.view,
     code = army.groups.indexOf('searcher');
+  // Whoever of the run is still on his way rides on.
+  crossings(c);
   idle(c);
   mark(c, 'line/comes');
   charging(c);
@@ -293,8 +286,8 @@ export function press(c: C) {
   if (counters['lot/search'] === undefined) {
     // Alone not into the first fight: a rider in the middle of it cost ten seconds and half his blood. Then only for whoever still stands about when it is long over.
     if (c.elapsed < 0.6 || !c.players.some(inTheOpen) || (c.players.length < 2 && since(c, 'flow/breaks') < 14)) return;
+    if (!begin(c, 'searcher', WAYS.search)) return;
     mark(c, 'lot/search');
-    c.act({ spawn: { unit: 'cavalry', at: searcher(0).at, count: 1, fixed: true, group: 'searcher', contingent: 'orsola', pose: 'guard', yaw: searcher(0).yaw } });
     c.act({ signal: 'lot/search' });
     return;
   }
@@ -302,14 +295,9 @@ export function press(c: C) {
   if (counters['lot/found'] === undefined && code >= 0)
     for (let i = 0; i < v.count; i++) {
       if (army.group[i] !== code || !(army.hp[i] > 0)) continue;
-      const { at, yaw } = searcher(t),
-        near = c.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < (p.stance === 'crouch' ? 3.5 : t < GALLOPS ? SEES : 9));
-      v.x[i] = at[0];
-      v.z[i] = at[2];
-      v.y[i] = g.world.groundHeight(at[0], at[2], GROUND + 0.7);
-      v.yaw[i] = t < GALLOPS ? yaw : yaw + 0.35 * Math.sin(t * 1.3);
-      v.anim[i] = t < GALLOPS ? anim.mountedCharge : anim.mounted;
-      v.phase[i] = (v.phase[i] + (t < GALLOPS ? 0.06 : 0.03)) % 1;
+      search(c, i);
+      const at = [v.x[i], v.y[i], v.z[i]], fast = galloping(c),
+        near = c.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < (p.stance === 'crouch' ? 3.5 : fast ? SEES : 9));
       // Never in his first second: one sees him come.
       if (t > 0.9 && (near || t > 15 || c.noise > 30)) {
         mark(c, 'lot/found');

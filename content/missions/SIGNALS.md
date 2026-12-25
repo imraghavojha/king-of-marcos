@@ -40,13 +40,14 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | run/locked | Somebody has reached the shutter, hammers on it and finds it locked. |
 | lot/shot | A bolt hits the car somebody has been standing beside for four seconds. |
 | lot/pull | A neighbour runs past somebody who stands still, and pulls at their sleeve. |
-| lot/search | A rider with a torch gallops in from the patrol car and rides down whoever he sees. If everybody hides he slows down after 3.5 s and searches the rows of cars. Where he is: `searcher(t)` in dropped.ts. |
+| lot/search | A rider with a torch gallops round the corner of building 4, past the shutter, and rides down whoever he sees. If everybody hides he slows down after 3.8 s and searches the rows of cars. Where he is if nothing holds him up: `searcher(t)` in riders.ts. |
 | lot/found | He has seen somebody. |
 | fire/outA | A car that people hide behind catches fire. It blows up 3.5 s later. |
 | fire/outB | The same, another car. |
 | fire/hazard | The same, another car. |
 | fire/pole | The same, another car. |
 | fire/far | The same, another car. |
+| run/ride0 to run/ride3 | A pair of riders sets off behind a corner and crosses the yard at full gallop, 11.5 m/s: `RIDES` and `WAYS` in places.ts. The first one passes the door of building 3 four seconds later. |
 | run/horse | A loose horse shies away from a player, with its reins trailing. |
 | road/overrun | Riders come at the family that waves. Three seconds later their car burns. |
 | road/patrol | A patrol car on its side, its lights still turning. |
@@ -70,7 +71,7 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | flow/breaks | Alone, the first fight ends: whoever of them still stands off at a distance loses heart and runs. |
 | flow/four | They go through the hall. Five run ahead of them along the corridor and out by the west door. |
 | flow/back | They have come out of the back of building 4. Five neighbours run past them to the clubhouse. |
-| flow/rider | A rider with a torch gallops past them, towards the lot. Where he is: `passes(t)` in flow.ts. |
+| flow/rider | A rider with a torch gallops past them, towards the lot. Where he is if nothing holds him up: `passes(t)` in riders.ts. |
 | flow/pool | They are at the corner of the pool. The next neighbours, and four soldiers behind the fence. |
 | flow/club | They are near the clubhouse. The last neighbours run by, to the south. |
 | office/cables | Jumper cables off their hook in the office. |
