@@ -11,6 +11,7 @@ You are caught, and the army has a stadium. See [PLAN.md](PLAN.md) for the map, 
 - `king.ts`: what happens to whoever reaches the box, and what he does about it later.
 - `camp.ts`: the ring, everything around it, and what of it stops you.
 - `moment.ts`: the tower and the mast. `src/client/stage/bowl/tower.ts` draws them.
+  The goal during the moment (`heed`) lies two steps ahead of them and towards the thing itself. With none they wander about the deck, with a far one they take the view back to go there. Fighters within 24 m of where the tower lands run away from midnight on.
 - `lines.ts`: the herald and the few others who speak.
 
 Memory lives in the saved counters. `fav/0` to `fav/6` is the crowd, `round` the fight, `broken` the tick the evening stopped being a show, `cause` why.
@@ -48,25 +49,29 @@ Taken from others, as an idea, from memory, and never as a text or a picture: so
 
 ## The road
 
-`road.ts`, after "Out". `src/client/stage/missions/04-road.ts` draws the fires, the grave, the cart, the torches and how the ten walk, `tests/missions/road-04.test.ts` plays every way of it. No round, no wave, no boss, and nothing falls down. At most seven men are ever on their feet against the players, and only after a blow.
+`road.ts`, after "Out". `src/client/stage/missions/04-road.ts` draws the fires, the grave, the cart, the torches and how the ten walk, `tests/missions/road-04.test.ts` plays every way of it. No round, no boss, and nothing falls down.
+**In three steps** (`hunt.ts`, counters `rd/h/*`), about three minutes with somebody who does not know the way. Behind: torches and two dogs come out of the door. From the first bark the group runs (3.4 m/s) wherever they saw the player run, and nobody waits for anybody; only whoever really stands about has them on his heels. Above: at the foot of the bank hooves, and everybody down until they are past. Whoever stands up there is seen, and one of them turns with the dogs. If the evening has pleased them (`verdict`) they look and ride on. Burden: up on the road the one who carries the sleeper cannot any more. The goal points at who lies there until somebody has him on his shoulders; then the dogs turn round. If nobody takes him for 14 s two of them do. Checkpoints half way across and when the riders are past. The three riders who ask at a fire only come when there is no hunt (`rd/h/off`, for tests).
+
+Measured with the lab's person, who does not know the way: before the group ran along he was caught in five of five games, went down three times and never got home; the scripted player of the tests, who waits for them, noticed nothing. So measure the road with `person.ts`, not with `walk()`.
+
 
 **What it is.** A car park full of people who had one order this evening, and it is over. You bring up to ten others through the middle of them. The rule is never said: whoever walks with empty hands is let through.
 
 | | |
 |---|---|
-| Between the fires | 225 m in 3:20. Past all of them, and close to the ones who may be asked about you. |
-| Round the south, or the north | 3:55 and 3:50. In the dark: running is not seen there, and a rider sees 1.6 m of whoever is flat on the ground. |
+| Between the fires | 225 m: 2:10 for somebody who knows the way, about 3:00 for somebody who does not. Past all of them, and close to the ones who may be asked about you. |
+| Round the south, or the north | A little longer. In the dark: running is not seen there, and a rider sees 1.6 m of whoever is flat on the ground. |
 | A cart, or a truck | The golf cart takes three, the pickup six. Whoever cannot walk goes first, so the rest are faster. Above 3.3 m/s it is looked at like somebody running. The bank is too steep, the last part is on foot. |
 
 **The seven fires** have an uneasiness each, 0 to 1.3. Running, and a weapon in the hand, count within 24 m and in sight, a blow counts most. At 0.3 heads turn, at 0.65 they stand, at 1 a few of them come. It goes on to the next fire at 0.78 of its strength, so it always runs out somewhere, and it cools in seconds. Three seconds after the last blow the players' hands go down by themselves, six later so do theirs. Four of the fires have something of their own: a cart that is too heavy for three (help, and all fires are easier with you), a grave between two parking bays, the wounded, and one who writes a letter.
 
 **The ten** walk in twos on the trail of whoever leads. One is lame: 1.15 m/s, or 1.3 with somebody right beside him. One sleeps on somebody's back: 1.35. Everybody is as fast as the slowest. 24 m ahead of them they stop and call, for 45 seconds in all; after that they find their own way, two of them with the lame one under the arms, at 1.9. If the one who leads only stands there and a friend walks on, they go with the friend. If he goes down on his knees, they do too.
 
-**The reversal.** Three riders who never got the news come under the bridge and ask at the fire nearest to you. The man there gets up, looks at them, looks at you, and decides after six seconds. `love`, plus 15 if you helped with the cart, plus 10 for the Champion, plus 6 if he can see none of the ten, minus up to 58 for how uneasy his fire is. From 20 he sends them to the river. From −6 he has been asleep, and they ride past slowly and find only what gives itself away. Below that he points. Then there are four answers left: down in the dark, a cart that does not drive off ("Blankets."), somebody who stays in front of the one they want with empty hands for three seconds, or the Champion. Otherwise they take one, and nine arrive.
+**The reversal** (only without the hunt). Three riders who never got the news come under the bridge and ask at the fire nearest to you. The man there gets up, looks at them, looks at you, and decides after six seconds. `love`, plus 15 if you helped with the cart, plus 10 for the Champion, plus 6 if he can see none of the ten, minus up to 58 for how uneasy his fire is. From 20 he sends them to the river. From −6 he has been asleep, and they ride past slowly and find only what gives itself away. Below that he points. Then there are four answers left: down in the dark, a cart that does not drive off ("Blankets."), somebody who stays in front of the one they want with empty hands for three seconds, or the Champion. Otherwise they take one, and nine arrive.
 
 **The Champion** walks on their trail at 0.95 m/s and falls further and further behind. They get up and salute, without a word. If `spared` is not set he is not there.
 
-**The end.** Up on the bridge over the road, with the town in front. It is over eleven seconds after everybody is there. Whoever is alone needs 2:38 at a walk and 0:41 at a run, and the run wakes every fire on the way.
+**The end.** Up on the bridge over the road, with the town in front. It is over nine seconds after everybody is there.
 
 What was looked at first, and what came of it:
 - *The Last of Us Part II*, the stadium: people in it are busy with their own things and do not turn round for the player. Here every man at a fire has a gesture of his own, and none of them waits for you. ([about its rooms](https://www.gamesradar.com/the-last-of-us-2-out-of-bounds-video-reveals-the-inner-workings-of-the-wlf-stadium-base))

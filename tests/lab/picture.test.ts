@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { faults, flash, type Row } from '../../tools/lab/picture.ts';
+import { faults, flash, row, sharp, sharpness, type Row } from '../../tools/lab/picture.ts';
 
 const missing = spawnSync('ffmpeg', ['-version']).error ? 'needs ffmpeg' : false, folder = mkdtempSync(join(tmpdir(), 'lab-picture-'));
 test.after(() => rmSync(folder, { recursive: true, force: true }));
@@ -39,3 +39,12 @@ test('what the page noticed becomes faults', { skip: missing }, async () => {
   assert.deepEqual(await kinds(file, rows(), calm.map(() => 3)), ['empty fight']);
 });
 test('the white flash gives the moment to the picture', { skip: missing }, async () => assert.ok(Math.abs(await flash(draw('flash', SCENE, `${still},drawbox=color=white:t=fill:enable='between(t,1,1.25)'`)) - 1) < 0.05));
+test('a film says how large the game drew, and why it went down', () => {
+  // Two steps right after each other are one fall. Then it climbs again.
+  const size = (i: number) => (i < 60 ? 1 : i < 66 ? 0.86 : i < 120 ? 0.7 : 0.75), list = rows((i) => ({ scale: size(i), chip: 19, every: i > 50 && i < 66 ? 24 : 16.7 })), s = sharpness(list, 0.65)!;
+  assert.deepEqual([s.least, s.most, s.median, s.drops.length], [0.7, 1, 0.75, 1]); assert.deepEqual([s.drops[0].from, s.drops[0].to, Math.round(s.drops[0].every)], [1, 0.7, 24]);
+  assert.equal(sharp(s, 0.65, 13.5, false), 'Resolution: 70 to 100%, median 75. It went down 1 time, and others used the chip meanwhile: 0:01.0 from 100 to 70% (pictures took 24 ms, the chip 19.0 of 13.5 allowed).');
+  assert.equal(sharp(sharpness(rows(() => ({ scale: 0.65, chip: 0 })), 0.65), 0.65, 13.5, true), 'Resolution: 65% all the time. At the lowest it may go, 65%, for 100% of the time.');
+  // A film from before the numbers were written down.
+  assert.equal(sharpness([row([0, 1, 16, 5, 0, 0, 0, 0, 0, 0, 0, 0])]), null); assert.equal(row([0, 1, 16, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0.8, 11]).scale, 0.8);
+});

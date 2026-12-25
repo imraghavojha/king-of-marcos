@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu';
 import type { ClientModule, ClientContext } from '../core/context.ts';
 import type { SimEvent } from '../../shared/types.ts';
+import { drawn } from '../core/leaves.ts';
 import { render, type LocalLight } from '../render/api.ts';
 import { vehicles } from '../vehicles/api.ts';
 import { reach } from './reach.ts';
@@ -20,10 +21,16 @@ import { river } from './river.ts';
 import { workshops } from './workshops.ts';
 import { build, isThing } from './things/index.ts';
 import { bore, sprite } from './sprites.ts';
+import { Shock } from './shock.ts';
+import { around } from './folk/mind.ts';
 import { Siege } from './siege/index.ts';
 import { Stand } from './stand.ts';
 import { HostLamps } from './host-lamps.ts';
 import { Herd } from './herd.ts';
+import { material } from './bowl/kit.ts';
+import { rough } from './missions/toll-kit.ts';
+import { stageHorse } from '../characters/army/index.ts';
+import { tied } from '../../../content/missions/02-toll-road/camp.ts';
 import { performer, roles, wardrobe } from './people.ts';
 import { Timeline, type Note } from './score.ts';
 import { common } from './common.ts';
@@ -35,6 +42,8 @@ import { loadScore } from './missions.ts';
 import { ENDS, Film, SCENES, Moments, MOMENTS, Gaze, Morning, SETS, WALKS, Walks, worth, Touch, HOLDS, heard, quiet, watcher } from './film/index.ts';
 export { onStageLine, onStageSound, type Sound, type Speech } from './lines.ts';
 const catalogue = { ...models, ...supplies, ...street, ...effects, ...business, ...crossing, ...arena, ...river, ...workshops };
+/** Cloth and wood of mission 2. Made when the first of it is drawn. */
+let weave: ReturnType<typeof material> | undefined;
 interface Item {
   signature: string;
   seen: number;
@@ -68,6 +77,7 @@ function make(n: Note, signature: string): Item {
   }
   const object =
     n.model === 'ladder' ? piece(signature, (p) => ladder(p, n.height!)) : piece(n.model, catalogue[n.model as keyof typeof catalogue]);
+  if (rough.has(n.model)) object.material = weave ??= material();
   return { signature, seen: 0, object };
 }
 
@@ -77,6 +87,7 @@ export function create(): ClientModule & { film(id: string): void } {
     items = new Map<string, Item>(),
     timeline = new Timeline(),
     company = new Company(),
+    shock = new Shock(),
     heaving = new Heaving(),
     stand = new Stand(),
     siege = new Siege(),
@@ -116,6 +127,7 @@ export function create(): ClientModule & { film(id: string): void } {
     stand.reset();
     siege.reset();
     timeline.reset();
+    shock.reset();
     venues.reset(broken);
     canopy.reset();
     trunk();
@@ -275,6 +287,7 @@ export function create(): ClientModule & { film(id: string): void } {
     events(events, ctx) {
       film.events(events, ctx);
       company.events(events);
+      shock.events(events);
       heaving.events(events, ctx);
       siege.events(events, ctx);
       for (const e of events) {
@@ -300,6 +313,10 @@ export function create(): ClientModule & { film(id: string): void } {
       venues.prepare(f);
       common(f, ctx.previous, ctx.alpha);
       score?.(f);
+      // In a film everybody does what the scene says.
+      if (film.active) shock.reset();
+      else shock.apply(f, ctx.level.world);
+      around.struck = shock.eyes;
       film.staged(f);
       if (f.m.id === '11-last-mile') trunk(f.cargo?.id, f.cargo?.kind === 'sedan' ? 'trunk' : 'tailgate');
       for (const e of pending)
@@ -322,6 +339,7 @@ export function create(): ClientModule & { film(id: string): void } {
       moments.update(f, watcher(ctx));
       lamps?.update(f, ctx);
       horses?.update(f, ctx, dt);
+      if (f.m.id === '02-toll-road') tied.forEach((h, k) => stageHorse(ctx, 200 + k, f.is('line', 'strip') ? { ...h, speed: 0 } : null));
       morning?.update(f, ctx, dt);
       const calm = quiet(ctx, f);
       touch.update(dt, ctx, calm);
@@ -339,6 +357,7 @@ export function create(): ClientModule & { film(id: string): void } {
       serial++;
       making = 0;
       for (const n of f.notes) present(n, ctx, f.t);
+      drawn(f.notes);
       for (const [key, item] of items)
         if (item.seen !== serial) {
           drop(item);

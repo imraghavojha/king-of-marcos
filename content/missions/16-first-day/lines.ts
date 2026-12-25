@@ -12,6 +12,10 @@ export const lines = {
   hide: say('raghav', 'It’s wet hide. We’re just putting holes in it.'),
   seen: say('aadin', 'Oh my God. Look how many.'),
   bridge: say('mohit', 'They’re coming over the top!'),
+  // A place gives way. Both are lines that others have said already, word for word: `student` in mission 1, `aadin` in 15. They have a voice.
+  // Wanted for the voices: cook, calling from upstairs, out of breath, "They’re in the house! Somebody!"
+  callHouse: say('student', 'In here! Come on, come on!'),
+  callWall: say('aadin', 'Here they come. Here they come!'),
   light: say('raghav', 'The one with the light. Stop him!'),
   got: say('dhruv', 'He dropped it. He dropped it in their own—'),
   blown: say('mohit', 'Back! Get back from the wall!'),
@@ -29,9 +33,7 @@ export const lines = {
   sky: say('aadin', 'They’re not looking at us.'),
   quiet: say('raghav', 'Guns down. Just walk.'),
   angry: say('mohit', 'Stop shooting. Stop! They’d stopped!'),
-  idleHill: say('raghav', 'Whatever that is, it’s over the roof. So is he.'),
   // The king
-  ward: say('surgeon', 'Upstairs. He has been awake for three days.'),
   king: say('king', 'You took your time. So did we.'),
   ask: say('king', 'My wounded cannot climb. I have one rope and no hands left.'),
   hand: say('raghav', 'Give me the rope.'),
@@ -40,7 +42,6 @@ export const lines = {
   fallen: say('surgeon', 'He was the last one. He said he would be.'),
   horse: say('dhruv', 'Is that a horse?'),
   last: say('king', 'I said I would be last.'),
-  idleKing: say('raghav', 'Up. The attic, then the ladder.'),
   idleRope: say('surgeon', 'The rope. Hold it where it is tied.'),
   // Class
   coming: say('student', 'You coming in? She’s about to start.'),

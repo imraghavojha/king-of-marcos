@@ -2,8 +2,10 @@ import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../
 import { across, areas, BEHIND, BANK, dam as wall, ladders, look, PIN, start, starts, wedges } from './places.ts';
 import { bed, column, head, turned } from './bed.ts';
 import { broken, calm, closed, dam, loose, out, over } from './dam.ts';
+import { braces } from './mend.ts';
+import { PLANKS } from './hands.ts';
 import { begun, drives, hauls, next, pins } from './pins.ts';
-import { BUS, PILE, POST, SAW, TOW } from './posts.ts';
+import { BOTTLES, BUS, nests, PILE, POST, SAW, TOW } from './posts.ts';
 import { BEATS, beaten, calls, drum, SKIN } from './drum.ts';
 import { course } from './course.ts';
 import './bands.ts';
@@ -12,6 +14,7 @@ import { life, people, SAWS, things } from './life.ts';
 import { since } from '../06-home-court/host.ts';
 import { COUNTER, KAYAK } from './shallows.ts';
 import { edge } from './edge.ts';
+import { room } from './room.ts';
 import { drained, heading, lake, landed, truce } from './lake.ts';
 import { spots } from './lakeside.ts';
 import { lines } from './lines.ts';
@@ -20,7 +23,7 @@ import { lines } from './lines.ts';
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 /** Not an event: the men in the bed and the dam live in every act. */
-const always: Beat = { id: 'river', when: (c) => (moment(c), pins(c), dam(c), drum(c), bed(c), life(c), lake(c), edge(c), false), actions: [] };
+const always: Beat = { id: 'river', when: (c) => (moment(c), pins(c), dam(c), braces(c), drum(c), bed(c), life(c), lake(c), edge(c), room(c), false), actions: [] };
 
 const wet: Encounter[] = [
   { id: 'pickets', contingent: 'pilgrims', units: ['levy', 'spearman', 'levy'] },
@@ -51,6 +54,8 @@ export default {
   yaw: look,
   // First one creeps past three hundred men, and then it has been in the river.
   phone: false,
+  // The timber bridge has twelve men on it who want the boat. Under it there are three metres of water.
+  under: [areas.deep],
   areas,
   structures: [wall],
   ladders,
@@ -69,7 +74,7 @@ export default {
     ...spots.map((s) => ({ setProp: 'save/' + s.id, active: false })),
     // Nobody needs it before the wall stands, and whoever tried it earlier had the whole act behind him without seeing it.
     { setProp: 'bigDrum', active: false },
-    ...['lake/tent', 'lake/push', 'lake/tube'].map((setProp) => ({ setProp, active: false })),
+    ...['lake/tent', 'lake/push', 'lake/tube', 'raft/hand', ...PLANKS.map((_, n) => 'raft/plank' + n)].map((setProp) => ({ setProp, active: false })),
     { person: 'ranger', kind: 'neighbour', at: 'hire' },
     { vehicle: 'bus', at: BUS.at, yaw: BUS.yaw, tag: BUS.tag },
     { vehicle: 'pickup', at: [470, -37.8, 246], yaw: 0.9, tag: 'truck' },
@@ -96,6 +101,9 @@ export default {
     // At the edge of the lake, edge.ts.
     { id: 'lake/push', at: [KAYAK[0], -39, KAYAK[1]] as [number, number, number], via: 'use' as const, radius: 4.2, actions: [] },
     { id: 'lake/tube', at: [COUNTER[0], -36.9, COUNTER[1]] as [number, number, number], via: 'use' as const, radius: 2.4, actions: [{ reward: 'heal' as const, at: [COUNTER[0] - 0.6, -38.1, COUNTER[1] - 1] as [number, number, number] }] },
+    // On the door, tide.ts: somebody's wrist, and the planks that lie there.
+    { id: 'raft/hand', at: [447, -38.8, 207] as [number, number, number], via: 'use' as const, radius: 2, work: 1.5, repeat: true, actions: [] },
+    ...PLANKS.map((_, n) => ({ id: 'raft/plank' + n, at: [447, -38.8, 207] as [number, number, number], via: 'use' as const, radius: 1.1, work: 0.6, actions: [] })),
     { id: 'lake/tent', at: [470, -39.6, 160], via: 'use', radius: 3.4, work: 6, actions: [] },
     ...things,
   ],
@@ -132,7 +140,7 @@ export default {
       population: [
         { id: 'east', kind: 'camp', pastime: true, at: areas.campEast.center, count: [3, 4, 5, 6], contingent: 'guild', units: ['manAtArms', 'levy', 'engineer', 'levy'] },
         { id: 'under', kind: 'stragglers', pastime: true, at: areas.tablesEast.center, count: [2, 3, 3, 3], contingent: 'pilgrims' },
-        { id: 'picnic', kind: 'camp', pastime: true, at: areas.tablesWest.center, count: [3, 5, 6, 7], contingent: 'redBoar', units: ['crossbowman', 'levy', 'pavise', 'levy'] },
+        { id: 'picnic', kind: 'camp', pastime: true, at: areas.tablesWest.center, count: [3, 5, 6, 7], contingent: 'redBoar', units: ['levy', 'crossbowman', 'levy', 'pavise'] },
         // At the edge of the west bank, and with two or more players at the edge of the east one as well.
         { id: 'boltsWest', kind: 'guard', at: areas.boltsWest.center, count: 3, contingent: 'redBoar', units: ['pavise', 'crossbowman', 'crossbowman'] },
         { id: 'boltsEast', kind: 'guard', at: areas.boltsEast.center, count: [0, 3, 3, 3], contingent: 'redBoar', units: ['pavise', 'crossbowman', 'crossbowman'] },
@@ -144,15 +152,15 @@ export default {
         { id: 'lawnmen', kind: 'patrol', pastime: true, at: areas.westLawn.center, count: [2, 4, 5, 6] },
         { id: 'gate', kind: 'guard', pastime: true, at: areas.roadEast.center, count: [2, 4, 5, 6], units: ['spearman', 'manAtArms', 'levy'] },
       ],
-      pressure: { limit: 4, rest: [55, 80], mix: wet },
+      pressure: { limit: 6, rest: [40, 60], mix: wet },
       beats: [
         always,
         { id: 'where', when: (c) => !!c.near('edge', 16) || !!c.near('upperBridge', 9), actions: [lines.where] },
         { id: 'many', gap: 3, when: (c) => c.elapsed > 3 && !turned(c) && !!c.near('edge', 16) && c.counters.crush === undefined, actions: [lines.many] },
         { id: 'bridge', gap: 5, when: (c) => c.elapsed > 11, actions: [lines.bridge] },
         // Seen on the bank. A company comes up the big stairs behind its cloth, and somebody on the other side winds a crossbow.
-        { id: 'cloth', when: (c) => c.elapsed > 22 && (c.seen || c.noise > 30) && !turned(c), actions: [{ send: ['bearer', 'manAtArms', 'spearman', 'levy', 'manAtArms', 'levy', 'spearman'], from: 'stairs', contingent: 'pilgrims', plan: 'cloth' }] },
-        { id: 'cloth2', when: (c) => c.players.length > 3 && c.elapsed > 40 && (c.seen || c.noise > 30) && !turned(c), actions: [{ send: ['bearer', 'manAtArms', 'levy', 'spearman', 'levy'], from: 'campWest', contingent: 'guild', plan: 'cloth' }] },
+        { id: 'cloth', when: (c) => c.elapsed > (c.players.length > 2 ? 8 : 22) && (c.seen || c.noise > 30) && !turned(c), actions: [{ send: ['bearer', 'manAtArms', 'spearman', 'levy', 'manAtArms', 'levy', 'spearman'], from: 'stairs', contingent: 'pilgrims', plan: 'cloth' }] },
+        { id: 'cloth2', when: (c) => c.players.length > 3 && c.elapsed > 13 && (c.seen || c.noise > 30) && !turned(c), actions: [{ send: ['bearer', 'manAtArms', 'levy', 'spearman', 'levy'], from: 'campWest', contingent: 'guild', plan: 'cloth' }] },
         // They wake where they stand. Otherwise they would go and look what the noise was, and be on the wrong bank.
         ...(['boltsWest', 'boltsEast'] as const).map((band): Beat => ({ id: band, gap: 0, when: (c) => !!c.near(band, 56) && (c.elapsed > 9 || c.seen), actions: [{ band, plan: 'bank', goal: 'hold' }, { group: band, pose: 'join' }] })),
         { id: 'arms', gap: 2, when: (c) => c.counters.crush !== undefined, actions: [cue('bed/crush'), lines.crush] },
@@ -168,10 +176,13 @@ export default {
       region: ['damhead', 'lawn', 'park'],
       beacon: (c) => back(c) ?? next(c),
       // Nobody is sent while nobody knows. What guards a pin is what stands at it.
-      arrive: [{ director: false }],
+      population: nests.map(({ id, at, count }) => ({ id, kind: 'guard' as const, at, count, units: ['crossbowman', 'manAtArms', 'crossbowman', 'pavise', 'crossbowman'] as const, contingent: 'redBoar' as const, yaw: Math.atan2(at[0] - wedges[2][0], at[2] - wedges[2][2]) })),
+      arrive: [{ director: false }, ...BOTTLES.map((at) => ({ reward: 'bottle' as const, at }))],
       pressure: { limit: 5, rest: [30, 45], mix: alarm },
       beats: [
         always,
+        // They stand on guard until then, and a plan is only for men who are awake.
+        ...nests.map(({ id }): Beat => ({ id, gap: 0, when: (c) => c.elapsed > 0.5 && (id === 'nest' || c.players.length > 2), actions: [cue('fire/' + id), { band: id, plan: 'nest' }, { group: id, pose: 'join' }] })),
         { id: 'wedges', when: (c) => c.elapsed > 1 && !loose(c), actions: [lines.wedge] },
         { id: 'saw', gap: 1, when: (c) => c.work('wedge0') > 0 && !out(c, SAW), actions: [lines.saw] },
         { id: 'timber', gap: 2, when: (c) => !!c.near(PILE, 7) && !out(c, POST), actions: [lines.timber] },
@@ -181,10 +192,7 @@ export default {
         { id: 'leak', when: (c) => since(c, 'dam/leaks') > 1.2 && !loose(c), actions: [lines.first] },
         // The second one. The drum stops, and all of them turn round.
         { id: 'turned', when: (c) => since(c, 'dam/alarm') > 5 && !loose(c), actions: [lines.turned] },
-        { id: 'braces', when: (c) => since(c, 'dam/alarm') > 14 && !loose(c), actions: [{ send: ['engineer', 'manAtArms', 'spearman', 'engineer'], from: 'farEast', contingent: 'guild', group: 'crew', plan: 'wedge' }, lines.crew] },
-        // One player has one hammer to look for. Two have one from each end of the road, three have riders between the banks as well.
-        { id: 'braces2', when: (c) => c.players.length > 1 && since(c, 'dam/alarm') > 22 && !loose(c), actions: [{ send: ['engineer', 'manAtArms', 'spearman'], from: 'univ', contingent: 'guild', group: 'crew', plan: 'wedge' }] },
-        { id: 'between', when: (c) => c.players.length > 2 && since(c, 'dam/alarm') > 18 && !loose(c), actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'campEast', contingent: 'orsola', horn: true }] },
+        { id: 'between', when: (c) => c.players.length > 2 && since(c, 'dam/alarm') > 2 && !loose(c), actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'campEast', contingent: 'orsola', horn: true }] },
         { id: 'near', when: (c) => since(c, 'dam/alarm') > 0 && head(c) < 16 && !loose(c), actions: [cue('bed/near')] },
       ],
       nudge: (c) => [c.players.some((p) => hauls(c, p.id)) ? lines.idlePost : out(c, SAW) && out(c, POST) ? lines.idleBus : lines.idleDam],
@@ -198,7 +206,8 @@ export default {
       region: ['damhead', 'lawn', 'park'],
       beacon: (c) => back(c) ?? SKIN,
       quiet: true,
-      arrive: [{ director: false }, { setProp: 'bigDrum', active: true }],
+      // The post in the west was there for the pins. Whoever beats a drum stands still, and has nobody to look for bolts.
+      arrive: [{ director: false }, { setProp: 'bigDrum', active: true }, { group: 'nest', pose: 'flee' }],
       beats: [
         always,
         { id: 'stands', when: (c) => c.elapsed > 1.5 && !beaten(c), actions: [lines.second] },
@@ -206,8 +215,9 @@ export default {
         { id: 'skin', gap: 2, when: (c) => !!c.near(SKIN, 22) && !beaten(c), actions: [lines.skin] },
         { id: 'turns', gap: 0, when: (c) => calls(c) && c.work('bigDrum') > 0.22, actions: [lines.files] },
         // One of them knows who beats that drum, and that it is not this one.
-        { id: 'sergeant', gap: 0, when: (c) => c.work('bigDrum') > 0.4, actions: [{ send: ['sergeant', 'spearman'], from: 'stairs', contingent: 'guild' }, lines.sergeant] },
+        { id: 'sergeant', gap: 0, when: (c) => c.work('bigDrum') > (c.players.length > 1 ? 0.4 : 0.25), actions: [{ send: ['sergeant', 'spearman', 'manAtArms', 'levy'], from: 'stairs', contingent: 'guild' }, lines.sergeant] },
         { id: 'sergeant2', gap: 0, when: (c) => c.players.length > 1 && c.work('bigDrum') > 0.5, actions: [{ send: ['manAtArms', 'levy'], from: 'stairs', contingent: 'guild' }] },
+        { id: 'sergeant3', gap: 0, when: (c) => c.players.length > 2 && c.work('bigDrum') > 0.12, actions: [{ send: ['spearman', 'manAtArms', 'hookman', 'levy'], from: 'campWest', contingent: 'guild' }] },
       ],
       nudge: () => [lines.idleDrum],
       done: (c) => c.id === 'drum' && beaten(c),

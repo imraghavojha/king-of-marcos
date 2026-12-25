@@ -48,9 +48,13 @@ Hoods, apron, cloak, trunks and sleeves and the commanders Champion, king, Heral
 
 ## In front of the lens
 
-`between()` in `index.ts` thins out whoever stands between the lens and the player, or fills the lens, to 86 % at most. That limit is the lead's. His shield goes altogether from 40 % on (`Man.bared`) and is back below 20 %: a flat board at a seventh of its pixels leaves a patch of blur with a straight edge.
+`between()` in `index.ts` thins out whoever stands between the lens and the player, or fills the lens, to 86 % at most. That limit is the lead's. While the player himself is `downed`, a man within 0.9 m of the lens goes altogether in 0.2 s, and comes back as fast (`atLens()`, `Man.parted`); his shadow stays. Only on WebGPU: the small renderers thin nobody out. His shield goes altogether from 40 % on (`Man.bared`) and is back below 20 %: a flat board at a seventh of its pixels leaves a patch of blur with a straight edge.
 
-`motion/hooks/army.patch` is in since December 24: feet that stand, weight, hooves. All switches are off, and then the shaders are the same to the letter. `ranks` has not been seen on a graphics chip yet.
+`motion/hooks/army.patch` is in since December 24: feet that stand, weight, hooves. The new walk is the default since that evening, and it switches on `weight` (soldiers lean into starts and stops, a blow costs them their balance) and `rise` (getting up blends slower) for soldiers as well, on the processor only: the shaders are the same to the letter. `?gait=1` is without both. `ranks` and `horse` are off, and `ranks` has not been seen on a graphics chip yet.
+
+## Clips that interrupt each other
+
+Only two clips can be mixed. When a third comes before the last change is half done, `pose()` keeps the clip before the last and replaces the newer one, because he still mostly shows the older. Until December 24 it dropped the older one, and a man stood upright out of his blow within one picture. `refs/shots/army/crush/jumps.mjs` measures it on the real clips without a browser: one interruption in ten moved a joint by more than 84 cm in a picture before, 37 now, 23 if nothing interrupts.
 
 ## Passive poses
 

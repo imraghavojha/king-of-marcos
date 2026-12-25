@@ -110,6 +110,23 @@ test('stepping off he catches the lip behind him, stays 2 m below it, shoots wit
   assert.ok(run.worst < 0.1, `corrected by ${run.worst} m at ${run.worstAt}`);
 });
 
+test('where hanging has no use he pulls himself up unasked, even while he aims', () => {
+  const climbs: CourseDef = { ...wide, edges: wide.edges!.map((e) => ({ ...e, climbs: 0.9 })) };
+  const run = online(climbs, [0, 20, 0.4], 130, (t, g) => (t < 45 ? hanging(t, g) : { yaw: 0, weaponSlot: 1, buttons: B.aim }));
+  assert.ok(run.kinds.has('hang') && run.kinds.has('pull'), [...run.kinds].join());
+  assert.ok(run.me.position[1] === 20 && run.me.position[2] > 0 && !run.me.stunt, run.me.position.join());
+  assert.ok(run.worst < 0.1, `corrected by ${run.worst} m at ${run.worstAt}`);
+});
+
+test('and if something stands above him, he goes on hand over hand to where there is room', () => {
+  const desk = { id: 'desk', at: [0.3, 20, 0.5] as Vec3, late: true as const, blocks: [{ at: [0, 0.6, 0] as Vec3, half: [0.8, 0.6, 0.45] as Vec3 }], keys: [] };
+  const blocked: CourseDef = { ...wide, pieces: [...wide.pieces!, desk], edges: wide.edges!.map((e) => ({ ...e, climbs: 0.9 })) };
+  const run = online(blocked, [0, 20, 0.4], 220, (t, g) => (t < 45 ? hanging(t, g) : { yaw: 0, weaponSlot: 1, buttons: B.aim }), { setup: [{ piece: 'desk', do: 'start', in: 1 }] });
+  assert.ok(run.kinds.has('hang') && run.kinds.has('pull'), [...run.kinds].join());
+  assert.ok(run.me.position[1] === 20 && run.me.position[0] < -0.6 && !run.me.stunt, 'the nearer side: ' + run.me.position.join());
+  assert.ok(run.worst < 0.1, `corrected by ${run.worst} m at ${run.worstAt}`);
+});
+
 test('he jumps from one lip to the next, and up again', () => {
   const run = online(wide, [0, 20, 0.4], 170, (t, g) =>
     t < 60 ? hanging(t, g) : t < 100 ? { yaw: 0, moveY: 1, buttons: t === 62 ? B.jump : 0 } : { yaw: 0, moveY: t < 130 ? 1 : 0 });
@@ -295,6 +312,19 @@ test('the dead slide with the floor they lie on, and do not stay in the air when
   g.runtime.act({ piece: 'floor', do: 'then' });
   for (let t = 0; t < 200; t++) g.tick();
   assert.ok(Math.abs(b.y[0]) < 0.01 && Math.abs(b.y[1]) < 0.01, 'on the ground');
+});
+
+test('a man at rest whom the floor throws off gets up again, and whoever was made passive on purpose stays so', () => {
+  const g = new Game(config(), { mission: arena({ start: [0, 0, 60], course: { pieces: [floor([{ t: 1.5, turn: [0, -0.7, 0] }])] }, setup: [
+    { spawn: { unit: 'levy', at: [-2, 20, 2], count: 1, fixed: true, pose: 'sit' } }, { spawn: { unit: 'levy', at: [2, 20, 2], count: 1, fixed: true, passive: true } }] }) }), a = g.s.army, b = a.view;
+  g.tick();
+  assert.ok(b.pose[0] && a.passive[0] && !b.pose[1] && a.passive[1], 'one sits, one is only passive');
+  g.runtime.act({ piece: 'floor', do: 'start' });
+  let slid = -1;
+  for (let t = 0; t < 60 && slid < 0; t++) { g.tick(); if (!b.pose[0]) slid = t; }
+  assert.ok(slid >= 0, 'he slides');
+  assert.equal(a.passive[0], 0, 'without his pose nobody else would ever move him again');
+  assert.equal(a.passive[1], 1);
 });
 
 test('whoever is stuck on a bad line is not crushed by a floor that has moved on without him', () => {

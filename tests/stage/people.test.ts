@@ -86,6 +86,12 @@ test('who plays whom does not depend on who was loaded first', () => {
   assert.deepEqual(cast(ids), cast([...ids].reverse()));
 });
 
+test('whoever has to sprint is young enough for it, however many they are', () => {
+  const ids = ['robe', 'nightcoat', 'barefoot', 'shawl', 'oneshoe', 'parka', 'hoodie', 'runner', 'cardigan', 'vest', 'rancher', 'coach'], there = new Map(ids.map((id) => [id, 1])), c = new Casting(), keys = Array.from({ length: 14 }, (_, i) => 'flee/' + i), out = keys.map((k, i) => c.pick(k, 'sprinter', there, keys.slice(0, i))!);
+  assert.deepEqual([...new Set(out)].sort(), ['barefoot', 'hoodie', 'nightcoat', 'oneshoe', 'parka', 'runner']);
+  assert.ok(Math.max(...[...new Set(out)].map((id) => out.filter((o) => o === id).length)) <= 3);
+});
+
 test('people who only wait do not move alike and do not stand still', packed, () => {
   const { out, end } = play(Array.from({ length: 6 }, (_, i) => ['w' + i, 'someone', 'wait', [i * 1.2, 0, 0]]), 3), first = out.map((s) => s.body.q.slice());
   for (let i = 0; i < 6; i++) for (let j = 0; j < i; j++) { let d = 0; for (let k = 0; k < 28 * 4; k++) d += Math.abs(first[i][k] - first[j][k]); assert.ok(d > 1.2, `${i} and ${j} stand alike (${d.toFixed(2)})`); }

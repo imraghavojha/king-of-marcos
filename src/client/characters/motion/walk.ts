@@ -2,7 +2,7 @@
 // While nobody aims or shoots, the body turns to where he goes, as in every game of this kind; the eyes stay with the player's view.
 import { drive, wished } from '../../../shared/gait.ts';
 import type { Shown } from '../players/animator.ts';
-import { clamp, ease, smooth, wrap } from '../players/maths.ts';
+import { clamp, ease, mix, smooth, wrap } from '../players/maths.ts';
 import { Pose, type Rig } from '../players/skeleton.ts';
 import { AHEAD, Mover, Moves, type Way } from './moves.ts';
 import { Carriage } from './carriage.ts';
@@ -13,6 +13,9 @@ const TICK = 1 / 30;
 /** How soon a body has turned: a spring that does not swing over, per second. */
 const TURN = 9.5, TURN_AIMED = 15;
 
+/** Does a man of this size stand in something there? The world of the simulation knows. */
+export type Blocked = (x: number, y: number, z: number, radius: number, height: number) => boolean;
+
 export class Walk {
   /** The takes move him now. */
   on = false; started = false; ended = false;
@@ -22,32 +25,67 @@ export class Walk {
   private spin = 0; private mover: Mover; private way: Way = { vx: 0, vz: 0, yaw: 0, ahead: new Float32Array(AHEAD.length * 3) };
   private hadX = 0; private hadZ = 0; private changed = false; private rests = 9; private stopped = 0; private away = false;
   constructor(rig: Rig) { let m = all.get(rig); const { info, bin } = rig.motion.moves!; if (!m) all.set(rig, (m = new Moves(bin, info, rig, new Pose()))); this.mover = new Mover(m, rig, new Pose(), new Pose()); }
+  /**
+   * Something stands in his way. 'along': he is pushed along it, so his body turns that way and his legs do the speed he really has.
+   * 'held': it stops him, so the run ends and he stands at it.
+   */
+  against: '' | 'along' | 'held' = ''; private stuck = 0;
+  private press(dt: number, s: Shown, vx: number, vz: number, blocked: Blocked | undefined) {
+    const ask = Math.hypot(wish.x, wish.z), speed = Math.hypot(vx, vz), p = s.position, ux = wish.x / (ask || 1), uz = wish.z / (ask || 1);
+    // The wall is asked for only when he does not get what he wants. Low things he steps over are not in the way.
+    const lost = ask > 0.5 && (vx * ux + vz * uz < ask * 0.8), wall = lost && !!blocked && blocked(p[0] + ux * 0.13, p[1] + 0.42, p[2] + uz * 0.13, 0.31, 0.95);
+    this.stuck = wall && speed < (this.against === 'held' ? 0.6 : 0.4) ? this.stuck + dt : 0;
+    this.against = !wall ? '' : this.stuck > 0.15 ? 'held' : speed > 0.5 ? 'along' : this.against;
+    if (this.against === 'along' && speed > 0.3) { wish.x = vx; wish.z = vz; } else if (this.against === 'held') wish.x = wish.z = 0;
+  }
+  /** He is on his way through a door frame. */
+  get frame() { return this.on && this.slot !== 0; }
+  private slot = 0; private asks = 0; private slipV = 0;
+  /** Metres between the walls to his left and right at a place on his way, and which one is nearer: -1 left, 1 right. More than 1.15 m is nothing to think about. */
+  private gap(s: Shown, ux: number, uz: number, on: number, blocked: Blocked): [number, number] {
+    const p = s.position, x = p[0] + ux * on, z = p[2] + uz * on, wall = (n: number) => { for (let d = 0.3; d < 0.86; d += 0.11) if (blocked(x - uz * n * d, p[1] + 0.9, z + ux * n * d, 0.05, 0.5)) return d; return 9; }, l = wall(-1), r = l > 1 ? 9 : wall(1);
+    return [l + r, l < r - 0.02 ? -1 : 1];
+  }
+  /** A door frame: he pulls back the shoulder that is nearer to it and leads with the other one. Not in a corridor, which is narrow before and behind him too. */
+  private slips(dt: number, s: Shown, vx: number, vz: number, blocked: Blocked | undefined) {
+    const speed = Math.hypot(vx, vz);
+    if ((this.asks += dt) > 0.05) {
+      this.asks = 0; this.slot = 0;
+      if (blocked && speed > 0.7 && !s.state.aiming && this.on) {
+        const ux = vx / speed, uz = vz / speed; let [wide, near] = this.gap(s, ux, uz, speed * 0.3, blocked); for (const on of [speed * 0.1, 0, -0.2]) if (wide > 1.15) [wide, near] = this.gap(s, ux, uz, on, blocked);
+        if (wide < 1.15 && (this.gap(s, ux, uz, 0.85, blocked)[0] > 1.15 || this.gap(s, ux, uz, -0.75, blocked)[0] > 1.15)) this.slot = (this.slot || (near > 0 ? -1 : 1)) * mix(0.5, 0.74, smooth(1.4, 3.2, speed)) * smooth(1.2, 0.95, wide);
+      }
+    }
+    // Once a shoulder leads it goes on leading until he is through.
+    const c = this.carriage, to = this.slot && Math.abs(c.slip) > 0.05 ? Math.abs(this.slot) * Math.sign(c.slip) : this.slot; const w = to ? 17 : 9, h = Math.min(dt, 1 / 30); this.slipV += ((to - c.slip) * w * w - 2 * w * this.slipV) * h; c.slip += this.slipV * h;
+  }
   readonly strides = new Strides(); private carries = (n: number) => this.mover.down[n]; private lands = (n: number, out: Float32Array) => this.mover.lands(n, out); private feet = new Float32Array(6);
   /** The legs of this frame. `feet`: where the animator drew the shoes last, for the first frame. */
   legs(dt: number, rig: Rig, pose: Pose, s: Shown, vx: number, vz: number, world: Floor | null, gives: number, drawn: { fx: number; fz: number; fyaw: number }[]) {
-    drawn.forEach((f, n) => { this.feet[n * 3] = f.fx; this.feet[n * 3 + 1] = f.fz; this.feet[n * 3 + 2] = f.fyaw; }); this.strides.draw(dt, rig, pose, s.position, this.yaw, vx, vz, this.stretch, this.carries, this.lands, this.feet, world, gives - this.carriage.drop, this.carriage.wide);
+    drawn.forEach((f, n) => { this.feet[n * 3] = f.fx; this.feet[n * 3 + 1] = f.fz; this.feet[n * 3 + 2] = f.fyaw; }); this.strides.draw(dt, rig, pose, s.position, this.yaw, vx, vz, this.stretch, this.carries, this.lands, this.feet, world, gives - this.carriage.drop + this.carriage.bob, this.carriage.wide, this.carriage.track);
     // The animator's own feet go on from here when the takes are over.
     this.strides.foot.forEach((f, n) => { drawn[n].fx = f.x; drawn[n].fz = f.z; drawn[n].fyaw = f.yaw; });
   }
   get phase() { return this.mover.phase; }
 
   /** Which way the hips face this frame. False: not his business, the animator turns him as it always did. */
-  turn(dt: number, s: Shown, able: boolean, sinceShot: number, vx: number, vz: number, yaw: number): boolean {
+  turn(dt: number, s: Shown, able: boolean, sinceShot: number, vx: number, vz: number, yaw: number, blocked?: Blocked): boolean {
     this.started = this.ended = false; const p = s.state;
-    if (!able) { this.ended = this.on; this.leave(); this.weight = ease(this.weight, 0, 12, dt); this.loose = ease(this.loose, 0, 16, dt); this.away = false; return false; }
-    wished(p.motion?.wish, wish); const wants = Math.hypot(wish.x, wish.z), speed = Math.hypot(vx, vz), free = !p.aiming && sinceShot > 1.1 && s.zoom < 0.3;
+    if (!able) { this.against = ''; this.ended = this.on; this.leave(); this.weight = ease(this.weight, 0, 12, dt); this.loose = ease(this.loose, 0, 16, dt); this.away = false; return false; }
+    wished(p.motion?.wish, wish); if (!p.aiming) this.press(dt, s, vx, vz, blocked); else this.against = ''; const wants = Math.hypot(wish.x, wish.z), speed = Math.hypot(vx, vz), free = !p.aiming && sinceShot > 1.1 && s.zoom < 0.3;
+    this.slips(dt, s, vx, vz, blocked);
     this.changed = Math.abs(wish.x - this.hadX) + Math.abs(wish.z - this.hadZ) > 0.6; this.hadX = wish.x; this.hadZ = wish.z;
-    if (wants > 0.1 || speed > 0.25) this.rests = 0; else this.rests += dt;
+    if (this.against === 'held') this.rests = Math.max(0.2, this.rests + dt); else if (wants > 0.1 || speed > 0.25) this.rests = 0; else this.rests += dt;
     const goes = wants > 0.1 ? Math.atan2(-wish.x, -wish.z) : speed > 0.8 ? Math.atan2(-vx, -vz) : this.yaw;
     // Going another way than he aims is for the old clips: there are no recorded side steps yet.
     const takes = this.rests < 0.2 && (free || Math.abs(wrap(goes - s.yaw)) < 0.6);
     if (takes && !this.on) { this.on = this.started = true; this.yaw = yaw; this.spin = 0; this.mover.stop(); this.strides.forget(); this.carriage.forget(); } else if (!takes && this.on) { this.leave(); this.ended = true; }
     this.weight = ease(this.weight, this.on && !p.aiming ? 1 : 0, 9, dt);
     // Having stopped he stays as he stands until the player looks somewhere else.
-    if (this.rests === 0) { this.stopped = s.yaw; this.away = free; } else if (!free || Math.abs(wrap(s.yaw - this.stopped)) > 0.5) this.away = false;
+    if (this.rests === 0 || this.against === 'held') { this.stopped = s.yaw; this.away = free; } else if (!free || Math.abs(wrap(s.yaw - this.stopped)) > 0.5) this.away = false;
     this.loose = ease(this.loose, free && (this.on || this.away) ? 1 : 0, free ? 9 : 20, dt);
     if (!this.on) { if (!this.away) return false; this.yaw = yaw; return true; }
-    const want = free ? goes : s.yaw, k = free ? TURN : TURN_AIMED; this.lead(want, k, vx, vz);
+    const want = free ? goes : s.yaw, k = free && this.against !== 'along' ? TURN : TURN_AIMED; this.lead(want, k, vx, vz);
     [this.yaw, this.spin] = spring(this.yaw, this.spin, want, k, dt); return true;
   }
   /** The shoes were drawn somewhere else than the takes put them. */
@@ -59,7 +97,7 @@ export class Walk {
     const w = this.way; w.vx = v[0] = vx; w.vz = v[2] = vz; w.yaw = this.yaw; let x = 0, z = 0, yaw = this.yaw, spin = this.spin, m = 0;
     for (let i = 1; i <= AHEAD[AHEAD.length - 1]; i++) { drive(v, wish.x, wish.z, 1, TICK); x += v[0] * TICK; z += v[2] * TICK; [yaw, spin] = spring(yaw, spin, want, k, TICK); if (i === AHEAD[m]) { w.ahead[m * 3] = x; w.ahead[m * 3 + 1] = z; w.ahead[m * 3 + 2] = yaw; m++; } }
   }
-  pose(dt: number, out: Pose, shown: Pose, low = 0) { this.way.yaw = this.yaw; this.mover.descends = smooth(-0.14, -0.36, this.strides.climbs); this.mover.step(dt, this.way, this.changed, out, shown); this.changed = false; this.stretch = this.mover.stretch; const w = this.way; this.carriage.step(dt, out, Math.hypot(w.vx, w.vz), -w.vx * Math.sin(this.yaw) - w.vz * Math.cos(this.yaw), 1, this.mover.phase, this.strides.climbs, low); }
+  pose(dt: number, out: Pose, shown: Pose, low = 0) { this.way.yaw = this.yaw; this.mover.descends = smooth(-0.14, -0.36, this.strides.climbs); this.carriage.climb(this.strides.high); this.mover.step(dt, this.way, this.changed, out, shown); this.changed = false; this.stretch = this.mover.stretch; const w = this.way; this.carriage.step(dt, out, Math.hypot(w.vx, w.vz), -w.vx * Math.sin(this.yaw) - w.vz * Math.cos(this.yaw), 1, this.mover.phase, this.strides.climbs, low, (this.mover.down[1] ? 1 : 0) - (this.mover.down[0] ? 1 : 0)); }
   /** He stands already and the trunk still comes to rest. */
   arrives(dt: number, out: Pose) { if (this.on || this.rests > 2) return 0; this.carriage.step(dt, out, 0, 0, 1, 0); return this.carriage.drop; }
   readonly carriage = new Carriage();

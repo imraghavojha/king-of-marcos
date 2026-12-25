@@ -81,8 +81,8 @@ export function witsTick(g: Game) {
       if (before) a.wits[i] = Math.max(0, before - 2);
       continue;
     }
-    // Calm men are told to mind their business, and only look.
-    const now = (a.wits[i] = Math.min(a.calm[i] ? WITS.over - 1 : a.unrest[i] ? WITS.call - 1 : WITS.sure, before + Math.round(gain * glimpse(Math.hypot(who.velocity[0], who.velocity[2]), who.stance === 'crouch')))),
+    // Calm men are told to mind their business, and only look. Whoever was sure and found no room in the fight watches for a while: without that he starts up again every two seconds.
+    const now = (a.wits[i] = Math.min(a.calm[i] ? WITS.over - 1 : s.time < a.kept[i] ? WITS.call - 1 : WITS.sure, before + Math.round(gain * glimpse(Math.hypot(who.velocity[0], who.velocity[2]), who.stance === 'crouch')))),
       at: Vec3 = [who.position[0], who.position[1], who.position[2]];
     if (now >= WITS.sure) {
       counter(s, 'wits/alarm');

@@ -18,7 +18,7 @@ const HITS = [0.9, 2.3, 3.5], KNOCK = [0.35, 0.7, 1.15], OVER = 4.05;
 /** January 5, on top of eleven floors. Somebody's coffee, and what makes it shake. */
 export const above = opening('Top Down', [
   // The first thing one sees is how far down it is, and who stands there. The cup is on the very edge of it.
-  take(2.05, { from: on(-5.86, 15, 2.12), to: on(-5.88, 15.05, 2.08), look: on(-5.6, 60, -42), lens: 54, hand: 0.6 }),
+  take(2.05, { from: on(-5.86, 15, 2.12), to: on(-5.88, 15.05, 2.08), look: on(-5.6, 60, -29), lens: 54, hand: 0.6 }),
   take(1.75, { from: on(-6.05, 15.17, 1.206), to: on(-6.08, 15.23, 1.176), look: on(CUP.x, CUP.y, 0.986), lookTo: on(CUP.x, CUP.y + 0.05, 0.976), lens: 'portrait', sharp: on(CUP.x, CUP.y, 0.3), range: 0.12, hand: 0.5 }),
   // And after it, all the way. Three engines, and one arm is already on its way up.
   take(2.5, { from: on(-5.95, 15.4, 1.95), to: on(-6.05, 15.75, 1.75), look: on(-5.8, 42, -31), lookTo: on(-2, 66, -36), lens: 46, lensTo: 34, hand: 1.5 }),

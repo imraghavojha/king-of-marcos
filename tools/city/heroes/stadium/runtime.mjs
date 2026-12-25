@@ -18,7 +18,8 @@ export function installVenue(ctx,THREE,render,data,{powered=true,field=false,set
   const windows=data.windows??[],glass=new THREE.MeshStandardNodeMaterial({color:0x719db4,roughness:.085,metalness:.22,transparent:true,opacity:.21,side:THREE.DoubleSide,depthWrite:false});
   const panes=new THREE.InstancedMesh(new THREE.PlaneGeometry(),glass,windows.length);
   const transform=new THREE.Object3D(),shown=[];
-  panes.renderOrder=10;lampsRoot.add(panes);
+  // The passage to Jowers has no windows, and a mesh made for none must not reach the renderer.
+  panes.renderOrder=10;if(windows.length)lampsRoot.add(panes);
   function glazing(){
     let changed=false;
     windows.forEach(({position,yaw,w,h,panel},i)=>{
@@ -85,8 +86,9 @@ export function installVenue(ctx,THREE,render,data,{powered=true,field=false,set
     new Uint8Array(dark).fill(0,44);
     return [name,dark];
   });
+  let house='';
   function power(on){
-    powered=on;
+    powered=on;house='';
     lamps.forEach((l,i)=>{const p=data.lamps[i];l.set({candela:(p.group==='fire'?set:on)?p.candela*dim(p):0})});
     refreshProbes();
   }
@@ -136,11 +138,13 @@ export function installVenue(ctx,THREE,render,data,{powered=true,field=false,set
     update(0);
   }
   power(powered);update(0);
-  return {score,update,events,levels(list){level=list},power(on){power(on);update(0)},floodlights(on){field=on;update(0)},dispose(){
+  // The great lamps under a roof, one by one, for a mission that breaks them.
+  const great=data.lamps.flatMap((l,i)=>l.candela>200000?[i]:[]);
+  return {score,update,events,screens,levels(list){level=list},house(list){const now=powered+list.map(v=>v.toFixed(2)).join();if(now===house)return;house=now;great.forEach((i,k)=>{lamps[i].candela=powered?data.lamps[i].candela*(list[k]??1):0})},power(on){power(on);update(0)},floodlights(on){field=on;update(0)},dispose(){
     effects?.dispose();panes.geometry.dispose();glass.dispose();panes.dispose();
     ctx.scene.remove(lampsRoot);for(const l of lamps)l.remove();
     for(const {lamp,lenses} of banks){lamp.remove();lenses.geometry.dispose();lenses.material.dispose();lenses.dispose()}
-    for(const s of screens)s.geometry.dispose();board.dispose();map.dispose();
+    for(const s of screens){s.removeFromParent();s.geometry.dispose()}board.dispose();map.dispose();
     for(const [name] of probes)render.probes.remove(name);
   }};
 }

@@ -1,9 +1,11 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, start, starts } from './places.ts';
-import { banner, broken, charge, drawUp, gates, herd, job, JOBS, left, loose, opened, out, over, peace, regroup } from './works.ts';
+import { passes, ridden } from './passes.ts';
+import { banner, drawUp, gates, herd, job, JOBS, left, loose, opened, out, over, peace, regroup } from './works.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { course, ride, stands, theRide } from './ride.ts';
-import { arm, beaten, captain, frightened, laugh, LAUGH, mare, parting, settled, timber } from './field.ts';
+import { handrails, housePieces } from './stairs.ts';
+import { arm, beaten, captain, frightened, laugh, mare, parting, settled, timber } from './field.ts';
 import { ago, hear, remind, speak, told, word } from './words.ts';
 import { life, lifeProps } from './life.ts';
 import { hallProps, officers } from './blanco.ts';
@@ -26,13 +28,7 @@ const chase: Encounter[] = [
   { id: 'runners', contingent: 'orsola', units: ['levy', 'spearman', 'levy', 'dog'] },
   ...grooms,
 ];
-/** The king's huntsmen. What they hunt today is on horseback. */
-const hunt: Encounter[] = [
-  { id: 'hounds', contingent: 'orsola', units: ['dog', 'dog', 'dog'] },
-  { id: 'hawking', contingent: 'orsola', units: ['falconer', 'dog', 'dog'] },
-  { id: 'huntsmen', contingent: 'orsola', units: ['cavalry', 'dog', 'cavalry'] },
-];
-const works: Beat[] = [alive('gates', gates), alive('lift', lift), alive('herd', herd), alive('charge', charge), alive('banner', banner), alive('regroup', regroup), alive('ride', ride), alive('laugh', laugh), alive('captain', captain), alive('parting', parting), alive('life', life)];
+const works: Beat[] = [alive('gates', gates), alive('lift', lift), alive('herd', herd), alive('passes', passes), alive('banner', banner), alive('regroup', regroup), alive('ride', ride), alive('laugh', laugh), alive('captain', captain), alive('parting', parting), alive('life', life)];
 /** Who has spoken is known before anybody else speaks, and whoever has been waiting speaks last. */
 const first = [alive('hear', hear), ...works], last = [alive('speak', speak)];
 /** Where a door can be opened: the nearest one, until one stands open. Then what makes the noise. */
@@ -54,7 +50,7 @@ export default {
   heroSets: { 'landmark-rec': { cavalry: true }, 'landmark-blanco': { occupied: true }, 'landmark-blanco-deck': { occupied: true } },
   weapons: ['leverAction', 'autoShotgun', 'knife'],
   objectives: [],
-  course, structures: timber,
+  course: { ...course, pieces: [...course.pieces!, ...housePieces] }, structures: [...timber, handrails],
   setup: [
     { weather: 'clear', hour: 16.55 },
     { reward: 'heal', at: 'desk' },
@@ -191,26 +187,25 @@ export default {
       // Out here they are after the ride, or on foot if they would not get on. Nobody strolls past the stable by accident.
       enter: 'done',
       region: ['field', 'west', 'heights'],
-      // Nothing to go to while there is something to look at.
-      beacon: (c) => (over(c) ? null : 'far'),
+      // Nothing to go to. What there is comes to them.
+      beacon: () => null,
       breath: 16,
       population: [
         { id: 'grounds', kind: 'stragglers', pastime: true, at: 'shed', count: 3 },
         { id: 'touchmen', kind: 'patrol', pastime: true, at: 'touch', count: [3, 4, 5, 5], units: ['spearman', 'levy', 'crossbowman'] },
       ],
-      pressure: { limit: 8, rest: [14, 22], mix: hunt },
+      // A charge, and nothing else beside it: no waves (passes.ts).
+      quiet: true,
       beats: [
         ...first,
         alive('line', drawUp),
-        word('line', (c) => !over(c) && !!c.looks([-1290, 23.5, -28], 150), 10),
+        word('line', (c) => since(c, 'pass/forms') > 1.6 && since(c, 'pass/one') < 0, 6),
         word('loose', (c) => c.elapsed > 1 && over(c), 10),
         word('horses', (c) => c.near([-1186, 21.3, -10], 9)?.vehicle === null, 5),
-        { id: 'second', when: (c) => since(c, 'line/go') > 14 && !broken(c), actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'meadow', contingent: 'orsola', horn: true }] },
         ...last,
       ],
-      nudge: (c) => (over(c) || c.alive('line') < 4 ? [] : remind(c, 'idleField')),
-      // Riders who have not caught anybody after a minute and a half are called back.
-      done: (c) => c.id === 'field' && (over(c) ? c.elapsed > LAUGH && broken(c) : (c.elapsed > 4 && broken(c) && !!c.near('far', 24)) || c.elapsed > 95),
+      nudge: () => [],
+      done: (c) => c.id === 'field' && (ridden(c) > 0.6 || c.elapsed > 130),
     },
     {
       id: 'duel',

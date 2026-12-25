@@ -367,6 +367,8 @@ export function heaveTick(g: Game) {
     slips(g, i, [c.normal[0] * c.normal[1] * slip * 12.6, 0, c.normal[2] * c.normal[1] * slip * 12.6]);
     a.stun[i] = Math.max(a.stun[i], 8);
     a.wind[i] = 0;
+    // Without his pose his group no longer moves him, and as long as he is passive nothing else does. Whoever is passive without one stays so: his author wants it.
+    if (b.pose[i] && !a.boss[i]) a.passive[i] = 0;
     b.pose[i] = 0;
     b.anim[i] = A.knockdown;
   }

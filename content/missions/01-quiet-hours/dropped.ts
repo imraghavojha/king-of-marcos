@@ -1,5 +1,8 @@
 import type { Block, Piece } from '../../../src/shared/course.ts';
 import type { Vec3, VehicleId } from '../../../src/shared/types.ts';
+import { launch } from '../../../src/sim/combat.ts';
+import { anim } from '../../../src/sim/state.ts';
+import { lines } from './lines.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import { court, front4, LANE, MOUTH } from './places.ts';
@@ -10,7 +13,7 @@ import { court, front4, LANE, MOUTH } from './places.ts';
 type C = MissionContext;
 
 /** Cars that wanted to leave. They are locked and stay where they are. */
-export const CARS: Record<'pole' | 'stone' | 'hazard' | 'outA' | 'outB' | 'far', { kind: VehicleId; at: [x: number, z: number]; yaw: number; health?: number }> = {
+export const CARS: Record<'pole' | 'stone' | 'hazard' | 'outA' | 'outB' | 'far' | 'police', { kind: VehicleId; at: [x: number, z: number]; yaw: number; health?: number }> = {
   // Across the lane, with its nose in a post of the carport and its horn stuck. The way goes round behind it.
   pole: { kind: 'sedan', at: [3589.1, -339.6], yaw: -Math.PI / 2, health: 90 },
   // A stone has come through the windscreen.
@@ -20,7 +23,9 @@ export const CARS: Record<'pole' | 'stone' | 'hazard' | 'outA' | 'outB' | 'far',
   // Half out of their spaces.
   outA: { kind: 'pickup', at: [3599, -349.6], yaw: 1.26 },
   outB: { kind: 'suburban', at: [3597.4, -358.2], yaw: 2.2 },
-  far: { kind: 'sedan', at: [3603.4, -364.6], yaw: 0.5 },
+  // It came too late for anybody.
+  police: { kind: 'sedan', at: [3612.8, -343.2], yaw: 2.5 },
+  far: { kind: 'sedan', at: [3615.4, -351.6], yaw: 0.5 },
 };
 /** A place on a car: metres to its right, up, and towards its nose. */
 export function onCar(id: keyof typeof CARS, right: number, up: number, fore: number): Vec3 {
@@ -33,13 +38,15 @@ export const GROUND = -32.2;
 export const STARTER: Vec3 = onCar('hazard', -1.3, 0, 0.4);
 /** The foot of the cold lamp: x and z. */
 export const CONE: [number, number] = [3589.8, -345.4];
-/** Somebody who got theirs to run drives off without looking back. */
-const GETAWAY: Vec3[] = [[3614, GROUND, -356], [3626, GROUND, -326], [3640, GROUND, -292]];
+/** Two who hammer on the shutter, at its two ends: whoever runs there never covers them with their own back. */
+export const BANG: Vec3[] = [front4(-1, -5), front4(-1.05, 0.9)];
+/** Somebody who got theirs to run drives off without looking back, and as far as the torches at the edge. */
+const GETAWAY: Vec3[] = [[3620, GROUND, -361], [3633, GROUND, -352], [3637, GROUND, -336]];
 /** Where the water comes out of the ground when the wing has fallen. */
 export const PIPE: Vec3 = court(6.5, MOUTH - 3.2, -0.6);
 
-/** From the kit of Arba: name, x, z, turn. `up` lifts it, `size` scales it, `lie` tips it over. */
-export interface Thing { name: string; at: [x: number, z: number]; turn: number; up?: number; /** Its height in the world, for what hangs. */ y?: number; size?: number; lie?: number; depth: 0 | 1 | 2 }
+/** From the kit of Arba: name, x, z, turn. `up` lifts it, `size` scales it, `lie` and `side` tip it over. */
+export interface Thing { name: string; at: [x: number, z: number]; turn: number; up?: number; /** Its height in the world, for what hangs. */ y?: number; size?: number; /** Tips it onto its back. */ lie?: number; /** Lays it on its side, for what is long and narrow. */ side?: number; depth: 0 | 1 | 2 }
 const thing = (name: string, x: number, z: number, turn: number, depth: 0 | 1 | 2, rest: Partial<Thing> = {}): Thing => ({ name, at: [x, z], turn, depth, ...rest });
 const inside = (name: string, a: number, c: number, turn: number, depth: 0 | 1 | 2, rest: Partial<Thing> = {}): Thing => { const [x, , z] = court(a, c); return thing(name, x, z, turn, depth, rest); };
 export const THINGS: Thing[] = [
@@ -55,12 +62,12 @@ export const THINGS: Thing[] = [
   inside('mattress_flat', LANE + 5.2, MOUTH - 4.1, 0.9, 0), inside('duvet_ground', LANE + 4.4, MOUTH - 4.9, 2.2, 1), inside('pillow_head', LANE + 3.4, MOUTH - 3.4, 0.5, 1), inside('pillow_full', LANE + 6.6, MOUTH - 5.4, 1.4, 1),
   // Along the way, left and right of it, every two or three metres. Left of the car on its post one gets through.
   thing('suitcase_burst', 3586.2, -327.4, 0.7, 1), thing('clothes_b', 3585.4, -328.2, 2.1, 1), thing('folded_stack', 3586.9, -328.6, 1.2, 2), thing('rubble_joist', 3591.4, -328.4, 0.9, 0), thing('rubble_insulation', 3592.2, -330.2, 0.3, 1),
-  thing('pushchair', 3586.6, -334.4, 2.2, 0, { lie: 1.45 }), thing('cereal_1', 3587.4, -335.2, 0.4, 2), thing('can_2', 3587.9, -334.1, 0, 2), thing('bottle_water', 3585.8, -335.6, 1, 2), thing('carton_eggs', 3587, -336, 2, 2), thing('leaves_patch', 3588.6, -333.4, 1.4, 1), thing('glass_car', 3584.2, -333.2, 0.3, 1),
+  thing('pushchair', 3586.6, -334.4, 2.2, 0, { side: 1.5 }), thing('cereal_1', 3587.4, -335.2, 0.4, 2), thing('can_2', 3587.9, -334.1, 0, 2), thing('bottle_water', 3585.8, -335.6, 1, 2), thing('carton_eggs', 3587, -336, 2, 2), thing('leaves_patch', 3588.6, -333.4, 1.4, 1), thing('glass_car', 3584.2, -333.2, 0.3, 1),
   thing('pizza_box_shut', 3583.9, -340.6, 0.4, 1), thing('pizza_box_shut', 3584.4, -341.2, 1.3, 1), thing('pizza_box_shut', 3585.1, -340.4, 2.4, 1), thing('glass_car', 3590.9, -338.7, 1.1, 1), thing('rubble_timber', 3586.4, -339, 2.3, 0),
   // In the cone of the cold lamp.
-  thing('bike_blue', 3583.8, -344.4, 0.6, 0, { lie: 1.42 }), thing('headset', 3585.4, -344.8, 0.3, 2), thing('parcel_big', 3586, -343.2, 0.9, 1), thing('papers_floor', 3588.4, -344.2, 0.8, 1), thing('sneakers_c', 3587.8, -346.6, 0.9, 2), thing('laptop', 3589.6, -348.2, 2.6, 2), thing('backpack_slump', 3590.4, -347.4, 0.4, 1), thing('papers_floor', 3591.2, -349.6, 0.8, 1), thing('binder_notebook', 3589, -349.4, 1.7, 2), thing('umbrella', 3591.8, -345.2, 2.2, 1), thing('suitcase_modern', 3592.4, -342.6, 1.1, 1, { lie: 1.5 }),
+  thing('bike_blue', 3581, -343.8, 0.6, 0, { side: 1.45 }), thing('headset', 3585.4, -344.8, 0.3, 2), thing('parcel_big', 3586, -343.2, 0.9, 1), thing('papers_floor', 3588.4, -344.2, 0.8, 1), thing('sneakers_c', 3587.8, -346.6, 0.9, 2), thing('laptop', 3589.6, -348.2, 2.6, 2), thing('backpack_slump', 3590.4, -347.4, 0.4, 1), thing('papers_floor', 3591.2, -349.6, 0.8, 1), thing('binder_notebook', 3589, -349.4, 1.7, 2), thing('umbrella', 3591.8, -345.2, 2.2, 1), thing('suitcase_modern', 3592.4, -342.6, 1.1, 1, { lie: 1.5 }),
   // The last fifteen metres before the shutter, where one looks at nothing but the wall.
-  thing('duvet_ground', 3585.2, -352.6, 2, 1), thing('rubber_duck_toy', 3585.9, -351.8, 0.5, 2), thing('trashbag', 3591.9, -352.4, 0.9, 1), thing('leaves_patch', 3587.2, -354.6, 2.7, 1), thing('clothes_a', 3591.7, -356.8, 0.2, 1), thing('rubble_shingles', 3583.2, -355.2, 1.9, 0),
+  thing('duvet_ground', 3585.2, -352.6, 2, 1), thing('rubber_duck_toy', 3585.9, -351.8, 0.5, 2), thing('leaves_patch', 3587.2, -354.6, 2.7, 1), thing('clothes_a', 3591.7, -356.8, 0.2, 1), thing('rubble_shingles', 3583.2, -355.2, 1.9, 0),
   thing('hand_truck', 3591.6, -360.2, 0.5, 0, { lie: 1.4 }), thing('parcel_small', 3592.3, -361.2, 0.2, 1), thing('parcel_big', 3593, -359.8, 1.8, 1), thing('basket_full', 3585.6, -358.6, 1.1, 1), thing('towel_dropped', 3586.3, -358, 0.6, 1),
   thing('cardboard_box_01', 3582.2, -361.8, 0.5, 1), thing('cardboard_box_01', 3581.6, -362.4, 1.2, 1), thing('books_pile', 3582.8, -362.6, 0.4, 2), thing('potted_plant_02', 3580.9, -361.6, 0, 1), thing('sneakers_a', 3588.2, -360.6, 2, 2), thing('mattress_kerb', 3593.8, -366.6, 0.8, 0),
   // Where the main has burst.
@@ -73,7 +80,7 @@ export const THINGS: Thing[] = [
 const SOLID: [x: number, z: number, turn: number, half: Vec3][] = [
   [3586.6, -334.4, 2.2, [0.5, 0.26, 0.45]],
   [3597.2, -365.2, 0.7, [0.3, 0.5, 0.5]],
-  [3583.8, -344.4, 0.6, [0.5, 0.2, 0.85]],
+  [3581, -343.8, 0.6, [0.5, 0.2, 0.85]],
   [3582, -362.1, 0.8, [0.5, 0.17, 0.45]],
   [3592.2, -360.3, 0.6, [0.7, 0.18, 0.5]],
 ];
@@ -102,6 +109,7 @@ export function dress(c: C) {
   c.act({ vehicle: 'horse', at: [HORSE[0][0], world.groundHeight(HORSE[0][0], HORSE[0][2], GROUND + 0.7), HORSE[0][2]], yaw: 0.3, tag: 'loose' });
   c.act({ piece: 'things', do: 'start', in: 0 });
   c.act({ vehicle: 'suburban', at: [3608.6, world.groundHeight(3608.6, -368.4, GROUND + 0.7), -368.4], yaw: 0.45 - Math.PI, tag: 'left/away' });
+  BANG.forEach((at, i) => c.act({ person: 'bang' + i, kind: 'neighbour', at, hideAt: front4(-6, -5 + 2 * i) }));
   c.act({ person: 'drags', kind: 'neighbour', at: [3590.8, GROUND, -355.4], hideAt: front4(3, 8) });
   c.act({ person: 'starter', kind: 'neighbour', at: STARTER, hideAt: front4(3, -6) });
   c.act({ signal: 'run/dressed' });
@@ -130,14 +138,15 @@ export function shy(c: C) {
   }
   const { counters } = c,
     far = (p: readonly number[]) => Math.hypot(p[0] - horse.position[0], p[2] - horse.position[2]),
-    close = c.players.some((p) => p.health > 0 && p.vehicle === null && p.stance !== 'crouch' && far(p.position) < 8);
+    // By eye, not by the way there: c.nearest() knows nobody when no way leads to the horse.
+    close = c.players.filter((p) => p.health > 0 && p.vehicle === null && p.stance !== 'crouch' && far(p.position) < 8).sort((a, b) => far(a.position) - far(b.position))[0];
   if (horse.route && far(horse.route[0]) < 5) {
     delete horse.route;
     counters['horse/rests'] = c.tick;
   }
   if (!horse.route && close && c.tick - (counters['horse/rests'] ?? -999) > 45) {
     // Away from whoever is nearest, and never through them.
-    const p = c.nearest([...horse.position])!,
+    const p = close,
       to = HORSE.filter((q) => far(q) > 6).sort((a, b) => Math.hypot(b[0] - p.position[0], b[2] - p.position[2]) - Math.hypot(a[0] - p.position[0], a[2] - p.position[2]))[0];
     horse.route = [to];
     horse.waypoint = 0;
@@ -148,3 +157,109 @@ export function shy(c: C) {
     }
   }
 }
+
+/** After the shutter nobody is safe behind a car. A rider looks for them along the rows, at a walk, with a torch: seconds and places. */
+const SEARCH: [t: number, x: number, z: number][] = [[0, 3627, -339], [6, 3611, -350.5], [10.5, 3602.6, -354.6], [14, 3593.6, -353.4], [17.5, 3587.2, -346], [22, 3590.4, -333]];
+/** Where he is so many seconds after `lot/search`, and the way he looks. The picture asks the same. */
+export function searcher(t: number): { at: Vec3; yaw: number } {
+  let i = 0;
+  while (i + 2 < SEARCH.length && SEARCH[i + 1][0] < t) i++;
+  const [t0, x0, z0] = SEARCH[i],
+    [t1, x1, z1] = SEARCH[i + 1],
+    k = Math.max(0, Math.min(1, (t - t0) / (t1 - t0)));
+  return { at: [x0 + (x1 - x0) * k, GROUND, z0 + (z1 - z0) * k], yaw: Math.atan2(x0 - x1, z0 - z1) };
+}
+/** Under the open sky between the two buildings. */
+const inTheOpen = (p: { position: readonly number[]; health: number }) => p.health > 0 && p.position[0] > 3573 && p.position[0] < 3622 && p.position[2] > -365.5 && p.position[2] < -324;
+/** Whoever stands still under the open sky for four seconds, with nobody fighting near, gets a reason to go. In turn: a bolt into the car beside them, a neighbour who pulls at their sleeve. */
+function idle(c: C) {
+  const { counters } = c,
+    g = host(c),
+    { army } = g.s,
+    v = army.view;
+  c.players.forEach((p, n) => {
+    const key = 'idle/' + p.id,
+      still = p.health > 0 && p.vehicle === null && Math.hypot(p.velocity[0], p.velocity[2]) < 0.6 && g.world.ray(p.position[0], p.position[1] + 1.9, p.position[2], 0, 1, 0, 8) < 0;
+    counters[key] = still ? (counters[key] ?? 0) + 1 : 0;
+    if (counters[key] < 120 || c.tick - (counters['idle/last'] ?? -999) < 105) return;
+    for (let i = 0; i < v.count; i++) if (army.hp[i] > 0 && !v.pose[i] && Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) < 14) return;
+    counters['idle/last'] = c.tick;
+    const turn = (counters['idle/turn'] = (counters['idle/turn'] ?? n) + 1);
+    if (turn % 2) {
+      // Out of the dark, a hand's breadth past them. It does no harm. The next one might.
+      const a = p.yaw + (turn % 4 === 1 ? 0.7 : -0.7),
+        to: Vec3 = [p.position[0] - Math.sin(p.yaw) * 1.3 + Math.cos(p.yaw) * 0.7, p.position[1] + 1.05, p.position[2] - Math.cos(p.yaw) * 1.3 - Math.sin(p.yaw) * 0.7],
+        from: Vec3 = [to[0] - Math.sin(a) * 26, to[1] + 2.4, to[2] - Math.cos(a) * 26],
+        s = 0.5;
+      launch(g, 'bolt', from, [(to[0] - from[0]) / s, (to[1] - from[1]) / s + (9.81 * s) / 2, (to[2] - from[2]) / s], true, 0, 9.81);
+      c.act({ signal: 'lot/shot' });
+    } else {
+      const who = 'pulls' + (turn >> 1),
+        back = Math.sin(p.yaw) * 9,
+        side = Math.cos(p.yaw) * 9;
+      c.act({ person: who, kind: 'neighbour', at: [p.position[0] + back, p.position[1], p.position[2] + side] });
+      c.act({ person: who, to: [p.position[0] - back * 1.6 + Math.cos(p.yaw) * 1.1, p.position[1], p.position[2] - side * 1.6 - Math.sin(p.yaw) * 1.1], pace: 'run' });
+      c.act({ signal: 'lot/pull' });
+      c.act(lines.move);
+    }
+  });
+}
+/** What makes them move on, every tick of the errand, for as long as somebody stands about in the car park. Not more men: a reason. */
+export function press(c: C) {
+  const { counters } = c,
+    g = host(c),
+    { army } = g.s,
+    v = army.view,
+    code = army.groups.indexOf('searcher');
+  idle(c);
+  if (counters['lot/search'] === undefined) {
+    if (c.elapsed < 0.6 || !c.players.some(inTheOpen)) return;
+    mark(c, 'lot/search');
+    c.act({ spawn: { unit: 'cavalry', at: searcher(0).at, count: 1, fixed: true, group: 'searcher', contingent: 'orsola', pose: 'guard', yaw: searcher(0).yaw } });
+    c.act({ signal: 'lot/search' });
+    // Whoever still stood out here runs inside, past the players.
+    ['runner0', 'runner1', 'runner4', 'runner6', 'runner7'].forEach((person, i) => c.person(person) && c.act({ person, to: front4(-5.4 - (i >> 1) * 1.3, -4.4 + (i % 2) * 2.6), pace: 'run' }));
+    return;
+  }
+  const t = since(c, 'lot/search');
+  if (counters['lot/found'] === undefined && code >= 0)
+    for (let i = 0; i < v.count; i++) {
+      if (army.group[i] !== code || !(army.hp[i] > 0)) continue;
+      const { at, yaw } = searcher(t),
+        near = c.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < (p.stance === 'crouch' ? 3.5 : 6.5));
+      v.x[i] = at[0];
+      v.z[i] = at[2];
+      v.y[i] = g.world.groundHeight(at[0], at[2], GROUND + 0.7);
+      v.yaw[i] = yaw + 0.35 * Math.sin(t * 1.3);
+      v.anim[i] = anim.mounted;
+      v.phase[i] = (v.phase[i] + 0.03) % 1;
+      if (near || t > 22 || c.noise > 30) {
+        mark(c, 'lot/found');
+        c.act({ signal: 'lot/found' });
+        c.act({ group: 'searcher', pose: 'join' });
+      }
+    }
+  // The fire jumps to the car somebody stands beside. Three and a half seconds in which one sees it coming.
+  for (const id of FIRES) {
+    const lit = since(c, 'fire/' + id),
+      car = c.vehicle('left/' + id);
+    if (!car) continue;
+    if (lit > 3.5 && mark(c, 'burnt/' + id)) {
+      car.health = 0;
+      c.act({ blast: onCar(id, 0, 0.6, 0), radius: 3.4, kind: 'grenade', damage: 16 });
+    }
+    if (lit >= 0 || c.elapsed < 7 || c.tick - (counters['fire/last'] ?? -999) < 360) continue;
+    if (!c.players.some((p) => inTheOpen(p) && p.vehicle === null && Math.hypot(p.position[0] - car.position[0], p.position[2] - car.position[2]) < 6.5)) continue;
+    counters['fire/last'] = c.tick;
+    mark(c, 'fire/' + id);
+    c.act({ signal: 'fire/' + id });
+  }
+}
+export const FIRES = ['outA', 'outB', 'hazard', 'pole', 'far'] as const;
+/** Where the smoke of the burning rooms has gone up the wall: a, c and up in the metres of building 3, how large, and the way out of the wall. */
+export const SOOT: [a: number, c: number, up: number, size: number, out: 'lot' | 'court'][] = [
+  [11.7, -12.75, 6.2, 3.2, 'lot'], [11.7, -12.75, 9.5, 3.8, 'lot'], [11.7, -12.75, 12.4, 2.6, 'lot'], [15.1, -12.75, 9.3, 2.6, 'lot'], [15.1, -12.75, 12.5, 3, 'lot'], [10.4, -12.75, 7.6, 1.5, 'lot'], [10.3, -12.75, 11, 1.4, 'lot'],
+  [-12.3, -13.15, 6, 3.4, 'lot'], [-12.3, -13.15, 9.3, 4, 'lot'], [-12.3, -13.15, 12.4, 2.8, 'lot'], [-16.7, -12.25, 9.4, 2.7, 'lot'], [-16.7, -12.25, 12.6, 3, 'lot'],
+  [-8.3, -12.75, 2.9, 1.6, 'lot'], [1.6, -12.75, 2.9, 1.9, 'lot'], [8.3, -12.75, 2.9, 1.6, 'lot'],
+  [13.35, 5, 9.5, 3, 'court'], [13.35, 5, 12.6, 3.4, 'court'], [13.35, 8.3, 9.4, 2.4, 'court'],
+];

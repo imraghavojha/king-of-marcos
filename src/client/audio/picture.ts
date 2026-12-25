@@ -87,7 +87,7 @@ export const PICTURES: Record<string, Picture> = {
     warn: /^herd\/hush$/, first: /^herd\/go$/, worse: /^line\/charge$/, finish: /^banner\/down$/, blows: /^banner/ },
   // They are out there in the dark, all of them. In the end there is chalk, and birds.
   '16': { leads: [{ id: 'host.under', acts: /^(wall|quad|hill)$/, brave: true, off: /^sky\/opens$/ }, { id: 'torch.flutter', up: 3, acts: /^(wall|quad|hill|king)$/ }, { id: 'chalk', every: [2.5, 7], round: 6, acts: /^class$/ }], silent: { crickets: true, caller: true, train: true }, begin: [6, 8], end: { id: 'chalk', every: [2, 6], quiet: 4 },
-    warn: /^(quad\/lamps|towers\/roll)$/, first: /^powder\/blows$/, worse: /^(wall\/blown|crush\/comes)$/, finish: /^stockade\/falls$/, after: /^(sky\/opens|king\/dead)$/, blows: /^(powder|wall|stockade)/ },
+    warn: /^(quad\/lamps|towers\/roll|light\/runs)$/, first: /^wall\/blown$/, worse: /^(breach\/meet|crush\/comes|breach\/hold)$/, finish: /^(tower0\/falls|stockade\/falls)$/, after: /^(breach\/look|sky\/opens|king\/dead)$/, blows: /^(wall|tower0\/falls|stockade)/ },
 };
 /** For places without a picture, the yard among them: whatever is called big. */
 const PLAIN: Picture = { leads: [], silent: {}, begin: [0, 0], end: { id: '', every: [9, 9], quiet: 3 }, warn: /^big\/warning$/, worse: /^big\/(?!warning|over|quiet|look)/, after: /^big\/(over|quiet|look)/, blows: /./ };

@@ -6,6 +6,7 @@ import { F, T } from './board.ts';
 import { building, court, inHall, LINE, mess, row, seat, WALK } from './places.ts';
 import { eachSoldier, host, mark, since } from './host.ts';
 import { lines } from './lines.ts';
+import { LATE } from './army.ts';
 
 // The big moment. They let the scoreboard down in front of the tunnel, and the brake has not been oiled since the summer.
 // The bridge tips them onto it, it falls to the height of a man over a court full of soldiers, swings, runs along its
@@ -24,13 +25,14 @@ export const big: Big = {
   late: bridge,
   steps: [
     { id: 'brake', matters: { on: 'board', at: [0, 1.85, 0.2], half: [2.5, 1.15, 2.5], pull: 1, wider: 4 }, actions: [{ signal: 'board/brake' }, { piece: 'board', do: 'start' }, { piece: 'wayWest', do: 'start', in: 1.5 }, { piece: 'wayEast', do: 'start', in: 2.3 }, lines.brake], behind: 'cutWest', stand: bridge, lost: 4.4, men: 'busy' },
-    { id: 'snaps', after: T.snaps, matters: { on: 'board', at: [0, 0.9, 0.3], half: [2.7, 2.1, 3.1], pull: 1, wider: 5 }, actions: [{ signal: 'board/cable' }, { piece: 'span', do: 'start' }, lines.jump], behind: 'cutEast', late: top, stand: top, lost: 7, men: 'busy' },
+    { id: 'snaps', after: T.snaps, matters: { on: 'board', at: [0, 0.9, 0.3], half: [2.7, 2.1, 3.1], pull: 1, wider: 5 }, actions: [{ signal: 'board/cable' }, { piece: 'span', do: 'start' }, lines.jump], behind: 'cutEast', late: top, stand: top, lost: 7, men: 'look' },
     // Everything they came for is under them now, and it looks up.
-    { id: 'drops', after: T.drops - T.snaps - 0.1, matters: { at: court(-13, 3.2, 1), half: [1.8, 2.5, 5], pull: 1, wider: 8 }, actions: [{ signal: 'board/falls' }], late: top, stand: top, lost: 5, men: 'look' },
+    { id: 'drops', after: T.drops - T.snaps - 0.1, matters: { at: court(-13, 3.2, 1), half: [1.8, 2.5, 5], pull: 1, wider: 8 }, actions: [{ signal: 'board/falls' }], late: top, stand: top, lost: 5, men: 'busy' },
     // The rows over the tunnel, where it goes in. On its line and above the steps: any deeper and the box lies in the concrete, any further north and the edge of the board covers it.
     { id: 'runs', after: T.runs - T.drops - 1.1, matters: { at: court(-14.3, 5.2, 3.6), half: [2.3, 1.7, 2.6], pull: 1, wider: 8 }, actions: [{ signal: 'board/runs' }, lines.runs], behind: 'under', late: top, stand: top, lost: 5, men: 'busy' },
-    { id: 'shuts', after: 4, when: (c) => c.piece('board') > T.hits + 2.9, atMost: 8, matters: { at: court(-19.8, 5.7, 5.2), half: [4.3, 3.5, 3.9], pull: 1, wider: 3 }, actions: [lines.up], late: low, stand: low, lost: 9, men: 'busy' },
-    { id: 'quiet', after: 8, matters: { on: 'board', at: [0, 0, 0], half: [2.4, 1.8, 2.4], pull: 1, wider: 2 }, actions: [{ signal: 'court/quiet' }], late: high, stand: high, lost: 7, men: 'flee', lasts: 13 },
+    // The gap between the rows they stand on and the edge of the upper stand, and at its end the steps.
+    { id: 'shuts', after: 4, when: (c) => c.piece('board') > T.hits + 2.9, atMost: 8, matters: { at: court(-17.3, 3.3, 7.4), half: [1.7, 1.5, 1.9], pull: 1, wider: 9 }, actions: [lines.up], late: low, stand: low, lost: 9, men: 'busy' },
+    { id: 'quiet', after: 5.2, matters: { on: 'board', at: [0, 0, 0], half: [2.4, 1.8, 2.4], pull: 1, wider: 2 }, actions: [{ signal: 'court/quiet' }], late: high, stand: high, lost: 7, men: 'flee', lasts: 13 },
   ],
 };
 
@@ -43,9 +45,9 @@ export function smash(c: C, x: number, z: number, r: number, test: (kind: string
   if (list.length) c.act({ collapse: building, panels: list });
 }
 /** Whoever stands in the way of so many tons. */
-function crush(c: C, hit: (at: Vec3) => boolean, push: Vec3) {
+function crush(c: C, hit: (at: Vec3) => boolean, push: Vec3, only = '') {
   const g = host(c), dead: number[] = [];
-  eachSoldier(c, (i, x, y, z) => { if (hit(inHall([x, y, z]))) dead.push(i); });
+  eachSoldier(c, (i, x, y, z) => { if ((!only || g.s.army.groups[g.s.army.group[i]] === only) && hit(inHall([x, y, z]))) dead.push(i); });
   for (const i of dead) wound(g, i, g.s.army.boss[i] ? 200 : g.s.army.hp[i], push, 'crush');
 }
 /** Where somebody is in so many seconds, if he goes on like this. */
@@ -62,9 +64,8 @@ export function fall(c: C) {
   for (const [id, side, at] of [['shutWest', -1, 0.8], ['shutEast', 1, 1.1]] as const) if (t > at && (t > 3.4 || !all.some((p) => { const [X, Y] = inHall(p.position); return Y > WALK - 2 && X * side > 6.6 && X * side < 10.5; })) && mark(c, 'shut/' + side)) c.act({ piece: id, do: 'start' });
   // The rail goes with the bridge, and whoever is still up there goes with both.
   if (t > T.snaps + 2.3 && t < T.drops - 0.6 && c.tick % 6 === 0) for (const p of all) if (!p.stunt && !aboard(pose, p) && p.position[1] > court(0, 7, 0)[1] && Math.abs(inHall(p.position)[0]) < 8.6) c.act({ sweep: 'over', near: [...p.position], radius: 0.8 });
-  // It goes over their heads. Not over all of them.
-  if (t > T.swings - 0.1 && t < T.runs && c.tick % 5 === 0) crush(c, (p) => Math.abs(p[0] - x) < 1.6 && Math.abs(p[2] - z) < 1.3 && p[1] + 1.75 > y - 1.95, [Math.sign(x) * 5, 2, 0]);
-  if (t > T.runs && t < T.lies + 0.2 && c.tick % 2 === 0) crush(c, (p) => Math.abs(p[0] - x) < 2.9 && Math.abs(p[2] - z) < 2.8 && p[1] < y + 1.5, [-9, 2, 0]);
+  // The crowd under it is scatter's (army.ts). Those who still push in through the tunnel run into it.
+  if (t > T.runs && t < T.lies + 0.2 && c.tick % 2 === 0) crush(c, (p) => Math.abs(p[0] - x) < 2.9 && Math.abs(p[2] - z) < 2.8 && p[1] < y + 1.5, [-9, 2, 0], LATE);
   if (t > T.runs && t < T.hits - 0.6 && c.tick % 6 === 0) for (const p of all) { const [X, Y] = toLocal(pose, p.position); if (!p.stunt && !aboard(pose, p) && X > 0 && X < 7 && inHall(p.position)[1] > 1.2 && Y > -4) c.act({ sweep: 'drag', near: [...p.position], radius: 1.5 }); }
   if (t > T.hits - 0.2 && mark(c, 'board/hits')) {
     c.act({ signal: 'board/hits' });
@@ -79,7 +80,8 @@ export function fall(c: C) {
   // They have hardly landed when the rows under them begin to shiver, a second before anybody looks.
   if (t > T.hits + 1.7 && mark(c, 'rows/shut')) { c.act({ signal: 'seats/shut' }); c.act({ piece: 'joint', do: 'remove' }); for (const piece of ['rowsSouth', 'rowsNorth']) c.act({ piece, do: 'start' }); }
   const s = c.piece('rowsSouth');
-  if (s > 0.2 && s < F.shut + 1 && c.tick % 6 === 0) for (const p of all) { const at = inHall(p.position); if (!p.stunt && at[0] > -18.4 && at[0] < -9 && at[2] > 0.5 && at[2] < 10) c.act({ sweep: 'up', near: ahead(p, 0.4), radius: 2.4 }); }
+  // They run by themselves. Whoever is still on the rows when these have begun to go is pulled along.
+  if (s > F.goes + 0.5 && s < F.shut + 1 && c.tick % 6 === 0) for (const p of all) { const at = inHall(p.position); if (!p.stunt && at[0] > -18.8 && at[0] < -9 && at[2] > 0.5 && at[2] < 7.6) c.act({ sweep: 'up', near: ahead(p, 0.4), radius: 2.4 }); }
   // They come out again as fast as they went in.
   const out = since(c, 'rows/out');
   if (out >= 0.4 && out < 0.4 + F.opens + 0.1 && c.tick % 2 === 0) {
@@ -89,7 +91,11 @@ export function fall(c: C) {
 }
 /** The way up there, a piece at a time, and to the upper rows. */
 export function wayOut(c: C): Vec3 {
-  if (c.big === 'shuts' || c.big === 'quiet') return seat(-21.4, 5);
+  if (c.big === 'shuts' || c.big === 'quiet') {
+    // Along the row to the steps, and up there.
+    const on = upright(c).map((p) => inHall(p.position)).filter((p) => p[0] < -11 && p[0] > -19.4 && p[2] < 7.4 && p[2] > 0.5);
+    return on.length ? court(-16.8, row(16.8) + 0.15, 8.5) : seat(-21.4, 5);
+  }
   const t = c.piece('board'), pose = poseOf(c, 'board');
   if (t < T.snaps && !upright(c).some((p) => aboard(pose, p))) return court(-1.5, WALK, LINE);
   return toWorld(pose, [0, 1.95, 0]);

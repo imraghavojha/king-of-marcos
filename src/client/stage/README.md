@@ -88,6 +88,7 @@ The recorder steps the page's clock one frame at a time, so the result has its r
 | `someone` | Anybody, a different one for every key |
 | `woken` | Out of bed a minute ago: dressing gown, coat over pyjamas, blanket, bare legs, one shoe |
 | `resident` | The woken and people who are already dressed |
+| `sprinter` | Who runs for their life: only people who can, nobody over fifty. When all are out, one is seen twice |
 | `elder`, `nurse`, `coach`, `janitor`, `courier`, `rancher`, `office` | What they say |
 | `neighbour`, `student`, `roommate`, `prisoner`, `mechanic`, `owner`, `cook`, `held0` to `held7` | As before, with new people |
 | Any id from [cast.py](../../../tools/characters/people/cast.py), such as `robe` or `shawl` | Exactly this one |
@@ -110,9 +111,19 @@ The recorder steps the page's clock one frame at a time, so the result has its r
 | `asleep` | Asleep on the floor, sunk to the left on to somebody who sits there (`floorHug`) with them 0.4 m to the right |
 | `hark` | Stands and looks up to where a noise comes from. For some seconds |
 | `start` | Sits in a car, turns the key, hits the wheel. The place is 0.5 m below the hips on the driver's seat, `yaw` the car's |
+| `startle` | A fright: each a little later than the other they duck with the arms over the head, then stare towards `yaw`. All are up again after 1.45 s. Move them after that and it becomes `flee` by itself |
+| `frozen` | Stands rooted, hands half up. Runs as soon as you move them |
+| `trip` | Stumbles at a run, is on hands and knees after 0.7 s (slide the place 1.5 m meanwhile) and looks back until the pose changes |
+| `haul` with `hauled` | One pulls the other up, 1.6 s, both at the same moment and within 2.6 m. The fallen one keeps the place, the helper is put 1 m in front. The times are in `FRIGHT`, folk/mind.ts |
+| `urge` | Runs, looks back over the shoulder and waves the others on. For one or two seconds. Standing still they wave towards you |
+| `against` | With the back against something that will not open. `yaw` away from it, 0.15 m in front of it |
 | `walk`, `run`, `flee` (looks back), `glance` (walks quickly and looks back), `limp`, `pace`, `support` (an arm round somebody beside them), `carry` | Moving. The steps follow the distance covered, so any speed works, and most standing poses keep their arms while walking |
 
 Turning, looking, starting at shots and stepping out of the way of a running player are done for you. Nobody turns to the player with the whole body: `yaw` is where they stand, the head does the rest. `f.actor(..., { pitch: 1.5 })` or `roll` still lays somebody down stiffly.
+
+How somebody flees depends on who they are and how fast you move them: above 4.6 m/s a sprint or one with flailing arms (up to 7.4), below that five others, two of them for people without shoes. Whoever is over 60 walks fast up to 3.4 m/s. `limp` above 1.9 m/s is a hobbling run.
+
+**A whole crowd in panic:** [panic.ts](panic.ts). Say what they run from, which ways are free, where it is over and who is there, and call `panic(f, 'street', PLAN, f.age('signal'))` in every picture. Who ducks how late, who freezes (at most one in five) and is dragged along, who falls and is pulled up, who runs into whom and who holds whom in the end follows from `seed`. Keep the plan a constant: it is rehearsed once. `node --experimental-strip-types tests/stage/panic-plan.mjs <module with export plan> out.png` shows it from above in a second. Then ask the real level whether anybody goes through something solid, stops in a gap or runs towards the danger: `tools/cloud/send.sh node --experimental-strip-types --no-warnings tests/stage/panic-walls.ts <mission> <module with export plan> [act]`. An example is `tests/stage/plans/car-park.ts`. The check knows the level as the act begins: doors that open later and cars that drive are not in it.
 
 The simulation often stops two people metres apart. [meet.ts](meet.ts) walks them the rest of the way, on the stage only: `embrace(f, 'father', noteA, noteB, seconds)` brings both to their middle, lets them hold each other and says how long ago they let go; `approach` stops at any distance you name; `along(way, metres)` leads somebody round a counter; `since(f, key, now)` remembers when something was first true. All of it is forgotten when the clock goes back.
 

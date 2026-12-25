@@ -122,14 +122,16 @@ const roll = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 429
 export const seats: Seat[] = [];
 for (let block = 0; block < 7; block++)
   for (let row = 0; row < 33; row++)
-    for (let k = 0; k < 10; k++) {
-      const x = -40.8 - row * 0.8,
-        z = 26.5 + (block - 3) * 13 + (k - 4.5) * 0.98;
+    // A seat is half a metre wide and a man in a coat is not. The last three sit on the stairs beside the block.
+    for (let k = 0; k < 21; k++) {
+      const stairs = k > 17,
+        x = -40.8 - row * 0.8,
+        z = 26.5 + (block - 3) * 13 + (stairs ? 5.55 + (k - 18) * 0.95 : (k - 8.5) * 0.565);
       // The king's box stands on the first rows of the middle, and its stairs beside it.
       if (row < 13 && z > 14.6 && z < 39.4) continue;
-      // Full below, thinner towards the back. The marshals keep the first row clear.
-      if (row === 0 || roll() > 0.86 - row * 0.013) continue;
-      seats.push({ at: bowl(x + (roll() - 0.5) * 0.14, z + (roll() - 0.5) * 0.3, 0.56 + row * 0.38), block, half: roll() < 0.5 ? 0 : 1 });
+      // A full house: three men to four seats, a little thinner under the roof. The marshals keep the first row clear.
+      if (row === 0 || roll() > (stairs ? 0.3 : (block > 2 ? 0.8 : 0.72) - row * 0.005)) continue;
+      seats.push({ at: bowl(x + (roll() - 0.5) * 0.14, z + (roll() - 0.5) * 0.2, 0.56 + row * 0.38), block, half: roll() < 0.5 ? 0 : 1 });
     }
 /** The seats over the prisoners' heads. These are the feet they hear. */
 export const eastSeats: Vec3[] = [];

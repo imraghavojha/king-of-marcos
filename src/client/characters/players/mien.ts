@@ -28,7 +28,7 @@ export class Mien {
   /** What he looks at now, null: at nothing in particular. */
   at: Sight | null = null;
   private turn = Math.random() * 6; private strain = 0; private pain = 0; private left = 0.3 + Math.random(); private mine = 0; private yaw = 0; private pitch = 0; private lid = 1; private shake = 0; private shakeX = 0; private shakeY = 0; private toX = 0; private toY = 0;
-  private readonly tired = { danger: 0, speaks: 0, reach: 0, friend: 0 };
+  /** Looks over his left (1) or right (-1) shoulder. */ private over = 0; private readonly tired = { danger: 0, speaks: 0, reach: 0, friend: 0 };
 
   /** Before the animator: breath goes on for everybody, near or far, because the chest shows it too. */
   breathe(dt: number, t: Toil) {
@@ -44,14 +44,17 @@ export class Mien {
   /** After everything that moves the head, before the bones are written. `local` turns a place in the world into the body's frame. */
   look(dt: number, t: Toil, sights: readonly Sight[], rig: Rig, pose: Pose, local: (x: number, y: number, z: number, out: Flat) => void) {
     for (const k of KINDS) this.tired[k] = Math.max(0, this.tired[k] - dt); const free = !t.dead && !t.blind && !t.aims;
+    // The head looks over the shoulder: then he wants to see who is behind him and nothing else. If the man is further round than eyes reach, they go into the corner.
+    rotate(v, 0, pose.q, B.head * 4, 0, 0, -1); const round = Math.atan2(-v[0], -v[2]); this.over = free && Math.abs(round) > 0.85 ? Math.sign(round) : 0;
+    if (this.over) { const d = sights.find((s) => s.kind === 'danger'); if (d && this.seen(d, pose, local)) { if (this.at !== d) { this.at = d; this.left = 0.4; } } else { this.at = null; this.left = 0.1; } }
     // The thing he looks at moves on. The one in his list is always up to date.
     if (this.at) { const now = sights.find((s) => s.kind === this.at!.kind && s.id === this.at!.id); if (!now || !free || !this.seen(now, pose, local)) { this.at = null; this.left = Math.min(this.left, 0.15); } else this.at = now; }
-    if ((this.left -= dt) <= 0) {
+    if (!this.over && (this.left -= dt) <= 0) {
       const old = this.at; if (old) this.tired[old.kind] = WORTH[old.kind][3]; let best: Sight | null = null, sum = free ? 1.6 : 1; // 1.6: into the distance, or wherever the animator lets them wander
       if (free) for (const s of sights) { if (this.tired[s.kind] > 0 || !this.seen(s, pose, local)) continue; const much = WORTH[s.kind][0]; sum += much; if (Math.random() * sum < much) best = s; }
       this.at = best; this.left = best ? mix(WORTH[best.kind][1], WORTH[best.kind][2], Math.random()) : 0.35 + Math.random() * 0.7; if (best !== old) this.goes(best, pose, local);
     }
-    const target = this.at && this.seen(this.at, pose, local) ? 1 : 0; if (target) { this.toX = v[0]; this.toY = v[1]; }
+    let target = this.at && this.seen(this.at, pose, local) ? 1 : 0; if (!target && this.over) { const d = sights.find((s) => s.kind === 'danger'); if (d) { this.seen(d, pose, local); if (v[0] * this.over > 0 || Math.abs(v[0]) > 2.4) { v[0] = this.over * SIDE * 0.92; v[1] = clamp(v[1], -0.2, 0.1); target = 1; } } } if (target) { this.toX = v[0]; this.toY = v[1]; }
     // Eyes jump, they do not glide: there within a twentieth of a second. Then they hold, with the tremble that every eye has.
     this.mine = ease(this.mine, target, target ? 45 : 22, dt); this.yaw = ease(this.yaw, this.toX, 60, dt); this.pitch = ease(this.pitch, this.toY, 60, dt); if ((this.shake -= dt) <= 0) { this.shake = 0.15 + Math.random() * 0.4; this.shakeX = (Math.random() - 0.5) * 0.016; this.shakeY = (Math.random() - 0.5) * 0.010; }
     const f = this.face; this.lid = Math.min(1, this.lid + dt / 0.17);

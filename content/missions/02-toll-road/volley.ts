@@ -26,6 +26,8 @@ interface Volley {
   far: number;
   /** Seconds between two volleys. */
   every: number;
+  /** His hands are full and there is nobody else: every bolt goes into the wood a good metre beside him. */
+  beside?: boolean;
 }
 /** Ticks: apart, the arm goes down, bolts, together again. */
 const PART = 10, WARN = 6, LOOSE = 32, CLOSE = 46, SHUT = 56, ASIDE = 0.36, BACK = 0.5;
@@ -35,14 +37,14 @@ export const apart = (t: number) => (t < 0 || t >= SHUT ? 0 : t < PART ? t / PAR
 export const opened = (c: C, id: string) => apart(Math.round(since(c, 'open/' + id) * 30));
 
 /** Where the bolt has to go so that it is there when he is, if he does nothing about it. `off` metres beside him. */
-function shoot(c: C, from: Vec3, k: number, id: number, off: number) {
+function shoot(c: C, from: Vec3, k: number, id: number, off: number, along?: readonly [number, number]) {
   const g = host(c), p = c.players[k], v = p.velocity, up = p.vehicle === null ? eyeHeight(p) * 0.72 : 0.9;
   let flight = 0;
   const to: Vec3 = [0, 0, 0];
   for (let n = 0; n < 3; n++) {
     // Nobody aims at where a car will be. They aim at the car, and a little ahead.
     const lead = p.vehicle === null ? 0.35 : 0.8;
-    to[0] = p.position[0] + v[0] * flight * lead + off; to[1] = p.position[1] + up; to[2] = p.position[2] + v[2] * flight * lead + off * 0.4;
+    to[0] = p.position[0] + v[0] * flight * lead + off * (along?.[0] ?? 1); to[1] = p.position[1] + up; to[2] = p.position[2] + v[2] * flight * lead + off * (along?.[1] ?? 0.4);
     flight = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) / SPEED;
   }
   if (flight > 0.02) launch(g, 'bolt', from, [(to[0] - from[0]) / flight, (to[1] - from[1]) / flight + (GRAVITY * flight) / 2, (to[2] - from[2]) / flight], true, DAMAGE, GRAVITY, undefined, 0, 120, id);
@@ -71,6 +73,7 @@ export function volley(c: C, w: Volley) {
       if (k < 0) continue;
       if (t === WARN) g.events.push({ type: 'rangedWarning', soldier: v.id[i], player: c.players[k].id, unit: 'crossbowman', position: from, ticks: LOOSE - WARN });
       // One in three is meant for him. The rest make the noise.
+      else if (w.beside) shoot(c, from, k, v.id[i], (n % 2 ? -1 : 1) * (1.1 + (v.id[i] % 3) * 0.35), w.along);
       else shoot(c, from, k, v.id[i], n % 3 === 0 ? 0 : ((v.id[i] * 7) % 5 - 2) * 0.55 + 0.4);
       n++;
     }

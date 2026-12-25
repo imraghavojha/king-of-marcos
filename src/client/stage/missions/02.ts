@@ -1,9 +1,12 @@
+import { WALKIN } from '../../../../content/missions/02-toll-road/harold.ts';
+import { UNITS } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, barrier, convoyWay, deck, HOOK, jam, jamYaw, NORTH, RING, wreckAt, wrecks } from '../../../../content/missions/02-toll-road/places.ts';
+import { areas, barrier, convoyWay, deck, HOOK, jam, jamYaw, LOTFIRE, NORTH, RING, wreckAt, wrecks } from '../../../../content/missions/02-toll-road/places.ts';
 import { placeOf, things, yawOf } from '../../../../content/missions/02-toll-road/camp.ts';
 import { CANS, CAR, CAR_YAW, DOORS, DRUM, HOSE, KETTLE, KEYS, PAID, PAID_YAW, PHONES, RECEIPTS, ROOF, SHIELD, towelsAt, TROLLEY, turn, WEDDING, WEDDING_YAW, type Id } from '../../../../content/missions/02-toll-road/life.ts';
 import { DRUM_FIRE, HORN, SEDAN, stoppedAt, stoppedYaw, stopped } from '../../../../content/missions/02-toll-road/ines.ts';
-import { HOODS } from '../../../../content/missions/02-toll-road/cart.ts';
+import { CARS_AT, HOODS } from '../../../../content/missions/02-toll-road/cart.ts';
+import { FRONT } from '../../../../content/missions/02-toll-road/trap.ts';
 import { stacks } from '../../../../content/missions/02-toll-road/load.ts';
 import { LIP, onSpan, PIER_AT, rampAt, SPAN, TOP, WRECK, Z } from '../../../../content/missions/02-toll-road/flyover.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
@@ -11,7 +14,7 @@ import { along, embrace, since } from '../meet.ts';
 
 // Ten past five in heavy rain: slate blue, and it gets dark while they are at it. Everything warm in the picture is a headlight, a fire or a
 // lantern somebody has carried here, and every one of them is a decision. Nobody has mains, except the motel.
-const FIRE = 0xff8a36, HEAD = 0xffe9c8, TAIL = 0xff2a18, CANDLE = 0xffa24a, AMBER = 0xff9a20;
+const FIRE = 0xff8a36, HEAD = 0xffe9c8, TAIL = 0xff2a18, CANDLE = 0xffa24a, AMBER = 0xff9a20, HOOKMAN = UNITS.indexOf('hookman');
 const ROLES = ['neighbour', 'student', 'owner', 'roommate', 'neighbour', 'mechanic', 'student', 'roommate'];
 const near = (f: Frame, at: Vec3, far: number) => f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < far);
 const flicker = (f: Frame, k: number) => 1 + 0.16 * Math.sin(f.t * 9.1 + k * 2.4) + 0.09 * Math.sin(f.t * 23 + k);
@@ -42,6 +45,31 @@ const frame = (v: { position: Vec3; rotation: readonly number[] }) => ({
 /** The three leaves of the gate: middle, and which model. Their panels stand in places.ts. */
 const LEAF = [[-414.6, 'tollLeaf'], [-409.8, 'tollLeaf'], [-406.1, 'tollWicket']] as const;
 
+/** The two carts of the car park, see trap.ts of the mission. They stand across the way of whatever they have shut in, and one of them lies on its side in the end. */
+function box(f: Frame) {
+  const ends = ['front', 'back'].map((id) => f.s.props?.find((p) => p.id === 'trap/' + id)?.position);
+  if (!ends[0] || !ends[1]) return;
+  const middle = mix(ends[0], ends[1], 0.5), car = f.has('trap/roll') ? [...f.s.vehicles].filter((v) => v.kind !== 'horse').sort((a, b) => Math.hypot(a.position[0] - middle[0], a.position[2] - middle[2]) - Math.hypot(b.position[0] - middle[0], b.position[2] - middle[2]))[0] : undefined;
+  const open = f.has('trap/open'), across = car && !open ? face(car.position, frame(car).at(0, 0, -1)) + Math.PI / 2 : 0.2;
+  for (const [k, at] of (ends as Vec3[]).entries()) {
+    const over = f.has(k ? 'trap/back' : 'trap/over') ? clamp(f.age(k ? 'trap/back' : 'trap/over') / 0.7) : 0, lifted = !k && f.has('trap/lifted') ? clamp(f.age('trap/lifted') / 1.2) : 0;
+    f.put('trapCart' + k, 'tollCart', [at[0], at[1] + 0.45 * over, at[2]], { yaw: across + 0.5 * over, roll: 1.5 * over * over, pitch: 0.42 * lifted, ground: !over });
+    // The one in front is meant to be seen from the road.
+    if (!k && !over) lantern(f, 'trapLamp', f.at(at, 0, 1.62, 0, across), 700, 9);
+  }
+  if (!car || !f.has('trap/hook') || f.has('trap/slack') || open) return;
+  // From the tailgate to whoever holds the other end.
+  const v = f.s.soldiers, tail = frame(car).at(0.5, 0.75, 2.5);
+  let who = -1, least = 9;
+  for (let i = 0; i < v.count; i++) if (v.unit[i] === HOOKMAN) { const d = Math.hypot(v.x[i] - tail[0], v.z[i] - tail[2]); if (d < least) { least = d; who = i; } }
+  if (who < 0) return;
+  const hand: Vec3 = [v.x[who], v.y[who] + 1.05, v.z[who]], end = mix(hand, tail, clamp(f.age('trap/hook') / 0.35)), yaw = face(hand, end);
+  // The same links as at the gate. One hangs a metre down from its place, so it is turned up until it points along the line.
+  const flat = Math.hypot(end[0] - hand[0], end[2] - hand[2]), n = Math.max(1, Math.ceil(Math.hypot(flat, end[1] - hand[1])));
+  for (let i = 0; i < n; i++) f.put('trapRope' + i, 'towLength', mix(hand, end, i / n).map((x, k) => x + (k === 1 && i ? 0.012 * Math.sin(f.t * 47 + i) : 0)) as Vec3, { yaw, pitch: Math.atan2(flat, hand[1] - end[1]) });
+  f.put('trapHook', 'towHook', end, { yaw });
+}
+
 /** Ten small things that go on without anybody, see life.ts of the mission. Its clock is the tick, and so is this one. Soldiers draw themselves. */
 function living(f: Frame) {
   const seen = (at: Vec3, far = 95) => near(f, at, far), t = (id: Id) => turn(id, f.t), has = (id: Id, what: string) => f.has(`life/${id}/${what}`), used = (id: Id) => has(id, 'used'), spoiled = (id: Id) => has(id, 'spoiled');
@@ -68,7 +96,7 @@ function living(f: Frame) {
     }
   }
   // He has paid. The wipers are the only thing here that hurries.
-  if (seen(PAID) && f.is('strip', 'ines', 'batteries', 'gate')) {
+  if (seen(PAID) && f.is('strip', 'ines', 'batteries', 'fare', 'gate')) {
     const car = f.s.vehicles.find((v) => v.health > 0 && Math.hypot(v.position[0] - PAID[0], v.position[2] - PAID[2]) < 0.6);
     f.put('receipts', 'tollReceipts', RECEIPTS, { yaw: 0.5, ground: true });
     if (!used('receipt') && !spoiled('receipt')) lantern(f, 'receiptLamp', f.at(RECEIPTS, -0.2, 0.7, 0.1), 330, 5);
@@ -80,7 +108,7 @@ function living(f: Frame) {
     }
   }
   // A shield that has to be clean by tomorrow, and a machine that is stronger than the man.
-  if (seen(HOSE) && f.is('strip', 'ines', 'batteries', 'gate')) {
+  if (seen(HOSE) && f.is('strip', 'ines', 'batteries', 'fare', 'gate')) {
     const u = t('wash'), on = !spoiled('wash') && !used('wash') && u < 19, slips = clamp((u - 16) / 1.5), away = spoiled('wash') || used('wash');
     f.put('washer', 'tollWasher', [2349, -28.34, -373.2], { yaw: 0.4, ground: true });
     f.put('washed', 'tollShield', away ? f.at(SHIELD, 0.3, 0.05) : f.at(SHIELD, 0.5 * slips, 0.25 * (1 - slips)), { yaw: -2.6, pitch: away || slips >= 1 ? 1.5 : 0.12 + slips * 1.3 });
@@ -89,15 +117,15 @@ function living(f: Frame) {
     f.light('washLight', f.at(HOSE, 0.6, 2.6, 0.8), 620, 8, 0xdfe9ff);
   }
   // Everybody's telephones, in one crate. One of them rings.
-  if (seen(PHONES) && f.is('strip', 'ines', 'batteries', 'gate') && !spoiled('phones')) {
+  if (seen(PHONES) && f.is('strip', 'ines', 'batteries', 'fare', 'gate') && !spoiled('phones')) {
     const u = t('phones'), rings = !used('phones') && u < 14, on = rings && (u % 2) < 1.35, k = Math.floor(f.t / 40);
     f.put('phones', 'tollPhones', PHONES, { yaw: 0.2, ground: true });
     if (on) { const at = f.at(PHONES, 0.14 * Math.sin(k * 5), 0.41, 0.1 * Math.cos(k * 3)); f.put('ringing', 'tollPhoneLit', at, { yaw: k * 1.7 + 0.05 * Math.sin(f.t * 90) }); f.light('ringLight', f.at(at, 0, 0.35), 260, 5.5, 0xb9d4ff); }
     if (used('phones') && f.age('life/phones/used') < 4) f.light('ringLight', f.at(PHONES, 0, 0.7), 320, 6, 0xb9d4ff);
   }
-  if (seen(DRUM) && f.is('strip', 'ines', 'batteries', 'gate')) { f.put('drum', 'tollDrum', DRUM, { yaw: 0.4, ground: true }); lantern(f, 'drillLamp', f.at(DRUM, 0.7, 0, -0.4), 420, 8); }
+  if (seen(DRUM) && f.is('strip', 'ines', 'batteries', 'fare', 'gate')) { f.put('drum', 'tollDrum', DRUM, { yaw: 0.4, ground: true }); lantern(f, 'drillLamp', f.at(DRUM, 0.7, 0, -0.4), 420, 8); }
   // Under the bridge, where it is dry: a car that was on its way from a church.
-  if (seen(WEDDING) && f.is('strip', 'ines', 'batteries', 'gate', 'out')) {
+  if (seen(WEDDING) && f.is('strip', 'ines', 'batteries', 'fare', 'gate', 'stall', 'out')) {
     const rattles = f.recent('life/wedding/rattle', 2.5) || (t('wedding') > 33 && t('wedding') < 34.5), shake = rattles ? 0.05 * Math.sin(f.t * 40) : 0;
     f.put('weddingCar', 'sedan', WEDDING, { yaw: WEDDING_YAW });
     f.put('wedding', 'tollWedding', WEDDING, { yaw: WEDDING_YAW });
@@ -203,7 +231,7 @@ function missing(f: Frame) {
   if (hers?.health > 0 && near(f, hers.position, 110)) {
     const { at } = frame(hers), nose = at(0, 0, -1), yaw = Math.atan2(hers.position[0] - nose[0], hers.position[2] - nose[2]), k = f.s.vehicles.findIndex((_, i) => f.has('ines/in/' + i));
     if (alarm) hazards(f, 'inesAlarm', at, yaw, 1.4 * f.t);
-    if (!f.has('ines/afoot') && !f.has('ines/home') && !f.is('gate', 'out', 'motel', 'complete')) {
+    if (!f.has('ines/afoot') && !f.has('ines/home') && !f.is('fare', 'gate', 'stall', 'out', 'motel', 'complete')) {
       const beside = hers.occupants.length > 0;
       f.actor('person:ines', 'neighbour', at(beside ? 0.36 : -0.36, 0.02, 0.2), 'sit', yaw);
       f.light('inesDome', at(0, 1.05, 0.2), 190, 4, 0xffd9a0);
@@ -213,10 +241,13 @@ function missing(f: Frame) {
     }
   }
   const cart = f.s.props?.find((p) => p.id === 'cart/pull')?.position;
-  if (cart && f.is('strip', 'ines', 'batteries', 'gate') && near(f, cart, 90)) {
+  if (cart && f.is('strip', 'ines', 'batteries', 'fare', 'gate') && near(f, cart, 90)) {
     // It follows whoever has the shafts.
     const hands = [...f.s.players.map((p) => p.position), ...(f.s.people ?? []).map((p) => p.position)].filter((p) => Math.hypot(p[0] - cart[0], p[2] - cart[2]) < 2.2).sort((a, b) => Math.hypot(a[0] - cart[0], a[2] - cart[2]) - Math.hypot(b[0] - cart[0], b[2] - cart[2]))[0];
-    f.put('batteries', 'tollBatteries', cart, { yaw: hands && f.has('cart/moves') && !f.has('cart/there') ? face(cart, hands) : f.has('cart/there') ? 2.6 : 0.7, ground: true });
+    f.put('batteries', 'tollBatteries', cart, { yaw: f.has('cart/moves') && !f.has('cart/there') ? face(cart, hands ?? CARS_AT) : f.has('cart/there') ? 2.6 : 0.7, ground: true });
+    // One of them has been taken off it: under his arm, on the ground where he dropped it, or at the fence.
+    const loose = f.s.props?.find((p) => p.id === 'battery/loose');
+    if (loose && f.is('batteries') && f.has('battery/taken') && !f.has('battery/home')) f.put('stolen', 'battery', loose.position, { yaw: 0.8, size: 1.1, ground: loose.active });
     if (f.is('batteries')) lantern(f, 'cartLamp', f.at(cart, 0, 1.02, 0), 420, 6);
   }
   // They stand there with their mouths open until somebody has put back what was in them.
@@ -235,16 +266,19 @@ export const tollRoad: Score = (f) => {
   stranded(f);
   reunited(f);
   // Their winch is of no use once the gate lies in the road, and that is in every snapshot: whoever joins later sees it down as well.
-  const late = f.is('motel', 'complete'), down = f.has('gate/falls') || !f.active('windlass'), fell = f.has('gate/falls') ? f.age('gate/falls') : 99;
-  const outside = f.has('people/out') || f.is('gate', 'out') || late, broken = f.has('deck/trestle') || late;
+  const late = f.is('motel', 'complete'), down = f.has('gate/falls') || !f.active('windlass'), since = f.has('gate/falls') ? f.age('gate/falls') : 99;
+  const outside = f.has('people/out') || f.is('fare', 'gate', 'stall', 'out') || late, broken = f.has('deck/trestle') || late;
 
+  const dead = f.has('stall/dies') && !f.has('stall/starts') && !late;
   // ---- Cars. Lights first: they are half of the picture.
   for (const [k, v] of f.s.vehicles.entries()) {
     // On the hanging span the engine is dead and the lamps are not. They shine on what is under it.
     const hangs = f.has('deck/trestle') && !f.has('deck/boom') && onSpan(v.position);
     if (v.health <= 0 && !hangs) continue;
-    const { at } = frame(v), used = hangs || v.occupants.length > 0 || k === 0 || (k <= 2 && (f.has('convoy/go') || f.is('out', 'motel')));
+    const { at } = frame(v), used = hangs || v.occupants.length > 0 || k === 0 || (k <= 2 && !(k === 1 && dead) && (f.has('convoy/go') || f.is('fare', 'stall', 'out', 'motel')));
     if (hangs && Math.sin(f.t * 31) + Math.sin(f.t * 7.3) > 1.55) continue;
+    // It has died in the opening: the last of the battery that ran the sign goes into four small lamps, and its hood steams.
+    if (k === 1 && dead) { const nose = at(0, 0, -1); hazards(f, 'stallLamps', at, Math.atan2(v.position[0] - nose[0], v.position[2] - nose[2]), k, true); f.put('stallSteam', 'steam', at(0, 1, -1.5), { size: 1.1 }); continue; }
     if (!used) {
       // Left in a hurry: hazards, and one of them is dying.
       if (k > 2 && k !== HERS && Math.hypot(v.position[0] - PAID[0], v.position[2] - PAID[2]) > 1) { const nose = at(0, 0, -1); hazards(f, 'hazard' + k, at, Math.atan2(v.position[0] - nose[0], v.position[2] - nose[2]), k, k % 2 === 1); }
@@ -254,6 +288,15 @@ export const tollRoad: Score = (f) => {
     f.light('beamNear' + k, at(0, 0.9, -3.2), 700, 7, HEAD);
     f.light('tail' + k, at(0, 0.85, 3), v.driveSpeed !== undefined && Math.abs(v.driveSpeed) < 1 ? 340 : 120, 6, TAIL);
   }
+
+  // Nobody has pushed. So Walt does, and somebody else steers.
+  const back = f.s.props?.find((p) => p.id === 'stall/push')?.position;
+  if (dead && back && f.has('stall/walt')) f.actor('person:walt', 'neighbour', [back[0] + 0.1, back[1] - 1.2, back[2] + 0.35], 'work', -Math.PI / 2, { ground: true });
+  // And everybody who had been lying under a blanket: two more at the back, one at each side.
+  if (dead && back && f.has('stall/all')) [[0.15, -0.45], [-0.75, 0.8], [2, -1.35], [2.4, 1.35]].forEach(([x, z], i) => f.actor('pushes' + i, 'neighbour', [back[0] + x, back[1] - 1.2, back[2] + z], 'work', -Math.PI / 2, { ground: true }));
+  // The clerk counts in the light of two cars and one lantern, and it is in his way.
+  const purse = f.s.props?.find((p) => (p.id === 'fare/pay' || p.id === 'fare/paper') && p.active)?.position;
+  if (purse) f.light('fareLight', purse, 380, 5, CANDLE);
 
   // ---- What it carries: in three heaps by the scale, or one of them on a truck and the others left behind.
   for (const [id, model, up, back] of [['doors', 'tollDoors', 0.42, -2.72], ['chest', 'tollChest', 0.78, 1.5], ['gas', 'tollGas', 0, 0]] as const) {
@@ -312,13 +355,15 @@ export const tollRoad: Score = (f) => {
   // Rows of cars nobody will ever move again. Only those somebody could see.
   if (near(f, jam[16], 190)) for (const [k, p] of jam.entries()) if (near(f, p, 150)) f.put('jam' + k, k % 3 ? 'tollWreck' : 'sedan', p, { yaw: jamYaw + Math.PI / 2 + ((k * 37) % 7) * 0.03, ground: true });
 
+  if (near(f, FRONT, 130) && f.is('line', 'strip', 'ines', 'batteries', 'fare', 'gate')) box(f);
+
   // ---- The strip: one sign, and people behind glass
   if (near(f, areas.bar.center, 190)) {
     // Somebody has found the switch while they were up there.
-    if (!f.has('sign/dark') && !f.is('batteries', 'gate', 'out') && !late) f.light('sign', [2356.9, -19.6, -367], 5200, 34, 0xf3efe6);
+    if (!f.has('sign/dark') && !f.is('batteries', 'fare', 'gate', 'stall', 'out') && !late) f.light('sign', [2356.9, -19.6, -367], 5200, 34, 0xf3efe6);
     f.light('dining', [2377.6, -25.6, -363], 1500, 11, 0xffe2b8);
     f.light('diningDoor', [2388.6, -25.8, -358.6], 1300, 9, 0xffd7a0);
-    fire(f, 'lotFire', [2406.5, -28.9, -380.5], 1500, 12);
+    fire(f, 'lotFire', LOTFIRE, 1500, 12);
     f.put('scale', 'table', areas.clerk.center, { yaw: 0.6, ground: true });
     f.put('list', 'ledger', f.at('clerk', 0, 0.82, 0), { yaw: 0.6 });
     lantern(f, 'clerkLamp', f.at('clerk', 0.4, 0.82), 420, 6);
@@ -328,6 +373,17 @@ export const tollRoad: Score = (f) => {
     if (!outside) for (let i = 0; i < 8; i++) {
       const a = 0.7 + i * 0.52, at: Vec3 = [2376.6 + Math.cos(a) * (2.4 + (i % 3) * 0.7), -28.1, -363 + Math.sin(a) * (2 + (i % 2) * 0.8)];
       f.actor('held' + i, ROLES[i], at, i % 3 === 0 ? 'hide' : i % 3 === 1 ? 'sit' : 'wait', a + 2, { ground: true });
+    }
+  }
+  // Harold. Shut until somebody has asked him, then ajar, with the cold coming out of it. He keeps the buns to the end.
+  if (f.is('line', 'strip', 'ines', 'batteries')) {
+    const said = f.age('harold/knocked'), out = f.age('harold/out'), ajar = !f.is('line', 'strip') || out >= 0, [x, y, z] = WALKIN;
+    f.put('walkin', 'tollWalkin', ajar ? [x - 0.5, y, z + 0.45] : [x, y, z], { yaw: Math.PI + (ajar ? 1.2 : 0), ground: true });
+    if (said > 11 && said < 26) f.put('coldAir', 'steam', [x, y + 0.5, z - 0.5], { size: 0.9 });
+    if (ajar && !outside) {
+      const t = f.is('strip') || out < 7 ? clamp(out / 6) : 1, at = mix([x + 0.3, y, z - 0.7], [2374.8, -28.1, -360.6], t), yaw = face([x, y, z], [2374.8, -28.1, -360.6]);
+      f.actor('harold', 'janitor', at, 'carry', yaw, { ground: true });
+      f.put('buns', 'tollBuns', f.at(at, 0, 1.02, -0.44, yaw), { yaw });
     }
   }
   // They run for the cars as soon as somebody opens.
@@ -359,7 +415,7 @@ export const tollRoad: Score = (f) => {
     }
   }
   // The chain, link by link: slack on the road, or tight between the ring and whatever pulls.
-  const hooked = f.has('chain/on') && !f.has('chain/off') && !down;
+  const hooked = f.has('chain/on') && !(f.has('chain/off') && f.age('chain/off') <= f.age('chain/on')) && !down;
   const puller = hooked ? [...f.s.vehicles].filter((v) => v.health > 0).sort((a, b) => Math.hypot(a.position[0] - RING[0], a.position[2] - RING[2]) - Math.hypot(b.position[0] - RING[0], b.position[2] - RING[2]))[0] : undefined;
   if (!down && near(f, HOOK, 90)) {
     let end: Vec3 = f.at(HOOK, 0, 0.12);
@@ -376,12 +432,14 @@ export const tollRoad: Score = (f) => {
   }
   // The leaves, standing: beams on end with a fire behind every gap. They lean the way the chain pulls, let go, and lie in the road for the rest of the mission.
   if (near(f, areas.gate.center, 170)) for (const [k, [z, model]] of LEAF.entries()) {
-    const t = down ? clamp((fell - k * 0.12) / 1.5) : 0, strain = !down && f.recent('chain/taut', 2) ? 0.05 + 0.015 * Math.sin(f.t * 45) : 0;
+    // The small door goes first and by itself. The other two have caught in one another, and lean.
+    const lies = down || (k === 2 && f.has('gate/jams')), fell = k === 2 && f.has('gate/jams') ? f.age('gate/jams') + 0.24 : since;
+    const t = lies ? clamp((fell - k * 0.12) / 1.5) : 0, strain = lies ? 0 : f.has('gate/jams') ? 0.11 + (f.recent('chain/taut', 2) ? 0.012 * Math.sin(f.t * 45) : 0) : f.recent('chain/taut', 2) ? 0.05 + 0.015 * Math.sin(f.t * 45) : 0;
     // Once it is down it bounces, once.
-    const jump = down && fell - k * 0.12 > 1.5 ? 0.07 * Math.max(0, 1 - Math.abs((fell - k * 0.12 - 1.72) / 0.22)) : 0;
+    const jump = lies && fell - k * 0.12 > 1.5 ? 0.07 * Math.max(0, 1 - Math.abs((fell - k * 0.12 - 1.72) / 0.22)) : 0;
     f.put('leaf' + k, model, [2551 - 0.3 * t, -31.35 + 0.12 * t, z], { yaw: 1.57, pitch: -(strain + t * t * t * 1.54 - jump) });
   }
-  if (down && fell > 1.5 && fell < 3) for (const [k, [z]] of LEAF.entries()) f.put('gateSpray' + k, 'spume', [2548.4, -31.3, z], { size: 2.2 });
+  if (down && since > 1.5 && since < 3) for (const [k, [z]] of LEAF.entries()) f.put('gateSpray' + k, 'spume', [2548.4, -31.3, z], { size: 2.2 });
 
   // ---- East of the bridge
   if (f.has('gate/falls') || f.is('out', 'motel', 'complete')) {
@@ -411,6 +469,12 @@ export const tollRoad: Score = (f) => {
   if (f.has('convoy/in') || late) for (let i = 0; i < 9; i++) {
     const a = i * 1.9, r = 2.2 + (i % 4) * 0.8;
     f.actor('safe' + i, ROLES[i % ROLES.length], [2750.4 + Math.cos(a) * r * 0.7, -32, -450.5 + Math.sin(a) * r], i % 4 === 0 ? 'hide' : 'wait', a + 2.6, { ground: true });
+  }
+
+  if (f.has('harold/out') && (f.has('convoy/in') || late)) {
+    const at: Vec3 = [2747.6, -32, -447.4], yaw = face(at, areas.tray.center);
+    f.actor('harold', 'janitor', at, 'carry', yaw, { ground: true });
+    f.put('buns', 'tollBuns', f.at(at, 0, 1.02, -0.44, yaw), { yaw });
   }
 
   // ---- One man with a tray

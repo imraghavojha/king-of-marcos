@@ -55,8 +55,11 @@ function faces(p: PlayerState, at: Vec3) {
   const x = at[0] - p.position[0], z = at[2] - p.position[2], d = Math.hypot(x, z);
   return d < 1 || (-x * Math.sin(p.yaw) - z * Math.cos(p.yaw)) / d > 0.72;
 }
-function there(g: Game, p: PlayerState, place: string | Vec3) {
-  return typeof place === 'string' ? inside(g.mission.areas[place], ...p.position) : far(p.position, place) < 6;
+function there(g: Game, p: PlayerState, place: Spot) {
+  if (typeof place === 'string') return inside(g.mission.areas[place], ...p.position);
+  const at = spot(g, place);
+  // On something that moves: up there with it, not on the ground beside it.
+  return Array.isArray(place) ? far(p.position, at) < 6 : far(p.position, at) < 3 && p.position[1] > at[1] - 0.5;
 }
 /** Names the mistake at load. */
 export function checkBig(g: Game) {
@@ -67,6 +70,7 @@ export function checkBig(g: Game) {
     if (big.steps.length < 2) wrong('a big moment needs at least a warning and a finish');
     if (new Set(big.steps.map((s) => s.id)).size < big.steps.length) wrong('two steps share an id');
     for (const name of [big.place, ...big.steps.flatMap((s) => [s.place, s.behind])]) if (typeof name === 'string' && !g.mission.areas[name]) wrong('no such area: ' + name);
+    for (const at of [big.place, ...big.steps.map((s) => s.place)]) if (typeof at === 'object' && !Array.isArray(at)) spot(g, at);
     for (const s of big.steps) {
       if (s.drawn && !big.steps.some((o) => o.id === s.drawn)) wrong(`${s.id} goes on to no such step: ${s.drawn}`);
       if (s.matters.on) g.world.course!.piece(s.matters.on);

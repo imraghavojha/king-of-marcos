@@ -1,3 +1,4 @@
+import { WAYS } from '../../../../content/missions/12-quiet-floor/hold.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { areas, BROTHERS, COPYISTS, NOVICES, TURNS, WICKS } from '../../../../content/missions/12-quiet-floor/places.ts';
 import { clamp, mix, type Frame, type Score } from '../score.ts';
@@ -82,6 +83,13 @@ function steps(f: Frame) {
 }
 function door(f: Frame) {
   const [x, , z] = areas.exit.center, open = f.has('door/opens'), ringing = f.has('door/alarm') && !open;
+  // A table on its side in one of the ways into the lobby. It gives a little with every blow, and then it is two halves on the floor.
+  for (const { id, bar } of WAYS) {
+    const stands = f.age(`bar/${id}/stands`), broken = f.age(`bar/${id}/breaks`);
+    if (!bar || stands < 0) continue;
+    const u = clamp(stands / 0.5), v = broken < 0 ? 0 : clamp(broken / 0.35), jolt = broken < 0 && f.recent(`hold/${id}/knocks`, 5) ? 0.05 * Math.max(0, Math.sin(f.t * 9)) : 0;
+    f.put('bar/' + id, 'table', f.at(bar, jolt, 0.42 * (1 - v)), { yaw: 1.57, roll: (1.5 + jolt) * u * (1 - v * 0.9), ground: false });
+  }
   // Everything else in the building burns yellow. This is the only thing with a battery.
   f.put('exitSign', 'led', [x, 6.5, z - 1.2], { size: 6 });
   f.light('exitGreen', [x, 6.2, z - 0.6], ringing ? 0 : 15, 8, 0x4dff8a);

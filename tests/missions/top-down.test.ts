@@ -1,6 +1,7 @@
 import { gait } from '../../src/shared/gait.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { hang as hangs } from '../../content/missions/09-top-down/cloth.ts';
 import { LIPS } from '../../content/missions/09-top-down/lean.ts';
 import { stages } from '../../content/missions/09-top-down/stages.ts';
 import { AWAY, building, clearance, course, floorOf, HALF, holes, inTower, levels, lookouts, OPEN, spot, storey, WINDOWS, type Side } from '../../content/missions/09-top-down/places.ts';
@@ -139,6 +140,18 @@ for (const [name, { from, points }] of Object.entries(ways))
     assert.ok(t.heard.includes('kellam/fall/6'), 'the tower is down');
     assert.ok(p.health > 0);
   });
+
+// `cloth/1` was both "player 1 carries it" and "stone 1 is on its way": with player 1 on the ground a stone came in every step.
+test('red cloth brings three stones, also when somebody is on the ground', built, async () => {
+  const t = await tower(4), { g } = t, seen = new Set<object>();
+  hangs(g.runtime as never, 0);
+  for (let k = 0; k < 30 * 12; k++) {
+    g.s.players[0].health = 0;
+    t.step(undefined, false);
+    for (const m of g.s.missiles) seen.add(m);
+  }
+  assert.ok(seen.size >= 3 && seen.size < 9, seen.size + ' stones');
+});
 
 test('running away is not the end: it falls when somebody turns round, or stands about for ten seconds', built, async () => {
   for (const [turns, stays] of [[true, true], [false, true], [false, false]]) {
@@ -290,6 +303,25 @@ test('a stage takes nothing from the house next door, however old the tower in t
   assert.equal(up(), was);
 });
 
+test('whoever begins the game in this act and is quick does not see the half jump back up', built, async () => {
+  const { lean } = await import('../../content/missions/09-top-down/lean.ts'), t = await tower(1), { g } = t, n = g.s.counters, { starts } = g.world.course!.state, half = g.world.course!.piece('half');
+  crownless(t);
+  t.step();
+  // Everything is done after 40 seconds of the game, and it has hung so long that it goes whether anybody looks or not.
+  g.s.time = 1200;
+  for (const id of ['go', 'start', 'swap', 'split', 'second', 'desks', 'last', 'back', 'groans', 'ready']) n['lean/' + id] = 100;
+  for (const id of ['mason/there', 'mason/looks', 'mason/hangs', 'mason/up', 'breach/there', 'breach/down']) n[id] = 200;
+  n['lean/turned'] = 300;
+  starts[half] = 60;
+  g.world.course!.now = g.s.time;
+  t.put(g.s.players[0], spot(8, 3, 4));
+  g.s.players[0].stance = 'stand';
+  g.s.players[0].velocity = [0, 0, 0];
+  lean(g.runtime as never);
+  assert.ok(n['lean/seen'] !== undefined, 'it is ready to go');
+  assert.ok(starts[half] >= 1 && g.runtime.piece('half') > 25, 'and it still hangs: ' + g.runtime.piece('half'));
+});
+
 test('wherever somebody hangs from the torn edge, there is room to be pulled up', built, async () => {
   const t = await tower(1), { g } = t, tight: string[] = [];
   await leaned(t);
@@ -379,8 +411,18 @@ function hang(t: Tower, side: Side, level: number) {
   assert.ok(t.heard.includes('cloth/' + side), 'it hangs over ' + side);
   t.put(p, spot(level, -8, 2));
 }
-const groups: Record<Side, string> = { front: 'front', nets: 'climbers', bridge: 'bridge' };
-for (const [side, level] of [['front', 6], ['nets', 5], ['bridge', 4]] as const)
+test('nobody hangs red over the bridge: those who stand on it lower their crossbows later', built, async () => {
+  const t = await tower(), { g } = t, w = WINDOWS.find((q) => q.side === 'bridge' && q.level === 5)!, p = g.s.players[0];
+  g.s.counters['cloth/' + p.id] = g.s.time;
+  t.put(p, spot(5, 9.4, w.y));
+  t.wait(0.5);
+  assert.ok(!g.s.props.find((q) => q.id === 'hang')!.active);
+  t.put(p, spot(5, 9.4, WINDOWS.find((q) => q.side === 'nets' && q.level === 5)!.y + 2.45));
+  t.wait(0.5);
+  assert.ok(g.s.props.find((q) => q.id === 'hang')!.active);
+});
+const groups: Record<'front' | 'nets', string> = { front: 'front', nets: 'climbers' };
+for (const [side, level] of [['front', 6], ['nets', 5]] as const)
   test('red over the ' + side, built, async () => {
     const t = await tower(), { g } = t;
     t.put(g.s.players[0], spot(5, -8, 2));

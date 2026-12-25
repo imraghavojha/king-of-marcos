@@ -27,6 +27,8 @@ export interface Motion {
   now: T.Matrix4; at(second: number, out: T.Matrix4): T.Matrix4;
   /** Seconds into its fall, below 0 while it stands. */
   fall: number;
+  /** Seconds it has hung still in the middle of its fall. What had come loose before goes on falling meanwhile. */
+  hung?: number;
   /** Metres it has rolled. */
   rolled: number;
   floor(x: number, z: number): number;
@@ -123,7 +125,7 @@ export class SiegeTower {
       set.visible = motion.fall > 3.3; if (!set.visible) continue;
       const r = rand(this.seed * 7 + 31 + k * 5);
       for (let i = 0; i < set.count; i++) {
-        const u = i / set.count, lets = u < 0.1 ? 3.4 : u < 0.24 ? 6.2 : u < 0.34 ? 8.2 : LANDS - 0.05 + 0.12 * r(), x = (r() - 0.5) * 5, y = lets < LANDS - 0.2 ? 11 + 7 * r() : 1 + 18 * r(), z = lets === 6.2 ? -5 - 6 * r() : (r() - 0.5) * 5.6, a = r() * 6.283, out = 1.5 + r() * 5.5, high = 1 + r() * (lets > 9 ? 7 : 3), turn = r() * 6.283, spin = (r() - 0.5) * 14, t = motion.fall - lets, size = k ? 0.6 + r() * 0.9 : 0.45 + r() * 1.2;
+        const u = i / set.count, lets = u < 0.1 ? 3.4 : u < 0.24 ? 6.2 : u < 0.34 ? 8.2 : LANDS - 0.05 + 0.12 * r(), x = (r() - 0.5) * 5, y = lets < LANDS - 0.2 ? 11 + 7 * r() : 1 + 18 * r(), z = lets === 6.2 ? -5 - 6 * r() : (r() - 0.5) * 5.6, a = r() * 6.283, out = 1.5 + r() * 5.5, high = 1 + r() * (lets > 9 ? 7 : 3), turn = r() * 6.283, spin = (r() - 0.5) * 14, t = motion.fall - lets + (lets < 4.8 ? (motion.hung ?? 0) : 0), size = k ? 0.6 + r() * 0.9 : 0.45 + r() * 1.2;
         if (t < 0) { set.setMatrixAt(i, this.m.makeScale(0, 0, 0)); continue; }
         const c = this.v.set(x, y, z).applyMatrix4(motion.at(Math.min(lets, LANDS), this.n)), drag = k ? 0.45 : 0.12, fallen = k ? 3.4 : 4.9;
         const long = (on: number) => (high + Math.sqrt(high * high + 4 * fallen * Math.max(0, c.y - on))) / (2 * fallen), far = (time: number) => (1 - Math.exp(-drag * time)) / drag;
