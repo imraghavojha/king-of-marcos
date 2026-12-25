@@ -80,6 +80,21 @@ test('a camp of three hundred lets you through, and everybody in it has room to 
   assert.equal(count(g, /./, true), 0, 'somebody is not in a pose');
 });
 
+test('the company waits for a long time: now and then one of them sees to his boot, drinks or has a word, never a sergeant, and at a shot they are there', () => {
+  const g = start(), a = g.s.army, v = a.view, file = [...Array(v.count).keys()].filter((i) => /^company/.test(a.groups[a.group[i]] ?? '')), was = file.map((i) => [v.x[i], v.z[i], v.yaw[i]]), did = new Set<number>();
+  let most = 0;
+  const stands: Vec3 = [2666, -32.3, -398], hands = () => (v as unknown as { gesture?: Uint8Array }).gesture;
+  for (let t = 0; t < 60 * 30; t++) { stay(g, 1 / 30, [stands]); const now = file.filter((i) => hands()?.[i]); now.forEach((i) => did.add(i)); most = Math.max(most, now.length); }
+  assert.equal(ctx(g).id, 'among');
+  assert.equal(file.length, 32);
+  assert.ok(did.size >= 8 && did.size < 28, `${did.size} of them in a minute`);
+  assert.ok(most >= 2 && most <= 8, `${most} at once`);
+  assert.ok(file.every((i) => UNITS[v.unit[i]] !== 'sergeant' || !did.has(i)));
+  file.forEach((i, n) => assert.ok(Math.hypot(v.x[i] - was[n][0], v.z[i] - was[n][1]) < 0.3 && v.pose[i] === 3, `man ${n} has left his place`));
+  stay(g, 0.2, [stands], Button.fire);
+  stay(g, 6, [stands]);
+  assert.ok(file.every((i) => !hands()?.[i]), 'somebody still sees to his boot');
+});
 test('nobody says a word: the spoons go down one after the other, and the last one ends it', () => {
   const g = inside(), seen = new Set<number>(), events = dine(g, 100, [{}], (e) => (seen.add(spoons(ctx(g))), ended(e)));
   assert.equal(how(ctx(g)), 'spoons');
