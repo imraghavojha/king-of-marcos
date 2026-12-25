@@ -5,7 +5,7 @@ import { clamp, mix, smooth } from '../players/maths.ts';
 import type { Blocked } from './walk.ts';
 
 /** Seconds: on the way there, on the way back, and until he does it again: beside a wall he only passes, and at one that pushes him along. On the wall it stays half a second and a little. */
-const THERE = 0.2, BACK = 0.3, AGAIN = 2, PRESSED = 1.3;
+const THERE = 0.25, BACK = 0.3, AGAIN = 2, PRESSED = 1.3;
 /** Seconds the palm lies on one spot at most. It never slips along: when the arm is at its end it lets go, at a jog after a little more than a quarter of a second. */
 const HOLDS = 0.42;
 /** Metres from the middle of the body to a surface an arm reaches, and how far ahead of him the hand meets it and lets go again. */
@@ -55,7 +55,7 @@ export class WallHand {
     }
     this.lies(ux, uz, n, this.off); const [ax, az, rx, rz] = this.along;
     if (this.state !== 'back' && (!free || v < 0.45)) this.leave();
-    if (this.state === 'goes') { this.k = clamp(this.t / THERE); if (blocked) { const d = this.side(blocked, p[0] + ax * this.ahead, y, p[2] + az * this.ahead, rx, rz, 0.13, REACH); if (d < 9) this.out += (d - this.out) * (1 - Math.exp(-30 * dt)); } if (this.k >= 1) { this.state = 'slides'; this.t = 0; } }
+    if (this.state === 'goes') { this.k = clamp(this.t / THERE); if (blocked) { const d = this.side(blocked, p[0] + ax * this.ahead, y, p[2] + az * this.ahead, rx, rz, 0.13, REACH); if (d < 9) this.out += (d - this.out) * (1 - Math.exp(-30 * dt)); /* The wall ended or he turned away from it: no palm is held up to nothing. The place is where he will be when the hand is there. */ else { const on = this.ahead + v * Math.max(0, THERE - this.t); if (this.side(blocked, p[0] + ax * on, y, p[2] + az * on, rx, rz, 0.13, REACH + 0.07) === 9) this.leave(); } } if (this.k >= 1 && this.state === 'goes') { this.state = 'slides'; this.t = 0; } }
     else if (this.state === 'slides') {
       this.k = 1; this.ahead -= v * dt;
       if (blocked) {

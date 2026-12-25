@@ -37,7 +37,7 @@ class Mass {
 const q = new Float32Array(4), v = new Float32Array(3), w = new Float32Array(3), SKIRT = [B.skirtF, B.skirtB, B.skirtL, B.skirtR] as const;
 
 /** How the pack follows the turning shoulders: swings a second, damping. It drags against the air and its own load and not against his back, so it comes about 0.08 s late. */
-const TWIST = [2.7, 0.6], DRAG = 2 * TWIST[1] * TWIST[0] * 2 * Math.PI;
+const TWIST = [3.2, 0.6], DRAG = 2 * TWIST[1] * TWIST[0] * 2 * Math.PI;
 /** The same for shoulders that tip from side to side: it goes along a moment later. */
 const TIP = [3.3, 0.5], TIPPED = 2 * TIP[1] * TIP[0] * 2 * Math.PI;
 

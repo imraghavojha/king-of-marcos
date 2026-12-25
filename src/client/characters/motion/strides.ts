@@ -6,8 +6,11 @@ import type { Pose, Rig } from '../players/skeleton.ts';
 import { leans } from './bend.ts';
 import { Climb } from './climb.ts';
 import { carry, shoe, SOLE, TIP, type Foot } from './feet.ts';
+import { Hips } from './mass.ts';
 
 /** Whoever knows how high the ground is. */
+/** Metres a second the hips go on down when a shoe lands a stair lower, and a stair higher: two centimetres and one. */
+const GIVES = [1.02, 0.5];
 /** The highest step the simulation takes him up without his hands, see movement.ts. */
 const CLIMB = 0.395;
 /** How far one gets on foot from one place towards another: 1 all the way, less if something too high stands in between. */
@@ -24,6 +27,8 @@ const BEND = 14;
 const LINE = 0.45;
 /** In a bend the shoe in front of him is carried at most this high. */
 const CARRY = 0.1;
+/** Sprinting, how much higher than in the take the shoe behind him comes, and metres it follows closer. */
+const FOLD = 0.5, CLOSE = 0.12;
 /** Setting off, metres the shoe is lifted at most, more or less. */
 const FIRST = 0.09;
 /** Setting off to the side or back, seconds a shoe swings before it comes down in front of him, and metres the other one may be from him while it waits for that. The men of the takes hopped round. */
@@ -68,6 +73,7 @@ const step = (): Step => ({ x: 0, z: 0, yaw: 0, vx: 0, vz: 0, down: false, since
 const q1 = new Float32Array(4), q2 = new Float32Array(4), q3 = new Float32Array(4), v0 = new Float32Array(3), v1 = new Float32Array(3), was = new Float32Array(6);
 
 export class Strides {
+  /** What his hips weigh. The animator gives the same one to whoever plans the feet. */ mass = new Hips();
   private wanted = 0; private wantV = 0; private land = new Float32Array(3);
   /** The floor as his hips ride on it: without the jumps of the simulation. NaN before the first step. */ get rides() { return this.set ? this.level : NaN; }
   readonly foot = [step(), step()]; private set = false; private level = 0; private levelV = 0; private lower = 0; private lowerV = 0; private ankles = [new Float32Array(4), new Float32Array(4)];
@@ -79,7 +85,10 @@ export class Strides {
   /** See Mover.late. */ late = 0;
   /** 0 to 1: he is on stairs that go up, or takes the next step onto them. Two edges in a row, a kerb or a block is none. */
   stairs = 0; readonly climb = new Climb(); /** The last of his own steps on stairs is made: the take has to find into them. */ left = false; /** Both balls in the body frame, x y z, and their speeds. */ readonly stance = new Float32Array(12);
-  forget() { this.set = false; this.climbs = this.stairs = 0; this.climb.on = false; }
+  /** Begins with his hips where somebody else had them: metres above the place the game has him, and how far a short leg pulled them down. */
+  rests(rides: number, lower: number) { this.begins = rides; this.lower0 = lower; } private begins = 0; private lower0 = 0; /** How far a short leg pulls the hips down now. */ get sinks() { return this.set ? this.lower : 0; }
+  /** Metres the hips give under him: every stair he comes down on takes a little out of his knee, one he steps up to half of that. */ dips = 0; private dipV = 0;
+  forget() { this.dips = this.dipV = 0; this.set = false; this.climbs = this.stairs = 0; this.climb.on = false; }
   private rises(x: number, z: number, dx: number, dz: number, speed: number, ground: (x: number, z: number, most: number) => number, y: number) {
     let edges = 0, was = ground(x - dx * 0.3, z - dz * 0.3, y + 0.2); for (let d = -0.22; d < 0.45 + speed * 0.16; d += 0.08) { const h = ground(x + dx * d, z + dz * d, y + 1.4); if (h - was > 0.08 && h - was < CLIMB) edges++; else if (h - was >= CLIMB || was - h > 0.08) break; was = h; }
     return edges > 1 ? 1 : 0;
@@ -91,7 +100,7 @@ export class Strides {
   draw(dt: number, rig: Rig, pose: Pose, at: readonly number[], yaw: number, vx: number, vz: number, stretch: number, carries: (n: number) => boolean, lands: (n: number, out: Float32Array) => boolean, shown: Float32Array, world: Floor | null, gives: number, wide: number, track = 0.04, ahead: Float32Array | null = null, lean = 0, runs = 1, brake = 0) {
     const cy = Math.cos(yaw), sy = Math.sin(yaw), y = at[1], first = !this.set, inv = 1 / Math.max(dt, 1e-3), speed = Math.hypot(vx, vz), ground = (x: number, z: number, most: number) => { const h = world ? world.groundHeight(x, z, most) : y; return h < y - 0.9 ? NaN : h; };
     this.leaves = first ? (speed < 0.9 ? 0 : 9) : this.leaves + dt;
-    if (first) { this.set = true; this.level = this.wanted = y; this.wantV = this.levelV = this.lower = this.lowerV = 0; }
+    if (first) { this.set = true; this.level = this.wanted = y + this.begins; this.wantV = this.levelV = this.lowerV = 0; this.lower = this.lower0; this.begins = this.lower0 = 0; }
     rig.solve(pose, B.thighL, B.toeR + 1); for (let n = 0; n < 2; n++) { const o = (n ? B.footR : B.footL) * 3; for (let c = 0; c < 3; c++) was[n * 3 + c] = pose.p[o + c] - pose.p[o - 6 + c]; }
     // The way he goes, in the body frame: only along it are the steps made longer.
     const ux = speed > 0.3 ? (vx * cy - vz * sy) / speed : 0, uz = speed > 0.3 ? (vx * sy + vz * cy) / speed : -1; const wx_ = speed > 0.3 ? vx / speed : 0, wz_ = speed > 0.3 ? vz / speed : 0;
@@ -106,6 +115,8 @@ export class Strides {
       // In a bend the legs hang and stand on the line he lies on. The man of the take, who turned on the spot in a studio, throws the outer one half a metre out.
       const lies = smooth(0.05, 0.14, Math.abs(lean)); if (lies) { const out = n ? 1 : -1, line = out * track * 0.6 - Math.tan(lean) * Math.max(0.3, 0.92 - pose.p[o + 1]), d = px * -uz + pz * ux - line, to = (SPLAY * Math.tanh(d / SPLAY) - d) * lies; px += -uz * to; pz += ux * to; }
       const tx = at[0] + px * cy + pz * sy, tz = at[2] - px * sy + pz * cy; rotate(v0, 0, pose.q, (n ? B.footR : B.footL) * 4, 1, 0, 0); let tyaw = yaw + Math.atan2(-v0[2], v0[0]); if (brake > 0.01 && speed > 0.5) { const on = Math.atan2(-vx, -vz), off = wrap(tyaw - on); tyaw += (clamp(off, -0.16, 0.16) - off) * brake; } let high = Math.max(0, pose.p[o + 1] - gives - 0.0084);
+      // Sprinting the heel folds up behind him before the knee passes. The man of the take left his leg long and trailed it.
+      const folds = smooth(4.4, 5.8, speed) * (1 - brake) * (1 - this.stairs) * smooth(0.1, 0.34, high) * smooth(0.06, -0.3, px * ux + pz * uz); if (folds > 0) { high += high * FOLD * folds; px += ux * CLOSE * folds; pz += uz * CLOSE * folds; }
       // Nor does the knee come up in a bend as if he climbed: in front of him the shoe goes no higher than in a run straight on.
       if (lies && high > CARRY) high -= (high - CARRY) * lies * smooth(-0.05, 0.2, px * ux + pz * uz);
       // Nor when he sets off: the first step comes low and soon under a body that falls already.
@@ -151,7 +162,7 @@ export class Strides {
         const soon = brake > 0.2 ? 40 : 12; f.gx = ease(f.gx, gx, soon, dt); f.gz = ease(f.gz, gz, soon, dt);
         if (f.own < 1) { f.own = Math.min(1, f.own + dt / f.took); const t = f.own * f.own * f.own * (10 - 15 * f.own + 6 * f.own * f.own); f.ox = (f.sx - tx) * (1 - t); f.oz = (f.sz - tz) * (1 - t); f.dx = f.dz = 0; lift = Math.sin(Math.PI * f.own) * (0.045 + Math.min(0.06, Math.hypot(f.sx - tx, f.sz - tz) * 0.09)); f.oyaw = ease(f.oyaw, 0, 12, dt); }
         else {
-          const w = brake > 0.2 ? 24 : 13, e = Math.exp(-w * dt), rx = f.ox - f.gx, rz = f.oz - f.gz, jx = f.dx + rx * w, jz = f.dz + rz * w; f.dx = e * (f.dx - jx * w * dt); f.ox = f.gx + e * (rx + jx * dt); f.dz = e * (f.dz - jz * w * dt); f.oz = f.gz + e * (rz + jz * dt); f.oyaw = ease(f.oyaw, 0, 12, dt);
+          /* A shoe left far behind by a turn on the way comes after him quickly, or he trails it like a lame one. */ const w = brake > 0.2 ? 24 : 13 + 12 * smooth(0.55, 0.8, behind) * smooth(0.12, 0.3, Math.hypot(f.ox, f.oz)), e = Math.exp(-w * dt), rx = f.ox - f.gx, rz = f.oz - f.gz, jx = f.dx + rx * w, jz = f.dz + rz * w; f.dx = e * (f.dx - jx * w * dt); f.ox = f.gx + e * (rx + jx * dt); f.dz = e * (f.dz - jz * w * dt); f.oz = f.gz + e * (rz + jz * dt); f.oyaw = ease(f.oyaw, 0, 12, dt);
           // A shoe that has further to go than the take thinks is lifted a little, or it would skim.
           lift = Math.min(0.07, Math.hypot(f.ox, f.oz) * 0.22) * smooth(0, 0.08, f.since);
         }
@@ -165,7 +176,7 @@ export class Strides {
         // After a change of take it may still be on its way: then it lands first, softly.
         const bent = Math.abs(lean) > 0.1 || brake > 0.3, calm = Math.hypot(f.vx, f.vz) < (bent ? 1.8 : 1.1) && high < 0.045 && (brake < 0.2 || Math.hypot(f.ox - f.gx, f.oz - f.gz) < 0.05);
         // Braking he puts the foot down in front of him and keeps it there, as soon as it is low and no longer swings forwards.
-        const props = brake > 0.4 && calm && !other.down && f.since > 0.1 && behind < -0.08; if ((wants || props) && f.own >= 1 && f.since > 0.07 && Math.hypot(f.ox, f.oz) < 0.4 && (calm || f.asked > (bent || hops ? 0.05 : 0.12))) { f.down = true; f.since = 0; this.settle(f, y, ground); }
+        const props = brake > 0.4 && calm && !other.down && f.since > 0.1 && behind < -0.08; /* Nobody sets a shoe down two feet behind himself. */ if ((wants || props) && behind < 0.6 && f.own >= 1 && f.since > 0.07 && Math.hypot(f.ox, f.oz) < 0.4 && (calm || f.asked > (bent || hops ? 0.05 : 0.12))) { f.down = true; f.since = 0; this.settle(f, y, ground); }
       } else { const e = Math.exp(-55 * dt); f.x += f.vx * dt * e; f.z += f.vz * dt * e; f.vx *= e; f.vz *= e; f.high = ease(f.high, 0, 30, dt); if (hops) { const off = wrap(tyaw - f.yaw); f.yaw += off - clamp(off, -PIVOT, PIVOT); } }
       }
       // The floor: the shoe in the air already clears the step it is coming to.
@@ -185,7 +196,7 @@ export class Strides {
     this.wantV = ease(this.wantV, Math.abs(want - this.wanted) > 0.12 ? this.wantV : clamp((want - this.wanted) / Math.max(dt, 1e-3), -3, 3), 9, dt); this.wanted = want; this.levelV += ((want - this.level) * w * w + 2 * w * (this.wantV - this.levelV)) * h; this.level += this.levelV * h; if (Math.abs(this.level - y) > 0.55) { this.level = y + Math.sign(this.level - y) * 0.55; }
     this.high = 0; if (speed > 0.5) this.foot.forEach((f, n) => { const o = this.foot[1 - n]; if (!f.down && o.down && f.next - f.lf > 0.2 && Math.abs(o.floor - f.lf) < 0.07) this.high = f.next - f.lf; });
     this.climbs = ease(this.climbs, speed > 0.5 ? clamp(this.levelV / speed, -0.8, 0.8) : 0, 7, dt);
-    pose.root[1] += this.level - y - Math.max(0, stretch - 1) * 0.05 - this.lower; rig.solve(pose, 0, 1); rig.joint(pose, B.thighL); rig.joint(pose, B.thighR);
+    pose.root[1] += this.level - y - Math.max(0, stretch - 1) * 0.05 - this.lower; { const h_ = Math.min(dt, 1 / 30); this.dipV += (-this.dips * 260 - this.dipV * 21) * h_; this.dips = clamp(this.dips + this.dipV * h_, -0.02, 0.05); pose.root[1] -= this.dips; } this.mass.step(dt, pose.root, yaw, y); rig.solve(pose, 0, 1); rig.joint(pose, B.thighL); rig.joint(pose, B.thighR);
     { const back = (f: Step) => -((f.x - at[0]) * wx_ + (f.z - at[2]) * wz_), one = a.down && !b.down ? a : b.down && !a.down ? b : null; this.late = one && speed > 1.2 && speed < 3 && brake < 0.05 && !climb.on ? Math.max(0, back(one) - 0.2 - 0.1 * speed) : 0; }
     let short = 0;
     for (let n = 0; n < 2; n++) {
@@ -196,10 +207,11 @@ export class Strides {
       v1[0] = v0[0] * ct + v0[2] * st + (n ? 0.03 : -0.03); v1[1] = v0[1]; v1[2] = -v0[0] * st + v0[2] * ct; carry(v1, ax * ct + az * st, ay, -ax * st + az * ct, ankle[0] - pose.p[hip], ankle[1] - pose.p[hip + 1], ankle[2] - pose.p[hip + 2]);
       rig.reach(pose, foot - 2, foot - 1, foot, 'leg', S, ankle[0], ankle[1], ankle[2], v1[0], v1[1], v1[2]); rig.place(pose, foot, q1, 0); rig.joint(pose, foot); rig.place(pose, toe, q2, 0); rig.joint(pose, toe);
     }
-    { const to = short > 0 ? this.lower + short * 1.1 : 0, k = short > 0 ? 20 : 7; this.lowerV += ((to - this.lower) * k * k - 2 * k * this.lowerV) * h; this.lower = clamp(this.lower + this.lowerV * h, 0, 0.16); }
+    { const to = short > 0 ? this.lower + short * 1.1 : 0, k = short > 0 ? 20 : 7; this.lowerV += ((to - this.lower) * k * k - 2 * k * this.lowerV) * h; this.lower = clamp(this.lower + this.lowerV * h, 0, Math.max(0.05, 0.16 - Math.max(0, -gives))); }
   }
   /** The whole shoe goes on the tread. */
   private settle(f: Step, y: number, ground: (x: number, z: number, most: number) => number) {
+    const fell = f.lf - f.next; if (Math.abs(fell) > 0.08 && Math.abs(fell) < 0.7) this.dipV += fell > 0 ? GIVES[0] : GIVES[1];
     const dx = -Math.sin(f.yaw), dz = -Math.cos(f.yaw), most = Math.min(y + 0.45, Math.max(y + CLIMB, f.next + 0.02)), h = ground(f.x, f.z, most); if (Number.isNaN(h)) return;
     if (ground(f.x + dx * TIP, f.z + dz * TIP, most) - h > 0.07) { f.x -= dx * TIP; f.z -= dz * TIP; }
     else if (h - ground(f.x + dx * 0.03, f.z + dz * 0.03, most) > 0.07) { f.x -= dx * 0.045; f.z -= dz * 0.045; }

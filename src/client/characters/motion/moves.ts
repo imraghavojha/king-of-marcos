@@ -131,7 +131,7 @@ export class Mover {
   }
 
   /** Puts the picture of this moment into `out`. `changed`: he wants something else from this frame on. */
-  step(dt: number, w: Way, changed: boolean, out: Pose, from: Pose) {
+  step(dt: number, w: Way, changed: boolean, out: Pose, from: Pose, /** The same without what the animator lays over every picture, a duck or a lean: it does so to the first picture of the take as well. */ bare = from) {
     const { moves } = this; this.asked += dt; this.since += dt; const first = this.frame < 0;
     if (first) { this.measure(from, from, 1); this.had = false; this.leaves = Math.hypot(w.vx, w.vz) < 0.9 ? 0 : 9; }
     const last = first ? 0 : moves.end[this.frame | 0], over = !first && this.frame >= last - 0.5;
@@ -141,7 +141,7 @@ export class Mover {
       this.ask(w); this.asked = 0; const stay = first ? -9 : Math.round(this.frame) * 2 + (this.mirror ? 1 : 0), r = moves.find(query, stay, over || this.fits ? 0 : 0.35, this.halts, this.leaves < LEAVES ? Math.max(2.1, Math.hypot(w.ahead[6] - w.ahead[3], w.ahead[7] - w.ahead[4]) / ((AHEAD[2] - AHEAD[1]) / 30) * 1.35) : 99, this.goes);
       const near = Math.abs((r.at >> 1) - this.frame) < 4 && !!(r.at & 1) === this.mirror;
       // Not again and again between two that are nearly as good.
-      if (r.at >= 0 && !near && (first || over || this.fits || r.cost < r.now * (this.since < 0.2 ? 0.7 : 0.93))) this.jump(r.at >> 1, !!(r.at & 1), first ? from : null, dt); this.fits = false;
+      if (r.at >= 0 && !near && (first || over || this.fits || r.cost < r.now * (this.since < 0.2 ? 0.7 : 0.93))) this.jump(r.at >> 1, !!(r.at & 1), first ? bare : null, dt); this.fits = false;
     }
     // How often he steps is a matter of his speed; the rest comes from longer or shorter steps. Where the take has no rhythm, in a start or a
     // stop, quicker for the larger part.

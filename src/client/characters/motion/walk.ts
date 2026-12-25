@@ -13,6 +13,8 @@ const all = new WeakMap<Rig, Moves>(), wish = { x: 0, z: 0 }, v: [number, number
 const TICK = 1 / 30;
 /** How soon a body has turned: a spring that does not swing over, per second. */
 const TURN = 9.5, TURN_AIMED = 15, TURN_PUSHED = 20;
+/** How much slower somebody turns round who is bent double. */
+const DUCKED = 0.45;
 
 /** Does a man of this size stand in something there? The world of the simulation knows. */
 export type Blocked = (x: number, y: number, z: number, radius: number, height: number) => boolean;
@@ -90,7 +92,7 @@ export class Walk {
     if (this.rests === 0 || this.against === 'held') { this.stopped = s.yaw; this.away = free; } else if (!free || Math.abs(wrap(s.yaw - this.stopped)) > 0.5) this.away = false;
     this.loose = ease(this.loose, free && (this.on || this.away) ? 1 : 0, free ? 9 : 20, dt);
     if (!this.on) { if (!this.away) return false; this.yaw = yaw; return true; }
-    const want = free ? goes : s.yaw, k = this.against === 'along' ? TURN_PUSHED : free ? TURN : TURN_AIMED; this.lead(want, k, vx, vz);
+    const want = free ? goes : s.yaw, k = (this.against === 'along' ? TURN_PUSHED : free ? TURN : TURN_AIMED) * (1 - DUCKED * this.ducks); this.lead(want, k, vx, vz);
     [this.yaw, this.spin] = spring(this.yaw, this.spin, want, k, dt); this.left = free && this.on ? wrap(want - this.yaw) : 0; return true;
   }
   /** The shoes were drawn somewhere else than the takes put them. */
@@ -102,11 +104,12 @@ export class Walk {
     const w = this.way; w.vx = v[0] = vx; w.vz = v[2] = vz; w.yaw = this.yaw; let x = 0, z = 0, yaw = this.yaw, spin = this.spin, m = 0;
     for (let i = 1; i <= AHEAD[AHEAD.length - 1]; i++) { drive(v, wish.x, wish.z, 1, TICK); x += v[0] * TICK; z += v[2] * TICK; [yaw, spin] = spring(yaw, spin, want, k, TICK); if (i === AHEAD[m]) { w.ahead[m * 3] = x; w.ahead[m * 3 + 1] = z; w.ahead[m * 3 + 2] = yaw; m++; } }
   }
-  pose(dt: number, out: Pose, shown: Pose, low = 0) { this.way.yaw = this.yaw; this.mover.treads = Math.max(smooth(-0.14, -0.36, this.strides.climbs), this.strides.stairs); this.carriage.climb(this.strides.high); this.carriage.asks = Math.hypot(this.hadX, this.hadZ); { const v_ = Math.hypot(this.way.vx, this.way.vz), lets = Math.hypot(this.hadX, this.hadZ) < 0.1 && this.against === ''; this.mover.halts = lets && v_ > 0.25; if (!lets) this.fast = v_; const on = lets && v_ > 0.7 ? smooth(1.8, 4.2, this.fast) : 0; this.brake += (on - this.brake) * (1 - Math.exp(-(on > this.brake ? 24 : 6) * dt)); this.carriage.brake = this.brake; } this.mover.late = this.strides.late; if (this.strides.left) this.mover.finds(this.strides.stance); this.mover.step(dt, this.way, this.changed, out, shown); this.changed = false; this.stretch = this.mover.stretch; const w = this.way; this.bend.step(dt, w.vx, w.vz, this.yaw, w.ahead); this.carriage.bent = this.bend.much; this.carriage.lead = this.bend.chest; const { foot, climb } = this.strides, down = climb.on ? [foot[0].down, foot[1].down] : this.mover.down; this.carriage.step(dt, out, Math.hypot(w.vx, w.vz), -w.vx * Math.sin(this.yaw) - w.vz * Math.cos(this.yaw), 1, this.phase, this.strides.climbs, low, (down[1] ? 1 : 0) - (down[0] ? 1 : 0)); }
+  pose(dt: number, out: Pose, shown: Pose, low = 0, bare = shown) { this.way.yaw = this.yaw; this.mover.treads = Math.max(smooth(-0.14, -0.36, this.strides.climbs), this.strides.stairs); this.carriage.climb(this.strides.high); this.carriage.asks = Math.hypot(this.hadX, this.hadZ); { const v_ = Math.hypot(this.way.vx, this.way.vz), lets = Math.hypot(this.hadX, this.hadZ) < 0.1 && this.against === ''; this.mover.halts = lets && v_ > 0.25; if (!lets) this.fast = v_; const on = lets && v_ > 0.7 ? smooth(1.8, 4.2, this.fast) : 0; this.brake += (on - this.brake) * (1 - Math.exp(-(on > this.brake ? 24 : 6) * dt)); this.carriage.brake = this.brake; } this.mover.late = this.strides.late; if (this.strides.left) this.mover.finds(this.strides.stance); this.mover.step(dt, this.way, this.changed, out, shown, bare); this.changed = false; this.stretch = this.mover.stretch; const w = this.way; this.bend.step(dt, w.vx, w.vz, this.yaw, w.ahead); this.carriage.bent = this.bend.much; this.carriage.gives = Math.max(0, this.strides.dips); this.carriage.lead = this.bend.chest; const { foot, climb } = this.strides, down = climb.on ? [foot[0].down, foot[1].down] : this.mover.down; this.carriage.step(dt, out, Math.hypot(w.vx, w.vz), -w.vx * Math.sin(this.yaw) - w.vz * Math.cos(this.yaw), 1, this.phase, this.strides.climbs, low, (down[1] ? 1 : 0) - (down[0] ? 1 : 0)); }
   /** He stands already and the trunk still comes to rest. `low`: he crouches, and then nothing lifts his hips to where a standing man has them. */
   arrives(dt: number, out: Pose, low = 0) { if (this.on || this.rests > 2) return 0; this.brake *= Math.exp(-6 * dt); this.carriage.brake = this.brake; this.carriage.step(dt, out, 0, 0, 1 - low, 0); return this.carriage.drop; }
   /** 0 to 1: he has let go of the keys at a run and brakes with his whole body: hips down, chest back, arms out. */ brake = 0; private fast = 0;
   readonly carriage = new Carriage(); /** How he lies in a bend. */ readonly bend = new Bend();
+  /** 0 to 1: how far he ducks just now. */ ducks = 0;
   /** What the simulation asks of him, metres per second in the world. */
   get wish() { return wish_(this.hadX, this.hadZ); }
 }
@@ -114,5 +117,5 @@ const asked = { x: 0, z: 0 }, wish_ = (x: number, z: number) => { asked.x = x; a
 /** One step towards an angle, without swinging over. Near a half turn he keeps to the side he has begun to turn to. */
 function spring(x: number, v0: number, to: number, w: number, dt: number): [number, number] {
   let d = wrap(to - x); if (Math.abs(d) > 2.5 && Math.abs(v0) > 0.6 && Math.sign(d) !== Math.sign(v0)) d += Math.sign(v0) * 2 * Math.PI;
-  const e = Math.exp(-w * dt), j = v0 - d * w, y = (-d + j * dt) * e; return [x + d + y, clamp((v0 - j * w * dt) * e, -11, 11)];
+  const e = Math.exp(-w * dt), j = v0 - d * w, y = (-d + j * dt) * e; return [x + d + y, clamp((v0 - j * w * dt) * e, -9.5, 9.5)];
 }

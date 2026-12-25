@@ -3,7 +3,7 @@
 // aiming too, and takes nothing out of the player's hands. No clock, no chance, no three.js.
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 /** Seconds: until it reaches him, until it is at its height, until it begins to go and until it is gone. */
-export const BLAST = [0.04, 0.11, 0.17, 0.62] as const;
+export const BLAST = [0.03, 0.18, 0.22, 0.66] as const;
 /** Metres: as strong as it gets, half of it, nothing. */
 export const REACH = [12, 20, 34] as const;
 /** Metres from middle to middle: from here on he makes room, and here he has made all he makes. How far that is. */

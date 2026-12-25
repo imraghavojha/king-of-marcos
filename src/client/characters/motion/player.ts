@@ -5,6 +5,7 @@ import { B, type Clip } from '../players/data.ts';
 import { clamp, ease, mix, rotate, smooth, wrap, qblend } from '../players/maths.ts';
 import type { Pose, Rig } from '../players/skeleton.ts';
 import { carry, Feet, going, shoe } from './feet.ts';
+import { Hips } from './mass.ts';
 import { Reach } from './reach.ts';
 import { on } from './switch.ts';
 
@@ -31,19 +32,23 @@ const LOW = [0.08, 0.75];
 export class Body {
   /** 0 to 1: how much of the legs is planned again after a clip of the whole body had them. */
   private takes = 1;
+  /** What his hips weigh, see mass.ts. */ readonly mass = new Hips();
   readonly feet = new Feet(); readonly hand = new Reach();
   private a: Inner; private going = going(); private world: World | null = null; private y = 0; private x = 0; private z = 0; private set = false;
   private ankles = [new Float32Array(4), new Float32Array(4)]; private lower = 0; private lowerV = 0; private wasYaw = 0; private homes: Record<string, Float32Array> = {}; private ahead = -1; private cycle = 0.8; private climb = 0;
   private floor = (x: number, z: number, max: number) => this.world?.groundHeight(x, z, max) ?? this.y;
   constructor(animator: object) { this.a = animator as Inner; }
+  /** For whoever takes the legs over: metres his hips ride above the place the game has him, and how far a short leg pulls them down. */
+  rides(y: number) { return this.set ? clamp(this.feet.level - y, -0.4, 0.4) : 0; } get sinks() { return this.set ? this.lower : 0; }
   /** He begins, joined late or was moved through space: the next frame has the feet under him. */
-  forget() { this.feet.forget(); this.hand.reset(); this.lower = this.lowerV = this.climb = 0; this.set = false; this.takes = 1; }
+  forget() { this.mass.forget(); this.feet.forget(); this.hand.reset(); this.lower = this.lowerV = this.climb = 0; this.set = false; this.takes = 1; }
   /** Somebody else has drawn the legs until now, see walk.ts: go on from there. One in the air finishes its step. */
-  adopt(from: readonly { x: number; z: number; yaw: number; shoe: { y: number }; down?: boolean; vx?: number; vz?: number }[], p: readonly number[]) {
+  adopt(from: readonly { x: number; z: number; yaw: number; shoe: { y: number }; down?: boolean; vx?: number; vz?: number }[], p: readonly number[], /** Where his hips ride now, metres above the place the game has him, and how far a short leg pulls them down. What this body knew of it is from before the run. */ rides = 0, lower = 0) {
+    this.lower = lower; this.lowerV = 0;
     from.forEach((d, n) => { const f = this.feet.foot[n]; f.x = f.tx = f.sx = d.x; f.z = f.tz = f.sz = d.z; f.yaw = f.tyaw = f.syaw = d.yaw; f.y = f.base = f.ty = d.shoe.y; f.down = true; f.since = 1; f.t = 1; f.load = 1; f.vx = f.vz = f.mx = f.mz = f.over = f.extra = 0; });
     // He ends with one foot ahead, the one that is.
     const [l, r_] = from; this.ahead = (r_.x - l.x) * -Math.sin(this.a.yaw) + (r_.z - l.z) * -Math.cos(this.a.yaw) > 0 ? 1 : 0;
-    this.feet.stands(p[1]); from.forEach((d, n) => { if (d.down === false && d.shoe.y - p[1] > 0.02) this.feet.hangs(n, p[1], d.vx ?? 0, d.vz ?? 0, 0.24); }); this.wasYaw = this.a.yaw; this.x = p[0]; this.y = p[1]; this.z = p[2]; this.set = true; this.going.vx = this.going.vz = 0; this.going.walks = false; this.takes = 1;
+    this.feet.stands(p[1] + rides); from.forEach((d, n) => { if (d.down === false && d.shoe.y - p[1] > 0.02) this.feet.hangs(n, p[1], d.vx ?? 0, d.vz ?? 0, 0.24); }); this.wasYaw = this.a.yaw; this.x = p[0]; this.y = p[1]; this.z = p[2]; this.set = true; this.going.vx = this.going.vz = 0; this.going.walks = false; this.takes = 1;
   }
   /** He does something else from this frame on. From hands and knees it is half a metre to the clip that gets up, see bench/rises.ts. */
   changed(was: string, mode: string) { if (on.rise && (was === 'downed' || was === 'floored') && mode === 'ground') this.a.span = 0.55; }
@@ -68,7 +73,7 @@ export class Body {
       const from = this.takes; if (from < 1) { rotate(v0, 0, pose.q, 0, 0, 1, 0); if (v0[1] > 0.82) this.takes = Math.min(1, from + dt / 0.28); } if (from >= 1) { this.stand(dt, s, vx, vz, cy, sy, stretch, floor); return true; }
       const k = smooth(0, 1, this.takes); LEGS.forEach((b, i) => { for (let c = 0; c < 4; c++) clip[i * 4 + c] = pose.local[b * 4 + c]; }); const [x, y, z] = pose.root;
       this.stand(dt, s, vx, vz, cy, sy, stretch, floor); LEGS.forEach((b, i) => qblend(pose.local, b * 4, clip, i * 4, pose.local, b * 4, k)); pose.root[0] = mix(x, pose.root[0], k); pose.root[1] = mix(y, pose.root[1], k); pose.root[2] = mix(z, pose.root[2], k); rig.solve(pose, 0, 1); rig.solve(pose, B.thighL, B.toeR + 1);
-    } else { this.takes = 0; rig.solve(pose, B.thighL, B.toeR + 1); this.tell(dt, s, vx, vz, cy, sy, 0, 1, false); this.feet.step(dt, this.going, this.floor); } return true;
+    } else { this.takes = 0; this.mass.forget(); rig.solve(pose, B.thighL, B.toeR + 1); this.tell(dt, s, vx, vz, cy, sy, 0, 1, false); this.feet.step(dt, this.going, this.floor); } return true;
   }
 
   /** Phase at which this foot is about to leave the ground while the other one carries. */
@@ -102,7 +107,7 @@ export class Body {
     rig.solve(pose, B.thighL, B.toeR + 1); for (let n = 0; n < 2; n++) { const o = (n ? B.footR : B.footL) * 3; wasX[n] = pose.p[o] - pose.p[o - 6]; wasY[n] = pose.p[o + 1] - pose.p[o - 5]; wasZ[n] = pose.p[o + 2] - pose.p[o - 4]; }
     this.tell(dt, s, vx, vz, cy, sy, turn, stretch, floor); feet.step(dt, this.going, this.floor);
     // On stairs and slopes the hips ride on an even line. Longer steps need lower hips.
-    if (floor) pose.root[1] += feet.level - s.position[1] - a.legs * Math.max(0, stretch - 1) * 0.07; pose.root[1] -= this.lower; if (on.weight) { pose.root[0] += feet.sway[0] * cy - feet.sway[1] * sy; pose.root[2] += feet.sway[0] * sy + feet.sway[1] * cy; } rig.solve(pose, 0, 1); rig.joint(pose, B.thighL); rig.joint(pose, B.thighR);
+    if (floor) pose.root[1] += feet.level - s.position[1] - a.legs * Math.max(0, stretch - 1) * 0.07; pose.root[1] -= this.lower; if (on.weight) { pose.root[0] += feet.sway[0] * cy - feet.sway[1] * sy; pose.root[2] += feet.sway[0] * sy + feet.sway[1] * cy; } if (floor) this.mass.step(dt, pose.root, this.a.yaw, s.position[1]); else this.mass.forget(); rig.solve(pose, 0, 1); rig.joint(pose, B.thighL); rig.joint(pose, B.thighR);
     let short = 0; const y = s.position[1], stamps = floor && a.gesture?.kind === 'stamp' && a.legs < 0.5 ? a.gesture.t : -1;
     for (let n = 0; n < 2; n++) {
       const S = n ? 'R' : 'L', f = feet.foot[n], foot = n ? B.footR : B.footL, toe = foot + 1, hip = (foot - 2) * 3, ankle = this.ankles[n], leg = (rig.length[`thigh${S}`] + rig.length[`calf${S}`]) * 0.985; q1.set(pose.q.subarray(foot * 4, foot * 4 + 4)); q2.set(pose.q.subarray(toe * 4, toe * 4 + 4));
