@@ -1,0 +1,41 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+12.4 min in 454 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **16-first-day** | **all** | **522** | 682 | 994 | 1829 | 0 | 1, 12 min |
+| 16 | soldiers appears in sight | 240 | 240 | 0 | 0 | | |
+| 16 | soldiers jumps | 67 | 107 | 0 | 0 | | |
+| 16 | soldiers in another body | 58 | 66 | 93 | 104 | | |
+| 16 | soldiers in a wall, house or prop | 54 | 97 | 4 | 8 | | |
+| 16 | soldiers vanishes in sight | 20 | 20 | 0 | 0 | | |
+| 16 | soldiers above the floor | 17 | 29 | 7 | 12 | | |
+| 16 | players in another body | 15 | 17 | 4 | 4 | | |
+| 16 | people of the stage above the floor | 15 | 15 | 0 | 0 | | |
+| 16 | players in a wall, house or prop | 8 | 8 | 0 | 0 | | |
+| 16 | people of the stage in a wall, house or prop | 5 | 29 | 4 | 8 | | |
+| 16 | people of the stage jumps | 4 | 24 | 0 | 0 | | |
+| 16 | people of the stage appears in sight | 4 | 4 | 0 | 0 | | |
+| 16 | people of the stage vanishes in sight | 4 | 4 | 0 | 0 | | |
+| 16 | players jumps | 2 | 9 | 3 | 3 | | |
+| 16 | engines in a wall, house or prop | 2 | 5 | 1 | 1 | | |
+| 16 | horses in another body | 2 | 3 | 2 | 3 | | |
+| 16 | people of the stage in another body | 2 | 2 | 1 | 1 | | |
+| 16 | soldiers in the floor | 2 | 2 | 0 | 0 | | |
+| 16 | soldiers in a moving piece | 1 | 1 | 0 | 0 | | |
+| 16 | soldiers turns at once | 0 | 0 | 873 | 1680 | | |
+| 16 | horses in a wall, house or prop | 0 | 0 | 2 | 3 | | |
+| 16 | engines turns at once | 0 | 0 | 0 | 2 | | |
+
+### 16-first-day
+1. **assault** appears in sight, act wall: 203 cases, 203 severe, 203 of them in sight, in 1 of 1 games. for 0.0 s, 10.3 m from a player at 2:39 (step 4794), 4 players, seed 1. At -280.0 -8.6 29.6; -274.3 -8.6 35.9; -274.0 -9.4 45.0; -264.9 -9.6 45.7.
+2. **assault** jumps, act wall, breach: 74 cases, 74 severe, 60 of them in sight, in 1 of 1 games. 1.2 m for 0.0 s, 5.2 m from a player at 3:26 (step 6183), 4 players, seed 1. At -267.6 -10.1 45.7; -279.2 -9.4 40.8; -322.4 -3.8 13.6; -293.9 -8.7 33.0. Moved by `content/missions/16-first-day/ladders.ts:104 < content/missions/16-first-day/ladders.ts:146`
+3. **mass#** in another body, act wall, breach: 121 cases, 54 severe, 54 of them in sight, in 1 of 1 games. In man mass2/spearman, 0.37 m for 13.9 s, 29.9 m from a player at 4:45 (step 8560), 4 players, seed 1. At -259.7 -10.0 16.0; -257.2 -10.0 29.1; -267.1 -9.8 21.3; -265.3 -10.0 29.8. Moved by `src/sim/herd.ts:97 < src/sim/army.ts:462`
+4. **press** appears in sight, act breach: 34 cases, 34 severe, 34 of them in sight, in 1 of 1 games. for 0.0 s, 18.5 m from a player at 3:42 (step 6675), 4 players, seed 1. At -304.1 -8.0 45.7; -298.2 -8.0 39.9.
+5. **assault** in a wall, house or prop, act wall: 23 cases, 23 severe, 22 of them in sight, in 1 of 1 games. In wall (brick) of 36, 0.32 m for 0.8 s, 10.9 m from a player at 2:39 (step 4794), 4 players, seed 1. At -264.6 -9.6 46.1; -321.9 -2.3 37.7; -305.2 -2.9 46.2. Moved by `content/missions/16-first-day/ladders.ts:104 < content/missions/16-first-day/ladders.ts:146`
+6. **assault** vanishes in sight, act wall, breach: 17 cases, 17 severe, 17 of them in sight, in 1 of 1 games. for 0.0 s, 26 m from a player at 1:41 (step 3059), 4 players, seed 1. At -282.9 -9.7 27.4; -259.9 -9.6 35.7; -263.2 -9.9 27.9; -265.5 -9.9 19.0.
+7. **assault** above the floor, act wall: 22 cases, 22 severe, 16 of them in sight, in 1 of 1 games. 5.33 m above it for 4.5 s, 4 m from a player at 2:34 (step 4633), 4 players, seed 1. At -279.5 -8.6 34.1; -317.7 -2.3 27.2; -308.9 -2.9 46.5. Moved by `content/missions/16-first-day/ladders.ts:104 < content/missions/16-first-day/ladders.ts:146`
+8. **players** in another body, act wall, breach, king: 21 cases, 17 severe, 15 of them in sight, in 1 of 1 games. In player player mohit, 0.38 m for 9.5 s, 0 m from a player at 0:17 (step 511), 4 players, seed 1. At -353.0 -3.7 39.5; -360.5 -3.7 30.4; -332.1 -4.9 41.0; -322.9 -6.3 43.5.
+9. **mass#** in a wall, house or prop, act wall, breach: 8 cases, 8 severe, 8 of them in sight, in 1 of 1 games. In parapet (limestone) of 5393, 0.47 m for 133.6 s, 42.3 m from a player at 0:36 (step 1089), 4 players, seed 1. At -275.9 -9.7 29.6; -263.3 -10.0 22.8; -277.5 -9.8 17.3. Moved by `src/sim/recovery.ts:131 < src/sim/recovery.ts:271`
+10. **assault** in a wall, house or prop, act wall: 9 cases, 9 severe, 7 of them in sight, in 1 of 1 games. In rail (railing) of 5393, 0.27 m for 0.2 s, 28.7 m from a player at 0:53 (step 1604), 4 players, seed 1. At -277.7 -9.3 40.9.
+drawn, not solid beside the ways, 37 kinds of place: quad-grounds column (woodPost) at -251.94 -9.11 14.6 (men); quad-derrick wall (brick) at -288.47 -3.84 -10.28 (men); quad-evans partition (drywall) at -276.3 -8.11 57.52 (men); quad-grounds floor (slab) at -311.01 -7.11 28.82 (men); quad-evans floor (slab) at -269.32 -8.99 79.66 (men); quad-taylor-murphy floor (slab) at -229.45 -9.9 -3.98 (men); quad-derrick floor (slab) at -287.28 -3.69 -18.75 (men); quad-evans stair (steelDeck) at -272.2 -9.07 55.86 (men)
+solid, not drawn beside the ways, 1 kinds of place: quad-derrick column (steelColumn) 3.0 x 3.6 m at -305 -4.11 35 (men)
