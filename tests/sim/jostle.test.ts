@@ -1,0 +1,114 @@
+// Who pushes a player, how far, and what it leaves him.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Button as B, type BodyEvent, type InputFrame } from '../../src/shared/types.ts';
+import { reels } from '../../src/shared/gait.ts';
+import { Game } from '../../src/sim/index.ts';
+import { explode } from '../../src/sim/combat.ts';
+import { gives, jostle, lasts, shove, spareHim } from '../../src/sim/jostle.ts';
+import { arena, building, config, wall } from './arenas.ts';
+
+/** A game with somebody at 0, 0 who looks along -z, and whoever else there is. */
+function yard(setup: object[] = [], n = 1, panels: ReturnType<typeof wall>[] = []) {
+  const g = new Game(config(3, n), { mission: arena({ setup: setup as never }), buildings: panels.length ? [building(...panels)] : [] });
+  g.s.players.forEach((p, i) => { p.position = [i * 6, 0, 0]; });
+  g.tick();
+  return g;
+}
+let seq = 10;
+function run(g: Game, ticks: number, keys: (t: number, i: number) => Partial<InputFrame> = () => ({}), each: (t: number) => void = () => {}) {
+  const told: BodyEvent[] = [];
+  for (let t = 0; t < ticks; t++) {
+    g.s.players.forEach((_, i) => g.input(i, { seq: ++seq, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0, ...keys(t, i) }));
+    each(t);
+    for (const e of g.tick().events) if (e.type === 'body' && e.player) told.push(structuredClone(e));
+  }
+  return told;
+}
+const far = (g: Game, i = 0, from = [0, 0]) => Math.hypot(g.s.players[i].position[0] - from[0], g.s.players[i].position[2] - from[1]);
+
+test('mass and speed decide: a light push is half a step, a heavy one three, and none lasts longer than 0.6 s', () => {
+  for (const [speed, least, most] of [[2, 0.2, 0.45], [3.5, 0.55, 1], [5.5, 1.3, 1.9], [30, 1.3, 1.9]]) {
+    const g = yard(); run(g, 2);
+    assert.ok(jostle(g, g.s.players[0], { x: speed, z: 0, cause: 'body' }));
+    let reeling = 0; run(g, 40, undefined, () => { if (g.s.players[0].motion?.thrown) reeling++; });
+    assert.ok(far(g) > least && far(g) < most, `${speed} m/s: ${far(g).toFixed(2)} m`); assert.ok(reeling <= 18, `${reeling}`);
+  }
+  assert.ok(gives(560, 5) > 1.8 * gives(80, 5) && gives(120, 5) > gives(80, 5));
+});
+test('what is told is what happens', () => {
+  const g = yard(); run(g, 2); jostle(g, g.s.players[0], { x: 0, z: 4, cause: 'hands' });
+  const told = structuredClone(g.events.at(-1)) as BodyEvent; run(g, 40); assert.equal(told.what, 'stagger'); assert.ok(Math.abs(told.metres - far(g)) < 0.12, `${told.metres} ${far(g)}`);
+});
+test('the aim waits for his balance and comes back by itself, and he can go where he wants all the time', () => {
+  const g = yard(); run(g, 5, () => ({ buttons: B.aim })); const p = g.s.players[0]; assert.ok(p.aiming);
+  jostle(g, p, { x: 5, z: 0, cause: 'body' });
+  const aims: boolean[] = []; run(g, 25, () => ({ buttons: B.aim }), () => aims.push(p.aiming));
+  assert.ok(aims.slice(1, 6).every((a) => !a)); assert.ok(aims.slice(13).every((a) => a), aims.map(Number).join(''));
+  const q = yard(); run(q, 5, () => ({ buttons: B.aim })); jostle(q, q.s.players[0], { x: 2, z: 0, cause: 'body' }); assert.ok(run(q, 12, () => ({ buttons: B.aim }), () => assert.ok(q.s.players[0].aiming)));
+  // Against the push he is on his way again before it is over.
+  const r = yard(); run(r, 2); jostle(r, r.s.players[0], { x: 5.5, z: 0, cause: 'body' }); run(r, 18, () => ({ moveX: -1 })); assert.ok(r.s.players[0].velocity[0] < 0);
+});
+test('nobody is passed on from one to the next', () => {
+  const g = yard(); run(g, 2); const p = g.s.players[0];
+  let was = 0; for (let t = 0; t < 120; t++) { jostle(g, p, { x: 5.5, z: 0, cause: 'hands' }); run(g, 1); was = p.position[0]; }
+  assert.ok(was < 4.5, `${was.toFixed(1)} m in four seconds with a push in every tick`);
+});
+test('a wall, a man and an edge end the way', () => {
+  const g = yard([], 1, [wall([1.2, 1.5, 0], [0.1, 1.5, 3], { health: 1e9 })]); run(g, 2); jostle(g, g.s.players[0], { x: 5.5, z: 0, cause: 'hands' }); run(g, 30);
+  assert.ok(g.s.players[0].position[0] < 0.85, `${g.s.players[0].position[0]}`);
+  const h = yard([{ spawn: { unit: 'levy', count: 1, at: [1.2, 0, 0], fixed: true } }]); const b = h.s.army.view, p = h.s.players[0]; b.x[0] = 1.2; b.z[0] = 0; h.s.army.stun[0] = 200; jostle(h, p, { x: 5.5, z: 0, cause: 'hands' }); run(h, 25); assert.ok(p.position[0] < 0.95, `${p.position[0]}`);
+  const e = yard([], 1, [wall([0, 2.9, 0], [1, 0.1, 3], { kind: 'floor' as never, health: 1e9 })]); e.s.players[0].position = [0, 3, 0]; run(e, 3); const y = e.s.players[0].position[1]; assert.ok(y > 2.8, `he stands up there: ${y}`);
+  jostle(e, e.s.players[0], { x: 5.5, z: 0, cause: 'hands' }); run(e, 40); assert.ok(e.s.players[0].position[1] > 2.8, `pushed off a roof to ${e.s.players[0].position}`);
+});
+test('held, on the floor, in a dive or in a car nobody is pushed', () => {
+  for (const [name, set] of [['net', { netTicks: 90 }], ['floor', { floored: 30 }], ['car', { vehicle: 0 }], ['stunt', { stunt: { kind: 'hang', on: 0, t: 0, n: 0, u: 0, face: 0 } }]] as const) {
+    const g = yard(); run(g, 2); const p = Object.assign(g.s.players[0], structuredClone(set)); assert.equal(jostle(g, p, { x: 5, z: 0, cause: 'body' }), false, name);
+  }
+});
+test('a shield shoves further than bare hands', () => {
+  const by = (unit: string, shield: number) => { const g = yard([{ spawn: { unit, count: 1, at: [0, 0, -1.6], fixed: true } }]); run(g, 1); g.s.army.view.shield[0] = shield; g.s.army.stun[0] = 200; shove(g, g.s.players[0], 0, 0, 1); run(g, 30); return far(g); };
+  const hands = by('levy', 0), shield = by('manAtArms', 1); if (process.env.SAY) console.log({ hands, shield });
+  assert.ok(hands > 0.2 && hands < 0.5, `${hands}`); assert.ok(shield > 0.55 && shield < 1.1, `${shield}`);
+});
+test('somebody who runs for his life runs into him, and a rider past him throws him aside', () => {
+  const at = (unit: string, speed: number, side: number, pose: number) => {
+    // The army decides where he goes. Here he is led, so that it is the same with every seed.
+    const h = yard([{ spawn: { unit, count: 1, at: [side, 0, -6], fixed: true } }]), v = h.s.army.view, out: BodyEvent[] = []; let z = -6;
+    for (let t = 0; t < 60; t++) { v.x[0] = side; v.z[0] = z; h.s.army.herd[0] = 0; v.pose[0] = pose; h.s.army.coast[0] = 0; for (const e of h.tick().events) if (e.type === 'body' && e.player) out.push(structuredClone(e)); v.x[0] = side; v.z[0] = z += speed / 30; v.yaw[0] = Math.PI; }
+    return { far: far(h), told: out };
+  };
+  const man = at('levy', 5, 0.3, 7), horse = at('cavalry', 6, 0.45, 7); if (process.env.SAY) console.log({ man: man.far, horse: horse.far, n: [man.told.length, horse.told.length] });
+  assert.ok(man.told.some((e) => e.what === 'stagger' && e.cause === 'body') && man.far > 0.2 && man.far < 1, `${man.far}`);
+  assert.ok(horse.told.some((e) => e.what === 'stagger') && horse.far > man.far, `${horse.far}`);
+});
+test('the wave of a blast throws him back in the open and not behind a wall, and a fire throws nobody', () => {
+  const at = (d: number, kind: string, panels: ReturnType<typeof wall>[] = []) => { const g = yard([], 1, panels); run(g, 2); explode(g, [0, 1, -d], 6, kind as never, 0); const told = g.events.filter((e): e is BodyEvent => e.type === 'body').map((e) => structuredClone(e)); run(g, 40); return { far: far(g), told }; };
+  const near = at(3, 'grenade'), edge = at(9.5, 'grenade'), off = at(14, 'grenade'); if (process.env.SAY) console.log(near.far, edge.far, off.far);
+  assert.ok(near.far > 1.2 && edge.far > 0.1 && edge.far < 0.6 && off.far < 0.01, `${near.far} ${edge.far} ${off.far}`); assert.ok(near.told[0].push[2] > 0);
+  assert.ok(at(3, 'grenade', [wall([0, 1.5, -1.5], [3, 1.5, 0.2], { health: 1e9 })]).far < 0.05); assert.ok(at(3, 'firePot').far < 0.05);
+});
+test('two friends who run into each other both feel it, and it takes neither speed nor aim from anybody', () => {
+  const meet = (apart: number) => {
+    const g = yard([], 2), [p, q] = g.s.players, told: BodyEvent[] = []; let aimed = 0; p.position = [0, 0, 4]; q.position = [0.1 + apart, 0, 0];
+    for (let n = 0; n < 60; n++) { told.push(...run(g, 1, (_t, i) => (i ? { buttons: B.aim } : { moveY: 1, buttons: B.sprint }))); if (q.aiming) aimed++; }
+    return { told, aimed, places: g.s.players.map((x) => [...x.position]) };
+  }, one = meet(0), none = meet(1.5);
+  assert.ok(one.told.some((e) => e.who === 1 && e.what === 'shove') && one.told.some((e) => e.who === 0 && e.what === 'shove'), 'both feel it');
+  assert.ok(!one.told.some((e) => e.what === 'stagger')); for (const i of [0, 1]) assert.ok(Math.abs(one.places[i][2] - none.places[i][2]) < 0.02, `${one.places[i]} ${none.places[i]}`); assert.equal(one.aimed, none.aimed);
+  const h = yard([], 2); h.s.players[0].position = [0, 0, 0]; h.s.players[1].position = [0.5, 0, 0]; assert.equal(run(h, 60, () => ({ moveY: 1 })).length, 0);
+});
+test('after a hard push nobody begins a blow for 0.7 s, and the next push does not make it longer', () => {
+  const g = yard(), p = g.s.players[0]; run(g, 2); assert.ok(jostle(g, p, { x: 4, z: 0, cause: 'body' })); assert.ok(spareHim(g, p));
+  run(g, 10); p.motion = undefined; for (const k of ['', 'hard/']) g.s.counters[`jostle/${k}${p.id}`] = -99;
+  assert.ok(jostle(g, p, { x: 0, z: 4, cause: 'body' })); run(g, 10); assert.ok(spareHim(g, p)); run(g, 1); assert.ok(!spareHim(g, p));
+  const h = yard(); run(h, 2); assert.ok(jostle(h, h.s.players[0], { x: 1.5, z: 0, cause: 'body' })); assert.ok(!spareHim(h, h.s.players[0]), 'a light one gives nothing');
+});
+test('the same twice', () => {
+  const one = () => { const g = yard([{ spawn: { unit: 'manAtArms', count: 6, at: [0, 0, -5] } }]); run(g, 1); seq = 100; const told = run(g, 300, () => ({})); return [g.s.players[0].position, told.length]; };
+  assert.deepEqual(one(), one()); assert.ok(reels(3, lasts(3)) > 0);
+});
+test('running into somebody takes no speed from him', () => {
+  const past = (side: number) => { const g = yard([{ spawn: { unit: 'levy', count: 1, at: [side, 0, -6], fixed: true, passive: true } }]), told = run(g, 60, () => ({ moveY: 1, buttons: B.sprint })); return { z: g.s.players[0].position[2], told }; }, near = past(0.4), far_ = past(6);
+  assert.ok(!near.told.some((e) => e.what === 'stagger')); assert.ok(near.z < -7 && Math.abs(near.z - far_.z) < 0.1, `${near.z} ${far_.z}`);
+});

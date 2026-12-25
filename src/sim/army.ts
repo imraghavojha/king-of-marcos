@@ -12,6 +12,7 @@ import type { Game } from './index.ts';
 import { slot } from './slots.ts';
 import { explode, hurt, launch, wound } from './combat.ts';
 import { HOLD, hold, nerveTick, ringing, standing } from './nerve.ts';
+import { spareHim } from './jostle.ts';
 import { flying, shy } from './kick.ts';
 import { dazed } from './toss.ts';
 import { lureTick } from './lure.ts';
@@ -792,6 +793,7 @@ export function armyTick(g: Game) {
       !(u === U.duelist && s.duel && s.duel.soldier !== i + 1) &&
       !a.delay[i] &&
       d <= r &&
+      (ranged || e > 0 || !spareHim(g, p)) &&
       attacks[k] < (ranged ? rule.ranged : regroup ? 1 : rule.melee) &&
       (e > 0 || s.time >= (ranged ? guard.shot : guard.strike)) &&
       e !== 5 &&

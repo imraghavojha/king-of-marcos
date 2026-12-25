@@ -26,6 +26,13 @@ For whoever draws them ([client/characters/physical](../client/characters/physic
 * A stagger loses 21% of its speed with every tick, so `metres` is about 0.159 × speed. A man in a pose or a herd is told with `metres` 0.
 * One `stagger` per man and tick, the last one with the whole speed. At most 24 events per tick, those nearest to a player. None further than 60 m away.
 
+## Who pushes a player
+
+[jostle.ts](jostle.ts), only with the new walk (`gait.on`). A shield or two hands, a man who runs for his life, the flank of a horse, a heaving crowd, the wave of a blast: mass and speed decide how much of it he gets, 0.7 to 5.5 m/s. He is told `stagger` with `ticks` (at most 18) and the real `metres`, keeps his feet and can walk and shoot; above 2.4 m/s his aim waits until he has his balance (`REEL` in [gait.ts](../shared/gait.ts)). At most one push in 30 ticks, one hard one in 60, and after a hard one nobody begins a blow at him for 21 ticks (`spareHim`). It never sends him into a wall or over an edge, and it hurts nobody. Behind a wall, on the floor or held, a blast is still only a `shove`.
+
+* **Two friends who run into each other** get a `shove` with cause `body`, `ticks` 0: seen, never felt in speed or aim.
+* **A player who runs into a soldier** is told nothing and loses nothing. That is only drawn, by [characters/physical](../client/characters/physical/README.md).
+
 ## `snapshot.maimed`
 
 `[{ id, what }]`, only men with something that lasts, so that a late joiner needs no event. Bits of `what`: 1 left leg, 2 right leg, 4 weapon gone, 8 shield gone, 16 on one knee, 32 has given up, 64 plays dead.

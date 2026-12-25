@@ -37,6 +37,7 @@ import { leaveGlances, takeGlances } from './glance.ts';
 import { leaveShock, takeShock } from './shock.ts';
 import { brushed, maimedList, tellBodies } from './body.ts';
 import { meetCars } from './cars.ts';
+import { jostleTick } from './jostle.ts';
 import './groups/index.ts';
 import { finite, places } from './finite.ts';
 import { beginPieces, heaveTick, stayAboard } from './heave.ts';
@@ -476,6 +477,7 @@ export class Game implements Sim {
     // Whoever has knelt gets up again, also where the mission forgets to ask. A second call in the same tick costs nothing.
     if ((s as { gestures?: unknown }).gestures) gestures(this);
     takeGlances(this);
+    jostleTick(this);
     if (s.vehicles.length) {
       meetCars(this);
       brushed(this);

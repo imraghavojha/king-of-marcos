@@ -1,5 +1,6 @@
 import type { Game } from './index.ts';
 import type { BodyEvent, PlayerState, Vec3 } from '../shared/types.ts';
+import { gait } from '../shared/gait.ts';
 import { withinVehicle } from '../shared/vehicle.ts';
 import { anim as A, counter, unit as U, type Cause, type Part } from './state.ts';
 import { mayControl, took } from './control.ts';
@@ -251,7 +252,8 @@ export function sway(g: Game, i: number) {
   return false;
 }
 
-/** A push that a player feels. With his back to a drop it takes him off his feet, but never twice in a row (control.ts). */
+/** A push that a player feels. With his back to a drop a hard one takes him off his feet, but never twice in a row (control.ts). True if it has.
+ * Any other hard one is a matter for jostle.ts. */
 export function shoved(g: Game, p: PlayerState, i: number, dx: number, dz: number, speed: number, hard: boolean) {
   const d = Math.max(0.01, Math.hypot(dx, dz)),
     push: Vec3 = [(dx / d) * speed, 0, (dz / d) * speed],
@@ -268,10 +270,12 @@ export function shoved(g: Game, p: PlayerState, i: number, dx: number, dz: numbe
       kit.reload = kit.stage = 0;
       contactPlayer(g, p, { what: 'fall', cause: 'hands', by, push, ticks: 20, metres: speed * 0.05 });
       counter(g.s, 'body/playerFell');
-      return;
+      return true;
     }
   }
+  if (hard && gait.on) return false;
   contactPlayer(g, p, { what: 'shove', part: 'torso', cause: 'hands', by, push, metres: speed * 0.035 });
+  return false;
 }
 /** A moving car that brushes a player on foot. Only told, once in half a second: nothing is taken from him and nobody is moved. */
 export function brushed(g: Game) {

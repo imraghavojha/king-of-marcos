@@ -2,7 +2,7 @@ import { chest, stepUnder, stillUnder, TALL } from './under.ts';
 import { drop, grab, stepStunt, swept } from './stunts.ts';
 import { vehicleHeight, withinVehicle } from './vehicle.ts';
 import { TICK_DT as dt } from './constants.ts';
-import { drive, facing, gait, PACE, packWish, stagger, steepness } from './gait.ts';
+import { drive, facing, gait, PACE, packWish, REEL, reel, reeling, stagger, steepness } from './gait.ts';
 import { Button as B, type InputFrame, type PlayerState, type Vec3 } from './types.ts';
 
 export interface MovementWorld {
@@ -48,12 +48,13 @@ export interface Motion {
  */
 export const inOtherHands = (p: Pick<PlayerState, 'draggedBy' | 'hooked' | 'stunt'>) =>
   p.draggedBy !== undefined || p.hooked !== undefined || p.stunt?.kind === 'held' || p.stunt?.kind === 'lift' || p.stunt?.kind === 'carried';
-/** A blow, a blast or something heavy sends him that way, metres per second. He staggers about a tenth of a second's worth of it. */
-export function strike(p: PlayerState, vx: number, vz: number, up = 0) {
+/** A blow, a blast or something heavy sends him that way, metres per second. He staggers about a tenth of a second's worth of it. With `reels`
+ * he keeps his feet and catches himself within so many steps, see REEL in gait.ts. */
+export function strike(p: PlayerState, vx: number, vz: number, up = 0, reels = 0) {
   p.velocity[0] = vx;
   p.velocity[2] = vz;
   if (up) p.velocity[1] = up;
-  if (gait.on) (p.motion ??= newMotion()).thrown = 11;
+  if (gait.on) (p.motion ??= newMotion()).thrown = reels ? REEL.mark + Math.min(REEL.steps, reels) : 11;
 }
 /** Metres per second of somebody who has no reason to hurry. */
 export const STROLL = 1.5;
@@ -318,7 +319,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   const m = (p.motion ??= newMotion());
   if (m.wish !== undefined) delete m.wish;
   const staggers = m.thrown;
-  if (m.thrown && !--m.thrown) delete m.thrown;
+  if (m.thrown && (!--m.thrown || m.thrown === REEL.mark)) delete m.thrown;
   if (p.netTicks) p.netTicks--;
   const floored = !!p.floored;
   if (floored && !--p.floored!) delete p.floored;
@@ -339,7 +340,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   p.ackSeq = input.seq;
   p.yaw = input.yaw;
   p.pitch = input.pitch;
-  p.aiming = !!(b & B.aim) && !floored && !p.carrying;
+  p.aiming = !!(b & B.aim) && !floored && !p.carrying && reeling(staggers) <= REEL.sure;
   const course = world.course;
   // Every question about moving ground is about the tick this step leads to.
   if (course) course.now = p.clock = (p.clock ?? 0) + 1;
@@ -604,7 +605,8 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
         m.wish = packWish(dx * on, dz * on);
         askX = dx * on;
         askZ = dz * on;
-        if (staggers) stagger(v, dx * on, dz * on);
+        if (reeling(staggers)) reel(v, dx * on, dz * on, staggers!);
+        else if (staggers) stagger(v, dx * on, dz * on);
         else drive(v, dx * on, dz * on, 1 - 0.91 * slip, dt, faces || crouch || !!p.crush);
         // On a floor that tips his shoes hold against the pull, and the further he slides the more, but the less the steeper it is.
         if (slip) {
