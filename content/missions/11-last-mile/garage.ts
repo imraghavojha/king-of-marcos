@@ -26,12 +26,13 @@ export const PACE = 9.5;
 const [Y0, Y1, Y2, Y3] = STOREYS;
 /** Between the pillars, which stand in two rows 4.3 m from the middle. Worked out against the building: more than a metre free on every side. */
 const back = (y: number, n: number): Stop[] => [[41.2, -0.6, y, PACE], [41.4, -2.8, y, PACE], [39.6, -5.2, y, PACE], [35, -7.2, y, PACE, 'lane' + n], [20.9, -7.2, y, PACE + 1], [9.5, -7.2, y, PACE], [1, -7.6, y, PACE, 'end' + n], [-5, -8, y, PACE], [-7.8, -6, y, PACE], [-7.9, -3, y, PACE], [-6, -0.6, y, PACE], [-3, 0, y, PACE]];
-const LIP = 67;
+/** Where it goes over, along and to the right. There is a house straight ahead, and it comes down beside it. */
+const LIP = 67, EDGE = 1.4, ASIDE = 2;
 const STOPS: Stop[] = [
   [18, 37.5, 13.35, 13, 'in'], [8, 36, 13.4, 13], [0, 33.5, 13.6, 12], [-5, 29, 13.55, 11], [-6.4, 24, 13.6, 11], [-6.4, 20, 13.75, 10], [-6.5, 17, 14.03, 10], [-7.6, 9, Y0, 8], [-7.7, 4, Y0, 8], [-5.8, 0.8, Y0, 8], [-3, 0, Y0, PACE],
   [0, 0, Y0, PACE, 'foot0'], [LONG, 0, Y1, PACE, 'crest0'], ...back(Y1, 0),
   [0, 0, Y1, PACE, 'foot1'], [LONG, 0, Y2, PACE, 'crest1'], ...back(Y2, 1),
-  [0, 0, Y2, PACE, 'foot2'], [LONG, 0, Y3, 10.5, 'crest2'], [44, -0.5, Y3, 14], [52, -1.2, Y3, 17], [LIP, -1.3, Y3, 17, 'lip'],
+  [0, 0, Y2, PACE, 'foot2'], [LONG, 0, Y3, 10.5, 'crest2'], [44, 0, Y3, 14], [52, 0.3, Y3, 17], [LIP, EDGE, Y3, 17, 'lip'],
 ];
 interface Point { at: Vec3; fast: number; name?: string }
 /** A point about every two metres. Corners cut twice: a truck has no hinges. */
@@ -58,7 +59,7 @@ function points(stops: Stop[]): Point[] {
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Second of the ride at which it is at a named place. */
 export const at: Record<string, number> = {};
-const FAST = 17, KICK = 1.6, G = 9.81, GROUND = 10.2;
+const FAST = 17, KICK = 1.6, G = 9.81, GROUND = 10.4;
 /** Up to the edge as a driver drives. Then nobody does. */
 function drive(): { from: Vec3; keys: Key[] } {
   const way = points(STOPS), from = way[0].at, keys: Key[] = [], flat = (a: Vec3, b: Vec3) => Math.hypot(b[0] - a[0], b[2] - a[2]);
@@ -67,6 +68,9 @@ function drive(): { from: Vec3; keys: Key[] } {
   const fast = way.map((p, i) => p.fast * (1 - Math.min(0.42, Math.abs(wrap(turns[i] - turns[Math.max(0, i - 1)])) * 1.3)));
   for (let i = way.length - 2; i >= 0; i--) fast[i] = Math.min(fast[i], Math.sqrt(fast[i + 1] ** 2 + 2 * 5 * 2));
   for (let i = 1; i < way.length; i++) fast[i] = Math.min(fast[i], Math.sqrt(fast[i - 1] ** 2 + 2 * 5.5 * 2));
+  // They have stopped in front of it for a moment.
+  fast[0] = 2.5;
+  for (let i = 1; i < way.length; i++) fast[i] = Math.min(fast[i], Math.sqrt(fast[i - 1] ** 2 + 2 * 5 * 2));
   let yaw = turns[0], t = 0;
   way.forEach((p, i) => {
     const a = way[Math.max(0, i - 1)].at, b = way[Math.min(way.length - 1, i + 1)].at, turn = wrap(turns[i] - yaw);
@@ -78,14 +82,14 @@ function drive(): { from: Vec3; keys: Key[] } {
   const go = (time: number, u: number, v: number, y: number, tip: number, roll = 0, swing = 0) => { const q = uv(u, v, y); keys.push({ t: +(t + time).toFixed(3), move: q.map((n, j) => n - from[j]) as Vec3, turn: [yaw + swing, tip, roll], ease: 'linear' }); };
   // Fifteen metres down. The nose comes up on what is left of the wall, and then it is heavier than the rest.
   const FALLS = (KICK + Math.sqrt(KICK * KICK + 2 * G * (Y3 - GROUND))) / G, land = LIP + FAST * FALLS;
-  for (let s = 0.1; s < FALLS; s += 0.1) go(s, LIP + FAST * s, -1.3, Y3 + KICK * s - (G / 2) * s * s, 0.1 * Math.sin(Math.min(1, s / 0.5) * 1.57) - 0.3 * Math.max(0, s - 0.45) / (FALLS - 0.45), 0.05 * Math.sin((s / FALLS) * 3.14));
-  go(FALLS, land, -1.3, GROUND, -0.16);
+  for (let s = 0.1; s < FALLS; s += 0.1) go(s, LIP + FAST * s, EDGE + ASIDE * s, Y3 + KICK * s - (G / 2) * s * s, 0.1 * Math.sin(Math.min(1, s / 0.5) * 1.57) - 0.3 * Math.max(0, s - 0.45) / (FALLS - 0.45), 0.05 * Math.sin((s / FALLS) * 3.14));
+  go(FALLS, land, EDGE + ASIDE * FALLS, GROUND, -0.16);
   at.lands = t + FALLS;
   // It bounces once, and slides out with its tail to one side.
-  const STOPS_IN = 3, far = 17;
+  const STOPS_IN = 3, far = 13;
   for (let s = 0.1; s <= STOPS_IN + 0.01; s += 0.1) {
-    const k = s / STOPS_IN, u = land + far * k * (2 - k), hop = s < 0.5 ? 0.28 * Math.sin((s / 0.5) * 3.14) : 0, y = GROUND + 0.5 * Math.max(0, Math.min(1, (u - land - 4) / 7));
-    go(FALLS + s, u, -1.3 - 3 * k * k, y + hop, s < 0.3 ? -0.16 * (1 - s / 0.3) : 0.03 * Math.sin((s - 0.3) * 6) * Math.exp(-(s - 0.3) * 2), 0, -0.55 * k * k * (3 - 2 * k));
+    const k = s / STOPS_IN, u = land + far * k * (2 - k), hop = s < 0.5 ? 0.28 * Math.sin((s / 0.5) * 3.14) : 0, y = GROUND + 0.1 * Math.max(0, Math.min(1, (u - land - 4) / 7));
+    go(FALLS + s, u, EDGE + ASIDE * FALLS + 4 * k * (2 - k), y + hop, s < 0.3 ? -0.16 * (1 - s / 0.3) : 0.03 * Math.sin((s - 0.3) * 6) * Math.exp(-(s - 0.3) * 2), 0, -0.55 * k * k * (3 - 2 * k));
   }
   at.stands = t + FALLS + STOPS_IN;
   return { from, keys };
@@ -121,10 +125,11 @@ const PLACES: Vec3[] = [[-0.45, 0.73, 1.3], [0.45, 0.73, 1.5], [-0.45, 0.73, 2.3
 const STAND: Spot[] = PLACES.map((p) => ({ on: 'bed', at: p }));
 export const garage: CourseDef = {
   pieces: [
-    { id: 'truck', vehicle: 'truck', aboard: 'seats', at: RIDE.from, blocks: [], keys: RIDE.keys },
+    // Not there before they start: an invisible bed would stand in front of the garage, and they would drive into it.
+    { id: 'truck', late: true, vehicle: 'ride', aboard: 'seats', at: RIDE.from, blocks: [], keys: RIDE.keys },
     {
       // The bed one stands on. The truck itself is no floor once a piece has it. It has to be started as well, or soldiers are not carried.
-      id: 'bed', on: 'truck', at: [0, 0, 0], keys: [],
+      id: 'bed', on: 'truck', late: true, at: [0, 0, 0], keys: [],
       blocks: [
         metal([0, 0.62, 1.75], [0.86, 0.1, 1.12]),
         // Higher than one sees them: over boards of half a metre everybody climbs without wanting to. One shoots over these at whoever rides beside it.
@@ -176,7 +181,7 @@ export const big: Big = {
     { id: 'light', after: next(1), matters: { ...place(36, 0, Y3 + 1.5, [4, 2, 4]), pull: 0.8 }, stand: STAND },
     // The finish. They are on what matters, and it flies. What it has shaken loose is the look back.
     { id: 'leap', after: after('foot2', 'crest2', NEXT[1] + LEAPS), matters: { on: 'truck', at: [0, 1.3, -0.3], half: [1.1, 1.3, 2.7], pull: 0.9, wider: 9, back: 1.2 }, actions: [{ signal: 'garage/leap' }, start('corner', after('crest2', 'lands', 2.2 - LEAPS))], stand: STAND, men: 'busy' },
-    { id: 'falls', after: after('crest2', 'lands', DOWN - LEAPS), matters: { on: 'corner', at: [-0.6, 4.3, -11], half: [9.8, 7.4, 10.9], pull: 1, wider: 0, back: 0.4 }, stand: STAND, men: 'busy' },
+    { id: 'falls', after: after('crest2', 'lands', DOWN - LEAPS), matters: { on: 'corner', at: [-0.6, 7, -11], half: [9.8, 5.6, 10.9], pull: 1, wider: 0, back: 0.4 }, stand: STAND, men: 'busy' },
     // The gap where they stood a moment ago, and the storeys behind it, open. In the world: the corner itself lies under its own dust by then.
     { id: 'look', after: 5.8, matters: { ...place(56, -10, 23, [9, 7.5, 9]), pull: 1, wider: 0, back: 0.4 }, actions: [{ signal: 'garage/over' }], stand: STAND, men: 'busy', lasts: 6.5 },
   ],

@@ -32,6 +32,8 @@ export const areas = {
   /** Where the engine looks after the ground. Between these places there is only street, and what ahead.ts puts on it. */
   bend: spot([61, -36, 213], 30),
   hillside: spot([-583, 0, 167], 30),
+  /** In front of the car park at the student centre. */
+  garage: spot([-600.3, 13.4, -64.4], 45),
   cooler: spot([-182, -24.99, 699], 2.4),
   bonnet: spot([-168.8, -25.4, 686], 2.4),
   crew: spot([-190, -24.95, 693.5], 4),

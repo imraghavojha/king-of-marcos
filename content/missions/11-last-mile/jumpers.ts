@@ -42,7 +42,7 @@ export function jumpers(c: C, list: readonly Jump[], ends: number) {
       if (i >= 0 && i < v.count && a.deck[i] && counters[key + '/off'] === undefined) { a.deck[i] = 0; counters[key + '/off'] = c.tick; }
       return;
     }
-    const t = now - j.t, pose = k.pose(truck, c.tick), hold = toWorld(pose, j.hold), car = g.s.vehicles.find((o) => o.tag === 'truck' && o.held !== undefined);
+    const t = now - j.t, pose = k.pose(truck, c.tick), hold = toWorld(pose, j.hold), car = g.s.vehicles.find((o) => o.tag === 'ride' && o.held !== undefined);
     own(g, i);
     a.vy[i] = 0;
     const foot: Vec3 = [counters[key + '/x'], counters[key + '/y'], counters[key + '/z']], put = (p: Vec3) => { [v.x[i], v.y[i], v.z[i]] = p; };

@@ -1,6 +1,7 @@
 import type { MissionContext, Spawn } from '../../../src/sim/mission.ts';
 import { host } from '../06-home-court/host.ts';
 import { driven } from './bed.ts';
+import { THIEF } from './wheel.ts';
 import { spotOn, street } from './riders.ts';
 
 // What stands on the street. It is always about a hundred and twenty metres in front of you, whichever street you take,
@@ -24,7 +25,7 @@ export function ahead(c: C) {
   if (c.tick % 10) return;
   for (const car of driven(c)) {
     const s = street(c, car);
-    if (s.off > 14 || car.speed < 5) continue;
+    if (s.off > 14 || car.speed < 5 || car.occupants[0] === THIEF) continue;
     const at = s.at + s.way * FAR, key = `ahead/${s.n}/${Math.floor(at / EVERY)}`;
     if (counters[key] !== undefined) continue;
     counters[key] = c.tick;

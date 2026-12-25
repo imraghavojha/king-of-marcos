@@ -9,7 +9,8 @@ import { may } from './alone.ts';
 import { aboard, board, driven, forget, loose, ours, own, point, room, thrown, type Car } from './bed.ts';
 import { CREW, HALVES, roads, TRUCK, type RoadId } from './places.ts';
 import { spotOn } from './riders.ts';
-import { nearest, steer, track } from './wheel.ts';
+import { IN, real, TOUGH } from './into.ts';
+import { nearest, steer, THIEF, track } from './wheel.ts';
 import { lines } from './lines.ts';
 
 // The rival crew. Three men of the Red Boar who have watched for two weeks how it is done.
@@ -101,27 +102,28 @@ export function around(road: RoadId, at: number): number | undefined {
 const lead = (c: C, car: Car) => Math.min(...c.players.filter((p) => p.health > 0).map((p) => Math.hypot(p.position[0] - car.position[0], p.position[2] - car.position[2])));
 /** They drive as people drive who learned it by watching. Fast while nobody is near, badly when somebody is. */
 export function flight(c: C) {
-  const { counters } = c, car = truck(c);
+  const { counters } = c, g = host(c), car = truck(c);
   if (!car || counters.stolen === undefined || !(car.health > 0)) return;
   const wheel = aboard(c, car)[0];
-  if (wheel === undefined || car.occupants.length) {
+  if (wheel === undefined) {
     if (car.route) {
       delete car.route;
       delete car.cruise;
     }
     return;
   }
-  const far = lead(c, car), t = since(c, 'stolen'), road = roads.river;
+  const far = lead(c, car), t = since(c, 'stolen'), road = IN, on = real(c, car);
+  // Whoever climbs on rides along: the wheel is his, and he does not let go of it before it stands.
+  if (t > LOCKED) car.occupants = [THIEF, ...on];
+  // The cab is between you and him. One burst through the back window must not end the chase before the garage.
+  g.s.army.hp[wheel] = TOUGH;
   // Uncatchable at first, so that there is a chase. Then tired, then careless. Far ahead they wait to be seen.
   const near = driven(c).reduce((most, v) => Math.max(most, v.speed), 0), calm = Math.max(0, Math.min(1, (t - 42) / 45)), pace = 22 - 8 * calm;
   // Nobody comes after them but on foot. That makes them careless, and they stall it.
   counters['truck/bored'] = driven(c).length ? 0 : (counters['truck/bored'] ?? 0) + 1;
   const stalled = counters['truck/bored'] > 30 * 30;
   if (counters['truck/bored'] === 30 * 30 + 1) c.act({ signal: 'crew/stalls' });
-  // After two minutes it is boiling. A chase has an end, and with four of you it had none: they drove as far as the wall.
-  const boils = Math.max(0, t - 110);
-  if (boils && mark(c, 'truck/boils')) c.act({ signal: 'crew/stalls' });
-  const cruise = Math.min(boils ? Math.max(4, 14 - boils * 0.3) : 99, stalled ? 0 : far > 150 ? 5 : far > 80 ? 11 : far < 34 ? Math.max(pace, Math.min(25.5, near + 5 - 9 * calm)) : pace);
+  const cruise = Math.min(99, stalled ? 0 : on.length ? 24 : far > 150 ? 5 : far > 80 ? 11 : far < 34 ? Math.max(pace, Math.min(25.5, near + 5 - 9 * calm)) : pace);
   // With somebody on their bumper they take the corners on two wheels.
   if (far < 34 && calm < 0.5 && car.speed > 6 && car.speed < cruise) car.speed += 0.12;
   const lane = around('river', counters['truck/at']) ?? Math.sin(c.tick / 34) * (far < 22 ? 1.9 : 0.8);

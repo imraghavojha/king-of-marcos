@@ -6,6 +6,7 @@ import { hurt, launch, wound } from '../../../src/sim/combat.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim, unit } from '../../../src/sim/state.ts';
 import { host, mark } from '../06-home-court/host.ts';
+import { THIEF } from './wheel.ts';
 import { lines } from './lines.ts';
 
 // Men on a moving car. One can sit at the wheel, three can stand on the bed or on the roof. As long as it is their car
@@ -124,12 +125,12 @@ export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
     }
     const mine = ours(c, car), wheel = slot === 0;
     // Somebody opened the door and sat down where he was sitting.
-    if (wheel && car.occupants.length) {
+    if (wheel && car.occupants.length && car.occupants[0] !== THIEF) {
       thrown(c, i, car, -1);
       continue;
     }
     const walks = c.players.some((p) => p.health > 0 && p.vehicle === null && Math.hypot(p.position[0] - car.position[0], p.position[2] - car.position[2]) < 14);
-    if (!(car.health > 0) || (Math.abs(car.speed) < 1.2 && walks && t > 2)) {
+    if (!(car.health > 0) || (Math.abs(car.speed) < 1.2 && walks && t > 2 && !(wheel && car.occupants[0] === THIEF))) {
       const [x, , z] = point(car, [slot % 2 ? 2 : -2, -1, 0]);
       forget(c, id);
       [v.x[i], v.y[i], v.z[i]] = [x, g.world.groundHeight(x, z, car.position[1] + 1), z];

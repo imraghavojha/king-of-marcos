@@ -14,7 +14,7 @@ export async function level() {
   return () => {
     const o = make() as any;
     o.mission = { ...o.mission, course: garage, structures: [], props: [], people: [], start: [at[0] - 3, at[1], at[2]], starts: undefined, startOnGround: true,
-      setup: [{ weather: 'clear', hour: 15.4 }, { vehicle: 'pickup', at: [...at], tag: 'truck', yaw: RIDE.keys[0].turn![0] }], areas: { ...o.mission.areas, garage: { center: [...at], radius: 16 } }, roads: undefined,
+      setup: [{ weather: 'clear', hour: 15.4 }, { vehicle: 'pickup', at: [...at], tag: 'ride', yaw: RIDE.keys[0].turn![0] }], areas: { ...o.mission.areas, garage: { center: [...at], radius: 16 } }, roads: undefined,
       acts: [{ id: 'garage', goal: 'Hold on', region: ['garage'], beacon: null, big, quiet: true, done: (c: MissionContext) => c.big === 'over',
         beats: [{ id: 'ride', actions: [], when: (c: MissionContext) => { const g = host(c); if (!c.big) for (const p of c.players) if (p.vehicle === null) { p.position = [...at]; enter(g, p); } moment(c); return false; } }] }] };
     return o;

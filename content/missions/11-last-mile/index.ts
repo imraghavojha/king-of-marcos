@@ -10,6 +10,8 @@ import { grab, guest, her, lane, ready, takes, toward } from './guest.ts';
 import { hunted, riders } from './riders.ts';
 import { wagons, wall } from './wall.ts';
 import { GATE, behind, boarded, boarding, camp, campAreas, campPeople, campProps, campSetup, campStructures, handed, hints, inside, onward, opened, riding, rode } from './wagons.ts';
+import { arrived, back, coming, garage, into } from './into.ts';
+import { big } from './garage.ts';
 import { lines } from './lines.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
 
@@ -40,6 +42,8 @@ export function lastMile(state: Campaign = {}): Mission {
     starts,
     yaw: 0.2,
     areas: { ...areas, ...campAreas },
+    // Only the garage is on it. No depths: the town lies far below the zero of the map, and everybody in it would be dead.
+    course: garage,
     // The acts are places. Between them the street is the way, and nobody is hunted for being on it.
     roads,
     structures: [...structures, ...campStructures],
@@ -92,7 +96,7 @@ export function lastMile(state: Campaign = {}): Mission {
         goal: 'Catch the truck',
         region: ['square', 'bend'],
         enter: 'done',
-        beacon: (c) => { const t = truck(c); return t ? lane(c, t.position, 'thief') : null; },
+        beacon: (c) => { const t = truck(c); return !t ? null : ours(c, t) ? coming(c, t) : lane(c, t.position, 'thief'); },
         arrive: [{ setProp: 'cooler', active: false }, { setProp: 'bonnet', active: false }, { throttle: 'truck', enabled: true }, { weather: 'clear', hour: 15.4 }],
         pressure: street,
         beats: [
@@ -101,8 +105,21 @@ export function lastMile(state: Campaign = {}): Mission {
           { id: 'cars', gap: 1.5, when: (c) => c.elapsed > 1.5 && !driven(c).length, actions: [lines.cars] },
         ],
         nudge: () => [lines.idleChase],
-        // Sitting in it before anybody has stolen it is not winning it back.
-        done: (c) => { const t = truck(c); return since(c, 'stolen') > LOCKED && (!t || !(t.health > 0) || ours(c, t)); },
+        // Nobody wins it back on the street: whoever climbs on rides along, into the garage.
+        done: (c) => { const t = truck(c); return since(c, 'stolen') > LOCKED && (!t || !(t.health > 0) || (arrived(c, t) && !!c.near([...t.position], 40))); },
+      },
+      {
+        id: 'garage',
+        goal: 'Hold on',
+        region: ['garage'],
+        enter: 'done',
+        beacon: null,
+        quiet: true,
+        arrive: [{ director: false }, { weather: 'clear', hour: 15.6 }],
+        beats: [alive('life', life), alive('ride', into)],
+        big,
+        done: (c) => c.big === 'over',
+        settle: [{ director: true }],
       },
       {
         id: 'run',
@@ -112,7 +129,7 @@ export function lastMile(state: Campaign = {}): Mission {
         beacon: (c) => toward(c, 'before'),
         arrive: [cue('truck/ours'), { weather: 'clear', hour: 16.4 }],
         pressure: street,
-        beats: [alive('life', life), alive('drive', guest, ...wheels, (c) => { if (c.counters.lid !== undefined) hunted(c, 33, 2, 4, (c.counters['her/took'] ?? 0) < (c.players.length > 1 ? 2 : 1) ? ['bed', 'guest'] : ['bed'], 5); }, saves, (c) => together(c, false), wall)],
+        beats: [alive('life', life), alive('drive', back, guest, ...wheels, (c) => { if (c.counters.lid !== undefined) hunted(c, 33, 2, 4, (c.counters['her/took'] ?? 0) < (c.players.length > 1 ? 2 : 1) ? ['bed', 'guest'] : ['bed'], 5); }, saves, (c) => together(c, false), wall)],
         // Twice is a hint. The third time it is a parrot, and from another man's saddle it is a joke at her cost.
         nudge: (c) => (c.counters.her === 2 || (c.counters.nudged = (c.counters.nudged ?? 0) + 1) > 2 ? [] : [lines.idleRun]),
         done: (c) => c.counters.lid !== undefined && !!c.near('before', 50),
