@@ -71,6 +71,9 @@ export function board(c: C, i: number, car: Car, slot: number) {
   saddle(g, i, false);
   g.s.army.deck[i] = car.id + 1;
   own(g, i);
+  // The riders come with the pose of a guard. On the bed they are no guards any more: the lab's player, too, may see them as the enemies they are.
+  // Not the one at the wheel: the cab is between you and him, and whoever only shoots at him never climbs on.
+  if (slot) g.s.army.view.pose[i] = 0;
   if (slot && ours(c, car)) {
     c.act({ signal: 'bed/lands' });
     if (mark(c, 'said/bed')) c.act(lines.bed);
