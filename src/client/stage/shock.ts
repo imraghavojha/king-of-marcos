@@ -2,11 +2,13 @@
 //
 // Runs over the finished notes of a mission, so it holds for every mission and no script has to think of it. Each person starts after 0.3 to 0.9 seconds, in
 // a time of their own that follows from their name: the same on every screen, no luck in it. Eyes and head go there, the body turns, and then, by how near and how
-// often: down and up again, a step back with a hand before the mouth, both hands on the head, up from the chair. Afterwards they are not as they were: they
-// go on looking there or crouch, and only after a while are they back at what they did. The third time says less than the first.
+// often: down and up again, a step back with a hand before the mouth, both hands on the head, up from the chair, which falls over behind them. Some take hold of
+// whoever stands next to them and pull them down too. Afterwards they are not as they were: they go on looking there or crouch, and only after a while are they
+// back at what they did. Whoever has a free way to a corner that hides them goes there. The third time says less than the first.
 //
 // Whoever is asleep, ill, held or holding somebody moves the eyes only. A scene that needs its people still sets `f.nerve = 'eyes'` (or 'still', then nothing
 // at all) for as long as it lasts, or `nerve` on a single person. It is asked anew in every picture, so nobody can forget to take it back.
+import { ANIMS } from '../../shared/constants.ts';
 import type { SimEvent, Vec3 } from '../../shared/types.ts';
 import { chance, type Pose } from './folk/mind.ts';
 import { isPerson } from './folk/roles.ts';
@@ -40,20 +42,29 @@ const KIND = new Map<Pose, Kind>([
 const SIGNS = new Set<Pose>(['wave', 'help', 'beckon', 'point', 'urge', 'talk', 'call', 'bang', 'pull']);
 
 type How = 'duck' | 'back' | 'hold' | 'rise' | 'turn';
-interface Fright { at: Vec3; t: number; late: number; force: number; how: How; kind: Kind; pose: Pose; until: number; n: number; /** Which way there is a step, in metres. */ step: [number, number]; quick: boolean }
-interface Person { fright: Fright | null; times: number; last: number; was: Vec3; seen: number; speed: number; offset: [number, number]; turned: number }
+/** Off to a place that hides them: points about half a metre apart, and how far along they are. */
+interface Leave { way: Vec3[]; long: number; gone: number; pace: number; /** Where the mission had them, and in what pose. */ from: Vec3; base: Pose; since: number; home: boolean; yaw: number }
+interface Fright { at: Vec3; t: number; late: number; force: number; how: How; kind: Kind; pose: Pose; until: number; n: number; /** Which way there is a step, in metres. */ step: [number, number]; quick: boolean; /** Whom they pull down with them. */ pulls?: string; /** One of two who are down together. */ pair?: boolean; tipped?: boolean; /** Has looked for a way out. */ asked?: boolean; search?: Generator<void, Vec3[] | null> }
+interface Person { fright: Fright | null; times: number; last: number; was: Vec3; seen: number; speed: number; offset: [number, number]; turned: number; /** The chair lies on the floor. They stay on their feet, here. */ up: boolean; stood: [number, number]; leave: Leave | null }
 
+const DEAD = ANIMS.indexOf('death');
+/** Seconds a chair needs to the floor, and how far it leans then. Its back legs stand 0.21 m behind the middle. */
+const CHAIR = { falls: 0.42, lies: 1.51, foot: 0.21 };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const smooth = (t: number) => { const k = clamp(t); return k * k * (3 - 2 * k); };
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
 export class Shock {
   /** Where whoever is frightened looks, and whether they are walking backwards just now. */
-  readonly eyes = new Map<string, { at: Vec3; back: boolean }>();
+  readonly eyes = new Map<string, { at: Vec3; back: boolean; hand?: string }>();
   private readonly people = new Map<string, Person>();
+  /** Chairs that have fallen: since when, and how far back they lie. */
+  private readonly chairs = new Map<string, { t: number; at: Vec3 }>();
   private news: SimEvent[] = [];
   private time = -1;
-  reset() { this.people.clear(); this.eyes.clear(); this.news = []; this.time = -1; }
+  /** Only one at a time looks for a way, a few squares in every picture. */
+  private seeker = { key: '', t: -9 };
+  reset() { this.people.clear(); this.chairs.clear(); this.eyes.clear(); this.news = []; this.time = -1; }
   events(events: readonly SimEvent[]) {
     for (const e of events) if (e.type === 'explosion' || e.type === 'soldierDeath' || e.type === 'playerDowned' || e.type === 'heave' || e.type === 'collapse') this.news.push(e);
   }
@@ -63,26 +74,36 @@ export class Shock {
     if (f.t < this.time - 0.5) { const { news } = this; this.reset(); this.news = news; }
     const dt = this.time < 0 ? 0 : Math.max(0, f.t - this.time), news = this.news.flatMap((e) => heard(e, f, level));
     this.time = f.t; this.news = []; this.eyes.clear();
+    const struck: { n: Note; p: Person }[] = [];
     const hurt = new Set((f.s.people ?? []).filter((p) => p.kind === 'wounded').map((p) => 'person:' + p.id));
+    const todo: (() => void)[] = [];
     for (const n of f.notes) {
       if (n.model !== 'actor' || !n.role || !isPerson(n.role) || n.carrier !== undefined || (n.fall ?? 0) > 0 || Math.abs(n.pitch ?? 0) + Math.abs(n.roll ?? 0) > 0.35) continue;
       let p = this.people.get(n.key);
-      if (!p) this.people.set(n.key, (p = { fright: null, times: 0, last: -99, was: [...n.position], seen: f.t, speed: 0, offset: [0, 0], turned: 0 }));
+      if (!p) this.people.set(n.key, (p = { fright: null, times: 0, last: -99, was: [...n.position], seen: f.t, speed: 0, offset: [0, 0], turned: 0, up: false, stood: [0, 0], leave: null }));
       const way = flat(p.was, n.position);
       // Not there for a while, or put somewhere else: somebody new.
-      if (f.t - p.seen > 1 || way > 3) { p.fright = null; p.offset = [0, 0]; p.turned = p.speed = 0; }
+      if (f.t - p.seen > 1 || way > 3) { p.fright = p.leave = null; p.offset = [0, 0]; p.turned = p.speed = 0; p.up = false; }
       else if (dt > 0) p.speed += (way / dt - p.speed) * (1 - Math.exp(-6 * dt));
       p.was = [...n.position]; p.seen = f.t;
       const nerve = n.nerve ?? f.nerve;
       if (nerve === 'still') { p.fright = null; continue; }
+      const eyes = nerve === 'eyes' || hurt.has(n.key), before = p.fright;
       for (const x of news) this.strike(f, n, p, x, level);
-      this.act(f, n, p, nerve === 'eyes' || hurt.has(n.key), dt);
+      if (p.fright && p.fright !== before && !eyes) struck.push({ n, p });
+      todo.push(() => this.act(f, n, p!, eyes, dt, level));
     }
+    // Who pulls whom has to be known before anybody moves.
+    if (struck.length > 1) this.couples(f, struck, level);
+    for (const go of todo) go();
+    this.topple(f);
     if (this.people.size > 400) for (const [key, p] of this.people) if (f.t - p.seen > 60) this.people.delete(key);
   }
 
   private strike(f: Frame, n: Note, p: Person, { what, at, weight }: News, level?: Level) {
     const d = flat(n.position, at), reach = REACH[what];
+    // Already on the way to a corner, or in it.
+    if (p.leave) return;
     if (d > reach || d < 0.2 || Math.abs(n.position[1] - at[1]) > (what === 'blast' ? 9 : 5.5)) return;
     // A bang goes through walls. Everything else has to be seen; what has come down does not hide itself.
     if (what !== 'blast' && level) {
@@ -92,11 +113,11 @@ export class Shock {
     // Forgotten bit by bit: once more afraid after forty seconds.
     const times = Math.max(0, p.times - Math.floor((f.t - p.last) / 40)), force = weight * (1.15 - d / reach) * [1, 0.8, 0.6][Math.min(2, times)], old = p.fright;
     if (old && f.t - old.t < 2.6 && force < old.force * 1.4) return;
-    const kind = KIND.get(n.pose ?? 'wait') ?? 'done', own = chance(n.key + '/' + times), other = chance(times + '\\' + n.key), signs = SIGNS.has(n.pose ?? 'wait');
+    const kind = this.kind(n, p), own = chance(n.key + '/' + times), other = chance(times + '\\' + n.key), signs = SIGNS.has(n.pose ?? 'wait');
     p.times = times + 1; p.last = f.t;
     // Turning shows nothing on somebody who looks there already.
     const faces = Math.abs(wrap(face(n.position, at) - n.yaw - p.turned)) < 0.6;
-    const step = kind === 'stands' && p.speed < 0.3 ? room(f, n, at, level) : null, up = kind === 'sits' && n.pose === 'sit' && p.speed < 0.05 ? front(f, n, level) : null;
+    const step = kind === 'stands' && !p.up && p.speed < 0.3 ? this.room(f, n, at, level) : null, up = kind === 'sits' && n.pose === 'sit' && p.speed < 0.05 ? this.front(f, n, level) : null;
     const how: How = kind === 'sits' ? (up && force > 0.45 && force < 0.95 && own > 0.62 ? 'rise' : force > 0.5 && own < 0.72 ? 'duck' : own * 2 % 1 < 0.6 ? 'hold' : 'back')
       : force > 0.75 || (force > 0.5 && own < 0.4) ? 'duck' : force > 0.3 && step && own < 0.8 ? 'back' : own > 0.5 || faces ? 'hold' : 'turn';
     p.fright = {
@@ -105,27 +126,34 @@ export class Shock {
     };
   }
 
-  private act(f: Frame, n: Note, p: Person, eyes: boolean, dt: number) {
+  private kind(n: Note, p: Person): Kind { const k = KIND.get(n.pose ?? 'wait') ?? 'done'; return p.up && k === 'sits' ? 'stands' : k; }
+
+  private act(f: Frame, n: Note, p: Person, eyes: boolean, dt: number, level?: Level) {
+    if (p.up && KIND.get(n.pose ?? 'wait') !== 'sits') p.up = false;
+    if (p.leave) { this.walk(f, n, p, dt); return; }
     const s = p.fright, base = n.pose ?? 'wait', t = s ? f.t - s.t - s.late : -1;
-    let turn = 0, step: [number, number] = [0, 0];
+    let turn = 0, step: [number, number] = p.up ? p.stood : [0, 0];
+    if (p.up) n.pose = chance(n.key + '^') < 0.5 ? 'cold' : 'wait';
     if (s && t >= 0) {
       // Whoever is on the way with a bag, a child or a wave of the arm keeps the script's direction, or they would run sideways.
-      const calm = KIND.get(base) ?? 'done', now = p.speed > 0.6 && (calm === 'stands' || calm === 'shields') ? (base === 'wait' ? 'walks' : 'eyes') : calm, own = chance(n.key + '?');
+      const calm = p.up && KIND.get(base) === 'sits' ? 'stands' : KIND.get(base) ?? 'done', now = p.speed > 0.6 && (calm === 'stands' || calm === 'shields') ? (base === 'wait' ? 'walks' : 'eyes') : calm, own = chance(n.key + '?');
       // The script has something new for them to do. What has just begun is still finished.
       if (base !== s.pose && t > 1.4 && s.until > t + 0.8) s.until = t + 0.8;
       if (t > s.until + 1.2) p.fright = null;
       else {
         const awake = base !== 'asleep' && base !== 'afloat' && base !== 'swim', over = t > s.until;
-        if (awake && !over) this.eyes.set(n.key, { at: s.at, back: s.how === 'back' && t > 0.1 && t < 0.6 });
+        if (awake && !over) this.eyes.set(n.key, { at: s.at, back: s.how === 'back' && t > 0.1 && t < 0.6, ...(s.pulls && t > 0.05 && t < 3 && { hand: s.pulls }) });
         if (!eyes && now !== 'eyes' && now !== 'done' && !n.leftHand && !n.rightHand) {
+          if (now === 'stands' && !over && !s.asked && level && base === s.pose && t > 3 + 3 * own && this.leaves(f, n, p, s, level)) { this.walk(f, n, p, dt); return; }
           const there = face(n.position, s.at) + (own - 0.5) * 0.5;
           if (now === 'stands') {
             turn = over ? 0 : 1;
-            step = over ? step : s.step;
+            step = over || p.up ? step : s.step;
             if (!over) n.pose = this.stands(s, t, own, base);
           } else if (now === 'sits') {
             step = over ? step : s.step;
-            if (!over) n.pose = s.how === 'rise' && s.kind === 'sits' ? (t < 0.25 ? 'sitDuck' : own < 0.5 ? 'frozen' : own < 0.8 ? 'mouth' : 'head')
+            if (s.how === 'rise' && s.kind === 'sits' && !s.tipped && t >= 0.25) { s.tipped = true; if (this.tip(f, n, level)) { p.up = true; p.stood = s.step; s.how = 'hold'; s.kind = 'stands'; } }
+            if (!over) n.pose = p.up ? 'frozen' : s.how === 'rise' && s.kind === 'sits' ? (t < 0.25 ? 'sitDuck' : own < 0.5 ? 'frozen' : own < 0.8 ? 'mouth' : 'head')
               : s.how === 'duck' && t < 1.5 + own ? 'sitDuck' : s.how === 'back' || own > 0.55 ? 'sitHead' : 'sitMouth';
           } else if (now === 'low') {
             if (!over) n.pose = base === 'floor' ? 'floorHug' : 'huddle';
@@ -148,17 +176,161 @@ export class Shock {
     // At the pace of a hurried step, and back again slowly.
     for (const i of [0, 1] as const) {
       const gap = step[i] - p.offset[i];
-      p.offset[i] += gap * (1 - Math.exp(-(step[0] || step[1] ? 6 : 1.6) * dt));
+      p.offset[i] += clampTo(gap * (1 - Math.exp(-(step[0] || step[1] ? 6 : 1.6) * dt)), 3 * dt);
       if (Math.abs(p.offset[i]) < 0.004 && !step[i]) p.offset[i] = 0;
     }
     if (p.offset[0] || p.offset[1]) n.position = [n.position[0] + p.offset[0], n.position[1], n.position[2] + p.offset[1]];
   }
+
+  /** Whoever goes down first takes hold of who stands next to them. */
+  private couples(f: Frame, struck: { n: Note; p: Person }[], level?: Level) {
+    const taken = new Set<Note>(), ready = ({ n, p }: { n: Note; p: Person }) => !taken.has(n) && p.fright!.kind === 'stands' && !p.up && !p.fright!.quick && p.speed < 0.3 && !n.leftHand && !n.rightHand;
+    for (const a of struck) {
+      const s = a.p.fright!;
+      if (s.how !== 'duck' || s.force < 0.5 || !ready(a) || chance(n1(a.n.key, s.n)) > 0.5) continue;
+      let b: (typeof struck)[number] | null = null, far = 1.35;
+      for (const o of struck) {
+        const d = o === a ? 9 : flat(o.n.position, a.n.position);
+        // Not somebody behind their back: the arm has to get there while they look at it.
+        if (d >= far || d < 0.45 || !ready(o) || Math.abs(o.n.position[1] - a.n.position[1]) > 0.15 || Math.abs(wrap(face(a.n.position, o.n.position) - face(a.n.position, s.at))) > 2) continue;
+        [far, b] = [d, o];
+      }
+      if (!b || level?.covered(a.n.position[0], a.n.position[1] + 1, a.n.position[2], b.n.position[0], b.n.position[1] + 1, b.n.position[2])) continue;
+      const gap = Math.max(0, far - 0.62), dx = ((b.n.position[0] - a.n.position[0]) / far) * gap, dz = ((b.n.position[2] - a.n.position[2]) / far) * gap, o = b.p.fright!;
+      if (gap > 0.05 && !this.free(f, a.n, dx, dz, level, b.n)) continue;
+      taken.add(a.n).add(b.n);
+      s.step = [dx, dz]; s.pulls = b.n.key; s.pair = o.pair = true; s.late = Math.min(s.late, 0.42);
+      o.how = 'duck'; o.step = [0, 0]; o.force = Math.max(o.force, 0.71); o.late = s.late + 0.28;
+    }
+  }
+
+  /** The chair goes over backwards if there is room for it. False: they sat on something that stays where it is. */
+  private tip(f: Frame, n: Note, level?: Level) {
+    const c = seat(f, n);
+    if (!c || !level || this.chairs.has(c.key)) return false;
+    const x = c.position[0] + Math.sin(c.yaw) * 0.75, y = c.position[1], z = c.position[2] + Math.cos(c.yaw) * 0.75;
+    if (level.blocked(x, y + 0.08, z, 0.25, 0.4) || level.covered(c.position[0], y + 0.6, c.position[2], x, y + 0.3, z) || Math.abs(level.groundHeight(x, z, y + 0.4) - level.groundHeight(c.position[0], c.position[2], y + 0.4)) > 0.12) return false;
+    if (f.notes.some((o) => o !== n && o !== c && o.model !== 'light' && Math.abs(o.position[1] - y) < 1.2 && Math.hypot(o.position[0] - x, o.position[2] - z) < 0.5)) return false;
+    this.chairs.set(c.key, { t: f.t, at: [...c.position] });
+    return true;
+  }
+  private topple(f: Frame) {
+    if (this.chairs.size) for (const n of f.notes) {
+      const c = this.chairs.get(n.key);
+      if (!c) continue;
+      // The mission has done something else with it.
+      if (flat(c.at, n.position) > 0.3 || Math.abs(n.pitch ?? 0) + Math.abs(n.roll ?? 0) > 0.2) { this.chairs.delete(n.key); continue; }
+      const k = clamp((f.t - c.t) / CHAIR.falls), after = f.t - c.t - CHAIR.falls, a = CHAIR.lies * k * k - (after > 0 && after < 0.2 ? 0.14 * Math.sin((after / 0.2) * Math.PI) : 0), own = chance(n.key + '|');
+      // Round the back feet, and pushed away by the legs of whoever jumped up.
+      const back = CHAIR.foot * (1 - Math.cos(a)) + 0.16 * smooth(k), up = CHAIR.foot * Math.sin(a), yaw = n.yaw;
+      n.position = [n.position[0] + Math.sin(yaw) * back, n.position[1] + up, n.position[2] + Math.cos(yaw) * back];
+      n.pitch = a; n.yaw = yaw + (own - 0.5) * 0.7 * smooth(k); n.ground = false;
+    }
+  }
+
+  /** Is there a corner near by that hides them, and a way there that leads past nobody who fights? Then they go. */
+  private leaves(f: Frame, n: Note, p: Person, s: Fright, level: Level) {
+    if (!s.search) {
+      if (s.quick || s.pair || p.speed > 0.05 || s.force < 0.4 || n.key.startsWith('person:') || chance(n1(n.key, s.n) + '>') > 0.6) { s.asked = true; return false; }
+      if (this.seeker.key !== n.key && f.t - this.seeker.t < 0.3 && f.t >= this.seeker.t) return false;
+      s.search = this.corner(f, n, [n.position[0] + p.offset[0], n.position[1], n.position[2] + p.offset[1]], s.at, level);
+    }
+    this.seeker = { key: n.key, t: f.t };
+    const found = s.search.next();
+    if (!found.done) return false;
+    s.asked = true; this.seeker.t = -9;
+    const way = found.value;
+    if (!way) return false;
+    let long = 0;
+    for (let i = 1; i < way.length; i++) long += Math.hypot(way[i][0] - way[i - 1][0], way[i][2] - way[i - 1][2]);
+    p.leave = { way, long, gone: 0, pace: 0, from: [...n.position], base: s.pose, home: false, since: f.t, yaw: n.yaw + p.turned };
+    p.fright = null;
+    n.pose = s.pose;
+    return true;
+  }
+  /** Squares of 0.6 metres, the nearest first, until one is out of sight. */
+  private *corner(f: Frame, n: Note, from: Vec3, at: Vec3, level: Level): Generator<void, Vec3[] | null> {
+    const a = f.s.soldiers, men: Vec3[] = [], d0 = flat(from, at), S = 0.6, key = (i: number, j: number) => (i + 64) * 128 + j + 64;
+    for (let i = 0; i < (a?.count ?? 0); i++) if (a.anim[i] !== DEAD && Math.abs(a.y[i] - from[1]) < 4 && Math.hypot(a.x[i] - from[0], a.z[i] - from[2]) < 30) men.push([a.x[i], a.y[i], a.z[i]]);
+    const players = f.s.players.filter((q) => flat(q.position, from) < 30), lines = players.flatMap((q) => men.slice(0, 12).map((m) => [q.position, m] as const));
+    const fight = (x: number, y: number, z: number) => men.some((m) => Math.hypot(m[0] - x, m[2] - z) < 4.5) || players.some((q) => Math.abs(q.position[1] - y) < 2 && Math.hypot(q.position[0] - x, q.position[2] - z) < 0.9)
+      || lines.some(([q, m]) => beside(q, m, x, z) < 1.4),
+      others = f.notes.filter((o) => o !== n && o.model !== 'light' && flat(o.position, from) < 18).map((o) => this.spot(o)),
+      shut = (x: number, y: number, z: number, now: number) => Math.hypot(x - at[0], z - at[2]) < Math.min(now, 8) - 0.05 || fight(x, y, z) || others.some((o) => Math.abs(o[1] - y) < 1.4 && Math.hypot(o[0] - x, o[2] - z) < 0.6);
+    if (fight(from[0], from[1], from[2])) return null;
+    const line: { i: number; j: number; y: number; back: number; long: number }[] = [{ i: 0, j: 0, y: from[1], back: -1, long: 0 }], seen = new Set([key(0, 0)]);
+    for (let q = 0; q < line.length && q < 700; q++) {
+      if (q % 24 === 23) yield;
+      const c = line[q], x = from[0] + c.i * S, z = from[2] + c.j * S;
+      if (c.long > 3 && Math.hypot(x - at[0], z - at[2]) > d0 + 1 && level.covered(at[0], at[1] + 1.3, at[2], x, c.y + 0.8, z) && !men.some((m) => Math.hypot(m[0] - x, m[2] - z) < 8)) {
+        const out: Vec3[] = [];
+        for (let k = q; k >= 0; k = line[k].back) out.unshift([from[0] + line[k].i * S, line[k].y, from[2] + line[k].j * S]);
+        return straight(out, level, (X, Y, Z) => shut(X, Y, Z, Math.min(d0, 4)));
+      }
+      const now = Math.hypot(x - at[0], z - at[2]);
+      for (const [u, v] of AROUND) {
+        const i = c.i + u, j = c.j + v, X = from[0] + i * S, Z = from[2] + j * S;
+        if (Math.abs(i) > 26 || Math.abs(j) > 26 || seen.has(key(i, j))) continue;
+        seen.add(key(i, j));
+        const y = stand(level, x, c.y, z, X, Z);
+        if (y === null || shut(X, y, Z, now)) continue;
+        line.push({ i, j, y, back: q, long: c.long + S * Math.hypot(u, v) });
+      }
+    }
+    return null;
+  }
+  private walk(f: Frame, n: Note, p: Person, dt: number) {
+    const l = p.leave!, own = chance(n.key + '>'), called = (n.pose ?? 'wait') !== l.base || flat(n.position, l.from) > 0.3;
+    // Back when the mission wants something else of them, or after a good minute.
+    if (!l.home && (called || f.t - l.since > 60 + 40 * own)) l.home = true;
+    const hurry = !l.home || called, want = (l.home ? (called ? 3 : 1.3) : 2.9 + own * 0.8), left = l.home ? l.gone : l.long - l.gone;
+    // Legs need a moment to get going and to stop.
+    l.pace += clampTo(Math.min(want, 0.5 + left * 2.5) - l.pace, 5 * dt);
+    const goes = left > 0.01;
+    l.gone = goes ? Math.max(0, Math.min(l.long, l.gone + (l.home ? -1 : 1) * l.pace * dt)) : l.gone;
+    const [at, way] = along(l.way, l.gone);
+    if (goes) l.yaw += wrap((l.home ? way + Math.PI : way) - l.yaw) * (1 - Math.exp(-9 * dt));
+    else if (!l.home) l.yaw += wrap(way + Math.PI - l.yaw) * (1 - Math.exp(-4 * dt));
+    p.offset = [at[0] - n.position[0], at[2] - n.position[2]]; p.turned = wrap(l.yaw - n.yaw);
+    if (l.home && !goes) { p.leave = null; this.set(n, p, at[1]); return; }
+    n.pose = goes ? (hurry ? 'flee' : 'walk') : own < 0.5 ? 'cower' : 'huddle';
+    this.set(n, p, at[1]);
+  }
+  private set(n: Note, p: Person, y: number) { n.position = [n.position[0] + p.offset[0], y, n.position[2] + p.offset[1]]; n.yaw += p.turned; }
+
+  /** Where somebody or something is by now, or will be after the step they are about to take. */
+  private spot(o: Note): Vec3 {
+    const p = o.model === 'actor' ? this.people.get(o.key) : undefined;
+    if (!p) return o.position;
+    if (p.leave) return p.leave.way[p.leave.home ? 0 : p.leave.way.length - 1];
+    const s = p.fright?.step, by = s && (s[0] || s[1]) ? s : p.offset;
+    return [o.position[0] + by[0], o.position[1], o.position[2] + by[1]];
+  }
   private stands(s: Fright, t: number, own: number, base: Pose): Pose {
     // Down and up again is one movement of 1.1 seconds, see `startle` in folk/mind.ts. It has its own small delay, so ours is shorter there.
-    if (s.how === 'duck') return t < 1.9 ? 'startle' : s.quick ? base : s.force > 0.7 && own < 0.45 ? 'cower' : own < 0.7 ? 'frozen' : own < 0.88 ? 'mouth' : 'head';
+    if (s.how === 'duck') return t < 1.9 ? 'startle' : s.pair ? 'cower' : s.quick ? base : s.force > 0.7 && own < 0.45 ? 'cower' : own < 0.7 ? 'frozen' : own < 0.88 ? 'mouth' : 'head';
     if (s.how === 'back') return t < 2.6 || !s.quick ? (own < 0.6 ? 'mouth' : 'head') : base;
     if (s.how === 'hold') return own < 0.4 ? 'frozen' : own < 0.75 ? 'mouth' : 'head';
     return s.force > 0.3 || base === 'work' ? 'frozen' : base;
+  }
+
+  /** Is there a place to stand, with nobody and nothing on it, and the floor no higher or lower? */
+  private free(f: Frame, n: Note, dx: number, dz: number, level?: Level, but?: Note) {
+    const [x, y, z] = n.position, X = x + dx, Z = z + dz;
+    // Without a level nobody knows about a wall or an edge.
+    if (!level || level.blocked(X, y + 0.05, Z, 0.28, 1.6) || Math.abs(level.groundHeight(X, Z, y + 0.4) - level.groundHeight(x, z, y + 0.4)) > 0.12 || level.covered(x, y + 0.9, z, X, y + 0.9, Z)) return false;
+    if (f.s.players.some((o) => Math.abs(o.position[1] - y) < 1.4 && Math.hypot(o.position[0] - X, o.position[2] - Z) < 0.8)) return false;
+    return !f.notes.some((o) => { if (o === n || o === but || o.model === 'light' || Math.abs(o.position[1] - y) > 1.4 || Math.abs(o.position[0] - X) > 2) return false; const at = this.spot(o); return Math.hypot(at[0] - X, at[2] - Z) < 0.55; });
+  }
+  private room(f: Frame, n: Note, at: Vec3, level?: Level): [number, number] | null {
+    const d = Math.max(0.01, flat(n.position, at)), x = (n.position[0] - at[0]) / d, z = (n.position[2] - at[2]) / d;
+    for (const a of [0, 0.6, -0.6]) { const dx = 0.52 * (x * Math.cos(a) - z * Math.sin(a)), dz = 0.52 * (z * Math.cos(a) + x * Math.sin(a)); if (this.free(f, n, dx, dz, level)) return [dx, dz]; }
+    return null;
+  }
+  /** Up from a seat: the feet are 0.42 m before the hips. */
+  private front(f: Frame, n: Note, level?: Level): [number, number] | null {
+    const dx = -Math.sin(n.yaw) * 0.42, dz = -Math.cos(n.yaw) * 0.42;
+    return this.free(f, n, dx, dz, level, seat(f, n)) ? [dx, dz] : null;
   }
 }
 
@@ -180,21 +352,47 @@ function heard(e: SimEvent, f: Frame, level?: Level): News[] {
   return n ? [{ what: 'fall', at: [at[0] / n, level.groundHeight(at[0] / n, at[2] / n, at[1]), at[2] / n], weight: 0.9 }] : [];
 }
 
-/** Is there a place to stand, with nobody and nothing on it, and the floor no higher or lower? */
-function free(f: Frame, n: Note, dx: number, dz: number, level?: Level) {
-  const [x, y, z] = n.position, X = x + dx, Z = z + dz;
-  // Without a level nobody knows about a wall or an edge.
-  if (!level || level.blocked(X, y + 0.05, Z, 0.28, 1.6) || Math.abs(level.groundHeight(X, Z, y + 0.4) - level.groundHeight(x, z, y + 0.4)) > 0.12 || level.covered(x, y + 0.9, z, X, y + 0.9, Z)) return false;
-  if (f.s.players.some((o) => Math.abs(o.position[1] - y) < 1.4 && Math.hypot(o.position[0] - X, o.position[2] - Z) < 0.8)) return false;
-  return !f.notes.some((o) => o !== n && o.model !== 'light' && Math.abs(o.position[1] - y) < 1.4 && Math.hypot(o.position[0] - X, o.position[2] - Z) < 0.55);
+/** The chair of somebody who sits, if it is one that can be moved. */
+const seat = (f: Frame, n: Note) => f.notes.find((o) => o.model === 'chair' && Math.abs(o.pitch ?? 0) + Math.abs(o.roll ?? 0) < 0.2 && flat(o.position, n.position) < 0.45 && Math.abs(o.position[1] - n.position[1]) < 0.7);
+const n1 = (key: string, times: number) => key + '&' + times;
+const clampTo = (v: number, most: number) => Math.max(-most, Math.min(most, v));
+const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
+/** The height of the floor there if somebody can walk over from here, else null. */
+function stand(level: Level, x: number, y: number, z: number, X: number, Z: number) {
+  const Y = level.groundHeight(X, Z, y + 0.5);
+  // Between two free squares there may still be the corner of a house.
+  if (Math.hypot(X - x, Z - z) > 0.45 && level.blocked((x + X) / 2, Math.max(y, Y) + 0.36, (z + Z) / 2, 0.3, 1.3)) return null;
+  return !Number.isFinite(Y) || Math.abs(Y - y) > 0.34 || level.blocked(X, Y + 0.36, Z, 0.3, 1.3) || level.covered(x, y + 0.9, z, X, Y + 0.9, Z) ? null : Y;
 }
-function room(f: Frame, n: Note, at: Vec3, level?: Level): [number, number] | null {
-  const d = Math.max(0.01, flat(n.position, at)), x = (n.position[0] - at[0]) / d, z = (n.position[2] - at[2]) / d;
-  for (const a of [0, 0.6, -0.6]) { const dx = 0.52 * (x * Math.cos(a) - z * Math.sin(a)), dz = 0.52 * (z * Math.cos(a) + x * Math.sin(a)); if (free(f, n, dx, dz, level)) return [dx, dz]; }
-  return null;
+/** Metres from the line between two who fight. */
+function beside(a: Vec3, b: Vec3, x: number, z: number) {
+  const dx = b[0] - a[0], dz = b[2] - a[2], k = clamp(((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz || 1));
+  return Math.hypot(a[0] + dx * k - x, a[2] + dz * k - z);
 }
-/** Up from a seat: the feet are 0.42 m before the hips. */
-function front(f: Frame, n: Note, level?: Level): [number, number] | null {
-  const dx = -Math.sin(n.yaw) * 0.42, dz = -Math.cos(n.yaw) * 0.42;
-  return free(f, n, dx, dz, level) ? [dx, dz] : null;
+/** Nobody walks in squares: corners that can be cut are cut. The points keep half a metre between them, so that the feet stay on the ground. */
+function straight(way: Vec3[], level: Level, shut: (x: number, y: number, z: number) => boolean) {
+  const out = [way[0]];
+  for (let i = 0; i < way.length - 1; ) {
+    let far = i + 1, best: Vec3[] = [way[i + 1]];
+    for (let j = Math.min(way.length - 1, i + 10); j > i + 1; j--) {
+      const n = Math.ceil(flat(way[i], way[j]) / 0.4), try_: Vec3[] = [];
+      let at = way[i];
+      for (let k = 1; k <= n; k++) {
+        const x = way[i][0] + ((way[j][0] - way[i][0]) * k) / n, z = way[i][2] + ((way[j][2] - way[i][2]) * k) / n, y = stand(level, at[0], at[1], at[2], x, z);
+        if (y === null || shut(x, y, z)) break;
+        try_.push((at = [x, y, z]));
+      }
+      if (try_.length === n) { far = j; best = try_; break; }
+    }
+    out.push(...best); i = far;
+  }
+  return out;
+}
+/** The place so many metres along a way, and which way it goes there. */
+function along(way: Vec3[], metres: number): [Vec3, number] {
+  for (let i = 1; ; i++) {
+    const a = way[i - 1], b = way[i], l = flat(a, b) || 1e-6;
+    if (metres <= l || i === way.length - 1) { const k = Math.min(1, metres / l); return [[a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k], face(a, b)]; }
+    metres -= l;
+  }
 }

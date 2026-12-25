@@ -16,7 +16,7 @@ export interface Around {
   players: { at: Vec3; head: number; vx: number; vz: number }[];
   time: number;
   /** Whom something terrible has just frightened, and where it was. Belongs to shock.ts. */
-  struck: ReadonlyMap<string, { at: Vec3; back: boolean }>;
+  struck: ReadonlyMap<string, { at: Vec3; back: boolean; /** Whom they hold by the shoulder. */ hand?: string }>;
 }
 export const around: Around = { sights: [], people: [], players: [], time: 0, struck: new Map() };
 

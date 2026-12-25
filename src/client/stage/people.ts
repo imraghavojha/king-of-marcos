@@ -188,9 +188,27 @@ class Actor extends T.Object3D {
       if (t > 0.12 && t < 0.86) wish.reach = { R: [this.pose === 'haul' ? 0.05 : -0.05, 0.62 + 0.4 * clamp((t - 0.2) / 0.58, 0, 1), -APART / 2] };
     }
     if (this.pose === 'lead' && !led.has(this.key)) Object.assign(wish, CHILD.adult);
+    const mate = around.struck.get(this.key)?.hand;
+    if (mate) wish.reach = this.grasp(mate, here);
     body.update(Math.min(dt, 0.1), wish, this.pose === 'case' || around.struck.get(this.key)?.back ? -this.speed : this.speed, here, this.yaw);
     if (this.carried) drape(body, clock);
     else if (this.fall) tumble(body, this.fall);
+  }
+
+  /** Where the nearer shoulder of somebody is, for the hand on that side. */
+  private grasp(key: string, here: Vec3): Wish['reach'] {
+    for (const a of all.keys()) {
+      if (a.key !== key || !a.body) continue;
+      const s = Math.sin(a.yaw), c = Math.cos(a.yaw), S = Math.sin(this.yaw), C = Math.cos(this.yaw);
+      let best: [number, number, number] | null = null, far = 1.3;
+      for (const i of SHOULDERS) {
+        const [x, y, z] = [0, 1, 2].map((k) => a.body!.p[i * 3 + k] * a.body!.tall),
+          dx = a.at[0] + a.aside[0] + x * c + z * s - here[0], dy = a.at[1] + y + 0.04 - here[1], dz = a.at[2] + a.aside[2] - x * s + z * c - here[2], d = Math.hypot(dx, dz);
+        if (d < far) [far, best] = [d, [dx * C - dz * S, dy, dx * S + dz * C]];
+      }
+      return best && { [best[0] > 0 ? 'R' : 'L']: best };
+    }
+    return null;
   }
 
   /** With the pose 'child' a child clings to the chest and goes along with it. With 'lead', and nobody to pull, it runs along at the hand. */
@@ -390,6 +408,8 @@ export function heard(at: Vec3, loud: number) {
   }
 }
 
+/** The upper arms, left and right: see TWISTS in folk/body.ts. */
+const SHOULDERS = [7, 14];
 const speeds = new Map<number, { at: Vec3; vx: number; vz: number }>();
 /** Before the stage is drawn: what there is to see for everybody, and who holds on to whom. */
 export function gather(f: Frame, ctx: ClientContext, dt: number) {
