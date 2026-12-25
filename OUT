@@ -1,0 +1,28 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+13.5 min in 182 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **10-epiphany** | **all** | **41** | 125 | 57 | 174 | 0 | 1, 13 min |
+| 10 | soldiers in a wall, house or prop | 22 | 85 | 0 | 4 | | |
+| 10 | soldiers jumps | 5 | 13 | 0 | 0 | | |
+| 10 | soldiers appears in sight | 5 | 5 | 0 | 0 | | |
+| 10 | people of the stage in another body | 3 | 8 | 3 | 3 | | |
+| 10 | soldiers above the floor | 2 | 4 | 9 | 12 | | |
+| 10 | soldiers in another body | 1 | 2 | 19 | 25 | | |
+| 10 | people of the stage jumps | 1 | 4 | 0 | 0 | | |
+| 10 | players jumps | 1 | 1 | 3 | 3 | | |
+| 10 | soldiers in the floor | 1 | 1 | 0 | 0 | | |
+| 10 | soldiers turns at once | 0 | 0 | 23 | 122 | | |
+| 10 | people of the stage in a wall, house or prop | 0 | 2 | 0 | 5 | | |
+
+### 10-epiphany
+1. **houses/street** appears in sight, act houses: 5 cases, 5 severe, 5 of them in sight, in 1 of 1 games. for 0.0 s, 33.4 m from a player at 2:42 (step 4870), alone, seed 1. At -167.5 -25.6 667.3; -195.3 -24.7 675.5.
+2. **crowd** in a wall, house or prop, act houses: 29 cases, 29 severe, 4 of them in sight, in 1 of 1 games. In partition (woodPost) of 328, 0.67 m for 0.5 s, 18.8 m from a player at 2:46 (step 5001), alone, seed 1. At -196.9 -25.1 702.8; -156.4 -27.0 725.9; -131.5 -26.9 686.3; -203.0 -26.5 729.6. Moved by `content/missions/10-epiphany/crowd.ts:241 < content/missions/10-epiphany/index.ts:23`
+3. **l#** in a wall, house or prop, act two: 4 cases, 4 severe, 4 of them in sight, in 1 of 1 games. In partition (metalSheet) of 794, 0.32 m for 0.3 s, 0.4 m from a player at 4:57 (step 8935), alone, seed 1. At -157.3 -25.9 646.5. Moved by `content/missions/10-epiphany/cast.ts:47 < content/missions/10-epiphany/list.ts:156`
+4. **relics** in a wall, house or prop, act houses: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. In parked car 3017, 0.27 m for 1.6 s, 38.7 m from a player at 2:40 (step 4811), alone, seed 1. At -211.6 -24.4 677.1. Moved by `content/missions/10-epiphany/cast.ts:47 < content/missions/10-epiphany/cast.ts:108`
+5. **relics** in a wall, house or prop, act houses: 4 cases, 4 severe, 3 of them in sight, in 1 of 1 games. In partition (metalSheet) of 2354, 0.52 m for 0.2 s, 46.8 m from a player at 2:41 (step 4841), alone, seed 1. At -217.4 -24.1 676.6; -230.7 -23.4 674.6. Moved by `content/missions/10-epiphany/cast.ts:47 < content/missions/10-epiphany/cast.ts:108`
+6. **crowd** jumps, act houses: 4 cases, 4 severe, 3 of them in sight, in 1 of 1 games. 0.73 m for 0.0 s, 13.9 m from a player at 2:47 (step 5019), alone, seed 1. At -197.0 -25.0 700.1; -236.3 -24.3 693.7.
+7. **somebody of the stage person:boy#** in another body, act one, drag, star: 7 cases, 7 severe, 2 of them in sight, in 1 of 1 games. In person somebody of the stage person:boy# (wait), 0.37 m for 11.1 s, 49.9 m from a player at 8:07 (step 14610), alone, seed 1. At -232.5 -23.8 620.5.
+8. **file#** in a wall, house or prop, act houses: 10 cases, 10 severe, 2 of them in sight, in 1 of 1 games. In partition (woodPost) of 328, 0.47 m for 2.2 s, 10.6 m from a player at 3:19 (step 5977), alone, seed 1. At -161.5 -26.2 708.6; -170.1 -25.6 698.1; -156.9 -26.7 718.2. Moved by `content/missions/10-epiphany/crowd.ts:215 < content/missions/10-epiphany/index.ts:23`
+9. **crowd** in a wall, house or prop, act houses: 6 cases, 6 severe, 2 of them in sight, in 1 of 1 games. In floor (woodFloor) of 328, 1.22 m for 0.9 s, 7.6 m from a player at 2:40 (step 4823), alone, seed 1. At -173.9 -25.5 700.3; -193.2 -25.2 704.8. Moved by `content/missions/10-epiphany/crowd.ts:241 < content/missions/10-epiphany/index.ts:23`
+10. **l#** in a wall, house or prop, act two: 3 cases, 3 severe, 2 of them in sight, in 1 of 1 games. In wall (brick) of 794, 0.47 m for 0.3 s, 2.4 m from a player at 5:06 (step 9188), alone, seed 1. At -155.8 -25.9 663.8. Moved by `content/missions/10-epiphany/cast.ts:47 < content/missions/10-epiphany/list.ts:156`
