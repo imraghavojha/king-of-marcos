@@ -15,12 +15,13 @@ const args = process.argv.slice(2), flag = (name) => args.includes(name) && !!ar
 const quick = flag('--quick'), table = flag('--table'), reverse = flag('--reverse'), at = args.indexOf('--jobs');
 // Somebody else is usually working on the Mac at the same time.
 const jobs = at >= 0 ? Number(args.splice(at, 2)[1]) : Math.min(process.platform === 'darwin' ? 3 : 4, availableParallelism());
-const LIMIT = 240_000;
+// A file that has never been timed is not shared out yet, so it may take longer.
+const LIMIT = 240_000, FIRST = 1_200_000;
 /** A test file runs in a process of its own below the one started here. Both have to go, or the inner one goes on for ever and holds the place of the next. */
 const running = new Set(), end = (pid) => { try { process.kill(-pid, 'SIGKILL'); } catch { /* gone already */ } };
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { running.forEach(end); process.exit(1); });
 /** Seconds of work a part of a long file should hold. */
-const PART = 25;
+const PART = 40;
 // Measures real time: thirty snapshots a second for four players. Next to other tests it may be measuring those.
 const ALONE = ['tests/net/server.test.ts'];
 // Share one process, because they look at the same expensive thing: walk.ts builds the whole town once for all of them.
@@ -44,14 +45,14 @@ if (!files.length) { console.error('No test file matches.'); process.exit(1); }
 const before = new Map(existsSync('tests/TABLE.md') ? [...readFileSync('tests/TABLE.md', 'utf8').matchAll(/^\| (\S.*?) \| ([\d.]+) \|/gm)].flatMap((m) => m[1].split(' ').map((f) => [f, Number(m[2])])) : []);
 files.sort();
 
-const run = (command, list, more = {}) => new Promise((done) => {
+const run = (command, list, more = {}, limit = LIMIT) => new Promise((done) => {
   const began = performance.now(), child = spawn(command, list, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...more }, detached: true });
   running.add(child.pid);
   let text = '', late = false;
   child.stdout.on('data', (d) => (text += d));
   child.stderr.on('data', (d) => (text += d));
-  const timer = setTimeout(() => { late = true; end(child.pid); }, LIMIT);
-  child.on('close', (code) => { clearTimeout(timer); running.delete(child.pid); done({ code, text, late, seconds: (performance.now() - began) / 1000 }); });
+  const timer = setTimeout(() => { late = true; end(child.pid); }, limit);
+  child.on('close', (code) => { clearTimeout(timer); running.delete(child.pid); done({ code, text, late: late && limit, seconds: (performance.now() - began) / 1000 }); });
 });
 /** Names and reasons in a TAP report. When a group failed, those of the first test inside it that did: "1 subtest failed" helps nobody. */
 function read(file, { code, text, late, seconds }) {
@@ -71,14 +72,14 @@ function read(file, { code, text, late, seconds }) {
   });
   // A file, or a part of one, without a test is reported by node as one test that has the name of the file, and passed.
   const empty = count('tests') === 1 && /^ok 1 - \S*\.test\.(ts|mjs)$/m.test(text);
-  if (late) failed.push(['the file as a whole', `not finished after ${LIMIT / 1000} s`]);
+  if (late) failed.push(['the file as a whole', `not finished after ${late / 1000} s`]);
   else if (code && !failed.length) failed.push(['the file as a whole', lines.filter((l) => /Error/.test(l))[0]?.trim() ?? 'exit code ' + code]);
   return { file, seconds, pass: empty ? 0 : count('pass'), failed, skipped };
 }
 
 const began = performance.now(), results = new Map(), todo = [], again = [];
 // A long file is shared: each part is a process of its own that runs every n-th of its tests, see order.mjs. Whoever shares a process already, or wants to be alone, stays whole.
-const parts = (f) => (f.includes(' ') || ALONE.includes(f) ? 1 : Math.min(jobs, Math.max(1, Math.round((before.get(f) ?? 0) / PART))));
+const parts = (f) => (f.includes(' ') || ALONE.includes(f) ? 1 : Math.min(40, Math.max(1, Math.round((before.get(f) ?? 0) / PART))));
 const share = (f) => { const n = parts(f); for (let k = 0; k < n; k++) todo.push({ f, part: `${k}/${n}`, seconds: (before.get(f) ?? 5) / n }); };
 for (const f of files) { const set = files.filter((g) => TOGETHER.some((t) => t.includes(f) && t.includes(g))); if (!set.length) share(f); else if (set[0] === f) share(set.join(' ')); }
 todo.sort((a, b) => b.seconds - a.seconds);
@@ -86,7 +87,7 @@ let types = null;
 const one = async () => {
   for (let job; (job = todo.shift()); ) {
     const { f, part } = job, whole = part === '0/1', env = { ...(!whole && { TEST_PART: part }), ...(reverse && { TEST_REVERSE: '1' }) };
-    const r = read(f, await run(process.execPath, ['--test', ...(reverse || !whole ? ['--import', './tests/order.mjs'] : []), '--test-reporter=tap', '--experimental-strip-types', '--no-warnings', ...(f.includes(' ') ? ['--experimental-test-isolation=none'] : []), ...f.split(' ')], env));
+    const r = read(f, await run(process.execPath, ['--test', ...(reverse || !whole ? ['--import', './tests/order.mjs'] : []), '--test-reporter=tap', '--experimental-strip-types', '--no-warnings', ...(f.includes(' ') ? ['--experimental-test-isolation=none'] : []), ...f.split(' ')], env, before.has(f.split(' ')[0]) ? LIMIT : FIRST));
     if (r.failed.length && ALONE.includes(f) && !again.includes(job)) { again.push(job); continue; }
     const all = results.get(f);
     if (all) { all.seconds += r.seconds; all.pass += r.pass; all.failed.push(...r.failed); all.skipped.push(...r.skipped); } else results.set(f, r);
