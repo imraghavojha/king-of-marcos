@@ -45,6 +45,8 @@ export class Post {
     drain: own(new THREE.Vector2()), cool: own(0),
     /** Contrast in the deepest shade, without what a low sun adds. */
     foot: own(1) };
+  /** Share of a pixel that is new where something `grainy` rolls past the lens, on top of the usual. With thirteen old pictures in it the dust of a house was drawn out into rays. */
+  readonly swift = own(0);
   private readonly gpu: Gpu; private ready = false; private readonly quality: Quality;
 
   constructor(gpu: Gpu, quality: Quality, screen: Screen, cover: Cover, probes: Probes, width: number, height: number) {
@@ -102,7 +104,7 @@ export class Post {
       // Where the past does not fit, one sample per pixel is all there is, and the edge of a cap in front of a moving street turns into steps.
       // There the neighbours are averaged, but only on edges.
       const edge = spreadOf.x.max(spreadOf.y).max(spreadOf.z), lost = inside.select(smoothstep(1.5, 8, shift).max(smoothstep(1.3, 3.5, far)), 1).mul(smoothstep(0.02, 0.09, edge)).mul(0.85).toConst(), calm = mix(now, tent, lost).toConst();
-      return vec4(inside.select(mix(clipped, calm, fresh.add(lost.mul(0.12)).min(1)), calm), 1);
+      return vec4(inside.select(mix(clipped, calm, fresh.add(lost.mul(0.12)).add(grain.mul(this.swift)).min(1)), calm), 1);
     })());
 
     // Largest motion in each 16 pixel block.

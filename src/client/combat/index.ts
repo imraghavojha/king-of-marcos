@@ -93,6 +93,26 @@ export class Combat implements ClientModule {
     }
   }
 
+  private cough=0;private call=1;
+  /** Whoever stands in the dust coughs, and now and then one calls into it. Only for the ear: that nobody strikes there is the simulation's (sim/gust.ts). */
+  private breathe(dt:number) {
+    this.cough-=dt;this.call-=dt;
+    if(this.cough>0)return;
+    this.cough=.15;
+    const men=this.ctx.snapshot?.soldiers,haze=this.fx.haze,eye=this.ctx.camera.position;
+    if(!men?.count)return;
+    // Any forty of them, from a different place each time. A host of three thousand is not gone through for a cough.
+    const from=Math.floor(Math.random()*men.count);
+    for(let k=0,n=Math.min(men.count,40);k<n;k++) {
+      const i=(from+k)%men.count,x=men.x[i],y=men.y[i],z=men.z[i];
+      if(Math.hypot(x-eye.x,z-eye.z)>32||men.pose?.[i]||!haze.chokes(x,y+1,z))continue;
+      const calls=this.call<=0;
+      this.fx.tell(calls?'lost':'cough',[x,y+1.6,z],men.look[i]);
+      if(calls)this.call=1.5+Math.random()*1.4;
+      this.cough=.3+Math.random()*.6;
+      return;
+    }
+  }
   private rig(id:number) {
     let rig=this.rigs.get(id);
     if (!rig) {
@@ -232,6 +252,7 @@ export class Combat implements ClientModule {
     }
     this.hazards.update(dt);
     this.strain.update(dt);
+    this.breathe(dt);
     if (this.range) {
       this.range.update(dt);
       this.rig(0).pose(this.range.player,dt,ctx,this.fx);
