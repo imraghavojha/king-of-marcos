@@ -108,6 +108,8 @@ export interface Edge {
   hand?: string;
   /** False: he needs a hand to get up. After eight seconds he manages alone. */
   alone?: false;
+  /** After so many seconds he pulls himself up unasked. For edges where hanging has no use and shows him only the wall. */
+  climbs?: number;
   /** Not usable until { course: id, open: true }. */
   shut?: true;
 }

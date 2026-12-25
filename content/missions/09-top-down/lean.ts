@@ -41,8 +41,8 @@ export const MOMENT: Big = {
     // Their men understand it first, and run. So nobody has to turn his back on it for a fight. When all of it slides they shoot again.
     { id: 'splits', matters: { ...torn(5.5, 1.75), pull: 0.65, wider: 2 }, stand: [0, 1, 2, 3].map((i) => spot(8, -6.5 + i, 3 + i, 0.1)), men: 'flee' },
     // Whoever dies in this one begins again on the half that stays, and does not have to wait for the first jolt a second time.
-    { id: 'slides', after: 0, when: (c) => c.piece('half') >= AT.slides, matters: { ...torn(4.6, 2), pull: 0.65, wider: 3, back: 0.4 }, stand: SAFE },
-    { id: 'hangs and falls', after: 0, when: (c) => since(c, 'lean/back') >= 0, matters: { ...torn(4.1, 1.5), pull: 0.9, wider: 5, back: 0.6 }, stand: SAFE, men: 'flee', lasts: 90 },
+    { id: 'slides', after: 0, when: (c) => c.piece('half') >= AT.slides, matters: { ...torn(3.5, 2), pull: 0.9, wider: 5, back: 0.6 }, stand: SAFE },
+    { id: 'hangs and falls', after: 0, when: (c) => since(c, 'lean/back') >= 0, matters: { ...torn(3, 2.2), pull: 0.9, wider: 5, back: 0.6 }, stand: SAFE, men: 'flee', lasts: 90 },
   ],
 };
 export const LIPS = ['lip', 'lipGuard', 'lipBack', 'lipBackGuard'];
@@ -146,6 +146,7 @@ export function lean(c: C) {
   }
   if (at('swap', 0.01)) swap(c);
   if (at('split', AT.split)) {
+    c.act({ setProp: 'planks', active: false });
     // The boards hold until the second jolt. Then the way out is there, four seconds before anybody has to take it.
     c.act({ collapse: HOARDING });
     drop(c, BAY8);
@@ -154,6 +155,11 @@ export function lean(c: C) {
     for (const id of ['lip', 'lipBack']) c.act({ course: id + (guard ? 'Guard' : ''), open: true });
     if (guard) c.act({ person: 'guard', to: spot(8, 1.6, 3.2), pace: 'run' });
   }
+  // The landing is part of the room, but its walls hide everything. The jolts shake whoever is in there out of it.
+  if (t < AT.last) living(c).forEach((p, i) => {
+    const [x, y] = inTower(p.position[0], p.position[2]);
+    if (c.tick % 15 === i && floorOf(p) === 8 && landed(p) && !p.stunt && x < -4.6 && x > -9.6 && y < -1.45 && y > -8.5) c.act({ sweep: 'landing', near: [...p.position], radius: 1.1 });
+  });
   if (at('second', AT.second)) {
     c.act({ signal: 'stone/hit' });
     eachSoldier(c, (i, x, y, z) => { if (storey(y) === 6 && inTower(x, z)[0] < -10) wound(host(c), i, 400, [0, -6, 0], 'crush'); });
@@ -197,9 +203,10 @@ export function lean(c: C) {
   // It hangs until they have faced it for a breath, and nobody has to: after `anyway` it goes all the same. Whoever is looking for the way on would only wait. Nothing moves in between, so the
   // clock of the piece can jump, 0.4 s before the fall, for every machine to hear of it in time.
   if (t < AT.goes - 1 && !watched(c, t)) c.counters['lean/turned'] = c.tick;
-  if (t >= AT.still + 5.5 && t < AT.goes - 1 && (since(c, 'lean/turned') > 1.2 || t > AT.anyway) && since(c, 'mason/up') > 2.5 && over && mark(c, 'lean/seen')) {
+  if (t >= AT.still + 1.5 && t < AT.goes - 1 && (since(c, 'lean/turned') > 1.2 || t > AT.anyway) && since(c, 'mason/up') > 1.2 && over && mark(c, 'lean/seen')) {
     const { course } = host(c).world;
-    for (const id of TIPPING) course!.state.starts[course!.piece(id)] = c.tick - Math.round((AT.goes - 0.4) * 30);
+    // Never before the first tick: 0 means that it has not begun, and whoever starts the game in this act and is quick would see the half jump back up.
+    for (const id of TIPPING) course!.state.starts[course!.piece(id)] = Math.max(1, c.tick - Math.round((AT.goes - 0.4) * 30));
   }
   // The last chance. By now somebody has been drawn across three times and has walked back down each time.
   if (t >= AT.goes - 0.6 && t < AT.goes + 0.2) living(c).forEach((p, i) => { if (inHalf(c, p) || (p.stunt?.kind === 'swept' && inTower(p.position[0], p.position[2])[0] < HALF.crack)) haul(c, p, spot(8, 1.6 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1)); });
@@ -232,7 +239,7 @@ function gather(c: C) {
       else if (c.tick % 15 === i) c.act({ sweep: 'landing', near: [...p.position], radius: 1.1 });
     });
     // First the floor groans, and then the stone comes.
-    if (mark(c, 'lean/groans')) c.act({ signal: 'eight/groan' });
+    if (mark(c, 'lean/groans')) c.act({ signal: 'eight/groan' }), c.act({ setProp: 'planks', active: true });
     if (since(c, 'lean/groans') > 2.4 && (all.every(inRoom) || since(c, 'lean/groans') > 6)) go(c);
     return;
   }
@@ -357,7 +364,6 @@ function mason(c: C, t: number) {
     c.act({ course: 'reach', open: false });
     c.act({ person: 'mason', to: spot(8, 3.2, 5.4), pace: 'walk' });
   }
-  if (since(c, 'mason/up') > 2 && mark(c, 'said/pulled')) c.act(lines.pulled);
 }
 /** Towards the ponds, down the slope. */
 const out = (() => { const a = spot(8, 0, 0), b = spot(8, -1, 0); return [a[0] - b[0], a[2] - b[2]]; })();
