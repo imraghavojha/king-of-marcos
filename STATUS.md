@@ -1,4 +1,3 @@
-state: working | garage-11, 27 of 31 games done, counting 4 games with four players
+state: ready | garage-11 done, the big moment passes but the whole-game bars do not: downs 2.7 alone and 1.3 with four, 2 put at the goal, run mostly under 150 s
 
-Commit 8e1af43f, pack core+meshes cloud-inputs-1224-1715, buildings index 6c0f61d8.
-So far: moments pass. Alone FAILS: 2.7 downs in ten minutes (bar 1 to 2.5), put at the goal 2x in wagons, run 102 to 155 s (bar 150 to 280).
+Answer: answers/garage-11.md. Commit 8e1af43f, buildings index 6c0f61d8.
