@@ -3,8 +3,9 @@ import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { along, areas, pocket, STRINGS, WET, walk, bearing, BELLS, COAT, FLOOR, hall, HALL, MID, start, yaw } from './places.ts';
 import { allSilent, asks, bells, byWater, deep, drift, fade, follow, gates, gather, LIT, lost, nextBell, people, search, seeks, silent, turn, wells } from './quiet.ts';
+import { below, pipes, trails } from './pit.ts';
 import { boards, door, keepers, knock, open, watches, wayDoor } from './choir.ts';
-import { breaths, forgotten, goesUnder, knocks, over, wayDown } from './house.ts';
+import { breaths, COIL, forgotten, goesUnder, knocks, over, wayDown } from './house.ts';
 import { busy } from './hands.ts';
 import { BESIDE, call, calls, isIn, ROAD, talks } from './call.ts';
 import { asksUs, home, LEVER, meanwhile, rides, wants, wayUp } from './cable.ts';
@@ -91,7 +92,7 @@ export default {
     { weather: 'fog', hour: 7.1 },
     { vehicle: 'glassBoat', tag: 'glass', at: 'boat', yaw: bearing },
     { throttle: 'glass', enabled: false },
-    ...['bell0', 'bell1', 'bell2', 'pull0', 'pull1', 'pull2', 'follower', 'taken', 'hood', 'flap', 'ferry', 'others', 'shutter', 'crumbs', 'flock', 'cowl', 'line', 'cup', 'coat', 'skiff', 'ring', 'knock', 'swimmer', 'grate', 'lever', ...STRINGS.map((_, i) => 'string' + i)].map((id): Action => ({ setProp: id, active: false })),
+    ...['bell0', 'bell1', 'bell2', 'pull0', 'pull1', 'pull2', 'follower', 'taken', 'hood', 'flap', 'ferry', 'others', 'shutter', 'crumbs', 'flock', 'cowl', 'line', 'cup', 'coat', 'skiff', 'ring', 'knock', 'swimmer', 'grate', 'pipe0', 'pipe1', 'pipe2', 'sleeper', 'lever', ...STRINGS.map((_, i) => 'string' + i)].map((id): Action => ({ setProp: id, active: false })),
     { reward: 'crossbow', at: 'booth' },
     // What is left of a New Year's party that went swimming.
     ...BOTTLES.map((at): Action => ({ reward: 'bottle', at })),
@@ -118,7 +119,11 @@ export default {
     // In the empty cabin of the sky ride: the brake.
     { id: 'lever', at: LEVER, via: 'use', radius: 1.5, repeat: true, actions: [] },
     // The theatre: what holds her foot in the last box.
-    { id: 'grate', at: pocket(2, 0.6, 0.6), via: 'use', radius: 2.6, work: 14, actions: [] },
+    { id: 'grate', at: pocket(2, 0.6, 0.6), via: 'use', radius: 2.6, work: 11, actions: [] },
+    // The pipe she knocks on. It runs through all three boxes and ends in front of the first row.
+    ...[0, 1, 2].map((i) => ({ id: 'pipe' + i, at: pocket(i, i === 1 ? 1 : -1, 1), via: 'use' as const, radius: 2.2, repeat: true, actions: [] })),
+    /** Where its back is. Not to be touched. */
+    { id: 'sleeper', at: COIL, via: 'shot', actions: [] },
     /** She who has been knocking. Not to be touched: where she is. */
     { id: 'swimmer', at: pocket(2), via: 'shot', actions: [] },
     ...STRINGS.map((s, i) => ({ id: 'string' + i, at: walk(s - 0.5, i % 2 ? -0.8 : 0.8, -38).at, via: 'use' as const, radius: 1.9, work: 3, actions: [] })),
@@ -242,7 +247,7 @@ export default {
       quiet: true,
       arrive: [cue('sky/opens'), cue('house/opens')],
       beats: [
-        alive('house', when('box', (c) => c.counters['house/found'] === undefined && [0, 1, 2, 3].some((i) => since(c, `air/${i}/0`) > 1.5), { fresh: 5 }), people, bells, turtles, drift, deep, wells, goesUnder, over, breaths, knocks),
+        alive('house', when('box', (c) => c.counters['house/found'] === undefined && [0, 1, 2, 3].some((i) => since(c, `air/${i}/0`) > 1.5), { fresh: 5 }), people, bells, turtles, drift, pipes, (c) => deep(c, below), trails, wells, goesUnder, over, breaths, knocks),
       ],
       nudge: (c) => (c.counters['house/found'] === undefined ? hint(c, 'idleHouse') : c.counters.trident === undefined ? hint(c, 'iron') : undefined),
       settle: [cue('sky/closes')],

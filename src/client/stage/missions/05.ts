@@ -339,7 +339,12 @@ function theatre(f: Frame) {
   if (prises) f.put('prising', 'trident', f.at(bars, 0, 1.6, -0.5, STAGE), { yaw: STAGE, pitch: 2.85 + 0.05 * Math.sin(f.t * 5) });
   // It lies in the pit with its face to the wall. Once she is free it lies there no longer.
   const wakes = f.age('house/wakes');
-  if (wakes < 0) for (let i = 0; i < 3; i++) f.put('coil' + i, 'deepBack', f.at(COIL, (i - 1) * 2.5, -0.5 + 0.08 * Math.sin(f.t * 0.7 - i), 0.3 * Math.sin(i * 2), STAGE), { yaw: STAGE + 1.57 + 0.14 * (i - 1), size: 0.43 - Math.abs(i - 1) * 0.06 });
+  // After the first box of air it is somewhere else, and what one sees is a back that goes past.
+  const roams = f.has('house/stirs') && f.age('house/free') < 0, tail = f.at('sleeper'), nose = f.at('follower'), long = Math.hypot(nose[0] - tail[0], nose[2] - tail[2]);
+  if (roams && long > 0.5) for (let i = 0; i < 3; i++) f.put('coil' + i, 'deepBack', [nose[0] + (tail[0] - nose[0]) * i * 0.8, LAKE - 3.1 + 0.12 * Math.sin(f.t * 1.6 - i * 0.9), nose[2] + (tail[2] - nose[2]) * i * 0.8], { yaw: Math.atan2(nose[0] - tail[0], nose[2] - tail[2]) + 0.16 * Math.sin(f.t * 1.6 - i), size: 0.43 - Math.abs(i - 1) * 0.06 });
+  // What it brings her: a great bubble, up into the tin.
+  if (f.recent('house/brings', 2)) { const p = pocket(2), up = f.age('house/brings') / 2; f.put('brought', 'bubbles', [p[0], LAKE - 3 + 2.8 * up, p[2]], { yaw: f.t, size: 0.9 }); }
+  if (wakes < 0 && !f.has('house/stirs')) for (let i = 0; i < 3; i++) f.put('coil' + i, 'deepBack', f.at(COIL, (i - 1) * 2.5, -0.5 + 0.08 * Math.sin(f.t * 0.7 - i), 0.3 * Math.sin(i * 2), STAGE), { yaw: STAGE + 1.57 + 0.14 * (i - 1), size: 0.43 - Math.abs(i - 1) * 0.06 });
   // Behind the frame it was hanging down like a curtain, all of it, in folds.
   const turn = clamp(wakes / 5);
   for (let i = 0; i < 6; i++) f.put('fold' + i, 'deepBack', house(-6 + i * 2.4 + (wakes > 0 ? turn * turn * 9 : 0), -2.6 + 0.1 * Math.sin(f.t * 0.5 + i) + turn * Math.sin(f.t * 1.4 - i), 14.6 + turn * 1.5 * Math.sin(f.t - i)), { yaw: STAGE + 1.57 * turn, pitch: 1.5 * (1 - turn), roll: 0.1 * Math.sin(f.t * 0.4 + i), size: 0.52, far: 90 });

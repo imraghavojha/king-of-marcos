@@ -313,9 +313,9 @@ function behind(c: C, tag: string, at: Vec3) {
 // ---- What follows them
 /** Metres it keeps. */
 const KEEPS = 21;
-const place = (c: C): Vec3 => [c.counters['deep/x'], LAKE, c.counters['deep/z']];
+export const place = (c: C): Vec3 => [c.counters['deep/x'], LAKE, c.counters['deep/z']];
 const show = (c: C) => { if (c.tick % 3 === 0) c.act({ moveProp: 'follower', at: [Math.round(c.counters['deep/x'] * 100) / 100, LAKE, Math.round(c.counters['deep/z'] * 100) / 100] }); };
-function swim(c: C, to: Vec3, speed: number) {
+export function swim(c: C, to: Vec3, speed: number) {
   const k = c.counters, dx = to[0] - k['deep/x'], dz = to[2] - k['deep/z'], d = Math.hypot(dx, dz), s = Math.min(d, speed / 30);
   if (d < 0.05) return 0;
   // Round the shallows, and not over them.
@@ -395,7 +395,7 @@ export function take(c: C, tag: string) {
 }
 const THEIRS = ['bell0', 'bell1', 'bell2', 'over0', 'over1', 'watch', 'hunter2', 'hunter3', 'hunter4', 'hunter5', 'late', 'gate0', 'gate1'];
 /** From the turn on. It goes to whatever is loud, under the water, and what it finds there it takes. The crew gets three warnings and a hull full of water. */
-export function deep(c: C) {
+export function deep(c: C, elsewhere?: (c: C) => boolean) {
   const k = c.counters;
   if (k.turned === undefined) return;
   // What a noise costs, once and before anybody has made one: on its way up it hits their own hull.
@@ -428,6 +428,8 @@ export function deep(c: C) {
   } else if (since(c, 'deep/heeds') >= 0 && since(c, 'deep/heeds') < 0.2) {
     // A bell out there, again and again. See call.ts.
     swim(c, [k['heeds/x'], LAKE, k['heeds/z']], 6);
+  } else if (elsewhere?.(c)) {
+    // Down in the theatre it has something of its own to do. See pit.ts.
   } else if (who) {
     // It keeps them company. Alongside, and a little ahead.
     const a = c.tick / 260, to: Vec3 = [who.position[0] + Math.cos(a) * 13, LAKE, who.position[2] + Math.sin(a) * 13];
