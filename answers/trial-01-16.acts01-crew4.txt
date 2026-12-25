@@ -1,0 +1,15 @@
+01-quiet-hours, 4, seed 1: 8:17 finished
+01-quiet-hours, 4, seed 2: 7:53 finished
+01-quiet-hours, 4, seed 3: 8:14 finished
+01-quiet-hours, 4, seed 4: 7:52 finished
+## 01-quiet-hours, 4 players, 4 games (seed 1, 2, 3, 4)
+finished 4 of 4; 7:52 to 8:17 minutes; downs in ten minutes 1.4 (bar 2 to 4.5: TOO FEW); longest quiet 42 s in home at 1:55 (seed 3); put at the goal 2x: truck 5:33 (seed 2), truck 5:50 (seed 4)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| home | 4 | 1:06 to 2:49 | 0% | 0% | 42 s at 1:55 (seed 3) | 0 | 0.0 |
+| run | 4 | 1:23 to 1:30 | 16% | 0% | 22 s at 1:12 (seed 4) | 0 | 0.0 |
+| armed | 4 | 1:35 to 3:19 | 96% | 14% | 1 s at 2:30 (seed 4) | 40 | 2.1 |
+| truck | 4 | 0:17 to 0:49 | 85% | 3% | 6 s at 5:53 (seed 4) | 21 | 1.2 |
+| drive | 4 | 1:27 to 1:47 | 90% | 13% | 3 s at 6:11 (seed 4) | 31 | 3.1 |
+| overpass | 4 | 0:06 to 0:07 | 42% | 7% | 5 s at 7:45 (seed 4) | 2 | 0.0 |

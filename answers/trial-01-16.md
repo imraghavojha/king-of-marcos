@@ -1,7 +1,7 @@
 # trial-01-16 (commit 08238fc9)
 
 - **Order 1 (moments 01): holds.** Every step is seen by 6 of 7 in two of three seeds, `wing` included (7/7/6). But `quiet`, the finish, is 6/5/6, and the lab's own line "nobody may miss the finish" says MISSED.
-- Order 2 (acts 01): running.
+- **Order 2 (acts 01): does not hold.** All 12 games finish, but with four players somebody was put at the goal twice (before: 5 times). No rules were checked: this counter has none.
 - Order 3 (16 `wall`): not started.
 - Order 4 (moments 16): not started.
 
@@ -28,12 +28,45 @@ All misses of `quiet` (share of its 9.0 s in sight): runs back 47 % / 22 % / 10 
 
 Near the lens: under 5 % in every step.
 
+## Order 2: `acts 01`, seeds 1-8 alone, seeds 1-4 with four
+
+| | alone (8 games) | four (4 games) |
+|---|---|---|
+| finished | 8 of 8 | 4 of 4 |
+| put at the goal | 0 | **2** (seeds 2 and 4) |
+| minutes | 8:21 to 11:49 (501 to 709 s) | 7:52 to 8:17 (472 to 497 s) |
+| downs, all games | 5 | 18 |
+| downs in ten minutes (before: 0.7 / 2.0) | 0.6 (lab's bar 1 to 2.5) | 1.4 (lab's bar 2 to 4.5) |
+| longest quiet | 38 s, `home`, seed 2 at 1:43 (also seed 7 at 1:41) | 42 s, `home`, seed 3 at 1:55 |
+
+Five downs alone prove little: the true value can be half to twice as much.
+
+| act | alone: length, longest quiet, downs/10 min | four: length, longest quiet, downs/10 min |
+|---|---|---|
+| home | 1:14-2:21, 38 s, 0.0 | 1:06-2:49, 42 s, 0.0 |
+| run | 1:16-1:37, 29 s, 0.0 | 1:23-1:30, 22 s, 0.0 |
+| armed | 2:07-4:39, 9 s, 1.6 | 1:35-3:19, 1 s, 2.1 |
+| truck | 0:51-1:30, 9 s, 0.0 | 0:17-0:49, 6 s, 1.2 |
+| drive | 1:23-2:37, 7 s, 0.7 | 1:27-1:47, 3 s, 3.1 |
+| overpass | 0:06-0:25, 24 s, 0.0 | 0:06-0:07, 5 s, 0.0 |
+
+### Where somebody hangs
+Both times at the **end of `armed`**, not in `truck` as the lab's line says (the act changes in the same second). Replayed both games with positions:
+one player **without** the cables stands at the truck (3622, -376), while whoever holds them stays 25 to 110 m west of it for two minutes and the act waits.
+- seed 2, four players: from about 3:40, player 2 is at the truck; players 1 and 3 hold cables, at x 3519 to 3599; put at the goal at 5:33.
+- seed 4, four players: from about 3:50, player 0 is at the truck; player 3 holds the cables, x 3508 to 3571, z -360, at times with 5 to 10 health; put at the goal at 5:50.
+
+This is a bot's behaviour meeting the rule "a carrier within 9 m of the truck" (`content/missions/01-quiet-hours/index.ts`, `carried`). I do not say whether people would do the same.
+Nobody was seen hanging on the apartment floors, landings or doorsteps in these two games; I did not trace the other ten.
+
 ## Seconds to look at
 Mission 01, act `run`; the time is where the lab's recording of the miss ends.
 - seed 3, 0:55, runs back: `slab` only 38 % in sight
 - seed 3, 1:21, runs back: `wing` only 44 %
 - seed 2, 1:34, runs back: `quiet` only 22 %
 - seed 1, 1:59, runs back: `quiet` only 47 %
+- act `armed`, four players: seed 2, 3:40 to 5:33, and seed 4, 3:50 to 5:50: the wait at the truck
+- act `home`: seed 3 (four) 1:55, seed 2 (alone) 1:43: 42 s and 38 s with nothing
 
 ## Left out
 Nothing. Three seeds are few: one player more or less changes 6/5/6 to a pass or a fail of a seed.

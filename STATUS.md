@@ -1,1 +1,1 @@
-state: working | trial-01-16, part 1 of 4 done: moments 01 holds (wing 7/7/6, finish quiet 6/5/6); part 2 running
+state: working | trial-01-16, parts 1-2 done: 01 moments hold, 01 whole games do not (put at goal 2x with four, end of armed); part 3 (16 wall) running
