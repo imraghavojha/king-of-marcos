@@ -15,3 +15,10 @@ grace 13-bus-loop 2 finished 480 2
 grace 13-bus-loop 3 finished 708 15
 grace 13-bus-loop 4 finished 960 15
 grace 13-bus-loop 5 finished 678 2
+grace 13-bus-loop 6 other 642 4
+grace 13-bus-loop 7 finished 468 0
+grace 13-bus-loop 8 other 936 15
+grace 13-bus-loop 9 finished 534 3
+grace 13-bus-loop 10 finished 774 21
+grace 13-bus-loop 11 finished 690 6
+grace 13-bus-loop 12 finished 540 1
