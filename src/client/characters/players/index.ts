@@ -20,6 +20,9 @@ import { Hang } from './hang.ts';
 import { Hook } from '../physical/hook.ts';
 import { Mien, NEAR, type Sight, type Toil } from './mien.ts';
 import { Outfits, Worn, type Piece } from './wear.ts';
+import { heatOf, heavesOf, type Alarm } from './alarm.ts';
+import { render } from '../../render/api.ts';
+import { toWorld } from '../../../shared/course.ts';
 
 const direction = new THREE.Vector3(), eye = new THREE.Vector3(), from = new THREE.Vector3(), turn = new THREE.Quaternion(), other = new THREE.Quaternion(), shift = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
 /** Metres at which each level of detail takes over, for a 60 degree lens. */
@@ -117,11 +120,18 @@ export class Body {
   /** Those who move are followed between two looks round. */
   private follow(now: NonNullable<ClientContext['snapshot']>, bodies: Map<number, Body>) { const e = now.soldiers; for (const s of this.sights) { if (s.kind === 'danger') { for (let i = 0; i < e.count; i++) if (e.id[i] === s.id) { s.x = e.x[i]; s.y = e.y[i] + 1.6; s.z = e.z[i]; break; } } else if (s.kind !== 'reach') { const o = bodies.get(s.id); if (o) { s.x = o.shown.position[0]; s.y = o.shown.position[1] + o.animator.pose.p[16] + 0.06; s.z = o.shown.position[2]; } } } }
 
+  private readonly alarm: Alarm = { heat: 0, fire: [0, 0, 0], quake: 0, chase: null }; private feels = Math.random() * 0.1;
+  /** Ten times a second: is it hot here, does the ground shake, does something come down. */
+  private fears(dt: number, ctx: ClientContext) {
+    const s = this.shown, on = ctx.film?.active || s.seat ? undefined : this.alarm; s.alarm = on; if (!on || (this.feels -= dt) > 0) return; this.feels = 0.1;
+    heatOf(render.lights.all, s.position, on); const course = ctx.level?.world.course, gaze = course?.state.gaze;
+    heavesOf(course, (s.state.clock ?? course?.now ?? 1) - 1 + ctx.alpha, s.position, on, (i, tick) => { const pose = course!.poseAt(i, tick); return gaze?.on !== undefined && course!.piece(gaze.on) === i ? toWorld(pose, gaze.at) : [pose.p[0], pose.p[1], pose.p[2]]; });
+  }
   event(e: SimEvent) {
     this.flesh.event(e); const a = this.animator; if (e.type === 'line' && e.speaker === this.character) this.say(e.id, Math.min(7, 0.4 + e.id.split(/\s+/).length * 0.33));
     if (e.type === 'shot' && e.shooter === this.id) { if (e.weapon === 'knife') a.play('slash'); else if (e.weapon === 'poleaxe') a.play('poleChop'); else if (e.weapon === 'grenade' || e.weapon === 'dynamite' || e.weapon === 'propane' || e.weapon === 'firework') a.play('throw'); else a.shot(WEAPON_STATS[e.weapon].recoil[0][1]); }
     else if (e.type === 'tug' && e.player === this.id) a.tug();
-    else if (e.type === 'shot') a.waits.hears(e.origin[0], e.origin[1], e.origin[2]); else if (e.type === 'explosion') a.waits.hears(e.position[0], e.position[1], e.position[2]);
+    else if (e.type === 'shot') a.waits.hears(e.origin[0], e.origin[1], e.origin[2]); else if (e.type === 'explosion') { a.waits.hears(e.position[0], e.position[1], e.position[2]); a.blast(e.position[0], e.position[1], e.position[2], e.radius); }
     else if (e.type === 'playerHurt' && e.player === this.id) { const p = this.shown.position, yaw = Math.atan2(-(e.from[0] - p[0]), -(e.from[2] - p[2])); a.hit(yaw, e.amount); this.mark(yaw, e.amount); }
   }
 
@@ -134,7 +144,7 @@ export class Body {
     if ((this.search -= dt) <= 0) { this.gun = ctx.scene.getObjectByName(`weapon:${this.id}`); this.search = 0.5; }
     if (this.gun) { this.gun.position.toArray(this.gunMotion.position); this.gun.quaternion.toArray(this.gunMotion.quaternion); this.gunMotion.body = this.gun.userData.body; this.gunMotion.load = this.gun.userData.load; }
     const seated = this.ride(ctx); this.mount.userData.armed = s.seat !== null && !s.seat.drives && a.armed;
-    const toil = this.works(a); this.mien.breathe(dt, toil); s.breath = this.mien.breath;
+    const toil = this.works(a); this.mien.breathe(dt, toil); s.breath = this.mien.breath; this.fears(dt, ctx);
     a.update(dt, s, ctx.level?.world ?? null, this.gun ? this.gunMotion : null); this.hang.update(dt, a.carried, this.rig, a.pose);
     this.mount.position.fromArray(a.mountPosition); this.mount.quaternion.fromArray(a.mountQuaternion);
     if (seated) { this.group.matrix.copy(this.seat).multiply(shift.makeTranslation(-SEATED[0], -SEATED[1], -SEATED[2])); this.group.matrix.decompose(this.group.position, this.group.quaternion, this.group.scale); this.mount.position.applyMatrix4(this.group.matrix); this.mount.quaternion.premultiply(this.group.quaternion); }
