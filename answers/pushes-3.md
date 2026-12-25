@@ -2,7 +2,7 @@
 
 Part 1 (16-first-day, 4 players): the bar HOLDS: downs x1.14 (limit x1.25), finished 12 of 12 against 12 of 12; not settled: the range crosses 1.25 (24% of resamples are over it).  
 Part 2 (16-first-day, 1 player): the bar HOLDS: downs x0.96 (limit x1.25), finished 12 of 12 against 12 of 12; the whole range is under the bar.  
-Part 3 (14-office-hours, 4 players): the bar DOES NOT HOLD: downs x1.03 (limit x1.25), finished 11 of 12 against 12 of 12; not settled: the range crosses 1.25 (16% of resamples are over it).  
+Part 3 (14-office-hours, 4 players): the bar DOES NOT HOLD: downs x1.03 (limit x1.25), finished 11 of 12 against 12 of 12 (seed 10 with pushes hit the 20-minute limit in "learned"); not settled: the range crosses 1.25 (16% of resamples are over it).  
 
 | mission | players | variant | games | minutes played | downs | downs of one player in 10 min | finished | restarts | acts skipped | health lost a minute, each player | crashed / cut |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -34,6 +34,24 @@ Part 3 (14-office-hours, 4 players): the bar DOES NOT HOLD: downs x1.03 (limit x
 - Part 1 (downs / minutes, before then with): wall 43/40.7 → 40/39.3, breach 37/23.3 → 42/22.6, quad 32/20.4 → 53/31.5, hill 23/17.1 → 27/14.5, king 0/27.9 → 0/27.7, class 0/5.9 → 0/6.2
 - Part 2 (downs / minutes, before then with): wall 16/45.7 → 13/43.3, breach 5/20.4 → 7/21.3, quad 10/33.8 → 10/34.7, hill 4/12.4 → 3/10.5, king 0/28.1 → 0/27.9, class 0/7.1 → 0/7.3
 - Part 3 (downs / minutes, before then with): site 0/19.5 → 0/19.5, forge 4/8.2 → 4/8.2, store 15/20.9 → 17/24.5, gun 51/42.8 → 45/39.2, learned 37/25.7 → 49/30.2, last 0/0.0 → 0/0.0
+
+## Seconds to look at
+
+Times are minute:second from the start of the game. The lab counts downs; nobody has watched what happens at these seconds.
+
+| mission | act | seed | players | variant | from | what the count shows | the same game without / with pushes |
+|---|---|---|---|---|---|---|---|
+| 14-office-hours | learned | 10 | 4 | with | 14:45 | 7 downs within 60 s; the game ends unfinished in this act at 20:00 | before: finished in 11.3 min, 5 downs in this act against 21 |
+| 14-office-hours | learned | 10 | 4 | with | 15:49 | 8 downs within 60 s | as above |
+| 16-first-day | breach | 1 | 4 | with | 4:14 | 6 downs within 60 s | before: 2 downs in the whole act |
+| 16-first-day | hill | 1 | 4 | with | 6:54 | 6 downs within 60 s | before: no down in the act |
+
+These four games were played a second time with a line printed at each down (an untracked copy of the lab's script, not committed). Their ROW lines came out identical to the first run. The times of every down are in `answers/pushes-3-downs.txt`.
+
+## What this does not show
+
+- 14-office-hours misses the bar on one game only. Seed 10 with pushes was still playing "learned" when the 20 minutes ran out; it was not lost, stuck or crashed. Whether it would have finished with more time was not run. That seed holds 41 of the 115 downs with pushes.
+- One unfinished game in 12 does not show that the pushes make games unfinished more often.
 
 
 ## What was run and what was left out
