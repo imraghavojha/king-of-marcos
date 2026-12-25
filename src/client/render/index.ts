@@ -50,7 +50,7 @@ export function create(): ClientModule {
   let ctx: ClientContext;
   /** Only in a mission with `under`. */
   let under: Underwater | null = null, waterPass: WaterPass | null = null;
-  let parade: Parade, lantern: LocalLight | null = null, quiet = 0, forging = false; const forge = new Forge();
+  let parade: Parade, lantern: LocalLight | null = null, quiet = 0, forging = false, beside = true; const forge = new Forge();
   let scale = 1, slow = 0, quick = 0, sinceUp = 100, patience = 1, time = 0, index = 0, step = 1 / 60;
   const now: Weather = { ...WEATHER.clear }, air: Weather = { ...WEATHER.clear };
   let weather: WeatherId = 'clear', room = 0, black = BLACK, mission = '', known = 0, hour = 8, met = false, refill = false, flash = 0, nextFlash = 4, dazzled = 0;
@@ -308,7 +308,7 @@ export function create(): ClientModule {
     if (render.expected.length) for (const thing of render.expected.splice(0)) parade.scan(thing);
     const parading = parade.enter();
     // The title card says when it opens. Tests have none, so there it ends after four quiet seconds.
-    if (parade.active && (render.playing || (parading || forge.pending ? (quiet = 0) : ++quiet) > 240)) { parade.active = false; forge.end(); }
+    if (parade.active && (render.playing || (parading || forge.pending ? (quiet = 0) : ++quiet) > 240)) { parade.active = false; forge.end(); if (beside) forge.meanwhile(renderer); }
     // The last program is there: what was drawn without it, and may be kept, is drawn again.
     if (forge.pending) forging = true; else if (forging) { forging = false; shadows.changed(); cover.changed(); render.snap = true; p.reset(); }
     // Nothing kept may show them, and every pass has to run, also those this moment has no use for.
@@ -467,6 +467,8 @@ export function create(): ClientModule {
       guardBuffers(renderer, (params.has('lab') || params.has('film')) && !params.has('timing'));
       // Only where a title card hides the picture until everything is there. Tests look at once.
       if (!params.has('play') && !params.has('only')) forge.start(renderer);
+      // A picture of one thing for a test has to have it.
+      beside = !params.has('only');
       ctx.draw = draw;
       /** For tests: change the time or weather and wait until the sky has caught up. */
       const jump = async (change: Partial<ClientContext['environment']>): Promise<void> => {

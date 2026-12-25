@@ -95,6 +95,33 @@ export class Forge {
   }
   /** From here on every program is waited for where it is needed. Call it only when nothing is pending. */
   end(): void { this.stop?.(); this.stop = null; }
+  /** Things whose program was only ordered in the middle of the game, for whoever looks for them. */
+  readonly late: string[] = [];
+  /**
+   * While one plays. Now and then something is seen for the first time that the parade could not show, and a large program takes the chip up to two seconds,
+   * in which the game stands still. So the ones for the picture itself are built beside it as well, and the thing appears when its program is there.
+   * Shadows and the small passes are waited for as before: their programs are short, and what they draw is often kept.
+   */
+  meanwhile(renderer: THREE.WebGPURenderer): void {
+    const backend = renderer.backend as unknown as { isWebGPUBackend?: boolean; createRenderPipeline(o: Node, promises: Promise<void>[] | null): void; draw(o: Node, info: unknown): void; get(o: object): { pipeline?: unknown } };
+    if (!backend.isWebGPUBackend || this.stop) return;
+    const { createRenderPipeline, draw } = backend; let building = 0;
+    backend.createRenderPipeline = (o, promises) => {
+      if (promises || !((o.context?.textures?.length ?? 0) > 1)) { createRenderPipeline.call(backend, o, promises); return; }
+      const made: Promise<void>[] = []; createRenderPipeline.call(backend, o, made);
+      if (this.late.length < 64) this.late.push(nameOf(o));
+      for (const p of made) {
+        if (!building++) backend.draw = (thing, info) => { if (backend.get(thing.pipeline).pipeline) draw.call(backend, thing, info); };
+        void p.finally(() => { if (!--building) backend.draw = draw; });
+      }
+    };
+    this.stop = () => { backend.createRenderPipeline = createRenderPipeline; backend.draw = draw; };
+  }
+}
+/** What it is and in what it hangs, from the inside out. */
+function nameOf(o: Node): string {
+  const names: string[] = []; for (let at = o.object; at && names.length < 6; at = at.parent) names.push(at.name || at.type);
+  return `${names.join(' < ')} (${o.material?.name || o.material?.type})`;
 }
 
 /** Two meshes of one kind need the same shaders. */
