@@ -1,8 +1,7 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import type { FirstDay } from '../../../../content/missions/16-first-day/index.ts';
 import { FRIENDS, HEAP, helpers, STEPS, here, stands } from '../../../../content/missions/16-first-day/friends.ts';
-import { areas, bays, CLASS, CLIMBS, CREST, LADDERS, LAYS, towerWays } from '../../../../content/missions/16-first-day/places.ts';
-import { LANDED } from '../../../../content/missions/16-first-day/breach.ts';
+import { areas, bays, CLASS, CLIMBS, CREST, LADDERS, LAYS } from '../../../../content/missions/16-first-day/places.ts';
 import { crossingHorse } from '../crossing.ts';
 import { boss } from '../lines.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
@@ -66,8 +65,6 @@ function ours(f: Frame) {
       const x = Math.min(mean - 1 - row * 1.05, -347 + came * 6.2 - (k % 3) * 0.7), z = 42.8 + lane * 1.05 + 0.3 * Math.sin(k * 4.7) + sway;
       at = [x, -5.4, z];
       if (all.some((p) => Math.hypot(p.position[0] - x, p.position[2] - z) < 0.7)) at[0] -= 0.7;
-      // Whoever hangs there has the lens right behind him, and nobody stands in it.
-      if (f.has('breach/hand')) for (const p of all) { const side = at[2] - p.position[2]; if (Math.abs(side) < 1.3 && at[0] < p.position[0]) at[2] = p.position[2] + (side < 0 ? -1.3 : 1.3); }
     }
     f.actor('ours/' + k, role, at, pose, -Math.PI / 2 + 0.2 * Math.sin(k * 3), { ground: true });
   }
@@ -82,17 +79,17 @@ function breach(f: Frame) {
     f.light('far/whiteLight', f.at(at, 0.3, down ? 0.5 : 2.4), 3400 * flicker(f.t), 26, 0xe4eeff);
   }
   const blown = f.age('wall/blown');
-  if (blown >= 0 && blown < 0.5) f.light('far/blown', [-314.5, -4, 43], 16000 * (1 - blown / 0.5) ** 2, 60, 0xf4f6ff);
+  if (blown >= 0 && blown < 0.5) f.light('far/blown', [-314.5, -4, 43], 60000 * (1 - blown / 0.5), 60, 0xf4f6ff);
   if (blown >= 0) {
     // The two work lamps by Derrick's door: behind his back, so that whoever stands in the gap has a face.
     for (const [i, z] of [39, 48].entries()) f.light('far/work' + i, [-331.5, -1.6, z], 1500, 26, 0xd6e4ff);
     const grey = f.has('breach/turns') ? clamp(f.age('breach/turns') / 9) : 0;
-    f.light('far/grey', [-301, 5, 44], 1500 + 4400 * grey, 46, 0xc3d0e2);
+    f.light('far/grey', [-301, 5, 44], 700 + 5200 * grey, 46, 0xc3d0e2);
   }
   // What the heap is made of: logs with their points, shields, and a ladder that nobody needs any more.
   if (blown > 0.8) {
     for (let k = 0; k < 5; k++) f.put('heap/log' + k, 'stockade', [CREST.at[0] + 0.3 + (k % 2) * 1.5, CREST.top - 0.62 - (k % 2) * 0.5, 38.4 + k * 1.95], { yaw: 0.3 * Math.sin(k * 7), pitch: 1.4 + 0.1 * Math.sin(k * 3), roll: 0.12 * Math.sin(k * 5) });
-    f.put('heap/ladder', 'ladder', [CREST.at[0] + 3.6, CREST.top - 1.5, 45.6], { yaw: 0.6, pitch: 1.2, height: 4.4 });
+    f.put('heap/ladder', 'ladder', [CREST.at[0] + 3.6, CREST.top - 1.5, 41], { yaw: 0.6, pitch: 1.2, height: 4.4 });
   }
 }
 
@@ -136,29 +133,17 @@ function towers(f: Frame) {
   // While the white light runs the fire has sunk into the wood for a moment, and in the breach it never outshines the rest.
   const only = f.is('breach') ? (f.has('light/runs') && !f.has('wall/blown') ? 0.16 : 0.4) : 1;
   for (let i = 0; i < a.count; i++) if (a.engine?.[i] === 4) found.push([a.x[i], a.y[i], a.z[i]]);
-  // From the breach on there is only the second one among the soldiers. The first is a piece of the course: with the light of the one hanging on the
-  // wreck of the other, on the heap, the whole breach was orange.
-  const late = f.is('breach', 'quad'), falls = f.age('breach/turns');
-  if (late) {
-    if (f.is('breach')) {
-      const [x, y, z] = towerWays[0].at(-1)!, left = falls < 0 ? 1 : 1 - clamp(falls / LANDED);
-      f.light('far/torch0', [x, y + 10, z], 1500 * (only / 0.4) * (0.15 + 0.85 * left) * flicker(f.t), 44, 0xff6f28);
-    }
-    const wreck = found[0], down = f.has('wall/blown') || f.is('quad');
-    if (wreck) f.light('far/torch1', down ? [wreck[0] + 11, wreck[1] + 2.4, wreck[2]] : f.at(wreck, 0, 9), (down ? 260 : 3600 * only) * flicker(f.t, 1), down ? 16 : 50, 0xff6f28);
-    return;
-  }
   for (const k of [0, 1]) {
     const at = found[k], burnt = f.age('tower' + k + '/burns');
     if (!at) continue;
     if (burnt < 0) {
-      f.light('far/tower' + k, f.at(at, 0, 9.4), 330 * flicker(f.t, k), 14, 0xff7a30);
-      f.light('far/foot' + k, f.at(at, -3.4, 1.7), 200, 8, 0xff8a40);
+      f.light('far/tower' + k, f.at(at, 0, 9.4), 700 * flicker(f.t, k), 17, 0xff8a3a);
+      f.light('far/foot' + k, f.at(at, -3.4, 1.7), 420, 9, 0xff9b55);
       continue;
     }
     const grown = clamp(burnt / 2.6), down = f.has('tower' + k + '/falls'), low = down ? 0.35 : 1;
     // The torch that shows what stands behind it.
-    f.light('far/torch' + k, f.at(at, 0, 8 * low + 1), 3600 * grown * (down ? 0.3 : 1) * flicker(f.t, k), 56, 0xff6f28);
+    f.light('far/torch' + k, f.at(at, 0, 8 * low + 1), 9000 * only * grown * (down ? 0.35 : 1) * flicker(f.t, k), 56, 0xff8030);
   }
 }
 

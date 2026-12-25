@@ -63,8 +63,8 @@ function wave(c: C) {
   const [x, y, z] = areas[from].center, crew = c.players.length;
   const count = Math.min(most(c) - c.alive('assault'), Math.round(units.length * (0.7 + 0.5 * (crew - 1))));
   for (let i = 0; i < count; i++) {
-    const row = Math.floor(i / 4), unit = units[i % units.length];
-    men(c, crew > 2 && unit === 'levy' ? (i % 2 ? 'manAtArms' : 'knight') : unit, [x + (n % 2 ? (n % 3) * 1.3 : 12) + row * 1.9 + (i % 3) * 0.25, y, z - 3.4 + (i % 4) * 2.1 + (n % 5) * 0.35], 'assault', 1, { fixed: true });
+    const row = Math.floor(i / 4);
+    men(c, units[i % units.length], [x + (n % 2 ? (n % 3) * 1.3 : 12) + row * 1.9 + (i % 3) * 0.25, y, z - 3.4 + (i % 4) * 2.1 + (n % 5) * 0.35], 'assault', 1, { fixed: true });
   }
   c.act({ signal: 'assault/' + (from === 'field1' ? 'front' : from === 'flankNorth' ? 'north' : 'south') });
   mark(c, 'wave/' + n);
@@ -120,8 +120,7 @@ function towers(c: C) {
       c.act({ signal: name + '/falls' });
       return;
     }
-    // Not once the white light is there: it burned beside the gate, and a flame before the lens hid everything for two seconds.
-    if (burnt >= 0 && !c.big) for (const j of [0, 1, 2]) burn(c, [v.x[i] + (j - 1) * 1.3, v.y[i] + 2.2 + j * 3.2, v.z[i] + (j % 2) * 1.6 - 0.8], 1.6 + Math.min(1.2, burnt * 0.4));
+    if (burnt >= 0) for (const j of [0, 1, 2]) burn(c, [v.x[i] + (j - 1) * 1.3, v.y[i] + 2.2 + j * 3.2, v.z[i] + (j % 2) * 1.6 - 0.8], 1.6 + Math.min(1.2, burnt * 0.4));
     const total = long(way);
     let d = (counters[name] ??= -k * 5);
     if (burnt < 0 && d < total && c.tick >= (counters[name + '/stops'] ?? 0)) counters[name] = d += 1.35 / 30;
@@ -203,11 +202,9 @@ export const decided = (c: C) => c.counters.last !== undefined;
 /** Whoever was told to run is gone once he is far enough from everybody. The engine does the running. */
 export function retreat(c: C) {
   if (c.tick % 10) return;
-  const { s } = host(c), a = s.army, v = a.view, FLEEING = 7, up = standing(c),
-    // From the heap of the breach one watches them run.
-    out = c.big === 'turns' || c.big === 'look' ? 120 : 58;
+  const { s } = host(c), a = s.army, v = a.view, FLEEING = 7, up = standing(c);
   for (let i = 0; i < v.count; i++)
-    if (a.hp[i] > 0 && v.pose[i] === FLEEING && !a.boss[i] && !up.some((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < out)) c.retire(v.id[i]);
+    if (a.hp[i] > 0 && v.pose[i] === FLEEING && !a.boss[i] && !up.some((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < 58)) c.retire(v.id[i]);
 }
 /** Act 1, until the wall is decided. In later acts only what has begun goes on. */
 export function wall(c: C) {
@@ -218,10 +215,10 @@ export function wall(c: C) {
   if (!mine && c.id !== 'breach' && counters.open === undefined && mark(c, 'late')) for (let k = 0; k < 4; k++) c.act({ group: 'mass' + k, pose: 'flee' });
   if (counters.open === undefined) stands(c);
   if (mine && counters.lamps === undefined) {
-    if (c.elapsed > 7 && mark(c, 'said/soup')) c.act(lines.soup);
-    if (c.elapsed > 13 && mark(c, 'said/basket')) c.act(lines.basket);
+    if (c.elapsed > 13 && mark(c, 'said/soup')) c.act(lines.soup);
+    if (c.elapsed > 18 && mark(c, 'said/basket')) c.act(lines.basket);
     const out = standing(c).some((p) => p.position[0] > -309);
-    if (c.used('basket') || c.noise > 60 || out || c.elapsed > 22) {
+    if (c.used('basket') || c.noise > 60 || out || c.elapsed > 32) {
       mark(c, 'lamps');
       c.act({ setProp: 'basket', active: false });
       c.act({ signal: 'quad/lamps' });
@@ -247,9 +244,9 @@ export function wall(c: C) {
   // One wave when the last one is nearly gone, and not later than half a minute after it.
   const n = counters.waves ?? 0, last = n ? since(c, 'wave/' + (n - 1)) : 99, calm = since(c, 'seen'), breath = calm >= 0 && calm < 9;
   // First over the palisade, then at the house, until all four stand. Beside the towers only two.
-  const order = counters.towers === undefined ? [2, 0, 3, 1].filter((_, j) => t > 11 + j * 7) : c.players.length > 1 ? [3, 0, 2] : [3, 0];
+  const order = counters.towers === undefined ? [2, 0, 3, 1].filter((_, j) => t > 19 + j * 7) : [3, 0];
   ladders(c, !breath ? order : []);
-  if (t > 11 && !breath && last > (c.players.length > 2 ? 9 : 12) && c.alive('assault') <= most(c) - 4) wave(c);
+  if (t > 17 && !breath && last > 14 && c.alive('assault') <= most(c) - 4) wave(c);
   if (counters.towers === undefined && t > 78) {
     mark(c, 'towers');
     towerWays.forEach((way, k) => men(c, 'siegeTower', way[0], 'tower' + k, 1, { contingent: 'guild' }));

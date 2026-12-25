@@ -10,10 +10,6 @@ import { CLIMBS, LADDERS, OUT_OF } from './places.ts';
 // set free. Where nobody helps them, the marker goes. Every man on the way is a real one: one can hit him running, and on the rungs he falls.
 type C = MissionContext;
 const RUNS = 5, CLIMBS_AT = 1.9, CROSSES = 3.4,
-  /** Seconds one of you is wanted at a ladder, once he is there. */
-  CALLS = 12,
-  /** And nobody calls longer than this, whether anybody has come or not. */
-  LONGEST = 22,
   /** Between two men on one ladder. */
   GAP = 1.7;
 /** Every way as one line, with the distance at which he stands at the foot, and the whole length. */
@@ -25,10 +21,8 @@ const WAYS = CLIMBS.map(({ run, top, land, bridge, through = [] }) => {
 export const ladderProps: Prop[] = CLIMBS.slice(0, LADDERS).map(({ hand }, k) => ({ id: 'ladder' + k, at: hand, via: 'use', radius: 2.3, work: 0.8, repeat: true, actions: [] }));
 
 /** So many may be at the wall at once. The engine itself decides how many of them strike. */
-export const most = (c: C) => Math.round((16 + 8 * (c.players.length - 1)) * (host(c).s.acts.retries ? 0.75 : 1));
-const CREWS: UnitId[][] = [['levy', 'manAtArms', 'levy'], ['spearman', 'levy', 'manAtArms'], ['levy', 'levy', 'penitent'], ['manAtArms', 'levy', 'spearman']],
-  /** For three and four players: whoever is hit once at thirty metres does not arrive, and a wall nobody reaches is no siege. */
-  STRONG: UnitId[][] = [['knight', 'manAtArms', 'spearman'], ['manAtArms', 'knight', 'manAtArms'], ['penitent', 'manAtArms', 'knight']];
+export const most = (c: C) => Math.round((14 + 8 * (c.players.length - 1)) * (host(c).s.acts.retries ? 0.75 : 1));
+const CREWS: UnitId[][] = [['levy', 'manAtArms', 'levy'], ['spearman', 'levy', 'manAtArms'], ['levy', 'levy', 'penitent'], ['manAtArms', 'levy', 'spearman']];
 
 /** Some come out of the dark for ladder k, or over bridge k - 4. */
 export function send(c: C, k: number, count: number) {
@@ -36,7 +30,7 @@ export function send(c: C, k: number, count: number) {
   for (let j = 0; j < count; j++) {
     const first = v.count, was = new Set<number>();
     for (let i = 0; i < first; i++) if (a.hp[i] > 0) was.add(v.id[i]);
-    c.act({ spawn: { unit: (c.players.length > 2 ? STRONG : CREWS)[n % 3][j % 3], at: [x, y, z + (j % 3) - 1], group: 'assault', fixed: true, passive: true } });
+    c.act({ spawn: { unit: CREWS[n % CREWS.length][j % 3], at: [x, y, z + (j % 3) - 1], group: 'assault', fixed: true, passive: true } });
     for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !was.has(v.id[i])) [c.counters['up/' + v.id[i]], c.counters[`up/${v.id[i]}/w`]] = [-j * 2.2, k];
   }
 }
@@ -140,30 +134,24 @@ export function ladders(c: C, open: readonly number[]) {
   for (const k of open) {
     const next = (counters[`lad/${k}/next`] ??= c.tick), 
       // The first crew always comes, however many are there: all four have to stand once.
-      count = Math.min(2 + crew, Math.max(most(c) - 3 - c.alive('assault'), counters[`lad/${k}/first`] === undefined ? 2 : 0));
+      count = Math.min(1 + crew, Math.max(most(c) - 3 - c.alive('assault'), counters[`lad/${k}/first`] === undefined ? 2 : 0));
     if (c.tick < next || c.tick < (counters[`lad/${k}/down`] ?? 0) - 6 * 30 || count < 1) continue;
-    counters[`lad/${k}/next`] = c.tick + (lone ? 9 : crew > 2 ? 4 : 7) * 30;
+    counters[`lad/${k}/next`] = c.tick + (lone ? 11 : crew > 2 ? 6 : 8) * 30;
     counters[`lad/${k}/first`] ??= c.tick;
     c.act({ signal: `ladder/${k}/comes` });
     send(c, k, count);
   }
-  // One stands, and none of you is there: they call, from one place at a time, and the marker stays there until it has fallen or somebody has been
-  // there for a while. Waiting for three who had come over kept everybody in the yard, twelve metres from every fight.
-  // Those at the wall before those in the house, whose stairs one has to know, and not the same place twice running.
-  for (const k of [2, 3, 0, 1].sort((p, q) => +(p === counters['calls/last']) - +(q === counters['calls/last']))) {
+  // Three have come over, and none of you was there. Then they call.
+  for (let k = 0; k < LADDERS; k++) {
     if (c.near(CLIMBS[k].land, 9)) counters[`lad/${k}/over`] = 0;
-    else if (counters['lad/' + k] !== undefined && (counters.calls ?? -1) < 0 && (counters[`lad/${k}/over`] >= 3 || (since(c, 'lad/' + k) > 0.6 && c.tick >= (counters['calls/next'] ?? 0)))) {
+    else if (counters[`lad/${k}/over`] >= 3 && counters['lad/' + k] !== undefined && (counters.calls ?? -1) < 0) {
       counters.calls = k;
-      counters['calls/last'] = k;
-      counters['calls/for'] = CALLS * 30;
-      counters['calls/until'] = c.tick + LONGEST * 30;
-      if (counters[`lad/${k}/over`] >= 3) c.act({ signal: `ladder/${k}/gives` });
+      c.act({ signal: `ladder/${k}/gives` });
       if (mark(c, k < 2 ? 'said/callHouse' : 'said/callWall')) c.act(k < 2 ? lines.callHouse : lines.callWall);
     }
   }
   const k = counters.calls ?? -1;
-  if (k >= 0 && c.near(CLIMBS[k].land, 9)) counters['calls/for']--;
-  if (k >= 0 && (counters['lad/' + k] === undefined || counters['calls/for'] <= 0 || c.tick > counters['calls/until'])) { counters.calls = -1; counters['calls/next'] = c.tick + 5 * 30; }
+  if (k >= 0 && (counters['lad/' + k] === undefined || counters[`lad/${k}/over`] === 0)) counters.calls = -1;
 }
 /** The wall is decided, one way or the other. Whoever is still on a rung comes down with it. */
 export function drop(c: C) {
