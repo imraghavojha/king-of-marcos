@@ -1,0 +1,52 @@
+// node games.ts <tree> <mission> <crew> <seeds,> <outdir>  -- same play() and counter as `lab -- acts`, but keeps per-player downs, down seconds and standing still.
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+const tree = process.argv[2] === '--worker' ? process.argv[3] : process.argv[2];
+const { play } = await import(`${tree}/tools/lab/curve.ts`);
+const { Acts, table, outside } = await import(`${tree}/tools/lab/acts.ts`);
+const { levelFor } = await import(`${tree}/tools/lab/level.ts`);
+const { pool, worker } = await import(`${tree}/tools/lab/pool.ts`);
+const { CAMPAIGN } = await import(`${tree}/content/missions/index.ts`);
+
+function one(turn: any, level: any) {
+  const acts = new Acts(), falls: any[] = [], stills: any[] = [], st: any[] = [];
+  const c = play(turn, level, 1500, (g: any, events: any[]) => {
+    acts.each(g, events);
+    const { s } = g, id = g.mission.acts?.[s.step]?.id ?? 'end', t = s.time, v = s.army.view;
+    for (const e of events) {
+      if (e.type === 'playerDowned') falls.push({ t: +t.toFixed(1), act: id, player: e.player, at: s.players.find((p: any) => p.id === e.player)?.position.map((n: number) => Math.round(n)) });
+      if (e.type === 'shot' && st[e.shooter]) st[e.shooter].shots++;
+    }
+    s.players.forEach((p: any, i: number) => {
+      const up = p.stance !== 'downed' && p.stance !== 'dead';
+      let x = st[i];
+      const moved = !x || Math.hypot(p.position[0] - x.at[0], p.position[2] - x.at[2]) > 1.5 || !up || x.act !== id;
+      if (moved) {
+        if (x && t - x.from > 30) stills.push({ act: x.act, player: i, from: +x.from.toFixed(0), seconds: +(t - x.from).toFixed(0), at: x.at.map((n: number) => Math.round(n)), shots: x.shots, enemyNear: +(x.near / Math.max(1, x.n)).toFixed(2), bigMoment: +(x.big / Math.max(1, x.n)).toFixed(2) });
+        x = st[i] = { from: t, at: [...p.position], act: id, shots: 0, near: 0, n: 0, big: 0 };
+      }
+      if (Math.round(s.time) % 30 === 0) {
+        x.n++; const a = s.army;
+        for (let k = 0; k < v.count; k++) if (a.hp[k] > 0 && !v.pose[k] && !a.passive[k] && Math.hypot(v.x[k] - p.position[0], v.z[k] - p.position[2]) < 25) { x.near++; break; }
+        if (s.acts?.big && s.acts.big.step >= 0 && !s.acts.big.over) x.big++;
+      }
+    });
+  });
+  const at = (s: number) => c.acts.filter(([from]: any) => from <= s).at(-1)?.[1] ?? '';
+  return { mission: turn.mission, crew: turn.crew, seed: turn.seed, seconds: c.seconds, finished: c.finished, helped: c.helped.map((t: number) => [t, at(t)]), restarts: c.restarts.length, restartAt: c.restarts.map((t: number) => [t, at(t)]), downs: c.fell.reduce((x: number, y: number) => x + y, 0), fell: c.fell, falls, stills, acts: acts.rows, actStarts: c.acts };
+}
+worker(import.meta.url, async (t: any) => one(t, await levelFor(t.mission)));
+if (process.argv[2] !== '--worker') {
+  const [, , , mission, crew, seeds, out] = process.argv;
+  const id = CAMPAIGN.find((x: string) => x === mission || x.startsWith(`${mission}-`));
+  mkdirSync(out, { recursive: true });
+  const games: any[] = [];
+  const turns = seeds.split(',').map((n) => ({ mission: id, crew: Number(crew), seed: Number(n), minutes: 25 }));
+  await pool(fileURLToPath(import.meta.url), turns, tree, (_: any, g: any) => {
+    games.push(g); writeFileSync(`${out}/${g.mission}-crew${g.crew}-seed${g.seed}.json`, JSON.stringify(g));
+    console.log(`${g.mission} crew ${g.crew} seed ${g.seed}: ${(g.seconds / 60).toFixed(1)} min ${g.finished ? 'finished' : 'NOT finished'} downs ${g.fell.join('/')} put ${g.helped.length} restarts ${g.restarts}`);
+  });
+  console.log(table(games).join('\n').trim());
+  console.log('outside:', outside(games).join('; ') || 'nothing');
+  console.log('DONE');
+}
