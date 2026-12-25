@@ -54,6 +54,9 @@ export class Rules {
     const numbers = [...snapshot.players.flatMap((q) => [...q.position, ...q.velocity, q.yaw, q.health]), ...snapshot.vehicles.flatMap((c) => [...c.position, ...c.rotation, ...c.velocity]), ...(goalOf(snapshot)?.target ?? [])];
     if (!numbers.every(Number.isFinite)) { this.fail('not a number', 'a position or speed is not a number', at.map((n) => (Number.isFinite(n) ? n : 0)) as Vec3, snapshot); return; }
 
+    // The game has caught one and gone on, see src/sim/finite.ts. That is as wrong as before.
+    for (const e of events) if (e.type === 'mission' && e.phase.startsWith('broken/')) this.fail('not a number', `${e.phase.slice(7)} had a place that is not a number`, e.at ?? at, snapshot);
+
     // Rule 5. The time in which the players can do nothing at all, not even hold a key to get up.
     const helpless = snapshot.players.every((q) => q.health <= 0 && !q.use);
     this.dead = helpless ? this.dead + 1 : 0;
