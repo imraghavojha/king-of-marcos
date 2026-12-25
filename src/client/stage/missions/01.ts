@@ -189,12 +189,12 @@ export const quietHours: Score = (f) => {
       // One cold lamp straight above the way. In its cone lie the car in the post, paper and bags, and everybody runs through it.
       f.put('lot/pole', 'light', [CONE[0], GROUND + 6.4, CONE[1]], { cd: 600, radius: 17, color: 0xbfe4ff, far: 200, dir: [0, -1, 0], angle: 0.95 });
       // White over the shutter, from the wall above it: where everybody wants to go is the one place that is not orange.
-      f.put('shutter/flood', 'light', front4(1.2, 3.4, 5.6), { cd: 420, radius: 16, color: 0xf2f6ff, far: 200, dir: FLOOD_DIR, angle: 0.75 });
+      f.put('shutter/flood', 'light', front4(1.2, 3.4, 5.6), { cd: 2600, radius: 19, color: 0xe6eeff, far: 200, dir: FLOOD_DIR, angle: 0.85 });
       f.put('shutter/lens', 'led', front4(-1.3, 3.6, 5.7), { size: 2.2, far: 200 });
       // A patrol car that got as far as this. Nobody in it. Its lights are the only red and blue of the morning.
       const beat = (f.t * 2.1) % 1;
-      f.light('police/red', onCar('police', -0.4, 1.75, 0.1), beat < 0.5 ? 190 : 0, 26, 0xff1c12, 220);
-      f.light('police/blue', onCar('police', 0.4, 1.75, 0.1), beat >= 0.5 ? 190 : 0, 26, 0x2348ff, 220);
+      f.light('police/red', onCar('police', -0.4, 1.75, 0.1), beat < 0.5 ? 420 : 0, 28, 0xff1c12, 220);
+      f.light('police/blue', onCar('police', 0.4, 1.75, 0.1), beat >= 0.5 ? 620 : 0, 28, 0x2348ff, 220);
       f.put('police/bar', 'led', onCar('police', beat < 0.5 ? -0.4 : 0.4, 1.55, 0.1), { size: 2.4, far: 220 });
       // The first of the army, at the edge of the car park and behind the fire. They come no closer than that, and that is enough.
       for (let n = 0; n < 11; n++) {

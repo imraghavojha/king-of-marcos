@@ -4,15 +4,17 @@ import { B, BONES as ALL } from '../players/data.ts';
 import { clamp, qblend, qinvmul, qmul, rotate, smooth } from '../players/maths.ts';
 import { Pose as Drawn, type Rig } from '../players/skeleton.ts';
 import { left, newRising, Risings } from '../motion/rise.ts';
-import type { Body, Truth } from './body.ts';
+import { LEAD, type Body, type Truth } from './body.ts';
 import { closest, newThing, type Ground, type Thing } from './ground.ts';
 import { BONES, newPose, apart, still, type Pose } from './parts.ts';
 import type { Physics } from './physics.ts';
 
 const t3 = new Float32Array(3), turn = new Float32Array(4), q0 = new Float32Array(4), q1 = new Float32Array(4), UNIT = Float32Array.of(0, 0, 0, 1);
-export interface State { x: number; y: number; z: number; vx: number; vz: number; yaw: number; floored: boolean; /** Ticks the game still keeps him down. */ ticks?: number; dead: boolean; aims: number }
+export interface State { x: number; y: number; z: number; vx: number; vz: number; yaw: number; floored: boolean; /** Ticks the game still keeps him down. */ ticks?: number; /** Has a long gun or a blade in his right hand. */ armed?: boolean; dead: boolean; aims: number }
 
 /** Takes in which somebody comes up from the floor. Only one was made for it and it begins on his back; two in which somebody goes down over his knees or on his side serve for the rest, backwards. */
+/** Metres between two middles when they meet (REACH in sim/jostle.ts), and seconds before that in which his arm comes up. */
+const MEET = 0.74, AHEAD = 0.22;
 const WAYS = [['getUp', 1, 0.62], ['deathKnees', -1, 0.6], ['deathSide', -1, 0.6]] as const, EACH = 40;
 /** Seconds he may fight before he goes down, when the game has him on the floor for so many ticks: most of them, for down there nothing happens. What lifts him or sweeps him away leaves him less. */
 export const struggle = (ticks: number, push: readonly number[]) => clamp((ticks / 30) * 0.7, 0.4, 1.35) * (1 - 0.6 * smooth(1.5, 3.5, push[1])) * (1 - 0.45 * smooth(4.5, 8, Math.hypot(push[0], push[2])));
@@ -92,19 +94,33 @@ export class PlayerBody {
     // Dead on the way there: he goes down from where he is.
     if (this.turning >= 0) { this.turning += dt; if (t.falls) { this.turning = -1; this.want.p.set(this.clip.p); this.want.q.set(this.clip.q); } }
     if (b.state === 'off' && this.rising < 0 && this.turning < 0) { b.watch(this.want, dt); if (ground && !t.falls && t.aims < 0.5) b.sense(this.want, ground); }
-    if (ground && !t.falls) this.runs(dt, s, ground); else this.hadX = this.hadZ = 0;
+    if (ground && !t.falls) { this.passes(dt, s, ground); this.runs(dt, s, ground); } else this.hadX = this.hadZ = 0;
     // The game has let him go: he gets up from however he lies.
     if (this.was && !t.falls) { if (b.state === 'down' || b.losing) this.getUp(); } this.was = t.falls;
+  }
+  private manAgo = 9;
+  /** The game says he has run into somebody: what the body found out by itself about the same moment does not count twice. */
+  touched() { this.metAgo = 0; this.body.touches(); }
+  /** Somebody is in his way and he will be there in a fifth of a second, or he slips past somebody at a walk. */
+  private passes(dt: number, s: State, ground: Ground) {
+    this.manAgo += dt; const speed = Math.hypot(s.vx, s.vz), b = this.body; if (speed < 0.7 || this.manAgo < 0.55 || s.aims > 0.3 || this.rising >= 0 || this.turning >= 0 || b.state === 'down') return;
+    const c = Math.cos(s.yaw), n_ = Math.sin(s.yaw), n = ground.near(s.x, s.y + 1, s.z, speed > 2 ? 1.9 : 0.6, this.close); let best = -1, soon = AHEAD, how: 1 | 2 = 1, side = 0;
+    for (let i = 0; i < n; i++) {
+      const t = this.close[i]; if (t.kind !== 'man') continue; const dx = t.x - s.x, dz = t.z - s.z, d = Math.hypot(dx, dz) || 0.01, on = ((s.vx - t.vx) * dx + (s.vz - t.vz) * dz) / d, right = (dx * c - dz * n_) / d, past = Math.abs(dx * s.vz - dz * s.vx) / speed;
+      if (speed > 2 && on > 1.5 && past < 0.6 && d < MEET + on * AHEAD) { const when = Math.max(0, d - MEET) / on; if (when < soon) { soon = when; best = i; how = 1; side = Math.abs(right) < 0.12 ? (s.armed ? -1 : 1) : right; } }
+      else if (best < 0 && speed < 2.6 && d < 0.8 && Math.abs(right) > 0.45 && on > -0.4 * speed && !(s.armed && right > 0)) { best = i; how = 2; side = right; }
+    }
+    if (best >= 0 && b.sees(this.want, this.close[best], side, how)) this.manAgo = 0;
   }
   private hadX = 0; private hadZ = 0; private metAgo = 9; private readonly close: Thing[] = Array.from({ length: 6 }, newThing);
   /** Whether he has just run into something. The simulation stops him there, or lets him shoulder his way through people, and says nothing about it. */
   private runs(dt: number, s: State, ground: Ground) {
     const vx = this.hadX, vz = this.hadZ, speed = Math.hypot(vx, vz), b = this.body; this.metAgo += dt; this.hadX = s.vx; this.hadZ = s.vz; if (speed < 2 || this.metAgo < 0.7 || s.aims > 0.3 || this.rising >= 0 || this.turning >= 0 || b.state === 'down') return;
-    const n = ground.near(s.x, s.y + 1, s.z, 1, this.close); let best = -1, hard = 0, nx = 0, nz = 0; const c = Math.cos(s.yaw), n_ = Math.sin(s.yaw);
+    const n = ground.near(s.x, s.y + 1, s.z, 0.6 + speed * LEAD, this.close); let best = -1, hard = 0, nx = 0, nz = 0; const c = Math.cos(s.yaw), n_ = Math.sin(s.yaw);
     for (let i = 0; i < n; i++) {
       const t = this.close[i]; if (t.kind === 'car') continue; const w = closest(t, s.x, Math.min(s.y + 1.1, t.y + t.hy), s.z), l = Math.hypot(w.nx, w.nz); if (l < 0.3) continue; const x = w.nx / l, z = w.nz / l, into = -((vx - t.vx) * x + (vz - t.vz) * z), lost = (s.vx - vx) * x + (s.vz - vz) * z;
       if (into > hard && (t.kind === 'man' ? w.d < 0.34 && into > 2 : w.d < 0.55 && into > 2.2 && lost > into * 0.45)) { best = i; hard = into; nx = x; nz = z; }
-      else if (t.kind === 'wall' && t.y + t.hy > s.y + 1.2 && into > 3 && into > speed * 0.6 && w.d - 0.32 < into * 0.15 && b.state === 'off') { b.expect(this.want, t, -(x * c - z * n_)); }
+      else if (t.kind === 'wall' && t.y + t.hy > s.y + 1.2 && into > 2.2 && into > speed * 0.6 && w.d - 0.32 < into * LEAD && b.state === 'off') { b.expect(this.want, t, -(x * c - z * n_)); }
     }
     if (best < 0) return; this.metAgo = 0; const t = this.close[best]; // which shoulder comes first: the side of him the thing is on
     b.bound = true; b.meet(this.want, t, nx, nz, hard, t.kind === 'man' ? ((t.x - s.x) * c - (t.z - s.z) * n_) / 0.4 : -(nx * c - nz * n_));

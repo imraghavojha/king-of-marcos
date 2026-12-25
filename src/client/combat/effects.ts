@@ -611,12 +611,15 @@ export class Effects {
       f.timer+=near?(this.low?.094:.057):.22;
       r.seed=f.seed+Math.imul(++f.step,133771);
       if (near) {
-        const fire=fx.emit(4+f.step%2,f.pos,0xffc765,1.44*size,.54,.79,size>=1.2?3.4:1.9);
-        fire.pos.x+=r.signed()*size*.46;
-        fire.pos.z+=r.signed()*size*.46;
-        fire.pos.y+=size*.38;
-        fire.vel.y=size*1.36; fire.wind=.12;
-        fire.growth=-.61*size;
+        // Large ones are drawn by the renderer, with depth and into the windows beside them. See render/flames.ts.
+        if(size<1.2||!this.api?.render.flames) {
+          const fire=fx.emit(4+f.step%2,f.pos,0xffc765,1.44*size,.54,.79,size>=1.2?3.4:1.9);
+          fire.pos.x+=r.signed()*size*.46;
+          fire.pos.z+=r.signed()*size*.46;
+          fire.pos.y+=size*.38;
+          fire.vel.y=size*1.36; fire.wind=.12;
+          fire.growth=-.61*size;
+        }
         const ember=fx.emit(9,f.pos,0xff9132,.028,1.14,.94,5);
         ember.vel.set(r.signed()*size,2+r.next()*4,r.signed()*size);
         ember.wind=.56; ember.stretch=.016;

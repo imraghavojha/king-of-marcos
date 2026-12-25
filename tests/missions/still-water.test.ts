@@ -11,6 +11,7 @@ import type { MissionContext } from '../../src/sim/mission.ts';
 import { toLocal } from '../../src/shared/course.ts';
 import { wayDoor } from '../../content/missions/05-still-water/choir.ts';
 import { boxOf, COIL, TRIDENT } from '../../content/missions/05-still-water/house.ts';
+import { MOUTH } from '../../content/missions/05-still-water/pit.ts';
 import { FOOT, GO, HOME, LEVER, wayUp } from '../../content/missions/05-still-water/cable.ts';
 import { BESIDE, FAR, RINGS, theyRing } from '../../content/missions/05-still-water/call.ts';
 import { lasts } from '../../content/missions/05-still-water/talk.ts';
@@ -412,6 +413,73 @@ test('what lies in the pit wakes only for whoever comes near it, and the lamps d
   assert.equal(lit(6), 0);
   assert.ok(flat(COIL, house(-2, 0, 6)) < 2.5 && g.s.counters['house/touch'] !== undefined);
 });
+/** Where it is, over the ground of the theatre. */
+const creature = (g: Game): Vec3 => [g.s.counters['deep/x'], LAKE, g.s.counters['deep/z']];
+/** Asleep where it lies when they come over the light. */
+function asleep() { const g = from('house'); g.s.counters.turned = 0; overLight(g); [g.s.counters['deep/x'], , g.s.counters['deep/z']] = COIL; swim(g, [house(-2, -3, -6)], 5); return g; }
+/** Up and down over the seats with a full breath, kicking hard or not. */
+function lengths(g: Game, seconds: number, hard: boolean, tick?: (t: number) => void) {
+  const events: SimEvent[] = [], ends = [house(-4.5, -2.6, 2.2), house(4.5, -2.6, 2.2)];
+  let k = 0;
+  for (let t = 0; t < seconds * 30; t++) {
+    const p = g.s.players[0], to = ends[k % 2], d = to.map((v, n) => v - p.position[n]);
+    if (Math.hypot(d[0], d[2]) < 0.8) k++;
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw: Math.atan2(-d[0], -d[2]), pitch: Math.max(-1, Math.min(1, d[1] / 3)), weaponSlot: 0, buttons: hard ? Button.sprint : 0 });
+    events.push(...g.tick().events);
+    tick?.(t);
+  }
+  return events;
+}
+/** It has left the pit, and somebody hangs in the water over the seats. */
+function stirred() {
+  const g = asleep();
+  const e = run(g, 6, { at: box(0) });
+  assert.ok(said(e, 'house/stirs'), 'it sleeps on');
+  // The lamps are something else.
+  const { army } = g.s;
+  for (let i = 0; i < army.view.count; i++) if (/^over/.test(army.groups[army.group[i]])) army.hp[i] = 0;
+  g.s.players[0].position = house(-4.5, -2.6, 2.2); g.s.players[0].under = true; g.s.players[0].air = 420;
+  return g;
+}
+test('after the first box it is no longer where it slept, and in the second something goes past, which hurts nobody', () => {
+  const g = asleep();
+  assert.ok(flat(creature(g), COIL) < 3 && g.s.counters['house/stirs'] === undefined);
+  run(g, 9, { at: box(0) });
+  assert.ok(g.s.counters['house/stirs'] !== undefined && flat(creature(g), COIL) > 3, `${flat(creature(g), COIL)} m`);
+  let least = 99;
+  const e = run(g, 16, { at: box(1), each: (h) => { least = Math.min(least, flat(creature(h), box(1))); } });
+  assert.ok(said(e, 'house/brush') && least < 1.5, `${least} m`);
+  assert.ok(!said(e, 'house/takes'));
+});
+test('whoever kicks is heard two seconds before it is there. It takes the breath and lets go, and not again for twenty seconds', () => {
+  const g = stirred();
+  let comes = -1, takes = -1, health = 100;
+  const e = lengths(g, 16, true, () => {
+    const k = g.s.counters, p = g.s.players[0];
+    if (comes < 0 && k['pit/comes'] !== undefined) comes = g.s.time;
+    if (takes < 0 && k['pit/took'] !== undefined) { takes = g.s.time; health = p.health; assert.ok((p.air ?? 999) <= 150 && (p.air ?? 0) > 120, `${p.air}`); p.air = 420; }
+  });
+  assert.ok(comes >= 0 && takes - comes >= 60, `${comes} ${takes}`);
+  assert.ok(health >= 85 && e.some((x) => x.type === 'playerHurt'), `${health}`);
+  assert.equal(count(e, 'house/takes'), 1);
+  // Nobody dies of it, however weak he is.
+  const weak = stirred();
+  lengths(weak, 12, true, () => { const p = weak.s.players[0]; p.health = Math.min(p.health, 16); p.air = Math.max(p.air ?? 420, 100); });
+  assert.ok(weak.s.counters['pit/took'] !== undefined && weak.s.players[0].health >= 15 && weak.s.players[0].stance !== 'downed');
+});
+test('whoever swims at an even pace is never heard, and a knock on the pipe takes it away from whoever does not', () => {
+  const quiet = stirred();
+  assert.ok(!said(lengths(quiet, 12, false), 'house/comes'));
+  const g = stirred();
+  g.s.players[0].position = [...box(0)]; delete g.s.players[0].under;
+  run(g, 0.5, { at: box(0) });
+  use(g, 'pipe0');
+  const e = run(g, 5, { at: box(0) });
+  assert.ok(said(e, 'house/listens') || g.s.counters['house/listens'] !== undefined, 'it does not go there');
+  assert.ok(flat(creature(g), MOUTH) < 1.5, `${flat(creature(g), MOUTH).toFixed(1)} m`);
+  g.s.players[0].position = house(-4.5, -2.6, 2.2); g.s.players[0].under = true; g.s.players[0].air = 420;
+  assert.ok(!said(lengths(g, 4, true), 'house/comes'), 'it hears him all the same');
+});
 test('the hook in the second box finds heads, and only those above the water. Never to death', () => {
   for (const ducks of [false, true]) {
     const g = from('house');
@@ -492,6 +560,66 @@ test('the boardwalk: slowly over the strings, or cut them. Whoever runs into one
   assert.equal(alive(loud, 'reed0'), 0, 'he is still sitting there');
   assert.ok(loud.world.course!.begun(loud.world.course!.piece('plank' + planks.findIndex((p) => STRINGS[0] - 2 >= p.from && STRINGS[0] - 2 < p.to))));
 });
+/** Along the planks at so many metres a second, whatever is in the way. */
+function goes(g: Game, from: number, to: number, speed: number, tick?: (s: number) => void) {
+  const events: SimEvent[] = [];
+  for (let s = from; s < to; s += speed / 30) {
+    const p = g.s.players[0], { at, yaw } = walk(s);
+    p.position = [at[0], DECK, at[2]]; p.velocity = [-Math.sin(yaw) * speed, 0, -Math.cos(yaw) * speed]; p.stance = 'stand';
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: speed > 0.1 ? 1 : 0, yaw, pitch: 0, weaponSlot: 0, buttons: speed > 4.5 ? Button.sprint : 0 });
+    events.push(...g.tick().events);
+    tick?.(s);
+  }
+  return events;
+}
+const manAt = (g: Game, i: number) => { const { army } = g.s, n = army.groups.indexOf('reed' + i), j = Array.from({ length: army.view.count }, (_, k) => k).find((k) => army.group[k] === n && army.hp[k] > 0); return j === undefined ? undefined : along([army.view.x[j], 0, army.view.z[j]]); };
+test('somebody goes along in the reeds at the same height, stops half a second after they stop, and does nothing to whoever walks', () => {
+  const g = from('reeds');
+  run(g, 0.5, { at: walk(1).at });
+  const e = goes(g, 3, 11, 3.2);
+  const he = manAt(g, 0)!;
+  assert.ok(he && Math.abs(he.s - 11) < 2.5 && he.off > 3 && he.off < 6, JSON.stringify(he));
+  e.push(...run(g, 1, { at: walk(11).at }));
+  const stood = manAt(g, 0)!.s;
+  e.push(...run(g, 4, { at: walk(11).at }));
+  assert.ok(Math.abs(manAt(g, 0)!.s - stood) < 0.05, 'he goes on without them');
+  for (const sign of ['reed/along', 'reed/stops', 'reed/breath']) assert.ok(said(e, sign), sign);
+  assert.ok(!said(e, 'reed/hears') && !said(e, 'string/rings/0') && !e.some((x) => x.type === 'playerHurt'));
+});
+test('whoever runs is heard: he looks at them for two seconds, pulls, and it fetches him first. Then the others think about it. A string that is cut calls nobody', () => {
+  const heard = (cut: boolean) => {
+    const g = from('reeds');
+    run(g, 0.5, { at: walk(1).at });
+    if (cut) g.s.counters['string/cut/0'] = 1, g.s.used.push('string0');
+    let hears = -1, rings = -1;
+    const e: SimEvent[] = [];
+    // Up and down in front of the first string.
+    for (let round = 0; round < 4; round++) e.push(...goes(g, 4, 11, 6, () => { const k = g.s.counters; if (hears < 0 && k['reed/heard'] !== undefined) hears = g.s.time; if (rings < 0 && k['string/0'] !== undefined) rings = g.s.time; }));
+    e.push(...run(g, 3, { at: walk(4).at }));
+    return { g, e, hears, rings };
+  };
+  const a = heard(false);
+  assert.ok(a.hears >= 0 && a.rings - a.hears >= 60, `${a.hears} ${a.rings}`);
+  assert.ok(said(a.e, 'walk/ram') && said(a.e, 'deep/takes') && manAt(a.g, 0) === undefined, 'he is still there');
+  assert.ok(!said(goes(a.g, 14, 30, 6), 'reed/hears'), 'the next one has learned nothing');
+  const b = heard(true);
+  assert.ok(b.hears < 0 && b.rings < 0 && manAt(b.g, 0) !== undefined);
+});
+test('at the end they come out of the reeds behind him, it takes them one after the other, and whoever keeps running is not hurt', () => {
+  const g = from('reeds', 1);
+  run(g, 0.5, { at: walk(70).at });
+  g.s.weaponsLowered = false;
+  let most = 0, nearest = 99;
+  const wets = () => [0, 1, 2, 3].filter((j) => ctx(g).alive('wet' + j)), e = goes(g, 74, 126, 5, (s) => {
+    const { army } = g.s, all = wets(); most = Math.max(most, all.length);
+    for (let i = 0; i < army.view.count; i++) if (/^wet/.test(army.groups[army.group[i]]) && army.hp[i] > 0) nearest = Math.min(nearest, s - along([army.view.x[i], 0, army.view.z[i]]).s);
+  });
+  assert.ok(said(e, 'reed/come') && most === 3 && nearest < 6 && nearest > 0.5, `${most}, ${nearest.toFixed(1)} m`);
+  assert.ok(count(e, 'deep/takes') >= 1, 'it takes none of them');
+  assert.ok(!e.some((x) => x.type === 'playerHurt'), 'he was hurt');
+  e.push(...run(g, 12, { at: areas.landing.center, until: (v) => said(v, 'far') }));
+  assert.ok(said(e, 'far') && !wets().length, `${wets().length} are left`);
+});
 test('a rotten plank holds for half a second, and whoever falls in finds a way up again', () => {
   const g = from('reeds'), e = run(g, 1.5, { at: walk(ROTTEN[0]).at });
   assert.ok(said(e, 'walk/creaks'));
@@ -524,6 +652,19 @@ test('one of them is far behind when it breaks: every plank has a place in the w
   assert.ok(said(e, 'walk/breaks') && planks.every((q, i) => q.to > 26 || g.s.counters['plank/' + i] === undefined || q.from >= g.s.counters['walk/from'] - 0.1));
   // And every plank by itself, also the ones that nobody has broken here.
   course.def.pieces!.forEach((q) => { for (const key of [...q.keys, ...(q.then?.keys ?? [])]) assert.ok([...(key.move ?? []), ...(key.turn ?? [])].every(Number.isFinite), q.id); });
+});
+test('whoever swims away on the surface just before the current comes is carried along all the same', () => {
+  const g = from('house', 2);
+  g.s.counters.turned = 0;
+  run(g, 0.5);
+  g.s.weaponsLowered = false;
+  g.s.players[0].position = [634, LAKE - 1, -356];
+  g.s.players[1].position = [650, LAKE - 1, -352];
+  g.s.counters['house/free'] = g.s.time - 30 * 4;
+  // Both swim away from it as fast as they can.
+  const e = run(g, 25, { look: [610, LAKE, -300], forward: 1, buttons: Button.sprint, until: () => g.s.players.every((p) => along(p.position).s < 20 && along(p.position).off < 24 && !p.stunt) });
+  for (const id of [0, 1]) assert.ok(e.some((x) => x.type === 'stunt' && x.player === id && x.kind === 'swept'), 'left behind: ' + id);
+  assert.ok(g.s.players.every((p) => flat(p.position, walk(0).at) < 40));
 });
 test('the way through the current and the foot of the boardwalk belong to the mission: no riders come for whoever looks about there', () => {
   const g = from('house', 2);
@@ -835,7 +976,7 @@ test('the stage in the new places: the theatre with their boat in it, strings wi
   b.play(1);
   over.s.players[0].position = [...walk(STRINGS[0] + 2).at];
   b.play(1);
-  b.saw('string0', 'stringBell01', 'reedLamp0', 'wetReed30');
+  b.saw('string0', 'stringBell01', 'reedLamp0', 'wetReed30', 'parts00');
   b.play(1, { at: walk(LAST + 1).at });
   b.play(16);
   b.saw('ram0', 'ramBack1');
