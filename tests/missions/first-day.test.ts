@@ -6,6 +6,7 @@ import { anim } from '../../src/sim/state.ts';
 import { firstDay } from '../../content/missions/16-first-day/index.ts';
 import { areas, CLASS, corridorStarts, structures, THEIRS } from '../../content/missions/16-first-day/places.ts';
 import { ALL } from '../../content/missions/16-first-day/king.ts';
+import { chosen } from '../../content/missions/16-first-day/fray.ts';
 import { lines } from '../../content/missions/16-first-day/lines.ts';
 import { FRIENDS, here } from '../../content/missions/16-first-day/friends.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
@@ -53,6 +54,21 @@ function towers(g: Game) { g.s.counters.lamps = g.s.time - 79 * 30; run(g, 0.2, 
 /** On the flat ground of these tests there is nothing to climb over, so only the way is tested: who comes, who goes, who falls. */
 const onTheWay = (g: Game, k: number) => { const v = g.s.army.view; return men(g, 'assault').filter((i) => g.s.army.hp[i] > 0 && g.s.counters[`up/${v.id[i]}/w`] === k); };
 function siege(g: Game, seconds: number) { g.s.counters.lamps = g.s.time - 18 * 30; return run(g, seconds, WALL); }
+test('who may come up at the wall: four for each of three and four players, and for one and two exactly who came before', () => {
+  // Forty men in a row, every seventh has a crossbow. All players stand at the same end of it.
+  const bow = (i: number) => i % 7 === 6, row = (x: number) => Array.from({ length: 40 }, (_, i) => [i, Math.abs(i - x)] as const).sort((m, n) => m[1] - n[1] || m[0] - n[0]);
+  // As it stood in the file before there was a difference.
+  const before = (orders: ReturnType<typeof row>[], shoots: number) => orders.flatMap((order) => [...order.slice(0, 4), ...order.slice(4).filter(([i, far]) => bow(i) && far < 42).slice(0, shoots)].map(([i]) => i));
+  for (const orders of [[row(0)], [row(0), row(1)], [row(3), row(30)]]) for (const shoots of [0, 1]) assert.deepEqual(chosen(orders, bow, shoots, false), before(orders, shoots));
+  for (const crew of [3, 4]) {
+    const orders = Array.from({ length: crew }, (_, k) => row(k)), all = chosen(orders, bow, 1, true);
+    assert.equal(new Set(before(orders, 1)).size < 10, true);
+    // Four each, and one more with a crossbow for each as long as there is one within reach.
+    assert.ok(all.length >= crew * 5 - 1 && all.length <= crew * 5, `${all.length} for ${crew} players`);
+    assert.equal(new Set(all).size, all.length, 'somebody counts twice');
+    assert.ok(all.filter((i) => !bow(i)).every((i) => i < crew * 5 + 4), 'somebody from far off takes the place of one who is near');
+  }
+});
 test('four ladders stand at the same time, and whoever comes over is a man like any other', () => {
   const g = start(), events = siege(g, 45);
   for (let k = 0; k < 4; k++) assert.ok(heard(events, `ladder/${k}/comes`) && heard(events, `ladder/${k}/up`), String(k));

@@ -23,6 +23,19 @@ const AT_ONCE = 2,
   GONE = -282;
 const flat = (x: number, z: number, x2: number, z2: number) => Math.hypot(x - x2, z - z2);
 
+/**
+ * Who may come: for each player the nearest of `orders`, and `shoots` more with a crossbow. `own`: nobody counts for two players. Four who stand together had
+ * the same four men before them, one and a half for each, while thirty others stood in the field. One and two players choose as they always did.
+ */
+export function chosen(orders: readonly (readonly [i: number, far: number])[][], bow: (i: number) => boolean, shoots: number, own: boolean): number[] {
+  if (!own) return orders.flatMap((order) => [...order.slice(0, COME), ...order.slice(COME).filter(([i, far]) => bow(i) && far < FAR).slice(0, shoots)].map(([i]) => i));
+  const out = new Set<number>(), take = (order: (typeof orders)[number], fits: (i: number, far: number) => boolean) => { const one = order.find(([i, far]) => !out.has(i) && fits(i, far)); if (one) out.add(one[0]); };
+  // One after the other, so that the first of them does not get all who are near.
+  for (let n = 0; n < COME; n++) for (const order of orders) take(order, () => true);
+  for (let n = 0; n < shoots; n++) for (const order of orders) take(order, (i, far) => bow(i) && far < FAR);
+  return [...out];
+}
+
 /** The breath in the middle: a tower burns, and everybody looks at what stands behind it. */
 export const breath = (c: C) => { const t = since(c, 'seen'); return t > 0.5 && t < 5.2; };
 
@@ -35,16 +48,16 @@ export function fray(c: C, freed: Campaign['freed']) {
   }
   const still = breath(c);
   // Wounded, and the ones who may.
-  const may = new Set<number>();
+  const may = new Set<number>(), orders: [number, number][][] = [];
   for (const p of c.players) {
     const key = 'fray/hp/' + p.id, was = counters[key] ?? p.health, guard = guardOf(g, p);
     counters[key] = p.health;
     if (p.health < was - 2) guard.strike = Math.max(guard.strike, (guard.shot = Math.max(guard.shot, c.tick + (c.big === 'hold' ? ON_THE_HEAP : AFTER)[lone ? 0 : 1] * 30)));
     if (!(p.health > 0)) continue;
-    const order = men.filter((i) => counters['drag/' + v.id[i]] === undefined).map((i) => [i, flat(v.x[i], v.z[i], p.position[0], p.position[2]) + Math.abs(v.y[i] - p.position[1]) * 2 - (a.wind[i] ? 50 : 0)])
-      .sort((m, n) => m[1] - n[1] || m[0] - n[0]);
-    for (const [i] of [...order.slice(0, COME), ...order.slice(COME).filter(([i, far]) => v.unit[i] === U.crossbowman && far < FAR).slice(0, c.id === 'wall' ? SHOOTS : 0)]) { may.add(i); counters['fray/' + v.id[i]] = c.tick; }
+    orders.push(men.filter((i) => counters['drag/' + v.id[i]] === undefined).map((i): [number, number] => [i, flat(v.x[i], v.z[i], p.position[0], p.position[2]) + Math.abs(v.y[i] - p.position[1]) * 2 - (a.wind[i] ? 50 : 0)])
+      .sort((m, n) => m[1] - n[1] || m[0] - n[0]));
   }
+  for (const i of chosen(orders, (i) => v.unit[i] === U.crossbowman, c.id === 'wall' ? SHOOTS : 0, c.id === 'wall' && c.players.length > 2)) { may.add(i); counters['fray/' + v.id[i]] = c.tick; }
   // Two blows or shots at one player are under way: whoever else stands ready waits.
   for (const p of c.players) {
     const at = men.filter((i) => flat(v.x[i], v.z[i], p.position[0], p.position[2]) < 40 && g.crowd.near[i] === g.s.players.findIndex((q) => q.id === p.id));
