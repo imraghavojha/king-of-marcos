@@ -1,9 +1,12 @@
 # The lab on cloud/next, ea800de7: missions 05, 07, 08, 10
 
-next, 3 of 4 missions (lab 05, 07, 08, 10 on ea800de7), finished 05: 23/25, 07: 22/25, 08: 23/25. WHAT LOOKS BAD: MISSION 7, the ordinary player with seed 1 does not finish; with seed 2 he does (965 s), seeds 3 and 4 are playing. The game is not shut: in `water` he hops for 30 s at a bank at 478,-43,93, then gets into a vehicle there and pushes it for minutes against something near 472,-43,87 instead of getting out. Trial, seed 1: 676 s. Mission 5: nothing new
+next, 4 of 4 missions (lab 05, 07, 08, 10 on ea800de7), finished 05: 23/25, 07: 22/25, 08: 23/25, 10: 23/25. WHAT LOOKS BAD: mission 7, the ordinary player with seed 1 does not get out of `water` (478,-43,93), new since 6cd9f572; seeds 2, 3, 4 finish. Trial comparison is still playing
 
 `npm run lab -- <mission> --seeds 2`, all games, four at a time, up to 25 minutes to finish. Finished: without the moment games. A standstill: he wants to go and stays within 1.2 m for 10 s. A fall: more than 4 m. Both are logged by a watcher beside the lab, which changes nothing.
 Trial is 2e34ca2f with the pack of its own inputs.json. Between the two differ the code, the pack (next has the new ground) and the lab's player, who is newer on next.
+
+**Mission 7, the ordinary player (control), is worse than on trial.** Seed 1 stays in `water`: he hops at the bank at 478, -43, 93 for 21 s, gets into a vehicle there and pushes it for minutes near 472, -43, 87 without getting out, until the lab ends the game (480 s). Seeds 2, 3 and 4 finish in 965, 810 and 816 s. On trial all four finish, in 676, 787, 1002 and 787 s.
+It begins with 6cd9f572 (a guard who has heard one distant shot recognises a player again): 3764a753 gets past `water` to `horse`, 6cd9f572, 58ad186d, 4d65fd8e and ea800de7 stay there. The commit does not touch that place; it changes how the fight before it goes, and so where he comes out. So the bank and the vehicle are the trap, and the commit is only what leads this one game into it. A person would get out of the vehicle; the lab's player does not.
 
 ## Mission 05: 23 of 25 finished
 
@@ -35,18 +38,18 @@ Moment games without a miss: 7 of 7.
 Not finished:
 
 - control 1: no end, in `water` after 480 s. On trial: not played
-- stranger 2: time was up, in `dam` after 1500 s. On trial: not played
-- stranger 1: time was up, in `drum` after 1500 s. On trial: not played
+- stranger 2: time was up, in `dam` after 1500 s. On trial: not finished either, in `drum`
+- stranger 1: time was up, in `drum` after 1500 s. On trial: not finished either, in `drum`
 
 Standstills and hanging: 10 places
 
 | act | place | who (seed) | how long | on trial |
 |---|---|---|---|---|
 | `horse` | 475, -40, 162 | backtracker 2, jumper 2, pacifist 1, pair 1+2, speedrunner 1+2, trespasser 1 | 14x, up to 25 s | there too: driver 2 |
-| `tide` | 445, -41, 208 | driver 1, pacifist 2, pair 1, runner 1, trespasser 1, vandal 1 | 6x, up to 18 s | there too: backtracker 1 |
-| `horse` | 457, -41, 141 | backtracker 1, driver 1, runner 1, vandal 1, wanderer 2 | 5x, up to 31 s | there too: wanderer 1 |
-| `drum` | 475, -43, 100 | jumper 2, pair 1, vandal 2, wanderer 1 | 4x, up to 20 s, 1x to the end of the act or game | not there, 2 same games played |
-| `water` | 478, -42, 93 | control 1, wanderer 1 | 2x, up to 21 s | there too: speedrunner 1 |
+| `tide` | 445, -41, 208 | driver 1, pacifist 2, pair 1, runner 1, trespasser 1, vandal 1 | 6x, up to 18 s | there too: backtracker 1, speedrunner 2 |
+| `horse` | 457, -41, 141 | backtracker 1, driver 1, runner 1, vandal 1, wanderer 2 | 5x, up to 31 s | there too: speedrunner 1, wanderer 1 |
+| `drum` | 475, -43, 100 | jumper 2, pair 1, vandal 2, wanderer 1 | 4x, up to 20 s, 1x to the end of the act or game | there too: pacifist 1 |
+| `water` | 478, -42, 93 | control 1, wanderer 1 | 2x, up to 21 s | there too: pacifist 1, speedrunner 1 |
 | `after` | 328, -44, 211 | driver 2, runner 2 | 2x, up to 14 s | not there, 1 same games played |
 | `lake` | 420, -41, 170 | sitter 1 | 1x, up to 13 s | not played |
 | `tide` | 452, -41, 198 | trespasser 1 | 1x, up to 10 s | not played |
@@ -68,14 +71,14 @@ Moment games without a miss: 7 of 7.
 
 Not finished:
 
-- stranger 2: time was up, in `fall` after 1500 s. On trial: not played
-- stranger 1: time was up, in `herald` after 1500 s. On trial: not played
+- stranger 2: time was up, in `fall` after 1500 s. On trial: not finished either, in `death`
+- stranger 1: time was up, in `herald` after 1500 s. On trial: not finished either, in `herald`
 
 Standstills and hanging: 1 places
 
 | act | place | who (seed) | how long | on trial |
 |---|---|---|---|---|
-| `bridge` | 151, -38, 290 | speedrunner 2 | 1x, up to 10 s | not played |
+| `bridge` | 151, -38, 290 | speedrunner 2 | 1x, up to 10 s | not there, 1 same games played |
 
 Falls: 10 places
 
@@ -104,3 +107,71 @@ The lab's own list:
 - moment missed, `death` king, 1x, moment shoots elsewhere 1: shoots elsewhere: "king" in sight for 38% of the 14.6 s, more than half is needed (144, -34, 260)
 
 Moment games without a miss: 10 of 14.
+
+## Mission 10: 23 of 25 finished
+
+Not finished:
+
+- stranger 2: time was up, in `court` after 1500 s. On trial: not played
+- stranger 1: time was up, in `court` after 1500 s. On trial: not played
+
+Standstills and hanging: 3 places
+
+| act | place | who (seed) | how long | on trial |
+|---|---|---|---|---|
+| `star` | -159, -26, 647 | moment, stays behind 1 | 2x, up to 13 s | not played |
+| `court` | -185, -17, 660 | stranger 2 | 1x, hangs in the air | not played |
+| `two` | -157, -26, 655 | pacifist 2 | 1x, up to 10 s | not played |
+
+Falls: 36 places
+
+| act | lands at | who (seed) | how deep |
+|---|---|---|---|
+| `shot` | -189, -24, 660 | driver 2, runner 2, stranger 2, trespasser 2, vandal 2 | 18x, 5 to 10 m |
+| `wire` | -152, -26, 666 | driver 2, pair 1+2, runner 2, speedrunner 2, trespasser 1+2, wanderer 1 | 10x, 6 to 6 m |
+| `star` | -177, -25, 726 | control 1, moment, runs back 1, pacifist 2, pair 2, speedrunner 2, stranger 1+2, wanderer 1+2 | 9x, 5 to 10 m |
+| `power` | -186, -24, 659 | stranger 1+2 | 8x, 8 to 10 m |
+| `shot` | -198, -24, 672 | backtracker 2, driver 2, runner 2, stranger 1+2, trespasser 2, vandal 2 | 7x, 8 to 8 m |
+| `houses` | -185, -24, 668 | stranger 2 | 3x, 8 to 8 m |
+| `two` | -186, -24, 659 | stranger 1 | 3x, 7 to 10 m |
+| `place` | -216, -24, 673 | stranger 1+2 | 2x, 9 to 9 m |
+| `houses` | -187, -24, 657 | stranger 1 | 2x, 8 to 9 m |
+| `houses` | -193, -24, 670 | stranger 1+2 | 2x, 8 to 9 m |
+| `list` | -158, -26, 667 | stranger 1+2 | 2x, 5 to 5 m |
+| `list` | -185, -24, 668 | stranger 2 | 2x, 8 to 8 m |
+| `drag` | -186, -24, 660 | stranger 2 | 2x, 8 to 8 m |
+| `power` | -189, -24, 668 | stranger 1+2 | 2x, 10 to 10 m |
+| `drag` | -164, -25, 666 | backtracker 1, speedrunner 2 | 2x, 6 to 6 m |
+| `market` | -204, -24, 643 | jumper 2 | 2x, 6 to 7 m |
+| `wire` | -158, -26, 645 | jumper 2, vandal 2 | 2x, 4 to 5 m |
+| `drag` | -149, -26, 664 | pacifist 2, sitter 2 | 2x, 10 to 11 m |
+| `houses` | -171, -25, 667 | stranger 1 | 1x, 6 to 6 m |
+| `two` | -190, -19, 659 | stranger 1 | 1x, 5 to 5 m |
+| `one` | -187, -24, 658 | stranger 1 | 1x, 8 to 8 m |
+| `one` | -198, -24, 672 | stranger 1 | 1x, 8 to 8 m |
+| `wire` | -162, -25, 640 | control 1 | 1x, 5 to 5 m |
+| `drag` | -185, -24, 668 | stranger 2 | 1x, 8 to 8 m |
+| `drag` | -198, -24, 672 | stranger 2 | 1x, 8 to 8 m |
+| `power` | -198, -24, 672 | stranger 1 | 1x, 8 to 8 m |
+| `star` | -173, -21, 659 | moment, runs back 1 | 1x, 5 to 5 m |
+| `court` | -182, -20, 659 | stranger 2 | 1x, 4 to 4 m |
+| `market` | -190, -25, 629 | jumper 1 | 1x, 6 to 6 m |
+| `drag` | -162, -21, 660 | backtracker 1 | 1x, 5 to 5 m |
+| `market` | -190, -24, 659 | pacifist 1 | 1x, 10 to 10 m |
+| `drag` | -162, -26, 640 | pacifist 1 | 1x, 5 to 5 m |
+| `star` | -188, -24, 660 | pair 1 | 1x, 9 to 9 m |
+| `wire` | -139, -26, 662 | backtracker 2 | 1x, 10 to 10 m |
+| `star` | -179, -16, 726 | backtracker 2 | 1x, 4 to 4 m |
+| `market` | -215, -24, 642 | pair 2 | 1x, 8 to 8 m |
+
+The lab's own list:
+
+- stranger lost, `houses`, 2x, stranger 1, stranger 2: 81 s without getting nearer, still 48 m to go. Followed light "droppedLight" 7x, light "smallLight" 5x, light "evening" 4x. At the goal there is light "bulbOut" and light "hersIn", but it did not draw (-195, -25, 675)
+- stranger lost, `drag`, 2x, stranger 1, stranger 2: 81 s without getting nearer, still 34 m to go. Followed light "musicLight" 5x, light "candleIn" 4x, light "smallLight" 4x. At the goal there is light "candleIn", but it did not draw him (-189, -25, 684)
+- stranger lost, `power`, 2x, stranger 1, stranger 2: 81 s without getting nearer, still 83 m to go. Followed light "bulbOut" 8x, light "smallLight" 4x, light "mastRed" 3x. At the goal there is light "bulbOut", but it did not draw him (-175, -25, 741)
+- stranger lost, `list`, 1x, stranger 2: 81 s without getting nearer, still 50 m to go. Followed light "hersIn" 10x, light "bulbOut" 7x, light "treeLight" 2x. At the goal there is light "bulbIn", but it did not draw him (-186, -17, 668)
+- stranger lost, `two`, 1x, stranger 1: 81 s without getting nearer, still 37 m to go. Followed light "drillLampfire" 6x, light "bulbIn" 6x, light "candleIn" 3x. At the goal there is light "kingLampfire" and light "bulbIn", but it did not d (-190, -20, 660)
+- stranger lost, `one`, 1x, stranger 1: 81 s without getting nearer, still 17 m to go. Followed light "droppedLight" 4x, light "candleIn" 3x, light "evening" 2x. At the goal there is light "kingLampfire" and light "bulbIn", but it did not d (-174, -25, 674)
+- stranger lost, `wire`, 1x, stranger 1: 81 s without getting nearer, still 56 m to go. Followed light "bulbIn" 9x, light "drillLampfire" 6x, light "droppedLight" 4x. At the goal there is light "taperLight" and light "herTorch", but it did n (-180, -25, 636)
+
+Moment games without a miss: 7 of 7.
