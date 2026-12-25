@@ -10,6 +10,9 @@ search in the game needs: where the body goes, where the feet are and how fast b
 ARMY_CACHE=... python -I moves.py --more <ACCAD takes> <100STYLE takes> <CMU takes> <recorded.ts>
 Second set, for src/client/characters/motion/recorded.ts: steps to the side and backwards for somebody who aims (100STYLE, Ian Mason and others, CC BY 4.0;
 ACCAD, CC BY 3.0), and single strides whose trunk and arms are laid over the legs on stairs and in bends (CMU 143_17, 113_20, 16_54, 127_16).
+
+ARMY_CACHE=... python -I moves.py --struck <ACCAD takes> <struck.ts>
+Third set, for src/client/characters/motion/gives.ts: how the same man ducks, slips aside, covers his head and turns a shoulder to a blow (ACCAD, CC BY 3.0).
 """
 import json
 import os
@@ -21,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "army"))
 from rig import *  # noqa: E402,F401,F403
 from rig import C, read_bvh  # noqa: E402
 
-MORE = sys.argv[1] == "--more"; sys.argv = sys.argv[1:] if MORE else sys.argv
+MORE = sys.argv[1] == "--more"; STRUCK = sys.argv[1] == "--struck"; sys.argv = sys.argv[1:] if MORE or STRUCK else sys.argv
 SRC, OUT = Path(sys.argv[1]), Path(sys.argv[2]); CMU_SRC = Path(sys.argv[3]) if len(sys.argv) > 3 else None
 STORE = 28
 BONES = dict(pelvis="Hips", spine1="ToSpine", spine2="Spine", chest="Spine1", neck="Neck", head="Head", clavL="LeftShoulder", upperarmL="LeftArm", forearmL="LeftForeArm", handL="LeftHand", clavR="RightShoulder", upperarmR="RightArm", forearmR="RightForeArm", handR="RightHand", thighL="LeftUpLeg", calfL="LeftLeg", footL="LeftFoot", toeL="LeftToeBase", thighR="RightUpLeg", calfR="RightLeg", footR="RightFoot", toeR="RightToeBase")
@@ -268,8 +271,36 @@ def more(styles, cmu, out):
         + f"export const RECORDED = {{ fps: {FPS}, joints: {json.dumps(KEEP)}, takes: {json.dumps(takes)} as [string, number][], phases: {PHASES}, strides: {json.dumps([s[0] for s in STRIDES])},\n  bin: '{text(a)}',\n  laid: '{text(b)}' }};\n"); print(a.shape, a.nbytes // 1000, "KB,", b.nbytes // 1000, "KB")
 
 
+# Name, take, first and last second. What each picture says is seen from how he stood in the first one.
+BLOWS = [("duck", "E22_DuckRight", 0.3, 1.45), ("slip", "E19_DodgeLeft", 0.43, 1.87), ("cover", "E17_BlockMiddleHigh", 0.23, 1.9), ("fend", "E11_BlockLeftHigh", 0.47, 1.6)]
+
+
+def struck(out):
+    """Per picture: metres his hips went across (right), up and ahead; turns of pelvis, chest and head as axis times angle; each hand against its shoulder and the turn of the hand, both in the frame of the chest."""
+    import base64
+    cal = calibrate(); rows, takes = [], []
+    def turn(M):
+        q = quat(M); q = -q if q[3] < 0 else q; l = np.linalg.norm(q[:3]); return q[:3] * (2 * np.arctan2(l, q[3]) / l if l > 1e-6 else 2.0)
+    for name, take, a, b in BLOWS:
+        P = poses(Take(f"Male2_{take}"), cal)[2:][int(a * FPS):int(b * FPS) + 1]; H = axis_angle((0, 1, 0), -np.degrees(yaw_of(flat(P[0].G[0] @ np.array([0, 0, -1.0]))))); X = [p.positions() for p in P]; hips = lambda x: (x[INDEX["thighL"]] + x[INDEX["thighR"]]) / 2; first = [H @ P[0].G[INDEX[k]] for k in ("pelvis", "chest", "head")]
+        for p, x in zip(P, X):
+            r = list(H @ (hips(x) - hips(X[0]))); G = [H @ p.G[INDEX[k]] for k in ("pelvis", "chest", "head")]
+            for g, f in zip(G, first):
+                r += list(turn(g @ f.T))
+            chest = p.G[INDEX["chest"]]
+            for s in "LR":
+                r += list(chest.T @ (x[INDEX["hand" + s]] - x[INDEX["upperarm" + s]])) + list(quat(chest.T @ p.G[INDEX["hand" + s]]))
+            rows.append(r)
+        takes.append([name, len(P)])
+    a = np.clip(np.round(np.array(rows) * 8192), -32767, 32767).astype("<i2"); print(a.shape, a.nbytes, "bytes")
+    out.write_text("// Made by tools/characters/players/moves.py --struck, not by hand. A man who ducks, slips aside, covers his head and turns a shoulder to a blow: Open Motion Project\n// (ACCAD, The Ohio State University, CC BY 3.0), Male 2, E22, E19, E17, E11. What the columns are: gives.ts.\n"
+        + f"export const STRUCK = {{ fps: {FPS}, wide: {a.shape[1]}, takes: {json.dumps(takes)} as [string, number][],\n  bin: '{base64.b64encode(a.tobytes()).decode()}' }};\n")
+
+
 if __name__ == "__main__":
-    if MORE:
+    if STRUCK:
+        struck(OUT)
+    elif MORE:
         more(OUT, CMU_SRC, Path(sys.argv[4]))
     else:
         write(build())

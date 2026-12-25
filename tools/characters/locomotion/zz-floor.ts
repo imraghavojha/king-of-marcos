@@ -1,0 +1,8 @@
+import { look } from '../../../src/client/characters/motion/under.test.ts'; import { CRITIC } from './course.ts'; import { Strides } from '../../../src/client/characters/motion/strides.ts';
+import { follow, CLIMBS } from '../../../src/client/core/camera.ts';
+const levels: number[][] = []; const old = Strides.prototype.draw; let n = 0; Strides.prototype.draw = function (this: Strides, ...a: unknown[]) { (old as Function).apply(this, a); levels.push([(this as unknown as { level: number }).level, (a[3] as number[])[1]]); n++; } as never;
+const own = follow; const r = look(CRITIC, true); console.log(levels.length, r.length);
+// The level of every picture, matched by the hips' own clock: pictures in which he walks only.
+const v = { v: 0 }, v2 = { v: 0 }; let f = 0, g = 0, k = 0; const at = (t: number) => r.findIndex((x) => x.t >= t - 1e-3);
+const walk = r.filter((x) => x.t > 38 && x.t < 43 && x.v > 0.5); const i0 = levels.findIndex((l, i) => i > 100 && l[1] > 0.3); void k; void at;
+const j0 = walk.findIndex((x) => x.ground > 0.3 || false); for (let i = -40; i < 170; i++) { const l = levels[i0 + i], x = walk[j0 + i]; if (!l || !x) continue; f = own(f, x.ground, v, CLIMBS, 1 / 60); g = own(g, l[0], v2, 30, 1 / 60); if (i % 2 === 0 && (i < 40 || i > 85)) console.log(x.t.toFixed(2), 'ground', (x.ground * 100).toFixed(0), (l[1] * 100).toFixed(0), 'level', (l[0] * 100).toFixed(0).padStart(3), 'hips', (x.hips * 100).toFixed(0).padStart(4), '| over the lens: now', ((x.hips - f) * 100).toFixed(0).padStart(4), 'with level', ((x.hips - l[0]) * 100).toFixed(0).padStart(4), 'soft', ((x.hips - g) * 100).toFixed(0).padStart(4)); }

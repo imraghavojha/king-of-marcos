@@ -1,0 +1,6 @@
+import { shots } from './leaps.ts'; import { B } from '../../../src/client/characters/players/data.ts'; import { rotate } from '../../../src/client/characters/players/maths.ts';
+// zz-run.ts 'legs json' leg from to step
+const [legs, leg, a, b, st] = process.argv.slice(2); const N = ['pelvis','spine2','neck','head','upperarmL','forearmL','handL','upperarmR','forearmR','handR','thighL','calfL','footL','toeL','thighR','calfR','footR','toeR']; let n = 0, t0 = -1; const out: any[] = [], v = new Float32Array(3);
+shots(JSON.parse(legs), {}, (x: any, t: number, l: string) => { if (l !== leg) return; if (t0 < 0) t0 = t; t -= t0; if (t < +a || t > +b || n++ % +st) return; const p = x.pose.p, q = x.mountQuaternion, m = x.mountPosition; const g: number[][] = []; for (const z of [-0.45, 0.25]) { rotate(v, 0, [q.x ?? q[0], q.y ?? q[1], q.z ?? q[2], q.w ?? q[3]] as any, 0, 0, 0, z); g.push([(m.x ?? m[0]) + v[0], (m.y ?? m[1]) + v[1], (m.z ?? m[2]) + v[2]]); }
+  const k = B.pack * 3, off = (m.z ?? m[2]) - p[B.handR * 3 + 2]; for (const h of g) h[2] -= off; out.push({ t, g, pk: [p[k], p[k + 1], p[k + 2]], down: [...(x.going?.down ?? [0, 0])], j: N.map((k) => { const i = (B as any)[k] * 3; return [p[i], p[i + 1], p[i + 2]]; }) }); });
+console.log(JSON.stringify(out));

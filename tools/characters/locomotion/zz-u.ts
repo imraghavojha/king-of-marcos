@@ -1,0 +1,2 @@
+import { spot } from './spot.ts';
+for (const slow of [1, [1, 3, 1, 5, 2, 1, 4]]) { const all = spot('', slow), r = all.filter((s) => s.name === 'free -46'), y = r[0].yaw; console.log('---', r.length); r.filter((_, i) => i % (slow === 1 ? 6 : 2) === 0).forEach((s) => console.log(s.t.toFixed(2), 'body', ((s.yaw - y) * 57.3).toFixed(0), s.down.map((d) => d ? '#' : '.').join(''), 'over', s.over.map((o) => o.toFixed(0)).join(' '), 'apart', (s.apart * 100).toFixed(0))); }

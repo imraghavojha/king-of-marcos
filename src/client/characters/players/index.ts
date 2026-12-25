@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { save } from '../../core/save.ts';
 import { Button, type CharacterId, type PlayerState, type SimEvent, type Vec3 } from '../../../shared/types.ts';
 import { ANIMS } from '../../../shared/constants.ts';
+import { drawnAt, drives, STOOD, toLocal, turnedWish, walls } from './aboard.ts';
 import { WEAPON_STATS } from '../../../shared/weapons.ts';
 import { isLean } from '../../lean/wanted.ts';
 import type { ClientContext, ClientModule } from '../../core/context.ts';
@@ -127,13 +128,15 @@ export class Body {
   private fears(dt: number, ctx: ClientContext) {
     const s = this.shown, on = ctx.film?.active || s.seat ? undefined : this.alarm; s.alarm = on; if (!on || (this.feels -= dt) > 0) return; this.feels = 0.1;
     heatOf(render.lights.all, s.position, on); const course = ctx.level?.world.course, gaze = course?.state.gaze;
-    heavesOf(course, (s.state.clock ?? course?.now ?? 1) - 1 + ctx.alpha, s.position, on, (i, tick) => { const pose = course!.poseAt(i, tick); return gaze?.on !== undefined && course!.piece(gaze.on) === i ? toWorld(pose, gaze.at) : [pose.p[0], pose.p[1], pose.p[2]]; });
+    heavesOf(course, (s.state.clock ?? course?.now ?? 1) - 1 + ctx.alpha, s.position, on, (i, tick) => { const pose = course!.poseAt(i, tick); return gaze?.on !== undefined && course!.piece(gaze.on) === i ? toWorld(pose, gaze.at) : [pose.p[0], pose.p[1], pose.p[2]]; }, this.bed < 0 ? undefined : (i) => drives(course!, i) === this.bed);
   }
   /** Who strikes at him, and how far the blow has come: motion/ward.ts ducks under it. */
   private wards(ctx: ClientContext) {
     const s = this.shown, p = s.state, a = this.animator, e = ctx.snapshot?.soldiers, [x, y, z] = s.position; if (!e || !a.stands || (p.stance !== 'stand' && p.stance !== 'crouch') || p.floored || p.stunt || s.seat || p.netTicks || ctx.film?.active) return;
-    for (let i = 0; i < e.count; i++) { const k = e.anim[i]; if (!BLOWS.includes(k)) continue; const dx = e.x[i] - x, dz = e.z[i] - z, far = Math.hypot(dx, dz); if (far < REACHES && Math.abs(e.y[i] - y) < 1.2) a.peril.ward.sees(far, wrap(Math.atan2(-dx, -dz) - a.yaw), e.phase[i], k === ABOVE); }
+    for (let i = 0; i < e.count; i++) { const k = e.anim[i]; if (!BLOWS.includes(k)) continue; const dx = e.x[i] - x, dz = e.z[i] - z, far = Math.hypot(dx, dz); if (far < REACHES && Math.abs(e.y[i] - y) < 1.2) { if (a.blows.comes(e.id[i], e.phase[i])) { this.crowd(e, x, z, a); this.within(() => a.struck(Math.atan2(-dx, -dz) - this.heads, k === ABOVE)); } a.peril.ward.sees(far, wrap(Math.atan2(-dx, -dz) - a.yaw), e.phase[i], k === ABOVE); } }
   }
+  /** Who stands near him, for where he can step to. */
+  private crowd(e: NonNullable<ClientContext['snapshot']>['soldiers'], x: number, z: number, a: Animator) { const men = a.yielded.men; men.length = 0; for (let i = 0; i < e.count; i++) if (e.anim[i] !== DEATH && Math.hypot(e.x[i] - x, e.z[i] - z) < 2.2) men.push(e.x[i] - x, e.z[i] - z); }
   /** Somebody stands on top of him: he makes room, with the shoulder and with half a step. Only the picture of him does; where he is for the game stays as it is, and his feet follow by themselves. With ?body=2 the physical body does it instead. */
   private readonly aside = [0, 0];
   private room(dt: number, ctx: ClientContext, bodies: Map<number, Body>) {
@@ -150,8 +153,8 @@ export class Body {
     this.flesh.event(e); const a = this.animator; if (e.type === 'line' && e.speaker === this.character) this.say(e.id, Math.min(7, 0.4 + e.id.split(/\s+/).length * 0.33));
     if (e.type === 'shot' && e.shooter === this.id) { if (e.weapon === 'knife') a.play('slash'); else if (e.weapon === 'poleaxe') a.play('poleChop'); else if (e.weapon === 'grenade' || e.weapon === 'dynamite' || e.weapon === 'propane' || e.weapon === 'firework') a.play('throw'); else a.shot(WEAPON_STATS[e.weapon].recoil[0][1]); }
     else if (e.type === 'tug' && e.player === this.id) a.tug();
-    else if (e.type === 'shot') a.waits.hears(e.origin[0], e.origin[1], e.origin[2]); else if (e.type === 'explosion') { a.waits.hears(e.position[0], e.position[1], e.position[2]); a.blast(e.position[0], e.position[1], e.position[2], e.radius); }
-    else if (e.type === 'playerHurt' && e.player === this.id) { const p = this.shown.position, yaw = Math.atan2(-(e.from[0] - p[0]), -(e.from[2] - p[2])); a.hit(yaw, e.amount); this.mark(yaw, e.amount); }
+    else if (e.type === 'shot') a.waits.hears(...this.told(e.origin)); else if (e.type === 'explosion') { const at = this.told(e.position); a.waits.hears(...at); this.within(() => a.blast(...at, e.radius)); }
+    else if (e.type === 'playerHurt' && e.player === this.id) { const p = this.shown.position, yaw = Math.atan2(-(e.from[0] - p[0]), -(e.from[2] - p[2])); a.hit(yaw - this.heads, e.amount); this.mark(yaw, e.amount); /* One he did not see coming takes the step when it lands. */ if (Math.hypot(e.from[0] - p[0], e.from[2] - p[2]) < REACHES) this.within(() => a.struck(yaw - this.heads, true)); }
   }
 
   update(dt: number, ctx: ClientContext, bodies: Map<number, Body>) {
@@ -162,9 +165,9 @@ export class Body {
     if (this.armed && !p.arming && !p.holding && p.stance !== 'downed') a.toss(); this.armed = !!p.arming;
     if ((this.search -= dt) <= 0) { this.gun = ctx.scene.getObjectByName(`weapon:${this.id}`); this.search = 0.5; }
     if (this.gun) { this.gun.position.toArray(this.gunMotion.position); this.gun.quaternion.toArray(this.gunMotion.quaternion); this.gunMotion.body = this.gun.userData.body; this.gunMotion.load = this.gun.userData.load; }
-    const seated = this.ride(ctx); this.mount.userData.armed = s.seat !== null && !s.seat.drives && a.armed;
+    let seated = this.ride(ctx); this.mount.userData.armed = s.seat !== null && !s.seat.drives && a.armed;
     const toil = this.works(a); this.mien.breathe(dt, toil); s.breath = this.mien.breath; this.fears(dt, ctx); this.wards(ctx); this.room(dt, ctx, bodies);
-    a.update(dt, s, ctx.level?.world ?? null, this.gun ? this.gunMotion : null); this.hang.update(dt, a.carried, this.rig, a.pose);
+    if (this.stands(dt, ctx)) { this.onDeck(() => a.update(dt, s, null, this.gun ? this.gunMotion : null)); /* From here on he is drawn like one who sits: with the vehicle, whichever way it tips. */ this.seat.copy(this.frame).multiply(shift.makeTranslation(this.place.x, this.place.y, this.place.z)).multiply(shift.makeRotationY(a.yaw - this.heads)).multiply(shift.makeTranslation(SEATED[0], SEATED[1], SEATED[2])); seated = true; s.seat ??= STOOD; } else a.update(dt, s, ctx.level?.world ?? null, this.gun ? this.gunMotion : null); this.hang.update(dt, a.carried, this.rig, a.pose);
     this.mount.position.fromArray(a.mountPosition); this.mount.quaternion.fromArray(a.mountQuaternion);
     if (seated) { this.group.matrix.copy(this.seat).multiply(shift.makeTranslation(-SEATED[0], -SEATED[1], -SEATED[2])); this.group.matrix.decompose(this.group.position, this.group.quaternion, this.group.scale); this.mount.position.applyMatrix4(this.group.matrix); this.mount.quaternion.premultiply(this.group.quaternion); }
     else { this.group.position.fromArray(s.position); this.group.quaternion.setFromAxisAngle(UP, a.yaw); }
@@ -204,6 +207,35 @@ export class Body {
   }
   /** The small renderer spends its corners on scenes. In play clothes are a level coarser. */
   private spare = 0; private filmed = false; private seat = new THREE.Matrix4(); private offset = new THREE.Matrix4(); private frame = new THREE.Matrix4(); private aboard: number | null = null;
+  /** Where he stands on what drives, in its own frame; how that lies in the world; radians it is turned; and which piece of the course it is, -1 a vehicle or nothing. */
+  private readonly place = new THREE.Vector3(); private heads = 0; private bed = -1;
+  /** Is he on his feet on a piece of the course that drives? In a jump it stays his floor. */
+  private boards(ctx: ClientContext): boolean {
+    const s = this.shown, p = s.state, c = ctx.level?.world.course, was = this.bed; this.bed = -1;
+    if (!c?.def.pieces || p.vehicle !== null || p.stunt || p.swimming || p.hooked !== undefined || p.draggedBy !== undefined || p.floored || ctx.film?.active || (p.stance !== 'stand' && p.stance !== 'crouch' && p.stance !== 'air')) return false;
+    const now = drawnAt(ctx, c), [x, y, z] = s.position; if (p.stance === 'air') this.bed = was; else if (c.top(x, z, y + 0.35, Math.floor(now)) > y - 0.35) this.bed = drives(c, c.found);
+    if (this.bed < 0) return false; const pose = c.poseAt(this.bed, now), { r, p: at } = pose, l = toLocal(pose, s.position); if (p.stance === 'air' && Math.hypot(l[0], l[2]) > 4) { this.bed = -1; return false; }
+    this.frame.set(r[0], r[3], r[6], at[0], r[1], r[4], r[7], at[1], r[2], r[5], r[8], at[2], 0, 0, 0, 1); this.place.fromArray(l); walls(c, this.bed, this.place, this.animator.deck.walls); return true;
+  }
+  /** Is he standing on something that drives? Then what it does goes into his legs, see motion/deck.ts. The way he faces is told in the world, but while he is worked out in the frame of the floor. */
+  private stands(dt: number, ctx: ClientContext) {
+    const a = this.animator, { deck } = a, s = this.shown, seat = s.seat?.pose === 'stand'; if (!seat && (s.seat || !this.boards(ctx))) { if (deck.on) { deck.forget(); a.crosses(); } this.heads = 0; return false; }
+    const e = this.frame.elements, turned = Math.atan2(e[8], e[10]); if (!deck.on) a.crosses(); else a.yaw = wrap(a.yaw - this.heads + turned); /* He turns with the floor. */ this.heads = turned;
+    // A walk along the bed is his own doing: only what the floor does counts.
+    if (seat) { from.copy(this.place).applyMatrix4(this.frame).toArray(s.position); deck.walls[0] = deck.walls[2] = -Infinity; deck.walls[1] = deck.walls[3] = Infinity; } deck.step(dt, seat ? s.position : [e[12], e[13], e[14]], [e[0], e[1], e[2]], [e[4], e[5], e[6]], [e[8], e[9], e[10]], a.yaw - turned); return true;
+  }
+  /** Something that asks which way he faces, on a floor that drives: he is told it in the frame of the floor meanwhile. */
+  private within(work: () => void) { const a = this.animator; a.yaw -= this.heads; try { work(); } finally { a.yaw = wrap(a.yaw + this.heads); } }
+  /** A place in the world as he knows it: on a floor that drives, in its frame. */
+  private told(p: Vec3): Vec3 { return this.animator.deck.on ? (from.fromArray(p).applyMatrix4(shift.copy(this.frame).invert()).toArray() as Vec3) : p; }
+  /** The floor stands still for him while he is worked out: his place, where he looks, where he wants to go and what he looks at are told in its frame. The world gets its own back. */
+  private onDeck(work: () => void) {
+    const s = this.shown, { position, yaw, pitch, threat, friend, other: at, state, alarm } = s, back = shift.copy(this.frame).invert(), here = (p: Vec3 | null | undefined): Vec3 | null => (p ? (from.fromArray(p).applyMatrix4(back).toArray() as Vec3) : null), t = here(threat), f = here(friend), o = here(at), burns = alarm && { ...alarm, fire: here(alarm.fire)!, chase: here(alarm.chase) };
+    direction.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).transformDirection(back); s.yaw = Math.atan2(-direction.x, -direction.z); s.pitch = Math.asin(clamp(direction.y, -1, 1)); s.position = this.place.toArray() as Vec3; s.threat = t; s.friend = f; s.other = o; s.alarm = burns;
+    // Seated he has the speed of the vehicle, and that is not his. On a piece of the course he has his own, and it turns with the floor.
+    const c = Math.cos(this.heads), n = Math.sin(this.heads), v = state.velocity, seat = !!s.seat; s.state = { ...state, velocity: seat ? [0, 0, 0] : [v[0] * c - v[2] * n, v[1], v[0] * n + v[2] * c], motion: state.motion && { ...state.motion, wish: seat ? undefined : turnedWish(state.motion.wish, c, n) } } as PlayerState;
+    /* Under a blow he steps aside there too. */ try { this.within(work); this.place.x = s.position[0]; this.place.z = s.position[2]; } finally { s.position = position; s.yaw = yaw; s.pitch = pitch; s.threat = threat; s.friend = friend; s.other = at; s.state = state; s.alarm = alarm; }
+  }
   /** Finds the seat and works out where hands, feet and aim are from it. */
   private ride(ctx: ClientContext): boolean {
     const s = this.shown, id = s.state.vehicle, now = id === null ? undefined : ctx.snapshot?.vehicles.find((v) => v.id === id); if (id === null || !now) { s.seat = null; this.aboard = null; return false; }
@@ -215,7 +247,7 @@ export class Body {
     const near = (p: readonly number[]): Vec3 => [p[0] - seat.hip[0] + SEATED[0], p[1] - seat.hip[1] + SEATED[1], p[2] - seat.hip[2] + SEATED[2]], hands: [Vec3, Vec3] = [near(seat.hands[0]), near(seat.hands[1])];
     if (known && index === 0 && vehicles.grips(id, eye, from)) { eye.applyMatrix4(shift); from.applyMatrix4(shift); hands[0] = [eye.x + SEATED[0], eye.y + SEATED[1], eye.z + SEATED[2]]; hands[1] = [from.x + SEATED[0], from.y + SEATED[1], from.z + SEATED[2]]; }
     s.seat = { hands, feet: [near(seat.feet[0]), near(seat.feet[1])], pose: seat.pose, drives: index === 0, window: seat.pose === 'sit' && seat.door ? Math.sign(seat.hip[0]) : 0, recline: seat.lean, ...(seat.pose === 'sit' && now.kind !== 'horse' && { room: SPECS[now.kind].size[1] - ROOF - seat.hip[1] }) };
-    if (seat.pose === 'stand') { this.seat.decompose(from, other, eye); s.position = [from.x, from.y - (seat.hip[1] - seat.feet[0][1]), from.z]; return false; }
+    if (seat.pose === 'stand') { this.seat.decompose(from, other, eye); s.position = [from.x, from.y - (seat.hip[1] - seat.feet[0][1]), from.z]; this.place.fromArray(seat.hip).setY(seat.feet[0][1]); return false; }
     // The aim, seen from the seat.
     direction.set(-Math.sin(s.yaw) * Math.cos(s.pitch), Math.sin(s.pitch), -Math.cos(s.yaw) * Math.cos(s.pitch)).applyQuaternion(other.setFromRotationMatrix(this.seat).invert()); s.yaw = Math.atan2(-direction.x, -direction.z); s.pitch = Math.asin(clamp(direction.y, -1, 1)); return true;
   }

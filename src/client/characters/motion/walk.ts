@@ -20,6 +20,8 @@ const SIDEWAYS = [1.9, 2.6], GIVE = [0.26, 0.24, 0.45], TWIST = 1.05;
 const LAYS = [0.85, 0.8, 0.8], /** Radians he leans forwards more than its man, up and down. */ MORE = [0.21, 0.3], /** Metres per second from which somebody going down a stair no longer lets his arms hang as at a walk, and from which he has the arms of a run. */ HURRIES = [1.3, 2];
 /** Metres per second between which a man who stops gets up out of his braking step. */
 const RISES = [0.4, 2.3];
+/** The same of his hips alone: they stay at their lowest until he stands, and come up in about 0.3 seconds. Metres a second, and how fast. */
+const SITS = [0.05, 0.6, 7];
 /** Metres a second below which somebody who lets go of the keys behind his gun, or beside his way, is planned as a man who stands: his next step goes to where he will stand. Later, his feet still finished the steps of a run that was over, and his legs hung aside like a plank for a quarter of a second. */
 const HALTS = 2.2;
 /** Metres between the shoes of somebody who goes sideways or backwards. */
@@ -46,7 +48,7 @@ export class Walk {
    * Something stands in his way. 'along': he is pushed along it, so his body turns that way and his legs do the speed he really has.
    * 'held': it stops him, so the run ends and he stands at it.
    */
-  against: '' | 'along' | 'held' = ''; private stuck = 0; /** Which side of him the wall is on that pushes him along: -1 left, 1 right. */ side = 0;
+  against: '' | 'along' | 'held' = ''; /** He takes a step away from a blow, see gives.ts: the push of it does not set him walking. */ holds = false; private stuck = 0; /** Which side of him the wall is on that pushes him along: -1 left, 1 right. */ side = 0;
   private press(dt: number, s: Shown, vx: number, vz: number, blocked: Blocked | undefined) {
     const ask = Math.hypot(wish.x, wish.z), speed = Math.hypot(vx, vz), p = s.position, ux = wish.x / (ask || 1), uz = wish.z / (ask || 1);
     // The wall is asked for only when he does not get what he wants. Low things he steps over are not in the way.
@@ -107,6 +109,7 @@ export class Walk {
     this.changed = Math.abs(wish.x - this.hadX) + Math.abs(wish.z - this.hadZ) > 0.6; this.hadX = wish.x; this.hadZ = wish.z;
     const halts = this.on && wants < 0.1 && speed < HALTS && (this.mover.aside || !free); if (this.against === 'held' || halts || (this.halted && wants < 0.1 && speed < HALTS + 0.3)) { this.rests = Math.max(0.2, this.rests + dt); this.halted ||= halts; } else if (wants > 0.1 || speed > 0.25) this.rests = 0; else this.rests += dt;
     const goes = wants > 0.1 ? Math.atan2(-wish.x, -wish.z) : speed > 0.8 ? Math.atan2(-vx, -vz) : this.yaw;
+    if (this.holds && wants < 0.1) this.rests = Math.max(0.2, this.rests);
     const takes = this.rests < 0.2; if (wants > 0.1 || speed < 0.25) this.halted = false;
     if (takes && !this.on) { this.on = this.started = true; this.yaw = yaw; this.spin = 0; this.mover.stop(); this.strides.forget(); this.carriage.forget(); this.bend.forget(); this.brake = 0; } else if (!takes && this.on) { this.leave(); this.ended = true; }
     this.weight = ease(this.weight, this.on && !p.aiming ? 1 : 0, 9, dt);
@@ -120,6 +123,8 @@ export class Walk {
   }
   /** The shoes were drawn somewhere else than the takes put them. */
   moved(at: readonly { x: number; z: number; yaw: number }[]) { if (this.on) at.forEach((f, n) => this.strides.move(n, f.x, f.z, f.yaw)); }
+  /** Places are told in another frame from here on: the shoes he had are nowhere now. */
+  forget() { this.on = this.started = this.ended = false; this.mover.stop(); this.strides.forget(); }
   private leave() { if (this.on) { this.on = false; this.mover.stop(); } }
 
   /** The way he will go if nothing changes: the simulation's own steps, thought ahead. */
@@ -127,7 +132,7 @@ export class Walk {
     const w = this.way; w.vx = v[0] = vx; w.vz = v[2] = vz; w.yaw = this.yaw; let x = 0, z = 0, yaw = this.yaw, spin = this.spin, m = 0;
     for (let i = 1; i <= AHEAD[AHEAD.length - 1]; i++) { drive(v, wish.x, wish.z, 1, TICK); x += v[0] * TICK; z += v[2] * TICK; [yaw, spin] = spring(yaw, spin, want, k, TICK); if (i === AHEAD[m]) { w.ahead[m * 3] = x; w.ahead[m * 3 + 1] = z; w.ahead[m * 3 + 2] = yaw; m++; } }
   }
-  pose(dt: number, out: Pose, shown: Pose, low = 0, bare = shown) { this.way.yaw = this.yaw; this.mover.treads = Math.max(smooth(-0.14, -0.36, this.strides.climbs), this.strides.stairs); this.carriage.climb(this.strides.high); this.carriage.asks = Math.hypot(this.hadX, this.hadZ); { const v_ = Math.hypot(this.way.vx, this.way.vz), lets = Math.hypot(this.hadX, this.hadZ) < 0.1 && this.against === ''; this.mover.halts = lets && v_ > 0.25; this.strides.ends = lets; if (!lets) this.fast = v_; /* He comes up while he still slows down, and stands tall as soon as he stands. */ const on = lets ? smooth(1.8, 4.2, this.fast) * smooth(RISES[0], RISES[1], v_) : 0; this.brake += (on - this.brake) * (1 - Math.exp(-(on > this.brake ? 24 : 16) * dt)); this.carriage.brake = this.brake; } this.mover.late = this.strides.late; this.sidled = this.mover.aside ? 0 : this.sidled + dt; this.strides.apart = this.mover.aside ? Math.max(0.03, ease(this.strides.apart, APART, 9, dt)) : ease(this.strides.apart, 0, 9, dt); this.carriage.levels = ease(this.carriage.levels, this.mover.aside ? 1 : 0, 9, dt); if (this.strides.left) this.mover.finds(this.strides.stance); this.mover.step(dt, this.way, this.changed, out, shown, bare); this.changed = false; this.stretch = this.mover.stretch; const w = this.way; this.bend.step(dt, w.vx, w.vz, this.yaw, w.ahead); this.carriage.bent = this.bend.much; this.carriage.gives = Math.max(0, this.strides.dips); this.carriage.lead = this.bend.chest; const { foot, climb } = this.strides, down = climb.on ? [foot[0].down, foot[1].down] : this.mover.down; this.carriage.step(dt, out, Math.hypot(w.vx, w.vz), -w.vx * Math.sin(this.yaw) - w.vz * Math.cos(this.yaw), 1, this.phase, this.strides.climbs, low, (down[1] ? 1 : 0) - (down[0] ? 1 : 0)); this.lays(dt, out, low); }
+  pose(dt: number, out: Pose, shown: Pose, low = 0, bare = shown) { this.way.yaw = this.yaw; this.mover.treads = Math.max(smooth(-0.14, -0.36, this.strides.climbs), this.strides.stairs); this.carriage.climb(this.strides.high); this.carriage.asks = Math.hypot(this.hadX, this.hadZ); { const v_ = Math.hypot(this.way.vx, this.way.vz), lets = Math.hypot(this.hadX, this.hadZ) < 0.1 && this.against === ''; this.mover.halts = lets && v_ > 0.25; this.strides.ends = lets; if (!lets) this.fast = v_; /* He comes up while he still slows down, and stands tall as soon as he stands. */ const on = lets ? smooth(1.8, 4.2, this.fast) * smooth(RISES[0], RISES[1], v_) : 0; this.brake += (on - this.brake) * (1 - Math.exp(-(on > this.brake ? 24 : 16) * dt)); this.carriage.brake = this.brake; const deep = lets ? smooth(1.8, 4.2, this.fast) * smooth(SITS[0], SITS[1], v_) : 0; this.carriage.sits += (deep - this.carriage.sits) * (1 - Math.exp(-(deep > this.carriage.sits ? 24 : lets ? SITS[2] : 16) * dt)); } this.mover.late = this.strides.late; this.sidled = this.mover.aside ? 0 : this.sidled + dt; this.strides.apart = this.mover.aside ? Math.max(0.03, ease(this.strides.apart, APART, 9, dt)) : ease(this.strides.apart, 0, 9, dt); this.carriage.levels = ease(this.carriage.levels, this.mover.aside ? 1 : 0, 9, dt); if (this.strides.left) this.mover.finds(this.strides.stance); this.mover.step(dt, this.way, this.changed, out, shown, bare); this.changed = false; this.stretch = this.mover.stretch; const w = this.way; this.bend.step(dt, w.vx, w.vz, this.yaw, w.ahead); this.carriage.bent = this.bend.much; this.carriage.gives = Math.max(0, this.strides.dips); this.carriage.lead = this.bend.chest; const { foot, climb } = this.strides, down = climb.on ? [foot[0].down, foot[1].down] : this.mover.down; this.carriage.step(dt, out, Math.hypot(w.vx, w.vz), -w.vx * Math.sin(this.yaw) - w.vz * Math.cos(this.yaw), 1, this.phase, this.strides.climbs, low, (down[1] ? 1 : 0) - (down[0] ? 1 : 0)); this.lays(dt, out, low); }
   /** 0 to 1: how much of his chest and arms is from a recorded stride up a stair, down it or through a bend, and not from the run on the flat. */ laid = 0;
   /** Radians he may bow further than on the flat: up a stair, and onto a block. */ get bows() { return this.up * MORE[0] + this.carriage.steps * 0.2; }
   /** 0 to 1: he runs up or down a stair, and his arms work. */ get treads() { return Math.max(this.strides.stairs, this.down * smooth(HURRIES[0], HURRIES[1], Math.hypot(this.way.vx, this.way.vz))); }
@@ -145,7 +150,7 @@ export class Walk {
     this.laid = 1 - (1 - this.up * 0.1) * (1 - this.down * 0.55) * (1 - this.round * LAYS[2]);
   }
   /** He stands already and the trunk still comes to rest. `low`: he crouches, and then nothing lifts his hips to where a standing man has them. */
-  arrives(dt: number, out: Pose, low = 0) { if (this.on || this.rests > 2) return 0; this.brake *= Math.exp(-12 * dt); this.carriage.brake = this.brake; this.carriage.step(dt, out, 0, 0, 1 - low, 0); return this.carriage.drop; }
+  arrives(dt: number, out: Pose, low = 0) { if (this.on || this.rests > 2) return 0; this.brake *= Math.exp(-12 * dt); this.carriage.brake = this.brake; this.carriage.sits *= Math.exp(-SITS[2] * dt); this.carriage.step(dt, out, 0, 0, 1 - low, 0); return this.carriage.drop; }
   /** 0 to 1: he has let go of the keys at a run and brakes with his whole body: hips down, chest back, arms out. */ brake = 0; private fast = 0;
   readonly carriage = new Carriage(); /** How he lies in a bend. */ readonly bend = new Bend();
   /** 0 to 1: how far he ducks just now. */ ducks = 0;

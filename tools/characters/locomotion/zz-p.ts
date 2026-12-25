@@ -1,0 +1,3 @@
+import { look } from '../../../src/client/characters/motion/under.test.ts'; import { CRITIC } from './course.ts';
+const r = look(CRITIC, true); const [a,b,s] = process.argv.slice(2).map(Number); const c=(x:number)=>(x*100).toFixed(0).padStart(4);
+r.filter((x)=>x.t>=a&&x.t<=b).filter((_,i)=>i%s===0).forEach((x)=>console.log(x.t.toFixed(2),x.leg.slice(0,10).padEnd(10),x.down.map((d)=>d?'#':'.').join(''),'v',x.v.toFixed(1),'hips',c(x.hips),'head',c(x.head),'gr',c(x.ground),'lean',x.lean.toFixed(0).padStart(3),'feet',x.feet.flat().map(c).join(''),'hands',x.hands.flat().map(c).join(''),'elb',x.elbows.flat().map(c).join(''),'knees',c(x.knees[1]-x.knees[0])));

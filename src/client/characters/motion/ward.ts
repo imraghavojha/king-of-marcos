@@ -14,6 +14,7 @@ class Follows { x = 0; v = 0; step(to: number, w: number, dt: number) { const e 
 export class Ward {
   /** The same as in peril.ts: metres the hips go down; radians the trunk tips forward, turns (left positive) and leans to the left; the head goes down and turns away; 0 to 1 the free arm goes up, and how far over the head. */
   drop = 0; tip = 0; turn = 0; roll = 0; nod = 0; away = 0; arm = 0; over = 0;
+  /** 0 to 1: he gives ground with his whole body, see gives.ts, and this leaves him alone. */ yields = 0;
   private high = 0; private thrust = 0; private left = 0; private all = 0;
   private readonly ducks = new Follows(); private readonly leans = new Follows(); private readonly side = new Follows();
   /** One man who strikes at him, once for every picture: how far away, where (radians against where his hips face, left positive), how far the blow has come and whether it comes from above. */
@@ -25,9 +26,9 @@ export class Ward {
   /** 0 to 1: how much of him is busy with it. */ get much() { return Math.max(this.ducks.x, this.leans.x); }
   /** `aims`: 0 to 1. Then the gun stays where it was, and knees and shoulders do a part of it. */
   step(dt: number, aims: number) {
-    const free = 1 - 0.55 * aims, d = clamp(this.ducks.step(this.high, this.high > this.ducks.x ? DOWN : UP, dt), 0, 1), l = clamp(this.leans.step(this.thrust, this.thrust > this.leans.x ? DOWN : UP, dt), 0, 1), s = this.side.step(this.all > 0 ? this.left / this.all : this.side.x, 12, dt);
+    const free = 1 - 0.55 * aims, D = clamp(this.ducks.step(this.high, this.high > this.ducks.x ? DOWN : UP, dt), 0, 1), L = clamp(this.leans.step(this.thrust, this.thrust > this.leans.x ? DOWN : UP, dt), 0, 1), s = this.side.step(this.all > 0 ? this.left / this.all : this.side.x, 12, dt);
     this.high = this.thrust = this.left = this.all = 0;
-    const lone = l * (1 - 0.6 * d);
+    const own = 1 - this.yields, d = D * own, l = L * own, lone = l * (1 - 0.6 * d);
     this.drop = (0.14 * d + 0.06 * lone) * (1 - 0.35 * aims); this.tip = (0.3 * d - 0.15 * lone) * free; this.turn = -0.2 * s * Math.max(d * 0.6, lone) * free; this.roll = -(0.07 * d + 0.2 * lone) * s * free;
     this.nod = 0.27 * d + 0.1 * lone; this.away = -s * (0.18 * d + 0.28 * lone); this.arm = Math.max(d, 0.45 * lone); this.over = d;
   }

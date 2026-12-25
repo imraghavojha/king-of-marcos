@@ -30,8 +30,9 @@ export interface Going {
   wide: number; out: number;
   /** He is about to need his feet at once: aiming, shooting. They come under him sooner. */
   brisk: boolean;
+  /** A step he takes away from a blow, see gives.ts: its number, 0 for none; the shoe that goes first; seconds since it began; seconds at which the two of them leave the ground, and how long each is in the air. */ away: number; leads: 0 | 1; since: number; shoes: readonly [number, number]; quick: number;
 }
-export const going = (): Going => ({ x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: 0, spin: 0, walks: false, floor: true, cycle: 1, duty: 0.6, at: [0, 0.5], clip: new Float32Array(8), each: [0.6, 0.6], home: new Float32Array(6), slide: new Float32Array(3), turns: 0, wide: 0.1, out: 0.1, brisk: false });
+export const going = (): Going => ({ x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: 0, spin: 0, walks: false, floor: true, cycle: 1, duty: 0.6, at: [0, 0.5], clip: new Float32Array(8), each: [0.6, 0.6], home: new Float32Array(6), slide: new Float32Array(3), turns: 0, wide: 0.1, out: 0.1, brisk: false, away: 0, leads: 0, since: 9, shoes: [0, 0], quick: 0.2 });
 
 export interface Foot {
   /** Ball of the foot in the world, and which way it points. */
@@ -55,6 +56,8 @@ const foot = (): Foot => ({ x: 0, y: 0, z: 0, yaw: 0, down: true, since: 1, tilt
 
 /** Heel to ball, and ball to the tip of the shoe. */
 export const SOLE = 0.185, TIP = 0.08;
+/** Metres between two shoes on the ground at least, and between one that stands and one that swings by, while he stands or turns on the spot. */
+const NEAR = 0.22, PASSES = 0.2;
 /** Steeper than this is a step or an edge and not a slope. */
 const STEEP = 0.55;
 /** How far the ball may be behind or ahead of the hips before the leg cannot hold it: standing legs reach 0.87 m, the hips are at 0.75 to 0.9. */
@@ -69,6 +72,7 @@ export class Feet {
   level = 0; private levelV = 0; private wanted = 0; private wantV = 0;
   /** How fast that goes up or down. */
   get climb() { return this.levelV; }
+  /** Which of the two have gone already in the step away from a blow, and which step that is. */ private gone = [true, true]; private way = 0;
   private set = false; private walked = false; private air = false; private last = -1;
 
   /** Puts both feet where a standing man has them. For the first frame, after a jump through space, when joining late. */
@@ -96,7 +100,7 @@ export class Feet {
     if (this.air) { this.air = false; for (const f of this.foot) { f.base = g.y; f.over = Math.max(0, f.y - g.y); f.own = !g.walks; this.leave(f, g.walks ? 0.13 : 0.1); } }
     // Walking and standing choose their places differently. A foot in the air gets a new one, from where it is and with the speed it has.
     else if (this.walked !== g.walks) for (const f of this.foot) if (!f.down) { const rest = (1 - f.t) * f.took; f.own = !g.walks; f.high = 0.04; this.leave(f, Math.max(rest, g.walks ? 0.12 : 0.17)); }
-    this.walked = g.walks;
+    this.walked = g.walks; if (g.away !== this.way) { this.way = g.away; this.gone[0] = this.gone[1] = !g.away; } const away = !g.walks && g.away > 0 && !(this.gone[0] && this.gone[1]) && g.since < 0.7;
     // How long a leg can hold on to a foot at this speed. A sprinter's foot is on the ground for an eighth of a second.
     const quick = g.walks ? smooth(3.2, 5, speed) : 0, hold = g.walks ? Math.min(g.duty * g.cycle, (AHEAD + BEHIND) * 0.92 / Math.max(speed, 0.5)) : 1;
     for (let n = 0; n < 2; n++) {
@@ -110,12 +114,16 @@ export class Feet {
             // Until the clip puts it down again. A foot that left late has less time, never less than a quick step needs.
             let left = (1 - g.at[n]) * g.cycle + late; if (left > g.cycle) left -= g.cycle; f.own = false; this.go(f, clamp(left, 0.15, 0.6)); f.run = quick; f.ox = f.x - g.x + g.vx * dt; f.oz = f.z - g.z + g.vz * dt; f.cx = f.wx = g.vx; f.cz = f.wz = g.vz;
           }
+        } else if (away) {
+          // Away from a blow: the shoe on that side at once, the other one when the first has the weight. One that is in the air already goes where he goes.
+          const first = n === g.leads; if (!this.gone[n] && g.since >= g.shoes[first ? 0 : 1] && (first ? o.down || o.t > 0.8 : this.gone[1 - n] && (o.down || o.t > 0.9))) { this.gone[n] = true; this.stops(g, n, 0); const far = Math.hypot(AT[0] - f.x, AT[1] - f.z); f.own = true; f.high = clamp(0.05 + far * 0.06, 0.05, 0.09); this.go(f, g.quick); this.last = n; }
         } else {
           this.stops(g, 1 - n, 0); const ox = AT[0], oz = AT[1], oy = g.home[5 - n * 3] + AT[2]; this.stops(g, n, 0); const hy = g.home[n * 3 + 2] + AT[2], far = Math.hypot(AT[0] - f.x, AT[1] - f.z), turned = Math.abs(wrap(hy - f.yaw)), urgent = far > 0.3 || turned > 0.95, /* Turning on the spot the foot on the side he turns to opens first and the other one follows: the other way round his knees cross. */ opens = turned > 0.3 && g.slide[2] === 0 && Math.sign(wrap(hy - f.yaw)) === (n ? -1 : 1) ? 0.5 : 0, other = Math.hypot(ox - o.x, oz - o.z) + Math.abs(wrap(oy - o.yaw)) * 0.25;
           // One foot after the other, the one that stands worse first, and not the same one twice while the other is waiting.
-          if ((far > 0.1 || turned > 0.4) && (o.down || (urgent && o.t > (g.slide[2] ? 0.6 : 0.92))) && o.since > (urgent ? 0 : 0.05) && (far + turned * 0.25 + opens >= other + (opens || g.slide[2] ? 0 : turned > 0.3 && o.down && this.last !== 1 - n && Math.abs(wrap(oy - o.yaw)) > 0.3 ? 0.5 : 0) || this.last !== n && other < 0.2 || (this.last === 1 - n && !o.down))) { f.own = true; f.high = clamp(0.035 + far * 0.08 + turned * 0.012, 0.035, 0.085); this.go(f, urgent || g.brisk ? (g.slide[2] ? 0.18 : 0.21) : 0.29); this.last = n; }
+          if ((far > 0.1 || turned > 0.4) && (o.down || (urgent && o.t > (g.slide[2] ? 0.6 : turned > 0.6 ? 0.72 : 0.92))) && o.since > (urgent ? 0 : 0.05) && (far + turned * 0.25 + opens >= other + (opens || g.slide[2] ? 0 : turned > 0.3 && o.down && this.last !== 1 - n && Math.abs(wrap(oy - o.yaw)) > 0.3 ? 0.5 : 0) || this.last !== n && other < 0.2 || (this.last === 1 - n && !o.down))) { f.own = true; f.high = clamp(0.035 + far * 0.08 + turned * 0.012, 0.035, 0.085); this.go(f, urgent || g.brisk ? (g.slide[2] ? 0.18 : 0.21) : 0.29); this.last = n; }
         }
       }
+      if (!f.down && away) this.gone[n] ||= f.t < 0.6;
       if (!f.down) this.swing(f, n, dt, g, ground, hold);
       f.load = ease(f.load, f.down ? 1 : 0, f.down ? 22 : 30, dt);
     }
@@ -160,7 +168,11 @@ export class Feet {
       const c = Math.cos(yaw), s = Math.sin(yaw); let x = g.x + g.vx * (left + half) + side * g.wide * c, z = g.z + g.vz * (left + half) - side * g.wide * s;
       const o = this.foot[1 - n]; if (o.down) { const apart = ((x - o.x) * c - (z - o.z) * s) * side, ahead = Math.abs((x - o.x) * s + (z - o.z) * c); const need = 0.085 * smooth(0.34, 0.2, ahead); if (apart < need) { x += (need - apart) * side * c; z -= (need - apart) * side * s; } }
       f.tx = x; f.tz = z; f.tyaw = yaw - side * g.out;
-    } else { this.stops(g, n, left); f.tx = AT[0]; f.tz = AT[1]; f.tyaw = g.home[n * 3 + 2] + AT[2]; }
+    } else {
+      this.stops(g, n, left); f.tx = AT[0]; f.tz = AT[1]; f.tyaw = g.home[n * 3 + 2] + AT[2];
+      // Never two shoes on one spot: beside the one that stands, on his own side of it.
+      const o = this.foot[1 - n], ox = o.down ? o.x : o.tx, oz = o.down ? o.z : o.tz, dx = f.tx - ox, dz = f.tz - oz, near = Math.hypot(dx, dz); if (near < NEAR) { const c = Math.cos(f.tyaw) * side, s = -Math.sin(f.tyaw) * side, out = dx * c + dz * s, k = -out + Math.sqrt(Math.max(0, out * out + NEAR * NEAR - near * near)); f.tx += c * k; f.tz += s * k; }
+    }
     // Onto the tread and not onto its edge: neither the toes in the next riser nor the ball over nothing.
     const hx = g.x + g.vx * left, hz = g.z + g.vz * left, way = Math.hypot(hx - g.x, hz - g.z), under = way > 0.1 ? ground(hx, hz, g.y + 0.5 + Math.min(way, 1) * 0.7) : g.y, body = Math.abs(under - g.y) < 0.3 + way ? under : g.y, most = body + 0.5, dx = -Math.sin(f.tyaw), dz = -Math.cos(f.tyaw); let h = ground(f.tx, f.tz, most);
     if (ground(f.tx + dx * TIP, f.tz + dz * TIP, most) - h > 0.07) { f.tx -= dx * TIP; f.tz -= dz * TIP; h = ground(f.tx, f.tz, most); }
@@ -196,6 +208,8 @@ export class Feet {
     // Running, the hips are gone before a foot that starts from rest has begun to move: the leg would hang behind him and then whip through.
     // So a running man's foot swings as seen from the hips. It leaves them as fast as the ground does, turns round within a tenth of a second, and comes back to that speed over its place.
     if (f.run > 0) { const T = f.took * TOUCH, q = 1 - e, a = T * e * q ** TURN, l = q * T, X = g.x + mix(f.ox, f.tx - g.x - g.vx * l, k) - f.cx * a + g.vx * b, Z = g.z + mix(f.oz, f.tz - g.z - g.vz * l, k) - f.cz * a + g.vz * b; f.x = mix(f.x, X + f.dx * rest, f.run); f.z = mix(f.z, Z + f.dz * rest, f.run); }
+    // Round the shoe that stands and not through that leg.
+    if (f.own && !g.walks) { const o = this.foot[1 - n], dx = f.x - o.x, dz = f.z - o.z, d = Math.hypot(dx, dz); if (o.down && d < PASSES && d > 1e-3) { const k = (PASSES - d) / d * smooth(0, 0.25, t) * (1 - smooth(0.75, 1, t)); f.x += dx * k; f.z += dz * k; } }
     f.yaw = f.syaw + wrap(f.tyaw - f.syaw) * smooth(0.05, 0.82, t); f.tilt = mix(f.stilt, f.ttilt, smooth(0.3, 0.95, t)); f.mx = (f.x - x) * inv; f.mz = (f.z - z) * inv;
     // Up early and down late: over a step before the shoe gets there. How high it goes is up to the clip, but never less than a shoe needs.
     // Going up, the climb is part of that height: it counts from the hips, or the foot would end up in his ribs.
