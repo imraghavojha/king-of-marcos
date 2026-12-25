@@ -1,5 +1,5 @@
-state: handoff
-step: the lead's two orders for mission 6 and section 4, points 2, 4 and 5 are done as far as they are polish. Three questions for the lead under "Open".
+state: working
+step: mission 6, act `star`: the father meets his daughter before the act ends. Then mission 8 from the film of the play: curtains, audience, painted boards, one commit each.
 ## Take over
 (This branch starts from cloud/next at 45e9b013. Each commit can go in by itself, in this order. The whole branch still merges without a conflict into c1bee71e; the first one is in there already, as 04d6bd2b.)
 1. **bad8d332, mission 6, the bars across the lens.** `content/missions/06-home-court/board.ts`, one test in `tests/missions/home-court.test.ts`. Bridge, landings and board are drawn with a knee rail and a hand rail. What is above 1.2 m is still solid, block for block, but no longer drawn. Counted with the real camera at 23 places, before / after: bars nearer than 6 m in the picture 8 to 22 / 4 to 13; across him between head and hips on the bridge 1 to 2 / 0, and 1 if he looks dead level; nearer than 1.5 m to the lens up to 3 / up to 1.
