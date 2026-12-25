@@ -1,0 +1,20 @@
+14-office-hours, 1, seed 1: 8:25 finished
+14-office-hours, 1, seed 2: 10:36 finished
+14-office-hours, 1, seed 3: 9:34 finished
+14-office-hours, 1, seed 4: 11:36 finished
+14-office-hours, 1, seed 5: 12:25 finished
+14-office-hours, 1, seed 6: 15:59 finished
+14-office-hours, 1, seed 7: 8:54 finished
+14-office-hours, 1, seed 8: 9:40 finished
+## 14-office-hours, alone, 8 games (seed 1, 2, 3, 4, 5, 6, 7, 8)
+finished 8 of 8; 8:25 to 15:59 minutes; downs in ten minutes 1.7 (bar 1 to 2.5: ok); longest quiet 24 s in gun at 5:38 (seed 5); put at the goal 5x: last 10:35 (seed 2), store 4:49 (seed 4), gun 8:55 (seed 5), store 8:16 (seed 6), gun 9:16 (seed 6)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| site | 8 | 1:29 to 1:50 | 49% | 0% | 7 s at 0:49 (seed 1) | 0 | 0.0 |
+| forge | 8 | 0:45 to 1:08 | 97% | 0% | 2 s at 2:15 (seed 1) | 5 | 0.0 |
+| store | 8 | 0:55 to 6:24 | 92% | 15% | 12 s at 2:46 (seed 5) | 66 | 4.6 |
+| gun | 8 | 1:32 to 5:39 | 83% | 17% | 24 s at 5:38 (seed 5) | 32 | 1.2 |
+| learned | 8 | 0:49 to 5:09 | 79% | 14% | 23 s at 9:06 (seed 8) | 26 | 1.6 |
+| last | 8 | 0:00 | 0% | 0% | 1 s at 9:33 (seed 3) | 0 | 0.0 |
+exit 1

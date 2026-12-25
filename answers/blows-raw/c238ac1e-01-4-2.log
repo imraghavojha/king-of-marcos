@@ -1,0 +1,7 @@
+01-quiet-hours, 4 players, seed 2, regular: 441 s, finished, 5 downs, 0 restarts
+most at one player at once: 3 of all kinds, 2 from close by   (close 2, horse 2, head 0, shot 1, engine 0; not counted: shoves and grabs 1)
+three or more at one player: 0.7 s of all kinds in 3 cases, 0.0 s from close by in 0 cases
+   drive, second 370.0, player 1, regular: 3 for 0.37 s, 2 from close by: close: spearman #170 1.7 m, close: spearman #318 1.8 m, shot: crossbowman #474 29.6 m
+   drive, second 406.0, player 3, regular: 3 for 0.13 s, 2 from close by: close: spearman #224 4.4 m, shot: crossbowman #474 33.3 m, close: levy #510 0.7 m
+   drive, second 406.9, player 3, regular: 3 for 0.20 s, 2 from close by: close: levy #319 1.4 m, shot: crossbowman #474 32.0 m, close: levy #510 0.7 m
+exit 0

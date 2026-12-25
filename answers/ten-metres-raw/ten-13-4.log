@@ -1,0 +1,15 @@
+13-bus-loop, 4, seed 1: 10:26 finished
+13-bus-loop, 4, seed 2: 15:51 finished
+13-bus-loop, 4, seed 3: 10:36 finished
+13-bus-loop, 4, seed 4: 13:07 finished
+## 13-bus-loop, 4 players, 4 games (seed 1, 2, 3, 4)
+finished 4 of 4; 10:26 to 15:51 minutes; downs in ten minutes 2.5 (bar 2 to 4.5: ok); longest quiet 32 s in out at 11:22 (seed 4); put at the goal 8x: tower 5:56 (seed 1), tower 8:25 (seed 1), out 9:25 (seed 1), tower 10:58 (seed 2), tower 13:13 (seed 2), out 10:34 (seed 3), out 12:05 (seed 4), counted 13:05 (seed 4)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| rain | 4 | 0:42 to 0:56 | 78% | 2% | 6 s at 0:00 (seed 1) | 3 | 0.0 |
+| queue | 4 | 2:46 to 3:53 | 90% | 14% | 5 s at 3:05 (seed 1) | 26 | 1.1 |
+| tower | 4 | 3:31 to 10:02 | 72% | 15% | 21 s at 4:13 (seed 3) | 41 | 4.2 |
+| out | 4 | 0:57 to 3:58 | 46% | 5% | 32 s at 11:22 (seed 4) | 10 | 0.6 |
+| counted | 4 | 0:01 | 72% | 3% | 0 s at 13:06 (seed 4) | 156 | 0.0 |
+exit 1

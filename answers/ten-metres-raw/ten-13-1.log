@@ -1,0 +1,19 @@
+13-bus-loop, 1, seed 1: 9:15 finished
+13-bus-loop, 1, seed 2: 11:52 finished
+13-bus-loop, 1, seed 3: 7:35 finished
+13-bus-loop, 1, seed 4: 10:17 finished
+13-bus-loop, 1, seed 5: 8:37 finished
+13-bus-loop, 1, seed 6: 7:56 finished
+13-bus-loop, 1, seed 7: 7:49 finished
+13-bus-loop, 1, seed 8: 7:51 finished
+## 13-bus-loop, alone, 8 games (seed 1, 2, 3, 4, 5, 6, 7, 8)
+finished 8 of 8; 7:35 to 11:52 minutes; downs in ten minutes 0.8 (bar 1 to 2.5: TOO FEW); longest quiet 40 s in out at 7:40 (seed 2); put at the goal 3x: out 9:13 (seed 1), out 11:31 (seed 2), out 9:25 (seed 4)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| rain | 8 | 0:41 to 1:50 | 82% | 8% | 6 s at 0:06 (seed 1) | 0 | 0.0 |
+| queue | 8 | 2:52 to 3:29 | 99% | 13% | 3 s at 2:15 (seed 1) | 8 | 0.0 |
+| tower | 8 | 1:52 to 3:02 | 68% | 15% | 25 s at 4:24 (seed 7) | 22 | 0.0 |
+| out | 8 | 0:57 to 5:47 | 71% | 9% | 40 s at 7:40 (seed 2) | 29 | 3.1 |
+| counted | 8 | 0:01 | 98% | 0% | 0 s at 8:36 (seed 5) | 0 | 0.0 |
+exit 1

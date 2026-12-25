@@ -1,0 +1,27 @@
+08-command-performance, 4, seed 1: 8:59 finished
+08-command-performance, 4, seed 2: 9:39 finished
+08-command-performance, 4, seed 3: 8:13 finished
+08-command-performance, 4, seed 4: 12:09 finished
+08-command-performance, 4, seed 5: 8:46 finished
+08-command-performance, 4, seed 6: 8:59 finished
+08-command-performance, 4, seed 7: 8:51 finished
+08-command-performance, 4, seed 8: 8:36 finished
+## 08-command-performance, 4 players, 8 games (seed 1, 2, 3, 4, 5, 6, 7, 8)
+finished 8 of 8; 8:13 to 12:09 minutes; downs in ten minutes 2.1 (bar 2 to 4.5: ok); longest quiet 15 s in wood at 2:27 (seed 6); put at the goal 2x: herald 9:33 (seed 4), fall 10:33 (seed 4)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| queue | 8 | 0:11 to 0:17 | 52% | 1% | 2 s at 0:00 (seed 2) | 0 | 0.0 |
+| wardrobe | 8 | 0:14 to 0:36 | 90% | 2% | 5 s at 0:28 (seed 4) | 3 | 0.0 |
+| call | 8 | 0:18 to 0:40 | 72% | 0% | 4 s at 0:30 (seed 6) | 0 | 0.0 |
+| play | 8 | 0:02 to 0:12 | 88% | 0% | 5 s at 1:12 (seed 1) | 0 | 0.0 |
+| storm | 8 | 0:39 to 0:51 | 78% | 0% | 8 s at 1:20 (seed 6) | 25 | 0.0 |
+| wood | 8 | 0:56 to 1:00 | 87% | 0% | 15 s at 2:27 (seed 6) | 6 | 0.0 |
+| battle | 8 | 0:33 to 1:01 | 94% | 11% | 5 s at 3:12 (seed 4) | 54 | 2.4 |
+| swords | 8 | 0:49 to 0:59 | 100% | 48% | 0 s at 0:00 (seed 1) | 83 | 9.7 |
+| death | 8 | 0:46 to 0:54 | 100% | 0% | 0 s at 0:00 (seed 1) | 2 | 0.4 |
+| herald | 8 | 1:05 to 4:43 | 99% | 23% | 0 s at 0:00 (seed 1) | 44 | 3.3 |
+| fall | 8 | 0:48 to 0:59 | 100% | 0% | 0 s at 0:00 (seed 1) | 21 | 1.0 |
+| bridge | 8 | 0:25 to 0:48 | 78% | 7% | 7 s at 11:45 (seed 4) | 14 | 0.6 |
+| page | 8 | 0:14 | 11% | 0% | 7 s at 8:45 (seed 1) | 0 | 0.0 |
+exit 1

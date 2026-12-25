@@ -1,0 +1,13 @@
+07-high-water, 4 players, seed 1, regular: 708 s, finished, 1 downs, 0 restarts
+most at one player at once: 3 of all kinds, 2 from close by   (close 2, horse 1, head 0, shot 1, engine 0; not counted: shoves and grabs 1)
+three or more at one player: 2.7 s of all kinds in 9 cases, 0.0 s from close by in 0 cases
+   bed, second 66.9, player 1, regular: 3 for 0.20 s, 2 from close by: shot: spearman throws #448 12.8 m, close: levy #509 2.8 m, close: spearman #512 2.3 m
+   bed, second 71.8, player 1, regular: 3 for 0.13 s, 2 from close by: close: levy #319 4.7 m, shot: levy throws #417 5.5 m, close: levy #454 1.4 m
+   bed, second 72.8, player 1, regular: 3 for 0.27 s, 2 from close by: close: levy #412 1.5 m, shot: spearman throws #415 5.4 m, close: levy #454 0.8 m
+   bed, second 73.6, player 1, regular: 3 for 0.37 s, 2 from close by: close: levy #393 0.7 m, close: levy #412 0.7 m, shot: spearman throws #415 4.5 m
+   dam, second 76.4, player 1, regular: 3 for 0.40 s, 2 from close by: close: spearman #415 5.3 m, shot: manAtArms throws #436 6.6 m, close: levy #438 1.6 m
+   dam, second 77.1, player 1, regular: 3 for 0.10 s, 2 from close by: close: levy #417 1.5 m, shot: manAtArms throws #436 7.4 m, close: levy #438 2.0 m
+   dam, second 77.8, player 1, regular: 3 for 0.77 s, 2 from close by: shot: sergeant throws #398 8.9 m, close: spearman #415 3.0 m, close: levy #417 1.3 m
+   dam, second 78.6, player 1, regular: 3 for 0.20 s, 2 from close by: shot: sergeant throws #398 9.0 m, close: spearman #415 4.0 m, close: levy #419 1.6 m
+   dam, second 79.2, player 1, regular: 3 for 0.27 s, 2 from close by: shot: levy throws #401 8.0 m, close: levy #419 1.2 m, close: spearman #431 2.6 m
+exit 0

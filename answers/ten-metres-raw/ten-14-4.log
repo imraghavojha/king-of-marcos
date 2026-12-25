@@ -1,0 +1,16 @@
+14-office-hours, 4, seed 1: 9:25 finished
+14-office-hours, 4, seed 2: 11:17 finished
+14-office-hours, 4, seed 3: 10:46 finished
+14-office-hours, 4, seed 4: 11:02 finished
+## 14-office-hours, 4 players, 4 games (seed 1, 2, 3, 4)
+finished 4 of 4; 9:25 to 11:17 minutes; downs in ten minutes 3.4 (bar 2 to 4.5: ok); longest quiet 7 s in learned at 7:59 (seed 3); put at the goal 4x: gun 7:15 (seed 1), last 11:16 (seed 2), last 10:45 (seed 3), gun 7:19 (seed 4)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| site | 4 | 1:36 to 1:51 | 53% | 1% | 4 s at 0:06 (seed 2) | 1 | 0.0 |
+| forge | 4 | 0:38 to 0:44 | 95% | 1% | 2 s at 1:38 (seed 4) | 2 | 0.0 |
+| store | 4 | 0:55 to 2:35 | 90% | 8% | 4 s at 2:51 (seed 3) | 53 | 2.2 |
+| gun | 4 | 2:57 to 4:22 | 83% | 20% | 7 s at 7:22 (seed 4) | 44 | 4.9 |
+| learned | 4 | 1:17 to 3:21 | 79% | 32% | 7 s at 7:59 (seed 3) | 44 | 4.9 |
+| last | 4 | 0:00 | 20% | 0% | 1 s at 11:16 (seed 2) | 0 | 0.0 |
+exit 1

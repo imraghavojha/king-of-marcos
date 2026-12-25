@@ -1,0 +1,7 @@
+02-toll-road, 4 players, seed 2, regular: 724 s, finished, 3 downs, 0 restarts
+most at one player at once: 3 of all kinds, 2 from close by   (close 2, horse 1, head 0, shot 1, engine 0; not counted: shoves and grabs 1)
+three or more at one player: 0.5 s of all kinds in 3 cases, 0.0 s from close by in 0 cases
+   fare, second 363.8, player 3, regular: 3 for 0.17 s, 2 from close by: close: manAtArms #1042 0.8 m, close: spearman #1045 1.4 m, shot: porter #1052 0.7 m
+   fare, second 364.1, player 3, regular: 3 for 0.20 s, 2 from close by: close: spearman #1045 1.1 m, shot: porter #1052 0.9 m, close: penitent #1055 0.9 m
+   fare, second 364.8, player 3, regular: 3 for 0.10 s, 2 from close by: close: manAtArms #1042 1.4 m, shot: porter #1052 2.0 m, close: penitent #1055 2.6 m
+exit 0

@@ -1,0 +1,20 @@
+01-quiet-hours, 4 players, seed 2, regular: 959 s, finished, 22 downs, 1 restarts
+most at one player at once: 3 of all kinds, 2 from close by   (close 2, horse 2, head 0, shot 1, engine 0; not counted: shoves and grabs 1)
+three or more at one player: 5.6 s of all kinds in 16 cases, 0.0 s from close by in 0 cases
+   armed, second 215.0, player 1, regular: 3 for 0.17 s, 2 from close by: shot: spearman throws #162 16.2 m, close: levy #376 0.7 m, close: spearman #377 2.3 m
+   armed, second 221.0, player 1, regular: 3 for 0.77 s, 2 from close by: shot: spearman throws #162 10.2 m, horse: cavalry #188 3.3 m, close: spearman #377 3.8 m
+   armed, second 226.9, player 2, regular: 3 for 0.13 s, 2 from close by: shot: spearman throws #162 18.1 m, close: spearman #167 2.2 m, close: spearman #377 0.7 m
+   armed, second 227.1, player 2, regular: 3 for 0.37 s, 2 from close by: shot: spearman throws #162 18.6 m, close: looter #177 1.3 m, close: spearman #377 0.8 m
+   armed, second 227.8, player 2, regular: 3 for 0.43 s, 2 from close by: shot: spearman throws #162 19.5 m, close: spearman #167 3.1 m, close: looter #177 2.1 m
+   armed, second 304.1, player 1, regular: 3 for 0.27 s, 2 from close by: close: levy #226 1.5 m, shot: crossbowman #487 16.1 m, close: manAtArms #491 1.7 m
+   drive, second 414.5, player 0, regular: 3 for 0.63 s, 2 from close by: close: levy #229 1.6 m, close: spearman #377 2.8 m, shot: crossbowman #487 30.6 m
+   drive, second 415.2, player 0, regular: 3 for 0.37 s, 2 from close by: close: levy #229 1.1 m, close: looter #329 1.3 m, shot: crossbowman #487 33.0 m
+   drive, second 415.8, player 0, regular: 3 for 0.10 s, 2 from close by: close: looter #329 1.2 m, shot: crossbowman #487 33.5 m, close: spearman #569 2.7 m
+   drive, second 471.9, player 1, regular: 3 for 0.43 s, 2 from close by: close: looter #332 1.5 m, shot: crossbowman #487 38.7 m, close: manAtArms #549 0.7 m
+   drive, second 489.7, player 2, regular: 3 for 0.03 s, 2 from close by: shot: crossbowman #487 34.7 m, close: spearman #547 2.3 m, close: levy #633 3.0 m
+   drive, second 605.2, player 1, regular: 3 for 0.20 s, 2 from close by: close: sergeant #219 1.9 m, close: porter #255 1.7 m, shot: crossbowman #487 6.2 m
+   drive, second 615.1, player 1, regular: 3 for 0.60 s, 2 from close by: close: spearman #195 2.3 m, close: levy #385 1.0 m, shot: crossbowman #487 17.1 m
+   drive, second 618.7, player 1, regular: 3 for 0.03 s, 2 from close by: close: levy #19 1.7 m, close: sergeant #266 1.7 m, shot: crossbowman #487 18.4 m
+   drive, second 627.3, player 3, regular: 3 for 1.00 s, 2 from close by: close: spearman #195 3.4 m, shot: crossbowman #487 23.0 m, close: spearman #534 2.3 m
+   drive, second 701.1, player 3, regular: 3 for 0.03 s, 2 from close by: close: spearman #251 3.2 m, close: spearman #290 3.6 m, shot: levy throws #418 20.3 m
+exit 0
