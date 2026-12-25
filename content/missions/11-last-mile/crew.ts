@@ -200,7 +200,8 @@ export function barrels(c: C) {
   c.act({ signal: `cask/${counters.barrels}/gone` });
   if (counters.barrels === BARRELS) c.act(lines.empty);
 }
-const LIFTS = 6;
+/** How many of these there are in the whole mission. Four people break twice as many: with six they walked the last three hundred metres of Lindsey Street. */
+const LIFTS = (c: C) => (c.players.length > 2 ? 12 : 6);
 /** Nobody has a car, and there is none near. Somebody from the houses has left one at the corner. */
 export function lift(c: C) {
   const { counters } = c, g = host(c), p = c.players.find((q) => q.health > 0);
@@ -209,7 +210,7 @@ export function lift(c: C) {
   counters['lift/waits'] = by ? (counters['lift/waits'] ?? 0) + 1 : 0;
   const waits = counters['lift/waits'] > 90, clear = waits ? 24 : 42;
   if (waits && (counters['lift/next'] ?? 0) > c.tick + 8 * 30) counters['lift/next'] = c.tick + 8 * 30;
-  if (!p || c.tick < (counters['lift/next'] ?? 0) || (counters.lifts ?? 0) >= LIFTS || c.players.some((q) => q.health > 0 && q.vehicle !== null)) return;
+  if (!p || c.tick < (counters['lift/next'] ?? 0) || (counters.lifts ?? 0) >= LIFTS(c) || c.players.some((q) => q.health > 0 && q.vehicle !== null)) return;
   if (g.s.vehicles.some((v) => v.health > 60 && Math.hypot(v.position[0] - p.position[0], v.position[2] - p.position[2]) < clear)) return;
   let best: { at: Vec3; yaw: number } | undefined, near = 42;
   for (const id of Object.keys(roads) as RoadId[]) {
