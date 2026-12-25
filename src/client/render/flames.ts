@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { World } from '../../sim/world.ts';
 import { exactDistance } from './api.ts';
 import type { Decals } from './decals.ts';
+import { dustLeftAt } from './dust.ts';
 import { BIG } from './fires.ts';
 import { fogDepth } from './fog.ts';
 import { grainy, pixelNoise } from './gpu.ts';
@@ -9,7 +10,7 @@ import { LocalLight, type Lights } from './lights.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment, frame } from './uniforms.ts';
 
-const { Fn, If, Loop, Break, attribute, float, vec2, vec3, vec4, mix, smoothstep, positionGeometry, positionView, positionWorld, int, texture3D, screenUV } = tsl;
+const { Fn, If, Loop, Break, attribute, float, vec2, vec3, vec4, mix, smoothstep, positionGeometry, positionView, positionWorld, int, texture3D, screenUV, uv } = tsl;
 
 /** What `smoothstep(0, rim, x)` adds up to from far below up to `x`. */
 const filled = (x: Node, rim: Node): Node => { const t = x.div(rim).clamp(); return t.mul(t).mul(t).mul(t.mul(-0.5).add(1)).mul(rim).add(x.sub(rim).max(0)); };
@@ -20,6 +21,8 @@ interface Tongue { x: number; y: number; z: number; out: [number, number]; half:
 
 /** Smaller ones are sprites (combat/effects.ts). */
 const LEAST = 0.3;
+/** How bright a flame lights the dust before it. */
+const HALO = 1.05;
 const MOST = 20, HOUSE = 2.5;
 /** No two fires alike, and none of them a pillar: what burns in the open is as wide as it is high. Three widths, two heights, and one in three leans with the wind. */
 const WIDE = [0.66, 0.8, 0.94], TALL = [1.3, 1.6], LEAN = [0.9, 0.9, 2.6];
@@ -52,12 +55,14 @@ export function reached(openings: readonly Opening[], fire: { x: number; y: numb
  * the fire leans out over the lintel and climbs the wall. Sprites cannot do that: they hang beside the house.
  */
 export class Flames {
-  private readonly mesh: THREE.Mesh; private readonly place: THREE.InstancedBufferAttribute; private readonly form: THREE.InstancedBufferAttribute; private readonly face: THREE.InstancedBufferAttribute;
+  private readonly mesh: THREE.Mesh; private readonly halo: THREE.Mesh; private readonly place: THREE.InstancedBufferAttribute; private readonly form: THREE.InstancedBufferAttribute; private readonly face: THREE.InstancedBufferAttribute;
   private openings: Opening[] | null = null; private of: World | null = null; private supports = new Map<number, number>();
   private readonly known = new WeakMap<LocalLight, { x: number; y: number; z: number; size: number; revision: number; since: number; key: number; seed: number; now: [number, number, number]; windows: { o: Opening; from: number }[] }>();
   private readonly sooted = new Set<number>(); private last = 0;
   private readonly lamps: { light: LocalLight; key: number; now: number; goal: number }[];
   get shown(): boolean { return this.mesh.visible; }
+  /** Metres from the lens to the farthest one that is drawn. */
+  farthest = Infinity;
 
   constructor(scene: THREE.Scene, shapes: THREE.Data3DTexture, steps: number, lights: Lights) {
     this.lamps = Array.from({ length: NEAR }, () => ({ light: lights.add({ position: [0, 0, 0], color: NEAR_COLOR, candela: 0, radius: 5, flicker: 0.55, shadow: false }), key: -1, now: 0, goal: 0 }));
@@ -81,13 +86,15 @@ export class Flames {
       const a = low.sub(eye).div(safe).toConst(), b = top.sub(eye).div(safe).toConst(), first = a.min(b).toConst(), second = a.max(b).toConst();
       const solid = exactDistance().mul(length.div(positionView.z.negate().max(0.01))).toConst();
       const from = first.x.max(first.y).max(first.z).max(0.25).toConst(), to = second.x.min(second.y).min(second.z).min(solid).toConst(), step = to.sub(from).max(0).div(steps).toConst();
+      // It stands in the dust, not behind it and not on top of it.
+      const through = dustLeftAt(from.add(second.x.min(second.y).min(second.z)).mul(0.5)).toConst();
       const left = float(1).toVar(), light = vec3(0).toVar(), before = float(-9).toVar(), wide = window.select(0.62, half).toConst(), seed = at.w;
       // A small one is no danger to the picture. It stays whole nearer to the lens.
       const near = window.select(1, smoothstep(0.15, 0.9, half).mul(0.65).add(0.35)).toConst();
       // It gets air from all sides: hardly any soot, a body that narrows to its tip, yellow right through. Only from the size of a car on does it burn like oil.
       const oily = window.select(1, smoothstep(0.7, 1.5, half)).toConst();
       const blow = local(vec3(environment.wind.x, 0, environment.wind.z)).xz.mul(0.045).toConst();
-      If(step.greaterThan(1e-4), () => {
+      If(step.greaterThan(1e-4).and(through.greaterThan(0.004)), () => {
         // Large fires move slowly for their size. Each tongue runs up at about the speed of falling the width of the fire.
         const close = smoothstep(11, 4, vec3(eye.x, eye.y.sub(eye.y.clamp(0, high)), eye.z).length().sub(half)).mul(window.select(0, 1)).toConst(), speed = wide.sqrt().mul(2.3).toConst(), tongue = window.select(half, half.min(2.1)).toConst(), /* A larger fire has more tongues, not larger ones. */ tile = window.select(wide.mul(2.7), tongue.mul(3.4)).toConst(), noise = pixelNoise().toConst();
         Loop({ start: int(0), end: int(steps), name: 's' }, ({ s }: Node) => {
@@ -136,7 +143,7 @@ export class Flames {
           const f = body.add(window.select(rough.mul(u.mul(1.5).add(1.5)), 0)).add(size.w.sub(1)).sub(smoothstep(5, 2.1, t.div(near)).mul(2.7)).toConst(),
             open = smoothstep(2, 2.9, t.div(near)).toConst(), rim = window.select(0.5, 0.17).toConst(), was = before.lessThan(-8).select(f, before).toConst(), change = f.sub(was).toConst();
           // The rim of a flame is thinner than a step. One look per step finds it in one pixel and misses it in the next, and the flame ends in dots. This is the mean of the whole step.
-          const flame = change.abs().greaterThan(0.02).select(filled(f, rim).sub(filled(was, rim)).div(change.abs().greaterThan(0.02).select(change, 1)), smoothstep(0, rim, f.add(was).mul(0.5))).clamp().mul(open).toConst();
+          const flame = change.abs().greaterThan(0.02).select(filled(f, rim).sub(filled(was, rim)).div(change.abs().greaterThan(0.02).select(change, 1)), smoothstep(0, rim, f.add(was).mul(0.5))).clamp().mul(open).mul(window.select(smoothstep(0, 0.3, p.y), 1)).toConst();
           before.assign(f);
           If(flame.greaterThan(0.004), () => {
             const thin = flame.mul(step).div(wide).mul(window.select(3.4, hot.mul(5).add(4))).negate().exp().toConst(), core = window.select(smoothstep(0.1, 1.25, f).mul(u.mul(-0.6).add(1)), smoothstep(close.mul(0.04), close.mul(0.62).add(0.4), f).mul(hot.mul(0.88).add(0.12)).mul(close.mul(u).mul(-0.55).add(1))).toConst();
@@ -156,14 +163,14 @@ export class Flames {
         const t = float(0.012).sub(eye.z).div(safe.z).toConst(), p = eye.add(ray.mul(t)).toConst();
         const inside = ray.z.lessThan(0).and(t.greaterThan(0.3)).and(solid.greaterThan(t.add(0.004))).and(p.x.abs().lessThan(half)).and(p.y.greaterThan(0)).and(p.y.lessThan(hole)).toConst();
         If(inside, () => {
-          const n = texture3D(shapes, vec3(p.x, p.y.mul(0.6).sub(frame.time.mul(0.9)), p.z).div(2.1).add(seed.mul(5)), 0).toConst(), hot = n.r.mul(0.8).add(n.g.mul(0.5)).sub(p.y.div(hole).mul(0.3)).toConst(), share = smoothstep(0, 0.6, size.w).toConst();
+          const n = texture3D(shapes, vec3(p.x, p.y.mul(0.6).sub(frame.time.mul(0.9)), p.z).div(2.1).add(seed.mul(5)), 0).toConst(), hot = n.r.mul(0.8).add(n.g.mul(0.5)).sub(p.y.div(hole).mul(0.3)).toConst(), share = smoothstep(0, 0.6, size.w).mul(smoothstep(0, 0.3, p.y)).mul(smoothstep(half, half.sub(0.14), p.x.abs())).toConst();
           light.addAssign(mix(vec3(0.62, 0.15, 0.025), vec3(4.6, 2.3, 0.62), smoothstep(0.3, 0.95, hot)).mul(left).mul(share)); left.mulAssign(share.mul(0.94).oneMinus());
         });
       });
       // With the camera inside a fire the middle of the picture stays free. Only its edge shows the heat, never the whole of it.
       const within = smoothstep(1.5, 0.7, eye.xz.length().div(half)).mul(smoothstep(-0.5, 0.3, eye.y)).mul(smoothstep(high.add(0.5), high.sub(0.5), eye.y)).mul(window.select(0, 1)).toConst();
-      const keep = within.mul(smoothstep(0.35, 0.72, screenUV.sub(0.5).length()).mul(-0.55).add(1)).oneMinus().toConst();
-      const clear = fogDepth(whole.div(length), length).negate().exp().toConst();
+      const keep = within.mul(smoothstep(0.35, 0.72, /* The picture may fill only a part of its target. */ screenUV.div(frame.scale).sub(0.5).length()).mul(-0.55).add(1)).oneMinus().toConst();
+      const clear = fogDepth(whole.div(length), length).negate().exp().mul(through).toConst();
       // A thin flame is orange, its yellow needs depth. Thin yellow over a cold wall is green.
       const deepEnough = smoothstep(0.45, 0.98, left.oneMinus()).toConst();
       light.mulAssign(window.select(vec3(1), mix(vec3(1, 0.42, 0.18), vec3(1), deepEnough)));
@@ -172,6 +179,28 @@ export class Flames {
     m.colorNode = shade.xyz.div(shade.w.max(1e-3)); m.opacityNode = shade.w;
     this.mesh = new THREE.Mesh(geometry, material); this.mesh.frustumCulled = false; this.mesh.renderOrder = 28; this.mesh.visible = false; this.mesh.name = 'Flames'; this.mesh.matrixAutoUpdate = false;
     scene.add(this.mesh);
+    // What the dust takes from a flame it gives back as a glow without a shape, about twice as wide. In clear air there is none.
+    const card = new THREE.InstancedBufferGeometry(), plane = new THREE.PlaneGeometry(2, 2);
+    card.index = plane.index; for (const name of ['position', 'uv']) card.setAttribute(name, plane.attributes[name]);
+    card.setAttribute('flamePlace', this.place); card.setAttribute('flameForm', this.form); card.setAttribute('flameFace', this.face); card.instanceCount = 0;
+    const shine = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), n = shine as Node;
+    shine.name = 'Fire in dust'; shine.lights = false; shine.userData.ownFog = true;
+    const middle = place.xyz.add(vec3(0, inWall.equal(1).select(face.z.mul(0.9), form.y.mul(0.36)), 0)), wide = form.x.max(form.y.mul(0.36)).mul(3.4);
+    n.positionNode = middle.add(frame.cameraWorld.mul(vec4(positionGeometry.xy.mul(wide), 0, 0)).xyz);
+    const far = middle.sub(frame.cameraPosition).length().toVarying('kmHaloFar'), heat = form.w.mul(smoothstep(0, 2.5, form.x.mul(form.y))).toVarying('kmHaloHeat'), beat = place.w.toVarying('kmHaloSeed'), broad = wide.toVarying('kmHaloWide');
+    n.colorNode = Fn(() => {
+      const p = uv().sub(0.5).mul(2).toConst(), solid = exactDistance().mul(positionWorld.sub(frame.cameraPosition).length().div(positionView.z.negate().max(0.01))).toConst();
+      // Only the dust before whatever stands here is lit: a man in front of it stays dark.
+      const left = dustLeftAt(far.min(solid)).max(0.004).toConst(), thick = left.log().negate().toConst();
+      // Light goes round in it, so the billows show and there is no disc: they bend its outline and take turns in it. Warm air carries it up.
+      const n = texture3D(shapes, vec3(p.mul(broad).div(30).add(vec2(0, frame.time.mul(-0.05))), beat.mul(7)), 0).toConst(), lump = n.r.sub(0.67).mul(1.6).add(n.g.sub(0.48).mul(0.2)).toConst();
+      const q = p.add(vec2(lump.mul(0.34), n.b.sub(0.5).mul(0.5))).mul(vec2(1, p.y.greaterThan(0).select(0.72, 1.25))).toConst(), r = q.length().toConst();
+      const fall = r.mul(r).mul(15).add(1).reciprocal().sub(0.0625).max(0).mul(smoothstep(1, 0.6, p.length())).mul(lump.mul(0.75).add(1).clamp(0.3, 1.7)).toConst();
+      const pulse = frame.time.mul(6.1).add(beat.mul(40)).sin().mul(0.07).add(frame.time.mul(2.3).add(beat.mul(90)).sin().mul(0.09)).add(1);
+      return mix(vec3(1, 0.22, 0.03), vec3(1.15, 0.46, 0.1), smoothstep(0.1, 0.8, fall)).mul(fall).mul(left.oneMinus()).div(thick.mul(0.22).add(1)).mul(heat).mul(pulse).mul(HALO);
+    })();
+    this.halo = new THREE.Mesh(card, shine); this.halo.frustumCulled = false; this.halo.renderOrder = 27; this.halo.visible = false; this.halo.name = 'Fire in dust'; this.halo.matrixAutoUpdate = false;
+    scene.add(this.halo);
   }
 
   /** Every frame, after the fires have reported their lights. */
@@ -224,11 +253,12 @@ export class Flames {
     }
     // Where there are too many, the small and far ones are not missed.
     if (list.length > MOST) { const worth = (e: { t: Tongue; far: number }): number => e.t.fire ** 2 / (e.far + 9); list.sort((p, q) => worth(q) - worth(p)).length = MOST; list.sort((p, q) => p.far - q.far); }
+    this.farthest = list.length ? Math.sqrt(list[list.length - 1].far) : Infinity;
     // Far ones first: they are drawn over one another.
     list.reverse().forEach(({ t }, i) => { this.place.setXYZW(i, t.x, t.y, t.z, t.seed); this.form.setXYZW(i, t.half, t.height, t.deep, t.heat); this.face.setXYZW(i, t.out[0], t.out[1], t.hole, t.lean); });
     this.shine(list, instant);
     if (list.length) this.place.needsUpdate = this.form.needsUpdate = this.face.needsUpdate = true;
-    (this.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = list.length; this.mesh.visible = list.length > 0;
+    (this.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = (this.halo.geometry as THREE.InstancedBufferGeometry).instanceCount = list.length; this.mesh.visible = list.length > 0;
   }
 
   /** The nearest flames light the door, the ground and the man beside them, no further than a few metres, and they flicker each in their own way. */
@@ -251,6 +281,9 @@ export class Flames {
       light.candela = lamp.now < 0.01 ? 0 : lamp.goal * lamp.now;
     }
   }
+
+  /** Whether there is dust in the picture for them to light. */
+  dusty(on: boolean): void { this.halo.visible = on && this.mesh.visible; }
 
   private all(world: World): Opening[] {
     if (this.openings) return this.openings;

@@ -5,6 +5,7 @@ import type { ClientContext } from '../core/context.ts';
 import { clear } from './clear.ts';
 import { lighting } from './lighting.ts';
 import { loadSheet } from './particles.ts';
+import { behind } from './pall.ts';
 import { openView } from './haze.ts';
 import earthUrl from './earth.png';
 import fireUrl from './fire.png';
@@ -117,7 +118,7 @@ class Sheet {
       const picture=pictureAt(this.kind,t+.02),whole=Math.floor(picture),part=picture-whole;
       const grows=reach(this.kind,secondsAt(this.kind,whole+1))/reach(this.kind,secondsAt(this.kind,whole));
       // While it goes up it is what one looks at. Only what is left of it gives way to the eye.
-      this.morph.setXYZW(n,grows**-part,grows**(1-part),b.body*(1-.5*open),1-open);
+      this.morph.setXYZW(n,grows**-part,grows**(1-part),b.body*(1-.5*open)*behind(b.pos),1-open);
       this.state.setXYZW(n,b.variant*FRAMES+picture,b.heat,Math.min(1,left*2.6)*(1-.72*open),b.flip);
       this.tint.setXYZ(n,b.tint.r,b.tint.g,b.tint.b);
       n++;

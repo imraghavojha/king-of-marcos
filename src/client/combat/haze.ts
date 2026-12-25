@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu';
-import { attribute, float, mix, positionView, positionWorld, screenSize, screenUV, smoothstep, uniform, uv, varying, vec2, vec3 } from 'three/tsl';
+import { attribute, cameraPosition, float, mix, positionView, positionWorld, screenSize, screenUV, smoothstep, uniform, uv, varying, vec2, vec3 } from 'three/tsl';
 import type { Vec3 } from '../../shared/types.ts';
 import type { ClientContext } from '../core/context.ts';
 import { clear, clearing } from './clear.ts';
@@ -9,6 +9,7 @@ import { arrives, reached } from '../../shared/gust.ts';
 import { TILE, type Particles } from './particles.ts';
 import { Veil } from './veil.ts';
 import { settling, worn } from './wear.ts';
+import { frame } from '../render/uniforms.ts';
 
 /** 0 at the hip, 1 aiming. */
 const aiming=uniform(0);
@@ -19,7 +20,7 @@ export const dull=uniform(0);
  * the lens there is none. Far away nothing changes.
  */
 export const openView=():T.Node<'float'>=>{
-  const far=positionView.z.negate(),off=screenUV.sub(.5).mul(vec2(screenSize.x.div(screenSize.y),1)).length();
+  const far=positionView.z.negate(),off=/* At a lowered resolution the picture fills only a part of its target. */screenUV.div(frame.scale).sub(.5).mul(vec2(screenSize.x.div(screenSize.y),1)).length();
   const centre=mix(mix(float(.5),float(.16),aiming),float(1),smoothstep(.05,.34,off));
   return smoothstep(.9,5.5,far).mul(mix(centre,float(1),smoothstep(7,17,far)));
 };
@@ -101,13 +102,22 @@ export class Haze {
     const mat=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false});
     mat.name='haze';mat.lights=false;
     mat.colorNode=greyer(api.smokeLight(look.xyz,lit),mix(float(.4),float(.85),whole.max(dull)));
-    mat.opacityNode=solid.mul(smoothstep(1,.62,square.length())).mul(look.w).mul(clear(positionWorld)).mul(api.softEdge(.8)).mul(mix(openView(),smoothstep(.6,4.6,positionView.z.negate()),stays));
+    const hides=solid.mul(smoothstep(1,.62,square.length())).mul(look.w).mul(clear(positionWorld)).mul(mix(openView(),smoothstep(.6,4.6,positionView.z.negate()),stays));
+    mat.opacityNode=hides.mul(api.softEdge(.8));
     this.mesh=new T.InstancedMesh(geo,mat,most);
     this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     this.mesh.frustumCulled=this.mesh.visible=false;
     this.mesh.renderOrder=20;this.mesh.name='haze';
     ctx.scene.add(this.mesh);
+    // Once more without colour, for the fire that stands in it (render/dust.ts).
+    this.twin=new T.InstancedMesh(geo,api.dustMaterial((metres:T.Node)=>api.coverAt(metres,positionWorld.sub(cameraPosition).length(),hides),'haze, light left'),most);
+    this.twin.instanceMatrix=this.mesh.instanceMatrix;this.twin.count=0;
+    api.render.dust.add(this.twin,()=>this.mesh!.count&&this.ends>0?[this.begins,this.ends]:null);
   }
+  private readonly twin:T.InstancedMesh|null=null;
+  /** Metres from the lens to the nearest and the farthest cloud one sees. */
+  private begins=0;
+  private ends=0;
 
   /** `long`: how far it is drawn out along the way it flies. Everything else can be set on what comes back. */
   puff(pos:Vec3|T.Vector3,vel:Vec3,size:number,life:number,tint:number,alpha:number,growth=1,long=1.6) {
@@ -193,7 +203,7 @@ export class Haze {
     this.full=this.cover>MOST?this.full+dt:Math.max(0,this.full-dt*2);
     const hurry=1+(this.full>.5?Math.min(5,(this.cover/MOST-.8)*3):0);
     const tall=2*Math.tan(camera.fov*Math.PI/360);
-    let n=0,cover=0;
+    let n=0,cover=0,begins=Infinity,ends=0;
     for(const w of this.slots) {
       if(w.age>=w.life)continue;
       const t=w.age/w.life;
@@ -215,6 +225,7 @@ export class Haze {
           this.look.setXYZW(n,w.tint.r,w.tint.g,w.tint.b,w.alpha*fade*clear*show);
           this.sun.setXYZW(n,sun.dot(along),sun.dot(side),w.stays?w.pot?2:1:0,Math.atan2(along.y,side.y));
           n++;
+          const d=to.copy(w.pos).sub(camera.position).length();if(to.dot(back)<size&&w.alpha*fade*clear>.06){begins=Math.min(begins,d-1);ends=Math.max(ends,d+1);}
         }
         to.copy(w.pos).sub(camera.position);
         const far=-to.dot(back);
@@ -230,7 +241,7 @@ export class Haze {
       w.vel.y-=(w.gravity+rain*1.8)*dt;
     }
     this.cover=cover;
-    this.mesh.count=n;this.mesh.visible=n>0;
+    this.mesh.count=n;this.mesh.visible=n>0;this.twin!.count=Math.max(1,n);this.begins=Math.max(.6,begins);this.ends=ends;
     if(n)this.form.needsUpdate=this.look.needsUpdate=this.sun.needsUpdate=this.mesh.instanceMatrix.needsUpdate=true;
   }
 }

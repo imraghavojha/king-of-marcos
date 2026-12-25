@@ -42,7 +42,7 @@ export class Plumes {
     geo.setAttribute('phaseHeatFadeFlip',this.frame);
     geo.setAttribute('sootColor',this.tint);
     const mat=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false});
-    mat.name="plumes"; mat.lights=false;
+    mat.name="plumes"; mat.lights=false; mat.userData.inDust=true;
     const sheets=[loadSheet(ctx,densityUrl),loadSheet(ctx,flowUrl)], [{map:smoke},{map:flow}]=sheets;
     mat.userData.lean={kind:"plume",map:smoke};
     this.ready=Promise.all(sheets.map(s=>s.ready));

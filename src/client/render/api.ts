@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { GRADES, NEUTRAL, type Grade } from './grade.ts';
+import { Dust } from './dust.ts';
 import { fogOver } from './fog.ts';
 import { distanceFromDepth, isLit } from './gpu.ts';
 import { eachLight, Lights } from './lights.ts';
@@ -71,6 +72,8 @@ class RenderApi {
   flames = false;
   /** Somebody besides the flames needs exactDistance() in this picture. */
   sharp = false;
+  /** What hangs in the air tells here how much light it lets through, so that fire stands in it and not on top of it. */
+  readonly dust = new Dust();
   /** The cloud shapes of the sky (noise.ts), for dust that is marched through. Repeats every 1. There once `render` has started. */
   shapes: THREE.Data3DTexture | null = null;
   /** Far smoke from fires out of sight. Set by the mission's entry in grade.ts; call it to change them. */
@@ -190,3 +193,4 @@ export const smokeLight = (color: Node, toSun: Node): Node => {
   return vec3(color).mul(parts.mul(through.mul(through)).add(rest.mul(through.mul(0.62).add(0.12)))).mul(frame.exposure);
 };
 export { fogOver };
+export { coverAt, dustLeft, dustMaterial } from './dust.ts';

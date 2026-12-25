@@ -82,15 +82,29 @@ export class Pall {
     const lumps = (was: Node): Node => { const n = texture3D(shapes, was.div(11), 0).toConst(); return n.r.sub(.67).mul(1.6).add(n.g.sub(.48).mul(1.5)); };
     /** 1 in the middle of the dome, 0 at its edge. */
     const within = (off: Node): Node => { const out = off.xz.dot(off.xz).div(form.x.mul(form.x).max(.01)), up = off.y.max(0).div(form.y); return float(1).sub(out).sub(up.mul(up)); };
+    /** How thick it is in a place: how far inside, how high up as a share, `t` metres from the lens. */
+    const thickness = (off: Node, t: Node, inside: Node, up: Node, hero: Node): { big: Node; dust: Node } => {
+      const old = was(off).toConst(), big = lumps(old).toConst(), fine = texture3D(shapes, old.div(3.1).add(vec3(.3, .1, .7)), 0).g.sub(.48).mul(.75).toConst();
+      const body = inside.mul(1.6).min(.42).add(big).add(fine).sub(state.y.mul(up.mul(1.6).clamp().mul(.75).add(.55)));
+      const between = state.z.mul(inside.mul(3).clamp()).mul(.3).add(inside.mul(2).clamp().mul(.05));
+      // Houses stop it, but not above their roofs and not with a straight edge: that stood in the air as a star of rays.
+      const along = off.xz.length().toConst(), turn = off.z.atan(off.x).div(2 * Math.PI).add(1).fract().mul(WAYS).toConst(), k = turn.floor().toConst(), wall = mix(walls.element(int(k)), walls.element(int(k.add(1).mod(WAYS))), turn.sub(k)).toConst();
+      // Whoever is near stays a shape, and right before the lens there is nothing. Beyond him it is as thick as it can be.
+      return { big, dust: smoothstep(0, state.y.mul(.6).add(.34), body).mul(BILLOW).max(between).mul(smoothstep(.5, 4.6, t).add(smoothstep(3.2, 5.2, t).mul(1.4))).mul(before(hero, t)).mul(smoothstep(wall.add(2.2), wall, along.add(big.mul(1.5))).max(smoothstep(4, 9, off.y))).mul(form.z).toConst() };
+    };
+    /** The way through the dome, a little larger than it is, because its lumps stand out. `deep` is above 0 where a line meets it. */
+    const crossing = (eye: Node, ray: Node): { deep: Node; from: Node; to: Node } => {
+      const size = vec3(form.x.mul(1.3).add(.5), form.y.mul(1.3).add(.5), form.x.mul(1.3).add(.5)).toConst(), e = eye.div(size).toConst(), way = ray.div(size).toConst();
+      const a = way.dot(way).toConst(), b = e.dot(way).toConst(), deep = b.mul(b).sub(a.mul(e.dot(e).sub(1))).toConst(), half = deep.max(0).sqrt().toConst(), from = b.negate().sub(half).div(a).max(.6).toConst();
+      return { deep, from, to: b.negate().add(half).div(a).min(from.add(24)).toConst() };
+    };
     const shade = Fn(() => {
       const whole = sheet.toVarying('pallSheet').sub(cameraPosition).toConst(), length = whole.length().toConst(), ray = whole.div(length).toConst();
       const solid = api.exactDistance().mul(length.div(SHEET)).toConst();
-      // The way through the dome, a little larger than it is, because its lumps stand out.
-      const size = vec3(form.x.mul(1.3).add(.5), form.y.mul(1.3).add(.5), form.x.mul(1.3).add(.5)).toConst(), eye = cameraPosition.sub(at).toConst(), e = eye.div(size).toConst(), way = ray.div(size).toConst();
-      const a = way.dot(way).toConst(), b = e.dot(way).toConst(), deep = b.mul(b).sub(a.mul(e.dot(e).sub(1))).toConst();
+      const eye = cameraPosition.sub(at).toConst(), { deep, from, to } = crossing(eye, ray);
       const left = float(1).toVar(), light = float(0).toVar();
       If(deep.greaterThan(0), () => {
-        const half = deep.sqrt().toConst(), from = b.negate().sub(half).div(a).max(.6).toConst(), to = b.negate().add(half).div(a).min(from.add(24)).toConst(), span = to.sub(from).toConst();
+        const span = to.sub(from).toConst();
         If(span.greaterThan(.05).and(solid.greaterThan(from)), () => {
           const jitter = api.pixelNoise().toConst(), hero = beside(ray).toConst();
           Loop({ start: int(0), end: int(steps), name: 's' }, ({ s }: Node) => {
@@ -101,13 +115,7 @@ export class Pall {
             const t = mix(near, next, jitter).min(solid).toConst(), step = next.min(solid).sub(near).toConst(), off = eye.add(ray.mul(t)).toConst();
             const inside = within(off).toConst(), up = off.y.max(0).div(form.y).toConst();
             If(inside.greaterThan(-.7), () => {
-              const old = was(off).toConst(), big = lumps(old).toConst(), fine = texture3D(shapes, old.div(3.1).add(vec3(.3, .1, .7)), 0).g.sub(.48).mul(.75).toConst();
-              const body = inside.mul(1.6).min(.42).add(big).add(fine).sub(state.y.mul(up.mul(1.6).clamp().mul(.75).add(.55)));
-              const between = state.z.mul(inside.mul(3).clamp()).mul(.3).add(inside.mul(2).clamp().mul(.05));
-              // Houses stop it, but not above their roofs and not with a straight edge: that stood in the air as a star of rays.
-              const along = off.xz.length().toConst(), turn = off.z.atan(off.x).div(2 * Math.PI).add(1).fract().mul(WAYS).toConst(), k = turn.floor().toConst(), wall = mix(walls.element(int(k)), walls.element(int(k.add(1).mod(WAYS))), turn.sub(k)).toConst();
-              // Whoever is near stays a shape, and right before the lens there is nothing. Beyond him it is as thick as it can be.
-              const dust = smoothstep(0, state.y.mul(.6).add(.34), body).mul(BILLOW).max(between).mul(smoothstep(.5, 4.6, t).add(smoothstep(3.2, 5.2, t).mul(1.4))).mul(before(hero, t)).mul(smoothstep(wall.add(2.2), wall, along.add(big.mul(1.5))).max(smoothstep(4, 9, off.y))).mul(form.z).toConst();
+              const { big, dust } = thickness(off, t, inside, up, hero);
               If(dust.greaterThan(.003), () => {
                 // Bright where there is less dust a step nearer to the sun, dark in the hollows, darker towards the ground and in the depth of it all.
                 const sunward = lumps(was(off.add(sun.mul(1.3)))).toConst(), relief = smoothstep(-.45, .5, big.sub(sunward).sub(sunward.mul(.35)).add(.02));
@@ -138,6 +146,26 @@ export class Pall {
     // Before its own clouds and before the fire of a gun, which has to be seen in it.
     this.mesh.renderOrder = 16; this.mesh.name = 'pall';
     ctx.scene.add(this.mesh);
+    // The same dust once more, only how much light it leaves, for the fire that stands in it (render/dust.ts). Fewer steps do: nobody sees it itself.
+    const looks = 6;
+    const left = (metres: Node): Node => Fn(() => {
+      const ray = sheet.toVarying('pallSheet').sub(cameraPosition).normalize().toConst(), eye = cameraPosition.sub(at).toConst(), { deep, from, to } = crossing(eye, ray), sum = vec4(0).toVar(), span = to.sub(from).toConst();
+      If(deep.greaterThan(0).and(span.greaterThan(.05)), () => {
+        const hero = beside(ray).toConst();
+        Loop({ start: int(0), end: int(looks), name: 's' }, ({ s }: Node) => {
+          const near = from.add(span.mul(float(s).div(looks).pow(1.7))).toConst(), next = from.add(span.mul(float(s).add(1).div(looks).pow(1.7))).toConst(), t = near.add(next).mul(.5).toConst(), off = eye.add(ray.mul(t)).toConst(), inside = within(off).toConst();
+          If(inside.greaterThan(-.7), () => { sum.addAssign(metres.sub(near).clamp(0, next.sub(near)).mul(thickness(off, t, inside, off.y.max(0).div(form.y), hero).dust)); });
+        });
+      });
+      return sum.negate().exp();
+    })();
+    const twin = api.dustMaterial(left, 'pall, light left'); (twin as Node).vertexNode = m.vertexNode;
+    api.render.dust.add(new T.Mesh(this.mesh.geometry, twin), () => {
+      if (this.age < 0) return null;
+      const eye = ctx.camera.position, from = this.at.value, wide = this.form.value.x * 1.3 + .5, d = Math.hypot(eye.x - from.x, eye.y - from.y, eye.z - from.z);
+      return [Math.max(.6, d - wide), d + wide];
+    });
+    LIVE.push(this);
   }
   begin(from: Vec3, roll: Roll, age = 0) {
     const { weather } = this.ctx.environment;
@@ -185,4 +213,6 @@ export class Pall {
     return true;
   }
 }
-const SCALE = new T.Vector3(), FORTH = new T.Matrix4().makeTranslation(0, 0, -SHEET);
+/** Share of the light from a place that comes through all the dust of houses. For what is drawn after the dome and before its clouds. */
+export const behind = (at: T.Vector3): number => LIVE.reduce((left, p) => left * p.through(at), 1);
+const LIVE: Pall[] = [], SCALE = new T.Vector3(), FORTH = new T.Matrix4().makeTranslation(0, 0, -SHEET);

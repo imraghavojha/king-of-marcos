@@ -27,6 +27,7 @@ import { Forge, Parade } from './warm.ts';
 import { guardBuffers } from './whole.ts';
 import { WEATHER, approach, weatherAt, type Weather } from './weather.ts';
 import { hourAfter, hoursTo } from '../core/hours.ts';
+import { dustLeft } from './dust.ts';
 import { Flames } from './flames.ts';
 
 const { context, vec4, positionWorld, float } = tsl;
@@ -206,6 +207,7 @@ export function create(): ClientModule {
     post = new Post(gpu, q, screen, cover, render.probes, size.x, size.y);
     if (under) waterPass = new WaterPass(gpu, q, screen, sky, shadows);
     frame.outputSize.value.copy(size);
+    render.dust.resize(w, h);
     screenTextures.behind.value = screen.behind.texture; screenTextures.far.value = screen.far.texture; screenTextures.sharp.value = screen.sharp.texture;
   };
 
@@ -365,6 +367,7 @@ export function create(): ClientModule {
     if (under) waterPass?.draw(gpu, s, under.active || parading);
     if (flames?.shown || render.sharp) s.drawSharp();
     if (screenTextures.usesBehind) renderer.copyTextureToTexture(s.lit.texture, s.behind.texture);
+    const dusty = render.dust.draw(gpu, camera, flames?.farthest ?? Infinity, parading); flames?.dusty(dusty);
 
     renderer.autoClear = false; renderer.opaque = false;
     s.over.viewport.set(0, 0, frame.size.value.x, frame.size.value.y);
@@ -450,6 +453,9 @@ export function create(): ClientModule {
           if (material.userData?.ownFog) return result;
           if (material.isShadowPassMaterial || material.transparent !== true || builder.renderer.getMRT()) return result;
           const adds = material.blending === THREE.AdditiveBlending || (material.blending === THREE.CustomBlending && material.blendDst === THREE.OneFactor);
+          // Drawn after the dust, so it has to be told what hangs before it: sparks, torches, the glass of lamps. The black smoke of a fire asks for it.
+          const { renderOrder } = builder.object, left = (renderOrder > 20 && renderOrder < 40) || material.userData?.inDust ? dustLeft().toConst() : null;
+          if (left) result = adds ? vec4(result.rgb.mul(left), result.a) : material.premultipliedAlpha ? result.mul(left) : vec4(result.rgb, result.a.mul(left));
           const light = result.rgb.mul(isLit(material) ? frame.exposure : float(1));
           const over = adds ? float(0) : material.premultipliedAlpha ? result.a : float(1);
           if (under) { const wet = waterOver(light, positionWorld, over, result.a); return vec4(wet.rgb.min(400), wet.a); }
