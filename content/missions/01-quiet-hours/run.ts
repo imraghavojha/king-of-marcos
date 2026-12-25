@@ -107,20 +107,20 @@ export const course: CourseDef = {
         plate([0, 6.5, -0.4], [3.9, 0.16, 1.9]),
       ],
       [
-        // A second and a bit in which it only cracks, two in which it falls.
+        // One crack. Then it stands still for seven tenths of a second and nothing is heard. Then it leans out, and in two seconds it is down.
         { t: 0.12, turn: [0, 0.03, 0.04], ease: 'stop' },
-        { t: 1.25, turn: [0, 0.05, 0.07], ease: 'linear' },
+        { t: 0.82, turn: [0, 0.03, 0.04], ease: 'linear' },
         { t: 1.45, turn: [0, 0.1, 0.12], move: [-0.1, -0.15, 0.1], ease: 'fall' },
         { t: 2.2, turn: [0, 0.27, 0.3], move: [-0.5, -0.5, 0.7], ease: 'linear' },
         { t: 3.3, turn: [0.06, 0.85, 0.76], move: [-2.1, -5.1, 4], ease: 'fall' },
         { t: 3.8, turn: [0.08, 1.02, 0.86], move: [-2.8, -5.7, 5.2], ease: 'stop' },
       ],
       [
-        // Until it strikes the ground only dribbles of dust: whoever looks sees the crack, the tilting and the fall, and then nothing.
-        { t: 0, what: 'hit', at: [0, 4, 0], energy: 0.9, dust: 0.2 },
-        { t: 0.4, what: 'creak', at: [0, 1, 0], energy: 0.6, dust: 0 },
-        { t: 0.8, what: 'crack', at: [-3.6, 3.3, 0], energy: 0.4, dust: 0.15 },
-        { t: 1.25, what: 'crack', at: [-2, 0, 0], energy: 0.9, dust: 0.2 },
+        // No dust at all until it strikes the ground: whoever looks sees the crack, the leaning and the fall, and then nothing.
+        { t: 0, what: 'hit', at: [0, 4, 0], energy: 0.9, dust: 0 },
+        { t: 0.4, what: 'creak', at: [0, 1, 0], energy: 0, dust: 0 },
+        { t: 0.8, what: 'crack', at: [-3.6, 3.3, 0], energy: 0.4, dust: 0 },
+        { t: 1.25, what: 'crack', at: [-2, 0, 0], energy: 0.9, dust: 0 },
         { t: 1.8, what: 'creak', at: [0, 3, 0], energy: 1, dust: 0 },
         { t: 3.3, what: 'hit', at: [0, 3, 2], energy: 1 },
         { t: 3.8, what: 'hit', at: [-2, 5, 2], energy: 0.7 },
@@ -148,7 +148,8 @@ export const course: CourseDef = {
         { t: 0.7, turn: [0, 0.03, 0.04], move: [0.2, -0.2, 0], ease: 'linear' },
         { t: 1.3, turn: [0, 0.05, -0.1], move: [0.5, -3.1, 0], ease: 'fall' },
       ],
-      [{ t: 0, what: 'crack', at: [0, 0, 0], energy: 0.8 }, { t: 1.3, what: 'hit', at: [0, 0, 0], energy: 0.9 }],
+      // No dust: it stands beside him, and its cloud once hid the whole corner two seconds before that fell.
+      [{ t: 0, what: 'crack', at: [0, 0, 0], energy: 0.8, dust: 0 }, { t: 1.3, what: 'hit', at: [0, 0, 0], energy: 0.9, dust: 0 }],
     ),
     // Storeys two to four above the hole. They lean out further with every jolt, and then come down flat, like a page.
     { ...piece(

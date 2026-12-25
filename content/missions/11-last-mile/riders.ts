@@ -72,7 +72,7 @@ export function pack(c: C, car: Car, count: number, aim: Aim = 'bed') {
   }
   return sent > 0;
 }
-const drop = (c: C, id: number) => { for (const s of ['', '/car', '/at', '/side', '/t', '/stuck', '/aim']) delete c.counters[`ride/${id}${s}`]; };
+const drop = (c: C, id: number) => { for (const s of ['', '/car', '/at', '/side', '/t', '/stuck', '/aim', '/n', '/gap']) delete c.counters[`ride/${id}${s}`]; };
 export const riding = (c: C) => {
   const v = host(c).s.army.view, a = host(c).s.army;
   let n = 0;
@@ -81,7 +81,7 @@ export const riding = (c: C) => {
 };
 /** As fast as a horse can go, and always a little faster than the car he is after. Whoever drives flat out has to be
  *  worth riding after as well. Far behind, where nobody sees it, they make up for more. */
-const GALLOP = 19.5, FLAT_OUT = 31;
+const GALLOP = 19.5, FLAT_OUT = 34;
 export function riders(c: C, grab?: Grab) {
   const { counters } = c, g = host(c), a = g.s.army, v = a.view;
   for (let i = 0; i < v.count; i++) {
@@ -106,16 +106,26 @@ export function riders(c: C, grab?: Grab) {
       counters[k + '/car'] = other.id;
       car = other;
     }
-    const s = street(c, car), at = counters[k + '/at'], side = counters[k + '/side'] * s.way, gap = (s.at - at) * 2 * s.way;
+    const s = street(c, car);
+    // Two streets lie on the same asphalt, and the car has just changed from one to the other. He stays as far behind it as he was.
+    if (counters[k + '/n'] !== undefined && counters[k + '/n'] !== s.n) counters[k + '/at'] = s.at - s.way * (counters[k + '/gap'] ?? 0);
+    counters[k + '/n'] = s.n;
+    counters[k + '/gap'] = (s.at - counters[k + '/at']) * s.way;
+    const at = counters[k + '/at'], side = counters[k + '/side'] * s.way, gap = (s.at - at) * 2 * s.way;
     own(g, i);
     saddle(g, i, true);
     // He is level with your door, not with your bumper.
     const want = gap - 1, reach = Math.min(Math.max(GALLOP, Math.min(FLAT_OUT, car.speed + 1.8 + Math.max(0, Math.min(4.5, (want - 6) * 0.14)))), Math.max(4, car.speed + (want > 0 ? Math.min(7, want * 0.8) : Math.max(-6, want))));
     const next = at + (s.way * reach) / 60, wide = handling[car.kind].width + 1.4, lane = s.side + side * (Math.abs(want) < 7 ? wide : 3.6);
-    let p = s.off < 9 ? spotOn(c, s.t, next, Math.max(-7, Math.min(7, lane)), v.y[i]) : undefined;
-    // A horse is longer than it is wide: its head and its croup need room as well.
-    if (p && [1.25, -1.05].some((n) => g.world.blocked(p!.at[0] - Math.sin(p!.yaw) * n, p!.at[1] + 0.4, p!.at[2] - Math.cos(p!.yaw) * n, 0.26, 1.2))) p = undefined;
-    if (!p || (p.at[0] - v.x[i]) ** 2 + (p.at[2] - v.z[i]) ** 2 > 60) {
+    // Room for him there? A horse is longer than it is wide: its head and its croup need room as well. And near enough to where he is.
+    const fits = (x: number) => {
+      const q = spotOn(c, s.t, next, Math.max(-7, Math.min(7, x)), v.y[i]);
+      return q && (q.at[0] - v.x[i]) ** 2 + (q.at[2] - v.z[i]) ** 2 <= 60 && ![1.25, -1.05].some((n) => g.world.blocked(q.at[0] - Math.sin(q.yaw) * n, q.at[1] + 0.4, q.at[2] - Math.cos(q.yaw) * n, 0.26, 1.2)) ? q : undefined;
+    };
+    // Beside your door he needs his own side. On the way there he squeezes past what stands at the kerb.
+    let p = s.off < 9 ? fits(lane) : undefined;
+    if (!p && s.off < 9 && want > 7) p = fits(lane * 0.4) ?? fits(-lane * 0.4) ?? fits(-lane);
+    if (!p) {
       // A wall, a corner, a lawn. He reins in, and after a moment he is out of it.
       counters[k + '/at'] = next;
       v.anim[i] = anim.mounted;

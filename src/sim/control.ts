@@ -1,3 +1,4 @@
+import { choked } from './gust.ts';
 import type { Game } from './index.ts';
 import type { PlayerState } from '../shared/types.ts';
 import { counter, dist } from './state.ts';
@@ -60,9 +61,9 @@ export function took(g: Game, p: PlayerState) {
   controlOf(g, p).next = g.s.time + APART;
   counter(g.s, 'control/taken');
 }
-/** Somebody else is at it, or he cannot defend himself. Nobody starts a blow now. */
+/** Somebody else is at it, he cannot defend himself, or the dust is so thick that nobody sees him. Nobody starts a blow now. */
 export function spared(g: Game, p: PlayerState, i: number) {
   const c = g.s.controls[p.id];
-  return helpless(g, p) || (!!c && g.s.time < c.until && c.by !== g.s.army.view.id[i]);
+  return helpless(g, p) || choked(g, p.position) || (!!c && g.s.time < c.until && c.by !== g.s.army.view.id[i]);
 }
 export const netsLeft = (g: Game) => (g.s.counters['net/thrown'] ?? 0) < NETS;

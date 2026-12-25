@@ -2,6 +2,7 @@
 // A panel can break off alone, and then everything that was modelled with it goes too. So whatever belongs to a floor has to stand on it or hang
 // from it. Lamps that belonged to the floor BELOW them stayed in the open sky when their ceiling had gone.
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import test from 'node:test';
 import { NodeIO } from '@gltf-transform/core';
 
@@ -22,7 +23,7 @@ function groups(mesh) {
 const touch = (a, b) => [0, 1, 2].every((c) => a[c] - GAP <= b[c + 3] && b[c] - GAP <= a[c + 3]);
 
 // Not the fire core, which never falls: its exit signs belong to the floor under them. Nor the hall on the eleventh: its folded ceiling is one with its floor, and no piece of a big moment takes that away.
-test('what belongs to a floor stands on it or hangs from it', async () => {
+test('what belongs to a floor stands on it or hangs from it', { skip: !existsSync(new URL('model.glb', import.meta.url)) && 'model.glb is made on the Mac: python3 model.py' }, async () => {
   const doc = await new NodeIO().read(new URL('model.glb', import.meta.url).pathname), bad = [];
   let floors = 0, parts = 0;
   for (const node of doc.getRoot().listNodes()) {

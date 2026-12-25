@@ -21,16 +21,47 @@ export function dice(text: string): Random {
 }
 const spans = (from: number, to: number, step: number) => { const n = Math.max(1, Math.round((to - from) / step)), w = (to - from) / n; return Array.from({ length: n }, (_, i) => [from + i * w, from + (i + 1) * w] as const); };
 
+/** Fresh breaks: deeper in the material, and darker than any face. No two next to each other are the same. */
+const BROKE = ['#6a645a', '#5b564d', '#777064', '#4d4942'].map((c) => look('concreteBroken', c, 0.35));
+/** Corners of something broken, anywhere within `a` by `b`, always convex and never twice the same. */
+function outline(r: Random, a: number, b: number, n = 7): [number, number][] {
+  return hull(Array.from({ length: n }, (_, i): [number, number] => { const t = ((i + r() * 0.8) / n) * 2 * Math.PI, c = Math.cos(t), s = Math.sin(t), k = (0.72 + r() * 0.28) / Math.max(Math.abs(c), Math.abs(s)); return [a * c * k, b * s * k]; }));
+}
+function hull(points: [number, number][]): [number, number][] {
+  const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (list: [number, number][]) => { const out: [number, number][] = []; for (const q of list) { while (out.length > 1 && (out[out.length - 1][0] - out[out.length - 2][0]) * (q[1] - out[out.length - 2][1]) - (out[out.length - 1][1] - out[out.length - 2][1]) * (q[0] - out[out.length - 2][0]) <= 1e-6) out.pop(); out.push(q); } return out.slice(0, -1); };
+  return [...half(p), ...half(p.reverse())];
+}
+/** A flat piece with an outline. `put`: from the two axes of the outline and the height to the frame. `lean`: where the lower edge runs, from where the upper one does. The rim is a break. */
+function chip(sink: MeshSink, f: Frame, put: (a: number, b: number, y: number) => Vec3, rim: [number, number][], lean: (b: number) => number, low: number, high: number, face: Look, r: Random, broke: readonly Look[] = BROKE) {
+  const line = hull(rim), top = line.map(([a, b]) => put(a, b, high)), foot = line.map(([a, b]) => put(a, lean(b), low)), uv = line.map(([a, b]): [number, number] => [a, b]);
+  const middle = [0, 1, 2].map((k) => [...top, ...foot].reduce((t, p) => t + p[k], 0) / (2 * line.length)) as Vec3;
+  const turned = (points: Vec3[], l: Look, uvs: [number, number][]) => {
+    const [a, b, c] = points, u = [0, 1, 2].map((k) => b[k] - a[k]), v = [0, 1, 2].map((k) => c[k] - a[k]);
+    let n: Vec3 = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const long = Math.hypot(...n); if (long < 1e-9) return;
+    const out = (a[0] - middle[0]) * n[0] + (a[1] - middle[1]) * n[1] + (a[2] - middle[2]) * n[2] < 0 ? -1 : 1;
+    n = n.map((k) => (k / long) * out) as Vec3; polygon(sink, f, points, n, l, uvs);
+  };
+  turned(top, face, uv); turned(foot, broke[0], uv);
+  line.forEach((p, i) => {
+    const n = (i + 1) % line.length, l = broke[Math.floor(r() * broke.length)], long = Math.hypot(line[n][0] - p[0], line[n][1] - p[1]), tall = high - low;
+    turned([top[i], top[n], foot[n]], l, [[0, tall], [long, tall], [long, 0]]); turned([top[i], foot[n], foot[i]], l, [[0, tall], [long, 0], [0, 0]]);
+  });
+}
+/** The same for something that lies there: its foot at y 0, `tall` high. */
+const lies = (sink: MeshSink, f: Frame, a: number, b: number, tall: number, face: Look, r: Random, broke?: readonly Look[], n = 7, wider = 1.12) => chip(sink, f, (x, z, y) => [x, y, z], outline(r, a, b, n), (k) => k * wider, 0, tall, face, r, broke);
 /** Where it broke: teeth of concrete and bent bars. Without it a slab reads as a box. */
 function tear(sink: MeshSink, f: Frame, [w, h, d]: Vec3, side: 'x0' | 'x1' | 'z0' | 'z1', r: Random) {
   const along = side[0] === 'x' ? d : w, out = side[0] === 'x' ? w : d, sign = side[1] === '0' ? -1 : 1;
   const at = (u: number, y: number, o: number): Vec3 => (side[0] === 'x' ? [sign * (out + o), y, u] : [u, y, sign * (out + o)]);
   for (let u = -along; u < along; ) {
-    const wide = 0.18 + r() * 0.75, reach = 0.08 + r() ** 2 * 0.75, low = -h * (0.3 + r() * 0.7), high = h * (0.55 + r() * 0.44), next = Math.min(along, u + wide);
-    const tooth = new Frame(f.point(...at((u + next) / 2, 0, 0)), Math.atan2(f.direction(0, 0, 1)[0], f.direction(0, 0, 1)[2]) + (r() - 0.5) * 0.5, (r() - 0.5) * 0.22);
-    const half = (next - u) / 2 + 0.03;
-    if (side[0] === 'x') box(sink, tooth, [sign > 0 ? -0.3 : -reach, low, -half], [sign > 0 ? reach : 0.3, high, half], RAW);
-    else box(sink, tooth, [-half, low, sign > 0 ? -0.3 : -reach], [half, high, sign > 0 ? reach : 0.3], RAW);
+    // Bites and tongues of every width, never longer than they are wide: narrow and long they looked like a row of flames. It breaks deeper below than above, or the other way round, never straight down.
+    const wide = 0.12 + r() ** 1.6 * 1.2, next = Math.min(along, u + wide), reach = Math.min(0.05 + r() ** 2 * 0.8, (next - u) * 0.5 + 0.03), half = (next - u) / 2 + 0.05, mid = (u + next) / 2, sag = (r() - 0.5) * 0.1;
+    const rim: [number, number][] = [[-half, -0.3], [half, -0.3], [-half * (0.45 + r() * 0.5), reach * (0.3 + r() * 0.6)], [half * (0.45 + r() * 0.5), reach * (0.3 + r() * 0.6)], ...Array.from({ length: 2 + Math.floor(r() * 3) }, (): [number, number] => [(r() * 1.7 - 0.85) * half, reach * (0.5 + r() * 0.5)])];
+    const under = 0.35 + r() * 0.9, low = -h * (0.55 + r() * 0.43), high = h * (0.72 + r() * 0.26);
+    chip(sink, f, (a, o, y) => at(mid + a, y + (o > 0 ? o * sag : 0), o), rim, (o) => (o > 0 ? o * under : o), low, high, CONCRETE, r);
+    // The larger grains that stay in the break.
+    if (r() < 0.6) { const c = 0.05 + r() * 0.07, y = low + (high - low) * r(), o = reach * 0.3 * Math.min(1, under); chip(sink, f, (a, b, z) => at(mid + a, y + z, o + b), outline(r, c, c * 0.8, 5), (k) => k * 0.7, -c * 0.5, c * 0.5, RAW, r); }
     u = next;
   }
   for (let u = -along + 0.15; u < along; u += 0.24 + r() * 0.35) {
@@ -42,6 +73,7 @@ function tear(sink: MeshSink, f: Frame, [w, h, d]: Vec3, side: 'x0' | 'x1' | 'z0
 }
 const DRAW: Record<NonNullable<Block['look']>, (sink: MeshSink, f: Frame, half: Vec3, r: Random, litter: boolean) => void> = {
   none() {},
+  wreck,
   concrete: (s, f, [w, h, d]) => box(s, f, [-w, -h, -d], [w, h, d], CONCRETE),
   brick: (s, f, [w, h, d]) => box(s, f, [-w, -h, -d], [w, h, d], BRICK),
   steel: (s, f, [w, h, d]) => box(s, f, [-w, -h, -d], [w, h, d], STEEL),
@@ -53,19 +85,24 @@ const DRAW: Record<NonNullable<Block['look']>, (sink: MeshSink, f: Frame, half: 
     for (const e of [-1, 1]) tube(s, f, at(e * (long - 0.02)), at(e * Math.max(0, long - 0.09)), thick * 1.45, CLAMP, 8);
     for (let u = -long + 0.4 + r(); u < long - 0.3; u += 1.6 + r() * 3.4) tube(s, f, at(u), at(Math.min(long, u + 0.03 + r() * 0.12)), thick * 1.02, RUBBED, 8);
   },
-  /** A walkway: painted plate in a frame of angle iron, bars across it to stand on, the paint gone along the middle. */
+  /** A walkway: painted plate in a frame of angle iron, bars across it to stand on. Bare and dull only where boots go: in places, one step beside the other, never the same on every bar. */
   plate(s, f, [w, h, d], r) {
     const long = w >= d, L = long ? w : d, D = long ? d : w, put = (a: number, b: number, y0: number, y1: number, c: number, e: number, l: Look) => box(s, f, long ? [a, y0, c] : [c, y0, a], long ? [b, y1, e] : [e, y1, b], l);
     put(-L, L, -h, h - 0.006, -D, D, PAINTED);
-    for (const e of [-1, 1]) put(-L, L, h - 0.03, h + 0.002, e > 0 ? D - 0.04 : -D, e > 0 ? D : -D + 0.04, WORN);
-    for (const [a, b] of spans(-L, L, 2.5)) { put(a, a + 0.03, h - 0.03, h + 0.002, -D, D, WORN); put(b - 0.03, b, h - 0.03, h + 0.002, -D, D, WORN); }
-    for (const [a, b] of spans(-L + 0.05, L - 0.05, 0.13)) { const u = (a + b) / 2, cut = D * (0.25 + 0.3 * r()); put(u - 0.012, u + 0.012, h - 0.01, h, -D + 0.05, -cut, TREAD); put(u - 0.012, u + 0.012, h - 0.01, h, -cut, cut, WORN); put(u - 0.012, u + 0.012, h - 0.01, h, cut, D - 0.05, TREAD); }
+    for (const e of [-1, 1]) put(-L, L, h - 0.03, h + 0.002, e > 0 ? D - 0.04 : -D, e > 0 ? D : -D + 0.04, CLAMP);
+    for (const [a, b] of spans(-L, L, 2.5)) { put(a, a + 0.03, h - 0.03, h + 0.002, -D, D, CLAMP); put(b - 0.03, b, h - 0.03, h + 0.002, -D, D, CLAMP); }
+    const own = dice(`${L} ${D}`), turn = own() * 6.28;
+    for (const [a, b] of spans(-L + 0.05, L - 0.05, 0.13)) {
+      const u = (a + b) / 2, much = Math.sin(u * 2.1 + turn) * 0.6 + Math.sin(u * 5.3 + turn * 2) * 0.4, way = D * 0.3 * Math.sin(u * 0.8 + turn * 3); r();
+      put(u - 0.012, u + 0.012, h - 0.01, h, -D + 0.05, D - 0.05, TREAD);
+      for (const foot of [-1, 1]) if (own() < much * 0.75 - 0.05) { const c = way + foot * 0.13 + (own() - 0.5) * 0.16, l = 0.03 + own() * 0.08; if (Math.abs(c) + l < D - 0.06) put(u - 0.0125, u + 0.0125, h - 0.009, h + 0.0008, c - l, c + l, RUBBED); }
+    }
   },
   /** A frame of tube with wire in it, crosswise. Thin along one side. */
   guard(s, f, half, r) {
     const n = half.indexOf(Math.min(...half)), [a, b] = [0, 1, 2].filter((i) => i !== n), A = half[a], B = half[b], at = (u: number, v: number): Vec3 => { const p: Vec3 = [0, 0, 0]; p[a] = u; p[b] = v; return p; };
     for (const e of [-1, 1]) { tube(s, f, at(-A, e * B), at(A, e * B), 0.022, PAINTED, 7); tube(s, f, at(e * A, -B), at(e * A, B), 0.022, PAINTED, 7); }
-    for (const [u] of spans(-A, A, 1.2)) tube(s, f, at(u, -B), at(u, B), 0.018, WORN, 6);
+    for (const [u] of spans(-A, A, 1.2)) tube(s, f, at(u, -B), at(u, B), 0.018, CLAMP, 6);
     for (let c = -A - B; c < A + B; c += 0.11) for (const e of [-1, 1]) {
       if (r() < 0.04) continue;
       const v0 = Math.max(-B, e > 0 ? -A - c : c - A), v1 = Math.min(B, e > 0 ? A - c : c + A);
@@ -88,8 +125,8 @@ const DRAW: Record<NonNullable<Block['look']>, (sink: MeshSink, f: Frame, half: 
     // What came down before: tiles, plaster, paper. A bare floor looks like a model of one.
     if (!litter) for (let i = 0; i < w * d * 1.6; i++) {
       const pick = r(), size = pick < 0.25 ? 0.18 + r() * 0.4 : pick < 0.6 ? 0.03 + r() * 0.1 : 0.1, at = new Frame(f.point((r() * 2 - 1) * (w - 0.6), h, (r() * 2 - 1) * (d - 0.6)), r() * 6.28, (r() - 0.5) * 0.14);
-      if (pick < 0.25) box(s, at, [-size, 0, -size * 0.8], [size * (0.4 + r() * 0.6), 0.022, size * 0.8], CEILING);
-      else if (pick < 0.6) box(s, at, [-size, -0.01, -size * 0.7], [size, size * (0.6 + r()), size * 0.7], RAW);
+      if (pick < 0.25) lies(s, at, size * (0.6 + r() * 0.4), size * 0.8, 0.022, CEILING, r, PULP, 6, 1);
+      else if (pick < 0.6) lies(s, at, size, size * 0.7, size * (0.6 + r()), RAW, r);
       else box(s, at, [-0.105, 0.002, -0.148], [0.105, 0.006, 0.148], PAPER);
     }
     for (const [a] of spans(-w + 0.1, w - 0.1, 1.22)) box(s, f, [a - 0.012, -h - 0.35, -d + 0.1], [a + 0.012, -h - 0.31, d - 0.1], WHITE);
@@ -143,6 +180,36 @@ const DRAW: Record<NonNullable<Block['look']>, (sink: MeshSink, f: Frame, half: 
     for (const [x] of spans(-w, w + 5, 5)) for (const sign of [-1, 1]) if (x <= w) box(s, f, [Math.min(x, w - 0.5), -h, sign * d - 0.12], [Math.min(x, w - 0.5) + 0.5, h, sign * d + 0.12], CONCRETE);
   },
 };
+/** Grey and brown of timber that stood outside, burned at one end or was hewn yesterday. */
+const HEWN = ['#7a6248', '#5f4d3a', '#8a755a', '#453a2e'].map((c) => look('lumber', c, 0.6)), SOOT = look('charred', '#3a332d', 0.5), HIDE = ['#5a2f28', '#6b5a3a', '#3f4a50'].map((c) => look('canvas', c, 0.7));
+/** What a tower and a wall leave: beams, boards and split logs across each other, as high as the block and to stand on, with their ends out of its sides. Between them it is dark. */
+function wreck(s: MeshSink, f: Frame, [w, h, d]: Vec3, r: Random) {
+  // A step of the heap shows its top and a hand's breadth of its front, the rest stands behind the next one.
+  const step = Math.min(w, d) < 0.5, own = Math.atan2(f.direction(0, 0, 1)[0], f.direction(0, 0, 1)[2]), wood = () => (r() < 0.14 ? SOOT : HEWN[Math.floor(r() * HEWN.length)]);
+  box(s, f, [-w + 0.3, -h, -d + 0.3], [w - 0.3, h - 0.1, d - 0.3], look('paint', '#1f1812', 0.6));
+  /** `ends`: torn at that end. What disappears in the heap needs none. */
+  const beam = (x: number, y: number, z: number, long: number, a: number, b: number, yaw: number, pitch: number, ends: readonly number[] = [0, 1]) => {
+    const at = new Frame(f.point(x, y, z), own + yaw, pitch), l = wood();
+    box(s, at, [-a, -b, -long], [a, b, long], l, ends.length > 1 ? { skip: ['z0', 'z1'] } : ends.length ? { skip: ['z1'] } : {});
+    for (const e of ends) { const back = ends.length > 1 && !e; splinters(s, new Frame(at.point(0, 0, back ? -long : long), Math.atan2(at.direction(0, 0, 1)[0], at.direction(0, 0, 1)[2]) + (back ? Math.PI : 0), back ? -pitch : pitch), [0, 0, 0], 2 * a, 2 * b, r, l); }
+  };
+  // On top, where one walks, boards lie nearly flat and close together, in patches that point different ways.
+  for (const [x0, x1] of spans(-w, w, 1.3)) for (const [z0, z1] of spans(-d, d, 1.5)) {
+    const turn = r() * 3.14, side = Math.hypot(x1 - x0, z1 - z0) / 2;
+    for (let u = -side; u < side; ) { const a = 0.06 + r() * 0.09, long = side * (0.6 + r() * 0.5), slip = (r() - 0.5) * 0.4, c = Math.cos(turn), n = Math.sin(turn), clamped = (v: number, m: number) => Math.max(-m, Math.min(m, v)); beam(clamped((x0 + x1) / 2 + (u + a) * c + slip * n, w - 0.12), h - 0.03 - r() * 0.07, clamped((z0 + z1) / 2 - (u + a) * n + slip * c, d - 0.12), Math.min(long, Math.max(0.5, Math.min(w, d) * 0.95)), a, 0.018 + r() * 0.012, turn + (r() - 0.5) * 0.24, (r() - 0.5) * 0.07, r() < 0.2 ? [1] : []); u += a * 1.75; }
+  }
+  for (let i = 0, n = Math.ceil(w * d * 1.2); i < n; i++) beam((r() * 2 - 1) * (w - 0.1), h - 0.01 - r() * 0.05, (r() * 2 - 1) * (d - 0.2), 0.3 + r() * 0.6, 0.04 + r() * 0.05, 0.03 + r() * 0.03, r() * 3.14, (r() - 0.5) * 0.12);
+  for (const [half, deep, turn] of [[d, w, 0], [w, d, Math.PI / 2]] as const) for (const e of [-1, 1]) {
+    // Behind, close together: what fills it. In front, fewer: beams along the side and ends that stick out, a hand to an arm long.
+    for (let y = step && half > 0.5 ? h - 0.42 : -h + 0.06; y < h - 0.05; ) { const b = 0.05 + r() * 0.07; for (let u = -half; u < half; ) { const long = 0.35 + r() * 0.75, o = e * (deep - 0.2 - r() * 0.1), m = Math.min(half - 0.1, u + long); beam(turn ? m : o, y + b, turn ? o : m, long, 0.05 + r() * 0.07, b, turn + (r() - 0.5) * 0.3, (r() - 0.5) * 0.42, r() < 0.12 ? [1] : []); u += long * 1.75; } y += b * 1.75; }
+    for (let i = 0, n = Math.ceil(half * (step ? 0.5 : h * 2.6)); i < n; i++) {
+      const stick = r() < 0.45, u = (r() * 2 - 1) * half, y = step ? h - 0.35 + r() * 0.2 : -h + 0.15 + r() * (2 * h - 0.35), o = e * (deep - 0.08), thick = 0.05 + r() * 0.07, out = turn + (stick ? (e > 0 ? 0 : Math.PI) + (turn ? -Math.PI / 2 : Math.PI / 2) + (r() - 0.5) * 0.9 : (r() - 0.5) * 0.4);
+      beam(turn ? u : o, y, turn ? o : u, stick ? 0.28 + r() * 0.25 : 0.4 + r() * 0.9, thick, r() < 0.45 ? 0.022 : thick * 0.8, out, stick ? (r() - 0.6) * 0.6 : (r() - 0.5) * 0.8, stick ? [1] : [0, 1]);
+    }
+  }
+  // Shields and rags of awning.
+  for (let i = 0, n = Math.round(w * d * 0.35); i < n; i++) lies(s, new Frame(f.point((r() * 2 - 1) * w * 0.8, h + 0.01, (r() * 2 - 1) * d * 0.9), r() * 6.28, (r() - 0.5) * 0.12), 0.2 + r() * 0.3, 0.16 + r() * 0.25, 0.012, HIDE[i % HIDE.length], r, HIDE, 8, 1);
+}
 export function drawPiece(def: Piece): MeshData {
   const sink = new MeshSink(), r = dice(def.id);
   for (const b of def.blocks) {
@@ -172,8 +239,8 @@ const THINGS: Record<string, (put: (a: Vec3, b: Vec3, l: Look) => void, r: Rando
   ball(put) { put([-0.07, 0, -0.07], [0.07, 0.14, 0.07], look('paint', '#a8382c', 0.1)); },
   paper(put) { put([-0.105, 0.002, -0.148], [0.105, 0.006, 0.148], PAPER); },
   folder(put) { put([-0.12, 0, -0.16], [0.12, 0.035, 0.16], look('paint', '#2f5a72', 0.3)); put([-0.115, 0.006, -0.155], [0.122, 0.03, 0.155], PAPER); },
-  tile(put) { put([-0.3, 0, -0.26], [0.22, 0.022, 0.3], CEILING); },
-  chunk(put) { put([-0.07, 0, -0.05], [0.07, 0.09, 0.05], RAW); put([-0.03, 0.02, -0.08], [0.09, 0.07, 0.03], RAW); },
+  tile(put, r, sink, f) { lies(sink, f, 0.16 + r() * 0.13, 0.14 + r() * 0.14, 0.02, CEILING, r, PULP, 6, 1); },
+  chunk(put, r, sink, f) { const k = 0.7 + r() * 0.7; lies(sink, f, 0.08 * k, 0.06 * k, 0.07 * k, RAW, r); if (r() < 0.6) lies(sink, new Frame(f.point(0.09, 0, -0.05), r() * 6), 0.035, 0.03, 0.03, RAW, r, BROKE, 5); },
   /** Hangs from its origin on two cables, 0.9 m long. */
   lamp(put) { for (const x of [-0.45, 0.45]) put([x - 0.006, -0.9, -0.006], [x + 0.006, 0, 0.006], BLACK); put([-0.62, -0.9, -0.09], [0.62, -0.84, 0.09], WHITE); put([-0.58, -0.915, -0.03], [0.58, -0.9, 0.03], look('paint', '#f2fff6', 0, 1)); },
   /** The surface of the water in an open tank, which stays level. The tank itself is `tank`, and stands on the floor. */
@@ -191,7 +258,13 @@ const THINGS: Record<string, (put: (a: Vec3, b: Vec3, l: Look) => void, r: Rando
   door(put) { put([0, 0.01, -0.022], [0.9, 2.05, 0.022], look('lumber', '#7a5a3c', 0.5)); for (const z of [-1, 1]) put([0.8, 1, z * 0.05 - 0.02], [0.86, 1.04, z * 0.05 + 0.02], STEEL); },
   pipe(put) { put([-2.2, -0.06, -0.06], [2.2, 0.06, 0.06], RUST); },
   barrel(put, r, sink, f) { tube(sink, f, [0, 0, 0], [0, 0.88, 0], 0.28, look('steel', r() < 0.5 ? '#3f5a4a' : '#5a3a2c', 0.8), 14); for (const y of [0.02, 0.29, 0.58, 0.84]) tube(sink, f, [0, y, 0], [0, y + 0.025, 0], 0.295, STEEL, 14); void put; },
-  crate(put) { put([-0.4, 0, -0.4], [0.4, 0.8, 0.4], OAK); },
+  /** Boards nailed to a frame. */
+  crate(put, r) {
+    put([-0.375, 0.03, -0.375], [0.375, 0.77, 0.375], look('paint', '#1d1812', 0.3));
+    for (const k of [-1, 1]) for (let i = 0; i < 5; i++) { const y = 0.012 + i * 0.156, a = -0.392 + r() * 0.012, b = 0.392 - r() * 0.012; put([a, y, k * 0.386 - 0.011], [b, y + 0.148, k * 0.386 + 0.011], OAK); put([k * 0.386 - 0.011, y, a], [k * 0.386 + 0.011, y + 0.148, b], OAK); }
+    for (let i = 0; i < 5; i++) put([-0.39 + i * 0.157, 0.775, -0.39], [-0.39 + i * 0.157 + 0.149, 0.795 + r() * 0.004, 0.39], OAK);
+    for (const x of [-1, 1]) for (const z of [-1, 1]) { put([x * 0.36 - 0.045, 0, z * 0.405 - 0.01], [x * 0.36 + 0.045, 0.8, z * 0.405 + 0.01], OAK); }
+  },
 };
 // ---- What an apartment house shows where it breaks. Origin at the cut, out towards +z, y up. Every one is another one, by the dice.
 const JOIST = look('lumber', '#807060', 0.6), SPLINTER = look('lumber', '#a18a68', 0.2), OSB = look('osb', '#b9935c', 0.4), GYPSUM = look('drywall', '#d8d3c6', 0.25), SIDING = look('lapSiding', '#a9a08c', 0.5),
@@ -228,15 +301,40 @@ function splinters(sink: MeshSink, f: Frame, [x, y, z]: Vec3, w: number, h: numb
     polygon(sink, f, [put(a, deep / 2, z + p), put(b, deep / 2, z + P), put(b, -deep / 2, z + Q), put(a, -deep / 2, z + q)], [(up[0] - x) / long, (up[1] - y) / long, run / long], SPLINTER, [[p, v], [P, V], [Q, V + deep], [q, v + deep]]);
   }
 }
-/** Board that broke, with its paper still hanging on: from x to X along the cut, at depth z0, ragged by up to `far`. `hang`: the way the paper falls. */
-function tornBoard(sink: MeshSink, f: Frame, x: number, X: number, y: number, z0: number, thick: number, far: number, l: Look, r: Random, fringe = false) {
-  for (let u = x; u < X - 0.01; ) {
-    const v = Math.min(X, u + 0.1 + r() * 0.26), out = z0 + far * (0.15 + r() ** 1.6 * 0.85);
-    box(sink, f, [u, y - thick, z0 - 0.04], [v, y, out], l);
-    if (fringe && r() < 0.75) { const drop = 0.03 + r() * 0.13, on = 0.02 + r() * 0.07; leaf(sink, f, [[u, y - 0.001, out], [v, y - 0.001, out], [v - (v - u) * r() * 0.5, y - drop, out + on], [u + (v - u) * r() * 0.4, y - drop * (0.4 + r() * 0.6), out + on]], [0, 0.6, 0.8], PAPER); }
-    u = v;
+/** The paper of plasterboard and what is between: grey and brown, never white. */
+const PULP = ['#8f887a', '#7d7669', '#9c9382'].map((c) => look('drywall', c, 0.35)), HUSK = [look('canvas', '#8a8273', 0.5), look('canvas', '#a39a88', 0.4)];
+/** A break along a sheet, from x to X: how far it still reaches at each point. Long calm stretches, then a bite, then a tongue. */
+function bites(r: Random, x: number, X: number, far: number): [u: number, out: number][] {
+  const list: [number, number][] = []; let u = x, o = far * (0.2 + r() * 0.5);
+  list.push([u, o]);
+  while (u < X - 0.005) {
+    const calm = r() < 0.45, next = calm ? u + 0.12 + r() ** 2 * 0.6 : u + 0.012 + r() * 0.09;
+    o = Math.max(far * 0.04, Math.min(far, calm ? o + (r() - 0.5) * far * 0.22 : r() < 0.5 ? o + (r() - 0.5) * far * 0.7 : far * r() ** 1.5));
+    list.push([(u = X - next < 0.02 ? X : next), o]);
+  }
+  return list;
+}
+/** Board that broke, along the cut from x to X, at depth z0, ragged by up to `far`. `paper`: plasterboard, whose skin tears somewhere else than its core and hangs down here and there in one long rag. */
+function tornBoard(sink: MeshSink, f: Frame, x: number, X: number, y: number, z0: number, thick: number, far: number, l: Look, r: Random, paper = false) {
+  const line = bites(r, x, X, far), core = paper ? PULP : [darkened(l, 0.62), darkened(l, 0.5)];
+  for (let i = 0; i + 1 < line.length; i++) {
+    const [a, p] = line[i], [b, q] = line[i + 1], back = z0 - 0.04, less = paper ? 0.012 + r() * 0.03 : 0, n = Math.hypot(b - a, q - p) || 1, low = y - thick;
+    const face = (h: number, up: number, k: number, look: Look) => { const points: Vec3[] = [[a, h, back], [b, h, back], [b, h, Math.max(back + 0.01, z0 + q - k)], [a, h, Math.max(back + 0.01, z0 + p - k)]]; polygon(sink, f, points, [0, up, 0], look, points.map(([c, , d]) => [c, d])); };
+    // The painted side is below. Its paint has come off further back than the core.
+    face(y, 1, 0, paper ? PULP[2] : l); face(low, -1, 0, paper ? PULP[i % 2] : l);
+    if (paper) face(low - 0.001, -1, less, l);
+    polygon(sink, f, [[a, low, z0 + p], [b, low, z0 + q], [b, y, z0 + q], [a, y, z0 + p]], [(p - q) / n, 0, (b - a) / n], core[Math.floor(r() * core.length)], [[a, 0], [b, 0], [b, thick], [a, thick]]);
+  }
+  if (!paper) return;
+  const reach = (u: number) => { const k = Math.max(1, line.findIndex(([c]) => c >= u)), [a, p] = line[k - 1], [b, q] = line[k]; return z0 + p + ((q - p) * (u - a)) / Math.max(0.001, b - a); };
+  // One rag a metre, not one for every tooth: it curls, and its end is torn.
+  for (let i = 0, n = Math.max(1, Math.round((X - x) * (0.6 + r()))); i < n; i++) {
+    const wide = 0.05 + r() ** 1.5 * 0.4, u = x + 0.05 + r() * Math.max(0.01, X - x - wide - 0.1), steps = 4, long = 0.05 + r() ** 2 * 0.24, h = HUSK[Math.floor(r() * 2)], slip = (r() - 0.5) * 0.1, curl = (r() - 0.3) * 0.1;
+    const row = (k: number, t: number): Vec3 => { const c = u + (wide * k) / steps, drop = long * t * (0.55 + 0.45 * Math.sin(k * 1.9 + i * 2.3 + n)); return [c + slip * t, y - thick - 0.002 - drop, reach(c) - 0.01 + curl * t * t + 0.02 * t]; };
+    for (let k = 0; k < steps; k++) for (const [t, T] of [[0, 0.5], [0.5, 1]]) leaf(sink, f, [row(k, t), row(k + 1, t), row(k + 1, T), row(k, T)], [0, 0.2, 0.98], h);
   }
 }
+const darkened = (l: Look, k: number): Look => ({ ...l, tint: l.tint.map((v) => v * k) as unknown as Look['tint'] });
 Object.assign(THINGS, {
   /** Two metres of a floor's edge, its top at y 0: subfloor, carpet, joists broken off at different lengths, and the ceiling of the room below, which hangs. */
   joists(put, r, sink, f) {
@@ -250,7 +348,10 @@ Object.assign(THINGS, {
     }
     // The ceiling below is not as brave as the joists. A part of it hangs by its paper.
     tornBoard(sink, f, -1, 1, -0.27, 0, 0.016, 0.34, GYPSUM, r, true);
-    if (r() < 0.8) { const x = -0.7 + r() * 0.9, w = 0.35 + r() * 0.4, d = 0.3 + r() * 0.4, z = 0.1 + r() * 0.15, tip = 0.12 + r() * 0.2; for (const k of [0, 0.013]) leaf(sink, f, [[x, -0.285, z + k], [x + w, -0.285, z + k], [x + w - 0.08 * r(), -0.285 - d * (0.6 + r() * 0.4), z + tip + k], [x + 0.1 * r(), -0.285 - d, z + tip * 0.7 + k]], [0, 0.4, 0.92], k ? PAPER : GYPSUM); }
+    // The battens it was nailed to, across the joists, and a cable that lay on it.
+    for (let i = 0, k = r() < 0.5 ? 2 : 3; i < k; i++) { const x = -0.85 + (1.7 * (i + r())) / k, long = 0.06 + r() ** 1.5 * 0.5, b = new Frame(f.point(x, -0.262, 0), Math.atan2(f.direction(0, 0, 1)[0], f.direction(0, 0, 1)[2]) + (r() - 0.5) * 0.3, -r() * 0.25); box(sink, b, [-0.019, -0.006, -0.1], [0.019, 0.006, long], JOIST, { skip: ['z1'] }); splinters(sink, b, [0, 0, long], 0.038, 0.012, r); }
+    if (r() < 0.6) { const x = (r() - 0.5) * 1.6, l = CABLES[Math.floor(r() * 4)], long = 0.2 + r() * 0.5; let a: Vec3 = [x, -0.25, -0.05]; for (let k = 1; k <= 5; k++) { const u = k / 5, b: Vec3 = [x + 0.08 * Math.sin(u * 4 + x * 9), -0.25 + 0.03 * Math.sin(u * 3) - long * u * u, 0.05 + 0.25 * Math.min(1, u * 2)]; tube(sink, f, a, b, 0.005, l, 5, k === 5); a = b; } }
+    if (r() < 0.8) { const x = -0.7 + r() * 0.9, w = 0.35 + r() * 0.4, d = 0.3 + r() * 0.4, z = 0.1 + r() * 0.15, tip = 0.12 + r() * 0.2; for (const k of [0, 0.013]) leaf(sink, f, [[x, -0.285, z + k], [x + w, -0.285, z + k], [x + w - 0.08 * r(), -0.285 - d * (0.6 + r() * 0.4), z + tip + k], [x + 0.1 * r(), -0.285 - d, z + tip * 0.7 + k]], [0, 0.4, 0.92], k ? HUSK[1] : GYPSUM); }
   },
   /** A wall one looks at, 2 m wide and 2.6 m high, that has lost most of its skin: siding behind, studs, and in front what is left of the drywall. It stands in the plane of the cut. */
   studs(put, r, sink, f) {
@@ -264,7 +365,7 @@ Object.assign(THINGS, {
       const X = Math.min(1, x + 0.12 + r() * 0.24), h = 0.25 + r() * (up ? 1.1 : 0.7), k = (r() - 0.5) * 0.25;
       const edge = up ? [h, Math.max(0.1, h + k)] : [2.6 - h, 2.6 - Math.max(0.1, h + k)], foot = up ? 0 : 2.6;
       for (const z of [0, 0.014]) leaf(sink, f, [[x, foot, z], [X, foot, z], [X, edge[1], z], [x, edge[0], z]], [0, 0, 1], z ? DRYWALL : GYPSUM);
-      if (r() < 0.7) { const d = 0.05 + r() * 0.14, s = up ? 1 : -1; leaf(sink, f, [[x, edge[0], 0.015], [X, edge[1], 0.015], [X - 0.03, edge[1] + s * d * 0.5 - d * 0.6, 0.05 + d * 0.6], [x + 0.04, edge[0] + s * d * 0.3 - d * 0.6, 0.04 + d * 0.4]], [0, 0.3, 0.95], PAPER); }
+      if (r() < 0.3) { const d = 0.05 + r() ** 2 * 0.2, s = up ? 1 : -1; leaf(sink, f, [[x, edge[0], 0.015], [X, edge[1], 0.015], [X - 0.03, edge[1] + s * d * 0.5 - d * 0.6, 0.05 + d * 0.6], [x + 0.04, edge[0] + s * d * 0.3 - d * 0.6, 0.04 + d * 0.4]], [0, 0.3, 0.95], HUSK[0]); }
       x = X;
     }
     if (r() < 0.8) { const x = -0.93 + 0.475 * Math.floor(r() * 4), y = up ? 1.3 + r() * 0.5 : 0.2; wool(sink, new Frame(f.point(x + 0.22, y, -0.06), 0), [0.19, 0.45, 0.06], 6, r); }
@@ -272,7 +373,7 @@ Object.assign(THINGS, {
   /** The end of a wall that runs on towards +z and was cut there, 2.6 m high and as thick as a hand is long: drywall towards -x, siding towards +x. */
   wallend(put, r, sink, f) {
     for (let y = 0; y < 2.6; y += 0.2) box(sink, f, [0.05, y, -0.05], [0.07, Math.min(2.6, y + 0.205), 0.04 + r() ** 1.5 * 0.5], SIDING);
-    for (let y = 0; y < 2.58; ) { const Y = Math.min(2.6, y + 0.12 + r() * 0.3), out = 0.03 + r() ** 1.5 * 0.42; box(sink, f, [-0.07, y, -0.05], [-0.055, Y, out], GYPSUM); if (r() < 0.6) { const d = 0.04 + r() * 0.12; leaf(sink, f, [[-0.071, y, out], [-0.071, Y, out], [-0.09 - d * 0.4, Y - 0.04, out + d], [-0.08 - d * 0.6, y + 0.03, out + d * 0.6]], [-0.9, 0, 0.4], PAPER); } y = Y; }
+    for (let y = 0; y < 2.58; ) { const Y = Math.min(2.6, y + 0.12 + r() * 0.3), out = 0.03 + r() ** 1.5 * 0.42; box(sink, f, [-0.07, y, -0.05], [-0.055, Y, out], GYPSUM); if (r() < 0.3) { const d = 0.04 + r() ** 2 * 0.2; leaf(sink, f, [[-0.071, y, out], [-0.071, Y, out], [-0.09 - d * 0.4, Y - 0.04, out + d], [-0.08 - d * 0.6, y + 0.03, out + d * 0.6]], [-0.9, 0, 0.4], HUSK[1]); } y = Y; }
     box(sink, f, [-0.05, 0, -0.05], [0.05, 2.6, -0.01], JOIST);
     for (const y of [0.02, 2.58]) { const out = 0.1 + r() * 0.35; box(sink, f, [-0.05, y - 0.02, -0.01], [0.05, y + 0.02, out], JOIST); splinters(sink, f, [0, y, out], 0.1, 0.04, r); }
     wool(sink, new Frame(f.point(0, 0.5 + r() * 1.4, 0.06), 0), [0.045, 0.3, 0.1], 5, r);
@@ -329,7 +430,7 @@ function wool(sink: MeshSink, f: Frame, [w, h, d]: Vec3, n: number, r: Random) {
   }
 }
 function thing(sink: MeshSink, f: Frame, model: string, r: Random) {
-  const make = THINGS[model];
+  const make = THINGS[model.split('/')[0]];
   if (!make) throw new Error('Nothing is called ' + model + '. There are ' + Object.keys(THINGS).join(', '));
   make((a, b, l) => box(sink, f, a, b, l), r, sink, f);
 }
@@ -338,5 +439,5 @@ export function drawLoose(def: Pick<Loose, 'model' | 'at'>): MeshData {
   thing(sink, new Frame([0, 0, 0]), def.model, dice(def.model + def.at));
   return sink.finish();
 }
-/** What lies about on a floor, one of each. */
-export const LITTER = ['paper', 'tile', 'chunk', 'folder'] as const;
+/** What lies about on a floor. The number at the end is another outline of the same thing. */
+export const LITTER = ['paper', 'tile', 'tile/2', 'tile/3', 'chunk', 'chunk/2', 'chunk/3', 'chunk/4', 'folder'] as const;

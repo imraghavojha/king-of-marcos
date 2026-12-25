@@ -39,7 +39,7 @@ export const wake: Scene = {
 
 /** The light on his face from the cut on, in the room's own metres. The lamp stands beside his ear, square to the lens, and falls off across the cheek; its cone is narrow, so that shoulder and
  *  shirt stay in the night, and it needs its shadow, or it shines through the head. What comes from window and phone is cool and weak and has the front: eyes, nose and mouth can be read at about a third of the lit cheek. */
-export const LIGHT = { face: [-11.6, 1.33, 18.16], lamp: { at: [-10.9, 1.45, 17.52], candela: 110, angle: 0.32, shadow: true }, window: { at: [-12.8, 1.45, 18.55], candela: 90, angle: 0.36 } };
+export const LIGHT = { face: [-11.6, 1.33, 18.16], lamp: { at: [-10.9, 1.45, 17.52], candela: 110, angle: 0.32, shadow: true }, window: { at: [-12.8, 1.45, 18.55], candela: 90, angle: 0.48 } };
 
 const BUZZ = [0.25, 1.35, 2.45];
 function dress(root: T.Group, _ctx: ClientContext): SetPiece {

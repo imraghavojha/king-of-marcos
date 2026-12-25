@@ -13,7 +13,7 @@ import { life } from './01-life.ts';
 const DOOR_POSES: Pose[] = ['film', 'hug', 'hug', 'tend', 'lie', 'head', 'despair', 'shawl', 'pace'];
 /** From the wall above the shutter down to the ground before it. */
 const FLOOD_DIR: Vec3 = (() => {
-  const [a, b] = [front4(1.2, 3.4, 5.6), front4(1.6, -2.1, 0)],
+  const [a, b] = [front4(4.4, 3, 6.4), front4(-0.6, -2, 1)],
     d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   return [(b[0] - a[0]) / d, (b[1] - a[1]) / d, (b[2] - a[2]) / d];
 })();
@@ -171,7 +171,7 @@ export const quietHours: Score = (f) => {
       const brakes = dead ? 1 : 0.45;
       for (const [n, right] of [-0.68, 0.68].entries()) {
         f.put('hazard/brake' + n, 'ledRed', onCar('hazard', right, 0.78, -2.35), { size: 1.7 * brakes, far: 170 });
-        f.light('hazard/stop' + n, onCar('hazard', right, 0.6, -2.75), 60 * brakes, 9, 0xff1a0c, 170);
+        f.light('hazard/stop' + n, onCar('hazard', right, 0.6, -2.75), 200 * brakes, 12, 0xff1a0c, 170);
       }
       // The one in the post: one lamp left, steam from the radiator.
       f.light('pole/beam', onCar('pole', 0.5, 0.8, 2.6), dead ? 120 : 20, 13, 0xe4ecff, 170);
@@ -196,8 +196,10 @@ export const quietHours: Score = (f) => {
       // One cold lamp straight above the way. In its cone lie the car in the post, paper and bags, and everybody runs through it.
       f.put('lot/pole', 'light', [CONE[0], GROUND + 6.4, CONE[1]], { cd: 600, radius: 17, color: 0xbfe4ff, far: 200, dir: [0, -1, 0], angle: 0.95 });
       // White over the shutter, from the wall above it: where everybody wants to go is the one place that is not orange.
-      f.put('shutter/flood', 'light', front4(1.2, 3.4, 5.6), { cd: 8000, radius: 34, color: 0xe6eeff, far: 200, dir: FLOOD_DIR, angle: 0.85 });
-      f.put('shutter/lens', 'ledWhite', front4(-1.3, 3.6, 5.7), { size: 4.5, far: 200 });
+      // It hangs four metres out, so that it strikes shutter, brick and faces from the front. From close to the wall it only grazed them, and one saw a white doorstep.
+      // Not further than 30 m: beyond that the renderer looks for walls on a coarse map, and a lamp on a house front counts as inside the house.
+      f.put('shutter/flood', 'light', front4(4.4, 3, 6.4), { cd: 24000, radius: 29, color: 0xe6eeff, far: 200, dir: FLOOD_DIR, angle: 1.15 });
+      f.put('shutter/lens', 'ledWhite', front4(-1.05, 3.6, 5.7), { size: 4.5, far: 200 });
       // Breath and smoke hang in its light, so that one sees from the far end of the car park where it shines.
       for (const [n, [a, c, up, size]] of ([[0.6, 3.1, 3.9, 2.2], [1.5, 1.4, 2.6, 3], [2.2, -0.9, 1.5, 3.6]] as const).entries()) f.put('shutter/haze' + n, 'steam', front4(a, c + 0.3 * Math.sin(f.t * 0.4 + n * 2), up), { size, far: 170 });
       // A patrol car that got as far as this. Nobody in it. Its lights are the only red and blue of the morning.

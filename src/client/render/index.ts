@@ -353,7 +353,7 @@ export function create(): ClientModule {
     custom('afterOpaque', s.opaqueColor, step);
     s.draw();
     if (under) waterPass?.draw(gpu, s, under.active || parading);
-    if (flames?.shown) s.drawSharp();
+    if (flames?.shown || render.sharp) s.drawSharp();
     if (screenTextures.usesBehind) renderer.copyTextureToTexture(s.lit.texture, s.behind.texture);
 
     renderer.autoClear = false; renderer.opaque = false;

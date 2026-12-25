@@ -7,7 +7,7 @@ import type { PlayerState, Vec3, WeaponId } from '../../shared/types.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import type { ClientContext } from '../core/context.ts';
 import type { Armory } from './models.ts';
-import { eventSeed, type Effects, type EventOf } from './effects.ts';
+import { STILL, eventSeed, type Effects, type EventOf } from './effects.ts';
 import { Brace, brought, darkness, Heft, Loader, LOADING, wanted, type Six } from './handling.ts';
 import { frame } from '../render/uniforms.ts';
 
@@ -136,7 +136,7 @@ export class Rig {
     const {weapon:w,fired}=this, muzzle=this.models[w].getObjectByName('muzzle')!;
     if(this.wisp>0)this.wisp-=dt;
     this.heat=Math.max(0,this.heat-dt*(this.age>.25?.2:.02));
-    const smoking=this.heat>.16&&this.age>.12&&this.wisp<=0;
+    const smoking=this.heat>.16&&this.age>.12&&this.wisp<=0&&Math.hypot(p.velocity[0],p.velocity[2])<STILL;
     if(!fired.length&&!smoking)return;
     muzzle.updateWorldMatrix(true,false);
     this.v.setFromMatrixPosition(muzzle.matrixWorld).toArray(this.pos);

@@ -3,6 +3,7 @@ import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, away, BOX, BUZZER, court, DOORSTEP, front4, HUDDLE, CROSS, look, on, PARENT, starts, truckAt, truckYaw } from './places.ts';
 import { drive, onward, sights } from './drive.ts';
 import { dress, press, shy } from './dropped.ts';
+import { alarm, feedBeat, guide, leader } from './guide.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { AROUND, GUIDE, LINE, ROOTED, SCATTER } from './crowd.ts';
 import { lines } from './lines.ts';
@@ -380,6 +381,8 @@ export default {
         // The first two come out of the dust before the shutter is up. Nobody stands and waits for the next act.
         { id: 'line/charge', when: (c) => c.big === 'quiet' && c.tick - c.counters['run/quiet'] > 60, actions: [{ group: 'line/charge', pose: 'join' }] },
         // And nobody of theirs stays between the line and the door. Two are left: one on the ground, and one who does not leave them.
+        // Those behind them set off while the shutter is still going up, so that they are at the door when the rifle is in his hands. Later, and he was gone.
+        { id: 'line/early', when: (c) => c.big === 'quiet' && c.tick - c.counters['run/quiet'] > 165 && mark(c, 'line/comes'), actions: [{ group: 'line/left', pose: 'join' }, { orders: 'line/left', apart: true }] },
         { id: 'clear', when: (c) => c.big === 'quiet' && c.tick - c.counters['run/quiet'] > 140, actions: OUTSIDE.filter((p) => !['runner3', 'runner4', 'bang0', 'bang1', 'starter'].includes(p)).map((person, i): Action => ({ person, to: front4(-5.2 - (i % 4) * 1.1, -5 + (i % 5) * 1.4), pace: 'run' })) },
         { id: 'in/here', when: (c) => c.big === 'quiet' && c.tick - c.counters['run/quiet'] > 160 && alone(c), actions: [lines.inHere] },
         { id: 'in/crew', when: (c) => c.big === 'quiet' && c.tick - c.counters['run/quiet'] > 160 && !alone(c), actions: [lines.inHereCrew] },
@@ -416,6 +419,8 @@ export default {
         // One find on each way.
         { reward: 'phone', at: [3562.6, -32, -377] },
         { reward: 'ammo', at: [3541.5, -31.9, -349.5] },
+        // Half a minute into the first fight the first gun is empty.
+        { reward: 'ammo', at: [3586, -32.2, -370.6] },
         { reward: 'heal', at: [3540.4, -31.9, -350.2] },
         { reward: 'pistol', at: [3581, -32.2, -407] },
         { reward: 'brick', at: [3585.4, -32.1, -371.8] },
@@ -436,19 +441,24 @@ export default {
         { id: 'pickets', kind: 'guard', pastime: true, at: 'carports', count: [3, 4, 5, 6], units: ['manAtArms', 'spearman', 'levy'] },
       ],
       // Pilgrims on their first morning: who they are matters more than how many.
-      pressure: { limit: 7, rest: [22, 36], bands: ['drum', 'falcon', 'shields', 'riders'], goals: ['kill', 'hold', 'cut'], mobs: false },
+      // With cartridges always at hand there may be a few more of them.
+      pressure: { limit: 9, rest: [16, 28], bands: ['drum', 'falcon', 'shields', 'riders'], goals: ['kill', 'hold', 'cut'], mobs: false },
       beats: [
         lifeBeat,
+        feedBeat,
         { id: 'errand', when: (c) => c.elapsed > 2.5, actions: [lines.mechanic0] },
         // The call that broke off in the first minute.
         { id: 'company/later', when: (c) => alone(c) && !c.person('mate'), actions: [{ person: 'mate', kind: 'student', at: GUIDE }] },
         // The one who has led them so far goes on leading: through building 4, to where one sees the clubhouse.
-        { id: 'lead', when: (c) => c.elapsed > 7 && alone(c), actions: [lines.clubhouse, { person: 'mate', to: [3549.5, -32, -361.4], pace: 'run' }] },
+        // He waits at every corner until somebody has come, and calls. See guide.ts.
+        { id: 'lead', when: (c) => (guide(c), false), actions: [] },
         // The first fight. The line that has been standing before the fire since the dust cleared. Alone one gets it in two parts.
         { id: 'line', when: (c) => c.elapsed > 0.3, actions: [{ group: 'line/left', pose: 'join' }, { orders: 'line/left', apart: true }] },
         // Nobody stays out here to watch a fight. Those who can walk are inside within seconds, and the one on the ground is carried in.
         { id: 'all/in', when: (c) => c.elapsed > 0.2, actions: OUTSIDE.map((person, i): Action => ({ person, to: front4(-5.2 - (i % 4) * 1.1, -5 + (i % 5) * 1.4), pace: 'run' })) },
-        { id: 'all/gone', when: (c) => c.elapsed > 13, actions: OUTSIDE.map((person): Action => ({ person, mode: 'hide' })) },
+        { id: 'all/gone', when: (c) => c.elapsed > 13, actions: OUTSIDE.filter((person) => person !== 'runner0').map((person): Action => ({ person, mode: 'hide' })) },
+        // With friends the first of them leads. Alone he goes in as well, and the roommate does it.
+        { id: 'all/last', when: (c) => c.elapsed > 13 && leader(c) !== 'runner0', actions: [{ person: 'runner0', mode: 'hide' }] },
         { id: 'line/right', when: (c) => c.elapsed > (alone(c) ? 7 : 0.9) || (c.elapsed > 3 && c.alive('line/left') + c.alive('line/charge') <= 2), actions: [{ group: 'line/right', pose: 'join' }, { orders: 'line/right', apart: true }] },
         { id: 'callback', gap: 6, when: (c) => c.elapsed > 12 && alone(c), actions: [lines.callback] },
         { id: 'rifle', when: (c) => c.players.some((p) => p.weapon === 'huntingRifle'), actions: [lines.rifle] },
@@ -497,9 +507,10 @@ export default {
       settle: [{ throttle: 'truck', enabled: true }, { throttle: 'left0', enabled: true }, { setProp: 'cables', active: false }],
       population: [{ id: 'lastRank', kind: 'guard', at: 'backGate', count: [5, 6, 7, 9], units: ['levy', 'levy', 'manAtArms'] }],
       // They have understood what the truck is for.
-      pressure: { limit: 10, rest: [14, 22], bands: ['engineers', 'riders', 'smoke', 'shields', 'drum'], goals: ['burn', 'kill', 'cut'], things: { burn: 'truck' } },
+      pressure: { limit: 11, rest: [11, 18], bands: ['engineers', 'riders', 'smoke', 'shields', 'drum'], goals: ['burn', 'kill', 'cut'], things: { burn: 'truck' } },
       beats: [
         lifeBeat,
+        feedBeat,
         {
           // Not an event: the battery itself. Stays with the truck whatever else happens.
           id: 'battery',
@@ -512,7 +523,10 @@ export default {
               c.counters['truck/low'] = Math.min(c.counters['truck/low'] ?? t.health, t.health);
               t.health = Math.max(t.health, 150);
             }
-            if (atTruck(c, 22)) c.counters.charge = Math.min(1, (c.counters.charge ?? 0) + 1 / (30 * 110));
+            // Whoever fights at the edge of the lot is still there.
+            const beside = !!atTruck(c, 26);
+            if (beside) c.counters.charge = Math.min(1, (c.counters.charge ?? 0) + 1 / (30 * 110));
+            alarm(c, beside);
             return false;
           },
           actions: [],
@@ -580,6 +594,7 @@ export default {
       pressure: { limit: 9, rest: [12, 20], mix: [war[5], war[6], lastPush[7]] },
       beats: [
         lifeBeat,
+        feedBeat,
         {
           // How far they are, and everything that moves beside them. See drive.ts.
           id: 'along',
@@ -613,6 +628,7 @@ export default {
       ],
       beats: [
         lifeBeat,
+        feedBeat,
         // For whoever came up another way.
         { id: 'there', when: (c) => !c.alive('van'), actions: van },
         { id: 'behind', when: (c) => c.elapsed > 0.5, actions: main },
