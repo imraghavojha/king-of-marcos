@@ -1,5 +1,5 @@
-state: handoff
-step: the steel wall before the falling board is out of the picture (934d1ac7). Nothing is running; waiting for the lead's three answers and the counts.
+state: working
+step: merged with cloud/next at d2286da2 (new lens, new lab player). 934d1ac7 is being tested again on it: seed 3 of `snaps` is 0 % there too; seeds 1 and 2 and both test files are still running.
 ## Take over
 0. **NEW, for the noon trial: 934d1ac7, mission 6, `snaps`: the lens no longer hangs in the truss.** One line in `06-home-court/fall.ts`, one new test in `home-court.test.ts`. Building, board, bridge and the course of things are as they were.
    - What it was: the player of the table (10.45 m in hall metres) does not stand on the gallery but on the lid of the falling board, right under the truss it hangs from. The view was led to the middle of the board, 2.7 m below his eyes and under his own feet, so it looked nearly straight down (-1.1) and the lens rose 3.5 m above him, in between the bars. All 66 blocked pictures of seed 3 came from people within 1.2 m of that middle, none from the other 431.
