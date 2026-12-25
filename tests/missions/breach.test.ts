@@ -9,6 +9,8 @@ import { Lens, project } from '../../tools/lab/view.ts';
 import { toWorld } from '../../src/shared/course.ts';
 import { guideOf } from '../../src/lab/adapter.ts';
 import { big, LANDED } from '../../content/missions/16-first-day/breach.ts';
+import { GROUNDS, MAIN, PARTS } from '../../content/missions/16-first-day/wall.ts';
+import { heroId } from '../../src/shared/city-load.ts';
 import { areas, CREST } from '../../content/missions/16-first-day/places.ts';
 import { firstDay as score } from '../../src/client/stage/missions/16-first-day.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
@@ -46,11 +48,42 @@ test('the breach goes through all its steps for somebody who does nothing at all
   assert.ok(events.some((e) => e.type === 'stunt' && e.kind === 'held'), 'somebody has him by the collar');
   assert.equal(heard(events, 'tower0/falls'), 1);
 });
+test('the wall is the real one, and it breaks before his eyes: nobody is set down somewhere else, and no picture goes black', built, () => {
+  const jumps: string[] = [], black: string[] = [], at = new Map<string, number>(); let was: Vec3 | undefined, standing = -1, thrown = -1;
+  const { g } = breach(170, 'over', undefined, (q, out) => {
+    const p = q.s.players[0], step = big.steps[q.s.acts.big?.step ?? -1]?.id ?? '-';
+    for (const e of out.events) {
+      if (e.type === 'brought' || e.type === 'moved') black.push(`${e.type} in ${step}`);
+      if (e.type === 'mission') at.set(e.phase, q.s.time);
+      if (e.type === 'stunt' && e.kind === 'swept') thrown = q.s.time;
+    }
+    if (was && Math.hypot(...p.position.map((v, i) => v - was![i])) > 0.6) jumps.push(`${step} ${was} to ${p.position}`);
+    was = [...p.position];
+    const course = q.world.course!; if (at.has('wall/goes') && standing < 0 && PARTS.every((id) => course.begun(course.piece(id), q.s.time) && course.taken[course.piece(id)].length)) standing = q.s.time;
+  });
+  assert.equal(heroId(g.cityIndex!, 'quad-grounds'), GROUNDS, 'the city counts its buildings anew: set GROUNDS in wall.ts');
+  assert.deepEqual(black, []); assert.deepEqual(jumps, []);
+  const goes = at.get('wall/goes')!, blown = at.get('wall/blown')!;
+  assert.ok(standing - goes <= 13 && Math.abs(thrown - blown) <= 3 && (blown - standing) / 30 > MAIN - 0.15, `goes ${goes}, moves ${standing}, blown ${blown}, thrown ${thrown}`);
+});
+test('whoever runs off the wall while the light comes is held up there, and the blow has him wherever he is', built, () => {
+  for (const [x, z, last] of [[-346, 45, 0], [-322, 43, 9], [-309, 43, 9]] as const) {
+    let brought = 0, off = 0, light = 0;
+    const { g } = breach(60, 'meet', (q) => {
+      const p = q.s.players[0], step = big.steps[q.s.acts.big?.step ?? -1]?.id;
+      if (step === 'light') { light++; if (last && q.world.course!.state.starts[q.world.course!.piece('light')] && q.s.counters['breach/set'] === undefined) { q.s.counters['breach/set'] = 1; p.position = [x, q.world.groundHeight(x, z, -5), z]; } if (p.position[1] < -5) off++; }
+      if (step === 'light' && !last) q.input(0, { seq: q.s.time + 1, moveX: 0, moveY: 1, yaw: Math.atan2(p.position[0] - x, p.position[2] - z), pitch: 0, weaponSlot: 0, buttons: Button.sprint });
+    }, (_, out) => { brought += out.events.filter((e) => e.type === 'brought').length; });
+    assert.equal(brought, 0, `${x}`);
+    if (!last) assert.ok(off < light * 0.1, `he was down for ${off} of ${light}`);
+    assert.ok(g.s.players[0].position[0] < -322 && g.s.players[0].position[0] > -335, `${x}: ${g.s.players[0].position}`);
+  }
+});
 test('one can stop the man with the light, and not the light', built, () => {
   const plain = breach(60, 'goes').g.s.time;
   const { g, events } = breach(60, 'goes', (q) => { if (q.s.time % 60 === 0) { const i = q.s.army.view.id.indexOf(q.s.counters['breach/has']); if (i >= 0 && q.s.army.hp[i] > 0) wound(q, i, 999, [0, 0, 0], 'bullet'); } });
   assert.ok(heard(events, 'light/falls') >= 3, 'the next one picks it up');
-  assert.ok(g.s.time > plain + 60 && heard(events, 'wall/blown') === 1, `${plain} ${g.s.time}`);
+  assert.ok(g.s.time > plain + 60 && heard(events, 'wall/goes') === 1, `${plain} ${g.s.time}`);
 });
 test('the crowd carries him to the gap, though he only stands there', built, () => {
   const { g } = breach(120, 'hand');

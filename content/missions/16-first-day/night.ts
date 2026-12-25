@@ -206,10 +206,9 @@ function stands(c: C) {
   if (!wood || base === undefined) return;
   for (const [p] of wood.panels) if (world.hp[base + p] > 0) world.hp[base + p] = world.boxes[base + p].panel.health;
 }
-/** From the bay beside the gate outwards, once somebody has lit it. */
+/** The logs and the leaves are pieces of their own, see wall.ts. */
 export function palisadeGoes(c: C) {
   const wood = since(c, 'open') < 8 ? theirWood(c) : undefined;
-  if (wood) rundown(c, wood.id, wood.panels, 'open', 0.1, 42, 0.13);
   // They stood alone in the gap afterwards, between the lens and the hand that reaches down.
   if (wood?.rails.length && mark(c, 'open/rails')) c.act({ collapse: wood.id, panels: wood.rails });
 }

@@ -279,6 +279,8 @@ export function create(): ClientModule & { film(id: string): void } {
       // The wreck is a big thing: made in the moment it sinks, it stops the picture for half a second.
       if (day === 5) early.push(spring(true), spring(false), build('glassWreck'), build('deepBack'));
       if (day === 7) early.push(bore());
+      // What flies when the gate goes: in that second nothing may be made or sent.
+      if (day === 16) early.push(build('wallStake'), build('wallStakeHalf'), build('gateBoard'), build('gateSplinter'));
       render.prepare(...early);
       await Promise.all([
         car &&

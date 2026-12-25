@@ -3,6 +3,7 @@ import type { FirstDay } from '../../../../content/missions/16-first-day/index.t
 import { FRIENDS, HEAP, helpers, STEPS, here, stands } from '../../../../content/missions/16-first-day/friends.ts';
 import { areas, bays, CLASS, CLIMBS, CREST, LADDERS, LAYS, towerWays } from '../../../../content/missions/16-first-day/places.ts';
 import { LANDED } from '../../../../content/missions/16-first-day/breach.ts';
+import { KEGS, MAIN, TOLD } from '../../../../content/missions/16-first-day/wall.ts';
 import { crossingHorse } from '../crossing.ts';
 import { boss } from '../lines.ts';
 import type { Pose } from '../people.ts';
@@ -29,9 +30,10 @@ function friends(f: Frame, saved: FirstDay['homecoming']) {
   for (let i = 1; i < STEPS.length; i++) if (f.has('friends/' + i)) step = i;
   const gone = step ? f.age('friends/' + step) : 99, fighting = f.has('quad/lamps');
   // In the breach: off the wall with everybody, into the gap behind the players, and up on the heap.
-  const heap = !step && f.has('breach/hand'), thrown = !step && !heap && f.has('wall/blown'), busy = f.s.people?.some((p) => p.id.startsWith('breach/')) ? helpers(saved.freed).map((one) => one.id) : [];
+  const heap = !step && f.has('breach/hand'), thrown = !step && !heap && f.has('wall/blown') ? f.age('wall/blown') : -1, busy = f.s.people?.some((p) => p.id.startsWith('breach/')) ? helpers(saved.freed).map((one) => one.id) : [];
   for (const [k, one] of FRIENDS.entries()) {
-    if (!here(one, saved.freed) || busy.includes(one.id) || thrown) continue;
+    if (!here(one, saved.freed) || busy.includes(one.id)) continue;
+    if (thrown >= 0) { flung(f, k, one.role, 'friend/' + one.id, stands(one, 0), thrown); continue; }
     const to = stands(one, heap ? HEAP : step), from = step > 1 ? stands(one, step - 1) : step ? stands(one, HEAP) : to, far = Math.hypot(to[0] - from[0], to[2] - from[2]);
     const t = far ? clamp((gone - k * 0.35) / (far / 3.4)) : 1, at = mix(from, to, t), shot = f.recent('friend/' + one.id, 0.09), white = f.is('breach') && f.has('light/runs') && !f.has('wall/blown') ? f.s.objective?.target : undefined, east = face(at, areas.stockade.center) + Math.sin(k * 2.3) * 0.22;
     // The two on the walk beside him have seen it first: an arm out, and they shout.
@@ -51,6 +53,18 @@ function friends(f: Frame, saved: FirstDay['homecoming']) {
   }
 }
 
+/** Ground of the yard behind the wall: flat in the middle, up again towards the terrace, down to the gate. */
+const yard = (x: number, z: number) => (z > 46.6 ? -7 : x < -324.4 ? -6.4 + clamp((-324.4 - x) / 2) : x < -319 ? -6.4 : -6.4 - clamp((x + 319) / 2));
+/** The blow has everybody who stood on the wall, not only him. They lie in the yard, get up, and stumble back to the others. */
+function flung(f: Frame, k: number, role: string, key: string, from: Vec3, age: number) {
+  // Those further back stay on their feet, and are behind the players by the time the crowd comes.
+  if (from[0] < -323) return;
+  const x = -322.6 - ((k * 1.7) % 4.4), z = k % 2 ? 39.9 + ((k * 0.9) % 1.5) : 45.2 + ((k * 0.7) % 1.1), to: Vec3 = [x, yard(x, z), z], air = clamp(age / 0.95), at = mix(from, to, air), back = f.age('breach/meet') - 0.4 - 0.25 * k, yaw = face(to, from) + 0.5 * Math.sin(k * 3);
+  at[1] += 6.4 * air * (1 - air);
+  if (back < 0) return void f.actor(key, role, at, air < 1 ? 'trip' : f.age('breach/silence') > 0.5 + 0.3 * k ? 'cough' : 'lie', yaw, { ground: air === 1, ...(air < 1 && { pitch: 0.9 * Math.sin(air * 3.14) }) });
+  const gone = mix(to, [-338, -5.4, z], clamp(back / 4.2)); gone[1] = yard(gone[0], z);
+  if (back < 4.2) f.actor(key, role, gone, 'run', Math.PI / 2, { ground: true });
+}
 const CLOTHES = ['student', 'neighbour', 'roommate', 'mechanic', 'student', 'cook', 'owner', 'neighbour', 'roommate', 'student', 'prisoner', 'neighbour', 'student', 'mechanic'];
 /** One way with a sack, in seconds: up to the heap, down with it, back. */
 const LANES = [40, 41.3, 42.6, 44.5], HAUL = [2.6, 1.1, 2.1] as const, ROUND = HAUL[0] + HAUL[1] + HAUL[2] + 0.5;
@@ -113,26 +127,45 @@ function breach(f: Frame) {
     f.put('far/white', 'flash', f.at(at, 0.3, down ? 0.25 : 2.05), { size: 0.85 + 0.14 * Math.sin(f.t * 31), yaw: f.t * 3 });
     f.light('far/whiteLight', f.at(at, 0.3, down ? 0.5 : 2.4), 3400 * flicker(f.t), 26, 0xe4eeff);
   }
-  const blown = f.age('wall/blown');
-  if (blown >= 0 && blown < 0.5) f.light('far/blown', [-314.5, -4, 43], 16000 * (1 - blown / 0.5) ** 2, 60, 0xf4f6ff);
-  if (blown >= 0) {
-    // Two work lamps, high up on the houses left and right of the yard, both on the crest: over the heads of whoever is in the yard, on the backs of
-    // whoever stands on the heap, and in the faces of those who come up. The fire is to the south, so each side has its own colour.
-    for (const [i, at] of WORK.entries()) {
-      const aim: Vec3 = [CREST.at[0] - 0.7, CREST.top + 0.9, 42.2], to = aim.map((v, k) => v - at[k]) as Vec3, far = Math.hypot(...to), dir = to.map((v) => v / far) as Vec3;
-      f.put('far/workHead' + i, 'workLampHead', at, { yaw: face(at, aim) });
-      f.put('far/work' + i, 'light', shift(mix(at, aim, 0.3 / far), 0, 0.12), { cd: 7500, radius: 70, color: 0xd6e4ff, dir, angle: 0.62 });
-    }
-    // And the one by Derrick's door, behind the back of whoever is in the yard.
-    f.light('far/door', [-331.5, -1.6, 48], 7500, 70, 0xd6e4ff);
-    const grey = f.has('breach/turns') ? clamp(f.age('breach/turns') / 9) : 0;
-    f.light('far/grey', [-301, 5, 44], 1500 + 4400 * grey, 46, 0xc3d0e2);
+  const blown = f.age('wall/blown'), begun = f.age('wall/goes') - TOLD;
+  if (begun >= 0 && blown < 14) blast(f, begun, blown);
+  if (blown < 0) return;
+  // Two work lamps, high up on the houses left and right of the yard, both on the crest and on nothing else: over the heads of whoever is in the yard, on the
+  // backs of whoever stands on the heap, and in the faces of those who come up. The fire is to the south, so each side has its own colour, and the walls stay dark.
+  for (const [i, at] of WORK.entries()) {
+    const aim: Vec3 = [CREST.at[0] - 0.7, CREST.top + 0.6, 42.2], to = aim.map((v, k) => v - at[k]) as Vec3, far = Math.hypot(...to), dir = to.map((v) => v / far) as Vec3;
+    f.put('far/workHead' + i, 'workLampHead', at, { yaw: face(at, aim) });
+    f.put('far/work' + i, 'light', shift(mix(at, aim, 0.3 / far), 0, 0.12), { cd: 3300, radius: 40, color: 0xd6e4ff, dir, angle: 0.47 });
   }
-  // What the heap is made of: logs with their points, shields, and a ladder that nobody needs any more.
-  if (blown > 0.8) {
-    for (let k = 0; k < 5; k++) f.put('heap/log' + k, 'stockade', [CREST.at[0] + 0.3 + (k % 2) * 1.5, CREST.top - 0.62 - (k % 2) * 0.5, 38.4 + k * 1.95], { yaw: 0.3 * Math.sin(k * 7), pitch: 1.4 + 0.1 * Math.sin(k * 3), roll: 0.12 * Math.sin(k * 5) });
-    f.put('heap/ladder', 'ladder', [CREST.at[0] + 3.6, CREST.top - 1.5, 45.6], { yaw: 0.6, pitch: 1.2, height: 4.4 });
+  // And the one by Derrick's door, on the back of whoever is in the yard.
+  const door: Vec3 = [-331.5, -1.6, 48], down: Vec3 = [-325, -5.4, 42.8], far = Math.hypot(...down.map((v, k) => v - door[k]));
+  f.put('far/door', 'light', door, { cd: 1100, radius: 22, color: 0xd6e4ff, dir: down.map((v, k) => (v - door[k]) / far) as Vec3, angle: 0.5 });
+  // What burns on at both ends of the heap and out in the field. It is the only warm light there is, and it comes from things one sees.
+  for (const [i, [at, size]] of FIRES.entries()) if (blown > 0.4 + i * 0.3) f.put('heap/fire' + i, 'blaze', at, { size: size * clamp((blown - 0.4) / 2) + 0.2 });
+}
+/** Where it burns on afterwards. Never where somebody has to stand: the simulation knows nothing of these. */
+const FIRES: [Vec3, number][] = [[[-311.2, -6.6, 48.6], 1.1], [[-308.4, -7.3, 35.6], 1.5], [[-305.6, -7.5, 47.2], 1.3]];
+interface Bit { model: 'wallStake' | 'wallStakeHalf' | 'gateBoard' | 'gateSplinter'; from: Vec3; v: Vec3; at: number; turn: Vec3; yaw: number }
+/** Whole stakes, boards of the leaves and splinters. A few with every crack, nearly all of them when it goes. */
+const BITS: Bit[] = Array.from({ length: 46 }, (_, k): Bit => {
+  const a = Math.sin(k * 12.9898) * 43758.5453, r = (n: number) => { const x = Math.sin(a + n * 78.233) * 9973.13; return x - Math.floor(x); }, early = k >= 32, model = early ? (k % 3 ? 'gateSplinter' : 'gateBoard') : k < 7 ? 'wallStake' : k < 13 ? 'wallStakeHalf' : k < 25 ? 'gateBoard' : 'gateSplinter';
+  const heavy = model === 'wallStake' ? 0.62 : model === 'wallStakeHalf' ? 0.8 : 1, z = 38.6 + r(1) * 9.6;
+  return { model, from: [-317.6 - 0.02 * (z - 42), -6.6 + r(2) * 3.1, z], v: early ? [-2.4 - 3.4 * r(3), 1.6 + 2.6 * r(4), (r(5) - 0.5) * 3] : [-(4.5 + 8.5 * r(3)) * heavy, (3.6 + 5.6 * r(4)) * heavy, ((z - 43) * 0.28 + (r(5) - 0.5) * 4.6) * heavy], at: early ? KEGS[k % KEGS.length] + 0.03 : MAIN + 0.02 + 0.1 * r(6), turn: [Math.round((r(7) - 0.5) * 5) * Math.PI, 0, Math.round((r(8) - 0.5) * 3) * Math.PI], yaw: r(9) * 6.28 };
+});
+/** The wall breaks: one keg after the other behind the logs, light through every gap, then all of it, with the fire behind it and not before it. */
+function blast(f: Frame, t: number, blown: number) {
+  for (const [k, b] of BITS.entries()) {
+    const age = t - b.at; if (age < 0) continue;
+    // Down to where the ground is under it. What would come down on the terrace beside him stays below its edge.
+    const land = (u: number): Vec3 => [b.from[0] + b.v[0] * u, b.from[1] + b.v[1] * u - 4.905 * u * u, Math.max(37.4, Math.min(52, b.from[2] + b.v[2] * u))];
+    let end = 0.1; while (end < 2.6) { const [x, y, z] = land(end); if (y <= yard(x, z) + 0.1) break; end += 0.02; }
+    const u = Math.min(age, end), [x, y, z] = land(u), left = 1 - u / end, slid = clamp((age - end) * 3), thick = b.model === 'wallStake' || b.model === 'wallStakeHalf' ? 0.13 : 0.03, floor = yard(x, z) + thick;
+    f.put('fly/' + k, b.model, [x + b.v[0] * 0.07 * slid * (2 - slid), age >= end ? floor + 0.1 * Math.max(0, Math.sin(Math.min(1, (age - end) * 4) * Math.PI)) : Math.max(floor, y), z], { yaw: b.yaw + 0.6 * u, pitch: b.turn[0] * left, roll: b.turn[2] * left });
   }
+  // Behind the logs: it comes through the gaps between them, and lights nobody's face but his.
+  let glow = 0; for (const [k, at] of KEGS.entries()) glow += (t >= at ? 1 : 0) * (0.5 + 0.12 * k) * Math.exp(-(t - at) * 5);
+  if (t < MAIN + 0.1) f.light('far/kegs', [-315.4, -6, 42.6 + Math.sin(Math.floor(t * 6))], 2600 * Math.min(1.4, glow), 24, 0xffa050);
+  if (blown >= 0 && blown < 6) f.light('far/blown', [-313.8, -4.6 + Math.min(1.4, blown * 2), 42.8], 5200 * Math.exp(-blown * 5) + 900 * Math.exp(-blown * 0.7) * flicker(f.t), 34, 0xff9a48);
 }
 
 function wall(f: Frame) {
@@ -143,7 +176,7 @@ function wall(f: Frame) {
   f.light('soupLight', f.at('soup', 0.7, 1.1, 0.2), 150 * flicker(f.t, 2), 9, 0xff9a48);
   f.lamp('stepLamp', [-339.4, -3.7, 41], true, 60);
   // Somebody beside him puts a coat over it as soon as the white one is seen.
-  if (!f.has('wall/blown')) f.lamp('gateLamp', [-319.1, -4.3, 52.6], !f.is('breach') || !f.has('light/runs'), 45);
+  if (!f.has('wall/goes')) f.lamp('gateLamp', [-319.1, -4.3, 52.6], !f.is('breach') || !f.has('light/runs'), 45);
   f.put('basket', 'watchBasket', f.at('basket', 0, 0), { ground: true });
   if (lit) blaze(f, 'basket', f.at('basket', 0, 0.9), 130, 11);
   else f.light('match', f.at('basket', 0, 1.3), 70, 3, 0xffc27a);
@@ -153,7 +186,8 @@ function wall(f: Frame) {
     f.put('rackFlash', 'flash', f.at('rack', 0.7, 1.1), { size: 0.9 + 0.5 * Math.sin(f.t * 40), yaw: -1.57 });
     f.light('rackBurn', f.at('rack', 0.8, 1.2), 1700 * (0.6 + 0.4 * Math.sin(f.t * 47)), 22, 0xffd6a0);
   }
-  for (let i = 0; i < 5; i++) if (!f.has('wall/blown')) f.put('keg' + i, 'powderKeg', f.at([-315.6, -7.4, 40.4], (i % 3) * 0.44 - (i > 2 ? 0.58 : 0.8), i > 2 ? 0.6 : 0, 0), { yaw: i * 1.4 });
+  // Five of them along the foot of the wall, and one goes off after the other.
+  for (const [i, z] of [41.2, 43, 44.6, 46.2, 42.1].entries()) if (!f.has('wall/goes') || f.age('wall/goes') - TOLD < KEGS[i]) f.put('keg' + i, 'powderKeg', [-316 + 0.02 * (z - 42), -7.4 + (i === 4 ? 0.6 : 0), z], { yaw: i * 1.4, ground: i !== 4 });
 }
 
 /** Lies on the ground until it is raised, leans, and goes over backwards with everybody on it when it is pushed. */
@@ -181,10 +215,10 @@ function towers(f: Frame) {
   if (late) {
     if (f.is('breach')) {
       const [x, y, z] = towerWays[0].at(-1)!, left = falls < 0 ? 1 : 1 - clamp(falls / LANDED);
-      f.light('far/torch0', [x, y + 10, z], 1500 * (only / 0.4) * (0.15 + 0.85 * left) * flicker(f.t), 44, 0xff6f28);
+      f.light('far/torch0', [x + 1.5, y + 10, z - 1], 1300 * (only / 0.4) * (0.15 + 0.85 * left) * flicker(f.t), 44, 0xff6f28);
     }
-    const wreck = found[0], down = f.has('wall/blown') || f.is('quad');
-    if (wreck) f.light('far/torch1', down ? [wreck[0] + 11, wreck[1] + 2.4, wreck[2]] : f.at(wreck, 0, 9), (down ? 260 : 3600 * only) * flicker(f.t, 1), down ? 16 : 50, 0xff6f28);
+    const wreck = found.find((at) => at[1] > -30), down = f.has('wall/blown') || f.is('quad');
+    if (wreck) f.light('far/torch1', down ? [wreck[0] + 11, wreck[1] + 2.4, wreck[2]] : f.at(wreck, 0, 9), (down ? 200 : 900 * only) * flicker(f.t, 1), down ? 14 : 20, 0xff6f28);
     return;
   }
   for (const k of [0, 1]) {

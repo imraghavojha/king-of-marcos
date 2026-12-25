@@ -2518,11 +2518,12 @@ Acts: wall, quad, hill, king, class. The mission's PLAN.md has the reasons.
 | quad/seen | A tower burns, and behind it stands the host. Four seconds without a shot |
 | light/runs | One man with a white light and seven round him. Their own people run from our wall, every other lamp goes out. It stands there for 2.3 s, then it runs |
 | light/falls | He is down. A second later the next one has picked it up: this comes several times |
-| wall/blown | They got through, and their powder goes up under the walk. The palisade runs down like sand, the players are thrown off it. Dust for 12 s |
+| wall/goes | The light is at the gate. 0.4 s later the first of five kegs goes off along the foot of the wall, each 0.2 s after the last; the real logs and leaves are pushed in, crack and sag (`wall.ts`) |
+| wall/blown | 1.7 s after that: gate, posts and five bays come over into the yard in one piece each, with the fire behind them, and the players are thrown off the walk |
 | breach/silence | On the ground. Five seconds in which there is nothing but one's own breath |
 | breach/meet | The sound comes back at once: thousands meet in the gap |
 | crush/comes | The crush. One is carried along in it, shoulder to shoulder |
-| breach/hand | Under the heap. A hand has him by the collar |
+| breach/hand | Shoved against the foot of the heap. A hand has him by the collar |
 | hand/hand0 to hand/hand3 | Up. One for each player |
 | breach/hold | On the crest, with the friends. They come up from below, three times |
 | breach/groans | The burning tower beside the gap groans and stands, until everybody has turned to it, 2.6 s at most |
