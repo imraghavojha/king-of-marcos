@@ -15,6 +15,8 @@ Shared: life.ts, idle.ts, crowd.ts `odds()`, idle-04.test.ts, stage/missions/04.
 - **Strangers find the way** (step 2 in STATUS.md): `guides` in stage/missions/04-road.ts puts torches and people who point at every corner of Out and at the bank; the road ends when all are up and somebody who has been there is within 45 m; the jumper's corner of the cell belongs to the cell.
 - **The lead's five repairs of midnight** (STATUS.md, steps 3 to 7: c29d6c6a, f2da2632, 8c690151, 71b6a1dd, 3ad9e331). drapes.ts, ropes.ts, watchtower.ts, tower.ts, moment.ts (`shell`, `UNSEEN`, `emptied`, GRASS at z 45.8), stand.ts (`part`: the crowd goes round the lens), stage/missions/04.ts. Not met: 5 % near the lens in "tips" (0 to 8) and "thousands" (8 to 11). That second, 14.0 to 15.7, is Locomotion's.
 
+- **The campaign frees the stadium on `road/end`** (11c63d5c, campaign.ts). Never send `stadium/encore` again: it lets off fireworks over the silent walk.
+
 ## 3. Next steps
 0. After the film of 3ad9e331: frame times at the first shell, words on the stand, ropes, the crowd that parts. After Locomotion's change: lens-dbg again. Rule of the lead for every big moment: nothing within 1.5 m of the lens, under 5 % of each step, and what falls is in the picture. A check for it comes into `lab moments`.
 1. Nothing for the balance with four. The Soldiers change how many attack at once, for all missions; the testers count before and after.
