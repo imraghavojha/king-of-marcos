@@ -1,19 +1,19 @@
 # 6 · Home Court, as it is
 
-Twelve acts, one building. The acts are in `index.ts`, the keys in `keys.ts`, the way out with the eight in `lead.ts` and `missing.ts`, what one prepares in `ready.ts`, the roof in `roof.ts` and `ladder.ts`, what the eight people do in `people.ts`, the army in `army.ts`, the bridge, the board and the stands in `board.ts`, the big moment in `fall.ts`, all distances in `places.ts` (hall metres: x from the west stand to the east stand, z south, 0 is the court).
+Twelve acts, one building. The acts are in `index.ts`, the way in with their own horn in `horn.ts`, the keys in `keys.ts`, the dog in `scent.ts`, the hold before the fall in `siege.ts`, the way out with the eight in `lead.ts` and `missing.ts`, what one prepares in `ready.ts`, the roof in `roof.ts` and `ladder.ts`, what the eight people do in `people.ts`, the army in `army.ts`, the bridge, the board and the stands in `board.ts`, the big moment in `fall.ts`, all distances in `places.ts` (hall metres: x from the west stand to the east stand, z south, 0 is the court).
 
 | Act | Goal | Ends when |
 |---|---|---|
+| yard | Blow their horn | the horn is blown, by us or by him, and the way is free |
 | doors | Get inside | somebody stands on the floor of the hall |
 | keys | Get his keys | somebody has the ring: off his belt while he kneels over his shoe, or off the floor. Woken, he throws it down after 40 s |
 | pens | Open four pens | all four are open |
 | out | Lead them out | the bar is off the last door, and the army stands behind it |
 | missing | Find the student | she is back through the south gate (after 140 s by herself) |
-| ready | Make it hold | all four things are done, 66 s have gone and the last 9 of them were quiet; or somebody who has done at least one goes up on the bridge; or 104 s |
-| board | Drop the scoreboard | the big moment is over. The door holds 110 s, then groups come in; the way up stays open for ever |
+| ready | Make it hold | 12 s after the last of the four things; or somebody who has done at least one goes up on the bridge; or 62 s for whoever does nothing, 13 s later for each thing done |
+| board | Drop the scoreboard | the big moment is over. Before it three groups by three ways (`siege.ts`); the way up stays open for ever |
 | dark | Hold until zero | the clock is at zero (80 s), or somebody has leaned on the buzzer for 11 s, or the student has for 12 s |
 | zero | Press it by hand | the button has clicked |
-| box | Borrow his keys again | the box under the table is open |
 | roof | Up to the horn | the cable is spliced (5 s) |
 | star | Everybody to the star | everybody stands there, or one does and 25 s have gone |
 
@@ -38,9 +38,9 @@ The old version was one fight on foot from beginning to end. What was good stays
   - The door never shuts on the four who are still running for it, and opens by itself when the last door does: they have to come back that way.
   - `out` has `quiet: 'no waves'`. The dog is the pressure, not the director.
 - **The one who is missing** (`missing`). *Not in the brief.* Seven come back. The student cannot run without what is in locker twenty-two, and has gone back for it. It is the same changing room, only that they are now looking through it and the corridor belongs to them, so one leads her round by the weights. Why her: her father sits outside with her coat, she has the microphone, and in the dark she goes down to the table by herself. After this one knows whom one is afraid for.
-- **What you prepare** (`ready`). Weights across the south gate, a chain round the north one, wax in front of the west stand, sixty basketballs in a cage. Each comes back exactly once, on the bridge or in the dark. And then nine seconds in which there is nothing more to do but listen to the ram.
+- **The hold before the fall** (`board`, `siege.ts`). Up to the brake it is half a minute of way, and they have three ways in and try them one after the other, each where he is just then. The ram has split a plank and four push through under the beams while he crosses the court (3 s). Hooks on the rail and ropes while he is on the steps (10 s). Then those who found the door he came in by himself (17 s). Each is heard 2.5 s before anybody is in. Whoever has barred the weight room and the north gate gets all of them through the one plank. Ways: fight on the floor first, or run: whoever does not stop is up there in 70 s without a shot. After the three they come when the last ones are nearly beaten, and for a minute not while somebody is near the steps. With the brake it ends, and the court belongs to the crowd in `army.ts`.
+- **What you prepare** (`ready`). Weights across the south gate, a chain round the north one, wax in front of the west stand, sixty basketballs in a cage. Each comes back exactly once, on the bridge or in the dark. And then twelve seconds in which there is nothing more to do but listen to the ram.
 - **Zero, and nobody goes home** (`zero`). *Not in the brief.* The clock says 0:00, all of them stop and look up, and there is no horn. More come in with torches, look at the clock, and stop too. The button is on the table between them. Whoever walks is one of them. Run, and the first of them turns his head; run on, and they have understood. And the button clicks.
-- **His keys once more** (`box`, in `box.ts`). *Not in the brief.* The button is wired to a box, and the box is locked. The man with the shoe comes in with the others, goes back to the bars where somebody used to show him, and nobody is there. He kneels nine seconds and stands five. The same theft as at the beginning, in a hall full of men who wait. A shot, and he drops the ring and runs.
 - **The roof** (`roof`). One of them has understood what sends the others home, and has cut the cable. Up the ladder over the bridge, and there is the whole town, the whole camp round its fires, and one man with a sword. No waves, one duel, and then five seconds with tape and teeth. Down by the rope of the banner, or back by the stairs.
 
 **It is always the same place, and each time another one:** the hall as a prison, as a house one leaves, as a fortress, as a dark room with a clock, as a room full of men who wait, and from above.
@@ -111,6 +111,8 @@ Three from soldiers' days (1, 9, 10) and one that is half theirs (2), two from t
 - `phone: false`: the friend who rings whoever plays alone talks about birds, and in the dark one listens for doors.
 - The hall has slits of five centimetres beside both aisles, hollow ground under the east half and open landings. `board.ts` closes them (`strips`, `joint`, `foundation`, `galleries`). If the building is made anew, run `home-court.test.ts` first.
 - The shutters at the ends of the bridge wait until nobody stands under them: one that comes down on a player pushes him out over the rail.
+- `siege0` to `siege3` are the men of the hold, `flood*` and `pushers` those of the fall. `scatter()` in `army.ts` sends away everybody whose name is not one of the latter, so the hold must never use these names.
+- From below only a rope or a bolt reaches somebody on the steps. Men with swords stay at the foot and look up, however many there are.
 - No wave of the dark before 45 s may hang on the lobby: that door is locked in every game.
 - In the dark nobody walks across the whole court any more to be shot at: 30 to 60 m took them 15 to 25 s, and in the games of the bots not one blow ever landed on whoever was alone. One hears the door, then nothing for six seconds, then a chain (south end of the west stand) or a shield along the seats (north end), and there they are. Only the drum and the last five come over the court.
 - A group with a plan stops 20 to 35 m away and does not come up the rows. So in the dark only the drum has one, and it has the time for it.

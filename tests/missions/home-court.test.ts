@@ -429,7 +429,7 @@ test('begun in the dark by a save: the stands are shut, the board lies in the tu
 test('every signal and every prop of the mission has a staging direction', () => {
   const file = readFileSync('content/missions/SIGNALS.md', 'utf8'), part = file.slice(file.indexOf('## 06 ·')).split(/\n## /)[0];
   const rows = new Set([...part.matchAll(/^\| ([^|]+?) \|/gm)].flatMap((r) => r[1].split(', '))), dir = 'content/missions/06-home-court/';
-  const source = ['army', 'fall', 'index', 'life', 'people'].map((f) => readFileSync(`${dir}${f}.ts`, 'utf8')).join('\n');
+  const source = ['army', 'siege', 'fall', 'index', 'life', 'people'].map((f) => readFileSync(`${dir}${f}.ts`, 'utf8')).join('\n');
   const names = [...source.matchAll(/(?:signal: |cue\((?:c, )?)'([a-z]+\/[a-z0-9/]+)'(?! \+)/g)].map((m) => m[1]).concat(level().mission.props!.map((q) => q.id));
   assert.ok(names.length > 30 && readdirSync(dir).includes('fall.ts'));
   assert.deepEqual([...new Set(names)].filter((n) => !rows.has(n) && !rows.has(n.replace(/\d$/, 'n'))), []);
@@ -599,17 +599,37 @@ test('after the horn nobody in the hall goes on fighting, whoever sent him', () 
   const v = g.s.army.view, left = soldiers(g, (_, at) => indoors(at)).filter((i) => !v.pose[i]);
   assert.deepEqual(left.map((i) => g.s.army.groups[g.s.army.group[i]]), []);
 });
+test('the hold before the fall: a plank, ropes, and the door he used himself, each heard before anybody is in, and nothing more once the brake is off', () => {
+  const g = from('board'), told: Record<string, number> = {}, seen: Record<string, number> = {};
+  clear(g);
+  const events = run(g, 40, { at: court(-9, 0, 4), each: (h) => { for (const [n, way] of ['door', 'stands', 'behind'].entries()) if (seen[way] === undefined && alive(h, 'siege' + n)) seen[way] = h.s.time; }, until: (e, h) => { for (const way of ['door', 'stands', 'behind']) if (said(e, 'siege/' + way)) told[way] ??= h.s.time; return false; } });
+  const order = ['door', 'stands', 'behind'].map((way) => when(events, 'siege/' + way));
+  assert.ok(order[0] >= 0 && order[0] < order[1] && order[1] < order[2], order.join(' '));
+  for (const way of ['door', 'stands', 'behind']) assert.ok((seen[way] - told[way]) / 30 >= 2, `${way}: ${(seen[way] - told[way]) / 30} s`);
+  // Set pieces has the court from here on.
+  const h = from('board');
+  clear(h);
+  run(h, 12, { at: court(-9, 0, 4) });
+  clearHall(h);
+  const fall = drop(h);
+  assert.ok(!fall.slice(when(fall, 'big/brake')).some((e) => e.type === 'mission' && e.phase.startsWith('siege/')));
+  assert.equal(soldiers(h, (n, at) => n.startsWith('siege') && indoors(at)).length, 0);
+});
+test('eleven of them for one of us in the first half minute, and twenty for four', () => {
+  const men = (crew: number) => { const g = from('board', crew), ids = new Set<number>(); clear(g); run(g, 30, { at: court(-9, 0, 4), each: (h) => { for (const i of soldiers(h, (n) => n.startsWith('siege'))) ids.add(h.s.army.view.id[i]); if (h.s.time % 120 === 0) clearHall(h); } }); return ids.size; };
+  assert.deepEqual([men(1), men(4)], [11, 20]);
+});
 test('whoever needs long for the way up does not have it harder and harder, and never meets the same group twice running', () => {
   // Nine who were at dinner are up already and nobody has beaten them: that is enough, no wave on top.
   const full = from('board');
   run(full, 60, { at: court(0, 0, 14) });
-  assert.equal(soldiers(full, (n) => /^ram/.test(n)).length, 0);
+  assert.equal(soldiers(full, (n) => /^siege/.test(n)).length, 0);
   // Beaten, as they are when the act begins after the pens.
   const g = from('board'), plans: string[] = [];
   clear(g);
   let most = 0, came = 0;
   const events = run(g, 200, { at: court(0, 0, 14), each: (h) => {
-    const now = soldiers(h, (n, at) => /^ram/.test(n) && indoors(at));
+    const now = soldiers(h, (n, at) => /^siege/.test(n) && indoors(at));
     if (now.length > most) { most = now.length; }
     // Beaten a quarter of a minute after they have come. Whoever does not beat them gets no more of them, see above.
     came = now.length ? came || h.s.time : 0;
@@ -1009,22 +1029,23 @@ test('everything done, and then one sits there and listens to the ram; and whoev
   assert.equal(act(idle), 'board');
 });
 test('what one has built is there when the lights go out: nobody tries a barred door before that, and then the rack holds at the first door and the chain at the second', () => {
-  const g = from('ready'), alone = (n: string | undefined) => n?.startsWith('ram') || n?.startsWith('night') || false;
+  const g = from('ready'), alone = (n: string | undefined) => /^(ram|siege|night)/.test(n ?? '');
+  // Where each of them is first seen: by the door he came in at.
+  const doors = (h: Game, met: Map<number, string>) => { const v = h.s.army.view; for (const i of soldiers(h, (n) => alone(n))) if (!met.has(v.id[i])) met.set(v.id[i], (['dock', 'weights', 'northGate', 'passage'] as const).reduce((a, b) => (flat(areas[b].center, [v.x[i], 0, v.z[i]]) < flat(areas[a].center, [v.x[i], 0, v.z[i]]) ? b : a))); return met; };
   clear(g);
   for (const t of things) use(g, t.id);
-  let came = 0;
-  const calm = (h: Game) => { came += soldiers(h, (n) => alone(n)).length; if (h.s.time % 60 === 0) clear(h); };
+  const met = new Map<number, string>(), calm = (h: Game) => { doors(h, met); if (act(h) === 'ready') assert.equal(met.size, 0, 'somebody is in before the ram has had its say'); if (h.s.time % 60 === 0) clear(h); };
   const before = run(g, 60, { at: UP, each: calm });
-  assert.ok(act(g) === 'board' && came === 0 && !said(before, 'rack/holds') && !said(before, 'chain/holds'), `${came}`);
+  assert.ok(act(g) === 'board' && met.size > 0 && [...met.values()].every((d) => d === 'dock') && !said(before, 'rack/holds') && !said(before, 'chain/holds'), [...met.values()].join(' '));
   startAt(g, 'dark');
   const events = run(g, 28, { at: UP }), rack = when(events, 'rack/holds'), chain = when(events, 'chain/holds');
   assert.ok(rack >= 0 && chain > rack, `${rack} ${chain}`);
   // With nothing across them they are the doors they come through, and only once the ram has had its say.
-  const open = from('ready');
+  const open = from('ready'), through = new Map<number, string>();
   clear(open);
-  assert.ok(!run(open, 60, { at: UP, each: () => { came += soldiers(open, (n) => alone(n)).length; } }).some((e) => e.type === 'mission' && e.phase.endsWith('/holds')) && came === 0);
-  run(open, 20, { at: UP });
-  assert.ok(soldiers(open, (n) => alone(n)).length > 0);
+  const events2 = run(open, 100, { at: UP, each: () => { doors(open, through); if (act(open) === 'ready') assert.equal(through.size, 0); if (open.s.time % 60 === 0) clear(open); } });
+  assert.ok(!events2.some((e) => e.type === 'mission' && e.phase.endsWith('/holds')));
+  assert.deepEqual([...new Set(through.values())].sort(), ['dock', 'northGate', 'weights']);
 });
 test('now: when the drum comes in he asks once and the arrow goes to the balls, and after a minute he lets them go himself', () => {
   const g = from('ready');
