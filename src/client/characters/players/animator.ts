@@ -126,6 +126,11 @@ export class Animator {
   readonly wall = new WallHand(); private glances = 0; private ducks = 0;
   /** What he does by himself in danger, see motion/peril.ts. */
   /** 0 to 1: he is in the middle of a sharp turn and looks where it goes. */ private turns = 0;
+  /** 0 to 1: how much the last half minute has taken out of him: running, shooting, being hit, a blast. He breathes faster and deeper for it, and his arms swing less. */ effort = 0; private alive = 1;
+  /** A sprint of a quarter of a minute is all he has; a fight costs as much. The breath itself is in mien.ts. */
+  private labours(dt: number, speed: number, health: number) {
+    const works = this.sprint > 0.5 ? 1 / 15 : speed > 3 ? 1 / 60 : 0; this.effort = clamp(this.effort + (works - (works ? 0 : 1 / 22)) * dt); this.alive = (1 - 0.22 * smooth(0.5, 1, this.effort)) * mix(0.72, 1, smooth(15, 60, health)); if (this.walk) this.walk.carriage.alive = this.alive;
+  }
   readonly peril = new Peril(); private readonly danger_: Danger = { heat: 0, heatAt: 0, chased: false, chaseAt: 0, chaseUp: 0, quake: 0, runs: false, free: false };
   /** Something blew up there. */
   blast(x: number, y: number, z: number, radius: number) { const p = this.last, dx = x - p[0], dz = z - p[2]; if (this.mode === 'ground' || this.mode === 'air') this.peril.blast(Math.hypot(dx, y - p[1], dz), radius, wrap(Math.atan2(-dx, -dz) - this.yaw), this.danger_.free); }
@@ -191,7 +196,7 @@ export class Animator {
     const ground = mode === 'ground'; this.net = ease(this.net, p.netTicks ? 1 : 0, 9, dt); this.dazzle = ease(this.dazzle, p.blindTicks ? 1 : 0, p.blindTicks ? 16 : 4, dt); this.load = ease(this.load, p.carrying ? 1 : 0, 6, dt);
     this.low = ease(this.low, stance === 'crouch' ? 1 : p.netTicks ? 0.45 : 0, 10, dt);
     this.sprint = ease(this.sprint, ground && speed > (newGait.on ? PACE.sprint * 0.8 : 5.6) && !p.aiming && stance === 'stand' && !(newGait.on && this.handsFull > 0.3 && this.sprint < 0.5) ? 1 : 0, newGait.on ? 5 : 8, dt);
-    this.legs = ease(this.legs, ground && speed > 0.35 ? 1 : 0, speed > 0.35 ? 14 : 9, dt);
+    this.legs = ease(this.legs, ground && speed > 0.35 ? 1 : 0, speed > 0.35 ? 14 : 9, dt); this.labours(dt, speed, p.health);
 
     // ---- which way the hips face
     if (speed > 0.45) this.heading = Math.atan2(-this.vx, -this.vz); const travel = speed > 0.45 || this.legs > 0.1 ? wrap(this.heading - s.yaw) : 0;
@@ -319,7 +324,7 @@ export class Animator {
     const wants = driving && s.seat!.window && (p.aiming || this.sinceShot < 1.5) && Math.sign(-relYaw) === s.seat!.window && Math.abs(relYaw) > 0.35 ? s.seat!.window : 0; this.out = ease(this.out, wants, 7, dt); if (Math.abs(this.out) > 0.01) { pose.root[0] += this.out * 0.13; rig.solve(pose, 0, 1); }
     const flinch = this.hurt * this.hurt * 0.4, fy = Math.sin(this.hurtYaw - this.yaw), fz = Math.cos(this.hurtYaw - this.yaw);
     rig.solve(pose, 1, 4);
-    qeuler(q0, 0, (relYaw + blade) * mix(1, 0.35, this.sprint) + (body ? body.chest[1] * this.side : 0), s.pitch * mix(0.52, 0.2, Math.max(this.sprint, this.calm)) - this.lean * 0.7 - mix(0.05, 0.16, s.zoom) - this.low * 0.08 - this.sprint * 0.16 + (mode === 'air' ? 0.13 * this.springs - 0.20 * this.tucks : clamp(this.dip, -0.26, 0) * 1.35) + breathing * mix(0.012, 0.02, this.rest * (1 - this.legs)) + (body ? body.chest[0] : this.push * 0.11) + flinch * fz, this.roll * 0.4 + flinch * fy + (body ? body.chest[2] * this.side : 0));
+    qeuler(q0, 0, (relYaw + blade) * mix(1, 0.35, this.sprint) + (body ? body.chest[1] * this.side : 0), s.pitch * mix(0.52, 0.2, Math.max(this.sprint, this.calm)) - this.lean * 0.7 - mix(0.05, 0.16, s.zoom) - this.low * 0.08 - this.sprint * 0.16 + (mode === 'air' ? 0.13 * this.springs - 0.20 * this.tucks : clamp(this.dip, -0.26, 0) * 1.35) + breathing * mix(mix(0.012, 0.02, this.rest * (1 - this.legs)), 0.05, this.effort * (1 - 0.7 * s.zoom)) + (body ? body.chest[0] : this.push * 0.11) + flinch * fz, this.roll * 0.4 + flinch * fy + (body ? body.chest[2] * this.side : 0));
     if (this.net > 0.01) { const t = this.time * 9; qeuler(q1, 0, Math.sin(t) * 0.22 * this.net, -0.2 * this.net + Math.sin(t * 1.7) * 0.07 * this.net, Math.sin(t * 1.3 + 1) * 0.16 * this.net); qmul(q0, 0, q0, 0, q1, 0); }
     if (Math.abs(this.out) > 0.01) { qeuler(q1, 0, 0, 0, -this.out * 0.62); qmul(q0, 0, q1, 0, q0, 0); }
     if (this.load > 0.01) { qeuler(q1, 0, 0, -0.24 * this.load, 0.1 * this.load); qmul(q0, 0, q0, 0, q1, 0); }
@@ -716,7 +721,7 @@ export class Animator {
    * degrees, each against the leg of its side. Written over the hands of the take, because a man in a studio hardly uses his.
    */
   private pump(S: Side, much: number, speed: number, swings = 1, beside = 0) {
-    const { rig, pose } = this, sgn = S === 'R' ? 1 : -1, l1 = rig.length[`upper${S}`], l2 = rig.length[`fore${S}`], beat = this.pumps * sgn, held = (this.walk?.brake ?? 0) * smooth(0.8, 3.6, speed), a = mix(mix(-0.12, 0.12, beside) + beat * swings * mix(0.5, 0.86, clamp((speed - 3) / 3)), beside ? 0.05 : 0.42, held * 0.5), o = B[`upperarm${S}`] * 3, c = Math.cos(a), n = Math.sin(a);
+    const { rig, pose } = this, sgn = S === 'R' ? 1 : -1, l1 = rig.length[`upper${S}`], l2 = rig.length[`fore${S}`], beat = this.pumps * sgn, held = (this.walk?.brake ?? 0) * smooth(0.8, 3.6, speed), a = mix(mix(-0.12, 0.12, beside) + beat * swings * mix(0.62, 1, clamp((speed - 3) / 3)) * this.alive, beside ? 0.05 : 0.42, held * 0.5), o = B[`upperarm${S}`] * 3, c = Math.cos(a), n = Math.sin(a);
     // Forwards is -z. In a sprint the elbow goes out as it goes back and the hand comes in front of the chest: only that is seen from behind.
     // The upper arm swings about the shoulder, the forearm stands on it and closes a little in front.
     // `beside`: it carries a long gun past the hip. In front of the belly nobody behind him would see that he has one.

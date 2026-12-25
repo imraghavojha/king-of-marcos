@@ -20,6 +20,7 @@ export class Carriage {
   private heave = 0; private heaved = 9;
   /** `up`: metres. Asked in every picture, begun once. */
   climb(up: number) { if (up > 0.2 && this.heaved > 0.6) { this.heave = smooth(0.12, 0.34, up); this.heaved = 0; } }
+  /** How much of himself he puts into every step above the hips: 1 as usual, less when he is hurt or out of breath. */ alive = 1; private nods = 0;
   /** Lean of the trunk, radians, forward. */
   get pitch() { return this.lean + this.swing; }
   private lean = 0; private swing = 0; private swingV = 0; private ahead = 0; private vf = 0; private set = false; private level = 0; /** Where the hips ride while he brakes. */ private low = 0; private sway = 0;
@@ -32,7 +33,7 @@ export class Carriage {
     const a = clamp((forward - this.vf) / Math.max(dt, 1e-3), -14, 14); this.vf = forward; this.ahead += (a - this.ahead) * (1 - Math.exp(-13 * dt));
     // Up something high the trunk goes over the leading foot first, the rear leg pushes, and he is upright again when both stand on top.
     this.heaved += dt; const lifts = this.heaved < 0.56 ? Math.sin(Math.PI * smooth(0, 0.56, this.heaved)) * this.heave : 0;
-    this.lean += (lifts * 0.3 + this.flees * 0.08 + by(speed, 0.03, 0.12, 0.1) + clamp(this.ahead * 0.014, 0, 0.13) + clamp(climbs, -0.6, 0.6) * (climbs > 0 ? 0.3 : 0.14) + low_ * 0.62 - this.lean) * (1 - Math.exp(-(7 + 6 * low_) * dt));
+    this.lean += (lifts * 0.3 + this.flees * 0.08 + by(speed, 0.03, 0.12, 0.1) + clamp(this.ahead * 0.014, 0, 0.13) + clamp(climbs, -0.6, 0.6) * (climbs > 0 ? 0.42 : 0.14) + low_ * 0.62 - this.lean) * (1 - Math.exp(-(7 + 6 * low_) * dt));
     // The legs brake in front of him and the trunk stays behind; as the weight arrives over the feet it comes forward, a little too far, and settles.
     const h = Math.min(dt, 1 / 30), w = 8 + 5 * this.brake; this.swingV += ((-clamp(-this.ahead * 0.017, 0, 0.13) - 0.13 * this.brake - this.swing) * w * w - 2 * 0.24 * w * this.swingV) * h; this.swing += this.swingV * h;
     // Where the man of the take already sits deep, in a plant or a hard stop, nothing is added.
@@ -63,16 +64,27 @@ export class Carriage {
     { const x = local[0], y = local[1], z = local[2], w_ = local[3], yaw = Math.atan2(2 * (x * z + w_ * y), 1 - 2 * (x * x + y * y)), roll = Math.asin(clamp(2 * (x * y + w_ * z), -1, 1)); qeuler(q0, 0, (clamp(yaw, -0.22, 0.22) * by(speed, -0.3, -0.15, 0.3) - Math.cos(phase * Math.PI * 2) * by(speed, 0, 0, 0.105) + this.slip * 0.4) * weight, 0, clamp(roll, -0.15, 0.15) * -0.5 * (1 - this.bent) * weight); qmul(local, 0, local, 0, q0, 0); }
     for (const t of [B.thighL, B.thighR]) { qmul(q1, 0, was, 0, local, t * 4); qinvmul(local, t * 4, local, 0, q1, 0); }
     // Shoulders against hips: the takes have plenty of it at a walk and a little too little in a sprint: twelve degrees or so, with both hands on a rifle. In a door frame they hold still, turned.
-    const holds = Math.min(1, Math.abs(this.slip) * 2.3), turn = mix(by(speed, -0.3, 0.35, 0.3), -0.75, holds), beat = Math.cos(phase * Math.PI * 2) * (1 - holds);
-    for (const [b, k] of BACK) { const o = b * 4, yaw = 2 * Math.atan2(local[o + 1], local[o + 3]); qeuler(q0, 0, (yaw * turn + beat * by(speed, 0, 0.01, 0.02) + (this.slip + this.look + this.lead) * k) * weight, -all * k, leg * OVER[1] * k); qmul(local, o, q0, 0, local, o); }
-    { const o = B.chest * 4, tip = 2 * Math.atan2(local[o + 2], local[o + 3]); qeuler(q0, 0, 0, 0, clamp(tip, -0.2, 0.2) * by(speed, 0, 0.2, 0.6) * weight); qmul(local, o, local, o, q0, 0); }
+    const holds = Math.min(1, Math.abs(this.slip) * 2.3), lives = this.alive * (1 - holds) * (1 - this.brake) * (1 - 0.7 * low_), sway = Math.cos((phase - CARRIES) * Math.PI * 2) * by(speed, ...TIPS) * lives, turn = mix(by(speed, -0.3, 0.35, 0.3), -0.75, holds), beat = Math.cos(phase * Math.PI * 2) * (1 - holds);
+    for (const [b, k] of BACK) { const o = b * 4, yaw = 2 * Math.atan2(local[o + 1], local[o + 3]); qeuler(q0, 0, (yaw * turn + beat * by(speed, ...TURNS) * this.alive + (this.slip + this.look + this.lead) * k) * weight, -all * k, 0); qmul(local, o, q0, 0, local, o); }
+    { const o = B.chest * 4, tip = 2 * Math.atan2(local[o + 2], local[o + 3]); qeuler(q0, 0, 0, 0, clamp(tip, -0.2, 0.2) * by(speed, 0, 0.2, 0.6) * weight + sway * weight); qmul(local, o, local, o, q0, 0);
+      // The small of the back takes it back, so that the shoulders tip and the head stays over the road.
+      qeuler(q0, 0, 0, 0, -sway * COUNTER * by(speed, 0, 0, 1) * weight); const n = B.spine1 * 4; qmul(local, n, q0, 0, local, n); }
+    // The chest gives a little when the shoe takes the weight, a moment later than the hips.
+    { this.nods = Math.cos((phase - CARRIES - 0.06) * Math.PI * 4) * by(speed, ...NODS) * lives * weight; qeuler(q0, 0, 0, -this.nods, 0); const o = B.spine2 * 4; qmul(local, o, q0, 0, local, o); }
     root[2] += all * 0.1 + low_ * 0.05 * weight;
   }
 }
 /** Radians and metres of the fall into the first step. */
 const FALL = [0.3, 0.075];
 /** Where in the stride the left shoe carries; metres the hips go over it, and radians the trunk tips to it by itself. */
-const CARRIES = 0.87, OVER = [0.015, 0];
+const CARRIES = 0.87, OVER = [0.015];
+/**
+ * Walking, jogging, sprinting. From behind a turn of the shoulders hardly shows, a line of the shoulders that tips from step to step does (RDR2, GTA V):
+ * radians the chest turns against the hips on top of the take, for each of three joints; radians it tips towards the shoe that carries; radians it nods with every landing.
+ */
+const TURNS = [0, 0.01, 0.037] as const, TIPS = [0.03, 0.1, 0.2] as const, NODS = [0.008, 0.022, 0.034] as const;
+/** How much of that tip the small of the back takes back in a sprint. */
+const COUNTER = 0.8;
 /** The hips of the take when he stands, against the pose of the rig. */
 const HIPS = 0.007;
 /** Pelvis to chest. */
