@@ -22,6 +22,8 @@ Readings I took (the order does not define them):
 - Falls apart from wounds: the counter does not give it (a down carries no cause), so downs include both.
 - Longest quiet leaves out the `end` rows, as the lab's own table does.
 
+Games whose counted numbers are exactly the same before and after (every act row): 05 alone 8 of 8, 05 four 2 of 4.
+
 ## Seconds to look at
 
 - before: 05, ride, seed 6, 8:24 (alone): 58 s with no enemy near, no wound and nothing new
