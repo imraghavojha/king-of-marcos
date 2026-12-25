@@ -26,4 +26,7 @@ before 16-first-day 1 finished 768 8
 before 16-first-day 2 finished 612 2
 before 16-first-day 3 finished 552 4
 before 16-first-day 4 finished 564 0
+before 16-first-day 5 finished 600 3
 before 16-first-day 6 finished 522 2
+before 16-first-day 7 finished 708 14
+before 16-first-day 8 finished 540 4
