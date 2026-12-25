@@ -101,7 +101,8 @@ export function lastMile(state: Campaign = {}): Mission {
         pressure: street,
         beats: [
           alive('life', life),
-          alive('drive', locked, flight, barrels, ...wheels, (c) => hunted(c, 30, 1, 2, ['bed'], 3)),
+          // Whoever rides along has nothing to do but to look round. So they come sooner after each other then.
+          alive('drive', locked, flight, barrels, ...wheels, (c) => { const t = truck(c), rides = !!t && ours(c, t); hunted(c, rides ? 20 : 30, 1, 2, ['bed'], rides ? 5 : 3); }),
           { id: 'cars', gap: 1.5, when: (c) => c.elapsed > 1.5 && !driven(c).length, actions: [lines.cars] },
         ],
         nudge: () => [lines.idleChase],

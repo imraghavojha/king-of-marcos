@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
-import { addVehicle, enter } from '../../src/sim/vehicles.ts';
+import { addVehicle, enter, exit } from '../../src/sim/vehicles.ts';
 import { unit } from '../../src/sim/state.ts';
 import { withinVehicle } from '../../src/shared/vehicle.ts';
-import { Button, type InputFrame, type SimEvent } from '../../src/shared/types.ts';
+import { Button, type InputFrame, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import mile from '../../content/missions/11-last-mile/index.ts';
 import { areas, HALVES, roads, structures, WAGONS, wagon, WALL } from '../../content/missions/11-last-mile/places.ts';
 import { nearest, steer, THIEF, track } from '../../content/missions/11-last-mile/wheel.ts';
 import { takes } from '../../content/missions/11-last-mile/guest.ts';
+import { IN, OFF } from '../../content/missions/11-last-mile/into.ts';
 import { past } from '../../content/missions/11-last-mile/wall.ts';
 
 // The rules of the road on an empty plain: no houses, no hills, and nobody on the street who is not needed.
@@ -67,8 +68,8 @@ test('the engine starts, and it is not you who drives away', () => {
   assert.equal(truck.held, undefined);
 });
 
-function chase() {
-  const g = start('load');
+function chase(wood: typeof structures = []) {
+  const g = start('load', true, wood);
   run(g, 0.2);
   g.s.used.push('cooler', 'bonnet');
   run(g, 5);
@@ -510,4 +511,41 @@ test('it is over when she is home and one of you is with her', () => {
   p.position = [x + 5, 0, z];
   run(g, 0.3);
   assert.equal(g.mission.acts![g.s.step].id, 'porch');
+});
+
+/** Somebody is on their truck at that point of the thieves' way, long after the theft. */
+function riding(at: number, wood: typeof structures) {
+  const { g, truck, car } = chase(wood), t = track(IN);
+  exit(g, g.s.players[0]);
+  car.position = [0, 0, 0];
+  [truck.position, truck.yaw, truck.speed] = [[t.x[at], 0, t.z[at]], Math.atan2(t.x[at] - t.x[at + 1], t.z[at] - t.z[at + 1]), 14];
+  g.s.counters['truck/at'] = at;
+  sit(g, truck);
+  return { g, truck, t };
+}
+test('with somebody on the bed the thief passes all four wagons on the free side, whenever he comes, and stops at the garage', () => {
+  // The town lies lower than this plain, and its wagons with it.
+  const wood = structures.map((b) => ({ ...b, min: [b.min[0], -1, b.min[2]] as Vec3, max: [b.max[0], 4, b.max[2]] as Vec3, panels: b.panels.map((p) => ({ ...p, center: [p.center[0], 1.05, p.center[2]] as Vec3 })) }));
+  // He sways from side to side, so it matters when he gets there.
+  for (const from of [240, 246, 252, 258]) {
+    const { g, truck } = riding(from, wood), id = () => g.mission.acts![g.s.step].id;
+    let slowest = 99, where = 0, seconds = 0;
+    for (; seconds < 110 && id() === 'chase'; seconds += 0.1) {
+      run(g, 0.1);
+      const at = g.s.counters['truck/at'];
+      if (seconds > 2 && at < track(IN).x.length - 40 && truck.speed < slowest) [slowest, where] = [truck.speed, at];
+    }
+    assert.equal(id(), 'garage');
+    assert.ok(seconds < 85, `from ${from} he needs ${seconds.toFixed(0)} s`);
+    assert.ok(slowest > 6, `from ${from} he only does ${slowest.toFixed(1)} at ${where}`);
+  }
+});
+test('a truck that hangs with you on it does not hang for ever', () => {
+  const at = OFF + 30, t = track(IN), yaw = Math.atan2(t.x[at] - t.x[at + 1], t.z[at] - t.z[at + 1]);
+  const post: typeof structures = [{ ...structures[0], id: WALL + 90, min: [t.x[at] - 3, -1, t.z[at] - 3], max: [t.x[at] + 3, 3, t.z[at] + 3], panels: [{ ...structures[0].panels[0], center: [t.x[at], 1, t.z[at]], half: [1.5, 1, 0.1], yaw }] }];
+  const { g, truck } = riding(OFF, post);
+  let hung = 0;
+  for (let k = 0; k < 120 && g.s.counters['truck/at'] < at + 20; k++) { run(g, 0.1); hung = Math.max(hung, g.s.counters['truck/hangs'] ?? 0); }
+  assert.ok(hung > 30, 'the post has stopped him');
+  assert.ok(g.s.counters['truck/at'] >= at + 20 && truck.health > 0, 'and he is past it');
 });

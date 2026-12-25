@@ -8,7 +8,7 @@ import { host, mark } from '../06-home-court/host.ts';
 import { aboard, forget, own, thrown, type Car } from './bed.ts';
 import { at, garage, moment, RIDE, ridden } from './garage.ts';
 import { roads } from './places.ts';
-import { track, type Road } from './wheel.ts';
+import { nearest, track, type Road } from './wheel.ts';
 
 // How the chase gets into the garage, and how you get your truck back out of it. The thieves drive, whoever climbs on rides along,
 // and from the river road they cut across the grass to the car park at the student centre. What happens in there is in garage.ts.
@@ -16,16 +16,14 @@ type C = MissionContext;
 const FROM = RIDE.from, YAW = RIDE.keys[0].turn![0], AHEAD = [-Math.sin(YAW), -Math.cos(YAW)];
 /** So many metres in front of the start, on its line. */
 const before = (metres: number): [number, number] => [FROM[0] - AHEAD[0] * metres, FROM[2] - AHEAD[1] * metres];
-/** The river road as far as the grass, and then straight over it. Searched for under the open sky: room for the truck all the way, round the houses, and never steep. */
-export const IN: Road = [
-  ...roads.river.slice(0, roads.river.findIndex(([x, z]) => x === -671 && z === -267) + 1),
-  [-675, -262], [-667, -255], [-660, -247], [-658, -238], [-658, -203], [-658, -166], [-656, -157], [-651, -148], [-651, -138], [-651, -118], [-646, -109.5],
-  [-634, -98], [-627, -90.5], [-623.5, -86], [-620.5, -82], [-617, -78], [-612, -74.5], [-606.5, -70.8], [FROM[0], FROM[2]],
-];
+/** The river road as far as the last wagon on it, and then straight over the grass. */
+export const IN: Road = [...roads.river.slice(0, roads.river.findIndex(([x, z]) => x === roads.grass[0][0] && z === roads.grass[0][1])), ...roads.grass, [FROM[0], FROM[2]]];
+/** Where they leave the street. From there on there are trees, and he keeps to his line. */
+export const OFF = nearest(track(IN), roads.grass[2][0], roads.grass[2][1]);
 /** Whoever of yours sits in it. */
 export const real = (c: C, car: Car) => car.occupants.filter((id) => c.players.some((p) => p.id === id));
 /** They have stopped in front of the entrance. One moment, and it is the last one in which somebody can still get on. */
-export const arrived = (c: C, car: Car) => (c.counters['truck/at'] ?? 0) > track(IN).x.length - 9 && Math.abs(car.speed) < 1.5;
+export const arrived = (c: C, car: Car) => (c.counters['truck/at'] ?? 0) > track(IN).x.length - 9 && Math.abs(car.speed) < 2.5;
 /** Health of the one at the wheel, more than anybody can shoot in a tick. */
 export const TOUGH = 5000;
 /** For whoever rides along: the road ahead of them, and in the end the garage. */

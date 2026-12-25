@@ -81,7 +81,7 @@ export const riding = (c: C) => {
 };
 /** As fast as a horse can go, and always a little faster than the car he is after. Whoever drives flat out has to be
  *  worth riding after as well. Far behind, where nobody sees it, they make up for more. */
-const GALLOP = 19.5, FLAT_OUT = 31;
+const GALLOP = 19.5, FLAT_OUT = 34;
 export function riders(c: C, grab?: Grab) {
   const { counters } = c, g = host(c), a = g.s.army, v = a.view;
   for (let i = 0; i < v.count; i++) {

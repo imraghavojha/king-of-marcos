@@ -8,7 +8,8 @@ import { IN } from '../../content/missions/11-last-mile/into.ts';
 import { enter } from '../../src/sim/vehicles.ts';
 const [crew, seed, act = 'load', most = 420] = [+process.argv[2], +process.argv[3], process.argv[4], +(process.argv[5] ?? 420)], names = ['raghav', 'aadin', 'mohit', 'dhruv'] as const;
 const session = new Session({ mission: '11-last-mile', seed, act, players: names.slice(0, crew).map((character, id) => ({ id, character, name: '' })) }, (await levelFor('11-last-mile'))() as any), g = session.game.s as any, who = names.slice(0, crew).map((_, i) => person(session.game, seed + i * 31, i));
-let s: any = { tick: 0, players: g.players, soldiers: g.army.view, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups }, events: any[] = [], now = '', began = 0, hurt = 0, downs = 0, brought = 0, on = false, jumped = false;
+let s: any = { tick: 0, players: g.players, soldiers: g.army.view, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups }, events: any[] = [], now = '', began = 0, hurt = 0, downs = 0, brought = 0, on = false, jumped = false, rides = 0, from = 0, last = 0, still = 0;
+const HAPPENS = /^(bed|riders|wagon|crew|cars)\//;
 const f = (n: number) => n.toFixed(0);
 while (session.tick < most * 30 && !isComplete(events)) {
   ({ snapshot: s, events } = session.step(who.map((w) => w.play(led(session.game, s))), ...who.map((w) => w.look)));
@@ -19,7 +20,18 @@ while (session.tick < most * 30 && !isComplete(events)) {
   const sits = g.players.some((q: any) => car && q.vehicle === car.id); if (sits !== on) { on = sits; console.log(`  ${t.toFixed(1)} ${on ? 'on the truck' : 'off the truck'}`); }
   // JUMP=1150: eight seconds after the theft the truck is at that point of its road, with everybody on it.
   if (process.env.JUMP && now === 'chase' && t - began > 8 && !jumped) { jumped = true; const r = track(IN), n = +process.env.JUMP, w = session.game.world as any; g.counters['truck/at'] = n; car.position = [r.x[n], w.groundHeight(r.x[n], r.z[n], 30), r.z[n]]; car.yaw = Math.atan2(r.x[n] - r.x[n + 1], r.z[n] - r.z[n + 1]); car.speed = 10; for (const q of g.players) { if (q.vehicle !== null) { const o = g.vehicles[q.vehicle]; o.occupants = o.occupants.filter((x: number) => x !== q.id); q.vehicle = null; } q.position = [...car.position]; enter(session.game, q); } }
+  // Riding along: what happens to him, and the longest time in which nothing does.
+  if (now === 'chase' && on) {
+    const signals = events.filter((e: any) => e.type === 'playerHurt' || (e.type === 'mission' && HAPPENS.test(e.phase)));
+    if (process.env.EVENTS && signals.length) console.log('    ' + t.toFixed(1), signals.map((e: any) => e.phase ?? 'hurt').join(' '));
+    if (!rides) (rides = from = last = t, still = 0);
+    if (signals.length) { if (t - last > 8) console.log(`  ${t.toFixed(1)} after ${(t - last).toFixed(0)} s: ${signals.map((e: any) => e.type === 'playerHurt' ? 'hurt' : e.phase).join(' ')}`); still = Math.max(still, t - last); last = t; }
+  }
+  if (!on) rides = 0;
+  if (now === 'garage' && last) { still = Math.max(still, began - last); console.log(`riding along ${(began - from).toFixed(0)} s, longest nothing ${still.toFixed(0)} s`); last = 0; }
+  if (now === 'garage' && process.env.CHASE) break;
   if (now === 'chase' && t - began > 500) { console.log('the chase does not end'); break; }
+  if (process.env.SLOW && now === 'chase' && on && session.tick % 15 === 0 && Math.abs(car.speed) < 8) console.log(`    slow ${t.toFixed(1)} ${car.position.map((n: number) => n.toFixed(1))} v${car.speed.toFixed(1)} yaw ${car.yaw.toFixed(2)} at ${g.counters['truck/at']} hangs ${g.counters['truck/hangs']}`);
   if (session.tick % 300 === 0) console.log(`  ${f(t)} ${id} me ${p.position.map(f)} hp${f(p.health)} ${p.stance} car ${p.vehicle} | truck ${car?.position.map(f)} v${f(car?.speed ?? 0)} ${car?.tag} occ ${car?.occupants} at ${f(g.counters['truck/at'] ?? 0)} her ${g.counters.her}`);
 }
 console.log(`${now}: ${(session.tick / 30 - began).toFixed(0)} s, lost ${hurt.toFixed(0)}, downs ${downs}, brought ${brought}`);

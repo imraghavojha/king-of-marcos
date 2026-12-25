@@ -9,7 +9,7 @@ import { may } from './alone.ts';
 import { aboard, board, driven, forget, loose, ours, own, point, room, thrown, type Car } from './bed.ts';
 import { CREW, HALVES, homeward, roads, TRUCK, type RoadId } from './places.ts';
 import { spotOn } from './riders.ts';
-import { IN, real, TOUGH } from './into.ts';
+import { IN, OFF, real, TOUGH } from './into.ts';
 import { nearest, steer, THIEF, track } from './wheel.ts';
 import { lines } from './lines.ts';
 
@@ -92,14 +92,16 @@ export function around(road: RoadId, at: number): number | undefined {
     const t = track(roads[road]);
     list = HALVES.flatMap(([x, , z]) => {
       const n = nearest(t, x, z), a = Math.max(0, n - 1), b = Math.min(t.x.length - 1, n + 1), dx = t.x[b] - t.x[a], dz = t.z[b] - t.z[a], d = Math.hypot(dx, dz) || 1, side = ((x - t.x[n]) * -dz + (z - t.z[n]) * dx) / d;
-      return Math.hypot(t.x[n] - x, t.z[n] - z) < 6 ? [{ at: n, lane: -Math.sign(side) * 2.4 }] : [];
+      return Math.hypot(t.x[n] - x, t.z[n] - z) < 6 ? [{ at: n, lane: -Math.sign(side) * 2.7 }] : [];
     });
     passes.set(road, list);
   }
-  return list.find((w) => at > w.at - 16 && at < w.at + 4)?.lane;
+  return list.find((w) => at > w.at - 25 && at < w.at + 4)?.lane;
 }
 /** How far ahead of the nearest of you along its road, roughly. */
 const lead = (c: C, car: Car) => Math.min(...c.players.filter((p) => p.health > 0).map((p) => Math.hypot(p.position[0] - car.position[0], p.position[2] - car.position[2])));
+/** Seconds with nobody after them until they stall it. By then they are round the corner, and whoever comes on foot sees it standing there. */
+const CARELESS = 10;
 /** They drive as people drive who learned it by watching. Fast while nobody is near, badly when somebody is. */
 export function flight(c: C) {
   const { counters } = c, g = host(c), car = truck(c);
@@ -123,14 +125,22 @@ export function flight(c: C) {
   // A car that is started half a town behind them, or stands against a wall there, is nobody after them: they stay where they are.
   const after = driven(c).some((v) => v !== car && Math.abs(v.speed) > 4 && Math.hypot(v.position[0] - car.position[0], v.position[2] - car.position[2]) < 150);
   counters['truck/bored'] = after || on.length ? 0 : (counters['truck/bored'] ?? 0) + 1;
-  const stalled = counters['truck/bored'] > 30 * 30;
-  if (counters['truck/bored'] === 30 * 30 + 1) c.act({ signal: 'crew/stalls' });
-  const cruise = Math.min(99, stalled ? 0 : on.length ? 24 : far > 150 ? 5 : far > 80 ? 11 : far < 34 ? Math.max(pace, Math.min(25.5, near + 5 - 9 * calm)) : pace);
+  const stalled = counters['truck/bored'] > CARELESS * 30;
+  if (counters['truck/bored'] === CARELESS * 30 + 1) c.act({ signal: 'crew/stalls' });
+  const cruise = Math.min(99, stalled ? 0 : on.length ? 30 : far > 150 ? 5 : far > 80 ? 11 : far < 34 ? Math.max(pace, Math.min(25.5, near + 5 - 9 * calm)) : pace);
   // With somebody on their bumper they take the corners on two wheels.
   if (far < 34 && calm < 0.5 && car.speed > 6 && car.speed < cruise) car.speed += 0.12;
-  const lane = around('river', counters['truck/at']) ?? Math.sin(c.tick / 34) * (far < 22 ? 1.9 : 0.8);
+  const lane = around('river', counters['truck/at']) ?? Math.sin(c.tick / 34) * (counters['truck/at'] > OFF ? 0.3 : far < 22 ? 1.9 : 0.8);
   const n = track(road).x.length;
-  counters['truck/at'] = steer(car, road, counters['truck/at'], counters['truck/at'] > n - 14 ? Math.max(0, (n - 4 - counters['truck/at']) * 0.9) : cruise, lane, 1.3 - 0.3 * calm);
+  counters['truck/at'] = steer(car, road, counters['truck/at'], counters['truck/at'] > n - 14 ? Math.max(0, (n - 4 - counters['truck/at']) * 2) : cruise, lane, on.length ? 1.4 : 1.3 - 0.3 * calm);
+  // Whoever rides along cannot get him off a tree. After two seconds against something he is back in the middle of his way.
+  counters['truck/hangs'] = on.length && t > LOCKED && counters['truck/at'] < n - 14 && Math.abs(car.speed) < 1 ? (counters['truck/hangs'] ?? 0) + 1 : 0;
+  if (counters['truck/hangs'] > 60) {
+    const way = track(road), k = counters['truck/at'] + 2, x = way.x[k], z = way.z[k];
+    car.position = [x, g.world.groundHeight(x, z, car.position[1] + 1.5), z];
+    car.yaw = Math.atan2(x - way.x[k + 1], z - way.z[k + 1]);
+    counters['truck/hangs'] = 0;
+  }
   // Their car is worth more to them than to you. It smokes, it does not end.
   car.health = Math.max(car.health, 150);
   if (far < 26 && t > 12 && driven(c).length && mark(c, 'said/beside')) c.act(lines.beside);
@@ -343,7 +353,7 @@ export function touch(c: C) {
 const TOP = 26;
 /** A January engine. Flat out into a house would be the end of any car, and this mission is about driving. */
 export function limit(c: C) {
-  for (const car of driven(c)) if (car.speed > TOP) car.speed = Math.max(TOP, car.speed - 0.7);
+  for (const car of driven(c)) if (car.speed > TOP && car.occupants[0] !== THIEF) car.speed = Math.max(TOP, car.speed - 0.7);
 }
 /** The second truck. He who learned it best drives, and he has only one idea: into you. */
 export function rival(c: C, road: RoadId, leaveAt: Vec3) {
