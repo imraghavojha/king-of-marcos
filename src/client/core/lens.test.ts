@@ -25,13 +25,15 @@ function sees(lens: Lens, q: Vec3, boxes: Box[] = []) {
   const x = q[0] - lens.p[0], y = q[1] - lens.p[1], z = q[2] - lens.p[2], c = Math.cos(lens.r[0]), s = Math.sin(lens.r[0]), depth = -z * c + y * s, Y = y * c + z * s, tan = Math.tan((lens.fov * Math.PI) / 360); if (depth < 0.09 || Math.abs(x) > depth * tan * 1.78 || Math.abs(Y) > depth * tan) return false;
   for (let k = 0.02; k < 0.97; k += 0.01) { const X = lens.p[0] + x * k, H = lens.p[1] + y * k, Z = lens.p[2] + z * k; if (boxes.some((b) => X > b[0] && X < b[1] && Z > b[2] && Z < b[3] && H > 0 && H < b[4])) return false; } return true;
 }
+/** Aiming, his head bends to the gun and forward: the middle of what tools/characters/locomotion/aims.ts measured in five games. */
+const BENT: Vec3 = [0.1, 1.62, -0.14];
 const HEAD: Vec3 = [0, 1.64, 0], HIPS: Vec3 = [0, 0.98, 0], SHOULDER: Vec3 = [0.19, 1.42, 0];
 
 test('with room behind him the lens is where it was', () => { const { lens } = after(2, []); assert.ok(lens.p[2] > 2.9 && lens.p[2] < 3.2 && Math.abs(lens.p[0] - 0.5) < 0.02 && Math.abs(lens.fov - settings.fov) < 0.1, `lens ${lens.p} fov ${lens.fov}`); });
 test('a wall at his back: his head stays in the picture, and the middle of it stays free', () => {
   for (const back of [0.32, 0.5, 0.8, 1.2]) for (const aiming of [false, true]) {
     const wall: Box = [-9, 9, back, back + 0.3, 3], { lens } = after(2, [wall], { aiming }); assert.ok(lens.p[2] < back, `the lens stands in the wall, ${back}`);
-    assert.ok(sees(lens, back < 0.4 && aiming ? [0.05, 1.6, -0.05] : HEAD), `wall ${back} m behind him, aiming ${aiming}: lens ${lens.p.map((v) => v.toFixed(2))} fov ${lens.fov.toFixed(0)}`); assert.ok(lens.p[0] > 0.12, 'he is not before the crosshair');
+    assert.ok(sees(lens, aiming ? BENT : HEAD), `wall ${back} m behind him, aiming ${aiming}: lens ${lens.p.map((v) => v.toFixed(2))} fov ${lens.fov.toFixed(0)}`); assert.ok(lens.p[0] > 0.12, 'he is not before the crosshair');
   }
 });
 test('a low wall and a car roof between them: the lens rises until it sees his hips, and comes down again', () => {

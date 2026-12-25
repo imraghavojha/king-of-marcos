@@ -54,6 +54,12 @@ export const GROWS = 1.0, WIDEST = 86;
 export const AHEAD = [0, 0.2, 0.4] as const;
 /** While he runs a scene tilts the view by no more than this: 5 degrees. And between walls it never turns it further from his way than this, or the way out is not in the picture. */
 export const TILT = 0.087, WAY = 0.6;
+/** Aiming, his head bends to the gun, which is in the hand of the shoulder one chose: metres, measured -0.05 to 0.2. And crouched it stands higher than otherwise. */
+const BENDS = 0.07, UPRIGHT = 0.3;
+/** Aiming: metres from the line behind his head to the lens, sideways and up taken together, that it keeps with room behind him (0) and with a wall at his back (1). Not reckoned from where the lens is just now, or the two would chase each other. Then neither head nor cap comes within 6 degrees of the crosshair, see tools/characters/locomotion/aims.ts. */
+export const beyond = (tight: number) => 0.48 - 0.19 * tight;
+/** Seconds the lens stays at the other shoulder at least once it has gone there for a wall. */
+const OTHER = 0.6;
 const hair = (v: number) => Math.round(v * 1e4) / 1e4;
 
 /** Eight places across the picture, as tangents. */
@@ -67,6 +73,8 @@ export class ChaseCamera {
   yaw = 0;
   pitch = 0;
   shoulder: 1 | -1 = 1;
+  /** -1 while he aims and the lens is at his other shoulder, because a wall stands at the usual one. Seconds since it went there or back. */
+  private other: 1 | -1 = 1; private swapped = 9;
   /** 0 at the hip, 1 fully aimed. */
   zoom = 0;
   readonly position: Vec3 = [0, 0, 0];
@@ -253,11 +261,12 @@ export class ChaseCamera {
     const speed = Math.hypot(player.velocity[0], player.velocity[2]), seat = SEAT[vehicle ?? 'pickup'];
     // The picture takes a third of a second. The gun is on target at once, so the first shot is never late.
     this.zoom = ease(this.zoom, player.aiming && !driving && !down ? (player.reloading ? 0.8 : 1) : 0, player.aiming ? 10 : 8, dt);
-    this.side = ease(this.side, this.shoulder, 11, dt);
+    if (driving || !(player.aiming || this.zoom > 0.4)) this.other = 1; this.swapped += dt;
+    this.side = ease(this.side, this.shoulder * this.other, 11, dt);
     this.pace = ease(this.pace, !driving && speed > 5 ? 1 : 0, 4, dt);
     // Somebody who crouches keeps their head lower than the eyes the simulation gives them. The lens goes down with it, or only the cap is in the picture.
     const low = !driving && player.stance === 'crouch' && !player.under;
-    this.height = ease(this.height, driving ? seat[1] + 0.2 * this.further : low ? 1 : eyeHeight(player) + 0.08, 12, dt);
+    this.height = ease(this.height, driving ? seat[1] + 0.2 * this.further : low ? 1 + UPRIGHT * this.zoom : eyeHeight(player) + 0.08, 12, dt);
     this.low = ease(this.low, low ? 1 : 0, 10, dt);
     // Stairs and kerbs glide instead of stepping. Falls and jumps are followed directly.
     if (this.floor === null || Math.abs(shown[1] - this.floor) > 1.2 || player.stance === 'air') this.floor = shown[1];
@@ -282,7 +291,7 @@ export class ChaseCamera {
     // He sets off first and the lens after him; when he stops it comes up and settles. Aiming, it is on him to the millimetre.
     const lag = driving || calm.matches ? 0 : 0.05; for (const i of [0, 1]) this.trail[i] = ease(this.trail[i], player.velocity[i * 2] * lag, 5.5, dt);
     const hangs = (1 - z) * (1 - this.tight), pivot: Vec3 = [shown[0] - this.trail[0] * hangs, this.floor + this.height - this.sunk, shown[2] - this.trail[1] * hangs];
-    const usual = driving ? 0 : 0.5 + 0.12 * z, wantSide = driving ? 0 : Math.min(mix(usual, 0.14, this.tight), usual * this.sees) * this.side, sign = Math.sign(wantSide) || 1, beside = this.beside(world, pivot, right, sign, Math.abs(wantSide), driving);
+    const usual = driving ? 0 : 0.5 + 0.12 * z, wantSide = driving ? 0 : Math.min(mix(usual, player.aiming || z > 0.4 ? beyond(this.tight) + BENDS * this.other : 0.14, this.tight), usual * this.sees) * this.side, sign = Math.sign(wantSide) || 1, beside = this.beside(world, pivot, right, sign, Math.abs(wantSide), driving);
     const side = sign * beside;
     this.crush = ease(this.crush, driving ? 0 : this.pressed(pivot, look), 2.2, dt);
     const over = [pivot[0] + right[0] * side, pivot[1] - (0.06 + 0.07 * this.tight) * (1 - z), pivot[2] + right[2] * side] as Vec3;
@@ -305,12 +314,18 @@ export class ChaseCamera {
     if (strict) {
     // Beside the end of a wall there may be room at the shoulder and room behind it, and the wall is still between the lens and his head. Then nearer to
     // the line behind his head, until it sees him.
-    if (!driving) for (const part of [1, 0.6, 0.25]) {
-      out = Math.min(most, usual * part);
-      const at: Vec3 = [pivot[0] + right[0] * sign * out, pivot[1] - 0.06 * (1 - z), pivot[2] + right[2] * sign * out];
+    const shoulder = (way: number, room: number): [out: number, least: number] => { let out = room, least = 9; for (const part of [1, 0.6, 0.25]) {
+      out = Math.min(room, usual * part);
+      const at: Vec3 = [pivot[0] + right[0] * way * out, pivot[1] - 0.06 * (1 - z), pivot[2] + right[2] * way * out];
       least = this.reach(world, at, right, plain, want, 0.22, 0.15, false);
       const back = Math.max(0.12, least), to: Vec3 = [at[0] + plain[0] * back - pivot[0], at[1] + plain[1] * back - pivot[1], at[2] + plain[2] * back - pivot[2]], l = Math.hypot(...to);
       if (solidRay(world, pivot, [to[0] / l, to[1] / l, to[2] / l], l, true) > l - 0.05) break;
+    } return [out, least]; };
+    if (!driving) {
+      [out, least] = shoulder(sign, most);
+      // A wall at this shoulder: over to the other one, if there is clearly more room.
+      const worth = (out: number, least: number) => Math.min(1, out / 0.4) + Math.min(1, least / 1.15), here = worth(out, least);
+      if (here < 1.6 && this.swapped > OTHER && sign === Math.sign(this.shoulder * this.other)) { const [o, l] = shoulder(-sign, this.beside(world, pivot, right, -sign, usual, false)); if (worth(o, l) > here + 0.35) { this.other = this.other === 1 ? -1 : 1; this.swapped = 0; } }
     }
     this.sees = ease(this.sees, driving ? 1 : out < most - 0.001 ? out / usual : 1, 16, dt);
     // What is behind the lens is not in the picture, so with a wall at his back it may stand close to that.
@@ -319,6 +334,8 @@ export class ChaseCamera {
     if (rise > others + 0.01 && this.reach(world, [over[0], over[1] + rise, over[2]], right, plain, want, spare, wide, driving) < this.reach(world, over, right, plain, want, spare, wide, driving) - 0.1) rise = others;
     // Under a ceiling only as far as there is room.
     this.lift = rise < 0.01 ? 0 : Math.max(0, Math.min(ease(this.lift, rise, 8, dt), solidRay(world, over, [0, 1, 0], rise + 0.3, true) - 0.3));
+    // No room at either side, or on its way from one to the other: over his head instead of behind it. Never for more than its usual place at the shoulder gives him: with room it does not rise at all.
+    const round = driving ? 0 : Math.sqrt(Math.max(0, Math.min(beyond(this.tight), usual - BENDS * this.other) ** 2 - (side - BENDS * this.shoulder) ** 2)) * clamp((z - 0.15) / 0.5); if (round > this.lift) this.lift = Math.max(this.lift, Math.min(round, solidRay(world, over, [0, 1, 0], round + 0.2, true) - 0.15));
     this.tip = Math.atan(this.lift / 7);
     base = [over[0], over[1] + this.lift, over[2]];
     free = this.reach(world, base, right, behind, want, spare, wide, driving);
