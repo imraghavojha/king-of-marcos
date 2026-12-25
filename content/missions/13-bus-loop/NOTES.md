@@ -26,6 +26,7 @@ PLAN.md says what it is. This says where things are.
 - The tower is two pieces of the course: `roller` comes up the drive, `keep` takes its place while nobody can be on it. Then `start` rams and `then` tips.
 - Shots and explosives do nothing to it. The bus cannot be destroyed before act `out`.
 - When the act begins, the garage is emptied of men nobody is near. On a narrow stair they are a cork.
+- The garage's columns, decks and stairs cannot be shot away (`holds` in bridge.ts). A column fell after a dozen stray rounds of the crew, and with it the edge of the roof on which `tower` is played.
 - The garage's stair has no railing between its flights. `RAILS` in places.ts adds one. Remove it when the building has its own.
 - `structures` in places.ts is a pavement over a trench 9 m deep behind the student centre. Remove it when the ground cut of `lbj-center` fits the building.
 - An empty bus drives itself, waits for people within 40 m, and goes home after 40 s without anybody. The engine's patrol starts its route again at the end, so `steer` takes the route away there.
