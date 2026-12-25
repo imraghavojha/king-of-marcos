@@ -23,7 +23,7 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { running.f
 // The simulation throws a lot away. With more room for what is new, four at once clear up less often: a tenth less time.
 const ROOMY = '--max-semi-space-size=64';
 /** Seconds of work a part of a long file should hold. */
-const PART = 40;
+const PART = 120;
 // Measures real time: thirty snapshots a second for four players. Next to other tests it may be measuring those.
 const ALONE = ['tests/net/server.test.ts'];
 // Share one process, because they look at the same expensive thing: walk.ts builds the whole town once for all of them.

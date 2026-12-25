@@ -44,6 +44,8 @@ export interface Part {
 export interface Played { job: Job; parts: Part[]; /** Mean intensity in every half minute of the whole game. */ line: number[]; finished: boolean; seconds: number; used: Record<string, number>; /** Knows which of the things on the ground was taken. Older games only guessed it. */ took?: true; broken: { rule: string; act: string; what: string }[]; cost: number; crash?: string; /** The lab gave up because it took too long to work out. That says nothing about the mission, and no table counts it. */ cut?: true }
 
 const MISBEHAVE = 5400, STUCK = 7200, LOST = 5, ACT = 21_600, GAME = 63_000, COMPUTING = 900;
+/** Minutes. A game gives up after COMPUTING seconds by itself, but it only looks at the clock between two steps. */
+const HANGS = 60;
 export const CELL = 4, STOREY = 3;
 
 /** The director's own feeling (feel in director.ts), so that old missions without it can be compared. */
@@ -233,17 +235,21 @@ async function playAll() {
   const [{ CAMPAIGN }, { simBuild }] = await Promise.all([import('../../content/missions/index.ts'), import('./level.ts')]), build = simBuild(), file = join(FOLDER, `${build}.jsonl`);
   const numbers = new Set(args.flatMap((a, i) => (a.startsWith('--') ? [i, i + 1] : []))), wanted = args.slice(1).filter((_, i) => !numbers.has(i + 1)), missions = !wanted.length || wanted.includes('all') ? CAMPAIGN : CAMPAIGN.filter((id) => wanted.some((w) => id.startsWith(w)));
   mkdirSync(FOLDER, { recursive: true });
-  const done = new Set(readGames(file).map((r) => nameOf(r.job))), all = jobs(missions, option('seeds', 6)).filter((j) => !option('people', 0) || j.who === 'person'), list = all.filter((j) => !done.has(nameOf(j)));
+  // A game that never came back is an endless loop in one step, and would be one again.
+  const hung = file.replace(/jsonl$/, 'hung.txt'), done = new Set([...readGames(file).map((r) => nameOf(r.job)), ...(existsSync(hung) ? readFileSync(hung, 'utf8').split('\n').filter(Boolean) : [])]), all = jobs(missions, option('seeds', 6)).filter((j) => !option('people', 0) || j.who === 'person'), list = all.filter((j) => !done.has(nameOf(j)));
   const end = Date.now() + option('budget', 480) * 1000;
   let played = 0;
   console.log(`Build ${build}: ${all.length - list.length} of ${all.length} games are there, playing on`);
   await Promise.all(Array.from({ length: option('at-once', 3) }, () => new Promise<void>((resolve) => {
-    let child: ChildProcess, busy: Job | null = null;
-    const give = () => { busy = Date.now() < end ? list.shift() ?? null : null; child.send(busy ?? 'stop'); };
+    let child: ChildProcess, busy: Job | null = null, watch: NodeJS.Timeout | undefined;
+    const give = () => { busy = Date.now() < end ? list.shift() ?? null : null; child.send(busy ?? 'stop');
+      clearTimeout(watch);
+      if (busy) watch = setTimeout(() => { console.error(`HANGS: ${nameOf(busy!)} has not come back for ${HANGS} minutes. One step of the game never ends`); appendFileSync(hung, `${nameOf(busy!)}\n`); child.kill('SIGKILL'); }, HANGS * 60_000);
+    };
     const begin = () => {
       child = spawn(process.execPath, ['--experimental-strip-types', '--no-warnings', fileURLToPath(import.meta.url), 'work'], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
       child.on('message', (m: Played | 'ready') => { if (m !== 'ready') { appendFileSync(file, `${JSON.stringify(m)}\n`); played++; } give(); });
-      child.on('exit', (code, signal) => { if (busy) { console.error(`${nameOf(busy)} broke its process: ${code ?? signal}`); begin(); } else resolve(); });
+      child.on('exit', (code, signal) => { clearTimeout(watch); if (busy) { console.error(`${nameOf(busy)} broke its process: ${code ?? signal}`); begin(); } else resolve(); });
     };
     begin();
   })));
