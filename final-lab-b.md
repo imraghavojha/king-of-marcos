@@ -22,7 +22,7 @@
 
 - Standstill: stranger 1 in act "battle" and stranger 2 in act "herald", both at the bus, (141, -38, 293), until the 25 min are over. **No trap for a person**: he drives the bus there, it stops, he gets out, reads "drive" and gets in again. It is the lab's player, as at the truck in mission 11.
 - "death": nobody stands still in it. 24 of 25 get through, stranger 1 never comes that far.
-- Falls of more than 5 m, all 25 games replayed: six, each 5 to 7 m, none leads to a standstill: control 1 in "swords" (154, -35, 249), jumper 2 in "herald" (140, -34, 256), pacifist 1 (135, -35, 250) and vandal 2 (154, -35, 248) in "bridge", stranger 1 in "storm" (147, -35, 249), trespasser 2 in "queue" (9, -16, 48).
+- Falls of more than 5 m, all 25 games replayed: seven, each 5 to 7 m, none leads to a standstill: control 1 in "swords" (154, -35, 249), jumper 2 in "herald" (140, -34, 256), pacifist 1 (135, -35, 250) and vandal 2 (154, -35, 248) in "bridge", stranger 1 in "storm" (147, -35, 249), trespasser 2 and wanderer 2 (one and the same game) in "queue" (9, -16, 48).
 
 ## 06 Home Court
 
