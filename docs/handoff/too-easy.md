@@ -15,6 +15,13 @@ Branch `cloud/too-easy`, on `origin/cloud/next` plus `pressure` (a06459f2, 743ba
 
 These are single games: they show a direction and nothing more. The count of the testers decides.
 
+## What is next, in this order
+1. The counts: orders 1 to 5 in `STATUS.md` (04, 06, 02, 07, 03). Those in the goal go in, each commit by itself; the others stay out or get one more change.
+2. 03, 07 and 06 with four, if the count finds them short: the places to begin are below.
+3. 05 only after a word from the lead (question in `STATUS.md`). Nothing has been begun there.
+
+Nothing is half done, and nothing is uncommitted.
+
 ## What I expect of the count
 - 04 and 02 with four: in the goal or near it.
 - 06 with four, 07 with four and 03 with four: better, probably still short. Next steps, if wanted:
@@ -24,7 +31,7 @@ These are single games: they show a direction and nothing more. The count of the
     has to come from `bed`, `dam` and `drum`. `dam` took 2 minutes instead of 1 in my game: look at that in the count.
   - 06 four: `home-court/people.ts`, table `nights`.
 
-## What one should know
+## What I learnt
 - A `send` waits up to 20 s for room (`src/sim/acts.ts`, `arrivals()`), and awake men far away are counted. Whoever sends a
   group and does not see it: look at `hunters(g)` against `limitOf(g) * 1.4` first.
 - `breath` holds everybody back as well (03 `house`: 14 s, wanted).
