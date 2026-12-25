@@ -85,7 +85,7 @@ test('a step is over the bar when it is in two of three seeds, and its line says
   assert.deepEqual(list.map((l) => [l.step, l.over]), [['falls', true], ['lands', false]]);
   assert.ok(Math.abs(list[0].share - 20 / 300) < 1e-9 && Math.abs(list[0].there - 0.9) < 1e-9);
   const text = lensText(list);
-  assert.match(text, /over falls: 10%, 10%, 0% blocked, what matters is in 90% of the pictures.*piece crane, mostly block 1, met at 1\.0 2\.0 3\.0 of the piece, before what matters \(stops, seed 1, 1:01\.5, player at 4\.0 5\.0 6\.0\)/);
+  assert.match(text, /over falls: 10%, 10%, 0% blocked, what matters is in 90% of the pictures.*piece crane, mostly block 1, met at 1\.0 2\.0 3\.0 of the piece, hides what matters \(stops, seed 1, 1:01\.5, player at 4\.0 5\.0 6\.0\)/);
   assert.match(text, /under lands 10%\/0%\/0%/); assert.ok(text.endsWith(ONLY));
 });
 test('in a played moment: a falling tower in the open has nothing in the way', () => {
