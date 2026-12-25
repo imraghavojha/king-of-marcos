@@ -1,6 +1,6 @@
 # Big moments, the last count before the freeze, cloud/next, fb54fb29
 
-3 of 16 missions with all three seeds, not played: 15, 01, 13, 03, 09, 02, 05, 06, 10, 14, 16, 11, 12. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3). Compared with `next-moments.md` (53d2176c), same seeds, same seven players. Nothing was repaired.
+4 of 16 missions with all three seeds, not played: 01, 13, 03, 09, 02, 05, 06, 10, 14, 16, 11, 12. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3). Compared with `next-moments.md` (53d2176c), same seeds, same seven players. Nothing was repaired.
 
 A step passes if six of the seven players see it in two of three seeds. **yes \***: passes by that rule, but not by the one of the lab, where only the impatient one, "runs back", may be the seventh. "Not there": his game ended or went another way before the step began. Forgiven: in sight for half or less, but counted as seen by the lab, because he refused on purpose with a hand on the mouse, or because he saw another piece that began in the same second. **†**: passes only because of that. Change: how many more or fewer players see it, all three seeds together, of 21.
 
@@ -16,6 +16,7 @@ Without an old number, because they were not in the last job: 01, 04, 11, 12, 13
 | 08-command-performance | 3 | 13 | 13 | - | - | - |
 | 04-new-year | 3 | 6 | 6 | - | - | thousands |
 | 07-high-water | 3 | 6 | 6 | - | - | - |
+| 15-open-gym | 3 | 8 | 8 | - | - | - |
 
 ## Every step
 ### 08-command-performance
@@ -54,3 +55,15 @@ Without an old number, because they were not in the last job: 01, 04, 11, 12, 13
 | swept | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 | forgiven: runs back 23 % (2), shoots elsewhere 26 % (2) |
 | bridge | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 |  |
 | lookback | 7 | 7 | 7 | yes | 7 / 6 / 6 | +2 |  |
+
+### 15-open-gym
+| step | seed 1 | seed 2 | seed 3 | passes | on 53d2176c | change | who misses it, and how much of it was in sight (seed) |
+|---|---|---|---|---|---|---|---|
+| saddles | 7 | 7 | 7 | yes | - | - |  |
+| go | 7 | 7 | 7 | yes | - | - |  |
+| corner | 7 | 7 | 7 | yes | - | - |  |
+| wall | 7 | 7 | 7 | yes | - | - |  |
+| pool | 7 | 7 | 7 | yes | - | - |  |
+| sun | 7 | 7 | 7 | yes | - | - |  |
+| grass | 7 | 7 | 7 | yes | - | - |  |
+| free | 7 | 7 | 7 | yes | - | - |  |
