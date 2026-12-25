@@ -127,7 +127,7 @@ const SCRAPES = 0.27;
 const met = { x: 0, z: 0, deep: 0, at: 0 };
 /** How deep a car standing at x, z is in the other one, and which way out: three circles along it against the box of the other. */
 function meets(v: DrivingState, x: number, z: number, dx: number, dz: number, o: VehicleState) {
-  const h = handling[v.kind], O = handling[o.kind], reach = Math.max(0, h.length - h.width), s = 2 * o.rotation[1] * o.rotation[3], c = 1 - 2 * o.rotation[1] ** 2;
+  const h = handling[v.kind], O = handling[o.kind], reach = Math.max(0, h.length - h.width), [X, Y, Z, w4] = o.rotation, s = 2 * (Y * w4 + X * Z), c = 1 - 2 * (Y * Y + X * X);
   met.deep = 0;
   for (let k = -1; k < 2; k++) {
     const u = x + dx * reach * k - o.position[0], w = z + dz * reach * k - o.position[2], side = u * c - w * s, end = u * s + w * c;
@@ -151,20 +151,22 @@ const DENTS = 4, COSTS = 0.85;
 function shares(v: DrivingState, x: number, z: number, dx: number, dz: number, boats: readonly VehicleState[], shove?: Shove) {
   let hit = false;
   for (const o of boats) {
-    if (o.id === v.id || o.held !== undefined || o.kind === 'glassBoat' || o.kind === 'horse' || (!v.occupants.length && !o.occupants.length)) continue;
+    if (o.id === v.id || o.kind === 'glassBoat' || o.kind === 'horse' || (!v.occupants.length && !o.occupants.length)) continue;
     const u = x - o.position[0], w = z - o.position[2], near = handling[v.kind].length + handling[o.kind].length + 1.4;
     if (u * u + w * w > near * near || Math.abs(o.position[1] - v.position[1]) > 1.5 || !meets(v, x, z, dx, dz, o)) continue;
     const closing = -((dx * v.speed - dz * (v.slip ?? 0) - o.velocity[0]) * met.x + (dz * v.speed + dx * (v.slip ?? 0) - o.velocity[2]) * met.z);
     if (closing <= 0) continue;
+    // One that the mission holds in its place, such as a wreck across the road, gives no way at all.
     // A tenth of it comes back, the rest is bent metal. Whoever is deeper in it than this step can have brought him gets no further.
-    const m = heft(v), M = heft(o), own = met.deep > 0.25 + closing / 30 ? closing : (1.1 * closing * M) / (m + M), his = (1.1 * closing * m) / (m + M);
+    const m = heft(v), M = heft(o), his = o.held === undefined ? (1.1 * closing * m) / (m + M) : 0, own = met.deep > 0.25 + closing / 30 ? closing : o.held === undefined ? (1.1 * closing * M) / (m + M) : 1.1 * closing;
     v.speed += (met.x * dx + met.z * dz) * own;
     v.slip = (v.slip ?? 0) + (met.z * dx - met.x * dz) * own;
     v.health = Math.max(0, v.health - Math.max(0, own - DENTS) * COSTS);
+    hit = true;
+    if (o.held !== undefined) continue;
     // Met before or behind the middle of the other one, it turns.
     const lat = (x + dx * met.at - met.x * handling[v.kind].width - o.position[0]) * met.z - (z + dz * met.at - met.z * handling[v.kind].width - o.position[2]) * met.x;
     shove?.(o, -met.x * his, -met.z * his, (-lat * his) / (handling[o.kind].length ** 2 * 0.45), his);
-    hit = true;
   }
   return hit;
 }
