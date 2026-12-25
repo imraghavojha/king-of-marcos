@@ -65,7 +65,8 @@ export function friends(c: MissionContext, freed: Campaign['freed']) {
   // They are a cook and a swimmer. In the dark they hit nobody out in the field, and before the wall is decided that is where most of them are:
   // eight good shots emptied it before anybody arrived. At their own piece of wall every second shot is a good one.
   // Fifteen seconds without one of you, and it begins to give.
-  const luck = g.random() % 6;
+  // With three or four of you they take the far ones, or nobody ever gets to you.
+  const luck = (g.random() % 6) + (counters.open === undefined && c.players.length > 2 ? 1 : 0);
   if (luck > (c.tick - (counters.helped ?? counters.lamps) < 15 * 30 || counters.open !== undefined ? 2 : 0) || (counters.open === undefined && near > 17 * 17)) return;
   const d = Math.sqrt(near) || 1;
   wound(g, best, f.bow ? 70 : 52, [((v.x[best] - x) / d) * 3, 1, ((v.z[best] - z) / d) * 3], 'bullet');
