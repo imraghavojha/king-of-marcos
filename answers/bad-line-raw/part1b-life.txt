@@ -1,0 +1,162 @@
+life/01-quiet-hours.asleep.txt:01-quiet-hours asleep: good (12 s)
+life/01-quiet-hours.asleep.txt:EXIT 0
+life/01-quiet-hours.back.txt:01-quiet-hours back: good (27 s)
+life/01-quiet-hours.back.txt:EXIT 0
+life/01-quiet-hours.down.txt:01-quiet-hours down: good (11 s)
+life/01-quiet-hours.down.txt:EXIT 0
+life/01-quiet-hours.host.txt:01-quiet-hours host: good (15 s)
+life/01-quiet-hours.host.txt:EXIT 0
+life/01-quiet-hours.late.txt:01-quiet-hours late: good (12 s)
+life/01-quiet-hours.late.txt:EXIT 0
+life/01-quiet-hours.loading.txt:01-quiet-hours loading: good (11 s)
+life/01-quiet-hours.loading.txt:EXIT 0
+life/01-quiet-hours.lost.txt:01-quiet-hours lost: good (13 s)
+life/01-quiet-hours.lost.txt:EXIT 0
+life/01-quiet-hours.stall.txt:01-quiet-hours stall: good (6 s)
+life/01-quiet-hours.stall.txt:EXIT 0
+life/04-new-year.asleep.txt:04-new-year asleep: good (13 s)
+life/04-new-year.asleep.txt:EXIT 0
+life/04-new-year.back.txt:04-new-year back: good (29 s)
+life/04-new-year.back.txt:EXIT 0
+life/04-new-year.down.txt:04-new-year down: good (9 s)
+life/04-new-year.down.txt:EXIT 0
+life/04-new-year.host.txt:04-new-year host: good (14 s)
+life/04-new-year.host.txt:EXIT 0
+life/04-new-year.late.txt:04-new-year late: good (10 s)
+life/04-new-year.late.txt:EXIT 0
+life/04-new-year.loading.txt:04-new-year loading: good (10 s)
+life/04-new-year.loading.txt:EXIT 0
+life/04-new-year.lost.txt:04-new-year lost: good (11 s)
+life/04-new-year.lost.txt:EXIT 0
+life/04-new-year.stall.txt:04-new-year stall: good (6 s)
+life/04-new-year.stall.txt:EXIT 0
+life/07-high-water.asleep.txt:07-high-water asleep: good (19 s)
+life/07-high-water.asleep.txt:EXIT 0
+life/07-high-water.back.txt:07-high-water back: good (48 s)
+life/07-high-water.back.txt:EXIT 0
+life/07-high-water.down.txt:07-high-water down: good (11 s)
+life/07-high-water.down.txt:EXIT 0
+life/07-high-water.host.txt:07-high-water host: good (14 s)
+life/07-high-water.host.txt:EXIT 0
+life/07-high-water.late.txt:07-high-water late: 
+life/07-high-water.late.txt:  the third stands 13 m from the nearest friend (13 s)
+life/07-high-water.late.txt:EXIT 0
+life/07-high-water.loading.txt:07-high-water loading: good (14 s)
+life/07-high-water.loading.txt:EXIT 0
+life/07-high-water.lost.txt:07-high-water lost: good (10 s)
+life/07-high-water.lost.txt:EXIT 0
+life/07-high-water.stall.txt:07-high-water stall: good (7 s)
+life/07-high-water.stall.txt:EXIT 0
+life/13-bus-loop.asleep.txt:13-bus-loop asleep: good (21 s)
+life/13-bus-loop.asleep.txt:EXIT 0
+life/13-bus-loop.back.txt:13-bus-loop back: good (55 s)
+life/13-bus-loop.back.txt:EXIT 0
+life/13-bus-loop.down.txt:13-bus-loop down: good (15 s)
+life/13-bus-loop.down.txt:EXIT 0
+life/13-bus-loop.host.txt:13-bus-loop host: good (16 s)
+life/13-bus-loop.host.txt:EXIT 0
+life/13-bus-loop.late.txt:13-bus-loop late: good (14 s)
+life/13-bus-loop.late.txt:EXIT 0
+life/13-bus-loop.loading.txt:13-bus-loop loading: good (12 s)
+life/13-bus-loop.loading.txt:EXIT 0
+life/13-bus-loop.lost.txt:13-bus-loop lost: good (14 s)
+life/13-bus-loop.lost.txt:EXIT 0
+life/13-bus-loop.stall.txt:13-bus-loop stall: good (8 s)
+life/13-bus-loop.stall.txt:EXIT 0
+life/16-first-day.asleep.txt:16-first-day asleep: good (19 s)
+life/16-first-day.asleep.txt:EXIT 0
+life/16-first-day.back.txt:16-first-day back: good (53 s)
+life/16-first-day.back.txt:EXIT 0
+life/16-first-day.down.txt:16-first-day down: good (18 s)
+life/16-first-day.down.txt:EXIT 0
+life/16-first-day.host.txt:16-first-day host: good (17 s)
+life/16-first-day.host.txt:EXIT 0
+life/16-first-day.late.txt:16-first-day late: good (18 s)
+life/16-first-day.late.txt:EXIT 0
+life/16-first-day.loading.txt:16-first-day loading: good (15 s)
+life/16-first-day.loading.txt:EXIT 0
+life/16-first-day.lost.txt:16-first-day lost: good (14 s)
+life/16-first-day.lost.txt:EXIT 0
+life/16-first-day.stall.txt:16-first-day stall: good (9 s)
+life/16-first-day.stall.txt:EXIT 0
+lifebase/01-quiet-hours.asleep.txt:01-quiet-hours asleep: good (13 s)
+lifebase/01-quiet-hours.asleep.txt:EXIT 0
+lifebase/01-quiet-hours.back.txt:01-quiet-hours back: good (31 s)
+lifebase/01-quiet-hours.back.txt:EXIT 0
+lifebase/01-quiet-hours.down.txt:01-quiet-hours down: good (10 s)
+lifebase/01-quiet-hours.down.txt:EXIT 0
+lifebase/01-quiet-hours.host.txt:01-quiet-hours host: good (15 s)
+lifebase/01-quiet-hours.host.txt:EXIT 0
+lifebase/01-quiet-hours.late.txt:01-quiet-hours late: good (12 s)
+lifebase/01-quiet-hours.late.txt:EXIT 0
+lifebase/01-quiet-hours.loading.txt:01-quiet-hours loading: good (11 s)
+lifebase/01-quiet-hours.loading.txt:EXIT 0
+lifebase/01-quiet-hours.lost.txt:01-quiet-hours lost: good (13 s)
+lifebase/01-quiet-hours.lost.txt:EXIT 0
+lifebase/01-quiet-hours.stall.txt:01-quiet-hours stall: good (7 s)
+lifebase/01-quiet-hours.stall.txt:EXIT 0
+lifebase/04-new-year.asleep.txt:04-new-year asleep: good (13 s)
+lifebase/04-new-year.asleep.txt:EXIT 0
+lifebase/04-new-year.back.txt:04-new-year back: good (27 s)
+lifebase/04-new-year.back.txt:EXIT 0
+lifebase/04-new-year.down.txt:04-new-year down: good (8 s)
+lifebase/04-new-year.down.txt:EXIT 0
+lifebase/04-new-year.host.txt:04-new-year host: good (13 s)
+lifebase/04-new-year.host.txt:EXIT 0
+lifebase/04-new-year.late.txt:04-new-year late: good (9 s)
+lifebase/04-new-year.late.txt:EXIT 0
+lifebase/04-new-year.loading.txt:04-new-year loading: good (10 s)
+lifebase/04-new-year.loading.txt:EXIT 0
+lifebase/04-new-year.lost.txt:04-new-year lost: good (11 s)
+lifebase/04-new-year.lost.txt:EXIT 0
+lifebase/04-new-year.stall.txt:04-new-year stall: good (6 s)
+lifebase/04-new-year.stall.txt:EXIT 0
+lifebase/07-high-water.asleep.txt:07-high-water asleep: good (19 s)
+lifebase/07-high-water.asleep.txt:EXIT 0
+lifebase/07-high-water.back.txt:07-high-water back: good (49 s)
+lifebase/07-high-water.back.txt:EXIT 0
+lifebase/07-high-water.down.txt:07-high-water down: good (12 s)
+lifebase/07-high-water.down.txt:EXIT 0
+lifebase/07-high-water.host.txt:07-high-water host: good (14 s)
+lifebase/07-high-water.host.txt:EXIT 0
+lifebase/07-high-water.late.txt:07-high-water late: 
+lifebase/07-high-water.late.txt:  the third stands 13 m from the nearest friend (13 s)
+lifebase/07-high-water.late.txt:EXIT 0
+lifebase/07-high-water.loading.txt:07-high-water loading: good (14 s)
+lifebase/07-high-water.loading.txt:EXIT 0
+lifebase/07-high-water.lost.txt:07-high-water lost: good (10 s)
+lifebase/07-high-water.lost.txt:EXIT 0
+lifebase/07-high-water.stall.txt:07-high-water stall: good (7 s)
+lifebase/07-high-water.stall.txt:EXIT 0
+lifebase/13-bus-loop.asleep.txt:13-bus-loop asleep: good (22 s)
+lifebase/13-bus-loop.asleep.txt:EXIT 0
+lifebase/13-bus-loop.back.txt:13-bus-loop back: good (42 s)
+lifebase/13-bus-loop.back.txt:EXIT 0
+lifebase/13-bus-loop.down.txt:13-bus-loop down: good (16 s)
+lifebase/13-bus-loop.down.txt:EXIT 0
+lifebase/13-bus-loop.host.txt:13-bus-loop host: good (16 s)
+lifebase/13-bus-loop.host.txt:EXIT 0
+lifebase/13-bus-loop.late.txt:13-bus-loop late: good (14 s)
+lifebase/13-bus-loop.late.txt:EXIT 0
+lifebase/13-bus-loop.loading.txt:13-bus-loop loading: good (13 s)
+lifebase/13-bus-loop.loading.txt:EXIT 0
+lifebase/13-bus-loop.lost.txt:13-bus-loop lost: good (15 s)
+lifebase/13-bus-loop.lost.txt:EXIT 0
+lifebase/13-bus-loop.stall.txt:13-bus-loop stall: good (9 s)
+lifebase/13-bus-loop.stall.txt:EXIT 0
+lifebase/16-first-day.asleep.txt:16-first-day asleep: good (16 s)
+lifebase/16-first-day.asleep.txt:EXIT 0
+lifebase/16-first-day.back.txt:16-first-day back: good (50 s)
+lifebase/16-first-day.back.txt:EXIT 0
+lifebase/16-first-day.down.txt:16-first-day down: good (18 s)
+lifebase/16-first-day.down.txt:EXIT 0
+lifebase/16-first-day.host.txt:16-first-day host: good (17 s)
+lifebase/16-first-day.host.txt:EXIT 0
+lifebase/16-first-day.late.txt:16-first-day late: good (17 s)
+lifebase/16-first-day.late.txt:EXIT 0
+lifebase/16-first-day.loading.txt:16-first-day loading: good (15 s)
+lifebase/16-first-day.loading.txt:EXIT 0
+lifebase/16-first-day.lost.txt:16-first-day lost: good (14 s)
+lifebase/16-first-day.lost.txt:EXIT 0
+lifebase/16-first-day.stall.txt:16-first-day stall: good (8 s)
+lifebase/16-first-day.stall.txt:EXIT 0

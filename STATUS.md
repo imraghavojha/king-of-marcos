@@ -1,1 +1,1 @@
-state: working | bad-line, part 1a new build 53 of 53, released build running, part 2 done
+state: working | bad-line, part 1a and 1b done on both builds, extra seeds for missions 09 and 16, then soak
