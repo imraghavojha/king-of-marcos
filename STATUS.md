@@ -1,1 +1,1 @@
-state: working | ten-metres, 12 of 24 games (mission 13 done, raw files in answers/ten-metres-raw)
+state: ready | ten-metres done, with four both missions hold (13 only with seed 1 counted), alone 14 holds and 13 is under at 0.84
