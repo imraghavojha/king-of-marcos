@@ -1,0 +1,87 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+33 games on 4 cores
+09-top-down seed 1: 1.2 min, time, 988 s of bodies, took 323 s
+09-top-down seed 1: 1.2 min, time, 1678 s of bodies, took 420 s
+09-top-down seed 1: 1.2 min, time, 1630 s of bodies, took 422 s
+09-top-down seed 1: 1.2 min, time, 2175 s of bodies, took 504 s
+09-top-down seed 1: 1.2 min, time, 1631 s of bodies, took 296 s
+09-top-down seed 1: 1.2 min, time, 2061 s of bodies, took 203 s
+09-top-down seed 1: 1.2 min, time, 2115 s of bodies, took 238 s
+09-top-down seed 1: 1.2 min, time, 813 s of bodies, took 114 s
+09-top-down seed 1: 1.2 min, time, 3094 s of bodies, took 297 s
+09-top-down seed 1: 1.2 min, time, 751 s of bodies, took 143 s
+09-top-down seed 1: 0.3 min, finished, 61 s of bodies, took 43 s
+11-last-mile seed 1: 1.2 min, time, 451 s of bodies, took 69 s
+09-top-down seed 1: 1.2 min, time, 2726 s of bodies, took 255 s
+09-top-down seed 1: 1.2 min, finished, 795 s of bodies, took 159 s
+11-last-mile seed 1: 1.2 min, time, 472 s of bodies, took 77 s
+11-last-mile seed 1: 1.2 min, time, 313 s of bodies, took 115 s
+11-last-mile seed 1: 1.2 min, time, 607 s of bodies, took 41 s
+11-last-mile seed 1: 1.2 min, time, 502 s of bodies, took 185 s
+11-last-mile seed 1: 1.2 min, time, 609 s of bodies, took 37 s
+11-last-mile seed 1: 0.0 min, finished, 15 s of bodies, took 4 s
+11-last-mile seed 1: 1.2 min, time, 287 s of bodies, took 23 s
+01-quiet-hours seed 1: 1.2 min, time, 481 s of bodies, took 95 s
+01-quiet-hours seed 1: 1.2 min, time, 313 s of bodies, took 128 s
+11-last-mile seed 1: 1.2 min, time, 384 s of bodies, took 302 s
+01-quiet-hours seed 1: 0.1 min, finished, 26 s of bodies, took 11 s
+01-quiet-hours seed 1: 1.2 min, time, 1079 s of bodies, took 178 s
+01-quiet-hours seed 1: 1.2 min, time, 746 s of bodies, took 78 s
+04-new-year seed 1: 1.2 min, time, 675 s of bodies, took 69 s
+01-quiet-hours seed 1: 1.2 min, time, 1000 s of bodies, took 150 s
+04-new-year seed 1: 1.2 min, time, 487 s of bodies, took 76 s
+04-new-year seed 1: 1.2 min, time, 358 s of bodies, took 62 s
+04-new-year seed 1: 1.2 min, time, 971 s of bodies, took 122 s
+04-new-year seed 1: 1.2 min, time, 622 s of bodies, took 99 s
+36.4 minutes of play
+| Cause | severe | light | seconds in sight | half as deep as, cm | worst, cm |
+|---|---|---|---|---|---|
+| foot slides | 423 | 2083 | 553 | 7 | 80 |
+| left hand off the weapon | 88 | 4 | 42 | 68 | 106 |
+| body in car | 63 | 65 | 137 | 25 | 44 |
+| stands on a car | 47 | 1 | 58 | 85 | 170 |
+| gun in comrade, bodies too close | 45 | 10 | 27 | 27 | 72 |
+| cape in the horse | 44 | 10 | 65 | 28 | 33 |
+| stands in car himself | 29 | 13 | 35 | 27 | 41 |
+| weapon in car | 26 | 11 | 37 | 48 | 50 |
+| gun in comrade | 18 | 7 | 19 | 27 | 41 |
+| shield in enemy | 16 | 11 | 38 | 26 | 43 |
+| gun in wall | 12 | 23 | 20 | 21 | 68 |
+| weapon in wall | 15 | 3 | 8 | 40 | 121 |
+| shield in car | 13 | 12 | 17 | 25 | 44 |
+| shield in enemy, bodies too close | 15 | 0 | 15 | 34 | 41 |
+| weapon in own body | 2 | 54 | 62 | 20 | 27 |
+| weapon in enemy, bodies too close | 10 | 1 | 20 | 48 | 50 |
+| stands in the air | 9 | 0 | 4 | 128 | 199 |
+| shield in comrade | 7 | 10 | 24 | 20 | 38 |
+| body in wall | 0 | 34 | 21 | 11 | 18 |
+| hoof in the ground | 5 | 0 | 2 | 33 | 40 |
+| weapon in comrade | 4 | 3 | 3 | 27 | 69 |
+| weapon in enemy | 3 | 4 | 2 | 25 | 55 |
+| body in piece | 0 | 14 | 8 | 16 | 21 |
+| gun in enemy, bodies too close | 2 | 0 | 5 | 36 | 36 |
+| gun in piece | 1 | 5 | 1 | 24 | 29 |
+| shield in wall | 1 | 3 | 2 | 21 | 29 |
+| foot in the ground | 1 | 0 | 0 | 75 | 75 |
+| weapon in comrade, bodies too close | 1 | 0 | 0 | 29 | 29 |
+| weapon in comrade (dead) | 1 | 0 | 0 | 28 | 28 |
+| gun in car | 1 | 0 | 2 | 31 | 31 |
+| body in furniture | 0 | 1 | 0 | 11 | 11 |
+| pack in car | 0 | 0 | 0 |  |  |
+| rider seat | 0 | 0 | 0 |  |  |
+| leg in the horse | 0 | 0 | 0 |  |  |
+| cape in own legs | 0 | 0 | 0 |  |  |
+| weapon in horse | 0 | 0 | 0 |  |  |
+| gun in own body | 0 | 0 | 0 |  |  |
+| weapon in comrade (dead), bodies too close | 0 | 0 | 0 |  |  |
+| shield in comrade (dead), bodies too close | 0 | 0 | 0 |  |  |
+| gun in enemy | 0 | 0 | 0 |  |  |
+| pack in wall | 0 | 0 | 0 |  |  |
+| gun in furniture | 0 | 0 | 0 |  |  |
+| shield in comrade (dead) | 0 | 0 | 0 |  |  |
+| gun in enemy (dead) | 0 | 0 | 0 |  |  |
+| shield in comrade, bodies too close | 0 | 0 | 0 |  |  |
+| hand off the gun | 0 | 0 | 0 |  |  |
+| weapon in piece | 0 | 0 | 0 |  |  |
+| gun in enemy (dead), bodies too close | 0 | 0 | 0 |  |  |
+| shield in piece | 0 | 0 | 0 |  |  |
