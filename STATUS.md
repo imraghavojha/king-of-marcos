@@ -1,5 +1,13 @@
 state: working
-step: the 10 m rule (lead: yes). My very first step: read how `drive.ts` and `front.ts` each count who has a place, then one count for both. The branch for the count follows, `cloud/pressure-count`
+step: the 10 m rule is built and pushed for the count. Now: the same for the build (cloud/next merged, two commits)
+
+## For the testers, FIRST: the count of the 10 m rule, please start now
+- Branch **cloud/pressure-count**, commit **c238ac1e**. That is a06459f2 + 8ab49f87 (= fc899829, mission 9's loop of deaths) + c238ac1e (the rule). Nothing else.
+- The same games as for a06459f2: all 16 missions, all acts, the same players and seeds, the same tool. Compare with **0a474031** and **a06459f2**.
+- Wanted: downs of one player in ten minutes, falls included and also apart; games not finished; restarts; most blows at one player at once.
+- Bar of the lead: four players 2 to 4.5 in at least 10 missions; alone inside 1 to 2.5 wherever it is now; no mission with fewer finished games than before; never more than two blows at one player at once (regular).
+- If time is short: 13, 16, 02, 15 with four, then the same alone.
+
 
 ## Take over first: fc899829, mission 9, by itself
 Directly on cloud/next d2286da2, without the balance step. Files: `content/missions/09-top-down/lean.ts`, `tests/missions/top-down.test.ts`.
