@@ -10,7 +10,7 @@ import { have, keys, loud, wake } from './keys.ts';
 import { ahead, back, eight, LANES, lead, waved } from './lead.ts';
 import { BREAD, LEAF, LEAVES, lost, pack, scent } from './scent.ts';
 import { siege } from './siege.ts';
-import { lines } from './lines.ts';
+import { lines, voices } from './lines.ts';
 import { when, balls, BALLS, count, enough, next, ready, things, wax } from './ready.ts';
 import { answered, atFour, blow, blown, has, needs, POST2, out, ranks, shoe, CORNER, OVERLOOK, wayHorn as toBlow, wayIn } from './horn.ts';
 import { quietNow, among, button, climb, cutter, EDGE, fires, FOOT, goHome, HORNS, onRoad, splice, wait, wayDown, wayHorn } from './roof.ts';
@@ -39,7 +39,7 @@ const life = [laces, register, pilgrim, saint, father, ring, ball, hound, horn, 
 const AROUND = ['outside', 'yard', 'northSide', 'jowers'];
 
 export default {
-  id: '06-home-court',
+  id: '06-home-court', voices,
   day: 4,
   contingent: 'pilgrims',
   // In the dark one listens for the doors. Nobody rings.
