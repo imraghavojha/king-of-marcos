@@ -11,4 +11,4 @@ Round 2: 108 files of missions, stage, characters and lab. 3 new red, all known 
 - c-game.test.ts: mission 4 never sends stadium/encore. Nothing is lost in play, see next-tests-2.txt. One cue at the end of the mission makes it whole.
 - tests/order.mjs is missing in the repository, tests/run.mjs needs it.
 ## Open
-72 files ran on 79c70778 and not on d9a5b559, see next-tests-3.txt. One test was left out for want of the town (tests/client/indoors.test.ts).
+71 files ran on 79c70778 and not on d9a5b559, see next-tests-3.txt. One test was left out for want of the town (tests/client/indoors.test.ts).

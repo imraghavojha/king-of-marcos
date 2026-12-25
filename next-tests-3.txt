@@ -27,7 +27,7 @@ PARTS                                                                      files
 188 files, 1987 tests green, 2 red, both old. Every file whole, four side by side, net/server alone.
 
 NOT PLAYED ON d9a5b559
-    72 of the 260 files, all of them from the tests of missions, lab and stage that were not on the list. They ran on 79c70778 (round 2).
+    71 of the 259 files, all of them from the tests of missions, lab and stage that were not on the list. They ran on 79c70778 (round 2).
     Red there: water "the ramp goes ..." (old), c-game (old, no loss in play, see next-tests-2.txt) and way-14 (the test, luck of the seed).
 LEFT OUT BY THE TESTS THEMSELVES
     tests/client/indoors.test.ts: 1, "no town on this machine" (pack). Plants inside buildings are not checked here.
