@@ -1,8 +1,17 @@
-state: working
-step: order 1 of the second round, the loop of deaths in mission 09 alone, seed 3, act `cloth`: playing exactly that game again to see what kills him and why the restart puts him back. Then the page about four players. Nothing in the balance step is changed meanwhile
+state: ready
+step: both orders are done. 1: the loop of deaths in mission 9 is repaired, **fc899829**. 2: why the step does almost nothing with four players, one page with one proposal: `docs/handoff/pressure/four-players.md`. The balance step itself is unchanged and waits for the lead
 
-## Take over
-**a06459f2**, one commit, goes in by itself on 0a474031 (nothing merged into this branch). **Not before the count.**
+## Take over first: fc899829, mission 9, by itself
+Directly on cloud/next d2286da2, without the balance step. Files: `content/missions/09-top-down/lean.ts`, `tests/missions/top-down.test.ts`.
+- **What killed him:** no soldier. Half the tower has gone, he hangs from the torn edge, and in that moment the act ended and every edge was shut. He was pressed out to the face of the floor, exactly over the line where the floor panels of all storeys meet, and fell 26 m to the street. Whoever hangs on the middle five metres of that edge meets this, with or without the balance step; further along he lands on six, hurt.
+- **Why again and again:** the next act saves only when somebody stands on firm ground. He was falling already, so the restart took the save from 12 s earlier, in the act before. The lab's player then does exactly the same again; a person could get away.
+- **Now:** the act ends when the last one is up, by himself, by the guard's hand or by the collar, 5 s later at most.
+- **Proof:** new test with one and with four players on the edge, both fail without the change. The same game (09 alone, seed 3, on a06459f2 with the repair): finished after 10:31, no down, no restart. All nine test files of mission 9 (101 passed, 0 failed), `tests/sim` 883 passed, 0 failed (merged state), types clean. Not run: `tests/missions` of the other missions.
+- **Other missions:** the restart rule is general, but it needs a death that repeats itself. In the counted games (05 to 08 as far as they were there) no other game does: the most is 4 restarts, 12 alone, and it was finished. I read every place where a mission shuts an edge: only mission 9 did it over a drop. Not tried out in play.
+- This branch now holds cloud/next d2286da2, because the repair was ordered on top of it. The count goes by commit and is not touched.
+
+## The balance step, waits for the lead
+**a06459f2**, one commit, goes in by itself on 0a474031. **Counted: does almost nothing with four, see the page.**
 Files: new `src/sim/drive.ts`, `tests/sim/drive.test.ts`; changed in `src/sim`: army, pressure, squad, walls, front, manner, chase, fields, cars, combat, bosses/basis, bosses/ride; tests: courage, manner, manners. Director, acts and population are untouched. The commit after it holds only README, STATUS, handover and measuring tools.
 
 | The lead's sentence | How |
@@ -49,14 +58,14 @@ My reading: "hard push" means the player **was** pushed. His own kick gives no p
 **4. Tick**, Mac or XPS: `node --experimental-strip-types --no-warnings tests/sim/tick-cost.ts 4 4`, both commits. Bar: p95 under 1.5 ms.
 
 ## Needs from others
-Nothing. If Physical bodies brings `jostle.ts`: call `pushed(g, p)` from `pressure.ts` for a hard body check.
+- **Level engine, for later, no hurry:** where two floor panels only touch there is no ground in the line between them, not 2 mm wide. Whoever falls exactly there falls through every storey. In mission 9 nobody gets there any more; in the engine a hair of overlap in `groundHeight` would end it everywhere.
+- If Physical bodies brings `jostle.ts`: call `pushed(g, p)` from `pressure.ts` for a hard body check.
 
 ## Pictures, please
 None before the count.
 
-## Next turn of the screw, only after the count
-- 13 with four too hard: `MOST` in `drive.ts` from 3 to 2, or no sending during `fade`.
-- Alone still too easy: they set off while he reloads or looks elsewhere, and both at the same moment.
+## Next turn of the screw, when the lead has decided
+Proposal: a man takes a place only within **10 m**. Reasons and doubts on the page.
 
 ## Step 1: how many press at once, before (0a474031, one game each, seed 1)
 
