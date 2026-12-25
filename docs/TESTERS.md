@@ -108,7 +108,7 @@ Did not run: nothing.   (or: blocked 09, broke twice, "<last lines>")
 4. **Old recordings.** Play new games. Never count a recording (`blocked <report>`) of another build.
 5. **Two seeds only.** One or two seeds are chance. Three, always the same: 1, 2, 3. If one is missing, write "only two seeds" beside the number.
 6. **Nothing played.** "0 games", "did not run" or an empty file has shown nothing. That is not "ok".
-7. **Another player.** Compare only numbers made with the same command. `--who stranger` or `--who quiet` is another player.
+7. **Another player.** Compare only numbers made with the same command. `--who stranger` or `--who quiet` is another player. So is every game played before 7dffbea6 (25 December): from there on the lab's player looks for walls from himself on, and not from 2.6 m before the lens. That goes for `acts`, `moments` and `blocked`.
 
 ## What is counted on every build before it goes to people
 Two machines side by side, each alone with its list (how long that takes is being measured): the first runs `tools/lab/testers.sh a`, the second `tools/lab/testers.sh b`. In the order of importance:

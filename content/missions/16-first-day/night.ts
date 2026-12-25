@@ -27,6 +27,16 @@ export function still(c: C) {
   if (!mark(c, 'still')) return;
   const { steady, calm } = host(c).s.army;
   for (const name of ['hill', 'mass0', 'mass1', 'mass2', 'mass3']) for (const i of slots(c, name)) [steady[i], calm[i]] = [4e9, 1];
+  seat(c);
+}
+/** They are placed from below, on the bare earth. Walks, steps and paving lie on top of that, by up to a metre and a half: up with them, and nobody inside a wall. */
+function seat(c: C) {
+  const { s, world } = host(c), v = s.army.view;
+  for (const i of slots(c, 'hill')) {
+    const y = world.groundHeight(v.x[i], v.z[i], v.y[i] + 2.6);
+    if (world.blocked(v.x[i], y, v.z[i], 0.25, 1.5) || world.groundHeight(v.x[i], v.z[i], y + 40) > y + 1) c.retire(v.id[i]);
+    else v.y[i] = y;
+  }
 }
 /** A cloud nobody sees through. It hangs where it is. */
 export function dust(c: C, at: Vec3[], seconds: number, radius = 5) {

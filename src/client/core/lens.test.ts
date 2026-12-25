@@ -66,3 +66,20 @@ test('under a ceiling the view stays low', () => {
   w.ray = function (_x, y, _z, _dx, dy, _dz, far) { const t = dy > 0 && y < 2.7 ? (2.7 - y) / dy : Infinity; w.distance = t < far ? t : Infinity; };
   for (let t = 0; t < 4; t += 1 / 60) camera.update(1 / 60, p, p.position, w as unknown as World, lens as unknown as THREE.PerspectiveCamera); assert.ok(camera.pitch < 0.26, `${camera.pitch}`);
 });
+
+test('in the rows of a stand the lens is over the seats behind him and not under them, and he stays in the picture', () => {
+  for (const pitch of [-0.2, 0.05]) for (const turn of [-0.6, 0, 0.6]) {
+    const rise = (x: number, z: number) => Math.max(0, z * Math.cos(turn) + x * Math.sin(turn)) * 0.523, camera = new ChaseCamera(), lens = new Lens(), w = { ...world([]), groundHeight: rise } as unknown as World, p = man(); camera.pitch = pitch;
+    for (let t = 0; t < 2; t += 1 / 60) camera.update(1 / 60, p, p.position, w, lens as unknown as THREE.PerspectiveCamera);
+    assert.ok(lens.p[1] - rise(lens.p[0], lens.p[2]) > 1, `${lens.p[1] - rise(lens.p[0], lens.p[2])} m over the row, pitch ${pitch}, turn ${turn}`); for (const q of [HEAD, HIPS]) assert.ok(sees(lens, q), `he is in the picture, pitch ${pitch}, turn ${turn}`);
+  }
+});
+test('coming down a stairwell the lens is not raised: with the next flight over it, it would look down on his cap', () => {
+  const rise = (_x: number, z: number) => Math.max(0, Math.round(z / 0.3) * 0.17), run = (up: (x: number, z: number) => number) => {
+    const camera = new ChaseCamera(), lens = new Lens(), w = { ...world([]), groundHeight: up } as unknown as { distance: number; ray: (...n: number[]) => void }, p = man(); camera.pitch = -0.05;
+    // The flight above goes up as his own does, 2.9 m over it.
+    w.ray = function (_x, y, z, _dx, dy, dz, far) { this.distance = Infinity; for (let t = 0; t < far; t += 0.02) if (y + dy * t > 2.9 + Math.max(0, z + dz * t) * 0.567) { this.distance = t; return; } };
+    for (let t = 0; t < 2; t += 1 / 60) camera.update(1 / 60, p, p.position, w as unknown as World, lens as unknown as THREE.PerspectiveCamera); return lens;
+  };
+  const flat = run(() => 0), stairs = run(rise); assert.ok(stairs.p[1] < flat.p[1] + 0.1, `${stairs.p[1] - flat.p[1]} m higher than on the flat`); assert.ok(sees(stairs, HEAD));
+});

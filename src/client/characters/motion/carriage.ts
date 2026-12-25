@@ -23,10 +23,11 @@ export class Carriage {
   /** Lean of the trunk, radians, forward. */
   get pitch() { return this.lean + this.swing; }
   private lean = 0; private swing = 0; private swingV = 0; private ahead = 0; private vf = 0; private set = false; private level = 0; /** Where the hips ride while he brakes. */ private low = 0; private sway = 0;
+  /** Seconds since he left his place, and where his hips were then. */ private leaves = 9; private stood = 0;
   forget() { this.set = false; this.slip = this.look = this.flees = this.sway = this.bob = this.lean = this.swing = this.swingV = this.ahead = this.drop = 0; }
   /** `forward`: metres per second along the way the hips face. */
   step(dt: number, pose: Pose, speed: number, forward: number, weight: number, phase: number, climbs = 0, low_ = 0, side = 0) {
-    if (!this.set) { this.set = true; this.vf = forward; this.level = pose.root[1]; }
+    if (!this.set) { this.leaves = speed < 0.9 ? 0 : 9; this.stood = pose.root[1]; this.set = true; this.vf = forward; this.level = pose.root[1]; }
     const a = clamp((forward - this.vf) / Math.max(dt, 1e-3), -14, 14); this.vf = forward; this.ahead += (a - this.ahead) * (1 - Math.exp(-13 * dt));
     // Up something high the trunk goes over the leading foot first, the rear leg pushes, and he is upright again when both stand on top.
     this.heaved += dt; const lifts = this.heaved < 0.56 ? Math.sin(Math.PI * smooth(0, 0.56, this.heaved)) * this.heave : 0;
@@ -39,8 +40,12 @@ export class Carriage {
     // The man of the take throws himself back in a hard stop. Together with ours that is no more than 8 degrees behind upright.
     { let take = 0; for (const b of TRUNK) take -= 2 * Math.atan2(local[b * 4], local[b * 4 + 3]); const over = -0.08 - 0.09 * this.brake - (take + all); all += over > 0 ? over * weight : 0;
       // And pushing off out of a turn he leans as far as a sprinter in his third step, not as if he picked something up.
-      const deep = take + all - by(speed, 0.36, 0.4, 0.46) - low_ * 0.4; if (deep > 0) all -= deep * 0.85 * weight; }
+      const deep = take + all - by(speed, 0.24, 0.32, 0.46) - low_ * 0.4; if (deep > 0) all -= deep * 0.85 * weight; }
     // Up and down with every step: the men of the takes ran for a camera in a small room and hardly left the floor.
+    // The men of the takes went down before they left, for a camera or out of habit. Half of it is enough to see that he gathers himself.
+    this.leaves += dt; if (this.leaves < 1.1) root[1] += Math.max(0, this.stood - 0.02 - root[1]) * 0.6 * smooth(1.1, 0.6, this.leaves) * smooth(0, 0.1, this.leaves) * weight;
+    // In a turn, a start or a shuffle the men of the takes went deep, for a room of five metres. Ours goes no lower than in a steady run: by a little more only where he brakes, climbs, crouches or lands.
+    { const least = HIPS - by(speed, 0.066, 0.086, 0.13) - low_ * 0.5 - 0.2 * this.brake - 0.12 * smooth(0.1, 0.3, Math.abs(climbs)) - (this.heaved < 0.6 ? 0.08 : 0), deep = least - root[1]; if (deep > 0) root[1] += deep * 0.8 * weight * (1 - low_); }
     this.level += (root[1] - this.level) * (1 - Math.exp(-3.5 * dt)); this.bob = clamp((root[1] - this.level) * by(speed, 0, 0, 1), -0.05, 0.05) * weight; root[1] += this.bob - this.drop;
     if (this.brake <= 0.01) this.low = this.level - by(speed, 0.004, 0.03, 0.055) - 0.05;
     // Braking the hips go down at once and stay down until he stands. The man of the take is in the air between two of his steps just then: that hop is taken out.
@@ -59,6 +64,8 @@ export class Carriage {
     root[2] += all * 0.1 + low_ * 0.05 * weight;
   }
 }
+/** The hips of the take when he stands, against the pose of the rig. */
+const HIPS = 0.007;
 /** Pelvis to chest. */
 const TRUNK = [0, B.spine1, B.spine2, B.chest];
 const BACK: [number, number][] = [[B.spine1, 0.34], [B.spine2, 0.26], [B.chest, 0.18]];

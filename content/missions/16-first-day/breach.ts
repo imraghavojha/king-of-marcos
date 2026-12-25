@@ -100,7 +100,8 @@ export const big: Big = {
     // Nothing but his own breath, and the gap with the fire behind it.
     { id: 'silence', after: 2.6, when: landed, atMost: 5, matters: { at: GAP, half: [0.6, 2, 3.2], pull: 1, wider: 0, back: 0.2 }, stand: STANDS.yard, late: STANDS.yard, men: 'busy', actions: [cue('breach/silence')] },
     { id: 'meet', after: 5.4, matters: { at: [-319.5, -5.1, 43], half: [3.4, 2.2, 4.4], pull: 0.8, wider: 4 }, late: STANDS.yard, lost: 40, men: 'busy', actions: [cue('breach/meet')] },
-    { id: 'crush', after: 4.4, matters: { at: [-321.5, -5.4, 43], half: [8.4, 2.6, 5], pull: 0.6, wider: 6, back: -0.6 }, stand: STANDS.yard, late: STANDS.yard, lost: 40, men: 'busy', actions: [cue('crush/comes')] },
+    // The crowd between him and the gap, and its middle is the gap: he is carried through all of it, and the view turned round to the west as soon as the middle was behind him.
+    { id: 'crush', after: 4.4, matters: { at: [CREST.west, CREST.top, 43], half: [15.4, 2.6, 5], pull: 0.6, wider: 6, back: -0.6 }, stand: STANDS.yard, late: STANDS.yard, lost: 40, men: 'busy', actions: [cue('crush/comes')] },
     { id: 'hand', after: 5, when: (c) => through(c), atMost: 16, matters: { at: [CREST.west + 0.2, CREST.top + 0.3, 42.9], half: [0.9, 1.6, 5], pull: 1, wider: 2 }, stand: STANDS.foot, late: STANDS.foot, lost: 60, men: 'busy', actions: [cue('breach/hand'), ...HANDS.map((_, k): Action => ({ course: 'hand' + k, open: true }))] },
     { id: 'hold', after: 2, when: up, atMost: 9, matters: { at: [-307.4, -5.4, 41.8], half: [3, 1.8, 4.4], pull: 0.5, wider: 6, back: 0.6 }, stand: STANDS.crest, late: STANDS.crest, lost: 9, actions: [cue('breach/hold'), ...HANDS.map((_, k): Action => ({ course: 'hand' + k, open: false }))] },
     { id: 'turns', after: 30, when: (c) => n(c, 'fallen') >= 11 + 6 * (c.players.length - 1), atMost: 48, matters: { on: 'burning', at: [0, 9, 0], half: [2.7, 9.4, 2.8], pull: 1, wider: 10, back: 1.4 }, stand: STANDS.crest, late: STANDS.crest, lost: 9, men: 'busy', actions: [cue('breach/groans')] },
@@ -188,10 +189,12 @@ function blows(c: C) {
   dust(c, Array.from({ length: 10 }, (_, i): Vec3 => [-322 + (i % 2) * 7, -7.2, 34 + Math.floor(i / 2) * 4]), 5, 4);
   c.act({ sweep: 'thrown', near: THROWN[0], radius: 12 });
   for (let i = 0; i < v.count; i++) {
-    if (!(a.hp[i] > 0) || a.boss[i]) continue;
     const name = a.groups[a.group[i]];
-    // It goes over to its right. Turned like this that is out into the field, and not along the heap, where its planks stood in front of everything.
-    if (name === 'tower1') { v.yaw[i] = 0; wound(g, i, a.hp[i], [4, -2, 0], 'crush'); mark(c, 'tower1/burns'); mark(c, 'tower1/down'); c.act(cue('tower1/falls')); }
+    // It lies on its right. Turned like this that is out in the field, and not along the heap, where its planks stood in front of everything and the lens had
+    // no room behind him. As a rule it has fallen before, from its own fire, along the wall: then the blast throws the wreck out there.
+    if (name === 'tower1') v.yaw[i] = 0;
+    if (!(a.hp[i] > 0) || a.boss[i]) continue;
+    if (name === 'tower1') { wound(g, i, a.hp[i], [4, -2, 0], 'crush'); mark(c, 'tower1/burns'); mark(c, 'tower1/down'); c.act(cue('tower1/falls')); }
     else if ((name === 'light' || name === 'assault') && flat(v.x[i], v.z[i], -316, 44) < 15) wound(g, i, 999, [(v.x[i] + 316) * 0.4, 3, (v.z[i] - 44) * 0.4], 'blast');
   }
   c.act({ group: 'assault', pose: 'flee' });
@@ -217,6 +220,12 @@ function press(c: C) {
     const row = Math.floor(k / LANES), sway = 0.16 * Math.sin(c.tick * 0.05 + k * 1.7), calm = c.big === 'silence';
     let x = front + row * (calm ? 1.05 : 0.88) + sway + 0.2 * Math.sin(k * 5.1), z = MIDDLE + ((k % LANES) - 4) * LANE + 0.24 * Math.sin(k * 3.3) + sway;
     for (const p of all) { const d = flat(x, z, p.position[0], p.position[2]); if (d < ELBOW + 0.12) { const u = d > 0.05 ? (ELBOW + 0.12) / d : 1; x = p.position[0] + (x - p.position[0] || 0.7) * u; z = p.position[2] + (z - p.position[2]) * u; } }
+    // Behind him is the lens, and none of them between it and him. Whoever has been shoved in there gets out of it to the side first.
+    if (c.big === 'crush') for (const p of all) {
+      const stuck = v.x[i] < p.position[0] - 0.3 && Math.abs(v.z[i] - p.position[2]) < 0.95, side = (stuck ? v.z[i] : z) - p.position[2];
+      if (stuck) x = v.x[i];
+      if (x < p.position[0] - 0.3 && Math.abs(side) < 0.95) z = p.position[2] + (side < 0 ? -1 : 1);
+    }
     const how = calm ? (k % 5 ? anim.idle : anim.brace) : v.x[i] - x > 1.4 ? anim.run : k % 4 === 0 ? anim.shove : k % 4 === 1 ? anim.shieldWall : k % 4 === 2 ? anim.brace : anim.stagger;
     goes(c, i, x, z, x > CREST.west ? CREST.top + 0.5 : v.y[i] + 0.7, calm ? 1 : c.big === 'meet' ? 6.2 : 2.6, how, Math.PI / 2 + 0.3 * Math.sin(k * 2.9));
     all.forEach((p, j) => { if (flat(v.x[i], v.z[i], p.position[0], p.position[2]) < 1.2) near[j]++; });
@@ -253,7 +262,8 @@ function hand(c: C, freed: Campaign['freed']) {
   // They have been carried over by our own people. Whoever is still down there does not get up again, and the others have a fight.
   if (past(c, 'hand')) for (const i of group(c, 'press')) {
     const a = g.s.army, v = a.view;
-    if (v.x[i] < CREST.west + 0.3) { if ((c.tick + i) % 9 === 0) wound(g, i, 999, [1, 0, 0], 'melee'); }
+    // Nobody dies right on the edge: that is where the hand comes from.
+    if (v.x[i] < CREST.west - 0.4) { if ((c.tick + i) % 9 === 0) wound(g, i, 999, [1, 0, 0], 'melee'); }
     else if (past(c, 'hold')) a.passive[i] = 0;
     else goes(c, i, v.x[i] + 0.4, v.z[i], CREST.top + 0.4, 1.6, anim.stagger, Math.PI / 2);
   }

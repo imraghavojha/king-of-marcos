@@ -47,7 +47,7 @@ export function person(g: Game, seed: number, i = 0) {
   const clear = (a: Vec3, b: Vec3) => !world.covered(a[0], a[1], a[2], b[0], b[1], b[2]);
   /** At the edge of a car's roof somebody can hang in the air and never fall (freePosition puts him back up): how high, and since when. */
   let hung = [0, 0];
-  const ahead = (yaw: number, pitch = -0.04) => { const c = camera.position, d = direction(yaw, pitch), skip = 2.6; return solidRay(world, [c[0] + d[0] * skip, c[1] + d[1] * skip, c[2] + d[2] * skip], d, 40); };
+  const ahead = (yaw: number, pitch = -0.04) => { const c = camera.position, d = direction(yaw, pitch), e = g.s.players[i].position, /** From him on, wherever the lens stands just now. */ skip = Math.max(0, (e[0] - c[0]) * d[0] + (e[1] + 1.4 - c[1]) * d[1] + (e[2] - c[2]) * d[2]) + 0.3; return solidRay(world, [c[0] + d[0] * skip, c[1] + d[1] * skip, c[2] + d[2] * skip], d, 40); };
 
   return {
     get seen() { return seen; },
