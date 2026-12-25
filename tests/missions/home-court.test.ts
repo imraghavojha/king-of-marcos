@@ -10,7 +10,7 @@ import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/share
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { areas, court, held, inHall, LINE, row, seat, sides, start, table, WALK, type Side } from '../../content/missions/06-home-court/places.ts';
 import { HOLDS, LEANS } from '../../content/missions/06-home-court/army.ts';
-import { boardAt, CLOCK, T } from '../../content/missions/06-home-court/board.ts';
+import { boardAt, CLOCK, course, T } from '../../content/missions/06-home-court/board.ts';
 import { BARS, BELT, BOX, HOOP, HORN, LEASH, LINE as THROW, PHONES, SAINT, WALL } from '../../content/missions/06-home-court/life.ts';
 import { lines } from '../../content/missions/06-home-court/lines.ts';
 import { Group } from 'three/webgpu';
@@ -20,6 +20,10 @@ import { LOCKER, NOOK, ONE } from '../../content/missions/06-home-court/missing.
 import { BALLS, holds, things } from '../../content/missions/06-home-court/ready.ts';
 import { above } from '../../content/missions/06-home-court/roof.ts';
 import { EDGE, FOOT, HORNS, roofAt } from '../../content/missions/06-home-court/ladder.ts';
+import { shape } from '../../src/client/stage/things/index.ts';
+import { camp } from '../../src/client/stage/missions/06-camp.ts';
+import { homeCourt } from '../../src/client/stage/missions/06.ts';
+import { Frame } from '../../src/client/stage/score.ts';
 import { halted } from '../../content/missions/06-home-court/people.ts';
 
 // Mission 6 in the real hall. One test for each way it can be played, the wrong ones included.
@@ -73,6 +77,37 @@ function drop(g: Game, step = 'over', places: How['at'] = BRIDGE) {
   return events;
 }
 
+test('under the roof nothing is drawn across his chest: rails to the hip, and above them only what holds him in', () => {
+  for (const [id, floor] of [['span', 0], ['wayWest', 0], ['wayEast', 0], ['board', 1.98]] as const) {
+    const bars = course.pieces!.find((p) => p.id === id)!.blocks.filter((b) => b.half.filter((h) => h <= 0.07).length > 1 && b.half[1] < 0.07);
+    const high = (all: typeof bars) => Math.max(...all.map((b) => b.at[1] - floor));
+    assert.ok(high(bars) > 2, `${id}: one climbs out over it`);
+    assert.ok(high(bars.filter((b) => b.look !== 'none')) < 1.2, `${id}: a bar runs across the picture`);
+  }
+});
+test('what they left in the stands lies on the stands, and goes in and out with the rows', () => {
+  const g = begin(), notes = () => { const f = new Frame(g.mission, shown(g), new Map(), 'board', 0); homeCourt(f); return f.notes; };
+  startAt(g, 'board');
+  run(g, 0.2);
+  const all = notes(), laid = all.filter((n) => n.model in camp && n.model !== 'standRails'), names = Object.keys(camp).length;
+  assert.equal(laid.length, 8);
+  assert.equal(new Set(all.filter((n) => n.model in camp).map((n) => n.model)).size, names);
+  for (const n of laid) {
+    const p = shape(n.model as keyof typeof camp).getAttribute('position'), c = Math.cos(n.yaw), z = Math.sin(n.yaw);
+    for (let i = 0; i < p.count; i += 5) {
+      const at: Vec3 = [n.position[0] + p.getX(i) * c + p.getZ(i) * z, n.position[1] + p.getY(i), n.position[2] - p.getX(i) * z + p.getZ(i) * c], [x, y, along] = inHall(at);
+      // The cloth hangs over the rail at the end.
+      if (Math.abs(along) > 15) continue;
+      const under = at[1] - g.world.groundHeight(at[0], at[2], at[1] + 0.6);
+      assert.ok(under > -0.15 && under < 1.25, `${n.key}: ${under.toFixed(2)} over what is under it, at ${x.toFixed(1)}, ${y.toFixed(1)}, ${along.toFixed(1)}`);
+    }
+  }
+  const moving = (key: string) => inHall(notes().find((n) => n.key === key)!.position)[0], before = moving('campRows-11');
+  ctx(g).act({ piece: 'rowsSouth', do: 'start' });
+  run(g, 7);
+  assert.ok(Math.abs(before - moving('campRows-11') - 6.2) < 0.2, `in by ${(before - moving('campRows-11')).toFixed(2)} m`);
+  assert.ok(Math.abs(moving('campRows-1-1') - before) < 0.01, 'the other side has gone too');
+});
 test('everybody has a place to stand', () => assert.deepEqual(problems(begin()), []));
 
 test('four ways in, and nobody has to shoot for any of them', () => {
