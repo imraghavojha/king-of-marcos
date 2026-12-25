@@ -41,6 +41,7 @@ import { meetCars } from './cars.ts';
 import './groups/index.ts';
 import { finite, places } from './finite.ts';
 import { beginPieces, heaveTick, stayAboard } from './heave.ts';
+import { restTick } from './rest.ts';
 import { Course } from '../shared/course.ts';
 import { hazards, hurt, wound } from './combat.ts';
 import type { Mission } from './mission.ts';
@@ -423,6 +424,7 @@ export class Game implements Sim {
     for (let i = 0; i < s.players.length; i++) playerTick(this, i);
     if (this.world.under) underTick(this);
     heaveTick(this);
+    restTick(this);
     while (s.falls.length && s.falls[0].at <= s.time) {
       const fall = s.falls.shift()!;
       this.world.settle(this, fall.building, fall.panels, fall.seed);

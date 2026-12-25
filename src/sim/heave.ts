@@ -9,6 +9,7 @@ import { joltNow } from '../shared/footing.ts';
 import { contact, contactPlayer, reel, slips } from './body.ts';
 import { letGo } from './drag.ts';
 import { gustTick } from './gust.ts';
+import { LOOSE, RIDES } from './rest.ts';
 
 // The host's side of moving ground: soldiers, people and things ride and slide on it, somebody gives somebody
 // a hand, and whoever falls too far is dead. Players themselves move in shared/movement.ts.
@@ -303,8 +304,8 @@ export function heaveTick(g: Game) {
         p.stance = 'dead';
       }
   cues(g);
-  // The dead keep theirs: it says that they lay on moving ground and may still have to fall.
-  for (let i = 0; i < b.count; i++) if (a.hp[i] > 0 || a.aboard[i] !== 255) a.aboard[i] = 0;
+  // Whoever is dead and lay on a piece in the last tick may have to fall in this one. See rest.ts.
+  for (let i = 0; i < b.count; i++) a.aboard[i] = a.hp[i] > 0 || a.aboard[i] < RIDES ? 0 : LOOSE;
   if (!pieces.length) return;
   gustTick(g);
   if (now % 4 === 0)
@@ -429,7 +430,7 @@ function swaying(g: Game, p: PlayerState) {
   // From about 24 degrees on he slides, and that is another matter.
   else if (way && Math.hypot(way[0], way[2]) < 1.35) contactPlayer(g, p, { what: 'shove', part: 'legL', cause: 'floor', push: way });
 }
-/** The dead lie on it, slide with it, and fall when it is gone. `aboard` tells who has lain on moving ground before. */
+/** The dead lie on it and slide with it. When it is gone they fall: rest.ts. */
 function fallen(g: Game, i: number, spot: Vec3, ride: (at: Vec3) => number) {
   const a = g.s.army,
     b = a.view;
@@ -437,15 +438,9 @@ function fallen(g: Game, i: number, spot: Vec3, ride: (at: Vec3) => number) {
   spot[0] = b.x[i];
   spot[1] = b.y[i];
   spot[2] = b.z[i];
-  if (ride(spot) >= 0) {
-    a.aboard[i] = 255;
-    a.vy[i] = 0;
-  } else if (a.aboard[i] === 255) {
-    const floor = g.world.groundHeight(spot[0], spot[2], spot[1] + 0.3);
-    a.vy[i] -= 9.8 / 30;
-    spot[1] = Math.max(floor, spot[1] + a.vy[i] / 30);
-    if (spot[1] === floor) a.aboard[i] = 0;
-  } else return;
+  if (ride(spot) < 0) return;
+  a.aboard[i] = RIDES;
+  a.vy[i] = 0;
   b.x[i] = spot[0];
   b.y[i] = spot[1];
   b.z[i] = spot[2];

@@ -31,7 +31,8 @@ export function carryDeck(g: Game, v: Car, x: number, z: number, yaw: number) {
     p.position[1] = top;
   }
   for (let i = 0; i < b.count; i++) {
-    if (!a.hp[i] || a.deck[i] !== v.id + 1) continue;
+    // The dead too: the boat takes along whoever lies in it.
+    if (a.deck[i] !== v.id + 1) continue;
     if (!v.health) {
       a.deck[i] = 0;
       continue;

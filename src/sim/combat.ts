@@ -15,6 +15,7 @@ import { contactPlayer, limb, maim, struck, type Limb } from './body.ts';
 import { MAIL, strength, wears } from './armour.ts';
 import { leads } from './answers.ts';
 import { kickAway } from './kick.ts';
+import { LOOSE } from './rest.ts';
 import { jolt } from './burden.ts';
 import { landed } from './toss.ts';
 import { isJunk } from '../shared/toss.ts';
@@ -124,6 +125,9 @@ export function wound(g: Game, i: number, amount: number, impulse: Vec3, cause: 
   }
   a.hp[i] = 0;
   a.stun[i] = 0;
+  // Wherever he was, on a rung, in a throw, led by a script: what does not hold him lets him fall. See rest.ts.
+  a.aboard[i] = LOOSE;
+  a.vy[i] = 0;
   if (kind === U.duelist && s.duel?.soldier === i + 1) {
     if (s.duel.accepted) counter(s, 'duelWon');
     s.duel = null;
