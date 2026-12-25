@@ -73,7 +73,7 @@ index aeafdd84..8cf2727e 100644
      camera.updateMatrixWorld();
    }
 diff --git a/src/client/core/game.ts b/src/client/core/game.ts
-index f38eee95..12a9421b 100644
+index d33b01a7..e86d1ef6 100644
 --- a/src/client/core/game.ts
 +++ b/src/client/core/game.ts
 @@ -291,7 +291,8 @@ export async function run(params: URLSearchParams) {
@@ -83,6 +83,6 @@ index f38eee95..12a9421b 100644
 -        view.update(dt, me, position, level?.world ?? null, ctx.camera, me.vehicle === null ? null : ctx.snapshot?.vehicles.find((v) => v.id === me.vehicle)?.kind);
 +        const ride = me.vehicle === null ? undefined : ctx.snapshot?.vehicles.find((v) => v.id === me.vehicle);
 +        view.update(dt, me, position, level?.world ?? null, ctx.camera, ride?.kind, ride?.occupants[0] === me.id ? ride : null);
-         const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, depth: -Infinity, shake: (n) => view.shake(n) });
+         const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, depth: -Infinity, shake: (n) => view.shake(n), turned: () => (ctx.film?.active ? [0, 0] : input.since(view.zoom)) });
          local.state = me; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.shoulder;
          ctx.film?.camera(Math.min(0.1, dt + skippedTime), ctx);

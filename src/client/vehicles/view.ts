@@ -18,7 +18,7 @@ const wrap = (a: number): number => a - Math.PI * 2 * Math.round(a / (Math.PI * 
 const c = {} as Chassis;
 
 export class DriveEye {
-  private rest = 0; private pull = 0; private speed = 0; private lean = 0; private bump = 0; private springs = 0; private yaw = NaN; private rate = 0;
+  private rest = 0; private into = 0; private pull = 0; private speed = 0; private lean = 0; private bump = 0; private springs = 0; private yaw = NaN; private rate = 0;
   readonly out: DriveView = { turn: 0, back: 0, lower: 0, wider: 0, roll: 0, tremble: 0 };
   /** `yaw`: where the camera looks now. `looked`: the mouse or the right stick moved it in this frame. `aims`: he shoots out of the car. */
   update(dt: number, v: VehicleState, yaw: number, looked: boolean, aims: boolean): DriveView {
@@ -29,7 +29,11 @@ export class DriveEye {
     // A hand on the mouse is always right. Six tenths of a second after it lets go the camera swings back behind the car.
     this.rest = looked || aims ? 0 : this.rest + dt;
     // Behind where the car goes, not where it points: in a slide one sees its flank, and the road one is heading for.
-    const slide = fast > 4 && u > 0 ? Math.atan2(w, u) * 0.65 : 0, want = c.yaw - slide + c.yawRate * 0.16 + (u < -2.5 ? Math.PI : 0), off = wrap(want - yaw);
+    const aside = fast > 4 && u > 0 ? Math.atan2(w, u) : 0, slide = aside * 0.65;
+    // At first it lags behind, then it looks into the bend. Not in a slide: there the nose turns, and the road does not.
+    const into = Math.max(-0.4, Math.min(0.4, c.yawRate * 0.44)) * (1 - Math.min(1, Math.max(0, Math.abs(aside) - 0.12) * 4)) * Math.min(1, fast / 6);
+    this.into = ease(this.into, into, Math.abs(into) < Math.abs(this.into) ? 9 : 3, dt);
+    const want = c.yaw - slide + this.into + (u < -2.5 ? Math.PI : 0), off = wrap(want - yaw);
     const rate = this.rest > 0.6 && fast > 2 ? Math.min(1, (this.rest - 0.6) / 0.5) * Math.min(1, fast / 9) * 4.2 : 0;
     out.turn = off * (1 - Math.exp(-rate * dt));
     // It hangs back when the car pulls and closes up when it brakes. That is what acceleration looks like.
