@@ -1,4 +1,4 @@
-With four 1 of 1 missions hold (01: 2.4 holds); alone 0 of 0 that the alone bar applies to (none; a mission with neither "before" nor "after" inside 1 to 2.5 is not judged). PARTIAL: 3 of 8 counts; missions complete: 01.
+With four 1 of 2 missions hold (01: 2.4 holds, 02: 0.9 fails); alone 0 of 0 that the alone bar applies to (none; a mission with neither "before" nor "after" inside 1 to 2.5 is not judged). PARTIAL: 4 of 8 counts; missions complete: 01, 02.
 
 # ten-metres: commit c238ac1e, missions 01 to 04
 
@@ -11,6 +11,7 @@ Before: 0a474031. After: a06459f2. Ten metres: c238ac1e (two commits above a0645
 | 01 | alone | 8 | 0.7 (6) | 0.6 (5) | 0.6 (5) | 8 of 8 | 8 of 8 | 8 of 8 | 0 | 1 | 1 | 1 | 2 | 2 | 10.9 (9:03 to 16:44) | 10.0 (8:53 to 11:26) | 10.7 (7:45 to 16:16) | 7% | 6% | 6% | 20 | 14 | 16 | 35 s, home 0:40 seed 5 | 35 s, home 0:40 seed 5 | 35 s, home 0:40 seed 5 | drive: 4 of 6, 1.6 in ten min | armed: 5 of 5, 1.7 in ten min | armed: 5 of 5, 1.8 in ten min |
 | 01 | four | 4 | 2.0 (38) | 2.0 (30) | 2.4 (37) | 4 of 4 | 4 of 4 | 4 of 4 | 1 | 0 | 1 | 5 | 4 | 3 | 11.7 (9:09 to 15:59) | 9.4 (7:22 to 11:40) | 9.8 (7:21 to 14:03) | 16% | 17% | 20% | 31 | 35 | 42 | 29 s, home 0:46 seed 4 | 29 s, home 0:46 seed 4 | 29 s, home 0:46 seed 4 | drive: 23 of 38, 2.7 in ten min | drive: 17 of 30, 3.3 in ten min | armed: 19 of 37, 3.0 in ten min |
 | 02 | alone | 8 | 0.8 (8) | 0.4 (4) | 0.6 (6) | 8 of 8 | 8 of 8 | 8 of 8 | 2 | 2 | 3 | 3 | 4 | 3 | 12.3 (10:59 to 13:47) | 12.1 (11:04 to 14:02) | 12.3 (10:46 to 15:03) | 9% | 8% | 9% | 22 | 17 | 19 | 68 s, motel 11:17 seed 8 | 46 s, batteries 3:13 seed 2 | 46 s, batteries 3:13 seed 2 | batteries: 3 of 8, 1.9 in ten min | strip: 2 of 4, 1.4 in ten min | batteries: 4 of 6, 2.0 in ten min |
+| 02 | four | 4 | 0.4 (7) | 0.4 (7) | 0.9 (17) | 4 of 4 | 4 of 4 | 4 of 4 | 0 | 0 | 0 | 2 | 0 | 1 | 12.2 (11:58 to 12:44) | 12.0 (11:47 to 12:19) | 11.7 (9:40 to 12:52) | 3% | 4% | 5% | 12 | 13 | 16 | 29 s, ines 2:00 seed 4 | 35 s, ines 3:36 seed 1 | 21 s, fare 5:00 seed 3 | out: 3 of 7, 1.1 in ten min | stall: 3 of 7, 2.1 in ten min | gate: 9 of 17, 4.7 in ten min |
 
 ## A seed with more than ten downs in one act (ten metres)
 
@@ -29,6 +30,8 @@ Before: 0a474031. After: a06459f2. Ten metres: c238ac1e (two commits above a0645
 - mission 02, alone, act fare, seed 3, 6:58: got no further for two minutes and was put at the goal
 - mission 02, alone, act fare, seed 4, 9:03: got no further for two minutes and was put at the goal
 - mission 02, alone, act gate, seed 8, 7:13: got no further for two minutes and was put at the goal
+- mission 02, four, act fare, seed 3, 5:00: longest quiet, 21 s with nothing
+- mission 02, four, act fare, seed 4, 7:39: got no further for two minutes and was put at the goal
 
 ## How much this proves
 
@@ -105,3 +108,30 @@ No game left out or repeated, no crash. The counter does not record when a down 
 | ten metres | 02 | alone | stall | yes | 1% | 7 | 0 |
 | ten metres | 02 | alone | out | yes | 5% | 2 | 0 |
 | ten metres | 02 | alone | motel |  | 0% | 0 | 0 |
+| before | 02 | four | line | yes | 1% | 34 | 0 |
+| before | 02 | four | strip | yes | 5% | 20 | 0 |
+| before | 02 | four | ines | yes | 3% | 5 | 0 |
+| before | 02 | four | batteries | yes | 4% | 14 | 3 |
+| before | 02 | four | fare | yes | 0% | 4 | 0 |
+| before | 02 | four | gate | yes | 4% | 23 | 1 |
+| before | 02 | four | stall | yes | 2% | 4 | 0 |
+| before | 02 | four | out | yes | 6% | 13 | 3 |
+| before | 02 | four | motel |  | 0% | 0 | 0 |
+| after | 02 | four | line | yes | 1% | 34 | 0 |
+| after | 02 | four | strip | yes | 6% | 15 | 1 |
+| after | 02 | four | ines | yes | 2% | 2 | 0 |
+| after | 02 | four | batteries | yes | 6% | 14 | 0 |
+| after | 02 | four | fare | yes | 1% | 1 | 0 |
+| after | 02 | four | gate | yes | 3% | 11 | 0 |
+| after | 02 | four | stall | yes | 6% | 25 | 3 |
+| after | 02 | four | out | yes | 7% | 22 | 3 |
+| after | 02 | four | motel |  | 0% | 0 | 0 |
+| ten metres | 02 | four | line | yes | 1% | 34 | 0 |
+| ten metres | 02 | four | strip | yes | 4% | 13 | 1 |
+| ten metres | 02 | four | ines | yes | 2% | 2 | 0 |
+| ten metres | 02 | four | batteries | yes | 5% | 18 | 3 |
+| ten metres | 02 | four | fare | yes | 3% | 10 | 1 |
+| ten metres | 02 | four | gate | yes | 13% | 42 | 9 |
+| ten metres | 02 | four | stall | yes | 9% | 28 | 3 |
+| ten metres | 02 | four | out | yes | 3% | 9 | 0 |
+| ten metres | 02 | four | motel |  | 0% | 0 | 0 |
