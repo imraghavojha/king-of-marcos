@@ -79,3 +79,19 @@ test('whoever sits in it goes up the kerb with the car and does not hop out of h
   } finally { vehicles.cars.delete(0); vehicles.stands = null; }
   assert.ok(most < 0.03, `${(most * 100).toFixed(1)} cm within one picture`);
 });
+test('driver and passengers are thrown outwards in a bend and forward under the brake, and sit up again', { skip: !built }, () => {
+  const around = { height: () => 0, night: 0, rain: 0, time: 0, cold: false }, seat = new THREE.Matrix4(), body = new THREE.Matrix4(), left = new THREE.Vector3(), right = new THREE.Vector3();
+  for (const kind of KINDS) {
+    const car = drawn(kind); let v = stepVehicle(fresh(kind, 50), keys()); const head = [0, 0], most = [0, 0];
+    for (let i = 0; i < 330; i++) {
+      const old = v, f = i < 60 ? {} : i < 120 ? { moveX: 1, moveY: 0.5 } : i < 150 ? { moveY: 0.5 } : i < 175 ? { moveY: -0.8 } : {}; v = stepVehicle(v, keys(f));
+      for (const a of [0.5, 1]) {
+        car.update(1 / 60, old, v, a, around);
+        // His head, three quarters of a metre above the hip, seen from the car.
+        for (const n of [0, 1]) { if (car.spec.seats[n].pose !== 'sit') { most[n] = -1; continue; } car.seat(n, seat); const at = new THREE.Vector3(0, 0.75, 0).applyMatrix4(seat.premultiply(body.copy(car.body).invert())), hip = new THREE.Vector3().setFromMatrixPosition(seat); head[n] = at.x - hip.x; if (i === 100) assert.ok(head[n] < -0.03 && head[n] > -0.12, `${kind}, seat ${n} in a bend to the right: ${head[n].toFixed(3)}`); if (i > 152 && i < 175) most[n] = Math.min(most[n], at.z - hip.z); if (i === 329) assert.ok(at.clone().sub(hip).setY(0).length() < 0.01, `${kind} sits up again`); }
+        car.grips(left, right); assert.ok(left.distanceTo(right) > 0.2);
+      }
+    }
+    assert.ok(most[0] < -0.015 && most[1] < most[0], `${kind} under the brake: ${most.map((x) => x.toFixed(3))}`);
+  }
+});
