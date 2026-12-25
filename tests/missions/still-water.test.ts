@@ -218,9 +218,56 @@ test('a bell that has been stopped can be rung, and they go there instead', () =
   use(g, 'pull0');
   const events = run(g, 12, { at: [860, -40, -505] });
   assert.ok(said(events, 'bell/rings/0') && said(events, 'lake/calls'));
-  const v = boat(g, 'watch'), before = flat(v.position, BELLS[0]);
-  run(g, 10, { at: [860, -40, -505] });
-  assert.ok(flat(v.position, BELLS[0]) < before, 'the search boat does not care');
+  // By now one of them is there, and looks round it, and the crew is somewhere else.
+  let least = 99;
+  run(g, 14, { each: () => { least = Math.min(least, ...['watch', 'hunter2'].map((tag) => flat(boat(g, tag).position, BELLS[0]))); }, at: [860, -40, -505] });
+  assert.ok(least < 14, `the search boats do not care, ${least.toFixed(0)} m`);
+});
+test('a boat comes to every bell that falls silent, and a sound at the other end takes it away again', () => {
+  const near = (g: Game, to: Vec3) => Math.min(...['watch', 'hunter2'].map((tag) => flat(boat(g, tag).position, to))), far: Vec3 = [860, -40, -505];
+  const comes = (g: Game, to: Vec3, seconds: number) => { let least = 999; const e = run(g, seconds, { at: far, each: () => { least = Math.min(least, near(g, to)); } }); return { least, e }; };
+  const g = from('lake');
+  run(g, 1);
+  // First to where the house has fallen in.
+  assert.ok(comes(g, [856, 0, -512], 16).least < 15, 'nobody comes to the wreck');
+  run(g, 25, { at: far });
+  // The one that is furthest from both of them.
+  const i = [0, 1, 2].sort((a, b) => near(g, BELLS[b]) - near(g, BELLS[a]))[0], off = near(g, BELLS[i]);
+  use(g, 'bell' + i);
+  const { least, e } = comes(g, BELLS[i], 30);
+  assert.ok(off > 20 && least < 15, `nobody looks after him: ${off.toFixed(0)} m, then ${least.toFixed(0)}`);
+  assert.ok(said(e, 'lake/calls'), 'one does not hear them turn round');
+  // The bell as a bait: rung at one end, and whoever was at the other one goes there.
+  const j = [0, 1, 2].filter((q) => q !== i).sort((a, b) => near(g, BELLS[b]) - near(g, BELLS[a]))[0];
+  g.s.counters['still/' + j] = g.s.time - 90; g.s.counters['seeks/' + j] = 1; g.s.counters['watch/done'] = 1;
+  run(g, 0.5, { at: far });
+  use(g, 'pull' + j);
+  assert.ok(comes(g, BELLS[j], 30).least < 15, 'nobody falls for it');
+});
+test('at the wreck they stare and call, and leave whoever keeps still in peace. Whoever shoots has them against him', () => {
+  for (const shoots of [false, true]) {
+    const g = from('lake');
+    run(g, 1);
+    const at: Vec3 = [859, -39.9, -519], { army } = g.s, n = army.groups.indexOf('watch');
+    let hurt = 0;
+    const e = run(g, 9, { at });
+    if (shoots) for (let i = 0; i < army.view.count; i++) if (army.group[i] === n) army.hp[i] -= 5;
+    e.push(...run(g, 12, { at }));
+    for (const x of e) if (x.type === 'playerHurt') hurt += x.amount;
+    assert.equal(hurt > 0, shoots, shoots ? 'nobody minds a shot' : `${hurt} for somebody who only stands there`);
+  }
+});
+test('somebody comes after they have shot the search boats empty, one at a time and not at once', () => {
+  const g = from('lake'), wipe = (tag: string) => { const { army } = g.s, n = army.groups.indexOf(tag); for (let i = army.view.count - 1; i >= 0; i--) if (army.group[i] === n) ctx(g).retire(army.view.id[i]); };
+  run(g, 1);
+  wipe('watch'); wipe('hunter2');
+  const at: Vec3 = [735, -40, -450];
+  use(g, 'bell0');
+  run(g, 7, { at });
+  assert.ok(!boat(g, 'hunter3'), 'at once');
+  run(g, 6, { at });
+  assert.ok(boat(g, 'hunter3') && !boat(g, 'hunter4'), 'nobody, or two');
+  assert.ok(flat(boat(g, 'hunter3').position, at) > 30, 'in view');
 });
 test('one lamp follows them, keeps its distance, and does not go out for good', () => {
   const g = from('lake');
@@ -637,7 +684,7 @@ test('one voice at a time: nobody talks into anybody, and nobody into the pictur
   // The boat on its way from bell to bell, and what all of them have to say about it.
   const g = from('lake'), keep = aboard(g, 0), e: { at: number; text: string }[] = [], marks: Record<string, number> = {};
   const go = (seconds: number, until?: (h: Game) => boolean) => run(g, seconds, { each: keep, until: (v, h) => { for (const x of v.splice(0)) if (x.type === 'line') e.push({ at: h.s.time, text: x.id }); else if (x.type === 'mission') marks[x.phase] ??= h.s.time; return !!until?.(h); } });
-  for (const b of [0, 1, 2]) { put(g, [BELLS[b][0] + 2, 0, BELLS[b][2]]); go(16); use(g, 'bell' + b); go(14); }
+  for (const b of [0, 1, 2]) { boat(g, 'glass').health = 600; put(g, [BELLS[b][0] + 2, 0, BELLS[b][2]]); go(16); use(g, 'bell' + b); go(14); }
   put(g, [652, 0, -379]);
   go(60, (h) => h.s.counters.turned !== undefined && h.s.time - h.s.counters.turned > 13 * 30);
   for (let i = 1; i < e.length; i++) assert.ok(/!$/.test(e[i].text) || (e[i].at - e[i - 1].at) / 30 > lasts(e[i - 1].text) - 0.6, `“${e[i - 1].text}” and then “${e[i].text}” after ${((e[i].at - e[i - 1].at) / 30).toFixed(1)} s`);
@@ -883,7 +930,7 @@ test('life on the lake: he crosses, the coat slides off, and the turtles know wh
   assert.ok(said(e, 'skipper/flat') && said(e, 'skipper/up') && said(e, 'skipper/lands'), 'the skipper got nowhere');
   assert.ok(flat(first, ctx(g).prop('skiff')!.position) > 60);
   // The bell calls them, and it says nothing about anybody's motor.
-  assert.ok(when(e, 'lake/calls') > when(e, 'coat/falls') && !line(e, 'Slower. They can hear the motor.'));
+  assert.ok(said(e.slice(when(e, 'coat/falls')), 'lake/calls') && !line(e, 'Slower. They can hear the motor.'));
   const t = from('sky');
   run(t, 1);
   t.s.counters['deep/x'] = LOG[0] + 4; t.s.counters['deep/z'] = LOG[2];
