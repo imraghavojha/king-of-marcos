@@ -1,0 +1,36 @@
+final, 1 of 6, what looks bad: 04 with four 0.3 too easy
+
+# Downs on cloud/next, fff68294: missions 04, 05, 07, 10, 15, 08
+
+A clean checkout, tools/cloud/setup.sh --no-check, tools/lab/zz-acts.ts from cloud/unrest-2 laid on it, new walk, regular. Alone seeds 1 to 4, four players seeds 1 and 2, twenty minutes at most. 6 of 36 games played. Nothing repaired.
+Goals: alone 1 to 2.5, with four 2 to 4.5 downs in ten minutes **for each player**.
+
+| mission | players | downs in ten minutes for each player (downs of all players, game by game) | length, game by game | finished | the act that costs most |
+|---|---|---|---|---|---|
+| 04 | 1 | **1.3** in the goal (1, 5, 2, 0 downs) | 15:14, 18:01, 13:14, 14:15 | 4 of 4, helped on 2× | `The bowl`: 8 of 8 downs in 8:23 a game |
+| 04 | 4 | **0.3** too easy (1, 2 downs) | 12:09, 12:53 | 2 of 2 | `The bowl`: 1 of 3 downs in 6:45 a game |
+| 05 | 1 | not played | | | |
+| 05 | 4 | not played | | | |
+| 07 | 1 | not played | | | |
+| 07 | 4 | not played | | | |
+| 10 | 1 | not played | | | |
+| 10 | 4 | not played | | | |
+| 15 | 1 | not played | | | |
+| 15 | 4 | not played | | | |
+| 08 | 1 | not played | | | |
+| 08 | 4 | not played | | | |
+
+"Helped on": nobody got nearer to the goal for two minutes, so the lab put the players there, or into the next act. The act that costs most is the one with the most downs in all games together, and among equals the one with the most health lost.
+Few games: with five downs in all, the true value can be anything from half to twice as much. With four players it is two games only.
+The new camera is played with. The new way he moves is not in these numbers: it changes nothing in src/sim or src/shared, so the lab does not notice it.
+
+## Against the last build (number of downs in brackets, same seeds)
+
+| mission | players | before | fff68294 |
+|---|---|---|---|
+
+
+## Act by act: downs of all players in all games / length of the act in a game / health lost for each player and game
+
+- 04, alone: Below 0 / 1:25 / 1, The bowl 8 / 8:23 / 775, The tower 0 / 1:00 / 4, Out 0 / 0:36 / 2, The road 0 / 3:45 / 0
+- 04, with four: Below 0 / 0:47 / 0, The bowl 1 / 6:45 / 353, The tower 0 / 1:03 / 4, Out 1 / 0:27 / 25, The road 1 / 3:26 / 20
