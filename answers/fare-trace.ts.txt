@@ -1,0 +1,51 @@
+import { play } from '/home/user/work-3/tools/lab/curve.ts';
+import { levelFor } from '/home/user/work-3/tools/lab/level.ts';
+import { Body } from '/home/user/work-3/tools/lab/players.ts';
+import { led } from '/home/user/work-3/src/lab/adapter.ts';
+import { solidRay } from '/home/user/work-3/src/client/core/aim.ts';
+
+const [seed, crew] = process.argv.slice(2).map(Number);
+const flat = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[2] - b[2]), f1 = (v: number[]) => v.map((x) => x.toFixed(1)).join(',');
+const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const out = (o: unknown) => console.log(JSON.stringify(o));
+let step = 0, act = '', prev: any[] = [];
+const hist = new Map<number, any[]>();
+const still: ({ at: number[]; since: number; told: boolean; d0: number } | null)[] = [], trail: any[] = [];
+
+function between(g: any, from: number[], goal: number[]) {
+  const d = flat(from, goal);
+  if (d < 3) return { d: +d.toFixed(1), note: 'at the goal' };
+  const eye = [from[0], from[1] + 1.2, from[2]] as any, to = [goal[0], goal[1] + 1.2, goal[2]], len = Math.hypot(to[0] - eye[0], to[1] - eye[1], to[2] - eye[2]);
+  const hit = solidRay(g.world, eye, to.map((v, k) => (v - eye[k]) / len) as any, len);
+  const along = (x: number, z: number) => { const ux = (goal[0] - from[0]) / d, uz = (goal[2] - from[2]) / d, a = (x - from[0]) * ux + (z - from[2]) * uz, o = Math.abs((x - from[0]) * uz - (z - from[2]) * ux); return { a, o }; };
+  const cars = g.s.vehicles.filter((c: any) => { const q = along(c.position[0], c.position[2]); return q.a > 0 && q.a < d && q.o < 2.5; }).map((c: any) => `${c.id}/${c.kind}@${f1(c.position)}`);
+  const v = g.s.army.view, men: string[] = [];
+  for (let i = 0; i < v.count; i++) { if (!(g.s.army.hp[i] > 0)) continue; const q = along(v.x[i], v.z[i]); if (q.a > 0 && q.a < d && q.o < 1.5) men.push(`u${v.unit[i]}${v.pose[i] ? ' posed' : ''}@${q.a.toFixed(0)}m`); }
+  return { d: +d.toFixed(1), rayHitsAt: hit < len - 0.2 ? +hit.toFixed(1) : null, straightWalk: new Body(g.world, 1).straight(from as any, goal as any), cars, men: men.slice(0, 6) };
+}
+const state = (g: any, i: number, goal: number[] | undefined) => {
+  const p = g.s.players[i], v = g.s.army.view;
+  let foes = 0, near = 99; for (let k = 0; k < v.count; k++) if (g.s.army.hp[k] > 0 && !v.pose[k]) { const d = Math.hypot(v.x[k] - p.position[0], v.z[k] - p.position[2]); if (d < 40) foes++; near = Math.min(near, d); }
+  const n = g.s.counters ?? g.runtime?.state?.counters ?? {};
+  return { player: i, at: f1(p.position), goal: goal ? f1(goal) : null, vehicle: p.vehicle, health: Math.round(p.health), stance: p.stance, use: p.use, lowered: g.s.weaponsLowered, foes40: foes, nearestFoe: +near.toFixed(0), counters: Object.fromEntries(Object.entries(n).filter(([k]) => k.startsWith('fare')).map(([k, x]) => [k.slice(5), x])) };
+};
+
+const load = await levelFor('02-toll-road');
+const c = play({ mission: '02-toll-road', seed, crew, minutes: 25 }, load, 3000, (g: any) => {
+  step++;
+  const t = step / 30, id = g.mission.acts?.[g.s.step]?.id ?? 'end';
+  if (id !== act) { act = id; out({ ev: 'act', act, t: clock(t) }); }
+  if (act !== 'batteries' && act !== 'fare') { prev = []; still.length = 0; return; }
+  const goal = led(g, { objective: g.s.objective, players: g.s.players } as any).objective?.target as any;
+  g.s.players.forEach((p: any, i: number) => {
+    const before = prev[i];
+    let s = still[i];
+    if (!s || flat(s.at, p.position) > 1.5 || !(p.health > 0)) s = still[i] = { at: [...p.position], since: t, told: false, d0: goal ? flat(p.position, goal) : -1 };
+    if (!s.told && t - s.since > 30) { s.told = true; out({ ev: 'STILL', t: clock(s.since), act, ...state(g, i, goal), between: goal ? between(g, p.position, goal) : null }); }
+    else if (s.told && step % 30 === 0) out({ ev: 'still-on', player: i, since: clock(s.since), for: Math.round(t - s.since), t: clock(t) });
+    if (step % 30 === 0) trail.push({ i, t: Math.round(t), at: f1(p.position), d: goal ? Math.round(flat(p.position, goal)) : -1 });
+  });
+  if (step % 30 === 0) hist.set(step / 30, g.s.players.map((p: any, i: number) => ({ act, ...state(g, i, goal), between: goal ? between(g, p.position, goal) : null })));
+});
+for (const h of c.helped) for (const r of hist.get(h) ?? []) out({ ev: 'PUT', t: clock(h), ...r, last120s: trail.filter((x) => x.i === r.player && x.t > h - 121 && x.t % 10 < 1).map((x) => `${x.at} d${x.d}`) });
+out({ ev: 'end', seed, crew, seconds: c.seconds, finished: c.finished, helped: c.helped.map((h) => `${clock(h)} ${c.acts.filter(([f]) => f <= h).at(-1)?.[1]}`), acts: c.acts.filter(([, a]) => a === 'batteries' || a === 'fare' || a === 'gate').map(([s, a]) => `${a} ${clock(s)}`) });

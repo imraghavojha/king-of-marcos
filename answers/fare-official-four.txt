@@ -1,0 +1,6 @@
+## 02-toll-road, 4 players, 4 games (seed 1, 2, 3, 4)
+finished 4 of 4; 10:20 to 13:30 minutes; downs in ten minutes 0.5 (bar 2 to 4.5: TOO FEW); longest quiet 28 s in fare at 6:33 (seed 1); put at the goal 2x: fare 7:45 (seed 1), batteries 7:27 (seed 3)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| fare | 4 | 1:31 to 2:17 | 7% | 0% | 28 s at 6:33 (seed 1) | 1 | 0.0 |
