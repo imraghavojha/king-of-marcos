@@ -11,10 +11,10 @@ import { on } from './switch.ts';
 type World = NonNullable<Parameters<Animator['update']>[2]>;
 
 /** What is read of the animator, by the names it has there. They are private, so the compiler does not see when one goes: switch.test.ts does. */
-export const READS = ['rig', 'pose', 'over', 'yaw', 'angle', 'legs', 'low', 'gait', 'phase', 'pace', 'window', 'rest', 'calm', 'lean2', 'sinceShot', 'gives', 'gesture', 'mode', 'span', 'find'] as const;
+export const READS = ['rig', 'pose', 'over', 'yaw', 'angle', 'legs', 'low', 'gait', 'phase', 'pace', 'window', 'rest', 'calm', 'lean2', 'sinceShot', 'gives', 'gesture', 'mode', 'span', 'trots', 'find'] as const;
 interface Inner {
   rig: Rig; pose: Pose; over: Pose; yaw: number; angle: number; legs: number; low: number; gait: number; phase: number; pace: number; window: Float32Array; rest: number; calm: number; lean2: number; sinceShot: number; gives: number;
-  gesture: { kind: string; t: number } | null; mode: string; span: number; find(...names: string[]): Clip;
+  gesture: { kind: string; t: number } | null; mode: string; span: number; trots: number; find(...names: string[]): Clip;
 }
 const q1 = new Float32Array(4), q2 = new Float32Array(4), v0 = new Float32Array(3), v1 = new Float32Array(3), stands = new Float32Array(6);
 /** The clip's way from hip to ankle, left and right. */
@@ -25,6 +25,8 @@ const LEGS = [B.thighL, B.calfL, B.footL, B.toeL, B.thighR, B.calfR, B.footR, B.
 
 /** Half the distance between the feet on average, side-stepping, and how much sooner the next step comes. Of people recorded doing so (100STYLE, neutral, at 1.1 m/s): 0.1 to 0.85 m between the feet, 0.56 s for two steps, hips within 10 degrees of where they look. */
 const APART = 0.2, QUICK = 0.5;
+/** Running to the side or backwards with the gun up nobody pulls his heels up to his seat: above so many metres this share of the clip's lift is left out. */
+const LOW = [0.08, 0.75];
 
 export class Body {
   /** 0 to 1: how much of the legs is planned again after a clip of the whole body had them. */
@@ -86,7 +88,7 @@ export class Body {
     g.duty = 0; for (let n = 0; n < 2; n++) {
       const o = (n ? B.toeR : B.toeL) * 3, side = n ? 1 : -1, bx = side * wide; let fx = pose.p[o], fz = pose.p[o + 2]; if (floor) { const dx = (fx - bx) * mix(1, 0.8, w), dz = fz * mix(1, stretch, w); fx = bx + dx * ct + dz * st; fz = -dx * st + dz * ct; }
       // The hips give on landing, the ground does not.
-      g.clip[n * 4] = g.x + fx * cy + fz * sy; g.clip[n * 4 + 1] = g.z - fx * sy + fz * cy; g.clip[n * 4 + 2] = pose.p[o + 1] - a.gives - 0.0084; g.clip[n * 4 + 3] = yaw - side * g.out; g.at[n] = (a.phase - a.window[n * 2] + 2) % 1; g.each[n] = a.window[n * 2 + 1]; g.duty += g.each[n] / 2;
+      g.clip[n * 4] = g.x + fx * cy + fz * sy; g.clip[n * 4 + 1] = g.z - fx * sy + fz * cy; { const up = pose.p[o + 1] - a.gives - 0.0084; g.clip[n * 4 + 2] = up - Math.max(0, up - LOW[0]) * LOW[1] * a.trots; } g.clip[n * 4 + 3] = yaw - side * g.out; g.at[n] = (a.phase - a.window[n * 2] + 2) % 1; g.each[n] = a.window[n * 2 + 1]; g.duty += g.each[n] / 2;
     }
     const still = Math.max(a.rest, a.calm), h = this.home('stand'), b = this.home('easeR'), c = this.home('easeL'), d = this.home('crouch');
     for (let i = 0; i < 6; i++) stands[i] = mix(mix(h[i], mix(b[i], c[i], a.lean2), still), d[i], a.low);

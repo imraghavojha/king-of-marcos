@@ -98,7 +98,7 @@ export class Animator {
   private rig: Rig; private base = new Pose(); private over = new Pose();
   private started = false; private last: Vec3 = [0, 0, 0]; private vx = 0; private vz = 0; private ax = 0; private az = 0;
   private phase = 0; private time = Math.random() * 10; private legs = 0; private back = false; private low = 0; private sprint = 0; private angle = 0; private turning = false;
-  private side = 1; private rest = 0; private sinceShot = 10; private shots = 0; private push = 0; private pushV = 0; private reload = 0; private inserts = 1; private swap = 1; private weapon = '';
+  private side = 1; /** 0 to 1: he runs sideways or backwards. */ private trots = 0; private rest = 0; private sinceShot = 10; private shots = 0; private push = 0; private pushV = 0; private reload = 0; private inserts = 1; private swap = 1; private weapon = '';
   readonly feet = [newFoot('L'), newFoot('R')]; private absorb = false; private window = new Float32Array(4); private dip = 0; private heading = 0; private since = 1; private gait = 0; private strode = false; private dipV = 0; private sink = 0; private lean = 0; private roll = 0; private lastYaw = 0; private turnRate = 0;
   private mode = ''; private clip: Clip | null = null; private clock = 0; private full = 0; private handsFull = 0; private pace = 0; private net = 0; private dazzle = 0; private load = 0; private stow = 0; private bare = 0; private headAt = 0; private headUp = 0; private out = 0; private hurt = 0; private hurtYaw = 0;
   private carry = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
@@ -236,7 +236,7 @@ export class Animator {
         if (gait > 0.001) {
           if (this.back) { const quick = smooth(1.8, 3.4, v); add(this.find('back'), gait * up * (1 - quick)); add(this.find('backRun', 'back'), gait * up * quick); add(this.find('sneakBack'), gait * this.low); }
           else { add(this.find('walk'), gait * up * walk); add(this.find('jog'), gait * up * jog); add(this.find('run'), gait * up * run); add(this.find('sprint'), gait * up * sprint); add(this.find('sneak'), gait * this.low); }
-          stride /= gait; let cycle = cadence(v) * mix(1, 1.06, this.low); if (this.own) cycle = this.own.paced(cycle); stretch = clamp((v * cycle) / Math.max(stride, 0.1), 0.35, 1.85);
+          stride /= gait; let cycle = cadence(v) * mix(1, 1.06, this.low); if (this.own) cycle = this.own.paced(cycle); { const off = (this.back ? 1 : Math.abs(Math.sin(this.angle))) * smooth(1.8, 3, v) * up; this.trots = ease(this.trots, newGait.on ? off : 0, 10, dt); cycle *= mix(1, TROT, this.trots); } stretch = clamp((v * cycle) / Math.max(stride, 0.1), 0.35, 1.85);
           this.phase += (v * dt) / Math.max(stride * stretch, 0.2); this.phase -= Math.floor(this.phase);
         } else this.phase = this.own?.begins ?? 0.05;
       }
@@ -789,6 +789,8 @@ export class Animator {
 }
 /** From the hips to the top of the head and a finger's breadth of air, sitting upright. */
 const SITS = 0.885;
+/** Running sideways or backwards one takes short, quick steps, or the legs do the splits: seconds of a stride against forwards. How flat they are: LOW in motion/player.ts. */
+const TROT = 0.68;
 const STUNT = new Set(['hang', 'pull', 'leap', 'climb', 'squeeze', 'swept', 'held', 'lift', 'grip']);
 /** Actions that move the feet themselves. */
 const WHOLE = new Set(['roll', 'getUp', 'kick']);
