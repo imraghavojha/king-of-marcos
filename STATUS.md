@@ -1,1 +1,1 @@
-state: working | evening-lens-2, 0 of 4 missions done on 7b0babef2
+state: ready | evening-lens-2 done: on 7b0babef2 all four are still missed (14 "quiet" worse, 5,4,5; wall hides what matters), and 10 "stays behind" was not new: its first try fails on 28c721a35 too in 2 of 3 seeds
