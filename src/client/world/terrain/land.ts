@@ -162,7 +162,8 @@ export class Land {
     const tar=float(1).sub(mask.r.smoothstep(.67,.96)).mul(hard.select(1,0)).mul(asphalt);
     const wheel=mask.b.mul(8).clamp().mul(float(1).sub(paint)).mul(asphalt).mul(stain.a.smoothstep(.12,.5)).mul(tar.oneMinus());
     const mottling=stain.a.sub(.5).mul(.67).add(wear.a.sub(.5).mul(.24)).add(1);
-    const grit=tex.c.a.sub(.5).mul(.41).add(1);
+    // The scan of the pavement has the grooves of a broom. Wet, and seen flat, they drew strokes all along the street: water stood in every one of them.
+    const groove=mix(1,.35,walk).toConst(),grit=tex.c.a.sub(.5).mul(.41).mul(groove).add(1);
     const slab=finishUV.div(2.25).fract().sub(.5).abs();
     const joint=slab.x.max(slab.y).add(wear.b.sub(.5).mul(.006)).smoothstep(.494,.499)
       .mul(walk.add(brick).add(bank).clamp()).mul(float(1).sub(dist.sub(bank.mul(29)).smoothstep(6,25)));
@@ -186,10 +187,10 @@ export class Land {
     const gloss=relief.b.max(asphalt.mul(.69)).sub(tar.mul(.14)).sub(wheel.mul(.024)).sub(enamel.mul(.105));
     mat.roughnessNode=mix(gloss,float(.88),fade).clamp(.25,.98);
     mat.aoNode=relief.a.mul(float(1).sub(joint.mul(.45))).clamp(.38,1);
-    const height=(dug?mix(tex.c.a,dug.height,dug.deep):tex.c.a).add(enamel.mul(.18)).sub(joint.mul(.49)).sub(climate.x.mul(.54)).clamp();
+    const even=mix(float(.5),tex.c.a,groove).toConst(),height=(dug?mix(even,dug.height,dug.deep):even).add(enamel.mul(.18)).sub(joint.mul(.49)).sub(climate.x.mul(.54)).clamp();
     const bevel=vec2(enamel.dFdx(),enamel.dFdy()).mul(.095)
       .add(wear.rg.sub(.5).mul(meadow.mul(.53)));
-    mat.normalNode=perturb(relief.rg.sub(.5).mul(2).add(bevel).add(dug?vec2(dug.slope.x.negate(),dug.slope.y):vec2(0)),float(1).sub(fade).mul(mud.mul(1.1).add(1.23)).mul(pressed.mul(-.6).add(1)));
+    mat.normalNode=perturb(relief.rg.sub(.5).mul(2).mul(mix(1,.45,walk)).add(bevel).add(dug?vec2(dug.slope.x.negate(),dug.slope.y):vec2(0)),float(1).sub(fade).mul(mud.mul(1.1).add(1.23)).mul(pressed.mul(-.6).add(1)));
     return finish(mat,height,.81,1,mud.mul(.9).max(asphalt.mul(.55)).max(walk.add(brick).mul(.3).mul(driven.oneMinus())).max(soft.mul(coverage).mul(.5)),drained(p,driven));
   }
 
