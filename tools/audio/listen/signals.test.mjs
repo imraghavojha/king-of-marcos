@@ -10,7 +10,7 @@ import { Tells } from '../../../src/client/audio/tells.ts';
 import { CALL, FLAT, URGENT } from '../../../src/client/audio/mixer.ts';
 import { specOf } from '../../../src/client/audio/sounds.ts';
 import { UNITS, WEAPONS } from '../../../src/shared/constants.ts';
-import { BOSSES } from '../../../src/shared/look.ts';
+import { BOSSES, HOUSES } from '../../../src/shared/look.ts';
 import { spoken } from '../../../src/client/audio/words.ts';
 import { sent, unheard } from './sent.mjs';
 import { Cover, breathAt, SNORES } from '../../../src/client/audio/cover.ts';
@@ -194,4 +194,14 @@ test('what covers a foot is louder than the foot, as far as the host says', { sk
   // Level of the mixer at that distance, both sounds packed to the level that is written in tools/audio/sfx.
   const at = (id, d, db = 0) => { const o = play('12-quiet-floor'), v = []; o.scene.mixer.heard = (kind, _i, _t, _a, l) => { if (kind === 'play') v.push(20 * Math.log10(l)); }; o.scene.mixer.play(id, d, 0, 0, db, 4); return v[0]; };
   const foot = at('foot.carpet', 0) - 3; for (const [id, d, db] of [['sig.snore.sleeper', 7.5, 0], ['sig.phones.loud', 30, 0], ['sig.books.crash', 22, 3], ['sig.chime', 80, 2]]) assert.ok(at(id, d, db) > foot - 6, `${id} at ${d} m: ${at(id, d, db)?.toFixed(1)}, a foot: ${foot.toFixed(1)}`);
+});
+
+test('a sergeant holds his rank in his own language, the rank steps back behind its shields, and neither wears out', () => {
+  const o = play('01-quiet-hours'), { scene, clock, ctx, plays } = o, boar = HOUSES.findIndex((h) => h.contingent === 'redBoar'), other = HOUSES.findIndex((h) => h.contingent === 'guild');
+  scene.voices.pick = (group) => group + '.00'; ctx.snapshot.soldiers = { count: 2, x: [30, 6], y: [0, 0], z: [0, -9], look: [other << 10, boar << 10], unit: [0, 0], anim: [0, 0], id: [1, 2] };
+  const send = (phase) => scene.events([{ type: 'mission', id: '01-quiet-hours', phase, at: [6, 1.6, -9] }]), said = () => plays.filter((p) => p.id.includes('rally')), backs = () => plays.filter((p) => p.id === 'shield.clack');
+  send('ranks/shout'); assert.deepEqual(said().map((p) => [p.id, p.x]), [['boar.rally.00', 6]]);
+  for (let i = 0; i < 40; i++) { clock.currentTime += 0.5; send('ranks/shout'); send('ranks/back'); }
+  const gaps = (l) => l.slice(1).map((p, i) => p.at - l[i].at); assert.ok(said().length >= 4 && gaps(said()).every((g) => g >= 5), String(gaps(said())));
+  assert.equal(backs().length, 4, 'two shields, twice in twenty seconds'); assert.ok(backs().every((p) => p.x === 6 && p.db < 0));
 });
