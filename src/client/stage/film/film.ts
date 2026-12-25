@@ -58,6 +58,8 @@ export interface Scene {
   unseen?: boolean;
   /** The picture's own look, on top of the mission's. It goes when the camera goes. */
   grade?: Look;
+  /** Seconds in which that look still goes after the player has control. Without it the picture grows brighter in the very moment of the hand-over, and says that the film is over. */
+  linger?: number;
   lines?: Line[];
   /** Where the lines come from: the phone, a doorway. */
   voice?: Vec3;
@@ -67,11 +69,19 @@ export interface Scene {
 }
 /** Lights, smoke and everything else that counts while it exists belong in `begin`, and go again in `end`. A scene can play more than once. */
 export interface SetPiece {
+  /** What `end` leaves visible stays on the set until the mission starts again. */
+  stays?: boolean;
   /** People and props the staging already knows, as notes in this frame's score. */
   staged?(f: Frame, t: number): void;
   begin?(ctx: ClientContext): void; update?(t: number, dt: number, actor: Actor, ctx: ClientContext): void; end?(): void }
 
+/** How much of a scene's look is left when the player has control, if it lingers. */
+const LEFT = 0.6;
 const HOLD = 0.55, SKIP = ['Space', 'KeyE', 'Enter'];
+const tinted = (usual: Grade, tint: Partial<Grade>, much: number): Grade => {
+  const mixed: Grade = { ...usual }; for (const [name, value] of Object.entries(tint) as [keyof Omit<Look, 'fill'>, number][]) mixed[name] = usual[name] + (value - usual[name]) * much;
+  return mixed;
+};
 const eye = new T.Vector3(), turn = new T.Quaternion(), homeTurn = new T.Quaternion(), look = new T.Matrix4(), UP = new T.Vector3(0, 1, 0), away = new T.Vector3(), shake = new T.Euler();
 const STYLE = `
 #ui.filming .hud, #ui.over .hud { opacity: 0; }
@@ -98,6 +108,8 @@ export class Film implements FilmControl {
   private keys = new Set<string>(); private held = 0; private hint = 0; private black = 0; private skipping = false; private health = 100;
   private dom: { root: HTMLElement; dark: HTMLElement; veil: HTMLElement; say: HTMLElement; skip: HTMLElement; bar: HTMLElement; name: HTMLElement; title: HTMLElement } | null = null;
   private usual: Grade | null = null; private place: Place = { origin: [0, 0, 0], yaw: 0 }; private named = 0;
+  /** A look that is still going: what it was, and `mine` to notice when the mission has put another one in its place. */
+  private after: { tint: Partial<Grade>; usual: Grade; mine: Grade; t: number; seconds: number } | null = null;
   /** An ending has been seen: the picture stays dark until the next mission. */
   private dark = false;
   private lens: { distance: number; range: number; spread: number } | null = null;
@@ -128,7 +140,7 @@ export class Film implements FilmControl {
   private carry() { if (this.stand) { const { origin, yaw } = this.place; this.stand.position.set(origin[0], origin[1], origin[2]); this.stand.rotation.set(0, yaw, 0); this.stand.updateMatrixWorld(true); } }
   /** False when the player is in danger: then there is no scene. */
   play(scene: Scene, ctx: ClientContext): boolean {
-    this.stop(ctx); this.gaze?.reset(); this.walks?.reset();
+    this.stop(ctx); this.settle(); this.gaze?.reset(); this.walks?.reset();
     if (scene.black === undefined && danger(ctx)) return false;
     this.place = typeof scene.place === 'function' ? scene.place(ctx) : scene.place;
     this.scene = scene; this.close = false; this.t = 0; this.named = 0; this.ended = false; this.shot = -1; this.heard = this.said = 0; this.held = this.hint = 0; this.skipping = false;
@@ -141,13 +153,21 @@ export class Film implements FilmControl {
   }
   stop(ctx: ClientContext) {
     if (!this.scene) return;
-    this.set?.end?.(); if (this.stand) this.stand.visible = false; this.set = this.stand = null; this.scene = null; this.ended = true; render.lens = null; this.lens = null;
+    this.set?.end?.(); if (this.stand) this.stand.visible = !!this.set?.stays; this.set = this.stand = null; this.scene = null; this.ended = true; render.lens = null; this.lens = null;
     if (this.usual) { render.grade = this.usual; this.usual = null; }
     render.fill = null;
     this.keys.clear(); ctx.ui.classList.remove('filming'); this.dom?.say.classList.remove('on'); this.dom?.skip.classList.remove('on'); if (this.dom) this.dom.title.style.opacity = '0';
   }
+  /** The lingering look at an end, at once. */
+  private settle() { const a = this.after; this.after = null; if (a && render.grade === a.mine) render.grade = a.usual; }
+  private fade(dt: number) {
+    const a = this.after; if (!a) return; a.t += dt;
+    if (render.grade !== a.mine) { this.after = null; return; }
+    if (a.t >= a.seconds || this.walks?.busy) { this.settle(); return; }
+    render.grade = a.mine = tinted(a.usual, a.tint, LEFT * (1 - smooth(0, a.seconds, a.t)));
+  }
   /** The mission starts again, or goes back to a checkpoint: out of the dark. */
-  reset(ctx: ClientContext) { this.stop(ctx); this.dark = false; this.black = 0; ctx.ui.classList.remove('over'); }
+  reset(ctx: ClientContext) { this.stop(ctx); this.settle(); for (const { root } of this.sets.values()) root.visible = false; this.dark = false; this.black = 0; ctx.ui.classList.remove('over'); }
   events(events: SimEvent[], ctx: ClientContext) {
     if (this.holds && this.scene?.black === undefined) for (const e of events) if (e.type === 'playerHurt' && e.player === ctx.transport.playerId) this.yield();
   }
@@ -164,7 +184,7 @@ export class Film implements FilmControl {
     ctx.ui.classList.toggle('over', this.dark);
     d.veil.style.opacity = scene ? '0' : (this.walks?.veil ?? 0).toFixed(3);
     if (this.named > 0) this.named -= dt; d.name.classList.toggle('on', this.named > 0);
-    if (!scene) { if (this.dark) return; this.gaze?.apply(ctx); this.walks?.apply(ctx, this.head); return; }
+    if (!scene) { this.fade(dt); if (this.dark) return; this.gaze?.apply(ctx); this.walks?.apply(ctx, this.head); return; }
     // Behind the loading card the clock stands still, so the first frame waits for its audience.
     const waiting = !!ctx.ui.querySelector('.card:not(.off)') || (this.t === 0 && (ctx.snapshot?.tick ?? 0) < this.startTick + 2);
     if (!waiting) this.t += dt;
@@ -179,7 +199,12 @@ export class Film implements FilmControl {
     if (scene.black !== undefined && t > scene.black) { this.dark = true; this.black = Math.min(1, (t - scene.black) / 0.7); d.dark.style.opacity = String(this.black); }
     if (scene.title) { const { at, until, text } = scene.title; d.title.textContent = text; d.title.style.opacity = String(smooth(at, at + 1.6, t) * smooth(until, until - 0.9, t)); }
     this.speak(scene, t);
-    if (t >= last) { this.ended = true; this.stop(ctx); return; }
+    if (t >= last) {
+      const usual = this.usual, { fill: _, ...tint } = { ...scene.grade, ...scene.shots.at(-1)!.grade }, seconds = scene.black === undefined ? scene.linger : undefined;
+      this.ended = true; this.stop(ctx);
+      if (seconds && usual) this.after = { tint, usual, mine: render.grade = tinted(usual, tint, LEFT), t: 0, seconds };
+      return;
+    }
 
     // ---- the take
     let n = scene.shots.length - 1; while (n > 0 && t < scene.shots[n].at) n--;
@@ -203,9 +228,7 @@ export class Film implements FilmControl {
     render.lens = this.lens;
     const { fill = 0.15, ...tint } = { ...scene.grade, ...s.grade }; render.fill = k > 0.97 ? null : fill + (0.5 - fill) * k;
     if (scene.grade || this.usual || s.grade) {
-      const usual = (this.usual ??= render.grade), mixed: Grade = { ...usual };
-      for (const [name, value] of Object.entries(tint) as [keyof typeof tint, number][]) mixed[name] = value + (usual[name] - value) * k;
-      render.grade = mixed;
+      render.grade = tinted((this.usual ??= render.grade), tint, scene.linger ? Math.max(1 - k, LEFT) : 1 - k);
     }
   }
   /** After the players have been posed, before the picture is drawn. */

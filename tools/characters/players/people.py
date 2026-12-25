@@ -1,5 +1,6 @@
 """What each of the four wears. Ids match src/shared/constants.ts."""
 from head import *  # noqa: F401,F403
+from mathutils.bvhtree import BVHTree  # noqa: E402
 
 JEANS = (52, 60, 82)
 
@@ -12,7 +13,7 @@ def open_front(v, f, w, half, slope=0.0, y0=1.0, side=(1, 1)):
 
 
 def jeans(k, color=JEANS, thread=(168, 118, 60), layer="indigo", belt_color=(48, 34, 26), **o):
-    v, f, w = trousers(0.004, 0.016, **o); s = Surface(v, f, w); k.add("body", faded(lip(cloth_chunk(v, f, w, layer, color)), 0.60 if layer == "indigo" else 0.42, True))
+    first = len(k.items); v, f, w = trousers(0.004, 0.016, **o); s = Surface(v, f, w); k.add("body", faded(lip(cloth_chunk(v, f, w, layer, color)), 0.60 if layer == "indigo" else 0.42, True))
     y = 1.012; h = hoop(s, y); k.add("body", band_at(s, h, 0.036, layer, tuple(int(c * 0.95) for c in color), thickness=0.0025))
     b = band_at(s, h, 0.030, "leather", belt_color, thickness=0.0055); k.add("body", b)
     for S in (-1, 1):
@@ -24,7 +25,7 @@ def jeans(k, color=JEANS, thread=(168, 118, 60), layer="indigo", belt_color=(48,
             for front in (True, False):
                 p = s.drop(S * x, y, front); k.add("body", s.band([p + [0, 0.026, 0], p - [0, 0.026, 0]], 0.012, layer, color, 0.001, 0.0065))
     k.add("body", s.stitch([s.drop(0.004, yy) for yy in (0.985, 0.95, 0.91, 0.875)], thread)); k.add("body", s.stitch([s.drop(0.03 - 0.02 * smooth(0.92, 0.88, yy), yy) for yy in (0.985, 0.95, 0.92, 0.9, 0.88)], thread))
-    p, n = s.near(s.drop(0, y)); q = [(-0.022, -0.019), (0.022, -0.019), (0.022, 0.019), (-0.022, 0.019)]; buckle = rigid_to(tube([p + n * 0.0085 + np.array([x, yy, 0]) for x, yy in q], 0.0026, 6, closed=True, mat="metal", slot=(150, 146, 136)), "pelvis"); buckle.still = True; k.add("body", buckle)
+    p, n = s.near(s.drop(0, y)); q = [(-0.022, -0.019), (0.022, -0.019), (0.022, 0.019), (-0.022, 0.019)]; buckle = rigid_to(tube([p + n * 0.0085 + np.array([x, yy, 0]) for x, yy in q], 0.0026, 6, closed=True, mat="metal", slot=(150, 146, 136)), "pelvis"); buckle.still = True; k.add("body", buckle); k.legs = (first, len(k.items))
     return s
 
 
@@ -50,19 +51,36 @@ def felled(s, points, layer, color, thread, width=0.011):
     p = np.asarray(points, float); out = [s.band(p, width, layer, tuple(min(255, int(c * 1.22 + 3)) for c in color), 0.0006, 0.0022)]; q, n = s.path(p, 0.003); d = unit(np.gradient(q, axis=0)); side = unit(np.cross(n, d)); return out + [s.band(q, 0.0018, "stitch", thread, line=(q + side * e, n)) for e in (-width * 0.3, width * 0.3)]
 
 
+def beneath(k, over, low, clear=0.013):
+    """Trousers, belt and loops keep their distance beneath a jacket that is worn over them, or they come through its back. low is the height of the hem."""
+    centre = np.array([0, 0, 0.005])
+    for _, c in k.items[k.legs[0]:k.legs[1]]:
+        for i in np.nonzero((c.v[:, 1] > low + 0.004) & (c.v[:, 1] < 1.10))[0]:
+            p = c.v[i]; q, n = over.near(p); q, n = np.asarray(q, float), np.asarray(n, float); d = p - q
+            if n @ ((q - centre) * [1, 0, 1]) < 0: n = -n
+            if np.linalg.norm(d) > 0.05 or np.linalg.norm(d - n * (d @ n)) > 0.006: continue
+            t = clear * smooth(low + 0.004, low + 0.022, p[1]); c.v[i] = p - n * max(0.0, d @ n + t)
+
+
 def rigid_to(c, bone):
     c.w = np.zeros((len(c.v), len(B.NAMES))); c.w[:, B.INDEX[bone]] = 1; return c
 
 
+def last(z):
+    """How wide a shoe still is near its ends, 0 to 1: a heel is nearly a half circle, a toe a longer one."""
+    e = np.clip((0.067 - z) / 0.036, 0, 1); f = np.clip((z + 0.271) / 0.062, 0, 1); return np.minimum((1 - (1 - e) ** 2.5) ** 0.4, (1 - (1 - f) ** 2.3) ** (1 / 2.3))
+
+
 def shoes(k, color, sole=(168, 160, 144), layer="leather", boot=False, lace=(186, 180, 168), trim=None, gum=(96, 74, 52)):
     """Trainers or work boots: a lofted upper with toe cap, heel counter, eyestay, tongue and laces on a shaped sole. The toes bend at the ball."""
-    hull = region_bvh(["footR", "toeR", "calfR"], "body", 0.6); X = lambda z: np.interp(z, [-0.26, -0.15, -0.02, 0.06], [0.2, 0.2045, 0.197, 0.194]); zs = np.concatenate([np.linspace(0.060, 0.036, 6), np.linspace(0.024, -0.20, 20), np.linspace(-0.212, -0.262, 9)]); a = np.radians(np.linspace(0, 360, 40, endpoint=False)); R = []; trim = trim or tuple(int(c * 0.72) for c in color)
+    hull = region_bvh(["footR", "toeR", "calfR"], "body", 0.6); X = lambda z: np.interp(z, [-0.26, -0.15, -0.02, 0.06], [0.2, 0.2045, 0.197, 0.194]); zs = np.concatenate([0.067 - 0.036 * np.linspace(0.05, 0.93, 8) ** 2, np.linspace(0.024, -0.20, 20), -0.271 + 0.062 * np.linspace(0.93, 0.05, 11) ** 2]); a = np.radians(np.linspace(0, 360, 40, endpoint=False)); R = []; trim = trim or tuple(int(c * 0.72) for c in color)
     for z in zs:
-        zz = np.clip(z, -0.222, 0.036); o = np.array([X(zz), 0.036, zz]); r = np.array([ray(hull, o, np.array([np.sin(t), np.cos(t), 0])) for t in a]); r = np.where(np.isnan(r), 0.03, r); cap = 0.056 if z > -0.02 else np.interp(z, [-0.25, -0.17, -0.13, -0.02], [0.018, 0.028, 0.036, 0.060]); r = np.where(np.cos(a) > 0.05, np.minimum(r, cap / np.maximum(np.cos(a), 0.05)), r); end = np.sqrt(np.clip(min((0.064 - z) / 0.03, (z + 0.268) / 0.055), 0, 1)); R.append((r + 0.0055) * (0.10 + 0.90 * end))
+        zz = np.clip(z, -0.215, 0.020); o = np.array([X(zz), 0.036, zz]); r = np.array([ray(hull, o, np.array([np.sin(t), np.cos(t), 0])) for t in a]); r = np.where(np.isnan(r), 0.03, r); cap = 0.056 if z > -0.02 else np.interp(z, [-0.25, -0.17, -0.13, -0.02], [0.018, 0.028, 0.036, 0.060]); r = np.where(np.cos(a) > 0.05, np.minimum(r, cap / np.maximum(np.cos(a), 0.05)), r); r = np.where(np.abs(np.sin(a)) > 0.6, np.maximum(r, 0.0275 if z > -0.03 else 0.0), r); R.append(r + 0.0055)
     R = np.array(R)
     for _ in range(4):
         R = (np.roll(R, 1, 1) + 2 * R + np.roll(R, -1, 1)) / 4; Q = np.pad(R, ((1, 1), (0, 0)), "edge"); R = (Q[:-2] + 2 * Q[1:-1] + Q[2:]) / 4
-    spring = lambda z: 0.016 * smooth(-0.17, -0.27, z) ** 1.5 + 0.004 * smooth(0.02, 0.07, z); P = np.array([[(X(z) + np.sin(t) * R[i, j], max(0.036 + np.cos(t) * R[i, j], 0.018) + spring(z), z) for j, t in enumerate(a)] for i, z in enumerate(zs)]); upper = outward(grid(P, close=True, mat=layer, slot=color, sharp=180), (0.2, 0.035, -0.1)); upper.fold = 0.35
+    R = R * last(zs)[:, None]  # after the smoothing, which would open the ends again
+    spring = lambda z: 0.016 * smooth(-0.17, -0.27, z) ** 1.5 + 0.004 * smooth(0.02, 0.07, z); P = np.array([[(X(z) + np.sin(t) * R[i, j], max(0.036 + np.cos(t) * R[i, j], 0.018) + spring(z), z) for j, t in enumerate(a)] for i, z in enumerate(zs)]); ends = [P[i].mean(0) + (P[i] - P[i].mean(0)) * 0.03 for i in (0, -1)]; upper = outward(grid(np.concatenate([ends[0][None], P, ends[1][None]]), close=True, mat=layer, slot=color, sharp=180), (0.2, 0.035, -0.1)); upper.fold = 0.35
     def weigh(c):
         w = np.zeros((len(c.v), len(B.NAMES))); toe = smooth(-0.128, -0.166, c.v[:, 2]); leg = smooth(0.085, 0.17, c.v[:, 1]) * (c.v[:, 2] > -0.09); w[:, B.INDEX["toeR"]] = toe; w[:, B.INDEX["calfR"]] = leg * (1 - toe); w[:, B.INDEX["footR"]] = (1 - toe) * (1 - leg); c.w = w; return c
     weigh(upper); s = Surface(upper.v, upper.f, upper.w); out = [upper]; high = 0.185 if boot else 0.108; t0 = (J["calfR"][1] - high) / (J["calfR"][1] - J["footR"][1])
@@ -70,12 +88,12 @@ def shoes(k, color, sole=(168, 160, 144), layer="leather", boot=False, lace=(186
     # The sole: outline of the upper, five rings from the tread to the welt.
     ring = []
     for q in np.linspace(0, 2 * np.pi, 60, endpoint=False):
-        z = lerp(-0.270, 0.066, (1 + np.cos(q)) / 2); i = int(np.argmin(np.abs(zs - z))); half = P[i][:, 0]; x = (half.max() if np.sin(q) > 0 else half.min()); mid = X(z); ring.append((mid + (x - mid) * min(1, abs(np.sin(q)) ** 0.42), z))
+        z = lerp(-0.270, 0.066, (1 + np.cos(q)) / 2); i = int(np.argmin(np.abs(zs - np.clip(z, -0.20, 0.018)))); half = P[i][:, 0]; x = (half.max() if np.sin(q) > 0 else half.min()) - X(zs[i]); ring.append((X(z) + x * last(z), z))
     ring = np.array(ring)
     for _ in range(3):
         ring = (np.roll(ring, 1, 0) + 2 * ring + np.roll(ring, -1, 0)) / 4
     c0 = ring.mean(0); d = ring - c0; d /= np.linalg.norm(d, axis=1, keepdims=True); tall = 0.034 if boot else 0.030; rise = np.array([spring(z) for z in ring[:, 1]]); heel = 0.006 * smooth(-0.06, 0.03, ring[:, 1]); lay = lambda off, y, up=1.0: np.column_stack([ring[:, 0] + d[:, 0] * off, y + rise * up + (heel if y > 0.012 else 0), ring[:, 1] + d[:, 1] * off])
-    side = outward(grid([lay(0.0005, 0.007), lay(0.0045, 0.011), lay(0.0055, 0.018), lay(0.0040, tall - 0.004), lay(0.0015, tall), lay(-0.004, tall + 0.0006)], close=True, mat="rubber", slot=sole, sharp=60), (c0[0], 0.015, c0[1])); tread = outward(grid([lay(-0.030, 0.0015), lay(-0.012, 0.0008), lay(0.0, 0.0012), lay(0.0025, 0.004), lay(0.0005, 0.0075)], close=True, mat="rubber", slot=gum, sharp=60), (c0[0], 0.03, c0[1])); base_ = lay(-0.030, 0.0015); under = Chunk(np.vstack([base_, [[c0[0], 0.0015, c0[1]]]]), [[i, (i + 1) % 60, 60] for i in range(60)], np.vstack([base_[:, [0, 2]], [c0]]), mat="rubber", slot=gum, sharp=60); out += [side, tread, outward(under, (c0[0], 0.05, c0[1]))]
+    side = outward(grid([lay(0.0005, 0.007), lay(0.0045, 0.011), lay(0.0055, 0.018), lay(0.0040, tall - 0.004), lay(0.0015, tall), lay(-0.004, tall + 0.0006)], close=True, mat="rubber", slot=sole, sharp=60), (c0[0], 0.015, c0[1])); tread = outward(grid([lay(-0.016, 0.0015), lay(-0.009, 0.0008), lay(0.0, 0.0012), lay(0.0025, 0.004), lay(0.0005, 0.0075)], close=True, mat="rubber", slot=gum, sharp=60), (c0[0], 0.03, c0[1])); base_ = lay(-0.016, 0.0015); under = Chunk(np.vstack([base_, [[c0[0], 0.0015, c0[1]]]]), [[i, (i + 1) % 60, 60] for i in range(60)], np.vstack([base_[:, [0, 2]], [c0]]), mat="rubber", slot=gum, sharp=60); out += [side, tread, outward(under, (c0[0], 0.05, c0[1]))]
     # Lugs you see when the heel comes up.
     for z in np.arange(-0.235, 0.05, 0.022):
         i = int(np.argmin(np.abs(zs - z))); w_ = np.ptp(P[i][:, 0]) * 0.40; [out.append(box((w_ * 0.9, 0.006, 0.011), 0.001, mat="rubber", slot=tuple(int(c * 0.8) for c in gum)).move((X(z) + e * w_ * 0.5, 0.0005 + spring(z), z))) for e in (-1, 1)]
@@ -362,22 +380,22 @@ SEEN = lambda p: (p[:, 2] < -0.02) & (np.abs(p[:, 0]) < 0.085)
 
 def raghav(k):
     k.folds = dict(top=1.35, trunk=1.15, cuff=0.935, hem=0.985)
-    h = person(k, "raghav", "eyebrow001", "short02", "crop", cap, color=(26, 21, 19)); k.add("body", glasses(h)); jeans(k, (104, 102, 78), (158, 150, 118), "canvas"); shoes(k, (54, 55, 60), (178, 171, 156), trim=(38, 40, 46)); s = tee(k, (24, 24, 26)); neckband(k, s, (22, 22, 24)); inner = k.items[-2][1]; n0 = len(k.items); j = denim_jacket(k); swing(k, n0, 1.05, 0.25); covered(inner, j, 0.06, lambda p: (SEEN(p) & (p[:, 1] < 1.44)) | ((p[:, 1] > 1.40) & (np.abs(p[:, 0]) < 0.13)), DEEP); gear(k, j, (62, 66, 56))
+    h = person(k, "raghav", "eyebrow001", "short02", "crop", cap, color=(26, 21, 19)); k.add("body", glasses(h)); jeans(k, (104, 102, 78), (158, 150, 118), "canvas"); shoes(k, (54, 55, 60), (178, 171, 156), trim=(38, 40, 46)); s = tee(k, (24, 24, 26)); neckband(k, s, (22, 22, 24)); inner = k.items[-2][1]; n0 = len(k.items); j = denim_jacket(k); beneath(k, j, 0.957); swing(k, n0, 1.05, 0.25); covered(inner, j, 0.06, lambda p: (SEEN(p) & (p[:, 1] < 1.44)) | ((p[:, 1] > 1.40) & (np.abs(p[:, 0]) < 0.13)), DEEP); gear(k, j, (62, 66, 56))
 
 
 def aadin(k):
     k.folds = dict(top=1.4, wave=1.15, cuff=0.915, hem=0.90, trunk=1.1)
-    person(k, "aadin", "eyebrow001", "short04", "crop", beanie, color=(28, 22, 19), glove=("leather", (156, 124, 80))); jeans(k, (92, 109, 134), (176, 132, 78)); shoes(k, (104, 68, 40), (158, 140, 112), boot=True, lace=(66, 48, 34), trim=(88, 60, 38), gum=(48, 42, 36)); s, body = hoodie(k); n0 = len(k.items); j = work_jacket(k); swing(k, n0, 1.05, 0.6); covered(body, j, 0.07, lambda p: (SEEN(p) & (p[:, 1] < 1.45)) | ((p[:, 1] > 1.40) & (np.abs(p[:, 0]) < 0.13)), DEEP); hood_down(k, j, (128, 128, 126)); gear(k, j, (96, 82, 58))
+    person(k, "aadin", "eyebrow001", "short04", "crop", beanie, color=(28, 22, 19), glove=("leather", (156, 124, 80))); jeans(k, (92, 109, 134), (176, 132, 78)); shoes(k, (104, 68, 40), (158, 140, 112), boot=True, lace=(66, 48, 34), trim=(88, 60, 38), gum=(48, 42, 36)); s, body = hoodie(k); n0 = len(k.items); beneath(k, s, 0.94); j = work_jacket(k); beneath(k, j, 0.875, 0.020); swing(k, n0, 1.05, 0.6); covered(body, j, 0.07, lambda p: (SEEN(p) & (p[:, 1] < 1.45)) | ((p[:, 1] > 1.40) & (np.abs(p[:, 0]) < 0.13)), DEEP); hood_down(k, j, (128, 128, 126)); gear(k, j, (96, 82, 58))
 
 
 def dhruv(k):
     k.folds = dict(top=1.1, trunk=0.0, wave=0.9, cuff=0.935)
-    person(k, "dhruv", "eyebrow001", "short02", "wave", color=(24, 19, 17), count=1200); jeans(k, (122, 106, 86), (170, 152, 122), "canvas"); shoes(k, (56, 59, 66), (180, 174, 160), trim=(120, 44, 36)); s, body = flannel(k); n0 = len(k.items); j = puffer(k); swing(k, n0, 1.03, 0.4); covered(body, j, 0.08, lambda p: SEEN(p) | (p[:, 1] > 1.44) | (p[:, 1] < 0.93)); gear(k, j, (44, 48, 60))
+    person(k, "dhruv", "eyebrow001", "short02", "wave", color=(24, 19, 17), count=1200); jeans(k, (122, 106, 86), (170, 152, 122), "canvas"); shoes(k, (56, 59, 66), (180, 174, 160), trim=(120, 44, 36)); s, body = flannel(k); n0 = len(k.items); beneath(k, s, 0.90); j = puffer(k); swing(k, n0, 1.03, 0.4); covered(body, j, 0.08, lambda p: SEEN(p) | (p[:, 1] > 1.44) | (p[:, 1] < 0.93) | ((np.abs(p[:, 0]) > 0.145) & (p[:, 1] > 1.15))); gear(k, j, (44, 48, 60))
 
 
 def mohit(k):
     k.folds = dict(top=1.1, trunk=1.0, wave=0.8, legs=1.1, cuff=0.935, hem=0.965)
-    person(k, "mohit", "eyebrow008", "short04", "swept", color=(20, 17, 16), count=1150); jeans(k, (100, 104, 112), (142, 146, 152), "jersey", (40, 40, 42)); shoes(k, (182, 178, 168), (196, 190, 178), trim=(92, 34, 42), lace=(150, 146, 136)); n0 = len(k.items); j = windbreaker(k); swing(k, n0, 1.03, 0.25); gear(k, j, (36, 38, 42))
+    person(k, "mohit", "eyebrow008", "short04", "swept", color=(20, 17, 16), count=1150); jeans(k, (100, 104, 112), (142, 146, 152), "jersey", (40, 40, 42)); shoes(k, (182, 178, 168), (196, 190, 178), trim=(92, 34, 42), lace=(150, 146, 136)); n0 = len(k.items); j = windbreaker(k); beneath(k, j, 0.935); swing(k, n0, 1.03, 0.25); gear(k, j, (36, 38, 42))
 
 
 # ---------------------------------------------------------------- just got up
@@ -395,10 +413,19 @@ def soft_armpit(v, f, w):
     w = np.maximum(w, 0); return w / w.sum(1, keepdims=True)
 
 
+def soft_shoulder(v, f, w):
+    """Over the shoulder a loose shirt slides instead of bending at the joint. With the arm at the ear it folded through itself there: ragged dark slits from the collar down."""
+    a = np.abs(v); near = smooth(0.075, 0.115, a[:, 0]) * smooth(0.29, 0.22, a[:, 0]) * smooth(1.27, 1.33, v[:, 1]); near = relax(np.repeat(near[:, None], 3, 1), f, 10, 0.5)[:, :1]
+    for _ in range(6):
+        w = lerp(w, relax(w, f, 12, 0.5), near)
+    # The game keeps four bones for each point, so the fifth is taken off all of them and nothing changes suddenly where one drops out.
+    w = np.maximum(w, 0); fifth = np.sort(w, 1)[:, -5:-4]; w = np.maximum(w - fifth, 0) + 1e-9 * (w == w.max(1, keepdims=True)); return w / w.sum(1, keepdims=True)
+
+
 def sleep_shirt(k, color, hem=0.925, sleeve=0.66, collar=None):
     """An old T-shirt, a size too big, slept in. It lies on the shoulders and hangs free below them."""
     trunk = lambda w: w[:, ARM_W].sum(1) < 0.3; fall = lambda p: smooth(1.40, 1.15, p[:, 1]); arm = lambda p: smooth(0.10, 0.55, upper_t(p))
-    v, f, w = shell(lambda p, w: np.where(trunk(w), 0.004 + 0.019 * smooth(1.12, 0.98, p[:, 1]), 0.003 + 0.003 * arm(p)), lambda p, w: np.where(trunk(w), 0.008 + 0.033 * fall(p) * (1 - 0.36 * smooth(0.09, 0.15, np.abs(p[:, 0])) * smooth(1.08, 0.97, p[:, 1])), 0.008 + 0.016 * arm(p)), low=hem, neck=1.535, to=0.25, grow=0.07, stiff=6, bend=0.16, mass=0.25, free=True); w = soft_armpit(v, f, w)
+    v, f, w = shell(lambda p, w: np.where(trunk(w), 0.004 + 0.019 * smooth(1.12, 0.98, p[:, 1]), 0.003 + 0.003 * arm(p)), lambda p, w: np.where(trunk(w), 0.008 + 0.033 * fall(p) * (1 - 0.36 * smooth(0.09, 0.15, np.abs(p[:, 0])) * smooth(1.08, 0.97, p[:, 1])), 0.008 + 0.016 * arm(p)), low=hem, neck=1.535, to=0.25, grow=0.07, stiff=6, bend=0.16, mass=0.25, free=True); w = soft_shoulder(v, f, soft_armpit(v, f, w))
     v, f, w = cut(v, f, w, lambda p: np.where((p[:, 1] > 1.36) & (np.abs(p[:, 0]) < 0.16), np.hypot(p[:, 0] / 1.03, p[:, 2] + 0.024) - 0.079 + neck_line(p) - p[:, 1], 1))
     v, f, w = cut(v, f, w, lambda p: np.where(np.abs(p[:, 0]) > 0.2, sleeve - upper_t(p), 1)); s = Surface(v, f, w); body = lip(cloth_chunk(v, f, w, "jersey", color), 0.003); body.fold = 0.4; k.add("body", body); dark = tuple(int(c * 0.93) for c in color)
     # Neckband: a strip of rib that lies on the shirt along its edge.
@@ -417,7 +444,7 @@ def sleep_shirt(k, color, hem=0.925, sleeve=0.66, collar=None):
             d = x * np.cos(t) + y * np.sin(t); hit = s.tree.ray_cast(Vector(c + d * 0.098), Vector(-d), 0.098)  # from between sleeve and side, or the thread catches the trunk
             if hit[0] is not None:
                 pts.append(np.array(hit[0]))
-        k.add("body", band_stitch(s, np.array(pts), dark, 0.0010, True, ax), armhole(s, -1 if S == "L" else 1, dark))
+        k.add("body", band_stitch(s, np.array(pts), dark, 0.0010, True, ax))  # no seam at the armhole: with the arm raised every ribbon there cuts through the cloth, a ragged dark crease half a metre from the lens
     return s
 
 
@@ -427,12 +454,26 @@ def joggers(k, color):
     # The leg is gathered into its band.
     for S in "LR":
         a, b = J["calf" + S], J["foot" + S]; m = (v[:, 0] < 0) == (S == "L"); axis = a + (b - a) * ((y - a[1]) / (b[1] - a[1]))[:, None]; d = (v - axis) * [1, 0, 1]; r = np.maximum(np.linalg.norm(d, axis=1), 1e-5); t = smooth(0.175, 0.118, y) * m; v = v + d * ((lerp(r, 0.0465 + (r - 0.055) * 0.12, t) / r - 1) * m)[:, None]
+    # The band goes where the ankle goes. Moved like the calf it let the heel through when he runs.
+    low = np.nonzero(y < 0.29)[0]; skin = np.nonzero((B.REF[:, 1] < 0.34) & (np.abs(B.REF[:, 0]) < 0.3))[0]; near = np.concatenate([skin[((v[q][:, None] - B.REF[skin][None]) ** 2).sum(2).argmin(1)] for q in np.array_split(low, max(1, len(low) // 500))])
+    much = smooth(0.28, 0.20, y[low])[:, None]; w = w.copy(); w[low] = w[low] * (1 - much) + B.WEIGHTS[near][:, :w.shape[1]] * much
+    # The tendon lies further back than the band is wide: nowhere closer to the skin than 7 mm.
+    leg = BVHTree.FromPolygons([tuple(p) for p in B.REF], [[int(i) for i in q if i >= 0] for q in B.FACES[B.FGROUPS == "body"]])
+    for _ in range(3):
+        for i in low:
+            q, n, _, _ = leg.find_nearest(Vector(v[i])); q, n = np.array(q), np.array(n); out = (v[i] - q) @ n
+            if out < 0.007:
+                v[i] = v[i] + n * (0.007 - out)
+        v[low] = lerp(v[low], relax(v, f, 1, 0.5)[low], 0.35)
     s = Surface(v, f, w); k.add("body", lip(cloth_chunk(v, f, w, "jersey", color), 0.004)); dark = tuple(int(c * 0.92) for c in color)
     for S in (-1, 1):
         a = J["calfL" if S < 0 else "calfR"]; b = J["footL" if S < 0 else "footR"]; c = np.array([0, 0.103, 0]) + (a + (b - a) * ((0.103 - a[1]) / (b[1] - a[1]))) * [1, 0, 1]; ring_ = []
         for t in np.linspace(0, 2 * np.pi, 26, endpoint=False):
             d = np.array([np.sin(t), 0, -np.cos(t)]); hit = s.tree.ray_cast(Vector(c + d * 0.2), Vector(-d), 0.2); ring_.append(np.array(hit[0]) if hit[0] is not None else c + d * 0.047)
-        k.add("body", band_at(s, np.array(ring_), 0.044, "rib", dark, True, 0.0025))
+        ring_ = np.array(ring_)
+        for _ in range(5):
+            ring_ = (np.roll(ring_, 1, 0) + 2 * ring_ + np.roll(ring_, -1, 0)) / 4
+        k.add("body", band_at(s, ring_, 0.044, "rib", dark, True, 0.0025))
         side = [s.near((S * 0.24, yy, 0.0))[0] for yy in np.linspace(0.95, 0.12, 40)]; k.add("body", s.stitch(side, dark))
 
 
