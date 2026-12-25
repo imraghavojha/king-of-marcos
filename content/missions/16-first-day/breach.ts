@@ -263,7 +263,7 @@ function collar(c: C) {
     const key = 'breach/lies/' + p.id;
     c.counters[key] = p.stance === 'downed' || p.stance === 'dead' ? (c.counters[key] ?? 0) + 1 : 0;
     // Shoved over the edge, back to where he came from: they have him up again before he has found out how.
-    const under = 'breach/under/' + p.id, below = c.big === 'hold' && !p.stunt && p.position[0] < CREST.west + 0.2 && p.position[1] < CREST.top - 0.6;
+    const under = 'breach/under/' + p.id, below = c.big === 'hold' && p.health > 0 && !p.stunt && p.position[0] < CREST.west + 0.2 && p.position[1] < CREST.top - 0.6;
     c.counters[under] = below ? (c.counters[under] ?? 0) + 1 : 0;
     if (c.counters[under] > 40) { c.counters[under] = 0; haul(c, p, STANDS.crest[i % 4], areas.field1.center); }
     if (c.counters[key] < LIES * 30) return;
