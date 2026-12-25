@@ -8,7 +8,7 @@ import { inside } from '../../../src/sim/region.ts';
 import { eachSoldier, forget, host, mark, since } from '../06-home-court/host.ts';
 import { lead } from '../../../src/sim/plays.ts';
 import { anim as A } from '../../../src/sim/state.ts';
-import { areas, BAY8, BRINK, building, floorOf, HALF, HANGS, HELD, HOARDING, inTower, piles, spot, storey, TIPPING } from './places.ts';
+import { areas, BAY8, BRINK, building, clearance, floorOf, HALF, HANGS, HELD, HOARDING, inTower, piles, spot, storey, TIPPING } from './places.ts';
 import { lines } from './lines.ts';
 import { crowned, drop, fell, hurl, living, standing, warned } from './tower.ts';
 
@@ -21,12 +21,14 @@ import { crowned, drop, fell, hurl, living, standing, warned } from './tower.ts'
 // walls: the piece `half` takes them out of the building when it starts.
 type C = MissionContext;
 /** Seconds of the piece. The jolts have to match the keys of `half` in places.ts. */
-const AT = { split: 4, second: 4.4, slides: 7.3, desks: 7.9, last: 11.1, haul: 19.2, still: 20, anyway: 36, goes: HANGS, down: HANGS + 3.7 };
+const AT = { split: 4, second: 4.4, slides: 7.3, desks: 7.9, last: 11.1, haul: 19.2, still: 20, anyway: 30, goes: HANGS, down: HANGS + 3.7 };
 /**
  * What the picture is about: the torn edge, as much of it as is seen past the wall of the stairs. It rises while the half goes over. Whoever has crossed has
- * the open storey of seven in front of him in the end, and no longer eight.
+ * the open storey of seven in front of him in the end, and no longer eight. Then the edge on his own side stands up as high as his chest: what counts is what he sees above it.
  */
 const torn = (up: number, half: number) => ({ on: 'half', at: [7.2, up, -8.9] as Vec3, half: [0.4, half, 4] as Vec3 });
+/** On the half that stays, clear of its edge. */
+const SAFE = [0, 1, 2, 3].map((i) => spot(8, 2 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1));
 /**
  * The moment as the engine knows it: what the picture is about, where a restart puts them, and when the next part begins. All that
  * moves is further down. The last part ends when the half is down: lean() goes on to the next act then.
@@ -38,8 +40,9 @@ export const MOMENT: Big = {
   steps: [
     // Their men understand it first, and run. So nobody has to turn his back on it for a fight. When all of it slides they shoot again.
     { id: 'splits', matters: { ...torn(5.5, 1.75), pull: 0.65, wider: 2 }, stand: [0, 1, 2, 3].map((i) => spot(8, -6.5 + i, 3 + i, 0.1)), men: 'flee' },
-    { id: 'slides', after: 0, when: (c) => c.piece('half') >= AT.slides, matters: { ...torn(4.6, 2), pull: 0.65, wider: 3, back: 0.4 } },
-    { id: 'hangs and falls', after: 0, when: (c) => since(c, 'lean/back') >= 0, matters: { ...torn(3, 2.2), pull: 0.9, wider: 5, back: 0.6 }, stand: [0, 1, 2, 3].map((i) => spot(8, 2 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1)), men: 'flee', lasts: 90 },
+    // Whoever dies in this one begins again on the half that stays, and does not have to wait for the first jolt a second time.
+    { id: 'slides', after: 0, when: (c) => c.piece('half') >= AT.slides, matters: { ...torn(3.5, 2), pull: 0.9, wider: 5, back: 0.6 }, stand: SAFE },
+    { id: 'hangs and falls', after: 0, when: (c) => since(c, 'lean/back') >= 0, matters: { ...torn(3, 2.2), pull: 0.9, wider: 5, back: 0.6 }, stand: SAFE, men: 'flee', lasts: 90 },
   ],
 };
 export const LIPS = ['lip', 'lipGuard', 'lipBack', 'lipBackGuard'];
@@ -99,7 +102,8 @@ function watched(c: C, t: number) {
 function haul(c: C, p: PlayerState, at: Vec3) {
   const g = host(c), seat = g.s.vehicles.find((v) => v.occupants.includes(p.id));
   if (seat) seat.occupants.splice(seat.occupants.indexOf(p.id), 1);
-  p.position = at;
+  // A copy: he walks on in it, and the place itself stays where it is.
+  p.position = [...at];
   p.velocity = [0, 0, 0];
   p.health = Math.max(60, p.health);
   p.stance = 'crouch';
@@ -122,8 +126,16 @@ function panels(c: C, from: number, to: number, take: (x: number, y: number, kin
   return list;
 }
 
+/**
+ * Out of a window while it is about to happen, or while it does: nobody dies of that. He would only begin again and be out of the same
+ * window three seconds later. The nets are slower than this, and the gap has its own hands.
+ */
+function caught(c: C) {
+  living(c).forEach((p, i) => { if (p.velocity[1] < -9 && floorOf(p) < 8 && clearance(p.position[0], p.position[2]) > 0) haul(c, p, spot(8, 2 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1)); });
+}
 export function lean(c: C) {
   if (settled(c)) return;
+  if (acting(c) === 'lean') caught(c);
   if (!split(c)) return gather(c);
   const t = c.piece('half'), at = (key: string, seconds: number) => t >= seconds && mark(c, 'lean/' + key);
   if (since(c, 'lean/go') > FLIGHT - 0.4 && mark(c, 'lean/start')) {
@@ -134,6 +146,7 @@ export function lean(c: C) {
   }
   if (at('swap', 0.01)) swap(c);
   if (at('split', AT.split)) {
+    c.act({ setProp: 'planks', active: false });
     // The boards hold until the second jolt. Then the way out is there, four seconds before anybody has to take it.
     c.act({ collapse: HOARDING });
     drop(c, BAY8);
@@ -142,6 +155,11 @@ export function lean(c: C) {
     for (const id of ['lip', 'lipBack']) c.act({ course: id + (guard ? 'Guard' : ''), open: true });
     if (guard) c.act({ person: 'guard', to: spot(8, 1.6, 3.2), pace: 'run' });
   }
+  // The landing is part of the room, but its walls hide everything. The jolts shake whoever is in there out of it.
+  if (t < AT.last) living(c).forEach((p, i) => {
+    const [x, y] = inTower(p.position[0], p.position[2]);
+    if (c.tick % 15 === i && floorOf(p) === 8 && landed(p) && !p.stunt && x < -4.6 && x > -9.6 && y < -1.45 && y > -8.5) c.act({ sweep: 'landing', near: [...p.position], radius: 1.1 });
+  });
   if (at('second', AT.second)) {
     c.act({ signal: 'stone/hit' });
     eachSoldier(c, (i, x, y, z) => { if (storey(y) === 6 && inTower(x, z)[0] < -10) wound(host(c), i, 400, [0, -6, 0], 'crush'); });
@@ -175,12 +193,20 @@ export function lean(c: C) {
   }
   // Whoever has fallen on to six or seven is pulled up once, or he would miss the end. If he goes down again he means it.
   if (since(c, 'lean/back') >= 0 && t < AT.goes) living(c).forEach((p, i) => { if (floorOf(p) < 8 && landed(p) && !p.stunt && !inHalf(c, p) && mark(c, 'lean/up/' + p.id)) haul(c, p, spot(8, 2 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1)); });
+  // Whoever hangs there and does not get up is taken by the collar, later if there is a friend who could give him a hand. From below he sees little of it, and once the edge has come up there is no way over it.
+  if (t >= AT.desks && t < AT.goes) living(c).forEach((p, i) => {
+    const key = 'lean/hangs/' + p.id;
+    if (p.stunt?.kind !== 'hang') return forget(c, key);
+    mark(c, key);
+    if (since(c, key) > (living(c).length > 1 ? 3.5 : 1.8)) { forget(c, key); haul(c, p, SAFE[i % 4]); }
+  });
   // It hangs until they have faced it for a breath, and nobody has to: after `anyway` it goes all the same. Whoever is looking for the way on would only wait. Nothing moves in between, so the
   // clock of the piece can jump, 0.4 s before the fall, for every machine to hear of it in time.
   if (t < AT.goes - 1 && !watched(c, t)) c.counters['lean/turned'] = c.tick;
-  if (t >= AT.still + 5.5 && t < AT.goes - 1 && (since(c, 'lean/turned') > 1.2 || t > AT.anyway) && since(c, 'mason/up') > 2.5 && over && mark(c, 'lean/seen')) {
+  if (t >= AT.still + 1.5 && t < AT.goes - 1 && (since(c, 'lean/turned') > 1.2 || t > AT.anyway) && since(c, 'mason/up') > 1.2 && over && mark(c, 'lean/seen')) {
     const { course } = host(c).world;
-    for (const id of TIPPING) course!.state.starts[course!.piece(id)] = c.tick - Math.round((AT.goes - 0.4) * 30);
+    // Never before the first tick: 0 means that it has not begun, and whoever starts the game in this act and is quick would see the half jump back up.
+    for (const id of TIPPING) course!.state.starts[course!.piece(id)] = Math.max(1, c.tick - Math.round((AT.goes - 0.4) * 30));
   }
   // The last chance. By now somebody has been drawn across three times and has walked back down each time.
   if (t >= AT.goes - 0.6 && t < AT.goes + 0.2) living(c).forEach((p, i) => { if (inHalf(c, p) || (p.stunt?.kind === 'swept' && inTower(p.position[0], p.position[2])[0] < HALF.crack)) haul(c, p, spot(8, 1.6 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1)); });
@@ -213,7 +239,7 @@ function gather(c: C) {
       else if (c.tick % 15 === i) c.act({ sweep: 'landing', near: [...p.position], radius: 1.1 });
     });
     // First the floor groans, and then the stone comes.
-    if (mark(c, 'lean/groans')) c.act({ signal: 'eight/groan' });
+    if (mark(c, 'lean/groans')) c.act({ signal: 'eight/groan' }), c.act({ setProp: 'planks', active: true });
     if (since(c, 'lean/groans') > 2.4 && (all.every(inRoom) || since(c, 'lean/groans') > 6)) go(c);
     return;
   }
@@ -338,7 +364,6 @@ function mason(c: C, t: number) {
     c.act({ course: 'reach', open: false });
     c.act({ person: 'mason', to: spot(8, 3.2, 5.4), pace: 'walk' });
   }
-  if (since(c, 'mason/up') > 2 && mark(c, 'said/pulled')) c.act(lines.pulled);
 }
 /** Towards the ponds, down the slope. */
 const out = (() => { const a = spot(8, 0, 0), b = spot(8, -1, 0); return [a[0] - b[0], a[2] - b[2]]; })();

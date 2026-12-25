@@ -26,11 +26,11 @@ const NINE = ['sneaking', 'pretending', 'driving', 'climbing', 'sabotage', 'resc
 /** Whoever adds an act or renames one adds it here: tests/lab/shape.test.ts fails until then. Every act once: its main kind, then what else is in it. `fight` is an ordinary fight and none of the nine, `-` is nothing of all that. */
 export const KINDS: Record<string, string> = {
   '01-quiet-hours': 'home -, run escaping, armed fight, truck holding, drive driving, overpass -',
-  '02-toll-road': 'line driving, strip fight+driving, ines sneaking+pretending+rescue+escaping, batteries holding, gate driving+sabotage+climbing, out climbing+escaping+driving, motel -',
+  '02-toll-road': 'line driving, strip fight+driving, ines sneaking+pretending+rescue+escaping, batteries holding, fare pretending, gate driving+sabotage+climbing, stall rescue, out climbing+escaping+driving, motel -',
   '03-dine-in': 'among sneaking, kitchen pretending, supper pretending, house duel+rescue, keys sneaking+pretending, lane sneaking+escaping, ride driving, wash escaping, hide sneaking, call -, home -',
   '04-new-year': 'Below -, The bowl duel+sabotage, The tower climbing, Out rescue, The road sneaking+rescue',
   '05-still-water': 'shore -, coats pretending, hall sneaking+escaping, lake sabotage+driving, sky driving+sneaking, house rescue, reeds sneaking+escaping, far pretending, ride climbing+driving+rescue, call -, lamp -',
-  '06-home-court': 'doors sneaking, keys sneaking, pens rescue, out sneaking+rescue, missing rescue+sneaking, ready holding, board climbing+sabotage, dark holding, zero pretending, box sneaking, roof duel+climbing, star -',
+  '06-home-court': 'yard sneaking+pretending, doors sneaking, keys sneaking, pens rescue, out sneaking+rescue, missing rescue+sneaking, ready holding, board climbing+sabotage, dark holding, zero pretending, roof duel+climbing, star -',
   '07-high-water': 'rain sneaking, bed fight, dam sabotage+sneaking+pretending+driving, drum holding, water escaping, tide driving+pretending, lake rescue+driving, horse rescue+driving, drift driving, after -',
   '08-command-performance': 'queue sneaking, wardrobe pretending, call pretending, play rescue, storm pretending, wood pretending, battle pretending, swords sabotage, death pretending, herald duel, fall escaping, bridge rescue, page -',
   '09-top-down': 'roof holding, knocking fight, door sneaking+rescue, down -, lean escaping+climbing, cloth sabotage, lift climbing, ward rescue, saws sabotage+sneaking, last rescue, drive driving+pretending, out escaping, look -',
@@ -40,7 +40,7 @@ export const KINDS: Record<string, string> = {
   '13-bus-loop': 'rain fight, queue rescue, tower holding+sabotage, out driving, counted -',
   '14-office-hours': 'site climbing, forge rescue+pretending+sabotage, store sabotage, gun holding, learned escaping, last -',
   '15-open-gym': 'stable sneaking, ready sabotage, stampede sabotage, ride driving, field driving, duel duel, officers fight, ridge -, last -',
-  '16-first-day': 'wall holding, quad fight, hill -, king rescue, class -',
+  '16-first-day': 'wall holding, breach escaping+climbing+rescue, quad fight, hill -, king rescue, class -',
 };
 
 /** Section 7. Only ROOM has no number there: "room before and after it" is read as this many seconds. */

@@ -2,14 +2,17 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { newMotion } from '../../../src/shared/movement.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
-import { wound } from '../../../src/sim/combat.ts';
+import { hurt, wound } from '../../../src/sim/combat.ts';
+import { unit } from '../../../src/sim/state.ts';
 import { crept } from '../../../src/shared/stride.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
-import { building, CAUGHT, FAR, CLINGS, JAM, floorOf, inTower, levels, LIFTDOORS, RIDE, SHAFT, spot, STOP, storey, TO } from './places.ts';
+import { building, CAUGHT, FAR, CLINGS, JAM, floorOf, inTower, levels, LIFTDOORS, piles, RIDE, SHAFT, spot, STOP, storey, TO } from './places.ts';
 import { stay, turn, walk } from './life.ts';
 import { lines } from './lines.ts';
+import { calm } from './voice.ts';
 import { freeze } from './people.ts';
 import { drop, living } from './tower.ts';
+import { hanging, LAST } from './cloth.ts';
 
 // Three stones too many. What they take on five, four and three is the stairs, and the only thing that still goes down is the lift the
 // Guild has hung on a rope, with a basket of trebuchet stones on the other end. They ride on its roof, and on four somebody loads it.
@@ -23,7 +26,9 @@ export const LOADING: [number, number] = [SHAFT.x, 1];
 const HELPS = 9, EVERY = 4.5, SLIDES = 0.8, SLIP = 2.2;
 /** That near it goes on. */
 export const NEAR = 1.6;
-const PIECES = ['car', 'stones'];
+/** Seconds in which somebody can take a third roll to a window. */
+const THIRD = 20;
+const PIECES = ['car', 'stones'], HEAP6 = piles.find((p) => p.level === 6)!.id;
 /** Seconds of the ride in which the two of them are in the car, and in which one looks up. */
 export const LOOK = [13.4, 16.6] as const;
 const ENDS = RIDE[RIDE.length - 1][0];
@@ -37,17 +42,21 @@ export const arrived = (c: C) => since(c, 'lift/down') > 12 || (since(c, 'lift/d
 }));
 /** How far down the roof of the car is, in metres. */
 const depth = (c: C) => { const { course } = host(c).world, i = course!.piece('car'); return levels[4] - course!.pose(i).p[1]; };
+/** That far in front of the flights nobody is over the hole, nor under what comes down on it. In tower metres. */
+const CLEAR = 0.3;
 /** On the roof of it, or in the air just above. */
 const aboard = (c: C, p: PlayerState) => {
   const [x, y] = inTower(p.position[0], p.position[2]), up = p.position[1] - (levels[4] - depth(c));
   return Math.abs(x - SHAFT.x) < SHAFT.half + 0.1 && y > SHAFT.middle - 0.2 && y < SHAFT.front + 0.15 && up > -0.5 && up < 2.2;
 };
-/** Between the walls of a stairwell, where a flight can be missed. */
-const onStairs = (p: PlayerState) => { const [x, y] = inTower(p.position[0], p.position[2]), n = floorOf(p); return n >= 3 && n <= 5 && y < -0.9 && y > -8.6 && ((x > -9.4 && x < -4.8) || (x > -1.2 && x < 3.4)); };
+/** Between the walls of a stairwell, where a flight can be missed, or on the first metre in front of it: whoever has just come up would be pushed back into the hole by the landing that comes down there. */
+const onStairs = (p: PlayerState) => { const [x, y] = inTower(p.position[0], p.position[2]), n = floorOf(p); return n >= 3 && n <= 5 && y < CLEAR && y > -8.6 && ((x > -9.4 && x < -4.8) || (x > -1.2 && x < 3.4)); };
 
-/** Both flights between five and three, a moment after the third stone and never under somebody's feet. */
+/** Both flights between five and three, a moment after the third hit and never under somebody's feet. Whoever does not want a third gets it over with after a while. */
 export function stairs(c: C) {
-  if (cut(c) || since(c, 'cloth/done') < 2.4 || (c.counters['cloth/times'] ?? 0) < 2 || living(c).some(onStairs)) return;
+  const times = c.counters['cloth/times'] ?? 0;
+  if (cut(c) || times < LAST - 1 || since(c, 'cloth/done') < 2.4 || living(c).some(onStairs)) return;
+  if (times < LAST && (since(c, 'cloth/done') < THIRD || hanging(c))) return;
   // Somebody on four would be shut in there. The marker calls him up, and if he will not come he keeps the flight above him.
   const four = living(c).some((p) => floorOf(p) === 4), top = four ? levels[3] : levels[4];
   if ((four && since(c, 'cloth/done') < 22) || !mark(c, 'stairs/gone')) return;
@@ -72,8 +81,51 @@ export function liftGoal(c: C): string | Vec3 | null {
   return loaded(c) ? 'lift' : next === undefined || living(c).every((p) => p.dragging !== undefined) ? spot(5, ...LOADING) : [...c.prop(next)!.position];
 }
 
+/**
+ * With the flights gone nobody from four comes up any more, and what is left of seven and eight has no way down. Awake they still count,
+ * and there was no room for the ones who can get here: the four from six came fifty seconds late, two floors further down, or not at all.
+ */
+function strands(c: C) {
+  if (since(c, 'lift/go') >= 0 || c.tick % 15 !== 7) return;
+  const { army: a } = host(c).s, v = a.view;
+  for (let i = 0; i < v.count; i++) {
+    if (!(a.hp[i] > 0) || v.pose[i] || v.engine[i] || v.y[i] < levels[2] + 1 || Math.hypot(...inTower(v.x[i], v.z[i])) > 26) continue;
+    const n = storey(v.y[i]);
+    if (n > 4 && n < 7) continue;
+    if (c.looks([v.x[i], v.y[i] + 1.4, v.z[i]], 40)) freeze(c, i);
+    else c.retire(v.id[i]);
+  }
+}
+
+/** From six there are still two ways down to five: the pond stairs, and the hill stairs once somebody has pulled the rubble apart. */
+const POND = -6.1, HILL = 2.1;
+/** Seconds after the flights have gone. Three or four need one bale and not two, so for them the second lot is on its way SOONER. */
+const SOONER = 7;
+export const AFTER = [{ at: 2.5, units: ['manAtArms', 'levy', 'spearman', 'levy'] }, { at: 14, units: ['levy', 'engineer', 'manAtArms'] }] as const;
+/**
+ * Whoever has seen where the stone went runs down after them, and can be heard on the way. The second lot comes from the other side.
+ * Three or four are with the bales on the hill side before anybody is down the pond stairs, and out of sight there: for them it is the other way round.
+ */
+function chase(c: C) {
+  const t = since(c, 'stairs/gone');
+  if (loaded(c) || !living(c).some((p) => floorOf(p) === 5)) return;
+  for (const [lot, { at, units }] of AFTER.entries()) {
+    const many = c.players.length > 2, k = many ? 1 - lot : lot, x = k ? HILL : POND, starts = many && lot ? at - SOONER : at;
+    if (t < starts || t > starts + 25 || c.looks(spot(6, x, 0.6, 1.4), 40) || !mark(c, 'five/after/' + k)) continue;
+    c.act({ signal: 'five/after/' + k });
+    if (k) c.act({ collapse: HEAP6 });
+    // One more for each friend.
+    for (let i = 0; i < units.length + c.players.length - 1; i++) {
+      c.act({ spawn: { unit: units[i % units.length], at: spot(6, x + 0.8 * (i % 3) - 0.8, 0.5 + 0.8 * Math.floor(i / 3), 0.02), group: 'after', fixed: true, yaw: TO.hill } });
+    }
+    c.act({ group: 'after', pose: 'join' });
+  }
+}
+
 export function lift(c: C) {
   stairs(c);
+  porters(c);
+  if (cut(c)) strands(c), chase(c);
   const prop = (id: string, active: boolean) => { const q = c.prop(id); if (q && !c.used(id) && q.active !== active) c.act({ setProp: id, active }); };
   const here = living(c).some((p) => floorOf(p) === 5), ready = cut(c) && since(c, 'lift/go') < 0;
   for (const id of LOADS) prop(id, ready && here && !loaded(c));
@@ -129,6 +181,64 @@ function pull(c: C, p: PlayerState, at: Vec3) {
   delete c.counters['air/' + p.id];
 }
 
+/**
+ * What else there is to ride past, in seconds of the ride. A hit on the house loosens a stone up in the shaft: it can be heard for
+ * more than two seconds before it lands on one half of the roof. The younger of the two on four has heard it too, comes to look, and has them right
+ * in front of him, eye to eye. And at the bottom somebody forces the doors from outside.
+ */
+export const DROPS = 22.4, LANDS = 25.2, PEERS = 25.6, HANDS = ENDS - 5.4;
+/** The middle of what the stone hits, from the middle of the shaft, how far it reaches, and what it does. */
+export const HIT = { x: 0.9, y: -2.75, reach: 0.85, damage: 28 };
+const FACE: [number, number] = [-2.3, -1.05];
+function falls(c: C, t: number) {
+  const n = c.counters;
+  if (t >= DROPS && t < LANDS && mark(c, 'lift/pebbles')) {
+    // On whichever side more of them are. One step is enough.
+    n['lift/side'] = living(c).filter((p) => aboard(c, p)).reduce((sum, p) => sum + Math.sign(inTower(p.position[0], p.position[2])[0] - SHAFT.x), 0) < 0 ? 0 : 1;
+    c.act({ signal: 'stone/hit' });
+    c.act({ signal: 'lift/pebbles/' + n['lift/side'] });
+  }
+  if (t < LANDS || since(c, 'lift/pebbles') < 0 || !mark(c, 'lift/stone')) return;
+  c.act({ signal: 'lift/stone' });
+  const x = SHAFT.x + (n['lift/side'] ? HIT.x : -HIT.x);
+  for (const p of living(c)) {
+    const [X, Y] = inTower(p.position[0], p.position[2]);
+    if (!aboard(c, p) || Math.hypot(X - x, Y - HIT.y) > HIT.reach) continue;
+    // It hurts, and it does not kill: nobody can run anywhere in there.
+    hurt(host(c), p, Math.min(HIT.damage, Math.max(0, p.health - 5)), [p.position[0], p.position[1] + 2, p.position[2]]);
+    p.floored = 24;
+  }
+}
+/** Three. The doors give a hand's breadth at a time, and there are hands in the gap. They are bandaged. */
+const AJAR: [number, number][] = [[-4.4, -0.8], [-1.6, -0.8]];
+function hands(c: C, t: number) {
+  if (t < HANDS || !mark(c, 'lift/hands')) return;
+  c.act({ signal: 'lift/hands' });
+}
+/** Two of those who can stand up. They step aside when it opens, and sit down again where they have sat. */
+function porters(c: C) {
+  const t = since(c, 'lift/hands'), n = c.counters, a = host(c).s.army, v = a.view, code = a.groups.indexOf('wounded');
+  if (t < 0 || t > 40 || code < 0 || since(c, 'ward/shot') >= 0) return;
+  if (t === 0) {
+    let k = 0;
+    for (let i = 0; i < v.count && k < 2; i++) if (a.group[i] === code && a.hp[i] > 0 && v.unit[i] !== unit.surgeon) [n[`lift/porter/${k}`], n[`lift/porter/${k}/x`], n[`lift/porter/${k}/y`]] = [v.id[i], ...inTower(v.x[i], v.z[i])], k++;
+  }
+  for (const k of [0, 1]) {
+    const key = 'lift/porter/' + k, i = n[key] === undefined ? -1 : v.id.indexOf(n[key]);
+    if (i < 0 || !(a.hp[i] > 0)) continue;
+    const open = since(c, 'lift/down');
+    if (open < 3) {
+      if (!walk(c, i, 3, AJAR[k])) continue;
+      stay(c, i, open < 0 ? 'operate' : 'flinch');
+      turn(c, i, [SHAFT.x, SHAFT.front - 1]);
+    } else if (walk(c, i, 3, [n[key + '/x'], n[key + '/y']])) {
+      pose(host(c), i, 'sit');
+      a.calm[i] = 1;
+      delete n[key];
+    }
+  }
+}
+
 const TWO = [0, 1].map((k) => 'lift/loader/' + k), IN: [number, number][] = [[-3.7, -2.9], [-2.3, -2.7]], EDGE: [number, number] = [-3.5, -1], OUT: [number, number][] = [[-4.6, 3.6], [-1.4, 3.8]];
 const who = (c: C, k: number) => {
   const a = host(c).s.army, code = a.groups.indexOf(TWO[k]);
@@ -166,7 +276,7 @@ function ride(c: C) {
     guard.position = spot(5, SHAFT.x + 1.2, SHAFT.front - 2.7, -depth(c));
   }
   if (!fast && t < ENDS) loaders(c, t);
-  if (!fast) caught(c, t);
+  if (!fast) falls(c, t), caught(c, t), hands(c, t);
   if (fast && since(c, 'lift/heard') > 0.9 && mark(c, 'lift/cut')) {
     c.act({ signal: 'lift/cut' });
     for (const piece of PIECES) c.act({ piece, do: 'then' });
@@ -190,8 +300,9 @@ function caught(c: C, t: number) {
   c.act({ signal: 'lift/free' });
   if (q?.active) c.act({ setProp: 'hook', active: false });
   // Nothing moves while it hangs, so the clock of the pieces can jump to just before it goes on.
+  // Never before the first tick: a start of 0 means it has not begun. In a game that begins in this act it then hangs a little longer.
   const { course } = host(c).world;
-  if (t < JAM + CLINGS - 0.6) for (const piece of PIECES) course!.state.starts[course!.piece(piece)] = c.tick - Math.round((JAM + CLINGS - 0.4) * 30);
+  if (t < JAM + CLINGS - 0.6) for (const piece of PIECES) course!.state.starts[course!.piece(piece)] = Math.max(1, c.tick - Math.round((JAM + CLINGS - 0.4) * 30));
 }
 /** Two men who think the lift has been sent for them. They bring a chest in, put it down, one of them wonders about the light, and they knock. */
 function loaders(c: C, t: number) {
@@ -206,6 +317,17 @@ function loaders(c: C, t: number) {
     a.calm[i] = a.passive[i] = 1;
     a.startle[i] = 0;
     // What was that? One of them comes back to the edge, with the lamp, and looks after it.
+    if (k && t > PEERS && !(stuck > 9.4)) {
+      if (!walk(c, i, 4, FACE)) return;
+      turn(c, i, [SHAFT.x, SHAFT.front - 1.2]);
+      const eyes = living(c).some((p) => aboard(c, p) && Math.abs(p.position[1] + (p.stance === 'crouch' ? 1 : 1.55) - levels[3] - 1.3) < 1.1);
+      if (eyes && t < JAM && mark(c, 'lift/face')) c.act({ signal: 'lift/face' });
+      // Too surprised to shout. And when the other one asks what there is he does not say anything.
+      const saw = since(c, 'lift/face');
+      stay(c, i, saw >= 0 && saw < 1.4 ? 'flinch' : 'idle');
+      if (down) turn(c, i, EDGE);
+      return;
+    }
     if (t > JAM) {
       if (k || stuck < 2.4 || stuck > 9.4) return walk(c, i, 4, OUT[k]) && stay(c, i, 'idle');
       if (walk(c, i, 4, EDGE)) stay(c, i, down ? 'point' : 'idle'), turn(c, i, IN[1]);
@@ -230,7 +352,7 @@ function loaders(c: C, t: number) {
   if (t > 17 && mark(c, 'lift/knock')) c.act({ signal: 'lift/knock' });
   // He looks straight up through the grating. Whoever keeps still is a sack of flour.
   const loud = living(c).some((p) => aboard(c, p) && (c.posture(p.id) === 'fire' || c.posture(p.id) === 'melee' || (looks && (down ? stuck > 6 : t > LOOK[0] + 0.7) && Math.hypot(p.velocity[0], p.velocity[2]) > (p.stance === 'crouch' ? crept(1.6) : 0.8))));
-  if (loud && ((t > 6.4 && t < 21) || (stuck >= 0 && stuck < 12))) hears(c, men);
+  if (loud && ((t > 6.4 && t < 21) || (since(c, 'lift/face') >= 0 && t < JAM) || (stuck >= 0 && stuck < 12))) hears(c, men);
 }
 /** They run out from under it and one of them lets go of the brake. It is not a long way, but it is a quick one. */
 function hears(c: C, men: number[]) {
@@ -246,10 +368,11 @@ function hears(c: C, men: number[]) {
 }
 
 export function liftTalk(c: C) {
-  const t = since(c, 'stairs/gone'), him = since(c, 'guard/follows') >= 0;
-  if (t > 1.6 && mark(c, 'said/stairs')) c.act(lines.stairs);
-  if (t > 5 && since(c, 'lift/go') < 0 && living(c).some((p) => floorOf(p) === 5) && mark(c, 'said/lift')) c.act(him ? lines.lift : lines.liftAlone);
-  if (t > 9.5 && wanted(c) && !loaded(c) && mark(c, 'said/heavy')) c.act(lines.heavy);
+  // Whoever is further down already has lost nothing, and has no lift to look at.
+  const t = since(c, 'stairs/gone'), him = since(c, 'guard/follows') >= 0, there = living(c).some((p) => floorOf(p) === 5);
+  if (there && t > 1.6 && t < 8 && calm(c, 0) && mark(c, 'said/stairs')) c.act(lines.stairs);
+  if (t > 5 && calm(c, 1.5) && since(c, 'lift/go') < 0 && there && mark(c, 'said/lift')) c.act(him ? lines.lift : lines.liftAlone);
+  if (there && t > 9.5 && (calm(c, 2.5) || t > 18) && wanted(c) && !loaded(c) && mark(c, 'said/heavy')) c.act(lines.heavy);
   if (since(c, 'lift/go') > 1.2 && mark(c, 'said/hush')) c.act(him ? lines.hush : lines.hushAlone);
   if (riding(c) && since(c, 'lift/heard') < 0 && c.piece('car') > 24.5 && mark(c, 'said/chest')) c.act(lines.chest);
   if (since(c, 'lift/jam') > 0.7 && jam(c) && mark(c, 'said/jam')) c.act(lines.jam);

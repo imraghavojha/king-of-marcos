@@ -3,7 +3,8 @@
 //   GAME_ROOT=/tmp/king-of-marcos-campus GAME_CACHE=/tmp/king-of-marcos-campus-cache node tools/bench/shot.mjs ...
 // HIDE=c41152,c23509 leaves out buildings that stand in the way of a comparison.
 // It makes a folder of links to the checkout in which only the tiles that hold these heroes are real files.
-import { existsSync, lstatSync } from 'node:fs';
+import { existsSync, lstatSync, realpathSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import type { CityIndex, GroundCut } from '../../../../src/shared/city.ts';
@@ -16,6 +17,17 @@ import { packTile } from '../../buildings/pack.ts';
 
 const repo = fileURLToPath(new URL('../../../../', import.meta.url)), stage = process.env.GAME_ROOT ?? '/tmp/king-of-marcos-campus';
 const slugs = process.argv.slice(2), shared = `${repo}assets/built/city/buildings/`, mine = `${stage}/assets/built/city/buildings/`;
+
+/**
+ * The real place of a path must not be the live game. A stage whose folder is a link into the checkout once put four test buildings and a new
+ * ground into the live city.
+ */
+function outside(path: string): void {
+  let at = path; while (!existsSync(at)) at = dirname(at);
+  const live = realpathSync(`${repo}assets/built`), real = realpathSync(at);
+  if (real === live || real.startsWith(`${live}/`)) throw new Error(`${path} leads into the live game (${real}). Nothing written. Make that folder of the stage a copy of its own: rm the link, then cp -Rc.`);
+}
+for (const place of ['', '/city', '/city/buildings', '/city/buildings/heroes', '/city/buildings/tiles', '/city/ground']) outside(`${stage}/assets/built${place}`);
 
 async function mirror(from: string, to: string, except: string[]) {
   await mkdir(to, { recursive: true });
@@ -33,6 +45,7 @@ await mirror(`${shared}tiles`, `${mine}tiles`, []);
 /** Writes a real file, replacing a link rather than writing through it. */
 async function own(path: string, data: Uint8Array | string) {
   if (existsSync(path) && lstatSync(path).isSymbolicLink()) await rm(path);
+  outside(path);
   await writeFile(path, data);
 }
 const buffer = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;

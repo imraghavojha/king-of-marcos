@@ -54,6 +54,13 @@ function spray(at: Vec3, dir: Vec3, pose: Pose, ctx: ClientContext, dt: number) 
     drop.drag = 0.4;
   }
 }
+/** What hangs on a panel of a building without being part of it, such as a lit screen. When a piece takes the panel it goes along, and comes back with it. */
+const riders: { building: number; panel: number; mesh: T.Object3D; home: T.Object3D | null; rest: T.Matrix4 }[] = [];
+export function ride(building: number, panel: number, mesh: T.Object3D) {
+  for (let i = riders.length - 1; i >= 0; i--) if (!riders[i].mesh.parent) riders.splice(i, 1);
+  mesh.updateMatrix();
+  riders.push({ building, panel, mesh, home: mesh.parent, rest: mesh.matrix.clone() });
+}
 interface Thing { mesh: T.Mesh; spin: Vec3 }
 interface Taken { meshes: { mesh: T.Mesh; ranges: Uint32Array; index: Uint32Array }[]; specs: PanelSpec[]; away: boolean }
 export class Heaving {
@@ -180,6 +187,13 @@ export class Heaving {
     this.pieces.forEach((piece, i) => {
       const { from, late } = course.def.pieces![i], begun = (!from && !late) || (state.starts[i] > 0 && clock >= state.starts[i]);
       if (from) this.hand(i, ctx, begun);
+      if (from && riders.length) for (const r of riders) {
+        if (r.building !== from.building || !course.taken[i]?.includes(r.panel) || r.mesh.parent === (begun ? piece : r.home)) continue;
+        r.mesh.matrixAutoUpdate = false;
+        r.mesh.matrix.copy(r.rest);
+        if (begun) r.mesh.matrix.premultiply(place(new T.Matrix4(), course.poseAt(i, 0.5)).invert());
+        (begun ? piece : r.home)?.add(r.mesh);
+      }
       // Until its meshes are here the building keeps standing for the eye.
       piece.visible = begun && !gone.includes(i);
       const things = this.things[i], age = course.age(i, clock);

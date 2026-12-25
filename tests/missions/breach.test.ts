@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import test from 'node:test';
+import { Game } from '../../src/sim/index.ts';
+import { wound } from '../../src/sim/combat.ts';
+import { startAt } from '../../src/lab/adapter.ts';
+import { levelFor } from '../../tools/lab/level.ts';
+import { big } from '../../content/missions/16-first-day/breach.ts';
+import { CREST } from '../../content/missions/16-first-day/places.ts';
+import type { SimEvent } from '../../src/shared/types.ts';
+
+// The big moment of the last mission, on its real ground.
+const built = { skip: existsSync('assets/built/city') ? false : 'the city is not built here: tools/cloud/setup.sh' };
+const level = built.skip ? undefined! : await levelFor('16-first-day');
+const heard = (events: SimEvent[], phase: string) => events.filter((e) => e.type === 'mission' && e.phase === phase).length;
+
+/** Up on the wall, looking out. `play` puts him somewhere, or leaves him to the game. */
+function breach(seconds: number, until = 'over', each?: (g: Game) => void) {
+  const g = new Game({ seed: 3, mission: '16-first-day', players: [{ id: 0, name: '', character: 'raghav' }] }, level()), events: SimEvent[] = [];
+  startAt(g, 'breach');
+  g.s.players[0].position = [-318.3, -4.3, 46.4];
+  const v = g.world.course!;
+  for (let t = 0; t < seconds * 30 && g.s.objective?.id === 'breach' && (g.s.acts.big?.step ?? -1) < big.steps.findIndex((s) => s.id === until) + (until === 'over' ? 99 : 0); t++) {
+    const p = g.s.players[0], at = v.state.gaze?.at ?? [-280, -8, 40];
+    p.health = Math.max(p.health, 60);
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: Math.atan2(p.position[0] - at[0], p.position[2] - at[2]), pitch: 0, weaponSlot: 0, buttons: 0 });
+    each?.(g);
+    events.push(...g.tick().events);
+  }
+  return { g, events };
+}
+const steps = (events: SimEvent[]) => events.filter((e) => e.type === 'mission' && e.phase.startsWith('big/')).map((e) => (e as { phase: string }).phase.slice(4));
+test('the breach goes through all its steps for somebody who does nothing at all', built, () => {
+  const { g, events } = breach(170);
+  assert.deepEqual(steps(events), [...big.steps.map((s) => s.id), 'over']);
+  assert.equal(g.s.objective?.id, 'quad');
+  assert.ok(events.some((e) => e.type === 'stunt' && e.kind === 'swept'), 'he is thrown off the wall');
+  assert.ok(events.some((e) => e.type === 'stunt' && e.kind === 'held'), 'somebody has him by the collar');
+  assert.equal(heard(events, 'tower0/falls'), 1);
+});
+test('one can stop the man with the light, and not the light', built, () => {
+  const plain = breach(60, 'goes').g.s.time;
+  const { g, events } = breach(60, 'goes', (q) => { if (q.s.time % 60 === 0) { const i = q.s.army.view.id.indexOf(q.s.counters['breach/has']); if (i >= 0 && q.s.army.hp[i] > 0) wound(q, i, 999, [0, 0, 0], 'bullet'); } });
+  assert.ok(heard(events, 'light/falls') >= 3, 'the next one picks it up');
+  assert.ok(g.s.time > plain + 60 && heard(events, 'wall/blown') === 1, `${plain} ${g.s.time}`);
+});
+test('the crowd carries him to the gap, though he only stands there', built, () => {
+  const { g } = breach(120, 'hand');
+  assert.ok(g.s.players[0].position[0] > -317.5, String(g.s.players[0].position));
+});
+
+test('the two ladders beside the gate can still be reached when everything has burned', built, () => {
+  const g = new Game({ seed: 1, mission: '16-first-day', players: [{ id: 0, name: '', character: 'raghav' }] }, level()), p = g.s.players[0];
+  g.s.counters.lamps = g.s.time;
+  for (let t = 0; t < 75 * 30; t++) { p.position = [-343, -3.7, 45]; p.health = 100; g.tick(); }
+  for (const id of ['ladder2', 'ladder3']) {
+    const [x, y, z] = g.s.props.find((q) => q.id === id)!.position, floor = g.world.groundHeight(x - 0.7, z, y + 0.5);
+    assert.ok(Math.abs(floor - y) < 0.3, `${id}: ${floor} under ${y}`);
+  }
+});
+
+test('whoever goes down at the foot of the heap is not stood up without health', built, () => {
+  const hold = big.steps.findIndex((s) => s.id === 'hold');
+  let lies = 0, stood = 0;
+  // A second and a half on his back, half as long as it takes until somebody pulls him up properly.
+  breach(120, 'turns', (g) => {
+    if (g.s.acts.big?.step !== hold || lies >= 48) return;
+    const p = g.s.players[0];
+    if (lies++ && p.stance === 'stand') stood++;
+    p.position = [CREST.west - 0.5, CREST.top - 1.4, CREST.at[2]]; p.health = 0; p.stance = 'downed';
+  });
+  assert.equal(lies, 48, 'he lay there');
+  assert.equal(stood, 0, 'on his feet and dead: nobody can help him then');
+});

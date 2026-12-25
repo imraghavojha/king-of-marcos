@@ -31,6 +31,9 @@ const roadAt = (along: number) => -25.62 - Math.max(0, along - 40) * 0.0098;
 export const placeOf = (t: Thing): Vec3 => deck(t.side, t.along, roadAt(t.along));
 export const yawOf = (t: Thing) => NORTH + t.turn;
 
+/** Three horses at the picket, side by side where the trough and the hay are, heads towards the rail. */
+export const tied: { position: Vec3; yaw: number; graze: number }[] = [[10.1, 0.6], [11.3, 0.15], [13.2, 0.75]].map(([along, graze]) => ({ position: deck(-16.5, along, -25.57), yaw: NORTH - Math.PI / 2, graze }));
+
 interface Solid { half: Vec3; up?: number; x?: number; z?: number; yaw?: number; pitch?: number; health: number; surface: SurfaceId }
 const box = (half: Vec3, health: number, surface: SurfaceId = 'wood', more: Partial<Solid> = {}): Solid => ({ half, health, surface, ...more });
 /** Two slopes of cloth one can stand under, not a block. A truck does not even notice them, and neither does a bolt. */

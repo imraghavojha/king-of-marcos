@@ -47,11 +47,13 @@ const board: Piece = {
   from: { building, boxes: [{ at: court(0, REST, 0), half: [2.7, 2.2, 2.7], yaw: HALL }] },
   blocks: [
     { at: [0, 0, 0], half: HALF, surface: 'metal', look: 'none' },
+    // Its own lid is black sheet, and the men who change the lamps have laid a walkway over it.
+    { at: [0, 1.965, 0], half: [2.5, 0.015, 2.5], surface: 'metal', look: 'plate' },
     // The rail for the men who change the lamps. On the side towards the bridge there is a step to stand on, and a kerb.
-    { at: [0, 1.9, 2.75], half: [2.5, 0.05, 0.27], surface: 'metal', look: 'steel' }, { at: [0, 2.2, 3], half: [2.5, 0.25, 0.03], surface: 'metal', look: 'steel' },
-    ...[-1, 1].flatMap((x) => RAILS.map((y): Block => ({ at: [x * 2.45, 1.95 + y, 2.75], half: [0.03, 0.03, 0.27], surface: 'metal', look: 'steel' }))),
-    ...RAILS.flatMap((y): Block[] => [{ at: [-2.45, 1.95 + y, 0], half: [0.03, 0.03, 2.45], surface: 'metal', look: 'steel' }, { at: [2.45, 1.95 + y, 0], half: [0.03, 0.03, 2.45], surface: 'metal', look: 'steel' }, { at: [0, 1.95 + y, -2.45], half: [2.45, 0.03, 0.03], surface: 'metal', look: 'steel' }]),
-    ...[[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1]].map(([x, z]): Block => ({ at: [x * 2.45, 3.03, z * 2.45], half: [0.035, 1.08, 0.035], surface: 'metal', look: 'steel' })),
+    { at: [0, 1.93, 2.75], half: [2.5, 0.05, 0.27], surface: 'metal', look: 'plate' }, { at: [0, 2.2, 3], half: [2.5, 0.25, 0.03], surface: 'metal', look: 'guard' },
+    ...[-1, 1].flatMap((x) => RAILS.map((y): Block => ({ at: [x * 2.45, 1.95 + y, 2.75], half: [0.03, 0.03, 0.27], surface: 'metal', look: 'pipe' }))),
+    ...RAILS.flatMap((y): Block[] => [{ at: [-2.45, 1.95 + y, 0], half: [0.03, 0.03, 2.45], surface: 'metal', look: 'pipe' }, { at: [2.45, 1.95 + y, 0], half: [0.03, 0.03, 2.45], surface: 'metal', look: 'pipe' }, { at: [0, 1.95 + y, -2.45], half: [2.45, 0.03, 0.03], surface: 'metal', look: 'pipe' }]),
+    ...[[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1]].map(([x, z]): Block => ({ at: [x * 2.45, 3.03, z * 2.45], half: [0.035, 1.08, 0.035], surface: 'metal', look: 'pipe' })),
   ],
   keys: [...times, T.lies].map((t): Key => { const h = hangs(t); return { t, move: from(h.at), turn: [0, h.pitch, h.roll], ease: 'linear' }; }),
   cues: [
@@ -63,13 +65,13 @@ const board: Piece = {
 };
 
 // ---- The bridge under the roof
-const plank = (x0: number, x1: number, y: number, more: Partial<Block> = {}): Block => ({ at: [(x0 + x1) / 2, y - 0.05, 0], half: [(x1 - x0) / 2, 0.05, WIDE], surface: 'metal', look: 'steel', ...more });
+const plank = (x0: number, x1: number, y: number, more: Partial<Block> = {}): Block => ({ at: [(x0 + x1) / 2, y - 0.05, 0], half: [(x1 - x0) / 2, 0.05, WIDE], surface: 'metal', look: 'plate', ...more });
 /** Bars up to above one's head: nobody who works up there climbs over them, and nobody who fights up there either. */
 const BARS = [0.55, 1.1, 1.65, 2.2];
 /** One side of it, and the hangers up to the roof. */
 const rail = (x0: number, x1: number, y: number): Block[] => [
-  ...BARS.map((h): Block => ({ at: [(x0 + x1) / 2, y + h, WIDE], half: [(x1 - x0) / 2, 0.025, 0.025], surface: 'metal', look: 'steel' })),
-  { at: [x0 + 0.1, y + 1.5, WIDE], half: [0.03, 1.5, 0.03], surface: 'metal', look: 'steel' },
+  ...BARS.map((h): Block => ({ at: [(x0 + x1) / 2, y + h, WIDE], half: [(x1 - x0) / 2, 0.025, 0.025], surface: 'metal', look: 'pipe' })),
+  { at: [x0 + 0.1, y + 1.5, WIDE], half: [0.03, 1.5, 0.03], surface: 'metal', look: 'pipe' },
 ];
 /** The way there from either stand. Nobody goes back over it: the hangers go one after another as soon as the brake does. */
 const ways = ([['wayWest', -1], ['wayEast', 1]] as const).map(([id, side]): Piece => {
@@ -106,7 +108,7 @@ export const galleries: CompiledBuilding = (() => { const all = solid(30016, 'ga
 const joint: Piece = { id: 'joint', at: court(-(11.9 + LAPS) / 2, row((11.9 + LAPS) / 2) + 0.09, 7.375), yaw: HALL, keys: [], blocks: [{ at: [0, 0, 0], half: [0.05, 0.03, (LAPS - 11.9) / 2 / Math.cos(SLOPE)], yaw: Math.PI / 2, pitch: SLOPE, surface: 'wood', look: 'wood' }] };
 /** Ten steps along the top row, from the head of the aisle to the bridge. Small pieces of their own: whoever is not on them costs nothing. */
 const stairs = ([['stairsWest', -1], ['stairsEast', 1]] as const).map(([id, side]): Piece => {
-  const y = 7, z = 6.4, steel = { surface: 'metal' as const, look: 'steel' as const }, at = (h: number) => h - y;
+  const y = 7, z = 6.4, steel = { surface: 'metal' as const, look: 'plate' as const }, pipe = { surface: 'metal' as const, look: 'pipe' as const }, at = (h: number) => h - y;
   return {
     id, at: court(side * 25.68, y, z), yaw: HALL, keys: [],
     blocks: [
@@ -114,8 +116,8 @@ const stairs = ([['stairsWest', -1], ['stairsEast', 1]] as const).map(([id, side
       ...Array.from({ length: 10 }, (_, i): Block => { const half = (0.55 + (i + 1) * 0.35) / 2; return { at: [0, half, 9.15 - i * 0.42 - z], half: [0.58, half, 0.22], ...steel }; }),
       { at: [-side * 1.58, at(WALK - 0.05), LINE - z], half: [2.2, 0.05, WIDE], ...steel }, { at: [0, at(WALK - 0.05), 4.9 - z], half: [0.58, 0.05, 0.3], ...steel },
       // The rail of the stairs and of the landing.
-      ...[0, 1, 2, 3].map((i): Block => ({ at: [-side * 0.62, at(9.15 + i * 0.85), 8.6 - i * 1.05 - z], half: [0.03, 0.55, 0.5], ...steel })),
-      ...[1.1, 2].flatMap((h): Block[] => [{ at: [-side * 1.58, at(WALK + h), LINE - WIDE - z], half: [2.2, 0.03, 0.03], ...steel }, { at: [-side * 2.18, at(WALK + h), LINE + WIDE - z], half: [1.55, 0.03, 0.03], ...steel }]),
+      ...[0, 1, 2, 3].map((i): Block => ({ at: [-side * 0.62, at(9.15 + i * 0.85), 8.6 - i * 1.05 - z], half: [0.03, 0.55, 0.5], surface: 'metal', look: 'guard' })),
+      ...[1.1, 2].flatMap((h): Block[] => [{ at: [-side * 1.58, at(WALK + h), LINE - WIDE - z], half: [2.2, 0.03, 0.03], ...pipe }, { at: [-side * 2.18, at(WALK + h), LINE + WIDE - z], half: [1.55, 0.03, 0.03], ...pipe }]),
     ],
   };
 });
@@ -124,8 +126,8 @@ const span: Piece = {
   id: 'span', at: court(0, WALK, LINE + WIDE), yaw: HALL,
   blocks: [
     // A rail on this side too, except where one steps over to the board.
-    ...[-1, 1].flatMap((x) => BARS.map((y): Block => ({ at: [x * 5.35, y, -2 * WIDE], half: [2.65, 0.02, 0.02], surface: 'metal', look: 'steel' }))),
-    { at: [0, -0.05, -WIDE], half: [8, 0.05, WIDE], surface: 'metal', look: 'steel' }, ...BARS.map((h): Block => ({ at: [0, h, 0], half: [8, 0.025, 0.025], surface: 'metal', look: 'steel' }))],
+    ...[-1, 1].flatMap((x) => BARS.map((y): Block => ({ at: [x * 5.35, y, -2 * WIDE], half: [2.65, 0.02, 0.02], surface: 'metal', look: 'pipe' }))),
+    { at: [0, -0.05, -WIDE], half: [8, 0.05, WIDE], surface: 'metal', look: 'plate' }, ...BARS.map((h): Block => ({ at: [0, h, 0], half: [8, 0.025, 0.025], surface: 'metal', look: 'pipe' }))],
   keys: [
     { t: 0.35, turn: [0, -0.16, 0.01], ease: 'slam' }, { t: 1.4, turn: [0, -0.2, -0.01], ease: 'linear' }, { t: 1.8, turn: [0, -0.52, 0.02], ease: 'slam' }, { t: 4.4, turn: [0, -0.62, 0], ease: 'linear' },
     { t: 4.9, turn: [0, -1.3, 0.03], ease: 'fall' }, { t: 5.2, turn: [0, -1.18, 0], ease: 'stop' }, { t: 6.2, turn: [0, -1.24, 0] },
@@ -135,7 +137,7 @@ const span: Piece = {
 
 /** Two shutters over the ends of the middle part. They come down when it jerks. */
 const shutters = ([['shutWest', -1], ['shutEast', 1]] as const).map(([id, side]): Piece => ({
-  id, on: 'span', at: [side * 7.8, 2.45, -WIDE], blocks: [-0.6, -0.3, 0, 0.3, 0.6].map((z): Block => ({ at: [0, 1.1, z], half: [0.03, 1.1, 0.03], surface: 'metal', look: 'steel' })).concat([0.1, 1.1, 2.1].map((y): Block => ({ at: [0, y, 0], half: [0.03, 0.04, WIDE], surface: 'metal', look: 'steel' }))),
+  id, on: 'span', at: [side * 7.8, 2.45, -WIDE], blocks: [-0.6, -0.3, 0, 0.3, 0.6].map((z): Block => ({ at: [0, 1.1, z], half: [0.03, 1.1, 0.03], surface: 'metal', look: 'pipe' })).concat([0.1, 1.1, 2.1].map((y): Block => ({ at: [0, y, 0], half: [0.03, 0.04, WIDE], surface: 'metal', look: 'pipe' }))),
   keys: [{ t: 0.5, move: [0, -2.4, 0], ease: 'fall' }], cues: [{ t: 0.5, what: 'hit', energy: 0.7 }],
 }));
 
@@ -181,7 +183,8 @@ export const course: CourseDef = {
     // Whoever lets go as it starts to run has a rail in their hands.
     { id: 'drag', kind: 'sweep', on: 'board', speed: 3, width: 1.2, points: [[2.3, 2.7, 0.7], [1.2, 2.3, 0.6], [0.2, 2.05, 0.5]] },
     { id: 'thrown', kind: 'sweep', speed: 6.5, width: 1.5, points: [court(-10.6, 5.6, 1.6), court(-12.8, 5.4, 3.2), court(-15.4, 3.7, 4.4), court(-16.4, 2.75, 4.7)] },
-    { id: 'up', kind: 'sweep', speed: 4.2, width: 1.6, points: [court(-15.5, 2.6, 4.7), court(-17.6, 3.8, 4.8), court(-19.6, 4.6, 5), court(-21.4, 5.4, 5.2)] },
+    // Along the row, with the edge of the upper stand coming at them from the side, over the rail of the steps, and up those.
+    { id: 'up', kind: 'sweep', speed: 4.4, width: 2.2, points: [court(-15.6, 2.5, 3.4), court(-16.2, 2.75, 5.4), court(-16.5, 3.5, 7.1), court(-16.9, 3.35, 8.5), court(-19.2, 4.3, 8.5), court(-21.2, 5.25, 8.4)] },
   ],
 };
 /** For looking at it: middle of the board in hall metres after so many seconds. */

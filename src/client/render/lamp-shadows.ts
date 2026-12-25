@@ -96,7 +96,7 @@ export class LampShadows {
       camera.updateProjectionMatrix();
       slot.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       light.layer = index + 1; light.matrix = slot.matrix;
-      const n = camera.near, f = camera.far, y = n / (f - n); this.lens[index].set(y * f, y, 0.5 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), light.fire ? Math.min(0.7, light.fire * 0.1) : light.spot && light.radius > 60 ? 0.3 : Math.min(BULB, light.radius * 0.02));
+      const n = camera.near, f = camera.far, y = n / (f - n); this.lens[index].set(y * f, y, 0.5 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), light.fire ? Math.min(0.7, light.fire * 0.1) : light.wide ? Math.min(0.35, light.wide * 0.25) : light.spot && light.radius > 60 ? 0.3 : Math.min(BULB, light.radius * 0.02));
       // Lamps that stand still keep the still part of their map. One that is carried is drawn whole.
       const same = !slot.aged && slot.kept.equals(slot.matrix), held = !slot.aged && slot.last.equals(slot.matrix);
       slot.last.copy(slot.matrix); slot.aged = false;
@@ -130,14 +130,16 @@ export class LampShadows {
         // With a single lamp, as on Low, the map has no layers and may not be asked for one.
         const read = (pixel: Node): Node => (this.slots.length > 1 ? textureLoad(depth, pixel).depth(int(layer)) : textureLoad(depth, pixel)).r;
         const base = float(0.004).add(texel.mul(1.5)).add(texel.mul(lean)).toConst();
-        // What stands between here and the lamp, and how far away is it?
-        const reach = lens.w.div(w).mul(lens.z).mul(1.6).clamp(1.5 / size, 0.06).toConst(), wide = reach.div(lens.z).mul(w).toConst(), limit = w.sub(base).sub(wide.mul(lean).min(most)).toConst(), near = float(plain ? w.mul(0.9) : 0).toVar(), hits = float(plain ? 1 : 0).toVar();
+        // What stands between here and the lamp, and how far away is it? Close to the lamp the look round is narrow, or ceilings get spots. Metres away it is
+        // wide, or a railing beside the lamp draws sharp stripes over the whole front of the house.
+        const reach = lens.w.div(w).mul(lens.z).mul(mix(2.2, 5, smoothstep(1.5, 4.5, w))).clamp(1.5 / size, 0.06).toConst(), wide = reach.div(lens.z).mul(w).toConst(), limit = w.sub(base).sub(wide.mul(lean).min(most)).toConst(), near = float(plain ? w.mul(0.9) : 0).toVar(), hits = float(plain ? 1 : 0).toVar();
         for (let i = 0; i < SEARCH; i++) {
           const a = turn.add(i * 2.39996), r = Math.sqrt((i + 0.5) / SEARCH), d = metres(read(ivec2(at.add(vec2(a.cos(), a.sin()).mul(reach.mul(r))).clamp(0, 0.9999).mul(size)))).toConst(), hit = d.lessThan(limit).select(1, 0);
           near.addAssign(d.mul(hit)); hits.addAssign(hit);
         }
+        // Never blurred wider than was searched. Past that edge one pixel finds the head beside the lamp and the next does not, and the ceiling gets a ring of dots.
         If(hits.greaterThan(0), () => {
-          const blocker = near.div(hits).max(0.05).toConst(), blur = w.sub(blocker).max(0).div(blocker).mul(lens.w).div(w).mul(lens.z).clamp(1.3 / size, 0.06).toConst(), slack = base.add(blur.div(lens.z).mul(w).mul(lean).min(most)).div(w).toConst();
+          const blocker = near.div(hits).max(0.05).toConst(), blur = w.sub(blocker).max(0).div(blocker).mul(lens.w).div(w).mul(lens.z).clamp(1.3 / size, 0.06).min(reach).toConst(), slack = base.add(blur.div(lens.z).mul(w).mul(lean).min(most)).div(w).toConst();
           const here = (reversed ? lens.x.div(w.mul(slack.oneMinus())).sub(lens.y) : lens.x.div(w.mul(slack.oneMinus())).sub(lens.y).oneMinus()).toConst(), sum = float(0).toVar();
           for (let i = 0; i < TAPS; i++) {
             const a = turn.add(1.3 + i * 2.39996), r = Math.sqrt((i + 0.5) / TAPS);

@@ -102,7 +102,7 @@ export class Land {
       weights.x.greaterThanEqual(weights.y).select(1,2),
       weights.z.greaterThanEqual(weights.w).select(3,4));
     // Rain and dew turn bare patches of the turf to mud. It uses the soil blend that is there anyway, so it costs no further reads.
-    const soaked=shared?api.environment.wetness.smoothstep(.22,.8):float(0);
+    const soaked=shared?api.environment.wetness.smoothstep(.22,.8).mul(positionWorld.y.smoothstep(api.environment.bed.sub(.1),api.environment.bed)):float(0);
     // Where people and horses went. Only close by, and only on ground that gives way.
     const steps=Fn(()=>{const w=vec4(0).toVar();If(soft.greaterThan(.5).and(dist.lessThan(troddenRange*1.42)),()=>{w.assign(feetAt(p));});return w;})().toConst();
     // Torn in lumps, in the same span in which the blades come out.

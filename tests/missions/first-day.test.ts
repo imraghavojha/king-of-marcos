@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import { wound } from '../../src/sim/combat.ts';
+import { anim } from '../../src/sim/state.ts';
 import { firstDay } from '../../content/missions/16-first-day/index.ts';
 import { areas, corridorStarts, structures, THEIRS } from '../../content/missions/16-first-day/places.ts';
 import { FRIENDS, here } from '../../content/missions/16-first-day/friends.ts';
@@ -46,7 +47,36 @@ for (const [how, begin] of [
   });
 
 /** Straight to the towers. */
-function towers(g: Game) { g.s.counters.lamps = g.s.time - 75 * 30; run(g, 0.2, WALL); assert.equal(men(g, 'tower0').length, 1); }
+function towers(g: Game) { g.s.counters.lamps = g.s.time - 79 * 30; run(g, 0.2, WALL); assert.equal(men(g, 'tower0').length, 1); }
+/** On the flat ground of these tests there is nothing to climb over, so only the way is tested: who comes, who goes, who falls. */
+const onTheWay = (g: Game, k: number) => { const v = g.s.army.view; return men(g, 'assault').filter((i) => g.s.army.hp[i] > 0 && g.s.counters[`up/${v.id[i]}/w`] === k); };
+function siege(g: Game, seconds: number) { g.s.counters.lamps = g.s.time - 18 * 30; return run(g, seconds, WALL); }
+test('four ladders stand at the same time, and whoever comes over is a man like any other', () => {
+  const g = start(), events = siege(g, 45);
+  for (let k = 0; k < 4; k++) assert.ok(heard(events, `ladder/${k}/comes`) && heard(events, `ladder/${k}/up`), String(k));
+  assert.ok([0, 1, 2, 3].some((k) => (g.s.counters[`lad/${k}/over`] ?? 0) > 0), 'nobody came over');
+  const v = g.s.army.view;
+  for (const i of men(g, 'assault')) if (g.s.army.hp[i] > 0 && g.s.counters['up/' + v.id[i]] === undefined) assert.equal(g.s.army.passive[i], 0);
+});
+test('a ladder that is shoved over takes down who is on it, and nobody raises it again at once', () => {
+  const g = start();
+  siege(g, 1);
+  for (let i = 0; i < 80 && !onTheWay(g, 2).some((j) => g.s.army.view.anim[j] === anim.climb); i++) run(g, 0.25, WALL);
+  const on = onTheWay(g, 2).filter((j) => g.s.army.view.anim[j] === anim.climb);
+  assert.ok(on.length);
+  const [x, , z] = g.s.props.find((p) => p.id === 'ladder2')!.position;
+  assert.ok(heard(run(g, 1.2, [x, 0, z], Button.use), 'ladder/2/falls'), 'it still stands');
+  assert.ok(on.every((j) => !(g.s.army.hp[j] > 0)));
+  assert.equal(heard(run(g, 12, WALL), 'ladder/2/up'), 0);
+});
+test('when the wall is decided nobody is left hanging on a ladder', () => {
+  const g = start();
+  siege(g, 30);
+  g.s.counters.last = g.s.time;
+  run(g, 0.3, WALL);
+  assert.deepEqual(Object.keys(g.s.counters).filter((k) => /^up\//.test(k)), []);
+  assert.ok(g.s.props.filter((p) => /^ladder\d$/.test(p.id)).every((p) => !p.active));
+});
 test('bullets do nothing to a tower, the rockets burn both', () => {
   const g = start();
   towers(g);
@@ -54,32 +84,41 @@ test('bullets do nothing to a tower, the rockets burn both', () => {
   g.s.army.hp[i] -= 40;
   run(g, 0.2, WALL);
   assert.equal(g.s.army.hp[i], full);
+  // Not before the first bridge has been on the wall for a while: until then they have to be fought there.
+  assert.ok(!g.s.props.find((p) => p.id === 'rack')!.active);
+  let bridge = -1;
+  for (let t = 0; t < 90 && !g.s.props.find((p) => p.id === 'rack')!.active; t++) if (heard(run(g, 1, WALL), 'tower0/bridge')) bridge = t;
+  assert.ok(bridge > 0 && g.s.props.find((p) => p.id === 'rack')!.active);
   assert.equal(heard(run(g, 0.4, [areas.rack.center[0], 0, areas.rack.center[2]], Button.use), 'rack/lit'), 1);
   const events = run(g, 16, WALL);
-  for (const k of [0, 1]) assert.ok(heard(events, `tower${k}/burns`) && heard(events, `tower${k}/falls`), 'tower ' + k);
-  assert.ok(heard(events, 'light/runs'), 'then the man with the light');
+  for (const k of [0, 1]) assert.ok(heard(events, `tower${k}/burns`), 'tower ' + k);
+  assert.ok(heard(events, 'tower1/falls') && !heard(events, 'tower0/falls'), 'the first one is still needed');
+  assert.ok(heard(events, 'light/runs') || act(g) === 'breach', 'then the man with the light');
+});
+test('what bursts on a rolling tower stops it for a moment, and it burns only when one sees into it', () => {
+  const g = start();
+  towers(g);
+  run(g, 6, WALL);
+  const [i] = men(g, 'tower0'), at = () => g.s.army.view.x[i], events: SimEvent[] = [];
+  g.s.army.hp[i] -= g.s.army.max[i] * 0.5;
+  events.push(...run(g, 0.1, WALL));
+  const x = at();
+  events.push(...run(g, 2, WALL));
+  assert.ok(Math.abs(at() - x) < 0.1 && !heard(events, 'tower0/burns'));
+  assert.equal(heard(events, 'tower0/stops'), 1);
+  run(g, 3, WALL);
+  assert.ok(Math.abs(at() - x) > 1, 'it rolls on');
+  g.s.counters['tower0/here'] = g.s.time - 7 * 30;
+  run(g, 0.1, WALL);
+  g.s.army.hp[i] -= g.s.army.max[i] * 0.5;
+  assert.equal(heard(run(g, 0.2, WALL), 'tower0/burns'), 1);
 });
 test('towers that nobody burns arrive, and the siege goes on without the players', () => {
   const g = start();
   towers(g);
   const events = run(g, 140, WALL);
-  assert.ok(heard(events, 'tower0/bridge') && heard(events, 'light/runs'));
+  assert.ok(heard(events, 'tower0/bridge') && act(g) === 'breach');
 });
-for (const hit of [true, false])
-  test(hit ? 'four hits stop the light carrier, and it is their powder that goes' : 'if he gets through, the wall goes, and dust comes before men', () => {
-    const g = start();
-    g.s.counters.lamps = g.s.time - 75 * 30;
-    g.s.counters.towers = g.s.time - 136 * 30;
-    run(g, 1, WALL);
-    const [i] = men(g, 'light'), events: SimEvent[] = [];
-    assert.ok(i >= 0);
-    if (hit) for (let k = 0; k < 4; k++) { assert.ok(g.s.army.hp[i] > 0); g.s.army.hp[i] -= 20; events.push(...run(g, 0.1, WALL)); }
-    events.push(...run(g, 26, WALL));
-    assert.equal(heard(events, 'light/falls'), hit ? 1 : 0);
-    assert.equal(heard(events, 'powder/blows'), hit ? 1 : 0);
-    assert.equal(heard(events, 'wall/blown'), hit ? 0 : 1);
-    assert.equal(heard(events, 'crush/comes'), hit ? 0 : 1);
-  });
 
 test('the stockade opens by hand, and by anything that breaks two bays', () => {
   const hand = start('quad');
@@ -156,6 +195,38 @@ test('only people who were set free are at the wall', () => {
   assert.ok(!FRIENDS.filter((f) => here(f, { kitchen: false })).some((f) => f.id === 'cook'));
 });
 
+/** Down in the hall, with somebody beside him, or with nobody. */
+function hall(beside: boolean, seconds: number) {
+  const g = start('king'), events: SimEvent[] = [], [i] = men(g, 'king'), v = g.s.army.view;
+  for (let t = 0; t < seconds * 5 && g.s.counters.above === undefined; t++) events.push(...run(g, 0.2, beside && v.y[i] < 3 ? [v.x[i] - 2, 0, v.z[i] + 1] : [-29, 0, -7]));
+  return { g, events, i };
+}
+test('one walks beside him: three things are laid down, he asks at the ladder, and in half a minute he is above', () => {
+  const { g, events, i } = hall(true, 60);
+  for (const k of [0, 1, 2]) assert.equal(heard(events, 'king/lays/' + k), 1, String(k));
+  const asks = events.findIndex((e) => e.type === 'line' && e.id.startsWith('My wounded cannot'));
+  assert.ok(asks > events.findIndex((e) => e.type === 'mission' && e.phase === 'king/lays/2'));
+  assert.ok(g.s.counters.above !== undefined && g.s.time < 48 * 30, `${g.s.time / 30} s`);
+  assert.ok(g.s.army.view.y[i] > 22);
+});
+test('a captain who has followed them into the house keeps the peace as well', () => {
+  const g = start('king');
+  g.runtime.act({ spawn: { unit: 'boss', boss: 'boarCaptain', at: [-17, 0, -8], group: 'captain/redBoar', contingent: 'redBoar', fixed: true } });
+  let low = 100;
+  // `run` heals, so the wound has to be seen in the tick it is made.
+  for (let t = 0; t < 12 * 30; t++) { for (const e of run(g, 1 / 30, [-18, 0, -7])) if (e.type === 'playerHurt') low = 0; }
+  assert.equal(low, 100);
+});
+test('whoever leaves the king standing does not stop him', () => {
+  const { g } = hall(false, 90);
+  assert.ok(g.s.counters.asked !== undefined && g.s.counters.above !== undefined);
+});
+test('sitting down beside him is an answer too: his own men take the rope, as fast as you would', () => {
+  const g = asked();
+  run(g, 0.3, areas.bench.center, Button.use);
+  assert.ok(g.s.counters.sits !== undefined);
+  assert.ok(heard(run(g, 24, areas.bench.center), 'king/crossed'));
+});
 test('any gun can kill the king, and the mission answers whenever it happens', () => {
   for (const [when, line] of [['before', 'Then he goes with them'], ['leaving', 'He was the last one']] as const) {
     const g = asked(), i = men(g, 'king')[0];

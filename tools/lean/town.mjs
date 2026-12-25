@@ -1,5 +1,5 @@
 // Bakes the buildings of whole city tiles for the lean renderer. Every mission loads the same files.
-// node --experimental-strip-types tools/lean/town.mjs --missions 01-quiet-hours[,...]|all [--reach 420] [--whole 190: metres within which houses are whole] [--out assets/built/lean/town] [--built assets/built] [--part 1/3]
+// node --experimental-strip-types tools/lean/town.mjs --missions 01-quiet-hours[,...]|all [--reach 420] [--whole 190: metres within which houses are whole] [--out assets/built/lean/town] [--built assets/built] [--part 1/3] [--only missing|tile,tile] [--list 1: only says which tiles]
 //
 // Two files per city tile (houses and rooms, and `-far` with the plain shapes), gzip: u32 length of a JSON header, the header, then vertices of 20 bytes, u32 indices, u32 runs and clusters, sorted as in src/client/lean/columns.ts.
 //   vertex   0 i16 x3 position from the corner of its square, 1/128 m    6 u8 sky that reaches it    7 u8 texture layer, 255 none
@@ -21,10 +21,16 @@ const index = JSON.parse(readFileSync(`${built}/city/buildings/index.json`)), cl
 // ---- which tiles: everything that can be seen from where a mission goes
 const spots = [];
 for (const id of args.missions === 'all' ? CAMPAIGN : args.missions.split(',')) { const m = await missionFor(id, {}); spots.push([m.start[0], m.start[2], 40]); for (const a of Object.values(m.areas)) if (a.radius < 500) spots.push([a.center[0], a.center[2], a.radius]); }
+// Mission 11 drives along streets between its places, and the maps to walk about in are rectangles.
+if (args.missions === 'all' || args.missions.includes('11-last-mile')) for (const road of Object.values((await load('content/missions/11-last-mile/places.ts')).roads)) for (const [x, z] of road) spots.push([x, z, 10]);
+const fields = args.missions === 'all' ? Object.entries(JSON.parse(readFileSync('tools/pack/packs.json')).areas).filter(([n]) => n.startsWith('explore-')).map(([, r]) => r) : [];
+/** Nobody stands at the edge of such a map to look at a house, so their rectangles count as this much farther away. */ const INSIDE = 60;
 const wanted = new Map();
-index.buildings.forEach((b, id) => { const l = wanted.get(b.tile) ?? { ids: [], near: Infinity }; l.ids.push(id); for (const [x, z, r] of spots) l.near = Math.min(l.near, Math.hypot(Math.max(b.min[0] - x, 0, x - b.max[0]), Math.max(b.min[2] - z, 0, z - b.max[2])) - r); wanted.set(b.tile, l); });
+index.buildings.forEach((b, id) => { const l = wanted.get(b.tile) ?? { ids: [], near: Infinity }; l.ids.push(id); for (const [x, z, r] of spots) l.near = Math.min(l.near, Math.hypot(Math.max(b.min[0] - x, 0, x - b.max[0]), Math.max(b.min[2] - z, 0, z - b.max[2])) - r); for (const [x0, z0, x1, z1] of fields) l.near = Math.min(l.near, Math.hypot(Math.max(b.min[0] - x1, 0, x0 - b.max[0]), Math.max(b.min[2] - z1, 0, z0 - b.max[2])) + INSIDE); wanted.set(b.tile, l); });
 const [part, parts] = (args.part ?? '1/1').split('/').map(Number), names = [...wanted].filter(([n, l]) => l.near < reach && (existsSync(`${built}/city/buildings/tiles/${n}.bin`) || console.log('no such tile:', n))).map(([n]) => n).sort().filter((_, i) => i % parts === part - 1);
 
+if (args.only) { const only = args.only === 'missing' ? names.filter((n) => !existsSync(`${out}/${n}-far.bin`) || wanted.get(n).near <= whole && !existsSync(`${out}/${n}.bin`)) : names.filter((n) => args.only.split(',').includes(n)); names.splice(0, names.length, ...only); }
+if (args.list) { console.log(names.length, 'tiles,', names.filter((n) => wanted.get(n).near <= whole).length, 'with whole houses:', names.join(' ')); process.exit(); }
 mkdirSync(out, { recursive: true }); let bytes = 0, all = [0, 0, 0]; const p = new Float64Array(16);
 for (const name of names) {
   const { ids } = wanted.get(name), data = file(`city/buildings/tiles/${name}.bin`), slugs = [...new Set(ids.map((id) => index.buildings[id].hero && index.heroes[index.buildings[id].source]).filter(Boolean))], meshes = () => slugs.map((s) => [s, file(`city/buildings/heroes/${s}.mesh`)]);

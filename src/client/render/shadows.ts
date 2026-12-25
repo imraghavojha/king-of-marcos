@@ -406,6 +406,16 @@ export class Cover {
     return blocked.oneMinus().mul(smoothstep(-0.12, 0.02, direction.y));
   }, { position: 'vec3', direction: 'vec3', noise: 'float', return: 'float' });
 
+  /** 1 where a light can be seen from here past the houses, 0 with a storey or more of one in between. A roof on posts does not count: light comes in below it. */
+  readonly pastHouses = Fn(([position, direction, distance]: Node[]) => {
+    const blocked = float(0).toVar();
+    for (const [reach, most] of [[2.2, 0.35], [6, 0.7]] as const) {
+      const t = distance.mul(most).min(reach).toConst();
+      blocked.assign(blocked.max(smoothstep(3.2, 5, this.heightAt(position.xz.add(direction.xz.mul(t))).sub(position.y).sub(direction.y.mul(t)))));
+    }
+    return blocked.mul(-0.94).add(1);
+  }, { position: 'vec3', direction: 'vec3', distance: 'float', return: 'float' });
+
   /** Share of the sky that light can come from, looking past the buildings around a point. */
   readonly skyShare = (position: Node, noise: Node): Node => this.skyView(position, noise).w;
   /** The same in w. x and z: which way the open part of the sky lies, 0 where all sides are alike. y: 1 right under something low, such as a car. Only of use for floors. */

@@ -3,10 +3,12 @@ import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { fit } from '../../../src/shared/stride.ts';
-import { host, mark, since } from '../06-home-court/host.ts';
+import { forget, host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
+import { calm } from './voice.ts';
 import { FLIGHT, hurl, living } from './tower.ts';
 import { spot } from './places.ts';
+import { tense } from './bridge.ts';
 import { truce } from './below.ts';
 
 // The van goes back down. Their last wounded lies in the back, their carts stand behind their own army, and the only way is through the
@@ -21,9 +23,12 @@ export const POST: At = [108.4, 80], LANE = { from: 82, to: 134, half: 3.4 };
 const THROW = 101, WAITS = 8;
 /** And before the last one somebody steps out who has asked every cart since yesterday. */
 const KIN = 121, KNEELS = 7, GOES = 24;
+/** The night guard has understood it. If none of the four gets out he does, three seconds after he has said it. Seconds after `drive/found`, and how long he walks. */
+const GETS_OUT = 5, WALKS = 1.3;
+const guarded = (c: C) => since(c, 'guard/follows') >= 0 && !!c.person('guard');
 /** He has had his time, or somebody has got out and put a hand on his shoulder. */
-const parted = (c: C) => since(c, 'drive/found') > KNEELS || since(c, 'drive/touched') > 1.2;
-const kinOver = (c: C) => since(c, 'drive/kin') >= 0 && (since(c, 'drive/found') > KNEELS + 2 || since(c, 'drive/touched') > 3 || since(c, 'drive/kin') > GOES);
+const parted = (c: C) => since(c, 'drive/found') > KNEELS + (guarded(c) ? 2 : 0) || since(c, 'drive/touched') > 1.2;
+const kinOver = (c: C) => since(c, 'drive/kin') >= 0 && (since(c, 'drive/found') > KNEELS + (guarded(c) ? 4 : 2) || since(c, 'drive/touched') > 3 || since(c, 'drive/kin') > GOES);
 export const CARTS = WAY[WAY.length - 1];
 const laneX = (z: number) => { for (let k = 1; k < WAY.length; k++) { const [a, b] = [WAY[k - 1], WAY[k]]; if (z <= b[1]) return a[0] + (b[0] - a[0]) * Math.max(0, (z - a[1]) / (b[1] - a[1])); } return CARTS[0]; };
 const flat = (a: Vec3, b: At) => Math.hypot(a[0] - b[0], a[2] - b[1]);
@@ -61,7 +66,7 @@ export function driveGoal(c: C): Vec3 | null {
 function aboard(c: C) {
   const v = van(c)!, at = (x: number, y: number, z: number): Vec3 => [v.position[0] + Math.cos(v.yaw) * x + Math.sin(v.yaw) * z, v.position[1] + y, v.position[2] - Math.sin(v.yaw) * x + Math.cos(v.yaw) * z];
   const seats: [string, Vec3][] = [['last', at(0, 0.1, 1.5)], ['sister', at(0.45, -0.35, 0.1)]];
-  if (since(c, 'guard/follows') >= 0) seats.push(['guard', at(-0.45, -0.35, 0.9)]);
+  if (since(c, 'guard/follows') >= 0 && !beside(c, at)) seats.push(['guard', at(-0.45, -0.35, 0.9)]);
   for (const [id, to] of seats) {
     const p = c.person(id);
     if (!p) continue;
@@ -69,6 +74,20 @@ function aboard(c: C) {
     p.mode = id === 'last' ? 'drag' : 'wait';
     p.position = to;
   }
+}
+/** Out at the back, a hand on the shoulder of the man on his knees, and in again. True while he is out there. */
+function beside(c: C, at: (x: number, y: number, z: number) => Vec3) {
+  const n = c.counters, p = c.person('guard'), t = since(c, 'drive/out'), touched = since(c, 'drive/touched');
+  if (t < 0 && since(c, 'drive/found') > GETS_OUT && touched < 0 && !broken(c) && !living(c).some((q) => q.vehicle === null)) mark(c, 'drive/out');
+  if (t < 0 || !p) return false;
+  const back = touched < 0 ? 0 : (touched - 1.6) / WALKS, k = back > 0 ? 1 - back : Math.min(1, t / WALKS), side = n['drive/kin/side'] ?? 1;
+  if (k <= 0 && back > 0) return false;
+  // Out by the door beside him, and the one step to where the other one kneels.
+  p.mode = 'wait';
+  p.position = at(side * (1.15 + 0.55 * k), 0, 0.25 * k);
+  p.position[1] = host(c).world.groundHeight(p.position[0], p.position[2], p.position[1] + 0.7);
+  if (k === 1 && mark(c, 'drive/touched')) c.act({ signal: 'drive/touched' });
+  return true;
 }
 export function drive(c: C) {
   const v = van(c), g = host(c);
@@ -127,7 +146,7 @@ function halt(c: C) {
     }
     // Along the side of it, to the window at the back. All of it takes some twelve seconds: after more than that one gets out to see what is the matter.
     const side = [Math.cos(car.yaw), -Math.sin(car.yaw)], to: At = [car.position[0] + 1.7 * side[0] + Math.sin(car.yaw) * 1.1, car.position[2] + 1.7 * side[1] + Math.cos(car.yaw) * 1.1];
-    if (step(c, i, to, 2.2)) mark(c, 'drive/window');
+    if (step(c, i, to, 2.6)) mark(c, 'drive/window');
     if (since(c, 'drive/window') > 0) v.anim[i] = anim.idle;
     if (since(c, 'drive/window') > 0.2 && mark(c, 'drive/looks')) c.act({ signal: 'drive/looks' });
     if (since(c, 'drive/window') > 4.5 && mark(c, 'drive/pass')) {
@@ -145,7 +164,8 @@ function halt(c: C) {
     return;
   }
   if (ahead < 6 && !c.counters['drive/leads']) {
-    if (step(c, i, [car.position[0] + (ahead < 3 ? 1.9 : 0.6), car.position[2] + 7], 3.2)) c.counters['drive/leads'] = 1;
+    // He hurries past it. Whoever drives has just been let go, and must not think that it is broken.
+    if (step(c, i, [car.position[0] + (ahead < 3 ? 1.9 : 0.6), car.position[2] + 7], 4.6)) c.counters['drive/leads'] = 1;
   } else if (z > THROW && since(c, 'drive/throw') < WAITS) {
     // Their own engine, right over their heads, at a house with nobody in it. He holds the van back until it has come down.
     if (mark(c, 'drive/throw')) {
@@ -165,7 +185,7 @@ function halt(c: C) {
     c.counters['drive/leads'] = 1;
     step(c, i, [laneX(z + 1.5), z + 1.5], 2);
   }
-  const most = Math.max(0.4, Math.min(5, (ahead - 4.5) * 0.9)), fast = pace(car);
+  const most = Math.max(c.counters['drive/leads'] ? 0.4 : 1.2, Math.min(5, (ahead - 4.5) * 0.9)), fast = pace(car);
   if (fast > most) {
     for (const k of [0, 2]) car.velocity[k] *= most / fast;
     car.speed = Math.sign(car.speed) * Math.min(Math.abs(car.speed), most);
@@ -195,6 +215,7 @@ function kin(c: C, car: { position: Vec3; yaw: number }) {
   }
   const i = v.id.indexOf(n['drive/kin/id']), side = v.x[i] < car.position[0] ? -1 : 1;
   if (i < 0 || host(c).s.army.hp[i] <= 0) return;
+  n['drive/kin/side'] = side * Math.sign(Math.cos(car.yaw));
   const to: At = [car.position[0] + 1.7 * side * Math.abs(Math.cos(car.yaw)) + Math.sin(car.yaw) * 1.1, car.position[2] - 1.7 * side * Math.sin(car.yaw) * Math.sign(Math.cos(car.yaw)) + Math.cos(car.yaw) * 1.1];
   if (parted(c) || t > GOES - 3.5) return void step(c, i, [car.position[0] + side * (LANE.half + 0.6), v.z[i]], 1.4);
   if (!step(c, i, to, 2.4)) return;
@@ -234,24 +255,33 @@ function opens(c: C) {
     }
   }
 }
-/** Nobody is in it any more, and nobody is near it: then they walk, as in every other way out. Whoever is only ahead of it while his sister drives waits for her at the carts. */
+/**
+ * Nobody is in it, and nobody is near it: then they walk, as in every other way out. Only as long as it stands there or is a wreck, and once shots
+ * have fallen. After he has let them pass his sister drives it home in any case, wherever they are, and only this act can stop it there.
+ */
 export function strays(c: C) {
-  const v = van(c), left = !v || !(v.health > 0) || (living(c).length > 0 && !v.occupants.length && living(c).every((p) => Math.hypot(p.position[0] - v.position[0], p.position[2] - v.position[2]) > 45 && !((v.route || since(c, 'drive/alone') >= 0) && p.position[2] > v.position[2] && flat(p.position, CARTS) < 60)));
-  if (!left) { delete c.counters['drive/left']; return false; }
+  const v = van(c), wreck = !v || !(v.health > 0), far = !wreck && living(c).length > 0 && !v.occupants.length && living(c).every((p) => Math.hypot(p.position[0] - v.position[0], p.position[2] - v.position[2]) > 45);
+  if (!wreck && (!far || (passed(c) && !broken(c)))) { forget(c, 'drive/left'); return false; }
   mark(c, 'drive/left');
-  return since(c, 'drive/left') > 5;
+  if (since(c, 'drive/left') <= 5) return false;
+  if (v) delete v.route;
+  return true;
 }
 export function driveTalk(c: C) {
-  const him = since(c, 'guard/follows') >= 0, t = since(c, 'last/home');
-  if (t > 0.8 && mark(c, 'said/theirs')) c.act(lines.theirs);
-  if (t > 3.6 && mark(c, 'said/back')) c.act(him ? lines.back : lines.backAlone);
-  if (t > 8 && mark(c, 'said/carts')) c.act(lines.carts);
+  const him = since(c, 'guard/follows') >= 0, t = since(c, 'last/home'), v = van(c), last = c.person('last');
+  // She sees who it is while they are still coming up with him, and not when he lies in the back already.
+  if (v && last?.mode === 'carry' && flat(last.position, [v.position[0], v.position[2]]) < 26) mark(c, 'van/sees');
+  if (t < 0 && since(c, 'van/sees') > 0 && !tense(c) && calm(c, 0) && mark(c, 'said/theirs')) c.act(lines.theirs);
+  if (since(c, 'said/theirs') > 3.7 && t < 1.5 && mark(c, 'said/back')) c.act(him ? lines.back : lines.backAlone);
+  if (t > 3 && since(c, 'drive/off') < 0 && calm(c) && mark(c, 'said/carts')) c.act(lines.carts);
   if (since(c, 'drive/halt') > 0.3 && since(c, 'drive/stood') < 0 && mark(c, 'said/stop')) c.act(lines.stop);
-  if (since(c, 'drive/looks') > 0.8 && mark(c, 'said/looks')) c.act(lines.smile);
+  if (since(c, 'drive/looks') > 0.8 && !passed(c) && calm(c, 0) && mark(c, 'said/looks')) c.act(lines.smile);
   if (since(c, 'drive/pass') > 3.5 && !broken(c) && mark(c, 'said/hats')) c.act(lines.hats);
   if (since(c, 'drive/lands') > 0.6 && !broken(c) && mark(c, 'said/what')) c.act(lines.what);
-  if (since(c, 'drive/lena') > 0.2 && mark(c, 'said/lena')) c.act(lines.lena);
+  if (since(c, 'drive/lena') > 0.2 && since(c, 'drive/lena') < 5 && calm(c) && mark(c, 'said/lena')) c.act(lines.lena);
   if (since(c, 'drive/kin') > 1.2 && !broken(c) && mark(c, 'said/kin')) c.act(lines.kin);
   if (since(c, 'drive/found') > 2 && !broken(c) && mark(c, 'said/found')) c.act(him ? lines.brother : lines.brotherAlone);
+  // He is with his own people, and looks back.
+  if (since(c, 'drive/home') > 1.4 && !broken(c) && calm(c, 0) && mark(c, 'said/home')) c.act(lines.thanks);
   if (since(c, 'drive/broken') > 0.3 && since(c, 'drive/off') >= 0 && mark(c, 'said/floor')) c.act(lines.floor);
 }

@@ -1,7 +1,8 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
-import { pressed } from '../06-home-court/small.ts';
+import { pressed, squad } from '../06-home-court/small.ts';
+import { WITS } from '../../../src/sim/wits.ts';
 import { BELLS, COAT, LAKE, areas, bearing, hall, start } from './places.ts';
 import { say, still as silence, told } from './talk.ts';
 
@@ -104,13 +105,19 @@ export function launch(c: C, tag: string, at: Vec3, yaw: number, units: UnitId[]
   });
 }
 const LOOP: Vec3[] = [[765, LAKE, -462], [728, LAKE, -446], [690, LAKE, -412], [655, LAKE, -395], [676, LAKE, -396], [716, LAKE, -430], [752, LAKE, -448]];
+/** Open water off the wreck, some fifteen metres from where their own boat lies. */
+const WRECK: Vec3 = [856, LAKE, -512];
 /** What lies on the lake when they come out of the wreck. A shot at the car park has already called half of them ashore. */
 export function people(c: C) {
   if (!mark(c, 'lake/people')) return;
   const fewer = c.counters['shore/alarm'] !== undefined;
   BELLS.forEach(([x, y, z], i) => launch(c, 'bell' + i, [x - 3.4, y, z + 2.2], bearing + [0.2, -0.3, 0.1][i], RINGERS[fewer ? 0 : n(c)], 'work'));
-  launch(c, 'watch', LOOP[2], bearing, WATCH[fewer ? 0 : n(c)]);
-  c.act({ patrol: 'watch', route: LOOP.slice(2).concat(LOOP.slice(0, 2)), speed: 1.7 });
+  // A house has just fallen into their lake. The nearer one comes to see, and whoever gets out of the wreck meets the rule before he knows it.
+  launch(c, 'watch', [806, LAKE, -486], Math.atan2(806 - WRECK[0], -486 - WRECK[2]), WATCH[fewer ? 0 : n(c)]);
+  send(c, 'watch', WRECK);
+  mark(c, 'seeks/first');
+  // The other half of the lake has one of its own.
+  if (!fewer) { launch(c, 'hunter2', LOOP[2], bearing, WATCH[0]); onward(c, 'hunter2', LOOP[2]); }
   c.act({ throttle: 'glass', enabled: true });
 }
 /** Stopping one is a hand on the clapper. After that it can be rung, and then it is a lie one can tell the whole lake. */
@@ -146,17 +153,110 @@ export function asks(c: C) {
     mark(c, 'asks');
   }
   const t = since(c, 'asks'), done = (phase: string) => { mark(c, 'watch/done'); cue(c, phase); };
-  if (t > 3 && mark(c, 'watch/asks')) { cue(c, 'watch/asks'); const at = up(c)[0]?.position; if (boat && at) c.act({ patrol: 'watch', route: [[at[0], LAKE, at[2]]], speed: 1.6 }); }
+  if (t > 3 && mark(c, 'watch/asks')) { cue(c, 'watch/asks'); const at = up(c)[0]?.position; if (boat && at) c.act({ patrol: 'watch', route: [[at[0], LAKE, at[2]]], speed: flat(boat.position, at) > 40 ? CHASE : 1.6 }); }
   if (t > 3.6) say(c, 'answer', { fresh: 6 });
   if (t > 11 && mark(c, 'watch/again')) cue(c, 'watch/asks');
   if (!boat || !c.alive('watch')) return done('watch/content');
   const rang = [0, 1, 2].find((i) => since(c, 'rang/' + i) >= 0 && k['rang/' + i] > k.asks);
-  if (t > 3 && rang !== undefined) { k['watch/answer'] ??= k['rang/' + rang]; if (since(c, 'watch/answer') > 3.5) { c.act({ patrol: 'watch', route: LOOP, speed: 1.7 }); done('watch/content'); } return; }
+  // The right answer: he is all right, and nobody has to come and look.
+  if (t > 3 && rang !== undefined) { k['watch/answer'] ??= k['rang/' + rang]; if (since(c, 'watch/answer') > 3.5) { BELLS.forEach((_, i) => { if (silent(c, i)) mark(c, 'seeks/' + i); }); for (const b of crewed(c)) onward(c, b.tag, b.v.position); done('watch/content'); } return; }
   // No answer is one as well.
   if (t > 21) { k['joins/watch'] ??= c.tick; k['lake/calls'] = c.tick; const at = up(c)[0]?.position; if (at) c.act({ patrol: 'watch', route: [[at[0], LAKE, at[2]]], speed: 4 }); done('watch/comes'); c.act({ group: 'watch', pose: 'join' }); }
 }
 /** While they wait for an answer the last bell can wait too. */
 export const asked = (c: C) => c.counters.asks !== undefined && c.counters['watch/done'] === undefined;
+
+// ---- The boats with the lamps
+/** Metres round a bell at which they go about looking, and seconds they look. */
+const ROUND = 10, LOOKS = 9;
+/** Seconds from a sound until they have turned round. One hears them do it, and has that long and the way they still have to row. */
+const TURN = 2;
+/** Metres a second at which they row to a sound, and metres from which they hear a motor. */
+const CHASE = 6, HEARS = 110;
+/** On their round they are faster than a motor nobody hears, so whoever lets them pass has them in front of him. */
+const GOES = 4;
+/** Metres and seconds after which men who were after somebody have lost him in the fog. */
+const LOST = 24, FORGETS = 5;
+/** Seconds after the last one has been shot empty until another one can come. */
+const LATER = 9;
+/** Two lie on the lake from the start. The others come for whoever is loud, or when nobody is left. */
+const HUNTERS = ['watch', 'hunter2', 'hunter3', 'hunter4', 'hunter5'] as const;
+type Hunter = (typeof HUNTERS)[number];
+const crewed = (c: C) => HUNTERS.flatMap((tag) => { const v = floats(c, tag); return v && !taken(c, v) && c.alive(tag) > 0 ? [{ tag, v }] : []; });
+/** Sends one of them to a sound. `heard` false: he has heard nothing, he is only on his round. */
+function send(c: C, tag: Hunter, [x, , z]: Vec3, heard = true) {
+  const k = c.counters, key = 'seeks/' + tag;
+  k[key + '/x'] = Math.round(x); k[key + '/z'] = Math.round(z); k[key] = c.tick;
+  delete k[key + '/there'];
+  if (heard) delete k[key + '/turned'];
+  else { k[key + '/turned'] = c.tick; c.act({ patrol: tag, route: [[x, LAKE, z]], speed: GOES }); }
+}
+/**
+ * One of them comes to every bell that falls silent, and to every sound after that: the last one counts, and the nearest boat goes. So a bell, a bottle or a
+ * shot at the other end is a way to be rid of it. Where nothing is to be heard they go on to the next of theirs that still rings, and look whether he is all right.
+ */
+export function seeks(c: C) {
+  const k = c.counters, boats = crewed(c);
+  if (asked(c) || k.turned !== undefined) return;
+  const now = noise(c), fell = BELLS.findIndex((_, i) => silent(c, i) && k['seeks/' + i] === undefined);
+  if (!boats.length) return again(c, now?.at ?? BELLS[fell]);
+  delete k['seeks/none'];
+  const nearest = (at: Vec3) => boats.reduce((a, b) => (flat(b.v.position, at) < flat(a.v.position, at) ? b : a)), goes = (at: Vec3) => { k['seeks/x'] = Math.round(at[0]); k['seeks/z'] = Math.round(at[2]); delete k['seeks/motor']; send(c, nearest(at).tag, at); };
+  const moved = now ? Math.hypot(now.at[0] - (k['seeks/x'] ?? 0), now.at[2] - (k['seeks/z'] ?? 0)) : 0;
+  if (fell >= 0) { mark(c, 'seeks/' + fell); goes(BELLS[fell]); }
+  else if (now && now.loud > 1 && moved > 15) goes(now.at);
+  // A motor that has been too loud for longer than the warning lasts: they row after it for as long as they hear it, and then to where it was last.
+  else if (now?.loud === 1 && since(c, 'lake/warned') > 4 && moved > 12) {
+    const { tag, v } = nearest(now.at), key = 'seeks/' + tag;
+    // Whoever is after it already does not turn round anew at every metre.
+    if (flat(v.position, now.at) < HEARS && k['seeks/motor'] === HUNTERS.indexOf(tag) && since(c, key) < 30) { for (const q of ['seeks', key]) { k[q + '/x'] = Math.round(now.at[0]); k[q + '/z'] = Math.round(now.at[2]); } delete k[key + '/there']; if (k[key + '/turned'] !== undefined) c.act({ patrol: tag, route: [now.at], speed: CHASE }); }
+    else if (flat(v.position, now.at) < HEARS) { goes(now.at); k['seeks/motor'] = HUNTERS.indexOf(tag); }
+  }
+  for (const { tag, v } of boats) {
+    const key = 'seeks/' + tag;
+    if (c.near(v.position, LOST)) k[key + '/near'] = c.tick;
+    else if (since(c, key + '/near') > FORGETS && (since(c, 'lake/calls') < 0 || since(c, 'lake/calls') > 12)) { delete k[key + '/near']; delete k['joins/' + tag]; if (squad(c, tag)?.awake) c.act({ group: tag, pose: 'guard' }); }
+    if (tag === 'watch' && k['seeks/first'] !== undefined) {
+      // They are looking for what has fallen into their lake, and not for people. They stare and they call, and go on. Whoever makes a noise is somebody else.
+      const { army } = host(c).s, n = army.groups.indexOf(tag), men = Array.from({ length: army.view.count }, (_, i) => i).filter((i) => army.group[i] === n && army.hp[i] > 0);
+      if (now || men.some((i) => army.hp[i] < army.max[i])) delete k['seeks/first'];
+      else {
+        for (const i of men) army.wits[i] = Math.min(army.wits[i], WITS.sure - 40);
+        // The wreck groans and somebody splashes about. It gets them to their feet, and no more than that.
+        if (men.some((i) => !army.view.pose[i])) c.act({ group: tag, pose: 'guard' });
+      }
+    }
+    if (k[key] === undefined) { onward(c, tag, v.position); continue; }
+    if (since(c, key) < TURN) continue;
+    const at: Vec3 = [k[key + '/x'], LAKE, k[key + '/z']];
+    if (mark(c, key + '/turned')) {
+      // Two strokes on wood, and a lamp turns. Not from somebody who is there already.
+      if (flat(v.position, at) > ROUND * 2 && (since(c, 'seeks/calls') < 0 || since(c, 'seeks/calls') > 10)) { k['seeks/calls'] = c.tick; cue(c, 'lake/calls'); }
+      c.act({ patrol: tag, route: [at], speed: CHASE });
+    }
+    if (flat(v.position, at) < ROUND + 4 && mark(c, key + '/there')) {
+      const round = [0, 1, 2, 3, 4, 5].map((i): Vec3 => [at[0] + Math.cos(i) * ROUND, LAKE, at[2] + Math.sin(i) * ROUND]).filter(([x, , z]) => wet(c, x, z));
+      c.act({ patrol: tag, route: round.length ? round : [at], speed: 1.7 });
+    }
+    if (since(c, key + '/there') > LOOKS) onward(c, tag, at);
+  }
+}
+/** On to another one of theirs that still rings and that no other boat is at. If there is none, out on the lake and back. */
+function onward(c: C, tag: Hunter, from: Vec3) {
+  if (tag === 'watch') delete c.counters['seeks/first'];
+  const k = c.counters, free = (at: Vec3) => flat(at, from) > 15 && !HUNTERS.some((o) => o !== tag && k['seeks/' + o] !== undefined && Math.hypot(k[`seeks/${o}/x`] - at[0], k[`seeks/${o}/z`] - at[2]) < 15);
+  const near = (list: Vec3[]) => list.filter(free).sort((a, b) => flat(a, from) - flat(b, from))[0];
+  send(c, tag, near(BELLS.filter((_, i) => !silent(c, i))) ?? near(LOOP) ?? LOOP[0], false);
+}
+/** Nobody is left to look. The next sound brings another one out of the fog, one at a time and never from in front. */
+function again(c: C, at?: Vec3) {
+  mark(c, 'seeks/none');
+  if (since(c, 'seeks/none') < LATER || !at || c.tick % 15) return;
+  const tag = HUNTERS.find((id) => !c.vehicle(id));
+  if (!tag) return;
+  behind(c, tag, at);
+  if (c.vehicle(tag)) { send(c, tag, at); cue(c, 'lake/calls'); }
+}
 
 // ---- The boat that searches
 /** What the noise costs. A warning, and four seconds to stop. Then they come to where it was, out of the fog and never from in front. */
@@ -167,26 +267,25 @@ export function search(c: C) {
   if (k.loud > 24 && since(c, 'lake/warned') < 0) { k['lake/warned'] = c.tick; cue(c, 'lake/listens'); }
   if (now?.loud === 1 && since(c, 'lake/warned') >= 0) say(c, 'slow', { fresh: 5 });
   if (since(c, 'lake/warned') > 25 && !k.loud) delete k['lake/warned'];
-  const at: Vec3 = [k['loud/x'] ?? 0, LAKE, k['loud/z'] ?? 0], boat = floats(c, 'watch');
+  const at: Vec3 = [k['loud/x'] ?? 0, LAKE, k['loud/z'] ?? 0];
   if (k.loud > 110 && since(c, 'lake/warned') > 3 && (since(c, 'lake/calls') < 0 || since(c, 'lake/calls') > 20)) {
     k['lake/calls'] = c.tick;
     k['calls'] = (k['calls'] ?? 0) + 1;
     k.loud = 0;
     cue(c, 'lake/calls');
-    if (boat && !taken(c, boat)) c.act({ patrol: 'watch', route: [at], speed: 4 });
-    // A second one, from where the noise has already been. One for each of the crew, no more.
-    if (k['calls'] > 1 && k['calls'] <= 1 + c.players.length) behind(c, 'hunter' + k['calls'], at);
+    // One more, from where the noise has already been. One for each of the crew, no more.
+    const more = HUNTERS.slice(2, 2 + c.players.length).find((id) => !c.vehicle(id));
+    if (k['calls'] > 1 && more) { behind(c, more, at); if (c.vehicle(more)) { send(c, more, at); k['seeks/motor'] = HUNTERS.indexOf(more); } }
   }
-  for (const tag of ['watch', 'hunter2', 'hunter3', 'hunter4', 'hunter5']) {
+  for (const tag of HUNTERS) {
     const v = floats(c, tag);
     if (!v || taken(c, v)) continue;
     const near = c.near(v.position, 17), hunting = since(c, 'lake/calls') >= 0 && since(c, 'lake/calls') < 24;
     if (hunting && near && mark(c, 'joins/' + tag)) c.act({ group: tag, pose: 'join' });
   }
   if (since(c, 'lake/calls') > 24 && mark(c, 'calm/' + k['calls'])) {
-    for (const tag of ['watch', 'hunter2', 'hunter3', 'hunter4', 'hunter5']) {
+    for (const tag of HUNTERS) {
       if (!floats(c, tag) || taken(c, floats(c, tag)!)) continue;
-      c.act({ patrol: tag, route: LOOP, speed: 1.7 });
       if (!c.near(floats(c, tag)!.position, 24)) { delete k['joins/' + tag]; c.act({ group: tag, pose: 'guard' }); }
     }
     cue(c, 'lake/settles');
@@ -208,15 +307,15 @@ function behind(c: C, tag: string, at: Vec3) {
   }
   if (!best) return;
   launch(c, tag, best, Math.atan2(best[0] - at[0], best[2] - at[2]), WATCH[0]);
-  c.act({ patrol: tag, route: [at], speed: 3.6 });
+  c.act({ patrol: tag, route: [at], speed: CHASE });
 }
 
 // ---- What follows them
 /** Metres it keeps. */
 const KEEPS = 21;
-const place = (c: C): Vec3 => [c.counters['deep/x'], LAKE, c.counters['deep/z']];
+export const place = (c: C): Vec3 => [c.counters['deep/x'], LAKE, c.counters['deep/z']];
 const show = (c: C) => { if (c.tick % 3 === 0) c.act({ moveProp: 'follower', at: [Math.round(c.counters['deep/x'] * 100) / 100, LAKE, Math.round(c.counters['deep/z'] * 100) / 100] }); };
-function swim(c: C, to: Vec3, speed: number) {
+export function swim(c: C, to: Vec3, speed: number) {
   const k = c.counters, dx = to[0] - k['deep/x'], dz = to[2] - k['deep/z'], d = Math.hypot(dx, dz), s = Math.min(d, speed / 30);
   if (d < 0.05) return 0;
   // Round the shallows, and not over them.
@@ -296,7 +395,7 @@ export function take(c: C, tag: string) {
 }
 const THEIRS = ['bell0', 'bell1', 'bell2', 'over0', 'over1', 'watch', 'hunter2', 'hunter3', 'hunter4', 'hunter5', 'late', 'gate0', 'gate1'];
 /** From the turn on. It goes to whatever is loud, under the water, and what it finds there it takes. The crew gets three warnings and a hull full of water. */
-export function deep(c: C) {
+export function deep(c: C, elsewhere?: (c: C) => boolean) {
   const k = c.counters;
   if (k.turned === undefined) return;
   // What a noise costs, once and before anybody has made one: on its way up it hits their own hull.
@@ -329,6 +428,8 @@ export function deep(c: C) {
   } else if (since(c, 'deep/heeds') >= 0 && since(c, 'deep/heeds') < 0.2) {
     // A bell out there, again and again. See call.ts.
     swim(c, [k['heeds/x'], LAKE, k['heeds/z']], 6);
+  } else if (elsewhere?.(c)) {
+    // Down in the theatre it has something of its own to do. See pit.ts.
   } else if (who) {
     // It keeps them company. Alongside, and a little ahead.
     const a = c.tick / 260, to: Vec3 = [who.position[0] + Math.cos(a) * 13, LAKE, who.position[2] + Math.sin(a) * 13];

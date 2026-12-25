@@ -202,6 +202,12 @@ Who runs drops his shield and looks for a place the shooter cannot see, round th
 
 [pastime.ts](pastime.ts), used through [MISSIONS.md](MISSIONS.md#population). Every group that waits, halts or has lost the players takes up one thing after another: `fire`, `chest`, `argue`, `pray`, `car`, `fallen`, `dice`, `small`. 15 to 70 s each, 4 to 12 s between two, never one of its last two again if there is a choice. What suits them depends on what they were placed for and on their contingent. It begins within 105 m of a player, so it is under way when he comes round the corner. It asks `gesture.ts` for the movements and touches neither the shared dice nor anybody who is awake. `pastimeOf(g, squad)` for tests and the lab.
 
+## Ranks that react
+
+[ranks.ts](ranks.ts). Men a mission has told to stand (`steady` far beyond `HELD`) used to do nothing when somebody was shot beside them. Now they hold their place, but like people. Within 5 m all of them, up to 8 m some: they flinch, shields come up towards the shooter, one looks at the dead man, a sergeant shouts, somebody closes the gap about two seconds later, and now and then a frightened one steps back and is pushed forward again. After four deaths within 7 m and 12 s that part of the ranks, in its whole depth, goes 10 m out of range together and comes back 13 s later. One bullet through three men counts once.
+
+It is laid over whatever the mission does: `leaveRanks()` takes it off at the start of the movement, `takeRanks()` puts it on at the end, so nobody who moves the men has to know about it. Men a mission leads (`patrol`) only flinch, look and turn, they never leave their place. Never in a truce, in an accepted duel, or for the groups in `Mission.unmoved`. Own hash instead of the shared dice, state in `s.ranks`. Phases `ranks/shout` and `ranks/back` for sound. About 0.1 ms a tick with 400 men and a death every two seconds.
+
 ## Chase
 
 [chase.ts](chase.ts). When a player leaves, those called out run at 5.9 m/s (levies), 5.4 (mail) or 4.6 (plate) for five seconds and strike while they run, then they are out of breath. So a jog (4.8) is not safe and a sprint is. Dogs run 8.2 for as long. A shield wall breaks up when he turns his back on it.

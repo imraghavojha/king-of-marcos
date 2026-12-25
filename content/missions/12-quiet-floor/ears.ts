@@ -158,9 +158,9 @@ export function ring(c: C, why: 'bell' | 'horn' | 'door') {
 }
 /** Whoever has gone down begins again in a quiet house. Otherwise he would wake up in the middle of the alarm beside the old man, again and again. */
 export function again(c: C) {
-  const { counters } = c, g = host(c), tries = g.s.director.recovering;
-  if (tries <= (counters.tries ?? 0)) return;
-  counters.tries = tries;
+  const { counters } = c, g = host(c);
+  // The engine says so once, in the tick it happens. Its count of restarts begins again at every checkpoint.
+  if (!g.events.some((e) => e.type === 'mission' && e.phase === 'restore')) return;
   if (alarmed(c)) calm(c);
   const i = slot(c, 'blind'), p = c.players.find((q) => q.health > 0);
   if (i < 0 || !p || !(g.s.army.hp[i] > 0)) return;

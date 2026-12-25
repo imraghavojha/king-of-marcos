@@ -187,8 +187,8 @@ export function posed(folder: string, who: string, pose: string, mask?: Mask, ha
   const out = { pose: a.pose, rig, s, bends, groups: j.groups as string[], kinds }; ready.set(key, out); return out;
 }
 /** One picture of a dressed body in a pose of play, seen from `view` (yaw, up, metres): shape, baked shade and folds, without the weaves of the real shader. `level`: which level of detail. */
-export function still(o: { folder: string; who: string; pose: string; view: string; size: number; level?: number; middle?: number; /** Looks at this joint instead. */ joint?: number; mask?: Mask; hand?: Reach; /** Paints red where one looks at the inside of cloth. */ inside?: boolean }) {
+export function still(o: { folder: string; who: string; pose: string; view: string; size: number; level?: number; middle?: number; /** Looks at this joint instead. */ joint?: number; mask?: Mask; hand?: Reach; /** Paints red where one looks at the inside of cloth. */ inside?: boolean; /** Only these garments. */ only?: string[] }) {
   const r = posed(o.folder, o.who, o.pose, o.mask, o.hand), near = o.joint === undefined ? null : r.pose.p.subarray(o.joint * 3, o.joint * 3 + 3), at = near ? [r.s.position[0] + near[0], 0, r.s.position[2] + near[2]] : r.s.position, skip = new Set(['under', 'rig', 'extras']), pic = new Picture(o.size, Math.round(o.size * 1.25), [at[0], near ? near[1] : o.middle ?? 1.12, at[2]], o.view.split(',').map(Number) as Scene['view']);
-  for (const k of r.kinds) r.groups.forEach((name, g) => { if (skip.has(name)) return; pic.now = g + 1; const t = k.levels[g][o.level ?? 0]; for (let i = 0; i < t.length; i += 3) pic.soft(k.v, k.w, k.c, t[i], t[i + 1], t[i + 2], !!o.inside && k.name === 'cloth'); });
+  for (const k of r.kinds) r.groups.forEach((name, g) => { if (skip.has(name) || (o.only && !o.only.includes(name))) return; pic.now = g + 1; const t = k.levels[g][o.level ?? 0]; for (let i = 0; i < t.length; i += 3) pic.soft(k.v, k.w, k.c, t[i], t[i + 1], t[i + 2], !!o.inside && k.name === 'cloth'); });
   return { width: pic.w, height: pic.h, pixels: Buffer.from(pic.rgb), tag: pic.tag, groups: r.groups };
 }

@@ -252,11 +252,14 @@ export class Lights {
   }
 }
 
+/** Metres of reach from which on houses stand in the way of a light. A lamp at a door reaches less: the map of heights is so coarse that its light would lie on the wall beside it in stripes. */
+const FAR_LIGHT = 30;
 /**
- * Calls `shade` for every light that reaches a point. `direction` points at the light, `lux` is its light there.
+ * Calls `shade` for every light that reaches a point. `wall` says how much gets past the houses, for far-reaching lights without a shadow map.
+ * `face`: which way the surface looks, if it is one. `direction` points at the light, `lux` is its light there.
  * Works in the vertex shader as well, because cells are found from the world position.
  */
-export const eachLight = (position: Node, shade: (light: { direction: Node; lux: Node; distance: Node; core: Node }) => void, shadow?: (layer: Node, clip: Node, direction: Node) => Node, bounce?: (lux: Node, spread: Node) => void): void => {
+export const eachLight = (position: Node, shade: (light: { direction: Node; lux: Node; distance: Node; core: Node; /** Metres it reaches. */ reach: Node }) => void, shadow?: (layer: Node, clip: Node, direction: Node) => Node, bounce?: (lux: Node, spread: Node) => void, wall?: (direction: Node, distance: Node) => Node, face?: Node): void => {
   Fn(() => {
     If(active.greaterThan(0), () => {
       const view = frame.view.mul(vec4(position, 1)).xyz.toConst(), depth = view.z.negate().max(NEAR).toConst();
@@ -286,13 +289,16 @@ export const eachLight = (position: Node, shade: (light: { direction: Node; lux:
             kept.assign(smoothstep(-0.12, 0.02, inside.x.min(inside.y).min(inside.z)));
             power.mulAssign(kept);
           });
+          // Only a few lamps have a shadow map. A great fire without one would shine through a whole house and light its corridors like a box.
+          if (wall) If(tint.w.mod(2).lessThan(0.75).and(place.w.greaterThan(FAR_LIGHT)).and(power.greaterThan(0)), () => { kept.assign(wall(direction, distance)); If(tint.w.lessThan(1.5), () => { power.mulAssign(kept); }); });
           // What comes back from the floor and walls. In a room it hardly depends on where you stand.
           if (bounce) bounce(tint.rgb.mul(window).mul(window).mul(cone).mul(kept).div(square.max(1)), tint.rgb.mul(window).mul(window).mul(kept).mul(tint.w.fract().div(0.49)).div(square.add(10)));
           if (shadow) If(tint.w.greaterThan(1.5).and(power.greaterThan(0)), () => {
-            const p = vec4(position, 1).toConst(), row = (r: number): Node => textureLoad(lightSheet, ivec2(id, 5 + r)).dot(p);
+            // A wall the light only grazes is as coarse in the map as stairs, and would shade itself in stripes. So the question is asked a little in front of it.
+            const p = vec4(face ? position.add(face.mul(distance.mul(0.009).min(0.12))) : position, 1).toConst(), row = (r: number): Node => textureLoad(lightSheet, ivec2(id, 5 + r)).dot(p);
             power.mulAssign(shadow(tint.w.mul(0.5).floor().sub(1), vec4(row(0), row(1), row(2), row(3)), direction));
           });
-          If(power.greaterThan(0), () => { shade({ direction, lux: tint.rgb.mul(power), distance, core }); });
+          If(power.greaterThan(0), () => { shade({ direction, lux: tint.rgb.mul(power), distance, core, reach: place.w }); });
         });
       };
       Loop({ start: int(0), end: int(MOST_WIDE), name: 'k' }, ({ k }: Node) => {

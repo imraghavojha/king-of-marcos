@@ -1,6 +1,7 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { ANIMS } from '../../../src/shared/constants.ts';
+import { poses } from '../../../src/sim/roles.ts';
 import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { across, call, land, onIt, spin, SPIN, stagePoint, STAGE, swing, SWING, X, Z } from './machines.ts';
@@ -9,7 +10,7 @@ import { dying, falling } from './big.ts';
 import { life } from './life.ts';
 import { call as lineUp } from './call.ts';
 import { drawn, lamp, real, reads, sceneOf, scenes } from './scenes.ts';
-import { dresses, gone, hands, loud, manners, part, played } from './wardrobe.ts';
+import { dresses, gone, hands, loud, manners, off as goOff, part, played } from './wardrobe.ts';
 import { areas, building, rooms, traps } from './places.ts';
 import { lines } from './lines.ts';
 
@@ -119,6 +120,7 @@ function trapdoors(c: C) {
  * What happens once he has none is in fight.ts.
  */
 const FULL = 5000;
+const PATROL = poses.indexOf('patrol');
 function guarded(c: C) {
   const boss = c.boss('herald'), a = host(c).s.army, i = boss ? a.view.id.indexOf(boss.id) : -1;
   if (i < 0) return;
@@ -126,6 +128,9 @@ function guarded(c: C) {
   a.hp[i] = FULL;
   // He does not hit anybody while he reads. That comes later, and is announced.
   a.passive[i] = 1; a.wind[i] = a.special[i] = 0;
+  // A shot in the scene before has woken him. An enemy awake beside them is what everybody looks at, and nobody at how they die. As in his own
+  // fight he is posed, but not held: whoever is held runs away once they have got up again (wardrobe.ts, haunted).
+  if (c.id === 'death') { if (!a.view.pose[i]) a.view.pose[i] = PATROL; a.stun[i] = 0; }
 }
 function herald(c: C) {
   if (fighting(c) || c.id === 'herald') return fight(c);
@@ -185,6 +190,7 @@ function disguise(c: C) {
   // On the stage a gun is a prop, and gets a hand. Anywhere else it is a gun.
   hands(c, () => (sceneOf(c) ? drawn(c) : stop(c)));
   manners(c);
+  goOff(c);
   const { squads } = host(c).s.acts, on = disguised(c);
   if (on !== !!c.counters['calm/on']) c.counters['calm/on'] = on ? 1 : 0;
   // Asked again and again: men may have come since.

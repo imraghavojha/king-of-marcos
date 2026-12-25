@@ -54,7 +54,7 @@ export class Under {
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(position, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(st, 2)); g.setAttribute('kind', new T.Float32BufferAttribute(kind, 1)); g.setIndex(index);
     const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending });
-    m.lights = false; m.fog = false;
+    m.lights = false; m.fog = false; m.userData.lean = { skip: true };
     const k: Node = attribute('kind', 'float'), q: Node = uv(), p: Node = tsl.positionWorld;
     const motes: Node = surfaceNoise(vec2(p.x.mul(0.21).add(p.z.mul(0.13)), p.y.mul(0.24).add(frame.time.mul(0.012)))), fine: Node = surfaceNoise(vec2(p.x.add(p.z).mul(0.9), p.y.mul(0.9).add(frame.time.mul(0.03))));
     const slit: Node = smoothstep(1, 0.05, q.x).mul(smoothstep(0, 0.05, q.y)).mul(smoothstep(1, 0.93, q.y)), hang: Node = smoothstep(1, 0.1, q.y).mul(q.x.mul(q.x.oneMinus()).mul(4).pow(2.2));

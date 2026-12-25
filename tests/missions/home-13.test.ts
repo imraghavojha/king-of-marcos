@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
-import loop from '../../content/missions/13-bus-loop/index.ts';
+import city13 from '../../content/missions/13-bus-loop/index.ts';
 import { areas, busWay, groups, ids, start as START } from '../../content/missions/13-bus-loop/places.ts';
 import { coach } from '../../content/missions/13-bus-loop/crowd.ts';
 import { clinging } from '../../content/missions/13-bus-loop/home.ts';
 import { lines } from '../../content/missions/13-bus-loop/lines.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
+
+// Empty ground has no buildings to dress.
+const { heroSets: _, ...loop } = city13;
 
 // What the critic asked for in mission 13 (reports/critique/13.md), on flat, empty ground.
 function start() {
@@ -89,4 +92,12 @@ test('one drives home oneself: the marker is the bus, the wreck, one at the door
   assert.ok(hung);
   assert.ok(said(events).includes(lines.wood.line) && said(events).includes(lines.ticket.line));
   assert.equal(act(g), 'counted');
+});
+test('whoever begins the game on the garage sees the tower come', () => {
+  const g = start();
+  g.runtime.act({ goto: 'tower' });
+  // Alone up there, far from where it begins: it must arrive, and never jump back to where it stood.
+  let last = 0;
+  for (let s = 0; s < 120 && g.s.counters['keep/stands'] === undefined; s++) { run(g, 1, [-640, 24.9, -20]); const now = g.runtime.piece('roller'); assert.ok(now >= last, `${last} -> ${now}`); last = now; }
+  assert.notEqual(g.s.counters['keep/stands'], undefined);
 });

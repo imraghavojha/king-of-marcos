@@ -18,9 +18,10 @@ const DO = {
   stand: [8, anim.idle], work: [8, anim.operate], kneel: [8, anim.kneel], pray: [8, anim.pray], shout: [8, anim.shout], point: [8, anim.point],
   cheer: [8, anim.cheer], salute: [8, anim.brace], carry: [8, anim.carry], duck: [8, anim.cower], sit: [1, anim.idle], eat: [2, anim.kneel], talk: [5, anim.idle], sleep: [1, anim.idle], chalk: [8, anim.operate],
   drink: [8, anim.cheer], laces: [8, anim.operate], tend: [8, anim.operate],
+  bet: [5, anim.idle], argue: [5, anim.idle], answer: [5, anim.idle],
 } as const;
 /** Those of them that have a movement of their own, with whatever belongs into the hands. See src/sim/gesture.ts. */
-const OWN = ['sleep', 'chalk', 'pray', 'drink', 'laces', 'tend'] as const;
+const OWN = ['sleep', 'chalk', 'pray', 'drink', 'laces', 'tend', 'bet', 'argue', 'answer'] as const;
 const own = (does: Doing) => OWN.find((k) => k === does) ?? null;
 export type Doing = keyof typeof DO;
 /** From second `t` on he does this at `at`, facing `to`. Without a place he stays where he was. */
@@ -76,7 +77,8 @@ export function play(c: C, group: string, k: number, steps: readonly Step[], t: 
 export function seek(c: C, key: string, i: number, to: ArrayLike<number>, pace = 1.35): boolean {
   const { counters } = c, g = host(c), v = g.s.army.view, { land } = g;
   if (flat([v.x[i], 0, v.z[i]], to) < 0.5) return true;
-  if (c.tick % 9 === 0 || counters[key + '/x'] === undefined) {
+  // Not all of them in the same tick.
+  if ((c.tick + i) % 9 === 0 || counters[key + '/x'] === undefined) {
     const from = land.near([v.x[i], v.y[i], v.z[i]], 3), goal = from < 0 ? -1 : land.near([to[0], to[1], to[2]], 4, land.part[from]);
     if (goal < 0) return true;
     if (goal === from) [counters[key + '/x'], counters[key + '/z']] = [to[0], to[2]];

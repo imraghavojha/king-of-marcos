@@ -116,7 +116,7 @@ export class Host {
         const run = LANDS - 0.25 - 7 - man.late; x += Math.sin(man.yaw) * run * 1.6; z += Math.cos(man.yaw) * run * 1.6;
         return this.put(i, x, this.floor(x, z), z, man.yaw + man.turn * 6, A.death, 0, Math.min(0.999, (fall - LANDS + 0.25) * 1.3));
       }
-      const gone = fall - (under ? 4.4 : 6.4) - man.late * 3.2;
+      const gone = fall - (under ? 5.2 : 6.4) - man.late * (under ? 2.4 : 3.2); // after the moment in which it hangs still
       if (gone > 0) return this.flee(man, i, man.at, man.yaw + Math.PI + (man.turn - 0.5) * 1.2, gone);
     }
     // Nobody lets himself be rolled over.

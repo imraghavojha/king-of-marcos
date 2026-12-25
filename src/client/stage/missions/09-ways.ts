@@ -1,6 +1,6 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { BALES } from '../../../../content/missions/09-top-down/shaft.ts';
-import { BEAM, CAPSTAN, COT, LYING, ROPES, windlass } from '../../../../content/missions/09-top-down/below.ts';
+import { BALES, DROPS, HIT, LANDS } from '../../../../content/missions/09-top-down/shaft.ts';
+import { FRAME, BEAM, CAPSTAN, COT, LYING, ROPES, windlass } from '../../../../content/missions/09-top-down/below.ts';
 import { CARTS } from '../../../../content/missions/09-top-down/drive.ts';
 import { COLUMNS } from '../../../../content/missions/09-top-down/life.ts';
 import { DOORWAY, FAR, RIDE, SHAFT, TO, areas, course, levels, spot, storey } from '../../../../content/missions/09-top-down/places.ts';
@@ -18,6 +18,7 @@ export function ways(f: Frame) {
   if (near(12, 13)) aerial(f);
   if (near(10)) bar(f);
   if (near(9)) nine(f);
+  if (near(8, 9, 10)) crate(f);
   if (near(3, 4, 5)) lift(f);
   if (near(3) && !f.has('kellam/fall/6')) ward(f);
   if (near(1, 2) && !f.has('kellam/fall/6')) archive(f);
@@ -60,6 +61,22 @@ function bar(f: Frame) {
   if (f.has('kellam/fall/3') || f.has('bar/taken')) return;
   const at = f.at('bar', 0, -0.48);
   f.put('bar', 'wreckingBar', f.at(at, 0.1, 0.44, 0), { yaw: TO.hill - Math.PI / 2, pitch: 1.2 });
+}
+
+// ---- The pond stairs. A chest with a lamp on it, and the hammer one of them has forgotten at the top.
+function crate(f: Frame) {
+  if (!f.has('crate/steps') || f.has('eight/goes')) return;
+  const at = f.at('crate'), by = carried(f, 'crate/lamp/', 'eight/goes');
+  // Carried it hangs between them, and rocks a little with every step.
+  const lies = f.has('crate/there') || f.has('crate/heard') || f.has('crate/free') || (f.has('crate/down') && !f.has('crate/up')), up = lies ? 0 : 0.42;
+  const chest = f.at(at, 0, up), rocks = lies ? 0 : 0.03 * Math.sin(f.t * 5.2);
+  f.put('crate', 'tollChest', chest, { yaw: TO.hill, roll: rocks });
+  if (!by) f.lamp('crateLamp', f.at(chest, 0, 0.64), true, 260);
+  else {
+    const hand = f.at(by.position, 0.34, by.stance === 'crouch' ? 0.45 : 0.75, -0.3, by.yaw);
+    f.lamp('crateLampHeld', hand, true, 260);
+  }
+  if (!f.has('crate/found')) f.put('hammer', 'mallet', spot(9, -8.7, -0.5, 0.17), { yaw: 0.7 });
 }
 
 // ---- Nine
@@ -131,11 +148,29 @@ function lift(f: Frame) {
     f.put('chest', 'tollChest', chest, { yaw: TO.engines + 0.2 });
     f.lamp('chestLamp', f.at(chest, 0.25, 0.64), true, 190);
   }
+  passes(f, roof);
   // He comes back to the edge with another one and holds it out into the shaft.
   if (f.has('lift/lamp') && f.age('lift/lamp') < 4.6) f.light('edgeLamp', spot(4, SHAFT.x - 0.4, SHAFT.front + 0.1, 1.2), 420, 7, FIRE);
   if (f.has('lift/jam') && f.age('lift/jam') < 1.2) f.put('sparks', 'flash', f.at('hook', 0.3, 0.6), { size: 0.25 + 0.2 * Math.sin(f.t * 60), yaw: f.t * 9 });
   if (f.active('hook')) f.light('hookLight', f.at('hook', 0, 0.8, 0.4), 90, 3, WARM);
   if ((f.has('lift/cut') && f.age('lift/cut') < 3.4) || (f.has('lift/jam') && f.age('lift/jam') < 2)) f.put('shaftDust', 'dust', roof(0, SHAFT.middle, 0.6), { yaw: f.t, size: 0.9 });
+}
+
+/** What one rides past: a stone from above, and at the bottom hands in the doors. */
+function passes(f: Frame, roof: (x: number, y: number, up?: number) => Vec3) {
+  const side = [0, 1].find((k) => f.has('lift/pebbles/' + k));
+  if (side !== undefined && !f.has('lift/heard')) {
+    const x = side ? HIT.x : -HIT.x, t = f.age('lift/pebbles/' + side), lands = LANDS - DROPS, down = f.has('lift/stone');
+    // Grit first, on the place itself. For the last half second one sees it as well.
+    if (!down) for (const k of [0, 1, 2]) f.put('grit' + k, 'plaster', roof(x + 0.35 * Math.sin(k * 2.4 + f.t), HIT.y + 0.3 * Math.cos(k * 1.9), 2.6 - ((t * 2.4 + k * 0.9) % 2.6)), { yaw: f.t * 3 + k, size: 0.08 + 0.03 * k });
+    if (!down && t > lands - 0.55) f.put('drop', 'rock', roof(x, HIT.y, 0.25 + 9 * (lands - t)), { yaw: f.t * 5, pitch: f.t * 3, size: 0.8 });
+    if (down) f.put('drop', 'rock', roof(x, HIT.y, 0.2), { yaw: 0.8, pitch: 0.4, size: 0.8 });
+    if (down && f.age('lift/stone') < 1.4) f.put('dropDust', 'dust', roof(x, HIT.y, 0.3), { yaw: f.t, size: 0.4 + 0.5 * f.age('lift/stone') });
+  }
+  if (!f.has('lift/hands') || f.has('lift/down')) return;
+  const t = f.age('lift/hands'), pull = clamp(t / 0.3) * (0.75 + 0.25 * Math.sin(t * 5.3) ** 2), gap = 0.11 * pull;
+  f.light('gapLight', spot(3, SHAFT.x, SHAFT.front - 0.25, 1.4), 150 * pull, 3.5, WARM);
+  for (let k = 0; k < 4; k++) f.put('gapHand' + k, 'glove', spot(3, SHAFT.x + (k % 2 ? gap : -gap), SHAFT.front - 0.1, 0.95 + 0.27 * k + 0.02 * Math.sin(t * 7 + k)), { yaw: TO.engines + (k % 2 ? 0.5 : -0.5), pitch: -0.5, size: 1.05 });
 }
 
 // ---- Three. His lamp, and three men under the front windows.
@@ -159,8 +194,16 @@ function ward(f: Frame) {
     const k = (f.t * 0.45 + i * 0.4) % 1.7;
     if (k < 1) f.put('trickle' + i, 'dust', spot(3, x + 0.6, 10.5, 3 - 2.8 * k), { yaw: i + f.t * 0.2, size: 0.28 + 0.2 * k });
   }
+  // One of the beds, on its end. Leant against the wall of boxes, then under the ceiling, and in the end it stands there by itself.
+  const up = f.has('post/wedged') || (f.has('ward/post') && !(f.has('ward/slips') && f.age('ward/slips') < f.age('ward/post'))), rise = up ? clamp(f.age(f.has('ward/post') ? 'ward/post' : 'post/wedged') / 0.5) : f.has('ward/slips') ? 1 - clamp(f.age('ward/slips') / 0.35) : 0, foot = spot(3, FRAME[0], FRAME[1], 0);
+  for (const s of [-1, 1]) f.put('frame' + s, 'propTimber', f.at(foot, 0.42 * s, 1.35 + 0.32 * rise, -0.5 * (1 - rise), TO.engines), { yaw: TO.engines, pitch: Math.PI / 2 - 0.42 * (1 - rise), size: 1.15 });
+  f.put('frameBed', 'litter', f.at(foot, 0, 1.2 + 0.4 * rise, 0.06 - 0.42 * (1 - rise), TO.engines), { yaw: TO.engines, pitch: Math.PI / 2 - 0.42 * (1 - rise) });
+  if (f.has('ward/plaster') && f.age('ward/plaster') < 1.4) for (let i = 0; i < 4; i++) {
+    const a = f.age('ward/plaster'), k = clamp((a - 0.07 * i) / 0.75);
+    f.put('lump' + i, 'dust', spot(3, FRAME[0] - 3.4 + 2.3 * i, 8.4 + 0.5 * (i % 2), 3.2 - 3.1 * k * k), { yaw: i * 2.1, size: 0.5 + 0.7 * k });
+  }
   if (t > 0.6) f.light('crackDay', spot(3, -1, 10.6, 2.9), 120, 7, DAY);
-  LYING.forEach(([x, y], k) => { if (!f.has('ward/bed/' + k)) f.put('mat' + k, 'litter', spot(3, x, y, 0.05), { yaw: TO.engines + 1.571 + 0.2 * (k - 1) }); });
+  LYING.forEach(([x, y], k) => { if (!f.has('ward/bed/' + k) && f.notes.some((n) => n.key === 'person:bed' + k)) f.put('mat' + k, 'litter', spot(3, x, y, 0.05), { yaw: TO.engines + 1.571 + 0.2 * (k - 1) }); });
 }
 
 // ---- Two and the lawn. Three shores, three ropes out through the front, and one windlass.

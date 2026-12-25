@@ -1,11 +1,11 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
-import type { Vec3 } from '../../../src/shared/types.ts';
+import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, beside, coldLine, HEAD, indoors } from './places.ts';
 import { alive, bring, endSupper, finish, flat, gestures, how, over } from './table.ts';
 import { beaten, rise, settle } from './boss.ts';
-import { LEAD, letGo, T, upend } from './sign.ts';
+import { LEAD, letGo, T, upend, YET } from './sign.ts';
 import { lull, slotsOf, walk } from './ride.ts';
 import { cutNets } from './life.ts';
 import { lines } from './lines.ts';
@@ -137,8 +137,8 @@ export function aftermath(c: C) {
   if (t > 2.1) upend(c);
   if (t > 3 && t < 40 && c.tick % 20 === 0) thin(c, FOLK, 34);
   at('after/up', LEAD + 0.7, lines.up1);
-  // Four seconds of it without a word, and then the rest of it.
-  at('after/yet', LEAD + T.through + 4.1, lines.up2);
+  // Six seconds of it without a word, and then the rest of it: said before it tears, or it is no warning.
+  at('after/yet', LEAD + YET + 0.1, lines.up2);
   settle(c);
   // While it comes down nobody has time for anybody, and then for a while it is quiet: he has them count off. One of them
   // does not answer, and after that he is no host any more. Whoever shoots into the silence has him sooner.
@@ -150,7 +150,7 @@ export function aftermath(c: C) {
     else if (c.counters['quiet/broken'] === undefined) { at('quiet/off', LEAD + 15.9, lines.countOff, cue('hall/quiet')); at('quiet/one', LEAD + 19, lines.countOne); at('quiet/two', LEAD + 20.3, lines.countTwo); at('quiet/four', LEAD + 23, lines.countFour); at('quiet/three', LEAD + 25, lines.countThree); }
   }
   if (how(c) !== 'late' && c.counters.risen === undefined) {
-    const s = host(c).s, down = t < HANDS_DOWN && (how(c) !== 'drawn' || t > LEAD + T.through) && c.counters['quiet/broken'] === undefined;
+    const s = host(c).s, down = t < HANDS_DOWN && (how(c) !== 'drawn' || t > LEAD + T.roof + 2.3) && c.counters['quiet/broken'] === undefined;
     if (down || c.counters['hands/down'] !== undefined) { s.weaponsLowered = down; s.allowRaise = false; }
     if (down) c.counters['hands/down'] = 1; else delete c.counters['hands/down'];
   }
@@ -223,9 +223,10 @@ export function van(c: C) {
   }
   v.route = [way[i]];
   v.waypoint = 0;
-  // Nobody is run over by a cook.
+  // Nobody is run over by a cook. Whoever only stands beside her does not hold her up.
+  const turn = 2 * Math.atan2(v.rotation[1], v.rotation[3]), ahead = (p: PlayerState) => { const x = p.position[0] - v.position[0], z = p.position[2] - v.position[2], f = -x * Math.sin(turn) - z * Math.cos(turn), across = Math.abs(x * Math.cos(turn) - z * Math.sin(turn)); return f > 0 && f < 6.5 && across < 1.5; };
   // She says where to first, out of the window.
-  v.cruise = since(c, 'van/left') > 7.4 && !alive(c).some((p) => flat(p.position, v.position) < 3.6) ? 9 : 0;
+  v.cruise = since(c, 'van/left') > 7.4 && !alive(c).some(ahead) ? 9 : 0;
   if (!v.cruise) v.speed = 0;
 }
 

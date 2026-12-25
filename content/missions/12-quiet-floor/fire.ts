@@ -45,17 +45,17 @@ export const climbs: Big = {
     { id: 'beam', after: 3, place: 'doorway', when: (c) => passed(c) && minds(c), atMost: 12, matters: box(-19.5, -11.2, SEVEN + 1.8, [1.4, 2.1, 2.8], 1), stand: STANDS.door, late: STANDS.door, behind: 'west', men: 'busy', actions: [cue('fire/beam'), { piece: 'beam', do: 'start', in: 1 }] },
     { id: 'spark', after: 4.2, when: minds, atMost: 12, matters: { on: 'spark', at: [0, 0, 0], half: [1.4, 1.3, 1.4], pull: 1, wider: 4 }, stand: STANDS.door, late: STANDS.door, behind: 'scribes', men: 'busy', actions: [cue('fire/out'), { piece: 'shut', do: 'start', in: 1 }, words.shut] },
     // The middle of the house, with everything on it that they have finished.
-    { id: 'far', after: 3.4, place: 'brink', when: minds, atMost: 12, matters: box(0.9, 2, SEVEN + 1.3, [2.2, 2.3, 3.6], 1, 6), stand: STANDS.brink, late: STANDS.brink, behind: 'passage', men: 'busy', actions: [cue('fire/far'), { piece: 'far7', do: 'start' }, ...['stack0', 'stack1', 'stack2'].map((piece): Action => ({ piece, do: 'start' })), { piece: 'far6', do: 'start', in: T.far + T.six }, { piece: 'far5', do: 'start', in: T.far + T.five }] },
-    { id: 'banner', after: 5, matters: box(0.9, -5.6, SEVEN + 1.5, [1.5, 1.7, 1.4], 1, 6), stand: STANDS.brink, late: STANDS.brink, men: 'busy', actions: [cue('fire/near'), { piece: 'near7', do: 'start' }, { piece: 'near6', do: 'start', in: T.near + T.six }, { piece: 'near5', do: 'start', in: T.near + T.five }, words.cloth] },
+    { id: 'far', after: 3.4, place: 'brink', when: minds, atMost: 12, lost: 9, matters: box(0.9, 2, SEVEN + 1.3, [2.2, 2.3, 3.6], 1, 6), stand: STANDS.brink, late: STANDS.brink, behind: 'passage', men: 'busy', actions: [cue('fire/far'), { piece: 'far7', do: 'start' }, ...['stack0', 'stack1', 'stack2'].map((piece): Action => ({ piece, do: 'start' })), { piece: 'far6', do: 'start', in: T.far + T.six }, { piece: 'far5', do: 'start', in: T.far + T.five }] },
+    { id: 'banner', after: 5, when: minds, atMost: 9, matters: box(0.9, -5.6, SEVEN + 1.5, [1.5, 1.7, 1.4], 1, 6), stand: STANDS.brink, late: STANDS.brink, men: 'busy', actions: [cue('fire/near'), { piece: 'near7', do: 'start' }, { piece: 'near6', do: 'start', in: T.near + T.six }, { piece: 'near5', do: 'start', in: T.near + T.five }, words.cloth] },
     // Past three floors, and at each of them the shelves come over the edge.
     { id: 'slide', after: 2.4, when: (c) => sliding(c, 'cloth'), atMost: 10, matters: box(0.4, 3.4, SIX - 1, [2.2, 5.6, 9], 1, 9, 0.6), men: 'busy', actions: [cue('fire/slide')] },
-    { id: 'smoke', after: 1, when: (c) => down(c, FIVE), atMost: 7, matters: { on: 'cane', at: [0, 1.1, 0.4], half: [1, 1.1, 1.6], pull: 1, wider: 2 }, stand: STANDS.five, late: STANDS.five, men: 'busy', actions: [cue('fire/smoke'), { piece: 'cane', do: 'start' }, words.hand] },
+    { id: 'smoke', after: 1, when: arrives, atMost: 3.4, matters: { on: 'cane', at: [0, 1.1, 0.4], half: [1, 1.1, 1.6], pull: 1, wider: 2 }, stand: STANDS.five, late: STANDS.five, men: 'busy', actions: [cue('fire/smoke'), { piece: 'cane', do: 'start' }, words.hand] },
     { id: 'rows', after: 5.4, place: 'corner', when: minds, atMost: 12, matters: box(-8, 16, FIVE + 1.4, [2.6, 1.5, 1.6], 1, 5), stand: STANDS.corner, late: STANDS.corner, behind: 'landed', men: 'busy', actions: [cue('fire/rows'), ...ROWS.map((_, k): Action => ({ piece: 'row' + k, do: 'start', in: DOMINO * k }))] },
     { id: 'cane', after: 4.4, when: minds, atMost: 12, matters: { on: 'cane', at: [0, 1.1, 0], half: [1.1, 1.1, 1.1], pull: 1, wider: 2 }, late: STANDS.between, men: 'busy', actions: [cue('fire/cane'), { piece: 'cane', do: 'then' }] },
     // Four metres and forty, onto a cloth that two men hold who have never dropped anything.
     { id: 'sheet', after: 2, place: 'ledge', atMost: 14, matters: { at: at(1, 3.5, FOUR + 5), half: [1.8, 2.1, 1.7], pull: 1, wider: 6, back: 0.4 }, stand: STANDS.ledge, late: STANDS.ledge, men: 'busy', actions: [cue('fire/sheet'), { piece: 'gap5', do: 'start', in: 1.2 }, words.jump] },
     { id: 'bell', after: 1, when: (c) => down(c, FOUR), atMost: 14, matters: box(0.6, -1.4, FOUR + 2, [2.2, 2, 3], 1, 6, 0.6), stand: STANDS.four, late: STANDS.four, men: 'busy', actions: [cue('fire/bell'), { piece: 'roof', do: 'start', in: 0.9 }] },
-    { id: 'pages', after: 5.5, matters: box(0.6, 0.4, FOUR + 2, [2.4, 2, 3.4], 0.9, 8, 0.8), stand: STANDS.four, late: STANDS.four, men: 'busy', actions: [cue('fire/pages')], lasts: 9 },
+    { id: 'pages', after: 5.5, when: minds, atMost: 9.5, matters: box(0.6, 0.4, FOUR + 2, [2.4, 2, 3.4], 0.9, 8, 0.8), stand: STANDS.four, late: STANDS.four, men: 'busy', actions: [cue('fire/pages')], lasts: 9 },
   ],
 };
 const order = climbs.steps.map((s) => s.id);
@@ -63,16 +63,31 @@ const order = climbs.steps.map((s) => s.id);
 function reached(c: C) { return c.big === 'over' ? order.length + 1 : order.indexOf(c.big) + 1; }
 const past = (c: C, id: string) => reached(c) > order.indexOf(id);
 
-/** Somebody has had his eyes on it for most of a second. Every step waits for that, for a while: whoever throws his mouse about has not seen it yet. */
-const ROOMS = new Set(['smoke']);
-function minds(c: C) { return c.counters['fire/minds'] >= 20; }
+/**
+ * Each of them has had it before his eyes for more than half of the time so far, and for most of a second at least. Every step waits for that, for a
+ * while: whoever throws his mouse about, lies on the floor or stands two rooms further back has not seen it yet. One who had was enough before.
+ */
+const ROOMS = new Set(['smoke', 'far', 'beam']), SHARE = 0.56;
+function minds(c: C) {
+  const n = c.counters, all = c.players.filter((p) => p.stance !== 'dead');
+  return all.length > 0 && all.every((p) => (n['fire/saw/' + p.id] ?? 0) >= 20 && n['fire/saw/' + p.id] > SHARE * n['fire/of']);
+}
 function watched(c: C) {
   const course = host(c).world.course!, step = climbs.steps[reached(c) - 1], n = c.counters;
-  if (n['fire/step'] !== reached(c)) { n['fire/step'] = reached(c); n['fire/minds'] = 0; }
+  if (n['fire/step'] !== reached(c)) {
+    n['fire/step'] = reached(c);
+    n['fire/of'] = 0;
+    for (const p of c.players) n['fire/saw/' + p.id] = 0;
+  }
   if (!step) return;
+  n['fire/of']++;
   const { matters } = step, w = host(c).world, to = matters.on ? toWorld(course.pose(course.piece(matters.on), host(c).s.time), [0, 0, 0]) : (matters.at as Vec3);
-  const sees = crew(c).some((p) => { if (p.stance === 'downed' || (ROOMS.has(step.id) && w.covered(p.position[0], p.position[1] + 1.6, p.position[2], to[0], to[1] + 0.6, to[2]))) return false; const x = to[0] - p.position[0], z = to[2] - p.position[2], d = Math.hypot(x, z); return d < 0.5 || (-x * Math.sin(p.yaw) - z * Math.cos(p.yaw)) / d > 0.6; });
-  n['fire/minds'] = sees ? n['fire/minds'] + 1 : 0;
+  for (const p of c.players) {
+    if (!(p.health > 0) || p.stance === 'downed' || (ROOMS.has(step.id) && w.covered(p.position[0], p.position[1] + 1.6, p.position[2], to[0], to[1] + 0.6, to[2]))) continue;
+    const x = to[0] - p.position[0], z = to[2] - p.position[2], d = Math.hypot(x, z);
+    // The middle of the picture, not the corner of an eye.
+    if (d < 0.5 || (-x * Math.sin(p.yaw) - z * Math.cos(p.yaw)) / d > 0.76) n['fire/saw/' + p.id]++;
+  }
 }
 
 // ---- Players
@@ -82,6 +97,12 @@ const sliding = (c: C, line: string) => crew(c).some((p) => swept(c, p, line));
 const landed = (p: PlayerState) => !p.stunt && p.stance !== 'air' && Math.abs(p.velocity[1]) < 2;
 const level = (p: PlayerState, y: number) => Math.abs(p.position[1] - y) < 1;
 const down = (c: C, y: number) => crew(c).every((p) => landed(p) && level(p, y));
+/** All are on floor 5, or the first has stood there for a moment and the others are on their way. He has the hole behind him, and what happens there he does not see. */
+function arrives(c: C) {
+  const { counters } = c, first = crew(c).some((p) => landed(p) && level(p, FIVE));
+  counters['fire/first'] = first ? (counters['fire/first'] ?? 0) + 1 : 0;
+  return down(c, FIVE) || (counters['fire/first'] > 20 && crew(c).every((p) => swept(c, p, 'cloth') || level(p, FIVE)));
+}
 /** Among the others again, in the blink of an eye. */
 function haul(c: C, p: PlayerState, to: Vec3, look: Vec3) {
   const g = host(c);
@@ -144,7 +165,7 @@ function players(c: C) {
       if (y < SEVEN - 1.2 || (v > HOLE.north + 0.2 && u > HOLE.west - 0.2 && !p.stunt)) haul(c, p, STANDS.brink[i % 4], at(0.9, 3, SEVEN));
     } else if (past(c, 'banner') && !past(c, 'smoke') && y > FIVE + 1.4) {
       // Whoever runs at it has it. Whoever falls gets hold of it. And under whoever does neither the last of the floor goes.
-      const late = is('slide') && t('slide') > 1.6 + 0.5 * i, near = t('near') > 1.9 && level(p, SEVEN) && v > HOLE.north - 1.1 && u > -2.6 && u < 4.2;
+      const late = is('slide') && t('slide') > 0.6 + 0.35 * i, near = t('near') > (minds(c) ? 1.9 : 5) && level(p, SEVEN) && v > HOLE.north - 1.1 && u > -2.6 && u < 4.2;
       if (near || late || (over && y < SEVEN - 0.6)) take(c, p, 'cloth');
     } else if (past(c, 'smoke') && !past(c, 'sheet')) {
       if (y < FIVE - 1.2) haul(c, p, (is('cane') ? STANDS.ledge : STANDS.five)[i % 4], at(-3, 14, FIVE));
@@ -324,9 +345,22 @@ function begins(c: C) {
   // The author's way down, from floor 4 on.
   c.counters.down = DOWN.findIndex((p) => p[1] < FOUR + 1);
 }
+/** It waits until somebody stands before the scribe, and "Out" sends them all away from him. So nobody waits for ever: once the
+ * room has been empty for a moment everybody is there again, wherever he has run to, and it begins. */
+const EMPTY = 1.6;
+function gathers(c: C) {
+  const { counters } = c;
+  if (c.big || c.id !== 'fire') return;
+  const up = crew(c), here = up.some((p) => inside(fireAreas.scribes, ...p.position));
+  counters['fire/empty/t'] = here || !up.length ? 0 : (counters['fire/empty/t'] ?? 0) + 1;
+  if (counters['fire/empty/t'] < EMPTY * 30) return;
+  counters['fire/empty/t'] = 0;
+  up.forEach((p, i) => haul(c, p, STANDS.list[i % 4], DESK));
+}
 /** Every tick of the act. */
 export function fire(c: C) {
   begins(c);
+  gathers(c);
   if (past(c, 'line') && mark(c, 'fire/lit')) c.act({ piece: 'spark', do: 'start' });
   if (past(c, 'spark') && mark(c, 'fire/goes')) c.act({ piece: 'spark', do: 'then' });
   const { counters } = c;

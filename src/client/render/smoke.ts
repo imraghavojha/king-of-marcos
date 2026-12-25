@@ -6,12 +6,12 @@ import { phaseM, skyIrradiance } from './sky.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment, frame } from './uniforms.ts';
 
-const { Fn, If, Loop, Break, attribute, float, vec3, vec4, mix, smoothstep, positionGeometry, positionWorld, int, texture3D } = tsl;
+const { Fn, If, Loop, Break, attribute, float, vec3, vec4, mix, smoothstep, positionGeometry, positionWorld, int, texture3D, uv, vec2 } = tsl;
 
 /** One great column of smoke from something burning out of sight. Metres. */
 export interface Column { position: Vec3; width: number; height: number; /** 0 grey wood smoke, 1 oily black. */ soot?: number; seed?: number }
 
-const MOST = 6;
+const MOST = 8;
 /** The upper part thins out and drifts away, so the solid part ends about at the height that was asked for. */
 const TALL = 1.6;
 
@@ -20,7 +20,7 @@ const TALL = 1.6;
  * core and a ragged edge from every direction. Near smoke is made of sprites in combat/.
  */
 export class Columns {
-  private readonly mesh: THREE.Mesh; private readonly place: THREE.InstancedBufferAttribute; private readonly form: THREE.InstancedBufferAttribute; private count = 0;
+  private readonly mesh: THREE.Mesh; private readonly glow: THREE.Mesh; private readonly place: THREE.InstancedBufferAttribute; private readonly form: THREE.InstancedBufferAttribute; private count = 0;
 
   constructor(scene: THREE.Scene, shapes: THREE.Data3DTexture, steps: number) {
     const box = new THREE.BoxGeometry(2, 1, 2).translate(0, 0.5, 0), geometry = new THREE.InstancedBufferGeometry();
@@ -45,7 +45,8 @@ export class Columns {
       // Heads like cauliflower: small round bulges on the big ones, only where the eye looks and not in the shadow.
       If(fine.greaterThan(0.5), () => { const curls = texture3D(shapes, at.mul(vec3(1.75, 1.5, 1.75)).add(size.w.mul(5)), 0).toConst(); lumps.addAssign(curls.g.mul(0.55).add(curls.b.mul(0.45)).sub(0.5).mul(0.55)); });
       const body = off.length().oneMinus().mul(1.15).add(lumps.mul(0.8)).sub(0.2), top = smoothstep(1, 0.35, h.add(lumps.mul(0.22)));
-      return smoothstep(0, 0.2, body).mul(top).mul(h.greaterThan(0).and(h.lessThan(1)).select(1, 0));
+      // Thin at the rim and dense inside. A steep rise here makes a ribbon with an outline.
+      return smoothstep(0, 0.55, body).mul(top).mul(h.greaterThan(0).and(h.lessThan(1)).select(1, 0));
     }, { p: 'vec3', size: 'vec4', fine: 'float', return: 'float' }), thick = (p: Node, fine = 0): Node => shape(p, size, float(fine));
     const shade = Fn(() => {
       const eye = frame.cameraPosition.sub(base).toConst(), exit = positionWorld.sub(base).toConst(), whole = exit.sub(eye).toConst(), length = whole.length().toConst(), way = whole.div(length).toConst();
@@ -73,20 +74,21 @@ export class Columns {
             const source = environment.sunColor.mul(glow).mul(toSun).mul(2.6).add(above.mul(toSky).mul(0.62)).mul(soot).toVar();
             // Fire at the foot: tongues that lick up into the smoke, and the smoke above them lit from below.
             const foot = p.y.div(size.x).toConst();
-            If(foot.lessThan(2.2), () => {
+            If(foot.lessThan(5), () => {
               const licks = texture3D(shapes, vec3(p.x.div(size.x).mul(0.9), foot.mul(0.55).sub(frame.time.mul(0.35)), p.z.div(size.x).mul(0.9)).add(size.w), 0).toConst();
               const flame = smoothstep(0.34, 0.75, licks.g.mul(0.6).add(licks.b.mul(0.4)).add(float(0.34).sub(foot.mul(1.25)))).toConst();
               const pulse = frame.time.mul(7.3).add(size.w.mul(40)).sin().mul(0.1).add(frame.time.mul(2.9).sin().mul(0.1)).add(0.9);
-              source.addAssign(vec3(1, 0.36, 0.075).mul(flame.mul(flame).mul(11_000)).add(vec3(1, 0.33, 0.09).mul(foot.mul(-1.7).exp().mul(240)).mul(depth.oneMinus().mul(0.6).add(0.4))).mul(pulse).mul(size.z));
+              source.addAssign(vec3(1, 0.36, 0.075).mul(flame.mul(flame).mul(11_000)).add(vec3(1, 0.33, 0.09).mul(foot.mul(-1.7).exp().mul(240).add(foot.mul(-0.55).exp().mul(environment.dawn.y.sub(1).clamp().mul(70)))).mul(depth.oneMinus().mul(0.6).add(0.4))).mul(pulse).mul(size.z));
             });
             const thin = solid.mul(step).div(unit).mul(-7).exp().toConst();
             light.addAssign(source.mul(left).mul(thin.oneMinus())); left.mulAssign(thin);
           });
           If(left.lessThan(0.02), () => { Break(); });
         });
-        // The air in front of it, but never more than a fifth of the picture: next to the sun it would turn black smoke into a pale ghost.
+        // The air in front of it, but never more than a fifth of the picture while the sun shines: next to it black smoke would turn into a pale ghost.
+        // Before sunrise the distance swallows it, or it stands on the horizon as a hard dark band.
         const reachOut = vec3(along.x, climb, along.y).mul(near).toConst(), metres = reachOut.length().toConst(), toward = reachOut.div(metres).toConst();
-        const veil = fogDepth(toward, metres).negate().exp().oneMinus().min(0.2).toConst();
+        const veil = fogDepth(toward, metres).negate().exp().oneMinus().min(mix(0.55, 0.2, environment.sunColor.g.div(above.g.mul(2).add(1e-3)).clamp())).toConst();
         light.assign(mix(light.mul(frame.exposure), farGlow(toward, float(1)).mul(frame.exposure).mul(left.oneMinus()), veil));
       });
       return vec4(light, left.oneMinus());
@@ -94,6 +96,20 @@ export class Columns {
     m.colorNode = shade.xyz.div(shade.w.max(1e-3)); m.opacityNode = shade.w;
     this.mesh = new THREE.Mesh(geometry, material); this.mesh.frustumCulled = false; this.mesh.renderOrder = -10; this.mesh.visible = false; this.mesh.name = 'Smoke columns'; this.mesh.matrixAutoUpdate = false;
     scene.add(this.mesh);
+    // Before sunrise what burns over there lights the haze around it. Trees and roofs stand black in front, and that makes a town of the horizon.
+    const card = new THREE.InstancedBufferGeometry(), plane = new THREE.PlaneGeometry(2, 1).translate(0, 0.5, 0);
+    card.index = plane.index; card.setAttribute('position', plane.attributes.position); card.setAttribute('uv', plane.attributes.uv); card.setAttribute('columnPlace', this.place); card.setAttribute('columnForm', this.form); card.instanceCount = 0;
+    const shine = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), n = shine as Node;
+    shine.lights = false; shine.userData.ownFog = true;
+    const away = place.xz.sub(frame.cameraPosition.xz), across = vec2(away.y.negate(), away.x).div(away.length().max(1));
+    n.positionNode = place.xyz.add(vec3(across.x.mul(positionGeometry.x).mul(form.x.mul(2.6)), positionGeometry.y.mul(form.x.mul(2)).sub(form.x.mul(0.25)), across.y.mul(positionGeometry.x).mul(form.x.mul(2.6))));
+    n.colorNode = Fn(() => {
+      const p = vec2(uv().x.sub(0.5).mul(2), uv().y.sub(0.125).div(0.875)).toConst(), drift = texture3D(shapes, vec3(p.x.mul(0.35), p.y.mul(0.3).sub(frame.time.mul(0.012)), base.x.mul(0.01)), 0).toConst();
+      const fall = p.x.abs().mul(-2.6).exp().mul(p.y.max(0).mul(-3.1).exp()).mul(smoothstep(1, 0.55, p.x.abs())).mul(smoothstep(1, 0.5, p.y)).toConst(), pulse = frame.time.mul(5.1).add(base.x).sin().mul(0.06).add(frame.time.mul(1.7).add(base.z).sin().mul(0.08)).add(1);
+      return vec3(1, 0.36, 0.1).mul(fall).mul(drift.r.mul(0.7).add(0.6)).mul(pulse).mul(environment.dawn.y.sub(1).clamp().mul(150)).mul(frame.exposure);
+    })();
+    this.glow = new THREE.Mesh(card, shine); this.glow.frustumCulled = false; this.glow.renderOrder = -9; this.glow.visible = false; this.glow.name = 'Far fires'; this.glow.matrixAutoUpdate = false;
+    scene.add(this.glow);
   }
   /** How far the wind has pushed the smoke at a height of 0..1. */
   private lean(h: Node, size: Node): Node {
@@ -105,5 +121,6 @@ export class Columns {
     columns.slice(0, MOST).forEach((c, i) => { this.place.setXYZW(i, ...c.position, 0); this.form.setXYZW(i, c.width, c.height * TALL, c.soot ?? 0.8, (c.seed ?? i * 0.37) % 1); });
     this.place.needsUpdate = this.form.needsUpdate = true;
     (this.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = this.count; this.mesh.visible = this.count > 0;
+    (this.glow.geometry as THREE.InstancedBufferGeometry).instanceCount = this.count; this.glow.visible = this.count > 0;
   }
 }

@@ -1,12 +1,12 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { UNITS } from '../../../shared/constants.ts';
+import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import { FIRES, PEOPLE, ROAD } from '../../../../content/missions/04-new-year/road.ts';
 import { bowl, west } from '../../../../content/missions/04-new-year/places.ts';
 import type { Frame, Model } from '../score.ts';
 
 // What the last act of this evening is done with (content/missions/04-new-year/road.ts): fires, what lies beside them, a grave, and how the
 // people of the group walk. Soldiers, riders and people are of the simulation. Call it last, after life(): it changes what they do.
-const WARM = 0xff9c4a, WAX = 0xffb25e, CAVALRY = UNITS.indexOf('cavalry');
+const WARM = 0xff9c4a, WAX = 0xffb25e, CAVALRY = UNITS.indexOf('cavalry'), DEATH = ANIMS.indexOf('death');
 type Put = (key: string, model: Model, x: number, z: number, y?: number, yaw?: number, size?: number, more?: { pitch?: number; roll?: number }) => void;
 
 export function road(f: Frame) {
@@ -54,9 +54,17 @@ function camp(f: Frame) {
 }
 /** Three torches. One sees them come out from under the bridge long before one hears what they want. */
 function riders(f: Frame) {
-  if (!f.has('road/come')) return;
-  const s = f.s.soldiers;
-  for (let i = 0, n = 0; i < s.count && n < 3; i++) {
+  if (!f.has('road/come') && !f.has('road/hunt') && !f.has('road/hooves')) return;
+  const s = f.s.soldiers, behind = f.at('road/torches');
+  for (let i = 0, n = 0; i < s.count && n < 8; i++) {
+    // Those who come after them on foot hold theirs up in front of them.
+    if (behind.includes(s.id[i]) && s.anim[i] !== DEATH) {
+      const at: Vec3 = [s.x[i], s.y[i], s.z[i]], hand = f.at(at, 0.35, 1.75, -0.35, s.yaw[i]);
+      f.put('road/torch' + n, 'torchFire', hand, { size: 0.7, far: 160 });
+      f.light('road/torchLight' + n, f.at(hand, 0, 0.35), 170 * (0.9 + 0.1 * Math.sin(f.t * 10 + n * 2.3)), 10, WARM, 160);
+      n++;
+      continue;
+    }
     if (s.unit[i] !== CAVALRY || s.pose?.[i] !== 8) continue;
     const at: Vec3 = [s.x[i], s.y[i], s.z[i]], hand = f.at(at, 0.55, 2.35, -0.3, s.yaw[i]);
     f.put('road/torch' + n, 'torchFire', hand, { size: 0.8, far: 160 });

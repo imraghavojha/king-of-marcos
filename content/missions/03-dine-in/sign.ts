@@ -2,7 +2,7 @@ import type { CourseDef, Key } from '../../../src/shared/course.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { belt } from './ride.ts';
-import { mark, since } from '../06-home-court/host.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
 import { BENCH, furniture, room, yaw, GAP } from './places.ts';
 
 // The violet sign over the door, and the two benches. The sign is the building's own: the men on the roof have it on ropes
@@ -13,8 +13,11 @@ const FOOT: Vec3 = room(0, -9.49, 3.37);
 /** Seconds between the last word at the table and the sign. Long enough for him to finish his sentence, for the men on the roof
  * to shout, and for everybody down there to hear that they have to get up, before anything falls. */
 export const LEAD = 3.2;
-/** Seconds after the start. */
-export const T = { roof: 3.7, through: 6, hangs: 6.7, tears: 11.4, down: 12.1 };
+/** Seconds after the start. From the roof giving way to the sign coming through are three and a half: whoever looked elsewhere needs up to
+ * 2.3 of them to turn round (docs/SETPIECES.md, "How long a step has to be"). */
+export const T = { roof: 3.7, through: 7.2, hangs: 7.9, tears: 11.4, down: 12.1 };
+/** From the roof until here nobody says a word. Then there are 1.3 s left to hear that it is not done. */
+export const YET = T.tears - 1.4;
 const keys: Key[] = [
   { t: 0.5, turn: [0, -0.04, 0.01], ease: 'fall' }, { t: 2.6, turn: [0, -0.13, -0.01], ease: 'linear' },
   // Down on the roof, flat.
@@ -38,9 +41,9 @@ export const course: CourseDef = {
       keys,
       cues: [
         { t: 0, what: 'creak', at: [0, 0, 0], energy: 0.5 }, { t: 1.3, what: 'crack', at: [-1.6, 0.1, 0], energy: 0.3 }, { t: 2.4, what: 'creak', at: [1, 1, 0], energy: 0.7 },
-        { t: T.roof, what: 'hit', at: [0, 1.8, 0], energy: 0.75 }, { t: 4.6, what: 'crack', at: [0, 2.4, 0], energy: 0.5 }, { t: 5.5, what: 'creak', at: [0, 2, 0], energy: 0.9 },
+        { t: T.roof, what: 'hit', at: [0, 1.8, 0], energy: 0.75 }, { t: 4.7, what: 'crack', at: [0, 2.4, 0], energy: 0.5 }, { t: 5.6, what: 'creak', at: [0, 2.2, 0], energy: 0.7 }, { t: 6.6, what: 'creak', at: [0, 2, 0], energy: 0.9 },
         { t: T.through, what: 'crack', at: [0, 2.8, 0], energy: 0.8 }, { t: T.hangs, what: 'hit', at: [0, 3.4, 0], energy: 0.9 },
-        { t: 8.4, what: 'creak', at: [0, 1, 0], energy: 0.6 }, { t: 10.2, what: 'crack', at: [1.2, 0.2, 0], energy: 0.5 }, { t: T.down, what: 'hit', at: [0, 1.4, 0], energy: 1 },
+        { t: 9, what: 'creak', at: [0, 1, 0], energy: 0.6 }, { t: 10.2, what: 'crack', at: [1.2, 0.2, 0], energy: 0.5 }, { t: T.down, what: 'hit', at: [0, 1.4, 0], energy: 1 },
       ],
     },
     // Only a frame to measure in: x across the hall, z towards the street.
@@ -66,6 +69,16 @@ export function signTick(c: C) {
   // The front doors go too: a man who runs at the edge of an open one does not get round it.
   at('sign/down', T.down, { signal: 'sign/down' }, { collapse: 1965, panels: [72, 73] });
 }
+/** What still carries a piece of the roof cannot be shot to bits. The building rests its roof on the screens and the screens on the
+ * wooden counter, so half a magazine into the counter brought a ton of concrete down on whoever stood there, a minute after the
+ * picture and without a word. The sign takes what it takes all the same: `collapse` asks nobody. */
+export function propUp(c: C) {
+  const w = host(c).world, base = w.panelBase(1965);
+  if (base === undefined || (c.tick % 30 && c.elapsed > 0.1)) return;
+  const holds = (i: number): boolean => w.boxes[i].above.some((j) => w.hp[j] > 0 && (w.boxes[j].panel.kind === 'roof' || holds(j)));
+  for (let i = base; i < w.boxes.length && w.boxes[i].b === 1965; i++) if (w.hp[i] > 0 && w.hp[i] < FIRM && w.boxes[i].panel.kind !== 'roof' && holds(i)) w.hp[i] = FIRM;
+}
+const FIRM = 1e6;
 /** Everybody jumps up: nobody sits on a bench any more, and there is none. */
 export function upend(c: C) {
   if (!mark(c, 'upended')) return;

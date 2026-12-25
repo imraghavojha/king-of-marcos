@@ -58,7 +58,7 @@ export class Post {
       // Motion of the nearest thing around the pixel, so that edges move with their object.
       const reversed = gpu.renderer.reversedDepthBuffer;
       const best = float(reversed ? -1 : 2).toVar(), where = middle.toVar();
-      const sum = vec3(0).toVar(), weight = float(0).toVar(), m1 = vec3(0).toVar(), m2 = vec3(0).toVar(), least = vec3(1e4).toVar(), most = vec3(0).toVar();
+      const sum = vec3(0).toVar(), tent = vec3(0).toVar(), weight = float(0).toVar(), m1 = vec3(0).toVar(), m2 = vec3(0).toVar(), least = vec3(1e4).toVar(), most = vec3(0).toVar();
       const ratio = outSize.div(frame.size).min(2).toConst();
       for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) {
         const p = middle.add(vec2(x, y)).toConst(), d = x && y && !quality.settleOcclusion ? null : load(screen.depth, p).r.toConst();
@@ -66,7 +66,7 @@ export class Post {
         const c = squeeze(load(screen.lit.texture, p).rgb.max(0)).toConst();
         const off = spot.sub(p.add(0.5).add(frame.jitter)).mul(ratio).toConst(), dd = off.dot(off).toConst();
         const w = dd.mul(0.25).oneMinus().max(0).pow(3).mul(dd.oneMinus()).toConst();
-        sum.addAssign(c.mul(w)); weight.addAssign(w); m1.addAssign(c); m2.addAssign(c.mul(c));
+        sum.addAssign(c.mul(w)); tent.addAssign(c.mul((2 - Math.abs(x)) * (2 - Math.abs(y)) / 16)); weight.addAssign(w); m1.addAssign(c); m2.addAssign(c.mul(c));
         least.assign(least.min(c)); most.assign(most.max(c));
       }
       const background = reversed ? best.lessThanEqual(0) : best.greaterThanEqual(1);
@@ -93,7 +93,10 @@ export class Post {
       const clipped = centre.add(away.div(far));
       const inside = then.x.min(then.y).greaterThan(0).and(then.x.max(then.y).lessThan(1)).and(this.keep.greaterThan(0.5));
       const fresh = weight.clamp(0.12, 1).mul(0.075).add(smoothstep(1, 40, shift).mul(0.1)).add(smoothstep(1.5, 6, far).mul(0.06));
-      return vec4(inside.select(mix(clipped, now, fresh.min(1)), now), 1);
+      // Where the past does not fit, one sample per pixel is all there is, and the edge of a cap in front of a moving street turns into steps.
+      // There the neighbours are averaged, but only on edges.
+      const edge = spreadOf.x.max(spreadOf.y).max(spreadOf.z), lost = inside.select(smoothstep(1.5, 8, shift).max(smoothstep(1.3, 3.5, far)), 1).mul(smoothstep(0.02, 0.09, edge)).mul(0.85).toConst(), calm = mix(now, tent, lost).toConst();
+      return vec4(inside.select(mix(clipped, calm, fresh.add(lost.mul(0.12)).min(1)), calm), 1);
     })());
 
     // Largest motion in each 16 pixel block.
@@ -240,7 +243,7 @@ export class Post {
       light.mulAssign(smoothstep(0.35, 0.85, corner).mul(this.look.vignette).oneMinus());
       // Before sunrise and at night the whole picture is pushed to blue. Firelight pushed with it turns pink where it is weak, so whatever is
       // clearly warm keeps its own colour.
-      const warmth = smoothstep(1.15, 2.1, light.r.div(light.b.max(1e-5))).mul(this.look.cool).toConst();
+      const warmth = smoothstep(1.8, 3.5, light.r.div(light.b.max(1e-5))).mul(this.look.cool).toConst();
       light.assign(light.mul(mix(this.look.gain, vec3(luma(this.look.gain)).mul(vec3(1.04, 1, 0.8)), warmth)));
       // Film shows strong orange light as salmon. A flame is yellow before it is white.
       light.assign(light.mul(mix(vec3(1), vec3(1, 1.055, 0.905), warmth)));
@@ -273,7 +276,9 @@ export class Post {
     look.drain.value.set(0.3 * drama, drama);
     look.calm.value.set(0.24 - 0.16 * drama, 0.2 - 0.07 * drama);
     look.contrast.value = grade.contrast * contrast; look.foot.value = look.contrast.value / (1 + 0.24 * drama); look.saturation.value = grade.saturation * saturation;
-    look.shadows.value.set(...grade.shadows).addScalar(-black); look.highlights.value.set(...grade.highlights);
+    look.shadows.value.set(...grade.shadows).addScalar(-Math.max(black, 0));
+    // Film shows the dark of a morning as deep blue grey. Less than nothing lifts it, and lifts blue the most.
+    if (black < 0) look.shadows.value.add(new THREE.Vector3(0.8, 1, 1.4).multiplyScalar(-black)); look.highlights.value.set(...grade.highlights);
     look.bloom.value = grade.bloom; look.clarity.value = grade.clarity; look.vignette.value = grade.vignette; look.grain.value = grade.grain;
   }
   /** A new camera position in the same place and light: no history, but the eye stays adapted. */

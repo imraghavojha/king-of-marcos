@@ -56,7 +56,7 @@ const wordsOf = (line: string) => line.split(/\s+/).length, flat = (a: Vec3, b: 
 /** Signals of the engine that nobody notices as an event. */
 const SILENT = /^(director|habits|answer\/.*\/over|encounter|goal\/.*\/gone|restore)/;
 
-export function play(turn: Turn, level: () => SimOptions & { mission: Mission }, enough = 420): Curve {
+export function play(turn: Turn, level: () => SimOptions & { mission: Mission }, enough = 420, /** Sees every step, for somebody who counts something else in the same game. */ each?: (game: Session['game'], events: readonly SimEvent[]) => void): Curve {
   const who = CHARACTERS.slice(0, turn.crew).map((character, id) => ({ id, character, name: '' }));
   const session = new Session({ mission: turn.mission, seed: turn.seed, players: who } as Recipe, level()), { game } = session, people = who.map((_, i) => person(game, turn.seed + i * 31, i)), cpu = process.cpuUsage();
   const c: Curve = { ...turn, seconds: 0, finished: false, danger: [], hurt: [], noise: [], speed: [], talk: [], big: [], empty: [], kind: [], acts: [], helped: [], downs: [], restarts: [], idle: who.map(() => 0), alone: who.map(() => 0), fell: who.map(() => 0) };
@@ -70,6 +70,7 @@ export function play(turn: Turn, level: () => SimOptions & { mission: Mission },
     const to = led(game, s), frames = people.map((p) => p.play(to));
     ({ snapshot: s, events } = session.step(frames, ...people.map((p) => p.look)));
     const t = session.tick, second = Math.floor(t / 30), g = game.s;
+    each?.(game, events);
     for (const e of events) {
       if (e.type === 'brought') people[s.players.findIndex((p) => p.id === e.player)]?.brought(e.yaw);
       if (e.type === 'line') { speaks = Math.max(speaks, t) + 18 + 11 * wordsOf(e.id); happens = t; }

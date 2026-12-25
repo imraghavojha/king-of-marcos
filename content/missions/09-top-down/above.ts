@@ -8,6 +8,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { building, DOOR, floorOf, inTower, spot } from './places.ts';
 import { near, unaware } from './life.ts';
 import { lines } from './lines.ts';
+import { calm } from './voice.ts';
 import { freeze } from './people.ts';
 import { fell, living, standing } from './tower.ts';
 import { split } from './lean.ts';
@@ -120,6 +121,8 @@ export function sleepers(c: C) {
  * Whoever wakes ten has those to deal with for a while, and then it is quiet again.
  */
 const LOWER = ['stores', 'pondmen', 'papers', 'street'];
+/** Whoever has been disturbed up here himself is not told to be quiet, and those on the bridge look after themselves: bridge.ts. */
+const OURS = ['crate/0', 'crate/1', 'bridge'];
 export function hush(c: C) {
   // It has split. Now everybody is awake.
   // Also for whoever begins, or begins again, right before it splits.
@@ -130,6 +133,7 @@ export function hush(c: C) {
   for (let i = 0; i < v.count; i++) {
     if (!(a.hp[i] > 0) || v.pose[i] || v.engine[i] || Math.hypot(...inTower(v.x[i], v.z[i])) > 30) continue;
     // Those who belong further down stay there, and stand still. The house makes noises they do not like.
+    if (OURS.includes(a.groups[a.group[i]])) continue;
     if (LOWER.includes(a.groups[a.group[i]])) freeze(c, i);
     else if (!c.looks([v.x[i], v.y[i] + 1.4, v.z[i]], 30)) c.retire(v.id[i]);
     else freeze(c, i);
@@ -143,9 +147,9 @@ export function talk(c: C) {
   if (c.used('stay')) mark(c, 'mast/held');
   if (since(c, 'mast/slips') > 0.9 && mark(c, 'said/slips')) c.act(lines.slips);
   if (c.used('radio') && mark(c, 'said/broken')) c.act(since(c, 'warn/0') < 0 ? lines.hello : lines.crackle);
-  if (since(c, 'mast/down') > 1.4 && mark(c, 'said/mast')) c.act(lines.mast);
+  if (since(c, 'mast/down') > 1.4 && !c.used('mast') && mark(c, 'said/mast')) c.act(lines.mast);
   const t = since(c, 'door/heard');
   if (t > 0.4 && !opened(c) && mark(c, 'said/door')) c.act(lines.door);
   if (t > 4.4 && !opened(c) && mark(c, 'said/bar')) c.act(lines.bar);
-  if (n['ten/sky'] && c.used('bar') && since(c, 'bar/taken') > 1 && since(c, 'ten/woken') < 0 && mark(c, 'said/sky')) c.act(lines.sky);
+  if (n['ten/sky'] && c.used('bar') && since(c, 'bar/taken') > 1 && since(c, 'ten/woken') < 0 && since(c, 'bar/taken') < 12 && calm(c) && living(c).some((p) => floorOf(p) === 10) && mark(c, 'said/sky')) c.act(lines.sky);
 }

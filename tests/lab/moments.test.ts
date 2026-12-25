@@ -3,11 +3,11 @@ import test from 'node:test';
 import type { CompiledBuilding, Panel } from '../../src/shared/city.ts';
 import type { Piece } from '../../src/shared/course.ts';
 import type { PlayerState, Vec3 } from '../../src/shared/types.ts';
-import { bigActs, hasMoment, mattersNow, trespass, waitsFor, type Matter } from '../../src/lab/adapter.ts';
+import { bigActs, hasMoment, mattersNow, trespass, turning, waitsFor, type Matter } from '../../src/lab/adapter.ts';
 import { Player, Session } from '../../src/lab/session.ts';
 import type { Mission } from '../../src/sim/index.ts';
 import { World } from '../../src/sim/world.ts';
-import { HABITS, turning, unseen, watch, type Habit } from '../../tools/lab/moments.ts';
+import { HABITS, unseen, watch, type Habit, counted, turnsText, verdicts, type Told1, IMPATIENT, type Miss } from '../../tools/lab/moments.ts';
 import { planMoment } from '../../tools/lab/plan.ts';
 import { Lens, project, sight, type Eye, type Seen } from '../../tools/lab/view.ts';
 
@@ -148,7 +148,7 @@ test('a hand on the mouse may cost one step in the middle, and the finish has to
   assert.ok(play(longer(false), 'shoots elsewhere').misses.some((m) => m.step === 'finish'), 'he still refuses when it comes');
   for (const habit of ['shoots elsewhere', 'runs back'] as const) {
     const w = play(longer(true), habit);
-    assert.deepEqual(w.misses.map((m) => m.what), [], habit); assert.ok(w.allowed.every((s) => s === 'worse'), w.allowed.join());
+    assert.deepEqual(counted(w).map((m) => m.what), [], habit); assert.ok(w.allowed.every((s) => s === 'worse'), w.allowed.join());
   }
 });
 
@@ -158,6 +158,11 @@ test('he is knocked down twice, at the start and in the middle, and it may cost 
   const w = play(middle(), 'goes down'), falls = w.recording.commands.filter(([, c]) => c.do === 'down');
   assert.equal(falls.length, 2, 'not at every step'); assert.ok(falls[1][0] - falls[0][0] > 180);
   assert.deepEqual(w.misses.map((m) => m.what), []); assert.deepEqual(w.allowed, []);
+});
+test('the impatient one may miss a step, but not a moment that never begins, and nobody else may miss one', () => {
+  const miss = (rule: Miss['rule']) => ({ rule }) as Miss, both = [miss('moment missed'), miss('moment never began')];
+  assert.deepEqual(counted({ habit: IMPATIENT, misses: both }).map((m) => m.rule), ['moment never began']);
+  for (const habit of HABITS) if (habit !== IMPATIENT) assert.equal(counted({ habit, misses: both }).length, 2, habit);
 });
 test('whoever stays down for more than six seconds is a failure', () => {
   const m = middle(); let since = -1;
@@ -208,4 +213,17 @@ test('a moment one only comes to from the act before is watched from there', () 
   m.acts = [{ id: 'before', region: ['before'], beacon: 'here2', quiet: true, done: (c) => { first = false; return c.players.some((p) => p.position[2] < 20); } }, { ...m.acts![0], region: ['here'], beacon: () => (first ? [0, 0, 60] : [0, 0, -6]) }];
   m.areas.here = { center: [0, 0, -10], radius: 30 };
   const w = play(m, 'plays along'); assert.ok(w.misses.every((x) => x.rule !== 'moment never began'), w.misses.map((x) => x.what).join());
+});
+test('a step passes if it passes in two of three seeds, and the impatient one never decides', () => {
+  const look = (step: string, seen: boolean) => ({ step, player: 0, seen, share: seen ? 0.9 : 0.2, secs: 4, late: 0.5 });
+  const game = (seed: number, habit: Told1['habit'], blind: string[] = [], never = ''): Told1 => ({ place: 'x', seed, habit, never, looks: never ? [] : ['a', 'b'].map((s) => look(s, !blind.includes(s))) });
+  const pass = (told: Told1[]) => verdicts(told).map((v) => `${v.step} ${v.passes} ${v.seen}`);
+  assert.deepEqual(pass([game(1, 'stops', ['a']), game(2, 'stops'), game(3, 'stops')]), ['a true 0,1,1', 'b true 1,1,1']);
+  assert.deepEqual(pass([game(1, 'stops', ['a']), game(2, 'stops', ['a']), game(3, 'stops')]), ['a false 0,0,1', 'b true 1,1,1']);
+  assert.deepEqual(pass([1, 2, 3].map((n) => game(n, 'runs back', ['a']))), ['a true 0,0,0', 'b true 1,1,1']);
+  // The first hit and the finish are named by themselves, and there the impatient one is not forgiven.
+  const text = turnsText(verdicts([game(1, 'stops'), game(1, 'runs back', ['a']), game(2, 'stops'), game(2, 'runs back')]), new Map([['x', new Set(['a'])], ['y', new Set(['a'])]]));
+  assert.equal(text, 'x: a 1/2 MISSED by runs back (seed 1)');
+  // Whoever never comes to it counts, even the impatient one.
+  assert.deepEqual(pass([1, 2, 3].flatMap((n) => [game(n, 'stops'), game(n, 'runs back', [], 'nobody got there')])), ['a false 1,1,1', 'b false 1,1,1']);
 });

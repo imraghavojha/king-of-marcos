@@ -1,7 +1,7 @@
-import { ANIMS } from '../../../shared/constants.ts';
+import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import { Course, toWorld } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { bay, bowls, counted, doors, eaters, glow, HEAD, HOOK, indoors, laundry, leaks, leavers, letter, nets, off, riggers, room, speaker, stew, stoves, tins, tooth, trays, wagon, washYaw, yaw } from '../../../../content/missions/03-dine-in/places.ts';
+import { bay, bowls, counted, delivery, doors, eaters, glow, HEAD, HOOK, indoors, laundry, leaks, leavers, letter, nets, off, riggers, room, speaker, stew, stoves, tins, tooth, trays, wagon, washYaw, yaw } from '../../../../content/missions/03-dine-in/places.ts';
 import { goes } from '../../../../content/missions/03-dine-in/kitchen.ts';
 import { BELT } from '../../../../content/missions/03-dine-in/ride.ts';
 import { course, T } from '../../../../content/missions/03-dine-in/sign.ts';
@@ -103,6 +103,7 @@ function along(p: Vec3, i: number): Vec3 {
 }
 
 const DEAD = ANIMS.indexOf('death');
+const RIDER = UNITS.indexOf('cavalry'), SERGEANT = UNITS.indexOf('sergeant');
 /** Where the soldier is who does something near this point, or null if nobody is. */
 function doer(f: Frame, at: Vec3, reach: number): Vec3 | null {
   const v = f.s.soldiers;
@@ -402,8 +403,15 @@ export const dineIn: Score = (f) => {
   washing(f);
   hers(f);
   busy(f);
-  // They come back along the row, with a lantern each.
-  if (f.has('home/search') && !f.has('home/past') && !f.has('home/seen')) { const v = f.s.soldiers, mid = bay(20); let k = 0; for (let j = 0; j < v.count && k < 2; j++) if (v.anim[j] !== DEAD && Math.hypot(v.x[j] - mid[0], v.z[j] - mid[2]) < 62) f.lamp('search' + k++, [v.x[j], v.y[j] + 1.9, v.z[j]], true, 900); }
+  // They come back along the row, with a lantern each. Whoever gets down for a look carries his by his knee, and it goes past the gap with his boots.
+  if (f.has('home/search') && !f.has('home/past') && !f.has('home/seen')) {
+    const v = f.s.soldiers, mid = bay(20);
+    let k = 0;
+    for (let j = v.count - 1; j >= 0 && k < 2; j--) {
+      if ((v.unit[j] !== RIDER && v.unit[j] !== SERGEANT) || v.anim[j] === DEAD || v.pose?.[j] === 7 || Math.hypot(v.x[j] - mid[0], v.z[j] - mid[2]) > 62) continue;
+      f.lamp('search' + k++, [v.x[j], v.y[j] + (v.flags[j] & 8 ? 1.9 : 0.75), v.z[j]], true, 900);
+    }
+  }
   if (f.s.players.length && f.s.players.every((p) => p.position[0] < 2540)) return;
 
   const early = f.is('among', 'kitchen', 'supper') && !f.has('truce/broken') && !f.has('truce/over') && !f.has('now/over') && !f.s.course?.starts[SIGN], broken = !early, last = f.is('hide', 'home', 'complete');
@@ -503,7 +511,10 @@ export const dineIn: Score = (f) => {
     const turn = 2 * Math.atan2(van.rotation[1], van.rotation[3]), on = (x: number, y: number, z: number) => f.at(van.position, x, y, z, turn);
     if (broken) {
       // It coughs while somebody pushes: the lamps come up, and go out again.
-      const cough = f.recent('push/cough', 1.4) ? Math.max(0, Math.sin(f.age('push/cough') * 9)) : 0, beam = runs ? 1 : cough * 0.6;
+      const cough = f.recent('push/cough', 1.4) ? Math.max(0, Math.sin(f.age('push/cough') * 9)) : 0, off = f.has('delivery/lit') || f.is('ride'), beam = runs ? (off ? 0 : 1) : cough * 0.6;
+      // They chase lights, she says, and switches hers off. In the same second the taco goes on, and she points at it out of the window.
+      const taco = f.s.vehicles.find((v) => v.kind === 'sedan' && Math.hypot(v.position[0] - delivery[0], v.position[2] - delivery[2]) < 3);
+      if (runs && taco && f.is('lane', 'ride') && f.recent('delivery/lit', 6)) f.actor('cookPoints', 'cook', on(-0.45, 0.4, -0.9), 'point', face(van.position, taco.position));
       if (beam > 0.05) { f.light('vanBeam', on(0, 0.95, -7), 2600 * beam, 20, 0xffe9c8); f.light('vanTail', on(0, 0.9, 3), 460 * beam, 7, RED); }
       if (cough || f.recent('van/catches', 5)) for (let i = 0; i < 3; i++) f.put('vanSmoke' + i, 'fume', on(0.5, 0.35 + i * 0.25, 3 + i * 0.5), { size: 0.8 + i * 0.4 });
       if (!runs) { f.light('vanPush', on(0, 1.5, 3.4), 180, 3.5, WARM); f.put('vanTools', 'tools', on(-1.4, 0, 0.2), { ground: true, yaw: turn }); }

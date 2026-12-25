@@ -97,6 +97,8 @@ const bolt = (c: C, from: Vec3, to: PlayerState, off: number) => {
 };
 
 /** Seconds after landing in which he only holds on. */
+/** Ticks from his first step to the blow. At least 0.7 s of it after the last sound. */
+export const STRIKES = 36;
 const CLIMB = 1.2,
   /** Then his arms get tired, and so long later he lets go, even of somebody who only ever drives straight on. */
   TIRED = 11, SPENT = 11;
@@ -172,21 +174,26 @@ export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
       if (mark(c, `on/${id}/sways`)) c.act({ signal: 'bed/sways' });
       continue;
     }
-    if (t < CLIMB) continue;
+    if (t < CLIMB || c.tick < (counters['air/until'] ?? 0)) continue;
     if (t > 4 && mark(c, 'said/shake')) c.act(lines.shake);
     // One after the other. Three axes at once are nothing anybody could answer.
     const turn = `car/${car.id}/blow`;
     if (counters[k + '/b'] === undefined || c.tick - counters[k + '/b'] > 77) {
-      if (c.tick - (counters[turn] ?? -99) < 66) continue;
+      // Four people have eight eyes and four guns. Alone he needs his hands for the wheel.
+      if (c.tick - (counters[turn] ?? -99) < (c.players.length > 2 ? 40 : c.players.length > 1 ? 54 : 78)) continue;
       counters[k + '/b'] = counters[turn] = c.tick;
     }
     const beat = c.tick - counters[k + '/b'];
-    if (beat < 24) v.anim[i] = anim.brace;
-    else if (beat < 34) v.anim[i] = anim.attackHigh;
-    if (beat === 0) c.act({ signal: 'bed/raises' });
-    if (beat === 28) {
-      const p = c.players.find((q) => q.id === car.occupants[0]) ?? c.players.find((q) => q.vehicle === car.id);
-      if (p) hurt(g, p, 7, [v.x[i], v.y[i], v.z[i]], true, true);
+    // One hears him before he strikes: he gets up, his boot goes onto the roof of the cab, and then there is a second to brake or to turn.
+    if (beat < STRIKES - 5) v.anim[i] = anim.brace;
+    else if (beat < STRIKES + 5) v.anim[i] = anim.attackHigh;
+    if (beat === 0) c.act({ signal: 'bed/steps' });
+    if (beat === 9) c.act({ signal: 'bed/raises' });
+    if (beat === STRIKES) {
+      const sits = c.players.filter((q) => q.vehicle === car.id && q.health > 0), wheel = sits.find((q) => q.id === car.occupants[0]);
+      // With three or four in it he takes one after the other. Whoever does not drive has a gun in his hand, and gets more of it.
+      const p = c.players.length > 2 ? sits[Math.floor(c.tick / 40) % Math.max(1, sits.length)] : wheel ?? sits[0];
+      if (p) hurt(g, p, p === wheel || c.players.length < 3 ? 7 : 14, [v.x[i], v.y[i], v.z[i]], true, true);
     }
     if (t > 11 && takes?.(i, car)) continue;
   }

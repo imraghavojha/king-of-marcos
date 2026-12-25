@@ -3,11 +3,13 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Session } from '../../src/lab/session.ts';
+import { poses } from '../../src/sim/roles.ts';
 import { areas, building, traps } from '../../content/missions/08-command-performance/places.ts';
 import { group, scenes } from '../../content/missions/08-command-performance/life.ts';
 import { SCENES, drawn, lamp, pool } from '../../content/missions/08-command-performance/scenes.ts';
 import { RACKS, part, played } from '../../content/missions/08-command-performance/wardrobe.ts';
 import { across, stagePoint, STAGE } from '../../content/missions/08-command-performance/machines.ts';
+import { ANIMS } from '../../src/shared/constants.ts';
 import { aboard, bus, cast, everybody, freed, stopped } from '../../content/missions/08-command-performance/show.ts';
 import { archers, company, current, full, hiding, high, hits, lit, rigs, silenced, spent, struck, target } from '../../content/missions/08-command-performance/fight.ts';
 import type { Mission } from '../../src/sim/mission.ts';
@@ -383,6 +385,38 @@ test('they die in front of the house in every way there is, and get up again', (
   assert.ok(heard.includes('death/rise'));
   step(30 * 60, {}, () => c.id === 'herald');
   assert.equal(c.id, 'herald');
+});
+test('while they die nobody near them is awake, not even he who was shot at before it, and he is still there after it', () => {
+  const { g, c, step } = onStage0('death'), a = g.s.army, v = a.view, slot = () => v.id.indexOf(c.boss('herald')!.id), steps = new Set<string>();
+  v.pose[slot()] = 0;
+  for (let i = 0; i < 30 * 150 && c.id === 'death'; i++) {
+    step(1);
+    if (c.id !== 'death') break;
+    const [p] = g.s.players;
+    for (let k = 0; k < v.count; k++) assert.ok(!(a.hp[k] > 0) || v.pose[k] || Math.hypot(v.x[k] - p.position[0], v.z[k] - p.position[2]) > 12, `${a.groups[a.group[k]]} is awake in ${c.big}`);
+    steps.add(c.big);
+  }
+  assert.ok(steps.has('king') && steps.has('theirs'), [...steps].join(' '));
+  assert.equal(c.id, 'herald');
+  step(60);
+  assert.ok(slot() >= 0 && a.hp[slot()] > 0 && v.pose[slot()] !== poses.indexOf('flee'), 'he has run away');
+});
+
+test('four die alone: whoever of the household the fight has left in the house is off before the first blow, and nobody kneels on the way', () => {
+  const s = new Session({ mission: '08-command-performance', seed: 3, act: 'death', players: ['raghav', 'mohit', 'dhruv', 'aadin'].map((character, id) => ({ id, character: character as 'raghav', name: '' })) }, level()), g = s.game, c = g.runtime, a = g.s.army, v = a.view;
+  g.s.players.forEach((p, i) => { p.position = stagePoint([-1.6, 1.6, -3.2, 3.2][i], 3); c.counters['wears/' + p.id] = i + 1; });
+  c.counters['cast/coats'] = 1;
+  const all = [[0, 0.5], [-2, 1], [4.7, 1.3], [-4, -2], [6.7, 2.4], [10.4, -2]].map(([u, w]) => stagePoint(u, w));
+  for (const at of all) c.act({ spawn: { unit: 'levy', at, group: 'carters', fixed: true } });
+  const group = a.groups.indexOf('carters'), kneel = ANIMS.indexOf('kneel'), flee = poses.indexOf('flee');
+  const inside = () => Array.from({ length: v.count }, (_, i) => i).filter((i) => a.group[i] === group && a.hp[i] > 0 && Math.hypot(v.x[i] - areas.moment.center[0], v.z[i] - areas.moment.center[2]) < 14);
+  assert.equal(inside().length, all.length);
+  for (let i = 0; i < 30 * 30 && c.big !== 'first'; i++) {
+    g.tick();
+    for (let k = 0; k < v.count; k++) assert.ok(v.pose[k] !== flee || v.anim[k] !== kneel || !(a.hp[k] > 0), 'he slides away on his knees');
+  }
+  assert.equal(c.big, 'first');
+  assert.deepEqual(inside().map((i) => across(v.x[i], v.z[i]).map((n) => n.toFixed(1)).join()), []);
 });
 test('the castle comes down round whoever stands in the light, and on whoever does not', () => {
   for (const inside of [true, false]) {
