@@ -240,7 +240,7 @@ export class Animator {
           this.phase += (v * dt) / Math.max(stride * stretch, 0.2); this.phase -= Math.floor(this.phase);
         } else this.phase = this.own?.begins ?? 0.05;
       }
-      if (ground && this.walk) this.gives_ = this.walk.arrives(dt, base);
+      if (ground && this.walk) this.gives_ = this.walk.arrives(dt, base, this.low);
     } else if (this.towed) {
       // On a rope, or by the collar.
       full = 1; mixed = rig.sample(base, this.find('stand'), this.time / 4.4, 1, 0); const d = this.doing, out = p.aiming || this.sinceShot < 1.1 || p.reloading ? 1 : 0; this.gunOut = ease(this.gunOut, out, out ? 14 : 9, dt); d.out = this.gunOut; d.time = this.clock; this.stunts.note(mode); if (mode === 'hooked') this.stunts.hooked(rig, base, d, dt, speed); else this.stunts.hauled(rig, base, d, dt, speed); arms = 1 - this.gunOut;
