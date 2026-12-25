@@ -141,7 +141,7 @@ The act in Blanco Hall, in `blanco.ts`, drawn in `src/client/stage/missions/15-b
 - The bell cannot stand in the kitchen, where it would be prettier. The soldiers' map does not reach it.
 - The act is `quiet`: no groups by chance, no reinforcements. Whoever stands on the lawn stands there because their plan says so. With them the machine fought up to four minutes on the grass before it saw the house.
 - It begins on the field, 190 m from the door, after a duel that costs every round. So `respite()` sends whoever is still there home for good, and puts two boxes of ammunition and a horse next to each player. Only for those who are more than 90 m away. The men of this act stay (`HERE`): the captain falls 107 m from the first of them, and they ran as well.
-- The first group stands on the slope where the ways from the field and from the captain meet, the second at the first fire, 15 m beside the way. When they stood on Read Street and in the middle of the lawn, the ride up was 30 to 50 s with nobody within 25 m.
+- The first group stands on the slope where the ways from the field and from the captain meet, the second at the first fire, 15 m beside the way. When they stood on Read Street and in the middle of the lawn, the way up from the field had 26 to 44 s with nobody within 25 m.
 
 **From others**, from memory, no frames and no code
 - *Dishonored*, Lady Boyle and the brothel: several ways into one house, each with its own idea, and the reward is that the front of the house never learns of it.

@@ -9,7 +9,7 @@ Counting and whole games are done by the testers. One or two tries of your own c
 - **13 `rain`**: lamps in an order to the bus, 3 of 3 strangers (before 0 of 3).
 - **13 `tower`**: the bus no longer walks when somebody tries its door; lamps lead to the garage stair and up. The stair is found, the top is not proven.
 - **14 `store`** 3 of 3 (before 0 or 1), **`gun`** 4 of 4 (before 1 of 3). **`site`**: stair lamps below one go dark; not proven.
-- **15**: `officers` waits for the ride and the captain (order of the lead). The way up to the hall: 11 to 22 s with nobody near instead of 29 to 50, same men, moved.
+- **15**: `officers` waits for the ride and the captain (order of the lead). The way up to the hall: from the field 13 to 22 s with nobody near instead of 26 to 44, from the captain 11 to 17 instead of up to 23. Same men, moved.
 From before: 15's ride seen by 7 of 7; 14's steps by 6 or 7 of 7; 13 `falls` by everybody but "runs back"; 13 `street` in two of three seeds.
 
 ## 3. Open, in this order
