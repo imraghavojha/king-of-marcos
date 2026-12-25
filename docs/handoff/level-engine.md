@@ -9,7 +9,7 @@ Scripts: `mkdir -p tools/zz-level && cp -r docs/handoff/level-engine/* tools/zz-
 ## 2. Finished, on cloud/level-engine, each commit goes in by itself
 - **2d7a7f1e: mission 8 `death`.** Ushers and carters whom the fight left in the house run off when the act begins (`off()` in `wardrobe.ts`). With four players the last one is off the stage after 2.5 s, the first blow comes after 6 s. Whoever runs no longer kneels before the "king" on the way.
 - **d999f6a9: the net under a number that is none.** `mended()` in `src/shared/course.ts` puts a broken piece right once, on every machine alike: it stays where it last had a place, or is away if it never had one. `src/sim/finite.ts` puts a player or a car back to where the tick began, at rest. Each is told once as `broken/piece/<id>`, `broken/player/<id>`, `broken/car/<id>`, and the lab counts it ("not a number"). The predictor on the player's own machine forgot such a guess never; now at once. Tests: `tests/sim/finite.test.ts`, `tests/missions/numbers.test.ts` (all sixteen missions, runs in seconds).
-- **ff3bbb43: the neighbour in a closed-in patch**, 36 of 36 out, 0 before. Three causes: he saw ground only up to 0.4 m but takes steps of 0.6 m, and these borders are 0.57 to 0.67 m high; he could not step down from a border; and whoever follows nobody by name found nobody, because no way led to anybody. The old repair in the patch only put him on top of the border, where the script counted him as out.
+- **The neighbour in a closed-in patch: no trap, left alone.** Nobody can bring him in there in missions 12 and 13, and he does not go in by himself (session mccoy). A repair exists and works, 36 of 36 out, 0 before: `neighbour.patch` in the folder. It was taken out again because it changes how everybody moves who follows, in missions 3, 4, 6, 9, 11 and 12, without a case in the game. Take it only if such a case turns up. Causes, if you need them: he sees ground only up to 0.4 m but steps up to 0.6 m, and these borders are 0.57 to 0.67 m; he cannot step down from one; whoever follows nobody by name finds nobody when no way leads there.
 - **ad31b8f6: the patrol that woke at a crack 1 mm wide.** The crack in mission 6 at (615.4058, -35.51, 109.0849) is still in the floor (`zz-crack.ts`: 315 of 90,601 points). He now looks 5 cm to the front and to the side before he believes in a hole. The place itself was not played.
 - In cloud/next already: 06 `dark`, `death` (the Herald), road rule, "Try again" sentence, changeover tool.
 
@@ -37,5 +37,3 @@ Scripts: `mkdir -p tools/zz-level && cp -r docs/handoff/level-engine/* tools/zz-
 
 ## 6. Not proven
 - How `death` looks and feels to people. Whole games of mission 8 with it.
-- Nobody has played with the climbing neighbour: missions 3, 4, 6, 9, 11 and 12 have people who follow.
-- In missions 12 and 13 no player can bring a neighbour into those patches (session mccoy); the repair is for every place like them.
