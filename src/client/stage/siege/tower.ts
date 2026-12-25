@@ -57,8 +57,11 @@ export class SiegeTower {
     this.group.add(this.near); this.group.name = 'Siege tower'; this.group.visible = false; scene.add(this.group);
   }
   reset() { this.loose.clear(); this.shoved?.fill(0); this.pushed.clear(); }
-  /** How far fire has eaten it, 0 to 1. Splinters and scraps are charred, not gone. */
-  burn(level: number) { for (const o of [this.mid, this.far, ...this.parts.map((p) => p.mesh), ...this.wheels]) o.userData.burn = level; if (this.bits) this.bits.userData.burn = level * 0.34; if (this.rags) this.rags.userData.burn = level * 0.16; }
+  /** How far fire has eaten it, and how far it has gone out again, 0 to 1. Splinters and scraps are charred, not gone. */
+  burn(level: number, cool = 0) {
+    for (const o of [this.mid, this.far, ...this.parts.map((p) => p.mesh), ...this.wheels]) { o.userData.burn = level; o.userData.cool = cool; }
+    if (this.bits) { this.bits.userData.burn = level * 0.34; this.bits.userData.cool = Math.min(1, cool * 1.6); } if (this.rags) { this.rags.userData.burn = level * 0.07; this.rags.userData.cool = cool; }
+  }
   /** Where a point of a part is now, on the tower or under it. */
   where(name: string, at: Vec3): Vec3 { const p = this.near.visible ? this.parts.find((q) => q.name === name) : undefined; return point(p ? p.mesh.matrix : this.mid.visible ? this.mid.matrix : this.far.matrix, at); }
   private readonly pushed = new Map<string, T.Vector3>(); private shoved: Float32Array | null = null;

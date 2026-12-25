@@ -1,7 +1,7 @@
-import { seq, sides, black, bronze, steel, bone, oak, wine, PI, cos, sin } from '../theatre-center/kit.mjs';
+import { sides, black, bronze, steel, bone, PI, cos } from '../theatre-center/kit.mjs';
 import { ceiling } from '../theatre-center/lighting.mjs';
+import { whiteboard, cooler, totem, garland } from './dressing.mjs';
 const tan = 'canvas#9e987d',
-  blue = 'canvas#547381',
   green = 'paint#466344',
   gold = 'paint#cc9e54';
 export function windowDetails(q, level, j) {
@@ -50,43 +50,25 @@ export function workstation(q, i, j) {
       q.box(0.09 + k * 0.144, 0.39, 1.44 - 0.062 * (k % 2), 0.119, 0.012, 0.14, k % 2 ? bone : gold, 4);
   }
 }
-export function office(s, owner, i, z, h) {
+/** `owner`: the slab under a point. `over`: the one above it. What hangs belongs to that, and goes with it. */
+export function office(s, owner, over, i, z, h) {
   const q = owner(-3, 3).global.at(-3, 4.35, z);
   if (i > 0 && i < 10) {
     ceiling(
       s,
-      owner,
+      over,
       [-16.38, -15.22, 10.38, 11.62],
       h - 0.42,
       z,
       (x, y) => (Math.abs(x + 3) > 9.77 && (y < -11.59 || y > 7.99)) || (y < 0.61 && y > -8.2 && Math.abs(x + 3) < 6.28),
+      true,
+      h - 0.24,
     );
-    // Flip chart on wheels, a drink station, and a crooked garland.
-    q.box(0, 0, 1.49, 2.21, 0.068, 1.25, steel);
-    q.box(0, -0.045, 1.49, 2.12, 0.032, 1.14, bone);
-    for (let t of sides) {
-      q.box(t * 0.86, 0, 0.56, 0.041, 0.045, 1.13, steel);
-      q.box(t * 0.86, 0, 0.095, 0.061, 0.62, 0.077, black);
-      for (let k of seq(5))
-        q.box(t * 0.54, -0.069, 1.86 - k * 0.149, 0.39 + 0.21 * sin(k + i), 0.01, 0.022, k % 3 ? blue : wine, 4);
-    }
-    const w = q.at(2.23, 0);
-    w.box(0, 0, 0.51, 0.49, 0.49, 1.02, bone);
-    w.box(0, -0.26, 0.83, 0.358, 0.044, 0.262, black);
-    w.rod([0, 0, 1.04], [0, 0, 1.51], 0.149, 'paint#6598ae', 8, 0.195);
-    for (let j = 0; j < 8; j++)
-      w.rod([0, 0, 1.16 + j * 0.047], [0, 0, 1.17 + j * 0.047], 0.196, 'paint#8aacc1', 8, 0.193, false);
-    const p = owner(2.26, 5).global.at(2.26, 5, z, PI);
-    p.box(0, 0, 1.13, 1.05, 0.106, 2.25, bronze);
-    p.box(0, 0.067, 1.21, 0.94, 0.055, 1.36, blue);
-    for (let j of seq(7)) p.box(-0.32, 0.111, 0.73 + j * 0.096, 0.12 + j * 0.11, 0.018, 0.046, j % 2 ? gold : bone, 16);
-    p.text(i % 2 ? 'ORBIT' : 'STUDIO', 0, 0.111, 1.65, 0.76, 0.196, bone);
-    for (let j = 0; j < 17; j++) {
-      const x = -2.48 + 0.31 * j,
-        y = 2.58 - 0.29 * cos(j * 0.79);
-      q.box(x, 0, y, 0.33, 0.068, 0.098, green, 20);
-      q.box(x, -0.012, y - 0.11, 0.104, 0.119, 0.131, j % 2 ? wine : gold);
-    }
+    // What stands beside the way, and above it a garland that hangs from the ceiling.
+    whiteboard(q, i);
+    cooler(q.at(2.23, 0));
+    totem(owner(2.26, 5).global.at(2.26, 5, z, PI), i);
+    garland(over(-3, 4.35).global.at(-3, 4.35), z + 2.84, h - 0.24);
     for (let k of sides) {
       const pot = owner(-3 + 7.75 * k, 4.73).global.at(-3 + 7.75 * k, 4.73, z);
       pot.rod([0, 0, 0], [0, 0, 0.52], 0.216, 'paint#9c5a42', 8, 0.289);

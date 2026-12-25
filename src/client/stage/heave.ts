@@ -13,6 +13,8 @@ import type { PanelSpec } from '../world/buildings/chunks.ts';
 import type { MeshData } from '../world/buildings/mesh.ts';
 import { dice, drawLoose, drawPiece } from './heave-look.ts';
 import { Gusts } from './heave-gust.ts';
+import { clearsLens, look, looksPast, stir } from './heave-view.ts';
+import { material as things } from './things/material.ts';
 import { broken, DustWave, Litter, Sign, Swing } from './heave-things.ts';
 
 // Draws the big moving pieces. Everything follows from the definition and the simulation's clock.
@@ -109,7 +111,9 @@ export class Heaving {
         this.waiting--;
       });
     });
+    clearsLens(things());
     city.moving((material) => {
+      looksPast(material);
       for (const def of course.def.pieces!) {
         const m = new T.Group(), data = drawPiece(def);
         m.matrixAutoUpdate = false;
@@ -181,6 +185,7 @@ export class Heaving {
   update(dt: number, ctx: ClientContext) {
     const { course } = this;
     if (!course || !this.pieces.length || !ctx.snapshot) return;
+    look(ctx.camera, ctx.local && ctx.local.state.health > 0 ? ctx.local.state.position : null);
     // The newest state, which also moves this player's feet. But a piece leaves the picture with the snapshot whose event brings its rubble.
     const { state } = course, gone = (ctx.snapshot.course ?? state).gone;
     // The simulation's own clock. In solo and for this player it runs with the prediction.
@@ -229,6 +234,7 @@ export class Heaving {
         thing.mesh.matrix.multiplyMatrices(piece.matrix, this.m);
       });
     });
+    stir(shaken > 0.0004, dt);
     this.wave.update(dt, ctx);
     // Ground that moves is felt all the time, not only when it breaks.
     this.rumble += (Math.min(0.42, shaken * 2.2) - this.rumble) * Math.min(1, dt * 6);

@@ -4,12 +4,15 @@ import { exactDistance } from './api.ts';
 import type { Decals } from './decals.ts';
 import { Hearths } from './fires.ts';
 import { fogDepth } from './fog.ts';
-import { pixelNoise } from './gpu.ts';
+import { grainy, pixelNoise } from './gpu.ts';
 import { LocalLight, type Lights } from './lights.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment, frame } from './uniforms.ts';
 
 const { Fn, If, Loop, Break, attribute, float, vec2, vec3, vec4, mix, smoothstep, positionGeometry, positionView, positionWorld, int, texture3D, screenUV } = tsl;
+
+/** What `smoothstep(0, rim, x)` adds up to from far below up to `x`. */
+const filled = (x: Node, rim: Node): Node => { const t = x.div(rim).clamp(); return t.mul(t).mul(t).mul(t.mul(-0.5).add(1)).mul(rim).add(x.sub(rim).max(0)); };
 
 /** An opening in a wall that stands near fires. */
 export interface Opening { id: number; at: [number, number, number]; /** Half its width and height. */ half: [number, number]; /** Away from the house, level. */ out: [number, number] }
@@ -61,7 +64,7 @@ export class Flames {
     const make = (name: string): THREE.InstancedBufferAttribute => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4); a.setUsage(THREE.DynamicDrawUsage); geometry.setAttribute(name, a); return a; };
     this.place = make('flamePlace'); this.form = make('flameForm'); this.face = make('flameFace'); geometry.instanceCount = 0;
     const material = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, side: THREE.BackSide }), m = material as Node;
-    material.name = 'Flames'; material.lights = false; material.userData.ownFog = true;
+    grainy(material); material.name = 'Flames'; material.lights = false; material.userData.ownFog = true;
     // place: foot and seed. form: half the width, height, depth, heat. face: outwards x and z, height of the opening.
     const place = attribute('flamePlace', 'vec4'), form = attribute('flameForm', 'vec4'), face = attribute('flameFace', 'vec4');
     const inWall = face.z.greaterThan(0).select(1, 0), g = positionGeometry, side = g.x.mul(form.x.mul(1.45)), front = mix(g.z.mul(form.z.mul(1.45)), mix(float(-0.4), form.z.mul(1.6), g.z.mul(0.5).add(0.5)), inWall);
@@ -76,11 +79,11 @@ export class Flames {
       const a = low.sub(eye).div(safe).toConst(), b = top.sub(eye).div(safe).toConst(), first = a.min(b).toConst(), second = a.max(b).toConst();
       const solid = exactDistance().mul(length.div(positionView.z.negate().max(0.01))).toConst();
       const from = first.x.max(first.y).max(first.z).max(0.25).toConst(), to = second.x.min(second.y).min(second.z).min(solid).toConst(), step = to.sub(from).max(0).div(steps).toConst();
-      const left = float(1).toVar(), light = vec3(0).toVar(), wide = window.select(0.62, half).toConst(), seed = at.w;
+      const left = float(1).toVar(), light = vec3(0).toVar(), before = float(-9).toVar(), wide = window.select(0.62, half).toConst(), seed = at.w;
       const blow = local(vec3(environment.wind.x, 0, environment.wind.z)).xz.mul(0.045).toConst();
       If(step.greaterThan(1e-4), () => {
         // Large fires move slowly for their size. Each tongue runs up at about the speed of falling the width of the fire.
-        const speed = wide.sqrt().mul(2.3).toConst(), tongue = window.select(half, half.min(2.1)).toConst(), /* A larger fire has more tongues, not larger ones. */ tile = window.select(wide.mul(2.7), tongue.mul(3.4)).toConst(), noise = pixelNoise().toConst();
+        const close = smoothstep(11, 4, vec3(eye.x, eye.y.sub(eye.y.clamp(0, high)), eye.z).length().sub(half)).mul(window.select(0, 1)).toConst(), speed = wide.sqrt().mul(2.3).toConst(), tongue = window.select(half, half.min(2.1)).toConst(), /* A larger fire has more tongues, not larger ones. */ tile = window.select(wide.mul(2.7), tongue.mul(3.4)).toConst(), noise = pixelNoise().toConst();
         Loop({ start: int(0), end: int(steps), name: 's' }, ({ s }: Node) => {
           const t = from.add(step.mul(float(s).add(noise))).toConst(), p = eye.add(ray.mul(t)).toConst(), u = p.y.div(high).clamp().toConst();
           const lean = blow.mul(way.w).mul(u.mul(high)).mul(u.mul(0.7).add(0.3)).toConst();
@@ -92,6 +95,9 @@ export class Flames {
           const big = texture3D(shapes, vec3(q.x, q.y.mul(0.5).sub(rise.mul(0.5)), q.z).div(tile).add(seed), 0).toConst();
           const fine = texture3D(shapes, vec3(q.x, q.y.mul(0.55).sub(rise.mul(0.8)), q.z).div(tile.mul(0.52)).add(big.g.mul(0.12)).add(seed.mul(3)), 0).toConst();
           const rough = big.r.mul(0.62).add(big.g.mul(0.28)).add(fine.g.mul(0.34)).add(fine.b.mul(0.14)).sub(0.74).toConst();
+          // Seen from a few steps away the tongues themselves have tongues, quick and thin.
+          const lick = float(0).toVar();
+          If(close.greaterThan(0.01).and(p.x.div(half).pow(2).add(p.z.div(deep).pow(2)).lessThan(1.5)), () => { const l = texture3D(shapes, vec3(q.x.add(fine.g.sub(0.36).mul(0.5)), q.y.mul(0.42).sub(rise.mul(1.25)), q.z).div(tile.mul(0.21)).add(seed.mul(5)), 0).toConst(); lick.assign(l.r.sub(0.67).mul(1.1).add(l.g.sub(0.36).mul(0.75)).mul(close)); });
           const body = float(0).toVar(), fume = float(0).toVar(), hot = float(0).toVar(), heap = float(0).toVar();
           If(window, () => {
             // Up to the lintel it stands in the opening, there it swings out and comes back to the wall.
@@ -107,10 +113,10 @@ export class Flames {
             const above = p.y.sub(high.mul(0.086)).max(0).div(high).toConst(), low = texture3D(shapes, vec3(p.x.div(half).mul(1.33).add(seed.mul(3)), seed.add(frame.time.mul(0.05)), p.z.div(half).mul(1.33)), 0).r.mul(0.65).add(texture3D(shapes, vec3(p.x.div(half).mul(2.8), frame.time.mul(0.09).add(0.3), p.z.div(half).mul(2.8).add(seed)), 0).g.mul(0.6)).sub(0.65).toConst();
             const seats = smoothstep(0.2, 0, above).mul(float(0.42).sub(low.mul(3.2))).clamp(0, 2).mul(way.z.lessThan(0).select(0, 1)).toConst();
             // The higher, the more it is torn. Pieces come off, stand alone for a moment and go out.
-            const torn = big.r.sub(0.67).mul(1.5).add(big.g.sub(0.36).mul(1.15)).add(fine.g.sub(0.36).mul(0.8)).mul(u.mul(2).add(1.15));
+            const torn = big.r.sub(0.67).mul(1.5).add(big.g.sub(0.36).mul(1.15)).add(fine.g.sub(0.36).mul(0.8)).add(lick).mul(u.mul(2).add(1.15));
             body.assign(out.mul(-0.74).add(0.58).sub(seats).sub(u.div(reach).mul(0.8)).add(torn).sub(smoothstep(0.55, 1, u).mul(1.9)).sub(smoothstep(0.95, 1.35, p.x.abs().div(half).add(u.mul(0.2))).mul(1.5)).sub(smoothstep(0.3, 0, u).mul(way.z.lessThan(0).select(1.5, 0))));
             // A big fire is so full of soot that one sees only its skin. The skin is patches of yellow and orange with dark between them, not a glow that fades outwards.
-            hot.assign(smoothstep(0.3, 0.72, fine.g.mul(0.62).add(fine.b.mul(0.38)).add(big.g.sub(0.36).mul(0.35)).sub(u.mul(0.13)).add(0.02)).mul(smoothstep(0, 0.13, above.add(low.mul(0.2))).mul(0.65).add(0.35)));
+            hot.assign(smoothstep(0.3, 0.72, fine.g.mul(0.62).add(fine.b.mul(0.38)).add(big.g.sub(0.36).mul(0.35)).sub(u.mul(0.13)).add(0.02).add(lick.mul(0.42))).mul(smoothstep(0, 0.13, above.add(low.mul(0.2))).mul(0.65).add(0.35)));
             heap.assign(smoothstep(0, 0.05, low.mul(0.16).add(0.05).sub(above)).mul(smoothstep(1.15, 0.7, vec2(p.x.div(half), p.z.div(deep)).length())).mul(way.z.lessThan(0).select(0, 2.4)));
             // Oil and rubber smoke from the first half metre on. It stands in the gaps, wraps round the flame and thins out into the column above.
             If(u.greaterThan(0.1), () => {
@@ -121,10 +127,13 @@ export class Flames {
             });
           });
           const f = body.add(window.select(rough.mul(u.mul(1.5).add(1.5)), 0)).add(size.w.sub(1)).toConst(), // Whoever stands in front of a burning car must not have the fire in the lens.
-            open = smoothstep(1.2, 4.2, t).toConst(), flame = smoothstep(0, window.select(0.5, 0.17), f).mul(open).toConst();
+            open = smoothstep(2, 4.6, t).toConst(), rim = window.select(0.5, 0.17).toConst(), was = before.lessThan(-8).select(f, before).toConst(), change = f.sub(was).toConst();
+          // The rim of a flame is thinner than a step. One look per step finds it in one pixel and misses it in the next, and the flame ends in dots. This is the mean of the whole step.
+          const flame = change.abs().greaterThan(0.02).select(filled(f, rim).sub(filled(was, rim)).div(change.abs().greaterThan(0.02).select(change, 1)), smoothstep(0, rim, f.add(was).mul(0.5))).clamp().mul(open).toConst();
+          before.assign(f);
           If(flame.greaterThan(0.004), () => {
-            const thin = flame.mul(step).div(wide).mul(window.select(3.4, hot.mul(5).add(4))).negate().exp().toConst(), core = window.select(smoothstep(0.1, 1.25, f).mul(u.mul(-0.6).add(1)), smoothstep(0, 0.4, f).mul(hot.mul(0.88).add(0.12))).toConst();
-            const glow = mix(mix(window.select(vec3(0.95, 0.19, 0.022), vec3(0.55, 0.05, 0.006)), window.select(vec3(3.3, 1.42, 0.27), vec3(2.1, 0.5, 0.045)), smoothstep(0, 0.42, core)), window.select(vec3(9.5, 6.4, 2.9), vec3(4.6, 2.1, 0.34)), smoothstep(0.42, 0.95, core)).toConst();
+            const thin = flame.mul(step).div(wide).mul(window.select(3.4, hot.mul(5).add(4))).negate().exp().toConst(), core = window.select(smoothstep(0.1, 1.25, f).mul(u.mul(-0.6).add(1)), smoothstep(close.mul(0.04), close.mul(0.62).add(0.4), f).mul(hot.mul(0.88).add(0.12)).mul(close.mul(u).mul(-0.55).add(1))).toConst();
+            const glow = mix(mix(window.select(vec3(0.95, 0.19, 0.022), vec3(0.55, 0.05, 0.006)), window.select(vec3(3.3, 1.42, 0.27), mix(vec3(2.1, 0.5, 0.045), vec3(3.3, 0.92, 0.09), close)), smoothstep(0, 0.42, core)), window.select(vec3(9.5, 6.4, 2.9), mix(vec3(4.6, 2.1, 0.34), vec3(11.5, 6.2, 1.35), close)), smoothstep(0.42, 0.95, core)).toConst();
             light.addAssign(glow.mul(left).mul(thin.oneMinus())); left.mulAssign(thin);
           });
           // Above the tips it turns into smoke that still has their light on it.

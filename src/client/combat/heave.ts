@@ -1,3 +1,4 @@
+import { dimmed, indoors } from './shade.ts';
 import type { SimEvent, SurfaceId, Vec3 } from '../../shared/types.ts';
 import { toWorld } from '../../shared/course.ts';
 import type { ClientContext } from '../core/context.ts';
@@ -39,14 +40,15 @@ export function heave(e:Heave,ctx:ClientContext) {
   if(!fx)return;
   const {surface,reach,low,house}=near(e,ctx),p=fx.particles,r=p.random,few=ctx.tier==='low'?.45:1,power=e.energy;
   r.seed=e.seed>>>0||1;
-  const tint=house?0x9d9486:TINT[surface],pale=house?0xc4bdb0:surface==='wood'?0xb9ab92:surface==='brick'?0xa98a78:0xbab3a6,chip=surface==='wood'||house;
+  const tint=house?0x9d9fa4:TINT[surface],pale=house?0xc9ccd1:surface==='wood'?0xb9ab92:surface==='brick'?0xa98a78:0xbab3a6,chip=surface==='wood'||house;
   const across=(at:Vec3,share=1):Vec3=>[at[0]+r.signed()*reach*share,at[1],at[2]+r.signed()*reach*share];
   if(e.what==='creak') {
     // Thin threads that fall straight and are blown out at the bottom.
+    const dark=indoors(ctx,[low[0],low[1]-.6,low[2]]);
     for(let i=0,n=(8+22*power)*few;i<n;i++) {
       const d=p.emit(TILE.smoke,across(low),i%3?pale:tint,.12+r.next()*.2,1.1+r.next()*1.3,.5,0,r.next()*.8);
       d.vel.y=-.8;d.gravity=2.6;d.drag=.5;d.growth=.4+power;d.wind=.25;
-      if(i%2===0){const g=p.emit(TILE.lump+(i&3),across(low),tint,.02+r.next()*.04,1.2+r.next()*.6,1,0,r.next()*.7);g.gravity=9.81;g.stretch=.01;}
+      if(i%2===0){const g=p.emit(TILE.lump+(i&3),across(low),dimmed(tint,dark),.008+r.next()**3*.03,1.2+r.next()*.6,1,0,r.next()*.7);g.gravity=9.81;g.stretch=.022;}
     }
     return;
   }

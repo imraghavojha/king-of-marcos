@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import city13 from '../../content/missions/13-bus-loop/index.ts';
-import { groups, ids, type GroupId } from '../../content/missions/13-bus-loop/places.ts';
-import { coach, everybody, upstairs } from '../../content/missions/13-bus-loop/crowd.ts';
+import { busWay, groups, ids, type GroupId } from '../../content/missions/13-bus-loop/places.ts';
+import { along, coach, everybody, progress, upstairs } from '../../content/missions/13-bus-loop/crowd.ts';
 import { lines } from '../../content/missions/13-bus-loop/lines.ts';
-import { aboard, course, down, edge, ROLL, rolled, WALL, WATCH } from '../../content/missions/13-bus-loop/bridge.ts';
+import { aboard, course, down, edge, HURT, ROLL, rolled, SAFE, WALL, WATCH } from '../../content/missions/13-bus-loop/bridge.ts';
+import { poses } from '../../src/sim/roles.ts';
 import { Course } from '../../src/shared/course.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
@@ -130,6 +131,41 @@ test('bridge, cable, tilt, fall: every step once, and then the way is free', () 
   run(g, 1, LOOP);
   assert.equal(act(g), 'out');
 });
+test('while the towers come somebody has to be fetched from where the bridge will lie, and the bridge waits for that, but not for ever', () => {
+  const g = ready(), c = g.runtime, hurt = c.person('wallHurt')!, press = (at: Vec3, seconds: number, buttons = 0) => run(g, seconds, at, buttons), mark = () => g.s.objective!.target!;
+  watch(g, 6);
+  assert.equal(step(g), 'comes');
+  assert.deepEqual(mark(), HURT);
+  press(edge(11, -2.8), 0.1, Button.use);
+  assert.equal(hurt.mode, 'carry');
+  press(edge(10.5, -5), 0.3);
+  assert.deepEqual(mark(), SAFE);
+  assert.equal(step(g), 'comes');
+  // There he is put down by himself, and it is over.
+  const events = press(edge(3.8, -8.4), 0.3);
+  assert.equal(said(events, 'hurt/safe'), 1);
+  assert.notEqual(hurt.mode, 'carry');
+  assert.ok(!g.s.players[0].carrying);
+  // And he cannot be lifted again, by a hand that is after ammunition.
+  press(edge(3.8, -8.4), 0.2, Button.use);
+  assert.ok(!g.s.players[0].carrying);
+  for (const q of g.s.pickups) assert.ok(Math.hypot(q.position[0] - hurt.position[0], q.position[2] - hurt.position[2]) > 2.4 && Math.hypot(q.position[0] - HURT[0], q.position[2] - HURT[2]) > 2.4, `the key lifts him and not ${q.reward}`);
+  // He is in the middle of the roof then. The bridge gives him the time to get back to the wall.
+  watch(g, 3);
+  assert.equal(step(g), 'comes');
+  watch(g, 10);
+  assert.notEqual(step(g), 'comes');
+  // Whoever stands there with him on his back does not stop the tower.
+  const other = ready();
+  watch(other, 6);
+  run(other, 0.1, edge(11, -2.8), Button.use);
+  assert.equal(other.runtime.person('wallHurt')!.mode, 'carry');
+  watch(other, 17, edge(11, -2.8));
+  assert.notEqual(step(other), 'comes');
+  watch(other, 6, edge(11, -2.8));
+  assert.equal(step(other), 'across');
+  assert.ok(!other.s.players[0].carrying, 'he has to fight with him on his back');
+});
 test('two hold the wall with him, and go back from it before the bridge comes down on it', () => {
   const g = ready(), at = (i: number) => g.runtime.person('wall' + i)!;
   watch(g, 3);
@@ -221,7 +257,7 @@ test('a wrecked bus is replaced, and the empty one follows whoever walks home', 
   g.runtime.vehicle('coach')!.health = 0;
   run(g, 1.5, [-690, 10, 70]);
   assert.equal(coach(g.runtime)?.tag, 'second');
-  for (let s = 0; s < 240 && act(g) === 'out'; s++) { const at = coach(g.runtime)!.position; run(g, 1, [at[0] + 30, at[1], at[2]]); }
+  for (let s = 0; s < 240 && act(g) === 'out'; s++) { const bus = coach(g.runtime)!.position, [x, , z] = along(busWay, progress(bus) + 28).at; run(g, 1, [x, bus[1], z]); }
   assert.equal(act(g), 'counted', coach(g.runtime)!.position.map((v) => v.toFixed(0)).join());
   run(g, 2);
   assert.equal(g.s.objective, null);
@@ -239,6 +275,37 @@ test('whoever tries the wheel again and again while the tower stands does not wa
   assert.ok(events.some((e) => e.type === 'line' && e.id === lines.seat.line));
   assert.ok(Math.hypot(bus.position[0] - from[0], bus.position[2] - from[2]) < 1.5, String(bus.position));
 });
+test('while people are being fetched nobody can take the bus away: whoever came to the mark on it left it behind the brick house', () => {
+  const g = start();
+  g.runtime.act({ goto: 'queue' });
+  run(g, 0.2, LOOP);
+  const bus = coach(g.runtime)!, from = [...bus.position], events: SimEvent[] = [];
+  for (let i = 0; i < 20 * 30; i++) {
+    if (i % 60 === 0) stand(g, [bus.position[0] - 2, bus.position[1], bus.position[2] + 1.5]);
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw: 0.63, pitch: 0, weaponSlot: 0, buttons: i % 60 === 0 ? Button.use : 0 });
+    events.push(...g.tick().events);
+  }
+  assert.equal(act(g), 'queue');
+  // The words about the garage are for the next act.
+  assert.ok(events.some((e) => e.type === 'line' && e.id === lines.idleQueue.line) && !events.some((e) => e.type === 'line' && e.id === lines.seat.line));
+  assert.ok(Math.hypot(bus.position[0] - from[0], bus.position[2] - from[2]) < 1.5, String(bus.position));
+});
+test('the empty bus never drives away from whoever runs after it, and a friend far ahead does not take it from him', () => {
+  const two = new Game({ seed: 5, mission: loop.id, players: [{ id: 0, name: '', character: 'raghav' }, { id: 1, name: '', character: 'aadin' }] }, { mission: { ...loop, heroSets: undefined }, capacity: 400 });
+  two.runtime.act({ director: false });
+  for (const g of [start(), two]) {
+    g.runtime.act({ goto: 'out' });
+    const bus = coach(g.runtime)!, from = [...bus.position];
+    // Held up at the loop, twenty-five metres from its door, for two minutes.
+    for (let i = 0; i < 120 * 30; i++) {
+      stand(g, [from[0] + 20, from[1], from[2] + 15]);
+      if (g.s.players[1]) Object.assign(g.s.players[1], { position: [-690, 10, 70], velocity: [0, 0, 0], health: 100 });
+      g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 });
+      g.tick();
+    }
+    assert.ok(Math.hypot(bus.position[0] - from[0], bus.position[2] - from[2]) < 1, `${g.s.players.length}: ${bus.position}`);
+  }
+});
 test('the empty bus waits for people on foot, but not for ever', () => {
   const g = start();
   g.runtime.act({ goto: 'out' });
@@ -250,6 +317,24 @@ test('the empty bus waits for people on foot, but not for ever', () => {
   assert.ok(moved() > 40);
 });
 
+test('whoever is still on the garage after fifty seconds has its stair to himself, and the chase begins again at its foot', () => {
+  const g = start();
+  g.runtime.act({ goto: 'out' });
+  g.runtime.act({ director: true });
+  const [x, y, z] = groups.deck.way.slice(1, -3).find((at) => at[1] < 22)!, spot: Vec3 = [x, y, z];
+  const fleeing = () => { const v = g.s.army.view; let n = 0; for (let i = 0; i < v.count; i++) if (g.s.army.hp[i] > 0 && poses[v.pose[i]] === 'flee' && Math.hypot(v.x[i] - x, v.z[i] - z) < 12) n++; return n; };
+  run(g, 47, spot);
+  g.runtime.act({ spawn: { unit: 'manAtArms', at: [-609, 17.7, -7], count: 4, fixed: true } });
+  run(g, 0.5, spot);
+  assert.equal(fleeing(), 0);
+  assert.ok(g.s.director.enabled);
+  // The empty world has no stair to stand on: they are held on its second landing.
+  for (let i = 0; i < 5 * 30; i++) { const v = g.s.army.view; for (let k = 0; k < v.count; k++) if (v.y[k] < 13 && Math.hypot(v.x[k] + 609, v.z[k] + 7) < 6) v.y[k] = 17.7; run(g, 1 / 30, spot); }
+  assert.ok(fleeing() > 0);
+  assert.ok(!g.s.director.enabled);
+  run(g, 0.5, LOOP);
+  assert.ok(g.s.director.enabled);
+});
 test('from the roof the mark leads down the stair and never back up, and the bus is still there at its foot', () => {
   const g = start();
   g.runtime.act({ goto: 'out' });

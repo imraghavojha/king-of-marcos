@@ -7,6 +7,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { across, call, land, onIt, spin, SPIN, stagePoint, STAGE, swing, SWING, X, Z } from './machines.ts';
 import { above, bolts, caught, fight, fighting, PAUSE, rigs } from './fight.ts';
 import { dying, falling } from './big.ts';
+import { firstRows } from './house.ts';
 import { life } from './life.ts';
 import { call as lineUp } from './call.ts';
 import { drawn, lamp, real, reads, sceneOf, scenes } from './scenes.ts';
@@ -378,4 +379,5 @@ export function evening(c: C) {
   herald(c);
   witnesses(c);
   audience(c);
+  firstRows(c);
 }

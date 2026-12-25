@@ -4,7 +4,8 @@ import type { ClientContext } from '../core/context.ts';
 import type { Vec3, Hit } from '../../shared/types.ts';
 import { lighting } from './lighting.ts';
 import type { DecalOptions } from '../render/api.ts';
-import { openView } from './haze.ts';
+import { dull, openView } from './haze.ts';
+import { greyer } from './pall.ts';
 import atlasUrl from './fx.png';
 
 /** Tiles of fx.png, 8 x 8. bake/atlas.py draws them and lists what is where. */
@@ -129,20 +130,18 @@ export class Particles {
     // MeshBasicNodeMaterial defaults to lights=true. The scene pass would apply
     // exposure a second time to particleLight and to display-referred sparks.
     smoke.name="particles"; smoke.lights=false;
-    if (api) {
-      smoke.colorNode=materialColor.mul(vec4(api.particleLight(vec3(1),{thickness:.61}),1));
-    }
     // It tears open as it thins, thin parts first. Fading evenly is what makes smoke look like a disc.
     const gone=attribute<'vec4'>('color','vec4').a.oneMinus().mul(.42);
     const torn=smoothstep(gone,gone.add(.55),texture(this.atlas).a);
     // Blood, chips and leaves come out of the same sheet. Only smoke gives way to the eye.
     const cloud=smoothstep(.5,.502,uv().y).oneMinus().mul(smoothstep(.375,.377,uv().y));
+    if(api)smoke.colorNode=materialColor.mul(vec4(greyer(api.particleLight(vec3(1),{thickness:.61}),cloud.mul(dull).mul(.85)),1));
     smoke.opacityNode=api?api.softEdge(.37).mul(torn).mul(mix(float(1),openView(),cloud)):torn;
     this.smoke = new Batch(ctx.scene,n,smoke,20);
     const hot=new T.MeshBasicNodeMaterial({...options,blending:T.AdditiveBlending,fog:false});
     hot.name="hot particles"; hot.lights=false;
     // The upper edge of the flame tiles holds loose scraps. Blown up to the size of a car they are squares in the air.
-    const flames=smoothstep(.499,.5,uv().x).mul(smoothstep(.75,.749,uv().x)).mul(smoothstep(.874,.875,uv().y)),scraps=smoothstep(.97,.938,uv().y);
+    const flames=smoothstep(.499,.5,uv().x).mul(smoothstep(.75,.749,uv().x)).mul(smoothstep(.874,.875,uv().y)),scraps=smoothstep(.965,.918,uv().y);
     if(api)hot.opacityNode=api.softEdge(.095).mul(mix(float(1),scraps,flames));
     this.hot=new Batch(ctx.scene,n,hot,30);
     // A flash metres wide would end in a line where it meets the road. This one gives way to whatever is close behind it.
@@ -218,7 +217,10 @@ export class Particles {
       p.age+=dt;
       if (age<0) continue;
       const t=age/p.life;
-      const rad=(p.size+p.growth*t)*.5;
+      let rad=(p.size+p.growth*t)*.5;
+      // A spark that flies past the lens is a thin line, not a glowing disc as large as a head.
+      const spark=p.glow&&p.tile===TILE.streak?p.pos.distanceTo(camera.position):0;
+      if(spark)rad=Math.min(rad,spark*.004);
       const drag=1/(1+dt*p.drag);
       const {pos,vel}=p;
       let x=pos.x,y=pos.y,z=pos.z;
@@ -236,6 +238,7 @@ export class Particles {
         v.set(0,0,-rad);
       } else if (p.stretch) {
         v.copy(vel).multiplyScalar(p.stretch*.5);
+        if(spark)v.clampLength(0,spark*.07);
         u.subVectors(pos,camera.position).cross(v).normalize().multiplyScalar(rad);
       } else {
         const c=Math.cos(p.angle)*rad,s=Math.sin(p.angle)*rad;

@@ -57,6 +57,11 @@ export class LampShadows {
       if (distance > light.radius * 1.15) continue;
       let lux = light.power / Math.max(square, light.spot ? 9 : 2);
       if (light.spot) { const facing = this.way.dot(light.direction) / distance; lux *= THREE.MathUtils.smoothstep(facing, Math.cos(Math.min(light.angle * 1.7, 3)), Math.cos(light.angle * 0.5)) * 1.6 + 0.12; }
+      // A narrow beam seldom covers that one point. What counts for it is the pool it throws: bright, in front of the lens and near, it shows a shadow best of all.
+      if (light.spot && light.angle < 0.45) {
+        const along = THREE.MathUtils.clamp(-this.way.subVectors(light.position, to).dot(light.direction), 3, light.radius), off = this.way.copy(light.position).addScaledVector(light.direction, along).distanceTo(to), ahead = this.way.sub(eye).dot(forward);
+        if (ahead > 0) lux = Math.max(lux, light.power / (along * along) * THREE.MathUtils.smoothstep(8 - off + along * Math.tan(light.angle), 0, 5));
+      }
       let score = lux * (light.shadow === true ? 3 : 1);
       if (score < seen * 0.12) continue;
       if (slots.some((s) => s.light === light)) score *= 1.5;

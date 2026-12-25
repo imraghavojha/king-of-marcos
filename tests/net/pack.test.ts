@@ -86,4 +86,8 @@ test('every place to explore has its own bounds and asks for its own list', asyn
   assert.equal(placeOf('04-new-year'), '04-new-year');
   assert.equal(firstPacks('04-new-year', 'raghav', false)[0], 'place-04-new-year');
   assert.deepEqual(firstPacks('01-quiet-hours', 'raghav', false).slice(0, 2), ['area-01-quiet-hours', 'place-01-quiet-hours']);
+  // Only the first morning needs what people slept in, and only one person's.
+  const { rules } = await loadRules(), home = (mission: string, lean: boolean) => firstPacks(mission, 'mohit', false, lean).filter((p) => p.startsWith('player-home'));
+  for (const lean of [false, true]) { assert.deepEqual(home('01-quiet-hours', lean), ['player-home-mohit']); assert.deepEqual(home('04-new-year', lean), []); }
+  assert.equal(rules.find((r) => new RegExp(r.match).test('characters/players/mohit_home.bin.gz'))?.pack, 'player-home-mohit');
 });

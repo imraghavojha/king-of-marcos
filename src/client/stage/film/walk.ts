@@ -41,6 +41,7 @@ export class Walks {
   get pace() { return this.now?.pace === undefined ? 1 : 1 + (this.now.pace - 1) * this.k; }
   /** Hands have somewhere to be. */
   get holds() { return this.k > 0.5 ? this.now?.holds ?? null : null; }
+  get busy() { return !!this.now; }
   private now: Walk | null = null; private ahead: Vec3 | null = null; private want: Look = {}; private usual: Grade | null = null; private mine = false;
   update(f: Frame, dt: number, list: readonly Walk[], free: boolean) {
     const next = free ? list.find((w) => w.on(f)) ?? null : null; if (next) this.now = next;

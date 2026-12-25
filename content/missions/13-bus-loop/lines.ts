@@ -27,6 +27,7 @@ export const lines = {
   seat: say('driver', 'That’s my seat. The garage is that way.'),
   idleTower: say('driver', 'Top deck! It’s going to put that bridge down on the top deck!'),
   bridge: say('raghav', 'It’s aiming at us. That whole bridge is aiming at us.'),
+  hurt: say('student', 'He’s hurt, and it’ll come down right on him! Get him back from the wall!'),
   hook: say('driver', 'There’s the eye. Get my cable on it and I’ll do the rest!'),
   fire: say('student', 'That was for the car.'),
   winch: say('driver', 'I need that iron eye, and somebody’s winding it up! Get him off that winch!'),

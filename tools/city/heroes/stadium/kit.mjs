@@ -182,8 +182,13 @@ export function bank(model,name,front,yaw,width,count,rise,depth,seat,support,op
     }
     const style=typeof seat==='function'?seat(i):seat;
     const inset=u-.1;
-    slab.face(style,p(-inset,y+.32,a+.07),p(-inset,y+.32,a+.47),p(inset,y+.32,a+.47),p(inset,y+.32,a+.07));
-    slab.face(style,p(-inset,y+.32,a+.07),p(inset,y+.32,a+.07),p(inset,y+.24,a+.07),p(-inset,y+.24,a+.07));
+    // `used(row, seat)`: what years and an army have done to it. Nothing is added: a seat that is gone costs less than one that is there.
+    const count_=Math.floor(inset*2/.51),worn=opts.used&&style!==steel?range(count_).map(j=>opts.used(i,j)??{}):[];
+    const strips=worn.some(w=>w.gone)?worn.reduce((all,w,j)=>{const x=-inset+2*inset*j/count_,X=x+2*inset/count_,last=all.at(-1);if(!w.gone)last&&Math.abs(last[1]-x)<1e-6?last[1]=X:all.push([x,X]);return all},[]):[[-inset,inset]];
+    for(const [f,t] of strips){
+    slab.face(style,p(f,y+.32,a+.07),p(f,y+.32,a+.47),p(t,y+.32,a+.47),p(t,y+.32,a+.07));
+    slab.face(style,p(f,y+.32,a+.07),p(t,y+.32,a+.07),p(t,y+.24,a+.07),p(f,y+.24,a+.07));
+    }
     if(i%5===0){
       const row=String(i+1).padStart(2,'0');
       const x=-inset+.19;
@@ -203,10 +208,13 @@ export function bank(model,name,front,yaw,width,count,rise,depth,seat,support,op
       const n=Math.floor(inset*2/.51),step=2*inset/n;
       for(let j=0;j<n;j++){
         const x=j*step-inset+.018,U=x+step-.036;
-        const high=y+.79+(j%3)*.004;
-        const q=[p(x+.043,high,a+.54),p(U-.043,high,a+.54),p(U,y+.34,a+.45),p(x,y+.34,a+.45)];
-        slab.face(style,...q);slab.face(style,...q.reverse());
-        slab.face(style===red?'paint#9b4354':'paint#c6a161',p(x+.043,high,a+.54),p(x+.043,high+.024,a+.588),p(U-.043,high+.024,a+.588),p(U-.043,high,a+.54));
+        const w=worn[j]??{};
+        if(w.gone)continue;
+        // How far its back leans from the usual, in radians: 0.1 is worn out, 1.5 lies on the seat.
+        const lean=w.lean??0,own=w.tint??style,high=y+.79+(j%3)*.004,turn_=(v,d)=>lean?[y+.34+(v-y-.34)*Math.cos(lean)+(d-a-.45)*Math.sin(lean),a+.45+(d-a-.45)*Math.cos(lean)-(v-y-.34)*Math.sin(lean)]:[v,d],P=(u,v,d)=>p(u,...turn_(v,d));
+        const q=[P(x+.043,high,a+.54),P(U-.043,high,a+.54),P(U,y+.34,a+.45),P(x,y+.34,a+.45)];
+        slab.face(own,...q);slab.face(own,...q.reverse());
+        slab.face(style===red?'paint#9b4354':'paint#c6a161',P(x+.043,high,a+.54),P(x+.043,high+.024,a+.588),P(U-.043,high+.024,a+.588),P(U-.043,high,a+.54));
         slab.face(iron,p(x,y+.42,a+.02),p(x,y+.42,a+.465),p(x+.037,y+.42,a+.465),p(x+.037,y+.42,a+.02));
       }
     }
