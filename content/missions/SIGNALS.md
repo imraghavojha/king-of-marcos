@@ -1589,6 +1589,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | round/book | The book on nine, for a friend who signs it for him. |
 | cloth/torn | The second cloth tears, and somebody has to fetch another. |
 | five/stairs | After the third hit, or some time without one, both flights between five and three are gone. Dust comes up out of the stairwells. |
+| five/after/n | Boots and voices on the stairs above five: 0 on the pond side, 1 on the hill side, where the rubble is torn away. |
 | load0 | A bale of cloth in a hamper, to be carried onto the roof of the lift. |
 | load1 | The same, a second one. |
 | five/askew | The house gives a jolt, and whatever stands loose on the red floor slides two metres towards the shaft. Wood over floorboards. |
@@ -1601,11 +1602,15 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | lift/chest | They have put a chest down in the car, right under the grating, with their lamp on it. |
 | lift/looks | One of them points up at the grating. |
 | lift/knock | He knocks twice on the wall: off it goes. |
+| lift/pebbles/n | A hit on the house. Grit runs down the shaft onto one half of the roof, 0 or 1, and something big knocks from wall to wall above, louder each time. |
+| lift/stone | It lands on that half of the roof and stays there. |
+| lift/face | The younger of the two on four stands at the open door as they sink past, eye to eye. His mouth is open, and nothing comes out. |
 | lift/jam | The basket has caught on the mesh. Sparks, a jolt, and everything hangs still. |
 | hook | The basket, to be pushed off the mesh. |
 | lift/hook | Somebody pushes. |
 | lift/lamp | One of the two has come back to the edge of four and holds a lamp out into the shaft. |
 | lift/free | The basket goes on, and so do they. |
+| lift/hands | The doors on three jerk apart by a hand's breadth, and there are hands in the gap. They are bandaged. |
 | lift/heard | They have been heard. The two run out from under it. |
 | lift/cut | The rope is let go. Three seconds, straight down. |
 | lift/down | It stands on three, and the doors fall outwards. |
