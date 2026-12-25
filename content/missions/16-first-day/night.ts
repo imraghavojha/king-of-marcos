@@ -186,7 +186,7 @@ function rundown(c: C, building: number, panels: [number, number][], from: strin
   const order = [...panels].sort((p, q) => Math.abs(p[1] - middle) - Math.abs(q[1] - middle)), k = Math.floor(t / each);
   for (let j = 0; j <= Math.min(k, order.length - 1); j++) if (mark(c, `${from}/${building}/${order[j][0]}`)) c.act({ collapse: building, panels: [order[j][0]] });
 }
-let palisade: { index: unknown; id: number; panels: [number, number][] } | undefined;
+let palisade: { index: unknown; id: number; panels: [number, number][]; rails: number[] } | undefined;
 /** The part of the wall that belongs to the Quad itself. Read from the city, because its numbers change with every build. */
 function theirWood(c: C) {
   const g = host(c);
@@ -195,7 +195,10 @@ function theirWood(c: C) {
   const id = heroId(g.cityIndex, 'quad-grounds'), base = g.world.panelBase(id);
   if (base === undefined) return undefined;
   const panels = setPanels(g.cityIndex, 'quad-grounds', 'wall').filter((p) => g.world.boxes[base + p].panel.surface === 'wood').map((p): [number, number] => [p, g.world.boxes[base + p].panel.center[2]]);
-  return (palisade = { index: g.cityIndex, id, panels });
+  // The two handrails on the steps in the middle of the gate.
+  const rails: number[] = [], { boxes } = g.world;
+  for (let i = base; boxes[i]?.b === id && boxes[i].owner === i; i++) { const { kind, center: [x, , z] } = boxes[i].panel; if (kind === 'rail' && Math.hypot(x + 317.8, z - 42.2) < 2) rails.push(i - base); }
+  return (palisade = { index: g.cityIndex, id, panels, rails });
 }
 /** Their wall stands until it goes. Fire pots burned the walk behind it in the first minute, and with it the only place from which two of the ladders can be reached. */
 function stands(c: C) {
@@ -207,6 +210,8 @@ function stands(c: C) {
 export function palisadeGoes(c: C) {
   const wood = since(c, 'open') < 8 ? theirWood(c) : undefined;
   if (wood) rundown(c, wood.id, wood.panels, 'open', 0.1, 42, 0.13);
+  // They stood alone in the gap afterwards, between the lens and the hand that reaches down.
+  if (wood?.rails.length && mark(c, 'open/rails')) c.act({ collapse: wood.id, panels: wood.rails });
 }
 /** Both towers have had their say. What comes now is their last idea, and it has an act of its own. */
 export const decided = (c: C) => c.counters.last !== undefined;
