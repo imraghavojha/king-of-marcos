@@ -7,3 +7,11 @@ end 02 crew 1 exit 1 02:53:32
 start 02 crew 4 02:53:32
 end 02 crew 4 exit 1 02:58:12
 start 03 crew 1 02:58:12
+end 03 crew 1 exit 1 03:00:00
+start 03 crew 4 03:00:00
+end 03 crew 4 exit 1 03:02:27
+start 04 crew 1 03:02:27
+end 04 crew 1 exit 1 03:03:52
+start 04 crew 4 03:03:52
+end 04 crew 4 exit 1 03:05:36
+ALLDONE
