@@ -3,7 +3,7 @@ import { host } from '../06-home-court/host.ts';
 import { driven } from './bed.ts';
 import { THIEF } from './wheel.ts';
 import { areas } from './places.ts';
-import { spotOn, street } from './riders.ts';
+import { climb, spotOn, street } from './riders.ts';
 
 // What stands on the street. It is always about a hundred and twenty metres in front of you, whichever street you take,
 // and gone once it is as far behind you. Every kind asks for something else from a driver.
@@ -37,8 +37,7 @@ export function ahead(c: C) {
     const n = (counters['ahead/n'] = (counters['ahead/n'] ?? -1) + 1);
     // The first two are easy, and it never sends the same twice in a row.
     const next = KINDS[n < 2 ? n * 3 : (n * 3 + ((s.n + Math.floor(at / EVERY)) % 2)) % KINDS.length], flip = (n + s.n) % 2 ? -1 : 1;
-    const from = spotOn(c, s.t, at, 0, car.position[1]);
-    const near = from ?? spotOn(c, s.t, at, 0, car.position[1] + 4) ?? spotOn(c, s.t, at, 0, car.position[1] - 4);
+    const near = at < 1 || at > s.t.x.length - 2 ? undefined : spotOn(c, s.t, at, 0, climb(c, s.t, s.at, at, car.position[1]));
     if (!near) continue;
     const [x, , z] = areas.wall.center, kind = SHOOT.includes(next.id) && Math.hypot(near.at[0] - x, near.at[2] - z) < NO_BOWS ? KINDS[0] : next;
     for (const [unit, side, fore] of kind.men) {
