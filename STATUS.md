@@ -1,1 +1,1 @@
-state: working | swords-8 done, 16 of 16 games (downs alone 1.6, with four 1.7: both within the bar); starting moments-8
+state: ready | moments-8 done (all three orders done): death and fall both yes with seeds 1 and 3; swords-8 within the bar (1.6 alone, 1.7 four); plaza-13 has players standing 57-111 s in act out with four
