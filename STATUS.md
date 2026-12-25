@@ -1,5 +1,5 @@
 state: working
-step: **the table stands for the second players' build, 993f1e0f: everybody gets to the end of all sixteen missions, 192 of 192 (docs/BALANCE.md).** Still playing: the big moments, variety, control, warning and company; then the balance in bulk
+step: **the table of the sixteen missions is complete on the second players' build, 993f1e0f: everybody gets to the end, 192 of 192, and nobody misses a big moment but whoever looks away on purpose in 6 and 16 (docs/BALANCE.md).** Now the balance in bulk on the same build: 192 games with one to four players, easy, regular and hard
 **MISSING IN BUILD 993f1e0f, please take:** `tests/run.mjs` with `tests/order.mjs` (without it a test that hangs goes on for ever and holds a core), `tests/stage/stage.test.ts` without the eleven dead ones, `docs/BALANCE.md`, and in `tests/needs` **`bus` (mission 8 cannot end when the bus stands off the bank)**, `campaign`, `row` and `speed`: the exact list is under "Take over".
 ## The downs with the old walk
 Commit e0ef4115, `LAB_GAIT=1`, one call of `zz-acts.ts play` for each game, seeds 1 and 2, clean checkout with `setup.sh --no-check`. The switch was checked first, through the same `level.ts` the games load: a sprint of 7.65 m/s with it, 6.00 without. The lines as they came are in `acts-old-walk.jsonl`. Downs are per player in ten minutes: the mean of both seeds in bold, then seed 1 / seed 2. Two seeds are few: where they differ by one down or more, so does the truth.
@@ -46,4 +46,4 @@ No longer needed, mended by their authors in 993f1e0f: `arrow-motel` (the marker
 - **Test lab**, `raising()` in `src/lab/adapter.ts`: it does not know the arm of a boss, so `numbers` calls 64 of 79 hits in mission 10 untold. The pilgrim captain raises his arm for 48 ticks before each of them. My table counts a boss as not known
 - **package.json**: `"check:quick": "node tests/run.mjs --quick"`
 ## Open
-- The table of the sixteen missions, balance in bulk with `docs/BALANCE.md`, the whole suite once more
+- The balance in bulk is playing; then the ten changes, and the whole suite once more

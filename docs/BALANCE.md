@@ -16,11 +16,13 @@
 - *Can it be missed*: seven people at the big moment. One plays along, the others look away, stop, run back, shoot at something else, go down, stay behind. Missed means that a named part of it was in their sight for less than half of its time.
 - *Whose*: the mission's author, unless the rule points at what all missions share (steps over 33 ms, over 40 KB/s, soldiers, checkpoints). "Place" is a spot in the city or in the mission's own building. Whoever looks first may find that it is the other one.
 - *A tell*: a sound, a line or a movement that announces the blow. *Control taken*: net, hook, dogs, stun. `docs/GAMEPLAY.md` allows one in 20 s and never while somebody else strikes.
+- *Hits without a tell*: what the measuring tool could not match with a raised arm or a warning. Bosses are counted as not known, because it does not see their arm. The 36 in mission 8 are pinpricks of 4 to 6 health in the crowd, 25 of them in the one game with four players.
+- *To the end*: where a game is missing there, the tool had used up its computing time. Nobody was stuck.
 - One seed for each player so far. "Yes" means that nobody failed in this many games, no more.
 
 ## The sixteen missions
 
-2026-12-25 04:02 UTC, commit 993f1e0f, lab build 213dfbf6-ad8b9c61, 304 games, each played to its end.
+2026-12-25 04:04 UTC, commit 993f1e0f, lab build 213dfbf6-ad8b9c61, 304 games, each played to its end.
 
 | Mission | Written in | Everybody of the lab gets to the end, from wherever they had got to | And without seeing the marker | Rules still broken, and whose | Big moment | Can it be missed? |
 |---|---|---|---|---|---|---|
