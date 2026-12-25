@@ -181,7 +181,8 @@ export interface Snapshot {
   lightsOut?: number;
   weather?: WeatherId;
   hour?: number;
-  pickups?: { position: Vec3; reward: WeaponId | "heal" | "repair" | "ammo" | import('./toss.ts').Junk }[];
+  /** `owner`: a player dropped it as he went down. Only the host needs to know, it does not go over the network. */
+  pickups?: { position: Vec3; reward: WeaponId | "heal" | "repair" | "ammo" | import('./toss.ts').Junk; owner?: PlayerId }[];
   fires?: { position: Vec3; radius: number; ticks: number }[];
   /** Every signal the mission has given, and at which tick last. Whoever joins late can see from it what has happened. */
   told?: { id: string; at: number }[];

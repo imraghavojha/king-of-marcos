@@ -168,6 +168,10 @@ export interface Inventory {
   stage: number;
   /** Guns left half loaded: 1 the empty magazine is out, 2 the full one is in and not yet chambered. The same rule as `Loader` in src/client/combat/handling.ts. */
   half?: Partial<Record<WeaponId, 1 | 2>>;
+  /** He is down or has just got up: the slot he had in his hand as he fell. */
+  fell?: number;
+  /** The pistol among his guns is only the one that comes out when he has none. He did not bring or find it. */
+  lent?: true;
   streak: number;
   since: number;
   bleed: number;
@@ -358,6 +362,8 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     abilities: new Uint32Array(UNITS.length),
     fires: [] as NonNullable<Snapshot['fires']>,
     pickups: [] as NonNullable<Snapshot['pickups']>,
+    /** By soldier: whose gun a looter has in his sack. Made when the first one takes a player's. */
+    looted: undefined as Record<number, number> | undefined,
     weather: undefined as WeatherId | undefined,
     hour: undefined as number | undefined,
     noise: 0,

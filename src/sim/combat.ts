@@ -50,8 +50,9 @@ export function hurt(g: Game, whom: PlayerState, amount: number, from: Vec3, pie
   jolt(g, p, amount, from);
   if (!p.health) {
     const k = g.s.kit[g.s.players.indexOf(p)];
+    k.fell = k.slot;
     if (isGun(p.weapon) && p.weapon !== 'pistol' && p.weapon !== 'revolver' && g.mission.sidearm !== false) {
-      g.s.pickups.push({ position: [...p.position], reward: p.weapon });
+      g.s.pickups.push({ position: [...p.position], reward: p.weapon, owner: p.id });
       // Preserve the host's slot numbers until the dropped gun is recovered.
       k.clips[k.slot] = -1;
       k.spare[k.slot] = p.reserve;
@@ -60,6 +61,7 @@ export function hurt(g: Game, whom: PlayerState, amount: number, from: Vec3, pie
         side = k.guns.push('pistol') - 1;
         k.clips.push(15);
         k.spare.push(0);
+        k.lent = true;
       }
       k.slot = side;
       p.weapon = k.guns[side];
@@ -105,7 +107,9 @@ export function wound(g: Game, i: number, amount: number, impulse: Vec3, cause: 
     a.disabled[i] = 1;
   }
   if (kind === U.looter && a.loot[i]) {
-    s.pickups.push({ position: [v.x[i], v.y[i], v.z[i]], reward: WEAPONS[a.loot[i] - 1] });
+    const owner = s.looted?.[v.id[i]];
+    s.pickups.push({ position: [v.x[i], v.y[i], v.z[i]], reward: WEAPONS[a.loot[i] - 1], ...(owner !== undefined && { owner }) });
+    if (s.looted) delete s.looted[v.id[i]];
     a.loot[i] = 0;
     a.disabled[i] = 1;
     counter(s, 'gunRecovered');

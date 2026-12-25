@@ -24,6 +24,7 @@ import { breath, underTick, unseen } from './under.ts';
 import { peopleTick, withdrawReserves } from './roles.ts';
 import { reserves } from './reserves.ts';
 import { direct, hunt, press } from './director.ts';
+import { disown, giveBack, risen } from './guns.ts';
 import { actTick, mapTick, remap, retryAct, sound, startActs } from './acts.ts';
 import type { Land } from './land.ts';
 import { errandTick } from './errands.ts';
@@ -276,6 +277,7 @@ export class Game implements Sim {
     if (holder) letGo(this, holder);
     this.s.players.splice(i, 1);
     this.s.kit.splice(i, 1);
+    disown(this.s, id);
   }
   /** `moves`: the steps he takes in this tick, if it is not just this one. A friend's line can be stuck, and then come free. */
   input(id: number, frame: InputFrame, moves?: readonly InputFrame[]) {
@@ -377,12 +379,14 @@ export class Game implements Sim {
     if (this.s.retry) {
       const retries = this.s.director.recovering + 1,
         again = this.s.acts.retries + 1,
-        { said } = this.s.acts;
+        { said } = this.s.acts,
+        lost = this.s;
       this.restore();
       // The players remember what came before they fell. So nothing of that comes first now.
       this.s.acts.said = said;
       this.s.director.recovering = retries;
       withdrawReserves(this);
+      giveBack(this, lost);
       if (this.mission.acts) retryAct(this, again);
       // A save can contain an arrow in flight or a half-finished attack.
       // Give a solo player time to leave the checkpoint under their own power.
@@ -489,6 +493,7 @@ export class Game implements Sim {
     finite(this, kept);
     for (const v of s.vehicles) v.driveSpeed = v.speed;
     parkedFootprints(this);
+    risen(this);
     if (this.checkpoint && s.players.length) {
       let dead = true;
       for (let i = 0; i < s.players.length; i++)

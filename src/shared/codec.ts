@@ -348,10 +348,13 @@ const VEHICLE: Keys<VehicleState> = [
 ];
 const OBJECTIVE: Schema = [['id', text], ['target', orNull(position(8, 5))], ['progress', scaled(255, 5)], ['startTick', optional(uint(8))]];
 
+/** Whose gun it is stays with the host: with that field the list would no longer fit its short form. */
+const PICKUPS = records([['position', position(16, 7)], ['reward', oneOf([...WEAPONS, 'heal', 'repair', 'ammo', ...JUNK])]]);
+const LYING: Kind = { ...PICKUPS, q: (v) => PICKUPS.q(Array.isArray(v) ? v.map(({ owner: _, ...q }) => q) : v) };
 /** World-wide values. Fires carry the tick they end on, so a burning fire is not a change. */
 const WORLD: Schema = [
   ['weather', optional(oneOf(WEATHERS))], ['hour', optional(scaled(1024, 8))],
-  ['pickups', optional(records([['position', position(16, 7)], ['reward', oneOf([...WEAPONS, 'heal', 'repair', 'ammo', ...JUNK])]]))],
+  ['pickups', optional(LYING)],
   ['maimed', optional(records([['id', uint(10)], ['what', uint(7)]]))],
   ['fires', optional(records([['position', position(16, 7)], ['radius', scaled(16, 6)], ['until', uint(10)]]))],
 ];
