@@ -1,4 +1,4 @@
-final, 6 of 6, what looks bad: 04 with four 0.3 too easy; 05 alone 0.2 too easy; 05 with four 0.0 too easy; 07 with four 1.2 too easy; 10 alone 2.8 too hard; 15 with four 1.4 too easy
+final, 6 of 6, what looks bad: 04 with four 0.3 too easy; 05 alone 0.2 too easy; 05 with four 0.0 too easy; 07 with four 1.2 too easy; 10 alone 2.8 too hard (2.5 with eight seeds); 15 with four 1.4 too easy; nobody gets on for two minutes: 04 bowl, 07 dam, horse and drift, 08 herald
 
 # Downs on cloud/next, fff68294: missions 04, 05, 07, 10, 15, 08
 
@@ -23,6 +23,26 @@ Goals: alone 1 to 2.5, with four 2 to 4.5 downs in ten minutes **for each player
 "Helped on": nobody got nearer to the goal for two minutes, so the lab put the players there, or into the next act. The act that costs most is the one with the most downs in all games together, and among equals the one with the most health lost.
 Few games: with five downs in all, the true value can be anything from half to twice as much. With four players it is two games only.
 The new camera is played with. The new way he moves is not in these numbers: it changes nothing in src/sim or src/shared, so the lab does not notice it.
+
+## Extra seeds, not asked for: how firm are the values near an edge
+
+| mission | players | extra seeds | extra games alone | all games together | the act that costs most in all games |
+|---|---|---|---|---|---|
+| 07 | 4 | 3, 4 | 0.8 (1, 8 downs) | 1.0 (22) too easy | `lake`: 9 of 22 |
+| 08 | 4 | 3, 4 | 2.7 (15, 7 downs) | 2.7 (45) in the goal | `herald`: 26 of 45 |
+| 10 | 1 | 5 to 8 | 2.1 (1, 3, 4, 3 downs) | 2.5 (26) at the upper edge | `court`: 14 of 26, `houses` close behind in seeds 1 to 4 |
+| 10 | 4 | 3, 4 | 1.8 (7, 11 downs) | 1.9 (37) just below the goal | `court`: 28 of 37, in 0:39 a game |
+| 15 | 4 | 3, 4 | 1.1 (5, 3 downs) | 1.3 (19) too easy | `duel`: 9 of 19 |
+
+All of them were finished.
+
+## Where nobody got on and the lab helped (seeds of the first table, played a second time, same games to the second)
+
+- 04 alone, seeds 1 and 4: near the end of `The bowl`, after 8:37 and 7:28 of it.
+- 07 alone, seed 3: `dam`, after 2:49. With four, seed 2: `horse` twice, after 2:26 and 3:26, and `drift`, after 2:36.
+- 08 with four, seeds 1 and 2: `herald`, after 3:38, and after 2:59 and 3:59. In seed 1 the act also began again once, because all were down.
+
+I have not looked for the cause: it can be the mission or the lab's player. In the extra games 07 with four was helped on twice more, where is not looked up.
 
 ## Against the last build (number of downs in brackets, same seeds)
 
