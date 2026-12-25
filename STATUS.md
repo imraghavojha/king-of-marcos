@@ -1,1 +1,1 @@
-state: working | moments-balance, 4 of 16 games
+state: working | moments-balance, 6 of 16 games
