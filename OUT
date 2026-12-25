@@ -1,0 +1,10 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TSC CLEAN
+not ok 202 - aiming with a wall beside him, his own body never lies over the crosshair
+  error: 'places: 105600 pictures aiming, 1163 leaps, 867 times to the other side. He is inside the circle in 119 (0.1 %), over more than a tenth of it in 29 (0.0 %), over the crosshair itself in 0 (0.0 %). Mostly: hand 60, head 54, arm 5. Lens to head, least 0.34 m. Drawn half see-through 163 (0.2 
+not ok 262 - down a block his hips do not sink away from the lens
+  error: '1: {"least":0.75824850278032,"most":0.9314725727855437,"dips":0.03824237988152285,"high":41.466666666665596}, without the floor of his body {"least":0.6415344648971367,"most":0.931359446768688,"dips":0.04386337287567982,"high":41.466666666665596}'
+# tests 288
+# pass 286
+# fail 2
+# skipped 0
