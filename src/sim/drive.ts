@@ -4,7 +4,7 @@ import { counter, unit as U } from './state.ts';
 import { runsFrom } from './chase.ts';
 import { levelOf } from './difficulty.ts';
 import { inTurns } from './director.ts';
-import { attacksOnFoot, holds, PLACE } from './front.ts';
+import { attacksOnFoot, byDistance, holds, PLACE } from './front.ts';
 import { calledFrom, hostOf, mannered, teamOf } from './manner.ts';
 import { behind } from './pressure.ts';
 import { GONE, KNEE } from './body.ts';
@@ -16,8 +16,9 @@ import { GONE, KNEE } from './body.ts';
 // and so for most of the time nobody did); the rest of them go on in their own way. How many may strike at one player at once
 // stays the matter of RULES in pressure.ts.
 //
-// A place is taken only by whoever is within 10 m of his player, or strikes, from wherever that is: holds() in front.ts. Whoever is
-// further off sets out all the same, but takes nobody's place: most of those are shot on their way.
+// With three or four players a place is taken only by whoever is within 10 m of his player, or strikes, from wherever that is: holds()
+// in front.ts. Whoever is further off sets out all the same, but takes nobody's place: most of those are shot on their way.
+// With one or two it is his from the moment he sets off, and nothing here asks how far he is: byDistance().
 //
 // Not in a truce, a duel, a big moment, or while the director lets them rest. Not men in a pose, in a plan, under orders.
 
@@ -80,6 +81,7 @@ export function driveTick(g: Game) {
     t = s.time;
   if (t % STEP) return;
   const on = pressed(g),
+    distant = byDistance(g),
     { players } = s,
     // A weak man is let go while the director lets the fight die down. The same as spareTheWeak() there.
     mercy = g.mission.acts && inTurns(g) && s.acts.mood === 'fade' ? levelOf(g).mercy : 0;
@@ -107,6 +109,7 @@ export function driveTick(g: Game) {
       }
     }
     const strikes = a.wind[i] > 0 || a.press[i] > 0;
+    if (!distant && d > NEAR) continue;
     if (!strikes && (!a.cast[i] || !able(g, i) || !comes(g, i, d))) continue;
     if (holds(g, i)) {
       have[k]++;
@@ -115,7 +118,7 @@ export function driveTick(g: Game) {
     side(g, i, k, d);
   }
   // Whoever is at the head of an army has a file of his own and is in no list here. While he strikes he holds a place like anybody.
-  if (on)
+  if (on && distant)
     for (let i = 0; i < b.count; i++) {
       if (!a.boss[i] || a.blow[i] <= t || !a.hp[i]) continue;
       let k = -1,
@@ -146,7 +149,7 @@ export function driveTick(g: Game) {
   let most = 0;
   for (let k = 1; k < players.length; k++) if (lonely[k] > lonely[most]) most = k;
   // First those who stand near one of them: they are there. Then from further off.
-  for (const far of [false, true])
+  for (const far of distant ? [false, true] : [true])
     for (let asked = 0, tries = 0; tries < players.length; tries++) {
       const men = (o: number) => have[o] + (far ? way[o] : 0),
         cost = (o: number) => men(o) - (o === most ? 1 : 0) - lonely[o] * 0.01;
@@ -203,7 +206,7 @@ function comes(g: Game, i: number, d: number) {
   const a = g.s.army;
   if (d < 3) return true;
   if (a.glance[i] & 1 && a.goX[i] * a.goX[i] + a.goZ[i] * a.goZ[i] < 0.6) return false;
-  return a.sent[i] > 0 || a.slotUntil[i] < g.s.time;
+  return a.sent[i] > 0 || ((d < 16 || byDistance(g)) && a.slotUntil[i] < g.s.time);
 }
 /** Can he do anything just now? */
 function able(g: Game, i: number) {

@@ -178,8 +178,9 @@ test('it sends nobody in a truce, a duel or a big moment, or while they are let 
 const count = (g: Game) => [...Array(g.s.army.view.count).keys()].filter((i) => g.s.army.hp[i] > 0);
 const put = (g: Game, i: number, x: number, z: number) => { const v = g.s.army.view; v.x[i] = x; v.z[i] = z; v.y[i] = 0; };
 /** Everybody a good way off, held there. A crowd, so that no squad (squad.ts) takes them over. */
-function apart(players = 1, unit: UnitId = 'manAtArms') {
-  const g = field(players, { count: 16, unit, at: [0, 0, -30] }), a = g.s.army;
+function apart(players = 3, unit: UnitId = 'manAtArms') {
+  // The others are far away: the places at the first one are asked.
+  const g = field(players, { count: 16, unit, at: [0, 0, -30], places: [[0, 0, 0], [400, 0, 0], [0, 0, 400], [400, 0, 400]] }), a = g.s.army;
   for (let t = 0; t < 10; t++) { alive(g); g.tick(); }
   const ids = count(g);
   const rest = () => ids.forEach((i, n) => { put(g, i, (n - 8) * 1.4, -30); a.vx[i] = a.vz[i] = a.cast[i] = a.sent[i] = a.wind[i] = a.press[i] = 0; a.tired[i] = 0; });
@@ -187,9 +188,9 @@ function apart(players = 1, unit: UnitId = 'manAtArms') {
   return { g, a, ids, rest };
 }
 
-test('somebody 20 m away on his way in holds no place, and whoever stands 6 m away is called beside him', () => {
+test('from three players on somebody 20 m away on his way in holds no place, and whoever stands 6 m away is called beside him', () => {
   const { g, a, ids, rest } = apart(), [near, ...far] = ids;
-  // Three on their way, more than the two who press in on one player. Both, front.ts and drive.ts, have as many as they send.
+  // Three on their way: as many as front.ts and drive.ts send to one player.
   for (let t = 0; t < 40 && !a.cast[near]; t++) {
     alive(g);
     rest();
@@ -204,11 +205,25 @@ test('somebody 20 m away on his way in holds no place, and whoever stands 6 m aw
   assert.ok(holds(g, near));
 });
 
+test('with two players somebody 20 m away on his way in holds a place, with three he does not, whoever of them is down', () => {
+  for (const [players, holding] of [[1, true], [2, true], [3, false], [4, false]] as const)
+    for (const down of [0, 1, 2].filter((n) => n < players)) {
+      const { g, a, ids, rest } = apart(players), i = ids[0];
+      for (let k = players - down; k < players; k++) { g.s.players[k].health = 0; g.s.players[k].stance = 'downed'; g.s.kit[k].bleed = 600; }
+      rest();
+      put(g, i, 0, -20);
+      a.cast[i] = 1;
+      a.sent[i] = g.s.time;
+      g.tick();
+      assert.equal(holds(g, i), holding, `${players} players, ${down} down`);
+    }
+});
+
 test('from further off it sends nobody to a player to whom three are on their way already', () => {
   // Whoever only stands in a wall of shields is not on his way.
   let sent = 0;
   for (const seed of [1, 2, 3, 4])
-    for (const players of [1, 4]) {
+    for (const players of [3, 4]) {
       const g = field(players, { seed, count: 24, at: [0, 0, -22] }), a = g.s.army;
       g.tick();
       for (let t = 0; t < 300; t++) {
@@ -258,10 +273,10 @@ test('the place is his from 10 m on, and a push from 9.8 to 10.3 m does not take
   assert.equal(holds(g, i), false);
 });
 
-test('whoever strikes from further off holds a place: a shot, a horse, the head of an army', () => {
-  // With two strikes going on from afar, both places are taken, and the man at 6 m is not sent. When they are over, he is.
+test('from three players on whoever strikes from further off holds a place: a shot, a horse, the head of an army', () => {
+  // With three strikes going on from afar as many as he gets are at him, and the man at 6 m is not sent. Without them, he is.
   const sent = (strike: (g: Game, i: number, n: number) => void) => {
-    const { g, a, ids, rest } = apart(), [near, one, two] = ids;
+    const { g, a, ids, rest } = apart(), [near, ...three] = ids.slice(0, 4);
     let calls = 0;
     for (let t = 0; t < 40; t++) {
       alive(g);
@@ -270,7 +285,7 @@ test('whoever strikes from further off holds a place: a shot, a horse, the head 
       a.delay[near] = 60;
       // front.ts has a rule of its own for those it calls. Here only drive.ts is asked.
       g.s.casts[0].next = g.s.time + 99;
-      [one, two].forEach((i, n) => { put(g, i, n * 4 - 2, -21); strike(g, i, n); });
+      three.forEach((i, n) => { put(g, i, n * 4 - 4, -21); strike(g, i, n); });
       g.tick();
       if (a.sent[near]) calls++;
     }
