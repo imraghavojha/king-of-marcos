@@ -1,5 +1,5 @@
-state: ready | mission 3, gameplay pass: `keys`, `ride` and `hide`, one commit each
-step: the three acts are measured, before and after
+state: handoff
+step: mission 3, `roof` mended and three acts done; everything for the next session is in docs/handoff/dine-in.md
 
 ## For Soldiers
 For "the men at the supper react when the sign comes through the roof".
@@ -23,7 +23,7 @@ For the count-off itself nobody has to stand anywhere: it is only voices.
 **d)** Name me the commit, and the scene gets a test and a look from here (see the handoff: another session may do it).
 
 ## Take over
-From `cloud/play-03`, on top of 12bb555c. Each act also applies by itself to the finished state.
+From `cloud/play-03`. The first five are in `cloud/next` already; the last three stand on its fb54fb29.
 
 | Commit | What | Files |
 |---|---|---|
@@ -32,8 +32,22 @@ From `cloud/play-03`, on top of 12bb555c. Each act also applies by itself to the
 | **de227d40** | `ride` | `ride.ts`, `NOTES.md`, `SIGNALS.md`, `dine-in.test.ts` |
 | **f54c5058** | `hide` | `ride.ts`, `index.ts` (two lines), `NOTES.md`, `SIGNALS.md`, `dine-in.test.ts` |
 | **6827d152** | the lamps in `hide`, belongs to f54c5058 | `src/client/stage/missions/03.ts` (11 lines) |
+| **7a2dfc7a**, **8cb8aef7**, **d7b40bd3** | **new, not in cloud/next yet:** the step `roof` of the big moment. All three together | `sign.ts`, `boy.ts`, `hall.ts`, `voice.ts`, `NOTES.md`, `dine-in.test.ts` |
 
-No new spoken lines. Nothing in `src/sim` or `src/shared`. The big moment is untouched.
+No new spoken lines. Nothing in `src/sim` or `src/shared`.
+
+## The step `roof`
+`npm run lab -- moments 03 --draw`, with the lab's new player. Seen by how many of seven:
+
+| Seed | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| `cloud/next` as merged | 7 | 7 | **5** | | | |
+| only the longer time (3.5 s instead of 2.3) | 7 | 6 | 7 | | | |
+| and nobody awake beside the table | **7** | **7** | **7** | **7** | **7** | **7** |
+
+- **The lab's reason was right.** The man who brings the boy was made awake the moment the talk ended. He stood within 2 m of the player for the whole of it, though he was not allowed to strike. Now he is on guard until the big moment is over.
+- The sign breaks through 1.2 s later (`T.through` 7.2). It tears loose, lands, and he has them count off at the same seconds as before.
+- All steps pass in seeds 1 to 3: seat 7/7/7, count 6/6/6, boy 6/5/6, knock 6/5/6, groan 7/7/7, roof 7/7/7, through 7/7/7, down 6/7/7, look back 7/7/7. Those missing from count, boy and knock never got to that step, because supper ended before it (whoever shoots, and in seed 2 whoever looks away).
 
 ## Before and after
 `zz-acts.ts play`, eight games alone / four games with four. Before is 845b0c24, after is all of it.
@@ -72,11 +86,11 @@ Whole games alone, two for each kind in `keys` and `hide`, one for each in `ride
 Nobody is stuck. Whoever never gets into the car waits 86 s, then it goes on without him, as before.
 
 ## Tested
-- `tests/missions/dine-in.test.ts`: **102 of 102** (95 before). `tsc` clean. `tests/stage/stage.test.ts` and `meet.test.ts`: 52 of 52.
+- `tests/missions/dine-in.test.ts`: **103 of 103** after the merge and with the new roof. `tsc` clean. `tests/stage/stage.test.ts` and `meet.test.ts`: 52 of 52.
 - The lamps: read out of the staging in a real game, every 2 s. Both are on the two who search, and one goes down by the knee and up again.
-- `npm run lab -- 03 --seeds 3 --budget 540`: 43 games, all finished, one finding, and it is the known one: strangers get lost in `among`, at (2689, -32, -373), as on bare `cloud/new-walk`.
+- `npm run lab -- 03 --seeds 3 --budget 540` after all of it: 43 games, all finished, three findings. Strangers get lost in `among`, at (2689, -32, -373), as before. New since the merge: a man walks on the spot for 10 s in `lane`, at (2673, -32, -330), in 2 games; not looked into. And one of seven misses `down` in seed 1.
+- Whole games on the new state: 12 of 12 finished, 11:39 alone and 10:32 with four. On the bare merge 11:01 and 10:15. The difference is chance: over eight more seeds alone both take 668 s, 16 of 16 finished. `house` looked harder at first as well, and those seeds showed the opposite.
 - `ride` by itself on 845b0c24, and `hide` on `keys` without `ride`: `tsc` clean, their tests pass.
-- Not run: the pictures of the big moment, because its new test is not there yet.
 
 ## Only people can judge
 - **`keys`:** can one see how far his light reaches (3.6 m), and does one think of sitting down? The test player never sits in the gap for long; he fidgets and is warned.
