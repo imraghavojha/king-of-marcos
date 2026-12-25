@@ -1,0 +1,13 @@
+  load begins with hp 100
+  chase begins with hp 88
+chase 122 s {pack/1:35}
+  garage begins with hp 53
+garage 57 s {jumpers/1:12}
+  run begins with hp 41
+run 224 s {pack/1:35}
+  wagons begins with hp 40
+wagons 122 s {wall/3:54,camp/1:14,wall/2:14,wall/11:29}
+    44 DOWN 127:7 pack/1 2m car | 129:7 pack/1 2m car | 132:7 pack/1 2m car | 39:14 wall/3 26m foot | 39:14 camp/1 21m foot | 44:12 wall/3 24m foot
+    58 DOWN 44:12 wall/3 24m foot | 48:14 wall/3 25m foot | 48:14 wall/2 16m foot | 53:14 wall/3 21m foot | 53:14 wall/11 20m foot | 58:1 wall/11 18m foot
+    60 RESTART
+  bed begins with hp 86

@@ -95,10 +95,16 @@ Per game at 9edd1dd0 (seconds / downs of the act):
 - wagons, alone, seed 5, 7:31: 20.2 s quiet
 - wagons, four, seed 2 (act 152 s): 7 downs, the most in one act
 
+## Who hurt whom (zz-pain, alone, seeds 1 to 6; same games as above, raw in mission-11-pain/)
+
+- wagons: 264 health lost in six games. wall/3 145, wall/2 42, camp/watch/3 34, wall/11 29, camp/1 14.
+- The 5 downs in wagons are all on foot, from 16 to 27 m. The last hit is wall/3 in 4 and wall/11 in 1. Seed 4 has two of them and then the one restart (wagons second 60).
+- run: no downs; 257 health in six games, 189 of it from pack/1, the rest one hit each from street/17 and street/3. run fails on its length (seed 1 283 s, seed 3 290 s); zz-pain does not say why it takes that long.
+
 ## Left out
 
 - The garage's moments (the order: garage.ts is unchanged).
-- tools/lab/zz-pain.ts for run and wagons, and the rules check: still to come.
+- The rules check: still to come. zz-pain with four players: not run (wagons has no bar with four, run holds there).
 - Orders 3 and 4 of the first list (run alone with zz-into, moments): stopped by the new order.
 
 ## 4a266c03, finished before the new order (out of date)

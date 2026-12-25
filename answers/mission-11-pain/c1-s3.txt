@@ -1,0 +1,10 @@
+  load begins with hp 100
+  chase begins with hp 88
+chase 131 s {crew/1:12,pack/1:35}
+  garage begins with hp 41
+garage 58 s {jumpers/1:12}
+  run begins with hp 29
+run 290 s {pack/1:35}
+  wagons begins with hp 100
+wagons 94 s {wall/3:14}
+  bed begins with hp 86
