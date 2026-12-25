@@ -1,0 +1,8 @@
+before 13-bus-loop 1 finished 402 0
+before 13-bus-loop 2 finished 822 18
+before 13-bus-loop 3 finished 1116 7
+before 13-bus-loop 4 finished 570 14
+before 13-bus-loop 5 finished 516 2
+before 13-bus-loop 6 finished 846 26
+before 13-bus-loop 7 finished 606 5
+before 13-bus-loop 8 finished 474 4

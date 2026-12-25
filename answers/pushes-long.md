@@ -1,9 +1,10 @@
-# pushes-long (partial, 0 of 48)
+# pushes-long (partial, 8 of 48)
 
 Pack cloud-inputs-1224-1715 (arba 1224-1145), city index 6c0f61d8, 4 players, seeds 1-12, code 9abe0eee01db46b477e5b184b9f5b4803ffde159. One change in tools/lab/zz-jostle.ts, not committed: level, 18000 -> 36000 (20 minutes).
 
 | variant | mission | games | finished | cut at 20 min | lost | other | downs in 10 min | median downs a game | worst game (seed: downs) |
 |---|---|---|---|---|---|---|---|---|---|
+| before | 13 | 8 | 8 | 0 | 0 | 0 | 8.5 | 6 | 6: 26 |
 
 Seed by seed, downs of grace against before (whole game):
 
