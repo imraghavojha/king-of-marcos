@@ -3,16 +3,17 @@
 The older handover of the Soldiers is on `cloud/soldiers` (`docs/handoff/soldiers.md`). This branch has one order only: the balance step.
 
 ## Where it stands
-- a06459f2, the balance step, was counted on all 16 missions: with four 0.99 to 1.06 downs in ten minutes, alone 1.30 to 1.19. Not more than chance.
-- The lead said yes to the 10 m rule. It is built: c238ac1e on `cloud/pressure-count` (for the count, on a06459f2 and mission 9's repair only), 743baaa7 on this branch, on cloud/next 41800018.
-- The testers count c238ac1e. The bar is in `STATUS.md`. Nothing goes into the build before.
+- The 10 m rule was counted on all 16 missions (cloud/tester-r to -v, `answers/ten-metres.md`): with four 01, 11, 13 and 14 are inside the bar; alone it made 12 and 15 too easy.
+- The lead: the 10 m only with three or four players. Done: f92c25d4 on this branch, bd50054f on `cloud/pressure-count`. Alone 12 and 15 are the same games as on a06459f2, with four 13 is the same as on c238ac1e.
+- To take: a06459f2, 743baaa7, f92c25d4, in this order. Everything else is in `STATUS.md`.
 
 ## Next
-1. Wait for the count. If 13 with four is over 4.5: `MOST` in `drive.ts` from 3 to 2, only if the lead says so, on both branches.
-2. Nothing else on this step. Missions with too few men near are for the director and the acts.
+1. Nothing on this step. The second step, the reserves, is done by another session.
+2. Open with the lead: does a shot count for "never more than two blows at one player at once"? The game allows two and one shot.
+3. Never counted: mission 9 alone with a06459f2's rule and the repair together, and two players.
 
 ## How it works
-- `holds()` in `front.ts` says who has a place: called out and within 10 m (kept out to 12, `army.place`), or striking. `army.blow`: a head of the army strikes until then.
+- `holds()` in `front.ts` says who has a place: called out and within 10 m (kept out to 12, `army.place`), or striking. With one or two players from the moment he sets off: `byDistance()`. `army.blow`: a head of the army strikes until then.
 - `drive.ts`, `driveTick()`: every 8 ticks after `frontTick()`. Counts who holds a place, sends one more man if too few: first one who stands near, else one from afar. `cast` is the old mark for "called out", `sent` says that this file did it. `round` and `bearing`: he goes round first.
 - He gives up after 270 ticks without a blow (`tired`). If the player runs away from him he is no longer `sent`, and `chase.ts` decides.
 - Two to twelve men are a squad (`squad.ts`). `squad.short` makes them go in after 4.5 s instead of 9, and a player who moves on no longer resets that.
