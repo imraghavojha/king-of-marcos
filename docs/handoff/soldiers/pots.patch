@@ -1,0 +1,510 @@
+diff --git a/src/sim/front.ts b/src/sim/front.ts
+index de6878a2..d507dba1 100644
+--- a/src/sim/front.ts
++++ b/src/sim/front.ts
+@@ -2,10 +2,11 @@ import type { Game } from './index.ts';
+ import type { PlayerState, Vec3 } from '../shared/types.ts';
+ import { counter, unit as U } from './state.ts';
+ import { behind } from './pressure.ts';
+-import { squadTick } from './squad.ts';
++import { squadTick, veiled } from './squad.ts';
++import { LEAST, lands, potsTick, throwPot, type Pot } from './pots.ts';
+ import { GONE, KNEE } from './body.ts';
+ import { against, called, calledFrom, smokes } from './manner.ts';
+-import { hold, HOLD, shelter } from './nerve.ts';
++import { shelter } from './nerve.ts';
+ 
+ // A host does not queue up to be shot. It stands in a loose mass, 40 to 60 m wide and
+ // 12 to 25 m away, shuffles, shouts, and steps back when somebody falls. A few leave it
+@@ -26,6 +27,12 @@ export interface Cast {
+   camp: number;
+   spot: [number, number];
+   smoke: number;
++  /** Smoke in their hands, in the air and still growing. */
++  pots?: Pot[];
++  /** Last tick with somebody near him, how many there were at most in this fight, and whether the few of this fight have thrown their one pot. */
++  fought?: number;
++  most?: number;
++  spent?: boolean;
+   /** Men lost lately, and the direction they lay in. Too many, and the rest try another side. */
+   toll: number;
+   tollX: number;
+@@ -111,6 +118,7 @@ export function frontTick(g: Game) {
+       cast: Cast = (s.casts[p.id] ??= { next: 0, size: 0, indoors: false, hurt: s.time, lean: 0, camp: 0, spot: [0, 0], smoke: 0, toll: 0, tollX: 0, tollZ: 0, side: 0, sideUntil: 0 }),
+       q = p.position;
+     if ((s.time + k) % 15 === 0) cast.indoors = g.world.ray(q[0], q[1] + 1.9, q[2], 0, 1, 0, 25) >= 0;
++    if (cast.pots?.length && potsTick(g, cast.pots)) veiled(g, p.id);
+     mindset(g, k, cast);
+     // A contingent with a way of its own needs no plan for a few.
+     if (against(k)) delete s.squads[p.id];
+@@ -191,15 +199,13 @@ function mindset(g: Game, k: number, cast: Cast) {
+       const i = c.index[n],
+         d = c.distance[i];
+       if (d > 26) break;
+-      if (d < 9 || c.near[i] !== k || a.cast[i] || a.panic[i] || a.wind[i] || b.pose[i] || b.unit[i] === U.dog || b.unit[i] === U.cavalry || (b.look[i] + n) % 3) continue;
++      if (d < LEAST || c.near[i] !== k || a.cast[i] || a.panic[i] || a.wind[i] || a.stun[i] || a.hold[i] || b.pose[i] || b.unit[i] === U.dog || b.unit[i] === U.cavalry || (b.look[i] + n) % 3) continue;
+       if (g.world.covered(b.x[i], b.y[i] + 1.6, b.z[i], q[0], q[1] + 1.4, q[2])) continue;
+-      const share = 0.38 + thrown * 0.07,
++      const share = lands(d, 0.42 + thrown * 0.08) / d,
+         spread = (thrown - 1) * 3.2,
+         x = q[0] + (b.x[i] - q[0]) * share + ((b.z[i] - q[2]) / d) * spread,
+         z = q[2] + (b.z[i] - q[2]) * share - ((b.x[i] - q[0]) / d) * spread;
+-      // Nobody carries this one, so it stays where it lies. The number only has to be its own.
+-      s.smoke.push({ soldier: 60000 + (s.serial++ % 5000), position: [x, g.world.groundHeight(x, z, q[1] + 1) + 1, z], radius: 3.6, ticks: 250 });
+-      hold(g, i, HOLD.toss, 16);
++      if (!throwPot(g, (cast.pots ??= []), i, q, x, z, 3.6, 250)) continue;
+       thrown++;
+     }
+     if (thrown) {
+diff --git a/src/sim/manner.ts b/src/sim/manner.ts
+index bfc40b5b..4eb82bdc 100644
+--- a/src/sim/manner.ts
++++ b/src/sim/manner.ts
+@@ -17,7 +17,9 @@ const CALLED = [0, 3, -2, 2, -1, -2, 2],
+   FROM = [99, 9, 13, 16, 12, 10, 7.5];
+ export const calledFrom = (g: Game, i: number) => (mannered(g, i) ? FROM[teamOf(g, i)] : 99);
+ /** Below this he loses his nerve. Lantern Brothers never do. */
+-export const nerveless = (g: Game, i: number) => (mannered(g, i) ? [16, 25, 12, 14, 16, -1e9, 8][teamOf(g, i)] : teamOf(g, i) === 1 ? 25 : 16);
++/** Somebody is throwing smoke for him and his few friends, or they are in it. Then nobody runs. */
++export const led = (g: Game, i: number) => g.s.army.part[i] > 0 && (g.s.squads[g.s.players[g.crowd.near[i]]?.id]?.bold ?? 0) > g.s.time;
++export const nerveless = (g: Game, i: number) => (led(g, i) ? -1e9 : mannered(g, i) ? [16, 25, 12, 14, 16, -1e9, 8][teamOf(g, i)] : teamOf(g, i) === 1 ? 25 : 16);
+ 
+ export interface Host {
+   /** When they first saw him. */
+diff --git a/src/sim/nerve.ts b/src/sim/nerve.ts
+index c92ba996..24f4f4f0 100644
+--- a/src/sim/nerve.ts
++++ b/src/sim/nerve.ts
+@@ -3,7 +3,7 @@ import type { Vec3 } from '../shared/types.ts';
+ import { WEAPON_STATS } from '../shared/weapons.ts';
+ import { leads } from './answers.ts';
+ import { anim as A, unit as U, counter } from './state.ts';
+-import { mannered } from './manner.ts';
++import { led, mannered } from './manner.ts';
+ import { contact, reel } from './body.ts';
+ 
+ // What a man does in the first second after something terrible happens near him.
+@@ -399,6 +399,7 @@ function crack(g: Game, i: number) {
+     [most, stay] = crumble[b.flags[i] >> 5] ?? crumble[0],
+     // In the middle of a rush it is too late to turn round.
+     flee = inSquad(g, i)?.rush && g.crowd.distance[i] < 12 ? most * 0.25 : most;
++  if (led(g, i)) return;
+   let roll = h % 100;
+   // They have seen worse.
+   if (b.flags[i] >> 5 === 5 && roll >= flee && mannered(g, i)) return;
+@@ -470,7 +471,7 @@ function decide(g: Game, i: number) {
+   }
+   // Fear is what he lost already plus his nature. Nothing here is certain.
+   const nerve = a.morale[i] - (pilgrim ? 6 : 0) + (team === 6 || team === 5 ? 12 : 0) + (roll % 23) - 11;
+-  if (nerve < 22) return run(g, i, 110 + 3 * late);
++  if (nerve < 22 && !led(g, i)) return run(g, i, 110 + 3 * late);
+   // A few men have a plan, and he has a part in it.
+   if (inSquad(g, i) && a.part[i]) return;
+   if (u === U.levy && nerve < 31) {
+diff --git a/src/sim/squad.ts b/src/sim/squad.ts
+index d5bf768d..9a2738a3 100644
+--- a/src/sim/squad.ts
++++ b/src/sim/squad.ts
+@@ -1,7 +1,8 @@
+ import type { Game } from './index.ts';
+-import type { PlayerState, Vec3 } from '../shared/types.ts';
++import type { PlayerState } from '../shared/types.ts';
+ import { counter, unit as U } from './state.ts';
+-import { HOLD, hold, shelter } from './nerve.ts';
++import { shelter } from './nerve.ts';
++import { DRAW, LEAST, lands, throwPot } from './pots.ts';
+ 
+ // Two to twelve men are not a crowd and cannot afford to stand like one. Some keep his
+ // eyes busy from behind something. The others go round him on both sides. Whoever he aims
+@@ -20,6 +21,12 @@ export interface Squad {
+   lost: number;
+   /** No smoke before this tick. */
+   smoke: number;
++  /** From this tick on it hides them, how far from him it stands, and how far it reaches to either side. */
++  veil: number;
++  reach: number;
++  wide: number;
++  /** Until this tick nobody of them runs. */
++  bold: number;
+ }
+ const PIN = 1,
+   LEFT = 2,
+@@ -28,11 +35,15 @@ const PIN = 1,
+   LONGEST = 270,
+   SMOKE = 230,
+   AGAIN = 660,
+-  RUSH = 165;
++  RUSH = 165,
++  /** Fewer than this throw one pot in a whole fight. */
++  MANY = 8,
++  /** A fight is over when nobody has been near for so long. */
++  OVER = 300;
+ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+ const men = new Int16Array(MOST + 1);
+ 
+-const smoky = (now: number, squad: Squad) => now < squad.smoke - AGAIN + SMOKE;
++const smoky = (now: number, squad: Squad) => now >= squad.veil && now < squad.veil + SMOKE;
+ 
+ /** Does he point his gun at this man? */
+ export function aimedAt(g: Game, p: PlayerState, x: number, z: number, d: number) {
+@@ -52,19 +63,32 @@ export function squadTick(g: Game, k: number, usual: (u: number) => boolean) {
+     p = s.players[k],
+     q = p.position;
+   let n = 0,
+-    far = 0;
++    far = 0,
++    whole = 0;
+   for (let j = 0; j < c.count; j++) {
+     const i = c.index[j],
+       d = c.distance[i];
+     if (d > 45) break;
+-    if (c.near[i] !== k || !a.hp[i] || a.passive[i] || a.panic[i] || b.engine[i] || a.boss[i] || a.band[i] || !usual(b.unit[i])) continue;
++    if (c.near[i] !== k || !a.hp[i] || a.passive[i] || a.panic[i] || b.engine[i] || a.boss[i] || a.band[i]) continue;
++    // Also those with bows, who have no part in the plan.
++    whole++;
++    if (!usual(b.unit[i])) continue;
+     if (n === MOST) {
+       far++;
+       break;
+     }
+     men[n++] = i;
+   }
+-  if (n < 2 || far || p.vehicle !== null || p.health <= 0 || s.casts[p.id]?.indoors) {
++  const cast = s.casts[p.id];
++  if (n || far) {
++    if (s.time - (cast.fought ?? -OVER) >= OVER) {
++      cast.spent = false;
++      cast.most = 0;
++    }
++    cast.fought = s.time;
++    cast.most = Math.max(cast.most ?? 0, whole);
++  }
++  if (n < 2 || far || p.vehicle !== null || p.health <= 0 || cast.indoors) {
+     delete s.squads[p.id];
+     return false;
+   }
+@@ -80,7 +104,7 @@ export function squadTick(g: Game, k: number, usual: (u: number) => boolean) {
+       x += (b.x[men[j]] - q[0]) / Math.max(1, c.distance[men[j]]);
+       z += (b.z[men[j]] - q[2]) / Math.max(1, c.distance[men[j]]);
+     }
+-    squad = s.squads[p.id] = { rush: false, since: s.time, base: Math.atan2(x, z), spot: [q[0], q[2]], lost: moved ? s.time + 50 : 0, smoke: squad?.smoke ?? 0 };
++    squad = s.squads[p.id] = { rush: false, since: s.time, base: Math.atan2(x, z), spot: [q[0], q[2]], lost: moved ? s.time + 50 : 0, smoke: squad?.smoke ?? 0, veil: squad?.veil ?? -SMOKE, reach: squad?.reach ?? 0, wide: squad?.wide ?? 0, bold: squad?.bold ?? 0 };
+     const pins = n < 4 ? 1 : Math.max(1, Math.round(n / 4));
+     let pinned = 0,
+       l = 0,
+@@ -106,29 +130,49 @@ export function squadTick(g: Game, k: number, usual: (u: number) => boolean) {
+     }
+     counter(s, 'squad/spread');
+   }
+-  // He shoots, and there is open ground in between. They throw, and all go when it stands.
+-  if (s.time > squad.smoke && s.kit[k].fireTick >= 0 && s.time - s.kit[k].fireTick < 60 && s.smoke.length < 28) {
++  // He shoots, and there is open ground in between. One throws, and all go when the smoke stands.
++  if (s.time > squad.smoke && ((cast.most ?? 0) >= MANY || !cast.spent) && s.kit[k].fireTick >= 0 && s.time - s.kit[k].fireTick < 60 && s.smoke.length < 28) {
+     const hands: number[] = [];
+     for (let j = 0; j < n; j++) {
+       const i = men[j],
+         d = c.distance[i];
+-      if (d < 8 || d > 28 || a.wind[i] || a.stun[i] || b.pose[i] || b.unit[i] === U.dog) continue;
++      if (d < LEAST || d > 28 || a.wind[i] || a.stun[i] || a.panic[i] || a.hold[i] || b.pose[i] || b.unit[i] === U.dog) continue;
+       if (!g.world.covered(b.x[i], b.y[i] + 1.6, b.z[i], q[0], q[1] + 1.4, q[2])) hands.push(i);
+     }
++    // The one in the middle first, because the smoke belongs before most of them.
++    const base = squad.base,
++      off = (i: number) => Math.abs(wrap(Math.atan2(b.x[i] - q[0], b.z[i] - q[2]) - base));
++    hands.sort((i, j) => off(i) - off(j) || i - j);
++    let thrown = 0;
+     if (hands.length) {
+-      // Close to him and side by side, so that it closes the whole of what he sees.
+-      const pots = n > 3 ? [0, -0.95, 0.95] : [-0.5, 0.5],
+-        r = Math.min(6, c.distance[hands[0]] * 0.4);
+-      pots.forEach((turn, j) => {
+-        const X = q[0] + Math.sin(squad.base + turn) * r,
+-          Z = q[2] + Math.cos(squad.base + turn) * r;
+-        s.smoke.push({ soldier: 60000 + (s.serial++ % 5000), position: [X, g.world.groundHeight(X, Z, q[1] + 1) + 1, Z], radius: 3.6, ticks: SMOKE });
+-        if (hands[j]) hold(g, hands[j], HOLD.toss, 12);
+-      });
+-      squad.smoke = s.time + AGAIN;
+-      squad.rush = false;
+-      squad.since = s.time;
+-      counter(s, 'squad/smoke');
++      const d = c.distance[hands[0]],
++        r = lands(d),
++        x = (b.x[hands[0]] - q[0]) / d,
++        z = (b.z[hands[0]] - q[2]) / d,
++        sides = (cast.most ?? 0) >= MANY ? [0, -4.4, 4.4] : [0];
++      for (const side of sides) {
++        const at = hands.findIndex((i) => throwPot(g, (cast.pots ??= []), i, q, q[0] + x * r + z * side, q[2] + z * r - x * side, 3.6, SMOKE));
++        if (at < 0) continue;
++        hands.splice(at, 1);
++        thrown++;
++      }
++      if (thrown) {
++        cast.spent = true;
++        squad.smoke = s.time + AGAIN;
++        squad.reach = r;
++        squad.wide = thrown > 1 ? 5.5 : 2.2;
++        // Nobody goes in before it has landed.
++        squad.lost = Math.max(squad.lost, s.time + DRAW + 27);
++        counter(s, 'squad/smoke');
++      }
++    }
++  }
++  // As long as somebody throws for them, and in the smoke, they keep their nerve. Whoever shoots him breaks that too.
++  if (smoky(s.time, squad) || cast.pots?.some((o) => !o.cloud)) {
++    squad.bold = s.time + 3;
++    for (let j = 0; j < n; j++) {
++      a.steady[men[j]] = Math.max(a.steady[men[j]], s.time + 8);
++      a.morale[men[j]] = Math.max(a.morale[men[j]], 45);
+     }
+   }
+   if (!squad.rush && s.time > squad.lost) {
+@@ -142,7 +186,7 @@ export function squadTick(g: Game, k: number, usual: (u: number) => boolean) {
+         d = c.distance[i];
+       if (d > 15) continue;
+       near++;
+-      if (d < 8.6) gathered++;
++      if (d < Math.max(6.4, squad.reach) + 2.2) gathered++;
+       if (Math.abs(wrap(Math.atan2(q[0] - b.x[i], q[2] - b.z[i]) - p.yaw)) > 1.25) ready++;
+     }
+     const empty = p.reloading && near >= Math.min(2, n),
+@@ -170,6 +214,14 @@ export function squadTick(g: Game, k: number, usual: (u: number) => boolean) {
+   return true;
+ }
+ 
++/** Their smoke stands. From now on it hides them, and they gather in it. */
++export function veiled(g: Game, id: number) {
++  const squad = g.s.squads[id] as Squad | undefined;
++  if (!squad) return;
++  squad.veil = squad.since = g.s.time;
++  squad.rush = false;
++}
++
+ /** Where one of them goes while they go round. */
+ export function squadMove(g: Game, i: number, p: PlayerState, d: number, unseen: boolean, out: { x: number; z: number; pace: number }) {
+   const s = g.s,
+@@ -189,7 +241,7 @@ export function squadMove(g: Game, i: number, p: PlayerState, d: number, unseen:
+     if (shelter(g, i, (part === PIN ? 45 : 18) + (look % 20))) counter(s, 'squad/breaks');
+   }
+   const hidden = smoky(s.time, squad),
+-    side = hidden ? 1.45 : 2.3,
++    side = hidden ? Math.min(1.45, squad.wide / Math.max(1, squad.reach)) : 2.3,
+     want = squad.base + (part === LEFT ? side : part === RIGHT ? -side : look & 1 ? 0.3 : -0.3),
+     off = wrap(want - Math.atan2(x, z)),
+     // Wide round him, then in.
+@@ -202,8 +254,9 @@ export function squadMove(g: Game, i: number, p: PlayerState, d: number, unseen:
+     along = dodge || round * Math.min(1, Math.abs(off) * 1.5);
+   if (hidden) {
+     // Nobody sees him. The shortest way to his place.
+-    out.x = Math.sin(want) * 6.4 - x * d;
+-    out.z = Math.cos(want) * 6.4 - z * d;
++    const behind = Math.max(6.4, squad.reach);
++    out.x = Math.sin(want) * behind - x * d;
++    out.z = Math.cos(want) * behind - z * d;
+     const far = Math.hypot(out.x, out.z);
+     out.pace = far < 0.7 ? 0 : Math.min(5.8, 1 + far * 2);
+     return;
+diff --git a/src/sim/pots.ts b/src/sim/pots.ts
+new file mode 100644
+index 00000000..77e78d6c
+--- /dev/null
++++ b/src/sim/pots.ts
+@@ -0,0 +1,96 @@
++import type { Game } from './index.ts';
++import type { Vec3 } from '../shared/types.ts';
++import { HOLD, hold } from './nerve.ts';
++
++// Smoke that somebody throws. One sees him draw back his arm, and whoever stops him then has no smoke. The pot flies
++// in an arc, breaks between them and the player, and the smoke grows out of the ground. It covers their way to him. It
++// never stands right before his eyes.
++
++export interface Pot {
++  /** Who throws: his slot and his number, because slots are used again. */
++  slot: number;
++  id: number;
++  since: number;
++  /** Tick in which it breaks. 0: still in his hand. */
++  lands: number;
++  /** Number of its smoke, once there is some. */
++  cloud: number;
++  /** Where it breaks, on the ground. */
++  at: Vec3;
++  radius: number;
++  ticks: number;
++}
++/** Ticks: to draw back his arm, and until the smoke has its full size. */
++export const DRAW = 18,
++  GROW = 36;
++/** Metres from the player that every pot keeps. */
++export const CLEAR = 7;
++/** Nobody nearer than this can throw that far away from the player and still less than 60 % of the way. */
++export const LEAST = CLEAR / 0.6;
++
++/** How far from the player it breaks when somebody `d` metres away throws, about `share` of the way. */
++export const lands = (d: number, share = 0.5) => Math.min(d * 0.6, Math.max(CLEAR, d * share));
++
++/** This man begins to throw. False: something is in the way. */
++export function throwPot(g: Game, pots: Pot[], i: number, target: Vec3, x: number, z: number, radius: number, ticks: number) {
++  const a = g.s.army,
++    b = a.view,
++    y = g.world.groundHeight(x, z, target[1] + 1);
++  if (!Number.isFinite(y) || Math.abs(y - target[1]) > 4 || g.world.covered(b.x[i], b.y[i] + 2.2, b.z[i], x, y + 1.6, z)) return false;
++  pots.push({ slot: i, id: b.id[i], since: g.s.time, lands: 0, cloud: 0, at: [x, y, z], radius, ticks });
++  a.sourceX[i] = target[0];
++  a.sourceZ[i] = target[2];
++  hold(g, i, HOLD.toss, DRAW + 2);
++  b.phase[i] = 0;
++  return true;
++}
++
++/** Arms, flight and growing smoke. Returns how many broke in this tick. */
++export function potsTick(g: Game, pots: Pot[]) {
++  const s = g.s,
++    a = s.army,
++    b = a.view;
++  let broke = 0;
++  for (let n = pots.length - 1; n >= 0; n--) {
++    const pot = pots[n],
++      i = pot.slot;
++    if (pot.cloud) {
++      const cloud = s.smoke.find((c) => c.soldier === pot.cloud),
++        t = Math.min(1, (s.time - pot.lands) / GROW);
++      if (cloud) swell(cloud, pot, t);
++      if (!cloud || t === 1) pots.splice(n, 1);
++    } else if (pot.lands) {
++      if (s.time < pot.lands) continue;
++      if (s.smoke.length >= 28) {
++        pots.splice(n, 1);
++        continue;
++      }
++      // Nobody carries this one, so it stays where it lies. The number only has to be its own.
++      const cloud = { soldier: (pot.cloud = 60000 + (s.serial++ % 5000)), position: [...pot.at] as Vec3, radius: 0, ticks: pot.ticks };
++      swell(cloud, pot, 0);
++      s.smoke.push(cloud);
++      broke++;
++    } else if (b.id[i] !== pot.id || !a.hp[i] || a.stun[i] || a.panic[i] || a.hold[i] !== HOLD.toss) {
++      pots.splice(n, 1);
++    } else {
++      const t = (s.time - pot.since) / DRAW;
++      b.phase[i] = Math.min(0.96, t);
++      if (t < 1) continue;
++      a.hold[i] = a.holdTicks[i] = 0;
++      const from: Vec3 = [b.x[i], b.y[i] + 1.75, b.z[i]],
++        x = pot.at[0] - from[0],
++        z = pot.at[2] - from[2],
++        ticks = Math.round(Math.max(18, Math.min(27, 14 + Math.hypot(x, z)))),
++        f = ticks / 30;
++      pot.lands = s.time + ticks;
++      // Only to be seen. It harms nobody, so it is no missile.
++      g.events.push({ type: 'projectile', kind: 'firePot', id: ++s.serial, origin: from, velocity: [x / f, (pot.at[1] - from[1]) / f + 4.905 * f, z / f] });
++    }
++  }
++  return broke;
++}
++function swell(cloud: { position: Vec3; radius: number }, pot: Pot, t: number) {
++  const e = t * (2 - t);
++  cloud.radius = 0.8 + (pot.radius - 0.8) * e;
++  cloud.position[1] = pot.at[1] + 0.3 + 0.7 * e;
++}
+diff --git a/tests/sim/pots.test.ts b/tests/sim/pots.test.ts
+new file mode 100644
+index 00000000..c8d1a8a6
+--- /dev/null
++++ b/tests/sim/pots.test.ts
+@@ -0,0 +1,97 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { Game } from '../../src/sim/index.ts';
++import type { UnitId, Vec3 } from '../../src/shared/types.ts';
++import { arena, config } from './arenas.ts';
++import { CLEAR, DRAW, GROW } from '../../src/sim/pots.ts';
++import { HOLD } from '../../src/sim/nerve.ts';
++import { wound } from '../../src/sim/combat.ts';
++
++/** Some men 20 m before a player who shoots into the air now and then. */
++function scene(men: number, seconds: number, each?: (g: Game, t: number) => void, seed = 3) {
++  const units: UnitId[] = Array.from({ length: men }, (_, i) => (i % 3 ? 'levy' : 'manAtArms'));
++  const g = new Game(config(seed), {
++    capacity: 32,
++    mission: arena({ weapons: ['carbine'], setup: units.map((unit, i) => ({ spawn: { unit, at: [(i - (men - 1) / 2) * 1.3, 0, -20] as Vec3, fixed: true } })) }),
++  });
++  const seen = { throwers: 0, drawn: -1, flies: [] as { t: number; origin: Vec3; velocity: Vec3 }[], stands: [] as { t: number; from: number; at: Vec3 }[], sizes: [] as number[] };
++  const known = new Set<number>();
++  for (let t = 0; t < seconds * 30; t++) {
++    g.s.players[0].health = 100;
++    g.s.players[0].reserve = 90;
++    g.s.kit[0].frame.pitch = 1.2;
++    g.s.kit[0].frame.buttons = t > 5 && t % 40 < 3 ? 1 : 0;
++    for (const e of g.tick().events) if (e.type === 'projectile' && e.kind === 'firePot') seen.flies.push({ t, origin: [...e.origin], velocity: [...e.velocity] });
++    const a = g.s.army,
++      now = [...Array(a.view.count).keys()].filter((i) => a.hold[i] === HOLD.toss).length;
++    if (now && seen.drawn < 0) seen.drawn = t;
++    seen.throwers = Math.max(seen.throwers, now);
++    for (const c of g.s.smoke)
++      if (!known.has(c.soldier)) {
++        known.add(c.soldier);
++        const p = g.s.players[0].position;
++        seen.stands.push({ t, from: Math.hypot(c.position[0] - p[0], c.position[2] - p[2]), at: [...c.position] });
++      }
++    if (g.s.smoke.length) seen.sizes.push(g.s.smoke[0].radius);
++    each?.(g, t);
++  }
++  return { g, seen };
++}
++
++test('a few men throw one pot in a whole fight: an arm, an arc, and smoke that grows between them and him', () => {
++  const { seen } = scene(5, 40);
++  assert.equal(seen.throwers, 1);
++  assert.equal(seen.flies.length, 1, JSON.stringify(seen));
++  assert.equal(seen.stands.length, 1);
++  const [f] = seen.flies,
++    [c] = seen.stands,
++    flight = c.t - f.t;
++  assert.ok(f.t - seen.drawn >= DRAW - 2, `${f.t - seen.drawn} ticks to see him draw back`);
++  assert.ok(flight >= 18 && flight <= 27, `${flight} ticks in the air`);
++  // Where it breaks is where it was seen to fly.
++  const s = flight / 30;
++  assert.ok(Math.hypot(f.origin[0] + f.velocity[0] * s - c.at[0], f.origin[2] + f.velocity[2] * s - c.at[2]) < 0.3);
++  assert.ok(Math.abs(f.origin[1] + f.velocity[1] * s - 4.905 * s * s - c.at[1]) < 0.5);
++  assert.ok(c.from >= CLEAR - 0.01, `${c.from} m from him`);
++  assert.ok(seen.sizes[0] < 1 && seen.sizes[GROW >> 1] < 3.3 && seen.sizes[GROW] > 3.55, `${seen.sizes[0]} ${seen.sizes[GROW >> 1]} ${seen.sizes[GROW]}`);
++});
++test('whoever shoots him before he lets go has prevented it', () => {
++  let done = false;
++  const { seen } = scene(5, 20, (g) => {
++    const i = g.s.army.hold.indexOf(HOLD.toss);
++    if (done || i < 0) return;
++    wound(g, i, 500, [0, 0, 1], 'bullet');
++    done = true;
++  });
++  assert.ok(done);
++  assert.equal(seen.flies.length + seen.stands.length, 0);
++});
++test('nobody close by throws one before his feet', () => {
++  const near = scene(5, 12, (g) => {
++    const v = g.s.army.view;
++    for (let i = 0; i < v.count; i++) {
++      const far = Math.hypot(v.x[i], v.z[i]) / 9;
++      if (far > 1) [v.x[i], v.z[i]] = [v.x[i] / far, v.z[i] / far];
++    }
++  });
++  assert.equal(near.seen.stands.length, 0);
++});
++test('eight and more throw up to three, each his own, and all of them keep away from him', () => {
++  for (const men of [9, 20])
++    for (const seed of [1, 2, 3]) {
++      const { seen } = scene(men, 25, undefined, seed);
++      assert.ok(seen.throwers <= 3, `${men} men, ${seen.throwers} throw`);
++      for (const c of seen.stands) assert.ok(c.from >= CLEAR - 0.3, `${men} men, ${c.from} m`);
++      assert.equal(seen.stands.length, seen.flies.length);
++    }
++});
++test('a pot in the air is still there after a checkpoint', () => {
++  let saved = false;
++  const { seen } = scene(5, 15, (g) => {
++    if (saved || !Object.values(g.s.casts)[0]?.pots?.[0]?.lands) return;
++    g.restore(g.save());
++    saved = true;
++  });
++  assert.ok(saved);
++  assert.equal(seen.stands.length, 1);
++});
