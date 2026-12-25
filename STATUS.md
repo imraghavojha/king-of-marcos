@@ -1,1 +1,1 @@
-state: working | nine-and-two, 8 of 20 games: mission 09 alone holds (1.1 downs, 8 of 8, no act over ten)
+state: ready | nine-and-two done: 09 alone holds (1.1); two players all finish, but 13 puts at the goal 5 times and 08 once, and 08 has 3.0 downs, above alone and four

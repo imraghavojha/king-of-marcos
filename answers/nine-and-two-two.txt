@@ -1,0 +1,54 @@
+08-command-performance, 2, seed 1: 11:06 finished
+08-command-performance, 2, seed 2: 9:12 finished
+08-command-performance, 2, seed 3: 10:22 finished
+08-command-performance, 2, seed 4: 9:23 finished
+12-quiet-floor, 2, seed 1: 9:51 finished
+12-quiet-floor, 2, seed 2: 9:57 finished
+12-quiet-floor, 2, seed 3: 8:03 finished
+12-quiet-floor, 2, seed 4: 7:11 finished
+13-bus-loop, 2, seed 1: 9:24 finished
+13-bus-loop, 2, seed 2: 13:52 finished
+13-bus-loop, 2, seed 3: 10:42 finished
+13-bus-loop, 2, seed 4: 13:04 finished
+## 08-command-performance, 2 players, 4 games (seed 1, 2, 3, 4)
+finished 4 of 4; 9:12 to 11:06 minutes; downs in ten minutes 3.0; longest quiet 16 s in wood at 2:40 (seed 3); put at the goal 1x: herald 9:05 (seed 1)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| queue | 4 | 0:12 to 0:13 | 52% | 0% | 3 s at 0:00 (seed 3) | 0 | 0.0 |
+| wardrobe | 4 | 0:14 to 0:16 | 99% | 0% | 2 s at 0:27 (seed 1) | 0 | 0.0 |
+| call | 4 | 0:13 to 0:19 | 100% | 0% | 4 s at 0:31 (seed 2) | 0 | 0.0 |
+| play | 4 | 0:05 to 0:20 | 100% | 0% | 4 s at 1:00 (seed 3) | 0 | 0.0 |
+| storm | 4 | 0:46 to 0:53 | 100% | 0% | 8 s at 1:39 (seed 1) | 9 | 0.0 |
+| wood | 4 | 0:57 to 1:04 | 100% | 0% | 16 s at 2:40 (seed 3) | 5 | 0.0 |
+| battle | 4 | 0:44 to 0:55 | 88% | 6% | 7 s at 3:37 (seed 1) | 33 | 0.0 |
+| swords | 4 | 0:50 to 1:13 | 99% | 45% | 2 s at 3:56 (seed 4) | 95 | 7.9 |
+| death | 4 | 0:46 to 0:59 | 100% | 0% | 0 s at 0:00 (seed 1) | 7 | 0.0 |
+| herald | 4 | 1:55 to 3:58 | 98% | 34% | 2 s at 7:06 (seed 1) | 80 | 6.6 |
+| fall | 4 | 0:50 to 0:53 | 100% | 0% | 0 s at 0:00 (seed 1) | 24 | 1.4 |
+| bridge | 4 | 0:27 to 1:36 | 78% | 10% | 11 s at 9:11 (seed 1) | 37 | 4.6 |
+| page | 4 | 0:14 | 0% | 0% | 7 s at 9:23 (seed 1) | 0 | 0.0 |
+
+## 12-quiet-floor, 2 players, 4 games (seed 1, 2, 3, 4)
+finished 4 of 4; 7:11 to 9:57 minutes; downs in ten minutes 0.4; longest quiet 46 s in door at 4:00 (seed 4); put at the goal 0x
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| candles | 4 | 0:08 to 0:10 | 0% | 0% | 8 s at 0:02 (seed 3) | 0 | 0.0 |
+| quiet | 4 | 1:33 to 3:53 | 74% | 7% | 6 s at 0:29 (seed 2) | 16 | 0.5 |
+| dark | 4 | 0:51 to 2:39 | 66% | 5% | 5 s at 4:40 (seed 1) | 35 | 0.9 |
+| fire | 4 | 1:20 to 1:26 | 27% | 0% | 7 s at 4:54 (seed 1) | 0 | 0.0 |
+| door | 4 | 2:47 to 4:08 | 75% | 11% | 46 s at 4:00 (seed 4) | 16 | 0.4 |
+| names | 4 | 0:00 to 0:12 | 2% | 0% | 10 s at 6:59 (seed 4) | 0 | 0.0 |
+
+## 13-bus-loop, 2 players, 4 games (seed 1, 2, 3, 4)
+finished 4 of 4; 9:24 to 13:52 minutes; downs in ten minutes 1.5; longest quiet 30 s in out at 11:46 (seed 2); put at the goal 5x: tower 7:10 (seed 1), out 8:10 (seed 1), tower 6:59 (seed 4), out 12:02 (seed 4), counted 13:02 (seed 4)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| rain | 4 | 0:44 to 1:07 | 78% | 6% | 6 s at 0:00 (seed 1) | 5 | 0.0 |
+| queue | 4 | 3:18 to 3:46 | 90% | 12% | 11 s at 4:11 (seed 2) | 25 | 0.4 |
+| tower | 4 | 3:21 to 4:06 | 70% | 12% | 10 s at 4:36 (seed 4) | 35 | 2.0 |
+| out | 4 | 1:12 to 5:50 | 41% | 9% | 30 s at 11:46 (seed 2) | 23 | 2.4 |
+| counted | 4 | 0:01 | 50% | 10% | 1 s at 11:50 (seed 4) | 0 | 0.0 |
+exit 1
