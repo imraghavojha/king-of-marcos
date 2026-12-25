@@ -22,7 +22,7 @@
 
 ## The sixteen missions
 
-2026-12-25 01:10 UTC, commit e1cccb2a, lab build 4d176ec6-557235a7, 312 games, each played to its end. **Not played yet: 09-top-down.**
+2026-12-25 01:13 UTC, commit e1cccb2a, lab build 4d176ec6-557235a7, 333 games, each played to its end.
 
 | Mission | Written in | Everybody of the lab gets to the end, from wherever they had got to | And without seeing the marker | Rules still broken, and whose | Big moment | Can it be missed? |
 |---|---|---|---|---|---|---|
@@ -34,7 +34,7 @@
 | 06-home-court | acts, 12 | **yes**, 12 of 12 | 0 of 2, still in "missing", "dark" after 25 minutes | stranger lost 5x (author), fixed wait (author) | yes: board | no, 7 of 7 saw it |
 | 07-high-water | acts, 10 | **yes**, 12 of 12 | 0 of 2, still in "drum", "dam" after 25 minutes | moment missed (author), stranger lost (author) | yes: water | **yes**, by 1 of 7: goes down |
 | 08-command-performance | acts, 13 | **not all**, 11 of 12. Not: pacifist 1 in "bridge" | 0 of 2, still in "herald", "death" after 25 minutes | cannot finish (author), soldier frozen (engine, soldiers) | yes: death, fall | no, 14 of 14 saw it |
-| 09-top-down | acts, 13 | not played yet | | | lean | |
+| 09-top-down | acts, 13 | **yes**, 12 of 12 | 2 of 2 | moment missed 2x (author), stranger lost (author) | yes: lean | **yes**, by 2 of 7: goes down, runs back |
 | 10-epiphany | acts, 14 | **yes**, 12 of 12 | 0 of 2, still in "court", "power" after 25 minutes | stranger lost 5x (author) | yes: star | no, 7 of 7 saw it |
 | 11-last-mile | acts, 8 | **yes**, 12 of 12 | 0 of 2, still in "load", "load" after 25 minutes | fixed wait (author) | **none** | - |
 | 12-quiet-floor | acts, 6 | **not all**, 11 of 12. Not: jumper 1 in "fire" | 2 of 2 | cannot finish (author), stranger lost 3x (author), soldiers stacked (engine, soldiers) | yes: fire | no, 7 of 7 saw it |
@@ -57,6 +57,7 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 | 06-home-court | not measured yet | | | | |
 | 07-high-water | not measured yet | | | | |
 | 08-command-performance | not measured yet | | | | |
+| 09-top-down | not measured yet | | | | |
 | 10-epiphany | not measured yet | | | | |
 | 11-last-mile | not measured yet | | | | |
 | 12-quiet-floor | not measured yet | | | | |
@@ -100,6 +101,9 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 | 07 | stranger lost | dam | 2 strangers got lost here. The first: 81 s without getting nearer, still 134 m to go. Followed light "fireLight" 10x, light "bridgeLight" 7x, light "boatLight" 6x. At the goal there is light "basketFire" and light "wedgeLight", but it did not draw him | 441, -41, 162 | 2 | author |
 | 08 | cannot finish | bridge | left at "queue", nothing new for 4 minutes in "bridge" | 143, -35, 275 | 1 | author |
 | 08 | soldier frozen | swords | walks on the spot for 10 s | 144, -35, 250 | 1 | engine, soldiers |
+| 09 | moment missed | lean | "hangs and falls" missed by whoever goes down. goes down: after the fall in "splits", "hangs and falls" in sight for 41% of the 18.7 s, more than half is needed | 137, -7, 62 | 1 | author |
+| 09 | moment missed | lean | "slides" missed by whoever runs back. runs back: "slides" in sight for 45% of the 6.3 s, more than half is needed | 140, -9, 65 | 1 | author |
+| 09 | stranger lost | door | 2 strangers got lost here. The first: 81 s without getting nearer, still 20 m to go. Followed light "ways/deskLampfire" 7x, light "ways/doorFoot" 4x, voice "driver: If anybody’s got this radio, I’m on the hill road. Bring my brother.". At the goal there is lig | 143, -4, 67 | 2 | author |
 | 10 | stranger lost | houses | 2 strangers got lost here. The first: 81 s without getting nearer, still 114 m to go. Followed light "droppedLight" 8x, light "vigilLight" 5x, light "hersOut" 3x. At the goal there is light "bulbOut" and light "hersIn", but it did not draw him | -191, -28, 749 | 2 | author |
 | 10 | stranger lost | wire | 2 strangers got lost here. The first: 81 s without getting nearer, still 39 m to go. Followed light "taperLight" 12x, light "bulbOut" 4x, light "droppedLight" 4x. At the goal there is light "taperLight" and light "herTorch", but it did not draw him | -170, -25, 696 | 2 | author |
 | 10 | stranger lost | drag | 2 strangers got lost here. The first: 81 s without getting nearer, still 26 m to go. Followed light "bulbOut" 4x, light "droppedLight" 3x, light "engineLight" 2x. At the goal there is light "kingLampfire" and light "bulbIn", but it did not draw him | -149, -26, 668 | 2 | author |
