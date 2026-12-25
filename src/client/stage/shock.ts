@@ -2,7 +2,7 @@
 //
 // Runs over the finished notes of a mission, so it holds for every mission and no script has to think of it. Each person starts after 0.3 to 0.9 seconds, in
 // a time of their own that follows from their name: the same on every screen, no luck in it. Eyes and head go there, the body turns, and then, by how near and how
-// often: down and up again, a step back with a hand before the mouth, both hands on the head, up from the chair, which falls over behind them. Some take hold of
+// often: down and up again, a step back with a hand before the mouth, both hands on the head, up from the seat. Some take hold of
 // whoever stands next to them and pull them down too. Afterwards they are not as they were: they go on looking there or crouch, and only after a while are they
 // back at what they did. Whoever has a free way to a corner that hides them goes there; if a soldier crosses it they stop, show their hands and go on once he has
 // passed. The third time says less than the first.
@@ -47,28 +47,23 @@ type How = 'duck' | 'back' | 'hold' | 'rise' | 'turn';
 interface Leave { way: Vec3[]; long: number; gone: number; pace: number; /** Where the mission had them, and in what pose. */ from: Vec3; base: Pose; since: number; home: boolean; yaw: number; /** Somebody armed crosses the way: who, where, and when he was last too close. */ stop: { id: string; at: Vec3; t: number } | null }
 /** Whoever carries a weapon, and how fast he goes, in metres a second. */
 interface Man { id: string; at: Vec3; v: [number, number]; /** So near nobody walks past him. */ near: number }
-interface Fright { at: Vec3; t: number; late: number; force: number; how: How; kind: Kind; pose: Pose; until: number; n: number; /** Which way there is a step, in metres. */ step: [number, number]; quick: boolean; /** Whom they pull down with them. */ pulls?: string; /** One of two who are down together. */ pair?: boolean; tipped?: boolean; /** Has looked for a way out. */ asked?: boolean; search?: Generator<void, Vec3[] | null> }
-interface Person { fright: Fright | null; times: number; last: number; was: Vec3; seen: number; speed: number; offset: [number, number]; turned: number; /** The chair lies on the floor. They stay on their feet, here. */ up: boolean; stood: [number, number]; leave: Leave | null }
+interface Fright { at: Vec3; t: number; late: number; force: number; how: How; kind: Kind; pose: Pose; until: number; n: number; /** Which way there is a step, in metres. */ step: [number, number]; quick: boolean; /** Whom they pull down with them. */ pulls?: string; /** One of two who are down together. */ pair?: boolean; /** Has looked for a way out. */ asked?: boolean; search?: Generator<void, Vec3[] | null> }
+interface Person { fright: Fright | null; times: number; last: number; was: Vec3; seen: number; speed: number; offset: [number, number]; turned: number; leave: Leave | null }
 
 const DEAD = ANIMS.indexOf('death');
-/** Seconds a chair needs to the floor, and how far it leans then. Its back legs stand 0.21 m behind the middle. */
-const CHAIR = { falls: 0.42, lies: 1.51, foot: 0.21 };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-const smooth = (t: number) => { const k = clamp(t); return k * k * (3 - 2 * k); };
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
 export class Shock {
   /** Where whoever is frightened looks, and whether they are walking backwards just now. */
   readonly eyes = new Map<string, { at: Vec3; back: boolean; hand?: string }>();
   private readonly people = new Map<string, Person>();
-  /** Chairs that have fallen: since when, and how far back they lie. */
-  private readonly chairs = new Map<string, { t: number; at: Vec3 }>();
   private news: SimEvent[] = [];
   private time = -1;
   /** Only one at a time looks for a way, a few squares in every picture. */
   private seeker = { key: '', t: -9 };
   private men = new Map<string, Man>();
-  reset() { this.people.clear(); this.chairs.clear(); this.eyes.clear(); this.men.clear(); this.news = []; this.time = -1; }
+  reset() { this.people.clear(); this.eyes.clear(); this.men.clear(); this.news = []; this.time = -1; }
   events(events: readonly SimEvent[]) {
     for (const e of events) if (e.type === 'explosion' || e.type === 'soldierDeath' || e.type === 'playerDowned' || e.type === 'heave' || e.type === 'collapse') this.news.push(e);
   }
@@ -84,10 +79,10 @@ export class Shock {
     for (const n of f.notes) {
       if (n.model !== 'actor' || !n.role || !isPerson(n.role) || n.carrier !== undefined || (n.fall ?? 0) > 0 || Math.abs(n.pitch ?? 0) + Math.abs(n.roll ?? 0) > 0.35) continue;
       let p = this.people.get(n.key);
-      if (!p) this.people.set(n.key, (p = { fright: null, times: 0, last: -99, was: [...n.position], seen: f.t, speed: 0, offset: [0, 0], turned: 0, up: false, stood: [0, 0], leave: null }));
+      if (!p) this.people.set(n.key, (p = { fright: null, times: 0, last: -99, was: [...n.position], seen: f.t, speed: 0, offset: [0, 0], turned: 0, leave: null }));
       const way = flat(p.was, n.position);
       // Not there for a while, or put somewhere else: somebody new.
-      if (f.t - p.seen > 1 || way > 3) { p.fright = p.leave = null; p.offset = [0, 0]; p.turned = p.speed = 0; p.up = false; }
+      if (f.t - p.seen > 1 || way > 3) { p.fright = p.leave = null; p.offset = [0, 0]; p.turned = p.speed = 0; }
       else if (dt > 0) p.speed += (way / dt - p.speed) * (1 - Math.exp(-6 * dt));
       p.was = [...n.position]; p.seen = f.t;
       const nerve = n.nerve ?? f.nerve;
@@ -101,7 +96,6 @@ export class Shock {
     if (struck.length > 1) this.couples(f, struck, level);
     this.watch(f, dt);
     for (const go of todo) go();
-    this.topple(f);
     if (this.people.size > 400) for (const [key, p] of this.people) if (f.t - p.seen > 60) this.people.delete(key);
   }
 
@@ -118,11 +112,11 @@ export class Shock {
     // Forgotten bit by bit: once more afraid after forty seconds.
     const times = Math.max(0, p.times - Math.floor((f.t - p.last) / 40)), force = weight * (1.15 - d / reach) * [1, 0.8, 0.6][Math.min(2, times)], old = p.fright;
     if (old && f.t - old.t < 2.6 && force < old.force * 1.4) return;
-    const kind = this.kind(n, p), own = chance(n.key + '/' + times), other = chance(times + '\\' + n.key), signs = SIGNS.has(n.pose ?? 'wait');
+    const kind = KIND.get(n.pose ?? 'wait') ?? 'done', own = chance(n.key + '/' + times), other = chance(times + '\\' + n.key), signs = SIGNS.has(n.pose ?? 'wait');
     p.times = times + 1; p.last = f.t;
     // Turning shows nothing on somebody who looks there already.
     const faces = Math.abs(wrap(face(n.position, at) - n.yaw - p.turned)) < 0.6;
-    const step = kind === 'stands' && !p.up && p.speed < 0.3 ? this.room(f, n, at, level) : null, up = kind === 'sits' && n.pose === 'sit' && p.speed < 0.05 ? this.front(f, n, level) : null;
+    const step = kind === 'stands' && p.speed < 0.3 ? this.room(f, n, at, level) : null, up = kind === 'sits' && n.pose === 'sit' && p.speed < 0.05 ? this.front(f, n, level) : null;
     const how: How = kind === 'sits' ? (up && force > 0.45 && force < 0.95 && own > 0.62 ? 'rise' : force > 0.5 && own < 0.72 ? 'duck' : own * 2 % 1 < 0.6 ? 'hold' : 'back')
       : force > 0.75 || (force > 0.5 && own < 0.4) ? 'duck' : force > 0.3 && step && own < 0.8 ? 'back' : own > 0.5 || faces ? 'hold' : 'turn';
     p.fright = {
@@ -131,17 +125,13 @@ export class Shock {
     };
   }
 
-  private kind(n: Note, p: Person): Kind { const k = KIND.get(n.pose ?? 'wait') ?? 'done'; return p.up && k === 'sits' ? 'stands' : k; }
-
   private act(f: Frame, n: Note, p: Person, eyes: boolean, dt: number, level?: Level) {
-    if (p.up && KIND.get(n.pose ?? 'wait') !== 'sits') p.up = false;
     if (p.leave) { this.walk(f, n, p, dt); return; }
     const s = p.fright, base = n.pose ?? 'wait', t = s ? f.t - s.t - s.late : -1;
-    let turn = 0, step: [number, number] = p.up ? p.stood : [0, 0];
-    if (p.up) n.pose = chance(n.key + '^') < 0.5 ? 'cold' : 'wait';
+    let turn = 0, step: [number, number] = [0, 0];
     if (s && t >= 0) {
       // Whoever is on the way with a bag, a child or a wave of the arm keeps the script's direction, or they would run sideways.
-      const calm = p.up && KIND.get(base) === 'sits' ? 'stands' : KIND.get(base) ?? 'done', now = p.speed > 0.6 && (calm === 'stands' || calm === 'shields') ? (base === 'wait' ? 'walks' : 'eyes') : calm, own = chance(n.key + '?');
+      const calm = KIND.get(base) ?? 'done', now = p.speed > 0.6 && (calm === 'stands' || calm === 'shields') ? (base === 'wait' ? 'walks' : 'eyes') : calm, own = chance(n.key + '?');
       // The script has something new for them to do. What has just begun is still finished.
       if (base !== s.pose && t > 1.4 && s.until > t + 0.8) s.until = t + 0.8;
       if (t > s.until + 1.2) p.fright = null;
@@ -153,12 +143,11 @@ export class Shock {
           const there = face(n.position, s.at) + (own - 0.5) * 0.5;
           if (now === 'stands') {
             turn = over ? 0 : 1;
-            step = over || p.up ? step : s.step;
+            step = over ? step : s.step;
             if (!over) n.pose = this.stands(s, t, own, base);
           } else if (now === 'sits') {
             step = over ? step : s.step;
-            if (s.how === 'rise' && s.kind === 'sits' && !s.tipped && t >= 0.25) { s.tipped = true; if (this.tip(f, n, level)) { p.up = true; p.stood = s.step; s.how = 'hold'; s.kind = 'stands'; } }
-            if (!over) n.pose = p.up ? 'frozen' : s.how === 'rise' && s.kind === 'sits' ? (t < 0.25 ? 'sitDuck' : own < 0.5 ? 'frozen' : own < 0.8 ? 'mouth' : 'head')
+            if (!over) n.pose = s.how === 'rise' && s.kind === 'sits' ? (t < 0.25 ? 'sitDuck' : own < 0.5 ? 'frozen' : own < 0.8 ? 'mouth' : 'head')
               : s.how === 'duck' && t < 1.5 + own ? 'sitDuck' : s.how === 'back' || own > 0.55 ? 'sitHead' : 'sitMouth';
           } else if (now === 'low') {
             if (!over) n.pose = base === 'floor' ? 'floorHug' : 'huddle';
@@ -189,7 +178,7 @@ export class Shock {
 
   /** Whoever goes down first takes hold of who stands next to them. */
   private couples(f: Frame, struck: { n: Note; p: Person }[], level?: Level) {
-    const taken = new Set<Note>(), ready = ({ n, p }: { n: Note; p: Person }) => !taken.has(n) && p.fright!.kind === 'stands' && !p.up && !p.fright!.quick && p.speed < 0.3 && !n.leftHand && !n.rightHand;
+    const taken = new Set<Note>(), ready = ({ n, p }: { n: Note; p: Person }) => !taken.has(n) && p.fright!.kind === 'stands' && !p.fright!.quick && p.speed < 0.3 && !n.leftHand && !n.rightHand;
     for (const a of struck) {
       const s = a.p.fright!;
       if (s.how !== 'duck' || s.force < 0.5 || !ready(a) || chance(n1(a.n.key, s.n)) > 0.5) continue;
@@ -206,30 +195,6 @@ export class Shock {
       taken.add(a.n).add(b.n);
       s.step = [dx, dz]; s.pulls = b.n.key; s.pair = o.pair = true; s.late = Math.min(s.late, 0.42);
       o.how = 'duck'; o.step = [0, 0]; o.force = Math.max(o.force, 0.71); o.late = s.late + 0.28;
-    }
-  }
-
-  /** The chair goes over backwards if there is room for it. False: they sat on something that stays where it is. */
-  private tip(f: Frame, n: Note, level?: Level) {
-    const c = seat(f, n);
-    if (!c || !level || this.chairs.has(c.key)) return false;
-    const x = c.position[0] + Math.sin(c.yaw) * 0.75, y = c.position[1], z = c.position[2] + Math.cos(c.yaw) * 0.75;
-    if (level.blocked(x, y + 0.08, z, 0.25, 0.4) || level.covered(c.position[0], y + 0.6, c.position[2], x, y + 0.3, z) || Math.abs(level.groundHeight(x, z, y + 0.4) - level.groundHeight(c.position[0], c.position[2], y + 0.4)) > 0.12) return false;
-    if (f.notes.some((o) => o !== n && o !== c && o.model !== 'light' && Math.abs(o.position[1] - y) < 1.2 && Math.hypot(o.position[0] - x, o.position[2] - z) < 0.5)) return false;
-    this.chairs.set(c.key, { t: f.t, at: [...c.position] });
-    return true;
-  }
-  private topple(f: Frame) {
-    if (this.chairs.size) for (const n of f.notes) {
-      const c = this.chairs.get(n.key);
-      if (!c) continue;
-      // The mission has done something else with it.
-      if (flat(c.at, n.position) > 0.3 || Math.abs(n.pitch ?? 0) + Math.abs(n.roll ?? 0) > 0.2) { this.chairs.delete(n.key); continue; }
-      const k = clamp((f.t - c.t) / CHAIR.falls), after = f.t - c.t - CHAIR.falls, a = CHAIR.lies * k * k - (after > 0 && after < 0.2 ? 0.14 * Math.sin((after / 0.2) * Math.PI) : 0), own = chance(n.key + '|');
-      // Round the back feet, and pushed away by the legs of whoever jumped up.
-      const back = CHAIR.foot * (1 - Math.cos(a)) + 0.16 * smooth(k), up = CHAIR.foot * Math.sin(a), yaw = n.yaw;
-      n.position = [n.position[0] + Math.sin(yaw) * back, n.position[1] + up, n.position[2] + Math.cos(yaw) * back];
-      n.pitch = a; n.yaw = yaw + (own - 0.5) * 0.7 * smooth(k); n.ground = false;
     }
   }
 
@@ -255,13 +220,15 @@ export class Shock {
   }
   /** Squares of 0.6 metres, the nearest first, until one is out of sight. */
   private *corner(f: Frame, n: Note, from: Vec3, at: Vec3, level: Level): Generator<void, Vec3[] | null> {
-    const a = f.s.soldiers, men: Vec3[] = [], d0 = flat(from, at), S = 0.6, key = (i: number, j: number) => (i + 64) * 128 + j + 64;
-    for (let i = 0; i < (a?.count ?? 0); i++) if (a.anim[i] !== DEAD && Math.abs(a.y[i] - from[1]) < 4 && Math.hypot(a.x[i] - from[0], a.z[i] - from[2]) < 30) men.push([a.x[i], a.y[i], a.z[i]]);
+    const a = f.s.soldiers, men: Vec3[] = [], dead: Vec3[] = [], d0 = flat(from, at), S = 0.6, key = (i: number, j: number) => (i + 64) * 128 + j + 64;
+    for (let i = 0; i < (a?.count ?? 0); i++) if (Math.abs(a.y[i] - from[1]) < 4 && Math.hypot(a.x[i] - from[0], a.z[i] - from[2]) < 30) (a.anim[i] === DEAD ? dead : men).push([a.x[i], a.y[i], a.z[i]]);
     const players = f.s.players.filter((q) => flat(q.position, from) < 30), lines = players.flatMap((q) => men.slice(0, 12).map((m) => [q.position, m] as const));
     const fight = (x: number, y: number, z: number) => men.some((m) => Math.hypot(m[0] - x, m[2] - z) < 4.5) || players.some((q) => Math.abs(q.position[1] - y) < 2 && Math.hypot(q.position[0] - x, q.position[2] - z) < 0.9)
       || lines.some(([q, m]) => beside(q, m, x, z) < 1.4),
       others = f.notes.filter((o) => o !== n && o.model !== 'light' && flat(o.position, from) < 18).map((o) => this.spot(o)),
-      shut = (x: number, y: number, z: number, now: number) => Math.hypot(x - at[0], z - at[2]) < Math.min(now, 8) - 0.05 || fight(x, y, z) || others.some((o) => Math.abs(o[1] - y) < 1.4 && Math.hypot(o[0] - x, o[2] - z) < 0.6);
+      shut = (x: number, y: number, z: number, now: number) => Math.hypot(x - at[0], z - at[2]) < Math.min(now, 8) - 0.05 || fight(x, y, z) || others.some((o) => Math.abs(o[1] - y) < 1.4 && Math.hypot(o[0] - x, o[2] - z) < 0.6)
+        // Not over the dead, and nobody crouches among them.
+        || dead.some((m) => Math.hypot(m[0] - x, m[2] - z) < 0.9);
     if (fight(from[0], from[1], from[2])) return null;
     const line: { i: number; j: number; y: number; back: number; long: number }[] = [{ i: 0, j: 0, y: from[1], back: -1, long: 0 }], seen = new Set([key(0, 0)]);
     for (let q = 0; q < line.length && q < 700; q++) {
@@ -370,10 +337,11 @@ export class Shock {
     for (const a of [0, 0.6, -0.6]) { const dx = 0.52 * (x * Math.cos(a) - z * Math.sin(a)), dz = 0.52 * (z * Math.cos(a) + x * Math.sin(a)); if (this.free(f, n, dx, dz, level)) return [dx, dz]; }
     return null;
   }
-  /** Up from a seat: the feet are 0.42 m before the hips. */
+  /** Up from a seat: the feet are 0.42 m before the hips. Nobody gets up from a loose chair, it is in their way: whoever sits on one in the missions is sent
+   * off by their own scene at the first shot, fishes, or is carried in it because she cannot walk. */
   private front(f: Frame, n: Note, level?: Level): [number, number] | null {
     const dx = -Math.sin(n.yaw) * 0.42, dz = -Math.cos(n.yaw) * 0.42;
-    return this.free(f, n, dx, dz, level, seat(f, n)) ? [dx, dz] : null;
+    return this.free(f, n, dx, dz, level) ? [dx, dz] : null;
   }
 }
 
@@ -395,8 +363,6 @@ function heard(e: SimEvent, f: Frame, level?: Level): News[] {
   return n ? [{ what: 'fall', at: [at[0] / n, level.groundHeight(at[0] / n, at[2] / n, at[1]), at[2] / n], weight: 0.9 }] : [];
 }
 
-/** The chair of somebody who sits, if it is one that can be moved. */
-const seat = (f: Frame, n: Note) => f.notes.find((o) => o.model === 'chair' && Math.abs(o.pitch ?? 0) + Math.abs(o.roll ?? 0) < 0.2 && flat(o.position, n.position) < 0.45 && Math.abs(o.position[1] - n.position[1]) < 0.7);
 const n1 = (key: string, times: number) => key + '&' + times;
 const clampTo = (v: number, most: number) => Math.max(-most, Math.min(most, v));
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;

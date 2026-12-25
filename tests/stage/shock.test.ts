@@ -123,23 +123,6 @@ test('some take hold of whoever stands next to them, and both go down, one after
     assert.ok(apart.get(a)! < 0.7 && apart.get(a)! > 0.5, `${a} and ${b}: ${apart.get(a)!.toFixed(2)} m, an arm's length`);
   }
 });
-test('somebody jumps up, the chair falls behind them and stays there, and they stay on their feet', () => {
-  const people = (sits = true) => Array.from({ length: 30 }, (_, i) => { const at: Vec3 = [(i % 6) * 3 - 7.5, 0, 4 + Math.floor(i / 6) * 1.6]; return [person('s' + i, at, sits ? 'sit' : 'wait'), { key: 'c' + i, model: 'chair', position: [...at], yaw: 0 } as Note]; }).flat();
-  let k = 0;
-  const out = play(() => people(k++ < 1500), { [T0]: [death([0, 0, 0.5])] }, 60), fallen = people().filter((n) => n.model === 'chair' && out[900].get(n.key)!.pitch);
-  assert.ok(fallen.length >= 2, `${fallen.length} chairs`);
-  for (const c of fallen) {
-    const last = out[900].get(c.key)!, who = 's' + c.key.slice(1);
-    assert.ok(Math.abs(last.pitch! - 1.51) < 0.01 && last.position[1] > 0.15 && last.position[2] > c.position[2] + 0.2, 'it lies on its back');
-    assert.notEqual(out[900].get(who)!.pose, 'sit', 'nobody sits on the air');
-    assert.ok(out[900].get(who)!.position[2] < c.position[2] - 0.3, 'in front of it');
-    assert.ok(out[1799].get(c.key)!.pitch! > 1.5 && Math.hypot(out[1799].get(who)!.position[0] - c.position[0], out[1799].get(who)!.position[2] - c.position[2]) < 0.05, 'the mission has them back, the chair lies on');
-    for (let i = 1; i < 1500; i++) assert.ok(Math.abs((out[i].get(c.key)!.pitch ?? 0) - (out[i - 1].get(c.key)!.pitch ?? 0)) < 0.35, 'it falls, it does not jump');
-  }
-  // Against a wall it cannot fall. Then they sit down again.
-  const wall: Level = { ...open, blocked: (_x, _y, z, r) => r < 0.27 && z > 0 };
-  assert.ok(play(() => people(), { [T0]: [death([0, 0, 0.5])] }, 30, wall).every((m) => [...m.values()].every((n) => !n.pitch)));
-});
 /** A house of ten metres with nobody in it, to the right. Behind it nobody is seen from the left. */
 const house = (x: number, z: number, r = 0) => x > 4 - r && x < 6 + r && z > -5 - r && z < 5 + r;
 const town: Level = { ...open, blocked: (x, _y, z, r) => house(x, z, r), covered: (x, _y, z, X, _Y, Z) => { for (let k = 0; k <= 60; k++) if (house(x + ((X - x) * k) / 60, z + ((Z - z) * k) / 60)) return true; return false; } };
