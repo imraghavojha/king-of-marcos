@@ -49,6 +49,8 @@ export interface LocalPlayer {
   /** Metres of water above the lens, less than nothing in the air. -Infinity in a mission without `under`. For the light, the haze and the sound under water. */
   depth: number;
   shake(amount: number): void;
+  /** What the mouse has turned since this picture was worked out, in radians. For a renderer that draws it a refresh later. */
+  turned?(): readonly [yaw: number, pitch: number];
 }
 
 /** A short scene with its own camera, run by stage/film. The simulation never knows about it. */

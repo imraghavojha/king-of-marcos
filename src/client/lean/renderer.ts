@@ -33,7 +33,7 @@ const LEAST_SEEN = 0.0012;
 /** Square of the metres from which a lamp is soft enough for the corners of the ground, which lie two metres apart. */
 const SOFT = 36;
 /** Different sets of lamps in one picture. */
-const SLOTS = 96;
+const SLOTS = 96, /** Metres from which on a thing has no single place any more. */ WIDE = 8;
 const NEAR_MAP = 1024, FAR_MAP = 2048, NEAR_HALF = 26, FAR_HALF = 190, DEEP = 700, /** Corners and triangle ends of outfits made while playing. */ MORE = [420_000, 1_300_000], SPOTS = 1100, MARKS = 1536;
 
 export class LeanRenderer {
@@ -49,7 +49,7 @@ export class LeanRenderer {
   private walls!: WebGLTexture; private readonly skies = new Map<string, WebGLTexture>(); private readonly skyAsked = new Set<string>(); private grain!: WebGLTexture; private readonly empty: WebGLVertexArrayObject; private assets!: AssetStore;
   private shadow!: WebGLTexture; private still!: WebGLTexture; private shadowTo!: WebGLFramebuffer; private stillTo!: WebGLFramebuffer; private picture: WebGLTexture | null = null; private depth: WebGLRenderbuffer | null = null; private to: WebGLFramebuffer | null = null;
   private readonly proj = mat(); readonly vp = mat(); private readonly viewM = mat(); private readonly nearM = mat(); private readonly farM = mat(); private readonly nearClip = mat(); private readonly farClip = mat(); readonly seen = new Float32Array(24); private readonly cast = new Float32Array(24);
-  private nearAt = [Infinity, 0, 0]; private farAt = [Infinity, 0, 0]; private sunAt = [0, 0, 0]; private readonly turn = new Float32Array(9); private readonly lampA = new Float32Array(32); private readonly lampB = new Float32Array(32); private readonly lampC = new Float32Array(24); /** The strongest of its three colours. */ private readonly lampMost = new Float64Array(8); private readonly lampLow = new Float32Array(24); private readonly lampHigh = new Float32Array(24); private probes: WebGLTexture | null = null; private probed = -1; private stale = false; private staleFar = false; private staleAge = 0;
+  private nearAt = [Infinity, 0, 0]; private farAt = [Infinity, 0, 0]; private sunAt = [0, 0, 0]; private readonly turn = new Float32Array(9); private readonly lampA = new Float32Array(32); private readonly lampB = new Float32Array(32); private readonly lampC = new Float32Array(24); /** The strongest of its three colours. */ private readonly lampMost = new Float64Array(8); private readonly shine = new Float64Array(8); private readonly lampLow = new Float32Array(24); private readonly lampHigh = new Float32Array(24); private probes: WebGLTexture | null = null; private probed = -1; private stale = false; private staleFar = false; private staleAge = 0;
 
   constructor(canvas: HTMLCanvasElement, knobs: Partial<Knobs> = {}) {
     this.canvas = canvas; this.knobs = { ...KNOBS, ...knobs };
@@ -69,7 +69,7 @@ export class LeanRenderer {
     const V = men.vertices + MORE[0], I = men.indices + MORE[1], vb = gl.createBuffer()!, ib = gl.createBuffer()!, bytes = new Uint8Array(menData, 0, men.vertices * 24);
     gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V * 24, gl.STATIC_DRAW); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bytes); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I * 4, gl.STATIC_DRAW); gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, new Uint32Array(menData, men.vertices * 24, men.indices));
     const MEN: Attribute[] = [[0, 3, gl.SHORT, 0, true], [1, 2, gl.UNSIGNED_BYTE, 6, false, true], [2, 3, gl.BYTE, 8, true], [3, 1, gl.UNSIGNED_BYTE, 11, true], [4, 1, gl.UNSIGNED_BYTE, 12, true], [5, 2, gl.UNSIGNED_BYTE, 13, false, true], [6, 1, gl.UNSIGNED_BYTE, 15, true], [7, 2, gl.HALF_FLOAT, 16], [8, 1, gl.UNSIGNED_BYTE, 20, true]];
-    this.menVao = vertexArray(gl, vb, 24, MEN, ib); this.menBuffers = [vb, ib]; this.menUsed = [men.vertices, men.indices]; this.menRoom = [V, I]; this.men = men;
+    this.menVao = vertexArray(gl, vb, 24, MEN, ib); this.menBuffers = [vb, ib]; this.menUsed = [men.vertices, men.indices]; this.menRoom = [V, I]; this.men = men; this.menRaw = [bytes, new Uint32Array(menData, men.vertices * 24, men.indices)];
     this.poses = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.poses); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, 120, men.frames); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 120, men.frames, gl.RGBA, gl.HALF_FLOAT, new Uint16Array(menData, men.vertices * 24 + men.indices * 4, 120 * men.frames * 4)); nearest(gl, gl.TEXTURE_2D);
     this.wallPictures(new Uint8Array(walls)); this.noise(); this.shadowMaps(); this.plants.portraits();
   }
@@ -125,6 +125,8 @@ export class LeanRenderer {
   private castTown(clip: Mat, x: number, z: number, detail: number, plants: boolean): void {
     const { gl, cast } = this; planes(cast, clip); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); const p = this.programs.townDepth.use(); p.mat('uLight', clip).float('uScale', 1 / 128); this.town.draw(p, cast, x, z, detail, 0, this.pass); if (plants) this.plants.cast(clip); gl.disable(gl.POLYGON_OFFSET_FILL);
   }
+  /** The baked meshes, until the crowd has made its coarsest form of them. */ private menRaw: [Uint8Array, Uint32Array] | null = null;
+  setCrowd(crowd: LeanCrowd): void { this.crowd = crowd; if (this.menRaw) crowd.fresh.push({ vertices: new Uint8Array(0), indices: crowd.coarsen(...this.menRaw) }); this.menRaw = null; }
   private menPass(p: Program): void { const { gl } = this; p.int('uTable', 2).int('uPoses', 3).int('uDress', 4).int('uLive', 5); this.bind(2, gl.TEXTURE_2D, this.menTable.texture); this.bind(3, gl.TEXTURE_2D, this.poses); this.bind(4, gl.TEXTURE_2D, this.dress); this.bind(5, gl.TEXTURE_2D, this.live.texture); gl.bindVertexArray(this.menVao); gl.disable(gl.CULL_FACE); }
   private shadows(f: LeanFrame): void {
     const { gl, knobs } = this, sun = f.light.sunDirection, moved = Math.hypot(sun[0] - this.sunAt[0], sun[1] - this.sunAt[1], sun[2] - this.sunAt[2]) > 0.006; if (!knobs.shadows || f.light.sun[1] <= 0 || sun[1] < 0.005) return; this.staleAge++;
@@ -137,7 +139,7 @@ export class LeanRenderer {
     this.clock.begin('moving shadows'); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.stillTo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.shadowTo); gl.blitFramebuffer(0, 0, NEAR_MAP, NEAR_MAP, 0, FAR_MAP, NEAR_MAP, FAR_MAP + NEAR_MAP, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
     if (knobs.shadows === 2) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowTo); gl.viewport(0, FAR_MAP, NEAR_MAP, NEAR_MAP); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, FAR_MAP, NEAR_MAP, NEAR_MAP); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 3);
-      const { crowd } = this; if (crowd?.rows) { const p = this.programs.menDepth.use().mat('uLight', this.nearClip); this.menPass(p); for (const g of crowd.groups) { const [first, count] = crowd.info.kinds[g.kind].levels[1]; p.int('uFirst', g.first); gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4, g.count); this.drawn(count / 3 * g.count); } }
+      const { crowd } = this; if (crowd?.rows) { const p = this.programs.menDepth.use().mat('uLight', this.nearClip); this.menPass(p); for (const g of crowd.groups) { /** Beyond 60 m nobody throws a shadow into this map: it ends 26 m from its middle. */ if (g.level > 1) continue; const [first, count] = crowd.info.kinds[g.kind].levels[1]; p.int('uFirst', g.first); gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4, g.count); this.drawn(count / 3 * g.count); } }
       this.bridge.drawShadows(this.nearClip); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.SCISSOR_TEST);
     }
     this.clock.end();
@@ -209,12 +211,14 @@ export class LeanRenderer {
    * With `fine` corners, bits 13 to 20 take the lamps that shine all round from so far away that nobody could tell whether pixels or corners were lit.
    */
   private reaching(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, most: number, rooms = true, fine = false): number {
-    const { lampA: A, lampMost: M, lampLow: L, lampHigh: H, f } = this, r = f.rooms, n = Math.min(most, this.lampCount); if (!this.knobs.near) return (1 << n) - 1 | (rooms ? r.count << 8 : 0); const least = LEAST_SEEN / f.light.exposure; let lamps = 0, first = 0, last = 0;
+    const { lampA: A, lampMost: M, lampLow: L, lampHigh: H, f } = this, r = f.rooms, n = this.lampCount, { shine } = this; if (!this.knobs.near) return (1 << Math.min(most, n)) - 1 | (rooms ? r.count << 8 : 0); const least = LEAST_SEEN / f.light.exposure; let lamps = 0, first = 0, last = 0, many = 0;
     for (let i = 0; i < n; i++) {
       const o = i * 4, k = i * 3; if (x1 < L[k] || x0 > H[k] || y1 < L[k + 1] || y0 > H[k + 1] || z1 < L[k + 2] || z0 > H[k + 2]) continue;
       const a = Math.max(x0 - A[o], 0, A[o] - x1), b = Math.max(y0 - A[o + 1], 0, A[o + 1] - y1), c = Math.max(z0 - A[o + 2], 0, A[o + 2] - z1), d2 = a * a + b * b + c * c, fade = 1 - d2 / (A[o + 3] * A[o + 3]);
-      if (fade > 0 && M[i] * fade * fade > least * Math.max(d2, 0.12)) lamps |= 1 << (fine && d2 > SOFT && this.lampB[o + 3] < -1 ? i + 13 : i);
+      if (fade > 0 && M[i] * fade * fade > least * Math.max(d2, 0.12)) { lamps |= 1 << (fine && d2 > SOFT && this.lampB[o + 3] < -1 ? i + 13 : i); shine[i] = x1 - x0 > WIDE ? -i : M[i] * fade * fade / Math.max(d2, 0.12); many++; }
     }
+    // More than it may carry: the weakest go, and from something wide, like a ceiling, those furthest from the lens, where the list ends. With the first four for everything, whatever stood under a lamp further off was black on a bright floor.
+    for (; many > most; many--) { let weak = -1; for (let i = 0; i < n; i++) if (lamps >> i & 1 && (weak < 0 || shine[i] < shine[weak])) weak = i; if (weak < 0) break; lamps &= ~(1 << weak); }
     if (rooms) for (let i = 0; i < r.count; i++) { const o = i * 3, q = i * 4, l = r.low, s = r.scale, m = r.rows; if (x1 + 0.25 > l[o] - 0.5 / s[o] && x0 - 0.25 < l[o] + (m[q] - 0.5) / s[o] && y1 + 0.25 > l[o + 1] - 0.5 / s[o + 1] && y0 - 0.25 < l[o + 1] + (m[q + 1] - 0.5) / s[o + 1] && z1 + 0.25 > l[o + 2] - 0.5 / s[o + 2] && z0 - 0.25 < l[o + 2] + (m[q + 2] - 0.5) / s[o + 2]) { if (!last) first = i; last = i + 1; } }
     return lamps | last << 8 | first << 11;
   }
@@ -232,8 +236,25 @@ export class LeanRenderer {
   /** The same for things from the scene, some of which turn to the lens or burn. */
   private readonly litThings = { near: (p: Program, x: number, y: number, z: number, r: number, rooms: boolean): void => this.setReach(p, r < 0 ? (1 << Math.min(4, this.lampCount)) - 1 | (rooms ? this.f.rooms.count << 8 : 0) : this.reaching(x - r, y - r, z - r, x + r, y + r, z + r, 4, rooms)), apply: (p: Program): void => { this.lit(p, 4); const { gl } = this; gl.uniform3f(p.loc('uRight'), this.right[0], this.right[1], this.right[2]); gl.uniform3f(p.loc('uUp'), this.up[0], this.up[1], this.up[2]); p.float('uTime', this.f.time).float('uSunSide', this.side); } };
 
+  /** The two lamps that shine brightest on each man, three on whoever is near, written into his row. One set for all of them left everybody black who stood under any other lamp. */
+  private lightMen(crowd: LeanCrowd): void {
+    const { lampA: A, lampB: B, lampMost: M, lampLow: L, lampHigh: H, lampCount: n, f } = this, { table: t, live } = crowd, least = LEAST_SEEN / f.light.exposure;
+    for (let r = 0; r < crowd.rows; r++) {
+      const q = r * 12; let x = t[q], y = t[q + 1] + 1, z = t[q + 2]; t[q + 9] = t[q + 10] = t[q + 11] = -1; if (!n) continue;
+      // Bones of his own lie where he stands already. The third is his chest.
+      if (t[q + 6] < 0) { const b = (-1 - t[q + 6]) * 480 + 36, u = live[b + 1] * 1.2 + live[b + 3], w = live[b + 9] * 1.2 + live[b + 11]; x += u * t[q + 4] + w * t[q + 5]; y += live[b + 5] * 1.2 + live[b + 7] - 1; z += w * t[q + 4] - u * t[q + 5]; }
+      let one = -1, two = -1, three = -1, a = least, b = least, c = least;
+      for (let i = 0; i < n; i++) {
+        const o = i * 4, k = i * 3; if (x < L[k] || x > H[k] || y < L[k + 1] || y > H[k + 1] || z < L[k + 2] || z > H[k + 2]) continue; const dx = x - A[o], dy = y - A[o + 1], dz = z - A[o + 2], d2 = dx * dx + dy * dy + dz * dz, fade = 1 - d2 / (A[o + 3] * A[o + 3]); if (fade <= 0) continue;
+        let v = M[i] * fade * fade / Math.max(d2, 0.12); if (v <= c) continue; const edge = B[o + 3]; if (edge > -1) { const d = Math.sqrt(d2) || 1, on = (dx * B[o] + dy * B[o + 1] + dz * B[o + 2]) / d; v *= Math.max(0.02, Math.min(1, (on - edge + 0.12) / ((1 - edge) * 0.35 + 0.12))); }
+        if (v > a) { three = two; c = b; two = one; b = a; one = i; a = v; } else if (v > b) { three = two; c = b; two = i; b = v; } else if (v > c) { three = i; c = v; }
+      }
+      t[q + 9] = one; t[q + 10] = two; t[q + 11] = three;
+    }
+  }
+
   private upload(): void {
-    const { gl, crowd } = this; if (!crowd) return; crowd.finish(); this.menTable.data.set(crowd.table.subarray(0, crowd.rows * 12)); this.menTable.send(crowd.rows); if (crowd.uploads) { this.live.data.set(crowd.live.subarray(0, crowd.uploads * 480)); this.live.send(crowd.uploads); }
+    const { gl, crowd } = this; if (!crowd) return; crowd.finish(); this.lightMen(crowd); this.menTable.data.set(crowd.table.subarray(0, crowd.rows * 12)); this.menTable.send(crowd.rows); if (crowd.uploads) { this.live.data.set(crowd.live.subarray(0, crowd.uploads * 480)); this.live.send(crowd.uploads); }
     if (crowd.dressRows > crowd.dressFrom) { gl.bindTexture(gl.TEXTURE_2D, this.dress); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, crowd.dressFrom, 32, crowd.dressRows - crowd.dressFrom, gl.RGBA, gl.UNSIGNED_BYTE, crowd.dress, crowd.dressFrom * 128); crowd.dressFrom = crowd.dressRows; }
     for (const { vertices, indices } of crowd.fresh.splice(0)) {
       note(`outfit of ${indices.length / 3} triangles`);
@@ -262,7 +283,7 @@ export class LeanRenderer {
     if (knobs.first) { gl.enable(gl.CULL_FACE); gl.colorMask(false, false, false, false); const p = P.townDepth.use().mat('uLight', vp).float('uScale', 1 / 128); this.town.draw(p, seen, x, z, Math.min(knobs.detail, knobs.first), knobs.rooms, this.pass, false, true); gl.colorMask(true, true, true, true); gl.disable(gl.CULL_FACE); }
     part('things');
     this.bind(5, gl.TEXTURE_2D_ARRAY, this.walls); bridge.onKind = knobs.split ? (name) => part(name) : null; bridge.drawSolid(this.litThings); bridge.onKind = null;
-    part('men'); if (crowd?.rows) for (const level of [0, 1]) { if (!crowd.groups.some((g) => g.level === level)) continue; const p = lit(level ? P.menFar : P.men, level ? 2 : 4); if (level && knobs.near && f.indoor < 0.5) p.int('uVolumes', 0); this.menPass(p); if (!level) { p.int('uGrain', 6); this.bind(6, gl.TEXTURE_2D, this.grain); } for (const g of crowd.groups) if (g.level === level) { const [first, count] = crowd.info.kinds[g.kind].levels[level]; if (!count) continue; p.int('uFirst', g.first); gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4, g.count); drawn(count / 3 * g.count); } }
+    part('men'); if (crowd?.rows) for (const level of [0, 1]) { if (!crowd.groups.some((g) => Math.min(g.level, 1) === level)) continue; const p = lit(level ? P.menFar : P.men); if (level && knobs.near && f.indoor < 0.5) p.int('uVolumes', 0); this.menPass(p); if (!level) { p.int('uGrain', 6); this.bind(6, gl.TEXTURE_2D, this.grain); } for (const g of crowd.groups) if (Math.min(g.level, 1) === level) { const [first, count] = crowd.info.kinds[g.kind].levels[g.level]; if (!count) continue; p.int('uFirst', g.first); gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4, g.count); drawn(count / 3 * g.count); } }
     part('town'); const houses = (p: Program): void => { lit(p).float('uScale', 1 / 128).int('uWalls', 1).float('uNight', f.light.night).int('uLit', 11).vec('uPane', f.panes[0], f.panes[1]); this.bind(11, gl.TEXTURE_2D, this.town.lit); }, walls = this.family(houses, P.townBare, P.townLamps, P.town); this.bind(1, gl.TEXTURE_2D_ARRAY, this.walls); gl.enable(gl.CULL_FACE);
     this.town.draw(walls.begin(), seen, x, z, knobs.detail, knobs.rooms, this.pass, false, false, walls); gl.disable(gl.CULL_FACE); this.ground.drawStreets(walls.begin(), seen, drawn, walls);
     part('plants'); this.plants.draw(lit, f.time, f.light.wind, drawn);
