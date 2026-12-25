@@ -72,3 +72,6 @@ Changed the legs? Change `legs.ts` and `crowd.wgsl.ts` together. `bench/shader.m
 * Lunges, blows, seats and falls keep the feet of their clip. So do men who are not near.
 * A horse on steps is not good: a hoof can slide 1.3 m and sink 37 cm, better than today (2.2 m, 67 cm) and still wrong. At a gallop a knee jolts 30 cm per picture against 12 today.
 * At the end of a long step a horse's leg can come short, about one time in twenty: the hoof then leaves the ground a little early.
+
+## Slow machines
+`span.ts`: nothing in a body is reckoned in a step longer than 1/60 s. The players' animator cuts every picture into such steps, on the straight line from the place before to the place now, so whoever writes a new spring here need not think of the picture rate. Those who are drawn by the hundred (`crowd.ts`, `heft.ts`, `horse.ts`, `mount.ts`) use the exact solution instead (`share`, `settle`) and take no loop. Test: `slow.test.ts`; bench: `tools/characters/locomotion/rates.ts`.

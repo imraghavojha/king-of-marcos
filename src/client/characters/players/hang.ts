@@ -59,7 +59,7 @@ export class Hang {
 
   /** After the animator, before the bones are written. `folds` are the clothes' five weights: bent arms, left and right knee, aiming, straps. */
   update(dt: number, c: Carried, rig: Rig, pose: Pose) {
-    const { p, q: Q, local } = pose, chest = B.chest * 3, h = clamp(dt, 1e-3, 0.05), inv = 1 / h, yaw = heading(Q, B.chest);
+    const { p, q: Q, local } = pose, chest = B.chest * 3, h = clamp(dt, 1e-3, 0.1), inv = 1 / h, yaw = heading(Q, B.chest);
     // The simulation moves in steps of a thirtieth of a second, so its pushes come as blows. A body is softer than that.
     this.ahead = ease(this.ahead, clamp(c.ahead, -32, 32), 26, h); this.right = ease(this.right, clamp(c.right, -32, 32), 26, h); this.up = ease(this.up, clamp(c.up, -40, 40), 30, h);
     // And the back moves by itself: it bobs with the step, sways over the foot that carries, and turns against the hips.

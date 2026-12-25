@@ -2,6 +2,7 @@
 // nothing is an object, nothing is allocated, and every line is arithmetic that has its twin in crowd.wgsl.ts for the graphics chip.
 // What it leaves out against feet.ts: no change of place in the second half of a step, and the hips do not lean over the standing foot.
 import type { Ground } from './feet.ts';
+import { cuts, share } from './span.ts';
 
 /** Numbers per man that live from frame to frame. A foot has 16, the left one first. */
 export const MAN = 48;
@@ -36,10 +37,10 @@ export const SLACK = 0.45;
 export const MOST = 0.75;
 
 /** Shares of a way that a spring makes in one frame. The same for all men, so it is worked out once per length of a frame. */
-let spanned = -1, follows = 0, turns = 0;
+let spanned = -1, follows = 0, turns = 0, spins = 0, locks = 0, frees = 0, cut = 1;
 export function stepMan(men: Float32Array, m: number, orders: Float32Array, i: number, out: Float32Array, o: number, dt: number, ground: Ground): number {
   const x = orders[i] + orders[i + 20], y = orders[i + 1], z = orders[i + 2] + orders[i + 21], yaw = orders[i + 3], vx = orders[i + 4], vz = orders[i + 5], size = orders[i + 6], speed = Math.sqrt(vx * vx + vz * vz), walks = speed > 0.35 && orders[i + 11] > 0;
-  if (dt !== spanned) { spanned = dt; follows = 1 - Math.exp(-13 * dt); turns = 1 - Math.exp(-8 * dt); }
+  if (dt !== spanned) { spanned = dt; follows = 1 - Math.exp(-13 * dt); turns = 1 - Math.exp(-8 * dt); spins = share(12, dt); locks = share(8, dt); frees = share(16, dt); cut = cuts(dt); }
   const fresh = men[m + SET] === 0; if (fresh) { men[m + SET] = 1; men[m + HIPS] = yaw; men[m + SPIN] = men[m + TURNING] = men[m + CLIMB] = 0; men[m + LEVEL] = y; men[m + LOCK] = orders[i + 7]; }
 
   // Hips. Walking they follow at once, standing they wait and then come round with steps.
@@ -48,7 +49,7 @@ export function stepMan(men: Float32Array, m: number, orders: Float32Array, i: n
   else { if (Math.abs(off) > SLACK) men[m + TURNING] = 1; else if (Math.abs(off) < 0.05) men[m + TURNING] = 0; if (men[m + TURNING] > 0) turn = off * turns; }
   if (Math.abs(off - turn) > MOST) turn = off - Math.sign(off) * MOST;
   // Straight ahead is straight ahead: a rest too small to see is not carried from frame to frame.
-  if (Math.abs(off) < 0.0002) turn = off; const hips = turn === 0 ? men[m + HIPS] : near(men[m + HIPS] + turn); men[m + HIPS] = hips; men[m + SPIN] += (turn / Math.max(dt, 0.001) - men[m + SPIN]) * Math.min(1, dt * 12);
+  if (Math.abs(off) < 0.0002) turn = off; const hips = turn === 0 ? men[m + HIPS] : near(men[m + HIPS] + turn); men[m + HIPS] = hips; men[m + SPIN] += (turn / Math.max(dt, 0.001) - men[m + SPIN]) * spins;
   if (fresh || turn !== 0) { men[m + COS] = Math.cos(hips); men[m + SIN] = Math.sin(hips); } const c = men[m + COS], s = men[m + SIN], part = 1 / size;
 
   const cycle = Math.max(orders[i + 9], 0.3); let carried = 0, weight = 0, top = y + 9;
@@ -105,10 +106,10 @@ export function stepMan(men: Float32Array, m: number, orders: Float32Array, i: n
       // On level ground a leg that stands under him is long enough.
       if (spread < 0.07 * size * size && Math.abs(men[f + H] - men[g + H]) < 0.005) continue; const d = Math.sqrt(spread) * part, front = -(ux * s + uz * c) > 0, a = front ? Math.max(0, d - 0.13) : d; top = Math.min(top, men[f + H] + size * ((front ? 0.07 : 0) + Math.sqrt(Math.max(0.3, front ? 0.74 - a * a : 0.94 - a * a)) - HIP)); }
   }
-  men[m + LOCK] += (orders[i + 7] - men[m + LOCK]) * Math.min(1, dt * (orders[i + 7] > men[m + LOCK] ? 8 : 16));
+  men[m + LOCK] += (orders[i + 7] - men[m + LOCK]) * (orders[i + 7] > men[m + LOCK] ? locks : frees);
   out[o + 15] = men[m + LOCK];
   // The hips ride between both footholds, and not on the edges of the steps.
-  const want = Math.max(y - 0.45, Math.min(y + 0.45, carried / weight, top)), h = Math.min(dt, 1 / 30); men[m + CLIMB] += ((want - men[m + LEVEL]) * 196 - 28 * men[m + CLIMB]) * h; men[m + LEVEL] += men[m + CLIMB] * h; if (Math.abs(men[m + LEVEL] - y) > 0.6) { men[m + LEVEL] = y; men[m + CLIMB] = 0; }
+  const want = Math.max(y - 0.45, Math.min(y + 0.45, carried / weight, top)), h = Math.min(dt, 0.5) / cut; for (let j = 0; j < cut; j++) { men[m + CLIMB] += ((want - men[m + LEVEL]) * 196 - 28 * men[m + CLIMB]) * h; men[m + LEVEL] += men[m + CLIMB] * h; } if (Math.abs(men[m + LEVEL] - y) > 0.6) { men[m + LEVEL] = y; men[m + CLIMB] = 0; }
   const low = Math.min(men[m + H], men[m + 16 + H]); out[o + 10] = ((Math.min(men[m + LEVEL], low + 0.12 * size) - y) / size) * men[m + LOCK]; out[o + 11] = hips; out[o + 12] = near(yaw - hips); return hips;
 }
 

@@ -18,6 +18,7 @@ import { LASTS, Quiet, type Small } from '../motion/quiet.ts';
 import { Peril, type Danger } from '../motion/peril.ts';
 import { Shock } from '../motion/shock.ts';
 import { Trunk } from '../motion/mass.ts';
+import { cuts, LONGEST } from '../motion/span.ts';
 import type { Alarm } from './alarm.ts';
 import { footfall } from '../../audio/steps.ts';
 import { gait as newGait, PACE, wished } from '../../../shared/gait.ts';
@@ -189,7 +190,21 @@ export class Animator {
   private span = 0.2;
   private jolt(seconds: number) { this.fresh = true; this.absorb = true; this.span = seconds; }
 
+  /** One picture. However long it took, he lives through it in steps of a sixtieth of a second, on the straight line from where he was to where he is now: no spring, step or
+   * fade in here ever sees a longer one, so a slow machine shows the same man less often and not another one. See motion/span.ts. */
   update(dt: number, s: Shown, world: World | null, gunMotion: GunMotion | null) {
+    const n = cuts(dt), p = s.position, w = this.was, k = this.carried, [x, y, z] = p, { yaw, pitch, zoom } = s, far = Math.hypot(x - w[0], z - w[2]) > (s.seat ? Math.max(3, dt * 60) : 3) || Math.abs(y - w[1]) > 2;
+    if (n > 1 && this.started && !far) {
+      const h = Math.min(dt, LONGEST) / n, turn = wrap(yaw - w[3]); let ahead = 0, right = 0, up = 0;
+      for (let i = 1; i < n; i++) { const u = i / n; p[0] = w[0] + (x - w[0]) * u; p[1] = w[1] + (y - w[1]) * u; p[2] = w[2] + (z - w[2]) * u; s.yaw = w[3] + turn * u; s.pitch = w[4] + (pitch - w[4]) * u; s.zoom = w[5] + (zoom - w[5]) * u; this.advance(h, s, world, gunMotion); ahead += k.ahead; right += k.right; up += k.up; }
+      p[0] = x; p[1] = y; p[2] = z; s.yaw = yaw; s.pitch = pitch; s.zoom = zoom; this.advance(h, s, world, gunMotion);
+      // What swings on him is asked once a picture: it gets the push of the whole picture, not that of its last sixtieth.
+      k.ahead = (ahead + k.ahead) / n; k.right = (right + k.right) / n; k.up = (up + k.up) / n;
+    } else for (let i = 0; i < n; i++) this.advance(Math.min(dt, LONGEST) / n, s, world, gunMotion);
+    w[0] = x; w[1] = y; w[2] = z; w[3] = yaw; w[4] = pitch; w[5] = zoom;
+  }
+  /** Place, yaw, pitch and zoom of the picture before. */ private readonly was = new Float64Array(6);
+  private advance(dt: number, s: Shown, world: World | null, gunMotion: GunMotion | null) {
     const { rig, pose } = this, p = s.state, hold = HOLDS[p.weapon], stance = p.stance; this.time += dt;
     if (!this.started || Math.hypot(s.position[0] - this.last[0], s.position[2] - this.last[2]) > 3 || Math.abs(s.position[1] - this.last[1]) > 2) this.begin(s);
     if (p.weapon !== this.weapon) { this.weapon = p.weapon; this.swap = 0; this.reload = 0; }
