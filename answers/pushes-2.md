@@ -4,9 +4,10 @@ Code 9abe0eee01db46b477e5b184b9f5b4803ffde159, pack cloud-inputs-1224-1715 (arba
 
 | variant | mission | games | downs in 10 min | median downs a game | finished | worst game (seed: downs) | downs of seeds 1-12 |
 |---|---|---|---|---|---|---|---|
-| before | 13 | 11 | 8.6 | 5 | 6/11 | 6: 21 | 0 18 5 14 2 21 5 4 14 1 1 - |
-| grace | 13 | 1 | 24.0 | 24 | 0/1 | 1: 24 | 24 - - - - - - - - - - - |
+| before | 13 | 12 | 7.8 | 4.5 | 6/12 | 6: 21 | 0 18 5 14 2 21 5 4 14 1 1 0 |
+| grace | 13 | 12 | 8.7 | 5 | 4/12 | 1: 24 | 24 2 14 10 2 4 0 15 3 18 6 1 |
 
+- bar, grace, mission 13: 8.7 against at most 9.8; finished 4 against 6: NOT met
 
 crash/cut: none
 
