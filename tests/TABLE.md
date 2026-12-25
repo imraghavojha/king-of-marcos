@@ -1,317 +1,317 @@
 # Every test file
 
-Written by `node tests/run.mjs --table`. 313 files: 3204 pass, 13 fail, 2 skip, in 2573 s with 4 at once.
+Written by `node tests/run.mjs --table`. 313 files: 3202 pass, 13 fail, 2 skip, in 2719 s with 4 at once.
 
-| File | Seconds | Pass | Fail | Skip | What fails, or why it is left out |
-|---|---|---|---|---|---|
-| tests/missions/toll-road.test.ts | 954.4 | 110 | 0 | 0 |  |
-| tests/missions/top-down-4.test.ts | 654.8 | 3 | 0 | 0 |  |
-| tests/missions/epiphany.test.ts | 523.3 | 81 | 0 | 0 |  |
-| tests/missions/dine-in.test.ts | 456.1 | 102 | 0 | 0 |  |
-| tests/missions/water.test.ts | 332.1 | 48 | 1 | 0 | **the ramp goes, and nobody who hangs from it goes under the river with it**: '7: 432.30029296875,-43.4287109375,207.868896484375' |
-| tests/missions/home-court.test.ts | 323.4 | 75 | 0 | 0 |  |
-| tests/missions/still-water.test.ts | 302.7 | 81 | 1 | 0 | **whoever goes in beside the walk: the arrow leads to steps, and one gets up them**: '44/2.4: at 42.7' |
-| tests/net/life.test.ts | 300.2 | 11 | 0 | 0 |  |
-| tests/missions/top-down-1.test.ts | 253.8 | 1 | 0 | 0 |  |
-| tests/missions/life-16.test.ts | 253.6 | 41 | 0 | 0 |  |
-| tests/missions/top-down-2.test.ts | 207.0 | 1 | 0 | 0 |  |
-| tests/missions/road-04.test.ts | 185.4 | 37 | 0 | 0 |  |
-| tests/missions/turn-13.test.ts | 181.9 | 25 | 0 | 0 |  |
-| tests/missions/life-13.test.ts | 177.5 | 29 | 0 | 0 |  |
-| tests/missions/top-down-way.test.ts | 172.2 | 28 | 0 | 0 |  |
-| tests/missions/life-14.test.ts | 167.1 | 37 | 0 | 0 |  |
-| tests/missions/quiet-hours.test.ts | 160.3 | 12 | 0 | 0 |  |
-| tests/missions/command.test.ts | 155.2 | 38 | 0 | 0 |  |
-| tests/missions/fire-12.test.ts | 152.1 | 11 | 0 | 0 |  |
-| tests/missions/top-down.test.ts | 145.4 | 31 | 0 | 0 |  |
-| tests/missions/life-04.test.ts | 127.8 | 44 | 0 | 0 |  |
-| tests/missions/gladiator.test.ts | 127.3 | 17 | 0 | 0 |  |
-| tests/missions/water-life.test.ts | 124.7 | 22 | 0 | 0 |  |
-| tests/missions/life-01.test.ts | 117.6 | 17 | 0 | 0 |  |
-| tests/missions/life-15.test.ts | 115.8 | 39 | 0 | 0 |  |
-| tests/missions/blanco-15.test.ts | 109.2 | 28 | 0 | 0 |  |
-| tests/missions/top-down-gait.test.ts | 106.1 | 1 | 0 | 0 |  |
-| tests/missions/life-12.test.ts | 91.4 | 27 | 0 | 0 |  |
-| tools/city/buildings/doors.test.ts tools/city/buildings/fronts.test.ts tools/city/buildings/roofs.test.ts | 86.9 | 8 | 0 | 0 |  |
-| tests/missions/every-2.test.ts | 86.1 | 6 | 0 | 0 |  |
-| tests/missions/way-14.test.ts | 82.7 | 15 | 1 | 0 | **along before the muzzle: they stop, the match goes out, it is lit again, and they hit their own camp**: '34 lost with seed 2' |
-| tests/missions/life-11.test.ts | 78.5 | 21 | 0 | 0 |  |
-| tests/missions/every-1.test.ts | 72.5 | 6 | 0 | 0 |  |
-| tests/missions/water-lake.test.ts | 69.8 | 19 | 0 | 0 |  |
-| tests/missions/wagons-11.test.ts | 66.8 | 23 | 0 | 0 |  |
-| tests/missions/tug.test.ts | 63.3 | 8 | 0 | 0 |  |
-| tests/missions/well-15.test.ts | 63.3 | 2 | 0 | 0 |  |
-| tests/sim/answers-shapes.test.ts | 61.7 | 7 | 0 | 0 |  |
-| tests/missions/water-tide.test.ts | 60.4 | 10 | 0 | 0 |  |
-| tests/missions/office-bench.test.ts | 58.9 | 16 | 0 | 0 |  |
-| tests/lab/balance.test.ts | 57.6 | 4 | 0 | 0 |  |
-| tests/missions/trap.test.ts | 57.1 | 12 | 0 | 0 |  |
-| tests/sim/answers-bots.test.ts | 56.1 | 2 | 0 | 0 |  |
-| tests/missions/every-7.test.ts | 56.0 | 6 | 0 | 0 |  |
-| tests/missions/top-down-life.test.ts | 55.0 | 14 | 0 | 0 |  |
-| tests/missions/every-8.test.ts | 52.0 | 6 | 0 | 0 |  |
-| tests/net/together.test.ts | 51.1 | 18 | 0 | 0 |  |
-| tests/lab/moments.test.ts | 45.7 | 30 | 0 | 0 |  |
-| tools/city/buildings/yards.test.ts | 43.9 | 3 | 0 | 0 |  |
-| tests/missions/first-day.test.ts | 42.7 | 21 | 0 | 0 |  |
-| tests/missions/screen-14.test.ts | 41.7 | 10 | 0 | 0 |  |
-| tests/missions/all.test.ts | 41.0 | 32 | 0 | 0 |  |
-| tests/net/install.test.ts | 40.0 | 9 | 0 | 0 |  |
-| tests/missions/every-3.test.ts | 39.7 | 6 | 0 | 0 |  |
-| tests/missions/every-6.test.ts | 39.6 | 6 | 0 | 0 |  |
-| tests/sim/town.test.ts | 38.6 | 40 | 0 | 0 |  |
-| tests/client/wear.test.ts | 37.4 | 12 | 0 | 0 |  |
-| tests/sim/director.test.ts | 36.4 | 12 | 0 | 0 |  |
-| tests/missions/stairs-15.test.ts | 35.0 | 11 | 0 | 0 |  |
-| tests/stage/venues.test.ts | 34.3 | 1 | 0 | 0 |  |
-| tests/missions/water-shallows.test.ts | 34.2 | 7 | 0 | 0 |  |
-| tests/missions/every-5.test.ts | 33.6 | 6 | 0 | 0 |  |
-| tools/city/heroes/quad-evans/places.test.ts | 32.1 | 7 | 2 | 0 | **quad-flowers: whoever stood free at a place, a point of mission 16 or in a doorway still does**: Expected values to be strictly deep-equal: + actual - expected + [ + '16/aisles/0/1 at -104, -4, 4: floor -5.03, was -4.91', + '16/areas/flights/center at -104,<br>**quad-centennial: whoever stood free at a place, a point of mission 16 or in a doorway still does**: Expected values to be strictly deep-equal: + actual - expected + [ + '16/aisles/0/1 at -104, -4, 4: floor -5.03, was -4.91', + '16/areas/flights/center at -104, |
-| tests/missions/every-4.test.ts | 29.6 | 6 | 0 | 0 |  |
-| tests/sim/boss-yards.test.ts | 28.4 | 7 | 0 | 0 |  |
-| tests/sim/answers-fair.test.ts | 28.2 | 5 | 0 | 0 |  |
-| tests/missions/breach.test.ts | 28.2 | 4 | 0 | 0 |  |
-| tests/missions/explore.test.ts | 24.9 | 3 | 0 | 0 |  |
-| tests/sim/boss-gait.test.ts | 24.1 | 6 | 0 | 0 |  |
-| src/client/core/awnings.test.ts | 23.8 | 4 | 0 | 0 |  |
-| tests/sim/groups-director.test.ts | 23.0 | 11 | 0 | 0 |  |
-| tests/sim/boss-places.test.ts | 23.0 | 9 | 0 | 0 |  |
-| tests/sim/crew.test.ts | 22.5 | 8 | 0 | 0 |  |
-| tests/characters/still.test.ts | 21.4 | 7 | 0 | 0 |  |
-| tests/characters/physical.test.ts | 21.4 | 4 | 0 | 0 |  |
-| tests/missions/top-down-crate.test.ts | 20.5 | 10 | 0 | 0 |  |
-| tests/missions/gym.test.ts | 19.3 | 27 | 0 | 0 |  |
-| tests/sim/groups-residents.test.ts | 19.1 | 8 | 0 | 0 |  |
-| tools/city/buildings/lots.test.ts | 18.4 | 4 | 0 | 0 |  |
-| tests/stage/stage.test.ts | 18.3 | 47 | 0 | 0 |  |
-| tests/missions/voice-14.test.ts | 18.0 | 5 | 0 | 0 |  |
-| tests/net/server.test.ts | 17.6 | 9 | 0 | 0 |  |
-| tests/lab/stranger.test.ts | 17.2 | 4 | 0 | 0 |  |
-| tests/stage/things.test.ts | 16.9 | 10 | 0 | 0 |  |
-| tests/missions/ground-15.test.ts | 16.6 | 3 | 0 | 0 |  |
-| tests/sim/manner.test.ts | 15.9 | 7 | 0 | 0 |  |
-| tools/bench/line.test.mjs | 14.7 | 7 | 0 | 0 |  |
-| tools/city/buildings/stability.test.ts | 14.5 | 5 | 0 | 0 |  |
-| tests/sim/groups-all.test.ts | 13.9 | 42 | 0 | 0 |  |
-| tests/missions/west.test.ts | 13.8 | 14 | 0 | 0 |  |
-| tests/sim/answers.test.ts | 13.5 | 8 | 0 | 0 |  |
-| tests/missions/idle-04.test.ts | 13.0 | 3 | 0 | 0 |  |
-| tests/net/moments.test.ts | 12.5 | 19 | 0 | 0 |  |
-| tests/lab/players.test.ts | 12.2 | 3 | 0 | 0 |  |
-| tests/missions/last-mile.test.ts | 12.2 | 27 | 0 | 0 |  |
-| tests/missions/quiet-floor.test.ts | 11.8 | 17 | 0 | 0 |  |
-| tests/missions/strip.test.ts | 10.9 | 13 | 0 | 0 |  |
-| tests/stage/people-in-mission.test.ts | 10.5 | 1 | 0 | 0 |  |
-| tests/missions/caught.test.ts | 10.5 | 4 | 0 | 0 |  |
-| tools/city/buildings/facade.test.ts | 9.8 | 4 | 0 | 0 |  |
-| tests/net/pack.test.ts | 9.5 | 5 | 0 | 0 |  |
-| tests/characters/players-whole.test.ts | 9.3 | 1 | 0 | 0 |  |
-| tests/lab/car.test.ts | 9.2 | 3 | 0 | 0 |  |
-| tests/sim/course.test.ts | 8.7 | 33 | 0 | 0 |  |
-| tests/missions/b-game.test.ts | 8.6 | 4 | 0 | 0 |  |
-| tests/characters/players-stunts.test.ts | 8.3 | 1 | 0 | 0 |  |
-| tests/sim/habits.test.ts | 8.3 | 16 | 0 | 0 |  |
-| tests/sim/pressure.test.ts | 8.1 | 13 | 0 | 0 |  |
-| tests/characters/players-mien.test.ts | 8.0 | 1 | 0 | 0 |  |
-| tests/characters/thrown.test.ts | 8.0 | 4 | 0 | 0 |  |
-| tests/sim/boss-rules.test.ts | 7.8 | 18 | 0 | 0 |  |
-| tools/audio/listen/core.test.mjs | 7.8 | 12 | 0 | 0 |  |
-| tests/sim/plays.test.ts | 7.8 | 11 | 0 | 0 |  |
-| tests/missions/office.test.ts | 7.6 | 10 | 0 | 0 |  |
-| tests/net/cars.test.ts | 7.3 | 4 | 0 | 0 |  |
-| tools/city/heroes/quad-academic/places.test.ts | 7.1 | 6 | 1 | 0 | **quad-academic: missions 12 and 16 find the ground beside it unchanged**: Expected values to be strictly deep-equal: + actual - expected ... Skipped lines { '16/aisle1.0': [ -74, -13.65, 1, ... |
-| tools/city/heroes/quad-derrick/places.test.ts | 7.0 | 3 | 0 | 0 |  |
-| tools/city/buildings/works.test.ts | 6.7 | 3 | 0 | 0 |  |
-| tests/lab/picture.test.ts | 6.7 | 7 | 0 | 0 |  |
-| tests/sim/nerve.test.ts | 6.5 | 7 | 0 | 0 |  |
-| tools/city/buildings/strip.test.ts | 6.4 | 6 | 0 | 0 |  |
-| tests/lab/quiet.test.ts | 6.3 | 5 | 0 | 0 |  |
-| tests/missions/water-tide-picture.test.ts | 6.3 | 1 | 0 | 0 |  |
-| tests/missions/stair-14.test.ts | 6.2 | 2 | 0 | 0 |  |
-| tests/sim/guide.test.ts | 5.8 | 2 | 0 | 0 |  |
-| tests/sim/ranks.test.ts | 5.5 | 5 | 0 | 0 |  |
-| tests/missions/rooms-12.test.ts | 5.5 | 10 | 0 | 0 |  |
-| tools/audio/listen/signals.test.mjs | 5.4 | 17 | 5 | 0 | **every signal an author has written down has a sound, or a reason why it has none**: Expected values to be strictly deep-equal: + actual - expected + [ + '01 run/dressed', + '01 run/groans', + '01 dust/wave', + '01 run/locked', + '01 lot/shot', <br>**no name in the tables that the missions do not know, and every place exists**: Expected values to be strictly deep-equal: + actual - expected + [ + '12: nobody sends life/phones/off', + '12: nobody sends life/slot/falls', + '12: nobody sen<br>**the script that makes the voices knows every line**: Expected values to be strictly deep-equal: + actual - expected + [ + 'nobody plays harold', + 'dhruv: That’s their horn. Get away from the window!', + 'dhruv: A<br>**the siege tower of mission 13 rolls, stands, and goes over in the order of its own timetable**: "Cannot read properties of undefined (reading 'at')"<br>**what the missions really send is known to the ear, whether or not it is on the list**: Expected values to be strictly deep-equal: + actual - expected + [ + '10 door/looks (10-epiphany/door.ts:135)', + '10 push/beam (10-epiphany/stairs.ts:104)', +  |
-| tests/sim/stairs.test.ts | 5.4 | 1 | 0 | 0 |  |
-| tests/sim/boss-basis.test.ts | 5.3 | 23 | 0 | 0 |  |
-| tools/guard/guard.test.mjs | 5.2 | 4 | 0 | 0 |  |
-| tests/sim/control.test.ts | 5.1 | 1 | 0 | 0 |  |
-| tests/sim/courage.test.ts | 5.0 | 8 | 0 | 0 |  |
-| tests/sim/under.test.ts | 4.9 | 26 | 0 | 0 |  |
-| tests/sim/squad.test.ts | 4.8 | 4 | 0 | 0 |  |
-| tests/sim/groups-ready.test.ts | 4.7 | 6 | 0 | 0 |  |
-| tests/sim/no-waves.test.ts | 4.7 | 5 | 0 | 0 |  |
-| tests/sim/pastime.test.ts | 4.2 | 10 | 0 | 0 |  |
-| tests/sim/mercy.test.ts | 4.2 | 7 | 0 | 0 |  |
-| tests/net/explore.test.ts | 4.1 | 1 | 0 | 0 |  |
-| tests/sim/herd.test.ts | 4.1 | 8 | 0 | 0 |  |
-| tests/lab/session.test.ts | 4.1 | 4 | 0 | 0 |  |
-| tests/lab/rules.test.ts | 4.1 | 11 | 0 | 0 |  |
-| tests/lab/person.test.ts | 3.9 | 3 | 0 | 0 |  |
-| tests/sim/groups-engineers.test.ts | 3.9 | 6 | 0 | 0 |  |
-| tests/sim/boss-rider.test.ts | 3.9 | 10 | 0 | 0 |  |
-| tests/missions/home-13.test.ts | 3.8 | 5 | 0 | 0 |  |
-| tests/sim/big.test.ts | 3.8 | 11 | 0 | 0 |  |
-| tests/sim/acts.test.ts | 3.7 | 22 | 0 | 0 |  |
-| tests/sim/groups-archers.test.ts | 3.7 | 7 | 0 | 0 |  |
-| tests/net/under.test.ts | 3.6 | 2 | 0 | 0 |  |
-| tests/sim/chase-pace.test.ts | 3.6 | 6 | 0 | 0 |  |
-| tools/city/heroes/quad-trauth-huffman/places.test.ts | 3.5 | 18 | 0 | 0 |  |
-| tests/sim/boss-herald.test.ts | 3.5 | 12 | 0 | 0 |  |
-| tests/stage/people.test.ts | 3.4 | 23 | 0 | 0 |  |
-| tools/city/heroes/strip-kit/access.test.mjs | 3.4 | 15 | 0 | 0 |  |
-| tests/sim/roads.test.ts | 3.3 | 6 | 0 | 0 |  |
-| tests/characters/players-hands.test.ts | 3.3 | 1 | 0 | 0 |  |
-| tools/city/heroes/quad-nueces/places.test.ts | 3.2 | 7 | 0 | 0 |  |
-| tests/sim/lost.test.ts | 3.0 | 5 | 0 | 0 |  |
-| tests/lab/blocked.test.ts | 3.0 | 14 | 0 | 0 |  |
-| tests/lab/bystanders.test.ts | 3.0 | 9 | 0 | 0 |  |
-| tests/sim/wall-ends.test.ts | 3.0 | 6 | 0 | 0 |  |
-| tests/characters/players-ground.test.ts | 3.0 | 1 | 0 | 0 |  |
-| tests/sim/uneasy.test.ts | 2.9 | 2 | 0 | 0 |  |
-| tests/sim/gait.test.ts | 2.9 | 5 | 0 | 0 |  |
-| tests/render/mains.test.ts | 2.8 | 5 | 0 | 0 |  |
-| tools/city/heroes/quad-comal/places.test.ts | 2.7 | 3 | 0 | 0 |  |
-| tools/city/heroes/quad-math/places.test.ts | 2.7 | 3 | 0 | 0 |  |
-| tests/net/codec.test.ts | 2.7 | 14 | 0 | 0 |  |
-| tests/characters/players-hang.test.ts | 2.7 | 1 | 0 | 0 |  |
-| tests/sim/groups-hooks.test.ts | 2.6 | 7 | 0 | 0 |  |
-| tools/city/heroes/quad-brazos/places.test.ts | 2.6 | 7 | 0 | 0 |  |
-| tests/sim/boss-archivist.test.ts | 2.5 | 15 | 0 | 0 |  |
-| tests/sim/chase.test.ts | 2.5 | 4 | 0 | 0 |  |
-| tests/sim/bands.test.ts | 2.5 | 7 | 0 | 0 |  |
-| tests/stage/panic.test.ts | 2.4 | 8 | 0 | 0 |  |
-| tools/city/buildings/footprint.test.ts | 2.4 | 3 | 0 | 0 |  |
-| tests/lab/witness.test.ts | 2.4 | 9 | 0 | 0 |  |
-| tests/sim/gesture.test.ts | 2.4 | 20 | 0 | 0 |  |
-| tests/sim/scatter.test.ts | 2.4 | 5 | 0 | 0 |  |
-| tools/city/heroes/quad-taylor-murphy/places.test.ts | 2.3 | 7 | 0 | 0 |  |
-| tools/city/heroes/quad-lampasas/places.test.ts | 2.3 | 18 | 0 | 0 |  |
-| tests/sim/specialists.test.ts | 2.3 | 22 | 0 | 0 |  |
-| tests/lab/numbers.test.ts | 2.3 | 9 | 0 | 0 |  |
-| tests/lab/stage.test.ts | 2.3 | 3 | 0 | 0 |  |
-| tests/sim/groups-drum.test.ts | 2.3 | 6 | 0 | 0 |  |
-| tests/sim/groups-unseen.test.ts | 2.3 | 3 | 0 | 0 |  |
-| tests/lab/build.test.ts | 2.3 | 2 | 0 | 0 |  |
-| tests/stage/meet.test.ts | 2.2 | 6 | 0 | 0 |  |
-| tests/sim/groups-shields.test.ts | 2.2 | 8 | 0 | 0 |  |
-| src/client/world/buildings/debris.test.ts | 2.2 | 5 | 0 | 0 |  |
-| tests/sim/groups-smoke.test.ts | 2.2 | 5 | 0 | 0 |  |
-| tests/render/lean-dress.test.ts | 2.2 | 2 | 0 | 0 |  |
-| tools/audio/listen/picture.test.mjs | 2.2 | 7 | 0 | 0 |  |
-| src/client/characters/motion/motion.test.ts | 2.1 | 17 | 0 | 0 |  |
-| tests/sim/groups-riders.test.ts | 2.0 | 5 | 0 | 0 |  |
-| tools/city/buildings/shapes.test.ts | 2.0 | 1 | 0 | 0 |  |
-| tests/sim/drag.test.ts | 2.0 | 11 | 0 | 0 |  |
-| tests/sim/simulation.test.ts | 2.0 | 27 | 0 | 0 |  |
-| tests/sim/water-and-traps.test.ts | 1.9 | 5 | 0 | 0 |  |
-| tests/sim/body.test.ts | 1.9 | 11 | 0 | 0 |  |
-| tests/sim/horse.test.ts | 1.9 | 3 | 0 | 0 |  |
-| tests/stage/shock.test.ts | 1.8 | 10 | 0 | 0 |  |
-| tests/lab/judge.test.ts | 1.8 | 5 | 0 | 0 |  |
-| tests/sim/cars.test.ts | 1.8 | 12 | 0 | 0 |  |
-| tests/sim/footing.test.ts | 1.8 | 6 | 0 | 0 |  |
-| tests/missions/c-signals.test.ts | 1.7 | 16 | 0 | 0 |  |
-| tests/sim/stride.test.ts | 1.7 | 10 | 0 | 0 |  |
-| tests/lab/shape.test.ts | 1.7 | 16 | 0 | 0 |  |
-| tests/sim/falls.test.ts | 1.7 | 1 | 0 | 0 |  |
-| tests/sim/groups-falcon.test.ts | 1.7 | 5 | 0 | 0 |  |
-| tests/sim/groups-helpers.test.ts | 1.7 | 4 | 0 | 0 |  |
-| tests/sim/blocks.test.ts | 1.6 | 6 | 0 | 0 |  |
-| src/client/characters/motion/switch.test.ts | 1.5 | 8 | 0 | 0 |  |
-| src/client/vehicles/wgsl.test.ts | 1.5 | 1 | 0 | 0 |  |
-| tests/sim/shock.test.ts | 1.5 | 4 | 0 | 0 |  |
-| tests/sim/slabs.test.ts | 1.5 | 4 | 0 | 0 |  |
-| tests/sim/hook.test.ts | 1.5 | 8 | 0 | 0 |  |
-| tests/lab/acts.test.ts | 1.5 | 5 | 0 | 0 |  |
-| tests/sim/phone.test.ts | 1.4 | 6 | 0 | 0 |  |
-| tests/stage/speakers.test.ts | 1.4 | 1 | 0 | 0 |  |
-| src/client/characters/army/mounts.test.ts | 1.4 | 9 | 0 | 0 |  |
-| tests/sim/toss.test.ts | 1.4 | 11 | 0 | 0 |  |
-| tests/missions/references.test.ts | 1.4 | 16 | 0 | 0 |  |
-| tools/audio/listen/crowd.test.mjs | 1.3 | 5 | 0 | 0 |  |
-| tests/missions/c-game.test.ts | 1.3 | 1 | 1 | 0 | **every flag of the campaign is still earned somewhere in its mission**: '04-new-year never signals stadium/encore, so stadium can no longer be freed' |
-| tools/city/ground/height.test.ts | 1.3 | 13 | 0 | 0 |  |
-| tests/sim/mission-tools.test.ts | 1.2 | 15 | 0 | 0 |  |
-| tests/sim/groups-ride.test.ts | 1.2 | 1 | 0 | 0 |  |
-| tests/sim/balk.test.ts | 1.2 | 2 | 0 | 0 |  |
-| tools/perf/load.test.mjs | 1.2 | 5 | 0 | 1 | skipped: refs/perf/dist is not here, it stays on the Mac |
-| tests/sim/lanes.test.ts | 1.2 | 5 | 0 | 0 |  |
-| tests/sim/parking.test.ts | 1.2 | 13 | 0 | 0 |  |
-| tests/sim/fourth.test.ts | 1.2 | 14 | 0 | 0 |  |
-| tests/sim/groups-hears.test.ts | 1.1 | 2 | 0 | 0 |  |
-| tests/render/light.test.ts | 1.1 | 5 | 0 | 0 |  |
-| tests/characters/touch.test.ts | 1.0 | 1 | 0 | 0 |  |
-| src/client/characters/army/falls.test.ts | 1.0 | 11 | 0 | 0 |  |
-| tests/client/mend.test.ts | 1.0 | 1 | 0 | 0 |  |
-| tests/sim/duo.test.ts | 1.0 | 3 | 0 | 0 |  |
-| tests/sim/boss-champion.test.ts | 1.0 | 4 | 0 | 0 |  |
-| tests/sim/hero-sets.test.ts | 0.9 | 5 | 0 | 0 |  |
-| src/client/characters/army/army.test.ts | 0.9 | 19 | 0 | 0 |  |
-| tests/stage/film/scenes.test.ts | 0.9 | 2 | 0 | 0 |  |
-| tests/needs/arrow/arrow.test.ts | 0.9 | 17 | 0 | 0 |  |
-| tests/sim/lookout.test.ts | 0.9 | 1 | 0 | 0 |  |
-| tests/core/play.test.ts | 0.9 | 7 | 0 | 0 |  |
-| src/client/stage/gestures.test.ts | 0.9 | 10 | 0 | 0 |  |
-| tests/sim/reload-half.test.ts | 0.9 | 1 | 0 | 0 |  |
-| tests/sim/truck.test.ts | 0.9 | 6 | 0 | 0 |  |
-| tests/sim/kick.test.ts | 0.9 | 12 | 0 | 0 |  |
-| tools/city/buildings/tile-breaks.test.ts | 0.9 | 2 | 0 | 0 |  |
-| tools/city/heroes/strip-kit/detail.test.mjs | 0.9 | 4 | 0 | 0 |  |
-| tests/sim/fifth.test.ts | 0.8 | 16 | 0 | 0 |  |
-| tests/sim/charges.test.ts | 0.8 | 7 | 0 | 0 |  |
-| tests/sim/slide.test.ts | 0.8 | 2 | 0 | 0 |  |
-| src/client/vehicles/hurt.test.ts | 0.8 | 4 | 0 | 0 |  |
-| tools/audio/listen/music.test.mjs | 0.8 | 4 | 0 | 0 |  |
-| tests/sim.test.ts | 0.8 | 2 | 0 | 0 |  |
-| tests/sim/interactions.test.ts | 0.8 | 8 | 0 | 0 |  |
-| src/client/core/lens.test.ts | 0.8 | 8 | 0 | 0 |  |
-| tools/city/heroes/old-main/places.test.ts | 0.8 | 0 | 1 | 0 | **tools/city/heroes/old-main/places.test.ts**: 'test failed' |
-| tools/city/heroes/jc-kellam/effects.test.mjs | 0.8 | 3 | 0 | 0 |  |
-| tests/lab/curve.test.ts | 0.8 | 5 | 0 | 0 |  |
-| tests/render/fires.test.ts | 0.7 | 5 | 0 | 0 |  |
-| tests/sim/armour.test.ts | 0.7 | 3 | 0 | 0 |  |
-| tests/sim/burden.test.ts | 0.7 | 6 | 0 | 0 |  |
-| tools/audio/listen/steps.test.mjs | 0.6 | 8 | 0 | 0 |  |
-| tests/stage/film/film.test.ts | 0.6 | 20 | 0 | 0 |  |
-| tools/audio/listen/under.test.mjs | 0.6 | 10 | 0 | 0 |  |
-| tests/render/under.test.ts | 0.6 | 5 | 0 | 0 |  |
-| tests/core/crowd-camera.test.ts | 0.6 | 1 | 0 | 0 |  |
-| tools/city/buildings/publish.test.ts | 0.6 | 5 | 0 | 0 |  |
-| tools/city/buildings/hero.test.ts | 0.5 | 6 | 0 | 0 |  |
-| src/client/vehicles/wrecks.test.ts | 0.5 | 1 | 0 | 0 |  |
-| tests/core/first-visit.test.ts | 0.5 | 2 | 0 | 0 |  |
-| src/client/characters/motion/gait.test.ts | 0.5 | 11 | 0 | 0 |  |
-| tools/audio/listen/calls.test.mjs | 0.5 | 10 | 0 | 0 |  |
-| tools/city/buildings/check-names.test.mjs | 0.5 | 3 | 0 | 0 |  |
-| tools/audio/listen/exact.test.mjs | 0.5 | 4 | 0 | 0 |  |
-| src/client/characters/army/life.test.ts | 0.5 | 2 | 0 | 0 |  |
-| tests/net/clock.test.ts | 0.4 | 2 | 0 | 0 |  |
-| tests/render/lights.test.ts | 0.4 | 2 | 0 | 0 |  |
-| tests/client/turns.test.ts | 0.4 | 6 | 0 | 0 |  |
-| tests/client/indoors.test.ts | 0.4 | 1 | 0 | 1 | skipped: no town on this machine |
-| src/client/combat/bake/handling.test.mjs | 0.4 | 8 | 0 | 0 |  |
-| src/client/core/camera.test.ts | 0.4 | 2 | 0 | 0 |  |
-| tests/net/habits.test.ts | 0.4 | 1 | 0 | 0 |  |
-| tests/render/warm.test.ts | 0.3 | 3 | 0 | 0 |  |
-| tools/city/heroes/stadium/runtime.test.mjs | 0.3 | 2 | 0 | 0 |  |
-| src/client/combat/bake/flight.test.mjs | 0.3 | 3 | 0 | 0 |  |
-| tests/client/trodden.test.ts | 0.3 | 2 | 0 | 0 |  |
-| tools/audio/listen/rooms.test.mjs | 0.3 | 5 | 0 | 0 |  |
-| src/client/combat/bake/prediction.test.mjs | 0.3 | 3 | 0 | 0 |  |
-| tools/city/buildings/mesh.test.ts | 0.3 | 4 | 0 | 0 |  |
-| tests/lab/share.test.ts | 0.3 | 5 | 0 | 0 |  |
-| src/client/characters/army/shock.test.ts | 0.3 | 2 | 0 | 0 |  |
-| tests/render/lean-blocks.test.ts | 0.2 | 1 | 0 | 0 |  |
-| tests/lab/reports.test.ts | 0.2 | 1 | 0 | 0 |  |
-| tools/city/buildings/pack.test.ts | 0.2 | 5 | 0 | 0 |  |
-| tools/city/buildings/furniture.test.ts | 0.2 | 2 | 0 | 0 |  |
-| src/client/core/leaves.test.ts | 0.2 | 2 | 0 | 0 |  |
-| tests/lab/anatomy.test.ts | 0.2 | 6 | 0 | 0 |  |
-| tests/sim/occupied.test.ts | 0.2 | 2 | 0 | 0 |  |
-| tools/city/heroes/dorm-kit/reflections.test.mjs | 0.2 | 2 | 0 | 0 |  |
-| tests/core/save.test.ts | 0.2 | 2 | 0 | 0 |  |
-| tests/lab/gather.test.ts | 0.2 | 3 | 0 | 0 |  |
-| tests/core/names.test.ts | 0.2 | 2 | 0 | 0 |  |
-| src/client/combat/bake/haze.test.mjs | 0.2 | 2 | 0 | 0 |  |
-| src/client/combat/bake/feel.test.mjs | 0.2 | 4 | 0 | 0 |  |
+| File | Seconds | Before its first test | Pass | Fail | Skip | What fails, or why it is left out |
+|---|---|---|---|---|---|---|
+| tests/missions/toll-road.test.ts | 1043.9 | 1.6 | 110 | 0 | 0 |  |
+| tests/missions/dine-in.test.ts | 665.7 | 2.1 | 102 | 0 | 0 |  |
+| tests/missions/epiphany.test.ts | 601.9 | 1.7 | 81 | 0 | 0 |  |
+| tests/missions/water.test.ts | 390.4 | 1.7 | 48 | 1 | 0 | **the ramp goes, and nobody who hangs from it goes under the river with it**: '7: 432.30029296875,-43.4287109375,207.868896484375' |
+| tests/missions/still-water.test.ts | 378.7 | 1.9 | 81 | 1 | 0 | **whoever goes in beside the walk: the arrow leads to steps, and one gets up them**: '44/2.4: at 42.7' |
+| tests/missions/home-court.test.ts | 348.3 | 1.5 | 75 | 0 | 0 |  |
+| tests/missions/life-16.test.ts | 331.3 | 2.0 | 41 | 0 | 0 |  |
+| tests/net/life.test.ts | 327.4 | 1.6 | 11 | 0 | 0 |  |
+| tests/missions/life-13.test.ts | 257.2 | 1.8 | 29 | 0 | 0 |  |
+| tests/missions/top-down-1.test.ts | 224.3 | 1.0 | 1 | 0 | 0 |  |
+| tests/missions/road-04.test.ts | 224.2 | 1.6 | 37 | 0 | 0 |  |
+| tests/missions/turn-13.test.ts | 201.3 | 1.3 | 25 | 0 | 0 |  |
+| tests/missions/command.test.ts | 198.7 | 2.1 | 38 | 0 | 0 |  |
+| tests/missions/top-down-2.test.ts | 197.5 | 1.1 | 1 | 0 | 0 |  |
+| tests/missions/life-14.test.ts | 197.0 | 1.8 | 37 | 0 | 0 |  |
+| tests/missions/top-down-way.test.ts | 189.6 | 1.1 | 28 | 0 | 0 |  |
+| tests/missions/fire-12.test.ts | 186.6 | 2.1 | 11 | 0 | 0 |  |
+| tests/missions/top-down-4.test.ts | 184.5 | 0.9 | 1 | 0 | 0 |  |
+| tests/missions/quiet-hours.test.ts | 178.9 | 1.2 | 12 | 0 | 0 |  |
+| tests/missions/top-down.test.ts | 175.3 | 1.7 | 31 | 0 | 0 |  |
+| tests/missions/life-04.test.ts | 165.1 | 1.7 | 44 | 0 | 0 |  |
+| tests/missions/blanco-15.test.ts | 146.5 | 2.1 | 28 | 0 | 0 |  |
+| tests/missions/gladiator.test.ts | 145.2 | 2.1 | 17 | 0 | 0 |  |
+| tests/missions/top-down-gait.test.ts | 142.1 | 1.3 | 1 | 0 | 0 |  |
+| tests/missions/life-15.test.ts | 140.6 | 1.9 | 39 | 0 | 0 |  |
+| tests/missions/water-life.test.ts | 135.2 | 2.0 | 22 | 0 | 0 |  |
+| tests/missions/life-01.test.ts | 130.7 | 1.8 | 17 | 0 | 0 |  |
+| tests/missions/way-14.test.ts | 105.4 | 1.7 | 15 | 1 | 0 | **along before the muzzle: they stop, the match goes out, it is lit again, and they hit their own camp**: '34 lost with seed 2' |
+| tests/missions/life-12.test.ts | 99.1 | 1.3 | 27 | 0 | 0 |  |
+| tests/missions/life-11.test.ts | 98.1 | 1.6 | 21 | 0 | 0 |  |
+| tools/city/buildings/doors.test.ts tools/city/buildings/fronts.test.ts tools/city/buildings/roofs.test.ts | 80.9 | 3.7 | 8 | 0 | 0 |  |
+| tests/missions/every-2.test.ts | 79.5 | 1.4 | 6 | 0 | 0 |  |
+| tests/missions/water-lake.test.ts | 77.4 | 1.5 | 19 | 0 | 0 |  |
+| tests/missions/wagons-11.test.ts | 77.3 | 1.4 | 23 | 0 | 0 |  |
+| tests/missions/well-15.test.ts | 77.0 | 1.6 | 2 | 0 | 0 |  |
+| tests/missions/tug.test.ts | 70.5 | 1.5 | 8 | 0 | 0 |  |
+| tests/missions/office-bench.test.ts | 67.4 | 1.4 | 16 | 0 | 0 |  |
+| tests/missions/trap.test.ts | 67.3 | 1.2 | 12 | 0 | 0 |  |
+| tests/missions/every-1.test.ts | 65.7 | 1.5 | 6 | 0 | 0 |  |
+| tests/missions/water-tide.test.ts | 62.6 | 1.6 | 10 | 0 | 0 |  |
+| tests/lab/balance.test.ts | 57.7 | 1.5 | 4 | 0 | 0 |  |
+| tests/missions/top-down-life.test.ts | 56.9 | 1.0 | 14 | 0 | 0 |  |
+| tests/sim/answers-bots.test.ts | 53.5 | 0.9 | 2 | 0 | 0 |  |
+| tests/net/together.test.ts | 50.7 | 1.0 | 18 | 0 | 0 |  |
+| tests/sim/answers-shapes.test.ts | 47.8 | 0.8 | 7 | 0 | 0 |  |
+| tests/missions/every-7.test.ts | 47.7 | 1.2 | 6 | 0 | 0 |  |
+| tests/missions/screen-14.test.ts | 43.9 | 1.3 | 10 | 0 | 0 |  |
+| tests/missions/every-8.test.ts | 43.2 | 1.3 | 6 | 0 | 0 |  |
+| tests/net/install.test.ts | 42.8 | 2.2 | 9 | 0 | 0 |  |
+| tests/client/wear.test.ts | 42.3 | 0.9 | 12 | 0 | 0 |  |
+| tests/sim/town.test.ts | 41.1 | 1.0 | 40 | 0 | 0 |  |
+| tests/missions/stairs-15.test.ts | 40.3 | 1.3 | 11 | 0 | 0 |  |
+| tests/lab/moments.test.ts | 40.1 | 1.0 | 30 | 0 | 0 |  |
+| tests/missions/first-day.test.ts | 38.7 | 1.1 | 21 | 0 | 0 |  |
+| tests/missions/every-3.test.ts | 37.4 | 1.3 | 6 | 0 | 0 |  |
+| tests/missions/every-6.test.ts | 37.0 | 1.2 | 6 | 0 | 0 |  |
+| tests/missions/breach.test.ts | 36.1 | 1.4 | 4 | 0 | 0 |  |
+| tests/sim/director.test.ts | 36.0 | 1.2 | 12 | 0 | 0 |  |
+| tests/missions/all.test.ts | 35.8 | 1.9 | 32 | 0 | 0 |  |
+| tests/missions/every-5.test.ts | 33.8 | 1.3 | 6 | 0 | 0 |  |
+| tools/city/buildings/yards.test.ts | 33.6 | 7.5 | 3 | 0 | 0 |  |
+| tests/stage/venues.test.ts | 32.7 | 0.4 | 1 | 0 | 0 |  |
+| tests/characters/physical.test.ts | 31.5 | 0.5 | 4 | 0 | 0 |  |
+| tests/missions/water-shallows.test.ts | 31.5 | 1.3 | 7 | 0 | 0 |  |
+| tests/sim/answers-fair.test.ts | 30.2 | 0.9 | 5 | 0 | 0 |  |
+| tests/missions/explore.test.ts | 27.9 | 1.0 | 3 | 0 | 0 |  |
+| tests/sim/boss-gait.test.ts | 27.5 | 0.9 | 6 | 0 | 0 |  |
+| tests/sim/boss-yards.test.ts | 26.5 | 1.2 | 7 | 0 | 0 |  |
+| tests/sim/boss-places.test.ts | 26.3 | 0.9 | 9 | 0 | 0 |  |
+| tests/missions/every-4.test.ts | 26.3 | 1.2 | 6 | 0 | 0 |  |
+| src/client/core/awnings.test.ts | 26.1 | 4.1 | 4 | 0 | 0 |  |
+| tests/sim/groups-director.test.ts | 24.1 | 1.0 | 11 | 0 | 0 |  |
+| tests/characters/still.test.ts | 23.8 | 0.8 | 7 | 0 | 0 |  |
+| tests/missions/voice-14.test.ts | 22.4 | 1.0 | 5 | 0 | 0 |  |
+| tests/missions/top-down-crate.test.ts | 22.3 | 0.8 | 10 | 0 | 0 |  |
+| tests/sim/crew.test.ts | 22.1 | 0.9 | 8 | 0 | 0 |  |
+| tests/missions/ground-15.test.ts | 20.9 | 1.1 | 3 | 0 | 0 |  |
+| tests/stage/stage.test.ts | 20.6 | 2.6 | 47 | 0 | 0 |  |
+| tests/lab/stranger.test.ts | 19.3 | 1.4 | 4 | 0 | 0 |  |
+| tests/sim/groups-residents.test.ts | 18.0 | 1.0 | 8 | 0 | 0 |  |
+| tests/net/server.test.ts | 17.8 | 1.0 | 9 | 0 | 0 |  |
+| tests/missions/west.test.ts | 16.2 | 0.8 | 14 | 0 | 0 |  |
+| tests/missions/gym.test.ts | 16.1 | 0.8 | 27 | 0 | 0 |  |
+| tools/city/buildings/lots.test.ts | 16.0 | 14.3 | 4 | 0 | 0 |  |
+| tests/sim/groups-all.test.ts | 15.9 | 1.0 | 42 | 0 | 0 |  |
+| tests/stage/things.test.ts | 15.8 | 3.9 | 10 | 0 | 0 |  |
+| tools/bench/line.test.mjs | 15.4 | 1.1 | 7 | 0 | 0 |  |
+| tests/lab/players.test.ts | 15.0 | 1.5 | 3 | 0 | 0 |  |
+| tests/sim/answers.test.ts | 14.4 | 0.9 | 8 | 0 | 0 |  |
+| tests/sim/manner.test.ts | 14.2 | 0.8 | 7 | 0 | 0 |  |
+| tests/missions/quiet-floor.test.ts | 13.9 | 1.1 | 17 | 0 | 0 |  |
+| tests/missions/strip.test.ts | 13.8 | 1.1 | 13 | 0 | 0 |  |
+| tools/city/buildings/stability.test.ts | 13.7 | 12.8 | 5 | 0 | 0 |  |
+| tests/missions/caught.test.ts | 13.0 | 1.3 | 4 | 0 | 0 |  |
+| tests/characters/thrown.test.ts | 12.9 | 0.6 | 4 | 0 | 0 |  |
+| tests/missions/idle-04.test.ts | 12.6 | 1.0 | 3 | 0 | 0 |  |
+| tests/lab/car.test.ts | 12.4 | 1.5 | 3 | 0 | 0 |  |
+| tests/net/moments.test.ts | 12.2 | 1.1 | 19 | 0 | 0 |  |
+| tests/sim/pressure.test.ts | 11.7 | 1.1 | 13 | 0 | 0 |  |
+| tests/missions/last-mile.test.ts | 11.7 | 1.0 | 27 | 0 | 0 |  |
+| tests/stage/people-in-mission.test.ts | 10.7 | 0.5 | 1 | 0 | 0 |  |
+| tools/city/buildings/facade.test.ts | 10.0 | 5.6 | 4 | 0 | 0 |  |
+| tests/characters/players-stunts.test.ts | 9.7 | 0.3 | 1 | 0 | 0 |  |
+| tests/sim/habits.test.ts | 9.4 | 1.1 | 16 | 0 | 0 |  |
+| tests/characters/players-mien.test.ts | 9.2 | 0.3 | 1 | 0 | 0 |  |
+| tests/sim/course.test.ts | 9.0 | 1.1 | 33 | 0 | 0 |  |
+| tools/city/heroes/quad-evans/places.test.ts | 9.0 | 8.9 | 7 | 2 | 0 | **quad-flowers: whoever stood free at a place, a point of mission 16 or in a doorway still does**: Expected values to be strictly deep-equal: + actual - expected + [ + '16/aisles/0/1 at -104, -4, 4: floor -5.03, was -4.91', + '16/areas/flights/center at -104,<br>**quad-centennial: whoever stood free at a place, a point of mission 16 or in a doorway still does**: Expected values to be strictly deep-equal: + actual - expected + [ + '16/aisles/0/1 at -104, -4, 4: floor -5.03, was -4.91', + '16/areas/flights/center at -104, |
+| tests/net/pack.test.ts | 8.8 | 0.2 | 5 | 0 | 0 |  |
+| tests/sim/boss-rules.test.ts | 8.6 | 1.1 | 18 | 0 | 0 |  |
+| tests/missions/stair-14.test.ts | 8.4 | 1.4 | 2 | 0 | 0 |  |
+| tests/net/cars.test.ts | 8.4 | 1.1 | 4 | 0 | 0 |  |
+| tests/missions/office.test.ts | 8.3 | 1.2 | 10 | 0 | 0 |  |
+| tests/lab/quiet.test.ts | 7.9 | 1.0 | 5 | 0 | 0 |  |
+| tools/audio/listen/core.test.mjs | 7.9 | 0.4 | 12 | 0 | 0 |  |
+| tests/characters/players-whole.test.ts | 7.6 | 0.3 | 1 | 0 | 0 |  |
+| tests/sim/plays.test.ts | 7.5 | 0.9 | 11 | 0 | 0 |  |
+| tools/city/buildings/strip.test.ts | 7.4 | 7.1 | 6 | 0 | 0 |  |
+| tests/missions/b-game.test.ts | 7.4 | 1.3 | 4 | 0 | 0 |  |
+| tests/lab/picture.test.ts | 7.3 | 0.6 | 7 | 0 | 0 |  |
+| tests/sim/nerve.test.ts | 7.3 | 1.1 | 7 | 0 | 0 |  |
+| tests/missions/water-tide-picture.test.ts | 7.2 | 1.2 | 1 | 0 | 0 |  |
+| tools/city/buildings/works.test.ts | 7.1 | 7.0 | 3 | 0 | 0 |  |
+| tests/sim/ranks.test.ts | 6.3 | 1.1 | 5 | 0 | 0 |  |
+| tools/guard/guard.test.mjs | 6.2 | 0.2 | 4 | 0 | 0 |  |
+| tests/missions/rooms-12.test.ts | 5.8 | 3.6 | 10 | 0 | 0 |  |
+| tests/sim/no-waves.test.ts | 5.8 | 0.7 | 5 | 0 | 0 |  |
+| tests/lab/person.test.ts | 5.8 | 1.2 | 3 | 0 | 0 |  |
+| tests/sim/under.test.ts | 5.8 | 1.3 | 26 | 0 | 0 |  |
+| tests/sim/courage.test.ts | 5.7 | 1.0 | 8 | 0 | 0 |  |
+| tools/audio/listen/signals.test.mjs | 5.5 | 0.7 | 17 | 5 | 0 | **every signal an author has written down has a sound, or a reason why it has none**: Expected values to be strictly deep-equal: + actual - expected + [ + '01 run/dressed', + '01 run/groans', + '01 dust/wave', + '01 run/locked', + '01 lot/shot', <br>**no name in the tables that the missions do not know, and every place exists**: Expected values to be strictly deep-equal: + actual - expected + [ + '12: nobody sends life/phones/off', + '12: nobody sends life/slot/falls', + '12: nobody sen<br>**the script that makes the voices knows every line**: Expected values to be strictly deep-equal: + actual - expected + [ + 'nobody plays harold', + 'dhruv: That’s their horn. Get away from the window!', + 'dhruv: A<br>**the siege tower of mission 13 rolls, stands, and goes over in the order of its own timetable**: "Cannot read properties of undefined (reading 'at')"<br>**what the missions really send is known to the ear, whether or not it is on the list**: Expected values to be strictly deep-equal: + actual - expected + [ + '10 door/looks (10-epiphany/door.ts:135)', + '10 push/beam (10-epiphany/stairs.ts:104)', +  |
+| tests/sim/control.test.ts | 5.5 | 0.9 | 1 | 0 | 0 |  |
+| tests/sim/squad.test.ts | 5.3 | 1.4 | 4 | 0 | 0 |  |
+| tests/stage/people.test.ts | 5.3 | 2.8 | 23 | 0 | 0 |  |
+| tests/sim/boss-basis.test.ts | 5.2 | 0.8 | 23 | 0 | 0 |  |
+| tests/sim/stairs.test.ts | 5.1 | 0.6 | 1 | 0 | 0 |  |
+| tests/sim/wall-ends.test.ts | 5.1 | 0.8 | 6 | 0 | 0 |  |
+| tests/missions/home-13.test.ts | 5.1 | 1.1 | 5 | 0 | 0 |  |
+| tests/sim/guide.test.ts | 5.0 | 0.9 | 2 | 0 | 0 |  |
+| tools/city/heroes/quad-academic/places.test.ts | 4.7 | 3.9 | 6 | 1 | 0 | **quad-academic: missions 12 and 16 find the ground beside it unchanged**: Expected values to be strictly deep-equal: + actual - expected ... Skipped lines { '16/aisle1.0': [ -74, -13.65, 1, ... |
+| tests/sim/chase-pace.test.ts | 4.6 | 1.0 | 6 | 0 | 0 |  |
+| tests/sim/big.test.ts | 4.5 | 1.0 | 11 | 0 | 0 |  |
+| tests/sim/pastime.test.ts | 4.3 | 0.8 | 10 | 0 | 0 |  |
+| tests/characters/players-hands.test.ts | 4.3 | 0.2 | 1 | 0 | 0 |  |
+| tests/sim/groups-ready.test.ts | 4.2 | 0.9 | 6 | 0 | 0 |  |
+| tools/city/heroes/quad-derrick/places.test.ts | 4.2 | 4.2 | 3 | 0 | 0 |  |
+| tests/sim/herd.test.ts | 4.2 | 0.9 | 8 | 0 | 0 |  |
+| tests/lab/session.test.ts | 4.2 | 1.0 | 4 | 0 | 0 |  |
+| tests/lab/bystanders.test.ts | 4.1 | 1.0 | 9 | 0 | 0 |  |
+| tests/sim/mercy.test.ts | 4.0 | 1.2 | 7 | 0 | 0 |  |
+| tests/characters/players-ground.test.ts | 4.0 | 0.3 | 1 | 0 | 0 |  |
+| tests/characters/players-hang.test.ts | 4.0 | 0.2 | 1 | 0 | 0 |  |
+| tests/net/explore.test.ts | 4.0 | 0.9 | 1 | 0 | 0 |  |
+| tests/lab/build.test.ts | 3.9 | 0.4 | 2 | 0 | 0 |  |
+| tools/city/heroes/quad-trauth-huffman/places.test.ts | 3.9 | 3.9 | 18 | 0 | 0 |  |
+| tests/lab/rules.test.ts | 3.9 | 1.1 | 11 | 0 | 0 |  |
+| tests/net/under.test.ts | 3.8 | 1.3 | 2 | 0 | 0 |  |
+| tests/sim/acts.test.ts | 3.8 | 0.8 | 22 | 0 | 0 |  |
+| tests/sim/groups-engineers.test.ts | 3.8 | 0.9 | 6 | 0 | 0 |  |
+| tests/sim/groups-archers.test.ts | 3.8 | 0.9 | 7 | 0 | 0 |  |
+| tests/sim/boss-rider.test.ts | 3.8 | 1.0 | 10 | 0 | 0 |  |
+| tests/lab/stage.test.ts | 3.6 | 0.4 | 3 | 0 | 0 |  |
+| tests/net/codec.test.ts | 3.5 | 0.7 | 14 | 0 | 0 |  |
+| tests/lab/blocked.test.ts | 3.5 | 0.9 | 14 | 0 | 0 |  |
+| tests/sim/boss-herald.test.ts | 3.4 | 1.0 | 12 | 0 | 0 |  |
+| tools/city/heroes/strip-kit/access.test.mjs | 3.4 | 1.4 | 15 | 0 | 0 |  |
+| tests/sim/chase.test.ts | 3.3 | 0.9 | 4 | 0 | 0 |  |
+| tools/city/buildings/footprint.test.ts | 3.2 | 0.4 | 3 | 0 | 0 |  |
+| tools/city/heroes/quad-nueces/places.test.ts | 3.2 | 2.7 | 7 | 0 | 0 |  |
+| tests/sim/roads.test.ts | 3.1 | 1.1 | 6 | 0 | 0 |  |
+| tests/lab/witness.test.ts | 3.1 | 1.3 | 9 | 0 | 0 |  |
+| tests/sim/uneasy.test.ts | 3.0 | 0.7 | 2 | 0 | 0 |  |
+| tests/sim/gait.test.ts | 3.0 | 0.8 | 5 | 0 | 0 |  |
+| tools/city/heroes/quad-math/places.test.ts | 2.9 | 2.9 | 3 | 0 | 0 |  |
+| tests/sim/gesture.test.ts | 2.9 | 0.9 | 20 | 0 | 0 |  |
+| tools/city/heroes/quad-brazos/places.test.ts | 2.9 | 2.6 | 7 | 0 | 0 |  |
+| tests/sim/boss-archivist.test.ts | 2.9 | 0.9 | 15 | 0 | 0 |  |
+| tests/render/mains.test.ts | 2.9 | 1.3 | 5 | 0 | 0 |  |
+| tests/sim/groups-shields.test.ts | 2.7 | 0.9 | 8 | 0 | 0 |  |
+| tests/sim/bands.test.ts | 2.7 | 1.0 | 7 | 0 | 0 |  |
+| tests/sim/groups-smoke.test.ts | 2.7 | 1.0 | 5 | 0 | 0 |  |
+| tools/city/heroes/quad-comal/places.test.ts | 2.7 | 2.7 | 3 | 0 | 0 |  |
+| tests/sim/groups-unseen.test.ts | 2.6 | 1.0 | 3 | 0 | 0 |  |
+| tests/sim/lost.test.ts | 2.5 | 1.0 | 5 | 0 | 0 |  |
+| tests/sim/groups-hooks.test.ts | 2.5 | 0.9 | 7 | 0 | 0 |  |
+| tests/sim/groups-drum.test.ts | 2.5 | 0.8 | 6 | 0 | 0 |  |
+| tools/city/heroes/quad-lampasas/places.test.ts | 2.5 | 2.5 | 18 | 0 | 0 |  |
+| tests/render/lean-dress.test.ts | 2.5 | 0.6 | 2 | 0 | 0 |  |
+| tools/city/heroes/quad-taylor-murphy/places.test.ts | 2.4 | 2.4 | 7 | 0 | 0 |  |
+| src/client/characters/motion/motion.test.ts | 2.4 | 0.6 | 17 | 0 | 0 |  |
+| tools/city/buildings/shapes.test.ts | 2.4 | 0.3 | 1 | 0 | 0 |  |
+| tests/lab/numbers.test.ts | 2.3 | 0.8 | 9 | 0 | 0 |  |
+| tests/sim/scatter.test.ts | 2.3 | 0.7 | 5 | 0 | 0 |  |
+| tests/sim/groups-falcon.test.ts | 2.3 | 1.0 | 5 | 0 | 0 |  |
+| tests/stage/meet.test.ts | 2.3 | 1.5 | 6 | 0 | 0 |  |
+| tools/audio/listen/picture.test.mjs | 2.3 | 0.9 | 7 | 0 | 0 |  |
+| src/client/world/buildings/debris.test.ts | 2.2 | 0.6 | 5 | 0 | 0 |  |
+| tests/sim/drag.test.ts | 2.2 | 0.9 | 11 | 0 | 0 |  |
+| tests/sim/falls.test.ts | 2.2 | 0.8 | 1 | 0 | 0 |  |
+| tests/sim/groups-riders.test.ts | 2.2 | 0.9 | 5 | 0 | 0 |  |
+| tests/sim/simulation.test.ts | 2.1 | 0.8 | 27 | 0 | 0 |  |
+| tests/stage/panic.test.ts | 2.1 | 0.4 | 8 | 0 | 0 |  |
+| tests/sim/specialists.test.ts | 2.1 | 0.8 | 22 | 0 | 0 |  |
+| tests/sim/footing.test.ts | 2.0 | 0.8 | 6 | 0 | 0 |  |
+| tests/sim/water-and-traps.test.ts | 1.9 | 0.9 | 5 | 0 | 0 |  |
+| tests/sim/stride.test.ts | 1.9 | 1.2 | 10 | 0 | 0 |  |
+| tests/lab/shape.test.ts | 1.9 | 1.0 | 16 | 0 | 0 |  |
+| tests/sim/groups-helpers.test.ts | 1.9 | 1.1 | 4 | 0 | 0 |  |
+| tests/stage/speakers.test.ts | 1.9 | 0.4 | 1 | 0 | 0 |  |
+| tests/lab/judge.test.ts | 1.8 | 1.8 | 5 | 0 | 0 |  |
+| tests/sim/blocks.test.ts | 1.8 | 1.0 | 6 | 0 | 0 |  |
+| tests/sim/hook.test.ts | 1.8 | 0.9 | 8 | 0 | 0 |  |
+| tests/sim/toss.test.ts | 1.8 | 0.9 | 11 | 0 | 0 |  |
+| tests/sim/slabs.test.ts | 1.8 | 1.0 | 4 | 0 | 0 |  |
+| tests/missions/c-game.test.ts | 1.7 | 0.8 | 1 | 1 | 0 | **every flag of the campaign is still earned somewhere in its mission**: '04-new-year never signals stadium/encore, so stadium can no longer be freed' |
+| tests/sim/shock.test.ts | 1.7 | 1.0 | 4 | 0 | 0 |  |
+| tests/sim/body.test.ts | 1.7 | 1.1 | 11 | 0 | 0 |  |
+| tests/sim/horse.test.ts | 1.7 | 0.8 | 3 | 0 | 0 |  |
+| tests/missions/c-signals.test.ts | 1.7 | 0.3 | 16 | 0 | 0 |  |
+| src/client/characters/motion/switch.test.ts | 1.6 | 0.9 | 8 | 0 | 0 |  |
+| tests/lab/acts.test.ts | 1.6 | 0.8 | 5 | 0 | 0 |  |
+| tests/sim/fourth.test.ts | 1.6 | 1.1 | 14 | 0 | 0 |  |
+| tests/stage/shock.test.ts | 1.6 | 0.6 | 10 | 0 | 0 |  |
+| src/client/characters/army/mounts.test.ts | 1.5 | 1.0 | 9 | 0 | 0 |  |
+| tests/stage/film/scenes.test.ts | 1.5 | 0.9 | 2 | 0 | 0 |  |
+| src/client/vehicles/wgsl.test.ts | 1.4 | 0.6 | 1 | 0 | 0 |  |
+| src/client/characters/army/falls.test.ts | 1.4 | 0.8 | 11 | 0 | 0 |  |
+| tests/missions/references.test.ts | 1.4 | 1.4 | 16 | 0 | 0 |  |
+| tests/sim/phone.test.ts | 1.4 | 0.9 | 6 | 0 | 0 |  |
+| tests/sim/groups-hears.test.ts | 1.4 | 0.8 | 2 | 0 | 0 |  |
+| tests/sim/parking.test.ts | 1.4 | 0.9 | 13 | 0 | 0 |  |
+| tests/sim/cars.test.ts | 1.3 | 0.8 | 12 | 0 | 0 |  |
+| tools/audio/listen/crowd.test.mjs | 1.3 | 0.6 | 5 | 0 | 0 |  |
+| src/client/characters/army/army.test.ts | 1.3 | 0.9 | 19 | 0 | 0 |  |
+| tests/sim/mission-tools.test.ts | 1.3 | 0.7 | 15 | 0 | 0 |  |
+| tests/sim/balk.test.ts | 1.3 | 0.7 | 2 | 0 | 0 |  |
+| tests/sim/kick.test.ts | 1.2 | 0.8 | 12 | 0 | 0 |  |
+| tests/render/light.test.ts | 1.2 | 0.4 | 5 | 0 | 0 |  |
+| tests/sim/boss-champion.test.ts | 1.2 | 0.7 | 4 | 0 | 0 |  |
+| tests/sim/truck.test.ts | 1.2 | 0.8 | 6 | 0 | 0 |  |
+| tests/sim/duo.test.ts | 1.2 | 0.8 | 3 | 0 | 0 |  |
+| tools/perf/load.test.mjs | 1.1 | 0.4 | 5 | 0 | 1 | skipped: refs/perf/dist is not here, it stays on the Mac |
+| tests/sim/charges.test.ts | 1.1 | 0.9 | 7 | 0 | 0 |  |
+| tests/sim/groups-ride.test.ts | 1.1 | 0.8 | 1 | 0 | 0 |  |
+| tests/sim/hero-sets.test.ts | 1.1 | 1.0 | 5 | 0 | 0 |  |
+| tools/city/ground/height.test.ts | 1.1 | 0.4 | 13 | 0 | 0 |  |
+| tests/sim/fifth.test.ts | 1.1 | 0.8 | 16 | 0 | 0 |  |
+| tests/client/mend.test.ts | 1.0 | 0.4 | 1 | 0 | 0 |  |
+| tools/city/buildings/tile-breaks.test.ts | 1.0 | 0.5 | 2 | 0 | 0 |  |
+| src/client/stage/gestures.test.ts | 1.0 | 0.9 | 10 | 0 | 0 |  |
+| tests/sim/lanes.test.ts | 1.0 | 0.7 | 5 | 0 | 0 |  |
+| tests/sim/interactions.test.ts | 1.0 | 0.8 | 8 | 0 | 0 |  |
+| tests/characters/touch.test.ts | 1.0 | 0.4 | 1 | 0 | 0 |  |
+| tests/sim/lookout.test.ts | 1.0 | 0.7 | 1 | 0 | 0 |  |
+| tests/sim/burden.test.ts | 1.0 | 0.9 | 6 | 0 | 0 |  |
+| tests/sim/slide.test.ts | 1.0 | 0.9 | 2 | 0 | 0 |  |
+| src/client/vehicles/hurt.test.ts | 0.9 | 0.7 | 4 | 0 | 0 |  |
+| tools/city/heroes/jc-kellam/effects.test.mjs | 0.9 | 0.6 | 3 | 0 | 0 |  |
+| tools/city/heroes/strip-kit/detail.test.mjs | 0.9 | 0.6 | 4 | 0 | 0 |  |
+| tests/core/play.test.ts | 0.9 | 0.7 | 7 | 0 | 0 |  |
+| tests/render/fires.test.ts | 0.9 | 0.4 | 5 | 0 | 0 |  |
+| tests/sim/armour.test.ts | 0.9 | 0.8 | 3 | 0 | 0 |  |
+| src/client/core/lens.test.ts | 0.8 | 0.5 | 8 | 0 | 0 |  |
+| tests/needs/arrow/arrow.test.ts | 0.8 | 0.8 | 17 | 0 | 0 |  |
+| tests/sim/reload-half.test.ts | 0.8 | 0.8 | 1 | 0 | 0 |  |
+| tools/audio/listen/music.test.mjs | 0.8 | 0.3 | 4 | 0 | 0 |  |
+| src/client/vehicles/wrecks.test.ts | 0.8 | 0.7 | 1 | 0 | 0 |  |
+| tests/sim.test.ts | 0.8 | 0.7 | 2 | 0 | 0 |  |
+| tools/audio/listen/exact.test.mjs | 0.8 | 0.6 | 4 | 0 | 0 |  |
+| tests/core/crowd-camera.test.ts | 0.7 | 0.7 | 1 | 0 | 0 |  |
+| src/client/characters/motion/gait.test.ts | 0.7 | 0.5 | 11 | 0 | 0 |  |
+| tests/lab/curve.test.ts | 0.7 | 0.7 | 5 | 0 | 0 |  |
+| tools/city/buildings/hero.test.ts | 0.7 | 0.7 | 6 | 0 | 0 |  |
+| tools/city/heroes/old-main/places.test.ts | 0.7 | 0.1 | 0 | 1 | 0 | **tools/city/heroes/old-main/places.test.ts**: 'test failed' |
+| tools/audio/listen/calls.test.mjs | 0.7 | 0.6 | 10 | 0 | 0 |  |
+| src/client/characters/army/life.test.ts | 0.7 | 0.7 | 2 | 0 | 0 |  |
+| tools/city/buildings/publish.test.ts | 0.6 | 0.5 | 5 | 0 | 0 |  |
+| tests/net/clock.test.ts | 0.6 | 0.5 | 2 | 0 | 0 |  |
+| tools/city/buildings/check-names.test.mjs | 0.6 | 0.6 | 3 | 0 | 0 |  |
+| tests/stage/film/film.test.ts | 0.6 | 0.5 | 20 | 0 | 0 |  |
+| tests/core/first-visit.test.ts | 0.6 | 0.6 | 2 | 0 | 0 |  |
+| tools/audio/listen/under.test.mjs | 0.6 | 0.5 | 10 | 0 | 0 |  |
+| tools/city/heroes/stadium/runtime.test.mjs | 0.6 | 0.5 | 2 | 0 | 0 |  |
+| tests/render/under.test.ts | 0.5 | 0.5 | 5 | 0 | 0 |  |
+| tests/render/lights.test.ts | 0.5 | 0.4 | 2 | 0 | 0 |  |
+| tools/audio/listen/steps.test.mjs | 0.5 | 0.4 | 8 | 0 | 0 |  |
+| tools/city/buildings/mesh.test.ts | 0.5 | 0.3 | 4 | 0 | 0 |  |
+| tests/net/habits.test.ts | 0.4 | 0.4 | 1 | 0 | 0 |  |
+| src/client/combat/bake/prediction.test.mjs | 0.4 | 0.4 | 3 | 0 | 0 |  |
+| src/client/core/camera.test.ts | 0.4 | 0.4 | 2 | 0 | 0 |  |
+| tools/city/buildings/pack.test.ts | 0.4 | 0.3 | 5 | 0 | 0 |  |
+| tools/audio/listen/rooms.test.mjs | 0.4 | 0.3 | 5 | 0 | 0 |  |
+| tests/lab/reports.test.ts | 0.4 | 0.3 | 1 | 0 | 0 |  |
+| src/client/combat/bake/flight.test.mjs | 0.4 | 0.3 | 3 | 0 | 0 |  |
+| tools/city/heroes/dorm-kit/reflections.test.mjs | 0.4 | 0.4 | 2 | 0 | 0 |  |
+| tests/client/turns.test.ts | 0.4 | 0.3 | 6 | 0 | 0 |  |
+| tests/lab/share.test.ts | 0.4 | 0.3 | 5 | 0 | 0 |  |
+| tests/client/trodden.test.ts | 0.3 | 0.3 | 2 | 0 | 0 |  |
+| src/client/characters/army/shock.test.ts | 0.3 | 0.3 | 2 | 0 | 0 |  |
+| tests/core/save.test.ts | 0.3 | 0.3 | 2 | 0 | 0 |  |
+| tools/city/buildings/furniture.test.ts | 0.3 | 0.3 | 2 | 0 | 0 |  |
+| tests/render/warm.test.ts | 0.3 | 0.3 | 3 | 0 | 0 |  |
+| tests/sim/occupied.test.ts | 0.2 | 0.2 | 2 | 0 | 0 |  |
+| src/client/core/leaves.test.ts | 0.2 | 0.2 | 2 | 0 | 0 |  |
+| src/client/combat/bake/handling.test.mjs | 0.2 | 0.2 | 8 | 0 | 0 |  |
+| tests/lab/anatomy.test.ts | 0.2 | 0.2 | 6 | 0 | 0 |  |
+| tests/client/indoors.test.ts | 0.2 | 0.2 | 1 | 0 | 1 | skipped: no town on this machine |
+| tests/render/lean-blocks.test.ts | 0.2 | 0.2 | 1 | 0 | 0 |  |
+| src/client/combat/bake/feel.test.mjs | 0.2 | 0.2 | 4 | 0 | 0 |  |
+| src/client/combat/bake/haze.test.mjs | 0.2 | 0.2 | 2 | 0 | 0 |  |
+| tests/core/names.test.ts | 0.2 | 0.2 | 2 | 0 | 0 |  |
+| tests/lab/gather.test.ts | 0.1 | 0.1 | 3 | 0 | 0 |  |

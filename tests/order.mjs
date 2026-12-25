@@ -13,9 +13,11 @@ globalThis.__collected = { ...real, test: held(real.test), it: held(real.it), de
 const [part, of] = (process.env.TEST_PART ?? '0/1').split('/').map(Number);
 globalThis.__runCollected = () => { collecting = false; const mine = waiting.filter((_, i) => i % of === part); for (const start of process.env.TEST_REVERSE ? mine.reverse() : mine) start(); };
 const names = Object.keys(real).filter((n) => n !== 'default'), isTest = (url = '') => /\.test\.(ts|mjs)$/.test(url);
+// Some files get their tests from a helper beside them (missions/tower.ts, every.ts, keep.ts of the halls), so whoever of us asks for node:test gets the one that waits.
+const ours = (url = '') => url.startsWith('file:') && url !== import.meta.url && !url.includes('/node_modules/');
 const stand = 'data:text/javascript,' + encodeURIComponent(`const t = globalThis.__collected; export default t.default; export const { ${names.join(', ')} } = t;`);
 registerHooks({
-  resolve: (name, context, next) => (name === 'node:test' && isTest(context.parentURL) ? { url: stand, shortCircuit: true } : next(name, context)),
+  resolve: (name, context, next) => (name === 'node:test' && ours(context.parentURL) ? { url: stand, shortCircuit: true } : next(name, context)),
   load(url, context, next) {
     const file = next(url, context);
     // The last line of the file, after everything it waits for.

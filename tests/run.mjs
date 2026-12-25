@@ -15,7 +15,7 @@ const args = process.argv.slice(2), flag = (name) => args.includes(name) && !!ar
 const quick = flag('--quick'), table = flag('--table'), reverse = flag('--reverse'), at = args.indexOf('--jobs');
 // Somebody else is usually working on the Mac at the same time.
 const jobs = at >= 0 ? Number(args.splice(at, 2)[1]) : Math.min(process.platform === 'darwin' ? 3 : 4, availableParallelism());
-// A file that has never been timed is not shared out yet, so it may take longer.
+// Three times what a file took last time, and never less than ten minutes. One that has never been timed gets twenty.
 const LIMIT = 600_000, FIRST = 1_200_000;
 /** A test file runs in a process of its own below the one started here. Both have to go, or the inner one goes on for ever and holds the place of the next. */
 const running = new Set(), end = (pid) => { try { process.kill(-pid, 'SIGKILL'); } catch { /* gone already */ } };
@@ -100,7 +100,7 @@ let types = null;
 const one = async () => {
   for (let job; (job = todo.shift()); ) {
     const { f, part } = job, whole = part === '0/1', env = { ...(!whole && { TEST_PART: part }), ...(reverse && { TEST_REVERSE: '1' }) };
-    const r = read(f, await run(process.execPath, [...(quick && !f.includes(' ') && whole ? [] : ['--test']), ...(reverse || !whole ? ['--import', './tests/order.mjs'] : []), '--test-reporter=tap', '--experimental-strip-types', '--no-warnings', ...(f.includes(' ') ? ['--experimental-test-isolation=none'] : []), ...f.split(' ')], env, before.has(f.split(' ')[0]) ? LIMIT : FIRST));
+    const r = read(f, await run(process.execPath, [...(quick && !f.includes(' ') && whole ? [] : ['--test']), ...(reverse || !whole ? ['--import', './tests/order.mjs'] : []), '--test-reporter=tap', '--experimental-strip-types', '--no-warnings', ...(f.includes(' ') ? ['--experimental-test-isolation=none'] : []), ...f.split(' ')], env, before.has(f.split(' ')[0]) ? Math.max(LIMIT, 3000 * before.get(f.split(' ')[0])) : FIRST));
     if (r.failed.length && ALONE.includes(f) && !again.includes(job)) { again.push(job); continue; }
     // Sharing may be what broke it, and does not say which file it was. Each of them runs again by itself, and only that counts.
     if (r.failed.length && nines.includes(f) && f.includes(' ')) { for (const g of f.split(' ')) todo.push({ f: g, part: '0/1', seconds: 5 }); continue; }
