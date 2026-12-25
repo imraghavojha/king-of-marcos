@@ -1,5 +1,5 @@
 state: working
-step: list every small thing of props.ts with the missions where it stands within 4 m of a player (docs/handoff/small-things.md)
+step: the frame: loading, one material, today's things as fallback (src/client/stage/real.ts, tools/models/things)
 ## Take over
 Nothing yet.
 ## Tested
