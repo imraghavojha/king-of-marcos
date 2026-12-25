@@ -1,1 +1,60 @@
-new red 8, parts 4 of 4 run (reasons for three of them still being checked)
+new red 7, parts 4 of 4
+Frozen commit 5c3f14b6 against base 93d394b2. 248 test files (tests/**, src/**), every file run whole, four side by side, net/server alone.
+The 7 are 4 causes: 5 tests say the GAME is wrong (2 causes), 2 tests are wrong themselves (2 causes). None is "pack".
+
+NEW RED
+1-4 tests/missions/water.test.ts                                                            GAME
+    "a repair crew puts the wedge back in", "without its hammers the crew is only some men",
+    "nobody hammers with a stranger beside him", "a group goes on as before after a save"
+    say: no crew came (all four in toCrew(), line 323, after 90 s)
+    why: the three men of the new crossbow post `nest` (8b7418c6) count as hunters. Act `dam` has pressure.limit 5, so arrivals() in
+    src/sim/acts.ts holds the crew back for its full 600 ticks, and after that it has to find a hidden square near farEast by luck.
+    From the second pin to the crew being sent, one player on the lawn, seeds 1 / 5 / 7:
+      base 18 / 29 / 57 s     frozen 101 / 91 / 72 s     frozen without the nests 16 / 55 / 18 s     (the line says 12 s)
+    The new line of sight (170ff478) is not the cause: with the old world.ts the times are the same.
+    Idea, not tried: do not count the nests as hunters, or give the act a higher limit.
+5   tests/missions/toll-road.test.ts                                                        GAME, small
+    "in the motel act the marker leads on from everywhere under the broken bridge, and never back"
+    says: 2610,-32,-417: sent back 2 times
+    why: the test is new, the base does not have it. At the foot of the ramp (about 2677..2681, -31, -433) one is on the edge of onRamp()
+    (|z + 428| < 5 and y > -31.4), so stretch() in 02-toll-road/index.ts changes between [2698,-438] and rampAt(80) = [2720,-428] and
+    back within 0.2 s, twice for one player (at 18.3 s and at 20.2 s). He arrives all the same: a marker that jumps, nobody is stuck.
+6   tests/missions/way-14.test.ts                                                           TEST
+    "along before the muzzle: they stop, the match goes out, it is lit again, and they hit their own camp"
+    says: 34 lost with seed 2
+    why: luck of the seed. A levy of the camp gets two blows of 17 in at somebody who stands still there. The base does the same with
+    other seeds. More than 25 lost, seeds 1 to 26: base 3 (16, 17, 23), frozen 4 (2, 16, 17, 23). Seeds 17 and 23 cost 62 and 66 now, 34 before.
+    The test only plays 1, 2 and 3.
+7   tests/characters/thrown.test.ts                                                         TEST
+    "the dead lie still, also when others step over them"
+    says: falls forward 0: he lies
+    why: the test is new, it came with 5c3f14b6 itself. It wants more than 60 pictures with grounded >= 0.5. Who falls forward lies still
+    after 55, then the body is frozen on purpose (body.ts:250) and show() is not called any more. The case behind it, "is struck again",
+    cannot pass either: the last blow is at 3.9 s of 5 and sets grounded back, he has 0. What the test is about held in all nine
+    falls: hips rose 0.02 m at most, no turn, moved 0.02 m at most. For the three struck again nothing was measured, for the same reason.
+    Same result with the newer files of cloud-inputs-1224-1715. How it goes on the Mac is not known here.
+
+RED ON BOTH, OLD (same words on both)
+    tests/missions/c-game.test.ts       every flag of the campaign ...: 04-new-year never signals stadium/encore, stadium can no longer be freed
+    tests/missions/life-04.test.ts      3, Walter: his shirt is known in the cheap seats ...
+    tests/missions/still-water.test.ts  whoever goes in beside the walk: the arrow leads to steps ...: 44/2.4: at 42.7
+    tests/missions/water.test.ts        the ramp goes, and nobody who hangs from it goes under the river with it
+    tests/characters/players-hands.test.ts  nobody has claws ...: runs, no weapon: the hand closes in 800 ms (base also: crawls)
+    src/client/core/awnings.test.ts     the list is that of the city as it is built now
+RED ON THE BASE, GREEN NOW
+    tests/missions/water.test.ts        crossbows keep to their bank, shoot in volleys, and stop when the shield is down
+
+PARTS                       files  red tests (new)
+1 tests/missions               64  10 (6)
+2 tests/sim, sim.test.ts       96   0
+3 the rest of tests            73   2 (1)
+4 src                          15   1 (0)
+13 tests in all are red, in 9 files. The base ran those files only, without toll-road, whose red test it does not have.
+
+LEFT OUT BY THE TESTS THEMSELVES
+    tests/client/indoors.test.ts: 1, "no town on this machine" (pack). No grass, bush, trunk or branch inside any building: not checked here.
+    tests/stage/stage.test.ts: 11, their missions are made of acts now.
+
+ALSO FOUND
+    tests/order.mjs is not in the repository, but tests/run.mjs loads it for every long file it shares out. On a fresh clone
+    `node tests/run.mjs` therefore says "test failed" for the longest files without playing them. Run whole they are as above.
