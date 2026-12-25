@@ -1,5 +1,5 @@
-state: ready
-step: the gameplay pass on `cloud/play-09`: `down`, `lift` and `last` are finished; take them in this order. Alone they are as ordered; with four players `lift` still hardly gets a blow in. The new sounds need one patch from the owner of `src/client/audio` (Needs from others, 1)
+state: handoff
+step: the gameplay pass is finished (`down`, `lift`, `last`), `cloud/next` is merged, 99 of 99 tests pass. Read `docs/handoff/top-down.md` first. `lift` and `last` are not in `cloud/next` yet
 
 ## Take over
 
@@ -193,6 +193,8 @@ Not measured again with `shape.ts` since the critique; the table at the top is w
 
 ## Tested
 
+After merging `cloud/next`, on `c6f39b46`: 99 own tests, all pass; `tsc` clean; row 09 of `c-signals.test.ts` passes; `moments 09` 21 of 21 (splits 7/7/7, slides 7/7/7, hangs and falls 7/7/7); three whole games followed to `drive`, with the scene on the bridge in each. Everything below is from before the merge.
+
 On `1317ad84`. `npm run lab -- 09 --seeds 3 --budget 1200`:
 
 ```
@@ -255,7 +257,7 @@ trespasser                3 of 3                       0     11      7.7
 - The rules that are broken are the big moment (1 to 3, see below) and one stranger who got lost in `down` for a while, who has no marker and follows light and voices. In the round before both strangers were lost in up to four acts.
 - `tests/missions/top-down*.test.ts`: 98 tests, all pass. Row 09 of `c-signals.test.ts` passes; rows 01, 02, 03, 04, 12 and 16 fail, and fail the same way on `1d28b614`.
 - `npx tsc --noEmit`: clean.
-- `moments 09`, seven habits, seed 1: the same figures to the percent on `1d28b614` and on `eebecca0`; four of seven miss a part of the leaning on both. Nothing of mine is in it, and you said it will be judged with the new player of the lab. Not run again on `1317ad84`.
+- `moments 09`, seven habits, seed 1: the same figures to the percent on `1d28b614` and on `eebecca0`; four of seven miss a part of the leaning on both. That was the old `lean`: with the new one it is 21 of 21, see above.
 - **Not done:** `tests/net/life.ts`, and any picture or sound of the new things. Nobody has seen or heard them.
 - `src/client/stage/panic.ts` is not used: none of the three orders has a crowd that flees.
 
