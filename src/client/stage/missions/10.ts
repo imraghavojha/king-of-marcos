@@ -101,7 +101,8 @@ function star(f: Frame) {
     for (let i = 1; i < 9; i++) { const q = hung.poseAt(STONE, Math.max(start, f.s.tick - i * 1.6)).p; f.put('trail' + i, i < 4 ? 'flame' : 'dust', q, { size: i < 4 ? 1.5 - i * 0.25 : 0.5 + i * 0.12, far: 400 }); }
     f.light('fireLight', fire, 5200, 34, 0xff7a2a, 400);
   }
-  if (over >= 0 && over < 2.6) for (let i = 0; i < 9; i++) { const a = i * 0.7, r = 0.6 + over * (1.6 + 0.4 * (i % 3)); f.put('footDust' + i, 'dust', f.at(FOOT, Math.cos(a) * r, 0.5 + over * (0.3 + (i % 4) * 0.35), Math.sin(a) * r), { size: 1.4 + over }); }
+  // It runs out over the snow, no higher than a knee. Above it the mast stands clear.
+  if (over >= 0 && over < 1.8) for (let i = 0; i < 9; i++) { const a = i * 0.7, r = 0.6 + over * (2.4 + 0.6 * (i % 3)); f.put('footDust' + i, 'dust', f.at(FOOT, Math.cos(a) * r, 0.2 + over * 0.1 * (i % 3), Math.sin(a) * r), { size: 0.55 + over * 0.28 }); }
   // What fed it hangs out of the foot and strikes against the steel until the roof takes it.
   if (over >= 0 && over < 12) f.put('footSparks', 'sparks', toWorld(foot, [-0.7, 0.8, 0.4]), { size: over < 1 ? 2.4 : 0.8, far: 200 });
   // Steel on the stone of the pediment, where it comes to lie.

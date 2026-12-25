@@ -44,6 +44,8 @@ const mast: Piece = {
     { at: [0, LONG / 2, -SIDE + 0.03], half: [1, LONG / 2, 0.03], surface: 'metal', look: 'none' },
     ...[-1, 1].flatMap((x) => [-1, 1].map((z) => ({ at: [x * 0.94, LONG / 2, z * (SIDE - 0.06)] as Vec3, half: [0.06, LONG / 2, 0.06] as Vec3, surface: 'metal' as const, look: 'steel' as const }))),
     { at: [0, LONG / 2, -SIDE + 0.04], half: [0.3, LONG / 2, 0.035], surface: 'metal', look: 'steel' },
+    // And a narrow one on each side of it, a hand's breadth away, up to the pipes. One can walk on all of that side: with the middle one alone people walked on air.
+    ...[-1, 1].map((x) => ({ at: [x * 0.62, LONG / 2, -SIDE + 0.042] as Vec3, half: [0.21, LONG / 2, 0.02] as Vec3, surface: 'metal' as const, look: 'steel' as const })),
     ...Array.from({ length: 30 }, (_, i) => ({ at: [0, 1 + i * 2, -SIDE + 0.045] as Vec3, half: [0.92, 0.04, 0.035] as Vec3, surface: 'metal' as const, look: 'steel' as const })),
     // Arms for the ropes that held it. The ropes went years ago.
     ...[-1, 1].flatMap((x) => [-1, 1].map((z) => ({ at: [x * 1.75, 30, z * (SIDE - 0.06)] as Vec3, half: [1.15, 0.05, 0.05] as Vec3, surface: 'metal' as const, look: 'steel' as const }))),
@@ -71,7 +73,8 @@ const mast: Piece = {
     { t: DOWN + 0.4, move: [0, -7.3, -2], turn: [0, lies(FOOT[1] - 7.3, 2), 0], ease: 'fall' },
   ],
   cues: [
-    { t: 0, what: 'hit', energy: 1 }, { t: 1, what: 'creak', at: [0, 12, 0], energy: 0.8 }, { t: GOES, what: 'crack', at: [0, 2, 0], energy: 1 }, { t: 3.8, what: 'creak', at: [0, 30, 0], energy: 1 },
+    // Until it lies there, hardly any dust: it is to be seen against the sky, dark and clear, from its foot to the star.
+    { t: 0, what: 'hit', energy: 1, dust: 0.15 }, { t: 1, what: 'creak', at: [0, 12, 0], energy: 0.8, dust: 0 }, { t: GOES, what: 'crack', at: [0, 2, 0], energy: 1, dust: 0.15 }, { t: 3.8, what: 'creak', at: [0, 30, 0], energy: 1, dust: 0 },
     { t: SLAM, what: 'hit', at: [0, 49, 0.4], energy: 1 }, { t: SLAM + 0.1, what: 'hit', at: [0, 59, 0], energy: 1 }, { t: SLAM + 3, what: 'creak', at: [0, 34, 0], energy: 0.7 },
     { t: SINKS, what: 'crack', at: [0, 1, 0], energy: 1 }, { t: SUNK, what: 'hit', at: [0, 3, 0], energy: 1 }, { t: SUNK + 2.6, what: 'creak', at: [0, 44, 0], energy: 0.8 }, { t: SLIPS, what: 'creak', at: [0, 30, 0], energy: 1 }, { t: DOWN, what: 'hit', at: [0, 6, 0], energy: 1 },
   ],
@@ -99,7 +102,7 @@ const deck: Piece = {
     { t: SLAM + 2.7, move: [0, -3.8, -1.2], turn: [0, 0.2, 0.05], ease: 'fall' },
     { t: SLAM + 2.9, move: [0, -3.7, -1.2], turn: [0, 0.22, 0.04], ease: 'stop' },
   ],
-  cues: [{ t: 0, what: 'crack', at: [0, 0, -1], energy: 0.8 }, { t: GOES, what: 'creak', at: [0, 0, -3], energy: 1 }, { t: SLAM + 0.1, what: 'crack', energy: 1 }, { t: SLAM + 2.7, what: 'hit', at: [0, 0, -4], energy: 1 }],
+  cues: [{ t: 0, what: 'crack', at: [0, 0, -1], energy: 0.8, dust: 0.1 }, { t: GOES, what: 'creak', at: [0, 0, -3], energy: 1 }, { t: SLAM + 0.1, what: 'crack', energy: 1 }, { t: SLAM + 2.7, what: 'hit', at: [0, 0, -4], energy: 1 }],
 };
 /** From her balcony to the roof next door, over its little wall. She put it there, some winter. It begins where the
  *  floor ends: anywhere else it is a step in one's way. */
@@ -171,8 +174,8 @@ const stone: Piece = {
   id: 'stone', at: FORGE,
   blocks: [{ at: [0, 0, 0], half: [0.42, 0.36, 0.4], look: 'concrete' }, { at: [0, 0, 0], half: [0.36, 0.42, 0.34], yaw: 0.7, look: 'concrete' }],
   keys: Array.from({ length: 12 }, (_, i): Key => ({ t: ((i + 1) / 12) * FLIGHT, move: arc((i + 1) / 12), turn: [i * 0.8, i * 0.5, 0], ease: 'linear' })),
-  // Gone, with a bang.
-  cues: [{ t: FLIGHT, what: 'break', energy: 1 }],
+  // Gone, with a bang. Without a word about dust something that breaks brings all the dust of a fallen house, and for two seconds nobody saw the mast.
+  cues: [{ t: FLIGHT, what: 'break', energy: 1, dust: 0.2 }],
 };
 export const course: CourseDef = {
   pieces: [...ringPieces, mast, deck, star, last, stone, gangway, leaf],
