@@ -200,7 +200,7 @@ function cut(b: Body) {
       const dx = q.position[0] - at[0], dz = q.position[2] - at[2], d = Math.hypot(dx, dz);
       return d < ahead && Math.abs(q.position[1] - at[1]) < 1.6 && (-dx * Math.sin(b.yaw) - dz * Math.cos(b.yaw)) / Math.max(d, 0.1) > 0.3 && b.sees(q);
     });
-    if (!p || b.open || b.respite || b.spared(p)) return;
+    if (!p || b.open || b.respite || b.spared(p) || !b.turns(p, long)) return;
     b.mark('cutAt');
     b.set('cutTell', long);
     b.chose(p);

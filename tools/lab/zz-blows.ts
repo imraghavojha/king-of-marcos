@@ -38,7 +38,9 @@ function blows(g: Game): Blow[] {
     if (!(a.wind[i] > 0) || !(a.hp[i] > 0) || v.pose[i]) continue;
     const unit = UNITS[v.unit[i]];
     // Without a hand, without a net, with the lamp set down, behind his shield: then he has only what he holds.
-    const shoots = FAR.has(unit) && !(a.maimed[i] & HAND) && !(unit === 'lantern' && a.deployed[i]) && !(unit === 'siphoneer' && a.disabled[i]) && !(unit === 'porter' && !v.shield[i]) && !(unit === 'netter' && !netsLeft(g));
+    // From mission 8 on a looter may have picked up a gun, and shoots with it: range() in army.ts.
+    const armed = unit === 'looter' && !!a.loot[i] && !(a.maimed[i] & HAND) && (g.mission.armedLooters ?? (g.mission.day ?? 0) >= 8);
+    const shoots = armed || FAR.has(unit) && !(a.maimed[i] & HAND) && !(unit === 'lantern' && a.deployed[i]) && !(unit === 'siphoneer' && a.disabled[i]) && !(unit === 'porter' && !v.shield[i]) && !(unit === 'netter' && !netsLeft(g));
     const kind: Kind = v.engine[i] ? 'engine' : a.boss[i] ? 'head' : v.flags[i] & 8 || unit === 'cavalry' ? 'horse' : a.hurl[i] || shoots ? 'shot' : 'close';
     add(a.target[i], kind, i, `${kind === 'head' ? 'head' : kind}: ${a.hurl[i] ? `${unit} throws` : unit}`);
   }
@@ -55,7 +57,7 @@ function blows(g: Game): Blow[] {
   }
   // Two missions have a head with a file of his own: 04 in the saddle (on foot he strikes like the army), and the captain of 10.
   const slot = (group: string) => { const k = a.groups.indexOf(group); return k < 0 ? -1 : a.boss.findIndex((b, i) => b > 0 && a.group[i] === k && a.hp[i] > 0); };
-  if (c['ch/mode'] === SALUTES || (c['ch/mode'] === RIDES && !c['ch/ran'])) { const i = slot('champion'); if (i >= 0 && v.flags[i] & 8) add(stands.some((p) => p.id === c['ch/who']) ? c['ch/who'] : nearest(i), 'head', i, 'head: champion rides'); }
+  if (c['ch/mode'] === SALUTES || (c['ch/mode'] === RIDES && !c['ch/ran'])) { const i = slot('champion'); if (i >= 0 && v.flags[i] & 8) add(a.blow[i] > s.time && stands.some((p) => p.id === a.target[i]) ? a.target[i] : stands.some((p) => p.id === c['ch/who']) ? c['ch/who'] : nearest(i), 'head', i, 'head: champion rides'); }
   if ((c['captain/wind'] ?? 0) > 0) { const i = a.boss.findIndex((b, j) => b > 0 && a.hp[j] > 0 && v.pose[j] === 8); if (i >= 0) add(nearest(i), 'head', i, 'head: captain strikes'); }
   return out;
 }

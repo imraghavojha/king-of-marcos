@@ -2,6 +2,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { hurt, wound } from '../../../src/sim/combat.ts';
+import { strikesAt, turn } from '../../../src/sim/front.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { GATES, RING, ringed, things } from './camp.ts';
 import { bowl, east, local, north, south } from './places.ts';
@@ -87,7 +88,8 @@ export function circling(ctx: MissionContext) {
       if (d > best) [who, best] = [i, d];
     }
     if (who < 0 && alive.length === 1 && Math.hypot(v.x[alive[0]] - p.position[0], v.z[alive[0]] - p.position[2]) > 11 && (c['way/' + v.id[alive[0]]] ?? 0) < 0) who = alive[0];
-    if (who < 0) continue;
+    // Two strike at him already: the next one's turn, or his a little later.
+    if (who < 0 || !turn(g, who, p, 2)) continue;
     const from: Vec3 = [v.x[who], v.y[who], v.z[who]],
       // Somebody who has lost this round before, or lies there every time, they ride past. It is close enough for the stand.
       // Whoever has got behind a cart, as he was told, is ridden at straight through it.
@@ -163,6 +165,8 @@ function pass(ctx: MissionContext, i: number, L: number, go: (i: number, X: numb
     if (since(ctx, 'lane/spent' + L) > 2.8) close(ctx, L, ctx.alive('r2'));
     return;
   }
+  const whom = c['lane/hit' + L] ? undefined : ctx.players.find((p) => p.id === a.target[i] && p.health > 0);
+  if (whom) strikesAt(g, i, whom, 2);
   if (age < WARNING) {
     go(i, x, z);
     v.yaw[i] = Math.atan2(x - end[0], z - end[2]);

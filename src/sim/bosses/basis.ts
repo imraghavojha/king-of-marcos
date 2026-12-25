@@ -8,6 +8,7 @@ import { mayControl, reach, spared, took } from '../control.ts';
 import { knock, pushed, rules } from '../pressure.ts';
 import { anim } from '../state.ts';
 import { quiet } from './quiet.ts';
+import { NOBODY, strikesAt, turn as mayStrike } from '../front.ts';
 import { gather, uphill } from '../legs.ts';
 import { gait } from '../../shared/gait.ts';
 import { heed, stretch } from '../../shared/stride.ts';
@@ -216,6 +217,8 @@ export class Body {
     // Never two things at once: not while somebody whom it would meet is in a net or on a hook.
     if (this.standing().some((p) => (p === whom || flat(p.position, at) < b.reach + 1) && this.spared(p))) return false;
     const long = this.tell(b);
+    // Two are at him already: he waits for his turn like everybody else.
+    if (whom && !this.turns(whom, long)) return false;
     if (whom && b.push) this.grip(whom, long);
     this.set('long', long);
     this.set('blow', n);
@@ -224,6 +227,7 @@ export class Body {
     this.set('whom', whom ? whom.id : -1);
     // So long he holds a place at them. See drive.ts.
     this.g.s.army.blow[this.i] = this.g.s.time + long;
+    if (!whom) this.g.s.army.target[this.i] = NOBODY;
     if (whom) this.chose(whom);
     this.say('tell/' + id);
     this.announce(id);
@@ -301,6 +305,11 @@ export class Body {
     a.target[this.i] = p.id;
     a.press[this.i] = 2;
   }
+
+  /** Is it his turn to strike at him, for so many ticks? If not he waits, see front.ts. */
+  turns(p: PlayerState, ticks: number) { return mayStrike(this.g, this.i, p, ticks); }
+  /** He is still at it. */
+  goesOn(p: PlayerState) { strikesAt(this.g, this.i, p, 2); }
 
   // ---- Legs
   turn(to: ArrayLike<number>, rate: number) {

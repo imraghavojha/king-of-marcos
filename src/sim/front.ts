@@ -1,10 +1,11 @@
 import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { counter, unit as U } from './state.ts';
-import { behind } from './pressure.ts';
+import { behind, guardOf, rules } from './pressure.ts';
 import { squadTick } from './squad.ts';
 import { smokeAt, smokeTick, type Growing } from './pots.ts';
-import { GONE, KNEE } from './body.ts';
+import { GONE, HAND, KNEE } from './body.ts';
+import { netsLeft } from './control.ts';
 import { against, called, calledFrom, smokes } from './manner.ts';
 import { hold, HOLD, shelter } from './nerve.ts';
 
@@ -35,6 +36,8 @@ export interface Cast {
   tollZ: number;
   side: number;
   sideUntil: number;
+  /** Until this tick somebody at the head of an army waits for his turn to strike him. See turn(). */
+  waits?: number;
 }
 /** Men who may be close to a player at a time, or to friends who stand together. */
 export function castSize(g: Game, friends = 0) {
@@ -53,6 +56,89 @@ export function holds(g: Game, i: number) {
   const a = g.s.army;
   return a.place[i] > 0 || a.wind[i] > 0 || a.press[i] > 0;
 }
+
+// ---- One count for all blows from close by.
+//
+// Never more than two of them on their way to one player at once, whoever strikes, and beside them one shot or throw (RULES in pressure.ts;
+// on hard three). A soldier is counted by army.ts from the moment his arm goes back. Whoever does not strike by its rules has to ask here:
+// the head of an army on foot or on his horse, and a scripted man of an act. If there is no place he waits in his stance and asks again,
+// and until he has got one no soldier takes the next free one. The other way round a soldier waits while he strikes. Nobody is ever stopped
+// in a blow that has begun.
+const most = (g: Game) => Math.max(2, rules(g).melee);
+/** For a blow that is meant for a place and not for anybody. */
+export const NOBODY = 255;
+const shooters = new Set<number>([U.crossbowman, U.longbowman, U.firePot, U.pavise, U.hookman, U.netter, U.siphoneer, U.lantern, U.porter]);
+/** Does he shoot or throw? The same as range() in army.ts from 8 m on. */
+export function shoots(g: Game, i: number) {
+  const a = g.s.army,
+    b = a.view,
+    u = b.unit[i];
+  if (a.hurl[i]) return true;
+  if (b.flags[i] & 8 || a.maimed[i] & HAND) return false;
+  if (b.engine[i]) return b.engine[i] < 3;
+  if (u === U.looter) return !!a.loot[i] && (g.mission.armedLooters ?? (g.mission.day ?? 0) >= 8);
+  if (u === U.porter) return b.shield[i] > 0;
+  if (u === U.lantern) return !a.deployed[i];
+  if (u === U.netter) return netsLeft(g);
+  if (u === U.siphoneer) return !a.disabled[i];
+  return shooters.has(u);
+}
+/** Blows from close by on their way to this player now, without those of `but`. */
+export function blowsAt(g: Game, id: number, but = -1) {
+  const a = g.s.army,
+    b = a.view;
+  let n = 0;
+  for (let i = 0; i < b.count; i++) if ((a.wind[i] || a.blow[i] > g.s.time) && i !== but && a.target[i] === id && a.hp[i] > 0 && (a.blow[i] > g.s.time || (!b.pose[i] && !shoots(g, i)))) n++;
+  return n;
+}
+/** `i` strikes at this player for so many ticks from now on. For whoever has had his turn, and goes on. */
+export function strikesAt(g: Game, i: number, p: PlayerState, ticks: number) {
+  const a = g.s.army;
+  a.target[i] = p.id;
+  a.blow[i] = Math.max(a.blow[i], g.s.time + ticks);
+}
+/** May `i` begin a blow at this player? If so it is counted for `ticks`. If not he waits, and the next place is his. */
+export function turn(g: Game, i: number, p: PlayerState, ticks: number) {
+  if (blowsAt(g, p.id, i) < most(g)) {
+    strikesAt(g, i, p, ticks);
+    return true;
+  }
+  const cast = g.s.casts[p.id];
+  if (cast) cast.waits = g.s.time + 2;
+  return false;
+}
+/** Could he begin a blow in this tick? */
+function ready(g: Game, i: number) {
+  const a = g.s.army,
+    d = g.crowd.distance[i],
+    u = a.view.unit[i],
+    reach = u === U.cavalry || a.view.flags[i] & 8 ? 4 : u === U.spearman ? 3.5 : 3.2;
+  return d <= reach && a.hp[i] > 0 && !a.wind[i] && !a.passive[i] && !a.panic[i] && a.delay[i] < 2 && !a.stun[i] && !shoots(g, i) &&
+    (a.view.engine[i] > 0 || g.s.time >= guardOf(g, g.s.players[g.crowd.near[i]]).strike);
+}
+/** Where the heads of the army and the soldiers together are as many as may strike at one player, no soldier begins. Only if one could, for
+ * army.ts also asks this number who stands in the ring round him. */
+function headsTick(g: Game) {
+  const s = g.s,
+    a = s.army,
+    c = g.crowd,
+    heads = [0, 0, 0, 0];
+  for (let i = 0; i < a.view.count; i++) {
+    if (a.blow[i] <= s.time || a.wind[i] || !(a.hp[i] > 0)) continue;
+    const k = g.playerIndex(a.target[i]);
+    if (k >= 0) heads[k]++;
+  }
+  for (let k = 0; k < s.players.length; k++) {
+    if ((s.casts[s.players[k].id]?.waits ?? 0) > s.time) heads[k]++;
+    if (!heads[k] || c.attacks[k] + heads[k] < most(g)) continue;
+    for (let n = 0; n < c.count && c.distance[c.index[n]] <= 4; n++)
+      if (c.near[c.index[n]] === k && ready(g, c.index[n])) {
+        c.attacks[k] = Math.max(c.attacks[k], rules(g).melee);
+        break;
+      }
+  }
+}
+
 const fronted = new Set<number>([
   U.levy, U.manAtArms, U.spearman, U.knight, U.penitent, U.dog, U.sergeant, U.cavalry, U.drummer, U.priest, U.bearer,
 ]);
@@ -82,6 +168,7 @@ export function frontTick(g: Game) {
     a = s.army,
     b = a.view,
     c = g.crowd;
+  headsTick(g);
   count.fill(0);
   meanX.fill(0);
   meanZ.fill(0);

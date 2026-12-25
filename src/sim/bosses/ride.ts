@@ -87,7 +87,7 @@ export function mounts(b: Body, horse: VehicleState) {
 /** One pass at somebody. Call `pass` every tick; it returns 'done' in the tick in which he may think of something else. */
 export function charge(b: Body, p: PlayerState) {
   // Whoever is in a net is not ridden down as well, and nobody whom something has just been shown.
-  if (b.spared(p) || b.respite) return;
+  if (b.spared(p) || b.respite || !b.turns(p, 2)) return;
   b.mark('ride');
   b.del('rideTell');
   b.set('leg', 0);
@@ -119,7 +119,11 @@ export function pass(b: Body, s: Pass): 'shows' | 'rides' | 'wheels' | 'stopped'
   const t = b.since('ride'), tell = b.get('rideTell'), at = b.at, { g } = b;
   s = { ...s, speed: s.speed * (lesson ? CALM : 1), fixed: b.get('rideFixed') };
   const whom = b.c.players.find((p) => p.id === b.get('last', -1) && p.health > 0);
-  if (whom && b.get('leg') < 2) b.aims(whom);
+  if (whom && b.get('leg') < 2) {
+    b.aims(whom);
+    // From the raised lance until it has struck or is past.
+    if (!b.has('struck/' + whom.id)) b.goesOn(whom);
+  }
   if (t <= tell) {
     if (whom && t <= tell - s.fixed) {
       const d = Math.max(1, flat(whom.position, at)), dx = (whom.position[0] - at[0]) / d, dz = (whom.position[2] - at[2]) / d, side = s.lead ?? 0;

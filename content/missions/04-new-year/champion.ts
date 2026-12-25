@@ -5,6 +5,7 @@ import { anim } from '../../../src/sim/state.ts';
 import { hurt, wound } from '../../../src/sim/combat.ts';
 import { heed } from '../../../src/shared/stride.ts';
 import { more } from '../../../src/sim/bosses/way.ts';
+import { strikesAt, turn } from '../../../src/sim/front.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { PADS, RING, ringed } from './camp.ts';
 import { bowl, east, local, north } from './places.ts';
@@ -220,9 +221,12 @@ function riding(ctx: MissionContext, i: number, crew: PlayerState[]) {
     x = v.x[i],
     z = v.z[i],
     age = ctx.tick - (c['ch/at'] ?? ctx.tick),
-    p = quarry(ctx, crew, x, z),
     long = choice(ctx) === 'lance';
+  let p = quarry(ctx, crew, x, z);
   const struck = blow(ctx, i);
+  // From the raised lance until it has struck or he is past, one of the two who may strike at somebody at once is he.
+  const whom = crew.find((q) => q.id === g.s.army.target[i]);
+  if (c['ch/mode'] === CHARGE && !c['ch/ran'] && whom) strikesAt(g, i, whom, 2);
   if (c['ch/mode'] === CIRCLE) {
     // Whoever has climbed over the fence is not in it. He waits in the middle, and four thousand people say what they think.
     const [hx, , hz] = local(p.position);
@@ -240,10 +244,12 @@ function riding(ctx: MissionContext, i: number, crew: PlayerState[]) {
       away = Math.atan2(RING.z - pz, RING.x - px),
       end = bowl(RING.x + Math.cos(away) * RING.rx * 0.8, RING.z + Math.sin(away) * RING.rz * 0.8);
     go(ctx, i, end[0], end[2]);
-    if (age > 30 && (Math.hypot(end[0] - x, end[2] - z) < 3 || age > 190) && flat(p.position, x, z) > 9) mode(ctx, SALUTE);
+    if (age > 30 && (Math.hypot(end[0] - x, end[2] - z) < 3 || age > 190) && flat(p.position, x, z) > 9 && turn(g, i, p, 2)) mode(ctx, SALUTE);
     return;
   }
   if (c['ch/mode'] === SALUTE) {
+    // The nearest one changes. But where two strike already there is no place for him, and he stays with the one he has greeted.
+    if (!turn(g, i, p, 2)) strikesAt(g, i, (p = whom ?? p), 2);
     if (age === 1) cue(ctx, 'champion/salute');
     go(ctx, i, x, z);
     v.yaw[i] = Math.atan2(x - p.position[0], z - p.position[2]);

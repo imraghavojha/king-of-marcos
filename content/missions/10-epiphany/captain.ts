@@ -4,6 +4,7 @@ import { hurt } from '../../../src/sim/combat.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { more } from '../../../src/sim/bosses/way.ts';
+import { turn as mayStrike } from '../../../src/sim/front.ts';
 import { strike } from '../../../src/shared/movement.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { DOME, NORTH_DOOR } from './places.ts';
@@ -122,7 +123,7 @@ function fight(c: C, i: number) {
     // Slow to come round. Whoever keeps moving is always behind him.
     const left = turn(c, i, x, z, 2.1);
     v.anim[i] = anim.brace;
-    if (left < 0.5 && !(counters['captain/rest'] > 0)) { counters['captain/wind'] = winds(); c.act({ signal: 'captain/draws' }); }
+    if (left < 0.5 && !(counters['captain/rest'] > 0) && mayStrike(g, i, p, winds())) { counters['captain/wind'] = winds(); c.act({ signal: 'captain/draws' }); }
     return;
   }
   if (!towards(c, i, p.position, d > 13 ? 2.5 : 1.75)) { v.anim[i] = anim.idle; turn(c, i, x, z, 2.1); }
