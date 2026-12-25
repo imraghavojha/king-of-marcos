@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { areas, building, clearance, floorOf, inTower, spot, storey } from '../../content/missions/09-top-down/places.ts';
+import { areas, building, clearance, CLINGS, floorOf, inTower, JAM, spot, storey, WINDOWS } from '../../content/missions/09-top-down/places.ts';
+import { hang } from '../../content/missions/09-top-down/cloth.ts';
 import { LOADING } from '../../content/missions/09-top-down/shaft.ts';
+import { startAt } from '../../src/lab/adapter.ts';
 import { Button } from '../../src/shared/types.ts';
 import type { PlayerState, Vec3 } from '../../src/shared/types.ts';
 import { built, flat, M, tower, toward, type Tower } from './tower.ts';
@@ -17,7 +19,7 @@ async function later(act: string, at: Vec3, crew = 1, seed = 3) {
   if (after('last')) done.push('two/seen', 'two/slack', 'two/leans', 'two/stands');
   if (after('knocking') && !after('down')) done.splice(3);
   for (const id of done) n[id] = g.s.time;
-  if (after('lift')) (n['cloth/times'] = 2), (n['cloth/done'] = g.s.time);
+  if (after('lift')) (n['cloth/times'] = 3), (n['cloth/done'] = g.s.time);
   g.runtime.act({ goto: act } as never);
   g.s.players.forEach((p, i) => t.put(p, [at[0] + 0.7 * i, at[1], at[2]]));
   t.step();
@@ -65,9 +67,59 @@ test('the door on nine: with the bar, and ten goes on sleeping', built, async ()
   assert.ok(t.until(() => has('guard/found'), 3));
   assert.equal(t.act(), 'down');
   // His last round, and then he comes along.
-  const seen = ['guard/pane', 'guard/handle', 'guard/book'];
+  const seen = ['guard/pane', 'guard/book'], from = g.s.time;
+  assert.equal(g.s.objective!.goal, 'His last round');
   assert.ok(t.until(() => seen.every(has), 80), t.heard.filter((h) => h.startsWith('guard')).join());
   assert.ok(t.until(() => t.n['guard/follows'] !== undefined, 12));
+  assert.ok(g.s.time - from < 30 * 55, 'he does not stand at the glass until he gives up: ' + (g.s.time - from) / 30);
+  t.wait(0.1);
+  assert.equal(g.s.objective!.goal, 'The red floor');
+});
+
+test('his last round: two do it for him, at two places, and he is ready much sooner', built, async () => {
+  const soon: number[] = [];
+  for (const help of [false, true]) {
+    const t = await later('door', spot(9, -5.2, -11.4), help ? 4 : 1), { has, n, g } = t;
+    n['door/heard'] = n['bar/taken'] = g.s.time;
+    delete n['guard/found'];
+    t.g.runtime.act({ setProp: 'round/pane', active: false });
+    g.s.used.push('door');
+    assert.ok(t.until(() => n['guard/found'] !== undefined, 8), 'found');
+    assert.ok(t.until(() => n['guard/signs'] !== undefined, 12), 'and he has something to do');
+    const from = g.s.time;
+    if (help) for (const k of ['pane', 'book']) {
+      const at = g.s.props.find((q) => q.id === 'round/' + k)!;
+      assert.ok(at.active, k + ' can be done for him');
+      t.hold([at.position[0], at.position[1] - 0.9, at.position[2]], 3.4);
+      assert.ok(has('guard/' + k), k);
+    }
+    assert.ok(t.until(() => n['guard/follows'] !== undefined, 90), 'he comes along');
+    for (const k of ['pane', 'book']) assert.ok(has('guard/' + k), k);
+    soon.push((g.s.time - from) / 30);
+    assert.ok(!g.s.props.some((q) => q.id.startsWith('round/') && q.active), 'and nothing is left to be done');
+  }
+  assert.ok(soon[1] < 20 && soon[0] > 20 && soon[0] < 55, soon.map(Math.round).join(' and '));
+});
+
+test('under the crack: whoever carries gets it on his head, unless somebody holds it up or has wedged it', built, async () => {
+  for (const how of ['nobody', 'held', 'wedged'] as const) {
+    const t = await later('ward', spot(3, 0, 5), how === 'held' ? 2 : 1), { n, g } = t, [p, q] = g.s.players, post = g.s.props.find((o) => o.id === 'post')!;
+    n['ward/asked'] = n['ward/hit'] = n['ward/lit'] = g.s.time - 150;
+    g.s.used.push('lamp');
+    assert.ok(t.until(() => post.active, 3), 'it stands there');
+    if (how === 'wedged') { t.hold(spot(3, -0.6, 6.8), 13); assert.ok(g.s.used.includes('post')); }
+    let hit = 0;
+    p.carrying = 'bed0';
+    g.s.people.find((h) => h.id === 'bed0')!.mode = 'carry';
+    for (let k = 0; k < 30 * 16; k++) {
+      t.put(p, spot(3, -5, 8.6));
+      if (how === 'held') t.put(q, spot(3, -0.6, 6.8));
+      t.step((_, i) => (i === 1 && how === 'held' ? { buttons: Button.use } : {}), false);
+      if (p.floored) hit++;
+    }
+    assert.equal(hit > 0, how === 'nobody', how + ': ' + hit);
+    assert.ok(p.health > 0);
+  }
 });
 
 test('the door on nine: through the wall, and ten is awake', built, async () => {
@@ -131,6 +183,20 @@ test('whoever begins again above eight does not stand about there, and nothing o
   u.quiet();
   u.wait(1);
   assert.equal(u.g.s.props.filter((q) => q.id.startsWith('roll') && q.active).length, 3);
+});
+
+test('nobody dies of a window while the house splits: he is up there again, before it and after it', built, async () => {
+  const t = await later('lean', spot(8, 3, 3)), { p, n } = t;
+  delete n['lean/skip'];
+  // The windows on the hill side, over the car park.
+  const out = () => t.put(p, [93, spot(8, 0, 0)[1], 28]);
+  for (const when of ['lean/ready', 'lean/back']) {
+    assert.ok(t.until(() => n[when] !== undefined, 60, () => (t.g.s.time % 15 || t.quiet(), {})), when);
+    out();
+    for (let k = 0; k < 60; k++) t.step(undefined, false);
+    assert.ok(p.health > 0 && storey(p.position[1]) === 8, `${when}: ${p.stance} on ${storey(p.position[1])}`);
+    assert.equal(t.act(), 'lean');
+  }
 });
 
 test('two of theirs in one place: one steps aside, whoever he is', built, async () => {
@@ -206,6 +272,8 @@ test('the bales: one pulls them across the red floor, two are faster, and for wh
 async function ride(crew: number) {
   const t = await later('lift', spot(5, -3, -3), crew);
   const { g } = t;
+  // Nobody gets here in the first minute, and before that its clock cannot jump the whole way: see the games that begin with it.
+  t.until(() => g.s.time > 30 * CLINGS, CLINGS);
   // Those three things are only on once the stairs are gone, so everything as it is after the third stone.
   assert.ok(t.until(() => t.n['stairs/gone'] !== undefined, 8), 'the stairs go');
   for (const id of ['load0', 'load1']) if (!g.s.used.includes(id)) g.s.used.push(id);
@@ -234,6 +302,71 @@ for (const [crew, helps] of [[1, true], [4, false]] as const)
     assert.equal(t.act(), 'ward');
   });
 
+// Pushing it off lets the clock of the lift jump. In a game that begins in this act that can be before the first tick, and a start of 0 means it has not begun.
+for (const [when, tick] of [['at once', 0], ['exactly when its start would be 0', Math.round((JAM + CLINGS - 0.4) * 30)]] as const)
+  test(`the lift, in a game that begins with it: pushed off ${when}, it goes on down`, built, async () => {
+    const t = await tower(1, 3), { g, has } = { ...t, has: (id: string) => t.heard.includes(id) }, n = g.s.counters, c = g.world.course!, p = g.s.players[0], pieces = ['car', 'stones'].map((id) => c.piece(id)), high = () => c.pose(pieces[0]).p[1];
+    const until = (what: () => boolean, seconds: number) => { for (let k = 0; k < seconds * 30 && !what(); k++) { g.s.army.hp.fill(0); t.step(); } return what(); };
+    startAt(g, 'lift');
+    // The leaning is behind them. Without this it calls everybody back to the act after it.
+    n['lean/skip'] = g.s.time;
+    t.wait(1);
+    for (const id of ['load0', 'load1']) if (!g.s.used.includes(id)) g.s.used.push(id);
+    t.put(p, spot(5, -3.6, -3, 0.06));
+    t.step();
+    g.s.used.push('brake');
+    assert.ok(until(() => has('lift/jam'), 60));
+    assert.ok(until(() => g.s.time >= tick - 1, 30));
+    const hangs = high();
+    g.s.used.push('hook');
+    t.step();
+    assert.ok(has('lift/free') && (!tick || g.s.time === tick), 'pushed off at ' + g.s.time);
+    for (const i of pieces) assert.ok(c.state.starts[i] > 0, 'for the picture too it has begun: ' + c.state.starts[i]);
+    t.step();
+    assert.ok(high() < hangs + 0.1, `it does not jump back up, ${hangs.toFixed(2)} to ${high().toFixed(2)}`);
+    assert.ok(until(() => has('lift/down'), 45), 'and it arrives');
+    assert.equal(floorOf(p), 3);
+  });
+
+test('the third hit takes the stairs, or some time without a third; never while somebody comes up the last steps', built, async () => {
+  for (const how of ['third', 'nobody', 'on the steps'] as const) {
+    const t = await later('cloth', spot(5, 6, 3, 0.05)), { g, n, quiet } = t, gone = () => n['stairs/gone'] !== undefined;
+    n['cloth/times'] = how === 'on the steps' ? 3 : 2;
+    n['cloth/done'] = g.s.time;
+    if (how === 'on the steps') {
+      n['cloth/done'] = g.s.time - 90;
+      t.put(t.p, spot(5, 2.1, -2.6, -0.3));
+      for (let k = 0; k < 150; k++) {
+        const to = spot(5, 2.1, 3);
+        quiet();
+        t.step(() => (k < 60 ? { yaw: toward(t.p, to), walk: 0.6 } : {}));
+        assert.equal(floorOf(t.p), 5, 'he is not pushed back into the hole');
+      }
+      assert.ok(gone());
+      continue;
+    }
+    // Alone, the night guard would hang the third.
+    if (how === 'nobody') n['guard/hangs'] = g.s.time - 9999;
+    const wait = (seconds: number) => { for (let k = 0; k < seconds * 30; k++) { quiet(); t.step(); } };
+    wait(15);
+    assert.ok(!gone(), 'there is time for another one');
+    if (how === 'third') {
+      const i = WINDOWS.findIndex((w) => w.level === 5 && w.side === 'front');
+      hang(g.runtime, i);
+      wait(6);
+      assert.ok(!gone(), 'nor while one hangs there');
+    }
+    assert.ok(t.until(gone, 12), how);
+    assert.equal(n['cloth/times'], how === 'third' ? 3 : 2);
+  }
+});
+
+test('whoever is further down when the stairs go hears nothing about a lift', built, async () => {
+  const t = await later('lift', spot(3, 3, 6, 0.05)), says = (key: string) => t.n['said/' + key] !== undefined;
+  t.wait(14);
+  assert.ok(!says('stairs') && !says('lift') && !says('heavy'));
+});
+
 test('the lift: a shot over their heads, and they let go of the brake', built, async () => {
   const t = await ride(1), { g, has } = t;
   assert.ok(t.until(() => has('lift/chest'), 30));
@@ -243,33 +376,39 @@ test('the lift: a shot over their heads, and they let go of the brake', built, a
   assert.ok(g.s.players[0].health > 0 && floorOf(g.s.players[0]) === 3);
 });
 
-test('the hospital: a lamp, three men, and nobody lifts them twice; what went astray before does not count', built, async () => {
-  const t = await later('lift', spot(5, -9, 3)), { g, has, n } = t, a = g.s.army;
-  g.runtime.act({ goto: 'ward' } as never);
-  t.put(t.p, spot(3, 2.4, 2));
-  t.step();
-  // Hit by something that was still in the air.
-  const code = a.groups.indexOf('wounded'), one = [...a.group].findIndex((q, i) => q === code && a.hp[i] > 0);
-  a.hp[one] -= 1;
-  t.wait(5);
-  assert.ok(!has('ward/shot'), 'nobody holds that against them');
-  assert.ok(n['ward/asked'] !== undefined, 'he asks');
-  t.hold(spot(3, 2.6, 2.9), 15.5);
-  assert.ok(has('ward/light') && has('ward/hit'));
-  assert.ok(t.until(() => has('ward/crack'), 3));
-  for (const k of [0, 1, 2]) {
-    const h = g.s.people.find((q) => q.id === 'bed' + k)!;
-    assert.equal(h.kind, 'wounded');
-    const [x, y] = inTower(h.position[0], h.position[2]);
-    t.hold(spot(3, x, y - 0.7), 2.4);
-    assert.equal(h.mode, 'carry', 'he has number ' + k);
-    t.put(t.p, spot(3, 1.4, 1.4));
-    assert.ok(t.until(() => has('ward/bed/' + k), 3), 'he lies in the middle of the house');
-  }
-  assert.ok(t.until(() => t.act() === 'saws', 14), t.act());
-  t.hold(spot(3, 1.2, 1.2), 2);
-  assert.ok(!t.p.carrying, 'they have been carried once');
-});
+for (const [crew, men] of [[1, 2], [3, 3]] as const)
+  test(`the hospital with ${crew}: a lamp, ${men} men, and nobody lifts them twice; what went astray before does not count`, built, async () => {
+    const t = await later('lift', spot(5, -9, 3), crew), { g, has, n } = t, a = g.s.army;
+    // One has fallen past everything and stands there long before the others.
+    g.s.players.forEach((p, i) => t.put(p, spot(3, 2.4 - i, 2)));
+    t.wait(1);
+    assert.equal(n['ward/asked'], undefined, 'he does not begin to wait yet');
+    g.runtime.act({ goto: 'ward' } as never);
+    t.put(t.p, spot(3, 2.4, 2));
+    t.step();
+    // Hit by something that was still in the air.
+    const code = a.groups.indexOf('wounded'), one = [...a.group].findIndex((q, i) => q === code && a.hp[i] > 0);
+    a.hp[one] -= 1;
+    t.wait(5);
+    assert.ok(!has('ward/shot'), 'nobody holds that against them');
+    assert.ok(n['ward/asked'] !== undefined, 'he asks');
+    t.hold(spot(3, 2.6, 2.9), 15.5);
+    assert.ok(has('ward/light') && has('ward/hit'));
+    assert.ok(t.until(() => has('ward/crack'), 3));
+    assert.equal(g.s.people.filter((q) => q.id.startsWith('bed')).length, men);
+    for (let k = 0; k < men; k++) {
+      const h = g.s.people.find((q) => q.id === 'bed' + k)!;
+      assert.equal(h.kind, 'wounded');
+      const [x, y] = inTower(h.position[0], h.position[2]);
+      t.hold(spot(3, x, y - 0.7), 2.4);
+      assert.equal(h.mode, 'carry', 'he has number ' + k);
+      t.put(t.p, spot(3, 1.4, 1.4));
+      assert.ok(t.until(() => has('ward/bed/' + k), 3), 'he lies in the middle of the house');
+    }
+    assert.ok(t.until(() => t.act() === 'saws', 14), t.act());
+    t.hold(spot(3, 1.2, 1.2), 2);
+    assert.ok(!t.p.carrying, 'they have been carried once');
+  });
 
 /** Three ropes. Slowly and one after the other, or not at all. */
 test('the archive: whoever stays between the shelves cuts three ropes, and holds the beam', built, async () => {
@@ -338,7 +477,7 @@ test('the last man: over the bridge between lowered crossbows, or not', built, a
 
 test('the drive: he looks in, they make room, and they are home; whoever gets out is driven after', built, async () => {
   const { person } = await import('../../tools/lab/person.ts'), { led } = await import('../../src/lab/adapter.ts');
-  for (const how of ['stays in', 'walks beside it', 'walks ahead']) {
+  for (const how of ['stays in', 'walks beside it', 'walks ahead', 'goes back', 'is far away']) {
     const leaves = how !== 'stays in';
     const t = await later('last', spot(3, 20, -1)), { g, has, n } = t;
     t.wait(0.5);
@@ -346,14 +485,14 @@ test('the drive: he looks in, they make room, and they are home; whoever gets ou
     const h = g.s.people.find((q) => q.id === 'last')!;
     h.position = [...areas.litter.center];
     t.put(t.p, [areas.van.center[0] + 3, areas.van.center[1], areas.van.center[2]]);
-    const bot = person(g, 5, 0);
+    const bot = person(g, 5, 0), there = ([x, z]: [number, number]): Vec3 => [x, g.world.groundHeight(x, z, -15), z];
     let snap = g.tick().snapshot, worst = 100;
     for (let k = 0; k < 30 * 170 && !has('drive/home'); k++) {
       const out = leaves && has('drive/pass');
       // Out of it, and never in again. He goes along beside it.
       const v = g.s.vehicles.find((q) => q.kind === 'suburban')!;
       if (out && t.p.vehicle !== null) { v.occupants.splice(0); t.p.vehicle = null; }
-      if (out && k % 20 === 0) how === 'walks ahead' ? t.put(t.p, [104, g.world.groundHeight(104, 134, -30), 134]) : t.put(t.p, [v.position[0] + 5, g.world.groundHeight(v.position[0] + 5, v.position[2], v.position[1] + 1), v.position[2]]);
+      if (out && k % 20 === 0) how !== 'walks beside it' ? t.put(t.p, there(how === 'walks ahead' ? [104, 134] : how === 'goes back' ? [100, 24] : [40, 190])) : t.put(t.p, [v.position[0] + 5, g.world.groundHeight(v.position[0] + 5, v.position[2], v.position[1] + 1), v.position[2]]);
       g.input(1, out ? { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 } : { ...bot.play(led(g, snap)), seq: g.s.time + 1 });
       const r = g.tick();
       snap = r.snapshot;
@@ -363,8 +502,29 @@ test('the drive: he looks in, they make room, and they are home; whoever gets ou
     const drive = t.heard.filter((q) => q.startsWith('drive')).join();
     for (const id of ['drive/halt', 'drive/stood', 'drive/looks', 'drive/pass', 'drive/home']) assert.ok(has(id), how + ': ' + id + ' of ' + drive);
     assert.equal(has('drive/lena'), leaves, drive);
-    if (!leaves) for (const id of ['drive/throw', 'drive/kin', 'drive/found', 'drive/through']) assert.ok(has(id), id + ' of ' + drive);
+    if (!leaves) {
+      for (const id of ['drive/throw', 'drive/kin', 'drive/found', 'drive/touched', 'drive/through']) assert.ok(has(id), id + ' of ' + drive);
+      // Nobody has got out, so the night guard did, and he sits in it again.
+      const him = g.s.people.find((q) => q.id === 'guard')!, v = g.s.vehicles.find((q) => q.kind === 'suburban')!;
+      assert.ok(n['drive/out'] !== undefined && flat(him.position, v.position) < 1.4, 'he is not left behind: ' + flat(him.position, v.position).toFixed(1));
+    }
+    assert.equal(n['said/home'], undefined, 'not before they are there');
     assert.ok(worst > 60, 'nobody shoots at them: ' + worst);
     assert.ok(t.until(() => t.act() === 'look', 8), t.act());
+    assert.ok(n['said/home'] !== undefined, 'thank you, among his own people');
   }
+});
+
+test('outside, and nobody ever looks round: it falls all the same, and no empty van goes round and round', built, async () => {
+  const t = await later('drive', [93, -23.3, 22.4]), { g } = t, v = g.s.vehicles.find((q) => q.kind === 'suburban')!;
+  // A shot has fallen, and then they walk off, a long way from the tower and from the van.
+  t.n['drive/broken'] = t.n['drive/pass'] = g.s.time;
+  v.route = [[...v.position]];
+  const far: Vec3 = [104, g.world.groundHeight(104, 150, -30), 150], away = () => ({ yaw: toward(t.p, spot(9, 0, 0)) + Math.PI });
+  for (let k = 0; k < 30 * 75 && t.act() !== 'look'; k++) {
+    if (k % 15 === 0) t.put(t.p, far), t.quiet();
+    t.step(away);
+  }
+  assert.equal(t.act(), 'look');
+  assert.equal(v.route, undefined, 'nobody drives it any more');
 });

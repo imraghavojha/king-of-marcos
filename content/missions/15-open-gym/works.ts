@@ -5,7 +5,7 @@ import { knock } from '../../../src/sim/pressure.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { unit } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, LINE_YAW, line } from './places.ts';
+import { areas, formed, LINE_YAW, line } from './places.ts';
 import { COUNT, EMPTY, horse, WAYS, type Way } from './herd.ts';
 import { shout, tell } from './words.ts';
 
@@ -140,30 +140,7 @@ export function drawUp(c: C) {
   if (!mark(c, 'line/up')) return;
   // Nobody has blown the horn from the climbing wall: a third of them are still at supper.
   const n = Math.round(RIDERS[Math.min(3, Math.max(0, c.players.length - 1))] * (c.used('horn') ? 0.67 : 1));
-  for (let k = 0; k < n; k++) c.act({ spawn: { unit: 'cavalry', at: line(k + (13 - n) / 2), count: 1, fixed: true, group: 'line', contingent: 'orsola', pose: 'guard', yaw: LINE_YAW } });
-}
-export function charge(c: C) {
-  const { counters: n } = c;
-  if (n['line/up'] === undefined) return;
-  // Their own horses have come through them. Whoever is still in the saddle does not wait for more.
-  if (over(c)) {
-    if (since(c, 'herd/go') > PASSED && mark(c, 'line/off')) c.act({ group: 'line', pose: 'flee' });
-    return;
-  }
-  const nearest = Math.min(...standing(c).map((p) => flat(p.position, areas.far.center)));
-  if (n['line/horn'] === undefined) {
-    // Somebody is well out on the grass, or has shot at them.
-    if (!(standing(c).some((p) => flat(p.position, areas.centre.center) < 44) && nearest < 92) && c.alive('line') >= RIDERS[Math.min(3, c.players.length - 1)]) return;
-    mark(c, 'line/horn');
-    c.act({ signal: 'line/horn' });
-    shout(c, 'horn');
-    return;
-  }
-  // The trumpet, a breath, and then all of them.
-  if (since(c, 'line/horn') > 2.4 && mark(c, 'line/go')) {
-    c.act({ signal: 'line/charge' });
-    c.act({ group: 'line', pose: 'join' });
-  }
+  for (let k = 0; k < n; k++) c.act({ spawn: { unit: 'cavalry', at: over(c) ? line(k + (13 - n) / 2) : formed(k, n), count: 1, fixed: true, group: 'line', contingent: 'orsola', pose: 'guard', yaw: LINE_YAW } });
 }
 /** They have ridden, and somebody stands where they stood, or has got off the grass on the far side. */
 const behind = (c: C) => since(c, 'line/go') > 10 && (!!c.near('far', 15) || !!c.near('touch', 9));

@@ -9,6 +9,7 @@ import type { Frame } from '../score.ts';
 import { Air, Beam } from './air.ts';
 import { Lanes } from './lanes.ts';
 import { Love } from './love.ts';
+import { Drapes } from './drapes.ts';
 import { Fires, type Blaze } from './fires.ts';
 import { Ground } from './ground.ts';
 import { box, looks, material } from './kit.ts';
@@ -18,7 +19,7 @@ import { Under } from './under.ts';
 const CAVALRY = UNITS.indexOf('cavalry');
 /** The field as the army has left it. Drawn on top of the real one, which is still there underneath. */
 export class Bowl {
-  private ground?: Ground; private fires?: Fires; private love?: Love; private lanes?: Lanes; private air?: Air; private beams: Beam[] = []; private under?: Under; private tower?: Tower; private readonly raised = [0, 0, 0];
+  private ground?: Ground; private fires?: Fires; private love?: Love; private drapes?: Drapes; private lanes?: Lanes; private air?: Air; private beams: Beam[] = []; private under?: Under; private tower?: Tower; private readonly raised = [0, 0, 0];
   private readonly group = new T.Group(); private paint?: T.Material;
   private readonly sets: { mesh: T.InstancedMesh; owners: number[] }[] = [];
   private readonly up: boolean[] = things.map(() => true); private lit = -1; private readonly last = new Map<number, [number, number]>(); private sooty = 0;
@@ -40,6 +41,7 @@ export class Bowl {
     this.stand();
     this.fires = new Fires(ctx);
     this.love = new Love(ctx);
+    this.drapes = new Drapes(ctx);
     this.lanes = new Lanes(ctx);
     this.under = new Under(ctx);
     this.tower = new Tower(ctx);

@@ -75,7 +75,8 @@ test('the door comes for whoever waits at the pool, and carries everybody up the
   for (const players of [1, 4]) {
     const g = start('tide', players), { course } = g.world, i = course!.piece('door'), at = () => course!.poseAt(i, g.s.time).p, seen: SimEvent[] = [];
     let on = false, wet = 0;
-    seen.push(...run(g, DOOR.ends + 12, { each: (_, t) => {
+    // Down on their knees, or it tips them off, water-tide.test.ts.
+    seen.push(...run(g, DOOR.ends + 12, { buttons: Button.crouch, each: (_, t) => {
       const d = at();
       if (!on && t > UP + 1) { on = true; g.s.players.forEach((p, k) => { p.position = [d[0] - 0.6 + 0.8 * (k % 2), d[1] + 0.1, d[2] + 0.2 + 0.9 * (k >> 1)]; p.velocity = [0, 0, 0]; }); }
       if (on && t > UP + 2 && course!.age(i, g.s.time) < DOOR.ends - 1) for (const p of g.s.players) if (p.position[1] < LAKE - 0.3) wet++;
@@ -277,9 +278,99 @@ test('the picture knows where everything is, before, during and after', () => {
   let notes = draw();
   for (const k of ['frontDoors', 'parkLamprice', 'parkLamppost', 'hisTable', 'drumBoat', 'person:gardener', 'riceTub', 'person:angler', 'hisChair', 'loose0', 'loose13']) assert.ok(notes.has(k), k);
   assert.ok(!notes.has('fire0') && !notes.has('bridgeFire0') && !notes.has('hisIron'));
+  // Whoever waits can be found in the dark: a light with each of them, and one on the boat. Nobody there any more, and it only glows.
+  for (const k of ['tableLampfire', 'roofLight', 'parkLightrice', 'parkLightpost', 'boatLampfire', 'anglerLampfire']) assert.ok((notes.get(k)?.cd ?? 0) >= 170, `${k} ${notes.get(k)?.cd}`);
   // The drum is under the man who sits in it, and the floats lie on the water.
   const [sergeant] = men(g, 'drum'), tub = notes.get('drumBoat')!.position;
   assert.ok(Math.hypot(g.s.army.view.x[sergeant] - tub[0], g.s.army.view.z[sergeant] - tub[2]) < 0.4, `${g.s.army.view.x[sergeant]}, ${g.s.army.view.z[sergeant]} in ${tub}`);
   for (const k of ['loose1', 'loose4']) assert.ok(Math.abs(notes.get(k)!.position[1] - LAKE) < 0.3, k);
   for (const model of ['frontDoors', 'parkLamp', 'picnicTable', 'drumBoat', 'hisIron'] as const) assert.equal(typeof river[model], 'function');
+});
+
+test('under the timber bridge: whoever dives gets past the men who want the boat, and meets somebody down there', () => {
+  // The same way twice, along the bed and under the planks. Once at the top, where twelve men see him, and once two metres down.
+  const cross = (down: boolean) => {
+    const g = start('lake'), [p] = g.s.players;
+    run(g, 1);
+    ctx(g).act({ group: 'holdouts', pose: 'join' });
+    ctx(g).counters['lake/ours'] = g.s.time;
+    p.position = [433, LAKE - 1.24, 201]; p.velocity = [0, 0, 0];
+    let hurt = 0, under = 0, air = 1;
+    for (let i = 0; i < 300; i++) {
+      p.health = 100;
+      // North through the bridge. Down first, and then level.
+      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: i > 20 ? 1 : 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: down && i < 40 ? Button.crouch : 0 });
+      for (const e of g.tick().events) if (e.type === 'playerHurt') hurt += e.amount;
+      if (p.under) under++;
+      air = Math.min(air, ctx(g).breath?.(p.id) ?? 1);
+    }
+    return { hurt, under, air, z: p.position[2] };
+  };
+  const above = cross(false), below = cross(true);
+  assert.ok(above.hurt > 0, 'at the top they shoot');
+  assert.ok(below.under > 150, `${below.under} ticks under water`);
+  assert.equal(below.hurt, 0);
+  assert.ok(below.air > 0.1 && below.z < 187 - 3, `through it with ${below.air} of a breath, at ${below.z}`);
+});
+test('the turtle has her river back, and swims where there is water over her and none of the ground', () => {
+  const m = level().mission, t = new Timeline(), g = start('tide'), w = g.world;
+  let seen = 0;
+  for (let k = 0; k < 14; k++) {
+    run(g, k ? 4 : 26);
+    const { snapshot, events } = g.tick(), f = t.read(m, structuredClone(snapshot), events);
+    highWater(f);
+    const it = f.notes.find((n) => n.key === 'turtle');
+    if (!it) continue;
+    seen++;
+    const [x, y, z] = it.position;
+    if (g.s.time > 34 * 30) assert.ok(y < up(g) - 0.6, `${y} under ${up(g)}`);
+    assert.ok(y > w.groundHeight(x, z, -38) + 0.3, `${x}, ${y}, ${z} over ${w.groundHeight(x, z, -38)}`);
+  }
+  assert.ok(seen > 9, `${seen}`);
+});
+
+test('the one who was held by his boots walks as far as the grass, and lies down there', () => {
+  const g = start('lake', 2);
+  run(g, 1);
+  const [i] = men(g, 'post');
+  save(g, 'post');
+  assert.equal(gestureOf(g, i), '');
+  land(g, 'post');
+  run(g, 45, { until: () => gestureOf(g, i) === 'hurt' });
+  assert.equal(gestureOf(g, i), 'hurt');
+  assert.ok(g.s.army.view.y[i] > RIVER, 'on the grass');
+});
+
+test('whoever has got out of the boat can help as well: from below the eaves of the shed, and with the horse', () => {
+  const g = start('lake');
+  run(g, 1);
+  // Close to the wall, at its corner, and beside the boat. The boat lies where one gets out.
+  for (const [id, by, feet] of [['roof', [472.4, 158.7], [[473, 154.2], [472.9, 155.4], [470.5, 152]]], ['horse', [460, 145], [[458.9, 142], [455.7, 139.4]]]] as const)
+    for (const at of feet) {
+      moor(g, by[0], by[1]);
+      const p = g.s.players[0], y = Math.max(g.world.groundHeight(at[0], at[1], -39.5), g.world.waterHeight(at[0], at[1]) - 1.5), seen = new Set<unknown>();
+      for (let i = 0; i < 10; i++) { p.deck = undefined; p.vehicle = null; p.position = [at[0], y, at[1]]; p.velocity = [0, 0, 0]; run(g, 1 / 30); seen.add(p.use); }
+      assert.ok(seen.has('work'), `${id} from ${at.join()}: ${[...seen].join()}`);
+    }
+});
+
+test('whoever cannot get off the timber bridge stands there and does not run on one spot', () => {
+  const g = start('lake', 2), a = g.s.army, v = a.view, runs = new Map<number, number>();
+  run(g, 1);
+  moor(g, 452, 176);
+  run(g, 8, { until: () => g.s.told.some((t) => t.id === 'lake/ours') });
+  const group = a.groups.indexOf('holdouts'), at = new Map<number, [number, number]>();
+  let worst = 0;
+  // Where the river comes out from under the lake. From there on, they all want off the planks.
+  run(g, 45, { each: () => {
+    moor(g, 465, 95);
+    for (let i = 0; i < v.count; i++) if (a.group[i] === group && a.hp[i] > 0) {
+      const was = at.get(i), now = [v.x[i], v.z[i]] as [number, number], moves = !was || Math.hypot(now[0] - was[0], now[1] - was[1]) > 0.5;
+      if (moves) at.set(i, now);
+      runs.set(i, moves || !['run', 'walk'].includes(ANIMS[v.anim[i]]) ? 0 : (runs.get(i) ?? 0) + 1);
+      worst = Math.max(worst, runs.get(i)!);
+    }
+  } });
+  assert.ok(at.size >= 12, `${at.size} on it`);
+  assert.ok(worst < 90, `one ran for ${worst / 30} s without getting anywhere`);
 });

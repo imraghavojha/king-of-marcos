@@ -23,6 +23,9 @@ export const areas = {
   /** Everything that goes under. */
   lakeside: polygon([[366, 6], [366, 236], [500, 236], [548, 150], [532, 6]], -39.6, 6),
 
+  /** Where the lake is deep enough to go under it: the old bed and the grass beside it. Not the river behind the dam. */
+  deep: polygon([[372, 48], [372, 236], [480, 236], [506, 150], [506, 48]], -41, 6),
+
   // Things in it
   edge: spot([477, -41.5, 122], 9),
   crown: spot([464.2, -41.35, 44.6], 9),
@@ -113,7 +116,7 @@ const ways = bends.map((_, i) => {
  * evenly. When the direction still jumped from metre to metre, whoever ran at the side was pushed about by a hand's breadth each time.
  */
 export function down(s: number) {
-  const at = Math.max(0, Math.min(bends.length - 1.001, s)), i = Math.floor(at), t = at - i, a = bends[i], b = bends[i + 1], p = ways[i], q = ways[i + 1], dx = p[0] + (q[0] - p[0]) * t, dz = p[1] + (q[1] - p[1]) * t, long = Math.hypot(dx, dz);
+  const at = Math.max(0, Math.min(bends.length - 1.001, s || 0)), i = Math.floor(at), t = at - i, a = bends[i], b = bends[i + 1], p = ways[i], q = ways[i + 1], dx = p[0] + (q[0] - p[0]) * t, dz = p[1] + (q[1] - p[1]) * t, long = Math.hypot(dx, dz);
   return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, half: a[2] + (b[2] - a[2]) * t, dx: dx / long, dz: dz / long };
 }
 /** A place in the bed: `s` metres down, `off` metres to the left of the way the water runs. */

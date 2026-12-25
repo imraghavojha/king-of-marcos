@@ -1,6 +1,6 @@
 # 6 · Home Court, as it is
 
-Twelve acts, one building. The acts are in `index.ts`, the way in with their own horn in `horn.ts`, the keys in `keys.ts`, the dog in `scent.ts`, the hold before the fall in `siege.ts`, the groups of the dark in `blind.ts`, the way out with the eight in `lead.ts` and `missing.ts`, what one prepares in `ready.ts`, the roof in `roof.ts` and `ladder.ts`, what the eight people do in `people.ts`, the army in `army.ts`, the bridge, the board and the stands in `board.ts`, the big moment in `fall.ts`, all distances in `places.ts` (hall metres: x from the west stand to the east stand, z south, 0 is the court).
+Twelve acts, one building. The acts are in `index.ts`, the way in with their own horn in `horn.ts`, the keys in `keys.ts`, the dog in `scent.ts`, the hold before the fall in `siege.ts`, the way out with the eight in `lead.ts` and `missing.ts`, what one prepares in `ready.ts`, the roof in `roof.ts` and `ladder.ts`, what the eight people do in `people.ts`, the army in `army.ts`, the bridge, the board and the stands in `board.ts`, the big moment in `fall.ts`, all distances in `places.ts` (hall metres: x from the west stand to the east stand, z south, 0 is the court).
 
 | Act | Goal | Ends when |
 |---|---|---|
@@ -21,7 +21,7 @@ Twelve acts, one building. The acts are in `index.ts`, the way in with their own
 
 **Whom first.** Every pen is answered from another side and by another idea, with the plans of `src/sim/groups`, and who is out already changes it. Coach (NW): penitents out of the tunnel in a cloud of their own smoke. Nurse (SW): a shield wall with a crossbow from the weight room, but a bag for the rest of the mission. Janitor (NE): the kennel, and if the coach is out, the dogs go home. Student (SE): the forecourt in step behind a drum, and if the janitor is out, the front door is locked and nobody comes. Student: everybody of theirs stands still for four seconds.
 
-**The opponent.** Outside a camp of two hundred round its fires, with a man in twenty five who carries something. In the hall the jailers at their table and two on the towers. Then the siege: a ram, eighty men through one tunnel, and at the end groups of three to five, each through another door, with torches, one of them with a drum in the north passage. In the dark one listens for the door.
+**The opponent.** Outside a camp of two hundred round its fires, with a man in twenty five who carries something. In the hall the jailers at their table and two on the towers. Then the siege: a ram, eighty men through one tunnel, and at the end groups of three to five, each through another door, with torches, one of them with a drum over the court. In the dark one listens for the door, and then for the end of the stand they come up at.
 
 **The reversal.** They came in to get people out. The crowd comes home, there is no other house, and the prison is the fortress. The second one is small: the horn that ends every game here is the one that sends them home.
 
@@ -39,8 +39,6 @@ The old version was one fight on foot from beginning to end. What was good stays
   - `out` has `quiet: 'no waves'`. The dog is the pressure, not the director.
 - **The one who is missing** (`missing`). *Not in the brief.* Seven come back. The student cannot run without what is in locker twenty-two, and has gone back for it. It is the same changing room, only that they are now looking through it and the corridor belongs to them, so one leads her round by the weights. Why her: her father sits outside with her coat, she has the microphone, and in the dark she goes down to the table by herself. After this one knows whom one is afraid for.
 - **The hold before the fall** (`board`, `siege.ts`). Up to the brake it is half a minute of way, and they have three ways in and try them one after the other, each where he is just then. The ram has split a plank and four push through under the beams while he crosses the court (3 s). Hooks on the rail and ropes while he is on the steps (10 s). Then those who found the door he came in by himself (17 s). Each is heard 2.5 s before anybody is in. Whoever has barred the weight room and the north gate gets all of them through the one plank. Ways: fight on the floor first, or run: whoever does not stop is up there in 70 s without a shot. After the three they come when the last ones are nearly beaten, and for a minute not while somebody is near the steps. With the brake it ends, and the court belongs to the crowd in `army.ts`.
-- **They have no light either** (`dark`, `blind.ts`). Whoever comes in at a door carries a torch and crosses the court: that is what one shoots at. The danger comes from below. The stand is hollow, and three times a group goes through underneath it: a chain (4 s), a shield dragged along the seats (25 s), a whispered prayer under his own seat (49 s, up ten seconds before zero). One hears them for more than eight seconds, then nothing for 1.4 s, then they are beside him: the dogs from the north end of the row, the shields from the south end, the penitents from in front. Ways: shoot by ear while they are on the steps, the breaker, the buzzer, or go down to the court and make them look. With three or four of us a second group comes each time from the other side.
-- **The telephones** (`glow`). Only for whoever took the box in the lobby. The eight hold them up for seven seconds: one corner is bright, and everybody in the hall knows which. Whoever is on his way comes faster and without the silence. Again after sixteen seconds.
 - **What you prepare** (`ready`). Weights across the south gate, a chain round the north one, wax in front of the west stand, sixty basketballs in a cage. Each comes back exactly once, on the bridge or in the dark. And then twelve seconds in which there is nothing more to do but listen to the ram.
 - **Zero, and nobody goes home** (`zero`). *Not in the brief.* The clock says 0:00, all of them stop and look up, and there is no horn. More come in with torches, look at the clock, and stop too. The button is on the table between them. Whoever walks is one of them. Run, and the first of them turns his head; run on, and they have understood. And the button clicks.
 - **The roof** (`roof`). One of them has understood what sends the others home, and has cut the cable. Up the ladder over the bridge, and there is the whole town, the whole camp round its fires, and one man with a sword. No waves, one duel, and then five seconds with tape and teeth. Down by the rope of the banner, or back by the stairs.
@@ -51,11 +49,11 @@ The old version was one fight on foot from beginning to end. What was good stays
 
 | Straight through | before | now |
 |---|---|---|
-| minutes (seeds 1, 2, 3) | 5:25, 5:10 (14:43 on the Mac, with help) | 10:14 to 12:45, mean 11:06, alone with seeds 1 to 8, after the gameplay pass; not measured on the Mac yet |
+| minutes (seeds 1, 2, 3) | 5:25, 5:10 (14:43 on the Mac, with help) | 8:58 to 10:19, mean 9:36, with seeds 1 to 6, here; not measured on the Mac yet |
 | acts | 5 | 12 |
 | kinds of play | fighting, holding | sneaking and stealing, fighting, leading people, rescue, preparing, the big moment, holding, pretending, climbing, a duel |
-| longest of one kind | the fight on foot, nearly all of it | preparing, a good minute |
-| longest nothing | 11 s, 0 s | 23 s, in `star`; 14 s in an act with danger |
+| longest of one kind | the fight on foot, nearly all of it | preparing, up to 1:44 |
+| longest nothing | 11 s, 0 s | 9 s |
 
 ## The big moment
 The bridge under the roof, 11 m over the court. They let the board down, the brake slips, the bridge tips towards it and they are on the board. A cable goes, and the hall fills under them: the loading door has given, eighty men run in below, spread out, stop one after another and look up. It drops to the height of a man, swings on one cable through those who stand there, runs along its truss and goes into the west stand, across the tunnel. They are thrown onto the lower rows, and the lower rows shut. Up. Then it is quiet, and the board lies in the only door that counted. Six steps, about 52 s: brake, snaps, drops, runs, shuts, quiet. It swings for ten seconds, at the pace a rope of that length has. Shorter, and whoever looks away when it drops misses the end as well.
@@ -116,9 +114,8 @@ Three from soldiers' days (1, 9, 10) and one that is half theirs (2), two from t
 - `siege0` to `siege3` are the men of the hold, `flood*` and `pushers` those of the fall. `scatter()` in `army.ts` sends away everybody whose name is not one of the latter, so the hold must never use these names.
 - From below only a rope or a bolt reaches somebody on the steps. Men with swords stay at the foot and look up, however many there are.
 - No wave of the dark before 45 s may hang on the lobby: that door is locked in every game.
-- The groups under the stand are moved by hand in `creep()`, and are nobody's patrol: the engine's walk is slow and stops for every shot. They go on after a hit as long as they are below, or they would look for a way through the ceiling. Up there they first go apart to his own height, because from two rows below nobody can strike.
-- The student presses the buzzer when the hall is empty. A test that takes away every man of the dark ends the act at 68 s.
-- `rest(c, id)` also quietens men who belong to no squad. Without that they got up again in the silence after the horn.
+- In the dark nobody walks across the whole court any more to be shot at: 30 to 60 m took them 15 to 25 s, and in the games of the bots not one blow ever landed on whoever was alone. One hears the door, then nothing for six seconds, then a chain (south end of the west stand) or a shield along the seats (north end), and there they are. Only the drum and the last five come over the court.
+- A group with a plan stops 20 to 35 m away and does not come up the rows. So in the dark only the drum has one, and it has the time for it.
 - No `pavise` in a drum or a hook band. In the lab he stopped at shooting range, the band stayed `loose` and never began. A man-at-arms takes the same place.
 - `solid.ts`, `walkers.ts`, `nerve.ts` and `host.ts` are used by nearly every other mission.
 

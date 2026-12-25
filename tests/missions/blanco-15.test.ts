@@ -162,7 +162,8 @@ test('way 3, the light: two of them have to go down to the cellar, and there are
   assert.ok(r.said('hall/dark') && r.g.s.lightsOut);
   r.put([-1356, 17.95, 186]); r.put(AWAY); assert.ok(r.wait(8, AWAY, () => r.said('hall/lantern')));
   assert.ok(r.wait(60, AWAY, () => r.said('hall/light')), 'they find the switch');
-  assert.ok(!r.g.s.lightsOut); assert.equal(r.men('hall/watch').filter((m) => off(m.at, PLACES.switch) < 6).length, 2);
+  // One of them came from the landing with the cupboard, the other from the head of the stair.
+  assert.ok(!r.g.s.lightsOut); assert.ok(r.wait(8, AWAY, () => r.men('hall/watch').filter((m) => off(m.at, PLACES.switch) < 6).length === 2), 'two of them');
   assert.ok(r.g.s.props.find((p) => p.id === 'hall/switch')!.active, 'it can be done again');
   r.g.s.players[0].position = [PLACES.switch[0] + 0.8, PLACES.switch[1], PLACES.switch[2] + 0.8]; r.kill('hall/watch'); r.g.s.used = r.g.s.used.filter((u) => u !== 'hall/switch'); r.use('hall/switch');
   assert.equal(r.count('hall/dark'), 2); r.wait(20, AWAY); assert.ok(r.g.s.lightsOut, 'nobody left to find it');

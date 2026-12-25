@@ -42,6 +42,8 @@ export class Body {
   }
   /** He does something else from this frame on. From hands and knees it is half a metre to the clip that gets up, see bench/rises.ts. */
   changed(was: string, mode: string) { if (on.rise && (was === 'downed' || was === 'floored') && mode === 'ground') this.a.span = 0.55; }
+  /** The foot he stopped with, 0 left and 1 right. */
+  get leads() { return this.ahead; }
   /** Seconds for two steps. On stairs they are shorter. */
   paced(cycle: number) { return (this.cycle = on.feet ? cycle * (1 - 0.6 * this.climb) : cycle); }
   /** Where in the cycle he begins to walk: with the foot that is further back. */
@@ -83,7 +85,7 @@ export class Body {
     }
     const still = Math.max(a.rest, a.calm), h = this.home('stand'), b = this.home('easeR'), c = this.home('easeL'), d = this.home('crouch');
     for (let i = 0; i < 6; i++) stands[i] = mix(mix(h[i], mix(b[i], c[i], a.lean2), still), d[i], a.low);
-    if (this.ahead >= 0) for (let n = 0; n < 2; n++) stands[n * 3 + 1] += (n === this.ahead ? -0.075 : 0.055) * (1 - a.low);
+    if (this.ahead >= 0) for (let n = 0; n < 2; n++) stands[n * 3 + 1] += (n === this.ahead ? -0.085 - n * 0.045 : 0.105 + (1 - n) * 0.045) * (1 - a.low); // The man of the clip has his left one ahead.
     for (let n = 0; n < 2; n++) { const x = stands[n * 3], z = stands[n * 3 + 1]; g.home[n * 3] = g.x + x * cy + z * sy; g.home[n * 3 + 1] = g.z - x * sy + z * cy; g.home[n * 3 + 2] = a.yaw + stands[n * 3 + 2]; }
   }
 

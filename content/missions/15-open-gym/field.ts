@@ -19,8 +19,6 @@ type C = MissionContext;
 const flat = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
 // ---- Knights, chasing their own horses
-/** Seconds of it before anybody else comes. */
-export const LAUGH = 14;
 const G = 'unhorsed', TAGS = ['loose/1', 'loose/2', 'loose/3'];
 /** Where each horse runs to, one place after another, twelve metres and more in front of the end of the ride. They never cross each other. */
 export const ROUNDS: Vec3[][] = [
@@ -47,8 +45,8 @@ export function laugh(c: C) {
   // Whoever has seen a herd come over the field has other worries than four people on horses.
   if (me && c.tick % 6 === 0) for (let i = 0; i < v.count; i++) if (g.s.army.hp[i] > 0 && !v.pose[i] && !v.engine[i] && flat([v.x[i], 0, v.z[i]], me) < 120) pose(g, i, 'flee');
   const men = cast(c, G), horses = TAGS.map((tag) => horse(c, tag));
-  // Not for long. When their captain comes they give it up and run home, and so does everybody who is shot at.
-  if (c.id !== 'field' || hurt(c, G) || men.some((i) => bang(c, [v.x[i], v.y[i], v.z[i]], 14))) {
+  // Not for long. When a line forms at the far end they give it up and run home, and so does everybody who is shot at.
+  if (c.id !== 'field' || since(c, 'pass/forms') > 1 || hurt(c, G) || men.some((i) => bang(c, [v.x[i], v.y[i], v.z[i]], 14))) {
     mark(c, 'laugh/over');
     if (hurt(c, G)) for (let i = 0; i < v.count; i++) if (g.s.army.groups[g.s.army.group[i]] === G) pose(g, i, 'flee');
     horses.forEach(release);
@@ -98,7 +96,7 @@ function trots(c: C, i: number, to: Vec3, pace: number): boolean {
 }
 export function captain(c: C) {
   const n = c.counters;
-  if (c.id !== 'duel' && !(c.id === 'field' && over(c) && c.elapsed > LAUGH - 4)) return;
+  if (c.id !== 'duel' && !(c.id === 'field' && since(c, 'pass/over') >= 0)) return;
   if (mark(c, 'captain/in')) { rider(c, COUNTRY); c.act({ signal: 'captain/comes' }); return; }
   if (n['captain/there'] === undefined) {
     const i = slot(c);

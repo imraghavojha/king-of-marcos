@@ -146,7 +146,8 @@ type PlantBoxes = [node: string, ...number[]][];
  * planted.mjs puts them into the town at the end of the build. `panelOf` tells with which panel a plant goes when that breaks.
  */
 async function plantsOf(slug: string, panelOf: Map<string, number>): Promise<PlantBoxes> {
-  const { boxes, rows } = replacement(slug) as { boxes: PlantBoxes; rows: (string | number)[][] }, file = `${HEROES}${slug}/facets.json`;
+  const { boxes, rows } = replacement(slug) as { boxes: PlantBoxes; rows: (string | number)[][] }, stage = process.env.GAME_ROOT, file = stage ? `${stage}/facets/${slug}.json` : `${HEROES}${slug}/facets.json`; // a private copy keeps its own
+  if (stage) await mkdir(`${stage}/facets`, { recursive: true });
   const text = rows.length ? `[\n${rows.map((r) => JSON.stringify([...r.slice(0, 9), panelOf.get(r[9] as string) ?? -1])).join(',\n')}\n]\n` : '', old = existsSync(file) ? await readFile(file, 'utf8') : '';
   if (text !== old) { if (text) await writeFile(file, text); else await rm(file, { force: true }); }
   return boxes;

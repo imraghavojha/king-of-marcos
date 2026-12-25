@@ -32,6 +32,7 @@ import { specialistTick } from './specialists.ts';
 import { armyTick } from './army.ts';
 import { stable } from './horse.ts';
 import { leaveLanes, takeLanes } from './lanes.ts';
+import { leaveRanks, takeRanks } from './ranks.ts';
 import { brushed, maimedList, tellBodies } from './body.ts';
 import { meetCars } from './cars.ts';
 import './groups/index.ts';
@@ -436,6 +437,7 @@ export class Game implements Sim {
       });
       stayAboard(this);
     }
+    leaveRanks(this);
     leaveLanes(this);
     waterTick(this);
     if (!s.openingHold) {
@@ -459,6 +461,7 @@ export class Game implements Sim {
     else if (s.objective && !s.openingHold) this.runtime.advance();
     else if (s.openingHold) s.since = s.time;
     takeLanes(this);
+    takeRanks(this);
     stable(this);
     if (this.mission.acts) pastimes(this);
     // Whoever has knelt gets up again, also where the mission forgets to ask. A second call in the same tick costs nothing.

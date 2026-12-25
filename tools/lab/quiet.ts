@@ -90,19 +90,39 @@ export function quiet(g: Game, seed: number): Bot & { readonly did: Quiet; hear(
     };
     return route(world, p, to, 1, 25_000, 1.6, false, seen);
   };
-  /** Something to throw, so that it lands beyond him, away from the way one wants to go. */
-  const aim = (p: PlayerState, m: Man, to: Vec3): { yaw: number; pitch: number } | null => {
-    let best = 4, pick: { yaw: number; pitch: number } | null = null;
+  /** Would it hit somebody on its way? What is thrown meets a man within 0.42 m. Nobody who throws past a man cuts it that fine. */
+  const meets = (arc: Float32Array, n: number, list: Man[]) => {
+    for (let k = 3; k < n * 3; k += 3) for (const m of list) {
+      const x = arc[k - 3], z = arc[k - 1], dx = arc[k] - x, dz = arc[k + 2] - z, u = Math.max(0, Math.min(1, ((m.at[0] - x) * dx + (m.at[2] - z) * dz) / Math.max(1e-6, dx * dx + dz * dz)));
+      const y = arc[k - 2] + (arc[k + 1] - arc[k - 2]) * u - m.at[1];
+      if (Math.hypot(x + dx * u - m.at[0], z + dz * u - m.at[2]) < 0.8 && y > -0.2 && y < 2.2) return true;
+    }
+    return false;
+  };
+  /** Something to throw, so that it lands beyond him, away from the way one wants to go, and past everybody. */
+  const aim = (p: PlayerState, m: Man, to: Vec3, list: Man[]): { yaw: number; pitch: number } | null => {
+    const good: { score: number; land: Vec3; yaw: number; pitch: number }[] = [];
     const out = new Float32Array(90), base = bearing(p.position, m.at);
     for (let a = -8; a <= 8; a++) for (const pitch of [-0.35, -0.12, 0.1, 0.35]) {
       const yaw = base + a * 0.14, n = tossArc({ ...p, yaw, pitch }, out, (x, y, z) => world.blocked(x, y, z, 0.06, 0.12) || y <= world.groundHeight(x, z, y + 0.2));
       const land: Vec3 = [out[n * 3 - 3], out[n * 3 - 2], out[n * 3 - 1]], far = flat(land, m.at), me = flat(land, p.position);
-      if (Math.abs(land[1] - m.at[1]) > 3 || far > 12.5 || far < 3 || me < 6) continue;
+      if (Math.abs(land[1] - m.at[1]) > 3 || far > 12.5 || far < 3 || me < 6 || meets(out, n, list)) continue;
       // Best when he has to turn right round, and when he does not walk across the way.
       const turn = 1 - Math.cos(wrap(bearing(m.at, land) - bearing(m.at, p.position))), score = turn * 4 + Math.min(8, flat(land, to)) * 0.4 + (far > 6 ? 1 : 0);
-      if (score > best) { best = score; pick = { yaw, pitch }; }
+      if (score > 4) good.push({ score, land, yaw, pitch });
     }
-    return pick;
+    good.sort((a, b) => b.score - a.score);
+    // He goes there and looks at the pieces. If he then looks along the way, nothing is won, so rather a corner from which he does not.
+    const others = list.filter((o) => o !== m), tried = new Set<string>();
+    for (const c of good) {
+      const key = `${Math.round(c.land[0])},${Math.round(c.land[2])}`;
+      if (tried.has(key)) continue;
+      if (tried.size >= 8) break;
+      tried.add(key);
+      const d = flat(c.land, m.at), k = Math.max(0, d - 1.1) / d, stands: Man = { ...m, at: [m.at[0] + (c.land[0] - m.at[0]) * k, m.at[1], m.at[2] + (c.land[2] - m.at[2]) * k], yaw: bearing(m.at, c.land) };
+      if (way(p.position, to, [stands, ...others], FRONT).reached) return c;
+    }
+    return good[0] ?? null;
   };
 
   return {
@@ -144,7 +164,7 @@ export function quiet(g: Game, seed: number): Bot & { readonly did: Quiet; hear(
       if (t < still) {
         duck();
         // Frozen, unless he stands in the open: then one step back out of the picture.
-        if (eyes && eyes.d < 9) { const back = cover(me, eyes); if (back) { body.walk(f, s, i, bearing(me, back)); duck(); } }
+        if (eyes && eyes.d < 9) { const back = cover(me, eyes); if (back) { body.walk(f, s, i, bearing(me, back)); f.buttons &= ~B.sprint; duck(); } }
         return f;
       }
 
@@ -171,7 +191,7 @@ export function quiet(g: Game, seed: number): Bot & { readonly did: Quiet; hear(
       // ---- Behind somebody who stands in the way: once, from the back ----
       const back = asleep.find((m) => !m.boss && !m.mild && m.d < 5 && facing(m, me) < -0.35 && points.slice(at, at + 12).some((q) => flat(q, m.at) < 2) && !asleep.some((o) => o !== m && flat(o.at, m.at) < 9 && facing(o, m.at) > 0.3));
       if (back && blocked > 0) {
-        body.walk(f, s, i, bearing(me, back.at)); f.buttons |= B.crouch;
+        body.walk(f, s, i, bearing(me, back.at)); f.buttons &= ~B.sprint; f.buttons |= B.crouch;
         if (back.d < 1.7) { f.moveY = 0; f.pitch = -0.1; if (t % 20 < 2) { f.buttons |= B.melee; did.knives += t % 20 ? 0 : 1; } }
         return f;
       }
@@ -193,8 +213,8 @@ export function quiet(g: Game, seed: number): Bot & { readonly did: Quiet; hear(
           // As far as nobody looks, and there he waits. Then he makes somebody look elsewhere.
           if (found.points.length < 5 || t - half > 300) {
             blocked++;
-            const m = asleep.filter((o) => !o.boss && !o.mild).sort((a, b) => flat(a.at, to!) + a.d - flat(b.at, to!) - b.d)[0], arm = blocked >= 2 && p.holding && m && m.d < 26 ? aim(p, m, to) : null;
-            if (arm) { toss = { ...arm, from: t }; did.throws++; blocked = 0; return f; }
+            const m = asleep.filter((o) => !o.boss && !o.mild).sort((a, b) => flat(a.at, to!) + a.d - flat(b.at, to!) - b.d)[0], arm = blocked >= 2 && p.holding && m && m.d < 26 ? aim(p, m, to, list) : null;
+            if (arm) { toss = { yaw: arm.yaw, pitch: arm.pitch, from: t }; did.throws++; blocked = 0; return f; }
             did.waits++; wait = t + 60 + body.rnd() * 60;
             if (blocked > 4) dare = Math.max(dare, 1);
             // Nobody waits for ever. After most of a minute he goes, low, and hopes.

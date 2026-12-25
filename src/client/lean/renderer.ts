@@ -252,7 +252,7 @@ export class LeanRenderer {
   }
   draw(f: LeanFrame): void {
     const { gl, knobs, vp, seen, crowd, bridge, lit, drawn, clock } = this, P = this.programs, x = f.eye[0], z = f.eye[2]; this.draws = this.triangles = 0; clock.collect(); this.read();
-    gl.bindVertexArray(null); this.town.stream(x, z); if (this.beat % 4 === 0 || !this.settled) this.ground.stream(x, z); this.plants.sort(x, z); this.upload(); gl.disable(gl.BLEND); this.shadows(f);
+    gl.bindVertexArray(null); this.town.stream(x, z); if (this.beat % 4 === 0 || !this.settled) this.ground.stream(x, z, this.bridge.playing ? 1 : 4); this.plants.sort(x, z); this.upload(); gl.disable(gl.BLEND); this.shadows(f);
 
     const W = Math.max(8, Math.round(this.width * this.share)), H = Math.max(8, Math.round(this.height * this.share));
     const part = (name: string): void => { clock.end(); clock.begin(name); const t = this.triangles + bridge.triangles; this.parts[last] = (this.parts[last] ?? 0) + t - told; told = t; last = name; }; let last = 'shadow', told = 0;

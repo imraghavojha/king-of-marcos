@@ -2,7 +2,6 @@ import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import { Course, toWorld } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { CLOCK, course, F, FENCES, T } from '../../../../content/missions/06-home-court/board.ts';
-import { GLOWS } from '../../../../content/missions/06-home-court/blind.ts';
 import { areas, court, HALL, held, LINE, row, seat, sides, table, WALK, type Side } from '../../../../content/missions/06-home-court/places.ts';
 import { BARS, BELT, FIRE, FLIES, HOOP, LEASH, LINE as THROW, PAIR, PHONES, PLACE, ROLLS, SAINT, TUTOR, WALL } from '../../../../content/missions/06-home-court/life.ts';
 import { POST2 } from '../../../../content/missions/06-home-court/horn.ts';
@@ -11,6 +10,7 @@ import { LOCKER, ONE } from '../../../../content/missions/06-home-court/missing.
 import { BALLS, things } from '../../../../content/missions/06-home-court/ready.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 import { along, approach, embrace, since } from '../meet.ts';
+import { dropped, roofLights, strikes, torches, whip } from './06-fall.ts';
 
 // Grey daylight in shafts, dust, straw on maple, and maroon seats. Then no light at all but a clock and what they carry.
 const DAY = 0xcfdcec, FLAME = 0xffa24e, CLOCKED = 0xff6a3c, SLOPE = Math.atan(0.523);
@@ -48,11 +48,12 @@ function yard(f: Frame) {
 }
 function prison(f: Frame) {
   // The dust hangs in the light and nowhere else.
-  if (!dark(f) && !f.from('star')) SHAFTS.forEach(([x, z], i) => {
+  const trodden = f.is('board') && steel.state.starts[BOARD] > 0;
+  if (!dark(f) && !f.from('star') && !trodden) SHAFTS.forEach(([x, z], i) => {
     f.light('shaft' + i, court(x + 1.5, 6.5, z), 1500, 9, DAY, 90);
     for (let k = 0; k < 4; k++) { const u = (f.t * 0.03 + k * 0.25 + i * 0.13) % 1; f.put(`mote${i}${k}`, 'dust', court(x + 2.6 * (1 - u) + Math.sin(k * 2 + u * 3) * 0.7, 0.4 + (1 - u) * 6.5, z + Math.cos(k * 1.7 + u * 2)), { size: 0.34 + 0.1 * k, yaw: k }); }
   });
-  for (let i = 0; i < 12; i++) { const k = gate(i % 4); f.put('straw' + i, 'straw', court(k[0] * (1 + 0.12 * (i % 3)), 0.01, k[2] * (1 + 0.1 * ((i * 2) % 3)) + Math.sin(i * 5) * 0.8), { yaw: i * 1.3, size: 1.1 }); }
+  if (!trodden) for (let i = 0; i < 12; i++) { const k = gate(i % 4); f.put('straw' + i, 'straw', court(k[0] * (1 + 0.12 * (i % 3)), 0.01, k[2] * (1 + 0.1 * ((i * 2) % 3)) + Math.sin(i * 5) * 0.8), { yaw: i * 1.3, size: 1.1 }); }
   for (const s of sides) {
     const id = 'cell/' + s, p = f.at(`gate${s}`), west = s.endsWith('W') ? 1 : -1;
     if (shut(f, s)) {
@@ -104,18 +105,20 @@ function door(f: Frame) {
 /** Four tons, and what is left of the ropes. The board itself is a piece of the course. */
 function scoreboard(f: Frame) {
   const start = steel.state.starts[BOARD], age = start ? Math.max(0, (f.s.tick - start) / 30) : 0, pose = steel.poseAt(BOARD, f.s.tick), at = (p: Vec3) => toWorld(pose, p);
+  roofLights(f, age, dark(f));
   if (!start) { if (!dark(f)) f.light('boardGlow', court(0, 7.6, 0), 520, 9, CLOCKED, 90); return; }
+  if (f.is('board', 'dark')) { dropped(f, age); strikes(f, age - T.hits); }
+  if (f.is('board')) torches(f, age);
   // One after another they come loose and hang from the roof.
   ([[2.3, 2.3, 0], [-2.3, 2.3, T.snaps], [2.3, -2.3, 11.6], [-2.3, -2.3, T.runs]] as const).forEach(([x, z, t], i) => {
     if (age < t) { f.put('hoist' + i, 'chain', at([x, 3.9, z]), { size: 0.95, yaw: i }); return; }
     const u = age - t;
-    f.put('loose' + i, 'chain', court(x, 13.4, z), { size: 1.7, yaw: HALL + i, roll: 1.3 * Math.exp(-u * 0.45) * Math.sin(u * 2.6 + 1.2) });
+    whip(f, i, x, z, u);
     if (u < 0.5) f.light('snap' + i, court(x, 12.6, z), 1600 * (1 - u * 2), 9, 0xffe2b0);
   });
   if (age < T.lies && !dark(f)) for (const i of [-1, 1]) f.light('faces' + i, at([i * 3.2, 0, 0]), 520 * (0.75 + 0.25 * Math.sin(f.t * 21) * clamp(age - T.snaps)), 7, CLOCKED, 90);
   if (age > T.snaps && age < T.snaps + 4) for (let i = 0; i < 4; i++) f.put('roofDust' + i, 'dust', court(-3 + i * 2, 12.6 - (age - T.snaps) * 1.6, 1 + Math.sin(i * 3)), { size: 1.2 });
   const hit = age - T.hits;
-  if (hit > 0 && hit < 5) for (let i = 0; i < 6; i++) f.put('crash' + i, 'dust', court(-12.6 + Math.sin(i * 2) * (1 + hit * 0.6), 0.5 + (i % 3) * 1.1 + hit * 0.25, -3.4 + i * 1.6), { size: 1.6 + hit * 0.5, yaw: i });
   // The court has come up under it. Until the hall is empty that is what they climb over.
   if (hit > 0) for (let i = 0; i < 9; i++) f.put('floorboard' + i, 'plank', court(-8.6 + 0.35 * (i % 3), 0.06 + 0.08 * (i % 3), -2.2 + i * 0.62), { yaw: HALL + 1.2 * Math.sin(i * 5), roll: 0.3 * Math.sin(i * 9), size: 0.8 });
   // What it goes over: a table that is in nobody's way any more.
@@ -233,7 +236,7 @@ function inHouse(f: Frame) {
   if (!f.is(...NIGHT) && close(f, HOOP, 50)) {
     const down = f.age('ball/helmet'), y = down < 0 ? HOOP[1] - 0.32 : Math.max(-35.9, HOOP[1] - 0.32 - 4.9 * down * down);
     f.put('stake', 'helmet', [HOOP[0] + (down < 0 ? 0 : Math.min(0.8, down)), y, HOOP[2] - (down < 0 ? 0 : Math.min(0.5, down * 0.6))], { pitch: down < 0 ? 2.8 : Math.min(3.1, 2.8 + down), yaw: 0.4 });
-    for (let i = 0; i < 20; i++) f.put('score' + i, 'chalkTick', court(2.2 + 0.09 * (i % 11), 0.001, i < 11 ? 9.4 : 9.8), { yaw: HALL + Math.PI / 2, size: 2 });
+    if (!(steel.state.starts[BOARD] > 0)) for (let i = 0; i < 20; i++) f.put('score' + i, 'chalkTick', court(2.2 + 0.09 * (i % 11), 0.001, i < 11 ? 9.4 : 9.8), { yaw: HALL + Math.PI / 2, size: 2 });
   }
   const goes = f.age('ball/goes'), misses = f.age('ball/misses'), hit = goes >= 0 && (misses < 0 || goes < misses), t = hit ? goes : misses;
   if (!f.is('yard', 'doors')) {
@@ -255,10 +258,6 @@ function inHouse(f: Frame) {
     f.put('heldPhone' + i, 'takenPhoneLit', f.at(p, 0.2, 1.05, 0.2), { pitch: 1.2, yaw: HALL + Math.PI / 2 });
     if (i % 2 === 0) f.light('heldLight' + i, f.at(p, 0.5, 1.2, 0.5), 60, 3.4, 0xcfe6ff);
   });
-  // Held up all at once, for as long as they dare. Before that a small lamp says where.
-  if (f.active('glow')) f.light('glowLamp', f.at('glow', 0, 0.2), 70, 2.4, 0xcfe6ff);
-  const up = f.age('glow/up');
-  if (up >= 0 && up < GLOWS && f.is('dark')) for (const s of [0, 1]) f.light('glow' + s, f.at(seat(-22 + s * 5, 9.5 - s * 3), 0, 3.4), 2600 * clamp(up * 4) * clamp((GLOWS - up) * 2), 15, 0xdcebff);
   if (f.recent('ring/asks', 60)) { const p = f.s.people?.find((q) => q.id === PAIR[1])?.position; if (p) f.light('ringLight', f.at(p, 0, 1.3), 30, 1.6, 0xfff0cf); }
 }
 /** South of the hall: a road that stands still, and a saint. */

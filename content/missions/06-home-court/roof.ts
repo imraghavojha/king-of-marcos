@@ -74,8 +74,7 @@ export function wait(c: C) {
   const t = since(c, 'wait'), k = c.counters, wakes = (name: string) => {
     const n = a.groups.indexOf(name);
     delete k['wait/' + name];
-    for (const q of s.acts.squads) if (a.group[q.first] === n) q.calm = false;
-    for (let i = 0; i < a.view.count; i++) if (a.group[i] === n) a.calm[i] = 0;
+    for (const q of s.acts.squads) if (a.group[q.first] === n) { q.calm = false; a.calm.fill(0, q.first, q.first + q.count); }
     c.act({ group: name, pose: 'join' });
   };
   // After a while a sergeant remembers what he is for.

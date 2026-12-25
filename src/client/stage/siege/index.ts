@@ -76,7 +76,8 @@ export class Siege {
     for (let i = 0; i < 26; i++) { const kind = (['bloodPool', 'blood', 'mud', 'scorch', 'blood', 'mud'] as const)[i % 6]; render.decals.add({ kind, position: edge(-18 + r(i) * 64, -1.5 - r(i + 40) * 11, 24.93), normal: up, size: (kind === 'mud' ? 2.4 : 1.1) * (0.7 + r(i + 80)), amount: 0.55 + 0.4 * r(i + 9), seed: i, turn: r(i + 20) * 6 }); }
     for (const [a, o] of [[-8.5, -4.6], [30.4, -5.4], [25, -32.6]]) render.decals.add({ kind: 'scorch', position: edge(a, o, 24.93), normal: up, size: 5.2, amount: 0.95, seed: a, turn: a });
   }
-  reset() { this.high = 13.1; this.inferno?.reset(); this.rolledIn = this.far = 0; this.tower?.reset(); this.host?.reset(); this.surge = 0; this.was = -1; }
+  private paused = 0; private fell = -1;
+  reset() { this.paused = 0; this.fell = -1; this.high = 13.1; this.inferno?.reset(); this.rolledIn = this.far = 0; this.tower?.reset(); this.host?.reset(); this.surge = 0; this.was = -1; }
   update(f: Frame, ctx: ClientContext, dt: number) {
     const course = ctx.level?.world.course; if (!this.tower || !course || !ctx.snapshot) return;
     // Where it is follows the clock that moves this player's feet. Whether it is still there follows the picture, like the events do.
@@ -88,7 +89,9 @@ export class Siege {
     // Its wheels turn with the way it has made, not with the clock.
     const step = Math.hypot(this.now.elements[12] - this.last.x, this.now.elements[14] - this.last.z); if (step < 2) this.rolled -= step; this.last.set(this.now.elements[12], 0, this.now.elements[14]);
     const { world } = ctx.level!, floor = (x: number, z: number) => world.groundHeight(x, z, 21.5);
-    const motion: Motion = { now: this.now, at: (s, out) => put(out, course.poseAt(keep, then + s * 30)), fall: down ? Math.max(fall, LANDS + 0.01) : fall, rolled: this.rolled, floor };
+    // It stops for a moment while somebody is still on it: the mission holds its clock.
+    this.paused = fall < 4 ? 0 : fall < 5.4 && this.fell >= 4 ? Math.max(0, this.paused + dt - (fall - this.fell)) : this.paused; this.fell = fall;
+    const motion: Motion = { now: this.now, at: (s, out) => put(out, course.poseAt(keep, then + s * 30)), fall: down ? Math.max(fall, LANDS + 0.01) : fall, hung: this.paused, rolled: this.rolled, floor };
     this.tower.update(here ? motion : null, eye);
     const near = Math.hypot(eye.x + 604, eye.z + 54) < 190; for (const o of this.others) o.tower.update(near ? o.motion : null, eye);
     // The host gathers when the tower is on its way, and is gone a minute after it has fallen.
@@ -141,7 +144,7 @@ export class Siege {
     const m = this.tmp, k = this.turn, up = f.age('ladders/up'), early = f.has('tower/bridge') && !f.has('ladders/up') ? f.age('tower/bridge') - 3.4 : -1, over = f.has('big/falls') ? f.age('big/falls') : -1;
     this.ladders.forEach((o, i) => {
       const pushed = f.has(LADDERS[i].id + '/topple') ? f.age(LADDERS[i].id + '/topple') : over, foot = ladderFoot(i);
-      o.visible = (up >= 0 || early > 0) && !(pushed > 40); if (!o.visible) return;
+      o.visible = (up >= 0 || early > 0) && !(pushed > 40) && (LADDERS[i].id === 'ladderNear' || f.has('ladders/both')); if (!o.visible) return;
       // It swings up in front of the wall, knocks against it, stands, and one day goes over backwards.
       const rise = up >= 0 ? 1 : Math.min(1, early / 1.1), s = rise * rise * (3 - 2 * rise), knock = up >= 0 && up < 0.6 ? Math.sin(up * 26) * 0.02 * (1 - up / 0.6) : 0, fall = pushed > 0 ? Math.min(1.72, 0.04 * (Math.exp(pushed * 2.6) - 1)) : 0;
       const lean = -0.194 + (1 - s) * 1.6 + knock + fall; m.makeRotationY(OUT).multiply(k.makeRotationX(lean)).multiply(k.makeScale(1, 1.05, 1)).setPosition(...foot); o.matrix.copy(m); o.matrixWorldNeedsUpdate = true;

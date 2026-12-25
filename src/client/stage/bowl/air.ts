@@ -19,7 +19,7 @@ export class Air {
     this.place = new T.InstancedBufferAttribute(new Float32Array(this.most * 4), 4); this.look = new T.InstancedBufferAttribute(new Float32Array(this.most * 4), 4);
     g.setAttribute('puff', this.place); g.setAttribute('look', this.look);
     const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
-    m.lights = false;
+    m.lights = false; m.userData.lean = { skip: true };
     const at: Node = attribute('puff', 'vec4'), look: Node = attribute('look', 'vec4'), turn: Node = look.y;
     const c: Node = positionLocal.x.mul(turn.cos()).sub(positionLocal.y.mul(turn.sin())), s: Node = positionLocal.x.mul(turn.sin()).add(positionLocal.y.mul(turn.cos()));
     m.positionNode = at.xyz.add(cameraWorldMatrix.element(0).xyz.mul(c.mul(at.w))).add(cameraWorldMatrix.element(1).xyz.mul(s.mul(at.w).mul(look.w)));
@@ -78,7 +78,7 @@ export class Beam {
     const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, side: T.BackSide, blending: T.AdditiveBlending });
     m.lights = false; m.fog = false;
     m.colorNode = this.look(near, far, ctx.tier === 'low' ? 5 : 10);
-    this.mesh = new T.Mesh(g, m); this.mesh.renderOrder = 16; this.mesh.name = 'Arena beam'; this.mesh.frustumCulled = false;
+    this.mesh = new T.Mesh(g, m); this.mesh.renderOrder = 16; this.mesh.name = 'Arena beam'; this.mesh.frustumCulled = false; m.userData.lean = { kind: 'beam', opacity: near, glow: 0 };
     ctx.scene.add(this.mesh);
     this.aim(from, to);
   }
@@ -113,6 +113,6 @@ export class Beam {
     this.way.divideScalar(l); this.from.value.set(...from); this.axis.value.copy(this.way); this.reach.value = l;
     this.mesh.position.set(...from); this.mesh.scale.set(1, l / this.long, 1); this.mesh.quaternion.setFromUnitVectors(DOWN, this.way);
   }
-  set(value: number) { this.power.value = value; this.mesh.visible = value > 0.01; }
+  set(value: number) { this.power.value = value; (this.mesh.material as T.Material).userData.lean.glow = value; this.mesh.visible = value > 0.01; }
   dispose() { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); (this.mesh.material as T.Material).dispose(); }
 }

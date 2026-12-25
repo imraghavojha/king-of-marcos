@@ -11,6 +11,14 @@ import { lines } from './lines.ts';
 // House to house. What lives in the row while they fight through it: the charge, the ram, the bulbs, the men on the lawn.
 type C = MissionContext;
 const standing = (c: C) => c.players.filter((p) => p.health > 0);
+/** The nearest of them, and the same one until somebody else is four metres nearer. Two who stand equally far off would otherwise
+ *  have the marker thrown from one to the other in every tick. */
+export function nearest(c: C, key: string, to: Vec3) {
+  const all = standing(c), was = all.find((p) => p.id === c.counters[key]), best = [...all].sort((a, b) => flat(a.position, to) - flat(b.position, to))[0];
+  const p = was && best && flat(was.position, to) < flat(best.position, to) + 4 ? was : best;
+  if (p) c.counters[key] = p.id;
+  return p;
+}
 
 /** The army has pulled the front wall of one roof down with its own hooks, long before anybody came. */
 export function opened(c: C) {
@@ -133,12 +141,17 @@ export function stray(c: C) {
 /** Are her stairs still there, and the floor they lead to? A charge takes them away like everything else in this street. */
 export const stairs = (c: C) => ([[641.5, -24.4], [643.5, -23], [645.2, -21.9], [646.6, -21.5], [647.4, -21.5]] as const).every(([z, y]) => host(c).world.groundHeight(-161.4, z, y + 0.6) > y - 0.7);
 const TOP: Vec3 = [-161.5, -21.6, 646.6], BELOW: Vec3 = [-158.5, -25.8, 642.5];
+/** The way in to her: under her window, below her, in the middle of the room, the foot of the stairs. */
+const UPWARDS: Vec3[] = [[-155.3, -25.9, 661.6], [-157.4, -25.9, 657], [-156.9, -25.9, 649], [-162.6, -25.8, 639.4]];
 /** Down again, for whoever is in her room or on the roof over it while something waits on the ground: by the stairs they came up.
  *  An arrow straight through two floors only keeps them where they are. */
 export function down(c: C, to: Vec3): Vec3 {
-  const p = standing(c).sort((a, b) => flat(a.position, to) - flat(b.position, to))[0], [x, y, z] = p?.position ?? to;
-  if (to[1] > -24 || x < -166 || z > 667 || !stairs(c)) return to;
-  const inside = barAt([x, y, z]) === 2;
+  const p = nearest(c, 'way/down', to), [x, y, z] = p?.position ?? to;
+  // On the way up to her nobody is sent down.
+  if (UPWARDS.includes(to) || to[1] > -24 || x < -166 || z > 667 || !stairs(c)) return to;
+  // On the sill nobody is in and nobody is out: it is what he was before. With one line for both the marker once turned round in every tick, for eighteen minutes.
+  const n = c.counters, sill = Math.abs(x + 155) < 2.5 && z > 662 && z < 665.6, inside = sill && n['way/inside'] !== undefined ? n['way/inside'] === 1 : barAt([x, y, z]) === 2;
+  n['way/inside'] = inside ? 1 : 0;
   if (y > -20.6) return [-154.5, -21.5, 641.4];
   // The room below lies right under this one. So first to where they begin, and as soon as somebody stands there, on down.
   if (inside && y > -21.7 && flat([x, 0, z], TOP) > 2.2) return TOP;
@@ -149,15 +162,15 @@ export function down(c: C, to: Vec3): Vec3 {
 }
 /** How to get to her: in under her window, through the wall, and up the stairs at the back. Or over the roofs, for whoever is up there. */
 export function toHers(c: C): Vec3 {
-  const p = standing(c).sort((a, b) => flat(a.position, HERS) - flat(b.position, HERS))[0];
+  const p = nearest(c, 'way/hers', HERS);
   if (!p || p.position[1] > -24.4) return HERS;
   const [x, y, z] = p.position;
-  if (barAt(p.position) !== 2) return [-155.3, -25.9, 661.6];
+  if (barAt(p.position) !== 2) return UPWARDS[0];
   // Nothing left to walk up: right below her, where she hears them. See withHer.
-  if (!stairs(c)) return [-157.4, -25.9, 657];
-  if (z > 650.7) return [-156.9, -25.9, 649];
+  if (!stairs(c)) return UPWARDS[1];
+  if (z > 650.7) return UPWARDS[2];
   // Right to the foot of it, past the corner of the banister. From the first step on it says up, and keeps saying it.
-  return x < -161.1 && (z < 640.4 || (y > -25.6 && z < 648)) ? [-161.5, -21.6, 647.4] : [-162.6, -25.8, 639.4];
+  return x < -161.1 && (z < 640.4 || (y > -25.6 && z < 648)) ? [-161.5, -21.6, 647.4] : UPWARDS[3];
 }
 /** She is at her window, and she has done this every winter for nineteen years. */
 export function hers(c: C) {

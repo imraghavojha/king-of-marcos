@@ -2,7 +2,7 @@ import type { CourseDef, Key } from '../../../src/shared/course.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { belt } from './ride.ts';
-import { mark, since } from '../06-home-court/host.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
 import { BENCH, furniture, room, yaw, GAP } from './places.ts';
 
 // The violet sign over the door, and the two benches. The sign is the building's own: the men on the roof have it on ropes
@@ -66,6 +66,16 @@ export function signTick(c: C) {
   // The front doors go too: a man who runs at the edge of an open one does not get round it.
   at('sign/down', T.down, { signal: 'sign/down' }, { collapse: 1965, panels: [72, 73] });
 }
+/** What still carries a piece of the roof cannot be shot to bits. The building rests its roof on the screens and the screens on the
+ * wooden counter, so half a magazine into the counter brought a ton of concrete down on whoever stood there, a minute after the
+ * picture and without a word. The sign takes what it takes all the same: `collapse` asks nobody. */
+export function propUp(c: C) {
+  const w = host(c).world, base = w.panelBase(1965);
+  if (base === undefined || (c.tick % 30 && c.elapsed > 0.1)) return;
+  const holds = (i: number): boolean => w.boxes[i].above.some((j) => w.hp[j] > 0 && (w.boxes[j].panel.kind === 'roof' || holds(j)));
+  for (let i = base; i < w.boxes.length && w.boxes[i].b === 1965; i++) if (w.hp[i] > 0 && w.hp[i] < FIRM && w.boxes[i].panel.kind !== 'roof' && holds(i)) w.hp[i] = FIRM;
+}
+const FIRM = 1e6;
 /** Everybody jumps up: nobody sits on a bench any more, and there is none. */
 export function upend(c: C) {
   if (!mark(c, 'upended')) return;

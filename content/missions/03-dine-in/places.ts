@@ -59,6 +59,8 @@ export const areas = {
   guests: polygon([corner(-6.2, -8.4), corner(6.2, -8.4), corner(6.2, -0.6), corner(-6.2, -0.6)], -31.3, 1.9),
   /** In front of the house and on its open side: from there nobody sees what happens inside. */
   // Whoever stands there looks through the glass at the car park, and not at what comes through the roof.
+  /** The dead end between the counter and the cabinets. Nothing is there, and the camera has the cabinets in front of it. The way past it is free. */
+  cabinets: polygon([corner(-3.7, -0.75), corner(-2.3, -0.75), corner(-2.3, 0.15), corner(-3.7, 0.15)], -31.8, 1.4),
   windows: polygon([corner(-6.9, -10.1), corner(-4.9, -10.1), corner(-4.9, 0.4), corner(-6.9, 0.4)], -31.8, 2.8),
   doorsteps: polygon([corner(-24, -48), corner(26, -48), corner(26, 14), corner(7.3, 14), corner(7.3, -10.1), corner(-24, -10.1)], -31.8, 2.8),
   /** The middle of the long table. */
@@ -146,8 +148,9 @@ export const rack = { collapse: 1965, panels: [75] };
 /** The long table: four small ones in a row, a bench on the left, two on the right, and his own seat at the head. */
 export const HEAD: Vec3 = room(-1.55, -2.5, 1.25);
 export const BENCH = { left: -1.99, right: -1.11, from: -8.3, to: -2.95 };
-/** Where they stand after a restart, and where somebody comes in who was still outside. */
-export const beside: Vec3[] = [room(-2.05, -8.35), room(-0.75, -8.3), room(-3.3, -6.6), room(0.3, -5.2)];
+/** Where they stand after a restart, and where somebody comes in who was still outside. Never at x -1 to 0 below -7.8: the camera backs out
+ * through the open door there, and the front hides the table. */
+export const beside: Vec3[] = [room(-2.05, -8.35), room(0.8, -8.2), room(-3.3, -6.6), room(0.3, -5.2)];
 /** Later: against the wall by the counter, between two men who sit there. */
 export const GAP: Vec3 = room(1.8, -3.05);
 /** One, two and four. Three is the gap. */

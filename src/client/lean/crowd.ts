@@ -77,12 +77,12 @@ export class LeanCrowd {
     this.fresh.push({ vertices: bytes, indices: Uint32Array.from(out) }); this.vertexCount += count; this.indexCount += out.length;
     return this.info.kinds.push({ unit, contingent, stance: outfit.stance, held: outfit.look.held, levels }) - 1;
   }
-  /** Whoever stands right in front of the lens is worth his own clothes. One outfit a picture is made, the rest wait a moment. */
+  /** Whoever stands right in front of the lens is worth his own clothes. One outfit every six pictures is made, the rest wait a moment. */
   private ownKind(m: Man): number | null {
-    const key = m.outfit.parts.map((p) => p.id).join(), had = this.made.get(key); if (had !== undefined) return had; if (this.tailored || this.vertexCount > this.room) return null; this.tailored = true;
+    const key = m.outfit.parts.map((p) => p.id).join(), had = this.made.get(key); if (had !== undefined) return had; if (this.rest || this.vertexCount > this.room) return null; this.rest = 6;
     const k = this.build(m.outfit, m.unit, CONTINGENTS.indexOf(m.outfit.look.contingent), 1); this.made.set(key, k); return k;
   }
-  private tailored = false; /** Vertices there is room for, see the renderer. */ room = 0;
+  /** Pictures until the next outfit may be made. Seven in a row were one long halt on a small chip. */ private rest = 0; /** Vertices there is room for, see the renderer. */ room = 0;
   private baked(clip: Clip, stance: string, offset: number): Pose {
     const key = `${stance}/${clip.name}`; let p = this.found.get(key); if (p) return p; const { poses } = this.info, own = (n: string): Pose | undefined => poses[`${stance}/${n}`] ?? poses[`onehand/${n}`], v = Math.floor(offset * 6);
     p = own(NAMED[clip.name] ?? '-') ?? poses[`any/${clip.name}`] ?? own(clip.anim) ?? (clip.anim === 'walk' || clip.anim === 'climb' ? own(`walk${v % 3}`) : clip.anim === 'run' ? own(`run${v & 1}`) : clip.anim === 'flee' ? poses['any/flee_a'] : clip.anim === 'death' ? poses['any/death_side'] : clip.anim === 'brace' || clip.anim === 'shieldWall' ? own('guard') : poses[`any/${clip.anim}`]) ?? own(clip.stride ? 'walk0' : 'idle0')!;
@@ -117,7 +117,7 @@ export class LeanCrowd {
       const key = Math.floor(sorted[r] / 65536), o = (sorted[r] % 65536) * 9, q = r * 12; if (key !== last) { groups.push({ kind: key % 4096, level: Math.floor(key / 4096), first: r, count: 0 }); last = key; } groups[groups.length - 1].count++;
       for (let i = 0; i < 9; i++) table[q + i] = raw[o + i];
     }
-    this.spotCount = this.spotted; this.spotted = 0; this.rows = n; this.uploads = this.liveRows; this.n = this.liveRows = 0; this.tailored = false;
+    this.spotCount = this.spotted; this.spotted = 0; this.rows = n; this.uploads = this.liveRows; this.n = this.liveRows = 0; if (this.rest) this.rest--;
   }
   /** Live rows of the last finished frame. */
   uploads = 0;

@@ -49,6 +49,8 @@ function moves(w: World, x: number, y: number, z: number): number[] {
       if (shut(x + a * k, h, z + b * k)) { if (w.blocked(x + a * k, h, z + b * k, 0.32, LOW)) { open = false; break; } bent = 2; }
       foot = h;
     }
+    // Between two flights of a stair there can be a gap narrower than that, and somebody who cuts the corner falls through all floors.
+    if (open && Math.abs(foot - y) > 0.15) for (const k of [0.125, 0.375]) if (w.groundHeight(x + a * k, z + b * k, Math.max(y, foot) + 0.39) < Math.min(y, foot) - 0.65) open = false;
     if (open) {
       const X = x + a / 2, Z = z + b / 2, depth = w.waterHeight(X, Z) - foot;
       // Swimming is slow but it is a way.

@@ -9,4 +9,6 @@ case "$1" in
   *) [ $# -gt 0 ] || set -- $(sed -n 's/^def \([a-z]*\)(k, p).*/\1/p' $here/cast.py)
      for who in "$@"; do ( $here/one.sh "$who" && [ "$work/built/$who.npz" -nt $here/build.py ] && tools/heavy.sh node $here/pack.mjs "$work" "$next" "$who" ) & done; wait ;;
 esac
+# Brows are painted into the skins from the hairs of whoever is packed.
+[ -f "$work/clean/skins.webp" ] && [ -f "$next/people.json" ] && node $here/brows.mjs "$next" "$work/clean/skins.webp" "$next/skins.webp"
 $here/publish.sh

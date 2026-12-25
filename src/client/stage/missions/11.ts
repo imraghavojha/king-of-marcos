@@ -1,3 +1,4 @@
+import { vehicles as springs } from '../../vehicles/api.ts';
 import { ANIMS } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { GATE } from '../../../../content/missions/11-last-mile/wagons.ts';
@@ -25,6 +26,14 @@ export const lastMile: Score = (f) => {
     if (!(soldiers.flags[i] & 8) || soldiers.anim[i] === dead) continue;
     const yaw = soldiers.yaw[i];
     f.put('pennon' + soldiers.id[i], 'flag', f.at([soldiers.x[i], soldiers.y[i], soldiers.z[i]], 0.48, 1.11, 0.08, yaw), { yaw: yaw - 1.37, pitch: 0.075 * Math.sin(f.t * 5 + i), roll: 0.18, size: 0.6 });
+  }
+
+  // Whoever jumps on is felt before he is seen: the back goes down hard, comes up, and stays a little lower. Each step towards the cab a little more.
+  for (const car of vehicles) {
+    let men = 0;
+    for (let i = 0; i < soldiers.count; i++) if (soldiers.anim[i] !== dead && !(soldiers.flags[i] & 8) && Math.hypot(soldiers.x[i] - car.position[0], soldiers.z[i] - car.position[2]) < 2.9 && soldiers.y[i] > car.position[1] + 0.3) men++;
+    const pulse = (cue: string, metres: number) => (men && f.recent(cue, 0.26) ? metres : 0);
+    springs.load(car.id, Math.min(0.06, men * 0.025) + pulse('bed/lands', 0.3) + pulse('bed/steps', 0.12));
   }
 
   // The bed of the truck: what was on it from the beginning, and what you put there.

@@ -24,6 +24,7 @@ Places are real; names on signs are changed by one letter on purpose. This game 
 - [MakeHuman and MPFB](https://static.makehumancommunity.org), CC0: base bodies, heads, skin, hair and eyes.
 - [Open Motion Project](https://accad.osu.edu/research/motion-lab/mocap-system-and-data) by ACCAD, The Ohio State University, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/): how the players walk, run, start, stop and turn ("Male 2"). Put on our own skeleton, cut, feet held still.
 - [Carnegie Mellon University motion capture database](http://mocap.cs.cmu.edu): some walks, runs and falls. The database was created with funding from NSF EIA-0196217.
+- [100STYLE](https://doi.org/10.5281/zenodo.8127870) by Ian Mason, Sebastian Starke and Taku Komura, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): how some of the townspeople run. Cut to single steps, lengthened, and put on our skeleton.
 - "Rigged Horse" from [OpenGameArt](https://opengameart.org), CC0, and a greyhound from mint.gg, CC0: starting points for the horses and hounds.
 
 ## Sound

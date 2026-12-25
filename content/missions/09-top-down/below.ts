@@ -7,6 +7,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, clearance, floorOf, inTower, spot, TO } from './places.ts';
 import { COLUMNS, near, stay, turn, unaware } from './life.ts';
 import { lines } from './lines.ts';
+import { calm } from './voice.ts';
 import { freeze, run } from './people.ts';
 import { living, standing, warned } from './tower.ts';
 import { taken } from './cloth.ts';
@@ -39,16 +40,25 @@ export const wardDone = (c: C) => since(c, 'ward/shot') > 1 || since(c, 'ward/mo
 /** Three of them lie at the front windows, under the crack the last stone has made. They cannot walk, and he has two hands. */
 export const LYING: At[] = [[-7.6, 9.6], [6.6, 9.4], [-1.6, 10.2]];
 const BEDS: At[] = [[1.2, 1.6], [3.6, 1.6], [-0.2, 0.2]];
-const lying = LYING.map((_, k) => k).map((k) => 'bed' + k);
+/** Two to carry for one or two of them, and three for more: the first is a decision, and nobody should make an errand of it. It stays as it was when the ceiling cracked, whoever joins or leaves. */
+const beds = (c: C) => c.counters['ward/beds'] ?? (c.players.length > 2 ? 3 : 2);
+const lies = (c: C) => LYING.slice(0, beds(c)).map((_, k) => 'bed' + k);
 const fetched = (c: C, k: number) => since(c, 'ward/bed/' + k) >= 0;
 export function fetch(c: C) {
   // Whoever has followed them down here stops at the door like everybody else.
   if (c.id === 'ward' && since(c, 'ward/shot') < 0) truce(c);
-  if (since(c, 'ward/shot') >= 0 || since(c, 'ward/lit') < 1.2 || since(c, 'ward/pact') >= 0) return;
-  if (mark(c, 'ward/crack')) {
+  if (since(c, 'ward/shot') >= 0 || since(c, 'ward/pact') >= 0) return;
+  // The stone that shakes the lamp has cracked the ceiling as well. Alone he cannot be everywhere, so then it holds until he has put down the lamp.
+  if (since(c, 'ward/crack') < 0 && since(c, living(c).length > 1 ? 'ward/hit' : 'ward/lit') < (living(c).length > 1 ? 5 : 1.2)) return;
+  if (mark(c, 'ward/crack')) c.counters['ward/beds'] = beds(c);
+  const lying = lies(c);
+  if (since(c, 'ward/crack') === 0) {
     c.act({ signal: 'ward/crack' });
     lying.forEach((person, k) => c.act({ person, kind: 'wounded', at: spot(3, ...LYING[k], 0.02) }));
   }
+  // How many are up, and since when.
+  const up = lying.filter((id, k) => fetched(c, k) || c.person(id)?.mode === 'carry').length;
+  if (up > (c.counters['ward/up'] ?? 0)) (c.counters['ward/up'] = up), (c.counters['ward/upAt'] = c.tick);
   lying.forEach((person, k) => {
     const h = c.person(person);
     if (!h || fetched(c, k)) return;
@@ -61,12 +71,34 @@ export function fetch(c: C) {
     mark(c, 'ward/bed/' + k);
     c.act({ signal: 'ward/bed/' + k });
   });
-  if (lying.every((_, k) => fetched(c, k))) mark(c, 'ward/moved');
+  plaster(c);
+  if (c.used('lamp') && lying.every((_, k) => fetched(c, k))) mark(c, 'ward/moved');
+}
+/** A bed on its end between the floor and the crack. As long as somebody leans on it nothing comes down on whoever walks underneath, and after a while it stands by itself. */
+export const FRAME: At = [-0.6, 7.6];
+const LUMP = 7, WIDE = 3.4;
+export const propped = (c: C) => c.used('post') || c.counters['hold/post'] === 1;
+function plaster(c: C) {
+  const q = c.prop('post'), done = lies(c).every((_, k) => fetched(c, k)), n = c.counters, t = since(c, 'ward/crack');
+  if (q && !c.used('post') && q.active === done) c.act({ setProp: 'post', active: !done });
+  if (done || propped(c)) return;
+  if (c.tick - (n['ward/lump'] ?? -LUMP * 30) < LUMP * 30 || t < 2) return;
+  // Whoever has somebody on his back walks slowly, and right under it.
+  const under = here(c, 3).filter((p) => p.carrying && Math.abs(at(p)[1] - 8.6) < WIDE);
+  if (!under.length) return;
+  n['ward/lump'] = c.tick;
+  c.act({ signal: 'ward/plaster' });
+  mark(c, 'ward/plaster/first');
+  for (const p of under) p.floored = 20;
 }
 export function wardGoal(c: C): Vec3 | string {
+  const lying = lies(c);
   const k = lying.findIndex((id, k) => !fetched(c, k) && c.person(id));
   if (since(c, 'ward/crack') < 0 || k < 0) return 'surgeon';
-  const carried = lying.findIndex((id, k) => !fetched(c, k) && c.person(id)?.mode === 'carry');
+  const carries = (id: string) => c.person(id)?.mode === 'carry', carried = lying.findIndex((id, k) => !fetched(c, k) && carries(id));
+  // Right after somebody has lifted one of them the marker is for those with their hands free: who still lies there. Then it shows him where to go.
+  const next = lying.find((id, k) => !fetched(c, k) && c.person(id) && !carries(id));
+  if (carried >= 0 && next && since(c, 'ward/upAt') < 5 && living(c).length > lying.filter(carries).length) return c.person(next)!.position;
   return carried >= 0 ? spot(3, ...BEDS[carried]) : c.person(lying[k])!.position;
 }
 /** He is in the middle of something, and has two hands. */
@@ -78,7 +110,7 @@ export function light(c: C) {
     c.act({ signal: 'stone/hit' });
     c.act({ signal: 'ward/hit' });
   }
-  if (since(c, 'ward/hit') > 0.7 && mark(c, 'said/higher')) c.act(lines.higher);
+  if (since(c, 'ward/hit') > 0.7 && since(c, 'ward/hit') < 6 && since(c, 'said/lamp') > 0 && calm(c, 0) && mark(c, 'said/higher')) c.act(lines.higher);
   if (c.used('lamp')) mark(c, 'ward/lit');
 }
 
@@ -226,7 +258,7 @@ export function empties(c: C) {
   unaware(c, 'wounded', (i) => { if (i !== doc) c.retire(v.id[i]); });
   [v.x[doc], v.y[doc], v.z[doc]] = spot(3, COT[0] + 1.3, COT[1] + 0.4);
   // Gone with the others. The engine would still let somebody lift them, so they are no longer wounded either.
-  for (const person of lying) {
+  for (const person of lies(c)) {
     const h = c.person(person);
     if (!h) continue;
     c.act({ person, mode: 'hide' });
@@ -260,10 +292,10 @@ export function bearers(c: C) {
   // Somebody has raised a gun. Then it was a war after all.
   if (!g.s.weaponsLowered && since(c, 'ward/pact') > 0.2 && mark(c, 'pact/broken')) {
     c.act({ signal: 'pact/broken' });
-    if (!taken(c, 'bridge')) c.act({ group: 'bridge', pose: 'join' });
+    c.act({ group: 'bridge', pose: 'join' });
   }
   if (pact(c)) truce(c);
-  if (!pact(c) || taken(c, 'bridge')) return;
+  if (!pact(c)) return;
   const code = a.groups.indexOf('bridge'), walks = living(c).filter((p) => { const [x] = at(p); return x > 8 && x < 40 && floorOf(p) === 3; });
   if (walks.length && mark(c, 'bridge/lowers')) c.act({ signal: 'bridge/lowers' });
   if (code >= 0) for (let i = 0; i < v.count; i++) {
@@ -296,16 +328,16 @@ export function leaves(c: C) {
 }
 export function belowTalk(c: C) {
   const t = since(c, 'ward/moved'), ok = since(c, 'ward/shot') < 0;
-  if (ok && since(c, 'ward/crack') > 0.4 && mark(c, 'said/crack')) c.act(lines.crack);
-  if (ok && since(c, 'ward/lifted') > 1.5 && mark(c, 'said/leg')) c.act(lines.leg);
-  if (ok && since(c, 'ward/asked') > 4 && mark(c, 'said/lamp')) c.act(lines.lamp);
+  if (ok && since(c, 'ward/crack') > 0.4 && mark(c, 'said/crack')) c.act(beds(c) > 2 ? lines.crack : lines.crackTwo);
+  if (ok && since(c, 'ward/lifted') > 1 && since(c, 'ward/lifted') < 6 && calm(c, 1) && mark(c, 'said/leg')) c.act(lines.leg);
+  if (ok && since(c, 'ward/plaster/first') > 0.8 && !propped(c) && t < 0 && calm(c, 3.5) && mark(c, 'said/prop')) c.act(lines.prop);
+  if (ok && since(c, 'ward/asked') > (c.work('lamp') > 0 ? 1 : 5) && !c.used('lamp') && mark(c, 'said/lamp')) c.act(lines.lamp);
   if (ok && t > 0.6 && mark(c, 'said/saws')) c.act(lines.under);
-  if (ok && t > 5 && mark(c, 'said/ropes')) c.act(lines.ropes);
+  if (ok && t > 5.5 && mark(c, 'said/ropes')) c.act(lines.ropes);
   if (since(c, 'two/slack') > 0.8 && !c.counters['ward/cracked'] && !c.counters['two/nobody'] && mark(c, 'said/slack')) c.act(lines.slack);
   if (since(c, 'two/leans') > 1.6 && mark(c, 'said/leans')) c.act(lines.shore);
   if (since(c, 'two/stands') > 0.6 && mark(c, 'said/stands')) c.act(lines.stands);
   if (since(c, 'two/haul') > 0.8 && c.counters['ward/cracked'] && mark(c, 'said/haul')) c.act(lines.hauled);
   if (pact(c) && c.near(spot(3, ...COT), 5) && mark(c, 'said/last')) c.act(lines.last);
-  if (since(c, 'bridge/lowers') > 1.5 && c.person('last')?.mode === 'carry' && mark(c, 'said/bridge')) c.act(lines.lowered);
-  if (since(c, 'last/home') > 0.8 && mark(c, 'said/home')) c.act(lines.thanks);
+  if (since(c, 'bridge/lowers') > 1.5 && calm(c) && c.person('last')?.mode === 'carry' && mark(c, 'said/bridge')) c.act(lines.lowered);
 }

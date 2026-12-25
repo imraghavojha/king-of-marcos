@@ -60,7 +60,15 @@ function siblings(f: Frame) {
   const home = LENA, off = f.has('drive/off'), near = he && him && Math.hypot(him.at[0] - home[0], him.at[2] - home[2]) < 14 ? him.at : null;
   // Somebody is at the wheel, or somebody has come in later: both of them sit.
   const t = since(f, 'siblings', f.elapsed < 1.5);
-  if (off || t < 0) { rides(f, she, van, true); if (he) rides(f, he, van, false); return; }
+  if (off || t < 0) {
+    rides(f, she, van, true);
+    // Once he gets out, to somebody who kneels beside it, and in again.
+    if (he && Math.hypot(he.position[0] - van.position[0], he.position[2] - van.position[2]) < 1.35) rides(f, he, van, false);
+    else if (he) for (const n of f.notes) if (n.key === 'person:last') he.yaw = face(he.position, n.position);
+    // Among his own people again, and he looks back.
+    if (f.has('drive/home')) for (const n of f.notes) if (n.key === 'person:last') n.yaw = face(n.position, van.position);
+    return;
+  }
   let left = t - 2.2, from = home;
   she.position = [...home];
   if (he && near) {

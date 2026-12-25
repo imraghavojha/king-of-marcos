@@ -1,6 +1,7 @@
 import type { Block, CourseDef, Key } from '../../../src/shared/course.ts';
 import type { Action, Big, MissionContext, Spot } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { pose, poses } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 
@@ -96,9 +97,48 @@ function breaks(c: C, circles: readonly (readonly [number, number, number, numbe
     }
   for (const [b, panels] of broken) c.act({ collapse: b, panels: [...new Set(panels)] });
 }
+/** Seconds the men in the street need to span and aim. Until then one sees them, and nothing flies. */
+const SPANS = 2.8, RIDING = ['out', 'round', 'rope', 'street', 'in'];
+/**
+ * Whoever rides turns round for everybody who fights behind him, and then sees nothing of what is ahead. So nobody fights behind him: the
+ * men in the house stand at its edge and look, and in the street there are the six ahead, until the load comes over them.
+ */
+function watchers(c: C) {
+  const { s: { army } } = host(c), v = army.view;
+  if (c.big === 'round') mark(c, 'crane/aims');
+  if (c.big === 'street') mark(c, 'crane/drops');
+  for (let i = 0; i < v.count; i++) {
+    if (!(army.hp[i] > 0) || v.engine[i]) continue;
+    const group = army.groups[army.group[i]], runs = group === 'street' ? since(c, 'crane/aims') > 6 : group === 'under' && since(c, 'crane/drops') > 1;
+    if (group === 'street' && c.big === 'round' && since(c, 'crane/aims') < SPANS) { army.wind[i] = 0; army.delay[i] = Math.max(army.delay[i], 20); }
+    if (group === 'street' || group === 'under') { if (runs && poses[v.pose[i]] !== 'flee') pose(host(c), i, 'flee'); continue; }
+    // Once each: whoever is shot at after that has something against it.
+    if (v.pose[i] || !mark(c, 'crane/looks/' + v.id[i])) continue;
+    pose(host(c), i, 'guard');
+    const [x, , z] = loadAt(c.piece('load'));
+    v.yaw[i] = Math.atan2(v.x[i] - x, v.z[i] - z);
+  }
+}
+/** Over the rail and off it: he hangs on to it after all. There is nothing below but the end of the ride for him. */
+function holds(c: C, t: number) {
+  host(c).s.players.forEach((p, i) => {
+    const key = 'crane/off/' + p.id, n = c.counters;
+    if (p.health <= 0 || on(c, p)) { delete n[key]; return; }
+    n[key] = (n[key] ?? 0) + 1;
+    if (n[key] < 24) return;
+    delete n[key];
+    p.position = loadAt(t, seat(i % 2 ? 0.7 : -0.7, i > 1 ? 1 : -1));
+    p.velocity = [0, 0, 0];
+    host(c).events.push({ type: 'brought', player: p.id, yaw: p.yaw });
+  });
+}
 /** What the load does to the house it comes through. */
 export function crane(c: C) {
   const t = c.piece('load');
+  if (RIDING.includes(c.big)) {
+    watchers(c);
+    if (t > 3 && t < DOOR_AT - 0.5) holds(c, t);
+  }
   // Nobody goes on without somebody who lies on the floor up there, or has not made up their mind. The others have pulled them on.
   if (c.big === 'out' && t < 3) {
     const { s } = host(c), goes = mark(c, 'crane/goes');
@@ -121,6 +161,14 @@ export function crane(c: C) {
   c.act({ signal: 'crane/in' });
   c.act({ blast: [-655, -4.4, 236.4], radius: 4.5, damage: 60, kind: 'boulder' });
 }
+/** With several on it, the middle between them: two who want the same place push each other, and whoever does not get it turns away. */
+function between(c: C): Vec3 {
+  const riders = c.players.filter((p) => on(c, p)), sum = (k: number) => riders.reduce((n, p) => n + p.position[k], 0) / riders.length;
+  const at = loadAt(c.piece('load'), seat(1, 0.2));
+  return riders.length > 1 ? [sum(0), at[1], sum(2)] : at;
+}
+/** The marker: during the ride the place at the front of the load, so that whoever is there has nothing to walk to and looks. Once it has stopped, its hook. Without one they look for the next thing to do, and that is behind them; and every way off the load leads back through the house. */
+export const bound = (c: C): Vec3 | null => (c.big === 'quiet' ? loadAt(HOME, [OUT, 4.75, SIDE]) : RIDING.includes(c.big) ? between(c) : null);
 /** Seconds on the load after the last step, so that nobody stands on a floor that is not there any more. */
 export const landed = (c: C) => since(c, 'crane/in') > 2;
 
@@ -136,14 +184,14 @@ export const ride: Big = {
     // It hangs there, half a metre off the edge, with nothing under it for thirty metres.
     { id: 'hook', behind: 'below', matters: { ...RIG, pull: 1, wider: 3 }, stand: floor, late: floor, men: 'flee', actions: [{ signal: 'crane/hangs' }, lines.step] },
     // Those who come up the stairs behind them are too late.
-    { id: 'out', after: 5.5, when: aboard, atMost: 13, behind: 'building', matters: { ...MIDDLE, pull: 1, wider: 10 }, stand: seats, men: 'busy', actions: [{ piece: 'load', do: 'start' }, { piece: 'arm', do: 'start' }, { piece: 'bar', do: 'start' }, { signal: 'crane/out' }, lines.brake, { spawn: { unit: 'manAtArms', at: [-803, 25, 282], count: 3, fixed: true, group: 'behind', contingent: 'guild' } }] },
+    { id: 'out', after: 5.5, when: aboard, atMost: 13, behind: 'building', matters: { ...MIDDLE, pull: 1, wider: 10 }, stand: seats, men: 'busy', actions: [{ piece: 'load', do: 'start' }, { piece: 'arm', do: 'start' }, { piece: 'bar', do: 'start' }, { signal: 'crane/out' }, lines.brake, { spawn: { unit: 'manAtArms', at: [-803, 25, 282], count: 3, fixed: true, group: 'behind', contingent: 'guild', pose: 'guard' } }] },
     // Whoever stands on it sees nothing that is under it. So everything they are to see is ahead, on the arc, a good fifty metres away.
     { id: 'round', after: 4.6, matters: { at: [-680, 10, 319], half: [15, 12, 9], pull: 1, wider: 8 }, stand: seats, actions: [shooter([-688, -8.1, 318], 2), shooter([-682, -8.3, 324], 2), shooter([-676, -6.9, 312], 2), { signal: 'crane/shot' }, lines.shoot] },
     // One hears it before one sees it, up at the hook. Then the torn end lashes across the deck between them, whichever way they look.
     { id: 'rope', after: 4.4, matters: { on: 'load', at: [OUT, 2.9, SIDE], half: [2.3, 3, 2.9], pull: 1, wider: 9 }, stand: seats, behind: 'fallenEast', men: 'flee', actions: [{ signal: 'crane/rope' }, lines.rope, { spawn: { unit: 'levy', at: [-662, -8.2, 292], count: 5, fixed: true, group: 'under', contingent: 'guild' } }] },
     // And then all of it goes down, towards the street. From the moment it falls, not before: until then there is nothing to see there.
     { id: 'street', after: 6, matters: { at: [-658, 2, 287], half: [12, 11, 9], pull: 1, wider: 6 }, stand: seats, men: 'flee' },
-    { id: 'in', after: 4, matters: { at: [-654, -1.5, 238.5], half: [5.5, 5, 8], pull: 1, wider: 4 }, stand: seats, men: 'flee', actions: [lines.into] },
+    { id: 'in', after: 4.6, matters: { at: [-654, -1.5, 238.5], half: [5.5, 5, 8], pull: 1, wider: 4 }, stand: seats, men: 'flee', actions: [lines.into] },
     // The load stands in what is left of the door, and its rope still swings.
     { id: 'quiet', after: 5.6, matters: { on: 'load', at: [OUT, 2.8, SIDE], half: [1.8, 2, 2.4], pull: 1, wider: 2 }, men: 'flee', stand: [[-655.5, -5, 230.6], [-653.6, -5, 231.8], [-657.6, -5, 229.4], [-652.2, -5, 230.4]], lasts: 6, actions: [{ signal: 'crane/home' }] },
   ],

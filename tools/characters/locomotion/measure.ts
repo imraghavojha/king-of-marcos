@@ -1,9 +1,9 @@
 // Walks the fixed course with the game's own movement and animator, without a browser, and says what the feet, hips and joints do.
-// node --experimental-strip-types --no-warnings tools/characters/locomotion/measure.ts [--gait 2] [--sticks /tmp/sticks.json] [--legs sprint,jog] [--trace]
+// node --experimental-strip-types --no-warnings tools/characters/locomotion/measure.ts [--gait 2] [--sticks /tmp/sticks.json] [--legs sprint,jog] [--trace] [--chased]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gait } from '../../../src/shared/gait.ts';
-import { COURSE, Walker } from './course.ts';
+import { AGAINST, COURSE, CRITIC, SHORT, Walker } from './course.ts';
 import type { World } from '../../../src/sim/world.ts';
 
 const args = process.argv.slice(2), opt = (k: string) => { const i = args.indexOf(k); return i < 0 ? '' : args[i + 1] ?? ''; };
@@ -14,16 +14,16 @@ const info = JSON.parse(read('motion.json').toString()), moves = gait.on && !arg
 const rig = new Rig({ moves, frames: ints(read('motion.bin')), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(JSON.parse(read('grips.json').toString())));
 
 const takeAt = (f: number) => { const t = moves?.info.takes.find((k: { start: number; count: number }) => f >= k.start && f < k.start + k.count); return t ? `${t.name}:${f - t.start}` : '?'; };
-const only = opt('--legs').split(',').filter(Boolean), legs = only.length ? COURSE.filter((l) => only.some((n) => l.name.includes(n))) : COURSE;
+const only = opt('--legs').split(',').filter(Boolean), legs = only.length ? COURSE.filter((l) => only.some((n) => l.name.includes(n))) : args.includes('--short') ? SHORT : args.includes('--critic') ? CRITIC : args.includes('--walls') ? AGAINST : COURSE;
 const walker = new Walker([0, 0, 0], 'raghav', (opt('--weapon') || 'carbine') as 'carbine', legs), a = new Animator(rig), dt = 1 / 60;
 if (opt('--gait') === '3') (a as unknown as { walk: unknown }).walk = (await (await import('./procedural.ts')).procedural(rig, walker, [0, 0, 0], `${root}refs/study/three-procedural-locomotion/src/index.ts`)).hook;
 const shown = { state: walker.seen.state, position: [0, 0, 0] as [number, number, number], yaw: 0, pitch: 0, zoom: 0, shoulder: 1 as const, seat: null, helping: false, lowered: false, safe: true, cold: false, friend: null, watched: false };
-const world = { groundHeight: walker.world.groundHeight } as unknown as World, HEEL = [0, -0.0723, 0.055], BALL = [0, -0.0084, 0];
+const world = { groundHeight: walker.world.groundHeight, blocked: walker.world.blocked } as unknown as World, HEEL = [0, -0.0723, 0.055], BALL = [0, -0.0084, 0];
 type Row = { leg: string; t: number; body: number[]; yaw: number; v: number; joints: number[]; soles: number[]; floor: number[]; gun: number[]; view: number };
 const rows: Row[] = []; let spent = 0; const trunk: Record<string, number | string>[] = [], torn = { cm: 0, at: '', times: 0 };
 while (!walker.done && walker.seen.time < 200) {
   const s = walker.step(dt); shown.state = s.state; for (let i = 0; i < 3; i++) shown.position[i] = s.position[i]; shown.yaw = s.yaw; shown.pitch = s.pitch; shown.zoom += ((s.state.aiming ? 1 : 0) - shown.zoom) * 0.15; if (s.shot) a.shot(0.012);
-  if (args.includes('--unarmed')) shown.state = { ...s.state, unarmed: true }; shown.lowered = args.includes('--unarmed');
+  if (args.includes('--unarmed')) shown.state = { ...s.state, unarmed: true }; shown.lowered = args.includes('--unarmed'); if (args.includes('--chased')) Object.assign(shown, { safe: false, threat: [s.position[0] + Math.sin(s.yaw) * 9, 1.6, s.position[2] + Math.cos(s.yaw) * 9] });
   const began = performance.now(); a.update(dt, shown, world, null); spent += performance.now() - began;
   const c = Math.cos(a.yaw), n = Math.sin(a.yaw), { p, q } = a.pose, put = (x: number, y: number, z: number) => [s.position[0] + x * c + z * n, s.position[1] + y, s.position[2] - x * n + z * c], joints: number[] = [], soles: number[] = [], floor: number[] = [];
   for (let j = 0; j < 28; j++) joints.push(...put(p[j * 3], p[j * 3 + 1], p[j * 3 + 2]));
@@ -58,11 +58,12 @@ if (args.includes('--seen')) {
   // What the second critic reads out of a film from behind, in shares of body height (1.78 m): the head up and down and sideways, steps a second,
   // how far each elbow travels across the picture, and when the first foot is off the floor after a start.
   const by: Record<string, Record<string, string>> = {}, wave = (v: number[]) => { const w = 34, flat = v.map((x, i) => { const a = Math.max(0, i - w), b = Math.min(v.length, i + w + 1); let m = 0; for (let k = a; k < b; k++) m += v[k]; return x - m / (b - a); }); const peaks: number[] = []; let most = 0, sign = 0; for (const x of flat) { const g = Math.sign(x); if (g !== sign && sign) { peaks.push(most); most = 0; } if (g) sign = g; most = Math.max(most, Math.abs(x)); } const p = peaks.slice(1); return p.length ? (2 * p.reduce((x, y) => x + y, 0)) / p.length : 0; };
-  for (const [leg, from, long] of [['walk off', 1.1, 2.2], ['jog off', 1, 1.5], ['sprint', 1.1, 1.8], ['circle at a sprint', 1.5, 3]] as [string, number, number][]) {
+  for (const [leg, from, long] of [['walk off', 1.1, 2.2], ['jog off', 1, 1.5], ['circle at a jog', 1, 3], ['sprint', 1.1, 1.8], ['circle at a sprint', 1.5, 3]] as [string, number, number][]) {
     const at = rows.findIndex((x) => x.leg === leg); if (at < 0) continue; const g = rows.slice(at + Math.round(from * 60), at + Math.round((from + long) * 60)); if (g.length < 40) continue;
     const side = (j: number, relative = 0) => g.map((x) => { const c = Math.cos(x.view), n = Math.sin(x.view), dx = x.joints[j * 3] - x.body[0] - (relative ? x.joints[relative * 3] - x.body[0] : 0), dz = x.joints[j * 3 + 2] - x.body[2] - (relative ? x.joints[relative * 3 + 2] - x.body[2] : 0); return dx * c - dz * n; }), up = g.map((x) => x.joints[16] - x.body[1]);
-    let steps = 0; const last: Record<number, number> = {}; for (const k of [1, 3]) for (let i = 1; i < g.length; i++) if (gap(g[i], k) <= 0.025 && gap(g[i - 1], k) > 0.025 && i - (last[k] ?? -99) > 12) { steps++; last[k] = i; } const share = (m: number) => `${((100 * m) / 1.78).toFixed(1)} %`;
-    by[leg] = { 'head up and down': share(wave(up)), 'head sideways': share(wave(side(5))), 'steps/s': (steps / (g.length / 60)).toFixed(2), 'elbow L cm': (100 * wave(side(B.forearmL, 3))).toFixed(1), 'elbow R cm': (100 * wave(side(B.forearmR, 3))).toFixed(1), 'hand L cm': (100 * wave(side(B.handL, 3))).toFixed(1) };
+    // A step: the foot that is in front, seen along the way, changes. Contact alone chatters where a shoe skims.
+    let steps = -1, ahead = 0, one = 0, end = 1; for (const x of g) { const fx = -Math.sin(x.yaw), fz = -Math.cos(x.yaw), d = (x.joints[B.toeL * 3] - x.joints[B.toeR * 3]) * fx + (x.joints[B.toeL * 3 + 2] - x.joints[B.toeR * 3 + 2]) * fz; if (Math.abs(d) > 0.12 && Math.sign(d) !== ahead) { ahead = Math.sign(d); if (!++steps) one = x.t; end = x.t; } } const share = (m: number) => `${((100 * m) / 1.78).toFixed(1)} %`;
+    by[leg] = { 'head up and down': share(wave(up)), 'head sideways': share(wave(side(5))), 'steps/s': (steps / Math.max(0.1, end - one)).toFixed(2), 'elbow L cm': (100 * wave(side(B.forearmL, 3))).toFixed(1), 'elbow R cm': (100 * wave(side(B.forearmR, 3))).toFixed(1), 'hand L cm': (100 * wave(side(B.handL, 3))).toFixed(1) };
   }
   for (const leg of ['walk off', 'jog off', 'key back']) { const at = rows.findIndex((x) => x.leg === leg); if (at < 0) continue; let i = at; while (i < rows.length && !([[0, 1], [2, 3]].some(([a_, b_]) => gap(rows[i], a_) > 0.02 && gap(rows[i], b_) > 0.02))) i++; (by[leg] ??= {})['first foot off, s'] = ((i - at) / 60).toFixed(2); }
   console.table(by);
