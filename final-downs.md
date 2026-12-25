@@ -30,7 +30,7 @@ The new camera is played with. The new way he moves is not in these numbers: it 
 |---|---|---|---|---|---|
 | 07 | 4 | 3, 4 | 0.8 (1, 8 downs) | 1.0 (22) too easy | `lake`: 9 of 22 |
 | 08 | 4 | 3, 4 | 2.7 (15, 7 downs) | 2.7 (45) in the goal | `herald`: 26 of 45 |
-| 10 | 1 | 5 to 8 | 2.1 (1, 3, 4, 3 downs) | 2.5 (26) at the upper edge | `court`: 14 of 26, `houses` close behind in seeds 1 to 4 |
+| 10 | 1 | 5 to 8 | 2.1 (1, 3, 4, 3 downs) | 2.5 (26) at the upper edge | `court`: 14 of 26 (in seeds 1 to 4 it was `houses`, 10 of 15) |
 | 10 | 4 | 3, 4 | 1.8 (7, 11 downs) | 1.9 (37) just below the goal | `court`: 28 of 37, in 0:39 a game |
 | 15 | 4 | 3, 4 | 1.1 (5, 3 downs) | 1.3 (19) too easy | `duel`: 9 of 19 |
 
@@ -40,7 +40,7 @@ All of them were finished.
 
 - 04 alone, seeds 1 and 4: near the end of `The bowl`, after 8:37 and 7:28 of it.
 - 07 alone, seed 3: `dam`, after 2:49. With four, seed 2: `horse` twice, after 2:26 and 3:26, and `drift`, after 2:36.
-- 08 with four, seeds 1 and 2: `herald`, after 3:38, and after 2:59 and 3:59. In seed 1 the act also began again once, because all were down.
+- 08 with four, seeds 1 and 2: `herald`, after 3:38, and after 2:59 and 3:59. In seed 1 the act also began again once.
 
 I have not looked for the cause: it can be the mission or the lab's player. In the extra games 07 with four was helped on twice more, where is not looked up.
 
