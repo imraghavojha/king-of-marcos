@@ -18,13 +18,13 @@ const wrap = (a: number): number => a - Math.PI * 2 * Math.round(a / (Math.PI * 
 const c = {} as Chassis;
 
 export class DriveEye {
-  private rest = 0; private pull = 0; private speed = 0; private lean = 0; private bump = 0; private springs = 0;
+  private rest = 0; private pull = 0; private speed = 0; private lean = 0; private bump = 0; private springs = 0; private yaw = NaN; private rate = 0;
   readonly out: DriveView = { turn: 0, back: 0, lower: 0, wider: 0, roll: 0, tremble: 0 };
   /** `yaw`: where the camera looks now. `looked`: the mouse or the right stick moved it in this frame. `aims`: he shoots out of the car. */
   update(dt: number, v: VehicleState, yaw: number, looked: boolean, aims: boolean): DriveView {
     const { out } = this;
-    if (!v.chassis || dt <= 0) { out.turn = out.back = out.lower = out.wider = out.roll = out.tremble = 0; return out; }
-    readChassis(v.chassis, c);
+    if (dt <= 0 || v.kind === 'horse' || v.kind === 'glassBoat') { out.turn = out.back = out.lower = out.wider = out.roll = out.tremble = 0; return out; }
+    if (v.chassis) readChassis(v.chassis, c); else this.guess(dt, v);
     const u = v.driveSpeed ?? 0, w = v.slip ?? 0, fast = Math.hypot(u, w);
     // A hand on the mouse is always right. Six tenths of a second after it lets go the camera swings back behind the car.
     this.rest = looked || aims ? 0 : this.rest + dt;
@@ -41,5 +41,14 @@ export class DriveEye {
     const now = c.springFL + c.springFR + c.springRL + c.springRR; this.bump = Math.max(ease(this.bump, 0, 5, dt), Math.min(1, Math.abs(now - this.springs) * 4)); this.springs = now;
     out.tremble = Math.min(1, this.bump * Math.min(1, fast / 12) + Math.max(0, fast - 24) * 0.02);
     return out;
+  }
+  /** A car without tyres (switch off) remembers less: the same worked out from how it turns and how the ground goes up and down. */
+  private guess(dt: number, v: VehicleState): void {
+    c.yaw = 2 * Math.atan2(v.rotation[1], v.rotation[3]);
+    if (!(Math.abs(wrap(c.yaw - this.yaw)) < 1)) { this.yaw = c.yaw; this.rate = 0; this.springs = v.position[1]; this.speed = v.driveSpeed ?? 0; }
+    // Its state changes thirty times a second and the picture oftener, so the turn is a mean over a tenth of one.
+    this.rate = ease(this.rate, wrap(c.yaw - this.yaw) / dt, 9, dt); this.yaw = c.yaw;
+    c.yawRate = this.rate; c.roll = Math.max(-0.11, Math.min(0.11, -this.rate * (v.driveSpeed ?? 0) * 0.0085));
+    c.springFL = v.position[1]; c.springFR = c.springRL = c.springRR = 0;
   }
 }
