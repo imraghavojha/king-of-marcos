@@ -5,6 +5,7 @@ import type { WorldQuery } from '../../core/context.ts';
 import { particleLight, softEdge, surfaceNoise } from '../../render/api.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
 import { SHAPES, cutPanel, type PanelSpec, type Shape, type Slab } from './chunks.ts';
+import { drawnLayer } from './mesh.ts';
 import { VARIANTS, shape } from './pieces.ts';
 import { seeded } from './wounds.ts';
 
@@ -195,7 +196,7 @@ export class Debris {
       a[at + 10] = tx + (r() - 0.5) * loose; a[at + 11] = ty + (r() - 0.5) * loose; a[at + 12] = tz + (r() - 0.5) * loose;
       a[at + 13] = sx; a[at + 14] = sy; a[at + 15] = sz; a[at + 16] = ground; a[at + 17] = c.heavy; a[at + 18] = a[at + 19] = 0; a[at + 25] = lid;
       const look = mesh.geometry.attributes.look.array as Float32Array, size = mesh.geometry.attributes.size.array as Float32Array;
-      look[i * 4] = c.tint[0]; look[i * 4 + 1] = c.tint[1]; look[i * 4 + 2] = c.tint[2]; look[i * 4 + 3] = c.layer;
+      look[i * 4] = c.tint[0]; look[i * 4 + 1] = c.tint[1]; look[i * 4 + 2] = c.tint[2]; look[i * 4 + 3] = drawnLayer(c.layer);
       size[i * 3] = sx; size[i * 3 + 1] = sy; size[i * 3 + 2] = sz;
       this.appearance[k] = true;
       this.live[k].add(i); this.slabsOf[k][i] = spec.slabs;
