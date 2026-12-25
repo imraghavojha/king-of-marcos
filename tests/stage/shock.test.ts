@@ -178,3 +178,27 @@ test('nobody leaves through a fight, from an open field, or who belongs to the g
   assert.ok(leave(() => few().map((n) => ({ ...n, key: 'person:' + n.key })), town) < 1, 'the game knows where they are');
   assert.ok(leave(() => few().map((n) => ({ ...n, pose: 'help' as Pose })), town) < 1, 'whoever wants something stays');
 });
+test('whoever is leaving stops before a soldier with the hands up, and goes on once he has passed', () => {
+  let stopped = 0;
+  // He runs past the corner of the house, each time a little later, once and for all or to stand there for a while.
+  for (const [late, stands] of [[-3, 0], [-2.5, 0], [-2, 0], [-1.5, 0], [-1, 0], [-0.5, 0], [0, 0], [1, 0], [-2, 12], [-1, 12]]) {
+    const shock = new Shock(), was = new Map<string, Vec3>(), top = new Map<string, number>(), up = new Set<string>(), start = few();
+    for (let k = 0; k <= 55 * 30; k++) {
+      const t = k / 30 - 1 - late, there = 26 / 3.4, x = 30 - 3.4 * (t < there ? Math.max(0, t) : Math.max(there, t - stands)), z = 6.4;
+      const f = { t: 10 + k / 30, notes: few(), s: { players: [], people: [], soldiers: { count: 1, id: [7], x: [x], y: [0], z: [z], anim: [0] } } } as unknown as Frame;
+      if (k === T0) shock.events([death([-3, 0, 0])]);
+      shock.apply(f, town);
+      f.notes.forEach((n, i) => {
+        const p = n.position, w = was.get(n.key) ?? p, step = Math.hypot(p[0] - w[0], p[2] - w[2]), now = Math.hypot(p[0] - x, p[2] - z), then = Math.hypot(w[0] - x, w[2] - z), out = Math.hypot(p[0] - start[i].position[0], p[2] - start[i].position[2]);
+        was.set(n.key, [...p]);
+        if (out > 1 && n.pose === 'frozen' && shock.eyes.get(n.key)) up.add(n.key);
+        if (out > 1) assert.ok(step < 0.03 || now > then - 1e-6 || now > 1.7, `${n.key} walks up to him: ${now.toFixed(2)} m at ${(k / 30).toFixed(1)} s, he came at ${late}`);
+        top.set(n.key, Math.max(top.get(n.key) ?? 0, out));
+        assert.ok(out > 1.5 || top.get(n.key)! < 2.5, `${n.key} is back in the crowd at ${(k / 30).toFixed(1)} s`);
+      });
+    }
+    stopped += up.size;
+    for (const key of up) { const p = was.get(key)!; assert.ok(town.covered(-3, 1.3, 0, p[0], 0.8, p[2]), `${key} gets there in the end`); }
+  }
+  assert.ok(stopped >= 6, `${stopped} have stopped`);
+});

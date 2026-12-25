@@ -4,7 +4,8 @@
 // a time of their own that follows from their name: the same on every screen, no luck in it. Eyes and head go there, the body turns, and then, by how near and how
 // often: down and up again, a step back with a hand before the mouth, both hands on the head, up from the chair, which falls over behind them. Some take hold of
 // whoever stands next to them and pull them down too. Afterwards they are not as they were: they go on looking there or crouch, and only after a while are they
-// back at what they did. Whoever has a free way to a corner that hides them goes there. The third time says less than the first.
+// back at what they did. Whoever has a free way to a corner that hides them goes there; if a soldier crosses it they stop, show their hands and go on once he has
+// passed. The third time says less than the first.
 //
 // Whoever is asleep, ill, held or holding somebody moves the eyes only. A scene that needs its people still sets `f.nerve = 'eyes'` (or 'still', then nothing
 // at all) for as long as it lasts, or `nerve` on a single person. It is asked anew in every picture, so nobody can forget to take it back.
@@ -43,7 +44,9 @@ const SIGNS = new Set<Pose>(['wave', 'help', 'beckon', 'point', 'urge', 'talk', 
 
 type How = 'duck' | 'back' | 'hold' | 'rise' | 'turn';
 /** Off to a place that hides them: points about half a metre apart, and how far along they are. */
-interface Leave { way: Vec3[]; long: number; gone: number; pace: number; /** Where the mission had them, and in what pose. */ from: Vec3; base: Pose; since: number; home: boolean; yaw: number }
+interface Leave { way: Vec3[]; long: number; gone: number; pace: number; /** Where the mission had them, and in what pose. */ from: Vec3; base: Pose; since: number; home: boolean; yaw: number; /** Somebody armed crosses the way: who, where, and when he was last too close. */ stop: { id: string; at: Vec3; t: number } | null }
+/** Whoever carries a weapon, and how fast he goes, in metres a second. */
+interface Man { id: string; at: Vec3; v: [number, number]; /** So near nobody walks past him. */ near: number }
 interface Fright { at: Vec3; t: number; late: number; force: number; how: How; kind: Kind; pose: Pose; until: number; n: number; /** Which way there is a step, in metres. */ step: [number, number]; quick: boolean; /** Whom they pull down with them. */ pulls?: string; /** One of two who are down together. */ pair?: boolean; tipped?: boolean; /** Has looked for a way out. */ asked?: boolean; search?: Generator<void, Vec3[] | null> }
 interface Person { fright: Fright | null; times: number; last: number; was: Vec3; seen: number; speed: number; offset: [number, number]; turned: number; /** The chair lies on the floor. They stay on their feet, here. */ up: boolean; stood: [number, number]; leave: Leave | null }
 
@@ -64,7 +67,8 @@ export class Shock {
   private time = -1;
   /** Only one at a time looks for a way, a few squares in every picture. */
   private seeker = { key: '', t: -9 };
-  reset() { this.people.clear(); this.chairs.clear(); this.eyes.clear(); this.news = []; this.time = -1; }
+  private men = new Map<string, Man>();
+  reset() { this.people.clear(); this.chairs.clear(); this.eyes.clear(); this.men.clear(); this.news = []; this.time = -1; }
   events(events: readonly SimEvent[]) {
     for (const e of events) if (e.type === 'explosion' || e.type === 'soldierDeath' || e.type === 'playerDowned' || e.type === 'heave' || e.type === 'collapse') this.news.push(e);
   }
@@ -95,6 +99,7 @@ export class Shock {
     }
     // Who pulls whom has to be known before anybody moves.
     if (struck.length > 1) this.couples(f, struck, level);
+    this.watch(f, dt);
     for (const go of todo) go();
     this.topple(f);
     if (this.people.size > 400) for (const [key, p] of this.people) if (f.t - p.seen > 60) this.people.delete(key);
@@ -243,7 +248,7 @@ export class Shock {
     if (!way) return false;
     let long = 0;
     for (let i = 1; i < way.length; i++) long += Math.hypot(way[i][0] - way[i - 1][0], way[i][2] - way[i - 1][2]);
-    p.leave = { way, long, gone: 0, pace: 0, from: [...n.position], base: s.pose, home: false, since: f.t, yaw: n.yaw + p.turned };
+    p.leave = { way, long, gone: 0, pace: 0, from: [...n.position], base: s.pose, home: false, since: f.t, yaw: n.yaw + p.turned, stop: null };
     p.fright = null;
     n.pose = s.pose;
     return true;
@@ -281,20 +286,58 @@ export class Shock {
   }
   private walk(f: Frame, n: Note, p: Person, dt: number) {
     const l = p.leave!, own = chance(n.key + '>'), called = (n.pose ?? 'wait') !== l.base || flat(n.position, l.from) > 0.3;
+    // The minute behind the corner does not run while somebody keeps them from getting there: they never turn back into the crowd because of him.
+    if (l.stop) l.since += dt;
     // Back when the mission wants something else of them, or after a good minute.
     if (!l.home && (called || f.t - l.since > 60 + 40 * own)) l.home = true;
-    const hurry = !l.home || called, want = (l.home ? (called ? 3 : 1.3) : 2.9 + own * 0.8), left = l.home ? l.gone : l.long - l.gone;
+    const hurry = !l.home || called, want = (l.home ? (called ? 3 : 1.3) : 2.9 + own * 0.8), left = l.home ? l.gone : l.long - l.gone, man = left > 0.01 ? this.crosses(l, want, left) : null;
+    if (man) l.stop = { id: man.id, at: [man.at[0], man.at[1] + 1, man.at[2]], t: f.t };
+    else if (l.stop && (left <= 0.01 || f.t - l.stop.t > 0.4 + 0.5 * own)) l.stop = null;
     // Legs need a moment to get going and to stop.
-    l.pace += clampTo(Math.min(want, 0.5 + left * 2.5) - l.pace, 5 * dt);
+    l.pace = l.stop ? Math.max(0, l.pace - 9 * dt) : l.pace + clampTo(Math.min(want, 0.5 + left * 2.5) - l.pace, 5 * dt);
     const goes = left > 0.01;
     l.gone = goes ? Math.max(0, Math.min(l.long, l.gone + (l.home ? -1 : 1) * l.pace * dt)) : l.gone;
     const [at, way] = along(l.way, l.gone);
-    if (goes) l.yaw += wrap((l.home ? way + Math.PI : way) - l.yaw) * (1 - Math.exp(-9 * dt));
+    if (l.stop) { this.eyes.set(n.key, { at: l.stop.at, back: false }); l.yaw += wrap(face(at, l.stop.at) - l.yaw) * (1 - Math.exp(-6 * dt)); }
+    else if (goes) l.yaw += wrap((l.home ? way + Math.PI : way) - l.yaw) * (1 - Math.exp(-9 * dt));
     else if (!l.home) l.yaw += wrap(way + Math.PI - l.yaw) * (1 - Math.exp(-4 * dt));
     p.offset = [at[0] - n.position[0], at[2] - n.position[2]]; p.turned = wrap(l.yaw - n.yaw);
     if (l.home && !goes) { p.leave = null; this.set(n, p, at[1]); return; }
-    n.pose = goes ? (hurry ? 'flee' : 'walk') : own < 0.5 ? 'cower' : 'huddle';
+    // Rooted, with both hands half up.
+    n.pose = l.stop ? 'frozen' : goes ? (hurry ? 'flee' : 'walk') : own < 0.5 ? 'cower' : 'huddle';
     this.set(n, p, at[1]);
+  }
+  /** Where everybody armed is and how fast he goes, as long as somebody is on the way. */
+  private watch(f: Frame, dt: number) {
+    const was = this.men;
+    this.men = new Map();
+    let any = false;
+    for (const p of this.people.values()) if (p.leave && p.seen === f.t) any = true;
+    if (!any) return;
+    const see = (id: string, x: number, y: number, z: number, near: number) => {
+      const o = was.get(id), v: [number, number] = o ? [...o.v] : [0, 0], k = 1 - Math.exp(-10 * dt);
+      // Whoever is suddenly somewhere else has not run there.
+      if (o && dt > 0) [x - o.at[0], z - o.at[2]].forEach((way, i) => (v[i] += (clampTo(way / dt, 9) - v[i]) * k));
+      this.men.set(id, { id, at: [x, y, z], v, near });
+    }, a = f.s.soldiers;
+    for (let i = 0; i < (a?.count ?? 0); i++) if (a.anim[i] !== DEAD) see('s' + (a.id?.[i] ?? i), a.x[i], a.y[i], a.z[i], 2);
+    f.s.players.forEach((q, i) => see('p' + (q.id ?? i), q.position[0], q.position[1], q.position[2], 1));
+  }
+  /** Who would come too close within the next second and a bit if they went on. */
+  private crosses(l: Leave, pace: number, left: number): Man | null {
+    const [at] = along(l.way, l.gone);
+    for (const m of this.men.values()) {
+      const now = flat(m.at, at);
+      if (now > 16 || Math.abs(m.at[1] - at[1]) > 1.8) continue;
+      // Where the mission has them, somebody may stand nearer: that is its own affair, and they come home all the same.
+      const near = Math.min(m.near, l.home ? Math.max(0.8, flat(m.at, l.from) - 0.1) : 9), held = l.stop?.id === m.id;
+      if (held && now < near * 0.8) return m;
+      for (let t = 0.15; t < 1.3; t += 0.15) {
+        const [to] = along(l.way, l.gone + (l.home ? -1 : 1) * Math.min(left, pace * t)), d = Math.hypot(m.at[0] + m.v[0] * t - to[0], m.at[2] + m.v[1] * t - to[2]);
+        if (d < near + (held ? 0.3 : 0) && d < now - 0.05) return m;
+      }
+    }
+    return null;
   }
   private set(n: Note, p: Person, y: number) { n.position = [n.position[0] + p.offset[0], y, n.position[2] + p.offset[1]]; n.yaw += p.turned; }
 

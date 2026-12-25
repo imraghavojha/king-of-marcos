@@ -4,7 +4,7 @@ import { realpathSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 if (/tools\/lab\//.test(process.argv[1] ?? '')) {
   const { Shock } = await import(new URL('../../src/client/stage/shock.ts', pathToFileURL(realpathSync(process.argv[1])))), { apply } = Shock.prototype;
-  const o = { frames: 0, ms: 0, worst: 0, over2: 0, pulls: 0, chairs: 0, leaves: 0, hidden: 0, back: 0, called: 0, asked: 0, steps: 0, wall: 0, people: 0, soldiers: 0, jumps: 0, examples: [], ways: [] }, say = (x) => o.examples.length < 14 && o.examples.push(x);
+  const o = { frames: 0, ms: 0, worst: 0, over2: 0, pulls: 0, chairs: 0, leaves: 0, hidden: 0, back: 0, called: 0, asked: 0, steps: 0, wall: 0, people: 0, soldiers: 0, near: 0, stops: 0, longest: 0, held: 0, jumps: 0, examples: [], ways: [] }, say = (x) => o.examples.length < 14 && o.examples.push(x);
   const r = (v) => v.map((x) => +x.toFixed(1)).join(' ');
   Shock.prototype.apply = function (f, level) {
     const a = performance.now(); apply.call(this, f, level); const ms = performance.now() - a;
@@ -23,6 +23,8 @@ if (/tools\/lab\//.test(process.argv[1] ?? '')) {
       const before = me.was.get(key), dt = f.t - (before?.t ?? f.t); me.was.set(key, { t: f.t, q: [...q] });
       if (before && Math.hypot(q[0] - before.q[0], q[2] - before.q[2]) > 4 * dt + 0.05) { o.jumps++; say(`jump ${key} ${r(before.q)} -> ${r(q)} t ${f.t.toFixed(1)}`); }
       if (l.gone > 0.4 && level?.blocked(q[0], q[1] + 0.36, q[2], 0.15, 1.2)) { o.wall++; if (o.wall % 40 === 1) say(`wall ${key} ${r(q)} t ${f.t.toFixed(1)} gone ${l.gone.toFixed(1)}/${l.long.toFixed(1)} home ${l.home}`); }
+      if (l.stop) { if (!l.zz) { l.zz = { t: f.t, at: r(q) }; o.stops++; } const long = f.t - l.zz.t; if (long > o.longest) o.longest = long; if (long > 20 && !l.zz.told) { l.zz.told = 1; o.held++; say(`waits over 20 s: ${key} ${l.zz.at} for ${l.stop.id}, t ${f.t.toFixed(0)}, home ${l.home}`); } } else l.zz = null;
+      if (before && l.pace > 0.3) { const s = f.s.soldiers; for (let i = 0; i < s.count; i++) if (Math.abs(s.y[i] - q[1]) < 1.5) { const d = Math.hypot(s.x[i] - q[0], s.z[i] - q[2]); if (d < 1.5 && d < Math.hypot(s.x[i] - before.q[0], s.z[i] - before.q[2]) - 0.01) { o.near++; if (o.near % 40 === 1) say(`nearer than 1.5 m: ${key} ${d.toFixed(2)} t ${f.t.toFixed(1)}, home ${l.home}, pace ${l.pace.toFixed(1)}`); } } }
       if (l.pace > 0.3) {
         for (const m of f.notes) if (m !== n && m.model === 'actor' && Math.abs(m.position[1] - q[1]) < 1 && Math.hypot(m.position[0] - q[0], m.position[2] - q[2]) < 0.35) { o.people++; if (o.people % 40 === 1) say(`through ${m.key} by ${key} t ${f.t.toFixed(1)} home ${l.home}`); }
         const s = f.s.soldiers; for (let i = 0; i < s.count; i++) if (Math.abs(s.y[i] - q[1]) < 1.5 && Math.hypot(s.x[i] - q[0], s.z[i] - q[2]) < 0.6) { o.soldiers++; if (o.soldiers % 40 === 1) say(`soldier ${key} t ${f.t.toFixed(1)}, home ${l.home}`); }
