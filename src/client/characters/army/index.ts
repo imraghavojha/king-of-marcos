@@ -23,6 +23,7 @@ import { bits, Crowd } from './crowd.ts';
 import { dressUp, PartFlag } from './outfit.ts';
 import { FIRST_LIFE, Man, pose, seatOf, type SoldierPose } from './march.ts';
 import { MORE, armed, gestured, type Hands } from '../../stage/gestures.ts';
+import { near } from '../../core/near.ts';
 
 export const CrowdPose = {
   snapshot: 0,
@@ -287,14 +288,14 @@ export class Army implements ClientModule {
     const me = ctx.local, eye = ctx.camera.position;
     if (!me || ctx.film?.active || me.state.vehicle !== null) return 0;
     const x = me.position[0] - eye.x, z = me.position[2] - eye.z, far = Math.hypot(x, z);
-    if (far < 0.4 || far > 6) return 0;
-    const dx = m.position[0] - eye.x, dz = m.position[2] - eye.z, ahead = (dx * x + dz * z) / far, aside = Math.abs(dx * z - dz * x) / far;
+    const dx = m.position[0] - eye.x, dz = m.position[2] - eye.z, tall = m.flags & 8 ? 2.7 : 1.9, fills = near(Math.hypot(dx, dz), Math.max(m.position[1] - eye.y, eye.y - m.position[1] - tall, 0));
+    if (far < 0.4 || far > 6) return fills;
+    const ahead = (dx * x + dz * z) / far, aside = Math.abs(dx * z - dz * x) / far;
     // He stands well in front of the player, and the line from the lens to the player's chest goes through him, not over him.
     const step = (v: number, none: number, all: number) => { const t = Math.max(0, Math.min(1, (v - none) / (all - none))); return t * t * (3 - 2 * t); };
     const line = eye.y + (me.position[1] + 1.1 - eye.y) * Math.max(0, Math.min(1, ahead / far)), top = m.position[1] + (m.flags & 8 ? 2.7 : 1.95);
     const hides = step(far - ahead, 0.35, 0.8) * step(ahead, -0.5, 0) * step(aside, 0.85, 0.45) * step(top - line, -0.05, 0.25);
-    const fills = step(Math.hypot(dx, dz), 1.15, 0.7) * step(top - eye.y, -0.1, 0.2);
-    return 0.86 * Math.max(hides, fills);
+    return Math.max(0.86 * hides, fills);
   }
 
   /** The player lies on the ground and this man stands right at his lens. A little further out he counts as gone aside, or he would flicker. */

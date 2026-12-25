@@ -5,6 +5,7 @@ import { isLean } from '../../lean/wanted.ts';
 import type { Body } from './body.ts';
 import { BONES, FACE_ROW, FACES, LEVELS, loadCast, loadFolk, loadMotion, loadSheets, type Folk, type Motion, type Who } from './data.ts';
 import { Props } from './props.ts';
+import { near } from '../../core/near.ts';
 import { paint, Small } from './small.ts';
 import { FACE_AT, looks, STRIDE, WIDTH, type Looks } from './material.ts';
 
@@ -163,6 +164,11 @@ export class Troupe {
     return this.eye.setFromMatrixPosition(world).distanceTo(cam.position) * Math.min(1.25, Math.tan((cam.fov * Math.PI) / 360) / 0.577);
   }
 
+  /** 0 to 0.88: how much of somebody has to go because they stand at the lens. Whole again at 1.3 m, as with the soldiers. Not in a film, where the lens stands where it was put. */
+  private thins(seen: Seen) {
+    if (this.ctx.film?.active) return 0; const e = seen.world.elements, c = this.ctx.camera.position; return near(Math.hypot(e[12] - c.x, e[14] - c.z), Math.max(e[13] - c.y, c.y - e[13] - 1.85, 0));
+  }
+
   /** Everybody has moved: fills the table and says how many of each are drawn. */
   flush(all: Iterable<Seen>) {
     if (!this.materials && !this.small) return;
@@ -204,6 +210,7 @@ export class Troupe {
       this.raw.set(rows, at);
       if (!known) this.raw.set(rows, at + bones);
       this.raw.set(body.face, at + FACE_AT * 4);
+      this.raw[at + (FACE_AT + 1) * 4 + 2] = this.thins(seen);
       this.raw.set(seen.grime, at + (FACE_AT + 2) * 4);
       this.raw[at + (FACE_AT + 2) * 4 + 3] = seen.floor === null ? -1e4 : seen.floor - o[1] + 0.004;
       seen.frame = this.frame;
