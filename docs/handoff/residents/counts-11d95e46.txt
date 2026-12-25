@@ -1,0 +1,18 @@
+01 4% of 275 (soldiers 2% of 163, people 5% of 112; 2 of them faced it already). Holding on purpose: 1 of 76. Head and eyes only, on purpose: 49 more [code 0]
+02 6% of 384 (soldiers 7% of 341, people 0% of 43; 7 of them faced it already). Holding on purpose: 0 of 0 [code 0]
+03 25% of 221 (soldiers 31% of 175, people 2% of 46; 19 of them faced it already). Holding on purpose: 177 of 272 [code 0]
+04 13% of 157 (soldiers 14% of 153, people 0% of 4; 9 of them faced it already). Holding on purpose: 4 of 11 [code 0]
+05 11% of 9 (soldiers 0% of 4, people 20% of 5; 0 of them faced it already). Holding on purpose: 78 of 97 [code 0]
+06 0% of 260 (soldiers 0% of 83, people 0% of 177; 0 of them faced it already). Holding on purpose: 3 of 33 [code 0]
+07 4% of 143 (soldiers 4% of 135, people 0% of 8; 1 of them faced it already). Holding on purpose: 1807 of 3430 [code 0]
+08 18% of 412 (soldiers 25% of 263, people 5% of 149; 35 of them faced it already). Holding on purpose: 1594 of 1740. Head and eyes only, on purpose: 2 more [code 0]
+09 3% of 206 (soldiers 4% of 125, people 1% of 81; 4 of them faced it already). Holding on purpose: 30 of 49. Head and eyes only, on purpose: 1 more [code 0]
+10 4% of 80 (soldiers 8% of 39, people 0% of 41; 1 of them faced it already). Holding on purpose: 56 of 178 [code 0]
+11 1% of 141 (soldiers 1% of 141, people nobody; 2 of them faced it already). Holding on purpose: 10 of 33 [code 0]
+12 5% of 140 (soldiers 10% of 73, people 0% of 67; 2 of them faced it already). Holding on purpose: 73 of 127 [code 0]
+13 3% of 375 (soldiers 10% of 123, people 0% of 252; 10 of them faced it already). Holding on purpose: 8 of 9 [code 0]
+14 9% of 222 (soldiers 9% of 212, people 0% of 10; 10 of them faced it already). Holding on purpose: 13 of 21 [code 0]
+15 6% of 50 (soldiers 6% of 50, people nobody; 1 of them faced it already). Holding on purpose: 2 of 12 [code 0]
+16 9% of 459 (soldiers 12% of 335, people 0% of 124; 12 of them faced it already). Holding on purpose: 415 of 460 [code 0]
+16 of 16 in, 17:34
+DONE
