@@ -10,14 +10,15 @@ You own mission 16 alone, the end of the campaign. You do the work yourself, no 
 
 ## 2. Finished
 In cloud/next: the breach with its repairs, the friends on the heap, the gate of `quad`, the climb, the king, sound, `wall`.
-Waiting to be taken over, details and proofs in STATUS.md: 1af845ec the hill, 34545551 three ground records, d49a48b8 cold light in the breach, d5a51d11 and 0307ad30 the rule for big moments.
+The hill, the ground records, the cold light and the first part of the lens are in cloud/next too (7f0539d6). Waiting: 8d4d8aeb, a way for the lens in `hand` and `meet`; details in STATUS.md.
 What holds in each act, and why, is in `content/missions/16-first-day/NOTES.md`.
 
 ## 3. What comes next, in this order
-1. **Answers that arrive as messages:** the counts of `wall` and `moments`, notes on the pictures and on the new breach film. Act on them first. The first trial of the build is around noon Central on 25 December; what is finished and tested by 10:00 Central (16:00 UTC) goes in.
-   - The balance is decided: one change for all missions, how many soldiers attack at once, built by the Soldiers and counted by the testers. "Change nothing for it yourself." So whatever the count of `wall` says: no change to `WAVES`, `FAR` or `SHOOTS` in fray.ts without a new order. Whether `SHOOTS` stays is asked in STATUS.md under "Open".
+1. **Answers that arrive as messages:** the third seed of the lens check, notes on the pictures and on the new breach film. Act on them first. The first trial of the build is around noon Central on 25 December; what is finished and tested by 10:00 Central (16:00 UTC) goes in.
+   - `wall` met all its bars: alone near 67 %, 2.8 downs in ten minutes; with four 63 % and 2.9. The balance is one change for all missions, built by the Soldiers: "Change nothing for it yourself." No change to `WAVES`, `FAR` or `SHOOTS` in fray.ts.
+   - The film of the breach decides about note 3. Still too warm: `far/torch0` in the stage file from 1500 cd to 1000 or less, one number. Change nothing about it before.
    - Seed 3 alone had 15 s of quiet, because he ran 35 m back into the camp. Not repaired.
-2. **What the lens check still finds**, if the lead wants it: `look`, seed 2 of "plays along" 17 %, he stands among the friends in the north. The heap and Derrick's columns before the lens are asked of Locomotion.
+2. **Sight, seed 2 only:** `turns` by "runs back" 38 %, `light` by "shoots elsewhere" 4 %. Both looked at, reasons in STATUS.md; the length of the moment must not change. Numbers from before 7dffbea6 are from another lab player: do not compare.
 3. **The last picture** (`src/client/stage/film/scenes/first-day.ts`): asked in STATUS.md, wait for "Film moments, part 3". "The last scene in the classroom stays as it is" is the lead's word about what happens and is said there.
 4. **Note 6 on the breach film**, only if the lead orders it: "large clean blocks of one grey, too much alike; the round logs have flat pale ends". The blocks are probably the `heap` pieces with `look: 'wood'` in breach.ts, the logs are `heap/log` in the stage file.
 
