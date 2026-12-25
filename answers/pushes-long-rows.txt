@@ -6,3 +6,12 @@ before 13-bus-loop 5 finished 516 2
 before 13-bus-loop 6 finished 846 26
 before 13-bus-loop 7 finished 606 5
 before 13-bus-loop 8 finished 474 4
+before 13-bus-loop 9 cut 1200 34
+before 13-bus-loop 10 finished 492 1
+before 13-bus-loop 11 finished 468 1
+before 13-bus-loop 12 finished 600 0
+grace 13-bus-loop 1 finished 1068 33
+grace 13-bus-loop 2 finished 480 2
+grace 13-bus-loop 3 finished 708 15
+grace 13-bus-loop 4 finished 960 15
+grace 13-bus-loop 5 finished 678 2
