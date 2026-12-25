@@ -134,7 +134,7 @@ export function saint(c: C) {
 }
 
 // ---- 5 The father. She was at the game. He has brought her coat every day.
-const FRONT: Vec3 = [647.4, -36.17, 86.6];
+export const FRONT: Vec3 = [647.4, -36.17, 86.6];
 export const WALL: Vec3 = [627, -36.1, 147.4], ROPE: Vec3 = [614, -36.1, 152.4];
 export function father(c: C) {
   const k = c.counters, him = c.person('father');

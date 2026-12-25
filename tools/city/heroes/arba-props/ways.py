@@ -277,9 +277,25 @@ def ceiling_hole(k):
     k.tube([(-0.35, -0.1, 0), (-0.3, -0.05, -0.32), (-0.05, 0.1, -0.44), (0.2, 0.05, -0.2), (0.32, 0.0, 0)], 0.007, "flat#22252a", 6, 5)
     k.tube([(0.4, 0.12, 0), (0.42, 0.1, -0.25), (0.38, 0.06, -0.5)], 0.005, "flat#a8a49a", 6, 4)
     r = random.Random(4)
-    for i in range(5):
-        x = -0.5 + i * 0.09
-        k.cushion((x, 0.02, -0.16 - r.uniform(0, 0.1)), (x + 0.1, 0.24, 0.0), "teddy#b89a6a", 0.6, 0, i, (3, 4, 3), 0.02)
+    # The insulation has come down in torn sheets: brown paper on one side, wool on the other, no two the same length
+    for i, (x, y, w, L, lean) in enumerate(((-0.47, 0.10, 0.17, 0.40, 0.10), (-0.33, 0.17, 0.12, 0.22, -0.06), (-0.40, -0.02, 0.10, 0.29, 0.16), (0.17, 0.18, 0.15, 0.16, 0.05), (0.02, -0.17, 0.09, 0.12, -0.08))):
+        n, m, seed = 6, 8, i * 5.1
+        front, back = [], []
+        for b in range(m + 1):
+            t = b / m
+            for a in range(n + 1):
+                u = a / n - 0.5
+                ragged = 1 - 0.30 * t * (0.5 + 0.5 * math.sin(a * 2.3 + seed)) - 0.12 * t * (a % 2)
+                px, pz = x + u * w * (1 - 0.35 * t) + 0.03 * math.sin(t * 4 + seed), -L * t * ragged
+                py = y + lean * t * t + 0.018 * math.sin(a * 1.9 + b * 1.3 + seed)
+                thick = 0.020 * (1 - 0.6 * t) * (0.7 + 0.3 * math.sin(a * 3.1 + b * 2.7 + seed))
+                front.append((px, py - thick, pz)); back.append((px, py + 0.004, pz))
+        quads = [(b * (n + 1) + a, b * (n + 1) + a + 1, (b + 1) * (n + 1) + a + 1, (b + 1) * (n + 1) + a) for b in range(m) for a in range(n)]
+        k.raw(front, [q[::-1] for q in quads], ("fleece#a5936f", "fleece#94866b", "fleece#ae9c7a")[i % 3])
+        k.raw(back, quads, "cardboard#8a7455")
+        N = len(front)
+        ring = [a for a in range(n + 1)] + [b * (n + 1) + n for b in range(1, m + 1)] + [m * (n + 1) + a for a in range(n - 1, -1, -1)] + [b * (n + 1) for b in range(m - 1, 0, -1)]
+        k.raw(front + back, [(p, q, q + N, p + N) for p, q in zip(ring, ring[1:] + ring[:1])], "fleece#94866b")
 
 
 @piece

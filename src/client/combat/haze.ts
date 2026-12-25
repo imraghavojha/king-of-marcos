@@ -65,12 +65,16 @@ export class Haze {
     const density=(q:T.Node<'vec2'>)=>{
       const at=q.mul(vec2(form.z.reciprocal().mul(1.15),1)).mul(coarse).add(form.y);
       const big=noise(at.add(vec2(drift,0))).r,mid=noise(at.mul(2.9).sub(vec2(drift.mul(1.7),drift))).g,small=noise(at.mul(8.3).add(drift.mul(2.2))).b;
-      return float(1).sub(q.dot(q)).mul(1.05).add(big.mul(1.25).add(mid.mul(.8)).add(small.mul(.38)).sub(1.21).mul(1.75));
+      // The dust of a house is one body: fewer and softer holes, so that it hides what is still falling behind it.
+      const torn=big.mul(1.25).add(mid.mul(mix(float(.8),float(.5),sunward.z))).add(small.mul(mix(float(.38),float(.2),sunward.z))).sub(mix(float(1.21),float(.72),sunward.z));
+      return float(1).sub(q.dot(q)).mul(1.05).add(torn.mul(1.75));
     };
     const body=density(p).sub(form.x.mul(.95)).toConst(),nearSun=density(p.add(toward.mul(.2))).sub(form.x.mul(.95));
     const solid=smoothstep(0,.95,body).toConst();
     // Bright where it gets thinner towards the light, dark in the middle, and shining through at the edges.
-    const lit=smoothstep(-.38,.5,body.sub(nearSun)).mul(solid.mul(.5).oneMinus()).add(solid.oneMinus().mul(.3)).clamp(.05,1);
+    const thin=smoothstep(-.38,.5,body.sub(nearSun)).mul(solid.mul(.5).oneMinus()).add(solid.oneMinus().mul(.3)).clamp(.05,1);
+    // In a cloud as wide as a street the light goes round many times. Its dark sides are never black.
+    const lit=mix(thin,thin.mul(.5).add(.4),sunward.z);
     const mat=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false});
     mat.name='haze';mat.lights=false;
     mat.colorNode=api.smokeLight(look.xyz,lit);
@@ -111,12 +115,12 @@ export class Haze {
       const first=i<front,a=first?(i+r.next()*.8)*6.283/front:i*2.4+r.next()*.5,dx=Math.cos(a),dz=Math.sin(a),drag=first?.62:.5,edge=reach*(first?.5:.25+r.next()*.4);
       // Looked for at the height of a van's roof: walls stop it, parked cars do not.
       const free=Math.min(19,(world.raycast([at[0]+dx*edge,at[1]+2.4,at[2]+dz*edge],[dx,0,dz],20)?.distance??20)+edge),share=first?1:Math.sqrt((i-front+.5)/body)*.8,out=Math.max(1.5,free-2)*drag*share;
-      const w=this.puff([at[0]+dx*edge,at[1]+.9+r.next()*(first?.9:1.6),at[2]+dz*edge],[dx*out,.12+r.next()*.2,dz*out],first?3.4+r.next():3.8+r.next()*1.4,9+r.next()*2.5,i%3?pale:tint,(first?.62+r.next()*.14:.5+r.next()*.14)*rain,first?5.5+r.next()*2.5:4.5+r.next()*2.5,1.4);
+      const w=this.puff([at[0]+dx*edge,at[1]+.9+r.next()*(first?.9:1.6),at[2]+dz*edge],[dx*out,.12+r.next()*.2,dz*out],first?3.4+r.next():3.8+r.next()*1.4,12+r.next()*2.5,i%3?pale:tint,(first?.62+r.next()*.14:.5+r.next()*.14)*rain,first?5.5+r.next()*2.5:4.5+r.next()*2.5,1.4);
       w.drag=drag;w.wind=.25;w.age=-r.next()*(first?.12:.5);if(w instanceof Wisp)w.stays=true;
     }
     for(let i=0,n=Math.round(8*few);i<n;i++) {
       const a=r.next()*6.283,out=reach*(.3+r.next()*1.1);
-      const w=this.puff([at[0]+Math.cos(a)*out,at[1]+2+r.next()*5,at[2]+Math.sin(a)*out],[Math.cos(a)*1.4,.5+r.next()*.4,Math.sin(a)*1.4],5.5+r.next()*2,9.5+r.next()*2.5,i%2?pale:tint,(.5+r.next()*.12)*rain,6+r.next()*2.5,1.25);
+      const w=this.puff([at[0]+Math.cos(a)*out,at[1]+2+r.next()*5,at[2]+Math.sin(a)*out],[Math.cos(a)*1.4,.5+r.next()*.4,Math.sin(a)*1.4],5.5+r.next()*2,12+r.next()*2.5,i%2?pale:tint,(.5+r.next()*.12)*rain,6+r.next()*2.5,1.25);
       w.drag=.45;w.wind=.5;w.age=-.2-r.next()*.5;if(w instanceof Wisp)w.stays=true;
     }
   }

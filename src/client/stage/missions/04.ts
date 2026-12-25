@@ -23,7 +23,8 @@ const some = (n: number) => {
 function under(f: Frame) {
   const dark = f.has('stadium/dark');
   if (f.active('cut')) f.put('edge', 'tornEdge', 'cut', { yaw: south });
-  f.actor('oldhand', 'prisoner', f.at('oldHand', 0, 0, 0), 'sit', west);
+  // On the road "prisoner" is one of those who walk. Without this his words would come from an empty cell behind them.
+  if (!f.is('The road')) f.actor('oldhand', 'prisoner', f.at('oldHand', 0, 0, 0), 'sit', west);
   for (const [i, [x, z, a]] of ([[66.6, 15.6, 0.3], [67.6, 17.6, 1.5], [63.8, 16.6, 0.1], [62.4, 11.8, 2], [66, 31.4, 0.5], [63.4, 34.4, 1.2]] as const).entries())
     f.put('straw' + i, 'straw', bowl(x, z, 0.28), { yaw: a });
   // The end of the tunnel. There is nothing else to look at.
@@ -71,7 +72,7 @@ function under(f: Frame) {
     const p = f.at('breaker', 0, -0.94, -1.2, north);
     f.put('breakerBox', 'switchGear', p, { yaw: south });
     f.put('breakerLever', 'switchLever', f.at(p, 0, 1.18, -0.186, south), { yaw: south, pitch: 0.9 });
-    f.light('breakerLamp', f.at('breaker', 0, 0.5, 0.4, north), 60, 4, 0xffb45e);
+    if (!f.is('The road')) f.light('breakerLamp', f.at('breaker', 0, 0.5, 0.4, north), 60, 4, 0xffb45e);
   }
   concourse(f);
 }
@@ -233,7 +234,13 @@ function ending(f: Frame) {
       f.light('torchLight' + k, p, 420 + 90 * Math.sin(f.t * 9 + k), 9, 0xff9a4a);
     }
   // The watch tower and the falling mast are drawn by bowl/tower.ts, from the same course that moves them.
-  if (!f.has('stadium/salvo')) return;
+  if (!f.has('stadium/salvo')) {
+    // While they climb, what the first second of midnight needs is made and drawn once, at no size at all: some of it is always in view.
+    if (!f.is('The tower')) return;
+    for (let i = 0; i < 6; i++) f.put('mine' + i, 'flash', bowl(-30 + 9 * Math.cos(i * 1.05), 40 + 9 * Math.sin(i * 1.05), 9), { yaw: i, size: 0 });
+    f.light('sky', bowl(-6, 27, 27), 0.001, 95, 0xffb35c);
+    return;
+  }
   for (let i = 0; i < 6; i++) {
     const t = f.age('stadium/salvo') - 0.2 * i;
     if (t > 0 && t < 0.8) f.put('mine' + i, 'flash', bowl(29 - 8 * t, 55.6 + (i - 2.5) * 2.4, 1.4 + 11 * t), { yaw: i, size: 3.4 * Math.sin((Math.PI * t) / 0.8) });

@@ -6,7 +6,7 @@ import { LANDED } from '../../../../content/missions/16-first-day/breach.ts';
 import { crossingHorse } from '../crossing.ts';
 import { boss } from '../lines.ts';
 import type { Pose } from '../people.ts';
-import { clamp, face, mix, type Frame, type Score } from '../score.ts';
+import { clamp, face, mix, shift, type Frame, type Score } from '../score.ts';
 import { life } from './16-life.ts';
 
 // It lives here and not beside its picture in host-lamps.ts: that file loads the burning tower, and no test can load the pictures of that.
@@ -87,14 +87,21 @@ function ours(f: Frame) {
       const x = Math.min(mean - 1 - row * 1.05, -347 + came * 6.2 - (k % 3) * 0.7), z = 42.8 + lane * 1.05 + 0.3 * Math.sin(k * 4.7) + sway;
       at = [x, -5.4, z];
       if (all.some((p) => Math.hypot(p.position[0] - x, p.position[2] - z) < 0.7)) at[0] -= 0.7;
-      // Whoever hangs there has the lens right behind him, and nobody stands in it.
-      if (f.has('breach/hand')) for (const p of all) { const side = at[2] - p.position[2]; if (Math.abs(side) < 1.3 && at[0] < p.position[0]) at[2] = p.position[2] + (side < 0 ? -1.3 : 1.3); }
+      // The lens hangs behind him, wherever he looks, a little to the right. Nobody stands in between.
+      const free = f.has('breach/hand') ? 1.6 : 1.2;
+      for (const p of all) {
+        const bx = Math.sin(p.yaw), bz = Math.cos(p.yaw), dx = at[0] - p.position[0] - 0.25 * bz, dz = at[2] - p.position[2] + 0.25 * bx, along = dx * bx + dz * bz, side = dx * bz - dz * bx;
+        if (along < 0 || along > 5 || Math.abs(side) >= free) continue;
+        const out = (side < 0 ? -free : free) - side; at[0] += out * bz; at[2] -= out * bx;
+      }
     }
     f.actor('ours/' + k, role, at, pose, yaw, { ground: true });
   }
   // What they have brought so far. It lies at the foot of the heap, more of it every few seconds.
   if (up >= 0) for (let k = 0; k < Math.min(9, 2 + Math.floor(up / 5)); k++) f.put('heap/laid' + k, 'flourSack', [CREST.west - 0.34 - (k % 2) * 0.1, -7.2 + Math.floor(k / 6) * 0.2, 38.9 + (k % 6) * 1.7 + Math.floor(k / 6) * 0.8], { yaw: 1.57 + 0.3 * Math.sin(k * 5), ground: k < 6 });
 }
+/** Where the work lamps hang: on Derrick's north wall and on Evans, across the yard. */
+const WORK: Vec3[] = [[-329.2, 1.6, 39.02], [-324.5, 1.6, 53.52]];
 /** Cold light for a moment that would otherwise be nothing but fire: the white one they carry, our own lamps, and a grey morning behind the dust. */
 function breach(f: Frame) {
   if (!f.is('breach')) return;
@@ -107,8 +114,15 @@ function breach(f: Frame) {
   const blown = f.age('wall/blown');
   if (blown >= 0 && blown < 0.5) f.light('far/blown', [-314.5, -4, 43], 16000 * (1 - blown / 0.5) ** 2, 60, 0xf4f6ff);
   if (blown >= 0) {
-    // The two work lamps by Derrick's door: behind his back, so that whoever stands in the gap has a face.
-    for (const [i, z] of [39, 48].entries()) f.light('far/work' + i, [-331.5, -1.6, z], 1500, 26, 0xd6e4ff);
+    // Two work lamps, high up on the houses left and right of the yard, both on the crest: over the heads of whoever is in the yard, on the backs of
+    // whoever stands on the heap, and in the faces of those who come up. The fire is to the south, so each side has its own colour.
+    for (const [i, at] of WORK.entries()) {
+      const aim: Vec3 = [CREST.at[0] - 0.7, CREST.top + 0.9, 42.2], to = aim.map((v, k) => v - at[k]) as Vec3, far = Math.hypot(...to), dir = to.map((v) => v / far) as Vec3;
+      f.put('far/workHead' + i, 'workLampHead', at, { yaw: face(at, aim) });
+      f.put('far/work' + i, 'light', shift(mix(at, aim, 0.3 / far), 0, 0.12), { cd: 2600, radius: 36, color: 0xd6e4ff, dir, angle: 0.62 });
+    }
+    // And the one by Derrick's door, behind the back of whoever is in the yard.
+    f.light('far/door', [-331.5, -1.6, 48], 1500, 26, 0xd6e4ff);
     const grey = f.has('breach/turns') ? clamp(f.age('breach/turns') / 9) : 0;
     f.light('far/grey', [-301, 5, 44], 1500 + 4400 * grey, 46, 0xc3d0e2);
   }
@@ -175,13 +189,13 @@ function towers(f: Frame) {
     const at = found[k], burnt = f.age('tower' + k + '/burns');
     if (!at) continue;
     if (burnt < 0) {
-      f.light('far/tower' + k, f.at(at, 0, 9.4), 700 * flicker(f.t, k), 17, 0xff8a3a);
-      f.light('far/foot' + k, f.at(at, -3.4, 1.7), 420, 9, 0xff9b55);
+      f.light('far/tower' + k, f.at(at, 0, 9.4), 330 * flicker(f.t, k), 14, 0xff7a30);
+      f.light('far/foot' + k, f.at(at, -3.4, 1.7), 200, 8, 0xff8a40);
       continue;
     }
     const grown = clamp(burnt / 2.6), down = f.has('tower' + k + '/falls'), low = down ? 0.35 : 1;
     // The torch that shows what stands behind it.
-    f.light('far/torch' + k, f.at(at, 0, 8 * low + 1), 9000 * only * grown * (down ? 0.35 : 1) * flicker(f.t, k), 56, 0xff8030);
+    f.light('far/torch' + k, f.at(at, 0, 8 * low + 1), 3600 * grown * (down ? 0.3 : 1) * flicker(f.t, k), 56, 0xff6f28);
   }
 }
 
@@ -231,7 +245,7 @@ function house(f: Frame) {
   }
   for (const [i, at] of ([[-22.8, 1.9, -12], [-20.9, 6.8, -8.3], [-22.4, 6.8, 3], [-24.5, 12.6, -7.9], [-4, 12.8, -10.6], [-14, 12.8, -12]] as Vec3[]).entries()) f.light('up' + i, at, 1300, 9, i > 2 ? 0xdcecff : 0xffcf96);
 }
-function king(f: Frame) {
+function king(f: Frame, saved: FirstDay['homecoming']) {
   house(f);
   const progress = f.s.objective?.progress ?? 0, i = boss(f.s, 'king'), a = f.s.soldiers, alive = i >= 0 && !f.has('king/dead');
   for (const s of [-1, 1]) for (let j = 0; j < 6; j++) f.put(`deck${s}${j}`, 'ridgeDeck', f.at('walk', s * (2.3 + j * 2), 6.125, 0, 0.133), { yaw: 0.133 });
@@ -250,8 +264,12 @@ function king(f: Frame) {
   f.light('ropeGlow', f.at('rope', 0, 1.3, 0.6), 160, 3.4, 0xffca79);
   f.put('hold', 'heldLine', f.at('rope', 0, 0.006 * Math.sin(f.t * 9) - 0.1, 0.6));
   f.put('skyLine', 'line', f.at('king', 0, 1.15, 0.6), { yaw: 0.132 });
-  // Four who can still walk hold the end of it.
-  for (let k = 0; k < 3; k++) f.actor('hand' + k, k === 1 ? 'neighbour' : 'prisoner', f.at('rope', -1.7 - k * 1.3, 0.02, 0.24 + k * 0.17), progress > 0 && progress < 1 ? 'pull' : 'wait', face(f.at('rope'), f.at('crack')));
+  // Those he has set free stand beside it, in two files, and take hold behind him one after the other. Where hardly anybody was freed, his men fill up.
+  const theirs = FRIENDS.filter((one) => here(one, saved.freed)), pulls = progress > 0 && progress < 1, yaws = face(f.at('rope'), f.at('crack'));
+  for (let k = 0; k < Math.max(3, theirs.length); k++) {
+    const one = theirs[k], took = one ? f.age('rope/with/' + one.id) : pulls ? 9 : -1, t = took < 0 ? 0 : clamp(took / 0.7), side = k % 2 ? 1 : -1, back = -1.5 - k * 0.38;
+    f.actor(one ? 'friend/' + one.id : 'hand' + k, one?.role ?? (k === 1 ? 'neighbour' : 'prisoner'), f.at('rope', back, 0.02, 0.45 - (back + 1.5) * 0.134 + side * (0.62 - 0.3 * t)), t === 1 && pulls ? 'pull' : 'wait', yaws, { ground: true });
+  }
   if (f.recent('sky/arrows-rise', 4)) for (let j = 0; j < 12; j++) f.put('shaft' + j, 'arrow', f.at('king', j * 1.3 - 5, 12 * clamp((f.age('sky/arrows-rise') - 0.16 * j) / 2), 1.6 * Math.cos(j)), { roll: 0.15 * Math.sin(j) });
   const from = f.at('rope', 1.2), to = f.at('crack'), yaw = face(from, to), t = clamp(f.age('sky/litter') / 5);
   if (f.has('sky/litter') && t < 1) {
@@ -272,7 +290,7 @@ function lesson(f: Frame, saved: FirstDay['homecoming']) {
   f.actor('teacher', 'owner', CLASS.teacher, age > 9.5 ? 'wave' : 'read', yaw + Math.PI, { ground: true });
   if (age < 9) f.put('book', 'ledger', f.at(CLASS.teacher, 0.2, 1.16, 0.2), { pitch: -0.6, size: 0.7 });
   const cast: [keyof NonNullable<FirstDay['homecoming']['freed']>, string][] = [['court', 'neighbour'], ['river', 'student'], ['theatre', 'owner'], ['square', 'student'], ['binder', 'roommate'], ['kitchen', 'cook']];
-  for (const [i, at] of CLASS.others.entries()) if (freed[cast[i][0]] !== false) f.actor('mate' + i, cast[i][1], at, i === 1 ? 'write' : 'sit', yaw, { ground: true });
+  for (const [i, at] of CLASS.others.entries()) if (freed[cast[i][0]] !== false && !(i === 0 && f.s.players.length > 3)) f.actor('mate' + i, cast[i][1], at, i === 1 ? 'write' : 'sit', yaw, { ground: true });
   // The seat that is free. A bag is on it until somebody asks.
   const free = CLASS.free;
   f.put('bag', 'bag', f.at(free, 0.4 * Math.sin(down * Math.PI), 0.46 * (1 - down), -0.3 * down, yaw), { roll: 0.2 * down });
@@ -307,7 +325,7 @@ export const firstDay: Score = (f) => {
     if (f.s.players.some((p) => p.position[0] < -230)) wall(f);
   } else if (f.is('hill')) stockade(f);
   if (f.is('hill', 'king') || (f.is('class') && !f.has('class/fluorescents'))) sky(f);
-  if (f.is('king')) king(f);
+  if (f.is('king')) king(f, saved);
   if (f.is('class', 'complete')) {
     swords(f);
     lesson(f, saved);

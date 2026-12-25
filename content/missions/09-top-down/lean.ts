@@ -21,7 +21,7 @@ import { crowned, drop, fell, hurl, living, standing, warned } from './tower.ts'
 // walls: the piece `half` takes them out of the building when it starts.
 type C = MissionContext;
 /** Seconds of the piece. The jolts have to match the keys of `half` in places.ts. */
-const AT = { split: 4, second: 4.4, slides: 7.3, desks: 7.9, last: 11.1, haul: 19.2, still: 20, anyway: 30, goes: HANGS, down: HANGS + 3.7 };
+const AT = { split: 4, second: 4.4, slides: 7.3, desks: 7.9, last: 11.1, haul: 19.2, still: 20, anyway: 30, goes: HANGS, down: HANGS + 3.7, /** Nobody hangs from the edge for longer than this, or he is set on eight. */ lets: 5 };
 /**
  * What the picture is about: the torn edge, as much of it as is seen past the wall of the stairs. It rises while the half goes over. Whoever has crossed has
  * the open storey of seven in front of him in the end, and no longer eight. Then the edge on his own side stands up as high as his chest: what counts is what he sees above it.
@@ -194,7 +194,7 @@ export function lean(c: C) {
   // Whoever has fallen on to six or seven is pulled up once, or he would miss the end. If he goes down again he means it.
   if (since(c, 'lean/back') >= 0 && t < AT.goes) living(c).forEach((p, i) => { if (floorOf(p) < 8 && landed(p) && !p.stunt && !inHalf(c, p) && mark(c, 'lean/up/' + p.id)) haul(c, p, spot(8, 2 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1)); });
   // Whoever hangs there and does not get up is taken by the collar, later if there is a friend who could give him a hand. From below he sees little of it, and once the edge has come up there is no way over it.
-  if (t >= AT.desks && t < AT.goes) living(c).forEach((p, i) => {
+  if (t >= AT.desks) living(c).forEach((p, i) => {
     const key = 'lean/hangs/' + p.id;
     if (p.stunt?.kind !== 'hang') return forget(c, key);
     mark(c, key);
@@ -215,7 +215,11 @@ export function lean(c: C) {
     const { course } = host(c).world, i = course!.piece('half');
     eachSoldier(c, (k, x, y, z) => { const [a, b, d] = toLocal(course!.pose(i), [x, y, z]); if (Math.abs(a) < 8 && Math.abs(d) < 14 && b > -0.6 && b < 15) wound(host(c), k, 1e4, [0, -6, 0], 'fall'); });
   }
-  if (at('rest', AT.down)) {
+  // Not under anybody's hands. The rim has tipped inwards with him by now: let go there he is pressed out to the face of the floor, and exactly under that the panels of all
+  // storeys meet. There is no ground in that line before the street, and the restart would put him back up here twelve seconds earlier, to do the same again.
+  const held = living(c).filter((p) => !landed(p) || p.stunt);
+  if ((!held.length || t >= AT.down + AT.lets) && at('rest', AT.down)) {
+    for (const p of held) haul(c, p, SAFE[living(c).indexOf(p) % 4]);
     // The lip was for whoever jumped short. From now on over the edge is a way down, and nobody is caught on it.
     for (const id of [...LIPS, ...RIMS, 'reach']) c.act({ course: id, open: false });
     for (const { id } of BRINK) if (since(c, 'lean/' + id) >= 0) c.act({ piece: id, do: 'then' });

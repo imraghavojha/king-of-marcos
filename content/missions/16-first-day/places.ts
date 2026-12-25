@@ -137,8 +137,10 @@ export const THEIRS = 160003, RIDGE = 160001, WELL = 160004;
 export const structures: CompiledBuilding[] = [
   {
     id: RIDGE, name: 'Ridge staging', hero: false, enterable: false, min: [-20, 23, -14], max: [12, 23.4, -7],
-    // Boards on the rafters. A good two metres stay clear for the ladder and the hatch.
-    panels: [-7.3, 7.3].map((d) => plank([areas.walk.center[0] + d * Math.cos(0.133), 23.145, areas.walk.center[2] - d * Math.sin(0.133)], [6, 0.075, 0.94], 0.133, 'floor', 3200)),
+    // Boards on the rafters, along the ridge. The hatch takes eight metres by five out of the roof, and the way to the rope leads across it:
+    // so two more lie beside them there, a step lower, and only the ladder of the hatch keeps a gap, one that a man walks over.
+    panels: [[-7, 0, 0, 6.3, 0.94], [7, 0, 0, 6.3, 0.94], [0.9, -1.74, 0.3, 4.9, 0.8], [0.9, 1.74, 0.3, 4.9, 0.8]].map(([along, beside, lower, long, wide]) =>
+      plank([areas.walk.center[0] + along * Math.cos(0.133) + beside * Math.sin(0.133), 23.145 - lower, areas.walk.center[2] - along * Math.sin(0.133) + beside * Math.cos(0.133)], [long, 0.075, wide], 0.133, 'floor', 3200)),
   },
   {
     // Between Math and Derrick a passage leads under Alkek's broad steps and ends there. Whoever crawled in did not get out.
@@ -197,9 +199,10 @@ export const files: File[] = [
   // Both sides of the walk, facing it.
   [-117, 9.4, -62, 3.6, 7, 'pilgrims'],
   [-116, -1.6, -62, -7, -7, 'redBoar'],
-  // The plaza, west front and lawn.
-  [-56, 10, -42, 8, 5, 'household'],
-  [-58, -17, -38, -18, -8, 'household'],
+  // Both sides of the walk again, up to the fronts of Lampasas and Chemistry: behind z 6 and -19 they would stand inside.
+  // In the middle of the walk lies a bed with a low wall (-59 to -49, -8 to -1.5), and the way round it stays free on both sides.
+  [-57, 1.6, -43, 1.2, 4, 'household'],
+  [-58, -11, -38, -11.8, -6, 'household'],
   [-22, 12, 24, 6, 6, 'orsola'],
   // The hillside to the south and the road to the north.
   [-24, 24, 38, 14, 9, 'pilgrims'],

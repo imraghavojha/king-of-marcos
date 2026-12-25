@@ -1,6 +1,7 @@
 import type { CourseDef, Key } from '../../../src/shared/course.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { shock } from '../../../src/sim/shock.ts';
 import { belt } from './ride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { BENCH, furniture, room, yaw, GAP } from './places.ts';
@@ -63,6 +64,10 @@ export function signTick(c: C) {
   const at = (key: string, when: number, ...actions: Action[]) => { if (t >= when && mark(c, key)) for (const a of actions) c.act(a); };
   at('sign/lean', 0.05, { signal: 'sign/lean' });
   at('sign/roof', T.roof, { signal: 'sign/roof' }, { collapse: 1965, panels: [88, 76, 77, 78, 79, 80, 81] });
+  // Nobody in the hall is a soldier now: once when the roof comes in, and once more when the sign does. eater3 is the captain, behind the hole
+  // for whoever stands where the moment puts him. The two who sit right beside that place keep theirs, so nobody comes between him and the hole.
+  // All of them have their seats again before the rest of it falls (T.down). The men from the roof belong to the sign.
+  for (const [key, when] of [['shock/roof', T.roof], ['shock/through', T.through - 0.12]] as const) if (t >= when && mark(c, key)) shock(host(c), { at: room(-0.4, -5.8), reach: 13, captain: 'eater3', still: ['eater1', 'eater6'], not: ['life/*', 'riggers', 'roofmen'] });
   at('sign/through', T.through - 0.12, { signal: 'sign/through' }, { collapse: 1965, panels: [89, 40, 41] });
   // Those who came down with it sit where they landed. They have had enough of signs.
   at('sign/riggers', T.hangs + 0.8, { group: 'riggers', pose: 'sit' }, { group: 'roofmen', pose: 'flee' });

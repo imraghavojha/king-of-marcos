@@ -94,7 +94,8 @@ function opens(c: C, s: Scene) {
   m[k + 'next'] = c.tick + (s.title ? OPENS : 1.5) * 30;
   if (s.title) for (const id of s.pieces) c.act({ piece: id, do: 'start' });
   c.act({ signal: 'scene/' + s.id });
-  if (s.title) c.act(s.title);
+  // Whoever dropped the four through the floor has just heard from him, and has to hear why. No title on top of that.
+  if (s.title && !(since(c, 'said/accident') >= 0 && since(c, 'said/accident') < 6)) c.act(s.title);
   extras(c, s);
 }
 /** One tick of the scene that is on. */
@@ -165,8 +166,10 @@ export function scenes(c: C) {
 function second(c: C, u: number, v: number): Vec3 | null {
   const q = c.prop('mark2'), on = c.players.filter(alive).length > 1;
   if (!q) return null;
-  if (q.active !== on) { c.act({ setProp: 'mark2', active: on }); if (on && mark(c, 'said/chorus')) c.act(lines.chorus); }
+  if (q.active !== on) c.act({ setProp: 'mark2', active: on });
   if (!on) return null;
+  // First what to do, then that there is room for two.
+  if (since(c, c.id + '/at') > 3 && mark(c, 'said/chorus')) c.act(lines.chorus);
   const at = stagePoint(u > 0.5 ? u - 3 : u + 3, v, 0.05);
   if (Math.hypot(q.position[0] - at[0], q.position[2] - at[2]) > 0.02) c.act({ moveProp: 'mark2', at });
   return at;
@@ -288,5 +291,5 @@ export function reads(c: C) {
   v.anim[i] = ANIMS.indexOf(anim);
   v.phase[i] = down ? Math.min(0.99, since(c, 'h/down') / 3.2) : (v.phase[i] + (anim === 'walk' ? 0.045 : 0.02)) % 1;
 }
-/** What the prompter would whisper again. */
-export const whisper = (c: C): Action => { const s = sceneOf(c), i = c.counters[c.id + '/i'] ?? 0; return s && i >= 0 && !over(c, s.id) ? s.cues[i].say : lines.idleScene; };
+/** What the prompter would whisper again. The swords are ordered once: after that somebody says what the ropes are good for. */
+export const whisper = (c: C): Action => { const s = sceneOf(c), i = c.counters[c.id + '/i'] ?? 0; return s && i >= 0 && !over(c, s.id) ? (s.cues[i].real ? lines.hintWeight : s.cues[i].say) : lines.idleScene; };

@@ -1,22 +1,5 @@
 [
 {
-"where": "arba: corridor 2 n, door_flat",
-"middle": [
-3527.39,
--24.29,
--293.49
-],
-"width": 1.13,
-"height": 2.14,
-"thick": 0.05,
-"angle": 0.738,
-"hinge": [
-3526.98,
--25.36,
--293.11
-]
-},
-{
 "where": "arba: home hall, door_room",
 "middle": [
 3517.87,
@@ -65,6 +48,23 @@
 3519.99,
 -25.36,
 -292.05
+]
+},
+{
+"where": "arba: corridor 2 n, door_flat",
+"middle": [
+3527.39,
+-24.29,
+-293.49
+],
+"width": 1.13,
+"height": 2.14,
+"thick": 0.05,
+"angle": 0.738,
+"hinge": [
+3526.98,
+-25.36,
+-293.11
 ]
 },
 {

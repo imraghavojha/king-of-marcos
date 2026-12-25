@@ -203,7 +203,7 @@ export class Host {
 export class Voices {
   private readonly scene: Scene;
   private readonly groups = new Map<string, string[]>();
-  private next = 0; private painAt = 0; private fleeing = 0;
+  private next = 0; private painAt = 0; private fleeing = 0; private ranksAt = new Map<string, number>();
   private readonly said = new Map<string, number>();
   private readonly picked = new Int32Array(5).fill(-1); private readonly seen = new Uint16Array(5);
   private readonly pickedC = new Uint8Array(5);
@@ -214,7 +214,7 @@ export class Voices {
     this.groups.clear();
     for (const [id, v] of Object.entries(this.scene.bank.manifest.voice ?? {})) { const g = this.groups.get(v.group); if (g) g.push(id); else this.groups.set(v.group, [id]); }
   }
-  reset() { this.next = 0; this.said.clear(); this.fleeing = 0; }
+  reset() { this.next = 0; this.ranksAt.clear(); this.said.clear(); this.fleeing = 0; }
   /** One recording from a group, or null when that contingent has none. */
   pick(group: string): string | null {
     const g = this.groups.get(group);
@@ -265,8 +265,14 @@ export class Voices {
     const { mixer } = this.scene, i = this.picked[4], c = this.pickedC[4];
     if (mixer.now < this.next || i < 0 || i >= s.count) return;
     this.next = mixer.now + 4 + Math.random() * 7;
-    const who = NAMES[c], pose = s.pose?.[i] ?? 0, id = this.pick(s.unit[i] === U.priest ? `${who}.pray` : pose === 4 && Math.random() < 0.4 ? `${who}.work` : `${who}.calm`) ?? this.pick(`${who}.calm`);
+    const who = NAMES[c], pose = s.pose?.[i] ?? 0, id = this.pick(s.unit[i] === U.priest ? `${who}.pray` : pose === 4 && Math.random() < 0.4 ? `${who}.work` : Math.random() < 0.3 && this.company(s, i, c) ? `${who}.argue` : `${who}.calm`) ?? this.pick(`${who}.calm`);
     if (id) mixer.play(id, s.x[i], s.y[i] + 1.5, s.z[i]);
+  }
+
+  /** Nobody quarrels alone: another of his own within three metres. Asked once in several seconds. */
+  private company(s: SoldierView, i: number, c: number) {
+    for (let k = 0; k < s.count; k++) if (k !== i && CONTINGENT[(s.look[k] >> 10) & 15] === c && s.unit[k] !== U.dog && Math.hypot(s.x[k] - s.x[i], s.z[k] - s.z[i]) < 3 && Math.abs(s.y[k] - s.y[i]) < 1.5 && s.anim[k] !== A.death) return true;
+    return false;
   }
 
   private say([who, kind]: [Name, string], x: number, y: number, z: number, db = 0) {
@@ -288,6 +294,21 @@ export class Voices {
     if (id) mixer.play(id, x, y + 1.1, z, 4, 0, 1);
     // For a moment nobody shouts over him.
     this.next = Math.max(this.next, mixer.now + 1.6);
+  }
+  /** What a rank does when one of them falls (src/sim/ranks.ts): the sergeant holds them in his own language, or they take a step back behind their shields. */
+  ranks(what: string, at?: readonly number[]) {
+    const { mixer, ctx } = this.scene, s = ctx.snapshot?.soldiers;
+    // A long fight does this again and again. It is news every five seconds at most, and the shields every twelve.
+    if (!at || mixer.now < (this.ranksAt.get(what) ?? 0)) return;
+    const [x, y, z] = at;
+    this.ranksAt.set(what, mixer.now + (what === 'shout' ? 5 : 12));
+    if (what === 'back') { mixer.play('shield.clack', x, y + 1, z, -2); mixer.play('shield.clack', x, y + 1, z, -5, 0, 0.92, 0.24); return; }
+    let c = 0, best = 4;
+    for (let i = 0; i < (s?.count ?? 0); i++) { const d = Math.hypot(s!.x[i] - x, s!.z[i] - z); if (d < best) { best = d; c = CONTINGENT[(s!.look[i] >> 10) & 15]; } }
+    const id = this.pick(`${NAMES[c]}.rally`);
+    if (!id) return;
+    mixer.play(id, x, y, z, 2, 0, 1);
+    this.next = Math.max(this.next, mixer.now + 1.2);
   }
   pain(x: number, y: number, z: number, dying = false, look = -1, unit = '') {
     const { mixer } = this.scene;

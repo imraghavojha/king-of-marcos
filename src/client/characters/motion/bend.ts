@@ -30,14 +30,14 @@ export class Bend {
     const turn = (i: number) => Math.atan2(Math.sin(ahead[i] - yaw), Math.cos(ahead[i] - yaw)) * goes; this.head += (clamp(turn(5) * 0.6, -0.55, 0.55) - this.head) * (1 - Math.exp(-16 * dt)); this.chest += (clamp(turn(2) * 0.4, -0.22, 0.22) - this.chest) * (1 - Math.exp(-14 * dt));
     this.much = smooth(0.04, 0.16, Math.abs(this.lean));
   }
-  /** Tips the hips, and all that stands on them, until hips and neck lie on the line. `ux uz`: the way he goes, in the body frame. */
-  apply(rig: Rig, pose: Pose, ux: number, uz: number, weight: number) {
+  /** Tips the hips, and all that stands on them, until hips and neck lie on the line. `ux uz`: the way he goes, in the body frame. `bows`: radians he leans forwards at most. */
+  apply(rig: Rig, pose: Pose, ux: number, uz: number, weight: number, bows = 9) {
     rig.solve(pose, 0, B.neck + 1); const { p } = pose, a = B.thighL * 3, b = B.thighR * 3, n = B.neck * 3; rig.joint(pose, B.thighL); rig.joint(pose, B.thighR);
     const x = p[n] - (p[a] + p[b]) / 2, y = p[n + 1] - (p[a + 1] + p[b + 1]) / 2, z = p[n + 2] - (p[a + 2] + p[b + 2]) / 2, now = Math.atan2(x * -uz + z * ux, y);
     // In a straight run the takes sway by themselves and are left alone; what they still lean after a bend, or lean the wrong way in it, is not.
     const off = this.lean - now, k = Math.max(this.much, smooth(0.07, 0.16, Math.abs(now))) * weight, turn = clamp(off, -0.5, 0.5) * k, fore = Math.atan2(x * ux + z * uz, y);
     // Pulled to the side he cannot fall forwards as well: the lean of the run goes over into the lean of the bend.
-    const back = Math.max(0, fore - FORE) * 0.6 * this.much * weight; if (Math.abs(turn) + back < 1e-4) return;
+    const back = Math.max(Math.max(0, fore - FORE) * 0.6 * this.much, Math.max(0, fore - bows) * 0.85) * weight; if (Math.abs(turn) + back < 1e-4) return;
     qaxis(q0, 0, -uz, 0, ux, back); qmul(pose.local, 0, q0, 0, pose.local, 0); qaxis(q0, 0, ux, 0, uz, turn); qmul(pose.local, 0, q0, 0, pose.local, 0);
   }
 }

@@ -138,6 +138,8 @@ export class Shock {
       else {
         const awake = base !== 'asleep' && base !== 'afloat' && base !== 'swim', over = t > s.until;
         if (awake && !over) this.eyes.set(n.key, { at: s.at, back: s.how === 'back' && t > 0.1 && t < 0.6, ...(s.pulls && t > 0.05 && t < 3 && { hand: s.pulls }) });
+        // Whoever pushes a car that rolls has the best cover there is before them: down behind it, arms over the head, and on.
+        if (!eyes && !over && base === 'push' && p.speed > 0.3 && s.force > 0.2 && t < 1.2 + 0.8 * own) n.pose = 'startle';
         if (!eyes && now !== 'eyes' && now !== 'done' && !n.leftHand && !n.rightHand) {
           if (now === 'stands' && !over && !s.asked && level && base === s.pose && t > 3 + 3 * own && this.leaves(f, n, p, s, level)) { this.walk(f, n, p, dt); return; }
           const there = face(n.position, s.at) + (own - 0.5) * 0.5;

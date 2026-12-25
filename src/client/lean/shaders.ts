@@ -48,6 +48,8 @@ vec3 lamp(int i, vec3 p, vec3 n) {
   float d = sqrt(d2), fade = 1. - d2 / (r * r); l /= max(d, .01); float cone = uLampTo[i].w < -1. ? 1. : smoothstep(uLampTo[i].w, mix(uLampTo[i].w, 1., .35), -dot(l, uLampTo[i].xyz));
   return uLampLight[i].rgb * (cone * fade * fade * max(dot(n, l) * .85 + .15, 0.) / max(d2, .12));
 }`;
+/** Adds the lamps from 0 to `uLamps`. Written out one by one: with a fixed number in the brackets the chip has the lamp at hand, in a loop it fetches it for every corner and every pixel. */
+const each = (to: string, p: string, n: string): string => `${Array.from({ length: 8 }, (_, i) => `if (uLamps > ${i}) { ${to} += lamp(${i}, ${p}, ${n}); `).join('')}${'}'.repeat(8)}`;
 export const LIGHT = `
 ${BLOCKS}
 #if defined(FINE) && !defined(BARE)
@@ -70,7 +72,7 @@ void light(vec3 p, vec3 n, float sky, float shine) {
 #else
   vAmb *= 1. - close * .6; float within = close;
   if (uVolumes > 0) { vec4 r = roomLight(p, n); vAmb = mix(vAmb, r.rgb * sky, r.a); vSun *= 1. - r.a; within = max(within, r.a); }
-  for (int i = 0; i < uLamps; i++) vAmb += lamp(i, p, n);
+  ${each('vAmb', 'p', 'n')}
 #endif
   vec3 dir = to / max(far, 1e-3);
   float rise = (p.y - uEye.y) * uAir.y, start = exp(-max((uEye.y - uAir.z) * uAir.y, -1.)), depth = far * (uAir.x * start * (abs(rise) < 1e-3 ? 1. : (1. - exp(-clamp(rise, -60., 60.))) / rise) + uAir.w);
@@ -113,7 +115,7 @@ in float vSky;
 ${ROOM}
 #endif
 ${LAMP}
-vec3 lamps() { vec3 c = vec3(0.); if (uLamps > 0) { vec3 n = normalize(vNormal); for (int i = 0; i < uLamps; i++) c += lamp(i, vPos, n); } return c; }
+vec3 lamps() { vec3 c = vec3(0.); if (uLamps > 0) { vec3 n = normalize(vNormal); ${each('c', 'vPos', 'n')} } return c; }
 #else
 #define lamps() vec3(0.)
 #endif

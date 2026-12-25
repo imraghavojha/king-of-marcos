@@ -37,6 +37,8 @@ const UP = new T.Vector3(0, 1, 0);
 /** Which of the loose things on the deck is the fire. */
 const BASKET = 3;
 /** Draws the two pieces of the course where the course says they are, and what they do to the air. */
+const NOWHERE = new T.Matrix4().makeScale(0, 0, 0);
+
 export class Tower {
   private readonly tower = new T.Group(); private readonly mast = new T.Group(); private readonly glass: T.Mesh; private readonly paint: T.Material;
   private readonly stump: T.Mesh; private readonly lamp: LocalLight; private readonly spill: LocalLight; private readonly loads: T.Mesh[] = [];
@@ -44,6 +46,8 @@ export class Tower {
   private readonly colours: Flag; private readonly pole: T.Mesh; private readonly torch: LocalLight;
   /** The air in front of the falling bank. */
   private readonly shaft: Beam;
+  /** They are up there, and it has not begun: time to show the chip what will be needed. */
+  private early = false;
   private readonly m = new T.Matrix4(); private slam = false; private hit = false; private down = false;
   constructor(ctx: ClientContext) {
     this.paint = material();
@@ -75,8 +79,8 @@ export class Tower {
   /** The one everybody runs behind: he has torn the colours off something and holds them up, with a torch in the other hand. */
   private lead(f: Frame, course: Course, tick: number, dt: number) {
     const i = course.piece('stream'), runs = f.is('The tower') && course.state.starts[i] > 0 && tick >= course.state.starts[i] && !f.has('moment/lookback');
-    this.colours.shown = this.pole.visible = runs;
-    if (!runs) { this.torch.candela = 0; return; }
+    this.colours.shown = this.pole.visible = runs || this.early;
+    if (!runs) { this.torch.candela = 0; if (this.early) { this.pole.position.set(0, -500, 0); this.colours.update(dt, f.t, [0, -500, 0], [0, -501.5, 0], 0, -600); } return; }
     const pose = course.poseAt(i, tick), foot = toWorld(pose, [8, 0, 0.25]), low = bowl(0, 0, 0.17)[1], bob = 0.06 * Math.abs(Math.sin(f.t * 9)), lean = toWorld(pose, [7.75, 0, 0.3]);
     const hand: Vec3 = [foot[0], low + 1 + bob, foot[2]], top: Vec3 = [lean[0], low + 4.2 + bob, lean[2]], under: Vec3 = [foot[0] + (lean[0] - foot[0]) * 0.5, low + 2.6 + bob, foot[2] + (lean[2] - foot[2]) * 0.5];
     this.pole.position.set((hand[0] + top[0]) / 2, (hand[1] + top[1]) / 2, (hand[2] + top[2]) / 2); this.pole.quaternion.setFromUnitVectors(UP, new T.Vector3(top[0] - hand[0], top[1] - hand[1], top[2] - hand[2]).normalize());
@@ -103,7 +107,10 @@ export class Tower {
     const twist = -0.78 * Math.PI * clamp((age - 0.7) / (BEAT.slam - BEAT.mast - 0.7)) ** 1.6 * (gone ? 1 : 0), c = Math.cos(twist), n = Math.sin(twist), q = straight.r;
     const pole: Pose = { ...straight, r: [0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => k < 3 ? q[k] * c - q[k + 6] * n : k < 6 ? q[k] : q[k - 6] * n + q[k] * c) };
     this.put(this.tower, tower); this.put(this.mast, pole);
-    this.mast.visible = this.stump.visible = gone;
+    this.early = !gone && f.is('The tower');
+    this.mast.visible = this.stump.visible = gone || this.early;
+    // Until it falls they are drawn at no size at all, so that the graphics chip has them when they are wanted. The city's own mast stands there.
+    this.stump.scale.setScalar(gone ? 1 : 0); if (!gone) { this.mast.matrix.copy(NOWHERE); this.mast.matrixWorldNeedsUpdate = true; }
     course.loose(a, tick).forEach((l, i) => { const o = this.loads[i]; if (o) { o.position.set(l.at[0], l.at[1] - LIFT, l.at[2]); o.visible = !l.off; } });
     const eye = ctx.camera.position, mid = toWorld(tower, [0, 12, 0]), close = Math.hypot(eye.x - mid[0], eye.y - mid[1], eye.z - mid[2]) < 15;
     this.near.visible = close; this.far.visible = !close; for (const o of this.loads) if (!close) o.visible = false;
@@ -117,7 +124,7 @@ export class Tower {
       at: Vec3 = [0, 1, 2].map((k) => ((deck[k] - head[k]) / far) * (1 - turn) + ((way[k] - head[k]) / 9.05) * turn) as Vec3;
     // Whole until it hits. Then half its lamps are gone, and nobody wants to be blinded by the rest at five metres.
     this.lamp.set({ position: head, candela: (age < slam ? 260000 : age < struck ? 110000 : 60000) * alive }); this.lamp.direction.set(...at).normalize();
-    this.shaft.aim(head, [head[0] + at[0] * 38, head[1] + at[1] * 38, head[2] + at[2] * 38]); this.shaft.set(alive * (age < slam ? 60 : 22));
+    this.shaft.aim(head, [head[0] + at[0] * 38, head[1] + at[1] * 38, head[2] + at[2] * 38]); this.shaft.set(alive * (age < slam ? 60 : 22)); if (this.early) { this.shaft.aim([0, -500, 0], [0, -540, 0]); this.shaft.set(0.011); }
     ((this.glass.material as T.MeshStandardNodeMaterial).emissiveIntensity) = 7800 * alive;
     const arcing = gone && age > slam && age < struck + 14 && Math.sin(f.t * 31) * Math.sin(f.t * 7.3) > 0.45;
     // Lying at the foot of the tower it shines up through the boards, until the tower comes down on it.

@@ -20,7 +20,7 @@ export interface Campaign {
 // actions. These flags are set on the winning timeline only.
 const returns: Partial<Record<string, keyof NonNullable<Campaign['freed']>>> = {
   'meal/load': 'kitchen',
-  'stadium/encore': 'stadium',
+  'road/end': 'stadium',
   'front/coats': 'court',
   'rope/bank': 'river',
   'actors/rope': 'theatre',

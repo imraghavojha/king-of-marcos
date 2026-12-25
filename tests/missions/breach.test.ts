@@ -124,3 +124,90 @@ test('at the gate of the stockade somebody says what holds it, once, and the mar
   assert.deepEqual(target(), areas.stockade.center, 'half of it is lifted, and what is lifted stays so');
   assert.ok(said(stands(quad(), 200, [-262, -9.5, 20]), 'We can go round') <= 2);
 });
+test('along the ridge, from the king\'s ladder to the rope and back, nobody falls through the roof', built, () => {
+  const g = new Game({ seed: 3, mission: '16-first-day', players: [{ id: 0, name: '', character: 'raghav' }] }, level()), p = g.s.players[0];
+  startAt(g, 'king');
+  const go = (to: Vec3, buttons: number, moveY = 1, pitch = 0) => {
+    p.health = 100;
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY, yaw: Math.atan2(p.position[0] - to[0], p.position[2] - to[2]), pitch, weaponSlot: 0, buttons });
+    g.tick();
+  };
+  // The hatch takes its panels out of the roof first.
+  for (let t = 0; t < 60; t++) go(areas.king.center, 0, 0);
+  // Boards two metres to both sides of the way, all along the hole. Only the ladder has its gap.
+  const [wx, , wz] = areas.walk.center, open: string[] = [];
+  for (let along = -3.5; along <= 5.5; along += 0.5) for (let beside = -2; beside <= 2; beside += 0.5) {
+    if (Math.abs(along) < 0.8 && Math.abs(beside) < 1) continue;
+    if (g.world.groundHeight(wx + along * Math.cos(0.133) + beside * Math.sin(0.133), wz - along * Math.sin(0.133) + beside * Math.cos(0.133), 24) < 22.5) open.push(`${along}/${beside}`);
+  }
+  assert.deepEqual(open, []);
+  const foot = areas.ladder.center, rope = areas.rope.center, top: Vec3 = [10.4, 23.4, -12.6];
+  p.position = [foot[0], 0.05, foot[2] + 1];
+  for (let t = 0; t < 12 * 30 && p.position[1] < 23.2; t++) go(foot, 0, 1, 1);
+  assert.ok(p.position[1] >= 23.2, 'he is not up');
+  for (const [from, to] of [[null, rope], [rope, top], [top, rope]] as const) for (const buttons of [0, Button.sprint]) for (const beside of [-0.4, 0, 0.4]) {
+    if (from) {
+      p.position = [from[0], 23.4, from[2] + beside];
+      p.velocity = [0, 0, 0];
+      for (let t = 0; t < 10; t++) go(to, 0, 0);
+    }
+    const at: Vec3 = [to[0], to[1], to[2] + (from ? beside : 0)];
+    let low = 99;
+    for (let t = 0; t < 20 * 30 && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) > 1.5; t++) {
+      go(at, buttons);
+      low = Math.min(low, p.position[1]);
+    }
+    assert.ok(low > 22.5 && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) <= 1.5, `${from ? 'to ' + to[0] : 'from the ladder'}, ${beside} beside, ${buttons ? 'running' : 'walking'}: ${p.position.map((v) => v.toFixed(1))}, lowest ${low.toFixed(1)}`);
+  }
+});
+test('everybody who kneels on the hill does it on the ground one sees, and nobody inside a house', built, () => {
+  const g = new Game({ seed: 3, mission: '16-first-day', players: [{ id: 0, name: '', character: 'raghav' }] }, level()), a = g.s.army, v = a.view, w = g.world;
+  startAt(g, 'hill');
+  for (let t = 0; t < 30; t++) {
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 });
+    g.tick();
+  }
+  const men = [...Array(v.count).keys()].filter((i) => a.hp[i] > 0 && a.groups[a.group[i]] === 'hill');
+  assert.ok(men.length > 1200, String(men.length));
+  const wrong = men.filter((i) => {
+    const floor = w.groundHeight(v.x[i], v.z[i], v.y[i] + 2.6);
+    return Math.abs(floor - v.y[i]) > 0.05 || w.groundHeight(v.x[i], v.z[i], 60) > floor + 1;
+  });
+  assert.deepEqual(wrong.map((i) => [v.x[i], v.y[i], v.z[i]].map((n) => n.toFixed(1)).join()), []);
+});
+
+test('the cold lamps in the west reach whoever stands on the heap, and no wall is in between', built, () => {
+  let seen = 0; const line = new Timeline();
+  breach(150, 'turns', undefined, (g, out) => {
+    const f = line.read(g.mission, out.snapshot, out.events);
+    if (big.steps[g.s.acts.big?.step ?? -1]?.id !== 'hold' || seen++) return;
+    score(f);
+    const lamps = f.notes.filter((n) => n.key.startsWith('far/work') && n.model === 'light'), w = g.world;
+    assert.equal(lamps.length, 2);
+    for (const z of [37.5, 42.4, 46.5]) {
+      const back: Vec3 = [CREST.at[0] - 0.7, CREST.top + 1.4, z]; let lux = 0;
+      for (const { key, position: [x, y, z], cd, dir, angle } of lamps) {
+        const d = [back[0] - x, back[1] - y, back[2] - z], far = Math.hypot(...d), [i, j, k] = d.map((v) => v / far);
+        assert.equal(w.ray(x, y, z, i, j, k, far - 0.4), -1, `${key} does not see the back at ${back}`);
+        assert.ok(i * dir![0] + j * dir![1] + k * dir![2] > Math.cos(angle! * 0.6), `${key} does not point at ${back}`);
+        lux += (cd! / far ** 2) * i;
+      }
+      assert.ok(lux > 8, `only ${lux.toFixed(1)} lux on the back at ${back}`);
+    }
+  });
+  assert.ok(seen > 0);
+});
+
+test('nothing lies or stands where the lens has to be: the wreck is out in the field, the lane behind him is free, and what he is carried to stays ahead of him', built, () => {
+  let carried = 0, covered = 0;
+  const { g } = breach(130, 'turns', (q) => {
+    if (big.steps[q.s.acts.big?.step ?? -1]?.id !== 'crush') return;
+    const v = q.s.army.view, [x, , z] = q.s.players[0].position; carried++;
+    assert.ok(q.world.course!.state.gaze!.at[0] > x, `the view is pulled back to ${q.world.course!.state.gaze!.at} and he is at ${x}`);
+    for (let i = 0; i < v.count; i++) if (q.s.army.hp[i] > 0 && x - v.x[i] > 0.6 && x - v.x[i] < 3 && Math.abs(v.z[i] - z) < 0.5) { covered++; break; }
+  });
+  assert.ok(carried > 200 && covered < carried * 0.1, `${covered} of ${carried}`);
+  const { army } = g.s, k = army.groups.indexOf('tower1'), i = army.group.findIndex((n, j) => n === k && j < army.view.count);
+  assert.ok(i >= 0 && Math.abs(army.view.yaw[i]) < 0.1, `the wreck lies at ${army.view.yaw[i]}`);
+  for (const f of FRIENDS) { const [x, y, z] = stands(f, HEAP); assert.ok(!g.world.blocked(x, y + 0.3, z, 0.28, 1), `${f.id} is in a wall`); }
+});

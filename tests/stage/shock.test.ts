@@ -197,3 +197,17 @@ test('whoever is leaving stops before a soldier with the hands up, and goes on o
   }
   assert.ok(stopped >= 6, `${stopped} have stopped`);
 });
+
+test('whoever pushes a car that rolls ducks behind it and goes on, and one that stands moves the eyes only', () => {
+  for (const speed of [0.55, 1.25]) {
+    let k = -1;
+    const out = play(() => (k++, Array.from({ length: 12 }, (_, i) => person('pushes' + i, [(speed * k) / 30, 0, i], 'push', { yaw: -Math.PI / 2 }))), { [T0]: [bang([11, 0, 6])] }, 12);
+    for (let i = 0; i < 12; i++) {
+      const down = out.flatMap((m, t) => (m.get('pushes' + i)!.pose === 'startle' ? [t - T0] : [])), n = out.at(-1)!.get('pushes' + i)!;
+      assert.ok(down.length > 30 && down.length < 66 && down[0] >= 8 && down[0] < 28, `${i} at ${speed} m/s: ${down.length} pictures from ${down[0]}`);
+      assert.equal(n.pose, 'push'); assert.ok(out.every((m, t) => Math.abs(m.get('pushes' + i)!.position[0] - (speed * t) / 30) < 1e-6), 'stays behind the car');
+    }
+  }
+  const out = play(many('push'), { [T0]: [bang(AT)] }, 8);
+  assert.ok(out.every((m) => [...m.values()].every((n) => n.pose === 'push')));
+});

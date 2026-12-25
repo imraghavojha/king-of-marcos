@@ -58,6 +58,22 @@ the place of `07`. A patch that is in is deleted here.
 |---|---|---|---|---|---|---|
 | `waves` | Two rows of painted sea on a truck with castors, a pole to push it | 2.07 × 1.085 × 0.66 | 2356 | standing | rolls and rocks | foot in the middle; the waves break to the viewer's right. `{ yaw: yaw + Math.PI, roll: 0.035 * Math.sin(f.t * 7) }` |
 | `waveRail` | Seven metres of the rail they run on | 7 × 0.03 × 0.42 | 748 | standing |  | middle, on the floor; two end to end |
+| `velvetRed` | The two red legs beside the stage: deep folds round the flat ones of the building, gold braid, dust at the hem | 14.72 × 7.94 × 0.62 | 1776 | standing |  | the stage's middle at v 4.51, turned like the stage (`TURN`) |
+| `velvetDark` | The four dark legs in the wings | 17.46 × 8.84 × 5.84 | 1488 | standing |  | the stage's middle, 1.61 m below the boards |
+| `velvetValance` | The red strip across the top | 14.86 × 1.54 × 0.62 | 1880 | standing |  | its lower edge, middle |
+| `velvetEdge` | The loose edge of a red leg | 0.7 × 7.95 × 0.32 | 576 | the hand | swings: `pitch`, `roll` | hung up at its top |
+| `velvetEdgeDark` | The same of a dark one | 0.7 × 7.24 × 0.31 | 384 | the hand | swings: `pitch`, `roll` | hung up at its top |
+| `velvetHouse` | The house curtain on its three ties | 14 × 7.02 × 0.5 | 3000 | standing | sags, falls, swings: `pitch`, `roll` | its middle |
+| `setKing` | The big king below his face: robe, cape and both arms | 5 × 4.91 × 0.13 | 1947 | standing | `Course`: comes down, falls over | as the piece in `sets.ts`, front at +z; `painted(f)` |
+| `setCastle` | The front of a castle with a painted gate, on two jacks | 5.2 × 3.2 × 1 | 2429 | standing | `Course`: let go | as the piece in `sets.ts`, front at +z; `painted(f)` |
+| `setTower` | The same, narrow and high | 3 × 3.9 × 1 | 2203 | standing | `Course`: lowered | as the piece in `sets.ts`, front at +z; `painted(f)` |
+| `setGate` | The front with one real window | 5.91 × 5.9 × 0.18 | 3212 | standing | `Course`: falls flat | as the piece in `sets.ts`, front at +z; `painted(f)` |
+| `setShip` | Mast, sail and both sides of a ship | 11.1 × 5.98 × 0.41 | 1975 | standing | `Course`: rolls | as the piece in `sets.ts`, front at +z; `painted(f)` |
+| `setTree` | A trunk and three boards of leaves | 1.77 × 4.4 × 0.8 | 3056 | standing | `Course`: sways | as the piece in `sets.ts`, front at +z; `painted(f)` |
+| `setSnag` | A tree of the burning stage | 1.67 × 3.98 × 0.18 | 2020 | standing | `Course`: falls | as the piece in `sets.ts`, front at +z; `painted(f)` |
+| `setMast` | A mast with half a sail | 1 × 5.98 × 2.6 | 613 | standing | `Course`: falls | as the piece in `sets.ts`, front at +z; `painted(f)` |
+| `setBatten` | A batten with a piece of wall on it | 4.4 × 0.91 × 0.23 | 507 | standing | `Course`: falls | as the piece in `sets.ts`, front at +z; `painted(f)` |
+| `setFlap` | The door at the top of the west ramp | 2.8 × 2.59 × 0.15 | 740 | standing | `Course`: its hinge | as the piece in `sets.ts`, front at +z; `painted(f)` |
 | `paperKing` | King of board and canvas, sawn out and painted, with struts behind; the hole of his mouth is open | 2.1 × 3.02 × 0.6 | 2788 | standing |  | foot in the middle |
 | `paperKingJaw` | His beard, lower lip and lower teeth | 0.86 × 0.86 × 0.05 | 542 | standing | slides down by up to 0.22 m | the king's own origin: `f.at(king, 0, -0.2 * open)` |
 | `paperKingLips` | His lips on one bolt | 0.6 × 0.11 × 0.047 | 220 | the hand | `roll: 0` smiles, `roll: Math.PI` does not | the bolt: `MOUTH` (1.5 m) up, 5.5 cm in front of the king |
@@ -183,6 +199,11 @@ the place of `07`. A patch that is in is deleted here.
 | `handRam` | A roof beam with a boot of iron and rope loops for eight hands | 0.524 × 0.368 × 4.546 | 2014 | standing | is carried, falls: `pitch`, `roll` | its middle, the head at −z |
 | `seatShell` | The shell of a seat with its hinge, torn off its bracket | 0.46 × 0.621 × 0.447 | 620 | the hand | flies | its middle |
 | `pitchTorch` | Ash wood with a pitched rag; its flame is `flame` 0.45 up | 0.119 × 0.79 × 0.113 | 224 | the hand | lies: `pitch` 1.5 | where the hand is |
+| `standRails` | All railings of both stands of the hall in one mesh | 52.664 × 8.599 × 35.345 | 3904 | standing | stands still | the middle of the court, hall metres |
+| `campLeft` | Round an aisle of the stands where an army has slept: blankets, straw, seats torn off, pails, sacks, a cloth on the rail. The tunnel is on its −x side | 11.019 × 8.151 × 14.673 | 2753 | standing | stands still | the foot of the aisle, up the stand is +z |
+| `campRight` | The same with the tunnel on its +x side | 10.97 × 8.151 × 14.892 | 2753 | standing | stands still | the same |
+| `campRowsLeft` | What lies on the lower rows between aisle and tunnel | 2.584 × 3.21 × 6.217 | 831 | standing | goes in and out with those rows | the same |
+| `campRowsRight` | The same on the other side | 2.49 × 3.241 × 6.209 | 831 | standing | the same | the same |
 
 ### Mission 6, the long evening
 

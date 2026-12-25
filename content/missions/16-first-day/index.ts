@@ -96,7 +96,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
         quiet: true,
         arrive: [cue('film/siege')],
         beats: [siege],
-        nudge: (c) => (c.counters['rack/ready'] !== undefined && !c.used('rack') ? [lines.idleWall] : undefined),
+        nudge: (c) => (c.counters['rack/ready'] !== undefined && c.counters.seen === undefined && !c.used('rack') ? [lines.idleWall] : undefined),
         done: decided,
       },
       {
@@ -177,9 +177,10 @@ export function firstDay(state: Campaign = {}): FirstDay {
         beacon: wayUp,
         quiet: true,
         arrive: [{ weather: 'clear', hour: 7.95 }, { reward: 'heal', at: 'upper' }],
-        beats: [alive('king', king, release, life)],
+        beats: [alive('king', (c) => king(c, freed), release, life)],
         // Before he has asked he goes on by himself.
-        nudge: (c) => (c.counters.asked === undefined ? undefined : [lines.idleRope]),
+        // The surgeon says how it is held, in `king`.
+        nudge: () => undefined,
         done: (c) => c.id === 'king' && c.counters.sky2 !== undefined && (c.tick - c.counters.sky2) / 30 > 5,
       },
       {

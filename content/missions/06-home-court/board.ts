@@ -42,6 +42,8 @@ const from = (p: Vec3): Vec3 => { const a = court(...p), b = court(0, REST, 0); 
 const times = [...Array.from({ length: Math.round((T.lies - 0.1) / 0.1) }, (_, i) => (i + 1) / 10), T.snaps + 0.05, T.swings, T.hits].filter((t, i, all) => all.indexOf(t) === i).sort((a, b) => a - b);
 /** Over the head: whoever backs away from what is under him does not climb out over it. */
 const RAILS = [0.5, 1.05, 1.6, 2.15];
+/** Drawn up to the hip. The lens hangs outside a walkway this narrow, and whatever is higher runs across his chest and face: that is there for hands and feet alone. */
+const rung = (h: number) => ({ surface: 'metal' as const, look: h < 1.2 ? 'pipe' as const : 'none' as const });
 const board: Piece = {
   id: 'board', at: court(0, REST, 0), yaw: HALL,
   from: { building, boxes: [{ at: court(0, REST, 0), half: [2.7, 2.2, 2.7], yaw: HALL }] },
@@ -51,9 +53,9 @@ const board: Piece = {
     { at: [0, 1.965, 0], half: [2.5, 0.015, 2.5], surface: 'metal', look: 'plate' },
     // The rail for the men who change the lamps. On the side towards the bridge there is a step to stand on, and a kerb.
     { at: [0, 1.93, 2.75], half: [2.5, 0.05, 0.27], surface: 'metal', look: 'plate' }, { at: [0, 2.2, 3], half: [2.5, 0.25, 0.03], surface: 'metal', look: 'guard' },
-    ...[-1, 1].flatMap((x) => RAILS.map((y): Block => ({ at: [x * 2.45, 1.95 + y, 2.75], half: [0.03, 0.03, 0.27], surface: 'metal', look: 'pipe' }))),
-    ...RAILS.flatMap((y): Block[] => [{ at: [-2.45, 1.95 + y, 0], half: [0.03, 0.03, 2.45], surface: 'metal', look: 'pipe' }, { at: [2.45, 1.95 + y, 0], half: [0.03, 0.03, 2.45], surface: 'metal', look: 'pipe' }, { at: [0, 1.95 + y, -2.45], half: [2.45, 0.03, 0.03], surface: 'metal', look: 'pipe' }]),
-    ...[[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1]].map(([x, z]): Block => ({ at: [x * 2.45, 3.03, z * 2.45], half: [0.035, 1.08, 0.035], surface: 'metal', look: 'pipe' })),
+    ...[-1, 1].flatMap((x) => RAILS.map((y): Block => ({ at: [x * 2.45, 1.95 + y, 2.75], half: [0.03, 0.03, 0.27], ...rung(y) }))),
+    ...RAILS.flatMap((y): Block[] => [{ at: [-2.45, 1.95 + y, 0], half: [0.03, 0.03, 2.45], ...rung(y) }, { at: [2.45, 1.95 + y, 0], half: [0.03, 0.03, 2.45], ...rung(y) }, { at: [0, 1.95 + y, -2.45], half: [2.45, 0.03, 0.03], ...rung(y) }]),
+    ...[[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1]].flatMap(([x, z]): Block[] => [[2.49, 0.54, 0], [3.57, 0.54, 2]].map(([y, half, h]) => ({ at: [x * 2.45, y, z * 2.45], half: [0.035, half, 0.035], ...rung(h) }))),
   ],
   keys: [...times, T.lies].map((t): Key => { const h = hangs(t); return { t, move: from(h.at), turn: [0, h.pitch, h.roll], ease: 'linear' }; }),
   cues: [
@@ -70,7 +72,7 @@ const plank = (x0: number, x1: number, y: number, more: Partial<Block> = {}): Bl
 const BARS = [0.55, 1.1, 1.65, 2.2];
 /** One side of it, and the hangers up to the roof. */
 const rail = (x0: number, x1: number, y: number): Block[] => [
-  ...BARS.map((h): Block => ({ at: [(x0 + x1) / 2, y + h, WIDE], half: [(x1 - x0) / 2, 0.025, 0.025], surface: 'metal', look: 'pipe' })),
+  ...BARS.map((h): Block => ({ at: [(x0 + x1) / 2, y + h, WIDE], half: [(x1 - x0) / 2, 0.025, 0.025], ...rung(h) })),
   { at: [x0 + 0.1, y + 1.5, WIDE], half: [0.03, 1.5, 0.03], surface: 'metal', look: 'pipe' },
 ];
 /** The way there from either stand. Nobody goes back over it: the hangers go one after another as soon as the brake does. */
@@ -108,7 +110,7 @@ export const galleries: CompiledBuilding = (() => { const all = solid(30016, 'ga
 const joint: Piece = { id: 'joint', at: court(-(11.9 + LAPS) / 2, row((11.9 + LAPS) / 2) + 0.09, 7.375), yaw: HALL, keys: [], blocks: [{ at: [0, 0, 0], half: [0.05, 0.03, (LAPS - 11.9) / 2 / Math.cos(SLOPE)], yaw: Math.PI / 2, pitch: SLOPE, surface: 'wood', look: 'wood' }] };
 /** Ten steps along the top row, from the head of the aisle to the bridge. Small pieces of their own: whoever is not on them costs nothing. */
 const stairs = ([['stairsWest', -1], ['stairsEast', 1]] as const).map(([id, side]): Piece => {
-  const y = 7, z = 6.4, steel = { surface: 'metal' as const, look: 'plate' as const }, pipe = { surface: 'metal' as const, look: 'pipe' as const }, at = (h: number) => h - y;
+  const y = 7, z = 6.4, steel = { surface: 'metal' as const, look: 'plate' as const }, at = (h: number) => h - y;
   return {
     id, at: court(side * 25.68, y, z), yaw: HALL, keys: [],
     blocks: [
@@ -117,7 +119,7 @@ const stairs = ([['stairsWest', -1], ['stairsEast', 1]] as const).map(([id, side
       { at: [-side * 1.58, at(WALK - 0.05), LINE - z], half: [2.2, 0.05, WIDE], ...steel }, { at: [0, at(WALK - 0.05), 4.9 - z], half: [0.58, 0.05, 0.3], ...steel },
       // The rail of the stairs and of the landing.
       ...[0, 1, 2, 3].map((i): Block => ({ at: [-side * 0.62, at(9.15 + i * 0.85), 8.6 - i * 1.05 - z], half: [0.03, 0.55, 0.5], surface: 'metal', look: 'guard' })),
-      ...[1.1, 2].flatMap((h): Block[] => [{ at: [-side * 1.58, at(WALK + h), LINE - WIDE - z], half: [2.2, 0.03, 0.03], ...pipe }, { at: [-side * 2.18, at(WALK + h), LINE + WIDE - z], half: [1.55, 0.03, 0.03], ...pipe }]),
+      ...[1.1, 2].flatMap((h): Block[] => [{ at: [-side * 1.58, at(WALK + h), LINE - WIDE - z], half: [2.2, 0.03, 0.03], ...rung(h) }, { at: [-side * 2.18, at(WALK + h), LINE + WIDE - z], half: [1.55, 0.03, 0.03], ...rung(h) }]),
     ],
   };
 });
@@ -126,8 +128,8 @@ const span: Piece = {
   id: 'span', at: court(0, WALK, LINE + WIDE), yaw: HALL,
   blocks: [
     // A rail on this side too, except where one steps over to the board.
-    ...[-1, 1].flatMap((x) => BARS.map((y): Block => ({ at: [x * 5.35, y, -2 * WIDE], half: [2.65, 0.02, 0.02], surface: 'metal', look: 'pipe' }))),
-    { at: [0, -0.05, -WIDE], half: [8, 0.05, WIDE], surface: 'metal', look: 'plate' }, ...BARS.map((h): Block => ({ at: [0, h, 0], half: [8, 0.025, 0.025], surface: 'metal', look: 'pipe' }))],
+    ...[-1, 1].flatMap((x) => BARS.map((y): Block => ({ at: [x * 5.35, y, -2 * WIDE], half: [2.65, 0.02, 0.02], ...rung(y) }))),
+    { at: [0, -0.05, -WIDE], half: [8, 0.05, WIDE], surface: 'metal', look: 'plate' }, ...BARS.map((h): Block => ({ at: [0, h, 0], half: [8, 0.025, 0.025], ...rung(h) }))],
   keys: [
     { t: 0.35, turn: [0, -0.16, 0.01], ease: 'slam' }, { t: 1.4, turn: [0, -0.2, -0.01], ease: 'linear' }, { t: 1.8, turn: [0, -0.52, 0.02], ease: 'slam' }, { t: 4.4, turn: [0, -0.62, 0], ease: 'linear' },
     { t: 4.9, turn: [0, -1.3, 0.03], ease: 'fall' }, { t: 5.2, turn: [0, -1.18, 0], ease: 'stop' }, { t: 6.2, turn: [0, -1.24, 0] },
