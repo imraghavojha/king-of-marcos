@@ -163,8 +163,26 @@ function uncork(c: C) {
   if (n['stair/free'] === undefined ? !stuck || c.elapsed < 50 : n['stair/done'] !== undefined) return;
   if (mark(c, 'stair/free')) c.act({ director: false });
   if (!stuck) { mark(c, 'stair/done'); c.act({ director: true }); return; }
+  empty(c);
+}
+/** Whoever of them stands on the stair runs. Again and again, because more come up behind them. */
+function empty(c: C) {
   const g = host(c), { army } = g.s, v = army.view;
   if (c.tick % 15 === 0) for (let i = 0; i < v.count; i++) if (army.hp[i] > 0 && !v.engine[i] && inStair(v.x[i], v.y[i], v.z[i])) pose(g, i, 'flee');
+}
+/** Seconds after the first of the crew has come to the stair in which they are up, if nothing holds them. */
+const CLIMB = 25;
+/**
+ * The same way up. Four storeys take 25 to 30 s. But every street of the act before sends its men after the crew, and nothing takes them
+ * off the stair until somebody is on the roof: with four players, one of them down at its foot, thirty to fifty stood on the flights,
+ * whoever was helped up fell again, and after three minutes nobody had a round left. The men know what comes down on this garage. So
+ * after `CLIMB` they leave its stair to whoever is on it, standing or lying.
+ */
+export function climb(c: C) {
+  if (c.id !== 'tower' || !['', 'street', 'comes', 'rams'].includes(c.big)) return;
+  if (!c.players.some((p) => p.stance !== 'dead' && p.position[1] < 24.3 && inStair(...p.position))) return;
+  mark(c, 'climb/began');
+  if (since(c, 'climb/began') > CLIMB) empty(c);
 }
 /** On the way out. Slows down for people on foot who want to get in, and frees itself when it is stuck. */
 export function ride(c: C) {

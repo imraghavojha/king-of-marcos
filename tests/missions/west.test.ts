@@ -335,6 +335,23 @@ test('whoever is still on the garage after fifty seconds has its stair to himsel
   run(g, 0.5, LOOP);
   assert.ok(g.s.director.enabled);
 });
+test('whoever has been on the way up the garage for twenty-five seconds has its stair to himself', () => {
+  const g = start();
+  g.runtime.act({ goto: 'tower' });
+  const [x, y, z] = groups.deck.way.slice(1, -3).find((at) => at[1] < 22)!, spot: Vec3 = [x, y, z], down: Vec3 = [-580, 14, -65];
+  const fleeing = () => { const v = g.s.army.view; let n = 0; for (let i = 0; i < v.count; i++) if (g.s.army.hp[i] > 0 && poses[v.pose[i]] === 'flee' && Math.hypot(v.x[i] - x, v.z[i] - z) < 12) n++; return n; };
+  const men = () => g.runtime.act({ spawn: { unit: 'manAtArms', at: [-609, 17.7, -7], count: 4, fixed: true } });
+  // The empty world has no stair to stand on: they are held on its second landing.
+  const wait = (seconds: number, at: Vec3) => { for (let i = 0; i < seconds * 30; i++) { const v = g.s.army.view; for (let k = 0; k < v.count; k++) if (v.y[k] < 18 && Math.hypot(v.x[k] + 609, v.z[k] + 7) < 6) v.y[k] = 17.7; run(g, 1 / 30, at); } };
+  // On the loop nobody's time runs.
+  run(g, 30, down);
+  run(g, 22, spot);
+  men();
+  wait(1, spot);
+  assert.equal(fleeing(), 0);
+  wait(4, spot);
+  assert.ok(fleeing() > 0);
+});
 test('from the roof the mark leads down the stair and never back up, and the bus is still there at its foot', () => {
   const g = start();
   g.runtime.act({ goto: 'out' });
