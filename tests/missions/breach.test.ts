@@ -160,3 +160,18 @@ test('along the ridge, from the king\'s ladder to the rope and back, nobody fall
     assert.ok(low > 22.5 && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) <= 1.5, `${from ? 'to ' + to[0] : 'from the ladder'}, ${beside} beside, ${buttons ? 'running' : 'walking'}: ${p.position.map((v) => v.toFixed(1))}, lowest ${low.toFixed(1)}`);
   }
 });
+test('everybody who kneels on the hill does it on the ground one sees, and nobody inside a house', built, () => {
+  const g = new Game({ seed: 3, mission: '16-first-day', players: [{ id: 0, name: '', character: 'raghav' }] }, level()), a = g.s.army, v = a.view, w = g.world;
+  startAt(g, 'hill');
+  for (let t = 0; t < 30; t++) {
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 });
+    g.tick();
+  }
+  const men = [...Array(v.count).keys()].filter((i) => a.hp[i] > 0 && a.groups[a.group[i]] === 'hill');
+  assert.ok(men.length > 1200, String(men.length));
+  const wrong = men.filter((i) => {
+    const floor = w.groundHeight(v.x[i], v.z[i], v.y[i] + 2.6);
+    return Math.abs(floor - v.y[i]) > 0.05 || w.groundHeight(v.x[i], v.z[i], 60) > floor + 1;
+  });
+  assert.deepEqual(wrong.map((i) => [v.x[i], v.y[i], v.z[i]].map((n) => n.toFixed(1)).join()), []);
+});
