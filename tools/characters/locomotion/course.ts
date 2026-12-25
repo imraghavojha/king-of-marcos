@@ -102,13 +102,14 @@ export const SHORT: Leg[] = [
   { name: 'to the door', move: F, to: [33, 27, 1] }, { name: 'to the door', move: F, to: [32, 13, 0.6] }, { name: 'door', move: F, to: [32, 9] }, { name: 'corridor', move: F, to: [32, 2.7, 0.5] }, { name: 'corner', move: F, to: [27, 2.4] }, { name: 'stand', time: 0.8 },
 ];
 
-/** For the critic, one shot without a cut: --legs critic. Stand, walk, jog, sprint, hard stop, round on the spot, off the other way, along a wall with a hand on it, over a step and a kerb, through a door. */
+/** For the critic, one shot without a cut: --legs critic. Stand, walk, jog, sprint, hard stop, round on the spot, off the other way, along a wall with a hand on it, over a step and a kerb, through a door, up and down stairs and a slope. */
 export const CRITIC: Leg[] = [
-  { name: 'stand', time: 2, calm: true }, { name: 'walk', move: F, time: 4, calm: true }, { name: 'jog', move: F, time: 3.2 }, { name: 'sprint', move: F, keys: RUN, time: 3 }, { name: 'sprint stops', time: 2.4 },
+  { name: 'stand', time: 1.2, calm: true }, { name: 'walk', move: F, time: 3.4, calm: true }, { name: 'jog', move: F, time: 3.2 }, { name: 'sprint', move: F, keys: RUN, time: 3 }, { name: 'sprint stops', time: 2.4 },
   { name: 'turn on the spot', flick: [Math.PI, 0.7], time: 1.8 }, { name: 'off the other way', move: F, time: 2.4 }, { name: 'jog stops', time: 1.6 },
   { name: 'to the wall', move: F, keys: RUN, to: [20, -3, 2] }, { name: 'to the wall', move: F, to: [27, -1.4, 0.5] }, { name: 'along the wall', move: F, to: [36, 6, 0], time: 3.6 }, { name: 'round the wall', move: F, to: [36.5, 0, 1] },
   { name: 'to the block', move: F, to: [37.5, 15, 0.8] }, { name: 'over the block', move: F, to: [37.5, 29, 0.6] }, { name: 'to the kerb', move: F, to: [32, 25, 1] }, { name: 'over the kerb', move: F, to: [32, 12.6, 0.5] },
-  { name: 'door', move: F, to: [32, 9, 0.5] }, { name: 'corridor', move: F, to: [32, 2.7, 0.5] }, { name: 'corner', move: F, to: [27, 2.4] }, { name: 'out', move: F, to: [21, 1] }, { name: 'stand', time: 2.5 },
+  { name: 'door', move: F, to: [32, 9, 0.5] }, { name: 'corridor', move: F, to: [32, 2.7, 0.5] }, { name: 'corner', move: F, to: [27, 2.4] }, { name: 'out', move: F, to: [LANE, 0.6, 0.9] },
+  { name: 'stairs', move: F, to: [LANE, S3 + 0.8] }, { name: 'slope', move: F, to: [LANE, R3 + 0.8] }, { name: 'stand', time: 1.4 },
 ];
 
 export interface Seen { state: PlayerState; before: PlayerState; /** Between the last two steps, 0 to 1. */ alpha: number; position: Vec3; yaw: number; pitch: number; leg: Leg; index: number; shot: boolean; time: number }
