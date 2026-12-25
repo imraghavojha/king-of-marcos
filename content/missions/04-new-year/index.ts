@@ -6,7 +6,7 @@ import { first, whereabouts } from './champion.ts';
 import { PLACE } from './siege.ts';
 import { course, heed, LADDER, big } from './moment.ts';
 import { areas, bowl, doors, east, local, outside, south, start, west, yaw } from './places.ts';
-import { lines } from './lines.ts';
+import { lines, voices } from './lines.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
 import { camped, roadAct, roadAreas, roadProps, roadSetup } from './road.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
@@ -137,7 +137,7 @@ const acts: Act[] = [
 ];
 
 export default {
-  id: '04-new-year',
+  id: '04-new-year', voices,
   day: 2,
   contingent: 'household',
   start,
