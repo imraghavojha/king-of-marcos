@@ -42,6 +42,13 @@ export function person(g: Game, seed: number, i = 0) {
     const c = camera.position, d = direction(camera.yaw, camera.pitch), o = [c[0] - eye[0], c[1] - eye[1], c[2] - eye[2]], far = Math.hypot(...o); if (!(far > 0.05 && far < 8)) return [(0.5 - 0.1 * camera.zoom) * camera.shoulder, 0.08];
     const l = o[0] * d[0] + o[1] * d[1] + o[2] * d[2]; return [(o[0] - d[0] * l) * Math.cos(camera.yaw) - (o[2] - d[2] * l) * Math.sin(camera.yaw), (o[1] - d[1] * l) / Math.max(0.3, Math.cos(camera.pitch))];
   };
+  /** Whether a marker hangs in the air: no floor less than 6 m below it, neither under it nor up to 4 m beside it. Looked at twice a second, floors break. */
+  let hangs = { mark: '', until: 0, is: false };
+  const aloft = (m: Vec3, t: number) => {
+    const mark = m.join(); if (mark === hangs.mark && t < hangs.until) return hangs.is;
+    const none = (x: number, z: number) => m[1] - world.groundHeight(x, z, m[1] + 1.2) > 6;
+    return (hangs = { mark, until: t + 15, is: none(m[0], m[2]) && [2, 4].every((r) => Array.from({ length: 8 }, (_, k) => k * Math.PI / 4).every((a) => none(m[0] + Math.cos(a) * r, m[2] + Math.sin(a) * r))) }).is;
+  };
   /** The angles that put a point under the crosshair. The camera stands beside the player, so start from the shoulder. */
   const lookAt = (from: Vec3, to: Vec3): [number, number] => {
     let yaw = Math.atan2(from[0] - to[0], from[2] - to[2]);
@@ -104,7 +111,8 @@ export function person(g: Game, seed: number, i = 0) {
       if (p.health <= 0) { drawn = !impatient && !!camera.guide && !gaze; f.buttons = B.use; return finish(f, s, camera.yaw, -0.2, 3, 1.5); }
 
       // A marker high over his head with nothing to stand on says: look up. He goes to the floor under it, stands there and looks.
-      const mark = s.objective?.target ?? null, floor = mark && mark[1] - at[1] > 6 && mark[1] - world.groundHeight(mark[0], mark[2], mark[1] + 1.2) > 6 ? world.groundHeight(mark[0], mark[2], mark[1] + 1.2) : null;
+      // Where only the floor under it has broken away, and beside it there still is some, it is a place to get to as before.
+      const mark = s.objective?.target ?? null, floor = mark && mark[1] - at[1] > 6 && aloft(mark, t) ? world.groundHeight(mark[0], mark[2], mark[1] + 1.2) : null;
       const go = legs.play(floor === null ? s : { ...s, objective: { ...s.objective!, target: [mark![0], floor, mark![2]] } }, i);
       if (floor !== null && p.vehicle === null && Math.abs(at[1] - floor) < 1.5 && flat(at, mark!) < 3.5 && !foes.some((e) => e.d < 15)) { const [y, q] = lookAt(eye, mark!); return finish(f, s, flat(at, mark!) > 1 ? y : camera.yaw, Math.min(1.1, q), 4.6, 2.6); }
       // Under water he looks where he swims.
