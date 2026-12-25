@@ -105,6 +105,9 @@ export function quiet(g: Game, seed: number): Bot & { readonly did: Quiet; hear(
     const out = new Float32Array(90), base = bearing(p.position, m.at);
     for (let a = -8; a <= 8; a++) for (const pitch of [-0.35, -0.12, 0.1, 0.35]) {
       const yaw = base + a * 0.14, n = tossArc({ ...p, yaw, pitch }, out, (x, y, z) => world.blocked(x, y, z, 0.06, 0.12) || y <= world.groundHeight(x, z, y + 0.2));
+      // What hits the man wakes him.
+      let through = false; for (let k = 0; k < n * 3; k += 3) if (Math.hypot(out[k] - m.at[0], out[k + 2] - m.at[2]) < 0.9 && out[k + 1] < m.at[1] + 2.2) through = true;
+      if (through) continue;
       const land: Vec3 = [out[n * 3 - 3], out[n * 3 - 2], out[n * 3 - 1]], far = flat(land, m.at), me = flat(land, p.position);
       if (Math.abs(land[1] - m.at[1]) > 3 || far > 12.5 || far < 3 || me < 6 || meets(out, n, list)) continue;
       // Best when he has to turn right round, and when he does not walk across the way.

@@ -7,8 +7,10 @@ const HEAVY = fileURLToPath(new URL('../heavy.sh', import.meta.url)), NODE = ['-
 /**
  * Does jobs three at a time, each lane in a process of its own, and tells the results in the order the jobs were given.
  * `file` calls worker() at its end. `lanes`: fewer for something that takes half an hour, so that others get a place too. `heavy`: the lanes share the three places of tools/heavy.sh with everybody on this machine.
+ * LAB_LANES=4: for a machine that does nothing else (testers.sh). So many lanes, and no waiting for places.
  */
 export async function pool<Job, Out>(file: string, jobs: readonly Job[], extra: string, tell: (job: Job, out: Out) => void, heavy = false, lanes = 3): Promise<void> {
+  if (Number(process.env.LAB_LANES) > 0) { lanes = Number(process.env.LAB_LANES); heavy = false; }
   const left = jobs.map((job, i) => ({ job, i })), done = new Map<number, Out>(), children = new Set<ChildProcess>(), project = process.env.LAB_PROJECT, script = project && existsSync(`${project}/tools/heavy.sh`) ? `${project}/tools/heavy.sh` : HEAVY;
   let told = 0;
   // The whole group: the shell in between would leave the player behind.

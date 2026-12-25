@@ -3,11 +3,11 @@ import test from 'node:test';
 import type { CompiledBuilding, Panel } from '../../src/shared/city.ts';
 import type { Piece } from '../../src/shared/course.ts';
 import type { PlayerState, Vec3 } from '../../src/shared/types.ts';
-import { bigActs, hasMoment, mattersNow, trespass, waitsFor, type Matter } from '../../src/lab/adapter.ts';
+import { bigActs, hasMoment, mattersNow, trespass, turning, waitsFor, type Matter } from '../../src/lab/adapter.ts';
 import { Player, Session } from '../../src/lab/session.ts';
 import type { Mission } from '../../src/sim/index.ts';
 import { World } from '../../src/sim/world.ts';
-import { HABITS, turning, unseen, watch, type Habit, counted, verdicts, type Told1, IMPATIENT, type Miss } from '../../tools/lab/moments.ts';
+import { HABITS, unseen, watch, type Habit, counted, turnsText, verdicts, type Told1, IMPATIENT, type Miss } from '../../tools/lab/moments.ts';
 import { planMoment } from '../../tools/lab/plan.ts';
 import { Lens, project, sight, type Eye, type Seen } from '../../tools/lab/view.ts';
 
@@ -221,6 +221,9 @@ test('a step passes if it passes in two of three seeds, and the impatient one ne
   assert.deepEqual(pass([game(1, 'stops', ['a']), game(2, 'stops'), game(3, 'stops')]), ['a true 0,1,1', 'b true 1,1,1']);
   assert.deepEqual(pass([game(1, 'stops', ['a']), game(2, 'stops', ['a']), game(3, 'stops')]), ['a false 0,0,1', 'b true 1,1,1']);
   assert.deepEqual(pass([1, 2, 3].map((n) => game(n, 'runs back', ['a']))), ['a true 0,0,0', 'b true 1,1,1']);
+  // The first hit and the finish are named by themselves, and there the impatient one is not forgiven.
+  const text = turnsText(verdicts([game(1, 'stops'), game(1, 'runs back', ['a']), game(2, 'stops'), game(2, 'runs back')]), new Map([['x', new Set(['a'])], ['y', new Set(['a'])]]));
+  assert.equal(text, 'x: a 1/2 MISSED by runs back (seed 1)');
   // Whoever never comes to it counts, even the impatient one.
   assert.deepEqual(pass([1, 2, 3].flatMap((n) => [game(n, 'stops'), game(n, 'runs back', [], 'nobody got there')])), ['a false 1,1,1', 'b false 1,1,1']);
 });

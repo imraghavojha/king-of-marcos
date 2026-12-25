@@ -167,6 +167,12 @@ export function guideOf(g: Game): { at: Vec3; pull: number; wider: number; back:
 }
 /** The acts that have a big moment of their own (Act.big, see sim/big.ts). */
 export const bigActs = (mission: Mission): string[] => (mission.acts ?? []).flatMap((a) => (a.big && !a.big.pass ? [a.id] : []));
+/** The first hit and the finish, which nobody may miss: the first and the last step in which something of the course starts or something blows up. Without such a step the second one, and the last but one, because the last is the look back. */
+export function turning(mission: Mission, act: string): Set<string> {
+  const steps = (mission.acts?.find((a) => a.id === act)?.big?.steps ?? []).filter((s) => !s.onlyDrawn), hits = steps.filter((s) => s.actions?.some((a) => ('piece' in a && 'do' in a && a.do === 'start') || 'blast' in a || 'collapse' in a || 'sweep' in a));
+  const [first, last] = hits.length > 1 ? [hits[0], hits.at(-1)!] : [hits[0] ?? steps[1] ?? steps[0], steps.at(-2) ?? steps.at(-1)];
+  return new Set([first, last].flatMap((s) => (s ? [s.id] : [])));
+}
 /** '' before the big moment of this act, then the step, then 'over'. */
 export const bigStep = (g: Game): string => g.runtime.big;
 /** Where a big moment waits for somebody: before it begins, or before its next step. */

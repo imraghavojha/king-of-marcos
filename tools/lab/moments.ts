@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { CAMPAIGN } from '../../content/missions/index.ts';
 import { Button as B, type InputFrame, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import type { Mission, SimOptions } from '../../src/sim/index.ts';
-import { actOf, acts as actsOf, bigActs, bigStep, guideOf, hasMoment, isComplete, led, mattersNow, waitsFor } from '../../src/lab/adapter.ts';
+import { actOf, acts as actsOf, bigActs, bigStep, guideOf, hasMoment, isComplete, led, mattersNow, turning, waitsFor } from '../../src/lab/adapter.ts';
 import { Session, type Recipe, type Recording } from '../../src/lab/session.ts';
 import { REPORTS, saveReport } from '../../server/lab.ts';
 import { toWorld } from '../../src/shared/course.ts';
@@ -38,12 +38,6 @@ export interface Watched { habit: Habit; misses: Miss[]; /** Steps that somebody
  * up again, helped or carried on within six seconds, and sees the rest. The other habits start anew at every step.
  */
 const HANDS: readonly Habit[] = ['runs back', 'shoots elsewhere'], FALLS: Habit = 'goes down', /** Six seconds. */ UP = 6 * 30;
-/** The first hit and the finish, which nobody may miss: the first and the last step in which something of the course starts or something blows up. Without such a step the second one, and the last but one, because the last is the look back. */
-export function turning(mission: Mission, act: string): Set<string> {
-  const steps = (mission.acts?.find((a) => a.id === act)?.big?.steps ?? []).filter((s) => !s.onlyDrawn), hits = steps.filter((s) => s.actions?.some((a) => ('piece' in a && 'do' in a && a.do === 'start') || 'blast' in a || 'collapse' in a || 'sweep' in a));
-  const [first, last] = hits.length > 1 ? [hits[0], hits.at(-1)!] : [hits[0] ?? steps[1] ?? steps[0], steps.at(-2) ?? steps.at(-1)];
-  return new Set([first, last].flatMap((s) => (s ? [s.id] : [])));
-}
 /** A person misbehaves for this long, and then goes on as people do. */
 const SULK = 12 * 30, /** And this long to turn round again. */ TURN = 45, LONGEST = 7 * 1800, /** Long enough to look for it for a minute, and to be led there. */ PATIENCE = 4 * 1800;
 
@@ -262,6 +256,14 @@ export function verdictText(list: readonly Verdict[]): string {
   }).join('\n');
 }
 
+/** The first hit and the finish of every place, and whether one of all the kinds missed them in any seed. The verdict above forgives the impatient one, this line does not. */
+export function turnsText(list: readonly Verdict[], keys: ReadonlyMap<string, ReadonlySet<string>>): string {
+  return [...keys].flatMap(([place, steps]) => {
+    const mine = list.filter((v) => v.place === place && steps.has(v.step));
+    return mine.length ? [`${place}: ${mine.map((v) => `${v.step} ${v.seen.join('/')}${v.missed.length ? ` MISSED by ${v.missed.map((m) => `${m.habit} (seed ${m.seed})`).join(', ')}` : ''}`).join('; ')}`] : [];
+  }).join('\n');
+}
+
 interface Turn { mission: string; act?: string; habit: Habit; seed: number }
 type Told = Pick<Watched, 'habit' | 'misses' | 'allowed' | 'recording'> & { best: string; looks: Look[] };
 
@@ -269,11 +271,12 @@ export async function moments(args: string[], project: string): Promise<number> 
   const option = (name: string, or = '') => { const i = args.indexOf(`--${name}`); return i < 0 ? or : args[i + 1]; }, all = !args[0] || args[0] === 'all' || args[0].startsWith('--');
   const build = simBuild(), wanted = (args[0]?.startsWith('yard-') ? [args[0]] : CAMPAIGN).filter((id) => all || id === args[0] || id.startsWith(`${args[0].padStart(2, '0')}-`)), list: { id: string; mission: string; miss: Miss }[] = [], told: (Told1 & { missed: boolean; counted: boolean })[] = [];
   if (!wanted.length) { console.error('Which mission? npm run lab -- moments 09'); return 2; }
-  const habits = HABITS.filter((h) => !option('habit') || h === option('habit')), turns: Turn[] = [], several = new Set<string>(), /** One seed lets a single kind of player decide. */ seeds = option('seed') ? option('seed').split(',').map(Number) : Array.from({ length: Number(option('seeds', '3')) }, (_, i) => i + 1);
+  const habits = HABITS.filter((h) => !option('habit') || h === option('habit')), turns: Turn[] = [], several = new Set<string>(), keys = new Map<string, Set<string>>(), /** One seed lets a single kind of player decide. */ seeds = option('seed') ? option('seed').split(',').map(Number) : Array.from({ length: Number(option('seeds', '3')) }, (_, i) => i + 1);
   for (const mission of wanted) {
     const m = (await levelFor(mission))().mission, own = bigActs(m);
     if (!hasMoment(m)) { if (!all) console.log(`${mission} has no big moment yet: its course has no piece that moves.`); continue; }
     if (own.length > 1) several.add(mission);
+    for (const act of own) keys.set(`${mission}${own.length > 1 ? `, "${act}"` : ''}`, turning(m, act));
     for (const act of own.length ? own : [undefined]) for (const seed of seeds) for (const habit of habits) turns.push({ mission, habit, seed, ...(act && { act }) });
   }
   const saving: Promise<unknown>[] = [];
@@ -310,7 +313,7 @@ export async function moments(args: string[], project: string): Promise<number> 
   }
   // ---- The measure ----
   const list_ = verdicts(told);
-  if (habits.length === HABITS.length) console.log(`\nSeen by six of seven, only the impatient one (${IMPATIENT}) may miss it${seeds.length > 1 ? `, in two of three seeds (${seeds.join(', ')})` : ''}:\n${verdictText(list_)}`);
+  if (habits.length === HABITS.length) console.log(`\nSeen by six of seven, only the impatient one (${IMPATIENT}) may miss it${seeds.length > 1 ? `, in two of three seeds (${seeds.join(', ')})` : ''}:\n${verdictText(list_)}${keys.size ? `\n\nFirst hit and finish, which nobody may miss:\n${turnsText(list_, keys)}` : ''}`);
   if (option('out')) writeFileSync(option('out'), JSON.stringify({ build, seeds, told: told.map(({ missed: _, counted: __, ...t }) => t), verdicts: list_ }));
   return (habits.length === HABITS.length ? list_.some((v) => !v.passes) : told.some((x) => x.counted)) ? 1 : 0;
 }

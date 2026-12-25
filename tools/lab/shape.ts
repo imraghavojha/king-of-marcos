@@ -40,7 +40,7 @@ export const KINDS: Record<string, string> = {
   '13-bus-loop': 'rain fight, queue rescue, tower holding+sabotage, out driving, counted -',
   '14-office-hours': 'site climbing, forge rescue+pretending+sabotage, store sabotage, gun holding, learned escaping, last -',
   '15-open-gym': 'stable sneaking, ready sabotage, stampede sabotage, ride driving, field driving, duel duel, officers fight, ridge -, last -',
-  '16-first-day': 'wall holding, quad fight, hill -, king rescue, class -',
+  '16-first-day': 'wall holding, breach escaping+climbing+rescue, quad fight, hill -, king rescue, class -',
 };
 
 /** Section 7. Only ROOM has no number there: "room before and after it" is read as this many seconds. */
