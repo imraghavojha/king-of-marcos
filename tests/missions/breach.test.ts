@@ -6,6 +6,7 @@ import { wound } from '../../src/sim/combat.ts';
 import { startAt } from '../../src/lab/adapter.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { big } from '../../content/missions/16-first-day/breach.ts';
+import { CREST } from '../../content/missions/16-first-day/places.ts';
 import type { SimEvent } from '../../src/shared/types.ts';
 
 // The big moment of the last mission, on its real ground.
@@ -56,4 +57,18 @@ test('the two ladders beside the gate can still be reached when everything has b
     const [x, y, z] = g.s.props.find((q) => q.id === id)!.position, floor = g.world.groundHeight(x - 0.7, z, y + 0.5);
     assert.ok(Math.abs(floor - y) < 0.3, `${id}: ${floor} under ${y}`);
   }
+});
+
+test('whoever goes down at the foot of the heap is not stood up without health', built, () => {
+  const hold = big.steps.findIndex((s) => s.id === 'hold');
+  let lies = 0, stood = 0;
+  // A second and a half on his back, half as long as it takes until somebody pulls him up properly.
+  breach(120, 'turns', (g) => {
+    if (g.s.acts.big?.step !== hold || lies >= 48) return;
+    const p = g.s.players[0];
+    if (lies++ && p.stance === 'stand') stood++;
+    p.position = [CREST.west - 0.5, CREST.top - 1.4, CREST.at[2]]; p.health = 0; p.stance = 'downed';
+  });
+  assert.equal(lies, 48, 'he lay there');
+  assert.equal(stood, 0, 'on his feet and dead: nobody can help him then');
 });
