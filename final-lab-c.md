@@ -1,0 +1,19 @@
+# The lab on the final build, missions 02, 09, 14, 16, 03
+
+Commit fff68294 (cloud/next), clean checkout, pack cloud-inputs-1224-1715. `npm run lab -- <mission> --seeds 2`, one mission after the other, every game played. 1 of 5 missions. The games that only watch the big moment are not in here.
+
+| Mission | Finished of all | Still getting on at the end of the time | Not finished | Standstills and falls | A stranger without the marker gets lost |
+|---|---|---|---|---|---|
+| 02-toll-road | **23 of 25** | 1 (stranger 1) | 1 (wanderer 2) | 1 | 2 |
+
+Finished: to the end, or two acts further after the misbehaviour. Falls: under the ground, into a wall, out for too long, crash of a game. The lab does not count how often a player goes down in a fight.
+
+### 02-toll-road
+
+| What | Act | Place x, y, z | Who, seed | When | Said |
+|---|---|---|---|---|---|
+| cannot finish | `line` | 2659, -26, -514 | wanderer 2 | 17:28 | left at "line", nothing new for 4 minutes in "line" |
+| stranger lost | `gate` | 2508, -31, -440 | stranger 1 | 23:30 | 81 s without getting nearer, still 62 m to go. Followed light "fire" 9x, light "gapFire" 9x, light "gateFireA" 8x. At the goal there is light "fire" and light "gateFireB", but it did not draw him |
+| stranger lost | `ines` | 2432, -30, -413 | stranger 2 | 5:40 | 81 s without getting nearer, still 136 m to go. Followed gaze "held" 8x, light "dining" 7x, light "washLight" 7x. At the goal there is light "queueLamp3candle", but it did not draw him |
+
+Still getting on when the time was over: stranger 1 (in `out` after 25 min)
