@@ -1,5 +1,5 @@
-state: handoff
-step: all orders are done: the father and the star, then the film of the play. Two findings on the way: the roof of mission 8's hall fell in at the start of every game (repaired), and a red test of mission 6 (repaired by you as well).
+state: working
+step: mission 6, act `board`, step `snaps`: the steel wall (panel 211 of house 5) that hides a third of the falling board. First: where he stands, where the lens is, what the wall covers.
 ## Take over
 Each commit goes in by itself in this order; tried on cloud/next at ee727f9d without a conflict. **For the noon trial: 1 and 2.**
 1. **1d47e87c, mission 6, act `star`: the father has his daughter in his arms before it ends.** `06-home-court/index.ts`, `life.ts` (one word exported), one new test. With everybody at the star it goes on 8 s after they meet, or after 14 s if he is dead or not there (tested: never longer than 14.2 s), or after 25 s if somebody of the crew does not come.
