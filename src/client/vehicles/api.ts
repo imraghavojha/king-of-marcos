@@ -37,6 +37,8 @@ class VehiclesApi {
   openDoor(id: EntityId, door: string, open: boolean): void { this.cars.get(id)?.open(door, open); }
   /** Something heavy on the back, in metres of spring. Stays until it is set again. */
   load(id: EntityId, metres: number): void { const car = this.cars.get(id); if (car) car.laden = metres; }
+  /** The car itself, for a mission that wears one down. Undefined where nothing is drawn, or not yet. */
+  car(id: EntityId): Car | undefined { return this.cars.get(id); }
   /** For damage that has no simulation event. */
   hit(report: HitReport): void { this.onHit?.(report); }
   setSiege(states: SiegeState[]): void { this.machines = states; }

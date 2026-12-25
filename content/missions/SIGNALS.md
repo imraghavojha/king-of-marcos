@@ -1891,6 +1891,9 @@ What happens on a car is heard from inside it: close, dull, through the roof. Wh
 | guest/falls | He goes down, she is on her feet, with the cooler. |
 | guest/back | She sits down again and knocks twice on the cab. |
 | lift/horn | A car horn around the corner: somebody has left you one. |
+| truck/spills | In the first corner of the car park the top casks go over the side and burst. |
+| truck/scrapes | The thief scrapes the truck along a wagon or a pillar: metal on wood or concrete, and sparks. |
+| truck/knock/# | At each of the four half wagons something of the truck stays behind: 1 the tailgate hangs on one hinge and drags, 2 a lamp is out. |
 | garage/in | The truck comes in under the concrete, tyres on a smooth floor. |
 | garage/shouts | A man on the parapet beside the ramp shouts, about a second before he jumps onto the bed. |
 | garage/leap | The last ramp. The gears, then nothing but the engine. |
