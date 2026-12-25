@@ -12,19 +12,27 @@ const { Fn, If, Discard, float, vec2, vec3, vec4, attribute, uniform, uniformArr
 export const LAYERS = ['denim', 'canvas', 'jersey', 'nylon', 'flannel', 'leather', 'rubber', 'webbing', 'metal', 'plastic', 'rib', 'stitch', 'fleece', 'skin', 'eye', 'hair', 'glass', 'print', 'indigo'] as const;
 /** Repeats per metre, roughness, metalness, strength of the weave's relief. */
 const LOOK: [number, number, number, number][] = [
-  [3.3, 0.86, 0, 1.1], [3.8, 0.88, 0, 1.2], [3.7, 0.93, 0, 1], [3.7, 0.6, 0, 0.5], [3.7, 0.94, 0, 1], [2.5, 0.5, 0, 1], [14, 0.78, 0, 0.6], [20, 0.75, 0, 1], [6, 0.32, 1, 0.3], [8, 0.45, 0, 0.3],
-  [1.7, 0.92, 0, 1.3], [60, 0.7, 0, 1], [3.7, 0.96, 0, 1.2], [30, 0.44, 0, 0.35], [1, 0.05, 0, 0], [1, 0.5, 0, 0], [1, 0.03, 0, 0], [1, 0.8, 0, 0], [3.7, 0.85, 0, 1.1],
+  [3.3, 0.96, 0, 1.1], [3.8, 0.97, 0, 1.2], [3.7, 0.97, 0, 1], [3.7, 0.8, 0, 0.5], [3.7, 0.98, 0, 1], [2.5, 0.62, 0, 1], [14, 0.78, 0, 0.6], [20, 0.88, 0, 1], [6, 0.32, 1, 0.3], [8, 0.45, 0, 0.3],
+  [1.7, 0.92, 0, 1.3], [60, 0.7, 0, 1], [3.7, 0.96, 0, 1.2], [30, 0.44, 0, 0.35], [1, 0.05, 0, 0], [1, 0.5, 0, 0], [1, 0.03, 0, 0], [1, 0.8, 0, 0], [3.7, 0.95, 0, 1.1],
 ];
 
 export const WOUNDS = 6;
-export interface PersonState { dirt: { value: number }; blood: { value: number }; fade: { value: number }; /** Water in the clothes: up to which height in the world, and how much of it is still there, 0 to 1. */ soaked: { value: THREE.Vector2 }; bends: THREE.Vector4; push: { value: number }; stubble: { value: number }; /** 0 rested, 1 a bad night: shadows under the eyes, red lids. */ tired: { value: number }; /** Bullet and blade marks: place on the resting body, then how bad, 0 to 1. */ wounds: THREE.Vector4[] }
+export interface PersonState { dirt: { value: number }; blood: { value: number }; fade: { value: number }; /** Water in the clothes: up to which height in the world, and how much of it is still there, 0 to 1. */ soaked: { value: THREE.Vector2 }; bends: THREE.Vector4; push: { value: number }; stubble: { value: number }; /** How far his mouth is open, 0 to 1. */ mouth: { value: number }; /** 0 rested, 1 a bad night: shadows under the eyes, red lids. */ tired: { value: number }; /** Bullet and blade marks: place on the resting body, then how bad, 0 to 1. */ wounds: THREE.Vector4[] }
 export interface PersonMaterials { cloth: THREE.Material; skin: THREE.Material; limb: THREE.Material; hair: THREE.Material; brow: THREE.Material; glass: THREE.Material; state: PersonState }
 
 const linear = (c: Node): Node => c.pow(2.2);
 
+/** The skin of his body: colour of the corners of an arm or a leg, and where on the sheet it lies. For what shows in torn clothes. */
+function bodySkin(person: Person): { tint: [number, number, number]; uv: [number, number] } {
+  const g = person.kinds.find((k) => k.name === 'limb')?.geometry, at = g?.attributes.position, tint = g?.attributes.tint, uv = g?.attributes.uv; if (!at || !tint || !uv) return { tint: [0.5, 0.35, 0.28], uv: [0.5, 0.5] };
+  // The upper arm: bare in no light of its own, not as brown as a hand and not as red as an elbow.
+  let best = 0, near = Infinity; for (let i = 0; i < at.count; i++) { const d = Math.hypot(Math.abs(at.getX(i)) - 0.3, at.getY(i) - 1.3, at.getZ(i)); if (d < near) { near = d; best = i; } }
+  return { tint: [0, 1, 2].map((k) => tint.getComponent(best, k) ** 2.2) as [number, number, number], uv: [uv.getX(best), uv.getY(best)] };
+}
+
 export function personMaterials(shared: Shared, person: Person, tier: TierName): PersonMaterials {
   const looks = uniformArray(LOOK.map((v) => new THREE.Vector4(...v)), 'vec4');
-  const dirt = uniform(0.12), blood = uniform(0), fade = uniform(1), soaked: Node = uniform(new THREE.Vector2(-1e4, 0)), push = uniform(0), stubble = uniform(0.8), tired = uniform(0.25), bends = new THREE.Vector4(), bent: Node = uniform(bends), wounds = Array.from({ length: WOUNDS }, () => new THREE.Vector4()), sore: Node = uniformArray(wounds, 'vec4');
+  const dirt = uniform(0.12), blood = uniform(0), fade = uniform(1), soaked: Node = uniform(new THREE.Vector2(-1e4, 0)), push = uniform(0), stubble = uniform(0.8), mouth = uniform(0), tired = uniform(0.25), bends = new THREE.Vector4(), bent: Node = uniform(bends), wounds = Array.from({ length: WOUNDS }, () => new THREE.Vector4()), sore: Node = uniformArray(wounds, 'vec4');
   /** How close a point of the body is to a wound. Blood runs down, so it reaches further below. */
   const wounded = Fn(() => {
     const p = positionGeometry, worst = float(0).toVar();
@@ -57,9 +65,11 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
   const loose: Node = extra.z, flannel: Node = at.sub(4).abs().lessThan(0.5), printed: Node = at.sub(17).abs().lessThan(0.5), blue: Node = at.lessThan(0.5).or(at.greaterThan(17.5)).select(1, 0);
   const stripe = (x: Node, middle: number, half: number): Node => smoothstep(half + 0.03, half, x.sub(middle).abs());
   // Between the letters there is nothing, in the picture and in the shadow.
-  // A bad enough hit tears soft cloth open. The edge follows the threads, so no two tears look alike.
-  const ragged: Node = texture(shared.folds, uv().mul(5.3)).b.mul(0.34).add(texture(shared.detail, uv().mul(9)).depth(int0).b.mul(0.12)), edge: Node = hurt.sub(ragged.add(0.4)), soft_: Node = loose.greaterThan(0.2);
-  cloth.maskNode = printed.not().or(texture(shared.print, uv()).r.greaterThan(0.5)).and(soft_.and(edge.greaterThan(0)).not());
+  // A bad enough hit tears soft cloth open. The edge follows the threads, so no two tears look alike. The cloth itself shows the skin in the tear, nothing is cut out:
+  // in a real hole one looked past the leg into an empty trouser, and a hurt knee was taken for a lost leg. See players-tears.test.ts.
+  const ragged: Node = texture(shared.folds, uv().mul(5.3)).b.mul(0.34).add(texture(shared.detail, uv().mul(9)).depth(int0).b.mul(0.12)), edge: Node = hurt.sub(ragged.add(0.4)), soft_: Node = loose.greaterThan(0.2), open: Node = smoothstep(0, 0.02, edge).mul(soft_.select(1, 0));
+  cloth.maskNode = printed.not().or(texture(shared.print, uv()).r.greaterThan(0.5));
+  const body = bodySkin(person), bare: Node = texture(shared.skin, vec2(body.uv[0], body.uv[1])).level(3).rgb.pow(2.2).mul(vec3(...body.tint));
   cloth.colorNode = Fn(() => {
     thin_();
     const w = weave.b.toConst(), ridge = smoothstep(0.52, 0.8, folds.b).toConst(), wear = extra.y.toConst(), base = linear(tint.rgb).toVar();
@@ -72,7 +82,9 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
     const rubs = blue.mul(0.8).add(0.2), c = base.mul(hollow.mul(0.16).add(1)).mul(w.mul(1.5).add(0.25)).mul(mix(1, broad.a.mul(0.5).add(0.75), blue.mul(0.7).add(0.2))).toVar();
     // Broken threads show pale round a tear.
     c.assign(mix(c, c.mul(1.6).add(0.02), smoothstep(-0.07, 0, edge).mul(soft_.select(1, 0)).mul(0.8)));
-    return mix(c, c.mul(1.7).add(0.012), wear.mul(0.5).add(ridge.mul(loose).mul(0.3)).mul(rubs).mul(w.add(0.2)).clamp());
+    const whole = mix(c, c.mul(1.7).add(0.012), wear.mul(0.5).add(ridge.mul(loose).mul(0.3)).mul(rubs).mul(w.add(0.2)).clamp());
+    // The skin lies deeper than the cloth, so the rim throws a shade on it.
+    return mix(whole, bare.mul(smoothstep(0, 0.14, edge).mul(0.65).add(0.35)), open);
   })();
   // Cloth drinks: dark and heavy up to the water, and a hand's breadth above it in tongues along the folds.
   const drunk: Node = smoothstep(0.07, -0.05, tsl.positionWorld.y.sub(soaked.x).add(folds.b.sub(0.5).mul(0.16)).add(broad.a.sub(0.5).mul(0.1))).mul(soaked.y);
@@ -80,17 +92,20 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
   cloth.roughnessNode = mix(look.y.add(weave.b.sub(0.5).mul(-0.12)), look.y.mul(0.4).add(0.08), drunk); cloth.metalnessNode = look.z; cloth.aoNode = tint.a;
   cloth.normalNode = Fn(() => {
     const slope = broad.rg.sub(0.5).mul(2).toConst();
-    const n = weave.rg.sub(0.5).mul(2).mul(look.w).mul(high ? 0.8 : 0.6).add(folds.rg.sub(0.5).mul(2).mul(crease).mul(loose).mul(0.3)).add(vec2(slope.x.mul(0.8).add(slope.y.mul(0.6)), slope.y.mul(0.8).sub(slope.x.mul(0.6))).mul(loose).mul(soft.mul(0.28).add(0.2))).add(loops).toConst();
+    const n = weave.rg.sub(0.5).mul(2).mul(look.w).mul(high ? 0.8 : 0.6).add(folds.rg.sub(0.5).mul(2).mul(crease).mul(loose).mul(0.3)).add(vec2(slope.x.mul(0.8).add(slope.y.mul(0.6)), slope.y.mul(0.8).sub(slope.x.mul(0.6))).mul(loose).mul(soft.mul(0.28).add(0.2))).add(loops).mul(open.mul(0.85).oneMinus()).toConst();
     return normalMap(vec3(n.mul(0.5).add(0.5), 1), vec2(faceDirection, faceDirection));
   })();
-  surface(cloth, { porosity: 0.85, puddles: 0, snow: 0.35, dirt: dirt.mul(smoothstep(0.9, 0.1, packed.y).mul(1.6).add(0.55)), blood: blood.add(hurt.mul(hurt).mul(1.5)).clamp(), height: folds.b });
+  // In the tear blood stands at the rim and runs in streaks. All red, a bent knee still looked like the end of a leg.
+  surface(cloth, { porosity: 0.85, puddles: 0, snow: 0.35, dirt: dirt.mul(smoothstep(0.9, 0.1, packed.y).mul(1.6).add(0.55)), blood: mix(blood.add(hurt.mul(hurt).mul(1.5)), max(smoothstep(0.1, 0, edge).mul(0.75), smoothstep(0.5, 0.75, broad.b).mul(0.55)), open).clamp(), height: folds.b });
+  // Rain makes a wall or a road shine, but woven cloth only dark: the water sits in the threads. `surface` gave a coat in the rain the gloss of plastic. Only what has been under water shines.
+  const woven: Node = varying(layer.lessThan(5).or(layer.equal(7)).or(layer.equal(10)).or(layer.equal(12)).or(layer.equal(18)).select(1, 0)); cloth.roughnessNode = max(cloth.roughnessNode as Node, woven.mul(mix(0.8, 0.4, drunk))).sub(open.mul(0.3));
 
   // ---- skin and eyes
   // Two sheets: colour and, in its alpha, where light shines through (ears) or a bad night shows (round the eyes); relief, gloss, and the roots of a beard.
   const face: Node = texture(shared.skin, uv()), pores: Node = texture(shared.pores, uv()), ball: Node = layer.equal(14);
   // The vertex stage may hand over sixteen values and three.js needs most of them, so ours travel four at a time.
   const kinds: Node = varying(vec4(ball.select(1, 0), ball.select(smoothstep(0.2, 0.4, extra.y), 0), ball.select(0, smoothstep(0.42, 0.22, tint.r)), ball.select(0, smoothstep(0.12, 0.02, tint.a)))), eye: Node = kinds.x, oral: Node = kinds.y, scalp: Node = kinds.z, inner: Node = kinds.w;
-  const places: Node = varying(vec4(wounded(), extra.z, extra.z.greaterThan(0.9).select(0, extra.z.mul(1.67)), smoothstep(0.058, 0.066, positionGeometry.x.abs()))), raw: Node = places.x, under: Node = places.y.greaterThan(0.9), wet: Node = places.z, ear: Node = places.w;
+  const places: Node = varying(vec4(wounded(), extra.z, extra.z.greaterThan(0.9).select(0, extra.z.mul(1.67)), smoothstep(0.058, 0.066, positionGeometry.x.abs()))), raw: Node = places.x, wet: Node = places.z, ear: Node = places.w;
   // Between the hairs the skin is dark and dull.
   const mark: Node = face.a.oneMinus(), thin: Node = mark.mul(ear), night: Node = mark.mul(ear.oneMinus()), root: Node = pores.a.oneMinus();
   // Metres of skin in one pixel. A pore is a millimetre wide: when it gets smaller than two pixels its slopes only speckle the shine, so they fade to what the wider unevenness of a face still needs, and the skin gets a little rougher instead.
@@ -100,8 +115,6 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
   const skinned = (limb: boolean): THREE.MeshStandardNodeMaterial => {
     const skin = new LitMaterial({}, () => new SkinLight({ eye: limb ? float(0) : eye.mul(oral.oneMinus()), oral: limb ? float(0) : max(oral, inner.mul(0.3)), thin, // Cheeks are dull, forehead, nose, lids and the lower lip are not. The sheet says where.
       oil: limb ? float(0.06) : mix(mix(scalp.oneMinus().mul(smoothstep(0.60, 0.46, pores.b).mul(0.30).add(0.05)), 1.5, max(eye, wet)), 0.35, oral), wet: limb ? float(0) : wet.mul(eye.oneMinus()).mul(oral.oneMinus()), sight }));
-    // The body under the clothes is only there inside a tear.
-    if (limb) skin.maskNode = under.not().or(raw.greaterThan(0.3));
     const iris = Fn(() => {
       // The iris lies behind the clear dome of the cornea, so it shifts as you move past it.
       const { x: pu, y: pv } = sight, v = positionViewDirection, dome = smoothstep(0.52, 0.36, uv().length());
@@ -114,7 +127,8 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
       const lid = smoothstep(0.62, 0.05, uv().y).mul(0.55).add(0.45).mul(smoothstep(1.02, 0.55, uv().x.abs()).mul(0.45).add(0.55));
       const globe = mix(vec3(0.0025), mix(colour, white, smoothstep(0.445, 0.515, o)), smoothstep(0.150, 0.178, r)).mul(lid);
       // Teeth and tongue are drawn with the eyes: wet things that are not skin.
-      return oral.greaterThan(0.5).select(linear(tint.rgb), globe);
+      // Between lips that are only just apart there is shade, not a row of white teeth: a shadow map cannot see a gap of a millimetre.
+      return oral.greaterThan(0.5).select(linear(tint.rgb).mul(mouth.mul(0.88).add(0.12)), globe);
     });
     const flesh = Fn(() => {
       const c = face.rgb.pow(2.2).mul(linear(tint.rgb)).toVar(); c.assign(mix(c, vec3(c.dot(vec3(0.3, 0.6, 0.1))), 0.12));
@@ -123,7 +137,7 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
       if (!limb) {
         const beard = extra.y.mul(stubble).toConst();
         // Stubble: a blue-grey shade below the skin, and the cut hairs themselves.
-        c.assign(mix(c, c.mul(vec3(0.50, 0.53, 0.58)), beard.mul(0.62))); c.assign(mix(c, vec3(0.014, 0.011, 0.010), beard.mul(root).mul(0.85)));
+        c.assign(mix(c, c.mul(vec3(0.49, 0.53, 0.54)), beard.mul(0.78))); c.assign(mix(c, vec3(0.014, 0.011, 0.010), beard.mul(root).mul(0.85)));
         // Too little sleep: blue below the eyes, red at the rims.
         c.assign(c.mul(mix(vec3(1), vec3(0.70, 0.56, 0.62), night.mul(tired).mul(0.9)))); c.assign(mix(c, vec3(0.30, 0.095, 0.075), wet.mul(tired.mul(0.35).add(0.30))));
       }
@@ -160,6 +174,6 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
   glass.userData.nearFade = false;
   // What the lean renderer reads instead of the shaders above.
   cloth.userData.lean = { kind: 'cloth', map2: shared.folds }; skin.userData.lean = limb.userData.lean = { kind: 'skin', map: shared.skin }; hair.userData.lean = brow.userData.lean = { kind: 'hair', map: person.hair }; glass.userData.lean = { color: 0x020202, opacity: 0.16 };
-  return { cloth, skin, limb, hair, brow, glass, state: { dirt, blood, fade, soaked, bends, push, stubble, tired, wounds } };
+  return { cloth, skin, limb, hair, brow, glass, state: { dirt, blood, fade, soaked, bends, push, stubble, mouth, tired, wounds } };
 }
 const int0: Node = tsl.int(0);

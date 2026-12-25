@@ -154,7 +154,7 @@ void main() {
 #endif
 #if KIND == 9 || KIND == 14 || KIND == 15
   // Players: their colours are stored as they look on screen.
-  tint = vec4(pow(aColor.rgb, vec3(2.2)), 1.); vExtra = aA; vUv2 = aUv; shine = KIND == 14 ? .16 : .03;
+  tint = vec4(pow(aColor.rgb, vec3(2.2)), 1.); vExtra = aA; vUv2 = aUv; shine = KIND != 14 ? .03 : abs(aA.x * 255. - 14.) < .5 && aA.y > .3 ? 0. : .16 * smoothstep(.01, .12, tint.r) + .01; // none on teeth between closed lips nor on the scalp
 #endif
 #if KIND == 16
   // Walls of the game's own houses, on their way somewhere.
@@ -168,6 +168,9 @@ void main() {
   light(p, n, 1., 0.); vSun = uSun * (abs(dot(n, uSunDir)) * .7 + .1);
 #else
   light(p, n, 1., shine);
+#endif
+#if KIND == 14
+  { float open_ = smoothstep(.04, .35, aColor.a); vSun *= open_; vShine *= open_; } // the sun does not reach behind the lips or into the ear
 #endif
   vTint = tint * vec4(uColor.rgb, 1.); gl_Position = uViewProj * vec4(p, 1.);
 #endif
@@ -252,7 +255,8 @@ void main() {
 #elif KIND == 14
   // Under the clothes there is a body that nobody should see. The eyes are the same mesh with another number.
   if (vExtra.z > .9) discard; a = 1.;
-  if (abs(vExtra.x * 255. - 14.) < .5) { float r = length(vUv); t.rgb = r < .17 ? vec3(.004) : r < .48 ? vTint.rgb * .8 : vec3(.44, .36, .32); } else t.rgb = pow(m.rgb, vec3(2.2)) * vTint.rgb;
+  if (abs(vExtra.x * 255. - 14.) < .5 && vExtra.y > .3) t.rgb = vTint.rgb * .12; // teeth and tongue: between closed lips they are in shade
+  else if (abs(vExtra.x * 255. - 14.) < .5) { float r = length(vUv); t.rgb = r < .17 ? vec3(.004) : r < .48 ? vTint.rgb * .8 : vec3(.44, .36, .32); } else t.rgb = pow(m.rgb, vec3(2.2)) * vTint.rgb;
 #endif
 #if defined(PIECE) || KIND == 16
   t.rgb *= vLayer < 200. ? texture(uWalls, vec3(vUv, vLayer)).rgb * 2.857 : vec3(1.);

@@ -10,9 +10,9 @@ import { vehicles } from '../../vehicles/api.ts';
 import { Animator, SEATED, type GunMotion, type Shown } from './animator.ts';
 import { bodies, wardrobe, type Look } from './api.ts';
 import { Breath } from './breath.ts';
-import { FACES, loadPerson, loadShared, type Person, type Shared } from './data.ts';
+import { FACE, FACES, loadPerson, loadShared, type Person, type Shared } from './data.ts';
 import { personMaterials, type PersonMaterials } from './material.ts';
-import { clamp, ease, wrap } from './maths.ts';
+import { clamp, ease, smooth, wrap } from './maths.ts';
 import { DirectSkeleton, Rig } from './skeleton.ts';
 import { Held } from './held.ts';
 import { Speech } from './speech.ts';
@@ -34,7 +34,7 @@ const REACH = { low: [-1, 7, 24], medium: [4, 14, 40], high: [7, 20, 55] } as co
 const HORSE: Seat[] = [{ name: 'driver', hip: [0, 1.5, 0.06], lean: 0, pose: 'ride', gunner: false, door: null, feet: [[-0.36, 0.78, -0.04], [0.36, 0.78, -0.04]], hands: [[-0.07, 1.62, -0.34], [0.07, 1.64, -0.31]], exit: [-1, 0, 0] }];
 
 /** Which pieces of gear are on: the campaign hands them out as it goes. ?gear=0..4 overrides it. */
-const GEAR: Record<string, number> = { under: 0, body: 0, shoes: 0, hat: 0, face: 0, hair: 0, hairfar: 0, holster: 1, pack: 2, rig: 5, extras: 9 };
+const GEAR: Record<string, number> = { body: 0, shoes: 0, hat: 0, face: 0, hair: 0, hairfar: 0, holster: 1, pack: 2, rig: 5, extras: 9 };
 function gearLevel(ctx: ClientContext): number { const asked = ctx.params.get('gear'); if (asked !== null) return [0, 1, 2, 5, 9][Number(asked)] ?? 9; const id = ctx.level?.mission.id ?? '', n = parseInt(id, 10); return Number.isNaN(n) ? 2 : n; }
 
 /** Where hits land on clothes: a place on the resting body and the way it faces. */
@@ -42,6 +42,8 @@ const SPOTS: [number, number, number, number, number, number][] = [
   [-0.11, 1.33, -0.13, -0.3, 0, -1], [0.11, 1.28, -0.13, 0.3, 0, -1], [0.02, 1.1, -0.13, 0, 0, -1], [-0.21, 1.4, -0.03, -1, 0.3, -0.2], [0.21, 1.4, -0.03, 1, 0.3, -0.2], [-0.3, 1.3, -0.05, -1, 0, -0.4], [0.3, 1.3, -0.05, 1, 0, -0.4], [-0.38, 1.19, 0.02, -1, 0, 0.6], [0.38, 1.19, 0.02, 1, 0, 0.6],
   [-0.13, 0.78, -0.09, -0.2, 0, -1], [0.13, 0.76, -0.09, 0.2, 0, -1], [-0.155, 0.5, -0.09, -0.2, 0, -1], [0.155, 0.5, -0.09, 0.2, 0, -1], [0.18, 0.31, -0.08, 0.6, 0, -0.8], [0.08, 1.3, 0.13, 0.2, 0, 1], [-0.1, 1.15, 0.12, -0.2, 0, 1], [0.13, 0.7, 0.1, 0.2, 0, 1],
 ];
+/** The places a hit from that side can tear. What comes from behind goes into the pack when he carries one: the bag has no skin to show. */
+export const struck = (x: number, z: number, packed: boolean) => SPOTS.filter((s) => s[3] * x + s[5] * z > 0.25 && !(packed && s[1] > 1 && s[2] > 0.1));
 
 /**
  * How solid he is with the lens so near: metres from it to the middle of his chest and of his head. What counts is the air between lens and body. From a hand's
@@ -65,7 +67,7 @@ export class Body {
   readonly hang = new Hang(); private folds = [0, 0, 0, 0, 0]; private strapped = 0; private next = 0;
   /** Marks a hit on the side it came from. Clothes stay torn until the mission is over; a new mission starts in clean ones. */
   private mark(yaw: number, amount: number) {
-    const a = yaw - this.animator.yaw, x = -Math.sin(a), z = -Math.cos(a), open = SPOTS.filter((s) => s[3] * x + s[5] * z > 0.25), spot = open[(Math.random() * open.length) | 0] ?? SPOTS[0], all = this.materials.state.wounds, near = all.find((w) => w.w > 0 && Math.hypot(w.x - spot[0], w.y - spot[1], w.z - spot[2]) < 0.05), w = near ?? all[this.next++ % all.length];
+    const a = yaw - this.animator.yaw, x = -Math.sin(a), z = -Math.cos(a), open = struck(x, z, this.strapped > 0), spot = open[(Math.random() * open.length) | 0] ?? SPOTS[0], all = this.materials.state.wounds, near = all.find((w) => w.w > 0 && Math.hypot(w.x - spot[0], w.y - spot[1], w.z - spot[2]) < 0.05), w = near ?? all[this.next++ % all.length];
     w.set(spot[0], spot[1], spot[2], Math.min(1, (near ? w.w : 0.28) + amount / 45));
   } private face = this.mien.face; private speech: Speech | null = null;
   private armed = false; private held = new Held(); private buttons = 0; private wounds = 0; private health = 100; private id: number;
@@ -87,7 +89,7 @@ export class Body {
   /** Puts clothes on: takes the old body off the stage and builds the new one on the same bones. */
   dress(person: Person, look: Look, ctx: ClientContext) {
     this.look = look; for (const mesh of this.meshes) this.group.remove(mesh); for (const levels of this.shapes) for (const g of levels) g.dispose(); this.meshes = []; this.shapes = []; this.level = -1;
-    const level = look === 'home' ? 0 : gearLevel(ctx); this.strapped = level >= GEAR.pack && !this.worn.hides('pack') ? 1 : 0; const groups = person.groups.map((name, i) => [name, i] as const).filter(([name]) => (GEAR[name] ?? 0) <= level && !this.worn.hides(name)).map(([, i]) => i);
+    const level = look === 'home' ? 0 : gearLevel(ctx); this.strapped = level >= GEAR.pack && !this.worn.hides('pack') ? 1 : 0; const groups = person.groups.map((name, i) => [name, i] as const).filter(([name]) => name !== 'under' && (GEAR[name] ?? 0) <= level && !this.worn.hides(name)).map(([, i]) => i);
     for (const kind of person.kinds) {
       const levels = [0, 1, 2, 3].map((l) => {
         const parts = groups.map((g) => (person.groups[g] === 'body' ? this.worn.trim(kind, kind.levels[g][l]) : kind.levels[g][l])), index = new Uint32Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { index.set(p, at); at += p.length; }
@@ -164,7 +166,7 @@ export class Body {
     if (this.gun) { this.gun.position.toArray(this.gunMotion.position); this.gun.quaternion.toArray(this.gunMotion.quaternion); this.gunMotion.body = this.gun.userData.body; this.gunMotion.load = this.gun.userData.load; }
     const seated = this.ride(ctx); this.mount.userData.armed = s.seat !== null && !s.seat.drives && a.armed;
     const toil = this.works(a); this.mien.breathe(dt, toil); s.breath = this.mien.breath; this.fears(dt, ctx); this.wards(ctx); this.room(dt, ctx, bodies);
-    a.update(dt, s, ctx.level?.world ?? null, this.gun ? this.gunMotion : null); this.hang.update(dt, a.carried, this.rig, a.pose);
+    a.update(dt, s, ctx.level?.world ?? null, this.gun ? this.gunMotion : null); this.hang.update(dt, a.carried, this.rig, a.pose, -this.mien.breath * this.mien.spent);
     this.mount.position.fromArray(a.mountPosition); this.mount.quaternion.fromArray(a.mountQuaternion);
     if (seated) { this.group.matrix.copy(this.seat).multiply(shift.makeTranslation(-SEATED[0], -SEATED[1], -SEATED[2])); this.group.matrix.decompose(this.group.position, this.group.quaternion, this.group.scale); this.mount.position.applyMatrix4(this.group.matrix); this.mount.quaternion.premultiply(this.group.quaternion); }
     else { this.group.position.fromArray(s.position); this.group.quaternion.setFromAxisAngle(UP, a.yaw); }
@@ -178,6 +180,7 @@ export class Body {
       this.mien.toil(dt, toil, a.face); if ((this.scan -= dt) <= 0) { this.scan = 0.3; this.around(ctx.snapshot, bodies); } else this.follow(ctx.snapshot, bodies);
       const g = this.group; { const d = this.sights.find((x) => x.kind === 'danger'); this.shown.threat = d ? [d.x, d.y, d.z] : null; } this.mien.look(dt, toil, this.sights, this.rig, a.pose, (x, y, z, out) => { direction.set(x, y, z).sub(g.position).applyQuaternion(turn.copy(g.quaternion).conjugate()).toArray(out); });
     } else this.mien.plain(a.face);
+    const f = this.face; this.materials.state.mouth.value = smooth(0.04, 0.22, f[FACE.jaw]! + f[FACE.shout]! + f[FACE.part]! * 0.35 + f[FACE.effort]! * 0.5);
     this.rig.write(a.pose, this.skeleton.boneMatrices!);
     if (p.health < this.health) this.wounds = Math.min(1, this.wounds + (this.health - p.health) / 130); else this.wounds = ease(this.wounds, clamp(1 - p.health / 100) * 0.6, 0.02, dt); this.health = p.health;
     this.soil(dt, ctx, p, a);

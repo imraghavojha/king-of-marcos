@@ -80,6 +80,8 @@ export class ClothLight extends Physical {
   override direct(lamp: Lamp, builder: Node): void {
     super.direct(lamp, builder); const { lightDirection: l, lightColor: lux, reflectedLight: out } = lamp, n = normalView, lit = n.dot(l), rim = n.dot(positionViewDirection).clamp().oneMinus();
     out.directDiffuse.addAssign(lux.mul(this.fuzz).mul(diffuseColor.rgb.mul(0.8).add(0.012)).mul(rim.pow(3).mul(lit.add(0.4).clamp()).mul(0.9).add(lit.add(0.25).div(1.25).clamp().sub(lit.clamp()).mul(0.6))).div(Math.PI));
+    // Against a fire a man is a dark shape with a thin bright edge: loose fibres at the outline let through what comes from behind him.
+    const against = smoothstep(0.15, 0.9, positionViewDirection.dot(l).negate()); out.directDiffuse.addAssign(lux.mul(rim.pow(3.5)).mul(against).mul(lit.add(0.55).clamp()).mul(0.24).div(Math.PI));
   }
 }
 

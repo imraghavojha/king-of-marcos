@@ -41,6 +41,9 @@ const TWIST = [3.2, 0.6], DRAG = 2 * TWIST[1] * TWIST[0] * 2 * Math.PI;
 /** The same for shoulders that tip from side to side: it goes along a moment later. */
 const TIP = [3.3, 0.5], TIPPED = 2 * TIP[1] * TIP[0] * 2 * Math.PI;
 
+/** What a deep breath does to the pack: metres up and radians away from his back. Seen from 2.8 m that is four pixels. */
+const HEAVE = [0.012, 0.03] as const;
+
 export class Hang {
   /** How hard the straps pull, 1 when he stands still. Clothes are dented by it. */
   pull = 1;
@@ -57,8 +60,9 @@ export class Hang {
   reset() { this.fresh = true; }
   private masses(): Mass[] { return [this.drop, this.away, this.lean, this.twist, this.hoodX, this.hoodZ, this.hipX, this.hipZ, this.tailX, this.tailZ, this.slingX, this.slingZ, ...this.hem.flatMap((h) => [h.x, h.z])]; }
 
-  /** After the animator, before the bones are written. `folds` are the clothes' five weights: bent arms, left and right knee, aiming, straps. */
-  update(dt: number, c: Carried, rig: Rig, pose: Pose) {
+  /** After the animator, before the bones are written. `folds` are the clothes' five weights: bent arms, left and right knee, aiming, straps.
+   *  `heave`: a breath, 1 drawn in and -1 blown out, times how spent he is. The shoulders lift the pack by its straps, and the ribs push its foot away. */
+  update(dt: number, c: Carried, rig: Rig, pose: Pose, heave = 0) {
     const { p, q: Q, local } = pose, chest = B.chest * 3, h = clamp(dt, 1e-3, 0.1), inv = 1 / h, yaw = heading(Q, B.chest);
     // The simulation moves in steps of a thirtieth of a second, so its pushes come as blows. A body is softer than that.
     this.ahead = ease(this.ahead, clamp(c.ahead, -32, 32), 26, h); this.right = ease(this.right, clamp(c.right, -32, 32), 26, h); this.up = ease(this.up, clamp(c.up, -40, 40), 30, h);
@@ -73,12 +77,12 @@ export class Hang {
     // Legs push the hem out of the way; what they push swings on when they have gone.
     const legs = [Math.max(lift(L), lift(R)) * 0.75, -lift(-Math.min(L, R)) * 0.7, lift(L) * 0.42, lift(R) * 0.42], swell = clamp(c.speed / 6) * 0.05;
     for (this.rest += h; this.rest >= STEP; this.rest -= STEP) {
-      this.drop.step(-up - ahead * 0.22); this.away.step(ahead * 2.6 + up * 0.35, clamp(-tilt * 0.10, -0.01, 0.05)); this.lean.step(-right * 2.3 - this.tipping - this.tips * TIPPED, clamp(aside, -0.5, 0.5) * 0.22); this.twist.step(-turn - this.speeds[3] * DRAG);
+      this.drop.step(-up - ahead * 0.22, heave * HEAVE[0]); this.away.step(ahead * 2.6 + up * 0.35, clamp(-tilt * 0.10, -0.01, 0.05) + heave * HEAVE[1]); this.lean.step(-right * 2.3 - this.tipping - this.tips * TIPPED, clamp(aside, -0.5, 0.5) * 0.22); this.twist.step(-turn - this.speeds[3] * DRAG);
       this.hoodX.step(ahead * 3.0 + up * 1.5); this.hoodZ.step(-right * 3.0); this.hipX.step(-ahead * 3.4, clamp(R, -0.5, 0.9) * 0.40); this.hipZ.step(right * -3.2 + up * 0.6); this.tailX.step(-ahead * 5.5, clamp(-tilt, -1.0, 0.35)); this.tailZ.step(-right * 5.5, clamp(aside, -0.6, 0.6));
       this.slingX.step(ahead * 2.2 + up * 0.5); this.slingZ.step(-right * 2.6 - turn * 0.35);
       for (let i = 0; i < 4; i++) { const m = this.hem[i]; m.x.step(-ahead * 4.0 + (i < 2 ? (i ? -1 : 1) : 0) * up * 0.8, legs[i] - (i === 1 ? swell : 0)); m.z.step(-right * 4.0, i === 2 ? -0.03 - swell : i === 3 ? 0.03 + swell : 0); }
     }
-    this.pull = ease(this.pull, clamp(1 + (up - this.drop.x * 90) / G * 0.55 + Math.abs(this.away.x) * 1.8, 0.45, 2.1), 30, h);
+    this.pull = ease(this.pull, clamp(1 + (up - (this.drop.x - heave * HEAVE[0]) * 90) / G * 0.55 + Math.abs(this.away.x) * 1.8, 0.45, 2.1), 30, h);
 
     // The pack turns about the top of its straps, not about its middle, and gives under its weight. Positive `away` takes its foot off his back.
     qeuler(q, 0, this.twist.x, -this.away.x, this.lean.x); local.set(q, B.pack * 4); rig.joint(pose, B.pack);

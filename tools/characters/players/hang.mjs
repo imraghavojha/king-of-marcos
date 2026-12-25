@@ -28,5 +28,9 @@ try {
     // A weight of its own, 0.06 to 0.08 s behind the shoulders in a run: at 17 degrees and 1.35 strides a second that alone is ten degrees between the two.
     want(late >= 0.03 && late <= 0.11, `${name}: the pack follows the shoulders ${late.toFixed(3)} s late, not 0.03 to 0.11`); want(apart >= 2 && apart <= 11.5, `${name}: the pack turns ${apart.toFixed(1)} degrees of its own, not 2 to 11.5`); want(sinks >= 0.8 && sinks <= 2.4, `${name}: the pack sinks ${sinks.toFixed(1)} cm at a step, not 1 to 2`);
   }
+  // Out of breath, standing: the pack rises and sinks with the shoulders, on time, and at rest it does not.
+  const heaves = (much) => { hang.reset(); Object.assign(carried, { ahead: 0, right: 0, up: 0, speed: 0 }); const up = []; let low_ = 0, high_ = 0; for (let i = 0; i < 360; i++) { const breath = Math.sin(i / 60 * 0.85 * 2 * Math.PI) * much; rest(); hang.update(1 / 60, carried, rig, pose, breath); if (i < 120) continue; up.push(hang.sunk * 100); if (breath > 0.95) high_ = Math.max(high_, hang.sunk * 100); if (breath < -0.95) low_ = Math.min(low_, hang.sunk * 100); } return { way: Math.max(...up) - Math.min(...up), high_, low_ }; }, spent = heaves(1), calm = heaves(0);
+  if (show) console.log(`out of breath the pack goes ${spent.way.toFixed(1)} cm up and down, at rest ${calm.way.toFixed(2)}`);
+  want(spent.way > 1.6 && spent.way < 4 && spent.high_ > 0.7 && spent.low_ < -0.7, `out of breath the pack goes ${spent.way.toFixed(1)} cm up and down, not 2 to 3, or it is late`); want(calm.way < 0.05, 'at rest the pack does not hang still');
 } finally { await server.close(); }
 console.log(problems.length ? problems.join('\n') : 'Pack and hem hang with weight and come to rest.'); process.exit(problems.length ? 1 : 0);

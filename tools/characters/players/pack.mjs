@@ -35,9 +35,9 @@ const splitKind = (d, groups, t) => { const v = d.tri[t], kind = kindOf(d.layer[
 const TARGET = [[37000, 15000, 4200, 1300], [24000, 7000, 2200, 420], [1800, 1200, 420, 0], [500, 260, 0, 0], [12000, 3600, 700, 260], [1800, 1200, 420, 0]];
 
 /** Hats, packs and shoes are looked at from behind all game, so they keep more. One number per level; Low starts at the second. */
-const RICH = { hat: [2.2, 3, 4, 5], pack: [1.7, 3.6, 2.4, 3], shoes: [1.6, 3.2, 3.8, 4], under: [0.5, 0.5, 0.5, 0.5] };
+const RICH = { hat: [2.2, 3, 4, 5], pack: [1.5, 2.6, 1.7, 2.1], shoes: [1.6, 3.2, 3.8, 4], under: [0.5, 0.5, 0.5, 0.5] };
 /** Strands near by, a one-piece shell far away. Values are triangle limits per level. */
-const HAIR = { hair: [31000, 9000, 0, 0], face: [7000, 2600, 0, 0], hairfar: [0, 0, 480, 300] };
+const HAIR = { hair: [34000, 9600, 0, 0], face: [7000, 2600, 0, 0], hairfar: [0, 0, 480, 300] };
 /** Metres and slope that the largest stored morph value stands for. */
 const MORPH = 0.06, SLOPE = 2, MORPHS = [5, 15, 0, 0, 0, 15];
 
@@ -56,6 +56,16 @@ function kept(fine, coarse, position, joints, weights) {
 }
 /** All bones of a hand count as one part, and a foot with its toes. */
 const PART = Object.fromEntries([...[10, 11, 12, 40, 41, 42, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62].map((b) => [b, 9]), ...[17, 18, 19, 43, 44, 45, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74].map((b) => [b, 16]), [23, 22], [27, 26], [46, 8], [47, 15], [63, 7], [75, 14], [2, 3], [1, 0]]);
+
+/** Low tests hair by a threshold: a single short hair at the edge of the hair is there as a black speck of a pixel, or not at all. Its level goes without them (`fringe` and `down` in head.py, single squares in the last two lanes). */
+function coarseHair(index, uv) {
+  const out = []; for (let i = 0; i < index.length;) { let end = i + 3, top = Math.max(index[i], index[i + 1], index[i + 2]); while (end < index.length && Math.min(index[end], index[end + 1], index[end + 2]) <= top) { top = Math.max(top, index[end], index[end + 1], index[end + 2]); end += 3; } const card = index.subarray(i, end), lane = Math.min(...[...card].map((v) => uv[v * 2])) * 8; if (card.length > 6 || lane < 5.9) out.push(...card); i = end; }
+  return Uint32Array.from(out);
+}
+/** For the same reason brows and stubble are drawn there without the skin between the hairs, as solid bars: they take part of its colour. */
+function paler(index, position, normal, color, extra, add) {
+  const made = new Map(), skin = [126, 88, 68]; return index.map((v) => { if (!made.has(v)) { const much = position[v * 3 + 1] > 1.64 ? 0.4 : 0.55; made.set(v, add(v, [0, 1, 2].map((k) => normal[v * 4 + k]), [0, 1, 2, 3].map((k) => (k < 3 ? Math.round(color[v * 4 + k] + (skin[k] - color[v * 4 + k]) * much) : color[v * 4 + 3])), [0, 1, 2].map((k) => extra[v * 4 + k]))); } return made.get(v); });
+}
 
 /** Cards in a fair random order, so that any first part of them still covers the whole head. */
 function shuffled(index) {
@@ -131,11 +141,18 @@ function occlusion(d, body, hidden, clothes) {
     result[i] = open / rays;
   }
   }
+  // 28 rays from each point leave a grain, and skin shows it as three-cornered patches on neck and chest. There each point takes the mean of its neighbours.
+  // The face keeps its own: the corners of the eyes and the mouth are one point wide.
+  const skin = LAYERS.indexOf('skin'), key = (v) => `${Math.round(d.p[v * 3] * 5000)} ${Math.round(d.p[v * 3 + 1] * 5000)} ${Math.round(d.p[v * 3 + 2] * 5000)}`, first = new Map(), same = new Uint32Array(result.length), beside = new Map();
+  for (let i = 0; i < result.length; i++) if (d.layer[i] === skin && d.p[i * 3 + 1] < 1.56) { const k = key(i); if (!first.has(k)) first.set(k, i); same[i] = first.get(k); beside.set(same[i], new Set()); }
+  for (let t = 0; t < d.tri.length; t += 3) for (let e = 0; e < 3; e++) { const a = d.tri[t + e], b = d.tri[t + (e + 1) % 3]; if (d.layer[a] !== skin || !first.has(key(a)) || !first.has(key(b))) continue; const [p, q] = [same[a], same[b]]; if (p !== q && beside.has(p) && beside.has(q)) { beside.get(p).add(q); beside.get(q).add(p); } }
+  for (let pass = 0; pass < 6; pass++) { const next = new Map(); for (const [v, near] of beside) { if (!near.size) continue; let sum = 0; for (const q of near) sum += result[q]; const much = Math.min(1, Math.max(0, (1.56 - d.p[v * 3 + 1]) / 0.03)); next.set(v, result[v] + (sum / near.size - result[v]) * 0.6 * much); } for (const [v, x] of next) result[v] = x; }
+  for (let i = 0; i < result.length; i++) if (beside.has(same[i]) && d.layer[i] === skin && d.p[i * 3 + 1] < 1.56) result[i] = result[same[i]];
   return result;
 }
 
 /** The share of strands that end below the sheet: fewer for a close crop, whose last strands are single ones, more for hair that is combed up. */
-const ENDS = { raghav_home: 0.55, mohit: 0.93 };
+const ENDS = { raghav_home: 0.55, mohit: 0.97 };
 /** Without a hat, the sheet rises to where most strands end, or a full head of hair becomes a bathing cap at twenty metres. */
 function fluffed(d, groups, sheet, ends) {
   const strands = groups.indexOf('hair'), mine = new Set(), tips = new Set(); for (let t = 0; t < d.tri.length; t += 3) { const set = d.group[t / 3] === sheet ? mine : d.group[t / 3] === strands ? tips : null; if (set) for (let k = 0; k < 3; k++) set.add(d.tri[t + k]); }
@@ -184,7 +201,7 @@ for (const id of ids) {
     const extras = [], add = (from, slope, dye, kindOfCloth, place) => { extras.push({ from, slope, dye, cloth: kindOfCloth, place }); return n + extras.length - 1; }; add.of = (v) => extras[v - n]; const weld = kind === 0 ? welder(position, n) : null;
     const levels = groups.map((name, g) => TARGET[kind].map((target, level) => {
       let index = new Uint32Array(perGroup[g]); if (!index.length || (name === 'under' && level > 1)) return [0, 0];
-      if (kind === 2 || kind === 5) { const limit = HAIR[name][level]; if (!limit) return [0, 0]; if (index.length / 3 > limit) { if (name === 'hairfar') [index] = MeshoptSimplifier.simplify(index, position, 3, limit * 3, 1, ['Permissive']); else if (kind === 5) { const high = (i) => position[index[i] * 3 + 1] > 1.64, first = [], rest = []; for (let i = 0; i < index.length; i += 6) (high(i) ? first : rest).push(...index.subarray(i, i + 6)); index = new Uint32Array([...first, ...shuffled(new Uint32Array(rest))]).slice(0, Math.floor(limit / 2) * 6); /* a man without brows is seen at once, a thinner beard is not */ } else index = shuffled(index).slice(0, Math.floor(limit / 2) * 6); } return [put(index), index.length]; }
+      if (kind === 2 || kind === 5) { const limit = HAIR[name][level]; if (!limit) return [0, 0]; if (name === 'hair' && level === 1) index = coarseHair(index, uv); if (index.length / 3 > limit) { if (name === 'hairfar') [index] = MeshoptSimplifier.simplify(index, position, 3, limit * 3, 1, ['Permissive']); else if (kind === 5) { const high = (i) => position[index[i] * 3 + 1] > 1.64, first = [], rest = []; for (let i = 0; i < index.length; i += 6) (high(i) ? first : rest).push(...index.subarray(i, i + 6)); index = new Uint32Array([...first, ...shuffled(new Uint32Array(rest))]).slice(0, Math.floor(limit / 2) * 6); /* a man without brows is seen at once, a thinner beard is not */ } else index = shuffled(index).slice(0, Math.floor(limit / 2) * 6); } if (kind === 5 && level === 1) index = paler(index, position, normal, color, extra, add); return [put(index), index.length]; }
       // Stitching is finer than a pixel beyond a few metres.
       if (level >= 2 && kind === 0) index = index.filter((_, i) => LAYERS[extra[index[i - (i % 3)] * 4]] !== 'stitch');
       const want = Math.floor(Math.min(1, (target * (RICH[name]?.[level] ?? 1)) / bodyTotal) * (index.length / 3)) * 3; if (!want) return [0, 0];
@@ -193,15 +210,22 @@ for (const id of ids) {
         // For limbs, take whichever attempt lands nearest the budget without losing one.
         // Cloth beneath other cloth (belt, waist of the trousers, lining) is never seen from there, and thinned out it would come through what covers it.
         const hidden = (t) => weld && name === 'body' && color[index[t] * 4 + 3] < 13 && color[index[t + 1] * 4 + 3] < 13 && color[index[t + 2] * 4 + 3] < 13;
-        const fine = index.filter((_, i) => !hidden(i - (i % 3))), from = weld ? fine.map((v) => weld[v]).filter((_, i, a) => { const t = i - (i % 3); return a[t] !== a[t + 1] && a[t + 1] !== a[t + 2] && a[t] !== a[t + 2]; }) : fine;
-        const tries = (weld ? [1] : [0.03, 0.08, 0.2, 0.5, 1]).map((error) => (weld ? MeshoptSimplifier.simplify(from, position, 3, want, error, ['Prune', 'Permissive']) : MeshoptSimplifier.simplifyWithAttributes(from, position, 3, traits, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, want, error, error < 0.4 ? ['Prune'] : ['Prune', 'Permissive']))[0]);
+        // Low draws this level close by. A standing collar with a lining is two thin walls 5 mm apart: they cross as soon as either gets corners of its own. So it is thinned
+        // by itself, by a millimetre and a half at most, and where it meets the rest neither side may move.
+        const stands = (t) => level === 2 && weld && name === 'body' && [0, 1, 2].every((k) => position[index[t + k] * 3 + 1] > 1.468 && Math.abs(position[index[t + k] * 3]) < 0.17);
+        const collar = index.filter((_, i) => stands(i - (i % 3)) && !hidden(i - (i % 3)));
+        const fine = index.filter((_, i) => !hidden(i - (i % 3)) && !stands(i - (i % 3))), from = weld ? fine.map((v) => weld[v]).filter((_, i, a) => { const t = i - (i % 3); return a[t] !== a[t + 1] && a[t + 1] !== a[t + 2] && a[t] !== a[t + 2]; }) : fine;
+        const held = collar.length ? new Uint8Array(n) : null; if (held) { const mine = new Set(from); for (const v of collar) if (mine.has(weld[v])) held[weld[v]] = held[v] = 1; }
+        const tries = (weld ? [1] : [0.03, 0.08, 0.2, 0.5, 1]).map((error) => (weld ? (collar.length ? MeshoptSimplifier.simplifyWithAttributes(from, position, 3, traits, 6, [0, 0, 0, 0, 0, 0], held, want, error, ['Prune', 'Permissive']) : MeshoptSimplifier.simplify(from, position, 3, want, error, ['Prune', 'Permissive'])) : MeshoptSimplifier.simplifyWithAttributes(from, position, 3, traits, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, want, error, error < 0.4 ? ['Prune'] : ['Prune', 'Permissive']))[0]);
         const cost = tries.map((x) => Math.abs(Math.log(Math.max(x.length, 3) / want)) + (name === 'body' ? Math.max(0, 0.55 - kept(fine, x, position, joints, weights)) * 12 : 0)); index = tries[cost.indexOf(Math.min(...cost))];
         if (weld) index = dyed(index, fine, { position, color, extra, normal, uv }, add);
+        if (collar.length) { const kept_ = MeshoptSimplifier.simplifyWithAttributes(collar, position, 3, traits, 6, [0.3, 0.3, 0.3, 0.3, 0.3, 0.3], held, 0, 0.0015, ['ErrorAbsolute'])[0]; console.log(`${id} level ${level}: collar ${kept_.length / 3} of ${collar.length / 3}`); index = new Uint32Array([...index, ...kept_]); }
       } else if (want < index.length) {
         // Collars are what a face is framed by, so what lies round the neck is thinned out by itself, and less.
         const near = [], rest = [], around = (i) => kind === 0 && name === 'body' && position[i * 3 + 1] > 1.42 && Math.abs(position[i * 3]) < 0.17; for (let i = 0; i < index.length; i += 3) (around(index[i]) && around(index[i + 1]) && around(index[i + 2]) ? near : rest).push(index[i], index[i + 1], index[i + 2]);
-        const thin = (part, wanted) => wanted >= part.length ? new Uint32Array(part) : MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(part), position, 3, traits, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, Math.floor(wanted / 3) * 3, [0.02, 0.05][level], near.length ? ['LockBorder'] : [])[0];
-        const first = near.length ? thin(near, Math.min(near.length, want * [0.25, 0.13][level])) : []; index = new Uint32Array([...first, ...thin(rest, Math.max(want - first.length, want * [0.88, 1][level]))]);
+        // Their two sides lie 5 mm apart: thinned more freely than that, the lining comes through.
+        const thin = (part, wanted, error = [0.02, 0.05][level]) => wanted >= part.length ? new Uint32Array(part) : MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(part), position, 3, traits, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, Math.floor(wanted / 3) * 3, error, near.length ? ['LockBorder'] : [])[0];
+        const first = near.length ? thin(near, Math.min(near.length, want * [0.25, 0.20][level]), 0.008) : []; index = new Uint32Array([...first, ...thin(rest, Math.max(want - first.length, want * [0.88, 1][level]))]);
       }
       return [put(index), index.length];
     }));

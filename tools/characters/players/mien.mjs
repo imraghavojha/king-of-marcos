@@ -5,6 +5,8 @@ import { resolve } from 'node:path';
 import { createServer } from 'vite';
 const args = process.argv.slice(2), take = (k) => { const i = args.indexOf(k); return i >= 0 ? args.splice(i, 2)[1] : null; }, root = process.env.GAME_ROOT, file = take('--draw'), who = take('--who') ?? 'raghav', folder = resolve(args.find((a) => !a.startsWith('--')) ?? `${root ?? '.'}/assets/built/characters/players`);
 const server = await createServer({ configFile: false, ...(root ? { root, resolve: { preserveSymlinks: true } } : {}), server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true }, appType: 'custom', logLevel: 'error' });
+// The eyes choose at random. Here with fixed dice: the same code always gives the same answer. SEED=7 rolls others.
+let dice = Number(process.env.SEED ?? 1); Math.random = () => { dice = (dice + 0x6d2b79f5) | 0; let t = Math.imul(dice ^ (dice >>> 15), 1 | dice); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 let problems = []; try {
   const r = (await server.ssrLoadModule('/tools/characters/players/mien.ts')).mien(folder, args.includes('--print')); problems = r.problems;
   if (file) {
