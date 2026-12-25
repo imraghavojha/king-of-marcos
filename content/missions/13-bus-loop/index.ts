@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, busYaw, groups, ids, start, starts, structures } from './places.ts';
 import { ahead, board, called, calm, coach, everybody, people, place, queued, ride, downstairs, upstairs, volley } from './crowd.ts';
-import { aboard, bridge, course, down, edge, rolled, rolling, tower, AFTER, LADDERS, NEARER, OVER, SIGN, STANDS } from './bridge.ts';
+import { aboard, bridge, course, down, edge, keepers, rolled, rolling, tower, AFTER, LADDERS, NEARER, OVER, SIGN, STANDS } from './bridge.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { drive, gawk, jolt } from './home.ts';
@@ -165,7 +165,7 @@ export default {
       // First the lit stair at the corner, then the edge, then their side of the bridge, and back.
       beacon: (c) => (c.big === 'rams' ? NEARER : c.big === 'street' ? STANDS : c.big === 'comes' ? SIGN : ['tips', 'falls'].includes(c.big) ? AFTER : c.big === 'look back' ? OVER : c.big === 'across' ? aboard(0, 12, 1) : c.big ? 'deckEdge' : c.players.some((p) => p.health > 0 && p.position[1] > 24) ? SIGN : upstairs(c, areas.launcher.center)),
       // Dusk. What is left of the day is a strip behind the tower.
-      arrive: [{ weather: 'storm', hour: 16.9 }, { reward: 'ammo', at: 'queue' }, { reward: 'heal', at: 'queue' }, { reward: 'ammo', at: 'launcher' }, { person: 'lee', kind: 'student', at: [-617, 24.91, -36] },],
+      arrive: [{ weather: 'storm', hour: 16.9 }, { reward: 'ammo', at: 'queue' }, { reward: 'heal', at: 'queue' }, { reward: 'ammo', at: 'launcher' }, { person: 'lee', kind: 'student', at: [-617, 24.91, -36] }, ...keepers],
       quiet: true,
       beats: [...towerParts, alive('life', life), { id: 'full', when: (c) => c.elapsed > 0.5 && c.big === '', actions: [lines.full] }],
       big: bridge,

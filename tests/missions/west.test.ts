@@ -5,7 +5,7 @@ import city13 from '../../content/missions/13-bus-loop/index.ts';
 import { groups, ids, type GroupId } from '../../content/missions/13-bus-loop/places.ts';
 import { coach, everybody, upstairs } from '../../content/missions/13-bus-loop/crowd.ts';
 import { lines } from '../../content/missions/13-bus-loop/lines.ts';
-import { aboard, course, down, edge, ROLL, rolled, WALL } from '../../content/missions/13-bus-loop/bridge.ts';
+import { aboard, course, down, edge, ROLL, rolled, WALL, WATCH } from '../../content/missions/13-bus-loop/bridge.ts';
 import { Course } from '../../src/shared/course.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
@@ -129,6 +129,19 @@ test('bridge, cable, tilt, fall: every step once, and then the way is free', () 
   assert.ok(down(g.runtime));
   run(g, 1, LOOP);
   assert.equal(act(g), 'out');
+});
+test('two hold the wall with him, and go back from it before the bridge comes down on it', () => {
+  const g = ready(), at = (i: number) => g.runtime.person('wall' + i)!;
+  watch(g, 3);
+  for (const [i, spots] of WATCH.entries()) {
+    assert.deepEqual(at(i).position, spots[0]);
+    // In the picture beside him, and out of the lens: it is three metres and a half behind whoever stands at the wall.
+    for (const s of [WALL, edge(5.6, -1.5), edge(2.4, -1.5), edge(7.2, -1.5)]) assert.ok(Math.hypot(spots[0][0] - s[0], spots[0][2] - s[2]) > 1.5, `${spots[0]} ${s}`);
+  }
+  for (let n = 0; n < 20 && step(g) !== 'rams'; n++) watch(g, 1);
+  watch(g, 0.3);
+  assert.equal(step(g), 'rams');
+  for (const [i, spots] of WATCH.entries()) assert.deepEqual(at(i).hideAt, spots[1]);
 });
 test('nothing stands loose where the lens is when he turns round at the eye, and all of it slides off when the tower goes', () => {
   const c = new Course(course), keep = course.pieces!.findIndex((p) => p.id === 'keep'), { loose, then } = course.pieces![keep];

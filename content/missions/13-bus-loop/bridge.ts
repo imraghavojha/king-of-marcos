@@ -1,5 +1,5 @@
 import type { Block, CourseDef, Key } from '../../../src/shared/course.ts';
-import type { Big, MissionContext, Spot } from '../../../src/sim/mission.ts';
+import type { Action, Big, MissionContext, Spot } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
@@ -157,12 +157,30 @@ export function tower(c: C) {
   }
   // The ladders go with the men on them, by hand or when the tower does.
   if (c.big === 'falls' && mark(c, 'ladders/gone')) for (const { id } of LADDERS) c.act({ setProp: id, active: false });
+  hold(c);
   climbers(c);
   winch(c);
   // Lee's petrol. It never reaches anybody: the fire is for the eye, and for the light. stage/siege/inferno.ts draws it.
   if (c.big === 'across' && since(c, 'bridge/first') > BURNS && mark(c, 'tower/burns')) for (const act of [{ signal: 'tower/burns' }, lines.fire]) c.act(act);
   waves(c);
   if ((c.big === 'falls' || c.big === 'look back' || c.big === 'over') && mark(c, 'tower/down')) c.act({ signal: 'tower/falls' });
+}
+/**
+ * Who else holds the wall. Two who stay near whoever looks over it, never within a step of where he stands: at the wall, behind the
+ * sandbags once the bridge has come down on it, and at the wall again to see it go.
+ */
+export const WATCH: Vec3[][] = [
+  [edge(9.7, -1.1), edge(7.4, -12.5), edge(9.8, -2.6)],
+  [edge(-0.9, -1.1), edge(5.9, -12.5), edge(7.9, -2.3)],
+];
+export const keepers: Action[] = [...WATCH.map((at, i): Action => ({ person: 'wall' + i, kind: 'neighbour', at: at[0] }))];
+function hold(c: C) {
+  if (c.id !== 'tower') return;
+  const at = c.big === 'falls' || c.big === 'look back' || c.big === 'over' ? 2 : c.big === '' || c.big === 'street' || c.big === 'comes' ? 0 : 1;
+  if (at > (c.counters['wall/at'] ?? 0)) {
+    c.counters['wall/at'] = at;
+    WATCH.forEach((spots, i) => { if (c.person('wall' + i)) c.act({ person: 'wall' + i, to: spots[at], pace: 'run' }); });
+  }
 }
 const OURS = ['bridgemen', 'outside', 'nest', 'winch', 'ladder'];
 /** They know where that bridge will come down, and have left the garage. Those nobody is near are simply gone: on a narrow stair men who run away are a cork. */
