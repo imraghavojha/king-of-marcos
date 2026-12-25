@@ -2,9 +2,11 @@
 // stadium only the stand was drawn and not one of the 73 soldiers, for weeks, because every other test looks at one army alone.
 // The real mission runs, the real modules of the page work on it, and the real lean renderer draws, only its chip is a list of what it was told.
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import * as T from 'three/webgpu';
 import type { ClientContext, ClientModule } from '../../src/client/core/context.ts';
 import type { SoldierView, Snapshot, Vec3 } from '../../src/shared/types.ts';
@@ -92,6 +94,8 @@ async function look(mission: string, act: string, level: unknown, ticks: number[
 
 const { CAMPAIGN } = await import('../../content/missions/index.ts');
 for (const mission of CAMPAIGN as readonly string[]) test(`Low draws every man in view: ${mission}`, { skip: needs.length ? `not built here: ${needs.join(', ')}` : only && !only.some((o) => mission.startsWith(o)) ? 'not asked for' : false }, async (t) => {
+  // A process of its own for each mission: what a page holds stays in memory until the process ends, and after four missions nothing was left.
+  if (!only) { const { NODE_TEST_CONTEXT: _, ...env } = process.env, child = spawn(process.execPath, [...process.execArgv.filter((a) => !a.startsWith('--test')), '--test', fileURLToPath(import.meta.url)], { env: { ...env, MISSIONS: mission } }); let text = ''; for (const s of [child.stdout, child.stderr]) s.on('data', (d) => { text += d; }); const code = await new Promise((done) => child.on('exit', done)); assert.equal(code, 0, text.slice(-4000)); return; }
   const { levelFor, acts } = await (loaded ??= page()), make = await levelFor(mission), said: string[] = [], bad: string[] = []; let most = 0;
   for (const { id } of acts(make().mission)) { if (process.env.ACT && process.env.ACT !== id) continue; const r = await look(mission, id, make(), [90, 400], said); most = Math.max(most, r.most); for (const w of r.missing) bad.push(`${w.act} at step ${w.tick}, look ${w.look}: ${w.wanted} in view, ${w.drawn} drawn, ${w.empty} in empty clothes; ${w.first}`); }
   said.forEach((s) => t.diagnostic(s)); assert.ok(most > 0, 'nobody was ever in view, so this proves nothing'); assert.deepEqual(bad, []);
