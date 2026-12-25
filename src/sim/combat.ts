@@ -9,7 +9,7 @@ import type { Game } from './index.ts';
 import { anim, counter, dist, unit as U, type Blast, type Cause, type Missile, type Part } from './state.ts';
 import { rage, isGun } from './specialists.ts';
 import { exit } from './vehicles.ts';
-import { knock, spare } from './pressure.ts';
+import { knock, pushed, spare } from './pressure.ts';
 import { blasted } from './nerve.ts';
 import { contactPlayer, limb, maim, struck, type Limb } from './body.ts';
 import { MAIL, strength, wears } from './armour.ts';
@@ -502,6 +502,7 @@ export function melee(g: Game, p: PlayerState, kick: boolean, weapon?: WeaponId)
           army.stun[best] = 9;
           army.delay[best] = 0;
           knock(p, x - v.x[best], z - v.z[best], 9, 2);
+          pushed(g, p);
         }
       }
       return;

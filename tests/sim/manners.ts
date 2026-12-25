@@ -59,7 +59,8 @@ export function clash(contingent: Contingent | undefined, { from = 0, to = 10, s
     for (let i = 0; i < b.count; i++) {
       const dx = p.position[0] - b.x[i], dz = p.position[2] - b.z[i], d = Math.max(0.1, Math.hypot(dx, dz)), vx = (b.x[i] - last[i * 2]) * 30, vz = (b.z[i] - last[i * 2 + 1]) * 30;
       last[i * 2] = b.x[i]; last[i * 2 + 1] = b.z[i];
-      if (!(a.hp[i] > 0)) continue;
+      // Whoever has been sent in to strike (drive.ts) does what all do who strike. This is about the others, whom manner.ts leads.
+      if (!(a.hp[i] > 0) || a.sent[i]) continue;
       const ahead = (vx * dx + vz * dz) / d, aside = Math.abs(vx * dz - vz * dx) / d, anim = b.anim[i];
       n++; sum.distance += d; deep.push(d);
       if (g.world.covered(p.position[0], p.position[1] + 1.5, p.position[2], b.x[i], b.y[i] + 0.9, b.z[i])) sum.hiding++;

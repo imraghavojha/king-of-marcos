@@ -18,7 +18,7 @@ import { lureTick } from './lure.ts';
 import { called, phoneTick } from './phone.ts';
 import { aside } from './truck.ts';
 import { hauling, hookTick } from './hook.ts';
-import { behind, CRY, crowdIn, crowdTick, guardOf, knock, pressing, rules, station, unstack, unstackPosed, warned } from './pressure.ts';
+import { behind, CRY, crowdIn, crowdTick, guardOf, knock, pressing, pushed, rules, station, unstack, unstackPosed, warned } from './pressure.ts';
 import { apart, clinging, dropping, hurl, mayHurl, slabTick, FALLS } from './slabs.ts';
 import { crewFactor } from './difficulty.ts';
 import { bandAims, bandErrand, bandPlace, bandStrikes, bandTick } from './bands.ts';
@@ -27,7 +27,7 @@ import { herdTick } from './herd.ts';
 import { dress } from './armour.ts';
 import { lookoutTick } from './lookout.ts';
 import { merciful, mercyTick } from './mercy.ts';
-import { chase, strikeOnTheRun } from './chase.ts';
+import { chase, runsFrom, strikeOnTheRun } from './chase.ts';
 import { GONE, HAND, KNEE, kneeling, LEGS, legsLeft, shoved, sway } from './body.ts';
 import { spaceTick } from './space.ts';
 import { conduct, mannered, mannerTick, nerveless, offAgain, TEAM, teamOf, type Conduct } from './manner.ts';
@@ -35,6 +35,7 @@ import { askew, glide, slid } from './slide.ts';
 import { witsTick } from './wits.ts';
 import { squadMove, weave } from './squad.ts';
 import { wallTick } from './walls.ts';
+import { driveTick, goRound } from './drive.ts';
 import { campOf, frontTick, holdBack, inFront, leanOf, Mood, narrow } from './front.ts';
 import { breakIn, flank as wayRound, waysTick } from './ways.ts';
 import { fit, heed, horsey, storm, stretch, nudge } from '../shared/stride.ts';
@@ -431,7 +432,10 @@ function strike(g: Game, i: number, p: PlayerState) {
       p.velocity[0] = p.velocity[2] = 0;
       if (p.motion) p.motion.ticks = 0;
     }
-    if (u === U.cavalry) knock(p, dx, dz, 9, 2.6);
+    if (u === U.cavalry) {
+      knock(p, dx, dz, 9, 2.6);
+      pushed(g, p);
+    }
     else if (u !== U.dog) knock(p, px, pz, nudge(damage[u] > 30 ? 13 : damage[u] > 20 ? 9 : 6));
     if (u !== U.dog) shoved(g, p, i, px, pz, damage[u] > 30 ? 13 : damage[u] > 20 ? 9 : 6, false);
   }
@@ -466,6 +470,7 @@ export function armyTick(g: Game) {
   mercyTick(g);
   mannerTick(g);
   frontTick(g);
+  driveTick(g);
   wallTick(g);
   waysTick(g);
   slabTick(g);
@@ -707,6 +712,12 @@ export function armyTick(g: Game) {
         a.wind[i] = 0;
         continue;
       }
+      // He went down meanwhile. Nobody strikes, shoots or throws at somebody who lies there.
+      if (s.players[target].health <= 0) {
+        a.wind[i] = 0;
+        a.delay[i] = 20 + (b.look[i] % 14);
+        continue;
+      }
       if (!--a.wind[i]) {
         strike(g, i, s.players[target]);
         if (u === U.lantern) a.deployed[i] = 1;
@@ -793,7 +804,7 @@ export function armyTick(g: Game) {
       !a.delay[i] &&
       d <= r &&
       attacks[k] < (ranged ? rule.ranged : regroup ? 1 : rule.melee) &&
-      (e > 0 || s.time >= (ranged ? guard.shot : guard.strike)) &&
+      (e > 0 || s.time >= (ranged ? guard.shot : Math.max(guard.strike, guard.still ?? 0))) &&
       e !== 5 &&
       (u !== U.longbowman || a.band[i] > 0 || s.time % 108 < 10) &&
       (!a.band[i] || a.cast[i] > 0 || bandStrikes(g, i));
@@ -886,14 +897,21 @@ export function armyTick(g: Game) {
     let dx = q[0] + p.velocity[0] * ahead - x,
       dz = q[2] + p.velocity[2] * ahead - z;
     const facing = Math.atan2(x - q[0], z - q[2]);
-    const flanker = u === U.dog || u === U.cavalry || u === U.penitent || (!shield && !ranged && !support && !e && (b.look[i] >> 2) % 3 === 0),
+    const flanker = a.round[i] > 0 || u === U.dog || u === U.cavalry || u === U.penitent || (!shield && !ranged && !support && !e && (b.look[i] >> 2) % 3 === 0),
       flank = flanker && d > 5 && d < 30;
     const offset = flank
       ? Math.min(8, d * 0.55) * (i % 2 ? 1 : -1)
       : shield || u === U.spearman
         ? Math.max(-5, Math.min(5, a.rank[i])) * Math.min(1, d / 10)
         : 0;
-    if (offset) {
+    if (a.round[i] && d < 30 && goRound(g, i, p, d, g.steering)) {
+      const { x: X, z: Z } = g.steering;
+      if (!flat && (s.time + i) % 4 === 2) a.curve[i] = w.covered(x, y + 0.6, z, x + X, y + 0.6, z + Z) ? 1 : 0;
+      if (flat || !(a.jam[i] || a.curve[i] || a.glance[i] & 2)) {
+        dx = X;
+        dz = Z;
+      }
+    } else if (offset) {
       const u = dx + offset * Math.cos(facing),
         v = dz - offset * Math.sin(facing),
         far = Math.max(0.1, Math.hypot(u, v)) / Math.min(4, d);
@@ -1116,7 +1134,7 @@ export function armyTick(g: Game) {
     if (b.water[i] && b.water[i] !== 4) pace *= 0.52;
     if (a.deck[i] && p.deck !== a.deck[i] - 1) pace = 0;
     // One of a few who go in together keeps up with the others, shield or not.
-    if (a.cast[i] && s.squads[p.id]?.rush && pace > 0 && d > 2.6 && !waiting) pace = Math.max(pace, 4.7);
+    if (a.cast[i] && ((a.sent[i] && !runsFrom(g, i, p)) || s.squads[p.id]?.rush) && pace > 0 && d > 2.6 && !waiting) pace = Math.max(pace, 4.7);
     const dodge = a.cast[i] && !waiting && !lined && !unseen ? weave(g, i, p, d) : 0;
     if (dodge) {
       const far = Math.max(0.1, Math.hypot(dx, dz)),

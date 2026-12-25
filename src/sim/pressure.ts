@@ -34,6 +34,8 @@ export interface Guard {
   shot: number;
   shove: number;
   grab: number;
+  /** He was pushed hard: nobody begins a blow at him before this tick. See pushed(). */
+  still?: number;
   /** Soldier index + 1 of the man who has hold of the player. */
   held: number;
   until: number;
@@ -65,6 +67,15 @@ export function spare(g: Game, p: PlayerState, amount: number) {
   amount = Math.max(0, Math.min(amount, rules(g).perSecond - sum));
   if (amount) log.push(now, amount);
   return amount;
+}
+
+/** 0.7 s. */
+const STILL = 21;
+/** Something has pushed him hard: a shove, a kick, a horse, a car, a body thrown at him. For 0.7 s nobody begins a blow at him, or it
+ * would swing through the place he has just left. Once for each push: another one meanwhile does not make it longer. */
+export function pushed(g: Game, p: PlayerState) {
+  const m = guardOf(g, p);
+  if (p.health > 0 && g.s.time >= (m.still ?? 0)) m.still = g.s.time + STILL;
 }
 
 /** Throws a player's body about. Walls still stop it. */
@@ -283,6 +294,7 @@ export function crowdIn(g: Game, i: number, p: PlayerState, d: number) {
   if (d > 1.95 || a.delay[i] || p.vehicle !== null || p.health <= 0 || u === U.dog || u === U.cavalry || b.flags[i] & 8 || a.boss[i]) return false;
   const m = guardOf(g, p);
   let kind = 0;
+  if (s.time < (m.still ?? 0)) return false;
   if (s.time >= m.grab && !m.held && mayControl(g, p, i) && !b.shield[i] && u !== U.spearman && d < 1.7 && (goalX[g.playerIndex(p.id)] || goalZ[g.playerIndex(p.id)] || behind(p, b.x[i], b.z[i]))) {
     kind = GRAB;
     m.grab = s.time + 120;
@@ -343,6 +355,7 @@ export function pressing(g: Game, i: number) {
     counter(s, 'press/grab');
   } else {
     knock(p, dx, dz, nudge(b.shield[i] ? 12 : 9));
+    pushed(g, p);
     // With his back to a flight of stairs this throws him.
     shoved(g, p, i, dx, dz, b.shield[i] ? 12 : 9, true);
     hurt(g, p, 3, [b.x[i], b.y[i] + 1.4, b.z[i]], false, true);
