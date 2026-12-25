@@ -1,0 +1,28 @@
+Machine at 2babd726 of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+14.1 min in 137 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **10-epiphany** | **all** | **98** | 155 | 91 | 225 | 0 | 1, 14 min |
+| 10 | soldiers vanishes in sight | 49 | 49 | 0 | 0 | | |
+| 10 | soldiers in a wall, house or prop | 33 | 69 | 0 | 3 | | |
+| 10 | soldiers jumps | 5 | 12 | 0 | 0 | | |
+| 10 | soldiers above the floor | 4 | 7 | 13 | 15 | | |
+| 10 | people of the stage in another body | 3 | 9 | 1 | 1 | | |
+| 10 | soldiers in another body | 2 | 3 | 18 | 35 | | |
+| 10 | people of the stage jumps | 1 | 4 | 0 | 0 | | |
+| 10 | soldiers in the floor | 1 | 1 | 0 | 0 | | |
+| 10 | soldiers turns at once | 0 | 0 | 55 | 162 | | |
+| 10 | people of the stage in a wall, house or prop | 0 | 1 | 0 | 5 | | |
+| 10 | players jumps | 0 | 0 | 4 | 4 | | |
+
+### 10-epiphany
+1. **crowd/levy** vanishes in sight, act houses: 38 cases, 38 severe, 38 of them in sight, in 1 of 1 games. for 0.0 s, 48.3 m from a player at 3:07 (step 5639), alone, seed 2. At -108.0 -28.2 676.0.
+2. **crowd/levy** in a wall, house or prop, act houses: 17 cases, 16 severe, 9 of them in sight, in 1 of 1 games. In wall (brick) of 2151, 0.42 m for 0.5 s, 49 m from a player at 3:06 (step 5580), alone, seed 2. At -171.6 -25.8 708.3; -109.6 -28.0 683.1.
+3. **crowd/levy** in another body, act houses: 24 cases, 0 severe, 0 of them in sight, in 1 of 1 games. In man crowd/levy, 0.22 m for 5.6 s, 53 m from a player at 2:53 (step 5212), alone, seed 2. At -191.0 -25.0 698.0; -148.7 -26.3 693.4; -199.1 -25.5 709.7; -237.0 -24.3 694.8.
+4. **crowd/penitent** vanishes in sight, act houses: 10 cases, 10 severe, 10 of them in sight, in 1 of 1 games. for 0.0 s, 48.1 m from a player at 3:06 (step 5585), alone, seed 2. At -109.0 -28.1 674.3.
+5. **somebody of the stage person:boy# (wait)** in another body, act drag: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In person somebody of the stage person:boy# (wait), 0.37 m for 12.6 s, 49.9 m from a player at 6:36 (step 11883), alone, seed 2. At -226.5 -23.9 619.5.
+6. **lawn/spearman** above the floor, act houses: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. 0.16 m above it for 3.9 s, 36.5 m from a player at 2:42 (step 4889), alone, seed 2. At -213.0 -25.6 713.9. Moved by `content/missions/10-epiphany/crowd.ts:215 < content/missions/10-epiphany/index.ts:23 < src/sim/acts.ts:313; content/missions/10-epiphany/crowd.ts:216 < content/missions/10-epiphany/index.ts:23 < src/sim/acts.ts:313`
+7. **somebody of the stage person:boy# (wait)** in another body, act drag: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In person somebody of the stage person:cook (wait), 0.36 m for 3.9 s, 55.7 m from a player at 6:39 (step 11970), alone, seed 2. At -232.5 -23.8 620.5.
+8. **lawn/levy** above the floor, act houses: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. 0.18 m above it for 3.6 s, 36.3 m from a player at 2:46 (step 5009), alone, seed 2. At -213.6 -25.5 713.4. Moved by `content/missions/10-epiphany/crowd.ts:215 < content/missions/10-epiphany/index.ts:23 < src/sim/acts.ts:313; content/missions/10-epiphany/crowd.ts:216 < content/missions/10-epiphany/index.ts:23 < src/sim/acts.ts:313`
+9. **crowd/levy** jumps, act houses: 6 cases, 6 severe, 4 of them in sight, in 1 of 1 games. 0.8 m for 0.0 s, 13.9 m from a player at 2:43 (step 4910), alone, seed 2. At -192.3 -24.9 703.2; -199.2 -25.5 709.2; -236.2 -24.3 693.7.
+10. **crowd/penitent** in a wall, house or prop, act houses: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. In wall (brick) of 2151, 0.42 m for 0.4 s, 49.2 m from a player at 3:05 (step 5571), alone, seed 2. At -109.6 -28.0 683.1. Moved by `content/missions/10-epiphany/crowd.ts:241 < content/missions/10-epiphany/index.ts:23 < src/sim/acts.ts:313; content/missions/10-epiphany/crowd.ts:242 < content/missions/10-epiphany/index.ts:23 < src/sim/acts.ts:313`
