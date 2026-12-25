@@ -2,7 +2,7 @@
 export const worn=(t:number)=>Math.max(0,1-Math.min(1,t/.72)**1.4*.8)*Math.max(0,Math.min(1,(1-t)*4));
 
 /** The dust of a fallen house: up in half a second, there for as long again as it takes to look, then slowly gone. */
-export const settling=(t:number)=>Math.min(1,t*14)*(t<.45?1:Math.max(0,1-((t-.45)/.55)**1.3));
+export const settling=(t:number)=>Math.min(1,t*24)*(t<.45?1:Math.max(0,1-((t-.45)/.55)**1.3));
 
 /** The share of its strength a wall has lost at which one sees it: first cracks, then its skin comes off, then it hardly stands. */
 export const STAGES=[.28,.55,.8] as const;
