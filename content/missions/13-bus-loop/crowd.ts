@@ -209,14 +209,21 @@ export function ahead(at: Vec3): Vec3 {
 }
 /** The stair those from the deck come down, from its foot. A mark on the roof itself is seen through three ceilings. */
 const STAIR = groups.deck.way.slice(1, -3).reverse();
-/** Where to go next for somebody who has to get to `to` on the top deck: landing after landing. */
+/**
+ * Where to go next for a crew that has to get to `to` on the top deck: landing after landing, before the one who is furthest up. It was
+ * the way of the first player alone. When he went back for somebody the mark fell to the foot of the stair, and those on the second floor
+ * turned round: four people went up and down for nine minutes.
+ */
 export function upstairs(c: C, to: Vec3): Vec3 {
-  const n = c.counters, me = c.players.find((p) => p.health > 0)?.position;
-  if (!me || to[1] < 23) return to;
-  // Once up, up: only somebody who is down on the floor again and has walked away begins at the foot.
-  if (me[1] < 18 && Math.hypot(me[0] - STAIR[0][0], me[2] - STAIR[0][2]) > 14) n['deck/up'] = 0;
-  let k = me[1] > 24.3 ? STAIR.length : (n['deck/up'] ?? 0);
-  while (k < STAIR.length && Math.hypot(me[0] - STAIR[k][0], me[2] - STAIR[k][2]) < 2.2 && Math.abs(me[1] - STAIR[k][1]) < 1.6) k++;
+  const n = c.counters, all = c.players.filter((p) => p.health > 0 && p.stance !== 'downed').map((p) => p.position);
+  if (!all.length || to[1] < 23) return to;
+  if (all.some((p) => p[1] > 24.3)) { n['deck/up'] = STAIR.length; return to; }
+  let k = Math.min(n['deck/up'] ?? 0, STAIR.length);
+  // Nobody is left on the storey it leads on from: again from where the highest of them stands. And from the foot, if all of them have walked away from it.
+  const top = Math.max(...all.map((p) => p[1]));
+  if (k > 0 && top < STAIR[k - 1][1] - 2.5) k = Math.max(0, STAIR.findIndex((at) => at[1] > top - 0.6));
+  if (top < 18 && all.every((p) => Math.hypot(p[0] - STAIR[0][0], p[2] - STAIR[0][2]) > 14)) k = 0;
+  while (k < STAIR.length && all.some((p) => Math.hypot(p[0] - STAIR[k][0], p[2] - STAIR[k][2]) < 2.2 && Math.abs(p[1] - STAIR[k][1]) < 1.6)) k++;
   n['deck/up'] = k;
   return STAIR[k] ?? to;
 }

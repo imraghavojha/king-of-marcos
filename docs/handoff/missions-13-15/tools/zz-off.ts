@@ -1,0 +1,23 @@
+// node tools/zz-off.ts <players> <seed> [act=tower] [minutes=6]: mission 13 from that act on, played by person.ts. In `out`, and with ALL=1 always, every second each player: metres along the wall / out over it, height, stance, vehicle, speed, marker. STILL lines: whoever moved less than 1.5 m for 15 s on foot.
+const R = '../'; const [N, q, act, most] = [+process.argv[2], +process.argv[3], process.argv[4] ?? 'tower', +(process.argv[5] ?? 6)];
+const { levelFor } = await import(R + 'tools/lab/level.ts'); const { Session } = await import(R + 'src/lab/session.ts'); const { person } = await import(R + 'tools/lab/person.ts'); const { led, isComplete } = await import(R + 'src/lab/adapter.ts');
+const s: any = new Session({ mission: '13-bus-loop', seed: q, act, players: [0, 1, 2, 3].slice(0, N).map((id) => ({ id, character: ['raghav', 'aadin', 'dhruv', 'mohit'][id], name: '' })) } as any, (await levelFor('13-bus-loop'))()), g = s.game;
+const ws = g.s.players.map((_: any, i: number) => person(g, q + i * 31, i));
+let snap: any = { tick: 0, players: g.s.players, soldiers: g.s.army.view, vehicles: g.s.vehicles, objective: g.s.objective, props: g.s.props, people: g.s.people, pickups: g.s.pickups }, was = '', from = 0;
+const f = (x: number) => x.toFixed(1), still: any[] = g.s.players.map((p: any) => ({ at: [...p.position], t: 0 })), lost = g.s.players.map(() => 0);
+if (process.env.FROM) g.s.players.forEach((p: any, k: number) => { const v = process.env.FROM!.split(',').map(Number); p.position = [v[0] - k * 0.8, v[1], v[2] + k * 0.8]; });
+if (process.env.GAP) { const w = g.world, x = -600 - 0.704 * 15.8, z = -36.1 - 0.71 * 15.8, y = 25.3; for (const j of w.around(x, z, 3.4)) { const { panel, owner, b } = w.boxes[j]; if (panel.kind === 'wall' && owner === j && w.hp[j] > 0 && Math.hypot(panel.center[0] - x, panel.center[1] - y, panel.center[2] - z) < 1.2) g.runtime.act({ collapse: b, panels: [j - w.panelBase(b)] }); } }
+for (let i = 0; i < 1800 * most; i++) {
+  const l = led(g, snap), put = ws.map((w: any) => w.play(l)), o = s.step(put, ...ws.map((w: any) => w.look)); snap = o.snapshot;
+  const id = (g.s.objective?.id ?? '?') + '/' + (g.runtime.big || ''); if (id !== was) { console.log(`${f(i / 30)} s ${id}`); if (id.split('/')[0] !== was.split('/')[0]) from = i; was = id; }
+  if (process.env.WHO && was.startsWith('tower') && i % 300 === 0) { const v = g.s.army.view, a = g.s.army, by: any = {}; for (let k = 0; k < v.count; k++) if (a.hp[k] > 0) { const n = a.groups[a.group[k]] || '-', d = Math.min(...g.s.players.map((p: any) => Math.hypot(p.position[0] - v.x[k], p.position[2] - v.z[k]))); if (d < 35) by[n] = (by[n] ?? 0) + 1; } console.log('  WHO', (i / 30).toFixed(0), JSON.stringify(by), 'mark', JSON.stringify(l.objective?.target?.map((x: number) => Math.round(x)))); }
+  for (const e of o.events) if (e.type === 'playerHurt' && process.env.HURT) console.log('  hurt', JSON.stringify(e).slice(0, 160));
+  g.s.players.forEach((p: any, k: number) => {
+    const c = still[k], line = () => `${p.position.map(f).join()} along ${f(-0.704 * (p.position[0] + 600) - 0.71 * (p.position[2] + 36.1))} out ${f(0.71 * (p.position[0] + 600) - 0.704 * (p.position[2] + 36.1))} ${p.stance}${p.stunt ? ' ' + JSON.stringify(p.stunt) : ''} hp ${Math.round(p.health)} -> ${(l.objective?.target ?? []).map((x: number) => x.toFixed(0)).join()}`;
+    if (p.vehicle !== null || Math.hypot(p.position[0] - c.at[0], p.position[1] - c.at[1], p.position[2] - c.at[2]) > 1.5) { if (i - c.t > 450) console.log(`STILL p${k + 1} ${f(c.t / 30)}-${f(i / 30)} s (${was}) at ${c.at.map(f).join()}`); c.at = [...p.position]; c.t = i; }
+    else if (i - c.t === 450) console.log(`  still for 15 s: p${k + 1} ${line()} use ${p.use} weapon ${p.weapon} ${p.ammo}/${p.reserve} input ${JSON.stringify(put[k])} near ${JSON.stringify([...(snap.pickups ?? []).map((q: any) => ['pickup ' + (q.kind ?? q.type), q.position]), ...(snap.props ?? []).map((q: any) => ['prop ' + q.id + (q.active ? '' : ' off'), q.position]), ...g.s.players.filter((q: any) => q !== p).map((q: any) => ['player ' + q.id + ' ' + q.stance, q.position])].map(([n, a]: any) => [n, Math.round(Math.hypot(a[0] - p.position[0], a[2] - p.position[2]) * 10) / 10]).filter((x: any) => x[1] < 5))}`);
+    if (i % 30 === 0 && (process.env.ALL === '1' || (process.env.ALL === 'tower' && was.startsWith('tower')) || was.startsWith('out')) && (process.env.ALL || i - from < 30 * 90)) console.log(`  ${f(i / 30)} p${k + 1} ${p.vehicle !== null ? 'v' + p.vehicle + ' ' : ''}${line()}`);
+  });
+  if (isComplete(o.events) || (was.startsWith('out') && i - from > 30 * 100) || was.startsWith('counted')) break;
+}
+process.stdout.write('', () => process.exit(0));

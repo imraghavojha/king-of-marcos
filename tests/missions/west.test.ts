@@ -3,7 +3,7 @@ import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import city13 from '../../content/missions/13-bus-loop/index.ts';
 import { groups, ids, type GroupId } from '../../content/missions/13-bus-loop/places.ts';
-import { coach, everybody } from '../../content/missions/13-bus-loop/crowd.ts';
+import { coach, everybody, upstairs } from '../../content/missions/13-bus-loop/crowd.ts';
 import { lines } from '../../content/missions/13-bus-loop/lines.ts';
 import { aboard, down, edge, ROLL, rolled, WALL } from '../../content/missions/13-bus-loop/bridge.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
@@ -208,6 +208,30 @@ test('from the roof the mark leads down the stair and never back up, and the bus
   assert.ok(g.runtime.elapsed > 60 && off(bus.position, from) < 3 && bus.health >= 1, `${g.runtime.elapsed} s, ${bus.position}`);
   run(g, 10, [-596, 14, -30]);
   assert.ok(off(mark(), bus.position) < 0.1 && off(bus.position, from) < 3 && bus.health >= 900);
+});
+test('up the garage the mark goes before whoever is highest, whatever the first player does, and nobody can lose the way', () => {
+  const g = start(), c = g.runtime, first = g.s.players[0], stair: Vec3[] = [], roof = edge(4, 2.5);
+  c.act({ goto: 'tower' });
+  delete g.s.counters['deck/up'];
+  g.s.players.push({ ...structuredClone(first), id: 1 });
+  const [a, b] = g.s.players, from: Vec3 = [-580, 14, -65];
+  a.position = [...from]; b.position = [...from];
+  // The second one walks up. The first one goes back down for somebody again and again.
+  for (let i = 0; i < 20 && upstairs(c, roof) !== roof; i++) {
+    const next = upstairs(c, roof);
+    assert.ok(!stair.length || next[1] >= stair.at(-1)![1] - 0.01, `down again at ${next}`);
+    stair.push(next);
+    b.position = [...next];
+    a.position = i % 2 ? [...from] : [...stair[0]];
+  }
+  assert.equal(upstairs(c, roof), roof);
+  assert.ok(stair.length > 4 && stair.at(-1)![1] > 24, stair.join(' | '));
+  // Whoever was highest falls all the way: from the foot again, not from a landing nobody can see.
+  b.position = [...from]; a.position = [...from];
+  assert.deepEqual(upstairs(c, roof), stair[0]);
+  // Lying on the ground he leads nobody.
+  b.position = [...stair[3]]; b.stance = 'downed'; b.health = 0;
+  assert.deepEqual(upstairs(c, roof), stair[0]);
 });
 test('whoever catches the broken edge is up again after a few seconds, also when nobody gives him a hand', () => {
   const g = start();
