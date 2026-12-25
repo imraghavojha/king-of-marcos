@@ -941,6 +941,26 @@ test('keys: one, two, and somebody has to be three. What he says about it was de
   assert.ok(line(lied.events, lines.notThree) && said(lied.events, 'party/seen') && lied.n['lane/loud'] !== undefined, 'whoever has lied to him twice is not three');
   assert.ok(fed.n['lane/at'] !== undefined && (fed.n['lane/loud'] ?? Infinity) > fed.n['lane/at'] + 60, 'they are still looking in front');
 });
+test('house: they set off when he begins to look for the bolt, not when he has his hand on it', () => {
+  const g = start();
+  g.tick();
+  act(g, 'house');
+  let came = Infinity;
+  for (let t = 0; t < 35 && came === Infinity; t++) { stay(g, 1, [areas.ice.center], 0, () => (g.s.players[0].health = 100)); if (count(g, /^hunt$/) >= 4) came = t; }
+  assert.ok(ctx(g).work('breakerPin') < 0.02, 'nobody has touched the bolt');
+  assert.ok(came < 30, `they came after ${came} s`);
+});
+test('lane: one file after the other for one and two, in twos for three and four', () => {
+  for (const players of [1, 2, 3, 4]) {
+    const g = start(players);
+    g.tick();
+    act(g, 'lane');
+    g.s.counters['lane/loud'] = g.s.time;
+    const up: number[] = [];
+    for (let t = 0; t < 30; t++) { stay(g, 1, [], 0, () => g.s.players.forEach((p) => (p.health = 100))); up.push(g.s.counters.files ?? 0); }
+    assert.deepEqual([up[5], up[15]], [[1, 1], [1, 2], [2, 3], [2, 4]][players - 1], `${players}: ${up}`);
+  }
+});
 test('keys: whoever has only walked round him finds him sitting there all the same', () => {
   const g = start();
   g.tick();

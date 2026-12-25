@@ -48,10 +48,11 @@ const always: Beat[] = [
   alive('truce', truce), alive('after', aftermath), alive('sign', signTick), alive('props', propUp), alive('stores', stores), alive('cook', cook), alive('van', van), alive('locked', locked), alive('strays', strays), alive('mourner', grief), alive('boy', boy), alive('push', push), alive('now', now), alive('life', life), alive('warm', fires4),
   alive('fires', (c) => { if (!['hide', 'home'].includes(c.id)) keepFires(c, fires); }),
 ];
-/** One file of the company for each player, one after the other. The others have eaten with you. */
+/** One file of the company for each player, one after the other. The others have eaten with you. For three and four they come in twos: one at a time each of them
+ * was shot on its way up the lane before the next had set off. */
 function files(c: C) {
   const n = c.counters.files ?? 0, want = Math.min(c.players.length, 4);
-  if (n < want && loud(c) > 2 + n * 10) { c.counters.files = n + 1; c.act({ group: 'company' + n, pose: 'join' }); if (!n) for (let k = want; k < 4; k++) c.act({ group: 'company' + k, pose: 'spectate' }); }
+  if (n < want && loud(c) > 2 + (want > 2 ? n >> 1 : n) * 10) { c.counters.files = n + 1; c.act({ group: 'company' + n, pose: 'join' }); if (!n) for (let k = want; k < 4; k++) c.act({ group: 'company' + k, pose: 'spectate' }); }
 }
 /** The table with everybody at it. In the metres of the frame in sign.ts: across, up, towards the street. */
 const TABLE = { on: 'board', at: [-1.5, 1, 4.9] as Vec3, half: [2.7, 1.5, 3.8] as Vec3, pull: 0.65, wider: 0, back: 0 };
@@ -252,7 +253,8 @@ export default {
       ],
       // The house has only just come down. For a while nobody comes in to look.
       breath: 14,
-      pressure: { limit: 9, rest: [16, 26], mix: house },
+      // Nine of these are the guards outside, who stay out there and are counted. With nine for all of them nobody who was sent for got in before they had left.
+      pressure: { limit: 15, rest: [16, 26], mix: house },
       beats: [
         alive('apart', apart),
         ...always,
@@ -264,7 +266,9 @@ export default {
         { id: 'cold', gap: 3, when: (c) => c.counters['cooler/out'] === undefined && c.work('breakerPin') < 0.02 && c.elapsed > 22, actions: [lines.cold] },
         // Whoever has listened to the speaker knows how it goes.
         { id: 'knack', when: (c) => c.counters['knows/bolt'] !== undefined && !free(c) && c.work('breakerPin') > 0.02 && (c.counters['work/breakerPin'] += 5 * 30) > 0, actions: [cue('cooler/knack')] },
-        { id: 'hold', when: (c) => !free(c) && c.counters.risen !== undefined && c.work('breakerPin') > 0.12 && (c.work('breakerPin') < 0.5 && c.counters['cooler/out'] === undefined && c.act(lines.hold), true), actions: [send(['levy', 'manAtArms', 'levy', 'looter'], 'behind', 'hunt', true)] },
+        // They set off while he looks for the bolt. Called when he already had his hand on it, they came to an empty house and met him in the lane.
+        { id: 'comes', when: (c) => !free(c) && c.counters.risen !== undefined && c.elapsed > 1, actions: [send(['levy', 'manAtArms', 'levy', 'looter'], 'behind', 'hunt', true)] },
+        { id: 'hold', when: (c) => !free(c) && c.counters.risen !== undefined && c.work('breakerPin') > 0.12 && (c.work('breakerPin') < 0.5 && c.counters['cooler/out'] === undefined && c.act(lines.hold), true), actions: [] },
         { id: 'half', when: (c) => !free(c) && c.counters.risen !== undefined && c.work('breakerPin') > 0.55 && (c.counters['cooler/out'] === undefined && c.act(lines.half), true), actions: [send(['porter', 'levy', 'levy', 'spearman'], 'strip')] },
         { id: 'told', when: (c) => since(c, 'cook/out') > 3.5 && since(c, 'cook/out') < 30, actions: [lines.cook2] },
         // From above, now that there is a hole.
