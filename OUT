@@ -1,0 +1,56 @@
+Machine at 53d694f0c of 2026-12-25 06:30, packs cloud-inputs-1225-0624; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+
+16-first-day, seed 1
+plays along       MISSED  light 80%, goes 79%, silence 12%, meet 0%, crush 0%, hand 100%, hold 100%, turns 97%, look 100%
+  plays along: "silence" in sight for 12% of the 5.4 s, more than half is needed
+  plays along: "meet" in sight for 0% of the 4.4 s, more than half is needed
+  plays along: "crush" in sight for 0% of the 5.0 s, more than half is needed
+looks away        saw it  light 67%, goes 100%, silence 70%, meet 67%, crush 100%, hand 100%, hold 92%, turns 81%, look 81%
+stops             saw it  light 80%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 95%, turns 94%, look 100%
+runs back         may miss  light 83%, goes 67%, silence 100%, meet 95%, crush 100%, hand 100%, hold 60%, turns 47%, look 100%
+  runs back: "turns" in sight for 47% of the 9.9 s, more than half is needed
+shoots elsewhere  MISSED  light 73%, goes 99%, silence 50%, meet 9%, crush 0%, hand 42%, hold 99%, turns 84%, look 87%   (refused to look at hand, one each time is allowed)
+  shoots elsewhere: "silence" in sight for 50% of the 5.4 s, more than half is needed
+  shoots elsewhere: "meet" in sight for 9% of the 4.4 s, more than half is needed
+  shoots elsewhere: "crush" in sight for 0% of the 5.0 s, more than half is needed
+goes down         saw it  light 68%, goes 75%, silence 93%, meet 100%, crush 100%, hand 100%, hold 100%, turns 81%, look 100%
+stays behind      saw it  light 73%, 2nd: light 94%, goes 63%, 2nd: goes 100%, silence 100%, 2nd: silence 100%, meet 100%, 2nd: meet 100%, crush 100%, 2nd: crush 100%, hand 100%, 2nd: hand 93%, hold 86%, 2nd: hold 100%, turns 70%, 2nd: turns 96%, look 98%, 2nd: look 100%
+
+16-first-day, seed 2
+plays along       saw it  light 71%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 100%, turns 87%, look 100%
+looks away        saw it  light 64%, goes 100%, silence 71%, meet 66%, crush 100%, hand 100%, hold 86%, turns 82%, look 82%
+stops             saw it  light 75%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 96%, turns 91%, look 100%
+runs back         may miss  light 75%, goes 52%, silence 100%, meet 100%, crush 100%, hand 100%, hold 51%, turns 20%, look 61%
+  runs back: "turns" in sight for 20% of the 9.9 s, more than half is needed
+shoots elsewhere  MISSED  light 31%, goes 92%, silence 100%, meet 100%, crush 100%, hand 100%, hold 74%, turns 69%, look 82%
+  shoots elsewhere: "light" in sight for 31% of the 14.8 s, more than half is needed
+goes down         saw it  light 71%, goes 97%, silence 100%, meet 100%, crush 100%, hand 100%, hold 96%, turns 65%, look 90%
+stays behind      saw it  light 80%, 2nd: light 94%, goes 100%, 2nd: goes 100%, silence 100%, 2nd: silence 100%, meet 100%, 2nd: meet 100%, crush 51%, 2nd: crush 100%, hand 90%, 2nd: hand 100%, hold 93%, 2nd: hold 100%, turns 84%, 2nd: turns 96%, look 100%, 2nd: look 100%
+
+16-first-day, seed 3
+plays along       saw it  light 81%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 96%, turns 95%, look 76%
+looks away        MISSED  light 64%, goes 100%, silence 71%, meet 66%, crush 100%, hand 100%, hold 92%, turns 43%, look 80%
+  looks away: "turns" in sight for 43% of the 9.9 s, more than half is needed
+stops             saw it  light 76%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 97%, turns 92%, look 100%
+runs back         may miss  light 50%, goes 53%, silence 100%, meet 100%, crush 100%, hand 100%, hold 100%, turns 0%, look 29%   (refused to look at turns, one each time is allowed)
+  runs back: "light" in sight for 50% of the 12.9 s, more than half is needed
+  runs back: "look" in sight for 29% of the 9.0 s, more than half is needed
+shoots elsewhere  saw it  light 80%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 100%, turns 0%, look 62%   (refused to look at turns, one each time is allowed)
+goes down         saw it  light 77%, goes 67%, silence 100%, meet 100%, crush 100%, hand 100%, hold 100%, turns 91%, look 100%
+stays behind      saw it  light 80%, 2nd: light 94%, goes 84%, 2nd: goes 100%, silence 88%, 2nd: silence 100%, meet 100%, 2nd: meet 100%, crush 100%, 2nd: crush 100%, hand 100%, 2nd: hand 100%, hold 100%, 2nd: hold 100%, turns 72%, 2nd: turns 96%, look 76%, 2nd: look 100%
+Waiting for the GPU
+sysctl: cannot stat /proc/sys/kern/memorystatus_vm_pressure_level: No such file or directory
+sysctl: cannot stat /proc/sys/kern/sched_recommended_cores: No such file or directory
+No real picture: TimeoutError: page.waitForFunction: Timeout 150000ms exceeded.. The drawings are in the reports.
+
+Seen by six of seven, only the impatient one (runs back) may miss it, in two of three seeds (1, 2, 3):
+16-first-day: yes
+  yes  light 7/6/6, goes 7/7/7, silence 5/7/7, meet 5/7/7, crush 5/7/7, hand 7/7/7, hold 7/7/7, turns 6/6/6, look 7/7/6
+
+First hit and finish, which nobody may miss:
+16-first-day: light 7/6/6 MISSED by shoots elsewhere (seed 2), runs back (seed 3); goes 7/7/7
+
+Something within 1.5 m of the lens that covers a third of the player or a quarter of what matters: under 5% of a step's pictures in two of three seeds. Only a report, it fails nothing:
+16-first-day: all steps under
+  under light 3%/3%/4% (there 97%), goes 1%/2%/2% (there 98%), silence 3%/0%/0% (there 95%), meet 3%/4%/3% (there 95%), crush 0%/2%/0% (there 100%), hand 4%/4%/13% (there 98%), hold 2%/2%/1% (there 95%), turns 2%/1%/0% (there 81%), look 1%/0%/2% (there 89%)
+Only what the simulation knows is counted. Things that are only drawn (ropes, curtains, dust, smoke, flags) can hide the picture and are not in these numbers.
