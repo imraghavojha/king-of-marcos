@@ -1,4 +1,4 @@
-new red 0, parts 0 of 3, running (breach, first-day and life-16 are through)
+new red 0, parts 2 of 3 (the whole list of the order is through)
 Commit d9a5b559 of cloud/next against base 93d394b2 (same base as before), files of cloud-inputs-1224-1715. Nothing in here is from fb54fb29.
 
 MISSION 16
@@ -6,3 +6,21 @@ MISSION 16
     life-16, "on foot, quad: one gets to each of them": GREEN. Nobody stands still at -151.2, -9.1, -29.0 or anywhere else.
     It was green on 79c70778 and on 5c3f14b6 as well, there with the older files (cloud-inputs-1224-1536). So whoever saw it stuck
     had another state or other built files than this machine.
+
+NEW RED
+    none
+
+CURED
+    tests/missions/toll-road.test.ts        in the motel act the marker leads on ... (new red of rounds 1 and 2)
+    tests/characters/thrown.test.ts         the dead lie still, also when others step over them (new red of rounds 1 and 2, the test was changed)
+    tests/characters/players-hands.test.ts  nobody has claws ... (was old)
+
+RED ON BOTH, OLD
+    tests/missions/still-water.test.ts  whoever goes in beside the walk: the arrow leads to steps ...: 44/2.4: at 42.7
+    src/client/core/awnings.test.ts     the list is that of the city as it is built now
+
+PARTS                                                                      files  red tests (new)
+1 tests/missions of the list, with breach and first-day                       31  1 (0)
+2 tests/sim course, plays, big; tests/characters; src/client/core/*           17  1 (0)
+3 not on the list: water-lake, water-tide, water-tide-picture (changed since
+  79c70778), and "everything else" of round 2, on d9a5b559                   140  running
