@@ -21,6 +21,7 @@ import { asked, KNOWS, POST, warmProps } from '../../content/missions/03-dine-in
 import { BOILS } from '../../content/missions/03-dine-in/chores.ts';
 import { PUSH } from '../../content/missions/03-dine-in/boy.ts';
 import { waiting, along, BELT, heading } from '../../content/missions/03-dine-in/ride.ts';
+import { T } from '../../content/missions/03-dine-in/sign.ts';
 import { how, over, plan, spoons, credit } from '../../content/missions/03-dine-in/table.ts';
 import { needs } from '../../content/missions/03-dine-in/voice.ts';
 
@@ -241,12 +242,36 @@ test('the sign: it leans, lies down on the roof, comes through and tears loose, 
   for (const e of events) if (e.type === 'playerHurt') hurt.push(e);
   assert.ok(at['sign/lean'] < at['sign/roof'] && at['sign/roof'] < at['sign/through'] && at['sign/through'] < at['sign/down'], JSON.stringify(at));
   assert.ok(at['sign/roof'] > 6, 'there is a warning of three seconds, after everybody has finished his sentence');
+  assert.ok(T.through - T.roof >= 3.5 && T.tears - T.through >= 3.5, 'whoever looked elsewhere needs up to 2.3 s to turn round');
   assert.ok(said(events, 'big/over') && ctx(g).id !== 'among');
   assert.equal(hurt.length, 0);
   // It lies where the table was, and the sky is over it.
   const c = g.world.course!, pose = c.pose(c.piece('sign'));
   assert.ok(Math.abs(depthOf(pose.p) + 6.5) < 2, String(depthOf(pose.p)));
   assert.equal(g.world.covered(...room(-1, -5, 3), ...room(-1, -5, 9)), false, 'the roof is still there');
+});
+test('the sign: as long as it comes down nobody within eight metres is awake, whoever was at the table', () => {
+  for (const n of [1, 4]) {
+    const g = inside(n), near = new Map<string, number>();
+    dine(g, 130, Array.from({ length: n }, () => ({ say: honest, eats: true })), ended);
+    assert.ok(ctx(g).person('boy'), 'the boy was never brought, and nobody with him');
+    let ticks = 0;
+    for (let t = 0; t < 26 * 30 && ctx(g).big !== 'over'; t++) {
+      stay(g, 1 / 30, g.s.players.map((_, i) => room(3, -1.4 - i)));
+      if (!['groan', 'roof', 'through', 'down', 'look back'].includes(ctx(g).big)) continue;
+      ticks++;
+      const a = g.s.army, v = a.view, awake = new Set<string>();
+      for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && g.s.players.some((p) => apart(p.position, [v.x[i], v.y[i], v.z[i]]) < 8)) awake.add(a.groups[a.group[i]]);
+      for (const k of awake) near.set(k, (near.get(k) ?? 0) + 1);
+    }
+    assert.ok(ticks > 300, `only ${ticks} ticks of it were looked at`);
+    // Those who fall in with the roof need a moment until they sit. They are part of the picture.
+    assert.ok((near.get('riggers') ?? 0) <= 45, `riggers for ${near.get('riggers')} ticks`);
+    near.delete('riggers');
+    assert.deepEqual([...near], [], String(n));
+    stay(g, 14, g.s.players.map((_, i) => room(3, -1.4 - i)));
+    assert.ok(g.s.counters['boy/loose'] !== undefined, 'afterwards he is one of them again');
+  }
 });
 test('somebody who stays under it is hurt, and plays on from beside it', () => {
   const g = inside(), under = room(-1.4, -4.6);

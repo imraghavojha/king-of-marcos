@@ -5,7 +5,7 @@ step: the glance waits for its count; meanwhile the supper of mission 3 (shock) 
 Nothing yet. **e4efd2c4 (the glance) must NOT go in before the count below is back.**
 
 ## Tested
-On e4efd2c4: type check clean. tests/sim: glance, gesture, ranks, nerve, pastime, 50 of 50 pass. tests/missions/dine-in.test.ts still running.
+On e4efd2c4: type check clean. tests/sim: glance, gesture, ranks, nerve, pastime, 50 of 50 pass. tests/missions/dine-in.test.ts and tests/sim/shock.test.ts, 106 of 106 pass.
 One game each, only to see that the commands below work: `acts 13`, one player, seed 1: finished in 7:40, no downs. `blocked 08`, seed 1: soldiers who do nothing 1 of 66 (2 %), the boss at the lectern reacted all 19 times. One game proves nothing.
 
 ## For the testers
