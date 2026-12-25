@@ -96,9 +96,22 @@ export const course: CourseDef = {
 // ---- The simulation's side
 export const rolled = (c: C) => c.piece('roller') >= ROLL;
 export const down = (c: C) => c.counters['tower/down'] !== undefined;
+/**
+ * What one walks on in the garage, and what carries it, holds. A column of it falls after a dozen hits, and the crew's own rounds that go
+ * past the men on its lowest storey are enough: with four players the front of all three decks came down before the tower was there. The
+ * wall was gone then, the marker hung in the air, and nobody could go on. Walls, windows and parapets break as everywhere.
+ */
+function holds(c: C) {
+  const w = host(c).world;
+  for (let i = 0; i < w.boxes.length; i++) {
+    const { panel: { kind, center: [px, y, pz] } } = w.boxes[i], x = px + 600, z = pz + 36.1, a = -0.704 * x - 0.71 * z, o = 0.71 * x - 0.704 * z;
+    if ((kind === 'column' || kind === 'floor' || kind === 'stair') && w.hp[i] > 0 && y > 13.5 && y < 25.5 && a > -27 && a < 71 && o > -42 && o < 2) w.hp[i] = 1e6;
+  }
+}
 /** The second tower is the same one, standing: it takes the first one's place in a tick in which nobody can be on it. */
 export function tower(c: C) {
   const state = host(c).world.course!.state, keep = 1;
+  if (mark(c, 'garage/holds')) holds(c);
   if (mark(c, 'keep/hidden') && !state.gone.includes(keep)) state.gone.push(keep);
   if (rolled(c) && mark(c, 'keep/stands')) {
     state.gone = state.gone.filter((i) => i !== keep);

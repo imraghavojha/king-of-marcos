@@ -390,6 +390,18 @@ test('down the garage the mark waits at the foot for twelve seconds, and then le
   for (const p of stair.slice(5).filter((at) => at[1] > 15.6)) { const y = height([-600, 14, -20], p); assert.ok(y <= low + 0.01, `${y}`); low = y; }
   assert.equal(low, foot[1]);
 });
+test('nobody can shoot the garage down under the big moment, but its walls and the houses beside it still break', () => {
+  const slab = (kind: 'column' | 'floor' | 'wall', center: Vec3, half: Vec3, supports: number[] = []) => ({ kind, surface: 'concrete', build: 'slab', storey: 0, center, half, yaw: 0, pitch: 0, health: 707, mass: 900, need: 0.5, supports, outline: null, opening: null });
+  const [x, , z] = edge(4, -4), house = { id: 990001, name: '', hero: false, enterable: false, min: [x - 60, 13, z - 60], max: [x + 60, 26, z + 60], panels: [slab('column', [x, 15.9, z], [0.3, 1.8, 0.3]), slab('floor', [x, 17.8, z], [3, 0.1, 3], [0]), slab('wall', [x + 2, 15.9, z], [0.1, 1.8, 1]), slab('column', [x + 45, 15.9, z + 45], [0.3, 1.8, 0.3])] };
+  const g = new Game({ seed: 5, mission: loop.id, players: [{ id: 0, name: '', character: 'raghav' }] }, { mission: { ...loop, heroSets: undefined, structures: [...loop.structures, house as never] }, capacity: 400 });
+  g.runtime.act({ director: false });
+  run(g, 0.2);
+  const base = g.world.panelBase(990001)!, stands = (i: number) => g.world.hp[base + i] > 0;
+  // Three magazines into each of them.
+  for (let n = 0; n < 60; n++) for (let i = 0; i < 4; i++) if (i !== 1) g.world.damage(g, base + i, 100, [0, 0, 1], house.panels[i].center);
+  run(g, 1.5);
+  assert.deepEqual([0, 1, 2, 3].map(stands), [true, true, false, false]);
+});
 test('up the garage the mark goes before whoever is highest, whatever the first player does, and nobody can lose the way', () => {
   const g = start(), c = g.runtime, first = g.s.players[0], stair: Vec3[] = [], roof = edge(4, 2.5);
   c.act({ goto: 'tower' });
