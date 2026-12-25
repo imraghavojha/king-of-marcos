@@ -197,3 +197,17 @@ test('the cold lamps in the west reach whoever stands on the heap, and no wall i
   });
   assert.ok(seen > 0);
 });
+
+test('nothing lies or stands where the lens has to be: the wreck is out in the field, the lane behind him is free, and what he is carried to stays ahead of him', built, () => {
+  let carried = 0, covered = 0;
+  const { g } = breach(130, 'turns', (q) => {
+    if (big.steps[q.s.acts.big?.step ?? -1]?.id !== 'crush') return;
+    const v = q.s.army.view, [x, , z] = q.s.players[0].position; carried++;
+    assert.ok(q.world.course!.state.gaze!.at[0] > x, `the view is pulled back to ${q.world.course!.state.gaze!.at} and he is at ${x}`);
+    for (let i = 0; i < v.count; i++) if (q.s.army.hp[i] > 0 && x - v.x[i] > 0.6 && x - v.x[i] < 3 && Math.abs(v.z[i] - z) < 0.5) { covered++; break; }
+  });
+  assert.ok(carried > 200 && covered < carried * 0.1, `${covered} of ${carried}`);
+  const { army } = g.s, k = army.groups.indexOf('tower1'), i = army.group.findIndex((n, j) => n === k && j < army.view.count);
+  assert.ok(i >= 0 && Math.abs(army.view.yaw[i]) < 0.1, `the wreck lies at ${army.view.yaw[i]}`);
+  for (const f of FRIENDS) { const [x, y, z] = stands(f, HEAP); assert.ok(!g.world.blocked(x, y + 0.3, z, 0.28, 1), `${f.id} is in a wall`); }
+});

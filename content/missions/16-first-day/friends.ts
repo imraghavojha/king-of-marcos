@@ -26,7 +26,8 @@ export const helpers = (freed: Campaign['freed']) => FRIENDS.filter((f) => f.rea
 export const HEAP = -1;
 export function stands(f: Friend, step: number): Vec3 {
   // Four at each end of it. The middle is for the players and for what they are looking at. In the south it goes down in steps, and the outer two are on the first.
-  if (step === HEAP) { const k = FRIENDS.indexOf(f), north = k % 2, outer = (k >> 1) % 2; return [-314 + (k >> 2) * 1.3, outer && !north ? -5.82 : -5.42, north ? 46 + outer : 37.7 - outer * 0.9]; }
+  // In the north they are at its front edge: when the tower falls in the south the lens is up there behind the player, and they knelt right before it.
+  if (step === HEAP) { const k = FRIENDS.indexOf(f), outer = (k >> 1) % 2, back = k >> 2; return k % 2 ? [-312.2 + back, back ? -5.82 : -5.42, 45.3 + outer * 1.1] : [-314 + back * 1.3, outer ? -5.82 : -5.42, 37.7 - outer * 0.9]; }
   const [x, y, z] = STEPS[step], wide = step ? 1.35 : 1;
   return [f.at[0] + x, f.at[1] + y, 43 + (f.at[2] - 43) * wide + z];
 }
