@@ -1,0 +1,36 @@
+
+03-dine-in, seed 1
+plays along       saw it  seat 100%, count 100%, boy 100%, knock 100%, groan 100%, roof 100%, through 79%, down 94%, look back 88%
+looks away        saw it  seat 100%, count 100%, boy 100%, knock 100%, groan 100%, roof 100%, through 100%, down 100%, look back 100%
+stops             saw it  seat 100%, count 100%, boy 100%, knock 100%, groan 100%, roof 100%, through 100%, down 100%, look back 100%
+runs back         saw it  seat 100%, count 100%, boy 99%, knock 100%, groan 100%, roof 100%, through 100%, down 100%, look back 100%
+shoots elsewhere  saw it  seat 100%, groan 100%, roof 100%, through 100%, down 100%, look back 100%
+goes down         saw it  seat 100%, count 100%, boy 100%, knock 98%, groan 100%, roof 100%, through 100%, down 100%, look back 85%
+stays behind      saw it  seat 100%, 2nd: seat 100%, count 100%, 2nd: count 100%, boy 100%, 2nd: boy 100%, knock 100%, 2nd: knock 100%, groan 100%, 2nd: groan 100%, roof 100%, 2nd: roof 100%, through 68%, 2nd: through 100%, down 100%, 2nd: down 100%, look back 100%, 2nd: look back 100%
+
+03-dine-in, seed 2
+plays along       saw it  seat 100%, count 100%, boy 100%, knock 99%, groan 95%, roof 100%, through 100%, down 71%, look back 91%
+looks away        saw it  seat 100%, count 100%, groan 100%, roof 100%, through 100%, down 100%, look back 100%
+stops             saw it  seat 100%, count 100%, boy 100%, knock 100%, groan 100%, roof 100%, through 100%, down 100%, look back 100%
+runs back         saw it  seat 100%, count 100%, boy 88%, knock 100%, groan 100%, roof 100%, through 100%, down 100%, look back 100%
+shoots elsewhere  saw it  seat 100%, groan 100%, roof 100%, through 100%, down 100%, look back 100%
+goes down         saw it  seat 95%, count 100%, boy 100%, knock 97%, groan 100%, roof 100%, through 100%, down 100%, look back 80%
+stays behind      saw it  seat 100%, 2nd: seat 100%, count 100%, 2nd: count 100%, boy 100%, 2nd: boy 100%, knock 100%, 2nd: knock 100%, groan 100%, 2nd: groan 100%, roof 100%, 2nd: roof 100%, through 100%, 2nd: through 100%, down 100%, 2nd: down 100%, look back 100%, 2nd: look back 100%
+
+03-dine-in, seed 3
+plays along       saw it  seat 100%, count 100%, boy 100%, knock 100%, groan 100%, roof 100%, through 100%, down 100%, look back 86%
+looks away        saw it  seat 100%, count 100%, boy 100%, knock 100%, groan 100%, roof 100%, through 100%, down 100%, look back 100%
+stops             saw it  seat 100%, count 100%, boy 100%, knock 100%, groan 100%, roof 100%, through 100%, down 100%, look back 100%
+runs back         may miss  seat 100%, count 100%, boy 100%, knock 100%, terms 49%, groan 100%, roof 100%, through 98%, down 100%, look back 100%
+  runs back: "terms" in sight for 49% of the 2.8 s, more than half is needed
+shoots elsewhere  saw it  seat 100%, groan 100%, roof 100%, through 100%, down 100%, look back 100%
+goes down         saw it  seat 76%, count 100%, boy 100%, knock 95%, groan 100%, roof 100%, through 100%, down 100%, look back 100%
+stays behind      saw it  seat 100%, 2nd: seat 100%, count 100%, 2nd: count 100%, boy 100%, 2nd: boy 100%, knock 100%, 2nd: knock 100%, groan 100%, 2nd: groan 100%, roof 100%, 2nd: roof 100%, through 100%, 2nd: through 100%, down 100%, 2nd: down 100%, look back 100%, 2nd: look back 100%
+
+Seen by six of seven, only the impatient one (runs back) may miss it, in two of three seeds (1, 2, 3):
+03-dine-in: yes
+  yes  seat 7/7/7, count 6/6/6, boy 6/5/6, knock 6/5/6, groan 7/7/7, roof 7/7/7, through 7/7/7, down 7/7/7, look back 7/7/7
+  not played to this step: count by shoots elsewhere (seed 1, 2, 3); boy by shoots elsewhere (seed 1, 2, 3), looks away (seed 2); knock by shoots elsewhere (seed 1, 2, 3), looks away (seed 2)
+
+First hit and finish, which nobody may miss:
+03-dine-in: count 6/6/6; down 7/7/7

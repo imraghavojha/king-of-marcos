@@ -1,6 +1,6 @@
 # moments-balance
 
-Interim, 8 of 16 missions. First hit or finish missed in 08 (king, sparks, grid) and 01 (quiet); 'before' not yet compared, so no verdict on worse yet.
+Interim, 11 of 16 missions. 'Before' not yet compared, so no verdict on worse yet.
 
 Commit a06459f2, `moments <m> --draw --seeds 3`, pack cloud-inputs (releases in tools/cloud/inputs.json of the commit: 1223-1917, 1224-0802, -1021, -1145, -1715), city index 6c0f61d8. 4 processors, one count at a time. Raw reports in moments-balance-raw/.
 
@@ -17,6 +17,9 @@ Commit a06459f2, `moments <m> --draw --seeds 3`, pack cloud-inputs (releases in 
 | 09 | yes | splits 7/7/7, slides 7/7/7, hangs and falls 7/7/7 |
 | 01 | yes | corner 7/7/7, front 7/7/7, slab 7/7/5, lot 7/7/7, wing 7/7/6, quiet 6/5/6 |
 | 02 | yes | groans 7/7/7, gives 7/7/7, trestle 7/7/7, hangs 7/7/7, abyss 7/7/7, climb 7/7/7, slips 7/7/7, truck 7/7/7, hand 7/7/7, falls 6/6/7, look 7/7/7 |
+| 03 | yes | seat 7/7/7, count 6/6/6, boy 6/5/6, knock 6/5/6, groan 7/7/7, roof 7/7/7, through 7/7/7, down 7/7/7, look back 7/7/7 |
+| 05 | yes | listen 7/7/7, gives 7/7/7, slides 7/7/7, flood 7/7/7, out 7/7/7, below 7/7/7 |
+| 07 | yes | pin 7/7/7, gives 7/7/7, run 7/7/6, swept 7/7/7, bridge 7/7/7, lookback 7/6/7 |
 
 ## First hit and finish
 
@@ -30,6 +33,9 @@ Commit a06459f2, `moments <m> --draw --seeds 3`, pack cloud-inputs (releases in 
 09-top-down: slides 7/7/7
 01-quiet-hours: corner 7/7/7; quiet 6/5/6 MISSED by runs back (seed 1), runs back (seed 2), shoots elsewhere (seed 2), runs back (seed 3)
 02-toll-road: gives 7/7/7; falls 6/6/7 MISSED by runs back (seed 1), runs back (seed 2)
+03-dine-in: count 6/6/6; down 7/7/7
+05-still-water: gives 7/7/7; out 7/7/7
+07-high-water: bridge 7/7/7
 ```
 
 ## Every kind of player who did not see a step (mission, seed, kind, step, percent)
@@ -50,7 +56,11 @@ Commit a06459f2, `moments <m> --draw --seeds 3`, pack cloud-inputs (releases in 
 - 01, seed 3, shoots elsewhere, "slab": "slab" in sight for 42% of the 10.4 s, more than half is needed
 - 02, seed 1, runs back, "falls": "falls" in sight for 40% of the 4.4 s, more than half is needed
 - 02, seed 2, runs back, "falls": "falls" in sight for 45% of the 4.4 s, more than half is needed
+- 03, seed 3, runs back, "terms": "terms" in sight for 49% of the 2.8 s, more than half is needed
+- 07, seed 2, runs back, "lookback": "lookback" in sight for 29% of the 8.0 s, more than half is needed
+- 07, seed 3, runs back, "run": "run" in sight for 49% of the 3.0 s, more than half is needed
 
 ## Other lines of the reports
 
 - 08 "death": not played to this step: second by shoots elsewhere (seed 3); fall by shoots elsewhere (seed 3); cut by shoots elsewhere (seed 3)
+- 03: not played to this step: count by shoots elsewhere (seed 1, 2, 3); boy by shoots elsewhere (seed 1, 2, 3), looks away (seed 2); knock by shoots elsewhere (seed 1, 2, 3), looks away (seed 2)
