@@ -1,1 +1,1 @@
-state: working | joined-a, 0 of 6 games (part 1, setting up)
+state: working | joined-a, part 1: 1 of 6 missions
