@@ -1,0 +1,29 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+10.6 min in 103 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **05-still-water** | **all** | **34** | 48 | 12 | 90 | 0 | 1, 11 min |
+| 05 | soldiers vanishes in sight | 10 | 10 | 0 | 0 | | |
+| 05 | soldiers in a moving piece | 5 | 6 | 0 | 0 | | |
+| 05 | people of the stage above the floor | 5 | 6 | 0 | 0 | | |
+| 05 | soldiers appears in sight | 4 | 4 | 0 | 0 | | |
+| 05 | people of the stage jumps | 3 | 4 | 0 | 0 | | |
+| 05 | soldiers jumps | 2 | 9 | 0 | 0 | | |
+| 05 | soldiers in the floor | 2 | 2 | 1 | 1 | | |
+| 05 | players in a wall, house or prop | 2 | 2 | 0 | 0 | | |
+| 05 | people of the stage vanishes in sight | 1 | 1 | 0 | 0 | | |
+| 05 | soldiers turns at once | 0 | 0 | 11 | 88 | | |
+| 05 | soldiers in a wall, house or prop | 0 | 4 | 0 | 0 | | |
+| 05 | soldiers in another body | 0 | 0 | 0 | 1 | | |
+
+### 05-still-water
+1. **lobbymen/lantern** in a moving piece, act hall: 6 cases, 6 severe, 5 of them in sight, in 1 of 1 games. In piece room, 0.27 m for 3.8 s, 1.1 m from a player at 2:45 (step 4950), alone, seed 2. At 852.6 -34.0 -547.3.
+2. **somebody of the stage skipper (work)** above the floor, act call: 4 cases, 4 severe, 3 of them in sight, in 1 of 1 games. 3.33 m above it for 3.2 s, 33.9 m from a player at 10:05 (step 18171), alone, seed 2. At 548.0 -38.6 -206.0; 554.2 -38.6 -192.2; 563.1 -38.6 -172.3; 567.7 -38.6 -161.3.
+3. **lobbymen/lantern** in the floor, act hall: 2 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In the floor of a piece, 0.97 m for 4.3 s, 1.1 m from a player at 2:45 (step 4952), alone, seed 2. At 852.6 -34.0 -547.3.
+4. **choir/lantern** vanishes in sight, act hall: 5 cases, 5 severe, 5 of them in sight, in 1 of 1 games. for 0.0 s, 4.4 m from a player at 2:56 (step 5284), alone, seed 2. At 869.0 -39.9 -526.2.
+5. **lobbymen/lantern** in the floor, act hall: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In the floor of a piece, 0.88 m for 4.9 s, 1.7 m from a player at 2:45 (step 4950), alone, seed 2. At 856.5 -34.8 -541.2. Moved by `src/sim/heave.ts:363 < src/sim/index.ts:426 < src/lab/session.ts:152; src/sim/heave.ts:365 < src/sim/index.ts:426 < src/lab/session.ts:152`
+6. **somebody of the stage swimmer (cold)** above the floor, act house: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. 2.85 m above it for 100.1 s, 1.2 m from a player at 5:00 (step 9027), alone, seed 2. At 634.5 -39.7 -368.1.
+7. **lobbymen/lantern** vanishes in sight, act hall: 4 cases, 4 severe, 4 of them in sight, in 1 of 1 games. for 0.0 s, 4.1 m from a player at 2:56 (step 5280), alone, seed 2. At 869.1 -39.9 -526.7.
+8. **somebody of the stage skipper (wave)** above the floor, act call: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. 0.79 m above it for 1.9 s, 8.3 m from a player at 10:31 (step 18939), alone, seed 2. At 579.6 -36.8 -151.4.
+9. **choir/lantern** jumps, act coats: 5 cases, 5 severe, 2 of them in sight, in 1 of 1 games. 3.48 m for 0.3 s, 4.9 m from a player at 1:36 (step 2908), alone, seed 2. At 850.1 -34.2 -539.0; 870.5 -34.2 -558.0; 878.1 -34.9 -562.6.
+10. **player raghav** in a wall, house or prop, act house: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In piece theatre, 0.27 m for 0.2 s, 0 m from a player at 5:07 (step 9233), alone, seed 2. At 638.1 -41.1 -369.0.
