@@ -1,0 +1,23 @@
+## 12-quiet-floor, alone, 3 games (seed 1, 2, 3)
+finished 3 of 3; 7:25 to 15:10 minutes; downs in ten minutes 2.0 (bar 1 to 2.5: ok); longest quiet 46 s in door at 4:20 (seed 1); put at the goal 1x: dark 10:11 (seed 3)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| candles | 3 | 0:10 | 0% | 0% | 8 s at 0:02 (seed 1) | 0 | 0.0 |
+| quiet | 3 | 1:50 to 2:22 | 72% | 4% | 7 s at 0:39 (seed 2) | 6 | 0.0 |
+| dark | 3 | 0:49 to 8:14 | 83% | 5% | 18 s at 2:31 (seed 3) | 50 | 6.0 |
+| fire | 3 | 1:18 to 1:25 | 28% | 0% | 0 s at 0:00 (seed 1) | 0 | 0.0 |
+| door | 3 | 2:45 to 3:04 | 75% | 6% | 46 s at 4:20 (seed 1) | 12 | 0.0 |
+| names | 3 | 0:00 to 0:11 | 1% | 0% | 9 s at 7:24 (seed 2) | 0 | 0.0 |
+
+## 12-quiet-floor, 4 players, 3 games (seed 1, 2, 3)
+finished 3 of 3; 7:23 to 8:16 minutes; downs in ten minutes 0.4 (bar 2 to 4.5: TOO FEW); longest quiet 41 s in door at 4:33 (seed 3); put at the goal 0x
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| candles | 3 | 0:08 to 0:09 | 0% | 0% | 7 s at 0:02 (seed 1) | 0 | 0.0 |
+| quiet | 3 | 2:08 to 2:40 | 75% | 5% | 6 s at 0:30 (seed 1) | 11 | 0.7 |
+| dark | 3 | 0:51 to 0:53 | 68% | 2% | 4 s at 3:16 (seed 1) | 9 | 0.0 |
+| fire | 3 | 1:22 to 1:31 | 39% | 0% | 7 s at 3:22 (seed 1) | 2 | 0.0 |
+| door | 3 | 2:16 to 3:07 | 73% | 5% | 41 s at 4:33 (seed 3) | 23 | 0.6 |
+| names | 3 | 0:06 to 0:12 | 2% | 0% | 10 s at 8:03 (seed 2) | 0 | 0.0 |

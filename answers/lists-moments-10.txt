@@ -1,0 +1,35 @@
+
+10-epiphany, seed 1
+plays along       saw it  light 100%, whistle 100%, falls 100%, bridge 100%, sinks 100%, planks 100%, down 90%
+looks away        saw it  light 100%, whistle 100%, falls 50%, bridge 81%, sinks 100%, planks 100%, down 100%
+stops             saw it  light 100%, whistle 100%, falls 94%, bridge 99%, sinks 100%, planks 100%, down 100%
+runs back         saw it  light 100%, whistle 100%, falls 100%, bridge 84%, sinks 100%, planks 100%, down 94%
+shoots elsewhere  saw it  light 54%, whistle 100%, falls 100%, bridge 100%, sinks 100%, planks 100%, down 99%
+goes down         saw it  light 100%, whistle 100%, falls 100%, bridge 100%, sinks 100%, planks 100%, down 93%
+stays behind      saw it  light 100%, 2nd: light 100%, whistle 100%, 2nd: whistle 100%, falls 100%, 2nd: falls 95%, bridge 100%, 2nd: bridge 97%, sinks 100%, 2nd: sinks 100%, planks 100%, 2nd: planks 100%, down 87%, 2nd: down 98%
+
+10-epiphany, seed 2
+plays along       saw it  light 100%, whistle 100%, falls 100%, bridge 100%, sinks 100%, planks 100%, down 87%
+looks away        MISSED  light 100%, whistle 100%, falls 49%, bridge 79%, sinks 100%, planks 100%, down 100%
+  looks away: "falls" in sight for 49% of the 3.8 s, more than half is needed
+stops             saw it  light 100%, whistle 100%, falls 95%, bridge 99%, sinks 100%, planks 100%, down 100%
+runs back         saw it  light 99%, whistle 100%, falls 100%, bridge 100%, sinks 100%, planks 100%, down 75%
+shoots elsewhere  saw it  light 54%, whistle 100%, falls 100%, bridge 100%, sinks 100%, planks 100%, down 100%
+goes down         saw it  light 100%, whistle 100%, falls 100%, bridge 100%, sinks 100%, planks 100%, down 81%
+stays behind      saw it  light 100%, 2nd: light 100%, whistle 100%, 2nd: whistle 100%, falls 68%, 2nd: falls 95%, bridge 100%, 2nd: bridge 97%, sinks 100%, 2nd: sinks 100%, planks 100%, 2nd: planks 100%, down 91%, 2nd: down 100%
+
+10-epiphany, seed 3
+plays along       saw it  light 100%, whistle 100%, falls 100%, bridge 100%, sinks 100%, planks 100%, down 91%
+looks away        saw it  light 100%, whistle 100%, falls 50%, bridge 81%, sinks 100%, planks 100%, down 100%
+stops             saw it  light 100%, whistle 100%, falls 94%, bridge 99%, sinks 100%, planks 100%, down 100%
+runs back         saw it  light 100%, whistle 100%, falls 4%, bridge 80%, sinks 100%, planks 100%, down 91%   (refused to look at falls, one each time is allowed)
+shoots elsewhere  saw it  light 54%, whistle 100%, falls 4%, bridge 73%, sinks 100%, planks 100%, down 98%   (refused to look at falls, one each time is allowed)
+goes down         saw it  light 100%, whistle 100%, falls 98%, bridge 100%, sinks 100%, planks 100%, down 89%
+stays behind      saw it  light 100%, 2nd: light 100%, whistle 100%, 2nd: whistle 100%, falls 100%, 2nd: falls 95%, bridge 100%, 2nd: bridge 97%, sinks 100%, 2nd: sinks 100%, planks 100%, 2nd: planks 100%, down 99%, 2nd: down 100%
+
+Seen by six of seven, only the impatient one (runs back) may miss it, in two of three seeds (1, 2, 3):
+10-epiphany: yes
+  yes  light 7/7/7, whistle 7/7/7, falls 7/6/7, bridge 7/7/7, sinks 7/7/7, planks 7/7/7, down 7/7/7
+
+First hit and finish, which nobody may miss:
+10-epiphany: whistle 7/7/7; planks 7/7/7

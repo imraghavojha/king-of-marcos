@@ -1,11 +1,13 @@
 # lists, commit 825dee30
-List a: 84.6 min (01:59:47 to 03:24:25 UTC), of which about 9 min shared the machine with a second copy of the tests (see "Timing"). List b: running.
-4 processors, 15 GiB memory, no swap. Lowest free memory seen in list a: 7.8 GiB available (2.2 GiB while the second copy ran).
+List a took 84.6 min (01:59:47-03:24:25 UTC; about 9 min of it beside a second copy of the tests, see "Timing"). List b took 82.8 min (03:24:29-04:47:16 UTC), alone.
+4 processors, 15 GiB memory, no swap. Lowest free (available) memory: 7.8 GiB in list a (2.2 GiB while the second copy ran), 8.6 GiB in list b.
 
-Seeds 1, 2, 3 (blocked: seed 1 only). Pack: cloud-inputs-1224-1715 and older, as named in tools/cloud/inputs.json; buildings index 6c0f61d8. "Before": not counted (the order brings none).
-Note: the tests write an untracked `tools/city/heroes/quad-academic/facets.json`. testers.sh then calls the folder "changed". No tracked file differs from the commit.
+Seeds 1, 2, 3 (blocked: seed 1). Pack names as in tools/cloud/inputs.json (newest cloud-inputs-1224-1715); buildings index 6c0f61d8. "Before": not counted, the order brings no numbers.
+The tests write an untracked `tools/city/heroes/quad-academic/facets.json`, so testers.sh calls the folder "changed". No tracked file differs from the commit.
 
-## 1. Moments, missions 01-09 (bar: 6 of 7 in two seeds; first hit and finish missed by nobody)
+Re-counts (toll-road test alone, blocked 03/08/16 with three seeds, moments 01/02, red tests on the build before) are still running.
+
+## 1. Moments (bar: 6 of 7 in two seeds; first hit and finish missed by nobody)
 | Mission | every step, seen by (of 7) in seeds 1/2/3 | steps that fail | first hit and finish (nobody may miss) | Result |
 |---|---|---|---|---|
 | 01 | corner 7/7/7, front 7/7/7, slab 7/7/5, lot 7/7/7, wing 7/7/6, quiet 6/5/6 | none | corner 7/7/7; quiet 6/5/6 MISSED by runs back (seed 1), runs back (seed 2), shoots elsewhere (seed 2), runs back (seed 3) | OUTSIDE; near miss: slab 7/7/5 seed 3; quiet 6/5/6 seed 2 |
@@ -17,8 +19,54 @@ Note: the tests write an untracked `tools/city/heroes/quad-academic/facets.json`
 | 07 | pin 7/7/7, gives 7/7/7, run 7/7/7, swept 7/7/7, bridge 7/7/7, lookback 7/7/7 | none | bridge 7/7/7 | ok |
 | 08 | death: king 6/7/7, death: first 7/6/7, death: second 7/7/6, death: fall 7/7/6, death: cut 7/6/5, death: rise 7/7/7, death: theirs 6/7/7, fall: sparks 6/7/7, fall: mast 7/7/7, fall: trees 7/7/7, fall: castle 7/7/7, fall: grid 7/7/6, fall: look back 7/7/7. not played to this step: second by shoots elsewhere (seed 3); fall by shoots elsewhere (seed 3); cut by shoots elsewhere (seed 3) | none | death: king 6/7/7 MISSED by runs back (seed 1); fall 7/7/6; fall: sparks 6/7/7 MISSED by runs back (seed 1); grid 7/7/6 MISSED by runs back (seed 3) | OUTSIDE; near miss: death: cut 7/6/5 seed 3 |
 | 09 | splits 7/7/7, slides 7/7/7, hangs and falls 7/7/7 | none | slides 7/7/7 | ok |
+| 10 | light 7/7/7, whistle 7/7/7, falls 7/6/7, bridge 7/7/7, sinks 7/7/7, planks 7/7/7, down 7/7/7 | none | whistle 7/7/7; planks 7/7/7 | ok |
+| 11 | "11-last-mile has no big moment yet: its course has no piece that moves." | | | no bar |
+| 12 | nods 7/7/7, line 7/7/7, beam 7/7/6, spark 6/7/7, far 7/7/7, banner 7/7/7, slide 7/7/7, smoke 7/7/7, rows 7/7/7, cane 7/7/7, sheet 7/7/7, bell 7/7/7, pages 7/6/7 | none | beam 7/7/6 MISSED by runs back (seed 3); bell 7/7/7 | OUTSIDE |
+| 13 | street 7/5/6, comes 7/7/6, rams 7/7/7, across 7/7/7, taut 7/7/7, tips 7/7/7, falls 7/7/7, look back 7/7/7 | none | rams 7/7/7; falls 7/7/7 | ok; near miss: street 7/5/6 seed 2 |
+| 14 | hook 7/7/7, out 7/7/7, round 7/7/7, rope 7/7/7, street 7/7/6, in 7/6/7, quiet 7/6/7 | none | out 7/7/7; in 7/6/7 MISSED by runs back (seed 2) | OUTSIDE |
+| 15 | saddles 7/7/7, go 7/7/7, corner 7/7/7, wall 7/7/7, pool 7/7/7, sun 7/7/7, grass 7/7/7, free 7/7/7 | none | go 7/7/7; grass 7/7/7 | ok |
+| 16 | light 7/7/7, goes 7/7/7, silence 7/7/7, meet 7/7/7, crush 7/7/7, hand 7/7/7, hold 7/7/7, turns 7/7/7, look 7/7/7 | none | goes 7/7/7; turns 7/7/7 | ok |
 
-## 3. People and soldiers who show nothing, and blocked pictures (all 16, one seed)
+## 2. Whole games, three seeds (b)
+Put at the goal means the player stood still two minutes and was helped: read the downs and minutes of those rows with care (page, trap 3). Three games a row prove little for downs: with few downs the true value can be half to twice the number.
+
+| Mission, crew | finished (all) | minutes (10 to 14) | downs in ten minutes (alone 1 to 2.5, four 2 to 4.5) | longest quiet (60 s at most) | put at the goal (never) | Result |
+|---|---|---|---|---|---|---|
+| 01 alone | 3 of 3 | 9:03 to 11:44 | 0.3 | 34 s in home at 0:40 (seed 1) | 0x | OUTSIDE: minutes, downs too few |
+| 01 four | 3 of 3 | 9:09 to 15:59 | 2.3 | 23 s in run at 1:21 (seed 3) | 3x: truck 5:25 (seed 1), drive 15:11 (seed 2), truck 6:49 (seed 3) | OUTSIDE: minutes, put at the goal |
+| 02 alone | 3 of 3 | 11:18 to 12:05 | 0.9 | 33 s in stall at 7:56 (seed 1) | 2x: fare 7:12 (seed 2), fare 6:40 (seed 3) | OUTSIDE: downs too few, put at the goal |
+| 02 four | 3 of 3 | 11:58 to 12:44 | 0.5 | 28 s in ines at 3:03 (seed 2) | 1x: fare 7:27 (seed 1) | OUTSIDE: downs too few, put at the goal |
+| 03 alone | 3 of 3 | 11:10 to 11:42 | 0.0 | 28 s in ride at 9:11 (seed 1) | 0x | OUTSIDE: downs too few |
+| 03 four | 3 of 3 | 9:42 to 10:43 | 0.1 | 29 s in home at 9:06 (seed 1) | 0x | OUTSIDE: minutes, downs too few |
+| 04 alone | 3 of 3 | 11:32 to 12:14 | 0.6 | 22 s in Below at 0:48 (seed 2) | 0x | OUTSIDE: downs too few |
+| 04 four | 3 of 3 | 8:55 to 11:25 | 0.2 | 18 s in The road at 7:12 (seed 3) | 0x | OUTSIDE: minutes, downs too few |
+| 05 alone | 3 of 3 | 10:35 to 11:56 | 0.0 | 52 s in ride at 8:47 (seed 1) | 0x | OUTSIDE: downs too few |
+| 05 four | 3 of 3 | 8:45 to 9:35 | 0.5 | 28 s in sky at 3:42 (seed 2) | 0x | OUTSIDE: minutes, downs too few |
+| 06 alone | 3 of 3 | 10:03 to 11:29 | 0.3 | 23 s in missing at 4:39 (seed 3) | 0x | OUTSIDE: downs too few |
+| 06 four | 3 of 3 | 8:56 to 10:05 | 0.0 | 41 s in star at 9:18 (seed 2) | 0x | OUTSIDE: minutes, downs too few |
+| 07 alone | 3 of 3 | 12:18 to 17:27 | 1.6 | 43 s in lake at 8:33 (seed 1) | 1x: dam 6:24 (seed 3) | OUTSIDE: minutes, put at the goal |
+| 07 four | 3 of 3 | 10:51 to 14:18 | 0.5 | 24 s in drift at 10:07 (seed 1) | 0x | OUTSIDE: minutes, downs too few |
+| 08 alone | 3 of 3 | 8:43 to 9:47 | 0.7 | 14 s in storm at 1:39 (seed 3) | 0x | OUTSIDE: minutes, downs too few |
+| 08 four | 3 of 3 | 8:09 to 9:18 | 2.3 | 16 s in wood at 2:29 (seed 3) | 0x | OUTSIDE: minutes |
+| 09 alone | 3 of 3 | 10:54 to 13:01 | 0.9 | 24 s in ward at 9:19 (seed 1) | 1x: lift 7:20 (seed 1) | OUTSIDE: downs too few, put at the goal |
+| 09 four | 3 of 3 | 8:41 to 10:39 | 0.1 | 16 s in drive at 9:19 (seed 2) | 0x | OUTSIDE: minutes, downs too few |
+| 10 alone | 3 of 3 | 12:29 to 12:41 | 2.7 | 37 s in star at 10:02 (seed 2) | 0x | OUTSIDE: downs too many |
+| 10 four | 3 of 3 | 10:30 to 13:06 | 1.8 | 41 s in star at 10:19 (seed 3) | 0x | OUTSIDE: downs too few |
+| 11 alone | 3 of 3 | 9:22 to 10:34 | 1.7 | 23 s in chase at 1:03 (seed 2) | 0x | OUTSIDE: minutes |
+| 11 four | 3 of 3 | 13:10 to 14:27 | 1.8 | 68 s in run at 6:31 (seed 1) | 0x | OUTSIDE: minutes, downs too few, quiet |
+| 12 alone | 3 of 3 | 7:25 to 15:10 | 2.0 | 46 s in door at 4:20 (seed 1) | 1x: dark 10:11 (seed 3) | OUTSIDE: minutes, put at the goal |
+| 12 four | 3 of 3 | 7:23 to 8:16 | 0.4 | 41 s in door at 4:33 (seed 3) | 0x | OUTSIDE: minutes, downs too few |
+| 13 alone | 3 of 3 | 7:40 to 12:22 | 1.9 | 71 s in tower at 5:14 (seed 3) | 2x: out 11:27 (seed 2), counted 12:21 (seed 3) | OUTSIDE: minutes, quiet, put at the goal |
+| 13 four | 3 of 3 | 8:50 to 15:59 | 1.8 | 37 s in out at 9:22 (seed 1) | 4x: tower 7:19 (seed 1), tower 9:35 (seed 1), tower 11:37 (seed 1), out 8:26 (seed 2) | OUTSIDE: minutes, downs too few, put at the goal |
+| 14 alone | 3 of 3 | 13:10 to 16:04 | 4.4 | 16 s in gun at 7:02 (seed 2) | 5x: store 5:42 (seed 1), gun 6:42 (seed 1), gun 7:50 (seed 2), last 16:02 (seed 2), gun 8:03 (seed 3) | OUTSIDE: minutes, downs too many, put at the goal |
+| 14 four | 3 of 3 | 8:44 to 11:59 | 2.2 | 5 s in gun at 6:42 (seed 2) | 1x: gun 10:05 (seed 3) | OUTSIDE: minutes, put at the goal |
+| 15 alone | 3 of 3 | 9:02 to 11:18 | 1.4 | 41 s in officers at 7:51 (seed 1) | 0x | OUTSIDE: minutes |
+| 15 four | 3 of 3 | 6:54 to 9:15 | 1.1 | 14 s in officers at 6:27 (seed 2) | 0x | OUTSIDE: minutes, downs too few |
+| 16 alone | 3 of 3 | 10:03 to 11:01 | 1.3 | 24 s in hill at 7:03 (seed 1) | 1x: wall 2:09 (seed 1) | OUTSIDE: put at the goal |
+| 16 four | 3 of 3 | 8:58 to 9:01 | 0.4 | 14 s in wall at 0:18 (seed 3) | 1x: wall 2:09 (seed 3) | OUTSIDE: minutes, downs too few, put at the goal |
+
+## 3. People, soldiers and blocked pictures (a, one seed)
+### Show nothing at a death, explosion or fall within 12 m
 | Mission | soldiers showing nothing | people showing nothing | Result (bar: below 15 % each) |
 |---|---|---|---|
 | 01 | 1/49 (2%) | 1/31 (3%) | under 15 % |
@@ -39,6 +87,7 @@ Note: the tests write an untracked `tools/city/heroes/quad-academic/facets.json`
 | 16 | 25/150 (17%) | 0/102 (0%) | 15 % or more: soldiers (one seed) |
 | **all 16** | 73/772 (9.5%) | 7/423 (1.7%) | ok |
 
+### Hidden, and picture filled
 | Mission | hidden (share of time on foot) | three worst places (seconds, time of game, act) | picture more than half filled | three worst places |
 |---|---|---|---|---|
 | 01 | 3.5% | vehicle suburban 9.1 s at 3:27 (armed); vehicle sedan 3.4 s at 3:14 (armed); vehicle sedan 0.4 s at 3:10 (armed) | 15.2 s | vehicle suburban 9.7 s at 3:25 (armed); partition (block) 2.9 s at 5:33 (armed); vehicle bus 0.4 s at 8:34 (drive) |
@@ -58,6 +107,7 @@ Note: the tests write an untracked `tools/city/heroes/quad-academic/facets.json`
 | 15 | 1.8% | a horse 4.4 s at 4:45 (duel); a horse 0.9 s at 4:04 (duel); a horse 0.4 s at 4:47 (duel) | 7.8 s | a horse 3.1 s at 4:45 (duel); wall (concrete) 1.3 s at 1:33 (ready); wall (block) 0.6 s at 0:26 (ready) |
 | 16 | 0.9% | rail (railing) 1.1 s at 1:23 (wall); prisoner (life/receipts/man0) 0.9 s at 9:58 (king); roof (trussShingle) 0.6 s at 10:37 (king) | 3.4 s | student (walker3) 0.5 s at 11:37 (class); partition (drywall) 0.5 s at 11:52 (class); roof (trussShingle) 0.4 s at 11:17 (king) |
 
+### Seconds: close, between, about
 | Mission | close: somebody fills the picture | between: somebody hides the player | about: nothing to do |
 |---|---|---|---|
 | 01 | 0.8 s (worst armed 0.4) | 0.9 s (worst armed 0.6) | 0.0 s |
@@ -78,10 +128,8 @@ Note: the tests write an untracked `tools/city/heroes/quad-academic/facets.json`
 | 16 | 0.8 s (worst class 0.7) | 2.1 s (worst king 1.0) | 0.0 s |
 | **all 16** | 8.5 s | 52.0 s | 25.0 s |
 
-03, 08 and 16 are over 15 % with one seed; they are counted again with three seeds after list b.
-
 ## 4. Tests: 322 files, 3174 pass, 16 fail, 17 skip
-No list of the build before came with the order. `tests/missions/toll-road.test.ts` is "not finished after 240 s", which is not red; it runs again by itself after list b. The other 15 are red.
+No list of red tests of the build before came with the order. `tests/missions/toll-road.test.ts` counts among the 16 but is only "not finished after 240 s".
 
 | Test file | name of the test | first line of the error |
 |---|---|---|
@@ -103,4 +151,4 @@ No list of the build before came with the order. `tests/missions/toll-road.test.
 | `tools/city/buildings/hero.test.ts` | tools/city/buildings/hero.test.ts | 'test failed' |
 
 ## Timing
-At 02:36 UTC testers.sh saw the new facets.json, chose another results folder and started list a from the top beside the running one. I stopped it at 02:45. It ran beside moments 01 (end) and 02 (most of it; 788 s). Both are counted again after list b.
+At 02:36 UTC testers.sh saw the new facets.json, chose another results folder and started list a from the top beside the running one. I stopped that second copy at 02:45. It ran beside moments 01 (its end) and 02 (most of it; 788 s).

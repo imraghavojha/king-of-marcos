@@ -1,0 +1,23 @@
+## 14-office-hours, alone, 3 games (seed 1, 2, 3)
+finished 3 of 3; 13:10 to 16:04 minutes; downs in ten minutes 4.4 (bar 1 to 2.5: TOO MANY); longest quiet 16 s in gun at 7:02 (seed 2); put at the goal 5x: store 5:42 (seed 1), gun 6:42 (seed 1), gun 7:50 (seed 2), last 16:02 (seed 2), gun 8:03 (seed 3)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| site | 3 | 1:33 to 1:38 | 47% | 1% | 7 s at 0:49 (seed 1) | 0 | 0.0 |
+| forge | 3 | 0:33 to 0:56 | 97% | 1% | 1 s at 2:15 (seed 1) | 4 | 0.0 |
+| store | 3 | 2:58 to 4:23 | 88% | 13% | 10 s at 2:30 (seed 1) | 47 | 1.9 |
+| gun | 3 | 2:50 to 4:03 | 86% | 22% | 16 s at 7:02 (seed 2) | 65 | 8.1 |
+| learned | 3 | 3:08 to 7:51 | 89% | 28% | 15 s at 12:30 (seed 1) | 49 | 5.7 |
+| last | 3 | 0:00 | 0% | 0% | 1 s at 13:04 (seed 1) | 0 | 0.0 |
+
+## 14-office-hours, 4 players, 3 games (seed 1, 2, 3)
+finished 3 of 3; 8:44 to 11:59 minutes; downs in ten minutes 2.2 (bar 2 to 4.5: ok); longest quiet 5 s in gun at 6:42 (seed 2); put at the goal 1x: gun 10:05 (seed 3)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| site | 3 | 1:36 to 1:48 | 54% | 2% | 4 s at 0:06 (seed 2) | 4 | 0.0 |
+| forge | 3 | 0:32 to 0:40 | 97% | 1% | 1 s at 1:36 (seed 3) | 1 | 0.0 |
+| store | 3 | 2:00 to 4:58 | 94% | 12% | 1 s at 4:24 (seed 1) | 34 | 1.7 |
+| gun | 3 | 2:24 to 3:38 | 85% | 27% | 5 s at 6:42 (seed 2) | 50 | 4.2 |
+| learned | 3 | 0:36 to 3:56 | 91% | 22% | 1 s at 6:48 (seed 2) | 33 | 2.5 |
+| last | 3 | 0:00 | 50% | 0% | 0 s at 0:00 (seed 1) | 0 | 0.0 |

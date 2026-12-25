@@ -1,0 +1,23 @@
+## 16-first-day, alone, 3 games (seed 1, 2, 3)
+finished 3 of 3; 10:03 to 11:01 minutes; downs in ten minutes 1.3 (bar 1 to 2.5: ok); longest quiet 24 s in hill at 7:03 (seed 1); put at the goal 1x: wall 2:09 (seed 1)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| wall | 3 | 3:05 to 3:28 | 60% | 2% | 14 s at 0:18 (seed 2) | 15 | 0.0 |
+| breach | 3 | 1:39 to 1:44 | 72% | 24% | 2 s at 3:34 (seed 1) | 79 | 5.9 |
+| quad | 3 | 1:43 to 3:30 | 87% | 13% | 6 s at 4:42 (seed 3) | 21 | 1.3 |
+| hill | 3 | 0:36 to 0:43 | 31% | 5% | 24 s at 7:03 (seed 1) | 0 | 0.0 |
+| king | 3 | 1:27 to 1:32 | 67% | 0% | 18 s at 8:11 (seed 1) | 0 | 0.0 |
+| class | 3 | 0:31 to 1:22 | 2% | 0% | 20 s at 9:28 (seed 2) | 0 | 0.0 |
+
+## 16-first-day, 4 players, 3 games (seed 1, 2, 3)
+finished 3 of 3; 8:58 to 9:01 minutes; downs in ten minutes 0.4 (bar 2 to 4.5: TOO FEW); longest quiet 14 s in wall at 0:18 (seed 3); put at the goal 1x: wall 2:09 (seed 3)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| wall | 3 | 3:06 to 3:43 | 55% | 3% | 14 s at 0:18 (seed 3) | 6 | 0.0 |
+| breach | 3 | 1:43 to 1:55 | 70% | 9% | 0 s at 0:00 (seed 1) | 34 | 1.4 |
+| quad | 3 | 0:55 to 1:21 | 86% | 11% | 2 s at 5:00 (seed 2) | 35 | 0.8 |
+| hill | 3 | 0:34 to 0:54 | 66% | 5% | 3 s at 7:03 (seed 1) | 10 | 0.0 |
+| king | 3 | 1:28 to 1:29 | 49% | 0% | 14 s at 7:44 (seed 1) | 0 | 0.0 |
+| class | 3 | 0:26 to 0:33 | 10% | 0% | 11 s at 8:31 (seed 2) | 0 | 0.0 |

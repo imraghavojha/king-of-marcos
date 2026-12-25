@@ -1,0 +1,23 @@
+## 01-quiet-hours, alone, 3 games (seed 1, 2, 3)
+finished 3 of 3; 9:03 to 11:44 minutes; downs in ten minutes 0.3 (bar 1 to 2.5: TOO FEW); longest quiet 34 s in home at 0:40 (seed 1); put at the goal 0x
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| home | 3 | 1:40 to 1:52 | 0% | 0% | 34 s at 0:40 (seed 1) | 0 | 0.0 |
+| run | 3 | 1:16 to 1:24 | 17% | 0% | 11 s at 2:06 (seed 2) | 0 | 0.0 |
+| armed | 3 | 2:12 to 3:16 | 97% | 9% | 7 s at 4:18 (seed 1) | 12 | 0.0 |
+| truck | 3 | 1:22 to 1:36 | 93% | 8% | 7 s at 7:33 (seed 3) | 13 | 0.0 |
+| drive | 3 | 1:28 to 4:50 | 86% | 4% | 5 s at 8:31 (seed 3) | 13 | 1.3 |
+| overpass | 3 | 0:07 to 0:12 | 0% | 0% | 11 s at 9:33 (seed 3) | 0 | 0.0 |
+
+## 01-quiet-hours, 4 players, 3 games (seed 1, 2, 3)
+finished 3 of 3; 9:09 to 15:59 minutes; downs in ten minutes 2.3 (bar 2 to 4.5: ok); longest quiet 23 s in run at 1:21 (seed 3); put at the goal 3x: truck 5:25 (seed 1), drive 15:11 (seed 2), truck 6:49 (seed 3)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| home | 3 | 1:13 to 1:24 | 0% | 0% | 14 s at 0:48 (seed 3) | 0 | 0.0 |
+| run | 3 | 1:24 to 1:27 | 5% | 0% | 23 s at 1:21 (seed 3) | 0 | 0.0 |
+| armed | 3 | 2:07 to 3:07 | 88% | 16% | 1 s at 2:40 (seed 1) | 37 | 2.5 |
+| truck | 3 | 0:05 to 2:15 | 100% | 20% | 0 s at 0:00 (seed 1) | 27 | 3.5 |
+| drive | 3 | 1:45 to 9:25 | 87% | 19% | 2 s at 10:53 (seed 2) | 36 | 3.4 |
+| overpass | 3 | 0:06 to 0:21 | 59% | 12% | 5 s at 8:49 (seed 3) | 0 | 0.0 |

@@ -1,1 +1,1 @@
-state: working | lists, 1 of 2 lists (list a done in 84.6 min; list b: whole games 13 of 16 done at 04:35 UTC)
+state: working | lists, 2 of 2 lists done (a 84.6 min, b 82.8 min), re-counts running

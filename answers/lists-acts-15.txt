@@ -1,0 +1,29 @@
+## 15-open-gym, alone, 3 games (seed 1, 2, 3)
+finished 3 of 3; 9:02 to 11:18 minutes; downs in ten minutes 1.4 (bar 1 to 2.5: ok); longest quiet 41 s in officers at 7:51 (seed 1); put at the goal 0x
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| stable | 3 | 0:16 to 0:20 | 21% | 0% | 5 s at 0:00 (seed 3) | 0 | 0.0 |
+| ready | 3 | 1:06 to 1:31 | 86% | 5% | 11 s at 1:12 (seed 3) | 9 | 0.0 |
+| stampede | 3 | 0:38 to 1:10 | 91% | 10% | 5 s at 1:30 (seed 3) | 22 | 0.0 |
+| ride | 3 | 0:52 to 1:04 | 74% | 0% | 4 s at 2:18 (seed 1) | 0 | 0.0 |
+| field | 3 | 0:39 to 0:41 | 25% | 2% | 7 s at 4:20 (seed 2) | 20 | 0.0 |
+| duel | 3 | 1:20 to 2:27 | 85% | 32% | 5 s at 5:08 (seed 3) | 68 | 7.1 |
+| officers | 3 | 2:28 to 4:18 | 40% | 2% | 41 s at 7:51 (seed 1) | 11 | 0.0 |
+| ridge | 3 | 0:22 | 7% | 0% | 8 s at 8:58 (seed 2) | 0 | 0.0 |
+| last | 3 | 0:00 | 0% | 0% | 1 s at 9:01 (seed 1) | 0 | 0.0 |
+
+## 15-open-gym, 4 players, 3 games (seed 1, 2, 3)
+finished 3 of 3; 6:54 to 9:15 minutes; downs in ten minutes 1.1 (bar 2 to 4.5: TOO FEW); longest quiet 14 s in officers at 6:27 (seed 2); put at the goal 0x
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| stable | 3 | 0:14 to 0:22 | 30% | 0% | 6 s at 0:04 (seed 3) | 0 | 0.0 |
+| ready | 3 | 0:59 to 1:08 | 98% | 4% | 0 s at 0:00 (seed 1) | 0 | 0.0 |
+| stampede | 3 | 0:28 to 0:38 | 100% | 9% | 0 s at 0:00 (seed 1) | 55 | 0.0 |
+| ride | 3 | 1:01 to 1:04 | 85% | 1% | 0 s at 0:00 (seed 1) | 8 | 0.0 |
+| field | 3 | 0:46 to 0:47 | 18% | 0% | 9 s at 3:10 (seed 3) | 11 | 0.0 |
+| duel | 3 | 0:28 to 1:50 | 44% | 23% | 4 s at 4:39 (seed 2) | 22 | 1.4 |
+| officers | 3 | 2:20 to 3:51 | 40% | 4% | 14 s at 6:27 (seed 2) | 23 | 2.6 |
+| ridge | 3 | 0:22 | 9% | 0% | 7 s at 6:45 (seed 1) | 0 | 0.0 |
+| last | 3 | 0:00 | 0% | 0% | 1 s at 6:53 (seed 1) | 0 | 0.0 |

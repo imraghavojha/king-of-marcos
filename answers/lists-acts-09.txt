@@ -1,0 +1,35 @@
+## 09-top-down, alone, 3 games (seed 1, 2, 3)
+finished 3 of 3; 10:54 to 13:01 minutes; downs in ten minutes 0.9 (bar 1 to 2.5: TOO FEW); longest quiet 24 s in ward at 9:19 (seed 1); put at the goal 1x: lift 7:20 (seed 1)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| roof | 3 | 1:05 to 1:22 | 98% | 7% | 0 s at 0:22 (seed 1) | 5 | 0.0 |
+| knocking | 3 | 0:15 to 0:19 | 100% | 13% | 0 s at 0:00 (seed 1) | 212 | 0.0 |
+| door | 3 | 0:28 to 0:35 | 41% | 3% | 15 s at 1:42 (seed 3) | 0 | 0.0 |
+| down | 3 | 1:11 to 1:17 | 1% | 0% | 13 s at 2:54 (seed 3) | 0 | 0.0 |
+| lean | 3 | 0:42 to 0:52 | 35% | 3% | 7 s at 3:11 (seed 1) | 3 | 0.0 |
+| cloth | 3 | 1:18 to 3:24 | 89% | 12% | 9 s at 5:28 (seed 2) | 40 | 2.9 |
+| lift | 3 | 0:51 to 1:15 | 96% | 13% | 6 s at 8:06 (seed 1) | 24 | 3.2 |
+| ward | 3 | 1:01 to 1:18 | 42% | 0% | 24 s at 9:19 (seed 1) | 0 | 0.0 |
+| saws | 3 | 0:42 to 0:46 | 58% | 3% | 7 s at 10:21 (seed 1) | 9 | 0.0 |
+| last | 3 | 0:42 to 0:47 | 29% | 0% | 13 s at 9:09 (seed 3) | 0 | 0.0 |
+| drive | 3 | 1:21 to 1:34 | 0% | 0% | 16 s at 9:55 (seed 2) | 0 | 0.0 |
+| look | 3 | 0:15 | 0% | 0% | 4 s at 10:43 (seed 2) | 0 | 0.0 |
+
+## 09-top-down, 4 players, 3 games (seed 1, 2, 3)
+finished 3 of 3; 8:41 to 10:39 minutes; downs in ten minutes 0.1 (bar 2 to 4.5: TOO FEW); longest quiet 16 s in drive at 9:19 (seed 2); put at the goal 0x
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| roof | 3 | 0:55 to 1:02 | 98% | 1% | 0 s at 0:00 (seed 1) | 0 | 0.0 |
+| knocking | 3 | 0:12 to 0:13 | 100% | 2% | 0 s at 0:00 (seed 1) | 344 | 0.0 |
+| door | 3 | 0:20 to 0:42 | 72% | 2% | 4 s at 1:25 (seed 1) | 0 | 0.0 |
+| down | 3 | 0:58 to 1:11 | 31% | 0% | 11 s at 2:25 (seed 2) | 0 | 0.0 |
+| lean | 3 | 0:41 to 0:43 | 41% | 2% | 4 s at 2:46 (seed 3) | 7 | 0.0 |
+| cloth | 3 | 1:07 to 2:11 | 95% | 3% | 2 s at 3:36 (seed 2) | 24 | 0.5 |
+| lift | 3 | 0:00 to 0:57 | 78% | 2% | 6 s at 6:24 (seed 1) | 8 | 0.0 |
+| ward | 3 | 1:00 to 1:18 | 33% | 0% | 14 s at 7:23 (seed 1) | 0 | 0.0 |
+| saws | 3 | 0:30 to 0:35 | 64% | 0% | 2 s at 8:00 (seed 1) | 6 | 0.0 |
+| last | 3 | 0:39 to 0:48 | 13% | 0% | 13 s at 8:50 (seed 1) | 0 | 0.0 |
+| drive | 3 | 1:15 to 1:24 | 6% | 0% | 16 s at 9:19 (seed 2) | 0 | 0.0 |
+| look | 3 | 0:15 | 0% | 0% | 4 s at 9:47 (seed 2) | 0 | 0.0 |

@@ -1,0 +1,33 @@
+## 05-still-water, alone, 3 games (seed 1, 2, 3)
+finished 3 of 3; 10:35 to 11:56 minutes; downs in ten minutes 0.0 (bar 1 to 2.5: TOO FEW); longest quiet 52 s in ride at 8:47 (seed 1); put at the goal 0x
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| shore | 3 | 0:11 to 0:12 | 0% | 0% | 4 s at 0:08 (seed 3) | 0 | 0.0 |
+| coats | 3 | 1:24 to 1:41 | 38% | 2% | 25 s at 1:18 (seed 1) | 0 | 0.0 |
+| hall | 3 | 0:50 to 0:52 | 13% | 0% | 5 s at 1:40 (seed 3) | 0 | 0.0 |
+| lake | 3 | 0:55 to 1:01 | 38% | 11% | 11 s at 3:24 (seed 1) | 23 | 0.0 |
+| sky | 3 | 0:28 to 0:29 | 36% | 4% | 4 s at 3:54 (seed 2) | 24 | 0.0 |
+| house | 3 | 2:25 to 3:02 | 22% | 0% | 39 s at 5:34 (seed 2) | 9 | 0.0 |
+| reeds | 3 | 0:58 to 1:09 | 96% | 5% | 12 s at 7:56 (seed 2) | 0 | 0.0 |
+| far | 3 | 0:21 | 34% | 0% | 14 s at 7:22 (seed 3) | 0 | 0.0 |
+| ride | 3 | 1:41 to 2:09 | 3% | 0% | 52 s at 8:47 (seed 1) | 0 | 0.0 |
+| call | 3 | 0:55 to 0:57 | 76% | 0% | 11 s at 9:28 (seed 3) | 0 | 0.0 |
+| lamp | 3 | 0:00 to 0:11 | 0% | 0% | 11 s at 10:23 (seed 3) | 0 | 0.0 |
+
+## 05-still-water, 4 players, 3 games (seed 1, 2, 3)
+finished 3 of 3; 8:45 to 9:35 minutes; downs in ten minutes 0.5 (bar 2 to 4.5: TOO FEW); longest quiet 28 s in sky at 3:42 (seed 2); put at the goal 0x
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| shore | 3 | 0:11 to 0:12 | 0% | 0% | 4 s at 0:08 (seed 2) | 0 | 0.0 |
+| coats | 3 | 1:20 to 2:08 | 30% | 0% | 24 s at 0:47 (seed 3) | 0 | 0.0 |
+| hall | 3 | 0:51 to 0:56 | 34% | 0% | 5 s at 1:40 (seed 2) | 0 | 0.0 |
+| lake | 3 | 0:46 to 1:01 | 44% | 5% | 9 s at 4:04 (seed 3) | 6 | 0.0 |
+| sky | 3 | 0:28 to 0:59 | 12% | 0% | 28 s at 3:42 (seed 2) | 0 | 0.0 |
+| house | 3 | 1:05 to 1:14 | 22% | 0% | 20 s at 5:37 (seed 3) | 2 | 0.0 |
+| reeds | 3 | 0:41 to 1:11 | 70% | 4% | 18 s at 6:06 (seed 1) | 12 | 0.0 |
+| far | 3 | 0:20 to 0:21 | 27% | 0% | 10 s at 7:07 (seed 3) | 0 | 0.0 |
+| ride | 3 | 1:44 to 1:53 | 28% | 7% | 23 s at 7:11 (seed 1) | 32 | 2.3 |
+| call | 3 | 0:04 to 0:21 | 49% | 11% | 8 s at 9:16 (seed 3) | 45 | 0.0 |
+| lamp | 3 | 0:00 | 100% | 0% | 0 s at 0:00 (seed 1) | 0 | 0.0 |

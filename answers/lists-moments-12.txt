@@ -1,0 +1,37 @@
+
+12-quiet-floor, seed 1
+plays along       saw it  nods 100%, line 100%, beam 100%, spark 100%, far 100%, banner 100%, slide 93%, smoke 80%, rows 100%, cane 97%, sheet 98%, bell 100%, pages 90%
+looks away        saw it  nods 58%, line 84%, beam 98%, spark 99%, far 58%, banner 84%, slide 57%, smoke 66%, rows 62%, cane 78%, sheet 86%, bell 65%, pages 80%
+stops             saw it  nods 100%, line 100%, beam 100%, spark 96%, far 94%, banner 100%, slide 62%, smoke 100%, rows 100%, cane 91%, sheet 97%, bell 100%, pages 100%
+runs back         may miss  nods 96%, line 86%, beam 53%, spark 43%, far 57%, banner 100%, slide 89%, smoke 30%, rows 100%, cane 93%, sheet 99%, bell 100%, pages 85%   (refused to look at smoke, one each time is allowed)
+  runs back: "spark" in sight for 43% of the 12.0 s, more than half is needed
+shoots elsewhere  saw it  nods 71%, line 81%, beam 100%, spark 71%, far 94%, banner 100%, slide 89%, smoke 71%, rows 100%, cane 91%, sheet 97%, bell 100%, pages 100%
+goes down         saw it  nods 93%, line 81%, beam 100%, spark 95%, far 95%, banner 100%, slide 74%, smoke 100%, rows 100%, cane 91%, sheet 98%, bell 100%, pages 97%
+stays behind      saw it  nods 100%, 2nd: nods 100%, line 100%, 2nd: line 100%, beam 100%, 2nd: beam 100%, spark 100%, 2nd: spark 94%, far 91%, 2nd: far 99%, banner 100%, 2nd: banner 100%, slide 93%, 2nd: slide 58%, smoke 80%, 2nd: smoke 99%, rows 100%, 2nd: rows 100%, cane 100%, 2nd: cane 94%, sheet 92%, 2nd: sheet 98%, bell 100%, 2nd: bell 100%, pages 100%, 2nd: pages 100%
+
+12-quiet-floor, seed 2
+plays along       saw it  nods 100%, line 100%, beam 100%, spark 82%, far 96%, banner 100%, slide 93%, smoke 87%, rows 100%, cane 97%, sheet 96%, bell 70%, pages 79%
+looks away        saw it  nods 58%, line 84%, beam 98%, spark 99%, far 58%, banner 84%, slide 57%, smoke 66%, rows 62%, cane 78%, sheet 86%, bell 65%, pages 80%
+stops             saw it  nods 100%, line 100%, beam 100%, spark 96%, far 94%, banner 100%, slide 62%, smoke 100%, rows 100%, cane 91%, sheet 97%, bell 100%, pages 100%
+runs back         saw it  nods 98%, line 79%, beam 74%, spark 100%, far 95%, banner 100%, slide 87%, smoke 15%, rows 83%, cane 94%, sheet 98%, bell 100%, pages 80%   (refused to look at smoke, one each time is allowed)
+shoots elsewhere  saw it  nods 71%, line 100%, beam 86%, spark 100%, far 96%, banner 100%, slide 89%, smoke 71%, rows 67%, cane 90%, sheet 98%, bell 100%, pages 77%
+goes down         MISSED  nods 100%, line 98%, beam 100%, spark 87%, far 95%, banner 100%, slide 89%, smoke 80%, rows 100%, cane 99%, sheet 97%, bell 76%, pages 0%
+  goes down: after the fall in "nods", "pages" in sight for 0% of the 9.0 s, more than half is needed
+stays behind      saw it  nods 100%, 2nd: nods 100%, line 100%, 2nd: line 100%, beam 100%, 2nd: beam 100%, spark 73%, 2nd: spark 95%, far 66%, 2nd: far 95%, banner 100%, 2nd: banner 100%, slide 93%, 2nd: slide 58%, smoke 87%, 2nd: smoke 99%, rows 100%, 2nd: rows 100%, cane 99%, 2nd: cane 94%, sheet 97%, 2nd: sheet 98%, bell 100%, 2nd: bell 100%, pages 50%, 2nd: pages 100%
+
+12-quiet-floor, seed 3
+plays along       saw it  nods 100%, line 100%, beam 75%, spark 71%, far 97%, banner 100%, slide 93%, smoke 80%, rows 100%, cane 82%, sheet 98%, bell 100%, pages 96%
+looks away        saw it  nods 58%, line 84%, beam 98%, spark 99%, far 58%, banner 84%, slide 57%, smoke 66%, rows 62%, cane 78%, sheet 86%, bell 65%, pages 80%
+stops             saw it  nods 100%, line 100%, beam 100%, spark 96%, far 94%, banner 100%, slide 62%, smoke 100%, rows 100%, cane 91%, sheet 97%, bell 100%, pages 100%
+runs back         may miss  nods 94%, line 83%, beam 48%, spark 72%, far 77%, banner 100%, slide 89%, smoke 76%, rows 7%, cane 95%, sheet 91%, bell 100%, pages 100%   (refused to look at rows, one each time is allowed)
+  runs back: "beam" in sight for 48% of the 12.0 s, more than half is needed
+shoots elsewhere  saw it  nods 71%, line 100%, beam 100%, spark 88%, far 95%, banner 100%, slide 89%, smoke 87%, rows 1%, cane 80%, sheet 99%, bell 100%, pages 100%   (refused to look at rows, one each time is allowed)
+goes down         saw it  nods 100%, line 98%, beam 100%, spark 100%, far 97%, banner 100%, slide 89%, smoke 80%, rows 100%, cane 94%, sheet 100%, bell 100%, pages 90%
+stays behind      saw it  nods 100%, 2nd: nods 100%, line 100%, 2nd: line 100%, beam 75%, 2nd: beam 100%, spark 71%, 2nd: spark 94%, far 97%, 2nd: far 99%, banner 100%, 2nd: banner 100%, slide 93%, 2nd: slide 58%, smoke 80%, 2nd: smoke 99%, rows 100%, 2nd: rows 100%, cane 100%, 2nd: cane 94%, sheet 91%, 2nd: sheet 98%, bell 100%, 2nd: bell 100%, pages 100%, 2nd: pages 100%
+
+Seen by six of seven, only the impatient one (runs back) may miss it, in two of three seeds (1, 2, 3):
+12-quiet-floor: yes
+  yes  nods 7/7/7, line 7/7/7, beam 7/7/6, spark 6/7/7, far 7/7/7, banner 7/7/7, slide 7/7/7, smoke 7/7/7, rows 7/7/7, cane 7/7/7, sheet 7/7/7, bell 7/7/7, pages 7/6/7
+
+First hit and finish, which nobody may miss:
+12-quiet-floor: beam 7/7/6 MISSED by runs back (seed 3); bell 7/7/7
