@@ -1,1 +1,1 @@
-state: working | moments-balance, 0 of 16 missions (setting up)
+state: working | moments-balance, 4 of 16 games

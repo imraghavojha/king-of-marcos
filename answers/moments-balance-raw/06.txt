@@ -1,0 +1,36 @@
+
+06-home-court, seed 1
+plays along       saw it  brake 100%, snaps 92%, drops 74%, runs 88%, shuts 86%, quiet 85%
+looks away        saw it  brake 78%, snaps 89%, drops 71%, runs 58%, shuts 51%, quiet 85%
+stops             saw it  brake 100%, snaps 98%, drops 82%, runs 65%, shuts 73%, quiet 100%
+runs back         saw it  brake 95%, snaps 94%, drops 64%, runs 46%, shuts 64%, quiet 66%   (refused to look at runs, one each time is allowed)
+shoots elsewhere  saw it  brake 88%, snaps 94%, drops 81%, runs 49%, shuts 56%, quiet 80%   (refused to look at runs, one each time is allowed)
+goes down         saw it  brake 88%, snaps 99%, drops 76%, runs 94%, shuts 75%, quiet 100%
+stays behind      saw it  brake 92%, 2nd: brake 100%, snaps 86%, 2nd: snaps 100%, drops 84%, 2nd: drops 85%, runs 79%, 2nd: runs 58%, shuts 100%, 2nd: shuts 63%, quiet 81%, 2nd: quiet 100%
+
+06-home-court, seed 2
+plays along       saw it  brake 100%, snaps 100%, drops 78%, runs 84%, shuts 100%, quiet 98%
+looks away        saw it  brake 72%, snaps 100%, drops 75%, runs 51%, shuts 62%, quiet 85%
+stops             saw it  brake 94%, snaps 100%, drops 86%, runs 53%, shuts 70%, quiet 100%
+runs back         saw it  brake 99%, snaps 99%, drops 52%, runs 65%, shuts 64%, quiet 93%
+shoots elsewhere  saw it  brake 83%, snaps 100%, drops 90%, runs 80%, shuts 58%, quiet 40%   (refused to look at quiet, one each time is allowed)
+goes down         saw it  brake 95%, snaps 100%, drops 76%, runs 81%, shuts 86%, quiet 100%
+stays behind      saw it  brake 66%, 2nd: brake 97%, snaps 100%, 2nd: snaps 100%, drops 78%, 2nd: drops 89%, runs 86%, 2nd: runs 55%, shuts 85%, 2nd: shuts 71%, quiet 87%, 2nd: quiet 100%
+
+06-home-court, seed 3
+plays along       saw it  brake 100%, snaps 100%, drops 88%, runs 67%, shuts 72%, quiet 100%
+looks away        MISSED  brake 77%, snaps 99%, drops 61%, runs 50%, shuts 48%, quiet 82%
+  looks away: "shuts" in sight for 48% of the 5.2 s, more than half is needed
+stops             MISSED  brake 100%, snaps 100%, drops 65%, runs 46%, shuts 73%, quiet 99%
+  stops: "runs" in sight for 46% of the 6.4 s, more than half is needed
+runs back         saw it  brake 99%, snaps 84%, drops 18%, runs 76%, shuts 80%, quiet 69%   (refused to look at drops, one each time is allowed)
+shoots elsewhere  saw it  brake 86%, snaps 100%, drops 0%, runs 56%, shuts 79%, quiet 86%   (refused to look at drops, one each time is allowed)
+goes down         saw it  brake 91%, snaps 100%, drops 71%, runs 79%, shuts 65%, quiet 100%
+stays behind      saw it  brake 76%, 2nd: brake 100%, snaps 90%, 2nd: snaps 100%, drops 78%, 2nd: drops 85%, runs 81%, 2nd: runs 58%, shuts 87%, 2nd: shuts 62%, quiet 100%, 2nd: quiet 100%
+
+Seen by six of seven, only the impatient one (runs back) may miss it, in two of three seeds (1, 2, 3):
+06-home-court: yes
+  yes  brake 7/7/7, snaps 7/7/7, drops 7/7/7, runs 7/7/6, shuts 7/7/6, quiet 7/7/7
+
+First hit and finish, which nobody may miss:
+06-home-court: brake 7/7/7; snaps 7/7/7
