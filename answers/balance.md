@@ -4,11 +4,13 @@
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 05 | alone (8) | 0.8 to 2.5 (may stay at 0.8 to 1.5) | 0.00 (0 downs) | | 8 of 8 | | 0 | | 0 | | 11:28 (10:35 to 12:34) | | 2.8% | | 8.3 | | 58 s, ride | | none | |
 | 05 | four (4) | 2 to 4.5 | 0.34 (5 downs) | | 4 of 4 | | 0 | | 0 | | 9:15 (8:45 to 9:35) | | 3.2% | | 12.3 | | 29 s, reeds | | ride (5 of 5) | |
+| 06 | alone (8) | 0.8 to 2.5 (may stay at 0.8 to 1.5) | 0.12 (1 downs) | | 8 of 8 | | 0 | | 0 | | 10:47 (10:03 to 11:29) | | 8.2% | | 14.2 | | 25 s, ready | | keys (1 of 1) | |
+| 06 | four (4) | 2 to 4.5 | 0.00 (0 downs) | | 4 of 4 | | 0 | | 0 | | 9:17 (8:42 to 10:05) | | 3.3% | | 5.2 | | 41 s, star | | none | |
 
 Commit 0a474031, `npm run -s lab -- acts <m>` with the order's seeds, default lanes, one count at a time on 4 processors. Raw files: `before-<mission>-<crew>.json` and `.log` here. Pack: core and meshes cloud-inputs-1224-1715, arba and models 1224-1145, army and vehicles 1224-0802, audio 1224-1021; buildings index 6c0f61d8.
 
 Readings I took (the order does not define them):
-- "Dangerous acts": acts losing 5 or more health a minute, alone or with four, in these before games. The same list is to be used for after: 05: lake, sky, house, reeds, ride, call.
+- "Dangerous acts": acts losing 5 or more health a minute, alone or with four, in these before games. The same list is to be used for after: 05: lake, sky, house, reeds, ride, call; 06: yard, doors, keys, out, board, dark.
 - Goals: missions 05 and 06 alone "may stay at 0.8 to 1.5" (of the order's 3, 5 and 6).
 - Longest quiet leaves out the `end` rows, as the lab's own table does.
 
@@ -16,6 +18,8 @@ Readings I took (the order does not define them):
 
 - 05, ride, seed 6, 8:24 (alone): 58 s with no enemy near, no wound and nothing new
 - 05, reeds, seed 4, 6:41 (four): 29 s with no enemy near, no wound and nothing new
+- 06, ready, seed 5, 5:08 (alone): 25 s with no enemy near, no wound and nothing new
+- 06, star, seed 2, 9:18 (four): 41 s with no enemy near, no wound and nothing new
 
 ## Left out, and how much this proves
 
