@@ -6,8 +6,9 @@ import { fires, GOES, muzzle } from '../../../../tools/characters/locomotion/muz
 import { pace, PACES, upper } from '../../../../tools/characters/locomotion/upper.ts';
 
 const all = upper(PACES);
+// Jog: 26 to 38 until walk-12, where critic nine saw the shoulders hold still: 8 to 10 degrees more from end to end.
 // Sprint: 40 to 52 until walk-10. That was past RDR2, and critic seven saw his back rock: 16 degrees, GTA V 11.
-test('the shoulders turn against the hips and tip with every step', () => { for (const [leg, against, most, tips] of [['walk', 25, 40, 7], ['jog', 26, 38, 5], ['sprint', 32, 46, 9]] as const) { const p = pace(all, leg); assert.ok(p.against > against && p.against < most, `${leg}: ${p.against}`); assert.ok(p.roll > tips && p.roll < 30, `${leg}: ${p.roll}`); } });
+test('the shoulders turn against the hips and tip with every step', () => { for (const [leg, against, most, tips] of [['walk', 25, 40, 7], ['jog', 34, 43, 5], ['sprint', 32, 46, 9]] as const) { const p = pace(all, leg); assert.ok(p.against > against && p.against < most, `${leg}: ${p.against}`); assert.ok(p.roll > tips && p.roll < 30, `${leg}: ${p.roll}`); } });
 test('the pack comes 50 to 100 ms late and bounces 4 to 7 cm in a run', () => { for (const leg of ['jog', 'sprint']) { const p = pace(all, leg); assert.ok(p.packLate[0] >= 0.05 && p.packLate[0] <= 0.1 && p.tipLate[0] >= 0.05 && p.tipLate[0] <= 0.1, `${leg}: ${p.packLate[0]} ${p.tipLate[0]}`); assert.ok(p.bounce > 4 && p.bounce < 7, `${leg}: ${p.bounce}`); assert.ok(p.arm > 30, `${leg}: arm ${p.arm}`); } });
 // Standing, he breathes: since walk-12 half as deep again, and it begins at any moment. Up to 6.5 degrees in twelve runs, 5.8 before.
 test('out of a sprint he leans back before he stands', () => { const s = all.filter((b) => b.leg === 'stops'); assert.ok(Math.min(...s.filter((b) => b.t < 0.9).map((b) => b.lean)) < -7); assert.ok(s.filter((b) => b.t > 2).every((b) => Math.abs(b.lean) < 7.5)); });

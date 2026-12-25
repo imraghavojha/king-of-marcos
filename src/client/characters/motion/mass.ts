@@ -44,3 +44,22 @@ export class Trunk {
 }
 /** In g, the neck against the hips. */
 const BEND = 1.7;
+
+/** Metres the hips may be off the soles that carry, across his way; along it, standing, and more for every metre a second; how many of those beyond he takes back at most; and how soon. */
+const OFF = [0.1, 0.1, 0.2, 0.14] as const, SOON = 15;
+/**
+ * His legs stay under him. Whatever a take or a plan does with the feet when he stops, turns back or is sent somewhere else, his hips go over the foot that carries,
+ * as far as they would not be there anyway: a stride leans, a man who stands does not. In the world, not in his own frame, for he may turn while he does it.
+ */
+export class Balance {
+  /** Metres the hips are moved, x and z. */ x = 0; z = 0; private vx = 0; private vz = 0; /** Radians the legs still lean, x and z: the trunk goes along with that, see Animator. */ legs = [0, 0]; /** Somebody else keeps his balance: two that do it never come to rest. */ yields = false;
+  forget() { this.x = this.z = this.vx = this.vz = 0; this.legs[0] = this.legs[1] = 0; }
+  /** `hx hz`: his hips without this. `feet`: middle of the sole, x and z, and how much of him it carries, for both. `much` 0 to 1. */
+  step(dt: number, hx: number, hz: number, feet: readonly number[], vx: number, vz: number, much: number) {
+    if (this.yields) much = 0;
+    const [ax, az, a, bx, bz, b] = feet, all = a + b, on = Math.min(1, all), v = Math.hypot(vx, vz), ux = v > 0.2 ? vx / v : 0, uz = v > 0.2 ? vz / v : 1, dx = all > 0.05 ? hx - (ax * a + bx * b) / all : 0, dz = all > 0.05 ? hz - (az * a + bz * b) / all : 0;
+    const over = (d: number, free: number) => (Math.abs(d) > free ? d - Math.sign(d) * free : 0), along = over(dx * ux + dz * uz, OFF[1] + OFF[2] * v), across = over(dx * -uz + dz * ux, OFF[0]), l = Math.hypot(along, across), k = l > 1e-4 ? (-OFF[3] * Math.tanh(l / OFF[3])) / l * on * much : 0, tx = (along * ux - across * uz) * k, tz = (along * uz + across * ux) * k, e = Math.exp(-SOON * dt);
+    { const r = this.x - tx, j = this.vx + r * SOON; this.x = tx + (r + j * dt) * e; this.vx = (this.vx - j * SOON * dt) * e; } { const r = this.z - tz, j = this.vz + r * SOON; this.z = tz + (r + j * dt) * e; this.vz = (this.vz - j * SOON * dt) * e; }
+    const rest = Math.max(0, l - Math.hypot(this.x, this.z)) / 0.88; this.legs[0] = l > 1e-4 ? rest * (along * ux - across * uz) / l * much : 0; this.legs[1] = l > 1e-4 ? rest * (along * uz + across * ux) / l * much : 0;
+  }
+}

@@ -41,10 +41,10 @@ test('a sprint ends in one long braking step, and he does not stay down in it', 
   assert.ok(Math.min(...r.slice(0, stand).map((s) => s.hips)) < 0.78, 'the hips go down while he brakes'); const up = on.find((s) => s.hips > 0.86)!; assert.ok(up.t - a.t <= 0.14, `tall ${(up.t - a.t).toFixed(2)} s after he stands; 0.27 in walk-11`);
 });
 test('he runs down a stair with the arms of a run and not with those of a walk', clips, () => {
-  const r = of(course(), 'stairs').filter((x) => x.t > 57.2 && x.t < 58.3); for (const k of [0, 1] as const) { const bent = mean(r.map((x) => x.elbows[k])); assert.ok(bent > 60 && bent < 95, `elbow bent ${bent.toFixed(0)} degrees; 52 and 50 with the arms of the walk down`); }
+  const r = of(course(), 'stairs').filter((x) => x.t > 57.2 && x.t < 58.3); for (const k of [0, 1] as const) { const bent = mean(r.map((x) => x.elbows[k])); assert.ok(bent > 60 && bent < 108, `elbow bent ${bent.toFixed(0)} degrees; 52 and 50 with the arms of the walk down, about 80 without the pump of walk-13`); }
 });
 test('on stairs and in bends the trunk goes with the way', clips, () => {
-  const s = of(course(), 'stairs'), up = s.filter((x) => x.t > 55 && x.t < 55.9), down = s.filter((x) => x.t > 57.1); const u = mean(up.map((x) => x.fore)), d = mean(down.map((x) => x.fore)); assert.ok(u > 15 && u < 26, `up ${u.toFixed(0)} degrees`); assert.ok(d > 8 && d < u - 3, `down ${d.toFixed(0)}`);
+  const s = of(course(), 'stairs'), up = s.filter((x) => x.t > 55 && x.t < 55.9), down = s.filter((x) => x.t > 57.1); const u = mean(up.map((x) => x.fore)), d = mean(down.map((x) => x.fore)); /* Up, critic nine wanted 12 degrees more than on the flat: 15 to 26 until walk-12. */ assert.ok(u > 25 && u < 34, `up ${u.toFixed(0)} degrees`); assert.ok(d > 8 && d < u - 3, `down ${d.toFixed(0)}`);
   const b = of(course(), 'corner'), side = b.filter((x) => Math.abs(x.right) > 8); assert.ok(side.length > 6, 'he leans into the corner'); assert.ok(mean(side.map((x) => x.fore)) > 12, `${mean(side.map((x) => x.fore)).toFixed(0)} degrees forwards`);
 });
 test('walking, jogging and sprinting straight on are as they were', clips, () => {

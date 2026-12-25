@@ -16,6 +16,7 @@ import { clamp, ease, wrap } from './maths.ts';
 import { DirectSkeleton, Rig } from './skeleton.ts';
 import { Held } from './held.ts';
 import { Speech } from './speech.ts';
+import { REACHES } from '../motion/ward.ts';
 import { Hang } from './hang.ts';
 import { Hook, wanted } from '../physical/hook.ts';
 import { Mien, NEAR, type Sight, type Toil } from './mien.ts';
@@ -128,6 +129,11 @@ export class Body {
     heatOf(render.lights.all, s.position, on); const course = ctx.level?.world.course, gaze = course?.state.gaze;
     heavesOf(course, (s.state.clock ?? course?.now ?? 1) - 1 + ctx.alpha, s.position, on, (i, tick) => { const pose = course!.poseAt(i, tick); return gaze?.on !== undefined && course!.piece(gaze.on) === i ? toWorld(pose, gaze.at) : [pose.p[0], pose.p[1], pose.p[2]]; });
   }
+  /** Who strikes at him, and how far the blow has come: motion/ward.ts ducks under it. */
+  private wards(ctx: ClientContext) {
+    const s = this.shown, p = s.state, a = this.animator, e = ctx.snapshot?.soldiers, [x, y, z] = s.position; if (!e || !a.stands || (p.stance !== 'stand' && p.stance !== 'crouch') || p.floored || p.stunt || s.seat || p.netTicks || ctx.film?.active) return;
+    for (let i = 0; i < e.count; i++) { const k = e.anim[i]; if (!BLOWS.includes(k)) continue; const dx = e.x[i] - x, dz = e.z[i] - z, far = Math.hypot(dx, dz); if (far < REACHES && Math.abs(e.y[i] - y) < 1.2) a.peril.ward.sees(far, wrap(Math.atan2(-dx, -dz) - a.yaw), e.phase[i], k === ABOVE); }
+  }
   /** Somebody stands on top of him: he makes room, with the shoulder and with half a step. Only the picture of him does; where he is for the game stays as it is, and his feet follow by themselves. With ?body=2 the physical body does it instead. */
   private readonly aside = [0, 0];
   private room(dt: number, ctx: ClientContext, bodies: Map<number, Body>) {
@@ -157,7 +163,7 @@ export class Body {
     if ((this.search -= dt) <= 0) { this.gun = ctx.scene.getObjectByName(`weapon:${this.id}`); this.search = 0.5; }
     if (this.gun) { this.gun.position.toArray(this.gunMotion.position); this.gun.quaternion.toArray(this.gunMotion.quaternion); this.gunMotion.body = this.gun.userData.body; this.gunMotion.load = this.gun.userData.load; }
     const seated = this.ride(ctx); this.mount.userData.armed = s.seat !== null && !s.seat.drives && a.armed;
-    const toil = this.works(a); this.mien.breathe(dt, toil); s.breath = this.mien.breath; this.fears(dt, ctx); this.room(dt, ctx, bodies);
+    const toil = this.works(a); this.mien.breathe(dt, toil); s.breath = this.mien.breath; this.fears(dt, ctx); this.wards(ctx); this.room(dt, ctx, bodies);
     a.update(dt, s, ctx.level?.world ?? null, this.gun ? this.gunMotion : null); this.hang.update(dt, a.carried, this.rig, a.pose);
     this.mount.position.fromArray(a.mountPosition); this.mount.quaternion.fromArray(a.mountQuaternion);
     if (seated) { this.group.matrix.copy(this.seat).multiply(shift.makeTranslation(-SEATED[0], -SEATED[1], -SEATED[2])); this.group.matrix.decompose(this.group.position, this.group.quaternion, this.group.scale); this.mount.position.applyMatrix4(this.group.matrix); this.mount.quaternion.premultiply(this.group.quaternion); }
@@ -265,5 +271,5 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
 const ROOF = 0.05;
 const frustum = new THREE.Frustum(), lens = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 1.2);
 function inView(ctx: ClientContext, body: Body): boolean { const p = body.shown.position; ball.center.set(p[0], p[1] + 0.9, p[2]); return frustum.setFromProjectionMatrix(lens.multiplyMatrices(ctx.camera.projectionMatrix, ctx.camera.matrixWorldInverse)).intersectsSphere(ball); }
-const EULER = new THREE.Euler(), DEATH = ANIMS.indexOf('death');
+const EULER = new THREE.Euler(), DEATH = ANIMS.indexOf('death'), ABOVE = ANIMS.indexOf('attackHigh'), BLOWS = [ABOVE, ANIMS.indexOf('attackLow'), ANIMS.indexOf('thrust')];
 export type { Vec3 };

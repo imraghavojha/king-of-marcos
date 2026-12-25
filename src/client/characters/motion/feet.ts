@@ -25,12 +25,13 @@ export interface Going {
   each: [number, number];
   /** Where a foot stands when nothing is going on: x and z in the world and which way it points. */
   home: Float32Array;
+  /** He slides on by so many metres before he stands, x and z, and 1 if that is known: his feet go to where he will be. */ slide: Float32Array; /** Radians he still turns before he stands, 0 if he does not turn: his feet go to where they belong then. */ turns: number;
   /** Half the distance between the feet when walking, and how far each points outwards, radians. */
   wide: number; out: number;
   /** He is about to need his feet at once: aiming, shooting. They come under him sooner. */
   brisk: boolean;
 }
-export const going = (): Going => ({ x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: 0, spin: 0, walks: false, floor: true, cycle: 1, duty: 0.6, at: [0, 0.5], clip: new Float32Array(8), each: [0.6, 0.6], home: new Float32Array(6), wide: 0.1, out: 0.1, brisk: false });
+export const going = (): Going => ({ x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: 0, spin: 0, walks: false, floor: true, cycle: 1, duty: 0.6, at: [0, 0.5], clip: new Float32Array(8), each: [0.6, 0.6], home: new Float32Array(6), slide: new Float32Array(3), turns: 0, wide: 0.1, out: 0.1, brisk: false });
 
 export interface Foot {
   /** Ball of the foot in the world, and which way it points. */
@@ -61,6 +62,7 @@ const AHEAD = 0.44, BEHIND = 0.56;
 /** How high over the straight line a foot goes on stairs, up and down. Running: share of the step after which the foot is over its place, and how suddenly it turns round at both ends. */
 const UP = 0.1, DOWN = 0.22, TOUCH = 0.9, TURN = 6;
 
+const AT = new Float32Array(3);
 export class Feet {
   readonly foot = [foot(), foot()];
   /** Height the hips rest on: the floor as the body feels it, without the edges of the stairs. Metres in the world, and its speed. */
@@ -109,9 +111,9 @@ export class Feet {
             let left = (1 - g.at[n]) * g.cycle + late; if (left > g.cycle) left -= g.cycle; f.own = false; this.go(f, clamp(left, 0.15, 0.6)); f.run = quick; f.ox = f.x - g.x + g.vx * dt; f.oz = f.z - g.z + g.vz * dt; f.cx = f.wx = g.vx; f.cz = f.wz = g.vz;
           }
         } else {
-          const h = g.home, k = 3 - n * 3, far = Math.hypot(h[n * 3] - f.x, h[n * 3 + 1] - f.z), turned = Math.abs(wrap(h[n * 3 + 2] - f.yaw)), urgent = far > 0.3 || turned > 0.95, other = Math.hypot(h[k] - o.x, h[k + 1] - o.z) + Math.abs(wrap(h[k + 2] - o.yaw)) * 0.25;
+          this.stops(g, 1 - n, 0); const ox = AT[0], oz = AT[1], oy = g.home[5 - n * 3] + AT[2]; this.stops(g, n, 0); const hy = g.home[n * 3 + 2] + AT[2], far = Math.hypot(AT[0] - f.x, AT[1] - f.z), turned = Math.abs(wrap(hy - f.yaw)), urgent = far > 0.3 || turned > 0.95, /* Turning on the spot the foot on the side he turns to opens first and the other one follows: the other way round his knees cross. */ opens = turned > 0.3 && g.slide[2] === 0 && Math.sign(wrap(hy - f.yaw)) === (n ? -1 : 1) ? 0.5 : 0, other = Math.hypot(ox - o.x, oz - o.z) + Math.abs(wrap(oy - o.yaw)) * 0.25;
           // One foot after the other, the one that stands worse first, and not the same one twice while the other is waiting.
-          if ((far > 0.1 || turned > 0.4) && (o.down || (urgent && o.t > 0.92)) && o.since > (urgent ? 0 : 0.05) && (far + turned * 0.25 >= other || this.last !== n && other < 0.2 || (this.last === 1 - n && !o.down))) { f.own = true; f.high = clamp(0.035 + far * 0.08 + turned * 0.012, 0.035, 0.085); this.go(f, urgent || g.brisk ? 0.21 : 0.29); this.last = n; }
+          if ((far > 0.1 || turned > 0.4) && (o.down || (urgent && o.t > (g.slide[2] ? 0.6 : 0.92))) && o.since > (urgent ? 0 : 0.05) && (far + turned * 0.25 + opens >= other + (opens || g.slide[2] ? 0 : turned > 0.3 && o.down && this.last !== 1 - n && Math.abs(wrap(oy - o.yaw)) > 0.3 ? 0.5 : 0) || this.last !== n && other < 0.2 || (this.last === 1 - n && !o.down))) { f.own = true; f.high = clamp(0.035 + far * 0.08 + turned * 0.012, 0.035, 0.085); this.go(f, urgent || g.brisk ? (g.slide[2] ? 0.18 : 0.21) : 0.29); this.last = n; }
         }
       }
       if (!f.down) this.swing(f, n, dt, g, ground, hold);
@@ -158,7 +160,7 @@ export class Feet {
       const c = Math.cos(yaw), s = Math.sin(yaw); let x = g.x + g.vx * (left + half) + side * g.wide * c, z = g.z + g.vz * (left + half) - side * g.wide * s;
       const o = this.foot[1 - n]; if (o.down) { const apart = ((x - o.x) * c - (z - o.z) * s) * side, ahead = Math.abs((x - o.x) * s + (z - o.z) * c); const need = 0.085 * smooth(0.34, 0.2, ahead); if (apart < need) { x += (need - apart) * side * c; z -= (need - apart) * side * s; } }
       f.tx = x; f.tz = z; f.tyaw = yaw - side * g.out;
-    } else { f.tx = g.home[n * 3] + g.vx * left; f.tz = g.home[n * 3 + 1] + g.vz * left; f.tyaw = g.home[n * 3 + 2] + clamp(g.spin * left, -0.5, 0.5); }
+    } else { this.stops(g, n, left); f.tx = AT[0]; f.tz = AT[1]; f.tyaw = g.home[n * 3 + 2] + AT[2]; }
     // Onto the tread and not onto its edge: neither the toes in the next riser nor the ball over nothing.
     const hx = g.x + g.vx * left, hz = g.z + g.vz * left, way = Math.hypot(hx - g.x, hz - g.z), under = way > 0.1 ? ground(hx, hz, g.y + 0.5 + Math.min(way, 1) * 0.7) : g.y, body = Math.abs(under - g.y) < 0.3 + way ? under : g.y, most = body + 0.5, dx = -Math.sin(f.tyaw), dz = -Math.cos(f.tyaw); let h = ground(f.tx, f.tz, most);
     if (ground(f.tx + dx * TIP, f.tz + dz * TIP, most) - h > 0.07) { f.tx -= dx * TIP; f.tz -= dz * TIP; h = ground(f.tx, f.tz, most); }
@@ -168,9 +170,15 @@ export class Feet {
     f.ty = Math.abs(h - body) < 0.5 ? h : body; f.most = most; f.ttilt = this.slope(f.tx, f.tz, f.tyaw, f.ty, ground);
   }
 
+  /** Where this foot stands when he stands, `left` seconds from now: x, z and radians he has turned by then. Coming to a halt he knows how far he slides, and goes on turning. */
+  private stops(g: Going, n: number, left: number) {
+    const slides = g.slide[2] > 0, x = g.home[n * 3], z = g.home[n * 3 + 1], a = g.turns || clamp(g.spin * left * 0.8, -0.5, 0.5), c = Math.cos(a), s = Math.sin(a), dx = x - g.x, dz = z - g.z;
+    AT[0] = g.x + (slides ? g.slide[0] : g.vx * left) + dx * c + dz * s; AT[1] = g.z + (slides ? g.slide[1] : g.vz * left) - dx * s + dz * c; AT[2] = a;
+  }
+
   /** Metres between the place that was chosen and the one that would be right now. */
   private missing(f: Foot, n: number, g: Going, hold: number) {
-    const left = Math.max(0, 0.9 - f.t) * f.took; if (!g.walks) return Math.hypot(g.home[n * 3] + g.vx * left - f.tx, g.home[n * 3 + 1] + g.vz * left - f.tz);
+    const left = Math.max(0, 0.9 - f.t) * f.took; if (!g.walks) { this.stops(g, n, left); return Math.hypot(AT[0] - f.tx, AT[1] - f.tz); }
     const speed = Math.hypot(g.vx, g.vz) || 1e-3, half = Math.min(speed * hold * 0.47, AHEAD) / speed, side = (n ? 1 : -1) * g.wide; return Math.hypot(g.x + g.vx * (left + half) + side * Math.cos(f.tyaw) - f.tx, g.z + g.vz * (left + half) - side * Math.sin(f.tyaw) - f.tz);
   }
 

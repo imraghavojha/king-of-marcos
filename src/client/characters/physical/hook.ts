@@ -88,6 +88,7 @@ export class Hook {
 
   /** After the animator, before anything is hung on the hands. Changes his pose and the gun's mount. */
   update(dt: number, ctx: ClientContext, a: Animator, s: Shown, mount: Object3D) {
+    a.flesh = this.awake && !!this.body?.busy; // then the body keeps its own balance and the legs do not correct it, see mass.ts
     if (!wanted(ctx) || !engine() || dt <= 0) { this.told.length = 0; return; }
     if (!whole(a.pose) || !Number.isFinite(a.yaw + mount.position.x + mount.position.y + mount.position.z + mount.quaternion.x + mount.quaternion.w)) { const lost = !Number.isFinite(a.yaw), where = heal(a); if (lost) a.yaw = s.yaw; this.mend(a); mount.position.copy(this.gunAt); mount.quaternion.copy(this.gunTurn); console.warn(`Player ${this.id} came without a pose and is mended. No number was: ${where.slice(0, 12).join(', ')}.`); } else { this.gunAt.copy(mount.position); this.gunTurn.copy(mount.quaternion); }
     const p = s.state, was = this.stance; this.stance = p.stance; if (p.stance !== was) { if (was && p.stance === 'dead') this.dies = true; else if (p.stance !== 'dead') this.dies = false; this.sinks = was && was !== 'dead' && p.stance === 'downed' ? 2.4 : 0; }

@@ -1,6 +1,8 @@
 // What a body does by itself when it is in danger: the arm goes up against heat, he looks back over a shoulder at what comes after him, ducks when
 // something blows up, loses half a step when the ground shakes. Only what, when and how much; the animator moves him. Nothing here knows the
 // player's keys or his place in the world: he keeps going exactly where he is sent.
+import { Ward } from './ward.ts';
+
 export type Fear = 'over left' | 'over right' | 'glance up' | 'shield' | 'turn away' | 'duck' | 'flinch' | 'dodge left' | 'dodge right' | 'stumble' | 'stagger';
 /** Seconds until the same thing may be seen again. Something else may come before that. */
 export const AGAIN = 20;
@@ -36,6 +38,7 @@ export class Peril {
   /** For the animator. Metres the hips go down; radians the trunk tips forward, turns (left positive) and leans to the left; the same for the head; 0 to 1 the free arm goes up, and how far over the head instead of before the face; 0 to 1 it is thrown out for balance. */
   drop = 0; tip = 0; turn = 0; roll = 0; nod = 0; away = 0; arm = 0; over = 0; fling = 0;
   /** Which shoulder he looks over: 1 left, -1 right, 0 none; and how high. */ back = 0; up = 0;
+  /** Those who strike at him, and what hits him. */ readonly ward = new Ward();
   private time = 0; private readonly last = new Map<Fear, number>(); private rested = 0; private looks = 0.7; private felt = 0; private scorched = 0;
   private readonly chance: () => number;
   constructor(chance: () => number = dice(1)) { this.chance = chance; }
@@ -87,6 +90,8 @@ export class Peril {
     if (this.leaves > 0) {
       const k = smooth(this.leaves = Math.max(0, this.leaves - dt / 0.22)), w = this.left; this.drop += w[0] * k; this.tip += w[1] * k; this.turn += w[2] * k; this.roll += w[3] * k; this.nod += w[4] * k; this.away += w[5] * k; this.over = Math.max(this.over, w[7] * k); this.fling = Math.max(this.fling, w[8] * k); this.arm = Math.max(this.arm, w[6] * k);
     }
+    // Blows come on top of it, but nobody ducks twice at once.
+    { const w = this.ward, k = 1 - (this.now?.k ?? 0) * 0.8; w.step(dt, d.free ? 0 : 1); this.drop += w.drop * k; this.tip += w.tip * k; this.turn += w.turn * k; this.roll += w.roll * k; this.nod += w.nod * k; this.away += w.away * k; if (w.arm * k > this.arm) { this.arm = w.arm * k; this.over = Math.max(this.over, w.over); } }
     const l = this.look; if (l) {
       const [rise, , , fall] = TIMES[l.kind]; l.t += dt; if (!d.free || !d.runs) l.until = Math.min(l.until, l.t); l.k = clamp(l.k + (l.t < l.until ? dt / rise : -dt / fall)); const k = smooth(l.k); if (l.t >= l.until && l.k <= 0) this.look = null;
       if (l.kind === 'glance up') { this.up = k; this.back = d.chaseAt >= 0 ? 0.55 * k : -0.55 * k; } else this.back = (l.kind === 'over left' ? 1 : -1) * k;

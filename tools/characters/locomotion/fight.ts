@@ -18,9 +18,16 @@ export const PLAN: Part[] = [
   { name: 'reloads on the move', move: [-0.7, 0.7], press: K.reload, time: 2.2 }, { name: 'from the hip, to the right', move: [1, 0], fire: true, time: 1.6 }, { name: 'from the hip, to the left', move: [-1, 0], fire: true, time: 1.6 },
   { name: 'aimed, forward', move: F, keys: AIM, fire: true, time: 1.6 }, { name: 'crouches and aims', keys: AIM | K.crouch, fire: true, time: 1.8 }, { name: 'backwards', move: [0, -1], fire: true, time: 1.8 }, { name: 'stands', time: 1.4 },
 ];
+/** film.mjs --blows: he goes in among them and does not shoot, so that they do strike at him: ducking, leaning aside and flinching from close by. */
+export const BLOWS: Part[] = [
+  { name: 'in among them', move: F, time: 6.5 }, { name: 'stands before them', time: 4 }, { name: 'aims and does not fire', keys: AIM, time: 3.5 }, { name: 'backwards', move: [0, -1], time: 2.2 },
+  { name: 'stands again', time: 3.5 }, { name: 'to the right', move: [1, 0], time: 1.6 }, { name: 'to the left', move: [-1, 0], time: 1.6 }, { name: 'crouches', keys: K.crouch, time: 2.6 },
+  { name: 'gets away', move: F, keys: K.sprint, away: Math.PI, time: 1.6 }, { name: 'turns round', time: 4 },
+];
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function build(game: any, o: Options) {
+export async function build(game: any, o: Options & { blows?: boolean }) {
+  const plan = o.blows ? BLOWS : PLAN;
   const { ctx, view, input } = game, rows: Row[] = [], stick = { moveX: 0, moveY: 0, yaw: 0, pitch: 0 }, take = input.take.bind(input) as () => number;
   gait.on = true; for (let i = 0; i < 900 && !bodies.get(0)?.animator; i++) await new Promise(requestAnimationFrame);
   (window as unknown as { __lab: { toggle(what: string): void } }).__lab.toggle('god');
@@ -33,8 +40,8 @@ export async function build(game: any, o: Options) {
     if (best < 0) return null; target = s.id[best]; return [s.x[best], s.y[best] + 1.15, s.z[best]];
   };
   const hand = () => {
-    const at = ctx.local.position as Vec3; clock += 1 / 60; let part = PLAN[index], t = clock - began;
-    if (t >= part.time) { if (index + 1 >= PLAN.length) { done = true; return; } part = PLAN[++index]; began = clock; t = 0; pressed = false; }
+    const at = ctx.local.position as Vec3; clock += 1 / 60; let part = plan[index], t = clock - began;
+    if (t >= part.time) { if (index + 1 >= plan.length) { done = true; return; } part = plan[++index]; began = clock; t = 0; pressed = false; }
     if (part.press && !pressed && t >= (part.after ?? 0)) { once |= part.press; pressed = true; }
     const him = enemy(at), eye = at[1] + 1.55; let wish = yaw, up = -0.05;
     if (him) { const dx = him[0] - at[0], dz = him[2] - at[2], far = Math.hypot(dx, dz) || 1; wish = Math.atan2(-dx, -dz) + (part.away ?? 0); up = part.away ? -0.05 : Math.atan2(him[1] - eye, far); }
@@ -50,7 +57,7 @@ export async function build(game: any, o: Options) {
     rows,
     async play(send: (piece: string) => Promise<void>, seconds = 60) {
       const film = await packs(ctx.renderer.domElement, o, send); yaw = view.yaw; rolling = true;
-      await new Promise<void>((end) => { grab = () => { const leg = PLAN[index].name, s = ctx.local, v = s.state.velocity, fine = film.add(leg); rows.push({ t: clock, leg, p: [s.position[0] - start[0], s.position[1] - start[1], start[2] - s.position[2]], v: Math.hypot(v[0], v[2]), yaw }); if (done || clock > seconds || !fine) { grab = null; rolling = false; end(); } }; });
+      await new Promise<void>((end) => { grab = () => { const leg = plan[index].name, s = ctx.local, v = s.state.velocity, fine = film.add(leg); rows.push({ t: clock, leg, p: [s.position[0] - start[0], s.position[1] - start[1], start[2] - s.position[2]], v: Math.hypot(v[0], v[2]), yaw }); if (done || clock > seconds || !fine) { grab = null; rolling = false; end(); } }; });
       return film.over();
     },
   };

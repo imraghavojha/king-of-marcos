@@ -21,6 +21,7 @@ export class Carriage {
   /** He steps up something high: how much of it, 0 to 1, and for how long already. */
   private heave = 0; private heaved = 9; /** 0 to 1: how deep he crouched when he set off. */ private knelt = 0;
   /** `up`: metres. Asked in every picture, begun once. */
+  /** 0 to 1: how much of that he does just now. */ steps = 0;
   climb(up: number) { if (up > 0.2 && this.heaved > 0.6) { this.heave = smooth(0.12, 0.34, up); this.heaved = 0; } }
   /** How much of himself he puts into every step above the hips: 1 as usual, less when he is hurt or out of breath. */ alive = 1; private nods = 0; /** Metres his hips give on a stair just now, see Strides. The chest gives with them. */ gives = 0;
   /** Lean of the trunk, radians, forward. */
@@ -36,14 +37,14 @@ export class Carriage {
     const a = clamp((forward - this.vf) / Math.max(dt, 1e-3), -14, 14); this.vf = forward; this.ahead += (a - this.ahead) * (1 - Math.exp(-13 * dt));
     // Up something high the trunk goes over the leading foot first, the rear leg pushes, and he is upright again when both stand on top.
     this.heaved += dt; const lifts = this.heaved < 0.56 ? Math.sin(Math.PI * smooth(0, 0.56, this.heaved)) * this.heave : 0;
-    this.lean += (lifts * 0.3 + this.flees * 0.08 + by(speed, 0.03, 0.12, 0.1) - Math.abs(this.beside) * 0.14 + clamp(this.ahead * 0.014, 0, 0.13) + clamp(climbs, -0.6, 0.6) * (climbs > 0 ? 0.62 : 0.14) + low_ * 0.62 - this.lean) * (1 - Math.exp(-(7 + 6 * low_) * dt));
+    this.steps = lifts; this.lean += (lifts * 0.45 + this.flees * 0.08 + by(speed, 0.03, 0.12, 0.1) - Math.abs(this.beside) * 0.14 + clamp(this.ahead * 0.014, 0, 0.13) + clamp(climbs, -0.6, 0.6) * (climbs > 0 ? 0.62 : 0.14) + low_ * 0.62 - this.lean) * (1 - Math.exp(-(7 + 6 * low_) * dt));
     // The legs brake in front of him and the trunk stays behind; as the weight arrives over the feet it comes forward, a little too far, and settles.
-    const h = Math.min(dt, 1 / 30), w = 8 + 5 * this.brake; this.swingV += ((-clamp(-this.ahead * 0.017, 0, 0.13) - 0.07 * this.brake - this.swing) * w * w - 2 * 0.24 * w * this.swingV) * h; this.swing += this.swingV * h;
+    const h = Math.min(dt, 1 / 30), w = 8 + 5 * this.brake; this.swingV += ((-clamp(-this.ahead * 0.017, 0, 0.13) - 0.13 * this.brake - this.swing) * w * w - 2 * 0.24 * w * this.swingV) * h; this.swing += this.swingV * h;
     // Where the man of the take already sits deep, in a plant or a hard stop, nothing is added.
     const room = smooth(-0.2, -0.06, pose.root[1]), low = (by(speed, 0.004, 0.03, 0.055) + /* Off backwards behind a gun is no braking. */ clamp(-this.ahead * 0.0105, 0, 0.085) * (1 - Math.max(this.levels, this.knelt * smooth(0.6, 0.3, this.leaves))) + clamp(this.ahead * 0.004, 0, 0.03) + clamp(-climbs, 0, 0.6) * 0.11 + clamp(climbs, 0, 0.6) * 0.04 + (this.heaved < 0.24 ? Math.sin(Math.PI * this.heaved / 0.24) * 0.06 * this.heave : 0)) * (0.15 + 0.85 * room) + low_ * 0.31; this.drop += (low - this.drop) * (1 - Math.exp(-(low > this.drop ? 13 : 6) * dt)); this.wide = by(speed, 0.012, 0.034, 0.024) + low_ * 0.03; this.track = by(speed, 0.058, 0.053, 0.036) + low_ * 0.035;
     const { local, root } = pose; let all = (this.lean + this.swing) * weight;
     // The man of the take throws himself back in a hard stop. Together with ours that is no more than 8 degrees behind upright.
-    { let take = 0; for (const b of TRUNK) take -= 2 * Math.atan2(local[b * 4], local[b * 4 + 3]); const over = -0.08 - 0.01 * this.brake - (take + all); all += over > 0 ? over * weight : 0;
+    { let take = 0; for (const b of TRUNK) take -= 2 * Math.atan2(local[b * 4], local[b * 4 + 3]); const over = -0.08 - 0.05 * this.brake - (take + all); all += over > 0 ? over * weight : 0;
       // And pushing off out of a turn he leans as far as a sprinter in his third step, not as if he picked something up.
       const deep = take + all - by(speed, 0.24, 0.32, 0.46) - clamp(climbs, 0, 0.6) * 0.45 - low_ * 0.4; if (deep > 0) all -= deep * 0.85 * weight; }
     // Nobody sets off with the leg. He lets himself fall, chest and head first, and the foot comes under him just in time. A walk begins with half of it.
@@ -94,7 +95,7 @@ const RISES = [0.02, 0.09];
  * From behind a turn of the shoulders hardly shows, a line of the shoulders that tips from step to step does (RDR2, GTA V):
  * radians the chest turns against the hips on top of the take, for each of three joints; radians it tips towards the shoe that carries, less than nothing away from it; radians it nods with every landing.
  */
-const TURNS = [0, -0.01, 0.077] as const, TIPS = [0.03, -0.08, -0.42] as const, NODS = [0.008, 0.022, 0.034] as const;
+const TURNS = [0, 0.012, 0.077] as const, TIPS = [0.03, -0.08, -0.42] as const, NODS = [0.008, 0.022, 0.034] as const;
 /** How much of that tip the small of the back takes back in a sprint: low in the back he goes over the shoe that carries, higher up the shoulders roll against it. So the head stays quiet and over that shoe, as in the films. */
 const COUNTER = 0.77;
 /** Parts of a stride by which, in a sprint, the tip and the way over the shoe come after the shoe has taken the weight: a load on two straps is late, and the pack stays over the road. */

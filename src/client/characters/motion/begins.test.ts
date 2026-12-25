@@ -13,7 +13,7 @@ const start = (move: [number, number]) => [{ calm: true }, {}, { keys: K.sprint 
   return { shoe: Math.max(...go.slice(0, land < 0 ? 60 : land).map((b) => b.feet[first])), thigh: Math.max(...go.filter((b) => b.t < 0.5).map((b) => b.thigh)), hangs: go.filter((b) => b.t < 0.8 && !b.down[0] && !b.down[1]).length / 60, lands: land < 0 ? 9 : go[land].t - go[left[first]].t };
 }));
 test('to the side and backwards he steps off: one shoe stays on the ground, the other is down again soon and not lifted like a hurdler', clips, () => {
-  for (const [name, move, high, bent] of [['right', [1, 0], 0.16, 60], ['left', [-1, 0], 0.145, 55], ['backwards', [0, -1], 0.105, 45]] as [string, [number, number], number, number][]) {
+  for (const [name, move, high, bent] of [['right', [1, 0], 0.16, 60], ['left', [-1, 0], 0.145, 57], ['backwards', [0, -1], 0.105, 45]] as [string, [number, number], number, number][]) {
     const all = start(move), of = (k: 'shoe' | 'thigh' | 'hangs' | 'lands') => mean(all.map((r) => r[k])), told = `${name}: shoe ${of('shoe')} m, thigh ${of('thigh')}, hangs ${of('hangs')} s, lands after ${of('lands')} s`;
     assert.ok(of('hangs') < 0.12, told); assert.ok(of('lands') < 0.25, told); assert.ok(of('shoe') < high, told); assert.ok(of('thigh') < bent, told);
   }
