@@ -10,7 +10,7 @@ import { captain, key, who } from './captain.ts';
 import { KNOT, ring } from './ring.ts';
 import { big, course, moment, passed, pointer } from './moment.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { lines } from './lines.ts';
+import { lines, voices } from './lines.ts';
 import { life, props, QUARTERS, setup } from './life.ts';
 import * as list from './list.ts';
 import { market4, props as stands, setup as four } from './stalls.ts';
@@ -89,7 +89,7 @@ const outOfDoors = (c: MissionContext): Vec3 => {
 };
 
 export default {
-  id: '10-epiphany',
+  id: '10-epiphany', voices,
   day: 8,
   contingent: 'pilgrims',
   // They have collected every telephone in town. The only one that rings tonight lies in Root Collar.

@@ -1,3 +1,5 @@
+import type { Voices } from '../../../src/sim/voices.ts';
+
 const say = (speaker: string, line: string) => ({ speaker, line });
 /** Which of the two says it, and what. */
 export type Said = [who: 0 | 1, line: { speaker: string; line: string }];
@@ -235,4 +237,40 @@ export const lines = {
     [10.2, say('okafor', 'Walt Hanley.')],
   ] as const,
   mumble: say('reader', 'Walt Hanley. Fourteen batteries. Priya Raman.'),
+};
+
+/** Whose mouth it comes out of where the name alone does not say it, see src/sim/voices.ts. */
+export const voices: Voices = {
+  held: ['held*', 'called', 'forty*'],
+  // Two and two, on the way to the court.
+  'Candle and a place, two pennies.': 'rows:looter',
+  'What place?': 'rows:levy',
+  'Third row. Walk up like you were asked. Nobody stops a candle.': 'rows:looter',
+  'And if I sneeze?': 'rows:levy',
+  'They gave me six ropes for that canvas.': 'rope:porter',
+  'I see one.': 'rope:spearman',
+  'Five went round the firewood.': 'rope:porter',
+  'I’m not standing under that.': 'rope:spearman',
+  'My brother’s on the north door.': 'chair:levy',
+  'Cold?': 'chair:spearman',
+  'He sits behind the judge and eats. Nobody ever looks behind the judge.': 'chair:levy',
+  'What’s he eat?': 'chair:spearman',
+  'Which one is it that reads?': 'book:levy',
+  'The thin one, with the book. The large one only sits.': 'book:penitent',
+  'How many has he got?': 'book:levy',
+  'Forty. Then he starts again with her.': 'book:penitent',
+  pageBoy: ['rows:looter', 'crowd'],
+  sergeant: ['hoods:sergeant', 'hoods'],
+  guard: ['guards', 'manAtArms', 'spearman', 'levy'],
+  'You’re early. It’s an hour yet.': ['middle', 'levy'],
+  'The king drinks!': 'king',
+  reader: 'reader',
+  'Those are my boots. Those are MY boots.': 'boots',
+  'Hey. Who’s that? Hey!': 'l0',
+  'It’s awake! It’s awake!': 'l1',
+  'Put it down! You put it down!': 'l2',
+  'Stay there! Stay right there!': ['l2', 'levy'],
+  'Who’s Ofelia?': 'l3',
+  'I’m not going in! I’m not going in!': 'l3',
+  oven: '@panel',
 };
