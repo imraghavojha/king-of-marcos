@@ -1,0 +1,893 @@
+E 0.0 G0 mission rain 
+E 0.0 G0 mission film/rain 
+E 0.0 G0 mission bus/horn 
+E 0.0 G0 mission ladders/both 
+E 0.0 G0 mission life/begins 
+E 0.0 G0 mission cross/red 
+S 1 G1 rain goal -592.9,13.4,-44.9 p0[-466.0,4.4,52.0 hp100 stand goal 159.7m men<15m 0] p1[-464.6,4.0,53.6 hp100 stand goal 161.8m men<15m 0] 
+S 2 G2 rain goal -592.9,13.4,-44.9 p0[-466.4,4.5,51.4 hp100 stand goal 159.0m men<15m 0] p1[-464.8,4.2,53.0 hp100 stand goal 161.2m men<15m 0] 
+S 3 G3 rain goal -592.9,13.4,-44.9 p0[-469.0,4.8,49.8 hp100 stand goal 156.0m men<15m 0] p1[-465.8,4.4,51.5 hp100 stand goal 159.6m men<15m 0] 
+S 4 G4 rain goal -592.9,13.4,-44.9 p0[-471.9,5.2,48.2 hp100 stand goal 152.7m men<15m 0] p1[-468.6,4.8,50.1 hp100 stand goal 156.5m men<15m 0] 
+S 5 G5 rain goal -592.9,13.4,-44.9 p0[-475.3,6.2,45.3 hp100 stand goal 148.3m men<15m 0] p1[-472.8,5.5,47.2 hp100 stand goal 151.4m men<15m 0] 
+S 6 G6 rain goal -592.9,13.4,-44.9 p0[-477.9,6.6,44.8 hp100 stand goal 145.9m men<15m 0] p1[-476.2,6.2,45.3 hp100 stand goal 147.6m men<15m 0] 
+E 6.1 G6 mission soup/up 
+S 7 G7 rain goal -592.9,13.4,-44.9 p0[-481.4,7.0,41.3 hp100 stand goal 141.0m men<15m 0] p1[-478.7,6.7,44.0 hp100 stand goal 144.7m men<15m 0] 
+S 8 G8 rain goal -592.9,13.4,-44.9 p0[-485.3,6.9,37.4 hp100 stand goal 135.5m men<15m 0] p1[-482.4,7.0,40.3 hp100 stand goal 139.5m men<15m 0] 
+S 9 G9 rain goal -592.9,13.4,-44.9 p0[-488.4,6.7,34.2 hp100 stand goal 131.1m men<15m 0] p1[-486.3,6.8,36.4 hp100 stand goal 134.1m men<15m 0] 
+S 10 G10 rain goal -592.9,13.4,-44.9 p0[-491.0,6.7,31.6 hp100 stand goal 127.4m men<15m 0] p1[-490.2,6.7,32.4 hp100 stand goal 128.6m men<15m 0] 
+S 11 G11 rain goal -592.9,13.4,-44.9 p0[-495.0,6.7,27.6 hp100 stand goal 121.9m men<15m 0] p1[-494.2,6.7,28.4 hp100 stand goal 123.0m men<15m 0] 
+S 12 G12 rain goal -592.9,13.4,-44.9 p0[-498.2,4.8,24.2 hp100 stand goal 117.2m men<15m 0] p1[-497.9,5.5,24.6 hp100 stand goal 117.8m men<15m 0] 
+S 13 G13 rain goal -592.9,13.4,-44.9 p0[-499.9,4.8,19.8 hp100 stand goal 113.4m men<15m 0] p1[-499.5,4.8,20.9 hp100 stand goal 114.3m men<15m 0] 
+S 14 G14 rain goal -592.9,13.4,-44.9 p0[-501.7,4.8,14.4 hp100 stand goal 108.8m men<15m 0] p1[-501.3,4.8,15.5 hp100 stand goal 109.8m men<15m 0] 
+E 14.0 G14 line That’s a bus. Somebody’s actually driving a bus. 
+S 15 G15 rain goal -592.9,13.4,-44.9 p0[-503.0,5.1,10.5 hp100 stand goal 105.7m men<15m 0] p1[-502.9,5.1,10.5 hp100 stand goal 105.7m men<15m 0] route:gave up 230pts end -591.5,13.5,-46.0 next -504.0,5.1,9.5; line blocked | route:gave up 230pts end -591.5,13.5,-46.0 next -504.0,5.1,9.5; line blocked
+S 16 G16 rain goal -592.9,13.4,-44.9 p0[-504.5,5.1,6.7 hp100 stand goal 102.4m men<15m 3] p1[-504.8,5.1,5.9 hp100 stand goal 101.7m men<15m 3] 
+E 16.1 G16 mission encounter/hooks/kill 
+S 17 G17 rain goal -592.9,13.4,-44.9 p0[-507.1,5.1,2.2 hp100 stand goal 98.0m men<15m 4] p1[-507.7,5.1,1.7 hp100 stand goal 97.1m men<15m 4] 
+E 17.0 G17 mission bay/0 
+S 18 G18 rain goal -592.9,13.4,-44.9 p0[-511.4,5.1,-1.5 hp100 stand goal 92.4m men<15m 4] p1[-512.1,5.1,-2.0 hp100 stand goal 91.5m men<15m 4] 
+S 19 G19 rain goal -592.9,13.4,-44.9 p0[-514.2,5.1,-3.4 hp100 stand goal 89.0m men<15m 4] p1[-514.7,5.1,-3.2 hp100 stand goal 88.7m men<15m 4] 
+E 19.3 G19 mission bus/horn 
+S 20 G20 rain goal -592.9,13.4,-44.9 p0[-519.3,5.1,-1.7 hp100 stand goal 85.4m men<15m 4] p1[-519.9,5.1,-1.4 hp100 stand goal 85.1m men<15m 4] 
+S 21 G21 rain goal -592.9,13.4,-44.9 p0[-524.6,5.1,0.3 hp100 stand goal 81.9m men<15m 4] p1[-525.2,5.1,0.6 hp100 stand goal 81.6m men<15m 4] 
+S 22 G22 rain goal -592.9,13.4,-44.9 p0[-529.9,5.1,2.3 hp100 stand goal 78.7m men<15m 2] p1[-530.6,5.1,2.5 hp100 stand goal 78.4m men<15m 2] 
+S 23 G23 rain goal -592.9,13.4,-44.9 p0[-535.3,5.1,4.2 hp100 stand goal 75.7m men<15m 0] p1[-535.9,5.1,4.5 hp100 stand goal 75.4m men<15m 0] 
+S 24 G24 rain goal -592.9,13.4,-44.9 p0[-540.6,5.1,6.2 hp100 stand goal 73.1m men<15m 0] p1[-541.3,5.1,6.5 hp100 stand goal 72.9m men<15m 0] 
+S 25 G25 rain goal -592.9,13.4,-44.9 p0[-545.0,5.1,7.8 hp100 stand goal 71.3m men<15m 0] p1[-545.2,5.1,7.9 hp100 stand goal 71.2m men<15m 0] 
+S 26 G26 rain goal -592.9,13.4,-44.9 p0[-545.6,5.8,7.0 hp100 stand goal 70.2m men<15m 5] p1[-544.9,6.3,6.2 hp100 stand goal 70.1m men<15m 5] 
+S 27 G27 rain goal -592.9,13.4,-44.9 p0[-544.9,6.2,6.4 hp100 stand goal 70.3m men<15m 5] p1[-544.1,7.0,5.2 hp100 stand goal 70.0m men<15m 5] 
+S 28 G28 rain goal -592.9,13.4,-44.9 p0[-544.4,6.6,6.0 hp100 stand goal 70.4m men<15m 5] p1[-544.1,7.0,5.2 hp100 stand goal 70.0m men<15m 5] 
+S 29 G29 rain goal -592.9,13.4,-44.9 p0[-543.2,7.3,5.2 hp100 stand goal 70.6m men<15m 5] p1[-543.3,7.6,5.9 hp100 stand goal 71.0m men<15m 6] 
+S 30 G30 rain goal -592.9,13.4,-44.9 p0[-543.7,7.7,6.1 hp100 air goal 70.9m men<15m 5] p1[-543.9,8.1,6.5 hp100 stand goal 71.0m men<15m 5] route:gave up 130pts end -591.5,13.5,-46.0 next -544.5,8.5,7.0; line blocked | route:gave up 129pts end -591.5,13.5,-46.0 next -545.0,8.9,7.5; line blocked
+E 30.2 G30 mission bay/0 
+S 31 G31 rain goal -592.9,13.4,-44.9 p0[-544.1,8.2,6.6 hp100 stand goal 71.0m men<15m 3] p1[-544.4,8.6,7.3 hp100 stand goal 71.3m men<15m 3] 
+E 31.8 G32 mission bay/0 
+S 32 G32 rain goal -592.9,13.4,-44.9 p0[-544.3,8.4,7.0 hp100 stand goal 71.1m men<15m 2] p1[-544.8,9.0,8.0 hp100 stand goal 71.5m men<15m 2] 
+E 32.4 G32 mission bay/1 
+S 33 G33 rain goal -592.9,13.4,-44.9 p0[-545.0,9.0,7.7 hp100 stand goal 71.1m men<15m 1] p1[-544.9,9.2,8.6 hp100 stand goal 71.9m men<15m 3] 
+E 33.4 G33 mission bay/0 
+E 34.0 G34 mission bay/1 
+S 34 G34 rain goal -592.9,13.4,-44.9 p0[-546.5,9.6,7.9 hp100 stand goal 70.3m men<15m 2] p1[-547.9,9.6,7.2 hp100 stand goal 68.9m men<15m 2] 
+E 34.1 G34 mission cross/white 
+S 35 G35 rain goal -592.9,13.4,-44.9 p0[-548.7,9.6,6.5 hp100 stand goal 67.8m men<15m 1] p1[-548.4,9.6,7.8 hp100 stand goal 69.0m men<15m 1] 
+E 35.6 G36 mission bay/1 
+S 36 G36 rain goal -592.9,13.4,-44.9 p0[-551.0,9.6,4.5 hp100 stand goal 64.8m men<15m 0] p1[-550.2,9.6,6.3 hp100 stand goal 66.7m men<15m 0] 
+S 37 G37 rain goal -592.9,13.4,-44.9 p0[-555.2,9.6,0.6 hp100 stand goal 59.2m men<15m 0] p1[-553.5,9.6,2.1 hp100 stand goal 61.4m men<15m 0] 
+S 38 G38 rain goal -592.9,13.4,-44.9 p0[-559.5,9.6,-2.4 hp100 stand goal 54.1m men<15m 0] p1[-556.4,9.6,-0.9 hp100 stand goal 57.2m men<15m 0] 
+S 39 G39 rain goal -592.9,13.4,-44.9 p0[-564.7,9.6,-1.6 hp100 stand goal 51.7m men<15m 0] p1[-556.5,9.6,-1.1 hp100 stand goal 57.0m men<15m 0] 
+S 40 G40 rain goal -592.9,13.4,-44.9 p0[-568.1,9.6,-5.0 hp100 stand goal 47.0m men<15m 0] p1[-557.8,9.6,-1.7 hp100 stand goal 55.7m men<15m 0] 
+E 40.3 G40 mission bus/horn 
+S 41 G41 rain goal -592.9,13.4,-44.9 p0[-570.6,9.6,-8.3 hp100 stand goal 42.9m men<15m 0] p1[-561.0,9.6,-1.5 hp100 stand goal 53.9m men<15m 0] 
+S 42 G42 rain goal -592.9,13.4,-44.9 p0[-571.3,9.6,-9.8 hp100 stand goal 41.2m men<15m 0] p1[-566.0,9.6,-3.0 hp100 stand goal 49.8m men<15m 0] 
+E 42.7 G43 mission soup/down 
+E 42.9 G43 mission queue 
+E 42.9 G43 mission bus/lamps 
+S 43 G43 queue goal -536.9,14.3,-12.5 p0[-570.8,12.1,-11.2 hp100 stand goal 33.9m men<15m 1] p1[-569.1,9.6,-6.6 hp100 stand goal 32.7m men<15m 0] 
+S 44 G44 queue goal -536.9,14.3,-12.5 p0[-570.8,12.2,-11.2 hp100 stand goal 33.9m men<15m 1] p1[-569.3,9.6,-6.9 hp100 stand goal 32.9m men<15m 0] 
+E 44.1 G44 mission cross/red 
+S 45 G45 queue goal -536.9,14.3,-12.5 p0[-570.6,12.6,-11.4 hp100 crouch goal 33.8m men<15m 1] p1[-569.8,9.6,-7.8 hp100 stand goal 33.2m men<15m 0] route:yes 76pts end -538.0,14.3,-12.0 next -569.5,9.5,-11.5; line blocked | route:yes 82pts end -538.0,14.3,-12.0 next -570.5,9.6,-8.0; line blocked
+S 46 G46 queue goal -536.9,14.3,-12.5 p0[-569.8,12.1,-11.8 hp100 stand goal 32.9m men<15m 1] p1[-571.4,9.6,-9.7 hp100 stand goal 34.6m men<15m 0] 
+S 47 G47 queue goal -536.9,14.3,-12.5 p0[-569.4,12.1,-12.2 hp100 stand goal 32.5m men<15m 1] p1[-569.9,11.9,-11.6 hp100 stand goal 33.0m men<15m 1] 
+E 47.0 G47 mission bay/1 
+S 48 G48 queue goal -536.9,14.3,-12.5 p0[-569.7,12.6,-12.0 hp100 crouch goal 32.8m men<15m 1] p1[-569.9,12.6,-11.7 hp100 crouch goal 33.0m men<15m 1] 
+S 49 G49 queue goal -536.9,14.3,-12.5 p0[-569.6,12.6,-12.1 hp100 crouch goal 32.7m men<15m 1] p1[-570.1,12.6,-11.6 hp100 crouch goal 33.2m men<15m 1] 
+S 50 G50 queue goal -536.9,14.3,-12.5 p0[-569.2,12.6,-12.5 hp100 crouch goal 32.3m men<15m 2] p1[-570.5,12.4,-11.4 hp100 crouch goal 33.6m men<15m 2] 
+S 51 G51 queue goal -536.9,14.3,-12.5 p0[-569.0,12.6,-12.7 hp100 crouch goal 32.1m men<15m 3] p1[-570.8,12.4,-11.3 hp100 crouch goal 34.0m men<15m 3] 
+S 52 G52 queue goal -536.9,14.3,-12.5 p0[-569.2,12.6,-12.4 hp100 crouch goal 32.3m men<15m 4] p1[-570.6,12.6,-11.4 hp100 crouch goal 33.7m men<15m 4] 
+S 53 G53 queue goal -536.9,14.3,-12.5 p0[-569.6,12.4,-12.0 hp100 crouch goal 32.7m men<15m 4] p1[-570.3,12.6,-11.5 hp100 crouch goal 33.4m men<15m 4] 
+S 54 G54 queue goal -536.9,14.3,-12.5 p0[-569.5,12.5,-12.1 hp100 crouch goal 32.6m men<15m 4] p1[-570.4,12.6,-11.5 hp100 crouch goal 33.5m men<15m 4] 
+S 55 G55 queue goal -536.9,14.3,-12.5 p0[-569.0,12.6,-12.7 hp100 crouch goal 32.1m men<15m 4] p1[-570.0,9.8,-11.1 hp100 stand goal 33.1m men<15m 3] 
+S 56 G56 queue goal -536.9,14.3,-12.5 p0[-568.3,12.6,-13.4 hp100 crouch goal 31.4m men<15m 4] p1[-569.7,12.6,-12.0 hp100 crouch goal 32.8m men<15m 4] 
+S 57 G57 queue goal -536.9,14.3,-12.5 p0[-567.4,12.4,-14.2 hp100 crouch goal 30.6m men<15m 4] p1[-570.2,11.7,-11.4 hp100 stand goal 33.3m men<15m 4] 
+S 58 G58 queue goal -536.9,14.3,-12.5 p0[-566.5,12.4,-15.1 hp100 crouch goal 29.7m men<15m 4] p1[-570.0,9.6,-11.0 hp100 stand goal 33.1m men<15m 3] 
+S 59 G59 queue goal -536.9,14.3,-12.5 p0[-565.7,12.6,-15.9 hp100 crouch goal 29.1m men<15m 4] p1[-570.0,10.0,-11.1 hp100 stand goal 33.2m men<15m 4] 
+S 60 G60 queue goal -536.9,14.3,-12.5 p0[-564.9,12.3,-16.7 hp100 crouch goal 28.3m men<15m 4] p1[-570.1,10.8,-11.3 hp100 stand goal 33.2m men<15m 5] route:yes 84pts end -538.0,14.3,-12.0 next -566.0,14.1,-16.5; line blocked | route:yes 75pts end -538.0,14.3,-12.0 next -570.0,14.2,-12.0; line blocked
+E 60.2 G60 mission bay/1 
+S 61 G61 queue goal -536.9,14.3,-12.5 p0[-563.7,12.1,-17.9 hp100 stand goal 27.3m men<15m 2] p1[-570.1,9.9,-11.0 hp100 stand goal 33.3m men<15m 5] 
+E 61.8 G62 mission bay/1 
+S 62 G62 queue goal -536.9,14.3,-12.5 p0[-562.1,12.3,-19.5 hp100 crouch goal 26.2m men<15m 1] p1[-570.0,9.9,-11.1 hp100 stand goal 33.1m men<15m 5] 
+E 62.4 G62 mission bay/2 
+S 63 G63 queue goal -536.9,14.3,-12.5 p0[-561.2,12.2,-20.4 hp100 stand goal 25.5m men<15m 1] p1[-570.0,10.6,-10.7 hp100 air goal 33.1m men<15m 5] 
+E 63.4 G63 mission bay/1 
+E 64.0 G64 mission bay/2 
+S 64 G64 queue goal -536.9,14.3,-12.5 p0[-560.0,13.2,-21.8 hp100 stand goal 24.9m men<15m 1] p1[-569.5,10.1,-11.6 hp100 stand goal 32.6m men<15m 5] 
+S 65 G65 queue goal -536.9,14.3,-12.5 p0[-557.0,13.9,-22.9 hp100 stand goal 22.7m men<15m 1] p1[-567.8,10.2,-13.4 hp100 stand goal 30.9m men<15m 5] 
+E 65.6 G66 mission bay/2 
+S 66 G66 queue goal -536.9,14.3,-12.5 p0[-554.5,13.8,-23.1 hp100 stand goal 20.6m men<15m 0] p1[-567.8,12.3,-13.8 hp100 crouch goal 30.9m men<15m 2] 
+E 66.9 G67 mission tower/creak 
+S 67 G67 queue goal -536.9,14.3,-12.5 p0[-554.1,13.8,-22.8 hp100 stand goal 20.1m men<15m 0] p1[-567.8,12.3,-13.8 hp100 crouch goal 30.9m men<15m 2] 
+S 68 G68 queue goal -536.9,14.3,-12.5 p0[-554.1,13.8,-22.8 hp100 stand goal 20.1m men<15m 0] p1[-567.8,12.4,-13.8 hp100 crouch goal 31.0m men<15m 2] 
+S 69 G69 queue goal -536.9,14.3,-12.5 p0[-552.8,14.3,-22.9 hp100 stand goal 19.0m men<15m 0] p1[-566.2,9.9,-11.6 hp100 air goal 29.3m men<15m 2] 
+E 69.4 G69 mission cases/fall 
+S 70 G70 queue goal -536.9,14.3,-12.5 p0[-552.2,14.3,-23.6 hp100 stand goal 18.9m men<15m 0] p1[-565.6,9.6,-12.2 hp100 stand goal 28.7m men<15m 1] 
+S 71 G71 queue goal -536.9,14.3,-12.5 p0[-552.0,14.3,-21.8 hp100 stand goal 17.8m men<15m 0] p1[-565.7,9.6,-12.2 hp100 stand goal 28.8m men<15m 1] 
+S 72 G72 queue goal -536.9,14.3,-12.5 p0[-553.7,14.3,-18.9 hp100 stand goal 18.0m men<15m 0] p1[-566.3,9.6,-11.5 hp100 stand goal 29.4m men<15m 1] 
+S 73 G73 queue goal -536.9,14.3,-12.5 p0[-554.7,14.3,-17.2 hp100 stand goal 18.4m men<15m 0] p1[-565.9,9.6,-11.3 hp100 stand goal 29.0m men<15m 1] 
+S 74 G74 queue goal -536.9,14.3,-12.5 p0[-554.7,14.3,-17.2 hp100 stand goal 18.4m men<15m 0] p1[-566.1,9.6,-8.0 hp100 stand goal 29.5m men<15m 0] 
+S 75 G75 queue goal -536.9,14.3,-12.5 p0[-555.0,14.3,-16.2 hp100 stand goal 18.4m men<15m 0] p1[-565.5,9.6,-7.0 hp100 stand goal 29.1m men<15m 0] route:yes 47pts end -538.0,14.3,-12.0 next -555.5,14.3,-15.0; line blocked | route:yes 92pts end -537.0,14.3,-11.5 next -564.5,9.6,-8.0; line blocked
+S 76 G76 queue goal -536.9,14.3,-12.5 p0[-556.4,14.3,-13.5 hp100 stand goal 19.5m men<15m 1] p1[-565.5,9.6,-7.0 hp100 stand goal 29.1m men<15m 0] 
+E 76.3 G76 mission soup/up 
+S 77 G77 queue goal -536.9,14.3,-12.5 p0[-557.3,14.3,-11.9 hp100 stand goal 20.4m men<15m 2] p1[-565.5,9.6,-7.0 hp100 stand goal 29.1m men<15m 0] 
+E 77.0 G77 mission bay/2 
+S 78 G78 queue goal -536.9,14.3,-12.5 p0[-557.1,14.3,-11.7 hp100 stand goal 20.2m men<15m 0] p1[-566.0,9.6,-7.0 hp100 stand goal 29.6m men<15m 0] 
+E 78.1 G78 mission cross/white 
+E 78.8 G79 mission special/fuse 
+S 79 G79 queue goal -536.9,14.3,-12.5 p0[-557.3,14.9,-10.9 hp100 air goal 20.4m men<15m 2] p1[-567.0,9.6,-6.9 hp100 stand goal 30.6m men<15m 0] 
+S 80 G80 queue goal -536.9,14.3,-12.5 p0[-555.6,14.3,-8.6 hp100 stand goal 19.1m men<15m 0] p1[-565.4,9.6,-5.3 hp100 stand goal 29.4m men<15m 1] 
+S 81 G81 queue goal -536.9,14.3,-12.5 p0[-552.9,14.3,-6.7 hp100 stand goal 17.0m men<15m 1] p1[-564.2,9.6,-4.2 hp100 stand goal 28.6m men<15m 0] 
+S 82 G82 queue goal -536.9,14.3,-12.5 p0[-552.2,14.3,-6.2 hp100 stand goal 16.6m men<15m 1] p1[-560.8,9.6,-3.1 hp100 stand goal 25.6m men<15m 0] 
+S 83 G83 queue goal -536.9,14.3,-12.5 p0[-552.2,14.3,-6.2 hp100 stand goal 16.6m men<15m 3] p1[-560.0,9.6,-1.7 hp100 stand goal 25.5m men<15m 0] 
+S 84 G84 queue goal -536.9,14.3,-12.5 p0[-551.8,14.3,-7.1 hp100 stand goal 15.9m men<15m 4] p1[-558.6,9.6,-1.1 hp100 stand goal 24.5m men<15m 0] 
+S 85 G85 queue goal -536.9,14.3,-12.5 p0[-551.9,14.3,-7.1 hp100 stand goal 15.9m men<15m 4] p1[-558.6,9.6,-1.1 hp100 stand goal 24.5m men<15m 0] 
+S 86 G86 queue goal -536.9,14.3,-12.5 p0[-550.1,14.3,-4.6 hp100 stand goal 15.4m men<15m 5] p1[-556.8,9.8,-1.4 hp100 air goal 22.8m men<15m 0] 
+S 87 G87 queue goal -536.9,14.3,-12.5 p0[-548.9,14.3,-3.4 hp100 stand goal 15.1m men<15m 5] p1[-554.2,9.6,0.6 hp100 stand goal 21.6m men<15m 0] 
+S 88 G88 queue goal -536.9,14.3,-12.5 p0[-548.3,14.3,-3.6 hp100 stand goal 14.5m men<15m 5] p1[-551.6,9.6,2.7 hp100 stand goal 21.1m men<15m 0] 
+E 88.1 G88 mission cross/red 
+S 89 G89 queue goal -536.9,14.3,-12.5 p0[-548.3,14.3,-2.9 hp100 stand goal 14.9m men<15m 3] p1[-549.0,9.6,4.8 hp100 stand goal 21.1m men<15m 0] 
+S 90 G90 queue goal -536.9,14.3,-12.5 p0[-547.4,14.3,-3.5 hp100 stand goal 13.8m men<15m 2] p1[-546.9,10.0,6.4 hp100 stand goal 21.4m men<15m 0] route:yes 20pts end -538.0,14.3,-12.0 next -546.5,14.3,-4.5; line free | route:yes 55pts end -537.0,14.3,-11.5 next -546.0,10.7,5.5; line blocked
+E 90.2 G90 mission bay/2 
+S 91 G91 queue goal -536.9,14.3,-12.5 p0[-545.2,14.3,-4.7 hp100 stand goal 11.4m men<15m 2] p1[-545.6,10.8,5.6 hp100 stand goal 20.0m men<15m 1] 
+E 91.8 G92 mission bay/2 
+S 92 G92 queue goal -536.9,14.3,-12.5 p0[-544.6,14.8,-5.2 hp100 air goal 10.6m men<15m 5] p1[-544.2,11.4,5.5 hp100 stand goal 19.4m men<15m 1] 
+E 92.4 G92 mission bay/3 
+S 93 G93 queue goal -536.9,14.3,-12.5 p0[-543.1,14.5,-6.2 hp100 air goal 8.8m men<15m 4] p1[-543.4,12.8,6.0 hp100 air goal 19.6m men<15m 2] 
+E 93.3 G93 mission encounter/crewmen/cut 
+E 93.4 G93 mission bay/2 
+E 94.0 G94 mission bay/3 
+S 94 G94 queue goal -536.9,14.3,-12.5 p0[-542.5,14.3,-6.7 hp100 stand goal 8.1m men<15m 5] p1[-544.5,13.2,7.3 hp100 stand goal 21.2m men<15m 4] 
+S 95 G95 queue goal -536.9,14.3,-12.5 p0[-542.5,14.3,-6.7 hp100 stand goal 8.1m men<15m 5] p1[-543.8,12.9,7.2 hp100 stand goal 20.9m men<15m 3] 
+E 95.6 G96 mission bay/3 
+S 96 G96 queue goal -536.9,14.3,-12.5 p0[-541.7,14.3,-6.9 hp100 stand goal 7.4m men<15m 4] p1[-542.5,12.2,6.6 hp100 stand goal 19.9m men<15m 4] 
+S 97 G97 queue goal -536.9,14.3,-12.5 p0[-539.8,14.3,-8.8 hp100 stand goal 4.7m men<15m 3] p1[-544.1,11.4,5.5 hp100 stand goal 19.4m men<15m 2] 
+E 97.1 G97 mission found/ballroom 
+E 97.1 G97 line Is it a real bus? 
+S 98 G98 queue goal -610.4,14.0,-9.5 p0[-540.3,14.3,-9.1 hp100 stand goal 70.1m men<15m 3] p1[-544.2,11.9,3.6 hp100 stand goal 67.5m men<15m 1] 
+S 99 G99 queue goal -610.4,14.0,-9.5 p0[-545.1,14.3,-8.5 hp100 stand goal 65.3m men<15m 3] p1[-544.7,12.4,5.1 hp100 air goal 67.3m men<15m 2] 
+S 100 G100 queue goal -610.4,14.0,-9.5 p0[-547.7,14.3,-3.8 hp100 stand goal 63.0m men<15m 3] p1[-544.7,11.9,5.2 hp100 air goal 67.3m men<15m 2] 
+S 101 G101 queue goal -610.4,14.0,-9.5 p0[-547.7,14.3,-1.5 hp100 stand goal 63.2m men<15m 3] p1[-546.1,10.8,5.1 hp100 stand goal 65.9m men<15m 0] 
+S 102 G102 queue goal -610.4,14.0,-9.5 p0[-551.0,14.3,-1.9 hp100 stand goal 59.8m men<15m 3] p1[-547.5,9.9,6.0 hp100 air goal 64.8m men<15m 0] 
+S 103 G103 queue goal -610.4,14.0,-9.5 p0[-551.3,14.3,-2.0 hp100 stand goal 59.6m men<15m 3] p1[-551.4,9.6,3.5 hp100 stand goal 60.4m men<15m 0] 
+E 103.3 G103 mission mercy/drops 
+E 103.5 G103 mission mercy/shot 
+S 104 G104 queue goal -610.4,14.0,-9.5 p0[-552.4,14.3,-1.5 hp100 stand goal 58.6m men<15m 1] p1[-555.6,9.6,0.0 hp100 stand goal 55.7m men<15m 0] 
+S 105 G105 queue goal -610.4,14.0,-9.5 p0[-554.8,14.3,-2.2 hp100 stand goal 56.0m men<15m 1] p1[-559.3,9.6,-2.4 hp100 stand goal 51.6m men<15m 0] route:yes 120pts end -609.5,14.0,-10.5 next -556.0,14.3,-2.0; line blocked | route:yes 109pts end -609.5,14.0,-10.5 next -560.5,9.6,-2.5; line blocked
+S 106 G106 queue goal -610.4,14.0,-9.5 p0[-560.1,14.3,-3.9 hp100 stand goal 50.7m men<15m 1] p1[-564.2,9.6,-1.4 hp100 stand goal 46.9m men<15m 0] 
+S 107 G107 queue goal -610.4,14.0,-9.5 p0[-565.4,14.3,-5.8 hp100 stand goal 45.1m men<15m 1] p1[-567.3,9.6,-3.8 hp100 stand goal 43.5m men<15m 0] 
+E 107.0 G107 mission bay/3 
+S 108 G108 queue goal -610.4,14.0,-9.5 p0[-570.4,14.3,-7.9 hp100 stand goal 40.1m men<15m 1] p1[-569.3,9.6,-6.5 hp100 stand goal 41.2m men<15m 0] 
+S 109 G109 queue goal -610.4,14.0,-9.5 p0[-571.2,15.2,-8.3 hp100 air goal 39.2m men<15m 1] p1[-570.9,9.6,-8.6 hp100 stand goal 39.5m men<15m 0] 
+S 110 G110 queue goal -610.4,14.0,-9.5 p0[-570.8,14.2,-10.8 hp100 stand goal 39.6m men<15m 3] p1[-570.7,7.8,-10.3 hp100 stand goal 39.7m men<15m 0] 
+E 110.1 G110 line What is that? What is that behind Jackson? 
+S 111 G111 queue goal -610.4,14.0,-9.5 p0[-571.9,14.1,-12.8 hp100 stand goal 38.7m men<15m 3] p1[-571.7,12.2,-11.2 hp100 stand goal 38.7m men<15m 3] 
+S 112 G112 queue goal -610.4,14.0,-9.5 p0[-575.3,14.1,-12.0 hp100 stand goal 35.2m men<15m 3] p1[-573.3,14.1,-11.4 hp100 stand goal 37.1m men<15m 3] 
+E 112.8 G113 mission soup/down 
+S 113 G113 queue goal -610.4,14.0,-9.5 p0[-575.7,14.1,-11.9 hp100 stand goal 34.8m men<15m 2] p1[-573.1,14.1,-11.5 hp100 stand goal 37.4m men<15m 2] 
+E 113.6 G114 mission cases/taken 
+S 114 G114 queue goal -610.4,14.0,-9.5 p0[-575.3,14.1,-12.1 hp100 stand goal 35.2m men<15m 1] p1[-573.4,14.1,-12.2 hp100 stand goal 37.1m men<15m 1] 
+S 115 G115 queue goal -610.4,14.0,-9.5 p0[-576.8,14.1,-11.6 hp100 stand goal 33.7m men<15m 1] p1[-573.8,14.1,-12.5 hp100 stand goal 36.7m men<15m 1] 
+S 116 G116 queue goal -610.4,14.0,-9.5 p0[-581.5,14.2,-9.6 hp100 stand goal 28.9m men<15m 0] p1[-574.5,14.1,-12.8 hp100 stand goal 36.1m men<15m 1] 
+S 117 G117 queue goal -610.4,14.0,-9.5 p0[-586.2,14.2,-7.7 hp100 stand goal 24.3m men<15m 6] p1[-574.5,14.1,-12.8 hp100 stand goal 36.1m men<15m 1] 
+S 118 G118 queue goal -610.4,14.0,-9.5 p0[-589.2,14.2,-6.5 hp100 stand goal 21.4m men<15m 6] p1[-574.6,14.1,-12.8 hp100 stand goal 35.9m men<15m 1] 
+S 119 G119 queue goal -610.4,14.0,-9.5 p0[-592.1,14.2,-5.3 hp100 stand goal 18.8m men<15m 6] p1[-577.7,14.1,-13.0 hp100 stand goal 32.9m men<15m 1] 
+S 120 G120 queue goal -610.4,14.0,-9.5 p0[-594.2,14.2,-4.4 hp100 stand goal 17.0m men<15m 6] p1[-582.4,14.2,-10.9 hp100 stand goal 28.0m men<15m 0] route:yes 31pts end -609.5,14.0,-10.5 next -595.0,14.3,-4.5; line blocked | route:yes 54pts end -609.5,14.0,-10.5 next -583.5,14.2,-11.0; line blocked
+E 120.2 G120 mission bay/3 
+S 121 G121 queue goal -610.4,14.0,-9.5 p0[-597.2,14.3,-3.2 hp100 stand goal 14.6m men<15m 6] p1[-586.5,14.2,-8.9 hp100 stand goal 23.9m men<15m 4] 
+E 121.8 G122 mission bay/3 
+S 122 G122 queue goal -610.4,14.0,-9.5 p0[-599.6,13.8,-2.1 hp100 stand goal 13.0m men<15m 6] p1[-589.5,14.2,-7.4 hp100 stand goal 21.0m men<15m 6] 
+E 122.1 G122 mission cross/white 
+E 122.2 G122 mission bay/2 
+E 122.4 G122 mission queue/ballroom 
+E 122.4 G122 line Nine. That’s half. 
+S 123 G123 queue goal -610.4,14.0,-9.5 p0[-601.0,14.9,-2.4 hp100 air goal 11.8m men<15m 6] p1[-592.4,14.2,-5.9 hp100 stand goal 18.3m men<15m 6] 
+E 123.4 G123 mission bay/3 
+E 123.8 G124 mission bay/2 
+S 124 G124 queue goal -610.4,14.0,-9.5 p0[-601.0,14.0,-2.4 hp100 stand goal 11.8m men<15m 6] p1[-595.4,14.3,-4.4 hp100 stand goal 15.9m men<15m 6] 
+E 124.5 G124 mission count/ran 
+S 125 G125 queue goal -610.4,14.0,-9.5 p0[-601.0,14.0,-3.5 hp100 stand goal 11.1m men<15m 6] p1[-598.1,14.1,-2.9 hp100 stand goal 13.9m men<15m 6] 
+E 125.4 G125 mission bay/2 
+S 126 G126 queue goal -610.4,14.0,-9.5 p0[-601.8,14.0,-4.2 hp100 stand goal 10.1m men<15m 6] p1[-600.2,13.8,-1.9 hp100 stand goal 12.7m men<15m 6] 
+E 127.0 G127 mission bay/2 
+S 127 G127 queue goal -610.4,14.0,-9.5 p0[-601.8,14.0,-4.2 hp100 stand goal 10.1m men<15m 6] p1[-600.6,14.9,-1.9 hp100 mantle goal 12.5m men<15m 6] 
+S 128 G128 queue goal -610.4,14.0,-9.5 p0[-601.4,14.0,-4.4 hp100 stand goal 10.3m men<15m 6] p1[-602.2,14.0,-4.0 hp100 stand goal 9.9m men<15m 6] 
+E 128.2 G128 mission bay/1 
+E 128.4 G128 mission count/again 
+E 128.6 G129 mission bay/2 
+S 129 G129 queue goal -610.4,14.0,-9.5 p0[-600.6,14.0,-4.7 hp100 stand goal 10.9m men<15m 6] p1[-604.2,14.0,-6.0 hp100 stand goal 7.1m men<15m 6] 
+E 129.8 G130 mission bay/1 
+S 130 G130 queue goal -610.4,14.0,-9.5 p0[-602.1,14.0,-4.8 hp100 stand goal 9.5m men<15m 6] p1[-606.2,14.0,-7.9 hp100 stand goal 4.5m men<15m 6] 
+S 131 G131 queue goal -610.3,14.1,-5.6 p0[-604.3,14.0,-5.5 hp100 stand goal 6.0m men<15m 6] p1[-608.3,14.0,-9.8 hp100 stand goal 4.6m men<15m 6] 
+E 131.4 G131 mission bay/1 
+S 132 G132 queue goal -610.3,14.1,-5.6 p0[-606.0,14.0,-7.4 hp100 stand goal 4.6m men<15m 6] p1[-610.1,14.9,-10.1 hp100 air goal 4.5m men<15m 4] 
+E 132.1 G132 mission cross/red 
+E 133.0 G133 mission bay/1 
+S 133 G133 queue goal -607.3,15.6,-3.1 p0[-608.0,14.0,-9.4 hp100 stand goal 6.4m men<15m 6] p1[-610.5,14.0,-7.6 hp100 stand goal 5.6m men<15m 6] 
+S 134 G134 queue goal -607.3,15.6,-3.1 p0[-609.4,14.0,-10.4 hp100 stand goal 7.6m men<15m 5] p1[-609.0,14.3,-5.6 hp100 stand goal 3.0m men<15m 6] 
+E 134.2 G134 mission bay/0 
+E 134.6 G135 mission bay/1 
+E 134.9 G135 mission look/warns 
+S 135 G135 queue goal -609.3,17.7,-7.6 p0[-610.2,14.0,-9.6 hp100 stand goal 2.2m men<15m 5] p1[-607.9,15.1,-3.9 hp100 stand goal 3.9m men<15m 6] route:yes 23pts end -609.0,17.7,-6.5 next -610.0,14.0,-8.5; line blocked | route:yes 12pts end -609.0,17.7,-6.5 next -607.0,15.7,-3.0; line blocked
+E 135.8 G136 mission bay/0 
+S 136 G136 queue goal -609.3,17.7,-7.6 p0[-610.3,14.0,-9.5 hp100 stand goal 2.2m men<15m 6] p1[-606.9,15.7,-2.9 hp100 stand goal 5.2m men<15m 6] 
+S 137 G137 queue goal -609.3,17.7,-7.6 p0[-610.3,14.9,-8.9 hp100 air goal 1.6m men<15m 7] p1[-606.1,15.9,-3.6 hp100 stand goal 5.2m men<15m 6] 
+E 137.4 G137 mission bay/0 
+S 138 G138 queue goal -609.3,17.7,-7.6 p0[-610.3,14.0,-8.9 hp100 stand goal 1.6m men<15m 7] p1[-607.7,16.9,-5.2 hp100 stand goal 2.9m men<15m 6] 
+S 139 G139 queue goal -607.3,19.2,-3.1 p0[-610.2,14.0,-7.4 hp100 stand goal 5.2m men<15m 7] p1[-609.1,17.7,-6.4 hp100 stand goal 3.8m men<15m 10] 
+E 139.4 G139 mission queue/down 
+E 139.4 G139 line Down! Everybody down! 
+S 140 G140 queue goal -607.3,19.2,-3.1 p0[-609.4,14.1,-5.8 hp100 stand goal 3.4m men<15m 5] p1[-610.0,17.7,-5.7 hp100 stand goal 3.8m men<15m 9] 
+S 141 G141 queue goal -609.3,21.3,-7.6 p0[-608.8,14.0,-6.6 hp100 stand goal 1.1m men<15m 5] p1[-608.6,18.5,-4.2 hp100 stand goal 3.5m men<15m 3] 
+S 142 G142 queue goal -609.3,21.3,-7.6 p0[-608.3,14.0,-6.8 hp100 stand goal 1.2m men<15m 3] p1[-607.4,19.2,-3.1 hp100 stand goal 4.9m men<15m 3] 
+S 143 G143 queue goal -609.3,21.3,-7.6 p0[-607.8,14.0,-5.6 hp100 stand goal 2.5m men<15m 3] p1[-606.2,19.5,-2.8 hp100 stand goal 5.7m men<15m 3] 
+S 144 G144 queue goal -609.3,21.3,-7.6 p0[-607.0,14.0,-6.3 hp100 stand goal 2.7m men<15m 1] p1[-606.3,19.5,-2.4 hp100 stand goal 6.0m men<15m 1] 
+E 144.5 G144 line And up. Same order. Who was behind you? 
+S 145 G145 queue goal -609.3,21.3,-7.6 p0[-606.8,14.0,-4.4 hp100 stand goal 4.1m men<15m 1] p1[-606.1,20.4,-4.4 hp100 air goal 4.6m men<15m 2] 
+S 146 G146 queue goal -609.3,21.3,-7.6 p0[-606.4,14.0,-4.1 hp100 crouch goal 4.6m men<15m 2] p1[-607.7,20.6,-5.5 hp100 stand goal 2.6m men<15m 2] 
+E 146.4 G146 mission soup/up 
+S 147 G147 queue goal -607.3,22.8,-3.1 p0[-606.4,14.0,-4.1 hp100 stand goal 1.4m men<15m 0] p1[-608.4,20.9,-5.7 hp100 stand goal 2.8m men<15m 2] 
+S 148 G148 queue goal -607.3,22.8,-3.1 p0[-606.2,14.0,-4.1 hp100 stand goal 1.5m men<15m 0] p1[-609.1,21.2,-6.2 hp100 stand goal 3.6m men<15m 0] 
+E 148.3 G148 mission tower/here 
+S 149 G149 queue goal -607.3,22.8,-3.1 p0[-606.2,14.0,-4.1 hp100 stand goal 1.5m men<15m 1] p1[-609.1,21.2,-6.3 hp100 stand goal 3.6m men<15m 0] 
+S 150 G150 queue goal -607.3,22.8,-3.1 p0[-606.0,14.0,-4.5 hp100 stand goal 1.9m men<15m 2] p1[-609.1,21.3,-6.4 hp100 stand goal 3.7m men<15m 0] route:yes 44pts end -608.0,22.3,-4.0 next -607.0,14.0,-4.5; line blocked | route:yes 7pts end -608.0,22.3,-4.0 next -610.0,21.3,-6.0; line free
+E 150.2 G150 mission bay/0 
+S 151 G151 queue goal -607.3,22.8,-3.1 p0[-605.8,14.0,-4.8 hp100 stand goal 2.3m men<15m 0] p1[-609.9,21.3,-6.1 hp100 stand goal 4.0m men<15m 0] 
+E 151.8 G152 mission bay/0 
+E 151.9 G152 mission look/warns 
+S 152 G152 queue goal -609.3,24.9,-7.6 p0[-605.1,14.0,-4.7 hp100 crouch goal 5.1m men<15m 0] p1[-608.5,22.0,-4.6 hp100 stand goal 3.1m men<15m 0] 
+E 152.2 G152 mission bay/1 
+S 153 G153 queue goal -609.3,24.9,-7.6 p0[-605.0,14.0,-4.7 hp100 crouch goal 5.2m men<15m 1] p1[-607.4,22.7,-3.4 hp100 stand goal 4.6m men<15m 0] 
+E 153.4 G153 mission bay/0 
+E 153.8 G154 mission bay/1 
+S 154 G154 queue goal -609.3,24.9,-7.6 p0[-605.2,14.0,-4.7 hp100 stand goal 5.0m men<15m 1] p1[-606.3,23.1,-2.8 hp100 stand goal 5.6m men<15m 0] 
+E 154.3 G154 mission found/deck 
+E 154.3 G154 line They’re coming out by themselves. Cover them! 
+E 154.4 G154 mission other/comes 
+S 155 G155 queue goal -585.2,13.8,-46.0 p0[-605.4,14.0,-5.0 hp100 stand goal 45.7m men<15m 2] p1[-606.0,23.1,-3.3 hp100 stand goal 47.5m men<15m 0] 
+E 155.4 G155 mission bay/1 
+S 156 G156 queue goal -585.2,13.8,-46.0 p0[-605.9,14.0,-4.6 hp100 stand goal 46.3m men<15m 2] p1[-606.6,23.1,-2.8 hp100 stand goal 48.2m men<15m 0] 
+S 157 G157 queue goal -585.2,13.8,-46.0 p0[-605.3,14.0,-4.5 hp100 crouch goal 46.1m men<15m 3] p1[-608.4,22.1,-4.4 hp100 stand goal 47.6m men<15m 0] 
+S 158 G158 queue goal -585.2,13.8,-46.0 p0[-605.5,14.0,-4.7 hp100 crouch goal 46.0m men<15m 3] p1[-610.4,21.3,-7.5 hp100 stand goal 46.0m men<15m 0] 
+S 159 G159 queue goal -585.2,13.8,-46.0 p0[-605.3,14.0,-4.5 hp100 crouch goal 46.1m men<15m 1] p1[-608.7,21.3,-12.4 hp100 stand goal 41.0m men<15m 0] 
+E 159.5 G160 mission camp/shoes 
+S 160 G160 queue goal -585.2,13.8,-46.0 p0[-606.2,14.0,-4.3 hp100 stand goal 46.7m men<15m 0] p1[-604.7,21.3,-16.4 hp100 stand goal 35.4m men<15m 0] 
+S 161 G161 queue goal -585.2,13.8,-46.0 p0[-607.2,14.0,-4.8 hp100 stand goal 46.7m men<15m 0] p1[-600.6,21.3,-20.4 hp100 stand goal 29.9m men<15m 0] 
+E 161.3 G161 mission count/right 
+S 162 G162 queue goal -585.2,13.8,-46.0 p0[-608.3,14.0,-7.6 hp100 stand goal 44.8m men<15m 2] p1[-596.8,21.3,-24.2 hp100 stand goal 24.7m men<15m 0] 
+S 163 G163 queue goal -585.2,13.8,-46.0 p0[-610.7,14.0,-7.1 hp100 stand goal 46.5m men<15m 1] p1[-594.4,21.3,-26.6 hp100 stand goal 21.5m men<15m 0] 
+S 164 G164 queue goal -585.2,13.8,-46.0 p0[-611.8,14.0,-7.2 hp100 stand goal 47.1m men<15m 1] p1[-592.8,21.3,-28.2 hp100 stand goal 19.4m men<15m 0] 
+S 165 G165 queue goal -585.2,13.8,-46.0 p0[-612.0,14.0,-8.2 hp100 stand goal 46.3m men<15m 1] p1[-591.8,20.4,-29.5 hp100 air goal 17.7m men<15m 0] route:yes 75pts end -585.5,13.7,-45.0 next -611.0,14.0,-9.0; line free | route:yes 31pts end -585.3,13.7,-45.0 next -590.3,13.7,-31.0; line free
+S 166 G166 queue goal -585.2,13.8,-46.0 p0[-610.9,14.0,-8.8 hp100 crouch goal 45.2m men<15m 1] p1[-591.7,13.8,-29.2 hp100 stand goal 18.0m men<15m 3] 
+E 166.2 G166 mission cross/white 
+S 167 G167 queue goal -585.2,13.8,-46.0 p0[-610.9,14.0,-8.6 hp100 stand goal 45.3m men<15m 1] p1[-590.8,13.7,-30.3 hp100 stand goal 16.7m men<15m 2] 
+E 167.0 G167 mission bay/1 
+S 168 G168 queue goal -585.2,13.8,-46.0 p0[-609.6,14.0,-7.9 hp100 stand goal 45.2m men<15m 0] p1[-589.5,13.7,-31.8 hp100 stand goal 14.8m men<15m 2] 
+S 169 G169 queue goal -585.2,13.8,-46.0 p0[-609.4,14.0,-7.9 hp100 stand goal 45.1m men<15m 0] p1[-588.5,13.6,-34.5 hp100 stand goal 11.9m men<15m 0] 
+S 170 G170 queue goal -585.2,13.8,-46.0 p0[-609.2,14.0,-7.9 hp100 crouch goal 45.0m men<15m 0] p1[-587.8,13.6,-37.2 hp100 stand goal 9.2m men<15m 0] 
+S 171 G171 queue goal -585.2,13.8,-46.0 p0[-609.2,14.0,-7.9 hp100 stand goal 45.0m men<15m 0] p1[-587.1,13.6,-39.9 hp100 stand goal 6.4m men<15m 0] 
+S 172 G172 queue goal -585.2,13.8,-46.0 p0[-609.2,14.0,-7.9 hp100 stand goal 45.0m men<15m 0] p1[-586.3,13.6,-42.6 hp100 stand goal 3.6m men<15m 2] 
+S 173 G173 queue goal -585.2,13.8,-46.0 p0[-609.2,14.0,-7.9 hp100 stand goal 45.0m men<15m 0] p1[-585.7,13.7,-44.7 hp100 stand goal 1.4m men<15m 4] 
+S 174 G174 queue goal -585.2,13.8,-46.0 p0[-610.3,14.0,-7.3 hp100 stand goal 46.2m men<15m 0] p1[-585.7,13.7,-44.9 hp100 stand goal 1.2m men<15m 4] 
+E 174.6 G175 mission other/stands 
+E 174.6 G175 line Don’t shoot! They’re not attacking. They’re standing in line. 
+E 174.6 G175 mission stopsign 
+E 174.6 G175 mission other/up 
+E 174.6 G175 line Slowly. They’re following a stop sign. 
+S 175 G175 queue goal -571.0,13.9,-15.5 p0[-611.8,14.0,-6.7 hp100 stand goal 41.8m men<15m 0] p1[-585.7,13.7,-44.9 hp100 stand goal 32.8m men<15m 4] 
+S 176 G176 queue goal -571.0,13.9,-15.5 p0[-610.0,14.0,-10.0 hp100 stand goal 39.4m men<15m 0] p1[-586.6,13.7,-45.7 hp100 stand goal 34.0m men<15m 7] 
+E 176.2 G176 mission cross/red 
+S 177 G177 queue goal -571.0,13.9,-15.5 p0[-605.4,14.0,-11.9 hp100 stand goal 34.6m men<15m 0] p1[-587.9,13.6,-46.8 hp100 stand goal 35.6m men<15m 7] 
+S 178 G178 queue goal -571.0,13.9,-15.5 p0[-602.7,14.0,-12.3 hp100 stand goal 31.9m men<15m 0] p1[-585.6,13.6,-43.9 hp100 stand goal 31.9m men<15m 5] 
+E 178.6 G179 line They stand where my stop sign stands. So put it somewhere else! 
+E 179.0 G179 line I can wait. That thing can’t. 
+E 179.0 G179 mission bus/horn 
+S 179 G179 queue goal -571.0,13.9,-15.5 p0[-602.7,14.0,-12.3 hp100 stand goal 31.9m men<15m 0] p1[-582.2,13.7,-39.6 hp100 stand goal 26.6m men<15m 5] 
+S 180 G180 queue goal -571.0,13.9,-15.5 p0[-600.7,14.0,-11.1 hp100 stand goal 30.0m men<15m 0] p1[-580.5,13.7,-36.0 hp100 stand goal 22.6m men<15m 4] route:yes 56pts end -572.0,14.1,-15.0 next -599.5,14.0,-11.0; line free | route:yes 40pts end -571.5,14.1,-16.5 next -579.5,13.7,-35.0; line free
+E 180.2 G180 mission bay/1 
+S 181 G181 queue goal -571.0,13.9,-15.5 p0[-597.2,14.0,-10.6 hp100 stand goal 26.6m men<15m 0] p1[-579.5,13.7,-33.8 hp100 stand goal 20.2m men<15m 5] 
+E 181.8 G182 mission bay/1 
+S 182 G182 queue goal -571.0,13.9,-15.5 p0[-593.7,14.0,-12.3 hp100 stand goal 22.9m men<15m 1] p1[-578.6,13.7,-32.0 hp100 stand goal 18.1m men<15m 5] 
+E 182.4 G182 mission bay/2 
+E 183.0 G183 mission soup/down 
+S 183 G183 queue goal -571.0,13.9,-15.5 p0[-590.8,14.0,-13.8 hp100 stand goal 19.8m men<15m 1] p1[-577.2,13.8,-29.0 hp100 stand goal 14.8m men<15m 5] 
+E 183.4 G183 mission bay/1 
+E 183.6 G184 line Hear that? Nothing. Nobody shoots at a line with his own people in it. 
+E 184.0 G184 mission bay/2 
+S 184 G184 queue goal -571.0,13.9,-15.5 p0[-587.9,14.9,-14.9 hp100 mantle goal 16.9m men<15m 2] p1[-575.9,13.8,-26.3 hp100 stand goal 11.9m men<15m 5] 
+S 185 G185 queue goal -571.0,13.9,-15.5 p0[-585.0,14.3,-14.8 hp100 stand goal 14.1m men<15m 6] p1[-574.7,13.8,-23.8 hp100 stand goal 9.1m men<15m 10] 
+E 185.6 G186 mission bay/2 
+S 186 G186 queue goal -571.0,13.9,-15.5 p0[-582.3,14.2,-14.9 hp100 stand goal 11.3m men<15m 10] p1[-573.5,13.9,-21.3 hp100 stand goal 6.3m men<15m 11] 
+E 186.1 G186 mission queue/deck 
+E 186.1 G186 line Thirteen. I’m not leaving on thirteen. 
+S 187 G187 queue goal -571.0,13.9,-15.5 p0[-579.6,14.1,-15.1 hp100 stand goal 8.6m men<15m 11] p1[-572.4,14.0,-18.9 hp100 stand goal 3.6m men<15m 11] 
+E 187.3 G187 mission stopsign 
+E 187.3 G187 mission other/down 
+S 188 G188 queue goal -572.0,14.0,-18.1 p0[-576.8,14.1,-15.2 hp100 stand goal 5.6m men<15m 11] p1[-571.9,14.0,-18.0 hp100 stand goal 0.1m men<15m 12] 
+S 189 G189 queue goal -572.0,14.0,-18.1 p0[-574.0,14.1,-15.4 hp100 stand goal 3.4m men<15m 12] p1[-572.2,13.9,-20.5 hp100 stand goal 2.4m men<15m 13] 
+E 189.4 G189 mission other/over 
+E 189.4 G189 line Stay. Good line. 
+E 189.4 G189 mission other/led 
+E 189.4 G189 mission queue/down 
+E 189.4 G189 mission encounter/hooks/kill 
+S 190 G190 queue goal -546.0,18.4,-82.4 p0[-571.6,14.1,-16.1 hp100 stand goal 71.1m men<15m 13] p1[-571.9,13.8,-22.8 hp100 stand goal 65.0m men<15m 12] 
+E 190.1 G190 mission ranks/shout 
+S 191 G191 queue goal -546.0,18.4,-82.4 p0[-570.5,14.1,-17.0 hp100 stand goal 69.8m men<15m 10] p1[-572.6,13.8,-22.9 hp100 stand goal 65.2m men<15m 9] 
+S 192 G192 queue goal -546.0,18.4,-82.4 p0[-571.9,14.0,-18.6 hp100 stand goal 68.8m men<15m 8] p1[-571.2,13.8,-23.1 hp100 stand goal 64.4m men<15m 7] 
+S 193 G193 queue goal -546.0,18.4,-82.4 p0[-573.6,14.0,-18.2 hp100 stand goal 69.9m men<15m 5] p1[-571.1,13.9,-21.2 hp100 stand goal 66.1m men<15m 5] 
+S 194 G194 queue goal -546.0,18.4,-82.4 p0[-575.3,14.0,-17.4 hp100 stand goal 71.4m men<15m 3] p1[-571.3,13.9,-20.3 hp100 stand goal 67.1m men<15m 3] 
+S 195 G195 queue goal -546.0,18.4,-82.4 p0[-574.6,14.0,-18.6 hp100 stand goal 69.9m men<15m 1] p1[-571.6,13.8,-23.0 hp100 stand goal 64.7m men<15m 0] route:yes 126pts end -545.5,18.4,-81.0 next -573.5,14.0,-19.5; line blocked | route:yes 117pts end -545.5,18.4,-81.0 next -570.5,13.8,-24.0; line blocked
+E 195.8 G196 mission count/home 
+S 196 G196 queue goal -546.0,18.4,-82.4 p0[-575.8,14.0,-19.0 hp100 stand goal 70.1m men<15m 1] p1[-572.1,13.8,-25.8 hp100 stand goal 62.3m men<15m 0] 
+S 197 G197 queue goal -546.0,18.4,-82.4 p0[-578.6,14.0,-18.7 hp100 stand goal 71.6m men<15m 1] p1[-573.8,13.8,-27.8 hp100 stand goal 61.3m men<15m 0] 
+E 197.0 G197 mission bay/2 
+S 198 G198 queue goal -546.0,18.4,-82.4 p0[-583.3,14.0,-17.4 hp100 stand goal 74.9m men<15m 1] p1[-575.6,13.8,-28.1 hp100 stand goal 61.9m men<15m 0] 
+S 199 G199 queue goal -546.0,18.4,-82.4 p0[-583.8,14.0,-17.2 hp100 crouch goal 75.4m men<15m 1] p1[-576.5,13.8,-30.6 hp100 stand goal 60.1m men<15m 1] 
+S 200 G200 queue goal -546.0,18.4,-82.4 p0[-583.7,14.0,-17.2 hp100 stand goal 75.3m men<15m 1] p1[-578.4,13.7,-32.5 hp100 stand goal 59.5m men<15m 1] 
+S 201 G201 queue goal -546.0,18.4,-82.4 p0[-583.5,13.9,-17.7 hp100 stand goal 74.8m men<15m 0] p1[-579.2,13.7,-32.7 hp100 stand goal 59.8m men<15m 1] 
+E 201.9 G202 mission look/warns 
+S 202 G202 queue goal -546.0,18.4,-82.4 p0[-583.3,13.9,-17.9 hp100 stand goal 74.5m men<15m 0] p1[-579.1,13.7,-33.5 hp100 stand goal 59.0m men<15m 1] 
+S 203 G203 queue goal -546.0,18.4,-82.4 p0[-583.3,13.9,-18.1 hp100 stand goal 74.3m men<15m 0] p1[-579.8,13.7,-34.1 hp100 stand goal 59.0m men<15m 0] 
+S 204 G204 queue goal -546.0,18.4,-82.4 p0[-583.0,13.9,-19.1 hp100 stand goal 73.3m men<15m 0] p1[-577.5,13.8,-34.3 hp100 stand goal 57.5m men<15m 0] 
+S 205 G205 queue goal -546.0,18.4,-82.4 p0[-583.0,14.1,-19.1 hp100 air goal 73.3m men<15m 0] p1[-573.8,13.9,-37.7 hp100 stand goal 52.6m men<15m 0] 
+S 206 G206 queue goal -546.0,18.4,-82.4 p0[-582.6,13.9,-20.1 hp100 stand goal 72.2m men<15m 0] p1[-571.7,13.9,-39.9 hp100 stand goal 49.7m men<15m 0] 
+E 206.4 G206 mission queue/down 
+S 207 G207 queue goal -546.0,18.4,-82.4 p0[-582.9,13.9,-20.4 hp100 stand goal 72.1m men<15m 0] p1[-571.2,13.8,-39.8 hp100 stand goal 49.5m men<15m 0] 
+E 207.1 G207 mission number/ducks 
+S 208 G208 queue goal -546.0,18.4,-82.4 p0[-583.4,13.8,-20.5 hp100 stand goal 72.3m men<15m 0] p1[-570.5,13.8,-40.5 hp100 stand goal 48.5m men<15m 0] 
+S 209 G209 queue goal -546.0,18.4,-82.4 p0[-583.5,13.9,-21.8 hp66 stand goal 71.3m men<15m 0] p1[-569.3,13.8,-40.3 hp100 stand goal 48.1m men<15m 2] 
+S 210 G210 queue goal -546.0,18.4,-82.4 p0[-583.3,13.9,-21.8 hp66 crouch goal 71.2m men<15m 0] p1[-568.4,13.8,-40.7 hp100 stand goal 47.3m men<15m 4] route:yes 119pts end -545.5,18.4,-81.0 next -582.5,13.9,-23.0; line blocked | route:yes 82pts end -545.5,18.4,-81.0 next -567.5,13.7,-41.5; line blocked
+E 210.2 G210 mission cross/white 
+E 210.2 G210 mission bay/2 
+E 210.6 G211 mission card 
+E 210.6 G211 mission number/up 
+E 210.9 G211 mission count/again 
+S 211 G211 queue goal -546.0,18.4,-82.4 p0[-583.2,13.9,-21.4 hp66 stand goal 71.4m men<15m 0] p1[-568.1,14.1,-40.9 hp100 air goal 47.0m men<15m 4] 
+E 211.8 G212 mission bay/2 
+S 212 G212 queue goal -546.0,18.4,-82.4 p0[-582.2,14.0,-18.1 hp66 stand goal 73.7m men<15m 0] p1[-568.1,13.7,-41.4 hp100 stand goal 46.6m men<15m 4] 
+E 212.4 G212 mission bay/3 
+S 213 G213 queue goal -546.0,18.4,-82.4 p0[-581.7,14.0,-17.6 hp66 crouch goal 74.0m men<15m 0] p1[-567.8,13.6,-43.8 hp100 stand goal 44.3m men<15m 3] 
+E 213.4 G213 mission bay/2 
+E 214.0 G214 mission bay/3 
+S 214 G214 queue goal -546.0,18.4,-82.4 p0[-581.7,14.0,-17.6 hp66 stand goal 74.0m men<15m 0] p1[-568.0,13.6,-44.9 hp100 stand goal 43.4m men<15m 2] 
+S 215 G215 queue goal -546.0,18.4,-82.4 p0[-581.5,14.0,-17.6 hp66 stand goal 73.9m men<15m 0] p1[-567.4,13.6,-46.6 hp100 stand goal 41.7m men<15m 0] 
+E 215.6 G216 mission bay/3 
+S 216 G216 queue goal -546.0,18.4,-82.4 p0[-581.2,14.1,-16.4 hp66 stand goal 74.8m men<15m 0] p1[-563.6,13.6,-50.3 hp100 stand goal 36.6m men<15m 0] 
+E 216.5 G217 mission soup/up 
+S 217 G217 queue goal -546.0,18.4,-82.4 p0[-580.2,14.0,-16.5 hp66 stand goal 74.2m men<15m 0] p1[-562.1,13.7,-51.5 hp100 stand goal 34.8m men<15m 0] 
+S 218 G218 queue goal -546.0,18.4,-82.4 p0[-579.4,14.0,-18.1 hp66 stand goal 72.5m men<15m 0] p1[-562.1,14.0,-51.5 hp100 air goal 34.8m men<15m 0] 
+E 218.9 G219 mission look/warns 
+S 219 G219 queue goal -546.0,18.4,-82.4 p0[-579.4,13.9,-20.5 hp66 stand goal 70.3m men<15m 0] p1[-561.9,14.3,-51.4 hp100 air goal 34.9m men<15m 0] 
+S 220 G220 queue goal -546.0,18.4,-82.4 p0[-579.3,13.9,-21.0 hp66 stand goal 69.8m men<15m 0] p1[-560.4,13.8,-52.6 hp100 stand goal 33.1m men<15m 0] 
+E 220.2 G220 mission cross/red 
+S 221 G221 queue goal -546.0,18.4,-82.4 p0[-582.8,13.9,-18.5 hp66 stand goal 73.8m men<15m 0] p1[-556.8,13.9,-56.2 hp100 stand goal 28.3m men<15m 0] 
+S 222 G222 queue goal -546.0,18.4,-82.4 p0[-581.4,14.0,-17.5 hp66 stand goal 73.9m men<15m 0] p1[-555.1,14.1,-60.1 hp100 stand goal 24.1m men<15m 0] 
+S 223 G223 queue goal -546.0,18.4,-82.4 p0[-576.3,14.0,-17.1 hp66 stand goal 72.0m men<15m 0] p1[-554.5,14.1,-63.2 hp100 stand goal 21.0m men<15m 2] 
+E 223.4 G223 mission queue/down 
+S 224 G224 queue goal -546.0,18.4,-82.4 p0[-573.7,14.1,-16.9 hp66 stand goal 71.1m men<15m 0] p1[-553.4,14.1,-66.1 hp100 stand goal 17.9m men<15m 2] 
+S 225 G225 queue goal -546.0,18.4,-82.4 p0[-572.3,14.1,-16.8 hp66 stand goal 70.7m men<15m 0] p1[-552.4,16.3,-67.7 hp100 mantle goal 16.0m men<15m 2] route:yes 129pts end -545.5,18.4,-81.0 next -571.5,14.0,-18.0; line blocked | route:yes 28pts end -545.5,18.4,-81.0 next -551.5,16.7,-68.5; line blocked
+S 226 G226 queue goal -546.0,18.4,-82.4 p0[-571.7,14.1,-16.1 hp49 stand goal 71.1m men<15m 2] p1[-550.8,17.6,-69.9 hp100 stand goal 13.4m men<15m 3] 
+S 227 G227 queue goal -546.0,18.4,-82.4 p0[-569.6,14.1,-17.1 hp49 stand goal 69.4m men<15m 2] p1[-549.6,18.4,-71.6 hp100 stand goal 11.4m men<15m 0] 
+E 227.0 G227 mission bay/3 
+S 228 G228 queue goal -546.0,18.4,-82.4 p0[-570.5,13.9,-19.1 hp49 stand goal 67.9m men<15m 3] p1[-548.4,18.4,-74.2 hp100 stand goal 8.6m men<15m 0] 
+S 229 G229 queue goal -546.0,18.4,-82.4 p0[-569.7,14.0,-18.5 hp49 stand goal 68.2m men<15m 0] p1[-547.2,18.4,-76.7 hp100 stand goal 5.8m men<15m 1] 
+E 229.5 G230 mission found/jackson 
+E 229.5 G230 line We thought you were them. 
+S 230 G230 queue goal -592.9,13.5,-44.9 p0[-568.9,13.9,-20.6 hp49 stand goal 34.2m men<15m 0] p1[-546.5,18.4,-78.3 hp100 stand goal 57.2m men<15m 1] 
+S 231 G231 queue goal -592.9,13.5,-44.9 p0[-568.8,13.8,-22.7 hp49 stand goal 32.8m men<15m 0] p1[-547.8,18.4,-75.5 hp100 stand goal 54.5m men<15m 2] 
+S 232 G232 queue goal -592.9,13.5,-44.9 p0[-570.1,13.8,-24.6 hp49 stand goal 30.6m men<15m 0] p1[-549.0,18.4,-73.3 hp100 stand goal 52.3m men<15m 2] 
+S 233 G233 queue goal -592.9,13.5,-44.9 p0[-571.0,13.8,-24.9 hp49 stand goal 29.7m men<15m 0] p1[-548.8,19.0,-73.2 hp100 air goal 52.4m men<15m 0] 
+S 234 G234 queue goal -592.9,13.5,-44.9 p0[-570.8,13.8,-26.8 hp49 stand goal 28.6m men<15m 0] p1[-548.9,18.4,-71.5 hp100 stand goal 51.4m men<15m 0] 
+S 235 G235 queue goal -592.9,13.5,-44.9 p0[-569.4,13.8,-30.0 hp49 stand goal 27.8m men<15m 0] p1[-550.0,18.4,-71.3 hp100 stand goal 50.4m men<15m 0] 
+S 236 G236 queue goal -592.9,13.5,-44.9 p0[-567.3,13.9,-35.0 hp49 stand goal 27.5m men<15m 0] p1[-551.8,17.5,-70.6 hp100 stand goal 48.5m men<15m 1] 
+S 237 G237 queue goal -592.9,13.5,-44.9 p0[-565.1,13.7,-38.4 hp100 stand goal 28.6m men<15m 0] p1[-552.9,16.4,-69.2 hp100 stand goal 46.8m men<15m 1] 
+S 238 G238 queue goal -592.9,13.5,-44.9 p0[-560.7,13.5,-36.4 hp100 stand goal 33.3m men<15m 0] p1[-553.0,16.3,-69.1 hp100 stand goal 46.7m men<15m 0] 
+S 239 G239 queue goal -592.9,13.5,-44.9 p0[-555.5,13.6,-33.6 hp100 stand goal 39.1m men<15m 0] p1[-553.0,16.3,-69.1 hp100 stand goal 46.7m men<15m 0] 
+S 240 G240 queue goal -592.9,13.5,-44.9 p0[-550.5,13.8,-30.8 hp100 stand goal 44.7m men<15m 3] p1[-552.9,16.3,-69.0 hp100 stand goal 46.7m men<15m 0] route:gave up 83pts end -591.5,13.5,-46.0 next -551.5,13.7,-32.0; line blocked | route:gave up 79pts end -591.5,13.5,-46.0 next -554.0,15.4,-68.0; line blocked
+E 240.2 G240 mission bay/3 
+S 241 G241 queue goal -592.9,13.5,-44.9 p0[-549.3,13.9,-29.2 hp100 stand goal 46.4m men<15m 3] p1[-552.4,16.0,-67.8 hp100 stand goal 46.6m men<15m 0] 
+E 241.8 G242 mission bay/3 
+S 242 G242 queue goal -592.9,13.5,-44.9 p0[-548.6,13.8,-28.5 hp100 stand goal 47.3m men<15m 5] p1[-553.5,15.8,-68.5 hp100 stand goal 45.9m men<15m 0] 
+E 242.2 G242 mission bay/2 
+S 243 G243 queue goal -592.9,13.5,-44.9 p0[-548.5,13.8,-28.5 hp100 stand goal 47.3m men<15m 3] p1[-554.5,14.9,-67.5 hp100 stand goal 44.5m men<15m 0] 
+E 243.4 G243 mission bay/3 
+E 243.7 G244 mission count/right 
+E 243.8 G244 mission bay/2 
+S 244 G244 queue goal -592.9,13.5,-44.9 p0[-549.0,13.8,-29.0 hp100 stand goal 46.7m men<15m 3] p1[-557.4,14.1,-67.4 hp100 stand goal 42.1m men<15m 0] 
+S 245 G245 queue goal -592.9,13.5,-44.9 p0[-548.8,13.8,-28.7 hp100 stand goal 47.0m men<15m 3] p1[-562.8,14.1,-68.8 hp100 stand goal 38.4m men<15m 1] 
+E 245.2 G245 mission queue/jackson 
+E 245.2 G245 mission tower 
+E 245.2 G245 mission number/aboard 
+E 245.2 G245 mission look/leaves 
+E 245.7 G246 line Eighteen. That’s everybody. Now somebody get up there and get that thing out of my way! 
+S 246 G246 tower goal -610.4,14.0,-9.5 p0[-548.9,14.3,-27.3 hp100 stand goal 64.0m men<15m 1] p1[-566.0,14.1,-69.5 hp100 stand goal 74.7m men<15m 1] 
+S 247 G247 tower goal -610.4,14.0,-9.5 p0[-548.6,14.3,-25.6 hp100 stand goal 63.8m men<15m 0] p1[-566.5,14.3,-70.0 hp100 air goal 74.8m men<15m 2] 
+S 248 G248 tower goal -610.4,14.0,-9.5 p0[-545.3,14.3,-26.4 hp100 stand goal 67.3m men<15m 7] p1[-567.5,13.7,-70.9 hp100 stand goal 75.0m men<15m 1] 
+S 249 G249 tower goal -610.4,14.0,-9.5 p0[-546.5,14.3,-26.0 hp100 stand goal 66.0m men<15m 6] p1[-568.2,13.7,-71.5 hp100 stand goal 75.0m men<15m 0] 
+S 250 G250 tower goal -610.4,14.0,-9.5 p0[-547.1,14.3,-25.6 hp100 stand goal 65.3m men<15m 6] p1[-568.8,13.7,-71.3 hp100 stand goal 74.5m men<15m 0] 
+S 251 G251 tower goal -610.4,14.0,-9.5 p0[-549.4,14.3,-23.6 hp100 stand goal 62.6m men<15m 6] p1[-569.4,13.7,-72.6 hp100 stand goal 75.3m men<15m 0] 
+S 252 G252 tower goal -610.4,14.0,-9.5 p0[-553.5,14.3,-24.0 hp100 stand goal 58.7m men<15m 4] p1[-570.4,13.7,-75.0 hp100 stand goal 76.8m men<15m 2] 
+S 253 G253 tower goal -610.4,14.0,-9.5 p0[-554.9,14.3,-24.6 hp100 stand goal 57.5m men<15m 2] p1[-571.3,13.6,-76.8 hp100 stand goal 77.9m men<15m 1] 
+S 254 G254 tower goal -610.4,14.0,-9.5 p0[-554.8,13.9,-23.2 hp100 air goal 57.2m men<15m 2] p1[-571.5,13.6,-76.9 hp100 stand goal 77.8m men<15m 0] 
+E 254.2 G254 mission cross/white 
+S 255 G255 tower goal -610.4,14.0,-9.5 p0[-556.6,13.9,-22.9 hp100 stand goal 55.4m men<15m 1] p1[-571.9,13.7,-75.9 hp100 stand goal 76.7m men<15m 1] route:yes 106pts end -609.5,14.0,-10.5 next -557.5,13.9,-23.0; line blocked | route:yes 132pts end -610.0,14.0,-10.5 next -573.0,13.6,-75.0; line free
+S 256 G256 tower goal -610.4,14.0,-9.5 p0[-559.7,13.9,-22.4 hp100 stand goal 52.3m men<15m 0] p1[-572.3,13.7,-74.4 hp100 stand goal 75.2m men<15m 0] 
+S 257 G257 tower goal -610.4,14.0,-9.5 p0[-562.3,13.8,-21.7 hp100 stand goal 49.7m men<15m 0] p1[-574.5,13.6,-72.9 hp100 stand goal 72.8m men<15m 0] 
+S 258 G258 tower goal -610.4,14.0,-9.5 p0[-563.9,13.9,-20.5 hp100 stand goal 47.8m men<15m 0] p1[-577.9,13.6,-73.4 hp100 stand goal 71.7m men<15m 0] 
+S 259 G259 tower goal -610.4,14.0,-9.5 p0[-564.5,13.9,-20.4 hp100 stand goal 47.1m men<15m 0] p1[-579.0,13.6,-73.2 hp100 stand goal 71.0m men<15m 0] 
+S 260 G260 tower goal -610.4,14.0,-9.5 p0[-567.3,13.8,-24.5 hp100 stand goal 45.6m men<15m 0] p1[-580.3,13.6,-69.6 hp100 stand goal 67.2m men<15m 0] 
+S 261 G261 tower goal -610.4,14.0,-9.5 p0[-570.3,13.8,-29.3 hp100 stand goal 44.7m men<15m 0] p1[-581.9,13.7,-64.2 hp100 stand goal 61.7m men<15m 0] 
+S 262 G262 tower goal -610.4,14.0,-9.5 p0[-573.3,13.9,-34.0 hp100 stand goal 44.4m men<15m 0] p1[-583.2,13.6,-59.9 hp100 stand goal 57.3m men<15m 0] 
+E 263.0 G263 mission answer/indoors/seen 
+S 263 G263 tower goal -610.4,14.0,-9.5 p0[-576.1,13.9,-37.1 hp100 stand goal 44.0m men<15m 0] p1[-584.1,13.6,-56.7 hp100 stand goal 54.0m men<15m 0] 
+E 264.0 G264 line They’re shutting us in. Hit that door! 
+S 264 G264 tower goal -610.4,14.0,-9.5 p0[-579.0,13.7,-35.3 hp100 stand goal 40.6m men<15m 0] p1[-584.4,13.6,-55.7 hp100 stand goal 53.0m men<15m 0] 
+E 264.2 G264 mission cross/red 
+S 265 G265 tower goal -610.4,14.0,-9.5 p0[-584.5,13.7,-33.8 hp100 stand goal 35.5m men<15m 0] p1[-584.2,13.6,-55.8 hp100 stand goal 53.2m men<15m 0] 
+S 266 G266 tower goal -610.4,14.0,-9.5 p0[-589.9,13.7,-32.3 hp100 stand goal 30.7m men<15m 0] p1[-584.1,13.7,-54.8 hp100 stand goal 52.4m men<15m 0] 
+S 267 G267 tower goal -610.4,14.0,-9.5 p0[-595.0,14.0,-31.0 hp100 stand goal 26.4m men<15m 0] p1[-584.1,14.0,-54.8 hp100 air goal 52.4m men<15m 0] 
+S 268 G268 tower goal -610.4,14.0,-9.5 p0[-597.6,14.0,-28.5 hp100 stand goal 22.9m men<15m 0] p1[-584.1,14.3,-54.8 hp100 air goal 52.4m men<15m 0] 
+S 269 G269 tower goal -610.4,14.0,-9.5 p0[-597.4,14.0,-28.0 hp100 stand goal 22.6m men<15m 0] p1[-583.5,13.8,-52.8 hp100 stand goal 50.9m men<15m 0] 
+S 270 G270 tower goal -610.4,14.0,-9.5 p0[-596.3,14.0,-26.9 hp100 stand goal 22.5m men<15m 0] p1[-584.7,13.8,-50.9 hp100 stand goal 48.7m men<15m 0] route:yes 35pts end -610.0,14.0,-10.5 next -597.5,14.0,-26.0; line free | route:yes 82pts end -610.0,14.0,-10.5 next -585.5,13.9,-50.0; line free
+S 271 G271 tower goal -610.4,14.0,-9.5 p0[-595.0,14.0,-24.5 hp100 stand goal 21.5m men<15m 0] p1[-586.0,13.8,-47.9 hp100 stand goal 45.5m men<15m 0] 
+S 272 G272 tower goal -610.4,14.0,-9.5 p0[-596.0,14.0,-22.9 hp100 stand goal 19.7m men<15m 0] p1[-586.8,13.7,-45.3 hp100 stand goal 42.9m men<15m 0] 
+S 273 G273 tower goal -610.4,14.0,-9.5 p0[-597.7,14.0,-20.6 hp100 stand goal 16.9m men<15m 0] p1[-587.7,13.5,-42.8 hp100 stand goal 40.3m men<15m 0] 
+S 274 G274 tower goal -610.4,14.0,-9.5 p0[-598.8,14.0,-20.2 hp100 stand goal 15.8m men<15m 0] p1[-588.3,13.5,-41.1 hp100 stand goal 38.6m men<15m 0] 
+S 275 G275 tower goal -610.4,14.0,-9.5 p0[-601.9,14.0,-21.3 hp100 stand goal 14.5m men<15m 0] p1[-587.7,13.6,-39.9 hp100 stand goal 37.9m men<15m 0] 
+S 276 G276 tower goal -610.4,14.0,-9.5 p0[-604.9,14.0,-22.2 hp100 stand goal 13.9m men<15m 0] p1[-589.2,13.6,-37.9 hp100 stand goal 35.4m men<15m 0] 
+S 277 G277 tower goal -610.4,14.0,-9.5 p0[-607.6,14.0,-23.1 hp100 stand goal 13.9m men<15m 0] p1[-593.8,13.5,-34.9 hp100 stand goal 30.4m men<15m 0] 
+S 278 G278 tower goal -610.4,14.0,-9.5 p0[-610.6,14.0,-24.1 hp100 stand goal 14.6m men<15m 0] p1[-595.7,13.9,-32.6 hp100 stand goal 27.4m men<15m 0] 
+S 279 G279 tower goal -610.4,14.0,-9.5 p0[-613.0,14.0,-24.5 hp100 stand goal 15.2m men<15m 0] p1[-597.4,14.0,-29.6 hp100 stand goal 24.0m men<15m 0] 
+S 280 G280 tower goal -610.4,14.0,-9.5 p0[-612.8,14.0,-22.9 hp100 stand goal 13.6m men<15m 0] p1[-599.2,14.0,-26.8 hp100 stand goal 20.6m men<15m 0] 
+S 281 G281 tower goal -610.4,14.0,-9.5 p0[-612.8,14.6,-22.9 hp100 air goal 13.6m men<15m 0] p1[-600.9,14.0,-24.2 hp100 stand goal 17.5m men<15m 0] 
+S 282 G282 tower goal -610.4,14.0,-9.5 p0[-612.5,14.0,-21.0 hp100 stand goal 11.7m men<15m 0] p1[-601.0,14.0,-24.1 hp100 stand goal 17.4m men<15m 0] 
+S 283 G283 tower goal -610.4,14.0,-9.5 p0[-612.0,14.0,-18.2 hp100 stand goal 8.9m men<15m 0] p1[-600.5,14.0,-24.4 hp100 stand goal 17.9m men<15m 0] 
+S 284 G284 tower goal -610.4,14.0,-9.5 p0[-611.6,14.0,-16.2 hp100 stand goal 6.8m men<15m 0] p1[-599.5,14.0,-24.7 hp100 stand goal 18.7m men<15m 0] 
+S 285 G285 tower goal -610.4,14.0,-9.5 p0[-611.2,14.0,-13.9 hp100 stand goal 4.5m men<15m 0] p1[-599.1,14.0,-24.9 hp100 crouch goal 19.0m men<15m 0] route:yes 8pts end -610.5,14.0,-10.5 next -611.0,14.0,-13.0; line free | route:yes 30pts end -610.0,14.0,-10.5 next -600.0,14.0,-24.0; line blocked
+S 286 G286 tower goal -610.3,14.1,-5.6 p0[-610.8,14.0,-11.2 hp100 stand goal 5.6m men<15m 1] p1[-599.0,14.0,-24.9 hp100 stand goal 22.3m men<15m 0] 
+S 287 G287 tower goal -610.3,14.1,-5.6 p0[-610.6,14.0,-8.4 hp100 stand goal 2.8m men<15m 2] p1[-598.9,14.0,-24.8 hp66 stand goal 22.3m men<15m 0] 
+S 288 G288 tower goal -607.3,15.6,-3.1 p0[-609.4,14.1,-6.0 hp100 stand goal 3.6m men<15m 3] p1[-598.3,14.0,-23.6 hp66 stand goal 22.4m men<15m 0] 
+S 289 G289 tower goal -609.3,17.7,-7.6 p0[-608.2,14.9,-4.3 hp100 stand goal 3.4m men<15m 3] p1[-597.9,14.0,-22.2 hp66 stand goal 18.5m men<15m 0] 
+S 290 G290 tower goal -609.3,17.7,-7.6 p0[-607.3,15.5,-3.3 hp100 stand goal 4.8m men<15m 3] p1[-596.9,14.0,-22.2 hp66 stand goal 19.1m men<15m 0] 
+S 291 G291 tower goal -609.3,17.7,-7.6 p0[-606.1,15.9,-3.1 hp100 stand goal 5.6m men<15m 3] p1[-593.6,14.0,-22.7 hp66 stand goal 21.8m men<15m 0] 
+S 292 G292 tower goal -609.3,17.7,-7.6 p0[-606.0,16.8,-3.4 hp100 air goal 5.4m men<15m 4] p1[-592.0,14.0,-21.0 hp66 stand goal 21.9m men<15m 0] 
+S 293 G293 tower goal -609.3,17.7,-7.6 p0[-606.0,15.9,-3.4 hp100 stand goal 5.4m men<15m 4] p1[-591.4,14.0,-19.7 hp66 stand goal 21.7m men<15m 1] 
+S 294 G294 tower goal -609.3,17.7,-7.6 p0[-606.8,16.8,-4.1 hp100 air goal 4.3m men<15m 4] p1[-590.8,14.0,-18.5 hp66 stand goal 21.5m men<15m 1] 
+S 295 G295 tower goal -607.3,19.2,-3.1 p0[-608.2,17.8,-5.8 hp100 air goal 2.8m men<15m 3] p1[-590.4,14.0,-17.1 hp66 stand goal 21.9m men<15m 1] 
+S 296 G296 tower goal -607.3,19.2,-3.1 p0[-609.9,17.7,-6.0 hp100 stand goal 3.9m men<15m 2] p1[-590.4,14.0,-17.1 hp66 stand goal 21.9m men<15m 1] 
+S 297 G297 tower goal -609.3,21.3,-7.6 p0[-608.6,18.3,-4.6 hp100 stand goal 3.0m men<15m 1] p1[-590.0,14.0,-17.8 hp32 stand goal 21.9m men<15m 1] 
+S 298 G298 tower goal -609.3,21.3,-7.6 p0[-607.5,19.0,-3.5 hp100 stand goal 4.5m men<15m 1] p1[-590.3,14.0,-20.0 hp32 stand goal 22.7m men<15m 2] 
+E 298.3 G298 mission cross/white 
+S 299 G299 tower goal -609.3,21.3,-7.6 p0[-606.3,19.5,-2.8 hp100 stand goal 5.6m men<15m 1] p1[-591.3,14.0,-21.0 hp32 stand goal 22.4m men<15m 0] 
+S 300 G300 tower goal -609.3,21.3,-7.6 p0[-606.9,20.0,-4.3 hp100 stand goal 4.1m men<15m 1] p1[-592.7,14.0,-17.1 hp32 stand goal 19.2m men<15m 0] route:yes 5pts end -609.0,21.3,-6.5 next -608.0,20.7,-5.5; line free | route:yes 76pts end -609.0,21.3,-6.5 next -593.5,14.0,-16.0; line blocked
+S 301 G301 tower goal -607.3,22.8,-3.1 p0[-608.3,21.0,-6.0 hp100 stand goal 3.1m men<15m 1] p1[-594.2,14.0,-11.3 hp32 stand goal 15.4m men<15m 0] 
+S 302 G302 tower goal -607.3,22.8,-3.1 p0[-609.9,21.3,-5.9 hp100 stand goal 3.8m men<15m 1] p1[-595.4,14.0,-8.0 hp32 stand goal 12.9m men<15m 0] 
+S 303 G303 tower goal -609.3,24.9,-7.6 p0[-608.6,22.0,-4.5 hp100 stand goal 3.1m men<15m 1] p1[-595.6,14.0,-7.8 hp32 stand goal 13.7m men<15m 1] 
+S 304 G304 tower goal -609.3,24.9,-7.6 p0[-607.4,22.7,-3.4 hp100 stand goal 4.6m men<15m 1] p1[-595.3,14.0,-8.1 hp32 stand goal 14.0m men<15m 2] 
+E 304.3 G304 playerDowned  1
+S 305 G305 tower goal -609.3,24.9,-7.6 p0[-607.5,23.7,-3.4 hp100 air goal 4.6m men<15m 1] p1[-595.2,14.0,-8.2 hp0 downed goal 14.1m men<15m 3] 
+S 306 G306 tower goal -609.3,24.9,-7.6 p0[-609.3,22.0,-3.8 hp100 stand goal 3.8m men<15m 0] p1[-595.2,14.0,-8.2 hp0 downed goal 14.1m men<15m 3] 
+S 307 G307 tower goal -609.3,24.9,-7.6 p0[-609.4,22.0,-3.9 hp100 stand goal 3.7m men<15m 0] p1[-595.2,14.0,-8.2 hp0 downed goal 14.1m men<15m 3] 
+S 308 G308 tower goal -609.3,24.9,-7.6 p0[-609.4,22.0,-3.9 hp100 stand goal 3.7m men<15m 0] p1[-595.2,14.0,-8.2 hp0 downed goal 14.1m men<15m 4] 
+E 308.3 G308 mission cross/red 
+S 309 G309 tower goal -609.3,24.9,-7.6 p0[-609.8,21.7,-4.3 hp100 stand goal 3.3m men<15m 0] p1[-595.2,14.0,-8.2 hp0 downed goal 14.1m men<15m 4] 
+S 310 G310 tower goal -609.3,24.9,-7.6 p0[-611.2,21.3,-5.2 hp100 stand goal 3.1m men<15m 0] p1[-595.2,14.0,-8.2 hp0 downed goal 14.1m men<15m 4] 
+S 311 G311 tower goal -609.3,24.9,-7.6 p0[-610.9,21.3,-7.6 hp100 stand goal 1.6m men<15m 0] p1[-595.2,14.0,-8.2 hp0 downed goal 14.1m men<15m 6] 
+S 312 G312 tower goal -609.3,24.9,-7.6 p0[-610.1,21.3,-10.0 hp100 stand goal 2.6m men<15m 0] p1[-595.2,14.0,-8.2 hp0 downed goal 14.1m men<15m 6] 
+S 313 G313 tower goal -609.3,24.9,-7.6 p0[-607.6,21.3,-10.0 hp100 stand goal 3.0m men<15m 0] p1[-595.2,14.0,-8.2 hp0 downed goal 14.1m men<15m 6] 
+S 314 G314 tower goal -609.3,24.9,-7.6 p0[-604.9,21.3,-9.3 hp100 stand goal 4.8m men<15m 0] p1[-595.2,14.0,-8.2 hp0 downed goal 14.1m men<15m 5] 
+S 315 G315 tower goal -609.3,24.9,-7.6 p0[-602.2,21.3,-8.5 hp100 stand goal 7.1m men<15m 0] p1[-595.2,14.0,-8.2 hp0 downed goal 14.1m men<15m 5] route:yes 40pts end -609.0,24.9,-6.5 next -603.0,21.3,-9.0; line blocked | route:yes 87pts end -609.0,24.9,-6.5 next -596.5,14.0,-8.0; line blocked
+S 316 G316 tower goal -609.3,24.9,-7.6 p0[-599.6,21.3,-7.4 hp100 stand goal 9.7m men<15m 0] p1[-595.2,14.0,-8.2 hp0 downed goal 14.1m men<15m 5] 
+S 317 G317 tower goal -609.3,24.9,-7.6 p0[-597.2,21.3,-6.2 hp100 stand goal 12.2m men<15m 0] p1[-595.2,14.0,-8.2 hp0 downed goal 14.1m men<15m 5] 
+S 318 G318 tower goal -609.3,24.9,-7.6 p0[-596.7,21.3,-7.1 hp100 stand goal 12.7m men<15m 0] p1[-595.2,14.0,-8.2 hp0 downed goal 14.1m men<15m 5] 
+S 319 G319 tower goal -609.3,24.9,-7.6 p0[-596.1,22.2,-6.5 hp100 stand goal 13.2m men<15m 0] p1[-595.2,14.0,-8.2 hp0 downed goal 14.1m men<15m 2] 
+S 320 G320 tower goal -609.3,24.9,-7.6 p0[-596.1,22.2,-6.5 hp100 stand goal 13.2m men<15m 0] p1[-595.2,14.0,-8.2 hp0 downed goal 14.1m men<15m 5] 
+S 321 G321 tower goal -609.3,24.9,-7.6 p0[-596.1,22.2,-6.5 hp66 stand goal 13.2m men<15m 0] p1[-595.2,14.0,-8.2 hp0 downed goal 14.1m men<15m 5] 
+S 322 G322 tower goal -609.3,24.9,-7.6 p0[-596.2,22.2,-6.3 hp66 stand goal 13.1m men<15m 1] p1[-595.2,14.0,-8.2 hp0 downed goal 14.1m men<15m 8] 
+S 323 G323 tower goal -610.4,14.0,-9.5 p0[-595.2,16.7,-6.1 hp66 air goal 15.5m men<15m 9] p1[-595.2,14.0,-8.2 hp0 downed goal 15.3m men<15m 8] 
+S 324 G324 tower goal -610.4,14.0,-9.5 p0[-595.2,13.8,-6.8 hp66 stand goal 15.4m men<15m 8] p1[-595.2,14.0,-8.2 hp0 downed goal 15.3m men<15m 8] 
+S 325 G325 tower goal -610.4,14.0,-9.5 p0[-595.6,14.9,-6.5 hp66 mantle goal 15.1m men<15m 10] p1[-595.2,14.0,-8.2 hp0 dead goal 15.3m men<15m 8] 
+S 326 G326 tower goal -610.4,14.0,-9.5 p0[-597.6,14.0,-5.8 hp66 stand goal 13.3m men<15m 9] p1[-595.2,14.0,-8.2 hp0 dead goal 15.3m men<15m 10] 
+E 326.3 G326 playerRevived  1
+S 327 G327 tower goal -610.4,14.0,-9.5 p0[-598.1,14.0,-6.0 hp32 stand goal 12.8m men<15m 9] p1[-592.2,14.0,-20.7 hp45 stand goal 21.3m men<15m 5] 
+S 328 G328 tower goal -610.4,14.0,-9.5 p0[-597.6,14.0,-6.9 hp32 stand goal 13.0m men<15m 10] p1[-593.1,14.0,-21.3 hp45 stand goal 20.9m men<15m 5] 
+S 329 G329 tower goal -610.4,14.0,-9.5 p0[-595.6,14.6,-6.7 hp32 air goal 15.1m men<15m 12] p1[-593.5,14.0,-21.1 hp7 stand goal 20.5m men<15m 4] 
+S 330 G330 tower goal -610.4,14.0,-9.5 p0[-594.4,14.2,-6.1 hp32 stand goal 16.4m men<15m 5] p1[-593.5,14.0,-21.0 hp7 stand goal 20.5m men<15m 4] route:yes 30pts end -609.5,14.0,-10.5 next -595.5,13.9,-6.0; line blocked | route:yes 33pts end -609.5,14.0,-10.5 next -594.5,14.0,-20.0; line free
+S 331 G331 tower goal -610.4,14.0,-9.5 p0[-595.2,14.3,-4.5 hp32 stand goal 16.0m men<15m 5] p1[-593.8,14.0,-20.8 hp7 stand goal 20.1m men<15m 1] 
+E 332.0 G332 line Top deck! It’s going to put that bridge down on the top deck! 
+S 332 G332 tower goal -610.4,14.0,-9.5 p0[-597.8,14.4,-2.1 hp100 stand goal 14.5m men<15m 8] p1[-593.4,14.0,-21.3 hp7 stand goal 20.7m men<15m 1] 
+S 333 G333 tower goal -610.4,14.0,-9.5 p0[-600.3,13.8,-1.8 hp100 stand goal 12.7m men<15m 10] p1[-592.7,14.0,-20.8 hp7 stand goal 21.0m men<15m 1] 
+S 334 G334 tower goal -610.4,14.0,-9.5 p0[-601.9,14.0,-2.7 hp100 stand goal 10.9m men<15m 10] p1[-592.2,14.0,-20.5 hp7 stand goal 21.3m men<15m 1] 
+S 335 G335 tower goal -610.4,14.0,-9.5 p0[-601.8,14.0,-4.2 hp100 stand goal 10.1m men<15m 10] p1[-594.1,14.0,-22.6 hp7 stand goal 20.9m men<15m 1] 
+S 336 G336 tower goal -610.4,14.0,-9.5 p0[-603.6,14.0,-6.6 hp100 stand goal 7.4m men<15m 10] p1[-594.9,14.0,-25.7 hp7 stand goal 22.4m men<15m 1] 
+S 337 G337 tower goal -610.4,14.0,-9.5 p0[-605.6,14.0,-6.6 hp100 stand goal 5.6m men<15m 11] p1[-595.0,14.0,-29.0 hp7 stand goal 24.9m men<15m 1] 
+S 338 G338 tower goal -610.4,14.0,-9.5 p0[-607.6,14.0,-8.7 hp100 stand goal 2.9m men<15m 10] p1[-595.0,13.9,-32.8 hp7 stand goal 27.9m men<15m 0] 
+S 339 G339 tower goal -610.3,14.1,-5.6 p0[-608.8,14.0,-11.0 hp100 stand goal 5.6m men<15m 10] p1[-591.9,13.5,-36.8 hp7 stand goal 36.3m men<15m 0] 
+S 340 G340 tower goal -610.3,14.1,-5.6 p0[-609.6,14.0,-11.9 hp100 stand goal 6.3m men<15m 9] p1[-588.6,13.5,-40.7 hp7 stand goal 41.3m men<15m 0] 
+S 341 G341 tower goal -610.3,14.1,-5.6 p0[-612.8,14.0,-10.4 hp100 stand goal 5.4m men<15m 11] p1[-589.6,13.5,-44.1 hp7 stand goal 43.7m men<15m 0] 
+S 342 G342 tower goal -610.3,14.1,-5.6 p0[-613.5,14.0,-5.2 hp100 stand goal 3.2m men<15m 10] p1[-591.2,13.5,-46.0 hp7 stand goal 44.7m men<15m 0] 
+E 342.3 G342 mission cross/white 
+S 343 G343 tower goal -607.3,15.6,-3.1 p0[-612.3,14.0,-4.7 hp100 stand goal 5.2m men<15m 10] p1[-589.9,13.5,-45.4 hp7 stand goal 45.7m men<15m 0] 
+S 344 G344 tower goal -607.3,15.6,-3.1 p0[-614.1,14.0,-6.0 hp100 stand goal 7.4m men<15m 10] p1[-589.9,13.5,-45.4 hp7 stand goal 45.7m men<15m 0] 
+S 345 G345 tower goal -607.3,15.6,-3.1 p0[-615.1,14.0,-7.7 hp100 stand goal 9.1m men<15m 10] p1[-590.0,13.5,-44.5 hp7 stand goal 44.9m men<15m 0] route:yes 14pts end -608.5,15.1,-3.5 next -614.0,14.0,-7.0; line blocked | route:yes 83pts end -607.5,14.0,-4.5 next -589.5,13.5,-43.5; line blocked
+S 346 G346 tower goal -607.3,15.6,-3.1 p0[-615.5,14.0,-7.5 hp83 stand goal 9.3m men<15m 10] p1[-589.3,13.5,-43.9 hp7 stand goal 44.6m men<15m 0] 
+S 347 G347 tower goal -607.3,15.6,-3.1 p0[-615.2,14.0,-8.6 hp49 stand goal 9.6m men<15m 10] p1[-588.7,13.5,-43.0 hp7 stand goal 44.0m men<15m 0] 
+S 348 G348 tower goal -607.3,15.6,-3.1 p0[-615.4,15.0,-8.7 hp46 air goal 9.9m men<15m 10] p1[-587.8,13.5,-42.0 hp7 stand goal 43.5m men<15m 0] 
+S 349 G349 tower goal -607.3,15.6,-3.1 p0[-615.2,14.0,-9.3 hp46 stand goal 10.0m men<15m 10] p1[-587.8,13.5,-42.0 hp7 stand goal 43.5m men<15m 0] 
+S 350 G350 tower goal -607.3,15.6,-3.1 p0[-614.6,14.0,-10.2 hp46 stand goal 10.1m men<15m 9] p1[-589.1,13.5,-42.5 hp7 stand goal 43.4m men<15m 0] 
+S 351 G351 tower goal -607.3,15.6,-3.1 p0[-613.8,14.0,-10.9 hp46 stand goal 10.2m men<15m 9] p1[-588.9,13.5,-42.5 hp7 crouch goal 43.5m men<15m 0] 
+S 352 G352 tower goal -607.3,15.6,-3.1 p0[-613.1,14.3,-11.3 hp25 air goal 10.1m men<15m 9] p1[-588.9,13.5,-42.5 hp7 stand goal 43.5m men<15m 0] 
+E 352.3 G352 mission cross/red 
+S 353 G353 tower goal -607.3,15.6,-3.1 p0[-611.3,14.0,-11.8 hp25 stand goal 9.5m men<15m 9] p1[-588.1,13.5,-41.5 hp7 stand goal 42.9m men<15m 0] 
+S 354 G354 tower goal -607.3,15.6,-3.1 p0[-609.6,14.0,-11.2 hp25 stand goal 8.4m men<15m 8] p1[-587.2,13.6,-40.6 hp7 crouch goal 42.5m men<15m 0] 
+S 355 G355 tower goal -607.3,15.6,-3.1 p0[-607.0,14.0,-8.2 hp25 stand goal 5.1m men<15m 8] p1[-586.7,13.6,-41.1 hp7 stand goal 43.2m men<15m 0] 
+E 356.0 G356 playerDowned  0
+S 356 G356 tower goal -610.4,14.0,-9.5 p0[-606.4,14.0,-7.6 hp0 downed goal 4.4m men<15m 8] p1[-585.0,13.6,-40.7 hp7 stand goal 40.3m men<15m 0] 
+S 357 G357 tower goal -610.4,14.0,-9.5 p0[-606.4,14.0,-7.6 hp0 downed goal 4.4m men<15m 9] p1[-584.7,13.6,-40.6 hp7 stand goal 40.4m men<15m 0] 
+S 358 G358 tower goal -610.4,14.0,-9.5 p0[-606.4,14.0,-7.6 hp0 downed goal 4.4m men<15m 9] p1[-584.4,13.6,-40.4 hp7 crouch goal 40.4m men<15m 0] 
+S 359 G359 tower goal -610.4,14.0,-9.5 p0[-606.4,14.0,-7.6 hp0 downed goal 4.4m men<15m 9] p1[-584.4,13.6,-40.4 hp7 stand goal 40.4m men<15m 0] 
+S 360 G360 tower goal -610.4,14.0,-9.5 p0[-606.4,14.0,-7.6 hp0 downed goal 4.4m men<15m 8] p1[-585.4,13.6,-41.2 hp7 stand goal 40.4m men<15m 1] route:yes 7pts end -609.5,14.0,-10.5 next -607.5,14.0,-9.0; line free | route:yes 62pts end -610.0,14.0,-10.5 next -586.5,13.6,-40.0; line blocked
+S 361 G361 tower goal -610.4,14.0,-9.5 p0[-606.4,14.0,-7.6 hp0 downed goal 4.4m men<15m 7] p1[-586.4,13.6,-42.1 hp7 stand goal 40.5m men<15m 1] 
+S 362 G362 tower goal -610.4,14.0,-9.5 p0[-606.4,14.0,-7.6 hp0 downed goal 4.4m men<15m 7] p1[-587.5,13.6,-43.3 hp7 stand goal 40.8m men<15m 1] 
+S 363 G363 tower goal -610.4,14.0,-9.5 p0[-606.4,14.0,-7.6 hp0 downed goal 4.4m men<15m 7] p1[-587.8,13.5,-43.8 hp7 stand goal 41.1m men<15m 2] 
+E 364.0 G364 mission mercy/drops 
+S 364 G364 tower goal -610.4,14.0,-9.5 p0[-606.4,14.0,-7.6 hp0 downed goal 4.4m men<15m 6] p1[-589.0,13.5,-44.3 hp7 stand goal 40.9m men<15m 1] 
+E 364.3 G364 mission mercy/pleads/4 
+S 365 G365 tower goal -610.4,14.0,-9.5 p0[-606.4,14.0,-7.6 hp0 downed goal 4.4m men<15m 6] p1[-590.3,13.5,-44.0 hp7 stand goal 40.0m men<15m 1] 
+S 366 G366 tower goal -610.4,14.0,-9.5 p0[-606.4,14.0,-7.6 hp0 downed goal 4.4m men<15m 6] p1[-589.9,13.5,-43.5 hp7 stand goal 39.7m men<15m 1] 
+E 366.1 G366 mission mercy/shot 
+S 367 G367 tower goal -610.4,14.0,-9.5 p0[-606.4,14.0,-7.6 hp0 downed goal 4.4m men<15m 6] p1[-588.2,13.5,-41.9 hp7 stand goal 39.3m men<15m 1] 
+S 368 G368 tower goal -610.4,14.0,-9.5 p0[-606.4,14.0,-7.6 hp0 downed goal 4.4m men<15m 5] p1[-587.3,13.6,-41.0 hp7 stand goal 39.0m men<15m 1] 
+S 369 G369 tower goal -610.4,14.0,-9.5 p0[-606.4,14.0,-7.6 hp0 downed goal 4.4m men<15m 5] p1[-588.6,13.6,-38.3 hp7 stand goal 36.1m men<15m 1] 
+S 370 G370 tower goal -610.4,14.0,-9.5 p0[-606.4,14.0,-7.6 hp0 downed goal 4.4m men<15m 4] p1[-592.4,13.5,-33.9 hp7 stand goal 30.3m men<15m 3] 
+S 371 G371 tower goal -610.4,14.0,-9.5 p0[-606.4,14.0,-7.6 hp0 downed goal 4.4m men<15m 4] p1[-595.6,14.0,-30.3 hp7 stand goal 25.5m men<15m 3] 
+S 372 G372 tower goal -610.4,14.0,-9.5 p0[-606.4,14.0,-7.6 hp0 downed goal 4.4m men<15m 4] p1[-597.8,14.0,-30.2 hp7 stand goal 24.2m men<15m 4] 
+S 373 G373 tower goal -610.4,14.0,-9.5 p0[-606.4,14.0,-7.6 hp0 downed goal 4.4m men<15m 4] p1[-601.1,14.0,-29.0 hp7 stand goal 21.6m men<15m 5] 
+S 374 G374 tower goal -610.4,14.0,-9.5 p0[-606.4,14.0,-7.6 hp0 downed goal 4.4m men<15m 4] p1[-603.8,14.0,-26.8 hp7 stand goal 18.5m men<15m 7] 
+E 374.5 G375 playerDowned  1
+S 375 G375 tower goal -609.3,24.9,-7.6 p0[-606.4,14.0,-7.6 hp0 downed goal 2.8m men<15m 3] p1[-606.0,14.0,-23.4 hp0 downed goal 16.1m men<15m 9] route:yes 65pts end -609.0,24.9,-6.5 next -607.5,14.0,-9.0; line blocked | route:yes 85pts end -609.0,24.9,-6.5 next -606.0,14.0,-22.5; line blocked
+S 376 G376 tower goal -609.3,24.9,-7.6 p0[-606.4,14.0,-7.6 hp0 dead goal 2.8m men<15m 3] p1[-606.1,14.0,-23.2 hp0 downed goal 15.9m men<15m 9] 
+E 376.5 G245 mission restore 
+E 376.5 G245 mission number/aboard 
+E 376.5 G245 mission look/leaves 
+S 377 G246 tower goal -610.4,14.0,-9.5 p0[-548.8,13.8,-28.8 hp100 stand goal 64.6m men<15m 2] p1[-566.0,14.1,-69.4 hp100 stand goal 74.6m men<15m 0] 
+E 377.0 G246 line Eighteen. That’s everybody. Now somebody get up there and get that thing out of my way! 
+S 378 G247 tower goal -610.4,14.0,-9.5 p0[-550.4,13.8,-30.9 hp100 stand goal 63.7m men<15m 1] p1[-567.8,13.8,-69.8 hp100 stand goal 73.9m men<15m 0] 
+S 379 G248 tower goal -610.4,14.0,-9.5 p0[-553.2,13.7,-31.4 hp100 stand goal 61.2m men<15m 0] p1[-568.3,13.7,-70.8 hp100 stand goal 74.4m men<15m 0] 
+S 380 G249 tower goal -610.4,14.0,-9.5 p0[-556.7,13.7,-30.3 hp100 stand goal 57.6m men<15m 0] p1[-569.0,13.7,-71.1 hp100 stand goal 74.2m men<15m 0] 
+S 381 G250 tower goal -610.4,14.0,-9.5 p0[-562.0,13.7,-28.4 hp100 stand goal 52.0m men<15m 0] p1[-569.4,13.7,-71.4 hp100 stand goal 74.3m men<15m 0] 
+S 382 G251 tower goal -610.4,14.0,-9.5 p0[-567.2,13.8,-26.4 hp100 stand goal 46.4m men<15m 0] p1[-569.8,13.7,-71.6 hp100 stand goal 74.2m men<15m 0] 
+S 383 G252 tower goal -610.4,14.0,-9.5 p0[-571.7,13.8,-24.5 hp100 stand goal 41.5m men<15m 0] p1[-570.8,13.7,-68.4 hp100 stand goal 71.0m men<15m 0] 
+S 384 G253 tower goal -610.4,14.0,-9.5 p0[-574.7,13.8,-23.1 hp100 stand goal 38.2m men<15m 0] p1[-573.7,13.8,-64.1 hp100 stand goal 65.8m men<15m 0] 
+S 385 G254 tower goal -610.4,14.0,-9.5 p0[-576.6,13.8,-22.6 hp100 stand goal 36.3m men<15m 0] p1[-575.9,13.7,-59.0 hp100 stand goal 60.4m men<15m 0] 
+E 385.5 G254 mission cross/white 
+S 386 G255 tower goal -610.4,14.0,-9.5 p0[-578.6,13.9,-22.3 hp100 stand goal 34.3m men<15m 0] p1[-578.1,13.7,-53.8 hp100 stand goal 54.8m men<15m 0] 
+S 387 G256 tower goal -610.4,14.0,-9.5 p0[-580.7,13.9,-21.4 hp100 stand goal 32.0m men<15m 0] p1[-580.6,13.9,-48.9 hp100 stand goal 49.4m men<15m 0] 
+S 388 G257 tower goal -610.4,14.0,-9.5 p0[-582.1,13.9,-21.8 hp100 stand goal 30.9m men<15m 0] p1[-583.1,13.9,-43.9 hp100 stand goal 43.9m men<15m 0] 
+S 389 G258 tower goal -610.4,14.0,-9.5 p0[-582.2,13.9,-21.8 hp100 stand goal 30.8m men<15m 0] p1[-585.7,13.6,-39.2 hp100 stand goal 38.6m men<15m 0] 
+S 390 G259 tower goal -610.4,14.0,-9.5 p0[-582.2,13.9,-21.8 hp100 stand goal 30.8m men<15m 0] p1[-588.6,13.6,-34.3 hp100 stand goal 33.0m men<15m 0] route:yes 68pts end -610.0,14.0,-10.5 next -583.0,13.9,-22.0; line blocked | route:yes 55pts end -610.0,14.0,-10.5 next -589.5,13.6,-33.5; line blocked
+S 391 G260 tower goal -610.4,14.0,-9.5 p0[-583.0,13.9,-22.6 hp100 stand goal 30.4m men<15m 0] p1[-591.7,13.8,-29.7 hp100 stand goal 27.5m men<15m 0] 
+S 392 G261 tower goal -610.4,14.0,-9.5 p0[-585.2,13.8,-24.9 hp100 stand goal 29.5m men<15m 0] p1[-592.1,14.9,-28.6 hp100 mantle goal 26.5m men<15m 0] 
+S 393 G262 tower goal -610.4,14.0,-9.5 p0[-589.3,13.8,-28.6 hp100 stand goal 28.5m men<15m 0] p1[-594.2,14.0,-26.2 hp100 stand goal 23.2m men<15m 0] 
+S 394 G263 tower goal -610.4,14.0,-9.5 p0[-593.1,13.7,-31.2 hp100 stand goal 27.7m men<15m 0] p1[-595.9,14.0,-23.3 hp100 stand goal 20.0m men<15m 0] 
+S 395 G264 tower goal -610.4,14.0,-9.5 p0[-595.4,14.2,-31.3 hp100 air goal 26.4m men<15m 0] p1[-597.8,14.0,-20.6 hp100 stand goal 16.8m men<15m 0] 
+E 395.5 G264 mission cross/red 
+S 396 G265 tower goal -610.4,14.0,-9.5 p0[-595.4,14.5,-31.3 hp100 air goal 26.4m men<15m 0] p1[-599.7,14.0,-17.9 hp100 stand goal 13.6m men<15m 0] 
+S 397 G266 tower goal -610.4,14.0,-9.5 p0[-597.1,14.0,-29.8 hp100 stand goal 24.3m men<15m 0] p1[-601.4,14.0,-15.9 hp100 stand goal 11.1m men<15m 0] 
+S 398 G267 tower goal -610.4,14.0,-9.5 p0[-598.8,14.0,-28.1 hp100 stand goal 21.9m men<15m 0] p1[-601.4,14.0,-15.8 hp100 stand goal 11.0m men<15m 0] 
+S 399 G268 tower goal -610.4,14.0,-9.5 p0[-599.9,14.0,-26.8 hp100 stand goal 20.3m men<15m 0] p1[-601.6,14.0,-15.6 hp100 stand goal 10.6m men<15m 0] 
+S 400 G269 tower goal -610.4,14.0,-9.5 p0[-599.9,14.0,-26.8 hp100 stand goal 20.2m men<15m 0] p1[-603.5,14.0,-13.6 hp100 stand goal 8.0m men<15m 0] 
+S 401 G270 tower goal -610.4,14.0,-9.5 p0[-598.8,14.0,-26.1 hp100 stand goal 20.3m men<15m 0] p1[-605.6,14.0,-11.7 hp100 stand goal 5.3m men<15m 0] 
+S 402 G271 tower goal -610.4,14.0,-9.5 p0[-598.7,14.0,-26.1 hp100 crouch goal 20.3m men<15m 0] p1[-607.9,14.0,-10.1 hp100 stand goal 2.6m men<15m 0] 
+S 403 G272 tower goal -610.3,14.1,-5.6 p0[-598.5,14.0,-26.1 hp100 stand goal 23.7m men<15m 0] p1[-609.3,14.0,-10.3 hp100 stand goal 4.8m men<15m 0] 
+S 404 G273 tower goal -610.3,14.1,-5.6 p0[-598.5,14.0,-26.1 hp100 stand goal 23.7m men<15m 0] p1[-609.3,14.0,-10.3 hp100 stand goal 4.8m men<15m 1] 
+S 405 G274 tower goal -610.3,14.1,-5.6 p0[-598.7,14.0,-25.8 hp100 stand goal 23.3m men<15m 0] p1[-609.3,14.0,-10.3 hp100 stand goal 4.8m men<15m 1] route:yes 39pts end -610.5,14.0,-7.0 next -599.5,14.0,-25.0; line blocked | route:yes 9pts end -610.5,14.0,-7.0 next -610.0,14.0,-10.0; line blocked
+S 406 G275 tower goal -610.3,14.1,-5.6 p0[-598.5,14.0,-25.8 hp66 stand goal 23.4m men<15m 0] p1[-609.3,14.0,-10.3 hp100 stand goal 4.8m men<15m 1] 
+S 407 G276 tower goal -610.3,14.1,-5.6 p0[-599.5,14.0,-25.3 hp66 stand goal 22.5m men<15m 0] p1[-609.3,14.0,-10.3 hp100 stand goal 4.8m men<15m 1] 
+S 408 G277 tower goal -610.3,14.1,-5.6 p0[-600.6,14.0,-24.0 hp66 stand goal 20.8m men<15m 1] p1[-609.3,14.0,-10.3 hp100 stand goal 4.8m men<15m 1] 
+S 409 G278 tower goal -610.3,14.1,-5.6 p0[-602.9,14.0,-21.6 hp66 stand goal 17.7m men<15m 1] p1[-609.3,14.0,-10.3 hp100 stand goal 4.8m men<15m 2] 
+S 410 G279 tower goal -610.3,14.1,-5.6 p0[-605.0,14.0,-19.1 hp66 stand goal 14.5m men<15m 1] p1[-609.3,14.0,-10.3 hp100 stand goal 4.8m men<15m 1] 
+S 411 G280 tower goal -610.3,14.1,-5.6 p0[-606.8,14.0,-16.8 hp66 stand goal 11.7m men<15m 1] p1[-609.3,14.0,-10.3 hp100 stand goal 4.8m men<15m 1] 
+S 412 G281 tower goal -610.3,14.1,-5.6 p0[-608.4,14.0,-14.5 hp66 stand goal 9.1m men<15m 1] p1[-609.3,14.0,-10.3 hp100 stand goal 4.8m men<15m 1] 
+S 413 G282 tower goal -610.3,14.1,-5.6 p0[-608.3,15.0,-14.0 hp66 air goal 8.6m men<15m 1] p1[-609.3,14.0,-10.3 hp100 stand goal 4.8m men<15m 1] 
+S 414 G283 tower goal -610.3,14.1,-5.6 p0[-608.2,14.9,-13.9 hp66 air goal 8.6m men<15m 1] p1[-609.3,14.0,-10.3 hp100 stand goal 4.8m men<15m 1] 
+S 415 G284 tower goal -610.3,14.1,-5.6 p0[-606.7,14.0,-12.8 hp32 stand goal 8.0m men<15m 1] p1[-609.3,14.0,-10.3 hp100 stand goal 4.8m men<15m 1] 
+S 416 G285 tower goal -610.3,14.1,-5.6 p0[-604.8,14.0,-11.4 hp32 stand goal 8.0m men<15m 1] p1[-609.3,14.0,-10.3 hp100 stand goal 4.8m men<15m 1] 
+S 417 G286 tower goal -610.3,14.1,-5.6 p0[-602.5,14.0,-10.0 hp32 stand goal 8.9m men<15m 1] p1[-609.3,14.0,-10.3 hp100 stand goal 4.8m men<15m 1] 
+S 418 G287 tower goal -610.3,14.1,-5.6 p0[-601.4,14.0,-9.2 hp32 stand goal 9.6m men<15m 1] p1[-609.3,14.0,-10.3 hp100 stand goal 4.8m men<15m 1] 
+S 419 G288 tower goal -610.3,14.1,-5.6 p0[-600.3,14.0,-8.3 hp32 stand goal 10.3m men<15m 1] p1[-609.3,14.0,-10.3 hp100 stand goal 4.8m men<15m 2] 
+S 420 G289 tower goal -610.3,14.1,-5.6 p0[-599.7,14.0,-8.0 hp32 crouch goal 10.8m men<15m 1] p1[-609.3,14.0,-10.3 hp100 stand goal 4.8m men<15m 2] route:yes 28pts end -610.5,14.0,-7.0 next -600.5,14.0,-8.0; line blocked | route:yes 9pts end -610.5,14.0,-7.0 next -610.0,14.0,-10.0; line blocked
+S 421 G290 tower goal -610.3,14.1,-5.6 p0[-599.7,14.0,-8.0 hp32 crouch goal 10.8m men<15m 1] p1[-609.3,14.0,-10.3 hp100 stand goal 4.8m men<15m 2] 
+E 421.9 G291 playerDowned  0
+S 422 G291 tower goal -610.3,14.1,-5.6 p0[-599.0,14.0,-7.8 hp0 downed goal 11.5m men<15m 1] p1[-609.2,14.9,-10.3 hp100 air goal 4.8m men<15m 2] 
+S 423 G292 tower goal -607.3,15.6,-3.1 p0[-610.3,14.0,-5.6 hp0 downed goal 3.9m men<15m 3] p1[-609.1,14.3,-5.6 hp100 stand goal 3.1m men<15m 3] 
+S 424 G293 tower goal -607.3,15.6,-3.1 p0[-610.3,14.0,-5.6 hp0 downed goal 3.9m men<15m 4] p1[-608.5,14.6,-5.1 hp100 stand goal 2.4m men<15m 4] 
+S 425 G294 tower goal -609.3,17.7,-7.6 p0[-610.3,14.0,-5.6 hp0 downed goal 2.2m men<15m 4] p1[-607.7,14.0,-5.5 hp100 stand goal 2.6m men<15m 4] 
+S 426 G295 tower goal -609.3,17.7,-7.6 p0[-610.3,14.0,-5.6 hp0 downed goal 2.2m men<15m 4] p1[-609.0,14.3,-5.7 hp100 stand goal 1.9m men<15m 4] 
+S 427 G296 tower goal -609.3,17.7,-7.6 p0[-610.3,14.0,-5.6 hp0 downed goal 2.2m men<15m 3] p1[-608.8,14.0,-5.8 hp66 stand goal 1.9m men<15m 3] 
+E 427.8 G297 playerRevived  0
+E 428.0 G297 mission answer/indoors/seen 
+S 428 G297 tower goal -609.3,17.7,-7.6 p0[-610.3,14.0,-5.6 hp78 stand goal 2.2m men<15m 3] p1[-608.8,14.0,-5.8 hp78 stand goal 1.9m men<15m 3] 
+E 429.0 G298 line They’re shutting us in. Hit that door! 
+S 429 G298 tower goal -609.3,17.7,-7.6 p0[-610.3,14.0,-5.6 hp78 stand goal 2.2m men<15m 3] p1[-608.1,14.9,-4.4 hp78 crouch goal 3.4m men<15m 3] 
+E 429.6 G298 mission cross/white 
+S 430 G299 tower goal -609.3,17.7,-7.6 p0[-609.9,14.1,-5.6 hp78 stand goal 2.1m men<15m 3] p1[-607.6,15.3,-3.8 hp78 stand goal 4.2m men<15m 3] 
+S 431 G300 tower goal -609.3,17.7,-7.6 p0[-609.1,14.3,-5.5 hp78 stand goal 2.1m men<15m 3] p1[-607.4,15.4,-3.4 hp78 stand goal 4.6m men<15m 3] 
+S 432 G301 tower goal -609.3,17.7,-7.6 p0[-608.4,14.8,-4.5 hp78 stand goal 3.2m men<15m 2] p1[-607.5,15.3,-3.6 hp78 stand goal 4.4m men<15m 1] 
+S 433 G302 tower goal -609.3,17.7,-7.6 p0[-608.4,14.8,-4.4 hp78 stand goal 3.3m men<15m 2] p1[-607.5,15.3,-3.6 hp78 stand goal 4.4m men<15m 2] 
+S 434 G303 tower goal -609.3,17.7,-7.6 p0[-608.4,14.8,-4.4 hp78 stand goal 3.3m men<15m 2] p1[-607.5,15.4,-3.6 hp78 stand goal 4.4m men<15m 1] 
+S 435 G304 tower goal -609.3,17.7,-7.6 p0[-608.7,14.6,-4.8 hp44 stand goal 2.9m men<15m 1] p1[-607.5,15.4,-3.6 hp78 stand goal 4.4m men<15m 1] route:yes 14pts end -609.0,17.7,-6.5 next -608.0,15.1,-4.0; line blocked | route:yes 11pts end -609.0,17.7,-6.5 next -606.5,15.9,-2.5; line blocked
+S 436 G305 tower goal -609.3,17.7,-7.6 p0[-608.8,14.5,-5.2 hp44 stand goal 2.5m men<15m 1] p1[-607.5,15.4,-3.5 hp78 stand goal 4.5m men<15m 1] 
+S 437 G306 tower goal -609.3,17.7,-7.6 p0[-608.9,14.4,-5.5 hp10 stand goal 2.1m men<15m 1] p1[-606.6,15.8,-2.8 hp78 stand goal 5.4m men<15m 1] 
+S 438 G307 tower goal -609.3,17.7,-7.6 p0[-609.1,14.0,-6.4 hp10 stand goal 1.2m men<15m 1] p1[-606.1,16.2,-3.5 hp78 air goal 5.2m men<15m 1] 
+E 438.2 G307 playerDowned  0
+S 439 G308 tower goal -609.3,17.7,-7.6 p0[-609.2,14.0,-6.5 hp0 downed goal 1.1m men<15m 2] p1[-606.1,16.0,-3.6 hp78 stand goal 5.1m men<15m 1] 
+E 439.6 G308 mission cross/red 
+S 440 G309 tower goal -609.3,17.7,-7.6 p0[-609.2,14.0,-6.5 hp0 downed goal 1.1m men<15m 2] p1[-606.9,15.9,-2.1 hp78 stand goal 6.1m men<15m 1] 
+S 441 G310 tower goal -609.3,17.7,-7.6 p0[-609.2,14.0,-6.5 hp0 downed goal 1.1m men<15m 1] p1[-607.5,15.9,-1.8 hp78 stand goal 6.1m men<15m 0] 
+S 442 G311 tower goal -609.3,17.7,-7.6 p0[-609.2,14.0,-6.5 hp0 downed goal 1.1m men<15m 1] p1[-607.1,16.8,-2.9 hp78 air goal 5.2m men<15m 1] 
+S 443 G312 tower goal -609.3,17.7,-7.6 p0[-609.2,14.0,-6.5 hp0 downed goal 1.1m men<15m 1] p1[-608.5,14.9,-4.1 hp78 stand goal 3.6m men<15m 1] 
+S 444 G313 tower goal -609.3,17.7,-7.6 p0[-609.2,14.0,-6.5 hp0 downed goal 1.1m men<15m 0] p1[-609.9,14.4,-4.4 hp78 stand goal 3.3m men<15m 0] 
+S 445 G314 tower goal -609.3,17.7,-7.6 p0[-609.2,14.0,-6.5 hp0 downed goal 1.1m men<15m 0] p1[-609.2,14.4,-5.2 hp78 stand goal 2.5m men<15m 0] 
+S 446 G315 tower goal -609.3,17.7,-7.6 p0[-609.2,14.0,-6.5 hp0 downed goal 1.1m men<15m 0] p1[-609.1,14.3,-5.5 hp78 stand goal 2.1m men<15m 0] 
+E 446.3 G315 line Top deck! It’s going to put that bridge down on the top deck! 
+S 447 G316 tower goal -609.3,17.7,-7.6 p0[-609.2,14.0,-6.5 hp0 downed goal 1.1m men<15m 0] p1[-609.0,14.0,-5.7 hp78 crouch goal 1.9m men<15m 0] 
+S 448 G317 tower goal -609.3,17.7,-7.6 p0[-609.2,14.0,-6.5 hp0 downed goal 1.1m men<15m 0] p1[-608.9,14.0,-5.8 hp78 stand goal 1.8m men<15m 0] 
+S 449 G318 tower goal -609.3,17.7,-7.6 p0[-609.2,14.0,-6.5 hp0 downed goal 1.1m men<15m 1] p1[-608.7,14.0,-5.9 hp78 crouch goal 1.8m men<15m 1] 
+S 450 G319 tower goal -609.3,17.7,-7.6 p0[-609.2,14.0,-6.5 hp0 downed goal 1.1m men<15m 1] p1[-608.5,14.0,-5.9 hp78 crouch goal 1.9m men<15m 1] route:yes 17pts end -609.0,17.7,-6.5 next -609.0,14.3,-5.5; line blocked | route:yes 16pts end -609.0,17.7,-6.5 next -609.0,14.5,-5.0; line blocked
+S 451 G320 tower goal -609.3,17.7,-7.6 p0[-609.2,14.0,-6.5 hp0 downed goal 1.1m men<15m 1] p1[-608.4,14.0,-5.9 hp78 crouch goal 1.9m men<15m 1] 
+S 452 G321 tower goal -609.3,17.7,-7.6 p0[-609.2,14.0,-6.5 hp0 downed goal 1.1m men<15m 0] p1[-608.8,14.0,-5.9 hp44 stand goal 1.8m men<15m 0] 
+S 453 G322 tower goal -609.3,17.7,-7.6 p0[-609.2,14.0,-6.5 hp0 downed goal 1.1m men<15m 0] p1[-608.5,14.0,-5.9 hp44 crouch goal 1.9m men<15m 0] 
+S 454 G323 tower goal -609.3,17.7,-7.6 p0[-609.2,14.0,-6.5 hp0 downed goal 1.1m men<15m 0] p1[-608.1,14.0,-5.4 hp44 stand goal 2.5m men<15m 0] 
+S 455 G324 tower goal -609.3,17.7,-7.6 p0[-609.2,14.0,-6.5 hp0 downed goal 1.1m men<15m 0] p1[-607.2,14.0,-4.2 hp44 stand goal 4.0m men<15m 0] 
+S 456 G325 tower goal -609.3,17.7,-7.6 p0[-609.2,14.0,-6.5 hp0 downed goal 1.1m men<15m 0] p1[-606.6,14.0,-3.7 hp44 crouch goal 4.8m men<15m 0] 
+S 457 G326 tower goal -609.3,17.7,-7.6 p0[-609.2,14.0,-6.5 hp0 downed goal 1.1m men<15m 0] p1[-606.6,14.0,-3.7 hp44 crouch goal 4.8m men<15m 0] 
+S 458 G327 tower goal -609.3,17.7,-7.6 p0[-609.2,14.0,-6.5 hp0 downed goal 1.1m men<15m 0] p1[-607.0,14.0,-4.6 hp44 stand goal 3.8m men<15m 0] 
+S 459 G328 tower goal -609.3,17.7,-7.6 p0[-609.2,14.0,-6.5 hp0 dead goal 1.1m men<15m 0] p1[-607.8,14.0,-5.9 hp44 stand goal 2.3m men<15m 0] 
+S 460 G329 tower goal -609.3,17.7,-7.6 p0[-609.2,14.0,-6.5 hp0 dead goal 1.1m men<15m 1] p1[-608.5,14.0,-5.2 hp44 stand goal 2.5m men<15m 1] 
+E 460.8 G330 playerRevived  0
+S 461 G330 tower goal -609.3,17.7,-7.6 p0[-629.5,17.7,-13.6 hp45 stand goal 21.1m men<15m 0] p1[-608.0,15.0,-4.4 hp44 crouch goal 3.4m men<15m 2] 
+S 462 G331 tower goal -609.3,17.7,-7.6 p0[-628.1,17.7,-15.2 hp45 stand goal 20.3m men<15m 0] p1[-607.7,14.0,-4.5 hp44 stand goal 3.5m men<15m 0] 
+E 462.3 G331 mission bay/1 
+S 463 G332 tower goal -609.3,17.7,-7.6 p0[-626.8,17.7,-16.6 hp45 stand goal 19.7m men<15m 0] p1[-607.1,14.0,-3.8 hp44 stand goal 4.4m men<15m 0] 
+S 464 G333 tower goal -609.3,17.7,-7.6 p0[-626.8,17.7,-16.6 hp45 stand goal 19.7m men<15m 0] p1[-607.3,14.0,-4.0 hp44 stand goal 4.1m men<15m 0] 
+E 464.3 G333 mission bay/1 
+S 465 G334 tower goal -609.3,17.7,-7.6 p0[-625.5,17.7,-18.2 hp45 stand goal 19.3m men<15m 0] p1[-608.6,14.2,-5.4 hp44 air goal 2.3m men<15m 0] route:yes 31pts end -610.5,17.7,-8.0 next -624.5,17.7,-17.0; line free | route:yes 16pts end -609.0,17.7,-6.5 next -609.0,14.5,-5.0; line blocked
+E 465.9 G335 mission bay/1 
+S 466 G335 tower goal -609.3,17.7,-7.6 p0[-623.5,17.7,-20.9 hp45 stand goal 19.4m men<15m 0] p1[-608.3,14.8,-4.6 hp44 stand goal 3.1m men<15m 0] 
+S 467 G336 tower goal -609.3,17.7,-7.6 p0[-621.7,17.7,-23.7 hp45 stand goal 20.3m men<15m 0] p1[-608.4,14.0,-5.7 hp44 stand goal 2.1m men<15m 0] 
+S 468 G337 tower goal -609.3,17.7,-7.6 p0[-620.5,18.0,-26.4 hp45 stand goal 21.9m men<15m 0] p1[-607.6,14.0,-7.0 hp44 crouch goal 1.8m men<15m 0] 
+S 469 G338 tower goal -609.3,17.7,-7.6 p0[-620.6,18.2,-29.4 hp45 stand goal 24.5m men<15m 0] p1[-607.6,14.0,-7.0 hp44 crouch goal 1.8m men<15m 0] 
+S 470 G339 tower goal -609.3,17.7,-7.6 p0[-620.9,18.6,-33.2 hp45 stand goal 28.1m men<15m 0] p1[-608.3,14.0,-6.2 hp44 stand goal 1.7m men<15m 0] 
+S 471 G340 tower goal -609.3,17.7,-7.6 p0[-623.6,19.1,-37.6 hp45 stand goal 33.2m men<15m 0] p1[-606.6,14.0,-4.1 hp44 stand goal 4.5m men<15m 0] 
+S 472 G341 tower goal -609.3,17.7,-7.6 p0[-625.8,19.6,-41.9 hp45 stand goal 38.0m men<15m 0] p1[-606.2,14.0,-4.0 hp44 crouch goal 4.8m men<15m 0] 
+S 473 G342 tower goal -609.3,17.7,-7.6 p0[-626.2,20.6,-42.7 hp45 air goal 39.0m men<15m 0] p1[-606.3,14.0,-4.1 hp44 stand goal 4.6m men<15m 0] 
+E 473.6 G342 mission cross/white 
+S 474 G343 tower goal -609.3,17.7,-7.6 p0[-625.7,17.7,-43.2 hp45 stand goal 39.2m men<15m 0] p1[-606.9,14.0,-5.0 hp44 stand goal 3.6m men<15m 0] 
+S 475 G344 tower goal -609.3,17.7,-7.6 p0[-625.5,17.7,-43.5 hp45 stand goal 39.4m men<15m 0] p1[-606.9,14.0,-5.0 hp44 stand goal 3.6m men<15m 0] 
+S 476 G345 tower goal -609.3,17.7,-7.6 p0[-625.5,18.5,-43.5 hp45 air goal 39.4m men<15m 0] p1[-607.5,14.0,-4.3 hp44 stand goal 3.8m men<15m 0] 
+S 477 G346 tower goal -609.3,17.7,-7.6 p0[-625.5,17.7,-43.5 hp45 stand goal 39.4m men<15m 0] p1[-607.5,14.0,-4.2 hp44 stand goal 3.8m men<15m 0] 
+S 478 G347 tower goal -609.3,17.7,-7.6 p0[-624.4,17.7,-42.6 hp45 stand goal 38.1m men<15m 0] p1[-607.5,14.0,-4.2 hp10 stand goal 3.8m men<15m 2] 
+S 479 G348 tower goal -609.3,17.7,-7.6 p0[-623.1,17.7,-39.9 hp45 stand goal 35.2m men<15m 0] p1[-607.0,14.0,-5.8 hp10 stand goal 2.9m men<15m 2] 
+S 480 G349 tower goal -609.3,17.7,-7.6 p0[-623.3,16.8,-39.6 hp45 air goal 35.0m men<15m 0] p1[-608.7,14.0,-5.5 hp10 stand goal 2.2m men<15m 2] route:yes 83pts end -609.0,17.7,-6.5 next -622.5,15.5,-38.5; line blocked | route:yes 16pts end -609.0,17.7,-6.5 next -609.0,14.5,-5.0; line blocked
+S 481 G350 tower goal -609.3,17.7,-7.6 p0[-624.0,15.6,-38.9 hp45 stand goal 34.6m men<15m 0] p1[-607.9,15.7,-4.0 hp10 air goal 3.8m men<15m 2] 
+S 482 G351 tower goal -609.3,17.7,-7.6 p0[-624.0,15.6,-39.0 hp45 stand goal 34.7m men<15m 0] p1[-606.9,15.7,-3.0 hp10 stand goal 5.2m men<15m 2] 
+E 483.0 G352 mission out 
+E 483.0 G352 mission bus/go 
+E 483.0 G352 mission bus/horn 
+E 483.0 G352 mission bus/doors 
+S 483 G352 out goal -606.8,16.2,-3.6 p0[-624.0,15.6,-39.0 hp45 stand goal 39.4m men<15m 0] p1[-606.1,15.9,-3.3 hp10 stand goal 0.8m men<15m 1] 
+E 483.6 G352 mission cross/red 
+S 484 G353 out goal -606.8,16.2,-3.6 p0[-624.0,15.6,-39.0 hp45 stand goal 39.4m men<15m 0] p1[-606.1,15.9,-3.3 hp10 stand goal 0.8m men<15m 1] 
+S 485 G354 out goal -610.3,14.1,-5.6 p0[-623.5,15.5,-38.4 hp45 stand goal 35.3m men<15m 0] p1[-606.1,15.9,-3.3 hp10 stand goal 4.8m men<15m 3] 
+S 486 G355 out goal -610.3,14.1,-5.6 p0[-623.1,15.4,-36.8 hp45 stand goal 33.7m men<15m 0] p1[-605.3,15.9,-2.6 hp10 stand goal 5.9m men<15m 3] 
+E 486.2 G355 playerDowned  1
+S 487 G356 out goal -592.9,13.5,-44.9 p0[-622.3,15.1,-34.4 hp45 stand goal 31.3m men<15m 0] p1[-604.7,15.9,-2.1 hp0 downed goal 44.4m men<15m 3] 
+S 488 G357 out goal -592.9,13.5,-44.9 p0[-620.1,15.0,-34.5 hp45 stand goal 29.1m men<15m 0] p1[-604.7,15.9,-2.1 hp0 downed goal 44.4m men<15m 3] 
+E 488.6 G357 mission mercy/helps 
+S 489 G358 out goal -592.9,13.5,-44.9 p0[-618.7,14.0,-36.7 hp45 stand goal 27.1m men<15m 1] p1[-604.7,15.9,-2.1 hp0 downed goal 44.4m men<15m 3] 
+S 490 G359 out goal -592.9,13.5,-44.9 p0[-617.0,14.0,-38.0 hp45 stand goal 25.1m men<15m 0] p1[-604.7,15.9,-2.1 hp0 downed goal 44.4m men<15m 4] 
+E 490.3 G359 mission mercy/spared 
+S 491 G360 out goal -592.9,13.5,-44.9 p0[-614.2,14.0,-38.2 hp45 stand goal 22.4m men<15m 0] p1[-604.7,15.9,-2.1 hp0 downed goal 44.4m men<15m 2] 
+S 492 G361 out goal -592.9,13.5,-44.9 p0[-613.6,14.0,-37.6 hp45 stand goal 21.9m men<15m 0] p1[-604.7,15.9,-2.1 hp0 downed goal 44.4m men<15m 1] 
+S 493 G362 out goal -592.9,13.5,-44.9 p0[-613.0,14.0,-36.7 hp11 stand goal 21.7m men<15m 0] p1[-604.7,15.9,-2.1 hp0 downed goal 44.4m men<15m 1] 
+E 493.1 G362 mission mercy/shot 
+S 494 G363 out goal -592.9,13.5,-44.9 p0[-613.6,14.0,-34.6 hp11 stand goal 23.1m men<15m 0] p1[-604.7,15.9,-2.1 hp0 downed goal 44.4m men<15m 1] 
+S 495 G364 out goal -592.9,13.5,-44.9 p0[-612.1,14.0,-33.3 hp11 stand goal 22.4m men<15m 0] p1[-604.7,15.9,-2.1 hp0 downed goal 44.4m men<15m 1] route:gave up 47pts end -591.5,13.5,-46.0 next -611.0,14.0,-34.5; line free | route:gave up 90pts end -591.5,13.5,-46.0 next -604.5,15.9,-3.0; line blocked
+S 496 G365 out goal -592.9,13.5,-44.9 p0[-611.3,14.0,-32.5 hp11 stand goal 22.2m men<15m 0] p1[-604.7,15.9,-2.1 hp0 downed goal 44.4m men<15m 1] 
+S 497 G366 out goal -592.9,13.5,-44.9 p0[-610.7,14.0,-31.8 hp11 stand goal 22.1m men<15m 0] p1[-604.7,15.9,-2.1 hp0 downed goal 44.4m men<15m 1] 
+S 498 G367 out goal -592.9,13.5,-44.9 p0[-610.0,14.0,-31.1 hp11 stand goal 22.0m men<15m 0] p1[-604.7,15.9,-2.1 hp0 downed goal 44.4m men<15m 1] 
+S 499 G368 out goal -592.9,13.5,-44.9 p0[-610.5,14.0,-29.1 hp11 stand goal 23.6m men<15m 0] p1[-604.7,15.9,-2.1 hp0 downed goal 44.4m men<15m 1] 
+S 500 G369 out goal -592.9,13.5,-44.9 p0[-611.0,14.0,-27.6 hp11 stand goal 25.1m men<15m 0] p1[-604.7,15.9,-2.1 hp0 downed goal 44.4m men<15m 1] 
+S 501 G370 out goal -592.9,13.5,-44.9 p0[-612.8,14.0,-25.1 hp11 stand goal 28.1m men<15m 1] p1[-604.7,15.9,-2.1 hp0 downed goal 44.4m men<15m 1] 
+S 502 G371 out goal -592.9,13.5,-44.9 p0[-612.2,14.0,-24.4 hp11 stand goal 28.2m men<15m 1] p1[-604.7,15.9,-2.1 hp0 downed goal 44.4m men<15m 1] 
+S 503 G372 out goal -592.9,13.5,-44.9 p0[-610.9,14.0,-21.7 hp11 stand goal 29.3m men<15m 1] p1[-604.7,15.9,-2.1 hp0 downed goal 44.4m men<15m 1] 
+S 504 G373 out goal -592.9,13.5,-44.9 p0[-610.7,14.0,-20.4 hp11 stand goal 30.4m men<15m 0] p1[-604.7,15.9,-2.1 hp0 downed goal 44.4m men<15m 1] 
+S 505 G374 out goal -592.9,13.5,-44.9 p0[-611.1,14.0,-18.0 hp11 stand goal 32.5m men<15m 0] p1[-604.7,15.9,-2.1 hp0 downed goal 44.4m men<15m 1] 
+S 506 G375 out goal -592.9,13.5,-44.9 p0[-610.3,14.0,-15.6 hp11 stand goal 34.1m men<15m 1] p1[-604.7,15.9,-2.1 hp0 downed goal 44.4m men<15m 1] 
+S 507 G376 out goal -592.9,13.5,-44.9 p0[-609.7,14.0,-12.5 hp11 stand goal 36.5m men<15m 1] p1[-604.7,15.9,-2.1 hp0 dead goal 44.4m men<15m 1] 
+E 508.0 G377 line You drive. I’ll count. 
+S 508 G377 out goal -592.9,13.5,-44.9 p0[-607.1,14.0,-10.6 hp11 stand goal 37.2m men<15m 1] p1[-604.7,15.9,-2.1 hp0 dead goal 44.4m men<15m 1] 
+E 508.2 G377 playerRevived  1
+S 509 G378 out goal -592.9,13.5,-44.9 p0[-605.9,14.8,-10.0 hp11 air goal 37.2m men<15m 1] p1[-607.6,14.0,-24.9 hp45 stand goal 24.8m men<15m 0] 
+S 510 G379 out goal -592.9,13.5,-44.9 p0[-600.9,14.0,-8.4 hp11 stand goal 37.4m men<15m 1] p1[-607.8,14.0,-23.8 hp45 stand goal 25.8m men<15m 0] route:gave up 78pts end -591.5,13.5,-46.0 next -601.0,14.0,-9.5; line free | route:gave up 50pts end -591.5,13.5,-46.0 next -607.0,14.0,-25.0; line free
+S 511 G380 out goal -592.9,13.5,-44.9 p0[-599.1,14.0,-7.0 hp11 stand goal 38.4m men<15m 1] p1[-606.3,14.0,-22.1 hp45 stand goal 26.5m men<15m 1] 
+S 512 G381 out goal -592.9,13.5,-44.9 p0[-598.7,14.0,-6.8 hp11 stand goal 38.5m men<15m 1] p1[-604.4,14.0,-20.2 hp45 stand goal 27.3m men<15m 1] 
+S 513 G382 out goal -592.9,13.5,-44.9 p0[-598.4,14.0,-6.3 hp11 stand goal 39.0m men<15m 1] p1[-603.6,14.9,-19.9 hp45 air goal 27.2m men<15m 2] 
+S 514 G383 out goal -592.9,13.5,-44.9 p0[-597.2,14.0,-7.2 hp11 stand goal 38.0m men<15m 1] p1[-603.2,14.0,-20.3 hp45 stand goal 26.7m men<15m 2] 
+S 515 G384 out goal -592.9,13.5,-44.9 p0[-595.7,14.0,-7.7 hp11 stand goal 37.4m men<15m 0] p1[-601.9,14.0,-20.3 hp45 stand goal 26.2m men<15m 1] 
+S 516 G385 out goal -592.9,13.5,-44.9 p0[-594.8,13.8,-6.9 hp11 stand goal 38.0m men<15m 0] p1[-600.0,14.0,-18.1 hp45 stand goal 27.8m men<15m 1] 
+S 517 G386 out goal -592.9,13.5,-44.9 p0[-594.7,14.2,-5.5 hp11 stand goal 39.5m men<15m 0] p1[-599.0,14.0,-18.7 hp45 stand goal 27.0m men<15m 1] 
+E 517.6 G386 mission cross/white 
+S 518 G387 out goal -592.9,13.5,-44.9 p0[-597.2,14.4,-2.1 hp11 stand goal 43.1m men<15m 0] p1[-598.3,14.0,-18.5 hp45 stand goal 27.0m men<15m 1] 
+S 519 G388 out goal -592.9,13.5,-44.9 p0[-597.9,14.1,-3.2 hp100 stand goal 42.0m men<15m 0] p1[-598.0,14.0,-18.5 hp45 stand goal 26.9m men<15m 1] 
+S 520 G389 out goal -592.9,13.5,-44.9 p0[-597.7,13.9,-3.9 hp100 stand goal 41.3m men<15m 0] p1[-598.7,14.0,-19.1 hp45 stand goal 26.5m men<15m 1] 
+S 521 G390 out goal -592.9,13.5,-44.9 p0[-596.0,13.9,-5.6 hp100 stand goal 39.5m men<15m 0] p1[-598.6,14.0,-19.0 hp45 stand goal 26.5m men<15m 0] 
+S 522 G391 out goal -592.9,13.5,-44.9 p0[-594.5,14.1,-6.1 hp100 stand goal 38.8m men<15m 0] p1[-599.6,14.0,-19.0 hp45 stand goal 26.8m men<15m 0] 
+S 523 G392 out goal -592.9,13.5,-44.9 p0[-592.3,14.1,-8.6 hp100 stand goal 36.4m men<15m 0] p1[-598.6,14.0,-21.6 hp45 stand goal 24.0m men<15m 0] 
+S 524 G393 out goal -592.9,13.5,-44.9 p0[-590.3,14.0,-10.8 hp100 stand goal 34.2m men<15m 0] p1[-599.4,14.0,-22.3 hp45 stand goal 23.5m men<15m 1] 
+S 525 G394 out goal -592.9,13.5,-44.9 p0[-589.4,14.1,-11.4 hp100 stand goal 33.7m men<15m 0] p1[-598.8,14.0,-22.5 hp45 stand goal 23.2m men<15m 1] route:gave up 70pts end -591.5,13.5,-46.0 next -589.0,13.9,-12.5; line free | route:gave up 50pts end -591.5,13.5,-46.0 next -598.5,14.0,-23.5; line free
+S 526 G395 out goal -592.9,13.5,-44.9 p0[-589.0,13.8,-13.0 hp100 stand goal 32.2m men<15m 0] p1[-598.9,14.0,-22.2 hp45 stand goal 23.5m men<15m 1] 
+S 527 G396 out goal -592.9,13.5,-44.9 p0[-588.5,13.9,-13.2 hp100 stand goal 32.0m men<15m 0] p1[-599.5,14.0,-20.6 hp45 stand goal 25.2m men<15m 0] 
+E 527.6 G396 mission cross/red 
+S 528 G397 out goal -592.9,13.5,-44.9 p0[-588.2,14.5,-13.3 hp100 air goal 32.0m men<15m 0] p1[-598.8,14.0,-21.5 hp45 stand goal 24.2m men<15m 0] 
+S 529 G398 out goal -592.9,13.5,-44.9 p0[-588.2,14.3,-13.4 hp100 air goal 31.9m men<15m 0] p1[-598.1,14.0,-22.2 hp45 stand goal 23.3m men<15m 0] 
+S 530 G399 out goal -592.9,13.5,-44.9 p0[-587.9,14.0,-13.4 hp100 crouch goal 31.9m men<15m 0] p1[-597.4,14.0,-23.0 hp45 stand goal 22.4m men<15m 0] 
+S 531 G400 out goal -592.9,13.5,-44.9 p0[-588.3,14.0,-13.1 hp100 stand goal 32.2m men<15m 0] p1[-596.7,14.0,-23.8 hp45 stand goal 21.4m men<15m 0] 
+S 532 G401 out goal -592.9,13.5,-44.9 p0[-588.0,14.1,-12.9 hp100 stand goal 32.4m men<15m 0] p1[-595.6,14.0,-25.2 hp45 stand goal 19.9m men<15m 0] 
+S 533 G402 out goal -592.9,13.5,-44.9 p0[-587.4,13.8,-14.5 hp100 stand goal 30.9m men<15m 0] p1[-596.1,14.0,-26.5 hp45 stand goal 18.7m men<15m 0] 
+S 534 G403 out goal -592.9,13.5,-44.9 p0[-589.1,14.6,-12.9 hp100 air goal 32.2m men<15m 0] p1[-596.9,14.0,-27.6 hp45 stand goal 17.8m men<15m 0] 
+S 535 G404 out goal -592.9,13.5,-44.9 p0[-592.1,13.9,-9.3 hp100 stand goal 35.6m men<15m 1] p1[-597.5,14.0,-27.7 hp11 stand goal 17.8m men<15m 0] 
+S 536 G405 out goal -592.9,13.5,-44.9 p0[-596.5,13.8,-5.3 hp100 stand goal 39.8m men<15m 1] p1[-598.2,14.0,-27.7 hp11 stand goal 18.0m men<15m 0] 
+S 537 G406 out goal -592.9,13.5,-44.9 p0[-598.7,13.8,-3.4 hp100 stand goal 41.9m men<15m 1] p1[-596.3,14.0,-28.9 hp11 stand goal 16.4m men<15m 0] 
+S 538 G407 out goal -592.9,13.5,-44.9 p0[-599.9,13.8,-2.2 hp100 stand goal 43.3m men<15m 1] p1[-594.9,14.0,-30.3 hp11 stand goal 14.8m men<15m 0] 
+S 539 G408 out goal -592.9,13.5,-44.9 p0[-602.0,14.4,-2.5 hp83 air goal 43.4m men<15m 1] p1[-595.1,14.0,-29.9 hp11 stand goal 15.1m men<15m 0] 
+S 540 G409 out goal -592.9,13.5,-44.9 p0[-602.0,14.0,-2.5 hp83 stand goal 43.4m men<15m 1] p1[-596.4,14.0,-29.4 hp11 stand goal 15.9m men<15m 0] route:gave up 90pts end -591.5,13.5,-46.0 next -601.5,14.0,-3.5; line free | route:gave up 36pts end -591.5,13.5,-46.0 next -596.5,14.0,-30.5; line free
+E 540.0 G409 line Where are you? Don’t go off alone! 
+E 540.0 G409 mission special/dogs 
+S 541 G410 out goal -592.9,13.5,-44.9 p0[-601.9,14.0,-2.4 hp83 stand goal 43.5m men<15m 1] p1[-595.1,14.0,-30.5 hp11 stand goal 14.6m men<15m 1] 
+S 542 G411 out goal -592.9,13.5,-44.9 p0[-602.2,14.0,-2.4 hp83 stand goal 43.6m men<15m 1] p1[-593.9,13.8,-32.1 hp11 stand goal 12.9m men<15m 1] 
+S 543 G412 out goal -592.9,13.5,-44.9 p0[-603.4,14.0,-1.2 hp83 stand goal 45.0m men<15m 2] p1[-592.9,13.7,-31.2 hp11 stand goal 13.8m men<15m 1] 
+E 543.5 G412 mission encounter/dogs/cut 
+S 544 G413 out goal -592.9,13.5,-44.9 p0[-603.7,14.0,-0.9 hp83 stand goal 45.3m men<15m 4] p1[-592.6,13.8,-29.9 hp11 stand goal 15.1m men<15m 1] 
+S 545 G414 out goal -592.9,13.5,-44.9 p0[-604.0,14.9,-0.7 hp66 air goal 45.6m men<15m 4] p1[-591.8,13.8,-29.2 hp11 stand goal 15.8m men<15m 1] 
+S 546 G415 out goal -592.9,13.5,-44.9 p0[-604.5,14.0,0.6 hp66 stand goal 47.0m men<15m 5] p1[-590.2,13.7,-29.3 hp11 stand goal 15.9m men<15m 1] 
+S 547 G416 out goal -592.9,13.5,-44.9 p0[-605.2,14.0,1.3 hp66 stand goal 47.8m men<15m 4] p1[-590.9,13.7,-31.6 hp11 stand goal 13.5m men<15m 2] 
+S 548 G417 out goal -592.9,13.5,-44.9 p0[-604.6,14.0,1.2 hp66 stand goal 47.5m men<15m 3] p1[-591.0,13.6,-33.5 hp11 stand goal 11.6m men<15m 3] 
+S 549 G418 out goal -592.9,13.5,-44.9 p0[-604.8,14.0,1.4 hp66 stand goal 47.8m men<15m 4] p1[-590.1,13.6,-33.8 hp11 stand goal 11.5m men<15m 4] 
+S 550 G419 out goal -592.9,13.5,-44.9 p0[-604.0,14.4,0.7 hp66 air goal 46.9m men<15m 4] p1[-589.7,13.6,-33.8 hp11 stand goal 11.6m men<15m 4] 
+S 551 G420 out goal -592.9,13.5,-44.9 p0[-603.3,14.0,-0.1 hp66 stand goal 46.0m men<15m 4] p1[-589.9,13.6,-33.0 hp11 stand goal 12.3m men<15m 4] 
+S 552 G421 out goal -592.9,13.5,-44.9 p0[-601.1,14.0,-2.4 hp66 stand goal 43.3m men<15m 4] p1[-588.1,13.7,-32.3 hp11 stand goal 13.5m men<15m 4] 
+S 553 G422 out goal -592.9,13.5,-44.9 p0[-600.0,14.0,-4.9 hp66 stand goal 40.7m men<15m 4] p1[-587.9,13.7,-31.4 hp11 stand goal 14.4m men<15m 4] 
+E 553.3 G422 line Tower Hall. Down Comanche, left on Woods. 
+E 553.3 G422 mission bus/horn 
+S 554 G423 out goal -592.9,13.5,-44.9 p0[-601.2,14.0,-5.5 hp66 stand goal 40.2m men<15m 4] p1[-586.7,13.7,-32.7 hp11 stand goal 13.7m men<15m 4] 
+S 555 G424 out goal -592.9,13.5,-44.9 p0[-599.5,14.0,-5.5 hp66 stand goal 40.0m men<15m 4] p1[-585.5,13.7,-31.5 hp11 stand goal 15.3m men<15m 4] route:gave up 84pts end -591.5,13.5,-46.0 next -599.5,14.0,-6.5; line free | route:gave up 30pts end -591.5,13.5,-46.0 next -586.5,13.7,-32.5; line free
+S 556 G425 out goal -592.9,13.5,-44.9 p0[-599.2,14.2,-4.2 hp66 air goal 41.2m men<15m 4] p1[-583.7,13.7,-30.6 hp11 stand goal 17.1m men<15m 4] 
+S 557 G426 out goal -592.9,13.5,-44.9 p0[-600.6,14.0,-4.7 hp66 stand goal 40.9m men<15m 4] p1[-583.1,13.7,-32.7 hp11 stand goal 15.6m men<15m 4] 
+S 558 G427 out goal -592.9,13.5,-44.9 p0[-600.7,14.0,-4.3 hp66 stand goal 41.3m men<15m 4] p1[-583.2,13.7,-35.3 hp11 stand goal 13.7m men<15m 4] 
+S 559 G428 out goal -592.9,13.5,-44.9 p0[-598.5,14.0,-4.9 hp66 stand goal 40.4m men<15m 3] p1[-585.4,13.6,-35.3 hp11 stand goal 12.2m men<15m 4] 
+S 560 G429 out goal -592.9,13.5,-44.9 p0[-595.4,14.0,-8.1 hp66 stand goal 36.9m men<15m 3] p1[-588.4,13.6,-35.7 hp11 stand goal 10.3m men<15m 4] 
+S 561 G430 out goal -592.9,13.5,-44.9 p0[-594.2,14.0,-9.1 hp66 stand goal 35.8m men<15m 3] p1[-588.5,13.6,-36.1 hp11 stand goal 9.9m men<15m 4] 
+E 561.7 G430 mission cross/white 
+S 562 G431 out goal -592.9,13.5,-44.9 p0[-593.4,14.0,-12.1 hp66 stand goal 32.8m men<15m 4] p1[-586.4,13.6,-34.0 hp11 stand goal 12.8m men<15m 5] 
+S 563 G432 out goal -592.9,13.5,-44.9 p0[-592.5,14.0,-15.7 hp41 stand goal 29.2m men<15m 4] p1[-586.6,13.7,-31.7 hp11 stand goal 14.7m men<15m 5] 
+S 564 G433 out goal -592.9,13.5,-44.9 p0[-592.1,14.0,-18.7 hp41 stand goal 26.3m men<15m 9] p1[-587.3,13.7,-29.3 hp11 stand goal 16.6m men<15m 7] 
+S 565 G434 out goal -592.9,13.5,-44.9 p0[-592.3,14.0,-22.4 hp41 stand goal 22.6m men<15m 9] p1[-585.4,13.7,-29.3 hp11 stand goal 17.4m men<15m 7] 
+S 566 G435 out goal -592.9,13.5,-44.9 p0[-595.0,14.0,-27.4 hp41 stand goal 17.6m men<15m 8] p1[-586.2,13.8,-28.2 hp11 stand goal 18.0m men<15m 9] 
+S 567 G436 out goal -592.9,13.5,-44.9 p0[-596.6,14.0,-33.0 hp41 stand goal 12.5m men<15m 9] p1[-587.8,13.7,-29.3 hp11 stand goal 16.5m men<15m 9] 
+S 568 G437 out goal -592.9,13.5,-44.9 p0[-595.2,13.5,-37.7 hp41 stand goal 7.6m men<15m 9] p1[-586.0,13.7,-29.8 hp11 stand goal 16.7m men<15m 9] 
+S 569 G438 out goal -592.9,13.5,-44.9 p0[-592.6,13.5,-41.8 hp41 stand goal 3.2m men<15m 6] p1[-584.2,13.7,-31.4 hp11 stand goal 16.1m men<15m 9] 
+S 570 G439 out goal -592.9,13.5,-44.9 p0[-593.3,13.5,-42.7 hp41 stand goal 2.2m men<15m 5] p1[-584.7,13.7,-32.9 hp11 stand goal 14.5m men<15m 9] route:gave up 21pts end -591.5,13.5,-46.0 next -592.5,13.5,-41.0; line free | route:gave up 27pts end -591.5,13.5,-46.0 next -585.5,13.7,-34.0; line free
+S 571 G440 out goal -592.9,13.5,-44.9 p0[-593.5,13.5,-43.0 hp41 stand goal 2.0m men<15m 5] p1[-582.1,13.7,-33.2 hp11 stand goal 16.0m men<15m 8] 
+E 571.7 G440 mission cross/red 
+S 572 G441 out goal -592.9,13.5,-44.9 p0[-592.6,13.5,-41.8 hp41 stand goal 3.2m men<15m 7] p1[-582.6,13.7,-35.1 hp11 stand goal 14.3m men<15m 8] 
+S 573 G442 out goal -592.9,13.5,-44.9 p0[-591.7,13.5,-40.6 hp41 stand goal 4.5m men<15m 7] p1[-581.6,13.7,-37.1 hp11 stand goal 13.8m men<15m 8] 
+S 574 G443 out goal -592.9,13.5,-44.9 p0[-591.0,13.5,-39.6 hp41 stand goal 5.6m men<15m 7] p1[-580.7,13.7,-37.5 hp11 stand goal 14.3m men<15m 7] 
+S 575 G444 out goal -592.9,13.5,-44.9 p0[-589.3,13.5,-40.8 hp41 stand goal 5.5m men<15m 6] p1[-583.2,13.7,-38.5 hp11 stand goal 11.6m men<15m 7] 
+S 576 G445 out goal -592.9,13.5,-44.9 p0[-588.8,13.5,-43.6 hp41 stand goal 4.3m men<15m 6] p1[-582.1,13.7,-40.3 hp11 stand goal 11.7m men<15m 7] 
+S 577 G446 out goal -592.9,13.5,-44.9 p0[-591.8,13.5,-46.4 hp41 stand goal 1.9m men<15m 7] p1[-581.2,13.8,-38.9 hp11 stand goal 13.2m men<15m 7] 
+S 578 G447 out goal -592.9,13.5,-44.9 p0[-591.8,13.5,-46.3 hp41 stand goal 1.7m men<15m 4] p1[-580.5,13.8,-38.5 hp8 stand goal 14.0m men<15m 7] 
+E 578.0 G447 playerDowned  1
+S 579 G448 out goal -592.9,13.5,-44.9 p0[-590.3,13.5,-46.7 hp41 stand goal 3.1m men<15m 6] p1[-579.9,13.7,-38.0 hp0 downed goal 14.7m men<15m 7] 
+S 580 G449 out goal -592.9,13.5,-44.9 p0[-588.5,13.7,-47.6 hp41 stand goal 5.2m men<15m 4] p1[-579.9,13.7,-38.0 hp0 downed goal 14.7m men<15m 5] 
+S 581 G450 out goal -592.9,13.5,-44.9 p0[-587.4,13.8,-49.4 hp41 stand goal 7.1m men<15m 2] p1[-579.9,13.7,-38.0 hp0 downed goal 14.7m men<15m 3] 
+S 582 G451 out goal -592.9,13.5,-44.9 p0[-586.2,13.9,-51.4 hp41 stand goal 9.3m men<15m 0] p1[-579.9,13.7,-38.0 hp0 downed goal 14.7m men<15m 2] 
+S 583 G452 out goal -592.9,13.5,-44.9 p0[-585.4,14.7,-50.1 hp41 air goal 9.1m men<15m 0] p1[-579.9,13.7,-38.0 hp0 downed goal 14.7m men<15m 2] 
+S 584 G453 out goal -592.9,13.5,-44.9 p0[-583.6,13.8,-44.7 hp41 stand goal 9.4m men<15m 0] p1[-579.9,13.7,-38.0 hp0 downed goal 14.7m men<15m 1] 
+S 585 G454 out goal -592.9,13.5,-44.9 p0[-581.6,13.7,-39.3 hp41 stand goal 12.7m men<15m 1] p1[-579.9,13.7,-38.0 hp0 downed goal 14.7m men<15m 2] route:gave up 21pts end -591.5,13.5,-46.0 next -582.5,13.7,-40.0; line free | route:gave up 24pts end -591.5,13.5,-46.0 next -581.0,13.8,-39.0; line free
+S 586 G455 out goal -592.9,13.5,-44.9 p0[-580.5,13.7,-37.3 hp41 stand goal 14.5m men<15m 1] p1[-579.9,13.7,-38.0 hp0 downed goal 14.7m men<15m 1] 
+E 586.4 G455 playerRevived  1
+S 587 G456 out goal -592.9,13.5,-44.9 p0[-580.5,13.7,-37.3 hp53 stand goal 14.5m men<15m 1] p1[-580.8,13.8,-38.7 hp78 stand goal 13.6m men<15m 1] 
+S 588 G457 out goal -592.9,13.5,-44.9 p0[-580.5,14.6,-37.3 hp53 air goal 14.5m men<15m 1] p1[-583.1,13.7,-40.2 hp78 stand goal 10.9m men<15m 0] 
+S 589 G458 out goal -592.9,13.5,-44.9 p0[-580.5,13.7,-37.3 hp53 stand goal 14.6m men<15m 1] p1[-585.3,13.6,-41.8 hp78 stand goal 8.2m men<15m 0] 
+S 590 G459 out goal -592.9,13.5,-44.9 p0[-578.8,13.8,-38.9 hp53 stand goal 15.4m men<15m 1] p1[-586.9,13.6,-43.1 hp78 stand goal 6.3m men<15m 0] 
+S 591 G460 out goal -592.9,13.5,-44.9 p0[-577.1,13.9,-38.9 hp100 stand goal 17.0m men<15m 2] p1[-587.4,13.6,-43.9 hp78 stand goal 5.6m men<15m 0] 
+S 592 G461 out goal -592.9,13.5,-44.9 p0[-579.6,13.8,-39.2 hp100 stand goal 14.5m men<15m 1] p1[-589.3,13.5,-44.8 hp78 stand goal 3.7m men<15m 0] 
+E 592.3 G461 mission bus/driven 
+S 593 G462 out goal -631.2,10.0,-92.6 p0[-580.1,13.8,-38.3 hp100 stand goal 74.5m men<15m 1] p1[-594.4,13.6,-45.9 hp78 driving car goal 59.5m men<15m 0] 
+E 593.3 G462 line It’s wood. It’s only wood. Don’t stop! 
+S 594 G463 out goal -631.2,10.0,-92.6 p0[-581.3,13.7,-36.1 hp100 stand goal 75.3m men<15m 1] p1[-597.9,13.5,-50.3 hp78 driving car goal 53.8m men<15m 0] 
+E 594.8 G464 mission bus/wreck 
+S 595 G464 out goal -635.3,10.0,-95.5 p0[-584.2,13.7,-35.9 hp100 stand goal 78.5m men<15m 0] p1[-604.0,13.3,-57.8 hp78 driving car goal 49.0m men<15m 0] 
+E 595.7 G464 mission bus/jump 
+S 596 G465 out goal -636.6,10.0,-96.5 p0[-582.2,13.7,-36.4 hp100 stand goal 81.1m men<15m 0] p1[-612.5,12.8,-68.0 hp78 driving car goal 37.3m men<15m 2] 
+E 596.0 G465 mission bus/jump 
+E 596.1 G465 mission bus/jump 
+E 596.2 G465 mission door/on 
+E 596.2 G465 line There’s one on the door! There’s one on the DOOR! 
+E 596.2 G465 mission bus/jump 
+E 596.7 G465 mission bus/jump 
+S 597 G466 out goal -639.6,10.0,-98.7 p0[-581.0,13.7,-35.8 hp100 stand goal 85.9m men<15m 0] p1[-622.8,11.8,-79.9 hp78 driving car goal 25.2m men<15m 5] 
+E 597.4 G466 mission bus/jump 
+S 598 G467 out goal -643.4,10.0,-97.2 p0[-582.4,13.7,-37.0 hp100 stand goal 85.7m men<15m 0] p1[-633.6,10.5,-91.2 hp78 driving car goal 11.4m men<15m 3] 
+E 598.3 G467 line Tower Hall. Down Comanche, left on Woods. 
+E 598.3 G467 mission bus/horn 
+S 599 G468 out goal -688.1,10.0,-73.5 p0[-585.2,13.6,-39.5 hp100 stand goal 108.4m men<15m 0] p1[-644.9,10.4,-97.4 hp78 driving car goal 49.3m men<15m 3] 
+S 600 G469 out goal -697.6,10.0,-69.2 p0[-588.6,13.5,-41.3 hp100 stand goal 112.5m men<15m 0] p1[-655.1,10.4,-94.9 hp78 driving car goal 49.6m men<15m 2] route:yes 216pts end -696.5,9.9,-69.0 next -589.5,13.5,-41.5; line blocked | route:yes 84pts end -696.5,9.9,-69.5 next -656.0,10.2,-94.0; line free
+S 601 G470 out goal -710.6,10.0,-63.2 p0[-592.8,13.5,-41.9 hp100 stand goal 119.7m men<15m 0] p1[-667.6,10.3,-88.0 hp78 driving car goal 49.6m men<15m 4] 
+S 602 G471 out goal -725.1,10.1,-56.9 p0[-598.5,13.4,-42.4 hp100 stand goal 127.5m men<15m 0] p1[-681.4,10.1,-80.0 hp78 driving car goal 49.5m men<15m 4] 
+S 603 G472 out goal -740.3,10.6,-51.7 p0[-604.0,13.4,-44.3 hp100 stand goal 136.5m men<15m 0] p1[-695.3,10.0,-72.3 hp78 driving car goal 49.5m men<15m 1] 
+E 603.7 G472 mission horn 
+S 604 G473 out goal -755.3,11.0,-46.3 p0[-608.9,13.3,-47.4 hp100 stand goal 146.4m men<15m 0] p1[-709.6,10.1,-65.3 hp78 driving car goal 49.5m men<15m 1] 
+S 605 G474 out goal -766.3,11.0,-41.5 p0[-613.2,13.2,-49.9 hp100 stand goal 153.3m men<15m 0] p1[-724.2,10.4,-58.9 hp78 driving car goal 45.6m men<15m 6] 
+E 605.7 G474 mission cross/white 
+S 606 G475 out goal -768.1,11.4,-38.1 p0[-617.6,13.6,-50.0 hp100 stand goal 151.0m men<15m 0] p1[-738.7,10.8,-52.4 hp78 driving car goal 32.7m men<15m 6] 
+S 607 G476 out goal -768.1,11.3,-38.2 p0[-622.9,14.0,-50.0 hp100 stand goal 145.7m men<15m 2] p1[-753.1,11.3,-45.7 hp78 driving car goal 16.7m men<15m 1] 
+E 607.2 G476 mission door/off 
+E 607.2 G476 line He didn’t have a ticket. 
+S 608 G477 out goal -770.7,12.7,-22.4 p0[-628.6,14.0,-50.0 hp100 stand goal 144.8m men<15m 1] p1[-766.5,11.8,-37.9 hp78 driving car goal 16.1m men<15m 1] 
+S 609 G478 out goal -761.9,13.0,-4.8 p0[-634.1,14.0,-49.4 hp100 stand goal 135.3m men<15m 0] p1[-771.8,12.3,-27.8 hp78 driving car goal 25.1m men<15m 0] 
+E 609.5 G478 mission bus/jump 
+E 609.6 G478 mission bus/jump 
+S 610 G479 out goal -738.3,12.9,21.8 p0[-638.9,14.0,-46.6 hp100 stand goal 120.7m men<15m 0] p1[-768.8,13.0,-17.0 hp78 driving car goal 49.4m men<15m 4] 
+S 611 G480 out goal -727.9,12.5,32.7 p0[-643.2,14.0,-43.0 hp100 stand goal 113.6m men<15m 0] p1[-760.4,13.3,-4.7 hp78 driving car goal 49.5m men<15m 5] 
+S 612 G481 out goal -716.8,12.0,44.1 p0[-646.0,14.0,-40.2 hp100 stand goal 110.1m men<15m 0] p1[-750.2,13.5,7.4 hp78 driving car goal 49.6m men<15m 1] 
+S 613 G482 out goal -705.4,11.2,55.2 p0[-649.5,14.0,-36.3 hp100 stand goal 107.2m men<15m 0] p1[-739.4,13.4,19.2 hp78 driving car goal 49.6m men<15m 1] 
+E 613.4 G482 mission bus/jump 
+E 613.6 G482 mission bus/jump 
+E 613.7 G482 mission bus/jump 
+E 613.8 G483 mission bus/jump 
+E 613.9 G483 mission bus/jump 
+S 614 G483 out goal -693.9,10.3,66.2 p0[-651.7,14.9,-33.4 hp100 stand goal 108.2m men<15m 0] p1[-728.4,13.2,30.7 hp78 driving car goal 49.6m men<15m 11] 
+S 615 G484 out goal -681.9,9.5,76.5 p0[-652.1,15.3,-32.7 hp100 stand goal 113.2m men<15m 0] p1[-717.3,12.7,41.9 hp78 driving car goal 49.5m men<15m 8] route:yes 236pts end -681.5,9.8,75.5 next -653.0,16.0,-31.5; line blocked | route:yes 70pts end -683.0,9.9,76.0 next -716.5,12.5,43.0; line free
+E 615.7 G484 mission cross/red 
+S 616 G485 out goal -669.6,8.6,86.3 p0[-649.2,14.0,-33.3 hp100 stand goal 121.4m men<15m 0] p1[-706.0,12.0,52.8 hp78 driving car goal 49.5m men<15m 15] 
+S 617 G486 out goal -657.2,7.7,96.4 p0[-646.2,14.0,-30.9 hp100 stand goal 127.7m men<15m 0] p1[-694.2,11.2,63.5 hp78 driving car goal 49.5m men<15m 5] 
+S 618 G487 out goal -645.1,6.5,106.9 p0[-642.2,14.0,-26.6 hp100 stand goal 133.5m men<15m 0] p1[-682.3,10.1,74.0 hp78 driving car goal 49.6m men<15m 2] 
+E 618.2 G487 mission hours/comes 
+S 619 G488 out goal -633.1,5.3,117.3 p0[-638.3,14.0,-22.4 hp100 stand goal 139.8m men<15m 0] p1[-670.3,9.1,84.4 hp78 driving car goal 49.6m men<15m 13] 
+E 619.3 G488 mission bus/jump 
+E 619.4 G488 mission bus/jump 
+S 620 G489 out goal -621.7,4.1,128.3 p0[-635.5,14.0,-18.8 hp100 stand goal 147.8m men<15m 1] p1[-658.2,7.9,94.8 hp78 driving car goal 49.6m men<15m 10] 
+S 621 G490 out goal -610.4,3.0,139.6 p0[-635.5,14.5,-14.9 hp100 stand goal 156.5m men<15m 1] p1[-646.3,6.8,105.4 hp78 driving car goal 49.6m men<15m 11] 
+S 622 G491 out goal -599.2,1.9,150.8 p0[-635.4,14.7,-11.3 hp100 stand goal 166.1m men<15m 1] p1[-634.6,5.7,116.2 hp78 driving car goal 49.6m men<15m 4] 
+E 622.5 G491 mission hours/went 
+S 623 G492 out goal -587.9,1.0,162.1 p0[-634.7,14.5,-12.6 hp100 stand goal 180.9m men<15m 1] p1[-623.1,4.5,127.1 hp78 driving car goal 49.6m men<15m 3] 
+S 624 G493 out goal -576.6,0.1,173.4 p0[-634.3,14.2,-13.2 hp100 stand goal 195.3m men<15m 2] p1[-611.6,3.3,138.2 hp78 driving car goal 49.6m men<15m 0] 
+S 625 G494 out goal -565.6,-0.5,184.9 p0[-633.9,14.8,-12.1 hp100 stand goal 208.4m men<15m 2] p1[-600.2,2.1,149.3 hp78 driving car goal 49.6m men<15m 6] 
+E 625.9 G495 mission bus/jump 
+E 626.0 G495 mission bus/jump 
+E 626.0 G495 mission bus/jump 
+S 626 G495 out goal -555.2,-1.1,196.7 p0[-633.1,14.4,-10.7 hp100 stand goal 221.6m men<15m 4] p1[-589.0,1.0,160.5 hp78 driving car goal 49.5m men<15m 6] 
+S 627 G496 out goal -551.8,-1.5,203.9 p0[-632.8,14.7,-9.4 hp100 stand goal 228.1m men<15m 5] p1[-578.0,-0.0,172.1 hp78 driving car goal 41.2m men<15m 3] 
+S 628 G497 out goal -550.3,-1.6,207.1 p0[-632.7,14.6,-10.3 hp100 stand goal 232.5m men<15m 6] p1[-567.7,-0.8,183.9 hp78 driving car goal 29.1m men<15m 1] 
+E 628.3 G497 mission bus/jump 
+E 628.4 G497 mission bus/jump 
+E 628.4 G497 mission bus/jump 
+E 628.8 G498 mission bus/jump 
+S 629 G498 out goal -541.3,-1.8,232.1 p0[-631.8,14.6,-8.7 hp100 stand goal 257.3m men<15m 6] p1[-558.0,-1.1,196.6 hp78 driving car goal 39.3m men<15m 7] 
+S 630 G499 out goal -540.5,-1.7,232.5 p0[-634.1,14.5,-6.4 hp100 stand goal 256.5m men<15m 7] p1[-550.4,-1.5,210.6 hp78 driving car goal 24.0m men<15m 9] route:yes 524pts end -540.0,-2.1,231.5 next -633.0,14.5,-5.5; line blocked | route:yes 43pts end -540.5,-2.1,231.5 next -549.5,-1.8,211.5; line free
+S 631 G500 out goal -536.6,-1.4,234.1 p0[-633.8,14.5,-3.3 hp100 stand goal 256.5m men<15m 6] p1[-543.9,-1.9,225.1 hp78 driving car goal 11.5m men<15m 3] 
+S 632 G501 out goal -486.7,-1.0,229.2 p0[-632.9,14.5,0.1 hp100 stand goal 271.7m men<15m 6] p1[-535.7,-1.5,235.0 hp78 driving car goal 49.3m men<15m 0] 
+S 633 G502 out goal -476.3,-1.1,227.7 p0[-629.5,14.4,4.0 hp100 stand goal 271.1m men<15m 6] p1[-525.1,-1.1,236.4 hp78 driving car goal 49.5m men<15m 2] 
+S 634 G503 out goal -462.1,-1.5,225.3 p0[-625.5,14.3,8.1 hp100 stand goal 271.8m men<15m 3] p1[-510.8,-0.6,234.5 hp78 driving car goal 49.6m men<15m 3] 
+S 635 G504 out goal -446.3,-2.3,222.7 p0[-621.6,14.2,12.0 hp100 stand goal 274.1m men<15m 3] p1[-495.2,-0.3,231.5 hp78 driving car goal 49.7m men<15m 0] 
+S 636 G505 out goal -430.5,-3.9,221.1 p0[-617.6,14.1,15.9 hp100 stand goal 277.7m men<15m 1] p1[-479.5,-0.6,228.6 hp78 driving car goal 49.6m men<15m 5] 
+E 636.1 G505 mission bus/jump 
+E 636.2 G505 mission bus/jump 
+E 636.3 G505 mission bus/jump 
+S 637 G506 out goal -420.0,-5.0,219.0 p0[-613.7,14.0,19.9 hp100 stand goal 277.8m men<15m 0] p1[-463.9,-1.2,225.8 hp78 driving car goal 44.4m men<15m 10] 
+S 638 G507 out goal -420.0,-5.0,219.0 p0[-609.7,13.9,23.8 hp100 stand goal 272.2m men<15m 0] p1[-448.2,-2.0,223.1 hp78 driving car goal 28.5m men<15m 5] 
+E 638.3 G507 mission counted 
+E 638.3 G507 mission bus/loop 
+S 639 G508 counted goal - p0[-607.0,13.9,26.5 hp100 stand goal -1.0m men<15m 0] p1[-440.6,-2.6,221.9 hp78 driving car goal -1.0m men<15m 3] 
+E 639.3 G508 mission complete 
+helped [ 422, 482 ] seconds 639 finished true

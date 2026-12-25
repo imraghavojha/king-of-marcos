@@ -1,0 +1,17 @@
+13-bus-loop, 2, seed 1: 8:22 finished
+13-bus-loop, 2, seed 2: 9:39 finished
+13-bus-loop, 2, seed 3: 8:15 finished
+13-bus-loop, 2, seed 4: 11:11 finished
+13-bus-loop, 2, seed 5: 9:34 finished
+13-bus-loop, 2, seed 6: 9:46 finished
+## 13-bus-loop, 2 players, 6 games (seed 1, 2, 3, 4, 5, 6)
+finished 6 of 6; 8:15 to 11:11 minutes; downs in ten minutes 1.7; longest quiet 19 s in tower at 6:26 (seed 6); put at the goal 2x: tower 7:02 (seed 5), out 8:02 (seed 5)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| rain | 6 | 0:42 to 1:28 | 79% | 5% | 6 s at 0:00 (seed 1) | 8 | 0.0 |
+| queue | 6 | 3:12 to 3:58 | 89% | 16% | 7 s at 3:23 (seed 4) | 27 | 1.4 |
+| tower | 6 | 2:19 to 4:34 | 68% | 16% | 19 s at 6:26 (seed 6) | 38 | 3.4 |
+| out | 6 | 1:30 to 2:02 | 65% | 8% | 16 s at 6:48 (seed 3) | 13 | 0.0 |
+| counted | 6 | 0:01 | 100% | 10% | 0 s at 0:00 (seed 1) | 0 | 0.0 |
+exit 1

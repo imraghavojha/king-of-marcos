@@ -1,0 +1,26 @@
+// Untracked scratch of tester-q: replays one game of mission 13 as acts.ts plays it and writes what happens each second.
+import { play } from './curve.ts';
+import { levelFor } from './level.ts';
+import { led } from '../../src/lab/adapter.ts';
+import { route } from './route.ts';
+const crew = +process.argv[2], seed = +process.argv[3];
+const f = (p: any) => p ? p.map((n: number) => n.toFixed(1)).join(',') : '-';
+let n = 0;
+const c = play({ mission: '13-bus-loop', seed, crew, minutes: 25 } as any, await levelFor('13-bus-loop'), 1500, (g: any, events) => {
+  const s = g.s, t = ++n, goalNow = () => led(g, { objective: s.objective, players: s.players } as any).objective?.target;
+  for (const e of events as any[]) if (['playerDowned', 'playerRevived', 'brought', 'line'].includes(e.type) || (e.type === 'mission' && !/^(director|habits)/.test(e.phase))) console.log(`E ${(t / 30).toFixed(1)} G${(s.time / 30).toFixed(0)} ${e.type} ${e.phase ?? e.id ?? ''} ${e.player ?? ''}`);
+  if (t % 150 && !(t % 30 === 0)) return;
+  if (t % 30) return;
+  const goal: any = goalNow();
+  const v = s.army.view, a = s.army;
+  const ps = s.players.map((p: any, i: number) => {
+    let near = 0, close = 99;
+    for (let k = 0; k < v.count; k++) if (a.hp[k] > 0) { const d = Math.hypot(v.x[k] - p.position[0], v.z[k] - p.position[2]); if (d < 15 && Math.abs(v.y[k] - p.position[1]) < 4) near++; if (d < close) close = d; }
+    const dist = goal ? Math.hypot(p.position[0] - goal[0], p.position[2] - goal[2]) : -1;
+    return `p${i}[${f(p.position)} hp${p.health.toFixed(0)} ${p.stance}${p.vehicle !== null ? ' car' : ''}${p.dragging !== undefined ? ' drags' : ''}${p.carrying ? ' carries' : ''} goal ${dist.toFixed(1)}m men<15m ${near}]`;
+  });
+  let way = '';
+  if (goal && t % 450 === 0) way = s.players.map((p: any) => { const r = route(g.world, p.position, goal, 1.5, 60000, 1.6, true); const end = r.points.at(-1); return `route:${r.reached ? 'yes' : r.exhausted ? 'NONE' : 'gave up'} ${r.points.length}pts end ${f(end)} next ${f(r.points[2])}; line ${g.world.covered(p.position[0], p.position[1] + 1.4, p.position[2], goal[0], goal[1] + 1.4, goal[2]) ? 'blocked' : 'free'}`; }).join(' | ');
+  console.log(`S ${t / 30} G${(s.time / 30).toFixed(0)} ${g.mission.acts[s.step]?.id} goal ${f(goal)} ${ps.join(' ')} ${way}`);
+});
+console.log('helped', c.helped, 'seconds', c.seconds, 'finished', c.finished);
