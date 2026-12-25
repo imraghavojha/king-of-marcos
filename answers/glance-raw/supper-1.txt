@@ -1,0 +1,17 @@
+
+03-dine-in
+plays along       saw it  seat 100%, count 100%, boy 100%, knock 100%, groan 100%, roof 100%, through 79%, down 94%, look back 88%
+looks away        saw it  seat 100%, count 100%, boy 100%, knock 100%, groan 100%, roof 100%, through 100%, down 100%, look back 100%
+stops             saw it  seat 100%, count 100%, boy 100%, knock 100%, groan 100%, roof 100%, through 100%, down 100%, look back 100%
+runs back         saw it  seat 100%, count 100%, boy 99%, knock 100%, groan 100%, roof 100%, through 100%, down 100%, look back 100%
+shoots elsewhere  saw it  seat 100%, groan 100%, roof 100%, through 100%, down 100%, look back 100%
+goes down         saw it  seat 100%, count 100%, boy 100%, knock 98%, groan 100%, roof 100%, through 100%, down 100%, look back 85%
+stays behind      saw it  seat 100%, 2nd: seat 100%, count 100%, 2nd: count 100%, boy 100%, 2nd: boy 100%, knock 100%, 2nd: knock 100%, groan 100%, 2nd: groan 100%, roof 100%, 2nd: roof 100%, through 87%, 2nd: through 100%, down 88%, 2nd: down 100%, look back 100%, 2nd: look back 100%
+
+Seen by six of seven, only the impatient one (runs back) may miss it:
+03-dine-in: yes
+  yes  seat 7, count 6, boy 6, knock 6, groan 7, roof 7, through 7, down 7, look back 7
+  not played to this step: count by shoots elsewhere (seed 1); boy by shoots elsewhere (seed 1); knock by shoots elsewhere (seed 1)
+
+First hit and finish, which nobody may miss:
+03-dine-in: count 6; down 7

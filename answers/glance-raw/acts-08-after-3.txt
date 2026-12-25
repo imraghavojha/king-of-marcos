@@ -1,0 +1,37 @@
+## 08-command-performance, alone, 4 games (seed 9, 10, 11, 12)
+finished 4 of 4; 8:39 to 10:04 minutes; downs in ten minutes 2.2 (bar 1 to 2.5: ok); longest quiet 16 s in wood at 2:42 (seed 11); put at the goal 1x: swords 6:14 (seed 12)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| queue | 4 | 0:12 to 0:13 | 53% | 0% | 3 s at 0:00 (seed 10) | 0 | 0.0 |
+| wardrobe | 4 | 0:16 to 0:42 | 92% | 2% | 6 s at 0:27 (seed 11) | 0 | 0.0 |
+| call | 4 | 0:07 to 0:10 | 79% | 0% | 5 s at 0:59 (seed 10) | 0 | 0.0 |
+| play | 4 | 0:13 to 0:36 | 84% | 0% | 5 s at 1:07 (seed 9) | 0 | 0.0 |
+| storm | 4 | 0:57 to 1:10 | 71% | 0% | 16 s at 2:04 (seed 10) | 14 | 0.0 |
+| wood | 4 | 0:56 to 0:57 | 75% | 0% | 16 s at 2:42 (seed 11) | 4 | 0.0 |
+| battle | 4 | 0:52 to 0:57 | 61% | 1% | 9 s at 3:52 (seed 9) | 21 | 0.0 |
+| swords | 4 | 0:52 to 2:05 | 100% | 57% | 2 s at 4:30 (seed 12) | 102 | 7.3 |
+| death | 4 | 0:47 to 0:52 | 100% | 0% | 0 s at 0:00 (seed 9) | 9 | 0.0 |
+| herald | 4 | 1:09 to 1:16 | 100% | 31% | 2 s at 6:47 (seed 9) | 109 | 8.2 |
+| fall | 4 | 0:53 to 1:00 | 100% | 0% | 0 s at 0:00 (seed 9) | 0 | 0.0 |
+| bridge | 4 | 0:29 to 0:43 | 75% | 6% | 6 s at 8:54 (seed 10) | 14 | 0.0 |
+| page | 4 | 0:14 | 0% | 0% | 7 s at 8:25 (seed 9) | 0 | 0.0 |
+
+## 08-command-performance, 4 players, 4 games (seed 9, 10, 11, 12)
+finished 4 of 4; 8:23 to 11:53 minutes; downs in ten minutes 3.5 (bar 2 to 4.5: ok); longest quiet 15 s in wood at 2:44 (seed 10); put at the goal 2x: swords 5:57 (seed 9), herald 8:58 (seed 10)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| queue | 4 | 0:11 to 0:19 | 53% | 0% | 2 s at 0:00 (seed 10) | 0 | 0.0 |
+| wardrobe | 4 | 0:14 to 0:16 | 71% | 2% | 4 s at 0:31 (seed 12) | 4 | 0.0 |
+| call | 4 | 0:20 to 0:40 | 42% | 0% | 8 s at 0:56 (seed 12) | 0 | 0.0 |
+| play | 4 | 0:05 to 0:25 | 67% | 0% | 4 s at 0:57 (seed 9) | 0 | 0.0 |
+| storm | 4 | 0:40 to 0:51 | 46% | 0% | 10 s at 2:04 (seed 12) | 20 | 0.0 |
+| wood | 4 | 0:54 to 1:01 | 52% | 0% | 15 s at 2:44 (seed 10) | 7 | 0.0 |
+| battle | 4 | 0:55 to 1:00 | 86% | 12% | 3 s at 3:04 (seed 11) | 44 | 1.9 |
+| swords | 4 | 0:49 to 2:04 | 99% | 40% | 2 s at 4:32 (seed 9) | 77 | 8.5 |
+| death | 4 | 0:45 to 0:58 | 100% | 0% | 0 s at 0:00 (seed 9) | 1 | 0.0 |
+| herald | 4 | 1:10 to 3:18 | 99% | 34% | 0 s at 0:00 (seed 9) | 61 | 7.9 |
+| fall | 4 | 0:48 to 0:59 | 99% | 0% | 0 s at 0:00 (seed 9) | 18 | 0.7 |
+| bridge | 4 | 0:27 to 2:11 | 72% | 14% | 13 s at 11:25 (seed 10) | 52 | 6.5 |
+| page | 4 | 0:14 | 0% | 0% | 7 s at 9:29 (seed 9) | 0 | 0.0 |
