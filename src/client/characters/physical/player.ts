@@ -15,6 +15,7 @@ export interface State { x: number; y: number; z: number; vx: number; vz: number
 /** Takes in which somebody comes up from the floor. Only one was made for it and it begins on his back; two in which somebody goes down over his knees or on his side serve for the rest, backwards. */
 /** Metres between two middles when they meet (REACH in sim/jostle.ts), and seconds before that in which his arm comes up. */
 const MEET = 0.74, AHEAD = 0.22;
+/** How high the lowest joint of somebody is who touches the ground, metres. */ const TOUCHES = 0.045;
 const WAYS = [['getUp', 1, 0.62], ['deathKnees', -1, 0.6], ['deathSide', -1, 0.6]] as const, EACH = 40;
 /** Seconds he may fight before he goes down, when the game has him on the floor for so many ticks: most of them, for down there nothing happens. What lifts him or sweeps him away leaves him less. */
 export const struggle = (ticks: number, push: readonly number[]) => clamp((ticks / 30) * 0.7, 0.4, 1.35) * (1 - 0.6 * smooth(1.5, 3.5, push[1])) * (1 - 0.45 * smooth(4.5, 8, Math.hypot(push[0], push[2])));
@@ -31,7 +32,7 @@ export class PlayerBody {
   /** Whether we have seen him on his feet since he last had this body; how he stood then. */
   stood = false; private over = 0; private readonly kept = new Drawn();
   /** Getting up: seconds since it began, or -1. */
-  rising = -1; private rose = 0; private lift = 0; private readonly rise = newRising(); private readonly from: Pose = newPose(); private readonly clip: Pose = newPose(); private long = 1; private readonly shift = new Float32Array(3); private readonly gap = new Float32Array(BONES * 4); private scratch: Drawn; private yaw = 0; private readonly p = [0, 0, 0]; private was = false;
+  rising = -1; private rose = 0; private lift = 0; /** How high the lowest of him was when he began to get up. */ private rest = -1; /** The ground he gets up from, metres above the game's place for him: on stairs he lies lower or higher than that. */ private base = 0; private ground: Ground | null = null; private readonly rise = newRising(); private readonly from: Pose = newPose(); private readonly clip: Pose = newPose(); private long = 1; private readonly shift = new Float32Array(3); private readonly gap = new Float32Array(BONES * 4); private scratch: Drawn; private yaw = 0; private readonly p = [0, 0, 0]; private was = false;
   constructor(physics: Physics, rig: Rig, scratch: Drawn, size = 1, mass = 80, pack = false) {
     this.rig = rig; this.body = physics.body({ rest: rig.rest, parent: rig.parent }, size, mass, pack); this.scratch = scratch;
     let shelf = shelves.get(rig); if (shelf) return; shelf = new Risings(WAYS.length * EACH); shelves.set(rig, shelf);
@@ -84,7 +85,7 @@ export class PlayerBody {
 
   /** The finished pose of the animator, before anything is hung on the hands. */
   before(dt: number, pose: Drawn, s: State, ground?: Ground) {
-    this.p[0] = s.x; this.p[1] = s.y; this.p[2] = s.z; this.yaw = s.yaw; const t = this.truth; t.falls = s.floored || s.dead;
+    this.p[0] = s.x; this.p[1] = s.y; this.p[2] = s.z; this.yaw = s.yaw; this.ground = ground ?? null; const t = this.truth; t.falls = s.floored || s.dead;
     // The game may let him go before he has hit the ground. As long as his player asks nothing of him he finishes his fall.
     if (t.falls) this.over = 0.75; else if (this.over > 0) { const b = this.body; this.over = this.was && s.aims < 0.3 && Math.hypot(s.vx, s.vz) < 0.6 && (b.losing || (b.state === 'down' && b.grounded < 0.3)) ? this.over - dt : 0; t.falls = this.over > 0; }
     // While he fights for his balance the animator already lies on the floor. What his body wants then is still how he stood.
@@ -130,13 +131,15 @@ export class PlayerBody {
 
   private up() { return this.rig.motion.clips[WAYS[this.rise.clip][0]]; }
   private getUp() {
-    const b = this.body, shelf = shelves.get(this.rig); this.from.p.set(b.out.p); this.from.q.set(b.out.q); b.end(); if (!shelf?.count) return; const p = this.from.p; let floor = 1e9; for (let i = 0; i < BONES; i++) floor = Math.min(floor, p[i * 3 + 1]); shelf.find(p, Math.min(floor, this.p[1]), this.rise); this.rising = this.rose = this.lift = 0; this.long = this.up().seconds - this.rise.at;
-    this.sampled(0); apart(this.gap, this.from.q, this.clip.q); for (let k = 0; k < 3; k++) this.shift[k] = p[k] - this.clip.p[k];
+    const b = this.body, shelf = shelves.get(this.rig); this.from.p.set(b.out.p); this.from.q.set(b.out.q); b.end(); if (!shelf?.count) return; const p = this.from.p; let floor = 1e9; for (let i = 0; i < BONES; i++) floor = Math.min(floor, p[i * 3 + 1]); shelf.find(p, Math.min(floor, this.p[1]), this.rise); this.rising = this.rose = this.lift = 0; this.rest = -1; this.long = this.up().seconds - this.rise.at;
+    this.base = this.under(p[0], p[2], p[1]); this.sampled(0); apart(this.gap, this.from.q, this.clip.q); for (let k = 0; k < 3; k++) this.shift[k] = p[k] - this.clip.p[k];
   }
+  /** Height of the ground there, against the game's place for him. */
+  private under(x: number, z: number, y: number) { return this.ground ? clamp(this.ground.floor(x, z, y + 0.25) - this.p[1], -1.5, 1.5) : 0; }
   /** The clip in the world, turned and shifted from where he lies to where the game has him. */
   private sampled(t: number) {
     const up = this.up(), r = this.rise, s = this.scratch, u = clamp((r.at + t) / up.seconds); this.rig.sample(s, up, WAYS[r.clip][1] > 0 ? u : 1 - u, 1, 0); this.rig.solve(s, 0, BONES);
-    const k = 1 - left(t, Math.min(1, this.long * 0.85)); let d = (this.yaw - r.yaw + Math.PI) % (2 * Math.PI); if (d < 0) d += 2 * Math.PI; d -= Math.PI; this.world(s, this.clip, r.yaw + d * k, r.x + (this.p[0] - r.x) * k, this.p[1], r.z + (this.p[2] - r.z) * k);
+    const k = 1 - left(t, Math.min(1, this.long * 0.85)); let d = (this.yaw - r.yaw + Math.PI) % (2 * Math.PI); if (d < 0) d += 2 * Math.PI; d -= Math.PI; this.world(s, this.clip, r.yaw + d * k, r.x + (this.p[0] - r.x) * k, this.p[1] + this.base * (1 - k), r.z + (this.p[2] - r.z) * k);
   }
   /** After the engine's step: what is drawn. */
   after(pose: Drawn) {
@@ -145,7 +148,9 @@ export class PlayerBody {
       const t = this.rising, c = this.clip, w = this.want; this.sampled(t); const k = left(t, this.rise.seconds + 0.25), out = smooth(this.long - 0.55, this.long - 0.1, t); for (let i = 0; i < BONES; i++) { still(c.q, i * 4, this.gap, k); qblend(c.q, i * 4, c.q, i * 4, w.q, i * 4, out); } for (let a = 0; a < 3; a++) c.p[a] = (c.p[a] + this.shift[a] * k) * (1 - out) + w.p[a] * out;
       this.back(c, pose);
       // Nothing of him sinks into the ground on the way up.
-      let low = 0.035; for (let i = 0; i < BONES; i++) low = Math.min(low, pose.p[i * 3 + 1]); this.lift += clamp(0.035 - low - this.lift, -0.012, 0.03); if (this.lift > 0.001) { c.p[1] += this.lift; pose.root[1] += this.lift; this.rig.solve(pose, 0, ALL); }
+      // Nor does he float: something of him is on the ground until he stands, at first as high as he lay.
+      let least = 9, low = 9; const cs = Math.cos(this.yaw), sn = Math.sin(this.yaw), q = pose.p; for (let i = 0; i < BONES; i++) least = Math.min(least, q[i * 3 + 1]); for (let i = 0; i < BONES; i++) { const y = q[i * 3 + 1]; if (y < least + 0.35 + Math.abs(this.base)) low = Math.min(low, y - this.under(this.p[0] + q[i * 3] * cs + q[i * 3 + 2] * sn, this.p[2] - q[i * 3] * sn + q[i * 3 + 2] * cs, this.p[1] + y)); }
+      if (this.rest < 0) this.rest = clamp(low, TOUCHES, 0.14); const rest = TOUCHES + (this.rest - TOUCHES) * left(t, 0.5), to = low < 0.035 ? 0.035 - low : low > rest ? (rest - low) * (1 - out) : 0; this.lift += clamp(to - this.lift, low + this.lift > rest ? -0.035 : -0.012, 0.03); if (Math.abs(this.lift) > 0.001) { c.p[1] += this.lift; pose.root[1] += this.lift; this.rig.solve(pose, 0, ALL); }
       this.body.watch(c, 1 / 60); if (t >= this.long - 0.1) this.rising = -1; return;
     }
     if (this.body.state !== 'off') this.back(this.body.out, pose);

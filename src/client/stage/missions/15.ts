@@ -109,7 +109,7 @@ export const openGym: Score = (f) => {
   if (fell < 0 && !f.has('rope/cut')) f.put('halyardLine', 'halyardLine', bollard, { yaw: up });
   if (fell > 1.6 && fell < 6) for (let i = 0; i < 5; i++) f.put('fallDust' + i, 'silt', f.at(base, -2 - i * 1.7, 0.7, 0, 0.35), { size: 2 + (fell - 1.6) * 0.6 });
   // Tents and fires of the staff.
-  for (const [i, at] of ([[-1293, 21.7, 199], [-1279, 20.6, 190], [-1270, 19.4, 180]] as Vec3[]).entries()) if (f.is('field', 'officers', 'ridge')) { f.put('watch' + i, 'blaze', f.at(at, 0, 0.05), { size: 0.55 }); f.light('watchLight' + i, f.at(at, 0, 0.9), 1000 + 200 * Math.sin(w * 8 + i), 9, 0xff8a34, 160); }
+  for (const [i, at] of ([[-1303, 21.7, 191], [-1279, 20.6, 190], [-1270, 19.4, 180]] as Vec3[]).entries()) if (f.is('field', 'officers', 'ridge')) { f.put('watch' + i, 'blaze', f.at(at, 0, 0.05), { size: 0.55 }); f.light('watchLight' + i, f.at(at, 0, 0.9), 1000 + 200 * Math.sin(w * 8 + i), 9, 0xff8a34, 160); }
 
   // ---- The slope below Holland Street. One after another, from the middle outwards, as they notice that somebody is up there
   if (f.is('complete')) for (const [i, at] of TORCHES.entries()) {

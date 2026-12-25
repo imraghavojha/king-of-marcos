@@ -29,15 +29,19 @@ export async function build(game: any, o: Options) {
   const map = paving(); map.repeat.set((SIZE.to[0] - SIZE.from[0]) / 2, (SIZE.to[1] - SIZE.from[1]) / 2); const floor = new THREE.Mesh(new THREE.BoxGeometry(SIZE.to[0] - SIZE.from[0], 0.2, SIZE.to[1] - SIZE.from[1]), new THREE.MeshStandardNodeMaterial({ map, roughness: 0.92 }));
   floor.position.set((SIZE.from[0] + SIZE.to[0]) / 2, -0.1, -(SIZE.from[1] + SIZE.to[1]) / 2); floor.receiveShadow = true; stage.add(floor);
   const stone = new THREE.MeshStandardNodeMaterial({ color: 0x9a948a, roughness: 0.9 }), wall = new THREE.MeshStandardNodeMaterial({ color: 0x8a6f5c, roughness: 0.95 });
-  const box = (b: Box, material: THREE.Material) => { const x = new THREE.Mesh(new THREE.BoxGeometry(b[1] - b[0], b[5] - b[4], b[3] - b[2] - 0.002), material); x.position.set((b[0] + b[1]) / 2, (b[4] + b[5]) / 2, -(b[2] + b[3]) / 2); x.castShadow = x.receiveShadow = true; stage.add(x); };
-  for (const b of [...STAIRS, KERB, BLOCK, PLANTER]) box(b, stone); for (const b of WALLS) box(b, wall);
+  const box = (b: Box, material: THREE.Material) => { const x = new THREE.Mesh(new THREE.BoxGeometry(b[1] - b[0], b[5] - b[4], b[3] - b[2] - 0.002), material); x.position.set((b[0] + b[1]) / 2, (b[4] + b[5]) / 2, -(b[2] + b[3]) / 2); x.castShadow = x.receiveShadow = true; stage.add(x); return x; };
+  for (const b of [...STAIRS, KERB, BLOCK, PLANTER]) box(b, stone); const walls = WALLS.map((b) => ({ b, mesh: box(b, wall) }));
   const s = new THREE.Shape([new THREE.Vector2(R0, 0), new THREE.Vector2(R1, 1.5), new THREE.Vector2(R2, 1.5), new THREE.Vector2(R3, 0)]), slope = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 3.2, bevelEnabled: false }), stone); slope.rotation.y = Math.PI / 2; slope.position.set(24 - 1.6, 0, 0); slope.castShadow = slope.receiveShadow = true; stage.add(slope);
   const legs = o.legs?.[0] === 'short' ? SHORT : o.legs?.[0] === 'critic' ? CRITIC : o.legs?.length ? COURSE.filter((l) => o.legs!.some((n) => n.startsWith('=') ? l.name === n.slice(1) : l.name.includes(n))) : COURSE, walker = new Walker(at, o.who, o.weapon, legs), { seen } = walker;
   const animator = () => bodies.get(0)?.animator;
   if (o.gait === 3) { for (let i = 0; i < 600 && !animator(); i++) await new Promise(requestAnimationFrame); const a = animator()!, trial = await (await import('./procedural.ts')).procedural((a as unknown as { rig: import('../../../src/client/characters/players/skeleton.ts').Rig }).rig, walker, at, '/refs/study/three-procedural-locomotion/src/index.ts'); (a as unknown as { walk: unknown }).walk = trial.hook; }
+  // His breath stays out of the film: he runs through it, and from behind it hangs over cap and pack.
+  ctx.scene.getObjectByName('breath')?.layers.disableAll();
+  // In the corridor and round its corner the lens keeps its distance, and a wall between it and him is not drawn: this film is about the body.
+  const narrow = () => seen.leg.name === 'corridor' || seen.leg.name === 'corner', hides = () => { const e = cam.position, open = o.view === 'play' && narrow(); for (const { b, mesh } of walls) { let between = false; if (open) for (let k = 0; k <= 40 && !between; k++) for (const up of [0.1, 0.9, 1.7]) { const f = k / 44, x = e.x + (seen.position[0] - e.x) * f - at[0], y = e.y + (seen.position[1] + up - e.y) * f - at[1], d = at[2] - (e.z + (seen.position[2] - e.z) * f); if (x > b[0] - 0.35 && x < b[1] + 0.35 && d > b[2] - 0.35 && d < b[3] + 0.35 && y < b[5] + 0.2) { between = true; break; } } mesh.visible = !between; } };
   // The lens must see walls the way it does in the game.
-  const lens = { distance: Infinity, blocked: walker.world.blocked, groundHeight: walker.world.groundHeight, terrainRay: () => Infinity,
-    ray(x: number, y: number, z: number, dx: number, dy: number, dz: number, limit: number) { this.distance = Infinity; for (let t = 0.1; t < limit; t += 0.1) if (walker.world.blocked!(x + dx * t, y + dy * t - 0.05, z + dz * t, 0.03, 0.1) || walker.world.groundHeight(x + dx * t, z + dz * t, y + 1.2) > y + dy * t) { this.distance = t; break; } } } as unknown as World;
+  const lens = { distance: Infinity, blocked: (...a: [number, number, number, number, number]) => !narrow() && walker.world.blocked!(...a), groundHeight: walker.world.groundHeight, terrainRay: () => Infinity,
+    ray(x: number, y: number, z: number, dx: number, dy: number, dz: number, limit: number) { this.distance = Infinity; for (let t = 0.1; t < limit; t += 0.1) if ((!narrow() && walker.world.blocked!(x + dx * t, y + dy * t - 0.05, z + dz * t, 0.03, 0.1)) || walker.world.groundHeight(x + dx * t, z + dz * t, y + 1.2) > y + dy * t) { this.distance = t; break; } } } as unknown as World;
   const rows: Row[] = []; let rolling = false, chased = false, passed: object | null = null;
   /** Puts the lens where the picture is taken from. The body chooses its level of detail by it, so it has to stand there before he is drawn. */
   const place = () => {
@@ -48,7 +52,8 @@ export async function build(game: any, o: Options) {
   m.events = () => {};
   m.update = (dt: number, c: unknown) => {
     if (rolling && !walker.done) walker.step(dt);
-    const held = { ...ctx.snapshot, players: [{ ...seen.state, yaw: seen.yaw, pitch: seen.pitch }], soldiers: { ...ctx.snapshot.soldiers, count: 0 }, vehicles: [] }, level = { ...ctx.level, world: Object.assign(Object.create(ctx.level.world), { groundHeight: walker.world.groundHeight }) };
+    // His body asks the walls too: without those of the course no hand goes to them and no shoulder turns in the door.
+    const held = { ...ctx.snapshot, players: [{ ...seen.state, yaw: seen.yaw, pitch: seen.pitch }], soldiers: { ...ctx.snapshot.soldiers, count: 0 }, vehicles: [] }, level = { ...ctx.level, world: Object.assign(Object.create(ctx.level.world), { groundHeight: walker.world.groundHeight, blocked: walker.world.blocked }) };
     passed = Object.create(c as object, { snapshot: { value: held }, previous: { value: { ...held, players: [{ ...seen.before, yaw: seen.yaw, pitch: seen.pitch }] } }, alpha: { value: seen.alpha }, local: { value: null }, level: { value: level } });
     if (seen.shot) bodies.get(0)?.animator.shot(0.012);
     chased = seen.leg.chased ?? chased; const him = bodies.get(0) as unknown as { shown: { threat?: Vec3 | null } } | undefined; if (him) him.shown.threat = chased ? [seen.position[0] + Math.sin(seen.yaw) * 9, seen.position[1] + 1.6, seen.position[2] + Math.cos(seen.yaw) * 9] : null;
@@ -59,7 +64,7 @@ export async function build(game: any, o: Options) {
   let turn = 0;
   ctx.draw = () => {
     if (rolling && turn++ % o.every) return;
-    place(); draw(); grab?.();
+    place(); hides(); draw(); grab?.();
   };
   return {
     rows,

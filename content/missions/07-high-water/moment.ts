@@ -76,7 +76,7 @@ export const big: Big = {
 
 /**
  * The last length goes under with its edge, and whoever had it in his hands went with it, four metres into the river bed. So
- * before that it is no edge any more: whoever still hangs there goes where every swimmer goes, and the ranger gets off it.
+ * before that it is no edge any more: whoever still hangs there or stands on it goes where every swimmer goes, and the ranger gets off it.
  */
 function letRampGo(c: C) {
   const { s, world } = host(c), course = world.course;
@@ -91,10 +91,12 @@ function letRampGo(c: C) {
     ranger.position = [X, world.groundHeight(X, Z, y + 0.9), Z];
   }
   if (course.state.shut.includes('ramp')) return;
-  for (const p of s.players) if (p.stunt && p.stunt.on === 0 && ['hang', 'held', 'lift', 'grip'].includes(p.stunt.kind)) {
+  for (const p of s.players) if (p.stunt ? p.stunt.on === 0 && ['hang', 'held', 'lift', 'grip'].includes(p.stunt.kind) : course.under(p.position, s.time) === course.piece('ramp')) {
+    const hung = p.stunt;
     delete p.stunt;
-    p.stance = 'air';
-    if (alive(p)) c.act({ sweep: 'ashore', near: [...p.position], radius: 3 });
+    if (hung) p.stance = 'air';
+    // Whoever only stands on it goes alone: friends beside him on the bank are safe already.
+    if (alive(p)) c.act({ sweep: 'ashore', near: [...p.position], radius: hung ? 3 : 1 });
   }
   c.act({ course: 'ramp', open: false });
 }

@@ -25,8 +25,8 @@ export const helpers = (freed: Campaign['freed']) => FRIENDS.filter((f) => f.rea
 /** In the breach they stand on the heap, among the players. */
 export const HEAP = -1;
 export function stands(f: Friend, step: number): Vec3 {
-  // Four at each end of it. The middle is for the players and for what they are looking at.
-  if (step === HEAP) { const k = FRIENDS.indexOf(f), north = k % 2; return [-314 + (k >> 2) * 1.3, -5.42, north ? 46 + ((k >> 1) % 2) * 1 : 37.7 - ((k >> 1) % 2) * 0.9]; }
+  // Four at each end of it. The middle is for the players and for what they are looking at. In the south it goes down in steps, and the outer two are on the first.
+  if (step === HEAP) { const k = FRIENDS.indexOf(f), north = k % 2, outer = (k >> 1) % 2; return [-314 + (k >> 2) * 1.3, outer && !north ? -5.82 : -5.42, north ? 46 + outer : 37.7 - outer * 0.9]; }
   const [x, y, z] = STEPS[step], wide = step ? 1.35 : 1;
   return [f.at[0] + x, f.at[1] + y, 43 + (f.at[2] - 43) * wide + z];
 }
@@ -65,7 +65,8 @@ export function friends(c: MissionContext, freed: Campaign['freed']) {
   // They are a cook and a swimmer. In the dark they hit nobody out in the field, and before the wall is decided that is where most of them are:
   // eight good shots emptied it before anybody arrived. At their own piece of wall every second shot is a good one.
   // Fifteen seconds without one of you, and it begins to give.
-  const luck = g.random() % 6;
+  // With three or four of you they take the far ones, or nobody ever gets to you.
+  const luck = (g.random() % 6) + (counters.open === undefined && c.players.length > 2 ? 1 : 0);
   if (luck > (c.tick - (counters.helped ?? counters.lamps) < 15 * 30 || counters.open !== undefined ? 2 : 0) || (counters.open === undefined && near > 17 * 17)) return;
   const d = Math.sqrt(near) || 1;
   wound(g, best, f.bow ? 70 : 52, [((v.x[best] - x) / d) * 3, 1, ((v.z[best] - z) / d) * 3], 'bullet');

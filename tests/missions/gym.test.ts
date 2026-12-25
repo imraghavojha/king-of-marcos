@@ -102,12 +102,6 @@ test('the ride: everybody in a saddle, through the pool and the glass, and out o
   // And the horses are theirs.
   assert.ok(g.s.vehicles.filter((v) => v.tag?.startsWith('ride') && v.health > 0).length === 4);
 });
-test('whoever walks out onto the field instead has the next act there', () => {
-  const g = start();
-  g.runtime.act({ goto: 'ride' });
-  run(g, 13, [-1196, 21.4, -4]);
-  assert.equal(act(g), 'field');
-});
 test('somebody who stands in its way is run over, but not ground to dust', () => {
   const g = start();
   run(g, 0.2, areas.middle.center);
@@ -206,10 +200,27 @@ test('whoever goes back to the hall instead does not wait for them for ever', ()
   run(g, 1, HERE);
   assert.ok(passed(g, areas.middle.center) < 135, act(g));
 });
+test('nobody walks past the ride and the captain: not over the lawn, not by the road to Holland, not over the field', () => {
+  for (const from of ['stable', 'ready', 'stampede', 'ride', 'duel']) {
+    const g = start();
+    if (from !== 'stable') g.runtime.act({ goto: from });
+    run(g, 0.2);
+    for (const at of [areas.lawn.center, areas.freedom.center, areas.ridge.center, ...(from === 'duel' ? [] : [HERE])]) { run(g, 3, at); assert.equal(act(g), from, `${from} at ${at}`); }
+    assert.ok(!g.runtime.prop('rope')!.active, from);
+  }
+  // Out on the field on foot, for longer than anybody stays there: the four still stand in the hall.
+  const g = start();
+  g.runtime.act({ goto: 'ride' });
+  run(g, 60, HERE);
+  assert.equal(act(g), 'ride');
+  const events = run(g, 6, areas.horses.center);
+  assert.equal(said(events, 'ride/saddles'), 1);
+});
 test('the banner falls once, and only then is Holland the way home', () => {
   const g = start();
   run(g, 0.5, areas.ridge.center);
   assert.equal(act(g), 'stable');
+  g.runtime.act({ goto: 'officers' });
   run(g, 0.2, areas.lawn.center);
   assert.equal(act(g), 'officers');
   use(g, 'rope');
