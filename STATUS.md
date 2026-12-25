@@ -1,5 +1,5 @@
-state: handoff
-step: the steel wall before the falling board is out of the picture; 6b6b16da is new and small, on top of what you have taken. Nothing is running; waiting for the lead's three answers and the counts.
+state: working
+step: mission 7, the player stands still for two minutes: first I play dam, alone, seed 3, up to 6:24 and write down where he stands and what he waits for.
 ## Take over
 00. **NEW, for the noon trial: 6b6b16da, mission 6, `snaps`: the marker stands 1.6 m towards the bridge while the rope goes.** One line in `06-home-court/fall.ts`, on top of 0d762b04 (which you have). It led people into the middle of the lid, right under the truss. With the new lens and lab player of 7dffbea6 one player in seed 2 still had the truss before the lens for half of the step. `snaps` on cloud/next at 0d762b04, seeds 1 / 2 / 3: **without it 0.2 / 6 / 0 %, with it 0.2 / 0 / 0 %.** The one picture left is another player.
 (In cloud/next already: 0 and 1, and of mission 8 all but the audience, abaac3e0.)
