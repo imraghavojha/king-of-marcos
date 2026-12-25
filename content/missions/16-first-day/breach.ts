@@ -106,7 +106,7 @@ export const big: Big = {
   steps: [
     // Their own people run from our wall. One thing comes towards it: a white light, and every other lamp goes out for it. You can stop the man.
     // You cannot stop the light. The run begins in `light`, once it has stood there for a moment.
-    { id: 'light', matters: { on: 'light', at: [0, 2.6, 0], half: [3.2, 2.2, 3.2], pull: 0.9, wider: 0 }, stand: STANDS.walk, men: 'busy', actions: [cue('light/runs'), { group: 'assault', pose: 'flee' }, lines.light] },
+    { id: 'light', matters: { on: 'light', at: [0, 2.6, 0], half: [3.2, 2.2, 3.2], pull: 1 }, stand: STANDS.walk, men: 'busy', actions: [cue('light/runs'), { group: 'assault', pose: 'flee' }, lines.light] },
     { id: 'goes', after: 6, when: (c) => c.piece('light') >= ARRIVES, atMost: 24 + LIT, matters: { at: [-318.4, -4.4, 46.6], half: [2, 2.6, 5.4], pull: 1, wider: 8, back: 1 }, stand: STANDS.walk, men: 'busy', actions: [cue('wall/blown'), { piece: 'walk', do: 'start' }, { piece: 'heap', do: 'start', in: 0.8 }] },
     // Nothing but his own breath, and the gap with the fire behind it.
     { id: 'silence', after: 2.6, when: landed, atMost: 5, matters: { at: GAP, half: [0.6, 2, 3.2], pull: 1, wider: 0, back: 0.2 }, stand: STANDS.yard, late: STANDS.yard, men: 'busy', actions: [cue('breach/silence')] },
@@ -151,7 +151,7 @@ function gathers(c: C) {
 }
 
 // ---- The light
-const ESCORT = 7;
+const ESCORT = 7, /** Ticks somebody may be off the wall while it comes. */ DOWN = 24;
 const offWalk = (p: PlayerState) => p.position[1] < WALK.at[1] + FLOOR - 0.5 || flat(p.position[0], p.position[2], -318.3, 49) > 5;
 const group = (c: C, name: string) => { const a = host(c).s.army, k = a.groups.indexOf(name), out: number[] = []; if (k > 0) for (let i = 0; i < a.view.count; i++) if (a.group[i] === k && a.hp[i] > 0) out.push(i); return out; };
 /** Moves one of mine by hand, never faster than a man runs, and says how he does it. */
@@ -178,6 +178,12 @@ function light(c: C) {
     if (counters['breach/has'] !== undefined) { counters['breach/shot'] = n(c, 'shot') + 1; counters['breach/lies'] = c.tick + (n(c, 'shot') > 5 ? 0 : 34); c.act(cue('light/falls')); if (mark(c, 'said/got')) c.act(lines.got); }
     counters['breach/has'] = v.id[men.reduce((p, q) => (flat(v.x[q], v.z[q], x, z) < flat(v.x[p], v.z[p], x, z) ? q : p))];
   }
+  // The mark is on the light, and whoever goes for it stands behind the palisade and the fallen tower and sees neither. So they fetch him up again, three times at the most.
+  crew(c).forEach((p) => {
+    const off = 'breach/off' + p.id, up = 'breach/up' + p.id;
+    counters[off] = offWalk(p) ? (counters[off] ?? 0) + 1 : 0;
+    if (counters[off] > DOWN && (counters[up] ?? 0) < 3 && c.piece('light') < ARRIVES - 2.4) { counters[up] = (counters[up] ?? 0) + 1; counters[off] = 0; haul(c, p, STANDS.walk[c.players.indexOf(p) % 4], [x, y, z], true); }
+  });
   if (c.piece('light') > ARRIVES - 2.4 && mark(c, 'said/blown')) c.act(lines.blown);
   // Whoever has left the wall is back on it before it goes. Brought at the blast itself he saw nothing of it: the picture blinks when somebody is moved.
   if (c.piece('light') > ARRIVES - 0.6 && mark(c, 'breach/back')) crew(c).forEach((p) => { if (offWalk(p)) haul(c, p, STANDS.walk[c.players.indexOf(p) % 4], [x, y, z], true); });

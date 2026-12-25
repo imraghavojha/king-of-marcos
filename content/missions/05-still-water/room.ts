@@ -219,8 +219,9 @@ export const big: Big = {
     { id: 'gives', after: 7, matters: { on: 'room', at: [1.6, 1.6, BAY], half: [3.2, 1.7, 0.3], pull: 1, wider: 1 }, actions: [{ piece: 'room', do: 'start' }, lines.gives], late: inside, stand: floor, behind: 'hill', men: 'busy' },
     { id: 'slides', after: 6.7, matters: { on: 'room', at: [1.6, 1.6, BAY], half: [3.2, 1.7, 0.4], pull: 1, wider: 4 }, late: inside, stand: inside, behind: 'hole', men: 'busy' },
     { id: 'flood', after: 6.4, matters: { on: 'room', ...WATER, pull: 0.9, wider: 6 }, actions: [lines.up], late: wet, stand: wet, men: 'busy' },
-    { id: 'out', after: 5, when: outside, atMost: 14, matters: { on: 'room', at: [0, TOP, 1], half: [HALF, 0.3, 5], pull: 0.8, wider: 8 }, actions: [{ signal: 'room/roof' }], late: above, stand: above, lost: 16, men: 'busy' },
-    { id: 'below', after: 4, when: (c) => c.piece('room') > T.under - 1, atMost: 12, matters: { on: 'room', at: RISES, half: [2.2, 1.5, 8], pull: 1, wider: 1 }, actions: [{ signal: 'deep/passes' }], late: near, stand: near, lost: 10, men: 'flee' },
+    // Over the roof to its low end and the lake behind it. With the middle of the roof in the middle it was four seconds of tiles.
+    { id: 'out', after: 5, when: outside, atMost: 14, matters: { on: 'room', at: [7, TOP + 0.9, -0.5], half: [4.5, 1.3, 5], pull: 1, wider: 6, back: 0.8 }, actions: [{ signal: 'room/roof' }], late: above, stand: above, lost: 16, men: 'busy' },
+    { id: 'below', after: 4, when: (c) => c.piece('room') > T.under - 1, atMost: 12, matters: { on: 'room', at: RISES, half: [2.2, 1.5, 8], pull: 1, wider: -5 }, actions: [{ signal: 'deep/passes' }], late: near, stand: near, lost: 10, men: 'flee' },
     // Its deep end goes down from under their feet. They swim, and the rest of the house stands up out of the water in front of them.
     { id: 'sinks', after: 8, matters: { on: 'room', at: [-6, 2, FRONT], half: [5, 1.5, 0.5], pull: 1, wider: 5, back: 1 }, actions: [{ piece: 'room', do: 'then' }, { signal: 'room/leaves' }], men: 'flee', lasts: SINKS },
   ],
