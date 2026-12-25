@@ -1,0 +1,34 @@
+
+15-open-gym, seed 1
+plays along       saw it  saddles 94%, go 81%, corner 87%, wall 94%, pool 65%, sun 85%, grass 89%, free 100%
+looks away        saw it  saddles 86%, go 93%, corner 87%, wall 94%, pool 65%, sun 83%, grass 89%, free 100%
+stops             saw it  saddles 100%, go 93%, corner 87%, wall 94%, pool 65%, sun 83%, grass 89%, free 100%
+runs back         saw it  saddles 95%, go 76%, corner 86%, wall 94%, pool 76%, sun 82%, grass 89%, free 100%
+shoots elsewhere  saw it  saddles 95%, go 80%, corner 88%, wall 94%, pool 65%, sun 83%, grass 89%, free 100%
+goes down         saw it  saddles 100%, go 83%, corner 88%, wall 94%, pool 66%, sun 85%, grass 89%, free 100%
+stays behind      saw it  saddles 99%, 2nd: saddles 100%, go 93%, 2nd: go 87%, corner 86%, 2nd: corner 81%, wall 94%, 2nd: wall 74%, pool 65%, 2nd: pool 53%, sun 71%, 2nd: sun 81%, grass 89%, 2nd: grass 74%, free 100%, 2nd: free 99%
+
+15-open-gym, seed 2
+plays along       saw it  saddles 99%, go 74%, corner 88%, wall 94%, pool 65%, sun 83%, grass 91%, free 100%
+looks away        saw it  saddles 86%, go 93%, corner 88%, wall 94%, pool 65%, sun 83%, grass 91%, free 100%
+stops             saw it  saddles 100%, go 93%, corner 88%, wall 94%, pool 65%, sun 83%, grass 89%, free 100%
+runs back         saw it  saddles 93%, go 80%, corner 88%, wall 94%, pool 65%, sun 74%, grass 89%, free 100%
+shoots elsewhere  saw it  saddles 72%, go 90%, corner 87%, wall 94%, pool 64%, sun 83%, grass 89%, free 100%
+goes down         saw it  saddles 100%, go 84%, corner 87%, wall 94%, pool 65%, sun 92%, grass 89%, free 100%
+stays behind      saw it  saddles 100%, 2nd: saddles 100%, go 76%, 2nd: go 87%, corner 88%, 2nd: corner 81%, wall 94%, 2nd: wall 74%, pool 65%, 2nd: pool 52%, sun 86%, 2nd: sun 69%, grass 92%, 2nd: grass 76%, free 100%, 2nd: free 99%
+
+15-open-gym, seed 3
+plays along       saw it  saddles 74%, go 81%, corner 88%, wall 94%, pool 65%, sun 85%, grass 89%, free 100%
+looks away        saw it  saddles 84%, go 93%, corner 88%, wall 94%, pool 65%, sun 85%, grass 89%, free 100%
+stops             saw it  saddles 98%, go 93%, corner 87%, wall 94%, pool 65%, sun 85%, grass 89%, free 100%
+runs back         saw it  saddles 100%, go 79%, corner 89%, wall 94%, pool 77%, sun 86%, grass 89%, free 100%
+shoots elsewhere  saw it  saddles 74%, go 80%, corner 86%, wall 91%, pool 65%, sun 97%, grass 89%, free 100%
+goes down         saw it  saddles 100%, go 80%, corner 97%, wall 94%, pool 65%, sun 85%, grass 89%, free 100%
+stays behind      saw it  saddles 100%, 2nd: saddles 100%, go 82%, 2nd: go 86%, corner 88%, 2nd: corner 80%, wall 94%, 2nd: wall 74%, pool 65%, 2nd: pool 53%, sun 85%, 2nd: sun 68%, grass 88%, 2nd: grass 76%, free 100%, 2nd: free 99%
+
+Seen by six of seven, only the impatient one (runs back) may miss it, in two of three seeds (1, 2, 3):
+15-open-gym: yes
+  yes  saddles 7/7/7, go 7/7/7, corner 7/7/7, wall 7/7/7, pool 7/7/7, sun 7/7/7, grass 7/7/7, free 7/7/7
+
+First hit and finish, which nobody may miss:
+15-open-gym: go 7/7/7; grass 7/7/7

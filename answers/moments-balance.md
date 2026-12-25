@@ -1,6 +1,6 @@
 # moments-balance
 
-Interim, 11 of 16 missions. 'Before' not yet compared, so no verdict on worse yet.
+Interim; 'before' not yet compared, so no verdict on worse yet.
 
 Commit a06459f2, `moments <m> --draw --seeds 3`, pack cloud-inputs (releases in tools/cloud/inputs.json of the commit: 1223-1917, 1224-0802, -1021, -1145, -1715), city index 6c0f61d8. 4 processors, one count at a time. Raw reports in moments-balance-raw/.
 
@@ -20,6 +20,11 @@ Commit a06459f2, `moments <m> --draw --seeds 3`, pack cloud-inputs (releases in 
 | 03 | yes | seat 7/7/7, count 6/6/6, boy 6/5/6, knock 6/5/6, groan 7/7/7, roof 7/7/7, through 7/7/7, down 7/7/7, look back 7/7/7 |
 | 05 | yes | listen 7/7/7, gives 7/7/7, slides 7/7/7, flood 7/7/7, out 7/7/7, below 7/7/7 |
 | 07 | yes | pin 7/7/7, gives 7/7/7, run 7/7/6, swept 7/7/7, bridge 7/7/7, lookback 7/6/7 |
+| 10 | yes | light 7/7/7, whistle 7/7/7, falls 7/6/7, bridge 7/7/7, sinks 7/7/7, planks 7/7/7, down 7/7/7 |
+| 11 | | NO SUMMARY (see raw file) |
+| 12 | yes | nods 7/7/7, line 7/7/7, beam 7/7/6, spark 6/7/7, far 7/7/7, banner 7/7/7, slide 7/7/7, smoke 7/7/7, rows 7/7/7, cane 7/7/7, sheet 7/7/7, bell 7/7/7, pages 7/6/7 |
+| 14 | yes | hook 7/7/7, out 7/7/7, round 7/7/7, rope 7/7/7, street 7/7/6, in 7/6/7, quiet 7/7/7 |
+| 15 | yes | saddles 7/7/7, go 7/7/7, corner 7/7/7, wall 7/7/7, pool 7/7/7, sun 7/7/7, grass 7/7/7, free 7/7/7 |
 
 ## First hit and finish
 
@@ -36,6 +41,10 @@ Commit a06459f2, `moments <m> --draw --seeds 3`, pack cloud-inputs (releases in 
 03-dine-in: count 6/6/6; down 7/7/7
 05-still-water: gives 7/7/7; out 7/7/7
 07-high-water: bridge 7/7/7
+10-epiphany: whistle 7/7/7; planks 7/7/7
+12-quiet-floor: beam 7/7/6 MISSED by runs back (seed 3); bell 7/7/7
+14-office-hours: out 7/7/7; in 7/6/7 MISSED by runs back (seed 2)
+15-open-gym: go 7/7/7; grass 7/7/7
 ```
 
 ## Every kind of player who did not see a step (mission, seed, kind, step, percent)
@@ -59,8 +68,15 @@ Commit a06459f2, `moments <m> --draw --seeds 3`, pack cloud-inputs (releases in 
 - 03, seed 3, runs back, "terms": "terms" in sight for 49% of the 2.8 s, more than half is needed
 - 07, seed 2, runs back, "lookback": "lookback" in sight for 29% of the 8.0 s, more than half is needed
 - 07, seed 3, runs back, "run": "run" in sight for 49% of the 3.0 s, more than half is needed
+- 10, seed 2, looks away, "falls": "falls" in sight for 49% of the 3.8 s, more than half is needed
+- 12, seed 1, runs back, "spark": "spark" in sight for 43% of the 12.0 s, more than half is needed
+- 12, seed 2, goes down, "pages": after the fall in "nods", "pages" in sight for 0% of the 9.0 s, more than half is needed
+- 12, seed 3, runs back, "beam": "beam" in sight for 48% of the 12.0 s, more than half is needed
+- 14, seed 2, runs back, "in": "in" in sight for 3% of the 5.6 s, more than half is needed
+- 14, seed 3, runs back, "street": "street" in sight for 49% of the 4.6 s, more than half is needed
 
 ## Other lines of the reports
 
 - 08 "death": not played to this step: second by shoots elsewhere (seed 3); fall by shoots elsewhere (seed 3); cut by shoots elsewhere (seed 3)
 - 03: not played to this step: count by shoots elsewhere (seed 1, 2, 3); boy by shoots elsewhere (seed 1, 2, 3), looks away (seed 2); knock by shoots elsewhere (seed 1, 2, 3), looks away (seed 2)
+- 11: 11-last-mile has no big moment yet: its course has no piece that moves.
