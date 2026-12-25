@@ -3,7 +3,7 @@
 - **Order 1 (moments 01): holds.** Every step is seen by 6 of 7 in two of three seeds, `wing` included (7/7/6). But `quiet`, the finish, is 6/5/6, and the lab's own line "nobody may miss the finish" says MISSED.
 - **Order 2 (acts 01): does not hold.** All 12 games finish, but with four players somebody was put at the goal twice (before: 5 times). No rules were checked: this counter has none.
 - **Order 3 (16 `wall`): does not hold.** Alone: 5.2 downs in ten minutes (bar 1 to 3) and a quiet of 10 s or less in only 3 of 6 games. Four: 1.6 downs (bar 2 to 4). Near and health hold.
-- Order 4 (moments 16): not started.
+- **Order 4 (moments 16, `breach`): does not hold.** In seed 2 only 5 of 7 see `light` (seeds 1, 2, 3: 7/5/6), and `hand` is over 5 % near the lens (4/8/6 %). Nobody misses the first hit (`goes`) or the finish (`turns`).
 
 Checkout: clean worktree of 08238fc9, one folder; packs cloud-inputs-1224-2101 (core, meshes, arba, audio; models from 1224-1145, army from 1224-0802); md5sum of buildings/index.json 1bb26d05 (sha256sum 95284147). Machine: 4 processors.
 
@@ -82,6 +82,22 @@ Script: `tools/lab/zz-wall.sh` and `.ts` from origin/cloud/mission-16 (not in th
 
 With 18 and 13 downs the true values can easily be a third higher or lower.
 
+## Order 4: `moments 16 --draw --seeds 3`, act `breach`
+
+Players (of 7) who saw the step, seeds 1/2/3:
+
+| light | goes | silence | meet | crush | hand | hold | turns | look |
+|---|---|---|---|---|---|---|---|---|
+| **7/5/6** | 7/7/7 | 7/7/7 | 7/7/7 | 7/7/7 | 7/7/7 | 7/7/7 | 7/7/7 | 7/7/7 |
+
+"Six of seven see every step" I read as in every seed: `light` fails in seed 2. Read as two of three seeds, the count would pass, but the lab's own verdict is still NO, because others than the impatient player miss it in seeds 2 and 3.
+
+Misses of `light` (more than half of its time in sight is needed): shoots elsewhere 4 % (seed 2), goes down 50 % after the fall (seed 2), stays behind 44 % (seed 3).
+
+Near the lens (share of a step's pictures, seeds 1/2/3): light 1/1/2, goes 0/0/0, silence 0/1/0, meet 2/0/2, crush 2/1/1, **hand 4/8/6**, hold 0/1/1, turns 0/1/0, look 3/5/2 %.
+`hand`: the railing of house 5393 (quad-grounds), mostly panel 271, storey 0, met at (-317.8, -6.4, 43.4); worst for looks away (15 %) and goes down (13 %).
+`look` reaches 5 % in seed 2 (rounded); the lab does not count it as over.
+
 ## Seconds to look at
 Mission 01, act `run`; the time is where the lab's recording of the miss ends.
 - seed 3, 0:55, runs back: `slab` only 38 % in sight
@@ -92,6 +108,8 @@ Mission 01, act `run`; the time is where the lab's recording of the miss ends.
 - act `home`: seed 3 (four) 1:55, seed 2 (alone) 1:43: 42 s and 38 s with nothing
 - mission 16, `wall`, alone: seed 2, 1:38, 20 s of quiet; seed 5, 2:07, 13 s; seed 4, 1:38, 12 s
 - mission 16, `wall`, alone: seed 3 has the most downs (6 in 7 minutes); the script does not say when they happen
+- mission 16, `breach` (time from the start of the lab's recording to where the miss ends): seed 2, 0:13, goes down, `light` 50 %; seed 2, 0:24, shoots elsewhere, `light` 4 %; seed 3, 0:20, stays behind, `light` 44 %
+- mission 16, `breach`, seed 2, 0:48, goes down: the railing hides what matters in `hand` (player near x -315)
 
 ## Left out
 Nothing. Three seeds are few: one player more or less changes 6/5/6 to a pass or a fail of a seed.

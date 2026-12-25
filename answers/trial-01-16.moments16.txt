@@ -1,0 +1,44 @@
+
+16-first-day, seed 1
+plays along       saw it  light 57%, goes 82%, silence 95%, meet 100%, crush 100%, hand 100%, hold 97%, turns 98%, look 95%
+looks away        saw it  light 70%, goes 100%, silence 64%, meet 64%, crush 100%, hand 100%, hold 93%, turns 77%, look 79%
+stops             saw it  light 88%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 99%, turns 92%, look 100%
+runs back         saw it  light 100%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 99%, turns 71%, look 100%
+shoots elsewhere  saw it  light 60%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 95%, turns 98%, look 100%
+goes down         saw it  light 68%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 95%, turns 98%, look 100%
+stays behind      saw it  light 95%, 2nd: light 93%, goes 100%, 2nd: goes 100%, silence 100%, 2nd: silence 100%, meet 100%, 2nd: meet 100%, crush 100%, 2nd: crush 100%, hand 100%, 2nd: hand 100%, hold 100%, 2nd: hold 100%, turns 78%, 2nd: turns 95%, look 100%, 2nd: look 100%
+
+16-first-day, seed 2
+plays along       saw it  light 93%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 93%, turns 71%, look 100%
+looks away        saw it  light 63%, goes 78%, silence 64%, meet 64%, crush 100%, hand 100%, hold 91%, turns 77%, look 79%
+stops             saw it  light 79%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 98%, turns 90%, look 100%
+runs back         saw it  light 84%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 65%, turns 62%, look 100%
+shoots elsewhere  MISSED  light 4%, goes 100%, silence 86%, meet 100%, crush 100%, hand 100%, hold 66%, turns 98%, look 63%
+  shoots elsewhere: "light" in sight for 4% of the 11.9 s, more than half is needed
+goes down         MISSED  light 50%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 100%, turns 78%, look 100%
+  goes down: after the fall in "light", "light" in sight for 50% of the 14.9 s, more than half is needed
+stays behind      saw it  light 96%, 2nd: light 93%, goes 100%, 2nd: goes 100%, silence 100%, 2nd: silence 100%, meet 100%, 2nd: meet 100%, crush 100%, 2nd: crush 100%, hand 100%, 2nd: hand 100%, hold 100%, 2nd: hold 100%, turns 79%, 2nd: turns 95%, look 82%, 2nd: look 100%
+
+16-first-day, seed 3
+plays along       saw it  light 73%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 99%, turns 60%, look 73%
+looks away        saw it  light 63%, goes 77%, silence 64%, meet 64%, crush 100%, hand 100%, hold 88%, turns 77%, look 78%
+stops             saw it  light 80%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 98%, turns 92%, look 100%
+runs back         saw it  light 53%, goes 100%, silence 100%, meet 97%, crush 91%, hand 100%, hold 57%, turns 64%, look 100%
+shoots elsewhere  saw it  light 94%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 62%, turns 87%, look 100%
+goes down         saw it  light 86%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 93%, turns 73%, look 100%
+stays behind      MISSED  light 44%, 2nd: light 83%, goes 100%, 2nd: goes 100%, silence 100%, 2nd: silence 100%, meet 94%, 2nd: meet 100%, crush 100%, 2nd: crush 100%, hand 100%, 2nd: hand 100%, hold 100%, 2nd: hold 100%, turns 87%, 2nd: turns 94%, look 100%, 2nd: look 100%
+  stays behind: "light" in sight for 44% of the 13.1 s, more than half is needed
+
+Seen by six of seven, only the impatient one (runs back) may miss it, in two of three seeds (1, 2, 3):
+16-first-day: NO
+  NO   light: seen by 7, 5, 6 of 7. In sight for shoots elsewhere 4% (seed 2); goes down 50% (seed 2); stays behind 44% (seed 3)
+  yes  goes 7/7/7, silence 7/7/7, meet 7/7/7, crush 7/7/7, hand 7/7/7, hold 7/7/7, turns 7/7/7, look 7/7/7
+
+First hit and finish, which nobody may miss:
+16-first-day: goes 7/7/7; turns 7/7/7
+
+Something within 1.5 m of the lens that covers a third of the player or a quarter of what matters: under 5% of a step's pictures in two of three seeds. Only a report, it fails nothing:
+16-first-day: 1 of 9 steps over
+  over hand: 4%, 8%, 6% blocked, what matters is in 100% of the pictures. Worst for looks away 15%, goes down 13%. 2% rail (railing) of house 5393 (quad-grounds), mostly panel 271, storey 0, 2.6 x 3.93 x 0.06 m, met at -317.8 -6.4 43.4, hides what matters (goes down, seed 2, 0:47.8, player at -315.0 -7.4 42.6); 2% piece heap, mostly block 0 at 0 0.5 0, 2.8 x 3 x 10.2 m, met at -1.2 2.0 2.1 of the piece, hides the player (looks away, seed 2, 0:44.9, player at -314.8 -7.4 42.6); 1% prisoner (ours/10), met at -317.3 -5.8 43.6, hides what matters (stops, seed 1, 0:46.3, player at -314.8 -7.7 42.6)
+  under light 1%/1%/2% (there 95%), goes 0%/0%/0% (there 100%), silence 0%/1%/0% (there 96%), meet 2%/0%/2% (there 96%), crush 2%/1%/1% (there 100%), hold 0%/1%/1% (there 95%), turns 0%/1%/0% (there 88%), look 3%/5%/2% (there 95%)
+Only what the simulation knows is counted. Things that are only drawn (ropes, curtains, dust, smoke, flags) can hide the picture and are not in these numbers.
