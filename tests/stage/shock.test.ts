@@ -102,3 +102,86 @@ test('the same on every screen', () => {
   const [a, b] = [0, 1].map(() => play(many('sit'), { [T0]: [bang(AT)] }, 6));
   assert.deepEqual(a.map((m) => [...m.values()]), b.map((m) => [...m.values()]));
 });
+
+// ---- Chairs, neighbours and ways out ----
+
+test('some take hold of whoever stands next to them, and both go down, one after the other', () => {
+  const people = () => Array.from({ length: 24 }, (_, i) => person('n' + i, [(i >> 1) % 6 * 2.4 - 6 + (i & 1) * 0.9, 0, 3 + Math.floor(i / 12) * 2], 'wait'));
+  const shock = new Shock(), held = new Map<string, string>(), down = new Map<string, number>(), apart = new Map<string, number>();
+  for (let k = 0; k <= 240; k++) {
+    const f = { t: 10 + k / 30, notes: people(), s: { players: [], people: [] } } as unknown as Frame, was = people();
+    if (k === T0) shock.events([bang(AT)]);
+    shock.apply(f, open);
+    for (const [key, e] of shock.eyes) if (e.hand) held.set(key, e.hand);
+    f.notes.forEach((n, i) => { if (n.pose !== was[i].pose && !down.has(n.key)) down.set(n.key, k); });
+    for (const [a, b] of held) { const [p, q] = [a, b].map((x) => f.notes.find((n) => n.key === x)!.position); apart.set(a, Math.min(apart.get(a) ?? 9, Math.hypot(p[0] - q[0], p[2] - q[2]))); }
+  }
+  assert.ok(held.size >= 2 && held.size <= 8, `${held.size} of 12 pairs`);
+  for (const [a, b] of held) {
+    assert.ok(!held.has(b), 'nobody pulls and is pulled');
+    assert.ok(down.get(b)! > down.get(a)! && down.get(b)! - T0 <= 27 + 1, `${a} at ${down.get(a)! - T0}, ${b} at ${down.get(b)! - T0}`);
+    assert.ok(apart.get(a)! < 0.7 && apart.get(a)! > 0.5, `${a} and ${b}: ${apart.get(a)!.toFixed(2)} m, an arm's length`);
+  }
+});
+/** A house of ten metres with nobody in it, to the right. Behind it nobody is seen from the left. */
+const house = (x: number, z: number, r = 0) => x > 4 - r && x < 6 + r && z > -5 - r && z < 5 + r;
+const town: Level = { ...open, blocked: (x, _y, z, r) => house(x, z, r), covered: (x, _y, z, X, _Y, Z) => { for (let k = 0; k <= 60; k++) if (house(x + ((X - x) * k) / 60, z + ((Z - z) * k) / 60)) return true; return false; } };
+const few = () => Array.from({ length: 10 }, (_, i) => person('l' + i, [0.5 + (i % 5) * 0.8, 0, 3 + (i >> 2) * 1.2], 'wait'));
+test('whoever has a free way to a corner goes there, round the house and not through it, and comes back', () => {
+  const at: Vec3 = [-3, 0, 0], out = play(few, { [T0]: [death(at)] }, 150, town);
+  const gone = few().filter((n) => out.some((m) => Math.hypot(m.get(n.key)!.position[0] - n.position[0], m.get(n.key)!.position[2] - n.position[2]) > 2));
+  assert.ok(gone.length >= 2 && gone.length < 10, `${gone.length} of 10 leave`);
+  for (const n of gone) {
+    let far = 0;
+    out.forEach((m, k) => {
+      const p = m.get(n.key)!, was = k ? out[k - 1].get(n.key)! : p, way = Math.hypot(p.position[0] - was.position[0], p.position[2] - was.position[2]), turn = Math.abs(Math.atan2(Math.sin(p.yaw - was.yaw), Math.cos(p.yaw - was.yaw)));
+      assert.ok(!house(p.position[0], p.position[2], 0.2), `${n.key} is in the wall at ${(k / 30).toFixed(1)} s`);
+      assert.ok(way < 0.16 && turn < 0.95, `${n.key} jumps at ${(k / 30).toFixed(1)} s: ${way.toFixed(2)} m, ${turn.toFixed(2)}`);
+      if (Math.hypot(p.position[0] - n.position[0], p.position[2] - n.position[2]) > 2 && town.covered(at[0], 1.3, at[2], p.position[0], 0.8, p.position[2])) far++;
+    });
+    assert.ok(far > 30 * 30, `${n.key} is hidden for ${(far / 30).toFixed(0)} s`);
+    const last = out.at(-1)!.get(n.key)!;
+    assert.ok(Math.hypot(last.position[0] - n.position[0], last.position[2] - n.position[2]) < 0.05 && last.pose === 'wait', `${n.key} is back`);
+  }
+});
+test('nobody leaves through a fight, from an open field, or who belongs to the game itself', () => {
+  const leave = (people: () => Note[], level: Level, soldiers?: [number, number][], players: Vec3[] = []) => {
+    const shock = new Shock(); let most = 0;
+    for (let k = 0; k <= 1200; k++) {
+      const a = soldiers ?? [], f = { t: 10 + k / 30, notes: people(), s: { players: players.map((position) => ({ position })), people: [], soldiers: { count: a.length, x: a.map((m) => m[0]), y: a.map(() => 0), z: a.map((m) => m[1]), anim: a.map(() => 0) } } } as unknown as Frame;
+      if (k === T0) shock.events([death([-3, 0, 0])]);
+      shock.apply(f, level);
+      f.notes.forEach((n, i) => (most = Math.max(most, Math.hypot(n.position[0] - people()[i].position[0], n.position[2] - people()[i].position[2]))));
+    }
+    return most;
+  };
+  assert.ok(leave(few, town) > 3, 'the way is free');
+  assert.ok(leave(few, open) < 1, 'nowhere to hide');
+  assert.ok(leave(few, town, [[5, 9]]) < 1, 'a soldier stands at the corner');
+  assert.ok(leave(() => few().map((n) => ({ ...n, key: 'person:' + n.key })), town) < 1, 'the game knows where they are');
+  assert.ok(leave(() => few().map((n) => ({ ...n, pose: 'help' as Pose })), town) < 1, 'whoever wants something stays');
+});
+test('whoever is leaving stops before a soldier with the hands up, and goes on once he has passed', () => {
+  let stopped = 0;
+  // He runs past the corner of the house, each time a little later, once and for all or to stand there for a while.
+  for (const [late, stands] of [[-3, 0], [-2.5, 0], [-2, 0], [-1.5, 0], [-1, 0], [-0.5, 0], [0, 0], [1, 0], [-2, 12], [-1, 12]]) {
+    const shock = new Shock(), was = new Map<string, Vec3>(), top = new Map<string, number>(), up = new Set<string>(), start = few();
+    for (let k = 0; k <= 55 * 30; k++) {
+      const t = k / 30 - 1 - late, there = 26 / 3.4, x = 30 - 3.4 * (t < there ? Math.max(0, t) : Math.max(there, t - stands)), z = 6.4;
+      const f = { t: 10 + k / 30, notes: few(), s: { players: [], people: [], soldiers: { count: 1, id: [7], x: [x], y: [0], z: [z], anim: [0] } } } as unknown as Frame;
+      if (k === T0) shock.events([death([-3, 0, 0])]);
+      shock.apply(f, town);
+      f.notes.forEach((n, i) => {
+        const p = n.position, w = was.get(n.key) ?? p, step = Math.hypot(p[0] - w[0], p[2] - w[2]), now = Math.hypot(p[0] - x, p[2] - z), then = Math.hypot(w[0] - x, w[2] - z), out = Math.hypot(p[0] - start[i].position[0], p[2] - start[i].position[2]);
+        was.set(n.key, [...p]);
+        if (out > 1 && n.pose === 'frozen' && shock.eyes.get(n.key)) up.add(n.key);
+        if (out > 1) assert.ok(step < 0.03 || now > then - 1e-6 || now > 1.7, `${n.key} walks up to him: ${now.toFixed(2)} m at ${(k / 30).toFixed(1)} s, he came at ${late}`);
+        top.set(n.key, Math.max(top.get(n.key) ?? 0, out));
+        assert.ok(out > 1.5 || top.get(n.key)! < 2.5, `${n.key} is back in the crowd at ${(k / 30).toFixed(1)} s`);
+      });
+    }
+    stopped += up.size;
+    for (const key of up) { const p = was.get(key)!; assert.ok(town.covered(-3, 1.3, 0, p[0], 0.8, p[2]), `${key} gets there in the end`); }
+  }
+  assert.ok(stopped >= 6, `${stopped} have stopped`);
+});
