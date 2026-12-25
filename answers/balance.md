@@ -7,13 +7,14 @@ Commit 0a474031. Inputs: core+meshes cloud-inputs-1224-1715, arba+models 1224-11
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 09 | alone | 0.32 (1 to 2.5; 3 downs) |  | 8 of 8 |  | 0 |  | 1 |  | 11:36 (10:26-13:01) |  | 11% |  | 27 |  | 64 s, lift, seed 8, 7:06 |  | cloth (2 of 3) |  |
 | 09 | four | 0.13 (2 to 4.5; 2 downs) |  | 4 of 4 |  | 0 |  | 0 |  | 9:48 (8:41-10:39) |  | 2% |  | 28 |  | 16 s, drive, seed 4, 9:03 |  | knocking, cloth (1 of 2) |  |
-| 10 | alone | 2.20 (1 to 2.5; 23 downs) |  | 8 of 8 |  | 5 |  | 0 |  | 13:03 (11:46-14:43) |  | 6% |  | 24 |  | 37 s, star, seed 2, 10:02 |  | houses (12 of 23) |  |
-| 10 | four | 1.91 (2 to 4.5; 37 downs) |  | 4 of 4 |  | 2 |  | 0 |  | 12:06 (10:30-13:06) |  | 1% |  | 6 |  | 41 s, star, seed 3, 10:19 |  | court (28 of 37) |  |
+| 10 | alone | 2.20 (1 to 2.5; 23 downs) |  | 8 of 8 |  | 5 |  | 0 |  | 13:03 (11:46-14:43) |  | 4% |  | 108 |  | 37 s, star, seed 2, 10:02 |  | houses (12 of 23) |  |
+| 10 | four | 1.91 (2 to 4.5; 37 downs) |  | 4 of 4 |  | 2 |  | 0 |  | 12:06 (10:30-13:06) |  | 1% |  | 67 |  | 41 s, star, seed 3, 10:19 |  | court (28 of 37) |  |
 
 
-**Dangerous acts** (my reading, the order names none): acts in which somebody attacks at least 5% of the time in the "before" games alone. The same list counts for four and for "after". Attack share and health lost are pooled over these acts, per player.
+**Dangerous acts** (my reading, the order names none): acts in which, in the "before" games alone, somebody attacks at least 5% of the time or a player loses at least 5 health a minute. The same list counts for four and for "after". Attack share and health lost are pooled over these acts, per player.
+Note on the counter: its attack share can read 0% in an act that hurts a lot (mission 10, court: 0% attacks, 250 to 312 health a minute), so read it with the health column.
 - 09: roof, knocking, lean, cloth, lift
-- 10: drag
+- 10: houses, drag, court
 
 **So few games prove little.** Where a row has about five downs or fewer in all, the true value can be anything from half to twice as much, or further off. The downs of each row are in brackets.
 
