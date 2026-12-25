@@ -1,5 +1,5 @@
-state: handoff
-step: the roommate at the fridge is done; the two who brush past each other were already done in 5d6373b9, which is NOT in cloud/next yet; the second in mission 6 is found
+state: working
+step: cloud/next (f5a71067) merged; first the two bars above the count (missions 2 and 7), as a commit of their own for the noon trial; then the bodies in fear of mission 1's run
 ## Take over
 **c4388bd7.** cloud/next (fcee624e) is merged into it, so these files can be taken as they are. cloud/next has 02c17248; these came after it:
 1. **The roommate at the open fridge, mission 1** (commit c4388bd7): `src/client/stage/roommate.ts` (new), `src/client/stage/missions/01.ts` (one import, one call), `src/client/stage/people.ts`, `tests/stage/roommate.test.ts` (new). He has a mug in his hand. When the dogs bark he turns to the window, says his line half turned, drinks three seconds later, looks out again, turns back to the fridge, and so on: never more than 2.6 s without something. At the horn he drops the mug. His place and his words are untouched. He cannot shut the door: fridge and door are one fixed piece of the building.
