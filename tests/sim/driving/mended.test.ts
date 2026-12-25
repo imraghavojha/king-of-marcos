@@ -58,6 +58,13 @@ test('one step after the host\'s answer the driver\'s own machine sees the same 
   }
   assert.ok(same === 40 && blows >= 1 && o.position[2] < -22);
 });
+test('a car that the mission holds across the road gives no way, also one on its side, and whoever hits it gets away', () => {
+  for (const side of [0, 1]) {
+    const { go, v, o } = lot('pickup', [saloon([0, 0, -22])]); o.held = 0; if (side) { const k = Math.sin(o.yaw / 2) * Math.SQRT1_2, w = Math.cos(o.yaw / 2) * Math.SQRT1_2; o.rotation = [k, k, w, w]; }
+    v.speed = v.driveSpeed = 16; go(60, { moveY: 1 }); assert.ok(v.position[2] > -20, `at ${v.position[2].toFixed(1)}`); assert.deepEqual(o.position, [0, 0, -22]); assert.ok(v.health > 480);
+    const at = v.position[2]; go(60, { moveY: -1 }); assert.ok(v.position[2] > at + 3);
+  }
+});
 test('a car with nobody in it stands on a slope, and one that is pushed there comes to a stand again', () => {
   const W = { groundHeight: (_x: number, z: number) => z * 0.18 };
   for (const kind of KINDS) for (const [speed, slip] of [[0, 0], [6, 0], [-3, 4], [0, 7]]) {

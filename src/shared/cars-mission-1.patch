@@ -1,0 +1,24 @@
+diff --git a/content/missions/01-quiet-hours/drive.ts b/content/missions/01-quiet-hours/drive.ts
+index 66e0452b..fd8c96a3 100644
+--- a/content/missions/01-quiet-hours/drive.ts
++++ b/content/missions/01-quiet-hours/drive.ts
+@@ -32,6 +32,9 @@ const lead = (c: C): Car | undefined =>
+   host(c)
+     .s.vehicles.filter((v) => v.occupants.length && v.health > 0)
+     .sort((a, b) => along(b.position, reached(c)).s - along(a.position, reached(c)).s)[0];
++/** Cars do not drive through each other: the way leads past the wreck on its right and past the bus over the lawn on its left, and back to the middle. */
++const round = (s: number) => 7.5 * past(s, S.stone) - 9.5 * past(s, S.bus);
++const past = (s: number, at: number) => Math.max(0, Math.min(1, (s - at + 45) / 25, (at + 70 - s) / 25));
+ /** Where the way goes on. By River Road as well, for whoever leaves by the back gate. */
+ export function onward(c: C): Vec3 {
+   const car = lead(c),
+@@ -45,7 +48,8 @@ export function onward(c: C): Vec3 {
+   const here = along(p, reached(c));
+   if (here.off > 45 && reached(c) < 208 && (p[2] > -235 || p[0] > 3645)) return ahead(p, c.counters.leg ?? leg(p));
+   // Shorter round the corner of building 4, or people cut it.
+-  return on(Math.max(reached(c) - 20, here.s) + (here.s < 200 ? 22 : 42)).at;
++  const s = Math.max(reached(c) - 20, here.s) + (here.s < 200 ? 22 : 42);
++  return on(s, round(s)).at;
+ }
+ /** Somebody who fights is within 25 m. */
+ function threatened(c: C, at: Vec3) {

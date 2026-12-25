@@ -22,7 +22,7 @@ export async function meetings(id: string, tell?: (m: Meeting) => void): Promise
     // Jumping into this act never comes to an end (24 December, before anything was changed here: STATUS.md). The van is the same in all others.
     if (id === '09-top-down' && act.id === 'door') continue;
     const y = Yard.open(mission); startAt(y.g, act.id); y.play(4);
-    const { g } = y, { s, world: W } = g, list = s.vehicles.filter((o) => o.kind !== 'horse' && o.kind !== 'glassBoat' && o.position[1] > -500 && o.held === undefined);
+    const { g } = y, { s, world: W } = g, list = s.vehicles.filter((o) => o.kind !== 'horse' && o.kind !== 'glassBoat' && o.position[1] > -500);
     for (const o of list) {
       const key = `${o.tag ?? o.id} ${o.kind}${o.held === undefined ? '' : ', held'}`, name = `${key} ${o.position.map((n) => n.toFixed(0))}`;
       if (done.has(name)) continue; done.add(name);
@@ -47,7 +47,7 @@ export async function meetings(id: string, tell?: (m: Meeting) => void): Promise
       const gone = y.play(1.6, () => ({ moveY: 0.3 }), () => { inside ||= withinVehicle(o, v.position[0], v.position[2], 0); beyond ||= ahead() < 0; left = Math.min(left, v.speed); return p.vehicle !== v.id; });
       const pushed = Math.hypot(o.position[0] - at[0], o.position[2] - at[2]); least = [...v.position];
       // The mission itself has taken him out of it: nothing is shown by that.
-      if (gone || o.held !== undefined) { closed.push(name); continue; }
+      if (gone) { closed.push(name); continue; }
       y.play(1.6, () => ({ moveY: -1 }), () => p.vehicle !== v.id);
       const m = { act: act.id, car: key, held: o.held !== undefined, drives, left, pushed, inside, beyond, back: Math.hypot(v.position[0] - least[0], v.position[2] - least[2]) };
       all.push(m); tell?.(m);
