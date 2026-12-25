@@ -1,0 +1,506 @@
+--- a/src/shared/gait.ts
++++ b/src/shared/gait.ts
+@@ -87,5 +87,21 @@
+ 
+ /** One step of somebody who has been struck: three quarters of the speed is left, and his own will comes back slowly. */
+ export function stagger(v: [number, number, number], wantX: number, wantZ: number) { v[0] = v[0] * 0.73 + wantX * 0.05; v[2] = v[2] * 0.73 + wantZ * 0.05; }
++/**
++ * A push that he takes on his feet (sim/jostle.ts): no jerk as from a blow, but steps to catch himself. It lasts at most `steps`, and the speed he was
++ * given runs out evenly meanwhile. `mark` + steps left stands in `motion.thrown`, so nothing else has to be sent. `sure`: with so few left he has
++ * his balance again and may aim.
++ */
++export const REEL = { steps: 18, mark: 32, sure: 9 };
++/** Steps he still reels, or 0. */
++export const reeling = (thrown: number | undefined) => (thrown !== undefined && thrown > REEL.mark ? thrown - REEL.mark : 0);
++/** What his keys count for in this step, 0 to 1. Less the harder he was pushed, and all of it again when he stands. */
++export const willing = (thrown: number | undefined) => 1 - reeling(thrown) / REEL.steps;
++export function reel(v: [number, number, number], wantX: number, wantZ: number, thrown: number) {
++  const left = reeling(thrown), k = (left - 1) / left, w = willing(thrown);
++  v[0] = wantX * w + (v[0] - wantX * w) * k; v[2] = wantZ * w + (v[2] - wantZ * w) * k;
++}
++/** Metres that a push of so many metres per second takes somebody who wants to stand. */
++export const reels = (speed: number, steps: number) => (speed * (steps - 1)) / 60;
+ /** All numbers that decide where a step ends. Part of what a page and a server compare before they play together, see PROTOCOL. */
+-export const FEEL = JSON.stringify([PACE, SIDEWAYS, BACKWARDS, PUSH, THROWN, CLIMB, DESCEND, gait.on]);
++export const FEEL = JSON.stringify([PACE, SIDEWAYS, BACKWARDS, PUSH, THROWN, REEL, CLIMB, DESCEND, gait.on]);
+--- a/src/shared/movement.ts
++++ b/src/shared/movement.ts
+@@ -2,7 +2,7 @@
+ import { drop, grab, stepStunt, swept } from './stunts.ts';
+ import { vehicleHeight, withinVehicle } from './vehicle.ts';
+ import { TICK_DT as dt } from './constants.ts';
+-import { drive, facing, gait, PACE, packWish, stagger, steepness } from './gait.ts';
++import { drive, facing, gait, PACE, packWish, REEL, reel, reeling, stagger, steepness } from './gait.ts';
+ import { Button as B, type InputFrame, type PlayerState, type Vec3 } from './types.ts';
+ 
+ export interface MovementWorld {
+@@ -48,12 +48,13 @@
+  */
+ export const inOtherHands = (p: Pick<PlayerState, 'draggedBy' | 'hooked' | 'stunt'>) =>
+   p.draggedBy !== undefined || p.hooked !== undefined || p.stunt?.kind === 'held' || p.stunt?.kind === 'lift' || p.stunt?.kind === 'carried';
+-/** A blow, a blast or something heavy sends him that way, metres per second. He staggers about a tenth of a second's worth of it. */
+-export function strike(p: PlayerState, vx: number, vz: number, up = 0) {
++/** A blow, a blast or something heavy sends him that way, metres per second. He staggers about a tenth of a second's worth of it. With `reels`
++ * he keeps his feet and catches himself within so many steps, see REEL in gait.ts. */
++export function strike(p: PlayerState, vx: number, vz: number, up = 0, reels = 0) {
+   p.velocity[0] = vx;
+   p.velocity[2] = vz;
+   if (up) p.velocity[1] = up;
+-  if (gait.on) (p.motion ??= newMotion()).thrown = 11;
++  if (gait.on) (p.motion ??= newMotion()).thrown = reels ? REEL.mark + Math.min(REEL.steps, reels) : 11;
+ }
+ /** Metres per second of somebody who has no reason to hurry. */
+ export const STROLL = 1.5;
+@@ -318,7 +319,7 @@
+   const m = (p.motion ??= newMotion());
+   if (m.wish !== undefined) delete m.wish;
+   const staggers = m.thrown;
+-  if (m.thrown && !--m.thrown) delete m.thrown;
++  if (m.thrown && (!--m.thrown || m.thrown === REEL.mark)) delete m.thrown;
+   if (p.netTicks) p.netTicks--;
+   const floored = !!p.floored;
+   if (floored && !--p.floored!) delete p.floored;
+@@ -339,7 +340,7 @@
+   p.ackSeq = input.seq;
+   p.yaw = input.yaw;
+   p.pitch = input.pitch;
+-  p.aiming = !!(b & B.aim) && !floored && !p.carrying;
++  p.aiming = !!(b & B.aim) && !floored && !p.carrying && reeling(staggers) <= REEL.sure;
+   const course = world.course;
+   // Every question about moving ground is about the tick this step leads to.
+   if (course) course.now = p.clock = (p.clock ?? 0) + 1;
+@@ -604,7 +605,8 @@
+         m.wish = packWish(dx * on, dz * on);
+         askX = dx * on;
+         askZ = dz * on;
+-        if (staggers) stagger(v, dx * on, dz * on);
++        if (reeling(staggers)) reel(v, dx * on, dz * on, staggers!);
++        else if (staggers) stagger(v, dx * on, dz * on);
+         else drive(v, dx * on, dz * on, 1 - 0.91 * slip, dt, faces || crouch || !!p.crush);
+         // On a floor that tips his shoes hold against the pull, and the further he slides the more, but the less the steeper it is.
+         if (slip) {
+--- a/src/sim/BODY.md
++++ b/src/sim/BODY.md
+@@ -26,6 +26,13 @@
+ * A stagger loses 21% of its speed with every tick, so `metres` is about 0.159 × speed. A man in a pose or a herd is told with `metres` 0.
+ * One `stagger` per man and tick, the last one with the whole speed. At most 24 events per tick, those nearest to a player. None further than 60 m away.
+ 
++## Who pushes a player
++
++[jostle.ts](jostle.ts), only with the new walk (`gait.on`). A shield or two hands, a man who runs for his life, the flank of a horse, a heaving crowd, the wave of a blast: mass and speed decide how much of it he gets, 0.7 to 5.5 m/s. He is told `stagger` with `ticks` (at most 18) and the real `metres`, keeps his feet and can walk and shoot; above 2.4 m/s his aim waits until he has his balance (`REEL` in [gait.ts](../shared/gait.ts)). At most one push in 30 ticks, one hard one in 60, and after a hard one nobody begins a blow at him for 21 ticks (`spareHim`). It never sends him into a wall or over an edge, and it hurts nobody. Behind a wall, on the floor or held, a blast is still only a `shove`.
++
++* **Two friends who run into each other** get a `shove` with cause `body`, `ticks` 0: seen, never felt in speed or aim.
++* **A player who runs into a soldier** is told nothing and loses nothing. That is only drawn, by [characters/physical](../client/characters/physical/README.md).
++
+ ## `snapshot.maimed`
+ 
+ `[{ id, what }]`, only men with something that lasts, so that a late joiner needs no event. Bits of `what`: 1 left leg, 2 right leg, 4 weapon gone, 8 shield gone, 16 on one knee, 32 has given up, 64 plays dead.
+--- a/src/sim/army.ts
++++ b/src/sim/army.ts
+@@ -12,6 +12,7 @@
+ import { slot } from './slots.ts';
+ import { explode, hurt, launch, wound } from './combat.ts';
+ import { HOLD, hold, nerveTick, ringing, standing } from './nerve.ts';
++import { spareHim } from './jostle.ts';
+ import { flying, shy } from './kick.ts';
+ import { dazed } from './toss.ts';
+ import { lureTick } from './lure.ts';
+@@ -803,6 +804,7 @@
+       !(u === U.duelist && s.duel && s.duel.soldier !== i + 1) &&
+       !a.delay[i] &&
+       d <= r &&
++      (ranged || e > 0 || !spareHim(g, p)) &&
+       attacks[k] < (ranged ? rule.ranged : regroup ? 1 : rule.melee) &&
+       (e > 0 || s.time >= (ranged ? guard.shot : Math.max(guard.strike, guard.still ?? 0))) &&
+       e !== 5 &&
+--- a/src/sim/body.ts
++++ b/src/sim/body.ts
+@@ -1,5 +1,6 @@
+ import type { Game } from './index.ts';
+ import type { BodyEvent, PlayerState, Vec3 } from '../shared/types.ts';
++import { gait } from '../shared/gait.ts';
+ import { withinVehicle } from '../shared/vehicle.ts';
+ import { anim as A, counter, unit as U, type Cause, type Part } from './state.ts';
+ import { mayControl, took } from './control.ts';
+@@ -251,7 +252,8 @@
+   return false;
+ }
+ 
+-/** A push that a player feels. With his back to a drop it takes him off his feet, but never twice in a row (control.ts). */
++/** A push that a player feels. With his back to a drop a hard one takes him off his feet, but never twice in a row (control.ts). True if it has.
++ * Any other hard one is a matter for jostle.ts. */
+ export function shoved(g: Game, p: PlayerState, i: number, dx: number, dz: number, speed: number, hard: boolean) {
+   const d = Math.max(0.01, Math.hypot(dx, dz)),
+     push: Vec3 = [(dx / d) * speed, 0, (dz / d) * speed],
+@@ -268,10 +270,12 @@
+       kit.reload = kit.stage = 0;
+       contactPlayer(g, p, { what: 'fall', cause: 'hands', by, push, ticks: 20, metres: speed * 0.05 });
+       counter(g.s, 'body/playerFell');
+-      return;
++      return true;
+     }
+   }
++  if (hard && gait.on) return false;
+   contactPlayer(g, p, { what: 'shove', part: 'torso', cause: 'hands', by, push, metres: speed * 0.035 });
++  return false;
+ }
+ /** A moving car that brushes a player on foot. Only told, once in half a second: nothing is taken from him and nobody is moved. */
+ export function brushed(g: Game) {
+--- a/src/sim/combat.ts
++++ b/src/sim/combat.ts
+@@ -1,3 +1,4 @@
++import { jostle, wave } from './jostle.ts';
+ import { blastParked, strikeParked } from './parked-combat.ts';
+ import { bandsHear } from './bands.ts';
+ import { withdrawReserves } from './roles.ts';
+@@ -553,10 +554,10 @@
+       (!enemy || rangedHit(g, p))
+     )
+       hurt(g, p, damage * 0.52 * (1 - d / r), o);
+-    // Nothing is taken from him by the wave alone. It is only seen.
++    // Out in the open the wave moves him. Behind something, or already on the floor, it is only seen. A fire has none.
+     if (d < r * 2.2 && p.health > 0) {
+-      const k = (1 - d / (r * 2.2)) * 9;
+-      contactPlayer(g, p, { what: 'shove', cause: 'blast', at: o, push: [((p.position[0] - x) / Math.max(0.3, d)) * k, k * 0.4, ((p.position[2] - z) / Math.max(0.3, d)) * k] });
++      const k = wave(d, r), far = Math.max(0.3, Math.hypot(p.position[0] - x, p.position[2] - z)), push = { x: ((p.position[0] - x) / far) * k, z: ((p.position[2] - z) / far) * k, cause: 'blast' as const, at: o };
++      if (kind === 'firePot' || W.covered(x, y, z, p.position[0], p.position[1] + 1, p.position[2], -1, source) || !jostle(g, p, push)) contactPlayer(g, p, { what: 'shove', cause: 'blast', at: o, push: [((p.position[0] - x) / Math.max(0.3, d)) * k, k * 0.4, ((p.position[2] - z) / Math.max(0.3, d)) * k] });
+     }
+   }
+   for (const car of s.vehicles) {
+--- a/src/sim/index.ts
++++ b/src/sim/index.ts
+@@ -37,6 +37,7 @@
+ import { leaveShock, takeShock } from './shock.ts';
+ import { brushed, maimedList, tellBodies } from './body.ts';
+ import { meetCars } from './cars.ts';
++import { jostleTick } from './jostle.ts';
+ import './groups/index.ts';
+ import { finite, places } from './finite.ts';
+ import { beginPieces, heaveTick, stayAboard } from './heave.ts';
+@@ -476,6 +477,7 @@
+     // Whoever has knelt gets up again, also where the mission forgets to ask. A second call in the same tick costs nothing.
+     if ((s as { gestures?: unknown }).gestures) gestures(this);
+     takeGlances(this);
++    jostleTick(this);
+     if (s.vehicles.length) {
+       meetCars(this);
+       brushed(this);
+--- a/src/sim/jostle.ts
++++ b/src/sim/jostle.ts
+@@ -0,0 +1,163 @@
++import { gait, REEL, reels } from '../shared/gait.ts';
++import { strike } from '../shared/movement.ts';
++import type { BodyEvent, PlayerState, Vec3 } from '../shared/types.ts';
++import { contact, contactPlayer } from './body.ts';
++import { helpless } from './control.ts';
++import type { Game } from './index.ts';
++import { unit as U } from './state.ts';
++
++// Who pushes a player, and how far. A shield, the shoulder of a man who runs for his life, the flank of a horse, the wave of a blast, a
++// friend who does not look where he runs, a crowd that heaves. What he gets of it follows from the mass and the speed of whoever
++// pushes, as two bodies share their speed when they meet. A light push costs him half a step, a heavy one three. He stays on his feet and
++// can walk and shoot all the time, only his aim waits until he has his balance (REEL in gait.ts). Nobody is hurt by it.
++//
++// A player who runs into somebody loses nothing by it: that is only drawn (characters/physical). Blows with a weapon do not come here: pressure.ts, nudge. Cars: cars.ts. Whoever has a drop behind him and is shoved hard: shoved() in body.ts.
++
++/** Kilograms with what he carries: the player, a man without armour, in mail, in plate, a horse with its rider. A shield as large as a door is as much as mail. */
++const HIMSELF = 100, BARE = 80, MAIL = 95, PLATE = 115, HORSE = 560, SHIELD = 12;
++/** People are neither balls nor sacks of flour. */
++const SPRINGS = 1.2,
++  /** Metres per second. More he does not get, or he would have to fall. Up to LIGHT it is a light one, and below FELT nobody notices. */
++  MOST = 5.5, LIGHT = 2.4, FELT = 0.7,
++  /** Ticks between two pushes, and after a heavy one all others are light for so long. Nobody is passed on from shield to shield. */
++  APART = 30, HEAVY = 60,
++  /** Whoever brushes past pulls him along a little. */
++  RUBS = 0.35,
++  /** Ticks after a hard push in which nobody begins a blow at him. */
++  SPARED = 21;
++
++const heavyUnits: Partial<Record<number, number>> = { [U.knight]: PLATE, [U.boss]: PLATE, [U.porter]: PLATE, [U.manAtArms]: MAIL, [U.spearman]: MAIL, [U.sergeant]: MAIL, [U.pavise]: MAIL + SHIELD };
++export function massOf(g: Game, i: number) {
++  const b = g.s.army.view;
++  return b.flags[i] & 8 ? HORSE : (heavyUnits[b.unit[i]] ?? BARE) + (b.shield[i] ? SHIELD : 0);
++}
++/** Metres per second that somebody who stands gets from whoever comes at him with this mass and speed. */
++export const gives = (mass: number, speed: number) => (SPRINGS * speed * mass) / (mass + HIMSELF);
++/** Steps until he has caught himself. */
++export const lasts = (speed: number) => Math.min(REEL.steps, Math.round(4 + speed * 2.6));
++
++const busy = (p: PlayerState) =>
++  p.health <= 0 || p.vehicle !== null || p.deck !== undefined || p.draggedBy !== undefined || p.dragging !== undefined || !!p.swimming || !!p.stunt || !!p.motion?.ticks || !!p.motion?.thrown || (p.stance !== 'stand' && p.stance !== 'crouch');
++/** How far he can go that way: to a wall, to somebody's body, to an edge. */
++function room(g: Game, p: PlayerState, x: number, z: number, far: number) {
++  const w = g.world, a = g.s.army, b = a.view, q = p.position, solid = w.boxes.length || w.ground || w.lot || w.course;
++  let free = far;
++  if (solid)
++    for (let r = 0.2; r < far + 0.5; r += 0.2) {
++      const X = q[0] + x * r, Z = q[2] + z * r, floor = w.groundHeight(X, Z, q[1] + 0.4);
++      // He himself is 0.3 m wide, and at an edge his heels need ground.
++      if (floor < q[1] - 0.5 || w.blocked(X, Math.max(floor, q[1]), Z, 0.1, 1.5, true)) { free = Math.max(0, r - 0.55); break; }
++    }
++  for (let i = 0; i < b.count; i++) {
++    const u = b.x[i] - q[0], v = b.z[i] - q[2];
++    if (u > 2.4 || u < -2.4 || v > 2.4 || v < -2.4 || !(a.hp[i] > 0) || Math.abs(b.y[i] - q[1]) > 1.2) continue;
++    const along = u * x + v * z, beside = Math.abs(u * z - v * x);
++    if (along > 0.15 && beside < 0.42) free = Math.min(free, Math.max(0, along - 0.5));
++  }
++  return free;
++}
++
++export interface Push { /** Metres per second he gets, x and z. */ x: number; z: number; cause: NonNullable<BodyEvent['cause']>; by?: number; at?: Vec3; /** Never more than a light one. */ light?: boolean }
++/** Pushes him, if this is a moment in which he can be pushed. True if it moved him. */
++export function jostle(g: Game, p: PlayerState, push: Push) {
++  const s = g.s, last = `jostle/${p.id}`, hard = `jostle/hard/${p.id}`;
++  let speed = Math.hypot(push.x, push.z);
++  if (!gait.on || speed < FELT || busy(p) || helpless(g, p) || s.time - (s.counters[last] ?? -APART) < APART) return false;
++  const x = push.x / speed, z = push.z / speed, heavy = !push.light && s.time - (s.counters[hard] ?? -HEAVY) >= HEAVY;
++  speed = Math.min(speed, heavy ? MOST : LIGHT);
++  const far = reels(speed, lasts(speed)), free = room(g, p, x, z, far);
++  // Against a wall or a man he only sways. Where there is less room, less of a push arrives.
++  if (free < 0.12) return false;
++  if (free < far) for (let n = 0; n < 6 && reels(speed, lasts(speed)) > free; n++) speed *= 0.8;
++  const steps = lasts(speed), v = p.velocity;
++  strike(p, v[0] + x * speed, v[2] + z * speed, 0, steps);
++  s.counters[last] = s.time;
++  if (speed > LIGHT) s.counters[hard] = s.time;
++  contactPlayer(g, p, { what: 'stagger', part: 'torso', cause: push.cause, push: [x * speed, 0, z * speed], ticks: steps, metres: reels(speed, steps), ...(push.by !== undefined && { by: push.by }), ...(push.at && { at: push.at }) });
++  // One hard push, one pause. The next one within it does not make it longer.
++  if (speed > LIGHT && !spareHim(g, p)) s.counters[`jostle/grace/${p.id}`] = s.time + SPARED;
++  return true;
++}
++
++/** He has just been pushed hard and has not got his balance back: nobody begins a blow, a shove or a grab at him. Whoever has begun one finishes it. */
++export const spareHim = (g: Game, p: PlayerState) => g.s.time < (g.s.counters[`jostle/grace/${p.id}`] ?? 0);
++
++/** Where everybody was a tick ago. Not part of the state: after a restart from a checkpoint the first tick knows no speeds, and every replay of it neither. */
++interface Were { time: number; id: Int32Array; x: Float32Array; z: Float32Array; count: number }
++const were = new WeakMap<Game, Were>();
++const FLEEING = 7, HEAD = 1.32, CROUP = 1.12, TOUCH = 0.66, GIRTH = 0.68;
++/** After everybody has moved: whoever ran into a player. */
++export function jostleTick(g: Game) {
++  const s = g.s, a = s.army, b = a.view;
++  if (!gait.on || s.openingHold) return;
++  let was = were.get(g);
++  if (!was || was.id.length !== b.id.length) were.set(g, (was = { time: -9, id: new Int32Array(b.id.length), x: new Float32Array(b.id.length), z: new Float32Array(b.id.length), count: 0 }));
++  if (was.time === s.time - 1) for (const p of s.players) if (!busy(p)) meets(g, p, was);
++  mates(g);
++  was.time = s.time; was.count = b.count;
++  was.id.set(b.id); was.x.set(b.x); was.z.set(b.z);
++}
++function meets(g: Game, p: PlayerState, was: Were) {
++  const s = g.s, a = s.army, b = a.view, [px, py, pz] = p.position;
++  let best = 0, by = -1, X = 0, Z = 0, near = 0, sumX = 0, sumZ = 0;
++  for (let i = 0; i < b.count; i++) {
++    const dx = px - b.x[i], dz = pz - b.z[i];
++    if (dx > 2 || dx < -2 || dz > 2 || dz < -2 || !(a.hp[i] > 0) || Math.abs(b.y[i] - py) > 1.2 || b.engine[i] || a.climb[i]) continue;
++    const horse = !!(b.flags[i] & 8), d0 = Math.hypot(dx, dz);
++    if (!horse && d0 < 1.15 && !a.stun[i]) { near++; sumX += dx / Math.max(0.3, d0); sumZ += dz / Math.max(0.3, d0); }
++    // On foot only whoever runs for his life. All others see him, and stop in front of him.
++    if (!horse && !a.panic[i] && b.pose[i] !== FLEEING) continue;
++    if (a.stun[i] || a.wind[i] || i >= was.count || was.id[i] !== b.id[i]) continue;
++    const vx = (b.x[i] - was.x[i]) * 30, vz = (b.z[i] - was.z[i]) * 30, speed = Math.hypot(vx, vz);
++    // Faster than that he was put there.
++    if (speed < 1.5 || speed > 16) continue;
++    let ox = dx, oz = dz;
++    if (horse) {
++      const hx = -Math.sin(b.yaw[i]), hz = -Math.cos(b.yaw[i]), along = Math.max(-CROUP, Math.min(HEAD, dx * hx + dz * hz));
++      ox -= hx * along; oz -= hz * along;
++    }
++    const d = Math.hypot(ox, oz);
++    if (d > (horse ? GIRTH : TOUCH)) continue;
++    const l = Math.max(0.05, d), nx = d > 0.05 ? ox / l : vx / speed, nz = d > 0.05 ? oz / l : vz / speed, rx = vx - p.velocity[0], rz = vz - p.velocity[2], on = rx * nx + rz * nz;
++    // He is past already, or the player ran into him, which is his own affair.
++    if (on < 0.4 || vx * nx + vz * nz < 0.3) continue;
++    const kx = nx * on + (rx - nx * on) * RUBS, kz = nz * on + (rz - nz * on) * RUBS, k = Math.hypot(kx, kz), got = gives(massOf(g, i), k);
++    if (got > best) [best, by, X, Z] = [got, i, (kx / k) * got, (kz / k) * got];
++  }
++  if (by >= 0 && jostle(g, p, { x: X, z: Z, cause: 'body', by: b.id[by] })) {
++    // What he gave away he no longer has. A horse does not notice.
++    if (!(b.flags[by] & 8)) contact(g, by, { what: 'shove', cause: 'body', push: [-X * 0.7, 0, -Z * 0.7] });
++    return;
++  }
++  // Packed between many he is heaved to and fro, not only leant on.
++  if (near >= 5 && (s.time + p.id * 17) % 48 === 0) {
++    const l = Math.hypot(sumX, sumZ), turn = s.time * 0.37 + p.id * 2, x = sumX + Math.sin(turn) * 1.4, z = sumZ + Math.cos(turn) * 1.4, d = Math.hypot(x, z) || 1, speed = Math.min(LIGHT, 1.1 + near * 0.1 + l * 0.12);
++    jostle(g, p, { x: (x / d) * speed, z: (z / d) * speed, cause: 'body', light: true });
++  }
++}
++/** Two friends who run into each other. Both feel it, and it takes neither speed nor aim from anybody. */
++function mates(g: Game) {
++  const all = g.s.players;
++  for (let i = 0; i < all.length; i++)
++    for (let j = i + 1; j < all.length; j++) {
++      const p = all[i], q = all[j], dx = q.position[0] - p.position[0], dz = q.position[2] - p.position[2], d = Math.hypot(dx, dz);
++      if (d > TOUCH || Math.abs(p.position[1] - q.position[1]) > 1 || busy(p) || busy(q)) continue;
++      const l = Math.max(0.05, d), rx = p.velocity[0] - q.velocity[0], rz = p.velocity[2] - q.velocity[2], r = Math.hypot(rx, rz), nx = d > 0.05 ? dx / l : rx / (r || 1), nz = d > 0.05 ? dz / l : rz / (r || 1), on = rx * nx + rz * nz;
++      // Side by side or at a walk they make room for each other.
++      if (on < 2.6) continue;
++      const last = `jostle/touch/${p.id}/${q.id}`;
++      if (g.s.time - (g.s.counters[last] ?? -APART) < APART) continue;
++      g.s.counters[last] = g.s.time;
++      const k = Math.min(LIGHT, gives(HIMSELF, on)) * 0.5, at: Vec3 = [(p.position[0] + q.position[0]) / 2, p.position[1] + 1.2, (p.position[2] + q.position[2]) / 2];
++      contactPlayer(g, q, { what: 'shove', cause: 'body', at, push: [nx * k, 0, nz * k] });
++      contactPlayer(g, p, { what: 'shove', cause: 'body', at, push: [-nx * k, 0, -nz * k] });
++    }
++}
++/** How fast the wave of a blast makes him at so many metres from it. */
++export const wave = (metres: number, radius: number) => Math.max(0, 1 - metres / (radius * 2.2)) * 9;
++/** A man who shoves goes into it with his legs, and faster with a shield in front of him. */
++export function shove(g: Game, p: PlayerState, i: number, dx: number, dz: number) {
++  const b = g.s.army.view, d = Math.max(0.01, Math.hypot(dx, dz)), got = gives(massOf(g, i), b.shield[i] ? 5.5 : 4), x = (dx / d) * got, z = (dz / d) * got;
++  if (jostle(g, p, { x, z, cause: 'hands', by: b.id[i] })) return;
++  contactPlayer(g, p, { what: 'shove', part: 'torso', cause: 'hands', by: b.id[i], push: [x, 0, z], metres: 0.1 });
++}
+--- a/src/sim/pressure.ts
++++ b/src/sim/pressure.ts
+@@ -7,6 +7,7 @@
+ import { hurt } from './combat.ts';
+ import { herdBodies } from './herd.ts';
+ import { mayControl, reach, spared } from './control.ts';
++import { shove, spareHim } from './jostle.ts';
+ import { gait } from '../shared/gait.ts';
+ import { heed, LEAN, nudge } from '../shared/stride.ts';
+ 
+@@ -291,7 +292,7 @@
+     a = s.army,
+     b = a.view,
+     u = b.unit[i];
+-  if (d > 1.95 || a.delay[i] || p.vehicle !== null || p.health <= 0 || u === U.dog || u === U.cavalry || b.flags[i] & 8 || a.boss[i]) return false;
++  if (d > 1.95 || a.delay[i] || p.vehicle !== null || p.health <= 0 || u === U.dog || u === U.cavalry || b.flags[i] & 8 || a.boss[i] || spareHim(g, p)) return false;
+   const m = guardOf(g, p);
+   let kind = 0;
+   if (s.time < (m.still ?? 0)) return false;
+@@ -354,10 +355,13 @@
+     m.until = s.time + 42;
+     counter(s, 'press/grab');
+   } else {
+-    knock(p, dx, dz, nudge(b.shield[i] ? 12 : 9));
+     pushed(g, p);
+-    // With his back to a flight of stairs this throws him.
+-    shoved(g, p, i, dx, dz, b.shield[i] ? 12 : 9, true);
++    // With his back to a flight of stairs this throws him. Else he has to catch himself.
++    if (!gait.on) {
++      knock(p, dx, dz, nudge(b.shield[i] ? 12 : 9));
++      shoved(g, p, i, dx, dz, b.shield[i] ? 12 : 9, true);
++    } else if (shoved(g, p, i, dx, dz, b.shield[i] ? 12 : 9, true)) knock(p, dx, dz, nudge(b.shield[i] ? 12 : 9));
++    else shove(g, p, i, dx, dz);
+     hurt(g, p, 3, [b.x[i], b.y[i] + 1.4, b.z[i]], false, true);
+     counter(s, 'press/shove');
+   }
+--- a/tests/sim/jostle.test.ts
++++ b/tests/sim/jostle.test.ts
+@@ -0,0 +1,114 @@
++// Who pushes a player, how far, and what it leaves him.
++import assert from 'node:assert/strict';
++import test from 'node:test';
++import { Button as B, type BodyEvent, type InputFrame } from '../../src/shared/types.ts';
++import { reels } from '../../src/shared/gait.ts';
++import { Game } from '../../src/sim/index.ts';
++import { explode } from '../../src/sim/combat.ts';
++import { gives, jostle, lasts, shove, spareHim } from '../../src/sim/jostle.ts';
++import { arena, building, config, wall } from './arenas.ts';
++
++/** A game with somebody at 0, 0 who looks along -z, and whoever else there is. */
++function yard(setup: object[] = [], n = 1, panels: ReturnType<typeof wall>[] = []) {
++  const g = new Game(config(3, n), { mission: arena({ setup: setup as never }), buildings: panels.length ? [building(...panels)] : [] });
++  g.s.players.forEach((p, i) => { p.position = [i * 6, 0, 0]; });
++  g.tick();
++  return g;
++}
++let seq = 10;
++function run(g: Game, ticks: number, keys: (t: number, i: number) => Partial<InputFrame> = () => ({}), each: (t: number) => void = () => {}) {
++  const told: BodyEvent[] = [];
++  for (let t = 0; t < ticks; t++) {
++    g.s.players.forEach((_, i) => g.input(i, { seq: ++seq, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0, ...keys(t, i) }));
++    each(t);
++    for (const e of g.tick().events) if (e.type === 'body' && e.player) told.push(structuredClone(e));
++  }
++  return told;
++}
++const far = (g: Game, i = 0, from = [0, 0]) => Math.hypot(g.s.players[i].position[0] - from[0], g.s.players[i].position[2] - from[1]);
++
++test('mass and speed decide: a light push is half a step, a heavy one three, and none lasts longer than 0.6 s', () => {
++  for (const [speed, least, most] of [[2, 0.2, 0.45], [3.5, 0.55, 1], [5.5, 1.3, 1.9], [30, 1.3, 1.9]]) {
++    const g = yard(); run(g, 2);
++    assert.ok(jostle(g, g.s.players[0], { x: speed, z: 0, cause: 'body' }));
++    let reeling = 0; run(g, 40, undefined, () => { if (g.s.players[0].motion?.thrown) reeling++; });
++    assert.ok(far(g) > least && far(g) < most, `${speed} m/s: ${far(g).toFixed(2)} m`); assert.ok(reeling <= 18, `${reeling}`);
++  }
++  assert.ok(gives(560, 5) > 1.8 * gives(80, 5) && gives(120, 5) > gives(80, 5));
++});
++test('what is told is what happens', () => {
++  const g = yard(); run(g, 2); jostle(g, g.s.players[0], { x: 0, z: 4, cause: 'hands' });
++  const told = structuredClone(g.events.at(-1)) as BodyEvent; run(g, 40); assert.equal(told.what, 'stagger'); assert.ok(Math.abs(told.metres - far(g)) < 0.12, `${told.metres} ${far(g)}`);
++});
++test('the aim waits for his balance and comes back by itself, and he can go where he wants all the time', () => {
++  const g = yard(); run(g, 5, () => ({ buttons: B.aim })); const p = g.s.players[0]; assert.ok(p.aiming);
++  jostle(g, p, { x: 5, z: 0, cause: 'body' });
++  const aims: boolean[] = []; run(g, 25, () => ({ buttons: B.aim }), () => aims.push(p.aiming));
++  assert.ok(aims.slice(1, 6).every((a) => !a)); assert.ok(aims.slice(13).every((a) => a), aims.map(Number).join(''));
++  const q = yard(); run(q, 5, () => ({ buttons: B.aim })); jostle(q, q.s.players[0], { x: 2, z: 0, cause: 'body' }); assert.ok(run(q, 12, () => ({ buttons: B.aim }), () => assert.ok(q.s.players[0].aiming)));
++  // Against the push he is on his way again before it is over.
++  const r = yard(); run(r, 2); jostle(r, r.s.players[0], { x: 5.5, z: 0, cause: 'body' }); run(r, 18, () => ({ moveX: -1 })); assert.ok(r.s.players[0].velocity[0] < 0);
++});
++test('nobody is passed on from one to the next', () => {
++  const g = yard(); run(g, 2); const p = g.s.players[0];
++  let was = 0; for (let t = 0; t < 120; t++) { jostle(g, p, { x: 5.5, z: 0, cause: 'hands' }); run(g, 1); was = p.position[0]; }
++  assert.ok(was < 4.5, `${was.toFixed(1)} m in four seconds with a push in every tick`);
++});
++test('a wall, a man and an edge end the way', () => {
++  const g = yard([], 1, [wall([1.2, 1.5, 0], [0.1, 1.5, 3], { health: 1e9 })]); run(g, 2); jostle(g, g.s.players[0], { x: 5.5, z: 0, cause: 'hands' }); run(g, 30);
++  assert.ok(g.s.players[0].position[0] < 0.85, `${g.s.players[0].position[0]}`);
++  const h = yard([{ spawn: { unit: 'levy', count: 1, at: [1.2, 0, 0], fixed: true } }]); const b = h.s.army.view, p = h.s.players[0]; b.x[0] = 1.2; b.z[0] = 0; h.s.army.stun[0] = 200; jostle(h, p, { x: 5.5, z: 0, cause: 'hands' }); run(h, 25); assert.ok(p.position[0] < 0.95, `${p.position[0]}`);
++  const e = yard([], 1, [wall([0, 2.9, 0], [1, 0.1, 3], { kind: 'floor' as never, health: 1e9 })]); e.s.players[0].position = [0, 3, 0]; run(e, 3); const y = e.s.players[0].position[1]; assert.ok(y > 2.8, `he stands up there: ${y}`);
++  jostle(e, e.s.players[0], { x: 5.5, z: 0, cause: 'hands' }); run(e, 40); assert.ok(e.s.players[0].position[1] > 2.8, `pushed off a roof to ${e.s.players[0].position}`);
++});
++test('held, on the floor, in a dive or in a car nobody is pushed', () => {
++  for (const [name, set] of [['net', { netTicks: 90 }], ['floor', { floored: 30 }], ['car', { vehicle: 0 }], ['stunt', { stunt: { kind: 'hang', on: 0, t: 0, n: 0, u: 0, face: 0 } }]] as const) {
++    const g = yard(); run(g, 2); const p = Object.assign(g.s.players[0], structuredClone(set)); assert.equal(jostle(g, p, { x: 5, z: 0, cause: 'body' }), false, name);
++  }
++});
++test('a shield shoves further than bare hands', () => {
++  const by = (unit: string, shield: number) => { const g = yard([{ spawn: { unit, count: 1, at: [0, 0, -1.6], fixed: true } }]); run(g, 1); g.s.army.view.shield[0] = shield; g.s.army.stun[0] = 200; shove(g, g.s.players[0], 0, 0, 1); run(g, 30); return far(g); };
++  const hands = by('levy', 0), shield = by('manAtArms', 1); if (process.env.SAY) console.log({ hands, shield });
++  assert.ok(hands > 0.2 && hands < 0.5, `${hands}`); assert.ok(shield > 0.55 && shield < 1.1, `${shield}`);
++});
++test('somebody who runs for his life runs into him, and a rider past him throws him aside', () => {
++  const at = (unit: string, speed: number, side: number, pose: number) => {
++    // The army decides where he goes. Here he is led, so that it is the same with every seed.
++    const h = yard([{ spawn: { unit, count: 1, at: [side, 0, -6], fixed: true } }]), v = h.s.army.view, out: BodyEvent[] = []; let z = -6;
++    for (let t = 0; t < 60; t++) { v.x[0] = side; v.z[0] = z; h.s.army.herd[0] = 0; v.pose[0] = pose; h.s.army.coast[0] = 0; for (const e of h.tick().events) if (e.type === 'body' && e.player) out.push(structuredClone(e)); v.x[0] = side; v.z[0] = z += speed / 30; v.yaw[0] = Math.PI; }
++    return { far: far(h), told: out };
++  };
++  const man = at('levy', 5, 0.3, 7), horse = at('cavalry', 6, 0.45, 7); if (process.env.SAY) console.log({ man: man.far, horse: horse.far, n: [man.told.length, horse.told.length] });
++  assert.ok(man.told.some((e) => e.what === 'stagger' && e.cause === 'body') && man.far > 0.2 && man.far < 1, `${man.far}`);
++  assert.ok(horse.told.some((e) => e.what === 'stagger') && horse.far > man.far, `${horse.far}`);
++});
++test('the wave of a blast throws him back in the open and not behind a wall, and a fire throws nobody', () => {
++  const at = (d: number, kind: string, panels: ReturnType<typeof wall>[] = []) => { const g = yard([], 1, panels); run(g, 2); explode(g, [0, 1, -d], 6, kind as never, 0); const told = g.events.filter((e): e is BodyEvent => e.type === 'body').map((e) => structuredClone(e)); run(g, 40); return { far: far(g), told }; };
++  const near = at(3, 'grenade'), edge = at(9.5, 'grenade'), off = at(14, 'grenade'); if (process.env.SAY) console.log(near.far, edge.far, off.far);
++  assert.ok(near.far > 1.2 && edge.far > 0.1 && edge.far < 0.6 && off.far < 0.01, `${near.far} ${edge.far} ${off.far}`); assert.ok(near.told[0].push[2] > 0);
++  assert.ok(at(3, 'grenade', [wall([0, 1.5, -1.5], [3, 1.5, 0.2], { health: 1e9 })]).far < 0.05); assert.ok(at(3, 'firePot').far < 0.05);
++});
++test('two friends who run into each other both feel it, and it takes neither speed nor aim from anybody', () => {
++  const meet = (apart: number) => {
++    const g = yard([], 2), [p, q] = g.s.players, told: BodyEvent[] = []; let aimed = 0; p.position = [0, 0, 4]; q.position = [0.1 + apart, 0, 0];
++    for (let n = 0; n < 60; n++) { told.push(...run(g, 1, (_t, i) => (i ? { buttons: B.aim } : { moveY: 1, buttons: B.sprint }))); if (q.aiming) aimed++; }
++    return { told, aimed, places: g.s.players.map((x) => [...x.position]) };
++  }, one = meet(0), none = meet(1.5);
++  assert.ok(one.told.some((e) => e.who === 1 && e.what === 'shove') && one.told.some((e) => e.who === 0 && e.what === 'shove'), 'both feel it');
++  assert.ok(!one.told.some((e) => e.what === 'stagger')); for (const i of [0, 1]) assert.ok(Math.abs(one.places[i][2] - none.places[i][2]) < 0.02, `${one.places[i]} ${none.places[i]}`); assert.equal(one.aimed, none.aimed);
++  const h = yard([], 2); h.s.players[0].position = [0, 0, 0]; h.s.players[1].position = [0.5, 0, 0]; assert.equal(run(h, 60, () => ({ moveY: 1 })).length, 0);
++});
++test('after a hard push nobody begins a blow for 0.7 s, and the next push does not make it longer', () => {
++  const g = yard(), p = g.s.players[0]; run(g, 2); assert.ok(jostle(g, p, { x: 4, z: 0, cause: 'body' })); assert.ok(spareHim(g, p));
++  run(g, 10); p.motion = undefined; for (const k of ['', 'hard/']) g.s.counters[`jostle/${k}${p.id}`] = -99;
++  assert.ok(jostle(g, p, { x: 0, z: 4, cause: 'body' })); run(g, 10); assert.ok(spareHim(g, p)); run(g, 1); assert.ok(!spareHim(g, p));
++  const h = yard(); run(h, 2); assert.ok(jostle(h, h.s.players[0], { x: 1.5, z: 0, cause: 'body' })); assert.ok(!spareHim(h, h.s.players[0]), 'a light one gives nothing');
++});
++test('the same twice', () => {
++  const one = () => { const g = yard([{ spawn: { unit: 'manAtArms', count: 6, at: [0, 0, -5] } }]); run(g, 1); seq = 100; const told = run(g, 300, () => ({})); return [g.s.players[0].position, told.length]; };
++  assert.deepEqual(one(), one()); assert.ok(reels(3, lasts(3)) > 0);
++});
++test('running into somebody takes no speed from him', () => {
++  const past = (side: number) => { const g = yard([{ spawn: { unit: 'levy', count: 1, at: [side, 0, -6], fixed: true, passive: true } }]), told = run(g, 60, () => ({ moveY: 1, buttons: B.sprint })); return { z: g.s.players[0].position[2], told }; }, near = past(0.4), far_ = past(6);
++  assert.ok(!near.told.some((e) => e.what === 'stagger')); assert.ok(near.z < -7 && Math.abs(near.z - far_.z) < 0.1, `${near.z} ${far_.z}`);
++});

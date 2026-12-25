@@ -1,0 +1,134 @@
+--- a/src/client/characters/physical/body.ts
++++ b/src/client/characters/physical/body.ts
+@@ -50,7 +50,7 @@
+ /** Faster than so many metres a second nobody catches himself: he is thrown. Seconds his feet are still on the ground then, and the strength that is left in his legs. */
+ /** So much further than a stretched leg the ball of the foot reaches with the heel up, metres. */ const DRAGS = 0.04; /** How fast the knees of somebody hit in the head give way, radians a second. */ const KNEELS = 4.5;
+ export const FLIES = 4; const TORN = 0.1, SLACK = 0.25;
+-/** Seconds after a car has struck him in which the game's own flight leads him. */ const RAMMED = 0.9;
++/** Seconds after a car has struck him in which the game's own flight leads him. */ const RAMMED = 0.9; /** Metres from the road to the top of a bonnet. */ const BONNET = 0.9;
+ /** Metres above his hips from which a foot is too high, for a man of 1. */ const RAISED = 0.22;
+ /** Seconds over which a push of hands or of a shoulder reaches him, and how fast he turns with it, radians a second, while a foot is off the ground and while both stand. */
+ const SPREAD = 0.12, WHIRL = 3.1, STANDS = 0.35;
+@@ -411,7 +411,8 @@
+     this.carryTrunk(h); this.pull(carries, clamp(keen * (this.dying ? 1 - 0.5 * smooth(0.65, 1, this.doom) : 1)));
+     // ---- is he gone?
+     // A car takes the feet away from under him at once: nobody goes on standing where it drives.
+-    if (truth.falls) { const n = this.struck(); if (n >= 0) { this.say('hit by the car'); this.fall(); this.swept(this.things[n]); return; } }
++    // The game never lets it into him, so he is told of it (`rams`) and does not wait until it touches him.
++    if (truth.falls) { const n = this.struck(), t = n >= 0 ? this.things[n] : this.ram.on ? this.ram : null; this.ram.on = false; if (t) { this.say('hit by the car'); this.fall(); this.swept(t); return; } }
+     if (truth.falls && this.quiet > 0.08) for (let n = 0; n < this.count; n++) { const t = this.things[n], top = t.y + t.hy - floor; if (t.kind === 'man' || t.kind === 'car' || top < 0.3 || top > 1.15) continue; const w = closest(t, pel[0], floor + top * 0.8, pel[2]), c = Math.cos(t.yaw), s = Math.sin(t.yaw); const half = Math.abs(w.nx * c - w.nz * s) * t.hx + Math.abs(w.nx * s + w.nz * c) * t.hz; if (half > 0.32) continue; /* a bonnet or a table is no wall: he lands on it */ if (w.d < 0.2 && -(cv[0] * w.nx + cv[2] * w.nz) > 0.5) { this.say('goes over the ' + t.kind); this.way[0] = -w.nx; this.way[1] = -w.nz; const v = Math.min(4, -(cv[0] * w.nx + cv[2] * w.nz)); this.across[0] = -w.nx; this.across[1] = -w.nz; this.across[2] = -w.nx * w.x - w.nz * w.z + half * 2; this.thick = half * 2; this.fall(); this.tipped(v, floor + top); this.steep = 1; return; } }
+     const height = pel[1] - floor; rotate(t3, 0, this.q, 4, 0, 1, 0);
+     if (truth.falls) { const why = this.doom >= 1 ? 'spent' : height < 0.4 * this.pelvisUp ? 'hips low' : t3[1] < 0.1 ? 'trunk level' : Math.min(Math.hypot(com[0] - steps.feet[0].sx, com[2] - steps.feet[0].sz), Math.hypot(com[0] - steps.feet[1].sx, com[2] - steps.feet[1].sz)) > 0.72 * this.size ? 'too far out' : steps.tripped && steps.out > 0.3 && this.doom > 0.25 ? 'tripped' : ''; if (why) { this.say(why); this.fall(); return; } }
+@@ -472,12 +473,16 @@
+   /** Over the edge of a low wall at height `top`: it stops his shins, his hips and what is above them go on, and he turns about it. `way` is over the wall. */
+   private tipped(v: number, top: number) { const { way } = this; for (let i = 0; i < PARTS; i++) { const b = this.parts[i], c = b.worldCom(), k = clamp((c.y - top) / 0.55, -1.2, 1), on = k > 0 ? v * (0.7 + 0.5 * k) : v * 0.5 * k; b.linvel(T); const had = T.x * way[0] + T.z * way[1]; T.x += way[0] * (on - had); T.z += way[1] * (on - had); T.y = i === P.chest || i === P.head ? 0.2 : i === P.pelvis || i === P.thighL || i === P.thighR ? 1.5 : 0.9; b.setLinvel(T, true); } this.hop = Math.max(this.hop, 1.2); this.edge = top; this.crossing = 0.9; this.hung = 1.6; }
+   /** What it does to him: it takes his legs away from under him, and he turns about his own middle, his head towards the car, a little about his long axis too. One turn of all of him, so nothing is torn. */
+-  private swept(t: Thing) {
++  private swept(t: { vx: number; vz: number }) {
+     this.rammed = RAMMED; const l = Math.hypot(t.vx, t.vz) || 1, x = t.vx / l, z = t.vz / l, up = clamp(l * 0.12, 0.7, 1.6), turn = clamp(l * 0.38, 1.8, 4.2) * (0.9 + 0.25 * this.dice()), go = Math.min(l, 9) * 0.6, W0 = -z * turn, W1 = (this.dice() - 0.5) * 3.4, W2 = x * turn; this.read(PARTS); this.centre(null, this.com, true); const c = this.com;
+     for (let i = 0; i < PARTS; i++) { const b = this.parts[i], o = b.worldCom(), rx = o.x - c[0], ry = o.y - c[1], rz = o.z - c[2]; T.x = x * go + W1 * rz - W2 * ry; T.y = up + W2 * rx - W0 * rz; T.z = z * go + W0 * ry - W1 * rx; b.setLinvel(T, true); T.x = W0; T.y = W1; T.z = W2; b.setAngvel(T, true); } this.hop = Math.max(this.hop, up);
+   }
+   /** Seconds in which he still flies because a car has struck him. The game knows how far that takes him and on which side of the car he ends: he goes there with all of him, not with the car. */
+-  private rammed = 0;
++  private rammed = 0; private readonly ram = { on: false, vx: 0, vz: 0 };
++  /** The game says that a car has thrown him, metres per second. */
++  rams(x: number, z: number) { if (this.state !== 'down') { this.ram.on = true; this.ram.vx = x; this.ram.vz = z; } }
++  /** Half as high as the car is for him. Its box goes up to the roof, but what throws him is a bonnet: his trunk goes back over that. A bus is flat in front. */
++  private nose(t: Thing) { return t.kind === 'car' && this.rammed > 0 && t.hy < 0.95 ? Math.min(t.hy, BONNET / 2) : t.hy; }
+   /** This car would take him away from where the game has him, and the game has him beside it: it is past him already. */
+   private past(t: Thing) { if (t.kind !== 'car' || this.state !== 'down') return false; const { com, tcom } = this, g = closest(t, tcom[0], Math.min(tcom[1], t.y + t.hy), tcom[2]).d; if (g < 0.12) return false; if (this.rammed > 0) return true; const w = closest(t, com[0], Math.min(com[1], t.y + t.hy), com[2]); return (tcom[0] - com[0]) * w.nx + (tcom[2] - com[2]) * w.nz < -0.3; }
+   private flown(h: number) {
+@@ -485,10 +490,12 @@
+     for (let i = 0; i < PARTS; i++) { const m = MASS[i] * this.mass / 80; T.x = x * m; T.y = 0; T.z = z * m; this.force(i, T, h); }
+   }
+   /** The boxes of the engine have no speed. Whatever of him a moving car reaches goes at least as fast as the car, and what is near its top edge goes over it. */
+-  private driven() { for (let n = 0; n < this.count; n++) { const t = this.things[n]; if (t.kind !== 'car' || t.vx * t.vx + t.vz * t.vz < 1 || this.past(t)) continue; for (let i = 0; i < PARTS; i++) { const o = i * 3, x = this.p[o], y = this.p[o + 1], z = this.p[o + 2]; if (Math.abs(y - t.y) > t.hy + 0.05) continue; const w = closest(t, x, y, z), v = t.vx * w.nx + t.vz * w.nz; if (v < 0.5 || w.d > 0.16) continue; const b = this.parts[i]; b.linvel(T); const less = v - T.x * w.nx - T.z * w.nz; if (less > 0) { T.x += w.nx * less; T.z += w.nz * less; } if (y > t.y + t.hy - 0.3) T.y = Math.max(T.y, 1.4); b.setLinvel(T, true); } } }
++  private driven() { for (let n = 0; n < this.count; n++) { const t = this.things[n]; if (t.kind !== 'car' || t.vx * t.vx + t.vz * t.vz < 1 || this.past(t)) continue; for (let i = 0; i < PARTS; i++) { const o = i * 3, x = this.p[o], y = this.p[o + 1], z = this.p[o + 2]; if (Math.abs(y - t.y) > t.hy + 0.05 || y > t.y - t.hy + this.nose(t) * 2) continue; const w = closest(t, x, y, z), v = t.vx * w.nx + t.vz * w.nz; if (v < 0.5 || w.d > 0.16) continue; const b = this.parts[i]; b.linvel(T); const less = v - T.x * w.nx - T.z * w.nz; if (less > 0) { T.x += w.nx * less; T.z += w.nz * less; } if (y > t.y + t.hy - 0.3) T.y = Math.max(T.y, 1.4); b.setLinvel(T, true); } } }
+ 
+   /** Falling, rolling, lying: he looks after his head and his hands, and then he moves less and less. */
+   private lie(h: number, pose: Pose, truth: Truth, ground: Ground) {
++    // Whoever falls while the body was only just taking over is all body from there on: what is left of the animation stands, and stood in the road up to its hips.
++    if (this.weight < 1) this.weight = Math.min(1, this.weight + h / 0.15);
+     this.down += h; const { p, com, cv } = this, floor = ground.floor(com[0], com[2], com[1] + 0.2); this.floors(ground, floor);
+     this.driven(); if (this.rammed > 0) this.flown(h);
+     // What he falls against may stop him or turn him, but it throws nobody into the air: the engine does that to limbs which it finds inside of something.
+@@ -674,7 +681,7 @@
+   /** The nearest walls, rails, cars and men as boxes the engine knows. */
+   /** People are solid only for somebody on his feet. Whoever lies has them standing over him and stepping on him, and the engine would throw him out from under them. */
+   private surround(h: number) {
+-    void h; for (let n = 0; n < THINGS; n++) { const b = this.boxes[n], on = n < this.count && (this.state !== 'down' || this.things[n].kind !== 'man') && !this.past(this.things[n]); if (!on) { if (b.body.isEnabled()) b.body.setEnabled(false); continue; } const t = this.things[n], fresh = !b.body.isEnabled(); if (fresh) b.body.setEnabled(true); T.x = t.hx; T.y = t.hy; T.z = t.hz; b.collider.setHalfExtents(T); T.x = t.x; T.y = t.y; T.z = t.z; const o = b.body.translation(); void o; b.body.setTranslation(T, true); // Without a speed: the push of a car is told by the game, here it only is where it is.
++    void h; for (let n = 0; n < THINGS; n++) { const b = this.boxes[n], on = n < this.count && (this.state !== 'down' || this.things[n].kind !== 'man') && !this.past(this.things[n]); if (!on) { if (b.body.isEnabled()) b.body.setEnabled(false); continue; } const t = this.things[n], fresh = !b.body.isEnabled(); if (fresh) b.body.setEnabled(true); T.x = t.hx; T.y = this.nose(t); T.z = t.hz; b.collider.setHalfExtents(T); T.x = t.x; T.y = t.y - t.hy + this.nose(t); T.z = t.z; const o = b.body.translation(); void o; b.body.setTranslation(T, true); // Without a speed: the push of a car is told by the game, here it only is where it is.
+       Q.x = Q.z = 0; Q.y = Math.sin(t.yaw / 2); Q.w = Math.cos(t.yaw / 2); b.body.setRotation(Q, true); }
+   }
+   /** A piece of floor under somebody who lies. Made again when he has left the middle of it. */
+--- a/src/client/characters/physical/hook.ts
++++ b/src/client/characters/physical/hook.ts
+@@ -139,6 +139,7 @@
+     if (e.cause === 'blast' && e.at) { const dx = st.x - e.at[0], dz = st.z - e.at[2], d = Math.hypot(dx, dz) || 1, speed = Math.max(0.5, Math.hypot(x, z)), firm = st.aims > 0.5 ? Math.min(1, 1.6 / speed) : 1; // whoever aims keeps both hands on the gun
+       if (firm < 1) b.shove(me.want, 'torso', x * firm, 0, z * firm, undefined, 0.5, e.metres); else b.blast(me.want, e.at[0], e.at[1], e.at[2], x || (dx / d) * speed, y, z || (dz / d) * speed, e.metres); }
+     else if (e.cause === 'bullet') b.hurt(me.want, part, x, 0, z, clamp(0.4 + Math.hypot(x, z) * 0.16), e.at, e.metres); else if (e.what === 'stagger' || e.what === 'shove' || e.what === 'fall') b.shove(me.want, part, x, e.what === 'fall' ? y : 0, z, e.at, 0.5, e.metres);
++    if (e.what === 'fall' && e.cause === 'vehicle') b.rams(x, z);
+     if (catches) b.catches(e.ticks / 30);
+     if (falls) b.lose(st.dead ? 1.35 : struggle(st.ticks || e.ticks || (this.sinks > 0 ? 32 : 24), e.push), st.dead ? 1.1 : e.metres);
+   }
+--- a/tests/characters/thrown.test.ts
++++ b/tests/characters/thrown.test.ts
+@@ -3,6 +3,7 @@
+ import { existsSync } from 'node:fs';
+ import { test } from 'node:test';
+ import { Body } from '../../src/client/characters/physical/body.ts';
++import { B, STORED } from '../../src/client/characters/players/data.ts';
+ 
+ const folder = 'assets/built/characters/players';
+ test('nobody is thrown into the air by what he falls against', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
+@@ -23,6 +24,21 @@
+     try { await run(name, 'b', { folder }); } finally { Body.prototype.show = show; }
+     assert.ok(deep < 0.25, `${name}: his hips were ${deep.toFixed(2)} m inside of the car`); assert.ok(top < 1.9, `${name}: his hips were ${top.toFixed(2)} m up`);
+   }
++});
++
++test('a car that never touches him takes his legs away at once', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
++  const { run } = await import('../../tools/characters/physical/course.ts'), show = Body.prototype.show; let frames = 0, legs = 0, low = 9;
++  Body.prototype.show = function (pose) { show.call(this, pose); if (this.state !== 'down') return; const p = this.out.p, t = ++frames / 60; if (frames === 18) legs = p[5 * 3 + 2] - (p[B.footL * 3 + 2] + p[B.footR * 3 + 2]) / 2; if (p[1] < 0.45) low = Math.min(low, t); };
++  let log: string[]; try { log = (await run('car-thrown', 'b', { folder })).log; } finally { Body.prototype.show = show; }
++  if (process.env.SAY) console.log({ legs, low });
++  // He is thrown towards minus z: after 0.3 s his feet are ahead of his head. Whoever is only pushed falls forward, head first.
++  assert.ok(log!.some((l) => l.includes('hit by the car'))); assert.ok(legs > 0.25, `after 0.3 s his feet are ${legs.toFixed(2)} m ahead of his head`); assert.ok(low < 0.6, `his hips are down after ${low.toFixed(2)} s`);
++});
++
++test('a car in the game itself turns him over its bonnet, it does not push him along upright', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
++  const { gait } = await import('../../src/shared/gait.ts'), { real } = await import('../../tools/characters/physical/real.ts'), show = Body.prototype.show, was = gait.on; gait.on = true;
++  try { for (const from of [0, 45, 90, 180, 270, 315]) { let frames = 0, up = 9, low = 9; Body.prototype.show = function (pose) { show.call(this, pose); if (this.state !== 'down') return; if (++frames === 27) up = this.out.p[B.head * 3 + 1] - this.out.p[1]; if (frames > 9) for (let i = 0; i < STORED; i++) low = Math.min(low, this.out.p[i * 3 + 1]); };
++    await real('car', from); if (process.env.SAY) console.log(from, up, low); assert.ok(up < 0.5, `from ${from}: 0.45 s after it his head is still ${up.toFixed(2)} m above his hips`); assert.ok(low > -0.1, `from ${from}: a joint of his is ${(-low).toFixed(2)} m inside of the road`); } } finally { Body.prototype.show = show; gait.on = was; }
+ });
+ 
+ test('over a low wall goes all of him, and none of him through it', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
+--- a/tools/characters/physical/course.ts
++++ b/tools/characters/physical/course.ts
+@@ -27,7 +27,7 @@
+   /** Move and buttons from a time on. */ go?: [t: number, x: number, y: number, buttons?: number][]; start?: V; yaw?: number;
+   /** The game shares the speed when he reaches the man, as sim/jostle.ts does: he keeps so much of his, the man leaves with so many metres per second. */ meets?: [keeps: number, leaves: number];
+   /** Seconds, a blow, and what the game makes of it: staggered so and so fast, or on the floor for so many ticks. */
+-  blows?: [t: number, blow: Blow, game?: { /** What the event says, when it is not what follows from `reel`. */ metres?: number; reel?: number; /** The game catches him on his feet as sim/jostle.ts does, with the speed of the push. */ caught?: true; floored?: number; dead?: boolean }][]; colour?: V;
++  blows?: [t: number, blow: Blow, game?: { /** What the event says, when it is not what follows from `reel`. */ metres?: number; reel?: number; /** The game catches him on his feet as sim/jostle.ts does, with the speed of the push. */ caught?: true; floored?: number; dead?: boolean; /** Of a car, as physical/hook.ts passes it on. */ car?: true }][]; colour?: V;
+ }
+ const thing = (kind: Thing['kind'], x: number, y: number, z: number, hx: number, hy: number, hz: number, vx = 0, vz = 0, yaw = 0): Thing => ({ kind, x, y, z, hx, hy, hz, yaw, vx, vz });
+ const shove = (x: number, z: number, part: Place = 'torso', at?: Blow['at']): Blow => ({ kind: 'shove', part, push: [x, 0, z], at });
+@@ -42,6 +42,8 @@
+ S['car-slow'] = { title: 'pushed by a car at walking pace', seconds: 4, view: [1.2, 0.2, 5], yaw: Math.PI, things: (t) => { const v = t < 2.4 ? 1.1 : 0; return [thing('car', 0, 0.5, 3.0 - 1.1 * Math.min(t, 2.4), 0.88, 0.5, 2.2, 0, -v)]; } };
+ S['car-hit'] = { title: 'hit by a car', seconds: 3, view: [1.2, 0.2, 5.5], things: (t) => [thing('car', 0, 0.5, 9 - Math.min(9 * t, 7.6 + 2.2 * (1 - Math.exp(-(Math.max(0, t - 0.845)) * 4))), 0.88, 0.5, 2.2, 0, t < 0.85 ? -9 : 0)], blows: [[0.72, shove(0, -5.5, 'legL', [0, 0.6, 0.1]), { reel: 5.5, floored: 36 }]] };
+ // The same with the box as tall as the game makes a car, once from behind and once from the side; the one from the side kills.
++// As the simulation has it (sim/cars.ts): he is out ahead of the car before it touches him, and the event says so.
++S['car-thrown'] = { title: 'thrown by a car that never touches him', seconds: 3, view: [1.2, 0.2, 5.5], things: (t) => [thing('car', 0, 0.5, t < 0.5 ? 2.75 + 7 * (0.5 - t) : 2.75 - 1.05 * (1 - Math.exp(-(t - 0.5) * 5)), 0.88, 0.5, 2.2, 0, t < 0.5 ? -7 : -5.2 * Math.exp(-(t - 0.5) * 5))], blows: [[0.5, { kind: 'shove', part: 'torso', push: [0, 1.6, -8] }, { reel: 8, floored: 36, car: true }]] };
+ S['car-tall'] = { ...S['car-hit'], title: 'hit by a tall car', things: (t) => [{ ...S['car-hit'].things!(t)[0], y: 0.74, hy: 0.74 }] };
+ S['car-dead'] = { ...S['car-tall'], title: 'killed by a car from the side', yaw: Math.PI / 2, seconds: 3.6, blows: [[0.72, shove(0, -5.5, 'legL', [0, 0.6, 0.1]), { reel: 5.5, dead: true, floored: 9999 }]] };
+ S.kerb = { title: 'kerb at a run', seconds: 2.4, view: side, start: [0, 0, 4], floor: (_x, z) => (z < 0 ? 0.16 : 0), go: [[0, 0, 1, K.sprint]] };
+@@ -145,7 +147,7 @@
+       if (done.has(blow) || blow[0] > t + 1e-6) continue; done.add(blow); for (const k of soles) k.at = -9; const { kind, part, push, at, hard } = blow[1], c = Math.cos(a.yaw), n = Math.sin(a.yaw), spot = at && [s.position[0] + at[0] * c + at[2] * n, s.position[1] + at[1], s.position[2] - at[0] * n + at[2] * c];
+       if (which === 'a') { a.hit(Math.atan2(push[0], push[2]), Math.hypot(...push) * 9); continue; }
+       if (other) { other.hit(me.want, part, ...push); if (blow[2]?.dead) other.limp = 99; else if (blow[2]?.floored) other.limp = blow[2].floored / 30; continue; }
+-      const metres = blow[2]?.caught ? reels(Math.hypot(push[0], push[2]), Math.min(18, Math.round(4 + Math.hypot(push[0], push[2]) * 2.6))) : blow[2]?.metres ?? (blow[2]?.reel ?? 0) * 0.159; b.bound = !blow[2]?.floored; if (kind === 'shove') b.shove(me.want, part, ...push, spot, 0.5, metres); else if (kind === 'shot') b.hurt(me.want, part, ...push, hard ?? 0.7, spot, metres); else b.blast(me.want, s.position[0], 0, s.position[2] - 3, ...push, metres); if (blow[2]?.caught) b.catches(Math.min(18, Math.round(4 + Math.hypot(push[0], push[2]) * 2.6)) / 30); if (blow[2]?.floored) b.lose(dead ? 1.35 : struggle(blow[2].floored, push), dead ? 1.2 : metres);
++      const metres = blow[2]?.caught ? reels(Math.hypot(push[0], push[2]), Math.min(18, Math.round(4 + Math.hypot(push[0], push[2]) * 2.6))) : blow[2]?.metres ?? (blow[2]?.reel ?? 0) * 0.159; b.bound = !blow[2]?.floored; if (kind === 'shove') b.shove(me.want, part, ...push, spot, 0.5, metres); else if (kind === 'shot') b.hurt(me.want, part, ...push, hard ?? 0.7, spot, metres); else b.blast(me.want, s.position[0], 0, s.position[2] - 3, ...push, metres); if (blow[2]?.caught) b.catches(Math.min(18, Math.round(4 + Math.hypot(push[0], push[2]) * 2.6)) / 30); if (blow[2]?.car) b.rams(push[0], push[2]); if (blow[2]?.floored) b.lose(dead ? 1.35 : struggle(blow[2].floored, push), dead ? 1.2 : metres);
+     }
+     if (which === 'b') { physics.step(dt, () => me.want, () => me.truth, ground); me.after(a.pose); if (me.rising >= 0) { const cs = Math.cos(a.yaw), sn = Math.sin(a.yaw), q = a.pose.p; let low = 9; for (let i = 0; i < 28; i++) { const x = s.position[0] + q[i * 3] * cs + q[i * 3 + 2] * sn, z = s.position[2] - q[i * 3] * sn + q[i * 3 + 2] * cs, y = s.position[1] + q[i * 3 + 1]; low = Math.min(low, y - ground.floor(x, z, y + 0.3)); } hover = Math.max(hover, low); sinks = Math.min(sinks, low); if (low > 0.2) hovers += dt; } }
+     if (other?.on) { other.before(dt, me.want); physics.world.timestep = dt; physics.world.step(); other.show(me.want); me.back(other.out, a.pose); }

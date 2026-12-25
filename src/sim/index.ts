@@ -36,7 +36,9 @@ import { leaveRanks, takeRanks } from './ranks.ts';
 import { leaveGlances, takeGlances } from './glance.ts';
 import { leaveShock, takeShock } from './shock.ts';
 import { brushed, maimedList, tellBodies } from './body.ts';
-import { meetCars } from './cars.ts';
+import { meetCars, meetMen } from './cars.ts';
+import { jostleTick, stoodAt } from './jostle.ts';
+import { hoofTick } from './hoof.ts';
 import './groups/index.ts';
 import { finite, places } from './finite.ts';
 import { beginPieces, heaveTick, stayAboard } from './heave.ts';
@@ -419,6 +421,7 @@ export class Game implements Sim {
     const before = s.players.map((p) => ({ id: p.id, seat: p.vehicle, at: [...(p.vehicle === null ? p : s.vehicles[p.vehicle]).position] as Vec3 }));
     const kept = places(this);
     beginPieces(this);
+    stoodAt(this);
     for (let i = 0; i < s.players.length; i++) playerTick(this, i);
     if (this.world.under) underTick(this);
     heaveTick(this);
@@ -476,8 +479,11 @@ export class Game implements Sim {
     // Whoever has knelt gets up again, also where the mission forgets to ask. A second call in the same tick costs nothing.
     if ((s as { gestures?: unknown }).gestures) gestures(this);
     takeGlances(this);
+    hoofTick(this);
+    jostleTick(this);
     if (s.vehicles.length) {
       meetCars(this);
+      meetMen(this);
       brushed(this);
     }
     tellBodies(this);

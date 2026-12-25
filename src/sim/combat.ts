@@ -1,3 +1,6 @@
+import { jostle, wave } from './jostle.ts';
+import { blown } from './felled.ts';
+import { resting } from './control.ts';
 import { blastParked, strikeParked } from './parked-combat.ts';
 import { bandsHear } from './bands.ts';
 import { withdrawReserves } from './roles.ts';
@@ -33,6 +36,8 @@ export function hurt(g: Game, whom: PlayerState, amount: number, from: Vec3, pie
   // A mission may hold a copy of him, from a list of its own. The blow is for the man himself.
   const p = g.s.players[g.playerIndex(whom.id)];
   if (!p || p.health <= 0) return;
+  // Whoever has been thrown is not struck before he stands again.
+  if (soft && resting(g, p)) return;
   if (p.vehicle !== null) {
     const car = g.s.vehicles[p.vehicle];
     car.health = Math.max(0, car.health - amount * 2);
@@ -545,17 +550,18 @@ export function explode(g: Game, o: Vec3, r: number, kind: Blast, damage = 210, 
   }
   blasted(g, o, r, kind);
   for (const p of s.players) {
-    const d = Math.sqrt(dist(o, p.position));
+    const d = Math.sqrt(dist(o, p.position)), lies = resting(g, p);
     if (
+      !lies &&
       d < r &&
       !W.covered(x, y, z, p.position[0], p.position[1] + 1, p.position[2], -1, source) &&
       (!enemy || rangedHit(g, p))
     )
       hurt(g, p, damage * 0.52 * (1 - d / r), o);
-    // Nothing is taken from him by the wave alone. It is only seen.
+    // Out in the open the wave moves him. Behind something, or already on the floor, it is only seen. A fire has none.
     if (d < r * 2.2 && p.health > 0) {
-      const k = (1 - d / (r * 2.2)) * 9;
-      contactPlayer(g, p, { what: 'shove', cause: 'blast', at: o, push: [((p.position[0] - x) / Math.max(0.3, d)) * k, k * 0.4, ((p.position[2] - z) / Math.max(0.3, d)) * k] });
+      const k = wave(d, r), far = Math.max(0.3, Math.hypot(p.position[0] - x, p.position[2] - z)), push = { x: ((p.position[0] - x) / far) * k, z: ((p.position[2] - z) / far) * k, cause: 'blast' as const, at: o };
+      if (kind === 'firePot' || W.covered(x, y, z, p.position[0], p.position[1] + 1, p.position[2], -1, source) || !(blown(g, p, o, d, r) || jostle(g, p, push))) contactPlayer(g, p, { what: 'shove', cause: 'blast', at: o, push: [((p.position[0] - x) / Math.max(0.3, d)) * k, k * 0.4, ((p.position[2] - z) / Math.max(0.3, d)) * k] });
     }
   }
   for (const car of s.vehicles) {
