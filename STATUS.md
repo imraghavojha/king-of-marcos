@@ -1,5 +1,5 @@
-state: working
-step: gameplay pass, mission 7. `dam` and `tide` are finished, `drift` is being measured
+state: ready
+step: gameplay pass, mission 7. `dam`, `tide` and `drift` are finished, report below
 
 Mission 7, High Water, on the new walk. Branch `cloud/play-07`, from 12bb555c of `cloud/new-walk`.
 
@@ -43,10 +43,46 @@ Files of 4: `content/missions/07-high-water/` `tide.ts`, `hands.ts` (new), `cour
 | Longest nothing, each game | 25 to 35 s | 7 to 20 s, **two of eight over 15** | 13 to 33 s | 10 to 20 s, **one of four over 15** | 15 s |
 | Enemy near | 6 % | **12 %** | 14 % | **12 %** | 60 % or more |
 
-Whole games, eight alone and four with four, all finished. **"Enemy near" cannot be reached here with this counter:** it does not count men the mission leads by the hand, which is everybody who hangs from the door, and it ends at 25 m; the one on the roof is 35 m away. With four he is usually shot after one or two bolts, hence the 1.2 %. The whole mission takes 11.2 to 16.3 minutes alone (before 10.2 to 14.7) and 9.6 to 11.9 with four (before 9.6 to 11.4), downs per ten minutes 0.74 and 0.22 (before 0.79 and 0.25).
+Whole games, eight alone and four with four, all finished. A second round with `drift` in, `tide` itself unchanged, gave 6.8 % and 2.9 % attacks and 12 and 19 health a minute: so much is chance. **"Enemy near" cannot be reached here with this counter:** it does not count men the mission leads by the hand, which is everybody who hangs from the door, and it ends at 25 m; the one on the roof is 35 m away. With four somebody shoots him early, hence the 1.2 %. The whole mission takes 11.2 to 16.3 minutes alone (before 10.2 to 14.7) and 9.6 to 11.9 with four (before 9.6 to 11.4), downs per ten minutes 0.74 and 0.22 (before 0.79 and 0.25).
+
+**6. `e36705e9` Act `drift`: their pontoon wants the bus too**, and **7. `3b8e523e` what one sees of it.** Take both: without 7 the men stand on water and the ropes cannot be seen. They need 4 and 5.
+Files of 6: `content/missions/07-high-water/` `drift.ts`, `pontoon.ts` (new), `index.ts`, `lake.ts`, `NOTES.md`; `content/missions/SIGNALS.md`; `tests/missions/water-drift.test.ts` (new), `water-lake.test.ts`. Files of 7: `src/client/stage/missions/07.ts`, `tests/missions/water-drift-picture.test.ts` (new).
+
+- **Why nothing happened. A fault again, the same truce:** nobody was left who could do anything. One steered beside a bus and pressed one key.
+- **Now:** a pontoon with a lamp comes down behind the bus and throws two hooks. Cut both ropes from the boat or from the roof, shoot whoever holds them, or run the boat into them. Each rope that comes off turns the bus, and its man whirls his hook and throws it at the boat. Two crossbows, one after the other. The horn sounds every seven seconds until somebody has come.
+- **One can jump onto the roof**, a hand helps up, and one rides along. Nobody gets into the bus any more.
+- **Whoever falls in is waited for**, half a minute. Before I added that, three of eight games alone and all four with four lost the bus. In the last round all twelve saved it.
+- No new spoken line.
+
+| `drift` | Alone before | Alone now | Four before | Four now | Wanted |
+|---|---|---|---|---|---|
+| Length | 105 s | 134 s | 102 s | 110 s | |
+| Somebody attacks | 0 % | **5.1 %** | 0 % | **0.2 %** | 8 to 20 % |
+| Health lost per minute | 0 | 28 | 11 | **1** | 20 to 60 alone |
+| Enemy near | 11 % | **27 %** | 7 % | **25 %** | 60 % or more |
+| Longest nothing, each game | 16 to 18 s | 11 to 32 s, **five of eight over 15** | 15 to 18 s | 7 to 15 s | 15 s |
+
+- **What stays under the wish, and why.** The four are off the bus after 38 to 61 s in six of the games alone, after 28 to 37 s with four. Then come the way to the slip and the man on the door, which are quiet as before, and there most of the long nothings are. In two games alone it took 99 and 109 s, because the player had fallen in and had to go after the bus; there the quiet is on that way. With four, one of the lab's players goes to the bus and the other three swim 60 m away, and the numbers are the mean of all four.
+
+## Report on mission 7
+Whole games, eight alone and four with four, all of them finished, before and after.
+
+| | Alone before | Alone now | Four before | Four now | Wanted |
+|---|---|---|---|---|---|
+| Minutes | 10.2 to 14.7 | 12.3 to 14.2 | 9.6 to 11.4 | 9.5 to 12.4 | 10 to 14 |
+| Downs per ten minutes | 0.79 | 0.94 | 0.25 | 0.28 | 1 to 2.5 alone, 2 to 4.5 with four |
+| Helped on by the lab | 2 | 3 | 0 | 0 | not more than before |
+
+- **Still too easy with four.** 0.28 downs, far under the wish. I only had three acts, none of them adds men, and more of them would be the last resort by the rules.
+- **Helped on once more than before, and `dam` is where.** The lab helps whoever has not come nearer to his goal for two minutes. Before: once in `bed` (seed 6), once in `drum` (seed 2). Now: once in `bed` (seed 6), twice in `dam` (seeds 3 and 4). I followed seed 3: he goes down once after the first pin, and then keeps to his cover a few metres from the second pin for nearly two minutes, because the crossbow post on the bank keeps aiming there. All eight games finish. I left it, because the orders want the pins defended. If it is too much for somebody alone: let the post leave once a lone player has the first pin. That is written, but not measured, and not in here.
+- **Left out:** the tent with ropes in `tide`, because `horse` has one a minute later.
+- **What only people can judge.** Whether one understands without a word that a hand on the edge can be pulled up, kicked or given a plank. Whether the door leaning is frightening or a nuisance. Whether one finds the bus by its horn in the rain. Whether one sees that ropes can be cut and that the roof can be climbed. Whether being pulled off the deck by a hook is a surprise or an annoyance. And whether the big moment is still the largest: nothing in it has changed, but there is more after it now.
 
 ## Tested
-24 and 25 December, on this machine. With `tide` in: 107 of the mission's 108 tests pass.
+24 and 25 December, on this machine. With all three acts in: 122 of the mission's 123 tests pass. Of 14 shared test files that include this mission 12 pass; the failures in the other two (`c-signals`, `c-game`) are about missions 1 to 4, 9, 12 and 16 and are the same on the untouched 12bb555c.
+
+- **Disobedient on the door**, final state: who stands still loses 68, who swims back 0, who shoots at once 0, who ducks 86, who kicks or gives planks 68, who pulls them up 18. Four who stand still lose 204 together. Nobody goes down.
+- **Disobedient at the bus**, played by a script, final state: who stands still on the boat loses 68 alone, and four lose 302 together with two downs. Who only shoots loses nothing, who rams 68. If nobody does anything, the four on the bus arrive all the same.
 
 - **Disobedient at the dam**, three seeds each, alone, 60 s: who runs past and who stands still loses nothing as long as nobody has heard them. Who goes back into the army on the bank loses 100 to 184 health and is down once, after 14 s. Who shoots at once loses 55 to 285, down up to twice. Who stands still **with a pin already out** I have only measured roughly.
 - **One test fails, and it fails on the untouched 12bb555c as well:** "the ramp goes, and nobody who hangs from it goes under the river with it". See Needs from others, first point.
@@ -58,6 +94,8 @@ Nothing yet for this pass.
 ## Needs from others
 - **The big moment, `letRampGo` in `content/missions/07-high-water/moment.ts`.** Not touched, as ordered. On the new walk, whoever the ranger has pulled up and who then stands still on the ramp slides into the pool with it. Nobody is lost: act `tide` begins and they swim on with full health. Repair: the sweep that takes people ashore has to include whoever stands on the ramp. One line, if I may.
 - **`arrivals()` in `src/sim/acts.ts`.** It keeps trying the nearest square while a player looks at it, and it waits for room behind men the mission has placed itself. That is why no crew came to the dam. I go round it with `mend.ts`; other missions have the same.
+- **Sound, for `drift/*`** in SIGNALS.md, section 07: the hook that is whirled (`drift/whirls`) and the crossbow wound on the pontoon (`drift/aims`) are warnings and matter most, then rope and hook. None of them has one yet.
+- **Sound, the horn of the bus,** `lake/horn` in `src/client/audio/detail.ts`. It is played `near('behind', …)`, so behind the player, wherever the bus is. It is meant to show where the bus is: it has to come from the bus and go with it. It now sounds every seven seconds.
 - **Sound, for `raft/*`** in SIGNALS.md, section 07: hands on wood, the crossbow wound on the roof (`raft/believes`, the most important one, it is the warning), the tree, the car. None of them has one yet.
 - **The engine's plan for a nest.** The first bolt comes 1 to 1.5 s after the nest has turned round, under the two seconds of the rules.
 - **`src/client/stage/panic.ts` is not needed in this mission.** No crowd flees in its three acts.
