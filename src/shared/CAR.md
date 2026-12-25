@@ -140,30 +140,31 @@ A child takes half as long again as before, in the saloon twice as long: leaving
 
 ## On the line
 
-Twenty-four evenings of two minutes with four bots on a line that loses 2 %, `--car 1` against `--car 2` on the same commit (00f8e438 with the patches of STATUS.md; 02 and 11 again after the last change to driverless cars, with the same result). Per minute in a car, old → new.
+Fifty-two evenings of two minutes with four bots on a line that loses 2 %, `--car 1` against `--car 2` on the same commit: build e1cccb2a with the new walk, the cars of c0641a6c, the patches of STATUS.md. Two seeds a row, four for 02 strip. Per minute in a car, old → new.
 
-| act, ping | pulls over 5 cm | over 30 cm | worst, m | jerks |
-|---|---|---|---|---|
-| 01 drive, 80 | 52 → 24 | 8.4 → 2.3 | 2.6 → 2.4 | 9.1 → 4.5 |
-| 01 drive, 150 | 35 → 16 | 7.2 → 2.4 | 4.7 → 1.6 | 9.2 → 9.8 |
-| 02 strip, 80 | 30 → 39 | 1.9 → 0.9 | 3.0 → 2.8 | 7.9 → 6.6 |
-| 02 strip, 150 | 30 → 17 | 2.1 → 0.4 | 2.2 → 0.7 | 9.6 → 7.3 |
-| 02 out, 80 | 10 → 19 | 1.8 → 1.7 | 1.0 → 0.9 | 13.4 → 6.5 |
-| 02 out, 150 | 27 → 26 | 1.8 → 1.6 | 1.1 → 0.4 | 11.2 → 4.3 |
-| 11 wagons, 80 | 2.7 → 2.5 | 0.7 → 0.1 | 0.8 → 0.3 | 8.3 → 7.0 |
-| 11 wagons, 150 | 3.5 → 0.2 | 0.8 → 0 | 1.2 → 0.1 | 6.7 → 6.9 |
-| 11 chase, 80 | 7.5 → 3.6 | 5.0 → 1.8 | 0.8 → 2.0 | 100 → 153 |
-| 11 chase, 150 | 1.0 → 3.1 | 1.0 → 0 | 0.5 → 0.3 | 97 → 172 |
-| all of these | 21.5 → 15.7 | 2.5 → 1.0 | 4.7 → 2.8 | 11.7 → 13.8 |
-| the same without 11 chase | 22.1 → 16.3 | 2.5 → 1.0 | 4.7 → 2.8 | 8.9 → 7.0 |
-| 15 ride, 80 | 1.5 → 1.5 | 1.5 → 1.5 | 3.9 → 3.9 | 27 → 27 |
-| 15 ride, 150 | 0 → 0 | 0 → 0 | 0 → 0 | 16 → 16 |
+| act, ping | minutes in a car | pulls over 5 cm | over 30 cm | worst, m | jerks |
+|---|---|---|---|---|---|
+| 01 drive, 80 | 9.3 → 11.2 | 16.9 → 9.3 | 4.0 → 1.1 | 4.2 → 3.7 | 9.8 → 6.0 |
+| 01 drive, 150 | 10.2 → 11.0 | 16.6 → 12.7 | 3.2 → 1.7 | 3.1 → 1.9 | 9.3 → 4.2 |
+| 02 strip, 80 | 18.5 → 19.6 | 32.0 → 20.2 | 1.5 → 0.5 | 2.1 → 1.5 | 7.9 → 5.6 |
+| 02 strip, 150 | 18.7 → 20.5 | 33.9 → 28.7 | 1.6 → 1.1 | 2.3 → 1.7 | 8.6 → 8.0 |
+| 02 out, 80 | 2.3 → 3.6 | 4.8 → 2.8 | 1.7 → 0 | 1.0 → 0.1 | 13.7 → 12.1 |
+| 02 out, 150 | 4.5 → 2.9 | 34.7 → 2.8 | 2.0 → 0 | 3.5 → 0.3 | 6.4 → 5.8 |
+| 11 wagons, 80 | 9.4 → 10.5 | 8.1 → 1.6 | 1.4 → 0.1 | 0.8 → 1.7 | 15.2 → 7.6 |
+| 11 wagons, 150 | 8.9 → 9.4 | 5.8 → 0.5 | 1.0 → 0 | 1.7 → 0.3 | 9.3 → 9.1 |
+| 11 chase, 80 | 1.2 → 1.1 | 4.2 → 6.4 | 4.2 → 0 | 0.7 → 0.2 | 128 → 121 |
+| 11 chase, 150 | 0.6 → 0.6 | 0 → 16.7 | 0 → 3.3 | 0 → 0.5 | 175 → 103 |
+| all of these | 83.6 → 90.4 | 22.2 → 14.2 | 2.0 → 0.7 | 4.2 → 3.7 | 12.4 → 8.9 |
+| 15 ride, 80 | 2.0 → 1.9 | 1.5 → 1.6 | 1.5 → 1.6 | 1.7 → 1.7 | 30 → 27 |
+| 15 ride, 150 | 2.0 → 2.0 | 2.0 → 2.0 | 1.5 → 1.5 | 5.2 → 5.2 | 21 → 21 |
 
-A row is one to eleven minutes of driving, so a row by itself wavers.
-
-- **Worse:** small pulls (over 5 cm) at 80 ms in both acts of 02, not followed. Jerks in 11 chase: with every jerk printed, 73 of 76 fell while the truck stood still, because the bots climb in and out and the meter counts the hop onto the seat. While it moved there were 3, with the old cars 29. That is one or two minutes of riding, two runs each.
+- **Worse:** the chase of 11 has more small pulls, and at 150 ms two over 30 cm where the old cars had none. That is about one minute of riding a row. Single rows waver: on the build before this one, 02 at 80 ms was worse and the chase better.
+- The bots of the new cars brake in time and the old ones do not (`car-bots.patch`). Part of the fewer jerks comes from that, because they climb in and out less.
 - **15 says nothing about cars:** in it the bots ride horses, which keep the old rules.
-- What made the difference to this morning: blows by other cars and losses to people under the wheels come in over a few steps.
+- Most jerks fall while the car stands still: bots climb in and out, and the meter counts the hop onto the seat.
+- Blows by other cars and losses to people under the wheels come in over a few steps.
+
+**Getting free.** A pickup drives into whatever stands near the burger place and the bridge of mission 2, then somebody backs off until he has room and goes on with the wheel round. New cars got 12 m away in 33 of 36 places, old ones in 95 of 105. The three moved several metres at every try. It takes longer: at the bridge 10 s instead of 6 in the middle of all tries. For somebody who only counts seconds and does not look, it is much worse: 23 of 35 with the new cars, 69 of 72 with the old.
 
 ## A wall on the driver's own machine
 

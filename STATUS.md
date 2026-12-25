@@ -1,5 +1,5 @@
-state: working
-step: 6 of 6. lab, please: 45b9eb05 (the one commit where the new cars are on by default, with the four patches below, on build e1cccb2a with the new walk; d8cea995, 63b489b2 and fa32be4e are out of date; the branch itself has the new cars behind `?car=2`)
+state: ready
+step: 6 of 6. lab, please: 35c9961a (the one commit where the new cars are on by default, with the four patches below, on build e1cccb2a with the new walk; 45b9eb05, d8cea995, 63b489b2 and fa32be4e are out of date; the branch itself has the new cars behind `?car=2`)
 ## Take over
 Nothing changes for players: without `?car=2` every car drives as before.
 - `src/shared/car.ts`, `car-specs.ts`, `car-grid.ts`, `CAR.md`: the model, what each car is, what it remembers, and the numbers. New files.
@@ -45,7 +45,8 @@ Nothing changes for players: without `?car=2` every car drives as before.
   | 15 | 21 of 21 | 19+1 | 20+1 |
 
   Mission 11 shows four lost strangers, the old runs none and one. That is not worse: with the old cars three of four strangers never got out of the first act in 15 minutes, now they get through three and four acts and have more places to get lost. One thing I cannot explain: in 01, whoever plays along sees the moment "front" for 46 % of its time, half is needed; neither old run had that. It is the opening on foot, in which nobody drives. The builds differ too, so small differences say little. That commit had neither the three patches nor anything of this evening.
-- **On the line:** `tests/net/evening.ts`, 24 evenings, old and new cars on the same commit, 80 and 150 ms, 2 % loss, with the patches. Without mission 15, per minute in a car, old → new: pulls over 5 cm 21.5 → 15.7, over 30 cm 2.5 → 1.0, the largest 4.7 → 2.8 m. Jerks 11.7 → 13.8, and 8.9 → 7.0 without 11 chase, where nearly all of them are bots who climb in and out of a standing truck. **Not better:** small pulls in 02 at 80 ms (strip 30 → 39, out 10 → 19). **Mission 15 says nothing about cars:** its bots ride horses. Table under "On the line" in `src/shared/CAR.md`.
+- **On the line:** `tests/net/evening.ts`, 52 evenings, old and new cars on the same commit with the new walk, 80 and 150 ms, 2 % loss, with the patches. Without mission 15, per minute in a car, old → new: pulls over 5 cm 22.2 → 14.2, over 30 cm 2.0 → 0.7, the largest 4.2 → 3.7 m, jerks 12.4 → 8.9. **Worse in one act:** 11 chase has more small pulls (80 ms: 4 → 6, 150 ms: 0 → 17 a minute, in about one minute of riding a row). Part of the fewer jerks is the bots', who brake in time with the new cars. **Mission 15 says nothing about cars:** its bots ride horses. Table under "On the line" in `src/shared/CAR.md`.
+- **Getting free after a crash takes longer:** 10 s instead of 6 at the bridge of mission 2. Whoever looks where he is going gets away about as often as before (33 of 36 places, old 95 of 105). Nobody has tried it with a child.
 - **Cost:** 90 to 165 µs for 15 steps on the map of mission 1, ground questions included, so 6 to 11 µs a step, where you allow 50. The old cars: 20 µs for 15. Measured on this cloud machine (Xeon, 2.1 GHz) with other work beside it, **not on a Mac**.
 - Nine scripted children with full keys only reach the end of 975 m of winding road, none spins. They take 52 to 70 s, with the old cars 31 to 44: leaving the road costs speed now. Table in `src/shared/CAR.md`.
 - **Your first question, a slide that has begun:** begun again from each of 50 steps of a handbrake slide, from a first snapshot through the real codec, with another car counted in between, pickup, saloon, suburban and bus: the same to the last digit to the end. The same for whatever the server does to speed, slip and place between two steps, and for driving into another car. `tests/net/car-exact.test.ts`, 7 tests.
@@ -79,15 +80,16 @@ The same for GTA IV, if there is footage: 1, 2 and 4 are where the two games are
 - **Owner of `src/client/core/input.ts`:** triggers as gas and brake while he drives, same place in CAR.md.
 - **Before the switch goes on, these patches have to be in** (`git apply src/shared/<name>`; none changes how the old cars drive):
   - `car-mission-11.patch`, owner of mission 11: three lines in `bed.ts`, and its two tests.
-  - `car-bots.patch`, owner of `tools/lab/players.ts`: one line, how long a bot stays in a car that does not move.
+  - `car-bots.patch`, owner of `tools/lab/players.ts`: how long a bot stays in a car that does not move, and with the new cars it brakes in time. **Without it they roll onto the door bar of mission 2 and three of four evenings stay in the first act.**
   - `car-mirror.patch`, owner of the engine, see below.
 - **Owner of the sound:** `git apply src/shared/car-warns.patch` (`src/client/audio/cues.ts`, six lines): the signal `car/warns` blows `car.horn` if somebody drives, else `tire.skid`, at the place of the car. Type-checked, nobody has heard it.
 - **Owner of the soldiers, one number does not fit: 0.04 for pushing.** It is taken in every tick, so more than the whole speed in a second. One man who lies in front of a pickup holds it at 3.1 m/s under gas; without him it does 8 to 10 at the same place. At 12 m/s he costs it 18 %, 12 of them for the knock-down. About 0.01 a tick is what a man weighs who is pushed over the road. Your two test files pass with four wheels as they are (12 and 4).
 - **Owner of the engine:** `git apply src/shared/car-mirror.patch` (`src/client/core/mirror.ts`, about ten lines). Without it a driver who breaks two walls in a row jumps back up to 4 m. Why: "A wall on the driver's own machine" in `src/shared/CAR.md`. Thank you for the `chassis` codec. In `src/sim/vehicles.ts` there is a new small function `breaks()`: a car does not wait for a window that is already coming down.
+- **Owner of mission 2, or of `src/sim/players.ts`:** a car that stands on the door bar of the burger place (2388.4, -28.2, -359.2) takes the use key from it, with old and new cars. Of 36 places round the bar 27 to 33 offered the truck and none the bar, because `interact()` asks `enter()` before `canWork()`. Somebody has to drive the truck away first. A wish: work that is marked and nearer than the door of the car goes first.
 - Frames counted in GTA V footage: see "To be measured".
 ## Open
 - On ground steeper than about 40 degrees the body stands a few degrees steeper than the ground. Only courses that tip have such ground.
 - For whoever owns crowds: in mission 1 two men stand in one place for 3 s at (3583, -31, -299) and (3564, -31, -313), in mission 11 at (-166, -25, 626). In mission 1 with the old cars too. No car is within 60 m.
 - For the owner of mission 13: in build 05868b40 all seven players of the moment miss "street" (0 % in sight), in the untouched build as well.
 - For the owner of mission 2: from (2699.7, -29, -830.3) there is no way on foot to `line`, in a fresh level too. The jumper got there once.
-- A braced spear stops a car dead, and the driver's machine learns it 80 to 150 ms later: a jump of 2 to 4 m, as with the old cars.
+- A braced spear takes a car's speed within half a second and no longer in one tick; the driver's machine learns it 80 to 150 ms later.
