@@ -1,0 +1,187 @@
+Machine at 53d694f0c of 2026-12-25 06:30, packs cloud-inputs-1225-0624; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+seed 1 544 s
+seed 2 525 s
+seed 3 454 s
+seed 4 646 s
+GAME 01-quiet-hours good 1 seed 1: finished 544 s, downs 0, restarts 0, put at the goal 0
+  0 home: health 100, rounds 0/0
+  75 run: health 100, rounds 0/0
+  153 armed: health 100, rounds 0/0
+    2 3585,-32,-366 hp 100 knife 0/0 5m 0 15m 2 30m 6 kills 0 after 7/7 build gifts 0
+    7 3587,-32,-371 hp 100 huntingRifle 22/25 5m 0 15m 3 30m 4 kills 4 after 5/7 build gifts 0
+    12 3592,-33,-367 hp 100 huntingRifle 19/25 5m 0 15m 1 30m 2 kills 7 after 3/7 build gifts 0
+    17 3596,-33,-362 hp 100 huntingRifle 15/25 5m 1 15m 2 30m 4 kills 10 after 8/7 build gifts 0
+    22 3597,-33,-368 hp 100 huntingRifle 15/25 5m 0 15m 0 30m 0 kills 10 after 0/7 peak gifts 0
+    27 3591,-32,-346 hp 100 huntingRifle 15/25 5m 0 15m 0 30m 3 kills 10 after 3/7 rest gifts 0
+    32 3582,-32,-339 hp 100 huntingRifle 15/25 5m 0 15m 1 30m 3 kills 10 after 6/7 rest gifts 0
+    37 3567,-32,-343 hp 100 huntingRifle 12/25 5m 0 15m 1 30m 7 kills 12 after 10/7 rest gifts 0
+    42 3560,-32,-342 hp 100 huntingRifle 10/25 5m 0 15m 2 30m 3 kills 14 after 8/7 rest gifts 0
+    47 3556,-32,-346 hp 100 huntingRifle 8/25 5m 1 15m 2 30m 6 kills 16 after 7/7 rest gifts 0
+    52 3550,-32,-350 hp 100 huntingRifle 7/25 5m 1 15m 3 30m 7 kills 17 after 11/7 rest gifts 0
+    57 3550,-32,-350 hp 100 huntingRifle 3/25 5m 0 15m 2 30m 5 kills 20 after 15/7 build gifts 1
+    62 3546,-32,-357 hp 100 huntingRifle 15/25 5m 0 15m 2 30m 4 kills 23 after 13/7 fade gifts 1
+    67 3543,-32,-359 hp 100 huntingRifle 13/25 5m 1 15m 3 30m 4 kills 24 after 12/7 fade gifts 1
+    72 3543,-32,-361 hp 100 huntingRifle 11/25 5m 1 15m 2 30m 4 kills 26 after 14/7 fade gifts 1
+    77 3541,-32,-363 hp 100 huntingRifle 7/25 5m 1 15m 3 30m 5 kills 29 after 8/7 fade gifts 1
+    82 3544,-32,-361 hp 100 huntingRifle 3/25 5m 0 15m 0 30m 1 kills 32 after 5/7 fade gifts 1
+    87 3540,-32,-363 hp 100 huntingRifle 1/25 5m 0 15m 0 30m 1 kills 33 after 4/7 fade gifts 1
+    92 3546,-31,-356 hp 100 huntingRifle 15/25 5m 0 15m 0 30m 0 kills 34 after 7/7 fade gifts 1
+    97 3534,-32,-366 hp 100 huntingRifle 15/25 5m 0 15m 0 30m 1 kills 35 after 6/7 rest gifts 1
+    102 3527,-32,-362 hp 100 huntingRifle 13/25 5m 0 15m 0 30m 1 kills 37 after 4/7 rest gifts 1
+    107 3522,-32,-360 hp 100 huntingRifle 13/25 5m 0 15m 1 30m 1 kills 37 after 1/7 rest gifts 1
+    112 3516,-32,-361 hp 100 huntingRifle 12/25 5m 0 15m 0 30m 0 kills 38 after 0/7 rest gifts 1
+    117 3528,-32,-370 hp 100 huntingRifle 25/25 5m 0 15m 0 30m 0 kills 38 after 6/7 rest gifts 1
+    122 3550,-32,-358 hp 100 huntingRifle 25/25 5m 0 15m 0 30m 0 kills 39 after 7/7 rest gifts 1
+    127 3565,-32,-364 hp 100 huntingRifle 24/25 5m 0 15m 0 30m 0 kills 41 after 5/7 build gifts 1
+    132 3565,-31,-367 hp 100 huntingRifle 22/25 5m 0 15m 0 30m 0 kills 45 after 4/7 build gifts 1
+    137 3564,-32,-367 hp 100 huntingRifle 22/25 5m 0 15m 0 30m 0 kills 45 after 4/7 build gifts 1
+    142 3572,-32,-371 hp 100 huntingRifle 22/25 5m 0 15m 0 30m 0 kills 45 after 4/7 build gifts 1
+    147 3591,-32,-370 hp 100 huntingRifle 25/25 5m 0 15m 0 30m 0 kills 45 after 7/7 build gifts 1
+    152 3609,-33,-370 hp 100 huntingRifle 25/25 5m 0 15m 2 30m 3 kills 45 after 6/7 build gifts 1
+    157 3613,-33,-370 hp 100 huntingRifle 24/25 5m 1 15m 2 30m 2 kills 46 after 5/7 build gifts 1
+  311 truck: health 100, rounds 23/25
+  429 drive: health 100, rounds 6/51
+  533 overpass: health 100, rounds 19/51
+  544 end: health 100, rounds 19/51
+  took armed huntingRifle 1, armed ammo 4, truck doubleBarrel 1, drive ammo 1
+GAME 01-quiet-hours good 1 seed 2: finished 525 s, downs 0, restarts 0, put at the goal 0
+  0 home: health 100, rounds 0/0
+  95 run: health 100, rounds 0/0
+  164 armed: health 100, rounds 0/0
+    1 3584,-31,-367 hp 100 knife 0/0 5m 0 15m 1 30m 5 kills 0 after 7/7 build gifts 0
+    6 3584,-32,-370 hp 83 huntingRifle 23/25 5m 0 15m 1 30m 4 kills 2 after 4/7 build gifts 0
+    11 3586,-32,-372 hp 83 huntingRifle 24/25 5m 1 15m 3 30m 3 kills 4 after 3/7 build gifts 0
+    16 3588,-33,-363 hp 83 huntingRifle 22/25 5m 0 15m 0 30m 4 kills 6 after 6/7 build gifts 0
+    21 3588,-32,-354 hp 83 huntingRifle 19/25 5m 0 15m 3 30m 4 kills 9 after 9/7 build gifts 0
+    26 3589,-32,-341 hp 83 huntingRifle 18/25 5m 0 15m 0 30m 0 kills 10 after 8/7 build gifts 0
+    31 3582,-32,-342 hp 83 huntingRifle 17/25 5m 0 15m 1 30m 2 kills 11 after 8/7 build gifts 0
+    36 3582,-32,-343 hp 83 huntingRifle 15/25 5m 0 15m 3 30m 4 kills 12 after 10/7 build gifts 0
+    41 3579,-32,-348 hp 83 huntingRifle 12/25 5m 0 15m 2 30m 3 kills 14 after 11/7 build gifts 0
+    46 3581,-32,-344 hp 83 huntingRifle 10/25 5m 0 15m 1 30m 1 kills 16 after 12/7 peak gifts 0
+    51 3567,-32,-341 hp 83 huntingRifle 10/25 5m 0 15m 2 30m 6 kills 16 after 18/7 fade gifts 0
+    56 3564,-32,-346 hp 83 huntingRifle 7/25 5m 0 15m 3 30m 3 kills 20 after 14/7 fade gifts 0
+    61 3563,-32,-346 hp 83 huntingRifle 7/25 5m 1 15m 1 30m 3 kills 21 after 11/7 fade gifts 0
+    66 3565,-32,-345 hp 83 huntingRifle 7/25 5m 1 15m 4 30m 4 kills 21 after 11/7 fade gifts 0
+    71 3567,-32,-344 hp 83 huntingRifle 7/25 5m 2 15m 3 30m 3 kills 22 after 10/7 fade gifts 0
+    76 3564,-32,-345 hp 66 huntingRifle 7/25 5m 1 15m 1 30m 1 kills 23 after 9/7 fade gifts 0
+    81 3563,-32,-346 hp 66 huntingRifle 7/25 5m 1 15m 1 30m 1 kills 23 after 9/7 fade gifts 0
+    86 3550,-32,-349 hp 26 huntingRifle 6/25 5m 0 15m 1 30m 2 kills 24 after 8/7 rest gifts 1
+    91 3550,-31,-351 hp 26 huntingRifle 5/25 5m 0 15m 1 30m 1 kills 25 after 7/7 rest gifts 1
+    96 3551,-33,-348 hp 26 huntingRifle 5/25 5m 0 15m 2 30m 4 kills 25 after 7/7 rest gifts 1
+    101 3556,-32,-341 hp 26 huntingRifle 17/25 5m 0 15m 0 30m 0 kills 28 after 8/7 rest gifts 2
+    106 3546,-32,-348 hp 26 huntingRifle 16/25 5m 0 15m 0 30m 2 kills 30 after 8/7 peak gifts 2
+    111 3539,-33,-351 hp 100 huntingRifle 23/25 5m 0 15m 0 30m 1 kills 31 after 7/7 fade gifts 2
+    116 3538,-33,-356 hp 100 huntingRifle 23/25 5m 0 15m 1 30m 1 kills 31 after 7/7 fade gifts 2
+    121 3537,-33,-356 hp 100 huntingRifle 22/25 5m 0 15m 0 30m 0 kills 32 after 5/7 fade gifts 2
+    126 3527,-32,-357 hp 100 huntingRifle 22/25 5m 0 15m 0 30m 0 kills 32 after 5/7 fade gifts 2
+    131 3516,-32,-363 hp 100 huntingRifle 25/25 5m 0 15m 0 30m 0 kills 32 after 5/7 fade gifts 2
+    136 3532,-32,-368 hp 100 huntingRifle 25/25 5m 0 15m 0 30m 0 kills 32 after 11/7 fade gifts 2
+    141 3555,-32,-355 hp 100 huntingRifle 25/25 5m 0 15m 0 30m 0 kills 32 after 11/7 fade gifts 2
+    146 3574,-32,-373 hp 100 huntingRifle 25/25 5m 0 15m 0 30m 0 kills 32 after 11/7 rest gifts 2
+    151 3576,-32,-375 hp 100 huntingRifle 24/25 5m 3 15m 5 30m 5 kills 33 after 7/7 rest gifts 2
+    156 3577,-32,-375 hp 100 huntingRifle 22/25 5m 0 15m 0 30m 0 kills 38 after 2/7 rest gifts 2
+    161 3599,-33,-370 hp 100 huntingRifle 22/25 5m 0 15m 0 30m 0 kills 38 after 2/7 rest gifts 2
+    166 3614,-33,-370 hp 100 huntingRifle 22/25 5m 0 15m 0 30m 0 kills 38 after 1/7 rest gifts 2
+  330 truck: health 100, rounds 22/25
+  424 drive: health 100, rounds 25/51
+  514 overpass: health 100, rounds 25/51
+  525 end: health 100, rounds 25/51
+  armed hurt by searcher/cavalry 40, line/left/levy 17, fence/levy 17
+  took armed huntingRifle 1, armed ammo 4, armed heal 1, truck doubleBarrel 1, truck ammo 1
+GAME 01-quiet-hours good 1 seed 3: finished 454 s, downs 0, restarts 0, put at the goal 0
+  0 home: health 100, rounds 0/0
+  75 run: health 100, rounds 0/0
+  149 armed: health 100, rounds 0/0
+    1 3584,-32,-365 hp 100 knife 0/0 5m 0 15m 0 30m 5 kills 0 after 7/7 build gifts 0
+    6 3587,-32,-369 hp 100 huntingRifle 23/25 5m 0 15m 3 30m 5 kills 2 after 7/7 build gifts 0
+    11 3587,-32,-365 hp 100 huntingRifle 20/25 5m 1 15m 3 30m 4 kills 4 after 5/7 build gifts 0
+    16 3587,-32,-357 hp 100 huntingRifle 16/25 5m 0 15m 0 30m 2 kills 7 after 4/7 build gifts 0
+    21 3587,-32,-341 hp 100 huntingRifle 14/25 5m 1 15m 3 30m 6 kills 8 after 8/7 build gifts 0
+    26 3580,-32,-342 hp 100 huntingRifle 10/25 5m 0 15m 1 30m 1 kills 11 after 7/7 build gifts 0
+    31 3571,-32,-343 hp 100 huntingRifle 9/25 5m 0 15m 0 30m 1 kills 12 after 8/7 build gifts 0
+    36 3561,-32,-342 hp 100 huntingRifle 7/25 5m 0 15m 7 30m 7 kills 13 after 9/7 build gifts 0
+    41 3564,-32,-340 hp 100 huntingRifle 5/25 5m 1 15m 4 30m 4 kills 15 after 9/7 build gifts 1
+    46 3559,-32,-340 hp 82 huntingRifle 2/25 5m 0 15m 2 30m 4 kills 18 after 13/7 fade gifts 1
+    51 3557,-31,-345 hp 82 huntingRifle 14/25 5m 0 15m 3 30m 6 kills 21 after 10/7 fade gifts 1
+    56 3545,-32,-358 hp 82 huntingRifle 12/25 5m 1 15m 2 30m 3 kills 23 after 8/7 fade gifts 1
+    61 3539,-32,-363 hp 82 huntingRifle 10/25 5m 0 15m 1 30m 4 kills 25 after 7/7 fade gifts 1
+    66 3530,-32,-365 hp 82 huntingRifle 9/25 5m 0 15m 1 30m 2 kills 26 after 6/7 fade gifts 1
+    71 3528,-31,-364 hp 82 huntingRifle 8/25 5m 0 15m 1 30m 3 kills 27 after 7/7 fade gifts 1
+    76 3525,-32,-360 hp 82 huntingRifle 7/25 5m 0 15m 2 30m 4 kills 28 after 7/7 fade gifts 1
+    81 3517,-32,-360 hp 82 huntingRifle 5/25 5m 0 15m 1 30m 4 kills 30 after 7/7 rest gifts 2
+    86 3517,-32,-360 hp 82 huntingRifle 18/25 5m 0 15m 2 30m 3 kills 31 after 12/7 rest gifts 2
+    91 3529,-32,-358 hp 82 huntingRifle 22/25 5m 0 15m 2 30m 4 kills 34 after 5/7 rest gifts 2
+    96 3542,-32,-354 hp 82 huntingRifle 21/25 5m 0 15m 2 30m 3 kills 35 after 7/7 rest gifts 2
+    101 3550,-32,-348 hp 82 huntingRifle 18/25 5m 0 15m 0 30m 0 kills 38 after 4/7 peak gifts 2
+    106 3553,-32,-353 hp 82 huntingRifle 18/25 5m 0 15m 0 30m 1 kills 38 after 4/7 rest gifts 2
+    111 3555,-32,-356 hp 82 huntingRifle 17/25 5m 0 15m 0 30m 0 kills 40 after 4/7 rest gifts 2
+    116 3560,-32,-360 hp 82 huntingRifle 17/25 5m 0 15m 0 30m 0 kills 40 after 6/7 rest gifts 2
+    121 3578,-32,-374 hp 100 huntingRifle 17/25 5m 0 15m 0 30m 0 kills 41 after 5/7 rest gifts 2
+    126 3600,-33,-370 hp 100 huntingRifle 24/25 5m 0 15m 0 30m 0 kills 41 after 4/7 rest gifts 2
+  280 truck: health 100, rounds 24/25
+  357 drive: health 100, rounds 33/51
+  441 overpass: health 100, rounds 33/51
+  454 end: health 100, rounds 33/51
+  armed hurt by flock/penitent 18
+  took armed huntingRifle 1, armed ammo 4, armed heal 1, truck doubleBarrel 1, truck ammo 1
+GAME 01-quiet-hours good 1 seed 4: finished 646 s, downs 0, restarts 0, put at the goal 0
+  0 home: health 100, rounds 0/0
+  75 run: health 100, rounds 0/0
+  154 armed: health 100, rounds 0/0
+    1 3585,-32,-366 hp 100 knife 0/0 5m 0 15m 1 30m 7 kills 0 after 10/7 build gifts 0
+    6 3586,-32,-369 hp 100 huntingRifle 22/25 5m 0 15m 3 30m 3 kills 3 after 7/7 build gifts 0
+    11 3596,-33,-363 hp 100 huntingRifle 19/25 5m 0 15m 2 30m 3 kills 6 after 6/7 build gifts 0
+    16 3589,-32,-343 hp 100 huntingRifle 18/25 5m 0 15m 4 30m 6 kills 7 after 10/7 build gifts 0
+    21 3587,-32,-345 hp 100 huntingRifle 15/25 5m 0 15m 3 30m 4 kills 10 after 11/7 build gifts 0
+    26 3587,-32,-339 hp 100 huntingRifle 12/25 5m 0 15m 0 30m 1 kills 13 after 8/7 peak gifts 0
+    31 3583,-32,-340 hp 100 huntingRifle 10/25 5m 0 15m 1 30m 6 kills 15 after 8/7 fade gifts 0
+    36 3581,-32,-335 hp 100 huntingRifle 7/25 5m 0 15m 1 30m 4 kills 19 after 8/7 fade gifts 0
+    41 3566,-32,-342 hp 100 huntingRifle 6/25 5m 1 15m 3 30m 7 kills 20 after 11/7 fade gifts 0
+    46 3566,-32,-345 hp 100 huntingRifle 4/25 5m 1 15m 3 30m 5 kills 22 after 9/7 fade gifts 1
+    51 3567,-32,-345 hp 100 huntingRifle 4/25 5m 2 15m 4 30m 5 kills 23 after 8/7 fade gifts 1
+    56 3564,-32,-346 hp 83 huntingRifle 4/25 5m 2 15m 2 30m 4 kills 24 after 7/7 fade gifts 1
+    61 3564,-32,-346 hp 58 huntingRifle 4/25 5m 1 15m 1 30m 4 kills 25 after 6/7 fade gifts 2
+    66 3566,-31,-343 hp 33 huntingRifle 1/25 5m 0 15m 0 30m 2 kills 28 after 10/7 rest gifts 2
+    71 3549,-32,-350 hp 33 huntingRifle 16/25 5m 0 15m 0 30m 1 kills 28 after 10/7 rest gifts 2
+    76 3550,-32,-349 hp 33 huntingRifle 16/25 5m 0 15m 1 30m 2 kills 28 after 7/7 rest gifts 2
+    81 3552,-31,-350 hp 33 huntingRifle 14/25 5m 0 15m 0 30m 2 kills 30 after 8/7 rest gifts 2
+    86 3556,-32,-343 hp 33 huntingRifle 13/25 5m 0 15m 0 30m 2 kills 30 after 9/7 rest gifts 2
+    91 3559,-32,-338 hp 33 huntingRifle 12/25 5m 0 15m 0 30m 3 kills 30 after 9/7 rest gifts 2
+    96 3559,-32,-336 hp 33 huntingRifle 10/25 5m 0 15m 0 30m 4 kills 30 after 7/7 build gifts 2
+    101 3557,-32,-338 hp 33 huntingRifle 8/25 5m 0 15m 0 30m 2 kills 32 after 5/7 build gifts 2
+    106 3558,-32,-341 hp 33 huntingRifle 7/25 5m 0 15m 1 30m 3 kills 33 after 6/7 build gifts 2
+    111 3553,-32,-339 hp 33 huntingRifle 6/25 5m 0 15m 1 30m 1 kills 35 after 5/7 build gifts 2
+    116 3551,-32,-341 hp 33 huntingRifle 4/25 5m 0 15m 1 30m 1 kills 35 after 7/7 build gifts 2
+    121 3546,-33,-347 hp 33 huntingRifle 19/25 5m 0 15m 1 30m 1 kills 35 after 7/7 build gifts 2
+    126 3545,-33,-347 hp 33 huntingRifle 18/25 5m 0 15m 0 30m 0 kills 36 after 4/7 build gifts 2
+    131 3545,-33,-347 hp 33 huntingRifle 18/25 5m 0 15m 0 30m 0 kills 36 after 4/7 build gifts 2
+    136 3545,-33,-347 hp 33 huntingRifle 18/25 5m 0 15m 0 30m 0 kills 36 after 4/7 build gifts 2
+    141 3539,-33,-348 hp 33 huntingRifle 18/25 5m 0 15m 0 30m 0 kills 36 after 4/7 build gifts 2
+    146 3534,-33,-351 hp 33 huntingRifle 18/25 5m 0 15m 0 30m 0 kills 36 after 4/7 build gifts 2
+    151 3524,-32,-356 hp 33 huntingRifle 18/25 5m 0 15m 0 30m 0 kills 36 after 4/7 build gifts 2
+    156 3513,-32,-358 hp 33 huntingRifle 18/25 5m 0 15m 0 30m 0 kills 36 after 4/7 build gifts 2
+    161 3506,-32,-358 hp 33 huntingRifle 18/25 5m 0 15m 0 30m 0 kills 36 after 4/7 build gifts 2
+    166 3509,-32,-360 hp 100 huntingRifle 18/25 5m 0 15m 0 30m 1 kills 36 after 4/7 build gifts 2
+    171 3526,-32,-367 hp 100 huntingRifle 58/60 5m 0 15m 0 30m 2 kills 36 after 10/7 build gifts 2
+    176 3548,-32,-359 hp 100 huntingRifle 58/60 5m 0 15m 1 30m 2 kills 36 after 10/7 build gifts 2
+    181 3559,-32,-357 hp 100 huntingRifle 56/60 5m 0 15m 2 30m 3 kills 40 after 4/7 build gifts 2
+    186 3563,-32,-361 hp 100 pumpShotgun 53/60 5m 0 15m 0 30m 0 kills 43 after 3/7 build gifts 2
+    191 3564,-32,-362 hp 100 pumpShotgun 53/60 5m 0 15m 0 30m 0 kills 43 after 3/7 build gifts 2
+    196 3570,-32,-369 hp 100 pumpShotgun 53/60 5m 0 15m 0 30m 0 kills 43 after 6/7 build gifts 2
+    201 3588,-32,-370 hp 100 pumpShotgun 57/60 5m 0 15m 0 30m 0 kills 43 after 4/7 build gifts 2
+    206 3608,-33,-370 hp 100 pumpShotgun 57/60 5m 0 15m 0 30m 0 kills 43 after 4/7 build gifts 2
+  362 truck: health 100, rounds 57/60
+  452 drive: health 100, rounds 44/86
+  640 overpass: health 100, rounds 24/86
+  646 end: health 100, rounds 24/86
+  armed hurt by flock/spearman 50, fence/levy 17
+  took armed huntingRifle 1, armed ammo 4, armed heal 1, armed pumpShotgun 1, truck doubleBarrel 1, drive ammo 1
+
+SUM 01-quiet-hours good 1: 4 games, finished 4, mean 542 s, downs in ten minutes 0.00 (whole crew 0.00), restarts 0, most in one act of one game 0, put at the goal 0
+SUM   home: 80 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   run: 75 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   armed: 166 s, downs 0, restarts 0, longest dry 1 s, over ten seconds in 0 games
+SUM   truck: 95 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   drive: 116 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   overpass: 10 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   end: 0 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
