@@ -20,6 +20,8 @@ const LIMIT = 600_000, FIRST = 1_200_000;
 /** A test file runs in a process of its own below the one started here. Both have to go, or the inner one goes on for ever and holds the place of the next. */
 const running = new Set(), end = (pid) => { try { process.kill(-pid, 'SIGKILL'); } catch { /* gone already */ } };
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { running.forEach(end); process.exit(1); });
+// The simulation throws a lot away. With more room for what is new, four at once clear up less often: a tenth less time.
+const ROOMY = '--max-semi-space-size=64';
 /** Seconds of work a part of a long file should hold. */
 const PART = 40;
 // Measures real time: thirty snapshots a second for four players. Next to other tests it may be measuring those.
@@ -46,7 +48,7 @@ const before = new Map(existsSync('tests/TABLE.md') ? [...readFileSync('tests/TA
 files.sort();
 
 const run = (command, list, more = {}, limit = LIMIT) => new Promise((done) => {
-  const began = performance.now(), child = spawn(command, list, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...more }, detached: true });
+  const began = performance.now(), child = spawn(command, list, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} ${ROOMY}`.trim(), ...more }, detached: true });
   running.add(child.pid);
   let text = '', late = false;
   child.stdout.on('data', (d) => (text += d));
