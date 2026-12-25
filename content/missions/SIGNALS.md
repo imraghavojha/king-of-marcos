@@ -2454,7 +2454,7 @@ Acts: wall, quad, hill, king, class. The mission's PLAN.md has the reasons.
 | ladder0, ladder1, ladder2, ladder3 | The four ladders, from above: 0.8 s of shoving, active while one stands. 0 and 1 at Derrick's upper windows, 2 and 3 over the palisade south of the gate |
 | ladder/n/comes | A crew runs out of the dark with it, or behind it. Iron and breath, 8 s before they are there |
 | ladder/n/up | It is raised. Two seconds later the first is on it. Iron hooks bite, at 0 and 1 through a window |
-| ladder/n/gives | Three have come over and none of the players was there. Somebody shouts from there, once for the house and once for the palisade: `callHouse`, `callWall` in lines.ts |
+| ladder/n/gives | Three have come over and none of the players was there. (A friend calls as soon as a ladder stands and nobody is there, from one place at a time, for 12 s once somebody has come, 22 s at most: `callHouse`, `callWall`) |
 | ladder/n/falls | Shoved over, with everybody on it. Wood, and then men |
 | tower0/stops, tower1/stops | Something has burst on the wet hide. It stands for three seconds, and those behind it shout. Five times at most |
 | quad/seen | A tower burns, and behind it stands the host. Four seconds without a shot |
@@ -2467,7 +2467,7 @@ Acts: wall, quad, hill, king, class. The mission's PLAN.md has the reasons.
 | breach/hand | Under the heap. A hand has him by the collar |
 | hand/hand0 to hand/hand3 | Up. One for each player |
 | breach/hold | On the crest, with the friends. They come up from below, three times |
-| breach/groans | The burning tower beside the gap groans and stands, until everybody has turned to it, 3.6 s at most |
+| breach/groans | The burning tower beside the gap groans and stands, until everybody has turned to it, 2.6 s at most |
 | breach/turns | It leans, twice, and goes |
 | tower0/falls | It lies across the gap, on those below |
 | tower1/falls | The blast has taken the other tower too, with everybody on it. |
@@ -2483,7 +2483,8 @@ Acts: wall, quad, hill, king, class. The mission's PLAN.md has the reasons.
 | king/dead | He is dead. His men go on. It can also happen in his last steps, when everybody else has crossed |
 | king/lays/0, 1, 2 | On his round through the hall he kneels and lays something down beside a wounded man: his gloves, his helmet, his sword. Iron on stone, softly. 2.4 s each |
 | bench | The boards beside him on the ridge. Used: one sits down, and his own men take the rope |
-| rope/out | The rope lies ready |
+| rope/out | The rope lies ready. The goal is "Hold the rope" from now on. Without a hand on it nothing goes on for a minute |
+| rope/with/`<name>` | While a player holds it, one of those who were set free takes hold behind him, one after the other |
 | sky/arrows-rise | Arrows lift from the lawn, straight up |
 | sky/litter | The wounded cross |
 | sky/unridden-horse | A horse without a rider crosses |

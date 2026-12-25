@@ -231,7 +231,7 @@ function house(f: Frame) {
   }
   for (const [i, at] of ([[-22.8, 1.9, -12], [-20.9, 6.8, -8.3], [-22.4, 6.8, 3], [-24.5, 12.6, -7.9], [-4, 12.8, -10.6], [-14, 12.8, -12]] as Vec3[]).entries()) f.light('up' + i, at, 1300, 9, i > 2 ? 0xdcecff : 0xffcf96);
 }
-function king(f: Frame) {
+function king(f: Frame, saved: FirstDay['homecoming']) {
   house(f);
   const progress = f.s.objective?.progress ?? 0, i = boss(f.s, 'king'), a = f.s.soldiers, alive = i >= 0 && !f.has('king/dead');
   for (const s of [-1, 1]) for (let j = 0; j < 6; j++) f.put(`deck${s}${j}`, 'ridgeDeck', f.at('walk', s * (2.3 + j * 2), 6.125, 0, 0.133), { yaw: 0.133 });
@@ -250,8 +250,12 @@ function king(f: Frame) {
   f.light('ropeGlow', f.at('rope', 0, 1.3, 0.6), 160, 3.4, 0xffca79);
   f.put('hold', 'heldLine', f.at('rope', 0, 0.006 * Math.sin(f.t * 9) - 0.1, 0.6));
   f.put('skyLine', 'line', f.at('king', 0, 1.15, 0.6), { yaw: 0.132 });
-  // Four who can still walk hold the end of it.
-  for (let k = 0; k < 3; k++) f.actor('hand' + k, k === 1 ? 'neighbour' : 'prisoner', f.at('rope', -1.7 - k * 1.3, 0.02, 0.24 + k * 0.17), progress > 0 && progress < 1 ? 'pull' : 'wait', face(f.at('rope'), f.at('crack')));
+  // Those he has set free stand beside it, in two files, and take hold behind him one after the other. Where hardly anybody was freed, his men fill up.
+  const theirs = FRIENDS.filter((one) => here(one, saved.freed)), pulls = progress > 0 && progress < 1, yaws = face(f.at('rope'), f.at('crack'));
+  for (let k = 0; k < Math.max(3, theirs.length); k++) {
+    const one = theirs[k], took = one ? f.age('rope/with/' + one.id) : pulls ? 9 : -1, t = took < 0 ? 0 : clamp(took / 0.7), side = k % 2 ? 1 : -1, back = -1.5 - k * 0.38;
+    f.actor(one ? 'friend/' + one.id : 'hand' + k, one?.role ?? (k === 1 ? 'neighbour' : 'prisoner'), f.at('rope', back, 0.02, 0.45 - (back + 1.5) * 0.134 + side * (0.62 - 0.3 * t)), t === 1 && pulls ? 'pull' : 'wait', yaws, { ground: true });
+  }
   if (f.recent('sky/arrows-rise', 4)) for (let j = 0; j < 12; j++) f.put('shaft' + j, 'arrow', f.at('king', j * 1.3 - 5, 12 * clamp((f.age('sky/arrows-rise') - 0.16 * j) / 2), 1.6 * Math.cos(j)), { roll: 0.15 * Math.sin(j) });
   const from = f.at('rope', 1.2), to = f.at('crack'), yaw = face(from, to), t = clamp(f.age('sky/litter') / 5);
   if (f.has('sky/litter') && t < 1) {
@@ -272,7 +276,7 @@ function lesson(f: Frame, saved: FirstDay['homecoming']) {
   f.actor('teacher', 'owner', CLASS.teacher, age > 9.5 ? 'wave' : 'read', yaw + Math.PI, { ground: true });
   if (age < 9) f.put('book', 'ledger', f.at(CLASS.teacher, 0.2, 1.16, 0.2), { pitch: -0.6, size: 0.7 });
   const cast: [keyof NonNullable<FirstDay['homecoming']['freed']>, string][] = [['court', 'neighbour'], ['river', 'student'], ['theatre', 'owner'], ['square', 'student'], ['binder', 'roommate'], ['kitchen', 'cook']];
-  for (const [i, at] of CLASS.others.entries()) if (freed[cast[i][0]] !== false) f.actor('mate' + i, cast[i][1], at, i === 1 ? 'write' : 'sit', yaw, { ground: true });
+  for (const [i, at] of CLASS.others.entries()) if (freed[cast[i][0]] !== false && !(i === 0 && f.s.players.length > 3)) f.actor('mate' + i, cast[i][1], at, i === 1 ? 'write' : 'sit', yaw, { ground: true });
   // The seat that is free. A bag is on it until somebody asks.
   const free = CLASS.free;
   f.put('bag', 'bag', f.at(free, 0.4 * Math.sin(down * Math.PI), 0.46 * (1 - down), -0.3 * down, yaw), { roll: 0.2 * down });
@@ -307,7 +311,7 @@ export const firstDay: Score = (f) => {
     if (f.s.players.some((p) => p.position[0] < -230)) wall(f);
   } else if (f.is('hill')) stockade(f);
   if (f.is('hill', 'king') || (f.is('class') && !f.has('class/fluorescents'))) sky(f);
-  if (f.is('king')) king(f);
+  if (f.is('king')) king(f, saved);
   if (f.is('class', 'complete')) {
     swords(f);
     lesson(f, saved);

@@ -46,6 +46,15 @@ export const lines = {
   horse: say('dhruv', 'Is that a horse?'),
   last: say('king', 'I said I would be last.'),
   idleRope: say('surgeon', 'The rope. Hold it where it is tied.'),
+  // One word from each place where somebody was set free, while they take hold behind him. Nobody of them has a voice for it yet.
+  rope: {
+    cook: say('cook', 'That was a long hour.'),
+    groundsman: say('mechanic', 'That lawn won’t come back before April.'),
+    forward: say('neighbour', 'Where do you want me?'),
+    swimmer: say('neighbour', 'Somebody held one of these for me.'),
+    player1: say('owner', 'Full house.'),
+    binder: say('student', 'Please. Nobody sneeze.'),
+  },
   // Class
   coming: say('student', 'You coming in? She’s about to start.'),
   seat: say('student', 'Is anybody sitting here?'),

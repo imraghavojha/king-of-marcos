@@ -4,7 +4,9 @@ import { Game } from '../../src/sim/index.ts';
 import { wound } from '../../src/sim/combat.ts';
 import { anim } from '../../src/sim/state.ts';
 import { firstDay } from '../../content/missions/16-first-day/index.ts';
-import { areas, corridorStarts, structures, THEIRS } from '../../content/missions/16-first-day/places.ts';
+import { areas, CLASS, corridorStarts, structures, THEIRS } from '../../content/missions/16-first-day/places.ts';
+import { ALL } from '../../content/missions/16-first-day/king.ts';
+import { lines } from '../../content/missions/16-first-day/lines.ts';
 import { FRIENDS, here } from '../../content/missions/16-first-day/friends.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
@@ -184,20 +186,39 @@ function asked() {
   return g;
 }
 test('wounded, horse, king, in this order, and letting go closes the sky', () => {
-  const g = asked(), order = run(g, 26, areas.rope.center, Button.use).filter((e) => e.type === 'mission').map((e) => (e as { phase: string }).phase).filter((p) => /litter|horse|crossed|thread/.test(p));
+  const g = asked(), order = run(g, ALL + 13, areas.rope.center, Button.use).filter((e) => e.type === 'mission').map((e) => (e as { phase: string }).phase).filter((p) => /litter|horse|crossed|thread/.test(p));
   assert.deepEqual(order, ['sky/litter', 'sky/unridden-horse', 'king/crossed', 'sky/thread']);
   const short = asked();
-  run(short, 13.2, areas.rope.center, Button.use);
+  run(short, ALL + 0.2, areas.rope.center, Button.use);
   assert.equal(heard(run(short, 16, areas.rope.center), 'sky/closes'), 1);
 });
-test('nobody has to touch the rope, and a dead king is still carried home', () => {
+test('nobody has to touch the rope, but for a minute nobody else does either, and he is told how', () => {
   const lazy = asked();
-  run(lazy, 80, areas.king.center);
+  assert.equal(lazy.s.objective!.goal, 'Hold the rope');
+  const said = (events: SimEvent[]) => events.filter((e) => e.type === 'line' && e.id.startsWith('The rope. Hold it')).length;
+  assert.equal(said(run(lazy, 5, areas.rope.center)), 0);
+  assert.equal(said(run(lazy, 52, areas.rope.center)), 1);
+  assert.equal(lazy.s.counters.pull, 0);
+  const events = run(lazy, ALL + 35, areas.king.center);
   assert.equal(act(lazy), 'class');
+  assert.ok(!events.some((e) => e.type === 'mission' && e.phase.startsWith('rope/with/')), 'nobody joins somebody who does not hold it');
+  // Whoever taps it, as one does everywhere else, is told once more.
+  const taps = asked();
+  assert.equal(said(run(taps, 0.2, areas.rope.center, Button.use)), 0);
+  assert.equal(said(run(taps, 7, areas.rope.center)), 1);
+});
+test('those he has set free take hold behind him one after the other, and one of each place says a word', () => {
+  const g = asked(), events = run(g, ALL - 0.5, areas.rope.center, Button.use);
+  assert.deepEqual(events.filter((e) => e.type === 'mission' && e.phase.startsWith('rope/with/')).map((e) => (e as { phase: string }).phase.slice(10)), FRIENDS.map((f) => f.id));
+  const words = events.filter((e) => e.type === 'line').map((e) => (e as { id: string }).id);
+  for (const { line } of Object.values(lines.rope)) assert.equal(words.filter((w) => w === line).length, 1, line);
+  assert.equal(new Set(Object.keys(lines.rope).map((id) => FRIENDS.find((f) => f.id === id)!.from)).size, Object.keys(lines.rope).length, 'one from each place');
+});
+test('a dead king is still carried home', () => {
   const dead = asked();
   dead.s.army.hp[men(dead, 'king')[0]] = 0;
   assert.equal(heard(run(dead, 1, areas.rope.center), 'king/dead'), 1);
-  run(dead, 30, areas.rope.center, Button.use);
+  run(dead, ALL + 17, areas.rope.center, Button.use);
   assert.equal(act(dead), 'class');
 });
 test('the morning: in the corridor, nobody left, no weapon to raise, and it ends in a chair', () => {
@@ -211,6 +232,20 @@ test('the morning: in the corridor, nobody left, no weapon to raise, and it ends
   run(g, 0.3, areas.seat.center, Button.use);
   run(g, 16, areas.seat.center);
   assert.equal(g.s.objective, null);
+});
+test('in class there is a chair for each of four, and nobody else is on it', () => {
+  const mission = firstDay();
+  mission.structures = structures.filter((b) => b.id === THEIRS);
+  const g = new Game({ seed: 5, mission: mission.id, players: (['raghav', 'aadin', 'dhruv', 'mohit'] as const).map((character, id) => ({ id, name: '', character })) }, { mission, capacity: 2400 });
+  g.s.next = 'class';
+  for (let t = 0; t < 30 * 9; t++) g.tick();
+  // The third of them is the first to sit down.
+  g.s.players[2].position = [...areas.seat.center];
+  g.input(2, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: Button.use });
+  for (let t = 0; t < 3 && g.s.counters.seated === undefined; t++) g.tick();
+  assert.ok(g.s.counters.seated !== undefined);
+  const at = g.s.players.map((p) => p.position), taken = [CLASS.free, CLASS.teacher, ...CLASS.others.slice(1)];
+  at.forEach((p, i) => { for (const q of [...at.filter((_, k) => k !== i), ...taken]) assert.ok(Math.hypot(p[0] - q[0], p[2] - q[2]) > 0.6, `${i} at ${p} and ${q}`); });
 });
 test('only people who were set free are at the wall', () => {
   assert.equal(FRIENDS.filter((f) => here(f, undefined)).length, FRIENDS.length);
@@ -247,12 +282,12 @@ test('sitting down beside him is an answer too: his own men take the rope, as fa
   const g = asked();
   run(g, 0.3, areas.bench.center, Button.use);
   assert.ok(g.s.counters.sits !== undefined);
-  assert.ok(heard(run(g, 24, areas.bench.center), 'king/crossed'));
+  assert.ok(heard(run(g, ALL + 11, areas.bench.center), 'king/crossed'));
 });
 test('any gun can kill the king, and the mission answers whenever it happens', () => {
   for (const [when, line] of [['before', 'Then he goes with them'], ['leaving', 'He was the last one']] as const) {
     const g = asked(), i = men(g, 'king')[0];
-    if (when === 'leaving') run(g, 14.2, areas.rope.center, Button.use);
+    if (when === 'leaving') run(g, ALL + 1.2, areas.rope.center, Button.use);
     assert.equal(g.s.counters.leaves !== undefined, when === 'leaving');
     assert.ok(g.s.army.hp[i] > 0);
     // As a bullet does it, not as a test does.
@@ -261,7 +296,7 @@ test('any gun can kill the king, and the mission answers whenever it happens', (
     const events = run(g, 1, areas.rope.center, Button.use);
     assert.equal(heard(events, 'king/dead'), 1);
     assert.ok(events.some((e) => e.type === 'line' && e.id.startsWith(line)), when);
-    assert.ok(!heard(run(g, 40, areas.rope.center, Button.use), 'king/crossed'));
+    assert.ok(!heard(run(g, ALL + 27, areas.rope.center, Button.use), 'king/crossed'));
     assert.equal(act(g), 'class');
   }
 });
