@@ -1,1 +1,1 @@
-state: working | after-repairs-01-11, parts 1 and 2 of 4 done: mission 1 fails on downs and on the moment steps wing and front
+state: working | after-repairs-01-11, parts 1, 2 and mission 11 moments done: fails mission 1 downs, steps wing and front, mission 11 step falls
