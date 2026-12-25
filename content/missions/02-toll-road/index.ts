@@ -12,6 +12,7 @@ import { closed as nothingYet, load, props as loads, stacks } from './load.ts';
 import { closed as shut, ines, inesAtWalt, CREW, opened, patrolWay, pickers, props as inesProps, SEDAN, shoulder, southQueue } from './ines.ts';
 import { batteries, cartRolls, CARS_AT, closed as noCart, HOODS, props as cartProps, ready, there, fitted } from './cart.ts';
 import { closed as noFare, fare, fareBeacon, honoured, props as fareProps, settled as counted, SPOT } from './fare.ts';
+import { CLAIM, closed as noTug, GRABBERS, ROUND, loot, props as tugProps, THIEVES } from './tug.ts';
 import { BACK, BACKMEN, closed as noTrap, FRONT, FRONTMEN, loose, POLEMEN, props as trapProps, shafts, SIDE, trap } from './trap.ts';
 import { closed as noHarold, everybody, harold, haroldWaits, props as haroldProps, WALKIN } from './harold.ts';
 import { BESIDE, closed as noStall, props as stallProps, rolls, stall, stallBeacon } from './stall.ts';
@@ -58,7 +59,7 @@ const PIECES = ['wallWest', 'wallLeft', 'wallMiddle', 'wallRight'] as const;
 const EAST = -Math.PI / 2;
 const FULL = Object.fromEntries(PIECES.map((p) => [p, ranks.filter((at) => piece(at) === p).length]));
 const wallHurt = (c: C) => PIECES.some((p) => c.alive(p) < FULL[p]);
-const send = (units: UnitId[], from: string, group: string, horn = false, plan?: string): Action => ({
+const send = (units: UnitId[], from: string | Vec3, group: string, horn = false, plan?: string): Action => ({
   send: units, from, group, horn, contingent: units[0] === 'cavalry' || units[0] === 'dog' ? 'orsola' : 'household', ...(plan && { plan }),
 });
 /** Somebody comes. More players are not more of the same: from two on there is a second thing to deal with, somewhere else. */
@@ -71,6 +72,22 @@ const takers = (from: string, group = 'rush'): Action => ({ ...send(['looter', '
 const unseen = (c: C, first: string, other: string) => {
   const p = c.players[0], at = game(c).mission.areas[first]?.center;
   return p && at && -Math.sin(p.yaw) * (at[0] - p.position[0]) - Math.cos(p.yaw) * (at[2] - p.position[2]) > 0 ? other : first;
+};
+/** Open ground on three sides of the car park, a short run from everything in it. Of these the one that nobody looks at and nobody stands on. */
+/** `side`: 0 the best of them, 1 the best one that lies in another direction, 2 one that is neither. */
+const behind = (c: C, side = 0): Vec3 => {
+  const up = standing(c), seen = (at: Vec3) => Math.max(...up.map((p) => { const dx = at[0] - p.position[0], dz = at[2] - p.position[2], d = Math.hypot(dx, dz) || 1; return (-Math.sin(p.yaw) * dx - Math.cos(p.yaw) * dz) / d + (d < 19 ? 2 : d / 60); }));
+  if (!up.length) return ROUND[side];
+  const at = up[0].position, best = [...ROUND].sort((a, b) => seen(a) - seen(b)), way = (q: Vec3) => Math.atan2(q[0] - at[0], q[2] - at[2]), taken: Vec3[] = [];
+  for (let k = 0; k <= side; k++) taken.push(best.find((q) => taken.every((o) => Math.cos(way(q) - way(o)) < 0.5)) ?? best[k]);
+  return taken[side];
+};
+/** They want the batteries from whoever has them, see `claim` in tug.ts. For each player more there is one more from the same side, and from three on also somebody from a third, with bows: three of them have their hands free. */
+const claimants = (c: C, side: number, ...units: UnitId[]) => {
+  const n = c.players.length;
+  c.act(send([...units, ...(['spearman', 'penitent', 'penitent'] as const).slice(0, n - 1)], behind(c, side), CLAIM));
+  if (n > 2) c.act(send(['crossbowman', 'penitent', 'crossbowman', 'penitent', 'spearman'].slice(0, n + 1) as UnitId[], behind(c, 2), CLAIM));
+  return true;
 };
 const riders = (from: string, group = 'rush') => send(['cavalry', 'cavalry', 'cavalry'], from, group);
 /** The walls that open for a volley. On the bridge the bows stand behind both decks' shields, on the trestle on the pier behind it. */
@@ -303,6 +320,7 @@ export default {
     ...noStall,
     ...noHarold,
     ...noTrap,
+    ...noTug,
     host(-6, 338, 90), host(6, 338, 90), host(0, 352, 90),
     // One who carries the colours or gives the orders for every thirty.
     ...Array.from({ length: 10 }, (_, i): Action => ({ spawn: { unit: i % 2 ? 'sergeant' : 'bearer', at: deck(-9 + (i % 5) * 4.5, 329 + (i > 4 ? 10 : 0), -28.2), group: 'host', yaw: SOUTH, pose: 'guard', fixed: true } })),
@@ -340,6 +358,7 @@ export default {
     ...stallProps,
     ...haroldProps,
     ...trapProps,
+    ...tugProps,
     { id: 'hook', at: HOOK, via: 'use', radius: 2.4, actions: [] },
     { id: 'windlass', at: [2554.6, -30.6, -411], via: 'use', radius: 2.4, work: 6, actions: [cue('windlass/turned')] },
     { id: 'pumps', at: [2708.6, -30.6, -373.1], via: 'shot', radius: 1.3, actions: [] },
@@ -462,7 +481,7 @@ export default {
       id: 'batteries',
       goal: 'Batteries to the cars',
       region: everywhere,
-      beacon: (c) => down(c) ?? (there(c) ? (fitted(c, 'one') ? HOODS.two : HOODS.one) : cartRolls(c) ? CARS_AT : c.prop('cart/pull')!.position),
+      beacon: (c) => down(c) ?? loot(c) ?? (there(c) ? (fitted(c, 'one') ? HOODS.two : HOODS.one) : cartRolls(c) ? CARS_AT : c.prop('cart/pull')!.position),
       // The sign is dark now, and the cars stand there with their hoods up. Whoever came after Ines loses them in that, and nobody is here:
       // quiet until the wheels turn on the gravel.
       quiet: true,
@@ -470,7 +489,8 @@ export default {
       pressure: { limit: 8, rest: [22, 34], mix: onFoot, mobs: false },
       beats: [
         ...always,
-        alive('dark', scatter),
+        // Not those whom the wheels have called. They ran as well, and whoever took the cart in the first seconds met nobody at all.
+        alive('dark', (c) => scatter(c, [THIEVES, GRABBERS, CLAIM])),
 // Somebody alone has both hands on the shafts, and then in an engine: whoever comes for him comes close, and he can see him. From two on one of them watches the road.
         { id: 'heardThem', when: (c) => c.players.length > 1 && (since(c, 'cart/moves') > 1 || c.elapsed > 30), actions: [{ director: true }] },
         // To his face, and he stays where he is until she has.
@@ -479,9 +499,18 @@ export default {
         { id: 'inesSays', when: (c) => inesAtWalt(c) && !!c.near('dining', 40) && mark(c, 'said/inesHome'), actions: [lines.inesHome] },
         { id: 'dead', gap: 3, when: (c) => c.elapsed > 4 && (since(c, 'said/inesHome') > 3 || c.elapsed > 9), actions: [lines.dead] },
         { id: 'cartSeen', gap: 4, when: (c) => c.elapsed > 8 && c.counters['cart/moves'] === undefined, actions: [lines.cartSeen] },
-        // They hear the wheels on the gravel. From the road with shields, and then from behind the place.
-        { id: 'wheels', when: (c) => since(c, 'cart/moves') > 2 && (c.players.length === 1 ? c.act(takers(unseen(c, 'innLot', 'washer'))) : crew(c, [wall(4, 2, 'frontage', true)], [takers('innLot')], [send(['levy', 'spearman', 'levy'], 'frontage', 'rush')]), true), actions: [] },
-        { id: 'behind', when: (c) => since(c, 'cart/there') > 3 && (crew(c, [takers(unseen(c, 'innLot', 'washer'))], [send(['levy', 'manAtArms', 'levy', 'crossbowman'], 'washer', 'rush')]), true), actions: [] },
+        // They hear the wheels on the gravel, and want it back: two for the cart, see tug.ts, and from another side those who want to talk to whoever took it.
+        { id: 'thieves', when: (c) => since(c, 'cart/moves') > 0.5 && claimants(c, 1, 'spearman', 'porter', 'spearman'), actions: [] },
+        // Many hands have it at the cars in ten seconds. So with friends they are there before, and look at it.
+        { id: 'pair', when: (c) => (c.players.length > 1 ? c.elapsed > 1.5 : since(c, 'cart/moves') > 3) && (c.act(send(['looter', 'spearman'], behind(c), THIEVES)), true), actions: [] },
+        // They have let go, and two more have seen that somebody stands there alone with it.
+        { id: 'more', when: (c) => since(c, 'tug/over') > 2 && !there(c) && claimants(c, 0, 'spearman', 'porter'), actions: [] },
+        { id: 'grabbers', when: (c) => (there(c) || (c.counters['cart/left'] ?? 99) < 6) && (c.act(send(['looter', 'levy'], behind(c), GRABBERS)), claimants(c, 1, 'spearman', 'porter')), actions: [] },
+        // Both his hands are in the second engine.
+        { id: 'last', when: (c) => (fitted(c, 'one') || fitted(c, 'two')) && !ready(c) && claimants(c, 0, 'spearman', 'porter', 'spearman'), actions: [] },
+        // From the road with shields, and then from behind the place.
+        { id: 'wheels', when: (c) => since(c, 'cart/moves') > 2 && (crew(c, [], [wall(4, 2, 'frontage', true)], [send(['levy', 'spearman', 'levy'], 'frontage', 'rush')]), true), actions: [] },
+        { id: 'behind', when: (c) => since(c, 'cart/there') > 3 && (crew(c, [], [send(['levy', 'manAtArms', 'levy', 'crossbowman'], 'washer', 'rush')]), true), actions: [] },
         { id: 'all', gap: 1, when: ready, actions: [lines.batteriesIn] },
       ],
       nudge: (c) => (there(c) ? [] : [lines.idleCart]),

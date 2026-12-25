@@ -4,6 +4,7 @@ import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { threat } from './ines.ts';
 import { lines } from './lines.ts';
+import { stolen, theft, theirEnd } from './tug.ts';
 
 // The burger place, an hour later. The toll has taken the batteries out of every car, so that nobody leaves without having paid. They
 // stand on a hand cart by the fence. Somebody pulls it, and somebody keeps the others off. Then two hoods, and at one of them stands Walt.
@@ -11,7 +12,7 @@ import { lines } from './lines.ts';
 type C = MissionContext;
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 export const CART: Vec3 = [2401.5, -28.7, -347.5];
-/** Between the two cars, out of the fire. */
+/** Between the two cars. */
 export const CARS_AT: Vec3 = [2409, -28.9, -382.8];
 export const HOODS = { one: [2413.4, -28.4, -385.2], two: [2405.9, -28.1, -385.7] } as const satisfies Record<string, Vec3>;
 type Hood = keyof typeof HOODS;
@@ -77,6 +78,7 @@ function pulls(c: C) {
     }
   }
   if (n['cart/moves'] === undefined && n['cart/walt'] === undefined) ([[17, lines.waltBack], [29, lines.waltWaits]] as const).forEach(([at, line], k) => { if (since(c, 'cart/last') > at && mark(c, 'said/waltWaits/' + k)) c.act(line); });
+  theirEnd(c);
   n['cart/left'] = flat(cart.position, CARS_AT);
   if (c.used('cart/pull') || flat(cart.position, CARS_AT) < 3) {
     mark(c, 'cart/there');
@@ -88,8 +90,10 @@ function pulls(c: C) {
 /** Two cars, and Walt at the one nobody else is at. */
 function fits(c: C) {
   const n = c.counters, ids = Object.keys(HOODS) as Hood[];
+  let away = false;
+  theft(c, (id) => !fitted(c, id) && c.work('fit/' + id) < 0.25 && (n['walt/' + id] ?? 0) < WALT * 8, (at) => { away = true; return walt(c, at, 3); });
   for (const id of ids) {
-    if (fitted(c, id)) continue;
+    if (fitted(c, id) || stolen(c) === id) continue;
     if (!c.prop('fit/' + id)!.active && !c.used('fit/' + id)) c.act({ setProp: 'fit/' + id, active: true });
     if (!c.used('fit/' + id) && (n['walt/' + id] ?? 0) < WALT * 30) continue;
     mark(c, 'fitted/' + id);
@@ -99,8 +103,8 @@ function fits(c: C) {
     c.act({ signal: 'battery/' + id });
     if (mark(c, 'said/fitted')) c.act(lines.fitted);
   }
-  const open = ids.filter((id) => !fitted(c, id));
-  if (!open.length) return;
+  const open = ids.filter((id) => !fitted(c, id) && stolen(c) !== id);
+  if (!open.length || away) return;
   // He keeps to the hood he has begun, unless somebody else has more of it done.
   const his = open.reduce((a, b) => ((n['walt/' + b] ?? 0) - c.work('fit/' + b) * 900 > (n['walt/' + a] ?? 0) - c.work('fit/' + a) * 900 ? b : a));
   if (walt(c, beside(his), 3)) n['walt/' + his] = (n['walt/' + his] ?? 0) + 1;
