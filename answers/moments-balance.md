@@ -1,6 +1,6 @@
 # moments-balance
 
-All 16 missions counted on a06459f2; the comparison with 'before' is still running.
+16 missions counted on a06459f2. 'Before' so far: 08 and 01 give the same report on 0a474031; 02, 03, 12, 14 still running.
 
 Commit a06459f2, `moments <m> --draw --seeds 3`, pack cloud-inputs (releases in tools/cloud/inputs.json of the commit: 1223-1917, 1224-0802, -1021, -1145, -1715), city index 6c0f61d8. 4 processors, one count at a time. Raw reports in moments-balance-raw/.
 
