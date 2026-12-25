@@ -20,6 +20,9 @@ const was = {} as Chassis, is = {} as Chassis, TREADS = ['treadFL', 'treadFR', '
 /** The model counts its wheels FL FR RL RR, the picture has its own list. */
 const wheelOf = (hub: Wheel): number => (hub.center[2] < 0 ? 0 : 2) + (hub.center[0] < 0 ? 0 : 1);
 
+/** The driver has the wheel to hold on to. */
+const HOLDS = 0.75;
+
 export interface Surroundings { height(x: number, z: number, from: number): number; night: number; rain: number; time: number; cold: boolean }
 
 /** One vehicle as you see it: where the body leans, where each wheel sits, what is open, dented, dirty or gone. */
@@ -35,6 +38,7 @@ export class Car {
   readonly state: Float32Array; readonly swing: Float32Array; private readonly wanted: Float32Array;
   private readonly wheels: Wheel[]; private readonly wheelPart: number[]; private readonly drop: number[]; private readonly turned: number[]; private readonly flat: number[];
   private readonly heave = new Spring(); private readonly pitch = new Spring(); private readonly roll = new Spring(); private readonly lateral = new Spring(); private readonly dive = new Spring();
+  /** How far whoever sits in it is thrown to the side and forward, radians against the car. */ private readonly swayed = new Spring(); private readonly nods = new Spring();
   /** Height of the middle of the road under it in the last picture. */ private stood = 0; /** What the road is likely to rise until the next one. */ private climbs = 0;
   /** Seconds each window stays down, and how far down it is. */
   private readonly winding: number[]; private readonly wound: number[];
@@ -114,6 +118,9 @@ export class Car {
     }
     const along = this.push.dot(this.forward), across = -this.yawRate * this.speed;
     this.throttle = ease(this.throttle, clamp(along / 6, 0, 1), 5, dt); this.braking = along * Math.sign(this.speed) < -4 && Math.abs(this.speed) > 0.6 || (this.occupied && Math.abs(this.speed) < 0.4);
+    // A trunk is heavier than its neck of a waist: it comes a moment after the car, swings a little past, and the belt holds it.
+    if (jumped || to.held !== undefined) this.swayed.at = this.swayed.speed = this.nods.at = this.nods.speed = 0;
+    else { this.swayed.step(clamp(across * 0.0105, -0.13, 0.13), 1.15, 0.5, dt); this.nods.step(clamp(along * 0.006, -0.06, 0.04), 1.3, 0.5, dt); }
     this.tyres = to.chassis !== undefined && to.held === undefined && CARS[this.kind] !== undefined;
     this.steer = ease(this.steer, from.steer + (to.steer - from.steer) * alpha, 16, dt); this.engine = this.occupied && !this.wrecked;
 
@@ -265,7 +272,10 @@ export class Car {
   seat(i: number, target: THREE.Matrix4): boolean {
     const s = this.spec.seats[i]; if (!s) return false;
     const loose = this.kind === 'pickup' && i > 1 ? this.loose[i - 2] : 0;
-    target.copy(this.body).multiply(m.makeTranslation(s.hip[0] + loose * (this.pull * 0.2 + Math.sin(this.clock * 6.5 + i * 2) * 0.07), s.hip[1] - loose * 0.05, s.hip[2] + loose * Math.sin(this.clock * 4.7 + i) * 0.05)); return true;
+    target.copy(this.body).multiply(m.makeTranslation(s.hip[0] + loose * (this.pull * 0.2 + Math.sin(this.clock * 6.5 + i * 2) * 0.07), s.hip[1] - loose * 0.05, s.hip[2] + loose * Math.sin(this.clock * 4.7 + i) * 0.05));
+    // The hip stays where it is and the driver's hands stay on the wheel (grips), what is above and below turns about it. Whoever stands holds himself.
+    if (s.pose === 'sit' && this.kind !== 'glassBoat') { const holds = i ? 1 : HOLDS; target.multiply(m.makeRotationFromEuler(tip.set(this.nods.at * holds, 0, this.swayed.at * holds))); }
+    return true;
   }
   point(name: string, target: THREE.Vector3): boolean {
     const p = this.spec.points[name]; if (!p) return false;
