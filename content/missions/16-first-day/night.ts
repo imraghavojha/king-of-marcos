@@ -120,7 +120,8 @@ function towers(c: C) {
       c.act({ signal: name + '/falls' });
       return;
     }
-    if (burnt >= 0) for (const j of [0, 1, 2]) burn(c, [v.x[i] + (j - 1) * 1.3, v.y[i] + 2.2 + j * 3.2, v.z[i] + (j % 2) * 1.6 - 0.8], 1.6 + Math.min(1.2, burnt * 0.4));
+    // Not once the white light is there: it burned beside the gate, and a flame before the lens hid everything for two seconds.
+    if (burnt >= 0 && !c.big) for (const j of [0, 1, 2]) burn(c, [v.x[i] + (j - 1) * 1.3, v.y[i] + 2.2 + j * 3.2, v.z[i] + (j % 2) * 1.6 - 0.8], 1.6 + Math.min(1.2, burnt * 0.4));
     const total = long(way);
     let d = (counters[name] ??= -k * 5);
     if (burnt < 0 && d < total && c.tick >= (counters[name + '/stops'] ?? 0)) counters[name] = d += 1.35 / 30;
@@ -202,9 +203,11 @@ export const decided = (c: C) => c.counters.last !== undefined;
 /** Whoever was told to run is gone once he is far enough from everybody. The engine does the running. */
 export function retreat(c: C) {
   if (c.tick % 10) return;
-  const { s } = host(c), a = s.army, v = a.view, FLEEING = 7, up = standing(c);
+  const { s } = host(c), a = s.army, v = a.view, FLEEING = 7, up = standing(c),
+    // From the heap of the breach one watches them run.
+    out = c.big === 'turns' || c.big === 'look' ? 120 : 58;
   for (let i = 0; i < v.count; i++)
-    if (a.hp[i] > 0 && v.pose[i] === FLEEING && !a.boss[i] && !up.some((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < 58)) c.retire(v.id[i]);
+    if (a.hp[i] > 0 && v.pose[i] === FLEEING && !a.boss[i] && !up.some((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < out)) c.retire(v.id[i]);
 }
 /** Act 1, until the wall is decided. In later acts only what has begun goes on. */
 export function wall(c: C) {
