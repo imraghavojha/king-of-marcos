@@ -176,7 +176,7 @@ export default {
       id: 'out',
       goal: 'Tower Hall',
       // The tower is down. For a moment there is only rain.
-      breath: 14,
+      breath: 12,
       // The loop itself is not in it: whoever walks there has not left yet.
       region: ['road'],
       // Not by walking there: whoever went south in the rain had no queue and no tower.
