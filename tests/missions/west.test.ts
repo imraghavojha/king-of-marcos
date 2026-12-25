@@ -6,6 +6,7 @@ import { busWay, groups, ids, type GroupId } from '../../content/missions/13-bus
 import { along, coach, everybody, progress, upstairs } from '../../content/missions/13-bus-loop/crowd.ts';
 import { lines } from '../../content/missions/13-bus-loop/lines.ts';
 import { aboard, course, down, edge, ROLL, rolled, WALL, WATCH } from '../../content/missions/13-bus-loop/bridge.ts';
+import { poses } from '../../src/sim/roles.ts';
 import { Course } from '../../src/shared/course.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
@@ -281,6 +282,24 @@ test('the empty bus waits for people on foot, but not for ever', () => {
   assert.ok(moved() > 40);
 });
 
+test('whoever is still on the garage after fifty seconds has its stair to himself, and the chase begins again at its foot', () => {
+  const g = start();
+  g.runtime.act({ goto: 'out' });
+  g.runtime.act({ director: true });
+  const [x, y, z] = groups.deck.way.slice(1, -3).find((at) => at[1] < 22)!, spot: Vec3 = [x, y, z];
+  const fleeing = () => { const v = g.s.army.view; let n = 0; for (let i = 0; i < v.count; i++) if (g.s.army.hp[i] > 0 && poses[v.pose[i]] === 'flee' && Math.hypot(v.x[i] - x, v.z[i] - z) < 12) n++; return n; };
+  run(g, 47, spot);
+  g.runtime.act({ spawn: { unit: 'manAtArms', at: [-609, 17.7, -7], count: 4, fixed: true } });
+  run(g, 0.5, spot);
+  assert.equal(fleeing(), 0);
+  assert.ok(g.s.director.enabled);
+  // The empty world has no stair to stand on: they are held on its second landing.
+  for (let i = 0; i < 5 * 30; i++) { const v = g.s.army.view; for (let k = 0; k < v.count; k++) if (v.y[k] < 13 && Math.hypot(v.x[k] + 609, v.z[k] + 7) < 6) v.y[k] = 17.7; run(g, 1 / 30, spot); }
+  assert.ok(fleeing() > 0);
+  assert.ok(!g.s.director.enabled);
+  run(g, 0.5, LOOP);
+  assert.ok(g.s.director.enabled);
+});
 test('from the roof the mark leads down the stair and never back up, and the bus is still there at its foot', () => {
   const g = start();
   g.runtime.act({ goto: 'out' });

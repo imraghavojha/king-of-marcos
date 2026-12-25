@@ -151,6 +151,21 @@ export function steer(c: C, speed: number) {
   bus.cruise = speed;
   if (w >= busWay.length - 1 && flat(bus.route[w], bus.position) < 12 && mark(c, 'bus/home')) bus.route = [];
 }
+/** The stair of the garage, from its foot to the roof. */
+const inStair = (x: number, y: number, z: number) => x > -619 && x < -599 && z > -16 && z < 5 && y > 13 && y < 25;
+/**
+ * The chase meets a crew on that stair now and then. Men and horses stand on the flights from the bottom to the top, nobody gets past
+ * them, and four people needed two minutes for four storeys. Everybody else is down after 35 to 48 s. So whoever is still up there after
+ * 50 s has the stair to himself: those on it run, and nobody comes after them until the crew is down.
+ */
+function uncork(c: C) {
+  const { counters: n } = c, stuck = above(c).length > 0 && c.elapsed < 120;
+  if (n['stair/free'] === undefined ? !stuck || c.elapsed < 50 : n['stair/done'] !== undefined) return;
+  if (mark(c, 'stair/free')) c.act({ director: false });
+  if (!stuck) { mark(c, 'stair/done'); c.act({ director: true }); return; }
+  const g = host(c), { army } = g.s, v = army.view;
+  if (c.tick % 15 === 0) for (let i = 0; i < v.count; i++) if (army.hp[i] > 0 && !v.engine[i] && inStair(v.x[i], v.y[i], v.z[i])) pose(g, i, 'flee');
+}
 /** On the way out. Slows down for people on foot who want to get in, and frees itself when it is stuck. */
 export function ride(c: C) {
   const bus = coach(c), { counters } = c;
@@ -170,6 +185,7 @@ export function ride(c: C) {
   if (above(c).length && c.elapsed < 120) counters.waits = c.tick;
   const waits = since(c, 'waits') >= 0 && since(c, 'waits') < 25, lost = far > 40 && !waits;
   if (waits) bus.health = Math.max(bus.health, 900);
+  uncork(c);
   if (lost) counters.lost = (counters.lost ?? 0) + 1;
   else delete counters.lost;
   // It never drives away from anybody. It used to: whoever was held up at the loop for half a minute ran after its lamps all the way to
