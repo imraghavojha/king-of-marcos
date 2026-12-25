@@ -16,17 +16,17 @@ All on this branch; `cloud/next` (6da7fa3f) is merged in. `lake`, the plank and 
 | act `house` | df27b15f, d44ad370, e18447c6 (c32c0e6e only tidies up); stage b5a4bcc5 |
 | act `reeds`, needs 078c89d2 | ecb499a5; stage d5252fd9 |
 
-Official counter, before (bf858cc6) and after (e18447c6, not yet with `cloud/next` merged in), eight games alone / four with four. All finished, nobody helped on, no restart.
-| act | enemy near | attacked | longest nothing alone, median (max) |
-|---|---|---|---|
-| `lake` | 22 to 41 % / 40 to 46 % | 10.1 to 11.1 % / 8.1 to 6.1 % | 12 (15) to 10 (15) s |
-| `house` | 9 to 26 % / 12 to 21 % | 0 to 0.4 % / 0.3 to 0.7 % | 60 (99) to 25 (33) s |
-| `reeds` | 0 to 88 % / 5 to 69 % | 0 to 5.1 % / 0 to 2.6 % | 29 (56) to 12 (22) s |
+Official counter, before (bf858cc6) and after (9787ab88, `cloud/next` merged in), eight games alone / four with four. All finished, nobody helped on, no restart.
+| act | enemy near | attacked | health lost a minute | longest nothing alone, median (max) |
+|---|---|---|---|---|
+| `lake` | 22 to 35 % / 40 to 47 % | 10.1 to 9.5 % / 8.1 to 5.1 % | 59 to 26 / 33 to 7 | 12 (15) to 10 (13) s |
+| `house` | 9 to 29 % / 12 to 28 % | 0 to 0.9 % / 0.3 to 0.3 % | 0 to 9 / 0 to 1 | 60 (99) to 20 (39) s |
+| `reeds` | 0 to 94 % / 5 to 66 % | 0 to 7.2 % / 0 to 3.5 % | 0 to 5 / 0 to 13 | 29 (56) to 11 (14) s |
 
-On the merged state (9787ab88): `still-water.test.ts` 89 of 89, types clean, network, lab and neighbours green except what section 6 names.
+Same state: `still-water.test.ts` 89 of 89, big moment 7 of 7 with seeds 1 and 2, types clean, network, lab and neighbours green except what section 6 names. Disobedient players, three games each, `house` to the end of `reeds`: 12 of 12 finish, table in `STATUS.md`.
 
 ## 3. Half done
-No act is half done, and no file is. Very next step: read the coordinator's answer and `STATUS.md`; if `house` or `reeds` come back from the build with something, repair that. Otherwise there is no open order for this mission.
+No act is half done, and no file is. Very next step, small: `house` for one who runs past (`run.sh x1 sky far past "1,3"`). In one of three games he swims about on the surface beside the theatre for 92 s and nothing happens. `another()` in `house.ts` is meant to send a boat with a lamp after 4 s on the surface; find out whether it does not come, or comes and does not reach him. The cause is a guess, not measured. After that there is no open order for this mission.
 What does not reach its bar: see 7. Do not raise it by putting in more men, and do not touch the big moment for it.
 
 ## 4. Orders that still hold, in their words
@@ -63,6 +63,6 @@ The scripts in `docs/handoff/lake-court-tools/` are for whoever goes on here, no
 Nothing is running. Waiting for others: nine sounds and four pictures (exact lists in `STATUS.md`), and the taking of 60be0f1d, `house` and `reeds`. `tests/lab/shape.test.ts` is red in `cloud/next` as well: mission 16's act `breach` is missing from KINDS in `tools/lab/shape.ts`; not ours.
 
 ## 7. Not proven
-- `lake` does not reach 60 % near, nor 8 % attacks with four. `house` is over 25 s without anything in some games. Downs in the mission are far below the bar, and two of the three acts are quiet ones, so they cannot raise them.
+- `lake` does not reach 60 % near, nor 8 % attacks with four. `house` is over 25 s without anything in some games (39 at most, 92 for one who runs past). Downs in the mission (none alone, 5 in four games with four) are far below the bar, and two of the three acts are quiet ones, so they cannot raise them.
 - Nobody has seen any of it: no picture, no browser, no person. Whether the man in the reeds is noticed, whether one understands the knocking on the pipe, whether the end is a run worth telling of, only people can say.
-- With two or three players nothing was measured. The disobedient ones were measured before `cloud/next` was merged in, not after.
+- With two or three players nothing was measured. The careful player was measured before `cloud/next` was merged in, not after.
