@@ -76,7 +76,8 @@ export const course: CourseDef = {
     {
       id: 'keep', at: SHORT, yaw: YAW, blocks,
       // All of it at the sides. Whatever stands on the line from the deck to the eye stops people, and fills the picture.
-      loose: [{ model: 'barrel', at: [1.85, TOP, 1.95], half: [0.3, 0.45, 0.3], grip: 0.14 }, { model: 'barrel', at: [-1.85, TOP, 1.95], half: [0.3, 0.45, 0.3], grip: 0.17 }, { model: 'crate', at: [1.5, TOP, -4.4], half: [0.35, 0.35, 0.35], grip: 0.16 }, { model: 'barrel', at: [-1.55, TOP, -7.4], half: [0.3, 0.45, 0.3], grip: 0.13 }],
+      // And nothing behind the eye or beside it: there the lens is when he turns round to run, and between the posts nothing slides off.
+      loose: [{ model: 'barrel', at: [1.55, TOP, -6.1], half: [0.3, 0.45, 0.3], grip: 0.14 }, { model: 'barrel', at: [-1.55, TOP, -4.5], half: [0.3, 0.45, 0.3], grip: 0.17 }, { model: 'crate', at: [1.5, TOP, -4.4], half: [0.35, 0.35, 0.35], grip: 0.16 }, { model: 'barrel', at: [-1.55, TOP, -7.4], half: [0.3, 0.45, 0.3], grip: 0.13 }],
       keys: [{ t: 0.5, move: [0, 0, 0] }, { t: 1.9, move: RAM, ease: 'fall' }],
       cues: [{ t: 0, what: 'creak', at: [0, 8, 0], energy: 0.7 }, { t: 1.9, what: 'hit', at: [0, TOP, -11], energy: 0.9 }],
       then: {

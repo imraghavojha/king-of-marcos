@@ -5,7 +5,8 @@ import city13 from '../../content/missions/13-bus-loop/index.ts';
 import { groups, ids, type GroupId } from '../../content/missions/13-bus-loop/places.ts';
 import { coach, everybody, upstairs } from '../../content/missions/13-bus-loop/crowd.ts';
 import { lines } from '../../content/missions/13-bus-loop/lines.ts';
-import { aboard, down, edge, ROLL, rolled, WALL } from '../../content/missions/13-bus-loop/bridge.ts';
+import { aboard, course, down, edge, ROLL, rolled, WALL } from '../../content/missions/13-bus-loop/bridge.ts';
+import { Course } from '../../src/shared/course.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
 // Empty ground has no buildings to dress.
@@ -128,6 +129,14 @@ test('bridge, cable, tilt, fall: every step once, and then the way is free', () 
   assert.ok(down(g.runtime));
   run(g, 1, LOOP);
   assert.equal(act(g), 'out');
+});
+test('nothing stands loose where the lens is when he turns round at the eye, and all of it slides off when the tower goes', () => {
+  const c = new Course(course), keep = course.pieces!.findIndex((p) => p.id === 'keep'), { loose, then } = course.pieces![keep];
+  // Between the posts nothing gets off it: it leant there beside him until the tower lay on the ground.
+  for (const l of loose!) assert.ok(l.at[2] < -2.6, `${l.model} at ${l.at}`);
+  c.state.starts[keep] = 1; c.state.thens[keep] = 100;
+  c.now = 100 + 30 * then!.keys.at(-1)!.t;
+  assert.deepEqual(c.loose(keep).map((l) => !!l.off), loose!.map(() => true));
 });
 test('it hangs until somebody who is still outside the wall is back on the roof, and lands five seconds after that', () => {
   const g = ready();
