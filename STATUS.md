@@ -1,4 +1,4 @@
-state: working | mission 3, gameplay pass: `keys`, `ride` and `hide` are done, one commit each, ready to be taken; the lab over the whole mission is still running
+state: ready | mission 3, gameplay pass: `keys`, `ride` and `hide`, one commit each
 step: the three acts are measured, before and after
 
 ## Take over
@@ -53,6 +53,8 @@ Nobody is stuck. Whoever never gets into the car waits 86 s, then it goes on wit
 ## Tested
 - `tests/missions/dine-in.test.ts`: **102 of 102** (95 before). `tsc` clean. `tests/stage/stage.test.ts` and `meet.test.ts`: 52 of 52.
 - The lamps: read out of the staging in a real game, every 2 s. Both are on the two who search, and one goes down by the knee and up again.
+- `npm run lab -- 03 --seeds 3 --budget 540`: 43 games, all finished, one finding, and it is the known one: strangers get lost in `among`, at (2689, -32, -373), as on bare `cloud/new-walk`.
+- `ride` by itself on 845b0c24, and `hide` on `keys` without `ride`: `tsc` clean, their tests pass.
 - Not run: the pictures of the big moment, because its new test is not there yet.
 
 ## Only people can judge
@@ -72,4 +74,4 @@ Three, from the player's eyes:
 - **`src/client/characters`:** getting down from a horse, if there is ever a movement for it. In `hide` it is a jump from one to the other.
 
 ## Open
-- The lab over the whole mission (`npm run lab -- 03 --seeds 3 --budget 540`).
+- Strangers in `among` (see Tested). It came with the new walk, and `among` is not one of the three orders, so I left it.
