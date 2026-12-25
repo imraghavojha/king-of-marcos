@@ -1,10 +1,10 @@
-state: ready
-step: gameplay pass, mission 7. `dam`, `tide` and `drift` are finished, report below
+state: handoff
+step: gameplay pass, mission 7. `dam`, `tide` and `drift` are finished, `cloud/next` is merged in. Read docs/handoff/high-water.md first
 
 Mission 7, High Water, on the new walk. Branch `cloud/play-07`, from 12bb555c of `cloud/new-walk`.
 
 ## Take over
-In this order. Each is one commit that goes in by itself.
+In this order. Each is one commit that goes in by itself. **1 to 5 are in `cloud/next` already, 6 and 7 are not.**
 
 **1. `fe97018f` My finished state of mission 7** (`cloud/high-water` 751436f7), merged. The numbers of the new walk are kept, the content is mine.
 
@@ -79,6 +79,8 @@ Whole games, eight alone and four with four, all of them finished, before and af
 - **What only people can judge.** Whether one understands without a word that a hand on the edge can be pulled up, kicked or given a plank. Whether the door leaning is frightening or a nuisance. Whether one finds the bus by its horn in the rain. Whether one sees that ropes can be cut and that the roof can be climbed. Whether being pulled off the deck by a hook is a surprise or an annoyance. And whether the big moment is still the largest: nothing in it has changed, but there is more after it now.
 
 ## Tested
+**After the merge of `cloud/next` (`b689b7e5`):** type check clean, 122 of 123 tests, the same single failure. All numbers above are from before it. In whole games the lab's new player no longer saves the bus (first point under Needs from others); with the player of 12bb555c on the merged state all four games I played save it.
+
 24 and 25 December, on this machine. With all three acts in: 122 of the mission's 123 tests pass. Of 14 shared test files that include this mission 12 pass; the failures in the other two (`c-signals`, `c-game`) are about missions 1 to 4, 9, 12 and 16 and are the same on the untouched 12bb555c.
 
 - **Disobedient on the door**, final state: who stands still loses 68, who swims back 0, who shoots at once 0, who ducks 86, who kicks or gives planks 68, who pulls them up 18. Four who stand still lose 204 together. Nobody goes down.
@@ -92,12 +94,13 @@ Whole games, eight alone and four with four, all of them finished, before and af
 Nothing yet for this pass.
 
 ## Needs from others
+- **Lab, `tools/lab/players.ts`, `flees()` and `steer()` (since `fad5b1aa`). Mission 7, act `drift`.** What should happen: whoever lies beside something that drifts along with him gets up from the wheel. What happens now: he gets up only when the goal has kept still for two thirds of a second, so he sits beside the bus for 80 s and loses it. On `cloud/next` without my act as well, 0 of 2 games saved. With the player of 12bb555c 4 of 4. Until then no lab number for `drift` means anything.
 - **The big moment, `letRampGo` in `content/missions/07-high-water/moment.ts`.** Not touched, as ordered. On the new walk, whoever the ranger has pulled up and who then stands still on the ramp slides into the pool with it. Nobody is lost: act `tide` begins and they swim on with full health. Repair: the sweep that takes people ashore has to include whoever stands on the ramp. One line, if I may.
-- **`arrivals()` in `src/sim/acts.ts`.** It keeps trying the nearest square while a player looks at it, and it waits for room behind men the mission has placed itself. That is why no crew came to the dam. I go round it with `mend.ts`; other missions have the same.
+- **`arrivals()` in `src/sim/acts.ts`. Mission 7, act `dam`.** What should happen: men who are sent come from another side when somebody looks at the first one. What happens now: it keeps trying the nearest square while a player looks at it, and it waits for room behind men the mission has placed itself. That is why no crew came to the dam. I go round it with `mend.ts`; other missions have the same.
 - **Sound, for `drift/*`** in SIGNALS.md, section 07: the hook that is whirled (`drift/whirls`) and the crossbow wound on the pontoon (`drift/aims`) are warnings and matter most, then rope and hook. None of them has one yet.
 - **Sound, the horn of the bus,** `lake/horn` in `src/client/audio/detail.ts`. It is played `near('behind', …)`, so behind the player, wherever the bus is. It is meant to show where the bus is: it has to come from the bus and go with it. It now sounds every seven seconds.
 - **Sound, for `raft/*`** in SIGNALS.md, section 07: hands on wood, the crossbow wound on the roof (`raft/believes`, the most important one, it is the warning), the tree, the car. None of them has one yet.
-- **The engine's plan for a nest.** The first bolt comes 1 to 1.5 s after the nest has turned round, under the two seconds of the rules.
+- **The engine's plan for a nest. Mission 7, act `dam`.** What should happen: two seconds between the turn and the first bolt. What happens now: the first bolt comes 1 to 1.5 s after the nest has turned round, under the two seconds of the rules.
 - **`src/client/stage/panic.ts` is not needed in this mission.** No crowd flees in its three acts.
 - **Legs, `shared/movement.ts`.** East of Strahan Arena something hangs 1.6 m above the slope, around (603, 108) and (598, 88). `tools/lab/route.ts` expects that one ducks there by oneself; one does not, crouching by hand works. In three games with one player and one with a pair, the bots were stuck there for minutes. I lead people round it, the place is still there for others.
 - **Voices.** ae4e10e says every line of the game is spoken. I cannot see from here whether that includes the newest in lines.ts: those from `tide` to `after`, those for the three pins, "Is he swimming?" (aadin) and "He left his boot." (mohit).
