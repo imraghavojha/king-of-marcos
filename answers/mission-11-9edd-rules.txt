@@ -1,0 +1,35 @@
+Up to 32 games on build e2f6df6e-69d667f4
+................................
+
+11-last-mile
+player                    finished  by accident  quiet s   KB/s  step ms   broken rules
+stranger                  0 of 2                       0      0      0.0   
+moment, plays along       1 of 1                       0      0      0.0   
+moment, looks away        1 of 1                       0      0      0.0   
+moment, stops             1 of 1                       0      0      0.0   
+control                   1 of 1                       0      8      4.9   
+moment, runs back         1 of 1                       0      0      0.0   
+moment, shoots elsewhere  0 of 1                       0      0      0.0   1
+moment, goes down         1 of 1                       0      0      0.0   
+moment, stays behind      0 of 1                       0      0      0.0   2
+wanderer                  2 of 2                       0      8      3.4   3
+jumper                    2 of 2                       0      8      3.5   
+sitter                    2 of 2                       0      8      3.7   
+runner                    2 of 2                       0      8      4.3   
+vandal                    2 of 2                       0      9      3.5   
+backtracker               2 of 2                      13      9      3.3   
+driver                    2 of 2                       0      8      3.7   
+pacifist                  2 of 2                       0      8      3.4   
+speedrunner               2 of 2                       0      8      4.0   
+pair                      2 of 2                       3      9      4.2   4
+trespasser                2 of 2                       0      8      3.7   
+stranger 1: found the way in 0 of 1 acts. load NOT alone (25:00)
+stranger 2: found the way in 0 of 1 acts. load NOT alone (25:00)
+within 25 m of an explosion or a killing: 71 times somebody, of whom 20% run, 15% duck, 65% only face it, 0% do nothing for 2 s
+  1  moment missed       garage                      1 games   "light" missed by whoever shoots elsewhere. shoots elsewhere: "light" in sight for 10% of the 5.4 s, more than half is needed   (-615, 22, -26) 0:46 moment, shoots elsewhere 1
+  2  moment missed       garage                      1 games   "falls" missed by whoever stays behind. stays behind: "falls" in sight for 27% of the 7.0 s, more than half is needed   (-685, 11, -107) 0:45 moment, stays behind 1
+  3  soldiers stacked    gold                        1 games   two men in one place for 3 s   (-1249, 17, 104) 12:00 wanderer 1
+  4  soldiers stacked    ride                        1 games   two men in one place for 3 s   (-1251, 18, 97) 9:35 pair 1
+
+32 games, 343 minutes of play in 825 s (2426 s of computing). Lists: content/missions/<mission>/LAB.md
+exit 1

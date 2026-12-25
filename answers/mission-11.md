@@ -10,6 +10,7 @@
 | run 150 to 280 s | **no: 283 and 290 s (seeds 1, 3)**, others 192-236 | yes, 172-257 |
 | wagons not above 4.7 downs in ten minutes, alone | **no: 6.1** (5 downs; had 8.6) | 4.8 (had 4.7; no bar) |
 | no quiet above 20 s | **no:** run 48 s and 23 s; chase 21-22 s in all 6; wagons 20.2 s | **no:** run 33 s; chase 23 s and 21 s |
+| no broken rule (lab, 2 seeds, 32 games) | **no:** soldiers stacked in gold (12:00, wanderer 1) and ride (9:35, pair 1) | (one check for both) |
 | whole game 10 to 14 minutes | **no:** 2 of 6 shorter (9:26, 9:43) | 1 of 4 shorter (9:45) |
 
 How little some of this proves: alone there are only 5 downs, so the true value can be anything from half to twice 0.8. Wagons alone is 5 downs in 8 minutes of the act: one down fewer and it would read 4.9, so 6.1 against 4.7 decides nothing.
@@ -94,6 +95,13 @@ Per game at 9edd1dd0 (seconds / downs of the act):
 - chase, alone, seeds 1-6, at 1:02, 2:00, 2:02, 1:53, 2:08, 0:35: 21-22 s quiet
 - wagons, alone, seed 5, 7:31: 20.2 s quiet
 - wagons, four, seed 2 (act 152 s): 7 downs, the most in one act
+- rules run (its own players and clock): gold 12:00, ride 9:35, two soldiers in one place
+
+## Rules check (npm run -s lab -- 11 --seeds 2 --budget 1500; mission-11-9edd-rules.txt)
+
+- Soldiers stacked (two men in one place for 3 s): gold, wanderer seed 1, 12:00, at (-1249, 17, 104); ride, pair seed 1, 9:35, at (-1251, 18, 97). 4a266c03 had it too.
+- The two garage moments are still reported missed (shoots elsewhere: "light"; stays behind: "falls"). You said they are not needed.
+- The two strangers do not finish `load` (25:00), as at 4a266c03.
 
 ## Who hurt whom (zz-pain, alone, seeds 1 to 6; same games as above, raw in mission-11-pain/)
 
@@ -104,7 +112,7 @@ Per game at 9edd1dd0 (seconds / downs of the act):
 ## Left out
 
 - The garage's moments (the order: garage.ts is unchanged).
-- The rules check: still to come. zz-pain with four players: not run (wagons has no bar with four, run holds there).
+- zz-pain with four players: not run (wagons has no bar with four, run holds there).
 - Orders 3 and 4 of the first list (run alone with zz-into, moments): stopped by the new order.
 
 ## 4a266c03, finished before the new order (out of date)
