@@ -62,7 +62,13 @@ function hold(g: Game, i: number) {
   v.velocity = p.map((n, k) => (n - was[k]) * 30) as Vec3;
   v.position = [...p];
   v.rotation = attitude(r);
-  v.yaw = Math.atan2(r[6], r[8]);
+  const yaw = Math.atan2(r[6], r[8]), turn = Math.atan2(Math.sin(yaw - v.yaw), Math.cos(yaw - v.yaw)), ahead = -(v.velocity[0] * r[6] + v.velocity[1] * r[7] + v.velocity[2] * r[8]);
+  // Its wheels roll as far as it goes, and the front ones stand the way it turns. Without that it was a model on a string.
+  if (Math.abs(ahead) < 60) {
+    v.wheelSpin += ahead / 30 / 0.35;
+    v.steer += (Math.max(-1, Math.min(1, Math.abs(ahead) > 1.5 ? (-turn * 30 * 3.3) / ahead / 0.55 : 0)) - v.steer) * 0.3;
+  }
+  v.yaw = yaw;
   if (c.state.gone.includes(i)) v.position[1] = -900;
 }
 /** A turned frame as a quaternion. */

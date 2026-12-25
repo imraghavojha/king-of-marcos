@@ -48,7 +48,7 @@ export class Trail {
     if (now(1, speed * 3.4)) { const side = Math.random() < 0.5 ? -1 : 1; p.set(side * 0.95, -0.045, -3.9).applyMatrix4(car.body); v.set(side * (0.5 + heavy), 0, 0.2).applyQuaternion(car.spin); this.puffs.add({ at: p, velocity: v.clone(), size: 0.4, grow: 1.5, life: 2.2, color: 0xe6efee, alpha: 0.15 + heavy * 0.24, flat: true }); }
   }
   private lamps(car: Car, around: Surroundings): void {
-    const on = car.engine && around.night > 0.4; let b = this.beams.get(car);
+    const on = car.engine && (around.night > 0.4 || car.lamps); let b = this.beams.get(car);
     if (!on) { if (b) { b.front.set({ candela: 0 }); b.back.set({ candela: 0 }); } return; }
     if (!b) this.beams.set(car, b = { front: render.lights.add({ position: [0, 0, 0], color: 0xffe2bd, candela: 0, radius: 60, direction: [0, 0, -1], angle: 0.7, softness: 0.85 }), back: render.lights.add({ position: [0, 0, 0], color: 0xff2412, candela: 0, radius: 8, direction: [0, 0, 1], angle: 1.25, softness: 1 }) });
     const { points } = car.spec, l = points.headL ?? [0, 1, -1], t = points.tailL ?? [0, 1, 1];
