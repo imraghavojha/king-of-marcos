@@ -1,6 +1,6 @@
 # Big moments, the last count before the freeze, cloud/next, fb54fb29
 
-4 of 16 missions with all three seeds, not played: 01, 13, 03, 09, 02, 05, 06, 10, 14, 16, 11, 12. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3). Compared with `next-moments.md` (53d2176c), same seeds, same seven players. Nothing was repaired.
+5 of 16 missions with all three seeds, not played: 13, 03, 09, 02, 05, 06, 10, 14, 16, 11, 12. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3). Compared with `next-moments.md` (53d2176c), same seeds, same seven players. Nothing was repaired.
 
 A step passes if six of the seven players see it in two of three seeds. **yes \***: passes by that rule, but not by the one of the lab, where only the impatient one, "runs back", may be the seventh. "Not there": his game ended or went another way before the step began. Forgiven: in sight for half or less, but counted as seen by the lab, because he refused on purpose with a hand on the mouse, or because he saw another piece that began in the same second. **†**: passes only because of that. Change: how many more or fewer players see it, all three seeds together, of 21.
 
@@ -17,6 +17,7 @@ Without an old number, because they were not in the last job: 01, 04, 11, 12, 13
 | 04-new-year | 3 | 6 | 6 | - | - | thousands |
 | 07-high-water | 3 | 6 | 6 | - | - | - |
 | 15-open-gym | 3 | 8 | 8 | - | - | - |
+| 01-quiet-hours | 3 | 6 | 6 | - | - | - |
 
 ## Every step
 ### 08-command-performance
@@ -67,3 +68,13 @@ Without an old number, because they were not in the last job: 01, 04, 11, 12, 13
 | sun | 7 | 7 | 7 | yes | - | - |  |
 | grass | 7 | 7 | 7 | yes | - | - |  |
 | free | 7 | 7 | 7 | yes | - | - |  |
+
+### 01-quiet-hours
+| step | seed 1 | seed 2 | seed 3 | passes | on 53d2176c | change | who misses it, and how much of it was in sight (seed) |
+|---|---|---|---|---|---|---|---|
+| corner | 7 | 7 | 7 | yes | - | - |  |
+| front | 7 | 7 | 7 | yes | - | - | forgiven: runs back 0 % (3), shoots elsewhere 2 % (3) |
+| slab | 7 | 7 | 5 | yes | - | - | runs back: 35 % (3); shoots elsewhere: 42 % (3) |
+| lot | 7 | 7 | 7 | yes | - | - | forgiven: shoots elsewhere 45 % (1) |
+| wing | 7 | 7 | 5 | yes | - | - | runs back: 18 % (3); goes down: 39 % (3); forgiven: shoots elsewhere 1 % (2) |
+| quiet | 6 | 5 | 6 | yes | - | - | runs back: 16 % (1), 21 % (2), 28 % (3); shoots elsewhere: 33 % (2) |
