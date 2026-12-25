@@ -112,6 +112,10 @@ export const TOWN: Record<string, Record<string, Told>> = {
   },
   '16': {
     'quad/lamps': t(...again(8, 0.95, ['light.clunk', 4, 0, OPEN])), 'quad/rise': t(...again(4, 0.45, ['treb.release', 4, 0, BIG], 1)), 'towers/roll': t(['tower.groan', 7, 0, BIG], ['tower.groan', 6, 1.2, OPEN, 0.9]), 'rack/lit': t(['fuse', 4], ...again(6, 0.6, ['firework.rise', 5, 0.2, OPEN])), 'quad/seen': still(3.5), 'light/runs': mute('one man, far off, in a host that is heard'), 'light/falls': t(['body.fall', 3]),
+    // The ladders, each from where it stands: iron coming up out of the dark, hooks that bite, and wood with men on it going down.
+    'ladder/#/comes': near('ladder#', ['mail.move', 12, 0, OPEN], ['mail.move', 13, 0.6, OPEN], ['shield.clack', -2, 1.1, OPEN]), 'ladder/#/up': near('ladder#', ['ladder.set', 5, 0, URGENT], ['hook.bite', 5, 0.35, URGENT]),
+    'ladder/#/gives': mute('a friend calls'), 'ladder/#/falls': near('ladder#', ['ladder.set', 4, 0, OPEN], ['break.wood', 3, 0.7, OPEN], ['body.slam', 2, 0.85, OPEN], ['mail.move', 14, 0.95]),
+    'tower#/stops': t(['fire.catch', 3, 0, OPEN], ['tower.groan', 3, 0.3, OPEN], ['strike.shout', 0, 0.9, OPEN]), 'king/lays/#': t(['plate.fall', -14, 0.5]),
     // The breach. The blow, then nothing but his own breath and heart, and then all of them at once.
     'wall/blown': t(['blast.propane', 8, 0, BIG], ['blast.dynamite', 7, 0.06, BIG], ['heave.break.wood', 6, 0.5, BIG], ['collapse.fall', 4, 0.8, OPEN]), 'breach/silence': { hits: [['tinnitus', 5, 0, HERE], ['tinnitus', 0, 2.6, HERE], ...again(5, 0.95, ['heart', 5, 0.3, HERE], 0.8)], bed: ['player.breath', 5, 0, HERE], for: 5.4, hush: 5.2 },
     'breach/meet': t(['mass.ho.near', 7, 0, BIG], ['mass.surge', 7, 0.1, BIG], ['shield.clack', 7, 0.8, BIG], ['shield.clack', 6, 0.95, OPEN], ['crowd.roar', 6, 0.9, OPEN]), 'crush/comes': t(['mass.surge', 6, 0, BIG], ['mass.groan', 6, 0.9, OPEN], ['mass.groan', 5, 2.6, OPEN], ['mass.groan', 5, 4.4, OPEN], ['shield.clack', 5, 1.7], ['shield.clack', 5, 3.4]),
