@@ -138,8 +138,8 @@ function enter(g: Game, index: number) {
     g.events.push({ type: 'mission', id: g.mission.id, phase: 'big/over' });
     return;
   }
-  const { at, on, half, pull, wider, back } = step.matters;
-  g.world.course!.state.gaze = { step: step.id, at: on ? (at as Vec3) : spot(g, at), ...(on && { on }), ...(half && { half }), pull: pull ?? 0.6, wider: wider ?? 5, back: back ?? 0.4 };
+  const { at, on, half, pull, wider, back, stands } = step.matters;
+  g.world.course!.state.gaze = { step: step.id, at: on ? (at as Vec3) : spot(g, at), ...(on && { on }), ...(half && { half }), pull: pull ?? 0.6, wider: wider ?? 5, back: back ?? 0.4, ...(stands && { stands: spot(g, stands) }) };
   s.weaponsLowered = !!step.truce;
   s.allowRaise = false;
   // Whoever is down or dead gets up. Nobody lies through this.

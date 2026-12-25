@@ -188,7 +188,8 @@ export async function run(params: URLSearchParams) {
         ctx.local.aim = aim;
         if (me.vehicle === null) {
           [yaw, pitch] = anglesTo(eye, aim);
-          [moveX, moveY] = steer(moveX, moveY, view.yaw, yaw);
+          if (!moveX && !moveY) view.letGo();
+          [moveX, moveY] = steer(moveX, moveY, view.yaw - view.bent, yaw);
         }
       }
       let frame = { seq: ++seq, moveX, moveY, yaw, pitch, buttons: still ? 0 : buttons, weaponSlot: input.slot };
@@ -287,7 +288,7 @@ export async function run(params: URLSearchParams) {
       if (playing && me) {
         const position = mirror ? mirror.show(dt, stepper.alpha, net, ctx.previous, ctx.snapshot, ctx.alpha) : predictor.show(dt, stepper.alpha);
         const course = level?.world.course, gaze = course?.state.gaze;
-        view.guide = gaze ? { at: gaze.on ? toWorld(course!.pose(course!.piece(gaze.on)), gaze.at) : gaze.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0 } : null;
+        view.guide = gaze ? { at: gaze.on ? toWorld(course!.pose(course!.piece(gaze.on)), gaze.at) : gaze.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0, stands: gaze.stands } : null;
         view.army = ctx.snapshot?.soldiers ?? null;
         view.others = ctx.snapshot;
         view.slope = course?.def.pieces?.length && me.vehicle === null && footing(course, position, (me.clock ?? course.now) - 1 + ctx.alpha, underfoot) ? underfoot.up : null;
