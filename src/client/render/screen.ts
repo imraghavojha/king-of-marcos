@@ -116,7 +116,10 @@ export class Screen {
       const at = uv().toConst(), distance = farAt(at).toConst();
       const result = vec4(0, 0, 0, 1).toVar();
       If(distance.lessThan(260), () => {
-        const p = viewPositionAt(at, distance.mul(0.9985)).toConst(), facing = octDecode(texture(this.normal, internalUv(at)).level(0).xy).toConst(), n = frame.view.mul(vec4(facing, 0)).xyz.toConst(), v = p.negate().normalize().toConst();
+        const corner = ivec2(screenCoordinate.xy).mul(2).toConst(), mine = corner.toVar();
+        // The distance is that of one of four pixels. At an edge the surface has to be that pixel's too, or the wall is judged with the back of whoever stands before it.
+        for (const [x, y] of [[1, 0], [0, 1], [1, 1]]) If(distanceFromDepth(textureLoad(this.depth, mine).r).sub(distance).abs().greaterThan(distance.mul(0.02)), () => { mine.assign(corner.add(ivec2(x, y))); });
+        const p = viewPositionAt(at, distance.mul(0.9985)).toConst(), facing = octDecode(textureLoad(this.normal, mine).xy).toConst(), n = frame.view.mul(vec4(facing, 0)).xyz.toConst(), v = p.negate().normalize().toConst();
         // Two patterns that know nothing of each other. The same one a few pixels on is only shifted by a constant: then each direction always
         // looks at the same distance, and every lamp gets a spiral on the wall behind it.
         const noise = pixelNoise().toConst(), other = noiseAt(screenCoordinate.yx.add(vec2(37, 17)), 0).add(frame.index.mod(64).mul(0.7548777)).fract().toConst();
@@ -139,7 +142,9 @@ export class Screen {
               const spot = at.add(way.mul(vec2(frame.size.y.div(frame.size.x), -1)).mul(t.mul(t).mul(pixels).add(0.0016)).mul(side)).toConst();
               const there = viewPositionAt(spot, farAt(spot)).sub(p).toConst(), gap = there.length().max(1e-4).toConst();
               const weight = gap.div(reach).oneMinus().clamp().toConst();
-              const rise = mix(least, there.div(gap).dot(v), smoothstep(0, 0.6, weight)).toConst();
+              // Whatever stands well in front of the surface lets light past behind it. The picture does not show that, so it counts for less, or people wear a dark cloud on the wall.
+              const free = smoothstep(0.15, 0.6, there.dot(v)).mul(0.9).oneMinus();
+              const rise = mix(least, there.div(gap).dot(v), smoothstep(0, 0.6, weight).mul(free)).toConst();
               const inside = spot.x.min(spot.y).greaterThan(0).and(spot.x.max(spot.y).lessThan(1));
               If(inside.and(rise.greaterThan(horizon)), () => {
                 if (quality.bounce) {
@@ -166,12 +171,14 @@ export class Screen {
     this.settlePass = new Pass('Occlusion settle', Fn(() => {
       const at = uv().toConst(), here = internalUv(at).toConst(), texel = vec2(1).div(vec2(w2, h2));
       const now = texture(this.occlusion.texture, here).level(0).toConst();
-      const least = now.toVar(), most = now.toVar(), sum = now.toVar();
+      const least = now.toVar(), most = now.toVar(), sum = now.toVar(), total = float(1).toVar(), depth = texture(this.far.texture, here).level(0).r.toConst();
       for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-        const c = texture(this.occlusion.texture, here.add(texel.mul(vec2(x, y)))).level(0).toConst();
-        least.assign(least.min(c)); most.assign(most.max(c)); sum.addAssign(c);
+        // Only neighbours on the same surface. A bright back beside a shaded wall would draw a bright line round it.
+        const spot = here.add(texel.mul(vec2(x, y))).toConst(), same = smoothstep(0.08, 0.03, texture(this.far.texture, spot).level(0).r.sub(depth).abs().div(depth)).toConst();
+        const c = mix(now, texture(this.occlusion.texture, spot).level(0), same).toConst();
+        least.assign(least.min(c)); most.assign(most.max(c)); sum.addAssign(c.mul(same)); total.addAssign(same);
       }
-      const mean = sum.div(9).toConst();
+      const mean = sum.div(total).toConst();
       const then = at.sub(texture(this.motion, here).level(0).xy).toConst();
       const old = texture(this.occlusionOld.texture, internalUv(then)).level(0);
       this.settleOld = old;
@@ -281,11 +288,11 @@ export class Screen {
         const scene = textureLoad(this.color, pixel).toConst(), n4 = textureLoad(this.normal, pixel).toConst();
         const world = octDecode(n4.xy).toConst();
         // Nearest matches among the four half-size neighbours, so occlusion does not leak over edges.
-        const texel = vec2(1).div(vec2(w2, h2)), corner = here.div(texel).sub(0.5).floor().add(0.5).mul(texel).toConst();
+        const texel = vec2(1).div(vec2(w2, h2)), corner = here.div(texel).sub(0.5).floor().add(0.5).mul(texel).toConst(), part = here.div(texel).sub(0.5).fract().toConst();
         const occlusion = vec4(0).toVar(), glint = vec4(0).toVar(), total = float(1e-4).toVar();
         for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
           const spot = corner.add(texel.mul(vec2(x, y))).toConst();
-          const near = texture(this.far.texture, spot).level(0).r.sub(distance).abs().div(distance).mul(28).negate().exp().add(1e-3).toConst();
+          const near = texture(this.far.texture, spot).level(0).r.sub(distance).abs().div(distance).mul(28).negate().exp().add(1e-3).mul((x ? part.x : part.x.oneMinus()).mul(y ? part.y : part.y.oneMinus()).add(0.01)).toConst();
           occlusion.addAssign(this.occlusionNode.sample(spot).level(0).mul(near));
           if (this.mirror) glint.addAssign(texture(this.mirror.texture, spot).level(0).mul(near));
           total.addAssign(near);

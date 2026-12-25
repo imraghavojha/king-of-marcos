@@ -83,13 +83,13 @@ for (const [name, way] of Object.entries(WAYS)) test(`way: ${name}, on foot, eve
   const t = game({ love: 30 }), long = t.walk(way);
   assert.ok(over(t) && t.said.includes('road/town') && t.said.includes('road/end'));
   assert.equal(t.n()['rd/brought'], 10);
-  assert.ok(long > 150 && long < 265, `${long.toFixed(0)} s`);
+  assert.ok(long > 120 && long < 200, `${long.toFixed(0)} s`);
   assert.equal(t.up(), 0);
   assert.ok(!t.said.some((s) => /^road\/(turn|up)\d/.test(s)), 'whoever walks is let through');
   assert.ok(FIRES.every((f, k) => t.men('road/fire' + k).length === f.men.length));
 });
-test('way: it is as long as ever, because they are as fast as the slowest', { skip }, () => {
-  const t = game({ love: 30 }), long = t.walk(WAYS.fires); assert.ok(over(t) && long > 150 && long < 250, `${long.toFixed(0)} s`);
+test('way: it takes its two and a half minutes, because they are as fast as the slowest', { skip }, () => {
+  const t = game({ love: 30 }), long = t.walk(WAYS.fires); assert.ok(over(t) && long > 120 && long < 190, `${long.toFixed(0)} s`);
 });
 test('way: with the old man’s cart. Those who cannot walk lie down in it, and the others are faster', { skip }, () => {
   const t = game({ love: -30, from: [82, 27] }), { c } = t;
@@ -395,15 +395,15 @@ test('group: one is lame and one asleep on somebody’s back, and all of them ar
   const a = [...t.at(lame)] as Vec3, b = PEOPLE.map((id) => [...t.at(id)] as Vec3);
   t.walk(ASK.slice(1), { seconds: 10 });
   const speed = flat(a, t.at(lame)) / 10;
-  assert.ok(speed > 0.8 && speed < 1.35, speed.toFixed(2));
+  assert.ok(speed > 1.1 && speed < 1.7, speed.toFixed(2));
   PEOPLE.forEach((id, k) => assert.ok(flat(b[k], t.at(id)) / 10 < 1.6, id));
   // Nobody stands in anybody, and nobody has got lost.
   const all = members(c).filter((id) => id !== asleep), f = front(c)!;
   all.forEach((id, i) => { assert.ok(flat(t.at(id), f) < 8); all.slice(i + 1).forEach((other) => assert.ok(flat(t.at(id), t.at(other)) > 0.35, id + other)); });
   const p = t.g.s.players[0];
-  assert.equal(groupPace(c), flat(p.position, t.at(lame)) < 2.3 ? 1.3 : 1.15);
+  assert.equal(groupPace(c), flat(p.position, t.at(lame)) < 2.3 ? 1.65 : 1.45);
   p.position = [...t.at(lame)];
-  assert.equal(groupPace(c), 1.3, 'with an arm round him it is a little faster');
+  assert.equal(groupPace(c), 1.65, 'with an arm round him it is a little faster');
 });
 test('group: whoever runs ahead is called, and in the end they come by themselves', { skip }, () => {
   const t = game({ love: 40 });

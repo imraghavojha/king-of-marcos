@@ -269,6 +269,12 @@ class Actor extends T.Object3D {
     this.body?.startle(amount);
   }
 
+  /** How big somebody on stage is, 1 for the size the clips are made in: for a cup that has to get to a mouth. */
+  static size(key: string): number {
+    for (const a of all.keys()) if (a.key === key && a.body) return a.body.tall;
+    return 1;
+  }
+
   /** Bone objects exist only for whoever has a hand held to something, see reach.ts. */
   get skeleton() {
     if (!this.bones) {
@@ -396,6 +402,8 @@ export function performer(role: string) {
     },
   };
 }
+
+export const sizeOf = Actor.size;
 
 /** Shots and explosions of the last moment. */
 const bangs: { at: Vec3; loud: number; time: number }[] = [];
