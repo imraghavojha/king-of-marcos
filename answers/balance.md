@@ -2,34 +2,36 @@
 
 | mission | crew (games) | goal for downs | downs/10 min: before | after | finished: before | after | restarts: before | after | put at goal: before | after | minutes a game: before | after | attacks, dangerous acts: before | after | health lost/min, dangerous acts: before | after | longest quiet: before | after | most downs: before | after |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 05 | alone (8) | 0.8 to 2.5 (may stay at 0.8 to 1.5) | 0.00 (0 downs) | | 8 of 8 | | 0 | | 0 | | 11:28 (10:35 to 12:34) | | 2.8% | | 8.3 | | 58 s, ride | | none | |
-| 05 | four (4) | 2 to 4.5 | 0.34 (5 downs) | | 4 of 4 | | 0 | | 0 | | 9:15 (8:45 to 9:35) | | 3.2% | | 12.3 | | 29 s, reeds | | ride (5 of 5) | |
-| 06 | alone (8) | 0.8 to 2.5 (may stay at 0.8 to 1.5) | 0.12 (1 downs) | | 8 of 8 | | 0 | | 0 | | 10:47 (10:03 to 11:29) | | 8.2% | | 14.2 | | 25 s, ready | | keys (1 of 1) | |
-| 06 | four (4) | 2 to 4.5 | 0.00 (0 downs) | | 4 of 4 | | 0 | | 0 | | 9:17 (8:42 to 10:05) | | 3.3% | | 5.2 | | 41 s, star | | none | |
-| 07 | alone (8) | 1 to 2.5 | 1.68 (20 downs) | | 8 of 8 | | 5 | | 1 (dam 1) | | 14:54 (12:18 to 18:36) | | 15.1% | | 25.9 | | 101 s, water | | dam (9 of 20) | |
-| 07 | four (4) | 2 to 4.5 | 0.40 (8 downs) | | 4 of 4 | | 0 | | 0 | | 12:22 (10:51 to 14:18) | | 4.2% | | 12.9 | | 24 s, lake | | lake (4 of 8) | |
-| 08 | alone (8) | 1 to 2.5 | 1.57 (12 downs) | | 8 of 8 | | 4 | | 1 (swords 1) | | 9:33 (8:43 to 11:03) | | 14.9% | | 36.6 | | 16 s, wood | | swords (12 of 12) | |
-| 08 | four (4) | 2 to 4.5 | 2.17 (31 downs) | | 4 of 4 | | 1 | | 0 | | 8:56 (8:09 to 9:29) | | 12.7% | | 34.8 | | 16 s, wood | | herald (15 of 31) | |
+| 05 | alone (8) | 0.8 to 1.5 | 0.00 (0 downs) |  | 8 of 8 |  | 0 |  | 0 |  | 11:28 (10:35 to 12:34) |  | 2.8% |  | 8.3 |  | 58 s, ride |  | none |  |
+| 05 | four (4) | 2 to 4.5 | 0.34 (5 downs) |  | 4 of 4 |  | 0 |  | 0 |  | 9:15 (8:45 to 9:35) |  | 3.2% |  | 12.3 |  | 29 s, reeds |  | ride (5 of 5) |  |
+| 06 | alone (8) | 0.8 to 1.5 | 0.12 (1 downs) |  | 8 of 8 |  | 0 |  | 0 |  | 10:47 (10:03 to 11:29) |  | 8.2% |  | 14.2 |  | 25 s, ready |  | keys (1 of 1) |  |
+| 06 | four (4) | 2 to 4.5 | 0.00 (0 downs) |  | 4 of 4 |  | 0 |  | 0 |  | 9:17 (8:42 to 10:05) |  | 3.3% |  | 5.2 |  | 41 s, star |  | none |  |
+| 07 | alone (8) | 1 to 2.5 | 1.68 (20 downs) |  | 8 of 8 |  | 5 |  | 1 (dam 1) |  | 14:54 (12:18 to 18:36) |  | 15.1% |  | 25.9 |  | 101 s, water |  | dam (9 of 20) |  |
+| 07 | four (4) | 2 to 4.5 | 0.40 (8 downs) |  | 4 of 4 |  | 0 |  | 0 |  | 12:22 (10:51 to 14:18) |  | 4.2% |  | 12.9 |  | 24 s, lake |  | lake (4 of 8) |  |
+| 08 | alone (8) | 1 to 2.5 | 1.57 (12 downs) |  | 8 of 8 |  | 4 |  | 1 (swords 1) |  | 9:33 (8:43 to 11:03) |  | 14.9% |  | 36.6 |  | 16 s, wood |  | swords (12 of 12) |  |
+| 08 | four (4) | 2 to 4.5 | 2.17 (31 downs) |  | 4 of 4 |  | 1 |  | 0 |  | 8:56 (8:09 to 9:29) |  | 12.7% |  | 34.8 |  | 16 s, wood |  | herald (15 of 31) |  |
 
-Commit 0a474031, `npm run -s lab -- acts <m>` with the order's seeds, default lanes, one count at a time on 4 processors. Raw files: `before-<mission>-<crew>.json` and `.log` here. Pack: core and meshes cloud-inputs-1224-1715, arba and models 1224-1145, army and vehicles 1224-0802, audio 1224-1021; buildings index 6c0f61d8.
+
+Before is commit 0a474031, after is a06459f2 (four commits on top of it; the three in between change only STATUS.md and docs). `npm run -s lab -- acts <m>` with the order's seeds, default lanes, one count at a time on 4 processors. Raw files: `before-` and `after-<mission>-<crew>.json` and `.log` here. Both checkouts used the same packs. Pack: core and meshes cloud-inputs-1224-1715, arba and models 1224-1145, army and vehicles 1224-0802, audio 1224-1021; buildings index 6c0f61d8.
 
 Readings I took (the order does not define them):
-- "Dangerous acts": acts losing 5 or more health a minute, alone or with four, in these before games. The same list is to be used for after: 05: lake, sky, house, reeds, ride, call; 06: yard, doors, keys, out, board, dark; 07: rain, bed, dam, drum, water, tide, lake, drift; 08: wardrobe, storm, wood, battle, swords, death, herald, fall, bridge.
-- Goals: missions 05 and 06 alone "may stay at 0.8 to 1.5" (of the order's 3, 5 and 6).
+- "Dangerous acts": acts losing 5 or more health a minute, alone or with four, in these before games. The same list is used for after: 05: lake, sky, house, reeds, ride, call; 06: yard, doors, keys, out, board, dark; 07: rain, bed, dam, drum, water, tide, lake, drift; 08: wardrobe, storm, wood, battle, swords, death, herald, fall, bridge.
+- Goals as in the second order: missions 05 and 06 alone 0.8 to 1.5.
+- Falls apart from wounds: the counter does not give it (a down carries no cause), so downs include both.
 - Longest quiet leaves out the `end` rows, as the lab's own table does.
 
 ## Seconds to look at
 
-- 05, ride, seed 6, 8:24 (alone): 58 s with no enemy near, no wound and nothing new
-- 05, reeds, seed 4, 6:41 (four): 29 s with no enemy near, no wound and nothing new
-- 06, ready, seed 5, 5:08 (alone): 25 s with no enemy near, no wound and nothing new
-- 06, star, seed 2, 9:18 (four): 41 s with no enemy near, no wound and nothing new
-- 07, water, seed 8, 4:31 (alone): 101 s with no enemy near, no wound and nothing new
-- 07, dam, seed 3, 6:24 (alone): the player is put at the goal
-- 07, lake, seed 4, 8:43 (four): 24 s with no enemy near, no wound and nothing new
-- 08, wood, seed 6, 2:56 (alone): 16 s with no enemy near, no wound and nothing new
-- 08, swords, seed 6, 6:08 (alone): the player is put at the goal
-- 08, wood, seed 3, 2:29 (four): 16 s with no enemy near, no wound and nothing new
+- before: 05, ride, seed 6, 8:24 (alone): 58 s with no enemy near, no wound and nothing new
+- before: 05, reeds, seed 4, 6:41 (four): 29 s with no enemy near, no wound and nothing new
+- before: 06, ready, seed 5, 5:08 (alone): 25 s with no enemy near, no wound and nothing new
+- before: 06, star, seed 2, 9:18 (four): 41 s with no enemy near, no wound and nothing new
+- before: 07, water, seed 8, 4:31 (alone): 101 s with no enemy near, no wound and nothing new
+- before: 07, dam, seed 3, 6:24 (alone): the player is put at the goal
+- before: 07, lake, seed 4, 8:43 (four): 24 s with no enemy near, no wound and nothing new
+- before: 08, wood, seed 6, 2:56 (alone): 16 s with no enemy near, no wound and nothing new
+- before: 08, swords, seed 6, 6:08 (alone): the player is put at the goal
+- before: 08, wood, seed 3, 2:29 (four): 16 s with no enemy near, no wound and nothing new
 
 ## Left out, and how much this proves
 
