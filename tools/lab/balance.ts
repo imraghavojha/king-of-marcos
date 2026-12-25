@@ -94,7 +94,7 @@ export function offers(mission: Mission): { gifts: { name: string; at: Vec3 }[];
 
 const isGun = (w: WeaponId) => WEAPON_STATS[w].reload.length > 0;
 /** Rounds in all guns, and how many there would be in full ones. */
-function rounds(g: Game, i: number): [number, number] {
+export function rounds(g: Game, i: number): [number, number] {
   const p = g.s.players[i], k = g.s.kit[i];
   let have = 0, full = 0;
   if (!p.unarmed) k.guns.forEach((w, j) => { if (!isGun(w)) return; have += j === k.slot ? p.ammo + p.reserve : Math.max(0, k.clips[j]) + k.spare[j]; full += WEAPON_STATS[w].magazine + startingReserve(w); });
