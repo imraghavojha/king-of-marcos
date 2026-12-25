@@ -11,7 +11,7 @@ const CONCRETE = look('concrete', '#8d8a82', 0.6), RAW = look('concreteBroken', 
   LAMP = look('paint', '#e8efe9', 0.1, 0.35), BLACK = look('paint', '#1b1b1c', 0.3), OAK = look('lumber', '#8a6340', 0.4), PAPER = look('paint', '#e4e1d6', 0.1), CLOTH = look('canvas', '#46525e', 0.5);
 
 // Steel somebody painted: dark, and bare only along edges and where hands and boots go.
-const PAINTED = look('paint', '#3d4443', 0.55), TREAD = look('paint', '#2f3535', 0.7), WORN = look('steel', '#8f908b', 0.35);
+const PAINTED = look('paint', '#3d4443', 0.55), TREAD = look('paint', '#2f3535', 0.7), WORN = look('steel', '#8f908b', 0.35), CLAMP = look('steel', '#4d504f', 0.75), RUBBED = look('steel', '#5b5e5c', 0.7);
 
 type Random = () => number;
 export function dice(text: string): Random {
@@ -50,8 +50,8 @@ const DRAW: Record<NonNullable<Block['look']>, (sink: MeshSink, f: Frame, half: 
   pipe(s, f, half, r) {
     const k = half.indexOf(Math.max(...half)), long = half[k], thick = Math.min(...half.filter((_, i) => i !== k)) * 1.05, at = (u: number): Vec3 => [0, 1, 2].map((i) => (i === k ? u : 0)) as Vec3;
     tube(s, f, at(-long), at(long), thick, PAINTED, 8);
-    for (const e of [-1, 1]) tube(s, f, at(e * (long - 0.02)), at(e * Math.max(0, long - 0.09)), thick * 1.45, WORN, 8);
-    for (let u = -long + 0.4 + r(); u < long - 0.3; u += 0.9 + r() * 2.2) tube(s, f, at(u), at(Math.min(long, u + 0.05 + r() * 0.3)), thick * 1.03, WORN, 8);
+    for (const e of [-1, 1]) tube(s, f, at(e * (long - 0.02)), at(e * Math.max(0, long - 0.09)), thick * 1.45, CLAMP, 8);
+    for (let u = -long + 0.4 + r(); u < long - 0.3; u += 1.6 + r() * 3.4) tube(s, f, at(u), at(Math.min(long, u + 0.03 + r() * 0.12)), thick * 1.02, RUBBED, 8);
   },
   /** A walkway: painted plate in a frame of angle iron, bars across it to stand on, the paint gone along the middle. */
   plate(s, f, [w, h, d], r) {
@@ -194,7 +194,7 @@ const THINGS: Record<string, (put: (a: Vec3, b: Vec3, l: Look) => void, r: Rando
   crate(put) { put([-0.4, 0, -0.4], [0.4, 0.8, 0.4], OAK); },
 };
 // ---- What an apartment house shows where it breaks. Origin at the cut, out towards +z, y up. Every one is another one, by the dice.
-const JOIST = look('lumber', '#b58c5a', 0.35), SPLINTER = look('lumber', '#d9b888', 0.1), OSB = look('osb', '#b9935c', 0.4), GYPSUM = look('drywall', '#d8d3c6', 0.25), SIDING = look('lapSiding', '#a9a08c', 0.5),
+const JOIST = look('lumber', '#807060', 0.6), SPLINTER = look('lumber', '#a18a68', 0.2), OSB = look('osb', '#b9935c', 0.4), GYPSUM = look('drywall', '#d8d3c6', 0.25), SIDING = look('lapSiding', '#a9a08c', 0.5),
   WOOL = [look('insulation', '#d8b45a', 0.2), look('insulation', '#d99aa2', 0.2)], CABLES = [look('paint', '#d9d6cc', 0.2), look('paint', '#c9a02c', 0.2), BLACK, look('paint', '#a8b4b8', 0.2)], PANE = look('paint', '#8fa9ad', 0.1), CURTAIN = ['#8d5a4a', '#c9c1a8', '#56697a'].map((c) => look('canvas', c, 0.4));
 /** Something thin that is seen from both sides. */
 function leaf(sink: MeshSink, f: Frame, points: Vec3[], normal: Vec3, l: Look) {
@@ -202,11 +202,30 @@ function leaf(sink: MeshSink, f: Frame, points: Vec3[], normal: Vec3, l: Look) {
   polygon(sink, f, points, normal, l, uv);
   polygon(sink, f, points, normal.map((v) => -v) as Vec3, l, uv);
 }
-/** The splintered end of a piece of timber: three or four spikes that go on where it broke. */
-function splinters(sink: MeshSink, f: Frame, [x, y, z]: Vec3, w: number, h: number, r: Random) {
-  for (let i = 0, n = 3 + Math.floor(r() * 2); i < n; i++) {
-    const at = y - h / 2 + ((i + 0.5) * h) / n, t = h / n / 2, long = 0.05 + r() ** 2 * 0.24;
-    tube(sink, f, [x + (r() - 0.5) * w * 0.4, at, z - 0.02], [x + (r() - 0.5) * w * 1.2, at + (r() - 0.5) * 0.05, z + long], Math.min(t, w * 0.45) * (0.5 + r() * 0.4), SPLINTER, 4);
+/**
+ * The torn end of a piece of timber, w by h, that goes on towards +z. Wood does not break off, it tears along its fibres: both faces run on
+ * into slivers, steep on one side and long on the other, and between the faces lies fresh wood. The caller leaves the end of the box itself out.
+ */
+function splinters(sink: MeshSink, f: Frame, [x, y, z]: Vec3, w: number, h: number, r: Random, skin: Look = JOIST) {
+  const tall = h >= w, wide = tall ? h : w, deep = tall ? w : h, n = wide > 0.15 ? 4 : 3, much = Math.min(1.1, 0.35 + wide * 3.2), tongue = Math.floor(r() * n);
+  const put = (a: number, b: number, c: number): Vec3 => (tall ? [x + b, y + a, c] : [x + a, y + b, c]), edge: [a: number, front: number, back: number][] = [[-wide / 2, 0, 0]];
+  const cuts = Array.from({ length: n }, () => 0.35 + r()), all = cuts.reduce((p, q) => p + q, 0);
+  let at = -wide / 2;
+  cuts.forEach((c, k) => {
+    const far = (c / all) * wide, steep = r() < 0.5 ? 0.12 + r() * 0.15 : 0.73 + r() * 0.15, top = (0.035 + r() ** 1.7 * 0.17 + (k === tongue ? 0.08 : 0)) * much, low = k === n - 1 ? 0 : top * r() * 0.3;
+    // The two faces do not tear at the same length, so the sliver is thin at its point.
+    const less = 0.45 + r() * 0.5, front = r() < 0.5;
+    edge.push([at + far * steep, front ? top : top * less, front ? top * less : top], [at += far, low, low * (0.3 + r())]);
+  });
+  const side = put(0, 1, 0), away = [side[0] - x, side[1] - y];
+  for (let k = 0; k + 1 < edge.length; k++) {
+    const [a, p, q] = edge[k], [b, P, Q] = edge[k + 1], v = 0.96 + a * 0.9 + wide * 0.45, V = 0.96 + b * 0.9 + wide * 0.45, face = (d: number, s: number, t: number) => {
+      const row: [number, number][] = [[a, 0], [b, 0], [b, t], [a, s]], own = row.filter(([, l], i) => i < 2 || l > 0.001);
+      polygon(sink, f, own.map(([c, l]) => put(c, d, z + l)), [away[0] * Math.sign(d), away[1] * Math.sign(d), 0], skin, own.map(([c, l]) => [l, c === a ? v : V]));
+    };
+    face(deep / 2, p, P); face(-deep / 2, q, Q);
+    const up = put(-(P + Q - p - q) / 2, 0, 0), run = b - a, long = Math.hypot(up[0] - x + up[1] - y, run) || 1;
+    polygon(sink, f, [put(a, deep / 2, z + p), put(b, deep / 2, z + P), put(b, -deep / 2, z + Q), put(a, -deep / 2, z + q)], [(up[0] - x) / long, (up[1] - y) / long, run / long], SPLINTER, [[p, v], [P, V], [Q, V + deep], [q, v + deep]]);
   }
 }
 /** Board that broke, with its paper still hanging on: from x to X along the cut, at depth z0, ragged by up to `far`. `hang`: the way the paper falls. */
@@ -226,8 +245,8 @@ Object.assign(THINGS, {
     const n = r() < 0.5 ? 5 : 6;
     for (let i = 0; i < n; i++) {
       const x = -0.88 + (1.76 * i) / (n - 1) + (r() - 0.5) * 0.06, long = 0.08 + r() ** 1.3 * 0.52, sag = r() < 0.3 ? 0.12 + r() * 0.2 : r() * 0.05, j = new Frame(f.point(x, -0.145, 0), Math.atan2(f.direction(0, 0, 1)[0], f.direction(0, 0, 1)[2]) + (r() - 0.5) * 0.12, -sag);
-      box(sink, j, [-0.021, -0.12, -0.12], [0.021, 0.12, long], JOIST);
-      splinters(sink, j, [0, 0, long], 0.042, 0.22, r);
+      box(sink, j, [-0.021, -0.12, -0.12], [0.021, 0.12, long], JOIST, { skip: ['z1'] });
+      splinters(sink, j, [0, 0, long], 0.042, 0.24, r);
     }
     // The ceiling below is not as brave as the joists. A part of it hangs by its paper.
     tornBoard(sink, f, -1, 1, -0.27, 0, 0.016, 0.34, GYPSUM, r, true);
@@ -238,7 +257,7 @@ Object.assign(THINGS, {
     for (let y = 0; y < 2.6; y += 0.2) { const a = -1 + r() ** 2 * 0.35, b = 1 - r() ** 2 * 0.35; if (r() < 0.9) box(sink, f, [a, y, -0.13], [b, Math.min(2.6, y + 0.205), -0.11], SIDING); }
     box(sink, f, [-1, 0, -0.1], [1, 0.04, 0], JOIST);
     box(sink, f, [-1, 2.56, -0.1], [1 - r() * 0.5, 2.6, 0], JOIST);
-    for (let i = 0; i < 5; i++) { const x = -0.95 + 0.475 * i, top = r() < 0.25 ? 1.1 + r() * 1.1 : 2.56; box(sink, f, [x - 0.02, 0.04, -0.1], [x + 0.02, top, -0.005], JOIST); if (top < 2.5) splinters(sink, new Frame(f.point(x, top, -0.05), Math.atan2(f.direction(0, 0, 1)[0], f.direction(0, 0, 1)[2]), -1.5), [0, 0, 0], 0.04, 0.08, r); }
+    for (let i = 0; i < 5; i++) { const x = -0.95 + 0.475 * i, top = r() < 0.25 ? 1.1 + r() * 1.1 : 2.56; box(sink, f, [x - 0.02, 0.04, -0.1], [x + 0.02, top, -0.005], JOIST); if (top < 2.5) splinters(sink, new Frame(f.point(x, top, -0.0525), Math.atan2(f.direction(0, 0, 1)[0], f.direction(0, 0, 1)[2]), -Math.PI / 2), [0, 0, 0], 0.04, 0.095, r); }
     // Whole at the foot or at the top, never in the middle.
     const up = r() < 0.6;
     for (let x = -1; x < 0.99; ) {
@@ -255,7 +274,7 @@ Object.assign(THINGS, {
     for (let y = 0; y < 2.6; y += 0.2) box(sink, f, [0.05, y, -0.05], [0.07, Math.min(2.6, y + 0.205), 0.04 + r() ** 1.5 * 0.5], SIDING);
     for (let y = 0; y < 2.58; ) { const Y = Math.min(2.6, y + 0.12 + r() * 0.3), out = 0.03 + r() ** 1.5 * 0.42; box(sink, f, [-0.07, y, -0.05], [-0.055, Y, out], GYPSUM); if (r() < 0.6) { const d = 0.04 + r() * 0.12; leaf(sink, f, [[-0.071, y, out], [-0.071, Y, out], [-0.09 - d * 0.4, Y - 0.04, out + d], [-0.08 - d * 0.6, y + 0.03, out + d * 0.6]], [-0.9, 0, 0.4], PAPER); } y = Y; }
     box(sink, f, [-0.05, 0, -0.05], [0.05, 2.6, -0.01], JOIST);
-    for (const y of [0.02, 2.58]) { const out = 0.1 + r() * 0.35; box(sink, f, [-0.05, y - 0.02, -0.01], [0.05, y + 0.02, out], JOIST); splinters(sink, f, [0, y, out], 0.08, 0.04, r); }
+    for (const y of [0.02, 2.58]) { const out = 0.1 + r() * 0.35; box(sink, f, [-0.05, y - 0.02, -0.01], [0.05, y + 0.02, out], JOIST); splinters(sink, f, [0, y, out], 0.1, 0.04, r); }
     wool(sink, new Frame(f.point(0, 0.5 + r() * 1.4, 0.06), 0), [0.045, 0.3, 0.1], 5, r);
   },
   /** Insulation that has come out of a wall or a ceiling and hangs there, about 0.8 m. */
@@ -275,7 +294,7 @@ Object.assign(THINGS, {
   halfwindow(put, r, sink, f) {
     const h = [0.65 + r() * 0.6, 0.65 + r() * 0.6], s = r() < 0.5 ? -1 : 1, z = 0.035;
     box(sink, f, [-0.62, -0.03, -z - 0.03], [0.62, 0.03, z + 0.05], WHITE);
-    for (const [k, x] of [-0.6, 0.6].entries()) { box(sink, f, [x - 0.03, 0.03, -z], [x + 0.03, h[k], z], WHITE); splinters(sink, new Frame(f.point(x, h[k], 0), Math.atan2(f.direction(0, 0, 1)[0], f.direction(0, 0, 1)[2]), -1.5), [0, 0, 0], 0.05, 0.05, r); }
+    for (const [k, x] of [-0.6, 0.6].entries()) { box(sink, f, [x - 0.03, 0.03, -z], [x + 0.03, h[k], z], WHITE); splinters(sink, new Frame(f.point(x, h[k], 0), Math.atan2(f.direction(0, 0, 1)[0], f.direction(0, 0, 1)[2]), -Math.PI / 2), [0, 0, 0], 0.06, 2 * z, r, WHITE); }
     box(sink, f, [-0.02, 0.03, -z * 0.7], [0.02, 0.35 + r() * 0.4, z * 0.7], WHITE);
     for (const [x, X] of [[-0.57, -0.02], [0.02, 0.57]]) for (let i = 0, n = 5; i < n; i++) { const a = x + ((X - x) * i) / n, b = x + ((X - x) * (i + 1)) / n, near = Math.min(a - x, X - b) / (X - x); if (r() < 0.85) leaf(sink, f, [[a, 0.03, 0], [b, 0.03, 0], [a + (b - a) * r(), 0.08 + r() * (near < 0.05 ? 0.55 : 0.2), 0]], [0, 0, 1], PANE); }
     const l = CURTAIN[Math.floor(r() * 3)], x0 = s * 0.55, top = h[s < 0 ? 0 : 1] - 0.03, wide = 0.2 + r() * 0.2, folds = 5;
