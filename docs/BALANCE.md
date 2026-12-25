@@ -22,7 +22,7 @@
 
 ## The sixteen missions
 
-2026-12-25 09:52 UTC, commit 993f1e0f, lab build 213dfbf6-ad8b9c61, 304 games, each played to its end.
+2026-12-25 10:03 UTC, commit 993f1e0f, lab build 213dfbf6-ad8b9c61, 304 games, each played to its end.
 
 | Mission | Written in | Everybody of the lab gets to the end, from wherever they had got to | And without seeing the marker | Rules still broken, and whose | Big moment | Can it be missed? |
 |---|---|---|---|---|---|---|
@@ -131,7 +131,7 @@ What was found there and is mended by its authors in the second: the marker that
 
 ## The numbers
 
-Build `213dfbf6-ad8b9c61`, 194 games, 38 hours of play, 2 seeds. 191 of them by people.
+Build `213dfbf6-ad8b9c61`, 404 games, 79 hours of play, 2 seeds. 381 of them by people.
 
 ### All missions
 
@@ -139,22 +139,22 @@ People only. The length counts games that went from the first to the last act wi
 
 | mission | games | to the end | length, middle (10–90 %) | downs | restarts | lost to them | ammunition | calm | hard | every half minute |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 01-quiet-hours | 12 | 92 % | 12:00 (9:42–14:42) | 2.8 | 0.9 | 1:13 | 12 % | 36 % | 49 % | ▁▁▁▁▂▁▂▄▇██▆▆▇▆▆▇▆▆▆█▅▅▇ |
-| 02-toll-road | 13 | 100 % | 16:40 (11:55–20:08) | 1.0 | 0.4 | 0:26 | 14 % | 57 % | 24 % | ▃▄▆▆▆▅▄▂▂▂▁▂▂▂▂▂▂▄▄▃▃▂▂▂▂▂▃▅▂▂▃▃▂ |
-| 03-dine-in | 12 | 100 % | 11:57 (10:45–13:22) | 0.5 | 0.3 | 0:17 | 5 % | 71 % | 15 % | ▁▁▁▁▁▁▁▁▁▄▇▄▄▃▄▂▂▃▂▁▂▂▃ |
-| 04-new-year | 12 | 100 % | 13:59 (11:35–15:08) | 1.9 | 0.4 | 0:20 | 0 % | 47 % | 47 % | ▁▂▅██▇▅▇▇████▇▆▅▅▄▃▂▁▂▁▁▁▁▁ |
-| 05-still-water | 12 | 100 % | 9:49 (8:23–10:56) | 0.4 | 0.0 | 0:00 | 93 % | 87 % | 4 % | ▁▁▁▁▁▁▂▂▁▁▁▁▁▁▂▂▁▁▂ |
-| 06-home-court | 12 | 100 % | 9:54 (9:15–10:36) | 0.0 | 0.0 | 0:00 | 73 % | 77 % | 6 % | ▂▂▃▃▁▁▃▂▁▁▁▁▁▁▂▂▁▁▁ |
-| 07-high-water | 10 | 100 % | 14:28 (12:30–18:32) | 1.0 | 0.2 | 0:12 | 37 % | 80 % | 10 % | ▁▅▄▂▃▄▅▃▃▂▁▂▁▁▁▂▁▁▁▁▁▁▁▁▁▁▁▁ |
-| 08-command-performance | 12 | 100 % | 10:33 (8:50–11:02) | 2.5 | 1.0 | 0:45 | 25 % | 57 % | 29 % | ▁▁▁▁▁▁▁▄▇▇▅▄▄▆▆▅▅▄▁▂▂ |
-| 09-top-down | 12 | 100 % | 10:38 (9:36–11:46) | 0.3 | 0.2 | 0:15 | 86 % | 65 % | 15 % | ▁▄▅▄▂▁▂▄▅▄▅▄▂▂▁▁▁▁▁▁▁ |
-| 10-epiphany | 12 | 100 % | 12:38 (10:49–13:25) | 2.9 | 0.8 | 0:13 | 85 % | 72 % | 13 % | ▁▁▁▁▄▇▆▄▂▁▁▁▂▁▁▁▂▁▁▁▂▂▃▂▃ |
-| 11-last-mile | 12 | 75 % | 10:48 (8:04–16:49) | 2.6 | 0.8 | 1:17 | 18 % | 44 % | 28 % | ▁▃▄▃▅▄▄▃▂▃▃▄▄▅▆▅▅▅▅▃▃ |
-| 12-quiet-floor | 12 | 92 % | 8:58 (7:52–9:40) | 1.4 | 0.6 | 0:41 | 26 % | 53 % | 28 % | ▁▁▄▆▇▅▃▂▁▁▂▃▄▄▄▅▆ |
-| 13-bus-loop | 12 | 67 % | 9:52 (8:27–12:31) | 2.6 | 0.7 | 1:38 | 11 % | 40 % | 35 % | ▁▄▄▃▄▅▃▄▄▄▅▄▅▅▄▅▅▄▃ |
-| 14-office-hours | 12 | 100 % | 10:36 (8:10–16:57) | 3.5 | 1.2 | 1:23 | 18 % | 31 % | 45 % | ▁▁▁▁▆▆▅▆▅▅▅▆▅▇▇▆▄▆▅▆▇ |
-| 15-open-gym | 12 | 100 % | 8:23 (6:50–10:16) | 0.8 | 0.2 | 0:05 | 42 % | 52 % | 20 % | ▁▃▄▅▅▄▂▂▁▃▄▃▃▃▃▃ |
-| 16-first-day | 12 | 100 % | 9:57 (9:01–11:12) | 1.4 | 0.3 | 0:19 | 32 % | 54 % | 27 % | ▁▁▁▆▅▅▆▅▇▄▃▄▄▄▄▂▁▁▁ |
+| 01-quiet-hours | 24 | 96 % | 12:39 (8:40–17:02) | 2.9 | 0.9 | 1:11 | 12 % | 34 % | 51 % | ▁▁▁▁▂▁▃▅▇█▇▆▆▇▆▆▆▆▆▆▇▆▅▆▇ |
+| 02-toll-road | 24 | 100 % | 15:22 (12:14–19:42) | 1.0 | 0.3 | 0:23 | 18 % | 56 % | 23 % | ▃▆▅▅▄▅▄▃▂▂▂▂▂▂▂▃▂▃▃▃▃▃▃▃▂▃▄▄▃▂ |
+| 03-dine-in | 24 | 100 % | 11:21 (9:56–13:22) | 0.4 | 0.2 | 0:11 | 10 % | 74 % | 13 % | ▁▁▁▁▁▁▁▁▂▄▆▄▃▃▃▂▂▂▁▁▂▂ |
+| 04-new-year | 24 | 100 % | 13:08 (11:26–15:01) | 1.5 | 0.3 | 0:16 | 2 % | 46 % | 47 % | ▁▂▆██▇▆▇████▇▆▅▅▄▄▂▂▁▁▁▁▁▁ |
+| 05-still-water | 24 | 100 % | 9:57 (8:34–10:56) | 0.3 | 0.0 | 0:00 | 92 % | 88 % | 4 % | ▁▁▁▁▁▁▁▂▂▁▁▁▁▁▁▁▁▁▂ |
+| 06-home-court | 24 | 100 % | 9:54 (9:15–10:36) | 0.0 | 0.0 | 0:00 | 71 % | 77 % | 6 % | ▁▂▃▃▁▁▂▂▁▁▁▁▁▁▂▂▂▁▁ |
+| 07-high-water | 21 | 100 % | 14:23 (12:30–18:32) | 1.0 | 0.2 | 0:18 | 23 % | 79 % | 11 % | ▁▄▄▃▃▄▄▃▂▂▂▂▁▁▂▂▁▁▁▁▁▁▁▁▁▁▁▁ |
+| 08-command-performance | 24 | 100 % | 10:33 (8:59–11:27) | 2.9 | 1.1 | 0:53 | 24 % | 56 % | 31 % | ▁▁▁▁▁▁▂▅▇▇▅▄▅▆▆▅▄▄▂▂▂ |
+| 09-top-down | 24 | 100 % | 10:19 (9:36–11:46) | 0.4 | 0.1 | 0:07 | 85 % | 63 % | 16 % | ▁▆▆▅▁▁▂▅▄▄▄▄▂▁▁▁▁▁▁▁ |
+| 10-epiphany | 24 | 96 % | 12:02 (10:49–13:25) | 2.9 | 0.8 | 0:15 | 84 % | 73 % | 13 % | ▁▁▁▁▄▆▆▄▂▁▁▁▁▁▁▁▂▂▁▁▁▂▂▂ |
+| 11-last-mile | 24 | 75 % | 11:54 (8:23–14:08) | 2.6 | 0.8 | 0:59 | 21 % | 45 % | 27 % | ▁▃▃▃▄▅▄▃▃▃▄▄▄▄▅▅▅▅▅▃▃▃▃ |
+| 12-quiet-floor | 24 | 96 % | 8:49 (7:49–9:48) | 1.1 | 0.4 | 0:24 | 21 % | 51 % | 28 % | ▁▂▄▆▆▅▃▂▁▁▁▂▃▄▄▅▆ |
+| 13-bus-loop | 24 | 71 % | 9:52 (7:25–15:40) | 2.5 | 0.5 | 1:21 | 11 % | 39 % | 36 % | ▁▄▅▄▄▅▃▄▄▄▅▄▅▅▄▄▄▃▃ |
+| 14-office-hours | 24 | 96 % | 10:36 (7:42–17:46) | 3.7 | 1.1 | 1:27 | 13 % | 28 % | 48 % | ▁▂▁▁▅▅▅▅▅▅▅▆▅▆▇▇▆▇▆▆▇ |
+| 15-open-gym | 24 | 100 % | 8:37 (6:59–9:24) | 0.8 | 0.3 | 0:15 | 38 % | 54 % | 18 % | ▁▃▄▅▄▃▁▂▂▃▄▃▃▃▃▃▃ |
+| 16-first-day | 24 | 100 % | 10:16 (8:44–12:00) | 1.5 | 0.4 | 0:21 | 10 % | 53 % | 28 % | ▁▁▁▅▄▅▅▅▆▄▄▅▅▅▄▃▂▂▂▂ |
 
 ### How hard, and for how many
 
@@ -162,34 +162,34 @@ Restarts for each game, and the share that got to the end by itself.
 
 | mission | easy | regular | hard | one | two | three | four |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 01-quiet-hours | 0.3, 100 % | 0.8, 100 % | 1.8, 75 % | 0.7, 67 % | 1.7, 100 % | 0.3, 100 % | 1.0, 100 % |
-| 02-toll-road | 0.0, 100 % | 0.0, 100 % | 1.3, 100 % | 0.0, 100 % | 1.0, 100 % | 0.3, 100 % | 0.3, 100 % |
-| 03-dine-in | 0.0, 100 % | 0.3, 100 % | 0.5, 100 % | 0.3, 100 % | 0.3, 100 % | 0.3, 100 % | 0.0, 100 % |
-| 04-new-year | 0.3, 100 % | 0.3, 100 % | 0.8, 100 % | 1.0, 100 % | 0.3, 100 % | 0.0, 100 % | 0.3, 100 % |
+| 01-quiet-hours | 0.1, 100 % | 0.6, 100 % | 2.0, 88 % | 1.0, 83 % | 1.2, 100 % | 0.5, 100 % | 1.0, 100 % |
+| 02-toll-road | 0.0, 100 % | 0.0, 100 % | 1.0, 100 % | 0.0, 100 % | 0.8, 100 % | 0.3, 100 % | 0.2, 100 % |
+| 03-dine-in | 0.0, 100 % | 0.1, 100 % | 0.4, 100 % | 0.2, 100 % | 0.3, 100 % | 0.2, 100 % | 0.0, 100 % |
+| 04-new-year | 0.1, 100 % | 0.3, 100 % | 0.5, 100 % | 0.7, 100 % | 0.3, 100 % | 0.0, 100 % | 0.2, 100 % |
 | 05-still-water | 0.0, 100 % | 0.0, 100 % | 0.0, 100 % | 0.0, 100 % | 0.0, 100 % | 0.0, 100 % | 0.0, 100 % |
 | 06-home-court | 0.0, 100 % | 0.0, 100 % | 0.0, 100 % | 0.0, 100 % | 0.0, 100 % | 0.0, 100 % | 0.0, 100 % |
-| 07-high-water | 0.0, 100 % | 0.3, 100 % | 0.3, 100 % | 0.3, 100 % | 0.0, 100 % | 0.5, 100 % | 0.0, 100 % |
-| 08-command-performance | 0.8, 100 % | 0.8, 100 % | 1.5, 100 % | 0.7, 100 % | 1.3, 100 % | 1.3, 100 % | 0.7, 100 % |
-| 09-top-down | 0.0, 100 % | 0.3, 100 % | 0.3, 100 % | 0.3, 100 % | 0.0, 100 % | 0.3, 100 % | 0.0, 100 % |
-| 10-epiphany | 0.5, 100 % | 1.0, 100 % | 0.8, 100 % | 1.0, 100 % | 1.0, 100 % | 1.0, 100 % | 0.0, 100 % |
-| 11-last-mile | 0.5, 100 % | 1.0, 75 % | 0.8, 50 % | 0.3, 100 % | 1.3, 33 % | 1.0, 100 % | 0.3, 67 % |
-| 12-quiet-floor | 0.3, 100 % | 0.3, 100 % | 1.3, 75 % | 0.0, 100 % | 2.0, 100 % | 0.3, 100 % | 0.0, 67 % |
-| 13-bus-loop | 0.8, 25 % | 0.0, 100 % | 1.3, 75 % | 0.3, 67 % | 0.7, 67 % | 0.7, 67 % | 1.0, 67 % |
-| 14-office-hours | 0.0, 100 % | 0.3, 100 % | 3.3, 100 % | 0.7, 100 % | 1.3, 100 % | 1.3, 100 % | 1.3, 100 % |
-| 15-open-gym | 0.0, 100 % | 0.3, 100 % | 0.3, 100 % | 0.3, 100 % | 0.3, 100 % | 0.0, 100 % | 0.0, 100 % |
-| 16-first-day | 0.3, 100 % | 0.0, 100 % | 0.8, 100 % | 0.0, 100 % | 0.7, 100 % | 0.3, 100 % | 0.3, 100 % |
+| 07-high-water | 0.2, 100 % | 0.3, 100 % | 0.3, 100 % | 0.3, 100 % | 0.4, 100 % | 0.3, 100 % | 0.0, 100 % |
+| 08-command-performance | 0.8, 100 % | 1.0, 100 % | 1.6, 100 % | 1.3, 100 % | 1.8, 100 % | 1.0, 100 % | 0.3, 100 % |
+| 09-top-down | 0.0, 100 % | 0.1, 100 % | 0.1, 100 % | 0.2, 100 % | 0.0, 100 % | 0.2, 100 % | 0.0, 100 % |
+| 10-epiphany | 0.5, 100 % | 0.8, 100 % | 1.3, 88 % | 0.5, 100 % | 2.0, 83 % | 0.8, 100 % | 0.0, 100 % |
+| 11-last-mile | 0.4, 63 % | 1.1, 88 % | 0.9, 75 % | 0.5, 100 % | 1.2, 50 % | 1.2, 83 % | 0.3, 67 % |
+| 12-quiet-floor | 0.1, 100 % | 0.3, 100 % | 0.9, 88 % | 0.3, 100 % | 1.2, 100 % | 0.2, 100 % | 0.0, 83 % |
+| 13-bus-loop | 0.5, 38 % | 0.4, 88 % | 0.6, 88 % | 0.2, 83 % | 0.5, 83 % | 0.7, 67 % | 0.7, 50 % |
+| 14-office-hours | 0.0, 100 % | 0.5, 88 % | 2.8, 100 % | 0.5, 83 % | 1.3, 100 % | 1.2, 100 % | 1.3, 100 % |
+| 15-open-gym | 0.1, 100 % | 0.3, 100 % | 0.5, 100 % | 0.7, 100 % | 0.2, 100 % | 0.3, 100 % | 0.0, 100 % |
+| 16-first-day | 0.1, 100 % | 0.1, 100 % | 0.9, 100 % | 0.2, 100 % | 0.5, 100 % | 0.5, 100 % | 0.3, 100 % |
 
 All missions together, for ten minutes of one player:
 
 |  | games | downs | health lost | restarts for each game | to the end |
 | --- | --- | --- | --- | --- | --- |
-| easy | 59 | 0.9 | 176 | 0.2 | 95 % |
-| regular | 60 | 1.3 | 213 | 0.3 | 98 % |
-| hard | 60 | 2.1 | 275 | 1.0 | 92 % |
-| 1 playing | 46 | 1.4 | 265 | 0.4 | 96 % |
-| 2 playing | 44 | 1.4 | 230 | 0.8 | 93 % |
-| 3 playing | 44 | 1.5 | 229 | 0.5 | 98 % |
-| 4 playing | 45 | 1.4 | 208 | 0.4 | 93 % |
+| easy | 126 | 0.8 | 158 | 0.2 | 94 % |
+| regular | 127 | 1.3 | 207 | 0.4 | 98 % |
+| hard | 128 | 2.0 | 260 | 0.9 | 95 % |
+| 1 playing | 96 | 1.4 | 251 | 0.4 | 97 % |
+| 2 playing | 95 | 1.3 | 222 | 0.7 | 95 % |
+| 3 playing | 94 | 1.4 | 212 | 0.5 | 97 % |
+| 4 playing | 96 | 1.3 | 191 | 0.3 | 94 % |
 
 ### The others
 
@@ -197,8 +197,9 @@ All missions together. Those who misbehave do so for three minutes, and then pla
 
 | who | games | to the end | restarts | downs for each player | rules broken for each game |
 | --- | --- | --- | --- | --- | --- |
-| person | 191 | 95 % | 0.5 | 1.6 | 0.3 |
-| seeker | 3 | 100 % | 0.0 | 0.3 | 0.0 |
+| person | 381 | 96 % | 0.5 | 1.6 | 0.2 |
+| seeker | 16 | 94 % | 0.1 | 1.5 | 0.1 |
+| wanderer | 7 | 100 % | 0.6 | 2.9 | 0.1 |
 
 ### Which rule breaks how often
 
@@ -206,403 +207,403 @@ Share of all games of a mission in which it broke at least once. The rules are t
 
 | mission | soldiers stacked | inside a wall | soldier frozen | goal out of reach | snapshot |
 | --- | --- | --- | --- | --- | --- |
-| 01-quiet-hours | 8 % |  | 8 % |  |  |
-| 02-toll-road |  |  | 7 % |  |  |
+| 01-quiet-hours | 19 % | 4 % | 8 % |  |  |
+| 02-toll-road |  |  | 4 % |  |  |
 | 03-dine-in |  |  |  |  |  |
-| 04-new-year |  |  | 8 % |  |  |
-| 05-still-water |  | 17 % |  | 17 % |  |
-| 06-home-court | 100 % |  |  |  |  |
-| 07-high-water |  | 10 % |  |  |  |
+| 04-new-year | 4 % |  | 4 % |  |  |
+| 05-still-water |  | 8 % |  | 15 % |  |
+| 06-home-court | 96 % |  |  |  |  |
+| 07-high-water | 5 % | 5 % |  |  |  |
 | 08-command-performance |  |  |  |  |  |
 | 09-top-down |  | 8 % |  |  |  |
-| 10-epiphany | 8 % |  |  |  |  |
+| 10-epiphany | 4 % |  |  |  |  |
 | 11-last-mile | 8 % |  |  |  |  |
-| 12-quiet-floor |  |  |  |  |  |
-| 13-bus-loop |  | 8 % |  |  |  |
-| 14-office-hours | 25 % |  |  |  |  |
-| 15-open-gym |  | 25 % |  |  |  |
-| 16-first-day | 92 % |  | 8 % |  | 17 % |
-| **all** | 15 % | 4 % | 2 % | 1 % | 1 % |
+| 12-quiet-floor | 4 % |  |  |  |  |
+| 13-bus-loop | 4 % | 8 % |  |  |  |
+| 14-office-hours | 12 % |  |  |  |  |
+| 15-open-gym |  | 20 % |  |  |  |
+| 16-first-day | 64 % |  | 4 % |  | 16 % |
+| **all** | 14 % | 3 % | 1 % | 1 % | 1 % |
 
 ### 01-quiet-hours
 
-12 games, 12 by people. The act table is about people, everything else about everybody.
+26 games, 24 by people. The act table is about people, everything else about everybody.
 
 | act | games | time (10–90 %) | ends | downs | restarts | play lost | ammunition left | dry | intensity from begin to end, calm |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| home | 12 | 2:07 (1:16–2:13) | all pass | 0.0 | 0.0 | 0:00 | – | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
-| run | 12 | 1:26 (1:23–1:27) | all pass | 0.0 | 0.0 | 0:00 | 100 % | 100 % | ▁▂▃▂▁▁▁▁▁▁ 88 % |
-| armed | 12 | 3:25 (1:55–5:26) | all pass | 2.9 | 0.3 | 0:21 | 23 % | 33 % | ▂▆█▇▇▇▇▇▆▆ 12 % |
-| truck | 12 | 0:44 (0:00–2:20) | all pass | 1.0 | 0.2 | 0:13 | 25 % | 21 % | ▄▅▅▆▆▆▆▅▆▆ 26 % |
-| drive | 12 | 4:46 (1:38–7:08) | 8 % late | 3.2 | 0.4 | 0:39 | 12 % | 39 % | ▇▆▆▆▆▆▄▅▅▆ 20 % |
-| overpass | 12 | 0:07 (0:07–0:07) | all pass | 0.1 | 0.0 | 0:00 | 12 % | 72 % | ▅▅▅▅▅▅▅▅▄▅ 31 % |
+| home | 24 | 1:48 (1:16–2:13) | all pass | 0.0 | 0.0 | 0:00 | – | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
+| run | 24 | 1:24 (1:16–1:27) | all pass | 0.3 | 0.2 | 0:11 | 100 % | 100 % | ▁▂▂▂▁▁▁▁▁▁ 83 % |
+| armed | 24 | 3:11 (1:55–5:26) | all pass | 3.3 | 0.3 | 0:18 | 21 % | 38 % | ▂▆▇▇▇▇▇▇▆▆ 11 % |
+| truck | 24 | 0:40 (0:00–1:50) | all pass | 0.7 | 0.1 | 0:06 | 22 % | 22 % | ▅▅▆▆▆▆▆▆▆▇ 20 % |
+| drive | 24 | 4:46 (1:35–9:03) | 4 % late | 3.4 | 0.4 | 0:35 | 12 % | 40 % | ▇▆▆▆▅▆▄▆▆▆ 17 % |
+| overpass | 24 | 0:07 (0:07–0:16) | all pass | 0.0 | 0.0 | 0:00 | 12 % | 69 % | ▅▅▄▄▄▅▄▄▄▄ 42 % |
 
-**Ground.** `home`, `run`, `armed`, `truck`: 44,399 m², 32 % ever seen, 32 % in one game in twenty. `drive`: 56,106 m², 31 % ever seen, 31 % in one game in twenty. `overpass`: 1,293 m², 11 % ever seen, 11 % in one game in twenty. Every area is visited by somebody.
+**Ground.** `home`, `run`, `armed`, `truck`: 44,399 m², 42 % ever seen, 31 % in one game in twenty. `drive`: 56,106 m², 53 % ever seen, 27 % in one game in twenty. `overpass`: 1,293 m², 12 % ever seen, 7 % in one game in twenty. Every area is visited by somebody.
 
-**Never used**, of 100 things: things to work: `life/car`, `life/star`, `life/pot`, `life/ice`, `life/nurse`, `life/lamp`, `life/bulb`; cars: `jam1`, `jam2`, `jam3`; beats: `home/us`, `home/pat`, `home/warning`, `home/lights`, `run/swords`, `armed/cold`, `armed/saved`.
+**Never used**, of 118 things: things to take: `pistol at 3462, -297`, `phone at 3563, -377`, `brick at 3585, -372`, `brick at 3563, -403`, `heal at 3582, -371`, `ammo at 3583, -372`; things to work: `life/car`, `life/star`, `life/pot`, `life/ice`, `life/nurse`, `life/lamp`, `life/bulb`; cars: `jam3`; beats: `home/us`, `home/pat`, `home/warning`, `armed/saved`.
 
-**In fewer than one game in ten:** cars: `left1`, `left0`; beats: `armed/warned`.
+**In fewer than one game in ten:** things to take: `heal at 3535, -269`; cars: `left1`, `jam1`, `jam2`; beats: `run/swords`, `armed/cold`.
 
-**Rules:** none in one game in twenty.
+**Rules:** soldier frozen in `drive` 8 % (walks on the spot for 10 s); soldiers stacked in `armed` 8 % (two men in one place for 3 s); soldiers stacked in `drive` 8 % (two men in one place for 3 s).
 
 ### 02-toll-road
 
-14 games, 13 by people. The act table is about people, everything else about everybody.
+26 games, 24 by people. The act table is about people, everything else about everybody.
 
 | act | games | time (10–90 %) | ends | downs | restarts | play lost | ammunition left | dry | intensity from begin to end, calm |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| line | 13 | 0:19 (0:19–0:19) | all pass | 0.0 | 0.0 | 0:00 | 100 % | 0 % | ▁▁▁▁▁▁▁▂██ 66 % |
-| strip | 13 | 4:37 (1:22–5:20) | all pass | 0.5 | 0.0 | 0:00 | 52 % | 0 % | ▃▆██▆▅▃▂▂▁ 34 % |
-| ines | 13 | 2:00 (1:24–2:42) | all pass | 0.2 | 0.0 | 0:00 | 38 % | 1 % | ▂▁▁▃▃▃▃▅▄▂ 63 % |
-| batteries | 13 | 2:06 (1:51–3:50) | all pass | 1.1 | 0.2 | 0:13 | 15 % | 8 % | ▁▁▂▂▂▄▄▄▄▄ 53 % |
-| fare | 13 | 2:05 (1:45–2:17) | all pass | 0.0 | 0.0 | 0:00 | 15 % | 17 % | ▃▁▁▁▁▁▁▁▁▂ 92 % |
-| gate | 13 | 1:24 (1:07–2:15) | all pass | 0.5 | 0.2 | 0:13 | 11 % | 20 % | ▂▁▁▂▃▄▅▅▆▅ 41 % |
-| stall | 13 | 0:56 (0:03–1:03) | all pass | 0.2 | 0.0 | 0:00 | 8 % | 32 % | ▅▃▂▁▁▁▁▁▁▁ 73 % |
-| out | 13 | 1:46 (1:24–2:16) | all pass | 0.2 | 0.0 | 0:00 | 11 % | 7 % | ▁▁▂▄▅▅▅▄▄▂ 53 % |
-| motel | 13 | 0:56 (0:52–1:03) | all pass | 0.0 | 0.0 | 0:00 | 14 % | 14 % | ▁▁▁▁▁▁▁▁▁▁ 92 % |
+| line | 24 | 0:19 (0:19–0:19) | all pass | 0.0 | 0.0 | 0:00 | 100 % | 0 % | ▁▁▁▁▁▁▁▂██ 65 % |
+| strip | 24 | 2:07 (1:21–5:15) | all pass | 0.6 | 0.0 | 0:00 | 63 % | 0 % | ▄▇█▇▆▄▃▃▃▃ 32 % |
+| ines | 24 | 2:11 (1:24–3:00) | all pass | 0.2 | 0.0 | 0:00 | 47 % | 1 % | ▂▁▂▃▃▄▃▄▄▂ 58 % |
+| batteries | 24 | 2:13 (1:56–3:50) | all pass | 1.0 | 0.2 | 0:16 | 14 % | 7 % | ▁▂▂▂▂▃▄▄▅▄ 54 % |
+| fare | 24 | 2:05 (1:35–2:18) | all pass | 0.0 | 0.0 | 0:00 | 14 % | 18 % | ▃▁▁▁▁▁▁▁▁▂ 93 % |
+| gate | 24 | 1:24 (1:07–1:37) | all pass | 0.4 | 0.1 | 0:07 | 11 % | 22 % | ▂▁▁▂▄▅▅▆▆▅ 41 % |
+| stall | 24 | 0:56 (0:33–1:06) | all pass | 0.1 | 0.0 | 0:00 | 7 % | 31 % | ▅▃▂▁▁▁▁▁▁▁ 73 % |
+| out | 24 | 1:49 (1:29–2:38) | all pass | 0.3 | 0.0 | 0:00 | 10 % | 20 % | ▂▂▃▄▅▅▅▃▃▁ 46 % |
+| motel | 24 | 0:56 (0:48–1:08) | all pass | 0.0 | 0.0 | 0:00 | 18 % | 25 % | ▁▁▁▁▁▁▁▁▁▁ 87 % |
 
-**Ground.** `line`, `strip`, `ines`, `batteries`, `fare`, `gate`, `stall`: 65,555 m², 32 % ever seen, 32 % in one game in twenty. `out`: 24,415 m², 9 % ever seen, 9 % in one game in twenty. `motel`: 29,677 m², 14 % ever seen, 14 % in one game in twenty. Nobody goes to `westBank` (8,517 m² at 2532, -483).
+**Ground.** `line`, `strip`, `ines`, `batteries`, `fare`, `gate`, `stall`: 65,555 m², 39 % ever seen, 29 % in one game in twenty. `out`: 24,415 m², 11 % ever seen, 10 % in one game in twenty. `motel`: 29,677 m², 18 % ever seen, 15 % in one game in twenty. Every area is visited by somebody.
 
-**Never used**, of 104 things: things to work: `bar`, `life/stocking`, `life/kettle`, `life/receipt`, `life/drill`, `life/window`, `life/towels`, `horn/stuck`, `stall/push`, `trap/front`, `trap/back`, `pumps`; beats: `pumps`, `line/back`, `line/march`, `line/march2`, `line/answer`, `strip/list`, `out/late`.
+**Never used**, of 137 things: things to take: `brick at 2631, -484`, `propane at 2630, -483`, `brick at 2390, -352`, `brick at 2512, -417`, `ammo at 2726, -350`, `heal at 2728, -347`, `brick at 2462, -346`, `repair at 2394, -372`; things to work: `bar`, `life/stocking`, `life/kettle`, `life/receipt`, `life/drill`, `life/window`, `life/towels`, `horn/stuck`, `stall/push`, `trap/front`, `trap/back`, `pumps`; beats: `pumps`, `line/answer`, `strip/list`, `out/late`.
 
-**In fewer than one game in ten:** things to work: `load/chest`, `life/wedding`; beats: `strip/second`.
+**In fewer than one game in ten:** things to take: `heal at 2579, -447`, `ammo at 2576, -424`, `heal at 2592, -404`, `ammo at 2658, -410`; things to work: `life/wash`, `life/wedding`, `cart/pull`; beats: `line/back`, `line/march`, `line/march2`.
 
 **Rules:** none in one game in twenty.
 
 ### 03-dine-in
 
-13 games, 12 by people. The act table is about people, everything else about everybody.
+26 games, 24 by people. The act table is about people, everything else about everybody.
 
 | act | games | time (10–90 %) | ends | downs | restarts | play lost | ammunition left | dry | intensity from begin to end, calm |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| among | 12 | 1:36 (1:30–1:37) | all pass | 0.0 | 0.0 | 0:00 | 100 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
-| kitchen | 12 | 1:32 (1:20–1:38) | all pass | 0.0 | 0.0 | 0:00 | 100 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
-| supper | 12 | 1:49 (1:23–1:54) | all pass | 0.0 | 0.0 | 0:00 | 100 % | 0 % | ▁▁▁▁▁▁▁▁▂▃ 89 % |
-| house | 12 | 1:02 (0:55–1:15) | all pass | 0.1 | 0.0 | 0:00 | 76 % | 0 % | ▁▂▇█▇▇████ 14 % |
-| keys | 12 | 0:42 (0:30–0:52) | all pass | 0.0 | 0.0 | 0:00 | 78 % | 0 % | ▆▃▁▁▁▁▁▁▁▁ 77 % |
-| lane | 12 | 1:47 (1:26–3:17) | all pass | 0.5 | 0.2 | 0:15 | 13 % | 3 % | ▅▇▅▄▃▃▁▂▂▂ 42 % |
-| ride | 12 | 1:07 (1:04–1:16) | all pass | 0.0 | 0.0 | 0:00 | 13 % | 14 % | ▂▁▁▃▅▂▁▁▃▇ 53 % |
-| wash | 12 | 0:30 (0:27–0:31) | all pass | 0.0 | 0.0 | 0:00 | 13 % | – | ▄▂▁▁▁▁▁▁▁▁ 82 % |
-| hide | 12 | 0:30 (0:24–1:03) | all pass | 0.3 | 0.1 | 0:03 | 14 % | 81 % | ▁▁▁▁▁▁▁▁▁▁ 84 % |
-| home | 12 | 1:17 (0:51–1:17) | all pass | 0.1 | 0.0 | 0:00 | 5 % | 47 % | ▁▁▁▁▂▄▄▃▄▃ 69 % |
+| among | 24 | 1:35 (1:09–1:37) | all pass | 0.0 | 0.0 | 0:00 | 100 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
+| kitchen | 24 | 1:32 (1:20–1:38) | all pass | 0.0 | 0.0 | 0:00 | 100 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
+| supper | 24 | 1:25 (1:20–1:54) | all pass | 0.0 | 0.0 | 0:00 | 100 % | 0 % | ▁▁▁▁▁▁▁▁▂▃ 90 % |
+| house | 24 | 0:57 (0:24–1:15) | all pass | 0.1 | 0.0 | 0:00 | 79 % | 0 % | ▁▂▆▇▇▇███▇ 17 % |
+| keys | 24 | 0:39 (0:30–0:56) | all pass | 0.0 | 0.0 | 0:00 | 79 % | 0 % | ▆▃▁▁▁▁▁▁▁▁ 79 % |
+| lane | 24 | 1:44 (1:21–3:16) | all pass | 0.4 | 0.1 | 0:10 | 19 % | 3 % | ▄▆▅▃▃▃▂▂▂▂ 47 % |
+| ride | 24 | 1:06 (1:04–1:12) | all pass | 0.0 | 0.0 | 0:00 | 16 % | 13 % | ▁▁▁▃▅▂▂▁▃▆ 55 % |
+| wash | 24 | 0:30 (0:27–0:32) | all pass | 0.0 | 0.0 | 0:00 | 16 % | – | ▄▂▁▁▁▁▁▁▁▁ 83 % |
+| hide | 24 | 0:34 (0:24–0:50) | all pass | 0.1 | 0.0 | 0:01 | 18 % | 74 % | ▁▁▁▁▁▁▁▁▁▁ 92 % |
+| home | 24 | 1:17 (0:51–1:17) | all pass | 0.1 | 0.0 | 0:00 | 10 % | 38 % | ▁▁▁▁▂▃▃▃▃▂ 73 % |
 
-**Ground.** `among`: 18,031 m², 35 % ever seen, 35 % in one game in twenty. `kitchen`, `supper`, `house`, `keys`, `lane`: 18,184 m², 36 % ever seen, 36 % in one game in twenty. `ride`, `hide`, `home`: 35,011 m², 28 % ever seen, 28 % in one game in twenty. `wash`: 15,202 m², 22 % ever seen, 22 % in one game in twenty. Every area is visited by somebody.
+**Ground.** `among`: 18,031 m², 50 % ever seen, 33 % in one game in twenty. `kitchen`, `supper`, `house`, `keys`, `lane`: 18,184 m², 50 % ever seen, 34 % in one game in twenty. `ride`, `hide`, `home`: 35,011 m², 37 % ever seen, 27 % in one game in twenty. `wash`: 15,202 m², 26 % ever seen, 22 % in one game in twenty. Every area is visited by somebody.
 
-**Never used**, of 90 things: things to work: `take/window`, `take/cold`, `take/wall`, `take/his`, `give/window`, `give/cold`, `give/wall`, `give/his`, `warm/1`, `warm/3`, `stir`, `catch`, `catch2`, `sole`, `book`, `cutCords`, `secondBowl`, `holdLight`, `cart`, `lantern`; cars: `van`, `wagon`; beats: `among/thanks`, `among/sole`, `among/hums`, `among/riders`, `among/more`, `supper/wrap`, `supper/refused2`, `house/cold`, `told`, `house/wrong`, `house/pots`, `lane/paid`, `lane/shoveBoy`, `lane/believed`, `home/quiet`.
+**Never used**, of 98 things: things to take: `brick at 2676, -327`; things to work: `take/window`, `take/cold`, `take/wall`, `take/his`, `give/window`, `give/cold`, `give/wall`, `give/his`, `warm/1`, `stir`, `catch`, `catch2`, `sole`, `cutCords`, `secondBowl`, `cart`, `lantern`; cars: `van`, `wagon`; beats: `among/thanks`, `among/sole`, `among/riders`, `among/more`, `supper/wrap`, `supper/refused2`, `told`, `house/wrong`, `house/pots`, `lane/paid`, `lane/shoveBoy`, `lane/believed`, `home/quiet`.
 
-**In fewer than one game in ten:** things to work: `push`.
+**In fewer than one game in ten:** things to take: `ammo at 2666, -325`; things to work: `book`, `holdShield`, `holdLight`, `push`; beats: `among/hums`.
 
 **Rules:** none in one game in twenty.
 
 ### 04-new-year
 
-13 games, 12 by people. The act table is about people, everything else about everybody.
+26 games, 24 by people. The act table is about people, everything else about everybody.
 
 | act | games | time (10–90 %) | ends | downs | restarts | play lost | ammunition left | dry | intensity from begin to end, calm |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Below | 12 | 1:10 (0:38–1:25) | all pass | 0.0 | 0.0 | 0:00 | – | 100 % | ▁▁▁▁▁▁▁▁▁▁ 97 % |
-| The bowl | 12 | 7:13 (5:41–8:35) | all pass | 3.3 | 0.4 | 0:20 | 0 % | 91 % | ▇█▇▆█▇████ 6 % |
-| The tower | 12 | 1:00 (1:00–1:02) | all pass | 0.0 | 0.0 | 0:00 | 0 % | 93 % | █▆▅▃▁▁▁▁▁▁ 66 % |
-| Out | 12 | 0:23 (0:22–0:32) | all pass | 0.0 | 0.0 | 0:00 | 0 % | 81 % | ▁▁▁▁▁▁▁▂▂▃ 79 % |
-| The road | 12 | 3:58 (3:41–4:07) | all pass | 0.0 | 0.0 | 0:00 | 0 % | – | ▁▁▁▁▁▁▁▁▁▁ 99 % |
+| Below | 24 | 1:04 (0:36–1:25) | all pass | 0.0 | 0.0 | 0:00 | – | 100 % | ▁▁▁▁▁▁▁▁▁▂ 94 % |
+| The bowl | 24 | 6:55 (5:33–8:35) | all pass | 2.4 | 0.3 | 0:16 | 0 % | 91 % | ██▇▆█▇████ 6 % |
+| The tower | 24 | 1:00 (1:00–1:02) | all pass | 0.0 | 0.0 | 0:00 | 0 % | 85 % | ▇▅▄▂▁▁▁▁▁▁ 70 % |
+| Out | 24 | 0:23 (0:22–0:32) | all pass | 0.0 | 0.0 | 0:00 | 1 % | 79 % | ▁▁▁▁▁▂▂▂▃▃ 75 % |
+| The road | 24 | 3:47 (3:31–4:02) | all pass | 0.0 | 0.0 | 0:00 | 2 % | – | ▁▁▁▁▁▁▁▁▁▁ 98 % |
 
-**Ground.** `Below`: 51,076 m², 7 % ever seen, 7 % in one game in twenty. `The bowl`: 76,338 m², 9 % ever seen, 9 % in one game in twenty. `The tower`, `Out`: 47,317 m², 4 % ever seen, 4 % in one game in twenty. `The road`: 75,281 m², 7 % ever seen, 7 % in one game in twenty. Nobody goes to `aroundSouth` (22,743 m² at 1306, -82), `aroundNorth` (13,066 m² at 1271, -320), `northStand` (6,090 m² at 1278, -270), `aroundWest` (5,419 m² at 1185, -195), `eastSeats` (3,947 m² at 1350, -203), `tunnelSouth` (355 m² at 1302, -108).
+**Ground.** `Below`: 51,076 m², 10 % ever seen, 7 % in one game in twenty. `The bowl`: 76,338 m², 12 % ever seen, 9 % in one game in twenty. `The tower`, `Out`: 47,317 m², 6 % ever seen, 4 % in one game in twenty. `The road`: 75,281 m², 10 % ever seen, 6 % in one game in twenty. Nobody goes to `aroundSouth` (22,743 m² at 1306, -82), `aroundNorth` (13,066 m² at 1271, -320), `aroundWest` (5,419 m² at 1185, -195), `eastSeats` (3,947 m² at 1350, -203), `tunnelSouth` (355 m² at 1302, -108).
 
-**Never used**, of 61 things: things to work: `farBars`, `farBack`, `grilleA`, `grilleB`, `grilleS`, `breaker`, `wire`, `mastWinch`, `valveA`, `valveB`, `gift0`, `gift1`, `gift2`, `gift3`, `laneA0`, `laneB0`, `laneA1`, `laneB1`, `love`, `mood0`, `mood1`, `mood2`, `mood3`, `mood4`, `mood5`, `mood6`, `life/step`, `life/blot`, `life/end`, `life/fall`, `life/wall`, `life/scraps`, `life/bet`, `life/girth`, `life/lamp`, `road/lift`, `road/who`, `road/torches`, `road/heat0`, `road/heat1`, `road/heat2`, `road/heat3`, `road/heat4`, `road/heat5`, `road/heat6`; cars: `truck`, `cart`.
+**Never used**, of 61 things: things to work: `farBars`, `farBack`, `grilleA`, `grilleB`, `grilleS`, `breaker`, `wire`, `mastWinch`, `valveA`, `valveB`, `gift0`, `gift1`, `gift2`, `gift3`, `laneA0`, `laneB0`, `laneA1`, `laneB1`, `love`, `mood0`, `mood1`, `mood2`, `mood3`, `mood4`, `mood5`, `mood6`, `life/step`, `life/blot`, `life/end`, `life/fall`, `life/wall`, `life/scraps`, `life/girth`, `life/lamp`, `road/who`, `road/torches`, `road/heat0`, `road/heat1`, `road/heat2`, `road/heat3`, `road/heat4`, `road/heat5`, `road/heat6`; cars: `truck`, `cart`.
 
-**In fewer than one game in ten:** things to work: `life/string`.
+**In fewer than one game in ten:** things to work: `life/string`, `life/bet`, `road/lift`.
 
 **Rules:** none in one game in twenty.
 
 ### 05-still-water
 
-12 games, 12 by people. The act table is about people, everything else about everybody.
+26 games, 24 by people. The act table is about people, everything else about everybody.
 
 | act | games | time (10–90 %) | ends | downs | restarts | play lost | ammunition left | dry | intensity from begin to end, calm |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| shore | 12 | 0:12 (0:11–0:12) | all pass | 0.0 | 0.0 | 0:00 | 100 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
-| coats | 12 | 1:35 (1:22–2:22) | all pass | 0.0 | 0.0 | 0:00 | 100 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
-| hall | 12 | 0:52 (0:50–0:55) | all pass | 0.0 | 0.0 | 0:00 | 100 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 98 % |
-| lake | 12 | 0:56 (0:41–1:06) | all pass | 0.0 | 0.0 | 0:00 | 96 % | 0 % | ▁▁▁▂▃▂▁▃▃▂ 52 % |
-| sky | 12 | 0:59 (0:29–0:59) | all pass | 0.2 | 0.0 | 0:00 | 95 % | 0 % | ▃▂▁▁▁▁▁▁▁▁ 85 % |
-| house | 12 | 1:26 (1:11–2:10) | all pass | 0.0 | 0.0 | 0:00 | 93 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 94 % |
-| reeds | 12 | 1:10 (1:03–1:23) | all pass | 0.0 | 0.0 | 0:00 | 93 % | 0 % | ▁▁▁▁▁▂▂▃▃▃ 76 % |
-| far | 12 | 0:22 (0:21–0:24) | all pass | 0.0 | 0.0 | 0:00 | 93 % | 0 % | ▂▂▂▂▁▁▁▁▁▁ 78 % |
-| ride | 12 | 1:47 (1:39–1:56) | all pass | 0.7 | 0.0 | 0:00 | 93 % | 0 % | ▁▁▁▁▁▁▁▃▃▃ 90 % |
-| call | 12 | 0:15 (0:04–0:54) | all pass | 0.2 | 0.0 | 0:00 | 93 % | 0 % | ▂▂▂▂▂▂▂▂▂▂ 94 % |
-| lamp | 12 | 0:02 (0:00–0:09) | all pass | 0.0 | 0.0 | 0:00 | 93 % | 0 % | ▂▂▂▂▂▂▂▂▂▂ 70 % |
+| shore | 24 | 0:11 (0:11–0:12) | all pass | 0.0 | 0.0 | 0:00 | 100 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
+| coats | 24 | 1:48 (1:22–2:42) | all pass | 0.0 | 0.0 | 0:00 | 100 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 99 % |
+| hall | 24 | 0:52 (0:50–0:56) | all pass | 0.0 | 0.0 | 0:00 | 100 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 98 % |
+| lake | 24 | 0:54 (0:41–1:38) | all pass | 0.0 | 0.0 | 0:00 | 95 % | 0 % | ▁▁▁▂▃▃▃▄▄▃ 47 % |
+| sky | 24 | 0:32 (0:29–1:04) | all pass | 0.1 | 0.0 | 0:00 | 94 % | 0 % | ▄▃▂▁▁▁▁▁▁▁ 80 % |
+| house | 24 | 1:22 (1:10–2:28) | all pass | 0.0 | 0.0 | 0:00 | 93 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 97 % |
+| reeds | 24 | 1:08 (1:01–1:19) | all pass | 0.0 | 0.0 | 0:00 | 93 % | 0 % | ▁▁▁▁▁▁▁▂▂▂ 87 % |
+| far | 24 | 0:21 (0:21–0:24) | all pass | 0.0 | 0.0 | 0:00 | 93 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 89 % |
+| ride | 24 | 1:45 (1:39–1:54) | all pass | 0.5 | 0.0 | 0:00 | 92 % | 0 % | ▁▁▁▁▁▁▁▃▃▂ 90 % |
+| call | 24 | 0:16 (0:04–0:54) | all pass | 0.1 | 0.0 | 0:00 | 92 % | 0 % | ▂▂▂▂▂▂▂▂▂▂ 93 % |
+| lamp | 24 | 0:00 (0:00–0:09) | all pass | 0.0 | 0.0 | 0:00 | 92 % | 0 % | ▂▂▂▂▂▂▂▂▂▂ 62 % |
 
-**Ground.** `shore`: 16,207 m², 9 % ever seen, 9 % in one game in twenty. `coats`, `hall`, `lake`: 66,921 m², 3 % ever seen, 3 % in one game in twenty. `sky`: 66,737 m², 3 % ever seen, 3 % in one game in twenty. `house`: 70,343 m², 3 % ever seen, 3 % in one game in twenty. `reeds`: 4,074 m², 6 % ever seen, 6 % in one game in twenty. `far`: 11,702 m², 11 % ever seen, 11 % in one game in twenty. `ride`, `call`, `lamp`: 11,804 m², 11 % ever seen, 11 % in one game in twenty. Nobody goes to `lake` (66,737 m² at 711, -387).
+**Ground.** `shore`: 16,207 m², 18 % ever seen, 9 % in one game in twenty. `coats`, `hall`, `lake`: 66,921 m², 6 % ever seen, 3 % in one game in twenty. `sky`: 66,737 m², 6 % ever seen, 3 % in one game in twenty. `house`: 70,343 m², 6 % ever seen, 4 % in one game in twenty. `reeds`: 4,074 m², 6 % ever seen, 5 % in one game in twenty. `far`: 11,702 m², 12 % ever seen, 10 % in one game in twenty. `ride`, `call`, `lamp`: 11,804 m², 12 % ever seen, 10 % in one game in twenty. Every area is visited by somebody.
 
-**Never used**, of 40 things: things to work: `bandstand`, `door`, `boards`, `knock`, `pull0`, `pull1`, `pull2`, `follower`, `taken`, `flap`, `ferry`, `others`, `lever`, `swimmer`, `string2`, `shutter`, `crumbs`, `flock`, `cowl`, `line`, `cup`, `coat`, `skiff`, `ring`; guns: `crossbow`.
+**Never used**, of 47 things: things to take: `crossbow at 897, -511`, `bottle at 889, -503`, `bottle at 889, -502`, `heal at 838, -543`, `ammo at 853, -554`; things to work: `bandstand`, `door`, `boards`, `knock`, `pull0`, `pull1`, `pull2`, `follower`, `taken`, `flap`, `ferry`, `others`, `lever`, `swimmer`, `shutter`, `crumbs`, `flock`, `cowl`, `line`, `cup`, `coat`, `skiff`, `ring`; guns: `crossbow`.
 
 **In fewer than one game in ten:** things to work: `hood`, `string0`.
 
-**Rules:** goal out of reach in `ride` 17 % (no way on foot to "ride", 52 m away); inside a wall in `house` 17 % (the body is inside something solid for a second).
+**Rules:** goal out of reach in `ride` 15 % (no way on foot to "ride", 52 m away); inside a wall in `house` 8 % (the body is inside something solid for a second).
 
 ### 06-home-court
 
-12 games, 12 by people. The act table is about people, everything else about everybody.
+26 games, 24 by people. The act table is about people, everything else about everybody.
 
 | act | games | time (10–90 %) | ends | downs | restarts | play lost | ammunition left | dry | intensity from begin to end, calm |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| yard | 12 | 1:10 (0:36–1:20) | all pass | 0.0 | 0.0 | 0:00 | 92 % | 0 % | ▁▁▁▄▃▂▂▂▁▁ 65 % |
-| doors | 12 | 0:20 (0:08–0:30) | all pass | 0.0 | 0.0 | 0:00 | 88 % | 0 % | ▁▁▁▁▂▂▂▂▂▂ 71 % |
-| keys | 12 | 0:17 (0:03–0:27) | all pass | 0.0 | 0.0 | 0:00 | 82 % | 0 % | ▂▃▃▃▃▄▄▃▄▄ 40 % |
-| pens | 12 | 0:32 (0:25–0:47) | all pass | 0.0 | 0.0 | 0:00 | 82 % | 0 % | ▄▃▃▃▃▂▂▂▂▂ 54 % |
-| out | 12 | 1:07 (0:59–1:13) | all pass | 0.0 | 0.0 | 0:00 | 76 % | 0 % | ▁▁▁▁▁▁▂▂▂▂ 76 % |
-| missing | 12 | 0:52 (0:43–1:11) | all pass | 0.0 | 0.0 | 0:00 | 70 % | 0 % | ▂▂▁▃▃▄▃▂▁▁ 65 % |
-| ready | 12 | 1:05 (0:56–1:11) | all pass | 0.0 | 0.0 | 0:00 | 73 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 99 % |
-| board | 12 | 1:27 (1:21–1:37) | all pass | 0.0 | 0.0 | 0:00 | 83 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 89 % |
-| dark | 12 | 1:20 (1:20–1:20) | all pass | 0.0 | 0.0 | 0:00 | 76 % | 0 % | ▁▁▁▁▁▃▄▄▄▃ 73 % |
-| zero | 12 | 0:25 (0:19–0:28) | all pass | 0.0 | 0.0 | 0:00 | 73 % | 0 % | ▃▂▂▂▂▁▂▂▂▂ 69 % |
-| roof | 12 | 0:41 (0:33–0:44) | all pass | 0.0 | 0.0 | 0:00 | 71 % | 0 % | ▂▁▁▁▁▁▁▁▁▁ 88 % |
-| star | 12 | 0:40 (0:32–0:53) | all pass | 0.0 | 0.0 | 0:00 | 73 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 94 % |
+| yard | 24 | 1:12 (0:36–1:24) | all pass | 0.0 | 0.0 | 0:00 | 89 % | 0 % | ▁▁▁▃▂▂▂▂▂▁ 67 % |
+| doors | 24 | 0:20 (0:08–0:30) | all pass | 0.0 | 0.0 | 0:00 | 86 % | 0 % | ▁▁▁▁▁▁▁▂▂▂ 75 % |
+| keys | 24 | 0:17 (0:03–0:28) | all pass | 0.0 | 0.0 | 0:00 | 82 % | 0 % | ▂▂▃▃▄▄▄▄▄▄ 33 % |
+| pens | 24 | 0:35 (0:23–0:49) | all pass | 0.0 | 0.0 | 0:00 | 82 % | 0 % | ▄▄▃▃▂▂▁▁▂▂ 56 % |
+| out | 24 | 1:04 (0:58–1:12) | all pass | 0.0 | 0.0 | 0:00 | 75 % | 0 % | ▁▁▁▁▁▁▁▂▂▂ 77 % |
+| missing | 24 | 0:52 (0:43–1:11) | all pass | 0.0 | 0.0 | 0:00 | 70 % | 0 % | ▂▁▁▃▃▃▃▂▁▁ 64 % |
+| ready | 24 | 1:03 (0:56–1:11) | all pass | 0.0 | 0.0 | 0:00 | 73 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 99 % |
+| board | 24 | 1:25 (1:18–1:34) | all pass | 0.0 | 0.0 | 0:00 | 82 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 90 % |
+| dark | 24 | 1:20 (1:20–1:20) | all pass | 0.0 | 0.0 | 0:00 | 74 % | 0 % | ▁▁▁▁▁▃▃▄▄▄ 73 % |
+| zero | 24 | 0:23 (0:18–0:28) | all pass | 0.0 | 0.0 | 0:00 | 69 % | 0 % | ▃▂▂▂▂▂▂▂▂▂ 68 % |
+| roof | 24 | 0:40 (0:33–0:45) | all pass | 0.0 | 0.0 | 0:00 | 69 % | 0 % | ▂▂▂▁▁▁▁▁▁▁ 82 % |
+| star | 24 | 0:43 (0:29–1:02) | all pass | 0.0 | 0.0 | 0:00 | 71 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 96 % |
 
-**Ground.** `yard`, `doors`: 24,281 m², 8 % ever seen, 8 % in one game in twenty. `keys`, `pens`, `out`, `missing`, `ready`, `board`, `dark`, `zero`, `roof`, `star`: 29,088 m², 17 % ever seen, 17 % in one game in twenty. Nobody goes to `yard` (10,178 m² at 534, 84).
+**Ground.** `yard`, `doors`: 24,281 m², 12 % ever seen, 7 % in one game in twenty. `keys`, `pens`, `out`, `missing`, `ready`, `board`, `dark`, `zero`, `roof`, `star`: 29,088 m², 22 % ever seen, 17 % in one game in twenty. Nobody goes to `yard` (10,178 m² at 534, 84).
 
-**Never used**, of 70 things: things to work: `keys`, `horn2`, `wave`, `balls`, `hatch`, `rope`, `breaker`, `buzzer`, `register`, `belt`, `coat`, `ringBox`, `ball`, `leash`, `horn`, `bread`, `throw`, `leaf`, `phones`; beats: `dark/rows`.
+**Never used**, of 73 things: things to work: `keys`, `horn2`, `wave`, `balls`, `hatch`, `rope`, `breaker`, `buzzer`, `register`, `belt`, `coat`, `ringBox`, `ball`, `leash`, `horn`, `bread`, `throw`, `leaf`, `phones`; beats: `dark/rows`.
 
-**In fewer than one game in ten:** beats: `yard/other`.
+**In fewer than one game in ten:** nothing.
 
-**Rules:** soldiers stacked in `board` 100 % (two men in one place for 3 s).
+**Rules:** soldiers stacked in `board` 96 % (two men in one place for 3 s).
 
 ### 07-high-water
 
-10 games, 10 by people. The act table is about people, everything else about everybody.
+22 games, 21 by people. The act table is about people, everything else about everybody.
 
 | act | games | time (10–90 %) | ends | downs | restarts | play lost | ammunition left | dry | intensity from begin to end, calm |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| rain | 10 | 0:19 (0:14–0:30) | all pass | 0.0 | 0.0 | 0:00 | 95 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 100 % |
-| bed | 10 | 0:56 (0:34–4:47) | all pass | 0.3 | 0.1 | 0:07 | 64 % | 1 % | ▂▃▄▅▅▆▆▅▄▃ 28 % |
-| dam | 10 | 1:27 (0:57–4:13) | all pass | 0.8 | 0.1 | 0:05 | 57 % | 6 % | ▄▃▃▃▂▁▁▁▁▂ 68 % |
-| drum | 10 | 0:38 (0:24–1:08) | all pass | 0.2 | 0.0 | 0:00 | 48 % | 4 % | ▂▃▅▆▆▆▅▄▄▄ 39 % |
-| water | 10 | 1:20 (1:09–2:54) | all pass | 0.3 | 0.0 | 0:00 | 45 % | 5 % | ▄▄▄▂▂▂▇▅▂▁ 52 % |
-| tide | 10 | 1:36 (1:27–1:42) | all pass | 0.0 | 0.0 | 0:00 | 43 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 96 % |
-| lake | 10 | 1:27 (1:15–5:00) | all pass | 0.0 | 0.0 | 0:00 | 37 % | 5 % | ▁▁▁▁▁▁▁▁▁▁ 97 % |
-| horse | 10 | 2:42 (2:16–3:00) | all pass | 0.6 | 0.0 | 0:00 | 37 % | – | ▁▁▁▁▁▁▁▁▁▁ 93 % |
-| drift | 10 | 3:02 (3:02–3:04) | all pass | 0.0 | 0.0 | 0:00 | 37 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
-| after | 10 | 0:19 (0:19–0:19) | all pass | 0.0 | 0.0 | 0:00 | 37 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
+| rain | 21 | 0:19 (0:15–0:25) | all pass | 0.0 | 0.0 | 0:00 | 95 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 95 % |
+| bed | 21 | 0:54 (0:34–2:06) | all pass | 0.2 | 0.0 | 0:03 | 64 % | 1 % | ▂▃▃▄▄▄▄▅▄▄ 36 % |
+| dam | 21 | 1:26 (0:57–4:13) | all pass | 0.8 | 0.1 | 0:09 | 54 % | 16 % | ▄▃▃▃▃▁▁▂▁▂ 61 % |
+| drum | 21 | 0:50 (0:25–1:29) | all pass | 0.3 | 0.0 | 0:06 | 40 % | 7 % | ▂▄▅▆▇▆▅▄▃▃ 31 % |
+| water | 21 | 1:14 (1:06–1:35) | all pass | 0.1 | 0.0 | 0:00 | 36 % | 4 % | ▃▃▄▂▁▃▆▄▁▁ 54 % |
+| tide | 21 | 1:36 (1:29–1:41) | all pass | 0.0 | 0.0 | 0:00 | 37 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 97 % |
+| lake | 21 | 1:28 (1:19–5:00) | all pass | 0.0 | 0.0 | 0:00 | 23 % | 5 % | ▁▁▁▁▁▁▁▁▁▁ 97 % |
+| horse | 21 | 2:39 (0:00–2:49) | all pass | 0.3 | 0.0 | 0:00 | 23 % | – | ▁▁▁▁▁▁▁▁▁▁ 96 % |
+| drift | 21 | 3:02 (3:02–3:03) | all pass | 0.0 | 0.0 | 0:00 | 23 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 100 % |
+| after | 21 | 0:19 (0:19–0:19) | all pass | 0.0 | 0.0 | 0:00 | 23 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 100 % |
 
-**Ground.** `rain`: 6,577 m², 39 % ever seen, 39 % in one game in twenty. `bed`, `dam`, `drum`, `water`: 27,552 m², 46 % ever seen, 46 % in one game in twenty. `tide`, `lake`, `horse`, `drift`: 37,769 m², 34 % ever seen, 34 % in one game in twenty. `after`: 27,402 m², 46 % ever seen, 46 % in one game in twenty. Every area is visited by somebody.
+**Ground.** `rain`: 6,577 m², 44 % ever seen, 41 % in one game in twenty. `bed`, `dam`, `drum`, `water`: 27,552 m², 57 % ever seen, 46 % in one game in twenty. `tide`, `lake`, `horse`, `drift`: 37,769 m², 42 % ever seen, 34 % in one game in twenty. `after`: 27,402 m², 57 % ever seen, 46 % in one game in twenty. Every area is visited by somebody.
 
-**Never used**, of 81 things: things to work: `dam`, `save/bus`, `lake/push`, `raft/plank1`, `life/shield`, `life/rope`, `life/wedges`, `life/candles`, `life/boat`, `life/cup`; cars: `truck`; beats: `rain/ranger`, `rain/ranger2`, `dam/tow`; guns: `crossbow`.
+**Never used**, of 92 things: things to take: `crossbow at 397, 104`, `heal at 482, 219`, `bottle at 450, 50`, `bottle at 480, 47`; things to work: `dam`, `save/bus`, `raft/plank1`, `life/shield`, `life/rope`, `life/candles`, `life/boat`, `life/cup`; cars: `truck`; beats: `rain/ranger`, `rain/ranger2`; guns: `crossbow`.
 
-**In fewer than one game in ten:** nothing.
+**In fewer than one game in ten:** things to take: `heal at 458, 33`; things to work: `lake/push`, `life/wedges`; beats: `dam/tow`.
 
 **Rules:** none in one game in twenty.
 
 ### 08-command-performance
 
-12 games, 12 by people. The act table is about people, everything else about everybody.
+26 games, 24 by people. The act table is about people, everything else about everybody.
 
 | act | games | time (10–90 %) | ends | downs | restarts | play lost | ammunition left | dry | intensity from begin to end, calm |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| queue | 12 | 0:12 (0:11–0:13) | all pass | 0.0 | 0.0 | 0:00 | 96 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 100 % |
-| wardrobe | 12 | 0:16 (0:15–0:42) | all pass | 0.0 | 0.0 | 0:00 | 96 % | 0 % | ▁▁▁▁▂▂▂▂▁▁ 63 % |
-| call | 12 | 0:36 (0:08–0:40) | all pass | 0.0 | 0.0 | 0:00 | 96 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
-| play | 12 | 0:12 (0:03–0:16) | all pass | 0.0 | 0.0 | 0:00 | 97 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
-| storm | 12 | 0:58 (0:45–1:07) | all pass | 0.0 | 0.0 | 0:00 | 97 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
-| wood | 12 | 1:01 (0:55–1:06) | all pass | 0.0 | 0.0 | 0:00 | 97 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
-| battle | 12 | 1:04 (0:42–1:08) | all pass | 0.0 | 0.0 | 0:00 | 83 % | 0 % | ▁▁▁▁▃▄▅▅▄▄ 58 % |
-| swords | 12 | 1:09 (0:51–2:08) | all pass | 2.5 | 0.6 | 0:28 | 60 % | 0 % | ▆█████████ 2 % |
-| death | 12 | 0:50 (0:47–0:58) | all pass | 0.2 | 0.0 | 0:00 | 62 % | – | ▆▃▁▁▁▁▁▁▁▁ 81 % |
-| herald | 12 | 2:11 (1:29–3:02) | all pass | 3.4 | 0.4 | 0:18 | 26 % | 0 % | ▂▆█▇▇▇▆▆▆▆ 14 % |
-| fall | 12 | 0:53 (0:50–0:55) | all pass | 0.1 | 0.0 | 0:00 | 28 % | 0 % | ▅▃▂▁▁▁▁▁▁▁ 77 % |
-| bridge | 12 | 0:30 (0:29–0:41) | all pass | 0.1 | 0.0 | 0:00 | 25 % | 0 % | ▁▁▁▂▃▄▄▃▃▂ 60 % |
-| page | 12 | 0:14 (0:14–0:14) | all pass | 0.0 | 0.0 | 0:00 | 25 % | – | ▂▁▁▁▁▁▁▁▁▁ 91 % |
+| queue | 24 | 0:12 (0:11–0:14) | all pass | 0.0 | 0.0 | 0:00 | 95 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 97 % |
+| wardrobe | 24 | 0:16 (0:15–0:31) | all pass | 0.0 | 0.0 | 0:00 | 94 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 74 % |
+| call | 24 | 0:27 (0:08–0:40) | all pass | 0.0 | 0.0 | 0:00 | 96 % | – | ▁▁▁▁▁▁▁▁▁▁ 99 % |
+| play | 24 | 0:12 (0:03–0:21) | all pass | 0.0 | 0.0 | 0:00 | 96 % | – | ▁▁▁▁▁▁▁▁▁▁ 95 % |
+| storm | 24 | 0:52 (0:42–1:06) | all pass | 0.0 | 0.0 | 0:00 | 97 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 95 % |
+| wood | 24 | 0:57 (0:57–1:06) | all pass | 0.0 | 0.0 | 0:00 | 97 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 96 % |
+| battle | 24 | 1:04 (0:53–1:10) | all pass | 0.2 | 0.0 | 0:00 | 81 % | 0 % | ▁▁▁▂▅▅▆▅▅▅ 49 % |
+| swords | 24 | 1:13 (0:50–2:08) | all pass | 2.6 | 0.6 | 0:25 | 51 % | 0 % | ▆█████████ 4 % |
+| death | 24 | 0:49 (0:46–0:58) | all pass | 0.1 | 0.0 | 0:00 | 60 % | – | ▆▃▁▁▁▁▁▁▁▁ 81 % |
+| herald | 24 | 1:59 (1:29–3:23) | all pass | 3.4 | 0.4 | 0:19 | 24 % | 2 % | ▃▆▇▇▇▇▆▆▆▆ 11 % |
+| fall | 24 | 0:53 (0:49–0:56) | all pass | 0.0 | 0.0 | 0:00 | 28 % | 0 % | ▅▂▁▁▁▁▁▁▁▁ 79 % |
+| bridge | 24 | 0:32 (0:28–1:04) | all pass | 0.3 | 0.1 | 0:08 | 24 % | 2 % | ▁▁▁▁▂▄▄▃▃▂ 68 % |
+| page | 24 | 0:14 (0:14–0:14) | all pass | 0.0 | 0.0 | 0:00 | 24 % | – | ▂▁▁▁▁▁▁▁▁▁ 91 % |
 
-**Ground.** `queue`, `wardrobe`, `call`, `play`, `storm`, `wood`, `battle`, `swords`, `death`, `herald`, `fall`, `bridge`, `page`: 13,668 m², 17 % ever seen, 17 % in one game in twenty. Every area is visited by somebody.
+**Ground.** `queue`, `wardrobe`, `call`, `play`, `storm`, `wood`, `battle`, `swords`, `death`, `herald`, `fall`, `bridge`, `page`: 13,668 m², 27 % ever seen, 18 % in one game in twenty. Every area is visited by somebody.
 
-**Never used**, of 60 things: things to work: `fly/0`, `fly/1`, `fly/2`, `tie/1`, `board`, `buy`, `sever`, `net`, `spot`, `weight`, `mark`, `mark2`, `worn/king`, `worn/sergeant`, `worn/tree`, `thrown`; cars: `second`; beats: `bridge/spare`.
+**Never used**, of 73 things: things to take: `heal at 154, 257`, `ammo at 138, 194`, `bottle at 152, 289`; things to work: `fly/0`, `fly/1`, `fly/2`, `tie/1`, `board`, `sever`, `net`, `spot`, `weight`, `mark`, `mark2`, `worn/king`, `worn/sergeant`, `worn/tree`, `thrown`; cars: `second`; beats: `bridge/spare`.
 
-**In fewer than one game in ten:** things to work: `coat/king`, `paint`; beats: `herald/bus`.
+**In fewer than one game in ten:** things to work: `coat/king`, `buy`; beats: `herald/bus`.
 
 **Rules:** none in one game in twenty.
 
 ### 09-top-down
 
-12 games, 12 by people. The act table is about people, everything else about everybody.
+25 games, 24 by people. The act table is about people, everything else about everybody.
 
 | act | games | time (10–90 %) | ends | downs | restarts | play lost | ammunition left | dry | intensity from begin to end, calm |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| roof | 12 | 1:23 (1:03–1:33) | all pass | 0.1 | 0.0 | 0:00 | 95 % | 0 % | ▁▁▁▁▂▄▅▆▅▅ 63 % |
-| knocking | 12 | 0:17 (0:12–0:29) | all pass | 0.0 | 0.0 | 0:00 | 94 % | 0 % | ▅▅▅▆▆▇████ 13 % |
-| door | 12 | 0:29 (0:20–0:49) | all pass | 0.0 | 0.0 | 0:00 | 95 % | 0 % | ▇▅▄▃▃▂▂▂▂▂ 48 % |
-| down | 12 | 0:59 (0:56–1:05) | all pass | 0.0 | 0.0 | 0:00 | 94 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 95 % |
-| lean | 12 | 0:41 (0:37–0:46) | all pass | 0.0 | 0.0 | 0:00 | 92 % | 0 % | ▁▁▁▃▃▃▃▃▂▁ 44 % |
-| cloth | 12 | 1:37 (1:25–2:18) | all pass | 0.3 | 0.1 | 0:09 | 87 % | 0 % | ▄▇▇▇▆▄▃▄▄▄ 24 % |
-| lift | 12 | 0:54 (0:51–1:00) | all pass | 0.3 | 0.1 | 0:06 | 86 % | 0 % | ▄▃▃▃▂▂▂▁▁▅ 51 % |
-| ward | 12 | 1:14 (0:51–1:19) | all pass | 0.0 | 0.0 | 0:00 | 86 % | – | ▄▁▁▁▁▁▁▁▁▁ 89 % |
-| saws | 12 | 0:35 (0:30–0:45) | all pass | 0.0 | 0.0 | 0:00 | 86 % | 0 % | ▁▁▃▅▃▂▁▁▁▁ 67 % |
-| last | 12 | 0:43 (0:41–0:45) | all pass | 0.0 | 0.0 | 0:00 | 86 % | – | ▁▁▁▁▁▁▁▁▁▁ 99 % |
-| drive | 12 | 1:20 (1:15–1:30) | all pass | 0.0 | 0.0 | 0:00 | 86 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
-| out | 0 |  |  |  |  |  |  |  |  |
-| look | 12 | 0:15 (0:15–0:15) | all pass | 0.0 | 0.0 | 0:00 | 86 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
+| roof | 24 | 1:12 (0:59–1:44) | all pass | 0.0 | 0.0 | 0:00 | 95 % | 0 % | ▁▁▁▂▃▄▆▇▇▇ 50 % |
+| knocking | 24 | 0:15 (0:12–0:28) | all pass | 0.0 | 0.0 | 0:00 | 94 % | 0 % | ▆▆▆▇▇▇████ 7 % |
+| door | 24 | 0:29 (0:20–0:49) | all pass | 0.0 | 0.0 | 0:00 | 94 % | 0 % | ▇▅▃▃▃▃▄▄▃▃ 39 % |
+| down | 24 | 1:00 (0:55–1:08) | all pass | 0.0 | 0.0 | 0:00 | 93 % | 0 % | ▂▂▁▁▁▁▁▁▁▁ 90 % |
+| lean | 24 | 0:41 (0:37–0:43) | all pass | 0.0 | 0.0 | 0:00 | 91 % | 0 % | ▁▁▁▃▄▄▃▃▂▁ 39 % |
+| cloth | 24 | 1:30 (1:14–2:00) | all pass | 0.5 | 0.0 | 0:05 | 87 % | 0 % | ▄▇▇▇▆▅▃▃▃▄ 21 % |
+| lift | 24 | 0:55 (0:52–1:07) | all pass | 0.2 | 0.0 | 0:03 | 85 % | 0 % | ▃▃▃▃▂▂▁▁▂▅ 51 % |
+| ward | 24 | 1:04 (0:51–1:24) | all pass | 0.0 | 0.0 | 0:00 | 85 % | 0 % | ▅▁▁▁▁▁▁▁▁▁ 86 % |
+| saws | 24 | 0:35 (0:30–0:45) | all pass | 0.0 | 0.0 | 0:00 | 85 % | 0 % | ▁▁▃▄▃▂▁▁▁▁ 70 % |
+| last | 24 | 0:43 (0:40–0:45) | all pass | 0.0 | 0.0 | 0:00 | 85 % | – | ▁▁▁▁▁▁▁▁▁▁ 99 % |
+| drive | 23 | 1:19 (1:15–1:32) | all pass | 0.0 | 0.0 | 0:00 | 85 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
+| out | 1 | 0:25 (0:25–0:25) | all pass | 0.0 | 0.0 | 0:00 | 83 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 100 % |
+| look | 24 | 0:15 (0:15–0:15) | all pass | 0.0 | 0.0 | 0:00 | 85 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
 
-**Ground.** `roof`: 1,392 m², 24 % ever seen, 24 % in one game in twenty. `knocking`, `door`, `down`, `lean`: 1,689 m², 47 % ever seen, 47 % in one game in twenty. `cloth`, `lift`: 1,382 m², 64 % ever seen, 64 % in one game in twenty. `ward`, `saws`, `last`: 7,221 m², 14 % ever seen, 14 % in one game in twenty. `drive`, `out`: 23,780 m², 11 % ever seen, 11 % in one game in twenty. `look`: 20,326 m², 10 % ever seen, 10 % in one game in twenty. Every area is visited by somebody.
+**Ground.** `roof`: 1,392 m², 32 % ever seen, 28 % in one game in twenty. `knocking`, `door`, `down`, `lean`: 1,689 m², 56 % ever seen, 51 % in one game in twenty. `cloth`, `lift`: 1,382 m², 72 % ever seen, 64 % in one game in twenty. `ward`, `saws`, `last`: 7,221 m², 17 % ever seen, 15 % in one game in twenty. `drive`, `out`: 23,780 m², 13 % ever seen, 11 % in one game in twenty. `look`: 20,326 m², 11 % ever seen, 10 % in one game in twenty. Every area is visited by somebody.
 
-**Never used**, of 64 things: things to work: `pair`, `cake`, `candles`, `phoneShot`, `cleaner`, `bowl`, `planks`, `round/pane`, `hook`, `rope2`, `sling`; beats: `roof/crackle`, `away`, `saws/saws`, `last/nobody`, `drive/stones`, `drive/walk`; guns: `huntingRifle`, `grenadeLauncher`.
+**Never used**, of 75 things: things to take: `huntingRifle at 134, 62`, `ammo at 131, 62`, `heal at 154, 54`, `ammo at 136, 61`, `grenadeLauncher at 132, 63`, `ammo at 148, 68`, `ammo at 148, 63`, `heal at 148, 78`; things to work: `pair`, `cake`, `phoneShot`, `cleaner`, `bowl`, `planks`, `round/pane`, `rope2`, `sling`; beats: `roof/crackle`, `away`, `saws/saws`, `drive/stones`, `drive/walk`; guns: `grenadeLauncher`.
 
-**In fewer than one game in ten:** things to work: `copier`, `roll2`, `pile6`.
+**In fewer than one game in ten:** things to work: `candles`, `copier`, `hook`, `pile6`; beats: `last/nobody`.
 
-**Rules:** none in one game in twenty.
+**Rules:** inside a wall in `lean` 8 % (the body is inside something solid for a second).
 
 ### 10-epiphany
 
-12 games, 12 by people. The act table is about people, everything else about everybody.
+25 games, 24 by people. The act table is about people, everything else about everybody.
 
 | act | games | time (10–90 %) | ends | downs | restarts | play lost | ammunition left | dry | intensity from begin to end, calm |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| market | 12 | 1:10 (1:09–1:12) | all pass | 0.0 | 0.0 | 0:00 | 100 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
-| reader | 12 | 0:29 (0:21–0:33) | all pass | 0.0 | 0.0 | 0:00 | 100 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
-| place | 12 | 0:09 (0:08–0:09) | all pass | 0.0 | 0.0 | 0:00 | 100 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
-| shot | 12 | 0:22 (0:18–0:31) | all pass | 0.0 | 0.0 | 0:00 | 100 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
-| houses | 12 | 1:47 (0:57–2:17) | all pass | 3.2 | 0.3 | 0:05 | 80 % | 0 % | ▃▇██▇▆▆▅▃▄ 15 % |
-| list | 12 | 0:34 (0:25–1:02) | all pass | 0.0 | 0.0 | 0:00 | 76 % | 0 % | ▃▃▃▃▄▄▄▃▃▂ 57 % |
-| two | 12 | 0:31 (0:25–0:49) | all pass | 0.1 | 0.0 | 0:00 | 76 % | 0 % | ▂▂▂▂▂▁▁▁▁▁ 81 % |
-| one | 12 | 0:21 (0:19–0:23) | all pass | 0.0 | 0.0 | 0:00 | 80 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 94 % |
-| wire | 12 | 1:32 (1:10–1:40) | all pass | 0.0 | 0.0 | 0:00 | 73 % | 0 % | ▁▁▁▁▁▁▂▄▄▃ 73 % |
-| drag | 12 | 1:27 (1:20–2:55) | all pass | 0.1 | 0.0 | 0:00 | 74 % | 0 % | ▁▁▁▁▁▂▂▂▁▁ 84 % |
-| power | 12 | 0:37 (0:29–0:49) | all pass | 0.0 | 0.0 | 0:00 | 73 % | 0 % | ▁▁▁▁▁▂▄▆▆▅ 57 % |
-| star | 12 | 1:36 (1:32–1:57) | all pass | 0.0 | 0.0 | 0:00 | 82 % | – | ▂▁▁▁▁▁▁▁▁▁ 95 % |
-| court | 12 | 0:44 (0:25–1:06) | all pass | 3.9 | 0.4 | 0:07 | 83 % | – | ▁▃▅▅▆▆▆▆▅▂ 22 % |
-| names | 12 | 0:38 (0:35–0:40) | all pass | 0.0 | 0.0 | 0:00 | 85 % | – | ▁▁▁▁▁▁▁▁▁▁ 97 % |
+| market | 24 | 1:10 (1:01–1:34) | all pass | 0.0 | 0.0 | 0:00 | 100 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
+| reader | 24 | 0:27 (0:21–0:37) | all pass | 0.0 | 0.0 | 0:00 | 100 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
+| place | 24 | 0:09 (0:08–0:10) | all pass | 0.0 | 0.0 | 0:00 | 100 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
+| shot | 24 | 0:24 (0:18–0:45) | all pass | 0.0 | 0.0 | 0:00 | 100 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
+| houses | 24 | 1:32 (0:57–2:17) | all pass | 2.6 | 0.3 | 0:03 | 79 % | 0 % | ▂▇██▇▆▅▄▃▄ 18 % |
+| list | 24 | 0:31 (0:22–1:02) | all pass | 0.0 | 0.0 | 0:00 | 74 % | 0 % | ▃▃▃▃▃▃▃▃▃▂ 55 % |
+| two | 24 | 0:31 (0:24–0:49) | all pass | 0.0 | 0.0 | 0:00 | 74 % | 0 % | ▂▂▂▂▁▁▁▁▂▁ 81 % |
+| one | 24 | 0:23 (0:18–0:32) | all pass | 0.0 | 0.0 | 0:00 | 77 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 91 % |
+| wire | 24 | 1:31 (1:10–1:37) | all pass | 0.0 | 0.0 | 0:00 | 68 % | 0 % | ▁▁▁▁▁▁▂▄▄▂ 72 % |
+| drag | 24 | 1:27 (1:20–1:42) | all pass | 0.0 | 0.0 | 0:00 | 74 % | 0 % | ▁▁▁▁▁▁▃▂▁▁ 83 % |
+| power | 24 | 0:37 (0:28–0:56) | all pass | 0.0 | 0.0 | 0:00 | 67 % | 0 % | ▁▁▁▁▁▂▄▆▆▄ 56 % |
+| star | 24 | 1:41 (1:33–1:57) | all pass | 0.0 | 0.0 | 0:00 | 80 % | – | ▂▁▁▁▁▁▁▁▁▁ 96 % |
+| court | 24 | 0:41 (0:24–1:03) | 4 % lost | 3.9 | 0.5 | 0:11 | 82 % | – | ▁▃▅▅▆▆▆▆▅▃ 20 % |
+| names | 24 | 0:37 (0:35–1:04) | all pass | 0.2 | 0.0 | 0:01 | 84 % | – | ▁▁▁▁▁▁▁▁▁▁ 93 % |
 
-**Ground.** `market`, `reader`, `place`, `shot`, `houses`, `list`, `two`, `one`, `wire`, `drag`, `power`: 24,480 m², 18 % ever seen, 18 % in one game in twenty. `star`: 25,903 m², 19 % ever seen, 19 % in one game in twenty. `court`, `names`: 1,480 m², 23 % ever seen, 23 % in one game in twenty. Nobody goes to `south` (3,558 m² at -183, 772), `lawnEast` (2,078 m² at -143, 737), `north` (713 m² at -115, 676), `east` (631 m² at -109, 774), `west` (444 m² at -259, 694), `down` (315 m² at -222, 803).
+**Ground.** `market`, `reader`, `place`, `shot`, `houses`, `list`, `two`, `one`, `wire`, `drag`, `power`: 24,480 m², 23 % ever seen, 19 % in one game in twenty. `star`: 25,903 m², 23 % ever seen, 20 % in one game in twenty. `court`, `names`: 1,480 m², 29 % ever seen, 24 % in one game in twenty. Nobody goes to `south` (3,558 m² at -183, 772), `north` (713 m² at -115, 676), `east` (631 m² at -109, 774), `west` (444 m² at -259, 694), `down` (315 m² at -222, 803).
 
-**Never used**, of 65 things: things to work: `snowman`, `helmet`, `candle`, `bag`, `nails`, `light`, `boots`, `flask`, `panel`, `again`, `ring1`, `ring2`, `taper`, `beam`, `stay`, `awning`, `charge`, `phone`, `chain`, `knot`; cars: `horse`; beats: `stay`, `box`, `small`, `powder`, `place/early`, `shot/rope`.
+**Never used**, of 76 things: things to take: `ammo at -230, 670`, `heal at -205, 662`, `ammo at -199, 669`; things to work: `snowman`, `helmet`, `candle`, `bag`, `nails`, `light`, `boots`, `flask`, `taper`, `beam`, `stay`, `awning`, `charge`, `chain`, `knot`; cars: `horse`; beats: `stay`, `small`, `powder`, `place/early`, `shot/rope`.
 
-**In fewer than one game in ten:** things to work: `plug`, `ring0`, `wedge`; beats: `court/past`, `names/mumble`.
+**In fewer than one game in ten:** things to take: `heal at -217, 670`; things to work: `again`, `wedge`; beats: `names/mumble`.
 
 **Rules:** none in one game in twenty.
 
 ### 11-last-mile
 
-12 games, 12 by people. The act table is about people, everything else about everybody.
+25 games, 24 by people. The act table is about people, everything else about everybody.
 
 | act | games | time (10–90 %) | ends | downs | restarts | play lost | ammunition left | dry | intensity from begin to end, calm |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| load | 12 | 0:15 (0:12–0:16) | all pass | 0.0 | 0.0 | 0:00 | 100 % | – | ▁▁▁▁▁▁▁▁▁▁ 99 % |
-| chase | 12 | 1:24 (1:14–11:57) | 17 % late | 0.6 | 0.1 | 0:33 | 74 % | 23 % | ▁▁▂▃▄▄▄▄▃▃ 50 % |
-| run | 12 | 3:50 (0:04–5:54) | 17 % no news | 2.3 | 0.2 | 0:09 | 38 % | 1 % | ▅▅▅▄▄▅▄▃▄▄ 43 % |
-| wagons | 12 | 1:43 (1:36–4:38) | 8 % no news | 4.1 | 0.5 | 0:35 | 26 % | 9 % | ▅▆▇▆▅▅▅▅▅▄ 22 % |
-| bed | 12 | 0:21 (0:14–0:25) | all pass | 0.0 | 0.0 | 0:00 | 27 % | 12 % | ▂▃▂▂▂▂▂▂▂▂ 77 % |
-| ride | 12 | 0:41 (0:41–0:43) | all pass | 0.2 | 0.0 | 0:00 | 27 % | 6 % | ▂▁▁▁▁▁▁▁▁▁ 85 % |
-| gold | 12 | 0:33 (0:30–0:34) | all pass | 0.2 | 0.0 | 0:00 | 27 % | 14 % | ▁▂▂▅▆▆▆▆▆▇ 23 % |
-| porch | 12 | 0:03 (0:03–0:03) | all pass | 0.0 | 0.0 | 0:00 | 27 % | – | █▇▇▇▇▇▇▆▆▆ 0 % |
+| load | 24 | 0:15 (0:12–0:16) | all pass | 0.0 | 0.0 | 0:00 | 100 % | – | ▁▁▁▁▁▁▁▁▁▁ 99 % |
+| chase | 24 | 1:24 (1:13–9:29) | 13 % late | 0.5 | 0.0 | 0:17 | 79 % | 20 % | ▁▂▃▃▃▃▃▃▂▂ 52 % |
+| run | 24 | 3:50 (0:09–5:54) | 8 % no news, 4 % late | 2.4 | 0.2 | 0:07 | 47 % | 1 % | ▄▅▅▄▃▅▄▃▃▄ 42 % |
+| wagons | 24 | 1:53 (1:35–4:38) | 13 % no news | 3.5 | 0.6 | 0:35 | 22 % | 6 % | ▆▇▇▆▅▅▅▅▄▃ 25 % |
+| bed | 24 | 0:22 (0:15–0:26) | all pass | 0.0 | 0.0 | 0:00 | 27 % | 6 % | ▂▃▃▂▂▂▂▂▁▁ 78 % |
+| ride | 24 | 0:41 (0:41–0:42) | all pass | 0.2 | 0.0 | 0:00 | 27 % | 5 % | ▁▁▁▁▁▁▁▁▁▁ 86 % |
+| gold | 24 | 0:33 (0:30–0:34) | all pass | 0.2 | 0.0 | 0:00 | 27 % | 9 % | ▁▂▂▅▆▆▆▆▅▇ 23 % |
+| porch | 24 | 0:03 (0:03–0:03) | all pass | 0.0 | 0.0 | 0:00 | 27 % | – | █▇▇▇▇▇▇▆▆▆ 0 % |
 
-**Ground.** `load`, `chase`: 12,179 m², 19 % ever seen, 19 % in one game in twenty. `run`: 3,015 m², 79 % ever seen, 79 % in one game in twenty. `wagons`: 3,903 m², 68 % ever seen, 68 % in one game in twenty. `bed`, `ride`: 1,188 m², 45 % ever seen, 45 % in one game in twenty. `gold`, `porch`: 716 m², 36 % ever seen, 36 % in one game in twenty. Every area is visited by somebody.
+**Ground.** `load`, `chase`: 12,179 m², 23 % ever seen, 16 % in one game in twenty. `run`: 3,015 m², 87 % ever seen, 76 % in one game in twenty. `wagons`: 3,903 m², 74 % ever seen, 65 % in one game in twenty. `bed`, `ride`: 1,188 m², 47 % ever seen, 36 % in one game in twenty. `gold`, `porch`: 716 m², 44 % ever seen, 34 % in one game in twenty. Every area is visited by somebody.
 
-**Never used**, of 29 things: things to work: `her`, `life/shrine`, `life/dog`, `life/jury`, `life/guard`, `life/mare`, `life/drum`, `life/joust`, `life/kite`, `life/light`, `oxen`, `camp/mare`.
+**Never used**, of 32 things: things to take: `heal at -168, 697`, `repair at -186, 687`, `ammo at -179, 698`; things to work: `her`, `life/shrine`, `life/dog`, `life/jury`, `life/guard`, `life/mare`, `life/drum`, `life/joust`, `life/kite`, `life/light`, `oxen`, `camp/mare`.
 
 **In fewer than one game in ten:** things to work: `life/smith`.
 
-**Rules:** none in one game in twenty.
+**Rules:** soldiers stacked in `gold` 8 % (two men in one place for 3 s).
 
 ### 12-quiet-floor
 
-12 games, 12 by people. The act table is about people, everything else about everybody.
+25 games, 24 by people. The act table is about people, everything else about everybody.
 
 | act | games | time (10–90 %) | ends | downs | restarts | play lost | ammunition left | dry | intensity from begin to end, calm |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| candles | 12 | 0:10 (0:09–0:12) | all pass | 0.0 | 0.0 | 0:00 | 100 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
-| quiet | 12 | 2:10 (1:48–2:58) | all pass | 0.1 | 0.0 | 0:00 | 75 % | 0 % | ▁▁▁▂▃▆▇▇▅▄ 44 % |
-| dark | 12 | 1:13 (0:51–2:28) | 8 % late | 2.6 | 0.4 | 0:28 | 61 % | 2 % | ▅▅▅▆▅▃▃▂▂▂ 42 % |
-| fire | 12 | 1:24 (1:17–1:30) | all pass | 0.0 | 0.0 | 0:00 | 65 % | 0 % | ▂▁▁▁▁▁▁▁▁▁ 93 % |
-| door | 12 | 3:13 (2:35–3:54) | all pass | 0.8 | 0.2 | 0:13 | 29 % | 2 % | ▁▁▁▂▄▆▇▆▅▅ 47 % |
-| names | 12 | 0:12 (0:00–0:13) | all pass | 0.0 | 0.0 | 0:00 | 30 % | – | ▃▃▃▃▂▂▂▂▂▂ 80 % |
+| candles | 24 | 0:09 (0:08–0:12) | all pass | 0.0 | 0.0 | 0:00 | 100 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
+| quiet | 24 | 2:18 (1:48–3:10) | all pass | 0.0 | 0.0 | 0:00 | 71 % | 0 % | ▁▁▁▂▄▆▇▇▆▅ 39 % |
+| dark | 24 | 1:07 (0:52–2:28) | 4 % late | 1.8 | 0.3 | 0:17 | 66 % | 1 % | ▄▅▅▅▄▃▂▂▃▃ 42 % |
+| fire | 24 | 1:24 (1:17–1:30) | all pass | 0.0 | 0.0 | 0:00 | 65 % | 0 % | ▃▂▁▁▁▁▁▁▁▁ 91 % |
+| door | 24 | 3:11 (2:35–3:54) | all pass | 0.8 | 0.1 | 0:07 | 21 % | 4 % | ▁▁▁▂▄▆▆▇▆▆ 46 % |
+| names | 24 | 0:12 (0:02–0:12) | all pass | 0.0 | 0.0 | 0:00 | 21 % | – | ▄▄▄▃▃▃▂▂▂▂ 61 % |
 
-**Ground.** `candles`: 8,125 m², 12 % ever seen, 12 % in one game in twenty. `quiet`: 23,435 m², 26 % ever seen, 26 % in one game in twenty. `dark`: 25,973 m², 27 % ever seen, 27 % in one game in twenty. `fire`, `door`: 33,548 m², 23 % ever seen, 23 % in one game in twenty. `names`: 7,358 m², 12 % ever seen, 12 % in one game in twenty. Every area is visited by somebody.
+**Ground.** `candles`: 8,125 m², 17 % ever seen, 10 % in one game in twenty. `quiet`: 23,435 m², 40 % ever seen, 26 % in one game in twenty. `dark`: 25,973 m², 38 % ever seen, 26 % in one game in twenty. `fire`, `door`: 33,548 m², 33 % ever seen, 22 % in one game in twenty. `names`: 7,358 m², 18 % ever seen, 10 % in one game in twenty. Every area is visited by somebody.
 
-**Never used**, of 35 things: things to work: `cable`, `breakIn`, `switch`, `wick/kettle`, `wick/maps`, `wick/reader`, `bar/west`, `names`, `strap`, `blanket`, `volume`, `gap`, `slot`, `shoes`, `mic`, `board`, `plug`; beats: `candles/light`, `candles/names`.
+**Never used**, of 50 things: things to take: `bottle at -347, 43`, `brick at -371, 47`, `bottle at -414, 31`, `bottle at -421, 27`, `brick at -404, 21`, `bottle at -407, 25`, `bottle at -398, 60`, `brick at -392, 79`, `bottle at -397, 56`, `ammo at -407, 20`; things to work: `cable`, `breakIn`, `switch`, `wick/kettle`, `wick/maps`, `wick/reader`, `bar/west`, `names`, `strap`, `blanket`, `volume`, `gap`, `slot`, `shoes`, `mic`, `board`, `plug`; beats: `candles/light`, `candles/names`.
 
-**In fewer than one game in ten:** things to work: `wick/desk`, `exam`, `lookout`.
+**In fewer than one game in ten:** things to work: `exam`, `lookout`.
 
 **Rules:** none in one game in twenty.
 
 ### 13-bus-loop
 
-12 games, 12 by people. The act table is about people, everything else about everybody.
+25 games, 24 by people. The act table is about people, everything else about everybody.
 
 | act | games | time (10–90 %) | ends | downs | restarts | play lost | ammunition left | dry | intensity from begin to end, calm |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| rain | 12 | 0:45 (0:39–0:59) | all pass | 0.0 | 0.0 | 0:00 | 98 % | 0 % | ▁▁▁▁▂▂▃▄▄▄ 69 % |
-| queue | 12 | 3:26 (2:44–4:20) | all pass | 1.6 | 0.1 | 0:08 | 19 % | 12 % | ▄▄▃▃▅▄▄▄▄▅ 37 % |
-| tower | 12 | 3:06 (2:08–4:36) | 25 % no news | 4.3 | 0.4 | 1:13 | 37 % | 35 % | ▅▄▄▄▄▃▄▅▅▄ 32 % |
-| out | 12 | 1:29 (1:03–3:36) | 8 % late | 1.0 | 0.2 | 0:18 | 42 % | 4 % | ▁▁▁▂▃▄▄▄▃▄ 46 % |
-| counted | 12 | 0:01 (0:01–0:01) | all pass | 0.0 | 0.0 | 0:00 | 48 % | – | ▅▅▅▅▅▅▅▅▅▅ 16 % |
+| rain | 24 | 0:47 (0:39–1:32) | all pass | 0.0 | 0.0 | 0:00 | 96 % | 0 % | ▁▁▁▂▃▂▃▄▄▄ 56 % |
+| queue | 24 | 3:24 (2:44–4:14) | all pass | 1.4 | 0.0 | 0:04 | 19 % | 10 % | ▅▅▄▄▅▄▄▄▄▅ 30 % |
+| tower | 24 | 2:23 (2:07–4:36) | 17 % no news, 8 % late | 4.8 | 0.4 | 1:08 | 37 % | 38 % | ▅▄▄▄▄▄▄▅▅▄ 33 % |
+| out | 24 | 1:29 (1:03–5:03) | 4 % late | 0.9 | 0.1 | 0:09 | 28 % | 11 % | ▁▁▁▂▃▄▄▄▄▄ 52 % |
+| counted | 24 | 0:01 (0:01–0:01) | all pass | 0.0 | 0.0 | 0:00 | 28 % | – | ▅▅▅▅▅▅▅▅▅▅ 17 % |
 
-**Ground.** `rain`: 43,746 m², 7 % ever seen, 7 % in one game in twenty. `queue`: 49,571 m², 25 % ever seen, 25 % in one game in twenty. `tower`: 201 m², 91 % ever seen, 91 % in one game in twenty. `out`: 21,400 m², 20 % ever seen, 20 % in one game in twenty. `counted`: 380 m², 0 % ever seen, 0 % in one game in twenty. Nobody goes to `south` (9,326 m² at -539, 131), `back` (3,413 m² at -517, -72), `lobby` (380 m² at -410, 262).
+**Ground.** `rain`: 43,746 m², 16 % ever seen, 8 % in one game in twenty. `queue`: 49,571 m², 34 % ever seen, 25 % in one game in twenty. `tower`: 201 m², 100 % ever seen, 100 % in one game in twenty. `out`: 21,400 m², 33 % ever seen, 21 % in one game in twenty. `counted`: 380 m², 0 % ever seen, 0 % in one game in twenty. Nobody goes to `lobby` (380 m² at -410, 262).
 
-**Never used**, of 40 things: things to work: `ladderFar`, `tally`, `waiter`, `attendant`, `pan`, `button`, `soup`, `kettle`, `mat`, `fuse`, `seat`, `timetable`, `sign`, `stopsign`, `first`; cars: `second`; beats: `queue/count`, `queue/where`, `out/van`, `out/relief`.
+**Never used**, of 57 things: things to take: `ammo at -535, -17`, `repair at -576, -38`; things to work: `ladderFar`, `tally`, `waiter`, `attendant`, `pan`, `kettle`, `mat`, `fuse`, `sign`, `stopsign`, `first`; cars: `second`; beats: `queue/count`, `out/van`, `out/relief`.
 
-**In fewer than one game in ten:** things to work: `nineteenth`, `case`.
+**In fewer than one game in ten:** things to work: `nineteenth`, `button`, `soup`, `seat`, `case`, `timetable`; beats: `queue/where`.
 
-**Rules:** none in one game in twenty.
+**Rules:** inside a wall in `out` 8 % (the body is inside something solid for a second).
 
 ### 14-office-hours
 
-12 games, 12 by people. The act table is about people, everything else about everybody.
+25 games, 24 by people. The act table is about people, everything else about everybody.
 
 | act | games | time (10–90 %) | ends | downs | restarts | play lost | ammunition left | dry | intensity from begin to end, calm |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| site | 12 | 1:38 (1:33–1:41) | all pass | 0.0 | 0.0 | 0:00 | 99 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 89 % |
-| forge | 12 | 0:50 (0:37–1:10) | all pass | 0.0 | 0.0 | 0:00 | 97 % | 0 % | ▁▁▁▁▂▄▅▆▆▅ 50 % |
-| store | 12 | 2:41 (1:15–6:15) | all pass | 2.4 | 0.2 | 0:18 | 28 % | 3 % | ▅▆▆▅▅▄▅▅▅▅ 20 % |
-| gun | 12 | 3:51 (1:55–6:32) | all pass | 4.8 | 0.5 | 0:35 | 17 % | 19 % | ▅▆▆▇▆▇▆▅▄▃ 16 % |
-| learned | 12 | 2:03 (0:59–3:26) | all pass | 2.5 | 0.5 | 0:30 | 18 % | 21 % | ▅▅▅▅▅▅▄▅▅▅ 22 % |
-| last | 12 | 0:01 (0:01–0:01) | all pass | 0.0 | 0.0 | 0:00 | 18 % | – | ▄▄▄▄▄▄▄▄▄▄ 50 % |
+| site | 24 | 1:39 (1:31–1:48) | all pass | 0.0 | 0.0 | 0:00 | 99 % | 0 % | ▁▁▁▂▂▂▂▁▁▁ 86 % |
+| forge | 24 | 0:44 (0:37–1:10) | all pass | 0.0 | 0.0 | 0:00 | 97 % | 0 % | ▁▁▁▁▁▃▅▆▆▅ 53 % |
+| store | 24 | 2:28 (0:41–4:51) | 4 % late | 2.1 | 0.2 | 0:14 | 33 % | 3 % | ▅▆▆▅▅▄▅▅▅▄ 23 % |
+| gun | 24 | 3:51 (1:36–7:38) | all pass | 4.8 | 0.5 | 0:38 | 17 % | 14 % | ▅▆▆▆▆▇▆▆▅▄ 12 % |
+| learned | 24 | 2:12 (0:59–5:27) | all pass | 3.5 | 0.5 | 0:35 | 18 % | 19 % | ▅▅▅▆▆▆▅▅▅▅ 16 % |
+| last | 24 | 0:01 (0:01–0:01) | all pass | 0.0 | 0.0 | 0:00 | 18 % | – | ▄▄▄▄▄▄▄▄▄▄ 46 % |
 
-**Ground.** `site`: 47,904 m², 14 % ever seen, 14 % in one game in twenty. `forge`: 27,143 m², 22 % ever seen, 22 % in one game in twenty. `store`: 12,402 m², 71 % ever seen, 71 % in one game in twenty. `gun`, `learned`: 10,149 m², 54 % ever seen, 54 % in one game in twenty. `last`: 11 m², 82 % ever seen, 82 % in one game in twenty. Nobody goes to `site` (23,160 m² at -741, 284).
+**Ground.** `site`: 47,904 m², 19 % ever seen, 14 % in one game in twenty. `forge`: 27,143 m², 31 % ever seen, 23 % in one game in twenty. `store`: 12,402 m², 88 % ever seen, 75 % in one game in twenty. `gun`, `learned`: 10,149 m², 76 % ever seen, 59 % in one game in twenty. `last`: 11 m², 91 % ever seen, 82 % in one game in twenty. Nobody goes to `site` (23,160 m² at -741, 284).
 
-**Never used**, of 36 things: things to work: `aim`, `life/printer`, `life/wedge`, `life/flag`, `life/stamp`, `life/wait`, `life/hats`, `life/planes`, `life/hours`, `life/aim`; beats: `site/opposite`, `forge/quiet`, `gun/fourth`, `learned/pots`, `learned/printed`; guns: `grenadeLauncher`.
+**Never used**, of 53 things: things to take: `grenadeLauncher at -661, 222`, `ammo at -647, 219`, `brick at -752, 293`, `ammo at -790, 286`, `ammo at -797, 283`, `heal at -803, 292`, `brick at -690, 178`, `bottle at -621, 200`, `heal at -722, 122`; things to work: `aim`, `life/printer`, `life/flag`, `life/stamp`, `life/wait`, `life/hats`, `life/planes`, `life/hours`, `life/aim`; beats: `site/opposite`, `forge/quiet`, `gun/fourth`; guns: `grenadeLauncher`.
 
-**In fewer than one game in ten:** things to work: `bell`, `life/peg`, `life/fish`.
+**In fewer than one game in ten:** things to take: `heal at -633, 208`; things to work: `bell`, `tap`, `life/wedge`, `life/peg`, `life/fish`; beats: `learned/pots`, `learned/printed`.
 
-**Rules:** soldiers stacked in `store` 25 % (two men in one place for 3 s).
+**Rules:** soldiers stacked in `store` 12 % (two men in one place for 3 s).
 
 ### 15-open-gym
 
-12 games, 12 by people. The act table is about people, everything else about everybody.
+25 games, 24 by people. The act table is about people, everything else about everybody.
 
 | act | games | time (10–90 %) | ends | downs | restarts | play lost | ammunition left | dry | intensity from begin to end, calm |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| stable | 12 | 0:22 (0:16–0:33) | all pass | 0.0 | 0.0 | 0:00 | 100 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 96 % |
-| ready | 12 | 1:09 (0:58–1:15) | all pass | 0.0 | 0.0 | 0:00 | 78 % | 0 % | ▁▁▂▃▄▄▄▅▄▄ 36 % |
-| stampede | 12 | 0:38 (0:31–1:18) | all pass | 0.0 | 0.0 | 0:00 | 63 % | 0 % | ▄▄▄▄▄▄▄▅▅▆ 28 % |
-| ride | 12 | 1:02 (0:48–1:09) | all pass | 0.2 | 0.0 | 0:00 | 64 % | 0 % | ▆▆▆▅▄▃▃▂▁▁ 29 % |
-| field | 12 | 0:47 (0:40–0:47) | all pass | 0.2 | 0.0 | 0:00 | 58 % | 0 % | ▁▁▁▁▁▁▂▁▁▄ 79 % |
-| duel | 12 | 0:57 (0:30–1:49) | all pass | 0.8 | 0.0 | 0:00 | 32 % | 9 % | ▅▂▂▃▃▄▂▁▂▄ 46 % |
-| officers | 12 | 2:42 (1:58–3:58) | all pass | 1.0 | 0.2 | 0:05 | 42 % | 4 % | ▁▃▃▄▄▅▃▄▃▁ 55 % |
-| ridge | 12 | 0:23 (0:23–0:23) | all pass | 0.0 | 0.0 | 0:00 | 42 % | – | ▁▁▁▁▁▁▁▁▁▁ 99 % |
-| last | 12 | 0:01 (0:01–0:01) | all pass | 0.0 | 0.0 | 0:00 | 42 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
+| stable | 24 | 0:20 (0:16–0:33) | all pass | 0.0 | 0.0 | 0:00 | 96 % | 0 % | ▁▁▁▁▁▁▁▁▁▁ 96 % |
+| ready | 24 | 1:09 (0:58–1:23) | all pass | 0.0 | 0.0 | 0:00 | 77 % | 0 % | ▁▁▂▄▄▄▄▄▄▄ 37 % |
+| stampede | 24 | 0:38 (0:30–1:05) | all pass | 0.0 | 0.0 | 0:00 | 59 % | 0 % | ▄▄▄▄▄▄▅▅▅▆ 27 % |
+| ride | 24 | 1:02 (0:52–1:06) | all pass | 0.1 | 0.0 | 0:00 | 55 % | 0 % | ▆▆▅▄▃▃▃▂▁▁ 35 % |
+| field | 24 | 0:47 (0:40–0:48) | all pass | 0.1 | 0.0 | 0:00 | 50 % | 0 % | ▁▁▁▁▁▁▂▁▁▄ 82 % |
+| duel | 24 | 1:07 (0:32–2:29) | all pass | 1.0 | 0.2 | 0:12 | 32 % | 8 % | ▅▂▂▃▃▃▂▂▂▃ 51 % |
+| officers | 24 | 2:40 (2:04–3:48) | all pass | 0.6 | 0.1 | 0:03 | 38 % | 4 % | ▁▂▃▄▄▄▄▄▂▁ 57 % |
+| ridge | 24 | 0:23 (0:23–0:23) | all pass | 0.0 | 0.0 | 0:00 | 38 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
+| last | 24 | 0:01 (0:01–0:01) | all pass | 0.0 | 0.0 | 0:00 | 38 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
 
-**Ground.** `stable`: 66,579 m², 11 % ever seen, 11 % in one game in twenty. `ready`, `ride`: 37,708 m², 12 % ever seen, 12 % in one game in twenty. `stampede`: 66,624 m², 11 % ever seen, 11 % in one game in twenty. `field`: 54,084 m², 13 % ever seen, 13 % in one game in twenty. `duel`: 62,876 m², 15 % ever seen, 15 % in one game in twenty. `officers`, `ridge`: 51,725 m², 13 % ever seen, 13 % in one game in twenty. `last`: 359 m², 9 % ever seen, 9 % in one game in twenty. Nobody goes to `front` (13,295 m² at -1081, 49), `west` (12,955 m² at -1312, -52), `back` (5,994 m² at -1142, 122).
+**Ground.** `stable`: 66,579 m², 12 % ever seen, 10 % in one game in twenty. `ready`, `ride`: 37,708 m², 14 % ever seen, 12 % in one game in twenty. `stampede`: 66,624 m², 12 % ever seen, 10 % in one game in twenty. `field`: 54,084 m², 19 % ever seen, 13 % in one game in twenty. `duel`: 62,876 m², 21 % ever seen, 15 % in one game in twenty. `officers`, `ridge`: 51,725 m², 17 % ever seen, 14 % in one game in twenty. `last`: 359 m², 9 % ever seen, 9 % in one game in twenty. Nobody goes to `west` (12,955 m² at -1312, -52), `back` (5,994 m² at -1142, 122).
 
-**Never used**, of 37 things: things to work: `gateCourt`, `gateEast`, `winch`, `board`, `life/broom`, `life/tread`, `life/mare`, `life/beds`, `life/wall`, `life/pane`, `life/wash`, `life/waits`, `life/lamp`, `hall/bell`, `hall/hammer`, `hall/plan`, `hall/switch`, `hall/strings`; cars: `cart`, `mare`, `grey`; beats: `ready/early`, `ride/afoot`.
+**Never used**, of 67 things: things to take: `ammo at -1161, 91`, `brick at -1053, 42`, `bottle at -1154, 66`, `phone at -1114, 112`, `brick at -1192, 2`, `ammo at -1262, 140`, `ammo at -1290, -28`, `heal at -1268, -60`, `ammo at -1262, 58`, `ammo at -1284, 194`, `heal at -1284, 194`, `ammo at -1329, 263`, `heal at -1329, 263`, `ammo at -1338, 218`, `bottle at -1334, 209`, `bottle at -1336, 212`, `bottle at -1276, 262`, `heal at -1282, 253`, `ammo at -1319, 232`, `heal at -1372, -45`; things to work: `gateCourt`, `gateEast`, `winch`, `board`, `life/broom`, `life/tread`, `life/mare`, `life/beds`, `life/wall`, `life/pane`, `life/wash`, `life/waits`, `life/lamp`, `hall/hammer`, `hall/plan`, `hall/switch`, `hall/strings`; cars: `mare`, `grey`; beats: `ready/early`, `ride/afoot`.
 
-**In fewer than one game in ten:** things to work: `life/goal`.
+**In fewer than one game in ten:** things to take: `heal at -1144, 34`, `battleRifle at -1144, 32`; things to work: `life/goal`, `hall/bell`.
 
-**Rules:** inside a wall in `stampede` 25 % (the body is inside something solid for a second).
+**Rules:** inside a wall in `stampede` 20 % (the body is inside something solid for a second).
 
 ### 16-first-day
 
-12 games, 12 by people. The act table is about people, everything else about everybody.
+25 games, 24 by people. The act table is about people, everything else about everybody.
 
 | act | games | time (10–90 %) | ends | downs | restarts | play lost | ammunition left | dry | intensity from begin to end, calm |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| wall | 12 | 3:11 (3:04–3:44) | all pass | 0.2 | 0.0 | 0:00 | 11 % | 6 % | ▁▁▁▁▃▇▆▄▅▇ 51 % |
-| breach | 12 | 1:48 (1:35–2:07) | all pass | 1.3 | 0.0 | 0:00 | 5 % | 36 % | ▇▇▄▃▅▇▇▇▆▂ 15 % |
-| quad | 12 | 1:38 (1:13–2:47) | all pass | 1.1 | 0.2 | 0:04 | 8 % | 33 % | ▁▂▃▄▄▅▅▅▅▄ 46 % |
-| hill | 12 | 0:36 (0:30–2:11) | all pass | 1.0 | 0.2 | 0:15 | 32 % | 58 % | ▄▄▄▄▄▃▂▁▁▁ 55 % |
-| king | 12 | 1:28 (1:28–1:32) | all pass | 0.0 | 0.0 | 0:00 | 32 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
-| class | 12 | 0:33 (0:28–1:06) | all pass | 0.0 | 0.0 | 0:00 | 32 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
+| wall | 24 | 3:19 (3:04–3:46) | all pass | 0.2 | 0.0 | 0:00 | 7 % | 6 % | ▁▁▁▁▂▅▅▄▅▆ 56 % |
+| breach | 24 | 1:48 (1:37–2:08) | all pass | 1.2 | 0.0 | 0:00 | 3 % | 37 % | ▆▆▄▃▅▇▇▇▆▃ 17 % |
+| quad | 24 | 2:05 (1:08–3:21) | all pass | 1.8 | 0.2 | 0:11 | 4 % | 34 % | ▁▃▄▅▅▅▆▆▅▄ 34 % |
+| hill | 24 | 0:38 (0:31–1:40) | all pass | 0.7 | 0.1 | 0:10 | 10 % | 47 % | ▄▄▄▄▄▃▃▂▁▁ 50 % |
+| king | 24 | 1:28 (1:28–1:33) | all pass | 0.0 | 0.0 | 0:00 | 10 % | – | ▁▁▁▁▁▁▁▁▁▁ 99 % |
+| class | 24 | 0:33 (0:28–1:05) | all pass | 0.0 | 0.0 | 0:00 | 10 % | – | ▁▁▁▁▁▁▁▁▁▁ 100 % |
 
-**Ground.** `wall`, `breach`: 24,248 m², 14 % ever seen, 14 % in one game in twenty. `quad`: 40,802 m², 15 % ever seen, 15 % in one game in twenty. `hill`: 43,725 m², 6 % ever seen, 6 % in one game in twenty. `king`: 22,155 m², 4 % ever seen, 4 % in one game in twenty. `class`: 2,661 m², 28 % ever seen, 28 % in one game in twenty. Nobody goes to `hill` (21,213 m² at 22, 6), `north` (17,345 m² at -221, -62).
+**Ground.** `wall`, `breach`: 24,248 m², 16 % ever seen, 14 % in one game in twenty. `quad`: 40,802 m², 17 % ever seen, 14 % in one game in twenty. `hill`: 43,725 m², 7 % ever seen, 6 % in one game in twenty. `king`: 22,155 m², 5 % ever seen, 4 % in one game in twenty. `class`: 2,661 m², 33 % ever seen, 28 % in one game in twenty. Nobody goes to `hill` (21,213 m² at 22, 6), `north` (17,345 m² at -221, -62).
 
-**Never used**, of 27 things: things to work: `basket`, `rope`, `bench`, `ladder0`, `ladder1`, `life/shirts`, `life/laces`, `life/english`, `life/relief`, `life/lesson`, `life/chess`, `life/receipts`, `life/birds`, `life/dog`, `life/phones`, `life/lesson/2`.
+**Never used**, of 38 things: things to take: `heal at -134, 6`, `ammo at -134, 6`; things to work: `basket`, `rope`, `bench`, `ladder0`, `ladder1`, `life/shirts`, `life/laces`, `life/english`, `life/relief`, `life/lesson`, `life/chess`, `life/receipts`, `life/birds`, `life/dog`, `life/phones`, `life/lesson/2`.
 
-**In fewer than one game in ten:** things to work: `ladder2`.
+**In fewer than one game in ten:** things to take: `ammo at -349, 44`, `heal at -350, 46`; things to work: `rack`.
 
-**Rules:** soldiers stacked in `breach` 67 % (two men in one place for 3 s); soldiers stacked in `wall` 33 % (two men in one place for 3 s); soldiers stacked in `quad` 25 % (two men in one place for 3 s); snapshot in `hill` 17 % (44 KB/s for one player, 40 are allowed).
+**Rules:** soldiers stacked in `breach` 40 % (two men in one place for 3 s); soldiers stacked in `wall` 36 % (two men in one place for 3 s); soldiers stacked in `quad` 12 % (two men in one place for 3 s); snapshot in `hill` 12 % (44 KB/s for one player, 40 are allowed).
