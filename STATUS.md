@@ -1,1 +1,1 @@
-state: working | ten-metres, 12 of 48 games, mission 01 done: with four 2.4 downs in ten minutes (bar 2 to 4.5), 4 of 4 finished
+state: working | ten-metres, 24 of 48 games, missions 01 and 02 counted (02: see answers/ten-metres.md)
