@@ -1,6 +1,6 @@
-final, 3 of 6, what looks bad: 04 with four 0.3 too easy; 05 alone 0.2 too easy; 05 with four 0.0 too easy; 07 with four 1.2 too easy
+final, 4 of 6, what looks bad: 04 with four 0.3 too easy; 05 alone 0.2 too easy; 05 with four 0.0 too easy; 07 with four 1.2 too easy; 10 alone 2.8 too hard
 state: working
-step: downs on cloud/next fff68294, 18 of 36 games played, result in final-downs.md
+step: downs on cloud/next fff68294, 24 of 36 games played, result in final-downs.md
 
 ## Take over
 Nothing but final-downs.md (and next-downs-a.md from the build before). No game code was changed.
