@@ -375,8 +375,12 @@ export default {
         {
           id: 'line/stands',
           when: (c) => c.big === 'quiet' && c.tick - c.counters['run/quiet'] > 36,
-          actions: (['left', 'right'] as const).flatMap((side) => LINE[side].map(([x, z], i): Action => ({ spawn: { unit: (['manAtArms', 'levy', 'spearman', 'levy', 'levy'] as const)[i], at: [x, -31.9, z], yaw: Math.atan2(x - 3587, z + 362), group: 'line/' + side, fixed: true, pose: 'guard', wakes: 'hurt' } }))),
+          actions: (['charge', 'left', 'right'] as const).flatMap((side) => LINE[side].map(([x, z], i): Action => ({ spawn: { unit: side === 'charge' ? 'penitent' : (['manAtArms', 'levy', 'spearman', 'levy'] as const)[i], at: [x, -31.9, z], yaw: Math.atan2(x - 3587, z + 362), group: 'line/' + side, fixed: true, pose: 'guard', wakes: 'hurt' } }))),
         },
+        // The first two come out of the dust before the shutter is up. Nobody stands and waits for the next act.
+        { id: 'line/charge', when: (c) => c.big === 'quiet' && c.tick - c.counters['run/quiet'] > 60, actions: [{ group: 'line/charge', pose: 'join' }] },
+        // And nobody of theirs stays between the line and the door. Two are left: one on the ground, and one who does not leave them.
+        { id: 'clear', when: (c) => c.big === 'quiet' && c.tick - c.counters['run/quiet'] > 140, actions: OUTSIDE.filter((p) => !['runner3', 'runner4', 'bang0', 'bang1', 'starter'].includes(p)).map((person, i): Action => ({ person, to: front4(-5.2 - (i % 4) * 1.1, -5 + (i % 5) * 1.4), pace: 'run' })) },
         { id: 'in/here', when: (c) => c.big === 'quiet' && c.tick - c.counters['run/quiet'] > 160 && alone(c), actions: [lines.inHere] },
         { id: 'in/crew', when: (c) => c.big === 'quiet' && c.tick - c.counters['run/quiet'] > 160 && !alone(c), actions: [lines.inHereCrew] },
         { id: 'across', when: (c) => c.big === 'wing', actions: CROSS.flatMap(({ from, to }, i): Action[] => [{ person: 'cross' + i, kind: 'neighbour', at: from }, { person: 'cross' + i, to, pace: 'run' }]) },
@@ -443,9 +447,9 @@ export default {
         // The first fight. The line that has been standing before the fire since the dust cleared. Alone one gets it in two parts.
         { id: 'line', when: (c) => c.elapsed > 0.3, actions: [{ group: 'line/left', pose: 'join' }, { orders: 'line/left', apart: true }] },
         // Nobody stays out here to watch a fight. Those who can walk are inside within seconds, and the one on the ground is carried in.
-        { id: 'all/in', when: (c) => c.elapsed > 2.5, actions: OUTSIDE.map((person, i): Action => ({ person, to: front4(-5.2 - (i % 4) * 1.1, -5 + (i % 5) * 1.4), pace: 'run' })) },
+        { id: 'all/in', when: (c) => c.elapsed > 0.2, actions: OUTSIDE.map((person, i): Action => ({ person, to: front4(-5.2 - (i % 4) * 1.1, -5 + (i % 5) * 1.4), pace: 'run' })) },
         { id: 'all/gone', when: (c) => c.elapsed > 13, actions: OUTSIDE.map((person): Action => ({ person, mode: 'hide' })) },
-        { id: 'line/right', when: (c) => c.elapsed > (alone(c) ? 16 : 0.9) || (c.elapsed > 3 && c.alive('line/left') <= 1), actions: [{ group: 'line/right', pose: 'join' }, { orders: 'line/right', apart: true }] },
+        { id: 'line/right', when: (c) => c.elapsed > (alone(c) ? 7 : 0.9) || (c.elapsed > 3 && c.alive('line/left') + c.alive('line/charge') <= 2), actions: [{ group: 'line/right', pose: 'join' }, { orders: 'line/right', apart: true }] },
         { id: 'callback', gap: 6, when: (c) => c.elapsed > 12 && alone(c), actions: [lines.callback] },
         { id: 'rifle', when: (c) => c.players.some((p) => p.weapon === 'huntingRifle'), actions: [lines.rifle] },
         // Which way they came. Written down, because they will not get back by it.
