@@ -146,7 +146,7 @@ export class Body {
     // Near enough to see it, and nobody else has his face: a film scene moves eyes and mouth itself.
     if (!filmed && ctx.snapshot && ctx.camera.getWorldPosition(eye).distanceTo(this.group.position) < NEAR) {
       this.mien.toil(dt, toil, a.face); if ((this.scan -= dt) <= 0) { this.scan = 0.3; this.around(ctx.snapshot, bodies); } else this.follow(ctx.snapshot, bodies);
-      const g = this.group; this.mien.look(dt, toil, this.sights, this.rig, a.pose, (x, y, z, out) => { direction.set(x, y, z).sub(g.position).applyQuaternion(turn.copy(g.quaternion).conjugate()).toArray(out); });
+      const g = this.group; { const d = this.sights.find((x) => x.kind === 'danger'); this.shown.threat = d ? [d.x, d.y, d.z] : null; } this.mien.look(dt, toil, this.sights, this.rig, a.pose, (x, y, z, out) => { direction.set(x, y, z).sub(g.position).applyQuaternion(turn.copy(g.quaternion).conjugate()).toArray(out); });
     } else this.mien.plain(a.face);
     this.rig.write(a.pose, this.skeleton.boneMatrices!);
     if (p.health < this.health) this.wounds = Math.min(1, this.wounds + (this.health - p.health) / 130); else this.wounds = ease(this.wounds, clamp(1 - p.health / 100) * 0.6, 0.02, dt); this.health = p.health;
