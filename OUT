@@ -1,0 +1,29 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+17.0 min in 152 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **12-quiet-floor** | **all** | **71** | 218 | 46 | 537 | 1 | 1, 17 min |
+| 12 | people of the stage in another body | 46 | 55 | 1 | 1 | | |
+| 12 | soldiers vanishes in sight | 11 | 11 | 0 | 0 | | |
+| 12 | people of the stage appears in sight | 8 | 8 | 0 | 0 | | |
+| 12 | soldiers in a wall, house or prop | 3 | 71 | 0 | 4 | | |
+| 12 | people of the stage in a wall, house or prop | 2 | 2 | 0 | 0 | | |
+| 12 | players in another body | 1 | 1 | 1 | 1 | | |
+| 12 | soldiers turns at once | 0 | 0 | 41 | 514 | | |
+| 12 | soldiers jumps | 0 | 56 | 0 | 0 | | |
+| 12 | soldiers above the floor | 0 | 6 | 0 | 13 | | |
+| 12 | people of the stage jumps | 0 | 6 | 0 | 0 | | |
+| 12 | soldiers in another body | 0 | 2 | 1 | 2 | | |
+| 12 | players jumps | 0 | 0 | 2 | 2 | | |
+
+### 12-quiet-floor
+1. **somebody of the stage person:reader/# (wait)** in another body, act door: 20 cases, 19 severe, 14 of them in sight, in 1 of 1 games. In person somebody of the stage person:reader/# (wait), 0.33 m for 16.7 s, 0.3 m from a player at 15:18 (step 27546), alone, seed 2. At -410.4 3.2 61.0; -417.4 3.2 66.0.
+2. **somebody of the stage person:reader/# (run)** in another body, act door: 11 cases, 11 severe, 10 of them in sight, in 1 of 1 games. In person somebody of the stage person:reader/# (run), 0.38 m for 47.6 s, 1.9 m from a player at 16:32 (step 29772), alone, seed 2. At -407.3 3.2 65.7; -417.4 3.2 66.0; -356.5 -3.7 45.5.
+3. **somebody of the stage person:reader/# (wait)** in another body, act door: 8 cases, 8 severe, 8 of them in sight, in 1 of 1 games. In person somebody of the stage person:reader/# (frozen), 0.36 m for 20.1 s, 7.4 m from a player at 15:58 (step 28761), alone, seed 2. At -417.4 3.2 66.1.
+4. **somebody of the stage person:reader/# (frozen)** in another body, act door: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. In person somebody of the stage person:reader/# (frozen), 0.37 m for 13.5 s, 2.3 m from a player at 16:25 (step 29553), alone, seed 2. At -417.4 3.2 66.0.
+5. **one of the army on the stage fire/seat# (write)** in a wall, house or prop, act names: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In wall (brick) of 82, 0.42 m for 11.6 s, 14.6 m from a player at 16:48 (step 30252), alone, seed 2. At -333.4 -3.6 37.9.
+6. **one of the army on the stage fire/seat# (write)** appears in sight, act names: 8 cases, 8 severe, 8 of them in sight, in 1 of 1 games. for 0.0 s, 25.8 m from a player at 16:48 (step 30252), alone, seed 2. At -335.6 -4.4 37.1; -331.7 -4.9 44.4.
+7. **somebody of the stage person:reader/# (wait)** in another body, act door: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. In person somebody of the stage person:reader/# (run), 0.36 m for 9.9 s, 1.5 m from a player at 15:36 (step 28098), alone, seed 2. At -410.5 3.2 61.2; -417.3 3.2 65.9.
+8. **somebody of the stage person:reader/# (wait)** in another body, act door: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In person somebody of the stage person:reader/# (mouth), 0.35 m for 3.8 s, 0.4 m from a player at 16:17 (step 29322), alone, seed 2. At -417.4 3.2 66.1.
+9. **copyists/surgeon** vanishes in sight, act names: 6 cases, 6 severe, 6 of them in sight, in 1 of 1 games. for 0.0 s, 26.6 m from a player at 16:48 (step 30250), alone, seed 2. At -333.4 -3.6 37.9; -333.4 -4.5 46.1.
+10. **somebody of the stage person:reader/# (frozen)** in another body, act door: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In person somebody of the stage person:reader/# (mouth), 0.35 m for 13.0 s, 1 m from a player at 15:58 (step 28761), alone, seed 2. At -417.4 3.2 66.1.
