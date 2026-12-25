@@ -16,7 +16,10 @@ echo $$ > "$home.lock/pid"; trap 'rm -rf "$home.lock"' EXIT
 me() { git -c user.name="${GIT_AUTHOR_NAME:-runner}" -c user.email="${GIT_AUTHOR_EMAIL:-runner@localhost}" "$@"; }
 
 begin() {
-  local id=$1 at=$home/$1 dir claim
+  local id=$1 at=$home/$1 dir claim want
+  # Only with the packs the job was sent with: on 24 December machines with the houses of the morning answered for the evening.
+  want=$(git show "refs/remotes/run/$id:tools/cloud/inputs.json" 2> /dev/null | node -p 'JSON.parse(require("fs").readFileSync(0)).files.core.sha256' 2> /dev/null) || want=
+  if [ -n "$want" ] && [ -e "$root/.cloud-core" ] && [ "$want" != "$(cat "$root/.cloud-core")" ]; then echo "$id left for others: it wants other packs. Here: git fetch, checkout of origin/build, tools/cloud/setup.sh --no-check"; return 0; fi
   # Whoever pushes this name first has the job: a second push of another commit is refused.
   claim=$(me commit-tree "$(git mktree < /dev/null)" -m "$(hostname) $$ $RANDOM $(date +%s%N)")
   git push -q "$remote" "$claim:refs/heads/took/$id" 2> /dev/null || return 0
