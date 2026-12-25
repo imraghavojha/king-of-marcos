@@ -1,0 +1,29 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+9.9 min in 226 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **05-still-water** | **all** | **100** | 143 | 59 | 139 | 0 | 1, 10 min |
+| 05 | players in another body | 35 | 35 | 3 | 3 | | |
+| 05 | soldiers vanishes in sight | 14 | 14 | 0 | 0 | | |
+| 05 | people of the stage above the floor | 8 | 9 | 0 | 0 | | |
+| 05 | players in a wall, house or prop | 8 | 8 | 0 | 0 | | |
+| 05 | people of the stage vanishes in sight | 8 | 8 | 0 | 0 | | |
+| 05 | soldiers jumps | 7 | 33 | 0 | 0 | | |
+| 05 | soldiers in a wall, house or prop | 7 | 23 | 0 | 0 | | |
+| 05 | people of the stage jumps | 7 | 7 | 0 | 0 | | |
+| 05 | soldiers appears in sight | 5 | 5 | 0 | 0 | | |
+| 05 | players jumps | 1 | 1 | 1 | 1 | | |
+| 05 | soldiers turns at once | 0 | 0 | 55 | 134 | | |
+| 05 | soldiers in another body | 0 | 0 | 0 | 1 | | |
+
+### 05-still-water
+1. **players** in another body, act coats, hall, sky, house, reeds, far, ride, call: 38 cases, 35 severe, 35 of them in sight, in 1 of 1 games. In player player mohit, 0.36 m for 11.1 s, 0 m from a player at 8:36 (step 15503), 4 players, seed 1. At 878.0 -38.6 -521.3; 838.6 -34.2 -537.0; 824.1 -35.3 -521.2; 849.7 -30.8 -550.7.
+2. **choir** vanishes in sight, act hall: 9 cases, 9 severe, 9 of them in sight, in 1 of 1 games. for 0.0 s, 3.9 m from a player at 3:13 (step 5800), 4 players, seed 1. At 869.9 -39.9 -527.1; 863.0 -40.0 -522.9.
+3. **somebody of the stage face#** vanishes in sight, act sky: 7 cases, 7 severe, 7 of them in sight, in 1 of 1 games. for 0.0 s, 1.6 m from a player at 4:23 (step 7893), 4 players, seed 1. At 652.1 -40.0 -379.2.
+4. **somebody of the stage skipper** above the floor, act ride, call: 6 cases, 6 severe, 5 of them in sight, in 1 of 1 games. 0.79 m above it for 1.9 s, 8.1 m from a player at 9:51 (step 17745), 4 players, seed 1. At 546.9 -38.6 -212.4; 553.4 -38.6 -193.9; 558.5 -38.6 -182.7; 563.2 -38.6 -172.3.
+5. **choir** jumps, act coats, hall: 30 cases, 30 severe, 5 of them in sight, in 1 of 1 games. 0.92 m for 0.0 s, 19.6 m from a player at 2:42 (step 4868), 4 players, seed 1. At 850.3 -34.2 -542.1; 856.9 -34.2 -547.1; 866.9 -34.8 -551.3; 874.0 -32.9 -567.8. Moved by `src/sim/army.ts:264 < src/sim/army.ts:292`
+6. **somebody of the stage swimmer** jumps, act reeds: 5 cases, 5 severe, 5 of them in sight, in 1 of 1 games. 1.79 m for 0.1 s, 0.6 m from a player at 6:49 (step 12291), 4 players, seed 1. At 726.9 -38.0 -255.3; 706.5 -38.0 -244.2; 680.0 -39.7 -222.8; 651.8 -39.7 -200.3.
+7. **somebody of the stage swimmer** above the floor, act house, reeds: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. 2.85 m above it for 57.2 s, 0.7 m from a player at 5:06 (step 9195), 4 players, seed 1. At 634.5 -39.7 -368.1; 680.3 -39.7 -223.3; 651.2 -39.7 -199.2.
+8. **players** in a wall, house or prop, act coats: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. In floor (woodFloor) of 3488, 0.27 m for 0.2 s, 0 m from a player at 0:23 (step 699), 4 players, seed 1. At 872.2 -39.5 -534.7.
+9. **players** in a wall, house or prop, act house: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. In piece boxes, 0.27 m for 0.2 s, 0 m from a player at 4:55 (step 8854), 4 players, seed 1. At 640.4 -41.4 -382.2; 648.6 -41.4 -367.1; 634.5 -41.4 -370.0.
+10. **choir** in a wall, house or prop, act hall: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. In floor (slab) of 436, 0.42 m for 0.1 s, 3.6 m from a player at 3:06 (step 5592), 4 players, seed 1. At 855.8 -34.7 -542.8; 849.3 -34.7 -537.7.
