@@ -42,7 +42,9 @@ The pieces wait for people. The wall (`front`) leans until nobody stands under i
 
 `crowd.ts` holds everybody who flees: about thirty neighbours who are only drawn, on four ways, each a function of the seconds since the step began. One falls and is pulled up. It also keeps people out of the lens and holds the places of the first line.
 
-The first fight: ten on foot and a rider. Two run out of the dust while the shutter is still going up (`line/charge`), four follow when the act begins (`line/left`), four more after 9 s alone or at once with friends (`line/right`). The rider gallops in as soon as somebody is in the open. The neighbours go inside five seconds after the wing has come down, so nobody stands between the line and the door.
+The first fight: ten on foot and a rider. Two run out of the dust while the shutter is still going up (`line/charge`), four follow when the act begins (`line/left`), four more after 9 s alone or at once with friends (`line/right`). The rider gallops in as soon as somebody is in the open. The neighbours leave during the quiet, each as late as they can and still be gone before the shutter is up (`gone` in `crowd.ts`): six through the hall and round the corner of the corridor, the others along the front and round the corner of the house. There they stay low. The mechanic waits behind whoever has the rifle, the friend round the other corner, where the way goes on. A test counts who stands between him and the men.
+
+The way back with the cables: whoever came through building 4 is shown out by its west door, past the pool and across the car park (`homeward` in `guide.ts`). The straight line to the truck goes through the shutter that has come down.
 
 The horn that begins the run follows curiosity: whoever goes on finding things gets up to three minutes, whoever has found nothing new for 26 s hears it earlier.
 

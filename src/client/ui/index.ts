@@ -124,8 +124,8 @@ export function create(): ClientModule {
       if (sense && (sense !== said || now - heard > 4000)) { said = sense; saidAt = now; }
       if (sense) heard = now;
       key.classList.toggle('on', !!sense && (use === 'help' || use === 'free' || use === 'pull' || now - saidAt < 3000));
-      // The first seconds with something in the hand. Whoever keeps it longer knows.
-      if (own?.holding !== held) { held = own?.holding; tossUntil = held ? now + 3500 : 0; }
+      // The first seconds with something in the hand. Whoever keeps it longer knows. In a flat where nothing has happened yet the first key a game teaches is not throwing: there it waits until the act has a goal.
+      if (own?.holding !== held && (words || !own?.holding)) { held = own?.holding; tossUntil = held ? now + 3500 : 0; }
       toss.classList.toggle('on', now < tossUntil && !use);
       // A scene with its own camera, or the end of the mission: nothing to press, nothing to count.
       root.classList.toggle('away', !!ctx.film?.holds || ended);

@@ -38,7 +38,10 @@ export function roommate(f: Frame) {
   // On the way somewhere he belongs to the mission.
   if (note.pose !== 'wait' && note.pose !== 'stand') return;
   // A body turns a ninth of a second after its note, and the mug stays in the hand.
-  const { yaw, mug, own } = stands(note.position, dogs), late = stands(note.position, dogs < 0 ? dogs : Math.max(0, dogs - 0.11)).yaw;
+  // Whom he speaks to he looks at, for as long as it takes to say it.
+  const me = f.s.players[0]?.position, says = me ? f.age('home/mate') : -1, turns = ease(0, 0.7, says) * (1 - ease(2.6, 3.8, says));
+  const turned = (yaw: number) => (says < 0 || !me ? yaw : yaw + Math.atan2(Math.sin(face(note.position, me) - yaw), Math.cos(face(note.position, me) - yaw)) * turns * 0.85);
+  const { yaw: before, mug, own } = stands(note.position, dogs), yaw = turned(before), late = stands(note.position, dogs < 0 ? dogs : Math.max(0, dogs - 0.11)).yaw + yaw - before;
   note.yaw = yaw;
   // `hark` lifts the head, as one does for the last of the tea.
   note.pose = mug > 0.6 ? 'hark' : 'stand';

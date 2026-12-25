@@ -3,6 +3,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { WEAPON_STATS } from '../../../src/shared/weapons.ts';
 import { host } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
+import { cos, DOOR, sin } from './places.ts';
 
 // A friend instead of a marker. Two of twenty games stood still where nobody would have known where to go: in the hall of
 // building 4 after a restart, with the friend already gone, and 24 m from a truck that had stopped charging without a word.
@@ -17,8 +18,30 @@ const BESIDE: Vec3 = [3616.8, -32.8, -374.6];
 /** Back with the cables. The way they came is shut by then, and his legs know nothing of a shutter: whoever came through 4 goes back past the pool and across the car park. */
 const THROUGH: Vec3[] = [[3547, -32, -357], [3566, -31.94, -366.5], [3577.5, -31.94, -374.2], BESIDE];
 export const ROUND: Vec3[] = [[3547, -32, -352], [3560, -32, -341], [3590, -32, -353], BESIDE];
+/** Metres out of building 4 and along its front, as front4() counts them. */
+const beside4 = (p: Vec3) => {
+  const x = p[0] - DOOR[0], z = p[2] - DOOR[2];
+  return [x * cos - z * sin, x * sin + z * cos];
+};
+/**
+ * The marker on the way back. It once pointed straight at the truck, and between them was the shutter that had come down: whoever trusted it
+ * ran against steel for ever. Whoever came through 4 is shown out by the west door, past the pool and across the car park.
+ */
+export function homeward(c: C, truck: Vec3): Vec3 {
+  if (c.counters['way/came'] !== 1) return truck;
+  const has = (id: number) => Number(!!c.counters['leads/' + id]),
+    p = c.players.filter((q) => q.health > 0).sort((a, b) => has(b.id) - has(a.id) || flat(a.position, truck) - flat(b.position, truck))[0]?.position;
+  if (!p) return truck;
+  const [out, along] = beside4(p);
+  // Inside, between the shutter and the west door.
+  if (out < -1.8 && out > -14 && along > -16 && along < 29) return LEAD[2];
+  if (out < 0 && along > 10 && flat(p, ROUND[1]) > COMES) return ROUND[1];
+  return along > 10 ? ROUND[2] : truck;
+}
 /** So near he goes on. So long nobody may stay behind before he calls. So long he is quiet after a call. So often he fetches somebody in one act. */
-const COMES = 6, CREW_CALLS = 10 * 30, CREW_TIMES = 3, ANSWER = 5 * 30, QUIET = 6 * 30, TIMES = 10, WITH = 20 * 30;
+const COMES = 6, CREW_CALLS = 10 * 30, CREW_TIMES = 3, ANSWER = 5 * 30, QUIET = 6 * 30, TIMES = 10, WITH = 20 * 30,
+  /** With the cables in somebody's hand the truck is the better help sooner. He once stood still for twenty seconds in each of two fights on the way back, and they with him. */
+  WITH_CABLES = 8 * 30;
 
 /** Somebody who fights is so near, and not in the street below a balcony. */
 function busy(c: C, at: Vec3, reach = 22, floor = true) {
@@ -69,7 +92,7 @@ export function lead(c: C, who: string, places: Vec3[], calls: Action[], key: st
   // Not for ever: after WITH seconds the way out is the better help.
   const near = key !== 'home' && busy(c, me.position, 12);
   if (!near) n[k('fight')] = c.tick;
-  const fight = near && c.tick - (n[k('fight')] ??= c.tick) < WITH;
+  const fight = near && c.tick - (n[k('fight')] ??= c.tick) < (key === 'back' ? WITH_CABLES : WITH);
   // A new order costs him his run-up, so only when they have gone somewhere else meanwhile.
   const come = (p: Vec3) => {
     n[k('toX')] = p[0];

@@ -183,3 +183,48 @@ test('with the cables the friend leads round the shutter that has come down, not
   assert.ok(nearest > 6, `he came within ${nearest.toFixed(1)} m of the closed shutter`);
   assert.ok(end < 12, `he got no nearer to the truck than ${end.toFixed(0)} m`);
 });
+// The marker once pointed through steel: 24 m to the truck in a straight line, and between them the shutter that had come down. Whoever trusted it stood there for ever.
+test('whoever came through building 4 is shown round it, never through the closed shutter', async () => {
+  const { homeward } = await import('../../content/missions/01-quiet-hours/guide.ts'), { front4 } = await import('../../content/missions/01-quiet-hours/places.ts');
+  const truck: Vec3 = [3612.5, -32.8, -372], at = (position: Vec3, came = 1) => homeward({ counters: { 'way/came': came }, players: [{ id: 0, health: 100, position }] } as never, truck);
+  const far = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+  // All over the hall and the corridor: out by the west door, not to the shutter.
+  for (const [a, c] of [[-3, -2], [-6, 0], [-10, -3], [-12.6, 2.6], [-12.6, 20], [-12.6, -10]]) assert.ok(far(at(front4(a, c)), front4(-2, -2.2)) > 25, `${a},${c}: ${at(front4(a, c))}`);
+  // Outside, by the pool, the way goes on, and across the car park it is the truck.
+  assert.notDeepEqual(at([3550, -32, -354]), truck);
+  assert.deepEqual(at([3592, -32, -353]), truck);
+  // Whoever came another way has no shutter before them.
+  assert.deepEqual(at(front4(-6, 0), 0), truck);
+});
+// In the first fight five neighbours, the mechanic and the friend stood between the rifle and the men it was for.
+for (const crew of [1, 2])
+  test(`${crew === 1 ? 'alone' : 'for two'}: when the first shot can fall, nobody of theirs is between them and the men, or in the door`, { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
+    const { Session } = await import('../../src/lab/session.ts'), { levelFor } = await import('../../tools/lab/level.ts'), { person } = await import('../../tools/lab/person.ts');
+    const s = new Session({ mission: M.id, seed: 1, act: 'run', players: ['raghav', 'aadin'].slice(0, crew).map((character, id) => ({ id, character, name: '' })) } as never, (await levelFor(M.id))()), g = s.game.s, who = Array.from({ length: crew }, (_, i) => person(s.game, 1 + i * 31, i)), v = g.army.view;
+    let snap = { tick: 0, players: g.players, soldiers: v, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups } as Parameters<(typeof who)[0]['play']>[0], armed = 0, line = 0, looked = 0, shot = false, before = 0;
+    const names = new Set<string>();
+    for (let t = 0; t < 30 * 160 && armed < 30 * 20; t++) {
+      const out = s.step(who.map((w) => w.play(snap)), ...who.map((w) => w.look));
+      snap = out.snapshot;
+      if (g.objective?.id === 'armed' && out.events.some((e) => e.type === 'shot')) shot = true;
+      if (g.objective?.id !== 'armed' || armed++ % 6) continue;
+      for (const p of g.players) for (let i = 0; i < v.count; i++) {
+        const dx = v.x[i] - p.position[0], dz = v.z[i] - p.position[2], d = Math.hypot(dx, dz);
+        if (!(p.health > 0) || !(g.army.hp[i] > 0) || v.pose[i] || d > 30 || d < 1.5 || Math.abs(v.y[i] - p.position[1]) > 3 || s.game.world.covered(p.position[0], p.position[1] + 1.55, p.position[2], v.x[i], v.y[i] + 1.2, v.z[i])) continue;
+        looked++;
+        for (const h of g.people) {
+          const a = h.position[0] - p.position[0], b = h.position[2] - p.position[2], u = (a * dx + b * dz) / d;
+          if (u > 0.4 && u < d - 0.3 && Math.abs(a * dz - b * dx) / d < 0.45) {
+            // Later the men are everywhere. Whoever has got away lies low by then, and one shoots over them.
+            if (!shot) before++;
+            else if (h.mode !== 'hide') line++;
+            else continue;
+            names.add(h.id); break;
+          }
+        }
+      }
+    }
+    assert.ok(looked > 20, 'no man was in sight: ' + looked);
+    assert.equal(before, 0, 'before the first shot: ' + [...names]);
+    assert.ok(line / looked < 0.02, `${line} of ${looked}: ${[...names]}`);
+  });

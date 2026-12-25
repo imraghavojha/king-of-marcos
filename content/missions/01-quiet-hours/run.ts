@@ -7,7 +7,7 @@ import { anim, unit } from '../../../src/sim/state.ts';
 import type { Action, Area, Big, MissionContext } from '../../../src/sim/mission.ts';
 import { polygon } from '../../../src/sim/region.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { GUIDE } from './crowd.ts';
+import { gone, GUIDE } from './crowd.ts';
 import { charging, dress, getaway, things, unstick } from './dropped.ts';
 import { cos, court, DOOR, front4, LAMP, LANE, MOUTH, O, PORCH, RIDES, sin, YAW } from './places.ts';
 
@@ -516,7 +516,7 @@ export function run(c: C) {
   if (at('quiet', 2, 'charge')) c.counters['line/runs'] = c.tick;
   charging(c);
   unstick(c);
-  if (at('quiet', 3.8, 'pulled')) c.act({ person: 'pullsUp', to: front4(-6.2, -3), pace: 'run' });
+  gone(c);
   // The dust itself comes from `fronts` on the two pieces. This is what one hears of it.
   if (at('corner', T.stone + 3.7, 'dust')) c.act({ signal: 'dust/front' });
   if (at('wing', WING_STARTS + WING_DOWN + 1.6, 'dust')) c.act({ signal: 'dust/front' });

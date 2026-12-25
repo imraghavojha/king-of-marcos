@@ -5,6 +5,7 @@ import { anim } from '../../../src/sim/state.ts';
 import { lines } from './lines.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import type { MissionContext } from '../../../src/sim/mission.ts';
+import { gone, IN, OUT } from './crowd.ts';
 import { court, front4, LANE, MOUTH } from './places.ts';
 
 // What lies on the way of the run and after it. Every few metres something that tells what has just happened, and people have to
@@ -123,9 +124,9 @@ export function dress(c: C) {
   c.act({ vehicle: 'horse', at: [HORSE[0][0], world.groundHeight(HORSE[0][0], HORSE[0][2], GROUND + 0.7), HORSE[0][2]], yaw: 0.3, tag: 'loose' });
   c.act({ piece: 'things', do: 'start', in: 0 });
   c.act({ vehicle: 'suburban', at: [3608.6, world.groundHeight(3608.6, -368.4, GROUND + 0.7), -368.4], yaw: 0.45 - Math.PI, tag: 'left/away' });
-  BANG.forEach((at, i) => c.act({ person: 'bang' + i, kind: 'neighbour', at, hideAt: front4(-6, -5 + 2 * i) }));
-  c.act({ person: 'drags', kind: 'neighbour', at: [3590.8, GROUND, -355.4], hideAt: front4(3, 8) });
-  c.act({ person: 'starter', kind: 'neighbour', at: STARTER, hideAt: front4(3, -6) });
+  BANG.forEach((at, i) => c.act({ person: 'bang' + i, kind: 'neighbour', at, hideAt: IN['bang' + i] }));
+  c.act({ person: 'drags', kind: 'neighbour', at: [3590.8, GROUND, -355.4], hideAt: OUT.drags });
+  c.act({ person: 'starter', kind: 'neighbour', at: STARTER, hideAt: OUT.starter });
   c.act({ signal: 'run/dressed' });
 }
 /** One who gets away, when the players are out in the open and can see it. */
@@ -272,13 +273,12 @@ export function press(c: C) {
   mark(c, 'line/comes');
   charging(c);
   unstick(c);
+  gone(c);
   if (counters['lot/search'] === undefined) {
     if (c.elapsed < 0.6 || !c.players.some(inTheOpen)) return;
     mark(c, 'lot/search');
     c.act({ spawn: { unit: 'cavalry', at: searcher(0).at, count: 1, fixed: true, group: 'searcher', contingent: 'orsola', pose: 'guard', yaw: searcher(0).yaw } });
     c.act({ signal: 'lot/search' });
-    // Whoever still stood out here runs inside, past the players.
-    ['runner0', 'runner1', 'runner4', 'runner6', 'runner7'].forEach((person, i) => c.person(person) && c.act({ person, to: front4(-5.4 - (i >> 1) * 1.3, -4.4 + (i % 2) * 2.6), pace: 'run' }));
     return;
   }
   const t = since(c, 'lot/search');

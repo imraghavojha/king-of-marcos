@@ -12,6 +12,7 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | moment/tv | The picture on the television goes dead. |
 | moment/glow | The same explosion, for real, far down Aquarena. |
 | moment/dogs | Every dog barks, then all of them stop at once. |
+| home/mate | The roommate says something and turns to whom he says it to. Only seen. |
 | moment/power | The lights drop out a few times. |
 | moment/horse | The horse at the hedge lifts its head. |
 | moment/neighbour | She films it from the next balcony. |
