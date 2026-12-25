@@ -151,7 +151,8 @@ export default {
         { id: 'gone', when: (c) => (c.elapsed > 0.1 ? (calmDown(c), true) : false), actions: [] },
         { id: 'read', when: (c) => c.elapsed > 1.5 && !!c.near('bench', 6), actions: [lines.read] },
       ],
-      done: (c) => c.id === 'names' && ((c.used('names') && mark(c, 'done')) || c.counters.done !== undefined || c.elapsed > 38),
+      // Not before `gone` has run: whoever stands at the bench already and is quicker than that would lose the people in the stacks he has saved.
+      done: (c) => c.id === 'names' && ((c.used('names') && c.elapsed > 0.1 && mark(c, 'done')) || c.counters.done !== undefined || c.elapsed > 38),
     },
   ],
 } satisfies Mission;
