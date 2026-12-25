@@ -122,6 +122,8 @@ function aboard(v: DrivingState, course: NonNullable<MovementWorld['course']>) {
   p[2] += fx * slide;
 }
 
+/** From so many metres per second sideways on tyres slide and no longer hold, and what they then take off it in a step: one and a half g. */
+const LOOSE = 4, RUBS = 0.5;
 /** Changes `v`. Only the host really breaks walls. Whoever predicts can say in `impact` what he expects to give way. */
 export function integrateVehicle<T extends DrivingState>(
   v: T,
@@ -162,7 +164,10 @@ export function integrateVehicle<T extends DrivingState>(
   // Rotate the old momentum into the new wheel frame, then bleed
   // lateral speed slowly under handbrake and quickly when grip returns.
   const turn = v.yaw - oldYaw;
-  v.slip = ((v.slip ?? 0) * Math.cos(turn) + v.speed * Math.sin(turn)) * (drift ? 0.963 : boat ? 0.83 : 0.68);
+  v.slip = (v.slip ?? 0) * Math.cos(turn) + v.speed * Math.sin(turn);
+  // Tyres that have let go rub off so much and no more. Only the handbrake or a blow gets a car there, no bend does.
+  if (road && !drift && Math.abs(v.slip) > LOOSE) v.slip -= Math.sign(v.slip) * RUBS;
+  else v.slip *= drift ? 0.963 : boat ? 0.83 : 0.68;
   const vx = dx * v.speed - dz * v.slip,
     vz = dz * v.speed + dx * v.slip;
   const x = p[0] + vx / 30,
