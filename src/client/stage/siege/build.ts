@@ -186,9 +186,10 @@ export function material() {
   const past: Node = metres(eaten).toConst(), left: Node = metres(holds.sub(eaten)).toConst();
   const coal: Node = smoothstep(-0.004, 0.012, eaten).mul(lit).toConst(), singed: Node = smoothstep(-0.06, 0, eaten).mul(lit).toConst();
   // Char breaks across the grain and along it into plates, 3 by 5 cm, no two alike, some never parted. Seen from so far that a plate is
-  // hardly a pixel, only their average is left.
+  // hardly a pixel, only their average is left. What bends the cracks moves them by less than half a plate: by more than one, neighbours ran
+  // together into islands as large as a hand, and in firelight a post looked like tortoise shell.
   const near: Node = smoothstep(0.016, 0.005, pixel).toConst(), bend: Node = pore.rg.sub(0.5).toConst(), any = (n: Node): Node => n.sin().mul(43758.5453).fract();
-  const rows: Node = lay.x.div(0.036).add(bend.x.mul(3.4)).add(bend.y.mul(0.9)).add(lay.w.mul(3.3)).toConst(), row: Node = rows.floor().toConst(), step: Node = any(row.mul(12.99)).toConst(), files: Node = lay.y.div(step.mul(0.045).add(0.035)).add(step.mul(17)).add(bend.y.mul(3)).toConst(), file: Node = files.floor().toConst(), dice: Node = any(row.mul(7.13).add(file.mul(3.71))).toConst();
+  const rows: Node = lay.x.div(0.036).add(bend.x.mul(0.9)).add(bend.y.mul(0.3)).add(lay.w.mul(3.3)).toConst(), row: Node = rows.floor().toConst(), step: Node = any(row.mul(12.99)).toConst(), files: Node = lay.y.div(step.mul(0.045).add(0.035)).add(step.mul(17)).add(bend.y.mul(0.8)).toConst(), file: Node = files.floor().toConst(), dice: Node = any(row.mul(7.13).add(file.mul(3.71))).toConst();
   const sideways: Node = rows.fract().sub(0.5).toConst(), lengthways: Node = files.fract().sub(0.5).toConst(), open: Node = smoothstep(0.36, 0.62, fine.r).mul(0.0034).add(0.0008).toConst(), rough: Node = pore.b.sub(0.5).mul(0.007).toConst();
   const toRow: Node = float(0.5).sub(sideways.abs()).mul(0.036).add(rough).add(smoothstep(0.52, 0.4, fine.b).mul(0.004)).toConst(), toFile: Node = float(0.5).sub(lengthways.abs()).mul(0.055).add(rough).add(any(file.mul(5.3).add(row)).lessThan(0.3).select(0.02, 0)).toConst();
   const gap: Node = mix(0.16, smoothstep(open.add(0.0022), open.mul(0.5), toRow.min(toFile)), near).mul(wood).toConst(), round: Node = smoothstep(99, 100, lay.w).toConst();
@@ -196,7 +197,7 @@ export function material() {
   const split: Node = smoothstep(0.009, 0.002, lay.x.sub(wander).add(fine.b.sub(0.5).mul(0.03)).abs()).mul(smoothstep(0.46, 0.56, grain.r)).mul(wood).toConst(), edge: Node = smoothstep(0.03, 0.004, rim.add(pore.g.sub(0.5).mul(0.03))).mul(round.oneMinus()).mul(wood).toConst();
   const down: Node = normalWorldGeometry.y.negate().toConst(), old: Node = smoothstep(0.03, 0.2, eaten).max(cool).toConst();
   const bloom: Node = smoothstep(0.42, 0.62, broad.r.add(fine.g.sub(0.5).mul(0.5)).add(dice.sub(0.5).mul(0.16).mul(near)).add(down.mul(-0.06)).add(edge.mul(0.08))).mul(old).mul(gap.oneMinus()).toConst();
-  const char: Node = mix(vec3(0.0075, 0.007, 0.0068), vec3(0.024, 0.023, 0.023), dice.mul(near).mul(0.5).add(0.25).mul(grain.r.mul(1.4).add(0.2))).mul(gap.max(split).mul(-0.8).add(1)).toConst();
+  const char: Node = mix(vec3(0.0085, 0.008, 0.0078), vec3(0.019, 0.0182, 0.018), dice.mul(near).mul(0.5).add(0.25).mul(grain.r.mul(1.4).add(0.2))).mul(gap.max(split).mul(-0.62).add(1)).toConst();
   const burnt: Node = mix(char, vec3(0.056, 0.054, 0.052).mul(pore.g.add(0.4)), bloom.mul(mix(0.12, 0.7, wood)));
   m.colorNode = mix(color.mul(mix(vec3(1), vec3(0.34, 0.24, 0.17), singed)), burnt, coal.mul(0.97));
   // What glows, from hot to nearly out. On a skin the rim that is being eaten, broken here and there. On wood the line where the fire goes on.

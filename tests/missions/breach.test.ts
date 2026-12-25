@@ -5,7 +5,10 @@ import { Game } from '../../src/sim/index.ts';
 import { wound } from '../../src/sim/combat.ts';
 import { startAt } from '../../src/lab/adapter.ts';
 import { levelFor } from '../../tools/lab/level.ts';
-import { big } from '../../content/missions/16-first-day/breach.ts';
+import { Lens, project } from '../../tools/lab/view.ts';
+import { toWorld } from '../../src/shared/course.ts';
+import { guideOf } from '../../src/lab/adapter.ts';
+import { big, LANDED } from '../../content/missions/16-first-day/breach.ts';
 import { areas, CREST } from '../../content/missions/16-first-day/places.ts';
 import { firstDay as score } from '../../src/client/stage/missions/16-first-day.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
@@ -226,4 +229,25 @@ test('nobody of the town stands between the lens and one of two who hang beside 
     }
   });
   assert.ok(hung > 30, `${hung}`);
+});
+
+test('the burning tower: all of it is in the picture for more than two and a half seconds with nothing round him, and then it comes down beside him', built, () => {
+  let lens: Lens | undefined, all = 0, best = 0, wreck = 0, look: [number, number] = [0, 0], least = 99, over = false;
+  breach(130, 'over', undefined, (g, out) => {
+    const step = big.steps[g.s.acts.big?.step ?? -1]?.id, v = g.s.army.view, course = g.world.course!, k = course.piece('burning'), p = out.snapshot.players[0];
+    if (['hold', 'turns', 'look'].includes(step)) for (let i = 0; i < v.count; i++) if (v.engine[i] === 4) wreck++;
+    if (step !== 'turns') return;
+    lens ??= new Lens(g.world);
+    // Whoever leaves the mouse alone: the game turns him there.
+    const to = guideOf(g)!.at;
+    look = [Math.atan2(p.position[0] - to[0], p.position[2] - to[2]), Math.min(0.28, look[1] + 0.02)];
+    const eye = lens.step(out.snapshot, p, look, out.events, guideOf(g)), pose = course.pose(k, g.s.time), corners = [-2.3, 2.3].flatMap((x) => [0, 18.8].flatMap((y) => [-2.6, 2.6].map((z) => toWorld(pose, [x, y, z])))), at = corners.map((q) => project(eye, q));
+    all = at.every(([x, y, z]) => z > 0.3 && Math.abs(x) < 1 && Math.abs(y) < 1) ? all + 1 : 0; best = Math.max(best, all);
+    if (course.state.gone.includes(k) || !course.state.thens[k]) return;
+    // How far its lying side is from him, across.
+    if (g.s.time - course.state.thens[k] >= (LANDED - 0.1) * 30) { over = true; for (let y = 4; y < 19; y++) for (const z of [-2.6, 2.6]) { const [x, , w] = toWorld(pose, [0, y, z]); least = Math.min(least, Math.hypot(x - p.position[0], w - p.position[2])); } }
+  });
+  assert.equal(wreck, 0, 'the wreck of the second tower stands round him like two walls');
+  assert.ok(best > 75, `all of it for ${(best / 30).toFixed(1)} s`);
+  assert.ok(over && least > 1.5 && least < 9, `it comes down ${least.toFixed(1)} m from him`);
 });

@@ -62,7 +62,10 @@ export class Inferno {
       const grown = Math.min(1, Math.max(0, (this.level - from) / 0.13)) * Math.min(1, Math.max(0, (until - this.level) / 0.08)) * (over < 0 ? 1 : 0.45 + 0.4 * left); if (grown < 0.08) continue;
       // In the wreck half of them are enough, and rain gets the better of them one after another.
       if (over > 0 && (i % 2 || left * 6 < (i / 2) % 6)) continue;
-      const p = tower.where(part, at); fx.ignite(p, size * grown, 0.3, 700 + i, !!column && over < 20);
+      // A small fire has a lamp of its own that throws no shadow. Six of those under the boards lit every plank from below, as gold as the next. So on the ground one
+      // in two is large enough (1.2 m) for the one fire light that throws shadows, which stands outside: under the wreck it comes in through the gaps. The others are low.
+      const wide = over < 0 ? size * grown : i % 4 ? 0.42 * (0.4 + 0.6 * left) : left > 0.35 ? 1.25 + 0.35 * left : 0.42;
+      const p = tower.where(part, at); fx.ignite(p, wide, 0.3, 700 + i, !!column && over < 20);
     }
     // A flat flame before the lens shows its edge. So none begins within a few metres of it: there the shared flames do the work.
     const eye = ctx.camera.position, close = (p: Vec3, metres: number) => (p[0] - eye.x) ** 2 + (p[1] - eye.y) ** 2 + (p[2] - eye.z) ** 2 < metres * metres;
