@@ -22,7 +22,7 @@
 
 ## The sixteen missions
 
-2026-12-25 21:14 UTC, commit 993f1e0f, lab build 213dfbf6-ad8b9c61, 320 games, each played to its end.
+2026-12-25 21:46 UTC, commit 993f1e0f, lab build 213dfbf6-ad8b9c61, 320 games, each played to its end.
 
 | Mission | Written in | Everybody of the lab gets to the end, from wherever they had got to | And without seeing the marker | Rules still broken, and whose | Big moment | Can it be missed? |
 |---|---|---|---|---|---|---|
@@ -187,7 +187,7 @@ What was found there and is mended by its authors in the second: the marker that
 
 ## The numbers
 
-Build `213dfbf6-ad8b9c61`, 574 games, 119 hours of play, 2 seeds. 384 of them by people.
+Build `213dfbf6-ad8b9c61`, 575 games, 119 hours of play, 2 seeds. 384 of them by people.
 
 ### All missions
 
@@ -262,7 +262,7 @@ All missions together. Those who misbehave do so for three minutes, and then pla
 | runner | 16 | 94 % | 1.4 | 3.5 | 0.3 |
 | seeker | 16 | 94 % | 0.1 | 1.5 | 0.1 |
 | sitter | 16 | 88 % | 0.1 | 0.8 | 0.3 |
-| speedrunner | 15 | 93 % | 0.4 | 2.4 | 0.3 |
+| speedrunner | 16 | 94 % | 0.4 | 2.6 | 0.3 |
 | trespasser | 15 | 87 % | 0.1 | 1.0 | 0.1 |
 | vandal | 16 | 94 % | 1.6 | 4.0 | 0.1 |
 | wanderer | 16 | 94 % | 0.6 | 2.8 | 0.2 |
@@ -279,7 +279,7 @@ Share of all games of a mission in which it broke at least once. The rules are t
 | 04-new-year | 3 % |  | 6 % |  |  |  |
 | 05-still-water | 6 % | 6 % |  | 14 % |  |  |
 | 06-home-court | 92 % |  |  |  |  |  |
-| 07-high-water | 9 % | 3 % |  |  |  |  |
+| 07-high-water | 11 % | 3 % |  |  |  |  |
 | 08-command-performance | 3 % |  |  |  |  |  |
 | 09-top-down |  | 6 % |  |  |  |  |
 | 10-epiphany | 3 % |  |  |  |  |  |
@@ -436,7 +436,7 @@ Share of all games of a mission in which it broke at least once. The rules are t
 
 ### 07-high-water
 
-35 games, 24 by people. The act table is about people, everything else about everybody.
+36 games, 24 by people. The act table is about people, everything else about everybody.
 
 | act | games | time (10–90 %) | ends | downs | restarts | play lost | ammunition left | dry | intensity from begin to end, calm |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

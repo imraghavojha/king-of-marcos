@@ -1,4 +1,4 @@
-state: working
+state: done
 step: **the table of the sixteen missions stands on 993f1e0f (everybody to the end, 192 of 192), and so do the ten changes from the balance in bulk, each with its number (docs/BALANCE.md).** All 384 games of people and the other twelve kinds of players are in, all of mission 11 played again after a fault of the lab. The player who does not see the marker gets to the end of 6 of 16
 **FIRST OF ALL: `tests/needs/sweeper.patch`. In mission 9 the whole game can freeze for everybody, in an endless loop (one line).**
 **MISSING IN BUILD 993f1e0f, please take:** `tests/run.mjs` with `tests/order.mjs` (without it a test that hangs goes on for ever and holds a core), `tests/stage/stage.test.ts` without the eleven dead ones, `docs/BALANCE.md`, and in `tests/needs` **`bus` (mission 8 cannot end when the bus stands off the bank)**, **`wallside` and `stair` (mission 13 can stand still for ever on the garage, with friends often)**, **`run-off` (a friend who runs off stops six missions: whoever dies comes back beside him, a kilometre from the goal)**, **`left-behind` (mission 9 waits for ever for whoever is still in the house, and does not tell them)**, `steps`, `awnings`, `old-main` (its test has not run since the 24th), `campaign`, `row` and `speed`: the exact list is under "Take over".
@@ -24,9 +24,9 @@ Merged with `build` 993f1e0f. New or changed against it, and nothing else:
 - `tests/missions/home-court.test.ts`: the film's dress gets a real group. `src/client/characters/motion/motion.test.ts`: a line that only imports types is no import. `switch.test.ts` beside it: what is on is read before the first test, not in it
 - `tests/stage/stage.test.ts`: the eleven skipped ones, see below
 - `tests/stage/panic.test.ts`: counts its own computing instead of the clock, see "The quick check"
-- `tools/lab/balance-road.ts`: a driver who does not turn round for an arrow that jumps, and does not take a detour to a place he can see. `tools/lab/balance-table.ts` new, `balance.ts` and `balance-tell.ts`: which box on the ground was taken
+- `tools/lab/balance-road.ts`: a driver who does not turn round for an arrow that jumps, does not take a detour to a place he can see, and gets out behind a car that crawls. `balance.ts` also says when a game never comes back, and unlocks what an act it leaves out would have unlocked. `tools/lab/balance-table.ts` new, `balance.ts` and `balance-tell.ts`: which box on the ground was taken
 - `docs/BALANCE.md`, `acts-old-walk.jsonl`
-- `tests/needs/`: `awnings`, `bus`, `campaign`, `old-main`, `stair`, `steps`, `sweeper` and `wallside` new, `row` and `speed` made again. All others that lay there loose go: `arrow-11`, `arrow-12`, `arrow-tool`, `bench`, `speaker`, `cloth`, `signals`
+- `tests/needs/`: `awnings`, `bus`, `campaign`, `left-behind`, `locked`, `old-main`, `run-off`, `stair`, `steps`, `sweeper` and `wallside` new, `row` and `speed` made again. All others that lay there loose go: `arrow-11`, `arrow-12`, `arrow-tool`, `bench`, `speaker`, `cloth`, `signals`
 ## Patches
 Every one applies to 993f1e0f with `git apply tests/needs/<name>.patch`.
 | patch | for | what it mends | shown by |
@@ -57,7 +57,9 @@ No longer needed, mended by their authors in 993f1e0f: `arrow-motel` (the marker
 
 **The whole suite on 993f1e0f as it is:** 313 files, 3202 pass, 13 fail, 2 skipped, 2719 s with four at once (`tests/TABLE.md`, new column: how long a file needs before its first test). A long file is shared out over the cores by its tests. Until today tests that come from a helper file (`tower.ts`, `every.ts`, `keep.ts`) ran again in every share, so older totals counted some of them more than once; that is mended in `tests/order.mjs`.
 
-With the first nine patches in and every file from its last test to its first: 13 fail, and not all the same ones. Ten of them wait for their authors, see "Needs from others" (5 sound, 3 campus, 1 in mission 7, 1 in mission 14), two need models that are only on your machine. The thirteenth was a test that leaned on the one before it, `switch.test.ts`: mended.
+**The whole suite with all thirteen patches in at once:** they apply together, 3206 pass, 12 fail, 3 skipped, 1859 s. Ten of the twelve wait for their authors, see "Needs from others" (5 sound, 3 campus, 1 in mission 7, 1 in mission 14), two need models that are only on your machine. The third skip is `awnings`, whose shops are models too.
+
+From the last test to the first (with the first nine patches, and later the 31 files whose tests come from helpers): nothing leans on its order any more. `switch.test.ts` did, and is mended.
 
 Tried and dropped: keeping the ground of a mission between two games of the same test file. 16 % less on `toll-road`, for a helper that has to know the inside of `land.ts`.
 ## Needs from others
@@ -72,4 +74,5 @@ Tried and dropped: keeping the ground of a mission between two games of the same
 - **Only on your machine**: `tools/city/buildings/hero.test.ts` and one test of `strip-kit/access.test.mjs` need `example/model.glb` and `strip-burger/model.glb`, which are not in the repository. I could not run them
 - **package.json**: `"check:quick": "node tests/run.mjs --quick"`
 ## Open
-- The whole suite once more, with all thirteen patches in, is playing
+- Nothing of mine. What is left needs others: the thirteen patches, the ten tests above, the ten changes in `docs/BALANCE.md`
+- The table is green but for those ten. I did not make them green: each of them is right
