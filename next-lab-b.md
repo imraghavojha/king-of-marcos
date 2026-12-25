@@ -1,6 +1,6 @@
 # The lab on cloud/next: missions 05, 07, 08, 10
 
-next, 4 of 4 missions, WHAT LOOKS BAD: mission 7 on 8b7418c6 can be finished, but in `horse` whoever steps off the glass boat at 472,-39,165 does not get back on it (7 of 23 games, 60 to 170 s, trial 32 s at most), and at the drum (475,-44,100) most are held 10 to 27 s. Missions 5, 8, 10: nothing new that stops anybody. Lab, finished: 05: 23/25 on ea800de7, 07: 21/25 on 8b7418c6, 07: 22/25 on ea800de7, 08: 23/25 on ea800de7, 10: 23/25 on 53d2176c, 10: 23/25 on ea800de7
+next, 4 of 4 missions, WHAT LOOKS BAD: mission 7 on 8b7418c6 can be finished, but in `horse` whoever steps off the glass boat at 472,-39,165 does not get back on it (7 of 23 games, 60 to 170 s, trial 32 s at most), and at the drum (475,-44,100) most are held 10 to 27 s. Missions 5, 8, 10: nothing new that stops anybody. Lab, finished: 05: 23/25 on ea800de7, 07: 22/25 on 8b7418c6, 07: 22/25 on ea800de7, 08: 21/23 on 53d2176c (still playing), 08: 23/25 on ea800de7, 10: 23/25 on 53d2176c, 10: 23/25 on ea800de7
 
 `npm run lab -- <mission> --seeds 2`, all games, four at a time, up to 25 minutes to finish. Finished: without the moment games. A standstill: he wants to go and stays within 1.2 m for 10 s. A fall: more than 4 m. Both are logged by a watcher beside the lab, which changes nothing.
 Trial is 2e34ca2f with the pack of its own inputs.json. Between the two differ the code, the pack (next has the new ground) and the lab's player, who is newer on next.
@@ -15,7 +15,8 @@ Commits: 05, 07, 08 and 10 were first played on ea800de7, so WITHOUT the wall re
 - **Mission 7, `drum`, 475, -44, 100.** Now most games are held there, on ea800de7 four, on trial three. In control 1 the bus stops beside the drum, he gets out between it and 16 men, and it takes him 30 s to the drum. The act is not longer for it: median 49 s, trial 50 s.
 - **Mission 7 as a whole is not slower:** median over the 16 games played on all three builds 980 s, ea800de7 1051 s, trial 1013 s.
 - **Mission 8, `death`:** 4 of 14 moment games miss a part of the big moment, on trial the same four too.
-- **Pair 1 in mission 7** was cut off on 8b7418c6 and on trial at 300 s of computing, because this machine played too much at once. That is no fault of the game. It is played again with more room; until its result stands here it counts as not finished.
+- **Pair 1 in mission 7** was first cut off at 300 s of computing, because this machine played too much at once. Played again with more room it finishes on 8b7418c6 after 917 s. On trial it was cut off the same way, and played again: finishes after 797 s.
+- **What this does not show:** how hard it is. The players who bring a mission to its end cannot be hurt and never run out of ammunition, so a deadly fall and the effect of the wall repair on hits and downs cannot be seen here. Falls are listed with their depth for that reason. In a hang or a stand only somebody who wants to move counts.
 
 ## Mission 05 on ea800de7: 23 of 25 finished
 
@@ -42,12 +43,11 @@ Falls: 3 places
 
 Moment games without a miss: 7 of 7.
 
-## Mission 07 on 8b7418c6: 21 of 25 finished
+## Mission 07 on 8b7418c6: 22 of 25 finished
 
 Not finished:
 
 - pair 2: more than 300 s of computing, stopped at 410 s of play in "horse". On trial: more than 300 s of computing, stopped at 570 s of play in "horse"
-- pair 1: more than 300 s of computing, stopped at 650 s of play in "horse". On trial: more than 300 s of computing, stopped at 590 s of play in "horse"
 - stranger 2: time was up, in `drum` after 1500 s. On trial: not finished either, in `drum`
 - stranger 1: time was up, in `drum` after 1500 s. On trial: not finished either, in `drum`
 
@@ -112,6 +112,45 @@ The lab's own list:
 - soldiers stacked, `water`, 1x, pair 1: two men in one place for 3 s (442, -42, 187)
 
 Moment games without a miss: 7 of 7.
+
+## Mission 08 on 53d2176c: 21 of 23 finished (still playing)
+
+Not finished:
+
+- stranger 2: time was up, in `herald` after 1500 s. On trial: not finished either, in `death`
+- stranger 1: time was up, in `battle` after 1500 s. On trial: not finished either, in `herald`
+
+Standstills and hanging: 1 place
+
+| act | place | who (seed) | how long | on trial |
+|---|---|---|---|---|
+| `bridge` | 151, -38, 290 | speedrunner 2 | 1x, up to 10 s | not there, 1 of these 1 games played |
+
+Falls: 9 places
+
+| act | lands at | who (seed) | how deep | on trial |
+|---|---|---|---|---|
+| `queue` | 96, -38, 266 | jumper 1+2 | 3x, 4 to 4 m | there too: speedrunner 2 |
+| `herald` | 154, -35, 248 | jumper 2, vandal 2 | 3x, 5 to 6 m | not played |
+| `queue` | 9, -16, 48 | trespasser 2, wanderer 2 | 2x, 5 to 5 m | not played |
+| `storm` | 147, -35, 249 | stranger 1 | 1x, 6 to 6 m | there too: stranger 1 |
+| `battle` | 97, -38, 270 | stranger 1 | 1x, 4 to 4 m | not there, 1 of these 1 games played |
+| `swords` | 154, -35, 249 | control 1 | 1x, 6 to 6 m | not played |
+| `herald` | 141, -34, 261 | stranger 2 | 1x, 5 to 5 m | there too: stranger 1 |
+| `fall` | 148, -35, 250 | jumper 2 | 1x, 6 to 6 m | not played |
+| `bridge` | 136, -35, 247 | vandal 2 | 1x, 6 to 6 m | not played |
+
+The lab's own list:
+
+- moment missed, `death` second, 4x, moment goes down 1, moment plays along 1, moment shoots elsewhere 1, moment stays behind 1: stays behind: "second" in sight for 23% of the 8.5 s, more than half is needed (147, -34, 259)
+- moment missed, `death` theirs, 4x, moment goes down 1, moment plays along 1, moment shoots elsewhere 1, moment stays behind 1: stays behind: "theirs" in sight for 14% of the 6.0 s, more than half is needed (144, -34, 261)
+- moment missed, `death` fall, 3x, moment goes down 1, moment plays along 1, moment stays behind 1: stays behind: "fall" in sight for 1% of the 3.5 s, more than half is needed (145, -34, 258)
+- moment missed, `death` rise, 3x, moment goes down 1, moment plays along 1, moment stays behind 1: stays behind: "rise" in sight for 49% of the 6.5 s, more than half is needed (143, -34, 262)
+- moment missed, `death` first, 3x, moment goes down 1, moment plays along 1, moment shoots elsewhere 1: plays along: "first" in sight for 43% of the 6.0 s, more than half is needed (144, -34, 259)
+- moment missed, `death` cut, 2x, moment plays along 1, moment stays behind 1: stays behind: "cut" in sight for 30% of the 9.0 s, more than half is needed (145, -34, 259)
+- moment missed, `death` king, 1x, moment shoots elsewhere 1: shoots elsewhere: "king" in sight for 38% of the 14.6 s, more than half is needed (144, -34, 260)
+
+Moment games without a miss: 10 of 14.
 
 ## Mission 08 on ea800de7: 23 of 25 finished
 
