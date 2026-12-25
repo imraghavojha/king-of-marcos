@@ -1,1 +1,1 @@
-state: working | ten-metres, 24 of 48 games
+state: working | ten-metres, 36 of 48 games
