@@ -1,5 +1,5 @@
 state: working
-step: cloud/play-06, the gameplay pass on mission 6. All three acts are done: `out`, `dark`, and the hold before the fall in `board`. Next the report on the mission, then mission 8.
+step: cloud/play-06, the gameplay pass on mission 6. All three acts are done: `out`, `dark`, and the hold before the fall in `board`. The report on the mission is below. Next mission 8, first `sparks`.
 
 ## Missing in build, from my last work on mission 8
 `build` has it up to 84dcc149. Four commits after that are not in it, and are merged into this branch:
@@ -8,6 +8,27 @@ step: cloud/play-06, the gameplay pass on mission 6. All three acts are done: `o
 - 431876ea: after the Herald the stage is dark and lanterns lead to the bus
 
 The critic wants `swords` much shorter. That comes after mission 6, so there is no hurry with the first one.
+
+## Report: the gameplay pass on mission 6
+Whole games on seeds 1 to 8 alone and 1 to 4 with four, `zz-acts`, on 12bb555c with my work. Each cell: enemy near / attacks / health lost a minute / longest nothing.
+
+| act | alone before | alone after | four before | four after |
+|---|---|---|---|---|
+| `out` | 26 % / 2.6 % / 0 / 11 s | 46 % / 3.8 % / 3 / 9 s | 47 % / 0.4 % / 0 / 10 s | 61 % / 2.4 % / 0 / 5 s |
+| `board` with the fall | 42 % / 0.4 % / 2 / 12 s | 53 % / 6.2 % / 16 / 14 s | 31 % / 1.3 % / 9 / 1 s | 37 % / 0.9 % / 1 / 6 s |
+| `dark` | 31 % / 4.1 % / 19 / 11 s | 53 % / 15.6 % / 51 / 11 s | 30 % / 0.5 % / 0 / 7 s | 77 % / 7.0 % / 10 / 5 s |
+
+These are the last numbers, with all three acts in. The tables under Take over were made act by act, so they differ: the same seed is another game as soon as an act before it changes.
+All 12 games finish, as before: 10:14 to 12:45 alone (10:02 to 12:42 before), 8:25 to 10:11 with four (8:44 to 9:13).
+**Not reached:**
+- **Downs.** 0 in eight games alone and 1 in four games with four. Wanted are 1 to 2.5 and 2 to 4.5 in ten minutes. The three acts hurt now, but nobody goes down in them. The bots shoot well; whether people do go down has to be seen before anybody makes it harder.
+- **Near**, 60 % in all three alone, and the attacks in `out`, and in `board` with four.
+
+**What only people can judge:** whether one hears where the chain, the shield and the prayer are (the sounds do not exist yet, and without them the dark is unfair); whether the 1.4 s of silence frighten or only confuse; whether anybody thinks of shutting the door on the dog, or of the bread; whether one stays and fights on the court before the bridge or simply runs; whether the hold makes the fall smaller or bigger.
+
+**Lines that need a voice** (none of them from these three acts, all from the way in and the critic's five; `lines.ts`): neighbour: `walk4`, `went`, and `janitor`, which has a new text. raghav: `blowIt`, `where`, `two`, `when`. aadin: `band`. dhruv: `other`, `idleHorn`. mohit: `north`, `front`. Gone: `box`, `sameGuy`, `again`, `idleBox`.
+
+**With Set pieces:** merged for a try with eade428d, in a copy that I have not pushed. Only `src/client/stage/missions/06.ts` clashes, in two places: keep their import of `06-fall.ts`, and one of the two numbers for `hidden/second` (0.7 mine, 0.82 theirs; I took theirs). With that `tsc` is clean and all 81 tests of the mission pass.
 
 ## Take over
 **Gameplay pass, act `board`: the hold before the fall** (two commits: the act, and its staging in `06.ts`). Nothing in the big moment, and nothing in `fall.ts`, `board.ts`, `army.ts`, `06-fall.ts`.
@@ -95,5 +116,6 @@ Mission 6 as it was, on 30f4a17d: 64 of 65 tests (the cameras of the film failed
 - **Sound** (`src/client/audio`): `scent/lifts` (a chain that stops), `scent/hears` (one deep breath through the nose, then the chain pulls tight), `scent/gate` (sniffing), `scent/runs` (claws on tiles, coming nearer), `scent/claws` (scratching on wood), `scent/eats`, `leaf/shut`, `leaf/opens`. Without `scent/hears` one sees it before one hears it, and it should be the other way round.
 - **Set pieces (the act `board` of mission 6)**: `fall.ts`, `board.ts`, `army.ts`, the entry `board` in `index.ts`, and the board in `src/client/stage/missions/06.ts` are yours from now on. I have nothing unpushed in them, b3ec14cc is all of it. No fault to report yet: the lab has not played `board` since b3ec14cc.
 ## Open
+- Mission 6, `star`: whoever cuts the cable on the roof goes on fighting there if one of us splices it while the others are still at him. In one of four games with four (seed 1) he knocked somebody down after the horn. Not from this pass, and the act is on the list to leave alone, so I have not touched it.
 - Mission 8, before `swords` gets shorter, as a commit of its own: the player who shoots elsewhere sees `sparks` (big.ts:81) for 28 % of its 10.0 s with the new walk (ec0bb15b). It has to be more than half, with room to spare, on seeds 1 to 3 (`npm run lab -- moments 08`).
 - Not mine, leave alone: the drawing function Residents adds to `06.ts` and to `08.ts`.

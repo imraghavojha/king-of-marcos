@@ -1,19 +1,19 @@
 # 6 · Home Court, as it is
 
-Twelve acts, one building. The acts are in `index.ts`, the keys in `keys.ts`, the way out with the eight in `lead.ts` and `missing.ts`, what one prepares in `ready.ts`, the roof in `roof.ts` and `ladder.ts`, what the eight people do in `people.ts`, the army in `army.ts`, the bridge, the board and the stands in `board.ts`, the big moment in `fall.ts`, all distances in `places.ts` (hall metres: x from the west stand to the east stand, z south, 0 is the court).
+Twelve acts, one building. The acts are in `index.ts`, the way in with their own horn in `horn.ts`, the keys in `keys.ts`, the dog in `scent.ts`, the hold before the fall in `siege.ts`, the groups of the dark in `blind.ts`, the way out with the eight in `lead.ts` and `missing.ts`, what one prepares in `ready.ts`, the roof in `roof.ts` and `ladder.ts`, what the eight people do in `people.ts`, the army in `army.ts`, the bridge, the board and the stands in `board.ts`, the big moment in `fall.ts`, all distances in `places.ts` (hall metres: x from the west stand to the east stand, z south, 0 is the court).
 
 | Act | Goal | Ends when |
 |---|---|---|
+| yard | Blow their horn | the horn is blown, by us or by him, and the way is free |
 | doors | Get inside | somebody stands on the floor of the hall |
 | keys | Get his keys | somebody has the ring: off his belt while he kneels over his shoe, or off the floor. Woken, he throws it down after 40 s |
 | pens | Open four pens | all four are open |
 | out | Lead them out | the bar is off the last door, and the army stands behind it |
 | missing | Find the student | she is back through the south gate (after 140 s by herself) |
-| ready | Make it hold | all four things are done, 66 s have gone and the last 9 of them were quiet; or somebody who has done at least one goes up on the bridge; or 104 s |
-| board | Drop the scoreboard | the big moment is over. The door holds 110 s, then groups come in; the way up stays open for ever |
+| ready | Make it hold | 12 s after the last of the four things; or somebody who has done at least one goes up on the bridge; or 62 s for whoever does nothing, 13 s later for each thing done |
+| board | Drop the scoreboard | the big moment is over. Before it three groups by three ways (`siege.ts`); the way up stays open for ever |
 | dark | Hold until zero | the clock is at zero (80 s), or somebody has leaned on the buzzer for 11 s, or the student has for 12 s |
 | zero | Press it by hand | the button has clicked |
-| box | Borrow his keys again | the box under the table is open |
 | roof | Up to the horn | the cable is spliced (5 s) |
 | star | Everybody to the star | everybody stands there, or one does and 25 s have gone |
 
@@ -41,9 +41,8 @@ The old version was one fight on foot from beginning to end. What was good stays
 - **The hold before the fall** (`board`, `siege.ts`). Up to the brake it is half a minute of way, and they have three ways in and try them one after the other, each where he is just then. The ram has split a plank and four push through under the beams while he crosses the court (3 s). Hooks on the rail and ropes while he is on the steps (10 s). Then those who found the door he came in by himself (17 s). Each is heard 2.5 s before anybody is in. Whoever has barred the weight room and the north gate gets all of them through the one plank. Ways: fight on the floor first, or run: whoever does not stop is up there in 70 s without a shot. After the three they come when the last ones are nearly beaten, and for a minute not while somebody is near the steps. With the brake it ends, and the court belongs to the crowd in `army.ts`.
 - **They have no light either** (`dark`, `blind.ts`). Whoever comes in at a door carries a torch and crosses the court: that is what one shoots at. The danger comes from below. The stand is hollow, and three times a group goes through underneath it: a chain (4 s), a shield dragged along the seats (25 s), a whispered prayer under his own seat (49 s, up ten seconds before zero). One hears them for more than eight seconds, then nothing for 1.4 s, then they are beside him: the dogs from the north end of the row, the shields from the south end, the penitents from in front. Ways: shoot by ear while they are on the steps, the breaker, the buzzer, or go down to the court and make them look. With three or four of us a second group comes each time from the other side.
 - **The telephones** (`glow`). Only for whoever took the box in the lobby. The eight hold them up for seven seconds: one corner is bright, and everybody in the hall knows which. Whoever is on his way comes faster and without the silence. Again after sixteen seconds.
-- **What you prepare** (`ready`). Weights across the south gate, a chain round the north one, wax in front of the west stand, sixty basketballs in a cage. Each comes back exactly once, on the bridge or in the dark. And then nine seconds in which there is nothing more to do but listen to the ram.
+- **What you prepare** (`ready`). Weights across the south gate, a chain round the north one, wax in front of the west stand, sixty basketballs in a cage. Each comes back exactly once, on the bridge or in the dark. And then twelve seconds in which there is nothing more to do but listen to the ram.
 - **Zero, and nobody goes home** (`zero`). *Not in the brief.* The clock says 0:00, all of them stop and look up, and there is no horn. More come in with torches, look at the clock, and stop too. The button is on the table between them. Whoever walks is one of them. Run, and the first of them turns his head; run on, and they have understood. And the button clicks.
-- **His keys once more** (`box`, in `box.ts`). *Not in the brief.* The button is wired to a box, and the box is locked. The man with the shoe comes in with the others, goes back to the bars where somebody used to show him, and nobody is there. He kneels nine seconds and stands five. The same theft as at the beginning, in a hall full of men who wait. A shot, and he drops the ring and runs.
 - **The roof** (`roof`). One of them has understood what sends the others home, and has cut the cable. Up the ladder over the bridge, and there is the whole town, the whole camp round its fires, and one man with a sword. No waves, one duel, and then five seconds with tape and teeth. Down by the rope of the banner, or back by the stairs.
 
 **It is always the same place, and each time another one:** the hall as a prison, as a house one leaves, as a fortress, as a dark room with a clock, as a room full of men who wait, and from above.
@@ -52,11 +51,11 @@ The old version was one fight on foot from beginning to end. What was good stays
 
 | Straight through | before | now |
 |---|---|---|
-| minutes (seeds 1, 2, 3) | 5:25, 5:10 (14:43 on the Mac, with help) | 8:58 to 10:19, mean 9:36, with seeds 1 to 6, here; not measured on the Mac yet |
+| minutes (seeds 1, 2, 3) | 5:25, 5:10 (14:43 on the Mac, with help) | 10:14 to 12:45, mean 11:06, alone with seeds 1 to 8, after the gameplay pass; not measured on the Mac yet |
 | acts | 5 | 12 |
 | kinds of play | fighting, holding | sneaking and stealing, fighting, leading people, rescue, preparing, the big moment, holding, pretending, climbing, a duel |
-| longest of one kind | the fight on foot, nearly all of it | preparing, up to 1:44 |
-| longest nothing | 11 s, 0 s | 9 s |
+| longest of one kind | the fight on foot, nearly all of it | preparing, a good minute |
+| longest nothing | 11 s, 0 s | 23 s, in `star`; 14 s in an act with danger |
 
 ## The big moment
 The bridge under the roof, 11 m over the court. They let the board down, the brake slips, the bridge tips towards it and they are on the board. A cable goes, and the hall fills under them: the loading door has given, eighty men run in below, spread out, stop one after another and look up. It drops to the height of a man, swings on one cable through those who stand there, runs along its truss and goes into the west stand, across the tunnel. They are thrown onto the lower rows, and the lower rows shut. Up. Then it is quiet, and the board lies in the only door that counted. Six steps, about 52 s: brake, snaps, drops, runs, shuts, quiet. It swings for ten seconds, at the pace a rope of that length has. Shorter, and whoever looks away when it drops misses the end as well.
