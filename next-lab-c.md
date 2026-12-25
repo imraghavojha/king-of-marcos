@@ -1,15 +1,17 @@
 # Lab of 01 and 13 for the second build, commit 01b867e1
 
-What looks bad (all three parts are in, the standstills are being looked at more closely):
+What looks bad, the worst first:
 
 - **13: whoever walks south along the street in the first act skips the queue and the tower, and so the whole big moment.** `out` begins as soon as somebody stands on the ground `road`, from any earlier act. Driver, runner and vandal with seed 1 stood there at 0:54, at (-565, 181), 160 m from the start and on foot, and got from `rain` straight to `out`. The lab calls these games finished. (Those three are one and the same game, see part 1.)
 - **13 with four players is too easy: 0.31 downs in ten minutes for each player** (goal 2 to 4.5). Seed 2 has none at all, seed 1 two, both of the same player.
 - **Alone both are low against the goal of 1 to 2.5: 01 has 0.77, 13 has 1.01, just on the edge.** Two of the four games of each have no down at all.
-- **13 alone: the player catches the edge of the garage at (-609, 23, -46) in all four games when he wants down to the bus in `out`, and hangs there: 4, 65, 12 and 119 s at a time.** In seed 4 the bus drives off without him and is at Tower Hall when he is shot off the wall, in seed 2 he loses 84 health there. The straight way to the bus leads over this edge, and whoever walks over it catches it by himself. This is partly the tool's player: he pushes away from the wall and does not know that crouch lets go, a person can. The lab has no rule for it.
+- **13 alone: the player catches the edge of the garage at (-609, 23, -46) in all four games when he wants down to the bus in `out`, and hangs there: 4, 65, 12 and 119 s at a time.** In seed 4 the bus drives off without him and is at Tower Hall when he is shot off the wall, in seed 2 he loses 84 health there. The straight way to the bus leads over it. It is the edge `lip` in `content/missions/13-bus-loop/bridge.ts:92` with a reach of 2.4 m, and whoever falls past it without crouching catches it by himself (`grab` in `src/shared/stunts.ts`). This is partly the tool's player: he pushes away from the wall and does not know that crouch lets go, a person can. The lab has no rule for it.
 - **13: the big moment fails at `falls` by the tool's rule** (only the impatient one may miss it), and just passes by six of seven in two of three seeds. Whoever looks away sees 46% of its 5.2 s in seed 1, whoever shoots elsewhere 41% in seed 2. 01 passes everything.
 - **Strangers (no marker, only what they see) get lost in both.** 01: neither of the two gets to the end in 25 minutes, both are lost in `run`. 13: one of two gets to the end, after 23 minutes, both are lost in `rain` and in `tower`.
-- 13, backtracker seed 2 never ends, in three tries of three. In `rain` he stands at (-538, 8, 26) from about 1:50 on and does not get away. The computing goes into the bot's search for a way (up to 34 s for 20 s of play), the game itself needs 1 s for it.
-- 01 with four has 1.99, at the lower edge of its goal. Almost all of it comes from one act, `armed`.
+- 01 with four has 1.99, at the lower edge of its goal. 12 of its 17 downs come from one act, `armed`.
+- 13, backtracker seed 2 never ends, in four tries of four: a fault of the tool, not of the mission. From 1:53 he crouches at (-537, 7.5, 26) in `rain`, his bot finds no way from there, though his legs get out in one try.
+
+Good: all 45 lab games without the strangers and the stopped one got to the end, and so did all 12 of part 2. In the lab nobody fell through the ground, got stuck in a wall or waited longer than 3 s after going down.
 
 ## 1. Lab, --seeds 2
 
@@ -36,11 +38,30 @@ None finished by accident. Fewer different games than it looks: driver 1, runner
 | 13 | stranger lost, 81 s, still 271 m to go | out | -530, 5, -28 | 22:15 | stranger 2 |
 | 13 | two men in one place for 3 s | rain | -403, -3, -8 | 2:51 | jumper 1 |
 
+**What the lab does not notice.** 42 of the lab's games (all but the strangers and the driver, who walks like the runner) and the 12 of part 2 were played a second time with a watch on every player: longer than 3 s on a wall or edge, longer than 30 s in one place on foot. The second games were as long as the first ones to the second.
+
+| Mission | Who | Act | Place | From | How long |
+|---|---|---|---|---|---|
+| 13 | part 2, alone, seed 4 | out | garage's edge, -609, 23, -46 | 6:41 | 7 s, then 119 s in one go, until he is shot off (100 health lost). The bus has left meanwhile |
+| 13 | part 2, alone, seed 2 | out | the same | 6:57 | 4 s, then 65 s, health 88 to 16 |
+| 13 | part 2, alone, seeds 1 and 3 | out | the same | 6:56, 6:43 | 4 s, and 4 and 12 s |
+| 13 | part 2, four players, seeds 1 and 2 | tower, out | the same | 5:57 to 7:30 | nine times, 3 to 7 s |
+| 13 | wanderer 2 | out | the same | 8:46 | 3 s |
+| 13 | backtracker 2 | rain | -537, 7.5, 26 | 1:53 | to the end, 337 s, crouching. No trap: his legs get out of there in one try. The tool finds no way from this place |
+| 13 | pair 1, pair 2 | out | the second player, -635, 10, -95 | 8:04, 7:05 | 48 and 42 s |
+| 13 | pair 1 | tower | -596, 14, -69 | 3:26 | 32 s |
+| 13 | trespasser 1 | tower | -579, 12, -108 | 5:03 | 35 s |
+| 01 | jumper 2 | run | 3514, -25, -292 | 1:27 | 94 s, jumping on the spot, in his three minutes of misbehaviour |
+| 01 | trespasser 2 | run | 3620, -33, -375 | 3:10 | 30 s |
+| 01 | part 2, four players, seed 2, the fourth | home | 3518, -25, -287 | 0:00 | 30 s |
+
+The sitters sit because that is what they do, they are left out.
+
 Strangers found the way without help in 1 of 3 and 1 of 4 acts of 01 (`home`), in 1 of 4 and 2 of 5 acts of 13 (`queue`, `counted`).
 
 ## 2. Downs
 
-`tools/lab/zz-acts.ts` of cloud/unrest-2 on 01b867e1. Each act: downs / health lost / minutes. "Helped": two minutes without getting nearer, then put at the goal. Only 13 seed 4 is a real standstill (the hang at the garage). In 13 seeds 1 and 2 it is a false alarm: he sat in the bus or followed it, and its goal always runs ahead of him. In 01 seed 3 he had been at the truck, fought 35 m around it and came back. The down of 13 seed 4 came while he hung there.
+`tools/lab/zz-acts.ts` of cloud/unrest-2 on 01b867e1. Each act: downs / health lost / minutes. "Helped": two minutes without getting nearer, then put at the goal. Only 13 seed 4 is a real standstill (the hang at the garage). In 13 seeds 1 and 2 it is a false alarm: he sat in the bus or followed it, and its goal always runs ahead of him. In 01 seed 3 he had been at the truck, fought up to 35 m away from it and came back. In 01 with four, seed 2, they fought for two minutes in `armed` around (3545, -32, -358) without getting nearer to the truck, 5:25 to 7:25, and were put there. The down of 13 seed 4 came while he hung there.
 
 | Mission | Players | Seed | Downs in ten minutes, each | Length | Who fell | Helped | Starts again |
 |---|---|---|---|---|---|---|---|
