@@ -1,5 +1,5 @@
 # Handoff: missions 6 and 8 (home court, command performance)
-Branch `cloud/missions-6-8`, merged with cloud/next at ee727f9d. Every order given is done as far as it is polish. Read this, then `STATUS.md`, then the NOTES.md of the mission.
+Branch `cloud/missions-6-8`, merged with cloud/next at 1c7ebed4. Every order given is done as far as it is polish. Read this, then `STATUS.md`, then the NOTES.md of the mission.
 
 ## 1. Who and what
 King of Marcos is a browser co-op shooter for one to four: a medieval army in a Texas university town. The job: finish and polish missions 6 (`06-home-court`) and 8 (`08-command-performance`). "at this point i want perfection in what is already planned without adding more major contents": nothing new of any size.
@@ -11,6 +11,7 @@ King of Marcos is a browser co-op shooter for one to four: a medieval army in a 
 - In cloud/next: **bad8d332** (no bars above the hip before the lens), **9e3b250f** (the stands look lived in), **1ef9b2b2** (each sentence once, the right one wins).
 - **1d47e87c**, mission 6 `star`: the father has his daughter in his arms before the act ends; nobody waits longer than 14 s for a dead one.
 - **ae9fe53a**, mission 8: `gaps` held a brick wall instead of a railing, and 23 tonnes of roof fell into the hall in the first second of every game.
+- **934d1ac7**, mission 6 `snaps`: the view goes to the rope, not to one's own feet, and the lens stays out of the truss (12 % of the pictures before, 0 after, seed 3).
 - The film of the play, mission 8: **d1627011** velvet, **abaac3e0** the first two rows, **3a6ddec5** and **d27786e1** the painted boards.
 - `docs/handoff/missions-6-8-seats.patch`: the 5,000 seats, passed on to the owner of the stadium kit.
 - `death` was repaired by the Level engine and counted: both big moments of mission 8 are seen (tester-c, answers/moments-8.md). Balance of 8: alone 1.6 downs in ten minutes, with four 1.7 (answers/swords-8.md).
@@ -45,6 +46,7 @@ Must not be done: nothing in `swords` or `herald` (the balance is one change for
 - The lens hangs outside a rail because rays with `eye` skip bars thinner than 7 cm. Solid and drawn are two things: `look: 'none'` is solid and not drawn.
 - Whoever changes a key of the stage runs the whole test file of the mission: `home-court.test.ts` asks for keys by name, and I left it red once.
 - `show(g, i, n)` of `src/sim/gesture.ts` changes only what one sees of a man (numbers of `CrowdPose`). A pose changes how he hears, sees and runs. Sitting (1, 2, 6) and standing do not blend.
+- `matters.at` is where the view is led to, from the height of somebody's head. On a thing people stand on it must not lie under their feet: the lens goes up 3.5 m and into the ceiling (`snaps`). The lab's `Lens` leaves the leading out (`pull: 0`), so a test has to work out the view by itself.
 - To prove that something is only picture: the same scripted player in two worktrees, every other soldier and the player written down per tick, then the first line that differs. Two whole games prove nothing: a hair's difference in where the lab's player looks becomes another game.
 - A piece of the course as a drawn thing: `poseAt`, then `angles()` in `08-boards.ts`. All its boxes `none`, or the two judder against each other. Whatever comes by surprise is made before, at `size: 0`.
 - `standRails` and the like: one thing has at most 4,000 triangles, and loose parts are declared in `PIECES` of `tests/stage/things.test.ts`.
