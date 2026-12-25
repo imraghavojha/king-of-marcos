@@ -1,0 +1,45 @@
+  10 load [5 s] me -170,-25,688 hp100 stand car null | truck -172,-25,686 v0 truck occ  at 0 her undefined
+  12.6 on the truck
+load: 13 s, lost 48, downs 0, brought 0
+  13.5 off the truck
+  20 chase [8 s] me -166,-26,689 hp76 stand car null | truck -131,-29,612 v19 truck occ 6 at 57 her undefined
+  30 chase [9 s] me -151,-26,678 hp76 stand car null | truck -135,-30,568 v0 truck occ 6 at 79 her undefined
+  40 chase [11 s] me -135,-27,665 hp76 stand car null | truck -135,-30,568 v0 truck occ 6 at 79 her undefined
+  50 chase [14 s] me -132,-29,616 hp76 stand car null | truck -135,-30,568 v0 truck occ 6 at 79 her undefined
+  60 chase [17 s] me -131,-30,568 hp76 stand car null | truck -43,-32,530 v11 truck occ 6 at 138 her undefined
+  70 chase [18 s] me -133,-30,558 hp76 stand car null | truck -23,-31,446 v5 truck occ 6 at 186 her undefined
+  80 chase [20 s] me -134,-29,572 hp76 air car null | truck -25,-30,422 v0 truck occ 6 at 197 her undefined
+  90 chase [21 s] me -143,-28,616 hp76 stand car null | truck -25,-30,422 v0 truck occ 6 at 197 her undefined
+  100 chase [24 s] me -143,-27,617 hp76 air car null | truck -25,-30,422 v0 truck occ 6 at 197 her undefined
+  110 chase [25 s] me -140,-29,595 hp76 stand car null | truck -25,-30,422 v0 truck occ 6 at 197 her undefined
+  120 chase [26 s] me -138,-30,558 hp76 stand car null | truck -25,-30,422 v0 truck occ 6 at 197 her undefined
+  130 chase [27 s] me -102,-31,543 hp76 stand car null | truck -25,-30,422 v0 truck occ 6 at 197 her undefined
+  140 chase [28 s] me -61,-32,534 hp76 stand car null | truck 9,-32,399 v11 truck occ 6 at 221 her undefined
+  150 chase [29 s] me -33,-31,513 hp76 stand car null | truck 98,-35,384 v5 truck occ 6 at 266 her undefined
+  160 chase [30 s] me -27,-31,501 hp76 stand car null | truck 132,-36,378 v0 truck occ 6 at 284 her undefined
+  170 chase [31 s] me -27,-31,461 hp76 stand car null | truck 132,-36,378 v0 truck occ 6 at 284 her undefined
+  180 chase [32 s] me -24,-31,418 hp76 stand car null | truck 132,-36,378 v0 truck occ 6 at 284 her undefined
+  190 chase [33 s] me 6,-32,401 hp76 stand car null | truck 200,-37,357 v5 truck occ 6 at 321 her undefined
+  200 chase [34 s] me 47,-34,397 hp76 stand car null | truck 224,-38,324 v0 truck occ 6 at 341 her undefined
+  210 chase [35 s] me 77,-35,392 hp76 stand car null | truck 250,-38,279 v5 truck occ 6 at 367 her undefined
+  220 chase [36 s] me 118,-36,386 hp76 stand car null | truck 261,-37,257 v5 truck occ 6 at 379 her undefined
+  230 chase [37 s] me 166,-37,374 hp76 stand car null | truck 280,-37,222 v0 truck occ 6 at 399 her undefined
+  240 chase [37 s] me 197,-37,350 hp76 stand car null | truck 303,-37,186 v5 truck occ 6 at 421 her undefined
+  250 chase [38 s] me 227,-38,319 hp76 stand car null | truck 322,-37,161 v0 truck occ 6 at 436 her undefined
+  260 chase [39 s] me 237,-38,296 hp76 stand car null | truck 322,-37,161 v0 truck occ 6 at 436 her undefined
+  270 chase [40 s] me 265,-37,253 hp76 stand car null | truck 322,-37,161 v0 truck occ 6 at 436 her undefined
+  280 chase [41 s] me 297,-37,208 hp76 stand car null | truck 322,-37,161 v0 truck occ 6 at 436 her undefined
+  290 chase [41 s] me 372,-38,96 hp76 driving car 5 | truck 391,-39,73 v14 truck occ 6 at 492 her undefined
+  300 chase [43 s] me 390,-38,-38 hp76 driving car 5 | truck 387,-38,-41 v14 truck occ 6 at 559 her undefined
+  310 chase [44 s] me 265,-36,-114 hp76 driving car 5 | truck 261,-36,-115 v14 truck occ 6 at 632 her undefined
+  320 chase [45 s] me 129,-35,-163 hp76 driving car 5 | truck 125,-35,-165 v14 truck occ 6 at 705 her undefined
+  330 chase [47 s] me 6,-32,-233 hp76 driving car 5 | truck 4,-32,-237 v14 truck occ 6 at 777 her undefined
+  340 chase [48 s] me -125,-28,-225 hp76 driving car 5 | truck -130,-28,-224 v14 truck occ 6 at 849 her undefined
+  350 chase [50 s] me -271,-20,-244 hp76 driving car 5 | truck -274,-20,-248 v15 truck occ 6 at 922 her undefined
+  360 chase [52 s] me -396,-17,-295 hp76 driving car 5 | truck -400,-16,-292 v14 truck occ 6 at 994 her undefined
+  370 chase [55 s] me -503,5,-202 hp76 driving car 5 | truck -506,5,-199 v14 truck occ 6 at 1067 her undefined
+  380 chase [61 s] me -610,11,-107 hp76 stand car null | truck -615,11,-104 v14 truck occ 6 at 1140 her undefined
+chase: 371 s, lost 158, downs 1, brought 0
+riding along 371 s, longest nothing 371 s
+garage: 0 s, lost 0, downs 0, brought 0
+exit 0

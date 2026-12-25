@@ -1,0 +1,54 @@
+  10 load [4 s] me -173,-25,690 hp100 stand car null | truck -172,-25,686 v0 truck occ  at 0 her undefined
+load: 17 s, lost 12, downs 0, brought 0
+  20 chase [6 s] me -168,-26,688 hp88 stand car null | truck -124,-28,657 v19 truck occ  at 34 her undefined
+  30 chase [7 s] me -136,-27,667 hp88 stand car null | truck -137,-30,553 v0 truck occ 6 at 87 her undefined
+  40 chase [8 s] me -132,-27,634 hp88 air car null | truck -137,-30,553 v0 truck occ 6 at 87 her undefined
+  50 chase [8 s] me -134,-29,580 hp88 stand car null | truck -137,-30,553 v0 truck occ 6 at 87 her undefined
+  57.4 on the truck
+    slow 57.5 -137.5,-29.7,552.6 v1.2 yaw -0.09 at 87 hangs 0
+    slow 58.0 -137.1,-29.7,550.9 v5.5 yaw -0.37 at 88 hangs 0
+    58.1 riders/horn
+  60 chase [9 s] me -110,-31,543 hp88 driving car 0 | truck -110,-31,542 v24 truck occ 6,0 at 103 her undefined
+  70 chase [9 s] me 28,-33,394 hp88 driving car 0 | truck 28,-33,394 v30 truck occ 6,0 at 231 her undefined
+    78.1 riders/horn
+  78.1 after 20 s: riders/horn
+  80 chase [10 s] me 261,-37,262 hp88 driving car 0 | truck 260,-37,262 v30 truck occ 6,0 at 377 her undefined
+  90 chase [10 s] me 419,-40,34 hp88 driving car 0 | truck 418,-40,34 v11 truck occ 6,0 at 517 her undefined
+    93.4 riders/stands
+  93.4 after 15 s: riders/stands
+    94.9 bed/lands
+    96.1 bed/steps
+    96.4 bed/raises
+    97.3 hurt
+    98.1 riders/horn
+    98.7 bed/steps
+    99.0 bed/raises
+    99.9 hurt
+  100 chase [11 s] me 223,-36,-130 hp74 driving car 0 | truck 223,-36,-129 v30 truck occ 6,0 at 653 her undefined
+    101.3 bed/steps
+    101.6 bed/raises
+    102.5 hurt
+    103.9 bed/steps
+    104.2 bed/raises
+    105.1 hurt
+    106.5 bed/steps
+    106.8 bed/raises
+    107.7 hurt
+    109.1 bed/steps
+    109.1 bed/sways
+  110 chase [11 s] me -30,-31,-257 hp53 driving car 0 | truck -30,-31,-257 v30 truck occ 6,0 at 796 her undefined
+    111.4 bed/falls
+    118.1 riders/horn
+  120 chase [12 s] me -309,-20,-267 hp53 driving car 0 | truck -309,-20,-266 v30 truck occ 6,0 at 942 her undefined
+  130 chase [12 s] me -510,6,-197 hp53 driving car 0 | truck -510,6,-197 v30 truck occ 6,0 at 1069 her undefined
+    132.4 riders/stands
+  132.4 after 14 s: riders/stands
+    133.9 bed/lands
+    134.9 bed/sways
+    135.6 bed/falls
+    slow 137.5 -611.3,12.5,-72.4 v7.8 yaw 4.08 at 1162 hangs 0
+    slow 138.0 -609.0,12.6,-70.7 v4.2 yaw 4.10 at 1163 hangs 0
+chase: 122 s, lost 35, downs 0, brought 0
+riding along 81 s, longest nothing 20 s
+garage: 0 s, lost 0, downs 0, brought 0
+exit 0

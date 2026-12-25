@@ -1,0 +1,131 @@
+  10 load [4 s] me -169,-25,687 hp100 stand car null | truck -172,-25,686 v0 truck occ  at 0 her undefined
+  11.4 on the truck
+load: 12 s, lost 48, downs 0, brought 0
+  12.3 off the truck
+  20 chase [14 s] me -158,-26,683 hp88 stand car null | truck -133,-29,599 v11 truck occ 6 at 64 her undefined
+  30 chase [15 s] me -146,-26,684 hp88 stand car null | truck -136,-30,569 v0 truck occ 6 at 79 her undefined
+  40 chase [17 s] me -130,-27,664 hp88 stand car null | truck -136,-30,569 v0 truck occ 6 at 79 her undefined
+  50 chase [19 s] me -130,-29,612 hp88 stand car null | truck -136,-30,569 v0 truck occ 6 at 79 her undefined
+  60 chase [21 s] me -135,-29,574 hp88 stand car null | truck -136,-30,569 v0 truck occ 6 at 79 her undefined
+  60.4 on the truck
+    slow 60.5 -135.7,-29.5,569.1 v1.2 yaw 0.06 at 79 hangs 0
+    slow 61.0 -135.9,-29.6,567.4 v5.5 yaw 0.16 at 80 hangs 0
+    61.1 riders/horn
+  70 chase [29 s] me -21,-31,461 hp88 driving car 0 | truck -22,-31,461 v30 truck occ 6,0 at 178 her undefined
+    71.1 riders/horn
+  71.1 after 10 s: riders/horn
+    72.9 riders/stands
+    73.9 bed/lands
+    74.9 riders/stands
+    75.1 bed/steps
+    75.3 riders/stands
+    75.4 bed/raises
+    75.9 bed/lands
+    76.3 bed/lands
+    76.3 hurt
+    77.1 bed/steps
+    77.4 bed/raises
+    78.3 hurt
+    78.4 bed/steps
+    78.7 bed/raises
+    79.6 hurt
+    79.8 bed/steps
+  80 chase [44 s] me 183,-37,373 hp67 driving car 0 | truck 183,-37,373 v24 truck occ 6,0 at 309 her undefined
+    80.1 bed/raises
+    80.6 bed/sways bed/sways bed/sways
+    82.2 bed/steps
+    82.5 bed/raises
+    83.4 hurt
+    83.5 bed/steps
+    83.8 bed/raises
+    84.7 hurt
+    84.9 bed/steps
+    85.2 bed/raises
+    86.1 hurt
+    86.2 bed/steps
+    86.5 bed/raises
+    87.4 hurt
+    87.5 bed/steps
+    87.8 bed/raises
+    88.9 bed/steps
+    89.2 bed/raises
+  90 chase [46 s] me 345,-38,130 hp39 driving car 0 | truck 344,-38,130 v30 truck occ 6,0 at 455 her undefined
+    90.2 bed/steps
+    90.5 bed/raises
+    94.2 bed/falls riders/stands riders/stands riders/stands riders/stands riders/stands
+    94.3 bed/falls bed/falls
+    95.3 bed/lands bed/lands bed/lands riders/horn
+    96.5 bed/steps
+    96.8 bed/raises
+    97.8 bed/steps
+    98.1 bed/raises
+    99.1 bed/steps
+    99.4 bed/raises
+  100 chase [50 s] me 352,-37,-71 hp39 driving car 0 | truck 352,-38,-70 v29 truck occ 6,0 at 582 her undefined
+    100.5 bed/steps
+    100.8 bed/raises
+    101.8 bed/steps
+    102.1 bed/raises
+    103.1 bed/steps
+    103.4 bed/raises
+    104.5 bed/steps
+    104.8 bed/raises
+    105.8 bed/steps
+    106.1 bed/raises
+    107.1 bed/steps
+    107.4 bed/raises
+    108.5 bed/steps
+    108.8 bed/raises
+    109.8 bed/steps
+  110 chase [60 s] me 79,-34,-186 hp39 driving car 0 | truck 79,-34,-185 v29 truck occ 6,0 at 730 her undefined
+    110.1 bed/raises
+    110.5 bed/sways bed/sways bed/sways
+    114.7 bed/falls bed/falls bed/falls riders/stands riders/stands riders/stands riders/stands riders/stands
+    115.7 bed/lands bed/lands bed/lands riders/horn
+    116.9 bed/steps
+    117.2 bed/raises
+    118.2 bed/steps
+    118.5 bed/raises
+    118.9 bed/sways bed/sways bed/sways
+  120 chase [84 s] me -176,-25,-224 hp39 driving car 0 | truck -176,-25,-224 v30 truck occ 6,0 at 872 her undefined
+    120.5 bed/steps
+    120.8 bed/raises
+    121.9 bed/steps
+    122.2 bed/raises
+    123.2 bed/steps
+    123.5 bed/raises
+    124.5 bed/steps
+    124.8 bed/raises
+    125.7 riders/horn
+    125.9 bed/steps
+    126.2 bed/raises
+    127.2 bed/steps
+    128.4 bed/falls bed/falls bed/falls
+  130 chase [110 s] me -425,-7,-266 hp39 driving car 0 | truck -424,-7,-266 v28 truck occ 6,0 at 1012 her undefined
+    130.2 riders/stands
+    131.2 bed/lands
+    131.3 riders/stands
+    132.3 bed/lands
+    132.4 bed/steps
+    132.7 bed/raises
+    133.1 bed/sways
+    133.4 riders/stands
+    133.7 bed/steps
+    134.0 bed/raises
+    134.4 bed/lands
+    135.1 bed/steps
+    135.4 bed/raises
+    136.4 bed/steps
+    136.7 bed/raises
+    137.7 bed/steps
+    138.0 bed/raises
+    139.1 bed/steps
+    139.4 bed/raises
+    139.6 bed/sways bed/sways
+  140 chase [133 s] me -623,11,-96 hp39 driving car 0 | truck -622,10,-96 v16 truck occ 6,0 at 1145 her undefined
+    140.2 bed/falls bed/falls bed/falls riders/stands
+    slow 142.5 -609.1,12.6,-71.2 v4.4 yaw 4.10 at 1163 hangs 0
+chase: 131 s, lost 49, downs 0, brought 0
+riding along 83 s, longest nothing 10 s
+garage: 0 s, lost 0, downs 0, brought 0
+exit 0

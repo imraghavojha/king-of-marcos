@@ -1,3 +1,3 @@
-state: working | mission-11, order 1 counted (bar not held), chase running
+state: working | mission-11, orders 1 and 2 counted, run running
 
-whole games: all 10 finish; downs alone 3.4, four 1.3; put at the goal 5 times; rules check: 2 moments missed, soldiers stacked twice.
+chase alone holds (<=150 s in 6 of 8, never over 20 s without anything, no hang); with four only one player ever gets on the truck.

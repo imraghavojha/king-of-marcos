@@ -1,0 +1,68 @@
+  10 load [3 s] me -173,-25,689 hp100 stand car null | truck -172,-25,686 v0 truck occ  at 0 her undefined
+load: 16 s, lost 12, downs 0, brought 0
+  20 chase [5 s] me -166,-26,685 hp88 stand car null | truck -124,-28,651 v21 truck occ  at 37 her undefined
+  30 chase [6 s] me -146,-26,674 hp88 stand car null | truck -137,-30,555 v0 truck occ 6 at 86 her undefined
+  40 chase [7 s] me -143,-26,683 hp88 stand car null | truck -137,-30,555 v0 truck occ 6 at 86 her undefined
+  50 chase [7 s] me -152,-26,687 hp88 stand car null | truck -137,-30,555 v0 truck occ 6 at 86 her undefined
+  60 chase [8 s] me -162,-26,680 hp88 stand car null | truck -137,-30,555 v0 truck occ 6 at 86 her undefined
+  70 chase [9 s] me -172,-26,695 hp54 stand car null | truck -137,-30,555 v0 truck occ 6 at 86 her undefined
+  80 chase [10 s] me -173,-26,695 hp100 stand car null | truck -137,-30,555 v0 truck occ 6 at 86 her undefined
+  90 chase [10 s] me -143,-26,672 hp66 stand car null | truck -137,-30,555 v0 truck occ 6 at 86 her undefined
+  100 chase [11 s] me -130,-28,645 hp66 stand car null | truck -137,-30,555 v0 truck occ 6 at 86 her undefined
+  110 chase [12 s] me -131,-29,590 hp66 stand car null | truck -137,-30,555 v0 truck occ 6 at 86 her undefined
+  119.0 on the truck
+    slow 119.5 -137.5,-29.7,554.1 v4.1 yaw 0.15 at 86 hangs 0
+    119.7 riders/horn
+  120 chase [12 s] me -137,-30,551 hp66 driving car 0 | truck -138,-30,551 v8 truck occ 6,0 at 88 her undefined
+  130 chase [13 s] me -23,-31,415 hp66 driving car 0 | truck -24,-31,415 v15 truck occ 6,0 at 201 her undefined
+    139.7 riders/horn
+  139.7 after 20 s: riders/horn
+  140 chase [13 s] me 217,-37,337 hp66 driving car 0 | truck 216,-38,337 v30 truck occ 6,0 at 334 her undefined
+  150 chase [14 s] me 377,-38,87 hp66 driving car 0 | truck 377,-39,87 v30 truck occ 6,0 at 482 her undefined
+    155.0 riders/stands
+  155.0 after 15 s: riders/stands
+    156.4 bed/lands
+    157.6 bed/steps
+    157.9 bed/raises
+    158.8 hurt
+    159.7 riders/horn
+  160 chase [14 s] me 305,-37,-100 hp59 driving car 0 | truck 306,-37,-100 v30 truck occ 6,0 at 609 her undefined
+    160.2 bed/steps
+    160.5 bed/raises
+    161.4 hurt
+    162.8 bed/steps
+    163.1 bed/raises
+    164.0 hurt
+    165.4 bed/steps
+    165.7 bed/raises
+    168.0 bed/steps
+    168.3 bed/raises
+  170 chase [14 s] me 31,-32,-203 hp45 driving car 0 | truck 31,-32,-203 v23 truck occ 6,0 at 755 her undefined
+    170.6 bed/steps
+    170.9 bed/raises
+    171.6 bed/sways
+    173.2 bed/falls
+    174.3 riders/stands
+    175.8 bed/lands
+    176.8 bed/sways
+  180 chase [15 s] me -226,-21,-239 hp45 driving car 0 | truck -226,-21,-239 v30 truck occ 6,0 at 898 her undefined
+    180.2 bed/steps
+    180.5 bed/raises
+    181.7 riders/horn
+    182.8 bed/steps
+    183.1 bed/raises
+    185.4 bed/steps
+    185.7 bed/raises
+    189.4 bed/falls
+  190 chase [15 s] me -448,1,-239 hp45 driving car 0 | truck -447,1,-239 v21 truck occ 6,0 at 1030 her undefined
+    197.2 riders/stands
+    198.6 bed/lands
+    199.1 bed/sways
+    199.9 bed/falls
+  200 chase [16 s] me -615,12,-75 hp45 driving car 0 | truck -615,12,-75 v12 truck occ 6,0 at 1159 her undefined
+    slow 200.5 -610.9,12.5,-72.4 v7.3 yaw 4.06 at 1162 hangs 0
+    slow 201.0 -608.7,12.7,-70.7 v4.2 yaw 4.07 at 1163 hangs 0
+chase: 185 s, lost 89, downs 0, brought 0
+riding along 82 s, longest nothing 20 s
+garage: 0 s, lost 0, downs 0, brought 0
+exit 0
