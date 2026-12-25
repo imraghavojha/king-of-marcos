@@ -199,7 +199,11 @@ export function pointer(c: C): Vec3 | null {
     // No bus gets up there. Whoever still sits in it is shown where to get out: beside it, towards the dam.
     const ride = first && first.vehicle !== null && host(c).s.vehicles.find((v) => v.id === first.vehicle);
     if (ride) return [ride.position[0], ride.position[1], ride.position[2] - 4];
-    return p && along(p[0], p[2]).s > 34 ? (p[1] < -42.2 || p[2] > 76 ? [480.5, -41.5, Math.min(84, p[2] - 8)] : [478.5, -41.5, 62]) : PIN;
+    if (!p) return PIN;
+    const { s } = along(p[0], p[2]);
+    // Whoever stands in the bed goes up it, close under the east bank. The bank is a wall there: an arrow that pointed over it left people standing below it for minutes.
+    if (s > 34 && p[1] < -42.2) return inBed(s - 14, down(s - 14).half - 2, p[1]);
+    return s > 34 ? (p[2] > 76 ? [480.5, -41.5, Math.min(84, p[2] - 8)] : [478.5, -41.5, 62]) : PIN;
   }
   if (c.big === 'pin') return PIN;
   if (c.big === 'over' || c.big === 'lookback') return null;
