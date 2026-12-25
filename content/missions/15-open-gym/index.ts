@@ -9,6 +9,7 @@ import { arm, beaten, captain, frightened, laugh, mare, parting, settled, timber
 import { ago, hear, remind, speak, told, word } from './words.ts';
 import { life, lifeProps } from './life.ts';
 import { hallProps, officers } from './blanco.ts';
+import { corner } from './reserve.ts';
 import { lift, saddleUp, still, wayHome } from './home.ts';
 
 // Horsemen without horses, then horses without horsemen, and once, alone on a field, both. See PLAN.md, herd.ts and works.ts.
@@ -28,7 +29,7 @@ const chase: Encounter[] = [
   { id: 'runners', contingent: 'orsola', units: ['levy', 'spearman', 'levy', 'dog'] },
   ...grooms,
 ];
-const works: Beat[] = [alive('gates', gates), alive('lift', lift), alive('herd', herd), alive('passes', passes), alive('banner', banner), alive('regroup', regroup), alive('ride', ride), alive('laugh', laugh), alive('captain', captain), alive('parting', parting), alive('life', life)];
+const works: Beat[] = [alive('gates', gates), alive('lift', lift), alive('herd', herd), alive('passes', passes), alive('banner', banner), alive('regroup', regroup), alive('ride', ride), alive('laugh', laugh), alive('captain', captain), alive('parting', parting), alive('life', life), alive('corner', corner)];
 /** Who has spoken is known before anybody else speaks, and whoever has been waiting speaks last. */
 const first = [alive('hear', hear), ...works], last = [alive('speak', speak)];
 /** Where a door can be opened: the nearest one, until one stands open. Then what makes the noise. */

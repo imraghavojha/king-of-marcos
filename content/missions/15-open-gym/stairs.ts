@@ -115,6 +115,8 @@ export function roles(c: C, watch: number[]) {
   const pair = list.filter((i) => i !== holds && v.unit[i] !== BOW);
   if (pair.length >= 2 && list.length > 3) pair.slice(0, 2).forEach((i, k) => { c.counters[PAIR[k]] = v.id[i]; });
 }
+/** Has he been given one of these? */
+export const busy = (c: C, i: number) => { const id = host(c).s.army.view.id[i]; return [DOOR, ...PAIR].some((key) => c.counters[key] === id); };
 /** With his shoulder against something. */
 const shoves = (c: C, i: number, to: Vec3) => { doing(c, i, 'salute', to); host(c).s.army.view.anim[i] = anim.shove; };
 type March = (c: C, i: number, to: Vec3, pace: number) => boolean;

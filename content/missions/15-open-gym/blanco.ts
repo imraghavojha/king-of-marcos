@@ -9,8 +9,9 @@ import { pose, poses } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cast, doing, engage, one, rise, towards } from '../10-epiphany/cast.ts';
 import { areas } from './places.ts';
+import { landing, lawn } from './reserve.ts';
 import { fallen, scatter } from './works.ts';
-import { before, cupboards, inHut, keeper, lastDoor, moved, pair, roles, waiting, yielded } from './stairs.ts';
+import { before, busy, cupboards, inHut, keeper, lastDoor, moved, pair, roles, waiting, yielded } from './stairs.ts';
 import { remind, shout as now, tell, told, word } from './words.ts';
 
 // The act "officers": up through Blanco Hall to the one rope that holds the banner. Outside it is a fight, inside it is a house full of
@@ -355,12 +356,12 @@ function watch(c: C, heard: Sound[]) {
   const now = post(c);
   // Somebody has to hear it, say it and be believed. That is five seconds.
   if (now === null || (want !== now && (since(c, 'hall/post/at') > 5 || want === 'mast'))) { m['hall/post'] = POSTS.indexOf(want); m['hall/post/at'] = c.tick; delete m['hall/there']; cue(c, 'hall/post/' + want); }
-  const at = post(c)!;
+  const at = post(c)!, spare = men.filter((i) => v.unit[i] !== BOW && !busy(c, i) && m['hall/down/' + v.id[i]] === undefined).sort((a, b) => a - b);
   men.forEach((i) => {
     const key = 'hall/down/' + v.id[i];
     if (m[key] !== undefined) return;
     const loudSide = at === 'west' || at === 'east' ? at : null;
-    if (keeper(c, i, loudSide, march, PLACES.mast[0]) || pair(c, i, loudSide, march)) return;
+    if (keeper(c, i, loudSide, march, PLACES.mast[0]) || pair(c, i, loudSide, march) || landing(c, i, spare, loudSide, march)) return;
     // On the stair they look down into the well.
     const holds = m['hall/there'] !== undefined;
     if (notices(c, i, v.unit[i] === BOW ? 20 : holds ? 7 : 11, heard.filter((s) => s.reach > 20 && flat(s.at, place(c, i)) < 9), holds && 0)) { heardAt(c, nearest(c, place(c, i))); rise(c, G.watch, i); return; }
@@ -473,6 +474,7 @@ export function hall(c: C) {
   if (c.id !== 'officers' || fallen(c)) return;
   if (mark(c, 'hall/moved in')) movein(c);
   homewards(c);
+  lawn(c, housed(c));
   // The glass of the three doors is not a noise. It has been lying there since this morning.
   const heard = since(c, 'hall/moved in') < 1 ? [] : sounds(c).filter((s) => flat(s.at, areas.portal.center) < 130), m = c.counters;
   if (c.used('hall/bell') && m['hall/bell'] === undefined) { heardAt(c, PLACES.bell); ring(c); }
