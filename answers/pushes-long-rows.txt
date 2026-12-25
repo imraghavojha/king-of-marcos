@@ -22,3 +22,8 @@ grace 13-bus-loop 9 finished 534 3
 grace 13-bus-loop 10 finished 774 21
 grace 13-bus-loop 11 finished 690 6
 grace 13-bus-loop 12 finished 540 1
+before 16-first-day 1 finished 768 8
+before 16-first-day 2 finished 612 2
+before 16-first-day 3 finished 552 4
+before 16-first-day 4 finished 564 0
+before 16-first-day 6 finished 522 2
