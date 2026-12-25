@@ -11,8 +11,8 @@ import { own, STRIKES } from './bed.ts';
 type C = MissionContext;
 /** Second of the ride at which he lands, side he stands on (-1 left, 1 right), where he holds on. `crew`: only with so many players. */
 export interface Jump { t: number; side: -1 | 1; hold: Vec3; crew?: number }
-/** On the roof of the cab, on the step behind, and on the sills. Never between the boards, where the players stand. */
-export const HOLDS = { roof: [0, 1.84, -0.35], tail: [0, 0.62, 3.75], left: [-1.68, 0.5, 1.7], right: [1.68, 0.5, 1.7] } satisfies Record<string, Vec3>;
+/** On the roof of the cab, on the step behind, and on the sills. Never between the boards, where the players stand, and with head and chest above them: they stop a round. */
+export const HOLDS = { roof: [0, 1.84, -0.35], tail: [0, 0.92, 3.75], left: [-1.68, 0.85, 1.7], right: [1.68, 0.85, 1.7] } satisfies Record<string, Vec3>;
 /** Seconds: he gets ready, he is in the air, he pulls himself up, he hangs on in all. */
 const READY = 1.1, AIR = 0.55, CLIMB = 1.1, LASTS = 9.5, BLOW = 12;
 

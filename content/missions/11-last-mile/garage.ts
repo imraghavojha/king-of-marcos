@@ -143,8 +143,9 @@ export const garage: CourseDef = {
   ],
   lines: [
     { id: 'seats', kind: 'climb', on: 'truck', out: [0, 1], points: [[-0.4, 0.3, 0], [0.4, 0.3, 0], [0.4, 0.9, 1.2], [0, 0.9, 2.2]], speed: 1 },
-    // Both hands on the truck. Nobody lets go of it in the air, and nobody gets anywhere on it.
-    ...PLACES.map(([x, y, z], i) => ({ id: 'grip' + i, kind: 'climb' as const, on: 'truck', out: [0, 1] as [number, number], points: [[x, y - 0.3, z], [x, y + 0.3, z]] as Vec3[], speed: 0 })),
+    // Both hands on the truck. Nobody lets go of it in the air, and nobody gets anywhere on it. Open only up there: an open line catches
+    // whoever takes half a step beside it, and with both hands on the truck nobody shoots.
+    ...PLACES.map(([x, y, z], i) => ({ id: 'grip' + i, kind: 'climb' as const, on: 'truck', out: [0, 1] as [number, number], points: [[x, y - 0.3, z], [x, y + 0.3, z]] as Vec3[], speed: 0, shut: true as const })),
   ],
 };
 
@@ -154,7 +155,7 @@ const after = (from: string, to: string, more = 0) => +(at[to] - at[from] + more
 const place = (u: number, v: number, y: number, half: Vec3): Pick<BigStep['matters'], 'at' | 'half'> => ({ at: uv(u, v, y), half });
 const start = (piece: string, wait = 0) => ({ piece, do: 'start' as const, ...(wait > 0 && { in: +wait.toFixed(2) }) });
 /** Seconds after the crest at which the truck has turned round and one looks back along the way it came. */
-const ROUND = 1.5, /** And before the next ramp, when that is ahead. */ NEXT = 1.9;
+const ROUND = 1.5, /** And before the next ramp, when that is ahead. */ NEXT = 0.5;
 /** The storey behind them: the ramp first, then the lane, slab by slab. */
 const storey = (n: number): BigStep => ({
   id: n ? 'second' : 'first', after: +(at['crest' + n] - at['foot' + n] + ROUND + (n ? NEXT : 0.4)).toFixed(2), matters: { ...place(22, -6.5, STOREYS[n + 1] + 1.2, n ? [6, 1.8, 6] : [5, 1.5, 5]), pull: 0.95, wider: 6, back: 0.4 },
@@ -176,7 +177,8 @@ export const big: Big = {
     // The finish. They are on what matters, and it flies. What it has shaken loose is the look back.
     { id: 'leap', after: after('foot2', 'crest2', NEXT + LEAPS), matters: { on: 'truck', at: [0, 1.3, -0.3], half: [1.1, 1.3, 2.7], pull: 0.9, wider: 9, back: 1.2 }, actions: [{ signal: 'garage/leap' }, start('corner', after('crest2', 'lands', 2.2 - LEAPS))], stand: STAND, men: 'busy' },
     { id: 'falls', after: after('crest2', 'lands', DOWN - LEAPS), matters: { on: 'corner', at: [-0.6, 4.3, -11], half: [9.8, 7.4, 10.9], pull: 1, wider: 0, back: 0.4 }, stand: STAND, men: 'busy' },
-    { id: 'look', after: 9.5, matters: { on: 'corner', at: [-0.6, 6.5, -12], half: [9.8, 5, 11], pull: 1, wider: 0, back: 0.4 }, actions: [{ signal: 'garage/over' }], stand: STAND, men: 'busy', lasts: 6 },
+    // What is left standing, from the ground to the roof. In the world: the corner itself lies under its own dust by then.
+    { id: 'look', after: 7.5, matters: { ...place(54, -5, 18.5, [11, 8.5, 11]), pull: 1, wider: 0, back: 0.4 }, actions: [{ signal: 'garage/over' }], stand: STAND, men: 'busy', lasts: 6 },
   ],
 };
 
@@ -210,9 +212,12 @@ export function moment(c: C) {
   if (t < 0.1) return;
   jumpers(c, JUMPS, at.lands);
   const air = t > at.lip - 1.1 && t < at.lands + 0.35;
+  // Nobody climbs back into the seat, and the grips hold in the air only.
+  if (!k.state.shut.includes('seats') && t > 1 && !c.players.some((p) => p.stunt?.on === line('seats'))) c.act({ course: 'seats', open: false });
+  if (air === k.state.shut.includes('grip0')) PLACES.forEach((_, i) => c.act({ course: 'grip' + i, open: air }));
   c.players.forEach((p, i) => {
     if (!(p.health > 0) || p.stance === 'downed') return;
-    const s = p.stunt, seat = s?.on === line('seats') && s.kind === 'climb', grips = s?.on === line('grip' + (i % 4)) && s.kind === 'climb';
+    const s = p.stunt, seat = s?.on === line('seats') && s.kind === 'climb', grips = s?.kind === 'climb' && s.on >= line('grip0');
     if (air) {
       if (grips) return;
       if (p.vehicle !== null) exit(g, p);
@@ -234,7 +239,8 @@ export function moment(c: C) {
       if (s!.t > 20) p.stunt = { ...s!, u: s!.u + 0.03 };
       return;
     }
-    if (!onBed(toLocal(pose, p.position))) set(c, p, i);
+    // Once it stands everybody goes where he likes.
+    if (t < at.stands && !onBed(toLocal(pose, p.position))) set(c, p, i);
   });
   if (t > at.lip - 0.15 && mark(c, 'garage/lip')) c.act({ signal: 'garage/lip' });
   if (since(c, 'garage/lip') > at.lands - at.lip && mark(c, 'garage/lands')) c.act({ signal: 'garage/lands' });
