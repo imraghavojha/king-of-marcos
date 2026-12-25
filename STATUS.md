@@ -1,7 +1,9 @@
 state: working
-step: gameplay pass, mission 5: `lake`, `house` and `reeds` are written, tested (86 of 86) and pushed. Now the official measurement of all three together (eight alone, four with four), then lab, network and big moments, then the report.
+step: gameplay pass, mission 5: `lake`, `house` and `reeds` are written and pushed. The measurement of all three together found a fault that is in `build` too (first point under Take over); repaired, and the twelve games run again now. Then lab, network and big moments, then the report.
 ## Take over
-In this order, each a commit of its own:
+**First, and also without the rest: 078c89d2. The fault is in `build` too, and it ends the game for everybody.** The shortest plank of the boardwalk (`plank5`, 0.73 m) tipped by an angle that does not exist (`asin(1.75 / 0.73)`, NaN). As soon as it goes under, no question about the ground has an answer any more: every player of the group gets a position that is not a number, in that same tick, and the mission cannot be played on. It happens when the first of a group reaches the last forty metres of the boardwalk while the last one is still in its first 34 metres. So in `build` never alone, and seldom with friends who stay together. The act `reeds` below must not go in without it: there a pulled string can break that plank as well, also alone. The fault is mine and was there before this pass; one of four games with four players found it. One line in `walk.ts` and one test, which fails without the line. It goes onto `build` (5dd59e0a) without a conflict.
+
+The rest in this order, each a commit of its own:
 
 1. **bf858cc6**: my finished state of mission 5 merged into 12bb555c. The new walk's numbers were kept.
 2. **33e9b222, act `lake`**: `quiet.ts`, `index.ts`, `room.ts` (one condition), NOTES.md of mission 5, `tests/missions/still-water.test.ts`.
