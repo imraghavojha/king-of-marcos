@@ -1,6 +1,6 @@
 # The lab on the final build, missions 02, 09, 14, 16, 03
 
-Commit fff68294 (cloud/next), clean checkout, pack cloud-inputs-1224-1715. `npm run lab -- <mission> --seeds 2`, one mission after the other, every game played. 4 of 5 missions. The games that only watch the big moment are not in here.
+Commit fff68294 (cloud/next), clean checkout, pack cloud-inputs-1224-1715. `npm run lab -- <mission> --seeds 2`, one mission after the other, every game played. 5 of 5 missions. The games that only watch the big moment are not in here.
 
 **02, `line`:** one game does not end, the same as on 4d65fd8e. Nothing blocks the way there. The marker (`lanes`, content/missions/02-toll-road/index.ts, unchanged) jumps to and fro when he stands on the line 122 m before the bridge, 326 times in a minute, and the lab's player changes between walking and going back to the car each time (tools/lab/players.ts:469). For a person the marker flickers there, but the way is open. **No reason to hold the build.**
 
@@ -10,6 +10,7 @@ Commit fff68294 (cloud/next), clean checkout, pack cloud-inputs-1224-1715. `npm 
 | 09-top-down | **25 of 25** | 0 | 0 | 0 | 2 |
 | 14-office-hours | **23 of 25** | 2 (stranger 1, stranger 2) | 0 | 0 | 3 |
 | 16-first-day | **25 of 25** | 0 | 0 | 0 | 3 |
+| 03-dine-in | **25 of 25** | 0 | 0 | 0 | 2 |
 
 Finished: to the end, or two acts further after the misbehaviour. Falls: under the ground, into a wall, out for too long, crash of a game. The lab does not count how often a player goes down in a fight.
 
@@ -49,3 +50,10 @@ Still getting on when the time was over: stranger 1 (in `store` after 25 min), s
 | stranger lost | `hill` | -163, -17, -79 | stranger 2 | 8:50 | 81 s without getting nearer, still 221 m to go. Followed light "far/signal" 6x, light "life/lesson/lampfire" 4x, voice "aadin: They’re not looking at us.". At the goal there is no light, nobody looks there and no voice comes from there |
 
 Other rules: soldiers stacked in `wall`: jumper 1
+
+### 03-dine-in
+
+| What | Act | Place x, y, z | Who, seed | When | Said |
+|---|---|---|---|---|---|
+| stranger lost | `among` | 2689, -32, -373 | stranger 1 | 2:15 | 81 s without getting nearer, still 55 m to go. Followed light "camp" 5x, light "cartLampfire", light "stove". At the goal there is light "neonPole", but it did not draw him |
+| stranger lost | `among` | 2689, -32, -373 | stranger 2 | 2:10 | 81 s without getting nearer, still 55 m to go. Followed light "camp" 5x, light "lanternfire", light "way2fire". At the goal there is light "neonPole", but it did not draw him |
