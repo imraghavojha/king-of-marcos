@@ -30,8 +30,8 @@ function feel(report: string, [flash, flame, jets, tint, smoke]: Gun, [recovery,
   return { report, flash, flame, jets, tint, smoke, recovery, rise, roll, push, view, eject, hull, diameter, length, throwSpeed, impact };
 }
 
-/** Fired brass: dull and brownish. Brighter, it was the most colourful thing in a dark street. */
-const brass = 0xb4925c;
+/** Fired brass: dull and brownish. Brighter or yellower, it was the most colourful thing in a dark street: the picture's own colours make it yellower still. */
+const brass = 0x857660;
 export const SIGNATURES: Record<WeaponId, Signature> = {
   // Snaps up in the wrists and is back before the next squeeze.
   pistol:          feel('pistol-crack',   [.5, .8, 0, 0xffe6bf, 2],     [.3, .5, .05, .03],  [.018, .008, .004, .11],  [0, brass, .01, .019, 2.6], .77),
@@ -45,7 +45,7 @@ export const SIGNATURES: Record<WeaponId, Signature> = {
   autoShotgun:     feel('auto-bark',      [1, .9, 0, 0xffdc9e, 3],      [.24, .17, -.04, .078],[.055, .02, -.009, .17], [0, 0x3f8a5c, .0205, .07, 3.4], .68),
   // One hard, clean blow with a long way back.
   huntingRifle:    feel('hunting-clap',   [.62, 1.3, 0, 0xfff3d8, 2],    [.6, .28, .045, .1],  [.072, .042, .01, .5],  [.372, brass, .012, .063, 1.3], 1.32),
-  leverAction:     feel('lever-snap',     [.82, .9, 0, 0xffc98a, 4],    [.36, .27, -.05, .075],[.05, .026, -.01, .28],  [.167, 0xf0ab4c, .011, .052, 3.1], 1.17),
+  leverAction:     feel('lever-snap',     [.82, .9, 0, 0xffc98a, 4],    [.36, .27, -.05, .075],[.05, .026, -.01, .28],  [.167, brass, .011, .052, 3.1], 1.17),
   // Buzzes in the shoulder. The picture hardly moves.
   carbine:         feel('carbine-pop',    [.48, .8, 0, 0xfff0c8, 1],    [.1, .036, .02, .032],   [.016, .004, .003, .08], [0, brass, .01, .045, 4.2], .89),
   battleRifle:     feel('battle-crack',   [.7, .8, 2, 0xffdba0, 2],    [.18, .085, -.03, .058],[.034, .01, -.006, .14], [0, brass, .012, .051, 3.7], 1.19),

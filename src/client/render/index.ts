@@ -380,7 +380,8 @@ export function create(): ClientModule {
     }
     // Nothing smears while aiming, and nothing up to a little behind the player ever does.
     const near = me ? Math.hypot(me[0] - eye.x, me[1] + 1 - eye.y, me[2] - eye.z) + (ctx.local!.state.vehicle === null ? 1 : 2.5) : 2;
-    p.blur.near.value = near; p.blur.amount = render.motionBlur && !calm.matches ? Math.max(0, 1 - (ctx.local?.zoom ?? 0) * 4) : 0;
+    p.blur.near.value = near; p.blur.amount = render.motionBlur && !calm.matches ? Math.max(0, 1 - (ctx.local?.zoom ?? 0) * 4, render.shock * 2.6) : 0;
+    render.shock = render.shock > 0.03 ? render.shock * Math.exp(-step * 14) : 0;
     p.focus.distance.value = render.focus.distance; p.focus.amount.value = render.focus.amount; p.focus.range.value = render.focus.distance * 0.35;
     p.focus.near.value = render.lens ? 1 : 0; p.focus.spread.value = render.lens?.spread ?? 1;
     if (render.lens) { p.focus.distance.value = render.lens.distance; p.focus.range.value = render.lens.range; p.focus.amount.value = 1; }

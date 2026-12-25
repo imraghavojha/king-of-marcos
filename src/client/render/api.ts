@@ -65,6 +65,8 @@ class RenderApi {
 
   /** Motion blur. The settings switch drives this. Always off when the system asks for reduced motion. */
   motionBlur = true;
+  /** A shot of his own, 0 to 1: what lies behind the player and the gun is torn for four or five pictures, even while he aims, more than twice as far as by the usual blur. Dies away by itself. */
+  shock = 0;
   /** The renderer draws large flames itself. Where it does not, whoever makes the fire uses sprites. */
   flames = false;
   /** Somebody besides the flames needs exactDistance() in this picture. */

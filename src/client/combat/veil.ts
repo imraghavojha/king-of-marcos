@@ -68,8 +68,13 @@ export class Veil {
     const open = -.7 + 1.15 * ease((t - 1.5) / 4), me = this.ctx.local?.position;
     let holes = `linear-gradient(transparent ${open * 100}%,#000 ${(open + .7) * 100}%)`;
     if (me) {
-      this.at.set(me[0], me[1] + 1.2, me[2]).project(this.ctx.camera);
-      if (this.at.z < 1) holes += `,radial-gradient(ellipse 19vh 50vh at ${(this.at.x * .5 + .5) * 100}% ${(.5 - this.at.y * .5) * 100}%,rgba(0,0,0,.4) 55%,#000)`;
+      // Cut to his body and his head. One large hole was a window: over his head stood the clear street, and whoever hides in the dust must be hidden.
+      const stance = this.ctx.local!.state.stance, tall = stance === 'stand' || stance === 'air' ? 1.8 : stance === 'crouch' ? 1.25 : .8, { at } = this;
+      const y = at.set(me[0], me[1], me[2]).project(this.ctx.camera).y, front = at.z < 1;
+      at.set(me[0], me[1] + tall, me[2]).project(this.ctx.camera);
+      const metre = (at.y - y) * 50 / tall, x = (at.x * .5 + .5) * 100, down = (up: number) => 50 - y * 50 - up * metre;
+      if (front && at.z < 1 && metre > 0) for (const [wide, high, up] of [[.4, tall * .46, tall * .43], [.13, .16, tall - .14]])
+        holes += `,radial-gradient(ellipse ${wide * metre}vh ${high * metre}vh at ${x}% ${down(up)}%,rgba(0,0,0,.45) 60%,#000)`;
     }
     this.box.style.maskImage = holes; this.box.style.setProperty('-webkit-mask-image', holes);
     this.box.style.opacity = String(.97 * ease(t / .3) * (1 - .78 * ease((t - 2.2) / 3) - .22 * ease((t - 5) / 2.5)));

@@ -143,6 +143,8 @@ export class Debris {
     // Forward as much as sideways: the lens is at the shooter's right shoulder and must not be hit by them.
     if (ahead) p.vel.multiplyScalar(.62).addScaledVector(ahead,1.5+this.random.next()*.8).setY(p.vel.y/.62);
     p.weapon=weapon;
+    // End over end, four to six times a second. Any slower, a rifle's case hung in the air like a wooden peg.
+    p.spin.x=(p.spin.x<0?-1:1)*(25+this.random.next()*13);
     this.ground(p);
     if (weapon==='beltFed') {
       const link=this.take(pos,1,0x373b3f,6);

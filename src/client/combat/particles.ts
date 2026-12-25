@@ -138,10 +138,13 @@ export class Particles {
     // It tears open as it thins, thin parts first. Fading evenly is what makes smoke look like a disc.
     const gone=attribute<'vec4'>('color','vec4').a.oneMinus().mul(.42);
     const torn=smoothstep(gone,gone.add(.55),texture(this.atlas).a);
+    // The smoke at a muzzle is two fingers wide. Drawn out that far, the torn edge of a cloud is a rag: it has a soft one of its own.
+    const bare=attribute<'vec4'>('bare','vec4').x,cell=uv().mul(8).fract().sub(.5).mul(2),round=cell.dot(cell).oneMinus().max(0);
+    const shape=mix(torn,round.mul(round).mul(texture(this.atlas).a.mul(.6).add(.4)),bare);
     // Blood, chips and leaves come out of the same sheet. Only smoke gives way to the eye.
     const cloud=smoothstep(.5,.502,uv().y).oneMinus().mul(smoothstep(.375,.377,uv().y));
     if(api)smoke.colorNode=materialColor.mul(vec4(greyer(api.particleLight(vec3(1),{thickness:.61}),cloud.mul(dull).mul(.85)),1));
-    smoke.opacityNode=api?api.softEdge(.37).mul(torn).mul(mix(float(1),openView(),cloud.mul(attribute<'vec4'>('bare','vec4').x.oneMinus()))):torn;
+    smoke.opacityNode=api?api.softEdge(.37).mul(shape).mul(mix(float(1),openView(),cloud.mul(bare.oneMinus()))):shape;
     this.smoke = new Batch(ctx.scene,n,smoke,20);
     const hot=new T.MeshBasicNodeMaterial({...options,blending:T.AdditiveBlending,fog:false});
     hot.name="hot particles"; hot.lights=false;

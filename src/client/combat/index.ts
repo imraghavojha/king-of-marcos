@@ -172,6 +172,8 @@ export class Combat implements ClientModule {
           this.flights.launch(f);
         }
         if (!ctx.local && e.shooter===ctx.transport.playerId) this.kick+=SIGNATURES[e.weapon].view[1];
+        // The background tears for four or five pictures, as in The Last of Us: a picture that stays sharp has no weight in it. The gun and the man stay.
+        if(e.shooter===ctx.transport.playerId&&e.weapon!=='crossbow'){const r=lighting(ctx)?.render;if(r)r.shock=Math.max(r.shock,Math.min(1,.4+SIGNATURES[e.weapon].view[1]*12));}
         break;
       }
       case 'impact':

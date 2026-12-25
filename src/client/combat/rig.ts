@@ -16,6 +16,8 @@ const unit=(x:number)=>clamp(x,0,1);
 const SHORT=new Set<WeaponId>(['pistol','revolver']);
 /** Seconds until the hand goes to pump, bolt or lever. The animator waits just as long. */
 const CYCLE=.11;
+/** Seconds a muzzle smokes after a single shot. */
+const BREATH=.5;
 const isThrown=(w:WeaponId)=>w==='propane'||w==='grenade'||w==='dynamite'||w==='firework';
 
 export class Rig {
@@ -38,6 +40,7 @@ export class Rig {
   /** Barrel heat, 0 to 1. A hot barrel smokes after the last shot. */
   private heat=0;
   private wisp=0;
+  private breath=0;
   private readonly heft=new Heft();
   private readonly goal:Six=[0,0,0,0,0,0];
   /** One clock for hands, gun and magazine, and what the gun does to the body. The player's animator reads both from `root.userData`. */
@@ -136,13 +139,16 @@ export class Rig {
     const {weapon:w,fired}=this, muzzle=this.models[w].getObjectByName('muzzle')!;
     if(this.wisp>0)this.wisp-=dt;
     this.heat=Math.max(0,this.heat-dt*(this.age>.25?.2:.02));
-    const smoking=this.heat>.16&&this.age>.12&&this.wisp<=0&&Math.hypot(p.velocity[0],p.velocity[2])<STILL;
+    // A single shot smokes for half a second, a hot barrel for longer.
+    const fresh=this.breath=Math.max(0,this.breath-dt/BREATH);
+    const smoking=(fresh>0||this.heat>.16&&this.age>.12)&&this.wisp<=0&&Math.hypot(p.velocity[0],p.velocity[2])<STILL;
     if(!fired.length&&!smoking)return;
     muzzle.updateWorldMatrix(true,false);
     this.v.setFromMatrixPosition(muzzle.matrixWorld).toArray(this.pos);
     for(const e of fired)if(e.weapon===w)fx.blaze(e,this.pos,false,p.velocity);
+    if(fired.length&&SIGNATURES[w].flash&&WEAPON_STATS[w].rpm<450)this.breath=1;
     fired.length=0;
-    if(smoking){this.wisp=.07;fx.wisp(this.pos,this.heat,p.velocity);}
+    if(smoking){this.wisp=fresh?.045:.07;fx.wisp(this.pos,this.heat,p.velocity,fresh);}
   }
 
   private tell(fx:Effects,moment:'open'|'insert'|'chamber'|'cycle'|'dry'|'draw') {
@@ -158,7 +164,7 @@ export class Rig {
   }
 
   reset(){
-    this.search=this.rounds=this.seed=this.heat=this.wisp=this.carried=0;
+    this.search=this.rounds=this.seed=this.heat=this.wisp=this.breath=this.carried=0;
     this.fired.length=0;
     this.age=10;this.eject=-1;this.mount=undefined;
     this.root.rotation.set(0,0,0);this.root.position.set(0,0,0);

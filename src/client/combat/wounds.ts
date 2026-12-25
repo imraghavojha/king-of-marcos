@@ -91,16 +91,17 @@ export class Wounds {
     r.seed=seed;
     const low=this.ctx.tier==='low';
     // Red mist, and it means the round went in. The puff where he was hit is a hand wide and gone in a fifth of a second; the rest goes with the round
-    // and stands behind him. It must never cover him: how he takes it is what the player looks at.
+    // and thins out behind him. It must never cover him: how he takes it is what the player looks at. Seen in a real fight at dusk it was a bright
+    // red cloud a metre wide that hung for a quarter of a second; now two hands wide, dark, and gone in ten pictures.
     for(let i=0;i<(low?2:3);i++) {
-      const mist=fx.emit(TILE.smoke,pos,i?0x7a110e:0x96170f,(i?.5+i*.12:.34)*(.85+r.next()*.3)*scale,i?.3+r.next()*.12:.2,.86-i*.14);
-      mist.pos.addScaledVector(this.v,i?.3+i*.22*scale:0);mist.nearer=i?0:.38;
+      const mist=fx.emit(TILE.smoke,pos,i?0x4c100d:0x7e1510,(i?.24+i*.06:.26)*(.85+r.next()*.3)*Math.min(scale,1.3),i?.17+r.next()*.08:.15,i?.6-i*.12:.8);
+      mist.pos.addScaledVector(this.v,i?.2+i*.14:0);mist.nearer=i?0:.38;
       mist.vel.copy(this.v).multiplyScalar((.6+i*2.6)*scale);mist.vel.y+=.2;
       mist.vel.x+=this.v.z*r.signed()*1.2;mist.vel.z-=this.v.x*r.signed()*1.2;
-      mist.growth=(i?.7:.3)*(.8+r.next()*.4)*scale;mist.drag=5;mist.gravity=2.2;mist.wind=.25;
+      mist.growth=(i?.45:.3)*(.8+r.next()*.4)*Math.min(scale,1.3);mist.drag=5;mist.gravity=2.2;mist.wind=.25;
     }
     // Out of the back: threads that fly with the round.
-    const exit=fx.emit(TILE.spray+(seed>>2&3),pos,0x7d0c0a,.5*scale,.22,1);
+    const exit=fx.emit(TILE.spray+(seed>>2&3),pos,0x5e0c0a,.36*Math.min(scale,1.3),.18,.9);
     exit.pos.addScaledVector(this.v,.1);exit.along.copy(this.v);exit.along.y+=.12;exit.along.normalize();
     exit.long=1.15*scale;exit.vel.copy(this.v).multiplyScalar(2.4*scale);exit.growth=.4;exit.gravity=4;exit.nearer=.2;
     const spatter=fx.emit(TILE.drops+(seed&1),pos,0x7a0b09,.3*scale,.34,1);
