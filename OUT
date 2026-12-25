@@ -1,0 +1,39 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+== 01-1
+   half gone for more than 0.2 s: 3 times, 0.7 s, longest 0.27 s (rider 81 until step 4654)
+   leaps over 0.3 m: 383, largest 2.41 2.1 1.32 1.23 1.06 0.98 0.88 0.81 0.76 0.74
+   pictures clean 30658, plane moved 487, lens moved 205, neither 40
+01-quiet-hours seed 1: 8.7 min; 2 severe 0.2 s, 6 light 3.8 s; played in 182 s
+  ! bus: 1 times, 0.2 s, 52 cm; 8:14.5 (step 14836) in drive, lens 2822.52 -28.33 -330.36, 5.87 m from him, looks -17.95 -0.10, he at 2818.04 -30.87 -333.9, drives, begins at 0.08
+  ! begins inside stair (steelDeck) of 99: 1 times, 0.1 s, 16 cm; 1:32.8 (step 2783) in home, lens 3505.55 -27.78 -277.84, 1.3 m from him, looks -14.17 -0.30, he at 3506.49 -29.66 -278.44, stand, begins at 0.08
+    leaves out a part of rail (railing) of 355: 3 times, 2.6 s, 189 cm; 5:28.7 (step 9860) in armed, lens 3541.17 -29.79 -357.7, 3.2 m from him, looks -33.22 -0.12, he at 3544.26 -31.78 -357.43, air, begins at 2.79
+    leaves out a part of wall (studStone) of 100: 1 times, 0.5 s, 93 cm; 2:07.8 (step 3834) in run, lens 3568.03 -29.81 -307.49, 1.65 m from him, looks -7.85 -0.05, he at 3569.61 -31.41 -307.31, stand, begins at 1.03
+    leaves out a part of an open door: 1 times, 0.4 s, 47 cm; 0:27.9 (step 836) in home, lens 3527.08 -23.66 -293.16, 1.46 m from him, looks -4.72 -0.05, he at 3525.79 -25.36 -292.67, stand, begins at 0.34
+    leaves out a part of column (steelColumn) of 355: 1 times, 0.4 s, 64 cm; 5:30.0 (step 9901) in armed, lens 3543.5 -30.22 -355.71, 3.36 m from him, looks -32.94 -0.06, he at 3546.75 -32.02 -356.33, stand, begins at 1.37
+== 01-2
+   half gone for more than 0.2 s: 1 times, 0.2 s, longest 0.22 s (man 44 until step 14415)
+   leaps over 0.3 m: 315, largest 2.55 2.3 2.25 2.15 2.11 2.11 2.02 1.96 1.9 1.71
+   pictures clean 33070, plane moved 485, lens moved 232, neither 17
+01-quiet-hours seed 2: 9.4 min; 3 severe 0.2 s, 2 light 1.2 s; played in 190 s
+  ! begins inside partition (drywall) of 105: 2 times, 0.2 s, 12 cm; 3:02.6 (step 5477) in armed, lens 3577.78 -29.9 -371.95, 1.27 m from him, looks 24.09 -0.16, he at 3578.96 -31.57 -372.1, air, begins at 0.78
+  ! begins inside stair (steelDeck) of 99: 1 times, 0.1 s, 12 cm; 1:25.8 (step 2575) in run, lens 3538.7 -25.56 -266.61, 1.9 m from him, looks 6.21 -0.35, he at 3538.29 -27.57 -268.27, air, begins at 1.37
+    leaves out a part of rail (railing) of 355: 1 times, 0.7 s, 117 cm; 5:32.7 (step 9982) in armed, lens 3551.54 -31.1 -346.79, 1.47 m from him, looks 13.01 0.00, he at 3551.28 -32.64 -348.2, stand, begins at 0.89
+    leaves out a part of stair (steelDeck) of 99: 1 times, 0.5 s, 99 cm; 1:26.1 (step 2582) in run, lens 3538.88 -25.86 -267.3, 1.85 m from him, looks 6.49 -0.40, he at 3538.06 -28.02 -268.65, stand, begins at 1.18
+== 02-1
+   half gone for more than 0.2 s: 0 times, 0.0 s, longest 0.00 s ()
+   leaps over 0.3 m: 146, largest 2.49 1.98 1.83 1.79 1.36 1.22 0.98 0.97 0.93 0.87
+   pictures clean 39936, plane moved 2029, lens moved 45, neither 24
+02-toll-road seed 1: 11.7 min; 3 severe 0.4 s, 1 light 0.3 s; played in 176 s
+  ! begins inside piece ramp: 1 times, 0.1 s, 59 cm; 10:36.9 (step 19107) in out, lens 2626.54 -17.6 -429.04, 2.37 m from him, looks -4.54 -0.96, he at 2625.66 -20.86 -428.26, mantle, aims, begins at 1.49
+  ! begins inside piece span: 1 times, 0.1 s, 44 cm; 10:37.0 (step 19110) in out, lens 2626.57 -17.72 -429.05, 2.31 m from him, looks -4.54 -0.94, he at 2625.66 -20.89 -428.26, mantle, aims, begins at 1.49
+  ! begins inside wall (metalSheet) of 20001: 1 times, 0.1 s, 20 cm; 8:01.9 (step 14456) in gate, lens 2550.79 -28.42 -417.2, 2.22 m from him, looks 21.02 -0.58, he at 2550.47 -31.26 -415.75, stand, begins at 0.08
+    the lens is inside wall (woodPost) of 20001, the picture begins after it: 1 times, 0.3 s, 24 cm; 7:43.1 (step 13893) in gate, lens 2551 -29.19 -413.14, 1.52 m from him, looks 20.67 -0.12, he at 2549.79 -31.3 -413.03, stand, begins at 0.39
+== 02-2
+   half gone for more than 0.2 s: 0 times, 0.0 s, longest 0.00 s ()
+   leaps over 0.3 m: 193, largest 2.7 1.92 1.68 1.45 1.41 1.32 1.15 1.11 0.7 0.69
+   pictures clean 40532, plane moved 1158, lens moved 148, neither 18
+02-toll-road seed 2: 11.6 min; 3 severe 0.4 s, 2 light 0.7 s; played in 129 s
+  ! begins inside wall (woodPost) of 20001: 2 times, 0.3 s, 24 cm; 8:27.4 (step 15222) in gate, lens 2550.72 -29.53 -408.48, 1.5 m from him, looks 30.28 -0.04, he at 2552.15 -31.18 -408.45, stand, begins at 0.58
+  ! begins inside piece ramp: 1 times, 0.1 s, 44 cm; 10:26.1 (step 18783) in out, lens 2626.6 -17.58 -428.93, 2.38 m from him, looks 45.61 -0.98, he at 2625.66 -20.86 -428.26, mantle, aims, begins at 1.49
+    the lens is inside wall (woodPost) of 20001, the picture begins after it: 1 times, 0.4 s, 24 cm; 8:27.3 (step 15218) in gate, lens 2550.89 -29.49 -409.61, 1.74 m from him, looks 29.61 -0.04, he at 2551.99 -31.18 -408.35, stand, begins at 0.53
+    leaves out a part of window (glass) of 1053: 1 times, 0.3 s, 188 cm; 1:41.1 (step 3034) in strip, lens 2391.86 -24.65 -363.21, 2.2 m from him, looks 9.39 -0.20, he at 2392.04 -26.35 -361.07, mantle, begins at 1.85
