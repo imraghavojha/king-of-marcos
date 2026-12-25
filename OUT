@@ -1,0 +1,27 @@
+Machine at 53d694f0c of 2026-12-25 06:30, packs cloud-inputs-1225-0624; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+
+05-still-water
+plays along       saw it  listen 100%, gives 100%, slides 100%, flood 82%, out 99%, below 66%, sinks 80%
+looks away        saw it  listen 75%, gives 77%, slides 77%, flood 88%, out 98%, below 72%, sinks 71%
+stops             saw it  listen 100%, gives 100%, slides 100%, flood 100%, out 100%, below 100%, sinks 82%
+runs back         may miss  listen 100%, gives 100%, slides 54%, flood 90%, out 16%, below 0%, sinks 32%   (refused to look at out, one each time is allowed)
+  runs back: "below" in sight for 0% of the 5.4 s, more than half is needed
+  runs back: "sinks" in sight for 32% of the 11.0 s, more than half is needed
+shoots elsewhere  MISSED  listen 84%, gives 100%, slides 91%, flood 90%, out 4%, below 0%, sinks 83%   (refused to look at out, one each time is allowed)
+  shoots elsewhere: "below" in sight for 0% of the 5.4 s, more than half is needed
+goes down         saw it  listen 100%, gives 100%, slides 100%, flood 85%, out 100%, below 100%, sinks 76%
+stays behind      saw it  listen 100%, 2nd: listen 100%, gives 99%, 2nd: gives 100%, slides 100%, 2nd: slides 100%, flood 82%, 2nd: flood 100%, out 78%, 2nd: out 100%, below 69%, 2nd: below 100%, sinks 86%, 2nd: sinks 82%
+
+Seen by six of seven, only the impatient one (runs back) may miss it:
+05-still-water: NO
+  NO   below: seen by 5 of 7. In sight for runs back 0% (seed 1); shoots elsewhere 0% (seed 1)
+  yes  listen 7, gives 7, slides 7, flood 7, out 7, sinks 6
+
+First hit and finish, which nobody may miss:
+05-still-water: listen 7; gives 7
+
+Something within 1.5 m of the lens that covers a third of the player or a quarter of what matters: under 5% of a step's pictures in two of three seeds. Only a report, it fails nothing:
+05-still-water: 1 of 7 steps over
+  over out: 5% blocked, what matters is in 80% of the pictures. Worst for stays behind 20%, plays along 0%. 5% aadin, met at 863.5 -36.9 -526.1, hides both (stays behind, seed 1, 1:25.0, player at 863.3 -38.6 -525.3)
+  under listen 0% (there 96%), gives 0% (there 98%), slides 0% (there 93%), flood 1% (there 99%), below 1% (there 68%), sinks 0% (there 90%)
+Only what the simulation knows is counted. Things that are only drawn (ropes, curtains, dust, smoke, flags) can hide the picture and are not in these numbers.
