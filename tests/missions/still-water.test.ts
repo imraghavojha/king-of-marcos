@@ -653,6 +653,19 @@ test('one of them is far behind when it breaks: every plank has a place in the w
   // And every plank by itself, also the ones that nobody has broken here.
   course.def.pieces!.forEach((q) => { for (const key of [...q.keys, ...(q.then?.keys ?? [])]) assert.ok([...(key.move ?? []), ...(key.turn ?? [])].every(Number.isFinite), q.id); });
 });
+test('whoever swims away on the surface just before the current comes is carried along all the same', () => {
+  const g = from('house', 2);
+  g.s.counters.turned = 0;
+  run(g, 0.5);
+  g.s.weaponsLowered = false;
+  g.s.players[0].position = [634, LAKE - 1, -356];
+  g.s.players[1].position = [650, LAKE - 1, -352];
+  g.s.counters['house/free'] = g.s.time - 30 * 4;
+  // Both swim away from it as fast as they can.
+  const e = run(g, 25, { look: [610, LAKE, -300], forward: 1, buttons: Button.sprint, until: () => g.s.players.every((p) => along(p.position).s < 20 && along(p.position).off < 24 && !p.stunt) });
+  for (const id of [0, 1]) assert.ok(e.some((x) => x.type === 'stunt' && x.player === id && x.kind === 'swept'), 'left behind: ' + id);
+  assert.ok(g.s.players.every((p) => flat(p.position, walk(0).at) < 40));
+});
 test('the way through the current and the foot of the boardwalk belong to the mission: no riders come for whoever looks about there', () => {
   const g = from('house', 2);
   g.s.counters.turned = 0;

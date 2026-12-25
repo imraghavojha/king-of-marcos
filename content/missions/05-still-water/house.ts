@@ -205,9 +205,9 @@ function sinks(c: C) {
 /** Everybody goes with it, wherever he is by now. */
 function out(c: C) {
   if (mark(c, 'house/current')) { cue(c, 'house/current'); for (const i of [0, 1]) c.act({ group: 'over' + i, pose: 'flee' }); }
-  const t = since(c, 'house/current');
-  if (t > 6) return;
-  for (const p of up(c)) if (p.vehicle === null && !p.stunt && flat(p.position, areas.theatre.center) < 26 && c.tick % 20 === 0) c.act({ sweep: 'current', near: [...p.position], radius: 1.5 });
+  const every = since(c, 'house/current') < 6 ? 20 : 45;
+  // It comes 0.4 s after it is called, and by then a swimmer is a metre and a half further on. Whoever has come up before it is taken as well.
+  if (c.tick % every === 0) for (const p of up(c)) if (p.vehicle === null && !p.stunt && (p.swimming || p.under) && flat(p.position, areas.theatre.center) < 45) c.act({ sweep: 'current', near: p.position.map((v, i) => v + p.velocity[i] * 0.4) as Vec3, radius: 3 });
 }
 /** Whoever sits in a box while the others are already somewhere else is not left there. */
 export function forgotten(c: C) { if (c.tick % 60 === 0) for (const p of up(c)) if (boxOf(p) >= 0) c.act({ sweep: 'current', near: [...p.position], radius: 1.5 }); }
