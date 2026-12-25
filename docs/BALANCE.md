@@ -20,7 +20,7 @@
 
 ## The sixteen missions
 
-2026-12-25 03:46 UTC, commit 993f1e0f, lab build 213dfbf6-ad8b9c61, 304 games, each played to its end.
+2026-12-25 04:00 UTC, commit 993f1e0f, lab build 213dfbf6-ad8b9c61, 304 games, each played to its end.
 
 | Mission | Written in | Everybody of the lab gets to the end, from wherever they had got to | And without seeing the marker | Rules still broken, and whose | Big moment | Can it be missed? |
 |---|---|---|---|---|---|---|
@@ -49,15 +49,15 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 |---|---|---|---|---|---|
 | 01-quiet-hours | 4.3 different in a game, 6.3 in 10 min, 2x the same within two | 3x, 0 of 0 less than 20 s after the last; struck meanwhile 0x | 0 of 84, 2 not known | 0.0 · 2.1 · 2.8; waiting 15% · 14% | 3 of 4 |
 | 02-toll-road | 6.3 different in a game, 9.1 in 10 min, 14x the same within two | 5x, 0 of 1 less than 20 s after the last; struck meanwhile 0x | 0 of 88, 25 not known | 1.3 · 1.9 · 0.0; waiting 15% · 12% | 3 of 4 |
-| 03-dine-in | not measured yet | | | | |
-| 04-new-year | not measured yet | | | | |
+| 03-dine-in | 3.3 different in a game, 3.4 in 10 min, 1x the same within two | 6x, 0 of 0 less than 20 s after the last; struck meanwhile 0x | 0 of 61, 13 not known | 0.0 · 0.4 · 0.5; waiting 21% · 20% | 4 of 4 |
+| 04-new-year | 2.0 different in a game, 1.4 in 10 min, 0x the same within two | 20x, 0 of 12 less than 20 s after the last; struck meanwhile 0x | 8 of 371: cavalry 7, boss 1, 98 not known | 2.1 · 0.8 · 0.4; waiting 12% · 12% | 4 of 4 |
 | 05-still-water | 0.0 different in a game, 0.0 in 10 min, 0x the same within two | 12x, 0 of 5 less than 20 s after the last; struck meanwhile 0x | 5 of 32: crossbowman 4, lantern 1, 2 not known | 0.0 · 0.0 · 1.1; waiting 26% · 22% | 3 of 4 |
-| 06-home-court | not measured yet | | | | |
+| 06-home-court | 4.0 different in a game, 4.4 in 10 min, 0x the same within two | 6x, 0 of 2 less than 20 s after the last; struck meanwhile 0x | 0 of 15, 3 not known | 0.5 · 0.0 · 0.0; waiting 16% · 21% | 4 of 4 |
 | 07-high-water | 6.8 different in a game, 6.2 in 10 min, 9x the same within two | 0x, 0 of 0 less than 20 s after the last; struck meanwhile 0x | 2 of 83: manAtArms 2, 15 not known | 1.5 · 0.0 · 0.9; waiting 10% · 11% | 4 of 4 |
-| 08-command-performance | not measured yet | | | | |
+| 08-command-performance | 2.0 different in a game, 2.0 in 10 min, 0x the same within two | 19x, 5 of 11 less than 20 s after the last; struck meanwhile 0x | 43 of 126: levy 31, boss 7, manAtArms 4, 33 not known | 1.1 · 1.7 · 1.4; waiting 20% · 18% | 3 of 4 |
 | 09-top-down | not measured yet | | | | |
 | 10-epiphany | 0.0 different in a game, 0.0 in 10 min, 0x the same within two | 0x, 0 of 0 less than 20 s after the last; struck meanwhile 0x | 64 of 79: boss 64, 7 not known | 3.9 · 1.7 · 1.0; waiting 17% · 20% | 4 of 4 |
-| 11-last-mile | not measured yet | | | | |
+| 11-last-mile | 5.0 different in a game, 5.7 in 10 min, 0x the same within two | 0x, 0 of 0 less than 20 s after the last; struck meanwhile 0x | 28 of 252: crossbowman 22, manAtArms 3, levy 1, 147 not known | 2.1 · 7.9 · 1.2; waiting 5% · 7% | 4 of 4 |
 | 12-quiet-floor | 5.5 different in a game, 10.3 in 10 min, 0x the same within two | 5x, 0 of 1 less than 20 s after the last; struck meanwhile 0x | 0 of 63, 45 not known | 0.0 · 1.0 · 0.6; waiting 19% · 19% | 4 of 4 |
 | 13-bus-loop | 7.5 different in a game, 9.9 in 10 min, 1x the same within two | 2x, 0 of 0 less than 20 s after the last; struck meanwhile 0x | 0 of 97, 16 not known | 1.9 · 1.7 · 1.7; waiting 14% · 13% | 3 of 4 |
 | 14-office-hours | 9.3 different in a game, 14.3 in 10 min, 0x the same within two | 3x, 0 of 0 less than 20 s after the last; struck meanwhile 0x | 0 of 129, 44 not known | 1.5 · 1.4 · 1.0; waiting 16% · 17% | 3 of 4 |
