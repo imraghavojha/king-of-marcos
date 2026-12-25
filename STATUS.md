@@ -1,5 +1,5 @@
-state: handoff
-step: the order is done, the switch is off. Handover: docs/handoff/cars.md. Page for the lead: docs/handoff/cars/page.md
+state: working
+step: the lead's order of 23:10. 1 cars that drive through placed cars (Friday 17:00), 2 contact with people, 3 braking and slide. **Being rebuilt right now: slide and brakes come out and go back in last, as one commit. Do not take 9f3c136d, 02ff614a or 44ed0f53 any more**
 ## Take over
 In this order; each is one commit, and every state in between is sound. All of it merges into cloud/next (848d9849) without a conflict.
 1. **bee38550, dfa640e8: the car model of cloud/handling, switch OFF.** Nothing changes for players. `src/shared/{car,car-grid,car-specs,vehicle,types}.ts`, `src/sim/{vehicles,ram,truck,bed}.ts`, `src/client/vehicles/{car,impacts,trail,view}.ts`, `content/missions/yard/drive.ts`. Proof: `tests/sim/driving/today.test.ts`, recorded before the merge, same sums after it for all eight kinds.
