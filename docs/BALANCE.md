@@ -11,9 +11,11 @@
 - *A tell*: a sound, a line or a movement that announces the blow. *Control taken*: net, hook, dogs, stun. `docs/GAMEPLAY.md` allows one in 20 s and never while somebody else strikes.
 - One seed for each player so far. "Yes" means that nobody failed in this many games, no more.
 
+> **Still from before the mending of the lab's person: the last column and "moment missed" of missions 1, 5, 7 and 14.** They are being played again. Until then nobody need look for a fault there.
+
 ## The sixteen missions
 
-2026-12-24 23:56 UTC, commit e1cccb2a, lab build 4d176ec6-557235a7, 63 games, each played to its end. **Not played yet: 02-toll-road, 03-dine-in, 04-new-year, 06-home-court, 07-high-water, 08-command-performance, 09-top-down, 10-epiphany, 11-last-mile, 12-quiet-floor, 13-bus-loop, 15-open-gym, 16-first-day.**
+2026-12-25 00:04 UTC, commit e1cccb2a, lab build 4d176ec6-557235a7, 84 games, each played to its end. **Not played yet: 02-toll-road, 03-dine-in, 04-new-year, 06-home-court, 08-command-performance, 09-top-down, 10-epiphany, 11-last-mile, 12-quiet-floor, 13-bus-loop, 15-open-gym, 16-first-day.**
 
 | Mission | Written in | Everybody of the lab gets to the end, from wherever they had got to | And without seeing the marker | Rules still broken, and whose | Big moment | Can it be missed? |
 |---|---|---|---|---|---|---|
@@ -23,7 +25,7 @@
 | 04-new-year | acts, 5 | not played yet | | | The tower | |
 | 05-still-water | acts, 11 | **yes**, 12 of 12 | 0 of 2, still in "coats", "coats" after 25 minutes | soldiers stacked (engine, soldiers) | yes: hall | no, 7 of 7 saw it |
 | 06-home-court | acts, 12 | not played yet | | | board | |
-| 07-high-water | acts, 10 | not played yet | | | water | |
+| 07-high-water | acts, 10 | **yes**, 12 of 12 | 0 of 2, still in "drum", "dam" after 25 minutes | moment missed (author), stranger lost (author) | yes: water | **yes**, by 1 of 7: goes down |
 | 08-command-performance | acts, 13 | not played yet | | | death, fall | |
 | 09-top-down | acts, 13 | not played yet | | | lean | |
 | 10-epiphany | acts, 14 | not played yet | | | star | |
@@ -42,6 +44,7 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 |---|---|---|---|---|---|
 | 01-quiet-hours | not measured yet | | | | |
 | 05-still-water | not measured yet | | | | |
+| 07-high-water | not measured yet | | | | |
 | 14-office-hours | not measured yet | | | | |
 
 ## Every broken rule
@@ -56,6 +59,8 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 | 01 | stranger lost | drive | 81 s without getting nearer, still 158 m to go. Followed light "amber", light "highBeams". At the goal there is light "busFireA" and light "busFireB", but it did not draw him | 2942, -30, -412 | 1 | author |
 | 01 | stranger lost | armed | 81 s without getting nearer, still 188 m to go. Followed light "back/light" 11x, light "loungeLamp" 6x, light "flockGlow" 4x. At the goal there is light "worklight" and light "amber", but it did not draw him | 3483, -32, -266 | 1 | author |
 | 05 | soldiers stacked | house | two men in one place for 3 s | 684, -33, -452 | 1 | engine, soldiers |
+| 07 | moment missed | water | "run" missed by whoever goes down. goes down: after the fall in "pin", "run" in sight for 46% of the 2.4 s, more than half is needed | 467, -44, 55 | 1 | author |
+| 07 | stranger lost | dam | 2 strangers got lost here. The first: 81 s without getting nearer, still 134 m to go. Followed light "fireLight" 10x, light "bridgeLight" 7x, light "boatLight" 6x. At the goal there is light "basketFire" and light "wedgeLight", but it did not draw him | 441, -41, 162 | 2 | author |
 | 14 | moment missed | site | "out" missed by whoever goes down, plays along, runs back, shoots elsewhere, stays behind. plays along: "out" in sight for 22% of the 4.6 s, more than half is needed | -782, 24, 267 | 5 | author |
 | 14 | moment missed | site | "round" missed by whoever goes down, plays along, runs back, shoots elsewhere, stays behind. plays along: "round" in sight for 20% of the 4.4 s, more than half is needed | -772, 22, 300 | 5 | author |
 | 14 | moment missed | site | "street" missed by whoever goes down, plays along, runs back, stays behind. plays along: "street" in sight for 21% of the 4.0 s, more than half is needed | -670, 6, 313 | 4 | author |

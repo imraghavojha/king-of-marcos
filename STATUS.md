@@ -27,7 +27,7 @@ Merged with `build` e1cccb2a. New or changed against it, and nothing else:
 - `acts-old-walk.jsonl`
 - `tools/lab/balance-table.ts` (new), `docs/BALANCE.md` (being filled for e1cccb2a, whole for b62c332c)
 ## Patches
-Every one applies to e1cccb2a with `git apply tests/needs/<name>.patch`. All were tried without and with it on b62c332c, except where it says so. On e1cccb2a the tests for `row`, `campaign` and `signals` still fail without theirs; the others are being tried again.
+Every one applies to e1cccb2a with `git apply tests/needs/<name>.patch`. All were tried without and with it on b62c332c, except where it says so. On e1cccb2a: `row`, `campaign`, `signals`, `lookout` and `person` fail without theirs and pass with it, `all.test` passes 32 of 32 with all of them together.
 | patch | for | what it mends | shown by |
 |---|---|---|---|
 | **`person`** | `tools/lab/person.ts` | **The measuring tool itself.** Since today the lab's person takes the mouse back when he has moved backwards for 25 ticks, also while he hangs from a hook or slides. So the lab says that the big moment is missed by whoever plays along. 14 without it: `out` 22 %, `round` 20 %, `street` 21 % in sight, three seeds of three; with it 83 to 100 %. Nothing is wrong with mission 14 | `fire-12.test.ts`, "killed the blind man", fails on e1cccb2a without it and passes with it |
