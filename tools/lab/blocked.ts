@@ -48,7 +48,7 @@ export const ABOUT = 12;
 type Shape = readonly (readonly [from: number, to: number, r: number])[];
 const STANDING: Shape = [[0, 0.85, 0.17], [0.85, 1.48, 0.25], [1.48, 1.78, 0.12]], SEATED: Shape = [[0, 0.5, 0.3], [0.5, 1.05, 0.25], [1.05, 1.34, 0.12]], LOW: Shape = [[0, 0.62, 0.32], [0.62, 0.92, 0.13]], LYING: Shape = [[0, 0.35, 0.45]];
 const ARMED: Shape = [[0, 0.85, 0.2], [0.85, 1.52, 0.3], [1.52, 1.86, 0.15]], MOUNTED: Shape = [[0.6, 1.6, 0.6], [1.6, 2.3, 0.28], [2.3, 2.65, 0.15]], DOG: Shape = [[0.1, 0.7, 0.28]];
-const POSES: Record<string, Shape> = { sit: SEATED, sitShake: SEATED, sitHold: SEATED, eat: SEATED, write: SEATED, wrap: SEATED, start: SEATED, hide: LOW, kerb: LOW, despair: LOW, huddle: LOW, floor: LOW, floorHug: LOW, tend: LOW, cower: LOW, asleep: LOW, vault: LOW, lie: LYING };
+const POSES: Record<string, Shape> = { sit: SEATED, sitShake: SEATED, sitHold: SEATED, sitDuck: SEATED, sitMouth: SEATED, sitHead: SEATED, eat: SEATED, write: SEATED, wrap: SEATED, start: SEATED, hide: LOW, kerb: LOW, despair: LOW, huddle: LOW, floor: LOW, floorHug: LOW, tend: LOW, cower: LOW, asleep: LOW, vault: LOW, lie: LYING };
 export interface Body { key: string; who: string; at: Vec3; shape: Shape; /** May stand there for a second. */ allowed: boolean; /** Of the crowd in armour: the game thins him where he hides the player. */ soldier?: boolean }
 
 /** Metres along the ray to somebody, or Infinity. */
@@ -225,7 +225,7 @@ export class Watch {
     if (isComplete(events)) out.finished = true;
     out.ticks = t;
     if (t % EVERY) { this.witness.after(t, s, events, this.frame); return; }
-    if (this.stage) try { this.frame = this.stage.read(g, s, this.queue); } catch (error) { out.sees = `no: ${String(error).split('\n')[0]}`; }
+    if (this.stage) try { this.frame = this.stage.read(g, s, this.queue, scene); } catch (error) { out.sees = `no: ${String(error).split('\n')[0]}`; }
     this.bystanders.after(t, s, this.queue, this.frame);
     this.queue = [];
     this.witness.after(t, s, events, this.frame);

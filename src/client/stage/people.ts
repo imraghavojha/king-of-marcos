@@ -188,7 +188,7 @@ class Actor extends T.Object3D {
       if (t > 0.12 && t < 0.86) wish.reach = { R: [this.pose === 'haul' ? 0.05 : -0.05, 0.62 + 0.4 * clamp((t - 0.2) / 0.58, 0, 1), -APART / 2] };
     }
     if (this.pose === 'lead' && !led.has(this.key)) Object.assign(wish, CHILD.adult);
-    body.update(Math.min(dt, 0.1), wish, this.pose === 'case' ? -this.speed : this.speed, here, this.yaw);
+    body.update(Math.min(dt, 0.1), wish, this.pose === 'case' || around.struck.get(this.key)?.back ? -this.speed : this.speed, here, this.yaw);
     if (this.carried) drape(body, clock);
     else if (this.fall) tumble(body, this.fall);
   }
