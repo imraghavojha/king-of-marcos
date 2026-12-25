@@ -3,6 +3,7 @@ import * as THREE from 'three/webgpu';
 import { ANIMS } from '../../shared/constants.ts';
 import type { UseAction } from '../../shared/types.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
+import { onStageCut } from '../stage/lines.ts';
 import type { ClientContext, ClientModule } from '../core/context.ts';
 import { el } from './dom.ts';
 
@@ -49,7 +50,11 @@ export function create(): ClientModule {
 
   return {
     name: 'ui',
-    init(ctx) { if (ctx.level) ctx.ui.append(root); },
+    init(ctx) {
+      if (ctx.level) ctx.ui.append(root);
+      // Whoever dies in the middle of his sentence has said it.
+      onStageCut((cut) => { if (cut && line.textContent === cut.id) lineUntil = 0; });
+    },
     events(events, ctx) {
       for (const e of events) {
         if (e.type === 'mission' && e.phase === 'complete') ended = true;

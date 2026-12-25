@@ -86,6 +86,8 @@ export { slug } from './words.ts';
 
 /** The world steps back this long before the first word, so that it is heard as well. */
 const AHEAD = 0.22;
+/** Decibels for a voice nobody is seen to have. */
+const QUIET = -8;
 
 /** Plays mission signals and spoken lines at the place where they happen. */
 export class Cues {
@@ -188,6 +190,13 @@ export class Cues {
 
   /** The stage knows exactly who speaks and where. Null means everyone stops, after a checkpoint. */
   staged(line: Speech | null) { if (line) this.speech.push(line); else this.reset(); }
+  /** Whoever dies says no more, and the next one need not wait for the rest of it. */
+  silenced(line: Speech) {
+    const { mixer } = this.scene;
+    mixer.cut(`line.${line.speaker}.${slug(line.id)}`, 0.07);
+    if (this.said === line.id) this.busy = this.speakUntil = mixer.now;
+  }
+  private said = '';
   line(e: Extract<SimEvent, { type: 'line' }>) { this.lines.push(e); }
 
   /** Who calls out to you: never you, and nobody who lies on the ground while another still stands. */
@@ -209,10 +218,11 @@ export class Cues {
       const [x, y, z] = (e.speaker !== 'player' && at?.position) || speaker?.position || [mixer.ear.x + mixer.ear.fx * 3, mixer.ear.y, mixer.ear.z + mixer.ear.fz * 3];
       // Whose turn it is has been settled in core/turns.ts. Only somebody who shouts comes into another's sentence. The mixer waits for a line that is still being decoded.
       const wait = Math.max(AHEAD, shouted(e.id) ? 0 : this.busy - mixer.now, Math.min(2.6, this.scene.fight.roarUntil - mixer.now)), length = bank.seconds(key);
-      mixer.play(key, x, y, z, 0, own ? FLAT : URGENT | NOW, 1, wait);
+      mixer.play(key, x, y, z, at?.quiet ? QUIET : 0, own ? FLAT : URGENT | NOW, 1, wait);
       this.busy = Math.max(this.busy, mixer.now + wait + length + 0.15);
       if (mixer.now > this.speakUntil) this.speakFrom = mixer.now + wait;
       this.speakUntil = this.busy;
+      this.said = e.id;
     }
     this.lines.length = 0;
     this.speech.length = 0;

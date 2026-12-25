@@ -4,7 +4,7 @@ import type { Snapshot, Vec3 } from '../../shared/types.ts';
 import { clamp, ease, smooth, wrap } from '../characters/players/maths.ts';
 import { BONES, FACE } from './folk/data.ts';
 import { Body, type Wish } from './folk/body.ts';
-import { FRIGHT, Mind, around, doing, type Pose } from './folk/mind.ts';
+import { FRIGHT, Mind, around, doing, listener, type Pose } from './folk/mind.ts';
 import { Casting, hash, isPerson, ROLES, roles } from './folk/roles.ts';
 import { Troupe, type Seen } from './folk/troupe.ts';
 import type { Frame, Note } from './score.ts';
@@ -72,6 +72,8 @@ const matrix = new T.Matrix4(),
   one = new T.Vector3(1, 1, 1),
   shown = new T.Vector3();
 
+/** Nothing in these has to do with what is in front of them. */
+const FREE = new Set<Pose>(['wait', 'stand', 'talk']);
 /** Somebody's place on the stage. Has no triangles of its own: folk/troupe.ts draws all of them together. */
 class Actor extends T.Object3D {
   private body: Body | null = null;
@@ -79,6 +81,11 @@ class Actor extends T.Object3D {
   private readonly role: string;
   private pose: Pose = 'wait';
   private talk = false;
+  /** When he last said something, on the stage's clock. */
+  private spoke = -99;
+  /** To whom, and what that was when he began: he does not turn to somebody else in the middle of it. */
+  private to: Vec3 | null = null;
+  private kind: 'player' | 'person' | null = null;
   private carried = false;
   private fall = 0;
   private asked = false;
@@ -156,7 +163,20 @@ class Actor extends T.Object3D {
     // Two who hold on to each other are not parted, and nobody lets a player push them off their suitcase.
     this.giveWay(dt, attached || still || paired);
     // A body turns with its feet, not like a compass needle. Who drags a case along walks backwards, with the face to it.
-    const want = wrap(this.rotation.y + (this.pose === 'case' && this.speed > 0.15 ? Math.PI : 0) - this.yaw),
+    let toward = this.rotation.y + (this.pose === 'case' && this.speed > 0.15 ? Math.PI : 0);
+    if (this.talk) {
+      if (clock - this.spoke > 0.3 || clock < this.spoke) this.kind = null;
+      this.spoke = clock;
+    }
+    const to = clock - this.spoke < 2.5 && clock >= this.spoke ? listener(this.key, this.at, toward, this.kind) : null;
+    if (to) this.kind ??= to.kind;
+    this.to = to?.at ?? null;
+    // Whoever stands there and has the one he speaks to behind him turns round to say it, and stays like that for a moment. Half way: the head does the rest.
+    if (to && FREE.has(this.pose) && this.speed < 0.3 && !attached && !still) {
+      const face = Math.atan2(this.at[0] - to.at[0], this.at[2] - to.at[2]), side = wrap(face - toward);
+      if (Math.abs(side) > 0.9) toward = face - Math.sign(side) * 0.5;
+    }
+    const want = wrap(toward - this.yaw),
       fast = attached ? 1e9 : this.speed > 0.4 ? 7 : 3.2;
     this.yaw = wrap(this.yaw + clamp(want * (1 - Math.exp(-9 * dt)), -fast * dt, fast * dt));
     shown.set(this.at[0] + this.aside[0], this.at[1], this.at[2] + this.aside[2]);
@@ -179,7 +199,7 @@ class Actor extends T.Object3D {
     const body = this.body!,
       still = Math.abs(this.rotation.x) + Math.abs(this.rotation.z) > 0.35 || this.fall > 0,
       here: Vec3 = [this.at[0] + this.aside[0], this.at[1], this.at[2] + this.aside[2]];
-    const wish = this.mind!.think(this.pose, here, this.yaw, this.speed, this.talk, this.key, troupe!.motion, still || this.carried);
+    const wish = this.mind!.think(this.pose, here, this.yaw, this.speed, this.talk, this.key, troupe!.motion, still || this.carried, this.to);
     if (inHand.bearers.size && inHand.bearers.has(this.key)) wish.arms = inHand.arms(troupe!.motion.clips, this.key);
     if (this.pose in HOLD) Object.assign(wish, HOLD[this.pose as keyof typeof HOLD]);
     if (this.pose === 'haul' || this.pose === 'hauled') {
@@ -432,7 +452,7 @@ export function gather(f: Frame, ctx: ClientContext, dt: number) {
   if (loudest) sights.push({ at: loudest.at, pull: 1, fear: loudest.loud * 0.8, kind: 'bang' });
   for (const n of f.notes) {
     if (n.model === 'blaze' && sights.length < 24) sights.push({ at: [n.position[0], n.position[1] + 2 + (n.size ?? 1) * 0.6, n.position[2]], pull: Math.min(1, 0.45 + (n.size ?? 1) / 9), fear: 0.2, kind: 'fire' });
-    else if (n.model === 'actor' && n.role && isPerson(n.role)) people.push({ key: n.key, at: n.position });
+    else if (n.model === 'actor' && n.role && isPerson(n.role)) people.push({ key: n.key, at: n.position, yaw: n.yaw });
   }
   if (sights.some((s) => s.kind === 'fire')) soot = Math.min(1, soot + step / 40);
   soldiers(f.s, ctx);

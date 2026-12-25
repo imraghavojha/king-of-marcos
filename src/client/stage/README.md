@@ -119,7 +119,7 @@ The recorder steps the page's clock one frame at a time, so the result has its r
 | `against` | With the back against something that will not open. `yaw` away from it, 0.15 m in front of it |
 | `walk`, `run`, `flee` (looks back), `glance` (walks quickly and looks back), `limp`, `pace`, `support` (an arm round somebody beside them), `carry` | Moving. The steps follow the distance covered, so any speed works, and most standing poses keep their arms while walking |
 
-Turning, looking, starting at shots and stepping out of the way of a running player are done for you. Nobody turns to the player with the whole body: `yaw` is where they stand, the head does the rest. `f.actor(..., { pitch: 1.5 })` or `roll` still lays somebody down stiffly.
+Turning, looking, starting at shots and stepping out of the way of a running player are done for you. Nobody turns to the player with the whole body: `yaw` is where they stand, the head does the rest. One exception: whoever says a line in `wait`, `stand` or `talk` with the player behind him turns round for it and back again afterwards, unless the mission has put him face to face with somebody: then he is speaking to that one. `f.actor(..., { pitch: 1.5 })` or `roll` still lays somebody down stiffly.
 
 How somebody flees depends on who they are and how fast you move them: above 4.6 m/s a sprint or one with flailing arms (up to 7.4), below that five others, two of them for people without shoes. Whoever is over 60 walks fast up to 3.4 m/s. `limp` above 1.9 m/s is a hobbling run.
 
@@ -162,7 +162,9 @@ const unsubscribe = onStageLine((cue) => {
 unsubscribe();
 ```
 
-One callback per line, in transport order, on the next stage update. The returned position is a copy in world metres at approximate mouth height. Tick is the newest received simulation tick. Duration is a reading-time estimate in seconds. Prefer the clip duration when available. The source is player or soldier with a numeric ID, actor with its stage key, mark for an authored off-camera voice, or party when only a listener location is available. Keep the provided subtitle ID unchanged. The subscription provides metadata only. The local actor rig modulates its talk shape while a line is active.
+One callback per line, in transport order, on the next stage update. The returned position is a copy in world metres at approximate mouth height. Tick is the newest received simulation tick. Duration is a reading-time estimate in seconds. Prefer the clip duration when available. The source is player or soldier with a numeric ID, actor with its stage key, thing (a telephone, a radio, a door somebody stands behind), air (off the screen on purpose), or party when nobody is there: from the players' side, quietly. It is never the goal, because a voice leads people on. Keep the provided subtitle ID unchanged. The subscription provides metadata only. The local actor rig modulates its talk shape while a line is active.
+
+**Whose mouth it is.** A line comes out of somebody who is there. If the speaker's name is the key or the role of somebody on the stage, nothing has to be done. Otherwise the mission says it in `voices`, by speaker or by the whole sentence: a group of soldiers (`gate`, `gate*`, `gate:sergeant`), a person (`mate`, `runner*`), a thing (`@radio`) or `air`. Of several the nearest one speaks. See [voices.ts](../../sim/voices.ts). When a soldier dies in the middle of his sentence, `onStageCut` tells voice and subtitle to stop. Every line of a mission with who says it, without pictures: `node --experimental-strip-types --no-warnings tools/lab/speakers.ts 03 --seconds 40 --crews 1`. A `?` means that nobody of that name was there and the nearest one said it.
 
 ## Soldiers and the cast
 

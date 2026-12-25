@@ -401,6 +401,8 @@ export interface Mission {
   unmoved?: readonly string[];
   structures?: readonly import('../shared/city.ts').CompiledBuilding[];
   id: string;
+  /** Whose mouth a line comes out of, by speaker or by the whole sentence: a group, a person, a thing. See voices.ts. */
+  voices?: import('./voices.ts').Voices;
   start: Vec3;
   /** A place of their own for each player, in joining order. Others use start. */
   starts?: Vec3[];

@@ -1,6 +1,7 @@
 import { remember } from './told.ts';
 import { holdTick } from './blocks.ts';
 import { crewTick } from './crew.ts';
+import { voicesTick } from './voices.ts';
 import { jobTick } from './jobs.ts';
 import { answersTick } from './answers.ts';
 import { habitsTick, recall, tell } from './habits.ts';
@@ -509,6 +510,7 @@ export class Game implements Sim {
       this.checkpoint = this.save();
     }
     this.unsaid(before);
+    voicesTick(this);
     // Others have moved them since their step.
     for (const p of s.players) onGrid(p);
     this.walls.check(this.events, s.heroSets);

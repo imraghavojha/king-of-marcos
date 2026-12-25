@@ -37,12 +37,12 @@ import { Timeline, type Note } from './score.ts';
 import { common } from './common.ts';
 import { Company } from './company.ts';
 import { Heaving } from './heave.ts';
-import { locate, publish } from './lines.ts';
+import { locate, publish, Speaking } from './lines.ts';
 import { Venues } from './venues.ts';
 import { loadScore } from './missions.ts';
 import type { combatFor } from '../combat/index.ts';
 import { ENDS, Film, SCENES, Moments, MOMENTS, Gaze, Morning, SETS, WALKS, Walks, worth, Touch, HOLDS, heard, quiet, watcher } from './film/index.ts';
-export { onStageLine, onStageSound, type Sound, type Speech } from './lines.ts';
+export { onStageCut, onStageLine, onStageSound, type Sound, type Speech } from './lines.ts';
 const catalogue = { ...models, ...supplies, ...street, ...effects, ...business, ...crossing, ...arena, ...river, ...workshops };
 /** Cloth and wood of mission 2. Made when the first of it is drawn. */
 let weave: ReturnType<typeof material> | undefined;
@@ -109,7 +109,8 @@ export function create(): ClientModule & { film(id: string): void } {
   let asked: string | null = null;
   let ignite: ((at: Note['position'], size: number, seed: number) => void) | undefined;
   let grains: (() => NonNullable<ReturnType<typeof combatFor>>['fx'] | undefined) | undefined;
-  const speech = new Map<string, number>();
+  const speech = new Map<string, number>(),
+    speaking = new Speaking();
   let soldierPose: typeof import('../characters/army/index.ts').soldierPose | undefined;
   let openTrunk: number | undefined;
   let hatch = 'trunk';
@@ -146,6 +147,7 @@ export function create(): ClientModule & { film(id: string): void } {
     if (ctx) film.reset(ctx);
     pending = [];
     speech.clear();
+    speaking.reset();
     publish(null);
     // What stands there before and after stays: making it all again in one frame is a standstill. Whatever is not wanted any more goes with the next update.
     for (const [key, i] of items)
@@ -332,6 +334,7 @@ export function create(): ClientModule & { film(id: string): void } {
       around.struck = shock.eyes;
       film.staged(f);
       if (f.m.id === '11-last-mile') trunk(f.cargo?.id, f.cargo?.kind === 'sedan' ? 'trunk' : 'tailgate');
+      speaking.update(ctx.snapshot, f.t);
       for (const e of pending)
         if (e.type === 'line') {
           const line = locate(e, f);
@@ -340,6 +343,7 @@ export function create(): ClientModule & { film(id: string): void } {
             if (pose) line.position = [...pose.head];
           }
           publish(line);
+          speaking.add(line, f.t);
           if (line.source === 'actor') speech.set(String(line.entity), f.t + line.duration);
         }
       if (film.active) filmed = f.t;
