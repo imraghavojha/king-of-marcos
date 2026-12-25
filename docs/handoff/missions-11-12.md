@@ -1,35 +1,25 @@
-# Missions 11 (Last Mile) and 12 (Quiet Floor), 24 December, 18:10
+# Missions 11 (Last Mile) and 12 (Quiet Floor), 25 December, 02:50 UTC
 
-For a cloud session that has only the repository. This file and its folder `missions-11-12/` must be copied to `docs/handoff/` on your branch by the coordinator.
+For a cloud session that has only the repository. Branch `cloud/missions-11-12`, last commit of content 8e1af43f. Orders for testers and wishes for pictures: STATUS.md.
 
 **1. Who and what.** You own `content/missions/11-last-mile` and `12-quiet-floor`: rules, stage (`src/client/stage/missions/11.ts, 11-life.ts, 11-wagons*.ts, 12.ts`), tests (`tests/missions/last-mile, wagons-11, life-11, fire-12, quiet-floor, life-12`), their sections in `content/missions/SIGNALS.md`. Mission 16 is somebody else's. In files of others we added: `src/client/vehicles/api.ts, car.ts` (`load`: the truck sinks when a man jumps on), one entry `bed/steps` in `src/client/audio/signals.ts`. `src/sim/heave.ts`, `src/sim/big.ts`, `src/shared/course.ts` belong to "Set pieces": ask, do not edit. Each mission's NOTES.md and PLAN.md say where things are; the changes of 24 December are not in the NOTES.md.
 
-**2. Finished, and in tonight's build** (branch cloud/next, 9c1e90d0 and f0c08ee4). On the Mac these files still lie uncommitted; if your branch comes from cloud/next you have them:
-11: `alone.ts` (new), `bed, crew, guest, index, lines, riders, wagons, wall`. 12: `hold.ts` (new), `door, ears, fire, index`. Stage 11.ts, 12.ts, vehicles/api.ts, car.ts, signals.ts, SIGNALS.md, tests fire-12, last-mile, quiet-floor, wagons-11.
-- 12: fire-12 11/11, quiet-floor 17/17, life-12 27/27; `fire` seen by 6 or 7 of 7 in seeds 1 to 4; `door` near 77 / 76 %, attacks 9 / 10 %, downs in ten minutes 1.1 alone, 2.9 with four.
-- 11: last-mile 27/27, wagons-11 23/23, life-11 21/21; 12 of 12 games finish; downs in ten minutes 1.7 alone, 2.4 with four; `run` alone 2:47 to 4:41.
+**2. Finished.** Mission 12 and the rest of 11 as in tonight's build (last-mile, wagons-11, life-11, fire-12, quiet-floor, life-12 were all green there).
+New, NOT in tonight's build: the big moment of 11, in the mission as act `garage` between `chase` and `run`. Passes with three seeds and seven kinds (`missions-11-12/garage/verdicts/g9.txt`). last-mile 28/28, life-11 21/21, wagons-11 23/23, stage 46/46, c-signals 16/16, types clean. Alone, seed 1, one whole game reached the end. No counts yet: do not call it proven.
+How it works:
+- `into.ts`: thieves drive `IN` (river road, then open ground) to the garage. Whoever climbs on is a passenger: `truck.occupants = [THIEF, ...]`, THIEF = 6 (wheel.ts). `into()` begins the act, `back()` puts a new pickup with the tag `truck` where the ride ended.
+- During the act the truck is a piece of the course with the vehicle tag `ride`. `garage.ts` has the ride, the pieces, the steps; `jumpers.ts` the men who jump on.
+- Grips are shut except in the air, or everybody hangs on the rail and nobody shoots.
+- After it the way is `roads.home` (1.4 km). `homeward(c)` in places.ts says which streets count: after the garage only `home` and `out`. On `home` the mark comes nearer in bends (`inSight` in guest.ts), or it leads through house corners.
+- Men on the bed hurt passengers by 7 and stop at 45 health (`SPARED` in bed.ts), because nobody can shake them off there. In the garage they stop at 35 (`MERCY`).
+- Thieves nobody follows but on foot stay stalled until somebody is there (`truck/bored` in crew.ts).
 
-**3. Half done: the big moment of 11.** Not in tonight's build, nothing imports it. Uncommitted and new: `content/missions/11-last-mile/garage.ts`, `jumpers.ts`, `tools/lab/zz-garage.ts, zz-garage.sh, zz-ride.ts, zz-way.ts, zz-bed.ts`. Copies in `missions-11-12/garage/`, raw answers in `garage/verdicts/`.
-What it is: the thieves drive your truck into the garage beside the student centre, you are on its bed. Three ramps up; behind it each ramp and then the lane beside it fall in, slab by slab; from the top deck a leap of 15 m; it slides to a stop, and the corner of the house comes down. 43 s of driving, 57 to 59 s in all. Nine steps: in, up, first, higher, second, light, leap, falls, look.
-Proven in the cloud:
-- The truck fits everywhere (0 blocked ticks). Five of five rides on the first way, two players each: nobody comes off, standing or walking.
-- All games with the leap reach the end: 21 of 21 of each of the three versions, 3 alone and 2 with four.
-- Soldiers are carried only if the piece they stand on was started ITSELF: `bed` has to be started as well as `truck`. Left to themselves some still climb over the tail, so `jumpers.ts` sets their place each tick.
-Seen by, of seven kinds of player, seeds 1/2/3 (bar: 6 of 7, first hit and finish by all):
-- PASS (third version, `g4-*.txt`): in 6/6/6, up 7/7/7, first 7/7/7 (the first ramp and lane fall), second 7/7/7, leap 7/7/7.
-- FAIL: higher 2/2/2, light 1/2/0, falls 3/2/3, look 0/0/0. "In" is the first hit and one of seven misses it (the one who runs back, 50 %): that still has to become 7.
-What I would change, not tried:
-- higher, light: they begin while the truck is still in the corner, where pillars hide the crest. In the first version `higher` began half a second before the foot of the ramp and was seen 92 %. So `NEXT` in garage.ts from 1.9 to about 0.5; the storey before it is seen by all and can have the time.
-- falls: the box sits on the piece `corner` and sinks out of sight with it after about 5 s. With 7.5 s it had 58 to 69 % (6, 5, 5 of 7), with 9.5 s it has 33 to 49 %. So `after` of `look` back to 7.5 or shorter.
-- look: the same box is out of sight once the corner lies there: 0 %. In the first version a box in the world, `place(54, -5, 18, [11, 6, 11])`, was in sight 100 %, but only 16 % of the picture's height (25 are needed) from 60 m. The truck now stands about 10 m nearer: make it higher, from the ground at 10 to 26 m.
-Danger (`ride-*.txt`): alone 60 to 74 health lost in 12 blows, with four 102 and 144 together, no downs, but SHOTS FIRED: 0. Cause: the lab's player ignores a soldier with a pose, and mine kept `guard`. Repaired in jumpers.ts (`v.pose[i] = 0`), NOT run yet. Everything about danger has to be measured again.
-**Very next step:** `sh tools/lab/zz-garage.sh g5` (three seeds at once) and `zz-ride.ts 1 1 2 3`, `zz-ride.ts 4 1 2`, with that repair. Then the four steps that fail.
-Then, in this order:
-1. `brought 0` at 5.5 s in every game alone, and one or two at 50 to 55 s: `moment()` in garage.ts puts somebody back on the bed who should have been on it. First where the line `seats` ends, second when the truck stands. Find the reason; the test's player sits in the truck at the start.
-2. Into the mission, in index.ts: an act `garage` between `chase` and `run`. Plan, nothing built: thieves always take `roads.river`; they leave it near point 1175 to 1201 for (-600, 13.4, -64), where RIDE begins (open ground, 170 m, not checked for a car). Whoever gets into the truck before that is on it as a passenger, with an id nobody has at the wheel (as `WHEEL` in wagons.ts), so nobody can win it back too early. At 22 m/s they are there after about 110 s. `big` brings the others onto the bed (`late`). A course must not have `pit` in this mission: the town lies at -40 m, all would be dead at once.
-3. Afterwards the truck is a piece of the course that cannot be driven: a new pickup with tag `truck` where it stands, about (-703, 10.7, -112), and `her/car` on it.
-4. Only 400 m of road are left from there. `run` needs 3 to 4 minutes: over the hill road backwards and `roads.south` it is about 1.2 km; the short way has to be closed.
-5. Stage and sound: signals `garage/in, shouts, leap, lip, lands, over` are sent and nobody draws or plays them; no thief sits at the wheel yet; the men who jump need a picture.
+**3. Very next steps**
+1. Read the testers' answer. Red results first.
+2. The chase is too long: alone 181 to 297 s, tonight's build 77 to 93 s. About 95 s of it is riding along. Try, one at a time: let the thieves stall sooner (30 s now) and once near the end of the river road; a shorter `IN` (the river road is 2.4 km); 27 instead of 24 m/s with somebody on it.
+3. `run` was 102 s in the quickest try, 277 s in the longest; wanted 3 to 4 minutes. The riders of `hunted` are what makes it longer.
+4. Danger in the chase, order 2 below. First clear the pose in `pack()` (riders.ts) as `board()` does it, play one game, then measure, then change.
+5. The short way after the garage cannot be closed: open ground for 60 m beside the street. Only the mark leads the long way. The lead has been told.
 
 **4. Orders of the lead that still hold**
 1. "The big moment of 11 (garage.ts): the soldiers be carried, then the leap from the top deck, then one ramp that falls in behind the truck, then the rest. Every step is judged by the seven kinds of player with three seeds: at least 6 of 7 see it, the first hit and the finish never missed. Keep the truck's ride smooth for the lens."
@@ -40,18 +30,22 @@ Then, in this order:
 6. Silence: every browser with `--mute-audio`. Nothing private and nothing from `refs/` in tracked files. Every report says that fun is unproven until people have played.
 
 **5. Learnt**
-- HINT for the chase, not proven: riders are sent with pose `guard` (`pack` in riders.ts), and `board()` in bed.ts never clears it. If so the lab's player shoots at none of them, and the numbers of the chase are wrong. Look at that before changing any danger.
-- What matters must lie above the floor's edge: a ramp that drops below it was seen for 1 to 17 %. And not beyond the crest: at u 41 the ceiling hides it (15 to 25 %), at u 34 it was 92 %.
-- On each storey the truck turns round, so whoever looked up the ramp looks back over the tail without turning. Only the last look back needs a turn, 2 to 4 s.
-- The box of a step on a piece that carries real panels needs `on` that piece, or the house itself hides it.
-- `zz-way.ts` prints the seconds of the ride; the steps are worked out from them. In garage.ts everything is `uv(u, v, y)`: metres up along the ramps, to their right, height. Pillars every 8 m at v = ±4.3.
-- Only the event `restore` in `host(c).events` tells of a restart. `since()` is -1 if it never was. Only the lab's player counts, no stand-in.
-- `send.sh` is for the Mac. In the cloud run the commands directly: `node --experimental-strip-types --no-warnings tools/lab/zz-garage.ts 1` (one seed, seven players); `tools/lab/zz-ride.ts <crew> <seeds>`; `npm run -s lab -- moments 12 --seed 1`; whole games `sh tools/lab/zz-act.sh 11-last-mile 1200 1 1 2 3 > out.txt` (needs zz-wall.ts, copy beside this file), read with `missions-11-12/tools/games.py` and `act.py wagons`. zz-garage.sh calls send.sh: there start the seeds side by side instead.
+- Tools, all `node --experimental-strip-types --no-warnings`: `tools/lab/zz-garage.ts 1` (seven kinds, one seed, 2 to 3 min; start three seeds side by side), `zz-trace.ts "<habit>" <seed> [steps]` (why a step is not seen), `zz-ride.ts <crew> <seeds>`, `zz-way.ts` (blocked ticks), `zz-into.ts <crew> <seed> load <seconds>` (the real mission, act by act; `JUMP=1100` puts truck and players just before the garage; it does not restart after a death, so somebody dead stays dead).
+- Whole games: `sh tools/lab/zz-act.sh 11-last-mile 1200 1 1 2 3 > out.txt`, copy it and zz-wall.ts from `missions-11-12/garage/`; read with `missions-11-12/tools/games.py` and `act.py <act> <files>`. `garage.ts` and `jumpers.ts` in that folder are old copies: the true ones are in content.
+- A pose makes the lab's player ignore a soldier (`person.ts:92`). A soldier who cannot die and has no pose is shot at for ever: the thief keeps his.
+- `missionTiles` loads only the tiles that areas and roads touch. A new road brings houses and trees that were not there before.
+- One index of a `track` is 2 m, so `LEAD = 20` is 40 m. A tree stops a truck dead: before laying a road, print how far it is to the nearest thing.
+- What matters must lie above the floor's edge and not beyond the crest. Start a step only when people have had time to turn (1.2 s after the landing).
+- The box of a step on a piece with real panels needs `on` that piece, or the house hides it.
+- Everything in garage.ts is `uv(u, v, y)`: metres up along the ramps, to their right, height.
+- Only the event `restore` in `host(c).events` tells of a restart. `since()` is -1 if it never was.
+- `tools/audio/listen/signals.test.mjs` has 5 failures that were there before.
 
-**6. Running or waiting.** Nothing runs and nothing waits. The coordinator was asked at 18:04 to commit the files of section 3 to your branch after the freeze.
+**6. Running or waiting.** Nothing runs. Waiting: the testers' counts and the pictures in STATUS.md.
 
 **7. Not proven, and known faults**
-- Nobody has seen any of the garage in a picture, nor measured how smooth it is for the lens (a hop of 0.28 m on landing, 24.5 m/s at the impact), nor what 52 panels falling at once cost.
 - Never seen in a picture either: the hold at the door of 12, the truck that sinks, the candles at the stairs of 12, the lens under the 158 awnings.
 - 11: Mrs. Ybarra put straight into a wreck in 64 positions stayed there in 19 before the repair; not repeated. The new lines of 11 (`reaches`, `crossing`, `shields`, `mare`) were not checked for recordings.
 - 12: two strangers without a marker got lost in `quiet`, `dark` and `door`; `quiet` took 10 to 12 minutes, one of four did not get through in 25. The critic's open points: `steps` round should begin at the top, `lines.still` at 9 m instead of `lines.blind`, `names/read` should end instead of starting a 14 s reading (`git show origin/cloud/streets:critique/12.md`), the camera at the stairs goes into the ceiling.
+- Nobody has seen the garage in a picture: the ramps that fall, the leap (a hop of 0.28 m on landing), the men who jump, a thief at the wheel. Nor measured what 52 panels falling at once cost.
+- Whether any of it is fun is unproven until people have played it.
