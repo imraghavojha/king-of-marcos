@@ -512,7 +512,8 @@ export class Army implements ClientModule {
           count++;
           continue;
         }
-        m.speech = !m.alive ? 0 : outfit.look.boss ? this.speech.sample(outfit.look.boss, m.id, now) : m.distance < 16 ? (this.speech.spoken(m.id, now) ?? 0) : 0;
+        // A commander, a soldier who has a line of the mission, or one whose own voice was just heard.
+        m.speech = !m.alive ? 0 : outfit.look.boss ? this.speech.sample(outfit.look.boss, m.id, now) : m.distance < 30 ? this.speech.sample('', m.id, now) || ((m.distance < 16 && this.speech.spoken(m.id, now)) || 0) : 0;
         // Two who quarrel (src/sim/pastime.ts, duo.ts) have eyes for nobody else.
         if ((seat === MORE.argue || seat === MORE.answer) && m.distance < 16 && m.turned < this.time + 0.3) this.quarrel(m, seat === MORE.argue ? MORE.answer : MORE.argue, v);
         if (!c) {

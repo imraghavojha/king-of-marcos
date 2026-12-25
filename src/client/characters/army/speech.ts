@@ -158,7 +158,8 @@ export class Dialogue {
     const start = shouted(cue.id) ? now : Math.max(this.busy, now),
       end = start + (entry?.v[2] ?? cue.duration);
     if (entry) this.busy = Math.max(this.busy, end + 0.15);
-    if (!commanders.has(cue.speaker)) return;
+    // A commander, or the soldier whom the stage has found for it. Everybody else has no face here.
+    if (!commanders.has(cue.speaker) && cue.source !== 'soldier') return;
     const line: Line = {
       speaker: cue.speaker,
       entity: cue.source === 'soldier' && typeof cue.entity === 'number' ? cue.entity : undefined,
@@ -184,10 +185,11 @@ export class Dialogue {
         /* A missing recording uses the stage's reading time. */
       });
   }
+  /** `speaker` is a commander's name, or nothing for one of the ranks: he is known by his number. */
   sample(speaker: string, id: number, now: number) {
     while (this.lines.length && this.lines[0].end <= now) this.lines.shift();
     for (const line of this.lines) {
-      if (line.speaker !== speaker || (line.entity !== undefined && id !== line.entity) || line.start > now || line.end <= now) continue;
+      if ((speaker ? line.speaker !== speaker : line.entity === undefined) || (line.entity !== undefined && id !== line.entity) || line.start > now || line.end <= now) continue;
       const t = now - line.start;
       if (!line.levels) return 0.18 + 0.38 * Math.abs(Math.sin(15 * t) * Math.sin(9 * t));
       const f = t * RATE,
