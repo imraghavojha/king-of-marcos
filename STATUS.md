@@ -1,6 +1,6 @@
 state: working
 step: **the table of the sixteen missions stands on 993f1e0f (everybody to the end, 192 of 192), and so do the ten changes from the balance in bulk, each with its number (docs/BALANCE.md).** A second seed and the other players are still playing; the numbers get firmer with them
-**MISSING IN BUILD 993f1e0f, please take:** `tests/run.mjs` with `tests/order.mjs` (without it a test that hangs goes on for ever and holds a core), `tests/stage/stage.test.ts` without the eleven dead ones, `docs/BALANCE.md`, and in `tests/needs` **`bus` (mission 8 cannot end when the bus stands off the bank)**, `campaign`, `row` and `speed`: the exact list is under "Take over".
+**MISSING IN BUILD 993f1e0f, please take:** `tests/run.mjs` with `tests/order.mjs` (without it a test that hangs goes on for ever and holds a core), `tests/stage/stage.test.ts` without the eleven dead ones, `docs/BALANCE.md`, and in `tests/needs` **`bus` (mission 8 cannot end when the bus stands off the bank)**, **`wallside` (mission 13 can stand still for ever on the garage)**, `campaign`, `row` and `speed`: the exact list is under "Take over".
 ## The downs with the old walk
 Commit e0ef4115, `LAB_GAIT=1`, one call of `zz-acts.ts play` for each game, seeds 1 and 2, clean checkout with `setup.sh --no-check`. The switch was checked first, through the same `level.ts` the games load: a sprint of 7.65 m/s with it, 6.00 without. The lines as they came are in `acts-old-walk.jsonl`. Downs are per player in ten minutes: the mean of both seeds in bold, then seed 1 / seed 2. Two seeds are few: where they differ by one down or more, so does the truth.
 
@@ -22,14 +22,15 @@ Merged with `build` 993f1e0f. New or changed against it, and nothing else:
 - `tests/sim/crew.test.ts`: a warning need not wait for the 90 ticks
 - `tests/missions/home-court.test.ts`: the film's dress gets a real group. `src/client/characters/motion/motion.test.ts`: a line that only imports types is no import
 - `tests/stage/stage.test.ts`: the eleven skipped ones, see below
-- `tools/lab/balance-road.ts`: a driver who does not turn round for an arrow that jumps, and does not take a detour to a place he can see. `tools/lab/balance-table.ts` new, `balance-tell.ts` one word
+- `tools/lab/balance-road.ts`: a driver who does not turn round for an arrow that jumps, and does not take a detour to a place he can see. `tools/lab/balance-table.ts` new, `balance.ts` and `balance-tell.ts`: which box on the ground was taken
 - `docs/BALANCE.md`, `acts-old-walk.jsonl`
-- `tests/needs/`: `bus` and `campaign` new, `row` and `speed` made again. All others that lay there loose go: `arrow-11`, `arrow-12`, `arrow-tool`, `bench`, `speaker`, `cloth`, `signals`
+- `tests/needs/`: `bus`, `campaign` and `wallside` new, `row` and `speed` made again. All others that lay there loose go: `arrow-11`, `arrow-12`, `arrow-tool`, `bench`, `speaker`, `cloth`, `signals`
 ## Patches
 Every one applies to 993f1e0f with `git apply tests/needs/<name>.patch`.
 | patch | for | what it mends | shown by |
 |---|---|---|---|
 | **`bus`** | `content/missions/08-command-performance/show.ts` | **The mission cannot end** when the bus stands off the bank: three are aboard, the last finds no way nearer than 10.1 m, 8.5 are asked, and goes round the pond for ever, while the marker shows only the bus. Now the distance grows each time he had to be helped | the lab's own game (pacifist, seed 1, on e1cccb2a) played again from its recording: without it six minutes and no end, with it over within half a minute. No test of its own: I could not set the same place up by hand. `command.test.ts` passes 37 of 37 with it |
+| **`wallside`** | `content/missions/13-bus-loop/places.ts` | **`tower` can stand still for ever.** Whoever comes along the short side reaches the wall 3 m before the place that begins the big moment, is pulled against it by the marker behind it, jumps over, climbs up again. The place now begins 4 m earlier | one game of the balance (four players, easy, seed 2): without it nothing after 7 minutes, with it over in 224 s. `home-13`, `life-13`, `turn-13`: 59 of 59 with it |
 | `campaign` | `content/missions/campaign.ts` | The stadium is never freed: mission 4 no longer sends `stadium/encore`. `road/end` takes its place | `c-game`: 1 of 2, with it 2 |
 | `row` | `src/sim/groups/ground.ts` | Who was in panic when his group formed stands nowhere (NaN) once the others of his row have fallen | brings its test, which fails without it |
 | `speed` | `src/shared/course.ts`, `height.ts` | Same results, less computing for every man and step | `course.test.ts` passes 30 of 30 with it; the gain was measured earlier, not again today |
