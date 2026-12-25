@@ -4,7 +4,7 @@ import { counter, unit as U } from './state.ts';
 import { runsFrom } from './chase.ts';
 import { levelOf } from './difficulty.ts';
 import { inTurns } from './director.ts';
-import { attacksOnFoot } from './front.ts';
+import { attacksOnFoot, holds, PLACE } from './front.ts';
 import { calledFrom, hostOf, mannered, teamOf } from './manner.ts';
 import { behind } from './pressure.ts';
 import { GONE, KNEE } from './body.ts';
@@ -15,6 +15,9 @@ import { GONE, KNEE } from './body.ts';
 // stands alone or behind. Those of a contingent soon come from as far as anybody (manner.ts lets them start at 9 to 16 m only,
 // and so for most of the time nobody did); the rest of them go on in their own way. How many may strike at one player at once
 // stays the matter of RULES in pressure.ts.
+//
+// A place is taken only by whoever is within 10 m of his player, or strikes, from wherever that is: holds() in front.ts. Whoever is
+// further off sets out all the same, but takes nobody's place: most of those are shot on their way.
 //
 // Not in a truce, a duel, a big moment, or while the director lets them rest. Not men in a pose, in a plan, under orders.
 
@@ -28,12 +31,15 @@ const NEAR = 24,
   TIRED = 150,
   /** Five seconds. */
   MOMENT = 150,
-  /** Most who are sent to one player. */
+  /** Most who are sent to one player from further off, those counted who are with him already. And of those who stand near, until so
+   * many hold a place at him. */
   MOST = 3;
 /** So far from the others, in radians. */
 const SIDE = 1.9,
   wrap = (x: number) => Math.atan2(Math.sin(x), Math.cos(x));
+/** Who hold a place at each player, and who are still on their way to him. */
 const have = [0, 0, 0, 0],
+  way = [0, 0, 0, 0],
   lonely = [0, 0, 0, 0],
   done = [false, false, false, false],
   sumX = [0, 0, 0, 0],
@@ -79,7 +85,7 @@ export function driveTick(g: Game) {
     mercy = g.mission.acts && inTurns(g) && s.acts.mood === 'fade' ? levelOf(g).mercy : 0;
   let up = 0;
   for (let k = 0; k < players.length; k++) {
-    have[k] = sumX[k] = sumZ[k] = sides[k] = 0;
+    have[k] = way[k] = sumX[k] = sumZ[k] = sides[k] = 0;
     done[k] = !stands(players[k]) || players[k].health < mercy;
     if (stands(players[k])) up++;
   }
@@ -100,10 +106,30 @@ export function driveTick(g: Game) {
         continue;
       }
     }
-    if (d > NEAR || !(a.wind[i] || a.press[i] || (a.cast[i] && able(g, i) && comes(g, i, d)))) continue;
-    count(g, i, k, d);
-    total++;
+    const strikes = a.wind[i] > 0 || a.press[i] > 0;
+    if (!strikes && (!a.cast[i] || !able(g, i) || !comes(g, i, d))) continue;
+    if (holds(g, i)) {
+      have[k]++;
+      total++;
+    } else way[k]++;
+    side(g, i, k, d);
   }
+  // Whoever is at the head of an army has a file of his own and is in no list here. While he strikes he holds a place like anybody.
+  if (on)
+    for (let i = 0; i < b.count; i++) {
+      if (!a.boss[i] || a.blow[i] <= t || !a.hp[i]) continue;
+      let k = -1,
+        d = 45;
+      for (let j = 0; j < players.length; j++) {
+        const q = players[j].position,
+          far = Math.hypot(b.x[i] - q[0], b.z[i] - q[2]);
+        if (stands(players[j]) && far < d) [k, d] = [j, far];
+      }
+      if (k < 0) continue;
+      have[k]++;
+      total++;
+      side(g, i, k, d);
+    }
   for (const p of players) if (s.squads[p.id]) s.squads[p.id].short = false;
   if (!on) return;
   const want = Math.max(0, PRESS[Math.min(4, up)] - (s.difficulty === 'easy' ? 1 : 0));
@@ -119,37 +145,40 @@ export function driveTick(g: Game) {
   // Whoever has fewest of them, and of those the one who is most alone. He has one more coming than the others.
   let most = 0;
   for (let k = 1; k < players.length; k++) if (lonely[k] > lonely[most]) most = k;
-  for (let tries = 0; tries < players.length; tries++) {
-    let k = -1;
-    for (let j = 0; j < players.length; j++) {
-      if (done[j] || have[j] >= MOST) continue;
-      const cost = (o: number) => have[o] - (o === most ? 1 : 0) - lonely[o] * 0.01;
-      if (k < 0 || cost(j) < cost(k)) k = j;
+  // First those who stand near one of them: they are there. Then from further off.
+  for (const far of [false, true])
+    for (let asked = 0, tries = 0; tries < players.length; tries++) {
+      const men = (o: number) => have[o] + (far ? way[o] : 0),
+        cost = (o: number) => men(o) - (o === most ? 1 : 0) - lonely[o] * 0.01;
+      let k = -1;
+      for (let j = 0; j < players.length; j++) if (!done[j] && !(asked & (1 << j)) && men(j) < MOST && (k < 0 || cost(j) < cost(k))) k = j;
+      if (k < 0) break;
+      const i = choose(g, k, far ? NEAR : PLACE);
+      if (i >= 0) return send(g, i, k);
+      asked |= 1 << k;
     }
-    if (k < 0) return;
-    const i = choose(g, k);
-    if (i < 0) {
-      done[k] = true;
-      continue;
-    }
-    a.cast[i] = players[k].id + 1;
-    a.sent[i] = t;
-    // Out of the shield wall, if he stood in one. While that only shows its shields, nobody attacks.
-    a.coverUntil[i] = a.slotUntil[i] = 0;
-    // All of them on one side so far, and he as well: then he goes round, if there is a way.
-    const x = b.x[i] - players[k].position[0],
-      z = b.z[i] - players[k].position[2];
-    a.round[i] = 0;
-    if (have[k] && !sides[k] && sumX[k] * x + sumZ[k] * z > 0) {
-      const them = Math.atan2(sumX[k], sumZ[k]),
-        off = wrap(Math.atan2(x, z) - them),
-        way = Math.abs(off) < 0.1 ? (i & 1 ? 1 : -1) : Math.sign(off);
-      a.round[i] = 1;
-      a.bearing[i] = wrap(them + way * SIDE);
-    }
-    counter(s, a.round[i] ? 'drive/round' : 'drive/sent');
-    return;
+}
+function send(g: Game, i: number, k: number) {
+  const s = g.s,
+    a = s.army,
+    b = a.view,
+    p = s.players[k];
+  a.cast[i] = p.id + 1;
+  a.sent[i] = s.time;
+  // Out of the shield wall, if he stood in one. While that only shows its shields, nobody attacks.
+  a.coverUntil[i] = a.slotUntil[i] = 0;
+  // All of them on one side so far, and he as well: then he goes round, if there is a way.
+  const x = b.x[i] - p.position[0],
+    z = b.z[i] - p.position[2];
+  a.round[i] = 0;
+  if (have[k] + way[k] && !sides[k] && sumX[k] * x + sumZ[k] * z > 0) {
+    const them = Math.atan2(sumX[k], sumZ[k]),
+      off = wrap(Math.atan2(x, z) - them),
+      turn = Math.abs(off) < 0.1 ? (i & 1 ? 1 : -1) : Math.sign(off);
+    a.round[i] = 1;
+    a.bearing[i] = wrap(them + turn * SIDE);
   }
+  counter(s, a.round[i] ? 'drive/round' : 'drive/sent');
 }
 /** The way round of somebody sent to the other side: along a circle about the player, and in as soon as he is there. False when he is. */
 export function goRound(g: Game, i: number, p: PlayerState, d: number, out: { x: number; z: number }) {
@@ -174,24 +203,24 @@ function comes(g: Game, i: number, d: number) {
   const a = g.s.army;
   if (d < 3) return true;
   if (a.glance[i] & 1 && a.goX[i] * a.goX[i] + a.goZ[i] * a.goZ[i] < 0.6) return false;
-  return a.sent[i] > 0 || (d < 16 && a.slotUntil[i] < g.s.time);
+  return a.sent[i] > 0 || a.slotUntil[i] < g.s.time;
 }
 /** Can he do anything just now? */
 function able(g: Game, i: number) {
   const a = g.s.army;
   return !(a.panic[i] || a.hold[i] || a.stun[i] || a.flinch[i] || a.dazed[i] || a.thrown[i] || a.deaf[i] > g.s.time || a.maimed[i] & (KNEE | GONE));
 }
-function count(g: Game, i: number, k: number, d: number) {
+/** From which side he comes. */
+function side(g: Game, i: number, k: number, d: number) {
   const { view: b } = g.s.army,
     q = g.s.players[k].position,
     x = (b.x[i] - q[0]) / Math.max(0.1, d),
     z = (b.z[i] - q[2]) / Math.max(0.1, d);
-  if (have[k] && sumX[k] * x + sumZ[k] * z < 0) sides[k] = 1;
-  have[k]++;
+  if (sumX[k] * x + sumZ[k] * z < 0) sides[k] = 1;
   sumX[k] += x;
   sumZ[k] += z;
 }
-function choose(g: Game, k: number) {
+function choose(g: Game, k: number, reach: number) {
   const s = g.s,
     a = s.army,
     b = a.view,
@@ -204,7 +233,7 @@ function choose(g: Game, k: number) {
     const i = c.index[n],
       d = c.distance[i],
       u = b.unit[i];
-    if (d > NEAR || d > cost + 16) break;
+    if (d > reach || d > cost + 16) break;
     if (c.near[i] !== k || !a.hp[i] || a.cast[i] || a.passive[i] || !able(g, i) || a.tired[i] > s.time || a.blown[i] > s.time) continue;
     if (!attacksOnFoot(u) || b.engine[i] || b.pose[i] || a.band[i] || a.boss[i] || a.orders[i] || a.deck[i] || a.rail[i] || a.cling[i] || a.call[i] || a.climb[i] || a.apart[i] || a.skyward[i] || a.wary[i] > s.time) continue;
     // At first sight, and when half of them are down, a contingent does for a moment what only it does (MANNERS.md).

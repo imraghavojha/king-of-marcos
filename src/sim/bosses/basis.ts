@@ -222,6 +222,8 @@ export class Body {
     this.mark('blowAt');
     this.put('blow', at);
     this.set('whom', whom ? whom.id : -1);
+    // So long he holds a place at them. See drive.ts.
+    this.g.s.army.blow[this.i] = this.g.s.time + long;
     if (whom) this.chose(whom);
     this.say('tell/' + id);
     this.announce(id);
