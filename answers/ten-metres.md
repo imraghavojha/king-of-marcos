@@ -1,10 +1,4 @@
-With four 1 of 3 missions hold (01: 2.4 holds, 02: 0.9 fails, 03: 0.1 fails); alone 0 of 0 that the alone bar applies to (none; a mission with neither "before" nor "after" inside 1 to 2.5 is not judged). PARTIAL: 6 of 8 counts; missions complete: 01, 02, 03.
-
-# ten-metres: commit c238ac1e, missions 01 to 04
-
-Before: 0a474031. After: a06459f2. Ten metres: c238ac1e (two commits above a06459f2: the soldiers' change and one for mission 9; tools/ unchanged). Before and after are computed again here from tester-f's raw files; they agree with balance.md. Same seeds, same pack (release names in tools/cloud/inputs.json: core and meshes cloud-inputs-1224-1715, city index.json 6c0f61d8, as in the old counts). Machine: 4 processors, one count at a time. Alone seeds 1 to 8, four seeds 1 to 4.
-
-"Holds" is my reading: downs inside the bar and no fewer finished games than before. Bars are applied to unrounded numbers. "Dangerous act" as in balance.md: an act in which health was lost in the "before" games.
+With four 1 of 4 missions hold (01: 2.4 holds, 02: 0.9 fails, 03: 0.1 fails, 04: 0.4 fails); alone 1 of 1 that the alone bar applies to (04: 1.4 holds; a mission with neither "before" nor "after" inside 1 to 2.5 is not judged).
 
 | mission | crew | games | downs in 10 min (downs): before | downs in 10 min (downs): after | downs in 10 min (downs): ten metres | games finished: before | games finished: after | games finished: ten metres | restarts: before | restarts: after | restarts: ten metres | put at goal: before | put at goal: after | put at goal: ten metres | minutes of a game (range): before | minutes of a game (range): after | minutes of a game (range): ten metres | attacked, dangerous acts: before | attacked, dangerous acts: after | attacked, dangerous acts: ten metres | health lost a minute, dangerous acts: before | health lost a minute, dangerous acts: after | health lost a minute, dangerous acts: ten metres | longest quiet, where: before | longest quiet, where: after | longest quiet, where: ten metres | act with most downs: before | act with most downs: after | act with most downs: ten metres |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -14,6 +8,14 @@ Before: 0a474031. After: a06459f2. Ten metres: c238ac1e (two commits above a0645
 | 02 | four | 4 | 0.4 (7) | 0.4 (7) | 0.9 (17) | 4 of 4 | 4 of 4 | 4 of 4 | 0 | 0 | 0 | 2 | 0 | 1 | 12.2 (11:58 to 12:44) | 12.0 (11:47 to 12:19) | 11.7 (9:40 to 12:52) | 3% | 4% | 5% | 12 | 13 | 16 | 29 s, ines 2:00 seed 4 | 35 s, ines 3:36 seed 1 | 21 s, fare 5:00 seed 3 | out: 3 of 7, 1.1 in ten min | stall: 3 of 7, 2.1 in ten min | gate: 9 of 17, 4.7 in ten min |
 | 03 | alone | 8 | 0.1 (1) | 0.0 (0) | 0.1 (1) | 8 of 8 | 8 of 8 | 8 of 8 | 0 | 0 | 0 | 0 | 0 | 0 | 11.0 (9:31 to 12:19) | 10.8 (10:02 to 11:28) | 10.9 (10:06 to 11:56) | 12% | 8% | 11% | 25 | 22 | 27 | 28 s, ride 9:11 seed 1 | 27 s, among 1:08 seed 2 | 27 s, among 1:08 seed 2 | home: 1 of 1, 1.7 in ten min | no downs | lane: 1 of 1, 0.8 in ten min |
 | 03 | four | 4 | 0.1 (1) | 0.0 (0) | 0.1 (1) | 4 of 4 | 4 of 4 | 4 of 4 | 0 | 0 | 0 | 0 | 0 | 0 | 10.4 (9:42 to 10:43) | 10.6 (10:24 to 11:01) | 10.2 (9:39 to 10:46) | 4% | 3% | 4% | 13 | 15 | 13 | 29 s, home 9:06 seed 1 | 28 s, among 1:08 seed 2 | 28 s, among 1:08 seed 2 | lane: 1 of 1, 0.4 in ten min | no downs | home: 1 of 1, 0.5 in ten min |
+| 04 | alone | 8 | 1.1 (10) | 1.4 (13) | 1.4 (13) | 8 of 8 | 8 of 8 | 8 of 8 | 2 | 3 | 3 | 0 | 1 | 1 | 11.8 (11:11 to 12:21) | 11.8 (10:21 to 12:31) | 11.7 (10:35 to 12:56) | 21% | 21% | 22% | 82 | 92 | 84 | 22 s, The road 9:22 seed 7 | 35 s, The road 8:14 seed 5 | 37 s, The road 9:18 seed 7 | The bowl: 10 of 10, 1.9 in ten min | The bowl: 12 of 13, 2.3 in ten min | The bowl: 13 of 13, 2.5 in ten min |
+| 04 | four | 4 | 0.1 (2) | 0.6 (10) | 0.4 (6) | 4 of 4 | 4 of 4 | 4 of 4 | 0 | 0 | 0 | 0 | 1 | 1 | 10.1 (8:55 to 11:25) | 10.1 (8:59 to 12:23) | 10.2 (9:39 to 10:37) | 22% | 25% | 22% | 41 | 49 | 42 | 42 s, The road 10:02 seed 4 | 40 s, The road 10:40 seed 4 | 18 s, The road 10:09 seed 2 | Out: 2 of 2, 1.8 in ten min | The bowl: 7 of 10, 0.9 in ten min | The bowl: 6 of 6, 0.7 in ten min |
+
+## ten-metres: commit c238ac1e, missions 01 to 04
+
+Before: 0a474031. After: a06459f2. Ten metres: c238ac1e (two commits above a06459f2: the soldiers' change and one for mission 9; tools/ unchanged). Before and after are computed again here from tester-f's raw files; they agree with balance.md. Same seeds, city index.json 6c0f61d8 as in the old counts, release names in tools/cloud/inputs.json (core and meshes cloud-inputs-1224-1715). Machine: 4 processors, one count at a time. Alone seeds 1 to 8, four seeds 1 to 4. Raw files: ten-<mission>-<crew>.json and .log.
+
+"Holds" is my reading: downs inside the bar and no fewer finished games than before. Bars are applied to unrounded numbers. "Dangerous act" as in balance.md: an act in which health was lost in the "before" games.
 
 ## A seed with more than ten downs in one act (ten metres)
 
@@ -36,6 +38,10 @@ Before: 0a474031. After: a06459f2. Ten metres: c238ac1e (two commits above a0645
 - mission 02, four, act fare, seed 4, 7:39: got no further for two minutes and was put at the goal
 - mission 03, alone, act among, seed 2, 1:08: longest quiet, 27 s with nothing
 - mission 03, four, act among, seed 2, 1:08: longest quiet, 28 s with nothing
+- mission 04, alone, act The road, seed 7, 9:18: longest quiet, 37 s with nothing
+- mission 04, alone, act The bowl, seed 8, 8:17: got no further for two minutes and was put at the goal
+- mission 04, four, act The road, seed 2, 10:09: longest quiet, 18 s with nothing
+- mission 04, four, act The bowl, seed 1, 5:57: got no further for two minutes and was put at the goal
 
 ## How much this proves
 
@@ -199,3 +205,33 @@ No game left out or repeated, no crash. The counter does not record when a down 
 | ten metres | 03 | four | wash |  | 0% | 0 | 0 |
 | ten metres | 03 | four | hide |  | 0% | 0 | 0 |
 | ten metres | 03 | four | home | yes | 5% | 5 | 1 |
+| before | 04 | alone | Below |  | 0% | 0 | 0 |
+| before | 04 | alone | The bowl | yes | 26% | 102 | 10 |
+| before | 04 | alone | The tower | yes | 0% | 3 | 0 |
+| before | 04 | alone | Out | yes | 5% | 4 | 0 |
+| before | 04 | alone | The road |  | 0% | 0 | 0 |
+| after | 04 | alone | Below |  | 0% | 0 | 0 |
+| after | 04 | alone | The bowl | yes | 25% | 112 | 12 |
+| after | 04 | alone | The tower | yes | 0% | 1 | 0 |
+| after | 04 | alone | Out | yes | 12% | 36 | 1 |
+| after | 04 | alone | The road |  | 0% | 0 | 0 |
+| ten metres | 04 | alone | Below |  | 0% | 0 | 0 |
+| ten metres | 04 | alone | The bowl | yes | 26% | 103 | 13 |
+| ten metres | 04 | alone | The tower | yes | 0% | 2 | 0 |
+| ten metres | 04 | alone | Out | yes | 10% | 22 | 0 |
+| ten metres | 04 | alone | The road |  | 0% | 0 | 0 |
+| before | 04 | four | Below |  | 0% | 0 | 0 |
+| before | 04 | four | The bowl | yes | 27% | 50 | 0 |
+| before | 04 | four | The tower | yes | 1% | 6 | 0 |
+| before | 04 | four | Out | yes | 16% | 32 | 2 |
+| before | 04 | four | The road |  | 0% | 0 | 0 |
+| after | 04 | four | Below |  | 0% | 0 | 0 |
+| after | 04 | four | The bowl | yes | 31% | 60 | 7 |
+| after | 04 | four | The tower | yes | 1% | 3 | 0 |
+| after | 04 | four | Out | yes | 14% | 37 | 3 |
+| after | 04 | four | The road |  | 0% | 0 | 0 |
+| ten metres | 04 | four | Below |  | 0% | 0 | 0 |
+| ten metres | 04 | four | The bowl | yes | 27% | 50 | 6 |
+| ten metres | 04 | four | The tower | yes | 0% | 6 | 0 |
+| ten metres | 04 | four | Out | yes | 9% | 11 | 0 |
+| ten metres | 04 | four | The road |  | 0% | 0 | 0 |
