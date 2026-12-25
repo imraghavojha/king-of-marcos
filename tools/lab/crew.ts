@@ -3,6 +3,7 @@
 //
 //   node --experimental-strip-types tools/lab/crew.ts 09-top-down --seed 1 --crew 4     One game: a page for each act, and a strip for each player.
 //   … --raw game.jsonl            also keeps the whole game as one line, so that nothing has to be played twice
+//   … --stay ride:lamp:2          keeps the last two at the area `lamp` during the act `ride`, as people split up and bots do not
 //   … --act cloth --minutes 5     begins later, and ends sooner (20 minutes at most otherwise)
 //   node … tools/lab/crew.ts sum *.jsonl [--worst 10]       One table for all games: mission, act, the longest time one of four has nothing to do, and how many parts there are.
 //   node … tools/lab/crew.ts show game.jsonl                The page of one game again.
@@ -124,7 +125,7 @@ export async function crewOf(mission: string, { crew = 4, seed = 1, minutes = 20
   const goals = new Map(actsOf(game.mission).map((a) => [a.id, a.title])), areas = Object.entries(game.mission.areas).map(([name, z]) => [name, ...z.center.map(Math.round), Math.round(z.radius)] as Played['places'][string][number]);
   for (const a of game.mission.acts ?? []) out.places[a.id] = areas.filter(([name]) => a.region.includes(name));
   // Bots all walk to the one marker. People split up: `ride:lamp:2` keeps the last two of them at that area for that act.
-  const [stayAct, stayAt, stayN] = stay.split(':'), post = game.mission.areas[stayAt]?.center;
+  const [stayAct, stayAt, stayN] = stay.split(':'), post = game.mission.areas[stayAt]?.center, stays = (i: number) => !!post && act === stayAct && i >= crew - +stayN;
   const never = () => who.map(() => -9999), fought = never(), hurt = never(), used = never(), lured = never(), climbed = never(), helped = never(), pressed = who.map(() => 0), held: (string | undefined)[] = who.map(() => undefined), health = who.map(() => 100), thing: string[] = who.map(() => ''), lying = new Map<number, Down & { since: number }>(), gone = new Set<number>(), best = who.map(() => Infinity), better = who.map(() => 0);
   const offered = new Runs(), tasks = new Runs();
   const first = game.s;
@@ -143,7 +144,7 @@ export async function crewOf(mission: string, { crew = 4, seed = 1, minutes = 20
 
   while (session.tick < minutes * 1800 && game.s.objective) {
     if (session.tick % 300 === 0) { const c = process.cpuUsage(cpu); if ((c.user + c.system) / 1e6 > enough) { out.stopped = `more than ${enough} s of computing`; break; } }
-    const to = led(game, s), frames = people.map((p, i) => { p.gaze = null; const own = post && act === stayAct && i >= crew - +stayN && to.objective ? { ...to, objective: { ...to.objective, target: post } } : to; return wins[i](p.play(own), (yaw) => { p.gaze = [yaw, 0]; }); });
+    const to = led(game, s), frames = people.map((p, i) => { p.gaze = null; const own = stays(i) && to.objective ? { ...to, objective: { ...to.objective, target: post } } : to; return wins[i](p.play(own), (yaw) => { p.gaze = [yaw, 0]; }); });
     const before = game.s.props.map((q) => q.active);
     try { ({ snapshot: s, events } = session.step(frames, ...people.map((p) => p.look))); } catch (error) { out.stopped = String((error as Error)?.message ?? error).slice(0, 200); break; }
     const g = game.s, t = session.tick, a = g.army, v = a.view, team = g.players, up = (p: PlayerState) => p.health > 0 && p.stance !== 'dead';
@@ -246,7 +247,7 @@ export async function crewOf(mission: string, { crew = 4, seed = 1, minutes = 20
     }
     const things = thereIs(game, team.filter(up), foes, s), watching = [...audience.watching];
     for (const x of things) offered.see(x, at);
-    const speed = (p: PlayerState) => Math.hypot(p.velocity[0], p.velocity[2]), left = team.map((p) => (goal && up(p) ? flat(p.position, goal) : Infinity));
+    const speed = (p: PlayerState) => Math.hypot(p.velocity[0], p.velocity[2]), left = team.map((p, i) => (goal && up(p) ? flat(p.position, stays(i) ? post! : goal) : Infinity));
     const letters = team.map((p, i): Does => {
       const nearest = Math.min(...team.filter((q) => q !== p && up(q)).map((q) => flat(q.position, p.position)), Infinity), car = p.vehicle === null ? null : g.vehicles.find((c) => c.id === p.vehicle), step = game.mission.acts?.[g.step]?.big?.steps.find((x) => x.id === bigStep(game));
       if (!up(p)) return 'Z';
@@ -268,7 +269,10 @@ export async function crewOf(mission: string, { crew = 4, seed = 1, minutes = 20
       return left[i] <= Math.min(...left) + 1 ? 'A' : 'B';
     });
     // Whoever has nothing to do, is far from the goal and has come no nearer for twenty seconds is a bot that cannot find the way. That is no waiting.
+    // Nor is somebody lost who rides on something: a cabin over a lake goes where it goes, and the arrow may be for the others.
+    const rides = (p: PlayerState) => { const course = world.course, k = course ? course.under(p.position, g.time) : -1; if (!course || k < 0) return false; const a = course.pose(k, g.time).p; return [5, 10, 20].some((back) => { const b = course.pose(k, Math.max(0, g.time - back * 30)).p; return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > 1; }); };
     letters.forEach((c, i) => {
+      if (up(team[i]) && rides(team[i])) { best[i] = left[i]; better[i] = t; }
       if (left[i] < best[i] - 6 || !Number.isFinite(left[i]) || back) { best[i] = left[i]; better[i] = t; }
       if (!'AOBS'.includes(c) || left[i] < 25 || t - better[i] < 600) return;
       const line = out.does[i], from = Math.max(out.acts.at(-1)?.from ?? 0, Math.ceil(better[i] / EVERY) + 2 * PER);

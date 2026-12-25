@@ -37,7 +37,7 @@ export const lines = {
   helmet: { speaker: 'champion', line: 'No. That’s enough. You let me up twice.' },
   eaten: { speaker: 'king', line: 'Have you eaten?' },
   bread: { speaker: 'king', line: 'You never said.' },
-  ask: { speaker: 'herald', line: 'He looks to the king. The king is thinking.' },
+  ask: { speaker: 'herald', line: 'He looks to the king. The king is looking at them.' },
   spared: { speaker: 'champion', line: 'They saw that. All of them saw that.' },
   killed: { speaker: 'herald', line: 'He is dead. Please sit down. Please sit down.' },
   gift: { speaker: 'spectator', line: 'Here! Take it!' },

@@ -13,7 +13,9 @@ const RANGED = ['crossbowman', 'longbowman', 'firePot', 'siphoneer', 'netter'].m
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 /** Ticks: standing still in a fight, walking backwards, and looking where he goes after that. */
-const STILL = 75, BACKWARDS = 25, FORWARDS = 75;
+const STILL = 75, BACKWARDS = 25, FORWARDS = 75, /** Standing between two short ways backwards, while the picture is drawn to something. */ WATCH = 45;
+/** Metres within which somebody awake is more important than what the picture is drawn to, and ticks after a hit. */
+const CLOSE = 8, SORE = 45;
 
 /** What the camera shows at one step, for choosing the moments worth filming. */
 export interface Seen { near: number; crowd: number; wall: number; fighting: boolean; driving: boolean }
@@ -32,10 +34,8 @@ export function person(g: Game, seed: number, i = 0) {
   const rnd = () => (state = (state * 16807) % 2147483647) / 2147483647, bell = () => (rnd() + rnd() + rnd() + rnd() - 2) / 0.58;
   camera.yaw = g.mission.yaw ?? g.s.players[i].yaw;
   const speed = [0, 0], hand = [0, 0], noticed = new Map<number, number>();
-  /** At the edge of a car's roof somebody can hang in the air and never fall (freePosition puts him back up): how high, and since when. */
-  let hung = [0, 0];
   let target = -1, chosen = 0, miss = [0, 0], burst = 0, pause = 0, step = 1, stepUntil = 0;
-  let glance: { at: Vec3; until: number } | null = null, nextGlance = 60, stop = 0, act = '', since = 0, cover: Vec3 | null = null, coverUntil = 0, nextCover = 0, peek = 0, health = 100, hurtFrom: Vec3 | null = null, hurtAt = -999, holdUse = 0, slot = 0, last = 0, gaze: [yaw: number, pitch: number] | null = null, rest = false, dodge: { x: number; z: number; until: number } | null = null, stood: { at: Vec3; since: number } | null = null, fired = -999, back = 0, forwards = 0, sideways = 0, used = 0, enough = 2, seen: Seen = { near: 0, crowd: 0, wall: 99, fighting: false, driving: false };
+  let glance: { at: Vec3; until: number } | null = null, nextGlance = 60, stop = 0, act = '', since = 0, cover: Vec3 | null = null, coverUntil = 0, nextCover = 0, peek = 0, health = 100, hurtFrom: Vec3 | null = null, hurtAt = -999, holdUse = 0, slot = 0, last = 0, gaze: [yaw: number, pitch: number] | null = null, rest = false, dodge: { x: number; z: number; until: number } | null = null, stood: { at: Vec3; since: number } | null = null, fired = -999, back = 0, forwards = 0, drawn = false, impatient = false, /** Until then he looks at what he nearly walked into. */ avoid = 0, sideways = 0, used = 0, enough = 2, seen: Seen = { near: 0, crowd: 0, wall: 99, fighting: false, driving: false };
 
   /** The angles that put a point under the crosshair. The camera stands beside the player, so start from the shoulder. */
   const lookAt = (from: Vec3, to: Vec3): [number, number] => {
@@ -45,6 +45,8 @@ export function person(g: Game, seed: number, i = 0) {
     return [yaw, pitch];
   };
   const clear = (a: Vec3, b: Vec3) => !world.covered(a[0], a[1], a[2], b[0], b[1], b[2]);
+  /** At the edge of a car's roof somebody can hang in the air and never fall (freePosition puts him back up): how high, and since when. */
+  let hung = [0, 0];
   const ahead = (yaw: number, pitch = -0.04) => { const c = camera.position, d = direction(yaw, pitch), skip = 2.6; return solidRay(world, [c[0] + d[0] * skip, c[1] + d[1] * skip, c[2] + d[2] * skip], d, 40); };
 
   return {
@@ -55,15 +57,19 @@ export function person(g: Game, seed: number, i = 0) {
     set rest(on: boolean) { rest = on; },
     get look(): [number, number] { return [camera.yaw, camera.pitch]; },
     /** The game has put this player somewhere else and turned the view, as in core/game.ts. */
+    /** One who wants to get on: he looks at what the picture is drawn to for a glance, and then takes the mouse back and turns to his way. */
+    set impatient(on: boolean) { impatient = on; },
     brought(yaw: number) { camera.yaw = yaw; camera.pitch = 0; speed[0] = speed[1] = 0; cover = glance = dodge = stood = null; back = forwards = sideways = 0; },
     play(s: Snapshot): InputFrame {
       const t = s.tick, p = s.players[i], at = p.position, v = s.soldiers, eye: Vec3 = [at[0], at[1] + eyeHeight(p) - 0.09, at[2]], kit = g.s.kit[i];
-      if (t < last) { noticed.clear(); target = -1; glance = null; cover = null; nextGlance = t + 40; nextCover = pause = burst = stepUntil = stop = back = forwards = sideways = 0; dodge = stood = null; hurtAt = fired = -999; }
+      if (t < last) { noticed.clear(); target = -1; glance = null; cover = null; nextGlance = t + 40; nextCover = pause = burst = stepUntil = stop = back = forwards = avoid = sideways = 0; dodge = stood = null; hurtAt = fired = -999; }
       last = t;
       const f: InputFrame = { seq: 0, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, buttons: 0, weaponSlot: slot };
       if (p.stance !== 'air' || p.vehicle !== null || Math.abs(at[1] - hung[0]) > 0.03) hung = [at[1], t];
       camera.guide = guideOf(g);
+      drawn = false;
       camera.army = v;
+      camera.others = s;
       camera.update(1 / 30, p, at, world, lens, p.vehicle === null ? null : s.vehicles.find((c) => c.id === p.vehicle)?.kind);
       if (actOf(s) !== act) { act = actOf(s); since = t; stop = Math.max(stop, t + 40); }
       if (p.health < health - 1) { hurtAt = t; let d = 12, k = -1; for (let j = 0; j < v.count; j++) if (v.anim[j] !== DEATH) { const e = Math.hypot(v.x[j] - at[0], v.z[j] - at[2]); if (e < d) { d = e; k = j; } } hurtFrom = k < 0 ? null : [v.x[k], v.y[k] + 1, v.z[k]];
@@ -89,7 +95,8 @@ export function person(g: Game, seed: number, i = 0) {
         if (noticed.get(v.id[j])! <= t) foes.push({ j, id: v.id[j], d: Math.hypot(v.x[j] - at[0], v.z[j] - at[2]), at: chest, ranged: RANGED.includes(v.unit[j]) });
       }
       foes.sort((a, b) => a.d - b.d);
-      if (p.health <= 0) { f.buttons = B.use; return finish(f, s, camera.yaw, -0.2, 3, 1.5); }
+      // On the ground he has nothing to do but look.
+      if (p.health <= 0) { drawn = !impatient && !!camera.guide && !gaze; f.buttons = B.use; return finish(f, s, camera.yaw, -0.2, 3, 1.5); }
 
       const go = legs.play(s, i);
       // Under water he looks where he swims.
@@ -108,6 +115,8 @@ export function person(g: Game, seed: number, i = 0) {
         return f;
       }
 
+      drawn = !impatient && !!camera.guide && !gaze && t >= avoid && t - hurtAt > SORE && !(foes[0]?.d < CLOSE);
+
       // ---- Whom to shoot ----
       const calm = !!s.weaponsLowered, held = foes.find((e) => e.id === target);
       if (!held || t - chosen > 75 || (foes[0] && foes[0].d < 4 && held.d > 6)) {
@@ -116,7 +125,7 @@ export function person(g: Game, seed: number, i = 0) {
         if (best && best.id !== target) { chosen = t; miss = [bell() * 0.045, bell() * 0.025]; pause = t + 6 + rnd() * 5; }
         target = best?.id ?? -1;
       }
-      const foe = calm ? undefined : foes.find((e) => e.id === target), many = foes.filter((e) => e.d < 12).length;
+      const foe = calm || drawn ? undefined : foes.find((e) => e.id === target), many = foes.filter((e) => e.d < 12).length;
       seen.fighting = !!foe || t - hurtAt < 60;
       // Three seconds on one spot with an enemy about are too many, unless he aims at somebody or reloads. Aiming without a shot is standing as well.
       if (!stood || flat(at, stood.at) > 0.6 || p.reloading || (p.aiming && t - fired < 60) || !(foes.length || t - hurtAt < 150) || calm || p.stunt || p.play || p.use === 'work' || p.use === 'help') stood = { at: [...at], since: t };
@@ -157,6 +166,9 @@ export function person(g: Game, seed: number, i = 0) {
           if (t < sideways && !step) step = rnd() < 0.5 ? -1 : 1;
           const away = t < sideways ? 0 : foe.d < 6 ? -1 : foe.d > 22 && !foe.ranged ? 0.7 : foe.d > 13 ? 0.3 : 0, y = Math.atan2(at[0] - foe.at[0], at[2] - foe.at[2]);
           move = [-Math.sin(y) * away + Math.cos(y) * step * 0.7, -Math.cos(y) * away - Math.sin(y) * step * 0.7];
+          // Nobody steps off an edge while he aims.
+          const deep = (x: number, z: number) => world.groundHeight(at[0] + x * 0.8, at[2] + z * 0.8, at[1] + 0.8) < at[1] - 1;
+          if (p.stance !== 'air' && deep(...move)) { move = [Math.cos(y) * -step * 0.7, Math.sin(y) * step * 0.7]; step = -step; stepUntil = t + 20; if (deep(...move)) move = [0, 0]; }
           // Nobody walks backwards into a wall twice.
           if (world.blocked(at[0] + move[0] * 0.8, at[1] + 0.1, at[2] + move[1] * 0.8, 0.3, 1.5)) { step = -step || 1; stepUntil = t + 20; }
         }
@@ -197,7 +209,15 @@ export function person(g: Game, seed: number, i = 0) {
       // A glance over the shoulder, or at what the picture is drawn to. Then eyes to the front again: nobody runs backwards for long.
       const course = Math.atan2(-way[0], -way[1]), behind = Math.hypot(way[0], way[1]) > 0.2 && Math.abs(wrap(course - camera.yaw)) > 1.75;
       back = behind ? back + 1 : 0;
-      if (back > BACKWARDS) { forwards = t + FORWARDS; back = 0; }
+      if (drawn && Math.hypot(way[0], way[1]) > 0.2) {
+        // He watches. What he would walk into, fall down or has to jump over is worth a turn of the head if he has to get somewhere, but not again and again; else he stays where he is.
+        const x = Math.sin(course), z = Math.cos(course), unseen = Math.abs(wrap(course - camera.yaw)) > 0.9;
+        if (unseen && (f.buttons & B.jump || solidRay(world, [at[0], at[1] + 0.9, at[2]], [-x, 0, -z], 1.6) < 1.5 || world.groundHeight(at[0] - x * 1.6, at[2] - z * 1.6, at[1] + 0.6) < at[1] - 1.2)) {
+          if (goal && far > 3 && t > avoid + 180) { avoid = forwards = t + 30; back = 0; drawn = false; } else { way[0] = way[1] = 0; f.buttons &= ~B.jump; }
+        } else if (back > BACKWARDS + WATCH) back = 0;
+        // A few steps backwards now and then, so that he gets on.
+        else if (back > BACKWARDS) way[0] = way[1] = 0;
+      } else if (back > BACKWARDS) { forwards = t + FORWARDS; back = 0; }
       if (t < forwards && Math.hypot(way[0], way[1]) > 0.2) { glance = null; yaw = onward && Math.abs(wrap(yaw - course)) < 1 ? yaw : course; pitch = clamp(pitch, -0.45, 0.3); urge = 7; limit = 4.5; }
       // Nobody looks at a wall from close by. Look along it, towards the way on.
       if (!glance && !run && !(f.buttons & B.jump) && p.use !== 'work' && ahead(yaw, pitch) < 2.2) yaw = open(yaw);
@@ -221,9 +241,9 @@ export function person(g: Game, seed: number, i = 0) {
   }
   /** Turns the camera, and works out what the simulation gets, exactly as the game does. */
   function finish(f: InputFrame, s: Snapshot, yaw: number, pitch: number, urge: number, limit: number, move: [number, number] = [0, 0]): InputFrame {
-    // While something big happens and there is nobody to shoot, people let the view go where it is drawn.
-    // Whoever has to get somewhere takes the mouse back after a glance.
-    if (!rest && !(camera.guide && !gaze && !seen.fighting && s.tick >= forwards && s.players[i].vehicle === null)) camera.turn(...(gaze ? spring(...gaze, 9, 6) : spring(yaw, pitch, urge, limit)));
+    // While something big happens and nothing threatens them, people take the hand off the mouse and let the view go where it is drawn. They don't shoot then either.
+    const lets = impatient ? !!camera.guide && !gaze && !seen.fighting && s.tick >= forwards && s.players[i].vehicle === null : drawn;
+    if (!rest && !lets) camera.turn(...(gaze ? spring(...gaze, 9, 6) : spring(yaw, pitch, urge, limit)));
     const p = s.players[i], eye: Vec3 = [p.position[0], p.position[1] + eyeHeight(p) - 0.09, p.position[2]], point = aimPoint(world, s.soldiers, DEATH, camera.position, direction(camera.yaw, camera.pitch), eye);
     // After a second of it anybody jumps, whatever else he is doing.
     if (s.tick - hung[1] > 30 && s.tick % 15 < 2) f.buttons |= B.jump;

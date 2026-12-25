@@ -25,7 +25,7 @@ export class Mouth {
   private readonly mesh: T.Mesh; private readonly power = uniform(0) as Node; private readonly walker = uniform(new T.Vector2(0, 0)) as Node;
   constructor(ctx: ClientContext, gaps: readonly number[]) {
     const g = new T.BoxGeometry(HIGH[0] - LOW[0], HIGH[1] - LOW[1], HIGH[2] - LOW[2]), m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, side: T.BackSide, blending: T.AdditiveBlending });
-    m.lights = false; m.fog = false; m.colorNode = this.look(gaps, ctx.tier === 'low' ? 7 : 16);
+    m.lights = false; m.fog = false; m.userData.lean = { skip: true }; m.colorNode = this.look(gaps, ctx.tier === 'low' ? 7 : 16);
     this.mesh = new T.Mesh(g, m); this.mesh.name = 'Lit air at the mouth'; this.mesh.renderOrder = 17; this.mesh.position.set(...bowl((LOW[0] + HIGH[0]) / 2, (LOW[2] + HIGH[2]) / 2, (LOW[1] + HIGH[1]) / 2)); this.mesh.rotation.y = yaw; ctx.scene.add(this.mesh);
   }
   private look(gaps: readonly number[], steps: number): Node {

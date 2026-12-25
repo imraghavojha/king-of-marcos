@@ -293,9 +293,11 @@ function tame(c: C) {
 
 // ---- 5. By the barrels, outside the lists. The Boar will bet on anything, and tonight it bets on you. Not much, and not for you.
 export const BARREL: P = [37.4, 19.4];
-const BOOKS: P[] = [[36.9, 20.9], [38.8, 20.3]], PAYS: P = [36, 17.6];
+const BOOKS: P[] = [[36.9, 20.9], [38.8, 20.3]], PAYS: P = [36, 17.6],
+  // As close as two stand who count coins into each other's palms.
+  CLOSE: P[] = [[37.3, 20.77], [38.4, 20.43]];
 function odds(c: C) {
-  const n = c.counters, [t] = round(c, 'odds', 28), men = cast(c, 'life/odds'), here = at(BARREL), bet = n['odds/bet'];
+  const n = c.counters, [t] = round(c, 'odds', 44), men = cast(c, 'life/odds'), here = at(BARREL), bet = n['odds/bet'];
   if (n['odds/over'] === undefined) {
     // There is shooting beside them all evening. It has to be meant for them.
     if (hurt(c, 'life/odds') || loud(c, here, 5)) { mark(c, 'odds/over'); mark(c, 'odds/cross'); c.act({ signal: 'odds/spilt' }); }
@@ -323,15 +325,21 @@ function odds(c: C) {
     if (bet < 4) c.act({ setProp: 'life/bet', active: true });
   }
   const near = seen(c, here, 7), laid = since(c, 'odds/laid'), paid = since(c, 'odds/paid'), ring: Vec3 = bowl(14, 28);
+  // Somebody goes down in there, theirs or ours: one of the two has to pay, and the other one laughs. Not for every man.
+  if (since(c, 'odds/fall') < 0 || since(c, 'odds/fall') > 24) for (const e of host(c).events) if (e.type === 'playerDowned' || (e.type === 'soldierDeath' && flat(e.position, ring) < 24)) n['odds/fall'] = c.tick;
+  const opens = since(c, 'r' + (n.round ?? 0)), fall = since(c, 'odds/fall'), pays = fall >= 0.6 && fall < 5.5;
   men.forEach((i, k) => {
     if (laid >= 0 && laid < 4) doing(c, i, laid < 1.4 ? 'stand' : k ? 'cheer' : 'work', k && near ? near.position : here);
     else if (paid >= 0 && paid < 5) doing(c, i, 'cheer', ring);
     // Somebody comes by, and he is looked over like a horse.
     else if (near && pace(near) > 1.2) doing(c, i, k ? 'point' : 'stand', near.position);
+    // A round begins. Nobody has an eye for anything else.
+    else if (opens >= 0 && opens < 5) doing(c, i, 'stand', ring);
+    else if (pays) doing(c, i, k ? 'cheer' : 'work', where(c, men[1 - k] ?? i));
   });
-  if ((laid >= 0 && laid < 4) || (paid >= 0 && paid < 5) || (near && pace(near) > 1.2)) return;
-  play(c, 'life/odds', 0, [[0, 'talk', at(BOOKS[0]), at(BOOKS[1])], [6, 'point', undefined, ring], [9, 'stand', undefined, ring], [13, 'work', undefined, here], [19, 'stand', undefined, at(BOOKS[1])], [23, 'talk', undefined, at(BOOKS[1])]], t);
-  play(c, 'life/odds', 1, [[0, 'stand', at(BOOKS[1]), at(BOOKS[0])], [4, 'talk', undefined, at(BOOKS[0])], [9, 'point', undefined, ring], [14, 'stand', undefined, here], [20, 'cheer', undefined, at(BOOKS[0])], [22.5, 'stand', undefined, at(BOOKS[0])]], t);
+  if ((laid >= 0 && laid < 4) || (paid >= 0 && paid < 5) || (near && pace(near) > 1.2) || (opens >= 0 && opens < 5) || pays) return;
+  play(c, 'life/odds', 0, [[0, 'talk', at(BOOKS[0]), at(BOOKS[1])], [6, 'point', undefined, ring], [9, 'stand', undefined, ring], [12, 'work', undefined, here], [18, 'bet', at(CLOSE[0]), at(CLOSE[1])], [27, 'argue', undefined, at(CLOSE[1])], [36, 'point', undefined, ring], [39, 'stand', at(BOOKS[0]), ring]], t);
+  play(c, 'life/odds', 1, [[0, 'stand', at(BOOKS[1]), at(BOOKS[0])], [4, 'talk', undefined, at(BOOKS[0])], [9, 'point', undefined, ring], [13, 'stand', undefined, here], [18, 'bet', at(CLOSE[1]), at(CLOSE[0])], [27, 'answer', undefined, at(CLOSE[0])], [36, 'cheer', undefined, at(CLOSE[0])], [39, 'talk', at(BOOKS[1]), at(BOOKS[0])]], t);
 }
 
 // ---- 6. The saddle rack, behind the south gate. Four girths have to hold tonight, and one groom has a needle.

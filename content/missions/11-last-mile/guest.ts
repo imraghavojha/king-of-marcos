@@ -2,6 +2,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
+import { withinVehicle } from '../../../src/shared/vehicle.ts';
 import { aboard, driven, forget, loose, own, saddle, ours, point, type Car } from './bed.ts';
 import { areas, HALVES, OUT, roads } from './places.ts';
 import { truck } from './crew.ts';
@@ -41,11 +42,20 @@ const seat = (c: C, car: Car) => {
 };
 /** Beside the street and not in somebody's hallway, wherever the car ended. */
 const kerb = (c: C, at: Vec3): Vec3 => {
-  const { t, at: n, off } = here(c, at);
-  if (off < 5 || off > 60) return at;
+  const g = host(c), { t, at: n, off } = here(c, at);
+  // Not into a wreck or a wall either: there she stood for ever. On her feet, with room to take a step.
+  const free = ([x, y, z]: Vec3) => {
+    const h = g.world.groundHeight(x, z, y + 1.5);
+    return Math.abs(h - y) < 2 && !g.world.blocked(x, h, z, 0.45, 1.7) && !g.s.vehicles.some((v) => Math.hypot(v.position[0] - x, v.position[2] - z) < 6 && withinVehicle(v, x, z, 0.5));
+  };
+  if ((off < 5 || off > 60) && free(at)) return at;
+  if (off < 5 || off > 60) for (const r of [2, 3.2, 4.6, 6.5]) for (let k = 0; k < 8; k++) {
+    const x = at[0] + r * Math.sin(k * 0.785), z = at[2] + r * Math.cos(k * 0.785), p: Vec3 = [x, g.world.groundHeight(x, z, at[1] + 1.5), z];
+    if (free(p)) return p;
+  }
   for (const k of [0, 2, -2, 4, -4, 7]) for (const side of [3.2, -3.2]) {
     const p = spotOn(c, t, n + k, side, at[1]);
-    if (p) return p.at;
+    if (p && free(p.at)) return p.at;
   }
   return at;
 };
@@ -79,6 +89,8 @@ export function takes(c: C) {
     saddle(g, i, true);
     [v.x[i], v.y[i], v.z[i]] = p.at;
     c.counters.her = HER.taken;
+    c.counters['her/was'] = 1;
+    c.counters['her/took'] = (c.counters['her/took'] ?? 0) + 1;
     c.counters['her/by'] = id;
     c.counters['her/at'] = at + 1;
     c.counters['her/lane'] = lane;
@@ -97,15 +109,14 @@ function here(c: C, at: Vec3) {
   });
   return all.reduce((a, b) => (b.off < a.off - 0.5 ? b : a));
 }
-/** Seconds until a horse with two on it has had enough. */
-const LASTS = 75;
+/** Seconds until a horse with two on it has had enough: with friends, and alone, where nobody else can drive on. */
+const LASTS = 60, LASTS_ALONE = 32;
 function gallop(c: C) {
   const { counters } = c, g = host(c), a = g.s.army, v = a.view, i = thief(c);
   if (i < 0) {
     const k = a.view.id.indexOf(counters['her/by']);
     stand(c, k >= 0 && k < v.count ? [v.x[k], v.y[k], v.z[k]] : her(c));
     c.act({ signal: 'guest/falls' });
-    if (mark(c, 'said/down')) c.act(lines.down);
     return;
   }
   own(g, i);
@@ -132,7 +143,7 @@ function gallop(c: C) {
   // On foot: a hand on her coat is enough. And nobody is hunted for ever: in the end he puts her down and is glad.
   const walker = clear && c.players.some((o) => o.health > 0 && o.vehicle === null && Math.hypot(o.position[0] - v.x[i], o.position[2] - v.z[i]) < 5);
   counters['her/pull'] = walker ? (counters['her/pull'] ?? 0) + 1 : 0;
-  if (counters['her/pull'] > 45 || c.tick - counters['her/since'] > LASTS * 30) {
+  if (counters['her/pull'] > 45 || c.tick - counters['her/since'] > (c.players.length > 1 ? LASTS : LASTS_ALONE) * 30) {
     delete counters['her/by'];
     counters['her/pull'] = 0;
     loose(g, i);
@@ -140,7 +151,6 @@ function gallop(c: C) {
     stand(c, [v.x[i], v.y[i], v.z[i]]);
     counters['her/safe'] = c.tick + 25 * 30;
     c.act({ signal: 'guest/falls' });
-    if (mark(c, 'said/down')) c.act(lines.down);
     return;
   }
   // Beside him, with a hand free: whoever is not driving can simply take her back. The driver has to slow him down.
@@ -157,6 +167,16 @@ function gallop(c: C) {
     c.act({ signal: 'guest/back' });
     if (mark(c, 'said/back')) c.act(lines.back);
   }
+}
+/** What the screen says one is doing. As long as somebody has her, that. */
+function goal(c: C) {
+  const g = host(c), o = g.s.objective, act = g.mission.acts?.find((a) => a.id === c.id);
+  if (o && act?.goal) o.goal = state(c) === HER.taken ? 'Get her back' : act.goal;
+}
+/** She has lived here for forty years, and she sees everything there is beside the road. */
+const SEES = { 'life/guard/shows': lines.crossing, 'life/jury/3': lines.shields, 'life/mare/runs': lines.mare } as const;
+function talks(c: C) {
+  for (const e of host(c).events) if (e.type === 'mission' && e.phase in SEES && mark(c, 'said/' + e.phase)) c.act(SEES[e.phase as keyof typeof SEES]);
 }
 /** For riders who reach for her straight from the saddle. */
 export const grab = (c: C) => ({
@@ -214,6 +234,9 @@ export function toward(c: C, goal: keyof typeof areas): Vec3 {
   const t = truck(c);
   // Still in the trunk, and you have walked away from it. Something there is knocking.
   if (state(c) === HER.trunk && t && !ours(c, t)) return lane(c, [...t.position], 'any');
+  // She sits in it, and nobody is at the wheel. Then that is the way: back into it.
+  const parked = state(c) === HER.car ? carOf(c) : undefined;
+  if (parked && parked.health > 0 && !ours(c, parked) && !driven(c).length) return lane(c, [...parked.position], 'any');
   if (state(c) === HER.car || state(c) === HER.trunk) return lane(c, areas[goal].center);
   const p = state(c) === HER.road ? c.person(NAME) : undefined;
   if (p?.mode !== 'follow') return lane(c, her(c));
@@ -224,6 +247,8 @@ export function toward(c: C, goal: keyof typeof areas): Vec3 {
 export function guest(c: C) {
   const { counters } = c, g = host(c), t = truck(c), s = state(c);
   show(c);
+  goal(c);
+  if (s === HER.car) talks(c);
   if (s === HER.trunk) {
     if (!t || counters.stolen === undefined) return;
     // Nobody has time to listen as long as somebody is standing on it.
@@ -253,13 +278,24 @@ export function guest(c: C) {
   }
   const p = c.person(NAME);
   if (!p) return stand(c, her(c));
+  // Only if nobody stops. In a car it is over in a moment, and then she has something else to say.
+  if (counters['her/was'] && c.tick - (counters['her/down'] ?? c.tick) === 45 && mark(c, 'said/down')) c.act(lines.down);
   // Stop beside her, and she is in before you have opened the door.
   const lift = driven(c).find((o) => Math.abs(o.speed) < 6 && o.occupants.length < 4 && Math.hypot(o.position[0] - p.position[0], o.position[2] - p.position[2]) < 7);
   if (lift) {
     seat(c, lift);
     counters['her/safe'] = c.tick + 20 * 30;
     c.act({ signal: 'guest/back' });
-    if (since(c, 'said/down') > 0 && mark(c, 'said/back')) c.act(lines.back);
+    if (counters['her/was'] && mark(c, 'said/back')) c.act(lines.back);
+    return;
+  }
+  // One stands right there and nobody sits in it: she does not wait for the door to be held.
+  const free = !driven(c).length && c.players.some((q) => q.health > 0 && Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]) < 14) ? g.s.vehicles.find((o) => o.health > 60 && o.held === undefined && o.kind !== 'horse' && Math.abs(o.speed) < 1 && Math.hypot(o.position[0] - p.position[0], o.position[2] - p.position[2]) < 8) : undefined;
+  if (free && c.tick - (counters['her/down'] ?? 0) > 60) {
+    seat(c, free);
+    // Long enough for somebody to come to the wheel.
+    [counters['her/left'], counters['her/safe']] = [c.tick + 25 * 30, c.tick + 35 * 30];
+    c.act({ signal: 'guest/back' });
     return;
   }
   // A car that has slowed down for her: she does not wait until it is at her feet.

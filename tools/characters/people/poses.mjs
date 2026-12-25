@@ -9,12 +9,14 @@ const args = process.argv.slice(2), option = (n, or) => { const i = args.indexOf
 const read = async (path) => Uint8Array.from(readFileSync(`assets/built/${path}`)).buffer, assets = { ensure: async () => {}, buffer: read, json: async (p) => JSON.parse(new TextDecoder().decode(await read(p))) };
 const people = (await assets.json('characters/people/people.json')).people, motion = await loadMotion(assets), ids = option('who', people.map((p) => p.id).join(',')).split(','), clips = option('clips', Object.keys(motion.clips).join(',')).split(',');
 const cast = await Promise.all(ids.map((id) => { const who = people.find((p) => p.id === id); return loadFolk(assets, who, new Uint16Array(who.moving * 24), 0); })), cells = [];
-clips.forEach((name, n) => {
-  const folk = cast[n % cast.length], body = new Body(motion, folk.who, 40 + n), c = motion.clips[name], speed = c.stride ? c.stride / c.seconds : 0, wish = { clip: name, arms: null, look: null, mood: [0, 0, 0, 0.3, 0, 0], talk: false, fade: 0.1, still: false };
+// chair+handsHead+0.85: the arms of another clip and a lean on top, as folk/mind.ts does it on a seat.
+clips.forEach((entry, n) => {
+  const [name, arms = null, lean = 0] = entry.split('+');
+  const folk = cast[n % cast.length], body = new Body(motion, folk.who, 40 + n), c = motion.clips[name], speed = c.stride ? c.stride / c.seconds : 0, wish = { clip: name, arms, lean: +lean, look: null, mood: [0, 0, 0, 0.3, 0, 0], talk: false, fade: 0.1, still: false };
   for (let i = 0; i < (c.at === 'once' ? 9 : 40); i++) body.update(1 / 30, wish, speed, [0, 0, 0], 0);
   const { position, skinIndex, skinWeight, tint } = folk.body[1].attributes, m = body.matrix, k = position.count, p = new Float32Array(k * 3), cs = Math.cos(yaw), sn = Math.sin(yaw), index = folk.body[1].index.array;
   for (let i = 0; i < k; i++) { const v = [0, 0, 0]; for (let j = 0; j < 4; j++) { const w = skinWeight.getComponent(i, j), o = skinIndex.getComponent(i, j) * 12; if (w) for (let r = 0; r < 3; r++) v[r] += w * (m[o + r * 4] * position.getX(i) + m[o + r * 4 + 1] * position.getY(i) + m[o + r * 4 + 2] * position.getZ(i) + m[o + r * 4 + 3]); } p[i * 3] = v[0] * cs + v[2] * sn; p[i * 3 + 1] = v[1]; p[i * 3 + 2] = v[2] * cs - v[0] * sn; }
-  cells.push({ name: `${name} (${folk.who.id})`, p, index: Uint32Array.from(index), color: Uint8Array.from(tint.array) });
+  cells.push({ name: `${entry} (${folk.who.id})`, p, index: Uint32Array.from(index), color: Uint8Array.from(tint.array) });
 });
 const head = cells.map((c) => ({ name: c.name, n: c.p.length / 3, t: c.index.length })), raw = Buffer.concat(cells.flatMap((c) => [c.p, c.index, c.color].map((a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength)))); writeFileSync('/tmp/people/poses.json', JSON.stringify(head)); writeFileSync('/tmp/people/poses.raw', raw);
 execFileSync('python3', ['-c', `

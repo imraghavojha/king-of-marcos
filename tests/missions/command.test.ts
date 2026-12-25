@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Session } from '../../src/lab/session.ts';
+import { poses } from '../../src/sim/roles.ts';
 import { areas, building, traps } from '../../content/missions/08-command-performance/places.ts';
 import { group, scenes } from '../../content/missions/08-command-performance/life.ts';
 import { SCENES, drawn, lamp, pool } from '../../content/missions/08-command-performance/scenes.ts';
@@ -384,6 +385,22 @@ test('they die in front of the house in every way there is, and get up again', (
   step(30 * 60, {}, () => c.id === 'herald');
   assert.equal(c.id, 'herald');
 });
+test('while they die nobody near them is awake, not even he who was shot at before it, and he is still there after it', () => {
+  const { g, c, step } = onStage0('death'), a = g.s.army, v = a.view, slot = () => v.id.indexOf(c.boss('herald')!.id), steps = new Set<string>();
+  v.pose[slot()] = 0;
+  for (let i = 0; i < 30 * 150 && c.id === 'death'; i++) {
+    step(1);
+    if (c.id !== 'death') break;
+    const [p] = g.s.players;
+    for (let k = 0; k < v.count; k++) assert.ok(!(a.hp[k] > 0) || v.pose[k] || Math.hypot(v.x[k] - p.position[0], v.z[k] - p.position[2]) > 12, `${a.groups[a.group[k]]} is awake in ${c.big}`);
+    steps.add(c.big);
+  }
+  assert.ok(steps.has('king') && steps.has('theirs'), [...steps].join(' '));
+  assert.equal(c.id, 'herald');
+  step(60);
+  assert.ok(slot() >= 0 && a.hp[slot()] > 0 && v.pose[slot()] !== poses.indexOf('flee'), 'he has run away');
+});
+
 test('the castle comes down round whoever stands in the light, and on whoever does not', () => {
   for (const inside of [true, false]) {
     const { g, c, s, heard, step, put } = onStage0('fall');

@@ -9,12 +9,14 @@ PLAN.md says what it is. This says where things are, what they are modelled on, 
 | `bed.ts` | Three hundred men, ten companies: how they stand, march, start, press, slip, lose heart and run |
 | `bands.ts` | Three groups with an idea: `bank`, `wedge`, `cloth` |
 | `dam.ts` | What the river does about it: jets, repair, the break, the wave, the quiet afterwards |
+| `mend.ts` | Who comes to put the pins back, when, and from where |
 | `posts.ts`, `pins.ts` | Who stands at the three pins, and the three ways to undo them |
 | `drum.ts` | Three hundred men who follow a drum, whoever beats it |
 | `basin.ts` | The park as a lake: which squares of the ground get water, and its surface for the picture |
 | `lakeside.ts` | Who sits where on the lake, the door's way, the bus's way, open water for hulls. Data only, host and stage read it |
 | `shallows.ts`, `edge.ts` | Three small situations at its edge, see Life |
 | `lake.ts` | All of the lake: door, boat, hands, tent, horse, bus, the men on the timber bridge, the falling water, the arrow |
+| `tide.ts`, `hands.ts` | The ride on the door: who holds on to it, how it leans, the planks, the tree, the car, the one on the roof. `hands.ts` is data only, host and stage read it |
 | `moment.ts` | The big moment: its six steps, what it is about from second to second, where the arrow points |
 | `course.ts` | What moves in it: war wagon, standard, the five lengths of the bridge, the way the water takes |
 | `life.ts` | Ten small situations that go on without a player, see Life |
@@ -24,6 +26,7 @@ PLAN.md says what it is. This says where things are, what they are modelled on, 
 | `src/client/stage/film/scenes/high-water.ts` | Opening and ending |
 | `tests/missions/water.test.ts` | One test for each way through and each way to play it wrongly |
 | `tests/missions/water-lake.test.ts` | The lake: each person fetched and each left, full, fouled, saved, and what the picture shows |
+| `tests/missions/water-tide.test.ts` | The ride: pull, kick, plank, nothing, nobody, and what the picture shows |
 | `tests/missions/water-shallows.test.ts` | The three at the edge |
 | `tests/missions/water-life.test.ts` | The ten: without anybody, passed, watched, used, spoiled, saved, and what the river leaves |
 
@@ -52,17 +55,36 @@ Measured with a scripted player who runs where the arrow points: pin up to 24, g
 |---|---|---|
 | A company in the bed, 30 | stands by its cloth | the bearer: most of them run to the narrows and climb over each other, one gets out every five seconds |
 | `bank`: tall shield, two crossbows | stays on its bank opposite the player, steps out, shoots once, winds | the shield |
-| `wedge`: one or two engineers, two with shields | puts a wedge back, 9 s of hammering, twice at most | the last hammer. Standing next to him also stops him |
+| `wedge`: one or two engineers, two with shields, with three and four players two spears who go for them | puts a wedge back, 9 s of hammering, twice at most, and closes one that is only half out in 4 s. It leaves whoever carries a timber alone | the last hammer. Standing next to him also stops him. Or let them hammer and take the other two |
 | `cloth`: bearer and six | comes up the big stairs, sends three at a time | the bearer |
 
 | Players | What is new |
 |---|---|
-| 1 | bolts from the west bank, one repair crew |
-| 2 | bolts on both banks, a second crew from the other end of the road |
-| 3 | three riders between the banks |
+| 1 | bolts from the west bank, a repair crew 2 s after the first jet, a second one when nobody of the first is left to hammer |
+| 2 | bolts on both banks, the second crew comes in any case, from the other end of the road |
+| 3 | their crew is on the way with new wood when it begins, with two spears; three riders between the banks |
 | 4 | a second cloth from the west camp |
 
 Nobody ever has more health, and nothing needs two people at once.
+
+**Why nobody defended the dam** until 24 December: the crew was sent 12 s after the second pin, then waited for "room" behind the mission's own crossbows (up to 20 s), and always tried the gate nearest to a point, so it never came while somebody looked that way. `mend.ts` asks `muster()` itself, at eight places in turn: both ends of the road, and the banks behind whoever looks at the pins. No closer than 30 m, never in view.
+
+## The ride on the door
+
+Act `tide`, 38 s on the move. `hands.ts` has every second and every metre. All of it is fixed to the door's age, so it is the same for a player who joins, and nothing of it happens without somebody on the door.
+
+| Second | What | Ways out |
+|---|---|---|
+| 33, 44, 48, 57 (three and four players: also 37, 51, 60) | Somebody in iron takes hold. The door leans to him: 3 degrees for one, 6 for two on one side, and that takes whoever only stands there over the edge | Pull him up, 1.5 s, three have room. Kick him. Push him a plank. Stand against it. After ten seconds his arms give out |
+| 36 | The one on the roof is heard and seen. From 38.5 on a bolt about every four seconds, nine at most, every third one into the wood. He winds behind a tall shield and steps out to shoot | Change direction, crouch, hit him while he stands beside his shield, or have two of his own sit there |
+| 42 to 45 | The door goes by under a branch | Crouch, or stand on the far half |
+| 53 to 56 | A car comes free, and hits the door on the right. Whoever hangs there loses his hold | Crouch, and one keeps one's feet |
+
+- **Falling in** costs nothing but the way back. One climbs up again anywhere, the arrow points to the door, and the door turns on the spot for up to 15 s while somebody swims within 14 m of it. He never shoots at heads in the water, and the edge of the door never comes down on them.
+- **No bolt that kills somebody who is nearly down:** under 45 health all of them go into the wood.
+- **None of the seven drowns**, whatever one does. water.ts drowns iron after 3 s; these have their air reset every tick.
+- **The tent with its ropes is left out.** Act `horse` has a tent round the propeller, 60 s later, and that is the better place for it.
+- **Why nothing happened there** until 24 December: the truce with the whole army begins with the lake, and nobody had been put in place of it. One bolt into the wood was all there was. And hardly anybody was on the door to notice: the arrow pointed at one's own feet there, and at the boat 60 m away as soon as one fell off, so the lab's players swam the whole way.
 
 ## Life
 
@@ -114,9 +136,17 @@ The water stands 2.76 m higher, up to the steps of the river centre. 32 s up, 46
 - A prop inside a piece cannot be used. The hand on the floating ones is 0.9 m above them.
 - `lake` is three acts, because the arrow goes back and forth. A bot that has not come nearer to its goal for two minutes is put there by the lab.
 - `crew` has all soldiers of the lake in the order in which they come. `slot(c, n)` is the army's number for the n-th.
+- **Under water** (`under: [areas.deep]`): the old bed is 3 to 5 m deep, the lawns mostly less than the 1.7 m one needs. On the surface nobody without a boat gets past the timber bridge: its planks lie on the water, and twelve men stand on them. Under it there is one breath of room to spare. Not enabled for the river behind the dam. The turtle of the opening swims at (470, 112).
 - `retire()` and not `hp = 0`: a man without health who does not lie down is aimed at for ever.
 
 ## Rules that are easy to break
+
+- **`fleeX` and `fleeZ` have two owners.** For a man of the files (pose `patrol`) they are metres down the bed and metres from its middle. While the engine makes him run they are the place on the map he runs to. `own()` empties them whenever somebody comes back, `left()` is the only question to ask. A 458 read as metres stopped the evening of four friends.
+- **`room.ts`: after the rout two who have stopped on one spot shuffle apart.** The engine only keeps those apart who march or fight.
+- **Hands (`ARMS` in lake.ts).** The place where one takes hold of the horse and of the man on the shed comes towards whoever is nearest. In the middle of her body, or behind the boards, nobody on foot got the word "Help".
+- **Whoever sits in the bus after the drum is pointed at the ground beside it.** The way up the bank is none for a bus.
+- **`gestures(g)` runs once a tick, in `life()`.** Swimming, drifting in the jacket and lying hurt on the shore all go through it. A second call would let the time of a gesture run twice.
+- **The posts on the banks** (`nests`, plan `nest`) have to be woken, `pose: 'join'`, or the plan never takes them. The one in the west leaves when the drum begins: whoever beats it stands still, and everybody who came back from a save stood in front of its bolts again.
 
 - The men in the bed are soldiers 0 to 299. `...column` must stay first in `setup`. Hook and stage count on it.
 - The fourteen of `life.ts` are 300 to 313. `...people` must come right after `...column`: `first()` counts on it.

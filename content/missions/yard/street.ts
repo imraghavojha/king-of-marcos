@@ -24,5 +24,5 @@ export const street: Mission = {
   areas: { here: { center: at(0, -30), radius: 70 } },
   course: { pieces: [{ id: 'street', at: HERE, keys: [], blocks }] },
   setup: [{ weather: 'clear', hour: 15 }],
-  objectives: [{ id: 'yard-street', kind: 'survive', seconds: 100000, start: [man(-0.55, -72, 'street', 2.2), man(0.5, -72.4, 'street', 0.4), man(1.5, -71.8, 'street', -1.9)] }],
+  objectives: [{ id: 'yard-street', kind: 'survive', seconds: 100000, start: [man(-0.55, -66, 'street', 2.2), man(0.5, -66.4, 'street', 0.4), man(1.5, -65.8, 'street', -1.9)] }],
 };

@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import mission from '../../content/missions/09-top-down/index.ts';
-import { building, floorOf, HALF, inTower, levels } from '../../content/missions/09-top-down/places.ts';
+import { MOMENT } from '../../content/missions/09-top-down/lean.ts';
+import { building, floorOf, HALF, HANGS, inTower, levels } from '../../content/missions/09-top-down/places.ts';
 import { toLocal } from '../../src/shared/course.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import { Button } from '../../src/shared/types.ts';
@@ -107,6 +108,7 @@ export const played = (crew: number, seed: number) =>
     const { g } = t, bots = g.s.players.map((_, i) => seeker(g, seed * 10 + i));
     const { Timeline } = await import('../../src/client/stage/score.ts'), { common } = await import('../../src/client/stage/common.ts');
     const { topDown } = await import('../../src/client/stage/missions/09.ts'), stage = new Timeline(), odd = new Set<string>();
+    const places = structuredClone(MOMENT.steps.map((x) => x.stand));
     let snap = g.tick().snapshot, falls = 0, seen: SimEvent[] = [];
     for (let k = 0; k < 30 * 1080 && t.act() !== 'end'; k++) {
       const before = g.s.players.map((p) => [...p.position] as Vec3);
@@ -123,8 +125,8 @@ export const played = (crew: number, seed: number) =>
       // In that one step the piece takes the place of the pond half, and only of that.
       assert.deepEqual(fellUnder(g, out.events, before, swap ? HALF.crack : -99), []);
       if (swap) g.s.players.forEach((p, i) => p.health > 0 && assert.ok(p.position[1] > levels[7] - 0.3 && p.position[1] < levels[8], 'whoever is alive is on eight when the piece takes over, ' + p.position[1]));
-      // And it only goes down once nobody is on it.
-      if (g.runtime.piece('half') > 20) assert.deepEqual(g.s.players.filter((p) => riding(g, p)).map((p) => p.id), []);
+      // And it only goes down once nobody is on it. Until then the others draw them across.
+      if (g.runtime.piece('half') > HANGS - 0.4) assert.deepEqual(g.s.players.filter((p) => riding(g, p)).map((p) => p.id), []);
       // The staging sees the same game: everything somewhere, and nothing there twice.
       seen.push(...out.events);
       if (k % 24) continue;
@@ -139,6 +141,8 @@ export const played = (crew: number, seed: number) =>
       }
     }
     assert.deepEqual([...odd], []);
+    // Somebody walks on from where he was put. The place itself stays, or the next restart begins where he fell.
+    assert.deepEqual(MOMENT.steps.map((x) => x.stand), places);
     assert.equal(t.act(), 'end');
     assert.ok(falls >= 7, falls + ' falls');
   });

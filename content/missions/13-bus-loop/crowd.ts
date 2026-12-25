@@ -105,13 +105,14 @@ export function people(c: C) {
   }
 }
 /** Arrows on the queue. Everybody ducks at the sound, and two seconds later they land beside it. */
+/** Seconds between two flights, or never again: after four times it is no fright any more. The lookout on the garage goes by this too. */
+export const pauseOf = (c: C) => ((c.counters.volleys ?? 0) > 4 ? Infinity : 17);
 export function volley(c: C) {
   if (!ids.some((id) => queued(c, id)) || c.counters['tower/down'] !== undefined || c.big !== '') return;
   // Their own people stand there. And after four times it is no fright any more.
   if (held(c) || c.id === 'tower') return;
   const age = since(c, 'volley');
-  if (age < 0 || age > 17) {
-    if ((c.counters.volleys ?? 0) > 4) return;
+  if (age < 0 || age > pauseOf(c)) {
     c.counters.volley = c.tick;
     c.counters.volleys = (c.counters.volleys ?? 0) + 1;
     if (age < 0) return;
@@ -180,13 +181,40 @@ export function ride(c: C) {
     counters.stuck = c.tick;
   }
 }
-/** The road some way ahead of the bus, so that the goal is always round the next corner and never behind a house. */
+/** Metres along the bus's way of the place on it that is nearest. */
+export function progress(at: Vec3): number {
+  let best = Infinity, found = 0, sum = 0;
+  for (let i = 1; i < busWay.length; i++) {
+    const a = busWay[i - 1], b = busWay[i], x = b[0] - a[0], z = b[2] - a[2], long = Math.max(0.01, Math.hypot(x, z)), t = Math.max(0, Math.min(1, ((at[0] - a[0]) * x + (at[2] - a[2]) * z) / (long * long)));
+    const off = Math.hypot(a[0] + x * t - at[0], a[2] + z * t - at[2]);
+    if (off < best) { best = off; found = sum + long * t; }
+    sum += long;
+  }
+  return found;
+}
+/** The road ahead of the bus, as far as one can drive in a straight line. Further on it leads round a corner, and there stands a house. */
 export function ahead(at: Vec3): Vec3 {
-  let best = 0;
-  busWay.forEach((p, i) => { if (flat(p, at) < flat(busWay[best], at)) best = i; });
-  let i = best + 1;
-  while (i < busWay.length - 1 && flat(busWay[i], at) < 24) i++;
-  return busWay[Math.min(i, busWay.length - 1)];
+  const d = progress(at), from = along(busWay, d).at;
+  let to = along(busWay, d + 14).at;
+  for (let far = 18; far <= 50; far += 4) {
+    const next = along(busWay, d + far).at, long = Math.max(0.01, flat(from, next));
+    for (let k = 4; k < far; k += 4) { const m = along(busWay, d + k).at; if (Math.abs((m[0] - from[0]) * (next[2] - from[2]) - (m[2] - from[2]) * (next[0] - from[0])) / long > 2.5) return to; }
+    to = next;
+  }
+  return to;
+}
+/** The stair those from the deck come down, from its foot. A mark on the roof itself is seen through three ceilings. */
+const STAIR = groups.deck.way.slice(1, -3).reverse();
+/** Where to go next for somebody who has to get to `to` on the top deck: landing after landing. */
+export function upstairs(c: C, to: Vec3): Vec3 {
+  const n = c.counters, me = c.players.find((p) => p.health > 0)?.position;
+  if (!me || to[1] < 23) return to;
+  // Once up, up: only somebody who is down on the floor again and has walked away begins at the foot.
+  if (me[1] < 18 && Math.hypot(me[0] - STAIR[0][0], me[2] - STAIR[0][2]) > 14) n['deck/up'] = 0;
+  let k = me[1] > 24.3 ? STAIR.length : (n['deck/up'] ?? 0);
+  while (k < STAIR.length && Math.hypot(me[0] - STAIR[k][0], me[2] - STAIR[k][2]) < 2.2 && Math.abs(me[1] - STAIR[k][1]) < 1.6) k++;
+  n['deck/up'] = k;
+  return STAIR[k] ?? to;
 }
 /** It is over. The near ones run, the others stand where they are: a whole army on the move is more than a line can carry. */
 export function calm(c: C) {

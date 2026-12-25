@@ -50,6 +50,8 @@ const chase: Encounter[] = [
 
 export default {
   id: '08-command-performance', day: 6, contingent: 'household', start, yaw: -1.42, areas, course, objectives: [],
+  // Whoever is on the stage plays on, and the house stays in its seats until the play tells it otherwise.
+  unmoved: ['company', 'extras', 'herald/company', 'seats*', 'life/*', 'inspector'],
   setup: [
     { weather: 'clear', hour: 17.65 },
     { collapse: building, panels: gaps },

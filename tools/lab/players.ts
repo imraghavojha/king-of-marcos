@@ -62,6 +62,11 @@ export class Body {
   private heldAt = 0;
   /** The last search ended nowhere. */
   private blind = false;
+  /** Where the plan had no floor when it was made, such as in water, and the house as he last looked at it. */
+  private bare: boolean[] = [];
+  private seen = -1;
+  /** Houses that broke on his way, so far. */
+  broke = 0;
   private last: Vec3 | null = null;
   private course = '';
   private to: Vec3 | null = null;
@@ -105,9 +110,13 @@ export class Body {
     const step = this.last ? flat(this.last, to) : 0, rides = this.blind && step > 0 && step < 15 && t - this.planned <= this.patience;
     this.last = [...to];
     if (changed && !rides) this.patience = 75;
+    // A floor he was going to walk on has fallen. The plans kept in route.ts still go over it, so he looks at everything anew.
+    const fell = this.w.revision !== this.seen && !rides && this.points.some((q, k) => k >= this.at && !this.bare[k] && this.floorless(q));
+    this.seen = this.w.revision;
+    if (fell) { this.broke++; this.patience = 75; [this.wider, this.no] = [1, []]; }
     if (moved && !rides) [this.wider, this.no] = [1, []];
-    if ((moved && !rides) || lost || (changed && !rides) || t < this.planned || (this.at >= this.points.length && t - this.planned > this.patience)) {
-      const found = this.w.under ? route(this.w, p, to, near, 40_000, 4, false, undefined, ((1 - breathOf(s.players[i], { breath: this.w.under.full / 30 })) * this.w.under.full) / 30) : route(this.w, p, to, near, ...this.learnt(p, lost, t));
+    if ((moved && !rides) || lost || (changed && !rides) || fell || t < this.planned || (this.at >= this.points.length && t - this.planned > this.patience)) {
+      const found = this.w.under ? route(this.w, p, to, near, 40_000, 4, false, undefined, ((1 - breathOf(s.players[i], { breath: this.w.under.full / 30 })) * this.w.under.full) / 30) : route(this.w, p, to, near, ...this.learnt(p, lost, t, fell));
       // Whoever found no way looks further the next time. At a wall he would otherwise plan to stand where he stands, for ever.
       if (!found.reached) this.wider *= 4;
       // And if a step he failed at is on the only way there is, he has to try it again.
@@ -115,7 +124,7 @@ export class Body {
       // No way through: thinking again at once gives the same answer. Try with the legs for a while.
       this.patience = found.reached ? 75 : Math.min(600, this.patience * 2);
       this.blind = !found.reached;
-      this.points = found.points; this.at = 1; this.planned = t; this.to = [...to]; this.course = course;
+      this.points = found.points; this.bare = found.points.map((q) => this.floorless(q)); this.at = 1; this.planned = t; this.to = [...to]; this.course = course;
     }
     if (this.w.under) { const at = (this.swimmer ??= new Swimmer(this.w)).steer(f, s.players[i], this.points, this.at, t); if (at !== undefined) { this.at = at; this.since = t; return left; } }
     // A way through water lies on its bed, and a swimmer is above it.
@@ -127,6 +136,7 @@ export class Body {
     }
     this.walk(f, s, i, bearing(p, next), run);
     if (gait.on) this.corner(f, s, i, next);
+    this.brink(f, s, i, next);
     // Up a ledge: face it and jump.
     if (next[1] > p[1] + 0.45 && flat(p, next) < 1.6 && t % 8 === 0) f.buttons |= B.jump;
     return left;
@@ -146,6 +156,30 @@ export class Body {
     const there = next === this.points.at(-1) ? 1.2 : bend > 0.5 ? 1.2 / Math.sin(bend / 2) : 9, here = Math.min(Math.sqrt(there * there + 2 * 6 * d), off > 0.5 ? Math.max(1.2, Math.sqrt(PUSH.bend * d) * 0.6) : 9);
     if (here < (f.buttons & B.sprint ? PACE.sprint : PACE.jog)) { f.buttons &= ~B.sprint; f.moveY = Math.min(1, here / PACE.jog); }
   }
+  /** An open edge beside the way, as on a stair without a railing: he keeps half a metre from it, unless he means to go down there. */
+  private brink(f: InputFrame, s: Snapshot, i: number, next: Vec3) {
+    const { position: p, stance, swimming } = s.players[i];
+    if (stance === 'air' || swimming || this.w.under || next[1] < p[1] - 0.6) return;
+    // He tries to get free in any direction, but not in one where there is no floor.
+    if (s.tick < this.detourUntil) {
+      const open = (yaw: number) => [0.4, 0.8].every((k) => this.w.groundHeight(p[0] - Math.sin(yaw) * k, p[2] - Math.cos(yaw) * k, p[1] + 0.8) > p[1] - 1);
+      const yaw = [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 2.4, -2.4, Math.PI].map((k) => f.yaw + k).find(open);
+      if (yaw === undefined) f.moveY = 0; else f.yaw = yaw;
+      return;
+    }
+    const sin = -Math.sin(f.yaw), cos = -Math.cos(f.yaw), deep = (side: number) => [0, 0.5].some((k) => this.w.groundHeight(p[0] + sin * k - cos * side, p[2] + cos * k + sin * side, p[1] + 0.8) < p[1] - 1);
+    // Positive is to his right, as he walks.
+    const right = deep(0.5), left = deep(-0.5);
+    if (right !== left) f.yaw += right ? 0.45 : -0.45;
+  }
+  private floorless(q: Vec3) { return this.w.groundHeight(q[0], q[2], q[1] + 0.4) < q[1] - 1; }
+  /** Metres of the way that are left, if there is one. */
+  rest(p: Vec3): number {
+    if (this.blind || this.at >= this.points.length) return Infinity;
+    let sum = 0, last = p;
+    for (let k = this.at; k < this.points.length; k++) { const q = this.points[k]; sum += Math.hypot(q[0] - last[0], q[1] - last[1], q[2] - last[2]); last = q; }
+    return sum;
+  }
   /** Eight seconds in the same three metres, on the way somewhere else. Up and down is no way. */
   private hopping(p: Vec3, t: number) {
     if (flat(p, this.held) > 3 || t < this.heldAt) [this.held, this.heldAt] = [[...p], t];
@@ -154,8 +188,8 @@ export class Body {
     return true;
   }
   /** How far to look for a way, and where it does not go although the plan says so: a step up that he did not get on. */
-  private learnt(p: Vec3, lost: boolean, t: number): [number?, number?, boolean?, ((x: number, z: number, y: number, rise: number) => boolean)?] {
-    if (!gait.on) return [25_000];
+  private learnt(p: Vec3, lost: boolean, t: number, fresh = false): [number?, number?, boolean?, ((x: number, z: number, y: number, rise: number) => boolean)?] {
+    if (!gait.on) return [25_000, 1.6, fresh];
     const ledge = lost ? this.points.find((q, k) => k > 0 && q[1] > this.points[k - 1][1] + 0.45 && flat(p, q) < 3) : undefined;
     if (ledge) {
       // One miss is bad luck: he came too fast, or jumped too soon. After the second one he goes another way, and after half a minute he has forgotten.
@@ -164,7 +198,7 @@ export class Body {
       if (++known.times > 1) known.until = t + 900;
     }
     const no = this.no.filter((q) => q.until > t).map((q) => q.at);
-    return [25_000 * Math.min(12, this.wider), 1.6, false, no.length ? (x, z, _, rise) => rise > 0.45 && no.some((q) => Math.abs(q[0] - x) < 9 && Math.abs(q[2] - z) < 9) : undefined];
+    return [25_000 * Math.min(12, this.wider), 1.6, fresh, no.length ? (x, z, _, rise) => rise > 0.45 && no.some((q) => Math.abs(q[0] - x) < 9 && Math.abs(q[2] - z) < 9) : undefined];
   }
   /** Can the legs go straight there? */
   straight(p: Vec3, q: Vec3) {
@@ -375,7 +409,28 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
   let goal = '', since = 0, idle = 0, closest = Infinity, closer = 0, busy = 0, plan: { key: string; at: Vec3; shoot: boolean; until: number } | null = null, drives = [0, 1, 2, 3].map(() => ({ at: [0, 0, 0] as Vec3, since: 0 }));
   /** Whoever has got out of a car that would not go does not get into the same one again at once. */
   const knocks = [0, 1, 2, 3].map(() => ({ car: -1, times: 0, at: 0 }));
+  /** Where the goal was when it last moved, for whoever is at the wheel, and when that was. */
+  const hunts = [0, 1, 2, 3].map(() => ({ at: [0, 0, 0] as Vec3, since: -99 }));
   const dead = [0, 1, 2, 3].map(() => ({ car: -1, until: 0 })), wont = (i: number, car: { id: number } | undefined, t: number) => car?.id === dead[i].car && t < dead[i].until && t > dead[i].until - 700;
+  /** Whoever goes up a stair gets no nearer by air, and the other stair may be on the far side of the house. So the way that is left counts as well. */
+  const least = [0, 1, 2, 3].map(() => Infinity), broke = [0, 0, 0, 0], thrown = [0, 0, 0, 0];
+  const firm = new Set<string>(), spots = new Map<string, Vec3>();
+  /** The marker, or a place to stand as near to it as there is, once the floor under it has fallen. Whoever sees the hole stops at its edge. */
+  const footing = (at: Vec3): Vec3 => {
+    const key = at.map((v) => Math.round(v * 2)).join(), w = g.world, floor = (x: number, z: number) => { const y = w.groundHeight(x, z, at[1] + 1.2); return Math.abs(y - at[1]) < 1.7 ? y : NaN; };
+    if (!Number.isNaN(floor(at[0], at[2]))) { firm.add(key); return at; }
+    if (!firm.has(key)) return at;
+    const known = spots.get(`${key} ${w.revision}`);
+    if (known) return known;
+    let found = at;
+    search: for (let d = 0.5; d <= 4; d += 0.5) for (let k = 0; k < 16; k++) {
+      const x = at[0] + Math.cos(k * 0.393) * d, z = at[2] + Math.sin(k * 0.393) * d, y = floor(x, z);
+      // Not on the last hand's breadth, or the next search finds nothing to stand on within reach.
+      if (!Number.isNaN(y) && !w.blocked(x, y, z, 0.36, 1.72) && [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]].every(([a, b]) => Math.abs(floor(x + a, z + b) - y) < 0.4)) { found = [x, y, z]; break search; }
+    }
+    spots.set(`${key} ${w.revision}`, found);
+    return found;
+  };
   return {
     /** Ticks spent at the goal with nothing left to do. */
     get idle() { return idle; },
@@ -385,8 +440,8 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
       const body = bodies[(busy = i)], p = s.players[i];
       if (!p.health) return down(body, s, i);
       const f = body.blank(s, i), now = goalOf(s), key = `${now?.id} ${now?.target?.map((v) => Math.round(v / 3))}`;
-      if (key !== goal || s.tick < since) { goal = key; since = closer = s.tick; closest = Infinity; idle = 0; plan = null; tried.clear(); }
-      const target = now?.target ?? null, age = s.tick - since;
+      if (key !== goal || s.tick < since) { goal = key; since = closer = s.tick; closest = Infinity; least.fill(Infinity); thrown.fill(0); idle = 0; plan = null; tried.clear(); }
+      const target = now?.target ? footing(now.target) : null, age = s.tick - since;
       if (p.vehicle !== null) return steer(f, s, i, target, age);
       const friend = s.players.find((q) => q.stance === 'downed' && q.id !== p.id);
       if (friend) { if (body.go(f, s, i, friend.position, 1.6, true) < 1.6) f.buttons |= B.use; return f; }
@@ -421,8 +476,13 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
         return f;
       }
       if (away < closest - 2) { closest = away; closer = s.tick; }
+      if (body.broke !== broke[i]) { broke[i] = body.broke; least[i] = Infinity; }
+      if (!plan && target && s.tick % 15 === 0) { const rest = body.rest(p.position); 
+        // Somebody who fell off the stair, or was thrown back, begins it again. Three times, then something is wrong with that way.
+        if (rest < least[i] - 2 || (Number.isFinite(rest) && rest > least[i] + 8 && thrown[i]++ < 3)) { least[i] = rest; closer = s.tick; }
+      }
       // On the way for as long as it gets nearer. After 25 s without that, try something else for a while.
-      if (!plan && s.tick - closer > 1500) { closer = s.tick; closest = Infinity; }
+      if (!plan && s.tick - closer > 1500) { closer = s.tick; closest = Infinity; least.fill(Infinity); }
       if (target && !plan && away > 1.1 && s.tick - closer < 750) body.go(f, s, i, target, 0.6, rush || away > 12);
       else {
         // Here, and nothing happened. Try everything that could be meant, nearest and least tried first.
@@ -430,8 +490,8 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
         plan ??= interest(s, p.position, target);
         if (plan) {
           const left = body.go(f, s, i, plan.at, plan.shoot ? 9 : 0.9, true);
-          // Here, and it asks for nothing: a person looks at something else instead of waiting for it.
-          if (smooth && left < (plan.shoot ? 9 : 0.9) && !p.use) { const waits = (tried.get(`waits ${plan.key}`) ?? 0) + 1; tried.set(`waits ${plan.key}`, waits); if (waits > 60) { tried.delete(`waits ${plan.key}`); plan.until = s.tick; } }
+          // Here, and it asks for nothing: a person looks at something else instead of waiting for it. At the goal he stays, and a place he only came to look at gets seven seconds.
+          if (smooth && left < (plan.shoot ? 9 : 0.9) && !p.use) { const waits = (tried.get(`waits ${plan.key}`) ?? 0) + 1; tried.set(`waits ${plan.key}`, waits); if (waits > (plan.key === 'goal' ? 1e9 : plan.key === 'look around' && !company(s, p.position) ? 210 : 60)) { tried.delete(`waits ${plan.key}`); plan.until = s.tick; } }
           if (plan.shoot && fight && left < 14 && body.sees(p.position, ...plan.at)) body.shootAt(f, s, i, plan.at);
         }
       }
@@ -454,6 +514,8 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
     },
   };
 
+  /** Somebody awake within 30 m: nobody admires the view then. */
+  function company(s: Snapshot, at: Vec3): boolean { const v = s.soldiers; for (let j = 0; j < v.count; j++) if (v.anim[j] !== DEATH && !v.pose?.[j] && (v.x[j] - at[0]) ** 2 + (v.z[j] - at[2]) ** 2 < 900) return true; return false; }
   function interest(s: Snapshot, p: Vec3, target: Vec3 | null) {
     const list: { key: string; at: Vec3; shoot: boolean; far: number }[] = [], v = s.soldiers, add = (key: string, at: Vec3, shoot = false, worse = 0) => list.push({ key, at, shoot, far: flat(p, at) + worse + (tried.get(key) ?? 0) * 60 });
     if (target) add('goal', target);
@@ -465,13 +527,20 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
     list.sort((a, b) => a.far - b.far);
     return list[0] ? { ...list[0], until: s.tick + 150 + Math.min(600, list[0].far * 8) } : null;
   }
+  /** Somebody who gets away, such as a rider: nobody leaves the wheel to run after a horse. He gets out when the goal has kept to one place for two thirds of a second. */
+  function flees(i: number, tick: number, target: Vec3): boolean {
+    const h = hunts[i];
+    if (tick < h.since || flat(target, h.at) > 1.5) { h.at = [...target]; h.since = tick; }
+    return tick - h.since < 20;
+  }
   function steer(f: InputFrame, s: Snapshot, i: number, target: Vec3 | null, age: number) {
     const p = s.players[i], drive = drives[i], car = s.vehicles.find((c) => c.id === p.vehicle);
     if (!car || car.occupants[0] !== p.id) { if (!target || age > 900) f.buttons |= bodies[i].tap(s, i, 40); return f; }
     const q = car.rotation, yaw = Math.atan2(2 * (q[3] * q[1] + q[0] * q[2]), 1 - 2 * (q[1] * q[1] + q[0] * q[0])), speed = Math.hypot(car.velocity[0], car.velocity[2]);
     if (flat(car.position, drive.at) > 3 || s.tick < drive.since) { drive.at = [...car.position]; drive.since = s.tick; }
     const stuck = s.tick - drive.since;
-    if (!target || flat(car.position, target) < 5 || stuck > 500) { f.buttons |= speed > 1 ? B.crouch : bodies[i].tap(s, i, 30); if (stuck > 500) dead[i] = { car: car.id, until: s.tick + 600 }; if (stuck > 560) drive.since = s.tick; return f; }
+    const runs = !!target && flees(i, s.tick, target);
+    if (!target || (flat(car.position, target) < 5 && !runs) || stuck > 500) { f.buttons |= speed > 1 ? B.crouch : bodies[i].tap(s, i, 30); if (stuck > 500) dead[i] = { car: car.id, until: s.tick + 600 }; if (stuck > 560) drive.since = s.tick; return f; }
     const off = wrap(bearing(car.position, target) - yaw), back = stuck > 60 && stuck % 120 > 60;
     f.yaw = yaw; f.moveX = Math.max(-1, Math.min(1, -off * 2)) * (back ? -1 : 1);
     f.moveY = back ? -1 : speed > (Math.abs(off) > 0.5 ? 5 : 16) ? 0 : 1;

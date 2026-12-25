@@ -23,9 +23,9 @@ export function life(f: Frame) {
   if (near(9) && !f.has('kellam/fall/3')) {
     if (!swept(f, 9, ...CANDLES)) candles(f, put);
     sweeper(f, put);
+    if (!swept(f, 9, ...PHONE)) phone(f, put);
   }
   if (near(8) && !f.has('eight/goes')) plumb(f, put);
-  if (near(7) && !f.has('kellam/fall/4') && !swept(f, 7, ...PHONE)) phone(f, put);
   if ([3, 4, 5, 6, 7].some(near) && !f.is('out', 'look')) cradle(f);
   if (near(4) && !f.has('kellam/fall/6')) copier(f, put);
   if (near(2) && !f.has('kellam/fall/6')) listener(f, put);
@@ -97,17 +97,16 @@ function plumb(f: Frame, put: Put) {
   for (let i = 0; i < 5; i++) put('chalk' + i, 'chalkStroke', spot(8, -2.5 + 0.03 * Math.sin(i * 4), 1.3 + 0.92 * i, 0.001), Math.PI / 2 + 0.03 * Math.sin(i * 3), 0.95);
 }
 
-// ---- Seven
+// ---- Nine again, on the desk by the window
 function phone(f: Frame, put: Put) {
-  const shot = f.has('phone/shot'), [last, t] = newest(f, 'phone/rings', 'phone/lifted', 'phone/down', 'phone/answered', 'phone/yours');
-  const rings = !shot && (last === 'phone/rings' || last === 'phone/yours') && t < 5 && t % 2 < 1.1, up = last === 'phone/lifted' && t < 5.6, off = f.has('phone/answered');
-  const at = (dx: number, dy: number, h = 0) => spot(7, PHONE[0] + dx, PHONE[1] + dy, 0.85 + h), shake = rings ? 0.02 * Math.sin(f.t * 60) : 0;
+  const shot = f.has('phone/shot'), [last, t] = newest(f, 'phone/rings', 'phone/answered');
+  const rings = !shot && last === 'phone/rings' && t < 5 && t % 2 < 1.1, off = f.has('phone/answered');
+  const at = (dx: number, dy: number, h = 0) => spot(9, PHONE[0] + dx, PHONE[1] + dy, 0.8 + h), shake = rings ? 0.02 * Math.sin(f.t * 60) : 0;
   const base = at(0, 0), turned = TO.engines + 0.7, beside = (x: number, h: number, z: number) => f.at(base, x, h, z, turned);
   put('phoneBase', 'deskPhone', base, 0.7, 1, { roll: shot ? 0.35 : shake });
-  if (up) put('phoneHand', 'phoneReceiver', spot(7, PHONE[0] + 0.72, PHONE[1] - 0.1, 1.52), 1.4, 1, { pitch: 1.3 });
-  else if (off || shot) put('phoneHand', 'phoneReceiver', beside(0.22, 0, -0.03), 0.7 + 0.5);
+  if (off || shot) put('phoneHand', 'phoneReceiver', beside(0.22, 0, -0.03), 0.7 + 0.5);
   else put('phoneHand', 'phoneReceiver', beside(0.058, 0.064 + 0.4 * Math.abs(shake), 0), 0.7, 1, { pitch: -0.2, roll: shake * 2 });
-  if (up) put('phoneCord', 'phoneCordLifted', base); else put('phoneCord', off || shot ? 'phoneCordAside' : 'phoneCord', base, 0.7);
+  put('phoneCord', off || shot ? 'phoneCordAside' : 'phoneCord', base, 0.7);
   if (!shot) put('phoneLed', 'led', beside(-0.09, 0.07, 0.085), 0, rings ? 0.6 : 0.3, { pitch: -Math.PI / 2 });
   if (rings) f.light('life/phoneLight', at(0, 0, 0.3), 120, 4, 0xffa14a);
 }

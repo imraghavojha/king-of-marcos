@@ -97,8 +97,9 @@ test('whoever is slow has them before three minutes are over, with one group in 
   run(g, 0.2, { at: [x, y, z] });
   let since = 0;
   for (; since < 180 && !told(g).includes('other/stands'); since++) run(g, 1, { at: LOOP });
-  assert.ok(since > 150 && since < 180, `after ${since} s`);
-  assert.equal(ids.filter((id) => called(g.runtime, id)).length, 1);
+  // Those on the deck have come by themselves by then, six seconds after the tower stood over them.
+  assert.ok(since > 110 && since < 180, `after ${since} s`);
+  assert.ok(ids.filter((id) => called(g.runtime, id)).length <= 2);
   for (let s = 0; s < 150 && held(g.runtime); s++) run(g, 1, { at: LOOP });
   finishes(g, BORED);
 });
@@ -199,7 +200,8 @@ test('the way to the roof leads over the stair, not through three ceilings', () 
   const g = start(), [x, y, z] = groups.deck.way[0], target = () => g.s.objective!.target as Vec3;
   for (const id of ['jackson', 'ballroom'] as const) { g.s.counters['go/' + id] = 1; g.s.counters['way/' + id] = 1; }
   run(g, 0.2, { at: [x, 14.05, z] });
-  assert.ok(flat(target(), [-609.27, 24.91, -7.64]) < 0.1);
+  // Its foot first, and then landing after landing.
+  assert.ok(target()[1] < 18 && flat(target(), [-609.27, 24.91, -7.64]) < 6, String(target()));
   run(g, 0.2, { at: [-609.27, 24.91, -9.6] });
   assert.ok(g.s.players[0].position[1] > 24 && flat(target(), [x, y, z]) < 0.1);
 });
@@ -216,12 +218,16 @@ test('somebody leaves: the sign stays with whoever has it, and stands where it w
     else assert.ok(flat(sign(g.runtime), g.s.players[0].position) < 0.2);
   }
 });
-test('afterwards the last group waits a minute to be fetched, and then comes by itself', () => {
+test('afterwards the last group waits a minute to be fetched, and then comes by itself. Only those under the tower do not wait', () => {
   for (const fetched of [true, false]) {
     const g = stands(1), last = ids.find((id) => !called(g.runtime, id))!;
     for (let i = 0; i < 150 && held(g.runtime); i++) run(g, 1, { at: LOOP });
+    // The tower stands over the deck. Whoever sits there needs no more persuading.
+    if (last === 'deck' && g.s.counters['keep/stands'] !== undefined) { run(g, 8, { at: LOOP }); assert.ok(called(g.runtime, last)); continue; }
     assert.ok(!held(g.runtime) && !called(g.runtime, last));
-    run(g, PATIENCE - 5, { at: LOOP });
+    for (let t = 0; t < PATIENCE - 5 && !(last === 'deck' && g.s.counters['keep/stands'] !== undefined); t++) run(g, 1, { at: LOOP });
+    // It may also come to stand there while they wait.
+    if (last === 'deck' && g.s.counters['keep/stands'] !== undefined) { run(g, 8, { at: LOOP }); assert.ok(called(g.runtime, last)); continue; }
     assert.ok(!called(g.runtime, last), 'it did not wait');
     if (fetched) { const [x, y, z] = groups[last].way[0]; run(g, 0.3, { at: last === 'deck' ? [x - 2.2, y, z + 1] : [x, y, z] }); assert.ok(g.s.counters['met/' + last] !== undefined); }
     else { run(g, 6, { at: LOOP }); assert.ok(called(g.runtime, last) && g.s.counters['met/' + last] === undefined); }

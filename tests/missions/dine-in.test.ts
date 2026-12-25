@@ -6,13 +6,15 @@ import { Game } from '../../src/sim/index.ts';
 import { enterAct } from '../../src/sim/acts.ts';
 import { problems } from '../../src/sim/population.ts';
 import { levelFor } from '../../tools/lab/level.ts';
+import { Lens, sight } from '../../tools/lab/view.ts';
+import { mattersNow } from '../../src/lab/adapter.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { cloudy } from '../../content/missions/03-dine-in/boss.ts';
 import { free } from '../../content/missions/03-dine-in/hall.ts';
 import { lines, questions } from '../../content/missions/03-dine-in/lines.ts';
 import { group, scenes } from '../../content/missions/03-dine-in/life.ts';
-import { down, lane as laneOf, leaks, stew, stoves, areas, bay, bowls, depthOf, eaters, glow, HEAD, indoors, leavers, letter, nets, room, speaker, till, tooth, wagon, doors, laundry, tins, counted, GAP, HOOK } from '../../content/missions/03-dine-in/places.ts';
+import { beside, down, lane as laneOf, leaks, stew, stoves, areas, bay, bowls, depthOf, eaters, glow, HEAD, indoors, leavers, letter, nets, room, speaker, till, tooth, wagon, doors, laundry, tins, counted, GAP, HOOK } from '../../content/missions/03-dine-in/places.ts';
 import { BOWLS, bowl, goes, served, type Bowl } from '../../content/missions/03-dine-in/kitchen.ts';
 import { asked, KNOWS, POST, warmProps } from '../../content/missions/03-dine-in/fires.ts';
 import { BOILS } from '../../content/missions/03-dine-in/chores.ts';
@@ -80,6 +82,49 @@ test('nobody says a word: the spoons go down one after the other, and the last o
   assert.equal(how(ctx(g)), 'spoons');
   assert.deepEqual([...seen].sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
   assert.ok(line(events, lines.silence) && said(events, 'truce/over'));
+});
+test('when the table breaks up, the picture stays what it was until the roof groans, and questions nobody hears do not begin', () => {
+  for (const at of ['count', 'boy', 'knock']) {
+    const g = inside(2), lasts: Record<string, number> = {};
+    dine(g, 100, [{}, {}], () => {
+      // His patience is at an end in the middle of this question.
+      if (ctx(g).big === at && (g.s.counters['tb/q0'] !== undefined || at !== 'count')) g.s.counters.unease = 9;
+      if (g.s.counters['tb/end'] !== undefined) lasts[ctx(g).big] = (lasts[ctx(g).big] ?? 0) + 1;
+      return (lasts.groan ?? 0) > 3;
+    });
+    assert.ok(lasts.groan > 3 && lasts[at] > 25 && lasts[at] < 45, JSON.stringify([at, lasts]));
+    for (const id of ['count', 'boy', 'knock', 'terms']) if (id !== at) assert.ok((lasts[id] ?? 0) <= 5, `${at}: ${JSON.stringify(lasts)}`);
+  }
+});
+test('whoever stands in the dead end by the cabinets is back at the table before the roof groans, and nobody who walks past it', () => {
+  for (const [from, moved] of [[room(-2.8, -0.35), true], [room(-3, -1.3), false]] as const) {
+    const g = inside(2), p = g.s.players[0];
+    let brought = 0;
+    dine(g, 60, [{}, {}], () => ctx(g).big === 'knock');
+    p.position = [from[0], g.world.groundHeight(from[0], from[2], from[1] + 0.5), from[2]];
+    p.velocity = [0, 0, 0];
+    delete p.stunt;
+    // He stands there and does nothing. The other one goes on as before.
+    for (let k = 0; k < 150; k++) { g.s.players.forEach((q) => g.input(q.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: deep, pitch: 0, buttons: 0, weaponSlot: 0 })); brought += g.tick().events.filter((e) => e.type === 'brought' && e.player === p.id).length; }
+    assert.equal(brought, moved ? 1 : 0, `${moved}: ${ctx(g).big}`);
+    assert.ok(depthOf(p.position) < -1, String(depthOf(p.position)));
+  }
+});
+test('wherever somebody is put who has wandered off, he sees the table and does not look at it through the front of the house', () => {
+  const g = inside();
+  dine(g, 20, [{}], () => ctx(g).big === 'seat');
+  const p = g.s.players[0], [table] = mattersNow(g);
+  for (const at of beside) for (const turn of [-0.3, 0, 0.3]) {
+    const yaw = Math.atan2(at[0] - table.middle[0], at[2] - table.middle[2]) + turn, lens = new Lens(g.world);
+    p.position = [at[0], g.world.groundHeight(at[0], at[2], at[1] + 0.5), at[2]];
+    p.velocity = [0, 0, 0];
+    delete p.stunt;
+    g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw, pitch: -0.1, buttons: 0, weaponSlot: 0 });
+    const { snapshot } = g.tick();
+    let eye = lens.step(snapshot, p, [yaw, -0.1]);
+    for (let k = 0; k < 30; k++) eye = lens.step(snapshot, p, [yaw, -0.1]);
+    assert.ok(sight(g.world, eye, p, table).reached > 0.65 && indoors(eye.at), `${beside.indexOf(at)}, turned ${turn}: ${sight(g.world, eye, p, table).reached.toFixed(2)}`);
+  }
 });
 test('the truth, a clean bowl and a no: he understands, and most of the room goes on eating', () => {
   const g = inside(), events = dine(g, 90, [{ say: honest, eats: true }], ended);
@@ -324,7 +369,7 @@ test('the strap: his cover comes down with him behind it', () => {
 test('under half he opens the flour, and one shot into it is enough', () => {
   const g = fight(), a = g.s.army, i = a.view.id.indexOf(ctx(g).boss('quartermaster')!.id), at = { stays: room(3, -3) };
   g.s.counters.host = 2;
-  g.s.counters['host/at'] = g.s.time;
+  g.s.counters['host/at'] = g.s.counters['host/came'] = g.s.time;
   a.hp[i] = a.max[i] * 0.5;
   const events = dine(g, 14, [at], (e) => said(e, 'dust/up'));
   assert.ok(said(events, 'dust/up') && line(events, lines.dust) && cloudy(ctx(g)));
@@ -790,6 +835,8 @@ test('house: she does not walk past him. He is beaten, or drawn away, or she has
   const events = stay(g, 22, [areas.ice.center], Button.use, () => (g.s.players[0].health = 100)), n = g.s.counters;
   assert.ok(n['cooler/out'] !== undefined && !free(ctx(g)) && line(events, lines.pastHim), 'the door is open, and she is in it');
   const saved = g.save(), him = ctx(g).boss('quartermaster')!, a = g.s.army, i = a.view.id.indexOf(him.id);
+  // He has shown all he can do, the flour too. Before that nobody is through with him.
+  n.dust = n['host/came'] = g.s.time - 600;
   a.hp[i] = 40;
   stay(g, 1);
   assert.ok(n.beaten !== undefined && free(ctx(g)));
@@ -984,10 +1031,10 @@ test('ride: nobody sits in the family\u2019s car and waits, and the marker does 
   p.vehicle = old.id;
   stay(g, 0.2);
   assert.equal(p.vehicle, null);
-  // Beside the car the marker is ahead of it. Four steps back, and it is still there. Then it is the car again.
+  // Beside the car the marker is ahead of it. A few steps back, and it is still there. Then it is the car again.
   const away = (m: number): Vec3 => { const d = apart(old.position, own.position); return [own.position[0] + ((old.position[0] - own.position[0]) / d) * m, own.position[1], own.position[2] + ((old.position[2] - own.position[2]) / d) * m]; };
   const far = (m: number) => { stay(g, 0.3, [away(m)], 0, () => (p.health = 100)); return apart(heading(ctx(g)), own.position); };
-  assert.ok(far(16) < 1 && far(6) > 60 && far(15) > 60 && far(-27) < 1);
+  assert.ok(far(16) < 1 && far(7) < 1 && far(3) > 60 && far(10) > 60 && far(-14) < 1);
 });
 test('ride: in the dark they go back to her, and it does not end there', () => {
   const g = start();
@@ -1167,6 +1214,47 @@ test('lane: it runs, take that one, and where to: one after the other, and only 
   }
   const id = (x: object) => (x as { line: string }).line, two = at0[id(lines.van2)], three = at0[id(lines.van3)];
   assert.ok(two > 1 && three - two > 3.5 && left > three, [two, three, left].join(' '));
+});
+
+test('house: four rifles do not get through with him before he has come out and opened the flour, and then they do', () => {
+  const g = fight(4), a = g.s.army, i = a.view.id.indexOf(ctx(g).boss('quartermaster')!.id), n = g.s.counters, spots = [2.5, 3.2, 3.9, 4.6].map((x, k) => ({ stays: room(x, -4 - k) }));
+  const events: SimEvent[] = [];
+  // Whatever hits him, all the time, as hard as four of them do it in earnest.
+  for (let k = 0; k < 60 && n.beaten === undefined; k++) {
+    if (a.hp[i] > 0) a.hp[i] = Math.max(1, a.hp[i] - 150);
+    events.push(...dine(g, 0.5, spots));
+    if (n.dust === undefined) assert.ok(n.beaten === undefined && a.hp[i] >= a.max[i] * 0.39, `${k}: ${a.hp[i]}`);
+    if (k === 6 && n['host/came'] === undefined) g.s.players[0].ammo = 0;
+  }
+  assert.ok(said(events, 'host/out') && said(events, 'dust/up') && said(events, 'host/beaten'));
+  assert.equal(a.max[i], 340);
+});
+test('house: whoever shoots the wooden counter does not bring the rest of the roof down on anybody', () => {
+  const g = fight(), w = g.world, base = w.panelBase(1965)!, roof = () => [48, 49, 50, 51, 53, 54, 59].filter((i) => w.hp[base + i] > 0).length, was = roof();
+  assert.ok(was > 4);
+  for (const i of [36, 37, 200, 202, 206, 215, 216, 218, 219]) if (w.hp[base + i] > 0) w.damage(g, base + i, 900, [0, 0, 1], w.boxes[base + i].panel.center);
+  stay(g, 3, [room(2.5, -4)]);
+  assert.equal(roof(), was);
+});
+test('ride: her van drives off although somebody stands beside it, but over nobody, and the marker waits at the car', () => {
+  const run = (forward: number, right: number) => {
+    const g = start(2);
+    g.tick();
+    act(g, 'lane');
+    const van = car(g, 'van'), from = [...van.position] as Vec3, turn = 2 * Math.atan2(van.rotation[1], van.rotation[3]);
+    g.s.counters['van/go'] = g.s.time;
+    const spot: Vec3 = [from[0] - Math.sin(turn) * forward + Math.cos(turn) * right, from[1], from[2] - Math.cos(turn) * forward - Math.sin(turn) * right];
+    stay(g, 13, [spot, spot]);
+    return { g, gone: apart(van.position, from) };
+  };
+  const beside = run(0, 1.9);
+  assert.ok(beside.gone > 4, `beside ${beside.gone}`);
+  assert.ok(run(4, 0).gone < 1);
+  const { g } = beside, c = car(g).position;
+  assert.equal(g.runtime.id, 'ride');
+  // One of them comes past. The marker does not run ahead of the other for that.
+  stay(g, 1, [[c[0] + 7, c[1], c[2]], [c[0] + 30, c[1], c[2] + 5]]);
+  assert.ok(apart(heading(ctx(g)), c) < 1);
 });
 
 // ---- One mouth

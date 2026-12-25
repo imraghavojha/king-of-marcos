@@ -61,27 +61,36 @@ const bank: Plan<Bank> = {
 };
 registerPlan(bank);
 
-/** Seconds of hammering until a wedge is in again. */
-export const DRIVES = 9;
+/** Seconds of hammering until a wedge is in again, and until one is that was only half out. */
+export const DRIVES = 9, TAPS = 4;
 /**
  * They want their dam back. One or two with a hammer and a new wedge, and whoever has a shield walks between them and the player.
- * It is broken by whoever kills the last man with a hammer. The others were only there for him.
+ * It is broken by whoever kills the last man with a hammer. The others were only there for him. Whoever wants none of it lets them
+ * hammer and takes another one.
  */
 interface Crew { k: number }
-const holes = (c: Band) => [0, 2].filter((k) => c.g.runtime.used('wedge' + k) && !c.g.runtime.prop('wedge' + k)?.active);
+const holes = (c: Band) => [...[0, 2].filter((k) => c.g.runtime.used('wedge' + k) && !c.g.runtime.prop('wedge' + k)?.active), ...[0, 1, 2].filter((k) => half(c, k))];
+/** Somebody has worked on it and gone away. */
+const half = ({ g }: Band, k: number) => !!g.runtime.prop('wedge' + k)?.active && g.runtime.work('wedge' + k) > 0.15 && !g.s.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - wedges[k][0], p.position[2] - wedges[k][2]) < 3.4);
+/** He carries a timber, like everybody else here. */
+const belongs = (c: Band) => c.g.s.counters['plank/' + c.player.id] !== undefined;
 const crew: Plan<Crew> = {
   id: 'wedge',
   roles: [
     { id: 'hammer', units: ['engineer', 'sapper'], least: 1, most: 2 },
-    { id: 'cover', units: ['pavise', 'manAtArms', 'spearman'], most: 4 },
+    { id: 'cover', units: ['pavise', 'manAtArms'], most: 4 },
+    // With three and four players: somebody has to keep the others busy.
+    { id: 'chase', units: ['spearman'] },
   ],
-  after: 'waver',
+  after: 'run',
   begin: (c) => ({ k: holes(c)[0] ?? -1 }),
   think(c, m) {
     const open = holes(c);
+    for (const i of c.in('chase')) if (c.phase !== 'form' && !belongs(c)) c.send(i);
     if (!open.length || c.g.s.counters['dam/loose'] !== undefined) { m.k = -1; if (c.phase !== 'form') c.enter('stand'); return; }
     if (!open.includes(m.k)) m.k = open[0];
-    if (c.phase === 'form') { if (c.age > 60) c.enter('walk'); return; }
+    // They do not fall in somewhere on the grass first. The shield is in front from the first step.
+    if (c.phase === 'form') { if (c.age > 10) c.enter('walk'); return; }
     const near = c.in('hammer').some((i) => Math.hypot(c.g.s.army.view.x[i] - wedges[m.k][0], c.g.s.army.view.z[i] - (damZ - 0.3)) < 1.7 && !c.g.s.army.stun[i]);
     // Whoever stands beside him with a gun in his face keeps him from it.
     if (near && !c.in('hammer').some((i) => c.far(i) < 2.2)) c.enter('drive');
@@ -93,7 +102,7 @@ const crew: Plan<Crew> = {
     if (c.is(i, 'hammer')) {
       const n = c.in('hammer').indexOf(i);
       const v = c.g.s.army.view, east = v.x[i] > x ? 1 : -1;
-      out.x = x + n * 0.95; out.z = damZ - 0.3; out.pace = 2.6;
+      out.x = x + n * 0.95; out.z = damZ - 0.3; out.pace = 3.6;
       // Along the bank to the end of the crown, and then out on it. Not down through the mud, and round whoever is in the way.
       if (v.z[i] > damZ + 3 && Math.abs(v.x[i] - x) > 4) { out.x = (east > 0 ? 481 : 447) + n * 0.95; out.z = damZ - 0.5; if (Math.hypot(p[0] - v.x[i], p[2] - v.z[i]) < 3) out.x += east * 5; }
       if (c.phase === 'drive') { out.yaw = Math.PI; out.anim = anim.operate; }
@@ -106,15 +115,15 @@ const crew: Plan<Crew> = {
     const y = c.g.world.groundHeight(out.x, out.z, crownY + 0.5);
     // Not over the side of it.
     if (y < crownY - 0.8 && hz > damZ - 4) { out.x = hx + Math.sign(p[0] - hx || 1) * (1.6 + 0.9 * Math.abs(n)); out.z = damZ - 0.4; }
-    out.pace = 2.8;
+    out.pace = 3.8;
     if (c.phase === 'drive') out.anim = anim.shieldWall;
   },
-  strikes: (c, i) => !c.is(i, 'hammer') || c.far(i) < 2.2,
+  strikes: (c, i) => !belongs(c) && (!c.is(i, 'hammer') || c.far(i) < 2.2),
 };
 registerPlan(crew);
 /** The wedge that is in again now, or -1. */
 export function driven(c: MissionContext) {
-  const { s } = host(c), b = s.bands.find((o) => o.plan === 'wedge' && o.phase === 'drive' && s.time - o.since > DRIVES * 30);
+  const { s } = host(c), b = s.bands.find((o) => o.plan === 'wedge' && o.phase === 'drive' && s.time - o.since > (c.prop('wedge' + (o.state as Crew).k)?.active ? TAPS : DRIVES) * 30);
   return b ? (b.state as Crew).k : -1;
 }
 

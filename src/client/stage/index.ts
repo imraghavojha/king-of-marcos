@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu';
 import type { ClientModule, ClientContext } from '../core/context.ts';
 import type { SimEvent } from '../../shared/types.ts';
+import { drawn } from '../core/leaves.ts';
 import { render, type LocalLight } from '../render/api.ts';
 import { vehicles } from '../vehicles/api.ts';
 import { reach } from './reach.ts';
@@ -20,6 +21,8 @@ import { river } from './river.ts';
 import { workshops } from './workshops.ts';
 import { build, isThing } from './things/index.ts';
 import { bore, sprite } from './sprites.ts';
+import { Shock } from './shock.ts';
+import { around } from './folk/mind.ts';
 import { Siege } from './siege/index.ts';
 import { Stand } from './stand.ts';
 import { HostLamps } from './host-lamps.ts';
@@ -84,6 +87,7 @@ export function create(): ClientModule & { film(id: string): void } {
     items = new Map<string, Item>(),
     timeline = new Timeline(),
     company = new Company(),
+    shock = new Shock(),
     heaving = new Heaving(),
     stand = new Stand(),
     siege = new Siege(),
@@ -123,6 +127,7 @@ export function create(): ClientModule & { film(id: string): void } {
     stand.reset();
     siege.reset();
     timeline.reset();
+    shock.reset();
     venues.reset(broken);
     canopy.reset();
     trunk();
@@ -282,6 +287,7 @@ export function create(): ClientModule & { film(id: string): void } {
     events(events, ctx) {
       film.events(events, ctx);
       company.events(events);
+      shock.events(events);
       heaving.events(events, ctx);
       siege.events(events, ctx);
       for (const e of events) {
@@ -307,6 +313,10 @@ export function create(): ClientModule & { film(id: string): void } {
       venues.prepare(f);
       common(f, ctx.previous, ctx.alpha);
       score?.(f);
+      // In a film everybody does what the scene says.
+      if (film.active) shock.reset();
+      else shock.apply(f, ctx.level.world);
+      around.struck = shock.eyes;
       film.staged(f);
       if (f.m.id === '11-last-mile') trunk(f.cargo?.id, f.cargo?.kind === 'sedan' ? 'trunk' : 'tailgate');
       for (const e of pending)
@@ -347,6 +357,7 @@ export function create(): ClientModule & { film(id: string): void } {
       serial++;
       making = 0;
       for (const n of f.notes) present(n, ctx, f.t);
+      drawn(f.notes);
       for (const [key, item] of items)
         if (item.seen !== serial) {
           drop(item);
