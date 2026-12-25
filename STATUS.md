@@ -1,8 +1,12 @@
-state: ready
-step: the gameplay pass for mission 2. `strip` and `batteries` are done, each in a commit of its own. On `cloud/play-02`, from 12bb555c. The big moment (`moment.ts`) is not touched
+state: handoff
+step: read `docs/handoff/toll-road.md`. `strip` and `batteries` are done, `cloud/next` is merged in, and the marker in `motel` is mended
+
+**For tonight's build: 7b955f5c, one commit, "the marker that has changed at the foot of the ramp stays changed".** Files: `content/missions/02-toll-road/index.ts`, `tests/missions/toll-road.test.ts`.
+- The red test you saw ran before fff68294 was in `cloud/next`. With it the test is green, but one place was left: on the ramp itself, at height -30.3, every step up or down changed the marker between x 2720 and 2747. Now it has a memory and only goes back once somebody is really up there again.
+- A new test stands at that place, at both edges of the ramp and at your 2677 to 2681. It was red before the change and is green now.
 
 ## Take over
-In this order. Each works by itself, but a picture commit belongs to the act before it.
+In this order. Each works by itself, but a picture commit belongs to the act before it. 70da44bb merges `cloud/next` of 18:08 on top: only my own files had conflicts, there my acts stayed; in `SIGNALS.md` your new lines did.
 
 | Commit | What | Files |
 |---|---|---|
@@ -12,6 +16,8 @@ In this order. Each works by itself, but a picture commit belongs to the act bef
 | 6931c576 | its picture: two carts, a lantern, the rope from the tailgate | `src/client/stage/missions/02.ts` |
 | **e80163b9** | **Act `batteries`** | `tug.ts` (new), `cart.ts`, `index.ts`, `places.ts`, `road.ts`, `NOTES.md`, `PLAN.md`, `tests/missions/tug.test.ts` (new), `toll-road.test.ts` |
 | b32d5e33 | its picture: the stolen battery, the cart that turns with whoever pulls. Take it together with e80163b9: that one moves the can of fire, this one draws it there | `src/client/stage/missions/02.ts` |
+| 70da44bb | `cloud/next` of 18:08 merged in | only my files had conflicts |
+| **7b955f5c** | **the marker in `motel`**, for tonight. Can also be cherry-picked onto `cloud/next` alone: tried, both marker tests are green there | `index.ts`, `toll-road.test.ts` |
 
 No new spoken lines in either act. Paths without a folder are in `content/missions/02-toll-road/`.
 
@@ -80,9 +86,13 @@ Scripted players. For `batteries` one game alone and one with three each, before
 Nobody gets stuck with nothing happening. **But whoever never fires a shot in `batteries` does not get through it alone**, neither before nor now: he is put back to the start of the act each time. With two friends, hauling at once, it takes 39 s without a shot; three who all stand about do not get through either.
 
 ## Tested
-On the state of b32d5e33: `toll-road.test.ts` 109 of 109, `strip.test.ts` 13 of 13, `trap.test.ts` 12 of 12, `tug.test.ts` 8 of 8, `every-2.test.ts` 6 of 6, `stage.test.ts` 46 passed, 0 failed, **11 skipped** (missions that are being made anew). `tsc` clean but for `tests/sim/gait.test.ts`, which is not mine. The 109 ran before the last small change (the battery follows the runner's arm); the five tests about the batteries ran again after it.
+On the joined state, 7b955f5c: `toll-road.test.ts` 110 of 110, trap 12 of 12, tug 8 of 8, strip 13 of 13, every-2 6 of 6, stage 46 passed, 0 failed, 11 skipped. `tsc` clean, also `gait.test.ts` now.
+Twelve whole games on it, with somebody who holds the cart: 8 of 8 alone in 10.0 to 12.2 minutes, 4 of 4 with four in 9.8 to 12.9. From the moment the cart moves, alone and with four: enemy near 68 and 70 %, attacks 9.3 and 6.0 %, health lost 19 and 22 a minute, longest nothing 20 and 6 s. `strip`: near 83 and 76 %, attacks 21.5 and 4.6 %, health 39 and 21. Downs per ten minutes alone 0.87 and 0.94 in two games, else 0; with four 0, 0.22, 0, 0.78 each.
+
+Before the merge, on b32d5e33: `toll-road.test.ts` 109 of 109, `strip.test.ts` 13 of 13, `trap.test.ts` 12 of 12, `tug.test.ts` 8 of 8, `every-2.test.ts` 6 of 6, `stage.test.ts` 46 passed, 0 failed, **11 skipped** (missions that are being made anew). `tsc` clean but for `tests/sim/gait.test.ts`, which is not mine. The 109 ran before the last small change (the battery follows the runner's arm); the five tests about the batteries ran again after it.
 In `toll-road.test.ts` I changed two tests of the batteries: they looked for the old group `rush`, which alone does not come any more.
-Not run: the tests of other missions, and the lab for the big moment, whose new player is not there yet.
+The big moment: runs at this minute with the new player; the result follows in the next commit.
+Not run: the tests of other missions.
 
 ## Pictures, please
 Nobody has seen any of it. Two are enough to decide:
@@ -104,8 +114,6 @@ Still wanted from before: one film of `fare`, `gate` and `stall` in one piece, b
 **Props are not solid** for people on foot, so one can walk through the carts of the box. And there is no hedge at that place: "back out through the hedge" became the other cart.
 
 *From the rounds before, still open:*
-**`grade.ts`:** the row for `RIFTS`, still open: `'02': { bearing: 240, width: 70, bright: 3, color: [1.06, 1, 0.84] },`. A first guess, neither run nor seen.
-
 **Voices.** Seven new lines without one, in `lines.ts`:
 | Who | Line |
 |---|---|
@@ -132,7 +140,6 @@ And if there is room, two whom the story now stands on:
 - **Harold:** about sixty, paper hat, apron, thirty-one years in this kitchen. Key `harold`, role `janitor`, pose `carry`
 
 **The lab's owner** (`tools/lab`, `src/lab`)
-- `KINDS` in `shape.ts:29` still has this mission's old acts. Wanted: `line driving, strip rescue+fight, ines sneaking+rescue, batteries holding+sabotage, fare pretending, gate sabotage, stall rescue, out escaping+driving+climbing, motel -`.
 - `curve` counts somebody who stands still because the scene asks for it as stuck: in `fare`, on 2 of 12 seeds, it put the player onto the marker after two minutes. Wanted: do not count while `weaponsLowered`.
 - `seeker()` drives into the pedal: with a brick in the hand its key at a car's door means `jam`, and it presses it for ever. Wanted: throw the brick away, or walk round to the other side.
 - `seeker()` in `tools/lab/players.ts:349` gets into a car only when the goal is more than 60 m away. If a marker lies on a car, its players stand beside it with "drive" on offer until somebody shoots them. I have taken my marker off the car; other missions may have the same. Wanted: also get in when the goal lies within 3 m of that car.
@@ -153,7 +160,6 @@ And if there is room, two whom the story now stands on:
 - `material()` in `src/client/stage/bowl/kit.ts` is made for a hall: always `sheltered`, so it never gets wet, and it paints mud up to 0.95 m above a model's origin. Wanted: `material(sheltered = true)`, and I call it with `false`.
 
 **`build` itself**
-- `npx tsc --noEmit` has errors that are not mine: `tests/sim/gait.test.ts`, lines 54 to 56, "Expected 2 arguments, but got 1".
 - `tests/stage/speakers.test.ts` failed before and after my change in `stage/index.ts` on 627215b4. It still fails on this branch, with the same words for every mission it lists ("player speaks 149 m from the players").
 
 ## Open
