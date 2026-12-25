@@ -1,5 +1,17 @@
-state: working
-step: 13 `tower`, two players, seed 5: is the garage's stair passable after a restore; compare what is solid on it before and after 6:16
+state: handoff
+step: the stair after a restore is passable and looks as it is (below); nothing changed in the game, the testers' orders below stand
+
+## Answer: 13 `tower`, two players, seed 5, 7:02 and 8:02 (thirteen-two.md)
+**The stair is whole after the restore, and the picture shows the same as the simulation. A person would get up there. Nothing changed for it.**
+Replayed on 51d5f44c2 with tester-q's own script; every second up to 8:10 is the same as in the trace.
+- **The stair:** floor and headroom on all its flights, every half metre, are the same in every second of the game, before and after 6:16. No step, no rail and no landing is broken; the glass and walls beside it that were damaged come back as they were saved.
+- **The picture:** the list a screen gets at the restore and the events after it, compared once a second with the simulation for all 1562 parts of the garage: 492 seconds, no difference. This is the way of the game alone in the browser; the start message of the server was not played.
+- **Nothing stands on it:** no cask, no shield; bodies do not block. 0 to 4 men within 15 m.
+- **What held them:** a fight at its foot, with two people. 7:02 the first is down, helped up by 7:09; both are on the flight at 7:12; 7:18 he is down again, and the second comes back down from 16.2 m to him and tries to help until he is dead at 7:39.
+- **7:39 to 8:02:** the second stands at height 14.0 UNDER the upper flight, at (-607, 14, -5), not on it. The mark is the landing right above his head (17.7), because his friend has come back on that storey, 20 to 39 m away. The lab's player runs about below it. Out of that corner one can walk in six or seven of eight directions (tried from three spots, on today's commit).
+- **Not the same as four, seed 4:** there was no restore in that game, and about 25 men stood on and around the flights.
+- With the commits below the same seed goes another way and nobody is put at the goal (10:09, one restart). Up that stair after a restore: two, seed 4, restored at 6:36, on the roof by 7:21, already on the code before.
+**Left open, on purpose:** for somebody on the ground the mark can still be the landing over his head while a friend is one storey up. He stands two metres from the lowest step, so it is a nuisance. Leading the lowest one instead would turn round those further up, which once cost nine minutes. If the testers find another case, that is the place: `upstairs` in `crowd.ts`.
 
 ## Take over
 Three commits, each goes in by itself in this order. On cloud/next 33ee3015, nothing in `src/` is touched. Files: `content/missions/13-bus-loop/{crowd,index}.ts`, `NOTES.md`, `tests/missions/west.test.ts`.

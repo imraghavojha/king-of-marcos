@@ -16,6 +16,8 @@ The order "somebody is put at the goal in 13 `tower` when more than one plays", 
 ## Learnt
 - Seconds on the stair: 25 to 30 for a climb without trouble.
 - Tried and thrown away: working out the mark for the last one anew in every tick. It jumped between three steps, and both stood on the flight for minutes.
+- After a restore the stair is whole and the picture agrees with the simulation (two players, seed 5, STATUS.md). Whoever "hops at its foot" at height 14 stands under the upper flight, not on it.
+- A counted game replays exactly only with the counter's own script: its route finder changes the game, `zz-still.ts` goes another way after a while.
 - The flight itself is free: panels, rails and floor were the same before and after the fight. Whoever hops there pushes towards a mark under him.
 - Do not change a mission's file while a game of it starts in the background: it is read by the game. For two versions at once: `git worktree add`, with links to `assets/built`, `data`, `node_modules` and the `.cloud-*` folders.
 - A help 60 s after a help is only the consequence of the first.
@@ -24,3 +26,4 @@ The order "somebody is put at the goal in 13 `tower` when more than one plays", 
 `N="node --experimental-strip-types --no-warnings"`; each a whole game, about 90 s, three at once.
 - `$N tools/zz-stairmen.ts <crew> <seed> <until>`: every 4 s of `tower` who stands on the stair and around it, by group, and height, health and ammunition of the crew; every down with its place.
 - `$N tools/zz-block.ts <crew> <seed> <second,second>`: what is solid on the flight at these seconds, what has changed, and a map of the floor (`#`: nobody fits).
+- `$N tools/lab/zz-picture.ts <crew> <seed>` (copy it to `tools/lab/`): a counted game second by second, and whether what a screen was told agrees with the simulation (`PICTURE` lines) and the stair changes (`STAIR CHANGED`).
