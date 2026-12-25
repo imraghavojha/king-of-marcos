@@ -37,11 +37,16 @@ export function person(g: Game, seed: number, i = 0) {
   let target = -1, chosen = 0, miss = [0, 0], burst = 0, pause = 0, step = 1, stepUntil = 0;
   let glance: { at: Vec3; until: number } | null = null, nextGlance = 60, stop = 0, act = '', since = 0, cover: Vec3 | null = null, coverUntil = 0, nextCover = 0, peek = 0, health = 100, hurtFrom: Vec3 | null = null, hurtAt = -999, holdUse = 0, slot = 0, last = 0, gaze: [yaw: number, pitch: number] | null = null, rest = false, dodge: { x: number; z: number; until: number } | null = null, stood: { at: Vec3; since: number } | null = null, fired = -999, back = 0, forwards = 0, drawn = false, impatient = false, /** Until then he looks at what he nearly walked into. */ avoid = 0, sideways = 0, used = 0, enough = 2, seen: Seen = { near: 0, crowd: 0, wall: 99, fighting: false, driving: false };
 
+  /** Metres to the right of his eye and above it at which the line of the crosshair passes him just now: between walls the lens stands nearer to his head, and he sees that. */
+  const beside = (eye: Vec3): [number, number] => {
+    const c = camera.position, d = direction(camera.yaw, camera.pitch), o = [c[0] - eye[0], c[1] - eye[1], c[2] - eye[2]], far = Math.hypot(...o); if (!(far > 0.05 && far < 8)) return [(0.5 - 0.1 * camera.zoom) * camera.shoulder, 0.08];
+    const l = o[0] * d[0] + o[1] * d[1] + o[2] * d[2]; return [(o[0] - d[0] * l) * Math.cos(camera.yaw) - (o[2] - d[2] * l) * Math.sin(camera.yaw), (o[1] - d[1] * l) / Math.max(0.3, Math.cos(camera.pitch))];
+  };
   /** The angles that put a point under the crosshair. The camera stands beside the player, so start from the shoulder. */
   const lookAt = (from: Vec3, to: Vec3): [number, number] => {
     let yaw = Math.atan2(from[0] - to[0], from[2] - to[2]);
     let pitch = 0;
-    for (let n = 0; n < 2; n++) { const side = (0.5 - 0.1 * camera.zoom) * camera.shoulder, base: Vec3 = [from[0] + Math.cos(yaw) * side, from[1] + 0.08, from[2] - Math.sin(yaw) * side]; [yaw, pitch] = anglesTo(base, to); }
+    for (let n = 0; n < 2; n++) { const o = beside(from), base: Vec3 = [from[0] + Math.cos(yaw) * o[0], from[1] + o[1], from[2] - Math.sin(yaw) * o[0]]; [yaw, pitch] = anglesTo(base, to); }
     return [yaw, pitch];
   };
   const clear = (a: Vec3, b: Vec3) => !world.covered(a[0], a[1], a[2], b[0], b[1], b[2]);
@@ -98,7 +103,10 @@ export function person(g: Game, seed: number, i = 0) {
       // On the ground he has nothing to do but look.
       if (p.health <= 0) { drawn = !impatient && !!camera.guide && !gaze; f.buttons = B.use; return finish(f, s, camera.yaw, -0.2, 3, 1.5); }
 
-      const go = legs.play(s, i);
+      // A marker high over his head with nothing to stand on says: look up. He goes to the floor under it, stands there and looks.
+      const mark = s.objective?.target ?? null, floor = mark && mark[1] - at[1] > 6 && mark[1] - world.groundHeight(mark[0], mark[2], mark[1] + 1.2) > 6 ? world.groundHeight(mark[0], mark[2], mark[1] + 1.2) : null;
+      const go = legs.play(floor === null ? s : { ...s, objective: { ...s.objective!, target: [mark![0], floor, mark![2]] } }, i);
+      if (floor !== null && p.vehicle === null && Math.abs(at[1] - floor) < 1.5 && flat(at, mark!) < 3.5 && !foes.some((e) => e.d < 15)) { const [y, q] = lookAt(eye, mark!); return finish(f, s, flat(at, mark!) > 1 ? y : camera.yaw, Math.min(1.1, q), 4.6, 2.6); }
       // Under water he looks where he swims.
       if (world.under && (p.under || (p.swimming && go.pitch))) { camera.yaw = go.yaw; camera.pitch = go.pitch; return go; }
       const armed = !p.unarmed && kit.guns.some((w, k) => WEAPON_STATS[w].reload.length > 0 && (k === kit.slot ? p.ammo + p.reserve > 0 : kit.clips[k] + kit.spare[k] > 0));
