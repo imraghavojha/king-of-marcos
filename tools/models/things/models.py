@@ -175,3 +175,58 @@ def crate(s):
         for k in range(4):
             s.nail((.395 * x, .4803, (k - 1.5) * .1465 + .03), (0, 1, 0), .0055)
     return dict(foot=mud(.1, .45), reach=.12)
+
+
+def leather(s, y, thick=.0095, rect='cover', x1=.337, u=(0, 1)):
+    """One board of a binding, its picture on top."""
+    s.begin()
+    e, z = .0028, .219
+    xs, zs = [0, e, x1 / 2, x1 - e, x1], [-z, -z + e, 0, z - e, z]
+    for top in (True, False):
+        p = [[V(a, y + (thick / 2 if 0 < i < 4 and 0 < j < 4 else 0) * (1 if top else -1), b) for i, a in enumerate(xs)] for j, b in enumerate(zs)]
+        uv = [[s.on(rect if top else 'cloth', u[0] + (u[1] - u[0]) * a / x1, (b + z) / (2 * z)) for a in xs] for b in zs]
+        s.net(p, uv, 1 if top else .85, out=V(x1 / 2, y, 0), crease=70)
+
+
+def block(s, y0, top, x0, x1, z, rect=None):
+    """The sheets between: three cut edges and what lies on top."""
+    s.begin()
+    n = [12, 6, 2][s.level]
+    xs = np.linspace(x0, x1, n + 1)
+    lines = [[V(a, y0, sign * z) for a in xs] for sign in SIDES], [[V(a, top(a), sign * z) for a in xs] for sign in SIDES]
+    for k, sign in enumerate(SIDES):
+        s.net([lines[0][k], lines[1][k]], [[s.on('leaves', (a - x0) / (x1 - x0) * .7, v) for a in xs] for v in (1, 0)], .95, out=V((x0 + x1) / 2, y0 + .01, 0))
+    s.net([[V(x1, y0, -z), V(x1, y0, z)], [V(x1, top(x1), -z), V(x1, top(x1), z)]], [[s.on('leaves', u, v) for u in (0, 1)] for v in (1, 0)], .95, out=V(0, y0 + .01, 0))
+    if rect:
+        zs = np.linspace(-z, z, [7, 4, 2][s.level])
+        curl = lambda a, b: top(a) + (.006 * max(0, (a - .24) / .08) ** 2 * max(0, b / z - .55) / .45 if s.level < 2 else 0)
+        s.net([[V(a, curl(a, b), b) for a in xs] for b in zs], [[s.on(rect, (a - x0) / (x1 - x0), (b + z) / (2 * z)) for a in xs] for b in zs], 1, out=V(.16, 0, 0), crease=80)
+
+
+@thing
+def ledger(s):
+    """The right half of a book of accounts, open. Lines run along x and are read from +z."""
+    leather(s, -.0062, .0095)
+    page = lambda a: .0495 * (1 - .62 * math.exp(-(a / .028))) - .05 * max(0, a - .2) * a
+    block(s, -.0012, page, .006, .323, .206, 'page')
+    # A ribbon, faded.
+    s.begin()
+    x = .05
+    p = [[V(x + d + .004 * math.sin(b * 20), (page(x) + .0012) if b < .207 else .012 - (b - .207) * .5, b) for d in (0, .009)] for b in (-.206, -.1, 0, .1, .206, .219)]
+    s.net(p, [[s.on('wax', u, k / 5) for u in (.2, .5)] for k in range(6)], .8, out=V(x, -.2, 0), crease=80)
+    return dict(reach=.05)
+
+
+@thing
+def cover(s):
+    """The same book, shut."""
+    leather(s, -.0155, .009, 'cover', .342)
+    leather(s, .0505, .009, 'cover', .342)
+    block(s, -.0112, lambda a: .0462, .012, .328, .208)
+    s.begin()
+    n = [8, 5, 3][s.level]
+    arc = [(.012 - .0145 * math.sin(k * PI / n), .0175 - .0375 * math.cos(k * PI / n)) for k in range(n + 1)]
+    zs = (-.219, .219) if s.level else (-.219, -.13, -.126, -.114, -.11, .11, .114, .126, .13, .219)
+    band = lambda b: .0018 if not s.level and (.112 < abs(b) < .128) else 0
+    s.net([[V(x - band(b) * math.sin(k * PI / n), y, b) for k, (x, y) in enumerate(arc)] for b in zs], [[s.on('cloth', (b + .219) / .438, k / n) for k in range(n + 1)] for b in zs], 1, out=V(.03, .0175, 0), crease=40)
+    return dict(reach=.05)
