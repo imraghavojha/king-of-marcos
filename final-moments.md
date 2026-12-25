@@ -1,13 +1,15 @@
 # Big moments, the last count before the freeze, cloud/next, fb54fb29
 
-6 of 16 missions with all three seeds, 03 with fewer, not played: 09, 02, 05, 06, 10, 14, 16, 11, 12. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3). Compared with `next-moments.md` (53d2176c), same seeds, same seven players. Nothing was repaired.
+7 of 16 missions with all three seeds, not played: 09, 02, 05, 06, 10, 14, 16, 11, 12. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3). Compared with `next-moments.md` (53d2176c), same seeds, same seven players. Nothing was repaired.
 
 A step passes if six of the seven players see it in two of three seeds. **yes \***: passes by that rule, but not by the one of the lab, where only the impatient one, "runs back", may be the seventh. "Not there": his game ended or went another way before the step began. Forgiven: in sight for half or less, but counted as seen by the lab, because he refused on purpose with a hand on the mouse, or because he saw another piece that began in the same second. **†**: passes only because of that. Change: how many more or fewer players see it, all three seeds together, of 21.
 
 ## Worse than on 53d2176c
-No step so far.
+| step | was, by seed | now | fewer players, of 21 | passes now | who misses it now, and how much of it was in sight (seed) |
+|---|---|---|---|---|---|
+| 03 through | 7 / 7 / 7 | 7 / 6 / 7 | **−1** | yes | plays along 49 % (2) |
 
-Better: 08 death/rise +11, 08 death/first +9, 08 death/second +9, 08 death/theirs +9, 08 death/fall +8, 08 death/cut +5, 08 death/king +3, 07 lookback +2, 03 roof +2.
+Better: 08 death/rise +11, 08 death/first +9, 08 death/second +9, 08 death/theirs +9, 08 death/fall +8, 08 death/cut +5, 08 death/king +3, 07 lookback +2, 03 roof +1.
 Without an old number, because they were not in the last job: 01, 04, 11, 12, 13, 15.
 
 ## All missions
@@ -19,7 +21,7 @@ Without an old number, because they were not in the last job: 01, 04, 11, 12, 13
 | 15-open-gym | 3 | 8 | 8 | - | - | - |
 | 01-quiet-hours | 3 | 6 | 6 | - | - | - |
 | 13-bus-loop | 3 | 8 | 8 | - | street, falls | - |
-| 03-dine-in | 1 | 9 | 9 | - | - | - |
+| 03-dine-in | 3 | 9 | 9 | - | - | - |
 
 ## Every step
 ### 08-command-performance
@@ -93,15 +95,15 @@ Without an old number, because they were not in the last job: 01, 04, 11, 12, 13
 | falls | 7 | 6 | 6 | yes * | - | - | looks away: 45 % (2), 47 % (3) |
 | look back | 7 | 7 | 7 | yes | - | - |  |
 
-### 03-dine-in, only seed 1
+### 03-dine-in
 | step | seed 1 | seed 2 | seed 3 | passes | on 53d2176c | change | who misses it, and how much of it was in sight (seed) |
 |---|---|---|---|---|---|---|---|
-| seat | 7 | - | - | yes | 7 | 0 |  |
-| count | 6 (1 not there) | - | - | yes | 6 | 0 | not there: shoots elsewhere (1) |
-| boy | 6 (1 not there) | - | - | yes | 6 | 0 | not there: shoots elsewhere (1) |
-| knock | 6 (1 not there) | - | - | yes | 6 | 0 | not there: shoots elsewhere (1) |
-| groan | 7 | - | - | yes | 7 | 0 |  |
-| roof | 7 | - | - | yes | 5 | +2 |  |
-| through | 7 | - | - | yes | 7 | 0 |  |
-| down | 7 | - | - | yes | 7 | 0 |  |
-| look back | 7 | - | - | yes | 7 | 0 |  |
+| seat | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 |  |
+| count | 6 (1 not there) | 6 (1 not there) | 6 (1 not there) | yes | 6 / 6 / 6 | 0 | not there: shoots elsewhere (1), shoots elsewhere (2), shoots elsewhere (3) |
+| boy | 6 (1 not there) | 5 (2 not there) | 6 (1 not there) | yes | 6 / 5 / 6 | 0 | not there: shoots elsewhere (1), looks away (2), shoots elsewhere (2), shoots elsewhere (3) |
+| knock | 6 (1 not there) | 5 (2 not there) | 6 (1 not there) | yes | 6 / 5 / 6 | 0 | not there: shoots elsewhere (1), looks away (2), shoots elsewhere (2), shoots elsewhere (3) |
+| groan | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 |  |
+| roof | 7 | 7 | 5 | yes | 5 / 7 / 6 | +1 | goes down: 28 % (3); stays behind: 45 % (3) |
+| through | 7 | 6 | 7 | yes | 7 / 7 / 7 | **−1** | plays along: 49 % (2) |
+| down | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 |  |
+| look back | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 |  |
