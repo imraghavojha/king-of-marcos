@@ -53,9 +53,9 @@ export function drives(kind: VehicleId, where: 'plain' | 'country', steps = 1800
   }
   return sum.text;
 }
-/** On the host, as in a game: a driver, walls and glass in his way, a car that drives itself, one that stands, and nobody else. */
-export function hosts(kind: VehicleId, seconds = 40): string {
-  const setup = [{ vehicle: kind, at: [0, 0, 0] }, { vehicle: 'sedan', at: [14, 0, -20], yaw: 0.4, tag: 'round' }, { vehicle: 'pickup', at: [-9, 0, -34], yaw: 1.4 }, { patrol: 'round', route: [[20, 0, -40], [0, 0, -60], [-30, 0, -20], [10, 0, 10]], speed: 9 }];
+/** On the host, as in a game: a driver, walls and glass in his way, a car that drives itself, one that stands, and nobody else. `alone`: without those two. */
+export function hosts(kind: VehicleId, alone = false, seconds = 40): string {
+  const setup = alone ? [{ vehicle: kind, at: [0, 0, 0] }] : [{ vehicle: kind, at: [0, 0, 0] }, { vehicle: 'sedan', at: [14, 0, -20], yaw: 0.4, tag: 'round' }, { vehicle: 'pickup', at: [-9, 0, -34], yaw: 1.4 }, { patrol: 'round', route: [[20, 0, -40], [0, 0, -60], [-30, 0, -20], [10, 0, 10]], speed: 9 }];
   const g = new Game(config(3, 1), { mission: arena({ setup } as never), buildings: [building(wall([0, 1.5, -45], [6, 1.5, 0.1])), building(wall([-25, 1.5, 10], [4, 1.5, 0.1], { surface: 'glass' }))] }), next = hand(ALL.indexOf(kind) + 50), sum = new Sum();
   for (let t = 0; t < seconds * 30; t++) {
     const p = g.s.players[0];
@@ -67,5 +67,5 @@ export function hosts(kind: VehicleId, seconds = 40): string {
   }
   return sum.text;
 }
-export const record = () => Object.fromEntries(ALL.map((k) => [k, [drives(k, 'plain'), drives(k, 'country'), hosts(k)]]));
+export const record = () => Object.fromEntries(ALL.map((k) => [k, [drives(k, 'plain'), drives(k, 'country'), hosts(k), hosts(k, true)]]));
 if (process.argv[1]?.endsWith('record.ts')) { cars.on = false; for (const [k, all] of Object.entries(record())) console.log(`  ${k}: ['${all.join("', '")}'],`); }
