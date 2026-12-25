@@ -9,6 +9,7 @@ import { breaths, COIL, forgotten, goesUnder, knocks, over, wayDown } from './ho
 import { busy } from './hands.ts';
 import { BESIDE, call, calls, isIn, ROAD, talks } from './call.ts';
 import { asksUs, home, LEVER, meanwhile, rides, wants, wayUp } from './cable.ts';
+import { alongside, behindThem } from './reeds.ts';
 import { across, breaks, reedmen, rotten, strings, swimmer, wayWalk } from './walk.ts';
 import { bandstand, big, building, course, wayOut } from './room.ts';
 import { cloakroom, wears, coat, COUNTER, CRUMBS, cups, CUP, disguise, emptied, flock, GRASS, GUEST, lesson, LINE, POOL, RACK, RING, BOTTLES, SHUTTER, skipper, sounding, TEACHER, ticket, turtles, WAITER, WAY } from './life.ts';
@@ -92,7 +93,7 @@ export default {
     { weather: 'fog', hour: 7.1 },
     { vehicle: 'glassBoat', tag: 'glass', at: 'boat', yaw: bearing },
     { throttle: 'glass', enabled: false },
-    ...['bell0', 'bell1', 'bell2', 'pull0', 'pull1', 'pull2', 'follower', 'taken', 'hood', 'flap', 'ferry', 'others', 'shutter', 'crumbs', 'flock', 'cowl', 'line', 'cup', 'coat', 'skiff', 'ring', 'knock', 'swimmer', 'grate', 'pipe0', 'pipe1', 'pipe2', 'sleeper', 'lever', ...STRINGS.map((_, i) => 'string' + i)].map((id): Action => ({ setProp: id, active: false })),
+    ...['bell0', 'bell1', 'bell2', 'pull0', 'pull1', 'pull2', 'follower', 'taken', 'hood', 'flap', 'ferry', 'others', 'shutter', 'crumbs', 'flock', 'cowl', 'line', 'cup', 'coat', 'skiff', 'ring', 'knock', 'swimmer', 'grate', 'pipe0', 'pipe1', 'pipe2', 'sleeper', 'reedman0', 'reedman1', 'reedman2', 'reedman3', 'lever', ...STRINGS.map((_, i) => 'string' + i)].map((id): Action => ({ setProp: id, active: false })),
     { reward: 'crossbow', at: 'booth' },
     // What is left of a New Year's party that went swimming.
     ...BOTTLES.map((at): Action => ({ reward: 'bottle', at })),
@@ -122,6 +123,8 @@ export default {
     { id: 'grate', at: pocket(2, 0.6, 0.6), via: 'use', radius: 2.6, work: 11, actions: [] },
     // The pipe she knocks on. It runs through all three boxes and ends in front of the first row.
     ...[0, 1, 2].map((i) => ({ id: 'pipe' + i, at: pocket(i, i === 1 ? 1 : -1, 1), via: 'use' as const, radius: 2.2, repeat: true, actions: [] })),
+    /** The four beside the boardwalk, for the stage. */
+    ...STRINGS.map((_, i) => ({ id: 'reedman' + i, at: walk(STRINGS[i], 4.3).at, via: 'shot' as const, actions: [] })),
     /** Where its back is. Not to be touched. */
     { id: 'sleeper', at: COIL, via: 'shot', actions: [] },
     /** She who has been knocking. Not to be touched: where she is. */
@@ -263,7 +266,7 @@ export default {
       quiet: true,
       arrive: [cue('sky/closes'), cue('walk/begins'), { reward: 'heal', at: walk(1).at }, { checkpoint: true }],
       beats: [
-        alive('reeds', when('walk', (c) => c.players.some((p) => p.health > 0 && along(p.position).off < 3 && along(p.position).s < STRINGS[3]), { fresh: 99 }), forgotten, reedmen, strings, rotten, breaks, swimmer, herons),
+        alive('reeds', when('walk', (c) => c.players.some((p) => p.health > 0 && along(p.position).off < 3 && along(p.position).s < STRINGS[3]), { fresh: 99 }), forgotten, reedmen, alongside, strings, rotten, breaks, behindThem, swimmer, herons),
       ],
       nudge: (c) => hint(c, 'idleWalk'),
       settle: [cue('walk/gone')],

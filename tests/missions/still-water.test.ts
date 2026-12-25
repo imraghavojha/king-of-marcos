@@ -560,6 +560,66 @@ test('the boardwalk: slowly over the strings, or cut them. Whoever runs into one
   assert.equal(alive(loud, 'reed0'), 0, 'he is still sitting there');
   assert.ok(loud.world.course!.begun(loud.world.course!.piece('plank' + planks.findIndex((p) => STRINGS[0] - 2 >= p.from && STRINGS[0] - 2 < p.to))));
 });
+/** Along the planks at so many metres a second, whatever is in the way. */
+function goes(g: Game, from: number, to: number, speed: number, tick?: (s: number) => void) {
+  const events: SimEvent[] = [];
+  for (let s = from; s < to; s += speed / 30) {
+    const p = g.s.players[0], { at, yaw } = walk(s);
+    p.position = [at[0], DECK, at[2]]; p.velocity = [-Math.sin(yaw) * speed, 0, -Math.cos(yaw) * speed]; p.stance = 'stand';
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: speed > 0.1 ? 1 : 0, yaw, pitch: 0, weaponSlot: 0, buttons: speed > 4.5 ? Button.sprint : 0 });
+    events.push(...g.tick().events);
+    tick?.(s);
+  }
+  return events;
+}
+const manAt = (g: Game, i: number) => { const { army } = g.s, n = army.groups.indexOf('reed' + i), j = Array.from({ length: army.view.count }, (_, k) => k).find((k) => army.group[k] === n && army.hp[k] > 0); return j === undefined ? undefined : along([army.view.x[j], 0, army.view.z[j]]); };
+test('somebody goes along in the reeds at the same height, stops half a second after they stop, and does nothing to whoever walks', () => {
+  const g = from('reeds');
+  run(g, 0.5, { at: walk(1).at });
+  const e = goes(g, 3, 11, 3.2);
+  const he = manAt(g, 0)!;
+  assert.ok(he && Math.abs(he.s - 11) < 2.5 && he.off > 3 && he.off < 6, JSON.stringify(he));
+  e.push(...run(g, 1, { at: walk(11).at }));
+  const stood = manAt(g, 0)!.s;
+  e.push(...run(g, 4, { at: walk(11).at }));
+  assert.ok(Math.abs(manAt(g, 0)!.s - stood) < 0.05, 'he goes on without them');
+  for (const sign of ['reed/along', 'reed/stops', 'reed/breath']) assert.ok(said(e, sign), sign);
+  assert.ok(!said(e, 'reed/hears') && !said(e, 'string/rings/0') && !e.some((x) => x.type === 'playerHurt'));
+});
+test('whoever runs is heard: he looks at them for two seconds, pulls, and it fetches him first. Then the others think about it. A string that is cut calls nobody', () => {
+  const heard = (cut: boolean) => {
+    const g = from('reeds');
+    run(g, 0.5, { at: walk(1).at });
+    if (cut) g.s.counters['string/cut/0'] = 1, g.s.used.push('string0');
+    let hears = -1, rings = -1;
+    const e: SimEvent[] = [];
+    // Up and down in front of the first string.
+    for (let round = 0; round < 4; round++) e.push(...goes(g, 4, 11, 6, () => { const k = g.s.counters; if (hears < 0 && k['reed/heard'] !== undefined) hears = g.s.time; if (rings < 0 && k['string/0'] !== undefined) rings = g.s.time; }));
+    e.push(...run(g, 3, { at: walk(4).at }));
+    return { g, e, hears, rings };
+  };
+  const a = heard(false);
+  assert.ok(a.hears >= 0 && a.rings - a.hears >= 60, `${a.hears} ${a.rings}`);
+  assert.ok(said(a.e, 'walk/ram') && said(a.e, 'deep/takes') && manAt(a.g, 0) === undefined, 'he is still there');
+  assert.ok(!said(goes(a.g, 14, 30, 6), 'reed/hears'), 'the next one has learned nothing');
+  const b = heard(true);
+  assert.ok(b.hears < 0 && b.rings < 0 && manAt(b.g, 0) !== undefined);
+});
+test('at the end they come out of the reeds behind him, it takes them one after the other, and whoever keeps running is not hurt', () => {
+  const g = from('reeds', 1);
+  run(g, 0.5, { at: walk(70).at });
+  g.s.weaponsLowered = false;
+  let most = 0, nearest = 99;
+  const wets = () => [0, 1, 2, 3].filter((j) => ctx(g).alive('wet' + j)), e = goes(g, 74, 126, 5, (s) => {
+    const { army } = g.s, all = wets(); most = Math.max(most, all.length);
+    for (let i = 0; i < army.view.count; i++) if (/^wet/.test(army.groups[army.group[i]]) && army.hp[i] > 0) nearest = Math.min(nearest, s - along([army.view.x[i], 0, army.view.z[i]]).s);
+  });
+  assert.ok(said(e, 'reed/come') && most === 3 && nearest < 6 && nearest > 0.5, `${most}, ${nearest.toFixed(1)} m`);
+  assert.ok(count(e, 'deep/takes') >= 1, 'it takes none of them');
+  assert.ok(!e.some((x) => x.type === 'playerHurt'), 'he was hurt');
+  e.push(...run(g, 12, { at: areas.landing.center, until: (v) => said(v, 'far') }));
+  assert.ok(said(e, 'far') && !wets().length, `${wets().length} are left`);
+});
 test('a rotten plank holds for half a second, and whoever falls in finds a way up again', () => {
   const g = from('reeds'), e = run(g, 1.5, { at: walk(ROTTEN[0]).at });
   assert.ok(said(e, 'walk/creaks'));
@@ -916,7 +976,7 @@ test('the stage in the new places: the theatre with their boat in it, strings wi
   b.play(1);
   over.s.players[0].position = [...walk(STRINGS[0] + 2).at];
   b.play(1);
-  b.saw('string0', 'stringBell01', 'reedLamp0', 'wetReed30');
+  b.saw('string0', 'stringBell01', 'reedLamp0', 'wetReed30', 'parts00');
   b.play(1, { at: walk(LAST + 1).at });
   b.play(16);
   b.saw('ram0', 'ramBack1');

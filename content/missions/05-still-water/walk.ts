@@ -44,7 +44,7 @@ const plank = ({ from, to, rotten }: Plank, i: number): Piece => {
   };
 };
 /** What does not move: a platform at every corner, steps out of the water, and a small stand of its own for each man in the reeds. */
-const SIDE = STRINGS.map((_, i) => (i % 2 ? -1 : 1));
+export const SIDE = STRINGS.map((_, i) => (i % 2 ? -1 : 1));
 export const stand = (i: number, side = 3.7) => walk(STRINGS[i] + 1.4, SIDE[i] * side, LAKE + 0.3);
 const steps = (s: number, side: number): Block[] => [-1.2, -0.84, -0.48, -0.12, 0.24, 0.5].map((top, k) => { const { at, yaw } = walk(s + k * 0.6, side * (WIDE + 0.45), LAKE + top - 0.14); return { at, yaw, half: [0.45, 0.14, 0.32], ...wood }; });
 const posts: Piece = {
@@ -65,16 +65,16 @@ const planksAt = (s: number, t: number) => planks.findIndex((p) => s >= p.from &
 const falls = (c: C, i: number) => { if (i >= 0 && mark(c, 'plank/' + i)) c.act({ piece: 'plank' + i, do: 'start' }); };
 const onIt = (y: number) => y > DECK - 0.35 && y < DECK + 0.6;
 
-/** One man for each string, with his back to it. The fourth of a crew brings no more of them. */
+/** One man for each string. What they do is in reeds.ts. The fourth of a crew brings no more of them. */
 export function reedmen(c: C) {
   if (!mark(c, 'reedmen')) return;
   const units: UnitId[] = ['lantern', c.players.length > 1 ? 'crossbowman' : 'lantern', 'lantern', c.players.length > 2 ? 'netter' : 'lantern'];
   STRINGS.forEach((_, i) => {
-    const { at, yaw } = stand(i);
-    c.act({ spawn: { unit: units[i], at: [at[0], at[1] + 0.05, at[2]], group: 'reed' + i, pose: 'spectate', wakes: 'hurt', fixed: true, yaw: yaw - (SIDE[i] * Math.PI) / 2, contingent: 'lantern' } });
+    const { at, yaw } = walk(i ? STRINGS[i - 1] + 3 : 2.5, SIDE[i] * 4.3, LAKE - 1.24);
+    c.act({ spawn: { unit: units[i], at, group: 'reed' + i, pose: 'guard', wakes: 'seen', fixed: true, yaw, contingent: 'lantern' } });
   });
 }
-const cut = (c: C, i: number) => c.used('string' + i) || c.counters['string/' + i] !== undefined;
+export const cut = (c: C, i: number) => c.used('string' + i) || c.counters['string/' + i] !== undefined;
 /** Slowly one gets over it, or cuts it. Whoever runs into it has rung for all of them, and for something else. */
 export function strings(c: C) {
   const k = c.counters;
@@ -96,21 +96,24 @@ export function strings(c: C) {
     // It hears that. He knows it as well, and has just time to turn round.
     if (t > 0.9 && mark(c, 'string/turns/' + i)) cue(c, 'deep/turns');
     if (t > 2.6 && mark(c, 'string/ram/' + i)) {
-      c.act({ moveProp: 'taken', at: stand(i).at });
+      // He holds the other end, and it comes for him, wherever he is by now.
+      const his = k['string/at/' + i] ?? s, spot = walk(k['string/at/' + i] ?? k['reed/' + i] ?? s, SIDE[i] * 3.7, LAKE + 0.3).at;
+      c.act({ moveProp: 'taken', at: spot });
       cue(c, 'walk/ram');
       const { army } = host(c).s, n = army.groups.indexOf('reed' + i);
       const ids = Array.from({ length: army.view.count }, (_, j) => j).filter((j) => n > 0 && army.group[j] === n && army.hp[j] > 0).map((j) => army.view.id[j]);
       if (ids.length) cue(c, 'deep/takes');
       for (const id of ids) c.retire(id);
-      for (const back of [2, 6]) falls(c, planksAt(s - back, 1));
-      for (const p of up(c)) if (flat(p.position, at) < 4.5) { bruise(c, p, 18, 15, stand(i).at); if (!p.stunt) p.velocity[1] = 3; }
+      for (const back of [2, 6]) falls(c, planksAt(his - back, 1));
+      for (const p of up(c)) if (flat(p.position, walk(his).at) < 4.5) { bruise(c, p, 18, 15, spot); if (!p.stunt) p.velocity[1] = 3; }
       mark(c, 'rammed');
     }
   });
 }
 /** Seconds from the first bell that nobody has touched to the first plank that goes. */
 const TOUCHED = 3.4;
-function rings(c: C, i: number) { if (mark(c, 'string/' + i)) cue(c, 'string/rings/' + i); }
+/** By a leg, or by his own hand at `his` metres. */
+export function rings(c: C, i: number, his?: number) { if (mark(c, 'string/' + i)) { if (his !== undefined) c.counters['string/at/' + i] = his; cue(c, 'string/rings/' + i); } }
 /** Half a second on one of these, and it is gone. */
 export function rotten(c: C) {
   const k = c.counters;
@@ -123,10 +126,12 @@ export function rotten(c: C) {
 }
 
 // ---- The end of it
-/** Metres a second at which it goes under, and how far behind them it begins. */
-const FRONT = 4.7, LEAD = 13;
+/** Where the men are who have come out of the reeds behind them. */
+const wet = (c: C) => [0, 1, 2, 3, 4, 5].filter((j) => c.counters['wet/' + j] !== undefined && c.counters[`wet/${j}/done`] === undefined && c.alive('wet' + j)).map((j) => c.counters['wet/' + j]);
+/** How far behind the last of them it begins, and how near it comes: as fast as he is, within these metres a second. So nobody outruns it, and it catches only who stops. */
+const LEAD = 13, NEAREST = 3.6, SLOW = 3, FAST = 9;
 /** So far along it everything is gone, or -1. */
-export const front = (c: C) => { const t = since(c, 'walk/breaks'); return t < 0 ? -1 : c.counters['walk/from'] + t * FRONT; };
+export const front = (c: C) => (since(c, 'walk/breaks') < 0 ? -1 : c.counters['walk/front']);
 export const over = (c: C) => front(c) > LONG + 4;
 export function breaks(c: C) {
   const k = c.counters, there = up(c).map((p) => ({ p, ...along(p.position) })).filter((w) => w.off < 6);
@@ -136,12 +141,12 @@ export function breaks(c: C) {
   if (since(c, 'walk/last') > 0.4 && k['walk/breaks'] === undefined) say(c, 'all', { fresh: 1 });
   if (since(c, 'rammed') > 0.8 && k['walk/last'] === undefined) say(c, 'ram', { fresh: 4 });
   if (since(c, 'walk/breaks') >= 0) say(c, 'run', { shout: true, fresh: 1.5 });
-  if (since(c, 'walk/last') > TOUCHED && mark(c, 'walk/breaks')) { k['walk/from'] = Math.max(0, Math.min(...there.map((w) => w.s), lead) - LEAD); cue(c, 'walk/breaks'); }
-  const at = front(c);
-  if (at < 0) return;
+  if (since(c, 'walk/last') > TOUCHED && mark(c, 'walk/breaks')) { k['walk/from'] = Math.max(0, Math.min(...there.map((w) => w.s), lead, ...wet(c).map((s) => s + LEAD - 2)) - LEAD); k['walk/front'] = k['walk/from']; k['walk/gap'] = Math.max(LEAD, lead - k['walk/from']); cue(c, 'walk/breaks'); }
+  if (front(c) < 0) return;
+  const runs = there.filter((w) => w.s < LONG - 1), last = Math.min(LONG + 20, ...runs.map((w) => w.s)), gap = Math.max(NEAREST, k['walk/gap'] - 3 * since(c, 'walk/breaks'));
+  const at = (k['walk/front'] += Math.max(SLOW, Math.min(FAST, (last - gap - k['walk/front']) * 1.5 + SLOW)) / 30);
   planks.forEach((q, i) => { if (q.from >= k['walk/from'] - 0.1 && q.from < at) falls(c, i); });
   if (at < LONG + 14 && c.tick % 3 === 0) c.act({ moveProp: 'taken', at: walk(Math.min(at, LONG - 2), 0, LAKE).at.map((v) => Math.round(v * 100) / 100) as Vec3 });
-  STRINGS.forEach((s, i) => { if (s < at && s >= k['walk/from'] && c.alive('reed' + i)) c.act({ group: 'reed' + i, pose: 'flee' }); });
   // Whoever it has caught up with goes with the wave.
   for (const { p, s, off } of there) if (p.swimming && !p.stunt && s < at + 2 && off < 6 && s > LAST - 8 && c.tick % 20 === 0) {
     if (mark(c, 'ashore/' + p.id)) { bruise(c, p, 20, 15, walk(at, 0, LAKE).at); cue(c, 'walk/wave'); }
@@ -153,13 +158,15 @@ export const across = (c: C) => c.inside('landing') && (c.counters['walk/last'] 
 
 /** Where the arrow points. Whoever has gone in sees the next steps out of the water, and not a bank behind eighty metres of reeds. */
 export function wayWalk(c: C, end: Vec3): Vec3 {
-  const all = up(c), wet = all.map((p) => along(p.position)).filter((w, i) => all[i].swimming && !all[i].stunt && w.off < 9 && w.s < LAST);
+  // First of all up onto it. From down here the bank on the other side looks nearer than it is.
+  if (c.counters['walk/up'] === undefined && c.players.some((p) => along(p.position).s < 16)) return walk(1.5).at;
+  const all = up(c), wet = all.map((p) => along(p.position)).filter((w, i) => all[i].swimming && !all[i].stunt && w.off < 16 && w.s < LAST);
   if (!all.length || wet.length < all.length || front(c) >= 0) return end;
   const last = all.reduce((a, b) => (along(a.position).s < along(b.position).s ? a : b)), s = along(last.position).s, next = STEPS.find(([at]) => at > s - 3);
   if (!next) return end;
   // First to the lowest step, then up them: from the side nobody gets onto the middle ones.
   const spot = (m: number, y: number) => walk(next[0] + m, next[1] * (WIDE + 0.45), LAKE + y).at, foot = spot(-0.5, -0.6);
-  return flat(last.position, foot) < 1.3 || (s > next[0] && flat(last.position, spot(s - next[0], 0)) < 0.7) ? spot(3.4, 0.5) : foot;
+  return flat(last.position, foot) < 0.8 || (s > next[0] && flat(last.position, spot(s - next[0], 0)) < 0.45) ? spot(3.4, 0.5) : foot;
 }
 
 // ---- The one who comes with them

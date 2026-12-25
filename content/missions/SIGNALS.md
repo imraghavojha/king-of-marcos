@@ -868,6 +868,12 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | string/rings/n | Two small bells, left and right. In the reeds a man holds his breath. |
 | walk/ram | It has heard that. The boardwalk jumps, and beside it the reeds are flat. |
 | walk/creaks | A plank gives, softly, for half a second. |
+| reedmann | Where the man in the reeds is who goes along beside them, up to his neck in the water. Not to be touched. |
+| reed/along | Beside them, at the same height, reeds part against the wind. Every few seconds as long as they walk. |
+| reed/stops | Half a second after them it stops as well. One reed swings back. |
+| reed/breath | Nobody moves, and somebody over there breathes out. Once for each of the four. |
+| reed/hears | Running feet. He turns his head towards them. Two seconds later he pulls at his string. |
+| reed/come | Every bell rings, and behind them those who are left climb out of the water onto the planks and run. |
 | walk/rings | All the bells along the walk ring at once, and nobody has touched a string. |
 | walk/breaks | Behind them the far end of the boardwalk goes up in the air, plank by plank, and it comes nearer. |
 | walk/wave | A wave takes whoever was in the water, and sets him down on the bank. |
