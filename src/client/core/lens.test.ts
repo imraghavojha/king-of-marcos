@@ -5,7 +5,7 @@ import type * as THREE from 'three/webgpu';
 import { newMotion } from '../../shared/movement.ts';
 import type { PlayerState, Vec3, VehicleState } from '../../shared/types.ts';
 import type { World } from '../../sim/world.ts';
-import { ChaseCamera } from './camera.ts';
+import { ChaseCamera, TILT } from './camera.ts';
 import { settings } from './settings.ts';
 
 const man = (more: Partial<PlayerState> = {}): PlayerState => ({ id: 0, character: 'raghav', position: [0, 0, 0], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'carbine', ammo: 1, reserve: 1, reloading: false, aiming: false, vehicle: null, ackSeq: 0, motion: newMotion(), ...more });
@@ -82,4 +82,49 @@ test('coming down a stairwell the lens is not raised: with the next flight over 
     for (let t = 0; t < 2; t += 1 / 60) camera.update(1 / 60, p, p.position, w as unknown as World, lens as unknown as THREE.PerspectiveCamera); return lens;
   };
   const flat = run(() => 0), stairs = run(rise); assert.ok(stairs.p[1] < flat.p[1] + 0.1, `${stairs.p[1] - flat.p[1]} m higher than on the flat`); assert.ok(sees(stairs, HEAD));
+});
+
+/** Somebody who runs north at 6 m/s while a scene draws the view. `keys`: his way follows the view as the keys do. */
+function runs(at: (t: number) => Vec3 | null, seconds: number, set: (c: ChaseCamera, t: number) => void = () => {}, start = 0, fast = 6) {
+  const camera = new ChaseCamera(), lens = new Lens(), w = world([]), p = man(), up: number[] = [], yaw: number[] = [], way: number[] = []; camera.pitch = -0.08; camera.yaw = start;
+  for (let t = 0; t < seconds; t += 1 / 60) {
+    const to = at(t); camera.guide = to ? { at: to, pull: 0.8, wider: 0, back: 0 } : null; set(camera, t); const h = camera.yaw - camera.bent; way.push(h); p.velocity = [-Math.sin(h) * fast, 0, -Math.cos(h) * fast]; p.position = [p.position[0] + p.velocity[0] / 60, 0, p.position[2] + p.velocity[2] / 60];
+    camera.update(1 / 60, p, p.position, w, lens as unknown as THREE.PerspectiveCamera); up.push(camera.pitch); yaw.push(camera.yaw);
+  }
+  return { camera, lens, up, yaw, way, p };
+}
+test('who runs keeps the ground in the picture: no scene tilts the view by more than five degrees', () => {
+  for (const to of [[0, 40, -60], [30, 60, -40], [0, -30, -50]] as Vec3[]) { const { up } = runs(() => to, 6), most = Math.max(...up.slice(180).map(Math.abs)); assert.ok(most <= TILT + 0.01, `${to}: ${(most * 57.3).toFixed(1)} degrees`); }
+});
+test('what gives way under his own feet does not send the lens up over his head, and what falls further off is looked down at', () => {
+  const lowest = (at: Vec3) => Math.min(...runs(() => at, 5, undefined, 0, 0).up); const under = lowest([0.4, -2.7, -0.6]), off = lowest([0, -12, -4]);
+  assert.ok(under > -0.75, `${under.toFixed(2)} rad under his feet`); assert.ok(off < -1, `${off.toFixed(2)} rad further off`);
+});
+test('a thing over his head does not swing the view round when he runs beneath it', () => {
+  const { yaw } = runs(() => [0.6, 14, -18], 4.2), most = Math.max(...yaw.map(Math.abs)); assert.ok(most < 0.35, `turned by ${(most * 57.3).toFixed(0)} degrees`);
+});
+test('a scene behind him comes into the picture within a second and a half, and his way stays straight', () => {
+  const { yaw, way } = runs(() => [6, 8, 60], 3), in_ = yaw.findIndex((v) => Math.abs(v) > Math.PI - 0.85) / 60; assert.ok(in_ > 0 && in_ < 1.6, `after ${in_.toFixed(2)} s`); assert.ok(Math.max(...way.map(Math.abs)) < 0.01, 'the keys mean what they meant');
+});
+test('the hand on the mouse takes the way back into the view', () => {
+  const { camera, way } = runs((t) => (t < 1.5 ? [60, 2, 0] : null), 4, (c, t) => { if (t > 2 && t < 3.5) c.turn(0.02, 0); }); assert.ok(Math.abs(camera.bent) < 0.01, `${camera.bent}`); assert.ok(Math.abs(way.at(-1)! - camera.yaw) < 0.01);
+});
+/** He runs north, the tower behind him falls, and the lens stands before him to the left and looks back at both. */
+const FALLS: Vec3 = [0, 8, 20], SPOT: Vec3 = [-5, 2, -30];
+test('a lens that stands apart shows him and what falls behind him, and his way does not turn round', () => {
+  let ended: Vec3 = [0, 0, 0]; const camera = new ChaseCamera(), lens = new Lens(), w = world([]), p = man(); camera.pitch = -0.08; const see = (t: number, moves: boolean, scene: boolean) => {
+    camera.guide = scene ? { at: FALLS, pull: 1, wider: 0, back: 0, stands: SPOT } : null; if (!moves) camera.letGo(); const h = camera.yaw - camera.bent; assert.ok(Math.abs(Math.atan2(Math.sin(h), Math.cos(h))) < 0.02, `forward is ${h.toFixed(2)} at ${t.toFixed(2)} s`);
+    p.velocity = [0, 0, moves ? -4 : 0]; p.position = [0, 0, p.position[2] + p.velocity[2] / 60]; camera.update(1 / 60, p, p.position, w, lens as unknown as THREE.PerspectiveCamera);
+  };
+  for (let t = 0; t < 5; t += 1 / 60) { see(t, t < 2 || t > 3, true); if (t > 2.5) { assert.ok(Math.hypot(...lens.p.map((v, i) => v - SPOT[i])) < 0.4, `lens ${lens.p} at ${t}`); const shows = (q: Vec3) => { const x = q[0] - lens.p[0], y = q[1] - lens.p[1], z = q[2] - lens.p[2], [P, Y] = lens.r, on = -(x * Math.sin(Y) + z * Math.cos(Y)), aside = x * Math.cos(Y) - z * Math.sin(Y), deep = on * Math.cos(P) + y * Math.sin(P), tan = Math.tan((lens.fov * Math.PI) / 360); return deep > 0.1 && Math.abs(aside) < deep * tan * 1.7 && Math.abs(y * Math.cos(P) - on * Math.sin(P)) < deep * tan * 0.95; }; assert.ok(shows(FALLS) && shows([p.position[0], 1.4, p.position[2]]), `both in the picture at ${t.toFixed(2)} s: lens ${lens.p.map((v) => v.toFixed(1))} turned ${lens.r.map((v) => v.toFixed(2))} fov ${lens.fov}`); } }
+  for (let t = 5; t < 8; t += 1 / 60) see(t, true, false); ended = lens.p; assert.ok(Math.abs(Math.atan2(Math.sin(camera.yaw), Math.cos(camera.yaw))) < 0.05 && ended[2] - p.position[2] > 2.5, `afterwards it is behind him again: ${ended} and he at ${p.position}`);
+});
+test('and the hand on the mouse gets it back at once', () => {
+  const camera = new ChaseCamera(), lens = new Lens(), p = man(), w = world([]); for (let t = 0; t < 3; t += 1 / 60) { camera.guide = { at: FALLS, pull: 1, wider: 0, back: 0, stands: SPOT }; if (t > 1.8) camera.turn(0.01, 0); camera.update(1 / 60, p, p.position, w, lens as unknown as THREE.PerspectiveCamera); }
+  assert.ok(Math.hypot(lens.p[0], lens.p[2]) < 4.2, `lens ${lens.p}`);
+});
+test('a thin bar across his back: the lens goes up a little, and a thick wall is still a wall', () => {
+  // Only rays that ask for bars meet it, as on the pieces of a big moment.
+  const bar = (thin: boolean) => { const w = world([]) as unknown as { distance: number; ray: () => void; course: unknown }; w.course = { distance: 0, ray(this: { distance: number }, x: number, y: number, z: number, _dx: number, dy: number, dz: number, far: number, eye: boolean) { const t = (0.9 - z) / dz, h = y + dy * t; if (!thin || eye || !(t > 0 && t < far) || h < 1 || h > 1.42 || Math.abs(x) > 3) return -1; this.distance = t; return 0; } }; const camera = new ChaseCamera(), lens = new Lens(), p = man(); camera.pitch = -0.02; for (let t = 0; t < 2; t += 1 / 60) camera.update(1 / 60, p, p.position, w as unknown as World, lens as unknown as THREE.PerspectiveCamera); return lens.p[1]; };
+  const up = bar(true) - bar(false); assert.ok(up > 0.15 && up < 0.45, `up by ${up} m`);
 });

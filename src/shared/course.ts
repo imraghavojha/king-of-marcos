@@ -153,6 +153,8 @@ export interface Gaze {
   /** Degrees the lens is wider, and metres the camera is further back. */
   wider?: number;
   back?: number;
+  /** The lens leaves his shoulder and stands at this place in the world, for something behind him while he has only one way to run. The keys keep the meaning they had. */
+  stands?: Vec3;
 }
 /** All that is ever sent. Indices are positions in the definition. */
 export interface CourseState {
