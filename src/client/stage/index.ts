@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu';
 import type { ClientModule, ClientContext } from '../core/context.ts';
 import type { SimEvent } from '../../shared/types.ts';
+import { drawn } from '../core/leaves.ts';
 import { render, type LocalLight } from '../render/api.ts';
 import { vehicles } from '../vehicles/api.ts';
 import { reach } from './reach.ts';
@@ -356,6 +357,7 @@ export function create(): ClientModule & { film(id: string): void } {
       serial++;
       making = 0;
       for (const n of f.notes) present(n, ctx, f.t);
+      drawn(f.notes);
       for (const [key, item] of items)
         if (item.seen !== serial) {
           drop(item);

@@ -24,6 +24,7 @@ export class Lens {
     // `look` has already been drawn towards it. Here it only makes the lens wider and moves it back.
     this.camera.guide = guide && { ...guide, pull: 0 };
     this.camera.army = s.soldiers;
+    this.camera.others = s;
     const { camera } = this, me = this, from = this.was ?? p.position, jump = Math.hypot(...p.position.map((v, i) => v - from[i])) > 2.5, [a, b] = this.was ? this.turned : look;
     const glass = { position: { fromArray() {} }, rotation: { set(pitch: number, yaw: number) { me.shown = [yaw, pitch]; } }, get fov() { return me.fov; }, set fov(v: number) { me.fov = v; }, updateProjectionMatrix() {}, updateMatrixWorld() {} } as never;
     // As in core/game.ts, react().
