@@ -1,0 +1,35 @@
+Machine at 2babd726 of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+10.7 min in 82 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **03-dine-in** | **all** | **169** | 229 | 114 | 220 | 0 | 1, 11 min |
+| 03 | soldiers above the floor | 130 | 145 | 57 | 80 | | |
+| 03 | soldiers appears in sight | 6 | 6 | 0 | 0 | | |
+| 03 | soldiers in a wall, house or prop | 5 | 10 | 0 | 0 | | |
+| 03 | horses appears in sight | 5 | 5 | 0 | 0 | | |
+| 03 | soldiers vanishes in sight | 4 | 4 | 0 | 0 | | |
+| 03 | soldiers in the floor | 4 | 4 | 0 | 0 | | |
+| 03 | soldiers jumps | 3 | 37 | 0 | 0 | | |
+| 03 | soldiers in another body | 3 | 3 | 0 | 0 | | |
+| 03 | horses above the floor | 2 | 2 | 1 | 1 | | |
+| 03 | players jumps | 2 | 2 | 1 | 1 | | |
+| 03 | horses vanishes in sight | 2 | 2 | 0 | 0 | | |
+| 03 | people of the stage in another body | 1 | 3 | 0 | 0 | | |
+| 03 | people of the stage above the floor | 1 | 2 | 0 | 0 | | |
+| 03 | people of the stage appears in sight | 1 | 1 | 0 | 0 | | |
+| 03 | soldiers turns at once | 0 | 0 | 53 | 133 | | |
+| 03 | horses turns at once | 0 | 0 | 2 | 5 | | |
+| 03 | horses in a wall, house or prop | 0 | 2 | 0 | 0 | | |
+| 03 | horses jumps | 0 | 1 | 0 | 0 | | |
+
+### 03-dine-in
+1. **mess/levy** above the floor, act among: 88 cases, 76 severe, 76 of them in sight, in 1 of 1 games. 0.16 m above it for 263.8 s, 0.1 m from a player at 0:11 (step 350), alone, seed 2. At 2686.8 -32.3 -372.6; 2670.4 -32.3 -374.0; 2680.5 -32.3 -364.3; 2671.7 -32.3 -364.9.
+2. **pikes/spearman** above the floor, act among: 10 cases, 8 severe, 8 of them in sight, in 1 of 1 games. 0.24 m above it for 450.7 s, 1.3 m from a player at 0:11 (step 350), alone, seed 2. At 2681.6 -32.3 -365.2; 2662.5 -32.3 -354.8; 2668.9 -32.3 -362.9; 2652.3 -32.3 -348.7.
+3. **mess/priest** above the floor, act among: 7 cases, 6 severe, 6 of them in sight, in 1 of 1 games. 0.17 m above it for 263.9 s, 1.3 m from a player at 0:11 (step 350), alone, seed 2. At 2685.4 -32.3 -372.3; 2660.1 -32.3 -350.6; 2674.2 -32.3 -366.1; 2651.2 -32.3 -349.4.
+4. **company#/sergeant** above the floor, act supper: 7 cases, 4 severe, 4 of them in sight, in 1 of 1 games. 0.38 m above it for 127.1 s, 52.5 m from a player at 3:13 (step 5807), alone, seed 2. At 2667.2 -32.3 -392.1.
+5. **gate/spearman** above the floor, act ride: 4 cases, 4 severe, 4 of them in sight, in 1 of 1 games. 0.27 m above it for 13.3 s, 12.1 m from a player at 7:43 (step 13900), alone, seed 2. At 2536.0 -31.4 -425.0.
+6. **company#/sergeant** above the floor, act kitchen: 8 cases, 7 severe, 4 of them in sight, in 1 of 1 games. 0.38 m above it for 8.6 s, 58.5 m from a player at 2:23 (step 4292), alone, seed 2. At 2667.2 -32.3 -392.1.
+7. **company#/sergeant** above the floor, act among: 5 cases, 4 severe, 4 of them in sight, in 1 of 1 games. 0.38 m above it for 58.0 s, 28.2 m from a player at 0:11 (step 358), alone, seed 2. At 2667.2 -32.3 -392.1.
+8. **company#/spearman** above the floor, act among: 7 cases, 3 severe, 3 of them in sight, in 1 of 1 games. 0.23 m above it for 53.6 s, 28.3 m from a player at 0:11 (step 359), alone, seed 2. At 2669.1 -32.3 -391.3.
+9. **company#/sergeant** above the floor, act lane: 4 cases, 3 severe, 3 of them in sight, in 1 of 1 games. 0.35 m above it for 20.2 s, 32.3 m from a player at 6:05 (step 10976), alone, seed 2. At 2669.9 -32.3 -387.8.
+10. **company#/sergeant** above the floor, act keys: 5 cases, 4 severe, 3 of them in sight, in 1 of 1 games. 0.38 m above it for 7.6 s, 55.7 m from a player at 5:45 (step 10378), alone, seed 2. At 2669.9 -32.3 -387.8.
