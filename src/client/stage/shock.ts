@@ -44,7 +44,7 @@ const SIGNS = new Set<Pose>(['wave', 'help', 'beckon', 'point', 'urge', 'talk', 
 
 type How = 'duck' | 'back' | 'hold' | 'rise' | 'turn';
 /** Off to a place that hides them: points about half a metre apart, and how far along they are. */
-interface Leave { way: Vec3[]; long: number; gone: number; pace: number; /** Where the mission had them, and in what pose. */ from: Vec3; base: Pose; since: number; home: boolean; yaw: number; /** Somebody crosses the way: who, where, when he was last too close, and whether he is armed. */ stop: { id: string; at: Vec3; t: number; armed: boolean } | null }
+interface Leave { way: Vec3[]; long: number; gone: number; pace: number; /** Where the mission had them, and in what pose. */ from: Vec3; base: Pose; since: number; home: boolean; yaw: number; /** Metres beside the way, round somebody who stands there. */ by: [number, number]; /** Somebody crosses the way: who, where, when he was last too close, and whether he is armed. */ stop: { id: string; at: Vec3; t: number; armed: boolean } | null }
 /** Whoever carries a weapon or is leaving too, and how fast they go, in metres a second. */
 interface Man { id: string; at: Vec3; v: [number, number]; /** So near nobody walks past him. */ near: number; armed: boolean }
 interface Fright { at: Vec3; t: number; late: number; force: number; how: How; kind: Kind; pose: Pose; until: number; n: number; /** Which way there is a step, in metres. */ step: [number, number]; quick: boolean; /** Whom they pull down with them. */ pulls?: string; /** One of two who are down together. */ pair?: boolean; /** Has looked for a way out. */ asked?: boolean; search?: Generator<void, Vec3[] | null> }
@@ -126,7 +126,7 @@ export class Shock {
   }
 
   private act(f: Frame, n: Note, p: Person, eyes: boolean, dt: number, level?: Level) {
-    if (p.leave) { this.walk(f, n, p, dt); return; }
+    if (p.leave) { this.walk(f, n, p, dt, level); return; }
     const s = p.fright, base = n.pose ?? 'wait', t = s ? f.t - s.t - s.late : -1;
     let turn = 0, step: [number, number] = [0, 0];
     if (s && t >= 0) {
@@ -141,7 +141,7 @@ export class Shock {
         // Whoever pushes a car that rolls has the best cover there is before them: down behind it, arms over the head, and on.
         if (!eyes && !over && base === 'push' && p.speed > 0.3 && s.force > 0.2 && t < 1.2 + 0.8 * own) n.pose = 'startle';
         if (!eyes && now !== 'eyes' && now !== 'done' && !n.leftHand && !n.rightHand) {
-          if (now === 'stands' && !over && !s.asked && level && base === s.pose && t > 3 + 3 * own && this.leaves(f, n, p, s, level)) { this.walk(f, n, p, dt); return; }
+          if (now === 'stands' && !over && !s.asked && level && base === s.pose && t > 3 + 3 * own && this.leaves(f, n, p, s, level)) { this.walk(f, n, p, dt, level); return; }
           const there = face(n.position, s.at) + (own - 0.5) * 0.5;
           if (now === 'stands') {
             turn = over ? 0 : 1;
@@ -215,7 +215,7 @@ export class Shock {
     if (!way) return false;
     let long = 0;
     for (let i = 1; i < way.length; i++) long += Math.hypot(way[i][0] - way[i - 1][0], way[i][2] - way[i - 1][2]);
-    p.leave = { way, long, gone: 0, pace: 0, from: [...n.position], base: s.pose, home: false, since: f.t, yaw: n.yaw + p.turned, stop: null };
+    p.leave = { way, long, gone: 0, pace: 0, from: [...n.position], base: s.pose, home: false, since: f.t, yaw: n.yaw + p.turned, by: [0, 0], stop: null };
     p.fright = null;
     n.pose = s.pose;
     return true;
@@ -253,7 +253,7 @@ export class Shock {
     }
     return null;
   }
-  private walk(f: Frame, n: Note, p: Person, dt: number) {
+  private walk(f: Frame, n: Note, p: Person, dt: number, level?: Level) {
     const l = p.leave!, own = chance(n.key + '>'), called = (n.pose ?? 'wait') !== l.base || flat(n.position, l.from) > 0.3;
     // The minute behind the corner does not run while somebody keeps them from getting there: they never turn back into the crowd because of him.
     if (l.stop) l.since += dt;
@@ -267,6 +267,7 @@ export class Shock {
     const goes = left > 0.01;
     l.gone = goes ? Math.max(0, Math.min(l.long, l.gone + (l.home ? -1 : 1) * l.pace * dt)) : l.gone;
     const [at, way] = along(l.way, l.gone);
+    this.passes(f, n, l, at, way, dt, level);
     if (l.stop?.armed) { this.eyes.set(n.key, { at: l.stop.at, back: false }); l.yaw += wrap(face(at, l.stop.at) - l.yaw) * (1 - Math.exp(-6 * dt)); }
     else if (goes) l.yaw += wrap((l.home ? way + Math.PI : way) - l.yaw) * (1 - Math.exp(-9 * dt));
     else if (!l.home) l.yaw += wrap(way + Math.PI - l.yaw) * (1 - Math.exp(-4 * dt));
@@ -275,6 +276,26 @@ export class Shock {
     // Rooted, with both hands half up. For one of their own they only wait.
     n.pose = l.stop ? (l.stop.armed ? 'frozen' : 'wait') : goes ? (hurry ? 'flee' : 'walk') : own < 0.5 ? 'cower' : 'huddle';
     this.set(n, p, at[1]);
+  }
+  /** Somebody has come to stand beside the way since it was chosen: a curve round their shoulder, as wide as they are near. */
+  private passes(f: Frame, n: Note, l: Leave, at: Vec3, way: number, dt: number, level?: Level) {
+    const ends = clamp(Math.min(l.gone, l.long - l.gone) / 0.6), x = Math.cos(way), z = -Math.sin(way), sx = -Math.sin(way), sz = -Math.cos(way);
+    let by = 0;
+    const now = l.by[0] * x + l.by[1] * z, kept = Math.abs(now) > 0.05 ? Math.sign(now) : 0;
+    for (const o of f.notes) {
+      if (o === n || o.model !== 'actor' || Math.abs(o.position[1] - at[1]) > 1.4 || this.people.get(o.key)?.leave) continue;
+      const s = this.spot(o), dx = s[0] - at[0], dz = s[2] - at[2], side = dx * x + dz * z, to = kept || (side > 0 ? -1 : 1), room = 0.62 + side * to, k = clamp(1.4 - Math.abs(dx * sx + dz * sz));
+      if (room <= 0 || !k || Math.abs(side) > 0.62) continue;
+      const step = to * Math.min(0.7, room) * k * k * (3 - 2 * k);
+      if (Math.abs(step) > Math.abs(by)) by = step;
+    }
+    if (by && level?.blocked(at[0] + x * by, at[1] + 0.36, at[2] + z * by, 0.28, 1.3)) by = 0;
+    // In the world and not beside the way, or they would jump where the way has a corner.
+    const gx = x * by - l.by[0], gz = z * by - l.by[1], k = Math.min(1, (0.9 * dt) / (Math.hypot(gx, gz) || 1));
+    l.by[0] += gx * k; l.by[1] += gz * k;
+    // The way itself is free: back to it as far as a corner asks for it.
+    for (let i = 0; i < 6 && Math.hypot(...l.by) > 0.01 && level?.blocked(at[0] + l.by[0] * ends, at[1] + 0.36, at[2] + l.by[1] * ends, 0.28, 1.3); i++) l.by = i < 5 ? [l.by[0] * 0.7, l.by[1] * 0.7] : [0, 0];
+    at[0] += l.by[0] * ends; at[2] += l.by[1] * ends;
   }
   /** Where everybody armed or on the way is and how fast they go, as long as somebody is on the way. */
   private watch(f: Frame, dt: number) {

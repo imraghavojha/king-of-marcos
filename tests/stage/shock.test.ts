@@ -211,3 +211,14 @@ test('whoever pushes a car that rolls ducks behind it and goes on, and one that 
   const out = play(many('push'), { [T0]: [bang(AT)] }, 8);
   assert.ok(out.every((m) => [...m.values()].every((n) => n.pose === 'push')));
 });
+test('somebody who comes to stand beside the way home is passed at arm\'s length, without a jump', () => {
+  const event = { [T0]: [death([-3, 0, 0])] }, key = 'l1', first = play(() => few().filter((n) => n.key === key), event, 130, town);
+  const from = few().find((n) => n.key === key)!.position, home = first.findLastIndex((m) => Math.hypot(m.get(key)!.position[0] - from[0], m.get(key)!.position[2] - from[2]) > 1.6), a = first[home].get(key)!.position, b = first[home - 6].get(key)!.position, l = Math.hypot(a[0] - b[0], a[2] - b[2]);
+  assert.ok(l > 0.1, 'on the way there');
+  for (const side of [-0.33, 0.33]) {
+    const stands: Vec3 = [a[0] - ((a[2] - b[2]) / l) * side, 0, a[2] + ((a[0] - b[0]) / l) * side]; let k = -1, near = 9;
+    const out = play(() => (++k > T0 + 900 ? [few().find((n) => n.key === key)!, person('stands', stands, 'wait')] : [few().find((n) => n.key === key)!]), event, 130, town);
+    out.forEach((m, i) => { if (!m.has('stands') || !i) return; const p = m.get(key)!.position, q = out[i - 1].get(key)!.position; near = Math.min(near, Math.hypot(p[0] - stands[0], p[2] - stands[2])); assert.ok(Math.hypot(p[0] - q[0], p[2] - q[2]) < 0.12, 'jumps'); });
+    assert.ok(near > 0.5, `${near.toFixed(2)} m`);
+  }
+});
