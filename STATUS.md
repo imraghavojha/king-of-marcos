@@ -43,6 +43,7 @@ No longer needed, mended by their authors in 993f1e0f: `arrow-motel` (the marker
 - **`src/client/characters/physical/body.ts`**: since 30f4a17d one body in "many soldiers die, slow" never comes to rest. The new force on a trunk that is still up (`if (truth.dead && sits > 0.3)`) never ends; with the old file it passes. Setting a time limit on it alone was not enough
 - **Sound**: three tests of `tools/audio/listen/signals.test.mjs` fail on names the ear does not know yet (missions 1, 3, 4, 11)
 - **Mission 7, its author**: `water.test.ts`, "the ramp goes, and nobody who hangs from it goes under the river with it", fails since the new walk (with the old one it passes). Whoever catches the edge 7 s after the ramp starts is pulled up, but `lookback` has begun by then instead of `bridge`: the river no longer carries him over, and he is left standing on the sinking ramp, 5 m before the bank. The test is right, I left it as it is
+- **Test lab**, `raising()` in `src/lab/adapter.ts`: it does not know the arm of a boss, so `numbers` calls 64 of 79 hits in mission 10 untold. The pilgrim captain raises his arm for 48 ticks before each of them. My table counts a boss as not known
 - **package.json**: `"check:quick": "node tests/run.mjs --quick"`
 ## Open
 - The table of the sixteen missions, balance in bulk with `docs/BALANCE.md`, the whole suite once more
