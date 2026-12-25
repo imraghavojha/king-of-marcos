@@ -1,14 +1,21 @@
 # The lab on cloud/next: missions 05, 07, 08, 10
 
-next, 4 of 4 missions, WHAT LOOKS BAD: mission 7 on 8b7418c6 can be finished, but in `horse` whoever steps off the glass boat at 472,-39,165 does not get back on it (7 games, 60 to 170 s, trial 32 s at most), and at the drum (475,-44,100) nearly everybody is held 10 to 27 s. The trap in `water` of ea800de7 did not stop anybody on 8b7418c6. Lab, finished: 05: 23/25 on ea800de7, 07: 21/25 on 8b7418c6, 07: 22/25 on ea800de7, 08: 23/25 on ea800de7, 10: 4/6 on 53d2176c (still playing), 10: 23/25 on ea800de7
+next, 4 of 4 missions, WHAT LOOKS BAD: mission 7 on 8b7418c6 can be finished, but in `horse` whoever steps off the glass boat at 472,-39,165 does not get back on it (7 of 23 games, 60 to 170 s, trial 32 s at most), and at the drum (475,-44,100) most are held 10 to 27 s. Missions 5, 8, 10: nothing new that stops anybody. Lab, finished: 05: 23/25 on ea800de7, 07: 21/25 on 8b7418c6, 07: 22/25 on ea800de7, 08: 23/25 on ea800de7, 10: 23/25 on 53d2176c, 10: 23/25 on ea800de7
 
 `npm run lab -- <mission> --seeds 2`, all games, four at a time, up to 25 minutes to finish. Finished: without the moment games. A standstill: he wants to go and stays within 1.2 m for 10 s. A fall: more than 4 m. Both are logged by a watcher beside the lab, which changes nothing.
 Trial is 2e34ca2f with the pack of its own inputs.json. Between the two differ the code, the pack (next has the new ground) and the lab's player, who is newer on next.
 
-Commits: 05, 07, 08 and 10 were played on ea800de7 before the change to 53d2176c, so WITHOUT the wall repair of the soldiers (170ff478). Mission 7 also on 8b7418c6, which has the wall repair and the finished mission 7. Each heading names its commit.
+Commits: 05, 07, 08 and 10 were first played on ea800de7, so WITHOUT the wall repair of the soldiers (170ff478). Mission 7 again on 8b7418c6, which contains 53d2176c and the finished mission 7. With the time left 10, 08 and 05 again on 53d2176c. Each heading names its commit.
 
-**Mission 7 on ea800de7: the ordinary player (control) is worse than on trial.** Seed 1 stays in `water`: he hops at the bank at 478, -43, 93 for 21 s, gets into a vehicle there and pushes it for minutes near 472, -43, 87 without getting out, until the lab ends the game (480 s). Seeds 2, 3 and 4 finish in 965, 810 and 816 s. On trial all four finish, in 676, 787, 1002 and 787 s.
-It begins with 6cd9f572 (a guard who has heard one distant shot recognises a player again): 3764a753 gets past `water` to `horse`, 6cd9f572, 58ad186d, 4d65fd8e and ea800de7 stay there. The commit does not touch that place; it changes how the fight before it goes, and so where he comes out. So the bank and the vehicle are the trap, and the commit is only what leads this one game into it. A person would get out of the vehicle; the lab's player does not.
+## What to know before 19:30
+
+- **Nobody but the stranger fails.** The stranger knows nothing and does not look at the marker. He runs out of time in all four missions, and on trial as well.
+- **Mission 7, ordinary player (control), four seeds.** 8b7418c6: 701, 765, 748, 741 s. Trial: 676, 787, 1002, 787 s. On ea800de7 seed 1 did not get out of `water` (478, -43, 93), new since 6cd9f572; seeds 2 to 4 finished. On 8b7418c6 five others still stand at that bank, one of them (jumper 1) needs 303 s for `water`, but all get out.
+- **Mission 7, `horse`, 472, -39, 165, longer than before.** Backtracker 1, driver 1 and 2, runner 1 and 2, vandal 1 and trespasser 1 stand there for 60 to 170 s. Looked at in driver 1: he steps off the glass boat onto a small floating piece (top at -39.5). The boat lies still 5 m away with nobody aboard, the goal is on the boat, he walks and jumps towards it and does not come nearer. The map blocks nothing there; what holds him was not found. The act ends by itself after about 211 s, so nobody is stuck for good, but he misses the horse. On trial and on ea800de7 nobody stands in `horse` for more than 32 s at a time. (Driver, runner and vandal with the same seed are often the same game.)
+- **Mission 7, `drum`, 475, -44, 100.** Now most games are held there, on ea800de7 four, on trial three. In control 1 the bus stops beside the drum, he gets out between it and 16 men, and it takes him 30 s to the drum. The act is not longer for it: median 49 s, trial 50 s.
+- **Mission 7 as a whole is not slower:** median over the 16 games played on all three builds 980 s, ea800de7 1051 s, trial 1013 s.
+- **Mission 8, `death`:** 4 of 14 moment games miss a part of the big moment, on trial the same four too.
+- **Pair 1 in mission 7** was cut off on 8b7418c6 and on trial at 300 s of computing, because this machine played too much at once. That is no fault of the game. It is played again with more room; until its result stands here it counts as not finished.
 
 ## Mission 05 on ea800de7: 23 of 25 finished
 
@@ -147,47 +154,58 @@ The lab's own list:
 
 Moment games without a miss: 10 of 14.
 
-## Mission 10 on 53d2176c: 4 of 6 finished (still playing)
+## Mission 10 on 53d2176c: 23 of 25 finished
 
 Not finished:
 
 - stranger 2: time was up, in `court` after 1500 s. On trial: not finished either, in `power`
 - stranger 1: time was up, in `star` after 1500 s. On trial: not finished either, in `court`
 
-Standstills and hanging: 3 places
+Standstills and hanging: 4 places
 
 | act | place | who (seed) | how long | on trial |
 |---|---|---|---|---|
 | `star` | -159, -26, 647 | moment, stays behind 1 | 2x, up to 13 s | not played |
 | `star` | -143, -25, 666 | stranger 1 | 1x, up to 19 s | not there, 1 of these 1 games played |
 | `star` | -190, -24, 660 | stranger 1 | 1x, up to 11 s | not there, 1 of these 1 games played |
+| `two` | -157, -26, 655 | pacifist 2 | 1x, up to 10 s | not there, 1 of these 1 games played |
 
-Falls: 22 places
+Falls: 32 places
 
 | act | lands at | who (seed) | how deep | on trial |
 |---|---|---|---|---|
+| `shot` | -189, -24, 660 | driver 2, runner 2, stranger 2, trespasser 2, vandal 2 | 18x, 5 to 10 m | there too: stranger 1 |
+| `star` | -178, -25, 726 | driver 1, jumper 1+2, pacifist 2, pair 2, runner 1, sitter 2, speedrunner 2, trespasser 1+2, vandal 1+2, wanderer 1 | 13x, 4 to 10 m | not there, 1 of these 13 games played |
+| `wire` | -154, -26, 667 | driver 2, jumper 2, pair 1, runner 2, sitter 2, speedrunner 2, trespasser 1+2 | 8x, 5 to 6 m | there too: pacifist 2, stranger 2 |
+| `shot` | -198, -24, 672 | backtracker 2, driver 2, runner 2, stranger 1+2, trespasser 2, vandal 2 | 7x, 8 to 8 m | there too: stranger 1+2 |
 | `houses` | -187, -24, 657 | stranger 1+2 | 6x, 7 to 10 m | there too: stranger 1 |
 | `one` | -187, -24, 658 | stranger 1+2 | 4x, 8 to 11 m | there too: stranger 2 |
 | `power` | -186, -24, 658 | stranger 1+2 | 4x, 8 to 10 m | there too: stranger 1 |
-| `star` | -178, -25, 726 | jumper 1, runner 1, vandal 1, wanderer 1 | 4x, 8 to 10 m | not played |
+| `star` | -187, -24, 660 | pair 2, stranger 1 | 3x, 9 to 10 m | not there, 1 of these 2 games played |
+| `wire` | -158, -26, 648 | pair 2, vandal 2 | 3x, 4 to 4 m | not played |
 | `place` | -216, -24, 673 | stranger 1+2 | 2x, 9 to 9 m | there too: stranger 1+2 |
-| `shot` | -198, -24, 672 | stranger 1+2 | 2x, 8 to 8 m | there too: stranger 1+2 |
 | `houses` | -166, -26, 666 | stranger 1+2 | 2x, 6 to 6 m | there too: stranger 1+2 |
 | `houses` | -190, -19, 659 | stranger 2 | 2x, 5 to 5 m | not there, 1 of these 1 games played |
 | `houses` | -193, -24, 670 | stranger 1+2 | 2x, 8 to 9 m | not there, 2 of these 2 games played |
+| `wire` | -162, -25, 640 | control 1, speedrunner 1 | 2x, 5 to 6 m | not played |
 | `power` | -198, -24, 672 | stranger 1+2 | 2x, 8 to 8 m | not there, 2 of these 2 games played |
-| `star` | -187, -24, 660 | stranger 1 | 2x, 9 to 10 m | not there, 1 of these 1 games played |
 | `star` | -190, -19, 659 | stranger 1 | 2x, 4 to 5 m | not there, 1 of these 1 games played |
-| `shot` | -189, -24, 660 | stranger 2 | 1x, 10 to 10 m | there too: stranger 1 |
+| `market` | -204, -24, 643 | jumper 2 | 2x, 6 to 7 m | not played |
 | `list` | -158, -26, 667 | stranger 1 | 1x, 5 to 5 m | there too: stranger 2 |
 | `two` | -198, -24, 672 | stranger 1 | 1x, 8 to 8 m | not there, 1 of these 1 games played |
 | `one` | -198, -24, 672 | stranger 2 | 1x, 8 to 8 m | not there, 1 of these 1 games played |
-| `wire` | -162, -25, 640 | control 1 | 1x, 5 to 5 m | not played |
 | `drag` | -187, -24, 658 | stranger 2 | 1x, 8 to 8 m | there too: stranger 1+2 |
 | `drag` | -198, -24, 672 | stranger 2 | 1x, 8 to 8 m | not there, 1 of these 1 games played |
 | `drag` | -174, -25, 667 | stranger 1 | 1x, 9 to 9 m | not there, 1 of these 1 games played |
 | `star` | -170, -21, 660 | moment, runs back 1 | 1x, 5 to 5 m | not played |
 | `market` | -190, -25, 629 | jumper 1 | 1x, 6 to 6 m | not played |
+| `market` | -190, -24, 659 | pacifist 1 | 1x, 10 to 10 m | not played |
+| `drag` | -162, -26, 640 | pacifist 1 | 1x, 5 to 5 m | not played |
+| `market` | -215, -24, 642 | pair 2 | 1x, 8 to 8 m | not played |
+| `wire` | -139, -26, 662 | backtracker 2 | 1x, 10 to 10 m | not played |
+| `drag` | -160, -26, 666 | speedrunner 2 | 1x, 6 to 6 m | there too: stranger 1 |
+| `drag` | -149, -26, 664 | pacifist 2 | 1x, 10 to 10 m | not there, 1 of these 1 games played |
+| `power` | -175, -25, 667 | pair 2 | 1x, 9 to 9 m | not played |
 
 The lab's own list:
 
