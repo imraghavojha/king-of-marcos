@@ -52,3 +52,7 @@ Mission 15: the act "officers" is not among the dangerous acts by this rule (som
 
 - The downs have no second or player here: the order did not ask, and the acts command does not give them.
 - Raw files: balance-raw/before-<mission>-<crew>.json and .log. run.sh there is the script that played them, one command after another, outside the checkout.
+
+## Change of the order
+
+After all 48 games were played, the order was changed: tester-e does missions 13 and 14, tester-c does 15 and 16. My part is the rows for 13 and 14 (24 games). The rows for 15 and 16 were already played and stay as extra; tester-c's numbers count for those missions. "after" from me will be 13 and 14 only.
