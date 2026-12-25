@@ -89,7 +89,7 @@ export const course: CourseDef = {
     },
   ],
   // What is left of the parapet after the bridge has come down on it. Whoever slides past it can catch it, and somebody has not gone to the bus yet.
-  edges: [{ id: 'lip', a: edge(12.6, 0.04), b: edge(18.6, 0.04), out: [0.71, -0.704], hand: 'lee', reach: 2.4 }],
+  edges: [{ id: 'lip', a: edge(12.6, 0.04), b: edge(18.6, 0.04), out: [0.71, -0.704], hand: 'lee', reach: 2.4, climbs: 4 }],
 };
 
 // ---- The simulation's side

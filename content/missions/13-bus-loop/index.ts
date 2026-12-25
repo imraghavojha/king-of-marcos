@@ -1,6 +1,6 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, busYaw, groups, ids, start, starts, structures } from './places.ts';
-import { ahead, board, called, calm, coach, everybody, people, place, queued, ride, upstairs, volley } from './crowd.ts';
+import { ahead, board, called, calm, coach, everybody, people, place, queued, ride, downstairs, upstairs, volley } from './crowd.ts';
 import { aboard, bridge, course, down, edge, rolled, rolling, tower, AFTER, LADDERS, NEARER, OVER, SIGN, STANDS } from './bridge.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
@@ -183,6 +183,9 @@ export default {
       enter: 'done',
       beacon: (c) => {
         const bus = coach(c), aboard = c.players.some((p) => p.vehicle !== null);
+        // First down from the garage, everybody. Whoever drives sees by the mark that somebody is missing, until he has driven off.
+        const stair = bus && Math.hypot(bus.position[0] + 600, bus.position[2] + 36) < 45 ? downstairs(c) : null;
+        if (stair) return stair;
         if (bus && aboard) return ahead(bus.position);
         // Whoever is not in it has not found it yet. Tower Hall is 330 m away, and the bus stands here.
         return bus ? bus.position : 'lobby';

@@ -190,6 +190,34 @@ test('the empty bus waits for people on foot, but not for ever', () => {
   assert.ok(moved() > 40);
 });
 
+test('from the roof the mark leads down the stair and never back up, and the bus is still there at its foot', () => {
+  const g = start();
+  g.runtime.act({ goto: 'out' });
+  const stair = groups.deck.way.slice(1, -3), mark = () => g.s.objective!.target!, off = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+  // Where the bridge came off the roof: the bus lies right below, and that is where the mark was.
+  run(g, 0.3, edge(15, -2));
+  const bus = coach(g.runtime)!, from = [...bus.position] as Vec3;
+  assert.ok(off(mark(), stair[0]) < 0.1, String(mark()));
+  let low = mark()[1];
+  for (const at of stair) {
+    run(g, 6, at);
+    assert.ok(mark()[1] <= low + 0.01, `the mark goes up again at ${at}`); low = mark()[1];
+    bus.health = 1;
+  }
+  // Somebody who takes his time is not left behind, and the bus does not burn down while it waits for him.
+  assert.ok(g.runtime.elapsed > 60 && off(bus.position, from) < 3 && bus.health >= 1, `${g.runtime.elapsed} s, ${bus.position}`);
+  run(g, 10, [-596, 14, -30]);
+  assert.ok(off(mark(), bus.position) < 0.1 && off(bus.position, from) < 3 && bus.health >= 900);
+});
+test('whoever catches the broken edge is up again after a few seconds, also when nobody gives him a hand', () => {
+  const g = start();
+  g.runtime.act({ goto: 'out' });
+  stand(g, edge(15, 0.5, 24.2));
+  let hung = 0;
+  for (let i = 0; i < 30 * 8 && !(hung && !g.s.players[0].stunt); i++) { run(g, 1 / 30); if (g.s.players[0].stunt?.kind === 'hang') hung++; }
+  assert.ok(hung > 20 && hung < 30 * 4.5, String(hung));
+});
+
 test('a ladder that is pushed off brings nobody up any more, and the winch gives in by itself', () => {
   const g = ready();
   watch(g, 19.5);

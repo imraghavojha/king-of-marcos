@@ -165,10 +165,14 @@ export function ride(c: C) {
   // followed at a walk, and after 40 s without anybody it comes after them. Height counts threefold: on the deck right above it one
   // is not near it.
   const far = Math.min(...c.players.filter((p) => p.health > 0).map((p) => Math.hypot(p.position[0] - bus.position[0], 3 * (p.position[1] - bus.position[1]), p.position[2] - bus.position[2])));
-  const lost = far > 40;
+  // It does not leave without those who are still on their way down the garage, and then they have half a minute from the foot of the
+  // stair to its door. The driver sees to it that there is a bus to come to. Two minutes, in case somebody never comes.
+  if (above(c).length && c.elapsed < 120) counters.waits = c.tick;
+  const waits = since(c, 'waits') >= 0 && since(c, 'waits') < 25, lost = far > 40 && !waits;
+  if (waits) bus.health = Math.max(bus.health, 900);
   if (lost) counters.lost = (counters.lost ?? 0) + 1;
   else delete counters.lost;
-  steer(c, lost ? (counters.lost < 1200 ? 0 : 8.5) : far < 16 || c.elapsed < 40 ? 0 : 3.4);
+  steer(c, lost ? (counters.lost < 1200 ? 0 : 8.5) : waits || far < 16 || c.elapsed < 40 ? 0 : 3.4);
   const x = counters.busX ?? 0, z = counters.busZ ?? 0;
   if (Math.hypot(bus.position[0] - x, bus.position[2] - z) > 1.5 || bus.cruise === 0) {
     counters.busX = bus.position[0];
@@ -215,6 +219,24 @@ export function upstairs(c: C, to: Vec3): Vec3 {
   while (k < STAIR.length && Math.hypot(me[0] - STAIR[k][0], me[2] - STAIR[k][2]) < 2.2 && Math.abs(me[1] - STAIR[k][1]) < 1.6) k++;
   n['deck/up'] = k;
   return STAIR[k] ?? to;
+}
+/** On the garage, above the ground, and on his own feet. */
+const aloft = (p: C['players'][number]) => p.health > 0 && p.vehicle === null && p.position[1] > 15.6 && p.position[0] < -598 && p.position[0] > -660 && p.position[2] < 6 && p.position[2] > -62;
+/** Whoever still has to come down. Lying down he does not walk anywhere, and a friend finds him by his own mark. */
+export const above = (c: C) => c.players.filter((p) => aloft(p) && p.stance !== 'downed');
+/**
+ * The same stair down, landing after landing. The bus stands right below the gap that the bridge has torn into the wall. With the mark on
+ * the bus people walked into that gap, caught the edge, pulled themselves up and walked into it again. It goes before the first of them
+ * and never back up: with the mark of the last one those further down climbed up to it again, and were the last ones then.
+ */
+export function downstairs(c: C): Vec3 | null {
+  const all = above(c), down = [...STAIR].reverse();
+  if (!all.length) return null;
+  const me = all.reduce((a, b) => (b.position[1] < a.position[1] - 0.3 ? b : a)).position;
+  let k = c.counters['deck/down'] ?? 0;
+  while (k < down.length - 1 && (down[k][1] > me[1] + 0.6 || (flat(down[k], me) < 2.2 && Math.abs(me[1] - down[k][1]) < 1.6))) k++;
+  c.counters['deck/down'] = k;
+  return down[k];
 }
 /** It is over. The near ones run, the others stand where they are: a whole army on the move is more than a line can carry. */
 export function calm(c: C) {
