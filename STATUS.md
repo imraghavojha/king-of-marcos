@@ -1,1 +1,1 @@
-state: working | joined-a, part 1: 1 of 6 missions
+state: working | joined-a, part 1: 3 of 6 missions

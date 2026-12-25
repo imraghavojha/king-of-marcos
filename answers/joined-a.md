@@ -8,8 +8,13 @@ Commit c1bee71e, clean worktree. Pack: core and meshes from release cloud-inputs
 | Mission | Seen by, per step, seeds 1/2/3 | Result |
 |---|---|---|
 | 16 | light 7/5/7, goes 7/7/7, silence 7/7/7, meet 7/7/7, crush 7/7/7, hand 7/7/6, hold 7/7/7, turns 7/6/7, look 6/6/7 | all steps pass the 6-of-7 bar; finish step `turns` OUTSIDE (nobody may miss it) |
+| 06 | brake 7/7/7, snaps 7/7/7, drops 7/7/6, runs 7/6/7, shuts 7/6/6, quiet 7/6/7 | `shuts` fails (OUTSIDE); first hit and finish ok |
+| 07 | pin, gives, run, swept, bridge, lookback all 7/7/7 | ok |
 
 16, who misses:
 - `turns` (finish step, nobody may miss): runs back, seed 2, in sight 38 %.
 - `light`: seed 2 only: shoots elsewhere 4 %, goes down 49 % (after the fall). Seeds 1 and 3 nobody.
 - Also: `look` runs back seed 1 13 %, seed 2 20 %; `hand` stays behind (second player) seed 3, never larger than 22 % of picture height.
+
+06, the failing step:
+- `shuts`: looks away, seed 2 (49 %) and seed 3 (50 %), more than half is needed; so only seed 1 passes (the one who misses is not "runs back"). Shoots elsewhere refused to look in seed 2 (46 %, one refusal allowed).
