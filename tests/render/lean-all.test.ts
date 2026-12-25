@@ -78,14 +78,16 @@ async function look(mission: string, act: string, level: unknown, ticks: number[
       // Rows whose clothes are a mesh with nothing in it, and rows the chip was not told to draw.
       let empty = 0; if (crowd) for (const g of crowd.groups) { const [first, count] = crowd.info.kinds[g.kind].levels[g.level]; if (!count || !drawn.some((d) => d.vao === own.menVao && d.first === first && d.count === count && d.copies === g.count)) empty += g.count; }
       frustum.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); let wanted = 0, lost = 0, first = '';
-      // Whoever stands where the game has him first. Riders, and whoever lies about or works, may be a step away from it, and the crew of an engine stands at its handle: they choose from what is left.
-      const away: { x: number; z: number; far: number; room: number; who: string }[] = [], take = (x: number, z: number, room: number): boolean => { let k = -1, d = room; places.forEach((p, i) => { const e = Math.hypot(p[0] - x, p[2] - z); if (e < d) { d = e; k = i; } }); if (k >= 0) places.splice(k, 1); return k >= 0; };
+      // Each man in view needs a row of his own within his room. Riders, and whoever lies about or works, may be a step away from their place, the crew of an engine stands at its handle.
+      const men: { x: number; z: number; far: number; room: number; who: string }[] = [];
       for (const { view } of told.values()) if (view) for (let i = 0; i < view.count; i++) {
         if (view.unit[i] === HOUND) continue; at.set(view.x[i], view.y[i] + 1, view.z[i]); const far = at.distanceTo(camera.position); if (far > REACH || !frustum.intersectsSphere(ball)) continue; wanted++;
-        if (!take(at.x, at.z, NEAR)) away.push({ x: at.x, z: at.z, far, room: view.engine?.[i] ? 7 : view.anim[i] >= 11 || view.flags[i] & 8 ? 2.6 : NEAR, who: `${view === v ? 'the army' : 'a stage'}, unit ${view.unit[i]}, anim ${view.anim[i]}, flags ${view.flags[i]}` });
+        men.push({ x: at.x, z: at.z, far, room: view.engine?.[i] ? 7 : view.anim[i] >= 11 || view.flags[i] & 8 ? 2.6 : NEAR, who: `${view === v ? 'the army' : 'a stage'}, unit ${view.unit[i]}, anim ${view.anim[i]}, flags ${view.flags[i]}` });
       }
-      if (process.env.SAY === '2' && away.length) for (const w of away) said.push(`${w.who} ${w.x.toFixed(1)} ${w.z.toFixed(1)}: rows left within 6 m ${places.filter((p) => Math.hypot(p[0] - w.x, p[2] - w.z) < 6).map((p) => p.map((n) => n.toFixed(1)).join(' ')).join(' | ')}`);
-      for (const w of away) if (!take(w.x, w.z, w.room)) { lost++; first ||= `${w.who} at ${w.x.toFixed(1)} ${w.z.toFixed(1)}, ${w.far.toFixed(0)} m off`; }
+      // In a thick crowd a neighbour may have taken the only row that fits: then he moves on to another one, if there is one (Kuhn's pairing).
+      const owner = new Int32Array(places.length).fill(-1), fits = men.map((w) => places.map((p, i) => [Math.hypot(p[0] - w.x, p[2] - w.z), i]).filter(([d]) => d < w.room).sort((a, b) => a[0] - b[0]).map(([, i]) => i));
+      const seat = (k: number, asked: Set<number>): boolean => { for (const i of fits[k]) if (owner[i] < 0) { owner[i] = k; return true; } for (const i of fits[k]) { if (asked.has(i)) continue; asked.add(i); if (seat(owner[i], asked)) { owner[i] = k; return true; } } return false; };
+      men.forEach((w, k) => { if (!seat(k, new Set())) { lost++; first ||= `${w.who} at ${w.x.toFixed(1)} ${w.z.toFixed(1)}, ${w.far.toFixed(0)} m off`; } });
       most = Math.max(most, wanted); if (lost || empty) missing.push({ act, tick: snapshot.tick, look: turn, wanted, drawn: wanted - lost, empty, first });
     }
   }
