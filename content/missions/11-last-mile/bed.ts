@@ -103,6 +103,8 @@ export const STRIKES = 36;
 const CLIMB = 1.2,
   /** Then his arms get tired, and so long later he lets go, even of somebody who only ever drives straight on. */
   TIRED = 11, SPENT = 11;
+/** So much is left to whoever rides along with the thief: the garage comes after it. */
+const SPARED = 45;
 /** `takes`: what happens when one has stood behind the driver for so long that he can reach what they came for. */
 export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
   const { counters } = c, g = host(c), a = g.s.army, v = a.view;
@@ -194,7 +196,9 @@ export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
       const sits = c.players.filter((q) => q.vehicle === car.id && q.health > 0), wheel = sits.find((q) => q.id === car.occupants[0]);
       // With three or four in it he takes one after the other. Whoever does not drive has a gun in his hand, and gets more of it.
       const p = c.players.length > 2 ? sits[Math.floor(c.tick / 40) % Math.max(1, sits.length)] : wheel ?? sits[0];
-      if (p) hurt(g, p, p === wheel || c.players.length < 3 ? 7 : 14, [v.x[i], v.y[i], v.z[i]], true, true);
+      // Where the thief has the wheel nobody of yours can shake him off. So he hurts there, but he beats nobody down.
+      const rides = car.occupants[0] === THIEF;
+      if (p && !(rides && p.health <= SPARED)) hurt(g, p, rides || p === wheel || c.players.length < 3 ? 7 : 14, [v.x[i], v.y[i], v.z[i]], true, true);
     }
     if (t > 11 && takes?.(i, car)) continue;
   }

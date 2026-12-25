@@ -97,6 +97,25 @@ test('whoever steps out of a moving car beside theirs rides along with them, and
   assert.ok(truck.occupants[0] === THIEF && truck.speed > 4, 'he drives on, with you on it');
   assert.equal(g.mission.acts![g.s.step].id, 'chase');
 });
+test('whoever rides along with the thief is hurt by the men on the bed, and not beaten down', () => {
+  const { g, truck } = chase();
+  run(g, 0.1, () => ({ moveY: 1 }));
+  let pressed = false;
+  run(g, 0.4, () => { const buttons = pressed ? 0 : Button.use; pressed = true; return { moveY: 1, buttons }; });
+  const p = g.s.players[0];
+  assert.deepEqual(truck.occupants, [THIEF, 0]);
+  p.health = 60;
+  let least = 60, blows = 0;
+  for (let i = 0; i < 60 * 30; i++) {
+    const was = p.health;
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 });
+    g.tick();
+    if (p.health < was) blows++;
+    least = Math.min(least, p.health);
+    assert.notEqual(p.stance, 'downed');
+  }
+  assert.ok(blows > 0 && least >= 38, `${blows} blows, least ${least}`);
+});
 test('they have four barrels, and one flies to where you were', () => {
   for (const dodge of [false, true]) {
     const { g, truck, car } = chase();
