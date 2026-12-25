@@ -34,6 +34,8 @@ The older handover of the Soldiers is on `cloud/soldiers` (`docs/handoff/soldier
 - `docs/handoff/pressure/zz-dbg.ts <mission> <crew> <minutes>`: why nobody was sent, and what became of those who were.
 - `docs/handoff/pressure/zz-four.ts <checkout> <mission> <crew> <seed>`: follows every man who is called out; tables with `four-table.py` and `four-way.py`. `zz-eight.ts <checkout> <seed>`: mission 8, who wounds whom in each act.
 
+- `tools/lab/zz-blows.ts <mission> <crew> <seed>`: blows on their way to one player at once, who and when. Regular allows two from close by and one shot, so 3 is within `RULES`.
+
 ## Not proven
 - Any effect over more than one game for each cell. Mission 13 with four and mission 9 alone went over the goal in that one game.
 - Nobody has seen it in a picture. Bosses' warnings were not checked. Two and three players: only in the tests.

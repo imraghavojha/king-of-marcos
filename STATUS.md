@@ -1,5 +1,5 @@
-state: working
-step: writing `tools/lab/zz-blows.ts` for the testers: how many blows are on their way to one player at once. My first step: read how `lab acts` plays its games in all three commits. The rule itself (c238ac1e) is unchanged and being counted
+state: ready
+step: the tool for "never more than two blows at one player at once" is here (**0e93449c**, order 1b below). The rule c238ac1e is unchanged and being counted; after the count perhaps `MOST` 3 -> 2 for mission 13, nothing else
 
 ## For the testers
 **1. The count of the 10 m rule. Most urgent, tonight.**
@@ -9,8 +9,18 @@ step: writing `tools/lab/zz-blows.ts` for the testers: how many blows are on the
 - Bar of the lead: four players 2 to 4.5 in at least 10 missions; alone inside 1 to 2.5 wherever it is now; no mission with fewer finished games than before; never more than two blows at one player at once (regular).
 - If time is short: 13, 16, 02, 15 with four, then the same alone.
 
+**1b. Blows at one player at once**, tool `tools/lab/zz-blows.ts`, commit **0e93449c** on cloud/pressure. It is not on the commits that are counted, so copy it into each checkout first (0a474031, a06459f2, c238ac1e):
+- `git show 0e93449c:tools/lab/zz-blows.ts > tools/lab/zz-blows.ts`
+- `node --experimental-strip-types --no-warnings tools/lab/zz-blows.ts <mission> <crew> <seed>`, for example `13 4 1`. One process for each game; the full one below took about two minutes here.
+- **What counts as a blow:** one that is announced and means this player, until it lands or is dropped: an arm drawn back on foot or in the saddle, a shot or a throw being aimed, a machine, the blow or ride of a head of the army. Not a bolt already in the air. Shoves and grabs are printed apart. Wounds by the mission itself (its riders in 03, 04, 11 and 15) are not seen.
+- **Bar:** no line with `!!`, that is never three from close by. "Of all kinds" may show 3, see the question below.
+- Tried: 13 with four, seed 1, on c238ac1e. The same game as before (626 s, 20 downs). Most at one player **3 of all kinds, 2 from close by**; three at once for 7.7 s in 34 cases, never three from close by. On the other two commits only the first minute, to see that it runs. The heads were tried in a small arena, not in a mission. `acts` plays on regular only, so hard is not covered.
+
 **2. Full test run** of cloud/pressure (743baaa7 is the rule there): `tests/sim` and `tests/missions` once, against the known red ones of cloud/next 41800018.
 **3. Tick**, Mac or XPS: `node --experimental-strip-types --no-warnings tests/sim/tick-cost.ts 4 4` on a06459f2 and c238ac1e. Bar: not dearer. Here 1.92 ms against 1.93 ms on average, p95 2.42 against 2.45.
+
+## Question for the lead
+**Does a shot count for "never more than two blows at one player at once"?** The game allows two from close by **and** one shot or throw at the same time (`RULES` in `pressure.ts`: regular 2 + 1, hard 3 + 1). That was so on 0a474031 already; neither the balance step nor the 10 m rule changed it. If a shot counts, the bar is missed on every commit, and it needs a change of its own. My test for the rule had only men with swords in it, so it did not show this.
 
 ## Take over, only after the count
 Two commits, in this order. Both go on to cloud/next 41800018 without a conflict (tried); mission 9's repair is there already.
