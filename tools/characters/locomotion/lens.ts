@@ -21,7 +21,7 @@ export const PLACES: Record<string, Place> = {
   arba: { mission: '01-quiet-hours', at: [0, 0, 0], within: 25 }, toproom: { mission: '11-last-mile', at: [-163, -25.39, 660], within: 9 }, library: { mission: '12-quiet-floor', at: [-394.2, 3.2, 28], within: 25 },
 };
 const dt = 1 / 60, WIDE = 16 / 9;
-export interface Count { frames: number; seen: number; partly: number; inWall: number; longest: number; worst: string; near: number; why: Record<string, number> }
+export interface Count { frames: number; seen: number; partly: number; inWall: number; longest: number; worst: string; near: number; why: Record<string, number>; /** Pictures in which the lens jumps back the way it came: a flicker. */ flips: number; flipped: string }
 
 /** One picture. `head` and `shoulders` in the world; the lens as the camera left it. */
 export function judge(world: World | null, position: Vec3, yaw: number, pitch: number, fov: number, foot: Vec3, body: number, low: boolean) {
@@ -36,16 +36,20 @@ export function judge(world: World | null, position: Vec3, yaw: number, pitch: n
 class Lens { p: Vec3 = [0, 0, 0]; r = [0, 0, 0]; fov = 60; position = { fromArray: (a: number[]) => { this.p = [a[0], a[1], a[2]]; } }; rotation = { set: (x: number, y: number, z: number) => { this.r = [x, y, z]; } }; updateProjectionMatrix() {} updateMatrixWorld() {} }
 
 export async function measure(name: string, seconds = 60, seed = 1, only: { aim?: boolean } = {}): Promise<Count> {
-  const place = PLACES[name], count: Count = { frames: 0, seen: 0, partly: 0, inWall: 0, longest: 0, worst: '', near: 9, why: {} }, chase = new ChaseCamera(), lens = new Lens(); let gone = 0, dice = seed * 7919;
+  const place = PLACES[name], count: Count = { frames: 0, seen: 0, partly: 0, inWall: 0, longest: 0, worst: '', near: 9, why: {}, flips: 0, flipped: '' }, chase = new ChaseCamera(), lens = new Lens(); let gone = 0, dice = seed * 7919, was: Vec3 | null = null, went: Vec3 = [0, 0, 0];
   const roll = () => (dice = (dice * 16807) % 2147483647) / 2147483647;
   const look = (w: World | null, p: PlayerState, shown: Vec3, yaw: number, pitch: number, t: number, indoors: boolean, leg = '') => {
-    chase.yaw = yaw; chase.pitch = pitch; chase.update(dt, p, shown, w, lens as unknown as THREE.PerspectiveCamera); if (!indoors || t < 1) return;
+    chase.yaw = yaw; chase.pitch = pitch; chase.update(dt, p, shown, w, lens as unknown as THREE.PerspectiveCamera); 
+    { // The way of the lens against him, picture by picture. More than 5 cm one way and at once more than 5 cm the other way is seen as a flicker.
+      const now: Vec3 = [lens.p[0] - shown[0], lens.p[1] - shown[1], lens.p[2] - shown[2]], go: Vec3 = was ? [now[0] - was[0], now[1] - was[1], now[2] - was[2]] : [0, 0, 0], a = Math.hypot(...go), b = Math.hypot(...went), dot = go[0] * went[0] + go[1] * went[1] + go[2] * went[2];
+      if (t > 1 && a > 0.05 && b > 0.05 && dot < -0.5 * a * b) { count.flips++; count.flipped ||= `${t.toFixed(2)} s ${leg} at ${shown.map((v) => v.toFixed(2)).join(' ')}, looks ${(yaw * 57.3 % 360).toFixed(0)}`; } was = now; went = go; }
+    if (!indoors || t < 1) return;
     const { seen, partly, why } = judge(w, lens.p, lens.r[1], lens.r[0], lens.fov, shown, yaw, p.stance === 'crouch'), far = Math.hypot(lens.p[0] - shown[0], lens.p[2] - shown[2]); count.frames++; if (why) { const k = `${why}${p.aiming ? ', aiming' : p.stance === 'crouch' ? ', crouched' : ''}${far < 0.4 ? ', wall at his back' : ''}`; count.why[k] = (count.why[k] ?? 0) + 1; } count.near = Math.min(count.near, far); if (seen) count.seen++; if (partly) count.partly++; if (w?.blocked(lens.p[0], lens.p[1] - 0.05, lens.p[2], 0.06, 0.1, false, true)) count.inWall++;
     gone = partly ? 0 : gone + dt; if (gone > count.longest) { count.longest = gone; count.worst = `${t.toFixed(1)} s ${leg} at ${shown.map((v) => v.toFixed(1)).join(' ')}, looks ${(yaw * 57.3 % 360).toFixed(0)}, lens ${far.toFixed(2)} m off`; }
   };
   if (!place.mission) {
     const walker = new Walker([0, 0, 0]), { seen } = walker, w = { distance: Infinity, blocked: walker.world.blocked, groundHeight: walker.world.groundHeight, terrainRay: () => Infinity,
-      ray(x: number, y: number, z: number, dx: number, dy: number, dz: number, limit: number) { this.distance = Infinity; for (let t = 0.03; t < limit; t += 0.03) if (walker.world.blocked!(x + dx * t, y + dy * t - 0.02, z + dz * t, 0.01, 0.04) || walker.world.groundHeight(x + dx * t, z + dz * t, y + 1.2) > y + dy * t) { this.distance = t; break; } } } as unknown as World;
+      ray(this: { distance: number }, x: number, y: number, z: number, dx: number, dy: number, dz: number, limit: number) { this.distance = Infinity; for (let t = 0.03; t < limit; t += 0.03) if (walker.world.blocked!(x + dx * t, y + dy * t - 0.02, z + dz * t, 0.01, 0.04) || walker.world.groundHeight(x + dx * t, z + dz * t, y + 1.2) > y + dy * t) { this.distance = t; break; } } } as unknown as World;
     while (!walker.done && seen.time < 200) { walker.step(dt); look(w, seen.state, seen.position, seen.yaw, seen.pitch - 0.05, seen.time, true, seen.leg.name); }
     return count;
   }
@@ -62,12 +66,12 @@ export async function measure(name: string, seconds = 60, seed = 1, only: { aim?
   }
   return count;
 }
-export const add = (a: Count, b: Count): Count => ({ frames: a.frames + b.frames, seen: a.seen + b.seen, partly: a.partly + b.partly, inWall: a.inWall + b.inWall, longest: Math.max(a.longest, b.longest), worst: a.longest > b.longest ? a.worst : b.worst, near: Math.min(a.near, b.near), why: Object.fromEntries([...new Set([...Object.keys(a.why), ...Object.keys(b.why)])].map((k) => [k, (a.why[k] ?? 0) + (b.why[k] ?? 0)])) });
+export const add = (a: Count, b: Count): Count => ({ frames: a.frames + b.frames, seen: a.seen + b.seen, partly: a.partly + b.partly, inWall: a.inWall + b.inWall, longest: Math.max(a.longest, b.longest), worst: a.longest > b.longest ? a.worst : b.worst, near: Math.min(a.near, b.near), flips: a.flips + b.flips, flipped: a.flipped || b.flipped, why: Object.fromEntries([...new Set([...Object.keys(a.why), ...Object.keys(b.why)])].map((k) => [k, (a.why[k] ?? 0) + (b.why[k] ?? 0)])) });
 if (process.argv[1]?.endsWith('lens.ts')) {
   settings.fov ||= 60; const rows: Record<string, object> = {};
   for (const name of opt('place') ? opt('place').split(',') : Object.keys(PLACES)) {
     let all: Count | null = null; for (let s = 1; s <= (name === 'course' ? 1 : Number(opt('seeds', '3'))); s++) { const c = await measure(name, Number(opt('seconds', '40')), s); all = all ? add(all, c) : c; }
-    const share = (n: number) => `${((100 * n) / Math.max(1, all!.frames)).toFixed(1)} %`; rows[name] = { pictures: all!.frames, 'head and shoulder': share(all!.seen), 'some of him': share(all!.partly), 'lens in a wall': share(all!.inWall), 'gone at most s': +all!.longest.toFixed(2), 'nearest m': +all!.near.toFixed(2) }; if (args.includes('--worst')) console.log(name, all!.worst, JSON.stringify(Object.entries(all!.why).sort((a, b) => b[1] - a[1])));
+    const share = (n: number) => `${((100 * n) / Math.max(1, all!.frames)).toFixed(1)} %`; rows[name] = { pictures: all!.frames, 'head and shoulder': share(all!.seen), 'some of him': share(all!.partly), 'lens in a wall': share(all!.inWall), 'gone at most s': +all!.longest.toFixed(2), 'nearest m': +all!.near.toFixed(2), 'jumps back': all!.flips }; if (all!.flipped) console.log(name, 'first jump back', all!.flipped); if (args.includes('--worst')) console.log(name, all!.worst, JSON.stringify(Object.entries(all!.why).sort((a, b) => b[1] - a[1])));
   }
   console.table(rows);
 }

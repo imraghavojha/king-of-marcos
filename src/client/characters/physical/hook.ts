@@ -2,7 +2,7 @@
 // for. Until it is there, and for everybody who sits, climbs, swims or hangs on a rope, the animator's pose goes through untouched.
 import type { Object3D } from 'three/webgpu';
 import { handling, vehicleHeight } from '../../../shared/vehicle.ts';
-import type { PlayerState, SimEvent } from '../../../shared/types.ts';
+import { Button, type PlayerState, type SimEvent } from '../../../shared/types.ts';
 import type { ClientContext } from '../../core/context.ts';
 import { footing, newFooting } from '../../../shared/footing.ts';
 import type { Animator, Shown } from '../players/animator.ts';
@@ -80,11 +80,13 @@ export class Hook {
     // Out of strength he goes down like anybody else; the moment he crawls or aims he is his own man again.
     // The way there is one movement: down, on to his belly, and on.
     if (this.sinks > 0 && this.body) {
-      const me = this.body, b = me.body, asks = p.aiming || Math.hypot(p.velocity[0], p.velocity[2]) > 0.35; this.sinks -= dt;
+      const me = this.body, b = me.body, asks = p.aiming || Math.hypot(p.velocity[0], p.velocity[2]) > 0.35 || !!((p.motion?.buttons ?? 0) & Button.fire); this.sinks -= dt;
+      // Badly hurt he stays as he fell and stirs a little. Nobody turns him over but his player.
+      if (!asks) { if (b.state === 'down') this.sinks = Math.max(this.sinks, 0.5); else if (b.state === 'up' && this.sinks < 0.5) b.fall(); }
       if (asks && this.sinks < 1.2 && b.state === 'up') b.fall();
-      if (b.state === 'down' && b.grounded > (asks ? 0.12 : 0.4) || this.sinks <= 0) { this.sinks = 0; if (b.state !== 'off') me.crawl(asks ? 0.6 : 0.9); }
+      if (asks && b.state === 'down' && b.grounded > 0.12 || this.sinks <= 0) { this.sinks = 0; if (b.state !== 'off') me.crawl(0.7); }
     } else this.sinks = 0;
-    if (p.aiming || Math.hypot(p.velocity[0], p.velocity[2]) > 0.35) this.body?.hurry(0.55);
+    if (p.aiming || Math.hypot(p.velocity[0], p.velocity[2]) > 0.35) this.body?.hurry(0.7);
     if (!this.fit(p, s) || ctx.film?.active) { if (this.awake && this.body?.busy) { this.fade = 1; this.fadeFor = p.stance === 'downed' && !p.aiming ? 0.55 : 0.22; } this.rest(); this.leave(dt, a); return; }
     if (!this.body) { this.physics = new Physics(api!); this.body = new PlayerBody(this.physics, this.rig, new Pose(), 1, 80, true); this.body.body.who = this.id + 1; }
     const me = this.body, st = this.state, [vx, , vz] = p.velocity; ground.ctx = ctx; ground.me = this.id;
@@ -133,6 +135,8 @@ export class Hook {
   }
   private reach(a: Animator, i: number, on: number) {
     const { pose } = a, { rig } = this, h = KEPT[i], fore = i ? B.forearmR : B.forearmL, up = i ? B.upperarmR : B.upperarmL, p = pose.p; rotate(v, 0, gunQ, 0, this.gripP[i][0], this.gripP[i][1], this.gripP[i][2]); const x = p[h * 3] + (gunP[0] + v[0] - p[h * 3]) * on, y = p[h * 3 + 1] + (gunP[1] + v[1] - p[h * 3 + 1]) * on, z = p[h * 3 + 2] + (gunP[2] + v[2] - p[h * 3 + 2]) * on;
+    // Nobody lets go of a gun because his trunk was pushed back: when the arm is nearly straight the shoulder comes after the hand.
+    { const clav = up - 1, S = i ? 'R' : 'L', full = rig.length[`upper${S}`] + rig.length[`fore${S}`], dx = x - p[up * 3], dy = y - p[up * 3 + 1], dz = z - p[up * 3 + 2], d = Math.hypot(dx, dy, dz) || 1, more = Math.min(0.075, d - full * 0.955); if (more > 0) { const cx = p[up * 3] - p[clav * 3], cy = p[up * 3 + 1] - p[clav * 3 + 1], cz = p[up * 3 + 2] - p[clav * 3 + 2], c = Math.hypot(cx, cy, cz) || 1; let nx = cx + dx / d * more, ny = cy + dy / d * more, nz = cz + dz / d * more; const n = c / Math.hypot(nx, ny, nz); nx *= n; ny *= n; nz *= n; q[0] = cy * nz - cz * ny; q[1] = cz * nx - cx * nz; q[2] = cx * ny - cy * nx; q[3] = c * c + cx * nx + cy * ny + cz * nz; const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1; for (let k = 0; k < 4; k++) q[k] /= l; qmul(q, 0, q, 0, pose.q, clav * 4); rig.place(pose, clav, q, 0); rig.solve(pose, clav, up + 1); } }
     rig.reach(pose, up, fore, h, 'arm', i ? 'R' : 'L', x, y, z, p[fore * 3] - (p[up * 3] + p[h * 3]) / 2, p[fore * 3 + 1] - (p[up * 3 + 1] + p[h * 3 + 1]) / 2 - 0.02, p[fore * 3 + 2] - (p[up * 3 + 2] + p[h * 3 + 2]) / 2);
     qmul(q, 0, gunQ, 0, this.gripQ[i], 0); qblend(q, 0, pose.q, h * 4, q, 0, on); rig.place(pose, h, q, 0); rig.solve(pose, h);
   }

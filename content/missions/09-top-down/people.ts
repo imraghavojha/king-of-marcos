@@ -1,13 +1,15 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
+import type { Vec3 } from '../../../src/shared/types.ts';
 import { spawn } from '../../../src/sim/army.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim, unit } from '../../../src/sim/state.ts';
-import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
+import { eachSoldier, forget, host, mark, since } from '../06-home-court/host.ts';
 import { areas, flat, FURNITURE, inTower, levels, NET, nets, spot, storey, TO, floorOf } from './places.ts';
 import { blow, taken } from './cloth.ts';
 import { highest, hurl, living, lowest, standing, warned } from './tower.ts';
 import { leaning, settled, split } from './lean.ts';
 import { lines } from './lines.ts';
+import { calm } from './voice.ts';
 import { cut, riding } from './shaft.ts';
 import { heard, reaches } from './above.ts';
 
@@ -160,6 +162,53 @@ export function apart(c: C) {
 // ---- The night guard
 /** He has something to do first, on the only floor where nothing has happened. */
 export const signing = (c: C) => since(c, 'guard/found') >= 0 && since(c, 'guard/follows') < 0;
+/** The window with the engines in it, and his book. Seconds he stays at each. */
+export const ROUND = { pane: 5.5, book: 6 };
+/** The glass is in the way: nearer than a metre and a half he does not get to it. */
+const THERE = 1.9;
+type Stop = keyof typeof ROUND;
+const STOPS = Object.keys(ROUND) as Stop[];
+/** He goes to whatever nobody has done for him yet. Whoever has walked past him to the window has saved him the way there, and he sees that. */
+function round(c: C, p: NonNullable<ReturnType<MissionContext['person']>>, waits: boolean) {
+  const n = c.counters, did = (k: Stop) => since(c, 'guard/' + k) >= 0, his = (k: Stop) => n['guard/did/' + k] !== undefined;
+  for (const k of STOPS) {
+    const q = c.prop('round/' + k), open = !did(k);
+    if (q && !c.used(q.id) && q.active !== open) c.act({ setProp: q.id, active: open });
+    if (c.used('round/' + k) && mark(c, 'guard/' + k)) c.act({ signal: 'guard/' + k });
+  }
+  // What one writes is always the same.
+  if (c.work('round/book') > 0.1 && since(c, 'guard/book') < 0 && calm(c, 2) && mark(c, 'said/ask')) c.act(lines.ask);
+  if (waits && since(c, 'guard/found') > 4 && calm(c, 1) && mark(c, 'guard/signs')) c.act(lines.signs);
+  const at = STOPS[(n['guard/to'] ?? 0) - 1], signs = since(c, 'guard/signs');
+  if (at && !did(at)) {
+    const there = areas[at].center, gone = since(c, 'guard/way');
+    if (gone > 1 && (Math.hypot(p.position[0] - there[0], p.position[2] - there[2]) < THERE || gone > 25)) {
+      mark(c, 'guard/did/' + at);
+      mark(c, 'guard/' + at);
+      c.act({ signal: 'guard/' + at });
+    }
+  } else if (signs > 1 && (!at || !his(at) || since(c, 'guard/did/' + at) > ROUND[at])) {
+    const open = STOPS.filter((k) => !did(k)), next = open.find((k) => !c.work('round/' + k)) ?? open[0];
+    if (next) {
+      n['guard/to'] = STOPS.indexOf(next) + 1;
+      forget(c, 'guard/way');
+      mark(c, 'guard/way');
+      c.act({ person: 'guard', to: next, pace: 'walk' });
+    } else mark(c, 'guard/rounded');
+  }
+  if (since(c, 'guard/pane') > 1.2 && since(c, 'guard/pane') < 15 && calm(c, 1) && mark(c, 'said/thumps')) c.act(lines.thumps);
+  if (since(c, 'guard/book') > (his('book') ? 2.6 : 0.3) && mark(c, 'said/nothing')) c.act(lines.nothing);
+  if ((!waits || since(c, 'guard/rounded') > 1.5 || signs > 84) && mark(c, 'guard/follows')) {
+    c.act({ person: 'guard', mode: 'follow' });
+    for (const k of STOPS) if (!c.used('round/' + k)) c.act({ setProp: 'round/' + k, active: false });
+  }
+}
+/** With friends the marker shows what he has not come to yet, so that nobody has to be told. Whoever is alone is led to him, as before. */
+export function roundGoal(c: C): Vec3 | string {
+  const his = STOPS[(c.counters['guard/to'] ?? 0) - 1], open = living(c).length > 1 && since(c, 'guard/signs') > 2 ? STOPS.filter((k) => k !== his && since(c, 'guard/' + k) < 0) : [];
+  const next = open.find((k) => !c.work('round/' + k)) ?? open[0], q = next && c.prop('round/' + next);
+  return q ? [q.position[0], q.position[1] - 0.9, q.position[2]] : (c.person('guard')?.position ?? 'book');
+}
 export function guard(c: C) {
   const n = c.counters, p = c.person('guard');
   if (!p) return;
@@ -169,6 +218,11 @@ export function guard(c: C) {
       c.act({ signal: 'guard/found' });
       c.act(lines.guard);
       return;
+    }
+    // While the house splits nobody can get up to him any more, and nobody should turn his back on it to try.
+    if ((host(c).s.acts.big?.step ?? -1) >= 0 && !settled(c) && mark(c, 'guard/shut')) {
+      p.position = [...areas.loom.center];
+      c.act({ person: 'guard', mode: 'hide' });
     }
     // The door springs open when the tower splits. He goes by himself, late, and says so in the van.
     if (settled(c) && highest(c) < 8 && mark(c, 'guard/left')) {
@@ -181,21 +235,11 @@ export function guard(c: C) {
   // Six nights, and the last one is not signed for. Only while there is somebody up here to wait for him.
   if (highest(c) >= 9) delete n['guard/left-alone'];
   else mark(c, 'guard/left-alone');
-  const waits = since(c, 'guard/left-alone') < 14 && !split(c), t = since(c, 'guard/found');
-  // His last round first, the way he has gone it for six nights: to the window with the engines in it, and to the desk.
-  const at = areas.book.center, pane = areas.pane.center, by = (q: readonly number[]) => Math.hypot(p.position[0] - q[0], p.position[2] - q[2]) < 1.4;
-  if (waits && t > 9 && mark(c, 'guard/signs')) {
-    c.act({ person: 'guard', to: 'pane', pace: 'walk' });
-    c.act(lines.signs);
-  }
-  if (since(c, 'guard/signs') > 1 && (by(pane) || since(c, 'guard/signs') > 30) && mark(c, 'guard/pane')) c.act({ signal: 'guard/pane' });
-  if (since(c, 'guard/pane') > 1.2 && mark(c, 'said/thumps')) c.act(lines.thumps);
-  if (since(c, 'guard/pane') > 6.5 && mark(c, 'guard/east')) c.act({ person: 'guard', to: 'handle', pace: 'walk' });
-  if (since(c, 'guard/east') > 1 && (by(areas.handle.center) || since(c, 'guard/east') > 20) && mark(c, 'guard/handle')) c.act({ signal: 'guard/handle' }), c.act(lines.handle);
-  if (since(c, 'guard/handle') > 4.5 && mark(c, 'guard/desk')) c.act({ person: 'guard', to: 'book', pace: 'walk' });
-  if (since(c, 'guard/desk') > 1 && by(at) && mark(c, 'guard/book')) c.act({ signal: 'guard/book' });
-  if (since(c, 'guard/book') > 2.6 && mark(c, 'said/nothing')) c.act(lines.nothing);
-  if ((!waits || since(c, 'guard/book') > 6 || since(c, 'guard/signs') > 84) && mark(c, 'guard/follows')) c.act({ person: 'guard', mode: 'follow' });
+  // His last round first, the way he has gone it for six nights.
+  const waits = since(c, 'guard/left-alone') < 14 && !split(c);
+  if (!n['guard/follows']) round(c, p, waits);
+  const { objective } = host(c).s;
+  if (objective && c.id === 'down') objective.goal = signing(c) ? 'His last round' : 'The red floor';
   // Wherever the floor has taken them, he has found another way by the time they look round.
   const friend = standing(c)[0];
   if (friend && mark(c, 'guard/tick')) n['guard/lost'] = 0;
@@ -224,7 +268,8 @@ export function hospital(c: C) {
   if (since(c, 'ward/shot') >= 0) return stayDown(c);
   if (!inside.length) return;
   if (mark(c, 'ward/seen')) c.act({ signal: 'ward/seen' });
-  if (c.near('surgeon', 7) && mark(c, 'ward/asked')) c.act(lines.surgeon);
+  // Somebody who fell past here an hour ago has not been asked. His patience is counted from this, and it would be used up when they come.
+  if (c.id === 'ward' && c.near('surgeon', 7) && mark(c, 'ward/asked')) c.act(lines.surgeon);
   if (since(c, 'ward/pact') >= 0) return;
   const g = host(c), a = g.s.army, v = a.view, code = a.groups.indexOf('wounded');
   // Once they have an agreement, a shot at somebody else who has come up the stairs does not end it. One of the wounded does.

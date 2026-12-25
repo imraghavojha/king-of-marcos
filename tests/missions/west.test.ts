@@ -1,16 +1,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
-import loop from '../../content/missions/13-bus-loop/index.ts';
+import city13 from '../../content/missions/13-bus-loop/index.ts';
 import { groups, ids, type GroupId } from '../../content/missions/13-bus-loop/places.ts';
 import { coach, everybody } from '../../content/missions/13-bus-loop/crowd.ts';
 import { aboard, down, edge, ROLL, rolled, WALL } from '../../content/missions/13-bus-loop/bridge.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
+// Empty ground has no buildings to dress.
+const { heroSets: _, ...loop } = city13;
+
 // Missions 13 to 15 on flat, empty ground. The lab plays them in the real city.
 const LOOP: Vec3 = [-586, 13.6, -39];
+// Which buildings the army holds says nothing here: there are none.
 function start() {
-  const g = new Game({ seed: 5, mission: loop.id, players: [{ id: 0, name: '', character: 'raghav' }] }, { mission: loop, capacity: 400 });
+  const g = new Game({ seed: 5, mission: loop.id, players: [{ id: 0, name: '', character: 'raghav' }] }, { mission: { ...loop, heroSets: undefined }, capacity: 400 });
   g.runtime.act({ director: false });
   return g;
 }
@@ -35,6 +39,14 @@ test('whoever walks onto the loop skips the student centre, and its people still
   run(g, 0.2, LOOP);
   assert.equal(act(g), 'queue');
   assert.ok(ids.every((id) => g.runtime.person(id)));
+});
+test('whoever walks south along the street misses neither the queue nor the tower', () => {
+  for (const from of ['rain', 'queue', 'tower']) for (const at of [[-565, 10, 181], [-690, 10, 70]] as Vec3[]) {
+    const g = start();
+    if (from !== 'rain') g.runtime.act({ goto: from });
+    run(g, 0.2); run(g, 3, at);
+    assert.equal(act(g), from, `${from} at ${at}`);
+  }
 });
 test('people can be fetched in any order, and before anybody has seen the bus', () => {
   for (const order of [['deck', 'ballroom', 'jackson'], ['jackson', 'deck', 'ballroom']] as GroupId[][]) {
@@ -93,11 +105,11 @@ test('the tower waits in front of the garage until somebody looks over the wall'
   assert.equal(step(g), '');
   assert.ok(!down(g.runtime));
   assert.equal(said(watch(g, 3), 'big/street'), 1);
-  assert.equal(said(watch(g, 4), 'big/comes'), 1);
+  assert.equal(said(watch(g, 5), 'big/comes'), 1);
   assert.equal(said(watch(g, 5), 'big/rams'), 1);
 });
 test('bridge, cable, tilt, fall: every step once, and then the way is free', () => {
-  const g = ready(), events = watch(g, 18.5);
+  const g = ready(), events = watch(g, 19.5);
   assert.equal(step(g), 'across');
   assert.ok(g.runtime.alive('bridgemen') > 4);
   assert.ok(g.runtime.alive('ladder') > 0);
@@ -116,6 +128,25 @@ test('bridge, cable, tilt, fall: every step once, and then the way is free', () 
   run(g, 1, LOOP);
   assert.equal(act(g), 'out');
 });
+test('it hangs until somebody who is still outside the wall is back on the roof, and lands five seconds after that', () => {
+  const g = ready();
+  watch(g, 19.5);
+  g.s.army.hp.fill(0, 0, g.s.army.view.count);
+  watch(g, 3);
+  const eye = g.runtime.prop('eye')!.position, fallen = () => (g.s.time - g.world.course!.state.thens[1]) / 30;
+  watch(g, 0.2, [eye[0], eye[1] - 1.1, eye[2]]);
+  g.runtime.activate(g.mission.props!.findIndex((p) => p.id === 'eye'));
+  for (let n = 0; n < 200 && step(g) !== 'tips'; n++) watch(g, 0.1, aboard(0, 12, 0));
+  assert.equal(step(g), 'tips');
+  // He hangs on the edge, two metres below it.
+  watch(g, 7.5, edge(11, 0.6, 22.9));
+  assert.equal(step(g), 'tips');
+  assert.ok(Math.abs(fallen() - 4.8) < 0.1, 'it did not wait: ' + fallen());
+  watch(g, 1);
+  assert.equal(step(g), 'falls');
+  // Its sounds are counted from this step (told.ts), so it may not have waited anywhere else.
+  assert.ok(fallen() > 4.7 && fallen() < 5.9, 'it is at ' + fallen());
+});
 test('if nobody dares to cross, the tower does not stand there for ever', () => {
   const g = ready();
   watch(g, 150);
@@ -123,6 +154,7 @@ test('if nobody dares to cross, the tower does not stand there for ever', () => 
 });
 test('a wrecked bus is replaced, and the empty one follows whoever walks home', () => {
   const g = start();
+  g.runtime.act({ goto: 'out' });
   run(g, 0.2, [-690, 10, 70]);
   assert.equal(act(g), 'out');
   g.runtime.vehicle('coach')!.health = 0;
@@ -135,6 +167,7 @@ test('a wrecked bus is replaced, and the empty one follows whoever walks home', 
 });
 test('the empty bus waits for people on foot, but not for ever', () => {
   const g = start();
+  g.runtime.act({ goto: 'out' });
   run(g, 0.2, [-690, 10, 70]);
   const from = [...coach(g.runtime)!.position], moved = () => Math.hypot(coach(g.runtime)!.position[0] - from[0], coach(g.runtime)!.position[2] - from[2]);
   run(g, 35, [-690, 10, 70]);
@@ -145,7 +178,7 @@ test('the empty bus waits for people on foot, but not for ever', () => {
 
 test('a ladder that is pushed off brings nobody up any more, and the winch gives in by itself', () => {
   const g = ready();
-  watch(g, 18.5);
+  watch(g, 19.5);
   for (const id of ['ladderFar', 'ladderNear']) g.runtime.activate(g.mission.props!.findIndex((p) => p.id === id));
   g.s.army.hp.fill(0, 0, g.s.army.view.count);
   watch(g, 8);
@@ -153,6 +186,11 @@ test('a ladder that is pushed off brings nobody up any more, and the winch gives
   const h = ready();
   watch(h, 18.5 + 30);
   assert.ok(h.runtime.prop('eye')!.active || down(h.runtime));
+});
+test('one ladder for somebody who is alone, two for a crew', () => {
+  const g = ready(); watch(g, 19.5);
+  assert.deepEqual(['ladderNear', 'ladderFar'].map((id) => !!g.runtime.prop(id)?.active), [true, false]);
+  assert.equal(g.s.counters['ladders/both'], undefined);
 });
 test('the cover on the roof is where the stage draws it', async () => {
   const { DECK, PARKED, SOLID } = await import('../../src/client/stage/siege/roof.ts'), { COVER } = await import('../../content/missions/13-bus-loop/places.ts');

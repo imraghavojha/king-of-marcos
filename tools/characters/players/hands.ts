@@ -1,7 +1,7 @@
 // Hands that hold nothing: no claws. Measures them in the poses of play, and the four shapes themselves, and draws them for hands.mjs.
 import { Animator, type Shown } from '../../../src/client/characters/players/animator.ts';
 import { B, FINGERS } from '../../../src/client/characters/players/data.ts';
-import { shapes, type HandShape } from '../../../src/client/characters/players/hands.ts';
+import { carries, shapes, type HandShape } from '../../../src/client/characters/players/hands.ts';
 import { Pose, type Rig } from '../../../src/client/characters/players/skeleton.ts';
 import { newMotion, stepMovement, type MovementWorld } from '../../../src/shared/movement.ts';
 import type { PlayerState } from '../../../src/shared/types.ts';
@@ -30,6 +30,9 @@ export function hands(folder: string, print = false): string[] {
   const rig = loadRig(folder, []), out: string[] = [], round = (h: Hand) => Object.entries(h).map(([k, v]) => `${k} ${v.toFixed(1)}`).join('  ');
   const judge = (name: string, h: Hand, as: HandShape) => { const l = LIMITS[as]!, say = (t: string) => out.push(`${name}: ${t}`); if (print) console.log(name.padEnd(30), round(h)); if (h.gap > l.gap) say(`fingers stand ${h.gap.toFixed(1)} cm apart at their ends, not ${l.gap}`); if (h.tight < 1.1) say(`two fingers go into each other, ${h.tight.toFixed(1)} cm between their middles`); if (h.fan < l.fan[0] || h.fan > l.fan[1]) say(`fingers fan out by ${h.fan.toFixed(0)} degrees`); if (h.bend < l.bend[0] || h.bend > l.bend[1]) say(`fingers are bent by ${h.bend.toFixed(0)} degrees, not ${l.bend.join(' to ')}`); if (h.thumb > l.thumb) say(`the thumb stands ${h.thumb.toFixed(1)} cm off the forefinger`); if (h.thumb < 1) say('the thumb goes into the forefinger'); };
   const pose = new Pose(); for (const name of Object.keys(LIMITS) as HandShape[]) for (const S of ['L', 'R'] as const) { rig.solve(pose); FINGERS[S].forEach((b, i) => { pose.local.set(shapes(rig)[S][name].subarray(i * 4, i * 4 + 4), b * 4); rig.joint(pose, b); }); judge(`shape ${name} ${S}`, hand(rig, pose, S), name); }
+  // Bones end about 0.8 cm under the skin. A magazine is 3 cm thick, a shell 2.
+  for (const [name, thick] of [['magazine', 3], ['shell', 2]] as const) for (const S of ['L', 'R'] as const) { rig.solve(pose); FINGERS[S].forEach((b, i) => { pose.local.set(shapes(rig)[S][name].subarray(i * 4, i * 4 + 4), b * 4); rig.joint(pose, b); }); const h = hand(rig, pose, S); if (print) console.log(`holds a ${name} ${S}`.padEnd(30), round(h)); if (Math.abs(h.pinch - thick - 1.6) > 0.8) out.push(`holds a ${name}: ${(h.pinch - 1.6).toFixed(1)} cm between thumb and finger, not ${thick}`); }
+  for (const [w, open, insert, chamber, want] of [['carbine', 0.3, 0, 0, 0], ['carbine', 1, 0.4, 0, 1], ['carbine', 1, 0.8, 0, 1], ['carbine', 1, 1, 0.3, 0], ['pistol', 1, 0.5, 0, 1], ['pumpShotgun', 1, 0.05, 0, 0], ['pumpShotgun', 1, 0.6, 0, 1], ['pumpShotgun', 1, 0.99, 0, 0], ['carbine', 0, 0, 0, 0]] as const) { const is = carries(w, { open, insert, chamber }); if (Math.abs(is - want) > 0.1) out.push(`${w}, open ${open}, insert ${insert}, chamber ${chamber}: the hand holds on ${is.toFixed(2)}, not ${want}`); }
   const flat: MovementWorld = { groundHeight: () => 0 };
   // Everybody whose hand is free, over two seconds of play. The worst moment counts.
   for (const [name, change, ahead, more] of [['stands, no weapon', { unarmed: true }, 0, { lowered: true }], ['strolls, no weapon', { unarmed: true }, 0.3, { lowered: true }], ['runs, no weapon', { unarmed: true }, 1, { lowered: true }], ['walks with a pistol', { weapon: 'pistol' }, 0.3, { lowered: true }], ['crawls', { weapon: 'pistol', stance: 'downed', health: 0 }, 1, {}]] as [string, Partial<PlayerState>, number, Partial<Shown>][]) {

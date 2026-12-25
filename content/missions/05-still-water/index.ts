@@ -2,7 +2,7 @@ import type { Action, Beat, Mission, MissionContext } from '../../../src/sim/mis
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { along, areas, pocket, STRINGS, WET, walk, bearing, BELLS, COAT, FLOOR, hall, HALL, MID, start, yaw } from './places.ts';
-import { allSilent, asks, bells, byWater, deep, drift, fade, follow, gates, gather, LIT, lost, nextBell, people, search, silent, turn, wells } from './quiet.ts';
+import { allSilent, asks, bells, byWater, deep, drift, fade, follow, gates, gather, LIT, lost, nextBell, people, search, seeks, silent, turn, wells } from './quiet.ts';
 import { boards, door, keepers, knock, open, watches, wayDoor } from './choir.ts';
 import { breaths, forgotten, goesUnder, knocks, over, wayDown } from './house.ts';
 import { busy } from './hands.ts';
@@ -207,7 +207,7 @@ export default {
       quiet: true,
       arrive: [cue('lake/begins'), ...[0, 1, 2].map((i): Action => ({ setProp: 'bell' + i, active: true })), { setProp: 'key', active: false }],
       beats: [
-        alive('lake', when('key', (c) => c.elapsed > 2), building, people, bells, asks, search, follow, drift, disguise, coat, skipper, turtles, goesUnder,
+        alive('lake', when('key', (c) => c.elapsed > 2), building, people, bells, asks, search, seeks, follow, drift, disguise, coat, skipper, turtles, goesUnder,
           // What happens now comes before what one ought to know.
           when('bells', (c) => c.elapsed > 6, { fresh: 15 })),
       ],

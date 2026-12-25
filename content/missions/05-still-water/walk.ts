@@ -38,7 +38,7 @@ const plank = ({ from, to, rotten }: Plank, i: number): Piece => {
     blocks: [{ at: [0, -THIN, long / 2], half: [WIDE, THIN, long / 2 + (rotten ? 0 : 0.02)], ...wood }, ...(rotten ? [] : rails(from, to))],
     keys: rotten
       ? [{ t: 0.12, move: [0, -0.12, 0], turn: [0, 0.05, 0.12], ease: 'slam' }, { t: 0.9, move: [0, -3, 0], turn: [0, 0.5, 0.4], ease: 'fall' }]
-      : [{ t: 0.25, turn: [0, 0.04, 0.04], ease: 'slam' }, { t: 1.2, turn: [0, Math.min(0.42, Math.asin(1.75 / long)), 0], ease: 'fall' }],
+      : [{ t: 0.25, turn: [0, 0.04, 0.04], ease: 'slam' }, { t: 1.2, turn: [0, Math.asin(Math.min(Math.sin(0.42), 1.75 / long)), 0], ease: 'fall' }],
     cues: [{ t: 0, what: 'crack', at: [0, 0, long / 2], energy: rotten ? 0.3 : 0.45, dust: 0.05 }, { t: rotten ? 0.8 : 1.1, what: 'hit', at: [0, 0, long], energy: 0.4, dust: 0 }],
   };
 };

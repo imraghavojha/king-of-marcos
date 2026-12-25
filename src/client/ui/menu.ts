@@ -143,7 +143,8 @@ export function titleCard(ui: HTMLElement, mission: string) {
   ui.append(card);
   return {
     progress(part: number) { bar.style.width = `${part * 100}%`; },
-    fail(message: string) { bar.remove(); const back = pick('Back', () => { location.search = ''; }), said = el('b', '', message); said.role = 'alert'; text.replaceChildren(said, back); back.focus(); },
+    /** `again`: the same address may work in a moment, and with no connection it opens the game that is already here. */
+    fail(message: string, again = false) { bar.remove(); const back = again ? pick('Try again', () => { location.reload(); }) : pick('Back', () => { location.search = ''; }), said = el('b', '', message); said.role = 'alert'; text.replaceChildren(said, back); back.focus(); },
     async open(wait: boolean) {
       bar.style.width = '100%';
       if (wait) { bar.style.opacity = '0'; await new Promise<void>((r) => { const start = pick('Start', r); text.append(start); start.focus(); }); }

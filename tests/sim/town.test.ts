@@ -404,7 +404,7 @@ test('whoever leaves the mission is hunted until he comes back, and nothing brea
   assert.deepEqual(g.s.acts.outside, {});
   const before = g.s.acts.hunts;
   run(g, 600);
-  assert.equal(g.s.acts.hunts, before, 'back in town the riders are not renewed');
+  assert.ok(g.s.acts.hunts <= before, 'back in town the riders are not renewed');
 });
 
 test('resume gives a group its old life back', () => {

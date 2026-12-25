@@ -1,0 +1,342 @@
+[
+{
+"where": "arba: corridor 2 n, door_flat",
+"middle": [
+3527.39,
+-24.29,
+-293.49
+],
+"width": 1.13,
+"height": 2.14,
+"thick": 0.05,
+"angle": 0.738,
+"hinge": [
+3526.98,
+-25.36,
+-293.11
+]
+},
+{
+"where": "arba: home hall, door_room",
+"middle": [
+3517.87,
+-24.32,
+-292.9
+],
+"width": 0.99,
+"height": 2.08,
+"thick": 0.05,
+"angle": 3.94,
+"hinge": [
+3518.22,
+-25.36,
+-293.25
+]
+},
+{
+"where": "arba: home bed 2, door_room",
+"middle": [
+3514.53,
+-24.32,
+-290.42
+],
+"width": 0.99,
+"height": 2.08,
+"thick": 0.05,
+"angle": 2.319,
+"hinge": [
+3514.86,
+-25.36,
+-290.06
+]
+},
+{
+"where": "arba: home bed 3, door_room",
+"middle": [
+3520.32,
+-24.32,
+-291.68
+],
+"width": 0.99,
+"height": 2.08,
+"thick": 0.05,
+"angle": 5.451,
+"hinge": [
+3519.99,
+-25.36,
+-292.05
+]
+},
+{
+"where": "arba: garden door west, glazed",
+"middle": [
+3527.7,
+-30.7,
+-280.76
+],
+"width": 0.96,
+"height": 2.28,
+"thick": 0.05,
+"angle": 2.614,
+"hinge": [
+3528.12,
+-31.84,
+-280.52
+]
+},
+{
+"where": "arba: garden door west, glazed",
+"middle": [
+3529.82,
+-30.7,
+-278.64
+],
+"width": 0.96,
+"height": 2.28,
+"thick": 0.05,
+"angle": 5.162,
+"hinge": [
+3529.61,
+-31.84,
+-279.07
+]
+},
+{
+"where": "arba: garden door east, glazed",
+"middle": [
+3514.76,
+-30.7,
+-267.46
+],
+"width": 0.96,
+"height": 2.28,
+"thick": 0.05,
+"angle": 2.02,
+"hinge": [
+3514.97,
+-31.84,
+-267.03
+]
+},
+{
+"where": "arba: garden door east, glazed",
+"middle": [
+3516.88,
+-30.7,
+-265.34
+],
+"width": 0.96,
+"height": 2.28,
+"thick": 0.05,
+"angle": 5.755,
+"hinge": [
+3516.46,
+-31.84,
+-265.58
+]
+},
+{
+"where": "arba-one: garden door west, glazed",
+"middle": [
+3446.58,
+-30.27,
+-333.79
+],
+"width": 0.96,
+"height": 2.28,
+"thick": 0.05,
+"angle": 5.714,
+"hinge": [
+3446.18,
+-31.41,
+-334.05
+]
+},
+{
+"where": "arba-one: garden door west, glazed",
+"middle": [
+3444.56,
+-30.27,
+-336.0
+],
+"width": 0.96,
+"height": 2.28,
+"thick": 0.05,
+"angle": 1.979,
+"hinge": [
+3444.75,
+-31.41,
+-335.56
+]
+},
+{
+"where": "arba-one: garden door east, glazed",
+"middle": [
+3460.05,
+-30.27,
+-346.55
+],
+"width": 0.96,
+"height": 2.28,
+"thick": 0.05,
+"angle": 5.121,
+"hinge": [
+3459.86,
+-31.41,
+-346.99
+]
+},
+{
+"where": "arba-one: garden door east, glazed",
+"middle": [
+3458.03,
+-30.27,
+-348.76
+],
+"width": 0.96,
+"height": 2.28,
+"thick": 0.05,
+"angle": 2.573,
+"hinge": [
+3458.43,
+-31.41,
+-348.5
+]
+},
+{
+"where": "arba-three: garden door west, glazed",
+"middle": [
+3568.62,
+-30.11,
+-306.81
+],
+"width": 0.96,
+"height": 2.28,
+"thick": 0.05,
+"angle": 4.152,
+"hinge": [
+3568.87,
+-31.25,
+-307.22
+]
+},
+{
+"where": "arba-three: garden door west, glazed",
+"middle": [
+3570.81,
+-30.11,
+-308.85
+],
+"width": 0.96,
+"height": 2.28,
+"thick": 0.05,
+"angle": 0.417,
+"hinge": [
+3570.37,
+-31.25,
+-308.66
+]
+},
+{
+"where": "arba-three: garden door east, glazed",
+"middle": [
+3581.49,
+-30.11,
+-293.44
+],
+"width": 0.96,
+"height": 2.28,
+"thick": 0.05,
+"angle": 3.558,
+"hinge": [
+3581.93,
+-31.25,
+-293.63
+]
+},
+{
+"where": "arba-three: garden door east, glazed",
+"middle": [
+3583.68,
+-30.11,
+-295.48
+],
+"width": 0.96,
+"height": 2.28,
+"thick": 0.05,
+"angle": 1.01,
+"hinge": [
+3583.43,
+-31.25,
+-295.07
+]
+},
+{
+"where": "arba-four: garden door west, glazed",
+"middle": [
+3560.58,
+-30.78,
+-371.78
+],
+"width": 0.96,
+"height": 2.28,
+"thick": 0.05,
+"angle": 5.747,
+"hinge": [
+3560.17,
+-31.92,
+-372.02
+]
+},
+{
+"where": "arba-four: garden door west, glazed",
+"middle": [
+3558.49,
+-30.78,
+-373.92
+],
+"width": 0.96,
+"height": 2.28,
+"thick": 0.05,
+"angle": 2.012,
+"hinge": [
+3558.69,
+-31.92,
+-373.48
+]
+},
+{
+"where": "arba-four: garden door east, glazed",
+"middle": [
+3573.63,
+-30.78,
+-384.97
+],
+"width": 0.96,
+"height": 2.28,
+"thick": 0.05,
+"angle": 5.154,
+"hinge": [
+3573.43,
+-31.92,
+-385.41
+]
+},
+{
+"where": "arba-four: garden door east, glazed",
+"middle": [
+3571.54,
+-30.78,
+-387.11
+],
+"width": 0.96,
+"height": 2.28,
+"thick": 0.05,
+"angle": 2.605,
+"hinge": [
+3571.95,
+-31.92,
+-386.87
+]
+}
+]

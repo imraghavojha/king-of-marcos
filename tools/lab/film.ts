@@ -16,7 +16,8 @@ import { levelFor, simBuild } from './level.ts';
 import { sheet } from './beside.ts';
 import { otherGame } from '../../src/lab/build.ts';
 import { claim, loaded, stage, surplus, type Stage } from './stage.ts';
-import { faults, flash, row, type Fault } from './picture.ts';
+import { QUALITY } from '../../src/client/render/quality.ts';
+import { faults, flash, row, sharp, sharpness, type Fault } from './picture.ts';
 import { plan, planMoment, type Moment, type Plan } from './plan.ts';
 
 // The game runs for a while before the camera does, so that everything near the player has arrived and faded in.
@@ -115,10 +116,12 @@ async function finish(out: string, { mission, id, tier, alone, taken, p }: Kept)
   const gaps = rows.slice(1).filter((r) => r.every > 3000).map((r) => `for ${(r.every / 1000).toFixed(0)} s until ${mark((r.at - rows[0].at) / 1000)}`);
   const every = rows.slice(1).map((r) => r.every).sort((a, b) => a - b), at = (q: number) => every[Math.floor(every.length * q)] ?? 0, pace = (rows.at(-1)!.tick - rows[0].tick) / 30 / long, count = new Map<string, number>();
   for (const f of list) count.set(f.what, (count.get(f.what) ?? 0) + 1);
+  const q = QUALITY[tier as keyof typeof QUALITY] ?? QUALITY.high, sharpAt = sharpness(rows, q.minScale);
   let text = [
     `# ${mission}, ${clock(p.from)} to ${clock(p.to)}`, '', `${tier}, ${size}, ${alone ? 'GPU alone' : 'GPU shared with others'}, build ${taken.build}. Watch the game itself: report \`${id}\` in the lab.`,
     taken.apart === null ? 'The film shows exactly the game that was played.' : `**This build plays the recording differently since ${clock(taken.apart)}.** It was made on build ${p.recording.build}. What the player does may make no sense after that.`, '',
     `Frames: ${(every.length / long).toFixed(0)} per second, half within ${at(0.5).toFixed(1)} ms, 95% within ${at(0.95).toFixed(1)} ms, ${every.filter((e) => e > 50).length} over 50 ms. The game ran at ${Math.round(pace * 100)}% of its speed.`,
+    sharp(sharpAt, q.minScale, q.gpuBudgetMs, alone),
     taken.memory,
     ...(taken.crashed ? [taken.crashed] : []),
     ...(gaps.length ? [`**Everything stood still** ${gaps.join(', ')}. That is usually this Mac (memory, or the battery guard) and not the game. The film shows a still picture there.`] : []),
@@ -132,7 +135,7 @@ async function finish(out: string, { mission, id, tier, alone, taken, p }: Kept)
   // The five seconds in which it was slowest, which an average hides.
   const slowest = Array.from({ length: Math.max(1, Math.ceil(long / 5)) }, (_, i) => { const mine = rows.slice(1).filter((r) => Math.floor((r.at - rows[0].at) / 5000) === i).map((r) => r.every).sort((a, b) => a - b); return { at: i * 5, most: mine.length > 20 ? mine[Math.floor(mine.length * 0.95)] : 0 }; }).reduce((a, b) => (b.most > a.most ? b : a));
   writeFileSync(join(out, 'FILM.md'), text);
-  writeFileSync(join(out, 'film.json'), JSON.stringify({ mission, report: id, build: taken.build, tier, size, apart: taken.apart, from: p.from, to: p.to, seconds: long, alone, frames: { perSecond: every.length / long, half: at(0.5), most: at(0.95), long: every.filter((e) => e > 50).length, pace, slowest }, bodies, worst, ...(p.steps && { steps: p.steps.map((x) => ({ id: x.id, at: when(x.from), seconds: (x.to - x.from) / 30, seen: x.seen })) }), faults: list, errors: taken.errors, crashed: taken.crashed, stills, moments: p.moments, rows: rows.map((r) => [+((r.at - rows[0].at) / 1000).toFixed(3), r.tick, ...r.eye.map((v) => +v.toFixed(3)), +r.yaw.toFixed(4), +r.pitch.toFixed(4), +r.scene]) }));
+  writeFileSync(join(out, 'film.json'), JSON.stringify({ mission, report: id, build: taken.build, tier, size, apart: taken.apart, from: p.from, to: p.to, seconds: long, alone, frames: { perSecond: every.length / long, half: at(0.5), most: at(0.95), long: every.filter((e) => e > 50).length, pace, slowest }, resolution: sharpAt, bodies, worst, ...(p.steps && { steps: p.steps.map((x) => ({ id: x.id, at: when(x.from), seconds: (x.to - x.from) / 30, seen: x.seen })) }), faults: list, errors: taken.errors, crashed: taken.crashed, stills, moments: p.moments, rows: rows.map((r) => [+((r.at - rows[0].at) / 1000).toFixed(3), r.tick, ...r.eye.map((v) => +v.toFixed(3)), +r.yaw.toFixed(4), +r.pitch.toFixed(4), +r.scene, ...(r.scale === undefined ? [] : [+r.scale.toFixed(3), +(r.chip ?? 0).toFixed(1)])]) }));
   // Who stood in the picture, and where he stood about. Played again without a screen, with the camera of the film. Nothing here may cost the film.
   const crowd = await import('./blocked.ts').then(async (b) => { const g = await b.replay(id); return [...b.spots(g), ...(g.lost !== null ? [`Not looked at after ${clock(g.lost)} of the game: it goes on differently there.`] : [])]; }).catch((error) => [`Could not be found out: ${String(error).split('\n')[0]}`]);
   text += `\n## In the way, and standing about\n\n${crowd.length ? crowd.map((c) => `- ${c}`).join('\n') : 'Nobody, and never.'}\n`;
@@ -186,11 +189,11 @@ async function take(scene: Stage, o: Parameters<typeof capture>[0]): Promise<Tak
     }
     whole();
     await page.evaluate(({ port, to }) => {
-      const w = window as never as { __lab: { speed: number; until: number; film: number[][] }; __film: { began: number; sent?: number; most?: number; error?: string; stop?: () => Promise<void> } };
+      const w = window as never as { __lab: { speed: number; until: number; film: number[][] }; __film: { began: number; sent?: number; most?: number; error?: string; again?: number; stop?: () => Promise<void> } };
       w.__film = { began: 0 };
       // At once, or the next look at the clock takes the end of the warm-up for the end of the film.
       w.__lab.until = to;
-      document.addEventListener('mousedown', (e) => { e.stopImmediatePropagation(); void (async () => {
+      const open = (e: Event) => { e.stopImmediatePropagation(); void (async () => {
         try {
           const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 60, width: 1920, height: 1080 }, preferCurrentTab: true, audio: false } as never), socket = new WebSocket(`ws://127.0.0.1:${port}`);
           await new Promise((r, bad) => { socket.onopen = r; socket.onerror = bad; });
@@ -217,16 +220,23 @@ async function take(scene: Stage, o: Parameters<typeof capture>[0]): Promise<Tak
           }, 400);
           m.start(1000);
           w.__film.stop = () => new Promise((r) => { m.onstop = () => { void sending.then(() => { socket.close(); r(); }); }; m.stop(); });
-        } catch (error) { w.__film.error = String(error); }
-      })(); }, { once: true, capture: true });
+        } catch (error) {
+          // On a busy Mac Chrome sometimes gives up opening the tab as a source. It needs a new click for a new try.
+          if (/Timeout starting video source/.test(String(error)) && (w.__film.again ?? 0) < 2) { w.__film.again = (w.__film.again ?? 0) + 1; document.addEventListener('mousedown', open, { once: true, capture: true }); }
+          else w.__film.error = String(error);
+        }
+      })(); };
+      document.addEventListener('mousedown', open, { once: true, capture: true });
     }, { port: (sink.address() as { port: number }).port, to: o.to });
     await page.mouse.click(4, 4);
-    const state = () => page.evaluate(() => { const w = window as never as { __lab: { tick: number; until: number }; __film: { error?: string } }; return { tick: w.__lab.tick, until: w.__lab.until, error: w.__film.error }; });
+    const state = () => page.evaluate(() => { const w = window as never as { __lab: { tick: number; until: number }; __film: { error?: string; again?: number } }; return { tick: w.__lab.tick, until: w.__lab.until, error: w.__film.error, again: w.__film.again ?? 0 }; });
+    let again = 0;
     for (;;) {
       await page.waitForTimeout(1000);
       const s = await state(); await pulse.beat(page);
       whole();
       if (s.error) throw new Error(`The tab could not be filmed: ${s.error}`);
+      if (s.again > again) { again = s.again; same = 0; console.log('Chrome did not open the tab as a source in time. Trying again.'); await page.mouse.click(4, 4); }
       if (s.tick >= s.until) break;
       same = s.tick === last ? same + 1 : 0; last = s.tick;
       if (same > 25) throw new Error(`The game stopped at step ${s.tick}`);

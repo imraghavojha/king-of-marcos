@@ -118,7 +118,9 @@ export function moment(c: C) {
     // At the dam those with the hammers stay before all others.
     const first = (i: number) => near(i) - (a.groups[a.group[i]] === 'crew' ? 99 : 0);
     up.sort((i, j) => first(i) - first(j));
-    for (const i of up.slice((c.id === 'water' ? 2 : 1) + s.players.length)) if (a.groups[a.group[i]] !== 'crew') pose(g, i, 'flee');
+    // The posts on the banks stand where they were put. Nobody walks past them, and they shoot only at whoever is heard.
+    const stays = (group: string) => group === 'crew' || group === 'nestEast' || (group === 'nest' && c.id === 'dam');
+    for (const i of up.slice((c.id === 'water' ? 2 : 1) + s.players.length)) if (!stays(a.groups[a.group[i]])) pose(g, i, 'flee');
   }
   letRampGo(c);
   if (!step || step === 'over') return;
@@ -193,8 +195,15 @@ function look(c: C, first: number) {
 export function pointer(c: C): Vec3 | null {
   if (c.big === '') {
     // From the wagon round along the east bank, not through them.
-    const p = host(c).s.players.filter(alive).sort((a, b) => a.position[2] - b.position[2])[0]?.position;
-    return p && along(p[0], p[2]).s > 34 ? (p[1] < -42.2 || p[2] > 76 ? [480.5, -41.5, Math.min(84, p[2] - 8)] : [478.5, -41.5, 62]) : PIN;
+    const first = host(c).s.players.filter(alive).sort((a, b) => a.position[2] - b.position[2])[0], p = first?.position;
+    // No bus gets up there. Whoever still sits in it is shown where to get out: beside it, towards the dam.
+    const ride = first && first.vehicle !== null && host(c).s.vehicles.find((v) => v.id === first.vehicle);
+    if (ride) return [ride.position[0], ride.position[1], ride.position[2] - 4];
+    if (!p) return PIN;
+    const { s } = along(p[0], p[2]);
+    // Whoever stands in the bed goes up it, close under the east bank. The bank is a wall there: an arrow that pointed over it left people standing below it for minutes.
+    if (s > 34 && p[1] < -42.2) return inBed(s - 14, down(s - 14).half - 2, p[1]);
+    return s > 34 ? (p[2] > 76 ? [480.5, -41.5, Math.min(84, p[2] - 8)] : [478.5, -41.5, 62]) : PIN;
   }
   if (c.big === 'pin') return PIN;
   if (c.big === 'over' || c.big === 'lookback') return null;

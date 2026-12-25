@@ -110,6 +110,23 @@ test('stepping off he catches the lip behind him, stays 2 m below it, shoots wit
   assert.ok(run.worst < 0.1, `corrected by ${run.worst} m at ${run.worstAt}`);
 });
 
+test('where hanging has no use he pulls himself up unasked, even while he aims', () => {
+  const climbs: CourseDef = { ...wide, edges: wide.edges!.map((e) => ({ ...e, climbs: 0.9 })) };
+  const run = online(climbs, [0, 20, 0.4], 130, (t, g) => (t < 45 ? hanging(t, g) : { yaw: 0, weaponSlot: 1, buttons: B.aim }));
+  assert.ok(run.kinds.has('hang') && run.kinds.has('pull'), [...run.kinds].join());
+  assert.ok(run.me.position[1] === 20 && run.me.position[2] > 0 && !run.me.stunt, run.me.position.join());
+  assert.ok(run.worst < 0.1, `corrected by ${run.worst} m at ${run.worstAt}`);
+});
+
+test('and if something stands above him, he goes on hand over hand to where there is room', () => {
+  const desk = { id: 'desk', at: [0.3, 20, 0.5] as Vec3, late: true as const, blocks: [{ at: [0, 0.6, 0] as Vec3, half: [0.8, 0.6, 0.45] as Vec3 }], keys: [] };
+  const blocked: CourseDef = { ...wide, pieces: [...wide.pieces!, desk], edges: wide.edges!.map((e) => ({ ...e, climbs: 0.9 })) };
+  const run = online(blocked, [0, 20, 0.4], 220, (t, g) => (t < 45 ? hanging(t, g) : { yaw: 0, weaponSlot: 1, buttons: B.aim }), { setup: [{ piece: 'desk', do: 'start', in: 1 }] });
+  assert.ok(run.kinds.has('hang') && run.kinds.has('pull'), [...run.kinds].join());
+  assert.ok(run.me.position[1] === 20 && run.me.position[0] < -0.6 && !run.me.stunt, 'the nearer side: ' + run.me.position.join());
+  assert.ok(run.worst < 0.1, `corrected by ${run.worst} m at ${run.worstAt}`);
+});
+
 test('he jumps from one lip to the next, and up again', () => {
   const run = online(wide, [0, 20, 0.4], 170, (t, g) =>
     t < 60 ? hanging(t, g) : t < 100 ? { yaw: 0, moveY: 1, buttons: t === 62 ? B.jump : 0 } : { yaw: 0, moveY: t < 130 ? 1 : 0 });

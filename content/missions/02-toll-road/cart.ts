@@ -4,6 +4,7 @@ import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { threat } from './ines.ts';
 import { lines } from './lines.ts';
+import { stolen, theft, theirEnd } from './tug.ts';
 
 // The burger place, an hour later. The toll has taken the batteries out of every car, so that nobody leaves without having paid. They
 // stand on a hand cart by the fence. Somebody pulls it, and somebody keeps the others off. Then two hoods, and at one of them stands Walt.
@@ -11,7 +12,7 @@ import { lines } from './lines.ts';
 type C = MissionContext;
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 export const CART: Vec3 = [2401.5, -28.7, -347.5];
-/** Between the two cars, out of the fire. */
+/** Between the two cars. */
 export const CARS_AT: Vec3 = [2409, -28.9, -382.8];
 export const HOODS = { one: [2413.4, -28.4, -385.2], two: [2405.9, -28.1, -385.7] } as const satisfies Record<string, Vec3>;
 type Hood = keyof typeof HOODS;
@@ -24,6 +25,10 @@ export const closed: Action[] = props.map(({ id }) => ({ setProp: id, active: fa
 export const ready = (c: C) => c.counters.ready !== undefined;
 export const there = (c: C) => c.counters['cart/there'] !== undefined;
 export const fitted = (c: C, id: Hood) => c.counters['fitted/' + id] !== undefined;
+/** It is on its way, whoever's hand is on it at the moment. Once it has stood still for five seconds it is the cart again that wants somebody. */
+export const cartRolls = (c: C) => c.counters['cart/moves'] !== undefined && since(c, 'cart/last') < 5;
+/** Seconds Walt leaves it to them. He says something about it meanwhile. */
+const LEAVES = 40, AGAIN = 7;
 const EMPTY = 91;
 /** Where his hands are when he works on it. */
 const beside = (id: Hood): Vec3 => [HOODS[id][0] + 0.7, HOODS[id][1] - 0.6, HOODS[id][2] + 0.9];
@@ -55,10 +60,12 @@ function pulls(c: C) {
     if (mark(c, 'cart/moves')) c.act({ signal: 'cart/moves' });
   }
   n['cart/last'] ??= c.tick;
+  // First she has something to say to him.
+  if (n['said/inesHome'] === undefined && c.elapsed < 7 && c.person('ines')) return;
   if (theirs) walt(c, cart.position, 3);
   else if (n['cart/walt'] === undefined) {
     // Nobody takes it, or nobody any more: he spits in his hands, and from then on he stays with it.
-    if (walt(c, cart.position, 3) && since(c, 'cart/last') > (n['cart/moves'] === undefined ? 16 : 7)) {
+    if (walt(c, cart.position, 3) && since(c, 'cart/last') > (n['cart/moves'] === undefined ? LEAVES : AGAIN)) {
       n['cart/walt'] = c.tick;
       if (mark(c, 'said/waltPulls')) c.act(lines.waltPulls);
     }
@@ -70,6 +77,8 @@ function pulls(c: C) {
       if (d > 1.2) { const x = cart.position[0] + dx * (1 - 1.2 / d), z = cart.position[2] + dz * (1 - 1.2 / d); cart.position = [x, g.world.groundHeight(x, z, cart.position[1] + 0.6), z]; }
     }
   }
+  if (n['cart/moves'] === undefined && n['cart/walt'] === undefined) ([[17, lines.waltBack], [29, lines.waltWaits]] as const).forEach(([at, line], k) => { if (since(c, 'cart/last') > at && mark(c, 'said/waltWaits/' + k)) c.act(line); });
+  theirEnd(c);
   n['cart/left'] = flat(cart.position, CARS_AT);
   if (c.used('cart/pull') || flat(cart.position, CARS_AT) < 3) {
     mark(c, 'cart/there');
@@ -81,8 +90,10 @@ function pulls(c: C) {
 /** Two cars, and Walt at the one nobody else is at. */
 function fits(c: C) {
   const n = c.counters, ids = Object.keys(HOODS) as Hood[];
+  let away = false;
+  theft(c, (id) => !fitted(c, id) && c.work('fit/' + id) < 0.25 && (n['walt/' + id] ?? 0) < WALT * 8, (at) => { away = true; return walt(c, at, 3); });
   for (const id of ids) {
-    if (fitted(c, id)) continue;
+    if (fitted(c, id) || stolen(c) === id) continue;
     if (!c.prop('fit/' + id)!.active && !c.used('fit/' + id)) c.act({ setProp: 'fit/' + id, active: true });
     if (!c.used('fit/' + id) && (n['walt/' + id] ?? 0) < WALT * 30) continue;
     mark(c, 'fitted/' + id);
@@ -92,8 +103,8 @@ function fits(c: C) {
     c.act({ signal: 'battery/' + id });
     if (mark(c, 'said/fitted')) c.act(lines.fitted);
   }
-  const open = ids.filter((id) => !fitted(c, id));
-  if (!open.length) return;
+  const open = ids.filter((id) => !fitted(c, id) && stolen(c) !== id);
+  if (!open.length || away) return;
   // He keeps to the hood he has begun, unless somebody else has more of it done.
   const his = open.reduce((a, b) => ((n['walt/' + b] ?? 0) - c.work('fit/' + b) * 900 > (n['walt/' + a] ?? 0) - c.work('fit/' + a) * 900 ? b : a));
   if (walt(c, beside(his), 3)) n['walt/' + his] = (n['walt/' + his] ?? 0) + 1;

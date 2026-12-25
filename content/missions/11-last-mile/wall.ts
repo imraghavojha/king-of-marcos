@@ -14,8 +14,22 @@ const stands = (c: C, [x, , z]: readonly number[]) => {
   return false;
 };
 const ALL = [...WAGONS.map((s) => wagon(s)), ...HALVES.map(([x, y, z]): [number, number, number] => [x, y, z])];
+/** Half a wagon in the street stops whoever is careless, and nobody for long: with a bumper against it for two seconds it gives way. */
+function leans(c: C) {
+  const g = host(c);
+  HALVES.forEach(([x, y, z], k) => {
+    const key = 'half/' + k, by = g.s.vehicles.some((v) => v.occupants.length && v.health > 0 && Math.abs(v.speed) < 5 && Math.hypot(v.position[0] - x, v.position[2] - z) < 5.4);
+    if (!by || !stands(c, [x, y, z])) return void (c.counters[key] !== undefined && (c.counters[key] = Math.max(0, c.counters[key] - 1)));
+    if ((c.counters[key] = (c.counters[key] ?? 0) + 1) < 60) return;
+    for (const j of g.world.around(x, z, 1.5)) {
+      const { b, panel } = g.world.boxes[j], base = g.world.panelBase(b);
+      if (b >= WALL && base !== undefined && g.world.hp[j] > 0 && Math.hypot(panel.center[0] - x, panel.center[2] - z) < 0.5) c.act({ collapse: b, panels: [j - base] });
+    }
+  });
+}
 /** Every wagon that has become firewood, once: `wagon/<number>/gone`. The first five are the wall. */
 export function wagons(c: C) {
+  leans(c);
   ALL.forEach((at, k) => {
     if (c.counters['wagon/' + k] !== undefined || !c.near(at as [number, number, number], 14) || stands(c, at)) return;
     mark(c, 'wagon/' + k);
@@ -36,6 +50,8 @@ export function wall(c: C) {
     c.act({ signal: 'wall/drum' });
     c.act(lines.wall);
   }
+  // Three seconds later, always. It is the whole idea of the place.
+  if (c.tick - (c.counters['wall/drum'] ?? c.tick) === 90 && mark(c, 'said/yards')) c.act({ speaker: 'dhruv', line: 'They watch the street. Not the yards.' });
   const up = WAGONS.map((_, k) => c.counters['wagon/' + k] === undefined), was = c.counters['wall/left'] ?? WAGONS.length, left = up.filter(Boolean).length;
   c.counters['wall/left'] = left;
   if (left < was) {

@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, busYaw, groups, ids, start, starts, structures } from './places.ts';
-import { ahead, board, called, calm, coach, everybody, people, place, queued, ride, volley } from './crowd.ts';
-import { aboard, bridge, course, down, edge, rolled, rolling, tower, LADDERS, WALL } from './bridge.ts';
+import { ahead, board, called, calm, coach, everybody, people, place, queued, ride, upstairs, volley } from './crowd.ts';
+import { aboard, bridge, course, down, edge, rolled, rolling, tower, AFTER, LADDERS, NEARER, OVER, SIGN, STANDS } from './bridge.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { drive, gawk, jolt } from './home.ts';
@@ -35,7 +35,7 @@ const next = (c: C) => {
   const me = c.players.find((p) => p.health > 0)?.position ?? start;
   const left = ids.filter((id) => !called(c, id)).map((id) => place(c, id));
   left.sort((a, b) => Math.hypot(a[0] - me[0], a[1] - me[1], a[2] - me[2]) - Math.hypot(b[0] - me[0], b[1] - me[1], b[2] - me[2]));
-  return left[0] ?? coach(c)?.position ?? areas.bus.center;
+  return upstairs(c, left[0] ?? coach(c)?.position ?? areas.bus.center);
 };
 const towerParts = [
   alive('people', people),
@@ -90,19 +90,19 @@ export default {
       beacon: 'bus',
       arrive: [cue('film/rain'), cue('bus/horn')],
       population: [
-        { id: 'fire', kind: 'camp', at: 'porch', count: [5, 6, 8, 9], units: ['levy', 'spearman', 'levy', 'priest'], contingent: 'pilgrims' },
-        { id: 'mall', kind: 'patrol', at: 'mallMid', count: [3, 4, 5, 6], contingent: 'pilgrims' },
-        { id: 'west', kind: 'patrol', at: 'mallWest', count: [3, 4, 4, 5], contingent: 'redBoar', units: ['sergeant', 'crossbowman', 'levy'] },
+        { id: 'fire', kind: 'camp', pastime: true, at: 'porch', count: [5, 6, 8, 9], units: ['levy', 'spearman', 'levy', 'priest'], contingent: 'pilgrims' },
+        { id: 'mall', kind: 'patrol', pastime: true, at: 'mallMid', count: [3, 4, 5, 6], contingent: 'pilgrims' },
+        { id: 'west', kind: 'patrol', pastime: true, at: 'mallWest', count: [3, 4, 4, 5], contingent: 'redBoar', units: ['sergeant', 'crossbowman', 'levy'] },
         { id: 'bows', kind: 'guard', at: 'gallery', count: [2, 2, 3, 4], units: ['crossbowman'], contingent: 'redBoar' },
-        { id: 'shop', kind: 'looters', at: 'shop', count: [3, 3, 4, 5], units: ['looter', 'looter', 'crossbowman'], contingent: 'redBoar' },
-        { id: 'market', kind: 'looters', at: 'market', count: [2, 3, 4, 4], units: ['looter', 'looter', 'crossbowman'], contingent: 'redBoar' },
-        { id: 'kitchen', kind: 'camp', at: 'food', count: [4, 5, 6, 7], contingent: 'redBoar', units: ['levy', 'looter', 'levy', 'crossbowman'] },
-        { id: 'booths', kind: 'stragglers', at: 'georgys', groups: 2, contingent: 'pilgrims' },
+        { id: 'shop', kind: 'looters', pastime: true, at: 'shop', count: [3, 3, 4, 5], units: ['looter', 'looter', 'crossbowman'], contingent: 'redBoar' },
+        { id: 'market', kind: 'looters', pastime: true, at: 'market', count: [2, 3, 4, 4], units: ['looter', 'looter', 'crossbowman'], contingent: 'redBoar' },
+        { id: 'kitchen', kind: 'camp', pastime: true, at: 'food', count: [4, 5, 6, 7], contingent: 'redBoar', units: ['levy', 'looter', 'levy', 'crossbowman'] },
+        { id: 'booths', kind: 'stragglers', pastime: true, at: 'georgys', groups: 2, contingent: 'pilgrims' },
         { id: 'hall', kind: 'guard', at: 'desk', count: [2, 3, 3, 4], units: ['manAtArms', 'spearman'] },
-        { id: 'bowlmen', kind: 'camp', at: 'bowl', count: [3, 4, 5, 6], contingent: 'pilgrims' },
-        { id: 'landing', kind: 'guard', at: [-545.7, 14.27, 12], count: [2, 2, 3, 3], units: ['spearman', 'levy'] },
-        { id: 'papers', kind: 'looters', at: 'offices', count: [2, 2, 3, 3], units: ['looter', 'levy'], contingent: 'redBoar' },
-        { id: 'dance', kind: 'camp', at: 'grand', count: [5, 6, 7, 9], contingent: 'pilgrims' },
+        { id: 'bowlmen', kind: 'camp', pastime: true, at: 'bowl', count: [3, 4, 5, 6], contingent: 'pilgrims' },
+        { id: 'landing', kind: 'guard', pastime: true, at: [-545.7, 14.27, 12], count: [2, 2, 3, 3], units: ['spearman', 'levy'] },
+        { id: 'papers', kind: 'looters', pastime: true, at: 'offices', count: [2, 2, 3, 3], units: ['looter', 'levy'], contingent: 'redBoar' },
+        { id: 'dance', kind: 'camp', pastime: true, at: 'grand', count: [5, 6, 7, 9], contingent: 'pilgrims' },
       ],
       pressure: { limit: 6, rest: [26, 40], mix: looting, goals: ['kill', 'cut'], mobs: false },
       beats: [
@@ -131,12 +131,12 @@ export default {
       arrive: [cue('bus/lamps')],
       population: [
         { id: 'archers', kind: 'guard', at: 'driveNorth', count: [2, 3, 4, 5], units: ['crossbowman', 'pavise'], contingent: 'redBoar' },
-        { id: 'ramp', kind: 'guard', at: 'rampDeck', count: [2, 3, 4, 4], units: ['manAtArms', 'crossbowman'] },
-        { id: 'under', kind: 'patrol', at: 'lowDeck', count: [3, 4, 5, 5], units: ['engineer', 'manAtArms', 'levy'] },
-        { id: 'deckmen', kind: 'guard', at: 'topDeck', count: [2, 2, 3, 4], units: ['climber', 'levy'] },
-        { id: 'lobbymen', kind: 'looters', at: 'games', count: [3, 3, 4, 5], units: ['looter', 'looter', 'crossbowman'], contingent: 'redBoar' },
+        { id: 'ramp', kind: 'guard', pastime: true, at: 'rampDeck', count: [2, 3, 4, 4], units: ['manAtArms', 'crossbowman'] },
+        { id: 'under', kind: 'patrol', pastime: true, at: 'lowDeck', count: [3, 4, 5, 5], units: ['engineer', 'manAtArms', 'levy'] },
+        { id: 'deckmen', kind: 'guard', pastime: true, at: 'topDeck', count: [2, 2, 3, 4], units: ['climber', 'levy'] },
+        { id: 'lobbymen', kind: 'looters', pastime: true, at: 'games', count: [3, 3, 4, 5], units: ['looter', 'looter', 'crossbowman'], contingent: 'redBoar' },
         { id: 'pickets', kind: 'guard', at: 'driveWest', count: [4, 5, 6, 8], units: ['manAtArms', 'levy', 'levy'] },
-        { id: 'street', kind: 'patrol', at: 'matthews', count: [3, 4, 5, 6], contingent: 'pilgrims' },
+        { id: 'street', kind: 'patrol', pastime: true, at: 'matthews', count: [3, 4, 5, 6], contingent: 'pilgrims' },
       ],
       pressure: { limit: 6, rest: [26, 38], mix: works, goals: ['kill', 'hold', 'cut'], mobs: false },
       beats: [
@@ -163,7 +163,7 @@ export default {
       goal: 'Up on the garage',
       region: ['deckEdge'],
       // First the lit stair at the corner, then the edge, then their side of the bridge, and back.
-      beacon: (c) => (['street', 'comes', 'rams', 'falls', 'look back'].includes(c.big) ? null : c.big === 'across' ? aboard(0, 12, 1) : c.big ? 'deckEdge' : c.players.some((p) => p.health > 0 && p.position[1] > 24) ? WALL : 'launcher'),
+      beacon: (c) => (c.big === 'rams' ? NEARER : c.big === 'street' ? STANDS : c.big === 'comes' ? SIGN : ['tips', 'falls'].includes(c.big) ? AFTER : c.big === 'look back' ? OVER : c.big === 'across' ? aboard(0, 12, 1) : c.big ? 'deckEdge' : c.players.some((p) => p.health > 0 && p.position[1] > 24) ? SIGN : upstairs(c, areas.launcher.center)),
       // Dusk. What is left of the day is a strip behind the tower.
       arrive: [{ weather: 'storm', hour: 16.9 }, { reward: 'ammo', at: 'queue' }, { reward: 'heal', at: 'queue' }, { reward: 'ammo', at: 'launcher' }, { person: 'lee', kind: 'student', at: [-617, 24.91, -36] },],
       quiet: true,
@@ -179,6 +179,8 @@ export default {
       breath: 14,
       // The loop itself is not in it: whoever walks there has not left yet.
       region: ['road'],
+      // Not by walking there: whoever went south in the rain had no queue and no tower.
+      enter: 'done',
       beacon: (c) => {
         const bus = coach(c), aboard = c.players.some((p) => p.vehicle !== null);
         if (bus && aboard) return ahead(bus.position);
@@ -188,10 +190,10 @@ export default {
       // Whoever begins here finds the road without a tower in it.
       arrive: [cue('bus/go'), cue('bus/horn'), { piece: 'roller', do: 'remove' }, { piece: 'keep', do: 'remove' }, { reward: 'repair', at: 'queue' }, { reward: 'ammo', at: 'comanche' }, { reward: 'ammo', at: 'corner' }],
       population: [
-        { id: 'carts', kind: 'camp', at: 'comanche', count: [6, 7, 9, 10], contingent: 'pilgrims' },
-        { id: 'mccoymen', kind: 'patrol', at: 'mccoy', count: [4, 5, 6, 7], contingent: 'redBoar' },
-        { id: 'cornermen', kind: 'guard', at: 'corner', count: [4, 5, 6, 7], units: ['spearman', 'levy', 'crossbowman'] },
-        { id: 'woodsmen', kind: 'stragglers', at: 'woods', groups: 2, count: 3 },
+        { id: 'carts', kind: 'camp', pastime: true, at: 'comanche', count: [6, 7, 9, 10], contingent: 'pilgrims' },
+        { id: 'mccoymen', kind: 'patrol', pastime: true, at: 'mccoy', count: [4, 5, 6, 7], contingent: 'redBoar' },
+        { id: 'cornermen', kind: 'guard', pastime: true, at: 'corner', count: [4, 5, 6, 7], units: ['spearman', 'levy', 'crossbowman'] },
+        { id: 'woodsmen', kind: 'stragglers', pastime: true, at: 'woods', groups: 2, count: 3 },
       ],
       pressure: { limit: 10, rest: [10, 18], mix: chase },
       beats: [
@@ -200,8 +202,9 @@ export default {
         { id: 'gawk', when: (c) => (c.elapsed > 0.2 ? (gawk(c), true) : false), actions: [] },
         alive('life', life),
         { id: 'aboard', when: () => true, actions: [cue('bus/doors')] },
-        { id: 'sit', when: (c) => c.elapsed > 1 && ids.every((id) => queued(c, id)) && (c.elapsed > 25 || (!!coach(c) && !!c.near(coach(c)!.position, 12))), actions: [lines.go] },
-        { id: 'van', when: (c) => c.elapsed > 1 && ids.some((id) => !queued(c, id)), actions: [lines.late] },
+        { id: 'sit', when: (c) => c.elapsed > 1 && (ids.every((id) => queued(c, id)) || !ids.some((id) => called(c, id))) && (c.elapsed > 25 || (!!coach(c) && !!c.near(coach(c)!.position, 12))), actions: [lines.go] },
+        // Whoever begins the game here has them all on board.
+        { id: 'van', when: (c) => c.elapsed > 1 && ids.some((id) => !queued(c, id)) && ids.some((id) => called(c, id)), actions: [lines.late] },
         { id: 'gone', when: (c) => (c.elapsed > 1.2 ? (board(c), true) : false), actions: [] },
         { id: 'horses', when: (c) => !!c.near('driveWest', 40), actions: [{ send: ['cavalry', 'cavalry'], from: 'driveNorth', contingent: 'orsola', horn: true }] },
         { id: 'more', when: (c) => !!c.near('mccoy', 40), actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'comanche', contingent: 'orsola' }] },

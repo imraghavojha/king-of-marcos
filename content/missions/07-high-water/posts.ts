@@ -37,5 +37,16 @@ export const posts: Scene[] = [
 export const PILE: Vec3 = [447.6, -41.4, 51.4];
 /** The bus that dragged the trunks here. It stands on the grass of the east bank, its nose to the road, still chained to the brace. */
 export const BUS = { at: [483, -40.7, 43.4] as Vec3, yaw: -1.5, tag: 'gate' };
+/**
+ * Crossbows on the bank, behind their shields. They see all three pins and the heap of timber, and shoot only at whoever makes
+ * noise (plan `nest`). So the quiet way stays quiet, and the loud one is one for two: somebody is heard, and somebody else comes over
+ * the lawn behind them. Alone there are two bottles. They have a fire, so that nobody learns of them by being hit.
+ */
+export const nests: { id: string; at: Vec3; count: [number, number, number, number] }[] = [
+  { id: 'nest', at: [446, -41.3, 61], count: [3, 5, 6, 8] },
+  // Three and four can be in two places, so there are two. This one sees the drum as well.
+  { id: 'nestEast', at: [483, -41.3, 62], count: [0, 0, 6, 8] },
+];
+export const BOTTLES: Vec3[] = [[450.4, -41.4, 49.6], [479.6, -41.3, 47.2]];
 /** Metres it can go before the chain is tight. */
 export const SLACK = 6;

@@ -110,7 +110,8 @@ export const areas = {
   bar: mark(spot(10, 1.7, 4.3), 2.2),
   /** The part of the eighth floor that goes, and the part that stays. */
   leans: part(8, -16.2, 0.8, -2.2, 11.4), stays: part(8, -0.6, 0.8, 10, 11.4),
-  edge: mark(spot(8, 3, 4.6)), boards: mark(spot(8, -4, 4.4)), cracks: part(8, -6.6, 1, 4.8, 8.4),
+  /** Near enough to the torn edge that nobody turns his back on it on the way there, and beside whoever hangs on it. */
+  edge: mark(spot(8, 1.3, 4.6)), rim: mark(spot(8, -0.3, 4.3)), boards: mark(spot(8, -4, 4.4)), cracks: part(8, -6.6, 1, 4.8, 8.4),
   eightA: mark(coreA(8)), eightB: mark(coreB(8)),
   racks: part(7, -16, -15, 10, 0),
   sixWindow: mark([134, levels[5], 67.5], 3),
@@ -307,11 +308,11 @@ const TIPS: NonNullable<CourseDef['pieces']>[number]['keys'] = [
 export const HELD = 6;
 /**
  * The torn edge of the half that stays. Its bars still hold on to the other half: when that sinks they pull the edge up, and it stands there
- * bent, as high as a chest, with the bars sticking out. Nobody walks over it by mistake. In the middle it is only
+ * bent, as high as a hip, with the bars sticking out: higher, and it would hide the end from whoever stands behind it. Nobody walks over it by mistake. In the middle it is only
  * knee-high, so that one can reach down to the man who hangs there. It goes when the half goes. Tower metres along the crack; WIDE is how much of the
  * floor bends up.
  */
-export const BRINK: { id: string; y: number; Y: number; WIDE: number }[] = [{ id: 'brink', y: 0.75, Y: 3.65, WIDE: 0.95 }, { id: 'brinkGap', y: 3.65, Y: 4.95, WIDE: 0.56 }, { id: 'brinkFront', y: 4.95, Y: 8.7, WIDE: 0.95 }, { id: 'brinkBack', y: -12.3, Y: -8.7, WIDE: 0.95 }];
+export const BRINK: { id: string; y: number; Y: number; WIDE: number }[] = [{ id: 'brink', y: 0.75, Y: 3.65, WIDE: 0.7 }, { id: 'brinkGap', y: 3.65, Y: 4.95, WIDE: 0.52 }, { id: 'brinkFront', y: 4.95, Y: 8.7, WIDE: 0.7 }, { id: 'brinkBack', y: -12.3, Y: -8.7, WIDE: 0.7 }];
 const brink = ({ id, y, Y, WIDE }: (typeof BRINK)[number], k: number): NonNullable<CourseDef['pieces']>[number] => ({
   id, at: spot(8, HALF.crack + WIDE, (y + Y) / 2, -0.015), yaw: TURN, late: true,
   blocks: [
@@ -431,12 +432,12 @@ export const course: CourseDef = {
   ],
   edges: [
     // Between the parts of the torn edge that stand up: the man who had shut himself in behind the boards hangs here.
-    { id: 'reach', a: spot(8, HALF.crack, 3.75), b: spot(8, HALF.crack, 4.85), out: [-out.hill[0], -out.hill[1]] as [number, number], shut: true as const },
+    { id: 'reach', a: spot(8, HALF.crack, 3.75), b: spot(8, HALF.crack, 4.85), out: [-out.hill[0], -out.hill[1]] as [number, number], climbs: 0.9, shut: true as const },
     // Whoever jumps over it all the same still has the rim to catch.
-    ...BRINK.map(({ id, y, Y, WIDE }) => ({ id: id + 'Rim', on: id, a: [-WIDE, 0, (y - Y) / 2 + 0.2] as Vec3, b: [-WIDE, 0, (Y - y) / 2 - 0.2] as Vec3, out: [-1, 0] as [number, number], reach: 1.6, shut: true as const })),
+    ...BRINK.map(({ id, y, Y, WIDE }) => ({ id: id + 'Rim', on: id, a: [-WIDE, 0, (y - Y) / 2 + 0.2] as Vec3, b: [-WIDE, 0, (Y - y) / 2 - 0.2] as Vec3, out: [-1, 0] as [number, number], reach: 1.6, climbs: 0.9, shut: true as const })),
     // The torn side of the half that stays, from the wall of the stairs to the windows. Where a desk stands above him, the hand leads him along to where there is room. With the guard behind it he has a hand for whoever jumps short, without him they need their own.
     ...([['lip', -2.3, 11.8], ['lipBack', -12.8, -8]] as const).flatMap(([id, y, Y]) => [true, false].map((guard) => ({
-      id: id + (guard ? 'Guard' : ''), a: spot(8, HALF.crack, y), b: spot(8, HALF.crack, Y), out: [-out.hill[0], -out.hill[1]] as [number, number], reach: 2.6, shut: true as const, ...(guard && { hand: 'guard' }),
+      id: id + (guard ? 'Guard' : ''), a: spot(8, HALF.crack, y), b: spot(8, HALF.crack, Y), out: [-out.hill[0], -out.hill[1]] as [number, number], reach: 2.6, climbs: 0.9, shut: true as const, ...(guard && { hand: 'guard' }),
     }))),
   ],
   lines: [rescue('across', 8, 4.3), rescue('acrossBelow', 7, 4.3), { id: 'landing', kind: 'sweep' as const, speed: 4, points: [spot(8, -7.1, -5, 0.05), spot(8, -7.1, -1, 0.05), spot(8, -6.4, 2.4, 0.05)] }, ...nets.map(({ id, level, y }) => ({ id, kind: 'climb' as const, out: out.hill, speed: 3.2, points: [spot(3, NET, y), spot(level, NET, y, 0.05), spot(level, 10.44, y)], ...(level === 8 && { shut: true as const }) }))],

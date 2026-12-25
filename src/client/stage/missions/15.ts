@@ -1,3 +1,4 @@
+import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { areas, hall, TORCHES } from '../../../../content/missions/15-open-gym/places.ts';
 import { COUNT, horse } from '../../../../content/missions/15-open-gym/herd.ts';
@@ -6,7 +7,7 @@ import { wayOf } from '../herd.ts';
 import { clamp, face, mix, type Score } from '../score.ts';
 import { life } from './15-life.ts';
 
-const WARM = 0xffb469;
+const WARM = 0xffb469, CAVALRY = UNITS.indexOf('cavalry'), CHARGES = ANIMS.indexOf('mountedCharge');
 export const openGym: Score = (f) => {
   const go = f.age('herd/go'), hush = f.age('herd/hush'), w = f.t;
   life(f);
@@ -54,6 +55,18 @@ export const openGym: Score = (f) => {
     if (f.active('horn')) f.put('hornHung', 'oxHorn', f.at([-1119.2, 24.99, 37], 0, 1.33, -0.05, 0.6), { yaw: 0.6 });
     // The last of the day in the west glass. It is there before they know that they will go through it.
     f.light('dusk', [-1205, 23.4, 76], 5200, 15, 0xffa850, 150);
+  }
+
+  // ---- The charge over the field: the grass behind every horse. Low in the first row, high where they have been
+  if (f.is('field', 'duel') && f.has('pass/forms')) {
+    const v = f.s.soldiers, eye = f.s.players[0]?.position ?? areas.centre.center;
+    for (let i = 0, n = 0; i < v.count && n < 16; i++) {
+      if (v.unit[i] !== CAVALRY || v.anim[i] !== CHARGES || Math.hypot(v.x[i] - eye[0], v.z[i] - eye[2]) > 130) continue;
+      const x = Math.sin(v.yaw[i]), z = Math.cos(v.yaw[i]);
+      f.put('turf' + n, 'silt', [v.x[i] + x * 1.6, v.y[i] + 0.5, v.z[i] + z * 1.6], { size: 1.7 + (v.id[i] % 4) * 0.3, far: 150 });
+      if (n % 2 === 0) f.put('turfHigh' + n, 'silt', [v.x[i] + x * 4.5, v.y[i] + 1.5, v.z[i] + z * 4.5], { size: 3.2, far: 150 });
+      n++;
+    }
   }
 
   // ---- The ride

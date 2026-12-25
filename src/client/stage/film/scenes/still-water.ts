@@ -12,11 +12,11 @@ const cos = Math.cos(bearing), sin = Math.sin(bearing);
 export const aboard = (x: number, y: number, z: number): Vec3 => [BOAT[0] + x * cos + z * sin, BOAT[1] + y, BOAT[2] - x * sin + z * cos];
 const GLASS = aboard(0.02, 0.02, 0.2);
 /** Two knocks, and then one more, because nobody answers. */
-export const KNOCKS = [5.6, 6.05, 7.6] as const;
+export const KNOCKS = [5.3, 5.75, 6.95] as const;
 const LAST: Vec3 = [areas.lamp.center[0] - 0.25, -34.9, areas.lamp.center[2] - 0.45];
-/** Where the second lamp comes on, under the lake, twenty metres from the bank. */
+/** Where the second lamp comes on, under the lake, and the camera fourteen metres from it, over the water: on the bank a bush has grown into the picture. */
 export const SUNK: Vec3 = [559, LAKE, -170];
-const EDGE: Vec3 = [578.5, LAKE + 1.9, -163];
+const EDGE: Vec3 = [572.2, LAKE + 1.7, -165.3];
 export const COMES_ON = 7.6;
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
@@ -28,17 +28,17 @@ const quiet = (f: Frame) => { f.notes = f.notes.filter((n) => !/^(heron|coot|gul
 /** Light in mist: bright in the middle, nothing at the edge. */
 function glowing() {
   const n = 64, px = new Uint8Array(n * n * 4);
-  for (let i = 0; i < n * n; i++) { const d = Math.hypot((i % n) - 31.5, Math.floor(i / n) - 31.5) / 32, k = Math.max(0, 1 - d), v = 255 * Math.min(1, k * k * 0.55 + Math.exp(-d * d * 60) * 0.6); px.set([v, v, v, 255], i * 4); }
+  for (let i = 0; i < n * n; i++) { const d = Math.hypot((i % n) - 31.5, Math.floor(i / n) - 31.5) / 32, k = Math.max(0, 1 - d), v = 255 * Math.min(1, k * k * k * 0.5 + Math.exp(-d * d * 90) * k * 0.7); px.set([v, v, v, 255], i * 4); }
   const map = new T.DataTexture(px, n, n); map.magFilter = map.minFilter = T.LinearFilter; map.needsUpdate = true;
   return new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
 }
 /** How bright the glow has to be to come through a picture five stops down. */
-const GLOW = 16;
+const GLOW = 34;
 
 /** The lamp at the bow, and later a glove from below against the glass. It opens and stays there, flat. */
 function hand(root: T.Group): SetPiece {
-  const air = glowing(), water = glowing(), halo = new T.Mesh(new T.PlaneGeometry(3.4, 3.4), air), streak = new T.Mesh(new T.PlaneGeometry(1.5, 9).rotateX(-Math.PI / 2), water), side = Math.atan2(-11.5, 8.8);
-  halo.position.set(BOW[0] - 0.2, BOW[1] + 0.18, BOW[2] + 0.15); streak.position.set(BOW[0] - 2.4, LAKE + 0.03, BOW[2] + 1.9); halo.rotation.y = streak.rotation.y = side; halo.renderOrder = streak.renderOrder = 6; root.add(halo, streak);
+  const air = glowing(), water = glowing(), halo = new T.Mesh(new T.PlaneGeometry(4.4, 4.4), air), streak = new T.Mesh(new T.PlaneGeometry(0.9, 9).rotateX(-Math.PI / 2), water), side = Math.atan2(BOAT[0] - 11 - BOW[0], BOAT[2] + 8.4 - BOW[2]);
+  halo.position.set(BOW[0] - 0.2, BOW[1] + 0.18, BOW[2] + 0.15); streak.position.set(BOW[0] + Math.sin(side) * 5, LAKE + 0.03, BOW[2] + Math.cos(side) * 5); halo.rotation.y = streak.rotation.y = side; halo.renderOrder = streak.renderOrder = 6; root.add(halo, streak);
   // Wet leather. Against pale gravel it is a dark hand, and nobody looks for its nails.
   const skin = new T.MeshStandardMaterial({ color: 0x17120e, roughness: 0.34 }), set = new T.Group(), fingers: T.Group[] = [];
   const part = (to: T.Group, r: number, l: number, x: number, z: number, turn = 0) => { const m = new T.Mesh(new T.CapsuleGeometry(r, l, 4, 10).rotateX(Math.PI / 2), skin); m.position.set(x, 0, z); m.rotation.y = turn; to.add(m); return m; };
@@ -60,9 +60,9 @@ function hand(root: T.Group): SetPiece {
     staged(f, t) { if (t < DARK) { f.lamp('bowLamp', BOW, true, 1500); f.light('bowWater', [BOW[0], LAKE + 0.5, BOW[2]], 420, 7, 0xffa24e, 120); } quiet(f); },
     update(t) {
       halo.visible = streak.visible = t < DARK;
-      const burns = ((globalThis as { __glow?: number }).__glow ?? GLOW) * (1 + 0.05 * Math.sin(t * 11) + 0.04 * Math.sin(t * 17.3));
+      const burns = GLOW * (1 + 0.05 * Math.sin(t * 11) + 0.04 * Math.sin(t * 17.3));
       air.color.setRGB(1, 0.42, 0.13).multiplyScalar(burns); water.color.setRGB(1, 0.38, 0.1).multiplyScalar(burns * 0.35);
-      const knock = KNOCKS.reduce((n, at) => Math.max(n, 1 - Math.min(1, Math.abs(t - at) / 0.13)), 0), here = clamp((t - 4.7) / 0.6), open = clamp((t - 7.85) / 0.5);
+      const knock = KNOCKS.reduce((n, at) => Math.max(n, 1 - Math.min(1, Math.abs(t - at) / 0.13)), 0), here = clamp((t - 4.5) / 0.55), open = clamp((t - 7.15) / 0.4);
       set.position.y = GLASS[1] - 0.05 - 0.55 * (1 - here) - 0.13 * (1 - Math.max(knock, open));
       set.rotation.x = 0.35 * (1 - open);
       for (const f of fingers) f.rotation.x = -1.9 * (1 - open);
@@ -71,8 +71,8 @@ function hand(root: T.Group): SetPiece {
 }
 /** A pool of lamplight on the water with nothing above it that could make it. */
 function sunk(root: T.Group): SetPiece {
-  const glow = new T.MeshBasicMaterial({ color: 0xffa24e, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }), rings = [0.35, 0.9, 1.8, 3.2, 5].map((r) => new T.Mesh(new T.CircleGeometry(r, 40).rotateX(-Math.PI / 2), glow)), light = new T.PointLight(0xffa24e, 0, 16, 2);
-  rings.forEach((m, i) => { m.position.set(SUNK[0], LAKE + 0.025 + i * 0.002, SUNK[2]); m.renderOrder = 6; root.add(m); });
+  const wide = glowing(), core = glowing(), light = new T.PointLight(0xffa24e, 0, 16, 2);
+  for (const [k, m, size] of [[0, wide, 11], [1, core, 2.6]] as const) { const p = new T.Mesh(new T.PlaneGeometry(size, size).rotateX(-Math.PI / 2), m); p.position.set(SUNK[0], LAKE + 0.03 + k * 0.004, SUNK[2]); p.renderOrder = 6 + k; root.add(p); }
   light.position.set(SUNK[0], LAKE + 0.35, SUNK[2]);
   root.add(light);
   return {
@@ -80,7 +80,7 @@ function sunk(root: T.Group): SetPiece {
     update(t) {
       // It catches as a wick does: once, almost out, and then it burns.
       const k = t < COMES_ON ? 0 : t < COMES_ON + 0.25 ? 0.7 : t < COMES_ON + 0.6 ? 0.15 : clamp((t - COMES_ON - 0.6) / 1.2);
-      glow.opacity = 0.3 * k * (1 + 0.08 * Math.sin(t * 9));
+      const burns = k * (1 + 0.08 * Math.sin(t * 9)); wide.color.setRGB(1, 0.4, 0.12).multiplyScalar(9 * burns); core.color.setRGB(1, 0.62, 0.3).multiplyScalar(24 * burns);
       light.intensity = 420 * k;
     },
   };
