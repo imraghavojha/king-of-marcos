@@ -174,8 +174,8 @@ function empty(c: C) {
 const CLIMB = 25;
 /**
  * The same way up. Four storeys take 25 to 30 s. But every street of the act before sends its men after the crew, and nothing takes them
- * off the stair until somebody is on the roof: with four players, one of them down at its foot, thirty to fifty stood on the flights,
- * whoever was helped up fell again, and after three minutes nobody had a round left. The men know what comes down on this garage. So
+ * off the stair until somebody is on the roof: with four players, one of them down at its foot, twenty-five stood on the flights and around
+ * them, whoever was helped up fell again, and after two minutes three of the four had a handful of rounds left. The men know what comes down on this garage. So
  * after `CLIMB` they leave its stair to whoever is on it, standing or lying.
  */
 export function climb(c: C) {
