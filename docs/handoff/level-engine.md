@@ -14,7 +14,7 @@ Scripts: `mkdir -p tools/zz-level && cp -r docs/handoff/level-engine/* tools/zz-
 - In cloud/next already: 06 `dark`, `death` (the Herald), road rule, "Try again" sentence, changeover tool.
 
 ## 3. Open, in this order
-**A. Sword fight of mission 8 (`swords`).** Change nothing before the testers' count is back (order in STATUS.md: eight seeds alone, eight with four). Known: 3.3 downs in ten minutes alone on 2e34ca2f, 1.0 on fff68294 (four games), 2.7 with four. Bar: alone at most 2.5, with four at most 4.5. If alone is over the bar: look at who hurts them first (`eight.sh`), not at health or damage.
+**A. Sword fight of mission 8 (`swords`).** Change nothing before the table of tester-c is here (eight seeds alone, eight with four, on 2d7a7f1e; it comes as a message, with `moments 08`, seeds 1 and 3). Known: 3.3 downs in ten minutes alone on 2e34ca2f, 1.0 on fff68294 (four games), 2.7 with four. Bar: alone at most 2.5, with four at most 4.5. If alone is over the bar: look at who hurts them first (`eight.sh`), not at health or damage.
 **B. 06 `dark`:** its own session has taken it over. Nothing to do.
 **C. Later, ask the lead whether it still counts:** 01 `truck`, 09 `roof`; downs of 10 and 13; "outside" seconds in 06; mission 14 with two; boat driver in 5; two-page co-op test.
 
