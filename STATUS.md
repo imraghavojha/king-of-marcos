@@ -1,5 +1,5 @@
-state: ready
-step: both orders are done. 1: the loop of deaths in mission 9 is repaired, **fc899829**. 2: why the step does almost nothing with four players, one page with one proposal: `docs/handoff/pressure/four-players.md`. The balance step itself is unchanged and waits for the lead
+state: working
+step: the 10 m rule (lead: yes). My very first step: read how `drive.ts` and `front.ts` each count who has a place, then one count for both. The branch for the count follows, `cloud/pressure-count`
 
 ## Take over first: fc899829, mission 9, by itself
 Directly on cloud/next d2286da2, without the balance step. Files: `content/missions/09-top-down/lean.ts`, `tests/missions/top-down.test.ts`.
