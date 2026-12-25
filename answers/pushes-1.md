@@ -3,6 +3,7 @@
 Code 03f793cff7afe09cb9e56a3d5f51b4d8c5d75053, pack cloud-inputs-1224-1715 (arba 1224-1145), city index 6c0f61d8, 4 players, seeds 1-6, all 24 games finished running, none crashed. Raw lines: pushes-1-rows.txt.
 
 | variant | mission | games | downs in 10 min | downs | minutes played | downs of seeds 1-6 | finished | restarts | blows begun | blows landed |
+|---|---|---|---|---|---|---|---|---|---|---|
 | before | 13 | 6 | 10.9 | 60 | 54.8 | 0 18 5 14 2 21 | 3/6 | 2 | 661 | 151 |
 | before | 16 | 6 | 3.3 | 19 | 57.3 | 8 2 4 0 3 2 | 4/6 | 0 | 234 | 36 |
 | before | 13+16 | 12 | 7.0 | 79 | 112.1 |  | 7/12 | 2 | 895 | 187 |
