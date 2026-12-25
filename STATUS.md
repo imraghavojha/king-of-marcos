@@ -22,7 +22,7 @@ Merged with `build` 993f1e0f. New or changed against it, and nothing else:
 - `tests/sim/crew.test.ts`: a warning need not wait for the 90 ticks
 - `tests/missions/home-court.test.ts`: the film's dress gets a real group. `src/client/characters/motion/motion.test.ts`: a line that only imports types is no import
 - `tests/stage/stage.test.ts`: the eleven skipped ones, see below
-- `tools/lab/balance-road.ts`: a driver who does not turn round for an arrow that jumps. `tools/lab/balance-table.ts` new, `balance-tell.ts` one word
+- `tools/lab/balance-road.ts`: a driver who does not turn round for an arrow that jumps, and does not take a detour to a place he can see. `tools/lab/balance-table.ts` new, `balance-tell.ts` one word
 - `docs/BALANCE.md`, `acts-old-walk.jsonl`
 - `tests/needs/`: `bus` and `campaign` new, `row` and `speed` made again. All others that lay there loose go: `arrow-11`, `arrow-12`, `arrow-tool`, `bench`, `speaker`, `cloth`, `signals`
 ## Patches
@@ -43,7 +43,7 @@ No longer needed, mended by their authors in 993f1e0f: `arrow-motel` (the marker
 - **`src/client/characters/physical/body.ts`**: since 30f4a17d one body in "many soldiers die, slow" never comes to rest. The new force on a trunk that is still up (`if (truth.dead && sits > 0.3)`) never ends; with the old file it passes. Setting a time limit on it alone was not enough
 - **Sound**: three tests of `tools/audio/listen/signals.test.mjs` fail on names the ear does not know yet (missions 1, 3, 4, 11)
 - **Mission 7, its author**: `water.test.ts`, "the ramp goes, and nobody who hangs from it goes under the river with it", fails since the new walk (with the old one it passes). Whoever catches the edge 7 s after the ramp starts is pulled up, but `lookback` has begun by then instead of `bridge`: the river no longer carries him over, and he is left standing on the sinking ramp, 5 m before the bank. The test is right, I left it as it is
-- **Mission 2, its author**: in `strip` the marker for a truck coming off the bridge goes to and fro between the grass (2484, -366) and the sign (2357, -370), 127 m apart, each time it crosses x 2492 or height -28 (`down()` in `index.ts`). The other markers there remember where one was (`way/bay`, `way/off`), this one does not. One game of the balance drove in a circle there for half an hour, every three seconds another marker (one player, easy, seed 1). A counter alone cured the marker, but not the lab's driver, who then went back up to the road; so no patch from me
+- **Mission 2, its author**, small: in `strip` the marker for a truck coming off the bridge changes between the grass (2484, -366) and the sign (2357, -370), 127 m apart, each time it crosses x 2492 or height -28 (`down()` in `index.ts`). The other markers there remember where one was (`way/bay`, `way/off`), this one does not. A truck that turns there sees it go to and fro. That three games of mine drove in a circle there was my driver's fault, and is mended
 - **Test lab**, `raising()` in `src/lab/adapter.ts`: it does not know the arm of a boss, so `numbers` calls 64 of 79 hits in mission 10 untold. The pilgrim captain raises his arm for 48 ticks before each of them. My table counts a boss as not known
 - **package.json**: `"check:quick": "node tests/run.mjs --quick"`
 ## Open
