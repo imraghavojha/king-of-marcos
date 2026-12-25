@@ -1,1 +1,1 @@
-state: working | trial-01-16, parts 1-2 done: 01 moments hold, 01 whole games do not (put at goal 2x with four, end of armed); part 3 (16 wall) running
+state: working | trial-01-16, parts 1-3 done: 01 moments hold; 01 whole games and 16 wall do not (wall alone 5.2 downs in ten minutes, bar 1-3); part 4 running

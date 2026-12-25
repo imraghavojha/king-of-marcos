@@ -2,7 +2,7 @@
 
 - **Order 1 (moments 01): holds.** Every step is seen by 6 of 7 in two of three seeds, `wing` included (7/7/6). But `quiet`, the finish, is 6/5/6, and the lab's own line "nobody may miss the finish" says MISSED.
 - **Order 2 (acts 01): does not hold.** All 12 games finish, but with four players somebody was put at the goal twice (before: 5 times). No rules were checked: this counter has none.
-- Order 3 (16 `wall`): not started.
+- **Order 3 (16 `wall`): does not hold.** Alone: 5.2 downs in ten minutes (bar 1 to 3) and a quiet of 10 s or less in only 3 of 6 games. Four: 1.6 downs (bar 2 to 4). Near and health hold.
 - Order 4 (moments 16): not started.
 
 Checkout: clean worktree of 08238fc9, one folder; packs cloud-inputs-1224-2101 (core, meshes, arba, audio; models from 1224-1145, army from 1224-0802); md5sum of buildings/index.json 1bb26d05 (sha256sum 95284147). Machine: 4 processors.
@@ -60,6 +60,28 @@ four at the goal when nobody has come closer than the best so far for two minute
 This is a bot's behaviour meeting the rule "a carrier within 9 m of the truck" (`content/missions/01-quiet-hours/index.ts`, `carried`). I do not say whether people would do the same.
 Nobody was seen hanging on the apartment floors, landings or doorsteps in these two games; I did not trace the other ten.
 
+## Order 3: mission 16, act `wall`, seeds 1-6
+Script: `tools/lab/zz-wall.sh` and `.ts` from origin/cloud/mission-16 (not in the commit), run as its own node command, one output file a game, 4 side by side.
+`ONLY=wall` stops when the act ends, so all numbers are of this act alone, and its lines carry no "finished" and no whole-game downs; all 12 games left the act. `wallsum.py` needs those two fields, so I used the same sums without them. "Quiet 10 s" read as 10 s or less.
+
+| seed | alone: length, near, hurt/min, downs (per 10 min), quiet | four: length, near, hurt/min, downs (per 10 min), quiet |
+|---|---|---|
+| 1 | 327 s, 71 %, 65, 4 (7.5), 10 s | 176 s, 64 %, 18, 1 (0.9), 9 s |
+| 2 | 400 s, 76 %, 48, 4 (6.1), **20 s** | 183 s, 70 %, 25, 2 (1.7), 9 s |
+| 3 | 424 s, 80 %, 73, 6 (8.7), 9 s | 183 s, 56 %, 29, 2 (1.7), 9 s |
+| 4 | 256 s, 75 %, 41, 2 (4.8), **12 s** | 177 s, 66 %, 22, 1 (0.9), 9 s |
+| 5 | 167 s, 52 %, 24, 0 (0.0), **13 s** | 288 s, 69 %, 29, 5 (2.7), 9 s |
+| 6 | 279 s, 75 %, 34, 2 (4.4), 7 s | 209 s, 71 %, 24, 2 (1.5), 9 s |
+
+| mean of six | alone | bar | four | bar |
+|---|---|---|---|---|
+| near | 71 % | about 60 % or more: holds | 66 % | holds |
+| health a minute | 48 | 40 to 80: holds (seeds 5 and 6 below) | 25 | none given |
+| downs in ten minutes | **5.2** (pooled 5.9; 18 downs) | 1 to 3: fails | **1.6** (pooled 1.7; 13 downs) | 2 to 4: fails |
+| quiet of 10 s or less | **3 of 6** | 5 of 6: fails | 6 of 6 | holds |
+
+With 18 and 13 downs the true values can easily be a third higher or lower.
+
 ## Seconds to look at
 Mission 01, act `run`; the time is where the lab's recording of the miss ends.
 - seed 3, 0:55, runs back: `slab` only 38 % in sight
@@ -68,6 +90,8 @@ Mission 01, act `run`; the time is where the lab's recording of the miss ends.
 - seed 1, 1:59, runs back: `quiet` only 47 %
 - act `armed`, four players: seed 2, 3:40 to 5:33, and seed 4, 3:50 to 5:50: the act waits for whoever holds the cables
 - act `home`: seed 3 (four) 1:55, seed 2 (alone) 1:43: 42 s and 38 s with nothing
+- mission 16, `wall`, alone: seed 2, 1:38, 20 s of quiet; seed 5, 2:07, 13 s; seed 4, 1:38, 12 s
+- mission 16, `wall`, alone: seed 3 has the most downs (6 in 7 minutes); the script does not say when they happen
 
 ## Left out
 Nothing. Three seeds are few: one player more or less changes 6/5/6 to a pass or a fail of a seed.

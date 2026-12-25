@@ -1,0 +1,14 @@
+crew 1 seed 1 | wall 327s near 71% attacked 14.1% hurt/min 65 downs 4 (7.5/10min) longest quiet 10s from 111
+crew 1 seed 2 | wall 400s near 76% attacked 14.3% hurt/min 48 downs 4 (6.1/10min) longest quiet 20s from 98
+crew 1 seed 3 | wall 424s near 80% attacked 16.4% hurt/min 73 downs 6 (8.7/10min) longest quiet 9s from 98
+crew 1 seed 4 | wall 256s near 75% attacked 9.8% hurt/min 41 downs 2 (4.8/10min) longest quiet 12s from 98
+crew 1 seed 5 | wall 167s near 52% attacked 7.3% hurt/min 24 downs 0 (0.0/10min) longest quiet 13s from 127
+crew 1 seed 6 | wall 279s near 75% attacked 16.0% hurt/min 34 downs 2 (4.4/10min) longest quiet 7s from 15
+crew 1 MEAN near 71% attacked 13.0% hurt/min 48 downs/10min 5.2 (pooled 5.9, 18 downs) quiet<=10s in 3 of 6
+crew 4 seed 1 | wall 176s near 64% attacked 4.9% hurt/min 18 downs 1 (0.9/10min) longest quiet 9s from 13
+crew 4 seed 2 | wall 183s near 70% attacked 4.1% hurt/min 25 downs 2 (1.7/10min) longest quiet 9s from 13
+crew 4 seed 3 | wall 183s near 56% attacked 8.0% hurt/min 29 downs 2 (1.7/10min) longest quiet 9s from 13
+crew 4 seed 4 | wall 177s near 66% attacked 7.1% hurt/min 22 downs 1 (0.9/10min) longest quiet 9s from 13
+crew 4 seed 5 | wall 288s near 69% attacked 8.4% hurt/min 29 downs 5 (2.7/10min) longest quiet 9s from 13
+crew 4 seed 6 | wall 209s near 71% attacked 7.0% hurt/min 24 downs 2 (1.5/10min) longest quiet 9s from 13
+crew 4 MEAN near 66% attacked 6.6% hurt/min 25 downs/10min 1.6 (pooled 1.7, 13 downs) quiet<=10s in 6 of 6
