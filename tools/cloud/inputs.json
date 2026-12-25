@@ -2,15 +2,15 @@
  "files": {
   "core": {
    "name": "core.tar.zst",
-   "bytes": 251042726,
-   "sha256": "0ad9594fda2b774994ffe7dde4fed1d3b94dda3dbfb1a2c5be9ba2fdbf423a30",
-   "release": "cloud-inputs-1224-2228"
+   "bytes": 251038607,
+   "sha256": "7380b5aca2bd8fd0de0e9e569ac993a0b0223fe9a6d00370ab37febcc283fb41",
+   "release": "cloud-inputs-1225-0624"
   },
   "meshes": {
    "name": "meshes.tar.zst",
-   "bytes": 66687785,
-   "sha256": "096b3c9564574c61c00e481726bc97a6a597c47224775dc07ed7ac1e2673b16d",
-   "release": "cloud-inputs-1224-2101"
+   "bytes": 66703088,
+   "sha256": "0a6764b27bbca234e780b3f1bcf5b5c20f787ede97ec28e3428ac0b15bba0e10",
+   "release": "cloud-inputs-1225-0624"
   },
   "arba": {
    "name": "arba.tar.zst",
@@ -20,9 +20,9 @@
   },
   "models": {
    "name": "models.tar.zst",
-   "bytes": 114738371,
-   "sha256": "7e29148822e515316dd693796b66365efeb42ac6d241bf1f0a63225a872eb263",
-   "release": "cloud-inputs-1224-2211"
+   "bytes": 114751876,
+   "sha256": "5cfae88f836c958e9a7bfeb2ae42698ccbd582b3c3dbbd09697c1163af249381",
+   "release": "cloud-inputs-1225-0624"
   },
   "audio": {
    "name": "audio.tar.zst",
@@ -55,6 +55,6 @@
   "assets/built/characters/players/raghav.bin.gz": "aaeec7ca",
   "assets/built/characters/players/raghav_home.bin.gz": "57ba76df",
   "assets/built/city/ground/height.bin": "e09f7b15",
-  "assets/built/city/buildings/index.json": "1bb26d05"
+  "assets/built/city/buildings/index.json": "3955fe9f"
  }
 }
