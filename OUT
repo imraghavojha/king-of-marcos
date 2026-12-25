@@ -1,0 +1,311 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: it waits until somebody stands there and looks, and leads the view to it
+ok 1 - it waits until somebody stands there and looks, and leads the view to it
+  ---
+  duration_ms: 123.737186
+  type: 'test'
+  ...
+# Subtest: step after step, then the act may end
+ok 2 - step after step, then the act may end
+  ---
+  duration_ms: 97.216929
+  type: 'test'
+  ...
+# Subtest: a step that must be seen waits for eyes, but not for ever
+ok 3 - a step that must be seen waits for eyes, but not for ever
+  ---
+  duration_ms: 80.820656
+  type: 'test'
+  ...
+# Subtest: the friend who is far away is brought in after a few seconds, facing it, and so is one behind the gate
+ok 4 - the friend who is far away is brought in after a few seconds, facing it, and so is one behind the gate
+  ---
+  duration_ms: 152.162397
+  type: 'test'
+  ...
+# Subtest: a moment one may walk out of brings nobody back, and gives back what it took
+ok 5 - a moment one may walk out of brings nobody back, and gives back what it took
+  ---
+  duration_ms: 154.715024
+  type: 'test'
+  ...
+# Subtest: dying costs one step, and the fallen friend is up again for the next
+ok 6 - dying costs one step, and the fallen friend is up again for the next
+  ---
+  duration_ms: 67.960141
+  type: 'test'
+  ...
+# Subtest: weapons are down: the others see the hand move, and then the scene answers
+ok 7 - weapons are down: the others see the hand move, and then the scene answers
+  ---
+  duration_ms: 85.762649
+  type: 'test'
+  ...
+# Subtest: a restart leaves him on the piece he stood on, above the ground
+ok 8 - a restart leaves him on the piece he stood on, above the ground
+  ---
+  duration_ms: 79.291414
+  type: 'test'
+  ...
+# Subtest: nobody throws smoke in front of a big moment, though he stands still and shoots
+ok 9 - nobody throws smoke in front of a big moment, though he stands still and shoots
+  ---
+  duration_ms: 562.079523
+  type: 'test'
+  ...
+# Subtest: the place it waits for may ride on a piece
+ok 10 - the place it waits for may ride on a piece
+  ---
+  duration_ms: 26.821887
+  type: 'test'
+  ...
+# Subtest: mistakes are named at load
+ok 11 - mistakes are named at load
+  ---
+  duration_ms: 1.783135
+  type: 'test'
+  ...
+# Subtest: a piece is where its definition says, at any tick, and a carried point keeps its place on it
+ok 12 - a piece is where its definition says, at any tick, and a carried point keeps its place on it
+  ---
+  duration_ms: 3.12266
+  type: 'test'
+  ...
+# Subtest: he jumps short, catches the far lip, hangs, moves along and pulls himself up
+ok 13 - he jumps short, catches the far lip, hangs, moves along and pulls himself up
+  ---
+  duration_ms: 173.892948
+  type: 'test'
+  ...
+# Subtest: stepping off he catches the lip behind him, stays 2 m below it, shoots with one hand and drops
+ok 14 - stepping off he catches the lip behind him, stays 2 m below it, shoots with one hand and drops
+  ---
+  duration_ms: 73.180125
+  type: 'test'
+  ...
+# Subtest: where hanging has no use he pulls himself up unasked, even while he aims
+ok 15 - where hanging has no use he pulls himself up unasked, even while he aims
+  ---
+  duration_ms: 50.615303
+  type: 'test'
+  ...
+# Subtest: and if something stands above him, he goes on hand over hand to where there is room
+ok 16 - and if something stands above him, he goes on hand over hand to where there is room
+  ---
+  duration_ms: 146.947862
+  type: 'test'
+  ...
+# Subtest: he jumps from one lip to the next, and up again
+ok 17 - he jumps from one lip to the next, and up again
+  ---
+  duration_ms: 59.491608
+  type: 'test'
+  ...
+# Subtest: a floor tips: he slides and shoots, scrambles up again, and men and desks go down
+ok 18 - a floor tips: he slides and shoots, scrambles up again, and men and desks go down
+  ---
+  duration_ms: 180.421511
+  type: 'test'
+  ...
+# Subtest: he jumps from a sinking slab to one that rises, and takes its speed with him
+ok 19 - he jumps from a sinking slab to one that rises, and takes its speed with him
+  ---
+  duration_ms: 66.583829
+  type: 'test'
+  ...
+# Subtest: a wave carries him off, he steers a little, and comes up at the end
+ok 20 - a wave carries him off, he steers a little, and comes up at the end
+  ---
+  duration_ms: 54.50869
+  type: 'test'
+  ...
+# Subtest: whoever climbs down a ladder walks away from its foot, whichever way he goes, and whoever falls past it still catches it
+ok 21 - whoever climbs down a ladder walks away from its foot, whichever way he goes, and whoever falls past it still catches it
+  ---
+  duration_ms: 319.812006
+  type: 'test'
+  ...
+# Subtest: climbing a wall and squeezing through a gap
+ok 22 - climbing a wall and squeezing through a gap
+  ---
+  duration_ms: 115.041493
+  type: 'test'
+  ...
+# Subtest: alone, a neighbour takes his wrist and pulls him up, though he needs a hand
+ok 23 - alone, a neighbour takes his wrist and pulls him up, though he needs a hand
+  ---
+  duration_ms: 36.922627
+  type: 'test'
+  ...
+# Subtest: a friend does the same, and may let go
+ok 24 - a friend does the same, and may let go
+  ---
+  duration_ms: 75.476162
+  type: 'test'
+  ...
+# Subtest: somebody of the story hangs there, and a player saves him
+ok 25 - somebody of the story hangs there, and a player saves him
+  ---
+  duration_ms: 11.930097
+  type: 'test'
+  ...
+# Subtest: he ducks before a beam, a slab that has come down and a low door, but not before a table
+ok 26 - he ducks before a beam, a slab that has come down and a low door, but not before a table
+  ---
+  duration_ms: 84.493938
+  type: 'test'
+  ...
+# Subtest: shot while he hangs he falls, and below the pit he is dead
+ok 27 - shot while he hangs he falls, and below the pit he is dead
+  ---
+  duration_ms: 16.222002
+  type: 'test'
+  ...
+# Subtest: whatever anybody presses on moving ground, both machines agree and nobody is stuck in a slab
+ok 28 - whatever anybody presses on moving ground, both machines agree and nobody is stuck in a slab
+  ---
+  duration_ms: 745.877426
+  type: 'test'
+  ...
+# Subtest: the dead slide with the floor they lie on, and do not stay in the air when it is gone
+ok 29 - the dead slide with the floor they lie on, and do not stay in the air when it is gone
+  ---
+  duration_ms: 14.809632
+  type: 'test'
+  ...
+# Subtest: a man at rest whom the floor throws off gets up again, and whoever was made passive on purpose stays so
+ok 30 - a man at rest whom the floor throws off gets up again, and whoever was made passive on purpose stays so
+  ---
+  duration_ms: 3.634756
+  type: 'test'
+  ...
+# Subtest: whoever is stuck on a bad line is not crushed by a floor that has moved on without him
+ok 31 - whoever is stuck on a bad line is not crushed by a floor that has moved on without him
+  ---
+  duration_ms: 14.948111
+  type: 'test'
+  ...
+# Subtest: up a tipping floor: a jog carries him to about 24 degrees, a sprint past 30, with either walk
+ok 32 - up a tipping floor: a jog carries him to about 24 degrees, a sprint past 30, with either walk
+  ---
+  duration_ms: 79.792003
+  type: 'test'
+  ...
+# Subtest: a wave takes everybody whose steps are late, whatever happens to their clocks
+ok 33 - a wave takes everybody whose steps are late, whatever happens to their clocks
+  ---
+  duration_ms: 307.025563
+  type: 'test'
+  ...
+# Subtest: whoever has pulled a friend up steps back, and the two do not stand in one another
+ok 34 - whoever has pulled a friend up steps back, and the two do not stand in one another
+  ---
+  duration_ms: 51.317634
+  type: 'test'
+  ...
+# Subtest: a floor that breaks is announced, and everybody falls in the same tick, also with a late step
+ok 35 - a floor that breaks is announced, and everybody falls in the same tick, also with a late step
+  ---
+  duration_ms: 4.138922
+  type: 'test'
+  ...
+# Subtest: a hand does not hold for ever: under a desk they go along the edge to where there is room, and without any it does not take him
+ok 36 - a hand does not hold for ever: under a desk they go along the edge to where there is room, and without any it does not take him
+  ---
+  duration_ms: 23.31448
+  type: 'test'
+  ...
+# Subtest: a checkpoint brings the ground back too
+ok 37 - a checkpoint brings the ground back too
+  ---
+  duration_ms: 4.937287
+  type: 'test'
+  ...
+# Subtest: a truck stands on a deck that sinks, turns and tips, and then rolls off it
+ok 38 - a truck stands on a deck that sinks, turns and tips, and then rolls off it
+  ---
+  duration_ms: 28.512693
+  type: 'test'
+  ...
+# Subtest: somebody drives on a moving deck, and his own machine agrees
+ok 39 - somebody drives on a moving deck, and his own machine agrees
+  ---
+  duration_ms: 34.692814
+  type: 'test'
+  ...
+# Subtest: asked all at once or one by one, the pieces give the same answers, at any tick and after going back
+ok 40 - asked all at once or one by one, the pieces give the same answers, at any tick and after going back
+  ---
+  duration_ms: 62.542598
+  type: 'test'
+  ...
+# Subtest: ruins at rest cost next to nothing
+ok 41 - ruins at rest cost next to nothing
+  ---
+  duration_ms: 36.555158
+  type: 'test'
+  ...
+# Subtest: a piece takes panels out of a building at its start, silently, and a checkpoint puts them back
+ok 42 - a piece takes panels out of a building at its start, silently, and a checkpoint puts them back
+  ---
+  duration_ms: 8.016912
+  type: 'test'
+  ...
+# Subtest: his own machine loses the panels at the same tick
+ok 43 - his own machine loses the panels at the same tick
+  ---
+  duration_ms: 22.521159
+  type: 'test'
+  ...
+# Subtest: a truck is taken by a piece, tips over with the road, and he climbs out over it, line after line
+ok 44 - a truck is taken by a piece, tips over with the road, and he climbs out over it, line after line
+  ---
+  duration_ms: 132.076677
+  type: 'test'
+  ...
+# Subtest: speed and acceleration of the floor are those of the place under his feet, also between two ticks
+ok 45 - speed and acceleration of the floor are those of the place under his feet, also between two ticks
+  ---
+  duration_ms: 3.025973
+  type: 'test'
+  ...
+# Subtest: a floor that stops dead is a jolt of its whole speed, told in exactly one tick
+ok 46 - a floor that stops dead is a jolt of its whole speed, told in exactly one tick
+  ---
+  duration_ms: 4.241362
+  type: 'test'
+  ...
+# Subtest: it knows the way up, how much footing is left, the lip and the pillar
+ok 47 - it knows the way up, how much footing is left, the lip and the pillar
+  ---
+  duration_ms: 0.577018
+  type: 'test'
+  ...
+# Subtest: people sway before they slide: soldiers catch themselves, players are only told, and on a floor at rest nobody is
+ok 48 - people sway before they slide: soldiers catch themselves, players are only told, and on a floor at rest nobody is
+  ---
+  duration_ms: 280.102282
+  type: 'test'
+  ...
+# Subtest: they lose their footing one after another, and each is told once that he falls and once that he is up
+ok 49 - they lose their footing one after another, and each is told once that he falls and once that he is up
+  ---
+  duration_ms: 259.333513
+  type: 'test'
+  ...
+# Subtest: nobody is swayed over the brink
+ok 50 - nobody is swayed over the brink
+  ---
+  duration_ms: 22.371271
+  type: 'test'
+  ...
+1..50
+# tests 50
+# suites 0
+# pass 50
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3565.249892
