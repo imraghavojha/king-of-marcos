@@ -5,6 +5,10 @@ import { Session } from '../../src/lab/session.ts';
 import { led } from '../../src/lab/adapter.ts';
 import type { Mission } from '../../src/sim/index.ts';
 import { person } from '../../tools/lab/person.ts';
+import { levelFor } from '../../tools/lab/level.ts';
+import { ChaseCamera } from '../../src/client/core/camera.ts';
+import { eyeHeight } from '../../src/shared/movement.ts';
+import { WAIT } from '../../content/missions/10-epiphany/moment.ts';
 
 // The manners of the lab's own player: what somebody who watches a film of it takes for granted.
 const mission = (beacon: Vec3 | null): Mission => ({ id: 'lab-person', course: {}, start: [0, 0, 0], objectives: [], areas: { here: { center: [0, 0, 0], radius: 200 } }, acts: [{ id: 'one', region: ['here'], beacon, quiet: true, done: () => false }] }) as Mission;
@@ -45,5 +49,61 @@ test('backwards only for the length of a glance', () => {
     const g = game(900, [0, 0, -120], (t, s) => { if (t > 60) (s.game.world.course!.state as { gaze?: unknown }).gaze = { at: [0, 2, 60], pull: 0.8 }; }, seed), back = longest(g, (x) => x.speed > 1 && Math.abs(Math.atan2(Math.sin(x.way - x.look), Math.cos(x.way - x.look))) > 1.75);
     assert.ok(g.at(-1)!.at[2] < -20, `seed ${seed}: he gets nowhere, ${g.at(-1)!.at}`);
     assert.ok(back <= 1.6, `seed ${seed}: ${back.toFixed(1)} s`);
+  }
+});
+
+// Between walls the lens stands nearer to his head than at his usual place beside the shoulder. Somebody who reckons with the usual place shoots past a man at arm's length.
+test('he hits a close man with the lens near his head, in three of four places', async () => {
+  const id = '14-office-hours', level = await levelFor(id), missed: string[] = [];
+  const lens = { position: { fromArray() {} }, rotation: { set() {} }, fov: 56, updateProjectionMatrix() {}, updateMatrixWorld() {} } as never;
+  // Indoors: by the printers, in the second lab, in the lounge, in the lobby of Sima Hall. Where he stands, which way he faces in sixteenths of a turn, how far the man is.
+  const places: [Vec3, number, number][] = [[[-648.63, -5.07, 216.13], 8, 3.5], [[-677.4, 0.03, 227.1], 12, 3.5], [[-625.25, 0.03, 198.9], 6, 3.5], [[-793.3, -1.4, 285.7], 13, 4]];
+  for (const [at, sixteenth, far] of places) {
+    const session = new Session({ mission: id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, level()), { game } = session, w = game.world, army = game.s.army, me = game.s.players[0], who = person(game, 1);
+    const yaw = sixteenth * Math.PI / 8, ahead = [-Math.sin(yaw), -Math.cos(yaw)];
+    me.position = [...at]; me.velocity = [0, 0, 0]; me.yaw = yaw; who.brought(yaw);
+    let s = session.step([], who.look).snapshot;
+    army.hp.fill(0);
+    const x = at[0] + ahead[0] * far, z = at[2] + ahead[1] * far;
+    const floor = w.groundHeight(x, z, at[1] + 1);
+    game.runtime.act({ spawn: { unit: 'levy', at: [x, floor, z], fixed: true, count: 1, passive: true } });
+    const man = army.hp.findIndex((hp) => hp > 0);
+    // The place is what it claims to be: the game's own camera comes in here, and a wall is within a metre behind him or beside him.
+    const camera = new ChaseCamera(), y = at[1] + eyeHeight(me) - 0.09;
+    camera.yaw = yaw;
+    for (let t = 0; t < 30; t++) camera.update(1 / 30, me, me.position, w, lens);
+    const beside = Math.abs((camera.position[0] - at[0]) * Math.cos(yaw) - (camera.position[2] - at[2]) * Math.sin(yaw));
+    assert.ok(beside < 0.35, `${at}: the lens stands ${beside.toFixed(2)} m beside his eye`);
+    assert.ok([Math.PI, Math.PI / 2, -Math.PI / 2].some((turn) => w.covered(at[0], y, at[2], at[0] - Math.sin(yaw + turn), y, at[2] - Math.cos(yaw + turn))), `${at}: no wall near him`);
+    assert.ok(man >= 0 && !w.covered(at[0], y, at[2], x, floor + 1.15, z), `${at}: no man in front of him`);
+    for (let t = 0; t < 4 * 30 && army.hp[man] > 0; t++) {
+      for (let j = 0; j < army.hp.length; j++) if (j !== man) army.hp[j] = 0;
+      // The marker is where he stands: he has nowhere else to go.
+      const seen = led(game, s);
+      s = session.step([who.play({ ...seen, objective: { ...seen.objective!, target: at } })], who.look).snapshot;
+    }
+    if (army.hp[man] > 0) missed.push(`${at} (the man still has ${army.hp[man].toFixed(0)})`);
+  }
+  assert.ok(missed.length <= 1, `he brings him down in three of four places (not: ${missed.join('; ')})`);
+});
+
+// On the platform of 10 "star" the arrow says where to look: straight up. Somebody who takes that for a place to walk to leaves the platform.
+test('he stops under a marker high above him, and looks up', async () => {
+  const id = '10-epiphany', level = await levelFor(id), mark: Vec3 = [WAIT[0], WAIT[1] + 20, WAIT[2]];
+  for (let seed = 1; seed <= 8; seed++) {
+    const session = new Session({ mission: id, seed, act: 'star', players: [{ id: 0, character: 'raghav', name: '' }] }, level()), { game } = session, me = game.s.players[0], who = person(game, seed);
+    me.position = [...WAIT]; me.velocity = [0, 0, 0];
+    let s = session.step([], who.look).snapshot;
+    for (let t = 0; t < 20 * 30; t++) {
+      // This is about the marker. Nobody shoots at him.
+      game.s.army.hp.fill(0);
+      const seen = led(game, s);
+      s = session.step([who.play({ ...seen, objective: { ...seen.objective!, target: mark } })], who.look).snapshot;
+      const [x, y, z] = s.players[0].position, far = Math.hypot(x - WAIT[0], z - WAIT[2]), when = `seed ${seed} after ${(t / 30).toFixed(1)} s`;
+      // Stop at the first fault: walking about under a marker he cannot reach makes the lab slow.
+      assert.ok(far <= 3.5, `${when}: ${far.toFixed(1)} m from the place`);
+      assert.ok(y > WAIT[1] - 0.8, `${when}: he fell from the platform, to ${y.toFixed(1)}`);
+      if (t >= 5 * 30) assert.ok(who.look[1] > 0.8, `${when}: he does not look up (pitch ${who.look[1].toFixed(2)})`);
+    }
   }
 });
