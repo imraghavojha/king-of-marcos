@@ -45,6 +45,7 @@ test('the dead lie still, also when others step over them', { skip: existsSync(`
       low = Math.min(low, p[1]); high = Math.max(high, p[1] - low); const w = up[3], X = up[0], Y = up[1], Z = up[2], back = 2 * (Y * Z - w * X), now = Math.abs(back) > 0.5 ? Math.sign(back) : side; if (side && now && now !== side) turns++; side = now || side; if (t0[0] > 1.5) late = Math.max(late, Math.hypot(p[0] - x, p[2] - z)); if (t0[0] <= 1.5) { x = p[0]; z = p[2]; } };
     try { await run('trodden', 'b', { folder }); } finally { Body.prototype.show = show; delete SCENES.trodden; }
     if (process.env.SAY) console.log(name, k, { lay, high: +high.toFixed(2), turns, late: +late.toFixed(2) });
-    assert.ok(lay > 60, `${name} ${k}: he lies`); assert.ok(high < 0.12, `${name} ${k}: his hips rose ${high.toFixed(2)} m again`); assert.equal(turns, 0, `${name} ${k}: he turned over`); assert.ok(late < 0.05, `${name} ${k}: moved ${late.toFixed(2)} m long after`);
+    // Half a second of it was seen. Whoever has lain still for 0.4 s is not worked out any more (freeze in body.ts), and nothing is counted from then on.
+    assert.ok(lay > 30, `${name} ${k}: he lies`); assert.ok(high < 0.12, `${name} ${k}: his hips rose ${high.toFixed(2)} m again`); assert.equal(turns, 0, `${name} ${k}: he turned over`); assert.ok(late < 0.05, `${name} ${k}: moved ${late.toFixed(2)} m long after`);
   }
 });
