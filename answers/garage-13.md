@@ -56,3 +56,19 @@ Pack: cloud-inputs-1224-1715 (core, meshes), arba cloud-inputs-1224-1145; city i
 | b238868b `across` begins at | 5:45 | 5:30 | 5:58 | 6:52 | 7:02 | 5:24 | 5:58 | 5:26 | | |
 | b238868b whole `tower`, seconds | 113 | 110 | 126 | 229 | 149 | 128 | 158 | 105 | | 140 |
 | b238868b whole `tower`, downs | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | |
+
+## Order 3, table (b238868b, the stranger, 3 seeds)
+
+The lab prints only the first place a stranger is lost. All places come from replaying the six games with own-lost.ts.txt; act times agree with the lab to the second. Coordinates are x, height, z; time is the game clock. Mission 13 levels (places.ts): level 1 is 5.12, level 2 9.56, level 3 14.27, the loop 13 to 14. For mission 14 I found no storey numbers, so only the height is given.
+
+| mission, act | bar | alone | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|---|---|
+| 13 rain | 3 of 3 | 3 of 3 | alone 1:34 | alone 2:48 | alone 1:28 |
+| 13 queue | - | 3 of 3 | alone 3:40 | alone 4:11 | alone 3:43 |
+| 13 tower | say where lost | 0 of 3 | lost 10:10 at (-506.1, 5.1, -38.9), act took 7:21 | lost 14:35 at (-581.7, 13.7, -64.2), act took 10:12 | lost 9:20 at (-579.2, 13.7, -62.6), act took 6:28 |
+| 13 out | - | 0 of 3 | not alone, act took 12:25 | not alone, act took 7:50 | not alone, act took 13:21 |
+| 14 site | say where lost | 0 of 3 | lost 9:25 at (-808.9, 3, 278.9), act took 10:37 | lost 10:30 at (-789.1, 3, 259.6), act took 11:32 | lost 5:55 at (-797.8, 3, 299.9), act took 7:15 |
+| 14 forge | - | 3 of 3 | alone 0:52 | alone 1:03 | alone 1:50 |
+| 14 store | 3 of 3 | 1 of 3 | alone 3:58 | lost 16:50 at (-717.7, 9.1, 163.9), act took 12:24 | lost 13:40 at (-657.8, 6.5, 154), act took 5:04 |
+| 14 gun | 3 of 3 | 1 of 3 | lost 19:30 at (-695.6, 7.1, 181.7), act took 5:27 | not reached | alone 2:45 |
+| 14 learned | - | 2 of 3 | alone 2:55 | not reached | alone 3:07 |

@@ -1,0 +1,7 @@
+// tester's replay of the lab's stranger games, to see where every one of them is lost. argv: mission seed
+const root = '/home/user/work-13b', mission = process.argv[2], seed = +process.argv[3];
+const { levelFor } = await import(root + '/tools/lab/level.ts'), { stray } = await import(root + '/tools/lab/stranger.ts');
+const level = await levelFor(mission);
+const r = await stray({ mission, seed, players: [{ id: 0, character: 'raghav', name: '' }] }, level(), seed, 25 * 1800, () => false);
+const c = (t: number) => `${Math.floor(t / 1800)}:${String(Math.floor(t / 30) % 60).padStart(2, '0')}`;
+process.stdout.write(JSON.stringify({ mission, seed, finished: r.finished, acts: r.stray.acts, lost: r.failures.filter((f: any) => f.rule === 'stranger lost').map((f: any) => ({ act: f.act, at: f.at.map((v: number) => +v.toFixed(1)), time: c(f.tick), what: f.what })) }) + '\n', () => process.exit(0));

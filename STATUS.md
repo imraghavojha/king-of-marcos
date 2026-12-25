@@ -1,1 +1,1 @@
-state: working | garage-13, orders 1-2 done (hurt man: across no worse, take him), order 3 running
+state: working | garage-13, orders 1-3 done (store and gun alone only 1 of 3), order 4 running
