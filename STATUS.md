@@ -1,6 +1,16 @@
 state: handoff
 step: 13 `tower`, four, seed 8: done. A trap for a person, repaired in one commit, d19f296f. Four, seed 2 went worse in the one game I have of it: read "Not proven"
 
+## Answer: 13 `tower`, two players, seed 6, 7:44
+**A standstill of the lab's player, not a fight; the mark is what misleads it. No trap for a person, so nothing is changed.** One game, on 6130ad3ea; the help comes at 7:44 as counted.
+- **5:44 to 6:04:** the first is down at the foot of the garage (-604.5, 14, -13.5) from 5:46; the second comes back down the stair to him.
+- **6:04 to 7:18, the reason:** both walk about on the ground, height 14.0, round (-613, -4) and (-606, -8), 0.5 to 17 m from the mark on the flat. The mark is the landing over their heads, (-609.3, 17.7, -7.6), all that time. Nobody is down. There are 0 to 13 men within 25 m, mostly 1 to 5; at 6:34 and from 7:04 to 7:12 none or one, and the second has 66 health and a loaded gun and still stands under the landing.
+- **7:18 to 7:44:** he goes up, the mark moves on at 7:25, he turns round at 7:29 for the first, who is down again. This last part is a fight, but the 120 s were used up below the landing.
+- **Why the mark stays up there:** `upstairs` in `crowd.ts` goes back only when the highest one is 2.5 m below the last step passed. That step is the half landing at 16.17, so the limit is 13.67 and the ground is 14.0. It is the case "Left open, on purpose" below, now seen in a count.
+- **For a person:** a nuisance. The foot of the stair is 2 to 5 m away and in sight, and he has walked up it a minute before.
+- **If you want it mended all the same:** the limit 1.8 in place of 2.5, one number, and the mark goes to the foot of the stair. Neither written nor tried. It changes every game with a climb, so it needs its own count.
+- The garage was whole in this game: d19f296f has nothing to do with it.
+
 ## Answer: 13 `tower`, four players, seed 8, 8:20 to 9:47
 **A trap for a person too: the front of the garage's roof is gone, and with it the only place where the big moment begins.** Replayed on 6130ad3ea.
 - **Why it is gone:** the crew shot the garage down themselves. A column holds 707, a round of theirs takes up to 108. Rounds that went past the men on the lowest storey broke four columns: 2:26, 2:27, 2:43 (behind the wall; all three decks above fell at 2:44) and 5:00 (the piece beside it, down at 5:01, as `tower` began). All four by the crew's guns, none by a blast or by men.

@@ -14,7 +14,7 @@ The order "somebody is put at the goal in 13 `tower` when more than one plays", 
 - **Four, seed 2 with `holds`:** put at the goal at 9:04; without it not. No ammunition from about 5:00, 13 downs in the street. Not known whether chance. STATUS.md, "Tested".
 - **The counts** in STATUS.md, "For the testers". If somebody is still put at the goal: replay that seed on the counted commit with `zz-still.ts`, and see where the mark is and who is above or below it.
 - Two players, seeds 4 and 5: everybody down once in `tower` (6:36 on the loop, 7:29 on the roof before the bridge). A fight, not a standstill. Left alone; the strength is decided by the lead.
-- `upstairs` follows the highest one, as before. Nobody was held up by it in the games I played.
+- `upstairs` follows the highest one, as before. Two, seed 6 stood 74 s on the ground under its mark and were put at the goal at 7:44: from the half landing (16.17) the limit of 2.5 m does not reach the ground (14.0). A nuisance for a person, left. Idea, not tried: 1.8. STATUS.md, first answer.
 
 ## Learnt
 - `acts 13 --seeds 8` plays seeds 1 to 8. One seed alone: `zz-four.ts`.
