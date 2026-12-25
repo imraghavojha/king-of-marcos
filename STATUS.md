@@ -1,1 +1,1 @@
-state: working | blows, 0 of 48 games
+state: working | blows, 24 of 48 games
