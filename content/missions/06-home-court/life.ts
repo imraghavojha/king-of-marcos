@@ -3,8 +3,9 @@ import { lure } from '../../../src/sim/lure.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from './host.ts';
+import { unseen } from './army.ts';
 import { beat, calm, cue, does, faces, flat, heal, move, nearest, on, pressed, squad, up, violence, type C } from './small.ts';
-import { areas, benches, court, held, seat } from './places.ts';
+import { areas, benches, building, court, held, inHall, mess, PART, seat } from './places.ts';
 import { lines } from './lines.ts';
 import { tread } from '../../../src/sim/tread.ts';
 
@@ -299,6 +300,21 @@ export function dropped(c: C) {
     const q = squad(c, id), { army } = host(c).s;
     if (!q) continue;
     if (mark(c, 'dropped/' + id)) c.act({ group: id, pose: 'flee' });
-    for (let i = q.first; i < q.first + q.count; i++) if (army.hp[i] > 0 && (since(c, 'dropped/' + id) > 12 || !c.players.some((p) => flat(p.position, [army.view.x[i], 0, army.view.z[i]]) < 22))) c.retire(army.view.id[i]);
+    for (let i = q.first; i < q.first + q.count; i++) if (army.hp[i] > 0 && unseen(c, army.view.x[i], army.view.y[i], army.view.z[i])) c.retire(army.view.id[i]);
   }
+}
+
+/** The benches of the mess table are solid as soon as nobody sits on them or stands in them, and as long as the part of the table they belong to is whole. */
+export function seats(c: C) {
+  if (c.tick % 5) return;
+  const { s, world } = host(c), v = s.army.view, base = world.panelBase(building)!;
+  [-1, 0, 1].forEach((j, n) => {
+    if (c.counters['bench/gone' + j] !== undefined) return;
+    if (!(world.hp[base + mess[n]] > 0)) { mark(c, 'bench/gone' + j); return c.act({ piece: 'bench' + j, do: 'remove' }); }
+    if (c.counters['bench/firm' + j] !== undefined) return;
+    const on = (p: ArrayLike<number>) => { const [x, y, z] = inHall([p[0], p[1], p[2]]); return Math.abs(x - j * PART) < 1.7 && Math.abs(z) < 1.5 && y < 1.4; };
+    if (c.players.some((p) => on(p.position))) return;
+    for (let i = 0; i < v.count; i++) if (s.army.hp[i] > 0 && on([v.x[i], v.y[i], v.z[i]])) return;
+    mark(c, 'bench/firm' + j); c.act({ piece: 'bench' + j, do: 'start' });
+  });
 }
