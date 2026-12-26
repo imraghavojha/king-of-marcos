@@ -1,0 +1,25 @@
+Machine at fd7d57fc3 of 2026-12-26 08:04, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  tests/missions/home-court.test.ts
+       each pen has its own idea to beat: smoke, shields, and a drum, and in the dark a drum again
+       'SW: band/shields/form band/shields/walk'
+FAILS  tests/missions/stairs-15.test.ts
+       the last door: it gives under one of them, he asks for his life, and nobody fights on the roof: west
+       Expected values to be strictly equal: 'brace' !== 'cower'
+FAILS  tests/missions/stairs-15.test.ts
+       the last door: it gives under one of them, he asks for his life, and nobody fights on the roof: east
+       Expected values to be strictly equal: 'brace' !== 'cower'
+FAILS  tests/missions/water-drift.test.ts
+       whoever takes a step while the hook is whirled is missed
+       'he has not thrown'
+FAILS  tests/missions/life-14.test.ts
+       the fish: lend a hand, and the men from inside come out and leave the hall to you
+       '-719.1338500976562 10.169921875 147.13572692871094'
+FAILS  tests/missions/command.test.ts
+       the crossbows at the end of the causeway look at whoever makes noise, not at whoever walks
+       'loud: 0 shots'
+FAILS  tests/net/life.test.ts
+       who joins in the middle of an act or of its big moment stands with the others and sees the same
+       Expected values to be strictly deep-equal: + actual - expected + [ +   'the third stands 12 m from the nearest friend' + ] - []
+
+slowest: tests/missions/home-court.test.ts 517.3 s, tests/net/life.test.ts 263.6 s, tests/missions/command.test.ts 183.8 s, tests/missions/life-14.test.ts 171.1 s, tests/missions/water-drift.test.ts 72.0 s, tests/missions/stairs-15.test.ts 37.3 s
+6 files: 204 pass, 7 fail, 0 skip, in 436 s with 4 at once
