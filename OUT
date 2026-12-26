@@ -1,0 +1,175 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: the evening, 1 in the ring: whoever comes in has been there before, or comes from where nobody sees him
+not ok 1 - the evening, 1 in the ring: whoever comes in has been there before, or comes from where nobody sees him
+  ---
+  duration_ms: 5368.824359
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00051701-63298/tree/tests/missions/contact-04.test.ts:21:28'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   'out of nothing: chain/5 25.0,0.1,26.0 at 231.2 s'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'out of nothing: chain/5 25.0,0.1,26.0 at 231.2 s'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00051701-63298/tree/tests/missions/contact-04.test.ts:42:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: the evening, 4 in the ring: whoever comes in has been there before, or comes from where nobody sees him
+not ok 2 - the evening, 4 in the ring: whoever comes in has been there before, or comes from where nobody sees him
+  ---
+  duration_ms: 5411.132814
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00051701-63298/tree/tests/missions/contact-04.test.ts:21:28'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   'out of nothing: chain/5 25.0,0.1,26.0 at 231.2 s'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'out of nothing: chain/5 25.0,0.1,26.0 at 231.2 s'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00051701-63298/tree/tests/missions/contact-04.test.ts:42:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: round the ring and across it: no horse is ridden into what stands there
+not ok 3 - round the ring and across it: no horse is ridden into what stands there
+  ---
+  duration_ms: 6.984877
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00051701-63298/tree/tests/missions/contact-04.test.ts:44:1'
+  failureType: 'testCodeFailure'
+  error: 'lane 0.84: 2.28 m, fence 0.84, 15.6 round'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00051701-63298/tree/tests/missions/contact-04.test.ts:56:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: the king’s box carries whoever stands in it at the height of its boards, also after a blow
+ok 4 - the king’s box carries whoever stands in it at the height of its boards, also after a blow
+  ---
+  duration_ms: 906.460423
+  type: 'test'
+  ...
+# Subtest: the road: they walk to the car and climb in and out, nobody is put into it
+ok 5 - the road: they walk to the car and climb in and out, nobody is put into it
+  ---
+  duration_ms: 1113.258016
+  type: 'test'
+  ...
+# Subtest: whoever runs out by the tunnel under the east stand stands on the earth he sees there, not in it
+ok 6 - whoever runs out by the tunnel under the east stand stands on the earth he sees there, not in it
+  ---
+  duration_ms: 872.554958
+  type: 'test'
+  ...
+# Subtest: when the show is over painter and trainer walk out at the door, through no wall and not into each other
+not ok 7 - when the show is over painter and trainer walk out at the door, through no wall and not into each other
+  ---
+  duration_ms: 3265.95834
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00051701-63298/tree/tests/missions/contact-04.test.ts:101:1'
+  failureType: 'testCodeFailure'
+  error: 'still at 59.3,-0.0,-6.0'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00051701-63298/tree/tests/missions/contact-04.test.ts:115:34)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: for four the other half of every wave comes in behind the first, for two there is none
+not ok 8 - for four the other half of every wave comes in behind the first, for two there is none
+  ---
+  duration_ms: 1893.321426
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00051701-63298/tree/tests/missions/contact-04.test.ts:117:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   5,
+    +   0,
+    -   6,
+    -   3,
+        4,
+        0
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 6
+    1: 3
+    2: 4
+    3: 0
+  actual:
+    0: 5
+    1: 0
+    2: 4
+    3: 0
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00051701-63298/tree/tests/missions/contact-04.test.ts:130:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 3
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19328.999389
