@@ -130,6 +130,7 @@ function lead(c: MissionContext) {
       if (old) {
         // Out of the way of what comes next.
         old.occupants.length = old.speed = old.driveSpeed = old.slip = 0;
+        // placed: a car of the driving course, which players never see.
         old.position = there([-6, -12 + n * 2.6], road(0));
         old.yaw = YAW();
         hands.delete(old);

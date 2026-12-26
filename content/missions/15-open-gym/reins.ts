@@ -53,6 +53,7 @@ export function apart(c: C) {
     }
     if (!x && !z) continue;
     const y = g.world.groundHeight(me.x + x, me.z + z, me.y + 0.6);
+    // placed: a few centimetres a step out of another horse, and only where walled() finds room.
     if (Math.abs(y - me.y) < 0.4 && !walled(g, me.x + x * 3, y, me.z + z * 3, me.yaw, true)) h.position = [me.x + x, y, me.z + z];
   }
 }

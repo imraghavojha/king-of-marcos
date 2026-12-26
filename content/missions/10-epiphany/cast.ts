@@ -54,6 +54,7 @@ export function tread(g: Game, i: number, ux: number, uz: number, step: number, 
     for (const a of TURNS) {
       const c = Math.cos(a), s = Math.sin(a), X = x + (ux * c - uz * s) * step, Z = z + (ux * s + uz * c) * step, h = w.groundHeight(X, Z, y + 0.5);
       if (Math.abs(h - y) > 0.55 || (!caught && w.blocked(X, Math.max(h, y) + 0.03, Z, wide, 1.5)) || taken?.(X, Z, room)) continue;
+      // placed: this is the step of tread() itself; walls, edges and people were asked above.
       [v.x[i], v.z[i]] = [X, Z];
       v.y[i] += Math.max(-0.14, Math.min(0.14, h - y));
       return true;

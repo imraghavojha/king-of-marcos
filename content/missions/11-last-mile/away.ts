@@ -37,6 +37,7 @@ export function away(c: C, turn: boolean, line?: { from: readonly number[]; ahea
     const set = (x: number, z: number, yaw: number) => {
       const y = g.world.groundHeight(x, z, v.y[i] + 0.6);
       if (Math.abs(y - v.y[i]) > 0.6 || (rides ? walled(g, x, y, z, yaw) : g.world.blocked(x, y + 0.35, z, 0.3, 1.4))) return false;
+      // placed: only where walled() or blocked() finds room, and never higher than a step.
       [v.x[i], v.y[i], v.z[i], v.yaw[i]] = [x, y, z, yaw];
       return true;
     };
