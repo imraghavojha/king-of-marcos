@@ -1,0 +1,48 @@
+Machine at fc27be141 of 2026-12-26 11:28, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+✔ the height and forward speed decide how much of a catch is needed (13.030136ms)
+✔ a dive, a fall from a blow and the last tick of that fall keep their own clips (0.564257ms)
+✔ feet first at 15 pictures per second with the eight ticks of automatic roll (426.891124ms)
+✔ feet first at 30 pictures per second with the eight ticks of automatic roll (96.94936ms)
+✔ feet first at 60 pictures per second with the eight ticks of automatic roll (59.293826ms)
+✔ the left wrist approaches a real rail above a drop and releases when the rail is removed (38.963031ms)
+✔ half a metre to the side at 60 pictures a second: the shoes are lifted for it, and what stands stays (16.047698ms)
+✔ half a metre to the side at 30 pictures a second: the shoes are lifted for it, and what stands stays (0.998041ms)
+✔ half a metre to the side at 20 pictures a second: the shoes are lifted for it, and what stands stays (18.062285ms)
+✔ pushed about he changes his mind every 2 pictures of 60: no foot hangs in the air (3.990755ms)
+✔ pushed about he changes his mind every 4 pictures of 60: no foot hangs in the air (3.035792ms)
+✔ pushed about he changes his mind every 2 pictures of 30: no foot hangs in the air (2.094443ms)
+✔ pushed about he changes his mind every 4 pictures of 30: no foot hangs in the air (0.549391ms)
+✔ pushed about he changes his mind every 2 pictures of 20: no foot hangs in the air (0.591451ms)
+✔ pushed about he changes his mind every 4 pictures of 20: no foot hangs in the air (0.615206ms)
+✔ he comes to a stand out of a run at 60 pictures a second, whatever the moment: something carries him at once (53.407596ms)
+✔ he comes to a stand out of a run at 30 pictures a second, whatever the moment: something carries him at once (16.343854ms)
+✔ he comes to a stand out of a run at 20 pictures a second, whatever the moment: something carries him at once (2.771531ms)
+✔ nothing begins within a second and a half of the last thing the player did, and what he does ends at once (21.238951ms)
+✔ the weight goes over every four to seven seconds, and slowly (12.252693ms)
+✔ never the same thing twice running, never the same pair twice running, and a hand goes up now and then only (14.709276ms)
+✔ he turns his head for a sound, once (0.794099ms)
+✔ a blast: knees, shoulders, head and chest, away from it, half as much at 20 m, over in 0.6 s (1.35143ms)
+✔ one after the other they grow weaker, and nothing jumps (0.450052ms)
+✔ a pump gun throws him back, a carbine does not (0.245606ms)
+✔ on the whole body: running and aiming he feels it too, and is himself again after a second (2006.002563ms)
+✔ on is what the new way of moving needs; without it no feet, no lean, no hooves, and not one letter more in the shader (1.234827ms)
+✔ the address line switches on what it names, for this visit, and nothing it does not know (494.231167ms)
+✔ the names it reads of the animator are still there (0.809673ms)
+✔ a soldier who is shoved with weight alone leans and comes back, and his feet stay those of the clip (1.93642ms)
+✔ a soldier who rides, sits, lies or is far away keeps the clip, with every switch on (5.981222ms)
+✔ who gets up from hands and knees takes half a second for it, only with the switch (0.439843ms)
+✔ you help a friend up: the left hand lies on them and stays, too far away it does not reach out, and afterwards it comes back without a jump (295.753118ms)
+✔ a horse walks, trots and climbs a slope: every hoof that is down is where it was put, no bone grows, and the saddle does not shake (130.983905ms)
+✔ under a blow from above he is down with an arm over his head when it lands, and up again within a second (5.714883ms)
+✔ from a thrust he leans away: to the other side, and back instead of forward (2.551709ms)
+✔ every blow, not once in twenty seconds; five men at once press him hardly deeper than one; aiming he does about half (18.28067ms)
+✔ nobody near, no duck; and at 15 pictures a second he goes as deep as at 60 (8.21975ms)
+✔ a departing player releases their four detail levels, outfit, skeleton and materials, keeping shared textures (1.319953ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2929.30049
