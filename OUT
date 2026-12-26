@@ -1,0 +1,105 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+4
+== blast41
+file:///root/.cache/kom-run/1226-00010225-39791/tree/src/client/characters/physical/body.ts:83
+/** Metres a second at which he draws a leg out from where a car is, and the first moment, in which he does not. */ cons
+                                                                                                                        
+
+SyntaxError: Identifier 'DRAWS' has already been declared
+    at compileSourceTextModule (node:internal/modules/esm/utils:346:16)
+    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:110:18)
+    at ModuleLoader.<anonymous> (node:internal/modules/esm/translators:661:10)
+    at #translate (node:internal/modules/esm/loader:559:20)
+    at afterLoad (node:internal/modules/esm/loader:612:29)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:617:12)
+    at #createModuleJob (node:internal/modules/esm/loader:640:36)
+    at #getJobFromResolveResult (node:internal/modules/esm/loader:353:34)
+    at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:321:41)
+
+Node.js v22.24.0
+== blast61
+file:///root/.cache/kom-run/1226-00010225-39791/tree/src/client/characters/physical/body.ts:83
+/** Metres a second at which he draws a leg out from where a car is, and the first moment, in which he does not. */ cons
+                                                                                                                        
+
+SyntaxError: Identifier 'DRAWS' has already been declared
+    at compileSourceTextModule (node:internal/modules/esm/utils:346:16)
+    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:110:18)
+    at ModuleLoader.<anonymous> (node:internal/modules/esm/translators:661:10)
+    at #translate (node:internal/modules/esm/loader:559:20)
+    at afterLoad (node:internal/modules/esm/loader:612:29)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:617:12)
+    at #createModuleJob (node:internal/modules/esm/loader:640:36)
+    at #getJobFromResolveResult (node:internal/modules/esm/loader:353:34)
+    at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:321:41)
+
+Node.js v22.24.0
+== car41
+file:///root/.cache/kom-run/1226-00010225-39791/tree/src/client/characters/physical/body.ts:83
+/** Metres a second at which he draws a leg out from where a car is, and the first moment, in which he does not. */ cons
+                                                                                                                        
+
+SyntaxError: Identifier 'DRAWS' has already been declared
+    at compileSourceTextModule (node:internal/modules/esm/utils:346:16)
+    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:110:18)
+    at ModuleLoader.<anonymous> (node:internal/modules/esm/translators:661:10)
+    at #translate (node:internal/modules/esm/loader:559:20)
+    at afterLoad (node:internal/modules/esm/loader:612:29)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:617:12)
+    at #createModuleJob (node:internal/modules/esm/loader:640:36)
+    at #getJobFromResolveResult (node:internal/modules/esm/loader:353:34)
+    at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:321:41)
+
+Node.js v22.24.0
+== car61
+file:///root/.cache/kom-run/1226-00010225-39791/tree/src/client/characters/physical/body.ts:83
+/** Metres a second at which he draws a leg out from where a car is, and the first moment, in which he does not. */ cons
+                                                                                                                        
+
+SyntaxError: Identifier 'DRAWS' has already been declared
+    at compileSourceTextModule (node:internal/modules/esm/utils:346:16)
+    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:110:18)
+    at ModuleLoader.<anonymous> (node:internal/modules/esm/translators:661:10)
+    at #translate (node:internal/modules/esm/loader:559:20)
+    at afterLoad (node:internal/modules/esm/loader:612:29)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:617:12)
+    at #createModuleJob (node:internal/modules/esm/loader:640:36)
+    at #getJobFromResolveResult (node:internal/modules/esm/loader:353:34)
+    at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:321:41)
+
+Node.js v22.24.0
+== horse41
+file:///root/.cache/kom-run/1226-00010225-39791/tree/src/client/characters/physical/body.ts:83
+/** Metres a second at which he draws a leg out from where a car is, and the first moment, in which he does not. */ cons
+                                                                                                                        
+
+SyntaxError: Identifier 'DRAWS' has already been declared
+    at compileSourceTextModule (node:internal/modules/esm/utils:346:16)
+    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:110:18)
+    at ModuleLoader.<anonymous> (node:internal/modules/esm/translators:661:10)
+    at #translate (node:internal/modules/esm/loader:559:20)
+    at afterLoad (node:internal/modules/esm/loader:612:29)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:617:12)
+    at #createModuleJob (node:internal/modules/esm/loader:640:36)
+    at #getJobFromResolveResult (node:internal/modules/esm/loader:353:34)
+    at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:321:41)
+
+Node.js v22.24.0
+== horse61
+file:///root/.cache/kom-run/1226-00010225-39791/tree/src/client/characters/physical/body.ts:83
+/** Metres a second at which he draws a leg out from where a car is, and the first moment, in which he does not. */ cons
+                                                                                                                        
+
+SyntaxError: Identifier 'DRAWS' has already been declared
+    at compileSourceTextModule (node:internal/modules/esm/utils:346:16)
+    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:110:18)
+    at ModuleLoader.<anonymous> (node:internal/modules/esm/translators:661:10)
+    at #translate (node:internal/modules/esm/loader:559:20)
+    at afterLoad (node:internal/modules/esm/loader:612:29)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:617:12)
+    at #createModuleJob (node:internal/modules/esm/loader:640:36)
+    at #getJobFromResolveResult (node:internal/modules/esm/loader:353:34)
+    at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:321:41)
+
+Node.js v22.24.0
+done
