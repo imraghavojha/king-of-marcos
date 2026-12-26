@@ -106,7 +106,7 @@ const LAGS = 20, LIGHTER = 5;
 const FAR = 0.55;
 /** How far his trunk goes with a push, radians for each metre a second, and at most; and how much of the leaning against it is left. */
 /** Radians by which his trunk gives to every push, however light. */ const GIVES_WAY = 0.1, YIELD = 0.15, FOLDED = 0.55, COUNTER = 0.4;
-/** How hard he is drawn back from a wall he hangs over, m/s². */ const BACK = 30;
+/** How hard he is drawn back from a wall he hangs over, m/s². */ const BACK = 30; /** Half as thick as a railing is at most, metres: whatever is thicker is a wall, and has rules of its own. */ const THIN = 0.08; /** Half as wide as his hips are deep, metres: so far they stay from it. */ const HIPS = 0.13; /** So near his trunk may come to the line of a railing that he is not let over, metres. */ const RAIL = 0.06;
 const FACE = 1200, NECK = 300, HARD = 1800;
 /** Arms that balance: how wide, how high and how much they circle, how far below his shoulders the hands stay and how much the elbows hang, until he has really lost. */
 const WIDE = 0.6, HIGH = 0.6, CIRCLE = 0.4, DROP = 0.2, ELBOW = 1.2;
@@ -502,6 +502,7 @@ export class Body {
     if (this.meets > 0 && !this.how && this.met.kind === 'wall') { const w = closest(this.met, com[0], com[1], com[2]), x = w.nx, z = w.nz, more = fx * x + fz * z - M * (LEAVES - cv[0] * x - cv[2] * z) / 0.05; if (more > 0) { fx -= x * more; fz -= z * more; } }
     // The hips push the trunk along, so half of it arrives there: otherwise it whips.
     const hip = this.dying ? 0.26 : 0.3; T.x = fx * hip; T.y = 0; T.z = fz * hip; this.force(P.pelvis, T, h); T.x = fx * (1 - hip); T.z = fz * (1 - hip); this.press(T, h);
+    if ((this.dying || truth.falls) && !truth.dead && this.crossing <= 0) this.sinksBy(h, floor);
 
     // ---- height and turn of the hips
     const reach = (this.len[P.thighL] + this.len[P.calfL]) * 0.985; let high = pose.p[1], low = 0; const pel = this.p; high -= 0.03 * steps.alarm + 0.05 * this.fold + this.sprung;
@@ -574,12 +575,19 @@ export class Body {
     // Knees and toes that are a little inside of the ground come out of it now, all of him together: the engine would throw him up.
     this.read(PARTS); let deep = 0; for (const i of [P.calfL, P.calfR, P.footL, P.footR]) deep = Math.max(deep, (i === P.calfL || i === P.calfR ? 0.07 : 0.05) * this.size - (this.p[i * 3 + 1] - (this.earth?.floor(this.p[i * 3], this.p[i * 3 + 2], this.p[i * 3 + 1] + 0.3) ?? -1e9))); if (deep > 0) for (const b of this.parts) { b.translation(T); T.y += Math.min(deep, 0.12); b.setTranslation(T, true); }
     // The same for whatever stands beside him: a knee or a foot that he has under a bumper would be thrown out of it, and he with it. Sideways, never up.
-    for (let turn = 0; turn < 3; turn++) { this.read(PARTS); let most = 0, mx = 0, mz = 0; for (let n = 0; n < this.count; n++) { const t = this.things[n]; for (let i = 0; i < PARTS; i++) for (let e = 0; e < 2; e++) { const o = i * 3; let x = this.p[o], y = this.p[o + 1], z = this.p[o + 2]; if (e) { if (i < P.armL) continue; const l = this.len[i], d = this.dirs; rotate(t3, 0, this.q, i * 4, d[o] * l, d[o + 1] * l, d[o + 2] * l); x += t3[0]; y += t3[1]; z += t3[2]; } if (Math.abs(y - t.y) > t.hy) continue; const w = closest(t, x, y, z), deep = (i < 3 ? 0.13 : 0.075) * this.size - w.d; if (deep > most) { most = deep; mx = w.nx; mz = w.nz; } } } if (most < 0.005) break; most = Math.min(most, 0.35); for (const b of this.parts) { b.translation(T); T.x += mx * most; T.z += mz * most; b.setTranslation(T, true); b.linvel(T); const into = T.x * mx + T.z * mz; if (into < 0) { T.x -= mx * into; T.z -= mz * into; b.setLinvel(T, true); } } }
+    for (let turn = 0; turn < 3; turn++) { this.read(PARTS); let most = 0, mx = 0, mz = 0; for (let n = 0; n < this.count; n++) { const t = this.things[n]; for (let i = 0; i < PARTS; i++) for (let e = 0; e < 2; e++) { const o = i * 3; let x = this.p[o], y = this.p[o + 1], z = this.p[o + 2]; if (e) { if (i < P.armL) continue; const l = this.len[i], d = this.dirs; rotate(t3, 0, this.q, i * 4, d[o] * l, d[o + 1] * l, d[o + 2] * l); x += t3[0]; y += t3[1]; z += t3[2]; } if (Math.abs(y - t.y) > t.hy) continue; const far = this.beyond(t, x, y, z); /* a hand or a foot between the bars of a railing takes nobody through it */ if (far > 0 && i >= 3) continue; const w = closest(t, x, y, z), deep = (i < 3 ? 0.13 : 0.075) * this.size + (far > 0 ? far : -w.d); if (deep > most) { most = deep; mx = far > 0 ? -this.side[0] : w.nx; mz = far > 0 ? -this.side[1] : w.nz; } } } if (most < 0.005) break; most = Math.min(most, 0.35); for (const b of this.parts) { b.translation(T); T.x += mx * most; T.z += mz * most; b.setTranslation(T, true); b.linvel(T); const into = T.x * mx + T.z * mz; if (into < 0) { T.x -= mx * into; T.z -= mz * into; b.setLinvel(T, true); } } }
     // Nobody stays sitting on his heels when he is done: the last of his way tips him over, and a little to one side.
     { const l = Math.hypot(this.push[0], this.push[1]) || 1, a = this.bent * 1.3, c = Math.cos(a), s = Math.sin(a), m = (MASS[P.chest] + MASS[P.head]) * this.mass / 80 * (this.limps ? 0.2 : 1.1); T.x = (this.push[0] * c + this.push[1] * s) / l * m; T.y = 0; T.z = (this.push[1] * c - this.push[0] * s) / l * m; this.parts[P.chest].applyImpulse(T, true); }
     this.mark(); if (this.limps) this.crumples(); else if (this.flung && !this.crossing) { this.hold(); this.flies(this.reach); this.taken = 0; this.slowly(); } this.burden(false);
     this.hips(true); this.frame.setEnabled(false); this.read(PARTS); this.loosen(UPPER, PARTS); this.touch(true);
   }
+  /** Metres a point is behind the near face of a railing that he is not let over, or 0: only of a thin one, a wall is freed of him by its nearest side; the way over it goes into `side`. */
+  private beyond(t: Thing, x: number, y: number, z: number) {
+    if (t.kind !== 'rail' || this.crossing > 0) return 0; const { tcom, side } = this, w = closest(t, tcom[0], y, tcom[2]); if (w.d <= 0) return 0;
+    const c = Math.cos(t.yaw), s = Math.sin(t.yaw), half = Math.abs(w.nx * c - w.nz * s) * t.hx + Math.abs(w.nx * s + w.nz * c) * t.hz, out = (x - w.x) * w.nx + (z - w.z) * w.nz; side[0] = -w.nx; side[1] = -w.nz;
+    return half > THIN || out > 0 || out < -0.6 || Math.abs((x - w.x) * w.nz - (z - w.z) * w.nx) > 1.5 ? 0 : -out;
+  }
+  private readonly side = f(2);
   /** For whoever looks for the reason why he does not calm down. */
   why() { const s = this.steps; return `${this.state} quiet ${this.quiet.toFixed(2)} off ${this.off.toFixed(3)} alarm ${s.alarm.toFixed(2)} speed ${Math.hypot(this.cv[0] - this.tv[0], this.cv[2] - this.tv[2]).toFixed(2)} home ${s.home} feet ${s.feet.map((f) => `${(f.sx - f.hx).toFixed(2)},${(f.sz - f.hz).toFixed(2)}${f.at < 1 ? '^' : ''}`).join(' ')} wound ${this.woundFor.toFixed(1)} fold ${this.fold.toFixed(2)} breath ${this.breath.toFixed(2)} weight ${this.weight.toFixed(2)} gait ${this.gait}`; }
   /** Straight down without a word, for somebody who is lying when he comes into view. */
@@ -707,6 +715,7 @@ export class Body {
       else if (lies && led < 0.6) { const to = beyond > 0 ? 1 : -1, go = clamp((1.6 - (this.v[0] * way[0] + this.v[2] * way[1]) * to) * 16, 0, 26) * to; T.x = way[0] * go * M * 0.7; T.y = clamp((this.edge + 0.1 - p[1]) * 120 - this.v[1] * 14 + G * 0.6, 0, 22) * M * 0.6; T.z = way[1] * go * M * 0.7; this.force(P.pelvis, T, h); if (to < 0) for (const i of [P.chest, P.head]) { const b = this.parts[i]; b.linvel(T); const k = i === P.head ? 0.08 : 0.4, back = clamp((1.8 + T.x * way[0] + T.z * way[1]) * 16, 0, BACK), up = clamp((this.edge + 0.45 - b.worldCom().y) * 90 - T.y * 10 + G, 0, BACK); T.x = way[0] * -back * M * k; T.y = up * M * k; T.z = way[1] * -back * M * k; this.force(i, T, h); } }
       else if (led > 0.6 || beyond > 0.25) { const go = clamp((2 - this.v[0] * way[0] - this.v[2] * way[1]) * 14, 0, 26), up = clamp((this.edge + 0.17 - p[1]) * 160 - this.v[1] * 16 + G * 0.8, 0, 34) ; T.x = way[0] * go * M * 0.6; T.y = up * M * 0.75; T.z = way[1] * go * M * 0.6; this.force(P.pelvis, T, h); for (const i of [P.calfL, P.calfR]) { T.x = way[0] * -2 * M * 0.1; T.y = M * 1.6; T.z = way[1] * -2 * M * 0.1; this.force(i, T, h); } } }
     if (this.steep > 0.05) { const ax = this.way[1], az = -this.way[0], w = this.w; for (const i of [P.pelvis, P.chest]) { const now = w[i * 3] * ax + w[i * 3 + 2] * az, k = clamp((5.6 - now) * 22, -20, 105) * this.steep * this.mass / 80; this.turn(i, ax * k * h, az * k * h); } }
+    if (!truth.dead && this.crossing <= 0) this.railed(h, floor);
     // Over a low wall goes what is above his hips. They stay on the side on which the game has him, or he would have to come back through it.
     if (!truth.dead) for (let n = 0; n < this.count; n++) { const t = this.things[n]; if (t.kind === 'man' || t.kind === 'car') continue; const w = closest(t, this.tcom[0], Math.min(this.tcom[1], t.y + t.hy) - 0.05, this.tcom[2]); if (w.d <= 0) continue; const s = (p[0] - w.x) * w.nx + (p[2] - w.z) * w.nz; if (s < -0.12 && s > -2 && Math.abs((p[0] - w.x) * w.nz - (p[2] - w.z) * w.nx) < 1.5) { const v = this.v[0] * w.nx + this.v[2] * w.nz, k = this.moved() * clamp((-0.12 - s) * 60 - v * 9, 0, 32); T.x = w.nx * k; T.y = 0; T.z = w.nz * k; this.force(P.pelvis, T, h); } }
     // Goals of trunk and legs, from the hips as they are now.
@@ -728,6 +737,32 @@ export class Body {
     void pose; void alive;
     // Falling on his back he turns a little to the side he is already turning to.
     if (!this.landed && back && this.life > 0.3) { const s = this.w[4] >= 0 ? 1 : -1; T.x = 0; T.y = s * 28 * h; T.z = 0; this.parts[P.chest].applyTorqueImpulse(T, true); }
+  }
+  /** On his feet nothing but his trunk feels a wall. Whose legs give in beside a railing sinks down in front of it, and not with his hips through it. */
+  private sinksBy(h: number, floor: number) {
+    const { p, v, tcom } = this;
+    for (let n = 0; n < this.count; n++) {
+      const t = this.things[n]; if (t.kind !== 'rail') continue; const top = t.y + t.hy, { x, z, nx, nz, d } = closest(t, tcom[0], Math.min(tcom[1], top) - 0.05, tcom[2]); if (d <= 0 || top - floor < 0.3 || p[1] > top + 0.05 || Math.min(t.hx, t.hz) > THIN) continue;
+      const out = (p[0] - x) * nx + (p[2] - z) * nz; if (out < HIPS && out > -0.6 && Math.abs((p[0] - x) * nz - (p[2] - z) * nx) < 1) { const k = this.moved() * clamp((HIPS - out) * 220 - (v[0] * nx + v[2] * nz) * 26, 0, 40); T.x = nx * k; T.y = 0; T.z = nz * k; this.force(P.pelvis, T, h); }
+    }
+  }
+  /** Thrown across a railing which the game does not let him over: folded over it he would hang there head down, or come down on the wrong side and have to get up through it. His own arms push him back off it, trunk first. */
+  private railed(h: number, floor: number) {
+    const { p, v, tcom } = this, M = this.moved();
+    for (let n = 0; n < this.count; n++) {
+      const t = this.things[n]; if (t.kind !== 'rail') continue; const top = t.y + t.hy, w = closest(t, tcom[0], Math.min(tcom[1], top) - 0.05, tcom[2]), { nx, nz } = w; if (w.d <= 0 || top - floor < 0.3) continue;
+      const c = Math.cos(t.yaw), s = Math.sin(t.yaw), half = Math.abs(nx * c - nz * s) * t.hx + Math.abs(nx * s + nz * c) * t.hz; if (half > THIN) continue;
+      const out = (o: number) => (p[o] - w.x) * nx + (p[o + 2] - w.z) * nz, C = P.chest * 3; if (Math.min(out(0), out(C), out(P.calfL * 3), out(P.calfR * 3)) > RAIL || Math.abs((p[0] - w.x) * nz - (p[2] - w.z) * nx) > 1.5 || p[1] < top - 0.5) continue;
+      for (const i of [P.pelvis, P.chest, P.head]) {
+        const o = i * 3, far = RAIL + 0.1 - out(o); if (far <= 0) continue; const k = M * (i === P.pelvis ? 0.5 : i === P.head ? 0.08 : 0.42), go = clamp((Math.min(1.8, 0.6 + far * 4) - v[o] * nx - v[o + 2] * nz) * 16, 0, BACK), over = top + (i === P.pelvis ? 0.12 : 0.3), up = out(o) < 0 ? clamp((over - p[o + 1]) * 90 - v[o + 1] * 12 + G * 0.6, 0, BACK) : 0;
+        T.x = nx * go * k; T.y = up * k; T.z = nz * go * k; this.force(i, T, h);
+      }
+      // And his legs come after: a knee that is still over it would hold him up by it.
+      for (let i = 0; i < 2; i++) for (const j of i ? [P.calfR, P.footR] : [P.calfL, P.footL]) {
+        const o = j * 3; if (out(o) > RAIL) continue; const k = MASS[j] * this.mass / 80, go = clamp((1.8 - v[o] * nx - v[o + 2] * nz) * 16, 0, BACK), up = clamp((top + 0.14 - p[o + 1]) * 90 - v[o + 1] * 12 + G, 0, 2 * BACK);
+        T.x = nx * go * k; T.y = up * k; T.z = nz * go * k; this.force(j, T, h); T.y = 0; const m = this.moved() * 2.5; T.x = nx * m; T.z = nz * m; this.force(P.pelvis, T, h);
+      }
+    }
   }
   /** 0 to 1 for each leg: how much too high its foot is. */ private readonly raised = f(2); /** Seconds in which he may still lie across a low wall, his legs above him. */ private hung = 0;
   /** An ankle above his hips is heavy from RAISED on and goes no higher than 1.4 times that; once he lies it is the height over the ground that counts. On stairs and over walls it may. */
