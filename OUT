@@ -1,0 +1,107 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: 12: the four who come along stand beside each other, not in each other
+ok 1 - 12: the four who come along stand beside each other, not in each other
+  ---
+  duration_ms: 2082.605458
+  type: 'test'
+  ...
+# Subtest: the fire has its own act between the dark and the door, and nobody walks into it by himself
+ok 2 - the fire has its own act between the dark and the door, and nobody walks into it by himself
+  ---
+  duration_ms: 1.175316
+  type: 'test'
+  ...
+# Subtest: the fire, when nobody has heard anything: every step in its turn, everybody out alive
+ok 3 - the fire, when nobody has heard anything: every step in its turn, everybody out alive
+  ---
+  duration_ms: 17820.966313
+  type: 'test'
+  ...
+# Subtest: the fire, when the bell has rung and the candles are out: every step in its turn, everybody out alive
+ok 4 - the fire, when the bell has rung and the candles are out: every step in its turn, everybody out alive
+  ---
+  duration_ms: 5029.950561
+  type: 'test'
+  ...
+# Subtest: the fire, when somebody has killed the blind man: every step in its turn, everybody out alive
+ok 5 - the fire, when somebody has killed the blind man: every step in its turn, everybody out alive
+  ---
+  duration_ms: 6619.984161
+  type: 'test'
+  ...
+# Subtest: the fire takes six fields of the floor, five rows of shelves and nothing else of the house
+ok 6 - the fire takes six fields of the floor, five rows of shelves and nothing else of the house
+  ---
+  duration_ms: 8950.9197
+  type: 'test'
+  ...
+# Subtest: the fire with four of them: all four come down, nobody is left behind, and one after the other jumps
+ok 7 - the fire with four of them: all four come down, nobody is left behind, and one after the other jumps
+  ---
+  duration_ms: 43394.833505
+  type: 'test'
+  ...
+# Subtest: after the fire the way is open: down, the four students and the boy with them, the copyists safe
+ok 8 - after the fire the way is open: down, the four students and the boy with them, the copyists safe
+  ---
+  duration_ms: 41932.621799
+  type: 'test'
+  ...
+# Subtest: whoever reads the names in the very moment the last act begins has saved the copyists all the same
+ok 9 - whoever reads the names in the very moment the last act begins has saved the copyists all the same
+  ---
+  duration_ms: 1566.410281
+  type: 'test'
+  ...
+# Subtest: whoever starts behind the fire finds the house as it has left it
+ok 10 - whoever starts behind the fire finds the house as it has left it
+  ---
+  duration_ms: 3520.430556
+  type: 'test'
+  ...
+# Subtest: the pictures of the fire: nothing twice, nothing nowhere, never more real flames than there are
+ok 11 - the pictures of the fire: nothing twice, nothing nowhere, never more real flames than there are
+  ---
+  duration_ms: 32018.745828
+  type: 'test'
+  ...
+# Subtest: while the list is read, those who got out sit in the grass, each in his own place
+ok 12 - while the list is read, those who got out sit in the grass, each in his own place
+  ---
+  duration_ms: 32139.975682
+  type: 'test'
+  ...
+# Subtest: two who run off in different directions before it begins do not hold it up for ever
+ok 13 - two who run off in different directions before it begins do not hold it up for ever
+  ---
+  duration_ms: 731.437321
+  type: 'test'
+  ...
+# Subtest: after the fire, in the grass: one dies, the others stay where they are
+ok 14 - after the fire, in the grass: one dies, the others stay where they are
+  ---
+  duration_ms: 6815.811164
+  type: 'test'
+  ...
+# Subtest: after the fire, at the chest: one dies, the others stay where they are
+ok 15 - after the fire, at the chest: one dies, the others stay where they are
+  ---
+  duration_ms: 4222.277958
+  type: 'test'
+  ...
+# Subtest: in the fire: when one of them falls, those behind him do not jump
+ok 16 - in the fire: when one of them falls, those behind him do not jump
+  ---
+  duration_ms: 6839.588995
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 197479.95156
