@@ -336,7 +336,8 @@ test('whoever keeps walking off the open end of the planks stands on the last bo
     if (said(g.tick().events, 'moment/hauled')) hauled++;
     far = Math.max(far, flat(p.position, HUNG));
   }
-  assert.ok(steps > 60 && steps < 1800 && far > 2.5, `${steps} steps, ${far.toFixed(1)} m from the middle`);
+  // The planks knock him down three times on the way. Until 26 December he was dragged along lying there and came 2.5 m; now he lies still, gets up and walks on.
+  assert.ok(steps > 60 && steps < 1800 && far > 1.5, `${steps} steps, ${far.toFixed(1)} m from the middle`);
   assert.ok(hauled <= 1, `thrown back ${hauled} times`);
   run(g, 20, { until: () => passed(c) });
   // Down with them. The end of it lies at the gallery, and whoever is still walking then walks onto that.
