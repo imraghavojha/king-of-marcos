@@ -1,0 +1,14 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+08 1 1 true 19571 113 undefined 53 yes {
+  mode: 'a',
+  near: 1271227,
+  air: 4304,
+  fast: 61,
+  restores: 0,
+  downs: 1,
+  p95: 2.3586409999988973,
+  hash: 'ff46892783b2ba9e17534705548d0c6de296fa12c74fbc5ffdeaa2240d647b5a',
+  state: '00588ae38345b31ff69f807db4c3d6c45de1eb2b41c486aea43ea6d14c24e775',
+  counts: { travel: 30015, high: 1592, continued: 14458, stopped: 0 }
+}
+Visible stalls: 19
