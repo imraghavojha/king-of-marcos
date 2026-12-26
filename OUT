@@ -1,0 +1,24 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+10-epiphany, 4, seed 1: 11:33 finished
+10-epiphany, 4, seed 2: 10:28 finished
+10-epiphany, 4, seed 3: 10:55 finished
+10-epiphany, 4, seed 4: 11:12 finished
+## 10-epiphany, 4 players, 4 games (seed 1, 2, 3, 4)
+finished 4 of 4; 10:28 to 11:33 minutes; downs in ten minutes 1.7 (bar 2 to 4.5: TOO FEW); longest quiet 41 s in star at 7:38 (seed 1); put at the goal 0x; restarts 1x (seed 1: 1)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| market | 4 | 1:01 to 1:09 | 39% | 0% | 7 s at 0:56 (seed 1) | 0 | 0.0 |
+| reader | 4 | 0:21 to 0:34 | 8% | 0% | 5 s at 1:37 (seed 1) | 0 | 0.0 |
+| place | 4 | 0:07 to 0:08 | 25% | 0% | 3 s at 1:30 (seed 4) | 0 | 0.0 |
+| shot | 4 | 0:10 to 0:36 | 99% | 0% | 5 s at 1:53 (seed 3) | 0 | 0.0 |
+| houses | 4 | 0:48 to 1:48 | 89% | 1% | 4 s at 3:23 (seed 2) | 66 | 5.9 |
+| list | 4 | 0:24 to 0:33 | 48% | 1% | 5 s at 3:48 (seed 3) | 29 | 0.0 |
+| two | 4 | 0:29 to 1:05 | 37% | 1% | 10 s at 4:11 (seed 2) | 0 | 0.0 |
+| one | 4 | 0:20 to 0:38 | 17% | 1% | 16 s at 4:26 (seed 4) | 5 | 0.0 |
+| wire | 4 | 0:59 to 1:34 | 46% | 3% | 17 s at 5:30 (seed 1) | 7 | 0.0 |
+| drag | 4 | 1:01 to 1:28 | 25% | 1% | 12 s at 6:57 (seed 2) | 13 | 1.0 |
+| power | 4 | 0:30 to 0:40 | 57% | 1% | 5 s at 7:43 (seed 3) | 4 | 0.0 |
+| star | 4 | 1:40 to 1:49 | 8% | 0% | 41 s at 7:38 (seed 1) | 0 | 0.0 |
+| court | 4 | 0:09 to 0:49 | 90% | 0% | 6 s at 9:42 (seed 2) | 234 | 18.2 |
+| names | 4 | 0:37 to 0:40 | 52% | 0% | 6 s at 10:00 (seed 2) | 0 | 0.0 |
