@@ -1,0 +1,11 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1226-0547; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+10902 position writes
+11-last-mile 4 1 17425 true  402s yes 80132 player animator at 60 Hz 21 blows 902 cases
+tow 1 run 3 aybarra 8471 8484 4.5267 src/client/stage/missions/11.ts:92 posed constant speed
+lift 18 run 3 p1 9231 9237 0.0022 src/shared/movement.ts:825 walk rise
+float 58 run 3 aybarra 7445 7489 0.9611 src/client/stage/missions/11.ts:92 posed clearance
+jerk 674 garage in p3 4820 4823 7.8907 climb/seats src/shared/stunts.ts:69 to change in speed
+through 67 garage second s229 5673 5700 0.27 content/missions/11-last-mile/jumpers.ts:53 put piece sides
+snap 76 garage in p1 4826 4829 0.4252 src/shared/movement.ts:715 walk hip shift
+statue 0 
+slide 8 wagons 4 p0 13918 13966 0.2874 src/shared/movement.ts:825 walk ball of shoe
