@@ -1,0 +1,307 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: life: all of it goes on without anybody, on free ground, and nobody waits for a player
+ok 1 - life: all of it goes on without anybody, on free ground, and nobody waits for a player
+  ---
+  duration_ms: 2888.545353
+  type: 'test'
+  ...
+# Subtest: 1, the line: whoever walks through it wet is looked at, and he does that piece again
+ok 2 - 1, the line: whoever walks through it wet is looked at, and he does that piece again
+  ---
+  duration_ms: 1659.50695
+  type: 'test'
+  ...
+# Subtest: 1, the line: watched he finishes it, goes home and begins again
+ok 3 - 1, the line: watched he finishes it, goes home and begins again
+  ---
+  duration_ms: 1930.517476
+  type: 'test'
+  ...
+# Subtest: 1, the line: whoever holds the other end has somebody at the fence when the horses come
+ok 4 - 1, the line: whoever holds the other end has somebody at the fence when the horses come
+  ---
+  duration_ms: 4608.293144
+  type: 'test'
+  ...
+# Subtest: 1, the line: a shot, and he begins again from the beginning and is nobody’s friend
+ok 5 - 1, the line: a shot, and he begins again from the beginning and is nobody’s friend
+  ---
+  duration_ms: 1637.53759
+  type: 'test'
+  ...
+# Subtest: 2, the fall: walked past, one stands guard and the other is dead, and then they go on
+ok 6 - 2, the fall: walked past, one stands guard and the other is dead, and then they go on
+  ---
+  duration_ms: 1329.292537
+  type: 'test'
+  ...
+# Subtest: 2, the fall: whoever stays and looks is asked
+ok 7 - 2, the fall: whoever stays and looks is asked
+  ---
+  duration_ms: 1414.645779
+  type: 'test'
+  ...
+# Subtest: 2, the fall: a finger on the chest, and two of the first round go down at the first blow
+ok 8 - 2, the fall: a finger on the chest, and two of the first round go down at the first blow
+  ---
+  duration_ms: 2090.846993
+  type: 'test'
+  ...
+# Subtest: 2, the fall: a shot, and they are soldiers, first the one who stood
+ok 9 - 2, the fall: a shot, and they are soldiers, first the one who stood
+  ---
+  duration_ms: 987.481163
+  type: 'test'
+  ...
+# Subtest: 3, Walter: somebody in a hurry blows out the candle, and then it takes longer to read
+ok 10 - 3, Walter: somebody in a hurry blows out the candle, and then it takes longer to read
+  ---
+  duration_ms: 1993.722786
+  type: 'test'
+  ...
+# Subtest: 3, Walter: walked past it is a wall
+ok 11 - 3, Walter: walked past it is a wall
+  ---
+  duration_ms: 930.031718
+  type: 'test'
+  ...
+# Subtest: 3, Walter: what the cross on his wall is lies in the ring, for whoever has read it and for whoever has not
+ok 12 - 3, Walter: what the cross on his wall is lies in the ring, for whoever has read it and for whoever has not
+  ---
+  duration_ms: 930.287292
+  type: 'test'
+  ...
+# Subtest: 3, Walter: his shirt is known in the cheap seats, and something comes over the wall for it
+ok 13 - 3, Walter: his shirt is known in the cheap seats, and something comes over the wall for it
+  ---
+  duration_ms: 2276.994663
+  type: 'test'
+  ...
+# Subtest: 3, Walter: a blow at the plaster, and nobody ever reads it
+ok 14 - 3, Walter: a blow at the plaster, and nobody ever reads it
+  ---
+  duration_ms: 902.80575
+  type: 'test'
+  ...
+# Subtest: 4, the dogs: somebody runs past, they bark, and he only has to point
+ok 15 - 4, the dogs: somebody runs past, they bark, and he only has to point
+  ---
+  duration_ms: 954.895666
+  type: 'test'
+  ...
+# Subtest: 4, the dogs: whoever stands still is looked at by the smallest one, from very near
+ok 16 - 4, the dogs: whoever stands still is looked at by the smallest one, from very near
+  ---
+  duration_ms: 989.153246
+  type: 'test'
+  ...
+# Subtest: 4, the dogs: fed by hand, three of those under the lids sit down beside whoever did it
+ok 17 - 4, the dogs: fed by hand, three of those under the lids sit down beside whoever did it
+  ---
+  duration_ms: 1058.92692
+  type: 'test'
+  ...
+# Subtest: 4, the dogs: a shot, and they are loose before he is
+ok 18 - 4, the dogs: a shot, and they are loose before he is
+  ---
+  duration_ms: 892.295936
+  type: 'test'
+  ...
+# Subtest: 5, the odds: whoever walks past is looked over like a horse, whoever stays sees them quarrel
+ok 19 - 5, the odds: whoever walks past is looked over like a horse, whoever stays sees them quarrel
+  ---
+  duration_ms: 1319.432885
+  type: 'test'
+  ...
+# Subtest: 5, the odds: a bet on yourself, won by whoever stays on his feet and lost by whoever does not
+ok 20 - 5, the odds: a bet on yourself, won by whoever stays on his feet and lost by whoever does not
+  ---
+  duration_ms: 1877.238297
+  type: 'test'
+  ...
+# Subtest: 5, the odds: somebody shoots at the barrels, and they have a sword for that
+ok 21 - 5, the odds: somebody shoots at the barrels, and they have a sword for that
+  ---
+  duration_ms: 1018.042968
+  type: 'test'
+  ...
+# Subtest: 6, the girth: he looks up for whoever comes near, and goes on
+ok 22 - 6, the girth: he looks up for whoever comes near, and goes on
+  ---
+  duration_ms: 2328.530264
+  type: 'test'
+  ...
+# Subtest: 6, the girth: loosened while he fetches water, and the first rider falls before he has reached the lists
+ok 23 - 6, the girth: loosened while he fetches water, and the first rider falls before he has reached the lists
+  ---
+  duration_ms: 5031.443268
+  type: 'test'
+  ...
+# Subtest: 6, the girth: caught, he ties it double. With somebody beside him he is not looking
+ok 24 - 6, the girth: caught, he ties it double. With somebody beside him he is not looking
+  ---
+  duration_ms: 5484.600217
+  type: 'test'
+  ...
+# Subtest: 6, the girth: a shot, and he runs
+ok 25 - 6, the girth: a shot, and he runs
+  ---
+  duration_ms: 2685.933541
+  type: 'test'
+  ...
+# Subtest: 7, the ankles: walked past nothing stops, whoever stays is asked to sit down
+ok 26 - 7, the ankles: walked past nothing stops, whoever stays is asked to sit down
+  ---
+  duration_ms: 3064.208178
+  type: 'test'
+  ...
+# Subtest: 7, the ankles: taped, and between the rounds there is somebody behind the lists with a bottle
+not ok 27 - 7, the ankles: taped, and between the rounds there is somebody behind the lists with a bottle
+  ---
+  duration_ms: 2441.13028
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00051659-89400/tree/tests/missions/life-04.test.ts:397:1'
+  failureType: 'testCodeFailure'
+  error: '37.400000000000084,0.13968750000000085,41.2'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00051659-89400/tree/tests/missions/life-04.test.ts:405:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 7, the ankles: a shot, and he is under the table and nobody is taped any more
+ok 28 - 7, the ankles: a shot, and he is under the table and nobody is taped any more
+  ---
+  duration_ms: 1936.654789
+  type: 'test'
+  ...
+# Subtest: 8, the waltz: come upon, they look at a wall, and then they go on
+ok 29 - 8, the waltz: come upon, they look at a wall, and then they go on
+  ---
+  duration_ms: 3648.476667
+  type: 'test'
+  ...
+# Subtest: 8, the waltz: a bow, and in the last round the squires know who it is
+ok 30 - 8, the waltz: a bow, and in the last round the squires know who it is
+  ---
+  duration_ms: 2745.553831
+  type: 'test'
+  ...
+# Subtest: 8, the waltz: a shot, and three seconds in which nobody has seen anything
+ok 31 - 8, the waltz: a shot, and three seconds in which nobody has seen anything
+  ---
+  duration_ms: 1945.777669
+  type: 'test'
+  ...
+# Subtest: 9, the clicker: everybody who goes through is one, and a shot makes it nought
+ok 32 - 9, the clicker: everybody who goes through is one, and a shot makes it nought
+  ---
+  duration_ms: 2338.635599
+  type: 'test'
+  ...
+# Subtest: 9, the clicker: watched he goes to the door, looks in and comes back, and says nothing
+ok 33 - 9, the clicker: watched he goes to the door, looks in and comes back, and says nothing
+  ---
+  duration_ms: 1915.784838
+  type: 'test'
+  ...
+# Subtest: 10, the cart: walked past in the dark it is a cart
+ok 34 - 10, the cart: walked past in the dark it is a cart
+  ---
+  duration_ms: 1718.897554
+  type: 'test'
+  ...
+# Subtest: 9, the clicker: with his lamp up those who are still inside find the door by themselves
+ok 35 - 9, the clicker: with his lamp up those who are still inside find the door by themselves
+  ---
+  duration_ms: 10882.28623
+  type: 'test'
+  ...
+# Subtest: 10, the cart: a blanket for everybody who comes, and the others are not theirs
+ok 36 - 10, the cart: a blanket for everybody who comes, and the others are not theirs
+  ---
+  duration_ms: 6498.354699
+  type: 'test'
+  ...
+# Subtest: 10, the cart: looked at its lamps come on, it can be driven, and struck its horn does not stop
+ok 37 - 10, the cart: looked at its lamps come on, it can be driven, and struck its horn does not stop
+  ---
+  duration_ms: 3312.796603
+  type: 'test'
+  ...
+# Subtest: life: a checkpoint in the middle goes on as if nobody had saved
+ok 38 - life: a checkpoint in the middle goes on as if nobody had saved
+  ---
+  duration_ms: 12600.457179
+  type: 'test'
+  ...
+# Subtest: life: what somebody has earned under the stand is still his after a checkpoint in the last round
+ok 39 - life: what somebody has earned under the stand is still his after a checkpoint in the last round
+  ---
+  duration_ms: 3177.95494
+  type: 'test'
+  ...
+# Subtest: life: whoever joins late is told what has happened, and nothing begins again for him
+ok 40 - life: whoever joins late is told what has happened, and nothing begins again for him
+  ---
+  duration_ms: 3890.452091
+  type: 'test'
+  ...
+# Subtest: life: during the tower nothing of it is said, done or called for, and whoever was borrowed is given back
+ok 41 - life: during the tower nothing of it is said, done or called for, and whoever was borrowed is given back
+  ---
+  duration_ms: 3508.156624
+  type: 'test'
+  ...
+# Subtest: life: when the show is over everybody down there goes home, and an act that begins later has nobody in it
+not ok 42 - life: when the show is over everybody down there goes home, and an act that begins later has nobody in it
+  ---
+  duration_ms: 9629.930625
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00051659-89400/tree/tests/missions/life-04.test.ts:590:1'
+  failureType: 'testCodeFailure'
+  error: 'the painter is at 59.30008983071221,-0.03831456426976132,-6.002505240114356'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00051659-89400/tree/tests/missions/life-04.test.ts:599:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: life: everything one can use can be reached and is free to stand at
+ok 43 - life: everything one can use can be reached and is free to stand at
+  ---
+  duration_ms: 2164.113145
+  type: 'test'
+  ...
+# Subtest: life: whoever stands beside one of them sees it, and nothing is drawn twice or without an end
+ok 44 - life: whoever stands beside one of them sees it, and nothing is drawn twice or without an end
+  ---
+  duration_ms: 7038.164143
+  type: 'test'
+  ...
+1..44
+# tests 44
+# suites 0
+# pass 42
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 134274.949486
