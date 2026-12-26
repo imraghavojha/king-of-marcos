@@ -3,15 +3,15 @@
  "files": {
   "core": {
    "name": "core.tar.zst",
-   "bytes": 286616128,
-   "sha256": "381c228ce20e8af611fca150231930027e8b67c9e4a2c4f3ae264fb47eb2e71c",
-   "release": "cloud-inputs-1226-1216"
+   "bytes": 286592074,
+   "sha256": "3b5d140d4062e187619cb38413f919e4ef8d411157ac668c219c1bd1f58b14aa",
+   "release": "cloud-inputs-1226-1345"
   },
   "meshes": {
    "name": "meshes.tar.zst",
-   "bytes": 67750434,
-   "sha256": "5f958eed7a977644ae63dcc0ea5925ff2a6e02c1327e10afbd321360bc6b1ecf",
-   "release": "cloud-inputs-1226-0758"
+   "bytes": 68625450,
+   "sha256": "02da9e67ba9dbad0c75821b5df88d950988b6faeca6fba6b30206c6bdd8a364b",
+   "release": "cloud-inputs-1226-1345"
   },
   "arba": {
    "name": "arba.tar.zst",
@@ -56,7 +56,7 @@
   "assets/built/characters/players/raghav.bin.gz": "c19972e5",
   "assets/built/characters/players/raghav_home.bin.gz": "57ba76df",
   "assets/built/city/ground/height.bin": "e09f7b15",
-  "assets/built/city/buildings/index.json": "92e9108b",
-  "assets/built/vegetation/trunks.bin": "a38d2024"
+  "assets/built/city/buildings/index.json": "e706bd19",
+  "assets/built/vegetation/trunks.bin": "884e3002"
  }
 }
