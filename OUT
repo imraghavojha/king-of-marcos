@@ -1,0 +1,798 @@
+Machine at fd7d57fc3 of 2026-12-26 08:04, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: nobody has claws: a hand that holds nothing is half closed, and on the ground it lies flat
+ok 1 - nobody has claws: a hand that holds nothing is half closed, and on the ground it lies flat
+  ---
+  duration_ms: 4728.496146
+  type: 'test'
+  ...
+# Subtest: hanging, climbing, leaping, being held, hooked and dragged: hands stay on their holds and nothing jumps
+ok 2 - hanging, climbing, leaping, being held, hooked and dragged: hands stay on their holds and nothing jumps
+  ---
+  duration_ms: 8587.26587
+  type: 'test'
+  ...
+# Subtest: three seconds without a line change nothing, after that he is out of the game, and the others count one fewer
+ok 3 - three seconds without a line change nothing, after that he is out of the game, and the others count one fewer
+  ---
+  duration_ms: 479.190482
+  type: 'test'
+  ...
+# Subtest: a line that is open and says nothing is the same
+ok 4 - a line that is open and says nothing is the same
+  ---
+  duration_ms: 230.420426
+  type: 'test'
+  ...
+# Subtest: his body fades out in half a second, and somebody who has left is not said to have lost his line
+ok 5 - his body fades out in half a second, and somebody who has left is not said to have lost his line
+  ---
+  duration_ms: 0.365011
+  type: 'test'
+  ...
+# Subtest: he comes back beside the friend, with what he had, and for two seconds nothing hurts him
+ok 6 - he comes back beside the friend, with what he had, and for two seconds nothing hurts him
+  ---
+  duration_ms: 413.780651
+  type: 'test'
+  ...
+# Subtest: who was down then comes back standing, and until then nobody has to help him
+ok 7 - who was down then comes back standing, and until then nobody has to help him
+  ---
+  duration_ms: 514.865089
+  type: 'test'
+  ...
+# Subtest: the two who are left lie on the ground: they begin again and do not wait for him, and the checkpoint does not bring him back
+ok 8 - the two who are left lie on the ground: they begin again and do not wait for him, and the checkpoint does not bring him back
+  ---
+  duration_ms: 462.706531
+  type: 'test'
+  ...
+# Subtest: never beside somebody in the air, in the water or on what moves: he waits, or takes the next one
+ok 9 - never beside somebody in the air, in the water or on what moves: he waits, or takes the next one
+  ---
+  duration_ms: 395.992641
+  type: 'test'
+  ...
+# Subtest: not on a piece that is moving away, and not in a wall
+ok 10 - not on a piece that is moving away, and not in a wall
+  ---
+  duration_ms: 537.364574
+  type: 'test'
+  ...
+# Subtest: nobody is here: the room waits, nothing moves, and whoever is back first goes on where he was
+ok 11 - nobody is here: the room waits, nothing moves, and whoever is back first goes on where he was
+  ---
+  duration_ms: 150.734421
+  type: 'test'
+  ...
+# Subtest: after two minutes his place is free, and he was never missed
+ok 12 - after two minutes his place is free, and he was never missed
+  ---
+  duration_ms: 2027.212946
+  type: 'test'
+  ...
+#   pickup: 135 m, 63 bytes a snapshot with everything in it, 0 steps on its side
+#   sedan: 187 m, 61 bytes a snapshot with everything in it, 0 steps on its side
+#   suburban: 152 m, 67 bytes a snapshot with everything in it, 0 steps on its side
+#   golfCart: 95 m, 64 bytes a snapshot with everything in it, 0 steps on its side
+#   bus: 203 m, 66 bytes a snapshot with everything in it, 0 steps on its side
+# Subtest: a step taken from what came over the wire gives the same car to the last digit
+ok 13 - a step taken from what came over the wire gives the same car to the last digit
+  ---
+  duration_ms: 1575.841522
+  type: 'test'
+  ...
+# Subtest: a slide that has begun begins again the same way, from any of its steps, with other cars counted in between
+ok 14 - a slide that has begun begins again the same way, from any of its steps, with other cars counted in between
+  ---
+  duration_ms: 785.194246
+  type: 'test'
+  ...
+# Subtest: whatever the server does to speed, slip and place between two steps, both sides round it alike
+ok 15 - whatever the server does to speed, slip and place between two steps, both sides round it alike
+  ---
+  duration_ms: 152.568761
+  type: 'test'
+  ...
+# Subtest: a push from the server comes in over a few steps, and what is lost never drives a car backwards
+ok 16 - a push from the server comes in over a few steps, and what is lost never drives a car backwards
+  ---
+  duration_ms: 10.134884
+  type: 'test'
+  ...
+# Subtest: the driver sees no correction, whatever the ping, as long as nobody else touches his car
+ok 17 - the driver sees no correction, whatever the ping, as long as nobody else touches his car
+  ---
+  duration_ms: 471.071475
+  type: 'test'
+  ...
+# Subtest: every number stays in its range and is a whole number of its steps
+ok 18 - every number stays in its range and is a whole number of its steps
+  ---
+  duration_ms: 0.443909
+  type: 'test'
+  ...
+# Subtest: into another car: the driver counts with what came over the wire, and has only the other one's part of it to put right
+ok 19 - into another car: the driver counts with what came over the wire, and has only the other one's part of it to put right
+  ---
+  duration_ms: 104.116777
+  type: 'test'
+  ...
+# Subtest: a friend who drives into the others at 80 ms knocks them down once, and every machine tells the same
+ok 20 - a friend who drives into the others at 80 ms knocks them down once, and every machine tells the same
+  ---
+  duration_ms: 2044.821464
+  type: 'test'
+  ...
+# Subtest: pushed along slowly at 80 ms nobody is hurt or pulled about
+ok 21 - pushed along slowly at 80 ms nobody is hurt or pulled about
+  ---
+  duration_ms: 1725.571042
+  type: 'test'
+  ...
+# Subtest: a friend who drives into the others at 150 ms knocks them down once, and every machine tells the same
+ok 22 - a friend who drives into the others at 150 ms knocks them down once, and every machine tells the same
+  ---
+  duration_ms: 1198.359772
+  type: 'test'
+  ...
+# Subtest: pushed along slowly at 150 ms nobody is hurt or pulled about
+ok 23 - pushed along slowly at 150 ms nobody is hurt or pulled about
+  ---
+  duration_ms: 1048.013449
+  type: 'test'
+  ...
+# Subtest: after a checkpoint the players still know how long the act has been going
+ok 24 - after a checkpoint the players still know how long the act has been going
+  ---
+  duration_ms: 72.584813
+  type: 'test'
+  ...
+# Subtest: everything in a snapshot that names a tick moves to the room's clock, and the simulation keeps its own
+ok 25 - everything in a snapshot that names a tick moves to the room's clock, and the simulation keeps its own
+  ---
+  duration_ms: 1.051664
+  type: 'test'
+  ...
+# Subtest: a falling object announced after a retry still warns the room before impact
+ok 26 - a falling object announced after a retry still warns the room before impact
+  ---
+  duration_ms: 4.725764
+  type: 'test'
+  ...
+# Subtest: bit writer and reader agree on edge values
+ok 27 - bit writer and reader agree on edge values
+  ---
+  duration_ms: 1.606599
+  type: 'test'
+  ...
+# Subtest: input survives the trip, with repeated frames and added fields
+ok 28 - input survives the trip, with repeated frames and added fields
+  ---
+  duration_ms: 2.287968
+  type: 'test'
+  ...
+# Subtest: every kind of event survives the trip
+ok 29 - every kind of event survives the trip
+  ---
+  duration_ms: 2.944607
+  type: 'test'
+  ...
+# Subtest: players, vehicles, objective and world values are delta coded and exact enough
+ok 30 - players, vehicles, objective and world values are delta coded and exact enough
+  ---
+  duration_ms: 3.317729
+  type: 'test'
+  ...
+# Subtest: fields added later still arrive
+ok 31 - fields added later still arrive
+  ---
+  duration_ms: 3.332509
+  type: 'test'
+  ...
+# Subtest: bad numbers do not break the stream
+ok 32 - bad numbers do not break the stream
+  ---
+  duration_ms: 0.526742
+  type: 'test'
+  ...
+# Subtest: soldiers stay within tolerance when 0% of packets vanish
+ok 33 - soldiers stay within tolerance when 0% of packets vanish
+  ---
+  duration_ms: 617.24732
+  type: 'test'
+  ...
+# Subtest: soldiers stay within tolerance when 3% of packets vanish
+ok 34 - soldiers stay within tolerance when 3% of packets vanish
+  ---
+  duration_ms: 518.643454
+  type: 'test'
+  ...
+# Subtest: soldiers stay within tolerance when 25% of packets vanish
+ok 35 - soldiers stay within tolerance when 25% of packets vanish
+  ---
+  duration_ms: 349.769911
+  type: 'test'
+  ...
+# Subtest: the budget is respected and the nearest news goes first
+ok 36 - the budget is respected and the nearest news goes first
+  ---
+  duration_ms: 164.638492
+  type: 'test'
+  ...
+# Subtest: truncated and random packets throw RangeError and nothing else
+ok 37 - truncated and random packets throw RangeError and nothing else
+  ---
+  duration_ms: 329.837962
+  type: 'test'
+  ...
+# Subtest: people and parked cars cost only what changed, and trembling costs nothing
+ok 38 - people and parked cars cost only what changed, and trembling costs nothing
+  ---
+  duration_ms: 13.057364
+  type: 'test'
+  ...
+# Subtest: everything a body needs to remember for its next step arrives to the last digit
+ok 39 - everything a body needs to remember for its next step arrives to the last digit
+  ---
+  duration_ms: 0.540412
+  type: 'test'
+  ...
+# Subtest: a car arrives as exactly as its driver needs it, and what it remembers costs little
+ok 40 - a car arrives as exactly as its driver needs it, and what it remembers costs little
+  ---
+  duration_ms: 6.609444
+  type: 'test'
+  ...
+# Subtest: two friends explore the same place over a server
+ok 41 - two friends explore the same place over a server
+  ---
+  duration_ms: 3009.743657
+  type: 'test'
+  ...
+# Subtest: what the army remembers of a player comes with him, and what it learns goes into the next mission of the room
+ok 42 - what the army remembers of a player comes with him, and what it learns goes into the next mission of the room
+  ---
+  duration_ms: 31.791706
+  type: 'test'
+  ...
+# Subtest: install
+    # Subtest: on a small computer the whole game comes slowly while somebody plays, and what the game asks for comes at once
+    ok 1 - on a small computer the whole game comes slowly while somebody plays, and what the game asks for comes at once
+      ---
+      duration_ms: 26418.778823
+      type: 'test'
+      ...
+    # Subtest: a broken line and a corrupted copy still end in a verified install that opens offline
+    ok 2 - a broken line and a corrupted copy still end in a verified install that opens offline
+      ---
+      duration_ms: 33207.664824
+      type: 'test'
+      ...
+    # Subtest: closing the tab keeps what arrived, and two tabs share the work
+    ok 3 - closing the tab keeps what arrived, and two tabs share the work
+      ---
+      duration_ms: 41443.417776
+      type: 'test'
+      ...
+    # Subtest: an update downloads only what changed and swaps in one step
+    ok 4 - an update downloads only what changed and swaps in one step
+      ---
+      duration_ms: 45929.977947
+      type: 'test'
+      ...
+    # Subtest: an installed game opens the new version at once, and only the changed files follow
+    ok 5 - an installed game opens the new version at once, and only the changed files follow
+      ---
+      duration_ms: 47634.974615
+      type: 'test'
+      ...
+    # Subtest: a new version that arrives too late never reloads the page of somebody who plays
+    ok 6 - a new version that arrives too late never reloads the page of somebody who plays
+      ---
+      duration_ms: 48422.740231
+      type: 'test'
+      ...
+    # Subtest: the network fails after the page of a new version and before its files: the old game opens, whole
+    ok 7 - the network fails after the page of a new version and before its files: the old game opens, whole
+      ---
+      duration_ms: 30570.907492
+      type: 'test'
+      ...
+    # Subtest: a saved game that never looks for a newer one gets it through the worker of the new release
+    ok 8 - a saved game that never looks for a newer one gets it through the worker of the new release
+      ---
+      duration_ms: 49904.88598
+      type: 'test'
+      ...
+    # Subtest: a full disk is reported, and freeing space lets the install finish
+    ok 9 - a full disk is reported, and freeing space lets the install finish
+      ---
+      duration_ms: 57894.754066
+      type: 'test'
+      ...
+    # Subtest: without file storage the packs go into cache storage
+    ok 10 - without file storage the packs go into cache storage
+      ---
+      duration_ms: 30160.271514
+      type: 'test'
+      ...
+    1..10
+ok 43 - install
+  ---
+  duration_ms: 149488.508984
+  type: 'suite'
+  ...
+# Subtest: who joins in the middle of an act or of its big moment stands with the others and sees the same
+ok 44 - who joins in the middle of an act or of its big moment stands with the others and sees the same
+  ---
+  duration_ms: 10444.623575
+  type: 'test'
+  ...
+# Subtest: a wall that breaks while somebody is still loading is gone for them too
+ok 45 - a wall that breaks while somebody is still loading is gone for them too
+  ---
+  duration_ms: 9827.333234
+  type: 'test'
+  ...
+# Subtest: who loses the line is back within three seconds as the same player, and his place is kept for two minutes
+ok 46 - who loses the line is back within three seconds as the same player, and his place is kept for two minutes
+  ---
+  duration_ms: 39735.892355
+  type: 'test'
+  ...
+# Subtest: when the host leaves, the next one takes over, and all go to the next mission together
+ok 47 - when the host leaves, the next one takes over, and all go to the next mission together
+  ---
+  duration_ms: 11871.608734
+  type: 'test'
+  ...
+# Subtest: when the line of the host breaks for good, the next one can choose the mission
+ok 48 - when the line of the host breaks for good, the next one can choose the mission
+  ---
+  duration_ms: 8792.906429
+  type: 'test'
+  ...
+# Subtest: when everybody is down, all start again at the same checkpoint and with the same walls
+ok 49 - when everybody is down, all start again at the same checkpoint and with the same walls
+  ---
+  duration_ms: 9325.756439
+  type: 'test'
+  ...
+# Subtest: who does nothing or has the game in a background tab stays in the room, and is in the present again at once
+ok 50 - who does nothing or has the game in a background tab stays in the room, and is in the present again at once
+  ---
+  duration_ms: 11624.763881
+  type: 'test'
+  ...
+# Subtest: a line that is dead for three seconds costs nothing but these three seconds
+ok 51 - a line that is dead for three seconds costs nothing but these three seconds
+  ---
+  duration_ms: 5250.321601
+  type: 'test'
+  ...
+# Subtest: 04-new-year: who joins in the middle of an act or of its big moment stands with the others and sees the same
+ok 52 - 04-new-year: who joins in the middle of an act or of its big moment stands with the others and sees the same
+  ---
+  duration_ms: 6854.613982
+  type: 'test'
+  ...
+# Subtest: 09-top-down: when everybody is down, all start again at the same checkpoint and with the same walls
+ok 53 - 09-top-down: when everybody is down, all start again at the same checkpoint and with the same walls
+  ---
+  duration_ms: 7471.442441
+  type: 'test'
+  ...
+# Subtest: 02-toll-road: who joins in the middle of an act or of its big moment stands with the others and sees the same
+ok 54 - 02-toll-road: who joins in the middle of an act or of its big moment stands with the others and sees the same
+  ---
+  duration_ms: 8201.476139
+  type: 'test'
+  ...
+# Subtest: he jumps short, hangs, moves along and pulls himself up, and his friend sees it, at 80 ms
+ok 55 - he jumps short, hangs, moves along and pulls himself up, and his friend sees it, at 80 ms
+  ---
+  duration_ms: 428.089244
+  type: 'test'
+  ...
+# Subtest: he jumps short, hangs, moves along and pulls himself up, and his friend sees it, at 150 ms
+ok 56 - he jumps short, hangs, moves along and pulls himself up, and his friend sees it, at 150 ms
+  ---
+  duration_ms: 328.164338
+  type: 'test'
+  ...
+# Subtest: a friend takes his wrist and pulls him up, at 80 ms
+ok 57 - a friend takes his wrist and pulls him up, at 80 ms
+  ---
+  duration_ms: 302.220812
+  type: 'test'
+  ...
+# Subtest: a friend takes his wrist and pulls him up, at 150 ms
+ok 58 - a friend takes his wrist and pulls him up, at 150 ms
+  ---
+  duration_ms: 469.350343
+  type: 'test'
+  ...
+# Subtest: the friend lets go in the middle of it, and he hangs again, at 80 ms
+ok 59 - the friend lets go in the middle of it, and he hangs again, at 80 ms
+  ---
+  duration_ms: 193.6281
+  type: 'test'
+  ...
+# Subtest: the friend lets go in the middle of it, and he hangs again, at 150 ms
+ok 60 - the friend lets go in the middle of it, and he hangs again, at 150 ms
+  ---
+  duration_ms: 232.461521
+  type: 'test'
+  ...
+# Subtest: who is dragged glides, and who drags hears only the gun he holds, at 80 ms
+ok 61 - who is dragged glides, and who drags hears only the gun he holds, at 80 ms
+  ---
+  duration_ms: 154.287223
+  type: 'test'
+  ...
+# Subtest: who is dragged glides, and who drags hears only the gun he holds, at 150 ms
+ok 62 - who is dragged glides, and who drags hears only the gun he holds, at 150 ms
+  ---
+  duration_ms: 179.020848
+  type: 'test'
+  ...
+# Subtest: on the rope he is where his friends see him, and a friend frees him, at 80 ms
+ok 63 - on the rope he is where his friends see him, and a friend frees him, at 80 ms
+  ---
+  duration_ms: 388.665619
+  type: 'test'
+  ...
+# Subtest: on the rope he is where his friends see him, and a friend frees him, at 150 ms
+ok 64 - on the rope he is where his friends see him, and a friend frees him, at 150 ms
+  ---
+  duration_ms: 442.827221
+  type: 'test'
+  ...
+# Subtest: one bottle flies, even over a line that is stuck, and no grenade is shown, at 80 ms
+ok 65 - one bottle flies, even over a line that is stuck, and no grenade is shown, at 80 ms
+  ---
+  duration_ms: 167.802345
+  type: 'test'
+  ...
+# Subtest: one bottle flies, even over a line that is stuck, and no grenade is shown, at 150 ms
+ok 66 - one bottle flies, even over a line that is stuck, and no grenade is shown, at 150 ms
+  ---
+  duration_ms: 184.716813
+  type: 'test'
+  ...
+# Subtest: while weapons are down nobody sees a shot of his own, and afterwards he shoots again, at 80 ms
+ok 67 - while weapons are down nobody sees a shot of his own, and afterwards he shoots again, at 80 ms
+  ---
+  duration_ms: 217.578822
+  type: 'test'
+  ...
+# Subtest: while weapons are down nobody sees a shot of his own, and afterwards he shoots again, at 150 ms
+ok 68 - while weapons are down nobody sees a shot of his own, and afterwards he shoots again, at 150 ms
+  ---
+  duration_ms: 174.245717
+  type: 'test'
+  ...
+# Subtest: a big moment brings in all four, and each closes his eyes over the jump, at 80 ms
+ok 69 - a big moment brings in all four, and each closes his eyes over the jump, at 80 ms
+  ---
+  duration_ms: 903.261411
+  type: 'test'
+  ...
+# Subtest: a big moment brings in all four, and each closes his eyes over the jump, at 150 ms
+ok 70 - a big moment brings in all four, and each closes his eyes over the jump, at 150 ms
+  ---
+  duration_ms: 801.337132
+  type: 'test'
+  ...
+# Subtest: the ground goes from under both, and an edge opens while he jumps for it, at 80 ms
+ok 71 - the ground goes from under both, and an edge opens while he jumps for it, at 80 ms
+  ---
+  duration_ms: 225.403356
+  type: 'test'
+  ...
+# Subtest: the ground goes from under both, and an edge opens while he jumps for it, at 150 ms
+ok 72 - the ground goes from under both, and an edge opens while he jumps for it, at 150 ms
+  ---
+  duration_ms: 256.406162
+  type: 'test'
+  ...
+# Subtest: every scene has a sentence
+ok 73 - every scene has a sentence
+  ---
+  duration_ms: 0.296197
+  type: 'test'
+  ...
+# Subtest: files go to the right pack and tier
+ok 74 - files go to the right pack and tier
+  ---
+  duration_ms: 5.875137
+  type: 'test'
+  ...
+# Subtest: one changed or added file leaves nearly every pack alone, and the zip opens
+ok 75 - one changed or added file leaves nearly every pack alone, and the zip opens
+  ---
+  duration_ms: 5546.021435
+  type: 'test'
+  ...
+# Subtest: a place names what it needs, stores nothing twice and refuses to be incomplete
+ok 76 - a place names what it needs, stores nothing twice and refuses to be incomplete
+  ---
+  duration_ms: 1281.712827
+  type: 'test'
+  ...
+# Subtest: ground and houses of the lean renderer are packed by neighbourhood
+ok 77 - ground and houses of the lean renderer are packed by neighbourhood
+  ---
+  duration_ms: 9.977637
+  type: 'test'
+  ...
+# Subtest: every place to explore has its own bounds and asks for its own list
+ok 78 - every place to explore has its own bounds and asks for its own list
+  ---
+  duration_ms: 1.642968
+  type: 'test'
+  ...
+# Subtest: who stands on a moving deck is shown on his place on it, the deck runs as evenly as the time, and a shot at him hits
+ok 79 - who stands on a moving deck is shown on his place on it, the deck runs as evenly as the time, and a shot at him hits
+  ---
+  duration_ms: 1130.762993
+  type: 'test'
+  ...
+# Subtest: a friend who is thrown down on a truck that drives lies on it and not behind it, also in the picture in which he falls
+ok 80 - a friend who is thrown down on a truck that drives lies on it and not behind it, also in the picture in which he falls
+  ---
+  duration_ms: 0.80406
+  type: 'test'
+  ...
+# Subtest: a friend who holds on to a truck that drives stays on it while his line is stuck, and does not go along with it twice
+ok 81 - a friend who holds on to a truck that drives stays on it while his line is stuck, and does not go along with it twice
+  ---
+  duration_ms: 2.798409
+  type: 'test'
+  ...
+# Subtest: the ground runs on evenly for somebody whom a friend holds, as he is taken and as he is let go too
+ok 82 - the ground runs on evenly for somebody whom a friend holds, as he is taken and as he is let go too
+  ---
+  duration_ms: 9.094631
+  type: 'test'
+  ...
+# Subtest: online
+    # Subtest: four players share a battle at 150 ms and 3% loss
+    not ok 1 - four players share a battle at 150 ms and 3% loss
+      ---
+      duration_ms: 14899.711197
+      type: 'test'
+      location: '/root/.cache/kom-run/1226-00020950-76201/tree/tests/net/server.test.ts:33:1'
+      failureType: 'testCodeFailure'
+      error: '0.0752116772368156 m apart over 215'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: true
+      actual: false
+      operator: '=='
+      stack: |-
+        TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00020950-76201/tree/tests/net/server.test.ts:62:10)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Promise.all (index 0)
+        async Suite.run (node:internal/test_runner/test:1442:7)
+        async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+      ...
+    # Subtest: rewinding makes a crossing target hittable at 150 ms
+    ok 2 - rewinding makes a crossing target hittable at 150 ms
+      ---
+      duration_ms: 12599.303829
+      type: 'test'
+      ...
+    # Subtest: a dropped player comes back as themselves
+    ok 3 - a dropped player comes back as themselves
+      ---
+      duration_ms: 3276.924231
+      type: 'test'
+      ...
+    # Subtest: hostile messages never stop the room
+    ok 4 - hostile messages never stop the room
+      ---
+      duration_ms: 1652.178817
+      type: 'test'
+      ...
+    # Subtest: wrong codes, wrong versions and full servers are refused, an old token is not
+    ok 5 - wrong codes, wrong versions and full servers are refused, an old token is not
+      ---
+      duration_ms: 544.286108
+      type: 'test'
+      ...
+    # Subtest: a browser with another build than the server is told to update, one with the same build or in development plays
+    ok 6 - a browser with another build than the server is told to update, one with the same build or in development plays
+      ---
+      duration_ms: 521.885633
+      type: 'test'
+      ...
+    1..6
+not ok 83 - online
+  ---
+  duration_ms: 14909.971227
+  type: 'suite'
+  location: '/root/.cache/kom-run/1226-00020950-76201/tree/tests/net/server.test.ts:32:1'
+  failureType: 'subtestsFailed'
+  error: '1 subtest failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: rewind history interpolates and never goes past the limit
+ok 84 - rewind history interpolates and never goes past the limit
+  ---
+  duration_ms: 1.097857
+  type: 'test'
+  ...
+# Subtest: a restored checkpoint gives everyone a clean start, and the clock never runs back
+ok 85 - a restored checkpoint gives everyone a clean start, and the clock never runs back
+  ---
+  duration_ms: 31.604083
+  type: 'test'
+  ...
+# Subtest: names and invites are cleaned
+ok 86 - names and invites are cleaned
+  ---
+  duration_ms: 1.805214
+  type: 'test'
+  ...
+# Subtest: two who stand in the same place make room, the second one gives way, and nobody who walks is pushed
+ok 87 - two who stand in the same place make room, the second one gives way, and nobody who walks is pushed
+  ---
+  duration_ms: 5.883369
+  type: 'test'
+  ...
+# Subtest: a place that was rounded into a wall on the wire costs nobody his speed
+ok 88 - a place that was rounded into a wall on the wire costs nobody his speed
+  ---
+  duration_ms: 0.293058
+  type: 'test'
+  ...
+# Subtest: whoever is put elsewhere in the middle of a climb does not fly to the old edge
+ok 89 - whoever is put elsewhere in the middle of a climb does not fly to the old edge
+  ---
+  duration_ms: 0.194022
+  type: 'test'
+  ...
+# Subtest: the game says by itself that somebody was put elsewhere, once, and not when he only changes seats
+ok 90 - the game says by itself that somebody was put elsewhere, once, and not when he only changes seats
+  ---
+  duration_ms: 31.395599
+  type: 'test'
+  ...
+# Subtest: whoever joins while the others drive sits with them
+ok 91 - whoever joins while the others drive sits with them
+  ---
+  duration_ms: 2.40572
+  type: 'test'
+  ...
+# Subtest: walls that a mission changes by hand are told, once, and a checkpoint begins anew
+ok 92 - walls that a mission changes by hand are told, once, and a checkpoint begins anew
+  ---
+  duration_ms: 17.821415
+  type: 'test'
+  ...
+# Subtest: while his line is stuck a player waits, and then takes every step he has taken at home
+ok 93 - while his line is stuck a player waits, and then takes every step he has taken at home
+  ---
+  duration_ms: 15.851178
+  type: 'test'
+  ...
+# Subtest: he is behind for his friends until his missing steps are there, not only until the first one is
+ok 94 - he is behind for his friends until his missing steps are there, not only until the first one is
+  ---
+  duration_ms: 3.206318
+  type: 'test'
+  ...
+# Subtest: a shot in a late input is fired, and nobody runs faster by sending more
+ok 95 - a shot in a late input is fired, and nobody runs faster by sending more
+  ---
+  duration_ms: 20.873404
+  type: 'test'
+  ...
+# Subtest: a server that stands still for half a second throws nobody back, and a page that hangs loses no input
+ok 96 - a server that stands still for half a second throws nobody back, and a page that hangs loses no input
+  ---
+  duration_ms: 738.446274
+  type: 'test'
+  ...
+# Subtest: friends of somebody whose line is stuck see him go on, and the picture moves evenly
+ok 97 - friends of somebody whose line is stuck see him go on, and the picture moves evenly
+  ---
+  duration_ms: 3.61042
+  type: 'test'
+  ...
+# Subtest: a friend whose line is stuck in the middle of a fall does not hang in the air and then drop
+ok 98 - a friend whose line is stuck in the middle of a fall does not hang in the air and then drop
+  ---
+  duration_ms: 15.011831
+  type: 'test'
+  ...
+# Subtest: everything that names a tick is on the clock of the room
+ok 99 - everything that names a tick is on the clock of the room
+  ---
+  duration_ms: 0.456897
+  type: 'test'
+  ...
+# Subtest: who drives through a wall sees himself drive through it, and a wall that held stands again
+ok 100 - who drives through a wall sees himself drive through it, and a wall that held stands again
+  ---
+  duration_ms: 2.887835
+  type: 'test'
+  ...
+# Subtest: 150 ms and lost packets: nobody is pulled about, and every machine knows the same walls
+ok 101 - 150 ms and lost packets: nobody is pulled about, and every machine knows the same walls
+  ---
+  duration_ms: 14873.864509
+  type: 'test'
+  ...
+# Subtest: who rides along sits still in the car, and who drives is hardly corrected
+ok 102 - who rides along sits still in the car, and who drives is hardly corrected
+  ---
+  duration_ms: 13152.788327
+  type: 'test'
+  ...
+# Subtest: on ground that moves at a gallop nobody is pulled about, on foot or in the saddle, however badly the line stutters
+ok 103 - on ground that moves at a gallop nobody is pulled about, on foot or in the saddle, however badly the line stutters
+  ---
+  duration_ms: 1062.231072
+  type: 'test'
+  ...
+# Subtest: late steps are counted one after the other, and a horse takes those of a rider who gets off among them
+ok 104 - late steps are counted one after the other, and a horse takes those of a rider who gets off among them
+  ---
+  duration_ms: 25.72577
+  type: 'test'
+  ...
+# Subtest: who closes the page after a long time and opens the link again is the same player, and with an old ticket still gets in
+ok 105 - who closes the page after a long time and opens the link again is the same player, and with an old ticket still gets in
+  ---
+  duration_ms: 2651.669906
+  type: 'test'
+  ...
+# Subtest: a blow on a copy of a player hits the player, and one for somebody who has left hits nobody
+ok 106 - a blow on a copy of a player hits the player, and one for somebody who has left hits nobody
+  ---
+  duration_ms: 1.340492
+  type: 'test'
+  ...
+# Subtest: removed footprints neither request a tile nor extend the bounds of a mixed tile
+ok 107 - removed footprints neither request a tile nor extend the bounds of a mixed tile
+  ---
+  duration_ms: 10.880925
+  type: 'test'
+  ...
+# Subtest: a tile baked only for the skyline stays available when the camera gets close
+ok 108 - a tile baked only for the skyline stays available when the camera gets close
+  ---
+  duration_ms: 0.324325
+  type: 'test'
+  ...
+# Subtest: the town index only requests files present in the build
+ok 109 - the town index only requests files present in the build # SKIP
+  ---
+  duration_ms: 0.083204
+  type: 'test'
+  ...
+# Subtest: 150 ms and lost packets: the server does not pull him about under water, at walls, in a bell or at the surface
+ok 110 - 150 ms and lost packets: the server does not pull him about under water, at walls, in a bell or at the surface
+  ---
+  duration_ms: 1037.560047
+  type: 'test'
+  ...
+# Subtest: 150 ms: a slab that sinks takes him down with it, a lift takes him up, and nobody is in it
+ok 111 - 150 ms: a slab that sinks takes him down with it, a lift takes him up, and nobody is in it
+  ---
+  duration_ms: 692.057846
+  type: 'test'
+  ...
+1..111
+# tests 125
+# suites 2
+# pass 123
+# fail 1
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 162119.40056
