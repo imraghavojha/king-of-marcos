@@ -1,0 +1,23 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: down a block his hips do not sink away from the lens
+ok 1 - down a block his hips do not sink away from the lens
+  ---
+  duration_ms: 17675.733107
+  type: 'test'
+  ...
+# Subtest: his head dips less in the picture for it, by a quarter on average
+ok 2 - his head dips less in the picture for it, by a quarter on average
+  ---
+  duration_ms: 58952.498582
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 78004.114638
