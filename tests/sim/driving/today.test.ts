@@ -14,7 +14,8 @@ const TODAY = {
   golfCart: ['212b6963', '9861dcd6', 'dfcfb3a6', '3ce1d0dd'],
   dirtBike: ['f20545be', 'f5685826', '20abf476', 'fda45ab5'],
   bus: ['69004f5f', '016287ae', 'e5cbcbd5', '86192ee5'],
-  glassBoat: ['0e3bb81a', '68bc87ae', 'c3b25fae', 'c578f451'],
+  // The last two are newer (26 December, Mission 5): whoever sits in the boat sits on his own bench. With his place left out the sums before and after are the same: the boat drives as it did.
+  glassBoat: ['0e3bb81a', '68bc87ae', 'dca49cf4', '25b5de1f'],
   horse: ['66d62cef', 'cbe6972b', 'b87182aa', 'a1c7e635'],
 } as const;
 const was = cars.on;
