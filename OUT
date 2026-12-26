@@ -1,0 +1,11 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1226-0547; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+191 position writes
+10-epiphany 4 1 22314 true  374s yes 171962 player animator at 60 Hz 27 blows 1021 cases
+tow 151 star sinks p1 19725 19771 8.5597 swept/in src/shared/stunts.ts:69 to constant speed
+lift 57 star sinks p3 19711 19785 0.1401 swept/in src/shared/stunts.ts:69 to rise
+float 42 wire 8 p3 12500 12570 0.7678 src/shared/movement.ts:829 walk clearance
+jerk 525 names 13 aforty27 22310 22313 28.8658 src/client/stage/missions/10.ts:423 posed change in speed
+through 154 wire 8 aperson:okafor 11423 11936 0.47 src/client/stage/common.ts:122 posed furniture (studSiding) of 794
+snap 66 houses 4 s381 3964 3964 0.0333 src/sim/army.ts:745 armyTick down to upright
+statue 0 
+slide 26 wire 8 p3 12070 12087 0.0746 src/shared/movement.ts:825 walk ball of shoe
