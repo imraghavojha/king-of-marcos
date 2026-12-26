@@ -1,0 +1,23 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: a continuously visible request counts once and only after five seconds
+ok 1 - a continuously visible request counts once and only after five seconds
+  ---
+  duration_ms: 6.271714
+  type: 'test'
+  ...
+# Subtest: movement, lost visibility, lost intent and restores break the interval
+ok 2 - movement, lost visibility, lost intent and restores break the interval
+  ---
+  duration_ms: 1.855233
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 99.408829
