@@ -127,13 +127,14 @@ function anchor(triggers: NonNullable<Mission['objectives'][number]['triggers']>
 /** Only observed signals are latched. At a join we can also restore the
  * current start actions, phase and unconditional time triggers with a clock. */
 export class Timeline {
-  readonly cues = new Map<string, number>();
+  cues = new Map<string, number>();
   private objective = '';
   private since = 0;
   private joining = false;
   private last = -1;
   reset() {
-    this.cues.clear();
+    // Crowd and actor paths belong to this map. Online a restore advances the room clock.
+    this.cues = new Map();
     this.objective = '';
     this.last = -1;
   }
