@@ -1,0 +1,5 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TSC DONE
+
+slowest: tests/missions/top-down-4.test.ts 2739.2 s, tests/missions/top-down-2.test.ts 1103.8 s, tests/missions/dead-lie-walls.test.ts 547.1 s, tests/missions/top-down-1.test.ts 521.2 s, tests/missions/top-down-edge.test.ts 512.0 s, tests/missions/top-down.test.ts 501.3 s
+11 files: 132 pass, 0 fail, 0 skip, in 1742 s with 4 at once
