@@ -1,0 +1,39 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+11.0 min in 245 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **08-command-performance** | **all** | **48** | 131 | 40 | 201 | 0 | 1, 11 min |
+| 08 | soldiers appears in sight | 12 | 12 | 0 | 0 | | |
+| 08 | people of the stage above the floor | 8 | 43 | 0 | 0 | | |
+| 08 | soldiers in a wall, house or prop | 8 | 30 | 0 | 0 | | |
+| 08 | people of the stage in another body | 4 | 5 | 1 | 1 | | |
+| 08 | soldiers jumps | 3 | 8 | 0 | 0 | | |
+| 08 | soldiers vanishes in sight | 3 | 3 | 0 | 0 | | |
+| 08 | players in a wall, house or prop | 2 | 2 | 0 | 0 | | |
+| 08 | horses in another body | 1 | 3 | 0 | 0 | | |
+| 08 | soldiers in another body | 1 | 1 | 1 | 1 | | |
+| 08 | horses in a wall, house or prop | 1 | 1 | 0 | 0 | | |
+| 08 | people of the stage in a wall, house or prop | 1 | 1 | 0 | 0 | | |
+| 08 | people of the stage vanishes in sight | 1 | 1 | 0 | 0 | | |
+| 08 | cars in a wall, house or prop | 1 | 1 | 0 | 0 | | |
+| 08 | people of the stage jumps | 1 | 1 | 0 | 0 | | |
+| 08 | horses vanishes in sight | 1 | 1 | 0 | 0 | | |
+| 08 | soldiers turns at once | 0 | 0 | 35 | 192 | | |
+| 08 | soldiers above the floor | 0 | 17 | 0 | 0 | | |
+| 08 | dogs turns at once | 0 | 0 | 0 | 3 | | |
+| 08 | soldiers in the floor | 0 | 0 | 1 | 2 | | |
+| 08 | players jumps | 0 | 0 | 2 | 2 | | |
+| 08 | people of the stage in a moving piece | 0 | 1 | 0 | 0 | | |
+
+### 08-command-performance
+1. **company** appears in sight, act battle, swords, herald: 7 cases, 7 severe, 7 of them in sight, in 1 of 1 games. for 0.0 s, 10.1 m from a player at 3:35 (step 6453), alone, seed 1. At 149.6 -35.3 248.8; 139.4 -35.1 251.1; 132.7 -35.3 260.3.
+2. **somebody of the stage person:cast#** above the floor, act queue, battle: 8 cases, 8 severe, 6 of them in sight, in 1 of 1 games. 1.62 m above it for 2.8 s, 0.1 m from a player at 2:49 (step 5076), alone, seed 1. At 141.4 -33.7 253.1; 150.0 -33.7 257.6.
+3. **somebody of the stage person:cast#** in another body, act herald: 5 cases, 5 severe, 4 of them in sight, in 1 of 1 games. In person somebody of the stage person:cast# (run), 0.35 m for 6.4 s, 1.4 m from a player at 7:46 (step 13989), alone, seed 1. At 133.0 -35.3 271.8.
+4. **extras** appears in sight, act storm, wood, swords: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. for 0.0 s, 3.5 m from a player at 0:45 (step 1354), alone, seed 1. At 151.7 -33.7 253.7; 140.4 -33.7 255.5.
+5. **studio** in a wall, house or prop, act swords: 3 cases, 3 severe, 2 of them in sight, in 1 of 1 games. In floor (woodFloor) of 106, 1.97 m for 1.4 s, 3.7 m from a player at 3:50 (step 6912), alone, seed 1. At 152.6 -35.3 259.1. Moved by `src/sim/population.ts:634 < src/sim/population.ts:892`
+6. **inspector** in a wall, house or prop, act call: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In partition (drywall) of 106, 0.32 m for 0.3 s, 1.2 m from a player at 0:32 (step 975), alone, seed 1. At 140.7 -35.3 249.6. Moved by `content/missions/08-command-performance/call.ts:30 < content/missions/08-command-performance/call.ts:38`
+7. **players** in a wall, house or prop, act herald: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In floor (woodFloor) of 106, 0.27 m for 0.3 s, 0 m from a player at 7:04 (step 12748), alone, seed 1. At 146.8 -35.3 252.8.
+8. **studio** jumps, act swords: 6 cases, 6 severe, 2 of them in sight, in 1 of 1 games. 1.55 m for 0.0 s, 2.8 m from a player at 3:50 (step 6905), alone, seed 1. At 154.9 -35.3 259.3. Moved by `src/sim/population.ts:634 < src/sim/population.ts:892`
+9. **herald/company** appears in sight, act herald: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. for 0.0 s, 15.6 m from a player at 6:28 (step 11654), alone, seed 1. At 151.9 -33.7 254.0.
+10. **seats#** vanishes in sight, act fall: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. for 0.0 s, 19.8 m from a player at 9:27 (step 17014), alone, seed 1. At 160.2 -35.3 267.2.
+drawn, not solid beside the ways, 7 kinds of place: theatre-center floor (slab) at 142.82 -34.5 219.7 (men); theatre-center floor (woodFloor) at 140.21 -33.82 263.87 (men); theatre-center wall (brick) at 141.88 -34.4 234.42 (men horses); theatre-center stair (slab) at 134.46 -34.6 258.19 (men); theatre-center floor (steelDeck) at 140.49 -28.41 265.73 (men); theatre-center partition (drywall) at 127.61 -34.39 258.87 (men); theatre-center rail (railing) at 120.72 -34.21 258.54 (men)
