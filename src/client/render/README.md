@@ -137,6 +137,8 @@ Transparent things get fog automatically but no ambient occlusion and no motion 
 
 ## Motion
 
+The alpha of the antialiased picture is not cover: it holds how near a thing in that pixel was that moved by itself (1 / metres, 0 for what stands still). In dust and flames (`grainy`) the past is thrown away where that thing has moved on, or a plank flying through dust leaves pale copies of itself. The last pass leaves such pixels unsharpened: all there is to sharpen in dust is what remains of its grain, and that looks woven.
+
 Antialiasing and motion blur need to know where each point was last frame. This is automatic for moving `Object3D`s, `InstancedMesh`, `BatchedMesh` and `SkinnedMesh`. If you set `positionNode` yourself:
 
 - Fixed displacement (terrain, camera-facing cards): nothing to do.
