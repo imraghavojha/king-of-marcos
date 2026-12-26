@@ -1,0 +1,220 @@
+Machine at fc27be141 of 2026-12-26 11:28, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+✔ it waits until somebody stands there and looks, and leads the view to it (286.004383ms)
+✔ step after step, then the act may end (281.471708ms)
+✔ a step that must be seen waits for eyes, but not for ever (304.905706ms)
+✔ the friend who is far away is brought in after a few seconds, facing it, and so is one behind the gate (233.587541ms)
+✖ whoever is on his way is waited for, and nobody fetches him (178.458054ms)
+✖ nobody waits for ever, not even for somebody who comes (125.838182ms)
+✖ whoever stays away is fetched once, out of sight of all the others, and comes in walking (113.24462ms)
+✖ in the middle of it somebody counts as lost only when he has not come nearer for six seconds (77.053753ms)
+✔ a moment one may walk out of brings nobody back, and gives back what it took (308.425819ms)
+✔ dying costs one step, and the fallen friend is up again for the next (147.068015ms)
+✔ weapons are down: the others see the hand move, and then the scene answers (309.976709ms)
+✔ a restart leaves him on the piece he stood on, above the ground (266.189132ms)
+✔ nobody throws smoke in front of a big moment, though he stands still and shoots (2088.55832ms)
+✔ the place it waits for may ride on a piece (114.555706ms)
+✔ mistakes are named at load (8.753169ms)
+✔ the idle fourth is there on the very tick of the first action (103.759795ms)
+✖ a friend looking straight at a late player never sees him disappear, even after ten seconds (195.749719ms)
+✖ a player crossing the closed area gets time to walk back out, even long after it closed (145.111131ms)
+✔ a late player on a short moving deck stays on the designated deck (58.20861ms)
+✔ up a ledge that is near he is seen making the step, no faster than he runs: no leap, over the edge and not through it, and he looks where he should (2.17984ms)
+✖ through a wall or too far the picture goes dark first, and only then he is there (0.718426ms)
+✔ told again while it goes dark he is covered once (0.340941ms)
+✔ into a car the picture closes, and he is there at once (0.127837ms)
+✔ a mission that says it in every tick does not hold him up: he is there in time and keeps up with it (6.994526ms)
+✔ moved without a word he keeps looking where he looked, and after a checkpoint the picture closes (0.319344ms)
+✔ the breach shows the haul when clear and covers a blocked step for at most 150 ms including the fade (0.198751ms)
+✔ the breach only covers an obstruction and cannot flash again for two seconds (0.118833ms)
+✔ missing positions in the breach are no reason to flash the cover (0.293528ms)
+✖ the first frame in a new place is fully covered even if frames arrive late (0.707323ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 21
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6414.262934
+
+✖ failing tests:
+
+test at tests/sim/big.test.ts:96:1
+✖ whoever is on his way is waited for, and nobody fetches him (178.458054ms)
+  AssertionError [ERR_ASSERTION]: longer than for somebody who stands about: 211
+      at TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00031735-4727/tree/tests/sim/big.test.ts:101:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/sim/big.test.ts:108:1
+✖ nobody waits for ever, not even for somebody who comes (125.838182ms)
+  AssertionError [ERR_ASSERTION]: 211
+      at TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00031735-4727/tree/tests/sim/big.test.ts:114:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/sim/big.test.ts:117:1
+✖ whoever stays away is fetched once, out of sight of all the others, and comes in walking (113.24462ms)
+  AssertionError [ERR_ASSERTION]: not in the middle of them: 2,0,3
+      at TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00031735-4727/tree/tests/sim/big.test.ts:124:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/sim/big.test.ts:138:1
+✖ in the middle of it somebody counts as lost only when he has not come nearer for six seconds (77.053753ms)
+  AssertionError [ERR_ASSERTION]: not at the first look: 65
+      at TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00031735-4727/tree/tests/sim/big.test.ts:142:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/sim/big.test.ts:294:1
+✖ a friend looking straight at a late player never sees him disappear, even after ten seconds (195.749719ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00031735-4727/tree/tests/sim/big.test.ts:297:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/sim/big.test.ts:302:1
+✖ a player crossing the closed area gets time to walk back out, even long after it closed (145.111131ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00031735-4727/tree/tests/sim/big.test.ts:309:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/stage/carry.test.ts:25:1
+✖ through a wall or too far the picture goes dark first, and only then he is there (0.718426ms)
+  AssertionError [ERR_ASSERTION]: in the dark, after 0 pictures
+      at TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00031735-4727/tree/tests/stage/carry.test.ts:29:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/stage/carry.test.ts:91:1
+✖ the first frame in a new place is fully covered even if frames arrive late (0.707323ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  undefined !== 0
+  
+      at TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00031735-4727/tree/tests/stage/carry.test.ts:99:27)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+✖ before the mast drops: 4 running on the saloon roof without a cut (9419.879933ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10854.989177
+
+✖ failing tests:
+
+test at tests/missions/epiphany.test.ts:1334:3
+✖ before the mast drops: 4 running on the saloon roof without a cut (9419.879933ms)
+  AssertionError [ERR_ASSERTION]: 581 player 1: -189.48046875,-17.4462890625,653.430419921875 to -180.8984375,-16.01611328125,656.162109375
+      at TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00031735-4727/tree/tests/missions/epiphany.test.ts:1354:16)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.start (node:internal/test_runner/test:944:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
