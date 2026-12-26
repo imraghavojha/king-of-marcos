@@ -1,0 +1,13 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+DANGLES = 0.45
+types done
+explosion 0 40 died 0 hang 
+explosion 19 40 died 1 hang 33:0.43
+explosion 7 40 died 0 hang 
+explosion 31 40 died 0 hang 
+melee 11 40 died 0 hang 
+bullet 3 40 died 0 hang 
+explosion 53 40 died 2 hang 7:0.53 33:0.89
+explosion 71 40 died 2 hang 7:0.85 33:0.44
+# pass 21
+# fail 0
