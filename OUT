@@ -1,0 +1,27 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1226-0547; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: 13-bus-loop: no class of severe contact in sight above its number
+ok 1 - 13-bus-loop: no class of severe contact in sight above its number
+  ---
+  duration_ms: 102681.635569
+  type: 'test'
+  ...
+# 13-bus-loop: 14 severe cases in sight, 48 in severe.json, 100 s
+# write into tests/contact/severe.json for 13-bus-loop: {"player wall":2,"player jump":1,"man wall":2,"man floats":1,"person wall":6,"man bodies":1,"man jump":1}
+# Subtest: 14-office-hours: no class of severe contact in sight above its number
+ok 2 - 14-office-hours: no class of severe contact in sight above its number
+  ---
+  duration_ms: 74764.907607
+  type: 'test'
+  ...
+# 14-office-hours: 9 severe cases in sight, 18 in severe.json, 73 s
+# write into tests/contact/severe.json for 14-office-hours: {"man appears":3,"engine wall":2,"player wall":1,"man wall":3}
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 178140.90766
