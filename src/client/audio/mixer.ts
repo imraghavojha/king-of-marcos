@@ -18,6 +18,8 @@ export const CALL = 16;
 export const BARE = 32;
 /** Said over there and not to you: no words, only a voice and the room around it. */
 export const FAR = 64;
+/** A teammate addressing the listener. Keep the words clear without giving a reload the priority of a warning. */
+export const TEAM = 128;
 /** A voice in the crowd loses its words between these two distances. */
 const WORDS = 14, MURMUR = 30;
 
@@ -114,7 +116,7 @@ export class Mixer {
     // Whatever is large enough to be heard everywhere is still outside when you are not.
     // Keep the end of a directed line intelligible when the listener crosses a doorway.
     // A crowd speaking amongst themselves and a voice above the water still lose their words.
-    const directed = urgent && spec.bus === 'line' && !(c.flags & FAR);
+    const directed = (c.flags & (URGENT | TEAM)) !== 0 && spec.bus === 'line' && !(c.flags & FAR);
     const wall = c.flags & OPEN ? (d > this.walls ? this.shell * (urgent ? 0.3 : 1) : 0) : this.muffle(c.x, c.y, c.z) * (directed ? 0.18 : urgent ? 0.45 : 1);
     let level = toGain(spec.gain + c.db - wall * 9) * falloff(spec, d);
     if (urgent) level = Math.max(level, 0.16);

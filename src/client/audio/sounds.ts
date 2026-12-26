@@ -181,7 +181,8 @@ const RULES: [string, Spec][] = [
   rule('line.phone.', 6, 16, 0.5, 'line', 10, 2, 0, 0), // at the ear: no room answers
   rule('line.ceiling.', 2, 40, 0.4, 'line', 10, 1, 0.3, 0), rule('line.sleeper.', 0, 8, 0.7, 'line', 9, 1, 0.3, 0), rule('line.usher.', 5, 24, 0.55, 'line', 9, 1, 0.12, 0), rule('line.flagman.', 7, 34, 0.5, 'line', 10, 1, 0.12, 0),
   rule('line.', 6, 16, 0.5, 'line', 10, 2, 0.12, 0),
-  rule('player:', 0, 5, 0.7, 'line', 9, 2, 0.12, 0),
+  // Friends call across the squad. Keep the same level at arm's length and the same rolloff beyond it.
+  rule('player:', 0, 13, 0.7, 'line', 9, 2, 0.12, 0),
   rule('calm:wait', -3, 4, 0.9, 'voice', 5, 3, 0.2, 0.03),
   rule('calm:', -3, 3, 1, 'voice', 4, 2, 0.3, 0.03),
   rule('v:', -1, 6, 0.78, 'voice', 6, 9, 0.35, 0.03),
