@@ -178,6 +178,11 @@ export function create(): ClientModule & { film(id: string): void } {
       if ((eye.x - x) ** 2 + (eye.z - z) ** 2 < 170 ** 2) ignite?.(n.position, n.size ?? 1, n.key.length * 131 + n.key.charCodeAt(n.key.length - 1));
       return;
     }
+    if (n.model === 'glare') {
+      const fx = grains?.();
+      if (fx) fx[n.role === 'hearth' ? 'hearth' : 'glare'] = n.size ?? 1;
+      return;
+    }
     const range =
       n.far ??
       // Thirty-eight metres of falling steel is seen from the other end of the field.
@@ -203,6 +208,7 @@ export function create(): ClientModule & { film(id: string): void } {
     // With a file that arrives in the middle of play the older drawing is changed for the model.
     const signature = n.model + (n.role ?? '') + (n.height ?? '') + (small.has(n.model) ? '*' : '');
     let item = items.get(n.key);
+    if (item?.light) item.light.shadow = n.shadow;
     if (!item || item.signature !== signature) {
       // A whole room of props at once would hold up the picture. In a scene of a film nothing may come in late.
       if (making > 6 && render.playing && !film.active) {
@@ -303,6 +309,8 @@ export function create(): ClientModule & { film(id: string): void } {
       // The wreck is a big thing: made in the moment it sinks, it stops the picture for half a second.
       if (day === 5) early.push(spring(true), spring(false), build('glassWreck'), build('deepBack'));
       if (day === 7) { sparse(ctx.tier === 'low'); early.push(bore(), crest(), gush()); }
+      // What flies when the gate goes: in that second nothing may be made or sent.
+      if (day === 16) early.push(build('wallStake'), build('wallStakeHalf'), build('gateBoard'), build('gateSplinter'), build('fireJar'));
       render.prepare(...early);
       const things = small.load(ctx);
       await Promise.all([
@@ -403,6 +411,8 @@ export function create(): ClientModule & { film(id: string): void } {
       serial++;
       making = 0;
       sift.begin(ctx, f.t);
+      const lights = grains?.();
+      if (lights) lights.glare = lights.hearth = 1;
       for (const n of f.notes) present(n, ctx, f.t);
       aside.begin(ctx, leaving?.(ctx));
       for (const n of f.notes) {

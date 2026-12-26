@@ -124,7 +124,8 @@ export class Build {
       if (i < nx && j < ny) { const q = start + j * (nx + 1) + i; this.idx.push(q, q + nx + 1, q + 1, q + 1, q + nx + 1, q + nx + 2); }
     }
     this.normals(start, nx, ny, N);
-    if (nails && !this.fine) for (let i = 0; i < 4; i++) { const q = o.clone().addScaledVector(R, (i / 3 - 0.5) * w * 0.86).addScaledVector(D, 0.04 + 0.05 * r()).addScaledVector(N, 0.03); this.beam('iron', 0x5a5148, [q.x - N.x * 0.02, q.y - N.y * 0.02, q.z - N.z * 0.02], [q.x + N.x * 0.008, q.y + N.y * 0.008, q.z + N.z * 0.008], 0.024, 0.024); }
+    // Marked as cloth, not as iron: they go with the skin they hold. As iron they hung in the air in two rows after the fire had eaten it.
+    if (nails && !this.fine) for (let i = 0; i < 4; i++) { const q = o.clone().addScaledVector(R, (i / 3 - 0.5) * w * 0.86).addScaledVector(D, 0.04 + 0.05 * r()).addScaledVector(N, 0.03); this.beam('cloth', 0x5a5148, [q.x - N.x * 0.02, q.y - N.y * 0.02, q.z - N.z * 0.02], [q.x + N.x * 0.008, q.y + N.y * 0.008, q.z + N.z * 0.008], 0.024, 0.024); }
   }
   private normals(start: number, nx: number, ny: number, out: T.Vector3) {
     const at = (i: number, j: number) => { const q = (start + j * (nx + 1) + i) * 3; return new T.Vector3(this.pos[q], this.pos[q + 1], this.pos[q + 2]); };
