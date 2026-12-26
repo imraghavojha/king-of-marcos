@@ -206,7 +206,7 @@ function waltz(f: Frame, put: Put) {
   if (f.has('waltz/salutes') || f.has('round/3')) return;
   for (const k of [0, 1]) {
     put('cap' + k, 'helmet', bowl(71.2, 9.9 + 0.5 * k, 0.24), WEST + 0.4 * k, 1, { ground: true });
-    put('leans' + k, 'staff', bowl(71.45, 10.8 + 0.25 * k, 1.5), ALONG, 1, { roll: 1.45 });
+    put('leans' + k, 'staff', bowl(71.45, 10.8 + 0.25 * k, 0.77), ALONG, 1, { roll: -1.69 });
   }
   candle(f, put, 'waltz', bowl(71.3, 18.2, 0.26), 18);
 }
@@ -224,7 +224,7 @@ function clicker(f: Frame, put: Put) {
     he.note.leftHand = f.at(thing, -0.02, -0.02, 0.02, he.note.yaw);
     put('counter', 'headCounter', thing, he.note.yaw + Math.PI, 1, { pitch: -0.6 });
   }
-  const lamp = up && he && !he.hides ? f.at(he.at, 0.32, 1.95, -0.25, he.note.yaw) : bowl(DESK[0] + 0.9, DESK[1] + 0.5, 0.76);
+  const lamp = up && he && !he.hides ? f.at(he.at, 0.32, 1.95, -0.25, he.note.yaw) : bowl(DESK[0] + 0.9, DESK[1] + 0.5, 0.48);
   if (up && he && !he.hides) he.note.rightHand = f.at(lamp, 0, 0.1);
   f.lamp('life/usher', lamp, true, up ? 90 : 22);
 }
@@ -237,7 +237,7 @@ function cart(f: Frame, put: Put) {
   // Where he went. There is still a light at the end of it.
   put('dropped', 'blanketHeap', at(WENT[2], 1.4), 1.2, 1, { ground: true });
   put('flask', 'bottle', at(WENT[1], 1), 0.4, 1, { roll: 1.5, ground: true });
-  const gap = at(WENT[4], 5);
+  const gap = bowl(WENT[4][0] - 0.9, WENT[4][1] - 0.8, 5);
   put('gapCandle', 'candle', gap, 0, 1, { ground: true });
   f.light('life/gapLight', f.at(gap, 0, 0.5), 20, 5, WAX, 60);
   const car = f.s.vehicles.find((v) => Math.hypot(v.position[0] - at(PARKED)[0], v.position[2] - at(PARKED)[2]) < 1.5 && v.kind === 'golfCart');

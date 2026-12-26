@@ -17,6 +17,8 @@ import { HOLDS, jumpers, type Jump } from './jumpers.ts';
 type C = MissionContext;
 export const STOREYS = [14.05, 17.67, 21.29, 24.91];
 const FOOT = [-614.23, -25.24] as const, UP = [-0.7037, -0.7105] as const, YAW = 0.7806, LONG = 38, HOUSE = 51;
+/** The way somebody looks who looks up the ramps. */
+export const HOUSE_YAW = YAW;
 export const uv = (u: number, v: number, y: number): Vec3 => [FOOT[0] + UP[0] * u - UP[1] * v, y, FOOT[1] + UP[1] * u + UP[0] * v];
 
 // ---- The way of the truck ----
@@ -134,7 +136,77 @@ const parapet = (id: string, v: number, side: -1 | 1): Piece => {
 };
 /** Second of the ride at which the truck is off slab k by a good length. */
 const passed = (n: number, k: number) => { const a = at['lane' + n], b = at['end' + n]; return a + ((35 - SLABS[k][0]) / 34) * (b - a) + (n ? 0.45 : 0.3); };
+// ---- The corner they went over
+/**
+ * It has stood without its ramps for as long as it could. Not one lump: each deck is two halves that break in the middle, over its own pillars, with its
+ * own wall in front, and each goes when the one above has struck it. So one sees what happens: a crack, a sag, the roof folds, and then storey after
+ * storey from the top. All of them start in the same tick, and every number is a second after that.
+ */
+const NEAR = 44.6, FRONT = 67.4, SIDE = -20.4, MIDDLE = -7.7, TOWER = 3.8, STOREY = Y1 - Y0;
+/** By deck, from the top: how far its middle has come down, and then its outer ends, which the pillars hold a little longer. Seconds and metres. */
+type Way = [t: number, metres: number][];
+const DECKS: { y: number; middle: Way; ends: Way }[] = [
+  { y: Y3, middle: [[0.5, 0.5], [1.05, 0.72], [1.78, 3.3], [1.9, 3.4], [2.5, 6.6], [2.62, 6.72], [3.2, 9.7], [3.5, 9.75]], ends: [[1.5, 0], [2.08, 3.15], [2.24, 3.25], [2.86, 6.35], [3, 6.45], [3.62, 9], [3.9, 9.1]] },
+  { y: Y2, middle: [[0.5, 0.12], [1.76, 0.2], [1.9, 0.35], [2.5, 3.3], [2.62, 3.42], [3.2, 6.4], [3.5, 6.45]], ends: [[2.14, 0], [2.24, 0.12], [2.86, 3.1], [3, 3.2], [3.62, 5.85], [3.9, 5.95]] },
+  { y: Y1, middle: [[2.48, 0], [2.62, 0.18], [3.2, 3.22], [3.5, 3.25]], ends: [[2.9, 0], [3, 0.1], [3.62, 2.6], [3.9, 2.7]] },
+];
+/** When a deck strikes the next one, with its middle and with its ends. */
+const STRIKES = [{ middle: 1.78, ends: 2.08 }, { middle: 2.5, ends: 2.86 }, { middle: 3.2, ends: 3.62 }];
+const down = (way: Way, t: number) => { let [t0, m0] = [0, 0]; for (const [t1, m1] of way) { if (t <= t1) { const k = Math.max(0, (t - t0) / (t1 - t0)); return m0 + (m1 - m0) * (m1 - m0 > 1 ? k * k : k * k * (3 - 2 * k)); } [t0, m0] = [t1, m1]; } return m0; };
+/** Metres a deck has come down at one place across the house. */
+const sunk = (n: number, v: number, t: number) => { const { middle, ends } = DECKS[n], k = Math.min(1, v < MIDDLE ? (MIDDLE - v) / (MIDDLE - SIDE) : (v - MIDDLE) / (TOWER - MIDDLE)); return down(middle, t) * (1 - k) + down(ends, t) * k; };
+const EVERY = 1 / 15, OVER = 3.95;
+const frames = (key: (t: number) => Omit<Key, 't' | 'ease'>, from = 0): Key[] => { const out: Key[] = []; for (let t = from + EVERY; t < OVER + 0.01; t += EVERY) out.push({ t: +t.toFixed(3), ease: 'linear', ...key(t) }); return out; };
+const slab = (y: number, v0: number, v1: number) => ({ building: HOUSE, boxes: [box(NEAR, FRONT, v0, v1, y - 0.6, y + 1.6)] });
+const LONGS = (FRONT - NEAR) / 2, MID = (FRONT + NEAR) / 2;
+const halfDeck = (n: number, side: -1 | 1): Piece => {
+  const { y, middle, ends } = DECKS[n], edge = side < 0 ? SIDE : TOWER, wide = Math.abs(MIDDLE - edge), late = side < 0 ? 0 : 0.07;
+  return {
+    id: `deck${3 - n}${side < 0 ? 'a' : 'b'}`, at: uv(MID, edge, y), yaw: YAW, from: slab(y, side < 0 ? SIDE - 0.4 : MIDDLE, side < 0 ? MIDDLE : TOWER - 0.05),
+    blocks: [{ at: [(-side * wide) / 2, -0.1, 0], half: [wide / 2, 0.1, LONGS], look: 'none' }],
+    keys: frames((s) => {
+      const t = Math.max(0, s - late), low = down(ends, t), fold = Math.asin(Math.max(-0.6, Math.min(0.6, (down(middle, t) - low) / wide))), out = Math.max(0, t - 2.2) / 1.75, slides = [2.4, 0.9, 0.2][n] * out * out;
+      // Down at the front as well, and the roof slides forward over what lies there already.
+      return { move: [side * -0.5 * out * (n === 1 ? 1 : 0.3), -low, -slides], turn: [side * (0.015 + 0.02 * n) * out, -[0.1, 0.05, 0.02][n] * out, side * fold] };
+    }),
+    // No dust of its own: what is pressed out between two decks comes from `blows`, and first one has to see them break.
+    cues: n === 0
+      ? side < 0 ? [{ t: 0, what: 'crack', at: [wide, 0, -LONGS], energy: 0.9, dust: 0 }, { t: 0.55, what: 'creak', at: [wide, 0, -4], energy: 1, dust: 0 }, { t: 1.05, what: 'crack', at: [wide, 0, -LONGS], energy: 1, dust: 0 }] : [{ t: STRIKES[0].middle, what: 'crack', at: [-wide, 0, -6], energy: 1, dust: 0 }]
+      : side < 0 ? [{ t: STRIKES[n].middle, what: 'crack', at: [wide, 0, -6], energy: 1, dust: 0 }] : [],
+    // Where it has struck: first along its broken edge, then, when the pillars are gone, at its outer end.
+    blows: [
+      { t: STRIKES[n].middle, a: [-side * wide * 0.45, -0.9, -LONGS], b: [-side * wide, -0.5, -LONGS], out: [0, -1], force: 0.8 + 0.15 * n },
+      ...(side < 0 ? [{ t: STRIKES[n].ends, a: [-0.4, -0.7, -LONGS + 1] as Vec3, b: [-0.4, -0.7, LONGS * 0.6] as Vec3, out: [-1, -0.2] as [number, number], force: 0.7 + 0.15 * n }] : []),
+    ],
+  };
+};
+/** The wall along the front of a deck. It has nothing to hold on to when the deck folds, and is thrown out over the road's side. */
+const brow = (n: number): Piece => {
+  const { y } = DECKS[n], T = STRIKES[n].middle - 0.02, far = [5.2, 4.2, 3][n], ground = [11.1, 10.9, 11][n] - y, keys: Key[] = frames((t) => ({ move: [0, -sunk(n, MIDDLE, Math.min(t, T)) * 0.55, 0], turn: [0, 0, 0] })).filter((k) => k.t < T);
+  const from = keys[keys.length - 1].move![1], falls = (1.4 + Math.sqrt(1.4 * 1.4 + 2 * G * (from - ground))) / G;
+  for (let s = EVERY; s < falls; s += EVERY) keys.push({ t: +(T + s).toFixed(3), move: [0.6 * s, from + 1.4 * s - (G / 2) * s * s, -far * s], turn: [0.12 * s, -2.1 * s, (n - 1) * 0.16 * s], ease: 'linear' });
+  const last = keys[keys.length - 1];
+  keys.push({ t: +(T + falls + 0.35).toFixed(3), move: [last.move![0], ground, last.move![2] - 1.1], turn: [last.turn![0], -Math.PI * Math.max(1, Math.round((2.1 * falls) / Math.PI)) + 0.12, last.turn![2]], ease: 'stop' });
+  return { id: 'brow' + (3 - n), at: uv(66.3, -9.5, y + 0.34), yaw: YAW, from: { building: HOUSE, boxes: [box(65.9, 66.7, -15, 1, y - 0.2, y + 1.2)] }, blocks: [], keys, cues: [{ t: +(T + falls).toFixed(2), what: 'crack', energy: 0.8, dust: 0.15 }] };
+};
+/** Pillars go over as a row, and the lower end stays on the deck they stand on. */
+const pillars = (n: number, outer: boolean): Piece => {
+  const { y } = DECKS[n], v = outer ? -19.9 : -4.3, T = outer ? STRIKES[n].ends - 0.55 : STRIKES[n].middle - 0.62, LASTS = 0.6;
+  return {
+    id: `row${3 - n}${outer ? 'a' : 'b'}`, at: uv(56, v, y - STOREY + 0.05), yaw: YAW, from: { building: HOUSE, boxes: [box(NEAR, FRONT, v - 0.6, v + 0.6, y - STOREY + 0.8, y - 0.8)] }, blocks: [],
+    keys: frames((t) => { const k = Math.max(0, Math.min(1, (t - T) / LASTS)); return { move: [0, n < 2 ? -sunk(n + 1, v, t) : 0, 0], turn: [0, 0, (outer ? 1.5 : 1.42) * k * k] }; }),
+  };
+};
+const ruin: Piece[] = [
+  ...[0, 1, 2].map(brow), ...[0, 1, 2].flatMap((n) => [halfDeck(n, -1), halfDeck(n, 1)]), ...[0, 1, 2].flatMap((n) => [pillars(n, true), pillars(n, false)]),
+  {
+    // The last of it reaches the ground, and only then the cloud climbs. It runs over the lawn and the road as far as him.
+    id: 'cloud', late: true, at: uv(69, -8, 10.4), yaw: YAW, blocks: [], keys: [{ t: 3.2, move: [0, 0, 0] }], cues: [{ t: 3.2, what: 'hit', at: [0, 1, 0], energy: 1, dust: 0 }, { t: 3.62, what: 'hit', at: [-8, 1, 2], energy: 1, dust: 0 }],
+    fronts: [{ t: 3.25, at: [0, 0, 0], far: 52, speed: 15, high: 6, push: 0, tongues: true }],
+  },
+];
 const metal = (at: Vec3, half: Vec3): Block => ({ at, half, look: 'none', surface: 'metal' });
+const hold = (at: Vec3, half: Vec3): Block => ({ ...metal(at, half), holds: true });
 /** Where they stand: right, up and back from the middle of the truck. */
 const PLACES: Vec3[] = [[-0.35, 0.73, 2.2], [0.45, 0.73, 2.45], [-0.3, 0.73, 1.75], [0.3, 0.73, 1.75]];
 const STAND: Spot[] = PLACES.map((p) => ({ on: 'bed', at: p }));
@@ -147,21 +219,20 @@ export const garage: CourseDef = {
       id: 'bed', on: 'truck', late: true, at: [0, 0, 0], keys: [],
       blocks: [
         metal([0, 0.62, 1.75], [0.86, 0.1, 1.12]),
-        // Higher than one sees them: over boards of half a metre everybody climbs without wanting to. One shoots over these at whoever rides beside it.
-        // And as thick as a step in one tick is long, with closed corners: in the first bend somebody went through the thin ones.
-        ...[-1.13, 1.13].map((x) => metal([x, 1.2, 1.75], [0.27, 0.5, 1.65])), metal([0, 1.2, 3.14], [1.4, 0.5, 0.27]), metal([0, 1.1, 0.4], [1.4, 0.6, 0.24]),
+        // Boards, tailgate and the wall of the cab, as high and as wide as one sees them. One shoots over them at whoever rides beside it.
+        ...[-0.92, 0.92].map((x) => metal([x, 0.825, 1.57], [0.06, 0.305, 1.41])), metal([0, 0.825, 2.93], [0.98, 0.305, 0.05]), metal([0, 1.1, 0.4], [0.9, 0.6, 0.24]),
+        // Nobody climbs on to the roof of the cab: there is no floor there.
+        hold([0, 2.4, 0.4], [0.9, 0.7, 0.24]),
       ],
     },
     ramp(0), ...lane(0), ramp(1), ...lane(1),
     parapet('wallL', -6.8, -1), parapet('wallR', -1.3, 1),
+    ...ruin,
     {
-      // The corner they went over. It has stood without its ramps for as long as it could.
-      id: 'corner', at: uv(45, -6, Y0), yaw: YAW, from: { building: HOUSE, boxes: [box(44.6, 68, -17, 3.7, 16.5, 26.5)] },
-      blocks: [Y1, Y2, Y3].map((y): Block => ({ at: [-0.6, y - Y0 - 0.1, -10.8], half: [9.8, 0.1, 10.8], look: 'none' })),
-      keys: [{ t: 0.9, move: [0, -0.15, 0], turn: [0, -0.02, 0.01], ease: 'fall' }, { t: 1.9, move: [0, -0.3, 0], turn: [0, -0.035, -0.015] }, { t: 3.6, move: [0, -5.6, -3], turn: [0, -0.42, 0.05], ease: 'fall' }, { t: 4.1, move: [0, -6, -3.4], turn: [0, -0.46, 0.05], ease: 'stop' }],
-      cues: [{ t: 0, what: 'crack', at: [0, 10, -20], energy: 0.9, dust: 0.25 }, { t: 1.1, what: 'creak', at: [0, 9, -16], energy: 1 }, { t: 1.9, what: 'crack', at: [0, 8, -12], energy: 1, dust: 0.4 }, { t: 3.4, what: 'hit', at: [0, -4, -22], energy: 1, dust: 0.4 }, { t: 3.9, what: 'hit', at: [-6, -4, -14], energy: 0.7, dust: 0.24 }],
-      // Along the ground and out over the lawn, below what one looks at.
-      fronts: [{ t: 3.5, at: [-1.43, 10.45, -22.9], far: 24, speed: 11, high: 4.5, push: 0 }],
+      // While it drives nobody goes over the side by accident: over boards of half a metre everybody climbs without wanting to. They hold him and are
+      // nothing to stand on. As thick as a step in one tick is long, with closed corners: in the first bend somebody went through thin ones.
+      id: 'sides', on: 'truck', late: true, at: [0, 0, 0], keys: [],
+      blocks: [...[-1.13, 1.13].map((x) => hold([x, 1.9, 1.75], [0.27, 1.2, 1.65])), hold([0, 1.9, 3.14], [1.4, 1.2, 0.27])],
     },
   ],
   lines: [
@@ -186,8 +257,15 @@ const storey = (n: number): BigStep => ({
 });
 /** The step to the next ramp, from the storey that is falling. */
 const next = (n: number) => after('crest' + n, 'foot' + (n + 1), -ROUND - NEXT[n]);
-/** The corner of the house, where it stands and where it is missing afterwards. Not on the piece: that takes it down behind the wall in front of it. */
-const CORNER = place(56, -10, 23, [9, 7.5, 9]);
+/**
+ * The corner of the house, where it stands and where it is missing afterwards. Not on the piece: that takes it down behind the wall in front of it.
+ * The box is as wide as the corner from outside. A smaller one lies behind the corner's own walls, and for the lab they then stand in front of it.
+ */
+const CORNER = place(56, -8.3, 20.6, [16.5, 5.8, 16.5]);
+/** From sixty metres a lens for faces shows it as a toy. */
+const SEEN = { pull: 1, wider: -18, back: 0.4, low: 0.2 };
+/** Ticks everybody has to have it in the picture before it goes. */
+const LOOKS = 26;
 /** Where it stood, for one more look from the road. */
 export const GAP: Vec3 = uv(52, -6, 19);
 const LEAPS = 0.6, DOWN = 1.2;
@@ -195,17 +273,19 @@ export const big: Big = {
   place: 'garage',
   late: STAND,
   steps: [
-    { id: 'in', matters: { ...place(-3, 9, 17.4, [8, 3.4, 8]), pull: 0.95, wider: 6 }, actions: [start('truck'), start('bed'), { signal: 'garage/in' }], stand: STAND },
+    { id: 'in', matters: { ...place(-3, 9, 17.4, [8, 3.4, 8]), pull: 0.95, wider: 6 }, actions: [start('truck'), start('bed'), start('sides'), { signal: 'garage/in' }], stand: STAND },
     { id: 'up', after: after('in', 'foot0', -0.1), matters: { ...place(34, 0, Y1 + 0.95, [3.6, 1.5, 3.6]), pull: 0.8 }, stand: STAND },
     storey(0),
     { id: 'higher', after: next(0), matters: { ...place(34, 0, Y2 + 0.95, [3.6, 1.5, 3.6]), pull: 0.8 }, stand: STAND },
     storey(1),
     { id: 'light', after: next(1), matters: { ...place(36, 0, Y3 + 1.5, [4, 2, 4]), pull: 0.8 }, stand: STAND },
     // The finish. They are on what matters, and it flies. What it has shaken loose is the look back.
-    { id: 'leap', after: after('foot2', 'crest2', NEXT[1] + LEAPS), matters: { on: 'truck', at: [0, 1.3, -0.3], half: [1.1, 1.3, 2.7], pull: 0.9, wider: 9, back: 1.4, low: 0.55 }, actions: [{ signal: 'garage/leap' }, start('wallL', after('crest2', 'lip', -0.2 - LEAPS)), start('wallR', after('crest2', 'lip', -0.2 - LEAPS)), start('corner', after('crest2', 'lands', 1.6 - LEAPS))], stand: STAND, men: 'busy' },
-    { id: 'falls', after: after('crest2', 'lands', DOWN - LEAPS), matters: { ...CORNER, pull: 1, wider: -3, back: 0.4, low: 0.3 }, stand: STAND, men: 'busy' },
-    // The gap where they stood a moment ago, and the storeys behind it, open.
-    { id: 'look', after: 6.5, matters: { ...CORNER, pull: 1, wider: -7, back: 0.4 }, actions: [{ signal: 'garage/over' }], stand: STAND, men: 'busy', lasts: 5.5 },
+    { id: 'leap', after: after('foot2', 'crest2', NEXT[1] + LEAPS), matters: { on: 'truck', at: [0, 1.3, -0.3], half: [1.1, 1.3, 2.7], pull: 0.9, wider: 9, back: 1.4, low: 0.55 }, actions: [{ signal: 'garage/leap' }, start('wallL', after('crest2', 'lip', -0.2 - LEAPS)), start('wallR', after('crest2', 'lip', -0.2 - LEAPS))], stand: STAND, men: 'busy' },
+    // He stands, he turns round, and there it is, whole. It waits until he has had it before him for a moment.
+    { id: 'behind', after: after('crest2', 'lands', DOWN - LEAPS), matters: { ...CORNER, ...SEEN }, stand: STAND, men: 'busy' },
+    { id: 'falls', after: +(at.stands - at.lands - DOWN + 0.2).toFixed(2), when: (c) => (c.counters['garage/looks'] ?? 0) > LOOKS, atMost: 6, matters: { ...CORNER, ...SEEN }, actions: [{ signal: 'garage/falls' }, ...ruin.map((p) => start(p.id))], stand: STAND, men: 'busy' },
+    // The cloud comes over the road, and over him.
+    { id: 'look', after: 4.6, matters: { ...CORNER, at: uv(58, -9, 19.6), pull: 0.9, wider: 2, back: 0.6 }, actions: [{ signal: 'garage/over' }], stand: STAND, men: 'busy', lasts: 6.5 },
   ],
 };
 
@@ -269,9 +349,15 @@ export function moment(c: C) {
       if (s!.t > 20) p.stunt = { ...s!, u: s!.u + 0.03 };
       return;
     }
-    // Once it stands everybody goes where he likes.
+    // Once it stands everybody goes where he likes. The boards hold nobody any more, see below.
     if (t < at.stands && !onBed(toLocal(pose, p.position))) set(c, p, i);
   });
+  if (t >= at.stands && mark(c, 'garage/open')) c.act({ piece: 'sides', do: 'remove' });
+  // Who sees it, standing on something that stands still.
+  if (c.big === 'behind') {
+    const all = c.players.filter((p) => p.health > 0 && p.stance !== 'downed'), sees = (p: PlayerState) => { const x = GAP[0] - p.position[0], z = GAP[2] - p.position[2]; return (-Math.sin(p.yaw) * x - Math.cos(p.yaw) * z) / Math.hypot(x, z) > 0.9; };
+    c.counters['garage/looks'] = t > at.stands && all.length && all.every(sees) ? (c.counters['garage/looks'] ?? 0) + 1 : 0;
+  }
   // Round the first corner whatever stood on top goes over the side.
   if (t > at.crest0 + 0.8 && mark(c, 'garage/spills')) c.act({ signal: 'truck/spills' });
   // Round a pillar on two wheels, twice, and not quite round it.

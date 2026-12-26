@@ -149,14 +149,16 @@ function camp(f: Frame, put: Put) {
 }
 
 // ---- The lamps that see somebody
+/** The underside of the deck above, over the floor they stand on. */
+const CEILING = 3.33;
 function lamps(f: Frame, put: Put) {
   const off = f.has('lamp/off');
   for (const [k, at] of LAMPS.entries()) {
     const age = f.has('bay/' + k) ? f.age('bay/' + k) : 1e9, on = !off && age < BURNS, tube = by(at, 0, 2.55, 0);
-    put('tube' + k, 'tube', tube, 2.35, 1, { far: 60 });
+    put('tube' + k, 'bayTube', by(at, 0, CEILING, 0), 2.35, 1, { far: 60 });
     // They flicker when they begin, as such lamps do.
     if (on && (age > 0.5 || Math.sin(age * 70) > 0)) f.light('life/bay' + k, by(tube, 0, -0.2, 0), 900 * Math.min(1, (BURNS - age) * 2), 9, 0xe4f1ff, 90);
-    put('eye' + k, 'led', by(tube, 0.5, 0.05, 0.4), 0, off ? 0.4 : on ? 1.6 : 0.8, { far: 40 });
+    put('eye' + k, 'led', by(at, 0.5, CEILING - 0.03, 0.4), 0, off ? 0.4 : on ? 1.6 : 0.8, { far: 40 });
   }
   // What people bring to something that sees them.
   for (let i = 0; i < 5; i++) put('gift' + i, (['candle', 'bread', 'cup', 'candle', 'helmet'] as const)[i], by(GIFTS, 0.4 * Math.cos(i * 1.4), 0.02, 0.4 * Math.sin(i * 1.4)), i, 1);

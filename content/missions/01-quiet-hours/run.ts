@@ -355,6 +355,22 @@ const cutOff = (p: PlayerState) => { const [a, d] = local(p.position); return a 
 const underFront = (p: PlayerState) => { const [a, d] = local(p.position); return a > -6.6 && a < 6.6 && d > -1.2 && d < 14.5; };
 /** In the court or in the passage: not out yet. */
 const inPassage = (p: PlayerState) => { const [a, d] = local(p.position); return a > -7 && a < 13 && d > MOUTH - 0.5 && d < 17; };
+/** Where whoever leads them goes on if he has been left behind, without anybody seeing him come: at the far end of the passage or further along his way from there, round the corner, else on the way behind them. If there is no such place he stays where he is, and runs. */
+export function unseen(c: C, is: Vec3): Vec3 {
+  const g = host(c), { land } = g, far = court(LANE + 0.5, MOUTH + 0.6), from = land?.near(far, 2) ?? -1, to = from < 0 ? -1 : land.near(GUIDE, 6, land.part[from]);
+  if (hidden(g, ...far)) return far;
+  if (to >= 0) {
+    land.spread(from, 2000, to);
+    const way = land.route(to) ?? [];
+    for (let n = 0; n + 2 < way.length; n += 3) if (hidden(g, way[n], way[n + 1], way[n + 2])) return [way[n], way[n + 1], way[n + 2]];
+  }
+  for (const p of up(c)) {
+    // hidden() calls nothing unseen that is nearer than twelve metres.
+    const [x, y, z] = p.position, n = land?.near([x + Math.sin(p.yaw) * 13, y, z + Math.cos(p.yaw) * 13], 1.5) ?? -1, at = n < 0 ? is : land.point(n);
+    if (n >= 0 && Math.abs(at[1] - y) < 0.8 && Math.hypot(at[0] - x, at[2] - z) < Math.hypot(is[0] - x, is[2] - z) && hidden(g, at[0], at[1], at[2])) return [at[0], at[1], at[2]];
+  }
+  return is;
+}
 /** Far enough in to see the ceiling of the passage. */
 const inside = (p: PlayerState) => Math.abs(local(p.position)[0]) < 5 && local(p.position)[1] < -2.4;
 const start = (id: string, after = 0.4): Action => ({ piece: id, do: 'start', in: after });
@@ -479,11 +495,11 @@ export function run(c: C) {
     for (let i = v.count - 1; i >= 0; i--) if (army.hp[i] > 0 && Math.hypot(v.x[i] - court(1, 8)[0], v.z[i] - court(1, 8)[2]) < 21 && (v.unit[i] === unit.cavalry || hidden(g, v.x[i], v.y[i], v.z[i]))) c.retire(v.id[i]);
   }
   const at = (step: string, seconds: number, key: string) => since(c, 'run/' + step) >= seconds && mark(c, 'run/' + step + '/' + key);
-  // Whoever leads them is ahead of them. If they were held up in the crush, they are at the far end of the passage when its ceiling breaks.
+  // Whoever leads them is ahead of them. If they were held up in the crush, they have caught up when the ceiling breaks, but in front of nobody's eyes.
   if (at('slab', 0.1, 'guide')) {
     const lead = host(c).s.people.find((p) => p.id === (c.players.length > 1 ? 'runner0' : 'mate'));
     if (lead && local(lead.position)[1] > -12.5) {
-      lead.position = court(LANE + 0.5, MOUTH + 0.6);
+      lead.position = unseen(c, lead.position);
       c.act({ person: lead.id, to: GUIDE, pace: 'run' });
     }
   }

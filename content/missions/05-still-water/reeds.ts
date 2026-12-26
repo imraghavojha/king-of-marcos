@@ -102,13 +102,13 @@ export function behindThem(c: C) {
   }
   const gone = front(c), { army } = host(c).s;
   // And those who still hold a string, where they are.
-  if (gone >= 0) STRINGS.forEach((_, i) => { const m = man(c, 'reed' + i); if (m >= 0 && gone > (k['reed/' + i] ?? TO(i))) { cue(c, 'deep/takes'); c.retire(army.view.id[m]); } });
+  if (gone >= 0) STRINGS.forEach((_, i) => { const m = man(c, 'reed' + i); if (m >= 0 && gone > (k['reed/' + i] ?? TO(i))) { cue(c, 'deep/takes'); c.retire(army.view.id[m], true); } });
   for (let j = 0; j < n; j++) {
     const m = man(c, 'wet' + j), key = 'wet/' + j;
     if (m < 0 || k[key + '/done'] !== undefined) continue;
     const fights = k[key + '/fights'] !== undefined, s = fights ? along([army.view.x[m], 0, army.view.z[m]]).s : k[key];
     // It takes them from behind, one after the other.
-    if (gone >= 0 && s < gone + 0.4) { mark(c, key + '/done'); cue(c, 'deep/takes'); c.retire(army.view.id[m]); continue; }
+    if (gone >= 0 && s < gone + 0.4) { mark(c, key + '/done'); cue(c, 'deep/takes'); c.retire(army.view.id[m], true); continue; }
     if (fights) continue;
     army.wits[m] = Math.min(army.wits[m], WITS.sure - 40);
     // Whoever stands still has them on him.

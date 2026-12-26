@@ -3,6 +3,7 @@ import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { CLOCK, T } from './board.ts';
 import { toWorld } from '../../../src/shared/course.ts';
 import { scatter as sees, scattered as calmed } from '../../../src/sim/scatter.ts';
+import { hidden } from '../../../src/sim/director.ts';
 import { areas, benches, court, HALL, inHall, table } from './places.ts';
 import { eachSoldier, host, mark, since } from './host.ts';
 import { another, came, COMPANY, crew, cue, halt, halted, open, type Plan } from './people.ts';
@@ -53,6 +54,8 @@ export function gone(c: C) {
 export const HOLDS = 110;
 /** The pose of somebody who is on his way in, see `send`. */
 const MARCH = 8;
+/** And of somebody who runs away. */
+const FLEES = 7;
 export function ram(c: C) {
   if ((c.id !== 'board' && c.id !== 'ready') || c.big !== '') return;
   mark(c, 'ram');
@@ -80,6 +83,13 @@ export function ram(c: C) {
   if (plan) came(c, plan);
   c.act({ send: [...units, ...more.slice(0, crew(c) - 1)], from, group: 'ram' + (n % 4), ...(plan && { plan }) });
 }
+/** Nobody looks at this place: none of the players, and not the lens either while it stands somewhere by itself. Whoever has to go goes then, never in the middle of the picture. */
+export function unseen(c: C, x: number, y: number, z: number): boolean {
+  const g = host(c), stands = g.world.course?.state.gaze?.stands;
+  // Under the floor somebody stands on, `hidden` calls everybody near him seen.
+  const under = c.players.every((p) => { const [X, Y, Z] = p.position; return Y - y > 2.4 && [0.3, 1, 1.7].every((h) => [-0.8, 0, 0.8].every((s) => g.world.covered(X + s * Math.cos(p.yaw), Y + 1.6, Z - s * Math.sin(p.yaw), x, y + h, z))); });
+  return (hidden(g, x, y, z) || under) && !(stands && !g.world.covered(...stands, x, y + 1.2, z));
+}
 /** Four tons are coming down over their heads. Everybody who is on the court runs for the nearest door, and is not seen again. Twice: when it starts, and when it hits. */
 export function scatter(c: C) {
   const a = host(c).s.army, groups = new Set<string>();
@@ -90,17 +100,34 @@ export function scattered(c: C) {
   const a = host(c).s.army;
   eachSoldier(c, (i, x, y, z) => { const ago = since(c, 'scatter/' + a.groups[a.group[i]]); if (ago >= 0 && ago < 12 && (ago > 7 || !c.players.some((p) => flat(p.position, [x, y, z]) < 26))) c.retire(a.view.id[i]); });
 }
-/** How many come in, group by group, and where each group is on its way to when it looks up. In hall metres, round the middle of the court and never inside a pen. */
-const FLOOD: { count: number; from: number; to: [x: number, z: number]; pace: number }[] = [
-  { count: 14, from: -14.2, to: [2.6, 0.6], pace: 5 }, { count: 14, from: -16.6, to: [-0.6, 4.6], pace: 4.9 }, { count: 15, from: -19, to: [-1.4, -4.6], pace: 4.8 },
-  { count: 15, from: -21.6, to: [-4.6, 1.8], pace: 4.6 }, { count: 14, from: -24.4, to: [5.4, -3.2], pace: 5 }, { count: 10, from: -27, to: [-7.4, -0.6], pace: 3.6 },
+/**
+ * How many come in, group by group, and where each group is on its way to when it looks up: in hall metres, round the middle of the court and never inside a pen. From the bridge one sees
+ * down the whole tunnel to the dock, so they wait beside it: two groups under the seats left and right of its mouth, two behind the first wall, two on the concourse. Its two gates are a metre
+ * and a half wide and nobody runs inside somebody else, so whoever has the shortest way in goes first and furthest.
+ */
+const FLOOD: { count: number; from: [x: number, z: number]; to: [x: number, z: number]; pace: number }[] = [
+  { count: 10, from: [-16.7, 4.4], to: [5.4, -3.2], pace: 5.2 }, { count: 8, from: [-16.7, -4.4], to: [2.6, 0.6], pace: 5.2 }, { count: 17, from: [-21.2, 4.2], to: [-0.6, 4.6], pace: 5.2 },
+  { count: 15, from: [-21.6, -5.6], to: [-1.4, -4.6], pace: 5.2 }, { count: 16, from: [-27.4, 5.4], to: [-4.6, 1.8], pace: 5.4 }, { count: 16, from: [-27.4, -7.4], to: [-7.4, -0.6], pace: 5.4 },
 ];
+/** Under the seats, inside the first gate. */
+const near = (x: number) => x > -18.5;
+/** The way in for whoever waits round the corner, and the two ways out. They wait behind the wall at -18.5 that closes the lower rows; the aisles close that room on both sides (`cheeks` in board.ts), so one leaves it only at its end, for the left or the right of the concourse. */
+const TUNNEL = court(-20.7, 0, 0), GATE = court(-17.4, 0, 0), PUSH = court(-27.4, 0, -7.4);
+/** The other doors, each round a corner at its end. Between the pens, past the steps beside them, and round the basket that stands in the middle of the way at 16.7. */
+const OUT = {
+  north: [court(-1.3, 0, -4), court(-1.3, 0, -15), court(-1.7, 0, -18), court(0, 0, -20), court(0, 0, -31), court(-12, 0, -35)],
+  south: [court(0.4, 0, 4), court(0.6, 0, 11), court(1.7, 0, 15), court(1.7, 0, 18), court(0, 0, 20), court(0, 0, 31), court(-3, 0, 39), court(-12, 0, 41)],
+  east: [court(12, 0, 0.4), court(20, 0, 0.4), court(21, 0, 9)],
+};
+const UNDER = { left: [court(-12, 0, 0.4), TUNNEL, court(-25.8, 0, 0.2), court(-27.2, 0, -6)], right: [court(-12, 0, 0.4), TUNNEL, court(-25.8, 0, 0.6), court(-27.2, 0, 7)] };
 /** The cable has snapped, and they stop and stare at it. They run when it lets go. Before that nobody would be left for it to fall on. */
 const RUN = T.drops - 0.1;
 /** The last ones. They are not part of the crowd that sees it coming. */
 export const LATE = 'pushers';
+/** Those on the far side of the board once it lies there. */
+const BACK = 'floodback';
 /** The board hangs over the court until here, in seconds of the piece. After that nobody has a reason to run any more. */
-const CALM = 36;
+const CALM = T.hits + 7.5;
 /**
  * They have broken in at the dock and come through the tunnel at a run, with torches, and fill the court. When the cable snaps over their
  * heads they stop and look up, see the step `snaps` in fall.ts. As it falls they belong to src/sim/scatter.ts: they run, fall over one another, and drag their friends away.
@@ -111,34 +138,44 @@ export function flood(c: C) {
   // Whoever was in the hall before is not in the way of all that, and is gone once there is something else to look at.
   if (t > T.snaps && mark(c, 'scatter')) scatter(c);
   if (c.tick % 15 === 0) scattered(c);
-  // Already in the tunnel, under the stand, where nobody can see them from the bridge.
-  if (t > 0.3 && mark(c, 'flood')) {
-    c.act(cue('dock/breaks'));
-    FLOOD.forEach(({ count, from }, k) => c.act({ spawn: { at: court(from, 0, 0.4), unit: k === 3 ? 'spearman' : 'levy', count, group: 'flood' + k, fixed: true, pose: 'guard', yaw: HALL - Math.PI / 2 } }));
-    for (const unit of ['sergeant', 'bearer'] as const) c.act({ spawn: { at: court(-15.4, 0, unit === 'bearer' ? 0.9 : -0.1), unit, group: 'flood0', fixed: true, pose: 'guard', yaw: HALL - Math.PI / 2 } });
-  }
+  // Under the stand, left and right of the tunnel, where nobody can see them from the bridge. Whoever hangs lower for a moment and looks in there is waited for.
+  if (t > 0.05 && mark(c, 'flood')) c.act(cue('dock/breaks'));
+  if (t > 0.05 && t < 3) FLOOD.forEach(({ count, from }, k) => {
+    if (c.counters['flood/at' + k] !== undefined || (t < 1.8 && !(k < 2 ? [0, -1].flatMap((x) => [-1.96, 0, 1.96].map((z) => [x, k ? z * 0.75 : z])) : k === 3 ? [[-2.4, 0], [2.4, 0], [-2.4, 2], [2.4, 2], [0, 1]] : [[-2, -1.5], [2, -1.5], [-2, 1.5], [2, 1.5], [0, 0]]).every(([x, z]) => unseen(c, ...court(from[0] + x, 0, from[1] + z)))) || !mark(c, 'flood/at' + k)) return;
+    // Between the first wall and the side of the northern aisle they stand along the wall.
+    c.act({ spawn: { at: court(from[0], 0, from[1]), unit: k === 3 ? 'spearman' : 'levy', count, group: 'flood' + k, fixed: true, pose: 'guard', yaw: k === 3 ? HALL : HALL - Math.PI / 2 } });
+    if (!k) for (const unit of ['sergeant', 'bearer'] as const) c.act({ spawn: { at: court(unit === 'bearer' ? -16.7 : -17.7, 0, 7), unit, group: 'flood0', fixed: true, pose: 'guard', yaw: HALL - Math.PI / 2 } });
+  });
   const f = since(c, 'flood');
   FLOOD.forEach(({ from, to, pace }, k) => {
-    if (f > 1.6 + k * 0.45 && t < T.snaps && mark(c, 'flood/' + k)) c.act({ herd: 'flood' + k, way: [court(from, 0, 0.4), court(-11, 0, 0.4), court(to[0] * 0.5 - 4, 0, to[1] * 0.5 + 0.2), court(to[0], 0, to[1])], pace, width: 1.8 });
+    if (f > 0.4 + [0, 0.5, 0, 0.4, 0.2, 0.5][k] && t < T.snaps && mark(c, 'flood/' + k)) c.act({ herd: 'flood' + k, way: [court(from[0], 0, from[1]), ...(from[0] < -25 ? [court(-27.2, 0, 6.4 * Math.sign(from[1])), court(-25.8, 0, 0.4)] : []), ...(near(from[0]) ? [court(-16.2, 0, 0.4)] : [TUNNEL, GATE]), court(-11, 0, 0.4), court(to[0] * 0.5 - 4, 0, to[1] * 0.5 + 0.2), court(to[0], 0, to[1])], pace, width: 1.2 });
     // Out of the tunnel they spread.
-    if (f > 4.4 + k * 0.6 && t < T.snaps && mark(c, 'flood/wide' + k)) c.act({ herd: 'flood' + k, way: [court(to[0], 0, to[1])], pace: 2.6, width: 5 });
+    if (f > (k < 2 ? 3.4 : 4.8) + k * 0.6 && t < T.snaps + 1.2 && mark(c, 'flood/wide' + k)) c.act({ herd: 'flood' + k, way: [court(to[0], 0, to[1])], pace: 2.6, width: 5 });
   });
-  // Whoever has got deep into the tunnel is away. Otherwise they stand there and nobody comes in or out any more.
-  if (t > RUN + 2 && t < T.hits && c.tick % 10 === 0) eachSoldier(c, (i, x, y, z) => { const name = g.s.army.groups[g.s.army.group[i]] ?? '', at = inHall([x, y, z]); if (name.startsWith('flood') && at[0] < -17 && at[1] < 1) c.retire(g.s.army.view.id[i]); });
+  // Whoever is round the corner is away, and nobody goes while somebody sees down the tunnel.
+  if (t > RUN + 2 && c.tick % 10 === 0) eachSoldier(c, (i, x, y, z) => { const a = g.s.army, name = a.groups[a.group[i]] ?? '', at = inHall([x, y, z]); if ((name.startsWith('flood') || (name === LATE && t > T.hits + 1)) && at[0] < -14.5 && at[1] < 1 && unseen(c, x, y, z)) c.retire(a.view.id[i]); });
   // Those outside have heard nothing of it and still push in, just as it comes their way.
-  if (t > T.runs - 6 && mark(c, 'flood/late')) c.act({ spawn: { at: court(-29, 0, 0.4), unit: 'levy', count: 14, group: LATE, fixed: true, pose: 'guard', yaw: HALL - Math.PI / 2 } });
-  if (t > T.runs - 3.2 && mark(c, 'flood/in')) c.act({ herd: LATE, way: [court(-29, 0, 0.4), court(-14, 0, 0.4), court(-9, 0, 0.4), court(-4, 0, 0.4)], pace: 5, width: 2.2 });
+  if (t > T.runs - 6.5 && mark(c, 'flood/late')) c.act({ spawn: { at: PUSH, unit: 'levy', count: 14, group: LATE, fixed: true, pose: 'guard', yaw: HALL - Math.PI / 2 } });
+  if (t > T.runs - 5.4 && mark(c, 'flood/in')) c.act({ herd: LATE, way: [PUSH, court(-27.2, 0, -6.4), court(-25.8, 0, 0.4), TUNNEL, GATE, court(-13, 0, 0.4), court(-9, 0, 0.4), court(-4, 0, 0.4)], pace: 5, width: 1.2 });
   const board = course!.piece('board');
-  if (t > T.snaps + 1.2 && mark(c, 'flood/stands')) for (let k = 0; k < FLOOD.length; k++) { c.act({ herd: 'flood' + k, way: null }); c.act({ group: 'flood' + k, pose: 'spectate' }); }
+  // Whoever is still in the tunnel cannot see it and runs on.
+  for (let k = 0; k < FLOOD.length; k++) if (t > (k < 4 ? T.snaps + 1.2 : T.snaps + 3.4) && mark(c, 'flood/stands' + k)) { c.act({ herd: 'flood' + k, way: null }); c.act({ group: 'flood' + k, pose: 'spectate' }); }
   if (t >= RUN && t < CALM) sees(c, 'board', {
     men: 'flood', reach: 15,
     danger: (ahead) => ({ at: toWorld(course!.pose(board, g.s.time + Math.round(ahead * 30)), [0, -1.95, 0]), half: [2.5, 2.75], yaw: HALL }),
-    ways: { north: [court(0, 0, -15), court(0, 0, -31)], south: [court(0, 0, 15), court(0, 0, 31)], east: [court(12, 0, 0.4), court(24, 0, 0.4)], ...(t < T.runs && { tunnel: [court(-12, 0, 0.4), court(-24, 0, 0.4)] }) },
+    ways: { ...OUT, ...UNDER },
+    shut: t < T.runs ? [] : ['left', 'right'],
   });
-  // The tunnel is shut. Whoever is still behind the board stays outside, and those in the hall leave when nobody looks.
-  if (t > T.hits + 1 && mark(c, 'flood/shut')) eachSoldier(c, (i, x, y, z) => { const a = g.s.army, at = inHall([x, y, z]); if (/^(flood|pushers)/.test(a.groups[a.group[i]] ?? '') && at[0] < -14.5 && at[1] < 1) c.retire(a.view.id[i]); });
-  if (t > CALM && mark(c, 'flood/calm')) { calmed(c, 'board'); for (const group of [...FLOOD.map((_, k) => 'flood' + k), LATE]) { c.act({ herd: group, way: null }); c.act({ group, pose: 'flee' }); } if (c.id === 'board') scatter(c); }
-  if (t > CALM && c.tick % 30 === 0) eachSoldier(c, (i, x, y, z) => { const a = g.s.army; if (/^(flood|pushers)/.test(a.groups[a.group[i]] ?? '') && (t > T.hits + 26 || !c.players.some((p) => flat(p.position, [x, y, z]) < 14))) c.retire(a.view.id[i]); });
+  // Those in the hall leave when nobody looks.
+  if (t > CALM && mark(c, 'flood/calm')) {
+    calmed(c, 'board');
+    // Whoever has the board between himself and the court goes out by the tunnel. The others would lead him through four tons.
+    const a = g.s.army, k = a.groups.includes(BACK) ? a.groups.indexOf(BACK) : a.groups.push(BACK) - 1;
+    eachSoldier(c, (i, x, y, z) => { const at = inHall([x, y, z]); if (/^(flood|pushers)/.test(a.groups[a.group[i]] ?? '') && at[0] < -13 && at[1] < 1) a.group[i] = k; });
+    c.act({ herd: BACK, way: [TUNNEL, court(-25.8, 0, 0.2), court(-27.2, 0, -6), court(-27.2, 0, -12)], pace: 4.6, width: 1.2 });
+    [...FLOOD.map((_, k) => 'flood' + k), LATE].forEach((group, k) => { c.act({ herd: group, way: null }); c.act({ herd: group, way: [court(0, 0, 0), ...[OUT.north, OUT.south, OUT.east][k % 3]], pace: 4.6, width: 2.4 }); }); if (c.id === 'board') scatter(c);
+  }
+  if (t > CALM && c.tick % 30 === 0) eachSoldier(c, (i, x, y, z) => { const a = g.s.army; if (/^(flood|pushers)/.test(a.groups[a.group[i]] ?? '') && unseen(c, x, y, z)) c.retire(a.view.id[i]); });
 }
 
 // ---- In the dark
@@ -223,7 +260,7 @@ export function student(c: C) {
   k.leans = (k.leans ?? 0) + (k['father/gives'] === undefined ? 1 : LEANS / 9);
 }
 /** Begun here by a save: whoever was in the first acts is not in the hall any more. Only the dog, once he is with his master. */
-export function empty(c: C) { const a = host(c).s.army; eachSoldier(c, (i) => { if (a.groups[a.group[i]] !== 'hound' || c.counters['hound/up'] === undefined) c.retire(a.view.id[i]); }); }
+export function empty(c: C) { const a = host(c).s.army; eachSoldier(c, (i) => { if (a.groups[a.group[i]] !== 'hound' || c.counters['hound/up'] === undefined) c.retire(a.view.id[i], true); }); }
 /** Light in their eyes, for as long as the old breaker holds it. */
 export function breaker(c: C) {
   const t = since(c, 'breaker/at');
@@ -246,15 +283,16 @@ export function zero(c: C) {
   const groups = new Set<string>();
   eachSoldier(c, (i, x, y, z) => { const a = host(c).s.army, name = a.groups[a.group[i]]; if (inside(name, [x, y, z])) groups.add(name); });
   for (const group of groups) c.act({ group, pose: 'guard' });
-  // Two columns out in front. Past the star, past the crew, to the west.
-  for (const k of [0, 1]) c.act({ spawn: { at: [655 + k * 9, -36.2, 108], unit: 'levy', count: 34, group: 'home' + k, fixed: true, pose: 'guard', yaw: 0 } });
-  c.act({ spawn: { at: [658, -36.2, 104], unit: 'bearer', group: 'home0', fixed: true, pose: 'guard', yaw: 0 } });
-  c.act({ spawn: { at: [660, -36.2, 104], unit: 'sergeant', group: 'home1', fixed: true, pose: 'guard', yaw: 0 } });
+  // Two columns out in front, on the terrace, to the left and the right of the way out of the hall. They face it. The terrace ends at z 92 and at z 64, four metres above the ground.
+  for (const [k, x, z, yaw] of [[0, 655, 86, 0], [1, 653, 69.5, Math.PI]]) c.act({ spawn: { at: [x, -36.2, z], unit: 'levy', count: 34, group: 'home' + k, fixed: true, pose: 'guard', yaw } });
+  c.act({ spawn: { at: [658, -36.2, 82.5], unit: 'bearer', group: 'home0', fixed: true, pose: 'guard', yaw: 0 } });
+  c.act({ spawn: { at: [656, -36.2, 74.8], unit: 'sergeant', group: 'home1', fixed: true, pose: 'guard', yaw: Math.PI } });
 }
 export function home(c: C) {
   const t = since(c, 'zero');
-  if (t > 3) for (const k of [0, 1]) if (mark(c, 'home/' + k)) c.act({ herd: 'home' + k, way: [[655 + k * 5, -36.2, 60], [652, -36.2, 20], [642, -36.2, -30]], press: true, pace: 1.4, width: 3.4 });
+  // Along the terrace to the street, and north on it. Straight north the terrace ends four metres above the ground.
+  for (const [k, at, z] of [[1, 18, 76.5], [0, 26, 78.5]]) if (t > at && mark(c, 'home/' + k)) c.act({ herd: 'home' + k, way: [[662, -36.2, z], [676, -36.2, 76], [682, -36.5, 62], [682, -36.4, 20], [672, -36.6, -30]], press: true, pace: 1.4, width: 8 });
   // Those in the hall go when nobody looks.
-  if (t > 4 && c.tick % 20 === 0) eachSoldier(c, (i, x, y, z) => { const a = host(c).s.army; if (inside(a.groups[a.group[i]], [x, y, z]) && (t > 25 || !c.players.some((p) => p.health > 0 && flat(p.position, [x, y, z]) < 9 ))) c.retire(a.view.id[i]); });
+  if (t > 4 && c.tick % 20 === 0) eachSoldier(c, (i, x, y, z) => { const a = host(c).s.army; if (inside(a.groups[a.group[i]], [x, y, z]) && unseen(c, x, y, z)) c.retire(a.view.id[i]); });
 }
 export { halted };

@@ -4,7 +4,7 @@ import type { Vec3 } from '../../shared/types.ts';
 import type { ClientContext } from '../core/context.ts';
 import { clear, clearing } from './clear.ts';
 import { lighting } from './lighting.ts';
-import { Pall, greyer, type Roll } from './pall.ts';
+import { EARTH, Pall, greyer, type Roll } from './pall.ts';
 import { arrives, reached } from '../../shared/gust.ts';
 import { TILE, type Particles } from './particles.ts';
 import { Veil } from './veil.ts';
@@ -13,6 +13,8 @@ import { frame } from '../render/uniforms.ts';
 
 /** 0 at the hip, 1 aiming. */
 const aiming=uniform(0);
+/** Metres before the lens up to where dust is thinner: 5.5, and more while something large comes down behind it. */
+const opens=uniform(5.5);
 /** 1 while the dust of a house stands. Its light is grey, and a small cloud in the last sun glowed orange through it. */
 export const dull=uniform(0);
 /**
@@ -22,7 +24,7 @@ export const dull=uniform(0);
 export const openView=():T.Node<'float'>=>{
   const far=positionView.z.negate(),off=/* At a lowered resolution the picture fills only a part of its target. */screenUV.div(frame.scale).sub(.5).mul(vec2(screenSize.x.div(screenSize.y),1)).length();
   const centre=mix(mix(float(.5),float(.16),aiming),float(1),smoothstep(.05,.34,off));
-  return smoothstep(.9,5.5,far).mul(mix(centre,float(1),smoothstep(7,17,far)));
+  return smoothstep(.9,opens,far).mul(mix(centre,float(1),smoothstep(7,17,far)));
 };
 
 /** The front of a fallen house whose half is so wide. The simulation knows the same one (HOUSE in sim/gust.ts). */
@@ -36,6 +38,8 @@ class Wisp {
   stays=false;
   /** Smoke out of a pot: it hangs too, but torn and in uneven pieces. */
   pot=false;
+  /** Like `stays`, but brown: dust that runs along the ground or is pressed out between two floors. */
+  earth=false;
 }
 
 /** Share of a cloud the dome lets through below which it is not drawn. Up to twice as much it comes in softly, so none pops up. */
@@ -77,7 +81,7 @@ export class Haze {
     geo.setAttribute('hazeForm',this.form);geo.setAttribute('hazeLook',this.look);geo.setAttribute('hazeSun',this.sun);
     const form=varying(attribute('hazeForm','vec4')),look=varying(attribute('hazeLook','vec4')),sunward=varying(attribute('hazeSun','vec4')),toward=sunward.xy;
     // The smoke of a pot: torn like loose dust, and yet it hides like the dust of a house. Its outline is bent by a slow noise, or one could count the balls.
-    const stays=sunward.z.min(1).toConst(),pot=sunward.z.sub(1).clamp().toConst(),whole=stays.mul(pot.mul(.55).oneMinus()).toConst();
+    const stays=sunward.z.min(1).toConst(),earth=sunward.z.sub(2).clamp().toConst(),pot=sunward.z.sub(1).clamp().sub(earth).toConst(),whole=stays.mul(pot.mul(.55).oneMinus()).toConst();
     const noise=api.surfaceNoise,square=uv().sub(.5).mul(2).toConst();
     // form: age 0..1, seed, how long it is drawn out, metres across.
     const coarse=form.w.mul(.055).clamp(.12,.5),drift=form.x.mul(.16);
@@ -101,7 +105,7 @@ export class Haze {
     const lit=mix(thin,thin.mul(.5).add(.4),whole).mul(mix(float(1),smoothstep(-.9,.5,above).mul(.55).add(.5),pot));
     const mat=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false});
     mat.name='haze';mat.lights=false;
-    mat.colorNode=greyer(api.smokeLight(look.xyz,lit),mix(float(.4),float(.85),whole.max(dull)));
+    mat.colorNode=greyer(api.smokeLight(look.xyz,lit),mix(float(.4),float(.85),whole.max(dull))).mul(mix(vec3(1),vec3(...EARTH),earth));
     const hides=solid.mul(smoothstep(1,.62,square.length())).mul(look.w).mul(clear(positionWorld)).mul(mix(openView(),smoothstep(.6,4.6,positionView.z.negate()),stays));
     mat.opacityNode=hides.mul(api.softEdge(.8));
     this.mesh=new T.InstancedMesh(geo,mat,most);
@@ -129,7 +133,7 @@ export class Haze {
     const w=this.slots[this.cursor];this.cursor=(this.cursor+1)%this.slots.length;
     if(pos instanceof T.Vector3)w.pos.copy(pos);else w.pos.fromArray(pos);
     w.vel.fromArray(vel);w.tint.setHex(tint);
-    w.size=size;w.life=life;w.age=0;w.alpha=alpha;w.growth=growth;w.long=long;w.drag=2.4;w.gravity=0;w.wind=.6;w.censer=-1;w.stays=w.pot=false;
+    w.size=size;w.life=life;w.age=0;w.alpha=alpha;w.growth=growth;w.long=long;w.drag=2.4;w.gravity=0;w.wind=.6;w.censer=-1;w.stays=w.pot=w.earth=false;
     w.seed=this.particles.random.next()*7;
     return w;
   }
@@ -188,7 +192,7 @@ export class Haze {
 
   update(dt:number) {
     const {camera,environment,local,scene}=this.ctx;void scene;
-    aiming.value=local?.zoom??0;clearing(this.ctx);
+    aiming.value=local?.zoom??0;opens.value+=(Math.max(5.5,Math.min(14,(local?.blowFar??0)*.75))-opens.value)*(1-Math.exp(-4*dt));clearing(this.ctx);
     if(this.due>=0&&(this.due-=dt)<0)this.veil?.begin();
     this.veil?.update(dt);
     if(!this.mesh)return;
@@ -223,7 +227,7 @@ export class Haze {
           // What hangs between houses opens slowly. Its share of holes grows with its age, so it is told a smaller one.
           this.form.setXYZW(n,w.stays?.1+t*.34:t,w.seed,s,size*2);
           this.look.setXYZW(n,w.tint.r,w.tint.g,w.tint.b,w.alpha*fade*clear*show);
-          this.sun.setXYZW(n,sun.dot(along),sun.dot(side),w.stays?w.pot?2:1:0,Math.atan2(along.y,side.y));
+          this.sun.setXYZW(n,sun.dot(along),sun.dot(side),w.stays?w.earth?3:w.pot?2:1:0,Math.atan2(along.y,side.y));
           n++;
           const d=to.copy(w.pos).sub(camera.position).length();if(to.dot(back)<size&&w.alpha*fade*clear>.06){begins=Math.min(begins,d-1);ends=Math.max(ends,d+1);}
         }

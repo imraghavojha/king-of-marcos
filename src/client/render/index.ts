@@ -336,7 +336,7 @@ export function create(): ClientModule {
     render.lights.hearths.top ??= (x, z) => ctx.world.groundHeight(x, z);
     render.lights.update(camera, step, time);
     render.flames = !!flames; flames?.update(render.lights.all, ctx.level?.world ?? null, render.decals, eye, time, render.snap);
-    render.probes.update(eye);
+    render.probes.update(eye, renderer);
     falling.update();
     under?.update(ctx, step); environment.bed.value = lakeAt(ctx.camera.position); if (under?.deep) falling.active = false;
     if (smoked !== render.smokeVersion) { smoked = render.smokeVersion; columns.set(render.smoke); }
@@ -483,7 +483,7 @@ export function create(): ClientModule {
       parade = new Parade(scene);
       guardBuffers(renderer, (params.has('lab') || params.has('film')) && !params.has('timing'));
       // Only where a title card hides the picture until everything is there. Tests look at once.
-      if (!params.has('play') && !params.has('only')) forge.start(renderer);
+      if (ctx.preroll || (!params.has('play') && !params.has('only'))) forge.start(renderer);
       // A picture of one thing for a test has to have it.
       beside = !params.has('only');
       ctx.draw = draw;

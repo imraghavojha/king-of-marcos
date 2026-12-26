@@ -114,7 +114,7 @@ export function fray(c: C, freed: Campaign['freed']) {
     if (j < 0 || !(a.hp[j] > 0)) return done();
     if (flat(v.x[i], v.z[i], v.x[j], v.z[j]) > 1.5) return step(i, id, v.x[j], v.z[j], 3.4, anim.run) || done();
     const to: Vec3 = [GONE + 4, 0, v.z[i] * 0.98 + 0.7];
-    if (v.x[i] > GONE) { c.retire(mate); return done(); }
+    if (v.x[i] > GONE) { c.retire(mate, true); return done(); }
     if (!step(i, id, to[0], to[2], 1.25, anim.grab, true)) return done();
     [counters[`fray/${mate}/x`], counters[`fray/${mate}/z`]] = [v.x[i] - 1.1, v.z[i]];
     v.y[j] = v.y[i];

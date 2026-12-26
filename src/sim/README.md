@@ -29,7 +29,7 @@ The performance run uses four continuously firing players with health refreshed,
 
 Play a mission with a director or author individual spawns. [The reference](MISSIONS-REFERENCE.md) includes the prop and phase APIs. The ten default combinations are defined in [director.ts](director.ts). Each eligible group appears once per rotation. The last three are excluded when a new rotation starts. After every third scheduled encounter the director also waits for three seconds without a loud noise or damage to a player. A completed horn call can interrupt that lull. A blocked entrance defers the entire formation.
 
-For a falling group of at least three panels or 800 kg, `collapseWarning` names the building, panel indices, position, seed and remaining ticks. A simultaneous downward `impact` cues dust and sound on the existing effects paths. The group remains solid for 30 ticks. Intact floors shield anyone beneath.
+For a falling group of at least three panels or 100 kg, `collapseWarning` names the building, panel indices, position, seed and remaining ticks. A simultaneous downward `impact` cues dust and sound on the existing effects paths. The group remains solid for 45 ticks, then each piece falls and strikes whoever is under it when it arrives (`s.drops`): 50 damage at most, one piece in 3 s for each player. Intact floors shield anyone beneath. A plasterboard wall whose board is shot away still carries on its studs, until the floor it stands on is gone.
 
 The renderer can use the following optional snapshot values. Times are remaining simulation ticks at 30 Hz.
 
@@ -79,19 +79,21 @@ The parking test exercises prediction and a real encoder/decoder round trip with
 
 ## Cars and players on foot
 
-[cars.ts](cars.ts), with `?car=2` or `KOM_CAR=2` (the switch is in [solid.ts](../shared/solid.ts)). A car is solid and heavy for a player on foot, and it never kills him: a friend may be at the wheel.
+[cars.ts](cars.ts), always. A car is solid and heavy for a player on foot, and it costs him no health: a friend may be at the wheel. The car's own side, its brakes, dents and what it pays, is in [vehicles.ts](vehicles.ts), which says in every tick whom it touches: `carMeets(g)`.
 
 | Speed it meets him with | What happens |
 | --- | --- |
 | under 0.6 m/s | It stands. It is a wall, whoever sits in it |
-| under 3 m/s | It pushes him along or aside. No harm |
-| 3 to 7 m/s | He stumbles, 5 health |
-| over 7 m/s | He is thrown along and lies for 1.2 s, 10 to 20 health, never below 1 |
+| under 2.5 m/s | It pushes him along or aside |
+| 2.5 m/s to 15 km/h | He stumbles aside |
+| 15 km/h and more | He is thrown ahead of it and to the side, lies for 1.2 s and gets up |
 
-A blow along its side counts a third. The same player is hit at most once in 4 s, until then the car only pushes. Nobody is hit who dives, rolls, is in the air, hangs, swims, is held, hooked, dragged, carried or down, or stands on a moving floor. A car faster than 7 m/s that comes from behind sends the mission event `car/warns` with its place about a second ahead, for a horn or tyres.
+In the same tick he is out ahead of it, so it is never inside him, and nobody ends up on its roof. A blow along its side counts a third. The same player is hit at most once in 4 s and falls at most once in 8, until then the car only pushes. Nobody is hit who dives, rolls, is in the air, hangs, swims, is held, hooked, dragged, carried or down, stands on a moving floor, or got out in the last 0.7 s.
 
+- Soldiers: from 15 km/h whoever lives through it is thrown (`topple()` in [kick.ts](kick.ts)), below that he is pushed aside. `wound()` and its numbers are unchanged. `meetMen()` leaves nobody inside a car that a player drives.
+- Nobody is thrown by what he could not have noticed: a car has to be under way for 2 s (`car/off/<id>`), one with nobody in it and no route only pushes below 10 km/h, and a loose horse always. A car that a mission drives leaves nobody inside it either, its own men included.
 - `{ cars: 'soft' }` switches it off in a mission, `{ cars: 'solid' }` on again.
-- `meetCars()` runs at the end of the tick. `bump(g, vehicle)` then says which share of its speed the car owes, to be read before it drives on: 0.04 for a push, 0.08 for a stumble, 0.12 for a knock-down, 1 when he is wedged between it and a wall.
+- `meetCars()` and `meetMen()` run at the end of the tick. With tyres (`?car=2`) `bump(g, vehicle)` says which share of its speed the car owes, and a car faster than 7 m/s that comes from behind sends the mission event `car/warns` with its place about a second ahead, for a horn or tyres.
 - His own machine is told through `swept`, `floored` and his speed. A push grows and fades over a few ticks, because that machine carries on with the last one until it hears of the next. Whoever is thrown gets no push on top.
 
 Tests: `tests/sim/cars.test.ts`, and four players at 80 and 150 ms in `tests/net/cars.test.ts`.
@@ -146,6 +148,8 @@ Rules in [pressure.ts](pressure.ts), set by `SessionConfig.difficulty`, 'easy', 
 Falls, blasts, crushing and vehicles are not limited. `hurt(..., soft)` decides: pass `true` for a soldier's attack. Every hit pushes the player. A point (spear, lance) misses someone who stepped 0.85 m aside, an edge misses someone who left its arc, and everything misses a dive or roll.
 
 * **Front** ([front.ts](front.ts)). By default the mass keeps 12 to 25 m away, shuffles, shouts, lifts shields and steps back when somebody falls. Only 3 men (hard: 5) come within 8 m, one more for every friend within 14 m. The next leaves the front 0.8 to 1.5 s after one falls. The mass gets deeper with its size, up to about 45 m, and is as wide as its men can fill. `army.cast[i]` marks those who have come out. A place is taken only within 10 m of the player (and kept out to 12), or while he strikes: `holds()`. Whoever is further off is on his way and blocks nobody; [drive.ts](drive.ts) counts in the same way. Nobody waits in a doorway or a passage, or where he cannot see the player. Around a player under a roof the front stays outside.
+* **Second side** ([second.ts](second.ts)). Only where a mission asks for it: one announced shot from beside the front, and a few who go round. See MISSIONS.md.
+* **A fight that goes on** ([feed.ts](feed.ts)). Also only on request, from three players on: the next group is on its way when half of the last is down, and comes from round a corner. See MISSIONS.md.
 * **Leaning in.** The longer a player loses no health, the closer they stand, the more come at once (up to four more), in groups of three, and the shorter their breaks. Four seconds until it begins, thirteen more until it is complete. It fades within seconds when he bleeds, and stands still while the director's mood is `fade` or `rest`. `casts[id].lean`.
 * **Against somebody who shoots from one spot** (`casts[id].camp`, complete after about eight seconds): men in his line step behind something, half of the mass drifts round him, those behind him come first, marksmen shoot more often, and smoke pots land between him and them. The next group comes through the smoke.
 * **A dozen dead on the same ground,** and the rest draw back and come from another side for 30 s.
@@ -178,6 +182,8 @@ The points are joined by straight lines, so put one at every corner. `player.swe
 ## On ground that moves
 
 [slabs.ts](slabs.ts), on top of heave.ts. A man who holds on to a tipping floor keeps shooting if he is a marksman, throws something otherwise, and grabs a player who comes within 1.5 m. Men who stand on another slab than the player, with air between, do not walk: they throw (26 ticks of warning, 17 damage, in the marksmen's turn), shake their shields and wait.
+
+[bereft.ts](bereft.ts): a plate breaks (`panelBreak`, `collapse`) and a man with a pose stood on it. He falls like a man who was kicked (`drop()` in kick.ts), lies, gets up and fights; a spectator or a `calm` man runs. Whoever hangs on a rope, a rung, a boat or a moving piece stays. It costs nothing in a tick in which nothing breaks.
 
 ## Courage
 

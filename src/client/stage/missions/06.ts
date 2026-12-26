@@ -299,18 +299,20 @@ function inFront(f: Frame) {
     if (covered && !taken) f.put('overIt', 'helmet', f.at(box, -0.27 + 0.18 * (lit % 4), 0.47, lit < 4 ? -0.11 : 0.11, 0.2));
   }
   if (f.is(...EARLY) && close(f, FIRE, 50)) {
-    f.put('drying', 'fireBasket', FIRE, { ground: true, size: 0.8 });
+    f.put('drying', 'dryingBasket', FIRE, { ground: true, size: 0.8 });
     f.put('dryingFire', 'torchFire', f.at(FIRE, 0, 1), { size: 0.5 });
     f.light('dryingLight', f.at(FIRE, 0, 1.6), 260, 7, FLAME);
-    f.put('hornPost', 'post', f.at('horn', 0, -0.9), { ground: true });
-    const hangs = f.active('horn');
-    if (!f.has('horn/have')) f.put('hornItself', 'oxHorn', hangs ? f.at('horn', 0, 0.42, -0.1) : f.at(FIRE, -0.7, 1.5, 0.1), { pitch: hangs ? 0.06 : 0.5 });
+    // Both use the same ground sample. The strap stays on the peg while it dries and until somebody takes it.
+    const foot = f.at('horn', 0, -0.9);
+    f.put('hornPost', 'hornStake', foot, { ground: true });
+    if (!f.has('horn/have')) f.put('hornItself', 'hungHorn', foot, { ground: true });
     if (f.recent('horn/hangs', 20)) for (let k = 0; k < 2; k++) { const u = (f.t * 0.4 + k * 0.5) % 1; f.put('hornSteam' + k, 'steam', f.at('horn', 0, 0.5 + u * 0.5), { size: 0.3 + u * 0.3 }); }
   }
   // The other one, on the wall of the north side. And whoever has one of them carries it, and holds it up when it is time.
   if (f.is(...EARLY) && close(f, POST2, 50) && f.s.players.length > 1) {
-    f.put('hornPost2', 'post', f.at(POST2, 0, -0.9), { ground: true });
-    if (!f.has('horn/have2')) f.put('hornItself2', 'oxHorn', f.at(POST2, 0, 0.42, -0.1), { pitch: 0.06 });
+    const foot = f.at(POST2, 0, -0.9);
+    f.put('hornPost2', 'hornStake', foot, { ground: true });
+    if (!f.has('horn/have2')) f.put('hornItself2', 'hungHorn', foot, { ground: true });
     f.light('hornLight2', f.at(POST2, -0.4, 0.9), 160, 5, FLAME);
   }
   for (const [n, id] of ['blow', 'blow2'].entries()) if (f.is('yard') && f.active(id)) f.put('carried' + n, 'oxHorn', f.at(id, 0.25, 0.25), { pitch: 0.5 });

@@ -3,6 +3,7 @@ import { holdTick } from './blocks.ts';
 import { crewTick } from './crew.ts';
 import { voicesTick } from './voices.ts';
 import { jobTick } from './jobs.ts';
+import { leaveTick } from './entrance.ts';
 import { answersTick } from './answers.ts';
 import { habitsTick, recall, tell } from './habits.ts';
 import { initialSets, applyHeroSets } from './hero-sets.ts';
@@ -24,6 +25,7 @@ import { breath, underTick, unseen } from './under.ts';
 import { peopleTick, withdrawReserves } from './roles.ts';
 import { reserves } from './reserves.ts';
 import { direct, hunt, press } from './director.ts';
+import { disown, giveBack, risen } from './guns.ts';
 import { actTick, mapTick, remap, retryAct, sound, startActs } from './acts.ts';
 import type { Land } from './land.ts';
 import { errandTick } from './errands.ts';
@@ -31,18 +33,25 @@ import { gestures } from './gesture.ts';
 import { pastimes } from './pastime.ts';
 import { specialistTick } from './specialists.ts';
 import { armyTick } from './army.ts';
+import { bereftTick } from './bereft.ts';
 import { stable } from './horse.ts';
 import { leaveLanes, takeLanes } from './lanes.ts';
 import { leaveRanks, takeRanks } from './ranks.ts';
 import { leaveGlances, takeGlances } from './glance.ts';
 import { leaveShock, takeShock } from './shock.ts';
 import { brushed, maimedList, tellBodies } from './body.ts';
-import { meetCars } from './cars.ts';
+import { meetCars, meetMen, stepOut } from './cars.ts';
+import { jostleTick, stoodAt } from './jostle.ts';
+import { hoofTick } from './hoof.ts';
 import './groups/index.ts';
 import { finite, places } from './finite.ts';
+import { dustTick, houseDust } from './gust.ts';
+import { dreadTick } from './dread.ts';
+import { heedTick } from './heed.ts';
 import { beginPieces, heaveTick, stayAboard } from './heave.ts';
 import { restTick } from './rest.ts';
 import { Course } from '../shared/course.ts';
+import { foresee } from '../shared/blow.ts';
 import { hazards, hurt, wound } from './combat.ts';
 import type { Mission } from './mission.ts';
 import { Crowd } from './navigation.ts';
@@ -105,6 +114,12 @@ export function registerMission(mission: Mission) {
   missions.set(mission.id, mission);
 }
 
+/** Ticks from the first crack until it lets go. Falling takes it another half a second for each storey: time to run out from under it. */
+const CREAKS = 45;
+/** What a mission brings down has been told by the mission, and everybody in the scene moves by it: as long as ever, and it strikes when it lets go. */
+const STAGED = 30;
+/** What a falling piece takes at most, and ticks until the next one can strike the same person. */
+const STRIKES = 50, AGAIN = 90;
 const clean = (f: InputFrame) => ({
   moveX: Math.min(1, Math.max(-1, f.moveX || 0)),
   moveY: Math.min(1, Math.max(-1, f.moveY || 0)),
@@ -164,6 +179,7 @@ export class Game implements Sim {
     this.world.hiddenHp = this.s.hiddenHp;
     if (this.mission.course || this.mission.acts?.some((a) => a.big)) {
       const course = new Course(this.mission.course ?? {});
+      foresee(course);
       this.world.install(course);
       this.s.course = course.state;
     }
@@ -276,6 +292,7 @@ export class Game implements Sim {
     if (holder) letGo(this, holder);
     this.s.players.splice(i, 1);
     this.s.kit.splice(i, 1);
+    disown(this.s, id);
   }
   /** `moves`: the steps he takes in this tick, if it is not just this one. A friend's line can be stuck, and then come free. */
   input(id: number, frame: InputFrame, moves?: readonly InputFrame[]) {
@@ -299,6 +316,7 @@ export class Game implements Sim {
     this.s = structuredClone(checkpoint.state);
     this.world.hp = this.s.hp;
     this.world.hiddenHp = this.s.hiddenHp;
+    this.s.drops ??= [];
     this.world.restoreFalls(this.s.falls);
     this.walls.restore();
     this.world.lot?.sync(this.s.parked, true);
@@ -337,9 +355,11 @@ export class Game implements Sim {
       if (!this.events.some((e) => e.type === 'brought' && e.player === id)) this.events.push({ type: 'moved', player: id });
     }
   }
-  warnFall(building: number, panels: number[], position: Vec3, seed: number) {
-    this.s.falls.push({ at: this.s.time + 30, building, panels, seed });
-    this.events.push({ type: 'collapseWarning', building, panels, position, seed, ticks: 30 });
+  warnFall(building: number, panels: number[], position: Vec3, seed: number, staged = false) {
+    const ticks = staged ? STAGED : CREAKS;
+    this.s.falls.push({ at: this.s.time + ticks, building, panels, seed, ...(staged && { staged }) });
+    this.s.falls.sort((a, b) => a.at - b.at);
+    this.events.push({ type: 'collapseWarning', building, panels, position, seed, ticks });
     const base = this.world.panelBase(building);
     if (base !== undefined) {
       const panel = this.world.boxes[base + panels[0]].panel;
@@ -353,22 +373,45 @@ export class Game implements Sim {
       });
     }
   }
-  crush(p: Panel) {
+  /** A piece has let go. It strikes whoever is under it when it arrives, not when it starts. */
+  crush(p: Panel, building?: number, panel?: number) {
+    const [x, y, z] = p.center, air = y - p.half[1] - (this.world.groundHeight(x, z, y - 0.3) + 1.7), ticks = air > 0 ? Math.min(45, Math.round(30 * Math.sqrt((2 * air) / 9.8))) : 0;
+    if (!ticks || building === undefined || panel === undefined) return this.lands(p);
+    // Whoever stands on it, or beside it on the same floor, falls with it. When it arrives he is lower than it was, but it never came down on him.
+    const { army: { view: v, hp }, players } = this.s, reach = Math.hypot(p.half[0], p.half[2]) + 2,
+      above = (u: number, h: number, w: number) => h >= y && h < y + 4 && Math.hypot(u - x, w - z) < reach, men: number[] = [];
+    for (let i = 0; i < v.count; i++) if (hp[i] > 0 && above(v.x[i], v.y[i], v.z[i])) men.push(v.id[i]);
+    this.s.drops.push({ at: this.s.time + ticks, building, panel, men, players: players.filter((q) => above(...q.position)).map((q) => q.id) });
+  }
+  private lands(p: Panel, came?: { men: number[]; players: number[] }) {
     const s = this.s,
       a = s.army,
       b = a.view;
     const [x, y, z] = p.center,
       c = Math.cos(p.yaw),
       sin = Math.sin(p.yaw);
+    // Where those are now who came down with it.
+    const fell: (readonly [number, number])[] = [];
+    for (const q of s.players) if (came?.players.includes(q.id)) fell.push([q.position[0], q.position[2]]);
+    for (let i = 0; i < b.count; i++) if (came?.men.includes(b.id[i])) fell.push([b.x[i], b.z[i]]);
     const under = (u: number, h: number, v: number) =>
-      h < y &&
+      h < y && !fell.some((q) => q[0] === u && q[1] === v) &&
       y - h < 12 &&
       Math.abs((u - x) * c - (v - z) * sin) < p.half[0] + 0.36 &&
       Math.abs((v - z) * c + (u - x) * sin) < p.half[2] + 0.36 &&
       !this.world.sheltered(u, h, v, y);
+    // Who sat on it has come down with it, and lies on it and not under it. See bereft.ts.
+    const rode = (i: number) => a.thrown[i] > 0 && a.thrownTop[i] > y;
     for (let i = 0; i < b.count; i++)
-      if (a.hp[i] > 0 && under(b.x[i], b.y[i], b.z[i])) wound(this, i, Math.max(115, p.mass), [0, -9, 0], 'crush');
-    for (const player of s.players) if (under(...player.position)) hurt(this, player, Math.min(95, p.mass), p.center);
+      if (a.hp[i] > 0 && under(b.x[i], b.y[i], b.z[i]) && !rode(i)) wound(this, i, Math.max(115, p.mass), [0, -9, 0], 'crush');
+    for (const player of s.players) {
+      if (!under(...player.position)) continue;
+      // Of thirty pieces that come down together one strikes him.
+      const key = 'crushed/' + player.id, last = s.counters[key];
+      if (last !== undefined && s.time >= last && s.time - last < AGAIN) continue;
+      s.counters[key] = s.time;
+      hurt(this, player, Math.min(STRIKES, p.mass), p.center);
+    }
   }
   tick() {
     this.ran = true;
@@ -377,12 +420,14 @@ export class Game implements Sim {
     if (this.s.retry) {
       const retries = this.s.director.recovering + 1,
         again = this.s.acts.retries + 1,
-        { said } = this.s.acts;
+        { said } = this.s.acts,
+        lost = this.s;
       this.restore();
       // The players remember what came before they fell. So nothing of that comes first now.
       this.s.acts.said = said;
       this.s.director.recovering = retries;
       withdrawReserves(this);
+      giveBack(this, lost);
       if (this.mission.acts) retryAct(this, again);
       // A save can contain an arrow in flight or a half-finished attack.
       // Give a solo player time to leave the checkpoint under their own power.
@@ -421,13 +466,25 @@ export class Game implements Sim {
     const before = s.players.map((p) => ({ id: p.id, seat: p.vehicle, at: [...(p.vehicle === null ? p : s.vehicles[p.vehicle]).position] as Vec3 }));
     const kept = places(this);
     beginPieces(this);
+    stoodAt(this);
     for (let i = 0; i < s.players.length; i++) playerTick(this, i);
     if (this.world.under) underTick(this);
     heaveTick(this);
+    heedTick(this);
     restTick(this);
     while (s.falls.length && s.falls[0].at <= s.time) {
       const fall = s.falls.shift()!;
-      this.world.settle(this, fall.building, fall.panels, fall.seed);
+      this.world.settle(this, fall.building, fall.panels, fall.seed, fall.staged);
+      houseDust(this, fall.building, fall.panels);
+    }
+    if (s.dust.length) dustTick(this);
+    if (s.drops.length) {
+      const down = s.drops.filter((d) => d.at <= s.time);
+      if (down.length) s.drops = s.drops.filter((d) => d.at > s.time);
+      for (const d of down) {
+        const base = this.world.panelBase(d.building);
+        if (base !== undefined) this.lands(this.world.boxes[base + d.panel].panel, d);
+      }
     }
     drive(this);
     // Before anybody aims at them, and again before anybody is told.
@@ -455,6 +512,7 @@ export class Game implements Sim {
       habitsTick(this);
       answersTick(this);
       jobTick(this);
+      leaveTick(this);
       if (this.mission.acts) {
         crewTick(this);
         holdTick(this);
@@ -471,6 +529,7 @@ export class Game implements Sim {
     if (this.mission.acts) actTick(this);
     else if (s.objective && !s.openingHold) this.runtime.advance();
     else if (s.openingHold) s.since = s.time;
+    dreadTick(this);
     takeLanes(this);
     takeRanks(this);
     takeShock(this);
@@ -479,16 +538,22 @@ export class Game implements Sim {
     // Whoever has knelt gets up again, also where the mission forgets to ask. A second call in the same tick costs nothing.
     if ((s as { gestures?: unknown }).gestures) gestures(this);
     takeGlances(this);
+    hoofTick(this);
+    jostleTick(this);
     if (s.vehicles.length) {
       meetCars(this);
+      meetMen(this);
+      stepOut(this);
       brushed(this);
     }
+    bereftTick(this);
     tellBodies(this);
     tell(this);
     // Mission hooks can govern the motor after the physics step.
     finite(this, kept);
     for (const v of s.vehicles) v.driveSpeed = v.speed;
     parkedFootprints(this);
+    risen(this);
     if (this.checkpoint && s.players.length) {
       let dead = true;
       for (let i = 0; i < s.players.length; i++)

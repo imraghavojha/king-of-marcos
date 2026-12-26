@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
+import { hidden } from '../../src/sim/director.ts';
 import { problems } from '../../src/sim/population.ts';
 import { guideOf, startAt } from '../../src/lab/adapter.ts';
 import { toWorld } from '../../src/shared/course.ts';
@@ -144,6 +145,22 @@ function blows(g: Game, at: Vec3 = OVERLOOK, n = 0) {
   assert.ok(said(events, 'horn/call'), 'nobody hears it');
   return events;
 }
+test('both horn straps stay on the grounded stakes while drying and waiting for pickup', () => {
+  const g = begin(2);
+  for (const seconds of [1, 7]) {
+    run(g, seconds, { at: [HORN, POST2] });
+    const f = new Frame(g.mission, shown(g), new Map(), 'yard', 0);
+    homeCourt(f);
+    for (const suffix of ['', '2']) {
+      const post = f.notes.find((n) => n.key === 'hornPost' + suffix);
+      const horn = f.notes.find((n) => n.key === 'hornItself' + suffix);
+      assert.ok(post?.ground && horn?.ground);
+      assert.equal(post.model, 'hornStake');
+      assert.equal(horn.model, 'hungHorn');
+      assert.deepEqual(horn.position, post.position);
+    }
+  }
+});
 test('the horn: taken off its post, and blown where the yard hears it. They go, and those from the table come', () => {
   const g = begin();
   use(g, 'horn');
@@ -321,6 +338,28 @@ test('eighty men come in under it, stare, and run apart as it falls; the last wh
   assert.ok(killed >= 3, `it hits ${killed}`);
   run(g, 8, { at: UP });
   assert.equal(men().length, 0);
+});
+test('nobody of the crowd under the board comes out of nothing or goes into nothing while somebody sees the place', () => {
+  const g = from('board'), was = new Map<number, Vec3>(), wrong: string[] = [], stuck: string[] = [];
+  // Whoever comes stands in the open and not in a wall, a post or the side of an aisle.
+  const inWall = ([x, y, z]: Vec3) => [0.6, 1.2].some((h) => [0, 1, 2, 3].some((k) => g.world.covered(x, y + h, z, x + 0.3 * Math.cos(k * 1.571), y + h, z + 0.3 * Math.sin(k * 1.571))));
+  const each = () => {
+    const a = g.s.army, v = a.view, now = new Set<number>(), above = ([x, y, z]: Vec3) => { const [X, Y, Z] = g.s.players[0].position; return Y - y > 2.4 && [0.3, 1, 1.7].every((h) => g.world.covered(X, Y + 1.6, Z, x, y + h, z)); }, seen = (at: Vec3) => !hidden(g, ...at) && !above(at) && flat([at[0], 0, at[2]], g.s.players[0].position) < 60, where = (at: Vec3) => inHall(at).map(Math.round).join(' ');
+    for (const i of soldiers(g, (name) => /^(flood|pushers)/.test(name))) {
+      const id = v.id[i], at: Vec3 = [v.x[i], v.y[i], v.z[i]];
+      now.add(id);
+      if (!was.has(id) && inWall(at)) stuck.push(`${a.groups[a.group[i]]} at ${where(at)}`);
+      if (!was.has(id) && seen(at)) wrong.push(`${a.groups[a.group[i]]} comes at ${where(at)}`);
+      was.set(id, at);
+    }
+    const lying = new Set(soldiers(g, () => true).map((i) => v.id[i]).concat(Array.from({ length: v.count }, (_, i) => (a.hp[i] > 0 ? -1 : v.id[i]))));
+    for (const [id, at] of was) if (!now.has(id)) { was.delete(id); if (!lying.has(id) && seen(at)) wrong.push(`one goes at ${where(at)}, second ${g.world.course!.age(g.world.course!.piece('board')).toFixed(1)}`); }
+  };
+  drop(g, 'brake');
+  run(g, 90, { each, until: (e) => said(e, 'big/over') });
+  run(g, 8, { at: UP, each });
+  assert.ok(wrong.length < 2, wrong.length + ': ' + wrong.slice(0, 12).join('; '));
+  assert.deepEqual(stuck, [], 'they come out of a wall');
 });
 test('whoever jumps down while it swings is fetched before it goes in, and it goes in without anybody missing it', () => {
   const g = from('board');
@@ -951,6 +990,55 @@ test('out by the pool: four waves, four and four, and what stands behind the las
   assert.ok(said(events, 'out/opens') && alive(g, 'host2') + alive(g, 'van') > 50);
   run(g, 6, { at: DOOR });
   assert.equal(act(g), 'missing');
+});
+test('the column behind the last door stands there before anybody sees the place, and nobody of it goes while he is looked at', () => {
+  const g = from('out'), was = new Map<number, Vec3>(), wrong: string[] = [], look: Vec3 = [598, -34.6, 185];
+  const seen = (at: Vec3) => !hidden(g, ...at) && flat(at, g.s.players[0].position) < 60, where = (at: Vec3) => at.map(Math.round).join(' ');
+  const each = () => {
+    const a = g.s.army, v = a.view, now = new Set<number>();
+    for (let i = 0; i < v.count; i++) if (/^(host2|van)$/.test(a.groups[a.group[i]] ?? '')) {
+      const id = v.id[i], at: Vec3 = [v.x[i], v.y[i], v.z[i]];
+      now.add(id);
+      if (!was.has(id) && seen(at)) wrong.push(`${a.groups[a.group[i]]} comes at ${where(at)}, he is at ${where(g.s.players[0].position)}`);
+      was.set(id, at);
+    }
+    for (const [id, at] of was) if (!now.has(id)) { was.delete(id); if (seen(at)) wrong.push(`one goes at ${where(at)}, he is at ${where(g.s.players[0].position)}`); }
+  };
+  each();
+  // From the hall to the passage nobody takes less than that.
+  run(g, 1, { each });
+  for (let n = 0; n < 4; n++) {
+    const at = n < 2 ? PASSAGE : DOOR;
+    run(g, 30, { at, look, each, until: () => prop(g, 'wave').active && flat(prop(g, 'wave').position, at) < 1 });
+    use(g, 'wave');
+    run(g, 1, { at, look, each });
+  }
+  run(g, 30, { at: DOOR, look, each, until: () => prop(g, 'bar').active });
+  use(g, 'bar');
+  run(g, 1, { at: DOOR, look, each });
+  assert.ok(was.size > 50, `${was.size} stand behind it`);
+  run(g, 5, { at: DOOR, look, each });
+  run(g, 25, { at: UP, each });
+  assert.deepEqual([wrong.length, ...wrong.slice(0, 4)], [0]);
+});
+test('the two houses that wait outside at the end stand on the terrace and go home on the ground, not through the air', () => {
+  const g = from('star'), air = new Map<number, number>(), high: string[] = [];
+  let most = 0;
+  run(g, 60, { at: UP, each: () => {
+    const a = g.s.army, v = a.view;
+    let n = 0;
+    for (let i = 0; i < v.count; i++) if (/^home[01]$/.test(a.groups[a.group[i]] ?? '') && a.hp[i] > 0) {
+      n++;
+      const over = v.y[i] - g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.5);
+      if (over < 0.4) { air.delete(v.id[i]); continue; }
+      const ticks = (air.get(v.id[i]) ?? 0) + 1;
+      air.set(v.id[i], ticks);
+      if (ticks === 15) high.push(`${a.groups[a.group[i]]} ${over.toFixed(1)} m over the ground at ${v.x[i].toFixed(0)} ${v.z[i].toFixed(0)}`);
+    }
+    most = Math.max(most, n);
+  } });
+  assert.ok(most > 60, `${most} wait outside`);
+  assert.deepEqual([high.length, ...high.slice(0, 4)], [0]);
 });
 test('the lanterns: nobody is seen who crouches behind them, and whoever stands in the light has company, more of it for more', () => {
   const seen = (players: number) => {

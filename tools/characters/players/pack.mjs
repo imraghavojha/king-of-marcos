@@ -80,6 +80,22 @@ function welder(position, n) {
   const at = new Map(), out = new Uint32Array(n); for (let i = 0; i < n; i++) { const key = `${Math.round(position[i * 3] * 5000)} ${Math.round(position[i * 3 + 1] * 5000)} ${Math.round(position[i * 3 + 2] * 5000)}`, old = at.get(key); if (old === undefined) at.set(key, i); out[i] = old ?? i; } return out;
 }
 const NONE = [];
+/** Stripes, zips and buckles lie a millimetre over the cloth, and cloth thinned by a few millimetres swallows them: at two metres Mohit's cuffs lost their white line. These corners keep their
+ *  place, their own and those of the cloth close round them. What counts is a small piece in another colour than what it lies on, above the belt: below it, held corners tore the crotch. */
+function trims(index, position, color, layer, weld) {
+  const up = new Map(), root = (v) => { while (up.get(v) !== v) { up.set(v, up.get(up.get(v))); v = up.get(v); } return v; }; for (const v of index) if (!up.has(weld[v])) up.set(weld[v], weld[v]);
+  for (let i = 0; i < index.length; i += 3) for (const k of [1, 2]) { const a = root(weld[index[i]]), b = root(weld[index[i + k]]); if (a !== b) up.set(a, b); }
+  const pieces = new Map(); for (let i = 0; i < index.length; i += 3) { const r = root(weld[index[i]]); (pieces.get(r) ?? pieces.set(r, []).get(r)).push(index[i], index[i + 1], index[i + 2]); }
+  const CELL = 0.012, cell = (v, d = NONE) => [0, 1, 2].map((k) => Math.floor(position[v * 3 + k] / CELL) + (d[k] ?? 0)).join(), base = new Map(), held = new Uint8Array(position.length / 3); let much = 0;
+  for (const p of pieces.values()) if (p.length > 3600) for (const v of p) { const k = cell(v); (base.get(k) ?? base.set(k, new Set()).get(k)).add(v); }
+  for (const p of pieces.values()) {
+    if (p.length > 3600 || !['rib', 'metal', 'webbing', 'nylon'].includes(LAYERS[layer(p[0])]) || p.some((v) => position[v * 3 + 1] < 0.93)) continue; const own = [...new Set(p)], under = new Set(); for (const v of own) for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) for (const b of base.get(cell(v, [x, y, z])) ?? NONE) under.add(b);
+    const mean = (l) => [0, 1, 2].map((k) => l.reduce((a, v) => a + color[v * 4 + k], 0) / l.length); if (!under.size) continue; const a = mean(own), b = mean([...under]); if ((Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2])) / 3 < 45) continue;
+    for (const v of own) held[v] = 1; for (const v of under) held[v] = 1; much += p.length;
+  }
+  // A few buckles are not worth it: what is held here is missing elsewhere, on Aadin it was his gloves.
+  return much > 900 ? { held, much } : null;
+}
 /** The far levels of clothes. Thinning joins points of different cloth, and a triangle between leather and denim would be drawn as everything whose number lies between
  *  them: metal, lettering, holes. So every coarse triangle gets one material and new corners, with colour, shade and slope of the cloth it stands for.
  *  It gets one dye too (`tone`, in steps of 40): where white meets red, a triangle is one or the other, and the stripe keeps its edge. */
@@ -204,7 +220,7 @@ for (const id of ids) {
       if (kind === 2 || kind === 5) { const limit = HAIR[name][level]; if (!limit) return [0, 0]; if (name === 'hair' && level === 1) index = coarseHair(index, uv); if (index.length / 3 > limit) { if (name === 'hairfar') [index] = MeshoptSimplifier.simplify(index, position, 3, limit * 3, 1, ['Permissive']); else if (kind === 5) { const high = (i) => position[index[i] * 3 + 1] > 1.64, first = [], rest = []; for (let i = 0; i < index.length; i += 6) (high(i) ? first : rest).push(...index.subarray(i, i + 6)); index = new Uint32Array([...first, ...shuffled(new Uint32Array(rest))]).slice(0, Math.floor(limit / 2) * 6); /* a man without brows is seen at once, a thinner beard is not */ } else index = shuffled(index).slice(0, Math.floor(limit / 2) * 6); } if (kind === 5 && level === 1) index = paler(index, position, normal, color, extra, add); return [put(index), index.length]; }
       // Stitching is finer than a pixel beyond a few metres.
       if (level >= 2 && kind === 0) index = index.filter((_, i) => LAYERS[extra[index[i - (i % 3)] * 4]] !== 'stitch');
-      const want = Math.floor(Math.min(1, (target * (RICH[name]?.[level] ?? 1)) / bodyTotal) * (index.length / 3)) * 3; if (!want) return [0, 0];
+      let want = Math.floor(Math.min(1, (target * (RICH[name]?.[level] ?? 1)) / bodyTotal) * (index.length / 3)) * 3; if (!want) return [0, 0];
       if (level >= 2) {
         // Folded cloth is full of edges that a plain collapse may not touch: it stops at a quarter of the triangles or throws the coat away. 'Permissive' may cross them and lands on the budget.
         // For limbs, take whichever attempt lands nearest the budget without losing one.
@@ -224,8 +240,9 @@ for (const id of ids) {
         // Collars are what a face is framed by, so what lies round the neck is thinned out by itself, and less.
         const near = [], rest = [], around = (i) => kind === 0 && name === 'body' && position[i * 3 + 1] > 1.42 && Math.abs(position[i * 3]) < 0.17; for (let i = 0; i < index.length; i += 3) (around(index[i]) && around(index[i + 1]) && around(index[i + 2]) ? near : rest).push(index[i], index[i + 1], index[i + 2]);
         // Their two sides lie 5 mm apart: thinned more freely than that, the lining comes through.
-        const thin = (part, wanted, error = [0.02, 0.05][level]) => wanted >= part.length ? new Uint32Array(part) : MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(part), position, 3, traits, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, Math.floor(wanted / 3) * 3, error, near.length ? ['LockBorder'] : [])[0];
-        const first = near.length ? thin(near, Math.min(near.length, want * [0.25, 0.20][level]), 0.008) : []; index = new Uint32Array([...first, ...thin(rest, Math.max(want - first.length, want * [0.88, 1][level]))]);
+        const trim = level === 1 && weld && name === 'body' ? trims(index, position, color, (v) => extra[v * 4], weld) : null; if (trim) console.log(`${id} level 1: ${trim.much / 3} triangles of stripes, zips and buckles keep their place, ${trim.held.reduce((a, b) => a + b)} corners`);
+        const thin = (part, wanted, error = [0.02, 0.05][level]) => wanted >= part.length ? new Uint32Array(part) : MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(part), position, 3, traits, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], trim?.held ?? null, Math.floor(wanted / 3) * 3, error, near.length ? ['LockBorder'] : [])[0];
+        if (trim) want += trim.much; const first = near.length ? thin(near, Math.min(near.length, want * [0.25, 0.20][level]), 0.008) : []; index = new Uint32Array([...first, ...thin(rest, Math.max(want - first.length, want * [0.88, 1][level]))]);
       }
       return [put(index), index.length];
     }));

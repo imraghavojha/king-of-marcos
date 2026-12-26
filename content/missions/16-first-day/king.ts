@@ -203,7 +203,7 @@ export function king(c: C, freed: Campaign['freed']) {
       return;
     }
     mark(c, 'king/crossed');
-    c.retire(v.id[i]);
+    c.retire(v.id[i], true);
     c.act({ signal: 'king/crossed' });
   }
   // Nobody closes the sky over that sentence.
@@ -245,7 +245,7 @@ export function morning(c: C) {
   // The first half of the scene still needs the kneeling host.
   if (since(c, 'class') > 7.35 && mark(c, 'empty')) {
     const { view } = s.army;
-    for (let i = 0; i < view.count; i++) if (s.army.hp[i] > 0) c.retire(view.id[i]);
+    for (let i = 0; i < view.count; i++) if (s.army.hp[i] > 0) c.retire(view.id[i], true);
     view.count = 0;
     s.hour = 9.42;
     c.act({ signal: 'class/fluorescents' });

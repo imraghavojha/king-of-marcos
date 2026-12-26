@@ -8,7 +8,6 @@ export const lines = {
   // Home
   // The roommate is only there for somebody who plays alone.
   mate1: say('mate', 'You hear the dogs?'),
-  mate2: say('mate', 'Power’s doing it again.'),
   tv: say('mate', 'Was that us? That wasn’t us.'),
   dogs: say('player', 'Okay. That’s weird.'),
   horse: say('player', 'Nope.'),

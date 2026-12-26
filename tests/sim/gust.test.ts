@@ -102,3 +102,23 @@ test('in the thickest part nobody begins a blow, and afterwards they come for hi
   console.log(`# blows begun in it ${inside}, ticks they grope ${held}, winding up afterwards ${after}, alive ${b.count}`);
   assert.equal(inside, 0); assert(held > 60, `${held}`); assert(after > 0);
 });
+
+test('the same holds in the dust of a house that the players shot down, in that of one the mission brings down, and not after a few boards', () => {
+  for (const [many, staged] of [[16, false], [16, true], [6, false]] as const) {
+    // The panels stand ten metres away from him: what stands of the house must not lie in between.
+    const panels = Array.from({ length: many }, (_, i) => wall([-6 + (i % 4) * 0.4, 1.5 + Math.floor(i / 4) * 0.4, 0], [0.15, 0.15, 0.05]));
+    const g = new Game(config(5, 1), { mission: arena({ start: [6, 0, 0] }), buildings: [building(...panels)] }), a = g.s.army, p = g.s.players[0];
+    g.tick(); g.tick();
+    for (const z of [1.6, -1.6, 3]) spawn(g, { unit: 'manAtArms', at: [7.6, 0, z] });
+    g.s.falls.push({ at: g.s.time + 1, building: g.world.boxes[0].b, panels: panels.map((_, i) => i), seed: 1, ...(staged && { staged }) });
+    let hidden = 0, inside = 0, held = 0, after = 0;
+    for (let t = 1; t <= 300; t++) {
+      g.tick(); p.health = 100;
+      const winding = [0, 1, 2].filter((n) => a.wind[n] > 0).length;
+      if (choked(g, p.position)) { if (++hidden > 10) inside += winding; held += [0, 1, 2].filter((n) => a.hold[n] === HOLD.dust).length; } else if (hidden) after += winding;
+    }
+    console.log(`# ${many} panels${staged ? ', by the mission' : ''}: hidden ${hidden} ticks, blows begun in it ${inside}, ticks they grope ${held}, winding up afterwards ${after}`);
+    if (many < 14) { assert.equal(hidden, 0); assert.equal(g.s.dust.length, 0); continue; }
+    assert(Math.abs(hidden - THICK * 30) < 4, `${hidden}`); assert.equal(inside, 0); assert(held > 40, `${held}`); assert(after > 0); assert.equal(g.s.dust.length, 0);
+  }
+});

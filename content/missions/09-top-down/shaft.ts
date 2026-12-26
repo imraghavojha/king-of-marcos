@@ -287,7 +287,7 @@ function ride(c: C) {
   c.act({ piece: 'gate', do: 'remove' });
   c.act({ collapse: LIFTDOORS[3] });
   c.act({ director: true });
-  for (const group of TWO) { const i = who(c, TWO.indexOf(group)); if (i >= 0 && !fast) c.retire(host(c).s.army.view.id[i]); }
+  for (const group of TWO) { const i = who(c, TWO.indexOf(group)); if (i >= 0 && !fast) c.retire(host(c).s.army.view.id[i], true); }
   if (guard && since(c, 'guard/follows') >= 0) c.act({ person: 'guard', mode: 'follow' });
 }
 /** The basket hangs on the mesh beside them. Somebody has to push it off, without a word, while the two on four wonder what that was. */

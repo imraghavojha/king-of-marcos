@@ -455,18 +455,27 @@ test('their truck throws you aside, it does not park on you', () => {
   assert.ok(longest < 3, String(longest));
 });
 
-test('whoever steps onto the bed leaves his horse behind, and whoever takes her has one again', () => {
-  const { g, truck } = pursued('bed', 0, 20), v = g.s.army.view;
-  const men = [...v.id.subarray(0, v.count)].map((id, i) => [id, i]).filter(([id, i]) => g.s.army.hp[i] > 0 && g.s.counters['on/' + id] === truck.id + 1).map(([, i]) => i);
+test('whoever steps onto the bed leaves his horse behind, and hands her to one who has come for her on his own', () => {
+  const { g, truck } = pursued('bed', 0, 16), a = g.s.army, v = a.view;
+  const men = [...v.id.subarray(0, v.count)].map((id, i) => [id, i]).filter(([id, i]) => a.hp[i] > 0 && g.s.counters['on/' + id] === truck.id + 1), ids = men.map(([id]) => id);
   assert.ok(men.length > 0);
-  for (const i of men) assert.ok(v.unit[i] !== unit.cavalry && !(v.flags[i] & 8));
+  for (const [, i] of men) assert.ok(v.unit[i] !== unit.cavalry && !(v.flags[i] & 8));
   g.s.counters['her/safe'] = 0;
   // Alone she is taken once on the way home, and after that nobody can.
   g.s.counters['her/took'] = 1;
-  assert.ok(!takes(g.runtime as never)(men[0], truck));
+  assert.ok(!takes(g.runtime as never)(men[0][1], truck));
   g.s.counters['her/took'] = 0;
-  assert.ok(takes(g.runtime as never)(men[0], truck));
-  assert.ok(v.unit[men[0]] === unit.cavalry && v.flags[men[0]] & 8);
+  // Nobody is in a saddle that was not there a tick before, and nobody is moved farther in one tick than a horse goes.
+  const was = new Map<number, [number, number]>();
+  let far = 0;
+  for (let k = 0; k < 20 * 30 && g.s.counters.her !== 2; k++) {
+    run(g, 1 / 30, driver('river', 14));
+    for (let i = 0; i < v.count; i++) { const o = was.get(v.id[i]); if (o && a.hp[i] > 0) far = Math.max(far, Math.hypot(v.x[i] - o[0], v.z[i] - o[1])); was.set(v.id[i], [v.x[i], v.z[i]]); }
+  }
+  assert.equal(g.s.counters.her, 2, 'they have her');
+  const by = v.id.indexOf(g.s.counters['her/by']);
+  assert.ok(v.unit[by] === unit.cavalry && v.flags[by] & 8 && !ids.includes(v.id[by]), 'one in the saddle has her, who came for her');
+  assert.ok(far < 1.6, `${far.toFixed(1)} m in one tick`);
 });
 
 test('after a restart on the street everybody is in the car, with her, and the second time as well', () => {

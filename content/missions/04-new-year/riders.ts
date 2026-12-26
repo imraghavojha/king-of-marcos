@@ -4,7 +4,8 @@ import { anim } from '../../../src/sim/state.ts';
 import { hurt, wound } from '../../../src/sim/combat.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { GATES, RING, ringed, things } from './camp.ts';
-import { bowl, east, local, north, south } from './places.ts';
+import { bowl, local } from './places.ts';
+import { call, DOORS } from './waits.ts';
 import { please } from './crowd.ts';
 import { inTower } from './siege.ts';
 
@@ -16,25 +17,48 @@ import { inTower } from './siege.ts';
 export const WARNING = 2.3;
 /** Two lines at once, but only in the last wave. The props laneA0, laneB0, laneA1 and laneB1 say where they are. */
 export const LANES = [0, 1] as const;
-const DOORS: { at: [number, number]; gate: string; yaw: number }[] = [
-  { at: [2, 82], gate: 'south', yaw: north }, { at: [-34, 14], gate: 'west', yaw: east }, { at: [14, -22], gate: 'north', yaw: south }, { at: [-30, 62], gate: 'south', yaw: east },
-];
 const cue = (ctx: MissionContext, signal: string) => ctx.act({ signal });
 
 /** What brings a horse down: the carts and the stakes that stand inside the ring, and the tower once it lies there. */
 const posts = things.filter((t) => (t.kind === 'wreck' || t.kind === 'stakes') && ringed(t.x, t.z) < 0.85);
 export function trips(ctx: MissionContext, x: number, z: number): boolean {
   const [X, , Z] = local([x, 0, z]);
-  return posts.some((t) => Math.hypot(t.x - X, t.z - Z) < 2.4) || inTower(ctx, x, z, 0.7);
+  // As far from the saddle as the breast of the horse is: it goes down in front of it and not in the middle of it.
+  return posts.some((t) => Math.hypot(t.x - X, t.z - Z) < 2.6) || inTower(ctx, x, z, 0.7);
+}
+/** What a horse goes round that is not at the charge: the same, and the fires along the fence. Metres it keeps between them and the saddle. */
+const ROUND = things.filter((t) => ['wreck', 'stakes', 'brazier'].includes(t.kind) && ringed(t.x, t.z) < 0.97).map((t) => ({ x: t.x, z: t.z, r: t.kind === 'brazier' ? 1.7 : 3 }));
+/** Where to ride first on the way from one place of the ring to another, in the metres of the bowl. A horse is two and a half metres long, and who sits on it only looks after himself. */
+export function round(x: number, z: number, X: number, Z: number): [number, number] {
+  for (const t of ROUND) {
+    // Not into it either.
+    const dx = X - t.x, dz = Z - t.z, d = Math.hypot(dx, dz);
+    if (d < t.r) [X, Z] = d > 0.1 ? [t.x + (dx / d) * t.r, t.z + (dz / d) * t.r] : [t.x + ((RING.x - t.x) / 9) * t.r, t.z + ((RING.z - t.z) / 9) * t.r];
+  }
+  const far = Math.hypot(X - x, Z - z);
+  if (far < 0.5) return [X, Z];
+  const ux = (X - x) / far, uz = (Z - z) / far;
+  let first = Infinity, to: [number, number] = [X, Z];
+  for (const t of ROUND) {
+    const dx = t.x - x, dz = t.z - z, along = dx * ux + dz * uz, off = dx * uz - dz * ux, d = Math.hypot(dx, dz);
+    if (along < 0 || along > far + t.r || Math.abs(off) >= t.r || along >= first) continue;
+    first = along;
+    // Past it on the side it lies less on, unless the fence is there.
+    const by = (k: number): [number, number] => [t.x - uz * k * (t.r + 0.5), t.z + ux * k * (t.r + 0.5)], side = off < 0 ? -1 : 1, way = ringed(...by(side)) < 0.88 ? by(side) : by(-side);
+    // Too near already: away from it, and on.
+    to = d < t.r ? [x + way[0] - t.x - dx * 0.6, z + way[1] - t.z - dz * 0.6] : way;
+  }
+  return to;
 }
 
 export const doors = DOORS.length;
-export function rider(ctx: MissionContext, i: number) {
+/** The one who waits at door `i`, the n-th of his wave. */
+export function rider(ctx: MissionContext, i: number, wave: number, nth: number) {
   const door = DOORS[i];
   cue(ctx, 'door/' + i);
-  ctx.act({ spawn: { unit: 'cavalry', at: bowl(...door.at), group: 'r2', yaw: door.yaw, contingent: 'orsola', fixed: true } });
   const a = host(ctx).s.army,
-    n = a.view.count - 1;
+    n = call(ctx, wave ? 'r2/w1' : 'r2/w0', nth);
+  if (n < 0) return;
   a.hp[n] = a.max[n] = 98;
   ctx.counters['way/' + a.view.id[n]] = GATES.findIndex((g) => g.name === door.gate);
 }
@@ -47,7 +71,9 @@ function beyond(from: Vec3, through: Vec3): [number, number] {
     ux = (tx - x) / d,
     uz = (tz - z) / d;
   let k = d;
-  while (k < d + 7 && ringed(x + ux * (k + 1), z + uz * (k + 1)) < 0.88) k += 1;
+  // Whoever stands in a gate or at the fence is ridden at, but not through it.
+  while (k > 2 && ringed(x + ux * k, z + uz * k) > 0.9) k -= 0.5;
+  while (k < d + 7 && ringed(x + ux * (k + 1), z + uz * (k + 1)) < 0.8) k += 1;
   return [x + ux * k, z + uz * k];
 }
 
@@ -68,6 +94,7 @@ export function circling(ctx: MissionContext) {
     a.wind[i] = 0;
     a.delay[i] = Math.max(a.delay[i], 25);
   };
+  const ride = (i: number, X: number, Z: number) => { const [x, , z] = local([v.x[i], 0, v.z[i]]); go(i, ...flat(bowl(...round(x, z, X, Z)))); };
   const crew = ctx.players.filter((p) => p.health > 0),
     lanes = LANES.filter((L) => !L || (c['r2/w1'] !== undefined && alive.length > 2)),
     busy = new Map<number, number>();
@@ -120,17 +147,20 @@ export function circling(ctx: MissionContext) {
     if (i === off) {
       const [x, , z] = local(prey!.position),
         at = Math.atan2(RING.z - z, RING.x - x);
-      go(i, ...flat(bowl(RING.x + Math.cos(at) * RING.rx * 0.78, RING.z + Math.sin(at) * RING.rz * 0.78)));
+      ride(i, RING.x + Math.cos(at) * RING.rx * 0.78, RING.z + Math.sin(at) * RING.rz * 0.78);
       continue;
     }
     const id = v.id[i],
       key = 'way/' + id,
-      way = c[key],
       [x, , z] = local([v.x[i], 0, v.z[i]]);
+    let way: number | undefined = c[key];
+    // Carried out after somebody who ran: back in by the nearest gate, not over the fence.
+    if ((way === undefined || way < 0) && ringed(x, z) > 1 && !busy.has(id)) way = c[key] = GATES.reduce((a, q, n) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(GATES[a].x - x, GATES[a].z - z) ? n : a), 0);
     if (way !== undefined && way >= 0) {
-      // First through the gate, then inside it.
-      const gate = GATES[way];
+      // First before the gate, then between its posts, and only then inside it.
+      const gate = GATES[way], ox = gate.x - RING.x, oz = gate.z - RING.z, l = Math.hypot(ox, oz), off = Math.abs((x - gate.x) * oz - (z - gate.z) * ox) / l;
       if (ringed(x, z) < 0.9) c[key] = -1;
+      else if (off > gate.half - 0.9 && ringed(x, z) > 1) go(i, ...flat(bowl(gate.x + (ox / l) * 4, gate.z + (oz / l) * 4)));
       else go(i, ...flat(bowl(gate.x + (RING.x - gate.x) * 0.28, gate.z + (RING.z - gate.z) * 0.28)));
       continue;
     }
@@ -141,7 +171,7 @@ export function circling(ctx: MissionContext) {
     }
     const at = Math.atan2((z - RING.z) / RING.rz, (x - RING.x) / RING.rx) + 0.42,
       lane = 0.84 - (n % 3) * 0.05;
-    go(i, ...flat(bowl(RING.x + Math.cos(at) * RING.rx * lane, RING.z + Math.sin(at) * RING.rz * lane)));
+    ride(i, RING.x + Math.cos(at) * RING.rx * lane, RING.z + Math.sin(at) * RING.rz * lane);
   }
   // A lane whose rider is gone is only a row of torches.
   for (const L of LANES) if (c['lane/who' + L] !== undefined && !alive.some((i) => v.id[i] === c['lane/who' + L])) close(ctx, L, alive.length);

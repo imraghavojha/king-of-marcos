@@ -103,7 +103,7 @@ export function strings(c: C) {
       const { army } = host(c).s, n = army.groups.indexOf('reed' + i);
       const ids = Array.from({ length: army.view.count }, (_, j) => j).filter((j) => n > 0 && army.group[j] === n && army.hp[j] > 0).map((j) => army.view.id[j]);
       if (ids.length) cue(c, 'deep/takes');
-      for (const id of ids) c.retire(id);
+      for (const id of ids) c.retire(id, true);
       for (const back of [2, 6]) falls(c, planksAt(his - back, 1));
       for (const p of up(c)) if (flat(p.position, walk(his).at) < 4.5) { bruise(c, p, 18, 15, spot); if (!p.stunt) p.velocity[1] = 3; }
       mark(c, 'rammed');

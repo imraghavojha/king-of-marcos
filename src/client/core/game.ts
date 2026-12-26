@@ -28,6 +28,7 @@ import { standIn } from '../lean/stand-in.ts';
 import { chooseLean, wantsLean } from '../lean/wanted.ts';
 import { hourAfter, hoursTo } from './hours.ts';
 import { inPicture } from './seen.ts';
+import { OWN } from './strikes.ts';
 import { soloTransport, type SoloTransport } from './solo.ts';
 import { connect, lastRoom, NetError, type NetTransport } from './transport.ts';
 import { Turns } from './turns.ts';
@@ -99,7 +100,9 @@ export async function run(params: URLSearchParams) {
     }
     const transport: Transport = net ?? solo!;
 
+    const preroll = !!(testing && lab?.filming && params.has('preroll') && !params.has('only') && tier === 'high');
     const ctx: ClientContext = {
+      preroll,
       renderer, tier, transport, params, assets, level, ui,
       scene: new THREE.Scene(),
       camera: new THREE.PerspectiveCamera(60, 1, 0.08, 6000),
@@ -116,7 +119,7 @@ export async function run(params: URLSearchParams) {
     const guns: string[] = [...(level?.mission.weapons?.length ? level.mission.weapons : DEFAULT_GUNS)];
     input.slots = guns.length;
 
-    let rewound = false, snapshotTime = 0, seq = 0, paused = false, waiting = !testing, over = false;
+    let rewound = false, snapshotTime = 0, seq = 0, paused = false, waiting = !testing || preroll, over = false;
     let pending: SimEvent[] = [];
     const turns = new Turns(), acts = new Set(level?.mission.acts?.map((a) => a.id));
     let inFlight = 0, skippedTime = 0;
@@ -226,11 +229,16 @@ export async function run(params: URLSearchParams) {
       lid.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], 420).finished.finally(() => lid.remove());
     }
 
+    // A local landmark must not turn the player back towards a fight.
+    let approachAfter = 0;
     function react(events: SimEvent[]) {
       if (level) applyDamage(level.world, events);
       const me = predictor.current;
       for (const e of events) {
-        if (e.type === 'shot' && e.shooter === transport.playerId) view.shot(e.weapon, me?.aiming ?? false);
+        if (e.type === 'shot' && e.shooter === transport.playerId) {
+          approachAfter = performance.now() + 1500;
+          view.shot(e.weapon, me?.aiming ?? false);
+        }
         else if (e.type === 'brought' && e.player === transport.playerId) { view.yaw = e.yaw; view.pitch = 0; blink(); }
         // In a scene the camera is elsewhere and nobody sees it.
         else if (e.type === 'moved' && e.player === transport.playerId && !ctx.film?.active) blink();
@@ -239,8 +247,16 @@ export async function run(params: URLSearchParams) {
           const places = [ctx.previous, ctx.snapshot].flatMap((s) => s?.players.find((p) => p.id === e.player)?.position ?? []);
           if ([0, 3].some((k) => places.length > k && inPicture(ctx.camera, [places[k], places[k + 1], places[k + 2]], ctx.world))) blink();
         }
-        else if (e.type === 'playerHurt' && e.player === transport.playerId) view.shake(Math.min(0.6, 0.15 + e.amount / 60));
-        else if (e.type === 'explosion' && me) view.shake(Math.max(0, 0.9 - Math.hypot(...e.position.map((v, i) => v - me.position[i])) / (e.radius * 5)));
+        else if (e.type === 'playerHurt' && e.player === transport.playerId) {
+          approachAfter = performance.now() + 1500;
+          view.shake(Math.min(0.6, 0.15 + e.amount / 60));
+        }
+        else if (e.type === 'body' && e.player && e.who === transport.playerId) view.touched(e);
+        else if (e.type === 'explosion' && me) {
+          const shake = Math.max(0, 0.9 - Math.hypot(...e.position.map((v, i) => v - me.position[i])) / (e.radius * 5));
+          if (shake > 0) approachAfter = performance.now() + 1500;
+          view.shake(shake);
+        }
         else if (e.type === 'pickup' && e.player === transport.playerId && !guns.includes(e.weapon)) { guns.push(e.weapon); input.slots = guns.length; }
         else if (e.type === 'mission') {
           // Told once, when the mission is over, for each player his own.
@@ -263,7 +279,7 @@ export async function run(params: URLSearchParams) {
     document.addEventListener('visibilitychange', () => { last = performance.now(); });
     renderer.setAnimationLoop(() => {
       render.motionBlur = settings.motionBlur;
-      const now = performance.now(), real = (now - last) / 1000, passed = lab ? lab.time(real) : real, dt = Math.min(passed, 0.1);
+      const now = performance.now(), real = (now - last) / 1000, passed = lab && !(preroll && waiting) ? lab.time(real) : real, dt = Math.min(passed, 0.1);
       last = now;
       // Keep the last view under solo menus. Test cameras can still move with a paused sim.
       if (!testing && !net && (document.hidden || paused || (waiting && warm))) return;
@@ -302,10 +318,19 @@ export async function run(params: URLSearchParams) {
         view.army = ctx.snapshot?.soldiers ?? null;
         view.others = ctx.snapshot;
         view.slope = course?.def.pieces?.length && me.vehicle === null && footing(course, position, (me.clock ?? course.now) - 1 + ctx.alpha, underfoot) ? underfoot.up : null;
-        view.down = ctx.local?.down ?? null;
+        view.down = ctx.local?.down ?? null; if (ctx.local) ctx.local.hit = view.culprit;
+        view.own = OWN.has(level?.mission.id ?? ''); view.finds.mission = level?.mission.id ?? ''; view.strikes(course, (me.clock ?? course?.now ?? 1) - 1 + ctx.alpha, position, dt);
+        // Resolve this frame's falling pieces first. A fixed landmark never competes
+        // with the authored view, the impact camera or a player getting back up.
+        if (level?.mission.approach && !gaze && !view.strike && !view.down?.falls && !ctx.film?.active && now >= approachAfter &&
+            !me.floored && !me.stunt && !me.play && !me.aiming && !me.reloading && me.health > 0 &&
+            me.vehicle === null && (me.stance === 'stand' || me.stance === 'crouch') &&
+            !input.isHeld(Button.fire | Button.aim | Button.melee | Button.throwItem) && ctx.snapshot?.objective) {
+          view.guide = level.mission.approach(ctx.snapshot.objective.id, position, me, ctx.snapshot);
+        }
         view.update(dt, me, position, level?.world ?? null, ctx.camera, me.vehicle === null ? null : ctx.snapshot?.vehicles.find((v) => v.id === me.vehicle)?.kind);
         const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, depth: -Infinity, seen: [...position], shake: (n) => view.shake(n), turned: () => (ctx.film?.active ? [0, 0] : input.since(view.zoom)) });
-        local.state = me; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.shoulder; view.sights(position, local.seen);
+        local.state = me; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.shoulder; view.sights(position, local.seen); const lens = ctx.camera.position.toArray(); local.blow = view.hides(lens); local.blowFar = view.nearest(lens);
         ctx.film?.camera(Math.min(0.1, dt + skippedTime), ctx);
         lab?.camera(ctx.camera, Math.min(real, 0.1));
         if (level?.world.under) local.depth = depthAt(level.world, ctx.camera.position.x, ctx.camera.position.y, ctx.camera.position.z);
@@ -329,6 +354,9 @@ export async function run(params: URLSearchParams) {
     // Read by the bench and by automated checks.
     Object.assign(window, { __game: { ctx, modules, THREE, input, view, predictor, net, pause: (on: boolean) => { paused = on; }, ready: true } });
     lab?.start({ ctx, modules, input, view });
+    // Behind the card the simulation waits, but building fades and the camera need real time.
+    // The recorder starts the tape only after this promise resolves.
+    if (preroll) { await firstView; waiting = false; render.playing = true; ctx.preroll = false; }
     if (card) { if (!net) await firstView; await card.open(true); void input.capture(); waiting = false; render.playing = true; }
     startDetail?.();
     if (playing && 'ensureAll' in assets) void assets.ensureAll().catch((error) => console.warn('Offline install incomplete', error));

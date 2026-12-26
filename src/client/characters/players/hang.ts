@@ -9,6 +9,7 @@ import type { Pose, Rig } from './skeleton.ts';
 /** What the body does this frame, in its own frame. Filled by the animator; the object is always the same one. */
 export interface Carried {
   /** Metres per second squared of the hips' point on the ground, before any smoothing. */
+  /** Air lifting the hem during a drop. */ wind?: number;
   ahead: number; right: number; up: number;
   /** 0 to 1, 0 = the left foot lands. Stands still when he stands. */
   phase: number;
@@ -75,9 +76,11 @@ export class Hang {
     const ahead = this.ahead - this.shakes[2], right = this.right + this.shakes[0], up = this.up + this.shakes[1], turn = this.shakes[3];
     const thigh = (b: number) => { rotate(v, 0, Q, b * 4, 0, -1, 0); rotate(q, 0, Q, B.pelvis * 4, 0, -1, 0); return Math.atan2(-v[2], -v[1]) - Math.atan2(-q[2], -q[1]); }, L = thigh(B.thighL), R = thigh(B.thighR), lift = (t: number) => clamp(t, 0, 1.3) * 0.36;
     // Legs push the hem out of the way; what they push swings on when they have gone.
-    const legs = [Math.max(lift(L), lift(R)) * 0.75, -lift(-Math.min(L, R)) * 0.7, lift(L) * 0.42, lift(R) * 0.42], swell = clamp(c.speed / 6) * 0.05;
+    const legs = [Math.max(lift(L), lift(R)) * 0.75, -lift(-Math.min(L, R)) * 0.7, lift(L) * 0.42, lift(R) * 0.42], swell = clamp(c.speed / 6) * 0.05 + (c.wind ?? 0) * 0.21;
     for (this.rest += h; this.rest >= STEP; this.rest -= STEP) {
-      this.drop.step(-up - ahead * 0.22, heave * HEAVE[0]); this.away.step(ahead * 2.6 + up * 0.35, clamp(-tilt * 0.10, -0.01, 0.05) + heave * HEAVE[1]); this.lean.step(-right * 2.3 - this.tipping - this.tips * TIPPED, clamp(aside, -0.5, 0.5) * 0.22); this.twist.step(-turn - this.speeds[3] * DRAG);
+      this.drop.step(-up - ahead * 0.22, heave * HEAVE[0]); this.away.step(ahead * 2.6 + up * 0.35, clamp(-tilt * 0.10, -0.01, 0.05) + heave * HEAVE[1]); this.lean.step(-right * 2.3 - this.tipping - this.tips * TIPPED, clamp(aside, -0.5, 0.5) * 0.22);
+      // The faster the chest reverses, the longer the loaded straps take to pull the pack round.
+      this.twist.step(-turn - this.speeds[3] * DRAG * (1 + 0.14 * clamp((c.speed - 3.5) / 2.5)));
       this.hoodX.step(ahead * 3.0 + up * 1.5); this.hoodZ.step(-right * 3.0); this.hipX.step(-ahead * 3.4, clamp(R, -0.5, 0.9) * 0.40); this.hipZ.step(right * -3.2 + up * 0.6); this.tailX.step(-ahead * 5.5, clamp(-tilt, -1.0, 0.35)); this.tailZ.step(-right * 5.5, clamp(aside, -0.6, 0.6));
       this.slingX.step(ahead * 2.2 + up * 0.5); this.slingZ.step(-right * 2.6 - turn * 0.35);
       for (let i = 0; i < 4; i++) { const m = this.hem[i]; m.x.step(-ahead * 4.0 + (i < 2 ? (i ? -1 : 1) : 0) * up * 0.8, legs[i] - (i === 1 ? swell : 0)); m.z.step(-right * 4.0, i === 2 ? -0.03 - swell : i === 3 ? 0.03 + swell : 0); }

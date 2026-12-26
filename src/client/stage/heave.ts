@@ -9,11 +9,13 @@ import { render } from '../render/api.ts';
 import { heave as shed } from '../combat/heave.ts';
 import { TILE } from '../combat/particles.ts';
 import { city } from '../world/buildings/api.ts';
+import { changePanels } from './heave-panels.ts';
 import { drawnAt } from '../world/buildings/carry.ts';
 import type { PanelSpec } from '../world/buildings/chunks.ts';
 import type { MeshData } from '../world/buildings/mesh.ts';
 import { dice, drawLoose, drawPiece } from './heave-look.ts';
 import { Gusts } from './heave-gust.ts';
+import { Presses } from './heave-press.ts';
 import { clearsLens, look, looksPast, stir } from './heave-view.ts';
 import { material as things } from './things/material.ts';
 import { broken, DustWave, Litter, Sign, Swing } from './heave-things.ts';
@@ -66,7 +68,7 @@ export function ride(building: number, panel: number, mesh: T.Object3D) {
   riders.push({ building, panel, mesh, home: mesh.parent, rest: mesh.matrix.clone() });
 }
 interface Thing { mesh: T.Mesh; spin: Vec3 }
-interface Taken { meshes: { mesh: T.Mesh; ranges: Uint32Array; index: Uint32Array }[]; specs: PanelSpec[]; away: boolean }
+interface Taken { meshes: { mesh: T.Mesh; ranges: Uint32Array; index: Uint32Array }[]; specs: PanelSpec[]; away: boolean; lost: number[] }
 export class Heaving {
   private readonly group = new T.Group();
   private course: Course | null = null;
@@ -80,6 +82,7 @@ export class Heaving {
   private signs: Sign[][] = [];
   private readonly wave = new DustWave();
   private readonly gusts = new Gusts();
+  private readonly presses = new Presses();
   private things: Thing[][] = [];
   private readonly m = new T.Matrix4();
   private readonly q = new T.Quaternion();
@@ -106,9 +109,13 @@ export class Heaving {
         };
         part.solid.forEach((d) => add(d, solid));
         part.glass.forEach((d, k) => { add(d, glass, part.slots[k]); meshes[meshes.length - 1].mesh.castShadow = false; });
-        this.parts[i] = { meshes, specs: part.specs, away: false };
+        this.parts[i] = { meshes, specs: part.specs, away: false, lost: [] };
         // Compiled and sent to the graphics chip now, not in the moment it falls.
-        for (const { mesh: m } of meshes) render.prepare(m.clone());
+        for (const { mesh: m } of meshes) {
+          // Several pieces share a shader, but each needs its own buffers on the chip.
+          m.geometry.userData.warmGeometry = true;
+          render.prepare(m.clone());
+        }
         this.waiting--;
       });
     });
@@ -119,7 +126,11 @@ export class Heaving {
         const m = new T.Group(), data = drawPiece(def);
         m.matrixAutoUpdate = false;
         m.name = 'heave/' + def.id;
-        if (data.index.length) m.add(mesh(data, material));
+        if (data.index.length) {
+          const shape = mesh(data, material);
+          if (def.late || def.from) shape.geometry.userData.warmGeometry = true;
+          m.add(shape);
+        }
         this.pieces.push(m);
         this.group.add(m);
         this.things.push((def.loose ?? []).map((l) => {
@@ -175,13 +186,9 @@ export class Heaving {
     city.lend(building, panels, begun);
     const world = ctx.level!.world, base = world.panelBase(building) ?? 0;
     // What had been shot away before does not come back with the piece.
-    const lost = begun ? panels.filter((p) => world.hp[base + p] === 0) : [];
-    for (const { mesh: m, ranges, index } of part.meshes) {
-      const now = m.geometry.index!;
-      (now.array as Uint32Array).set(index);
-      for (const p of lost) (now.array as Uint32Array).fill(0, ranges[p * 2], ranges[p * 2] + ranges[p * 2 + 1]);
-      now.needsUpdate = true;
-    }
+    if (begun) part.lost = panels.filter((p) => world.hp[base + p] === 0);
+    for (const { mesh: m, ranges, index } of part.meshes) changePanels(m.geometry.index!, ranges, index, part.lost, begun);
+    if (!begun) part.lost.length = 0;
   }
   update(dt: number, ctx: ClientContext) {
     const { course } = this;
@@ -215,6 +222,7 @@ export class Heaving {
       for (const w of this.signs[i]) w.update(dt, age, pose, piece.visible, ctx);
       for (const w of this.swings[i]) w.update(dt, pose, piece.visible, ctx.camera.position);
       if (piece.visible && age > 0) for (const jet of def.jets ?? []) if (age > jet.t && age < jet.t + (jet.lasts ?? 60)) spray(jet.at, jet.dir, pose, ctx, dt);
+      if (def.blows && age > 0 && piece.visible) this.presses.update(i, def.blows, age, pose, ctx);
       if (def.fronts && age > 0) this.gusts.update(course, i, def.fronts, age, ctx, () => this.wave.begin(ctx, true));
       if (!things.length) return;
       const spots = course.loose(i, Math.floor(clock)), next = course.loose(i, Math.floor(clock) + 1), k = clock - Math.floor(clock);

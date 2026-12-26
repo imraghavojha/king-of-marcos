@@ -12,8 +12,17 @@ def open_front(v, f, w, half, slope=0.0, y0=1.0, side=(1, 1)):
     return cut(v, f, w, keep)
 
 
+def heeled(v, w):
+    """The hem lies on the heel of the shoe. When the foot points down the heel comes up behind the shin: it takes the back of the hem with it, or it would come through it. A centimetre of spare cloth there."""
+    v, w = v.copy(), w.copy()
+    for S in "LR":
+        a = J["foot" + S]; d = (v - a) * [1, 0, 1]; r = np.linalg.norm(d, axis=1); mine = (r < 0.16) & (v[:, 0] * a[0] > 0); back = smooth(-0.02, 0.03, d[:, 2]) * mine
+        v += d / np.maximum(r, 1e-6)[:, None] * (0.010 * back * smooth(0.14, 0.07, v[:, 1]))[:, None]; m = 0.8 * back * smooth(0.15, 0.06, v[:, 1]) * w[:, B.INDEX["calf" + S]]; w[:, B.INDEX["calf" + S]] -= m; w[:, B.INDEX["foot" + S]] += m
+    return v, w
+
+
 def jeans(k, color=JEANS, thread=(168, 118, 60), layer="indigo", belt_color=(48, 34, 26), **o):
-    first = len(k.items); v, f, w = trousers(0.004, 0.016, **o); s = Surface(v, f, w); k.add("body", faded(lip(cloth_chunk(v, f, w, layer, color)), 0.60 if layer == "indigo" else 0.42, True))
+    first = len(k.items); v, f, w = trousers(0.004, 0.016, **o); v, w = heeled(v, w); s = k.leg = Surface(v, f, w); k.add("body", faded(lip(cloth_chunk(v, f, w, layer, color)), 0.60 if layer == "indigo" else 0.42, True))
     y = 1.012; h = hoop(s, y); k.add("body", band_at(s, h, 0.036, layer, tuple(int(c * 0.95) for c in color), thickness=0.0025))
     b = band_at(s, h, 0.030, "leather", belt_color, thickness=0.0055); k.add("body", b)
     for S in (-1, 1):
@@ -65,6 +74,16 @@ def beneath(k, over, low, clear=0.013):
             t = clear * smooth(low + 0.004, low + 0.022, p[1]); c.v[i] = p - n * max(0.0, d @ n + t)
 
 
+def shod(k, first, legs, clear=0.012):
+    """The collar and heel of a shoe go inside the trouser leg and stay clear of it. When the foot bends, a heel that touches the cloth comes through the hem as a coloured fleck."""
+    for _, c in k.items[first:]:
+        for i in np.nonzero((c.v[:, 1] > 0.03) & (c.v[:, 1] < 0.30))[0]:
+            p = c.v[i]; q, n = legs.near(p); q, n = np.asarray(q, float), np.asarray(n, float); axis = np.array([np.sign(p[0]) * abs(J["footR"][0]), p[1], J["footR"][2]]); d = p - q
+            if n @ (q - axis) < 0: n = -n
+            if p[2] < axis[2] - 0.03 or np.linalg.norm(d) > 0.045 or np.linalg.norm(d - n * (d @ n)) > 0.006: continue
+            c.v[i] = p - n * np.clip(d @ n + clear, 0.0, 0.03)
+
+
 def rigid_to(c, bone):
     c.w = np.zeros((len(c.v), len(B.NAMES))); c.w[:, B.INDEX[bone]] = 1; return c
 
@@ -76,7 +95,7 @@ def last(z):
 
 def shoes(k, color, sole=(168, 160, 144), layer="leather", boot=False, lace=(186, 180, 168), trim=None, gum=(96, 74, 52)):
     """Trainers or work boots: a lofted upper with toe cap, heel counter, eyestay, tongue and laces on a shaped sole. The toes bend at the ball."""
-    hull = region_bvh(["footR", "toeR", "calfR"], "body", 0.6); X = lambda z: np.interp(z, [-0.26, -0.15, -0.02, 0.06], [0.2, 0.2045, 0.197, 0.194]); zs = np.concatenate([0.067 - 0.036 * np.linspace(0.05, 0.93, 8) ** 2, np.linspace(0.024, -0.20, 20), -0.271 + 0.062 * np.linspace(0.93, 0.05, 11) ** 2]); a = np.radians(np.linspace(0, 360, 40, endpoint=False)); R = []; trim = trim or tuple(int(c * 0.72) for c in color)
+    first = len(k.items); hull = region_bvh(["footR", "toeR", "calfR"], "body", 0.6); X = lambda z: np.interp(z, [-0.26, -0.15, -0.02, 0.06], [0.2, 0.2045, 0.197, 0.194]); zs = np.concatenate([0.067 - 0.036 * np.linspace(0.05, 0.93, 8) ** 2, np.linspace(0.024, -0.20, 20), -0.271 + 0.062 * np.linspace(0.93, 0.05, 11) ** 2]); a = np.radians(np.linspace(0, 360, 40, endpoint=False)); R = []; trim = trim or tuple(int(c * 0.72) for c in color)
     for z in zs:
         zz = np.clip(z, -0.215, 0.020); o = np.array([X(zz), 0.036, zz]); r = np.array([ray(hull, o, np.array([np.sin(t), np.cos(t), 0])) for t in a]); r = np.where(np.isnan(r), 0.03, r); cap = 0.056 if z > -0.02 else np.interp(z, [-0.25, -0.17, -0.13, -0.02], [0.018, 0.028, 0.036, 0.060]); r = np.where(np.cos(a) > 0.05, np.minimum(r, cap / np.maximum(np.cos(a), 0.05)), r); r = np.where(np.abs(np.sin(a)) > 0.6, np.maximum(r, 0.0275 if z > -0.03 else 0.0), r); R.append(r + 0.0055)
     R = np.array(R)
@@ -121,6 +140,7 @@ def shoes(k, color, sole=(168, 160, 144), layer="leather", boot=False, lace=(186
             weigh(c)
         k.add("shoes", c)
         v = c.v * [-1, 1, 1]; w = c.w.copy(); [w.__setitem__((slice(None), B.INDEX[b + "L"]), c.w[:, B.INDEX[b + "R"]]) or w.__setitem__((slice(None), B.INDEX[b + "R"]), 0) for b in ("foot", "toe", "calf")]; m = Chunk(v, [q[::-1] for q in c.f], c.uv * [-1, 1], c.mat, c.slot, w=w, sharp=c.sharp, wear=c.wear.copy()); m.fold = getattr(c, "fold", 0.12); k.add("shoes", m)
+    if getattr(k, "leg", None): shod(k, first, k.leg)
 
 
 def under(k, tone):
@@ -195,9 +215,44 @@ def hood_down(k, over, color, layer="jersey"):
                 p = q + n * (0.014 if u < 8 else 0.006)
             p = p + out * 0.0022 * np.sin(t * 9 + u) * back; prof.append(p)
         rows.append(prof)
-    P = np.transpose(np.array(rows), (1, 0, 2)); P = np.stack([np.stack([np.interp(np.linspace(0, 8, 23), np.arange(9), P[:, j, x]) for j in range(P.shape[1])], 1) for x in range(3)], 2); P = LAY(P, tree_of(over), 0.007, smooth(1, 4, np.arange(23)), 8); c = outward(grid(P, mat=layer, slot=color, sharp=180), (0, 1.40, -0.02)); c.fold = 0.7; w = np.zeros((len(c.v), len(B.NAMES))); base = nearest_weights(c.v, only=["neck", "chest", "clavL", "clavR"]); w[:, : base.shape[1]] = base; h = smooth(0.03, 0.10, c.v[:, 2])[:, None] * 0.7; one = np.zeros(len(B.NAMES)); one[B.INDEX["hood"]] = 1; c.w = w * (1 - h) + one * h; k.hood = c; k.add("body", c)
+    P = np.transpose(np.array(rows), (1, 0, 2)); P = np.stack([np.stack([np.interp(np.linspace(0, 8, 23), np.arange(9), P[:, j, x]) for j in range(P.shape[1])], 1) for x in range(3)], 2); P = LAY(P, tree_of(over), 0.007, smooth(1, 4, np.arange(23)), 8)
+    # The two ends at the throat are sewn shut. Open, they showed the dark inside of the roll beside his neck.
+    for j, e in ((0, 0.12), (1, 0.62), (2, 0.90)):
+        for i in (j, P.shape[1] - 1 - j):
+            mid = P[4:19, i].mean(0); P[:, i] = mid + (P[:, i] - mid) * e
+    c = outward(grid(P, mat=layer, slot=color, sharp=180), (0, 1.40, -0.02)); c.fold = 0.7; w = np.zeros((len(c.v), len(B.NAMES))); base = nearest_weights(c.v, only=["neck", "chest", "clavL", "clavR"]); w[:, : base.shape[1]] = base; h = smooth(0.03, 0.10, c.v[:, 2])[:, None] * 0.7; one = np.zeros(len(B.NAMES)); one[B.INDEX["hood"]] = 1; c.w = w * (1 - h) + one * h; k.hood = c; c.rows = P.shape[:2]; k.add("body", c)
     for S in (-1, 1):
         p = [over.near((S * 0.032, 1.445, -0.13))[0] + [0, 0.012, -0.006]]; [p.append(over.near(p[0] + [S * 0.004 * i, -0.022 * i, -0.02])[0] + [0, 0, -0.008]) for i in range(1, 7)]; t = tube(p, 0.0028, 6, mat="webbing", slot=(206, 202, 192)); t.w = over.weights(t.v); k.add("body", t)
+
+
+def tuck(c, s):
+    """The rim of a hood that lies back is a fold: its underside rests on the coat, its top on the underside. Laid close by the straps of the pack both came to the same height, and the underside
+    stood through the top in dark notches at the tips of the shoulders. There the two also go with the coat, not with the neck, or they part again when an arm moves."""
+    line, out = np.concatenate([q for q, _ in STRAPS]), np.concatenate([o for _, o in STRAPS]); m, n = c.rows; assert len(c.v) == m * n
+    # The first rows are the wall inside the neck opening. No coat lies beneath them: measured against it they flew apart in splinters. They follow the top of the fold.
+    top = 8; c.w = c.w.copy(); before = c.v.copy(); own = s.weights(c.v); free = 1 - np.clip(c.w[:, B.INDEX["hood"]] / 0.7, 0, 1); goes = np.zeros(m * n)
+    for i in range(top * n, m * n):
+        p, q = s.near(c.v[i]); d = float((c.v[i] - p) @ q); row = i // n; j = int(np.linalg.norm(line - c.v[i], axis=1).argmin()); up = float((c.v[i] - line[j]) @ out[j]); under = smooth(0.046, 0.030, np.linalg.norm(c.v[i] - line[j] - out[j] * up)) if up > -0.03 else 0.0
+        # Beneath a strap the hood stays as flat as press() laid it. The strap is pulled tight and cuts the corner of the shoulder, so the hood must also stay below the strap's own line, whose top is 23 mm up.
+        low = lerp(lerp(0.0150, 0.0085, under), 0.0030, smooth(18, 20.5, row))
+        if row >= 19:
+            c.v[i] = c.v[i] - q * max(0.0, d - lerp(d, low, smooth(0.045, 0.020, d)))
+        elif under > 0 and d > low:
+            c.v[i] = c.v[i] - q * (d - low) * under; d -= (d - low) * under; c.v[i] = c.v[i] - out[j] * max(0.0, min(d - 0.004, float((c.v[i] - line[j]) @ out[j]) - 0.015)) * under; d = float((c.v[i] - p) @ q); low = min(low, max(d, 0.003))
+        if d < low:
+            c.v[i] = c.v[i] + q * (low - d)
+        goes[i] = smooth(0.034, 0.014, d) * free[i]
+    # What was moved is spread softly along the hood, or neighbours part.
+    D = (c.v - before).reshape(m, n, 3); D[:top] = D[top]
+    for _ in range(3):
+        E = np.pad(D, ((1, 1), (1, 1), (0, 0)), mode="edge"); D = (E[1:-1, 1:-1] * 2 + E[:-2, 1:-1] + E[2:, 1:-1] + E[1:-1, :-2] + E[1:-1, 2:]) / 6
+    c.v = before + D.reshape(-1, 3)
+    for i in range(top * n, m * n):
+        p, q = s.near(c.v[i]); d = float((c.v[i] - p) @ q); least = 0.003 if i // n >= 19 else 0.007
+        if -0.03 < d < least:
+            c.v[i] = c.v[i] + q * (least - d)
+    for i in range(m * n):
+        k = i if i >= top * n else top * n + i % n; t = goes[k]; c.w[i] *= 1 - t; c.w[i, : own.shape[1]] += own[k] * t
 
 
 def work_jacket(k, color=(100, 82, 62)):
@@ -424,12 +479,12 @@ SEEN = lambda p: (p[:, 2] < -0.02) & (np.abs(p[:, 0]) < 0.085)
 
 def raghav(k):
     k.folds = dict(top=1.35, trunk=1.15, cuff=0.935, hem=0.985)
-    h = person(k, "raghav", "eyebrow001", "short02", "crop", cap, color=(26, 21, 19)); k.add("body", glasses(h)); jeans(k, (88, 86, 71), (134, 128, 106), "canvas"); shoes(k, (54, 55, 60), (178, 171, 156), trim=(38, 40, 46)); s = tee(k, (24, 24, 26)); neckband(k, s, (22, 22, 24)); inner = k.items[-2][1]; n0 = len(k.items); j = denim_jacket(k); beneath(k, j, 0.957); swing(k, n0, 1.05, 0.25); covered(inner, j, 0.06, lambda p: (SEEN(p) & (p[:, 1] < 1.44)) | ((p[:, 1] > 1.40) & (np.abs(p[:, 0]) < 0.13)), DEEP); gear(k, j, (56, 58, 51))
+    h = person(k, "raghav", "eyebrow001", "short02", "crop", cap, color=(26, 21, 19)); k.add("body", glasses(h)); jeans(k, (101, 99, 83), (148, 143, 121), "canvas"); shoes(k, (54, 55, 60), (214, 208, 194), trim=(38, 40, 46)); s = tee(k, (24, 24, 26)); neckband(k, s, (22, 22, 24)); inner = k.items[-2][1]; n0 = len(k.items); j = denim_jacket(k); beneath(k, j, 0.957); swing(k, n0, 1.05, 0.25); covered(inner, j, 0.06, lambda p: (SEEN(p) & (p[:, 1] < 1.44)) | ((p[:, 1] > 1.40) & (np.abs(p[:, 0]) < 0.13)), DEEP); gear(k, j, (56, 58, 51))
 
 
 def aadin(k):
     k.folds = dict(top=1.4, wave=1.15, cuff=0.915, hem=0.90, trunk=1.1)
-    person(k, "aadin", "eyebrow001", "short04", "crop", beanie, color=(28, 22, 19), glove=("leather", (156, 124, 80))); jeans(k, (83, 92, 105), (150, 118, 80)); shoes(k, (104, 68, 40), (158, 140, 112), boot=True, lace=(66, 48, 34), trim=(88, 60, 38), gum=(48, 42, 36)); s, body = hoodie(k); n0 = len(k.items); beneath(k, s, 0.94); j = work_jacket(k); beneath(k, j, 0.875, 0.020); swing(k, n0, 1.05, 0.6); covered(body, j, 0.07, lambda p: (SEEN(p) & (p[:, 1] < 1.45)) | ((p[:, 1] > 1.40) & (np.abs(p[:, 0]) < 0.13)), DEEP); hood_down(k, j, (110, 109, 106)); gear(k, j, (82, 74, 60))
+    person(k, "aadin", "eyebrow001", "short04", "crop", beanie, color=(28, 22, 19), glove=("leather", (156, 124, 80))); jeans(k, (83, 92, 105), (150, 118, 80)); shoes(k, (104, 68, 40), (158, 140, 112), boot=True, lace=(66, 48, 34), trim=(88, 60, 38), gum=(48, 42, 36)); s, body = hoodie(k); n0 = len(k.items); beneath(k, s, 0.94); j = work_jacket(k); beneath(k, j, 0.875, 0.020); swing(k, n0, 1.05, 0.6); covered(body, j, 0.07, lambda p: (SEEN(p) & (p[:, 1] < 1.45)) | ((p[:, 1] > 1.40) & (np.abs(p[:, 0]) < 0.13)), DEEP); hood_down(k, j, (110, 109, 106)); gear(k, j, (82, 74, 60)); tuck(k.hood, j)
 
 
 def dhruv(k):

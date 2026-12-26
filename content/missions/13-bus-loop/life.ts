@@ -172,7 +172,7 @@ function crossing(c: C) {
 }
 
 // ---- 5. The ramp of the garage. The cook of the camp at the taco place has sent the cart: deck two, at five. It has been empty for a week.
-export const FOOT: Vec3 = [-616.7, 14.05, -27.7], CREST: Vec3 = [-641, 17.67, -52.2];
+export const FOOT: Vec3 = [-616.7, 14.21, -27.7], CREST: Vec3 = [-641, 17.67, -52.2];
 const LONG = flat(FOOT, CREST), DOWN: Vec3[] = [FOOT, [-607, 14.05, -16.5], [-597, 14.05, -27]], AT_FOOT = 1.2;
 /** What lies flat on the ground is behind the ground for the engine. The cart is offered at its handle. */
 export const HAND = 0.9;
@@ -350,7 +350,7 @@ export const lifeProps = [
   { id: 'card', at: CARD, via: 'use' as const, radius: 2.2, work: 0.6, actions: [] as Action[] },
   { id: 'pan', at: PAN, via: 'use' as const, radius: 2.2, actions: [] as Action[] },
   { id: 'button', at: BUTTON, via: 'use' as const, radius: 2, actions: [] as Action[] },
-  { id: 'soup', at: by(FOOT, -0.9, -0.9, HAND), via: 'use' as const, radius: 2.2, work: 0.4, actions: [] as Action[] },
+  { id: 'soup', at: by(FOOT, -0.9, -0.9, HAND + 0.13), via: 'use' as const, radius: 2.2, work: 0.4, actions: [] as Action[] },
   { id: 'kettle', at: by(KETTLE, 0, 0, 0.6), via: 'use' as const, radius: 2, work: 1.2, actions: [] as Action[] },
   { id: 'mat', at: by(MAT, 0, 0, 0.5), via: 'use' as const, radius: 1.8, actions: [] as Action[] },
   { id: 'fuse', at: FUSE, via: 'use' as const, radius: 2.2, actions: [] as Action[] },

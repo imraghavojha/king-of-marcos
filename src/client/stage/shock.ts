@@ -9,7 +9,9 @@
 //
 // Whoever is asleep, ill, held or holding somebody moves the eyes only. A scene that needs its people still sets `f.nerve = 'eyes'` (or 'still', then nothing
 // at all) for as long as it lasts, or `nerve` on a single person. It is asked anew in every picture, so nobody can forget to take it back.
+import { blows, grave } from '../../shared/blow.ts';
 import { ANIMS } from '../../shared/constants.ts';
+import type { Course } from '../../shared/course.ts';
 import type { SimEvent, Vec3 } from '../../shared/types.ts';
 import { chance, type Pose } from './folk/mind.ts';
 import { isPerson } from './folk/roles.ts';
@@ -22,11 +24,12 @@ export interface Level {
   groundHeight(x: number, z: number, maxY?: number): number;
   panelBase(building: number): number | undefined;
   boxes: ArrayLike<{ panel: { center: readonly number[]; kind: string } } | undefined>;
+  course?: Course | null;
 }
 /** Metres: how far it reaches. */
 const REACH = { blast: 24, death: 13, fall: 16 } as const;
 type What = keyof typeof REACH;
-interface News { what: What; at: Vec3; weight: number }
+interface News { what: What; at: Vec3; weight: number; /** It is still on its way, and so many metres across from its middle: they look up at it, and only who stands under it steps aside. The blow itself comes on top of that. */ warns?: number }
 
 type Kind = 'stands' | 'sits' | 'low' | 'walks' | 'shields' | 'eyes' | 'done';
 const kinds = (k: Kind, ...p: Pose[]) => p.map((q) => [q, k] as const);
@@ -63,7 +66,9 @@ export class Shock {
   /** Only one at a time looks for a way, a few squares in every picture. */
   private seeker = { key: '', t: -9 };
   private men = new Map<string, Man>();
-  reset() { this.people.clear(); this.eyes.clear(); this.men.clear(); this.news = []; this.time = -1; }
+  /** Of which blows they have been warned, by id and tick. */
+  private warned = new Set<string>();
+  reset() { this.warned.clear(); this.people.clear(); this.eyes.clear(); this.men.clear(); this.news = []; this.time = -1; }
   events(events: readonly SimEvent[]) {
     for (const e of events) if (e.type === 'explosion' || e.type === 'soldierDeath' || e.type === 'playerDowned' || e.type === 'heave' || e.type === 'collapse') this.news.push(e);
   }
@@ -71,7 +76,7 @@ export class Shock {
   /** After the script and before anything is drawn. */
   apply(f: Frame, level?: Level) {
     if (f.t < this.time - 0.5) { const { news } = this; this.reset(); this.news = news; }
-    const dt = this.time < 0 ? 0 : Math.max(0, f.t - this.time), news = this.news.flatMap((e) => heard(e, f, level));
+    const dt = this.time < 0 ? 0 : Math.max(0, f.t - this.time), news = [...this.news.flatMap((e) => heard(e, f, level)), ...this.coming(level)];
     this.time = f.t; this.news = []; this.eyes.clear();
     const struck: { n: Note; p: Person }[] = [];
     const hurt = new Set((f.s.people ?? []).filter((p) => p.kind === 'wounded').map((p) => 'person:' + p.id));
@@ -99,7 +104,18 @@ export class Shock {
     if (this.people.size > 400) for (const [key, p] of this.people) if (f.t - p.seen > 60) this.people.delete(key);
   }
 
-  private strike(f: Frame, n: Note, p: Person, { what, at, weight }: News, level?: Level) {
+  /** What comes down in the next two seconds, once each: nobody has to tell them, the pieces say it themselves (shared/blow.ts). */
+  private coming(level?: Level): News[] {
+    const c = level?.course, out: News[] = [];
+    for (const b of c ? blows(c, Math.floor(c.now)) : []) {
+      const key = b.id + '/' + b.hit;
+      if (c!.now >= b.hit || !grave(b) || this.warned.has(key)) continue;
+      this.warned.add(key);
+      out.push({ what: 'fall', at: b.at, weight: 0.25 + 0.15 * b.force, warns: b.radius });
+    }
+    return out;
+  }
+  private strike(f: Frame, n: Note, p: Person, { what, at, weight, warns }: News, level?: Level) {
     const d = flat(n.position, at), reach = REACH[what];
     // Already on the way to a corner, or in it.
     if (p.leave) return;
@@ -113,14 +129,15 @@ export class Shock {
     const times = Math.max(0, p.times - Math.floor((f.t - p.last) / 40)), force = weight * (1.15 - d / reach) * [1, 0.8, 0.6][Math.min(2, times)], old = p.fright;
     if (old && f.t - old.t < 2.6 && force < old.force * 1.4) return;
     const kind = KIND.get(n.pose ?? 'wait') ?? 'done', own = chance(n.key + '/' + times), other = chance(times + '\\' + n.key), signs = SIGNS.has(n.pose ?? 'wait');
-    p.times = times + 1; p.last = f.t;
+    // A warning does not use up their nerve.
+    if (warns === undefined) { p.times = times + 1; p.last = f.t; }
     // Turning shows nothing on somebody who looks there already.
     const faces = Math.abs(wrap(face(n.position, at) - n.yaw - p.turned)) < 0.6;
-    const step = kind === 'stands' && p.speed < 0.3 ? this.room(f, n, at, level) : null, up = kind === 'sits' && n.pose === 'sit' && p.speed < 0.05 ? this.front(f, n, level) : null;
+    const step = kind === 'stands' && p.speed < 0.3 && (warns === undefined || d < warns + 1) ? this.room(f, n, at, level) : null, up = kind === 'sits' && n.pose === 'sit' && p.speed < 0.05 ? this.front(f, n, level) : null;
     const how: How = kind === 'sits' ? (up && force > 0.45 && force < 0.95 && own > 0.62 ? 'rise' : force > 0.5 && own < 0.72 ? 'duck' : own * 2 % 1 < 0.6 ? 'hold' : 'back')
       : force > 0.75 || (force > 0.5 && own < 0.4) ? 'duck' : force > 0.3 && step && own < 0.8 ? 'back' : own > 0.5 || faces ? 'hold' : 'turn';
     p.fright = {
-      at: [...at], t: f.t, late: 0.3 + (how === 'duck' && kind === 'stands' ? 0.25 : 0.6) * other, force, how, kind, pose: n.pose ?? 'wait', n: times, quick: signs,
+      at: [...at], t: f.t, late: 0.3 + (how === 'duck' && kind === 'stands' ? 0.25 : 0.6) * other, force, how, kind, pose: n.pose ?? 'wait', n: times, quick: signs, ...(warns !== undefined && { asked: true }),
       until: signs ? 2.4 + own : 5 + 9 * Math.min(1, force) + 5 * other, step: (how === 'rise' ? up : how === 'back' ? step : null) ?? [0, 0],
     };
   }

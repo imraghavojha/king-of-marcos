@@ -54,6 +54,8 @@ export interface Note {
   role?: string;
   pose?: Pose;
   ground?: boolean;
+  /** Index in the toll queue, shared by the body and its hazard lights. */
+  queueCar?: number;
   carrier?: number;
   fall?: number;
   leftHand?: Vec3;
@@ -181,6 +183,8 @@ export class Timeline {
 }
 export class Frame {
   notes: Note[] = [];
+  /** The drawn weapon, after the player, recoil and weapon switch have posed it. */
+  weapon?: (id: number) => import('three/webgpu').Object3D | undefined;
   courtHeight?: number;
   cargo?: Snapshot['vehicles'][number];
   sets: Snapshot['heroSets'];

@@ -1,0 +1,40 @@
+// The four players as the game draws them, without a graphics chip: the real Body with its animator, physical body and hands, in clothes that are only a name.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import * as THREE from 'three/webgpu';
+import type { ClientContext } from '../../../src/client/core/context.ts';
+import { Body } from '../../../src/client/characters/players/index.ts';
+import type { Person, Shared } from '../../../src/client/characters/players/data.ts';
+import { SOCKETS } from '../../../src/client/combat/sockets.ts';
+import { ANIMS } from '../../../src/shared/constants.ts';
+import type { PlayerState, SimEvent, Snapshot, WeaponId } from '../../../src/shared/types.ts';
+import { loadRig } from '../players/whole.ts';
+
+const DEATH = ANIMS.indexOf('death'), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), v = new THREE.Vector3(), LONG = new Set<WeaponId>(['pumpShotgun', 'doubleBarrel', 'autoShotgun', 'huntingRifle', 'leverAction', 'carbine', 'battleRifle', 'fiftyCal', 'beltFed', 'grenadeLauncher', 'crossbow']);
+const FOLDER = fileURLToPath(new URL('../../../assets/built/characters/players/', import.meta.url));
+export const rig = loadRig(FOLDER, []);
+// loadRig leaves out the recorded walk. Without it everybody here went on the old clips, and nothing said about the players was about the game.
+{ const bin = readFileSync(FOLDER + 'moves.bin'); rig.motion.moves = { info: JSON.parse(readFileSync(FOLDER + 'moves.json', 'utf8')), bin: new Int16Array(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength)) }; }
+const blank = () => { const t = new THREE.Texture(); t.needsUpdate = false; return t; }, stack = () => new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1);
+export class Crew {
+  readonly bodies = new Map<number, Body>(); private danger = 99;
+  private readonly shared = { skin: blank(), pores: blank(), detail: stack(), folds: blank(), print: blank() } as unknown as Shared;
+  event(e: SimEvent) { for (const b of this.bodies.values()) b.event(e); }
+  /** As create() in players/index.ts does it for everybody on the snapshot; the first is drawn from `ctx.local`. */
+  update(dt: number, ctx: ClientContext, now: Snapshot) {
+    const e = now.soldiers, m = now.players[0]; this.danger = 99; for (let i = 0; i < e.count; i++) if (e.anim[i] !== DEATH) this.danger = Math.min(this.danger, Math.hypot(e.x[i] - m.position[0], e.z[i] - m.position[2]));
+    for (const p of now.players) {
+      let body = this.bodies.get(p.id); if (!body) this.bodies.set(p.id, (body = new Body(p.id, p, { groups: [], kinds: [], hair: blank() } as Person, this.shared, rig, ctx))); const s = body.shown, own = p.id === 0; s.state = p; for (let i = 0; i < 3; i++) s.position[i] = p.position[i];
+      if (own && ctx.local) { const l = ctx.local; s.zoom = l.zoom; s.shoulder = l.shoulder; const x = l.aim[0] - s.position[0], y = l.aim[1] - s.position[1] - 1.45, z = l.aim[2] - s.position[2]; s.yaw = Math.atan2(-x, -z); s.pitch = Math.atan2(y, Math.hypot(x, z)); } else { s.yaw = p.yaw; s.pitch = p.pitch; s.zoom += ((p.aiming ? 1 : 0) - s.zoom) * (1 - Math.exp(-14 * dt)); }
+      s.lowered = !!now.weaponsLowered || !!p.unarmed; s.safe = this.danger > 26; s.cold = false; s.friend = null; s.helping = false; s.other = null; body.update(dt, ctx, this.bodies);
+    } void wrap;
+  }
+  /** A point of the body's own frame in the world. */
+  static at(b: Body, joint: number): [number, number, number] { const p = b.animator.pose.p; v.set(p[joint * 3], p[joint * 3 + 1], p[joint * 3 + 2]).applyQuaternion(b.group.quaternion).add(b.group.position); return [v.x, v.y, v.z]; }
+  /** Butt, grip and muzzle of what he holds, or null when his hands are empty. */
+  static gun(b: Body): { butt: [number, number, number]; grip: [number, number, number]; muzzle: [number, number, number]; long: boolean } | null {
+    const p: PlayerState = b.shown.state; if (b.shown.lowered && p.unarmed || p.vehicle !== null || p.stance === 'dead' || p.stance === 'downed' || p.swimming || p.stunt || p.carrying) return null;
+    const s = SOCKETS[p.weapon], long = LONG.has(p.weapon), w = (x: number, y: number, z: number): [number, number, number] => { v.set(x, y, z).applyQuaternion(b.mount.quaternion).add(b.mount.position); return [v.x, v.y, v.z]; }; if (Math.abs(s.muzzle[2]) < 0.14) return null;
+    return { butt: w(0, 0, long ? 0.33 : 0.05), grip: w(0, s.muzzle[1] * 0.6, 0), muzzle: w(...s.muzzle), long };
+  }
+}

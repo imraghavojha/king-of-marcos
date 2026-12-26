@@ -39,8 +39,10 @@ const swing: Key[] = [
   // One of the two ropes goes. No drop here is faster than 15 metres a second, or the load leaves whoever stands on it behind in the air.
   key(9.7, 1.3, -6.6, 0.17, 0, 'fall'), key(10.4, 1.42, -5.7, 0.13, 0, 'stop'), key(14.6, 2.14, -6.3, 0.09, 0, 'linear'),
   // Above the trees until there. And then the drum of the winch slips, and there is no bottom to it.
-  key(17, 2.57, -25, 0.05, 1, 'fall'), key(17.7, 2.7, -26, -0.05, 1, 'stop'), key(21, 3.3, -28.7, 0.02, 3, 'linear'), key(22.5, 3.56, -29.35, 0.02, 3.9, 'linear'),
-  key(23.6, 3.66, -29.5, 0.09, 3.9, 'stop'),
+  key(17, 2.57, -25, 0.05, 1, 'fall'), key(17.7, 2.7, -26, -0.05, 1, 'stop'),
+  // A little farther out there, past the lamp on the kerb: it went through the rail.
+  key(20.2, 3.155, -28.05, 0.003, 3.15, 'linear'), key(21, 3.3, -28.7, 0.02, 3.3, 'linear'),
+  key(22.5, 3.56, -29.35, 0.02, 3.9, 'linear'), key(23.6, 3.66, -29.5, 0.09, 3.9, 'stop'),
 ];
 const /** From here on it runs just above the street. */ LOW_AT = 19, PORCH_AT = 21.6, DOOR_AT = 22.2, HOME = 23.6;
 const at0: Vec3 = [MAST[0], DECK, MAST[2]];
@@ -195,7 +197,7 @@ export const ride: Big = {
     // And then all of it goes down, towards the street. From the moment it falls, not before: until then there is nothing to see there.
     { id: 'street', after: 6, matters: { at: [-658, 2, 287], half: [12, 11, 9], pull: 1, wider: 6 }, stand: seats, men: 'flee' },
     { id: 'in', after: 4.6, matters: { at: [-654, -1.5, 238.5], half: [5.5, 5, 8], pull: 1, wider: 4 }, stand: seats, men: 'flee', actions: [lines.into] },
-    // The load stands in what is left of the door, and its rope still swings.
-    { id: 'quiet', after: 5.6, matters: { on: 'load', at: [OUT, 2.8, SIDE], half: [1.8, 2, 2.4], pull: 1, wider: 2 }, men: 'flee', stand: [[-655.5, -5, 230.6], [-653.6, -5, 231.8], [-657.6, -5, 229.4], [-652.2, -5, 230.4]], lasts: 6, actions: [{ signal: 'crane/home' }] },
+    // Through the broken doorway, pick up the tables beyond the forge.
+    { id: 'quiet', after: 5.6, matters: { at: [-652.4, -3.9, 225.2], half: [1.8, 2, 2.4], pull: 1, wider: 2 }, men: 'flee', stand: [[-655.5, -5, 230.6], [-653.6, -5, 231.8], [-657.6, -5, 229.4], [-652.2, -5, 230.4]], lasts: 6, actions: [{ signal: 'crane/home' }] },
   ],
 };

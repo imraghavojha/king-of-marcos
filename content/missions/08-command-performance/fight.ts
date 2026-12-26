@@ -226,7 +226,8 @@ export function leaves(c: C) {
   for (let i = v.count - 1; i >= 0; i--) {
     if (a.group[i] !== group || a.hp[i] <= 0 || !v.pose[i] || v.y[i] < STAGE + 3) continue;
     const [u, w] = across(v.x[i], v.z[i]);
-    if (w > FROM - 1) { c.retire(v.id[i]); continue; }
+    // Behind the booth he is out of the way. Nobody sends him back along the gantry to look for a better place.
+    if (w > FROM - 1) { c.retire(v.id[i], true); continue; }
     // As one who flees the army would push him as well, straight away from the nearest player: he got no further, and at last over the rail.
     if (v.pose[i] === FLEES) v.pose[i] = WALKS;
     const from = stagePoint(Math.sign(u) * HIGH, w), to = stagePoint(Math.sign(u) * HIGH, w + RUN / 30);

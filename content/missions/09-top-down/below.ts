@@ -256,7 +256,7 @@ export function empties(c: C) {
   if (doc < 0) return;
   mark(c, 'ward/pact');
   c.act({ signal: 'ward/empty' });
-  unaware(c, 'wounded', (i) => { if (i !== doc) c.retire(v.id[i]); });
+  unaware(c, 'wounded', (i) => { if (i !== doc) c.retire(v.id[i], true); });
   [v.x[doc], v.y[doc], v.z[doc]] = spot(3, COT[0] + 1.3, COT[1] + 0.4);
   // Gone with the others. The engine would still let somebody lift them, so they are no longer wounded either.
   for (const person of lies(c)) {

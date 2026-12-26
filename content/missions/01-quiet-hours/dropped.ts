@@ -184,6 +184,15 @@ export function shy(c: C) {
 const SEES = 24;
 /** Under the open sky between the two buildings. */
 const inTheOpen = (p: { position: readonly number[]; health: number }) => p.health > 0 && p.position[0] > 3573 && p.position[0] < 3622 && p.position[2] > -365.5 && p.position[2] < -324;
+/** Where a neighbour runs who comes past somebody: over his shoulder and on, beside whoever has got there before. Nothing when there is no more room. `ground`: the place where he comes to stand when he is sent there. */
+export function past(at: readonly number[], yaw: number, others: readonly (readonly number[])[], ground: (at: Vec3) => Vec3 = (to) => to): Vec3 | undefined {
+  const x = Math.sin(yaw), z = Math.cos(yaw);
+  for (const side of [1.1, 2.6, -1.1, -2.6, 4.1, -4.1]) {
+    const to = ground([at[0] - x * 14.4 + z * side, at[1], at[2] - z * 14.4 - x * side]);
+    if (others.every((o) => Math.hypot(o[0] - to[0], o[2] - to[2]) > 0.95)) return to;
+  }
+  return;
+}
 /** Whoever stands still under the open sky for four seconds, with nobody fighting near, gets a reason to go. In turn: a bolt into the car beside them, a neighbour who pulls at their sleeve. */
 function idle(c: C) {
   const { counters } = c,
@@ -209,9 +218,11 @@ function idle(c: C) {
     } else {
       const who = 'pulls' + (turn >> 1),
         back = Math.sin(p.yaw) * 9,
-        side = Math.cos(p.yaw) * 9;
-      c.act({ person: who, kind: 'neighbour', at: [p.position[0] + back, p.position[1], p.position[2] + side] });
-      c.act({ person: who, to: [p.position[0] - back * 1.6 + Math.cos(p.yaw) * 1.1, p.position[1], p.position[2] - side * 1.6 - Math.sin(p.yaw) * 1.1], pace: 'run' });
+        side = Math.cos(p.yaw) * 9,
+        // Where everybody stands, and where whoever is still running will.
+        to = past(p.position, p.yaw, [...g.s.people.map((h) => h.position), ...Object.values(g.s.errands).map((e) => e.way.slice(-3))], (at) => { const k = g.land?.near(at, 10, g.land.part[Math.max(0, g.land.near(p.position, 6))]) ?? -1; return k < 0 ? at : g.land.point(k); });
+      if (to) c.act({ person: who, kind: 'neighbour', at: [p.position[0] + back, p.position[1], p.position[2] + side] });
+      if (to) c.act({ person: who, to, pace: 'run' });
       c.act({ signal: 'lot/pull' });
       c.act(lines.move);
     }

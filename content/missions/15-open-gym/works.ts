@@ -5,7 +5,7 @@ import { knock } from '../../../src/sim/pressure.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { unit } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, formed, LINE_YAW, line } from './places.ts';
+import { areas, formed, GATE, LINE_YAW, line } from './places.ts';
 import { COUNT, EMPTY, horse, WAYS, type Way } from './herd.ts';
 import { shout, tell } from './words.ts';
 
@@ -31,7 +31,6 @@ export function regroup(c: C) {
 }
 
 // ---- The doors
-const GATE: Record<Way, Vec3[]> = { front: [[-1110.9, 22.2, 42.4], [-1108.7, 22.2, 44.6]], court: [[-1088.5, 22.6, 69.8], [-1086.8, 22.6, 71.5]], east: [[-1058.8, 22.7, 122], [-1060, 22.7, 123.7]] };
 const PROP: Record<Way, string> = { front: 'gateFront', court: 'gateCourt', east: 'gateEast' };
 function breakGate(c: C, way: Way) {
   const w = host(c).world;

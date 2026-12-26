@@ -412,7 +412,7 @@ export function breach(c: C, freed: Campaign['freed']) {
       torch(c, k);
     }
     // The one that burns on is a piece of its own from now on: the engine would not wait with its fall.
-    for (const i of slots(c, 'tower0')) c.retire(host(c).s.army.view.id[i]);
+    for (const i of slots(c, 'tower0')) c.retire(host(c).s.army.view.id[i], true);
     mark(c, 'tower0/down');
     c.act({ piece: 'burning', do: 'start' });
   }

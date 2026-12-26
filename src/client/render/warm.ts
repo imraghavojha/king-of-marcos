@@ -129,7 +129,7 @@ function kindOf(o: THREE.Mesh): string {
   const m = o.material, any = o as unknown as Node, g = o.geometry as THREE.BufferGeometry | undefined;
   const layout = g ? Object.keys(g.attributes).sort().map((name) => { const a = g.attributes[name] as THREE.BufferAttribute; return `${name}${a.itemSize}${a.normalized ? 'n' : ''}${a.array?.constructor.name}`; }).join() : '';
   return [(Array.isArray(m) ? m : [m]).map((x) => x.id).join('+'), layout, o.type, any.isInstancedMesh ? `i${any.instanceColor ? 'c' : ''}` : '', any.isSkinnedMesh ? 's' : '', any.isBatchedMesh ? 'b' : '',
-    g && Object.keys(g.morphAttributes).length ? g.id : '', o.receiveShadow ? 'r' : '', o.castShadow ? 'c' : '', o.layers.mask].join('|');
+    g && (g.userData.warmGeometry || Object.keys(g.morphAttributes).length) ? g.id : '', o.receiveShadow ? 'r' : '', o.castShadow ? 'c' : '', o.layers.mask].join('|');
 }
 
 const NOTHING = new THREE.Matrix4().makeScale(0, 0, 0);

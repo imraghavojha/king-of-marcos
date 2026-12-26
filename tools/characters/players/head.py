@@ -320,7 +320,7 @@ def head_rigid(c):
     c.w = np.zeros((len(c.v), len(B.NAMES))); c.w[:, B.INDEX["head"]] = 1; return c
 
 
-def cap(h, color=(33, 38, 51), layer="indigo", tilt=1):
+def cap(h, color=(37, 40, 47), layer="indigo", tilt=1):
     """A soft washed baseball cap with a curved peak."""
     seg = 72; rows = np.radians([0.5, 7, 15, 24, 33, 43, 53, 62, 69, 75, 80]); o = np.array([0, 1.676, -0.045]); out = []; lean = rot((1, 0, 0), tilt * 0.6); thread = tuple(int(c * 1.15 + 6) for c in color)
 

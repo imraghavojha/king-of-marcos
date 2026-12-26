@@ -147,7 +147,7 @@ export async function through(name: string, { Camera, from = 0, until = 1e9, kep
   if (player.apart !== null) console.error(`plays differently from step ${player.apart}${rec.round ? ', but everybody round him is as recorded' : ''}`); return out;
 }
 /** The course of the films, with walls a lens can meet. */
-function course(): { world: World; at: Vec3; legs: typeof CRITIC } {
+export function course(): { world: World; at: Vec3; legs: typeof CRITIC } {
   const at: Vec3 = [0, 0, 0], { world } = new Walker(at), all = world.blocked!.bind(world), floor = world.groundHeight.bind(world), hit = (x: number, y: number, z: number) => all(x, y - 0.05, z, 0.005, 0.1) || floor(x, z, y + 1.2) > y;
   return { at, legs: CRITIC, world: { distance: Infinity, blocked: all, groundHeight: floor, terrainRay: () => Infinity, ray(this: { distance: number }, x: number, y: number, z: number, dx: number, dy: number, dz: number, limit: number) { this.distance = Infinity; for (let t = 0; t < limit; t += 0.06) if (hit(x + dx * t, y + dy * t, z + dz * t)) { let a = Math.max(0, t - 0.06), b = t; for (let i = 0; i < 5; i++) { const m = (a + b) / 2; if (hit(x + dx * m, y + dy * m, z + dz * m)) b = m; else a = m; } this.distance = b; return; } } } as unknown as World };
 }

@@ -1,4 +1,5 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
+import { hidden } from '../../../src/sim/director.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, BROTHERS, deskOf, start, starts, structures, WEST, WICKS } from './places.ts';
 import { alarmed, copyistsLeft, ears } from './ears.ts';
@@ -26,8 +27,15 @@ const calmDown = (c: C) => {
   // They let the people with the books live, and somebody up there noticed.
   if (copyistsLeft(c) >= 4) c.act(cue('stacks/safe'));
   const g = host(c), a = g.s.army, v = a.view;
-  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0) c.retire(v.id[i]);
+  // The people of the house go on as people of the stage, where they are.
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0) c.retire(v.id[i], !/street|^door/.test(a.groups[a.group[i]] ?? ''));
   g.s.missiles.length = 0;
+};
+/** The two with the chest end up outside, near the bench. When the door is open they are done and go, as soon as nobody sees them. Otherwise they would vanish beside whoever comes out. */
+const goHome = (c: C) => {
+  const g = host(c), a = g.s.army, v = a.view;
+  if (c.counters['door/open'] === undefined || c.tick % 10) return;
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && v.pose[i] && a.groups[a.group[i]]?.startsWith('life/chest/') && hidden(g, v.x[i], v.y[i], v.z[i])) c.retire(v.id[i]);
 };
 
 export default {
@@ -55,7 +63,7 @@ export default {
     { reward: 'brick', at: [-404, 8.6, 21] },
     { reward: 'bottle', at: [-407, 13, 25] },
     { reward: 'bottle', at: [-398, 13, 60] },
-    { reward: 'brick', at: [-392, 17.4, 79] },
+    { reward: 'brick', at: [-392, 18.12, 79] },
     { reward: 'bottle', at: [-397, 17.4, 56] },
     { reward: 'ammo', at: [-400, 8.6, 30] },
     { reward: 'heal', at: [-412, 13, 60] },
@@ -133,7 +141,7 @@ export default {
       // The cable hangs beside the stair they come down now, and everybody cut it in passing: nobody ever heard the alarm. Whoever did it on the way up
       // walks out in silence. After the fire it is a black string.
       arrive: [{ setProp: 'list', active: false }, { setProp: 'cable', active: false }, { reward: 'ammo', at: [-420, 13, 86] }, { reward: 'heal', at: 'lobby' }, { reward: 'ammo', at: [-407, 3.18, 63] }],
-      beats: [peopled(house), alive((c) => ears(hushed(c)), door, ashes)],
+      beats: [peopled(house), alive((c) => ears(hushed(c)), door, ashes, goHome)],
       nudge: () => [lines.idleDoor],
       done: (c) => c.id === 'door' && out(c),
     },

@@ -1,6 +1,9 @@
-import type { Block, CourseDef, Key } from '../../../src/shared/course.ts';
+import { toWorld, type Block, type CourseDef, type Key } from '../../../src/shared/course.ts';
 import type { Action, Big, MissionContext, Spot } from '../../../src/sim/mission.ts';
-import type { Vec3 } from '../../../src/shared/types.ts';
+import { Button, type UnitId, type Vec3 } from '../../../src/shared/types.ts';
+import { withinVehicle } from '../../../src/shared/vehicle.ts';
+import { hidden } from '../../../src/sim/director.ts';
+import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { kickAway } from '../../../src/sim/kick.ts';
@@ -130,18 +133,23 @@ export function tower(c: C) {
   // fetched: with everybody in the line the mark is the bus, so whoever came to it took the wheel and left it behind the brick house.
   if (c.id === 'tower' || c.id === 'queue') {
     const g = host(c);
-    for (const p of g.s.players) if (p.vehicle !== null && ['coach', 'second'].includes(g.s.vehicles[p.vehicle]?.tag ?? '')) {
-      const bus = g.s.vehicles[p.vehicle];
-      exit(g, p);
-      // One tick at the wheel is one step on the pedal. Whoever tried again and again walked the bus up the drive, eighty metres in two minutes.
-      bus.speed = 0;
-      bus.velocity = [0, 0, 0];
-      // Out on the garage's side, a step too far away to reach the door again. Beside it the next press put him straight back in.
-      const x = -601.5 - bus.position[0], z = -33 - bus.position[2], d = Math.hypot(x, z), at: Vec3 = [bus.position[0] + (x / d) * 4.8, 0, bus.position[2] + (z / d) * 4.8];
-      at[1] = g.world.groundHeight(at[0], at[2], bus.position[1] + 0.9);
-      if (d > 8 && Math.abs(at[1] - bus.position[1]) < 1 && !g.world.blocked(at[0], at[1], at[2], 0.31, 1.75)) p.position = at;
-      if (c.id === 'queue') { if (mark(c, 'said/waits')) c.act(lines.idleQueue); }
-      else if (mark(c, 'said/seat')) c.act(lines.seat);
+    for (const tag of ['coach', 'second']) {
+      const bus = c.vehicle(tag);
+      if (!bus) continue;
+      // So nobody is offered the wheel. He who tries it all the same stays where he stands, and the driver answers him.
+      c.counters['shut/' + bus.id] = c.tick + 2;
+      g.s.players.forEach((p, i) => {
+        const [x, y, z] = p.position, inside = p.vehicle === bus.id, tries = p.vehicle === null && p.health > 0 && !p.use && bus.health > 0 && (g.s.kit[i].frame.buttons & Button.use) > 0 && Math.abs(y - bus.position[1]) < 1.55 && withinVehicle(bus, x, z, 1.6);
+        if (inside) {
+          exit(g, p);
+          // One tick at the wheel is one step on the pedal. Whoever tried again and again walked the bus up the drive, eighty metres in two minutes.
+          bus.speed = 0;
+          bus.velocity = [0, 0, 0];
+        }
+        if (!inside && !tries) return;
+        if (c.id === 'queue') { if (mark(c, 'said/waits')) c.act(lines.idleQueue); }
+        else if (mark(c, 'said/seat')) c.act(lines.seat);
+      });
     }
   }
   // It has arrived, and somebody is up there.
@@ -173,6 +181,7 @@ export function tower(c: C) {
   }
   // The ladders go with the men on them, by hand or when the tower does.
   if (c.big === 'falls' && mark(c, 'ladders/gone')) for (const { id } of LADDERS) c.act({ setProp: id, active: false });
+  crewed(c);
   hold(c);
   climbers(c);
   winch(c);
@@ -191,7 +200,20 @@ export const WATCH: Vec3[][] = [
   [edge(-0.9, -1.1), edge(5.9, -12.5), edge(7.9, -2.3)],
 ];
 export const HURT: Vec3 = edge(11.7, -2.4), SAFE: Vec3 = edge(3, -9);
-export const keepers: Action[] = [...WATCH.map((at, i): Action => ({ person: 'wall' + i, kind: 'neighbour', at: at[0] })), { person: 'wallHurt', kind: 'wounded', at: HURT }];
+const LEE: Action = { person: 'lee', kind: 'student', at: [-615.8, 24.91, -36.9] };
+const keepers: Action[] = [...WATCH.map((at, i): Action => ({ person: 'wall' + i, kind: 'neighbour', at: at[0] })), { person: 'wallHurt', kind: 'wounded', at: HURT }];
+/** Those who hold the edge of the roof stand there before he comes up: as soon as the last ones have been called each takes his place where nobody looks, and at the latest when the towers come. */
+export function posts(c: C, soon: boolean) {
+  if (c.id !== 'tower' && !(c.id === 'queue' && soon && c.tick % 5 === 0)) return;
+  const g = host(c);
+  for (const a of [LEE, ...keepers]) {
+    if (!('person' in a) || !('at' in a) || typeof a.at === 'string' || c.counters['post/' + a.person] !== undefined) continue;
+    // Whoever is wounded is there only when he can be helped.
+    if (c.id !== 'tower' && (a.person === 'wallHurt' || !hidden(g, ...(a.at as Vec3)))) continue;
+    mark(c, 'post/' + a.person);
+    c.act(a);
+  }
+}
 const borne = (c: C) => c.players.find((p) => p.health > 0 && (p.carrying === 'wallHurt' || p.dragging === 'wallHurt'));
 /** He has him on his back, or is on the way back to the wall. The bridge does not come down on somebody who is in the middle of the roof because he helped. */
 const busy = (c: C) => (borne(c) ? since(c, 'hurt/lifted') < 15 : since(c, 'hurt/safe') >= 0 && since(c, 'hurt/safe') < 4.5);
@@ -223,7 +245,7 @@ function hold(c: C) {
   if (!there) c.act({ person: 'wallHurt', to: SAFE, pace: 'run' });
   c.act({ signal: 'hurt/safe' });
 }
-const OURS = ['bridgemen', 'outside', 'nest', 'winch', 'ladder'];
+const OURS = ['bridgemen', 'outside', 'nest', 'winch', 'ladder', 'bridge/waits'];
 /** They know where that bridge will come down, and have left the garage. Those nobody is near are simply gone: on a narrow stair men who run away are a cork. */
 function clearDecks(c: C, near: number) {
   const { s } = host(c), v = s.army.view, gone: number[] = [];
@@ -296,11 +318,8 @@ function winch(c: C) {
 function waves(c: C) {
   if (c.big !== 'across' || since(c, 'bridge/first') < 0) return;
   const next = (id: string, after: number, left: number) => since(c, 'bridge/first') > after && c.remaining('bridgemen') <= left && mark(c, id);
-  if (next('bridge/second', 5, 3) || (since(c, 'bridge/first') > 16 && mark(c, 'bridge/second'))) {
-    for (const [u, x, z] of [['manAtArms', -0.7, -2.3], ['spearman', 0.7, -2.1], ['levy', 0, -1.4], ['manAtArms', 0.9, -1.1], ['levy', -0.4, -0.4], ['levy', 0.8, 0.4], ['sergeant', 0.1, 1.1]] as const) c.act(man(u, x, z, false));
-    c.act({ signal: 'bridge/more' });
-  }
-  if (c.players.length > 2 && since(c, 'bridge/second') > 9 && next('bridge/third', 20, 3)) for (const [u, x, z] of [['spearman', -0.7, -1.8], ['manAtArms', 0.7, -1.6], ['levy', 0, -0.8], ['levy', 0.8, 0.1], ['levy', -0.3, 0.8], ['manAtArms', 0.4, 1.5]] as const) c.act(man(u, x, z, false));
+  if (next('bridge/second', 5, 3) || (since(c, 'bridge/first') > 16 && mark(c, 'bridge/second'))) c.act({ signal: 'bridge/more' });
+  if (c.players.length > 2 && since(c, 'bridge/second') > 9) next('bridge/third', 20, 3);
 }
 /** Nobody ties the men on the outside down. When the bridge hits the stone, two of them go over its side. */
 function overboard(c: C) {
@@ -315,12 +334,61 @@ function overboard(c: C) {
 
 const deck: Spot[] = [edge(12, -5.5), edge(17, -7), edge(9.5, -6.5), edge(14.5, -8.5)];
 const floor: Spot[] = [[-0.7, 1], [0.8, 1], [-0.8, -1], [0.8, -1]].map(([x, z]) => ({ on: 'keep', at: [x, TOP + 0.02, z] as Vec3 }));
-const man = (unit: 'levy' | 'manAtArms' | 'spearman' | 'crossbowman' | 'sergeant' | 'pavise' | 'engineer', x: number, z: number, fixed = true, group = 'bridgemen', back = 0) => ({ spawn: { unit, at: aboard(x, TOP + 0.05, z + back), yaw: YAW, count: 1, fixed, group, contingent: 'guild' as const } });
-type Rank = readonly [Parameters<typeof man>[0], number, number, string?];
-/** They stand on it before it comes down. In front two with shields, between and behind them the one with the hook for the parapet. */
-const first: Rank[] = [['pavise', -0.75, -9.5], ['pavise', 0.75, -9.5], ['engineer', 0, -8.5], ['manAtArms', -0.8, -7.2], ['spearman', 0.8, -7], ['levy', -0.6, -5.5], ['levy', 0.75, -5.1], ['sergeant', 0.9, -1.2], ['levy', 1.65, -8.1, 'outside'], ['levy', -1.65, -6.2, 'outside']];
-/** Two bowmen under the roof. They have the first word, from where it stands. */
-const nest = [-1.2, 1.2].map((x) => ({ spawn: { unit: 'crossbowman' as const, at: [SHORT[0] + x * Math.cos(YAW) - 1.8 * Math.sin(YAW), SHORT[1] + 15.4, SHORT[2] - x * Math.sin(YAW) - 1.8 * Math.cos(YAW)] as Vec3, yaw: YAW, count: 1, fixed: true, group: 'nest', contingent: 'guild' as const } }));
+// ---- Who comes with it. All of them were set down on it before the players' eyes, ten metres away, at the moment they were needed.
+interface Hand { unit: UnitId; /** Metres of the tower. */ at: Vec3; turn: number; group: string; /** From then on he may do what he likes. */ goes(c: C): boolean; /** Not before this: there is no room yet. */ room?(c: C): boolean }
+type Rank = readonly [UnitId, number, number, string?];
+const hands = (ranks: Rank[], goes: Hand['goes'], room?: Hand['room']) => ranks.map(([unit, x, z, group]): Hand => ({ unit, at: [x, TOP + 0.05, z], turn: 0, group: group ?? 'bridgemen', goes, room }));
+const CREW: Hand[] = [
+  // They stand on it before it comes down. In front two with shields, between and behind them the one with the hook for the parapet.
+  ...hands([['pavise', -0.75, -9.5], ['pavise', 0.75, -9.5], ['engineer', 0, -8.5], ['manAtArms', -0.8, -7.2], ['spearman', 0.8, -7], ['levy', -0.6, -5.5], ['levy', 0.75, -5.1], ['sergeant', -0.9, -1.4], ['levy', 1.65, -8.1, 'outside'], ['levy', -1.65, -6.2, 'outside']], (c) => since(c, 'big/rammed') >= 0),
+  // Two bowmen under the roof. They have the first word, from where it stands.
+  ...[-1.2, 1.2].map((x): Hand => ({ unit: 'crossbowman', at: [x, 15.4, -1.8], turn: 0, group: 'nest', goes: (c) => c.big === 'comes' && rolled(c) || since(c, 'big/rammed') >= 0 })),
+  { unit: 'engineer', at: WINDER, turn: Math.PI / 2, group: 'winch', goes: (c) => since(c, 'bridge/first') >= 0 },
+  ...hands([['crossbowman', 1.2, 1.2]], (c) => since(c, 'bridge/first') >= 0),
+  // The second wave, under the roof behind them. The third comes up when that has gone.
+  ...hands([['manAtArms', -0.1, -2.2], ['spearman', 0.8, -2.1], ['levy', 0, -1.3], ['manAtArms', 0.9, -1.1], ['levy', -0.3, -0.4], ['levy', 0.8, 0.3], ['sergeant', 0.1, 1.1]], (c) => since(c, 'bridge/second') >= 0),
+  ...hands([['spearman', -0.7, -1.8], ['manAtArms', 0.7, -1.6], ['levy', 0, -0.8], ['levy', 0.8, 0.1], ['levy', -0.3, 0.8], ['manAtArms', 0.4, 1.5]], (c) => since(c, 'bridge/third') >= 0, (c) => c.players.length > 2 && since(c, 'bridge/second') > 3),
+];
+/** Seconds before it stands at the garage: it comes round the corner then, behind the trees. */
+const BOARDS = 23.8, WAITS = 'bridge/waits';
+/** They ride on it from where nobody sees them get on, and stand there until it is their turn. */
+function crewed(c: C) {
+  const g = host(c), a = g.s.army, v = a.view, n = c.counters;
+  if (c.id !== 'tower' || down(c) || c.piece('roller') < ROLL - BOARDS) return;
+  const course = g.world.course!, on = course.pose(course.piece(rolled(c) ? 'keep' : 'roller')), [x0, , z0] = toWorld(on, [0, 0, 0]), [x1, , z1] = toWorld(on, [0, 0, 1]), heading = Math.atan2(x1 - x0, z1 - z0);
+  CREW.forEach((hand, k) => {
+    const key = 'crew/' + k, goes = hand.goes(c);
+    if (n[key] === undefined) {
+      if (hand.room && !hand.room(c)) return;
+      const at = toWorld(on, hand.at), late = goes || (c.big === 'rams' && k < 10);
+      if (!late && !hidden(g, ...at) && c.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 62)) return;
+      const before = v.count;
+      c.act({ spawn: { unit: hand.unit, at, yaw: heading + hand.turn, count: 1, fixed: true, group: goes ? hand.group : WAITS, contingent: 'guild' } });
+      if (v.count === before) return;
+      n[key] = v.id[v.count - 1];
+      if (goes) n[key + '/goes'] = c.tick;
+    }
+    if (n[key + '/goes'] !== undefined) return;
+    const i = v.id.indexOf(n[key]);
+    if (i < 0 || !(a.hp[i] > 0)) return;
+    // Whoever is hit, or has a player beside him, does not wait to be asked.
+    if (goes || a.hp[i] < a.max[i] || c.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < 3.4)) {
+      mark(c, key + '/goes');
+      let code = a.groups.indexOf(hand.group);
+      if (code < 0) code = a.groups.push(hand.group) - 1;
+      a.group[i] = code;
+      a.stun[i] = 0;
+      pose(g, i, 'join');
+      return;
+    }
+    // The bridge strikes the stone and all of them stagger. That passes, also for somebody who only stands there.
+    if (a.stun[i]) { a.stun[i]--; return; }
+    if (v.pose[i] !== 3) pose(g, i, 'guard');
+    a.passive[i] = a.calm[i] = 1;
+    a.wind[i] = 0;
+    v.yaw[i] = heading + hand.turn;
+  });
+}
 /** Its head, with the fire under the roof. The parapet hides the bridge itself until it comes through it. */
 const HEAD = { on: 'keep', at: [0, 16, 0] as Vec3, half: [2.6, 4.1, 2.9] as Vec3, pull: 1, wider: 3 };
 /** Nobody of the living stands on it any more. */
@@ -360,12 +428,11 @@ export const bridge: Big = {
     // To the right of the tower, which has already come up and hides whatever lies behind it. But not far: whoever looks at the tower from the wall begins it too.
     { id: 'street', late: wall, matters: { at: STREET, half: [10, 6, 10], pull: 0.9, wider: 6 }, stand: wall, men: 'busy', actions: [{ signal: 'tower/street' }] },
     // It stands there with its bridge in the air, and everybody can see where that will come down.
-    { id: 'comes', after: 5.2, atMost: 10, when: looked, matters: HEAD, stand: deck, behind: 'below', men: 'busy', actions: [{ signal: 'tower/comes' }, lines.bridge, lines.hurt, { reward: 'ammo', at: edge(13, -6.5) }, { reward: 'heal', at: edge(10.5, -7.5) }, ...nest] },
-    { id: 'rams', after: 3.4, atMost: 100, when: (c) => rolled(c) && !busy(c) && ((c.counters['comes/seen'] ?? 0) > 170 || since(c, 'keep/ready') > 17), faces: true, matters: { on: 'keep', at: [0, 14.6, -1], half: [2.6, 4.6, 4], pull: 1, wider: 4 }, stand: deck, men: 'busy', actions: [{ piece: 'keep', do: 'start' }, { signal: 'tower/bridge' }, ...first.map(([u, x, z, group]) => man(u, x, z, true, group, 5))] },
+    { id: 'comes', after: 5.2, atMost: 10, when: looked, matters: HEAD, stand: deck, behind: 'below', men: 'busy', actions: [{ signal: 'tower/comes' }, lines.bridge, lines.hurt, { reward: 'ammo', at: edge(13, -6.5) }, { reward: 'heal', at: edge(10.5, -7.5) }] },
+    { id: 'rams', after: 3.4, atMost: 100, when: (c) => rolled(c) && !busy(c) && ((c.counters['comes/seen'] ?? 0) > 170 || since(c, 'keep/ready') > 17), faces: true, matters: { on: 'keep', at: [0, 14.6, -1], half: [2.6, 4.6, 4], pull: 1, wider: 4 }, stand: deck, men: 'busy', actions: [{ piece: 'keep', do: 'start' }, { signal: 'tower/bridge' }] },
     {
       id: 'across', after: 4.6, matters: { on: 'keep', at: [0, 15, 0], half: [2.5, 3, 2.8], pull: 0.7, wider: 4 }, stand: deck,
       actions: [
-        { spawn: { unit: 'engineer', at: aboard(...WINDER), yaw: YAW + Math.PI / 2, count: 1, fixed: true, group: 'winch', contingent: 'guild' } }, man('crossbowman', 1.2, 1.2),
         { signal: 'bridge/men' }, { signal: 'winch/turns' }, { signal: 'ladders/up' }, lines.winch,
       ],
     },

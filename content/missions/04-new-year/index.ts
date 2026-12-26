@@ -114,7 +114,7 @@ const acts: Act[] = [
     // Its own top, and outside, so that somebody out there is not taken for having left already. Not the bowl: the engine
     // moves on to the furthest act whose ground somebody enters, and this one has to be begun.
     region: ['towerTop', ...AROUND],
-    beacon: (ctx) => (ctx.big === '' ? LADDER : ctx.big === 'over' ? null : heed(ctx.big)),
+    beacon: (ctx) => (ctx.big === '' ? LADDER : ctx.big === 'over' ? null : heed(ctx.big, ctx)),
     quiet: true,
     big,
     beats: [always(life, evening, climbing)],

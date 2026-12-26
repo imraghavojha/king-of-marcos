@@ -4,6 +4,7 @@ import { Button as B, type PlayerState, type Vec3 } from '../shared/types.ts';
 import { newMotion } from '../shared/movement.ts';
 import { along, toWorld } from '../shared/course.ts';
 import { start as onLine } from '../shared/stunts.ts';
+import { heeds } from './heed.ts';
 import { inside } from './region.ts';
 import { anim as A, counter } from './state.ts';
 import { exit } from './vehicles.ts';
@@ -289,7 +290,7 @@ function soldiers(g: Game, step: BigStep) {
       a.wind[i] = 0;
       a.delay[i] = Math.max(a.delay[i], 20);
       // Not all at once. Somebody notices, then his neighbour does.
-      if (men === 'look' && (!v.pose[i] || v.pose[i] === 3) && !a.stun[i] && s.time - s.acts.big!.since > v.look[i] % 50) {
+      if (men === 'look' && !heeds(g, i) && (!v.pose[i] || v.pose[i] === 3) && !a.stun[i] && s.time - s.acts.big!.since > v.look[i] % 50) {
         const to = Math.atan2(v.x[i] - at[0], v.z[i] - at[2]), left = Math.atan2(Math.sin(to - v.yaw[i]), Math.cos(to - v.yaw[i]));
         v.yaw[i] += Math.max(-0.12, Math.min(0.12, left));
         v.anim[i] = Math.abs(left) < 0.4 ? A.spot : A.brace;

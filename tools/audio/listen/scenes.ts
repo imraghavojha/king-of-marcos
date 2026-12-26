@@ -20,7 +20,8 @@ interface Man { unit: number; anim: number; x: number; y: number; z: number; vx:
 class Stage {
   men: Man[] = []; events: SimEvent[] = []; t = 0; tick = 0; health = 100; ammo = 15; weapon: WeaponId = 'pistol'; reloading = false; at: Vec3 = [0, 0, 0]; speed = 0; heading = 0;
   keepCamera = false;
-  scene!: Scene; serial = 1; place: Place = 'street'; indoors = 0; vehicles: any[] = [];
+  scene!: Scene; serial = 1; place: Place = 'street'; indoors = 0; surface: SurfaceId | '' = ''; vehicles: any[] = []; friends: any[] = []; smoke: any[] = [];
+  friend(id: number, character: string, x: number, z: number) { const p = { id, character, position: [x, 0, z], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'carbine', ammo: 20, reserve: 90, reloading: false, aiming: false, vehicle: null, ackSeq: 0 }; this.friends.push(p); return p as any; }
   add(unit: UnitId, side: Side, x: number, z: number, anim: (typeof ANIMS)[number] = 'idle', vx = 0, vz = 0, y = 0, pose = 0) { const m = { unit: U(unit), anim: A(anim), x, y, z, vx, vz, look: (HOUSE[side] << 10) | Math.floor(Math.random() * 1023), id: this.serial++, pose }; this.men.push(m); return m; }
   shoot(weapon: WeaponId = this.weapon) { this.weapon = weapon; this.ammo--; this.events.push({ type: 'shot', shooter: 0, weapon, origin: [...this.at], direction: [0, 0, -1], seed: 1 }); }
   hit(surface: SurfaceId, position: Vec3, energy = 90) { this.events.push({ type: 'impact', position, normal: [0, 1, 0], surface, energy, seed: 1 }); }
@@ -28,7 +29,7 @@ class Stage {
   nearest() { return this.men.filter((m) => m.anim !== A('death')).sort((a, b) => a.x ** 2 + a.z ** 2 - b.x ** 2 - b.z ** 2)[0]; }
   signal(phase: string) { this.events.push({ type: 'mission', id: this.scene.mission, phase }); }
 }
-interface Script { seconds: number; mission: string; weather?: any; hour?: number; place: Place; indoors: number; music?: boolean; start?(s: Stage): void; step(s: Stage, dt: number, every: (seconds: number, offset?: number) => boolean): void }
+interface Script { seconds: number; mission: string; weather?: any; hour?: number; place: Place; indoors: number; music?: boolean; surface?: SurfaceId; lines?: readonly (readonly [string, string, number?])[]; start?(s: Stage): void; step(s: Stage, dt: number, every: (seconds: number, offset?: number) => boolean): void }
 const at = (s: Stage, time: number) => s.t >= time && s.t - 1 / 30 < time;
 const rush = (s: Stage, n: number, x: number, z: number, wide: number, side: Side, units: UnitId[]) => { for (let i = 0; i < n; i++) { const m = s.add(units[i % units.length], side, x + (Math.random() - 0.5) * wide, z - Math.random() * wide * 0.4, 'run'); const d = Math.hypot(m.x, m.z), v = 3 + Math.random(); m.vx = (-m.x / d) * v; m.vz = (-m.z / d) * v; } };
 const meet = (s: Stage, stop = 2.2) => { for (const m of s.men) if (m.anim === A('run') && Math.hypot(m.x - s.at[0], m.z - s.at[2]) < stop) { m.vx = m.vz = 0; m.anim = A('attackHigh'); } };
@@ -58,6 +59,15 @@ function reel(of: { noises?: { at: number; id: string; position: Vec3 }[] }): Sc
 const SAID = [...['kill', 'door', 'burn', 'free', 'cut', 'steal', 'hold', 'leave'].map((g) => `encounter/shields/${g}`), ...['roof', 'blast', 'far', 'still', 'run', 'officer', 'wheels', 'indoors'].map((h) => `answer/${h}/seen`), 'answer/far/over', 'band/shields/form', 'band/shields/close', 'band/shields/volley', 'band/shields/charge', 'band/shields/broken'];
 function said(s: Stage) { const n = Math.floor(s.t / 4); if (SAID[n] && at(s, n * 4 + 1)) s.events.push({ type: 'mission', id: s.scene.mission, phase: SAID[n], at: [30, 0, s.at[2] - 40] }); }
 export const SCENES: Record<string, Script> = {
+  contact: { seconds: 36, mission: 'yard', place: 'street', surface: 'concrete', indoors: 0, hour: 21, step(s) {
+    const n = Math.floor(s.t / 6), t = s.t % 6;
+    s.surface = (['concrete', 'wood', 'metal', 'grass', 'snow', 'tile'] as const)[n];
+    s.speed = t < 1.4 ? 1.6 : t < 2.7 ? 3.5 : t < 3.8 ? 6 : 0;
+    if (at(s, n * 6 + 4.4)) s.scene.touch.landed('body', 1, 0, s.at[2] - 1, n % 2 ? 8 : 5);
+  } },
+  kitchen: { seconds: 13, mission: '01-quiet-hours', place: 'street', indoors: 0, hour: 21, weather: 'rain', step(s) {
+    if (at(s, 3.2)) s.events.push({ type: 'line', speaker: 'mechanic', id: 'That was my kitchen.' });
+  } },
   stairwell: { seconds: 26, mission: '01-quiet-hours', place: 'stair', indoors: 1, hour: 6, step(s, _dt, every) {
     if (at(s, 1.5)) rush(s, 5, 2, -9, 4, 'pilgrims', ['levy', 'levy', 'penitent']);
     if (at(s, 13)) rush(s, 5, -2, -9, 4, 'redBoar', ['manAtArms', 'levy']);
@@ -85,7 +95,32 @@ export const SCENES: Record<string, Script> = {
     if (at(s, 3.4)) for (let i = 0; i < 90; i++) s.events.push({ type: 'panelBreak', building: 0, panel: i, impulse: [0, 0, 0], point: [i / 6, 1 + i / 12, -30], seed: 1 });
     if (at(s, 9)) for (let i = 0; i < 20; i++) s.events.push({ type: 'panelBreak', building: 0, panel: i, impulse: [0, 0, 0], point: [-4 + i / 3, 5, -32], seed: 1 });
   } },
-  library: { seconds: 52, mission: '12-quiet-floor', place: 'library', indoors: 1, hour: 22.4, music: true, start(s) { s.add('lantern', 'lantern', 9, -7); for (let i = 0; i < 8; i++) s.add('lantern', 'lantern', -14 + i, -16, 'idle', 0, 0, 0, 4); }, step(s) {
+  // One gun, one shot and then a burst, from 5, 20, 60, 140 and 300 m. With your eyes shut you know which is which.
+  distance: { seconds: 22, mission: 'yard', place: 'street', indoors: 0, step(s, _dt, every) {
+    const k = Math.floor(s.t / 4.2), t = s.t % 4.2, d = [5, 20, 60, 140, 300][k]; if (!d) return;
+    const shot = () => s.events.push({ type: 'shot', shooter: 9, weapon: 'battleRifle', origin: [d * 0.5, 1.5, -d * 0.87], direction: [0, 0, 1], seed: 1 });
+    if (t >= 0.5 && t < 0.5 + 1 / 30) shot(); if (t > 1.9 && t < 2.75 && every(0.1)) shot();
+  } },
+  // One horse: past you at a walk, a trot and a canter, on the road and then on grass. At 25 s one comes from behind, and is there at 31. Then five of them.
+  ride: { seconds: 46, mission: 'yard', place: 'street', indoors: 0, surface: 'asphalt', step(s) {
+    ([[0.5, 1.5, -5, 4], [6, 3.6, -9, 5], [11, 7, -16, 5]] as const).forEach(([t, v, x, z]) => { if (at(s, t)) { s.men = []; s.add('cavalry', 'orsola', x, -z, v < 2 ? 'walk' : 'mountedCharge', v, 0); } });
+    if (at(s, 16)) { s.surface = 'grass'; s.men = []; s.add('cavalry', 'orsola', -24, -6, 'mountedCharge', 7, 0); }
+    if (at(s, 24)) { s.surface = 'asphalt'; s.men = []; s.add('cavalry', 'orsola', 2, 72, 'mountedCharge', -0.2, -10.4); }
+    if (at(s, 34)) { s.men = []; for (let i = 0; i < 9; i++) s.add('cavalry', 'orsola', -4 + (i % 3) * 3, -95 - i * 5, 'mountedCharge', 0, 12); }
+  } },
+  // A wing of the house comes down 30 m away, with people around. Nobody fights. Then nothing for a minute and a half but what is left of it.
+  aftermath: { seconds: 104, mission: 'yard', place: 'street', indoors: 0, hour: 9, start(s) { for (let i = 0; i < 7; i++) s.add('levy', 'pilgrims', -10 + i * 4, -18 - (i % 3) * 4, 'idle', 0, 0, 0, 8); }, step(s) {
+    if (at(s, 4)) { s.events.push({ type: 'mission', id: s.scene.mission, phase: 'big/warning', at: [3, 0, -30] }); s.events.push({ type: 'collapseWarning', building: 0, position: [3, 6, -30], panels: Array.from({ length: 40 }, (_, i) => i) } as any); }
+    if (at(s, 6)) { s.events.push({ type: 'mission', id: s.scene.mission, phase: 'big/wing', at: [3, 0, -30] }); for (let i = 0; i < 120; i++) s.events.push({ type: 'panelBreak', building: 0, panel: i, impulse: [0, 0, 0], point: [i / 8 - 4, 1 + i / 12, -30], seed: 1 }); }
+    if (at(s, 9)) s.events.push({ type: 'mission', id: s.scene.mission, phase: 'big/over', at: [3, 0, -30] });
+  } },
+  // A field with a hundred and forty men on it, thirty metres and more away, a few shots, some who fall, and from 8 s on a block of twenty-four that marches at you from 85 m.
+  field: { seconds: 46, mission: 'yard', place: 'open', indoors: 0, start(s) { for (let i = 0; i < 140; i++) { const a = (Math.random() - 0.5) * 1.9, d = 26 + 40 * Math.random(); (s.add(i % 3 ? 'levy' : 'manAtArms', 'redBoar', Math.sin(a) * d, -Math.cos(a) * d, 'idle') as any).k = i; } }, step(s, _dt, every) {
+    if (at(s, 8)) for (let i = 0; i < 24; i++) s.add('spearman', 'household', 14 + (i % 6) * 1.1, -84 - Math.floor(i / 6) * 1.4, 'walk', 0, 1.7);
+    for (const m of s.men) { const k = (m as any).k; if (k === undefined || m.anim === A('death')) continue; const q = (s.t * 30 + k * 13) % 260; m.anim = q < 34 ? A('cheer') : q < 110 ? A('walk') : q < 140 && k % 5 === 0 ? A('attackHigh') : A('idle'); m.vz = q >= 34 && q < 110 ? 0.3 : 0; }
+    if (every(4.7, 5)) { s.shoot('huntingRifle'); s.kill(s.nearest()); } for (let f = 1; f < 4; f++) if (every(2.6 + f * 1.3, f)) s.events.push({ type: 'shot', shooter: f, weapon: (['pumpShotgun', 'battleRifle', 'pistol'] as const)[f - 1], origin: [f * 28 - 40, 1.5, -30 - f * 25], direction: [0, 0, -1], seed: 1 });
+  } },
+  library: { seconds: 52, mission: '12-quiet-floor', place: 'library', indoors: 1, hour: 22.4, music: true, lines: [['mohit', 'he s stopped writing', 2], ['aadin', 'something s tapping', 5], ['scribe', 'you could have asked we would have made you a copy', 14], ['mohit', 'no candles up here at all', 1.6]], start(s) { s.add('lantern', 'lantern', 9, -7); for (let i = 0; i < 8; i++) s.add('lantern', 'lantern', -14 + i, -16, 'idle', 0, 0, 0, 4); }, step(s) {
     s.speed = s.t < 18 || (s.t > 26 && s.t < 50) ? 1.3 : 0;
     if (at(s, 12)) s.signal('alkek/pages'); if (at(s, 20)) s.signal('alkek/pen'); if (at(s, 24)) s.signal('alkek/chair'); if (at(s, 31)) { s.shoot('pistol'); s.kill(s.men[0]); } if (at(s, 39)) s.signal('alkek/cough'); if (at(s, 46)) s.signal('alkek/pen-drops');
   } },
@@ -187,6 +222,23 @@ export const SCENES: Record<string, Script> = {
     if (every(13, 9)) for (let i = 0; i < 12; i++) s.events.push({ type: 'panelBreak', building: 0, panel: i, impulse: [0, 0, 0], point: [8 + i, 2, s.at[2] - 12], seed: 1 });
     s.reloading = s.t % 5 > 3.6; s.ammo = 20;
   } },
+  // What the friends call out, each for its own reason: a man at your back, a grenade, arrows, riders, bowmen on a roof, one of them down and helped up, no rounds left.
+  friends: { seconds: 48, mission: 'yard', place: 'street', indoors: 0, hour: 15, start(s) { s.friend(1, 'aadin', 3, -4); s.friend(2, 'mohit', -5, -5); }, step(s) {
+    const [a, m] = s.friends, gone = () => { s.men = []; };
+    if (at(s, 1.5)) s.add('manAtArms', 'redBoar', 1, 9, 'run', 0, -1.2); if (at(s, 4.5)) gone();
+    if (at(s, 7)) s.events.push({ type: 'projectile', kind: 'grenade', id: 1, origin: [-5, 1.4, -5], velocity: [3, 7, -9] }); if (at(s, 8.8)) s.events.push({ type: 'explosion', position: [1, 0, -15], radius: 6, kind: 'grenade', seed: 1 });
+    if (at(s, 13)) for (let i = 0; i < 18; i++) s.events.push({ type: 'projectile', kind: 'arrow', id: i, origin: [i * 2 - 18, 2, -56], velocity: [0, 14, 24] });
+    if (at(s, 19)) for (let i = 0; i < 6; i++) s.add('cavalry', 'orsola', -6 + (i % 3) * 5, -62 - i * 4, 'mountedCharge', 0, 11); if (at(s, 25)) gone();
+    if (at(s, 27)) for (let i = 0; i < 3; i++) s.add('longbowman', 'household', -4 + i * 3, -22, 'attackHigh', 0, 0, 8); if (at(s, 29)) gone();
+    if (at(s, 32)) { a.stance = 'downed'; a.health = 0; s.events.push({ type: 'playerDowned', player: 1 }); } if (at(s, 36.5)) { m.position = [2, 0, -4]; m.use = 'help'; } if (at(s, 40)) { a.stance = 'stand'; a.health = 60; m.use = null; }
+    if (at(s, 43)) { m.ammo = m.reserve = 0; }
+  } },
+  // New tonight. Mission 1, the way round by the outside: those who are left lose heart (1 s), a rider with a torch goes by (6 s). Then a pot of smoke beside you (17 s).
+  evening: { seconds: 26, mission: '01-quiet-hours', place: 'street', indoors: 0, hour: 21, surface: 'asphalt', step(s) {
+    if (at(s, 1)) s.signal('flow/breaks');
+    if (at(s, 6)) { s.add('cavalry', 'orsola', -34, -8, 'mountedCharge', 10.5, 0); } if (at(s, 6.1)) s.signal('flow/rider'); if (at(s, 13)) s.men = [];
+    if (s.t > 16) s.smoke = [{ soldier: 9, position: [3, 0.5, -4], radius: 3, ticks: Math.max(1, 240 - Math.round((s.t - 16) * 30)) }];
+  } },
   // Everything the army can tell you, 50 m away, one after the other: the goals, the answers, and the band. `callsfight`: the same in a fight. `callshot`: as loud as they are in a fight, without the fight, to measure them.
   calls: { seconds: 100, mission: 'yard', place: 'street', indoors: 0, step: said },
   callshot: { seconds: 100, mission: 'yard', place: 'street', indoors: 0, step(s) { s.scene.fight.heat = 0.8; said(s); } },
@@ -202,6 +254,7 @@ export const SCENES: Record<string, Script> = {
 const LINES = [['dhruv', 'that truck s got keys in it'], ['herald', 'and here they fell'], ['aadin', 'don t touch it'], ['driver', 'south bridge i ve got the bus'], ['dhruv', 'now give it everything'], ['aadin', 'they re coming out'], ['driver', 'four get in get in'], ['aadin', 'that s wet on this side'], ['dhruv', 'stay on the carpet'], ['aadin', 'i can hold the hose']] as const;
 const asked = new URLSearchParams(location.search);
 async function render(name: string, only: 'all' | 'fx' | 'music' = 'all', volume = 1, most = Infinity) {
+  if (asked.has('seed')) { let q = Number(asked.get('seed')) + 1; Math.random = () => ((q = (q * 48271) % 2147483647) - 1) / 2147483646; }
   const script = SCENES[name], seconds = Math.min(script.seconds, most), ac = new OfflineAudioContext(2, seconds * 48000, 48000), stage = new Stage();
   let seed = 12345; Math.random = () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
   Object.assign(settings, { volume, music: only === 'fx' ? 0 : 0.7, effects: only === 'music' ? 0 : 1, voices: only === 'music' ? 0 : 1 });
@@ -220,22 +273,27 @@ async function render(name: string, only: 'all' | 'fx' | 'music' = 'all', volume
   await scene.open(ac.destination, talk ? (m) => meter.push([...m].map((v, k) => (k < m.length - 1 ? +(10 * Math.log10(v + 1e-12)).toFixed(1) : +v.toFixed(2)))) : undefined);
   Object.assign(scene.space, { place: script.place, indoors: script.indoors, width: script.indoors ? 6 : 25 });
   if (!script.music) scene.music.update = () => {};
+  if (script.surface) { stage.surface = script.surface; (ctx.level!.world as any).ground = { surfaceAt: () => stage.surface, waterLevel: () => NaN, terrainHeight: () => 0 }; }
   script.start?.(stage);
   let busy = 0, peak = 0, sum = 0, live = 0; const log: string[] = [], dt = 1 / 30, frames = Math.floor(seconds * 30) - 1, places: string[] = [], states: any[] = [], heard: string[] = [];
-  if (name === 'touches' || name === 'mass' || name === 'ranks' || name.startsWith('calls')) scene.mixer.heard = (kind, id, _b, when, level) => { if (kind === 'play' || (kind === 'cut' && id.startsWith('mass'))) heard.push(`${when.toFixed(2)} ${kind === 'cut' ? 'stop ' : ''}${id} ${(20 * Math.log10(level + 1e-6)).toFixed(0)}`); };
+  // `skip` and `keep` leave out, or let through, whatever name they fit: that is how one finds out who makes a noise. `seed`: the same dice each time.
+  const skip = asked.get('skip') && new RegExp(asked.get('skip')!), keep = asked.get('keep') && new RegExp(asked.get('keep')!), play = scene.mixer.play.bind(scene.mixer);
+  if (skip || keep) scene.mixer.play = (id, ...rest) => ((skip && skip.test(id)) || (keep && !keep.test(id)) ? 0 : play(id, ...rest));
+  if (asked.has('log') || name === 'touches' || name === 'mass' || name === 'ranks' || name === 'aftermath' || name === 'ride' || name === 'distance' || name === 'friends' || name === 'evening' || name.startsWith('calls')) scene.mixer.heard = (kind, id, _b, when, level) => { if (kind === 'play' || kind === 'loop' || (kind === 'cut' && id.startsWith('mass'))) heard.push(`${when.toFixed(2)} ${kind === 'cut' ? 'stop ' : ''}${id} ${(20 * Math.log10(level + 1e-6)).toFixed(0)}`); };
   if (talk) scene.mixer.heard = (kind, id, _b, when) => { if (kind === 'play' || (kind === 'cut' && id.startsWith('line'))) spoken.push([kind, +when.toFixed(3), id]); };
   const settle = async () => { for (let k = 0; k < 200; k++) { const waiting = [...any.bank.sounds.values()].some((x: any) => x.pending) || (any.music.next && !any.music.next.buffers); if (!waiting) return any.core?.arrived(); await new Promise((r) => setTimeout(r, 1)); } };
   const frame = async (i: number) => {
     stage.t = i * dt; snapshot.tick = i;
-    const every = (s: number, o = 0) => Math.floor((stage.t - o) / s) !== Math.floor((stage.t - dt - o) / s) && stage.t >= o;
+    const every = (s: number, o = 0) => Math.floor((stage.t - o) / s + 1e-6) !== Math.floor((stage.t - dt - o) / s + 1e-6) && stage.t >= o - 1e-6;
     script.step(stage, dt, every);
     // The player walks on the spot of a treadmill: position moves and the world moves with it.
     stage.at[2] -= stage.speed * dt; if (!stage.keepCamera) position.z = stage.at[2] + 3;
     for (const m of stage.men) { m.x += m.vx * dt; m.z += m.vz * dt - (stage.speed * dt); }
+    snapshot.players = stage.friends.length ? [me, ...stage.friends] : snapshot.players; snapshot.smoke = stage.smoke;
     me.health = stage.health; me.weapon = stage.weapon; me.ammo = stage.ammo; me.reloading = stage.reloading; me.velocity[2] = -stage.speed;
     view.count = Math.min(N, stage.men.length);
     for (let k = 0; k < view.count; k++) { const m = stage.men[k]; view.id[k] = m.id; view.unit[k] = m.unit; view.anim[k] = m.anim; view.x[k] = m.x; view.y[k] = m.y; view.z[k] = m.z; view.look[k] = m.look; view.pose[k] = m.pose; }
-    if (talk && every(4, 1.51)) { const n = Math.floor(stage.t / 4), [speaker, text] = LINES[n % LINES.length], far = [2.5, 14, 45][n % 3]; scene.cues.staged({ id: text, speaker, position: [far * 0.6, 1.6, stage.at[2] - far * 0.8] } as any); stage.events.push({ type: 'line', speaker, id: text }); }
+    if (talk && every(4, 1.51)) { const n = Math.floor(stage.t / 4), list: readonly (readonly [string, string, number?])[] = script.lines ?? LINES, [speaker, text, near] = list[n % list.length], far = near ?? [2.5, 14, 45][n % 3]; scene.cues.staged({ id: text, speaker, position: [far * 0.6, 1.6, stage.at[2] - far * 0.8] } as any); stage.events.push({ type: 'line', speaker, id: text }); }
     const from = performance.now();
     if (stage.events.length) { scene.events(stage.events); stage.events = []; }
     scene.update(dt);

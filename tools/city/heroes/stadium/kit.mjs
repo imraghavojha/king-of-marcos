@@ -56,14 +56,21 @@ class Geometry {
     const dx=w/(6*t.length-1),dy=h/7;
     [...t].forEach((l,i)=>{
       if(!glyph[l])return;
+      // Join runs of equal width down a letter so the straight strokes of the signs are single faces.
+      const rows=range(7).map(j=>parseInt(glyph[l].slice(j*2,j*2+2),16));
       for(let j=0;j<7;j++){
-        const bits=parseInt(glyph[l].slice(j*2,j*2+2),16);
+        const bits=rows[j];
         for(let k=0;k<5;k++)if(bits&(16>>k)){
           let b=k;
           while(b<4 && (bits&(8>>b)))b++;
-          const u=(i*6+(b+k+1)/2)*dx-w/2,v=(3-j)*dy;
+          let last=j;
+          if(this.joinLetters){
+            const mask=((1<<(b-k+1))-1)<<(4-b);
+            while(last<6&&(rows[last+1]&mask)===mask)rows[++last]&=~mask;
+          }
+          const u=(i*6+(b+k+1)/2)*dx-w/2,v=(3-(j+last)/2)*dy;
           const p=offset([x,y,z],a,u,flat?0:v,flat?-v:0);
-          (flat?this.mark:this.front).call(this,m,...p,(b-k+1)*dx,dy,a);
+          (flat?this.mark:this.front).call(this,m,...p,(b-k+1)*dx,(last-j+1)*dy,a);
           k=b;
         }
       }
@@ -96,6 +103,10 @@ export class Model {
     if(inside||this.inside)g.props.inside=1;
     if(support.length)g.props.supports=support.map(p=>p.name).join(',');
     if(mat)g.box(mat,0,0,0,w,h,d);
+    // A piece that hangs on this panel, upright in a frame of its own (model metres). `solid`: a box of its own size that nobody walks through.
+    g.joinLetters=this.info.slug==='strahan';
+    g.parts_=[];
+    g.part=(label,at,yaw,solid=false)=>{const c=new Geometry();c.name=g.name+' '+label+' '+g.parts_.length;c.at=at;c.yaw=yaw;c.joinLetters=g.joinLetters;c.props={furniture:solid?1:0};g.parts_.push(c);return c};
     this.panels.push(g);
     return g;
   }
@@ -139,7 +150,7 @@ export class Model {
     furnish(this);
     const doc=new Document(),scene=doc.createScene(),buffer=doc.createBuffer(),materials=new Map();
     const attr=(type,values)=>doc.createAccessor().setType(type).setArray(values).setBuffer(buffer);
-    for(const g of [...this.panels,this.far]){
+    const node=g=>{
       const mesh=doc.createMesh();
       for(const [m,{pos,norm,idx}] of g.parts){
         if(!materials.has(m))materials.set(m,doc.createMaterial(m));
@@ -147,8 +158,18 @@ export class Model {
           .setAttribute('NORMAL',attr('VEC3',new Float32Array(norm))).setIndices(attr('SCALAR',pos.length<196605?new Uint16Array(idx):new Uint32Array(idx))).setMaterial(materials.get(m)));
       }
       const a=(g.yaw||0)/2,b=(g.pitch||0)/2;
-      scene.addChild(doc.createNode(g.name||'far').setMesh(mesh).setExtras(g.props||{}).setTranslation(g.at||[0,0,0])
-        .setRotation([Math.cos(a)*Math.sin(b),Math.sin(a)*Math.cos(b),-Math.sin(a)*Math.sin(b),Math.cos(a)*Math.cos(b)]));
+      return doc.createNode(g.name||'far').setMesh(mesh).setExtras(g.props||{}).setTranslation(g.at||[0,0,0])
+        .setRotation([Math.cos(a)*Math.sin(b),Math.sin(a)*Math.cos(b),-Math.sin(a)*Math.sin(b),Math.cos(a)*Math.cos(b)]);
+    };
+    for(const g of [...this.panels,this.far]){
+      const n=node(g);
+      scene.addChild(n);
+      // Its parts are given in the model's frame. The node wants them in the panel's: turned back about the vertical, then tilted back.
+      for(const c of g.parts_??[])if(c.parts.size){
+        const [x,y,z]=offset([0,0,0],-g.yaw,...sub(c.at,g.at)),q=-g.pitch,t=(c.yaw-g.yaw)/2;
+        const [cx,sx]=[Math.cos(q/2),Math.sin(q/2)];
+        n.addChild(node(c).setTranslation([x,y*Math.cos(q)-z*Math.sin(q),y*Math.sin(q)+z*Math.cos(q)]).setRotation([sx*Math.cos(t),cx*Math.sin(t),sx*Math.sin(t),cx*Math.cos(t)]));
+      }
     }
     const {lamps,banks,screens,volumes,places,firstSet}=this;
     for(const volume of volumes)volume.file=volume.name+'.bin';
@@ -163,7 +184,8 @@ export function bank(model,name,front,yaw,width,count,rise,depth,seat,support,op
   const len=count*depth,H=rise*count,theta=Math.atan2(H,len),c=Math.cos(theta),s=Math.sin(theta);
   const at=(u,v,w)=>offset(front,yaw,u,v,w);
   const slab=model.add(name,'stair','steelDeck',at(0,H/2-.13*c,len/2+.13*s),[width,.26,Math.hypot(len,H)],null,{yaw,pitch:-theta,support});
-  const p=(u,v,w)=>[u,(v-H/2)*c-(w-len/2)*s+.13,(w-len/2)*c+(v-H/2)*s];
+  // Centre each drawn step on the walking slope. At the two edges the error is now half a rise.
+  const sink=opts.sink??0,p=(u,V,w)=>{const v=V-sink;return [u,(v-H/2)*c-(w-len/2)*s+.13,(w-len/2)*c+(v-H/2)*s]};
   const edge=d=>(width+(opts.flare||0)*d/len)/2;
   const l=edge(0),r=edge(len);
   if(opts.flare){
@@ -176,16 +198,20 @@ export function bank(model,name,front,yaw,width,count,rise,depth,seat,support,op
     const a=depth*i,b=a+depth,y=rise*(i+1),u=edge(a),v=edge(b);
     slab.face('concreteWorn#978e80',p(-u,y,a),p(u,y,a),p(u,y-rise,a),p(-u,y-rise,a));
     slab.face('concreteWorn#978e80',p(-u,y,a),p(-v,y,b),p(v,y,b),p(u,y,a));
-    for(const sign of sides){
+    for(const sign of opts.closed?[]:sides){
       const q=[p(u*sign,y,a),p(v*sign,y,b),p(v*sign,y-.5,b),p(u*sign,y-.5,a)];
       slab.face(C,...(sign>0?q:q.reverse()));
     }
     const style=typeof seat==='function'?seat(i):seat;
-    const inset=u-.1;
+    const inset=u-(opts.closed ? .15 : .1);
     // `used(row, seat)`: what years and an army have done to it. Nothing is added: a seat that is gone costs less than one that is there.
     const count_=Math.floor(inset*2/.51),worn=opts.used&&style!==steel?range(count_).map(j=>opts.used(i,j)??{}):[];
     const strips=worn.some(w=>w.gone)?worn.reduce((all,w,j)=>{const x=-inset+2*inset*j/count_,X=x+2*inset/count_,last=all.at(-1);if(!w.gone)last&&Math.abs(last[1]-x)<1e-6?last[1]=X:all.push([x,X]);return all},[]):[[-inset,inset]];
     for(const [f,t] of strips){
+    if(opts.closed){
+      // A dark folded pedestal under each unbroken stretch of seat pans. No metal across an empty place.
+      slab.face(iron,p(f,y+.32,a+.2),p(t,y+.32,a+.2),p(t,y,a+.2),p(f,y,a+.2));
+    }
     slab.face(style,p(f,y+.32,a+.07),p(f,y+.32,a+.47),p(t,y+.32,a+.47),p(t,y+.32,a+.07));
     slab.face(style,p(f,y+.32,a+.07),p(t,y+.32,a+.07),p(t,y+.24,a+.07),p(f,y+.24,a+.07));
     }
@@ -215,12 +241,15 @@ export function bank(model,name,front,yaw,width,count,rise,depth,seat,support,op
         const q=[P(x+.043,high,a+.54),P(U-.043,high,a+.54),P(U,y+.34,a+.45),P(x,y+.34,a+.45)];
         slab.face(own,...q);slab.face(own,...q.reverse());
         slab.face(style===red?'paint#9b4354':'paint#c6a161',P(x+.043,high,a+.54),P(x+.043,high+.024,a+.588),P(U-.043,high+.024,a+.588),P(U-.043,high,a+.54));
-        slab.face(iron,p(x,y+.42,a+.02),p(x,y+.42,a+.465),p(x+.037,y+.42,a+.465),p(x+.037,y+.42,a+.02));
+        // The arm is four centimetres wide: from below nobody sees it any more in the rows further up.
+        if(i<(opts.arms??Infinity))slab.face(iron,p(x,y+.42,a+.02),p(x,y+.42,a+.465),p(x+.037,y+.42,a+.465),p(x+.037,y+.42,a+.02));
       }
     }
   }
-  slab.face(C,p(-l,-.27,0),p(l,-.27,0),p(r,H-.27,len),p(-r,H-.27,len));
+  if(!opts.closed)slab.face(C,p(-l,-.27,0),p(l,-.27,0),p(r,H-.27,len),p(-r,H-.27,len));
   slab.face(C,p(-r,H-.27,len),p(r,H-.27,len),p(r,H,len),p(-r,H,len));
+  // What closes it (`closed`) is put on by the hall itself, see strahan/stands.mjs.
+  slab.bank={front,yaw,width,count,rise,depth,flare:opts.flare??0,sink};
   return slab;
 }
 export function kiosk(m,x,z,y,yaw,support=[],width=6){
@@ -264,6 +293,8 @@ export function racks(m,x,z,base,n,support=[]){
           const a=j*pi/6,b=a+pi/6;
           const p=(x,t)=>[x,.13+.23*Math.cos(t),.69+.23*Math.sin(t)];
           g.face(k===2?iron:black,p(X-.04,a),p(X-.04,b),p(X+.04,b),p(X+.04,a));
+          // The inner two are covered by the next one.
+          if(m.info.slug==='strahan'&&k<2)continue;
           const cap=[[X+s*.04,.13,.69],p(X+s*.04,a),p(X+s*.04,b)];g.face(iron,...(s>0?cap:cap.reverse()));
         }
       }

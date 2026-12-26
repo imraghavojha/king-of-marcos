@@ -1,7 +1,7 @@
 import { Button, type PlayerState, type VehicleState, type WeaponId } from '../../shared/types.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import type { Scene } from './engine.ts';
-import { FLAT } from './mixer.ts';
+import { BARE, FLAT } from './mixer.ts';
 import { Steps } from './steps.ts';
 import { airOf } from './under.ts';
 
@@ -12,7 +12,6 @@ interface Track { reload: number; step: number; stance: string; weapon: string; 
 export class Players {
   private readonly scene: Scene;
   private readonly tracks = new Map<number, Track>();
-  private said = 0;
   readonly steps: Steps;
   constructor(scene: Scene) { this.scene = scene; this.steps = new Steps(scene); }
   reset() { this.tracks.clear(); this.steps.reset(); }
@@ -23,13 +22,9 @@ export class Players {
       const own = p.id === me, state = own ? ctx.local?.state ?? p : p, at = own ? ctx.local?.position ?? p.position : p.position;
       this.follow(state, at[0], at[1], at[2], own, dt);
       if (!own || p.health <= 0) continue;
-      const [beat, pace] = state.under ? this.scene.under.heart(airOf(state, ctx.level?.world)) : [-Infinity, 1], weak = p.health < 34 ? (34 - p.health) / 6 - 4 : -Infinity;
-      if (Math.max(weak, beat) > -Infinity) mixer.hold('heart', 'heart', 0, 0, 0, Math.max(weak, beat), FLAT, Math.max(pace, weak > -Infinity ? 1 + (34 - p.health) / 90 : 0));
-      // He holds it. That is the whole of it.
-      if (state.under) continue;
-      const lungs = this.scene.tells.lungs(dt, Math.hypot(state.velocity[0], state.velocity[2]), state.stance === 'crouch', state.vehicle !== null), hurt = p.health < 50 ? (50 - p.health) / 8 - 9 : -Infinity;
-      const breath = lungs === -Infinity ? lungs : Math.max(hurt, lungs ?? -Infinity);
-      if (breath > -Infinity) mixer.hold('breath', 'player.breath', 0, 0, 0, breath, FLAT);
+      const [beat, pace] = state.under ? this.scene.under.heart(airOf(state, ctx.level?.world)) : [-Infinity, 1], shock = this.scene.after.heart, weak = p.health < 34 ? (34 - p.health) / 6 - 4 : -Infinity;
+      if (Math.max(weak, beat, shock[0]) > -Infinity) mixer.hold('heart', 'heart', 0, 0, 0, Math.max(weak, beat, shock[0]), FLAT | BARE, Math.max(pace, shock[0] > -Infinity ? shock[1] : 0, weak > -Infinity ? 1 + (34 - p.health) / 90 : 0));
+      this.scene.lungs.update(dt, state);
     }
   }
 
@@ -41,7 +36,14 @@ export class Players {
     this.steps.update(p, x, y, z, own, dt, !swims && p.vehicle === null && (p.stance === 'stand' || p.stance === 'crouch'));
     if (p.stance === 'air') t.fall = Math.max(t.fall, -p.velocity[1]);
     if (p.stance !== t.stance) {
-      if (t.stance === 'air' && t.fall > 2 && !swims) { this.steps.land(p.id); mixer.play('land', x, y, z, trim + Math.min(4, t.fall - 5), f); mixer.play(ground(x, y, z), x, y, z, trim + 2, f); }
+      if (t.stance === 'air' && t.fall > 2 && !swims && p.vehicle === null) {
+        this.steps.land(p.id);
+        const foot = ground(x, y, z), hard = foot === 'foot.concrete' || foot === 'foot.tile' || foot === 'foot.metal';
+        const load = Math.min(1, (t.fall - 2) / 7);
+        // The existing landing take contains concrete. Sink that layer into softer ground.
+        mixer.play('land', x, y, z, trim + Math.min(4, t.fall - 5) - (hard ? 2 : 9), f, 1.04 - 0.21 * load);
+        mixer.play(foot, x, y, z, trim + 2 - (1 - load) * 3, f, 0.98 - 0.13 * load);
+      }
       if (p.stance !== 'air') t.fall = 0;
       if (p.stunt || p.under || swims) { /* stunt.ts and under.ts */ }
       else if (p.stance === 'slide' || p.stance === 'dive') mixer.play('slide', x, y, z, trim, f);
@@ -65,7 +67,7 @@ export class Players {
   /** Each step of a reload has its own click. Shells go in one by one. */
   private reload(p: PlayerState, t: Track, x: number, y: number, z: number, f: number, dt: number) {
     const { mixer } = this.scene, gun: string = p.weapon === 'revolver' || p.weapon === 'grenadeLauncher' ? 'doubleBarrel' : p.weapon, w = WEAPON_STATS[p.weapon];
-    if (this.scene.touch.linked) { if (p.reloading && t.step < 0 && p.id !== this.scene.me) this.say(p.id, 'reload'); t.step = p.reloading ? 0 : -1; return; }
+    if (this.scene.touch.linked) { if (p.reloading && t.step < 0 && p.id !== this.scene.me) this.scene.friends.say('reload', p.id); t.step = p.reloading ? 0 : -1; return; }
     if (!p.reloading || !w.reload.length) {
       // The last shell is in: close the action.
       if (w.perShell && t.step >= 0) mixer.play(`mech.${gun}.rack`, x, y, z, -2, f);
@@ -73,7 +75,7 @@ export class Players {
       return;
     }
     if (p.weapon === 'crossbow') { if (t.step < 0) { t.step = 0; mixer.play('crossbow.wind', x, y, z, 0, f, 1.4); } return; }
-    if (t.step < 0 && p.id !== this.scene.me) this.say(p.id, 'reload');
+    if (t.step < 0 && p.id !== this.scene.me) this.scene.friends.say('reload', p.id);
     if (w.perShell && t.step >= 0 && p.ammo > t.ammo) { mixer.play(`mech.${gun}.magIn`, x, y, z, 0, f); return; }
     const at = (t.reload += dt) * 30, open = w.reload[0].ticks, insert = open + w.reload[1].ticks;
     const step = at < 2 ? 0 : at < open ? 1 : at < insert ? 2 : 3;
@@ -82,16 +84,6 @@ export class Players {
     if (step === 2 && !w.perShell) mixer.play(`mech.${gun}.magIn`, x, y, z, 0, f, 1, (w.reload[1].ticks / 30) * 0.45);
     if (step === 3 && !w.perShell && p.weapon !== 'revolver') mixer.play(`mech.${gun}.rack`, x, y, z, 0, f);
     t.step = step;
-  }
-
-  /** A friend calls something out. Rare, and never two at once. */
-  say(player: number, what: string) {
-    const { mixer, voices, ctx } = this.scene, p = ctx.snapshot?.players.find((q) => q.id === player);
-    if (!p || mixer.now < this.said) return;
-    const id = voices.pick(`player.${p.character}.${what}`);
-    if (!id) return;
-    this.said = mixer.now + 6;
-    mixer.play(id, p.position[0], p.position[1] + 1.6, p.position[2]);
   }
 }
 
@@ -118,22 +110,22 @@ export class Garage {
 
   update(dt: number) {
     if ((this.wait -= dt) > 0) return;
-    this.wait = 0.05;
+    const past = 0.05 - this.wait; this.wait = 0.05;
     const { ctx, mixer } = this.scene;
     for (const v of ctx.snapshot?.vehicles ?? []) {
       const [x, y, z] = v.position, d = mixer.distance(x, y, z);
       if (d > 220) continue;
       let c = this.cars.get(v.id);
-      if (!c) this.cars.set(v.id, (c = { revs: 0, speed: 0, vx: v.velocity[0], vz: v.velocity[2], crash: 0, on: false, steady: 0, gear: 0, keys: ['a', 'b', 'tire', 'skid', 'hoof'].map((k) => `car:${v.id}:${k}`) }));
+      if (!c) this.cars.set(v.id, (c = { revs: 0, speed: 0, vx: v.velocity[0], vz: v.velocity[2], crash: 0, on: false, steady: 0, gear: 0, keys: ['a', 'b', 'tire', 'skid'].map((k) => `car:${v.id}:${k}`) }));
       const speed = Math.hypot(v.velocity[0], v.velocity[2]), jolt = Math.hypot(v.velocity[0] - c.vx, v.velocity[2] - c.vz);
       const running = v.health > 0 && (v.occupants.length > 0 || speed > 0.8);
       if (running && !c.on && ENGINES[v.kind] && v.kind !== 'glassBoat') mixer.play('engine.start', x, y, z);
       c.on = running;
-      if (jolt > 4.5 && mixer.now > c.crash) { c.crash = mixer.now + 0.5; if (jolt > 8) mixer.play('car.crash', x, y, z, Math.min(3, jolt / 3 - 4)); else mixer.play('car.hit', x, y, z); }
+      if (v.kind !== 'horse' && jolt > 4.5 && mixer.now > c.crash) { c.crash = mixer.now + 0.5; if (jolt > 8) mixer.play('car.crash', x, y, z, Math.min(3, jolt / 3 - 4)); else mixer.play('car.hit', x, y, z); }
       const push = (speed - c.speed) / 0.05;
       c.vx = v.velocity[0]; c.vz = v.velocity[2]; c.speed = speed;
       if (!running) continue;
-      if (v.kind === 'horse') { if (speed > 0.6) mixer.hold(c.keys[4], speed < 3 ? 'horse.walk' : this.scene.soft(x, z) ? 'horse.gallop.grass' : 'horse.gallop.road', x, y, z); continue; }
+      if (v.kind === 'horse') { if (speed > 0.6) this.scene.riders.carry(v.id, x, y, z, speed, past); continue; }
       if (v.kind === 'golfCart') { mixer.hold(c.keys[0], 'engine.cart', x, y, z, Math.min(2, speed / 2 - 6), 0, 0.7 + speed / 14); continue; }
       const [set, gears, top, db] = ENGINES[v.kind]!;
       // Revs climb through each gear and drop at the change.

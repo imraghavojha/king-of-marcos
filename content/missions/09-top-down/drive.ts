@@ -23,6 +23,8 @@ export const POST: At = [108.4, 80], LANE = { from: 82, to: 134, half: 3.4 };
 const THROW = 101, WAITS = 8;
 /** And before the last one somebody steps out who has asked every cart since yesterday. */
 const KIN = 121, KNEELS = 7, GOES = 24;
+/** He comes from no farther than this, metres. With 16 m to walk the van stands so long that whoever drives takes it for stuck and gets out. */
+const CLOSE = 10;
 /** The night guard has understood it. If none of the four gets out he does, three seconds after he has said it. Seconds after `drive/found`, and how long he walks. */
 const GETS_OUT = 5, WALKS = 1.3;
 const guarded = (c: C) => since(c, 'guard/follows') >= 0 && !!c.person('guard');
@@ -209,7 +211,8 @@ function kin(c: C, car: { position: Vec3; yaw: number }) {
   const n = c.counters, v = host(c).s.army.view, t = since(c, 'drive/kin');
   if (n['drive/kin/id'] === undefined) {
     // Any of those who stand close by. He may have to push his way through.
-    const all = ['ranks', 'front', 'street'].flatMap((group) => men(c, group)).filter((i) => v.pose[i] !== 7 && flat(car.position, [v.x[i], v.z[i]]) < 17), near = all[(c.tick * 7 + car.position[0] * 100 | 0) % all.length];
+    const about = ['ranks', 'front', 'street'].flatMap((group) => men(c, group)).filter((i) => v.pose[i] !== 7 && flat(car.position, [v.x[i], v.z[i]]) < 17);
+    const close = about.filter((i) => flat(car.position, [v.x[i], v.z[i]]) < CLOSE), all = close.length ? close : about, near = all[(c.tick * 7 + car.position[0] * 100 | 0) % all.length];
     if (near === undefined) return;
     n['drive/kin/id'] = v.id[near];
   }

@@ -1,5 +1,6 @@
 import type { Vec3 } from '../shared/types.ts';
 import { contact } from './body.ts';
+import { dreads } from './dread.ts';
 import type { Game } from './index.ts';
 import { anim as A, counter, unit as U, type State } from './state.ts';
 
@@ -86,7 +87,7 @@ export function shock(g: Game, { at: [x, y, z], reach = 12, captain, not = [], s
     const d = Math.hypot(v.x[i] - x, v.z[i] - z);
     if (d > reach || !(a.hp[i] > 0) || Math.abs(v.y[i] - y) > 2 || v.pose[i] === FLEES || v.pose[i] === SPECTATES) continue;
     if (a.boss[i] || v.unit[i] === U.boss || v.engine[i] || v.flags[i] & 8 || v.unit[i] === U.dog || v.water[i] || a.climb[i] || a.thrown[i] || a.dazed[i] || a.stun[i]) continue;
-    if (named(not, i)) continue;
+    if (named(not, i) || dreads(g, i)) continue;
     near.push({ i, d, sees: !w.covered(x, y + 1.4, z, v.x[i], v.y[i] + 1.4, v.z[i]), still: named(still, i) });
   }
   if (!near.length) return;

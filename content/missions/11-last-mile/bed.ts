@@ -68,6 +68,9 @@ export function board(c: C, i: number, car: Car, slot: number) {
   c.counters[k + '/s'] = slot;
   c.counters[k + '/t'] = c.tick;
   c.counters[k + '/g'] = 1;
+  // Where he comes from, seen from the car: from there he jumps.
+  const v = g.s.army.view, dx = v.x[i] - car.position[0], dz = v.z[i] - car.position[2], sin = Math.sin(car.yaw), cos = Math.cos(car.yaw);
+  [c.counters[k + '/x'], c.counters[k + '/f'], c.counters[k + '/y']] = [dx * cos - dz * sin, -dx * sin - dz * cos, v.y[i] - car.position[1] + (v.flags[i] & 8 ? 0.9 : 0)];
   saddle(g, i, false);
   g.s.army.deck[i] = car.id + 1;
   own(g, i);
@@ -80,7 +83,7 @@ export function board(c: C, i: number, car: Car, slot: number) {
   }
 }
 export function forget(c: C, id: number) {
-  for (const s of ['', '/s', '/t', '/g', '/b', '/sways']) delete c.counters[`on/${id}${s}`];
+  for (const s of ['', '/s', '/t', '/g', '/b', '/sways', '/x', '/f', '/y']) delete c.counters[`on/${id}${s}`];
 }
 /** Off he goes, the way the car was not going. */
 export function thrown(c: C, i: number, car: Car, side: number) {
@@ -109,13 +112,15 @@ export const STRIKES = 36;
 export const BEAT = 110;
 /** Ticks for which the one at the wheel keeps his head down after a bullet. */
 export const DUCKS = 45;
-const CLIMB = 1.2,
+/** Ticks from the saddle, or from the kerb, to his place on the car. */
+const JUMPS = 14;
+const CLIMB = 1.2, /** Seconds after which his hand is on her. */ REACHES = 11,
   /** Then his arms get tired, and so long later he lets go, even of somebody who only ever drives straight on. */
   TIRED = 11, SPENT = 11;
 /** So much is left to whoever rides along with the thief: the garage comes after it. */
 const SPARED = 45, /** With three or four there is always somebody who is still on his feet. */ SPARED_CREW = 25;
-/** `takes`: what happens when one has stood behind the driver for so long that he can reach what they came for. */
-export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
+/** `takes`: what happens when one has stood behind the driver for so long that he can reach what they came for. `soon`: not yet, but somebody should come for it. `waits`: he only holds on to it. */
+export function beds(c: C, takes?: (i: number, car: Car, soon?: boolean) => boolean, waits?: (car: Car) => boolean) {
   const { counters } = c, g = host(c), a = g.s.army, v = a.view;
   const sway = new Map<number, [number, number]>();
   for (const car of g.s.vehicles) {
@@ -150,6 +155,12 @@ export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
     }
     const at = seat(car, slot), rise = Math.min(1, t / CLIMB);
     [v.x[i], v.y[i], v.z[i]] = [at[0], at[1] - (1 - rise) * 0.45, at[2]];
+    // The first moments he is on his way to it, in an arc from where he was. Everything else about him has already begun.
+    const jumps = (c.tick - counters[k + '/t']) / JUMPS;
+    if (jumps < 1 && counters[k + '/x'] !== undefined) {
+      const from = point(car, [counters[k + '/x'], counters[k + '/f'], counters[k + '/y']]), u = jumps * jumps * (3 - 2 * jumps);
+      [v.x[i], v.y[i], v.z[i]] = [from[0] + (v.x[i] - from[0]) * u, from[1] + (v.y[i] - from[1]) * u + (wheel ? 0.2 : 1.6) * u * (1 - u), from[2] + (v.z[i] - from[2]) * u];
+    }
     a.deck[i] = car.id + 1;
     a.vy[i] = 0;
     own(g, i);
@@ -192,6 +203,8 @@ export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
     }
     if (t < CLIMB || c.tick < (counters['air/until'] ?? 0)) continue;
     if (t > 4 && mark(c, 'said/shake')) c.act(lines.shake);
+    if (t > REACHES - 5 && takes?.(i, car, t <= REACHES)) continue;
+    if (t > REACHES && waits?.(car)) continue;
     // One after the other. Three axes at once are nothing anybody could answer.
     const turn = `car/${car.id}/blow`;
     if (counters[k + '/b'] === undefined || c.tick - counters[k + '/b'] > 77) {
@@ -213,6 +226,5 @@ export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
       const rides = car.occupants[0] === THIEF;
       if (p && !(rides && p.health <= (c.players.length > 2 ? SPARED_CREW : SPARED))) hurt(g, p, p === wheel || c.players.length < 3 ? 7 : 14, [v.x[i], v.y[i], v.z[i]], true, true);
     }
-    if (t > 11 && takes?.(i, car)) continue;
   }
 }

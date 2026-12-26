@@ -386,7 +386,7 @@ export function take(c: C, tag: string) {
   c.act({ moveProp: 'taken', at });
   cue(c, 'deep/takes');
   eachSoldier(c, (i, x, y, z) => { if (Math.hypot(x - at[0], z - at[2]) < 5) ids.push(g.s.army.view.id[i]); });
-  for (const id of ids) c.retire(id);
+  for (const id of ids) c.retire(id, true);
   v.health = 0;
   // As the engine does with what a piece has taken away: nobody finds it there.
   v.held = 0;

@@ -1,6 +1,7 @@
 // Somebody dies, something blows up, something comes down: what the people next to it do. Without a graphics chip.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { Course } from '../../src/shared/course.ts';
 import type { SimEvent, Vec3 } from '../../src/shared/types.ts';
 import type { Pose } from '../../src/client/stage/folk/mind.ts';
 import type { Frame, Note } from '../../src/client/stage/score.ts';
@@ -210,4 +211,18 @@ test('whoever pushes a car that rolls ducks behind it and goes on, and one that 
   }
   const out = play(many('push'), { [T0]: [bang(AT)] }, 8);
   assert.ok(out.every((m) => [...m.values()].every((n) => n.pose === 'push')));
+});
+test('something large is on its way: they look up before it strikes, and the blow still comes on top of it', () => {
+  const course = new Course({ pieces: [{ id: 'slab', at: [0, 10, 0], blocks: [{ at: [0, 0, 0], half: [3, 0.2, 2] }], keys: [{ t: 0.1 }, { t: 1.5, move: [0, -9.8, 0], ease: 'fall' }], cues: [{ t: 1.5, what: 'hit', energy: 0.8 }] }] });
+  course.state.starts[0] = T0;
+  const all = many('wait', 30), shock = new Shock(), level = { ...open, course }, hit = T0 + 45, before = new Set<string>(), after = new Set<string>();
+  for (let k = 0; k < hit + 60; k++) {
+    const f = { t: 10 + k / 30, notes: all(), s: { players: [], people: [] } } as unknown as Frame, calm = all();
+    course.now = k;
+    if (k === hit) shock.events([{ type: 'heave', piece: 'slab', what: 'hit', position: [0, 0, 0], energy: 0.8 } as unknown as SimEvent]);
+    shock.apply(f, level);
+    f.notes.forEach((n, i) => { if (differs(n, calm[i])) (k < hit ? before : after).add(n.key + (k < hit ? '' : n.pose)); });
+  }
+  assert.ok(before.size >= 15, `${before.size} of 30 show something before it strikes`);
+  assert.ok([...after].some((k) => k.endsWith('startle') || k.endsWith('cower')), 'and some go down when it does');
 });

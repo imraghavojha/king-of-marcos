@@ -8,14 +8,14 @@ export const SIZE = 20;
 export const OP = { start: 1, aim: 2, move: 3, rate: 4, stop: 5, ear: 6, room: 7, set: 8, burst: 9 } as const;
 /** How a voice gets its place. flat: inside the head. pan: left and right. near: also the delay and the shadow of a head. */
 export const FLAT_MODE = 0, PAN_MODE = 1, NEAR_MODE = 2;
-export const BUS = { loud: 0, world: 1, music: 2, voice: 3, ui: 4, line: 5 } as const;
+export const BUS = { loud: 0, world: 1, music: 2, voice: 3, ui: 4, line: 5, ear: 6 } as const;
 export interface CoreOptions { voices: number; lean: boolean; meter: boolean }
 
 /**
  * Buses: 0 guns and blasts, 1 everything else in the world, 2 music, 3 speech, 4 interface and whatever nothing may duck, 5 words that must be understood.
  */
 export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' | 'stop' | 'ear' | 'room' | 'set' | 'burst', number>, options: CoreOptions, send: (levels: Float32Array) => void) {
-  const N = 128, TAU = Math.PI * 2, BUSES = 6, UNIT = 1 / 16384;
+  const N = 128, TAU = Math.PI * 2, BUSES = 6, ALL = 7, UNIT = 1 / 16384;
   const coefficient = (hz: number, rate = RATE) => 1 - Math.exp((-TAU * hz) / rate);
 
   interface Take { a: Int16Array; b: Int16Array | null; n: number }
@@ -30,8 +30,8 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
   }
   const voices = Array.from({ length: options.voices }, () => new Voice());
   const takes = new Map<number, Take>();
-  const L: Float32Array[] = [], R: Float32Array[] = [], used = new Uint8Array(BUSES), wet = new Float32Array(N);
-  for (let i = 0; i < BUSES; i++) { L.push(new Float32Array(N)); R.push(new Float32Array(N)); }
+  const L: Float32Array[] = [], R: Float32Array[] = [], used = new Uint8Array(ALL), wet = new Float32Array(N);
+  for (let i = 0; i < ALL; i++) { L.push(new Float32Array(N)); R.push(new Float32Array(N)); }
   let wetUsed = false;
   let ex = 0, ey = 0, ez = 0, rx = 1, ry = 0, rz = 0;
 
@@ -169,7 +169,7 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
     // How loud the shooting and the talking are right now.
     m.loud = near(m.loud, used[0] ? power(L[0], R[0]) : 0, 0.004, 0.16); m.voice = near(m.voice, used[3] ? power(L[3], R[3]) : 0, 0.03, 0.35); m.duck = near(m.duck, set.duck, 0.06, 0.4);
     const over = Math.max(0, 10 * Math.log10(m.loud + 1e-9) + 27), speech = Math.min(1, Math.max(0, (10 * Math.log10(m.voice + 1e-9) + 42) / 14));
-    const world = 10 ** (-(Math.min(7, over * 0.42) + speech * 1.2 + m.duck) / 20), music = 10 ** (-(Math.min(5.5, over * 0.34) + speech * 2 + m.duck * 0.8) / 20), g5 = 10 ** ((-m.duck * 0.8) / 20), talk = 10 ** (-Math.min(2.5, over * 0.15) / 20);
+    const world = 10 ** (-(Math.min(7, over * 0.42) + speech * 1.2 + m.duck) / 20), music = 10 ** (-(Math.min(5.5, over * 0.34) + speech * 2 + m.duck * 0.8) / 20), g5 = 10 ** ((-m.duck * 0.8) / 20), talk = 10 ** (-(Math.min(2.5, over * 0.15) + m.duck * 0.8) / 20);
     const dw = (world - m.world) / N, dm = (music - m.music) / N, dt = (talk - m.talk) / N;
     l.fill(0); r.fill(0);
     if (used[0]) { const a = L[0], b = R[0]; for (let i = 0; i < N; i++) { l[i] = shave(a[i]) * g5; r[i] = shave(b[i]) * g5; } }
@@ -183,10 +183,10 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
     // Slow levelling. Gentle by default. Night mode pulls quiet and loud together.
     let s = 0; for (let i = 0; i < N; i += 2) s += l[i] * l[i] + r[i] * r[i]; s /= N;
     m.slow = near(m.slow, s, 0.012, 0.3);
-    // Shots may stay loud. Only noise that lasts for seconds is brought down.
-    m.long = near(m.long, s, 1.2, 2);
+    // Shots may stay loud. A battle as a whole is brought down, so slowly that a burst stays louder than the pause after it.
+    m.long = near(m.long, s, 5, 8);
     const level = 10 * Math.log10(m.slow + 1e-9), lasting = 10 * Math.log10(m.long + 1e-9);
-    const day = -Math.max(0, level + 14) * 0.5 - Math.max(0, level + 9) * 0.4 - Math.max(0, Math.min(7, (lasting + 13) * 0.75)), dark = level < -30 ? Math.min(9, Math.max(0, (level + 72) * 0.25)) : 9 - (level + 30) * 0.8;
+    const day = -Math.max(0, level + 13) * 0.28 - Math.max(0, level + 8) * 0.4 - Math.max(0, Math.min(8, (lasting + 17) * 0.8)), dark = level < -30 ? Math.min(9, Math.max(0, (level + 72) * 0.25)) : 9 - (level + 30) * 0.8;
     const target = 10 ** ((day + (dark - 5 - day) * set.night) / 20), g0 = m.night, dg = (target - g0) / N, mono = set.mono, W = wants.length; m.night = target;
     // The dull moment after a blast, and the volume.
     m.hear += (set.hearing - m.hear) * (1 - Math.exp(-k / 0.05)); const v0 = m.volume; m.volume += (set.volume - m.volume) * (1 - Math.exp(-k / 0.04)); const dv = (m.volume - v0) / N, dull = m.hear < 0.97, h = dull ? coefficient(Math.min(20000, 22000 * m.hear ** 3)) : 1;
@@ -209,6 +209,8 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
       if (dull) { h1 += (ox - h1) * h; h2 += (h1 - h2) * h; h3 += (oy - h3) * h; h4 += (h3 - h4) * h; l[i] = h2; r[i] = h4; } else { l[i] = ox; r[i] = oy; }
     }
     if (!dull) { h1 = h2 = l[N - 1]; h3 = h4 = r[N - 1]; }
+    // What rings in the ear itself is not dulled by it. It is quiet, so it needs no limiter.
+    if (used[6]) { const a = L[6], b = R[6]; for (let i = 0; i < N; i++) { const v = v0 + dv * i; l[i] = Math.max(-0.98, Math.min(0.98, l[i] + a[i] * v)); r[i] = Math.max(-0.98, Math.min(0.98, r[i] + b[i] * v)); } }
     hl[0] = l0; hl[1] = l1; hl[2] = l2; hl[3] = l3; hl[4] = l4; hl[5] = l5; hl[6] = l6; hr[0] = r0; hr[1] = r1; hr[2] = r2; hr[3] = r3; hr[4] = r4; hr[5] = r5; hr[6] = r6;
     sum = 0; for (let i = 0; i < LOOK; i++) sum += g[i];
     m.at = at; m.min = min; m.wat = wat; m.floor = floor; m.sum = sum; m.h1 = h1; m.h2 = h2; m.h3 = h3; m.h4 = h4;
@@ -295,7 +297,7 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
   let now = 0;
   function render(l: Float32Array, r: Float32Array, frame: number) {
     now = frame;
-    for (let q = 0; q < BUSES; q++) if (used[q]) { L[q].fill(0); R[q].fill(0); used[q] = 0; }
+    for (let q = 0; q < ALL; q++) if (used[q]) { L[q].fill(0); R[q].fill(0); used[q] = 0; }
     if (wetUsed) { wet.fill(0); wetUsed = false; }
     for (let i = 0; i < voices.length; i++) {
       const v = voices[i];

@@ -96,11 +96,12 @@ class Section:
         return out
 
     # ---- harmony ----
-    def pad(s, inst, center, n=3, vel=.4, players=3, env=((0, .6), (.4, 1), (1, .7)), hold=1, spread=.6, pan_=0, **kw):
+    def pad(s, inst, center, n=3, vel=.4, players=3, env=((0, .6), (.4, 1), (1, .7)), hold=1, spread=.6, pan_=0, only=None, **kw):
         x = s.buf(); b = 0
         while b < s.bars:
             k = 1
-            while b + k < s.bars and k < hold and s.prog[b + k] == s.prog[b]: k += 1
+            if only is not None and b not in only: b += 1; continue
+            while b + k < s.bars and k < hold and s.prog[b + k] == s.prog[b] and (only is None or b + k in only): k += 1
             for m in voic(s.prog[b], center, n): add(x, section(inst, m, k * s.beats * s.spb, vel, players, spread, pan_, s.seed + b * 7, env=env, rel=.5, att=.12, **kw), s.at(b) * SR)
             b += k
         return x
@@ -121,15 +122,17 @@ class Section:
             b += k
         return x
     # ---- rhythm ----
-    def ost(s, inst, floor, pat, div=4, vel=.6, players=3, pan_=0, dur=.9, octs=(0,), center=None, swing=0.0, accent=4):
+    def ost(s, inst, floor, pat, div=4, vel=.6, players=3, pan_=0, dur=.9, octs=(0,), center=None, swing=0.0, accent=4, only=None, **kw):
         """pat: per step, digits index chord tones above the bass, '.' rests, '^' before a digit raises an octave."""
         x = s.buf(); steps = re.findall(r'\^?\d|\.', pat); st_ = s.spb / div; tot = int(s.bars * s.beats * div); rng = np.random.default_rng(s.seed + int(floor))
         for i in range(tot):
             k = steps[i % len(steps)]
             if k == '.': continue
-            b = int(i / div / s.beats + 1e-6); r, pcs, bs = chord(s.prog[b]); up = k[0] == '^'; d = int(k[-1]); base = low(bs, floor); tones = [base] + [low(p, base + 1) for p in sorted(pcs, key=lambda p: (p - bs) % 12) if p != bs] + [base + 12]
+            b = int(i / div / s.beats + 1e-6)
+            if only is not None and b not in only: continue
+            r, pcs, bs = chord(s.prog[b]); up = k[0] == '^'; d = int(k[-1]); base = low(bs, floor); tones = [base] + [low(p, base + 1) for p in sorted(pcs, key=lambda p: (p - bs) % 12) if p != bs] + [base + 12]
             m = tones[d % len(tones)] + 12 * (d // len(tones)) + 12 * up; v = vel * (1.12 if i % accent == 0 else .8) * rng.uniform(.9, 1.06)
-            for o in octs: add(x, section(inst, m + o, st_ * dur, min(v, 1), players, .4, pan_, s.seed + i, rel=.14, looped=False, time=.008), (i * st_ + (swing * st_ if i % 2 else 0) + rng.normal(0, .003)) * SR)
+            for o in octs: add(x, section(inst, m + o, st_ * dur, min(v, 1), players, .4, pan_, s.seed + i, **{**dict(rel=.14, looped=False, time=.008), **kw}), (i * st_ + (swing * st_ if i % 2 else 0) + rng.normal(0, .003)) * SR)
         return x
     def perc(s, grid, div=4, human=.004, wide=.5, vel=1.0, build=None):
         """grid: {drum: pattern}. '.' rest, 1-9 velocity, 'r' three-stroke ruff. Patterns loop."""
@@ -166,6 +169,23 @@ class Section:
             t += b * s.spb
         return x
     # ---- characters ----
+    def bows(s, i, low, high, plan, arc, db_, lead=(1, 0)):
+        """Strings that do not do one thing for eight bars. plan, one letter a bar: s the bow bounces, l long strokes on the string, t it trembles, p plucked.
+        arc: how hard they play in each bar, 0 to 1. low, high: patterns for the cellos and the violas."""
+        t = [(0, 20 * np.log10(arc[0]))] + [((b + .55) / s.bars, 20 * np.log10(v)) for b, v in enumerate(arc)] + [(1.2, 20 * np.log10(arc[-1]))]
+        for k in 'sltp':
+            bars = {b for b in range(s.bars) if plan[b % len(plan)] == k}
+            if not bars: continue
+            hard = float(np.mean([arc[b] for b in bars])); kw = dict(only=bars)
+            if k == 's': s.put('pulse', s.ost('vcS', 38, low, 4, .35 + .5 * hard, 4, -.3, **kw), db_, -9, swell=t); s.put('pulse', s.ost('vlaS', 50, high, 4, .3 + .45 * hard, 3, .35, **kw), db_ - 3, -8, swell=t)
+            if k == 'l': s.put('pulse', s.ost('vc', 38, '01211021', 2, .3 + .5 * hard, 4, -.3, 1.05, rel=.12, att=.03, looped=True, **kw), db_ - 1, -8, swell=t); s.put('pulse', s.ost('vla', 50, '2.1.0.1.', 2, .3 + .45 * hard, 3, .35, 1.9, rel=.2, att=.05, looped=True, **kw), db_ - 4, -7, swell=t)
+            if k == 't': s.put('pulse', s.pad('vcT', 48, 2, .25 + .55 * hard, 4, env=((0, .45), (1, 1)), pan_=-.2, **kw), db_ - 2, -7, swell=t); s.put('pulse', s.pad('vlaT', 58, 2, .2 + .5 * hard, 3, env=((0, .4), (1, 1)), pan_=.3, **kw), db_ - 5, -6, swell=t)
+            if k == 'p': s.put('pulse', s.ost('cbP', 38, '0..1..0...2.0...', 4, .4 + .4 * hard, 2, -.1, **kw), db_ - 2, -9, swell=t)
+    def alone(s, inst, l, vel=.3, shake=.6, pan_=0):
+        """One string, and a hand that is not calm: the bow trembles, never at one speed, and the note thins out before it ends."""
+        x = s.tune(inst, l, 0, vel, 1, 0, glide=.0, vib=.06, att=.35, rel=1.1, over=.1, shape=((0, .35), (.3, 1), (.7, .7), (1, .25))); t = np.arange(len(x)) / SR; r = s.rng
+        f = 6.1 + 1.1 * np.sin(2 * np.pi * .13 * t + r.uniform(0, 6)) + .7 * np.sin(2 * np.pi * .41 * t + r.uniform(0, 6)); k = .5 + .5 * np.sin(2 * np.pi * np.cumsum(f) / SR); d = shake * (.55 + .45 * np.sin(2 * np.pi * .09 * t + r.uniform(0, 6)))
+        return pan(x.mean(1) * (1 - d * k ** 1.5), pan_)
     def slide(s, l, start=0, vel=.55, tr=0, pan_=0, drive=1.1):
         """Bottleneck on a resonator guitar: portamento, wide late vibrato, sustain from a small amp."""
         x = s.tune('reso', l, start, vel, 1, tr, glide=.13, vib=.32, vibr=4.6, att=.004, rel=.5, over=.25, shape=((0, .9), (1, .9)))

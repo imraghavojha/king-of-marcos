@@ -44,7 +44,7 @@ const TRAILS = [0.36, 0.45];
 /** Metres between his feet, seen from in front, that a step to the side is wide at most. */
 const WIDEST = 0.9;
 /** Metres each foot of somebody who brakes stands further out than in the run, until he stands: 25 cm between them (GTA V, gta5-moves 180.25 to 180.6 s). */
-const APARTS = 0.06;
+const APARTS = 0.095;
 /** Metres of the last long step of somebody who brakes. */
 const BRAKES = 0.76;
 /** Seconds a first step takes at most, once the shoe has come past the other one. */
@@ -107,13 +107,18 @@ export class Strides {
   /** Seconds since he left his place. */ leaves = 9; /** The shoe that stood in front then: it carries until he has walked past it. */ private front = -1; /** He set off to the side or back. */ private hops = false; /** He sets off sideways: the foot on that side goes first and wide, and the other one is closed to it. */ private opens = false; private readonly rise = [1, 1];
   /** Seconds both shoes are in the air, and the one that was put down because of that: -1 none. */ private air = 0; private holds = -1;
   /** Nobody asks him to go on. */ ends = false;
+  /** A braking step stays wide until the moving shoe lands, even at zero speed. */
+  brace = 0; stroll = false; rollIn = 0;
+  private backwards = false;
   /** See Mover.late. */ late = 0; /** Metres the shoes stay apart, seen from behind, while he goes another way than he looks. 0: as in the take. */ apart = 0;
   /** 0 to 1: he is on stairs that go up, or takes the next step onto them. Two edges in a row, a kerb or a block is none. */
   stairs = 0; readonly climb = new Climb(); /** The last of his own steps on stairs is made: the take has to find into them. */ left = false; /** Both balls in the body frame, x y z, and their speeds. */ readonly stance = new Float32Array(12);
   /** Begins with his hips where somebody else had them: metres above the place the game has him, and how far a short leg pulled them down. */
   rests(rides: number, lower: number) { this.begins = rides; this.lower0 = lower; } private begins = 0; private lower0 = 0; /** How far a short leg pulls the hips down now. */ get sinks() { return this.set ? this.lower : 0; }
   /** Metres the hips give under him: every stair he comes down on takes a little out of his knee, one he steps up to half of that. */ dips = 0; private dipV = 0;
-  forget() { this.dips = this.dipV = 0; this.set = false; this.climbs = this.stairs = 0; this.climb.on = false; }
+  /** How much of a single riser lies between the planned supports. */
+  private riser = 0;
+  forget() { this.riser = 0; this.dips = this.dipV = 0; this.set = false; this.climbs = this.stairs = 0; this.climb.on = false; }
   private rises(x: number, z: number, dx: number, dz: number, speed: number, ground: (x: number, z: number, most: number) => number, y: number) {
     let edges = 0, was = ground(x - dx * 0.3, z - dz * 0.3, y + 0.2); for (let d = -0.22; d < 0.45 + speed * 0.16; d += 0.08) { const h = ground(x + dx * d, z + dz * d, y + 1.4); if (h - was > 0.08 && h - was < CLIMB) edges++; else if (h - was >= CLIMB || was - h > 0.08) break; was = h; }
     return edges > 1 ? 1 : 0;
@@ -124,6 +129,10 @@ export class Strides {
   /** `at`: where the body is, `vx vz` how fast it goes, `carries` what the take says, `shown` where the shoes were drawn when it takes over: x, z, yaw of both. */
   draw(dt: number, rig: Rig, pose: Pose, at: readonly number[], yaw: number, vx: number, vz: number, stretch: number, carries: (n: number) => boolean, lands: (n: number, out: Float32Array) => boolean, shown: Float32Array, world: Floor | null, gives: number, wide: number, track = 0.04, ahead: Float32Array | null = null, lean = 0, runs = 1, brake = 0) {
     const cy = Math.cos(yaw), sy = Math.sin(yaw), y = at[1], first = !this.set, inv = 1 / Math.max(dt, 1e-3), speed = Math.hypot(vx, vz), ground = (x: number, z: number, most: number) => { const h = world ? world.groundHeight(x, z, most) : y; return h < y - 0.9 ? NaN : h; };
+    // A turn must not drive both feet sideways as far as the head. Keep the outside
+    // shoe on a wider track, shorten the reach into the corner, then let the stride open.
+    const corner = smooth(0.15, 0.32, Math.abs(lean)) * smooth(2.2, 3.1, speed) * (1 - brake);
+    lean = clamp(lean, -0.32, 0.32);
     this.leaves = first ? (speed < 0.9 ? 0 : 9) : this.leaves + dt; { const a = first ? 0 : Math.hypot(vx - this.hadX, vz - this.hadZ) * inv; this.stirs = Math.max(first ? 0 : this.stirs * Math.exp(-2 * dt), smooth(3, 8, a)); this.hadX = vx; this.hadZ = vz; }
     if (first) { this.set = true; this.level = this.wanted = y + this.begins; this.wantV = this.levelV = this.lowerV = 0; this.lower = this.lower0; this.begins = this.lower0 = 0; }
     rig.solve(pose, B.thighL, B.toeR + 1); for (let n = 0; n < 2; n++) { const o = (n ? B.footR : B.footL) * 3; for (let c = 0; c < 3; c++) was[n * 3 + c] = pose.p[o + c] - pose.p[o - 6 + c]; }
@@ -134,14 +143,19 @@ export class Strides {
     if (on_ && !climb.on) climb.begin(this.foot, at[0], at[2], wx_, wz_); else if (!on_ && climb.on) { climb.on = false; this.left = true; this.foot.forEach((f, n) => { const x = f.x - at[0], z = f.z - at[2], X = f.down ? -vx : f.vx - vx, Z = f.down ? -vz : f.vz - vz, o = n * 3; this.stance.set([x * cy - z * sy, f.shoe.y - y + 0.02, x * sy + z * cy], o); this.stance.set([X * cy - Z * sy, 0, X * sy + Z * cy], o + 6); }); }
     const raised = climb.on ? climb.step(dt, this.foot, at[0], at[2], yaw, vx, vz, wx_, wz_, Math.max(0.07, track), ground, y) : 0;
     // Off to the side or back: until he is on his way one shoe is always on the ground.
+    if (first) this.backwards = !!ahead && this.leaves < 0.1 && Math.abs(wrap(Math.atan2(-ahead[6], -ahead[7]) - yaw)) > 2.4;
     if (first && ahead) this.hops = Math.abs(wrap(Math.atan2(-ahead[6], -ahead[7]) - yaw)) > 0.7 && this.leaves < 0.1; if (first) this.opens = !!ahead && this.apart > 0 && Math.abs(ahead[6] * cy - ahead[7] * sy) > 0.7 * Math.hypot(ahead[6], ahead[7]); const hops = this.hops && this.leaves < 0.8 && !!ahead, hx_ = (g: Step) => ((g.x - at[0]) * ahead![6] + (g.z - at[2]) * ahead![7]);
     // Nobody hangs in the air longer than a runner does. When the takes change and neither of them has a foot on the ground, the one that is nearer to being under him is put down and carries.
     { const [a, b] = this.foot; this.air = a.down || b.down || climb.on ? 0 : this.air + dt; if (this.holds >= 0 && (!this.foot[this.holds].down || this.foot[1 - this.holds].down || this.foot[this.holds].since > 0.3)) this.holds = -1;
       if (this.air > (this.apart > 0.02 || this.leaves < 1 ? FLIES[0] : mix(FLIES[0], FLIES[1], smooth(2, 3, speed))) && speed < 4.4 && !first) { const far = (f: Step) => Math.hypot(f.x - at[0] - vx * 0.08, f.z - at[2] - vz * 0.08) + f.shoe.clear + Math.max(0, f.shoe.y - f.floor) + (f.since < 0.12 ? 0.3 : 0), n = far(a) <= far(b) ? 0 : 1, f = this.foot[n]; if (far(f) < 0.75) { f.down = true; f.since = 0; f.own = 1; this.holds = n; this.air = 0; this.settle(f, y, ground); } } }
+    // A first step backwards supports him as soon as it passes the planted
+    // shoe. Waiting for a full forward stride makes it rise and swing again.
+    const retreat = hops && this.backwards && this.leaves < 0.55;
     for (let n = 0; n < 2; n++) {
       const f = this.foot[n], o = (n ? B.toeR : B.toeL) * 3, other = this.foot[1 - n]; let px = pose.p[o], pz = pose.p[o + 2]; const along = (px * ux + pz * uz) * (stretch - 1); px += ux * along + (n ? wide : -wide); pz += uz * along;
       // In a bend the legs hang and stand on the line he lies on. The man of the take, who turned on the spot in a studio, throws the outer one half a metre out.
-      const lies = smooth(0.05, 0.14, Math.abs(lean)); if (lies) { const out = n ? 1 : -1, line = out * track * 0.6 - Math.tan(lean) * Math.max(0.3, 0.92 - pose.p[o + 1]), d = px * -uz + pz * ux - line, to = (SPLAY * Math.tanh(d / SPLAY) - d) * lies; px += -uz * to; pz += ux * to; }
+      const lies = smooth(0.05, 0.14, Math.abs(lean)); if (lies) { const out = n ? 1 : -1, line = out * (track * 0.6 + 0.055 * corner) - Math.tan(lean) * Math.max(0.3, 0.92 - pose.p[o + 1] - 0.17 * corner), d = px * -uz + pz * ux - line, to = (SPLAY * Math.tanh(d / SPLAY) - d) * lies; const shorten = Math.max(0, px * ux + pz * uz) * 0.29 * corner;
+        px += -uz * to - ux * shorten; pz += ux * to - uz * shorten; }
       const tx = at[0] + px * cy + pz * sy, tz = at[2] - px * sy + pz * cy; rotate(v0, 0, pose.q, (n ? B.footR : B.footL) * 4, 1, 0, 0); let tyaw = yaw + Math.atan2(-v0[2], v0[0]); if (brake > 0.01 && speed > 0.5) { const on = Math.atan2(-vx, -vz), off = wrap(tyaw - on); tyaw += (clamp(off, -0.16, 0.16) - off) * brake; } let high = Math.max(0, pose.p[o + 1] - gives - 0.0084);
       // Sprinting the heel folds up behind him before the knee passes. The man of the take left his leg long and trailed it.
       const folds = smooth(4.4, 5.8, speed) * (1 - brake) * (1 - this.stairs) * smooth(0.1, 0.34, high) * smooth(0.06, -0.3, px * ux + pz * uz); if (folds > 0) { high += high * FOLD * folds; px += ux * CLOSE * folds; pz += uz * CLOSE * folds; }
@@ -164,7 +178,9 @@ export class Strides {
       this.rise[n] = stays ? 0 : ease(this.rise[n], 1, 14, dt);
       if (f.down) {
         // It leaves with the take, or sooner when the body has gone too far for it.
-        const next = hops && this.leaves < 0.6 && other.down && other.since >= BOTH && other.since < 0.2 && f.since > other.since, lost = next || (this.apart > 0.02 && behind > 0.4 && other.down) || far > 0.3 + 0.03 * speed || behind > 0.62 || reach > 0.75 || (f.short > 0.04 && f.since > 0.12 && other.down); if ((!wants && !stays && f.since > (brake > 0.4 && behind < 0.05 ? 0.2 : 0.05)) || (lost && !stays && f.since > 0.06 && (!other.down || other.since > 0.05))) {
+        const next = hops && this.leaves < 0.6 && other.down && other.since >= BOTH && other.since < 0.2 && f.since > other.since, lost = next || (this.apart > 0.02 && behind > 0.4 && other.down) || far > 0.3 + 0.03 * speed || behind > 0.62 || reach > 0.75 || (f.short > 0.04 && f.since > 0.12 && other.down);
+        if (this.stroll && !other.down && reach < 0.64 && speed < 1.85) stays = true;
+        if ((!wants && !stays && f.since > (brake > 0.4 && behind < 0.05 ? 0.2 : 0.05)) || (lost && !stays && f.since > 0.06 && (!other.down || other.since > 0.05))) {
           f.down = false; f.since = 0; f.lx = f.x; f.lz = f.z; f.lf = f.next = f.floor; f.nx = f.x; f.nz = f.z; f.ox = f.x - tx; f.oz = f.z - tz; f.oyaw = wrap(f.yaw - tyaw); f.dx = -f.wx; f.dz = -f.wz;
           if (wants) { f.own = 0; f.sx = f.x; f.sz = f.z; f.took = clamp(0.16 + far * 0.12, 0.17, 0.3); } else f.own = 1;
         }
@@ -177,7 +193,7 @@ export class Strides {
           // The takes ran on one line, one shoe in front of the other. He has shoulders and a rifle and keeps his feet apart: `track` metres beside his way, each.
           const out = n ? 1 : -1, rx = X - at[0] - px_, rz = Z - at[2] - pz_, front = Math.max(0, rx * dx_ + rz * dz_), bent = smooth(0.05, 0.14, Math.abs(falls)), curve = bent ? BEND * Math.sign(falls) * bent * front * front / (2 * Math.max(4, speed * speed)) : 0;
           // In a bend both feet stand outside of it, by as much as he leans and no more: hips, knees and feet stay on one line.
-          const goal = (track + brake * APARTS + (sets && !hops && !this.opens ? 0.04 * smooth(SETS, 0.4, this.leaves) : 0)) * (1 - 0.4 * bent) + (curve - Math.tan(falls) * LINE) * out, raw = (rx * -dz_ + rz * dx_) * out, line = track * 0.6 - Math.tan(falls) * LINE * out, beside = mix(raw, line + SPLAY * Math.tanh((raw - line) / SPLAY), bent), more = clamp((goal - beside) * (Math.abs(goal - beside) < 0.02 ? 0.5 : mix(0.8, 1, bent)), -mix(0.09, 0.45, bent), mix(0.09, 0.45, bent)) * Math.max(bent, smooth(0.75, 0.95, -uz)) * out, mx = -dz_ * more, mz = dx_ * more; X += mx - dz_ * (beside - raw) * out; Z += mz + dx_ * (beside - raw) * out;
+          const goal = (track + brake * APARTS + (sets && !hops && !this.opens ? 0.04 * smooth(SETS, 0.4, this.leaves) : 0)) * (1 - 0.4 * bent) + 0.055 * corner + (curve - Math.tan(falls) * LINE) * out, raw = (rx * -dz_ + rz * dx_) * out, line = track * 0.6 - Math.tan(falls) * LINE * out, beside = mix(raw, line + SPLAY * Math.tanh((raw - line) / SPLAY), bent), more = clamp((goal - beside) * (Math.abs(goal - beside) < 0.02 ? 0.5 : mix(0.8, 1, bent)), -mix(0.09, 0.45, bent), mix(0.09, 0.45, bent)) * Math.max(bent, smooth(0.75, 0.95, -uz)) * out, mx = -dz_ * more, mz = dx_ * more; X += mx - dz_ * (beside - raw) * out; Z += mz + dx_ * (beside - raw) * out;
           // Setting off he puts the foot where his body will be, and not back under where it was. Whatever the take does: from legs that stand apart its man never left.
           const comes = sets && !wants ? clamp((hops || this.opens ? 0.1 : FIRSTS) - rx * dx_ - rz * dz_, 0, 0.6) * smooth(SETS, SETS * 0.7, this.leaves) : /* Braking he puts his weight against a long leg. */ other.down && speed < 3.6 ? clamp(BRAKES - (X - other.x) * dx_ - (Z - other.z) * dz_, 0, 0.16) * brake * smooth(1.6, 2.4, speed) : 0, cx = dx_ * comes, cz = dz_ * comes; X += cx; Z += cz; let h = ground(X, Z, most_);
           // Is there a way up to it? What the game does not let him climb his foot does not step on either: it lands in front of it.
@@ -206,14 +222,34 @@ export class Strides {
         if (this.leaves < 0.8 && ahead && f.own >= 1) { const ax = ahead[6], az = ahead[7], l = Math.hypot(ax, az) || 1, back = -((x - f.x) * ax + (z - f.z) * az) / l; if (back > 0 && (n === this.front || ((f.x - f.lx) * ax + (f.z - f.lz) * az) / l > 0.1)) { x += (ax / l) * back; z += (az / l) * back; f.ox = x - tx; f.oz = z - tz; f.dx = -f.wx; f.dz = -f.wz; } }
         // Going sideways or backwards behind a gun he closes his feet and never crosses them.
         if (this.apart > 0) { const own = ((x - other.x) * cy - (z - other.z) * sy) * (n ? 1 : -1), more = (Math.max(0, this.apart - own) + Math.min(0, WIDEST - own) * smooth(0.05, 0.09, this.apart) * smooth(3.2, 2.4, speed)) * (n ? 1 : -1) * smooth(0, 0.08, f.since); if (more) { x += more * cy; z -= more * sy; f.ox = x - tx; f.oz = z - tz; } }
+        // Give the last shoe its own lane while it swings. A shoe already carrying never moves.
+        if (this.ends && this.brace > 0 && other.down && speed < 2.8 && !climb.on) {
+          const side = n ? 1 : -1, space = ((x - other.x) * cy - (z - other.z) * sy) * side;
+          const push = side * Math.min(0.13, Math.max(0, 0.265 - space)) * this.brace * smooth(0, 0.14, f.since);
+          x += push * cy; z -= push * sy;
+          // Catch the trailing foot before it passes the planted one. If the surface
+          // ends behind him, leave the choice to the normal foothold search.
+          const back = (x - other.x) * sy + (z - other.z) * cy;
+          if (speed < 1.6 && back > 0 && back < 0.265) {
+            const trail = (0.265 - back) * smooth(0, 0.12, back) * smooth(1.6, 0.75, speed) * this.brace;
+            const bx = x + trail * sy, bz = z + trail * cy;
+            if (Math.abs(ground(bx, bz, y + 0.45) - y) < 0.04 && Math.abs(ground(bx + sy * SOLE, bz + cy * SOLE, y + 0.45) - y) < 0.04) {
+              x = bx; z = bz;
+            }
+          }
+        }
         // In front of something he cannot step onto, the shoe in the air stays in front of it too.
         if (f.next < y + CLIMB && Math.hypot(x - at[0], z - at[2]) > 0.05) { const l = Math.hypot(x - at[0], z - at[2]), ex = (x - at[0]) / l, ez = (z - at[2]) / l, tip = TIP + 0.02, high_ = (d: number) => ground(at[0] + ex * d, at[2] + ez * d, y + 0.45) - y > CLIMB; if (high_(l + tip) && !high_(0)) { let a = 0, b = l + tip; for (let i = 0; i < 7; i++) { const m = (a + b) / 2; if (high_(m)) b = m; else a = m; } if (reaches(at[0], at[2], at[0] + ex * (l + tip), at[2] + ez * (l + tip), y, y + 0.45, ground) < 1) { const d = Math.max(0.02, a - tip); x = at[0] + ex * d; z = at[2] + ez * d; f.ox = x - tx; f.oz = z - tz; } } }
-        f.vx = (x - f.x) * inv; f.vz = (z - f.z) * inv; f.x = x; f.z = z; f.yaw = tyaw + f.oyaw; f.high = ease(f.high, Math.max(lift, smooth(0.9, 2.6, Math.hypot(f.vx, f.vz)) * 0.04 - high), 30, dt);
+        f.vx = (x - f.x) * inv; f.vz = (z - f.z) * inv; f.x = x; f.z = z; f.yaw = tyaw + f.oyaw;
+        // During a short recovery step the body has almost stopped while the shoe is
+        // still travelling. Give the toe room to swing through before it takes weight.
+        const travel = Math.hypot(f.vx, f.vz), clear = retreat ? smooth(0.9, 2.6, travel) * 0.04 : smooth(0.3, 1.5, travel) * 0.065;
+        f.high = ease(f.high, Math.max(lift, clear - high), 30, dt);
         // Down when the take says so. The place is the one it has reached, only not half over an edge.
         // After a change of take it may still be on its way: then it lands first, softly.
         const bent = Math.abs(lean) > 0.1 || brake > 0.3, calm = Math.hypot(f.vx, f.vz) < (bent ? 1.8 : 1.1) && high < 0.045 && (brake < 0.2 || Math.hypot(f.ox - f.gx, f.oz - f.gz) < 0.05);
         // Braking he puts the foot down in front of him and keeps it there, as soon as it is low and no longer swings forwards.
-        const props = brake > 0.4 && calm && !other.down && f.since > 0.1 && behind < -0.08; /* Nobody sets a shoe down two feet behind himself. */ const early = sets && f.since < 0.26 && hx_(f) < hx_(other) + 0.12 * Math.hypot(ahead![6], ahead![7]); const long_ = hops && this.leaves < 0.9 && !!ahead && other.down && f.since > SWINGS && hx_(f) > hx_(other) + 0.18 * Math.hypot(ahead[6], ahead[7]); /* The leg behind him has no more to give: the other one is put down now, or he would sink onto it. */ const due = other.down && speed > 0.6 && speed < 2.3 && brake < 0.2 && f.since > 0.15 && behind < -0.15 && -((other.x - at[0]) * vx + (other.z - at[2]) * vz) / speed > (this.apart > 0.02 ? TRAILS[0] : TRAILS[1]);
+        const props = brake > 0.4 && calm && !other.down && f.since > 0.1 && behind < -0.08; /* Nobody sets a shoe down two feet behind himself. */ const early = sets && f.since < 0.26 && hx_(f) < hx_(other) + (retreat ? 0.05 : 0.12) * Math.hypot(ahead![6], ahead![7]); const long_ = hops && this.leaves < 0.9 && !!ahead && other.down && f.since > SWINGS && hx_(f) > hx_(other) + 0.18 * Math.hypot(ahead[6], ahead[7]); /* The leg behind him has no more to give: the other one is put down now, or he would sink onto it. */ const due = other.down && speed > 0.6 && speed < 2.3 && brake < 0.2 && f.since > 0.15 && behind < -0.15 && -((other.x - at[0]) * vx + (other.z - at[2]) * vz) / speed > (this.apart > 0.02 ? TRAILS[0] : TRAILS[1]);
         if ((wants || props || long_ || due) && !early && !(false) && behind < 0.6 && f.own >= 1 && f.since > 0.07 && Math.hypot(f.ox, f.oz) < 0.4 && (calm || long_ || due || f.asked > (sets ? 0.02 : bent || hops ? 0.05 : 0.12))) { f.down = true; f.since = 0; this.settle(f, y, ground); }
       } else { const e = Math.exp(-55 * dt); f.x += f.vx * dt * e; f.z += f.vz * dt * e; f.vx *= e; f.vz *= e; f.high = ease(f.high, 0, 30, dt); if (hops) { const off = wrap(tyaw - f.yaw); f.yaw += off - clamp(off, -PIVOT, PIVOT); } }
       }
@@ -230,8 +266,15 @@ export class Strides {
     }
     // The simulation climbs in jumps, the hips do not: they ride on the line from the foot that carries to the place where the other one will.
     const a = this.foot[0], b = this.foot[1], ax = a.down ? a.x : a.nx, az = a.down ? a.z : a.nz, ha = a.down ? a.floor : a.next, bx = b.down ? b.x : b.nx, bz = b.down ? b.z : b.nz, hb = b.down ? b.floor : b.next, ex = bx - ax, ez = bz - az, far2 = ex * ex + ez * ez, t = far2 < 4e-3 ? 0.5 : clamp(((at[0] - ax) * ex + (at[2] - az) * ez) / far2), /* Onto a block he is not lifted: the hips stay down until the shoe in front stands on it, and that leg pushes them up. */ rung = (f: Step, o: Step) => (f.down || (o.down ? o.floor : o.lf) > f.lf + 0.15 ? 0 : f.next - f.lf), up_ = climb.on || this.stairs > 0.2 ? 0 : Math.max(rung(a, b), rung(b, a)), waits = up_ > 0.2 && speed < 4.2 ? up_ * TREADS : 0, want = clamp(ha + (hb - ha) * t, y - 0.4, waits ? Math.max(y - 0.2, Math.min(a.lf, b.lf) + up_ - waits) : y + 0.4), w = 13, h = Math.min(dt, 1 / 30);
+    // On an isolated step the next support is already visible to the planner. Do not inherit
+    // its instantaneous vertical speed. The knee extends under the hips after the shoe lands.
+    // On a flight the floor keeps moving, so follow its speed to keep the soles in reach.
+    const difference = Math.abs(ha - hb);
+    const step = smooth(0.08, 0.145, difference) * smooth(0.46, 0.38, difference) * (1 - this.stairs);
+    this.riser = Math.max(step, this.riser * Math.exp(-5 * dt));
+    const follows = 1 - 0.88 * this.riser;
     // Knowing how fast that line climbs, the spring does not hang behind it.
-    this.wantV = ease(this.wantV, Math.abs(want - this.wanted) > 0.12 ? this.wantV : clamp((want - this.wanted) / Math.max(dt, 1e-3), -3, 3), 9, dt); this.wanted = want; this.levelV += ((want - this.level) * w * w + 2 * w * (this.wantV - this.levelV)) * h; this.level += this.levelV * h; if (Math.abs(this.level - y) > 0.55) { this.level = y + Math.sign(this.level - y) * 0.55; }
+    this.wantV = ease(this.wantV, Math.abs(want - this.wanted) > 0.12 ? this.wantV : clamp((want - this.wanted) / Math.max(dt, 1e-3), -3, 3), 9, dt); this.wanted = want; this.levelV += ((want - this.level) * w * w + 2 * w * (this.wantV * follows - this.levelV)) * h; this.level += this.levelV * h; if (Math.abs(this.level - y) > 0.55) { this.level = y + Math.sign(this.level - y) * 0.55; }
     this.high = 0; if (speed > 0.5) this.foot.forEach((f, n) => { const o = this.foot[1 - n]; if (!f.down && o.down && f.next - f.lf > 0.2 && Math.abs(o.floor - f.lf) < 0.07) this.high = f.next - f.lf; });
     this.climbs = ease(this.climbs, speed > 0.5 ? clamp(this.levelV / speed, -0.8, 0.8) : 0, 7, dt);
     pose.root[1] += this.level - y - Math.max(0, stretch - 1) * 0.05 - this.lower; { const h_ = Math.min(dt, 1 / 30); this.dipV += (-this.dips * 260 - this.dipV * 21) * h_; this.dips = clamp(this.dips + this.dipV * h_, -0.02, 0.05); pose.root[1] -= this.dips; if (climb.on) pose.root[1] -= Math.cos((climb.phase - PUSHES[1]) * Math.PI * 4) * PUSHES[0] * this.stairs; } { const bal = this.balance; if (bal) { const hx = pose.root[0] * cy + pose.root[2] * sy + at[0], hz = pose.root[2] * cy - pose.root[0] * sy + at[2], mid = (f: Step, c: number) => (c ? f.z + Math.cos(f.yaw) * SOLE * 0.45 : f.x + Math.sin(f.yaw) * SOLE * 0.45); bal.step(dt, hx, hz, [mid(a, 0), mid(a, 1), a.shoe.load + 0.02, mid(b, 0), mid(b, 1), b.shoe.load + 0.02], vx, vz, climb.on || Math.abs(lean) > 0.14 ? 0 : (1 - smooth(0.05, 0.14, Math.abs(lean))) * (1 - this.stairs) * smooth(4, 2.6, speed) * smooth(0.25, 0.5, this.leaves) * this.stirs); pose.root[0] += bal.x * cy - bal.z * sy; pose.root[2] += bal.x * sy + bal.z * cy; } }
@@ -240,8 +283,14 @@ export class Strides {
     let short = 0;
     for (let n = 0; n < 2; n++) {
       const S = n ? 'R' : 'L', f = this.foot[n], foot = n ? B.footR : B.footL, toe = foot + 1, hip = (foot - 2) * 3, ankle = this.ankles[n], leg = (rig.length[`thigh${S}`] + rig.length[`calf${S}`]) * 0.985; q1.set(pose.q.subarray(foot * 4, foot * 4 + 4)); q2.set(pose.q.subarray(toe * 4, toe * 4 + 4)); if (this.stairs > 0.01) { const k = climb.on ? this.stairs : this.stairs * 0.5, h_ = wrap(f.yaw - yaw); qeuler(q3, 0, h_, -climb.heel[n], 0); qblend(q1, 0, q1, 0, q3, 0, k); qeuler(q3, 0, h_, -climb.heel[n] * 0.4, 0); qblend(q2, 0, q2, 0, q3, 0, k); }
-      { const k = 1 - this.rise[n]; if (k > 0.01) { const h_ = wrap(f.yaw - yaw); qeuler(q3, 0, h_, 0, 0); qblend(q1, 0, q1, 0, q3, 0, k); qblend(q2, 0, q2, 0, q3, 0, k); } }
-      const dx = f.x - at[0], dz = f.z - at[2]; f.short = shoe(f.shoe, brake * smooth(-0.2, 0, speed > 0.3 ? (dx * vx + dz * vz) / speed : 0), q1, q2, wrap(f.yaw - yaw), dx * cy - dz * sy, f.shoe.y - y, dx * sy + dz * cy, pose.p[hip], pose.p[hip + 1], pose.p[hip + 2], leg, ankle) * f.shoe.load; short = Math.max(short, f.short);
+      // On the receiving step let the ankle settle over the ball of the foot.
+      const settle = this.rollIn > 0 && f.down && flat && !climb.on && !this.ends && uz < -0.92
+        ? this.rollIn * smooth(0, 0.045, f.since) * smooth(0.19, 0.095, f.since) : 0;
+      { const k = Math.max(1 - this.rise[n], settle); if (k > 0.01) { const h_ = wrap(f.yaw - yaw); qeuler(q3, 0, h_, 0, 0); qblend(q1, 0, q1, 0, q3, 0, k); qblend(q2, 0, q2, 0, q3, 0, k); } }
+      const dx = f.x - at[0], dz = f.z - at[2];
+      const rollOff = this.stroll && speed > 0.8 && speed < 2.25 && !this.ends && !climb.on && this.apart < 0.02 && uz < -0.92 && Math.abs(this.climbs) < 0.08
+        ? 0.29 * smooth(0.14, 0.37, -dx * wx_ - dz * wz_) * smooth(0.8, 1.5, speed) * smooth(2.25, 1.75, speed) * f.shoe.load : 0;
+      f.short = shoe(f.shoe, brake * smooth(-0.2, 0, speed > 0.3 ? (dx * vx + dz * vz) / speed : 0), q1, q2, wrap(f.yaw - yaw), dx * cy - dz * sy, f.shoe.y - y, dx * sy + dz * cy, pose.p[hip], pose.p[hip + 1], pose.p[hip + 2], leg, ankle, rollOff) * f.shoe.load; short = Math.max(short, f.short);
       const turn = ankle[3]; rotate(v0, 0, pose.q, (foot - 1) * 4, 0, 0, -1); rotate(v1, 0, pose.q, (foot - 2) * 4, 0, 0, -1); for (let k = 0; k < 3; k++) v0[k] += v1[k]; const ct = Math.cos(turn), st = Math.sin(turn), ax = was[n * 3], ay = was[n * 3 + 1], az = was[n * 3 + 2];
       v1[0] = v0[0] * ct + v0[2] * st + (n ? 1 : -1) * (0.03 + (hops || this.opens ? 0 : KNEES) * smooth(0, 0.12, this.leaves) * smooth(0.5, 0.3, this.leaves)); v1[1] = v0[1]; v1[2] = -v0[0] * st + v0[2] * ct; carry(v1, ax * ct + az * st, ay, -ax * st + az * ct, ankle[0] - pose.p[hip], ankle[1] - pose.p[hip + 1], ankle[2] - pose.p[hip + 2]);
       rig.reach(pose, foot - 2, foot - 1, foot, 'leg', S, ankle[0], ankle[1], ankle[2], v1[0], v1[1], v1[2]); rig.place(pose, foot, q1, 0); rig.joint(pose, foot); rig.place(pose, toe, q2, 0); rig.joint(pose, toe);
@@ -250,7 +299,13 @@ export class Strides {
   }
   /** The whole shoe goes on the tread. */
   private settle(f: Step, y: number, ground: (x: number, z: number, most: number) => number) {
-    const fell = f.lf - f.next; if (Math.abs(fell) > 0.08 && Math.abs(fell) < 0.7) this.dipV += fell > 0 ? GIVES[0] * clamp(fell / 0.17, 1, 1.7) : GIVES[1];
+    const fell = f.lf - f.next;
+    if (Math.abs(fell) > 0.08 && Math.abs(fell) < 0.7) {
+      // When the hips are already descending through a large step, only
+      // the part of the landing they have yet to absorb bends the knees.
+      const sinking = smooth(0.18, 0.30, fell) * smooth(0.4, 1.05, -this.levelV);
+      this.dipV += fell > 0 ? GIVES[0] * clamp(fell / 0.17, 1, 1.7) * (1 - 0.88 * sinking) : GIVES[1];
+    }
     const dx = -Math.sin(f.yaw), dz = -Math.cos(f.yaw), most = Math.min(y + 0.45, Math.max(y + CLIMB, f.next + 0.02)), h = ground(f.x, f.z, most); if (Number.isNaN(h)) return;
     if (ground(f.x + dx * TIP, f.z + dz * TIP, most) - h > 0.07) { f.x -= dx * TIP; f.z -= dz * TIP; }
     else if (h - ground(f.x + dx * 0.03, f.z + dz * 0.03, most) > 0.07) { f.x -= dx * 0.045; f.z -= dz * 0.045; }

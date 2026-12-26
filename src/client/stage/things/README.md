@@ -226,6 +226,7 @@ the place of `07`. A patch that is in is deleted here.
 | `takenPhone` | Somebody's telephone, cracked, dark | 0.081 × 0.013 × 0.159 | 236 | the hand |  | lies, its face up |
 | `takenPhoneLit` | The same while somebody calls | 0.081 × 0.013 × 0.159 | 248 | the hand | hums: `yaw` | the same |
 | `oxHorn` | An ox horn with two bands and a strap | 0.467 × 0.431 × 0.118 | 1246 | the hand | `pitch` | the nail it hangs on, 0.43 m hang down |
+| `hungHorn` | The same horn on the peg of the yard stake | 0.467 × 0.431 × 0.118 | 1246 | standing | taken off the peg | foot of the stake |
 | `bannerRoll` | A painted sheet, rolled and tied twice | 1.524 × 0.127 × 0.193 | 1560 | standing |  | lies along x |
 | `ringCase` | A small open box, and what was meant for half-time | 0.054 × 0.076 × 0.086 | 528 | the hand |  | where it stands |
 | `roofHorn` | Sheet metal horn with its driver behind it | 0.638 × 0.638 × 0.863 | 2244 | standing | shakes | where it is bolted on; mouth −z |
@@ -305,6 +306,7 @@ the place of `07`. A patch that is in is deleted here.
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
 |---|---|---|---|---|---|---|
+| `elmStump` | What an axe leaves of a young elm: roots, a cut in two steps, splinters, chips | 0.658 × 0.4 × 0.692 | 649 | standing |  | ground |
 | `formPlane` | A form folded into a plane, the stamp still on its wing | 0.192 × 0.05 × 0.296 | 724 | the hand | flies: `yaw`, `pitch` | where a hand holds it; nose towards -z |
 | `hardHat` | A yellow hard hat, scuffed, straps inside | 0.217 × 0.159 × 0.304 | 1210 | the hand | worn, falls | its rim; brim towards -z |
 | `hardHatWhite` | A white one, of him who gave the orders | 0.217 × 0.159 × 0.304 | 1210 | the hand |  | as above |
@@ -428,6 +430,7 @@ the place of `07`. A patch that is in is deleted here.
 |---|---|---|---|---|---|---|
 | `soupCart` | A steel kitchen cart with a bar at each end | 0.584 × 0.792 × 1.037 | 1936 | standing | rolls, falls: `roll` | ground; platform at 0.42, bars at 0.88 |
 | `cartAxle` | Two of its wheels | 0.46 × 0.239 × 0.239 | 1172 | the hand | `pitch` | the axle, at z ±0.3, 0.12 up |
+| `bayTube` | A strip lamp: a tin trough and one glass tube, dark at its ends | 1.3 × 0.096 × 0.11 | 212 | the hand |  | the ceiling, along x; its light comes from the mission |
 | `potLid` | The lid of `soupPot`, dented | 0.471 × 0.082 × 0.468 | 788 | the hand | comes off | its rim |
 | `alarmPan` | A saucepan turned over, a spoon | 0.422 × 0.153 × 0.227 | 506 | the hand | rings: `roll` | its rim; handle towards +x |
 | `crossingPost` | A post with a button for people on foot | 0.27 × 2.771 × 0.263 | 667 | standing |  | ground; button at 1.05 towards -z |

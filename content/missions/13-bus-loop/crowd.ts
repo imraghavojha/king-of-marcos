@@ -1,6 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { launch } from '../../../src/sim/combat.ts';
+import { hidden } from '../../../src/sim/director.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { aloft, areas, busWay, groups, ids, type GroupId } from './places.ts';
@@ -301,5 +302,12 @@ export function calm(c: C) {
 }
 /** They sit in the bus now. */
 export function board(c: C) {
-  host(c).s.people.length = 0;
+  const g = host(c), { people } = g.s;
+  // Those who held the wall run for the stairs, and are gone when nobody looks. They vanished six metres from whoever stood beside them.
+  for (let k = people.length - 1; k >= 0; k--) {
+    const { id, position } = people[k], roof = /^(lee|wall)/.test(id) && position[1] > 20;
+    if (!roof || hidden(g, ...position)) people.splice(k, 1);
+    else if (mark(c, 'home/' + id)) c.act({ person: id, to: STAIR[0], pace: 'run' });
+  }
+  return !people.length;
 }

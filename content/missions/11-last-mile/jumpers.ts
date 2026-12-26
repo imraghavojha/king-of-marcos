@@ -3,6 +3,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { toWorld } from '../../../src/shared/course.ts';
 import { hurt, wound } from '../../../src/sim/combat.ts';
 import { anim } from '../../../src/sim/state.ts';
+import { hidden } from '../../../src/sim/director.ts';
 import { host, mark } from '../06-home-court/host.ts';
 import { own, STRIKES } from './bed.ts';
 
@@ -12,7 +13,9 @@ type C = MissionContext;
 /** Second of the ride at which he lands, side he stands on (-1 left, 1 right), where he holds on. `crew`: only with so many players. */
 export interface Jump { t: number; side: -1 | 1; hold: Vec3; crew?: number; /** Seconds until he loses his grip. */ lasts?: number }
 /** On the roof of the cab, on the step behind, and on the sills. Never between the boards, where the players stand, and with head and chest above them: they stop a round. */
-export const HOLDS = { roof: [-0.2, 1.84, -0.35], roof2: [0.55, 1.84, -0.2], tail: [-0.45, 0.92, 3.75], tail2: [0.55, 0.92, 3.75], left: [-1.68, 0.85, 1.7], right: [1.68, 0.85, 1.7] } satisfies Record<string, Vec3>;
+export const HOLDS = { roof: [-0.2, 1.84, -0.35], roof2: [0.55, 1.84, -0.2], tail: [-0.45, 0.62, 3.22], tail2: [0.55, 0.62, 3.22], left: [-1.36, 0.55, 1.7], right: [1.36, 0.55, 1.7] } satisfies Record<string, Vec3>;
+/** Seconds before he lands at which he has to be there. */
+const SHOWS = 4;
 /** Seconds: he gets ready, he is in the air, he pulls himself up, he hangs on in all. */
 const READY = 1.1, AIR = 0.55, CLIMB = 1.1, LASTS = 6.5, BLOW = 12, /** Nobody is beaten to the ground in here: he would lie through what everybody came to see. */ MERCY = 35;
 
@@ -23,13 +26,15 @@ export function jumpers(c: C, list: readonly Jump[], ends: number) {
   if (!from) return;
   const now = (c.tick - from) / 30, truck = pieceOf(c, 'truck');
   list.forEach((j, n) => {
-    if ((j.crew ?? 1) > c.players.length || now < j.t - 7 || now > ends + 2) return;
+    if ((j.crew ?? 1) > c.players.length || now > ends + 2) return;
     const key = 'jump/' + n;
     if (counters[key] === undefined) {
       // Not in the middle of it: after a restart whoever should have jumped already has not.
       if (now > j.t - 1.5) return;
+      // He has been standing there all the time: he is set down when nobody can see that place, and only in the last seconds in any case.
       const pose = k.pose(truck, from + Math.round((j.t - AIR) * 30)), at = toWorld(pose, [j.side * 3, 0, -0.6]), y = g.world.groundHeight(at[0], at[2], pose.p[1] + 1);
-      if (Math.abs(y - pose.p[1]) > 1 || g.world.blocked(at[0], y + 0.3, at[2], 0.35, 1.7)) { counters[key] = -1; return; }
+      if (Math.abs(y - pose.p[1]) > 1 || g.world.blocked(at[0], y + 0.3, at[2], 0.35, 1.7)) { if (now > j.t - 7) counters[key] = -1; return; }
+      if (now < j.t - SHOWS && !hidden(g, at[0], y, at[2])) return;
       const first = v.count;
       c.act({ spawn: { unit: 'manAtArms', at: [at[0], y, at[2]], group: 'jumpers', contingent: 'redBoar', pose: 'guard', fixed: true, passive: true } });
       if (v.count === first) return;

@@ -13,7 +13,7 @@ const NEON = 0x9a4dff, RED = 0xff3524, WARM = 0xffb469, FIRE = 0xff8a36, NIGHT =
 const EATS = 2;
 const flicker = (f: Frame, k: number) => 1 + 0.15 * Math.sin(f.t * 8.7 + k * 2.1) + 0.08 * Math.sin(f.t * 21 + k);
 /** Neon that has not been serviced since the owners ran. */
-const hum = (f: Frame) => (Math.sin(f.t * 1.7) > 0.985 ? 0.25 : 1) * (0.96 + 0.04 * Math.sin(f.t * 60));
+const hum = (f: Frame) => (1 - 0.32 * clamp((Math.sin(f.t * 1.7) - 0.94) / 0.06)) * (0.96 + 0.04 * Math.sin(f.t * 60));
 const hung = new Course(course), SIGN = hung.piece('sign'), BELTED = hung.piece('belt'), still = hung.state;
 /** Seconds since something happened that stays so. Whoever was not there to see it is told by the mission a second later. */
 const since = (f: Frame, cue: string, now: string) => (f.has(cue) ? f.age(cue) : f.has('now/' + now) ? 99 : -1);
@@ -40,9 +40,9 @@ function sign(f: Frame) {
   else for (const [i, x] of [-1.6, 1.5].entries()) { const from = room(x, -4.6 - i, 3.5); rope(f, 'loose' + i, from, [from[0] + 0.22 * Math.sin(f.t * 1.3 + i), from[1] - 1.7, from[2] + 0.12 * Math.sin(f.t * 1.1)]); }
   const n = hum(f) * (t < 0 ? 1 : t < T.down ? (Math.sin(f.t * 31) * Math.sin(f.t * 7.3) > 0.4 ? 0.3 : 1.15) : Math.sin(f.t * 2.3) > 0.9 ? 0.15 : 0.7);
   // In front of its face, and once it is inside the hall also behind it: the walls turn violet.
-  f.light('neonFront', t < 0 ? room(0, -13.5, 4.6) : at(0, 1.7, 1.5), (t < 0 ? 2300 : 1900) * n, t < 0 ? 20 : 15, NEON);
+  f.light('neonFront', t < 0 ? room(0, -13.5, 4.6) : at(0, 1.7, 1.5), (t < 0 ? 1050 : 1900) * n, t < 0 ? 10 : 15, NEON);
   if (t > T.roof) f.light('neonBelow', at(0, 2.2, -0.9), 1100 * n, 11, NEON);
-  f.light('neonLane', room(-9.5, -4, 3.4), (t < T.roof ? 1200 : 260) * n, 13, NEON);
+  f.light('neonLane', room(-9.5, -4, 3.4), (t < T.roof ? 630 : 260) * n, 8, NEON);
   if (t < 0) return t;
   // The roof was not made for that. What was the roof comes down first, then the night, and then it rains on the soup.
   if (t > T.roof - 0.1 && t < T.roof + 2.4) for (let i = 0; i < 5; i++) { const k = t - T.roof + 0.1; f.put('shaken' + i, 'dust', room(-3 + i * 1.3, -4.6 - (i % 2) * 1.6, 3.1 - k * 1.1), { size: 0.7 + k * 0.3, yaw: i }); }
@@ -284,7 +284,7 @@ function light(f: Frame) {
   const taken = since(f, 'light/taken', 'taken');
   if (taken > 1.6) {
     const a = doer(f, bay(43 + Math.max(0, taken - 2.5) * 4.6, 0.6), 30);
-    if (a) { f.put('topper', 'carSignLit', f.at(a, 0.2, 1.5, 0.5), { yaw: washYaw }); f.light('topperLight', f.at(a, 0.2, 2.5, 0.5), 2100 * hum(f), 15, NEON); }
+    if (a) { f.put('topper', 'carSignLit', f.at(a, 0.2, 1.5, 0.5), { yaw: washYaw }); f.light('topperLight', f.at(a, 0.2, 2.5, 0.5), 850 * hum(f), 7, NEON); }
     return;
   }
   if (f.has('light/dead') || f.has('now/dead')) { f.put('topper', 'carSign', on(0, 1.42, 0.1), { yaw: turn }); return; }
@@ -293,7 +293,7 @@ function light(f: Frame) {
   const dead = out >= 0 && !(again >= 0 && (again < out || !f.has('light/out'))), n = !wanted ? 0 : dead ? (out < 1.1 && Math.sin(out * 23) > 0.2 ? 0.7 : 0) : again >= 0 && again < 0.6 ? 0.4 : hum(f);
   f.put('topper', n ? 'carSignLit' : 'carSign', on(0, 1.42, 0.1), { yaw: turn });
   if (n) {
-    f.light('topperLight', on(0, 2.5, 0.1), 2100 * n, 15, NEON);
+    f.light('topperLight', on(0, 2.5, 0.1), 850 * n, 7, NEON);
   }
   if (driven && !dead) { f.light('carBeam', on(0, 0.8, -6.5), 2200, 18, 0xffe9c8); f.light('carTail', on(0, 0.8, 2.8), 260, 5, RED); }
   // The cable comes out of the boot, and where it ends there is a small light, because somebody has thought of that.
@@ -418,7 +418,7 @@ export const dineIn: Score = (f) => {
 
   // ---- The place itself, from every side
   const fell = sign(f);
-  f.light('neonPole', f.at('neon', 0, 6.4), 2600 * hum(f), 24, NEON);
+  f.light('neonPole', f.at('neon', 0, 6.4), 1250 * hum(f), 11, NEON);
   f.light('neonBack', room(0, 12.6, 3), 1500, 12, RED);
   for (const x of [-4.6, 4.6]) f.light('red' + x, room(x, -11.2, 2.5), 1500 * flicker(f, x), 9, RED);
   if (since(f, 'cooler/open', 'cook') < 0) f.light('cooler', room(-4.9, 6, 1.9), f.recent('cooler/bang', 0.5) ? 1500 : 420, 5, 0x9ed4ff);
@@ -429,7 +429,7 @@ export const dineIn: Score = (f) => {
   if (!last) {
     for (const [k, [name, cd]] of ([['kettle', 2300], ['fire', 2000], ['brazier', 1900], ['flood', 1500], ['hill', 1500], ['station', 1500]] as const).entries()) fire(f, 'camp' + k, f.at(name, 1.2, 0, 0.8), cd, 15);
     for (let i = 0; i < 6; i++) f.put('stock' + i, i % 3 === 2 ? 'cart' : 'crate', [2640 + i * 1.7, -32.6, -379 + (i % 2) * 0.4], { yaw: 0.05 * i, ground: true });
-    for (let i = 0; i < 5; i++) { const at = mix([2722, -32.3, -393.6], [2656, -32.3, -352.4], i / 4); f.lamp('way' + i, f.at(at, 0, 0.9), true, 900); f.put('wayPost' + i, 'post', at, { ground: true }); }
+    for (let i = 0; i < 5; i++) { const at = mix([2722, -32.3, -393.6], [2656, -32.3, -352.4], i / 4); f.lamp('way' + i, f.at(at, 0, 0.9), true, i === 0 ? 1250 : 900); f.put('wayPost' + i, 'post', at, { ground: true }); }
     f.put('hoodFlag', 'flag', room(-3.4, -12.2), { yaw, size: 1.5 });
     f.put('hoodFlag2', 'flag', room(3.4, -12.2), { yaw, size: 1.5 });
   }

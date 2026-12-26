@@ -12,9 +12,9 @@ import { hurt } from './hurt.ts';
 import { Impacts } from './impacts.ts';
 import { Marks } from './marks.ts';
 import type { ParkedFile } from '../../shared/parked.ts';
-import { loadParked, Parked, type Spot } from './parked.ts';
+import { LEFT, loadParked, Parked, type Spot } from './parked.ts';
 import { Pool } from './pool.ts';
-import { boxed, Gone } from '../core/near.ts';
+import { boxed, Gone, HALF, INSIDE, struck, veils } from '../core/near.ts';
 import { Puffs, type Blaze } from './puffs.ts';
 import { SiegeTrain } from './siege.ts';
 import { Belongings } from './belongings.ts';
@@ -67,16 +67,18 @@ export function create(): VehiclesModule {
   }
 
   /** An empty car right before the lens, or between it and the player, goes away. One with people in it stays, or they would sit in the air. So does the one that threw him: what knocked him down is the thing to see in that second. */
-  const going = new Gone<string>(), low: Vec3 = [0, 0, 0], high: Vec3 = [0, 0, 0], eye: Vec3 = [0, 0, 0];
+  const STILL: Vec3 = [0, 0, 0], going = new Gone<string>(), low: Vec3 = [0, 0, 0], high: Vec3 = [0, 0, 0], eye: Vec3 = [0, 0, 0];
   function aside(ctx: ClientContext, dt: number): void {
     for (const p of [pool, still]) p.gone.clear(); marks.away.value = stillMarks.away.value = -1;
     const me = ctx.local; if (!me || ctx.film?.active || me.state.vehicle !== null) { going.clear(); return; }
     ctx.camera.position.toArray(eye); const tall = me.state.stance === 'crouch' ? 0.65 : 1;
-    const ask = (key: string, in_: Pool, on: Marks, row: number, model: Model, body: THREE.Matrix4) => {
+    const ask = (key: string, in_: Pool, on: Marks, row: number, model: Model, body: THREE.Matrix4, goes: Readonly<Vec3> = STILL) => {
       const e = body.elements, reach = model.radius + 5; if (Math.abs(e[12] - eye[0]) > reach || Math.abs(e[14] - eye[2]) > reach) { going.forget(key); return; }
-      const { far, hides } = boxed(e, model.min.toArray(low), model.max.toArray(high), eye, me.seen, tall), share = going.ask(key, far, dt, hides); if (share) in_.gone.set(row, share); if (share > 0.5) on.away.value = row;
+      const { far, hides } = boxed(e, model.min.toArray(low), model.max.toArray(high), eye, me.seen, tall, me.blow), hips: Vec3 | null = me.down?.falls ? [me.position[0] + me.down.hips[0], me.position[1] + me.down.hips[1], me.position[2] + me.down.hips[2]] : null, near = hips ? boxed(e, low, high, hips, null).far : 9;
+      // What hit him, or what he lies beside, is never gone: half clear where the lens stands in it, or where it still hides his hips.
+      const it = !!me.hit?.car && key === `${me.hit.id}`, stays = struck(me.down?.falls, near, it), over = stays && (hips ? veils(e, low, high, eye, hips, [goes[0] - me.state.velocity[0], goes[2] - me.state.velocity[2]]) : hides), share = stays ? going.ask(key, far < INSIDE ? 0 : 9, dt, over, 0, HALF) : going.ask(key, far, dt, hides); if (share) in_.gone.set(row, share); if (share > 0.5) on.away.value = row;
     };
-    for (const v of ctx.snapshot!.vehicles) { const car = cars.get(v.id); if (car && Math.abs(car.speed) < 3 && v.kind !== 'glassBoat' && !v.occupants.some((o) => o !== null && o >= 0) && me.state.deck !== v.id) ask(`${v.id}`, pool, marks, car.row, car.model, car.body); }
+    for (const v of ctx.snapshot!.vehicles) { const car = cars.get(v.id); const it = !!me.hit?.car && me.hit.id === v.id; if (car && (it || (Math.abs(car.speed) < 3 && !v.occupants.some((o) => o !== null && o >= 0))) && v.kind !== 'glassBoat' && me.state.deck !== v.id) ask(`${v.id}`, pool, marks, car.row, car.model, car.body, v.velocity); }
     parked.beside(eye[0], eye[2], (s) => ask(`parked ${s.id}`, s.slide ? pool : still, s.slide ? marks : stillMarks, s.slide?.row ?? s.row, s.model, s.body));
   }
 
@@ -86,12 +88,13 @@ export function create(): VehiclesModule {
     async init(ctx) {
       try { await ctx.assets.ensure('vehicles'); library = await loadLibrary(ctx); } catch (error) { console.error('Vehicles are missing. Run tools/models/vehicles/build.sh.', error); return; }
       const low = ctx.tier === 'low'; const reach = isLean(ctx) ? 'lean' : ctx.tier; pool = new Pool(library, 64, true, reach); file = ctx.params.get('parked') === '0' ? null : await loadParked(ctx);
-      still = new Pool(library, Math.max(1, file?.cars.length ?? 0), false, reach);
+      still = new Pool(library, (file?.cars.length ?? 0) + LEFT, false, reach);
       belongings = new Belongings(still.group, low);
       marks = new Marks(pool, true, low); stillMarks = new Marks(still, false, low); puffs = new Puffs(low); trail = new Trail(puffs, blaze);
       const only = ctx.params.get('only')?.split(','); if (!only || only.includes('combat')) void import('../combat/index.ts').then(({ combatFor }) => { fires = (at, size, seed) => { const fx = combatFor(ctx)?.fx; fx?.ignite([at.x, at.y, at.z], size, 0.25, seed); return !!fx; }; });
       pool.group.add(puffs.mesh); ctx.scene.add(pool.group, still.group);
       const world = ctx.level?.world;
+      vehicles.stands = (id) => { const now = ctx.snapshot?.vehicles.find((v) => v.id === id)?.position[1], old = ctx.previous?.vehicles.find((v) => v.id === id)?.position[1] ?? now; return now === undefined ? undefined : old! + (now - old!) * ctx.alpha; };
       around.height = world ? (x, z, from) => Math.max(world.groundHeight(x, z, from, true), world.course?.top(x, z, from) ?? -Infinity) : (x, z) => ctx.world.groundHeight(x, z);
       land = (x, z) => world?.ground?.heightAt(x, z) ?? ctx.world.groundHeight(x, z);
       fill = () => { parked = new Parked(still, pool, stillMarks, marks, puffs, blaze, ground); if (file) parked.fill(library!, file, ctx.level?.mission ?? null); impacts = new Impacts(cars, parked, marks); };
@@ -105,7 +108,7 @@ export function create(): VehiclesModule {
       const { weather } = ctx.environment, sun = (environment.solarDirection.value as THREE.Vector3).y;
       around.time += dt; around.cold = true; around.rain = environment.rain.value as number; around.night = sun < 0.07 || around.rain > 0.2 || weather === 'fog' ? 1 : 0;
       demo?.update(dt); follow(ctx, dt); train.update(dt, demo ? demo.machines : vehicles.machines, around.time, ground, puffs);
-      parked.follow(dt, ctx.snapshot.parked, ctx.previous?.parked, ctx.alpha, ctx.camera.position); impacts.update(dt, ground); puffs.update(dt, ctx.environment.wind); aside(ctx, dt);
+      parked.leave(vehicles.left, ctx.alpha); parked.follow(dt, ctx.snapshot.parked, ctx.previous?.parked, ctx.alpha, ctx.camera.position); impacts.update(dt, ground); puffs.update(dt, ctx.environment.wind); aside(ctx, dt);
       pool.texture.needsUpdate = cars.size > 0 || parked.busy || train.busy;
       cull(ctx.camera, true);
     },

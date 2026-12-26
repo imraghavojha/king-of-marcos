@@ -19,6 +19,7 @@ const q = new Quaternion(), v = new Vector3();
 /** Kilograms and how hard he is to move: mail and plate are heavy, but they do not make him clumsy. */
 export function build(m: Man) { const heavy = /knight|manAtArms|pavise|sergeant|boss|duelist/.test(m.outfit.look.unit ?? ''); return { size: m.outfit.look.height, mass: heavy ? 104 : 78, heavy }; }
 /** The game has him getting up, or striking. Seconds one in three stays on one knee, and how much slower somebody in mail or plate is. */
+/** Share of a push that the chest takes when a runner brushes past his shoulder; his hips hold against the rest. */ const BRUSHED = 0.85;
 const RISES = ANIMS.indexOf('getUp'), STRIKES = ANIMS.map((a) => /^(attackHigh|attackLow|thrust|shoot|throw|shove|grab)$/.test(a)), DAZED = 0.95, HEAVY = 0.78;
 
 const HELD = 30, SHIELD = 31, SHAFT = new Quaternion().setFromUnitVectors(new Vector3(-0.38009, 0.4492, -0.80855).normalize(), new Vector3(0, 0, 1)), BOARD = new Quaternion().setFromUnitVectors(new Vector3(-0.73, 0.68, 0.05).normalize(), new Vector3(0, 1, 0)), UP = new Vector3(0, 1, 0);
@@ -44,7 +45,7 @@ export class SoldierBody {
   /** Eyes, weapon, shield and whatever else rides on his bones: how each sits on its parent. */ private readonly rides = Array.from({ length: ALL - BONES }, () => new Quaternion()); private readonly kit = [new Loose(), new Loose()]; private thud = false;
   /** Getting up by his hands and knees like a player (getup.ts), out of however he lies. When he is his own master again is the game's affair; this only shows it. */
   readonly up: GetUp; private ground: Ground | null = null; private dt = 1 / 60;
-  constructor(api: typeof RAPIER, rest: Float32Array, parent: number[]) { this.physics = new Physics(api); this.body = this.physics.body({ rest, parent }, 1, 80); this.up = new GetUp({ rest, parent }); }
+  constructor(api: typeof RAPIER, rest: Float32Array, parent: number[]) { this.physics = new Physics(api); this.body = this.physics.body({ rest, parent }, 1, 80); this.body.heavier = 0; this.up = new GetUp({ rest, parent }); }
   step(dt: number, ground: Ground) { this.ground = ground; this.physics.step(dt, this.pose, this.own, ground); }
   take(m: Man) { const { size, mass } = build(m); this.man = m; this.body.end(); this.body.who = m.id + 11; this.body.fit(size, mass); this.up.fit(size); this.up.time = -1; this.back = -1; this.fell = false; this.had = false; this.truth.dead = false; this.gone = this.thud = false; this.late = 0; this.heard.length = 0; for (const k of this.kit) k.on = false; }
   leave() { if (this.man) this.man.physics = false; this.man = undefined; if (!this.physics.broken) this.body.end(); this.back = this.up.time = -1; }
@@ -72,8 +73,10 @@ export class SoldierBody {
     if (e.what === 'fall') { this.fell = true; b.bound = false; b.shove(this.want, part, x, y, z, e.at, 0.5, e.metres); b.lose(struggle(e.ticks || 20, e.push), e.metres || 0.4); return; }
     // Somebody who already kneels or sits has no balance to keep on two feet. That is not built yet: his clips answer.
     if (e.what !== 'stagger' && e.what !== 'shove' || b.state === 'off' && this.want.p[1] - this.man!.position[1] < 0.7 * this.man!.outfit.look.height) return; b.bound = !this.fell;
-    if (e.cause === 'blast') b.blast(this.want, x, y, z, x, Math.min(y, 1.5), z, e.metres); else if (e.cause === 'bullet') b.hurt(this.want, part, x, 0, z, Math.min(1, 0.45 + speed * 0.16), e.at, e.metres); else b.shove(this.want, part, x, 0, z, e.at, 0.5, e.metres);
+    if (e.cause === 'blast') b.blast(this.want, x, y, z, x, Math.min(y, 1.5), z, e.metres); else if (e.cause === 'bullet') b.hurt(this.want, part, x, 0, z, Math.min(1, 0.45 + speed * 0.16), e.at, e.metres); else b.shove(this.want, part, x, 0, z, e.at, e.cause === 'body' && e.at ? BRUSHED : 0.5, e.metres); // whoever is run past takes it with the shoulder, not with the hips
   }
+  /** Somebody comes down in front of him: a step back and a hand up. */
+  startle(x: number, z: number) { const b = this.body; if (this.up.time >= 0 || b.state === 'down') return; b.bound = true; b.shove(this.want, 'torso', x * 1.7, 0, z * 1.7, undefined, 0.5, 0.35); b.guards(0.7); }
   /** He dies: whatever he still has in his legs is used up first, for so many seconds. Somebody thrown has nothing left to do it with. */
   die(part: Place, x: number, y: number, z: number, at?: ArrayLike<number>, seconds = 1.2, metres = 0.5, thrown = false) {
     const b = this.body, t = this.truth; t.dead = t.falls = true; t.acts = b.bound = false; this.gone = true; this.fell = true; this.back = -1; if (this.up.time >= 0) this.again(); if (thrown) b.shove(this.want, part, x, y, z, at, 0.5, metres); else b.hurt(this.want, part, x, y, z, 1, at, metres);
@@ -84,7 +87,7 @@ export class SoldierBody {
     const { up } = this, [x, y, z] = m.position, { heavy } = build(m); up.begin(this.from, this.want, x, y, z, m.yaw, m.outfit.heldAt >= 0 && !m.aside, this.ground); up.leisure = heavy ? HEAVY : 1; up.dazed = m.id % 3 === 0 ? DAZED * (0.8 + 0.4 * m.offset) : 0;
   }
   /** Struck down again on his way up: from where he is. */
-  private again() { this.up.time = -1; this.want.p.set(this.up.out.p); this.want.q.set(this.up.out.q); }
+  private again() { this.up.time = -1; this.want.p.set(this.up.out.p); this.want.q.set(this.up.out.q); this.body.watch(this.want, this.dt); }
   /** True while there is something to draw. */
   after(rig: Rig, dt = 1 / 60, ground?: Ground) {
     const m = this.man!, b = this.body; let o: Pose; if (b.state !== 'off') o = b.out; else if (this.up.time >= 0) { const [x, y, z] = m.position, t = this.truth; this.up.step(dt, this.want, x, y, z, m.yaw, t.vx, t.vz, 0); o = this.up.out; b.watch(o, dt); } else if (this.back >= 0) {

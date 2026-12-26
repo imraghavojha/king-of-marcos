@@ -7,6 +7,7 @@ import { contact, reel, shoved } from './body.ts';
 import { hurt } from './combat.ts';
 import { herdBodies } from './herd.ts';
 import { mayControl, reach, spared } from './control.ts';
+import { shove, spareHim } from './jostle.ts';
 import { gait } from '../shared/gait.ts';
 import { heed, LEAN, nudge } from '../shared/stride.ts';
 
@@ -44,6 +45,13 @@ export interface Guard {
   /** The last tick at which something frightened those around him, and by how many metres it drives them back. See space.ts. */
   scared?: number;
   fear?: number;
+  /** No shot from a second side before this tick, and when men last went round him. See second.ts. */
+  second?: number;
+  flanked?: number;
+  /** How he went when the call of that shot came. */
+  going?: [number, number];
+  /** Ticks in a row in which he has gone another way since. */
+  other?: number;
   /** How many stand packed in front of him, the way he wants to go. */
   mass?: number;
 }
@@ -291,7 +299,7 @@ export function crowdIn(g: Game, i: number, p: PlayerState, d: number) {
     a = s.army,
     b = a.view,
     u = b.unit[i];
-  if (d > 1.95 || a.delay[i] || p.vehicle !== null || p.health <= 0 || u === U.dog || u === U.cavalry || b.flags[i] & 8 || a.boss[i]) return false;
+  if (d > 1.95 || a.delay[i] || p.vehicle !== null || p.health <= 0 || u === U.dog || u === U.cavalry || b.flags[i] & 8 || a.boss[i] || spareHim(g, p)) return false;
   const m = guardOf(g, p);
   let kind = 0;
   if (s.time < (m.still ?? 0)) return false;
@@ -354,10 +362,13 @@ export function pressing(g: Game, i: number) {
     m.until = s.time + 42;
     counter(s, 'press/grab');
   } else {
-    knock(p, dx, dz, nudge(b.shield[i] ? 12 : 9));
     pushed(g, p);
-    // With his back to a flight of stairs this throws him.
-    shoved(g, p, i, dx, dz, b.shield[i] ? 12 : 9, true);
+    // With his back to a flight of stairs this throws him. Else he has to catch himself.
+    if (!gait.on) {
+      knock(p, dx, dz, nudge(b.shield[i] ? 12 : 9));
+      shoved(g, p, i, dx, dz, b.shield[i] ? 12 : 9, true);
+    } else if (shoved(g, p, i, dx, dz, b.shield[i] ? 12 : 9, true)) knock(p, dx, dz, nudge(b.shield[i] ? 12 : 9));
+    else shove(g, p, i, dx, dz);
     hurt(g, p, 3, [b.x[i], b.y[i] + 1.4, b.z[i]], false, true);
     counter(s, 'press/shove');
   }
@@ -435,8 +446,8 @@ export function unstackPosed(g: Game) {
     const u = Math.floor(b.x[i] / 0.7),
       v = Math.floor(b.z[i] / 0.7),
       // Not the stands, where they sit by the thousand and nobody moves.
-      // Who walks or runs along a way has a lane of his own (lanes.ts). A herd in flight has not.
-      room = b.pose[i] >= 6 ? (a.herd[i] ? 0.55 : 0) : 0.3;
+      // Who walks or runs along a way has a lane of his own (lanes.ts). A herd keeps itself apart, closer than this pushed before: that put them into each other.
+      room = b.pose[i] >= 6 && !a.herd[i] ? 0 : 0.3;
     if (room)
       for (let m = u - 1; m <= u + 1; m++)
         for (let o = v - 1; o <= v + 1; o++)

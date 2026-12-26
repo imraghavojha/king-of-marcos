@@ -60,6 +60,16 @@ export function usher(c: C) {
 export function lesson(c: C) {
   if (c.id !== 'among' || rude(c)) return;
   const { counters: n } = c;
+  // The two guards acknowledge the guest before the nod, even if he keeps walking.
+  const guest = c.near('porch', 8);
+  if (guest) {
+    const v = host(c).s.army.view;
+    for (const i of slotsOf(c, 'door')) {
+      const want = Math.atan2(v.x[i] - guest.position[0], v.z[i] - guest.position[2]);
+      const delta = want - v.yaw[i];
+      v.yaw[i] += Math.max(-0.065, Math.min(0.065, Math.atan2(Math.sin(delta), Math.cos(delta))));
+    }
+  }
   if (n['door/ask'] === undefined) { if (c.near('porch', 6)) { mark(c, 'door/ask'); c.act(lines.door); c.act(cue('guard/open')); } return; }
   if (n['door/told'] !== undefined) return;
   gestures(c);

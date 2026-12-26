@@ -170,10 +170,12 @@ export function swept(p: PlayerState, course: Course) {
     if (d < best) [best, u] = [d, k];
   }
   const { dir } = along(l.points, l.along, u);
-  p.stunt = { kind: 'swept', on, u, t: 0, n: 0, face: Math.atan2(-dir[0], -dir[2]) };
+  p.stunt = { kind: 'swept', on, u, t: 0, n: 0, face: Math.hypot(dir[0], dir[2]) > 0.2 || !course.def.lines![on].out ? Math.atan2(-dir[0], -dir[2]) : Math.atan2(l.out[0], l.out[1]) };
   return true;
 }
 
+/** Who is carried `aloft` beside whom: metres to the side of the line, and metres behind the first. The fourth is behind the lens of the first. */
+const ABREAST: readonly (readonly [lane: number, lag: number])[] = [[0, 0], [0.95, 0.9], [-0.95, 0.5], [0, 4.6]];
 /**
  * One tick of whatever holds him. False: nothing does any more, and he moves on his own feet.
  * `pressed` are the buttons that went down with this frame.
@@ -196,14 +198,20 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
       return true;
     }
     if (kind === 'swept') {
-      const from = along(l.points, l.along, s.u), side: Vec3 = [-from.dir[2], 0, from.dir[0]];
+      // Down a slope a lane stays as wide as it is: `flat` is what is left of the way when one looks at it from above.
+      const from = along(l.points, l.along, s.u), aloft = def.as === 'aloft', flat = (d: Vec3) => (aloft ? 1 / (Math.hypot(d[0], d[2]) || 1) : 1), wide = flat(from.dir), side: Vec3 = [-from.dir[2] * wide, 0, from.dir[0] * wide];
       let off = (p.position[0] - from.at[0]) * side[0] + (p.position[2] - from.at[2]) * side[2];
       const width = def.width ?? 1.5;
       // Whoever was further off is drawn in. He can steer inside the stream.
-      off = Math.abs(off) > width ? off * 0.92 : Math.max(-width, Math.min(width, off + (wish.x * side[0] + wish.z * side[2]) * 2.4 * dt));
-      s.u = Math.min(l.length, s.u + (def.speed ?? 7) * Math.min(1, 0.35 + s.t / 18) * dt);
+      // On the hands of a crowd nobody lies on top of a friend: each has his own lane, and drops back a little in the first two seconds.
+      const [lane, lag] = aloft ? ABREAST[p.id & 3] : def.as === 'rungs' ? [0, (p.id & 3) * 1.9] : ABREAST[0];
+      off -= lane;
+      off = lane + (Math.abs(off) > width ? off * 0.92 : Math.max(-width, Math.min(width, off + (wish.x * side[0] + wish.z * side[2]) * 2.4 * dt)));
+      s.u = Math.min(l.length, s.u + (def.speed ?? 7) * Math.min(1, 0.35 + s.t / 18) * dt - (s.t <= 60 ? lag / 60 : 0));
       const at = along(l.points, l.along, s.u);
-      s.face = Math.atan2(-at.dir[0], -at.dir[2]);
+      // Straight up a wall he keeps his face to it.
+      if (Math.hypot(at.dir[0], at.dir[2]) > 0.2 || !def.out) s.face = Math.atan2(-at.dir[0], -at.dir[2]);
+      off *= flat(at.dir);
       to(p, [at.at[0] - at.dir[2] * off, p.position[1] + (at.at[1] - p.position[1]) * 0.3, at.at[2] + at.dir[0] * off]);
       p.stance = 'dive';
       if (s.u >= l.length) Object.assign(s, { kind: 'rise', t: 0, n: RISE });
@@ -344,7 +352,9 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
       }
     }
   }
-  to(p, place(course, s.on, s.u, OFF, HANG + (kind === 'held' ? ARM : 0)), s.t < SETTLE ? 0.38 : 1);
+  // However far it is, nobody is there at once: at most 60 cm in one tick, or he would be seen to jump.
+  const hold = place(course, s.on, s.u, OFF, HANG + (kind === 'held' ? ARM : 0)), left = Math.hypot(...hold.map((v, i) => v - p.position[i])), eases = def.eases ?? SETTLE;
+  to(p, hold, s.t < eases ? Math.min(Math.max(eases > SETTLE ? 0.24 : 0.38, 1 / (eases - s.t + 1)), 0.6 / (left || 1)) : 1);
   return true;
 }
 /** Off the wall and into the open, with nothing in reach. */

@@ -168,7 +168,7 @@ export function building(c: C) {
     const v = g.s.army.view, inside = ['choir', 'ushers', 'precentor'].map((id) => g.s.army.groups.indexOf(id));
     const ids: number[] = [];
     eachSoldier(c, (i) => { if (g.s.army.group[i] > 0 && inside.includes(g.s.army.group[i])) ids.push(v.id[i]); });
-    for (const id of ids) c.retire(id);
+    for (const id of ids) c.retire(id, true);
   }
   // They stay on their knees. The water closes over them, and their lamps go on burning. Whoever got up has other worries now:
   // the floor goes from under him, and he is down on his knees with the rest and holds on.

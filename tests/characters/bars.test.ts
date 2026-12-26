@@ -28,7 +28,7 @@ test('at a wall the palm is there before the trunk and the arm gives like a spri
   const late: string[] = [];
   let met = 0; for (const r of rows) { if (+r.near < 0.5) met++; /* further off he never got to it and needs no hand there */ if (+r.near < 0.5 && +r.trunk > 0.22 && !(+r.palm >= 0 && +r.before >= 0.07)) late.push(`${r.to}: palm ${r.palm}, trunk ${r.trunk}`); /* sooner than that no hand gets there */ assert.ok(+r.near > 0.2, `${r.to}: his chest is ${r.near} m from it`); assert.ok(+r.arm >= 0.27, `${r.to}: the arm folds to ${r.arm} m`); }
   assert.deepEqual(late, []); assert.ok(met >= 6, `only ${met} of ${rows.length} came to the wall`);
-  for (const r of await bars('run', 3)) { assert.ok(+r.before >= 0.08, `running: palm ${r.palm}, trunk ${r.trunk}`); assert.ok(+r.give >= 0.12 && +r.give < 0.35, `running: the arm gives ${r.give} m`); assert.ok(+r.arm >= 0.27); assert.ok(+r.off < 1.2, `running: comes off at ${r.off} m/s`); }
+  for (const r of await bars('run', 3)) { assert.ok(+r.before >= 0.08, `running: palm ${r.palm}, trunk ${r.trunk}`); assert.ok(+r.give >= 0.12 && +r.give < 0.4 /* his palm is there 13 cm earlier than before critic five, his chest comes no nearer */, `running: the arm gives ${r.give} m`); assert.ok(+r.arm >= 0.27); assert.ok(+r.off < 1.2, `running: comes off at ${r.off} m/s`); }
   for (const r of await bars('man', 3)) { assert.ok(+r.twist >= 20 && +r.twist <= 45, `into a man: the trunk turns ${r.twist} degrees`); assert.ok(+r.arm >= 0.2, `into a man: the arm folds to ${r.arm} m`); }
 });
 test('nobody hangs over a low wall, and it never goes through his chest', { skip }, async () => {

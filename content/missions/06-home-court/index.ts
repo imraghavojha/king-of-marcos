@@ -96,6 +96,8 @@ export default {
     { id: 'leaf', at: LEAF, via: 'use', radius: 1.1, repeat: true, actions: [] },
     { id: 'phones', at: PHONES, via: 'use', radius: 2.2, repeat: true, actions: [] },
   ],
+  // For three and four: a second side, and the next group while they still fight. See src/sim/second.ts and feed.ts.
+  second: { pause: 6, men: 3, every: 9, press: 3, feed: { groups: 4, rest: 16, when: (c) => c.counters.wake !== undefined && ['yard', 'pens', 'missing', 'dark'].includes(c.id), units: ['levy', 'penitent', 'spearman', 'manAtArms'] } },
   acts: [
     {
       // The yard marches when a horn goes. See horn.ts.

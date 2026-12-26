@@ -313,7 +313,7 @@ export function heaveTick(g: Game) {
       if (p.health <= 0 || p.vehicle !== null || (p.stunt && p.stunt.kind !== 'skid')) continue;
       // His place belongs to the tick of his last step, which on a bad line is a few before this one or after it. So does the ground around him.
       c.now = p.clock ?? now;
-      if (c.overlap(...p.position, 0.31, 1.29) > 0.12 && c.moving(c.found)) hurt(g, p, 30, [...p.position]);
+      if (c.overlap(...p.position, 0.31, 1.29) > 0.12 && c.moving(c.found) && !pieces[c.found]?.gentle) hurt(g, p, 30, [...p.position]);
       c.now = now;
     }
   const spot: Vec3 = [0, 0, 0];
@@ -359,7 +359,8 @@ export function heaveTick(g: Game) {
       c.carry(on, spot);
     }
     a.aboard[i] = on + 1;
-    a.coast[i] = 0;
+    // Whoever runs for his life goes on with his step, unless the floor itself takes him along.
+    if (slides || b.pose[i] !== 7 || a.herd[i]) a.coast[i] = 0;
     b.x[i] = keptX[i] = spot[0];
     b.y[i] = spot[1];
     b.z[i] = keptZ[i] = spot[2];
@@ -463,7 +464,10 @@ export function stayAboard(g: Game) {
     b = a.view;
   for (let i = 0; i < b.count; i++) {
     if (!a.aboard[i] || a.stun[i] || a.thrown[i] || !(a.hp[i] > 0) || (b.x[i] === keptX[i] && b.z[i] === keptZ[i])) continue;
-    if (g.world.groundHeight(b.x[i], b.z[i], b.y[i] + 0.4) > b.y[i] - 1.2) continue;
+    // In the middle of a running step what counts is where it ends: over a gap one steps.
+    const left = b.pose[i] === 7 && !a.herd[i] ? a.coast[i] : 0,
+      y = b.y[i] + a.glideY[i] * left;
+    if (g.world.groundHeight(b.x[i] + a.glideX[i] * left, b.z[i] + a.glideZ[i] * left, y + 0.4) > y - 1.2) continue;
     b.x[i] = keptX[i];
     b.z[i] = keptZ[i];
     b.y[i] = Math.max(b.y[i], c.top(keptX[i], keptZ[i], b.y[i] + 0.8));

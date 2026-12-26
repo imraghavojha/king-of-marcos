@@ -6,6 +6,7 @@ import { anim } from '../../../src/sim/state.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { handling } from '../../../src/shared/vehicle.ts';
 import { host, mark } from '../06-home-court/host.ts';
+import { away, done } from './away.ts';
 import { aboard, forget, own, thrown, type Car } from './bed.ts';
 import { at, garage, moment, RIDE, ridden } from './garage.ts';
 import { roads } from './places.ts';
@@ -57,9 +58,10 @@ export function into(c: C) {
       delete car.cruise;
       car.speed = 0;
     }
-    // Nobody follows them in there.
-    for (let i = v.count - 1; i >= 0; i--) if (a.hp[i] > 0 && v.id[i] !== counters.thief) c.retire(v.id[i]);
+    // Nobody follows them in there. Whoever is still here stays outside.
+    done(c, counters.thief);
   }
+  away(c, false, { from: FROM, ahead: AHEAD, wide: 2.4 });
   const t = ridden(c), i = v.id.indexOf(counters.thief ?? -1);
   if (i >= 0 && i < v.count && a.hp[i] > 0) {
     const car = g.s.vehicles.find((o) => o.tag === CAR);
@@ -89,8 +91,11 @@ export function back(c: C) {
   const { p, r } = k.pose(pieceOf(c, 'truck'), c.tick), car = g.s.vehicles.find((o) => o.tag === CAR);
   c.act({ piece: 'truck', do: 'remove' });
   c.act({ piece: 'bed', do: 'remove' });
+  if (mark(c, 'garage/open')) c.act({ piece: 'sides', do: 'remove' });
   if (!car) return;
   delete car.held;
+  // Tyres and springs begin anew where it stands now, not where the course took hold of it.
+  delete car.chassis;
   [car.tag, car.position, car.velocity, car.yaw, car.speed, car.steer, car.health, car.occupants] = ['truck', [...p] as Vec3, [0, 0, 0], Math.atan2(r[6], r[8]), 0, 0, handling.pickup.hp, []];
   car.rotation = [0, Math.sin(car.yaw / 2), 0, Math.cos(car.yaw / 2)];
   // Whoever begins in the car park has skipped the theft, and with it the key.

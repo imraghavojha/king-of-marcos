@@ -3,6 +3,7 @@ import type { Vec3 } from '../shared/types.ts';
 import { WEAPON_STATS } from '../shared/weapons.ts';
 import { leads } from './answers.ts';
 import { anim as A, unit as U, counter } from './state.ts';
+import { buried } from './heed.ts';
 import { mannered } from './manner.ts';
 import { contact, reel } from './body.ts';
 
@@ -165,7 +166,7 @@ function listen(g: Game) {
       const from = e.cause === 'bullet' ? gun : e.cause === 'blast' ? blast : null;
       const sx = from ? from[0] : x - (f[0] / l) * 8,
         sz = from ? from[2] : z - (f[2] / l) * 8;
-      if (leads(g, e.soldier, e.unit)) officerDown(g, x, y, z, sx, sz);
+      if (leads(g, e.soldier, e.unit) && !buried(g, e.soldier)) officerDown(g, x, y, z, sx, sz);
       else startle(g, x, y, z, sx, sz, e.cause === 'melee' ? 6 : NEAR);
     }
   }

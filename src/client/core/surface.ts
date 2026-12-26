@@ -20,5 +20,6 @@ export function hides(cover: Cover): () => void { covers.add(cover); return () =
 export function cover(x: number, z: number): number { let y = -Infinity; for (const c of covers) y = Math.max(y, c(x, z)?.[1] ?? y); return y; }
 /** Metres one sees along a line until it goes into one of them. Whoever stands underneath sees what is there with him. */
 export function covered(from: Readonly<Vec3>, d: Readonly<Vec3>, far: number): number {
-  if (covers.size) for (let t = 0.1; t < far; t += 0.1) for (const c of covers) { const y = from[1] + d[1] * t, at = c(from[0] + d[0] * t, from[2] + d[2] * t); if (at && y < at[1] && y > at[0]) return t; } return far;
+  // Far away in longer steps: what covers is wider than that.
+  if (covers.size) for (let t = 0.1; t < far; t += Math.min(0.3, Math.max(0.1, t * 0.03))) for (const c of covers) { const y = from[1] + d[1] * t, at = c(from[0] + d[0] * t, from[2] + d[2] * t); if (at && y < at[1] && y > at[0]) return t; } return far;
 }

@@ -3,10 +3,11 @@ import type { Campaign } from '../campaign.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, EAST, roads, SPARES, start, starts, structures, TRUCK, WALL } from './places.ts';
 import { ahead } from './ahead.ts';
+import { away, done, gone } from './away.ts';
 import { mercy } from './alone.ts';
 import { beds, driven, ours } from './bed.ts';
 import { again, aside, barrels, loses, saves, together, flight, kerb, leaps, lift, limit, patch, rival, theft, touch, truck, locked, LOCKED } from './crew.ts';
-import { grab, guest, her, lane, ready, takes, toward, wanted } from './guest.ts';
+import { grab, guest, her, lane, ready, takes, toward, waits, wanted } from './guest.ts';
 import { halted, hunted, riders } from './riders.ts';
 import { wagons, wall } from './wall.ts';
 import { GATE, behind, boarded, boarding, camp, campAreas, campPeople, campProps, campSetup, campStructures, handed, hints, inside, onward, opened, riding, rode } from './wagons.ts';
@@ -15,6 +16,7 @@ import { big } from './garage.ts';
 import { lines } from './lines.ts';
 import { lens } from './lens.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
+import { doors } from './lost.ts';
 
 // Somebody steals your truck. You steal it back, and it turns out that somebody else has been stolen as well. See PLAN.md.
 type C = MissionContext;
@@ -22,9 +24,9 @@ const cue = (signal: string): Action => ({ signal });
 const gift = (reward: 'heal' | 'repair' | 'ammo', at: [number, number, number]): Action => ({ reward, at });
 /** Not an event: something that lives while its act runs. */
 const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { for (const part of parts) part(c); return false; }, actions: [] });
-const wheels = [mercy, aside, again, lift, leaps, touch, (c: C) => beds(c, takes(c)), (c: C) => riders(c, grab(c)), ahead, limit, wagons, lens];
+const wheels = [doors, mercy, aside, again, lift, leaps, touch, (c: C) => beds(c, takes(c), (car) => waits(c, car)), (c: C) => riders(c, grab(c)), ahead, limit, wagons, lens];
 /** While she waits for you or drives herself: no spare cars, and nobody is thrown aside twice. */
-const onFoot = [mercy, again, leaps, touch, (c: C) => beds(c, takes(c)), (c: C) => riders(c, grab(c)), limit, wagons];
+const onFoot = [doors, mercy, again, leaps, touch, (c: C) => beds(c, takes(c), (car) => waits(c, car)), (c: C) => riders(c, grab(c)), limit, wagons];
 
 const horse: Encounter[] = [
   { id: 'dogs', contingent: 'orsola', units: ['dog', 'dog', 'dog', 'levy'] },
@@ -85,7 +87,7 @@ export function lastMile(state: Campaign = {}): Mission {
         arrive: [cue('film/key')],
         beats: [
           alive('life', life),
-          alive('kerb', kerb, (c) => { if (c.used('bonnet')) mark(c, 'engine'); }, theft, aside),
+          alive('kerb', kerb, (c) => { if (c.used('bonnet')) mark(c, 'engine'); }, theft, locked, (c) => { if (c.counters.stolen !== undefined) beds(c); }, aside),
           { id: 'cooler', when: (c) => c.elapsed > 3, actions: [lines.cooler] },
         ],
         nudge: () => [lines.idleSquare],
@@ -215,11 +217,10 @@ const home = (c: C) => {
     // It is her door, but it is yours as well: it waits until one of you is on their feet beside her.
     && c.players.some((p) => p.health > 0 && p.stance !== 'downed' && Math.hypot(p.position[0] - x, p.position[2] - z) < 12);
 };
-/** Whatever was still coming has turned round. It is one house too far. */
+/** Whatever was still coming turns round. It is one house too far. */
 const rest = (c: C) => {
-  const a = host(c).s.army, v = a.view;
-  if (!mark(c, 'rest')) return;
-  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0) c.retire(v.id[i]);
-  host(c).s.missiles.length = 0;
+  if (mark(c, 'rest')) { done(c); host(c).s.missiles.length = 0; }
+  away(c, true);
+  if (c.elapsed > 2.4) gone(c);
 };
 export default lastMile();

@@ -88,6 +88,8 @@ export async function played(file: string, { from = 0, until = 1e9, ready = 0.8 
 
 /** A place from a recording with a wall within a metre and a half behind him or beside him: mission, where, and whether he crouched. */
 export interface Place { mission: string; at: Vec3; low: boolean }
+/** From now on the dice fall the same way for the same number. For counting only: the game throws real ones. */
+export function chance(seed: number) { let s = Math.imul(seed, 0x9e3779b1) | 0; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let x = Math.imul(s ^ (s >>> 15), 1 | s); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; }
 export const PLACES = fileURLToPath(new URL('../../../tests/characters/aims.json', import.meta.url));
 const man = (q: Place, aiming = true): PlayerState => ({ id: 0, character: 'raghav', position: [...q.at], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: q.low ? 'crouch' : 'stand', health: 100, weapon: 'carbine', ammo: 9, reserve: 9, reloading: false, aiming, vehicle: null, ackSeq: 0, motion: newMotion() }) as unknown as PlayerState;
 /** Metres to the nearest wall round him at the height of his chest. */
@@ -97,6 +99,7 @@ export function nearest(world: World, at: Vec3): number { let near = 9; for (let
  * four seconds. Both shoulders. Pictures while he turns from one to the next count as well.
  */
 export function round(world: World, q: Place, n = 0): Shot[] {
+  /* Each place has its own luck, the same in every run and however the work is shared out: he sways and blinks by dice, and without this the count is another one in every run. */ chance(Math.round(q.at[0] * 1000) * 31 + Math.round(q.at[2] * 1000));
   const out: Shot[] = [], dt = 1 / 30;
   for (const shoulder of [1, -1] as const) {
     const cam = new ChaseCamera(), eye = new Glass(), him = new Him(), me = man(q); cam.shoulder = shoulder; let t = 0; const see = (yaw: number, pitch: number, counts: boolean) => { cam.yaw = yaw; cam.pitch = pitch; me.yaw = yaw; me.pitch = pitch; cam.update(dt, me, q.at, world, eye as never); const rods = him.rods(dt, me, q.at, yaw, pitch, cam.zoom, shoulder, world); t += dt; if (counts) out.push({ ...picture(t, eye, rods, cam, world, q.at, q.low ? 1.1 : 1.6), place: n }); };

@@ -326,7 +326,8 @@ export class Screen {
         // Where a sole meets the ground it is dark whatever the light comes from. With fires on all sides there is no other shadow, and people would hang in the air.
         if (quality.contactShadows) If(distance.lessThan(20).and(world.y.greaterThan(0.6)), () => {
           const spotOnGround = frame.cameraPosition.add(unit.mul(length)).toConst();
-          If(bodies.left(spotOnGround, vec3(0, 1, 0)).lessThan(0.8), () => {
+          const soles = bodies.soles(spotOnGround).toConst();
+          If(soles.greaterThan(0).and(bodies.left(spotOnGround, vec3(0, 1, 0)).lessThan(0.8)), () => {
             const p = viewPositionAt(at, distance).toConst(), turn = pixelNoise().mul(Math.PI / 2).toConst(), other = noiseAt(screenCoordinate.yx, 0).toConst(), held = float(0).toVar();
             const grain = distance.mul(2.4).div(frame.lens.y.mul(frame.size.y)).div(unit.negate().dot(world).max(0.05)).toConst();
             for (let k = 0; k < 4; k++) for (const [far, less] of [[0.045, 1], [0.13, 0.6]] as const) {
@@ -335,7 +336,7 @@ export class Screen {
               const gap = q.z.negate().sub(distanceFromDepth(textureLoad(this.depth, ivec2(spot.clamp(0, 0.9999).mul(frame.size))).r)).toConst();
               held.addAssign(gap.greaterThan(grain.mul(0.5).add(0.004)).and(gap.lessThan(0.32)).select(less, 0));
             }
-            color.mulAssign(mix(held.mul(-0.42).exp().mul(0.86).add(0.14), 1, smoothstep(14, 20, distance)));
+            color.mulAssign(mix(1, held.mul(-0.42).exp().mul(0.86).add(0.14), soles.mul(smoothstep(20, 14, distance))));
           });
         });
         if (this.base) {

@@ -67,6 +67,8 @@ export interface Ride {
   gone: boolean;
 }
 
+/** Metres from the middle of a horse to its front and its hind hooves. */
+const HOOF = 0.6;
 export class Man implements SoldierPose {
   id: number;
   unit: number;
@@ -114,10 +116,10 @@ export class Man implements SoldierPose {
   pressZ = 0;
   pass = 0;
   squeeze = 0;
-  /** Share of his pixels left out while he stands between the lens and the player. */
+  /** Share of his pixels left out, of his horse as well, while he stands at the lens or between it and the player. */
   veil = 0;
-  /** 0 to 1: gone altogether, because he stands at the lens of somebody who lies on the ground. */
-  parted = 0;
+  /** Metres a horse is drawn below where the game has it: see hooves(). */
+  sunk = 0;
   flinch = 0;
   side = 0;
   push = 0;
@@ -232,6 +234,17 @@ export class Man implements SoldierPose {
     return this.part;
   }
 
+  /** The game asks for the ground under the middle of a horse. Over a kerb or a stone that is lower than a step and shorter than the horse, all four hooves would hang in the air: it is drawn on the ground its hooves have. After sample(). */
+  hooves(world: { floorBelow?(x: number, z: number, maxY: number): number }, dt: number, look: boolean) {
+    const p = this.position, y = p[1];
+    if (look && this.alive && world.floorBelow) {
+      const x = -Math.sin(this.yaw) * HOOF, z = -Math.cos(this.yaw) * HOOF, under = y - Math.max(world.floorBelow(p[0] + x, p[2] + z, y + 0.42), world.floorBelow(p[0] - x, p[2] - z, y + 0.42));
+      this.sinks = under > 0.06 && under <= 0.42 ? under : 0;
+    }
+    this.sunk += (this.sinks - this.sunk) * (1 - Math.exp(-dt * 12));
+    p[1] = y - this.sunk;
+  }
+  private sinks = 0;
   sample(v: SoldierView, i: number, prev: SoldierView, j: number, t: number, dt: number, fresh: boolean) {
     const p = this.position,
       x = prev.x[j] + (v.x[i] - prev.x[j]) * t,
@@ -250,7 +263,7 @@ export class Man implements SoldierPose {
           inv = 1 / Math.max(0.001, dt);
         this.vx += (dx * inv - this.vx) * ease;
         this.vz += (dz * inv - this.vz) * ease;
-        this.vy += (clamp((y - p[1]) * inv, 8) - this.vy) * ease;
+        this.vy += (clamp((y - p[1] - this.sunk) * inv, 8) - this.vy) * ease;
       }
     }
     this.speed += (this.travel / Math.max(0.001, dt) - this.speed) * Math.min(1, dt * 10);
@@ -443,7 +456,8 @@ export function pose(
   if (near && m.alive) {
     let yaw = 0,
       pitch = 0,
-      best = 40 * 40;
+      best = 40 * 40,
+      lies = false;
     const players = ctx.snapshot?.players;
     if (players)
       for (let i = 0; i < players.length; i++) {
@@ -456,7 +470,9 @@ export function pose(
         if (d >= best) continue;
         best = d;
         yaw = angle(Math.atan2(-x, -z) - m.yaw);
-        pitch = Math.atan2(q[1] + 1.5 - m.head[1], Math.sqrt(d));
+        // Whoever lies on the ground is looked down at, and at once.
+        lies = d < 36 && (!!pl.floored || pl.stance === 'downed');
+        pitch = Math.atan2(q[1] + (lies ? 0.3 : 1.5) - m.head[1], Math.sqrt(d));
       }
     // Whoever quarrels or tells something looks at the other one, and that one at him.
     const mate = m.turned > time && m.mate?.alive ? m.mate : undefined;
@@ -469,9 +485,9 @@ export function pose(
     // The front that waits for its turn stands idle and faces the player. That is no rest.
     if (!mate && !seat && best < 32 * 32 && Math.abs(yaw) < 0.3) m.unease = Math.max(m.unease, 0.6);
     // Left in peace, only some men stare. The others mind their own business and glance over now and then.
-    const watching = mate || PLEADS.has(seat) ? 1 : seat >= FIRST_LIFE ? 0 : m.unease > 0.12 || m.offset < 0.3 || Math.sin(time * 0.37 + m.offset * 61) > 0.72 ? 1 : 0.12;
-    m.gaze += clamp(clamp(yaw, 0.85) * watching - m.gaze, dt * 3);
-    m.pitch += clamp(clamp(pitch, 0.45) * watching - m.pitch, dt * 2);
+    const watching = mate || PLEADS.has(seat) ? 1 : seat >= FIRST_LIFE ? 0 : lies || m.unease > 0.12 || m.offset < 0.3 || Math.sin(time * 0.37 + m.offset * 61) > 0.72 ? 1 : 0.12;
+    m.gaze += clamp(clamp(yaw, 0.85) * watching - m.gaze, dt * (lies ? 5 : 3));
+    m.pitch += clamp((lies ? Math.max(-0.8, Math.min(0.45, pitch)) : clamp(pitch, 0.45)) * watching - m.pitch, dt * (lies ? 4 : 2));
     if (m.distance < 18 && anim !== 16 && (fresh || ((Math.floor(time * 60) + m.id) & 3) === 0)) {
       const w = ctx.world,
         x = p[0],
@@ -500,7 +516,8 @@ export function pose(
   a[o + 12] = half2(gaze * 0.8, pitch * 0.8);
   a[o + 13] = m.alive ? half2(-l.posture * 0.065 + trip * 0.35 + duck * 0.31 + (tread ? tread.forward : 0), tread ? tread.right : m.turn) : 0;
   a[o + 14] = half2(m.side * f, m.side * f * 0.4 + m.squeeze + m.recoil.shoulder);
-  a[o + 15] = half2(m.push * f, 0);
+  // On a horse that goes another way than he looks his hips go with it.
+  a[o + 15] = half2(m.push * f, m.beast?.riding ? m.beast.aside : 0);
   a[o + 29] = half2(m.recoil.head - duck * 0.31, m.recoil.arm * m.recoil.side);
   a[o + 30] = half2(Math.min(0.29, m.recoil.knee + trip * 0.11 + duck * 0.105), trip);
   a[o + 31] = bits(m.cycle % 1);

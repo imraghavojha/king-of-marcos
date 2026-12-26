@@ -220,7 +220,11 @@ void main() {
 #elif KIND == 6
   { float d = length(vUv - .5) * 2., life = vExtra.x; a = smoothstep(1., .15, d + (1. - noise(vUv * 6. + life * 3.)) * .5) * smoothstep(0., .05, life) * pow(max(1. - life, 0.), 1.6) * .5; if (a < .01) discard; color = screen(cloud(vTint.rgb, .3), a); }
 #elif KIND == 7
-  { float x = (vUv.x - .5) * 2., y = vUv.y, o = vExtra.x; float bent = x + ((noise(vec2(x * 1.1 + o, y * 1.5 - uTime * 1.9)) - .5) * .9 + (noise(vec2(x * 2.6 + o, y * 3.2 - uTime * 3.6)) - .5) * .5) * pow(y, .8);
+  if (vUv.x > 1.5) { // The calm flame of a wick: src/client/stage/sprites.ts, 'flame'.
+    float y = vUv.y, o = vExtra.x, bent = (vUv.x - 2.5) * 2. + (noise(vec2(uTime * .9 + o, y * .8 - uTime * 1.3)) - .5) * .6 * y * y, up = clamp(y / (.86 + .12 * noise(vec2(uTime * 2.2, o))), 0., 1.);
+    float body = smoothstep(0., .17, pow(up, .6) * pow(1. - up, 1.15) * 1.08 - abs(bent)), foot = smoothstep(.04, .34, y); if (body < .01) discard;
+    vec3 c = mix(vec3(.16, .3, 1.) * 130., mix(vec3(1., .36, .07), vec3(1., .7, .33), smoothstep(.25, 1., body)) * (body * 2100. + 500.), foot); color = vec4((c * uExposure) / (c * uExposure + .155) * 1.019, body); }
+  else { float x = (vUv.x - .5) * 2., y = vUv.y, o = vExtra.x; float bent = x + ((noise(vec2(x * 1.1 + o, y * 1.5 - uTime * 1.9)) - .5) * .9 + (noise(vec2(x * 2.6 + o, y * 3.2 - uTime * 3.6)) - .5) * .5) * pow(y, .8);
     float body = smoothstep(0., .34, pow(max(1. - y, 0.), .72) * clamp(y * 7., 0., 1.) * .62 - abs(bent)), hot = body * (1. - y * .82); vec3 c = mix(vec3(1., .17, .025), vec3(1., .62, .2), smoothstep(.1, .85, hot)) * body * 2300. * (hot * .9 + .35); color = vec4((c * uExposure) / (c * uExposure + .155) * 1.019, body); }
 #elif KIND == 8
   { float x = (vUv.x - .5) * 2., y = vUv.y; float r = max(0., 1. - length(vec2(x, (y - .5) * 2.))); a = smoothstep(.12, 1.1, r * 1.5 + (noise(vec2(x * 1.7 + vExtra.x, y * 2.8 - uTime * .5)) - .5) * 1.1) * .5; if (a < .01) discard; color = screen(cloud(vec3(.6, .58, .55), .3), a); }

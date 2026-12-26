@@ -4,6 +4,7 @@ import { cutGround, INDEX_PATH, loadCityTile, tilePath } from '../../shared/city
 import { missionTiles } from '../../shared/mission-tiles.ts';
 import { GROUND_PATH, loadHeight } from '../../shared/height.ts';
 import { Course } from '../../shared/course.ts';
+import { foresee } from '../../shared/blow.ts';
 import { installUnder } from '../../shared/under.ts';
 import { PARKED_PATH, type ParkedFile } from '../../shared/parked.ts';
 import type { SimEvent, Vec3 } from '../../shared/types.ts';
@@ -51,7 +52,11 @@ export async function loadLevel(id: string, assets: AssetStore, campaign?: Campa
   if (field) cutGround(field, cuts);
   const world = new World(appendStructures(buildings, mission), field, mission.ladders);
   if (parked) world.installParked(parked, mission);
-  if (mission.course || mission.acts?.some((a) => a.big)) world.install(new Course(mission.course ?? {}));
+  if (mission.course || mission.acts?.some((a) => a.big)) {
+    const course = new Course(mission.course ?? {});
+    world.install(course);
+    foresee(course);
+  }
   installUnder(world, mission);
   undamaged.set(world, world.hp.slice());
   return { mission, cityIndex: index, ground, tiles, parked, cuts, world };

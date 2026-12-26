@@ -7,7 +7,7 @@ import { stages } from '../../content/missions/09-top-down/stages.ts';
 import { AWAY, building, clearance, course, floorOf, HALF, HANGS, holes, inTower, levels, lookouts, OPEN, spot, storey, WINDOWS, type Side } from '../../content/missions/09-top-down/places.ts';
 import { Button } from '../../src/shared/types.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
-import { built, fellUnder, flat, M, member, riding, tower, toward, walk, type Tower } from './tower.ts';
+import { built, crownless, fellUnder, flat, M, member, riding, tornEdge, tower, toward, walk, type Tower } from './tower.ts';
 
 test('text is rare: four words at most for a goal, no clocks, no old steps', () => {
   assert.deepEqual(M.objectives, []);
@@ -203,12 +203,6 @@ test('nobody is shut in at the foot of the tower beside the entrance', built, as
   assert.ok(walk(t, [spot(1, 12, 25), spot(1, 16, 34)], 8), 'he got to ' + inTower(p.position[0], p.position[2]).map((v) => v.toFixed(1)));
 });
 
-/** The crown is down and nobody has to be waited for: the moment comes as soon as they are all in the room on eight. */
-function crownless({ g }: Tower) {
-  for (const id of ['throw/0', 'fell/0', 'fell/1', 'fell/2']) g.s.counters[id] = g.s.time;
-  // And the man behind the door on nine has had his time.
-  g.s.counters['guard/found'] = g.s.time - 1500;
-}
 /** Until the half has come down. */
 async function leaned(t: Tower) {
   crownless(t);
@@ -264,28 +258,8 @@ test('the half that leans takes everybody along, and nobody down with it, and no
   assert.ok(g.world.course!.state.gone.includes(g.world.course!.piece('half')));
 });
 
-for (const crew of [1, 4]) test(`${crew} on the torn edge when the half is down: nobody's hold is taken from him, and nobody falls to the street`, built, async () => {
-  const t = await tower(crew), { g } = t, n = g.s.counters, hung = new Set<number>(), dropped = new Set<number>();
-  crownless(t);
-  g.s.players.forEach((p, i) => t.put(p, spot(8, 3 + i, 3)));
-  for (let k = 0; k < 30 * 70 && !(g.runtime.piece('half') >= HANGS + 3); k++) t.step();
-  assert.equal(n['lean/rest'], undefined);
-  // Over the rim, 0.7 s before the end. It has tipped inwards by then, and whoever let go there came down exactly where the panels of all storeys meet.
-  g.s.players.forEach((p, i) => t.put(p, spot(8, -1.5, [2.2, 3, 7, -10][i], 0.3)));
-  for (let k = 0; k < 30 * 9; k++) {
-    const events = t.step(undefined, false);
-    assert.ok(!events.some((e) => e.type === 'playerDowned' || (e.type === 'mission' && e.phase === 'restore')), 'nobody dies of it');
-    for (const p of g.s.players) {
-      if (p.stunt?.kind === 'hang') hung.add(p.id);
-      if (floorOf(p) < 8 && !p.stunt && hung.has(p.id)) dropped.add(p.id);
-    }
-    if (n['lean/rest'] === g.s.time) assert.ok(g.s.players.every((p) => !p.stunt), 'it is over when the last of them is up');
-  }
-  assert.equal(hung.size, crew, 'all of them have hung there');
-  assert.deepEqual([...dropped], []);
-  assert.equal(t.act(), 'cloth', 'and it goes on');
-  for (const p of g.s.players) assert.ok(p.health > 0 && floorOf(p) === 8, `player ${p.id}: ${p.health} on ${floorOf(p)}`);
-});
+test("1 on the torn edge when the half is down: nobody's hold is taken from him, and nobody falls to the street", built, async () => { await tornEdge(1, 5, 0); });
+// Four of them, over 24 games: top-down-edge.test.ts.
 
 test('three come through the boards and one goes down with his desk; the man behind them hangs from the edge, and whoever walks back is stopped by it', built, async () => {
   const t = await tower(1), { g } = t, p = g.s.players[0], n = g.s.counters, a = g.s.army, mason = () => g.s.people.find((q) => q.id === 'mason');

@@ -104,6 +104,8 @@ const q0 = new Float32Array(4), q1 = new Float32Array(4), v0 = new Float32Array(
 
 /** One player's place in the recordings. */
 export class Mover {
+  /** An ordinary walk, distinct from running against an obstacle or into a turn. */
+  stroll = false;
   frame = -1; mirror = false; /** Seconds since it was asked last, and since the last jump. */ private asked = 9; since = 9;
   /** How much longer his steps are than the recorded ones, and how much quicker. */
   stretch = 1; quick = 1; /** 0 to 1: how much he is on stairs or something as steep. Then he walks with quick short steps, whatever his speed: a runner would hang in the air over the treads. */ treads = 0; /** Metres the foot that carries has stayed behind him further than one does at his speed: the other one hurries then, and no step becomes a lunge. */ late = 0; /** He has let go of the keys at a run: he brakes, and does not run another step first. */ halts = false; readonly down: [boolean, boolean] = [true, true];
@@ -152,7 +154,9 @@ export class Mover {
     // How often he steps is a matter of his speed; the rest comes from longer or shorter steps. Where the take has no rhythm, in a start or a
     // stop, quicker for the larger part.
     const speed = Math.hypot(w.vx, w.vz), pace = this.at(moves.pace), ratio = pace < 0.4 || speed < 0.25 ? 1 : clamp(speed / pace, 0.5, this.aside ? 2.8 : 1.9), fit = 1 - Math.exp(-14 * dt), slowed = !this.halts && !this.aside && this.leaves > LEAVES && speed < 3 ? smooth(1.55, 1.8, speed) * smooth(3, 2.7, speed) : 0, sure_ = this.aside ? 0 : moves.beat[this.frame | 0], beat = sure_ || (slowed && moves.steps[this.frame | 0]), sure = sure_ ? smooth(0.7, 1.4, speed) : beat ? slowed : 0;
-    const hurry = mix(clamp(ratio ** (ratio > 1 ? 0.75 : 0.6), 0.75, this.aside ? 2 : 1.42), clamp(rhythm(speed) / (beat || 1), 0.7, 1.65), sure), brakes = this.halts && speed > 0.8 ? (this.down[0] || this.down[1] ? 1.25 : 1.75) : 1, off = this.leaves < START ? 1 - smooth(START * 0.6, START, this.leaves) : 0;
+    // Leave the first two steps to the recorded start, then settle into two steps a second.
+    const extra = this.stroll ? 0.3 * smooth(1.2, 2, this.leaves) * smooth(0.8, 1.55, speed) * smooth(2.1, 1.6, speed) : 0;
+    const hurry = mix(clamp(ratio ** (ratio > 1 ? 0.75 : 0.6), 0.75, this.aside ? 2 : 1.42), clamp((rhythm(speed) + extra) / (beat || 1), 0.7, 1.65), sure), brakes = this.halts && speed > 0.8 ? (this.down[0] || this.down[1] ? 1.25 : 1.75) : 1, off = this.leaves < START ? 1 - smooth(START * 0.6, START, this.leaves) : 0;
     this.leaves += dt; this.quick += (mix(mix(hurry, clamp(speed * 0.95, 1, 1.9), this.treads) * brakes, HASTE, off) - this.quick) * (off ? 1 : fit); // Neither may jump when another take begins: the foot in the air would.
     this.stretch += ((pace < 0.4 || speed < 0.25 ? 1 : clamp(ratio / this.quick, mix(0.7, 0.5, this.treads), 1.6)) - this.stretch) * (1 - Math.exp(-9 * dt));
     this.frame = Math.min(this.frame + dt * moves.fps * this.quick * (1 + Math.min(0.8, this.late * 5)), moves.end[this.frame | 0]);

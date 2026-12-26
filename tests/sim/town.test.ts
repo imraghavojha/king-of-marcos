@@ -121,6 +121,19 @@ test('patrols walk real ways, never through a wall, and cover ground', () => {
   assert.ok(covered[8] >= 8, 'half of them see eight places or more: ' + covered);
 });
 
+test('a patrol that has stopped far away stands on the ground once somebody comes near', () => {
+  const g = town({ population: [{ id: 'walkers', kind: 'patrol', groups: 1, count: 5 }], pressure: { limit: 0 } }),
+    v = g.s.army.view,
+    [q] = g.s.acts.squads,
+    men = [...Array(q.count).keys()].map((k) => q.first + k);
+  // As the height of a way over a slope leaves them, and then a noise makes them wait.
+  for (const i of men) v.y[i] += 0.3;
+  q.pause = g.s.time + 300;
+  g.s.players[0].position = [v.x[q.first] + 30, 0, v.z[q.first]];
+  run(g, 6);
+  for (const i of men) assert.ok(Math.abs(v.y[i] - g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4)) < 0.05, `man ${i} stands ${v.y[i].toFixed(2)} m up`);
+});
+
 test('an authored route is followed in order', () => {
   const route: Vec3[] = [
     [15, 0, -45],

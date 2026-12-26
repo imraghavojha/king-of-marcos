@@ -64,8 +64,8 @@ export class LeanRenderer {
     [this.spotBuffer, this.spotVao] = instanced(SPOTS, 4); [this.markBuffer, this.markVao] = instanced(MARKS, 12);
   }
 
-  async load(assets: AssetStore): Promise<void> {
-    this.assets = assets; const { gl } = this, [men, menData, walls] = await Promise.all([assets.json<MenInfo>('lean/men.json'), assets.buffer('lean/men.bin').then(unzip), assets.buffer('city/buildings/textures/low/a.bc7'), this.plants.load(assets)]);
+  async load(assets: AssetStore, felled?: Parameters<Plants['load']>[1]): Promise<void> {
+    this.assets = assets; const { gl } = this, [men, menData, walls] = await Promise.all([assets.json<MenInfo>('lean/men.json'), assets.buffer('lean/men.bin').then(unzip), assets.buffer('city/buildings/textures/low/a.bc7'), this.plants.load(assets, felled)]);
     // Room for the outfits that are only made when somebody in them turns up.
     const V = men.vertices + MORE[0], I = men.indices + MORE[1], vb = gl.createBuffer()!, ib = gl.createBuffer()!, bytes = new Uint8Array(menData, 0, men.vertices * 24);
     gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V * 24, gl.STATIC_DRAW); gl.bufferSubData(gl.ARRAY_BUFFER, 0, bytes); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I * 4, gl.STATIC_DRAW); gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, new Uint32Array(menData, men.vertices * 24, men.indices));

@@ -332,7 +332,8 @@ function audience(c: C) {
   out.sort((p, q) => p[3] - q[3]);
   for (const [n, [i, u, w, left]] of out.entries()) {
     const side = u < 0 ? -1 : 1, off = Math.abs(u);
-    if (left < 0.4) { c.retire(v.id[i]); continue; }
+    // Through the door.
+    if (left < 0.4) { c.retire(v.id[i], true); continue; }
     const down = off < 7.9 && !(Math.abs(w - OUT_V) < 0.3 && v.y[i] < STAGE - 1), across_ = !down && Math.abs(w - OUT_V) > 0.15;
     const du = down ? side : across_ ? 0 : side, dw = across_ ? Math.sign(OUT_V - w) : 0, step = 3.1 * dt, to = stagePoint(u + du * step, w + dw * step);
     let wait = false;

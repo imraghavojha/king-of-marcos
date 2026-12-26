@@ -20,6 +20,7 @@ import type { Squad as Few } from './squad.ts';
 import type { Herd } from './herd.ts';
 import type { Control } from './control.ts';
 import { crewState } from './crew.ts';
+import type { Fed } from './feed.ts';
 import type { BandState } from './bands.ts';
 
 export const LIMIT = 3000,
@@ -168,6 +169,12 @@ export interface Inventory {
   stage: number;
   /** Guns left half loaded: 1 the empty magazine is out, 2 the full one is in and not yet chambered. The same rule as `Loader` in src/client/combat/handling.ts. */
   half?: Partial<Record<WeaponId, 1 | 2>>;
+  /** He is down or has just got up: the slot he had in his hand as he fell. */
+  fell?: number;
+  /** From the gun he dropped then to where he fell, right and back in the world: it lies beside him, and his way back to it counts from there. */
+  beside?: [number, number];
+  /** The pistol among his guns is only the one that comes out when he has none. He did not bring or find it. */
+  lent?: true;
   streak: number;
   since: number;
   bleed: number;
@@ -216,7 +223,10 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     },
     weaponsLowered: false,
     allowRaise: true,
-    falls: [] as { at: number; building: number; panels: number[]; seed: number }[],
+    /** `staged`: brought down by the mission. */
+    falls: [] as { at: number; building: number; panels: number[]; seed: number; staged?: boolean }[],
+    /** Pieces in the air: when each arrives, and who fell with it. */
+    drops: [] as { at: number; building: number; panel: number; men: number[]; players: number[] }[],
     army: army(capacity),
     difficulty: 'regular' as 'easy' | 'regular' | 'hard',
     // By player id.
@@ -262,6 +272,8 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     duelUntil: 0,
     smoke: [] as NonNullable<Snapshot['smoke']>,
     birds: [] as NonNullable<Snapshot['birds']>,
+    /** Where a house came down, and since when. Its dust hides whoever stands in it (gust.ts). */
+    dust: [] as { at: Vec3; wide: number; since: number }[],
     lightsOut: 0,
     props: [] as NonNullable<Snapshot['props']>,
     used: [] as string[],
@@ -310,6 +322,10 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
       dry: 0,
       /** Encounters since the last rest. */
       wave: 0,
+      /** Nobody goes round to a second side before this tick. See second.ts. */
+      flankNext: 0,
+      /** Groups that keep a fight going. See feed.ts. */
+      fed: { step: -1, sent: 0, row: 0, next: 0, kills: 0, at: -9000, last: 0 } as Fed,
       /** By player: when somebody was last sent for him. */
       turns: {} as Record<number, number>,
       /** What authors have ordered and nobody has sent yet. */
@@ -358,6 +374,8 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     abilities: new Uint32Array(UNITS.length),
     fires: [] as NonNullable<Snapshot['fires']>,
     pickups: [] as NonNullable<Snapshot['pickups']>,
+    /** By soldier: whose gun a looter has in his sack. Made when the first one takes a player's. */
+    looted: undefined as Record<number, number> | undefined,
     weather: undefined as WeatherId | undefined,
     hour: undefined as number | undefined,
     noise: 0,

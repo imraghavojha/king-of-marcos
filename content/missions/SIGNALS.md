@@ -1752,6 +1752,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | heard/rows, heard/rope, heard/chair, heard/book | They have said what they had to say, and look into the fire. |
 | hoods/comes | A sergeant has seen who did not kneel, and comes over through the rows. |
 | hoods/looks | He stands in front of somebody and looks at their hood. |
+| hoods/goes | The sergeant turns away. A listener who stands still can look back at the pair. |
 | trial/laugh | A short laugh, from one of her guards. Nobody else. |
 | trial/taken | The captain nods, and two of them take her by the arms. |
 | trial/bit | She has bitten one of them, and nobody holds her any more. |
@@ -1802,8 +1803,11 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | mast/falls | Sixty metres of mast go over, away from them, across the whole street, with her star at the end. |
 | mast/lies | It lies from the saloon to the dome, and it holds. There is a way. |
 | roof/falls | The roof behind them goes in. |
-| mast/sinks | The foot of the mast drops a metre into the house. Everything on it slides once. |
-| mast/slips | The mast lets go of the saloon and hangs from the courthouse. |
+| mast/sinks | The foot of the mast drops two metres into the house. Everybody on it is thrown onto hands and knees. |
+| mast/gable | It strikes the gable of the courthouse and folds over it: tiles, stone, dust, and the old bell in the dome speaks once. |
+| mast/sinks/1, mast/sinks/2 | It gives again, lower and more crooked each time. The second time the gable goes in under it. |
+| mast/tears/0, mast/tears/1, mast/tears/2, mast/tears/3, mast/tears/4 | A length of it tears off behind them and falls into the street. |
+| mast/slips | The last of it goes through the shell of the dome, and they with it. |
 | bridge/creaks | They are inside the dome, on six planks, with the star in front of them and forty candles under them. The planks complain. |
 | moment/hauled | Somebody has them by the collar and sets them down with the others. No picture. |
 | dome/hit | The dome comes in on one side: her star, with a mast behind it, or for those who are in the hall already, a stone. Blue evening and snow fall through the hole. |
@@ -1907,7 +1911,8 @@ What happens on a car is heard from inside it: close, dull, through the roof. Wh
 | garage/leap | The last ramp. The gears, then nothing but the engine. |
 | garage/lip | The edge of the top deck: the rail breaks, and it is quiet for a second. |
 | garage/lands | The truck hits the ground and slides. For a moment the rest of the world is lower. |
-| garage/over | It stands. The metal ticks, behind it the corner of the house comes down. |
+| garage/falls | It stands, and he looks at the house he has come from: a crack, a sag, and in the next four seconds storey after storey from the top. |
+| garage/over | The last storey is down, and the cloud comes over the road. The metal of the truck ticks. |
 | wagon/breaks | You go through a wagon. Boards, hay, a wheel that rolls on by itself. |
 | wagon/<n>/gone | That wagon is firewood now. No sound of its own. |
 | wall/drum | From beyond the wagons a slow drum. They have seen you. |

@@ -401,5 +401,5 @@ function swap(c: C) {
     // Whoever sat or worked on it has other things to do now.
     else if (v.pose[i]) pose(g, i, 'join');
   });
-  for (const id of retired) c.retire(id);
+  for (const id of retired) c.retire(id, true);
 }

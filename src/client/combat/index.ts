@@ -78,6 +78,8 @@ export class Combat implements ClientModule {
     this.models=await loadModels(ctx);
     await this.fx.ready;
     this.flights=new Flights(ctx,this.models);
+    // Behind the title card. On a first visit play does not wait for them.
+    if(!ctx.assets.afterStart)await Promise.all([this.flights.ready,this.specialists.ready]);
     // The pools are in the scene already. Weapons only enter it in somebody's hands, so the renderer is told about them.
     lighting(ctx)?.render.prepare(...Object.values(this.models));
     services.set(ctx,this);
@@ -204,6 +206,7 @@ export class Combat implements ClientModule {
         lighting(ctx)?.render.decals.removeOwner(e.building*65536+e.panel);
         this.fx.breakPanel(e.point,e.impulse,this.panel?.(e.building,e.panel)?.surface??(this.range?'wood':'concrete'),e.seed);
         break;
+      case 'collapseWarning': this.strain.gives(e); break;
       case 'collapse':
         if(this.panel) {
           const decals=lighting(ctx)?.render.decals;

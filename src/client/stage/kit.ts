@@ -137,6 +137,11 @@ export function piece(key: string, draw: (p: Part) => void) {
     g = p.bake();
     geometry.set(key, g);
   }
+  return painted(key, g);
+}
+
+/** A single folded mesh with the same finish channels as the other stage pieces. */
+export function painted(key: string, g: T.BufferGeometry) {
   const m = new T.Mesh(g, paint);
   m.name = key;
   m.receiveShadow = true;

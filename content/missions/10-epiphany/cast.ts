@@ -1,6 +1,7 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { pose } from '../../../src/sim/roles.ts';
+import type { Game } from '../../../src/sim/index.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { gesture } from '../../../src/sim/gesture.ts';
@@ -39,6 +40,26 @@ export const cast = (c: C, group: string) => { const a = host(c).s.army; return 
 /** One of them has been hurt, or is up and fighting. */
 export const hurt = (c: C, group: string) => { const a = host(c).s.army; return slots(c, group).some((i) => a.hp[i] < a.max[i] || (a.hp[i] > 0 && !a.view.pose[i])); };
 
+/** Which way he tries when the straight one is shut, in radians, and how much room he wants there: shoulders first, sideways through a gap last. */
+const TURNS = [0, 0.35, -0.35, 0.75, -0.75, 1.15, -1.15, 1.6, -1.6];
+/**
+ * One step in this direction, or past whatever stands there: a wall, a parked car, the edge of a stage, and other people if `taken` knows them.
+ * False: nothing is free, and he stays where he is. Nobody is let through (docs/CONTACT.md).
+ */
+export function tread(g: Game, i: number, ux: number, uz: number, step: number, taken?: (x: number, z: number, room: number) => boolean): boolean {
+  const { world: w } = g, v = g.s.army.view, x = v.x[i], y = v.y[i], z = v.z[i];
+  // Whoever is in something already, because it fell on his place, may leave it.
+  const caught = w.blocked(x, y + 0.03, z, 0.1, 1.5);
+  for (const [wide, room] of taken ? [[0.24, 0.45], [0.24, 0.36], [0.13, 0.36]] : [[0.24, 0], [0.13, 0]])
+    for (const a of TURNS) {
+      const c = Math.cos(a), s = Math.sin(a), X = x + (ux * c - uz * s) * step, Z = z + (ux * s + uz * c) * step, h = w.groundHeight(X, Z, y + 0.5);
+      if (Math.abs(h - y) > 0.55 || (!caught && w.blocked(X, Math.max(h, y) + 0.03, Z, wide, 1.5)) || taken?.(X, Z, room)) continue;
+      [v.x[i], v.z[i]] = [X, Z];
+      v.y[i] += Math.max(-0.14, Math.min(0.14, h - y));
+      return true;
+    }
+  return false;
+}
 /** One step towards a place, over the ground as it is. True when he is there. */
 export function towards(c: C, i: number, [X, , Z]: Vec3, pace = 1.35): boolean {
   const g = host(c), v = g.s.army.view, dx = X - v.x[i], dz = Z - v.z[i], d = Math.hypot(dx, dz);
@@ -72,6 +93,12 @@ export function play(c: C, group: string, k: number, steps: readonly Step[], t: 
   const there = !at || Math.hypot(at[0] - a.view.x[i], at[2] - a.view.z[i]) < 0.12;
   if (!gesture(host(c), i, there ? own(now[1]) : null)) return;
   if (!at || towards(c, i, at, pace)) doing(c, i, now[1], now[3]);
+}
+/** Nothing in the way of somebody who walks straight there. */
+export function straight(g: Game, x: number, y: number, z: number, X: number, Z: number) {
+  const n = Math.ceil(Math.hypot(X - x, Z - z) / 0.35);
+  for (let k = 1; k <= n; k++) if (g.world.blocked(x + ((X - x) * k) / n, y + 0.5, z + ((Z - z) * k) / n, 0.2, 0.9)) return false;
+  return true;
 }
 /** On foot to any place, round whatever stands in between, one square of the land after another. True when he is there. */
 export function seek(c: C, key: string, i: number, to: ArrayLike<number>, pace = 1.35): boolean {

@@ -64,6 +64,6 @@ const OVER = ['won', 'caught', 'drawn', 'silent', 'stays'];
 const EDGE: Handhold[] = TABLE.flatMap(([x, y, z]) => [-0.6, -0.48, -0.36, -0.24, -0.12, 0, 0.12, 0.24, 0.36, 0.48, 0.6].map((u): Handhold => ({ at: [x + u, y + 0.8, z + 0.24], normal: [0, 1, 0], along: [0, 0, -1], reach: 0.78 })));
 export const talk: Walk = {
   on: (f) => f.has('bench/come') && !OVER.some((e) => f.age('bench/' + e) > 1.2),
-  back: 1.45, low: 0.12, lens: 38, pace: 0.5, beside: true, wide: 0.36, holds: EDGE,
-  look: () => ({ stops: -3, contrast: 1.4, saturation: 0.86, warmth: 0.08, vignette: 0.5, haze: 1.2, fill: 0.05 }),
+  back: 1.75, low: 0.04, lens: 46, pace: 0.5, beside: true, wide: 0.46, holds: EDGE,
+  look: () => ({ stops: -0.85, contrast: 1.19, saturation: 0.9, warmth: 0.06, vignette: 0.32, haze: 1.2, fill: 0.38 }),
 };

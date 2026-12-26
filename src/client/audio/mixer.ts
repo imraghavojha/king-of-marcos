@@ -14,16 +14,22 @@ export const OPEN = 4;
 export const NOW = 8;
 /** Part of a call, whatever it is made of. Nothing ducks it. */
 export const CALL = 16;
+/** Belongs to the silence after something enormous, and is heard in it (after.ts). */
+export const BARE = 32;
+/** Said over there and not to you: no words, only a voice and the room around it. */
+export const FAR = 64;
+/** A voice in the crowd loses its words between these two distances. */
+const WORDS = 14, MURMUR = 30;
 
-/** Up to here a thing sounds in the frame you see it. Only beyond does its sound travel. */
-const TOGETHER = 45;
+/** Up to here a thing sounds in the frame you see it. Beyond, its sound falls behind, and from `APART` on by all it takes: 343 metres a second. */
+const TOGETHER = 45, APART = 95;
 /** Seconds a sound at this distance takes to reach you. */
-export const travel = (metres: number) => Math.max(0, metres - TOGETHER) / 343;
+export const travel = (metres: number) => { const k = Math.max(0, Math.min(1, (metres - TOGETHER) / (APART - TOGETHER))); return (metres / 343) * k * k * (3 - 2 * k); };
 const PAD = 0.12;
 /** Voices, and how many of them stay free so that a new sound never waits for an old one to fade. */
 const VOICES: Record<TierName, [voices: number, spare: number]> = { low: [36, 4], medium: [56, 5], high: [80, 6] };
 export const voicesOf = (tier: TierName) => VOICES[tier][0];
-const LINE: Record<Bus, number> = { call: BUS.ui, hit: BUS.ui, loud: BUS.loud, world: BUS.world, bed: BUS.world, voice: BUS.voice, line: BUS.line, music: BUS.music, ui: BUS.ui };
+const LINE: Record<Bus, number> = { call: BUS.ui, hit: BUS.ui, loud: BUS.loud, world: BUS.world, bed: BUS.world, voice: BUS.voice, line: BUS.line, music: BUS.music, ui: BUS.ui, ear: BUS.ear };
 
 interface Channel {
   /** Its voice in core.ts. */
@@ -50,7 +56,7 @@ export class Mixer {
   /** How loud the fight is, 0 to 1. Small sounds that nobody could hear in it are not played at all. */
   din = 0;
   /** Trims set by the player, as linear gains. */
-  readonly trim: Record<Bus, number> = { call: 1, hit: 1, loud: 1, world: 1, bed: 1, voice: 1, line: 1, music: 1, ui: 1 };
+  readonly trim: Record<Bus, number> = { call: 1, hit: 1, loud: 1, world: 1, bed: 1, voice: 1, line: 1, music: 1, ui: 1, ear: 1 };
   /** Tests listen in here. Null in the game. */
   heard: ((kind: 'play' | 'loop' | 'cut' | 'full', id: string, take: Take | null, at: number, level: number, bus: Bus, flags: number, left: number) => void) | null = null;
   played = 0;
@@ -62,7 +68,7 @@ export class Mixer {
   private readonly spare: number;
   private readonly lean: boolean;
   private readonly loops = new Map<string, Loop>();
-  private readonly waiting = new Set<string>();
+  private readonly waiting = new Map<string, { count: number }>();
   private readonly cuts: { x: number; send: number } = { x: 20000, send: 0 };
   private turn = 0;
   private scan = 1;
@@ -71,6 +77,13 @@ export class Mixer {
     this.ac = ac; this.bank = bank; this.core = core; this.lean = tier === 'low';
     this.spare = VOICES[tier][1];
     this.all = Array.from({ length: VOICES[tier][0] }, (_, index) => ({ index, id: '', take: null, spec: null, mode: FLAT_MODE, start: 0, end: 0, level: 0, score: 0, x: 0, y: 0, z: 0, db: 0, flags: 0, loop: null }));
+  }
+
+  /** 1 normally, almost 0 in the silence after something enormous (after.ts). What the player has to know, and what is in his own head, stays. */
+  still = 1;
+  private hush(spec: Spec, flags: number) {
+    if (this.still >= 1 || flags & (URGENT | BARE) || spec.bus === 'ear' || spec.bus === 'ui' || spec.bus === 'hit' || spec.bus === 'line' || spec.bus === 'call' || (spec.bus === 'loud' && flags & FLAT)) return 1;
+    return spec.bus === 'loud' ? Math.sqrt(this.still) : this.still;
   }
 
   /** Something stands between you and every crowd: decibels, and the frequency above which nothing comes through (0: all of it). */
@@ -99,11 +112,15 @@ export class Mixer {
   private place(c: Channel): number {
     const spec = c.spec!, d = this.distance(c.x, c.y, c.z), urgent = (c.flags & URGENT) !== 0;
     // Whatever is large enough to be heard everywhere is still outside when you are not.
-    const wall = c.flags & OPEN ? (d > this.walls ? this.shell * (urgent ? 0.3 : 1) : 0) : this.muffle(c.x, c.y, c.z) * (urgent ? 0.45 : 1);
+    // Keep the end of a directed line intelligible when the listener crosses a doorway.
+    // A crowd speaking amongst themselves and a voice above the water still lose their words.
+    const directed = urgent && spec.bus === 'line' && !(c.flags & FAR);
+    const wall = c.flags & OPEN ? (d > this.walls ? this.shell * (urgent ? 0.3 : 1) : 0) : this.muffle(c.x, c.y, c.z) * (directed ? 0.18 : urgent ? 0.45 : 1);
     let level = toGain(spec.gain + c.db - wall * 9) * falloff(spec, d);
     if (urgent) level = Math.max(level, 0.16);
     const e = this.ear, behind = d > 1 && ((c.x - e.x) * e.fx + (c.y - e.y) * e.fy + (c.z - e.z) * e.fz) / d < -0.2;
     this.cuts.x = Math.min(20000, airCutoff(d) * (behind ? 0.72 : 1)) * 0.05 ** Math.min(1.2, wall);
+    if (directed) this.cuts.x = Math.max(5400, this.cuts.x);
     if ((this.boards.db || this.boards.cut) && spec.crowd) { level *= toGain(this.boards.db); if (this.boards.cut) this.cuts.x = Math.min(this.cuts.x, this.boards.cut); }
     const { deep, top } = this.water;
     if (deep) {
@@ -112,7 +129,11 @@ export class Mixer {
     }
     // More of the room and less of the source as it moves away.
     this.cuts.send = spec.send * Math.min(3, 0.6 + d / 25) * (1 + wall * 0.6);
-    return (c.level = level * this.trim[spec.bus]);
+    // Consonants do not carry. What is left of a sentence across a field is that somebody says something.
+    const lost = c.flags & FAR ? 1 : spec.bus === 'voice' && !urgent ? Math.max(0, Math.min(1, (d - WORDS) / (MURMUR - WORDS))) : 0;
+    if (lost) this.cuts.x = Math.min(this.cuts.x, 6000 * (460 / 6000) ** lost);
+    if (c.flags & FAR) { level *= Math.min(0.6, 6 / d); this.cuts.send = spec.send * 7; }
+    return (c.level = level * this.trim[spec.bus] * this.hush(spec, c.flags));
   }
   private aim(c: Channel, glide: number) { const level = this.place(c); this.core.say(OP.aim, c.index, level, this.cuts.x, this.cuts.send, glide); }
 
@@ -145,7 +166,7 @@ export class Mixer {
 
   /** Plays one take of a sound. Returns its length in seconds, 0 when it was not worth playing. */
   play(id: string, x = 0, y = 0, z = 0, db = 0, flags = 0, rate = 1, delay = 0): number {
-    const spec = specOf(id), flat = (flags & FLAT) !== 0 || spec.bus === 'ui' || (spec.bus === 'bed' && !(flags & OPEN));
+    const spec = specOf(id), flat = (flags & FLAT) !== 0 || spec.bus === 'ui' || spec.bus === 'ear' || (spec.bus === 'bed' && !(flags & OPEN));
     const d = flat ? 0 : this.distance(x, y, z);
     const rough = toGain(spec.gain + db) * (flat ? 1 : falloff(spec, d));
     if (!(flags & URGENT) && rough < (spec.priority < 5 ? 0.0016 + 0.05 * this.din * this.din : 0.0011)) return 0;
@@ -184,9 +205,12 @@ export class Mixer {
     const asked = this.now;
     // One is enough for a burst. But the later beats of a call are not the same sound twice.
     if ((this.waiting.has(id) && !(flags & CALL)) || !this.bank.has(id)) return;
-    this.waiting.add(id);
+    const pending = this.waiting.get(id) ?? { count: 0 };
+    pending.count++;
+    this.waiting.set(id, pending);
     void this.bank.decode(id, true).then(() => {
-      this.waiting.delete(id);
+      if (this.waiting.get(id) !== pending) return;
+      if (!--pending.count) this.waiting.delete(id);
       const gone = this.ac.currentTime - asked;
       if (gone < 0.35 + delay && this.bank.ready(id)) this.play(id, x, y, z, db, flags, rate, Math.max(0, delay - gone));
     });
@@ -197,7 +221,7 @@ export class Mixer {
     // A head between the ears for what is close or matters. On small machines only for what matters.
     c.mode = flat ? FLAT_MODE : flags & URGENT || spec.bus === 'call' || (d < 16 && spec.priority >= 4 && !this.lean) ? NEAR_MODE : PAN_MODE;
     // Your own gun has no position, but it still fills the room you stand in.
-    if (flat) { const lid = spec.bus === 'bed' ? this.water.deep : 0; c.level = toGain(spec.gain + db - 14 * lid) * this.trim[spec.bus]; this.cuts.x = 20000 * 0.02 ** lid; this.cuts.send = spec.bus === 'loud' ? spec.send : 0; } else this.place(c);
+    if (flat) { const lid = spec.bus === 'bed' ? this.water.deep : 0; c.level = toGain(spec.gain + db - 14 * lid) * this.trim[spec.bus] * this.hush(spec, flags); this.cuts.x = 20000 * 0.02 ** lid; this.cuts.send = spec.bus === 'loud' ? spec.send : 0; } else this.place(c);
   }
 
   /** No two steps or hits have quite the same edge. */
@@ -228,7 +252,7 @@ export class Mixer {
       c.x = l.x; c.y = l.y; c.z = l.z; c.db = l.db; c.flags = l.flags;
       this.core.say(OP.rate, c.index, l.rate);
       if (c.mode !== FLAT_MODE) { this.aim(c, 0.12); this.core.say(OP.move, c.index, l.x, l.y, l.z, 0.06); }
-      else { const lid = c.spec!.bus === 'bed' ? this.water.deep : 0; c.level = toGain(c.spec!.gain + l.db - 14 * lid) * this.trim[c.spec!.bus]; this.core.say(OP.aim, c.index, c.level, 20000 * 0.02 ** lid, c.spec!.bus === 'loud' ? c.spec!.send : 0, 0.25); }
+      else { const lid = c.spec!.bus === 'bed' ? this.water.deep : 0; c.level = toGain(c.spec!.gain + l.db - 14 * lid) * this.trim[c.spec!.bus] * this.hush(c.spec!, l.flags); this.core.say(OP.aim, c.index, c.level, 20000 * 0.02 ** lid, c.spec!.bus === 'loud' ? c.spec!.send : 0, 0.25); }
       c.score = c.spec!.priority * 0.1 + Math.min(1, c.level) + 0.15;
     }
     this.scan++;
@@ -254,13 +278,14 @@ export class Mixer {
 
   /** Ends every sound whose name starts like this, including those still waiting to start. */
   cut(prefix: string, fade: number) {
+    for (const id of this.waiting.keys()) if (id.startsWith(prefix)) this.waiting.delete(id);
     for (const c of this.all) if (c.end > this.now && c.id.startsWith(prefix)) this.stop(c, fade);
   }
 
   /** Everything stops: a checkpoint, a new mission, or the pause menu. */
   silence(fade = 0.08) {
     for (const c of this.all) if (c.end > this.now) this.stop(c, fade);
-    this.loops.clear();
+    this.waiting.clear(); this.loops.clear();
   }
 
   get active() { let n = 0; for (const c of this.all) if (c.end > this.now) n++; return n; }

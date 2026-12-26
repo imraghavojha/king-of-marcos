@@ -110,7 +110,9 @@ export class Stunts {
   private heave({ piece, what, position: [x, y, z], energy }: Extract<SimEvent, { type: 'heave' }>) {
     const { mixer, fight, course, film } = this.scene, now = mixer.now, d = mixer.distance(x, y, z), m = matterOf(course?.def.pieces?.find((p) => p.id === piece)?.blocks);
     film.startle();
-    const size = -5 + energy * 7;
+    // The cable still goes first. Let the secondary cracks behind a warning yield until its last word.
+    const underWords = (what === 'creak' || what === 'crack') && (this.scene.cues.speaks || now < this.scene.friends.until);
+    const size = -5 + energy * 7 - (underWords ? 5 : 0);
     if (what === 'creak') { mixer.play(`heave.creak.${m}`, x, y, z, size, OPEN, 1.18 - energy * 0.36); return; }
     if (what === 'crack') { mixer.play(`heave.crack.${m}`, x, y, z, size + 1, OPEN | NOW, 1.15 - energy * 0.25); return; }
     mixer.play(`heave.${what === 'break' ? 'break' : 'hit'}.${m}`, x, y, z, size + 2, OPEN, 1.14 - energy * 0.24);

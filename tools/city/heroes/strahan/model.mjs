@@ -1,8 +1,11 @@
 import { NAMES } from '../../../../content/names.ts';
 import {Model,range,turn,pi,sides,offset,bank,kiosk,lockers,racks,C,steel,red,gold,trim,glass,oak,wood,iron,white,black,tan,brick,roof,tile,rubber,light} from '../stadium/kit.mjs';
 import {prison} from './prison.mjs';
+import {end,aisleEdge,under,frames,back as concourse,lintel,services,column,bar,yard,eaves,painted,crate,paving,tracks} from './stands.mjs';
 const m=new Model(new URL('./',import.meta.url));
 const X=-36,Z=-4,Y=.32,back='paint#412f34',maple='woodFloor#e3bd7e';
+/** Metres the drawn rows lie below the top of a step's own rise: the middle of the slope that carries people. */
+const SINK=.2;
 const ring=m.info.footprints[0].map(([x,y])=>[x,-y]);
 const exterior=[];
 for(let j=0;j<ring.length;j++){
@@ -23,7 +26,8 @@ for(let j=0;j<ring.length;j++){
       m.place(dock?'Loading dock':'Service gate',a,Y,b);
       if(dock){g.box(iron,0,y+4.65,1.4,w+.31,.29,3);g.box(steel,0,y+4,0,w,.93,.36)}
     }else{
-      g.box(tan,0,y-1.65,0,w,5.23,.53);
+      // Omit the two coincident cheeks where the buff base continues into the next bay.
+      crate(g,tan,0,y-1.65,0,w,5.23,.53,[...(k?[4]:[]),...(k<n-1?[5]:[])]);
       if(w>2.6&&H<10){
         for(const s of sides){
           g.box(iron,s*.73,y+3.9,.222,1.4,2.73,.08);
@@ -33,9 +37,15 @@ for(let j=0;j<ring.length;j++){
       }
     }
     g.box(trim,0,h/2-.25,0,w,.5,.66);
-    if(w>2.5)g.box(tan,-w/2+.21,0,.24,.43,h-.54,.25);
+    if(w>2.5)g.box(tan,-w/2+.224,0,.24,.42,h-.54,.25);
   }
 }
+// Seen from the yard between the hall and the pool these are the walls of a house too.
+const courtWalls=exterior.filter(g=>g.at[0]>-3.5&&g.at[0]<15&&g.at[2]>6&&g.at[2]<33&&!g.props.opening&&g.props.size[0]>1.5);
+courtWalls.forEach((g,i)=>{
+  const w=g.props.size[0],kind=i===5?'door':i===1||i===3?'vent':'pipe';
+  yard(g,w,Y,7.6,kind,w>3.5&&kind==='pipe');
+});
 // Roof on the surveyed square, smaller covers over the link, rotunda and diagonal wing.
 for(let i=0;i<14;i++){
   const x=-64.65+i*4.58,ht=17.32-Math.abs(x+32)*.072;
@@ -46,7 +56,8 @@ for(let i=0;i<14;i++){
 m.far.box(brick,-32,7,-5,70,14,78);m.far.box(roof,-32,15,-5,70,1.2,78);
 for(const [x,z,w,d,a] of [[-22,40,63,15,0],[-29.4,62,77.2,30,0],[18,-35,27,10,0],[49,-56,48,13.7,pi/4],[7.3,22,13.6,16,0],[6.5,-29.5,9,18,0]]){
   const ends=exterior.filter(g=>Math.hypot(g.at[0]-x,g.at[2]-z)<Math.max(w,d)*.58&&g.at[1]<2);
-  m.slab('annex roof',x,7.54,z,w,d,'membrane#b79084',{kind:'roof',yaw:a,support:ends,storey:1});
+  const lid=m.slab('annex roof',x,7.54,z,w,d,'membrane#b79084',{kind:'roof',yaw:a,support:ends,storey:1});
+  eaves(lid,[x,7.54,z],a,w,d);
   m.far.box(brick,x,3.7,z,w,7.4,d,a);
 }
 for(let i=0;i<12;i++){
@@ -168,7 +179,28 @@ for(const z of [-9,-1]){
 }
 m.inside=true;
 for(const [x,z,w,d] of [[-32,-5,70,77],[-22,40,63,14],[-29.4,62,77,30]]){
-  for(const j of range(6))m.slab('terrazzo',x+(j-2.5)*w/6,Y,z,w/6,d,tile,{},.45);
+  for(const j of range(6)){
+    // Sealed concrete in the hall. The paving stays in the halls behind it and before the front doors, and gives way where the two lie over each other.
+    // The east bay bridges the exposed footing of the team wall at z=31. Stop the tile at the edge of the hall.
+    const bay=z===40&&j===5,extra=bay?2.4:0;
+    const g=m.slab('terrazzo',x+(j-2.5)*w/6,Y,z-extra/2,w/6,d+extra,null,{},.45);
+    if(d>70){
+      // The two east bays are also the first yard. They need to show before the inside of the arena loads.
+      if(j>=4)delete g.props.inside;
+      crate(g,'concrete#a39b8e',0,0,0,w/6,.45,d,[1]);
+      const limit=j===5?16.5:d/2;
+      paving(g,-w/12,w/12,-d/2,limit);
+      if(limit<d/2)paving(g,-w/12,w/12,limit,d/2,true);
+      tracks(g);
+    }else{
+      const overlap=z===40 ? .5 : 0;
+      g.box(tile,0,0,(overlap+extra)/2,w/6,.45,d-overlap);
+      if(bay){
+        crate(g,'concrete#a39b8e',2,0,-d/2+overlap/2,6.5,.45,extra+overlap,[1]);
+        paving(g,-1.25,5.25,-d/2-extra/2,-d/2+overlap+extra/2,true);
+      }
+    }
+  }
 }
 const lobby=m.slab('inlay',-6.6,Y+.018,-5,6.1,21,tile,{},.04);
 star(lobby,0,.032,0,2.86,iron,'granite#888485');
@@ -192,7 +224,7 @@ for(let j=-5;j<=5;j++){
   const z=Z+6.45*j;
   const g=m.wall('truss',X,z,60,13,14.8,null,0,{build:'steelColumn',support:exterior.filter(p=>Math.abs(p.at[2]-z)<5)},.37);
   for(const s of sides)g.box(iron,0,s*.8,0,60,.16,.26);
-  for(let i=-13;i<13;i++)g.beam(iron,[i*2.3,i%2?.8:-.8,0],[(i+1)*2.3,i%2?-.8:.8,0],.13);
+  for(let i=-13;i<13;i++)bar(g,iron,[i*2.3,i%2?.8:-.8,0],[(i+1)*2.3,i%2?-.8:.8,0],.13);
   if(j%2===0)for(const x of [-11,0,11]){
     // The nine frames over the court swing and burst in mission 6. They are things of the stage: src/client/stage/missions/06-fall.ts.
     if(Math.abs(j)>2)for(const t of range(4)){
@@ -238,29 +270,49 @@ for(const s of sides){
     const length=side?34:21,n=side?4:2,pitch=length/n;
     for(const j of range(n)){
       const u=(j-(n-1)/2)*pitch,loc=(x,y,z)=>offset(f,a,x,y,z),feet=[5.5,13].map(d=>{
-        const [x,,z]=loc(u,0,d);return m.post(x,z,Y+d*.53,.34,iron,-.5,{build:'steelColumn'});
+        const [x,,z]=loc(u,0,d),g=m.post(x,z,Y+d*.53,.34,iron,-.5,{build:'steelColumn'});column(g,.34,Y-g.at[1],d*.53,false);return g;
       });
-      const base=loc(u,0,0);
-      const lower=bank(m,'telescopic',base,a,pitch-2.3,10,.395,.78,'paint#593543',feet,{used:used(s*10+(side?1:2)+j*.37,LOW)});
+      // Leave room for the offset routes through the west, north and south mouths. The outer edge still meets the aisle.
+      // West goes to z=1.75. The wings on the short sides turn past the hoop at x=±1.7.
+      const trimIn=j===n/2&&(!side||s<0) ? .71 : 0;
+      const base=loc(u+trimIn/2,0,0);
+      const lower=bank(m,'telescopic',base,a,pitch-2.3-trimIn,10,.395,.78,'paint#593543',feet,{closed:true,arms:6,sink:SINK,used:used(s*10+(side?1:2)+j*.37,LOW)});
       lower.props.set='bleachers';
       const foldedAt=loc(u,0,7.76);
-      const folded=m.wall('folded risers',foldedAt[0],foldedAt[2],pitch-2.34,Y,Y+3.91,red,a,{build:'metalSheet',support:feet},.19);
+      const folded=m.wall('folded risers',foldedAt[0],foldedAt[2],pitch-2.34,Y,Y+3.91,null,a,{build:'metalSheet',support:feet},.19);
+      folded.box(red,0,-.12,0,pitch-2.34,3.67,.19);
+      // Only the rows beside the west tunnel ever push in and show this.
+      const shows=side&&s<0&&(j===1||j===2);
       for(let k=0;k<10;k++){
         folded.box(iron,0,k*.389-1.85,-.121,pitch-2.35,.086,.08);
-        for(const t of sides)folded.box(steel,t*(pitch/2-1.53),k*.389-1.86,-.18,.225,.11,.18);
+        if(shows)for(const t of sides)folded.box(steel,t*(pitch/2-1.53),k*.389-1.86,-.18,.225,.11,.18);
       }
-      folded.text(NAMES.TXST,gold,0,.14,-.21,3.41,1.32,pi);
-      bank(m,'upper',loc(u,3.95,7.8),a,pitch-2.3,10,.42,.78,'paint#c59950',feet,{used:used(s*10+(side?3:4)+j*.37,HIGH)});
+      if(shows)folded.text(NAMES.TXST,gold,0,.14,-.21,3.41,1.32,pi);
+      const upper=bank(m,'upper',loc(u,3.95,7.8),a,pitch-2.3,10,.42,.78,'paint#c59950',feet,{closed:true,arms:2,sink:SINK,used:used(s*10+(side?3:4)+j*.37,HIGH)});
+      // Sections count on from the south end of the east stand. An end is one that no aisle runs along: beside a way in, or at a corner.
+      const section=String((side?(s>0?101:109):(s>0?105:113))+j),low=lower.bank,high=upper.bank;
+      for(const t of sides){
+        const aisle=side&&(t>0?j===0||j===2:j===1||j===3);
+        if(aisle){aisleEdge(lower,low,t);aisleEdge(upper,high,t);continue}
+        end(lower,low,t,{closed:5.2,rail:!side,capRail:side&&s>0,number:section});end(upper,high,t,{rail:!side});
+      }
+      frames(lower,low,3,5.2);
+      under(lower,low,{from:0});
+      under(upper,high,{beams:side?[-1,0,1]:[-1,-.4,.4,1],cross:[5.2]});
+      services(upper,high,2.3);
+      concourse(folded,pitch-2.34,3.91,['doors','games','notices','store'][(j+(side?0:1)+(s>0?0:2))%4],section);
+      // Over the ways in between the banks, behind the lowest place a head could be.
+      if(j===n/2-1)lintel(folded,loc(u+pitch/2,0,7.76),a,2.3,2.65,3.95,section);
       if(j===n-1||j===n/2-1)continue;
       m.ramp('Bleacher aisle',loc(u+pitch/2,0,0),loc(u+pitch/2,8.15,15.6),2.18,feet);
     }
     for(let j=-4;j<=4;j++){
       const [x,,z]=offset(f,a,j*3.3,0,15.8);
       const banner=m.wall('banner',x,z,2.7,10.45,13.32,j%3?red:white,a+pi,{build:'metalSheet',support:[hub]},.08);
-      for(const t of sides)banner.box(gold,t*1.264,0,.048,.072,2.8,.028);
-      banner.box(gold,0,1.34,.052,2.55,.07,.028);
+      for(const t of sides)banner.front(gold,t*1.264,0,.062,.072,2.8);
+      banner.front(gold,0,1.34,.066,2.55,.07);
       banner.box(gold,0,-1.55,0,2.69,.14,.09);
-      banner.box('paint#efdca0',0,.023,.062,1.97,.043,.026);
+      banner.front('paint#efdca0',0,.023,.07,1.97,.043);
       banner.text(NAMES.TXST,j%3?gold:red,0,.64,.055,2,.78);
       banner.text(String(1981+j*3),j%3?white:red,0,-.62,.055,2,.57);
     }
@@ -269,7 +321,10 @@ for(const s of sides){
     const a=Math.atan2(s,t),f=[X+11.55*s,Y,Z+18.15*t];
     const [x,,z]=offset(f,a,0,0,7);
     const p=m.post(x,z,3.5,.62,C);
-    bank(m,'corner fan',f,a,2.25,20,.4075,.78,'paint#bf934d',[p],{flare:20.4});
+    column(p,.62,Y-p.at[1],2.95,true);
+    const fan=bank(m,'corner fan',f,a,2.25,20,.4075,.78,'paint#bf934d',[p],{flare:20.4,closed:true,arms:7,sink:SINK}),corner=String(s>0?(t>0?100:104):(t>0?116:112));
+    for(const k of sides)end(fan,fan.bank,k,{closed:5.2,rail:true,number:corner});
+    under(fan,fan.bank,{beams:[-1,-.34,.34,1],cross:[7,12.4],from:3});
   }
   const strip=m.wall('scorer',X+s*9.63,Z+4.6,7,.34,1.22,black,-s*turn,{build:'metalSheet'},.33);
   strip.front(red,0,0,.19,6.83,.74);strip.text('HOME OF THE '+NAMES.BOBCATS,gold,0,0,.21,6.5,.46);
@@ -293,6 +348,8 @@ for(const s of sides){
   }
 }
 const court=m.slab('maple',X,Y+.055,Z,19,34,maple,{build:'woodFloor'},.09);
+// The hardwood goes on under the first rows, one board's thickness lower than the playing surface.
+for(const [x,z,w,d] of [[-10.35,0,1.7,37.4],[10.35,0,1.7,37.4],[0,-17.85,19,1.7],[0,17.85,19,1.7]])court.mark('woodFloor#cfa968',x,-.002,z,w,d);
 for(let i=-31;i<=31;i++)court.mark('woodFloor#dcb574',i*.296,.047,0,.011,34);
 court.mark(iron,0,.052,0,15.24,.055);
 court.arc(iron,0,.052,0,1.83,.055);
@@ -312,11 +369,18 @@ court.text(NAMES.TXST,white,0,.063,0,5.65,2.37,turn,true);
 // Link hall, team suites and paired openings. Service circulation stays clear down X=-39.
 for(const z of [31,45,60,74]){
   for(const [a,b] of [[-53,-50],[-47,-42],[-36,-23],[-20,-10],[-7,9]]){
-    m.wall('team wall',(a+b)/2,z,b-a,Y,5,'drywall#e7dfd3',0,{build:'drywall',kind:'partition'});
+    // The first row looks into the hall and the yard, so it is drawn from afar as well.
+    m.inside=z!==31;
+    const g=m.wall('team wall',(a+b)/2,z,b-a,Y,5,'drywall#e7dfd3',0,{build:'drywall',kind:'partition'});
+    painted(g,b-a,5-Y,z===31?(b-a>12?['notices','games']:b-a>4?['doors']:[]):null);
+    m.inside=true;
   }
 }
 for(const x of [-41.5,-36.5,-12]){
-  for(const z of [33,41,48,56,63,71])m.wall('service',x,z,4,Y,5,white,turn,{build:'block'});
+  for(const z of [33,41,48,56,63,71]){
+    const g=m.wall('service',x,z,4,Y,5,white,turn,{build:'block'});
+    if(x===-12)painted(g,4,5-Y,null);
+  }
 }
 for(const z of [38,53,67]){
   for(const x of [-47,-39,-29,-19,-6,4])m.lamp(x,4.57,z,1250,7);

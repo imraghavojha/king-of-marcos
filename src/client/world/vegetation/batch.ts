@@ -3,6 +3,7 @@ import type { Instances, PlantData, Variant } from './data.ts';
 import type { Damage } from './damage.ts';
 import { shared, type Node } from './materials.ts';
 import type { Tier } from './tiers.ts';
+import { Leafage, LOW } from './leafage.ts';
 
 const FLOATS = 10, VIEWS = 10, CELL = 32;
 
@@ -62,10 +63,19 @@ export class PlantBatch {
   trunksNear(x: number, z: number, radius: number, visit: (row: number, trunk: number) => void): void {
     const { data } = this.instances, { box } = this.trees; for (const c of this.trees.within(x, z, radius)) if (x > box[c * 6] - radius && x < box[c * 6 + 3] + radius && z > box[c * 6 + 2] - radius && z < box[c * 6 + 5] + radius) for (let i = this.trees.start[c]; i < this.trees.end[c]; i++) { const r = i * 8; if (Math.hypot(data[r] - x, data[r + 2] - z) < radius && !this.damage.slotOf[i]) { const v = this.plants.variants[data[r + 7]]; visit(i, (WIDE[v.name] ?? v.trunk) * data[r + 4]); } }
   }
+  /** Plants with leaves at the height of a lens, and whether it stands in them (2) or right beside them (1). */
+  leavesNear(x: number, y: number, z: number, visit: (row: number, inside: 0 | 1 | 2) => void): void {
+    const { data } = this.instances, { variants } = this.plants;
+    for (const [cells, reach] of [[this.trees, 9], [this.low, 3]] as const) for (const c of cells.within(x, z, reach)) for (let i = cells.start[c]; i < cells.end[c]; i++) {
+      const r = i * 8, size = data[r + 4], v = variants[data[r + 7]]; if (!(size > 0) || v.boundHeight < LOW || (cells === this.trees && this.damage.slotOf[i])) continue; const away = Math.hypot(data[r] - x, data[r + 2] - z) / size, high = (y - data[r + 1]) / data[r + 5]; if (away > v.boundRadius + 1 || high < -0.5 || high > v.boundHeight + 1) continue; visit(i, this.leafage.at(data[r + 7], away, high));
+    }
+  }
+  private readonly leafage: Leafage;
   private clock = 0; private keys = new Float64Array(1024); private readonly sorted = new Uint32Array(16384);
   private readonly plants: PlantData; private readonly instances: Instances; private readonly tier: Tier; private readonly damage: Damage;
 
   constructor(plants: PlantData, instances: Instances, tier: Tier, damage: Damage, materials: { bark: Node; leaf: Node }, webgpu: boolean) {
+    this.leafage = new Leafage(plants.variants, plants.leaf.attributes.position.array, plants.leaf.index!.array);
     this.plants = plants; this.instances = instances; this.tier = tier; this.damage = damage;
     this.sight = Float32Array.from(plants.variants, (v) => Math.min(1, v.boundHeight < 0.2 ? 0.75 : 0.42 + v.boundHeight * 0.55));
     this.trees = new Cells(instances.data, 0, instances.trees); this.low = new Cells(instances.data, instances.trees, instances.count);
@@ -165,6 +175,7 @@ export class PlantBatch {
             if (w0 > 0) put(i, b, w0); if (w0 < 1 && w1 > 0) put(i, b + 1, w0 > 0 ? -w0 : w1); if (w1 < 1 && w2 > 0) put(i, b + 2, w1 > 0 ? -w1 : w2);
           } else {
             if (shadow) { if (variant.boundHeight > 0.3 && d < range * 0.55) put(i, b + (d < range * 0.11 ? 1 : 2), 1); continue; }
+            const gone = main && this.gone.size ? this.gone.get(i) ?? 0 : 0; if (gone) { if (gone < 1) put(i, b, 1 - gone); continue; }
             const reach_ = range * this.sight[vi], near = band(d, reach_ * 0.2), mid = band(d, reach_ * 0.5), last = Math.min(Math.max((reach_ - d) / (reach_ * 0.22), 0), 1);
             if (near > 0) put(i, b, near); if (near < 1 && mid > 0) put(i, b + 1, near > 0 ? -near : mid); if (mid < 1 && last > 0) put(i, b + 2, mid > 0 ? -mid : last);
           }

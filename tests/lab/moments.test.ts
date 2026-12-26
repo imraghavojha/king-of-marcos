@@ -75,7 +75,8 @@ test('the box follows the piece, and only while it moves', () => {
   assert.ok(boxes[200][0].middle[2] > boxes[120][0].middle[2] + 0.5, 'it leans towards the player');
 });
 test('something large in front of everybody is not missed by somebody who plays along', () => { const w = play(mission({}, 0.4, -16), 'plays along'); assert.deepEqual(w.misses, []); assert.ok(w.seen.length === 1 && w.seen[0].peak > 0.4); });
-test('somebody who has run past it before it begins has missed it', () => assert.equal(play(mission({}, 6, -60), 'plays along').misses[0]?.rule, 'moment missed'));
+test('somebody who has run far past it before it begins has missed it', () => { for (const [secs, goal] of [[12, -120], [18, -160]] as const) assert.equal(play(mission({}, secs, goal), 'plays along').misses[0]?.rule, 'moment missed', `${goal} m`); });
+test('ran past it, but not far: the lens shows it to him all the same', () => assert.deepEqual(play(mission({}, 6, -60), 'plays along').misses.map((m) => m.what), []));
 test('whoever looks away, runs back or shoots elsewhere misses what does not wait for him', () => {
   for (const habit of ['looks away', 'runs back', 'shoots elsewhere'] as const) { const w = play(mission({}), habit); assert.equal(w.misses[0]?.rule, 'moment missed', habit); assert.match(w.misses[0].picture, /^<svg/); assert.ok(w.misses[0].tick > 60); }
 });

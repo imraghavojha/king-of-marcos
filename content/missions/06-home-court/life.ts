@@ -6,6 +6,7 @@ import { host, mark, since } from './host.ts';
 import { beat, calm, cue, does, faces, flat, heal, move, nearest, on, pressed, squad, up, violence, type C } from './small.ts';
 import { areas, benches, court, held, seat } from './places.ts';
 import { lines } from './lines.ts';
+import { tread } from '../../../src/sim/tread.ts';
 
 // Ten small things that go on in a prison on its fourth afternoon. Each runs by itself, none is needed, and none of these men begins a
 // fight. NOTES.md has one line for each: why, what goes on, what one can do, what stays.
@@ -215,8 +216,7 @@ function runs(c: C, dog: NonNullable<ReturnType<typeof calm>>, key: string, way:
   const to = way[n], d = flat(dog.at, to), step = fit(5.2) / 30;
   if (d <= step) { k[key] = n + 1; if (n + 1 === way.length) { does(c, 'hound', 'sit'); v.anim[i] = 0; } return n + 1 === way.length; }
   does(c, 'hound', 'guard');
-  v.x[i] += ((to[0] - v.x[i]) / d) * step;
-  v.z[i] += ((to[2] - v.z[i]) / d) * step;
+  [v.x[i], v.z[i]] = tread(host(c), { key: 'man' + v.id[i], at: dog.at, man: i }, to, step);
   v.y[i] = world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.5);
   v.yaw[i] = Math.atan2(dog.at[0] - to[0], dog.at[2] - to[2]);
   v.anim[i] = RUN;

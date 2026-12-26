@@ -8,6 +8,7 @@ import { ahead, along, FAMILY, lane, leg, on, progress, START, truckAt } from '.
 import { lead } from '../../../src/sim/mover.ts';
 import { leaves } from './riders.ts';
 import { lines } from './lines.ts';
+import { hard } from './ease.ts';
 
 // The drive. Model: the first drive in The Last of Us. Every hundred metres something is going on, and it has a cause.
 // Most of it happens whether somebody looks or not. All distances are metres from the lot, see `out` in places.ts.
@@ -82,9 +83,18 @@ export const waits = (c: C) => {
   const truck = c.vehicle('truck');
   return crew(c) && !!truck && inLot(truck) && c.counters['drive/goes'] === undefined;
 };
+/** Seconds the noise keeps them away from somebody alone who is not in it yet. It was seven, and he often starts with thirty of a hundred. */
+const QUIET = 45;
+export const lingers = (c: C) => {
+  const truck = c.vehicle('truck');
+  return !crew(c) && !hard(c) && c.elapsed < QUIET && !!truck && inLot(truck) && c.players[0].vehicle === null;
+};
 /** One of four once drove off with the other three in a fight forty metres away, and they walked twelve hundred. */
 function board(c: C) {
   const truck = c.vehicle('truck');
+  if (truck && lingers(c)) scare(c, truck.position);
+  // Mended for somebody alone as well, as for a crew below: what the lot has left of it has to do for the whole road.
+  if (truck && truck.health > 0 && !crew(c) && !hard(c) && inLot(truck) && c.players[0].vehicle === null) truck.health = Math.max(truck.health, Math.min(540, Math.max(truck.health, 300) + 4));
   if (!truck || !crew(c)) return;
   delete truck.held;
   const { counters } = c;

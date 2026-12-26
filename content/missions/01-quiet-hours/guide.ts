@@ -81,13 +81,23 @@ export function lead(c: C, who: string, places: Vec3[], calls: Action[], key: st
       c.act({ person: who, to: places[i], pace: 'run' });
     },
     say = () => {
-      // Not from another floor: whoever is outside already would run back into the house.
-      // And not across an empty yard: until he is near he runs, and calls when he is there.
-      if (c.tick < (n[k('said')] ?? 0) || !level(me.position, mate.position) || (key !== 'home' && d > CALLS)) return;
+      if (c.tick < (n[k('said')] ?? 0) || !level(me.position, mate.position)) return;
+      const count = n[k('calls')] ?? 0;
+      let call = calls[count % calls.length];
+      // Measure the gap by progress towards the same destination. Only the encouragement carries across the yard.
+      if (key !== 'home' && d > CALLS) {
+        if (d >= 30 || !calls.includes(lines.onward) || flat(me.position, end) - flat(mate.position, end) <= 12) return;
+        call = lines.onward;
+      } else if (call === lines.onward) {
+        if (!calls.includes(lines.here2)) return;
+        call = lines.here2;
+      }
+      if (call === lines.here2 && c.tick - Math.max(n['ahead/said'] ?? -Infinity, n['lead/lastCall'] ?? -Infinity) < 8 * 30) return;
       // The longer nobody listens, the less he shouts.
-      n[k('said')] = c.tick + QUIET * (1 + Math.floor((n[k('calls')] ?? 0) / 3));
-      n[k('calls')] = (n[k('calls')] ?? 0) + 1;
-      c.act(calls[(n[k('calls')] - 1) % calls.length]);
+      n['lead/lastCall'] = c.tick;
+      n[k('said')] = c.tick + QUIET * (1 + Math.floor(count / 3));
+      n[k('calls')] = count + 1;
+      c.act(call);
     };
   // While somebody fights he stays with him, and comes back for it. He goes on when it is over.
   // Not for ever: after WITH seconds the way out is the better help.
@@ -235,6 +245,7 @@ export function guide(c: C) {
   if (n['lead/there/n'] === undefined) {
     if (c.elapsed < 34 && busy(c, me.position)) return void (n['lead/from'] = c.tick + 30);
     c.act(calls[0]);
+    n['lead/lastCall'] = c.tick;
     n['lead/there/calls'] = 1;
     n['lead/there/said'] = c.tick + QUIET;
   }

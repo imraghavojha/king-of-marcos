@@ -6,6 +6,7 @@ import { tsl, type Node } from '../../render/tsl.ts';
 import { GRAINED, LAYERS, UV_SCALE } from './mesh.ts';
 import { loadArray } from '../texture-array.ts';
 import { lived, peel } from './paint.ts';
+import { across, ceilings, floors, inside } from './decks.ts';
 import { roofing } from './roof.ts';
 
 const { Discard, Fn, If, attribute, cameraPosition, cameraViewMatrix, dFdx, dFdy, float, floor, fract, int, ivec2, max, min, mix, normalGeometry, normalWorldGeometry, positionGeometry, positionLocal, positionWorld, screenCoordinate, select, smoothstep, step, texture, textureLoad, uniform, uniformArray, varying, vec2, vec3, vec4 } = tsl;
@@ -100,7 +101,7 @@ const PAINTED = LAYERS.map((l, i) => (l.name === 'drywall' || l.name === 'plaste
 /** Flat roofs: sheets of felt with gravel on them. */
 const ROOF = LAYERS.findIndex((l) => l.name === 'membrane'), GRAVEL = LAYERS.findIndex((l) => l.name === 'gravelRoof');
 
-const WORN = LAYERS.findIndex((l) => l.name === 'concreteWorn');
+const WORN = LAYERS.findIndex((l) => l.name === 'concreteWorn'), CAST = LAYERS.findIndex((l) => l.name === 'concrete');
 
 /** Turns a normal from texture space to view space, using how the texture lies on the surface. */
 export const bend = Fn(([tilt, at]: Node[]) => {
@@ -150,7 +151,7 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
   const paint = (fading: boolean, loose: boolean, { tint: vTint, layer: vLayer, info: vInfo, metre: vMetre, coord: vCoord, metal: vMetal, state: vState }: Record<string, Node>, own = false) => {
     const m = new THREE.MeshStandardNodeMaterial(), depth = int(vLayer.add(0.5));
     const a = texture(mapA, vCoord).depth(depth), b = texture(mapB, vCoord).depth(depth), painted = PAINTED.map((i) => vLayer.sub(i).abs().lessThan(0.5)).reduce((p, q) => p.or(q));
-    // What lies on a flat roof here: x gravel, y water. Found with the colour, used by the roughness and the slope.
+    // What lies on a flat roof here: x gravel, y water, z 1 on the smooth floors of a car park. Found with the colour, used by the roughness and the slope.
     const roof = tsl.property('vec4', 'kmRoof') as Node, slopeX = tsl.property('vec2', 'kmRoofX') as Node, slopeY = tsl.property('vec2', 'kmRoofY') as Node, stone = (map: THREE.Texture): Node => texture(map, vMetre.div(LAYERS[GRAVEL].metres)).depth(int(GRAVEL)).grad(slopeX.div(LAYERS[GRAVEL].metres), slopeY.div(LAYERS[GRAVEL].metres));
     m.colorNode = Fn(() => {
       if (fading) dissolve();
@@ -174,6 +175,14 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
         const near = smoothstep(80, 45, positionWorld.sub(cameraPosition).length()).toConst(), laid = roofing(vMetre, stone(mapA), slopeX.abs().add(slopeY.abs()).length(), a.a).toConst();
         color.assign(mix(color, laid.rgb, near)); roof.assign(vec4(laid.a.fract().mul(1.02).min(1), laid.a.floor().div(100), 0, 0).mul(near));
       });
+      if ((!loose || own) && tier !== 'low') If(vLayer.sub(WORN).abs().lessThan(0.5).and(facing.abs().greaterThan(0.9)).or(vLayer.sub(CAST).abs().lessThan(0.5).and(facing.lessThan(-0.9))), () => {
+        const at = across(p).toConst();
+        If(inside(at), () => {
+          const wide = slopeX.abs().add(slopeY.abs()).length().max(0.002).toConst(), grain = a.rgb.dot(vec3(0.3, 0.55, 0.15)).div(MEAN).toConst(), laid = vec4(0, 0, 0, 0).toVar();
+          If(facing.lessThan(0), () => { laid.assign(vec4(ceilings(at, wide, grain), 0)); }).Else(() => { laid.assign(floors(at, p.y, wide, grain)); });
+          color.assign(laid.rgb); roof.assign(vec4(0, laid.a, 1, 0));
+        });
+      });
       color.assign(mix(color, color.mul(0.09).add(0.004), smoothstep(vState.a.oneMinus().sub(0.25), vState.a.oneMinus().add(0.25), broad.r.mul(0.6).add(fine.b.mul(0.4))).mul(step(0.01, vState.a))));
       return color.clamp(0.015, 0.85);
     })();
@@ -183,7 +192,7 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
       const tilt = b.rg.mul(2).sub(1).mul(1.15).toVar(), near = smoothstep(3, 1.2, positionWorld.sub(cameraPosition).length()).toConst();
       if (!loose && tier !== 'low') If(painted.and(near.greaterThan(0)), () => { tilt.addAssign(peel(vMetre).mul(0.17).mul(near)); });
       if (!loose && tier !== 'low') If(roof.x.greaterThan(0.02), () => { tilt.assign(mix(tilt, stone(mapB).rg.mul(2).sub(1).mul(1.5), roof.x)); });
-      tilt.mulAssign(roof.y.oneMinus());
+      tilt.mulAssign(roof.y.oneMinus().mul(roof.z.mul(-0.88).add(1)));
       return bend(tilt, vMetre);
     })();
     m.emissiveNode = nits(vTint, vInfo.z.mul(mix(500, 3200, night)).mul(step(0.05, vState.b)));

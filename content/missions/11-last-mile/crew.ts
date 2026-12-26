@@ -12,6 +12,7 @@ import { spotOn } from './riders.ts';
 import { IN, OFF, real, TOUGH } from './into.ts';
 import { nearest, steer, THIEF, track } from './wheel.ts';
 import { lines } from './lines.ts';
+import { lost } from './lost.ts';
 
 // The rival crew. Three men of the Red Boar who have watched for two weeks how it is done.
 type C = MissionContext;
@@ -244,7 +245,7 @@ export function lift(c: C) {
   const waits = counters['lift/waits'] > 90, clear = waits ? 24 : 42;
   if (waits && (counters['lift/next'] ?? 0) > c.tick + 8 * 30) counters['lift/next'] = c.tick + 8 * 30;
   if (!p || c.tick < (counters['lift/next'] ?? 0) || (counters.lifts ?? 0) >= LIFTS(c) || c.players.some((q) => q.health > 0 && q.vehicle !== null)) return;
-  if (g.s.vehicles.some((v) => v.health > 60 && Math.hypot(v.position[0] - p.position[0], v.position[2] - p.position[2]) < clear)) return;
+  if (g.s.vehicles.some((v) => v.health > 60 && !lost(c, v) && Math.hypot(v.position[0] - p.position[0], v.position[2] - p.position[2]) < clear)) return;
   let best: { at: Vec3; yaw: number } | undefined, near = 42;
   for (const id of Object.keys(roads) as RoadId[]) {
     const t = track(roads[id]), n = nearest(t, p.position[0], p.position[2]);
@@ -362,26 +363,36 @@ export function aside(c: C) {
     }
   }
 }
+/** How deep two cars are in each other, corners too, and the shortest way out: from the first to the second. */
+export function overlap(a: Car, b: Car): [deep: number, x: number, z: number] {
+  const dx = b.position[0] - a.position[0], dz = b.position[2] - a.position[2], A = handling[a.kind], B = handling[b.kind];
+  const [sa, ca, sb, cb] = [Math.sin(a.yaw), Math.cos(a.yaw), Math.sin(b.yaw), Math.cos(b.yaw)];
+  let out: [number, number, number] = [Infinity, 0, 0];
+  for (const [x, z] of [[sa, ca], [ca, -sa], [sb, cb], [cb, -sb]]) {
+    const off = dx * x + dz * z, deep = A.length * Math.abs(sa * x + ca * z) + A.width * Math.abs(ca * x - sa * z) + B.length * Math.abs(sb * x + cb * z) + B.width * Math.abs(cb * x - sb * z) - Math.abs(off);
+    if (deep <= 0) return [0, 0, 0];
+    if (deep < out[0]) out = [deep, off < 0 ? -x : x, off < 0 ? -z : z];
+  }
+  return out;
+}
 /** Two cars that want to be in the same place. The engine knows walls and people, but not this. */
 export function touch(c: C) {
   const g = host(c), cars = g.s.vehicles.filter((v) => v.health > 0 && (v.occupants.length || v.route || Math.abs(v.speed) > 1));
   for (let m = 0; m < cars.length; m++) for (let n = m + 1; n < cars.length; n++) {
     const a = cars[m], b = cars[n], A = handling[a.kind], B = handling[b.kind];
-    if (Math.hypot(a.position[0] - b.position[0], a.position[2] - b.position[2]) > A.length + B.length || Math.abs(a.position[1] - b.position[1]) > 2) continue;
-    let deep = 0, nx = 0, nz = 0;
-    for (const f of [-0.62, 0, 0.62]) for (const e of [-0.62, 0, 0.62]) {
-      const p = point(a, [0, f * A.length, 0]), q = point(b, [0, e * B.length, 0]), dx = q[0] - p[0], dz = q[2] - p[2], d = Math.hypot(dx, dz) || 0.01, o = A.width + B.width - d;
-      if (o > deep) [deep, nx, nz] = [o, dx / d, dz / d];
-    }
+    if (Math.hypot(a.position[0] - b.position[0], a.position[2] - b.position[2]) > A.length + B.length + 0.5 || Math.abs(a.position[1] - b.position[1]) > 2) continue;
+    const [deep, nx, nz] = overlap(a, b);
     if (!deep) continue;
     const closing = Math.max(0, (a.velocity[0] - b.velocity[0]) * nx + (a.velocity[2] - b.velocity[2]) * nz);
     const shove = (v: Car, s: number) => {
       const x = v.position[0] + nx * s, z = v.position[2] + nz * s, y = g.world.groundHeight(x, z, v.position[1] + 0.6);
-      if (g.world.blocked(x, y + 0.5, z, handling[v.kind].width, 0.8)) return;
+      if (g.world.blocked(x, y + 0.5, z, handling[v.kind].width, 0.8)) return false;
       [v.position[0], v.position[2]] = [x, z];
+      return true;
     };
-    shove(a, -deep / 2);
-    shove(b, deep / 2);
+    // Where one has no room the other gives way for both.
+    if (!shove(a, -deep / 2)) shove(b, deep);
+    else if (!shove(b, deep / 2)) shove(a, -deep / 2);
     // Along their noses: the one behind loses what the one in front gains.
     const along = (v: Car) => -Math.sin(v.yaw) * nx - Math.cos(v.yaw) * nz;
     a.speed -= along(a) * closing * 0.5;

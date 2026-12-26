@@ -1,3 +1,4 @@
+import { TICK_RATE } from '../shared/constants.ts';
 import { gait } from '../shared/gait.ts';
 import { toWorld } from '../shared/course.ts';
 import { arrives, lasts, OVER, shoves, starts, type Front } from '../shared/gust.ts';
@@ -28,15 +29,35 @@ const safe = (g: Game, at: Vec3, x: number, z: number, far: number) => [0.5, 1].
 export const THICK = 1.5;
 /** The dust of a part of a house that breaks on the ground, as the picture draws it: `collapse` in client/combat/haze.ts. It shoves nobody. */
 const HOUSE = { far: 22, speed: 12, high: 8, push: 0 }, WIDE = 4;
+/** Seconds after which nobody is hidden in the dust of a house any more, wherever he stands. */
+const HANGS = 5;
+/** So many panels that come down at once are half a house: the picture fills the street with dust (`collapse` in client/combat/index.ts), and the same rule holds in it. */
+const HALF = 14;
+/** A house has come down, shot down or brought down by the mission: the picture draws the same dust for both, and whoever it hides is hidden. Two falls at one place in less than a second are one, as in the picture. */
+export function houseDust(g: Game, building: number, panels: readonly number[]) {
+  const base = g.world.panelBase(building), { dust, time } = g.s;
+  if (base === undefined || panels.length < HALF) return;
+  let x = 0, z = 0, low = Infinity, wide = 0, n = 0;
+  for (const id of panels) { const [a, b, c] = g.world.boxes[base + id].panel.center; x += a; z += c; n++; low = Math.min(low, b); wide = Math.max(wide, Math.hypot(a - x / n, c - z / n)); }
+  x /= n; z /= n;
+  if (dust.some((o) => time - o.since < 0.9 * TICK_RATE && Math.hypot(o.at[0] - x, o.at[2] - z) < 16)) return;
+  dust.push({ at: [x, g.world.groundHeight(x, z, low + 0.5), z], wide: Math.min(9, wide), since: time });
+}
+/** Every tick while such dust hangs. Where a mission has pieces of its own, gustTick already looks who stands in it. */
+export function dustTick(g: Game) {
+  const { s } = g;
+  s.dust = s.dust.filter((o) => s.time - o.since < HANGS * TICK_RATE);
+  if (s.time % 6 === 0 && !g.world.course?.def.pieces?.length) gropes(g);
+}
 /** Whether the edge of a front, or of the dust of a fallen part of a house, passed there less than `THICK` seconds ago. */
 export function choked(g: Game, at: ArrayLike<number>) {
   const c = g.world.course, now = g.s.time;
-  if (!c?.def.pieces) return false;
   const thick = (from: Vec3, f: Front, s: number, wide: number) => {
     const d = Math.hypot(at[0] - from[0], at[2] - from[2]), past = s - arrives(f, Math.max(0, d - wide));
     return d < f.far + wide && past >= 0 && past < THICK && at[1] > from[1] - 2 && at[1] < from[1] + (f.high ?? 4) && open(g, from, [at[0], at[1], at[2]]);
   };
-  return c.def.pieces.some((piece, i) => {
+  if (g.s.dust.some((o) => { const s = (now - o.since) / TICK_RATE; return s >= 0 && s < HANGS && thick(o.at, { t: 0, at: [0, 0, 0], ...HOUSE }, s, o.wide); })) return true;
+  return !!c?.def.pieces?.some((piece, i) => {
     const age = c.state.starts[i] > 0 ? c.age(i, now) : 0;
     if (age <= 0) return false;
     for (const f of piece.fronts ?? []) { const s = age - f.t; if (s >= 0 && s < lasts(f) + THICK && thick(starts(c, i, f), f, s, 0)) return true; }

@@ -22,14 +22,14 @@ Places are real; names on signs are changed by one letter on purpose. This game 
 ## People and animals
 
 - [MakeHuman and MPFB](https://static.makehumancommunity.org), CC0: base bodies, heads, skin, hair and eyes.
-- [Open Motion Project](https://accad.osu.edu/research/motion-lab/mocap-system-and-data) by ACCAD, The Ohio State University, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/): how the players walk, run, start, stop, turn, go backwards and step aside ("Male 2"). Put on our own skeleton, cut, feet held still.
+- [Open Motion Project](https://accad.osu.edu/research/motion-lab/mocap-system-and-data) by ACCAD, The Ohio State University, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/): how the players walk, run, start, stop, turn, go backwards, step aside and give way under a blow ("Male 2"). Put on our own skeleton, cut, feet held still.
 - [Carnegie Mellon University motion capture database](http://mocap.cs.cmu.edu): some walks, runs and falls, and how the players hold chest and arms on stairs and in bends. The database was created with funding from NSF EIA-0196217.
 - [100STYLE](https://doi.org/10.5281/zenodo.8127870) by Ian Mason, Sebastian Starke and Taku Komura, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): how some of the townspeople run, and how the players step to the side and backwards behind a gun. Cut, townspeople to single steps and lengthened, and put on our skeleton.
 - "Rigged Horse" from [OpenGameArt](https://opengameart.org), CC0, and a greyhound from mint.gg, CC0: starting points for the horses and hounds.
 
 ## Sound
 
-All recordings, instruments and voice models are listed with author, licence and use in [`tools/audio/CREDITS.md`](tools/audio/CREDITS.md). They are CC0, CC BY 3.0, CC BY 4.0, MIT or Apache 2.0. The music was composed for this game. No voice is a copy of a real person.
+The voices use Kokoro, Chatterbox, VoxCPM2 and Qwen3-TTS VoiceDesign. The model weights and inference code stay outside the game. All recordings, instruments and voice models are listed with author, licence and use in [`tools/audio/CREDITS.md`](tools/audio/CREDITS.md). They are CC0, CC BY 3.0, CC BY 4.0, MIT or Apache 2.0. The music was composed for this game. No voice is a copy of a real person.
 
 ## Type
 

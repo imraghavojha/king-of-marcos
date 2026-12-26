@@ -22,6 +22,20 @@ export interface Roll {
   /** Share of the thickness of a fallen house. Less where one should still make out people at eight metres. Default 1. */
   thick?: number;
   tint?: number;
+  /**
+   * A house seen from far away (`tongues` of a front): its edge is torn into low tongues with high heads between them, one of them comes to whoever looks,
+   * its billows are half as large again, its foot is brown, and it takes longer to climb and to tear open.
+   */
+  tongues?: true;
+}
+/** What the earth it tears along takes from its light. Its own tint is nearly lost in `greyer`. */
+export const EARTH=[.8,.69,.57] as const;
+/** Share of its reach that is missing between two tongues, and how much slower such a cloud wears. */
+const TORN=.62,SLOW=.62,/** It is as many times wider across the way to him: what fell was a house front, not a point. */ BROAD=1.6;
+/** Share of the reach towards (x, z), if a tongue goes towards (tx, tz): both of length 1. The shader works out the same. */
+export function tongue(x:number,z:number,tx:number,tz:number) {
+  const on=x*tx+z*tz,side=(z*tx-x*tz)/BROAD,turn=Math.atan2(side,on);
+  return 1/Math.hypot(on,side)*(1-TORN*(.5-.5*(.5*Math.cos(turn*3)+.3*Math.cos(turn*5)+.2*Math.cos(turn*8))));
 }
 
 /** In dust the light goes round so often that little of the sun's own colour is left. Without this the dust of a house was brown towards evening. */
@@ -61,6 +75,8 @@ export class Pall {
   /** How much they have swollen, how far torn open, how much dust lies between them. */
   private readonly state = uniform(new T.Vector3(1, 0, 0));
   private readonly to = new T.Vector3();
+  /** Where a tongue goes, and 1 if it has any. */
+  private readonly tongues = uniform(new T.Vector3(1, 0, 0));
   /** Where the sheet hangs in the world. */
   private readonly hangs = uniform(new T.Matrix4());
   private readonly walls: Node = uniformArray(new Array(WAYS).fill(30), 'float');
@@ -80,8 +96,15 @@ export class Pall {
     const was = (off: Node): Node => off.sub(rolls.mul(vec3(1, 0, 1)).mul(off.y.div(4).clamp().mul(.1).add(.9))).sub(vec3(0, rolls.y, 0)).div(state.x);
     // Billows, about -1 to 1. Real volume: a flat pattern pulled through the air stands there as stripes.
     const lumps = (was: Node): Node => { const n = texture3D(shapes, was.div(11), 0).toConst(); return n.r.sub(.67).mul(1.6).add(n.g.sub(.48).mul(1.5)); };
+    const { tongues } = this, times = (a: Node, b: Node): Node => vec2(a.x.mul(b.x).sub(a.y.mul(b.y)), a.x.mul(b.y).add(a.y.mul(b.x))).toConst();
     /** 1 in the middle of the dome, 0 at its edge. */
-    const within = (off: Node): Node => { const out = off.xz.dot(off.xz).div(form.x.mul(form.x).max(.01)), up = off.y.max(0).div(form.y); return float(1).sub(out).sub(up.mul(up)); };
+    const within = (off: Node): Node => {
+      // Angles from the tongue that comes to whoever looks, three, five and eight times over: no atan, as this is asked twice in every step.
+      const lies = vec2(off.xz.dot(tongues.xy), off.z.mul(tongues.x).sub(off.x.mul(tongues.y)).div(tongues.z.mul(BROAD - 1).add(1))).toConst(), far = lies.dot(lies).toConst(), one = lies.div(far.sqrt().max(.01)).toConst(), two = times(one, one), three = times(two, one), five = times(three, two), eight = times(five, three);
+      const lobe = three.x.mul(.5).add(five.x.mul(.3)).add(eight.x.mul(.2)).toConst(), reach = form.x.mul(lobe.mul(.5).sub(.5).mul(TORN).mul(tongues.z).add(1)).toConst();
+      const out = far.div(reach.mul(reach).max(.01)).toConst(), up = off.y.max(0).div(form.y.mul(lobe.mul(-.45).mul(out.min(1)).mul(tongues.z).add(1)));
+      return float(1).sub(out).sub(up.mul(up));
+    };
     /** How thick it is in a place: how far inside, how high up as a share, `t` metres from the lens. */
     const thickness = (off: Node, t: Node, inside: Node, up: Node, hero: Node): { big: Node; dust: Node } => {
       const old = was(off).toConst(), big = lumps(old).toConst(), fine = texture3D(shapes, old.div(3.1).add(vec3(.3, .1, .7)), 0).g.sub(.48).mul(.75).toConst();
@@ -94,15 +117,16 @@ export class Pall {
     };
     /** The way through the dome, a little larger than it is, because its lumps stand out. `deep` is above 0 where a line meets it. */
     const crossing = (eye: Node, ray: Node): { deep: Node; from: Node; to: Node } => {
-      const size = vec3(form.x.mul(1.3).add(.5), form.y.mul(1.3).add(.5), form.x.mul(1.3).add(.5)).toConst(), e = eye.div(size).toConst(), way = ray.div(size).toConst();
+      // It is wider across the way to him only. With a wide one all round, the way through it was used up before the house.
+      const reach = form.x.mul(1.3).add(.5).toConst(), size = vec3(reach, form.y.mul(tongues.z.mul(.4).add(1.3)).add(.5), reach.mul(tongues.z.mul(BROAD - 1).add(1))).toConst(), turned = (v: Node): Node => vec3(v.xz.dot(tongues.xy), v.y, v.z.mul(tongues.x).sub(v.x.mul(tongues.y))), e = turned(eye).div(size).toConst(), way = turned(ray).div(size).toConst();
       const a = way.dot(way).toConst(), b = e.dot(way).toConst(), deep = b.mul(b).sub(a.mul(e.dot(e).sub(1))).toConst(), half = deep.max(0).sqrt().toConst(), from = b.negate().sub(half).div(a).max(.6).toConst();
-      return { deep, from, to: b.negate().add(half).div(a).min(from.add(24)).toConst() };
+      return { deep, from, to: b.negate().add(half).div(a).min(from.add(tongues.z.mul(16).add(24))).toConst() };
     };
     const shade = Fn(() => {
       const whole = sheet.toVarying('pallSheet').sub(cameraPosition).toConst(), length = whole.length().toConst(), ray = whole.div(length).toConst();
       const solid = api.exactDistance().mul(length.div(SHEET)).toConst();
       const eye = cameraPosition.sub(at).toConst(), { deep, from, to } = crossing(eye, ray);
-      const left = float(1).toVar(), light = float(0).toVar();
+      const left = float(1).toVar(), light = float(0).toVar(), foot = float(0).toVar();
       If(deep.greaterThan(0), () => {
         const span = to.sub(from).toConst();
         If(span.greaterThan(.05).and(solid.greaterThan(from)), () => {
@@ -120,15 +144,16 @@ export class Pall {
                 // Bright where there is less dust a step nearer to the sun, dark in the hollows, darker towards the ground and in the depth of it all.
                 const sunward = lumps(was(off.add(sun.mul(1.3)))).toConst(), relief = smoothstep(-.45, .5, big.sub(sunward).sub(sunward.mul(.35)).add(.02));
                 const depth = smoothstep(1.5, 0, within(off.add(sun.mul(form.x.mul(.12).add(1.5))))).mul(.4).add(.6), low = mix(1, smoothstep(-.5, 5, off.y).mul(.4).add(.6), smoothstep(.5, 1.2, form.w));
-                const lit = relief.mul(depth).mul(low).mul(1.4).add(.05).min(1), thin = dust.mul(step).negate().exp().toConst();
-                light.addAssign(lit.mul(left).mul(thin.oneMinus())); left.mulAssign(thin);
+                // From far away its hollows are not black, or it is a ball of cotton.
+                const full = relief.mul(depth).mul(low).mul(1.4).add(.05).min(1).toConst(), lit = mix(full, full.mul(.42).add(depth.mul(low).mul(.36)), tongues.z), thin = dust.mul(step).negate().exp().toConst();
+                light.addAssign(lit.mul(left).mul(thin.oneMinus())); foot.addAssign(smoothstep(.55, .05, up).mul(left).mul(thin.oneMinus())); left.mulAssign(thin);
               });
             });
             If(left.lessThan(.015), () => { Break(); });
           });
         });
       });
-      return vec4(light, left.oneMinus(), 0, 0);
+      return vec4(light, left.oneMinus(), foot, 0);
     })().toVar();
     const material = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false }), m = material as Node;
     // Tells the antialiasing where it is dithered. It wants the plain colour, not one multiplied by its cover.
@@ -139,7 +164,7 @@ export class Pall {
     m.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(sheet, 1));
     // The side of the sun keeps some of its warmth, the hollows are grey.
     const lit = shade.x.div(shade.y.max(1e-3)).clamp().toConst();
-    m.colorNode = greyer(api.smokeLight(this.tint, lit), mix(.92, .12, lit));
+    m.colorNode = greyer(api.smokeLight(this.tint, lit), mix(.92, .12, lit)).mul(mix(vec3(1), vec3(...EARTH), shade.z.div(shade.y.max(1e-3)).clamp().mul(tongues.z)));
     m.opacityNode = shade.y;
     this.mesh = new T.Mesh(new T.PlaneGeometry(2, 2, 10, 6), material);
     this.mesh.frustumCulled = this.mesh.visible = this.mesh.matrixAutoUpdate = false;
@@ -170,18 +195,21 @@ export class Pall {
   begin(from: Vec3, roll: Roll, age = 0) {
     const { weather } = this.ctx.environment;
     this.roll = roll; this.age = age; this.rain = weather === 'rain' || weather === 'storm' ? .4 : 1;
-    this.at.value.fromArray(from); this.tint.value.setHex(roll.tint ?? 0xe2dbd0);
+    this.at.value.fromArray(from); this.tint.value.setHex(roll.tint ?? (roll.tongues ? 0xb9ab97 : 0xe2dbd0));
     // Under a ceiling the sun above the roof counts for nothing.
     const eye = this.ctx.camera.position;
     // They roll towards whoever looks. Each player has his own billows, but the same edge and the same height.
     this.to.set(eye.x - from[0], 0, eye.z - from[2]); if (this.to.lengthSq() < 1) this.to.set(1, 0, 0); this.to.normalize();
+    this.tongues.value.set(this.to.x, this.to.z, roll.tongues ? 1 : 0);
     if (this.ctx.world.raycast([eye.x, eye.y + .3, eye.z], [0, 1, 0], 14)) this.asks.value.set(6, 1); else this.asks.value.set(18, 14);
     this.walls.array.splice(0, WAYS, ...ways(from, (roll.wide ?? 0) + roll.far, this.ctx));
   }
   /** Whether it comes from the same fall as something that strikes there now. */
   same(from: Vec3) { return this.age >= 0 && this.age < 1.6 && Math.hypot(from[0] - this.at.value.x, from[2] - this.at.value.z) < 16; }
+  /** Seconds as src/client/combat/wear.ts counts them. */
+  private get worn() { return this.age * (this.roll.tongues ? SLOW : 1); }
   /** Seconds it is still to be seen. */
-  get left() { return this.age < 0 ? 0 : pall.lasts - this.age; }
+  get left() { return this.age < 0 ? 0 : (pall.lasts - this.worn) * this.age / Math.max(this.worn, 1e-3); }
   end() { this.age = -1; this.mesh.visible = false; }
   /** Share of the light from a place that gets through to the lens. Clouds are drawn after the dome, so they have to know what lies in front of them. */
   through(at: T.Vector3): number {
@@ -190,24 +218,25 @@ export class Pall {
     let sum = 0;
     for (let i = 0; i < 6; i++) {
       const k = (i + .5) / 6, x = eye.x + (at.x - eye.x) * k - from.x, y = Math.max(0, eye.y + (at.y - eye.y) * k - from.y) / Math.max(.1, form.y), z = eye.z + (at.z - eye.z) * k - from.z;
-      sum += mean(1 - (x * x + z * z) / Math.max(.01, form.x * form.x) - y * y, y, this.age);
+      sum += mean(1 - (x * x + z * z) / Math.max(.01, form.x * form.x) - y * y, y, this.worn);
     }
     return Math.exp(-BILLOW * form.z * sum / 6 * Math.max(0, way - 1.8));
   }
   /** Whether somebody there breathes it: from when its edge reaches him until it has torn open. */
   chokes(x: number, y: number, z: number) {
     const from = this.at.value, form = this.form.value;
-    return this.age > .3 && this.age < 5 && form.z > .2 && y > from.y - 2 && y < from.y + form.y && Math.hypot(x - from.x, z - from.z) < form.x * .9;
+    return this.age > .3 && this.worn < 5 && form.z > .2 && y > from.y - 2 && y < from.y + form.y && Math.hypot(x - from.x, z - from.z) < form.x * .9;
   }
   /** Whether it is there in this picture. */
   update(dt: number): boolean {
     if (this.age < 0) return false;
-    if ((this.age += dt) > pall.lasts) { this.end(); return false; }
-    const { camera } = this.ctx, { far, speed, high, wide = 0 } = this.roll, s = this.age, tall = Math.tan(camera.fov * Math.PI / 360) * SHEET * 1.25;
+    this.age += dt;
+    if (this.worn > pall.lasts) { this.end(); return false; }
+    const { camera } = this.ctx, { far, speed, high, wide = 0, tongues } = this.roll, s = this.age, w = this.worn, tall = Math.tan(camera.fov * Math.PI / 360) * SHEET * 1.25;
     const run = reached({ t: 0, at: [0, 0, 0], far, speed }, s);
-    this.form.value.set(wide * Math.min(1, .4 + s * 2) + run, high * pall.high(s), pall.thick(s) * (this.roll.thick ?? 1) * this.rain, s);
+    this.form.value.set(tongues ? Math.max(wide * Math.min(1, .4 + s * 2), run) : wide * Math.min(1, .4 + s * 2) + run, high * pall.high(w), pall.thick(w) * (this.roll.thick ?? 1) * this.rain, s);
     const on = run * .62 + s * .7;
-    this.rolls.value.set(this.to.x * on, s * .35, this.to.z * on); this.state.value.set(.75 + .5 * Math.min(1, s / 3) ** 2 * (3 - 2 * Math.min(1, s / 3)), pall.open(s), pall.fill(s));
+    this.rolls.value.set(this.to.x * on, s * .35, this.to.z * on); this.state.value.set((.75 + .5 * Math.min(1, s / 3) ** 2 * (3 - 2 * Math.min(1, s / 3))) * (tongues ? 2.5 : 1), pall.open(w), pall.fill(w));
     this.mesh.visible = true;
     this.hangs.value.compose(camera.position, camera.quaternion, SCALE.set(tall * camera.aspect, tall, 1)).multiply(FORTH);
     return true;

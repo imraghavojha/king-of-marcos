@@ -12,17 +12,20 @@ import type { Game } from './index.ts';
 import { slot } from './slots.ts';
 import { explode, hurt, launch, wound } from './combat.ts';
 import { HOLD, hold, nerveTick, ringing, standing } from './nerve.ts';
+import { spareHim } from './jostle.ts';
+import { draws, lands, ridden, through } from './lance.ts';
 import { flying, shy } from './kick.ts';
+import { heeding } from './heed.ts';
 import { dazed } from './toss.ts';
 import { lureTick } from './lure.ts';
 import { called, phoneTick } from './phone.ts';
 import { aside } from './truck.ts';
 import { hauling, hookTick } from './hook.ts';
 import { behind, CRY, crowdIn, crowdTick, guardOf, knock, pressing, pushed, rules, station, unstack, unstackPosed, warned } from './pressure.ts';
-import { apart, clinging, dropping, hurl, mayHurl, slabTick, FALLS } from './slabs.ts';
+import { apart, clinging, dropping, hurl, mayHurl, slabTick, FALLS, STARTS } from './slabs.ts';
 import { crewFactor } from './difficulty.ts';
 import { bandAims, bandErrand, bandPlace, bandStrikes, bandTick } from './bands.ts';
-import { controlTick, mayControl, netsLeft, reach as reachFor, spared, took } from './control.ts';
+import { controlTick, mayControl, netsLeft, reach as reachFor, resting, spared, took } from './control.ts';
 import { herdTick } from './herd.ts';
 import { dress } from './armour.ts';
 import { lookoutTick } from './lookout.ts';
@@ -31,6 +34,7 @@ import { chase, runsFrom, strikeOnTheRun } from './chase.ts';
 import { GONE, HAND, KNEE, kneeling, LEGS, legsLeft, shoved, sway } from './body.ts';
 import { spaceTick } from './space.ts';
 import { conduct, mannered, mannerTick, nerveless, offAgain, TEAM, teamOf, type Conduct } from './manner.ts';
+import { flankPlace, follow, secondTick } from './second.ts';
 import { askew, glide, slid } from './slide.ts';
 import { witsTick } from './wits.ts';
 import { squadMove, weave } from './squad.ts';
@@ -155,6 +159,7 @@ function soles(g: Game, spec: Spawn, i: number, x: number, y: number, z: number)
   }
   return y;
 }
+const ON_FEET = new Set<string>(['guard', 'talk', 'spectate', 'flee', 'patrol']);
 export function spawn(g: Game, spec: Spawn) {
   const s = g.s,
     a = s.army,
@@ -213,8 +218,10 @@ export function spawn(g: Game, spec: Spawn) {
             if ((v.x[j] - x) ** 2 + (v.z[j] - z) ** 2 < 0.3 && a.hp[j] > 0 && Math.abs(v.y[j] - y) < 1.2) return false;
           return true;
         },
-        // Somebody in a pose stands where he was written, also right at a wall. But not in the kerb he hung over until now.
-        walled = (!spec.pose || oy < y - 0.1) && g.world.blocked(ox, oy, oz, 0.28, 1.66);
+        // Somebody in a pose stands where he was written, also right at a wall. But not in the kerb he hung over until now, and
+        // nobody who is on his feet in the middle of a column. Who sits, eats or works may well have a chair or a bench round him.
+        room = !spec.pose || oy < y - 0.1 ? 0.28 : ON_FEET.has(spec.pose) ? 0.12 : 0,
+        walled = room > 0 && g.world.blocked(ox, oy, oz, room, 1.66);
       if (walled || !free(ox, oy, oz))
         for (let n = 0; n < 40; n++) {
           const radius = 0.48 * (1 + (n >> 3)),
@@ -272,8 +279,50 @@ function taken(g: Game, i: number, x: number, y: number, z: number) {
 }
 const conducted: Conduct = { x: 0, z: 0, pace: 0 };
 const ASIDE = [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1];
+/** So far down does somebody go in one step who runs for his life. */
+const DROP = 1.2;
+/** Metres in four ticks. */
+const STRIDE = 0.59;
+/** Who is so near that a step may end in him: where he stands, or where his own step takes him. */
+const beside: number[] = [];
+function besides(g: Game, i: number, x: number, y: number, z: number) {
+  const a = g.s.army,
+    b = a.view;
+  beside.length = 0;
+  for (let j = 0; j < b.count; j++) {
+    const dx = b.x[j] - x,
+      dz = b.z[j] - z;
+    if (dx > 1.7 || dx < -1.7 || dz > 1.7 || dz < -1.7 || j === i || !(a.hp[j] > 0) || Math.abs(b.y[j] - y) > 1.5) continue;
+    const left = b.pose[j] === 7 && !a.herd[j] ? a.coast[j] : 0;
+    beside.push(b.x[j] + a.glideX[j] * left, b.z[j] + a.glideZ[j] * left);
+  }
+}
+/** No floor under him. Whoever stands at the very edge has one: his way there was added up in four parts, and may end a hair beyond it. */
+function hangs(g: Game, x: number, y: number, z: number) {
+  for (const [dx, dz] of [[0, 0], [0.1, 0], [-0.1, 0], [0, 0.1], [0, -0.1]]) if (g.world.groundHeight(x + dx, z + dz, y + 0.4) >= y - DROP) return false;
+  return true;
+}
+/** Somebody stands there already. Only who gets further away from him by it may still go: else two who are in each other stay so. */
+function full(x: number, z: number, X: number, Z: number) {
+  for (let k = 0; k < beside.length; k += 2) {
+    const then = (beside[k] - X) ** 2 + (beside[k + 1] - Z) ** 2;
+    if (then < 0.2 && then <= (beside[k] - x) ** 2 + (beside[k + 1] - z) ** 2 + 1e-4) return true;
+  }
+  return false;
+}
+/** So often does he find no way, or only the one he came from, before he gives up; and so many steps long does he then stay down at least. Counted in `attempt`, which only those who fight need otherwise. */
+const TRIES = 3,
+  DOWN = 15;
+const bearing = (p: number, q: number) => Math.abs(Math.atan2(Math.sin(p - q), Math.cos(p - q)));
+/** There is no way out: he makes himself small and stays, instead of running to and fro between two walls. */
+function giveUp(a: Game['s']['army'], i: number) {
+  if (a.attempt[i] < TRIES && ++a.attempt[i] < TRIES) return;
+  a.view.anim[i] = A.cower;
+  a.view.phase[i] = 0.5;
+}
 function runFrom(g: Game, i: number) {
-  const v = g.s.army.view,
+  const a = g.s.army,
+    v = a.view,
     x = v.x[i],
     z = v.z[i];
   let best = Infinity,
@@ -283,20 +332,47 @@ function runFrom(g: Game, i: number) {
     if (d < best) [best, from] = [d, position];
   }
   const away = Math.atan2(x - from[0], z - from[2]),
-    side = i & 1 ? 1 : -1;
-  // Somebody who was placed inside a tent wall may walk out of it.
-  let inside: boolean | undefined;
-  for (const turn of ASIDE) {
-    const angle = away + turn * side,
-      X = x + Math.sin(angle) * 0.59,
-      Z = z + Math.cos(angle) * 0.59,
-      y = g.world.groundHeight(X, Z, v.y[i] + 0.4);
-    if (g.world.blocked(X, y, Z, 0.25, 1.6) && !(inside ??= g.world.blocked(x, v.y[i], z, 0.25, 1.6))) continue;
-    v.x[i] = X;
-    v.y[i] = y;
-    v.z[i] = Z;
-    v.yaw[i] = angle + Math.PI;
-    return;
+    ran = a.glideX[i] || a.glideZ[i] ? Math.atan2(a.glideX[i], a.glideZ[i]) : NaN,
+    // Where it goes neither on nor back he keeps to the side he is already going to.
+    side = bearing(ran, away) > 0.2 ? Math.sign(Math.sin(ran - away)) || 1 : i & 1 ? 1 : -1;
+  // Nobody runs over an edge. Only a man whose own floor is gone comes down wherever there is one.
+  const lowest = hangs(g, x, v.y[i], z) ? -Infinity : v.y[i] - DROP;
+  besides(g, i, x, v.y[i], z);
+  const down = a.attempt[i] >= TRIES;
+  if (down && lowest > -Infinity && !full(x, z, x, z) && !g.world.blocked(x, v.y[i], z, 0.06, 1.6)) {
+    v.phase[i] = 0.5;
+    if (a.attempt[i] < TRIES + DOWN) return void a.attempt[i]++;
+    // He gets up again only for a way that leads somewhere: three steps of it, away from the player.
+    if (!ASIDE.slice(0, 3).some((turn) => [1, 2, 3].every((n) => {
+      const X = x + Math.sin(away + turn * side) * STRIDE * n, Z = z + Math.cos(away + turn * side) * STRIDE * n, y = g.world.groundHeight(X, Z, v.y[i] + 0.4);
+      return y >= lowest && !full(x, z, X, Z) && !g.world.blocked(X, y, Z, 0.25, 1.6);
+    }))) return;
+    // The next time it goes no further he is down at once.
+    a.attempt[i] = TRIES - 1;
+    v.anim[i] = A.flee;
+  }
+  // Where there is room, and a short step rather than none. Only somebody who was placed in the middle of a tent wall, with no way out of it, walks through it.
+  for (const step of [STRIDE, STRIDE / 2, 0]) {
+    if (!step && !g.world.blocked(x, v.y[i], z, 0.06, 1.6)) return giveUp(a, i);
+    for (const turn of ASIDE) {
+      const angle = away + turn * side,
+        far = step || STRIDE,
+        X = x + Math.sin(angle) * far,
+        Z = z + Math.cos(angle) * far,
+        y = g.world.groundHeight(X, Z, v.y[i] + 0.4);
+      if (y < lowest || (step && (full(x, z, X, Z) || g.world.blocked(X, y, Z, 0.25, 1.6)))) continue;
+      if (step && bearing(angle, ran) > Math.PI / 2) {
+        // Back again. Once or twice he tries that, then he sees that he is caught.
+        giveUp(a, i);
+        if (a.attempt[i] >= TRIES && !full(x, z, x, z)) return;
+      }
+      // In four parts, one a tick: all at once it was 18 metres a second, and then he stood for three.
+      a.glideX[i] = (X - x) / 4;
+      a.glideY[i] = (y - v.y[i]) / 4;
+      a.glideZ[i] = (Z - z) / 4;
+      a.coast[i] = 4;
+      return;
+    }
   }
 }
 function select(g: Game) {
@@ -317,10 +393,24 @@ function select(g: Game) {
       v.phase[i] = Math.min(1, v.phase[i] + dt);
       continue;
     }
-    if (v.pose[i] || a.diver[i] === 2) {
+    // Whoever is in the air or on his back belongs to flying(), also if his mission has posed him again.
+    if ((v.pose[i] && !a.thrown[i]) || a.diver[i] === 2) {
+      const flees = v.pose[i] === 7 && !a.herd[i];
       if ((s.time + i) % 4 === 0) {
         v.phase[i] = (v.phase[i] + 0.08) % 1;
-        if (v.pose[i] === 7 && !a.herd[i] && s.players.length) runFrom(g, i);
+        if (flees) a.coast[i] = 0;
+        if (flees && s.players.length) runFrom(g, i);
+      }
+      if (flees && a.coast[i]) {
+        a.coast[i]--;
+        v.x[i] += a.glideX[i];
+        v.y[i] += a.glideY[i];
+        v.z[i] += a.glideZ[i];
+        // He turns while he runs, and not in one step.
+        if (a.glideX[i] || a.glideZ[i]) {
+          const turn = Math.atan2(a.glideX[i], a.glideZ[i]) + Math.PI - v.yaw[i];
+          v.yaw[i] += Math.max(-0.6, Math.min(0.6, Math.atan2(Math.sin(turn), Math.cos(turn))));
+        }
       }
       continue;
     }
@@ -387,7 +477,7 @@ function select(g: Game) {
     sum += n;
   }
   for (let i = 0; i < v.count; i++)
-    if (a.hp[i] && !v.pose[i] && a.diver[i] !== 2) {
+    if (a.hp[i] && (!v.pose[i] || a.thrown[i]) && a.diver[i] !== 2) {
       const slot = c.bins[Math.min(511, Math.floor(c.distance[i] * 2))]++;
       c.index[slot] = i;
       if (v.count > ACTIVE) c.density[c.cell(v.x[i], v.z[i])]++;
@@ -438,6 +528,7 @@ function strike(g: Game, i: number, p: PlayerState) {
   } else if (u === U.sapper) {
     explode(g, o, 4, 'dynamite', 145);
   } else {
+    if (resting(g, p)) return;
     const q = p.position;
     const r = range(g, i);
     if (
@@ -455,6 +546,7 @@ function strike(g: Game, i: number, p: PlayerState) {
     if (far > 0.6 && (point ? along < 0 || Math.abs(px * dz - pz * dx) / Math.max(0.05, d) > 0.85 : along < far * 0.55)) return;
     if (p.motion?.ticks && (p.motion.action === 'dive' || p.motion.action === 'roll')) return;
     if (g.world.covered(...o, q[0], q[1] + 1, q[2])) return;
+    if (u === U.cavalry && through(g, i, p)) return;
     const fists = a.maimed[i] & HAND ? 0.4 : 1;
     hurt(g, p, e ? 28 : damage[u] * fists, o, u === U.cavalry, true);
     // A dog hangs on to his leg for a moment. A spear only pushes.
@@ -464,8 +556,9 @@ function strike(g: Game, i: number, p: PlayerState) {
       if (p.motion) p.motion.ticks = 0;
     }
     if (u === U.cavalry) {
-      knock(p, dx, dz, 9, 2.6);
       pushed(g, p);
+      if (ridden(g, i, p)) return;
+      knock(p, dx, dz, 9, 2.6);
     }
     else if (u !== U.dog) knock(p, px, pz, nudge(damage[u] > 30 ? 13 : damage[u] > 20 ? 9 : 6));
     if (u !== U.dog) shoved(g, p, i, px, pz, damage[u] > 30 ? 13 : damage[u] > 20 ? 9 : 6, false);
@@ -502,6 +595,7 @@ export function armyTick(g: Game) {
   mannerTick(g);
   frontTick(g);
   driveTick(g);
+  secondTick(g);
   wallTick(g);
   waysTick(g);
   slabTick(g);
@@ -542,7 +636,7 @@ export function armyTick(g: Game) {
       if (s.time % 10 === 0) wound(g, i, 14, [0, 0, 0], 'fire');
       if (!a.hp[i]) continue;
     }
-    if (flying(g, i) || dazed(g, i)) continue;
+    if (flying(g, i) || dazed(g, i) || heeding(g, i)) continue;
     if (b.flags[i] & 16) {
       if (a.delay[i]) a.delay[i]--;
       b.anim[i] = A.operate;
@@ -565,7 +659,8 @@ export function armyTick(g: Game) {
       a.coast[i] = 0;
     }
     // Whoever falls falls, whatever he was about to do.
-    if (a.vy[i] <= FALLS && !a.stun[i] && !a.passive[i] && !a.aboard[i] && dropping(g, i, k)) continue;
+    // Also if the floor goes from under him while he draws or swings: aiming held a crossbowman in the air for more than a second.
+    if ((a.vy[i] <= FALLS || (a.wind[i] && b.unit[i] !== U.cavalry)) && !a.stun[i] && !a.passive[i] && !a.aboard[i] && dropping(g, i, k)) continue;
     if (s.duel?.accepted) a.passive[i] = 0;
     if (a.passive[i]) {
       // A passive quest actor can be approached and guided through a
@@ -662,7 +757,8 @@ export function armyTick(g: Game) {
       }
       continue;
     }
-    if (w.course && !a.aboard[i] && dropping(g, i, k)) continue;
+    // Whoever draws was asked above already: twice in one tick would be a real fall for a man a mission holds.
+    if (w.course && !a.aboard[i] && !(a.wind[i] && u !== U.cavalry) && dropping(g, i, k)) continue;
     if ((a.maimed[i] & GONE || s.mercy.slot === i || s.mercy.friend === i) && merciful(g, i, p, d)) continue;
     if (a.deaf[i] > s.time && u !== U.cavalry && ringing(g, i)) continue;
     if (!a.climb[i] && !e && u !== U.cavalry && w.columns && a.vy[i] === 0) {
@@ -727,7 +823,7 @@ export function armyTick(g: Game) {
     }
     const r = range(g, i),
       ranged = r >= 8;
-    const prep = a.hurl[i] && a.wind[i] ? a.windup[i] : warned(g, e ? (e <= 2 ? 54 : 32) : wind[u]);
+    const prep = (a.hurl[i] || a.second[i]) && a.wind[i] ? a.windup[i] : warned(g, e ? (e <= 2 ? 54 : 32) : wind[u]);
     if (watching) a.wind[i] = 0;
     if (a.wind[i]) {
       if (u === U.cavalry && a.band[i]) rideOn(g, i);
@@ -749,7 +845,10 @@ export function armyTick(g: Game) {
         a.delay[i] = 20 + (b.look[i] % 14);
         continue;
       }
+      if (a.second[i]) follow(g, i, s.players[target]);
+      if (u === U.cavalry && !lands(g, i, s.players[target], prep)) continue;
       if (!--a.wind[i]) {
+        a.second[i] = 0;
         strike(g, i, s.players[target]);
         if (u === U.lantern) a.deployed[i] = 1;
         if (u === U.pavise) s.abilities[u]++;
@@ -833,7 +932,10 @@ export function armyTick(g: Game) {
       !(gait.on && u === U.cavalry && a.orders[i] === 2) &&
       !(u === U.duelist && s.duel && s.duel.soldier !== i + 1) &&
       !a.delay[i] &&
-      d <= r &&
+      // Down from a breastwork first, then the shot.
+      a.vy[i] >= STARTS &&
+      d <= (u === U.cavalry ? draws(g, i, p, r, prep) : r) &&
+      (ranged || e > 0 || !spareHim(g, p)) &&
       attacks[k] < (ranged ? rule.ranged : regroup ? 1 : rule.melee) &&
       (e > 0 || s.time >= (ranged ? guard.shot : Math.max(guard.strike, guard.still ?? 0))) &&
       e !== 5 &&
@@ -857,7 +959,7 @@ export function armyTick(g: Game) {
       if (regroup && ranged && s.director.recovering >= 2)
         s.director.nextVolley = s.time + Math.min(450, s.director.recovering * 150);
       const cry = !ranged && !e && u !== U.cavalry && behind(p, x, z);
-      a.hurl[i] = 0;
+      a.hurl[i] = a.second[i] = 0;
       a.wind[i] = a.windup[i] = cry ? prep + CRY : prep;
       if (!ranged) guard.strike = s.time + Math.round(rule.gap * (s.squads[p.id]?.rush ? 0.5 : 1 - 0.35 * leanOf(k)));
       else if (!e) guard.shot = s.time + Math.round(between(rule.shots, p) * (1 - 0.3 * leanOf(k) - 0.25 * campOf(k)));
@@ -1124,7 +1226,7 @@ export function armyTick(g: Game) {
       pace = speed[u];
     }
     // He belongs to a band with a plan. Out of sight he comes on like the others.
-    const place = a.band[i] && !waiting && !panic && !watching && !a.rage[i] && !e && !sheltering && (!unseen || bandErrand(g, i)) && p.health > 0 ? bandPlace(g, i) : null;
+    const place = a.band[i] && !waiting && !panic && !watching && !a.rage[i] && !e && !sheltering && (!unseen || bandErrand(g, i)) && p.health > 0 ? bandPlace(g, i) : a.flank[i] > s.time && !waiting && !panic && !watching && !a.rage[i] && !sheltering && !unseen ? flankPlace(g, i, p, d) : null;
     if (place) {
       dx = place.x - x;
       dz = place.z - z;

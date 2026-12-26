@@ -1,12 +1,12 @@
 import type { Action, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, away, BOX, BUZZER, court, front4, HUDDLE, CROSS, look, on, PARENT, PORCH, starts, truckAt, truckYaw } from './places.ts';
-import { drive, onward, shut, sights, waits } from './drive.ts';
+import { drive, lingers, onward, shut, sights, waits } from './drive.ts';
 import { dress, press, shy } from './dropped.ts';
 import { alarm, back, feedBeat, guide, homeward, lead, level } from './guide.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { AROUND, AWAY, BEHIND, GUIDE, LINE, NOOK, ROOTED, ROUND, SCATTER } from './crowd.ts';
-import { ease } from './ease.ts';
+import { ease, hard } from './ease.ts';
 import { flow } from './flow.ts';
 import { lines, voices } from './lines.ts';
 import { big, course, drivenHome, hurry, run, runAreas, way } from './run.ts';
@@ -91,6 +91,8 @@ const siege = (units: UnitId[], from: string, horn = false): Action => ({
   group: 'siege',
   contingent: units[0] === 'cavalry' ? 'orsola' : 'pilgrims',
 });
+/** Alone one rider comes at a time: whoever looks after the first is ridden down by the second, forty of a hundred at once. On hard both come. */
+const single = (c: C) => c.players.length < 2 && !hard(c);
 const lastPush: Encounter[] = [
   ...war,
   { id: 'charge', contingent: 'orsola', units: ['cavalry', 'cavalry', 'cavalry'] },
@@ -255,7 +257,7 @@ export default {
         { id: 'odd', gap: 4, when: (c) => c.elapsed > 17 && !alone(c), actions: [lines.dogs] },
         { id: 'mate', gap: 4, when: (c) => c.elapsed > 17 && alone(c) && !!c.near('mate', 9), actions: [lines.mate1, cue('home/mate')] },
         { id: 'power', gap: 4, when: (c) => c.elapsed > 24, actions: [cue('moment/power')] },
-        { id: 'again', gap: 2, when: (c) => c.elapsed > 26 && alone(c) && !!c.near('mate', 8), actions: [lines.mate2, cue('home/mate')] },
+        { id: 'again', gap: 2, when: (c) => c.elapsed > 26 && alone(c) && !!c.near('mate', 8), actions: [cue('home/mate')] },
         // Every proof comes twice: first on a screen, then through the window next to it.
         {
           id: 'tv',
@@ -556,7 +558,8 @@ export default {
           when: (c) => c.players.length > 1 && charge(c) > 0.3,
           actions: [siege(['manAtArms', 'levy', 'spearman', 'levy', 'levy'], 'eastLot')],
         },
-        { id: 'grass', gap: 2, when: (c) => charge(c) > 0.03, actions: [siege(['cavalry', 'cavalry'], 'verge', true)] },
+        { id: 'grass', gap: 2, when: (c) => !single(c) && charge(c) > 0.03, actions: [siege(['cavalry', 'cavalry'], 'verge', true)] },
+        { id: 'grassOne', gap: 2, when: (c) => single(c) && charge(c) > 0.03, actions: [siege(['cavalry'], 'verge', true)] },
         { id: 'front', gap: 4, when: (c) => charge(c) > 0.22, actions: [siege(['levy', 'spearman', 'levy', 'levy'], 'pool')] },
         {
           id: 'lane',
@@ -568,9 +571,18 @@ export default {
         {
           id: 'both',
           gap: 3,
-          when: (c) => charge(c) > 0.66,
+          when: (c) => !single(c) && charge(c) > 0.66,
           actions: [
             siege(['cavalry', 'cavalry'], 'verge', true),
+            siege(['levy', 'levy', 'penitent', 'levy'], 'front'),
+          ],
+        },
+        {
+          id: 'bothOne',
+          gap: 3,
+          when: (c) => single(c) && charge(c) > 0.66,
+          actions: [
+            siege(['cavalry'], 'verge', true),
             siege(['levy', 'levy', 'penitent', 'levy'], 'front'),
           ],
         },
@@ -622,7 +634,7 @@ export default {
           },
           actions: [],
         },
-        { id: 'again', when: (c) => c.elapsed > 7 && !waits(c), actions: [...all(chasers, 'resume'), { director: true }] },
+        { id: 'again', when: (c) => c.elapsed > 7 && !waits(c) && !lingers(c), actions: [...all(chasers, 'resume'), { director: true }] },
         ...sights,
         // Seen from the top of the bank, before anybody has stopped. 840 of them, and the haze does the rest.
         { id: 'there', when: (c) => (c.counters['drive/s'] ?? 0) > 1215, actions: [...van, cue('road/host')] },

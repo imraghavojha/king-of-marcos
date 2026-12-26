@@ -5,7 +5,7 @@ import { isLean } from '../../lean/wanted.ts';
 import type { Body } from './body.ts';
 import { BONES, FACE_ROW, FACES, LEVELS, loadCast, loadFolk, loadMotion, loadSheets, type Folk, type Motion, type Who } from './data.ts';
 import { Props } from './props.ts';
-import { Gone, hides, parts } from '../../core/near.ts';
+import { Gone, hides, HOLDS, parts, TAKES } from '../../core/near.ts';
 import { paint, Small } from './small.ts';
 import { FACE_AT, looks, STRIDE, WIDTH, type Looks } from './material.ts';
 
@@ -168,7 +168,8 @@ export class Troupe {
   private readonly gone = new Gone<Seen>(); private passed = 0; private last = 0;
   private thins(seen: Seen) {
     if (this.ctx.film?.active) return 0; const e = seen.world.elements, c = this.ctx.camera.position, me = this.ctx.local, far = Math.hypot(Math.max(0, Math.hypot(e[12] - c.x, e[14] - c.z) - 0.24), Math.max(e[13] - c.y, c.y - e[13] - 1.75, 0));
-    return this.gone.ask(seen, far, this.passed, !!me && me.state.vehicle === null && parts(me).some((part) => hides([c.x, c.y, c.z], part, [e[12], e[13], e[14]], 1.75, me.down?.falls ? 0.4 : 0.26)));
+    if (me && me.state.vehicle !== null) return this.gone.ask(seen, far - TAKES * Math.hypot(me.state.velocity[0], me.state.velocity[2]), this.passed);
+    return this.gone.ask(seen, far, this.passed, !!me && me.state.vehicle === null && parts(me).some((part) => hides([c.x, c.y, c.z], part, [e[12], e[13], e[14]], 1.75, me.down?.falls ? 0.4 : 0.26)), HOLDS);
   }
 
   /** Everybody has moved: fills the table and says how many of each are drawn. */

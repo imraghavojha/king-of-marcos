@@ -7,6 +7,7 @@ import { smokeAt, smokeTick, type Growing } from './pots.ts';
 import { GONE, KNEE } from './body.ts';
 import { against, called, calledFrom, smokes } from './manner.ts';
 import { hold, HOLD, shelter } from './nerve.ts';
+import { secondOf } from './second.ts';
 
 // A host does not queue up to be shot. It stands in a loose mass, 40 to 60 m wide and
 // 12 to 25 m away, shuffles, shouts, and steps back when somebody falls. A few leave it
@@ -183,7 +184,11 @@ function mindset(g: Game, k: number, cast: Cast) {
   const since = s.time - cast.hurt;
   if (calm) cast.hurt++;
   else if (since < 45) cast.lean = Math.max(0, cast.lean - 1 / 75);
-  else if (since > 120 && crowd[k] > 2) cast.lean = Math.min(1, cast.lean + 1 / 390);
+  else if (crowd[k] > 2) {
+    // Four guns have shot a group before it has made up its mind. Where an act says so they make it up sooner.
+    const quick = secondOf(g)?.lean ?? 1;
+    if (since > Math.max(45, 120 / quick)) cast.lean = Math.min(1, cast.lean + quick / 390);
+  }
   if ((s.time + k * 7) % 30 === 0) {
     const still = (q[0] - cast.spot[0]) ** 2 + (q[2] - cast.spot[1]) ** 2 < 10;
     if (!still) cast.spot = [q[0], q[2]];
@@ -255,7 +260,7 @@ function choose(g: Game, k: number, p: PlayerState, outX: number, outZ: number, 
       d = c.distance[i],
       u = b.unit[i];
     if (d > reach || d > cost + 12) break;
-    if (c.near[i] !== k || !a.hp[i] || a.cast[i] || a.passive[i] || a.panic[i] || a.hold[i] || a.stun[i] || a.flinch[i] || a.deaf[i] > s.time || a.maimed[i] & (KNEE | GONE)) continue;
+    if (c.near[i] !== k || !a.hp[i] || a.cast[i] || a.flank[i] > s.time || a.passive[i] || a.panic[i] || a.hold[i] || a.stun[i] || a.flinch[i] || a.deaf[i] > s.time || a.maimed[i] & (KNEE | GONE)) continue;
     if (!inFront(u) || helpers.has(u) || b.engine[i] || a.band[i] || d > calledFrom(g, i)) continue;
     if (u === U.cavalry && s.casts[p.id].indoors) continue;
     // Not always the nearest, not always from the same side, and the wild ones first.

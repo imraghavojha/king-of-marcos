@@ -1,4 +1,6 @@
+import { casts } from '../../core/near.ts';
 import { settleHorses } from './horse-fall.ts';
+import { hangTail, shortCloaks } from './riding.ts';
 import { fitHorse } from './tack.ts';
 import type { Man } from './march.ts';
 import { Quaternion, Vector3 } from 'three/webgpu';
@@ -38,6 +40,8 @@ export function prepareBeasts(data: MotionData) {
   if (prepared.has(data)) return;
   prepared.add(data);
   if ('vertices' in data) {
+    shortCloaks(data as ArmyData);
+    hangTail(data as ArmyData);
     try {
       fitHorse(data as ArmyData);
     } catch (error) {
@@ -118,6 +122,14 @@ function seatTrack(data: ArmyData, clip: Clip) {
   return track;
 }
 
+/** A gait takes over from the last one in this many seconds. */
+const FADE = 0.22;
+/** Metres per second at which a horse changes up and down. Down later than up, or it would flicker at the border. */
+const UP = [0.22, 2.4, 5.5], DOWN = [0.1, 2, 4.9];
+/** Radians by which it is drawn turned towards the way it goes, away from where the snapshot says that it looks. As far as a rider's hips can turn under his shoulders. */
+const TURNS = 0.8;
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
 /** Both species share the human index and pose dispatches, with their own inverse binds. */
 export class Beast {
   slot: number;
@@ -125,6 +137,15 @@ export class Beast {
   cycle: number;
   frame = -1;
   riding = false;
+  /** How far the horse is turned from where its rider looks. His hips go with it. */
+  aside = 0;
+  /** The hooves that are down stay where they are, gaits fade. Off: ?hooves=0, as it was before. */
+  stands = true;
+  private gait = 0;
+  private back = false;
+  private last?: Clip;
+  private now?: Clip;
+  private fade = 1;
   private idle?: Clip;
   private walk?: Clip;
   private trot?: Clip;
@@ -151,7 +172,7 @@ export class Beast {
     const veiled = m.veil > 0.03 && c.cards.add(this.slot | 32768, lod, this.outfit.solid[lod]);
     if (!veiled && !c.solid.add(this.slot, lod, this.outfit.solid[lod])) return false;
     c.cards.add(this.slot, lod, this.outfit.cards[lod]);
-    if (m.distance < 44) c.shadow.add(this.slot, 3, this.outfit.solid[3]);
+    if (m.distance < 44 && casts(m.veil)) c.shadow.add(this.slot, 3, this.outfit.solid[3]);
     const o = c.command(),
       a = c.commands;
     a.fill(0, o, o + COMMAND_WORDS);
@@ -160,7 +181,12 @@ export class Beast {
     a[o] = bits(p[0]);
     a[o + 1] = bits(p[1]);
     a[o + 2] = bits(p[2]);
-    a[o + 3] = bits(m.dying?.baseYaw ?? m.yaw);
+    const stands = this.stands && !dog,
+      fresh = this.frame !== frame - 1;
+    if (stands && m.alive) this.heed(m, dt, fresh);
+    else this.aside = 0;
+    const yaw = m.yaw + this.aside;
+    a[o + 3] = bits(m.dying?.baseYaw ?? yaw);
     const attack = dog
       ? (this.attacks[m.anim - 5] ?? (m.anim === 3 ? c.data.clip.get('dog_growl') : undefined))
       : m.anim === 11
@@ -168,29 +194,49 @@ export class Beast {
         : undefined;
     const clip = !m.alive
       ? this.fall
-      : (attack ?? (m.speed < 0.18 ? this.idle : m.speed < (dog ? 1.8 : 2.4) ? this.walk : !dog && m.speed < 5.5 ? this.trot : this.run));
-    this.cycle = (this.cycle + (clip?.stride ? m.travel / clip.stride : dt / (clip?.seconds ?? 2))) % 1;
+      : (attack ??
+        (stands
+          ? [this.idle, this.walk, this.trot, this.run][this.gait]
+          : m.speed < 0.18
+            ? this.idle
+            : m.speed < (dog ? 1.8 : 2.4)
+              ? this.walk
+              : !dog && m.speed < 5.5
+                ? this.trot
+                : this.run));
+    // Sideways and back only that part of the way counts which goes along the horse.
+    const along = stands && m.speed > 0.05 ? Math.cos(this.slant(m)) : 1;
+    this.cycle = (this.cycle + (clip?.stride ? (m.travel * along) / clip.stride : dt / (clip?.seconds ?? 2)) + 1) % 1;
+    if (clip !== this.now) {
+      this.last = this.now;
+      this.now = clip;
+      this.fade = fresh || !stands || !m.alive || !this.last?.loop || !clip?.loop ? 1 : 0;
+    }
+    this.fade = Math.min(1, this.fade + dt / FADE);
     if (clip) {
       const f = clip.loop
         ? this.cycle * clip.count
         : Math.min(1, clip.hit ? m.phase * clip.hit : m.elapsed / clip.seconds) * (clip.count - 1);
-      const i = Math.floor(f),
-        j = i + 1 < clip.count ? i + 1 : clip.loop ? 0 : i;
-      a[o + 4] = (clip.start + i) | ((clip.start + j) << 16);
-      a[o + 8] = unorm2(f - i, 0);
+      const old = this.fade < 1 && this.last ? this.last : undefined,
+        w = old ? 1 - this.fade * this.fade * (3 - 2 * this.fade) : 0,
+        i = this.put(a, o + 4, clip, f),
+        g = old ? this.cycle * old.count : 0;
+      if (old) this.put(a, o + 5, old, g);
+      a[o + 8] = unorm2(f - i, g - Math.floor(g));
+      a[o + 10] = unorm2(w, 0);
       if (!dog && m.alive) {
-        const tr = seatTrack(c.data, clip),
-          t = f - i;
-        const x = tr[i * 3] * (1 - t) + tr[j * 3] * t,
-          z = tr[i * 3 + 2] * (1 - t) + tr[j * 3 + 2] * t;
-        const sn = Math.sin(m.yaw),
-          cs = Math.cos(m.yaw);
-        m.seatX += x * cs + z * sn;
-        m.seatZ += z * cs - x * sn;
-        m.seatY = tr[i * 3 + 1] * (1 - t) + tr[j * 3 + 1] * t;
+        const at = this.seat(c.data, clip, f, 1 - w, [0, 0, 0]);
+        if (old) this.seat(c.data, old, g, w, at);
+        const sn = Math.sin(yaw),
+          cs = Math.cos(yaw);
+        m.seatX += at[0] * cs + at[2] * sn;
+        m.seatZ += at[2] * cs - at[0] * sn;
+        m.seatY = at[1];
         this.riding = true;
       }
     }
+    // The pose shader keeps the hooves (`hooves` in compute.ts): 1 while it goes, 2 while it stands.
+    a[o + 35] = stands && m.alive && clip !== undefined && clip.loop ? (this.gait ? 1 : 2) : 0;
     a[o + 17] = this.slot | (this.frame === frame - 1 ? 0 : 8192) | ((dog ? 2 : 1) << 16);
     a[o + 18] = half2(1, 1);
     a[o + 19] = half2(Math.min(1, m.speed * 0.52), m.alive ? 0 : Math.min(1, m.elapsed * 1.3));
@@ -199,5 +245,43 @@ export class Beast {
     a[o + 32] = clip ? 0 : 1;
     this.frame = frame;
     return true;
+  }
+  /** Two frames of a clip into one word. */
+  private put(a: Uint32Array, o: number, clip: Clip, f: number) {
+    const i = Math.min(clip.count - 1, Math.floor(f)),
+      j = i + 1 < clip.count ? i + 1 : clip.loop ? 0 : i;
+    a[o] = (clip.start + i) | ((clip.start + j) << 16);
+    return i;
+  }
+  private seat(data: ArmyData, clip: Clip, f: number, w: number, out: [number, number, number]) {
+    const tr = seatTrack(data, clip),
+      i = Math.min(clip.count - 1, Math.floor(f)),
+      j = i + 1 < clip.count ? i + 1 : clip.loop ? 0 : i,
+      t = f - i;
+    for (let k = 0; k < 3; k++) out[k] += (tr[i * 3 + k] * (1 - t) + tr[j * 3 + k] * t) * w;
+    return out;
+  }
+  /** Radians between the horse as it is drawn and the way it goes. */
+  private slant(m: Man) {
+    return wrap(Math.atan2(-m.vx, -m.vz) - m.yaw - this.aside);
+  }
+  /** Which gait, and where the horse looks. */
+  private heed(m: Man, dt: number, fresh: boolean) {
+    const v = m.speed;
+    if (fresh) {
+      this.gait = v > UP[2] ? 3 : v > UP[1] ? 2 : v > UP[0] ? 1 : 0;
+      this.aside = 0;
+    } else if (this.gait < 3 && v > UP[this.gait]) this.gait++;
+    else if (this.gait && v < DOWN[this.gait - 1]) this.gait--;
+    let want = 0;
+    if (Math.hypot(m.vx, m.vz) > 0.3) {
+      const way = wrap(Math.atan2(-m.vx, -m.vz) - m.yaw),
+        far = Math.abs(way);
+      // Once it goes backward it does so until the way is clearly ahead of it again.
+      this.back = far > (this.back ? 1.4 : 1.9);
+      want = Math.max(-TURNS, Math.min(TURNS, this.back ? wrap(way + Math.PI) : way));
+    }
+    const step = (want - this.aside) * (1 - Math.exp(-8 * dt));
+    this.aside += Math.max(-3 * dt, Math.min(3 * dt, step));
   }
 }

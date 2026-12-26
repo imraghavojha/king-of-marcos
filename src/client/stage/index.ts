@@ -8,7 +8,8 @@ import { reach } from './reach.ts';
 import { shoulderPose } from './carry.ts';
 import { Canopy } from './canopy.ts';
 import { loadTransport, transport } from './transport.ts';
-import { piece } from './kit.ts';
+import { painted, piece } from './kit.ts';
+import type { stoppedCars } from './missions/toll-queue.ts';
 import { ladder, models } from './props.ts';
 import { spring } from './spring.ts';
 import { crossing } from './crossing.ts';
@@ -20,6 +21,7 @@ import { arena } from './arena.ts';
 import { river } from './river.ts';
 import { workshops } from './workshops.ts';
 import { build, isThing } from './things/index.ts';
+import * as small from './small.ts';
 import { bore, sprite } from './sprites.ts';
 import { Shock } from './shock.ts';
 import { Sift } from './sift.ts';
@@ -63,7 +65,7 @@ function drop(item: Item) {
 function make(n: Note, signature: string): Item {
   if (n.model === 'spring') return { signature, seen: 0, object: spring(n.key === 'otherSide') };
   if (n.model === 'bore') return { signature, seen: 0, object: bore() };
-  if (n.model === 'torchFire' || n.model === 'steam' || n.model === 'fume' || n.model === 'spume' || n.model === 'silt') return { signature, seen: 0, object: sprite(n.model) };
+  if (n.model === 'torchFire' || n.model === 'flame' || n.model === 'steam' || n.model === 'fume' || n.model === 'spume' || n.model === 'silt') return { signature, seen: 0, object: sprite(n.model) };
   if (isThing(n.model)) return { signature, seen: 0, object: build(n.model) };
   if (n.model === 'sedan') return { signature, seen: 0, object: transport(n.model) };
   if (n.model === 'light')
@@ -78,6 +80,8 @@ function make(n: Note, signature: string): Item {
     for (const c of n.key) seed = (Math.imul(seed, 31) + c.charCodeAt(0)) >>> 0;
     return { signature, seen: 0, actor, offset: (seed % 19) * 0.23, object: actor.mesh };
   }
+  const real = small.build(n.model, n.key);
+  if (real) return { signature, seen: 0, object: real };
   const object =
     n.model === 'ladder' ? piece(signature, (p) => ladder(p, n.height!)) : piece(n.model, catalogue[n.model as keyof typeof catalogue]);
   if (rough.has(n.model)) object.material = weave ??= material();
@@ -110,10 +114,12 @@ export function create(): ClientModule & { film(id: string): void } {
     filmed = -99;
   let asked: string | null = null;
   let ignite: ((at: Note['position'], size: number, seed: number) => void) | undefined;
+  let weapon: import('./score.ts').Frame['weapon'];
   let grains: (() => NonNullable<ReturnType<typeof combatFor>>['fx'] | undefined) | undefined;
   const speech = new Map<string, number>(),
     speaking = new Speaking();
-  let soldierPose: typeof import('../characters/army/index.ts').soldierPose | undefined;
+  let soldierPose: typeof import('../characters/army/index.ts').soldierPose | undefined, leaving: typeof import('../characters/army/index.ts').leaving | undefined;
+  let queue: ReturnType<typeof stoppedCars> = [];
   let openTrunk: number | undefined;
   let hatch = 'trunk';
   function trunk(id?: number, door = 'trunk') {
@@ -159,6 +165,8 @@ export function create(): ClientModule & { film(id: string): void } {
       }
   }
   function present(n: Note, ctx: ClientContext, time: number) {
+    const car = n.queueCar === undefined ? undefined : queue[n.queueCar];
+    if (car?.index !== undefined && !ctx.level?.world.active(car.index)) return;
     const eye = ctx.camera.position,
       [x, y, z] = n.position;
     // The combat effects own fire. It burns for as long as somebody keeps asking for it.
@@ -188,7 +196,8 @@ export function create(): ClientModule & { film(id: string): void } {
       else if (fx) sift.fall(n.key, n.position, n.size ?? 1, n.yaw, time, fx.particles, ctx, fx.haze);
       return;
     }
-    const signature = n.model + (n.role ?? '') + (n.height ?? '');
+    // With a file that arrives in the middle of play the older drawing is changed for the model.
+    const signature = n.model + (n.role ?? '') + (n.height ?? '') + (small.has(n.model) ? '*' : '');
     let item = items.get(n.key);
     if (!item || item.signature !== signature) {
       // A whole room of props at once would hold up the picture. In a scene of a film nothing may come in late.
@@ -198,7 +207,9 @@ export function create(): ClientModule & { film(id: string): void } {
       }
       const from = performance.now();
       if (item) drop(item);
-      item = make(n, signature);
+      item = car && n.model === 'sedan'
+        ? { signature, seen: 0, object: painted(n.key, car.geometry) }
+        : make(n, signature);
       making += performance.now() - from;
       items.set(n.key, item);
       if (item.object) {
@@ -207,11 +218,11 @@ export function create(): ClientModule & { film(id: string): void } {
       }
     }
     item.seen = serial;
-    if (item.light) item.light.set({ position: n.position, candela: n.cd, color: n.color, radius: n.radius, ...(n.dir && { direction: n.dir, angle: n.angle ?? 0.5, softness: 0.85 }) });
+    if (item.light) item.light.set({ position: car ? [x, y + car.offset, z] : n.position, candela: n.cd, color: n.color, radius: n.radius, ...(n.dir && { direction: n.dir, angle: n.angle ?? 0.5, softness: 0.85 }) });
     const obj = item.object;
     if (!obj) return;
     if (n.model === 'flag') obj.visible = (x - eye.x) ** 2 + (z - eye.z) ** 2 > 2.4 ** 2 || Math.abs(eye.y - y) > 3.62;
-    obj.position.fromArray(n.position);
+    obj.position.set(x, y + (car?.offset ?? 0), z);
     // Survey heights on the open road may sit below the current terrain pack.
     if (ctx.level && n.ground) {
       const floor = ctx.level.world.groundHeight(x, z, y + 0.65);
@@ -222,7 +233,10 @@ export function create(): ClientModule & { film(id: string): void } {
       const carrier = ctx.snapshot?.players.find((p) => p.id === n.carrier);
       if (carrier) shoulderPose(ctx, carrier, obj);
     }
-    if (!item.actor) obj.scale.setScalar(n.size ?? 1);
+    if (!item.actor) {
+      obj.scale.setScalar(n.size ?? 1);
+      small.fit(obj, n.model, Math.hypot(eye.x - x, eye.y - y, eye.z - z));
+    }
     else item.actor.mesh.castShadow = ctx.tier !== 'low' || (eye.x - x) ** 2 + (eye.z - z) ** 2 < 18 * 18;
     item.actor?.animate(
       n.pose ?? 'wait',
@@ -246,9 +260,10 @@ export function create(): ClientModule & { film(id: string): void } {
       void import('../combat/index.ts').then(({ combatFor }) => {
         ignite = (at, size, seed) => combatFor(ctx)?.fx.ignite(at, size, 0.4, seed);
         grains = () => combatFor(ctx)?.fx;
+        weapon = (id) => combatFor(ctx)?.rigs.get(id)?.root;
       });
       army = !!ctx.scene.getObjectByName('Army') || !!ctx.scene.getObjectByName('Army hair');
-      if (army) ({ soldierPose } = await import('../characters/army/index.ts'));
+      if (army) ({ soldierPose, leaving } = await import('../characters/army/index.ts'));
       score = await loadScore(ctx.level.mission.id);
       film.init(ctx);
       heaving.init(ctx);
@@ -269,6 +284,7 @@ export function create(): ClientModule & { film(id: string): void } {
       ctx.scene.add(group);
       const day = Number(ctx.level.mission.id.slice(0, 2));
       const car = day === 1 || day === 2 ? 'sedan' : null;
+      if (day === 2) queue = (await import('./missions/toll-queue.ts')).stoppedCars(ctx.level.world, ctx.tier === 'low');
       // What a mission puts down stands in no scene until its moment comes. One of each kind is shown behind the title card, or its shader is written in that moment.
       const early = [piece('latch', models.latch), build('backpack')].flatMap((m) =>
         [true, false].map((casts) => {
@@ -278,12 +294,15 @@ export function create(): ClientModule & { film(id: string): void } {
         }),
       );
       for (const m of [...early]) if (m instanceof T.Mesh) { const one = m.clone(); one.material = thin(m.material as T.Material); early.push(one); }
-      for (const kind of ['torchFire', 'steam', 'fume', 'spume', 'silt'] as const) early.push(sprite(kind));
+      for (const kind of ['torchFire', 'flame', 'steam', 'fume', 'spume', 'silt'] as const) early.push(sprite(kind));
       // The wreck is a big thing: made in the moment it sinks, it stops the picture for half a second.
       if (day === 5) early.push(spring(true), spring(false), build('glassWreck'), build('deepBack'));
       if (day === 7) early.push(bore());
       render.prepare(...early);
+      const things = small.load(ctx);
       await Promise.all([
+        // On a first visit play does not wait for them.
+        ctx.assets?.afterStart ? null : things,
         car &&
           loadTransport(ctx.assets, car)
             .then(() => render.prepare(transport(car)!))
@@ -330,6 +349,7 @@ export function create(): ClientModule & { film(id: string): void } {
       if (f.m.id === '05-still-water') canopy.update(ctx);
       venues.prepare(f);
       common(f, ctx.previous, ctx.alpha);
+      f.weapon = weapon;
       score?.(f);
       // In a film everybody does what the scene says.
       if (film.active) shock.reset();
@@ -378,11 +398,12 @@ export function create(): ClientModule & { film(id: string): void } {
       making = 0;
       sift.begin(ctx, f.t);
       for (const n of f.notes) present(n, ctx, f.t);
-      aside.begin(ctx);
+      aside.begin(ctx, leaving?.(ctx));
       for (const n of f.notes) {
         const o = items.get(n.key)?.object;
-        if (o instanceof T.Mesh && !(o instanceof T.SkinnedMesh) && n.carrier === undefined) aside.ask(o, dt);
+        if (o instanceof T.Mesh && !(o instanceof T.SkinnedMesh) && n.carrier === undefined) aside.ask(o);
       }
+      aside.settle(dt);
       drawn(f.notes);
       for (const [key, item] of items)
         if (item.seen !== serial) {

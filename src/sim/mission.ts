@@ -88,9 +88,16 @@ export type Action =
   | { sweep: string; near?: Vec3 | string; radius?: number }
   /** Somebody of the story hangs from an edge until a player holds use beside it. */
   | { person: string; hang: string }
+  /**
+   * Something comes down that is no piece of the course: water, a stone, a wall. It strikes `at` in so many seconds, and everybody knows it like the fall of a
+   * piece (shared/blow.ts). `out`: where it is now, default 12 m above. wave: it runs out from `at`, so far and so fast. Pieces say it by themselves.
+   */
+  | { blow: Vec3 | string; in: number; radius: number; force: number; out?: Vec3; kind?: import('../shared/blow.ts').Blow['kind']; far?: number; speed?: number }
   | { weaponsLowered: boolean; allowRaise?: boolean }
   | { throttle: string; enabled: boolean }
   | { patrol: string; route: (Vec3 | string)[]; speed?: number }
+  /** Something is about to break, breaks, or it is time to hold on: what soldiers near it do, see dread.ts. */
+  | import('./dread.ts').Dread
   | { turnBoss: Boss; toward: Vec3 | string; charge?: boolean }
   | { moveProp: string; at: Vec3 | string }
   | { target: Vec3 | string | null }
@@ -154,7 +161,7 @@ export interface MissionContext {
   readonly projectiles: readonly import('./state.ts').Projectile[];
   vehicle(tag: string): import('./state.ts').Car | undefined;
   prop(id: string): NonNullable<import('../shared/types.ts').Snapshot['props']>[number] | undefined;
-  retire(soldier: number): boolean;
+  retire(soldier: number, now?: boolean): boolean;
   posture(player: number): Posture;
   melee(player?: number): boolean;
   nearest(at: string | Vec3): PlayerState | undefined;
@@ -272,6 +279,8 @@ export interface Pressure {
   learn?: boolean;
   /** Which habits the army answers here: false for none, or a list. Default all. See answers.ts. */
   answers?: boolean | import('../shared/habits.ts').HabitId[];
+  /** The same for this act alone. */
+  second?: import('./second.ts').Second;
 }
 /** A place in the world, an area by name, a point in the metres of a piece that moves, or `u` metres along a line, holding on to it. */
 export type Spot = Place | { on: string; at: Vec3 } | { line: string; u?: number };
@@ -386,11 +395,15 @@ export interface Mission {
   phone?: boolean;
   /** What the army has heard about whoever brings no habits of his own: eight numbers from 0 to 100. For yards. */
   habits?: readonly number[];
+  /** Shots from a second side and men who go round, in every act that says nothing else. Default none. See second.ts. */
+  second?: import('./second.ts').Second;
   /** Replaces objectives, which must then be empty. */
   acts?: Act[];
   /** Hours of the day that pass in one minute of play. Acts only. */
   clock?: number;
   heroSets?: import('../shared/city.ts').HeroSets;
+  /** Local framing while the player lets the camera rest. Authored scenes take priority. */
+  approach?(act: string, position: Vec3, player: PlayerState, snapshot: import('../shared/types.ts').Snapshot): { at: Vec3; pull: number; wider: number; back: number } | null;
   /** Ground that moves, lips to hang from, lines to climb, squeeze through or be swept along. */
   course?: import('../shared/course.ts').CourseDef;
   /** Where one can go under water. See UNDER.md. */
@@ -399,8 +412,12 @@ export interface Mission {
   pockets?: readonly import('../shared/under.ts').Pocket[];
   /** Seconds of air. Default 14. */
   breath?: number;
+  /** Plants of the city that are gone in this mission, by x and z, each within half a metre. Only drawn away: what is left of one is a thing of the mission. */
+  felled?: readonly (readonly [number, number])[];
   /** Groups that do nothing at all when somebody dies beside them, because their scene must not move. 'extras*' stands for all that begin with it. See ranks.ts. */
   unmoved?: readonly string[];
+  /** Groups that a scene holds in a pose, and that are let go at the first warning of something large that comes down near them: from then on they run, fall and hold on by themselves (dread.ts), and do not kneel down again. */
+  letsGo?: readonly string[];
   structures?: readonly import('../shared/city.ts').CompiledBuilding[];
   id: string;
   /** Whose mouth a line comes out of, by speaker or by the whole sentence: a group, a person, a thing. See voices.ts. */

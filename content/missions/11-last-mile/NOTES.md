@@ -46,7 +46,11 @@ All memory is in saved counters: `on/<soldier>` stands on a car, `ride/<soldier>
 
 - The truck comes down on the open ground to the left of the way out, because nothing stands between there and the house. Straight on and to the right a tree stood before the lens for the whole of the look back. The simulation knows trunks but no crowns: a new place has to be looked at.
 - It stops across, so that whoever is on the bed looks over the side and not over the roof of the cab.
+- The boards of the bed are as high as one sees them. While it drives the piece `sides` holds whoever is on it (`holds`: no floor, no cover), and it is gone the moment the truck stands. Before, the boards were 40 cm wider and 60 cm higher than drawn, and whoever got off stood on air.
 - The parapet is two pieces of the real wall. On the second round the deck above the lane falls with the floor, for the daylight.
+- The corner falls when everybody stands and has had it in the picture for 0.9 s (`LOOKS`), at the latest 3.5 s after the truck has come to rest. It is `ruin`: three decks in two halves each, their front walls, and the rows of pillars. The numbers in `DECKS` say how far each has come down by which second; the test in `keeps-11.test.ts` sees to it that none goes through the one below.
+- What is parked in there (`CARS` in `src/client/stage/missions/11-cars.ts`) and the camp on the second storey are only for the eye: nobody is on foot in there. The two beside the lane are 0.35 and 1 m from the truck, so ask `zz-way.ts` again before moving either. What stands on a piece falls with it.
+- Floors and ceilings of this one house have their own concrete (`src/client/world/buildings/decks.ts`), measured in `u` and `v` like everything else here.
 
 ## The wagons
 
@@ -102,7 +106,7 @@ Small situations after docs/LIFE.md, in `life.ts`, drawn by `src/client/stage/mi
 - **Where a round is follows from the tick alone** (`turn`), and what has happened is a signal: `told` in the state keeps the last time of each. So a checkpoint, whoever joins late and the stage know the same, and nothing has to be sent again. The counters keep only what may happen once.
 - **`own` and no lures** (`engage`), every tick. A breaking board anywhere else sends the men of a queue to have a look, and they walk on the spot between two wills.
 - **Nothing to use lies within four metres of a car.** The engine asks for props before it asks for doors, and somebody who wants to drive would stroke a dog.
-- `rest` in index.ts retires every soldier when the act `porch` begins. `life` comes after it in the same beat, and sets the dog down again in the same tick.
+- When the garage or the act `porch` begins, whoever is still there comes no further (away.ts): in front of the garage they stay, at her door they turn round. They are taken away when nobody sees them. The people of `life` are left alone if somebody sees them.
 - **The mare and the drum are props that move** (`moveProp`), so that one uses them where they are. The stage reads her place from the snapshot and her legs from how far she has come. The drum is computed twice from the same function, `rolling`: once from the memory of the game, once from the cues.
 - **A shot at any of these people is an accident, not a fight.** They run, duck or let go. None of them counts for `remaining`, and no act waits for one.
 

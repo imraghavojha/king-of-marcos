@@ -17,5 +17,5 @@ export function stage(men = 0) {
   scene.mixer.heard = (kind, id, _take, at) => { if (kind === 'play') heard.push({ id, at }); if (kind === 'cut') cuts.push(id); if (kind === 'loop') loops.push({ id, at }); };
   scene.music = { hush() {}, won() {}, lift() {}, goal() {}, relief() {}, listen() {}, mood: '' };
   scene.mixer.frame(0, 1.6, 0, 0, 0, -1);
-  return { scene, ctx, clock, heard, cuts, loops, s, me, flushed: () => flushed };
+  return { scene, ctx, clock, heard, cuts, loops, spoken, s, me, flushed: () => flushed };
 }

@@ -6,6 +6,8 @@ export { stageHorse, type StagedHorse } from './mounts.ts';
 import { Beast, prepareBeasts } from './beasts.ts';
 import { dialogue, type Dialogue } from './speech.ts';
 import { Contact } from './contact.ts';
+import { Clearing, NEAR } from './clear.ts';
+import { CLEAR } from './compute.ts';
 import { Breath } from './details.ts';
 import { Support } from './support.ts';
 import { TextureCrowd } from './webgl.ts';
@@ -24,7 +26,7 @@ import { bits, Crowd } from './crowd.ts';
 import { dressUp, PartFlag } from './outfit.ts';
 import { FIRST_LIFE, Man, pose, seatOf, type SoldierPose } from './march.ts';
 import { MORE, armed, gestured, type Hands } from '../../stage/gestures.ts';
-import { Gone, parts, stands } from '../../core/near.ts';
+import { casts, charges, crosses, Gone, HALF, HOLDS, INSIDE, parts, stands, struck, TAKES } from '../../core/near.ts';
 
 export const CrowdPose = {
   snapshot: 0,
@@ -69,6 +71,9 @@ export function soldierPose(ctx: ClientContext, id: number): SoldierPose | undef
   return m && m.seen === army?.frame ? m : undefined;
 }
 
+/** Whoever is on his way out of the picture for the lens, or gone, and how far (`veil`). What he holds goes with him, see stage/aside.ts. */
+export const leaving = (ctx: ClientContext): readonly Pick<Man, 'position' | 'veil'>[] => active.get(ctx)?.leaving ?? [];
+
 /** How his bones stand in this frame, for what he holds. Only until the next call. See stage/gestures.ts. */
 export function soldierHands(ctx: ClientContext, id: number): Hands | undefined {
   return active.get(ctx)?.hands(id);
@@ -88,6 +93,7 @@ export class Army implements ClientModule {
     this.main = main;
   }
   men: (Man | undefined)[] = new Array(65536);
+  readonly leaving: Man[] = [];
   frame = 0;
   private time = 0;
   private previous = new Int32Array(65536).fill(-1);
@@ -106,6 +112,7 @@ export class Army implements ClientModule {
   private cold = true;
   private speech!: Dialogue;
   private contact = new Contact();
+  private readonly clearing = new Clearing();
   private overrides = new Uint8Array(65536);
   stage(id: number, pose: number) {
     this.overrides[id] = pose;
@@ -291,9 +298,15 @@ export class Army implements ClientModule {
   /** 0 to 1: a man goes away, wholly and within 0.15 s, when he fills the lens or hides the player. */
   private readonly gone = new Gone<Man>();
   private between(m: Man, ctx: ClientContext, dt: number) {
-    const me = ctx.local, eye = ctx.camera.position; if (!me || ctx.film?.active || me.state.vehicle !== null) return 0;
-    const { far, hides } = stands([eye.x, eye.y, eye.z], parts(me), m.position, m.yaw, m.unit === 10 ? 'dog' : m.flags & 8 || m.outfit.look.mount ? 'rider' : 'man', !!me.down?.falls);
-    return this.gone.ask(m, far, dt, hides, me.down?.falls ? 0.5 : 0);
+    const me = ctx.local, eye = ctx.camera.position; if (!me || ctx.film?.active) return 0;
+    // He drives: the lens goes past people as fast as the car, so they go sooner, and only for the lens itself.
+    if (me.state.vehicle !== null) { const { position: p, velocity: v } = me.state, far = stands([eye.x, eye.y, eye.z], [p], m.position, m.yaw, m.unit === 10 ? 'dog' : m.flags & 8 || m.outfit.look.mount ? 'rider' : 'man').far; return this.gone.ask(m, far - TAKES * Math.hypot(v[0] - m.vx, v[2] - m.vz), dt); }
+    const { far, hides, now } = crosses([eye.x, eye.y, eye.z], parts(me), m.position, m.yaw, m.unit === 10 ? 'dog' : m.flags & 8 || m.outfit.look.mount ? 'rider' : 'man', !!me.down?.falls, m.vx, m.vz);
+    const lies = this.atLens(m, ctx);
+    // The horse that hit him, one he lies beside and one that is about to run into him: never gone, half clear at most.
+    if (m.unit !== 10 && (m.flags & 8 || m.outfit.look.mount)) { const hips = me.down?.hips ?? [0, 1, 0], near = Math.hypot(m.position[0] - me.position[0] - hips[0], m.position[2] - me.position[2] - hips[2]) - 0.8, it = !!me.hit && !me.hit.car && me.hit.id === m.id; if (it || (!lies && (struck(me.down?.falls, near) || charges(m.position, m.vx, m.vz, me.position)))) return this.gone.ask(m, far < INSIDE ? 0 : 9, dt, now, 0, HALF); }
+    // Whoever has gone stays gone for a moment, or a soldier on the border flashes up for three pictures.
+    return this.gone.ask(m, far, dt, hides || lies, me.down?.falls || lies ? 0.5 : HOLDS);
   }
 
   /**
@@ -303,7 +316,7 @@ export class Army implements ClientModule {
   private atLens(m: Man, ctx: ClientContext) {
     const me = ctx.local, eye = ctx.camera.position;
     if (!me || me.state.stance !== 'downed' || ctx.film?.active) return false;
-    const [x, y, z] = m.position, up = Math.max(y - eye.y, eye.y - y - 1.85, 0), more = m.parted ? 0.15 : 0;
+    const [x, y, z] = m.position, up = Math.max(y - eye.y, eye.y - y - 1.85, 0), more = m.veil ? 0.15 : 0;
     const dx = x - eye.x, dz = z - eye.z, off = Math.hypot(dx, dz);
     if (Math.hypot(off, up) < 0.9 + more) return true;
     const px = me.position[0] - eye.x, pz = me.position[2] - eye.z, far = Math.hypot(px, pz);
@@ -376,7 +389,7 @@ export class Army implements ClientModule {
     if (c) c.group.visible = this.cold || !!v?.count || hasVehicles;
     this.cold = false;
     if (!v || (!v.count && !hasVehicles)) {
-      this.frame++;
+      this.frame++; this.leaving.length = 0;
       this.support.finish(ctx, this.time);
       this.breath.flush();
       this.gl?.flush();
@@ -388,7 +401,7 @@ export class Army implements ClientModule {
       cam = ctx.camera,
       eye = cam.position;
     if (c) this.falls.launch(c, this.time);
-    this.frame++;
+    this.frame++; this.leaving.length = 0;
     const now = performance.now() * 0.001;
     this.time += dt;
     cam.updateMatrixWorld();
@@ -399,6 +412,7 @@ export class Army implements ClientModule {
     );
     this.first.fill(-1);
     this.contact.begin(eye.x, eye.z);
+    this.clearing.begin();
     for (let i = 0; i < prev.count; i++) this.previous[prev.id[i]] = i;
     let closeCount = 0,
       priority = 0;
@@ -415,6 +429,7 @@ export class Army implements ClientModule {
       const fresh = m.seen !== this.frame - 1;
       if (j >= 0 && j < prev.count && prev.id[j] === id) m.sample(v, i, prev, j, t, dt, fresh);
       else m.sample(v, i, v, i, 1, dt, true);
+      if (m.flags & 8 && m.unit !== 10) m.hooves(ctx.world, dt, fresh || ((this.frame + id) & 3) === 0 && m.distance < 60);
       m.seen = this.frame;
       if (c && !m.alive) this.falls.ride(m, ctx);
       if (m.ride?.gone) continue;
@@ -437,6 +452,7 @@ export class Army implements ClientModule {
       m.staging = this.overrides[id] || gestured(v, i) || seatOf(v.pose?.[i] ?? 0);
       if (m.distance < 19 && (!m.staging || m.staging === 7) && !v.engine?.[i] && m.unit !== 10 && !(m.flags & 8)) this.contact.add(m);
       else m.shiftX = m.shiftZ = m.squeeze = 0;
+      if (m.alive && m.unit !== 10 && m.distance < NEAR + 3) this.clearing.add(m);
       const k = m.distance | 0;
       m.next = this.first[k];
       this.first[k] = i;
@@ -483,12 +499,14 @@ export class Army implements ClientModule {
         m.seatY = 0;
         m.seatZ = m.alive ? m.shiftZ : 0;
         // Whoever stands between the lens and the player goes, or a crowd hides the one it is about.
-        m.veil = m.alive && m.distance < 6 ? this.between(m, ctx, dt) : 0;
+        // One share for all of him: his horse goes with him, what he holds, and the shadow (it lay on the boot of a car, and nobody stood there).
+        m.veil = m.alive && m.distance < 6 ? this.between(m, ctx, dt) : 0; if (m.veil) this.leaving.push(m);
         if (engine || m.unit === 10 || m.flags & 8 || outfit.look.mount) {
           const dog = m.unit === 10;
           let animated = false;
           if (c && !engine && c.data.part.has(dog ? 'dog_body' : 'horse_body')) {
             m.beast ??= new Beast(c, m, dog);
+            m.beast.stands = ctx.params?.get('hooves') !== '0';
             animated = m.beast.draw(c, m, dog, this.frame, dt);
           }
           if (!animated) this.support.add(ctx, m, engine);
@@ -543,10 +561,7 @@ export class Army implements ClientModule {
         if (level === 0) fine++;
         else if (level === 1) rich++;
         else if (level === 2) some++;
-        // Lying there, he sees past whoever stands at his lens or between it and him. In a fifth of a second, both ways. The shadow stays.
-        const part = m.alive && m.distance < 6 && this.atLens(m, ctx) ? 1 : 0;
-        m.parted = fresh || !m.alive ? part : m.parted + Math.max(-dt * 5, Math.min(dt * 5, part - m.parted));
-        const thinned = m.veil + (1 - m.veil) * m.parted,
+        const thinned = m.veil,
           veiled = thinned > 0.03;
         if (fresh || !m.alive || veiled) m.transition = 1;
         else if (level !== m.level) {
@@ -577,7 +592,7 @@ export class Army implements ClientModule {
           m.fade = 1 - m.transition;
           if (m.previousLevel <= 1) c.cards.add(m.slot | 4096, m.previousLevel, outfit.cards[m.previousLevel]);
         }
-        if (k < 55 && (!dense || count < 48)) c.shadow.add(m.slot, 3, outfit.solid[3]);
+        if (k < 55 && (!dense || count < 48) && casts(m.veil)) c.shadow.add(m.slot, 3, outfit.solid[3]);
         if (outfit.look.held === 'falcon' && outfit.heldAt >= 0) {
           let flying = false;
           const birds = ctx.snapshot?.birds;
@@ -631,6 +646,7 @@ export class Army implements ClientModule {
         const settling = !m.alive && m.dying && m.distance < 24 && m.dying.age > 0.6 && !m.dying.splash;
         if (settling) this.falls.support(m, dt);
         pose(c, m, o, ctx, dt, this.time, fresh, near, seat);
+        this.clearing.write(c.commands, o + 35, o + CLEAR, m, ctx, dt, fresh, near);
         if (settling && m.frozen) this.falls.rest(m);
         if (near && k < 12) {
           const rig = this.falls.rig;

@@ -4,11 +4,13 @@ import { UNITS } from '../../../src/shared/constants.ts';
 import { PACE } from '../../../src/shared/gait.ts';
 import { WEAPON_STATS } from '../../../src/shared/weapons.ts';
 import { hurt as wound } from '../../../src/sim/combat.ts';
+import { hidden } from '../../../src/sim/director.ts';
 import { inside, polygon } from '../../../src/sim/region.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cast, doing, engage, one, rise, towards } from '../10-epiphany/cast.ts';
 import { areas } from './places.ts';
+import { walled } from './reins.ts';
 import { fallen, scatter } from './works.ts';
 import { before, cupboards, inHut, keeper, lastDoor, moved, pair, roles, waiting, yielded } from './stairs.ts';
 import { remind, shout as now, tell, told, word } from './words.ts';
@@ -78,7 +80,10 @@ function respite(c: C) {
     const [x, y, z] = p.position, d = flat(p.position, doorstep.portal), ahead = (by: number, side: number): Vec3 => [x + ((doorstep.portal[0] - x) * by - (doorstep.portal[2] - z) * side) / d, y, z + ((doorstep.portal[2] - z) * by + (doorstep.portal[0] - x) * side) / d];
     const put = (at: Vec3): Vec3 => { const i = land?.near(at, 12) ?? -1; return i < 0 ? at : land!.point(i); };
     c.act({ reward: 'ammo', at: put(ahead(3, 1.5)) }); c.act({ reward: 'ammo', at: put(ahead(5, -1.5)) });
-    const at = put(ahead(11, k % 2 ? 4 : -4)); c.act({ vehicle: 'horse', at, yaw: looks(at, doorstep.portal), tag: 'hall/horse/' + (k + 1) });
+    // A horse does not come out of the air either: where he cannot see it yet, and only on a bare field farther off in front of him.
+    const spots = [[13, 6], [13, -6], [16, 9], [16, -9], [18, 3], [18, -3], [9, 11], [9, -11], [3, 13], [3, -13], [-6, 12], [-6, -12]].map(([by, side]) => put(ahead(by, k % 2 ? side : -side)));
+    const free = spots.filter((q) => !walled(host(c), ...q, looks(q, doorstep.portal)) && !s.vehicles.some((h) => flat(h.position, q) < 2.5)), at = free.find((q) => hidden(host(c), ...q)) ?? free[0] ?? put(ahead(11, k % 2 ? 4 : -4));
+    c.act({ vehicle: 'horse', at, yaw: looks(at, doorstep.portal), tag: 'hall/horse/' + (k + 1) });
   });
   // They do not come back. scatter() would call them after its time is up.
   if (out.length) delete c.counters.regroup;

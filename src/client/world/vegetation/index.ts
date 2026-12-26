@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { SimEvent, Vec3 } from '../../../shared/types.ts';
 import type { ClientContext, ClientModule } from '../../core/context.ts';
-import { Gone, hides } from '../../core/near.ts';
+import { AGAIN, Gone, hides, parts, WITHIN } from '../../core/near.ts';
 import { PlantBatch } from './batch.ts';
 import { Damage } from './damage.ts';
 import { loadCover, loadInstances, loadPlants, loadTextureArray } from './data.ts';
@@ -12,14 +12,17 @@ import { Particles } from './particles.ts';
 import { standIn, type StandIn } from './standin.ts';
 import { TIERS } from './tiers.ts';
 import { healTrodden } from './trodden.ts';
-import { readTrunks, type Trunks } from './trunks.ts';
+import { nearTrunks, readTrunks, type Trunks } from './trunks.ts';
 
 const MASS: Record<string, [number, number]> = { pickup: [2400, 1.0], sedan: [1500, 0.9], suburban: [2600, 1.05], golfCart: [450, 0.65], dirtBike: [230, 0.4], bus: [12000, 1.3], glassBoat: [6000, 1.6], horse: [560, 0.4] };
+
+/** Signals of a mission with which something long falls into trees: from, to, and how far round it the limbs go. */
+const SWEPT: Record<string, [Vec3, Vec3, number]> = { /** Mission 10: the mast, before the court house. */ 'mast/gable': [[-180.3, -13.5, 676], [-180.3, -9.5, 711], 4.6] };
 
 export interface Vegetation extends ClientModule { damage: Damage; trunks: Trunks; grass: Grass; group: THREE.Group; readonly standin: StandIn | null; atlas: ReturnType<typeof bakeImpostors> | null; report(): Record<string, number> }
 
 export function create(): Vegetation {
-  const going = new Gone<number>(); let batch: PlantBatch, far: Impostors, grass: Grass, particles: Particles, damage: Damage, trunks: Trunks, standin: StandIn | null = null, memory = 0, tick = -1; let plantRows: Float32Array = new Float32Array(0); const roofs = new Map<number, { row: number; panel: number; size: number }[]>(); const group = new THREE.Group(); group.name = 'vegetation';
+  const going = new Gone<number>(), asked = new Map<number, number>(); let batch: PlantBatch, far: Impostors, grass: Grass, particles: Particles, damage: Damage, trunks: Trunks, standin: StandIn | null = null, memory = 0, tick = -1; let plantRows: Float32Array = new Float32Array(0); const roofs = new Map<number, { row: number; panel: number; size: number }[]>(); const group = new THREE.Group(); group.name = 'vegetation';
   const steps = new Float32Array(65536 * 2);
   const self: Vegetation = {
     name: 'vegetation', group, atlas: null, get damage() { return damage; }, get trunks() { return trunks; }, get grass() { return grass; }, get standin() { return standin; },
@@ -60,16 +63,25 @@ export function create(): Vegetation {
   function handle(e: SimEvent, _ctx: ClientContext): void {
     if (e.type === 'panelBreak') sweep(e.building, (p) => p === e.panel); else if (e.type === 'collapse') { const gone = new Set(e.panels); sweep(e.building, (p) => gone.has(p)); }
     if (e.type === 'impact' && (e.surface === 'wood' || e.surface === 'foliage')) damage.impact(e.position, e.normal, e.energy, e.surface === 'wood');
+    else if (e.type === 'mission' && SWEPT[e.phase]) swept(SWEPT[e.phase]);
     else if (e.type === 'explosion') damage.explosion(e.position, e.radius, e.kind === 'firePot' || e.kind === 'propane');
+  }
+
+  /** Something long comes down through the crowns: whatever is in its way breaks off. */
+  function swept([from, to, reach]: [Vec3, Vec3, number]): void {
+    const n = Math.ceil(Math.hypot(to[0] - from[0], to[2] - from[2]) / 4);
+    for (let k = 0; k <= n; k++) { const at = from.map((v, a) => v + ((to[a] - v) * k) / n) as Vec3; nearTrunks(trunks, at[0], at[2], reach + 2.4, (i) => damage.strip(i, at, reach, 1)); }
   }
 
   /** Leaves on a roof go when their piece of roof goes. */
   function sweep(building: number, gone: (panel: number) => boolean): void { for (const q of roofs.get(building) ?? []) if (gone(q.panel)) plantRows[q.row * 8 + 4] = 0; }
 
-  /** A trunk right before the lens, or between it and the player, goes away. */
+  /** A trunk right before the lens, or between it and the player, goes away, and so does a plant in whose leaves the lens stands: nothing else would be seen. From a car only the last, he drives past the others. */
   function aside(ctx: ClientContext, dt: number): void {
-    const me = ctx.local; batch.gone.clear(); if (!me || ctx.film?.active || me.state.vehicle !== null) { going.clear(); return; } const { x, y, z } = shared.eye.value as THREE.Vector3;
-    batch.trunksNear(x, z, 6, (i, trunk) => { const at: Vec3 = [plantRows[i * 8], plantRows[i * 8 + 1], plantRows[i * 8 + 2]], far = Math.max(0, Math.hypot(at[0] - x, at[2] - z) - trunk), share = going.ask(i, far, dt, hides([x, y, z], me.seen, at, 9, trunk)); if (share) batch.gone.set(i, share); });
+    const me = ctx.local; batch.gone.clear(); if (!me || ctx.film?.active) { going.clear(); return; } const { x, y, z } = shared.eye.value as THREE.Vector3; asked.clear();
+    batch.leavesNear(x, y, z, (i, inside) => { if (inside || going.has(i)) asked.set(i, inside === 2 ? 0 : inside ? (WITHIN + AGAIN) / 2 : 9); });
+    if (me.state.vehicle === null) batch.trunksNear(x, z, 6, (i, trunk) => { const at: Vec3 = [plantRows[i * 8], plantRows[i * 8 + 1], plantRows[i * 8 + 2]], far = Math.max(0, Math.hypot(at[0] - x, at[2] - z) - trunk), share = going.ask(i, Math.min(far, asked.get(i) ?? 9), dt, parts(me).some((part) => hides([x, y, z], part, at, 9, trunk))); asked.delete(i); if (share) batch.gone.set(i, share); });
+    for (const [i, far] of asked) { const share = going.ask(i, far, dt); if (share) batch.gone.set(i, share); }
   }
 
   /** People, horses and vehicles bend the grass; vehicles also push trees over. */

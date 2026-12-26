@@ -1,3 +1,4 @@
+import { casts } from '../core/near.ts';
 import * as THREE from 'three/webgpu';
 import { Layer } from '../render/api.ts';
 import { slice, type Library, type Model } from './library.ts';
@@ -24,7 +25,7 @@ export class Pool {
   /** Centre and radius of each vehicle, for culling. */
   readonly spheres: Float32Array;
   shown = 0; triangles = 0;
-  /** Rows that make room for the lens, and how far each has gone, 0 to 1. A row that is gone casts its shadow all the same. */
+  /** Rows that make room for the lens, and how far each has gone, 0 to 1. One that drives takes its shadow with it; the shadows of parked ones are drawn once and kept, so theirs stay. */
   readonly gone = new Map<number, number>();
   private readonly look: Look; private readonly batches = new Map<Model, Batch>(); private readonly free: number[] = [];
   private readonly far: Float32Array;
@@ -83,7 +84,7 @@ export class Pool {
       shadow.count = 0;
       if ((camera as THREE.OrthographicCamera).isOrthographicCamera) {
         this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
-        for (const row of batch.members) if (this.frustum.intersectsSphere(this.ball(row))) this.push(shadow, row);
+        for (const row of batch.members) if ((!this.live || casts(this.gone.get(row) ?? 0)) && this.frustum.intersectsSphere(this.ball(row))) this.push(shadow, row);
       }
       this.finish(shadow);
     };

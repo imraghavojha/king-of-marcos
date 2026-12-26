@@ -3,7 +3,9 @@
 People near the camera who are shoved, shot, blown over or brushed by a car answer with a body on Rapier: they lean, step, put out a hand, hold a wound, go
 down and get up from however they lie. What it is measured against: [docs/references/physical-bodies.md](../../../../docs/references/physical-bodies.md).
 
-**Behind `?body=2`. Without it nothing changes.** The four players and the soldiers within 24 m have it. Not in the WebGL and lean renderers: soldiers keep their clips there.
+**The switch has two steps** (`ON_FEET` and `FALLING` in [hook.ts](hook.ts), the same on every setting): (a) on his feet: pushes, walls, stumbles, people, stairs; (b) off them: thrown by a car, a rider or a blast, dying, lying, getting up. Without (b) the recordings have him as soon as the game lays him down. For tests `?body=0` is nothing, `1` only (a), `2` both. The four players and the nearest soldiers within 24 m have it (High 12, Medium 10, Low 2). Not in the WebGL and lean renderers: soldiers keep their clips there.
+
+What it costs on the main thread, milliseconds a picture on the Mac this was made on: (a) 0.08 for one player and 0.21 for four, reeling soldiers 1.1 on High and 0.4 on Low; (b) 0.21 and 0.56 with all of them falling at once, 1.0 to 1.3 for soldiers on High, 0.4 to 0.5 on Low. The first step of the engine in a session cost another 30 ms; `rehearse` in hook.ts takes it while the game loads.
 
 ## The rule
 
@@ -107,8 +109,10 @@ What each of them may not fall behind again is in `tests/characters/bars.test.ts
   shoulder; on his belly he stays on his belly. No foot more than 40 cm above the hips (at most 23 cm in 144 throws). Over a low wall and on stairs they are free.
 * **A car that throws him** (`rammed`, `swept`, `flown`, `past`): the whole body turns once, as one, and follows the flight the game gives him; the car that has passed is no thing any more.
   Before, his body stayed at the car while the game flew on, and was thrown away 4 m behind it.
-* **Only `?car=2` throws a player.** Without it, as in the players' build, a car is a shove of 4.6 m/s and drives through him while the world lifts him over it. Blasts and horses
-  never put a player down, whatever the switch: he staggers. Measure with `real.mjs` (`CARS=0` for the players' build, `PUSHES=0` without the pushes between people).
+* **He dies in one fall** (`spent`, `STAYS`, `TOPPLES`): whose last health goes is really moved by the game (`lastThrow` in [felled.ts](../../../sim/felled.ts)), so nothing has to fetch him back, and whoever lies is not drawn after the game any more. From the first touch of his hips his trunk goes on over, the way he was thrown.
+* **A blast is no wind** (`burst`, `bursts`, `UPWARDS`): his hips go first, trunk and legs fold about them, both arms fly up for 0.22 s, one knee gives more than the other. Nearer than 1.6 m it throws him, to 3 m he reels and folds.
+* **A fast car rolls him** (`tumbling`, `rolled`, `FAST` = 45 km/h): about his own long axis, over shoulder and hip, while his trunk is held down. Over an arm or a knee he does not lever himself up.
+* What of this critic four measured is held in [falls.test.ts](../../../../tests/characters/falls.test.ts), at all five rhythms. `Hook.falls` tells the camera while a body has him off his feet.
 * **A knee that leaves the ground** (`LIFTS`): what it carried goes at 1.5 m/s and not in one picture. Before, all of him jumped up to 34 cm, 1.30 s after he began to get up.
 * **Soldiers in one piece** (`anchor` in `army/falls.ts`): the chest is drawn from the hips. Before it was 7 cm off for 0.2 s.
 
@@ -132,6 +136,27 @@ What each of them may not fall behind again is in `tests/characters/bars.test.ts
   bones stay in the crowd, the body is free, and others may fall on him (`Falls.lie`, `Falls.heap`).
 * Whoever was hit in the leg walks with `walk_limp` from then on, by `snapshot.maimed`, so late joiners see it too.
 * Weapon and shield leave his hand while he dies (`Loose`) and tell the sound of it with `contactSound`.
+
+## On any ground, and at rest (25 December)
+
+**Nothing of him is inside of what he lies on** ([rests.ts](rests.ts)). It is the last word on the pose, whoever made it: the body, getting up, the turn on to his belly, the crawl, the clip of a dead man. The floor is asked under his hips, trunk, head, and three times along each half of an arm and a leg.
+* A limb that is too deep turns up at its own joint. Turned up it reaches further out, and on stairs the next step is higher, so this is worked out up to three times.
+* One that lies in the side of something goes aside, by the smallest turn that helps, and keeps to that choice.
+* What his trunk and legs still lack lifts all of him. An arm lifts him by 5 cm at most, or he would hang on an elbow.
+* It takes about a tenth of a second. A limb that is still in the stone on its way there goes at double rate.
+
+Test: `tests/characters/scenery.test.ts`, falls, lying, crawling, getting up and dying from six sides on nine grounds. No joint may be more than 3 cm deep for longer than 0.12 s. Before it was up to 55 cm for 5 s. Table and drawings: `node --experimental-strip-types tools/characters/physical/scenery.ts 12`, with `SHEETS=<folder>`.
+
+**A wall is no floor** (`Rests.clears`, `cliff`): what is a step higher than his feet in the game and ends beside him is a wall. His trunk goes away from it, 50 cm at most; it does not lift him.
+Without that he hung 74 cm up beside a low wall because his head leaned over it. Stairs and slopes are none.
+
+**He comes down with the game.** The simulation pulls at 18 m/s², the earth at 9.8, so the drawn man used to land when half of his slide was over. While he flies the body of a player is 7 m/s² heavier (`HEAVIER`; soldiers are not). His knees come up, one more than the other.
+
+**He lies until he is still**: half a second with his hips slower than 0.35 m/s (`LIES`, `RESTS`), 1.35 s at most after the game lets him go. What is left of the fall's speed does not count as his player's wish; a speed that grows, or aiming, does, and then he gets up at once as before. At leisure his trunk turns at about 120° a second (`EASY`); in a hurry nothing has changed.
+
+**Men beside him** ([army.ts](army.ts)): 0.12 s after a player comes down the two nearest within 1.35 m who do not strike take a step back, hands before the face. Their heads go down to him within 0.3 s (`march.ts`). Only drawn.
+
+Measured on the simulation's own cars and grenades, from four sides: `real.ts` returns how far his hips go on after they touch down, how long he has been still, how fast his trunk turns and how far his knees are bent.
 
 ## Tools
 

@@ -390,8 +390,8 @@ test('whoever comes in with a gun gets the same three scenes, and the same eveni
   put(areas.balcony.center);
   for (const n of [1, 2]) { step(100 * n); step(1, { buttons: Button.fire }); step(20); }
   assert.ok(stopped(c));
-  put(stagePoint(6.5, 4.4));
-  for (let i = 0; i < 130 && c.id !== 'herald'; i++) { for (const g of ['extras', 'company']) c.act({ group: g, pose: 'flee' }); step(90); }
+  // He touches no key, and his company pushes him off the stage. Whoever plays walks back.
+  for (let i = 0; i < 130 && c.id !== 'herald'; i++) { if (i % 10 === 0) put(stagePoint(6.5, 4.4)); for (const g of ['extras', 'company']) c.act({ group: g, pose: 'flee' }); step(90); }
   assert.equal(c.id, 'herald', heard.slice(-60).join(' '));
   for (const s of SCENES) assert.ok(heard.includes('scene/' + s.id));
 });

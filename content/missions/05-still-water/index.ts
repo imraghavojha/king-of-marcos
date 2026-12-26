@@ -2,10 +2,10 @@ import { voices } from './lines.ts';
 import type { Action, Beat, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { mark, since } from '../06-home-court/host.ts';
-import { along, areas, pocket, STRINGS, WET, walk, bearing, BELLS, COAT, FLOOR, hall, HALL, MID, start, yaw } from './places.ts';
+import { along, areas, pocket, STRINGS, WET, walk, bearing, BELLS, COAT, FLOOR, HALF, hall, HALL, inHall, MID, start, yaw } from './places.ts';
 import { allSilent, asks, bells, byWater, deep, drift, fade, follow, gates, gather, LIT, lost, nextBell, people, search, seeks, silent, turn, wells } from './quiet.ts';
 import { below, pipes, trails } from './pit.ts';
-import { boards, door, keepers, knock, open, watches, wayDoor } from './choir.ts';
+import { boards, door, DOOR, keepers, knock, open, watches, wayDoor } from './choir.ts';
 import { breaths, COIL, forgotten, goesUnder, knocks, over, wayDown } from './house.ts';
 import { busy } from './hands.ts';
 import { BESIDE, call, calls, isIn, ROAD, talks } from './call.ts';
@@ -24,6 +24,9 @@ const cue = (signal: string): Action => ({ signal });
 const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { for (const part of parts) part(c); busy(c); return false; }, actions: [] });
 const crew = (c: C) => Math.min(4, Math.max(1, c.players.length));
 const once = (key: string, run: (c: C) => void) => (c: C) => { if (mark(c, key)) run(c); };
+
+// The fixed doorway only leads the view while the whole crew is still outside.
+const [doorX, , doorZ] = inHall(DOOR);
 
 // ---- Before the water
 /** One stroke, every twenty seconds. It comes from the hall. */
@@ -85,6 +88,18 @@ export default {
   phone: false,
   start,
   yaw,
+  approach(act, position, _player, snapshot) {
+    if (act !== 'hall' && act !== 'coats') return null;
+    const [x, y, z] = inHall(position);
+    if (Math.abs(x - doorX) > 29 || y < FLOOR - 1.4 || y > FLOOR + 4 || z <= doorZ + 0.05 || z > 12) return null;
+    if (snapshot.told?.some((s) => s.id === 'hall/listen') || snapshot.players.some((p) => {
+      const [a, h, d] = inHall(p.position);
+      return Math.abs(a - MID) < HALF && Math.abs(h - FLOOR) < 1.4 && d <= doorZ && d > -6.1;
+    })) return null;
+    // Sight along the bank first, then through the opening as the player turns.
+    const turn = Math.max(0, 1 - Math.abs(x - doorX) / 6);
+    return { at: hall(doorX, FLOOR + 1.32, doorZ + 0.25 - 3 * turn), pull: 0.48, wider: 6, back: -0.45 };
+  },
   areas,
   under: WET,
   course,

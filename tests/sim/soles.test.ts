@@ -37,6 +37,20 @@ test('whoever hung over a kerb or a low wall until now is not put down inside it
   assert.ok(Math.abs(off(g, 0)) < 0.05, `${off(g, 0)} over the floor`);
   assert.ok(!g.world.blocked(v.x[0], v.y[0], v.z[0], 0.25, 1.6), `he stands in it at ${v.x[0]} ${v.y[0]} ${v.z[0]}`);
 });
+test('nobody on his feet is put down in the middle of a column, and who leans on a wall or sits stays where he was written', () => {
+  const hall = building(slab([0, -0.1, 0], [30, 0.1, 30]), wall([0, 1.5, 0], [0.4, 1.5, 0.4], { surface: 'brick', health: 1e6 }), wall([5, 1.5, 2], [0.4, 1.5, 0.4], { surface: 'brick', health: 1e6 }));
+  for (const pose of ['guard', 'spectate', 'talk'] as const) {
+    const g = game(hall, { unit: 'levy', at: [0, 0, 0], count: 60, fixed: true, pose }), v = g.s.army.view;
+    let inside = 0;
+    for (let i = 0; i < v.count; i++) if (g.world.blocked(v.x[i], v.y[i], v.z[i], 0.12, 1.66)) inside++;
+    assert.equal(inside, 0, `${pose}: ${inside} of 60 stand in a column`);
+  }
+  // 60 cm from the middle of the column: his shoulder is at it, he is not in it.
+  const near = game(hall, { unit: 'levy', at: [0.6, 0, 0], fixed: true, pose: 'guard' }).s.army.view;
+  assert.ok(Math.abs(near.x[0] - 0.6) < 0.01 && Math.abs(near.z[0]) < 0.01, `${near.x[0]} ${near.z[0]}`);
+  const sits = game(hall, { unit: 'levy', at: [0.3, 0, 0], fixed: true, pose: 'sit' }).s.army.view;
+  assert.ok(Math.abs(sits.x[0] - 0.3) < 0.01, `${sits.x[0]}`);
+});
 
 // What must not come down: whoever is held up there on purpose, or by something that is not the ground.
 const lift = { pieces: [{ id: 'lift', at: [0, 6, 0] as Vec3, blocks: [{ at: [0, -0.2, 0] as Vec3, half: [4, 0.2, 4] as Vec3 }], keys: [{ t: 2, move: [3, 2, 0] as Vec3 }] }] };

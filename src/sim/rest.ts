@@ -14,6 +14,8 @@ const STEP = 0.15,
   FLOATS = 1.24,
   /** The world ends here, below, and above: a square that is gone has a height of its own (land.ts). */
   GONE = -800, SKY = 1e5;
+/** Whoever is out of the world is nobody a mission waits for. */
+export const inWorld = (v: { y: ArrayLike<number> }, i: number) => v.y[i] >= GONE && v.y[i] <= SKY;
 
 /** The height at which something holds him who is at this place now. */
 export function heldAt(g: Game, x: number, y: number, z: number) {
@@ -30,7 +32,7 @@ export function restTick(g: Game) {
       if (a.aboard[i] === LOOSE) a.aboard[i] = 0;
       continue;
     }
-    if (a.aboard[i] === RIDES || b.engine[i] || b.y[i] < GONE || b.y[i] > SKY) continue;
+    if (a.aboard[i] === RIDES || b.engine[i] || !inWorld(b, i)) continue;
     if (a.aboard[i] !== LOOSE && (s.time + i) % ASKS) continue;
     // A car pushes him along, or he lies in a boat that still floats.
     if (a.drag[i] || afloat(s.vehicles[a.deck[i] - 1])) continue;

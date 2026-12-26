@@ -4,6 +4,7 @@ import type { Vec3 } from '../../../shared/types.ts';
 import { GATE } from '../../../../content/missions/11-last-mile/wagons.ts';
 import { DOOR as HOME, HALVES, OUT, TRUCK, WAGONS, wagon } from '../../../../content/missions/11-last-mile/places.ts';
 import { clamp, mix, type Frame, type Score } from '../score.ts';
+import { cars } from './11-cars.ts';
 import { life } from './11-life.ts';
 import { bolted, over, slides, worn } from './11-truck.ts';
 import { atWheel, camp, pulled, wheel } from './11-wagons.ts';
@@ -20,6 +21,7 @@ export const lastMile: Score = (f) => {
   const close = (p: Vec3 | readonly number[], r: number) => f.s.players.some((q) => Math.hypot(q.position[0] - p[0], q.position[2] - p[2]) < r) || Math.hypot(eye[0] - p[0], eye[2] - p[2]) < r;
   life(f);
   camp(f);
+  cars(f);
 
   // A pennon on every lance, so that you see them two bends ahead.
   for (let i = 0; i < soldiers.count; i++) {
@@ -73,7 +75,9 @@ export const lastMile: Score = (f) => {
   // Mrs. Ybarra and the cooler. She does not let go of it.
   if (!f.has('cooler/up')) f.put('cold', 'iceChest', 'cooler', { ground: true });
   else if (!out && truck) f.put('cold', 'iceChest', bolted(truck).at(0.5 + slides(f, truck, bolted(truck).yaw), 0.74, 0.75), { yaw: bolted(truck).yaw + 1.57 });
-  if (out && guest && !f.s.people?.some((p) => p.id === 'ybarra')) {
+  const walks = f.s.people?.find((p) => p.id === 'ybarra');
+  if (walks) her = { how: 'feet', since: f.t, t: f.t, at: [...walks.position], from: undefined };
+  if (out && guest && !walks) {
     let rider = -1, near = 2.2;
     for (let i = 0; i < soldiers.count; i++) {
       if (!(soldiers.flags[i] & 8) || soldiers.anim[i] === dead) continue;
@@ -85,11 +89,11 @@ export const lastMile: Score = (f) => {
     else if (rider >= 0) {
       // Across his saddle, and not quietly.
       const yaw = soldiers.yaw[rider], at: Vec3 = [soldiers.x[rider], soldiers.y[rider], soldiers.z[rider]];
-      f.actor('ybarra/taken', 'shawl', f.at(at, 0.05, 0.95, -0.55, yaw), 'sit', yaw + 1.3, { roll: 0.14 * Math.sin(f.t * 9) });
+      f.actor('ybarra', 'shawl', lifted(f, 'saddle', car, f.at(at, 0.05, 0.95, -0.55, yaw)), 'sit', yaw + 1.3, { roll: 0.14 * Math.sin(f.t * 9) });
       f.put('cold', 'iceChest', f.at(at, -0.32, 1.35, -0.62, yaw), { yaw, size: 0.8 });
     } else if (car) {
       const yaw = bolted(car).yaw, open = car.kind === 'pickup', up = 0.55 * (1 - clamp((f.age('trunk/opens') - 0.3) / 1.6)), seat = open ? on(car, 0, 0.95 - (f.recent('trunk/opens', 2) ? up : 0), 1.1) : on(car, 0.42, 0.32, 0.62);
-      f.actor('ybarra', 'shawl', seat, 'sit', open ? yaw + Math.PI : yaw);
+      f.actor('ybarra', 'shawl', lifted(f, 'car', car, seat), 'sit', open ? yaw + Math.PI : yaw);
       if (open) f.put('cold', 'iceChest', on(car, 0, 1.5, 1.48), { yaw, size: 0.8 });
     }
   } else if (out && guest) f.put('cold', 'iceChest', f.at(guest.position, 0.35, 0, 0.1), { ground: true, size: 0.8 });
@@ -125,6 +129,25 @@ export const lastMile: Score = (f) => {
     for (let i = 0; i < 7; i++) f.actor('street' + i, ['neighbour', 'child', 'owner', 'student', 'elder', 'nurse', 'rancher'][i], step(5.5 + (i % 3) * 1.1 + Math.sin(i * 9) * 0.4, (i - 3) * 1.35), home || f.t % 7 < 3 + i * 0.4 ? 'wave' : 'wait', street, { ground: true, far: 140 });
   }
 };
+/** Where she was drawn last, and how she got there: beside a car that drives everything is as many metres from that car as it was. */
+let her: { how: string; since: number; t: number; at: Vec3; from: Vec3 | undefined } | undefined;
+const LIFTS = 0.5;
+/** From her feet onto the car, from the car over to a saddle and back: hands do that, in half a second. She was in one place and then in the other. */
+function lifted(f: Frame, how: string, car: Car | undefined, to: Vec3): Vec3 {
+  if (!car) return to;
+  const yaw = 2 * Math.atan2(car.rotation[1], car.rotation[3]), s = Math.sin(yaw), c = Math.cos(yaw), [x, y, z] = car.position;
+  const inside = (p: Vec3): Vec3 => { const dx = p[0] - x, dz = p[2] - z; return [dx * c - dz * s, p[1] - y, dx * s + dz * c]; }, outside = ([u, h, v]: Vec3): Vec3 => [x + u * c + v * s, y + h, z - u * s + v * c];
+  const goal = inside(to), old = her && Math.abs(f.t - her.t) < 0.3 ? her : undefined;
+  if (old?.how !== how) {
+    const from = old && (old.how === 'feet' ? inside(old.at) : old.at);
+    her = { how, since: f.t, t: f.t, at: goal, from: from && Math.hypot(from[0] - goal[0], from[1] - goal[1], from[2] - goal[2]) < 6 ? from : undefined };
+  }
+  const u = clamp((f.t - her!.since) / LIFTS), k = u * u * (3 - 2 * u), at = her!.from && u < 1 ? mix(her!.from, goal, k) : goal;
+  if (her!.from && u < 1) at[1] += 0.9 * u * (1 - u);
+  her!.t = f.t;
+  her!.at = at;
+  return outside(at);
+}
 const casks = (f: Frame) => [1, 2, 3, 4].filter((n) => f.has(`cask/${n}/gone`)).length;
 /** Since she was last safely with you. */
 const last = (f: Frame) => Math.min(...['trunk/opens', 'guest/back', 'guest/falls'].map((c) => f.age(c)).filter((a) => a >= 0).concat(1e9));

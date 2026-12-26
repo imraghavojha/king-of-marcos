@@ -92,6 +92,11 @@ export default {
   start,
   starts,
   yaw: campYaw,
+  approach(act, [x, , z]) {
+    // Keep the first lit post and the lane in view coming out of the trees.
+    if (act !== 'among' || x < 2725 || x > 2741 || Math.abs(z + 400) > 11) return null;
+    return { at: [2705.5, -30.8, -383.3], pull: 0.4, wider: 4, back: 0 };
+  },
   course,
   areas,
   ladders,

@@ -1,4 +1,4 @@
-import type { Down } from './fallen.ts';
+import type { Culprit, Down } from './fallen.ts';
 import type * as THREE from 'three/webgpu';
 import type { Hit, PlayerState, SimEvent, Snapshot, TierName, Transport, Vec3, WeatherId } from '../../shared/types.ts';
 import type { Level } from './level.ts';
@@ -51,8 +51,14 @@ export interface LocalPlayer {
   depth: number;
   /** Hips and head as they were drawn last, seen from his feet, and whether he is thrown, lies or gets up. The players write it, the lens follows it. */
   down?: Down;
+  /** The car or the horse that hit him, from the first touch until half a second after he is up: it stays in the picture, see near.ts. */
+  hit?: Culprit | null;
   /** Where he would stand if his chest were where the lens looks: for whatever goes away because it hides him. His place, and while he lies something lower and at his hips. */
   seen: Vec3;
+  /** Where somebody would stand who hides what comes down on them all, see core/strikes.ts. Most of the time there is none. */
+  blow?: Vec3[];
+  /** Metres from the lens to it, 0 without one. */
+  blowFar?: number;
   shake(amount: number): void;
   /** What the mouse has turned since this picture was worked out, in radians. For a renderer that draws it a refresh later. */
   turned?(): readonly [yaw: number, pitch: number];
@@ -93,6 +99,8 @@ export interface ClientContext {
   /** 0..1 between previous and snapshot at this frame. */
   alpha: number;
   params: URLSearchParams;
+  /** A film that waits for the same first view as the title card. */
+  preroll?: boolean;
   /** Null in test pages opened with ?only= and without &play. The camera is free there. */
   local: LocalPlayer | null;
   level: Level | null;

@@ -8,28 +8,29 @@ import { court, front4 } from './places.ts';
 // of them are always in the picture. They are drawn only, and where they are follows from the seconds since a step began, so
 // everybody in a crew sees the same. Whoever has a name and a part in the story (runner0 to 7, mate) is a person of the simulation.
 const Y = -32.2;
-type Spot = [x: number, z: number];
-/** Ways that stay clear of the abandoned cars. The first is the way of the players, and goes on past the shutter to the next light. */
+/** `room`: how far beside this point the middle of somebody may be before a wall, a rail or a car is there. Without it there is plenty. */
+type Spot = [x: number, z: number, room?: number];
+/** Ways that stay clear of the abandoned cars, of the corner of the clubhouse and of the rail behind it. Those with a third number were found and measured in the built mission. The first is the way of the players, and goes on past the shutter to the next light. */
 export const WAYS = {
   main: [[3589.4, -321.5], [3588.4, -328.5], [3584.6, -335.2], [3584.2, -341.4], [3587.6, -347.8], [3589.4, -353], [3591, -360.4], [3598, -365.6], [3609, -367.6], [3624, -369]],
   /** Out of the dark on the right, close before the players, to the pool. */
   across: [[3613, -364.6], [3602, -363.2], [3593.6, -360.8], [3584.6, -357], [3576, -351.6], [3568, -345], [3560, -341]],
   /** Along the carports, away from the fire. */
-  right: [[3607.4, -345.6], [3607.9, -350], [3608.4, -354], [3609, -361], [3614.5, -367.4], [3626, -370]],
+  right: [[3607.5, -345.5, 0.5], [3610, -358.5, 0.5], [3620.5, -367.5, 1.3], [3626, -370]],
   /** Along the house that burns, from the left. */
   /** The shutter is locked: from there past the players, along the house to the pool. */
-  pool: [[3597, -368], [3591, -361.5], [3584.6, -353.4], [3578, -346.6], [3570, -342.4], [3560, -341.6], [3553, -347]],
+  pool: [[3597, -368], [3584, -353], [3569.5, -342.5, 1.3], [3558.8, -341.8, 1], [3553, -347, 1]],
   /** And back again when that way is gone, past the shutter and round the corner. */
   /** With the players from the shutter to the pool and past the clubhouse, away to the south. In three parts, each from where they are by then. */
-  yard: [[3604, -366.6], [3595, -355], [3589.4, -346.4], [3578, -343.4], [3562, -342.2], [3552, -349.6], [3545.4, -357.6], [3535, -366.6], [3529, -375], [3527, -392]],
-  corner: [[3584, -345], [3572, -343], [3561, -342.2], [3552, -349.6], [3545.4, -357.6], [3535, -366.6], [3529, -375], [3527, -392]],
-  club: [[3560, -343], [3552, -349.6], [3545.4, -357.6], [3535, -366.6], [3529, -375], [3527, -392]],
+  yard: [[3604, -366.5], [3591.8, -351.5], [3579.5, -344.3], [3569, -343, 1.3], [3559, -341.5, 1], [3552.3, -348.8, 0.9], [3542.5, -362, 0.7], [3535.7, -366.1, 0.7], [3530, -370.3, 0.9], [3528.3, -372.3, 0.9], [3529, -387.3, 1.5], [3527, -392]],
+  corner: [[3584, -345], [3569, -343, 1.3], [3559, -341.5, 1], [3552.3, -348.8, 0.9], [3542.5, -362, 0.7], [3535.7, -366.1, 0.7], [3530, -370.3, 0.9], [3528.3, -372.3, 0.9], [3529, -387.3, 1.5], [3527, -392]],
+  club: [[3560, -342.5, 0.5], [3557.8, -342.8, 0.5], [3549, -352.5, 0.9], [3547.5, -355.3, 1.3], [3542, -362.5, 0.7], [3536.3, -365.5, 0.7], [3528.3, -372.5, 0.7], [3529, -387.5, 1.5], [3527, -392]],
   /** The other way out of building 4, by the back, as people walk it. */
-  garden: [[3579, -379], [3576, -384], [3568, -385], [3564, -378], [3560, -375], [3551, -377], [3543, -370], [3535, -366.6], [3529, -375], [3527, -392]],
+  garden: [[3579, -379, 0.6], [3580, -380.5, 0.3], [3574.3, -386.6, 0.4], [3573.3, -386.6, 0.4], [3561.3, -375.5, 0.7], [3559.3, -372.8, 0.4], [3558, -372, 0.3], [3552, -377.8, 0.3], [3551.2, -377.9, 0.3], [3541.5, -368.5, 0.4], [3537.5, -365.3, 0.6], [3536.5, -365.3, 0.6], [3528.3, -372.3, 0.7], [3529, -387.3, 1.5], [3527, -392]],
   /** Along the corridor of building 4 and out by its west door: ahead of whoever goes through the hall. */
-  four: [front4(-12.6, 6.5), front4(-12.5, 28), front4(-10, 31.5)].map(([x, , z]) => [x, z] as Spot).concat([[3552, -357], [3545.4, -359], [3535, -366.6], [3529, -375], [3527, -392]]),
+  four: [[3571.5, -372, 0.6], [3557.8, -357.3, 0.6], [3554.3, -353.8, 0.3], [3539.8, -364.3, 0.7], [3536.3, -365.5, 0.7], [3528.3, -372.5, 0.7], [3529, -387.5, 1.5], [3527, -392]],
   back: [[3562, -341.6], [3570, -343], [3578, -347.4], [3586, -355], [3592.4, -361.4], [3600, -366.4], [3609, -368], [3624, -369]],
-  left: [[3575.6, -332], [3577.8, -337], [3578.2, -345], [3582, -353.4], [3589.4, -363], [3599, -366.8], [3610, -367.8], [3624, -369]],
+  left: [[3575.8, -332.3, 0.6], [3579.3, -347.3, 0.6], [3589, -362.3], [3603.8, -366.8], [3618.8, -367.8], [3624, -369]],
 } satisfies Record<string, Spot[]>;
 export interface Runner {
   way: keyof typeof WAYS;
@@ -126,6 +127,26 @@ export const FALL = { down: 0.7, lies: 1, up: 1.6 }; // up: FRIGHT.haul in src/c
 const SLIDES = 1.5;
 const HELD = FALL.down + FALL.lies + FALL.up;
 export type Doing = 'flee' | 'falls' | 'down' | 'up' | 'pulls';
+/** Metres of room beside a stretch of a way, from one point of it to the next. A little less than was measured, for the measure goes in quarters of a metre. */
+const PLENTY = 2.3,
+  beside = (a: readonly number[], b: readonly number[], k: number) => (a[2] ?? PLENTY) * (1 - k) + (b[2] ?? PLENTY) * k - 0.15;
+/** How far somebody may step aside at this place without standing in a wall: as far as beside the narrow way he is on. Further from it, more and more. */
+export function roomAt(x: number, z: number) {
+  let least = Infinity;
+  for (const way of Object.values(WAYS) as readonly (readonly number[])[][])
+    for (let i = 0; i + 1 < way.length; i++) {
+      const a = way[i],
+        b = way[i + 1];
+      if (a[2] === undefined && b[2] === undefined) continue;
+      const dx = b[0] - a[0],
+        dz = b[1] - a[1],
+        k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))),
+        off = Math.hypot(x - a[0] - dx * k, z - a[1] - dz * k);
+      const past = off - beside(a, b, k);
+      if (past < 1.5) least = Math.min(least, past < 0 ? -past : past * 1.8);
+    }
+  return least;
+}
 /** Where one of them is, so many seconds after its step began. Undefined: not yet there, or gone. */
 export function runner(n: number, t: number): { at: Vec3; yaw: number; doing: Doing } | undefined {
   const me = RUNNERS[n],
@@ -161,12 +182,18 @@ export function runner(n: number, t: number): { at: Vec3; yaw: number; doing: Do
         k = left / d,
         // Round a corner, not on a spot.
         next = way[i + 2],
-        bend = next && k > 0.75 ? (k - 0.75) * 2 : 0,
-        ex = next ? (next[0] - x1) / Math.hypot(next[0] - x1, next[1] - z1) : dx,
-        ez = next ? (next[1] - z1) / Math.hypot(next[0] - x1, next[1] - z1) : dz,
+        // And on from it the same way he came to it: half the turn before the corner, half behind. Else whoever runs beside the middle jumps there.
+        last = k < 0.25 ? way[i - 1] : undefined,
+        bend = next && k > 0.75 ? (k - 0.75) * 2 : last ? (0.25 - k) * 2 : 0,
+        [ax, az, bx, bz] = last ? [last[0], last[1], x0, z0] : next ? [x1, z1, next[0], next[1]] : [x0, z0, x1, z1],
+        ex = (bx - ax) / Math.hypot(bx - ax, bz - az),
+        ez = (bz - az) / Math.hypot(bx - ax, bz - az),
         fx = dx + (ex - dx) * bend,
         fz = dz + (ez - dz) * bend;
-      return { at: [x0 + dx * left - fz * me.lane, Y, z0 + dz * left + fx * me.lane], yaw: Math.atan2(-fx, -fz), doing };
+      // Beside the middle only as far as there is room.
+      const wide = beside(way[i], way[i + 1], k),
+        lane = Math.max(-wide, Math.min(wide, me.lane));
+      return { at: [x0 + dx * left - fz * lane, Y, z0 + dz * left + fx * lane], yaw: Math.atan2(-fx, -fz), doing };
     }
     left -= d;
   }
@@ -181,7 +208,7 @@ export const INSIDE: Vec3 = front4(-12.4, 1.5);
 /** The neighbours who have a name turn round with them. */
 export const ROUND: Vec3[] = [[3577, Y, -345.4], [3574.6, Y, -343], [3575.4, Y, -347], [3572, Y, -341.4], [3570, Y, -344.6], [3568, Y, -341.6], [3566, Y, -343.6], [3564, Y, -341.8], [3573, Y, -345.8]];
 /** And do not come back: on past the pool and the clubhouse, before the first shot can fall. */
-export const AWAY: Vec3[] = [[3536, Y, -366], [3534.4, Y, -367.4], [3533, Y, -369], [3531.6, Y, -370.6], [3530.6, Y, -372.4], [3529.6, Y, -374], [3529, Y, -376], [3528.4, Y, -378], [3535, Y, -369]];
+export const AWAY: Vec3[] = [[3536, Y, -366], [3534.4, Y, -367.4], [3533, Y, -369], [3530, Y, -370.3], [3529, Y, -372.2], [3529.6, Y, -374], [3529, Y, -376], [3528.4, Y, -378], [3528.6, Y, -380]];
 /** Where the nine go when the wall opens: past the shutter, behind the pickup that stands across the lane. They come back when the house falls. The lane itself, along building 4 and round its corner, is where the riders go. */
 export const AROUND: Vec3[] = [front4(9.4, -15.6), front4(9, -17), front4(8.6, -18.4), front4(8, -19.6), front4(7.4, -20.8), front4(10.6, -16.6), front4(10.2, -18), front4(6.6, -20)];
 /** Pushes a place out of the picture between somebody and the lens behind them, which is up to 3.2 m away. */

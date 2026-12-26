@@ -168,7 +168,7 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
     return out;
   })();
 
-  const snowed: Node = live ? cell(5, row).z : float(1);
+  const snowed: Node = live ? cell(5, row).z : select(cell(4, row).y.lessThan(0), 0, 1);
   const color: Node = Fn(() => {
     const base = textureLoad(looks, ivec2(mat.toInt(), int(0))).toConst(), metal = textureLoad(looks, ivec2(mat.toInt(), int(1))).x.toVar();
     const paint = head(0).toConst(), second = head(1).toConst(), grime = head(2).toConst(), misc = head(4).toConst();
@@ -233,7 +233,7 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
     c.assign(mix(c, vec3(0.74, 0.78, 0.84), lying)); rough.assign(mix(rough, 0.85, lying)); metal.mulAssign(lying.oneMinus()); height.addAssign(lying.mul(near.r).mul(0.004));
 
     glow.addAssign(lamps().mul(mud.max(burnt).max(lying).oneMinus()));
-    glow.addAssign(c.mul(misc.y).mul(ao).mul(select(is('headliner').or(is('cloth')).or(is('plastic')).or(is('carpet')), 9, 0)));
+    glow.addAssign(c.mul(misc.y.max(0)).mul(ao).mul(select(is('headliner').or(is('cloth')).or(is('plastic')).or(is('carpet')), 9, 0)));
     look.assign(vec4(rough.clamp(0.05, 1), metal, height, body));
     return vec4(c.mul(ao.mul(0.45).add(0.55)), 1);
   })();

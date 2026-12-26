@@ -31,3 +31,40 @@ test('a block or a stair he is put on in one step: the lens sets off softly and 
     assert.ok(most < 2, `${most.toFixed(2)} m/s at ${rate}`); assert.ok(y > 0.34 * 0.94 && y <= 0.34, `${y}`); if (rate === 60) assert.ok(first < 0.01, `${first} m in the first picture`);
   }
 });
+/** He lies on a plain in front of nobody. What does the lens know, and who has the picture? */
+function lying() {
+  const camera = new ChaseCamera(), at = [0, 0, 0] as [number, number, number], lens = { position: { fromArray() {} }, rotation: { set() {} }, fov: 70, updateProjectionMatrix() {}, updateMatrixWorld() {} } as never;
+  const player = { id: 0, position: at, velocity: [0, 0, 0], health: 100, stance: 'stand', vehicle: null, aiming: false, weapon: 'knife', motion: newMotion(), yaw: 0 } as { aiming: boolean };
+  camera.yaw = 0; camera.pitch = 0; camera.others = { vehicles: [{ id: 7, kind: 'sedan', position: [1.5, 0, 0], velocity: [0, 0, 0], rotation: [0, 0, 0, 1] }, { id: 8, kind: 'sedan', position: [4, 0, 0], velocity: [0, 0, 0], rotation: [0, 0, 0, 1] }] } as never;
+  camera.army = { count: 2, id: [3, 4], x: [2, -2], y: [0, 0], z: [0, 0], yaw: [0, 0], anim: [0, 0], engine: [0, 0], flags: [8, 0] } as never;
+  const run = (secs: number, falls: boolean) => { camera.down = { hips: [0, falls ? 0.2 : 1, 0], head: [0, falls ? 0.2 : 1.6, falls ? -0.6 : 0], falls }; for (let t = 0; t < secs; t += 1 / 60) camera.update(1 / 60, player as never, at, undefined as never, lens, null as never); };
+  return { camera, player, run, much: () => (camera as unknown as { fallen: { much: number } }).fallen.much };
+}
+test('the lens knows what hit him, the nearest car or the horse with that number, until a little after he is up; a man on foot or a mere stagger from nothing is none', () => {
+  const { camera, run } = lying(); run(0.1, false); assert.equal(camera.culprit, null);
+  camera.touched({ what: 'fall', cause: 'vehicle' }); assert.deepEqual(camera.culprit, { car: true, id: 7 });
+  run(3, true); assert.deepEqual(camera.culprit, { car: true, id: 7 }, 'as long as he lies'); run(0.3, false); assert.ok(camera.culprit, 'and half a second longer'); run(0.7, false); assert.equal(camera.culprit, null);
+  camera.touched({ what: 'fall', cause: 'body', by: 3 }); assert.deepEqual(camera.culprit, { car: false, id: 3 }); run(1.5, false); camera.touched({ what: 'fall', cause: 'body', by: 4 }); assert.equal(camera.culprit, null, 'a man on foot'); camera.touched({ what: 'fall', cause: 'blast' }); assert.equal(camera.culprit, null);
+});
+test('he aims while he still gets up: the picture goes back to his gun when his feet carry him, not before', () => {
+  const { player, run, much } = lying(); run(1, true); assert.equal(much(), 1); player.aiming = true; run(0.5, true); assert.equal(much(), 1, 'still down'); run(0.45, false); assert.equal(much(), 0, 'up: back within 0.45 s');
+});
+test('out of a car, aiming at once or not: the lens comes in within a second and never by more than a third of a metre from one picture to the next', () => {
+  for (const [name, aims, later] of [['aiming at once', true, 0], ['aiming a third of a second later', true, 20], ['not aiming', false, 0]] as const) {
+    const camera = new ChaseCamera(), at = [0, 0, 0] as [number, number, number], lens = { position: { fromArray() {} }, rotation: { set() {} }, fov: 70, updateProjectionMatrix() {}, updateMatrixWorld() {} } as never;
+    const player = { id: 0, position: at, velocity: [0, 0, 0], health: 100, stance: 'driving', vehicle: 0 as number | null, aiming: false, weapon: 'pistol', motion: newMotion(), yaw: 0 };
+    camera.yaw = 0; camera.pitch = 0; const go = () => camera.update(1 / 60, player as never, at, undefined as never, lens, player.vehicle === null ? null : ('sedan' as never)); for (let k = 0; k < 120; k++) go();
+    let last = [...camera.position], most = 0; const far = last[2]; player.vehicle = null; player.stance = 'stand';
+    let half = 0; for (let k = 0; k < 60; k++) { player.aiming = aims && k >= later; go(); const d = Math.hypot(...camera.position.map((v, i) => v - last[i])); most = Math.max(most, d); last = [...camera.position]; if (k === 30) half = last[2]; }
+    assert.ok(far > 5, `${far.toFixed(2)} m behind the car`); assert.ok(most < 0.34, `${name}: ${most.toFixed(2)} m in one picture`); if (aims) { assert.ok(last[2] < 2.3, `${name}: still ${last[2].toFixed(2)} m away after a second`); if (!later) assert.ok(half < 3.6, `${half.toFixed(2)} m after half a second`); }
+  }
+});
+test('the river has him: the lens stays well above him and looks down on him, wherever the player looks, and he is in the picture', () => {
+  for (const pitch of [-0.4, 0, 0.3, 0.6]) {
+    const camera = new ChaseCamera(), at = [0, 0, 0] as [number, number, number]; let tilt = 0; const lens = { position: { fromArray() {} }, rotation: { set(x: number) { tilt = x; } }, fov: 60, updateProjectionMatrix() {}, updateMatrixWorld() {} } as never;
+    const player = { id: 0, position: at, velocity: [0, 0, -7], health: 100, stance: 'stand', vehicle: null, aiming: false, weapon: 'pistol', motion: newMotion(), yaw: 0 } as Record<string, unknown>;
+    camera.yaw = 0; camera.pitch = pitch; const go = (secs: number) => { let most = 0; for (let t = 0; t < secs; t += 1 / 60) { const was = [...camera.position], z = at[2]; at[2] -= 7 / 60; camera.update(1 / 60, player as never, at, undefined as never, lens, null as never); if (t) most = Math.max(most, Math.hypot(camera.position[0] - was[0], camera.position[1] - was[1], camera.position[2] - was[2] - at[2] + z)); } return most; };
+    go(1); player.stance = 'dive'; player.stunt = { kind: 'swept', on: 0, u: 0, t: 0, n: 0, face: 0 }; const leap = go(1.5), up = camera.position[1], down = Math.atan2(up - 0.35, camera.position[2] - at[2]);
+    assert.ok(leap < 0.2, `${leap.toFixed(2)} m in one picture`); assert.ok(up > 1.4, `looking ${pitch}: ${up.toFixed(2)} m above his feet`); assert.ok(down + tilt < 0.5, `looking ${pitch}: he is ${((down + tilt) * 57.3).toFixed(0)} degrees below the middle`);
+  }
+});

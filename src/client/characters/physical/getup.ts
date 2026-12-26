@@ -4,15 +4,18 @@
 //   over one hip    (on his back or a side): that hand behind him, the other foot flat, the lower leg folds under him on to its knee, stand.
 // Times are for somebody whose player asks nothing of him. Whoever wants to move goes faster and is let go as soon as the front foot carries.
 import { clamp, qblend, qeuler, qinvmul, qmul, qturn, rotate, smooth, wrap } from '../players/maths.ts';
-import type { Ground } from './ground.ts';
+import { closest, newThing, type Ground } from './ground.ts';
 import { apart, BONES, J, newPose, still, type Bones, type Pose } from './parts.ts';
 
 const f = (n: number) => new Float32Array(n), t3 = f(3), u3 = f(3), d0 = f(3), n0 = f(3), q0 = f(4), q1 = f(4), q2 = f(4), DEG = Math.PI / 180;
+/** Beside a car he comes away from it while he gets up, metres a second, and this far from it he puts his hands and feet. */ const FROM_CAR = 0.4, BESIDE = 0.1;
 /** Seconds from the first movement until he stands; when the front foot carries him; the same for both ways. */
 export const TAKES = 1.85, CARRIES = 1.15;
 /** So much faster when his player wants to move or aim. */
 export const HURRY = 1.75;
+/** Radians a second at which his trunk turns at most as long as his player asks nothing of him. */ const EASY = 1.72;
 /** And when he strikes already: the blow is what has to be seen. */ const URGENT = 3.4;
+/** By then he stands, seconds by the clock, however he lay. */ const UP_BY = 2.3;
 /** Where in that time he stays on one knee for a while, when he has to get his senses back. */ const KNEELS = 1.2;
 /** Metres his body may stay behind the game while hands and knees carry him, and how fast it may go there, m/s. */
 const BEHIND = 0.45, CRAWLS = 1.1;
@@ -36,8 +39,8 @@ const HIP: readonly Key[] = [
   [0, 0, 0.12, 0.22, 88, 86, 62, 0, 0], [0.3, -0.02, 0.125, 0.22, 66, 46, 20, 24, 28], [0.62, -0.04, 0.16, 0.24, 30, 18, -4, 26, 36], [0.82, -0.04, 0.27, 0.27, 4, 4, -10, 24, 36],
   [1.08, 0, 0.48, 0.29, -14, -24, -16, 6, 5], [1.4, 0, 0.67, 0.14, -30, -38, -20, 0, 0], [TAKES, 0, 0.93, 0, -6, -8, -4, 0, 0],
 ];
-/** What a limb does from one time to another: it goes there and then stays. `game`: where the animator has it. `knee`: on that hand's own front knee. */
-interface Move { from: number; to: number; at?: readonly [number, number, number]; how: 'palm' | 'foot' | 'kneel' | 'folded' | 'game' | 'knee'; high: number; /** So far out to its side it goes round, metres. */ round?: number }
+/** What a limb does from one time to another: it goes there and then stays. `game`: where the animator has it. `knee`: on that hand's own front knee. `side`: on his own ribs, where it hurts. */
+interface Move { from: number; to: number; at?: readonly [number, number, number]; how: 'palm' | 'foot' | 'kneel' | 'folded' | 'game' | 'knee' | 'side'; high: number; /** So far out to its side it goes round, metres. */ round?: number }
 interface Limb { /** Now, and where it began to move from. */ x: number; y: number; z: number; fx: number; fy: number; fz: number; q: Float32Array; fq: Float32Array; pole: Float32Array; fpole: Float32Array; plan: Move[]; n: number; /** Under way 0 to 1; 1 is there. */ u: number; how: Move['how'] | 'lies'; took: number; clock: number; again: boolean; /** Where elbow or knee was, seen from the line between its ends. */ joint: Float32Array; known: boolean; tx: number; ty: number; tz: number; yaw: number; /** How the hand was turned in the last picture. */ held: Float32Array; /** From shoulder to hand, as drawn last. */ dir: Float32Array; }
 const newLimb = (): Limb => ({ x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: 0, q: f(4), fq: f(4), pole: f(3), fpole: f(3), plan: [], n: -1, u: 1, how: 'lies', took: 0.2, clock: 0, again: false, joint: f(3), known: false, tx: 0, ty: 0, tz: 0, yaw: 0, held: f(4), dir: f(3) });
 
@@ -45,12 +48,13 @@ export class GetUp {
   readonly out: Pose = newPose(); private readonly bones: Bones; private size = 1;
   /** For soldiers. How fast he does it at leisure; seconds he still stays on one knee and shakes his head, as long as the game has nothing for him to do; whether he strikes already. */
   leisure = 1; dazed = 0; urgent = false; private shakes = 0;
+  /** He has nothing left and helps himself up: slowly, a rest on one knee, his left hand at his side, no shaking of the head. */ sore = false;
   /** Seconds since it began, in the time of the keys; below 0: nothing is under way. */
-  time = -1;
+  time = -1; /** Seconds since then by the clock, without those in which he gets his senses back. */ private clock = 0;
   /** 0 to 1 for each hand: how flat the palm lies on the ground. And how much his left hand belongs to him and not to the gun. */
   readonly palms = [0, 0]; busy = 0;
   /** Which way he takes, for measuring: over his hands, or over his left or right hip. */ way: 'hands' | 'left' | 'right' = 'hands';
-  /** 0 to 1: how much of the picture is the animator's again. */ gone = 0; private dt = 0; /** How much faster than at leisure he does it. */ private pace = 1; /** Metres his hips are lower because a foot that carries would not reach. */ private dip = 0; /** Metres they are higher or lower than the keys because a knee carries them. */ private lift = 0;
+  /** 0 to 1: how much of the picture is the animator's again. */ gone = 0; private dt = 0; /** At leisure his trunk turns no faster than EASY: so much slower he goes for it now, and where his chest was from his hips. */ private eased = 1; private readonly up_ = f(3); /** How much faster than at leisure he does it. */ private pace = 1; /** Metres his hips are lower because a foot that carries would not reach. */ private dip = 0; /** Metres they are higher or lower than the keys because a knee carries them. */ private lift = 0;
   private readonly arms = [newLimb(), newLimb()]; private readonly legs = [newLimb(), newLimb()]; private keys = HANDS; private side = -1; private front = 0; private armed = false;
   private readonly gap = f(BONES * 4); private readonly hips = f(4); private readonly trunk = f(4); private readonly skull = f(4); private readonly off = f(3); private readonly dq = [f(4), f(4), f(4)];
   private ox = 0; private oz = 0; private yaw = 0; private turn = 0;  private base = 0; private carriedAt = -1; private readonly L = [0, 0, 0, 0];
@@ -62,8 +66,8 @@ export class GetUp {
   private floor(x: number, z: number, y: number) { return this.ground ? this.ground.floor(x, z, y) : 0; }
 
   /** `from`: how he lies, in the world. `x y z yaw`: where the game has him. */
-  begin(from: Pose, want: Pose, x: number, y: number, z: number, yaw: number, armed: boolean, ground: Ground | null) {
-    const { p, q } = from, s = this.size; this.ground = ground; this.armed = armed; this.time = this.gone = this.shakes = 0; this.leisure = 1; this.dazed = 0; this.urgent = false; this.carriedAt = -1; this.dip = this.lift = 0;
+  begin(from: Pose, want: Pose, x: number, y: number, z: number, yaw: number, armed: boolean, ground: Ground | null, sore = false) {
+    const { p, q } = from, s = this.size; this.ground = ground; this.around = 0; this.armed = armed; this.time = this.gone = this.shakes = 0; this.sore = sore; this.leisure = sore ? 0.72 : 1; this.dazed = sore ? 0.7 : 0; this.urgent = false; this.eased = 0.6; this.clock = 0; this.up_[0] = 9; this.carriedAt = -1; this.dip = this.lift = 0;
     // Head, seen from his hips, and what his chest looks at.
     const hx = p[J.head * 3] - p[0], hz = p[J.head * 3 + 2] - p[2]; rotate(t3, 0, q, J.chest * 4, 0, 0, -1); const down = -t3[1], lies = Math.hypot(hx, hz) > 0.15; rotate(u3, 0, q, J.chest * 4, 1, 0, 0); const right = u3[1]; // his right side is up
     const head = lies ? Math.atan2(-hx, -hz) : Math.atan2(-t3[0], -t3[2]), feet = lies ? head + Math.PI : head, near = (a: number) => Math.abs(wrap(yaw - a)), belly = down > 0.42 || (down > -0.3 && near(head) < near(feet) - 0.5);
@@ -78,7 +82,8 @@ export class GetUp {
   private lies(l: Limb, from: Pose, a: number) { const { p, q } = from, h = (a + 2) * 3, e = (a + 1) * 3, o = a * 3; l.x = p[h]; l.y = p[h + 1]; l.z = p[h + 2]; l.how = 'lies'; l.n = -1; l.u = 1; l.again = l.known = false; l.yaw = this.yaw; four(l.q, 0, q, (a + 2) * 4); l.held.set(l.q); for (let k = 0; k < 3; k++) l.pole[k] = p[e + k] - (p[o + k] + p[h + k]) / 2; if (Math.hypot(l.pole[0], l.pole[1], l.pole[2]) < 0.02) l.pole[1] += 0.03; }
   /** Metres right, up and back of where he stands up; heights over the ground come with what the limb does there. */
   private hand(i: number, belly: boolean): Move[] {
-    const s = i ? 1 : -1; if (belly) return [{ from: 0.02, to: 0.27, at: [s * 0.27, 0, i ? -0.03 : -0.01], how: 'palm', high: 0.05 }, ...(i ? [] : [{ from: 0.98, to: 1.24, how: 'knee', high: 0 } as Move]), { from: i ? 1.16 : 1.46, to: i ? 1.62 : 1.78, how: 'game', high: 0 }];
+    const s = i ? 1 : -1; if (this.sore && !i) return [...(belly || s === this.side ? [{ from: 0.02, to: belly ? 0.27 : 0.3, at: belly ? [s * 0.27, 0, -0.01] : [s * 0.4, 0, 0.4], how: 'palm', high: 0.05 } as Move, { from: belly ? 0.98 : 0.84, to: belly ? 1.24 : 1.18, how: 'side', high: 0 } as Move] : [{ from: 0.25, to: 0.7, how: 'side', high: 0 } as Move]), { from: 1.62, to: 1.84, how: 'game', high: 0 }];
+    if (belly) return [{ from: 0.02, to: 0.27, at: [s * 0.27, 0, i ? -0.03 : -0.01], how: 'palm', high: 0.05 }, ...(i ? [] : [{ from: 0.98, to: 1.24, how: 'knee', high: 0 } as Move]), { from: i ? 1.16 : 1.46, to: i ? 1.62 : 1.78, how: 'game', high: 0 }];
     if (s === this.side) return [{ from: 0.02, to: 0.3, at: [s * 0.4, 0, 0.4], how: 'palm', high: 0.05 }, { from: 0.82, to: i ? 1.4 : 1.5, how: 'game', high: 0 }];
     return [{ from: 0.25, to: 0.6, how: 'knee', high: 0 }, { from: 1.42, to: 1.76, how: 'game', high: 0 }];
   }
@@ -99,9 +104,9 @@ export class GetUp {
 
   /** `want`: the animator's pose in the world. True while there is something to draw. */
   step(dt: number, want: Pose, x: number, y: number, z: number, yaw: number, vx: number, vz: number, aims: number) {
-    if (this.time < 0) return false; const speed = Math.hypot(vx, vz), asks = speed > 0.7 || aims > 0.3 || this.urgent, was = this.time; this.dt = dt; this.pace = this.urgent ? URGENT : asks ? HURRY * (0.5 + 0.5 * this.leisure) : this.leisure; if (this.dazed > 0 && !asks && was + dt * this.pace >= KNEELS && was <= KNEELS) { this.dazed -= dt; this.shakes += dt; this.time = KNEELS; this.pace = 0; } else { this.time += dt * this.pace; this.shakes = Math.max(0, this.shakes - 3 * dt); } const t = this.time, s = this.size;
+    if (this.time < 0) return false; const speed = Math.hypot(vx, vz), asks = speed > 0.7 || aims > 0.3 || this.urgent, was = this.time; this.dt = dt; this.pace = this.urgent ? URGENT : asks ? HURRY * (0.5 + 0.5 * this.leisure) : this.leisure * this.eased; if (this.dazed > 0 && !asks && was + dt * this.pace >= KNEELS && was <= KNEELS) { this.dazed -= dt; if (!this.sore) this.shakes += dt; this.time = KNEELS; this.pace = 0; } else { this.clock += dt; /* a trunk that turns far takes its time, but he is up when he always was */ if (!asks) this.pace = Math.max(this.pace, Math.min(this.leisure, (TAKES - this.time) / Math.max(0.2, UP_BY - this.clock))); this.time += dt * this.pace; this.shakes = Math.max(0, this.shakes - 3 * dt); } const t = this.time, s = this.size;
     // On hands and knees he comes after the game, but not as fast as somebody runs.
-    if (t < CARRIES) { const had = Math.hypot(this.ox, this.oz), go = asks ? CRAWLS * dt : 0; this.ox -= vx * dt; this.oz -= vz * dt; const d = Math.hypot(this.ox, this.oz); if (d > 1e-4) { const k = Math.min(Math.max(BEHIND, had - go), Math.max(0, d - go)) / d; this.ox *= k; this.oz *= k; } }
+    if (t < CARRIES) { const had = Math.hypot(this.ox, this.oz), go = asks ? CRAWLS * dt : this.cars() ? FROM_CAR * dt : 0; this.ox -= vx * dt; this.oz -= vz * dt; const d = Math.hypot(this.ox, this.oz); if (d > 1e-4) { const k = Math.min(Math.max(BEHIND, had - go), Math.max(0, d - go)) / d; this.ox *= k; this.oz *= k; } }
     else { if (this.carriedAt < 0) this.carriedAt = Math.hypot(this.ox, this.oz); const left = asks ? Math.exp(-dt * 9) : was < TAKES ? clamp((ends(t) + 1e-4) / (ends(was) + 1e-4)) : 0; this.ox *= left; this.oz *= left; }
     // Turned as far as the game has him, slowly while he is down.
     { const all = wrap(yaw - this.yaw), rest = Math.max(0.06, (TAKES - 0.12 - t) / Math.max(0.5, this.pace)), rate = clamp(Math.abs(all) / rest * 1.25, 0, t < 0.2 ? 0.5 : t < CARRIES ? 1.6 + 1.2 * clamp(Math.abs(this.turn) - 1.6) : 4.4); this.yaw = wrap(this.yaw + clamp(all, -rate * dt, rate * dt)); }
@@ -109,14 +114,16 @@ export class GetUp {
     O[0] = gx + (K[1] * c + K[3] * n) * s; O[2] = gz + (K[3] * c - K[1] * n) * s; const under = this.floor(O[0], O[2], Math.max(O[1], this.base) + 0.3), to = under + (y - under) * smooth(0.9, 1.5, t); this.base += clamp(to - this.base, -1.2 * h, 1.2 * h); O[1] = this.base + K[2] * s + this.off[1] * k;
     still(this.hips, 0, this.dq[0], k); still(this.trunk, 0, this.dq[1], k); still(this.skull, 0, this.dq[2], k);
     // Whoever runs off takes his feet up, the one that was behind him first.
-    if (asks && this.carried) for (let i = 0; i < 2; i++) { const l = this.legs[i], next = l.plan[l.n + 1]; if (next?.how === 'game' && l.u >= 1 && t < next.from && (i !== this.front || this.gone > 0.2)) { l.n++; l.how = 'game'; l.u = 0; l.took = 0.3; l.clock = 0; l.again = false; this.leaves(l); } }
+    if (asks && this.carried) for (let i = 0; i < 2; i++) { const l = this.legs[i], next = l.plan[l.n + 1]; if (next?.how === 'game' && l.u >= 1 && t < next.from && (i !== this.front || this.gone > 0.12)) { l.n++; l.how = 'game'; l.u = 0; l.took = 0.3; l.clock = 0; l.again = false; this.leaves(l); } }
     for (let i = 0; i < 2; i++) { this.move(this.legs[i], h, want, i, gx, gz, true); }
     for (let k = 0; k < 3; k++) { this.went[k] = O[k] - this.were[k]; this.were[k] = O[k]; }
     if (asks && this.carried) for (const l of this.arms) if (l.how !== 'game') { l.n = l.plan.length - 1; l.how = 'game'; l.u = 0; l.took = 0.36; l.clock = 0; l.again = false; this.leaves(l); }
     this.heights(); for (let i = 0; i < 2; i++) this.move(this.arms[i], h, want, i, gx, gz, false);
     // As soon as a foot carries him, whoever runs is the animator's.
     const out = asks ? (this.carried ? Math.min(1, this.gone + dt / (this.urgent ? 0.18 : 0.38)) : 0) : smooth(1.6, TAKES, t); this.gone = Math.max(this.gone, out); this.solve(want, t); this.show(want, 1 - smooth(0, 0.34, t), this.gone * this.gone * (3 - 2 * this.gone));
-    for (let i = 0; i < 2; i++) { const a = this.arms[i]; this.palms[i] = a.how === 'palm' ? smooth(0.5, 1, a.u) : a.how === 'knee' ? 0.5 * a.u : this.palms[i] * (1 - Math.min(1, h * 9)); } { const a = this.arms[0]; this.busy = a.how === 'game' ? 1 - smooth(0.1, 1, a.u) : 1; }
+    for (let i = 0; i < 2; i++) { const a = this.arms[i]; this.palms[i] = a.how === 'palm' ? smooth(0.5, 1, a.u) : a.how === 'knee' || a.how === 'side' ? 0.5 * a.u : this.palms[i] * (1 - Math.min(1, h * 9)); } { const a = this.arms[0]; this.busy = a.how === 'game' ? 1 - smooth(0.1, 1, a.u) : 1; }
+    // How fast his trunk really turned, whatever turned it: the keys, how he lay, or the way back to the animator.
+    { const o = J.chest * 3, D = this.up_, x = O[o] - O[0], y_ = O[o + 1] - O[1], z = O[o + 2] - O[2], l = Math.hypot(x, y_, z) || 1, turned = D[0] > 2 ? 0 : Math.acos(clamp((x * D[0] + y_ * D[1] + z * D[2]) / l, -1, 1)) / dt; D[0] = x / l; D[1] = y_ / l; D[2] = z / l; if (this.pace > 0.05) this.eased += (clamp(EASY * this.pace / Math.max(turned, 1e-3), 0.4, 1) - this.eased) * (1 - Math.exp(-dt * 22)); }
     if (this.gone >= 1 || t > TAKES + 0.05) { this.time = -1; this.palms[0] = this.palms[1] = this.busy = 0; }
     return true;
   }
@@ -139,7 +146,7 @@ export class GetUp {
     else if (l.n >= 0 && l.u >= 1 && (l.how === 'palm' || l.how === 'kneel' || l.how === 'foot')) { // it carries him, unless he has been taken too far away from it
       const m = l.plan[l.n]; this.place(m, gx, gz, l.yaw, i, leg); if (Math.hypot(P[0] - l.x, P[2] - l.z) > (leg ? 0.34 : 0.3) * s || far) { l.u = 0; l.took = 0.15; l.clock = 0; l.again = true; this.leaves(l); } }
     if (l.n < 0) { const y = this.floor(l.x, l.z, l.y + 0.25) + (leg ? 0.075 : 0.05) * s; if (l.y < y) l.y = y; return; } // still lies as he fell
-    const m = l.plan[l.n]; if (l.u >= 1 && m.how !== 'game' && m.how !== 'knee') return; l.clock += h; gone[0] = l.x + this.went[0]; gone[1] = l.y + this.went[1]; gone[2] = l.z + this.went[2]; l.u = clamp(l.clock / l.took); const u = l.u * l.u * (3 - 2 * l.u), bow = Math.sin(Math.PI * l.u) * (l.again ? 0.05 : m.high) * s;
+    const m = l.plan[l.n]; if (l.u >= 1 && m.how !== 'game' && m.how !== 'knee' && m.how !== 'side') return; l.clock += h; gone[0] = l.x + this.went[0]; gone[1] = l.y + this.went[1]; gone[2] = l.z + this.went[2]; l.u = clamp(l.clock / l.took); const u = l.u * l.u * (3 - 2 * l.u), bow = Math.sin(Math.PI * l.u) * (l.again ? 0.05 : m.high) * s;
     if (m.how === 'game') {
       const b = leg ? (i ? J.footR : J.footL) : i ? J.handR : J.handL, W = want.p; if (leg) { l.x = l.fx + (W[b * 3] - l.fx) * u; l.y = l.fy + (W[b * 3 + 1] - l.fy) * u + bow; l.z = l.fz + (W[b * 3 + 2] - l.fz) * u; }
       else { // as the animator holds it, but from the chest he has now
@@ -148,14 +155,15 @@ export class GetUp {
       if (!leg) this.wrist(l);
       const a = b - 2, e = b - 1; for (let k = 0; k < 3; k++) d0[k] = W[e * 3 + k] - (W[a * 3 + k] + W[b * 3 + k]) / 2; if (!leg) { rotate(d0, 0, q0, 0, d0[0], d0[1], d0[2]); } this.pole(l, d0[0], d0[1], d0[2], u); return;
     }
-    const yaw = m.how === 'palm' || leg ? this.yaw : l.yaw; if (l.u < 1 || m.how === 'knee') { if (l.u < 0.85 || m.how === 'knee') l.yaw = yaw; this.place(m, gx, gz, l.yaw, i, leg); l.tx = P[0]; l.ty = P[1]; l.tz = P[2]; }
+    const yaw = m.how === 'palm' || m.how === 'side' || leg ? this.yaw : l.yaw; const rides = m.how === 'knee' || m.how === 'side'; if (l.u < 1 || rides) { if (l.u < 0.85 || rides) l.yaw = yaw; this.place(m, gx, gz, l.yaw, i, leg); l.tx = P[0]; l.ty = P[1]; l.tz = P[2]; }
     l.x = l.fx + (l.tx - l.fx) * u; l.y = l.fy + (l.ty - l.fy) * u + bow; l.z = l.fz + (l.tz - l.fz) * u; if (m.round && !l.again) { const o = m.round * Math.sin(Math.PI * l.u) * (i ? 1 : -1) * s; l.x += Math.cos(l.yaw) * o; l.z -= Math.sin(l.yaw) * o; } { const low = this.floor(l.x, l.z, l.y + 0.3) + (leg ? 0.07 : 0.045) * s; if (l.y < low) l.y = low; }
     // A hand on its way through the air is no faster than an arm.
-    if (!leg && m.how === 'knee') this.follow(l, gone[0], gone[1], gone[2]);
+    if (!leg && rides) this.follow(l, gone[0], gone[1], gone[2]);
     // How the hand lies, how the foot stands, and where elbow and knee point.
     const c = Math.cos(l.yaw), n = Math.sin(l.yaw), side = i ? 1 : -1, w = (X: number, Y: number, Z: number) => this.pole(l, X * c + Z * n, Y, Z * c - X * n, u);
     if (leg) { qeuler(q1, 0, l.yaw - (m.how === 'foot' ? side * 0.12 : 0), (m.how === 'foot' ? 0 : m.how === 'kneel' ? -72 : -58) * DEG, m.how === 'folded' ? side * 0.9 : 0); qblend(l.q, 0, l.fq, 0, q1, 0, u); if (m.how === 'foot') w(side * 0.22, 0.75, -0.65); else if (m.how === 'folded') w(side, 0.02, -0.35); else w(side * 0.1, -0.35, -0.94); }
     else if (m.how === 'palm') { const out = this.keys === HIP ? side * 0.75 : side * -0.12, X = out * c - (this.keys === HIP ? -0.66 : 1) * n, Z = -(this.keys === HIP ? -0.66 : 1) * c - out * n; this.flat(q1, i, X, -0.04, Z, 0, -1, 0); qblend(l.q, 0, l.fq, 0, q1, 0, u); if (this.keys === HIP) w(side * 0.5, 0.25, 0.85); else w(side * 0.8, 0.35, 0.62); }
+    else if (m.how === 'side') { const X = -side * 0.72, Z = -0.55; this.flat(q1, i, X * c + Z * n, -0.35, Z * c - X * n, -side * 0.75 * c + 0.6 * n, 0, side * 0.75 * n + 0.6 * c); qblend(l.q, 0, l.fq, 0, q1, 0, u); w(side * 0.9, 0.05, 0.6); }
     else { this.flat(q1, i, -n - side * 0.45 * c, -0.55, -c + side * 0.45 * n, 0, -1, 0); qblend(l.q, 0, l.fq, 0, q1, 0, u); w(side * 0.9, 0.05, 0.4); }
     if (!leg) this.wrist(l);
   }
@@ -167,10 +175,15 @@ export class GetUp {
   private wrist(l: Limb) { const h = l.held, q = l.q; if (h[3] || h[0] || h[1] || h[2]) { const a = 2 * Math.acos(Math.min(1, Math.abs(h[0] * q[0] + h[1] * q[1] + h[2] * q[2] + h[3] * q[3]))), most = WRIST * this.dt; if (a > most) qblend(q, 0, h, 0, q, 0, most / a); } h.set(q); }
   private leaves(l: Limb) { l.fx = l.x; l.fy = l.y; l.fz = l.z; l.fq.set(l.q); l.fpole.set(l.pole); }
   private pole(l: Limb, x: number, y: number, z: number, u: number) { const n = Math.hypot(x, y, z) || 1, m = Math.hypot(l.fpole[0], l.fpole[1], l.fpole[2]) || 1; l.pole[0] = l.fpole[0] / m * (1 - u) + x / n * u; l.pole[1] = l.fpole[1] / m * (1 - u) + y / n * u; l.pole[2] = l.fpole[2] / m * (1 - u) + z / n * u; }
+  private readonly close = [newThing(), newThing(), newThing(), newThing()]; private around = 0;
+  /** Asked once a picture: does a car stand within his reach? Then he gets up away from it, and puts no hand and no foot into it. */
+  private cars() { const O = this.out.p; this.around = this.ground ? this.ground.near(O[0], O[1], O[2], 1.2, this.close) : 0; for (let n = 0; n < this.around; n++) if (this.close[n].kind === 'car') return true; this.around = 0; return false; }
+  private outside() { for (let n = 0; n < this.around; n++) { const t = this.close[n]; if (t.kind !== 'car') continue; const w = closest(t, P[0], t.y, P[2]), l = Math.hypot(w.nx, w.nz), d = BESIDE - w.d; if (l < 0.5 || d <= 0) continue; P[0] += w.nx / l * d; P[2] += w.nz / l * d; } }
   /** Where a move ends, in the world. */
   private place(m: Move, gx: number, gz: number, yaw: number, i: number, leg: boolean) {
-    const s = this.size; if (m.how === 'knee') { const a = this.front ? J.calfR : J.calfL, o = a * 3, O = this.out.p; P[0] = O[o]; P[1] = O[o + 1] + 0.1 * s; P[2] = O[o + 2]; const c = Math.cos(this.yaw), n = Math.sin(this.yaw); P[0] += 0.05 * s * n; P[2] += 0.05 * s * c; return; }
-    const [X, , Z] = m.at!, c = Math.cos(yaw), n = Math.sin(yaw), z = m.how === 'kneel' ? Z + this.L[3] * 0.985 / s : Z; P[0] = gx + (X * c + z * n) * s; P[2] = gz + (z * c - X * n) * s; P[1] = this.floor(P[0], P[2], Math.max(this.base, this.out.p[1]) + 0.4) + (leg ? (m.how === 'foot' ? SOLE : m.how === 'kneel' ? TOES : 0.1) : i && this.armed ? FIST : PALM) * s;
+    const s = this.size; if (m.how === 'side') { const O = this.out.p, o = J.spine2 * 3, k = i ? 1 : -1; rotate(t3, 0, this.trunk, 0, k * 0.15 * s, 0.02 * s, -0.13 * s); for (let a = 0; a < 3; a++) P[a] = O[o + a] + t3[a]; return; }
+    if (m.how === 'knee') { const a = this.front ? J.calfR : J.calfL, o = a * 3, O = this.out.p; P[0] = O[o]; P[1] = O[o + 1] + 0.1 * s; P[2] = O[o + 2]; const c = Math.cos(this.yaw), n = Math.sin(this.yaw); P[0] += 0.05 * s * n; P[2] += 0.05 * s * c; return; }
+    const [X, , Z] = m.at!, c = Math.cos(yaw), n = Math.sin(yaw), z = m.how === 'kneel' ? Z + this.L[3] * 0.985 / s : Z; P[0] = gx + (X * c + z * n) * s; P[2] = gz + (z * c - X * n) * s; if (this.around) this.outside(); P[1] = this.floor(P[0], P[2], Math.max(this.base, this.out.p[1]) + 0.4) + (leg ? (m.how === 'foot' ? SOLE : m.how === 'kneel' ? TOES : 0.1) : i && this.armed ? FIST : PALM) * s;
   }
   private flat(o: Float32Array, i: number, ux: number, uy: number, uz: number, nx: number, ny: number, nz: number) {
     const r = this.bones.rest, h = (i ? J.handR : J.handL) * 3, k = (i ? J.fingR : J.fingL) * 3, side = i ? 1 : -1; d0[0] = r[k] - r[h]; d0[1] = r[k + 1] - r[h + 1]; d0[2] = r[k + 2] - r[h + 2]; n0[0] = -side * 0.66; n0[1] = -0.72; n0[2] = 0; const d = n0[0] * d0[0] + n0[1] * d0[1], l = d0[0] ** 2 + d0[1] ** 2 + d0[2] ** 2; for (let a = 0; a < 3; a++) n0[a] -= d0[a] * d / l; qturn(o, 0, d0, n0, ux, uy, uz, nx, ny, nz);
