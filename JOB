@@ -1,0 +1,2 @@
+80
+node tools/cloud/head.mjs || exit 75; env LAB_PROJECT=. node --experimental-strip-types --no-warnings tools/lab/run.ts movement 06 --crew 1 --seed 1 --inspect 

@@ -1,16 +1,14 @@
 # First Day: how it is built
 
-## Handed over, 24 December, 16:39
-1. **Finished:** the order of the acts and the ways through them. Type check clean, `first-day` 23 of 23, `life-16` 41 of 41, stage and signal rows pass. All lab games since the rebuild reached the end; alone the lab had to help its player on 3 times in 8 games (seeds 5 and 7), nobody has looked why.
-2. **The big moment stands** (`breach.ts`, act `breach` between `wall` and `quad`). PLAN.md, "The big moment", describes an older idea. See "The breach" below. The ladders, the bridges, the king's round and his three things have still not been seen in a picture.
-3. **`wall`, measured** (lab's player, 8 games alone / 4 with four, before his repair of 16:20): enemy near 53 to 75 % / 54 to 64 %, attacks 2 to 11 % / 1 to 5 %, health a minute 40 to 73 / 20 to 41, longest quiet 13 s / 12 s, downs in ten minutes 4.3 / 3.0 in this act, 2.4 / 2.1 in the whole mission. It lasts 207 to 322 s alone.
-4. **`wall`, half done:** attacks are still too rare (8 to 20 % wanted), four players too easy. The quiet 13 s are probably the beginning, not checked. `fray.ts`: four may come up to one player, two strike. That men fight the friends and drag wounded back is only in the code: no test, no picture, and the friends themselves do not fight back in the picture.
-5. **`wall`, the breath** after the first tower burns: measured in 3 games, nobody begins a blow, 84 to 92 of 107 waiting men in the player's line of sight in one, 50 to 82 in another. Who waits is not `steady` people yet: ranks that react to a death come from "Soldiers who fight back".
-6. **`king`, measured:** 86 to 99 s (was 213), no health lost in the last 3 games. He walks through the hall, lays down gloves, helmet and sword, asks at the ladder. Answers: hold the rope, or sit down beside him. Half done: putting the gun down is no answer of its own, and sitting down has no pose.
-7. **`quad`, measured:** enemy near 90 % / 87 %, attacks 9 % / 7 % (was 3 %), downs in ten minutes 1.7 / 1.6. `keepers` in night.ts sends shield walls and archers to the fire. No test for it. One of the lab's games went by in under a minute.
-8. **Traps found today:** the marker of `wall` stood outside the wall and everybody followed it; the friends shot everybody before he arrived; captains nobody has beaten follow into the king's house (`truce`); a tower burned before its bridge was down.
-9. **For the voices:** cook, from upstairs, out of breath: "They're in the house! Somebody!" Until then `callHouse` and `callWall` use lines of missions 1 and 15. The lines "Upstairs. He has been awake for three days.", "Up. The attic, then the ladder." and "Whatever that is, it's over the roof. So is he." are out, they send people the wrong way now.
-10. **Next:** a film of the breach, then `wall` (attacks, four players), the king, the last picture. To measure: `tools/cloud/send.sh sh tools/lab/zz-wall.sh <crew> <seeds>` and `tools/lab/zz-king.ts`, both scratch.
+## What holds, 25 December
+1. **`wall`:** first men 11 s after the lamps. A friend calls from a ladder as soon as it stands and nobody is there, one place at a time (`ladders.ts`). Up to four men come up to one player, two strike, and one with a crossbow may shoot from behind them (`fray.ts`, `SHOOTS`): without him nobody ever shot at the wall, and it cost nothing. When a tower burns one sentence stands alone (`hush`).
+2. **`breach`:** nine steps, see "The breach". On the heap the friends crouch, behind it the town holds the boards and brings sacks, only drawn (`works` in the stage file).
+3. **`quad`:** at the gate `beam` says what holds it. The marker goes behind the stockade after 90 s, but not once somebody has begun with the beam.
+4. **`king`:** goal "Hold the rope" from the asking on, 26 s of holding, two pairs of hands twice as fast. After 6 s without a hand the surgeon says how, once more for whoever has only tapped it. Without any hand nothing goes on for a minute, then his own men do it. While a player holds it, those who were set free take hold behind him, and one from each place says a word (`lines.rope`).
+5. **`class`:** the first one to sit down begins the last scene, the others are put on chairs of their own.
+6. **For the voices:** cook, calling from upstairs, out of breath: "They're in the house! Somebody!" (until then `callHouse`, `callWall` use lines of missions 1 and 15); raghav, "There's a beam across it. Cover me." and the same without the second sentence; the six of `lines.rope`, low, out of breath, to nobody in particular.
+7. **Traps:** the marker of `wall` stood outside the wall and everybody followed it; captains nobody has beaten follow into the king's house (`truce`); `near` compares the height too, so tests at the stockade need the real ground.
+8. **To count:** `ONLY=wall sh tools/lab/zz-wall.sh <crew> <seeds>`.
 
 PLAN.md says what it is. This says where things are.
 
@@ -35,9 +33,13 @@ PLAN.md says what it is. This says where things are.
 **The breach (24 December).** Nine steps, each a checkpoint, about 90 to 100 s: `light` (their own people run from the wall, every other lamp goes out, a white light stands there for 2.3 s and then runs at the gate; shoot the man, the next one picks it up), `goes` (the wall, the first hit), `silence`, `meet`, `crush`, `hand`, `hold`, `turns` (the finish), `look`. What has to stay true:
 - `turns` first only groans. The tower falls when everybody has it in his picture for half a second, after 3.6 s in any case. `breach/turns` is the signal of the fall, `breach/groans` that of the waiting.
 - In `turns` the goal is the tower, in `look` the field. With the heap itself as goal, whoever stood on it went looking for it behind it.
+- `hold` lasts about 20 s (25 December, before that 48): a first rush of 14 runs out of the dark into the light of the fires and is met on the heap, those who are left run back (`breach/breath`: the drum, a fire that shows the whole host), a second one of 22 comes and is stopped by nothing but the tower: they look up, stand, and run (`looksUp`). With more players 5 and 8 more for each. They are led by the script to the foot of the heap and there become ordinary soldiers. The heap has steps of 0.2 m for them: over 0.4 m no soldier climbs.
 - In `hold` and `turns` the crowd pushes whoever goes too far east back onto the heap, in `turns` also whoever goes under the tower.
 - Pieces that start from code do not count as "first hit" in the lab. The light starts from code: the first hit is the wall.
 - `breach()` marks lamps, towers and the palisade itself, `ruins()` does it for the acts behind it, so that every act can be the first one somebody plays.
+- The lens needs its room: 4 to 5 m behind him in `turns`, to the north-west. The wreck of the second tower is turned into the field at the blast (`blows`), the friends are at the front edge in the north and on the steps in the south (`stands`), the townspeople keep off the line of his view (`ours`), the men in the crush off the lane behind him (`press`).
+- What a step turns the view to must never end up behind him. The target of `crush` is the gap, not the middle of the crowd.
+- Light: two work lamps on the houses in the west give the backs 11 to 19 lux of cold light; the fire in the south gives 3 to 9 of the orange.
 - The score of the mission must not load host-lamps.ts: that one loads the burning tower with its pictures, and then no test can load the score.
 
 **Rules that are easy to break**

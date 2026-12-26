@@ -21,4 +21,16 @@ Shares of the body's weight in `measure.ts` are Dempster's and Winter's, from me
 still, it shuffles. *The King* (`war-films.md`): in the crush nobody fences, they push and hold on, and whoever is pushed over crawls and gets up. That is why a blow here becomes a speed
 that the legs have to answer, and not a jump of 25 cm. *`mechanics.md`:* a warning of at least 0.4 s before anybody loses control. Nothing here takes control away, so nothing here needs one.
 
-**Looked at and not taken.** Motion matching as a whole: needs hours of recorded motion that we do not have. Active ragdolls: every man a physics problem, too dear for 220, and `falls.ts` already falls well.
+**Recorded motion that ships** (`recorded.ts`, 0.5 MB, made by `tools/characters/players/moves.py --more`; the rest is in `moves.bin`, see docs/LOCOMOTION-STUDY.md).
+
+| What | Takes | Whose, licence |
+| --- | --- | --- |
+| Steps to the side behind a gun | Neutral_SW 33 to 39 s, Rushed_SW 6 to 41 s | 100STYLE, Ian Mason, Sebastian Starke, Taku Komura, CC BY 4.0 |
+| Backwards behind a gun | Rushed_BW 6.5 to 20 s, Rushed_BR 7.5 to 14 s | the same |
+| Under a blow: duck, slip, cover, fend | E22 DuckRight, E19 DodgeLeft, E17 BlockMiddleHigh, E11 BlockLeftHigh, trunk and arms only, 30 pictures a second | Open Motion Project, ACCAD, The Ohio State University, CC BY 3.0 |
+| Backwards, a quick step aside | B4, C6, C7, C24, C25 | Open Motion Project, ACCAD, The Ohio State University, CC BY 3.0 |
+| Chest, shoulders and arms up a stair, down it, in a bend, and in the run they are compared with, one stride each | 143_17, 113_20, 16_54, 127_16 | Carnegie Mellon University motion capture database, free for all uses |
+
+Not used and not to be used: LAFAN1, Mixamo, anything from a game.
+
+**Looked at and not taken.** Motion matching as a whole, for an army: needs hours of recorded motion that we do not have. Active ragdolls: every man a physics problem, too dear for 220, and `falls.ts` already falls well.

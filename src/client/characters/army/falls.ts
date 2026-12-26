@@ -47,8 +47,10 @@ const links = [
 ];
 const child = [3, -1, -1, 4, 5, -1, -1, 8, 9, -1, -1, -1, -1, -1, 15, 16, -1, -1, -1, -1, 21, 22, -1, -1, 25, 26];
 const anchor = [
-  0, 0, 0, 3, 4, 5, 3, 7, 8, 9, 9, 9, 9, 3, 14, 15, 16, 16, 16, 16, 20, 21, 22, 22, 24, 25, 26, 26, 5, 5, 30, 31, 0, 0, 0, 0, 3, 3, 3, 3,
+  0, 0, 0, 0, 4, 5, 0, 7, 8, 9, 9, 9, 9, 0, 14, 15, 16, 16, 16, 16, 20, 21, 22, 22, 24, 25, 26, 26, 5, 5, 30, 31, 0, 0, 0, 0, 0, 0, 0, 0,
 ];
+// The chest is drawn from the hips, with the turn both have. Its own point keeps its distances to hips, neck and shoulders, but it may do that on either side of them,
+// and there it was 12 to 14 cm away from the waist.
 const delta = new Vector3(),
   direction = new Vector3(),
   v = new Vector3(),
@@ -309,7 +311,7 @@ class Fall {
       bone(this.matrices, i * 12, q, v, rig.rest[i], h);
     }
     p[5].toArray(m.head);
-    p[3].toArray(m.chest);
+    v.subVectors(this.start[3], this.start[0]).applyQuaternion(this.turn[0]).add(p[0]).toArray(m.chest);
     m.position[0] = p[0].x;
     m.position[1] = p[0].y - 0.135;
     m.position[2] = p[0].z;
@@ -319,7 +321,11 @@ class Fall {
       m.physics = false;
       m.frozen = true;
       this.man = undefined;
-      if (world?.course) m.ride = { bones: this.matrices.slice(), moving: false, gone: false };
+      if (world?.course) {
+        m.ride = { bones: this.matrices.slice(), moving: false, gone: false };
+        // ride() never lets his chest come lower than this. Drawn it may lie a little lower, and the first move would lift him by that.
+        m.chest[1] = Math.max(m.chest[1], floorAt(ctx, m.chest[0], m.chest[1] + 0.5, m.chest[2]) + 0.1);
+      }
       for (const i of [0, 3, 4, 20, 24]) {
         const a = p[i],
           k = cell(a.x, a.z);
@@ -530,8 +536,9 @@ class Helmet {
     rig.sample(m, time);
     this.p.copy(rig.p[5]);
     this.initial.copy(rig.q[5]);
-    this.velocity.fromArray(impulse).clampLength(0, 4);
-    this.velocity.y += 2.1;
+    // It falls off him. Higher or faster it would hang as a dark disc where the player looks.
+    this.velocity.fromArray(impulse).setY(0).clampLength(0, 1.5);
+    this.velocity.y = 0.8;
     this.velocity.x += m.vx;
     this.velocity.z += m.vz;
     this.floor = m.position[1];

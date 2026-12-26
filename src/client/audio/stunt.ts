@@ -73,7 +73,8 @@ export class Stunts {
         if (step > SHOVE) { t.u = s.u; mixer.play('gear', x, y + 1, z, trim + 1, f); }
         break;
       case 'skid': mixer.hold(`skid:${key}`, this.scene.soft(x, z) && !this.scene.course ? 'skid.soft' : 'skid.hard', x, y, z, trim - 6 + Math.min(8, t.pace), f, 0.8 + Math.min(0.5, t.pace * 0.05)); break;
-      case 'swept': mixer.hold(`swept:${key}`, this.wet(s.on) ? 'swept.water' : 'swept.wind', x, y + 0.6, z, trim - 3 + Math.min(4, t.pace * 0.6), f); break;
+      case 'borne': mixer.hold(`swept:${key}`, 'swept.water', x, y + 0.6, z, trim - 7 + Math.min(4, t.pace * 0.6), f); break;
+      case 'swept': mixer.hold(`swept:${key}`, this.wet(s.on) ? 'swept.water' : 'swept.wind', x, y + 0.6, z, trim - 7 + Math.min(4, t.pace * 0.6), f); break;
     }
   }
 
@@ -86,8 +87,12 @@ export class Stunts {
       case 'leap': play('leap', 1.2); break;
       case 'climb': play(`grab.${this.matter(on, false)}`, 1.8, -2); break;
       case 'squeeze': play('gear', 1.2, 4); break;
+      case 'borne': if (!before) mixer.play('splash.big', x, y + 0.5, z, trim + 5, f | NOW); break;
       case 'swept': if (this.wet(on)) mixer.play('splash.big', x, y + 0.5, z, trim + 5, f | NOW); play('leap', 1, 3, 0.8); break;
-      case 'rise': play('water.rise', 0.8, 0, this.wet(on) ? 1 : 1.2); break;
+      case 'rise':
+        if (this.wet(on)) play('water.rise', 0.8, -4);
+        else { play('gear', 0.8, -4); play(this.scene.ground(x, y, z), 0, -2, 0.91, 0.06); }
+        break;
       // Two people, one handshake.
       case 'held': case 'grip': if (mixer.now - this.claspedAt > 0.3) { this.claspedAt = mixer.now; play('hand.clasp', kind === 'grip' ? 0.2 : 2.2, 3); } break;
       case '': if (before === 'skid') play('gear', 0.3, 3); else if (before === 'pull' || before === 'lift') play('gear', 0.6, 0); else if (before === 'held') play('hand.slip', 2); break;
@@ -95,7 +100,13 @@ export class Stunts {
   }
 
   private of(player: number): Vec3 { return this.scene.ctx.snapshot?.players.find((p) => p.id === player)?.position ?? [0, 0, 0]; }
-  private wet(on: number) { const line = this.scene.course?.def.lines?.[on]; return !line || (line.on === undefined && !line.id.includes('gust')); }
+  // A sweep can be a fall, a moving scoreboard, or a crowd pushing through a stadium tunnel.
+  private wet(on: number) {
+    const line = this.scene.course?.def.lines?.[on];
+    if (!line) return false;
+    return this.scene.mission.startsWith('05') ? /^(current|ashore|washed\d+)$/.test(line.id)
+      : this.scene.mission.startsWith('07') && (line.id === 'wave' || line.id === 'ashore');
+  }
   /** What his hands are on: the piece the lip or line belongs to. A ladder is steel, whatever it leans on. */
   private matter(on: number, edge: boolean): Matter {
     const { course } = this.scene, def = edge ? course?.def.edges?.[on] : course?.def.lines?.[on];
@@ -110,12 +121,23 @@ export class Stunts {
   private heave({ piece, what, position: [x, y, z], energy }: Extract<SimEvent, { type: 'heave' }>) {
     const { mixer, fight, course, film } = this.scene, now = mixer.now, d = mixer.distance(x, y, z), m = matterOf(course?.def.pieces?.find((p) => p.id === piece)?.blocks);
     film.startle();
-    const size = -5 + energy * 7;
+    // The cable still goes first. Let the secondary cracks behind a warning yield until its last word.
+    const underWords = (what === 'creak' || what === 'crack') && (this.scene.cues.speaks || now < this.scene.friends.until);
+    const size = -5 + energy * 7 - (underWords ? 5 : 0);
     if (what === 'creak') { mixer.play(`heave.creak.${m}`, x, y, z, size, OPEN, 1.18 - energy * 0.36); return; }
     if (what === 'crack') { mixer.play(`heave.crack.${m}`, x, y, z, size + 1, OPEN | NOW, 1.15 - energy * 0.25); return; }
-    mixer.play(`heave.${what === 'break' ? 'break' : 'hit'}.${m}`, x, y, z, size + 2, OPEN, 1.14 - energy * 0.24);
+    // The three pieces of floor eight strike dry ground far below the camera.
+    // The shared boom and the settling debris belong to the main slab, once, at contact.
+    const landing = what === 'break' && this.scene.mission.startsWith('09-') && (piece === 'half' || piece === 'stub' || piece === 'things');
+    const flags = landing ? OPEN | NOW : OPEN, delay = landing ? d / 343 : 0;
+    mixer.play(`heave.${what === 'break' ? 'break' : 'hit'}.${m}`, x, y, z, size + 2, flags, 1.14 - energy * 0.24, delay);
     fight.heat = Math.min(1, fight.heat + (0.35 * energy) / (1 + d / 60));
-    if (energy > 0.55 && now - this.boomAt > 0.35) { this.boomAt = now; mixer.play('heave.boom', x, y, z, (energy - 1) * 8 + (what === 'break' ? 2 : 0), OPEN, 1.1 - energy * 0.15); if (d < 60) fight.roarUntil = Math.max(fight.roarUntil, now + 1 + energy * 1.6); }
+    if (energy > 0.55 && now - this.boomAt > 0.35) {
+      this.boomAt = now;
+      mixer.play('heave.boom', x, y, z, (energy - 1) * 8 + (what === 'break' ? 2 : 0), flags, 1.1 - energy * 0.15, delay);
+      if (d < 60) fight.roarUntil = Math.max(fight.roarUntil, now + 1 + energy * 1.6);
+    }
+    if (landing && piece === 'half') mixer.play('collapse.settle', x, y, z, 3, flags, 0.94, delay + 0.4);
     if (energy > 0.3 && d < 45) mixer.play('rubble.trickle', x, y - 1, z, energy * 5 - 3, 0, 1, 0.35 + energy * 0.5);
   }
 

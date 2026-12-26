@@ -102,13 +102,23 @@ export const SHORT: Leg[] = [
   { name: 'to the door', move: F, to: [33, 27, 1] }, { name: 'to the door', move: F, to: [32, 13, 0.6] }, { name: 'door', move: F, to: [32, 9] }, { name: 'corridor', move: F, to: [32, 2.7, 0.5] }, { name: 'corner', move: F, to: [27, 2.4] }, { name: 'stand', time: 0.8 },
 ];
 
-/** For the critic, one shot without a cut: --legs critic. Stand, walk, jog, sprint, hard stop, round on the spot, off the other way, along a wall with a hand on it, over a step and a kerb, through a door. */
+/** For the critic, one shot without a cut: --legs critic. Stand, walk, jog, sprint, hard stop, round on the spot, off the other way, along a wall with a hand on it, over a step and a kerb, through a door, up and down stairs and a slope. */
 export const CRITIC: Leg[] = [
-  { name: 'stand', time: 2, calm: true }, { name: 'walk', move: F, time: 4, calm: true }, { name: 'jog', move: F, time: 3.2 }, { name: 'sprint', move: F, keys: RUN, time: 3 }, { name: 'sprint stops', time: 2.4 },
+  { name: 'stand', time: 1.2, calm: true }, { name: 'walk', move: F, time: 3.4, calm: true }, { name: 'jog', move: F, time: 3.2 }, { name: 'sprint', move: F, keys: RUN, time: 3 }, { name: 'sprint stops', time: 2.4 },
   { name: 'turn on the spot', flick: [Math.PI, 0.7], time: 1.8 }, { name: 'off the other way', move: F, time: 2.4 }, { name: 'jog stops', time: 1.6 },
   { name: 'to the wall', move: F, keys: RUN, to: [20, -3, 2] }, { name: 'to the wall', move: F, to: [27, -1.4, 0.5] }, { name: 'along the wall', move: F, to: [36, 6, 0], time: 3.6 }, { name: 'round the wall', move: F, to: [36.5, 0, 1] },
   { name: 'to the block', move: F, to: [37.5, 15, 0.8] }, { name: 'over the block', move: F, to: [37.5, 29, 0.6] }, { name: 'to the kerb', move: F, to: [32, 25, 1] }, { name: 'over the kerb', move: F, to: [32, 12.6, 0.5] },
-  { name: 'door', move: F, to: [32, 9, 0.5] }, { name: 'corridor', move: F, to: [32, 2.7, 0.5] }, { name: 'corner', move: F, to: [27, 2.4] }, { name: 'out', move: F, to: [21, 1] }, { name: 'stand', time: 2.5 },
+  { name: 'door', move: F, to: [32, 9, 0.5] }, { name: 'corridor', move: F, to: [32, 2.7, 0.5] }, { name: 'corner', move: F, to: [27, 2.4] }, { name: 'out', move: F, to: [LANE, 0.6, 0.9] },
+  { name: 'stairs', move: F, to: [LANE, S3 + 0.8] }, { name: 'slope', move: F, to: [LANE, R3 + 0.8] }, { name: 'quiet stand', time: 14 },
+];
+
+/** Ordinary play in a real place: from the flat of the first mission through its door, along the corridor, down two storeys and out into the yard. In the world, not on the course: --real. */
+export const HOME: Vec3 = [3517.84, -25.36, -294.47];
+const storey = (name: string): Leg[] => [{ name, move: F, to: [18.4, -25.5, 0.6] }, { name, move: F, to: [21.4, -28.5, 0.7] }, { name, move: F, to: [22.8, -27.2, 0.8] }, { name, move: F, to: [19.8, -24.3, 0.7] }];
+export const REAL: Leg[] = [
+  { name: 'home', time: 0.8, calm: true }, { name: 'home', flick: [-2.36, 0.9], time: 1.1, calm: true }, { name: 'the flat', move: F, calm: true, to: [1.2, -1.2, 0.35] }, { name: 'the flat', move: F, calm: true, to: [2.3, -1.15, 0.5] }, { name: 'the flat', move: F, calm: true, to: [4.7, 0.9, 0.5] }, { name: 'the door', move: F, to: [6.1, 0.9, 0.5] }, { name: 'the corridor', move: F, to: [8.9, -2, 0.6] }, { name: 'the corridor', move: F, to: [8.4, -4.2, 0.6] }, { name: 'the corridor', move: F, to: [6.2, -7.2, 0.8] },
+  { name: 'the corridor', move: F, to: [16.6, -19.4, 0.9] }, { name: 'the corridor', move: F, to: [17.4, -23.6, 0.8] }, ...storey('down'), { name: 'down', move: F, to: [17.8, -24.4, 0.7] }, ...storey('down again'),
+  { name: 'out', move: F, to: [18.4, -21.4, 0.8] }, { name: 'out', move: F, to: [23, -16.4, 0.8] }, { name: 'the yard', move: F, to: [29.4, -10, 0.7] }, { name: 'the yard', move: F, to: [28.2, -5.9, 1] }, { name: 'the yard', move: F, to: [23.8, -1.4, 0.8] }, { name: 'there', time: 5 },
 ];
 
 export interface Seen { state: PlayerState; before: PlayerState; /** Between the last two steps, 0 to 1. */ alpha: number; position: Vec3; yaw: number; pitch: number; leg: Leg; index: number; shot: boolean; time: number }
@@ -120,9 +130,9 @@ export class Walker {
   /** Somebody else moves him, for trials. */
   mover: { step(dt: number, wantX: number, wantZ: number, leg: Leg): { position: Vec3; velocity: Vec3 } } | null = null;
   private tick = 0; private clock = 0; private began = 0; private goal = 0; private from = 0; private lastShot = 0; private legs: Leg[]; private at: Vec3;
-  constructor(at: Vec3, who: CharacterId = 'raghav', weapon: WeaponId = 'carbine', legs = COURSE) {
+  constructor(at: Vec3, who: CharacterId = 'raghav', weapon: WeaponId = 'carbine', legs = COURSE, real: MovementWorld | null = null) {
     this.at = at; this.legs = legs;
-    this.world = { groundHeight: (x, z, max = Infinity) => at[1] + height(x - at[0], at[2] - z, max - at[1]), blocked: (x, y, z, r, h) => solid(x - at[0], y - at[1], at[2] - z, r, h) };
+    this.world = real ?? { groundHeight: (x, z, max = Infinity) => at[1] + height(x - at[0], at[2] - z, max - at[1]), blocked: (x, y, z, r, h) => solid(x - at[0], y - at[1], at[2] - z, r, h) };
     const state: PlayerState = { id: 0, character: who, position: [...at], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon, ammo: 30, reserve: 90, reloading: false, aiming: false, vehicle: null, ackSeq: 0, motion: newMotion() };
     this.seen = { state, before: state, alpha: 0, position: [...at], yaw: 0, pitch: -0.04, leg: legs[0], index: 0, shot: false, time: 0 };
   }

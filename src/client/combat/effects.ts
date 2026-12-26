@@ -13,14 +13,25 @@ import { Haze } from './haze.ts';
 import { Drops } from './drops.ts';
 import { HEAT, Particles, TILE } from './particles.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
+import { ANIMS } from '../../shared/constants.ts';
+import { Seats } from './seat.ts';
 
 export type EventOf<K extends SimEvent['type']> = Extract<SimEvent,{type:K}>;
 const up: Vec3=[0,1,0], down:Vec3=[0,-1,0];
+const DEATH=ANIMS.indexOf('death');
+/** Ticks a man burns on after he has died. The rules leave the mark on him for good. */
+const DEAD=75;
+/** SoldierView.engine of a siege tower. */
+const TOWER=4;
+/** From this size on the renderer draws a flame as a body, with an edge, that hides what is behind it. A sprite only adds its light, and by day that is orange glass. */
+const BODY=.3;
 const festival=[0xff3159,0x59ffbf,0x549eff,0xffbb44,0xf75bff,0xfcf3cf];
 
 class Fire {
   pos: Vec3=[0,0,0];
-  lamp?:Lamp; seed=0; life=0; size=1; timer=0; step=0; column=false; trail=false;
+  lamp?:Lamp; seed=0; life=0; size=1; timer=0; step=0; column=false; trail=false; embers=false;
+  /** Seconds before its end at which it begins to sink, and its size at this moment. */
+  fade=1; shown=0;
 }
 
 class Pulse {
@@ -36,6 +47,9 @@ class Pulse {
 }
 
 export function eventSeed(x: number) { return (x%1 ? x*4294967296 : x)>>>0; }
+
+/** Metres a second below which somebody stands. */
+export const STILL=.6;
 
 export class Effects {
   readonly plumes: Plumes;
@@ -56,6 +70,8 @@ export class Effects {
   private readonly direction: Vec3 = [0,0,0];
   private readonly vector = new T.Vector3();
   private readonly low: boolean;
+  private readonly seats=new Seats();
+  private readonly dead=new Map<number,number>();
   private fireIndex=0;
   private tick=-1;
   private readonly lastDirection=new T.Vector3();
@@ -85,9 +101,10 @@ export class Effects {
   }
 
   reset(){
-    this.tick=-1;this.fireIndex=this.impactTime=0;
+    this.tick=-1;this.fireIndex=this.impactTime=0;this.glare=this.hearth=1;
     this.lastDirection.setScalar(0);
     for(const f of this.fires){f.life=f.timer=f.step=0;if(f.lamp)f.lamp.candela=0;}
+    this.seats.reset();this.dead.clear();
     for(const s of this.lamps){
       s.life=s.age=s.intensity=s.power=0;
       if(s.shared)s.shared.candela=0;
@@ -95,15 +112,21 @@ export class Effects {
     this.particles.reset();this.wounds.reset();this.debris.reset();this.plumes.reset();this.bursts.reset();this.haze.reset();this.drops.reset();
   }
 
-  light(pos: Vec3, color: number, power: number, radius: number, life: number, muzzle=false) {
+  /** How much of its light an explosion gives, 0 to 1. A mission lowers it (`glare` in stage/score.ts) where many go off in one narrow place at night. */
+  glare=1;
+  /** The same for what burns on the ground: the flames stay, their light on everything round them is less. Pale paving at night burned out to one yellow plate. */
+  hearth=1;
+  light(pos: Vec3, color: number, power: number, radius: number, life: number, muzzle=false, peak=Infinity) {
     let slot=this.lamps[0];
     for(const s of this.lamps) if(s.power<slot.power)slot=s;
     if(slot.power>power)return;
-    slot.power=slot.intensity=power;slot.hold=muzzle?.42:0;
+    slot.power=slot.intensity=power;slot.hold=muzzle?.2:0;
     if (slot.shared&&this.api) {
       // Measured against the exposure, so a shot is as bright to the eye at noon as at night without burning the wall out.
       const exposure=Math.max(.00002,Number(frame.exposure.value));
-      slot.factor=muzzle?Math.min(9000,.42/exposure):power>300?Math.min(540,2.4/exposure):23;
+      slot.factor=muzzle?Math.min(9000,.42/exposure):power>300?Math.min(540,2.4/exposure)*this.glare:23;
+      // Bound the exposed intensity of a blast even after the eye has adjusted to a dark room.
+      if(power>0)slot.factor=Math.min(slot.factor,peak/(power*exposure));
       const flash=this.flash;
       flash.position=pos;flash.color=color;flash.radius=radius;flash.candela=power*slot.factor;
       // The hands and the shoulder are half a metre away from it, what it is meant to light is three or more.
@@ -141,10 +164,11 @@ export class Effects {
     this.blaze(e,pos,looted);
   }
 
-  /** Smoke curling out of a hot barrel. */
-  wisp(pos: Vec3, heat: number, carry: Vec3) {
-    const p=this.particles.emit(TILE.smoke,pos,0xc9c5bb,.03,.7+heat*.7,.2+heat*.2);
-    p.growth=.16+heat*.22;p.vel.set(carry[0]*.5,.42+heat*.3,carry[2]*.5);p.drag=1.6;p.wind=.3;
+  /** Smoke curling out of a hot barrel. `fresh` 1 to 0: the half second after a shot, when it is thicker. It leaves the muzzle where that is now, so it follows the gun as it comes down. */
+  wisp(pos: Vec3, heat: number, carry: Vec3, fresh=0) {
+    // One every .07 s. Five of them lie over each other at the muzzle: at a third each they were a ball of cotton in front of his hands.
+    const {particles:fx}=this,r=fx.random,p=fx.emit(TILE.smoke,pos,0xc9c5bb,.022+fresh*.016,(.7+heat*.6)*(1-fresh*.35),.1+heat*.07+fresh*.3);
+    p.along.set(fresh*r.signed()*.5,1,fresh*r.signed()*.5).normalize();p.long=.14-fresh*.05;p.growth=.08+heat*.1;p.vel.set(carry[0]*.5+fresh*r.signed()*.12,.5+heat*.35-fresh*.2,carry[2]*.5+fresh*r.signed()*.12);p.drag=.7;p.wind=.3;p.bare=fresh>0;
   }
 
   blaze(e: EventOf<'shot'>, pos: Vec3, looted=false, carry?: Vec3) {
@@ -194,7 +218,8 @@ export class Effects {
     const at=this.position;
     for(let i=0;i<3;i++)at[i]=pos[i]+e.direction[i]*.06;
     at[1]+=.16;
-    this.light(at,0xffb673,60*feel.flash**.7*(looted?.6:1),5.5+feel.flash*5,quick?.07:.085,true);
+    // Pale, and over almost with the picture it came in: a room that stays orange for a tenth of a second looks like a lamp.
+    this.light(at,0xffcf9e,60*feel.flash**.7*(looted?.6:1),5.5+feel.flash*5,quick?.05:.058,true);
     const inside=this.ctx.world.raycast(pos,up,4.2)?.building;
     const confined=inside!==undefined&&inside>=0;
     for (let i=0;i<feel.smoke+(confined?2:0);i++) {
@@ -204,11 +229,6 @@ export class Effects {
       puff.vel.y+=.3+r.next()*.4;
       puff.drag=4.6;puff.gravity=-.4;
       if(confined){puff.life*=1.5;puff.wind=.027;puff.drag=5;puff.gravity=-.12;puff.growth*=1.2;}
-    }
-    // One thin thread stays where the muzzle was and drifts off.
-    if (!quick) {
-      const wisp=fx.emit(TILE.smoke,pos,0xa9a7a1,.05,1.5+r.next()*.8,.2);
-      wisp.growth=.34+feel.flash*.3;wisp.vel.copy(dir).multiplyScalar(.5);wisp.vel.y+=.12;wisp.drag=2.4;wisp.gravity=-.07;wisp.wind=.3;
     }
     if (w==='firework') this.spray(pos,up,0xff9a35,12,2,4);
     if (!this.low) fx.emit(HEAT,pos,0xffffff,.2+size*.3,.2+size*.24).vel.y=.27;
@@ -415,6 +435,7 @@ export class Effects {
     const radius=Math.min(10,Math.max(1,e.radius));
     const fx=this.particles, r=fx.random;
     r.seed=eventSeed(e.seed);
+    if(kind==='firework'||kind==='firePot'||kind==='propane')this.seats.burst(pos,this.tick);
     if (kind==='firework') {
       const tint=festival[Math.floor(r.next()*festival.length)];
       this.light(pos,tint,2600,45,.64);
@@ -424,7 +445,7 @@ export class Effects {
         const y=1-2*(i+.5)/n, a=i*2.39996, h=Math.sqrt(1-y*y);
         const shell=i%3===0;
         const p=fx.emit(8,pos,shell?0xffce73:tint,.36+r.next()*.24,1.4+r.next()*.98,1,11,shell?.14:0);
-        p.vel.set(Math.cos(a)*h,y,Math.sin(a)*h).multiplyScalar((shell?10:19)+r.signed()*1.5);
+        p.vel.set(Math.cos(a)*h,y,Math.sin(a)*h).multiplyScalar(19+r.signed()*1.5);
         p.gravity=6.8; p.drag=.86;
         const tail=fx.emit(9,pos,shell?0xffb358:tint,.078,1.65+r.next()*.71,.94,6,shell?.14:0);
         tail.vel.copy(p.vel); tail.gravity=p.gravity; tail.drag=p.drag; tail.stretch=.255;
@@ -436,7 +457,7 @@ export class Effects {
         }
       }
       for (let i=0;i<6;i++) {
-        const p=fx.emit(i%4,pos,0x98899b,2,5,.29);
+        const p=fx.emit(i%4,pos,0x98899b,2,5,.11);
         p.growth=14; p.vel.set(r.signed()*2,r.signed()*2,r.signed()*2);
       }
       return;
@@ -457,12 +478,14 @@ export class Effects {
     // Half the height of the picture. A stick or a shell throws earth sixteen metres up, a hand grenade eight.
     const size=radius*(petrol?1.45:stick?2:stone?1.25:1.15)*(soil||wet||petrol?1:.7);
 
-    // 1. White, for two pictures. The light of it reaches everything around, from above the heads, or the first man in its way would shade the road.
+    // 1. The lamp lights the street. Cap the additive sprites by their distance so a close blast leaves the street readable.
     const lamp:Vec3=[base[0],base[1]+1.2+radius*.45,base[2]];
     if(!stone) {
-      this.light(lamp,petrol?0xffd9a6:0xfff1dc,size*(petrol?420:520),12+radius*4,petrol?.2:.13);
-      const flash=fx.emit(TILE.glow,pos,0xfff3df,size*(petrol?2.6:2.2),.05,1,9);flash.nearer=2.5;flash.wide=true;flash.pos.y+=radius*.3;
-      const star=fx.emit(TILE.burst,pos,0xffffff,size*.8,.034,1,9);star.nearer=1.5;
+      this.light(lamp,petrol?0xffd9a6:0xfff1dc,size*(petrol?420:520),12+radius*4,petrol?.2:.13,false,size*10);
+      const flash=fx.emit(TILE.glow,pos,0xfff3df,Math.min(size*(petrol?2.6:2.2),off*.82)*(.35+.65*this.glare),.05,1,4);
+      flash.nearer=Math.min(2.5,off*.08);flash.wide=true;flash.pos.y+=Math.min(radius*.3,off*.12);
+      const star=fx.emit(TILE.burst,pos,0xffffff,Math.min(size*.8,off*.32),.034,1,7);
+      star.nearer=Math.min(1.5,off*.06);
       this.spray(pos,up,0xffb765,low?8:26,petrol?9:15,5,.016);
     }
 
@@ -537,6 +560,8 @@ export class Effects {
       const a=r.next()*6.283,out=radius*(.2+r.next()*.5),high=size*(petrol?.35+.8*r.next():.12+.75*r.next());
       const cloud=this.haze.puff([base[0]+Math.cos(a)*out,base[1]+high,base[2]+Math.sin(a)*out],[Math.cos(a)*1.6,petrol?2.2+r.next()*1.4:.7+r.next(),Math.sin(a)*1.6],size*(.3+r.next()*.2),(petrol?1.5:1)+r.next()*(petrol?1.1:.9),petrol?0x2b2520:i%2?pale:earth,(petrol?.6:.46)*(petrol?1:dry),size*(.45+r.next()*.4),1.7);
       cloud.drag=.7;cloud.wind=1;cloud.age=-(petrol?.7:.35)-r.next()*.35;
+      // As loose dust, drawn out along the wind, black smoke looked like combed hair.
+      if(petrol&&'pot' in cloud){cloud.pot=true;cloud.long=1+r.next()*.2;}
     }
     if(!stone&&floor&&pos[1]-base[1]<radius)fx.mark(floor.point,floor.normal,13,0x160f09,radius*.62,.9,floor);
     // The blow in the chest: the picture jumps up once, before the shaking the camera adds by itself.
@@ -550,7 +575,7 @@ export class Effects {
   private damp() { return Math.max(Number(this.api?.environment.rain.value??0),this.ctx.environment.wetness>.6?.6:0); }
 
   /** `column`: sends up a tall black column, as a burning vehicle does. Left out, everything as large as a burning room does. */
-  ignite(pos: Vec3, size: number, seconds: number, seed: number, column?: boolean) {
+  ignite(pos: Vec3, size: number, seconds: number, seed: number, column?: boolean, embers=false) {
     let f: Fire | undefined;
     for (const b of this.fires) {
       if (b.life>0 && (b.pos[0]-pos[0])**2+(b.pos[1]-pos[1])**2+(b.pos[2]-pos[2])**2<.36) { f=b; break; }
@@ -560,11 +585,41 @@ export class Effects {
       this.fireIndex=(this.fireIndex+1)%this.fires.length;
       f.seed=seed;
       f.timer=f.step=0;
-      f.life=0;
+      f.life=f.shown=0;
     }
     f.pos[0]=pos[0]; f.pos[1]=pos[1]; f.pos[2]=pos[2];
-    f.size=size;f.column=column??size>=2.5;f.trail=column===undefined;
+    f.size=size;f.column=column??size>=2.5;f.trail=column===undefined;f.embers=embers;f.fade=Math.min(1,seconds);
     f.life=Math.max(f.life,seconds);
+  }
+
+  /** The fires of the simulation, each where something is left that burns. See seat.ts. */
+  private burning(fires: readonly { position: Vec3; radius: number; ticks: number }[]) {
+    const { ctx }=this, army=ctx.snapshot!.soldiers, eye=ctx.camera.position;
+    const held=(at: Vec3)=>{
+      if (army.engine) for (let i=0;i<army.count;i++)
+        if (army.engine[i]===TOWER && army.anim[i]!==DEATH && (army.x[i]-at[0])**2+(army.z[i]-at[2])**2<25) return true;
+      return false;
+    };
+    // More than there is room for would take each other's place in every step. The nearest ones count.
+    const room=this.fires.length-(this.low?2:4), far=(p: Vec3)=>(p[0]-eye.x)**2+(p[1]-eye.y)**2+(p[2]-eye.z)**2;
+    const list=fires.length>room ? [...fires].sort((a,b)=>far(a.position)-far(b.position)).slice(0,room) : fires;
+    for (const f of list) {
+      const seat=this.seats.find(ctx.level?.world??null,f.position,f.radius,held);
+      // Asked for in every step, so it lasts no longer than the wood under it. Puddles of burning petrol send up no column, however wide.
+      if (seat) this.ignite(seat.at,seat.size,.5,this.tick,false,seat.embers);
+    }
+  }
+
+  /** What lies there and still burns whoever steps on it: coals close to the ground, a lick of flame now and then, bent air over it. */
+  private glowing(f: Fire) {
+    const fx=this.particles, r=fx.random, a=r.next()*6.283, out=Math.sqrt(r.next())*1.1, at: Vec3=[f.pos[0]+Math.cos(a)*out,f.pos[1]+.06,f.pos[2]+Math.sin(a)*out];
+    const coal=fx.emit(TILE.glow,at,0xff5a14,.16+r.next()*.22,.5+r.next()*.5,.8,1.6);
+    coal.flat=true;
+    if (f.step%2) {
+      const lick=fx.emit(TILE.flame+(f.step>>1)%2,[at[0],at[1]+.1,at[2]],0xffb050,.3+r.next()*.22,.4,.85,2);
+      lick.vel.y=.5;lick.growth=-.2;lick.wind=.1;
+    }
+    if (!this.low&&f.step%8===1) { const bent=fx.emit(HEAT,[f.pos[0],f.pos[1]+.6,f.pos[2]],0xffffff,1.5,.6);bent.vel.y=.8; }
   }
 
   update(dt: number) {
@@ -572,20 +627,27 @@ export class Effects {
     const ctx=this.ctx, snap=ctx.snapshot, fx=this.particles,r=fx.random;
     if (snap && snap.tick!==this.tick) {
       this.tick=snap.tick;
-      if (snap.fires) for (const f of snap.fires)
-        // Puddles of burning petrol, however wide.
-        this.ignite(f.position,f.radius,f.ticks/30,this.tick,false);
+      if (snap.fires) this.burning(snap.fires);
       // Sample a bounded set of burning soldiers at 10 Hz. The sim owns ignition and spread.
       if (this.tick%3===0) {
         const army=snap.soldiers;
         let left=this.low?8:20;
         for (let i=0;i<army.count && left>0;i++) {
           if (!(army.flags[i]&4)) continue;
-          this.position[0]=army.x[i]; this.position[1]=army.y[i]+1; this.position[2]=army.z[i];
+          let gone=0;
+          if (army.anim[i]===DEATH) {
+            const since=this.dead.get(army.id[i])??this.tick;
+            this.dead.set(army.id[i],since);
+            gone=(this.tick-since)/DEAD;
+            if (gone>=1||gone<0) continue;
+          } else this.dead.delete(army.id[i]);
+          // Whoever lies burns along the ground, and less and less.
+          const down=Math.min(1,gone*5);
+          this.position[0]=army.x[i]; this.position[1]=army.y[i]+1-.75*down; this.position[2]=army.z[i];
           if (this.vector.fromArray(this.position).distanceToSquared(ctx.camera.position)>1800) continue;
           left--;
           r.seed=this.tick+army.id[i]*719;
-          fx.emit(4+this.tick%2,this.position,0xffc470,1.3,.34,.88,2.5).vel.y=1.3;
+          fx.emit(4+this.tick%2,this.position,0xffc470,1.3*(1-.35*down)*(1-.6*gone),.34,.88,2.5).vel.y=1.3-.6*down;
           const soot=fx.emit(army.id[i]%4,this.position,0x3a342e,.4,.8,.4);
           soot.vel.y=1.61; soot.growth=1.28;
         }
@@ -605,27 +667,36 @@ export class Effects {
     for (const f of this.fires) {
       if (f.life<=0) {if(f.lamp)f.lamp.candela=0;continue;}
       f.life-=dt; f.timer-=dt;
+      // It grows out of what it catches and sinks back into it. Switched on and off it is a lamp.
+      const goal=f.size*Math.min(1,Math.max(0,f.life/f.fade*1.5));
+      f.shown+=(goal-f.shown)*(1-Math.exp(-dt*(goal<f.shown?9:5)));
       if (f.timer>0) continue;
-      const size=f.size;
+      const size=f.shown;
       const near=this.vector.fromArray(f.pos).distanceToSquared(ctx.camera.position)<3600;
       f.timer+=near?(this.low?.094:.057):.22;
       r.seed=f.seed+Math.imul(++f.step,133771);
       if (near) {
-        const fire=fx.emit(4+f.step%2,f.pos,0xffc765,1.44*size,.54,.79,size>=1.2?3.4:1.9);
-        fire.pos.x+=r.signed()*size*.46;
-        fire.pos.z+=r.signed()*size*.46;
-        fire.pos.y+=size*.38;
-        fire.vel.y=size*1.36; fire.wind=.12;
-        fire.growth=-.61*size;
-        const ember=fx.emit(9,f.pos,0xff9132,.028,1.14,.94,5);
-        ember.vel.set(r.signed()*size,2+r.next()*4,r.signed()*size);
-        ember.wind=.56; ember.stretch=.016;
+        // Large ones are drawn by the renderer, with depth and into the windows beside them. See render/flames.ts.
+        if(f.embers) this.glowing(f);
+        else if(size<BODY||!this.api?.render.flames) {
+          const fire=fx.emit(4+f.step%2,f.pos,0xffc765,1.44*size,.54,.79,size>=1.2?3.4:1.9);
+          fire.pos.x+=r.signed()*size*.46;
+          fire.pos.z+=r.signed()*size*.46;
+          fire.pos.y+=size*.38;
+          fire.vel.y=size*1.36; fire.wind=.12;
+          fire.growth=-.61*size;
+        }
+        if(!f.embers||f.step%4===0) {
+          const ember=fx.emit(9,f.pos,0xff9132,.028,1.14,.94,5);
+          ember.vel.set(r.signed()*size,2+r.next()*4,r.signed()*size);
+          ember.wind=.56; ember.stretch=.016;
+        }
       }
       if(f.lamp){
         f.lamp.position.fromArray(f.pos);f.lamp.position.y+=.72*size;
         // From 1.2 m on the renderer makes one large breathing light with a shadow of it. See render/fires.ts.
-        f.lamp.radius=4+size*3.3;f.lamp.fire=size;
-        f.lamp.candela=near||size>=1.2?520*size*size:0;
+        f.lamp.radius=4+size*3.3;f.lamp.fire=f.embers?0:size;
+        f.lamp.candela=near||size>=1.2?520*size*size*this.hearth:0;
       }
       if (!near || f.step%3===0) {
         // Only a burning vehicle sends up a column. A puddle of petrol makes a little dark smoke that the wind takes.

@@ -27,12 +27,13 @@ export const placeOf = (mission: string) => (mission.startsWith('explore:') ? 'e
  * list to report the transfer before the title can yield to the player. */
 export function firstPacks(mission: string, character: string, preview: boolean, lean = false) {
   // `place-` names what already lies in other packs, see tools/pack/places.ts.
-  const place = placeOf(mission);
+  // At home on the first morning everybody wears what they slept in.
+  const place = placeOf(mission), body = ['characters', 'player-' + character, ...(mission === '01-quiet-hours' ? ['player-home-' + character] : [])];
   // The lean renderer brings its own walls, ground and sky, and asks for none of the full one's pictures.
-  if (lean) return ['lean', `lean-${place}`, `place-${place}`, 'height', 'vehicles', 'vegetation', 'characters', 'player-' + character, 'equipped', 'audio'];
+  if (lean) return ['lean', `lean-${place}`, `place-${place}`, 'height', 'vehicles', 'vegetation', ...body, 'equipped', 'audio'];
   // Mission 1 begins without a wait, so its own pack comes first and whole.
   const packs = [...(mission === '01-quiet-hours' ? [`area-${place}`] : []), `place-${place}`, 'height', 'vehicles', 'ground', ...(preview ? ['preview'] : ['ground-detail','wall-detail']),
-    'vegetation', 'characters', 'player-' + character, 'equipped', 'audio'];
+    'vegetation', ...body, 'equipped', 'audio'];
   if (mission === '01-quiet-hours') packs.push('skyline-east', 'east');
   return packs;
 }

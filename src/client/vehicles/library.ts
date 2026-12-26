@@ -63,6 +63,16 @@ export async function loadLibrary(ctx: ClientContext): Promise<Library> {
       position[i * 4 + 3] = 32767; info[i * 4 + 3] = view.getInt16(o + 6, true);
       uv[i * 2] = view.getUint16(o + 16, true); uv[i * 2 + 1] = view.getUint16(o + 18, true);
     }
+    if (name === 'glassBoat') {
+      // The flat bow is a fan with hard, forward normals. At the gunwale the
+      // baked occlusion drops from 255 to 3 at just the two outer vertices,
+      // stretching two black wedges across the entire white face.
+      const bow = Math.round(-4.85 * 32767 / index.scale), paint = index.mats.indexOf('paint');
+      for (let k = 0; k < position.length; k += 4) {
+        if (position[k + 2] === bow && normal[k + 2] === -127 && info[k] === paint)
+          info[k + 1] = Math.max(236, info[k + 1]);
+      }
+    }
     const part = new Map(entry.parts.map((p, i) => [p.name, i])), parent = Int8Array.from(entry.parts, (p) => (p.parent ? part.get(p.parent) ?? -1 : -1));
     entry.parts.forEach((p, i) => { const o = (at * MOST_PARTS + i) * 8; rig.set([...p.pivot, parent[i], ...p.axis, 0], o); });
     const panes = new Map<number, [number, number]>(); for (let i = 0; i < count; i++) { const p = info[i * 4 + 3]; if (entry.parts[p]?.kind !== 'glass') continue; const y = position[i * 4 + 1] / 32767 * index.scale, seen = panes.get(p); if (seen) { seen[0] = Math.min(seen[0], y); seen[1] = Math.max(seen[1], y); } else panes.set(p, [y, y]); }

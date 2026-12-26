@@ -21,7 +21,7 @@ const clip = { start: 0, count: 2, loop: true, stride: 0, seconds: 1 }, data = {
 const soldier = () => ({ staggerX: 0, staggerZ: 0, turn: 0, alive: true, flags: 3, seatX: 0, seatY: 0, seatZ: 0, anim: 0, position: [0, 0, 0], body: clip, old: clip, cycle: 0, oldCycle: 0, yaw: 0.3, vx: 0, vz: 0, outfit: { look: { height: 1 } } }) as Parameters<typeof treadOf>[1], floor = { groundHeight: () => 0 };
 
 test('on is what the new way of moving needs; without it no feet, no lean, no hooves, and not one letter more in the shader', () => {
-  assert.deepEqual(PARTS.filter((p) => on[p]), ['feet', 'weight', 'rise'], 'a part may only be on when its owner has seen it: then this line changes with it'); for (const p of PARTS) on[p] = false; assert.equal(LEG_WORDS, 0); assert.deepEqual(Object.values(planted), ['', '', '', '']); assert.equal(bodyOf({}), null); assert.equal(hoofed(), null);
+  assert.deepEqual(PARTS.filter((p) => on[p]), ['feet', 'weight', 'rise', 'ranks'], 'a part may only be on when its owner has seen it: then this line changes with it'); for (const p of PARTS) on[p] = false; assert.equal(LEG_WORDS, 8, 'the shader of the army plants the feet of soldiers; that it is the old one without the new gait, the next test asks'); assert.ok(Object.values(planted).every((x) => x)); assert.equal(bodyOf({}), null); assert.equal(hoofed(), null);
   const m = soldier(), words = new Uint32Array(44).fill(7); assert.equal(treadOf(data, m, 1, true, 0, floor, dt, true), undefined); assert.equal(m.tread, undefined); putFeet(words, 36, undefined); assert.ok(words.every((w) => w === 7), 'the words behind a command belong to the next man');
 });
 test('the address line switches on what it names, for this visit, and nothing it does not know', () => {
@@ -34,7 +34,7 @@ test('a soldier who is shoved with weight alone leans and comes back, and his fe
   assert.ok(most > 0.03 && most <= 0.2501, `${most}`); assert.ok(bent > 0.02, `${bent}`); assert.ok(Math.hypot(m.staggerX, m.staggerZ) < 0.01);
 }));
 test('a soldier who rides, sits, lies or is far away keeps the clip, with every switch on', () => having(['weight', 'ranks'], () => {
-  const all: [string, object, boolean][] = [['far', {}, false], ['rides', { flags: 11 }, true], ['is on a horse', { beast: { riding: true } }, true], ['sits', { seatY: 0.4 }, true], ['climbs', { anim: 16 }, true], ['is down', { anim: 12 }, true], ['kneels', { anim: 14 }, true], ['is dead', { alive: false }, true]];
+  const all: [string, object, boolean][] = [['far', {}, false], ['rides', { flags: 11 }, true], ['is on a horse', { beast: { riding: true } }, true], ['sits', { seatY: 0.4 }, true], ['climbs', { anim: 16 }, true], ['is down', { anim: 12 }, true], ['kneels', { anim: 14 }, true], ['is dead', { alive: false }, true], ['stands on a car that drives', { position: [0, 0.9, 0], vz: 9 }, true]];
   for (const [why, change, near] of all) assert.equal(treadOf(data, Object.assign(soldier(), change), 1, near, 0, floor, dt, true), undefined, why); assert.ok(treadOf(data, soldier(), 1, true, 0, floor, dt, true));
 }));
 test('who gets up from hands and knees takes half a second for it, only with the switch', () => { const a = new Animator({ motion: {} } as never), span = () => (a as unknown as { span: number }).span, body = new Body(a), was = span(); body.changed('downed', 'ground'); assert.equal(span(), was); having(['rise'], () => { body.changed('air', 'ground'); assert.equal(span(), was); body.changed('downed', 'ground'); assert.equal(span(), 0.55); }); });

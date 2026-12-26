@@ -2,7 +2,9 @@ import { BONES, FRAME_WORDS, STORED } from './data.ts';
 import { LEG_WORDS, planted } from '../motion/crowd.wgsl.ts';
 
 /** Words per pose command. See `pose` below for the layout. */
-export const COMMAND_WORDS = 36 + LEG_WORDS;
+export const COMMAND_WORDS = 47 + LEG_WORDS;
+/** Where the words of clear.ts begin; the wall is word 35. */
+export const CLEAR = 36 + LEG_WORDS;
 // The 40-joint chain has high register pressure. Small groups let a nearby crowd occupy more cores.
 export const POSE_GROUP = 8;
 export const BONE_WORDS = BONES * 12;
@@ -111,6 +113,144 @@ fn attackGrip(style:u32, drive:f32, seed:f32, preload:f32, spread:f32) {
     let slide=clamp(select(0.49,-0.125,great),-projection-range,-projection+range);
     swingArm(7u,P[7]+base+desired*slide,palm);
   }
+}
+
+/** Moves the lowest joint of a horse's leg. The whole leg turns with it, then both joints between share what is left, so neither of them jumps where the leg passes through the straight line. */
+fn stretch(hip: u32, goal: vec3f) {
+  let a = P[hip]; let b = P[hip + 1u]; let k = P[hip + 2u]; let f = P[hip + 3u]; let l1 = distance(a, b); let l2 = distance(b, k); let l3 = distance(k, f);
+  let q = between(normalize(f - a), normalize(goal - a)); var p1 = a + qrot(q, b - a); var p2 = a + qrot(q, k - a);
+  for (var i = 0u; i < 5u; i++) { p2 = goal + normalize(p2 - goal) * l3; p1 = p2 + normalize(p1 - p2) * l2; p1 = a + normalize(p1 - a) * l1; p2 = p1 + normalize(p2 - p1) * l2; }
+  let p3 = p2 + normalize(goal - p2) * l3;
+  G[hip] = qmul(between(normalize(b - a), normalize(p1 - a)), G[hip]); G[hip + 1u] = qmul(between(normalize(k - b), normalize(p2 - p1)), G[hip + 1u]); G[hip + 2u] = qmul(between(normalize(f - k), normalize(p3 - p2)), G[hip + 2u]);
+  P[hip + 1u] = p1; P[hip + 2u] = p2; P[hip + 3u] = p3;
+}
+/**
+ * A hoof that is down stays where it came down, whatever the trunk does: another gait, a bend, a push. In the air it finds back to the clip.
+ * When the leg cannot reach that place any more, or the horse stands and has a hoof far from where it belongs, it takes a step of its own.
+ * A horse wears no cloth, so its places there keep the hooves: where it stands (x, z), how far that is from the clip (x, z), then whether it is down and how much of a step is done.
+ */
+fn hooves(keep: u32, floorAt: f32, tall: f32, fresh: bool, idle: bool, dt: f32) {
+  var busy = false; for (var h = 0u; h < 4u; h++) { busy = busy || cloth[keep + 4u + h].y > 0.0; }
+  for (var h = 0u; h < 4u; h++) {
+    let hip = select(select(24u, 20u, h == 2u), select(14u, 7u, h == 0u), h < 2u); let foot = hip + 3u; let r = restAt(foot); let sole = P[foot] + qrot(G[foot], vec3f(0.0, -r.y, -0.06)) * tall;
+    var stood = cloth[keep + h]; var was = cloth[keep + 4u + h].x; var pace = cloth[keep + 4u + h].y; let height = sole.y - floorAt; let down = height < select(0.035, 0.05, was > 0.5) * tall;
+    if (fresh) { stood = vec4f(sole.xz, 0.0, 0.0); was = 0.0; pace = 0.0; }
+    var off = stood.zw;
+    if (down && pace <= 0.0) {
+      if (was < 0.5) { stood = vec4f(sole.xz + off, off); } off = stood.xy - sole.xz; was = 1.0;
+      let far = distance(P[foot] + vec3f(off.x, max(0.0, -height), off.y), P[hip]) - distance(P[hip], P[hip + 1u]) - distance(P[hip + 1u], P[hip + 2u]) - distance(P[hip + 2u], P[foot]);
+      if (far > 0.015 * tall || length(off) > 0.34 * tall || (idle && !busy && length(off) > 0.1 * tall)) { pace = 0.001; busy = true; }
+    } else if (!down) { was = 0.0; }
+    var lift = max(0.0, -height);
+    if (pace > 0.0) { let before = 1.0 - smoothstep(0.12, 0.88, pace); pace += dt / select(0.24, 0.4, idle); off = off * (1.0 - smoothstep(0.12, 0.88, pace)) / max(before, 0.001); lift += 0.09 * tall * sin(3.14159 * min(pace, 1.0)); was = 0.0; if (pace >= 1.0) { pace = 0.0; } }
+    else if (!down) { off = off * exp(-9.0 * dt); }
+    cloth[keep + h] = vec4f(select(sole.xz + off, stood.xy, was > 0.5), off); cloth[keep + 4u + h] = vec4f(was, pace, 0.0, 0.0);
+    if (dot(off, off) + lift * lift > 0.000001) { stretch(hip, P[foot] + vec3f(off.x, lift, off.y)); }
+  }
+}
+
+/** Puts an arm where the hand is wanted, with the elbow where it was. With nothing to do it changes nothing. */
+fn follow(upper: u32, wrist: vec3f, handRotation: vec4f) {
+  let fore = upper + 1u; let hand = upper + 2u; let a = P[upper]; let b = P[fore]; let c = P[hand]; let l1 = distance(a, b); let l2 = distance(b, c);
+  let axis = normalize(wrist - a); let len = clamp(distance(wrist, a), 0.12, (l1 + l2) * 0.999); let along = (l1 * l1 - l2 * l2 + len * len) / (2.0 * len);
+  var out = b - a - axis * dot(axis, b - a); if (dot(out, out) < 0.0004) { out = vec3f(select(0.05, -0.05, upper == 7u), -0.05, 0.0); out = out - axis * dot(axis, out); }
+  let elbow = a + axis * along + normalize(out) * sqrt(max(0.0, l1 * l1 - along * along)); let end = a + axis * len;
+  G[upper] = qmul(between(normalize(b - a), normalize(elbow - a)), G[upper]); G[fore] = qmul(between(normalize(c - b), normalize(end - elbow)), G[fore]);
+  let delta = qmul(handRotation, qinv(G[hand])); P[fore] = elbow; P[hand] = end; G[hand] = handRotation;
+  for (var i = hand + 1u; i <= hand + 3u; i++) { P[i] = end + qrot(delta, P[i] - c); G[i] = qmul(delta, G[i]); }
+}
+
+/**
+ * Turns the weapon away from up to four men and a wall, and draws the shield back from them: clear.ts says where they are. Everything here is still in his own frame.
+ * Raised before a wall, turned past a comrade, by no more than it needs. Where that would jump, because the blade has come to the other side of the man
+ * or another wall is nearer, it goes there at the speed of an arm: how far it has given way is kept from picture to picture in the last numbers of his cloth.
+ */
+fn toward(at: u32, goal: vec3f, dt: f32, most: f32) -> vec3f {
+  let last = vec3f(cloth[at].w, cloth[at + 1u].w, cloth[at + 2u].w); let way = (goal - last) * (1.0 - exp(-30.0 * dt)); let next = last + way * min(1.0, most * dt / max(length(way), 0.00001));
+  cloth[at].w = next.x; cloth[at + 1u].w = next.y; cloth[at + 2u].w = next.z; return next;
+}
+/** How high the ground is at a place near his feet. rise: how much it rises on the first metre before him, behind him, to his right and to his left. */
+fn groundAt(p: vec3f, rise: vec4f) -> f32 { return max(p.z, 0.0) * rise.y + max(-p.z, 0.0) * rise.x + max(p.x, 0.0) * rise.z + max(-p.x, 0.0) * rise.w; }
+/** Between which heights a direction may point, so that neither end of the weapon is in the floor, on the stair before or behind him, or in the ceiling. x: the lowest, y: the highest. */
+fn reachOf(grip: vec3f, dir: vec3f, tip: f32, butt: f32, rise: vec4f, ceiling: f32, lift: f32) -> vec2f {
+  let top = select(ceiling - 0.03, 9.0, ceiling <= 0.0);
+  let under = 0.02 + groundAt(grip + dir * tip, rise); let other = -0.06 + groundAt(grip - dir * butt, rise);
+  var low = (under - grip.y) / tip; var high = (top - grip.y) / tip;
+  if (butt > 0.5) { high = min(high, (grip.y + lift - other) / butt); low = max(low, (grip.y - top) / butt); }
+  low = clamp(low, -1.0, 0.95); return vec2f(low, clamp(high, low, 1.0));
+}
+fn giveWay(w: u32, wall: u32, keep: u32, dt: f32) {
+  let ends = half2(commands[w]); let plane = half2(wall); let n = vec3f(cos(plane.x), 0.0, sin(plane.x)); let Y = vec3f(0.0, 1.0, 0.0);
+  // The shield first, it hangs on the other arm.
+  var held = vec3f(0.0); let boss = P[31]; /* On a stair the next man stands higher or lower. */
+  let steps = vec4f(half2(commands[w + 5u]), half2(commands[w + 6u]));
+  for (var s = 0u; s < 2u; s++) {
+    if (commands[w + 1u + s] == 0u) { continue; }
+    let at = half2(commands[w + 1u + s]); let off = boss.xz + held.xz - at; let l = max(length(off), 0.02);
+    held += vec3f(off.x, 0.0, off.y) / l * clamp(0.36 - l, 0.0, 0.14);
+  }
+  if (wall != 0u) { held -= n * clamp(dot(boss + held, n) + 0.12 - plane.y, 0.0, 0.3); }
+  if (ends.x > 0.0) {
+    let aimed = ends.y < 0.0; let tip = ends.x; let butt = abs(ends.y); let start = P[30]; let first = qrot(G[30], select(shaftR, vec3f(0.397, -0.570, -0.719), aimed)); var dir = first; var grip = start;
+    if (butt > 0.5 && !aimed) {
+      // A pole that lies across him passes beside his trunk and his head, on the side of the hand that holds it, and not through them. He is a line from the hips to the crown.
+      let foot = P[0]; let tall = P[5] + (P[5] - P[4]) * 0.8 - foot; let to = grip - foot; let b = dot(dir, tall); let e = dot(tall, tall); let c = dot(dir, to); let f = dot(tall, to);
+      let u = clamp((f - b * c) / max(e - b * b, 0.001), 0.0, 1.0); let t = clamp(b * u - c, -butt, tip); let v = clamp((b * t + f) / e, 0.0, 1.0); let off = to + dir * t - tall * v; let l = length(off);
+      if (l < 0.17 && abs(t) > 0.1) {
+        let out = to - tall * (f / e); let away = normalize(off + out * 0.12 + vec3f(0.001, 0.0, 0.0)); let lack = 0.17 - max(0.0, dot(off, away));
+        dir = normalize(dir + away * clamp(lack / max(abs(t), 0.25), 0.0, 0.7) * select(-1.0, 1.0, t > 0.0)); grip += away * min(lack, 0.1) * (1.0 - smoothstep(0.0, 0.5, abs(t)));
+      }
+    }
+    for (var s = 0u; s < 4u; s++) {
+      if (commands[w + 1u + s] == 0u) { continue; }
+      let at = half2(commands[w + 1u + s]);
+      // The part of the weapon that is as high as a man, and of that the place nearest to him.
+      var low = -butt; var high = tip;
+      let stair = steps[s];
+      if (abs(dir.y) > 0.05) { let t0 = (0.75 + stair - grip.y) / dir.y; let t1 = (1.72 + stair - grip.y) / dir.y; low = max(low, min(t0, t1)); high = min(high, max(t0, t1)); }
+      else if (grip.y > 1.75 + stair || grip.y < 0.7 + stair) { continue; }
+      if (low >= high) { continue; }
+      let t = clamp(dot(at - grip.xz, dir.xz) / max(dot(dir.xz, dir.xz), 0.01), low, high); let off = grip.xz + dir.xz * t - at; let l = length(off);
+      if (l >= 0.25) { continue; }
+      var side = vec2f(-dir.z, dir.x); side = side / max(length(side), 0.02); if (l > 0.02) { side = off / l; }
+      let lack = 0.25 - l; let away = vec3f(side.x, 0.0, side.y);
+      dir = normalize(dir + away * clamp(lack / max(abs(t), 0.3), 0.0, 0.7) * select(-1.0, 1.0, t > 0.0)); grip += away * min(lack, 0.12) * (1.0 - smoothstep(0.0, 0.5, abs(t)));
+    }
+    // Its point stops at the ground: who kneels leans on his blade and does not push it half a metre in. It slides out before him. On a stair the ground rises before or behind him, and under a low ceiling he takes the hand down first.
+    let rise = vec4f(half2(commands[w + 8u]), half2(commands[w + 9u])); let ceiling = half2(commands[w + 10u]).x; let lift = 0.22 * smoothstep(0.3, 0.6, start.y); let long = select(butt, 0.0, aimed);
+    if (ceiling > 0.0) { grip.y -= clamp(grip.y + max(dir.y * tip, -dir.y * long) + 0.03 - ceiling, 0.0, 0.3) * smoothstep(0.9, 1.3, grip.y); }
+    let may = reachOf(grip, dir, tip, long, rise, ceiling, lift);
+    if (dir.y < may.x || dir.y > may.y) { let y = clamp(dir.y, may.x, may.y); let out = normalize(vec2f(dir.x, dir.z - 0.05)); dir = vec3f(out.x, 0.0, out.y) * sqrt(1.0 - y * y) + Y * y; }
+    // Two walls that face different ways, the nearer first. What gets him out of one can bring him into the other, so each comes again. When he is still between the two after that, he stands the pole up.
+    for (var r = 0u; r < 6u; r++) {
+      let word = select(wall, commands[w + 7u], (r & 1u) == 1u); if (word == 0u) { continue; }
+      let plane = half2(word); let n = vec3f(cos(plane.x), 0.0, sin(plane.x));
+      grip -= n * clamp(dot(grip, n) + 0.06 - plane.y, 0.0, 0.25); let room = plane.y - 0.03 - dot(grip, n); let part = dot(dir, n); let front = part * tip - room; let rear = -part * butt - room;
+      if (max(front, rear) > 0.0) {
+        let turned = rear > front; let v = select(dir, -dir, turned); let k = clamp(room / select(tip, butt, turned), 0.0, 1.0);
+        // Up, unless it hung low already. The other end goes down.
+        let up = select(clamp((v.y - select(-0.35, 0.2, turned)) * 6.0, -1.0, 1.0) * 0.6, select(3.0, -3.0, turned), r > 1u); let u = normalize(v - n * dot(v, n) + Y * up * smoothstep(0.0, 0.3, max(front, rear)) + Y * 0.001);
+        var clearOf = n * k + u * sqrt(max(0.0, 1.0 - k * k));
+        // Up or down only as far as the ceiling and the ground let both its ends, and the rest along the wall.
+        let free = reachOf(grip, select(clearOf, -clearOf, turned), tip, long, rise, ceiling, lift); let y = select(clamp(clearOf.y, free.x, free.y), clamp(clearOf.y, -free.y, -free.x), turned);
+        if (abs(y - clearOf.y) > 0.0001) { let along = vec3f(-n.z, 0.0, n.x); clearOf = normalize(n * k + Y * y + along * select(-1.0, 1.0, dot(v, along) > 0.0) * sqrt(max(0.0, 1.0 - k * k - y * y))); }
+        dir = select(clearOf, -clearOf, turned);
+      }
+    }
+    // Raised, its other end would stand in the ground: he lifts the hand.
+    if (long > 0.5) { let b = grip - dir * long; let a = grip + dir * tip; grip.y += clamp(max(-0.06 + groundAt(b, rise) - b.y, 0.02 + groundAt(a, rise) - a.y), 0.0, lift); }
+    let wanted = between(first, dir); let bent = length(wanted.xyz); let turned = toward(keep, wanted.xyz * (2.0 * atan2(bent, wanted.w) / max(bent, 0.00001)), dt, 9.0); let angle = length(turned);
+    let delta = turn(turned / max(angle, 0.00001), angle); let shift = toward(keep + 3u, grip - start, dt, 2.0); grip = start + shift;
+    if (dot(delta.xyz, delta.xyz) > 0.000001 || dot(shift, shift) > 0.000001) {
+      // A left hand that lies on the weapon stays on it.
+      let lies = P[10] - start; let on = 1.0 - smoothstep(0.10, 0.17, length(lies - first * dot(lies, first)));
+      let left = mix(P[9], grip + qrot(delta, P[9] - start), on); let palm = qmix(G[9], qmul(delta, G[9]), on);
+      let hand = qmul(delta, G[16]); let offset = qrot(delta, P[16] - start); follow(14u, grip + offset, hand); P[30] = P[16] - offset; G[30] = qmul(delta, G[30]);
+      if (on > 0.0) { follow(7u, left, palm); }
+    }
+  }
+  held = toward(keep + 6u, held, dt, 2.0);
+  if (dot(held, held) > 0.000001) { let was = P[9]; follow(7u, was + held, G[9]); P[31] += P[9] - was; }
 }
 
 @compute @workgroup_size(${POSE_GROUP})
@@ -256,9 +396,14 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     let wrist=qmix(G[9],vec4f(0.,0.,0.,1.),.90);
     swingArm(7u,vec3f(-.31,1.31,-.366),wrist);
   }
+  if (skeleton == 0u && near) {
+    let keep = slot * 16u; if (fresh || planted > 0.0) { for (var i = 0u; i < 9u; i++) { cloth[keep + i].w = 0.0; } }
+    if (planted <= 0.0) { giveWay(c + ${CLEAR}u, commands[c + 35u], keep, select(min(frame.dt, 0.05), 1.0, fresh)); }
+  }
   // Into the world. Height scales everything, girth widens the trunk and limbs.
   let face = turn(Y, yaw); let tall = size.x;
   for (var b = 0u; b < BONES; b++) { P[b] = place + qrot(face, P[b] * tall); G[b] = qmul(face, G[b]); }
+  if (skeleton == 1u && commands[c + 35u] != 0u) { hooves(slot * 16u, place.y, tall, fresh, commands[c + 35u] == 2u, min(frame.dt, 0.05)); }
 
   if(skeleton==0u && speed.y>0.0){
     let hips=P[0].xz;
@@ -319,7 +464,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
       }
       // Cloaks stay behind the back and the legs.
       if (i >= 4u && i < 7u) { let back = qrot(face, Z); let legs = max(dot(P[21], back), dot(P[25], back)) + 0.1; let depth = dot(next, back); let floorAt = max(dot(anchor, back) - 0.02, select(-1e9, legs, i >= 5u)); if (depth < floorAt) { next += back * (floorAt - depth); } }
-      let d = normalize(next - anchor); next = anchor + d * down; cloth[o] = vec4f(next, 0.0); cloth[o + 1u] = vec4f(tip, 0.0);
+      let d = normalize(next - anchor); next = anchor + d * down; cloth[o] = vec4f(next, cloth[o].w); cloth[o + 1u] = vec4f(tip, cloth[o + 1u].w);
       let was = normalize(home - anchor); G[b] = qmul(between(was, d), G[p]);
       if (i >= 4u && i < 6u) { P[b + 1u] = anchor + qrot(G[b], restAt(b + 1u) - restAt(b)) * tall; }
     }

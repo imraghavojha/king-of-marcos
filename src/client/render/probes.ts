@@ -23,6 +23,8 @@ const atlas = (name: string): THREE.Data3DTexture => {
 export class Probes {
   private readonly volumes = new Map<string, Volume>();
   private readonly sheet = atlas('Probes');
+  /** At most 128 KiB per write, including the largest venues. */
+  private readonly packed = new Uint16Array(128 * 1024 / 2);
   private readonly low: Node[] = []; private readonly scale: Node[] = []; private readonly rows: Node[] = [];
   private shown: (Volume | null)[] = Array(SLOTS).fill(null); private dirty = true;
   /** Scales baked light, so a power cut or a new dawn does not need another bake. */
@@ -48,7 +50,7 @@ export class Probes {
   remove(name: string): void { if (this.volumes.delete(name)) this.dirty = true; }
 
   /** Keeps the nearest volumes loaded. */
-  update(eye: THREE.Vector3): void {
+  update(eye: THREE.Vector3, renderer?: THREE.WebGPURenderer): void {
     if (!this.volumes.size && !this.dirty) return;
     const distance = (v: Volume): number => {
       const far = (p: number, low: number, size: number): number => Math.max(low - p, 0, p - low - size);
@@ -60,6 +62,11 @@ export class Probes {
     for (const v of near) { if (next.length < SLOTS && row + v.counts[1] <= SIZE_Y) { next.push(v); row += v.counts[1]; } }
     if (!this.dirty && next.length === this.shown.filter(Boolean).length && next.every((v) => this.shown.includes(v))) return;
     this.dirty = false;
+    // three r188 uploads all 64 layers of a Data3DTexture on needsUpdate. Once the atlas exists,
+    // write just the occupied boxes before drawing. The CPU atlas remains valid for a new device.
+    const backend = renderer?.backend as unknown as { isWebGPUBackend?: boolean; device: GPUDevice; get(t: THREE.Data3DTexture): { texture?: GPUTexture } } | undefined;
+    const atlas = backend?.isWebGPUBackend ? backend.get(this.sheet).texture : undefined;
+    const texture = atlas?.width === WIDTH && atlas.height === SIZE_Y && atlas.depthOrArrayLayers === SIZE_XZ ? atlas : undefined;
     row = 0;
     for (let s = 0; s < SLOTS; s++) {
       const v = next[s];
@@ -68,13 +75,26 @@ export class Probes {
       v.row = row;
       const [nx, ny, nz] = v.counts;
       const out = this.sheet.image.data as unknown as Uint16Array;
+      const layer = nx * ny * 4, depth = Math.floor(this.packed.length / Math.max(1, layer));
       for (let channel = 0; channel < 3; channel++) {
-        for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) {
-          const from = ((z * ny + y) * nx) * 12, to = ((z * SIZE_Y + y + row) * WIDTH + channel * SIZE_XZ) * 4;
-          for (let x = 0; x < nx; x++) for (let k = 0; k < 4; k++) out[to + x * 4 + k] = v.data[from + x * 12 + channel * 4 + k];
+        for (let first = 0; first < nz; first += depth) {
+          const end = Math.min(nz, first + depth);
+          let offset = 0;
+          for (let z = first; z < end; z++) for (let y = 0; y < ny; y++) {
+            const from = ((z * ny + y) * nx) * 12, to = ((z * SIZE_Y + y + row) * WIDTH + channel * SIZE_XZ) * 4;
+            for (let x = 0; x < nx; x++) for (let k = 0; k < 4; k++) {
+              const value = v.data[from + x * 12 + channel * 4 + k];
+              out[to + x * 4 + k] = value;
+              if (texture) this.packed[offset++] = value;
+            }
+          }
+          if (texture && offset) backend!.device.queue.writeTexture(
+            { texture, origin: [channel * SIZE_XZ, row, first] }, this.packed.subarray(0, offset),
+            { bytesPerRow: nx * 8, rowsPerImage: ny }, [nx, ny, end - first],
+          );
         }
       }
-      this.sheet.needsUpdate = true;
+      if (!texture) this.sheet.needsUpdate = true;
       this.low[s].value.copy(v.origin);
       this.scale[s].value.set(1 / v.spacing.x, 1 / v.spacing.y, 1 / v.spacing.z);
       this.rows[s].value.set(nx, ny, nz, row);

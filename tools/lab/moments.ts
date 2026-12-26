@@ -1,6 +1,7 @@
 // npm run lab -- moments 09 [--game 8080] [--draw] [--seeds 3]   Can anybody miss the big moment? docs/SETPIECES.md, "The test".
 // Every failure comes with a picture of what that player saw: from the real game, or with --draw only as a drawing, which needs no GPU.
 // `npm run lab -- 09` and `all` play the same games and list the failures in LAB.md.
+import { OWN } from '../../src/client/core/strikes.ts';
 import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +19,10 @@ import { flat } from './players.ts';
 import { pool, worker } from './pool.ts';
 import { route } from './route.ts';
 import { loaded, stage, until } from './stage.ts';
-import { Audience, drawing, missed, type Seen } from './view.ts';
+import { loadScore } from '../../src/client/stage/missions.ts';
+import type { Frame, Score } from '../../src/client/stage/score.ts';
+import { addCulprit, Audience, drawing, missed, type Culprit, type Seen, type Ways } from './view.ts';
+import { Stage } from './witness.ts';
 
 /** How somebody misses a film: the ways the document names, and one who does nothing wrong. */
 export const HABITS = ['plays along', 'looks away', 'stops', 'runs back', 'shoots elsewhere', 'goes down', 'stays behind'] as const;
@@ -73,20 +77,20 @@ function outOfReach(g: Session['game'], from: Vec3, to: { at: Vec3; radius: numb
 export const unseen = <F extends { tick: number }>(falls: readonly F[], tries: readonly Seen[]) => falls.find((d) => { const then = tries.filter((x) => x.to > d.tick + 5); return then.length > 0 && then.every((x) => missed(x)); });
 
 /** Plays from the act of the big moment, and misbehaves whenever a new part of it begins. */
-export function watch(mission: string, level: () => SimOptions & { mission: Mission }, build: string, habit: Habit, seed = 1, which?: string): Watched {
-  const once = watchFrom(mission, level, build, habit, seed, which);
+export function watch(mission: string, level: () => SimOptions & { mission: Mission }, build: string, habit: Habit, seed = 1, which?: string, /** Puts the people of the mission's stage script before the lens as well. */ score: Score | null = null): Watched {
+  const once = watchFrom(mission, level, build, habit, seed, which, undefined, score);
   if (!once.misses.some((m) => m.rule === 'moment never began')) return once;
   // The lab puts players into the act somewhere. In the real game they come out of the act before, perhaps on a crane that sets them down in the middle of it.
   const { acts = [] } = level().mission, at = acts.findIndex((a) => a.id === (which ?? placeOf(mission, level)));
   if (at < 1 || !acts[at].big) return once;
-  const again = watchFrom(mission, level, build, habit, seed, acts[at].id, acts[at - 1].id);
+  const again = watchFrom(mission, level, build, habit, seed, acts[at].id, acts[at - 1].id, score);
   return again.misses.some((m) => m.rule === 'moment never began') ? once : again;
 }
 /** `from`: the act to start in, if it is not the one with the moment. */
-function watchFrom(mission: string, level: () => SimOptions & { mission: Mission }, build: string, habit: Habit, seed: number, which?: string, from?: string): Watched {
+function watchFrom(mission: string, level: () => SimOptions & { mission: Mission }, build: string, habit: Habit, seed: number, which?: string, from?: string, score: Score | null = null): Watched {
   const options = level(), act = which ?? placeOf(mission, level), own = bigActs(options.mission).includes(act), crew = habit === 'stays behind' ? 2 : 1;
   const recipe: Recipe = { mission, seed, players: ([{ id: 0, character: 'raghav', name: '' }, { id: 1, character: 'aadin', name: '' }] as Recipe['players']).slice(0, crew), ...(act && { act: from ?? act }) };
-  const session = new Session(recipe, options), { game } = session, { world } = game, g = game.s, audience = new Audience(world), who = recipe.players.map((_, i) => person(game, seed + i * 31, i)), wins = recipe.players.map((_, i) => contender(game, i));
+  const session = new Session(recipe, options), { game } = session, { world } = game, g = game.s, audience = Object.assign(new Audience(world), { own: OWN.has(recipe.mission) }), who = recipe.players.map((_, i) => person(game, seed + i * 31, i)), wins = recipe.players.map((_, i) => contender(game, i));
   if (habit === IMPATIENT) who[0].impatient = true;
   const known = new Set<string>();
   let s: Snapshot = { tick: 0, players: g.players, soldiers: g.army.view, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups }, events: SimEvent[] = [], began = -1, quiet = 0, away: [number, number] | null = null, back: Vec3 | null = null, elsewhere = 0, home = 0;
@@ -99,6 +103,8 @@ function watchFrom(mission: string, level: () => SimOptions & { mission: Mission
   const inner = middle.length ? middle : ids.slice(1, -1), later = new Set(inner.slice(((inner.length >> 1) + seed - 1) % (inner.length || 1)));
   const falls: { tick: number; step: string; up: number }[] = [];
   let bout = -1, over = false;
+  /** Who else stands there. As in the game, everything that has happened since the last look is told to them. */
+  let people = score && new Stage(score), frame: Frame | null = null, news: SimEvent[] = [];
   /** From now on he does what his habit is, with the thing that matters at this place. */
   const defy = (at: Vec3) => {
     const p = s.players[0].position, to = Math.atan2(p[0] - at[0], p[2] - at[2]);
@@ -133,7 +139,11 @@ function watchFrom(mission: string, level: () => SimOptions & { mission: Mission
     if (own && began < 0) { const wait = waitsFor(game); if (wait && s.players.some((p) => wait.inside(p.position))) came++; }
     // On the way there may be another moment. That one is watched by itself, and nobody refuses anything yet.
     const early = !!from && began < 0 && actOf(s) !== act, matters = early ? [] : mattersNow(game), fresh = matters.filter((m) => !known.has(m.step));
-    audience.after(session.tick, s, events, who.map((w) => w.look), matters, guideOf(game));
+    if (people) {
+      news.push(...events);
+      if (session.tick % 3 === 0) { try { frame = people.read(game, s, news); } catch { people = frame = null; } news = []; }
+    }
+    audience.after(session.tick, s, events, who.map((w) => w.look), matters, guideOf(game), frame);
     // What the worst picture looked like can only be drawn now.
     for (const seen of audience.watching) if (seen.worst?.tick === session.tick) pictures.set(seen, drawing(world, s, seen.worst.eye, matters.filter((m) => m.step === seen.step), `${habit}, "${seen.step}": ${Math.round(seen.worst.sight.reached * 100)}% of the rays arrive, ${Math.round(seen.worst.sight.height * 100)}% of the height`));
     if (hands) {
@@ -264,12 +274,64 @@ export function turnsText(list: readonly Verdict[], keys: ReadonlyMap<string, Re
   }).join('\n');
 }
 
+/** What one kind of player had before the lens in one step of one game, over all tries at it. */
+export interface Way1 extends Ways { step: string }
+export function ways(seen: readonly Seen[], /** Names of houses by their number. */ houses?: ReadonlyMap<number, string>): Way1[] {
+  const out = new Map<string, Way1>();
+  for (const { step, ways: w } of seen) if (w) {
+    let o = out.get(step);
+    if (!o) out.set(step, (o = { step, pictures: 0, blocked: 0, there: 0, by: [] }));
+    o.pictures += w.pictures; o.blocked += w.blocked; o.there += w.there;
+    for (const c of w.by) addCulprit(o.by, { ...c, thing: c.thing.replace(/house (\d+)$/, (all, id) => { const name = houses?.get(+id); return name ? `${all} (${name})` : all; }) });
+  }
+  return [...out.values()];
+}
+/** The folder of a hero building in tools/city/heroes, and the name a mission gives to what it has built itself. */
+export const housesOf = ({ cityIndex: c, mission }: SimOptions & { mission: Mission }): Map<number, string> => new Map([...(c?.buildings ?? []).flatMap((b, i): [number, string][] => { const name = c!.heroes?.[b.source]; return name ? [[i, name]] : []; }), ...(mission.structures ?? []).flatMap((b): [number, string][] => (b.name ? [[b.id, b.name]] : []))]);
+/** Of the pictures of a step, so many may have something in the way. */
+export const IN_WAY = 0.05;
+type From = { habit: Habit; seed: number };
+export interface Lens1 { place: string; step: string; /** Seed by seed, the pictures of all kinds together. */ seeds: { seed: number; pictures: number; share: number }[]; /** Over the bar in two of three seeds. */ over: boolean; /** Over all seeds. */ share: number; there: number; kinds: { habit: Habit; share: number; there: number }[]; /** The most first. `share`: of all pictures. `by`: the blocks or panels of it. */ things: { thing: string; share: number; by: (Culprit & From)[] }[] }
+/** What stood in the way, step by step. It reports and decides nothing. */
+export function lensOf(told: readonly { place: string; seed: number; habit: Habit; ways: readonly Way1[] }[]): Lens1[] {
+  const out: Lens1[] = [];
+  for (const place of [...new Set(told.map((t) => t.place))]) {
+    const mine = told.filter((t) => t.place === place);
+    for (const step of [...new Set(mine.flatMap((t) => t.ways.map((w) => w.step)))]) {
+      const all = mine.flatMap((t) => t.ways.filter((w) => w.step === step && w.pictures).map((w) => ({ ...w, habit: t.habit, seed: t.seed })));
+      const sum = (list: typeof all) => { const n = list.reduce((a, w) => a + w.pictures, 0); return { pictures: n, share: list.reduce((a, w) => a + w.blocked, 0) / n, there: list.reduce((a, w) => a + w.there, 0) / n }; };
+      if (!all.length) continue;
+      const { pictures, share, there } = sum(all), seeds = [...new Set(all.map((w) => w.seed))].sort((a, b) => a - b).map((seed) => { const { there: _, ...x } = sum(all.filter((w) => w.seed === seed)); return { seed, ...x }; });
+      const things = new Map<string, (Culprit & From)[]>();
+      for (const { by, habit, seed } of all) for (const c of by) {
+        const list = things.get(c.thing) ?? [], o = list.find((x) => x.part === c.part);
+        things.set(c.thing, list);
+        if (!o) list.push({ ...c, habit, seed }); else { const better = c.worst > o.worst; addCulprit([o], c); if (better) Object.assign(o, { habit, seed }); }
+      }
+      out.push({ place, step, seeds, share, there, over: seeds.filter((x) => x.share >= IN_WAY).length * 3 >= seeds.length * 2,
+        kinds: [...new Set(all.map((w) => w.habit))].map((habit) => { const { pictures: _, ...x } = sum(all.filter((w) => w.habit === habit)); return { habit, ...x }; }),
+        things: [...things].map(([thing, by]) => ({ thing, share: by.reduce((n, c) => n + c.n, 0) / pictures, by: by.sort((a, b) => b.n - a.n) })).sort((a, b) => b.share - a.share) });
+    }
+  }
+  return out;
+}
+export const ONLY = 'Only what the simulation knows is counted. Things that are only drawn (ropes, curtains, dust, smoke, flags) can hide the picture and are not in these numbers.';
+const pct = (v: number) => `${Math.round(v * 100)}%`, spot = (p: Vec3) => p.map((v) => v.toFixed(1)).join(' ');
+/** One line for each step over the bar, with what did it and where, and one for all the others. */
+export function lensText(list: readonly Lens1[]): string {
+  return [...[...new Set(list.map((l) => l.place))].map((place) => {
+    const mine = list.filter((l) => l.place === place), over = mine.filter((l) => l.over), under = mine.filter((l) => !l.over);
+    const say = ({ thing, share, by: [c] }: Lens1['things'][number]) => `${pct(share)} ${thing}${c.part ? `, mostly ${c.part}` : ''}, met at ${spot(c.at)}${thing.startsWith('piece ') ? ' of the piece' : ''}, hides ${c.player * 2 < c.matter ? 'what matters' : c.matter * 2 < c.player ? 'the player' : 'both'} (${c.habit}, seed ${c.seed}, ${Math.floor(c.tick / 1800)}:${((c.tick / 30) % 60).toFixed(1).padStart(4, '0')}, player at ${spot(c.me)})`;
+    return [`${place}: ${over.length ? `${over.length} of ${mine.length} steps over` : 'all steps under'}`, ...over.map((l) => `  over ${l.step}: ${l.seeds.map((x) => pct(x.share)).join(', ')} blocked, what matters is in ${pct(l.there)} of the pictures. Worst for ${[...l.kinds].sort((a, b) => b.share - a.share).slice(0, 2).map((k) => `${k.habit} ${pct(k.share)}`).join(', ')}. ${l.things.slice(0, 3).map(say).join('; ')}`), ...(under.length ? [`  under ${under.map((l) => `${l.step} ${l.seeds.map((x) => pct(x.share)).join('/')} (there ${pct(l.there)})`).join(', ')}`] : [])].join('\n');
+  }), ONLY].join('\n');
+}
+
 interface Turn { mission: string; act?: string; habit: Habit; seed: number }
-type Told = Pick<Watched, 'habit' | 'misses' | 'allowed' | 'recording'> & { best: string; looks: Look[] };
+type Told = Pick<Watched, 'habit' | 'misses' | 'allowed' | 'recording'> & { best: string; looks: Look[]; ways: Way1[] };
 
 export async function moments(args: string[], project: string): Promise<number> {
   const option = (name: string, or = '') => { const i = args.indexOf(`--${name}`); return i < 0 ? or : args[i + 1]; }, all = !args[0] || args[0] === 'all' || args[0].startsWith('--');
-  const build = simBuild(), wanted = (args[0]?.startsWith('yard-') ? [args[0]] : CAMPAIGN).filter((id) => all || id === args[0] || id.startsWith(`${args[0].padStart(2, '0')}-`)), list: { id: string; mission: string; miss: Miss }[] = [], told: (Told1 & { missed: boolean; counted: boolean })[] = [];
+  const build = simBuild(), wanted = (args[0]?.startsWith('yard-') ? [args[0]] : CAMPAIGN).filter((id) => all || id === args[0] || id.startsWith(`${args[0].padStart(2, '0')}-`)), list: { id: string; mission: string; miss: Miss }[] = [], told: (Told1 & { missed: boolean; counted: boolean; ways: Way1[] })[] = [];
   if (!wanted.length) { console.error('Which mission? npm run lab -- moments 09'); return 2; }
   const habits = HABITS.filter((h) => !option('habit') || h === option('habit')), turns: Turn[] = [], several = new Set<string>(), keys = new Map<string, Set<string>>(), /** One seed lets a single kind of player decide. */ seeds = option('seed') ? option('seed').split(',').map(Number) : Array.from({ length: Number(option('seeds', '3')) }, (_, i) => i + 1);
   for (const mission of wanted) {
@@ -283,7 +345,7 @@ export async function moments(args: string[], project: string): Promise<number> 
   await pool<Turn, Told>(fileURLToPath(import.meta.url), turns, build, ({ mission, act, habit, seed }, w) => {
     if (habit === habits[0]) console.log(`\n${mission}${several.has(mission) ? `, "${act}"` : ''}${seeds.length > 1 ? `, seed ${seed}` : ''}`);
     console.log(`${habit.padEnd(18)}${counted(w).length ? 'MISSED' : w.misses.length ? 'may miss' : 'saw it'}  ${w.best}${w.allowed.length ? `   (refused to look at ${w.allowed.join(' and ')}, one each time is allowed)` : ''}`);
-    told.push({ place: `${mission}${several.has(mission) ? `, "${act}"` : ''}`, habit, seed, never: w.misses.find((m) => m.rule !== 'moment missed')?.what ?? '', looks: w.looks, missed: !!w.misses.length, counted: !!counted(w).length });
+    told.push({ place: `${mission}${several.has(mission) ? `, "${act}"` : ''}`, habit, seed, never: w.misses.find((m) => m.rule !== 'moment missed')?.what ?? '', looks: w.looks, ways: w.ways, missed: !!w.misses.length, counted: !!counted(w).length });
     const name = `moment-${mission}${several.has(mission) ? `-${act}` : ''}-${habit.replace(/\W+/g, '-')}-${seed > 1 ? `s${seed}-` : ''}`;
     // What an earlier run of this tool found for the same player. It may be repaired by now.
     if (existsSync(REPORTS)) for (const old of readdirSync(REPORTS)) if (old.startsWith(name) && /^\d+$/.test(old.slice(name.length))) rmSync(join(REPORTS, old), { recursive: true });
@@ -314,13 +376,18 @@ export async function moments(args: string[], project: string): Promise<number> 
   // ---- The measure ----
   const list_ = verdicts(told);
   if (habits.length === HABITS.length) console.log(`\nSeen by six of seven, only the impatient one (${IMPATIENT}) may miss it${seeds.length > 1 ? `, in two of three seeds (${seeds.join(', ')})` : ''}:\n${verdictText(list_)}${keys.size ? `\n\nFirst hit and finish, which nobody may miss:\n${turnsText(list_, keys)}` : ''}`);
-  if (option('out')) writeFileSync(option('out'), JSON.stringify({ build, seeds, told: told.map(({ missed: _, counted: __, ...t }) => t), verdicts: list_ }));
+  const near = lensOf(told);
+  console.log(`\nSomething within 1.5 m of the lens that covers a third of the player or a quarter of what matters: under ${pct(IN_WAY)} of a step's pictures in two of three seeds. Only a report, it fails nothing:\n${lensText(near)}`);
+  if (option('out')) writeFileSync(option('out'), JSON.stringify({ build, seeds, lens: near, told: told.map(({ missed: _, counted: __, ...t }) => t), verdicts: list_ }));
   return (habits.length === HABITS.length ? list_.some((v) => !v.passes) : told.some((x) => x.counted)) ? 1 : 0;
 }
 
-const levels = new Map<string, ReturnType<typeof levelFor>>();
+const levels = new Map<string, ReturnType<typeof levelFor>>(), scores = new Map<string, Promise<Score | null>>(), houses = new Map<string, Map<number, string>>();
 worker<Turn, Told>(import.meta.url, async (t, build) => {
   if (!levels.has(t.mission)) levels.set(t.mission, levelFor(t.mission));
-  const { habit, misses, allowed, recording, seen } = watch(t.mission, await levels.get(t.mission)!, build, t.habit, t.seed, t.act);
-  return { habit, misses, allowed, recording, best: best(seen), looks: looks({ seen, misses }) };
+  if (!scores.has(t.mission)) scores.set(t.mission, loadScore(t.mission));
+  const level = await levels.get(t.mission)!;
+  if (!houses.has(t.mission)) houses.set(t.mission, housesOf(level()));
+  const { habit, misses, allowed, recording, seen } = watch(t.mission, level, build, t.habit, t.seed, t.act, await scores.get(t.mission)!);
+  return { habit, misses, allowed, recording, best: best(seen), looks: looks({ seen, misses }), ways: ways(seen, houses.get(t.mission)) };
 });

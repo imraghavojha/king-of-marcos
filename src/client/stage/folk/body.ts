@@ -21,6 +21,8 @@ const SIDED = new Set(['phoneFilm', 'phoneCall', 'bag', 'child', 'hugA', 'hugB',
 /** Two steps with each foot instead of one before they begin again. */
 const TWICE = new Set(['panic', 'hasten', 'urge', 'lookBack']);
 const PAIRS = [[6, 13], [7, 14], [8, 15], [9, 16], [10, 17], [11, 18], [12, 19], [20, 24], [21, 25], [22, 26], [23, 27]];
+/** How far chest and hips turn against each other: freely, and what is left after that. Radians, 30 and 12 degrees. */
+const FREE = 0.52, REST = 0.21;
 const HANDS = new Set([9, 10, 11, 12, 40, 41, 42, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 16, 17, 18, 19, 43, 44, 45, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74]);
 
 const t0 = new Float32Array(4), t1 = new Float32Array(4), t2 = new Float32Array(4), v0 = new Float32Array(3), ONE = Float32Array.of(0, 0, 0, 1);
@@ -148,8 +150,10 @@ export class Body {
     if (clip !== this.clip) {
       const both = this.clip?.at === 'move' && clip.at === 'move';
       if (this.clip) {
-        this.from.set(this.local);
-        this.fromRoot.set(this.root);
+        // From what the clips alone made of them. The finished pose has the look over the shoulder, the posture and the lean in it already, and
+        // they come on top again below: whoever changed clips three times in a second was wound up like a spring, by a hundred degrees.
+        this.from.set(this.bare);
+        this.fromRoot.set(this.bareRoot);
         this.fading = this.fade = both ? 0.25 : wish.fade;
       }
       // From one run into another the same foot stays in front. What happens once begins at the beginning.
@@ -180,6 +184,8 @@ export class Body {
       for (let j = 0; j < STORED; j++) qblend(this.local, j * 4, this.from, j * 4, this.local, j * 4, k);
       for (let c = 0; c < 3; c++) this.root[c] = this.fromRoot[c] + (this.root[c] - this.fromRoot[c]) * k;
     }
+    this.bare.set(this.local);
+    this.bareRoot.set(this.root);
     if (!wish.still) this.posture(clip);
     // A bang goes through the whole body: knees, back, shoulders, then the head turns. It dies away within a second.
     this.flinch += dt;
@@ -219,6 +225,20 @@ export class Body {
     this.bend(15, 0.022 * a * one);
   }
   private readonly kept: Flat = new Float32Array(BONES * 4);
+  /** The pose of the clips, before anything of this person's own comes on top. */
+  private readonly bare: Flat = new Float32Array(BONES * 4);
+  private readonly bareRoot: Flat = new Float32Array(3);
+  /** A back turns so far against the hips and no further, however many reasons there are to turn. Gently from FREE on, never beyond FREE + REST. */
+  private unwind() {
+    const { local } = this;
+    qmul(t0, 0, local, 4, local, SPINE2 * 4);
+    t2.set(local.subarray(CHEST * 4, CHEST * 4 + 4));
+    qmul(t1, 0, t0, 0, t2, 0);
+    const a = wrap(2 * Math.atan2(t1[1], t1[3])), most = Math.abs(a);
+    if (most <= FREE) return;
+    const back = -Math.sign(a) * (most - FREE - REST * (1 - Math.exp((FREE - most) / REST))) / 2;
+    for (const i of [SPINE2, CHEST]) this.tip(i, 0, back, 0);
+  }
 
   /** The same clip seen in a mirror. */
   private mirror() {
@@ -378,6 +398,7 @@ export class Body {
         qmul(local, i * 4, t0, 0, t2, 0);
       }
     }
+    if (!wish.still) this.unwind();
     for (let i = 0; i <= CHEST; i++) this.joint(i);
     for (const [i, share, tilt] of [[NECK, 0.55, 0.4], [HEAD, 1, 1]] as const) {
       this.joint(i);

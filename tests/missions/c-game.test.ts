@@ -18,7 +18,7 @@ test('campaign router covers standalone, saved, and walk sessions', async () => 
 test('every flag of the campaign is still earned somewhere in its mission', () => {
   for (const [folder, key, place] of [
     ['03-dine-in', 'meal/load', 'kitchen'],
-    ['04-new-year', 'stadium/encore', 'stadium'],
+    ['04-new-year', 'road/end', 'stadium'],
     ['06-home-court', 'front/coats', 'court'],
     ['07-high-water', 'rope/bank', 'river'],
     ['08-command-performance', 'actors/rope', 'theatre'],

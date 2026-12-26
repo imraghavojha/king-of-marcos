@@ -6,6 +6,7 @@ import type { ClientContext } from '../core/context.ts';
 import { city, type CityHost, type Part, type Zone } from '../world/buildings/api.ts';
 import type { PanelSpec } from '../world/buildings/chunks.ts';
 import type { MeshData } from '../world/buildings/mesh.ts';
+import { CourseBed, drawnAt } from '../world/buildings/carry.ts';
 import { Debris } from '../world/buildings/debris.ts';
 import type { Ask, Reply } from '../world/buildings/worker.ts';
 import type { Dress } from '../world/buildings/occupation.ts';
@@ -27,13 +28,13 @@ type Built = Extract<Reply, { solid: unknown }>;
 /** What missions may ask of the city, on the lean renderer's ready-made houses. Loose pieces and moving parts come from the game's own worker. */
 export class LeanBuildings implements CityHost {
   readonly moving = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, name: 'moving walls' }); readonly glass = new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.3, name: 'moving glass' });
-  readonly town: Town; private readonly index: CityIndex; private readonly ctx: ClientContext; private readonly heroes = new Map<string, string>(); private readonly debris: Debris;
+  readonly town: Town; private readonly index: CityIndex; private readonly ctx: ClientContext; private readonly heroes = new Map<string, string>(); private readonly debris: Debris; private readonly bed: CourseBed | null = null;
   private readonly broken = new Map<number, Set<number>>(); private readonly hidden = new Map<number, Set<number>>(); private readonly lent = new Map<number, Set<number>>();
   private worker: Worker | null = null; private readonly waiting = new Map<number, (r: Reply | null) => void>(); private asks = 0; private readonly loaded = new Set<string>();
   private constructor(gl: GL, ctx: ClientContext, index: CityIndex) {
     this.ctx = ctx; this.index = index; this.town = new Town(gl, ctx.assets, index, { detail: KNOBS.detail, full: 150, plain: 620 }); for (const [id, slug] of Object.entries(index.heroes ?? {})) this.heroes.set(id, slug);
     this.moving.userData.lean = { kind: 'wall' }; this.glass.userData.lean = { kind: 'wall' };
-    const loose = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, name: 'loose pieces' }); this.debris = new Debris(ctx.scene, loose, 'low', () => ctx.world, (b, p) => this.broken.get(b)?.has(p) ?? false); city.attach(this);
+    const loose = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, name: 'loose pieces' }); const course = ctx.level?.world.course; if (course?.def.pieces?.length) this.bed = new CourseBed(course); this.debris = new Debris(ctx.scene, loose, 'low', () => ctx.world, (b, p) => this.broken.get(b)?.has(p) ?? false, this.bed); city.attach(this);
   }
   static async open(gl: GL, ctx: ClientContext): Promise<LeanBuildings> { return new LeanBuildings(gl, ctx, loadCityIndex(ctx.level?.cityIndex ?? await ctx.assets.json<CityIndex>(INDEX_PATH))); }
 
@@ -62,7 +63,7 @@ export class LeanBuildings implements CityHost {
     }
   }
   light(building: string | number, share: number): void { this.town.light(typeof building === 'string' ? heroId(this.index, building) : building, share); }
-  rubble(specs: PanelSpec[], seed: number, push: Vec3, dusty = true): void { this.debris.spawn(specs, seed, push, null, dusty); }
+  rubble(specs: PanelSpec[], seed: number, push: Vec3, dusty = true): void { this.debris.spawn(specs, seed, push, null, dusty, true); }
 
   private ask(body: Ask): Promise<Reply | null> {
     if (!this.worker) {
@@ -95,5 +96,5 @@ export class LeanBuildings implements CityHost {
     this.debris.clear(); const before = [...this.broken]; this.broken.clear(); for (const [id, panels] of Object.entries(broken)) if (this.index.buildings[Number(id)]?.panels) this.mark(this.broken, Number(id), panels, true);
     for (const [id, panels] of before) this.refresh(id, [...panels]); for (const [id, panels] of this.broken) this.refresh(id, [...panels]);
   }
-  update(dt: number): void { this.debris.update(dt); void this.dress(dt); }
+  update(dt: number): void { const { bed, ctx } = this; if (bed) { bed.clock = drawnAt(ctx, bed.course); bed.gone = (ctx.snapshot?.course ?? bed.course.state).gone; } this.debris.update(dt); void this.dress(dt); }
 }

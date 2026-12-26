@@ -9,6 +9,7 @@ import { nits, surface, markStatic, render } from '../../../../src/client/render
 import { locate, reachOf, seen as visible } from './see.mjs';
 import { fogDepth } from '../../../../src/client/render/fog.ts';
 import { expand512 } from '../../../../src/client/world/terrain/fallback.ts';
+import { lived, peel } from '../../../../src/client/world/buildings/paint.ts';
 
 // Globs, so that a checkout in which the library has not been built yet still runs, only without its props.
 const library = Object.values(import.meta.glob('./library.json', { eager: true, import: 'default' }))[0];
@@ -38,23 +39,28 @@ function array(bytes, colour, tier, compressed) {
 }
 
 function materials(maps, small, lamps) {
-  const { Discard, Fn, attribute, cameraViewMatrix, dFdx, dFdy, faceDirection, float, int, max, mix, mod, floor, normalWorldGeometry, positionWorld, select, texture, uv, varying } = TSL;
+  const { Discard, Fn, If, cameraPosition, smoothstep, attribute, cameraViewMatrix, dFdx, dFdy, faceDirection, float, int, max, mix, mod, floor, normalWorldGeometry, positionWorld, select, texture, uv, varying } = TSL;
   const flat = (node) => { const v = varying(node); v.setInterpolation?.('flat'); return v; };
   const tint = varying(attribute('tint', 'vec4')), info = attribute('info', 'vec4').mul(255).add(0.5).floor(), layer = flat(info.x), metal = varying(info.y.div(255)), open = varying(info.z.div(255)), flags = flat(info.w);
   const has = (bit) => mod(floor(flags.add(0.5).div(bit)), 2).greaterThan(0.5);
   const make = (cut) => {
     const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }), at = uv(), depth = int(layer.add(0.5));
     const a = texture(maps[0], at).depth(depth), b = texture(maps[1], at).depth(depth), base = a.rgb.mul(tint.rgb.mul(tint.rgb)).mul(4);
+    // Painted walls are what everybody stands in front of. Their coordinates are metres along the wall and above the floor, 0.6 to one repeat.
+    const painted = layer.sub(library.painted ?? -9).abs().lessThan(0.5).and(normalWorldGeometry.y.abs().lessThan(0.3)), away = positionWorld.sub(cameraPosition).length();
     m.colorNode = Fn(() => {
       if (cut) Discard(a.a.lessThan(0.42));
-      return base.mul(mix(0.5, 1, open)).clamp(0.012, 0.86);
+      const color = base.mul(mix(0.5, 1, open)).toVar();
+      if (!cut) If(painted.and(away.lessThan(16)), () => { color.mulAssign(lived(at.x.mul(0.6), at.y.mul(0.6))); });
+      return color.clamp(0.012, 0.86);
     })();
     m.roughnessNode = b.b; m.metalnessNode = metal; m.aoNode = b.a.mul(open);
     // From the lie of the texture on the surface, so no tangents are stored.
     m.normalNode = Fn(() => {
       const n = normalWorldGeometry.normalize().mul(faceDirection).toConst(), px = dFdx(positionWorld).toConst(), py = dFdy(positionWorld).toConst(), ux = dFdx(at).toConst(), uy = dFdy(at).toConst();
       const p = py.cross(n).toConst(), q = n.cross(px).toConst(), t = p.mul(ux.x).add(q.mul(uy.x)).toConst(), s = p.mul(ux.y).add(q.mul(uy.y)).toConst();
-      const scale = max(t.dot(t), s.dot(s)).max(1e-14).inverseSqrt(), tilt = b.rg.mul(2).sub(1).toConst();
+      const scale = max(t.dot(t), s.dot(s)).max(1e-14).inverseSqrt(), tilt = b.rg.mul(2).sub(1).toVar();
+      if (!cut) If(painted.and(away.lessThan(3)), () => { tilt.addAssign(peel(at.mul(0.6)).mul(0.17).mul(smoothstep(3, 1.2, away))); });
       return cameraViewMatrix.transformDirection(t.mul(tilt.x.mul(scale)).add(s.mul(tilt.y.mul(scale))).add(n.mul(tilt.dot(tilt).oneMinus().max(0.05).sqrt())).normalize());
     })();
     m.emissiveNode = nits(base, tint.a.mul(tint.a).mul(1200).mul(select(has(1), small, float(0)).add(select(has(2), lamps, float(0))).add(select(has(32), float(1), float(0)))));
@@ -64,14 +70,16 @@ function materials(maps, small, lamps) {
   // Soft marks on the ground: stains, paint, tyre tracks. Blended over the paving, and wet like it.
   const mark = make(false);
   mark.transparent = true; mark.depthWrite = false; mark.side = THREE.FrontSide; mark.polygonOffset = true; mark.polygonOffsetFactor = -2; mark.polygonOffsetUnits = -4;
-  mark.opacityNode = texture(maps[0], uv()).depth(int(layer.add(0.5))).a;
+  // The round grey clouds in the paint (`mark_dirt_wall`) look like a dirty lens. They lie in the mesh, so they are left out here.
+  const [page = -9, x = 0, y = 0, w = 0, h = 0] = library.clouds ?? [], spot = uv().mul(library.size).sub(TSL.vec2(x, y)), shown = select(layer.sub(page).abs().lessThan(0.5).and(spot.x.greaterThan(0)).and(spot.y.greaterThan(0)).and(spot.x.lessThan(w)).and(spot.y.lessThan(h)), 0, 1);
+  mark.opacityNode = texture(maps[0], uv()).depth(int(layer.add(0.5))).a.mul(shown);
   // Stains take light away and give none back. Lit like a surface they would mirror the sky when wet and come out lighter than the paving.
   const stain = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   // Its own colour does not count either, or mist would turn it into a pale patch. As with the shade under cars it fades with the mist in front of it.
   stain.colorNode = TSL.vec3(0); stain.blending = THREE.CustomBlending; stain.blendSrc = stain.blendSrcAlpha = THREE.ZeroFactor; stain.blendDst = THREE.OneMinusSrcAlphaFactor; stain.blendDstAlpha = THREE.OneFactor;
   stain.opacityNode = Fn(() => {
     const ray = positionWorld.sub(TSL.cameraPosition).toConst(), away = ray.length().max(0.001).toConst();
-    return texture(maps[0], uv()).depth(int(layer.add(0.5))).a.mul(fogDepth(ray.div(away), away).mul(-2).exp());
+    return texture(maps[0], uv()).depth(int(layer.add(0.5))).a.mul(shown).mul(fogDepth(ray.div(away), away).mul(-2).exp());
   })();
   for (const m of [mark, stain]) m.userData.lean = { skip: true };
   return [make(false), make(true), mark, stain];

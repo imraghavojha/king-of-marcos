@@ -26,11 +26,14 @@ function door(v: Car): Vec3 {
     dz = -Math.cos(v.yaw);
   return [v.position[0] - dz * side + dx * 0.4, v.position[1], v.position[2] + dx * side + dz * 0.4];
 }
-/** The car whose pedal he could reach with his brick from here. */
+/**
+ * The car whose pedal he could reach with his brick from here. Never one that the mission locks and gives back: whoever had a brick in his hand
+ * stood at the door of the truck of mission 1, could not get in, and walked 1200 metres.
+ */
 export function pedal(g: Game, p: PlayerState) {
   if (p.holding !== 'brick' || p.vehicle !== null || p.health <= 0) return;
   for (const v of g.s.vehicles) {
-    if (!v.health || v.occupants.length || v.runaway || v.throttleLocked || v.route || !PEDAL.has(v.kind) || Math.abs(v.speed) > 1) continue;
+    if (!v.health || v.occupants.length || v.runaway || v.throttleLocked !== undefined || v.route || !PEDAL.has(v.kind) || Math.abs(v.speed) > 1) continue;
     const at = door(v),
       left = (p.position[0] - v.position[0]) * Math.cos(v.yaw) - (p.position[2] - v.position[2]) * Math.sin(v.yaw) < 0;
     // Generous, but only on the driver's side. From the other side use still means get in.
@@ -69,8 +72,8 @@ export function runaway(g: Game, v: Car): InputFrame | null {
   return straight;
 }
 
-/** After it has moved. `before`: how fast it went. */
-export function rolled(g: Game, v: Car, before: number) {
+/** After it has moved. `before` and `after`: how fast it went, and how fast it will go once it has lost what it is losing. */
+export function rolled(g: Game, v: Car, before: number, after: number) {
   const s = g.s;
   let cargo = 0;
   for (const tank of s.tanks) {
@@ -97,9 +100,9 @@ export function rolled(g: Game, v: Car, before: number) {
     tank.velocity = [...v.velocity];
   }
   if (!v.runaway || s.time <= v.runaway - LASTS) return;
-  const lost = before - v.speed;
+  const lost = before - after;
   // A man costs it a little. A wall, a spear or a tower costs it everything.
-  if (before < 5 || (lost < 4 && v.speed > 1.5)) return;
+  if (before < 5 || (lost < 4 && after > 1.5)) return;
   delete v.runaway;
   const at: Vec3 = [v.position[0] - Math.sin(v.yaw) * handling[v.kind].length * 0.6, v.position[1] + 0.8, v.position[2] - Math.cos(v.yaw) * handling[v.kind].length * 0.6];
   g.events.push({ type: 'crash', vehicle: v.id, position: at, speed: before, load: cargo });

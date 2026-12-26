@@ -380,3 +380,23 @@ test('a prepared pose at rest is worked out again where the ground has taken it'
   falls.ride(m, c);
   assert.ok(!m.frozen && Math.abs(motion.x - 0.6) < 1e-6 && Math.abs(motion.y - 3) < 1e-6);
 });
+
+test('a bullet lifts nobody: one foot stays within 12 centimetres of the ground until his hips come down, 25 with the heaviest gun', () => {
+  const rows: string[] = [], c = ctx();
+  for (const gun of ['huntingRifle', 'battleRifle', 'leverAction', 'fiftyCal', 'pumpShotgun', 'doubleBarrel', 'beltFed', 'carbine'] as const)
+    for (const unit of ['levy', 'knight'] as const)
+      for (const pace of [0, 4.2])
+        for (const part of ['torso', 'arm', 'head'] as const)
+          for (const seed of [4, 9, 23]) {
+            const m = soldier(seed), renderer = crowd(), falls = new Falls(renderer);
+            m.outfit = dressUp(data, lookOf(unit, 33));
+            m.vz = pace;
+            falls.start(m, renderer, 0, fire(m, c, gun, part, seed));
+            m.alive = false;
+            const { p, start } = (falls as unknown as { pool: { man?: Man; p: Vector3[]; start: Vector3[] }[] }).pool.find((b) => b.man === m)!, sole = Math.min(start[22].y, start[26].y), hips = p[0].y;
+            let up = 0;
+            for (let k = 0; k < 60 && p[0].y > hips * 0.6; k++) { falls.update(dt, c, renderer); up = Math.max(up, Math.min(p[22].y, p[26].y) - sole); }
+            if (up > (gun === 'fiftyCal' ? 0.25 : 0.12)) rows.push(`${gun} ${unit} ${pace} ${part} ${seed}: ${(up * 100).toFixed(0)} cm`);
+          }
+  assert.deepEqual(rows, []);
+});

@@ -48,6 +48,11 @@ function hulls(name: string, flags: number): Hull[] {
     }
   return parts;
 }
+/** What a parked car stands on: the ground, or the paving of a house that lies on it. Also for the picture (client/vehicles), or the two stand apart. */
+export function parkedOn(w: World, x: number, z: number) {
+  const ground = w.ground?.heightAt(x, z) ?? 0;
+  return Math.max(ground, w.groundHeight(x, z, ground + 0.5, true));
+}
 const key = (x: number, z: number) => Math.floor(x / 7) + 65536 * Math.floor(z / 7);
 const empty: ParkedBody[] = [];
 /** Cars are separate from building panels. The broad phase includes a one-cell
@@ -65,7 +70,7 @@ export class Parking {
       const [model, x, z, yaw, , flags] = file.cars[id],
         c = Math.cos(yaw),
         s = Math.sin(yaw);
-      const height = (u: number, v: number) => w.ground?.heightAt(x + c * u + s * v, z - s * u + c * v) ?? 0;
+      const height = (u: number, v: number) => parkedOn(w, x + c * u + s * v, z - s * u + c * v);
       const y = (height(0, -1.35) + height(0, 1.35) + height(-0.75, 0) + height(0.75, 0)) / 4;
       const home = { id, x, y, z, yaw, health: flags & 8 ? 0 : flags & 16 ? 55 : 100, burn: 0 };
       const car = { home, state: home, c, s, hulls: hulls(file.models[model], flags), stamp: 0, cell: NaN };

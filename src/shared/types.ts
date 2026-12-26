@@ -137,6 +137,10 @@ export interface VehicleState {
   /** As for players: its driver's line is stuck, and it should be so many ticks further on. */
   behind?: number;
   slip?: number;
+  /** After a tug at the handbrake: for so many steps its tail still slides. Only a player's own hand sets it, see vehicle.ts. */
+  slide?: number;
+  /** What a car with tyres remembers besides, as whole numbers in the order of FIELDS in car-grid.ts. Only there while car.ts moves it. */
+  chassis?: number[];
   throttleLocked?: boolean;
   /** Nobody drives, a brick lies on the pedal. Until this tick at the latest. It moves off 240 ticks before that. */
   runaway?: number;
@@ -181,7 +185,8 @@ export interface Snapshot {
   lightsOut?: number;
   weather?: WeatherId;
   hour?: number;
-  pickups?: { position: Vec3; reward: WeaponId | "heal" | "repair" | "ammo" | import('./toss.ts').Junk }[];
+  /** `owner`: a player dropped it as he went down. Only the host needs to know, it does not go over the network. */
+  pickups?: { position: Vec3; reward: WeaponId | "heal" | "repair" | "ammo" | import('./toss.ts').Junk; owner?: PlayerId }[];
   fires?: { position: Vec3; radius: number; ticks: number }[];
   /** Every signal the mission has given, and at which tick last. Whoever joins late can see from it what has happened. */
   told?: { id: string; at: number }[];
@@ -268,8 +273,8 @@ export type SimEvent =
   | { type: 'crash'; vehicle: EntityId; position: Vec3; speed: number; load: number }
   /** Somebody who suspects nothing hears it, and turns after so many ticks. `goes`: he is the one who walks over. */
   | { type: 'heard'; soldier: number; position: Vec3; goes: boolean; ticks: number }
-  /** must: whoever hears it cannot go on without it, see client/core/turns.ts. */
-  | { type: 'line'; speaker: string; id: string; must?: boolean }
+  /** must: whoever hears it cannot go on without it, see client/core/turns.ts. by: the soldiers who could have said it, the likeliest first, see sim/voices.ts. */
+  | { type: 'line'; speaker: string; id: string; must?: boolean; by?: number[] }
   | { type: 'mission'; id: string; phase: string; at?: Vec3 };
 
 export interface Hit {

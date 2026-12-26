@@ -24,6 +24,8 @@ function lowest(name: string, lie: number, side: number, size: number) {
   }
   return low;
 }
+/** A colour as the kit wants it: factors on the square root of the light. */
+const tone = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => round(Math.sqrt(v > 0.04045 ? ((v + 0.055) / 1.055) ** 2.4 : v / 12.92)));
 const props = THINGS.flatMap((t) => {
   let name = t.name;
   if (!library.models[name]) {
@@ -33,7 +35,7 @@ const props = THINGS.flatMap((t) => {
     if (!name) return [];
   }
   const y = t.y ?? w.groundHeight(t.at[0], t.at[1], GROUND + 1.5) - lowest(name, t.lie ?? 0, t.side ?? 0, t.size ?? 1) + 0.005 + (t.up ?? 0);
-  return [[name, round(t.at[0]), round(y), round(t.at[1]), t.turn, t.lie ?? 0, t.side ?? 0, t.size ?? 1, 0, null, 'way ' + Math.floor(t.at[1] / 16), t.depth, 'run']];
+  return [[name, round(t.at[0]), round(y), round(t.at[1]), t.turn, t.lie ?? 0, t.side ?? 0, t.size ?? 1, t.tint ? tone(t.tint) : 0, null, 'way ' + Math.floor(t.at[1] / 16), t.depth, 'run']];
 });
 // In pieces of sixteen metres, so that what lies behind somebody need not be drawn. A place without a building: no panels, no origin, no rooms. It waits for the signal.
 const site = { slug: 'arba-run', shows: { run: 'run/dressed' }, props };

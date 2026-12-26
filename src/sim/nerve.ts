@@ -3,6 +3,7 @@ import type { Vec3 } from '../shared/types.ts';
 import { WEAPON_STATS } from '../shared/weapons.ts';
 import { leads } from './answers.ts';
 import { anim as A, unit as U, counter } from './state.ts';
+import { buried } from './heed.ts';
 import { mannered } from './manner.ts';
 import { contact, reel } from './body.ts';
 
@@ -14,7 +15,7 @@ import { contact, reel } from './body.ts';
 // 3. He decides, by trade, company, courage and temper: shields up, cover,
 //    pray, run, or charge. After that the ordinary army code has him again.
 
-export const HOLD = { none: 0, shield: 1, pray: 2, shout: 3, toss: 4, yield: 5 } as const;
+export const HOLD = { none: 0, shield: 1, pray: 2, shout: 3, toss: 4, yield: 5, /** In dust so thick that he sees nothing (gust.ts). */ dust: 6 } as const;
 
 const NEAR = 10,
   // The start travels down a column at about this many ticks per metre.
@@ -165,7 +166,7 @@ function listen(g: Game) {
       const from = e.cause === 'bullet' ? gun : e.cause === 'blast' ? blast : null;
       const sx = from ? from[0] : x - (f[0] / l) * 8,
         sz = from ? from[2] : z - (f[2] / l) * 8;
-      if (leads(g, e.soldier, e.unit)) officerDown(g, x, y, z, sx, sz);
+      if (leads(g, e.soldier, e.unit) && !buried(g, e.soldier)) officerDown(g, x, y, z, sx, sz);
       else startle(g, x, y, z, sx, sz, e.cause === 'melee' ? 6 : NEAR);
     }
   }
@@ -611,9 +612,17 @@ export function standing(g: Game, i: number, d: number) {
     b = a.view,
     what = a.hold[i];
   // Nobody finishes a prayer with an enemy at arm's length.
-  if (!a.holdTicks[i] || !--a.holdTicks[i] || (what !== HOLD.yield && d < (what === HOLD.pray ? 2.2 : 4.5)) || a.panic[i] || a.rage[i]) {
+  if (!a.holdTicks[i] || !--a.holdTicks[i] || (what !== HOLD.yield && what !== HOLD.dust && d < (what === HOLD.pray ? 2.2 : 4.5)) || a.panic[i] || a.rage[i]) {
     a.hold[i] = a.holdTicks[i] = 0;
     return false;
+  }
+  if (what === HOLD.dust) {
+    // One in three turns about and looks for him. The others keep their arm before their face.
+    const looks = b.look[i] % 3 === 0;
+    if (looks) b.yaw[i] += 0.045 * Math.sin((g.s.time + b.look[i]) * 0.06);
+    b.anim[i] = looks ? A.idle : b.look[i] % 3 === 1 ? A.cower : A.flinch;
+    b.phase[i] = looks ? (b.phase[i] + 0.03) % 1 : 0.4 + 0.12 * Math.sin((g.s.time + b.look[i]) * 0.5);
+    return true;
   }
   b.yaw[i] = Math.atan2(b.x[i] - a.sourceX[i], b.z[i] - a.sourceZ[i]);
   b.anim[i] = what === HOLD.yield ? A.cower : what === HOLD.pray ? A.pray : what === HOLD.shout ? A.cheer : what === HOLD.toss ? A.throw : b.shield[i] ? A.shieldWall : A.brace;
