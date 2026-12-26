@@ -1,0 +1,11 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1226-0547; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+1211 position writes
+03-dine-in 4 1 19839 true  205s yes 147964 player animator at 60 Hz 3 blows 579 cases
+tow 0 
+lift 19 lane 5 s406 13472 13477 0.006 src/sim/army.ts:752 armyTick rise
+float 43 among 0 s126 801 1111 1.5438 src/sim/army.ts:579 army state (writer unknown) clearance
+jerk 370 ride 6 s618 14776 14779 38.6281 content/missions/03-dine-in/ride.ts:156 hunt change in speed
+through 66 among 0 s165 998 1503 0.37 src/sim/army.ts:579 army state (writer unknown) column (steelColumn) of 1965
+snap 52 house 3 s297 8634 8634 0.0333 src/sim/army.ts:745 armyTick down to upright
+statue 8 supper through s273 7986 7997 0.9 src/sim/kick.ts:267 flying sign above 0.00m
+slide 21 house 3 p3 8716 8731 0.3702 src/shared/movement.ts:715 walk ball of shoe
