@@ -1,0 +1,46 @@
+Machine at fc27be141 of 2026-12-26 11:28, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# without the ruin 12 fall
+# lies 0 fall
+# tilted 0 fall
+# Subtest: nobody walks or runs the right side of the bridge down to the street while it lies there
+ok 1 - nobody walks or runs the right side of the bridge down to the street while it lies there
+  ---
+  duration_ms: 25840.346884
+  type: 'test'
+  ...
+# Subtest: a waist-high piece of cover at least two metres long is left within six metres of where the parapet broke
+not ok 2 - a waist-high piece of cover at least two metres long is left within six metres of where the parapet broke
+  ---
+  duration_ms: 4.538371
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00021700-51873/tree/tests/missions/ruin-13.test.ts:43:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(near.length)
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: 0
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00021700-51873/tree/tests/missions/ruin-13.test.ts:45:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 26720.681456
