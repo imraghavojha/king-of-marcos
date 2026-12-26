@@ -134,3 +134,27 @@ test('floor eight lands on dry ground, with one travelling boom and a late tail'
     assert.deepEqual(times('splash.big'), []);
   }
 });
+
+test('directions in the ring and arena reach the player without revealing distant enemy talk', () => {
+  function hear(speaker, id, distance) {
+    const { scene } = stage(), heard = [];
+    Object.defineProperty(scene.host, 'secret', { get: () => true });
+    scene.mixer.play = (...args) => heard.push(args);
+    scene.bank.seconds = () => 1.5;
+    scene.cues.staged({ speaker, id, position: [0, 1.6, -distance] });
+    scene.cues.line({ type: 'line', speaker, id });
+    scene.cues.update();
+    return heard[0].slice(1, 6);
+  }
+  assert.deepEqual(hear('student', 'Up here! Up! Come on!', 33), [0, 1.6, -33, 0, URGENT | NOW]);
+  assert.deepEqual(hear('dhruv', 'Lights. They found the breakers.', 1), [0, 1.6, -1, 0, URGENT | NOW]);
+  assert.deepEqual(hear('guard', 'Over there!', 33), [0, 1.6, -33, 0, FAR | NOW]);
+});
+
+test('the rising boards leave room for the student at the ring', () => {
+  const { scene } = stage(), heard = [];
+  scene.mission = '04-new-year';
+  scene.mixer.play = (id, x, y, z, db) => heard.push([id, db]);
+  scene.cues.signal('mouth/opens', [0, 1.6, -10]);
+  assert.deepEqual(heard, [['heave.creak.wood', -6], ['chain', 5], ['crowd.roar', -10]]);
+});

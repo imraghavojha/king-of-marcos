@@ -232,10 +232,13 @@ export class Cues {
       const [x, y, z] = (e.speaker !== 'player' && at?.position) || speaker?.position || [mixer.ear.x + mixer.ear.fx * 3, mixer.ear.y, mixer.ear.z + mixer.ear.fz * 3];
       // Whose turn it is has been settled in core/turns.ts. Only somebody who shouts comes into another's sentence. The mixer waits for a line that is still being decoded.
       // What the other side says to itself further off is theirs: dull, and more of the room than of the man. You may guess at it.
-      const theirs = speaker || own || !at?.position || !this.scene.host.secret || mixer.distance(x, y, z) < 7 ? 0 : FAR;
+      // The student calls across the burning ring and the friend warns about the breakers.
+      // Both address us even if the guards have not yet noticed the players.
+      const guide = key === 'line.student.up-here-up-come-on' || key === 'line.dhruv.lights-they-found-the-breakers';
+      const theirs = guide || speaker || own || !at?.position || !this.scene.host.secret || mixer.distance(x, y, z) < 7 ? 0 : FAR;
       const wait = Math.max(AHEAD, this.scene.friends.until - mixer.now, this.busy - mixer.now, Math.min(2.6, this.scene.fight.roarUntil - mixer.now)), length = bank.seconds(key);
       // Beside men who must not hear it a friend speaks to you and not to the street: near he is clear because it is quiet, ten metres off he is hardly there. The others do not shout either.
-      const low = e.speaker === 'phone' || !this.scene.host.secret || shouted(e.id) ? 0 : speaker ? -13 - (own ? 0 : Math.min(9, 14 * Math.log10(Math.max(1, mixer.distance(x, y, z) / 2)))) : -8;
+      const low = guide || e.speaker === 'phone' || !this.scene.host.secret || shouted(e.id) ? 0 : speaker ? -13 - (own ? 0 : Math.min(9, 14 * Math.log10(Math.max(1, mixer.distance(x, y, z) / 2)))) : -8;
       mixer.play(key, x, y, z, Math.min(low, at?.quiet ? QUIET : 0), own ? FLAT : theirs ? NOW | FAR : URGENT | NOW, 1, wait);
       this.busy = Math.max(this.busy, mixer.now + wait + length + 0.15);
       if (mixer.now > this.speakUntil) this.speakFrom = mixer.now + wait;

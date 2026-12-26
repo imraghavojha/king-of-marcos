@@ -129,7 +129,7 @@ export const DETAIL: Record<string, Record<string, Told>> = {
     'life/string': thing, 'life/end': thing, 'life/fall': thing, 'life/wall': thing, 'life/shirt': thing, 'life/hidden': thing, 'life/scraps': thing,
     // Torches along the line he will ride, and 2.3 s later he rides it.
     'rider/lane#': t(['horse.neigh', 5, 0, WARN], ['fire.catch', 3, 0.15, OPEN], ['fire.catch', 3, 0.4, OPEN], ['fire.catch', 3, 0.65, OPEN], ['horse.snort', 6, 1.6, URGENT]), 'rider/rides#': t(['tell.hooves', 7, 0, WARN], ['strike.shout', 3, 0.2, OPEN]), 'rider/falls': t(['horse.scream', 4, 0, OPEN], ['break.wood', 5, 0.1], ['body.slam', 5, 0.3], ['crowd.gasp', 4, 0.3, OPEN | NOW]),
-    'crowd/coins': t(['coins', 4], ['coins', 3, 0.3], ['imp.cloth', 0, 0.5]), 'mouth/opens': t(['heave.creak.wood', 5, 0, OPEN], ['chain', 5, 0.1], ['crowd.roar', -6, 0.5, OPEN | NOW]),
+    'crowd/coins': t(['coins', 4], ['coins', 3, 0.3], ['imp.cloth', 0, 0.5]), 'mouth/opens': t(['heave.creak.wood', -6, 0, OPEN], ['chain', 5, 0.1], ['crowd.roar', -10, 0.5, OPEN | NOW]),
   },
   '05': {
     // Men in the reeds. One goes along beside them, stops half a second late, and breathes; two seconds before he pulls his string he has heard them.
