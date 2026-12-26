@@ -1,0 +1,11 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1226-0547; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+0 position writes
+06-home-court 4 1 16769 true  441s yes 131260 player animator at 60 Hz 21 blows 1187 cases
+tow 23 star 11 p0 15843 15925 5.0085 swept/banner src/shared/stunts.ts:69 to constant speed
+lift 42 roof 10 p1 14522 14592 0.0632 swept/rungs src/shared/stunts.ts:69 to rise
+float 75 star 11 p0 15840 15925 14.6245 swept/banner src/shared/stunts.ts:69 to clearance
+jerk 841 yard 0 s217 618 622 5.7883 src/sim/space.ts:66 shift change in speed
+through 56 board runs p0 10785 10818 0.44 climb/rail src/shared/stunts.ts:69 to piece board, from one side to the other
+snap 130 yard 0 s255 929 929 0.0333 src/sim/army.ts:745 armyTick down to upright
+statue 16 board brake p0 10242 10253 0.5 src/shared/movement.ts:825 walk board floor 2.81m
+slide 4 star 11 p3 16253 16264 0.2315 src/shared/movement.ts:715 walk ball of shoe
