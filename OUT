@@ -1,0 +1,125 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: places survive the trip through world space, and the stand is full
+ok 1 - places survive the trip through world space, and the stand is full
+  ---
+  duration_ms: 1.019004
+  type: 'test'
+  ...
+# Subtest: squeezed in beside the lockers one is still in the cell, and is sent to its door
+ok 2 - squeezed in beside the lockers one is still in the cell, and is sent to its door
+  ---
+  duration_ms: 3197.59345
+  type: 'test'
+  ...
+# Subtest: out by the back door of a cell, the marker leads round behind the cells and does not jump to and fro
+ok 3 - out by the back door of a cell, the marker leads round behind the cells and does not jump to and fro
+  ---
+  duration_ms: 3054.955939
+  type: 'test'
+  ...
+# Subtest: hands are tied, and nobody has to do anything about it
+ok 4 - hands are tied, and nobody has to do anything about it
+  ---
+  duration_ms: 5336.930369
+  type: 'test'
+  ...
+# Subtest: the evening reaches midnight and a way out with nobody lifting a hand
+ok 5 - the evening reaches midnight and a way out with nobody lifting a hand
+  ---
+  duration_ms: 32496.393316
+  type: 'test'
+  ...
+# Subtest: each way of breaking it works, once
+ok 6 - each way of breaking it works, once
+  ---
+  duration_ms: 31229.9039
+  type: 'test'
+  ...
+# Subtest: dark in the first round: eighteen seconds, lanterns, and the evening goes on
+ok 7 - dark in the first round: eighteen seconds, lanterns, and the evening goes on
+  ---
+  duration_ms: 4110.936799
+  type: 'test'
+  ...
+# Subtest: darkness before the first round is put right, and the breaker can be used again
+ok 8 - darkness before the first round is put right, and the breaker can be used again
+  ---
+  duration_ms: 2787.574608
+  type: 'test'
+  ...
+# Subtest: a won crowd takes its own marshals, and that ends the evening
+ok 9 - a won crowd takes its own marshals, and that ends the evening
+  ---
+  duration_ms: 2446.061354
+  type: 'test'
+  ...
+# Subtest: an act never begins with everybody on the ground
+ok 10 - an act never begins with everybody on the ground
+  ---
+  duration_ms: 3414.987624
+  type: 'test'
+  ...
+# Subtest: a group that goes down in the first round is helped up before the game goes back to its checkpoint
+ok 11 - a group that goes down in the first round is helped up before the game goes back to its checkpoint
+  ---
+  duration_ms: 5997.554501
+  type: 'test'
+  ...
+# Subtest: the king asks one question, and whoever waits is back in the ring and will see him again
+ok 12 - the king asks one question, and whoever waits is back in the ring and will see him again
+  ---
+  duration_ms: 2567.893868
+  type: 'test'
+  ...
+# Subtest: a hand raised against the king brings the Champion at once
+ok 13 - a hand raised against the king brings the Champion at once
+  ---
+  duration_ms: 1753.310742
+  type: 'test'
+  ...
+# Subtest: plate is plate: he can be hammered at from morning to night, and he does not even stop
+ok 14 - plate is plate: he can be hammered at from morning to night, and he does not even stop
+  ---
+  duration_ms: 1395.663308
+  type: 'test'
+  ...
+# Subtest: he kneels, and whoever stands beside him then has him on their side
+ok 15 - he kneels, and whoever stands beside him then has him on their side
+  ---
+  duration_ms: 1746.615205
+  type: 'test'
+  ...
+# Subtest: the mood, the round and the lights survive a checkpoint
+ok 16 - the mood, the round and the lights survive a checkpoint
+  ---
+  duration_ms: 1642.697676
+  type: 'test'
+  ...
+# Subtest: walking off ends in a net, and back at the mouth of the tunnel
+ok 17 - walking off ends in a net, and back at the mouth of the tunnel
+  ---
+  duration_ms: 2589.889721
+  type: 'test'
+  ...
+# Subtest: a dog under the grass never gets further than its chain
+ok 18 - a dog under the grass never gets further than its chain
+  ---
+  duration_ms: 1855.915755
+  type: 'test'
+  ...
+# Subtest: whoever stands in line has something to do, stays where he stands, and is still when the stadium is
+ok 19 - whoever stands in line has something to do, stays where he stands, and is still when the stadium is
+  ---
+  duration_ms: 3354.097355
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 112341.294393
