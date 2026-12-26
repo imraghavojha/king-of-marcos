@@ -1,0 +1,27 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+06-home-court, 1, seed 1: 13:13 finished
+06-home-court, 1, seed 2: 13:38 finished
+06-home-court, 1, seed 3: 15:54 finished
+06-home-court, 1, seed 4: 13:13 finished
+06-home-court, 1, seed 5: 13:25 finished
+06-home-court, 1, seed 6: 12:30 finished
+Player: ordinary.
+
+
+## 06-home-court, alone, 6 games (seed 1, 2, 3, 4, 5, 6)
+finished 6 of 6; 12:30 to 15:54 minutes; downs in ten minutes 1.7 (bar 1 to 2.5: ok); longest quiet 43 s in ready at 5:58 (seed 3); put at the goal 0x; restarts 2x (seed 2: 1, seed 3: 1)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min | restarts, most in one game | longest in one place | ammo left, worst and middle | dry |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| yard | 6 | 0:35 to 0:39 | 65% | 0% | 2 s at 0:34 (seed 1) | 0 | 0.0 | 0 | 7 s | 100%, 100% | 0% |
+| doors | 6 | 0:16 to 1:12 | 93% | 37% | 2 s at 1:43 (seed 6) | 42 | 0.0 | 0 | 15 s | 52%, 84% | 0% |
+| keys | 6 | 0:11 to 1:08 | 86% | 37% | 13 s at 1:46 (seed 5) | 92 | 9.1 | 0 | 18 s | 41%, 70% | 0% |
+| pens | 6 | 0:35 to 1:20 | 46% | 9% | 10 s at 2:26 (seed 4) | 13 | 0.0 | 0 | 17 s | 39%, 68% | 0% |
+| out | 6 | 1:03 to 1:59 | 59% | 12% | 7 s at 2:52 (seed 1) | 33 | 0.0 | 0 | 22 s | 11%, 53% | 0% |
+| missing | 6 | 1:01 to 2:04 | 38% | 6% | 24 s at 5:36 (seed 5) | 8 | 2.4 | 0 | 33 s | 1%, 33% | 20% |
+| ready | 6 | 1:11 to 2:24 | 0% | 0% | 43 s at 5:58 (seed 3) | 0 | 0.0 | 0 | 37 s | 12%, 73% | - |
+| board | 6 | 1:32 to 3:08 | 61% | 14% | 7 s at 7:47 (seed 2) | 56 | 3.9 | 1 | 18 s | 9%, 80% | 0% |
+| dark | 6 | 1:04 to 1:20 | 61% | 11% | 9 s at 9:13 (seed 5) | 36 | 0.0 | 0 | 22 s | 12%, 67% | 0% |
+| zero | 6 | 0:11 to 1:16 | 55% | 3% | 15 s at 10:04 (seed 6) | 0 | 0.0 | 0 | 12 s | 12%, 62% | 0% |
+| roof | 6 | 0:43 to 3:20 | 61% | 23% | 18 s at 10:22 (seed 6) | 28 | 3.3 | 1 | 24 s | 11%, 60% | 13% |
+| star | 6 | 0:42 to 1:12 | 9% | 3% | 36 s at 11:37 (seed 2) | 18 | 1.8 | 0 | 44 s | 11%, 60% | 0% |
