@@ -1,0 +1,11 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1226-0547; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+230 position writes
+15-open-gym 4 1 13961 true  284s yes 86772 player animator at 60 Hz 2 blows 542 cases
+tow 0 
+lift 14 duel 5 p0 7139 7146 0.0029 src/shared/movement.ts:825 walk rise
+float 29 ready 1 p0 1269 1307 1.3197 src/shared/movement.ts:829 walk clearance
+jerk 314 duel 5 p2 7326 7328 5.0602 src/sim/hoof.ts:75 hoofTick change in speed
+through 15 ready 1 s83 1872 1903 0.67 src/sim/army.ts:579 army state (writer unknown) partition (metalSheet) of 3
+snap 162 stable 0 s5 501 501 0.0333 src/sim/army.ts:745 armyTick down to upright
+statue 0 
+slide 8 ready 1 p3 1206 1213 0.1239 src/shared/movement.ts:715 walk ball of shoe
