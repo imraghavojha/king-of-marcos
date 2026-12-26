@@ -69,14 +69,14 @@ test('the river has him: the lens stays well above him and looks down on him, wh
   }
 });
 /** Somebody stands at the origin and looks to -z, his lens is behind him. A rider at 11 m/s or a car at 40 km/h comes from `from` degrees (0: from behind, through the lens) and touches him after `t` = 0, `past` metres beside him. */
-function struckBy(car: boolean, from: number, { past = 0, aiming = false } = {}) {
+function struckBy(car: boolean, from: number, { past = 0, aiming = false, speed = 11, shoved = false } = {}) {
   const camera = new ChaseCamera(), a = (from * Math.PI) / 180, side = [Math.cos(a), -Math.sin(a)], long = car ? 2.35 : 1.3, half = car ? 0.95 : 0.4, rows: { t: number; lens: number[]; turn: number; whole: boolean; near: number; steps: number }[] = []; let turn = 0;
   const lens = { position: { fromArray() {} }, rotation: { set: (_: number, y: number) => { turn = y; } }, fov: 60, near: 0.08, updateProjectionMatrix() {}, updateMatrixWorld() {} } as never, at = [0, 0, 0] as [number, number, number], player = { id: 0, position: at, velocity: [0, 0, 0], health: 100, stance: 'stand', vehicle: null, aiming, weapon: 'knife', motion: newMotion(), yaw: 0 } as never;
-  camera.yaw = 0; camera.pitch = -0.12; for (let k = -150; k <= 60; k++) {
-    const t = k / 60, d = long + 0.3 - 11 * (Math.ceil(k / 2) / 30), x = Math.sin(a) * d + side[0] * past, z = Math.cos(a) * d + side[1] * past, falls = past === 0 && t >= 0, tick = 200 + Math.ceil(k / 2);
-    camera.others = { tick, vehicles: car ? [{ id: 7, kind: 'sedan', position: [x, 0, z], velocity: [-Math.sin(a) * 11, 0, -Math.cos(a) * 11], rotation: [0, Math.sin(a / 2), 0, Math.cos(a / 2)] }] : [], players: [] } as never; camera.army = { count: car ? 0 : 1, id: [7], x: [x], y: [0], z: [z], yaw: [a], anim: [0], engine: [0], flags: [8] } as never;
+  camera.yaw = 0; camera.pitch = shoved ? 0 : -0.12; for (let k = -150; k <= 60; k++) {
+    const t = k / 60, d = long + 0.3 - speed * (Math.ceil(k / 2) / 30), x = Math.sin(a) * d + side[0] * past, z = Math.cos(a) * d + side[1] * past, falls = !shoved && past === 0 && t >= 0, tick = 200 + Math.ceil(k / 2);
+    camera.others = { tick, vehicles: car && (!shoved || k >= -28) ? [{ id: 7, kind: 'sedan', position: [x, 0, z], velocity: [-Math.sin(a) * speed, 0, -Math.cos(a) * speed], rotation: [0, Math.sin(a / 2), 0, Math.cos(a / 2)] }] : [], players: [] } as never; camera.army = { count: car ? 0 : 1, id: [7], x: [x], y: [0], z: [z], yaw: [a], anim: [0], engine: [0], flags: [8] } as never;
     (player as { floored?: number }).floored = falls ? 90 - Math.ceil(k / 2) : 0;
-    if (falls && !k) camera.touched({ what: 'fall', cause: car ? 'vehicle' : 'body', by: 7 }); camera.down = { hips: [0, falls ? 0.4 : 1, 0], head: [0, falls ? 0.5 : 1.6, 0], falls }; camera.update(1 / 60, player, at, undefined as never, lens, null as never);
+    if ((falls || shoved) && !k) camera.touched({ what: shoved ? 'stagger' : 'fall', cause: car ? 'vehicle' : 'body', by: 7 }); camera.down = { hips: [0, falls ? 0.4 : 1, 0], head: [0, falls ? 0.5 : 1.6, 0], falls }; camera.update(1 / 60, player, at, undefined as never, lens, null as never);
     const X = camera.position[0] - x, Z = camera.position[2] - z, u = Math.abs(X * Math.cos(a) - Z * Math.sin(a)) - half, w = Math.abs(X * Math.sin(a) + Z * Math.cos(a)) - long, v = camera.position[1] - (car ? 1.45 : 2.3); rows.push({ t, lens: [...camera.position], turn, whole: !!camera.culprit?.whole, near: Math.hypot(Math.max(0, u), Math.max(0, w), Math.max(0, v)), steps: (camera as unknown as { fallen: { much: number } }).fallen.much });
   } return rows;
 }
@@ -106,4 +106,15 @@ test('after a fall the lens is behind him again when he can walk, though his bod
       const f = (camera as unknown as { fallen: { much: number } }).fallen; most = Math.max(most, f.much); if (k > 0 && !left) { assert.equal(f.much, 0, `${ticks} at ${k}`); assert.ok(Math.hypot(...camera.position.map((v, i) => v - walks.position[i])) < 0.25, `${ticks} at ${k}: ${camera.position.map((v) => v.toFixed(2))} and ${walks.position.map((v) => v.toFixed(2))}`); }
     } assert.ok(most > 0.99, `${ticks}: it had the picture`);
   }
+});
+
+test('a slow car nudges him from behind while he stays on his feet: the lens stays clear of his head', () => {
+  // In the filmed row the car first appears 4.33 m behind him, 28 pictures before contact.
+  const rows = struckBy(true, 0, { speed: 13 / 3.6, shoved: true });
+  const nearest = Math.min(...rows.map(({lens: [x, y, z]}) => Math.hypot(x, y - 1.6, z)));
+  for (let i = 1; i < rows.length; i++) {
+    assert.ok(rows[i].near > 0.1, 'clear of the car');
+    assert.ok(Math.hypot(...rows[i].lens.map((x, j) => x - rows[i - 1].lens[j])) < 0.35, 'no jump');
+  }
+  assert.ok(nearest >= 1.1, `only ${nearest.toFixed(2)} m from his head`);
 });

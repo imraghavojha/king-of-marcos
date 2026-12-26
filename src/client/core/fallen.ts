@@ -14,7 +14,7 @@ export interface Down { hips: Vec3; head: Vec3; /** He is thrown, lies or gets u
 /** What hit him: a car by its number, or a soldier's horse by his. */
 export interface Culprit { car: boolean; id: number; /** It is about to touch him, or the two are not apart yet: it stays whole, see near.ts. */ whole?: boolean; /** It has touched him. */ met?: boolean }
 /** Where that is now, the middle of it, and metres a second. */
-export interface Hit { at: Vec3; v: Vec3 }
+export interface Hit { at: Vec3; v: Vec3; car?: boolean }
 /** Metres from him up to which the lens looks for a place that shows it too, radians to the side at which it is well in the picture and at which it is out of it, and radians the picture turns to it at most: his hips stay in the middle third. */
 const REACHES = 7.5, /** What it is worth to have it in the picture. */ SHOWS = 1.4, WELL = 0.6, OUT = 1.05, LEANS = 0.27;
 /** What it asks of the world: metres along a line until something solid is in the way, or a car or a horse, and the height of the ground one sees. */
@@ -57,7 +57,11 @@ export class FallLens {
   /** `hand`: where the player looks, yaw and pitch. He keeps the view: the lens goes round with it, and looks at least DOWN. `from`: where the walking lens is; it sets off from there. */
   update(dt: number, down: Readonly<Down> | null, falls: boolean, shown: Readonly<Vec3>, hand: readonly [number, number], from: Readonly<Vec3>, world: Around, /** He aims or runs: the other lens has to be there at once. */ hurry = false, /** What hit him, as long as that is to be seen. */ hit: Hit | null = null): void {
     const on = falls && down !== null; if (!on && !this.ramp) { this.much = 0; return; } const { at, off } = this;
-    const aim: Vec3 = down ? [shown[0] + down.hips[0], shown[1] + down.hips[1] + ABOVE, shown[2] + down.hips[2]] : [shown[0], shown[1] + 1, shown[2]];
+    // A slow car can crowd the whole way behind a standing player. Aim nearer his shoulders
+    // and keep room for his head even if the predicted path of the car crosses the lens.
+    const upright = this.keeps && hit?.car && !!down && !down.falls && down.hips[1] > 0.75 &&
+      Math.hypot(hit.v[0], hit.v[2]) < 15 / 3.6; // Below the knockdown speed in sim/cars.ts.
+    const aim: Vec3 = down ? [shown[0] + down.hips[0], shown[1] + down.hips[1] + ABOVE + (upright ? 0.25 : 0), shown[2] + down.hips[2]] : [shown[0], shown[1] + 1, shown[2]];
     // Where the game has him is never in a wall, an arm or a hip may be: what the lens looks at stays on his side of it.
     const on_ = (p: Vec3) => { const o: Vec3 = [shown[0], shown[1] + 0.45, shown[2]], x = p[0] - o[0], y = p[1] - o[1], z = p[2] - o[2], l = Math.hypot(x, y, z); if (l < 0.2) return; const free = world.ray(o, [x / l, y / l, z / l], l + 0.12) - 0.12; if (free < l) { const k = Math.max(0, free) / l; p[0] = o[0] + x * k; p[1] = o[1] + y * k; p[2] = o[2] + z * k; } }; on_(aim);
     if (!this.ramp || Math.hypot(aim[0] - at[0], aim[1] - at[1], aim[2] - at[2]) > 6) { for (let i = 0; i < 3; i++) { at[i] = aim[i]; off[i] = from[i] - at[i]; this.speed[i].v = this.goes[i].v = 0; } this.to = [0, 0]; this.asked = 9; this.raise = this.rises.v = 0; const x = from[0] - aim[0], y = from[1] - aim[1], z = from[2] - aim[2]; this.quick = Math.abs(Math.atan2(-y, Math.hypot(x, z)) - hand[1]) > 0.45 || Math.abs(wrap(Math.atan2(x, z) - hand[0])) > 0.7; }
@@ -68,7 +72,7 @@ export class FallLens {
     if (hit && !this.hit) this.asked = 9; this.hit = hit; if ((this.asked += dt) > 0.1) { this.asked = 0; this.choose(world, hand[0], pitch, head); }
     // Straight to its place, not on a circle round him: before a wall, in a corner and in a room that way is free if both ends are.
     const d = back(hand[0] + this.to[0], Math.max(-STEEPEST, pitch - this.to[1])); for (let i = 0; i < 3; i++) off[i] = follow(off[i], d[i] * this.has, this.goes[i], 5.5, dt);
-    let l = Math.hypot(...off) || 1; if (l < NEAREST && this.has > NEAREST) { for (let i = 0; i < 3; i++) off[i] *= NEAREST / l; l = NEAREST; }
+    let l = Math.hypot(...off) || 1; if (l < NEAREST && (this.has > NEAREST || upright)) { for (let i = 0; i < 3; i++) off[i] *= NEAREST / l; l = NEAREST; }
     let free = this.room(world, [off[0] / l, off[1] / l, off[2] / l], l, at, false);
     // A rail or a post that comes between them on the stairs is no wall: the lens stands free behind it and sees him past it. It does not jump over to him for that, it goes there, and only if the thing stays.
     if (free < l - 0.3 && l > NEAREST) { const o: Vec3 = [at[0] + off[0], at[1] + off[1], at[2] + off[2]], there = world.ray(o, [-off[0] / l, -off[1] / l, -off[2] / l], l); const d: Vec3 = [off[0] / l, off[1] / l, off[2] / l];

@@ -567,7 +567,7 @@ export class ChaseCamera {
     for (let i = 0; i < 3; i++) this.shown_[i] = shown[i]; const c = this.culprit, { it } = this; if (!c) return null; this.since_ = lost && this.since_ < 9 ? Math.min(this.since_ + dt, 0.3) : this.since_ + dt; if (this.since_ > 0.8) { this.culprit = null; return null; }
     let x = 0, y = 0, z = 0; if (c.car) { const v = this.others?.vehicles.find((q) => q.id === c.id); if (!v) { this.culprit = null; return null; } [x, y, z] = v.position; y += vehicleHeight[v.kind] / 2; for (let i = 0; i < 3; i++) it.v[i] = v.velocity[i]; }
     else { const v = this.army; let i = 0; while (v && i < v.count && v.id[i] !== c.id) i++; if (!v || i === v.count || v.anim[i] === DEATH) { this.culprit = null; return null; } x = v.x[i]; y = v.y[i] + 1.1; z = v.z[i]; const r = this.riders.get(c.id); if (r) for (let n = 0; n < 3; n++) it.v[n] = r.v[n]; else if (this.known) { const k = 1 - Math.exp(-10 * dt); [x, y, z].forEach((p, n) => { it.v[n] += ((p - it.at[n]) / Math.max(dt, 1e-3) - it.v[n]) * k; }); } else it.v.fill(0); }
-    it.at[0] = x; it.at[1] = y; it.at[2] = z; this.known = true; return it;
+    it.car = c.car; it.at[0] = x; it.at[1] = y; it.at[2] = z; this.known = true; return it;
   }
   /** Metres along a line to the side of a horse with somebody on it, at most `far`. One he lies under does not count. */
   private mounts(from: Vec3, d: Vec3, far: number): number {
