@@ -1,0 +1,25 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+
+05-still-water
+plays along       saw it  listen 100%, gives 100%, slides 100%, flood 100%, out 53%, sinks 89%
+looks away        saw it  listen 74%, gives 77%, slides 77%, flood 92%, out 70%, sinks 72%
+stops             saw it  listen 100%, gives 100%, slides 100%, flood 100%, out 100%, sinks 84%
+runs back         may miss  listen 100%, gives 100%, slides 26%, flood 0%, out 73%, sinks 86%   (refused to look at flood, one each time is allowed)
+  runs back: "slides" in sight for 26% of the 6.4 s, more than half is needed
+shoots elsewhere  MISSED  listen 83%, gives 96%, slides 100%, flood 19%, out 39%, sinks 79%   (refused to look at flood, one each time is allowed)
+  shoots elsewhere: "out" in sight for 39% of the 6.3 s, more than half is needed
+goes down         saw it  listen 78%, gives 100%, slides 60%, flood 81%, out 65%, sinks 80%
+stays behind      saw it  listen 100%, 2nd: listen 100%, gives 100%, 2nd: gives 100%, slides 100%, 2nd: slides 100%, flood 75%, 2nd: flood 100%, out 100%, 2nd: out 100%, sinks 80%, 2nd: sinks 84%
+
+Seen by six of seven, only the impatient one (runs back) may miss it:
+05-still-water: NO
+  NO   out: seen by 6 of 7. In sight for shoots elsewhere 39% (seed 1)
+  yes  listen 7, gives 7, slides 6, flood 7, sinks 7
+
+First hit and finish, which nobody may miss:
+05-still-water: listen 7; gives 7
+
+Something within 1.5 m of the lens that covers a third of the player or a quarter of what matters: under 5% of a step's pictures in two of three seeds. Only a report, it fails nothing:
+05-still-water: all steps under
+  under listen 0% (there 96%), gives 1% (there 98%), slides 0% (there 84%), flood 2% (there 82%), out 0% (there 93%), sinks 0% (there 96%)
+Only what the simulation knows is counted. Things that are only drawn (ropes, curtains, dust, smoke, flags) can hide the picture and are not in these numbers.
