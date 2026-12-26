@@ -1,0 +1,11 @@
+Machine at 93d38876 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+1 position writes
+16-first-day 1 1 12364 true  429s yes 22938 player animator at 60 Hz 3 blows 473 cases
+tow 2 breach hold s1255 1854 1929 1.2523 content/missions/16-first-day/fray.ts:79 keep constant speed
+lift 22 breach silence s1472 952 964 0.12 content/missions/16-first-day/breach.ts:265 goes rise
+float 38 breach silence s1472 952 964 1.5609 content/missions/16-first-day/breach.ts:265 goes clearance
+jerk 366 breach hold s1303 1745 1749 3.0999 content/missions/16-first-day/fray.ts:88 step change in speed
+through 8 king 4 p0 9253 9265 2.22 src/shared/movement.ts:514 walk floor (steelDeck) of 158
+snap 22 breach goes p0 784 784 0.0667 src/shared/bodies.ts:257 fall down to upright
+statue 8 breach goes afriend/guard 780 791 0.8 src/client/stage/missions/16-first-day.ts:175 posed walkNorth above 5.58m
+slide 7 breach hold p0 1640 1649 0.2455 src/shared/movement.ts:754 walk ball of shoe
