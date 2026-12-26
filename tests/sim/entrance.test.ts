@@ -182,3 +182,23 @@ test('who is brought in at an edge, over nothing, stays there: he has a way of h
   assert.ok(watched(g, 0, 1.4, 30), 'one sees him there');
   assert.ok(Math.hypot(v.x[i], v.z[i] - 30) < 2, `${at(g, i)}`);
 });
+
+test('a different game and an abandoned timeline cannot change where a reinforcement appears', () => {
+  const g = street(), other = street(), checkpoint = g.save();
+  const ask = (game: Game, z: number) => unseenNear(game, [0, 0, z]);
+  const spawn = (z: number) => {
+    const i = g.s.army.view.count;
+    g.runtime.act({ spawn: { unit: 'levy', at: [0, 0, z], fixed: true } });
+    return at(g, i);
+  };
+  const first = spawn(30);
+  assert.equal(watched(g, ...first), false);
+  g.restore(checkpoint);
+  for (const z of [40, 20, 10]) ask(g, z);
+  assert.equal(ask(g, 30), undefined, 'the old result was discarded on restore');
+  // The three searches for this tick have been spent, regardless of another game.
+  assert.ok(ask(other, 30));
+  assert.equal(ask(g, 5), undefined);
+  g.restore(checkpoint);
+  assert.deepEqual(spawn(30), first);
+});
