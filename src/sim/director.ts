@@ -9,6 +9,7 @@ import { away, chance, enlist, muster, regionOf, within } from './population.ts'
 import { approach, BANDS, compose, note, options, suggest, type Goal, type Option, type Sentence } from './choice.ts';
 import { answered, army, patience, placed } from './answers.ts';
 import { begin } from './jobs.ts';
+import { easeGift, easeMen } from './ease.ts';
 import { formBand } from './bands.ts';
 import { guardOf } from './pressure.ts';
 import { isAlone, strayDone } from './crew.ts';
@@ -332,7 +333,7 @@ function mixOf(g: Game, mix?: Encounter[]) {
 export function limitOf(g: Game) {
   const { pressure } = g.mission.acts![g.s.step] ?? {};
   // Those who still stand. Two left of four do not face what was meant for four.
-  return (pressure?.limit ?? 14) * menFactor(g) * crewFactor(g.s.players.filter((p) => p.health > 0).length);
+  return (pressure?.limit ?? 14) * menFactor(g) * easeMen(g) * crewFactor(g.s.players.filter((p) => p.health > 0).length);
 }
 /** Fights have their ups and downs here: with a director, or without waves but with the men who are here. Never in a big moment. */
 export function inTurns(g: Game) {
@@ -518,7 +519,7 @@ export function press(g: Game) {
     const [calm, fight] = level.gifts,
       wait = m.mood === 'rest' || m.mood === 'fade' ? calm : fight;
     if (wait < Infinity) {
-      m.nextGift = s.time + wait * 30;
+      m.nextGift = s.time + Math.round(wait * 30 * easeGift(g));
       give(g);
     }
   }

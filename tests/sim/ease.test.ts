@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Game, type Act } from '../../src/sim/index.ts';
+import { easeGap, easeMen, easeOf, easeTell, rounds } from '../../src/sim/ease.ts';
+import { hurt } from '../../src/sim/combat.ts';
+import { polygon } from '../../src/sim/region.ts';
+import { arena, building, config, wall } from './arenas.ts';
+
+const yard: Act = { id: 'yard', region: ['yard'], beacon: 'gate', quiet: true, done: () => false };
+const make = (men: unknown[] = [], players = 1, difficulty: 'easy' | 'regular' | 'hard' = 'regular') => {
+  const g = new Game(config(7, players), {
+    mission: arena({ weapons: ['pistol', 'pumpShotgun'], acts: [yard], areas: { yard: polygon([[-60, -60], [60, -60], [60, 60], [-60, 60]], 0, 2), gate: { center: [0, 0, -50], radius: 3 } }, setup: men as never }),
+    buildings: [building(wall([40, 0.5, 40], [1, 0.5, 1]))],
+  });
+  g.s.difficulty = difficulty;
+  return g;
+};
+const run = (g: Game, n: number, each?: () => void) => { while (n-- > 0) { each?.(); g.tick(); } };
+const spawn = (unit: string, at: number[], more = {}) => ({ spawn: { unit, at, fixed: true, ...more } });
+
+test('whoever loses blood again and again gets it easier, slowly, and back again', () => {
+  const g = make(), p = g.s.players[0], was = { men: easeMen(g), gap: easeGap(g, p), tell: easeTell(g, p) };
+  assert.deepEqual(was, { men: 1, gap: 1, tell: 1 });
+  let most = 0, last = 0;
+  run(g, 900, () => { if (g.s.time % 90 === 0) p.health = p.health > 40 ? p.health - 30 : 100; const n = easeOf(g, p).grade; most = Math.max(most, Math.abs(n - last)); last = n; });
+  assert.ok(easeOf(g, p).grade > 0.5, 'grade ' + easeOf(g, p).grade);
+  assert.ok(most < 0.002, 'never a jump');
+  assert.ok(easeMen(g) < 0.85 && easeGap(g, p) > 1.3 && easeTell(g, p) > 1.15);
+  p.health = 100;
+  run(g, 5400);
+  assert.ok(Math.abs(easeOf(g, p).grade) < 0.05, 'and nobody there: back to the middle, ' + easeOf(g, p).grade);
+});
+test('whoever nothing touches among them gets it harder, up to a limit', () => {
+  const g = make(Array.from({ length: 6 }, (_, i) => spawn('levy', [i * 2 - 5, 0, -14], { passive: false }))), p = g.s.players[0];
+  run(g, 4200, () => { const v = g.s.army.view; for (let i = 0; i < v.count; i++) { v.x[i] = i * 2 - 5; v.z[i] = -14; g.s.army.delay[i] = 90; } p.health = 100; });
+  const { grade } = easeOf(g, p);
+  assert.ok(grade < -0.3 && grade >= -0.6, 'grade ' + grade);
+  assert.ok(easeMen(g) > 1.1 && easeGap(g, p) < 0.9);
+  assert.equal(easeTell(g, p), 1, 'a warning is never shorter than it is written');
+});
+test('whoever has had to begin an act again does not get it harder there', () => {
+  const g = make([], 1), p = g.s.players[0];
+  easeOf(g, p).grade = -0.6;
+  assert.ok(easeMen(g) > 1.2 && easeGap(g, p) < 0.8);
+  g.s.acts.retries = 1;
+  assert.deepEqual([easeMen(g), easeGap(g, p)], [1, 1]);
+  easeOf(g, p).grade = 0.6;
+  assert.ok(easeMen(g) < 0.85 && easeGap(g, p) > 1.3, 'easier still counts');
+});
+test('alone it is easier at once after a down, and with a friend beside him it is not', () => {
+  for (const players of [1, 2]) {
+    const g = make([], players), p = g.s.players[0];
+    run(g, 5);
+    hurt(g, p, 999, [0, 0, 5]);
+    run(g, 1);
+    assert.equal(easeOf(g, p).grade >= 0.4, players === 1);
+  }
+});
+test('on hard nothing of it happens', () => {
+  const g = make([], 1, 'hard'), p = g.s.players[0];
+  run(g, 900, () => { if (g.s.time % 90 === 0) p.health = p.health > 40 ? p.health - 30 : 100; });
+  assert.equal(easeMen(g), 1);
+  assert.equal(easeGap(g, p), 1);
+});
+test('each for himself: who struggles gets more time, his friend does not', () => {
+  const g = make([], 2), [p, q] = g.s.players;
+  const bleeds = () => { if (g.s.time % 90 === 0) p.health = p.health > 40 ? p.health - 30 : 100; };
+  run(g, 900, bleeds);
+  // Later than alone (1.3 above): with a friend beside him he is meant to go down more often.
+  assert.ok(easeGap(g, p) < 1.15, String(easeGap(g, p)));
+  run(g, 900, bleeds);
+  assert.ok(easeGap(g, p) > 1.2, String(easeGap(g, p)));
+  assert.equal(easeGap(g, q), 1);
+});
+test('nobody stands among them with empty guns for longer than ten seconds', () => {
+  const g = make([spawn('levy', [0, 0, -14])]), p = g.s.players[0], k = g.s.kit[0];
+  p.ammo = p.reserve = 0;
+  k.clips.fill(0); k.spare.fill(0);
+  assert.equal(rounds(g, 0).left, 0);
+  let given = 0;
+  run(g, 305, () => { const v = g.s.army.view; v.x[0] = 0; v.z[0] = -14; g.s.army.delay[0] = 90; if (!given && rounds(g, 0).left) given = g.s.time; });
+  assert.ok(rounds(g, 0).left > 0);
+  assert.ok(given >= 210, 'not at once: ' + given);
+});
+test('a gun that lies somewhere does not count', () => {
+  const g = make(), k = g.s.kit[0], p = g.s.players[0], other = k.slot ? 0 : 1;
+  p.ammo = p.reserve = 0;
+  k.clips[other] = -1; k.spare[other] = 21;
+  assert.equal(rounds(g, 0).left, 0);
+});
+test('alone a marksman begins only when he is in the picture', () => {
+  for (const [z, shoots] of [[-20, true], [20, false]] as const) {
+    const g = make([spawn('crossbowman', [0, 0, z])]);
+    let wound = false;
+    run(g, 240, () => { g.s.players[0].health = 100; wound ||= g.s.army.wind[0] > 0; });
+    assert.equal(wound, shoots, z < 0 ? 'in front of him he shoots' : 'behind him he waits');
+  }
+});
+test('a save carries it, and the same game comes out', () => {
+  const play = (saved: boolean) => {
+    const g = make([spawn('levy', [0, 0, -9]), spawn('levy', [2, 0, -9])]);
+    run(g, 300);
+    if (saved) g.restore(g.save());
+    run(g, 300);
+    return JSON.stringify([g.s.ease, g.s.players[0].health, [...g.s.army.view.x.subarray(0, 2)]]);
+  };
+  assert.equal(play(true), play(false));
+});

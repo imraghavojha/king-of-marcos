@@ -13,6 +13,7 @@ import type {
 import type { Engine } from './mission.ts';
 import { crowdings, nerves, routes, throws } from './fields.ts';
 import type { Difficulty, Guard } from './pressure.ts';
+import type { Ease } from './ease.ts';
 import type { Ways } from './ways.ts';
 import type { Wall } from './walls.ts';
 import type { Cast } from './front.ts';
@@ -231,6 +232,8 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     difficulty: 'regular' as 'easy' | 'regular' | 'hard',
     // By player id.
     guards: {} as Record<number, Guard>,
+    /** How each of them is doing. See ease.ts. */
+    ease: {} as Record<number, Ease>,
     /** The mission has said that cars do nothing to players on foot. See cars.ts. */
     softCars: false,
     /** [vehicle, share of its speed it owes for somebody on foot], from the last tick. See bump() in cars.ts. */

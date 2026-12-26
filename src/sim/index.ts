@@ -1,3 +1,4 @@
+import { easeTick } from './ease.ts';
 import { remember } from './told.ts';
 import { holdTick } from './blocks.ts';
 import { crewTick } from './crew.ts';
@@ -317,6 +318,7 @@ export class Game implements Sim {
     this.world.hp = this.s.hp;
     this.world.hiddenHp = this.s.hiddenHp;
     this.s.drops ??= [];
+    this.s.ease ??= {};
     this.world.restoreFalls(this.s.falls);
     this.walls.restore();
     this.world.lot?.sync(this.s.parked, true);
@@ -421,10 +423,13 @@ export class Game implements Sim {
       const retries = this.s.director.recovering + 1,
         again = this.s.acts.retries + 1,
         { said } = this.s.acts,
+        { ease } = this.s,
         lost = this.s;
       this.restore();
       // The players remember what came before they fell. So nothing of that comes first now.
       this.s.acts.said = said;
+      // And how it went for them.
+      this.s.ease = ease;
       this.s.director.recovering = retries;
       withdrawReserves(this);
       giveBack(this, lost);
@@ -530,6 +535,7 @@ export class Game implements Sim {
     else if (s.objective && !s.openingHold) this.runtime.advance();
     else if (s.openingHold) s.since = s.time;
     dreadTick(this);
+    easeTick(this);
     takeLanes(this);
     takeRanks(this);
     takeShock(this);

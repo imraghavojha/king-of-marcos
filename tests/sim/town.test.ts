@@ -9,6 +9,7 @@ import { hurt, wound } from '../../src/sim/combat.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
 import type { Panel } from '../../src/shared/city.ts';
 import { arena, building, config, wall } from './arenas.ts';
+import { easeMen } from '../../src/sim/ease.ts';
 
 /** Nine houses in a grid of streets. Each has a door to the south, except the sealed one in the middle. */
 const panels: Panel[] = [];
@@ -381,7 +382,7 @@ test('a restart puts everybody on his feet, away from the crowd that killed them
       assert.ok(g.land.near(p.position, 1) >= 0);
     }
     // On regular they get clumsier first, then fewer.
-    assert.ok(Math.abs(limitOf(g) - 14 * 1.5 * (round === 1 ? 1 : 0.75)) < 0.01);
+    assert.ok(Math.abs(limitOf(g) / easeMen(g) - 14 * 1.5 * (round === 1 ? 1 : 0.75)) < 0.01);
     let harm = 0;
     for (let t = 0; t < 120; t++) harm += g.tick().events.filter((e) => e.type === 'playerHurt').length;
     assert.equal(harm, 0, 'four seconds to breathe');
