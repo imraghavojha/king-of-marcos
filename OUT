@@ -1,0 +1,91 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+seed 1 1140 s
+seed 2 898 s
+seed 3 703 s
+seed 4 776 s
+GAME 14-office-hours ordinary 1 seed 1: finished 1140 s, downs 5, restarts 1, put at the goal 3
+  0 site: health 100, rounds 150/150
+    63 BROUGHT 0 by the game to -786,25,265, scene -
+  95 forge: health 100, rounds 150/150
+    7 BROUGHT 0 by the game to -652,-5,224, scene -
+  143 store: health 100, rounds 137/150
+    178 DOWN 0 at -695,1,218 rounds 15/175 pistol 15, men within 5 m 4, 15 m 8, 30 m 8, after them 13 of 9, rest: 2.5 life/hours/levy 9 | 2.8 life/hours/levy 9 | 4.2 life/hours/levy 9 | 28.5 courtmen/crossbowman 34 | 42.6 site/street/spearman 33 | 131.1 site/street/sergeant 3 | 177.5 forge/street/spearman 3
+    271 DOWN 0 at -715,10,148 rounds 3/225 pistol 3, men within 5 m 0, 15 m 2, 30 m 5, after them 8 of 9, peak: 131.1 site/street/sergeant 3 | 177.5 forge/street/spearman 3 | 179.5 site/street/levy 3 | 186.3 store/street/sergeant 17 | 208.2 store/street/spearman 25 | 211.4 store/street/spearman 3 | 271.1 site/street/spearman 9
+  687 gun: health 100, rounds 30/225
+  857 learned: health 83, rounds 0/225
+    33 DOWN 0 at -747,16,93 rounds 40/225 pistol 10, men within 5 m 1, 15 m 1, 30 m 16, after them 19 of 9, rest: 11.6 sent/levy 17 | 32.2 learned/street/spearman 9 | 32.6 learned/street/spearman 9 | 32.6 learned/street/spearman 9 | 32.9 learned/street/spearman 9 | 32.9 learned/street/spearman 9 | 33.2 learned/street/spearman 4
+    37 DOWN 0 at -747,16,92 rounds 36/225 pistol 6, men within 5 m 0, 15 m 3, 30 m 14, after them 18 of 9, rest: 35.2 learned/street/spearman 9 | 35.6 learned/street/spearman 9 | 35.9 learned/street/spearman 9 | 36.2 learned/street/spearman 9 | 36.2 feet/manAtArms 9 | 36.6 learned/street/spearman 9 | 36.9 learned/street/spearman 3
+    39 RESTART, rounds 135/225
+    143 DOWN 0 at -714,10,119 rounds 22/225 pistol 4, men within 5 m 0, 15 m 1, 30 m 1, after them 11 of 9, peak: 75.1 gun/street/sergeant 9 | 75.5 gun/street/sergeant 9 | 75.8 gun/street/sergeant 9 | 76.1 gun/street/sergeant 9 | 76.5 gun/street/sergeant 9 | 76.8 gun/street/sergeant 9 | 142.6 bendmen/looter 3
+  1139 last: health 66, rounds 0/225
+  1140 end: health 66, rounds 0/225
+  store hurt by site/street/spearman 42, courtmen/crossbowman 34, store/street/spearman 28, life/hours/levy 27, site/street/manAtArms 21, site/street/levy 20, store/street/sergeant 17, site/street/sergeant 3, forge/street/spearman 3
+  gun hurt by feet/manAtArms 51, director/crossbowman 34, life/flag/levy 17, gun/street/spearman 17, gun/street/levy 17
+  learned hurt by learned/street/spearman 97, gun/street/sergeant 79, sent/levy 34, site/street/crossbowman 34, site/street/spearman 25, learned/street/levy 18, feet/manAtArms 9, bendmen/looter 3
+  took store ammo 9, store autoShotgun 1, store heal 1, gun ammo 6, gun heal 2, learned ammo 5, learned battleRifle 1, learned heal 1
+GAME 14-office-hours ordinary 1 seed 2: finished 898 s, downs 7, restarts 3, put at the goal 1
+  0 site: health 100, rounds 150/150
+    89 BROUGHT 0 by the game to -786,25,265, scene -
+  120 forge: health 83, rounds 115/150
+    7 BROUGHT 0 by the game to -652,-5,224, scene -
+  168 store: health 83, rounds 113/150
+    68 DOWN 0 at -696,1,219 rounds 15/125 pistol 15, men within 5 m 0, 15 m 2, 30 m 4, after them 11 of 9, rest: 59.7 site/street/levy 2 | 66.0 porters/levy 18 | 66.0 porters/levy 9 | 66.3 porters/levy 9 | 66.7 porters/levy 9 | 67.3 porters/levy 9 | 67.7 porters/levy 9
+    72 DOWN 0 at -696,0,219 rounds 15/125 pistol 15, men within 5 m 0, 15 m 3, 30 m 6, after them 11 of 9, rest: 69.7 porters/levy 9 | 70.0 porters/levy 9 | 70.3 porters/levy 9 | 70.7 porters/levy 9 | 71.0 porters/levy 9 | 71.3 porters/levy 9 | 71.7 porters/levy 3
+    74 RESTART, rounds 90/150
+    127 DOWN 0 at -713,9,155 rounds 57/125 pistol 15, men within 5 m 0, 15 m 0, 30 m 1, after them 8 of 9, peak: 124.6 chemists/levy 9 | 124.9 chemists/levy 9 | 125.3 chemists/levy 9 | 125.6 chemists/levy 9 | 125.9 chemists/levy 9 | 126.3 chemists/levy 9 | 126.6 chemists/levy 8
+  297 gun: health 48, rounds 85/225
+    45 DOWN 0 at -713,11,132 rounds 18/175 pistol 8, men within 5 m 2, 15 m 7, 30 m 10, after them 18 of 6, rest: 126.6 chemists/levy 8 | 0.0 chemists/levy 9 | 0.3 chemists/levy 9 | 0.7 chemists/levy 9 | 1.0 chemists/levy 9 | 1.3 chemists/levy 9 | 45.1 /manAtArms 12
+    51 DOWN 0 at -714,10,134 rounds 18/175 pistol 8, men within 5 m 2, 15 m 8, 30 m 12, after them 18 of 6, rest: 45.1 /manAtArms 12 | 49.8 feet/manAtArms 13 | 50.0 feet/manAtArms 9 | 50.3 feet/manAtArms 9 | 50.7 feet/manAtArms 9 | 51.0 feet/manAtArms 9 | 51.3 feet/manAtArms 8
+    53 RESTART, rounds 155/225
+    119 DOWN 0 at -718,13,108 rounds 51/125 pistol 15, men within 5 m 0, 15 m 1, 30 m 10, after them 22 of 6, rest: 117.0 store/street/levy 9 | 117.3 store/street/levy 9 | 117.7 store/street/levy 9 | 118.0 store/street/levy 9 | 118.3 store/street/levy 9 | 118.7 store/street/levy 9 | 119.0 store/street/levy 3
+    123 DOWN 0 at -719,13,108 rounds 51/125 pistol 15, men within 5 m 0, 15 m 2, 30 m 10, after them 22 of 6, rest: 121.0 store/street/levy 9 | 121.3 store/street/levy 9 | 121.7 store/street/levy 9 | 122.0 store/street/levy 9 | 122.3 store/street/levy 9 | 122.7 store/street/levy 9 | 123.0 store/street/levy 3
+    125 RESTART, rounds 135/225
+  598 learned: health 100, rounds 3/225
+  897 last: health 63, rounds 0/225
+  898 end: health 63, rounds 0/225
+  site hurt by sleepers/levy 17
+  store hurt by porters/levy 120, chemists/levy 100, life/hours/levy 18, site/street/levy 2
+  gun hurt by store/street/levy 157, feet/manAtArms 57, chemists/levy 45, powdermen/levy 17, store/street/manAtArms 17, store/street/sergeant 17, /manAtArms 12
+  learned hurt by learned/street/levy 34, site/street/levy 34, roadmen/looter 23, learned/street/spearman 17, forge/street/levy 17, site/street/manAtArms 3, learned/street/manAtArms 3, life/aim/levy 3
+  took store battleRifle 1, store ammo 1, gun battleRifle 2, gun autoShotgun 1, gun ammo 3, gun heal 1, learned ammo 10, learned battleRifle 2, learned heal 1
+GAME 14-office-hours ordinary 1 seed 3: finished 703 s, downs 2, restarts 1, put at the goal 1
+  0 site: health 100, rounds 150/150
+    57 BROUGHT 0 by the game to -786,25,265, scene -
+  88 forge: health 100, rounds 150/150
+    7 BROUGHT 0 by the game to -652,-5,224, scene -
+  141 store: health 100, rounds 140/150
+  253 gun: health 83, rounds 13/150
+    43 DOWN 0 at -721,10,143 rounds 15/175 pistol 15, men within 5 m 0, 15 m 0, 30 m 5, after them 9 of 6, fade: 41.0 campmen/levy 9 | 41.3 campmen/levy 9 | 41.7 campmen/levy 9 | 42.7 campmen/levy 9 | 43.0 campmen/levy 9 | 43.3 chemists/levy 9 | 43.3 campmen/levy 7
+    47 DOWN 0 at -721,10,146 rounds 15/175 pistol 15, men within 5 m 0, 15 m 1, 30 m 5, after them 9 of 6, fade: 45.3 chemists/levy 9 | 45.3 campmen/levy 9 | 45.7 campmen/levy 9 | 46.0 campmen/levy 9 | 46.3 campmen/levy 9 | 46.7 campmen/levy 9 | 47.0 campmen/levy 3
+    49 RESTART, rounds 90/150
+  460 learned: health 58, rounds 16/150
+  702 last: health 100, rounds 50/150
+  703 end: health 100, rounds 50/150
+  store hurt by courtmen/manAtArms 34, store/street/levy 34, life/hours/levy 18, site/street/levy 17
+  gun hurt by campmen/levy 105, site/street/crossbowman 68, gun/street/spearman 25, chemists/levy 18, site/street/levy 17, life/flag/levy 17
+  learned hurt by sent/crossbowman 34, high/spearman 25, high/crossbowman 25, /manAtArms 20, sent/levy 17, gun/street/levy 17, forge/street/levy 6
+  took store heal 1, store ammo 1, gun ammo 6, gun autoShotgun 1, gun heal 1, learned heal 3, learned ammo 8, learned battleRifle 1
+GAME 14-office-hours ordinary 1 seed 4: finished 776 s, downs 1, restarts 0, put at the goal 0
+  0 site: health 100, rounds 150/150
+    59 BROUGHT 0 by the game to -786,25,265, scene -
+  90 forge: health 100, rounds 150/150
+    7 BROUGHT 0 by the game to -652,-5,224, scene -
+  162 store: health 100, rounds 145/150
+  254 gun: health 100, rounds 46/150
+  461 learned: health 32, rounds 0/150
+    153 DOWN 0 at -675,9,80 rounds 15/125 pistol 15, men within 5 m 0, 15 m 0, 30 m 3, after them 10 of 9, peak: 182.6 site/street/levy 17 | 187.4 site/street/spearman 17 | 53.0 sent/levy 17 | 87.6 street/crossbowman 34 | 90.9 site/street/levy 17 | 102.9 site/street/spearman 25 | 153.1 learned/street/spearman 7
+  775 last: health 23, rounds 20/225
+  776 end: health 23, rounds 20/225
+  store hurt by sent/manAtArms 17
+  gun hurt by store/street/spearman 59, dockers/crossbowman 34, life/flag/levy 17, site/street/levy 17, site/street/spearman 17
+  learned hurt by street/crossbowman 34, life/aim/levy 34, site/street/spearman 25, sent/levy 17, site/street/levy 17, learned/street/spearman 7
+  took store heal 1, gun ammo 5, gun heal 1, learned ammo 8, learned heal 1, learned battleRifle 5
+
+SUM 14-office-hours ordinary 1: 4 games, finished 4, mean 879 s, downs in ten minutes 2.56 (whole crew 2.56), restarts 5, most in one act of one game 2, put at the goal 5
+SUM   site: 98 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   forge: 55 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   store: 219 s, downs 5, restarts 1, longest dry 9 s, over ten seconds in 0 games
+SUM   gun: 221 s, downs 6, restarts 3, longest dry 9 s, over ten seconds in 0 games
+SUM   learned: 284 s, downs 4, restarts 1, longest dry 9 s, over ten seconds in 0 games
+SUM   last: 1 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   end: 0 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
