@@ -1,0 +1,560 @@
+Machine at fc27be141 of 2026-12-26 11:28, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: whoever is thrown is down within 0.65 s, the way he was thrown, his arms first
+ok 1 - whoever is thrown is down within 0.65 s, the way he was thrown, his arms first
+  ---
+  duration_ms: 4401.696403
+  type: 'test'
+  ...
+# Subtest: whoever is thrown on while he runs does not sail along on his feet
+ok 2 - whoever is thrown on while he runs does not sail along on his feet
+  ---
+  duration_ms: 853.478001
+  type: 'test'
+  ...
+# Subtest: dead means limp: no strength after 0.4 s, on the ground and flat after 1.5 s
+ok 3 - dead means limp: no strength after 0.4 s, on the ground and flat after 1.5 s
+  ---
+  duration_ms: 4065.437012
+  type: 'test'
+  ...
+# Subtest: a pushed man keeps a foot on the ground and goes on looking where he looked
+ok 4 - a pushed man keeps a foot on the ground and goes on looking where he looked
+  ---
+  duration_ms: 1295.466719
+  type: 'test'
+  ...
+# Subtest: at a wall the palm is there before the trunk and the arm gives like a spring
+ok 5 - at a wall the palm is there before the trunk and the arm gives like a spring
+  ---
+  duration_ms: 2051.437348
+  type: 'test'
+  ...
+# Subtest: nobody hangs over a low wall, and it never goes through his chest
+ok 6 - nobody hangs over a low wall, and it never goes through his chest
+  ---
+  duration_ms: 3800.226262
+  type: 'test'
+  ...
+# Subtest: dying soldiers stay in one piece
+ok 7 - dying soldiers stay in one piece
+  ---
+  duration_ms: 1348.741632
+  type: 'test'
+  ...
+# Subtest: no push lifts him off both feet, not even one that comes while his feet are on their way home
+ok 8 - no push lifts him off both feet, not even one that comes while his feet are on their way home
+  ---
+  duration_ms: 1659.87581
+  type: 'test'
+  ...
+# Subtest: hit in the head he drops where he stands
+ok 9 - hit in the head he drops where he stands
+  ---
+  duration_ms: 220.815425
+  type: 'test'
+  ...
+# Subtest: nobody stands on his shoulders: no foot goes 40 cm above his hips in any throw, and whoever lands on his belly stays on it
+ok 10 - nobody stands on his shoulders: no foot goes 40 cm above his hips in any throw, and whoever lands on his belly stays on it
+  ---
+  duration_ms: 3539.68209
+  type: 'test'
+  ...
+# Subtest: thrown by the game itself: a car at 40 km/h from four sides, and his body stays with him
+ok 11 - thrown by the game itself: a car at 40 km/h from four sides, and his body stays with him
+  ---
+  duration_ms: 2234.641001
+  type: 'test'
+  ...
+# Subtest: a soldier who is kicked over gets up by hand and knee, and stands when the game has him strike
+ok 12 - a soldier who is kicked over gets up by hand and knee, and stands when the game has him strike
+  ---
+  duration_ms: 1613.294838
+  type: 'test'
+  ...
+# Subtest: the dead lie down: explosion
+ok 13 - the dead lie down: explosion
+  ---
+  duration_ms: 5478.814445
+  type: 'test'
+  ...
+# Subtest: the dead lie down: melee
+ok 14 - the dead lie down: melee
+  ---
+  duration_ms: 2955.503213
+  type: 'test'
+  ...
+# Subtest: the dead lie down: blast
+ok 15 - the dead lie down: blast
+  ---
+  duration_ms: 3148.926267
+  type: 'test'
+  ...
+# Subtest: and at 30, 20 and 15 pictures a second
+ok 16 - and at 30, 20 and 15 pictures a second
+  ---
+  duration_ms: 3082.502881
+  type: 'test'
+  ...
+# Subtest: thrown while he stands: he goes over from the pose he is in
+ok 17 - thrown while he stands: he goes over from the pose he is in
+  ---
+  duration_ms: 4963.877587
+  type: 'test'
+  ...
+# Subtest: thrown while he walks: he goes over from the pose he is in
+ok 18 - thrown while he walks: he goes over from the pose he is in
+  ---
+  duration_ms: 1024.433729
+  type: 'test'
+  ...
+# Subtest: thrown while he jogs: he goes over from the pose he is in
+ok 19 - thrown while he jogs: he goes over from the pose he is in
+  ---
+  duration_ms: 983.800101
+  type: 'test'
+  ...
+# Subtest: thrown while he sprints: he goes over from the pose he is in
+ok 20 - thrown while he sprints: he goes over from the pose he is in
+  ---
+  duration_ms: 1001.393629
+  type: 'test'
+  ...
+# Subtest: thrown while he aims: he goes over from the pose he is in
+ok 21 - thrown while he aims: he goes over from the pose he is in
+  ---
+  duration_ms: 804.479387
+  type: 'test'
+  ...
+# Subtest: thrown while he kneels: he goes over from the pose he is in
+ok 22 - thrown while he kneels: he goes over from the pose he is in
+  ---
+  duration_ms: 631.261668
+  type: 'test'
+  ...
+# Subtest: thrown while he sinks: he goes over from the pose he is in
+ok 23 - thrown while he sinks: he goes over from the pose he is in
+  ---
+  duration_ms: 482.014297
+  type: 'test'
+  ...
+# Subtest: thrown while he rises: he goes over from the pose he is in
+ok 24 - thrown while he rises: he goes over from the pose he is in
+  ---
+  duration_ms: 621.313926
+  type: 'test'
+  ...
+# Subtest: thrown while he sneaks: he goes over from the pose he is in
+ok 25 - thrown while he sneaks: he goes over from the pose he is in
+  ---
+  duration_ms: 462.708129
+  type: 'test'
+  ...
+# Subtest: thrown while he kneelsAiming: he goes over from the pose he is in
+ok 26 - thrown while he kneelsAiming: he goes over from the pose he is in
+  ---
+  duration_ms: 468.150443
+  type: 'test'
+  ...
+# Subtest: thrown while he ducks: he goes over from the pose he is in
+ok 27 - thrown while he ducks: he goes over from the pose he is in
+  ---
+  duration_ms: 605.176658
+  type: 'test'
+  ...
+# Subtest: thrown while he ducksWalking: he goes over from the pose he is in
+ok 28 - thrown while he ducksWalking: he goes over from the pose he is in
+  ---
+  duration_ms: 707.37738
+  type: 'test'
+  ...
+# Subtest: thrown while he jumps: he goes over from the pose he is in
+ok 29 - thrown while he jumps: he goes over from the pose he is in
+  ---
+  duration_ms: 754.751731
+  type: 'test'
+  ...
+# Subtest: thrown while he slides: he goes over from the pose he is in
+ok 30 - thrown while he slides: he goes over from the pose he is in
+  ---
+  duration_ms: 796.625621
+  type: 'test'
+  ...
+# Subtest: thrown while he dives: he goes over from the pose he is in
+ok 31 - thrown while he dives: he goes over from the pose he is in
+  ---
+  duration_ms: 910.10226
+  type: 'test'
+  ...
+# Subtest: thrown while he lands: he goes over from the pose he is in
+ok 32 - thrown while he lands: he goes over from the pose he is in
+  ---
+  duration_ms: 711.570358
+  type: 'test'
+  ...
+# Subtest: thrown while he afterDive: he goes over from the pose he is in
+ok 33 - thrown while he afterDive: he goes over from the pose he is in
+  ---
+  duration_ms: 1143.150067
+  type: 'test'
+  ...
+# Subtest: thrown while he divesBack: he goes over from the pose he is in
+ok 34 - thrown while he divesBack: he goes over from the pose he is in
+  ---
+  duration_ms: 847.452708
+  type: 'test'
+  ...
+# Subtest: thrown while he climbs: he goes over from the pose he is in
+ok 35 - thrown while he climbs: he goes over from the pose he is in
+  ---
+  duration_ms: 1389.721346
+  type: 'test'
+  ...
+# Subtest: thrown while he descends: he goes over from the pose he is in
+ok 36 - thrown while he descends: he goes over from the pose he is in
+  ---
+  duration_ms: 1223.638294
+  type: 'test'
+  ...
+# Subtest: thrown while he standsOnStairs: he goes over from the pose he is in
+ok 37 - thrown while he standsOnStairs: he goes over from the pose he is in
+  ---
+  duration_ms: 1458.0482
+  type: 'test'
+  ...
+# Subtest: and at every rhythm
+ok 38 - and at every rhythm
+  ---
+  duration_ms: 3294.188352
+  type: 'test'
+  ...
+# Subtest: he helps himself up slowly, on one knee, a hand at his side
+ok 39 - he helps himself up slowly, on one knee, a hand at his side
+  ---
+  duration_ms: 8850.120225
+  type: 'test'
+  ...
+# Subtest: in the air his two legs never do the same, and he does not run
+ok 40 - in the air his two legs never do the same, and he does not run
+  ---
+  duration_ms: 6705.440676
+  type: 'test'
+  ...
+# Subtest: a car at 13 km/h: his head goes on for a moment, and his neck holds it
+ok 41 - a car at 13 km/h: his head goes on for a moment, and his neck holds it
+  ---
+  duration_ms: 3122.90408
+  type: 'test'
+  ...
+# Subtest: nobody gets up inside the car that has hit him
+ok 42 - nobody gets up inside the car that has hit him
+  ---
+  duration_ms: 3320.745416
+  type: 'test'
+  ...
+# Subtest: whoever is run past turns with the shoulder that is met, and keeps his feet
+ok 43 - whoever is run past turns with the shoulder that is met, and keeps his feet
+  ---
+  duration_ms: 1287.056864
+  type: 'test'
+  ...
+# Subtest: the first picture of a fall when he stands
+ok 44 - the first picture of a fall when he stands
+  ---
+  duration_ms: 3171.445206
+  type: 'test'
+  ...
+# Subtest: the first picture of a fall when he walks
+ok 45 - the first picture of a fall when he walks
+  ---
+  duration_ms: 536.535628
+  type: 'test'
+  ...
+# Subtest: the first picture of a fall when he jogs
+ok 46 - the first picture of a fall when he jogs
+  ---
+  duration_ms: 3442.98603
+  type: 'test'
+  ...
+# Subtest: the first picture of a fall when he sprints
+ok 47 - the first picture of a fall when he sprints
+  ---
+  duration_ms: 3838.11755
+  type: 'test'
+  ...
+# Subtest: the first picture of a fall when he aims
+ok 48 - the first picture of a fall when he aims
+  ---
+  duration_ms: 382.406628
+  type: 'test'
+  ...
+# Subtest: the first picture of a fall when he kneels
+ok 49 - the first picture of a fall when he kneels
+  ---
+  duration_ms: 367.579893
+  type: 'test'
+  ...
+# Subtest: the first picture of a fall when he sinks
+ok 50 - the first picture of a fall when he sinks
+  ---
+  duration_ms: 384.019764
+  type: 'test'
+  ...
+# Subtest: the first picture of a fall when he rises
+ok 51 - the first picture of a fall when he rises
+  ---
+  duration_ms: 488.451273
+  type: 'test'
+  ...
+# Subtest: the first picture of a fall when he sneaks
+ok 52 - the first picture of a fall when he sneaks
+  ---
+  duration_ms: 340.642852
+  type: 'test'
+  ...
+# Subtest: the first picture of a fall when he kneelsAiming
+ok 53 - the first picture of a fall when he kneelsAiming
+  ---
+  duration_ms: 349.311394
+  type: 'test'
+  ...
+# Subtest: the first picture of a fall when he ducks
+ok 54 - the first picture of a fall when he ducks
+  ---
+  duration_ms: 399.504833
+  type: 'test'
+  ...
+# Subtest: the first picture of a fall when he ducksWalking
+ok 55 - the first picture of a fall when he ducksWalking
+  ---
+  duration_ms: 544.044743
+  type: 'test'
+  ...
+# Subtest: the first picture of a fall when he jumps
+ok 56 - the first picture of a fall when he jumps
+  ---
+  duration_ms: 561.191168
+  type: 'test'
+  ...
+# Subtest: the first picture of a fall when he slides
+ok 57 - the first picture of a fall when he slides
+  ---
+  duration_ms: 563.79471
+  type: 'test'
+  ...
+# Subtest: the first picture of a fall when he dives
+ok 58 - the first picture of a fall when he dives
+  ---
+  duration_ms: 546.116448
+  type: 'test'
+  ...
+# Subtest: the first picture of a fall when he lands
+ok 59 - the first picture of a fall when he lands
+  ---
+  duration_ms: 600.134948
+  type: 'test'
+  ...
+# Subtest: the first picture of a fall when he afterDive
+ok 60 - the first picture of a fall when he afterDive
+  ---
+  duration_ms: 605.867638
+  type: 'test'
+  ...
+# Subtest: the first picture of a fall when he divesBack
+ok 61 - the first picture of a fall when he divesBack
+  ---
+  duration_ms: 783.166655
+  type: 'test'
+  ...
+# Subtest: the first picture of a fall when he climbs
+ok 62 - the first picture of a fall when he climbs
+  ---
+  duration_ms: 4144.93507
+  type: 'test'
+  ...
+# Subtest: the first picture of a fall when he descends
+ok 63 - the first picture of a fall when he descends
+  ---
+  duration_ms: 2768.966798
+  type: 'test'
+  ...
+# Subtest: the first picture of a fall when he standsOnStairs
+ok 64 - the first picture of a fall when he standsOnStairs
+  ---
+  duration_ms: 3215.299818
+  type: 'test'
+  ...
+# Subtest: straight on, the hooves do what the clip does
+ok 65 - straight on, the hooves do what the clip does
+  ---
+  duration_ms: 2258.000546
+  type: 'test'
+  ...
+# Subtest: beside its head and backward a hoof that is down stands
+ok 66 - beside its head and backward a hoof that is down stands
+  ---
+  duration_ms: 1653.166898
+  type: 'test'
+  ...
+# Subtest: when it stops, starts and changes its gait no hoof slides and none sinks in
+ok 67 - when it stops, starts and changes its gait no hoof slides and none sinks in
+  ---
+  duration_ms: 620.769513
+  type: 'test'
+  ...
+# Subtest: the horse looks the way it goes, slowly, and its rider still looks at you
+ok 68 - the horse looks the way it goes, slowly, and its rider still looks at you
+  ---
+  duration_ms: 5.130609
+  type: 'test'
+  ...
+# Subtest: at the border of two gaits it does not flicker
+ok 69 - at the border of two gaits it does not flicker
+  ---
+  duration_ms: 0.579828
+  type: 'test'
+  ...
+# Subtest: no part of him stands out past the balls by more than the lens leaves free, and they do not reach far past him
+ok 70 - no part of him stands out past the balls by more than the lens leaves free, and they do not reach far past him
+  ---
+  duration_ms: 3745.769873
+  type: 'test'
+  ...
+# Subtest: whoever crawls, falls, rolls, kneels or gets up does it on the ground and not in it
+ok 71 - whoever crawls, falls, rolls, kneels or gets up does it on the ground and not in it
+  ---
+  duration_ms: 4782.429676
+  type: 'test'
+  ...
+# Subtest: eyes look at what matters, effort and pain fade over seconds, and the mouth breathes with the chest
+ok 72 - eyes look at what matters, effort and pain fade over seconds, and the mouth breathes with the chest
+  ---
+  duration_ms: 14425.898203
+  type: 'test'
+  ...
+# Subtest: every player is whole at every level of detail, in the poses of play
+ok 73 - every player is whole at every level of detail, in the poses of play
+  ---
+  duration_ms: 13585.653814
+  type: 'test'
+  ...
+# Subtest: the riding cape ends at the hips, hangs on no thigh and leaves the long one as it was
+ok 74 - the riding cape ends at the hips, hangs on no thigh and leaves the long one as it was
+  ---
+  duration_ms: 681.67294
+  type: 'test'
+  ...
+# Subtest: who rides wears the short one, who walks the long one
+ok 75 - who rides wears the short one, who walks the long one
+  ---
+  duration_ms: 414.06997
+  type: 'test'
+  ...
+# Subtest: the tail of a horse in a cloth hangs behind the cloth, at a gallop too
+ok 76 - the tail of a horse in a cloth hangs behind the cloth, at a gallop too
+  ---
+  duration_ms: 1874.605484
+  type: 'test'
+  ...
+# Subtest: down a block his hips do not sink away from the lens
+ok 77 - down a block his hips do not sink away from the lens
+  ---
+  duration_ms: 24397.203742
+  type: 'test'
+  ...
+# Subtest: his head dips less in the picture for it, by a quarter on average
+ok 78 - his head dips less in the picture for it, by a quarter on average
+  ---
+  duration_ms: 79887.474351
+  type: 'test'
+  ...
+# plays differently from step 30, but everybody round him is as recorded
+# plays differently from step 30, but everybody round him is as recorded
+# Subtest: through the lens: 2
+ok 79 - through the lens: 2
+  ---
+  duration_ms: 12654.662369
+  type: 'test'
+  ...
+# Subtest: through the lens: 9
+ok 80 - through the lens: 9
+  ---
+  duration_ms: 12416.283399
+  type: 'test'
+  ...
+# Subtest: through the lens: 12
+ok 81 - through the lens: 12
+  ---
+  duration_ms: 10797.960664
+  type: 'test'
+  ...
+# Subtest: through the lens: run20
+ok 82 - through the lens: run20
+  ---
+  duration_ms: 44120.574821
+  type: 'test'
+  ...
+# Subtest: through the lens: run16
+ok 83 - through the lens: run16
+  ---
+  duration_ms: 19782.888155
+  type: 'test'
+  ...
+# Subtest: through the lens: course
+ok 84 - through the lens: course
+  ---
+  duration_ms: 13285.271253
+  type: 'test'
+  ...
+# Subtest: through the lens: arba
+ok 85 - through the lens: arba
+  ---
+  duration_ms: 8384.227139
+  type: 'test'
+  ...
+# Subtest: through the lens on a slow machine: course
+ok 86 - through the lens on a slow machine: course
+  ---
+  duration_ms: 32187.377632
+  type: 'test'
+  ...
+# Subtest: through the lens on a slow machine: 9
+ok 87 - through the lens on a slow machine: 9
+  ---
+  duration_ms: 23718.855834
+  type: 'test'
+  ...
+# Subtest: through the lens on a slow machine: arba
+ok 88 - through the lens on a slow machine: arba
+  ---
+  duration_ms: 44176.934771
+  type: 'test'
+  ...
+# Subtest: the lens keeps the distances that were asked for
+ok 89 - the lens keeps the distances that were asked for
+  ---
+  duration_ms: 4.634042
+  type: 'test'
+  ...
+# Subtest: at the picture times of the film of mission 1 his body stays whole
+ok 90 - at the picture times of the film of mission 1 his body stays whole
+  ---
+  duration_ms: 5951.922225
+  type: 'test'
+  ...
+# Subtest: whoever stands, walks, runs, turns, crouches and jumps at thrown picture times stays whole
+ok 91 - whoever stands, walks, runs, turns, crouches and jumps at thrown picture times stays whole
+  ---
+  duration_ms: 6211.185282
+  type: 'test'
+  ...
+# BODIES 5515 pictures of players, the net caught 0
+1..91
+# tests 91
+# suites 0
+# pass 91
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 280012.355383
