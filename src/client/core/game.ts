@@ -47,6 +47,14 @@ const explain = (error: unknown) => lost(error) ? (navigator.onLine ? reasons.sl
 const firstTry = (build: string) => { try { if (sessionStorage.getItem(TRIED) === build) return false; sessionStorage.setItem(TRIED, build); return true; } catch { return false; } };
 
 const underfoot = newFooting();
+/** A lens that stands apart may travel (Gaze.stands). The simulation moves it thirty times a second and the picture sixty: it glides after it. Further than four metres is a cut. */
+let glided: Vec3 | undefined;
+function glide(to: Vec3 | undefined, dt: number): Vec3 | undefined {
+  if (!to || !glided || Math.hypot(to[0] - glided[0], to[1] - glided[1], to[2] - glided[2]) > 4) return (glided = to && [...to]);
+  const k = 1 - Math.exp(-12 * dt);
+  return (glided = glided.map((v, n) => v + (to[n] - v) * k) as Vec3);
+}
+
 export async function run(params: URLSearchParams) {
   const ui = document.querySelector<HTMLElement>('#ui')!, canvas = document.querySelector<HTMLCanvasElement>('#game')!;
   const testing = params.has('only') || params.has('play'), playing = !params.has('only') || params.has('play');
@@ -313,7 +321,7 @@ export async function run(params: URLSearchParams) {
       if (playing && me) {
         const position = mirror ? mirror.show(dt, stepper.alpha, net, ctx.previous, ctx.snapshot, ctx.alpha) : predictor.show(dt, stepper.alpha);
         const course = level?.world.course, gaze = course?.state.gaze;
-        view.guide = gaze ? { at: gaze.on ? toWorld(course!.pose(course!.piece(gaze.on)), gaze.at) : gaze.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0, low: gaze.low ?? 0, stands: gaze.stands } : null;
+        view.guide = gaze ? { at: gaze.on ? toWorld(course!.pose(course!.piece(gaze.on)), gaze.at) : gaze.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0, low: gaze.low ?? 0, stands: glide(gaze.stands, dt) } : null;
         view.army = ctx.snapshot?.soldiers ?? null;
         view.others = ctx.snapshot;
         view.slope = course?.def.pieces?.length && me.vehicle === null && footing(course, position, (me.clock ?? course.now) - 1 + ctx.alpha, underfoot) ? underfoot.up : null;

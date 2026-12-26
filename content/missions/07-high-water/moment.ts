@@ -3,10 +3,13 @@ import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { across, along, areas, BANK, CROSSING, DECK, down, inBed, onPool, PIN, WAGON, wedges } from './places.ts';
 import { toWorld } from '../../../src/shared/course.ts';
-import { GONE, CLOSES, LANDS, MAST, WIDTH } from './course.ts';
+import { GONE, CLOSES, LANDS, WIDTH } from './course.ts';
 import { calm, front, out, pull, unstack } from './dam.ts';
 import { hurry, MEN } from './bed.ts';
+import { holds as onWall } from './crown.ts';
+import { strands } from './marooned.ts';
 import { floats } from './life.ts';
+import { wells } from './lake.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 
 // The big moment. docs/SETPIECES.md says what it is for, PLAN.md where it sits in the evening.
@@ -16,11 +19,17 @@ import { pose, poses } from '../../../src/sim/roles.ts';
 // end, takes them the whole length of the bed, under two footbridges, and throws them onto the timber bridge the army built,
 // which breaks under them length by length. A ranger they may have met has somebody by the collar. Then it is quiet.
 type C = MissionContext;
+/** Those on the wall and those who are out of the river's reach stay where they are, whoever runs. */
+const holds = (g: ReturnType<typeof host>, i: number) => onWall(g, i) || strands(g, i);
 const cue = (signal: string): Action => ({ signal });
 const RUNS = poses.indexOf('flee'), LOOKS = poses.indexOf('spectate');
 const alive = (p: PlayerState) => p.health > 0;
 const rides = (p: PlayerState) => p.stunt?.kind === 'swept';
 
+/** Seconds after the dam breaks at which it strikes behind the wave: when it stands up in the gap, when it is over the heads, and when it is right behind him. */
+export const STRIKES = [1.1, 5.4, 9.6], LAST_STRIKE = 2.2;
+/** How far before him and how high over his feet the lens runs, and how far down it looks. The crest is in the upper third of the picture then, and he and the men behind him are below it. */
+const OUT = 3.9, HIGH = 3.05, TILT = Math.tan(0.23);
 /** The dam, and the few metres of mud in front of it where he stands between the river and the three hundred. */
 const FACE: Vec3 = [464.2, -42.6, 45.1], FOOT: Vec3 = [7.5, 1.6, 6];
 /** In front of the pin, side by side. The first one has it under his hands. */
@@ -29,6 +38,18 @@ const OFF: Vec3[] = [0, 1.4, -1.4, 0.4].map((off, i) => inBed(6 + (i === 3 ? 1.6
 const PLANKS = [0, 1.2, -1, 0.4].map((x, i) => ({ on: 'adrift', at: [x, 0.1, i === 3 ? -0.8 : 0.3] as Vec3 }));
 const ASHORE: Vec3[] = [across(BANK + 3, -42, 0), across(BANK + 3.2, -42, 1.6), across(BANK + 3.2, -42, -1.6), across(BANK + 4.4, -42, 0.4)];
 
+/**
+ * The look back: the lens rises behind them and has the whole valley, them below the middle of the picture, and in it the elms and the footbridge
+ * with whoever saved himself there. Three metres to the east a cypress stands before it: tools/lab/zz-m7-lens.ts looked for this place.
+ */
+const CRANE: Vec3 = [434, -34.5, 223], FIELD: Vec3 = [450, -41.6, 170];
+/** In the water the lens is close behind him and a little above the surface. Below zero, `low` keeps it from dipping under with him. */
+const SWIMS = { pull: 0.95, wider: 3, back: -0.8, low: -0.1 };
+/** At the pin: beside him and low, with the wood and the jets behind him. Between him and the first rank, which stands at z 49.5. */
+const BESIDE: Vec3 = [466.9, -42.35, 48.6];
+
+/** Whoever hangs from the end of the ramp is seen from the water, with the ranger above him. Whoever is in it is seen from the pool too, over the reeds, with what is left of the bridge behind him. On the bank itself stand canes, higher than a man, on both sides of the bridge. */
+const aloft = ([x, , z]: Vec3, hangs: boolean): Vec3 => { const { u, v } = onPool([x, 0, z]); return hangs ? across(u - 4.5, DECK + 0.5, v + (v > 3 ? 0.3 : 2.2)) : across(BANK - 5.5, -39.9, 6.5); };
 /** On the bridge, whichever length of it. */
 const onBridge = (p: PlayerState) => { const { u, v } = onPool(p.position); return alive(p) && !rides(p) && Math.abs(v) < WIDTH + 2.4 && u > -7 && u < BANK + 0.4 && p.position[1] > DECK - 1; };
 /** On the grass behind the wall, on his own feet. */
@@ -60,15 +81,15 @@ export const big: Big = {
       actions: [cue('dam/lets'), { ladder: 'dam/west', state: 'topple' }, { ladder: 'dam/east', state: 'topple' }],
     },
     {
-      id: 'swept', after: 2.2, atMost: 20, when: (c) => host(c).s.players.some(rides), matters: { at: inBed(60, 0, -41.8), half: [5, 2, 5], pull: 0.95, wider: 12, back: 0.8 }, lost: 400, men: 'flee',
+      id: 'swept', after: 2.8, atMost: 20, when: (c) => host(c).s.players.some(rides), matters: { at: inBed(60, 0, -41.8), half: [5, 2, 5], ...SWIMS }, lost: 400, men: 'flee',
       actions: [cue('wave/takes')],
     },
     {
-      id: 'bridge', after: 2, atMost: 26, when: landed, matters: { at: across(BANK - 3, DECK + 0.2), half: [4.5, 1.3, 2], pull: 0.7, wider: 8, back: 0.6 }, stand: PLANKS, late: PLANKS, lost: 34, men: 'flee',
+      id: 'bridge', after: 2, atMost: 26, when: landed, matters: { at: across(BANK - 3, DECK + 0.2), half: [4.5, 1.3, 2], pull: 0.7, wider: 8, back: 0.6, low: -0.45 }, stand: PLANKS, late: PLANKS, lost: 34, men: 'flee',
       actions: [cue('bridge/breaks'), ...(['landing', 'middle', 'adrift', 'ramp'].map((piece) => ({ piece, do: 'start' as const })))],
     },
     {
-      id: 'lookback', after: 5, atMost: 17, when: (c) => host(c).s.players.filter(alive).every(onBank), matters: { at: across(0, -40.4, -5), half: [8, 2.9, 6], pull: 0.95, back: -0.2 }, stand: ASHORE, lost: 9, lasts: 8,
+      id: 'lookback', after: 5, atMost: 17, when: (c) => host(c).s.players.filter(alive).every(onBank), matters: { at: FIELD, half: [18, 2.9, 28], pull: 0.95, wider: 8, back: 0, stands: CRANE }, stand: ASHORE, lost: 9, lasts: 8,
       actions: [cue('moment/lookback')],
     },
   ],
@@ -106,7 +127,7 @@ export function moment(c: C) {
   if (c.id === 'water' && mark(c, 'water')) {
     // Whoever built it knows what it does next, and does not stay on top of it.
     const a = s.army, v = a.view;
-    for (let i = MEN; i < v.count; i++) if (a.hp[i] > 0 && !v.engine[i] && v.z[i] < 66 && v.x[i] > 420 && v.x[i] < 512) pose(g, i, 'flee');
+    for (let i = MEN; i < v.count; i++) if (a.hp[i] > 0 && !holds(g, i) && !v.engine[i] && v.z[i] < 66 && v.x[i] > 420 && v.x[i] < 512) pose(g, i, 'flee');
     c.act(cue('crew/runs'));
     // Somebody begins here, without the acts before it.
     wedges.forEach((_, k) => { if (!out(c, k)) pull(c, 'wedge' + k); });
@@ -116,7 +137,7 @@ export function moment(c: C) {
   // last pin are walks past men with something else on their minds, not another battle.
   if ((c.id === 'drum' || (c.id === 'dam' && c.elapsed > 4) || (c.id === 'water' && !step)) && c.tick % 45 === 0) {
     const a = s.army, v = a.view, near = (i: number) => Math.min(...s.players.map((p) => Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]))), up: number[] = [];
-    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && near(i) < 70 && (i >= MEN || c.id === 'water')) up.push(i);
+    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !holds(g, i) && !v.pose[i] && !v.engine[i] && near(i) < 70 && (i >= MEN || c.id === 'water')) up.push(i);
     // At the dam those with the hammers stay before all others.
     const first = (i: number) => near(i) - (a.groups[a.group[i]] === 'crew' ? 99 : 0);
     up.sort((i, j) => first(i) - first(j));
@@ -132,21 +153,25 @@ export function moment(c: C) {
   // Two jets as thick as a man on both sides of him. Whoever was at his throat goes back to the others.
   if ((step === 'pin' || step === 'gives') && c.tick % 10 === 0) {
     const a = s.army, v = a.view;
-    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.engine[i] && !v.pose[i] && v.y[i] < -41 && v.z[i] < 84 && v.z[i] > 30 && Math.abs(v.x[i] - PIN[0]) < 30) pose(g, i, 'flee');
+    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !holds(g, i) && !v.engine[i] && !v.pose[i] && v.y[i] < -41 && v.z[i] < 84 && v.z[i] > 30 && Math.abs(v.x[i] - PIN[0]) < 30) pose(g, i, 'flee');
   }
+  // It stays there while the first jet goes over his head: from his shoulder it would climb onto the dam.
+  const his = step === 'pin' || (step === 'gives' && since(c, 'gives') <= 1.9) ? s.players.find((p) => alive(p) && Math.hypot(p.position[0] - PIN[0], p.position[2] - PIN[2]) < 3.6) : undefined;
+  if (his) c.act({ gaze: { step, at: [PIN[0] - 0.6, -42.5, PIN[2]], half: [3.5, 1.3, 2], pull: 1, wider: 0, back: 0, stands: BESIDE } });
   if (step === 'gives') {
     const t = since(c, 'gives');
     mark(c, 'gives');
     if (mark(c, 'dam/goes')) for (const a of [cue('dam/burst'), cue('wave/birds'), { director: false }] as Action[]) c.act(a);
     if (t > 1.9 && mark(c, 'bed/rout')) c.act(cue('bed/turns'));
     if (t > 4.1 && mark(c, 'dam/breaks')) c.act(cue('dam/breaks'));
+    if (t > 1.9) before(c, leads(c), 0);
     return;
   }
   if (since(c, 'dam/breaks') < 0) return;
   // Everybody hears it. Those on the banks and on the footbridges want to be higher up, and nobody has an eye for a swimmer.
   if (c.tick % 15 === 0 && step !== 'lookback') {
     const a = s.army, v = a.view;
-    for (let i = MEN; i < v.count; i++) if (a.hp[i] > 0 && !v.engine[i] && !a.boss[i] && v.pose[i] !== RUNS && v.pose[i] !== LOOKS && v.z[i] > 30 && v.z[i] < 250 && along(v.x[i], v.z[i]).off < 45) pose(g, i, 'flee');
+    for (let i = MEN; i < v.count; i++) if (a.hp[i] > 0 && !holds(g, i) && !v.engine[i] && !a.boss[i] && v.pose[i] !== RUNS && v.pose[i] !== LOOKS && v.z[i] > 30 && v.z[i] < 250 && along(v.x[i], v.z[i]).off < 45) pose(g, i, 'flee');
     // A patrol that got out of its way would go on with its round now, along a river that takes three hundred men, and all of
     // them towards the same point.
     for (const q of s.acts.squads) if (!q.awake && q.going === 'walk' && v.z[q.first] > 30 && v.z[q.first] < 250 && along(v.x[q.first], v.z[q.first]).off < 90) { q.going = undefined; q.way = []; }
@@ -165,33 +190,67 @@ export function moment(c: C) {
   // The standard comes down in front of the first of them.
   const first = Math.max(...s.players.filter(alive).map((p) => along(p.position[0], p.position[2]).s), 0);
   if ((first > 30 || at > 38) && mark(c, 'mast/falls')) { c.act({ piece: 'mast', do: 'start' }); c.act(cue('mast/falls')); }
+  // The storm shows it: three times on the way, never two within three seconds, and the wave stands black before the sky with its torn edge white.
+  // src/client/stage/missions/07.ts lets it strike behind the wave, wherever that is.
+  const broke = since(c, 'dam/breaks');
+  STRIKES.forEach((t, k) => { if (step === 'run' && broke > t && broke < t + 1 && since(c, 'wave/took') < 0 && mark(c, 'strike/' + k)) c.act(cue('storm/strikes/' + k)); });
+  if (step === 'lookback') mark(c, 'lookback');
+  if (step === 'lookback' && since(c, 'lookback') > LAST_STRIKE && mark(c, 'strike/last')) c.act(cue('storm/last'));
   if (at > CROSSING - 5 && mark(c, 'bridge/west')) { c.act({ piece: 'west', do: 'start' }); c.act(cue('bridge/struck')); }
-  if (step === 'run' || step === 'swept') look(c, first);
-  if (step === 'lookback') calm(c);
+  if (step === 'run' || step === 'swept') look(c, first, at);
+  if (step === 'lookback') { calm(c); wells(c); }
+  // Whoever is off it and at the wall is seen from the bank: at his shoulder the lens would be between him and the wall. It stays there until the look back.
+  if (step === 'bridge') {
+    const up = s.players.filter(alive), hangs = up.find((p) => p.stunt && !rides(p) && onPool(p.position).u > 4), wet = up.find((p) => rides(p) && since(c, 'big/ashore') >= 0);
+    // While anybody still stands on it the scene is about the bridge. From the fall to the look back the lens stands apart, also in the second in which nobody has him.
+    if (up.some(onBridge) && !hangs && !wet) delete m['big/aloft'];
+    else if (hangs || wet) m['big/aloft'] = up.some(onBridge) && up.length > 1 ? 0 : hangs ? 1 : 2;
+    const seen = hangs ?? wet ?? up[0], how = m['big/aloft'];
+    c.act({ gaze: !how || !seen ? { step, at: across(BANK - 3, DECK + 0.2), half: [4.5, 1.3, 2], pull: 0.7, wider: 8, back: 0.6, low: -0.45 } : { step, at: [seen.position[0], Math.max(-42.2, seen.position[1] + 0.9), seen.position[2]], half: [1.2, 1, 1.2], pull: 1, wider: 4, back: 0, stands: aloft(seen.position, how === 1) } });
+  }
   if (step === 'bridge') s.players.forEach((p) => {
     // Off it, and in the river: against the bank with him.
     const key = 'wet/' + p.id, { u } = onPool(p.position);
     if (!alive(p) || p.stunt || u > BANK || p.position[1] > -42.9) { delete m[key]; return; }
     m[key] ??= c.tick;
-    if (since(c, key) > 0.7) { delete m[key]; c.act({ sweep: 'ashore', near: [...p.position], radius: 1.2 }); }
+    if (since(c, key) > 0.7) { delete m[key]; mark(c, 'big/ashore'); c.act({ sweep: 'ashore', near: [...p.position], radius: 1.2 }); }
   });
 }
 /**
- * What it is about, from second to second. Whoever stands still looks at the dam that comes down on him. Whoever runs is in
- * the middle of an army that runs, and then under its standard. Whoever swims sees what comes next: round the bend, under
- * the footbridge, through the narrows, and then the planks.
+ * The lens runs four metres before him, a little to the side and a metre above the heads, and looks back and down: he fills the lower half of the picture, and what is behind him
+ * stands over him. It goes by where he is and not by the middle of the bed: in the bend at the wagon, where he runs six metres out, it had lost him.
  */
-function look(c: C, first: number) {
-  const { s } = host(c), riders = s.players.filter(rides), view = { pull: 0.95, wider: 12, back: 0.8 };
-  if (c.big === 'run') {
-    // The gap with the river standing in it, higher than the wall was. Whoever has already got away from it looks where he runs.
-    if (first < 5 || (first < 11 && since(c, 'dam/breaks') < 1.8)) c.act({ gaze: { step: 'run', at: [FACE[0], -42.1, FACE[2]], half: [7.5, 2.1, 6], ...view } });
-    else if (first < WAGON - 26 || first > WAGON + 4) { const d = down(first + 9); c.act({ gaze: { step: 'run', at: [d.x, -41.9, d.z], half: [6, 2.2, 9.5], ...view } }); }
-    else c.act({ gaze: { step: 'run', on: 'mast', at: [0, MAST - 3, 0], half: [1.6, 2.6, 0.7], ...view } });
+function before(c: C, him: PlayerState | undefined, at: number) {
+  if (!him) return;
+  const [x, y, z] = him.position, { s } = along(x, z), way = down(s + 2), l = down(s + OUT), w = down(Math.max(0, Math.min(at, s) + 1)), took = since(c, 'wave/took');
+  const from = (d: typeof l, X: number, Z: number) => -(X - d.x) * d.dz + (Z - d.z) * d.dx, his = from(down(s), x, z);
+  // Beside his line, on the side of the middle, so that what comes is not hidden behind his back.
+  const X = x + way.dx * OUT + way.dz * 0.5 * Math.sign(his), Z = z + way.dz * OUT - way.dx * 0.5 * Math.sign(his), off = from(l, X, Z);
+  // And round the war wagon, on the side on which he passes it: through it one sees beams and no wave.
+  const beside = 2.6 * Math.max(0, Math.min(1, 1 - (Math.abs(s + OUT - WAGON) - 3) / 3)), sideOf = Math.sign(off || his || 1), to = beside > Math.abs(off) ? sideOf * beside : off, out = Math.max(1 - l.half, Math.min(l.half - 1, to)) - off;
+  // When it has him the lens goes up, and the crest rolls through below it.
+  const lens: Vec3 = [X - l.dz * out, Math.max(-40.7, y + HIGH) + (took > 0 ? Math.min(1.3, took * 3.2) : 0), Z + l.dx * out];
+  const far = at > -1 ? [w.x - w.dz * his * 0.7, w.z + w.dx * his * 0.7] : [FACE[0], FACE[2]], dx = far[0] - lens[0], dz = far[1] - lens[2], hx = x - lens[0], hz = z - lens[2];
+  // Never more than fifteen degrees past him, whatever the river does behind him.
+  const turn = Math.atan2(hx * dz - hz * dx, hx * dx + hz * dz), k = Math.max(-0.26, Math.min(0.26, turn)), long = Math.hypot(dx, dz) / (Math.hypot(hx, hz) || 1), C = Math.cos(k) * long, S = Math.sin(k) * long;
+  c.act({ gaze: { step: c.big, at: [lens[0] + hx * C - hz * S, Math.max(-43.4, lens[1] - TILT * Math.hypot(dx, dz)), lens[2] + hz * C + hx * S], half: [w.half, 1.6, 3], pull: 1, wider: 2, back: 0, stands: lens } });
+}
+/** The first of those who run, or of those it has, if nobody runs. */
+const leads = (c: C) => host(c).s.players.filter(alive).sort((a, b) => Number(rides(a)) - Number(rides(b)) || along(b.position[0], b.position[2]).s - along(a.position[0], a.position[2]).s)[0];
+/**
+ * What it is about, from second to second. Whoever runs from it has it in the picture: he comes towards the lens with
+ * the dam and then the wave behind him, and his keys mean what they meant. Whoever swims looks over the water, at the wave that rolls on ahead of him with everything it took, and then at the planks.
+ */
+function look(c: C, first: number, at: number) {
+  const { s } = host(c), riders = s.players.filter(rides);
+  // For a moment after it has him the lens stays before him: he goes under in full view, and it turns round while he is under.
+  if (c.big === 'run' || since(c, 'wave/took') < 0.7) {
+    // The gap with the river standing in it, higher than the wall was, and then what comes out of it, all the way until it has him. Whoever only stood there is seen going under.
+    before(c, leads(c), at);
     return;
   }
-  const u = riders.length ? riders.reduce((n, p) => n + along(p.position[0], p.position[2]).s, 0) / riders.length : first, near = u > 150, to = down(Math.min(CROSSING, u + 13));
-  c.act({ gaze: { step: 'swept', at: near ? across(LANDS + 3, DECK + 0.6) : [to.x, -41.6, to.z], half: near ? [5, 1.7, 3] : [4.5, 2.2, 4.5], ...view } });
+  const u = riders.length ? riders.reduce((n, p) => n + along(p.position[0], p.position[2]).s, 0) / riders.length : first, near = u > 150, to = down(Math.min(CROSSING, Math.max(u + 13, Math.min(at, u + 18))));
+  c.act({ gaze: { step: c.big, at: near ? across(LANDS + 3, DECK + 0.6) : [to.x, -41.6, to.z], half: near ? [5, 1.7, 3] : [4.5, 2.2, 4.5], ...SWIMS } });
 }
 /** Where the arrow points while it lasts. */
 export function pointer(c: C): Vec3 | null {

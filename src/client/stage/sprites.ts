@@ -53,36 +53,6 @@ function material(kind: Kind) {
   }
   return m;
 }
-let water: T.Mesh | undefined;
-/**
- * The head of a flood, across a channel. Scale is half its width, the front runs towards -z, the origin lies on the bed.
- * A steep face that leans over a little, then a long back that comes down to the level of the water behind it.
- */
-export function bore() {
-  if (!water) {
-    const { attribute, normalFlat, transformNormalToView } = tsl, across = 110, along = 90, place: number[] = [], index: number[] = [];
-    for (let j = 0; j <= along; j++) for (let i = 0; i <= across; i++) place.push((i / across) * 2 - 1, 0, j / along);
-    for (let j = 0; j < along; j++) for (let i = 0; i < across; i++) { const a = j * (across + 1) + i, b = a + across + 1; index.push(a, b, a + 1, a + 1, b, b + 1); }
-    const g = new T.BufferGeometry(); g.setIndex(index); g.setAttribute('position', new T.Float32BufferAttribute(place, 3)); g.setAttribute('at', new T.Float32BufferAttribute(place, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(place.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-    const m = new T.MeshStandardNodeMaterial({ side: T.DoubleSide }), at = attribute('at', 'vec3'), u = at.x, q = at.z, face = q.div(0.34).clamp(), back = q.sub(0.34).div(0.66).clamp();
-    const lumps = noise(vec3(u.mul(3.4), q.mul(7).add(time.mul(2.3)), time.mul(0.9))), chop = noise(vec3(u.mul(10), q.mul(19).add(time.mul(4.8)), time.mul(1.9))), fine = noise(vec3(u.mul(24), q.mul(41).add(time.mul(8)), time.mul(3)));
-    const crest = face.smoothstep(0.25, 1).mul(float(1).sub(back.smoothstep(0, 0.42))), bank = float(1).sub(u.abs().pow(6).mul(0.42));
-    const high = face.pow(0.55).mul(0.37).sub(back.smoothstep(0, 0.5).mul(0.175)).mul(bank).add(lumps.mul(0.07).mul(crest.add(0.12))).add(chop.mul(0.045).mul(crest.add(0.3))).add(fine.mul(0.02).mul(crest.add(0.35)));
-    // The middle of a river is faster than its edges, and the lip hangs over the foot.
-    const run = q.mul(1.9).sub(face.mul(0.62)).add(u.mul(u).mul(0.34)).add(lumps.mul(0.13)).add(chop.mul(0.05)).add(face.mul(float(1).sub(face)).mul(0.4));
-    m.positionNode = vec3(u.mul(1.02).add(chop.mul(0.02)), high, run);
-    // Foam is torn into threads down the face, and lies in nets on the back.
-    const threads = noise(vec3(u.mul(26), q.mul(7).add(time.mul(2.6)), time.mul(1.1))), nets = noise(vec3(u.mul(12), q.mul(22).add(time.mul(3.4)), time.mul(0.8))), grain = noise(vec3(u.mul(55), q.mul(70).add(time.mul(9)), time.mul(3)));
-    const foam = mix(threads, nets, face.smoothstep(0.7, 1)).mul(0.95).add(grain.mul(0.4)).add(crest.mul(0.62)).add(float(1).sub(face).pow(3).mul(0.55)).smoothstep(0.34, 0.92);
-    m.colorNode = mix(mix(vec3(0.05, 0.031, 0.016), vec3(0.135, 0.088, 0.048), chop.add(0.5).clamp()), vec3(0.5, 0.42, 0.32), foam.mul(0.86));
-    m.roughnessNode = float(0.42).add(foam.mul(0.45));
-    // The large form is smooth, or every facet would hold its own piece of sky.
-    const form = transformNormalToView(vec3(chop.mul(0.7), float(0.35).add(back.mul(1.2)), float(1).sub(back.mul(1.7).clamp()).negate())).normalize();
-    m.normalNode = mix(form, normalFlat, 0.5).normalize();
-    water = new T.Mesh(g, m); water.frustumCulled = false; water.receiveShadow = true;
-  }
-  return water;
-}
 export function sprite(kind: Kind) {
   const mesh = new T.Mesh(kind === 'torchFire' ? quad : kind === 'flame' ? wick : middle, (made[kind] ??= material(kind)));
   mesh.renderOrder = kind === 'torchFire' || kind === 'flame' ? 22 : 21;

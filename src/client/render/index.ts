@@ -6,7 +6,7 @@ import { sunDirection } from './astronomy.ts';
 import { DecalPass } from './decal-pass.ts';
 import { fogOver } from './fog.ts';
 import { Gpu, isLit } from './gpu.ts';
-import { BLACK, BLACKS, FIRES, RIFTS, SUN_TURN } from './grade.ts';
+import { BLACK, BLACKS, FIRES, RIFTS, STEADY, SUN_TURN } from './grade.ts';
 import { LampShadows } from './lamp-shadows.ts';
 import { SceneLighting } from './lighting.ts';
 import { createNoises } from './noise.ts';
@@ -25,7 +25,7 @@ import { Underwater, WaterPass, waterOver } from './under.ts';
 import { depthAt } from '../../shared/under.ts';
 import { Forge, Parade } from './warm.ts';
 import { guardBuffers } from './whole.ts';
-import { WEATHER, approach, weatherAt, type Weather } from './weather.ts';
+import { bolt, struck, WEATHER, approach, weatherAt, type Weather } from './weather.ts';
 import { hourAfter, hoursTo } from '../core/hours.ts';
 import { dustLeft } from './dust.ts';
 import { Flames } from './flames.ts';
@@ -54,7 +54,7 @@ export function create(): ClientModule {
   let parade: Parade, lantern: LocalLight | null = null, quiet = 0, forging = false, beside = true; const forge = new Forge();
   let scale = 1, slow = 0, quick = 0, sinceUp = 100, patience = 1, time = 0, index = 0, step = 1 / 60;
   const now: Weather = { ...WEATHER.clear }, air: Weather = { ...WEATHER.clear };
-  let weather: WeatherId = 'clear', room = 0, black = BLACK, mission = '', known = 0, hour = 8, met = false, refill = false, flash = 0, nextFlash = 4, dazzled = 0;
+  let weather: WeatherId = 'clear', room = 0, black = BLACK, mission = '', known = 0, hour = 8, met = false, refill = false, flash = 0, nextFlash = 4, dazzled = 0, asked = bolt.asked, own = 9;
   /** The hour that is shown. In mist it glides to where a mission sets it. */
   let clock = 8, bound = 8, pace = 0;
   /** Seconds for which the clouds are still painted fast, because the hour moves or has just stopped. */
@@ -62,7 +62,7 @@ export function create(): ClientModule {
   /** Height of the ground where the mission starts. Mist lies a little above it. */
   let home: number | null = null;
   /** What the eye is used to, as a power of two in nits. */
-  let sight = 10;
+  let sight = 10, used = 10;
   const wrote = { wet: 0, white: 0 };
   let smoked = -1;
   let forced: Partial<ClientContext['environment']> | null = null;
@@ -95,7 +95,9 @@ export function create(): ClientModule {
     if (e.snow === wrote.white) e.snow = wrote.white = render.snap ? now.white : wrote.white + (now.white - wrote.white) * Math.min(1, dt / 120);
     environment.wetness.value = e.wetness; environment.snow.value = e.snow;
     environment.rain.value = now.rain; environment.snowfall.value = now.snow; environment.wind.value.set(...e.wind);
-    if (now.lightning > 0.3) {
+    own += dt;
+    if (asked !== bolt.asked) { asked = bolt.asked; own = flash = 0; nextFlash = Math.max(nextFlash, 6); environment.bolt.value.set(bolt.x * Math.cos(bolt.up), Math.sin(bolt.up), bolt.z * Math.cos(bolt.up), (asked * 7.3) % 40); }
+    if (now.lightning > 0.3 && !bolt.kept) {
       nextFlash -= dt;
       if (nextFlash < 0) {
         flash = 1; nextFlash = 5 + Math.random() * 13;
@@ -103,9 +105,9 @@ export function create(): ClientModule {
         environment.bolt.value.set(Math.cos(a) * Math.cos(up), Math.sin(up), Math.sin(a) * Math.cos(up), Math.random() * 40);
       }
     }
-    dazzled = flash > 0 ? 0.4 : Math.max(0, dazzled - dt);
+    dazzled = flash > 0 || own < bolt.long ? 0.4 : Math.max(0, dazzled - dt);
     // A hard stroke of three pictures, dark again, then a weaker one that dies away. It lives from its shadows, so it must be over before the eye calls it white.
-    const beat = flash > 0 ? stroke((1 - flash) / 2.4) : 0;
+    const beat = own < bolt.long ? struck(own, bolt.long) : flash > 0 ? stroke((1 - flash) / 2.4) : 0;
     flash = Math.max(0, flash - dt * 2.4);
     // Never so much more than the eye is used to that a dark morning turns white.
     environment.flash.value.set(0.8, 0.88, 1, beat * Math.min(2600, 12 * 2 ** sight) * now.lightning);
@@ -151,6 +153,10 @@ export function create(): ClientModule {
     // Before sunrise neither a lamp nor a burning house may make the eye close, or the street gets darker the more light there is in it.
     if (now.blue > 0 && lux > 1) goal = Math.min(goal, THREE.MathUtils.lerp(goal, Math.log2(0.25 * (render.skyNits[0] * 0.21 + render.skyNits[1] * 0.72 + render.skyNits[2] * 0.07)), now.blue * (1 - room)));
     goal = THREE.MathUtils.clamp(goal, -6.6, 13);
+    const steady = STEADY[mission.slice(0, 2) + '/' + (ctx.snapshot?.objective?.id ?? '')];
+    // What it has been used to lately holds it, a third of a stop below.
+    used = !steady || render.snap || (seen && seen.id < 4) ? goal : used + (goal - used) * (1 - Math.exp(-dt / steady));
+    goal = Math.max(goal, used - 0.35);
     render.lights.sky = lux;
     if (render.snap || (seen && seen.id < 4)) sight = goal;
     // An eye does not get used to lightning. If it did, every flash would leave a few seconds of darkness behind.

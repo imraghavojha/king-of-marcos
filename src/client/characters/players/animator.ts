@@ -146,7 +146,7 @@ export class Animator {
   private act: { clip: Clip; t: number } | null = null;
 
   /** Hanging, climbing, being swept away and held by a hand. */
-  readonly stunts = new Stunts(); private stunt: StuntKind | null = null; private readonly doing: StuntFrame = { kind: 'hang', time: 0, part: 0, side: 0, rise: 0, armed: false, slope: 0, out: 0, up: 0, shift: 0, top: 9, look: 0, lift: 0 }; private along = 0; private alongOn = -1; private gone = 0; private gunOut = 0; private lift = 0; private steep = 0; private reachOut = 0; private gives = 0; private fell = 0; private rises = 0; private springs = 0; private tucks = 0; private towed = false; private haul = 0; private cock = 0; private bring = 0;
+  readonly stunts = new Stunts(); private stunt: StuntKind | null = null; private readonly doing: StuntFrame = { kind: 'hang', time: 0, part: 0, side: 0, rise: 0, armed: false, slope: 0, out: 0, up: 0, shift: 0, top: 9, look: 0, lift: 0, deep: 0 }; private along = 0; private alongOn = -1; private gone = 0; private gunOut = 0; private lift = 0; private steep = 0; private reachOut = 0; private gives = 0; private fell = 0; private rises = 0; private springs = 0; private tucks = 0; private towed = false; private haul = 0; private cock = 0; private bring = 0;
   /** The thing off the street: how much of it is in the hand rather than at the belt, and which hand. */
   readonly junk = { hand: 'L' as Side, held: 0 };
   /** He lets go of it now. */
@@ -671,6 +671,7 @@ export class Animator {
     if (course && kind === 'squeeze') { const l = course.line(st.on).points, a = l[0], b = l[l.length - 1]; toBody(b[0] - a[0], b[2] - a[2], v0); way = v0[0] < 0 ? -1 : 1; }
     d.kind = kind; d.time = this.clock; d.part = st.n ? clamp((this.clock * TICK_RATE) / st.n) : 0; d.slope = slope; d.armed = out > 0; d.out = this.gunOut; d.up = kind === 'grip' ? (this.lift = this.clock < 0.1 ? 0 : Math.max(this.lift, ease(this.lift, s.lifting ?? 0, 30, dt))) : kind === 'lift' ? d.part : 0; d.look = wrap(s.yaw - this.yaw); d.lift = s.pitch;
     if (kind === 'climb') { d.rise = ease(d.rise, du, 9, dt); d.side = 0; } else { d.side = ease(d.side, kind === 'hang' || kind === 'squeeze' ? du * way : 0, 9, dt); d.rise = 0; } this.gone += Math.abs(du) * dt; d.shift = kind === 'hang' ? du * way * dt : 0;
+    d.deep = course && world && kind === 'swept' && course.def.lines![st.on].afloat ? Math.max(0.05, world.waterHeight(s.position[0], s.position[2]) - s.position[1]) : 0;
     d.as = course && kind === 'swept' ? course.def.lines![st.on].as : undefined;
     // Pulled up a ladder he skips rungs: no arms go as fast as the rope.
     if (d.as === 'rungs') { d.rise = Math.min(2.3, du); d.side = 0; }

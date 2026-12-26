@@ -6,6 +6,7 @@ import type { Vec3 } from '../../shared/types.ts';
 import { soldierPose } from '../characters/index.ts';
 import { tossArc } from '../../shared/toss.ts';
 import { chargeAt, charging } from '../../shared/charges.ts';
+import { head } from '../world/terrain/head.ts';
 import { ANIMS, UNITS } from '../../shared/constants.ts';
 import type { Effects, EventOf } from './effects.ts';
 
@@ -221,7 +222,8 @@ export class Hazards {
     }
     this.shedding=Math.max(0,this.shedding-dt);
     const wave=s?.flood,ground=ctx.level?.world.ground;
-    if(!s||!wave||!ground||wave.crest<=0||wave.frontZ<wave.startZ||wave.frontZ>wave.endZ||
+    // A wave with a body of its own throws its own spray (stage/flood.ts). This one is lit like dust, and before that wave it looked like smoke.
+    if(head.on||!s||!wave||!ground||wave.crest<=0||wave.frontZ<wave.startZ||wave.frontZ>wave.endZ||
        Math.abs(wave.frontZ-cam.z)>56||s.tick===this.waveTick||wave.frontZ===this.waveZ)return;
     this.waveTick=s.tick;this.waveZ=wave.frontZ;
     r.seed=Math.imul(s.tick,7127);

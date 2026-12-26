@@ -4,7 +4,8 @@ import type { PlayerState } from '../../shared/types.ts';
 
 const skin = new T.Matrix4(),
   socket = new T.Vector3(),
-  offset = new T.Vector3();
+  offset = new T.Vector3(),
+  up = new T.Vector3(0, 1, 0);
 const shoulder = { L: 7, R: 14 };
 /** The player rig stores skin matrices, not bone objects. Map the shared
  * upper arm rest joint through its skin matrix and then into world space. */
@@ -44,4 +45,13 @@ export function slungPose(ctx: ClientContext, carrier: PlayerState, object: T.Ob
   const matrices = mesh?.skeleton.boneMatrices;
   if (!body || !matrices) return shoulderPose(ctx, carrier, object);
   whole.copy(body.matrixWorld).multiply(skin.fromArray(matrices, 16 * PACK)).multiply(STRAPPED).decompose(object.position, object.quaternion, scale);
+}
+
+/** What he holds on to in a river, across his chest. His body says where it is, characters/players/stunts.ts. */
+export function beamPose(ctx: ClientContext, carrier: PlayerState, object: T.Object3D) {
+  const body = ctx.scene.getObjectByName('player:' + carrier.id), beam = body?.userData.beam?.() as Float32Array | undefined;
+  object.visible = !!body && !!beam && beam[3] > 0.4;
+  if (!body || !beam) return;
+  object.rotation.set(-beam[2], body.rotation.y + Math.PI / 2, 0, 'YXZ');
+  object.position.copy(offset.set(0, beam[0], beam[1]).applyAxisAngle(up, body.rotation.y).add(body.position));
 }

@@ -138,6 +138,8 @@ export interface Line {
   next?: string;
   /** sweep: how far to either side one can steer. Default 1.5. */
   width?: number;
+  /** sweep: down a deep river. After the first blow he comes up, with his arms over a beam, instead of going head over heels all the way. */
+  afloat?: true;
   /** sweep: how he goes. rungs: hand over hand up a ladder, pulled from above. aloft: on his back on the hands of a crowd, one arm up. Default head over heels. */
   as?: 'rungs' | 'aloft';
   /** Not usable until { course: id, open: true }. */

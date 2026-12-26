@@ -85,7 +85,7 @@ export class Body {
   constructor(id: number, state: PlayerState, person: Person, shared: Shared, rig: Rig, ctx: ClientContext) {
     this.id = id; this.rig = rig; this.flesh = new Hook(id, rig); this.character = state.character; this.animator = new Animator(rig); this.materials = personMaterials(shared, person, ctx.tier);
     this.shown = { state, position: [...state.position], yaw: state.yaw, pitch: state.pitch, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: true, cold: false, friend: null, watched: false };
-    this.group.name = `player:${id}`; this.mount.name = `weaponMount:${id}`;
+    this.group.name = `player:${id}`; this.group.userData.beam = () => this.animator.stunts.beam; this.mount.name = `weaponMount:${id}`;
     this.dress(person, wardrobe.look, ctx);
     ctx.scene.add(this.group, this.mount);
   }

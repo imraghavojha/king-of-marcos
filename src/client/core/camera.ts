@@ -118,6 +118,8 @@ const swept = (p: PlayerState) => p.stunt?.kind === 'swept';
 /** Over-the-shoulder camera. `yaw` and `pitch` are where the player means to look; recoil and shake only move the picture. */
 /** Metres the lens stands behind him at least while he aims and is still getting up. */
 const BEHIND = 1.5;
+/** Metres between the lens and the water in a scene about swimming, and from the lens at most to where the picture begins there. */
+const OVER_WATER = 0.62, NEAR_WATER = 0.4;
 /** Radians a second the picture goes up or down at most while he falls, and altogether, sides and height. */
 const NODS = 5.8, WHIRL = 6;
 export class ChaseCamera {
@@ -228,6 +230,8 @@ export class ChaseCamera {
   private wider = 0;
   private further = 0;
   private sunk = 0;
+  /** How far a swimmer's lens is lifted to stand clear of the water. */
+  private floats = 0;
 
   /** How fast the view is rising for a scene, radians a second, and how high something overhead lets it look. */
   private rising = 0;
@@ -489,8 +493,8 @@ export class ChaseCamera {
     const ridden = driving ? this.back : Math.min(this.back + shove * punch, Math.max(this.back, free + 0.12));
     for (let i = 0; i < 3; i++) this.position[i] = base[i] + behind[i] * ridden;
     if (this.apart) { const k = this.apart * this.apart * (3 - 2 * this.apart); for (let i = 0; i < 3; i++) this.position[i] = mix(this.position[i], this.spot[i], k); }
-    // Under water with him, and out of it with him.
-    if (world?.under) this.position[1] += this.dip = ease(this.dip, driving ? 0 : lensDip(world, base, this.position), 12, dt);
+    // Under water with him, and out of it with him. Not a lens that stands apart, or one that a scene has raised above the surface.
+    if (world?.under) this.position[1] += this.dip = ease(this.dip, driving || this.apart > 0.3 || (this.guide?.low ?? 0) < 0 ? 0 : lensDip(world, base, this.position), 12, dt);
     awnings().duck(base, this.position, world);
     // He climbs on a rail or a sill with a ceiling over it: he rises by a metre in a moment, and the lens would go with him through the beam over the door and what hangs
     // under the ceiling. It stays under that and looks up at him a little.
@@ -502,6 +506,9 @@ export class ChaseCamera {
     this.stoop = Math.max(stoops, this.stoop < 0.005 ? 0 : ease(this.stoop, 0, 6, dt)); this.position[1] -= this.stoop;
     // Never under what one sees of the ground: over the lawn of the stadium lies mud that nobody's feet know of.
     if (world && !driving && !world.under) this.position[1] = Math.max(this.position[1], surface(null, this.position[0], this.position[2], this.position[1] + 0.6) + 0.12);
+    // In the water with him, but not of it: with the surface a hand under the lens, what is left out of the picture before it (see `thin`) is the water he swims in, and one looks at the bed.
+    const swims = !driving && this.apart < 0.3 && (this.guide?.low ?? 0) < 0 && world?.under ? 1 : 0, top_ = swims ? world!.waterHeight(this.position[0], this.position[2], this.position[1] + 1) : -Infinity;
+    this.floats = ease(this.floats, Number.isFinite(top_) ? Math.max(0, top_ + OVER_WATER - this.position[1]) : 0, 5, dt); this.position[1] += this.floats;
 
     camera.position.fromArray(this.position);
     this.tips(dt); const hand = [yaw - this.round, pitch + this.raise]; this.shows(dt, hand[0], hand[1], shown, player); if (this.stoop && !player.aiming) { this.bows -= Math.atan(this.stoop / 1.6); this.tip = this.lifted + this.bows; }
@@ -518,7 +525,7 @@ export class ChaseCamera {
       this.size = Math.max(this.size * (1 - GROWS * dt), Math.min(this.size * (1 + GROWS * dt), size)); if (size > this.size) { const need = (Math.atan(1 / (Math.max(0.12, ridden) * this.size)) * 360) / Math.PI; fov = Math.max(fov, Math.min(WIDEST, need)); this.size = 1 / (Math.max(0.12, ridden) * half(fov)); }
     }
     fov = mix(mix(fov, settings.fov, lies), Math.max(settings.fov, Math.min(fov, settings.fov + 8)) + this.blowLens.wider, blow);
-    let near = driving || down || lies || blow || this.apart > 0.05 || !world ? NEAR : this.thin(dt, world, player, shown, hand[1] - this.bows, hand[0] + this.glance, fov);
+    let near = driving || down || lies || blow || this.apart > 0.05 || !world ? NEAR : Math.min(swims ? NEAR_WATER : Infinity, this.thin(dt, world, player, shown, hand[1] - this.bows, hand[0] + this.glance, fov));
     if (world && this.cleans) {
       // What follows is only for the picture: where the lens would stand without it goes on by itself, or one would push the other.
       const eye: Vec3 = [this.position[0], this.position[1], this.position[2]]; this.widened = Math.max(this.widened - 25 * dt, 0); fov = Math.min(Math.max(fov, WIDEST), fov + this.widened); this.wider_ = 0; near = this.began = this.clean(dt, eye, world, near, shown, player, hand[1] - this.bows, hand[0] + this.glance, fov, driving, !driving && (player.aiming || z > 0.05)); camera.position.fromArray(eye);

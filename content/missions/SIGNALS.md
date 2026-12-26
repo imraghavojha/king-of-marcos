@@ -1171,11 +1171,13 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | wave/front | A brown front as high as a door comes down the bed. |
 | wave/hits | It reaches them. |
 | mast/falls | Somebody runs into the war wagon. The standard goes over, across the bed. |
+| storm/strikes/<n> | Lightning behind the wave, 0 to 2: 1.1, 5.4 and 9.6 s after the dam breaks, for as long as somebody still runs. 0.4 s, with a second flicker after 0.17 s. The wave stands black before it. |
 | wave/takes | It has the player, and everybody round them. |
 | bridge/struck | The front takes the west end of the timber bridge. |
 | bridge/breaks | The planks one was thrown on begin to go, one length after the other. |
 | hand/ramp | The ranger has somebody by the wrist at the torn end of the ramp. |
 | wave/after | The river runs at its usual height, brown, with everything they had. |
+| storm/last | 2.2 s into the look back: lightning that runs through the clouds for two seconds. The drowned field, and people in the trees who call. Then it is dark. |
 | moment/lookback | From the bank: the pool, half a bridge, and an army going by. |
 | lake/rises | The river has stopped going away, and comes up over the lawn. 32 s. |
 | raft/holds/<n> | Somebody in iron takes hold of the edge of the door, with both arms and all his weight. The door goes down on his side, wood in water. |
@@ -1303,6 +1305,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | life/rice/5 | Plant 5 stands in the tub. |
 | life/rice/6 | Plant 6 stands in the tub. |
 | life/rice/duck | She stops where she is, bent over what she carries. |
+| life/rice/up | She is up on a lamp post with her tub, before the water comes. |
 | life/angler/hush | He points at whoever is loud, and turns back to his float. |
 | life/ford/stare | He stops in the water with his arms full. |
 | life/vests/stare | All three have seen it. Nobody says anything. |

@@ -16,6 +16,8 @@ function on(s: number): P {
 }
 /** A place on the way, `side` metres to the west of it, and which way one looks there. No corners in it. */
 export function berth(s: number, side = 0): { x: number; z: number; yaw: number } {
+  // At the end of the way it lies as it came. Further on there was no direction any more, and it turned round in one step.
+  s = Math.min(LONG, s);
   const [ax, az] = on(s - 6), [bx, bz] = on(s + 6), [x, z] = on(s), long = Math.hypot(bx - ax, bz - az) || 1, dx = (bx - ax) / long, dz = (bz - az) / long;
   return { x: x - side * dz, z: z + side * dx, yaw: Math.atan2(-dx, -dz) };
 }
