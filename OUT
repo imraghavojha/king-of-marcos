@@ -1,0 +1,156 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+SHARD 3 of 4: 24 of 97 tests
+TAP version 13
+# Subtest: four ways off the shore: the hill, the slip, the water, and round the lake
+ok 1 - four ways off the shore: the hill, the slip, the water, and round the lake
+  ---
+  duration_ms: 5529.989991
+  type: 'test'
+  ...
+# Subtest: the ballroom takes everybody along who stands in it, and gives everybody back on the roof
+ok 2 - the ballroom takes everybody along who stands in it, and gives everybody back on the roof
+  ---
+  duration_ms: 12417.928444
+  type: 'test'
+  ...
+# Subtest: whoever is not in the room when it breaks is brought in, and those on their knees go under with it
+ok 3 - whoever is not in the room when it breaks is brought in, and those on their knees go under with it
+  ---
+  duration_ms: 7665.312495
+  type: 'test'
+  ...
+# Subtest: at walking pace nobody hears the motor, and full throttle brings boats from behind
+ok 4 - at walking pace nobody hears the motor, and full throttle brings boats from behind
+  ---
+  duration_ms: 4693.442888
+  type: 'test'
+  ...
+# Subtest: somebody comes after they have shot the search boats empty, one at a time and not at once
+ok 5 - somebody comes after they have shot the search boats empty, one at a time and not at once
+  ---
+  duration_ms: 1887.038657
+  type: 'test'
+  ...
+# Subtest: from then on: noise is found by something else, and it does not ask whose noise it was
+ok 6 - from then on: noise is found by something else, and it does not ask whose noise it was
+  ---
+  duration_ms: 2434.482611
+  type: 'test'
+  ...
+# Subtest: what lies in the pit wakes only for whoever comes near it, and the lamps do not reach down there
+ok 7 - what lies in the pit wakes only for whoever comes near it, and the lamps do not reach down there
+  ---
+  duration_ms: 2002.554897
+  type: 'test'
+  ...
+# Subtest: the hook in the second box finds heads, and only those above the water. Never to death
+ok 8 - the hook in the second box finds heads, and only those above the water. Never to death
+  ---
+  duration_ms: 3696.758802
+  type: 'test'
+  ...
+# Subtest: the boardwalk: slowly over the strings, or cut them. Whoever runs into one has called it
+ok 9 - the boardwalk: slowly over the strings, or cut them. Whoever runs into one has called it
+  ---
+  duration_ms: 4352.937382
+  type: 'test'
+  ...
+# Subtest: a rotten plank holds for half a second, and whoever falls in finds a way up again
+ok 10 - a rotten plank holds for half a second, and whoever falls in finds a way up again
+  ---
+  duration_ms: 7580.35383
+  type: 'test'
+  ...
+# Subtest: the current draws them in: nobody is nine metres further on in one tick
+ok 11 - the current draws them in: nobody is nine metres further on in one tick
+  ---
+  duration_ms: 894.387397
+  type: 'test'
+  ...
+# Subtest: no boat stands in a tin box, whatever act it is
+ok 12 - no boat stands in a tin box, whatever act it is
+  ---
+  duration_ms: 541.186135
+  type: 'test'
+  ...
+# Subtest: nobody has to swim the lake: an empty boat drifts to them
+ok 13 - nobody has to swim the lake: an empty boat drifts to them
+  ---
+  duration_ms: 1142.424827
+  type: 'test'
+  ...
+# Subtest: the sky ride: only with somebody in it, side by side over the thing in the lake, there, and wound back
+ok 14 - the sky ride: only with somebody in it, side by side over the thing in the lake, there, and wound back
+  ---
+  duration_ms: 4383.216453
+  type: 'test'
+  ...
+# Subtest: from the bank up to the cabin there is a way, and whoever jumps out over the lake is not waited for
+ok 15 - from the bank up to the cabin there is a way, and whoever jumps out over the lake is not waited for
+  ---
+  duration_ms: 3671.08106
+  type: 'test'
+  ...
+# Subtest: one voice at a time: nobody talks into anybody, and nobody into the picture of the mission
+ok 16 - one voice at a time: nobody talks into anybody, and nobody into the picture of the mission
+  ---
+  duration_ms: 3015.406059
+  type: 'test'
+  ...
+# Subtest: a saved game goes on where it was, in the middle of every act and of the slide
+ok 17 - a saved game goes on where it was, in the middle of every act and of the slide
+  ---
+  duration_ms: 37085.122168
+  type: 'test'
+  ...
+# Subtest: the stage in the new places: the theatre with their boat in it, strings with bells, two cabins side by side and what passes under them
+ok 18 - the stage in the new places: the theatre with their boat in it, strings with bells, two cabins side by side and what passes under them
+  ---
+  duration_ms: 4230.922818
+  type: 'test'
+  ...
+# Subtest: the booth: one knock, two knocks, and a shot
+ok 19 - the booth: one knock, two knocks, and a shot
+  ---
+  duration_ms: 720.814927
+  type: 'test'
+  ...
+# Subtest: the room goes down the hill, and whoever is left up there stands and looks after it
+ok 20 - the room goes down the hill, and whoever is left up there stands and looks after it
+  ---
+  duration_ms: 1210.54053
+  type: 'test'
+  ...
+# Subtest: the skipper: he waves, he shares, he says whose coat it is. Or he is gone
+ok 21 - the skipper: he waves, he shares, he says whose coat it is. Or he is gone
+  ---
+  duration_ms: 1129.039662
+  type: 'test'
+  ...
+# Subtest: the tower on foot: from landing to landing by the crates, and nobody gets stuck between them
+ok 22 - the tower on foot: from landing to landing by the crates, and nobody gets stuck between them
+  ---
+  duration_ms: 591.325097
+  type: 'test'
+  ...
+# Subtest: the last one on the lake: a light while he knocks, none while they ring, and he is home in a minute or so
+ok 23 - the last one on the lake: a light while he knocks, none while they ring, and he is home in a minute or so
+  ---
+  duration_ms: 1676.767704
+  type: 'test'
+  ...
+# Subtest: out of the lobby and up to the hill door: whoever only follows the arrow gets there, and it never turns back
+ok 24 - out of the lobby and up to the hill door: whoever only follows the arrow gets there, and it never turns back
+  ---
+  duration_ms: 5716.081557
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 119556.003556
