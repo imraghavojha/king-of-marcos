@@ -1,0 +1,51 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+
+06-home-court, seed 1
+plays along       saw it  brake 100%, snaps 100%, tears 97%, drops 88%, swings 98%, runs 100%, hits 100%, shuts 100%, quiet 100%
+looks away        saw it  brake 79%, snaps 62%, tears 97%, drops 55%, swings 52%, runs 55%, hits 68%, shuts 90%, quiet 59%
+stops             saw it  brake 99%, snaps 100%, tears 98%, drops 100%, swings 78%, runs 99%, hits 100%, shuts 100%, quiet 99%
+runs back         may miss  brake 76%, snaps 80%, tears 96%, drops 100%, swings 72%, runs 17%, hits 48%, shuts 54%, quiet 62%   (refused to look at runs, one each time is allowed)
+  runs back: "hits" in sight for 48% of the 1.7 s, more than half is needed
+shoots elsewhere  MISSED  brake 78%, snaps 100%, tears 98%, drops 100%, swings 76%, runs 6%, hits 18%, shuts 88%, quiet 18%   (refused to look at runs, one each time is allowed)
+  shoots elsewhere: "hits" in sight for 18% of the 1.7 s, more than half is needed
+  shoots elsewhere: "quiet" in sight for 18% of the 4.5 s, more than half is needed
+goes down         saw it  brake 88%, snaps 100%, tears 97%, drops 70%, swings 95%, runs 100%, hits 82%, shuts 97%, quiet 100%
+stays behind      MISSED  brake 45%, 2nd: brake 94%, snaps 100%, 2nd: snaps 100%, tears 98%, 2nd: tears 98%, drops 100%, 2nd: drops 100%, swings 74%, 2nd: swings 63%, runs 100%, 2nd: runs 99%, hits 100%, 2nd: hits 100%, shuts 100%, 2nd: shuts 93%, quiet 77%, 2nd: quiet 100%
+  stays behind: "brake" in sight for 45% of the 8.6 s, more than half is needed
+
+06-home-court, seed 2
+plays along       MISSED  brake 98%, snaps 98%, tears 86%, drops 32%, swings 97%, runs 100%, hits 100%, shuts 93%, quiet 97%
+  plays along: "drops" in sight for 32% of the 2.2 s, more than half is needed
+looks away        saw it  brake 74%, snaps 60%, tears 97%, drops 53%, swings 52%, runs 55%, hits 68%, shuts 90%, quiet 59%
+stops             saw it  brake 95%, snaps 100%, tears 97%, drops 100%, swings 76%, runs 100%, hits 100%, shuts 100%, quiet 99%
+runs back         saw it  brake 97%, snaps 80%, tears 96%, drops 100%, swings 72%, runs 99%, hits 66%, shuts 60%, quiet 94%
+shoots elsewhere  MISSED  brake 73%, snaps 96%, tears 97%, drops 73%, swings 84%, runs 100%, hits 18%, shuts 91%, quiet 0%   (refused to look at hits, one each time is allowed)
+  shoots elsewhere: "quiet" in sight for 0% of the 4.5 s, more than half is needed
+goes down         saw it  brake 86%, snaps 100%, tears 98%, drops 100%, swings 74%, runs 99%, hits 100%, shuts 100%, quiet 100%
+stays behind      saw it  brake 87%, 2nd: brake 95%, snaps 84%, 2nd: snaps 93%, tears 99%, 2nd: tears 98%, drops 100%, 2nd: drops 100%, swings 86%, 2nd: swings 63%, runs 99%, 2nd: runs 100%, hits 82%, 2nd: hits 100%, shuts 98%, 2nd: shuts 92%, quiet 99%, 2nd: quiet 100%
+
+06-home-court, seed 3
+plays along       saw it  brake 96%, snaps 93%, tears 100%, drops 100%, swings 86%, runs 100%, hits 90%, shuts 84%, quiet 100%
+looks away        saw it  brake 78%, snaps 62%, tears 97%, drops 53%, swings 52%, runs 55%, hits 68%, shuts 90%, quiet 59%
+stops             saw it  brake 99%, snaps 100%, tears 97%, drops 100%, swings 77%, runs 100%, hits 100%, shuts 100%, quiet 99%
+runs back         saw it  brake 98%, snaps 74%, tears 81%, drops 79%, swings 88%, runs 100%, hits 100%, shuts 49%, quiet 93%   (refused to look at shuts, one each time is allowed)
+shoots elsewhere  saw it  brake 72%, snaps 98%, tears 96%, drops 91%, swings 100%, runs 69%, hits 100%, shuts 92%, quiet 0%   (refused to look at quiet, one each time is allowed)
+goes down         saw it  brake 88%, snaps 100%, tears 97%, drops 100%, swings 80%, runs 99%, hits 100%, shuts 80%, quiet 100%
+stays behind      saw it  brake 98%, 2nd: brake 96%, snaps 97%, 2nd: snaps 93%, tears 97%, 2nd: tears 98%, drops 100%, 2nd: drops 100%, swings 55%, 2nd: swings 62%, runs 100%, 2nd: runs 100%, hits 100%, 2nd: hits 100%, shuts 100%, 2nd: shuts 90%, quiet 100%, 2nd: quiet 100%
+Waiting for the GPU
+sysctl: cannot stat /proc/sys/kern/memorystatus_vm_pressure_level: No such file or directory
+sysctl: cannot stat /proc/sys/kern/sched_recommended_cores: No such file or directory
+No real picture: TimeoutError: page.waitForFunction: Timeout 150000ms exceeded.. The drawings are in the reports.
+
+Seen by six of seven, only the impatient one (runs back) may miss it, in two of three seeds (1, 2, 3):
+06-home-court: NO
+  NO   quiet: seen by 6, 6, 7 of 7. In sight for shoots elsewhere 18% (seed 1), 0% (seed 2)
+  yes  brake 6/7/7, snaps 7/7/7, tears 7/7/7, drops 7/6/7, swings 7/7/7, runs 7/7/7, hits 5/7/7, shuts 7/7/7
+
+First hit and finish, which nobody may miss:
+06-home-court: brake 6/7/7 MISSED by stays behind (seed 1); snaps 7/7/7
+
+Something within 1.5 m of the lens that covers a third of the player or a quarter of what matters: under 5% of a step's pictures in two of three seeds. Only a report, it fails nothing:
+06-home-court: all steps under
+  under brake 0%/1%/0% (there 93%), snaps 5%/0%/4% (there 95%), tears 0%/0%/0% (there 99%), drops 0%/0%/0% (there 88%), swings 0%/0%/0% (there 86%), runs 0%/0%/0% (there 89%), hits 0%/0%/0% (there 86%), shuts 0%/1%/0% (there 96%), quiet 0%/1%/1% (there 88%)
+Only what the simulation knows is counted. Things that are only drawn (ropes, curtains, dust, smoke, flags) can hide the picture and are not in these numbers.
