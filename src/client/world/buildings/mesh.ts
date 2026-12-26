@@ -43,6 +43,9 @@ export interface MeshData {
   ranges: Uint32Array;
   /** Heroes only. For each panel: how many of its indices, from the first, still matter at a distance. */
   coarse?: Uint32Array;
+  /** Optional second index stream for detailed interiors. Shares vertices and panel ids. */
+  lowIndex?: Uint32Array;
+  lowRanges?: Uint32Array;
 }
 
 export interface Look {

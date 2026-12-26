@@ -14,7 +14,7 @@ import { readMeshes } from './mesh-file.ts';
 export type Ask =
   | { kind: 'far'; tiles: [name: string, data: ArrayBuffer][]; heroes: [string, ArrayBuffer][]; origin: Vec3 }
   | { kind: 'mid'; tile: string; data: ArrayBuffer | null; heroes: [string, ArrayBuffer][]; origin: Vec3; gone: [number, number[]][]; army: [number, Dress][] }
-  | { kind: 'near'; tile: string; data: ArrayBuffer | null; heroes: [string, ArrayBuffer][]; id: number; around: Near | null; broken: number[]; army?: Dress }
+  | { kind: 'near'; tile: string; data: ArrayBuffer | null; heroes: [string, ArrayBuffer][]; id: number; around: Near | null; low?: boolean; broken: number[]; army?: Dress }
   | { kind: 'panels'; tile: string; data: ArrayBuffer | null; id: number; panels: number[] }
   /** Only what the army leaves on the houses of a tile. */
   | { kind: 'dress'; tile: string; data: ArrayBuffer | null; army: [number, Dress][] };
@@ -82,9 +82,9 @@ export function answer(ask: Exclude<Ask, { kind: 'panels' | 'dress' }>): Omit<Ex
   // The skyline visits every landmark. Decode interiors only when the player approaches.
   for (const [slug, data] of ask.heroes) {
     const cached = heroes.get(slug);
-    const inside = ask.kind === 'near' && ask.around;
-    if (!cached || (ask.kind !== 'far' && !cached.near)) heroes.set(slug, readMeshes(data, ask.kind === 'far' ? true : inside ? false : 'exterior'));
-    else if (inside && !cached.inside) Object.assign(cached, readMeshes(data, 'interior'));
+    const inside = ask.kind === 'near' && ask.around, low = ask.kind === 'near' && ask.low;
+    if (!cached || (ask.kind !== 'far' && !cached.near)) heroes.set(slug, readMeshes(data, ask.kind === 'far' ? true : inside ? false : 'exterior', low));
+    else if (inside && !cached.inside) Object.assign(cached, readMeshes(data, 'interior', low));
   }
   const hero = (c: Context, name: string) => { const m = heroes.get(c.look.hero!)?.[name]; return { mesh: m ?? empty(), origin: c.heroOrigin }; };
   if (ask.kind === 'near') {

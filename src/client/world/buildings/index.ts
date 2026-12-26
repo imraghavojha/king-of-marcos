@@ -216,7 +216,7 @@ class Buildings implements ClientModule, CityHost {
     spot.asked = true; spot.stale = false; spot.around = around;
     const { tile } = this.index.buildings[id];
     const rooms = around || spot.holes.length ? [...(around ? [{ at: around, radius: 20 }] : []), ...spot.holes.map((at) => ({ at, radius: 8 }))] : null;
-    const body = { kind: 'near', tile, data: null, heroes: await this.heroFiles([id], this.lane(tile), !!rooms), id, around: rooms, broken: this.gone(id), army: this.army.get(id) } satisfies Ask;
+    const body = { kind: 'near', low: this.ctx.tier === 'low', tile, data: null, heroes: await this.heroFiles([id], this.lane(tile), !!rooms), id, around: rooms, broken: this.gone(id), army: this.army.get(id) } satisfies Ask;
     const made = await this.build(body, this.lane(tile)) ?? await this.build({ ...body, heroes: await this.heroFiles([id], this.lane(tile)), data: await this.ctx.assets.buffer(tilePath(tile)) }, this.lane(tile));
     if (made && this.spots.get(id) === spot) { this.drop(spot.piece); spot.piece = this.show(made); this.blank(spot, this.gone(id)); }
     spot.asked = false;
@@ -326,7 +326,7 @@ class Buildings implements ClientModule, CityHost {
     for (let p = 0; p < b.panels; p++) if (!wanted.has(p)) others.push(p);
     const middle = [0, 1, 2].map((n) => (b.min[n] + b.max[n]) / 2) as Vec3, radius = Math.hypot(...b.max.map((v, n) => v - b.min[n]));
     const data = () => this.ctx.assets.buffer(tilePath(tile));
-    const near = { kind: 'near', tile, id, around: [{ at: middle, radius }], broken: others, army: this.army.get(id) } satisfies Partial<Ask>;
+    const near = { kind: 'near', low: this.ctx.tier === 'low', tile, id, around: [{ at: middle, radius }], broken: others, army: this.army.get(id) } satisfies Partial<Ask>;
     const made = await this.build({ ...near, data: await data(), heroes: await this.heroFiles([id], lane, true) }, lane);
     const list = await this.ask({ kind: 'panels', tile, id, panels: [...panels], data: await data() }, lane);
     if (!made) return null;

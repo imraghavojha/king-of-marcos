@@ -155,11 +155,13 @@ async function plantsOf(slug: string, panelOf: Map<string, number>): Promise<Pla
 }
 
 /** Adds a node's triangles in world axes relative to the hero's origin, with textures at true size. */
-function addMesh(node: Node, info: HeroInfo, sinks: { solid: MeshSink; glass: MeshSink }, seed: number, plants: PlantBoxes = []) {
+function addMesh(node: Node, info: HeroInfo, sinks: { solid: MeshSink; glass: MeshSink }, seed: number, plants: PlantBoxes = [], fittings?: [number, number][]) {
   const m = node.getWorldMatrix(), turn = new Frame([0, 0, 0], info.yaw);
   for (const prim of node.getMesh()?.listPrimitives() ?? []) {
     const { look, glass } = parseMaterial(prim.getMaterial(), seed), sink = glass ? sinks.glass : sinks.solid;
     const position = prim.getAttribute('POSITION')!, normal = prim.getAttribute('NORMAL')!, index = prim.getIndices();
+    // A model may say for each corner how much sky it sees, how dirty and how bright it is, and which place of the sheet of prints it shows.
+    const shade = prim.getAttribute('_SHADE'), print = prim.getAttribute('_PRINT'), s = [1, -1, 1], at = [0, 0];
     const made: number[] = [], raw: number[] = [], p = [0, 0, 0], n = [0, 0, 0], colour = prim.getMaterial()?.getName() ?? '', here = plants.filter((b) => b[0] === node.getName());
     for (let i = 0; i < position.getCount(); i++) {
       position.getElement(i, p); normal.getElement(i, n);
@@ -167,14 +169,22 @@ function addMesh(node: Node, info: HeroInfo, sinks: { solid: MeshSink; glass: Me
       const [u, v] = ay > ax && ay > az ? [p[0], -p[2]] : az >= ax ? [p[0] * -Math.sign(n[2] || 1), p[1]] : [p[2] * -Math.sign(n[0]), p[1]];
       const apply = (a: number[], w: number): Vec3 => turn.point(m[0] * a[0] + m[4] * a[1] + m[8] * a[2] + m[12] * w, m[1] * a[0] + m[5] * a[1] + m[9] * a[2] + m[13] * w, m[2] * a[0] + m[6] * a[1] + m[10] * a[2] + m[14] * w);
       if (here.length) for (let k = 0; k < 3; k++) raw.push(m[k] * p[0] + m[4 + k] * p[1] + m[8 + k] * p[2] + m[12 + k]);
-      made.push(sink.vertex(apply(p, 1), apply(n, 0), 128 + u, 128 + v, look));
+      if (shade) shade.getElement(i, s);
+      if (print) print.getElement(i, at);
+      const finish: Look = shade ? {
+        ...look, dirt: s[1] < 0 ? look.dirt : s[1],
+        tint: [look.tint[0] * s[2], look.tint[1] * s[2], look.tint[2] * s[2]],
+      } : look;
+      made.push(sink.vertex(apply(p, 1), apply(n, 0), 128 + (print ? at[0] : u), 128 + (print ? at[1] : v), finish, s[0]));
     }
+    const start = sink.triangles;
     const count = index ? index.getCount() : position.getCount(), corner = (i: number) => (index ? index.getScalar(i) : i), middle = (i: number, k: number) => (raw[corner(i) * 3 + k] + raw[corner(i + 1) * 3 + k] + raw[corner(i + 2) * 3 + k]) / 3;
     for (let i = 0; i < count; i += 3) {
       // A bush out of big facets goes; a real one of its size stands there instead (tools/models/vegetation/lumps.mjs).
       if (here.length && goes(here, node.getName(), colour, middle(i, 0), middle(i, 1), middle(i, 2))) continue;
       sink.triangle(made[corner(i)], made[corner(i + 1)], made[corner(i + 2)]);
     }
+    if (fittings && !glass && shade && !print && !look.glow && sink.triangles > start) fittings.push([start, sink.triangles]);
   }
 }
 
@@ -256,6 +266,68 @@ async function outline(near: MeshData): Promise<MeshData> {
   return { position: pick(near.position, 3), normal: pick(near.normal, 4), uv: pick(near.uv, 2), tint: pick(near.tint, 4), info: pick(near.info, 4), index: to, ranges: new Uint32Array() };
 }
 
+/** Bake two levels for shaded fittings. Leave the shell, luminous faces and
+ * prints untouched. Keep each panel independent for destruction. */
+async function lightInterior(mesh: MeshData, fittings: [number, number][]) {
+  if (!fittings.length) return;
+  await MeshoptSimplifier.ready;
+  const detail = new Uint8Array(mesh.index.length / 3);
+  for (const [start, end] of fittings) detail.fill(1, start, end);
+  const high: number[] = [], low: number[] = [], ranges = new Uint32Array(mesh.ranges.length), lowRanges = new Uint32Array(ranges.length);
+  for (let i = 0; i < ranges.length; i += 2) {
+    const from = mesh.ranges[i], count = mesh.ranges[i + 1];
+    ranges[i] = high.length;
+    lowRanges[i] = low.length;
+    const parts = new Map<number, number[]>();
+    for (let t = from; t < from + count; t += 3) {
+      const layer = detail[t / 3] ? mesh.tint[mesh.index[t] * 4 + 3] : -1;
+      let list = parts.get(layer);
+      if (!list) parts.set(layer, list = []);
+      list.push(mesh.index[t], mesh.index[t + 1], mesh.index[t + 2]);
+    }
+    for (const [layer, list] of parts) {
+      if (layer === -1 || list.length < 60) {
+        for (const v of list) { high.push(v); low.push(v); }
+        continue;
+      }
+      let first = Infinity, last = -1;
+      for (const v of list) { first = Math.min(first, v); last = Math.max(last, v); }
+      const positions = mesh.position.subarray(3 * first, 3 * (last + 1));
+      const reduce = (indices: Uint32Array, fraction: number, tolerance: number) => {
+        const target = 3 * Math.floor(list.length / 3 * fraction);
+        if (indices.length <= target) return indices;
+        const [out] = MeshoptSimplifier.simplify(indices, positions, 3, target, tolerance, ['ErrorAbsolute', 'Permissive', 'PreserveFolds']);
+        return out.length ? out : indices;
+      };
+      const fine = reduce(Uint32Array.from(list, v => v - first), 0.22, 0.011);
+      for (const v of fine) high.push(v + first);
+      for (const v of reduce(fine, 0.16, 0.012)) low.push(v + first);
+    }
+    ranges[i + 1] = high.length - ranges[i];
+    lowRanges[i + 1] = low.length - lowRanges[i];
+  }
+  // Low uses only vertices retained by High. Pack them once, in first-use order.
+  const remap = new Int32Array(mesh.position.length / 3).fill(-1);
+  let size = 0;
+  for (const v of high) if (remap[v] === -1) remap[v] = size++;
+  const pack = <T extends Float32Array | Int8Array | Uint16Array | Uint8Array>(a: T, stride: number) => {
+    const out = a.slice(0, size * stride) as T;
+    remap.forEach((to, v) => {
+      if (to >= 0) for (let k = 0; k < stride; k++) out[to * stride + k] = a[v * stride + k];
+    });
+    return out;
+  };
+  mesh.position = pack(mesh.position, 3);
+  mesh.normal = pack(mesh.normal, 4);
+  mesh.uv = pack(mesh.uv, 2);
+  mesh.tint = pack(mesh.tint, 4);
+  mesh.info = pack(mesh.info, 4);
+  mesh.index = Uint32Array.from(high, v => remap[v]);
+  mesh.ranges = ranges;
+  mesh.lowIndex = Uint32Array.from(low, v => remap[v]);
+  mesh.lowRanges = lowRanges;
+}
+
 export interface BuiltHero { info: HeroInfo; building: CompiledBuilding; meshes: Record<string, MeshData>; notes: string[]; sets: Record<string, [number, number][]>; cuts: GroundCut[] }
 
 export async function buildHero(slug: string, id: number): Promise<BuiltHero> {
@@ -297,12 +369,13 @@ export async function buildHero(slug: string, id: number): Promise<BuiltHero> {
     }
   }
   const grown = await plantsOf(slug, new Map(found.flatMap((f, i) => f.parts.map((q) => [q.node.getName(), i] as const))));
+  const fittings: [number, number][] = [];
   const solid = { solid: new MeshSink(), glass: new MeshSink() }, inner = { solid: new MeshSink(), glass: solid.glass };
   const bare = overrides.heroSides.some((s) => slug.startsWith(s)) ? bareWalls(slug, info, panels, found) : null;
   found.forEach((f, i) => {
     solid.solid.panel(i); solid.glass.panel(i); inner.solid.panel(i);
     for (const part of bare?.parts.get(i) ?? []) addPart(solid.solid, solid.glass, new Frame([panels[i].center[0] - info.origin[0], panels[i].center[1] - info.origin[1], panels[i].center[2] - info.origin[2]], panels[i].yaw), panels[i], part, bare!.context, 0);
-    for (const part of f.parts) addMesh(part.node, info, part.inside ? inner : solid, i, grown);
+    for (const part of f.parts) addMesh(part.node, info, part.inside ? inner : solid, i, grown, part.inside ? fittings : undefined);
   });
   const near = sortBySize(solid.solid.finish(panels.length), 0.28), distant = { solid: new MeshSink(), glass: new MeshSink() };
   for (const node of far) addMesh(node, info, distant, 0);
@@ -312,6 +385,7 @@ export async function buildHero(slug: string, id: number): Promise<BuiltHero> {
   };
   for (const m of Object.values(meshes)) for (let i = 0; i < m.position.length; i++) m.position[i] = tidy(m.position[i]);
   stairRails(panels, meshes, info.origin);
+  await lightInterior(meshes.inside, fittings);
   const sets: Record<string, [number, number][]> = {};
   found.forEach((f, i) => { let up: Node | null = f.node, set: string | undefined; while (up && !set) { set = (up.getExtras() as Props).set; up = up.getParentNode(); } if (!set) return; const runs = (sets[set] ??= []), last = runs[runs.length - 1]; if (last && last[0] + last[1] === i) last[1]++; else runs.push([i, 1]); });
   for (const [name, runs] of Object.entries((overrides.heroSets as unknown as Record<string, Record<string, [number, number][]>>)[slug] ?? {})) sets[name] ??= runs;
