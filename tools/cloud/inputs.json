@@ -1,16 +1,17 @@
 {
+ "houses": "rails",
  "files": {
   "core": {
    "name": "core.tar.zst",
-   "bytes": 251656582,
-   "sha256": "6588d143c99c1772e28691aa9d16dc7759c2c0225817f1cfa875c5c4cb9215a5",
-   "release": "cloud-inputs-1225-1229"
+   "bytes": 279316927,
+   "sha256": "36b491eeabe2221ab069d1a06b5cd7921cb34dd7850f3de8ae37933b17724e4c",
+   "release": "cloud-inputs-1226-0758"
   },
   "meshes": {
    "name": "meshes.tar.zst",
-   "bytes": 66703088,
-   "sha256": "0a6764b27bbca234e780b3f1bcf5b5c20f787ede97ec28e3428ac0b15bba0e10",
-   "release": "cloud-inputs-1225-0624"
+   "bytes": 67750434,
+   "sha256": "5f958eed7a977644ae63dcc0ea5925ff2a6e02c1327e10afbd321360bc6b1ecf",
+   "release": "cloud-inputs-1226-0758"
   },
   "arba": {
    "name": "arba.tar.zst",
@@ -52,9 +53,9 @@
  "sums": {
   "assets/built/characters/players/motion.bin": "3c9f5310",
   "assets/built/characters/people/motion.bin": "6fb84c5e",
-  "assets/built/characters/players/raghav.bin.gz": "3cc764a0",
+  "assets/built/characters/players/raghav.bin.gz": "c19972e5",
   "assets/built/characters/players/raghav_home.bin.gz": "57ba76df",
   "assets/built/city/ground/height.bin": "e09f7b15",
-  "assets/built/city/buildings/index.json": "3955fe9f"
+  "assets/built/city/buildings/index.json": "92e9108b"
  }
 }
