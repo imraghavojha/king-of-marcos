@@ -1,0 +1,615 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+After
+-0.35 2.2 539 [
+  [ 'cask', 117, 188 ],
+  [ 'spare', 108, 53 ],
+  [ 'crate', 0, 0 ],
+  [ 'hamper', 0, 0 ]
+]
+on the bed                 40 stances; half under 0.1 cm, most 3.7; over 3 cm 2, over 20 cm 0; worst L 16.50-17.57 4, L 10.17-11.27 3, L 12.30-12.70 2, L 4.50-4.97 1
+0.45 2.45 539 [
+  [ 'cask', 0, 0 ],
+  [ 'spare', 0, 0 ],
+  [ 'crate', 339, 137 ],
+  [ 'hamper', 0, 0 ]
+]
+on the bed                 40 stances; half under 0.1 cm, most 3.0; over 3 cm 0, over 20 cm 0; worst R 4.67-5.30 3, R 0.37-1.10 3, R 4.23-4.43 2, R 6.33-6.73 2
+-0.3 1.75 539 [
+  [ 'cask', 385, 206 ],
+  [ 'spare', 6, 3 ],
+  [ 'crate', 0, 0 ],
+  [ 'hamper', 0, 0 ]
+]
+on the bed                 40 stances; half under 0.0 cm, most 1.8; over 3 cm 0, over 20 cm 0; worst L 10.17-11.27 2, L 16.50-17.57 2, L 4.50-4.97 1, L 5.27-5.67 1
+0.3 1.75 539 [
+  [ 'cask', 237, 203 ],
+  [ 'spare', 0, 0 ],
+  [ 'crate', 12, 15 ],
+  [ 'hamper', 0, 0 ]
+]
+on the bed                 40 stances; half under 0.1 cm, most 2.2; over 3 cm 0, over 20 cm 0; worst R 4.67-5.30 2, R 10.53-11.60 2, R 17.17-17.90 1, R 6.33-6.73 1
+blows                      29 stances; half under 0.0 cm, most 3.7; over 3 cm 1, over 20 cm 0; worst L 14.50-15.73 4, R 18.70-20.00 1, R 10.12-11.50 1, R 13.05-14.48 0
+blows, aiming              29 stances; half under 0.0 cm, most 0.3; over 3 cm 0, over 20 cm 0; worst L 14.50-15.73 0, R 18.70-20.00 0, L 2.45-3.85 0, R 0.02-2.07 0
+turns on the spot          73 stances; half under 0.0 cm, most 0.2; over 3 cm 0, over 20 cm 0; worst R 1.02-1.50 0, R 0.88-1.48 0, L 0.88-1.48 0, R 0.97-1.50 0
+truck                      23 stances; half under 0.0 cm, most 3.3; over 3 cm 1, over 20 cm 0; worst L 11.13-13.17 3, L 17.33-17.98 3, L 5.35-9.38 2, L 4.17-5.05 2
+truck, with the hold       24 stances; half under 0.0 cm, most 3.2; over 3 cm 1, over 20 cm 0; worst L 11.12-13.17 3, L 17.33-17.98 3, L 0.40-0.80 2, L 4.88-8.42 1
+┌─────────┬─────────────────┬─────────┬─────────────────────────┬─────┬───────┬────────┬─────────┬──────┬─────────┬───────────┬──────┬─────────┬──────────┬──────┬─────────┬───────┬──────────┬──────────┬──────┬────────────────┬─────────────┬──────────────────────────────┬────────┬──────┬──────────┬──────┐
+│ (index) │ scene           │ flies s │ rises: air cm, s, sinks │ by  │ steps │ off cm │ jump cm │ at   │ joint   │ slip cm/s │ at   │ sink cm │ foot m/s │ at   │ back cm │ at    │ head low │ lean     │ hips │ arm straight s │ arm wide s  │ bent                         │ down s │ ms   │ worst ms │ turn │
+├─────────┼─────────────────┼─────────┼─────────────────────────┼─────┼───────┼────────┼─────────┼──────┼─────────┼───────────┼──────┼─────────┼──────────┼──────┼─────────┼───────┼──────────┼──────────┼──────┼────────────────┼─────────────┼──────────────────────────────┼────────┼──────┼──────────┼──────┤
+│ 0       │ 'shove-back-2'  │ 0       │ '0 0.00 0'              │ 'b' │ 9     │ 25     │ 11.4    │ 1.48 │ 'calfL' │ 16        │ 0.52 │ -0      │ 8.4      │ 1.15 │ 61      │ 1.53  │ 1.41     │ '0 31'   │ 0.86 │ '0.20 0.00'    │ '0.18 0.00' │ '0.18-1.43 most 31 at 0.38'  │ ''     │ 2.31 │ 16.6     │ 0    │
+│ 1       │ 'shove-back-2'  │ 0       │ '0 0.00 0'              │ 'b' │ 9     │ 25     │ 11.9    │ 1.38 │ 'calfL' │ 17        │ 1.63 │ -0      │ 8.2      │ 1.32 │ 82      │ 1.92  │ 1.41     │ '0 32'   │ 0.85 │ '0.20 0.00'    │ '0.20 0.13' │ '0.18-1.42 most 32 at 0.38'  │ ''     │ 0.85 │ 9.41     │ 2.4  │
+│ 2       │ 'shove-left-3'  │ 0       │ '0 0.00 0'              │ 'b' │ 6     │ 25     │ 17.4    │ 1.42 │ 'footL' │ 23        │ 0.62 │ -0.3    │ 8.9      │ 1.42 │ 56      │ 1.5   │ 1.36     │ '0 35'   │ 0.83 │ '0.20 0.00'    │ '0.37 0.03' │ '0.18-1.27 most 35 at 0.38'  │ ''     │ 0.83 │ 12.84    │ 0    │
+│ 3       │ 'shove-front-1' │ 0       │ '0 0.00 0'              │ 'b' │ 2     │ 13     │ 5.2     │ 0.65 │ 'calfL' │ 23        │ 0.52 │ -0.1    │ 2.3      │ 0.78 │ 30      │ 1.22  │ 1.54     │ '-2 16'  │ 0.89 │ '2.00 0.00'    │ '0.00 0.00' │ '0.32-0.47 most 17 at 0.40'  │ ''     │ 0.58 │ 14.11    │ 3.1  │
+│ 4       │ 'shot-legL'     │ 0       │ '0 0.00 0'              │ 'b' │ 1     │ 14     │ 6       │ 0.5  │ 'calfR' │ 87        │ 0.9  │ -3.4    │ 2.3      │ 0.78 │ 22      │ 1.22  │ 1.42     │ '-7 0'   │ 0.78 │ '0.02 0.00'    │ '0.00 0.00' │ '0.37-0.55 most 16 at 0.45'  │ ''     │ 0.71 │ 16.43    │ 0    │
+│ 5       │ 'shot-armR'     │ 0       │ '0 0.00 0'              │ 'b' │ 1     │ 14     │ 7.1     │ 0.5  │ 18      │ 28        │ 0.52 │ -0      │ 2.5      │ 0.77 │ 35      │ 1.22  │ 1.54     │ '0 16'   │ 0.88 │ '0.03 0.18'    │ '0.00 0.00' │ '0.28-0.42 most 17 at 0.35'  │ ''     │ 0.77 │ 12.71    │ 1.6  │
+│ 6       │ 'blast-6'       │ 0       │ '0 0.00 0'              │ 'b' │ 3     │ 22     │ 21      │ 1.27 │ 'footL' │ 27        │ 1.57 │ -0      │ 10.1     │ 1.2  │ 17      │ 1.87  │ 1.06     │ '0 35'   │ 0.78 │ '0.48 0.00'    │ '0.00 0.00' │ '0.18-2.02 most 59 at 1.03'  │ ''     │ 0.66 │ 11.74    │ 0    │
+│ 7       │ 'stairs'        │ 0       │ '5 0.00 0'              │ 'b' │ 2     │ 66     │ 10.9    │ 0.97 │ 'toeL'  │ 337       │ 2.72 │ -4.8    │ 5.5      │ 0.73 │ 2       │ 2.73  │ 0.15     │ '-12 96' │ 0.42 │ '0.00 0.00'    │ '0.00 0.15' │ '0.67-3.70 most 104 at 1.60' │ 1.23   │ 1.15 │ 24.87    │ 0    │
+│ 8       │ 'aiming'        │ 0       │ '0 0.00 0'              │ 'b' │ 2     │ 6      │ 5       │ 1.17 │ 'calfR' │ 8         │ 2.17 │ 0       │ 1.2      │ 1.25 │ 20      │ 1.72  │ 1.54     │ '-7 1'   │ 0.91 │ '0.00 0.00'    │ '0.00 0.00' │ '0.00-0.00 most 14 at 0.90'  │ ''     │ 1.08 │ 20.51    │ 0    │
+└─────────┴─────────────────┴─────────┴─────────────────────────┴─────┴───────┴────────┴─────────┴──────┴─────────┴───────────┴──────┴─────────┴──────────┴──────┴─────────┴───────┴──────────┴──────────┴──────┴────────────────┴─────────────┴──────────────────────────────┴────────┴──────┴──────────┴──────┘
+┌─────────┬────────────────────────────────────┬─────────────┬──────────────────┬────────┬───────────────┬─────────┬──────┬──────────┬───────────┬─────────────────┬──────────────┬────────────┬─────────────────┐
+│ (index) │ case                               │ busy frames │ quiet at the end │ off cm │ getting up cm │ jump cm │ at   │ head low │ lowest cm │ head at the end │ gun moved mm │ gun turned │ hand off gun mm │
+├─────────┼────────────────────────────────────┼─────────────┼──────────────────┼────────┼───────────────┼─────────┼──────┼──────────┼───────────┼─────────────────┼──────────────┼────────────┼─────────────────┤
+│ 0       │ 'shoved with a gun'                │ 254         │ true             │ 20.7   │ 0             │ 8.4     │ 0.88 │ 1.4      │ -0        │ 1.57            │ 0            │ 0          │ 0               │
+│ 1       │ 'shoved while aiming'              │ 204         │ true             │ 9      │ 0             │ 8.4     │ 0.88 │ 1.5      │ 0         │ 1.57            │ 0            │ 0.0009     │ 0               │
+│ 2       │ 'shoved while aiming, other way'   │ 209         │ true             │ 9      │ 0             │ 10.7    │ 1.68 │ 1.51     │ 0         │ 1.57            │ 0            │ 0.0013     │ 1.9             │
+│ 3       │ 'shoved while walking'             │ 155         │ true             │ 19.4   │ 0             │ 30.3    │ 3.22 │ 1.12     │ -0        │ 1.37            │ 0            │ 0          │ 0               │
+│ 4       │ 'blast that throws nobody'         │ 266         │ true             │ 25     │ 0             │ 12.2    │ 1.52 │ 1.24     │ 0         │ 1.57            │ 0            │ 0          │ 0               │
+│ 5       │ 'shoved by three and a grenade'    │ 277         │ true             │ 25     │ 0             │ 23.7    │ 1.6  │ 0.87     │ -1        │ 1.36            │ 0            │ 0          │ 0               │
+│ 6       │ 'pushed again when it was over'    │ 455         │ true             │ 23.3   │ 0             │ 10.2    │ 4.62 │ 1.4      │ -0        │ 1.57            │ 0            │ 0          │ 0               │
+│ 7       │ 'thrown down twice'                │ 446         │ true             │ 0      │ 31            │ 13.1    │ 1.07 │ 0.18     │ -1        │ 1.56            │ 0            │ 0          │ 0               │
+│ 8       │ 'pushed again, then he aims'       │ 341         │ true             │ 20.7   │ 0             │ 8.7     │ 3.62 │ 1.4      │ -0        │ 1.57            │ 0            │ 0          │ 0               │
+│ 9       │ 'hard blast, only seen'            │ 258         │ true             │ 14.1   │ 0             │ 14      │ 0.62 │ 1.12     │ -1        │ 1.57            │ 0            │ 0          │ 0               │
+│ 10      │ 'hard blast while aiming'          │ 111         │ true             │ 6.2    │ 0             │ 7.2     │ 1.03 │ 1.52     │ 0         │ 1.57            │ 0            │ 0.0007     │ 0               │
+│ 11      │ 'thrown down'                      │ 199         │ true             │ 0      │ 31            │ 13.1    │ 1.07 │ 0.18     │ 0         │ 1.57            │ 0            │ 0          │ 0               │
+│ 12      │ 'thrown down, news late'           │ 204         │ true             │ 0      │ 22            │ 10.5    │ 1.5  │ 0.2      │ -0        │ 1.57            │ 0            │ 0          │ 0               │
+│ 13      │ 'thrown down, long frames'         │ 108         │ true             │ 0      │ 28            │ 20.8    │ 3.12 │ 0.18     │ -1        │ 1.57            │ 0            │ 0          │ 0               │
+│ 14      │ 'shoved into a car seat'           │ 42          │ true             │ 20.7   │ 0             │ 8.4     │ 0.88 │ 1.4      │ -0        │ 1.57            │ 0            │ 0          │ 0               │
+│ 15      │ 'out of strength, then dead'       │ 386         │ false            │ 0      │ 0             │ 8.3     │ 1.37 │ 0.08     │ 0         │ 0.08            │ 0            │ 0          │ 0               │
+│ 16      │ 'out of strength, no news, crawls' │ 119         │ true             │ 0      │ 0             │ 43.5    │ 2.58 │ 0.12     │ -6        │ 0.37            │ 0            │ 0          │ 0               │
+│ 17      │ 'shot dead'                        │ 266         │ false            │ 0      │ 0             │ 30.9    │ 0.75 │ 0.16     │ 0         │ 0.16            │ 0            │ 0          │ 0               │
+│ 18      │ 'shot dead, other side'            │ 266         │ false            │ 0      │ 0             │ 21.2    │ 0.7  │ 0.18     │ -1        │ 0.19            │ 0            │ 0          │ 0               │
+│ 19      │ 'joins while he lies there'        │ 0           │ true             │ 0      │ 0             │ 32.6    │ 1.95 │ 0.26     │ 0         │ 1.57            │ 0            │ 0          │ 0               │
+└─────────┴────────────────────────────────────┴─────────────┴──────────────────┴────────┴───────────────┴─────────┴──────┴──────────┴───────────┴─────────────────┴──────────────┴────────────┴─────────────────┘
+TAP version 13
+# Subtest: struck eleven times at 60 pictures a second he goes back a third of a metre with a real step, never the same answer twice
+ok 1 - struck eleven times at 60 pictures a second he goes back a third of a metre with a real step, never the same answer twice
+  ---
+  duration_ms: 2374.900775
+  type: 'test'
+  ...
+# Subtest: struck eleven times at 30 pictures a second he goes back a third of a metre with a real step, never the same answer twice
+ok 2 - struck eleven times at 30 pictures a second he goes back a third of a metre with a real step, never the same answer twice
+  ---
+  duration_ms: 1574.139396
+  type: 'test'
+  ...
+# Subtest: struck eleven times at 20 pictures a second he goes back a third of a metre with a real step, never the same answer twice
+ok 3 - struck eleven times at 20 pictures a second he goes back a third of a metre with a real step, never the same answer twice
+  ---
+  duration_ms: 1117.701863
+  type: 'test'
+  ...
+# Subtest: struck eleven times at 15 pictures a second he goes back a third of a metre with a real step, never the same answer twice
+ok 4 - struck eleven times at 15 pictures a second he goes back a third of a metre with a real step, never the same answer twice
+  ---
+  duration_ms: 911.823831
+  type: 'test'
+  ...
+# Subtest: struck eleven times at uneven pictures a second he goes back a third of a metre with a real step, never the same answer twice
+ok 5 - struck eleven times at uneven pictures a second he goes back a third of a metre with a real step, never the same answer twice
+  ---
+  duration_ms: 699.534647
+  type: 'test'
+  ...
+# Subtest: turning on the spot at 60 pictures a second he steps: no two shoes on one spot, no hips over a shoe that stays
+ok 6 - turning on the spot at 60 pictures a second he steps: no two shoes on one spot, no hips over a shoe that stays
+  ---
+  duration_ms: 2095.848145
+  type: 'test'
+  ...
+# Subtest: turning on the spot at 30 pictures a second he steps: no two shoes on one spot, no hips over a shoe that stays
+ok 7 - turning on the spot at 30 pictures a second he steps: no two shoes on one spot, no hips over a shoe that stays
+  ---
+  duration_ms: 2913.680325
+  type: 'test'
+  ...
+# Subtest: turning on the spot at 20 pictures a second he steps: no two shoes on one spot, no hips over a shoe that stays
+ok 8 - turning on the spot at 20 pictures a second he steps: no two shoes on one spot, no hips over a shoe that stays
+  ---
+  duration_ms: 1175.810186
+  type: 'test'
+  ...
+# Subtest: turning on the spot at 15 pictures a second he steps: no two shoes on one spot, no hips over a shoe that stays
+ok 9 - turning on the spot at 15 pictures a second he steps: no two shoes on one spot, no hips over a shoe that stays
+  ---
+  duration_ms: 981.868518
+  type: 'test'
+  ...
+# Subtest: turning on the spot at uneven pictures a second he steps: no two shoes on one spot, no hips over a shoe that stays
+ok 10 - turning on the spot at uneven pictures a second he steps: no two shoes on one spot, no hips over a shoe that stays
+  ---
+  duration_ms: 2057.7535
+  type: 'test'
+  ...
+# Subtest: on the bed of a truck at 60 pictures a second his feet stay with the truck, and he leans against its pull
+ok 11 - on the bed of a truck at 60 pictures a second his feet stay with the truck, and he leans against its pull
+  ---
+  duration_ms: 1747.129025
+  type: 'test'
+  ...
+# Subtest: on the bed of a truck at 30 pictures a second his feet stay with the truck, and he leans against its pull
+ok 12 - on the bed of a truck at 30 pictures a second his feet stay with the truck, and he leans against its pull
+  ---
+  duration_ms: 993.270964
+  type: 'test'
+  ...
+# Subtest: on the bed of a truck at 20 pictures a second his feet stay with the truck, and he leans against its pull
+ok 13 - on the bed of a truck at 20 pictures a second his feet stay with the truck, and he leans against its pull
+  ---
+  duration_ms: 598.431586
+  type: 'test'
+  ...
+# Subtest: on the bed of a truck at 15 pictures a second his feet stay with the truck, and he leans against its pull
+ok 14 - on the bed of a truck at 15 pictures a second his feet stay with the truck, and he leans against its pull
+  ---
+  duration_ms: 898.077747
+  type: 'test'
+  ...
+# Subtest: behind his gun he gives less ground and stays before the lens
+ok 15 - behind his gun he gives less ground and stays before the lens
+  ---
+  duration_ms: 584.635726
+  type: 'test'
+  ...
+# Subtest: half a metre to the side at 60 pictures a second: the shoes are lifted for it, and what stands stays
+ok 16 - half a metre to the side at 60 pictures a second: the shoes are lifted for it, and what stands stays
+  ---
+  duration_ms: 70.110505
+  type: 'test'
+  ...
+# Subtest: half a metre to the side at 30 pictures a second: the shoes are lifted for it, and what stands stays
+ok 17 - half a metre to the side at 30 pictures a second: the shoes are lifted for it, and what stands stays
+  ---
+  duration_ms: 10.40881
+  type: 'test'
+  ...
+# Subtest: half a metre to the side at 20 pictures a second: the shoes are lifted for it, and what stands stays
+ok 18 - half a metre to the side at 20 pictures a second: the shoes are lifted for it, and what stands stays
+  ---
+  duration_ms: 11.958085
+  type: 'test'
+  ...
+# Subtest: pushed about he changes his mind every 2 pictures of 60: no foot hangs in the air
+ok 19 - pushed about he changes his mind every 2 pictures of 60: no foot hangs in the air
+  ---
+  duration_ms: 2.179655
+  type: 'test'
+  ...
+# Subtest: pushed about he changes his mind every 4 pictures of 60: no foot hangs in the air
+ok 20 - pushed about he changes his mind every 4 pictures of 60: no foot hangs in the air
+  ---
+  duration_ms: 25.666767
+  type: 'test'
+  ...
+# Subtest: pushed about he changes his mind every 2 pictures of 30: no foot hangs in the air
+ok 21 - pushed about he changes his mind every 2 pictures of 30: no foot hangs in the air
+  ---
+  duration_ms: 24.183134
+  type: 'test'
+  ...
+# Subtest: pushed about he changes his mind every 4 pictures of 30: no foot hangs in the air
+ok 22 - pushed about he changes his mind every 4 pictures of 30: no foot hangs in the air
+  ---
+  duration_ms: 0.816555
+  type: 'test'
+  ...
+# Subtest: pushed about he changes his mind every 2 pictures of 20: no foot hangs in the air
+ok 23 - pushed about he changes his mind every 2 pictures of 20: no foot hangs in the air
+  ---
+  duration_ms: 0.5475
+  type: 'test'
+  ...
+# Subtest: pushed about he changes his mind every 4 pictures of 20: no foot hangs in the air
+ok 24 - pushed about he changes his mind every 4 pictures of 20: no foot hangs in the air
+  ---
+  duration_ms: 38.242072
+  type: 'test'
+  ...
+# Subtest: he comes to a stand out of a run at 60 pictures a second, whatever the moment: something carries him at once
+ok 25 - he comes to a stand out of a run at 60 pictures a second, whatever the moment: something carries him at once
+  ---
+  duration_ms: 156.401348
+  type: 'test'
+  ...
+# Subtest: he comes to a stand out of a run at 30 pictures a second, whatever the moment: something carries him at once
+ok 26 - he comes to a stand out of a run at 30 pictures a second, whatever the moment: something carries him at once
+  ---
+  duration_ms: 63.584734
+  type: 'test'
+  ...
+# Subtest: he comes to a stand out of a run at 20 pictures a second, whatever the moment: something carries him at once
+ok 27 - he comes to a stand out of a run at 20 pictures a second, whatever the moment: something carries him at once
+  ---
+  duration_ms: 28.184779
+  type: 'test'
+  ...
+# Subtest: a turning, tipping floor carries its passenger until he steps off, including the last tick
+ok 28 - a turning, tipping floor carries its passenger until he steps off, including the last tick
+  ---
+  duration_ms: 17.741895
+  type: 'test'
+  ...
+# Subtest: a ramp fixed to a moving floor keeps its own slope
+ok 29 - a ramp fixed to a moving floor keeps its own slope
+  ---
+  duration_ms: 0.32001
+  type: 'test'
+  ...
+# Subtest: standing on the bed of the truck at 60 pictures a second his feet stay on it all the way up the garage
+ok 30 - standing on the bed of the truck at 60 pictures a second his feet stay on it all the way up the garage
+  ---
+  duration_ms: 2508.10261
+  type: 'test'
+  ...
+# Subtest: standing on the bed of the truck at 30 pictures a second his feet stay on it all the way up the garage
+ok 31 - standing on the bed of the truck at 30 pictures a second his feet stay on it all the way up the garage
+  ---
+  duration_ms: 1225.057929
+  type: 'test'
+  ...
+# Subtest: standing on the bed of the truck at 20 pictures a second his feet stay on it all the way up the garage
+ok 32 - standing on the bed of the truck at 20 pictures a second his feet stay on it all the way up the garage
+  ---
+  duration_ms: 978.609169
+  type: 'test'
+  ...
+# Subtest: standing on the bed of the truck at 15 pictures a second his feet stay on it all the way up the garage
+ok 33 - standing on the bed of the truck at 15 pictures a second his feet stay on it all the way up the garage
+  ---
+  duration_ms: 348.404858
+  type: 'test'
+  ...
+# Subtest: he gets on and off without a leg that stays behind
+ok 34 - he gets on and off without a leg that stays behind
+  ---
+  duration_ms: 278.995695
+  type: 'test'
+  ...
+# Subtest: close to the tailgate, looking to the tailgate, no shoe goes through the boards
+ok 35 - close to the tailgate, looking to the tailgate, no shoe goes through the boards
+  ---
+  duration_ms: 859.018513
+  type: 'test'
+  ...
+# Subtest: close to the tailgate, looking ahead, no shoe goes through the boards
+ok 36 - close to the tailgate, looking ahead, no shoe goes through the boards
+  ---
+  duration_ms: 775.709746
+  type: 'test'
+  ...
+# Subtest: close to the tailgate, looking over the side, no shoe goes through the boards
+ok 37 - close to the tailgate, looking over the side, no shoe goes through the boards
+  ---
+  duration_ms: 1304.722864
+  type: 'test'
+  ...
+# Subtest: when he holds on to the truck for the leap he goes low and his feet stay on the bed
+ok 38 - when he holds on to the truck for the leap he goes low and his feet stay on the bed
+  ---
+  duration_ms: 1543.297865
+  type: 'test'
+  ...
+# Subtest: when the simulation answers late he stays where he is on the bed, 2.4 m back
+ok 39 - when the simulation answers late he stays where he is on the bed, 2.4 m back
+  ---
+  duration_ms: 673.3109
+  type: 'test'
+  ...
+# Subtest: when the simulation answers late he stays where he is on the bed, 2.4 m back, holding on
+ok 40 - when the simulation answers late he stays where he is on the bed, 2.4 m back, holding on
+  ---
+  duration_ms: 535.041788
+  type: 'test'
+  ...
+# Subtest: when the simulation answers late he stays where he is on the bed, 2.6 m back
+ok 41 - when the simulation answers late he stays where he is on the bed, 2.6 m back
+  ---
+  duration_ms: 505.429879
+  type: 'test'
+  ...
+# Subtest: he sets off by falling: chest and head go first, the first step is low and soon
+ok 42 - he sets off by falling: chest and head go first, the first step is low and soon
+  ---
+  duration_ms: 2505.896654
+  type: 'test'
+  ...
+# Subtest: a sprint goes from leg to leg: the head goes a little to the side and well up and down, and the hips go over the foot that carries
+ok 43 - a sprint goes from leg to leg: the head goes a little to the side and well up and down, and the hips go over the foot that carries
+  ---
+  duration_ms: 0.491747
+  type: 'test'
+  ...
+# Subtest: into a sharp turn the eyes go first, then the hips, and the trunk leans with the legs
+ok 44 - into a sharp turn the eyes go first, then the hips, and the trunk leans with the legs
+  ---
+  duration_ms: 1236.374136
+  type: 'test'
+  ...
+# Subtest: a heel that comes up to the thigh is held back softly and never drops by a hand between two pictures
+ok 45 - a heel that comes up to the thigh is held back softly and never drops by a hand between two pictures
+  ---
+  duration_ms: 0.442658
+  type: 'test'
+  ...
+# Subtest: whoever is thrown is down within 0.65 s, the way he was thrown, his arms first
+ok 46 - whoever is thrown is down within 0.65 s, the way he was thrown, his arms first
+  ---
+  duration_ms: 10466.012995
+  type: 'test'
+  ...
+# Subtest: whoever is thrown on while he runs does not sail along on his feet
+ok 47 - whoever is thrown on while he runs does not sail along on his feet
+  ---
+  duration_ms: 3092.942872
+  type: 'test'
+  ...
+# Subtest: dead means limp: no strength after 0.4 s, on the ground and flat after 1.5 s
+ok 48 - dead means limp: no strength after 0.4 s, on the ground and flat after 1.5 s
+  ---
+  duration_ms: 3506.717361
+  type: 'test'
+  ...
+# Subtest: a pushed man keeps a foot on the ground and goes on looking where he looked
+ok 49 - a pushed man keeps a foot on the ground and goes on looking where he looked
+  ---
+  duration_ms: 1423.174224
+  type: 'test'
+  ...
+# Subtest: at a wall the palm is there before the trunk and the arm gives like a spring
+not ok 50 - at a wall the palm is there before the trunk and the arm gives like a spring
+  ---
+  duration_ms: 2197.287738
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00051748-41358/tree/tests/characters/bars.test.ts:26:1'
+  failureType: 'testCodeFailure'
+  error: 'running: comes off at 1.59 m/s'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00051748-41358/tree/tests/characters/bars.test.ts:31:324)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: nobody hangs over a low wall, and it never goes through his chest
+ok 51 - nobody hangs over a low wall, and it never goes through his chest
+  ---
+  duration_ms: 5417.10507
+  type: 'test'
+  ...
+# Subtest: dying soldiers stay in one piece
+ok 52 - dying soldiers stay in one piece
+  ---
+  duration_ms: 2032.987737
+  type: 'test'
+  ...
+# Subtest: no push lifts him off both feet, not even one that comes while his feet are on their way home
+ok 53 - no push lifts him off both feet, not even one that comes while his feet are on their way home
+  ---
+  duration_ms: 2070.827445
+  type: 'test'
+  ...
+# Subtest: hit in the head he drops where he stands
+ok 54 - hit in the head he drops where he stands
+  ---
+  duration_ms: 338.181956
+  type: 'test'
+  ...
+# Subtest: nobody stands on his shoulders: no foot goes 40 cm above his hips in any throw, and whoever lands on his belly stays on it
+ok 55 - nobody stands on his shoulders: no foot goes 40 cm above his hips in any throw, and whoever lands on his belly stays on it
+  ---
+  duration_ms: 5231.206791
+  type: 'test'
+  ...
+# Subtest: thrown by the game itself: a car at 40 km/h from four sides, and his body stays with him
+ok 56 - thrown by the game itself: a car at 40 km/h from four sides, and his body stays with him
+  ---
+  duration_ms: 1971.945837
+  type: 'test'
+  ...
+# Subtest: a soldier who is kicked over gets up by hand and knee, and stands when the game has him strike
+ok 57 - a soldier who is kicked over gets up by hand and knee, and stands when the game has him strike
+  ---
+  duration_ms: 1157.688458
+  type: 'test'
+  ...
+1..57
+# tests 57
+# suites 0
+# pass 56
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 46289.58744
+Before
+-0.35 2.2 539 [
+  [ 'cask', 121, 239 ],
+  [ 'spare', 288, 78 ],
+  [ 'crate', 0, 0 ],
+  [ 'hamper', 0, 0 ]
+]
+on the bed                 40 stances; half under 0.0 cm, most 0.3; over 3 cm 0, over 20 cm 0; worst R 17.17-17.90 0, R 10.53-11.60 0, L 10.17-11.27 0, L 16.50-17.57 0
+0.45 2.45 539 [
+  [ 'cask', 0, 0 ],
+  [ 'spare', 0, 0 ],
+  [ 'crate', 539, 190 ],
+  [ 'hamper', 0, 0 ]
+]
+on the bed                 40 stances; half under 0.0 cm, most 2.0; over 3 cm 0, over 20 cm 0; worst R 4.67-5.30 2, R 6.33-6.73 2, R 17.17-17.90 0, R 10.53-11.60 0
+-0.3 1.75 539 [
+  [ 'cask', 539, 240 ],
+  [ 'spare', 0, 0 ],
+  [ 'crate', 0, 0 ],
+  [ 'hamper', 364, 218 ]
+]
+on the bed                 40 stances; half under 0.0 cm, most 0.2; over 3 cm 0, over 20 cm 0; worst R 17.17-17.90 0, R 10.53-11.60 0, L 10.17-11.27 0, L 16.50-17.57 0
+0.3 1.75 539 [
+  [ 'cask', 539, 288 ],
+  [ 'spare', 0, 0 ],
+  [ 'crate', 0, 0 ],
+  [ 'hamper', 364, 296 ]
+]
+on the bed                 40 stances; half under 0.0 cm, most 0.1; over 3 cm 0, over 20 cm 0; worst R 10.53-11.60 0, R 17.17-17.90 0, L 10.17-11.27 0, L 16.50-17.57 0
+blows                      29 stances; half under 0.0 cm, most 3.7; over 3 cm 1, over 20 cm 0; worst L 14.50-15.73 4, R 18.70-20.00 1, R 10.12-11.50 1, R 13.05-14.48 0
+blows, aiming              29 stances; half under 0.0 cm, most 0.3; over 3 cm 0, over 20 cm 0; worst L 14.50-15.73 0, R 18.70-20.00 0, L 2.45-3.85 0, R 0.02-2.07 0
+turns on the spot          73 stances; half under 0.0 cm, most 0.2; over 3 cm 0, over 20 cm 0; worst R 1.02-1.50 0, R 0.88-1.48 0, L 0.88-1.48 0, R 0.97-1.50 0
+truck                      23 stances; half under 0.0 cm, most 3.3; over 3 cm 1, over 20 cm 0; worst L 11.13-13.17 3, L 17.33-17.98 3, L 5.35-9.38 2, L 4.17-5.05 2
+truck, with the hold       24 stances; half under 0.0 cm, most 3.2; over 3 cm 1, over 20 cm 0; worst L 11.12-13.17 3, L 17.33-17.98 3, L 0.40-0.80 2, L 4.88-8.42 1
+jog     chest +6.3 9.7 13.2 14.0 at 0.1 0.15 0.2 0.3 s (stood 6.0), head sinks 15.2 cm (12.9 by 0.15), front foot 8.8 cm, thigh 50, off 0.00 s, down 0.02 s
+sprint  chest +8.3 13.9 17.8 19.2 at 0.1 0.15 0.2 0.3 s (stood 2.8), head sinks 16.5 cm (14.4 by 0.15), front foot 15.7 cm, thigh 53, off 0.03 s, down 0.18 s
+turned  chest +10.0 13.3 10.9 12.1 at 0.1 0.15 0.2 0.3 s (stood 3.9), head sinks 13.8 cm (13.5 by 0.15), front foot 15.0 cm, thigh 49, off 0.00 s, down 0.32 s
+walk    chest +4.1 6.3 7.6 7.6 at 0.1 0.15 0.2 0.3 s (stood 3.0), head sinks 4.3 cm (1.0 by 0.15), front foot 10.6 cm, thigh 35, off 0.00 s, down 0.27 s
+sprint  head side 2.4 %, hips side 2.0 cm, shoulder line rolls ±9.4, twist ±20.7, shoulders ±13.8, bob 12.3 cm
+jog 0.00 v 0.0 chest 6.0 head 1.565 x 0.096 hip x 0.104 feet 0.01 0.01 ahead 0.25 0.04 thigh 27 .. sh -13 hi 3 roll 4.8 ph 0.00
+jog 0.02 v 0.1 chest 6.0 head 1.564 x 0.095 hip x 0.100 feet 0.01 0.01 ahead 0.24 0.04 thigh 26 ## sh -12 hi 3 roll 4.9 ph 0.00
+jog 0.03 v 0.1 chest 6.5 head 1.555 x 0.093 hip x 0.093 feet 0.01 0.02 ahead 0.24 0.02 thigh 29 #. sh -12 hi 4 roll 4.7 ph 0.00
+jog 0.05 v 0.3 chest 7.5 head 1.538 x 0.089 hip x 0.082 feet 0.01 0.03 ahead 0.24 0.07 thigh 32 #. sh -12 hi 5 roll 4.3 ph 0.86
+jog 0.07 v 0.3 chest 8.9 head 1.519 x 0.079 hip x 0.067 feet 0.01 0.03 ahead 0.23 0.15 thigh 34 #. sh -12 hi 6 roll 4.5 ph 0.76
+jog 0.08 v 0.4 chest 10.5 head 1.498 x 0.068 hip x 0.054 feet 0.01 0.04 ahead 0.22 0.23 thigh 37 #. sh -12 hi 6 roll 4.8 ph 0.72
+jog 0.10 v 0.4 chest 12.2 head 1.480 x 0.055 hip x 0.044 feet 0.01 0.05 ahead 0.22 0.30 thigh 41 #. sh -12 hi 6 roll 5.0 ph 0.70
+jog 0.12 v 0.6 chest 13.8 head 1.463 x 0.041 hip x 0.034 feet 0.01 0.06 ahead 0.21 0.35 thigh 46 #. sh -12 hi 6 roll 5.3 ph 0.67
+jog 0.13 v 0.6 chest 14.8 head 1.451 x 0.033 hip x 0.026 feet 0.01 0.08 ahead 0.20 0.38 thigh 49 #. sh -12 hi 6 roll 5.4 ph 0.65
+jog 0.15 v 0.8 chest 15.7 head 1.442 x 0.027 hip x 0.020 feet 0.01 0.09 ahead 0.18 0.38 thigh 50 #. sh -12 hi 7 roll 5.3 ph 0.63
+jog 0.17 v 0.8 chest 16.8 head 1.436 x 0.028 hip x 0.018 feet 0.01 0.08 ahead 0.17 0.37 thigh 50 #. sh -12 hi 8 roll 4.9 ph 0.60
+jog 0.18 v 1.0 chest 18.2 head 1.427 x 0.034 hip x 0.017 feet 0.01 0.04 ahead 0.15 0.35 thigh 48 ## sh -12 hi 9 roll 4.5 ph 0.57
+jog 0.20 v 1.0 chest 19.2 head 1.419 x 0.045 hip x 0.016 feet 0.01 0.03 ahead 0.14 0.34 thigh 47 ## sh -12 hi 8 roll 3.4 ph 0.54
+jog 0.22 v 1.2 chest 20.1 head 1.412 x 0.058 hip x 0.017 feet 0.01 0.02 ahead 0.12 0.32 thigh 46 ## sh -11 hi 7 roll 1.7 ph 0.53
+jog 0.23 v 1.2 chest 20.4 head 1.412 x 0.067 hip x 0.017 feet 0.01 0.02 ahead 0.10 0.30 thigh 45 ## sh -9 hi 5 roll 0.3 ph 0.49
+jog 0.25 v 1.5 chest 20.5 head 1.414 x 0.071 hip x 0.019 feet 0.01 0.01 ahead 0.07 0.27 thigh 43 ## sh -7 hi 3 roll -0.7 ph 0.43
+jog 0.27 v 1.5 chest 20.4 head 1.418 x 0.069 hip x 0.020 feet 0.02 0.01 ahead 0.05 0.25 thigh 41 .# sh -5 hi 2 roll -1.4 ph 0.40
+jog 0.28 v 1.7 chest 20.3 head 1.422 x 0.068 hip x 0.021 feet 0.03 0.01 ahead 0.02 0.22 thigh 39 .# sh -3 hi 1 roll -2.0 ph 0.38
+jog 0.30 v 1.7 chest 20.0 head 1.426 x 0.067 hip x 0.023 feet 0.05 0.01 ahead -0.00 0.19 thigh 37 .# sh -2 hi 0 roll -2.5 ph 0.38
+jog 0.32 v 1.9 chest 19.7 head 1.431 x 0.066 hip x 0.024 feet 0.06 0.01 ahead -0.02 0.16 thigh 37 .# sh -1 hi -0 roll -2.9 ph 0.37
+jog 0.33 v 1.9 chest 19.4 head 1.436 x 0.065 hip x 0.026 feet 0.07 0.01 ahead -0.03 0.12 thigh 36 .# sh 1 hi -1 roll -3.0 ph 0.36
+jog 0.35 v 2.2 chest 19.2 head 1.441 x 0.062 hip x 0.029 feet 0.06 0.01 ahead -0.03 0.09 thigh 35 .# sh 2 hi -1 roll -2.9 ph 0.34
+jog 0.37 v 2.2 chest 19.2 head 1.446 x 0.058 hip x 0.030 feet 0.05 0.01 ahead -0.01 0.05 thigh 35 .# sh 3 hi -2 roll -2.5 ph 0.31
+jog 0.38 v 2.4 chest 19.4 head 1.450 x 0.051 hip x 0.029 feet 0.04 0.01 ahead 0.03 0.01 thigh 35 .# sh 4 hi -2 roll -1.7 ph 0.28
+jog 0.40 v 2.4 chest 19.7 head 1.453 x 0.044 hip x 0.028 feet 0.04 0.01 ahead 0.07 -0.03 thigh 37 .# sh 5 hi -2 roll -0.8 ph 0.25
+jog 0.42 v 2.6 chest 20.1 head 1.455 x 0.040 hip x 0.028 feet 0.04 0.01 ahead 0.13 -0.07 thigh 40 .# sh 6 hi -3 roll -0.0 ph 0.21
+jog 0.43 v 2.6 chest 20.6 head 1.456 x 0.035 hip x 0.027 feet 0.05 0.01 ahead 0.20 -0.11 thigh 43 .# sh 7 hi -3 roll 0.9 ph 0.19
+jog 0.45 v 2.8 chest 21.0 head 1.457 x 0.031 hip x 0.027 feet 0.05 0.01 ahead 0.28 -0.16 thigh 46 .# sh 8 hi -4 roll 1.7 ph 0.17
+jog 0.47 v 2.8 chest 21.2 head 1.459 x 0.026 hip x 0.025 feet 0.05 0.01 ahead 0.35 -0.21 thigh 47 .# sh 9 hi -5 roll 2.5 ph 0.15
+jog 0.48 v 3.0 chest 21.4 head 1.459 x 0.018 hip x 0.023 feet 0.07 0.01 ahead 0.41 -0.26 thigh 50 .# sh 10 hi -6 roll 3.2 ph 0.13
+jog 0.50 v 3.0 chest 21.4 head 1.461 x 0.008 hip x 0.021 feet 0.09 0.01 ahead 0.45 -0.31 thigh 52 .# sh 12 hi -7 roll 3.8 ph 0.11
+jog 0.52 v 3.2 chest 21.6 head 1.462 x -0.007 hip x 0.018 feet 0.10 0.01 ahead 0.45 -0.36 thigh 54 .# sh 13 hi -8 roll 4.1 ph 0.09
+jog 0.53 v 3.2 chest 21.9 head 1.463 x -0.019 hip x 0.016 feet 0.11 0.01 ahead 0.44 -0.41 thigh 54 .# sh 15 hi -8 roll 4.0 ph 0.06
+jog 0.55 v 3.3 chest 22.3 head 1.466 x -0.030 hip x 0.010 feet 0.11 0.03 ahead 0.41 -0.48 thigh 54 .. sh 16 hi -8 roll 3.5 ph 0.04
+jog 0.57 v 3.3 chest 22.6 head 1.468 x -0.035 hip x 0.006 feet 0.08 0.04 ahead 0.38 -0.52 thigh 48 #. sh 16 hi -8 roll 2.8 ph 0.02
+jog 0.58 v 3.4 chest 22.8 head 1.471 x -0.033 hip x 0.002 feet 0.01 0.07 ahead 0.33 -0.54 thigh 35 #. sh 17 hi -7 roll 1.9 ph 0.00
+jog 0.60 v 3.4 chest 22.7 head 1.475 x -0.029 hip x -0.001 feet 0.01 0.10 ahead 0.28 -0.53 thigh 32 #. sh 16 hi -7 roll 1.0 ph 0.99
+sprint 0.00 v 0.0 chest 2.9 head 1.574 x 0.126 hip x 0.110 feet 0.01 0.01 ahead 0.07 0.22 thigh 16 ## sh -2 hi 3 roll -3.6 ph 0.01
+sprint 0.02 v 0.1 chest 2.9 head 1.572 x 0.125 hip x 0.106 feet 0.01 0.01 ahead 0.06 0.22 thigh 18 ## sh -2 hi 3 roll -3.6 ph 0.50
+sprint 0.03 v 0.1 chest 3.5 head 1.563 x 0.117 hip x 0.100 feet 0.01 0.01 ahead 0.04 0.22 thigh 21 .# sh -2 hi 2 roll -2.8 ph 0.50
+sprint 0.05 v 0.3 chest 4.6 head 1.546 x 0.106 hip x 0.094 feet 0.02 0.01 ahead 0.09 0.21 thigh 25 .# sh -1 hi 0 roll -1.8 ph 0.32
+sprint 0.07 v 0.3 chest 6.3 head 1.527 x 0.099 hip x 0.090 feet 0.03 0.01 ahead 0.16 0.21 thigh 31 .# sh -0 hi -1 roll -1.4 ph 0.24
+sprint 0.08 v 0.4 chest 8.5 head 1.505 x 0.096 hip x 0.084 feet 0.03 0.01 ahead 0.24 0.20 thigh 38 .# sh 1 hi -1 roll -1.4 ph 0.21
+sprint 0.10 v 0.4 chest 11.2 head 1.484 x 0.097 hip x 0.078 feet 0.05 0.01 ahead 0.31 0.20 thigh 44 .# sh 3 hi -2 roll -1.7 ph 0.19
+sprint 0.12 v 0.6 chest 13.6 head 1.463 x 0.099 hip x 0.073 feet 0.07 0.01 ahead 0.36 0.19 thigh 49 .# sh 4 hi -2 roll -2.2 ph 0.17
+sprint 0.13 v 0.6 chest 15.4 head 1.447 x 0.096 hip x 0.068 feet 0.09 0.01 ahead 0.39 0.18 thigh 51 .# sh 7 hi -3 roll -2.5 ph 0.14
+sprint 0.15 v 0.8 chest 16.8 head 1.436 x 0.089 hip x 0.062 feet 0.10 0.01 ahead 0.39 0.16 thigh 53 .# sh 9 hi -4 roll -2.5 ph 0.12
+sprint 0.17 v 0.8 chest 17.9 head 1.430 x 0.074 hip x 0.052 feet 0.09 0.01 ahead 0.37 0.15 thigh 53 .# sh 11 hi -6 roll -2.2 ph 0.09
+sprint 0.18 v 1.0 chest 19.4 head 1.420 x 0.057 hip x 0.045 feet 0.05 0.01 ahead 0.36 0.13 thigh 49 ## sh 12 hi -7 roll -1.7 ph 0.06
+sprint 0.20 v 1.0 chest 20.6 head 1.413 x 0.035 hip x 0.038 feet 0.03 0.01 ahead 0.34 0.12 thigh 48 ## sh 12 hi -7 roll -0.4 ph 0.04
+sprint 0.22 v 1.2 chest 21.6 head 1.409 x 0.009 hip x 0.030 feet 0.02 0.01 ahead 0.32 0.09 thigh 47 ## sh 12 hi -5 roll 1.3 ph 0.02
+sprint 0.23 v 1.2 chest 21.8 head 1.410 x -0.012 hip x 0.023 feet 0.02 0.01 ahead 0.30 0.07 thigh 45 ## sh 10 hi -3 roll 2.8 ph 0.99
+sprint 0.25 v 1.5 chest 22.0 head 1.411 x -0.023 hip x 0.020 feet 0.02 0.02 ahead 0.27 0.05 thigh 43 #. sh 9 hi -2 roll 3.8 ph 0.93
+sprint 0.27 v 1.5 chest 22.1 head 1.415 x -0.032 hip x 0.013 feet 0.01 0.05 ahead 0.25 0.01 thigh 41 #. sh 8 hi -1 roll 4.1 ph 0.93
+sprint 0.28 v 1.7 chest 22.1 head 1.419 x -0.036 hip x 0.007 feet 0.01 0.08 ahead 0.22 -0.03 thigh 40 #. sh 7 hi -0 roll 3.9 ph 0.93
+sprint 0.30 v 1.7 chest 22.1 head 1.425 x -0.036 hip x 0.002 feet 0.01 0.10 ahead 0.19 -0.09 thigh 39 #. sh 6 hi 1 roll 3.5 ph 0.94
+sprint 0.32 v 1.9 chest 22.0 head 1.431 x -0.037 hip x -0.003 feet 0.01 0.13 ahead 0.16 -0.14 thigh 35 #. sh 5 hi 1 roll 3.0 ph 0.94
+sprint 0.33 v 1.9 chest 21.9 head 1.437 x -0.039 hip x -0.008 feet 0.01 0.14 ahead 0.13 -0.19 thigh 31 #. sh 3 hi 1 roll 2.3 ph 0.94
+sprint 0.35 v 2.2 chest 21.9 head 1.442 x -0.040 hip x -0.013 feet 0.01 0.15 ahead 0.09 -0.23 thigh 27 #. sh 2 hi 1 roll 1.6 ph 0.92
+sprint 0.37 v 2.2 chest 21.9 head 1.448 x -0.042 hip x -0.017 feet 0.01 0.16 ahead 0.05 -0.24 thigh 25 #. sh 0 hi 2 roll 0.6 ph 0.90
+sprint 0.38 v 2.4 chest 22.1 head 1.452 x -0.044 hip x -0.021 feet 0.01 0.16 ahead 0.01 -0.23 thigh 25 #. sh -2 hi 2 roll -0.2 ph 0.88
+sprint 0.40 v 2.4 chest 22.2 head 1.457 x -0.045 hip x -0.023 feet 0.01 0.15 ahead -0.03 -0.20 thigh 27 #. sh -3 hi 2 roll -0.7 ph 0.85
+sprint 0.42 v 2.6 chest 22.4 head 1.461 x -0.044 hip x -0.024 feet 0.01 0.15 ahead -0.07 -0.16 thigh 31 #. sh -5 hi 3 roll -1.2 ph 0.82
+sprint 0.43 v 2.6 chest 22.6 head 1.465 x -0.040 hip x -0.025 feet 0.01 0.14 ahead -0.11 -0.10 thigh 35 #. sh -6 hi 3 roll -1.6 ph 0.78
+sprint 0.45 v 2.8 chest 22.6 head 1.469 x -0.033 hip x -0.025 feet 0.01 0.13 ahead -0.16 -0.04 thigh 39 #. sh -8 hi 4 roll -2.1 ph 0.75
+sprint 0.47 v 2.8 chest 22.6 head 1.473 x -0.026 hip x -0.024 feet 0.01 0.13 ahead -0.21 0.02 thigh 43 #. sh -9 hi 5 roll -2.4 ph 0.72
+sprint 0.48 v 3.0 chest 22.6 head 1.476 x -0.017 hip x -0.022 feet 0.01 0.13 ahead -0.25 0.09 thigh 48 #. sh -10 hi 5 roll -2.4 ph 0.69
+sprint 0.50 v 3.0 chest 22.6 head 1.479 x -0.008 hip x -0.020 feet 0.01 0.14 ahead -0.30 0.17 thigh 53 #. sh -10 hi 6 roll -2.1 ph 0.67
+sprint 0.52 v 3.2 chest 22.5 head 1.482 x -0.002 hip x -0.018 feet 0.01 0.15 ahead -0.36 0.25 thigh 57 #. sh -11 hi 5 roll -1.8 ph 0.65
+sprint 0.53 v 3.2 chest 22.5 head 1.484 x 0.008 hip x -0.014 feet 0.02 0.17 ahead -0.41 0.32 thigh 61 .. sh -12 hi 5 roll -1.7 ph 0.63
+sprint 0.55 v 3.3 chest 22.5 head 1.485 x 0.014 hip x -0.011 feet 0.02 0.18 ahead -0.45 0.37 thigh 63 .. sh -12 hi 4 roll -2.1 ph 0.62
+sprint 0.57 v 3.3 chest 22.5 head 1.485 x 0.017 hip x -0.010 feet 0.04 0.19 ahead -0.48 0.42 thigh 65 .. sh -12 hi 3 roll -2.6 ph 0.59
+sprint 0.58 v 3.5 chest 22.6 head 1.486 x 0.017 hip x -0.009 feet 0.06 0.19 ahead -0.50 0.44 thigh 66 .. sh -12 hi 3 roll -3.1 ph 0.58
+sprint 0.60 v 3.5 chest 22.7 head 1.486 x 0.013 hip x -0.010 feet 0.09 0.19 ahead -0.51 0.44 thigh 66 .. sh -11 hi 2 roll -3.2 ph 0.55
+sprint 2.02 v 6.0 chest 27.7 head 1.402 x -0.010 hip x -0.011 feet 0.13 0.06 ahead 0.33 -0.66 thigh 64 .. sh 11 hi -9 roll -7.3 ph 0.16
+sprint 2.03 v 6.0 chest 28.1 head 1.416 x -0.012 hip x -0.013 feet 0.14 0.12 ahead 0.44 -0.73 thigh 63 .. sh 13 hi -9 roll -8.1 ph 0.14
+sprint 2.05 v 6.0 chest 28.8 head 1.423 x -0.011 hip x -0.013 feet 0.15 0.20 ahead 0.52 -0.78 thigh 61 .. sh 14 hi -8 roll -8.7 ph 0.12
+sprint 2.07 v 6.0 chest 29.9 head 1.423 x -0.009 hip x -0.012 feet 0.16 0.31 ahead 0.57 -0.81 thigh 58 .. sh 14 hi -8 roll -9.2 ph 0.09
+sprint 2.08 v 6.0 chest 31.1 head 1.416 x -0.003 hip x -0.009 feet 0.15 0.46 ahead 0.58 -0.83 thigh 56 .. sh 14 hi -7 roll -9.7 ph 0.07
+sprint 2.10 v 6.0 chest 32.3 head 1.400 x 0.003 hip x -0.007 feet 0.13 0.58 ahead 0.55 -0.82 thigh 55 .. sh 12 hi -7 roll -10.0 ph 0.04
+sprint 2.12 v 6.0 chest 33.2 head 1.379 x 0.009 hip x -0.005 feet 0.09 0.65 ahead 0.50 -0.80 thigh 54 .. sh 10 hi -7 roll -10.0 ph 0.00
+sprint 2.13 v 6.0 chest 33.4 head 1.361 x 0.011 hip x -0.005 feet 0.07 0.69 ahead 0.42 -0.75 thigh 52 .. sh 8 hi -7 roll -9.2 ph 0.97
+sprint 2.15 v 6.0 chest 33.2 head 1.348 x 0.006 hip x -0.006 feet 0.03 0.72 ahead 0.32 -0.69 thigh 47 #. sh 6 hi -6 roll -7.8 ph 0.93
+sprint 2.17 v 6.0 chest 32.7 head 1.334 x -0.004 hip x -0.009 feet 0.02 0.60 ahead 0.21 -0.61 thigh 43 #. sh 4 hi -4 roll -6.5 ph 0.90
+sprint 2.18 v 6.0 chest 32.0 head 1.325 x -0.016 hip x -0.011 feet 0.01 0.50 ahead 0.11 -0.52 thigh 39 #. sh 3 hi -3 roll -5.5 ph 0.86
+sprint 2.20 v 6.0 chest 31.6 head 1.315 x -0.022 hip x -0.009 feet 0.01 0.34 ahead 0.01 -0.43 thigh 33 #. sh 3 hi -1 roll -5.4 ph 0.84
+sprint 2.22 v 6.0 chest 30.9 head 1.314 x -0.022 hip x -0.006 feet 0.01 0.25 ahead -0.09 -0.32 thigh 29 #. sh 2 hi 0 roll -4.8 ph 0.81
+sprint 2.23 v 6.0 chest 30.1 head 1.320 x -0.017 hip x -0.002 feet 0.01 0.19 ahead -0.19 -0.20 thigh 41 #. sh 0 hi 2 roll -4.0 ph 0.78
+sprint 2.25 v 6.0 chest 29.1 head 1.334 x -0.009 hip x 0.001 feet 0.01 0.15 ahead -0.28 -0.07 thigh 51 .. sh -3 hi 3 roll -2.3 ph 0.74
+sprint 2.27 v 6.0 chest 28.4 head 1.353 x -0.003 hip x 0.004 feet 0.02 0.12 ahead -0.39 0.07 thigh 59 .. sh -6 hi 5 roll -0.3 ph 0.71
+sprint 2.28 v 6.0 chest 28.2 head 1.374 x -0.001 hip x 0.006 feet 0.04 0.10 ahead -0.51 0.21 thigh 62 .. sh -9 hi 6 roll 1.9 ph 0.69
+sprint 2.30 v 6.0 chest 28.4 head 1.387 x -0.002 hip x 0.007 feet 0.08 0.09 ahead -0.59 0.32 thigh 62 .. sh -11 hi 6 roll 3.9 ph 0.67
+sprint 2.32 v 6.0 chest 29.1 head 1.393 x -0.005 hip x 0.007 feet 0.13 0.09 ahead -0.65 0.42 thigh 61 .. sh -12 hi 6 roll 6.1 ph 0.64
+sprint 2.33 v 6.0 chest 30.2 head 1.390 x -0.008 hip x 0.006 feet 0.21 0.08 ahead -0.69 0.47 thigh 59 .. sh -13 hi 6 roll 7.2 ph 0.61
+sprint 2.35 v 6.0 chest 31.7 head 1.384 x -0.010 hip x 0.006 feet 0.33 0.09 ahead -0.73 0.53 thigh 58 .. sh -13 hi 6 roll 8.2 ph 0.58
+sprint 2.37 v 6.0 chest 32.6 head 1.381 x -0.012 hip x 0.004 feet 0.47 0.10 ahead -0.75 0.56 thigh 56 .. sh -13 hi 5 roll 8.5 ph 0.56
+sprint 2.38 v 6.0 chest 33.3 head 1.373 x -0.017 hip x 0.001 feet 0.62 0.10 ahead -0.75 0.57 thigh 55 .. sh -12 hi 5 roll 8.7 ph 0.55
+sprint 2.40 v 6.0 chest 33.8 head 1.359 x -0.022 hip x -0.001 feet 0.71 0.08 ahead -0.73 0.53 thigh 55 .. sh -11 hi 5 roll 8.8 ph 0.52
+sprint 2.42 v 6.0 chest 34.0 head 1.340 x -0.025 hip x -0.002 feet 0.79 0.05 ahead -0.68 0.48 thigh 54 .. sh -9 hi 5 roll 8.5 ph 0.48
+sprint 2.43 v 6.0 chest 33.6 head 1.326 x -0.020 hip x 0.000 feet 0.59 0.03 ahead -0.63 0.39 thigh 53 .. sh -7 hi 4 roll 7.4 ph 0.45
+sprint 2.45 v 6.0 chest 32.9 head 1.317 x -0.011 hip x 0.002 feet 0.51 0.02 ahead -0.57 0.28 thigh 50 .. sh -5 hi 3 roll 6.2 ph 0.41
+sprint 2.47 v 6.0 chest 32.0 head 1.314 x 0.002 hip x 0.005 feet 0.46 0.01 ahead -0.51 0.17 thigh 44 .. sh -4 hi 1 roll 4.5 ph 0.38
+sprint 2.48 v 6.0 chest 31.2 head 1.312 x 0.012 hip x 0.007 feet 0.35 0.01 ahead -0.44 0.05 thigh 37 .. sh -3 hi -0 roll 2.7 ph 0.36
+sprint 2.50 v 6.0 chest 30.8 head 1.308 x 0.018 hip x 0.006 feet 0.27 0.01 ahead -0.37 -0.06 thigh 29 .# sh -4 hi -2 roll 1.4 ph 0.33
+sprint 2.52 v 6.0 chest 30.0 head 1.313 x 0.017 hip x 0.003 feet 0.22 0.01 ahead -0.28 -0.16 thigh 33 .# sh -3 hi -3 roll 0.2 ph 0.30
+sprint 2.53 v 6.0 chest 29.2 head 1.324 x 0.011 hip x -0.001 feet 0.19 0.01 ahead -0.17 -0.26 thigh 43 .# sh -1 hi -5 roll -1.1 ph 0.27
+sprint 2.55 v 6.0 chest 28.3 head 1.343 x 0.003 hip x -0.005 feet 0.18 0.01 ahead -0.05 -0.36 thigh 52 .# sh 2 hi -6 roll -2.9 ph 0.24
+sprint 2.57 v 6.0 chest 27.8 head 1.366 x -0.002 hip x -0.007 feet 0.15 0.02 ahead 0.07 -0.46 thigh 59 .. sh 6 hi -7 roll -4.7 ph 0.21
+sprint 2.58 v 6.0 chest 27.6 head 1.387 x -0.006 hip x -0.009 feet 0.14 0.04 ahead 0.20 -0.56 thigh 63 .. sh 9 hi -8 roll -6.3 ph 0.18
+sprint 2.60 v 6.0 chest 27.7 head 1.405 x -0.010 hip x -0.011 feet 0.13 0.07 ahead 0.33 -0.66 thigh 64 .. sh 11 hi -9 roll -7.4 ph 0.16
+sprint 2.62 v 6.0 chest 28.1 head 1.419 x -0.012 hip x -0.013 feet 0.14 0.13 ahead 0.44 -0.73 thigh 63 .. sh 13 hi -9 roll -8.1 ph 0.14
+sprint 2.63 v 6.0 chest 28.8 head 1.426 x -0.011 hip x -0.013 feet 0.15 0.21 ahead 0.52 -0.78 thigh 61 .. sh 14 hi -8 roll -8.7 ph 0.12
+sprint 2.65 v 6.0 chest 29.9 head 1.426 x -0.010 hip x -0.012 feet 0.16 0.32 ahead 0.57 -0.81 thigh 58 .. sh 14 hi -8 roll -9.3 ph 0.09
+sprint 2.67 v 6.0 chest 31.0 head 1.419 x -0.003 hip x -0.009 feet 0.15 0.47 ahead 0.58 -0.83 thigh 56 .. sh 14 hi -7 roll -9.7 ph 0.07
+sprint 2.68 v 6.0 chest 32.3 head 1.403 x 0.002 hip x -0.007 feet 0.13 0.59 ahead 0.55 -0.83 thigh 54 .. sh 12 hi -7 roll -10.1 ph 0.04
+sprint 2.70 v 6.0 chest 33.1 head 1.382 x 0.009 hip x -0.005 feet 0.09 0.65 ahead 0.50 -0.80 thigh 54 .. sh 10 hi -7 roll -10.0 ph 0.00
+sprint 2.72 v 6.0 chest 33.4 head 1.365 x 0.011 hip x -0.005 feet 0.07 0.69 ahead 0.42 -0.75 thigh 52 .. sh 8 hi -7 roll -9.3 ph 0.97
+sprint 2.73 v 6.0 chest 33.1 head 1.351 x 0.006 hip x -0.006 feet 0.03 0.72 ahead 0.32 -0.69 thigh 47 #. sh 6 hi -6 roll -7.8 ph 0.93
+sprint 2.75 v 6.0 chest 32.6 head 1.337 x -0.005 hip x -0.009 feet 0.02 0.61 ahead 0.21 -0.61 thigh 43 #. sh 4 hi -4 roll -6.5 ph 0.90
+sprint 2.77 v 6.0 chest 31.9 head 1.328 x -0.016 hip x -0.011 feet 0.01 0.50 ahead 0.11 -0.53 thigh 38 #. sh 3 hi -3 roll -5.5 ph 0.86
+sprint 2.78 v 6.0 chest 31.5 head 1.318 x -0.022 hip x -0.009 feet 0.01 0.35 ahead 0.01 -0.43 thigh 33 #. sh 3 hi -1 roll -5.5 ph 0.84
+sprint 2.80 v 6.0 chest 30.7 head 1.317 x -0.022 hip x -0.006 feet 0.01 0.25 ahead -0.09 -0.32 thigh 28 #. sh 2 hi 0 roll -4.9 ph 0.81
+11.42 backs away from the blas v 3.5 take .# off  12 legs  29 fore  10 right  11 chest  -16  10-112 pelvis -113 feet   14   79 hands   27  18 fwd   44  22 head 137.6 hips 75.0 knees  -19 -25
+11.45 backs away from the blas v 3.5 take .. off  13 legs  10 fore   7 right   8 chest  -10  10-100 pelvis -104 feet   -1   96 hands   26  17 fwd   41  20 head 138.5 hips 74.9 knees  -17 -27
+11.48 backs away from the blas v 3.5 take .. off  15 legs  11 fore   5 right   5 chest   -5   9 -89 pelvis  -93 feet  -13   90 hands   24  18 fwd   39  20 head 139.1 hips 74.8 knees  -17 -24
+11.52 backs away from the blas v 3.5 take .. off  19 legs  14 fore   4 right   0 chest    2   9 -79 pelvis  -81 feet  -15   68 hands   22  19 fwd   38  19 head 139.7 hips 75.3 knees  -16 -20
+11.55 backs away from the blas v 3.5 take .. off  28 legs  20 fore   3 right  -4 chest    6   8 -71 pelvis  -74 feet   -5   44 hands   19  19 fwd   37  18 head 140.4 hips 76.2 knees  -18 -15
+11.58 backs away from the blas v 3.5 take #. off  38 legs  23 fore   3 right  -6 chest    9   6 -64 pelvis  -66 feet   12   22 hands   16  20 fwd   37  17 head 141.7 hips 77.6 knees  -26 -15
+11.62 backs away from the blas v 3.5 take #. off  41 legs  19 fore   3 right  -7 chest   11   4 -57 pelvis  -54 feet   23   21 hands   13  20 fwd   37  16 head 141.7 hips 78.0 knees  -29 -15
+11.65 backs away from the blas v 3.5 take #. off  41 legs  17 fore   5 right  -9 chest   15   3 -47 pelvis  -44 feet   27   21 hands   11  21 fwd   38  18 head 140.7 hips 77.8 knees  -33 -15
+11.68 backs away from the blas v 3.5 take #. off  39 legs  18 fore   8 right -11 chest   20   2 -37 pelvis  -37 feet   28   18 hands    8  21 fwd   41  21 head 139.9 hips 78.2 knees  -36 -17
+11.72 backs away from the blas v 3.5 take #. off  41 legs  22 fore  11 right -13 chest   23  -2 -27 pelvis  -31 feet   37   16 hands    5  20 fwd   43  24 head 139.7 hips 78.7 knees  -38 -20
+11.75 backs away from the blas v 3.5 take #. off  43 legs  27 fore  13 right -13 chest   23  -5 -17 pelvis  -26 feet   38   13 hands    2  19 fwd   44  26 head 140.6 hips 79.5 knees  -37 -26
+11.78 backs away from the blas v 3.5 take .# off  49 legs  32 fore  13 right -12 chest   21  -5  -8 pelvis  -24 feet   33    8 hands    1  19 fwd   44  28 head 141.8 hips 79.9 knees  -31 -31
+11.82 backs away from the blas v 3.5 take .# off  36 legs  34 fore  15 right  -9 chest   20  -4  -2 pelvis  -21 feet    1   37 hands    2  21 fwd   44  29 head 142.2 hips 79.7 knees  -34 -35
+11.85 backs away from the blas v 3.5 take .. off  27 legs  19 fore  15 right  -8 chest   19  -3   4 pelvis  -18 feet  -37   56 hands    4  22 fwd   44  30 head 143.4 hips 80.4 knees  -20 -35
+11.88 backs away from the blas v 3.5 take .. off  21 legs  14 fore  16 right  -7 chest   18  -2   8 pelvis  -16 feet  -64   60 hands    6  23 fwd   44  31 head 145.4 hips 82.3 knees  -14 -36
+11.92 backs away from the blas v 3.5 take .. off  16 legs  11 fore  17 right  -7 chest   18  -3  11 pelvis  -14 feet  -76   53 hands    6  24 fwd   45  32 head 145.6 hips 82.6 knees  -16 -37
+11.95 backs away from the blas v 3.5 take .. off  16 legs  11 fore  18 right  -6 chest   19  -3   9 pelvis  -10 feet  -74   41 hands    6  24 fwd   47  32 head 145.4 hips 82.7 knees  -22 -40
+11.98 backs away from the blas v 3.5 take .. off  17 legs  11 fore  19 right  -6 chest   20  -4   7 pelvis   -7 feet  -62   33 hands    5  23 fwd   48  32 head 145.1 hips 82.6 knees  -28 -42
