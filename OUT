@@ -1,0 +1,462 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: the air sees more fires than walls are lit by, but never more than the shader has room for
+ok 1 - the air sees more fires than walls are lit by, but never more than the shader has room for
+  ---
+  duration_ms: 159.981574
+  type: 'test'
+  ...
+# Subtest: one camp fire is no burning place, a burning yard is, and it takes seconds to become one
+ok 2 - one camp fire is no burning place, a burning yard is, and it takes seconds to become one
+  ---
+  duration_ms: 284.102835
+  type: 'test'
+  ...
+# Subtest: what burns far away does not darken the sky here
+ok 3 - what burns far away does not darken the sky here
+  ---
+  duration_ms: 51.80008
+  type: 'test'
+  ...
+# Subtest: smoke takes blue out of the light of the sky and keeps its brightness
+ok 4 - smoke takes blue out of the light of the sky and keeps its brightness
+  ---
+  duration_ms: 1.06372
+  type: 'test'
+  ...
+# Subtest: a car in flames glows in the air at its own place, however little it lights the walls
+ok 5 - a car in flames glows in the air at its own place, however little it lights the walls
+  ---
+  duration_ms: 54.51329
+  type: 'test'
+  ...
+# Subtest: fires that burn together are one light, and it replaces theirs
+ok 6 - fires that burn together are one light, and it replaces theirs
+  ---
+  duration_ms: 96.33453
+  type: 'test'
+  ...
+# Subtest: of many fires the three that matter most are lights, one of them with a shadow
+ok 7 - of many fires the three that matter most are lights, one of them with a shadow
+  ---
+  duration_ms: 131.899718
+  type: 'test'
+  ...
+# Subtest: the light stands on the open side of the wall
+ok 8 - the light stands on the open side of the wall
+  ---
+  duration_ms: 58.341402
+  type: 'test'
+  ...
+# Subtest: at night a fire is weaker than at dawn, and it dies down when nobody feeds it
+ok 9 - at night a fire is weaker than at dawn, and it dies down when nobody feeds it
+  ---
+  duration_ms: 302.038609
+  type: 'test'
+  ...
+# Subtest: a small flame keeps the lamp it came with
+ok 10 - a small flame keeps the lamp it came with
+  ---
+  duration_ms: 52.019319
+  type: 'test'
+  ...
+# Subtest: a fire at the wall takes the window beside it first, then climbs, and never goes far down
+ok 11 - a fire at the wall takes the window beside it first, then climbs, and never goes far down
+  ---
+  duration_ms: 0.945927
+  type: 'test'
+  ...
+# Subtest: a burning car in the street and a small fire leave the house alone
+ok 12 - a burning car in the street and a small fire leave the house alone
+  ---
+  duration_ms: 0.615398
+  type: 'test'
+  ...
+# Subtest: Low draws every man in view: 01-quiet-hours
+ok 13 - Low draws every man in view: 01-quiet-hours # SKIP not built here: lean/men.json, lean/men.bin
+  ---
+  duration_ms: 0.817715
+  type: 'test'
+  ...
+# Subtest: Low draws every man in view: 02-toll-road
+ok 14 - Low draws every man in view: 02-toll-road # SKIP not built here: lean/men.json, lean/men.bin
+  ---
+  duration_ms: 0.124969
+  type: 'test'
+  ...
+# Subtest: Low draws every man in view: 03-dine-in
+ok 15 - Low draws every man in view: 03-dine-in # SKIP not built here: lean/men.json, lean/men.bin
+  ---
+  duration_ms: 0.067944
+  type: 'test'
+  ...
+# Subtest: Low draws every man in view: 04-new-year
+ok 16 - Low draws every man in view: 04-new-year # SKIP not built here: lean/men.json, lean/men.bin
+  ---
+  duration_ms: 0.073381
+  type: 'test'
+  ...
+# Subtest: Low draws every man in view: 05-still-water
+ok 17 - Low draws every man in view: 05-still-water # SKIP not built here: lean/men.json, lean/men.bin
+  ---
+  duration_ms: 0.066876
+  type: 'test'
+  ...
+# Subtest: Low draws every man in view: 06-home-court
+ok 18 - Low draws every man in view: 06-home-court # SKIP not built here: lean/men.json, lean/men.bin
+  ---
+  duration_ms: 0.095208
+  type: 'test'
+  ...
+# Subtest: Low draws every man in view: 07-high-water
+ok 19 - Low draws every man in view: 07-high-water # SKIP not built here: lean/men.json, lean/men.bin
+  ---
+  duration_ms: 0.065197
+  type: 'test'
+  ...
+# Subtest: Low draws every man in view: 08-command-performance
+ok 20 - Low draws every man in view: 08-command-performance # SKIP not built here: lean/men.json, lean/men.bin
+  ---
+  duration_ms: 0.063101
+  type: 'test'
+  ...
+# Subtest: Low draws every man in view: 09-top-down
+ok 21 - Low draws every man in view: 09-top-down # SKIP not built here: lean/men.json, lean/men.bin
+  ---
+  duration_ms: 0.204828
+  type: 'test'
+  ...
+# Subtest: Low draws every man in view: 10-epiphany
+ok 22 - Low draws every man in view: 10-epiphany # SKIP not built here: lean/men.json, lean/men.bin
+  ---
+  duration_ms: 0.257029
+  type: 'test'
+  ...
+# Subtest: Low draws every man in view: 11-last-mile
+ok 23 - Low draws every man in view: 11-last-mile # SKIP not built here: lean/men.json, lean/men.bin
+  ---
+  duration_ms: 0.091467
+  type: 'test'
+  ...
+# Subtest: Low draws every man in view: 12-quiet-floor
+ok 24 - Low draws every man in view: 12-quiet-floor # SKIP not built here: lean/men.json, lean/men.bin
+  ---
+  duration_ms: 0.077292
+  type: 'test'
+  ...
+# Subtest: Low draws every man in view: 13-bus-loop
+ok 25 - Low draws every man in view: 13-bus-loop # SKIP not built here: lean/men.json, lean/men.bin
+  ---
+  duration_ms: 0.045844
+  type: 'test'
+  ...
+# Subtest: Low draws every man in view: 14-office-hours
+ok 26 - Low draws every man in view: 14-office-hours # SKIP not built here: lean/men.json, lean/men.bin
+  ---
+  duration_ms: 8.115684
+  type: 'test'
+  ...
+# Subtest: Low draws every man in view: 15-open-gym
+ok 27 - Low draws every man in view: 15-open-gym # SKIP not built here: lean/men.json, lean/men.bin
+  ---
+  duration_ms: 0.058728
+  type: 'test'
+  ...
+# Subtest: Low draws every man in view: 16-first-day
+ok 28 - Low draws every man in view: 16-first-day # SKIP not built here: lean/men.json, lean/men.bin
+  ---
+  duration_ms: 0.037269
+  type: 'test'
+  ...
+# Subtest: ground pictures keep their colours, and every level is there
+ok 29 - ground pictures keep their colours, and every level is there
+  ---
+  duration_ms: 15.73494
+  type: 'test'
+  ...
+# Subtest: banners, boards and burnt windows on ready-made houses are those of the full renderer
+ok 30 - banners, boards and burnt windows on ready-made houses are those of the full renderer
+  ---
+  duration_ms: 2175.299948
+  type: 'test'
+  ...
+# Subtest: a tile sorted into columns comes back as it was
+ok 31 - a tile sorted into columns comes back as it was
+  ---
+  duration_ms: 2.403267
+  type: 'test'
+  ...
+# Subtest: the meter reads an even picture as it is, and a lamp in it hardly moves it
+ok 32 - the meter reads an even picture as it is, and a lamp in it hardly moves it
+  ---
+  duration_ms: 1.211245
+  type: 'test'
+  ...
+# Subtest: the world behind a window counts for less, seen from a dark room
+ok 33 - the world behind a window counts for less, seen from a dark room
+  ---
+  duration_ms: 0.192574
+  type: 'test'
+  ...
+# Subtest: a fire does not make the street darker before sunrise
+ok 34 - a fire does not make the street darker before sunrise
+  ---
+  duration_ms: 2.16748
+  type: 'test'
+  ...
+# Subtest: noon, a grey day and a night are shown as in the full renderer
+ok 35 - noon, a grey day and a night are shown as in the full renderer
+  ---
+  duration_ms: 1.67765
+  type: 'test'
+  ...
+# Subtest: the eye closes fast, opens slowly and sleeps through lightning
+ok 36 - the eye closes fast, opens slowly and sleeps through lightning
+  ---
+  duration_ms: 0.311039
+  type: 'test'
+  ...
+# Subtest: the meter looks out of a window, not at its pane
+ok 37 - the meter looks out of a window, not at its pane
+  ---
+  duration_ms: 1.724781
+  type: 'test'
+  ...
+# Subtest: what stands behind a wall is left out, and is back as soon as one pixel of it shows
+ok 38 - what stands behind a wall is left out, and is back as soon as one pixel of it shows
+  ---
+  duration_ms: 2.342218
+  type: 'test'
+  ...
+# Subtest: something that comes into view anew is drawn first and asked about afterwards
+ok 39 - something that comes into view anew is drawn first and asked about afterwards
+  ---
+  duration_ms: 0.345625
+  type: 'test'
+  ...
+# Subtest: neither what the camera stands in nor what is small is asked about
+ok 40 - neither what the camera stands in nor what is small is asked about
+  ---
+  duration_ms: 0.212839
+  type: 'test'
+  ...
+# Subtest: with very many things the hidden ones are asked about in every picture
+ok 41 - with very many things the hidden ones are asked about in every picture
+  ---
+  duration_ms: 39.088409
+  type: 'test'
+  ...
+# Subtest: fewer poses, and nobody lags behind: close by, with bones of their own
+ok 42 - fewer poses, and nobody lags behind: close by, with bones of their own
+  ---
+  duration_ms: 313.224343
+  type: 'test'
+  ...
+# Subtest: fewer poses, and nobody lags behind: sitting at 25 m, with bones of their own
+ok 43 - fewer poses, and nobody lags behind: sitting at 25 m, with bones of their own
+  ---
+  duration_ms: 166.053274
+  type: 'test'
+  ...
+# Subtest: fewer poses, and nobody lags behind: walking at 30 m
+ok 44 - fewer poses, and nobody lags behind: walking at 30 m
+  ---
+  duration_ms: 169.113307
+  type: 'test'
+  ...
+# Subtest: fewer poses, and nobody lags behind: walking at 50 m
+ok 45 - fewer poses, and nobody lags behind: walking at 50 m
+  ---
+  duration_ms: 94.186059
+  type: 'test'
+  ...
+# Subtest: fewer poses, and nobody lags behind: walking at 100 m
+ok 46 - fewer poses, and nobody lags behind: walking at 100 m
+  ---
+  duration_ms: 63.886152
+  type: 'test'
+  ...
+# Subtest: two armies in one picture: the soldiers and the people in the stand are both drawn, and stay until somebody says something new
+ok 47 - two armies in one picture: the soldiers and the people in the stand are both drawn, and stay until somebody says something new
+  ---
+  duration_ms: 1.887801
+  type: 'test'
+  ...
+# Subtest: every second refresh at 60 Hz, every one when it is not held, and still 30 on faster screens
+ok 48 - every second refresh at 60 Hz, every one when it is not held, and still 30 on faster screens
+  ---
+  duration_ms: 4.038315
+  type: 'test'
+  ...
+# Subtest: a step that takes longer than one refresh changes nothing, one that takes longer than two costs one refresh and no more
+ok 49 - a step that takes longer than one refresh changes nothing, one that takes longer than two costs one refresh and no more
+  ---
+  duration_ms: 0.281049
+  type: 'test'
+  ...
+# Subtest: the picture that was worked out last is drawn before the next step, never left out
+ok 50 - the picture that was worked out last is drawn before the next step, never left out
+  ---
+  duration_ms: 0.204731
+  type: 'test'
+  ...
+# Subtest: what the hand turned since the step is in the picture, exactly as the next step will have it, and gone again after it
+ok 51 - what the hand turned since the step is in the picture, exactly as the next step will have it, and gone again after it
+  ---
+  duration_ms: 1.513484
+  type: 'test'
+  ...
+# Subtest: however many outfits turn up, every one of them is kept, and lies where the crowd says
+ok 52 - however many outfits turn up, every one of them is kept, and lies where the crowd says
+  ---
+  duration_ms: 4.127918
+  type: 'test'
+  ...
+# Subtest: when nothing more may be made, everybody is still drawn, and whoever comes near gets what is kept for him
+ok 53 - when nothing more may be made, everybody is still drawn, and whoever comes near gets what is kept for him
+  ---
+  duration_ms: 147.473958
+  type: 'test'
+  ...
+# Subtest: the sun stands where it does in San Marcos in winter
+ok 54 - the sun stands where it does in San Marcos in winter
+  ---
+  duration_ms: 0.841414
+  type: 'test'
+  ...
+# Subtest: low sun is weaker and redder
+ok 55 - low sun is weaker and redder
+  ---
+  duration_ms: 0.974207
+  type: 'test'
+  ...
+# Subtest: the moon is full on 24 December 2026 and new on 7 January 2027
+ok 56 - the moon is full on 24 December 2026 and new on 7 January 2027
+  ---
+  duration_ms: 0.248169
+  type: 'test'
+  ...
+# Subtest: a lamp in a closed white room bounces about as much light as theory says
+ok 57 - a lamp in a closed white room bounces about as much light as theory says
+  ---
+  duration_ms: 1014.867535
+  type: 'test'
+  ...
+# Subtest: bake conditions follow the weather
+ok 58 - bake conditions follow the weather
+  ---
+  duration_ms: 0.439262
+  type: 'test'
+  ...
+# 300 lights: 64884 entries, 12 per cell
+# Subtest: every pixel finds every light that reaches it
+ok 59 - every pixel finds every light that reaches it
+  ---
+  duration_ms: 70.425151
+  type: 'test'
+  ...
+# Subtest: too many lights cost the faint ones, not the far ones
+ok 60 - too many lights cost the faint ones, not the far ones
+  ---
+  duration_ms: 97.749483
+  type: 'test'
+  ...
+# Subtest: the mains switch the lamps in a circle, at once, and nobody else
+ok 61 - the mains switch the lamps in a circle, at once, and nobody else
+  ---
+  duration_ms: 277.802452
+  type: 'test'
+  ...
+# Subtest: lamps that come into reach later are off as well, and a new level has light again
+ok 62 - lamps that come into reach later are off as well, and a new level has light again
+  ---
+  duration_ms: 377.143588
+  type: 'test'
+  ...
+# Subtest: by day the mains light nothing
+ok 63 - by day the mains light nothing
+  ---
+  duration_ms: 174.122324
+  type: 'test'
+  ...
+# Subtest: the glass of a lamp asks for the same place as its light
+ok 64 - the glass of a lamp asks for the same place as its light
+  ---
+  duration_ms: 168.136663
+  type: 'test'
+  ...
+# Subtest: a district can flicker all night without pushing other places out
+ok 65 - a district can flicker all night without pushing other places out
+  ---
+  duration_ms: 4.029146
+  type: 'test'
+  ...
+# Subtest: a room baked by day is not lit by the sun at night, and its lamps stay as they are
+ok 66 - a room baked by day is not lit by the sun at night, and its lamps stay as they are
+  ---
+  duration_ms: 1.925948
+  type: 'test'
+  ...
+# Subtest: a room without lamps on is dark at night, and one whose daylight nobody gave stays as it is
+ok 67 - a room without lamps on is dark at night, and one whose daylight nobody gave stays as it is
+  ---
+  duration_ms: 2.743127
+  type: 'test'
+  ...
+# Subtest: above the water there is nothing to draw, and it goes on and off with the lens
+ok 68 - above the water there is nothing to draw, and it goes on and off with the lens
+  ---
+  duration_ms: 11.634105
+  type: 'test'
+  ...
+# Subtest: want of breath begins in good time, grows, and the heart goes faster with it
+ok 69 - want of breath begins in good time, grows, and the heart goes faster with it
+  ---
+  duration_ms: 0.226382
+  type: 'test'
+  ...
+# Subtest: those who search carry a light, and it goes when they give up
+ok 70 - those who search carry a light, and it goes when they give up
+  ---
+  duration_ms: 1.454368
+  type: 'test'
+  ...
+# Subtest: the heart beats faster, the picture follows, and full lungs calm him again
+ok 71 - the heart beats faster, the picture follows, and full lungs calm him again
+  ---
+  duration_ms: 17.913054
+  type: 'test'
+  ...
+# Subtest: the small sign counts down in fifths and goes when the lungs are full
+ok 72 - the small sign counts down in fifths and goes when the lungs are full
+  ---
+  duration_ms: 0.492618
+  type: 'test'
+  ...
+# Subtest: a stand-in whose shape was thrown away is not drawn, and the next of its kind is
+ok 73 - a stand-in whose shape was thrown away is not drawn, and the next of its kind is
+  ---
+  duration_ms: 3.051263
+  type: 'test'
+  ...
+# Subtest: a mesh made for none gets no stand-in, and the next of its kind does
+ok 74 - a mesh made for none gets no stand-in, and the next of its kind does
+  ---
+  duration_ms: 0.646498
+  type: 'test'
+  ...
+# Subtest: a draw that asks for more than its buffer has is left out and named once, everything else is drawn
+ok 75 - a draw that asks for more than its buffer has is left out and named once, everything else is drawn
+  ---
+  duration_ms: 6.08664
+  type: 'test'
+  ...
+1..75
+# tests 75
+# suites 0
+# pass 59
+# fail 0
+# cancelled 0
+# skipped 16
+# todo 0
+# duration_ms 5289.143745
