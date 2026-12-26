@@ -317,7 +317,8 @@ export class Specialists {
         // It wells up out of the pot, in large and small pieces that the wind draws out. Eight of one size, spread at once, were balls of cotton wool.
         for(let i=0;i<n;i++) {
           const a=r.next()*6.283,out=radius*Math.sqrt(r.next())*(bursts?.3:.85),large=.5+r.next()*.55,away=bursts?2.4:.3;
-          const veil=fx.haze.puff([pos[0]+Math.cos(a)*out,pos[1]-.7+r.next()*1.5,pos[2]+Math.sin(a)*out],[-Math.sin(a)*.7+Math.cos(a)*away,.15+r.next()*.4,Math.cos(a)*.7+Math.sin(a)*away],radius*large,2.4+r.next()*.9,[0x9f9b92,0xaaa69c,0xbab6ad,0xc6c2b9][i&3],.5+r.next()*.4,radius*(.35+r.next()*.3),bursts?1+r.next()*.5:1.5+r.next());
+          const high=r.next(),veil=fx.haze.puff([pos[0]+Math.cos(a)*out,pos[1]-.7+high*1.5,pos[2]+Math.sin(a)*out],[-Math.sin(a)*.7+Math.cos(a)*away,.15+r.next()*.4,Math.cos(a)*.7+Math.sin(a)*away],radius*large,2.4+r.next()*.9,[0x7f7c75,0x96928a,0xaaa69d,0xbdb9b0][Math.min(3,Math.floor(high*4))],.5+r.next()*.4,radius*(.35+r.next()*.3),1+r.next()*.25);
+          // The lowest is the thickest and darkest: the sky does not reach it.
           veil.drag=bursts?1.6:.4;veil.wind=.35;veil.censer=p.id;if('stays' in veil)veil.stays=veil.pot=true;
         }
         break;

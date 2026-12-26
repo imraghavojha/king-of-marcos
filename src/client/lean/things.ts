@@ -211,7 +211,7 @@ void main() {
   { float f = floor(vExtra.x); vec2 st = vec2((vUv.x - .5) * vExtra.w + .5, vUv.y), at = vec2(mod(f, 8.), 5. - floor(f / 8.)); vec4 gas = texture(uMap, (clamp(st, .008, .992) + at) / vec2(8., 6.)); float through = mix(gas.r, gas.g, uSunSide * vExtra.w + .5), q = smoothstep(.06, .8, through);
     vec3 c = cloud(vTint.rgb, q * q * .75) + vec3(1., .14, .012) * pow(gas.b * vExtra.y, 1.65) * 1.8; float g = (1. - vExtra.z) * .62; a = smoothstep(g, g + .38, gas.a) * gas.a * min(vExtra.z * 1.6, 1.); if (a < .01) discard; color = screen(c, a); }
 #elif KIND == 4 || KIND == 5
-  { float f = floor(vExtra.x); vec2 st = clamp(vec2((vUv.x - .5) * vExtra.w * vUv2.x + .5, vUv.y * vUv2.x), .006, .994), at = vec2(mod(f, 8.), 7. - floor(f / 8.)); vec4 gas = texture(uMap, (st + at) / 8.); float fine = noise(vUv * 26. + f), through = mix(gas.r, gas.g, uSunSide * vExtra.w + .5) + (fine - .5) * .3, q = smoothstep(-.05, .62, through) * .86 + .14;
+  { float f = floor(vExtra.x), flip = sign(vExtra.w); vec2 st = clamp(vec2((vUv.x - .5) * flip * vUv2.x + .5, vUv.y * vUv2.x), .006, .994), at = vec2(mod(f, 8.), 7. - floor(f / 8.)); vec4 gas = texture(uMap, (st + at) / 8.); float fine = noise(vUv * 26. + f), through = mix(gas.r, gas.g, uSunSide * flip + .5) + (fine - .5) * .3, q = smoothstep(-.05, .62, through) * .86 + .14;
     vec3 c = cloud(vTint.rgb, q * q * .75);
 #if KIND == 5
     float h = gas.b * vExtra.y; c += vec3(pow(h, 1.5) * 5.2, pow(h, 2.5) * 3.3, pow(h, 4.6) * 2.4);

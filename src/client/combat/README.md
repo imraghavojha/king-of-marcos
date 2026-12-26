@@ -120,6 +120,8 @@ python3 src/client/combat/bake/feel.py OUT pistol 'tier=high&seconds=3.6&near=18
 
 Everything a fight throws into the air goes through `fx.haze.puff(position, velocity, size, seconds, colour, alpha, growth, long)`. It is drawn from noise in the shader, not from a picture: torn, drawn out along the way it flies (`long`), dark in the middle, lit through its thin parts. The old round clouds of `plumes.ts` are only for tall columns of burning vehicles and buildings.
 
+- **Smoke of a pot** (`w.pot` in `haze.ts`): billows one to three metres wide that are soft inside, frayed only at the rim, dark below. The light sees the billows without the fray (`soft`), or it looks like combed wool; each piece lies at its own angle and turns slowly, or all of it has one grain. The lowest pieces are the darkest.
+- **Smoke of petrol** (`bursts.ts`): eaten away in pieces from the rim inwards, and what is left has a depth and hides what is behind it. Thinned evenly it stood in the sky like dark glass: a sixth of a bright sky through black smoke is blue. The clouds that drift off afterwards (`effects.ts`, step 5) are drawn like a pot's smoke (`w.pot` without `w.stays`); as loose dust they looked like combed hair.
 - **The eye first.** `openView()` in `haze.ts` clears clouds right in front of the lens, and those nearer than about 17 m around the middle of the picture, more so while aiming. Any material for smoke should multiply its opacity by it.
 - **A limit.** If dust covers more than 30% of the picture for half a second, all of it wears off faster, up to six times. `fx.haze.cover` is the share right now.
 - **Rain.** Dust shrinks to a seventh, water and mud jump up instead, and what smoke there is gets pressed down.
