@@ -1,0 +1,47 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+# PROBE start time 6 out 1 column undefined men 0 at 600.1 -36.1 89.9 yaw 0.00 sees no no no no
+# PROBE door 598.4 -36.11 146.8 passage 598.3 -36.11 118.6
+# PROBE from 594 100 time 6 out 1 column undefined men 0 at 594.0 -36.1 100.0 yaw -3.09 sees no no no no
+# PROBE from 598 100 time 6 out 1 column undefined men 0 at 598.0 -36.1 100.0 yaw -3.14 sees YES YES YES YES
+# PROBE from 602 100 time 6 out 1 column undefined men 0 at 602.0 -36.1 100.0 yaw 3.09 sees no no no no
+# PROBE from 594 110 time 6 out 1 column undefined men 0 at 594.0 -36.1 110.0 yaw -3.09 sees YES YES YES YES
+# PROBE from 598 110 time 6 out 1 column undefined men 0 at 598.0 -36.1 110.0 yaw -3.14 sees YES YES YES YES
+# PROBE from 602 110 time 6 out 1 column undefined men 0 at 602.0 -36.1 110.0 yaw 3.09 sees no no no no
+# PROBE from 594 120 time 6 out 1 column undefined men 0 at 594.0 -36.1 120.0 yaw -3.08 sees YES no YES YES
+# PROBE from 598 120 time 6 out 1 column undefined men 0 at 598.0 -36.1 120.0 yaw -3.14 sees YES YES YES YES
+# PROBE from 602 120 time 6 out 1 column undefined men 0 at 602.0 -36.1 120.0 yaw 3.08 sees no no no no
+# PROBE from 594 130 time 6 out 1 column undefined men 0 at 594.0 -36.1 130.0 yaw -3.07 sees no no no no
+# PROBE from 598 130 time 6 out 1 column undefined men 0 at 598.0 -36.1 130.0 yaw -3.14 sees YES YES YES YES
+# PROBE from 602 130 time 6 out 1 column undefined men 0 at 602.0 -36.1 130.0 yaw 3.07 sees no no no no
+# PROBE from 594 140 time 6 out 1 column undefined men 0 at 594.0 -36.1 140.0 yaw -3.05 sees no no YES YES
+# PROBE from 598 140 time 6 out 1 column undefined men 0 at 598.0 -36.1 140.0 yaw -3.14 sees YES YES YES YES
+# PROBE from 602 140 time 6 out 1 column undefined men 0 at 602.0 -36.1 140.0 yaw 3.05 sees no no no no
+# PROBE from 594 150 time 6 out 1 column undefined men 0 at 594.0 -36.1 150.0 yaw -3.03 sees YES YES YES YES
+# PROBE from 598 150 time 6 out 1 column undefined men 0 at 598.0 -36.1 150.0 yaw -3.14 sees YES YES YES YES
+# PROBE from 602 150 time 6 out 1 column undefined men 0 at 602.0 -36.1 150.0 yaw 3.03 sees YES YES no no
+# PROBE from 594 155 time 6 out 1 column undefined men 0 at 594.0 -36.1 155.0 yaw -3.01 sees YES no no no
+# PROBE from 598 155 time 6 out 1 column undefined men 0 at 598.0 -36.1 155.0 yaw -3.14 sees YES YES YES YES
+# PROBE from 602 155 time 6 out 1 column undefined men 0 at 602.0 -36.1 155.0 yaw 3.01 sees no no no YES
+# PROBE from 594 160 time 6 out 1 column undefined men 0 at 594.0 -36.1 160.0 yaw -2.98 sees YES YES YES YES
+# PROBE from 598 160 time 6 out 1 column undefined men 0 at 598.0 -36.1 160.0 yaw -3.14 sees YES YES YES YES
+# PROBE from 602 160 time 6 out 1 column undefined men 0 at 602.0 -36.1 160.0 yaw 2.98 sees YES YES YES YES
+# PROBE from 594 163 time 6 out 1 column undefined men 0 at 594.0 -36.1 163.0 yaw -2.96 sees YES YES YES YES
+# PROBE from 598 163 time 6 out 1 column undefined men 0 at 598.0 -36.1 163.0 yaw -3.14 sees YES YES YES YES
+# PROBE from 602 163 time 6 out 1 column undefined men 0 at 602.0 -36.1 163.0 yaw 2.96 sees YES YES YES YES
+# PROBE from 594 166 time 6 out 1 column undefined men 0 at 594.0 -36.1 166.0 yaw -2.93 sees YES YES YES YES
+# PROBE from 598 166 time 6 out 1 column undefined men 0 at 598.0 -36.1 166.0 yaw -3.14 sees YES YES YES YES
+# PROBE from 602 166 time 6 out 1 column undefined men 0 at 602.0 -36.1 166.0 yaw 2.93 sees YES YES YES YES
+# PROBE from 594 168 time 6 out 1 column undefined men 0 at 594.0 -36.1 168.0 yaw -2.91 sees YES YES YES YES
+# PROBE from 598 168 time 6 out 1 column undefined men 0 at 598.0 -36.1 168.0 yaw -3.14 sees YES YES YES YES
+# PROBE from 602 168 time 6 out 1 column undefined men 0 at 602.0 -36.1 168.0 yaw 2.91 sees YES YES YES YES
+# PROBE a second later time 36 out 1 column undefined men 0 at 598.4 -36.1 146.8 yaw 3.13 sees YES YES YES YES
+# Subtest: zz probe
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2804.798893
+tests/missions/contact-04.test.ts(105,31): error TS2339: Property 'tick' does not exist on type '{ seed: number; time: number; heroSets: HeroSets; hiddenHp: Map<number, number>; openingHold: boolean; approach: { ladder: boolean; origin: Vec3; pressing: number; marker: Vec3 | null; until: number; markerState: ... | null; }; ... 71 more ...; stroll: boolean; }'.
