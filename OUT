@@ -1,0 +1,45 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+03-dine-in 1 seed 1: 10.5 min in 106 s, 213 cases
+03-dine-in 1 seed 2: 11.6 min in 136 s, 190 cases
+03-dine-in 1 seed 3: 11.0 min in 116 s, 255 cases
+03-dine-in 4 seed 1: 11.0 min in 313 s, 571 cases
+03-dine-in 4 seed 2: 11.2 min in 453 s, 663 cases
+03-dine-in 4 seed 3: 10.0 min in 330 s, 566 cases
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **03-dine-in** | **all** | **551** | 606 | 875 | 1852 | 0 | 6, 65 min |
+| 03 | players in another body | 102 | 102 | 25 | 25 | | |
+| 03 | soldiers above the floor | 84 | 84 | 0 | 0 | | |
+| 03 | soldiers in a wall, house or prop | 50 | 67 | 9 | 10 | | |
+| 03 | horses appears in sight | 50 | 50 | 0 | 0 | | |
+| 03 | soldiers appears in sight | 45 | 45 | 0 | 0 | | |
+| 03 | players jumps | 38 | 38 | 43 | 43 | | |
+| 03 | soldiers in the floor | 31 | 36 | 0 | 0 | | |
+| 03 | soldiers in a moving piece | 22 | 24 | 0 | 0 | | |
+| 03 | horses in another body | 21 | 27 | 2 | 6 | | |
+| 03 | soldiers jumps | 19 | 24 | 0 | 0 | | |
+| 03 | horses jumps | 17 | 21 | 0 | 0 | | |
+| 03 | people of the stage in another body | 17 | 18 | 2 | 2 | | |
+| 03 | horses vanishes in sight | 15 | 15 | 0 | 0 | | |
+| 03 | soldiers vanishes in sight | 15 | 15 | 0 | 0 | | |
+| 03 | horses in a wall, house or prop | 13 | 23 | 4 | 7 | | |
+| 03 | people of the stage above the floor | 6 | 7 | 0 | 0 | | |
+| 03 | soldiers in another body | 3 | 3 | 3 | 3 | | |
+| 03 | players in a wall, house or prop | 2 | 2 | 0 | 0 | | |
+| 03 | people of the stage vanishes in sight | 1 | 1 | 0 | 0 | | |
+| 03 | soldiers turns at once | 0 | 0 | 783 | 1744 | | |
+| 03 | horses turns at once | 0 | 0 | 2 | 10 | | |
+| 03 | engines in a wall, house or prop | 0 | 4 | 0 | 0 | | |
+| 03 | dogs turns at once | 0 | 0 | 2 | 2 | | |
+
+### 03-dine-in
+1. **players** in another body, act among, kitchen, supper, house, keys, lane, wash, hide, home, ride: 116 cases, 93 severe, 93 of them in sight, in 3 of 6 games. In player player dhruv, 0.38 m for 15.3 s, 0 m from a player at 6:29 (step 11681), 4 players, seed 2. At 2671.0 -32.5 -359.0; 2661.1 -32.6 -356.3; 2654.0 -32.4 -339.1; 2668.5 -32.4 -319.7.
+2. **mess** above the floor, act among: 72 cases, 72 severe, 72 of them in sight, in 6 of 6 games. 1.73 m above it for 232.7 s, 0.1 m from a player at 0:11 (step 350), 4 players, seed 3. At 2682.2 -32.3 -364.1.
+3. **players** jumps, act among, hide, home, lane: 38 cases, 38 severe, 38 of them in sight, in 6 of 6 games. 4.71 m for 0.0 s, 0 m from a player at 0:20 (step 612), alone, seed 1. At 2688.7 -32.1 -372.9; 2348.9 -28.5 -360.6; 2346.4 -28.5 -352.9.
+4. **after** appears in sight, act wash: 27 cases, 27 severe, 27 of them in sight, in 6 of 6 games. for 0.0 s, 35.8 m from a player at 8:49 (step 15885), 4 players, seed 1. At 2339.2 -28.3 -342.0.
+5. **riggers** in the floor, act supper: 22 cases, 22 severe, 22 of them in sight, in 6 of 6 games. In the floor of a piece, 0.74 m for 16.5 s, 0.2 m from a player at 4:31 (step 8130), 4 players, seed 2. At 2661.6 -32.3 -332.7. Moved by `src/sim/glance.ts:230 < src/sim/glance.ts:222`
+6. **riggers** in a moving piece, act supper: 24 cases, 24 severe, 22 of them in sight, in 6 of 6 games. In piece sign, 0.27 m for 1.5 s, 0.9 m from a player at 4:42 (step 8462), alone, seed 3. At 2660.9 -32.3 -334.7. Moved by `src/sim/glance.ts:230 < src/sim/glance.ts:222`
+7. **counted** in a wall, house or prop, act keys, lane: 23 cases, 23 severe, 19 of them in sight, in 6 of 6 games. In piece sign, 0.27 m for 152.0 s, 0.4 m from a player at 5:31 (step 9945), 4 players, seed 1. At 2660.6 -32.3 -331.4.
+8. **riggers** in a wall, house or prop, act supper, house: 21 cases, 18 severe, 18 of them in sight, in 6 of 6 games. In piece sign, 0.27 m for 16.2 s, 0.2 m from a player at 4:31 (step 8140), 4 players, seed 2. At 2660.9 -32.3 -334.7. Moved by `src/sim/glance.ts:230 < src/sim/glance.ts:222`
+9. **gropers** appears in sight, act wash: 18 cases, 18 severe, 18 of them in sight, in 6 of 6 games. for 0.0 s, 11.3 m from a player at 8:57 (step 16115), alone, seed 1. At 2350.1 -28.5 -361.0.
+10. **hounds** jumps, act ride: 21 cases, 21 severe, 17 of them in sight, in 5 of 6 games. 1.87 m for 0.5 s, 2.7 m from a player at 9:45 (step 17578), alone, seed 2. At 2457.1 -30.4 -409.2; 2432.4 -29.8 -405.2; 2411.8 -29.8 -402.8; 2394.4 -29.5 -400.8. Moved by `src/sim/army.ts:1543 < src/sim/index.ts:518`
