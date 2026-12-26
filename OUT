@@ -1,0 +1,175 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+SHARD 1 of 4: 25 of 97 tests
+TAP version 13
+# Subtest: everybody has a place to stand
+ok 1 - everybody has a place to stand
+  ---
+  duration_ms: 2027.162713
+  type: 'test'
+  ...
+# Subtest: the boat does not go without the key, and somebody says where it hangs
+ok 2 - the boat does not go without the key, and somebody says where it hangs
+  ---
+  duration_ms: 1110.557827
+  type: 'test'
+  ...
+# Subtest: on the roof: its deep end goes down a step, they are on it for some six seconds, and the wash rolls them under the water and not on top of it
+ok 3 - on the roof: its deep end goes down a step, they are on it for some six seconds, and the wash rolls them under the water and not on top of it
+  ---
+  duration_ms: 6067.437151
+  type: 'test'
+  ...
+# Subtest: three bells: a hand on the clapper, or nobody left to ring it
+ok 4 - three bells: a hand on the clapper, or nobody left to ring it
+  ---
+  duration_ms: 854.95193
+  type: 'test'
+  ...
+# Subtest: a boat comes to every bell that falls silent, and a sound at the other end takes it away again
+ok 5 - a boat comes to every bell that falls silent, and a sound at the other end takes it away again
+  ---
+  duration_ms: 1716.741748
+  type: 'test'
+  ...
+# Subtest: the reversal: a hand bell, the lamp goes under, and a boat of theirs is gone with everybody in it
+not ok 6 - the reversal: a hand bell, the lamp goes under, and a boat of theirs is gone with everybody in it
+  ---
+  duration_ms: 877.484644
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00052227-2177/tree/tests/missions/still-water.test.ts:352:1'
+  failureType: 'testCodeFailure'
+  error: 'gone in one step: 4 of 5 men, the deck 0.0 m down'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00052227-2177/tree/tests/missions/still-water.test.ts:359:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+  ...
+# Subtest: the theatre: from air to air, back for the trident, their boat on the stage, and out with the lake
+ok 7 - the theatre: from air to air, back for the trident, their boat on the stage, and out with the lake
+  ---
+  duration_ms: 5083.122018
+  type: 'test'
+  ...
+# Subtest: whoever kicks is heard two seconds before it is there. It takes the breath and lets go, and not again for twenty seconds
+ok 8 - whoever kicks is heard two seconds before it is there. It takes the breath and lets go, and not again for twenty seconds
+  ---
+  duration_ms: 1844.738941
+  type: 'test'
+  ...
+# Subtest: in the lamplight they feel for him with poles, but never to death
+ok 9 - in the lamplight they feel for him with poles, but never to death
+  ---
+  duration_ms: 663.032254
+  type: 'test'
+  ...
+# Subtest: whoever runs is heard: he looks at them for two seconds, pulls, and it fetches him first. Then the others think about it. A string that is cut calls nobody
+ok 10 - whoever runs is heard: he looks at them for two seconds, pulls, and it fetches him first. Then the others think about it. A string that is cut calls nobody
+  ---
+  duration_ms: 1608.223341
+  type: 'test'
+  ...
+# Subtest: one of them is far behind when it breaks: every plank has a place in the world until it lies still, and so has everybody
+ok 11 - one of them is far behind when it breaks: every plank has a place in the world until it lies still, and so has everybody
+  ---
+  duration_ms: 1322.616475
+  type: 'test'
+  ...
+# Subtest: nothing solid as high as a storey breaks under the hall: its rubble would stand in the hall
+ok 12 - nothing solid as high as a storey breaks under the hall: its rubble would stand in the hall
+  ---
+  duration_ms: 559.061118
+  type: 'test'
+  ...
+# Subtest: nobody can be left in a box: once the others are over the water he is carried after them
+ok 13 - nobody can be left in a box: once the others are over the water he is carried after them
+  ---
+  duration_ms: 1122.283466
+  type: 'test'
+  ...
+# Subtest: two who have each run a boat aground both get out with one press
+ok 14 - two who have each run a boat aground both get out with one press
+  ---
+  duration_ms: 606.065879
+  type: 'test'
+  ...
+# Subtest: the arrow goes up the tower with the first one and never back down, and whoever is still at the foot is told the way
+ok 15 - the arrow goes up the tower with the first one and never back down, and whoever is still at the foot is told the way
+  ---
+  duration_ms: 961.340862
+  type: 'test'
+  ...
+# Subtest: when all of them are up there no bell of theirs comes until they are nearly back, and then there is time to climb down
+ok 16 - when all of them are up there no bell of theirs comes until they are nearly back, and then there is time to climb down
+  ---
+  duration_ms: 4443.101035
+  type: 'test'
+  ...
+# Subtest: the door upstairs: a wet coat opens it, and without one the third knock wakes them
+ok 17 - the door upstairs: a wet coat opens it, and without one the third knock wakes them
+  ---
+  duration_ms: 1132.405707
+  type: 'test'
+  ...
+# Subtest: a crew of four: more men and other men, and never more health
+ok 18 - a crew of four: more men and other men, and never more health
+  ---
+  duration_ms: 1066.588307
+  type: 'test'
+  ...
+# Subtest: life runs by itself: on the shore, in the hall, on the far bank
+ok 19 - life runs by itself: on the shore, in the hall, on the far bank
+  ---
+  duration_ms: 3120.790573
+  type: 'test'
+  ...
+# Subtest: the birds: walk by, take the bread and be warned by them, or scare them
+ok 20 - the birds: walk by, take the bread and be warned by them, or scare them
+  ---
+  duration_ms: 2094.380799
+  type: 'test'
+  ...
+# Subtest: the fourth bell: its coat keeps the motor quiet, and after that it rings
+ok 21 - the fourth bell: its coat keeps the motor quiet, and after that it rings
+  ---
+  duration_ms: 1739.853117
+  type: 'test'
+  ...
+# Subtest: the lobby: no arch that leads nowhere, and the arrow leads out by the side door, round the corner and up
+ok 22 - the lobby: no arch that leads nowhere, and the arrow leads out by the side door, round the corner and up
+  ---
+  duration_ms: 631.617163
+  type: 'test'
+  ...
+# Subtest: whatever lies about can be picked up, in every act
+ok 23 - whatever lies about can be picked up, in every act
+  ---
+  duration_ms: 5777.111217
+  type: 'test'
+  ...
+# Subtest: a lamp that stays dark: nobody comes, and he finds the shore in the end
+ok 24 - a lamp that stays dark: nobody comes, and he finds the shore in the end
+  ---
+  duration_ms: 845.270055
+  type: 'test'
+  ...
+# Subtest: what their hands do: sweep, pray, haul, carry a coat, and stop as soon as something is wrong
+ok 25 - what their hands do: sweep, pray, haul, carry a coat, and stop as soon as something is wrong
+  ---
+  duration_ms: 6267.875856
+  type: 'test'
+  ...
+1..25
+# tests 25
+# suites 0
+# pass 24
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 55067.832718
