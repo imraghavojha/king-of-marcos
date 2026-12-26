@@ -31,3 +31,17 @@ export function shoulderPose(ctx: ClientContext, carrier: PlayerState, object: T
   offset.set(-side * 0.092, 0.047, 0.258).applyQuaternion(object.quaternion);
   object.position.copy(socket).add(offset);
 }
+
+/** Joint of the pack in the players' rig (characters/players/data.ts). It swings with the pack, so what is strapped to it does too. */
+const PACK = 48;
+/** Upright at the left side of the pack (15 cm from its middle, the bedroll below is 17 wide), its top leaning in a little and no higher than his ear; +y of the thing looks backwards. */
+const STRAPPED = new T.Matrix4().compose(new T.Vector3(-0.172, 1.13, 0.2), new T.Quaternion().setFromEuler(new T.Euler(Math.PI / 2 + 0.07, 0, 0)).premultiply(new T.Quaternion().setFromEuler(new T.Euler(0, 0, -0.06))), new T.Vector3(1, 1, 1));
+const whole = new T.Matrix4(), scale = new T.Vector3();
+/** Something as long as an arm that lies along z, its top at -z: a wrecking bar. On the shoulder it went through the neck. */
+export function slungPose(ctx: ClientContext, carrier: PlayerState, object: T.Object3D) {
+  const body = ctx.scene.getObjectByName('player:' + carrier.id);
+  const mesh = body?.children.find((o) => (o as T.SkinnedMesh).isSkinnedMesh) as T.SkinnedMesh | undefined;
+  const matrices = mesh?.skeleton.boneMatrices;
+  if (!body || !matrices) return shoulderPose(ctx, carrier, object);
+  whole.copy(body.matrixWorld).multiply(skin.fromArray(matrices, 16 * PACK)).multiply(STRAPPED).decompose(object.position, object.quaternion, scale);
+}

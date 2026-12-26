@@ -57,6 +57,8 @@ export interface Note {
   /** Index in the toll queue, shared by the body and its hazard lights. */
   queueCar?: number;
   carrier?: number;
+  /** Long and thin: the carrier has it under the side straps of the pack, upright, instead of on the shoulder. */
+  slung?: boolean;
   fall?: number;
   leftHand?: Vec3;
   rightHand?: Vec3;

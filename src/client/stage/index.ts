@@ -5,7 +5,7 @@ import { drawn } from '../core/leaves.ts';
 import { render, type LocalLight } from '../render/api.ts';
 import { vehicles } from '../vehicles/api.ts';
 import { reach } from './reach.ts';
-import { shoulderPose } from './carry.ts';
+import { shoulderPose, slungPose } from './carry.ts';
 import { Canopy } from './canopy.ts';
 import { loadTransport, transport } from './transport.ts';
 import { painted, piece } from './kit.ts';
@@ -234,7 +234,7 @@ export function create(): ClientModule & { film(id: string): void } {
     obj.rotation.set(n.pitch ?? 0, n.yaw, n.roll ?? 0, 'YXZ');
     if (n.carrier !== undefined) {
       const carrier = ctx.snapshot?.players.find((p) => p.id === n.carrier);
-      if (carrier) shoulderPose(ctx, carrier, obj);
+      if (carrier) (n.slung ? slungPose : shoulderPose)(ctx, carrier, obj);
     }
     if (!item.actor) {
       obj.scale.setScalar(n.size ?? 1);

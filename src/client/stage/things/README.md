@@ -94,6 +94,7 @@ the place of `07`. A patch that is in is deleted here.
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
 |---|---|---|---|---|---|---|
+| `wallCrack` | A crack in plaster: dark, a finger wide at its foot, three that leave it, bare plaster beside it | 0.50 × 2.00 × 0.002 | 118 | standing | grows with `size` | its foot; lies flat, looks towards +z: put it on the wall |
 | `birthdayCake` | Two layers with jam under cream that the ceiling has come down on | 0.36 × 0.13 × 0.36 | 2640 | standing | becomes `birthdayCakeCut` | under its board |
 | `birthdayCakeCut` | One half of it, crumbs, the knife | 0.37 × 0.13 × 0.36 | 1584 | standing |  | the same place and `yaw` |
 | `cakeSlice` | A sixth of it on a paper plate; three make the missing half | 0.18 × 0.13 × 0.18 | 640 | the hand |  | under the plate |
