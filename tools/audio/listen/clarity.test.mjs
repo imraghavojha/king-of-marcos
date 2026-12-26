@@ -131,3 +131,23 @@ test('mission one keeps dropped gear and the moving torch, without a second neig
   assert.ok(!rider.hits.some(h => h[0] === 'horse.neigh'));
   assert.ok(toldAs('01-quiet-hours', 'flow/breaks').told.hits.some(h => h[0] === 'drop.shield'));
 });
+test('the crowd flood and the scoreboard throw are dry, the river wave is wet', () => {
+  for (const [mission, id, wet] of [['04-new-year', 'flood', false], ['06-home-court', 'thrown', false], ['07-high-water', 'wave', true]]) {
+    const { scene, ctx, me, heard } = stage();
+    scene.mission = mission;
+    ctx.level = { world: { boxes: [], course: { def: { lines: [{id}] }, top: () => -100 } } };
+    me.stunt = { kind: 'swept', on: 0, t: 0, u: 0 };
+    scene.stunts.update(1/30);
+    me.stunt.kind = 'rise'; scene.stunts.update(1/30);
+    assert.equal(heard.some(h => h.id === 'splash.big'), wet, id);
+    assert.equal(heard.some(h => h.id === 'water.rise'), wet, id);
+  }
+});
+test('each lightning signal has its own decreasing delay and does not start the next stroke', () => {
+  for (const [i, delay] of [0.55,0.35,0.12].entries()) {
+    const { scene, heard } = stage();
+    scene.mission = '07-high-water';
+    scene.cues.signal('storm/strikes/' + i, [2,1,3]);
+    assert.deepEqual(heard, [{id:'thunder.close',at:delay}]);
+  }
+});

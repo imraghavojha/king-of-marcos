@@ -18,7 +18,10 @@ function run(g, seconds, each, parts) {
 }
 const of = (g, p) => g.heard.filter((h) => h.id.startsWith(p));
 
-test('a burst: a loud first shot, no edge on the others, no two alike, and the place answers once, when the last one is out', () => {
+// Keep the pitch and spacing checks repeatable even when two random pitches round to the same value.
+for (const seed of [1, 2, 3]) test(`a burst: a loud first shot, no edge on the others, no two alike, and the place answers once, when the last one is out (seed ${seed})`, (t) => {
+  let state = seed;
+  t.mock.method(Math, 'random', () => ((state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32));
   const g = stage(); let next = 0, n = 0;
   run(g, 3, (t) => { if (n < 10 && t >= next) { g.scene.fight.events([shot(0)]); next += 0.09; n++; } }, (s, dt) => s.fight.update(dt));
   const first = of(g, 'gun.carbine.close'), shots = [...first, ...of(g, 'gun.carbine.burst')], rolls = of(g, 'roll.'); assert.equal(first.length, 1); assert.equal(shots.length, 10); assert.ok(of(g, 'gun.body.rifle').length < 8);
