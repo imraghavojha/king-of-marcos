@@ -1,0 +1,10 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+04-new-year 4 1 20984 true  357s yes 148480 player animator at 60 Hz 6 blows 1525 cases
+tow 10 The bowl 1 p1 10913 10940 1.5968 src/shared/movement.ts:754 walk constant speed
+lift 60 The road 4 aperson:far/4 20597 20753 0.0051 content/missions/04-new-year/road.ts:418 people rise
+float 357 The road 4 aperson:far/4 20598 20753 0.5262 content/missions/04-new-year/road.ts:418 people clearance
+jerk 759 The bowl 1 s179 9721 9725 3.9754 src/sim/space.ts:66 shift change in speed
+through 5 The road 4 s218 18114 18172 0.27 content/missions/10-epiphany/cast.ts:69 towards parked car 1722
+snap 130 The bowl 1 s59 1227 1227 0.0333 src/sim/space.ts:66 shift down to upright
+statue 2 The tower tips s76 13911 13922 1 src/sim/army.ts:579 army state (writer unknown) tower floor 4.32m
+slide 202 The bowl 1 p0 11076 11107 0.8352 src/shared/movement.ts:754 walk ball of shoe
