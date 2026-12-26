@@ -1,0 +1,12 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+                          games  downs/10 min/player  encounters/10 min  same group  same goal  hurt/min  unseen
+04-new-year                   6                  1.4                1.4          0%         0%        42     23%
+all                           6                  1.4                1.4          0%         0%        42     23%
+regular, 1 player             3                  0.8                1.1          0%         0%        54     27%
+regular, 4 players            3                  1.6                1.8          0%         0%        38     22%
+GAME {"mission":"04-new-year","level":"regular","crew":1,"seed":1,"minutes":12.7,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":583,"unseen":157}
+GAME {"mission":"04-new-year","level":"regular","crew":1,"seed":2,"minutes":11.6,"downs":1,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":771,"unseen":141}
+GAME {"mission":"04-new-year","level":"regular","crew":1,"seed":3,"minutes":12.5,"downs":2,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":618,"unseen":226}
+GAME {"mission":"04-new-year","level":"regular","crew":4,"seed":1,"minutes":12.3,"downs":13,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":2284,"unseen":559}
+GAME {"mission":"04-new-year","level":"regular","crew":4,"seed":2,"minutes":10.2,"downs":4,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1116,"unseen":308}
+GAME {"mission":"04-new-year","level":"regular","crew":4,"seed":3,"minutes":10.1,"downs":4,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1595,"unseen":239}
