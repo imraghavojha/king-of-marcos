@@ -5,7 +5,7 @@ import { tsl, type Node } from '../render/tsl.ts';
 import { GONE, LIVE } from './material.ts';
 import type { Pool } from './pool.ts';
 
-const { Fn, If, Discard, attribute, cross, dot, float, ivec2, mix, normalLocal, positionGeometry, positionPrevious, smoothstep, textureLoad, uv, varying, vec3, vec4 } = tsl;
+const { uniform, Fn, If, Discard, attribute, cross, dot, float, ivec2, mix, normalLocal, positionGeometry, positionPrevious, smoothstep, textureLoad, uv, varying, vec3, vec4 } = tsl;
 
 function shaft(): THREE.BufferGeometry {
   const parts: [THREE.BufferGeometry, number][] = [[new THREE.CylinderGeometry(0.0055, 0.0055, 0.62, 5).translate(0, 0.29, 0), 0x6a4a2e], [new THREE.BoxGeometry(0.044, 0.12, 0.002).translate(0, 0.53, 0), 0x9d917a], [new THREE.BoxGeometry(0.002, 0.12, 0.044).translate(0, 0.53, 0), 0x57231d]];
@@ -16,7 +16,7 @@ function shaft(): THREE.BufferGeometry {
 /** Holes and arrows that ride along on whatever part they hit. The oldest go first. */
 class Riders {
   readonly mesh: THREE.Mesh; next = 0; count = 0; private readonly at: THREE.InstancedBufferAttribute; private readonly way: THREE.InstancedBufferAttribute; private readonly most: number;
-  constructor(shape: THREE.BufferGeometry, pool: Pool, live: boolean, most: number, kind: 'hole' | 'arrow') {
+  constructor(away: Node, shape: THREE.BufferGeometry, pool: Pool, live: boolean, most: number, kind: 'hole' | 'arrow') {
     this.most = most; const g = new THREE.InstancedBufferGeometry(); g.index = shape.index; for (const [k, a] of Object.entries(shape.attributes)) g.setAttribute(k, a);
     // Place in the car's frame and row, then direction, and part plus size.
     this.at = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4); this.way = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4); g.setAttribute('spot', this.at); g.setAttribute('way', this.way); g.instanceCount = 0;
@@ -28,6 +28,7 @@ class Riders {
       const q = vec4(local, 1).toConst(), base = live ? part.mul(LIVE.stride).add(LIVE.parts).toConst() : float(5).toInt(), at = (k: number): Node => textureLoad(pool.texture, ivec2(base.add(k), row));
       const a = at(0).toConst(), b = at(1).toConst(), c = at(2).toConst(), out = vec3(dot(a, q), dot(b, q), dot(c, q)).toVar();
       if (live) { If(at(6).x.greaterThanEqual(GONE), () => { out.assign(vec3(0, -9999, 0)); }); if (builder.needsPreviousData?.()) positionPrevious.assign(vec3(dot(at(3), q), dot(at(4), q), dot(at(5), q))); }
+      If(away.equal(spot.w.round()), () => { out.assign(vec3(0, -9999, 0)); });
       const m3 = kind === 'hole' ? n : up; normalLocal.assign(vec3(dot(a.xyz, m3), dot(b.xyz, m3), dot(c.xyz, m3)).normalize());
       return out;
     })();
@@ -58,8 +59,10 @@ class Riders {
 
 export class Marks {
   readonly holes: Riders; readonly arrows: Riders;
+  /** The row that has gone away before the lens, and its holes with it. */
+  readonly away = uniform(-1) as { value: number };
   constructor(pool: Pool, live: boolean, low: boolean) {
-    this.holes = new Riders(new THREE.PlaneGeometry(1, 1), pool, live, low ? 160 : 480, 'hole'); this.arrows = new Riders(shaft(), pool, live, low ? 60 : 180, 'arrow');
+    this.holes = new Riders(this.away, new THREE.PlaneGeometry(1, 1), pool, live, low ? 160 : 480, 'hole'); this.arrows = new Riders(this.away, shaft(), pool, live, low ? 60 : 180, 'arrow');
     pool.group.add(this.holes.mesh, this.arrows.mesh);
   }
   move(row: number, to: Marks | null, other = -1): void { this.holes.move(row, to?.holes ?? null, other); this.arrows.move(row, to?.arrows ?? null, other); }

@@ -24,6 +24,8 @@ export const frame = {
 
 export const environment = {
   time: frame.time, timePrevious: frame.timePrevious,
+  /** The surface of the water while the lens is under it, else far below everything. What lies deeper is not wet with rain. */
+  bed: make(-1e4),
   wetness: make(0), snow: make(0), rain: make(0), snowfall: make(0), wind: v3(),
   /** The light that casts shadows: the sun by day, the moon at night. */
   sunDirection: v3(), sunColor: v3(),
@@ -37,6 +39,8 @@ export const environment = {
   indoor: make(0), roomAir: make(0.001),
   /** How much darker the world outside is shown while the camera stands in a lit room before dawn. 1 otherwise. */
   outdoors: make(1),
+  /** What the sky gives to walls and ground, against what it looks like itself. More than 1 before sunrise: film shows such a morning blue, not black. */
+  dawn: make(new THREE.Vector3(1, 1, 1)),
   /** Soft light beside the lens, as a share of what the exposure expects. */
   fill: make(0.65),
   /** How much stronger that light is on people and other things that move. */

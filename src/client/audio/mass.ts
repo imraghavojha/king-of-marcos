@@ -37,11 +37,12 @@ export class Mass {
   private readonly lastAnim = new Uint8Array(65536);
   private lead = 0; private ground = 'hard'; private vote = 0;
   private calmSince = 0; private hushFrom = 0; private hushUntil = 0; private groanAt = 0; private weary = 0; private fallen = 0; private fellAt = -1; private fx = 0; private fy = 0; private fz = 0;
+  private chantUntil = 0; private chantAgain = 0;
   private shotAt = -99; private breakAt = 0; private routUntil = 0; private talkAt = 0; private shoutAt = 0; x = 0; y = 0; z = 0; private angle = 0; private spread = 0.4;
 
   constructor(scene: Scene) { this.scene = scene; }
   get active() { return this.size > 0; }
-  reset() { this.size = this.heat = this.chanting = this.weary = this.fallen = 0; this.broken = false; this.shotAt = -99; this.calmSince = this.hushFrom = this.hushUntil = this.groanAt = this.breakAt = this.routUntil = this.talkAt = this.shoutAt = 0; this.sn.fill(0); this.lastAnim.fill(0); }
+  reset() { this.chantUntil = this.chantAgain = 0; this.size = this.heat = this.chanting = this.weary = this.fallen = 0; this.broken = false; this.shotAt = -99; this.calmSince = this.hushFrom = this.hushUntil = this.groanAt = this.breakAt = this.routUntil = this.talkAt = this.shoutAt = 0; this.sn.fill(0); this.lastAnim.fill(0); }
 
   /** They stop, all of them, and draw breath. `depth` 0 to 1: how much of the breath you hear. */
   still(seconds: number, wait = 0, depth = 1) {
@@ -137,24 +138,30 @@ export class Mass {
   }
 
   private sound(now: number, moving: number) {
-    const { mixer } = this.scene, low = this.scene.ctx.tier === 'low', h = this.heat, silent = this.lead === 4, hush = this.held(0) ? -13 : 0;
+    const { mixer, solo } = this.scene, low = this.scene.ctx.tier === 'low', h = this.heat, silent = this.lead === 4, hush = this.held(0) ? -13 : 0;
     const wait = Math.max(0.12, 1 - h * 1.5), stir = h < 0.5 ? h * 2 : 2 - h * 2, rage = Math.max(0, h * 2 - 1);
     for (const k of SPOTS) {
       if (low && k === 1 && this.sn[0] > 6 && this.sn[2] > 6) continue;
       if (this.sn[k] < 3) continue;
-      const db = 3.2 * Math.log2(this.sn[k] / 25) + hush, x = this.sx[k], y = this.sy[k], z = this.sz[k];
+      const db = 3.2 * Math.log2(this.sn[k] / 25) + hush, wave = solo.swell(k + 8), x = this.sx[k], y = this.sy[k], z = this.sz[k];
       if (!silent) {
-        mixer.hold(WAIT[k], 'mass.wait', x, y, z, db + mix(wait) - 8 * this.chanting, OPEN, 0.97 + k * 0.03);
-        if (stir > 0.05) mixer.hold(STIR[k], 'mass.stir', x, y, z, db + mix(stir) - 9 * this.chanting, OPEN, 1.03 - k * 0.03);
-        if (rage > 0.05) mixer.hold(RAGE[k], 'mass.rage', x, y, z, db + mix(rage), OPEN, 0.98 + k * 0.02);
+        mixer.hold(WAIT[k], 'mass.wait', x, y, z, db + mix(wait) - 8 * this.chanting + wave, OPEN, 0.97 + k * 0.03);
+        if (stir > 0.05) mixer.hold(STIR[k], 'mass.stir', x, y, z, db + mix(stir) - 9 * this.chanting + wave, OPEN, 1.03 - k * 0.03);
+        if (rage > 0.05) mixer.hold(RAGE[k], 'mass.rage', x, y, z, db + mix(rage) + wave, OPEN, 0.98 + k * 0.02);
       }
-      if (k !== 1) mixer.hold(GEAR[k], 'mass.gear', x, y - 0.4, z, db - hush * 0.6 + mix(0.35 + moving), OPEN, 1.02 - k * 0.02);
+      if (k !== 1) mixer.hold(GEAR[k], 'mass.gear', x, y - 0.4, z, db - hush * 0.6 + mix(0.35 + moving) + solo.swell(k + 11) * 0.6, OPEN, 1.02 - k * 0.02);
     }
     const n = 3 * Math.log2(this.size / 60);
-    mixer.hold('mass:feet', `mass.feet.${this.ground}`, this.x, this.y, this.z, n + mix(0.12 + moving * 1.2), OPEN);
+    mixer.hold('mass:feet', `mass.feet.${this.ground}`, this.x, this.y, this.z, n + mix(0.12 + moving * 1.2) + solo.swell(14) * 0.5, OPEN);
     // Eight seconds without a dead man, and somebody begins.
-    const ready = this.size > 28 && !this.broken && !this.scene.tide.beating && now - this.calmSince > 8 && now > this.hushUntil;
-    this.chanting = ready ? Math.min(1, this.chanting + 0.1 / 9) : Math.max(0, this.chanting - 0.05);
+    // One phrase, then breath and scattered movement. No continuous chant under a conversation.
+    const quiet = !this.scene.cues.speaks && now >= this.scene.friends.until;
+    const ready = quiet && this.size > 28 && !this.broken && !this.scene.tide.beating && now - this.calmSince > 8 && now > this.hushUntil;
+    if (ready && now >= this.chantAgain) {
+      this.chantUntil = now + 5 + Math.random() * 3;
+      this.chantAgain = this.chantUntil + 9 + Math.random() * 12;
+    }
+    this.chanting = ready && now < this.chantUntil ? Math.min(0.78, this.chanting + 0.025) : Math.max(0, this.chanting - 0.06);
     if (this.chanting > 0) mixer.hold('mass:chant', `mass.chant.${NAMES[this.lead]}`, this.x, this.y + 1.4, this.z, n + (this.chanting < 1 ? 20 * Math.log10(0.12 + 0.88 * this.chanting) : 0), OPEN);
   }
 
@@ -186,6 +193,7 @@ export class Mass {
   /** The faces you can see. A man who raises his arm shouts in that moment. The others mutter to each other. */
   private speak(s: SoldierView, close: number, crier: number, now: number) {
     const { mixer, voices } = this.scene;
+    if (this.scene.cues.speaks || now < this.scene.friends.until) return;
     if (crier >= 0 && now > this.shoutAt) {
       const c = CONTINGENT[(s.look[crier] >> 10) & 15], who = NAMES[c];
       this.shoutAt = now + 0.7 + Math.random() * 1.1 + this.chanting * 1.5;

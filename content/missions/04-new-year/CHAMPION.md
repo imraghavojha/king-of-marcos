@@ -13,7 +13,7 @@ He has done this forty times, and he is good because he watches first. Model: [g
 
 **Taught before:** *a man is open when his own weight has gone past you.* Sir Anselm shows it slowly in round one, the riders in round two.
 
-1. **On horse: do something else than last time.** Gate to gate, lance down 1.2 s before. After two passes he rides at the side you have stepped to twice. A pad, wet grass, the wreck or the truck bring him down. Two falls, and he leaves the horse.
+1. **On horse: do something else than last time.** Gate to gate, lance down 1.2 s before. After two passes he rides at the side you have stepped to twice. A pad, wet grass, the wreck or the truck bring him down. Two falls, and he leaves the horse. After a minute the horse goes down by itself at the end of a ride, so nobody has to know a trick.
 2. **On foot: wait.** He is open after his own swing and wherever a chained dog reaches him. Hit him twice after the same swing and the third is a feint: a true one has a shout, a feint has none. Three hits.
 3. **When he has lost: decide.** He kneels, the king's hand goes down, and four marshals come for *him*. Strike, walk away, or stand in front of him. If you stand there he gets up and fights beside you. That is when the crowd changes sides.
 

@@ -3,6 +3,7 @@ import type { ClientContext } from '../core/context.ts';
 import type { SurfaceId, Vec3, WeaponId } from '../../shared/types.ts';
 import { SIGNATURES } from './signatures.ts';
 import { Random } from './particles.ts';
+import { shape } from '../world/buildings/pieces.ts';
 
 export const TINT: Record<SurfaceId, number> = {
   asphalt:0x685f55, concrete:0xb3a692, limestone:0xd9c9aa, brick:0xad6243, stucco:0xcab696,
@@ -20,6 +21,9 @@ export function restitution(surface: SurfaceId) {
     default: return .44;
   }
 }
+
+/** Which of the groups below each material breaks into. */
+const LUMP=[0],STONE=[1,5,0,1],BRICK=[1,5],WOOD=[4,6,4],SHEET=[7],BOARD=[8,8,0],GLASS=[3];
 
 class Piece {
   pos = new T.Vector3();
@@ -54,7 +58,7 @@ export class Debris {
     this.ctx = privateContext;
     const max = privateContext.tier === 'low' ? 96 : privateContext.tier === 'high' ? 320 : 180;
     this.pool = Array.from({length:max},()=>new Piece());
-    const matte = new T.MeshStandardMaterial({roughness:.84,flatShading:true});
+    const matte = new T.MeshStandardMaterial({roughness:.84,flatShading:true,vertexColors:true});
     const shard=new T.CylinderGeometry(.084,.48,1,5).rotateX(Math.PI/2);
     const vertices=shard.attributes.position;
     for (let i=0;i<vertices.count;i++) {
@@ -63,12 +67,25 @@ export class Debris {
       vertices.setZ(i,z+Math.sin(x*12)*.136);
     }
     shard.computeVertexNormals();
+    // The same broken shapes as the rubble of houses, dark where they broke.
+    const torn=(g:T.BufferGeometry)=>{
+      const own=g.attributes.own,n=g.attributes.position.count,color=new Float32Array(n*3).fill(1);
+      if(own)for(let i=0;i<n;i++)color.fill(1-.55*own.getW(i),i*3,i*3+3);
+      g.setAttribute('color',new T.BufferAttribute(color,3));
+      return g;
+    };
+    // Those are thin along z. Here a piece lies down by its y.
+    const flat=(name:Parameters<typeof shape>[0],variant:number)=>shape(name,variant).rotateX(Math.PI/2);
     this.groups = [
-      new T.InstancedMesh(new T.DodecahedronGeometry(.54),matte,max),
-      new T.InstancedMesh(new T.BoxGeometry(),matte,max),
+      new T.InstancedMesh(torn(shape('crumb')),matte,max),
+      new T.InstancedMesh(torn(flat('rough',1)),matte,max),
       new T.InstancedMesh(new T.CylinderGeometry(.48,.5,1,9),new T.MeshStandardMaterial({metalness:.6,roughness:.3}),max),
       new T.InstancedMesh(new T.TetrahedronGeometry(.65),new T.MeshStandardMaterial({roughness:.08,metalness:.3,transparent:true,opacity:.68}),max),
-      new T.InstancedMesh(shard,matte,max),
+      new T.InstancedMesh(torn(shard),matte,max),
+      new T.InstancedMesh(torn(flat('rough',2)),matte,max),
+      new T.InstancedMesh(torn(flat('board',2)),matte,max),
+      new T.InstancedMesh(torn(flat('block',1)),matte,max),
+      new T.InstancedMesh(torn(flat('flake',1)),matte,max),
     ];
     for (const mesh of this.groups) {
       mesh.frustumCulled=false;
@@ -120,12 +137,14 @@ export class Debris {
     p.vel.copy(right).multiplyScalar(spec.throwSpeed*(.84+this.random.next()*.35));
     p.vel.y+=weapon==='leverAction'?3.45:spec.eject<0?.33:1.29+this.random.next();
     if (weapon==='leverAction') { p.vel.x*=.18; p.vel.z*=.18; }
-    // Larger than life, thrown high enough to cross the picture. Nobody sees a true nine millimetre case.
-    p.size.set(spec.diameter,spec.length,spec.diameter).multiplyScalar(spec.length>.04?1.25:1.6);
-    p.vel.y+=.8;
+    // As large as in life. Small ones go up a little so that they cross the picture; a rifle's, thrown as high, would stand against the sky.
+    p.size.set(spec.diameter,spec.length,spec.diameter);
+    p.vel.y+=spec.length>.04?.2:.8;
     // Forward as much as sideways: the lens is at the shooter's right shoulder and must not be hit by them.
     if (ahead) p.vel.multiplyScalar(.62).addScaledVector(ahead,1.5+this.random.next()*.8).setY(p.vel.y/.62);
     p.weapon=weapon;
+    // End over end, four to six times a second. Any slower, a rifle's case hung in the air like a wooden peg.
+    p.spin.x=(p.spin.x<0?-1:1)*(25+this.random.next()*13);
     this.ground(p);
     if (weapon==='beltFed') {
       const link=this.take(pos,1,0x373b3f,6);
@@ -140,13 +159,19 @@ export class Debris {
     const r=this.random;
     r.seed=seed;
     const wood=surface==='wood', glass=surface==='glass', box=wood || surface==='brick' || surface==='tile';
-    const kind=wood?4:glass?3:box?1:0;
+    const sheet=surface==='metal' || surface==='plate', board=surface==='drywall' || surface==='stucco', stone=surface==='concrete' || surface==='limestone';
+    const kinds=wood?WOOD:glass?GLASS:sheet?SHEET:board?BOARD:box?BRICK:stone?STONE:LUMP;
     count=Math.min(count,this.pool.length);
     let floor=-Infinity,material:SurfaceId=surface;
     for (let i=0;i<count;i++) {
-      const p=this.take(pos,kind,TINT[surface],size>.1?60:4);
-      const s=(wood?.19+r.next()**3*1.04:.36+r.next())*size;
+      const p=this.take(pos,kinds[i%kinds.length],TINT[surface],size>.1?60:4);
+      // Many small ones, a few large.
+      const s=(wood?.19+r.next()**3*1.04:box||stone?.24+r.next()**2*1.2:.36+r.next())*size;
       p.size.set(wood?.105*s:s,glass?.045*s:wood?.063*s:s*.61,wood?s*1.84:s*.83);
+      // From a flat scale to a lump. All alike they looked like dice.
+      if((box&&!wood)||stone){p.size.set(s*(.8+r.next()*.9),s*(.12+r.next()*.32),s*(.45+r.next()*.6));p.tint.multiplyScalar(.6+r.next()*.36);}
+      else if(sheet)p.size.set(s*(.3+r.next()*.6),s*.07,s*(.6+r.next()*.9));
+      else if(board)p.size.set(s*(.6+r.next()*.8),Math.min(.014,s*.12),s*(.5+r.next()*.7));
       const speed=1.6+Math.min(4,size*10);
       p.vel.set(impulse[0]+r.signed()*speed,impulse[1]+r.next()*speed,impulse[2]+r.signed()*speed);
       if (i===0) {this.ground(p);floor=p.floor;material=p.surface;}
@@ -162,7 +187,7 @@ export class Debris {
 
   update(dt: number) {
     let queries=this.ctx.tier==='low'?9:18;
-    const d=this.dummy;
+    const d=this.dummy,eye=this.ctx.camera?.position;
     for (const group of this.groups) group.count=0;
     for (let i=0;i<this.pool.length;i++) {
       const p=this.pool[i];
@@ -204,6 +229,8 @@ export class Debris {
       d.position.copy(p.pos);
       d.rotation.copy(p.rotation);
       d.scale.copy(p.size).multiplyScalar(Math.min(1,p.life*3));
+      // A lump as large as a fist that comes at the lens would cover the picture. It is gone before that.
+      if(eye&&!p.asleep&&Math.max(p.size.x,p.size.y,p.size.z)>.08)d.scale.multiplyScalar(T.MathUtils.smoothstep(eye.distanceTo(p.pos),.9,1.5));
       d.updateMatrix();
       mesh.setMatrixAt(mesh.count,d.matrix);
       mesh.setColorAt(mesh.count++,p.tint);

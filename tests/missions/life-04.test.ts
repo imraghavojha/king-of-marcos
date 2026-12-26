@@ -402,7 +402,8 @@ test('7, the ankles: taped, and between the rounds there is somebody behind the 
   assert.ok(said.includes('tape/done') && g.s.pickups.length === n + 1);
   round(all, 1);
   run(12, GRASS);
-  assert.ok(Math.hypot(person('trainer')[0] - 36.6, person('trainer')[2] - 43.4) < 0.4, `${person('trainer')}`);
+  // Behind the fence, and not where he stood before: that was in the barrels at 36.2, 44.
+  assert.ok(Math.hypot(person('trainer')[0] - 37.4, person('trainer')[2] - 41.2) < 0.4, `${person('trainer')}`);
   over(all, 1);
   n = g.s.pickups.filter(outsideRing).length;
   run(2.5, GRASS);

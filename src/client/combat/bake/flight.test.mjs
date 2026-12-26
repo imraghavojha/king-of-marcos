@@ -11,7 +11,7 @@ function fixture() {
     mesh.name='body';
     root.add(mesh);
   }
-  const ctx={tier:'low',scene:new T.Scene(),world:{raycast:()=>null}};
+  const ctx={tier:'low',scene:new T.Scene(),camera:new T.PerspectiveCamera(),world:{raycast:()=>null}};
   const flights=new Flights(ctx,models);
   const fx={random:{signed:()=>0},emit:()=>({vel:new T.Vector3()})};
   return {models,flights,fx,ctx};

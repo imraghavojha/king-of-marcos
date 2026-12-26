@@ -400,3 +400,15 @@ test('every contingent has its own outline far away', async () => {
   assert.equal(new Set(five.map((x) => x.body)).size, 5);
   for (const x of five) assert.ok(x.share > 0.4, `${x.c} ${x.share}`);
 });
+test('a horse whose middle is on a kerb is drawn on the ground its hooves have, and on a bank or a wall where the game has it', () => {
+  const on = (top: (x: number, z: number) => number) => {
+    const m = man(), a = view(), world = { floorBelow: (x: number, z: number, most: number) => { const y = top(x, z); return y <= most ? y : -9; } }; a.x[0] = a.z[0] = a.yaw[0] = 0; a.y[0] = top(0, 0);
+    const seen: number[] = []; for (let n = 0; n < 60; n++) { m.sample(a, 0, a, 0, 1, 1 / 60, !n); m.hooves(world, 1 / 60, n % 4 === 0); seen.push(m.position[1]); }
+    for (let n = 1; n < 60; n++) assert.ok(Math.abs(seen[n] - seen[n - 1]) < 0.06, `${seen[n - 1]} to ${seen[n]} in one picture`); assert.ok(Math.abs(m.vy) < 0.01, `he does not fall: ${m.vy}`);
+    return m.position[1];
+  };
+  assert.ok(Math.abs(on((_x, z) => (Math.abs(z) < 0.2 ? 0.27 : 0))) < 0.01, 'over a kerb');
+  assert.ok(Math.abs(on((_x, z) => -z * 0.3)) < 0.01, 'on a slope');
+  assert.ok(Math.abs(on((_x, z) => (z < 0.3 ? 0.4 : 0)) - 0.4) < 0.01, 'with its hind hooves over a step');
+  assert.ok(Math.abs(on((_x, z) => (Math.abs(z) < 0.4 ? 1.2 : 0)) - 1.2) < 0.01, 'on something higher than a step');
+});

@@ -200,7 +200,7 @@ function down(c: C, i: number, at: Vec3, book: boolean) {
   c.counters['beaten/x'] = at[0];
   c.counters['beaten/z'] = at[2];
   mark(c, 'beaten');
-  c.retire(host(c).s.army.view.id[i]);
+  c.retire(host(c).s.army.view.id[i], true);
   c.act(cue('host/beaten'));
   c.act(book ? lines.bookBeaten : lines.beaten);
   c.act({ setProp: 'book', active: false });

@@ -26,7 +26,7 @@ afterEach(() => {
   scene.updateMatrixWorld();
 });
 
-type Extra = { player?: Vec3; fire?: Vec3; walk?: number };
+type Extra = { talk?: (t: number) => boolean; player?: Vec3; fire?: Vec3; walk?: number };
 /** Plays `seconds` of a scene at 60 frames a second and returns everybody. */
 function play(cast: [key: string, role: string, pose: Pose, at: Vec3, yaw?: number][], seconds: number, extra: Extra = {}, each: (t: number) => void = () => {}) {
   strike();
@@ -46,7 +46,7 @@ function play(cast: [key: string, role: string, pose: Pose, at: Vec3, yaw?: numb
       const n = notes[i];
       a.mesh.position.set(n.position[0], n.position[1], n.position[2] - (extra.walk ?? 0) * t);
       a.mesh.rotation.set(0, n.yaw, 0);
-      a.animate(n.pose!, t, false);
+      a.animate(n.pose!, t, !!extra.talk?.(t));
     });
     scene.updateMatrixWorld();
   }
@@ -104,6 +104,29 @@ test('a body keeps its place when the player walks round it, and only the head f
   yaw.forEach((v, i) => assert.ok(Math.abs(v - near.out[0].world.elements[i]) < 0.02, 'the whole body turned'));
   near.end();
   assert.equal(facing('person:x', [0, 0, 0]), facing('person:x', [0, 0, 0]));
+});
+
+test('whoever says something to a player behind him turns round, and afterwards back again', packed, () => {
+  // Forward is -z; the player stands right behind him.
+  const ahead = (o: { world: { elements: number[] } }) => o.world.elements[10] / Math.hypot(o.world.elements[8], o.world.elements[10]);
+  let most = 1, late = 0;
+  const { end } = play([['w', 'someone', 'stand', [0, 0, 0], 0]], 12, { player: [0.3, 0, 4], talk: (t) => t > 3 && t < 5 }, (t) => { const o = onStage().at(-1); if (!o) return; const z = ahead(o as never); if (t > 1 && t < 3) assert.ok(z > 0.95, 'turned before he spoke'); if (t < 7) most = Math.min(most, z); if (t > 11) late = z; });
+  end();
+  assert.ok(most < -0.7, `he spoke to the wall: ${most.toFixed(2)}`);
+  assert.ok(late > 0.95, `he did not turn back: ${late.toFixed(2)}`);
+  // Hands on something: he stays at it.
+  let least = 1;
+  play([['w', 'someone', 'bang', [0, 0, 0], 0]], 6, { player: [0.3, 0, 4], talk: () => true }, () => { const o = onStage().at(-1); if (o) least = Math.min(least, ahead(o as never)); }).end();
+  assert.ok(least > 0.95, 'left what he was doing');
+  // Two in conversation: he is speaking to the other one, not to the player behind him.
+  least = 1;
+  play([['w', 'someone', 'talk', [0, 0, 0], 0], ['v', 'someone', 'talk', [0, 0, -1.3], Math.PI]], 6, { player: [0.3, 0, 4], talk: (t) => t > 1 }, () => { const o = onStage().find((q) => Math.abs(q.world.elements[14]) < 0.4); if (o) least = Math.min(least, ahead(o as never)); }).end();
+  assert.ok(least > 0.9, `turned away from the one he talks with: ${least.toFixed(2)}`);
+  // One who only happens to stand in front of him is not spoken to, not even when the player walks away in the middle of the sentence.
+  const player: Vec3 = [0.3, 0, 1];
+  let last = 1;
+  play([['w', 'someone', 'stand', [0, 0, 0], 0], ['v', 'someone', 'stand', [0, 0, -1.8], 0]], 6, { player, talk: (t) => t > 1 }, (t) => { if (t > 1) player[2] = Math.min(7, player[2] + 3 / 60); const o = onStage().find((q) => Math.abs(q.world.elements[14]) < 0.8); if (o) last = ahead(o as never); }).end();
+  assert.ok(last < -0.7, `turned back in the middle of it: ${last.toFixed(2)}`);
 });
 
 test('with a fire to one side most heads are turned to it most of the time', packed, () => {
@@ -276,4 +299,12 @@ test('who stumbles is on hands and knees after 0.7 seconds and stays there', pac
   fright([['t', 'denim', 'trip', [0, 0, 0]]], 3, {}, (t, find) => { const y = find('denim').body.p[1]; if (y < 0.56 && at > 8) at = t; end = y; });
   assert.ok(at > 0.35 && at <= FRIGHT.down + 0.05, `after ${at.toFixed(2)} s`);
   assert.ok(end < 0.56, 'got up alone');
+});
+
+test('whoever carries something has both hands under it, on the way and standing still', packed, () => {
+  for (const walk of [0, 1.2]) {
+    const { out, end } = play([['b0', 'prisoner', 'carry', [0, 0, 0]], ['b1', 'janitor', 'carry', [2, 0, 0]]], 4, { walk });
+    for (const s of out) for (const i of [9, 16]) assert.ok(s.body.p[i * 3 + 2] < -0.18, `at ${walk} m/s a hand is ${(-s.body.p[i * 3 + 2]).toFixed(2)} m in front`);
+    end();
+  }
 });

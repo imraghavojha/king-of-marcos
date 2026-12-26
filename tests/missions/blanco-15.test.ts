@@ -95,6 +95,18 @@ test('the outline: whoever is inside is inside, and a balcony is not', () => {
   for (const p of [STAIRS.west.foot, STAIRS.east.foot, doorstep.portal, PLACES.switch, PLACES.plan, areas.banner.center]) assert.ok(inside(HOUSE, ...p), String(p));
   for (const p of [[-1322.3, 23.6, 208.6], areas.lawn.center, PLACES.balcony, doorstep.back] as Vec3[]) assert.ok(!indoors({ position: p } as never), String(p));
 });
+test('the way up is held: whoever comes from the captain does not send the men of this act home, and meets them', () => {
+  // Where the captain goes down. left = [] would clear the lawn, and the lawn is what is asked.
+  const from: Vec3 = [-1218, 20.1, 51], r = new Run(1, 5, from, ['levy']), flee = poses.indexOf('flee');
+  for (const [group, at] of [['readmen', areas.slope.center], ['colours', areas.fire.center], ['door', areas.portal.center]] as const) {
+    const men = r.men(group); assert.ok(men.length >= 2, group);
+    for (const m of men) { assert.notEqual(m.pose, flee, `${group} runs`); assert.ok(off(m.at, at) < 25, `${group} at ${m.at.map((v) => v.toFixed(0))}`); }
+  }
+  // The levy of the field does run.
+  assert.ok(r.men('left').every((m) => m.pose === flee));
+  const way = route(r.g.world, from, doorstep.portal, 1.5, 90_000).points;
+  for (const at of [areas.slope.center, areas.fire.center]) assert.ok(Math.min(...way.map((q) => off(q, at))) < 20, String(at));
+});
 test('three doors stand open, and through each of them one gets to the rope', () => {
   const r = new Run(), w = r.g.world;
   for (const { id, at } of OPEN) assert.ok(!w.around(at[0], at[2], 0.5).some((j) => w.boxes[j].panel.kind === 'door' && w.hp[j] > 0 && Math.abs(w.boxes[j].panel.center[1] - at[1]) < 0.4), id);

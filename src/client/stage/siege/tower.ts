@@ -18,7 +18,7 @@ let paint: T.MeshStandardNodeMaterial | undefined;
 export const skin = () => (paint ??= material());
 
 /** Seconds into its fall at which something lets go by itself. The rest comes apart when it hits the road. */
-const EARLY: Record<string, number> = { bridgeTip: 6.2, back: 7.4, roof: 8.2, headSides: 9 };
+const EARLY: Record<string, number> = { bridgeTip: 6.2, chainL: 6.3, chainR: 6.5, back: 7.4, roof: 8.2, headSides: 9 };
 export const LANDS = 9.8;
 interface Loose { at: number; from: T.Matrix4; middle: T.Vector3; go: T.Vector3; axis: T.Vector3; spin: number; floor: number; end: number; flat: T.Quaternion; thin: number }
 
@@ -32,6 +32,10 @@ export interface Motion {
   /** Metres it has rolled. */
   rolled: number;
   floor(x: number, z: number): number;
+  /** Other seconds than EARLY for some of its parts. */
+  early?: Record<string, number>;
+  /** Nothing comes to rest further west than this between these two z: somebody stands there, and he would stand in it. */
+  clear?: { west: number; from: number; to: number };
 }
 
 /** One siege tower. Near the eye it is a dozen parts, each of which can go its own way; further off a single mesh. */
@@ -57,8 +61,11 @@ export class SiegeTower {
     this.group.add(this.near); this.group.name = 'Siege tower'; this.group.visible = false; scene.add(this.group);
   }
   reset() { this.loose.clear(); this.shoved?.fill(0); this.pushed.clear(); }
-  /** How far fire has eaten it, 0 to 1. Splinters and scraps are charred, not gone. */
-  burn(level: number) { for (const o of [this.mid, this.far, ...this.parts.map((p) => p.mesh), ...this.wheels]) o.userData.burn = level; if (this.bits) this.bits.userData.burn = level * 0.34; if (this.rags) this.rags.userData.burn = level * 0.16; }
+  /** How far fire has eaten it, and how far it has gone out again, 0 to 1. Splinters and scraps are charred, not gone. */
+  burn(level: number, cool = 0) {
+    for (const o of [this.mid, this.far, ...this.parts.map((p) => p.mesh), ...this.wheels]) { o.userData.burn = level; o.userData.cool = cool; }
+    if (this.bits) { this.bits.userData.burn = level * 0.34; this.bits.userData.cool = Math.min(1, cool * 1.6); } if (this.rags) { this.rags.userData.burn = level * 0.07; this.rags.userData.cool = cool; }
+  }
   /** Where a point of a part is now, on the tower or under it. */
   where(name: string, at: Vec3): Vec3 { const p = this.near.visible ? this.parts.find((q) => q.name === name) : undefined; return point(p ? p.mesh.matrix : this.mid.visible ? this.mid.matrix : this.far.matrix, at); }
   private readonly pushed = new Map<string, T.Vector3>(); private shoved: Float32Array | null = null;
@@ -97,7 +104,9 @@ export class SiegeTower {
     this.drop(motion);
   }
   private set(mesh: T.Mesh, name: string, middle: T.Vector3, own: T.Matrix4 | null, motion: Motion, i: number) {
-    const lets = EARLY[name] ?? LANDS - 0.02;
+    const lets = motion.early?.[name] ?? EARLY[name] ?? LANDS - 0.02;
+    // Arrows and lanterns are one piece with nothing between them. When the wood they were in is gone they are gone too, or they hang in the air above it.
+    if (name === 'shot') mesh.visible = motion.fall < lets;
     if (motion.fall < lets) { mesh.matrix.copy(motion.now); if (own) mesh.matrix.multiply(own); mesh.matrixWorldNeedsUpdate = true; return; }
     let l = this.loose.get(name); if (!l) this.loose.set(name, (l = this.free(name, middle, lets, motion, i, mesh)));
     this.fly(l, motion.fall - lets, mesh.matrix); const by = this.pushed.get(name); if (by) { mesh.matrix.elements[12] += by.x; mesh.matrix.elements[14] += by.z; } if (own) mesh.matrix.multiply(this.m.makeTranslation(...WHEELS[i - 20].at)); mesh.matrixWorldNeedsUpdate = true;
@@ -108,7 +117,14 @@ export class SiegeTower {
     go.x += (r() - 0.5) * 3.4; go.y = Math.max(go.y, -4) + r() * 2.6; go.z += (r() - 0.5) * 3.4;
     const { boundingBox: box } = mesh.geometry, size = box ? box.getSize(new T.Vector3()) : new T.Vector3(1, 1, 1), thin = Math.min(size.x, size.y, size.z), axisOf = size.x === thin ? new T.Vector3(1, 0, 0) : size.y === thin ? new T.Vector3(0, 1, 0) : new T.Vector3(0, 0, 1);
     const q0 = new T.Quaternion().setFromRotationMatrix(from), up = axisOf.clone().applyQuaternion(q0), to = new T.Vector3((r() - 0.5) * 0.22, up.y < 0 ? -1 : 1, (r() - 0.5) * 0.22).normalize(), flat = new T.Quaternion().setFromUnitVectors(up, to).multiply(q0);
-    const guess = 0.55, floor = motion.floor(c.x + go.x * guess, c.z + go.z * guess) + Math.min(1.1, thin * 0.34) + 0.1, h = Math.max(0, c.y - floor), end = (go.y + Math.sqrt(Math.max(0, go.y * go.y + 19.6 * h))) / 9.8;
+    const rest = () => { const guess = 0.55, floor = motion.floor(c.x + go.x * guess, c.z + go.z * guess) + Math.min(1.1, thin * 0.34) + 0.1, h = Math.max(0, c.y - floor); return { floor, end: (go.y + Math.sqrt(Math.max(0, go.y * go.y + 19.6 * h))) / 9.8 }; };
+    let { floor, end } = rest();
+    if (motion.clear && box) {
+      const { west, from: a, to: b } = motion.clear, p = new T.Vector3(); let x0 = Infinity, z0 = Infinity, z1 = -Infinity;
+      for (let k = 0; k < 8; k++) { p.set(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z).sub(middle).applyQuaternion(flat); x0 = Math.min(x0, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+      const t = end + 0.2, z = c.z + go.z * t, over = west - (c.x + go.x * t + x0);
+      if (over > 0 && z + z1 > a && z + z0 < b) { go.x += over / Math.max(0.35, t); ({ floor, end } = rest()); }
+    }
     return { at: lets, from, middle: middle.clone(), go, axis: new T.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).normalize(), spin: (r() - 0.5) * 2.2, floor, end, flat, thin };
   }
   private fly(l: Loose, t: number, out: T.Matrix4) {
@@ -125,7 +141,7 @@ export class SiegeTower {
       set.visible = motion.fall > 3.3; if (!set.visible) continue;
       const r = rand(this.seed * 7 + 31 + k * 5);
       for (let i = 0; i < set.count; i++) {
-        const u = i / set.count, lets = u < 0.1 ? 3.4 : u < 0.24 ? 6.2 : u < 0.34 ? 8.2 : LANDS - 0.05 + 0.12 * r(), x = (r() - 0.5) * 5, y = lets < LANDS - 0.2 ? 11 + 7 * r() : 1 + 18 * r(), z = lets === 6.2 ? -5 - 6 * r() : (r() - 0.5) * 5.6, a = r() * 6.283, out = 1.5 + r() * 5.5, high = 1 + r() * (lets > 9 ? 7 : 3), turn = r() * 6.283, spin = (r() - 0.5) * 14, t = motion.fall - lets + (lets < 4.8 ? (motion.hung ?? 0) : 0), size = k ? 0.6 + r() * 0.9 : 0.45 + r() * 1.2;
+        const u = i / set.count, lets = u < 0.1 ? 3.4 : u < 0.24 ? 6.2 : u < 0.34 ? 8.2 : LANDS - 0.05 + 0.12 * r(), x = (r() - 0.5) * 5, y = lets < LANDS - 0.2 ? 11 + 7 * r() : 1 + 18 * r(), z = lets === 6.2 ? -5 - 6 * r() : (r() - 0.5) * 5.6, a = r() * 6.283, out = 1.5 + r() * 5.5, high = 1 + r() * (k ? 2 : lets > 9 ? 7 : 3), turn = r() * 6.283, spin = (r() - 0.5) * 14, t = motion.fall - lets + (lets < 4.8 ? (motion.hung ?? 0) : 0), size = k ? 0.6 + r() * 0.9 : 0.45 + r() * 1.2;
         if (t < 0) { set.setMatrixAt(i, this.m.makeScale(0, 0, 0)); continue; }
         const c = this.v.set(x, y, z).applyMatrix4(motion.at(Math.min(lets, LANDS), this.n)), drag = k ? 0.45 : 0.12, fallen = k ? 3.4 : 4.9;
         const long = (on: number) => (high + Math.sqrt(high * high + 4 * fallen * Math.max(0, c.y - on))) / (2 * fallen), far = (time: number) => (1 - Math.exp(-drag * time)) / drag;

@@ -1,0 +1,49 @@
+// A face by a bedside lamp, worked out on the processor with the game's own sheets and the formulas of light.ts and material.ts. For skin, hair and eyes when the
+// graphics chip is not to be had. It leaves out shadows, bounced light and the smoothing of the game's picture, so it is for comparing, not for judging.
+import { B } from '../../../src/client/characters/players/data.ts';
+import { posed, type Mask } from './stunts.ts';
+
+type V = [number, number, number]; export interface Sheet { w: number; h: number; d: Uint8Array }
+export interface Look { /** How much colour is taken out of the skin. */ grey: number; /** Strength of the pores' relief. */ relief: number; /** How much the gloss differs from place to place. */ uneven: number; /** Blood under the skin takes light away, also under a warm lamp. */ blood: number; oil: number }
+export const NOW: Look = { grey: 0.27, relief: 1.6, uneven: 1, blood: 0, oil: 0.25 };
+const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x), smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (a: V): V => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const pick = (s: Sheet, u: number, v: number, out: number[]) => { const x = clamp(u, 0, 0.9999) * s.w - 0.5, y = clamp(v, 0, 0.9999) * s.h - 0.5, i = Math.max(0, Math.floor(x)), j = Math.max(0, Math.floor(y)), a = clamp(x - i), b = clamp(y - j), I = Math.min(s.w - 1, i + 1), J = Math.min(s.h - 1, j + 1); for (let k = 0; k < 4; k++) out[k] = mix(mix(s.d[(j * s.w + i) * 4 + k], s.d[(j * s.w + I) * 4 + k], a), mix(s.d[(J * s.w + i) * 4 + k], s.d[(J * s.w + I) * 4 + k], a), b) / 255; return out; };
+
+export function lamp(o: { folder: string; who: string; skin: Sheet; pores: Sheet; hair: Sheet; size: number; view: [number, number, number]; fov: number; from: V; look?: Partial<Look>; mask?: Mask; flip?: boolean }) {
+  const L: Look = { ...NOW, ...o.look }, r = posed(o.folder, o.who, 'ease', o.mask), S = o.size * 2, head = r.pose.p.subarray(B.head * 3, B.head * 3 + 3), at: V = [r.s.position[0] + head[0], head[1] + 0.05, r.s.position[2] + head[2]], [yaw, up, far] = o.view, c = Math.cos(up), d: V = [Math.sin(yaw) * c, Math.sin(up), Math.cos(yaw) * c], eye: V = [at[0] + d[0] * far, at[1] + d[1] * far, at[2] + d[2] * far], f: V = [-d[0], -d[1], -d[2]], R: V = [Math.cos(yaw), 0, -Math.sin(yaw)], U = cross(R, f), lens = S / 2 / Math.tan(o.fov * Math.PI / 360);
+  // The lamp: metres to the right of, above and towards the lens from the head.
+  const lampAt: V = [0, 1, 2].map((k) => at[k] + R[k] * o.from[0] + [0, 1, 0][k] * o.from[1] + d[k] * o.from[2]) as V, warm: V = [1, 0.479, 0.184], cold: V = [0.010, 0.013, 0.022];
+  const depth = new Float32Array(S * S).fill(1e9), rgb = new Float32Array(S * S * 3).fill(0.012); let seed = 7; const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const project = (v: Float32Array, i: number): V => { const q: V = [v[i * 3] - eye[0], v[i * 3 + 1] - eye[1], v[i * 3 + 2] - eye[2]], z = dot(q, f), k = lens / Math.max(z, 0.02); return [S / 2 + dot(q, R) * k, S / 2 - dot(q, U) * k, z]; }, t4 = [0, 0, 0, 0], p4 = [0, 0, 0, 0];
+  for (const kind of r.kinds) {
+    if (kind.name === 'glass') continue; const isHair = kind.name === 'hair' || kind.name === 'brow', cloth = kind.name === 'cloth' || kind.name === 'limb' && false, V3 = kind.v, N3 = kind.w;
+    kind.levels.forEach((g, gi) => { if (['under', 'rig', 'extras', 'pack', 'holster', 'hairfar'].includes(r.groups[gi])) return; const ix = g[0]; for (let t = 0; t < ix.length; t += 3) {
+      const a = ix[t], b = ix[t + 1], e = ix[t + 2], A = project(V3, a), C = project(V3, b), D = project(V3, e); if (Math.min(A[2], C[2], D[2]) < 0.05) continue; const area = (C[0] - A[0]) * (D[1] - A[1]) - (C[1] - A[1]) * (D[0] - A[0]); if (Math.abs(area) < 1e-7) continue;
+      const x0 = Math.max(0, Math.floor(Math.min(A[0], C[0], D[0]))), x1 = Math.min(S - 1, Math.ceil(Math.max(A[0], C[0], D[0]))), y0 = Math.max(0, Math.floor(Math.min(A[1], C[1], D[1]))), y1 = Math.min(S - 1, Math.ceil(Math.max(A[1], C[1], D[1]))); if (x1 < x0 || y1 < y0) continue;
+      const P = [a, b, e].map((i) => [V3[i * 3], V3[i * 3 + 1], V3[i * 3 + 2]] as V), T = [a, b, e].map((i) => [kind.uv[i * 2], kind.uv[i * 2 + 1]]), e1: V = [P[1][0] - P[0][0], P[1][1] - P[0][1], P[1][2] - P[0][2]], e2: V = [P[2][0] - P[0][0], P[2][1] - P[0][1], P[2][2] - P[0][2]], du1 = T[1][0] - T[0][0], dv1 = T[1][1] - T[0][1], du2 = T[2][0] - T[0][0], dv2 = T[2][1] - T[0][1], det = du1 * dv2 - du2 * dv1, tan: V = det ? unit([0, 1, 2].map((k) => (e1[k] * dv2 - e2[k] * dv1) / det) as V) : [1, 0, 0], bit: V = det ? unit([0, 1, 2].map((k) => (e2[k] * du1 - e1[k] * du2) / det) as V) : [0, 1, 0];
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const w1 = ((x - A[0]) * (D[1] - A[1]) - (y - A[1]) * (D[0] - A[0])) / area, w2 = ((C[0] - A[0]) * (y - A[1]) - (C[1] - A[1]) * (x - A[0])) / area, w0 = 1 - w1 - w2; if (w0 < 0 || w1 < 0 || w2 < 0) continue; const z = w0 * A[2] + w1 * C[2] + w2 * D[2], at_ = y * S + x; if (z >= depth[at_]) continue;
+        const mixed = (arr: ArrayLike<number>, n: number, k: number) => arr[a * n + k] * w0 + arr[b * n + k] * w1 + arr[e * n + k] * w2, u = mixed(kind.uv, 2, 0), v = mixed(kind.uv, 2, 1);
+        if (isHair) { pick(o.hair, u, o.flip ? 1 - v : v, t4); if (t4[3] * (kind.name === 'brow' ? 1.2 : 1.25) < chance()) continue; }
+        depth[at_] = z; const n0 = unit([mixed(N3, 3, 0), mixed(N3, 3, 1), mixed(N3, 3, 2)]), pos: V = [mixed(V3, 3, 0), mixed(V3, 3, 1), mixed(V3, 3, 2)], view = unit([eye[0] - pos[0], eye[1] - pos[1], eye[2] - pos[2]]), to: V = [lampAt[0] - pos[0], lampAt[1] - pos[1], lampAt[2] - pos[2]], fall = 0.62 / dot(to, to), l = unit(to), tint = [0, 1, 2].map((k) => (mixed(kind.c, 4, k) / 255) ** 2.2) as V, shade = mixed(kind.c, 4, 3) / 255, layer = kind.x[a * 4]; let n = n0; if (dot(n, view) < 0) n = [-n[0], -n[1], -n[2]];
+        const out: V = [0, 0, 0], h = unit([l[0] + view[0], l[1] + view[1], l[2] + view[2]]), ggx = (N: V, rough: number) => { const nh = clamp(dot(N, h)), nl = clamp(dot(N, l)), nv = clamp(dot(N, view)) + 1e-3, a2 = rough ** 4, q = nh * nh * (a2 - 1) + 1, F = 0.028 + 0.972 * (1 - clamp(dot(view, h))) ** 5; return a2 / (Math.PI * q * q) * F * nl * 0.5 / Math.max(mix(2 * nl * nv, nl + nv, rough * rough), 1e-3); };
+        if (kind.name === 'skin' || kind.name === 'limb') {
+          if (layer === 14) { const rad = Math.hypot(u, v), white: V = [0.44, 0.385, 0.35], iris: V = [tint[0] * 0.8, tint[1] * 0.8, tint[2] * 0.8], q = rad < 0.16 ? [0.0025, 0.0025, 0.0025] : rad < 0.48 ? iris : white, s = clamp(dot(n, l) * 0.85 + 0.15) * fall / Math.PI, g_ = ggx(n, 0.12) * fall; for (let k = 0; k < 3; k++) out[k] = warm[k] * (q[k] * s * 9 + g_ * 9) + q[k] * cold[k]; }
+          else {
+            pick(o.skin, u, o.flip ? 1 - v : v, t4); pick(o.pores, u, o.flip ? 1 - v : v, p4); const base = [0, 1, 2].map((k) => t4[k] ** 2.2 * tint[k]) as V, lum = base[0] * 0.3 + base[1] * 0.6 + base[2] * 0.1, col = base.map((x) => mix(x, lum, L.grey)) as V;
+            // Blood drinks green and blue light. A warm lamp has little of either, so the eye would miss it: there it shows as a deeper tone.
+            const redness = clamp((t4[0] / Math.max(t4[1], 1e-3) - 1.38) * 2.6, -0.35, 1); if (L.blood) { col[0] *= 1 - 0.16 * L.blood * redness; col[1] *= 1 - 0.42 * L.blood * redness; col[2] *= 1 - 0.36 * L.blood * redness; }
+            const sh = mix(1, 1, shade); col[1] *= mix(0.82, 1, smooth(0.25, 0.95, sh * shade)); col[2] *= mix(0.74, 1, smooth(0.25, 0.95, shade));
+            const bx = (p4[0] - 0.5) * L.relief, by = (p4[1] - 0.5) * L.relief, fine = unit([n[0] + tan[0] * bx + bit[0] * by, n[1] + tan[1] * bx + bit[1] * by, n[2] + tan[2] * bx + bit[2] * by]), rough = clamp(0.5 + (p4[2] - 0.5) * L.uneven, 0.2, 0.95), F = dot(fine, l), W = dot(n, l), wrap = [0.20, 0.10, 0.065], m = [0.55, 0.32, 0.22];
+            const spec = (ggx(fine, rough) + ggx(fine, Math.max(rough * 0.58, 0.09)) * L.oil * (1 + (L.uneven - 1) * (0.5 - p4[2]) * 4)) * fall * 9; for (let k = 0; k < 3; k++) { const s = Math.max(0, (mix(F, W, m[k]) + wrap[k]) / (1 + wrap[k])); out[k] = warm[k] * (col[k] * s * (s * 0.35 + 0.65) * 1.06 * fall * 9 / Math.PI + spec) + col[k] * cold[k] * 3 * mix(0.3, 1, shade); }
+          }
+        } else if (isHair) { const col = tint.map((x) => x * (t4[0] * 1.35 + 0.12)) as V, wr = clamp((dot(n, l) + 0.45) / 1.45), al = unit(bit), sh = (k: number, p: number) => { const q = unit([al[0] + n[0] * k, al[1] + n[1] * k, al[2] + n[2] * k]), c_ = dot(q, h); return Math.sqrt(Math.max(0, 1 - c_ * c_)) ** p; }, ed = smooth(-0.25, 0.35, dot(n, l)); for (let k = 0; k < 3; k++) out[k] = warm[k] * fall * 9 * (col[k] * wr * 0.6 / Math.PI + ed * (sh(-0.1, 90) * 0.015 + (col[k] * 1.3 + 0.002) * sh(0.14, 34) * 0.12) * shade) + col[k] * cold[k] * 3; }
+        else { const s = clamp(dot(n, l)) * fall * 9 / Math.PI; for (let k = 0; k < 3; k++) out[k] = tint[k] * (warm[k] * s + cold[k] * 3 * shade); }
+        rgb.set(out, at_ * 3);
+      } } });
+  }
+  // Two by two become one; then a curve like the game's.
+  const Z = o.size, img = Buffer.alloc(Z * Z * 3); for (let y = 0; y < Z; y++) for (let x = 0; x < Z; x++) for (let k = 0; k < 3; k++) { let s = 0; for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const v = rgb[((y * 2 + j) * S + x * 2 + i) * 3 + k] * 1.5; s += clamp((v * (2.51 * v + 0.03)) / (v * (2.43 * v + 0.59) + 0.14)) ** (1 / 2.2) / 4; } img[(y * Z + x) * 3 + k] = s * 255; }
+  return { width: Z, height: Z, pixels: img };
+}

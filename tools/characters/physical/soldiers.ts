@@ -31,11 +31,12 @@ export const SCENES: Record<string, Scene> = {
   pellets: { seconds: 3.6, view: side, anim: () => 'idle', events: [[0.5, { ...bullet('legR', -3.7), what: 'kneel', ticks: 60 }], [0.5, { ...bullet('legL', -3.7), what: 'kneel', ticks: 60 }], [0.5, bullet('legL', -10, { ticks: 6 })], [0.5, { ...bullet('legL', -3.7), what: 'kneel', ticks: 60 }], [2.6, { what: 'up', push: [0, 0, 0], ticks: 0, metres: 0 }]] },
   thrown: { seconds: 4.2, view: side, anim: (t) => (t < 0.5 ? 'idle' : t < 1.9 ? 'knockdown' : t < 3.4 ? 'getUp' : 'idle'), events: [[0.5, { what: 'fall', part: 'torso', push: [0, 1.4, -4], ticks: 42, metres: 0.9, cause: 'blast' }], [1.9, { what: 'up', push: [0, 0, 0], ticks: 0, metres: 0 }]] },
   headshot: { seconds: 3.4, part: 'head', view: side, anim: (t) => (t < 0.5 ? 'idle' : 'death'), events: [[0.5, 'dies']] },
+  headRifle: { seconds: 3.4, part: 'head', force: 5.5, view: side, anim: (t) => (t < 0.5 ? 'idle' : 'death'), events: [[0.5, 'dies']] },
   diesLeg: { seconds: 4.4, part: 'leg', view: side, anim: (t) => (t < 0.5 ? 'idle' : 'death'), events: [[0.5, 'dies']] },
   dies: { seconds: 5, view: side, anim: (t) => (t < 0.5 ? 'idle' : 'death'), events: [[0.5, 'dies']] },
 };
 let data: MotionData | undefined;
-function army(): MotionData {
+export function army(): MotionData {
   if (data) return data; const dir = 'assets/built/characters/army/'; const d = backup(); if (!existsSync(`${dir}army.json`)) return (data = d); const motion = JSON.parse(readFileSync(`${dir}motion.json`, 'utf8')), info = JSON.parse(readFileSync(`${dir}army.json`, 'utf8')), raw = readFileSync(`${dir}motion.bin`), frames = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
   return (data = { ...d, clips: motion.clips, frames: new Uint32Array(frames), skeletons: motion.skeletons.map((s: { parents: number[]; rest: number[][] }) => ({ parents: s.parents, rest: Float32Array.from(s.rest.flat()) })), clip: new Map(motion.clips.map((c: Clip) => [c.name, c])), part: new Map(info.parts.map((p: { name: string }, id: number) => [p.name, { ...p, id }])) } as MotionData);
 }
@@ -46,7 +47,7 @@ function struck(m: Man, part: string, [x, , z]: Vec3, at: Vec3): void {
   m.recoil.kick(where as never, d, (at[0] - m.position[0]) * cs - (at[2] - m.position[2]) * sn, back); m.reaction = where === 'leg' ? 'hit_leg' : Math.abs(lateral) < 0.35 * d ? 'hit_front' : lateral > 0 ? 'hit_left' : 'hit_right';
 }
 export async function run(name: string, unit: UnitId, which: 'a' | 'b', o: { folder: string; size?: number; every?: number; cols?: number }) {
-  const { skin, rig } = await ready(o.folder), d = army(), scene = SCENES[name], ctx = { camera: new PerspectiveCamera(), world: { groundHeight: () => 0 }, environment: { wetness: 0 }, tier: 'high', snapshot: { players: [], vehicles: [], maimed: [] } } as unknown as ClientContext, drawn = new Float32Array(ALL * 12);
+  const { skin, rig } = await ready(o.folder), d = army(), scene = SCENES[name], ctx = { camera: new PerspectiveCamera(), world: { groundHeight: () => 0 }, environment: { wetness: 0 }, params: new URLSearchParams({ body: process.env.BODY ?? '2' }), tier: process.env.TIER ?? 'high', snapshot: { players: [], vehicles: [], maimed: [] } } as unknown as ClientContext, drawn = new Float32Array(ALL * 12);
   const crowd = { data: d, budget: { near: 240 }, commands: new Uint32Array(64), setBones: (_: number, rows: Float32Array) => drawn.set(rows), redress() {}, solid: { add: () => true }, alloc: () => -1, hide() {}, outfits: [] as unknown[] } as unknown as Crowd;
   const m = new Man(d, dressUp(d, lookOf(unit, 33)), 5, UNITS.indexOf(unit), 33); m.position = [0, 0, 0]; m.yaw = Math.PI; m.slot = 1; m.distance = 5; crowd.outfits[1] = m.outfit; while (!engine()) await new Promise((r) => setTimeout(r, 5));
   const falls = new Falls(crowd), many = new ArmyBodies(ctx, crowd, falls, () => m), dt = 1 / 60, time0 = 3, done = new Set<unknown>(), tiles: Picture[] = [], last = new Float32Array(84), older = new Float32Array(84), matrix = new Float32Array(80 * 16);
@@ -69,17 +70,17 @@ export async function run(name: string, unit: UnitId, which: 'a' | 'b', o: { fol
 }
 
 /** Many at once, through the same door as the game: `n` men in rows, all shot within `over` seconds. Who ends how, and what it costs. */
-export async function many(n: number, over = 0.4, seconds = 9, act?: (f: number, men: Man[], bodies: ArmyBodies, crowd: Crowd) => void) {
-  const d = army(), men: Man[] = [], wrote = new Set<number>(), ctx = { camera: new PerspectiveCamera(), world: { groundHeight: () => 0 }, environment: { wetness: 0 }, tier: 'high', snapshot: { players: [], vehicles: [], maimed: [] } } as unknown as ClientContext;
+export async function many(n: number, over = 0.4, seconds = 9, act?: (f: number, men: Man[], bodies: ArmyBodies, crowd: Crowd, ctx: ClientContext, time: number) => void, clip = 'idle', rate = 60) {
+  const d = army(), men: Man[] = [], wrote = new Set<number>(), ctx = { camera: new PerspectiveCamera(), world: { groundHeight: () => 0 }, environment: { wetness: 0 }, params: new URLSearchParams({ body: process.env.BODY ?? '2' }), tier: process.env.TIER ?? 'high', snapshot: { players: [], vehicles: [], maimed: [] } } as unknown as ClientContext;
   const crowd = { data: d, budget: { near: 240 }, commands: new Uint32Array(64), setBones: (slot: number, rows: Float32Array) => { for (const v of rows) if (!Number.isFinite(v)) throw new Error('not a number in slot ' + slot); wrote.add(slot); }, redress() {}, solid: { add: () => true }, alloc: () => -1, hide() {}, outfits: [] as unknown[] } as unknown as Crowd;
   for (let i = 0; i < n; i++) { const unit = KINDS[i % 4], m = new Man(d, dressUp(d, lookOf(unit, 33 + i)), i + 1, UNITS.indexOf(unit), 33 + i); m.position = [(i % 5) * 1.1, 0, Math.floor(i / 5) * 1.3]; m.yaw = Math.PI; m.slot = i + 1; m.distance = 4 + i * 0.4; crowd.outfits[i + 1] = m.outfit; men.push(m); }
   const falls = new Falls(crowd), bodies = new ArmyBodies(ctx, crowd, falls, (id) => men[id - 1]); while (!engine()) await new Promise((r) => setTimeout(r, 5));
-  let time = 3, most = 0, cost = 0, worst = 0; const dt = 1 / 60, gaps: string[] = [];
+  let time = 3, most = 0, cost = 0, worst = 0; const dt = 1 / rate, gaps: string[] = [];
   for (let f = 0; f * dt < seconds; f++) {
     const at = (i: number) => Math.round(30 + i / n * over * 60);
     for (const [i, m] of men.entries()) { m.seen = f; m.drawn = f - 1; if (f === at(i) && m.alive) { const impulse: Vec3 = [0.4, 0, -2.6], p = m.position, hit: Strike = { type: 'soldierHit', part: 'torso', armor: 'none', position: [p[0], 1.25, p[2] + 0.1], impulse, soldier: m.id }, end = { type: 'soldierDeath', impulse, cause: 'bullet', soldier: m.id, look: m.seed, yaw: m.yaw, unit: KINDS[i % 4], position: p } as Fatal; m.dying = new DeathMotion(m, end, ctx, hit); m.fall = m.dying.clip; bodies.die(m, m.dying, end, hit, ctx, time, f - 1); m.alive = false; falls.queue(m); } }
-    time += dt; wrote.clear(); falls.launch(crowd, time); falls.update(dt, ctx, crowd); for (const m of men) { m.anim = ANIMS.indexOf((m.alive ? 'idle' : 'death') as never); if (!m.physics && !m.frozen) march(crowd as never, m, 0, ctx, dt, time, f === 0, true, 0); }
-    act?.(f, men, bodies, crowd); const own = men.filter((m) => m.physics); const t = performance.now(); bodies.update(dt, ctx, time, f); const c = performance.now() - t; cost += c; worst = Math.max(worst, c); most = Math.max(most, bodies.bodies.filter((s) => s.man).length);
+    time += dt; wrote.clear(); falls.launch(crowd, time); falls.update(dt, ctx, crowd); for (const m of men) { m.anim = ANIMS.indexOf((m.alive ? clip : 'death') as never); if (!m.physics && !m.frozen) march(crowd as never, m, 0, ctx, dt, time, f === 0, true, 0); }
+    act?.(f, men, bodies, crowd, ctx, time); const own = men.filter((m) => m.physics); const t = performance.now(); bodies.update(dt, ctx, time, f); const c = performance.now() - t; cost += c; worst = Math.max(worst, c); most = Math.max(most, bodies.bodies.filter((s) => s.man).length);
     for (const m of own) if (!wrote.has(m.slot) && m.physics) gaps.push(`${m.id} at ${f}`);
   }
   return { most, busy: bodies.bodies.filter((s) => s.man).length, stuck: men.filter((m) => m.physics).length, resting: men.filter((m) => m.frozen).length, gaps, lost: bodies.lost, ms: cost / (seconds * 60), worst, low: Math.min(...men.map((m) => m.chest[1])), high: Math.max(...men.filter((m) => m.frozen && m.physics === false).map((m) => m.chest[1])) };

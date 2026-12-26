@@ -22,7 +22,7 @@ export class Touch {
   /** Bodies report when they reach the ground. */
   grounded = false;
   private readonly scene: Scene;
-  private mineUntil = 0;
+  private mineUntil = 0; private rungAt = -9;
   private readonly rang = new Map<number, number>();
   /** Hits sounded in this frame, to check them against the hits that were drawn. */
   private readonly sounded: number[] = []; private readonly drawn: [Moment, number, number, number, number][] = [];
@@ -33,7 +33,7 @@ export class Touch {
   private heardAt = 0; private heels = 0;
 
   constructor(scene: Scene) { this.scene = scene; }
-  reset() { this.mineUntil = 0; this.rang.clear(); this.falling.clear(); this.dragged.clear(); this.howling.clear(); this.at.clear(); this.drawn.length = this.sounded.length = 0; }
+  reset() { this.mineUntil = 0; this.rungAt = -9; this.rang.clear(); this.falling.clear(); this.dragged.clear(); this.howling.clear(); this.at.clear(); this.drawn.length = this.sounded.length = 0; }
 
   events(events: SimEvent[]) {
     const { mixer, me } = this.scene;
@@ -81,9 +81,12 @@ export class Touch {
 
   /** `mine`: your own bullet answers at once and at any range. Physics would let you wait for it. */
   private ring(id: string, x: number, y: number, z: number, db = 0) {
-    const { mixer } = this.scene, mine = mixer.now < this.mineUntil;
+    const { mixer } = this.scene, mine = mixer.now < this.mineUntil, gap = mixer.now - this.rungAt;
     this.sounded.push(x, y, z);
-    mixer.play(id, x, y, z, mine ? db : db - 7, mine ? OPEN | NOW : 0);
+    // The first answer is the news. Ten a second at that level are a riveter, so the ones that follow at once are only just there.
+    const again = gap < 0.12 ? -10 : gap < 0.5 ? -6 : 0;
+    if (mine) this.rungAt = mixer.now;
+    mixer.play(id, x, y, z, (mine ? db + again : db - 11) - Math.random() * 2, mine ? OPEN | NOW : 0);
   }
 
   private impact(surface: SurfaceId, [x, y, z]: Vec3, energy: number, man?: E<'soldierHit'>) {
@@ -146,6 +149,13 @@ export class Touch {
       mixer.play('wall.crack', x, y, z, strength > 0.9 ? 3 : 0, OPEN); if (strength > 0.5) mixer.play('wall.skin', x, y, z, 0, 0, 1, 0.05); if (strength > 0.9) mixer.play('wall.leans', x, y, z, 2, OPEN, 1, 0.35);
       return;
     }
+    if (moment === 'cough') { mixer.play('cough', x, y, z, 7, OPEN, 0.86 + (strength % 7) * 0.05); return; }
+    if (moment === 'lost') {
+      // "What was that?", "I will go and see": what they say when they have heard something and see nobody.
+      const who = `${TRIBES[(strength >> 10) & 15]}.heard`, ids = Object.entries(this.scene.bank.manifest.voice ?? {}).filter(([, v]) => v.group === who);
+      if (ids.length) mixer.play(ids[Math.floor(Math.random() * ids.length)][0], x, y, z, 4, OPEN, 1);
+      return;
+    }
     if (!weapon) return;
     const at = ctx.local?.position, own = !!at && (at[0] - x) ** 2 + (at[2] - z) ** 2 < 2.6, f = own ? FLAT : 0, gun = weapon === 'revolver' || weapon === 'grenadeLauncher' ? 'doubleBarrel' : weapon;
     if (moment === 'dry') { if (!THROWN.has(weapon)) mixer.play(weapon === 'crossbow' ? 'mech.pistol.dry' : `mech.${gun}.dry`, x, y, z, 5, f | NOW); return; }
@@ -162,9 +172,17 @@ export class Touch {
   private fell(what: FallSound, x: number, y: number, z: number, speed: number) {
     const { mixer, ground } = this.scene, db = Math.max(-10, Math.min(3, (speed - 4) * 1.4));
     if (what === 'splash') { mixer.play('splash.big', x, y, z, db - 4); return; }
-    const soft = SOFT.has(ground(x, y, z)) ? -7 : 0;
-    if (what === 'body') { mixer.play(speed > 7.5 ? 'body.slam' : 'body.fall', x, y, z, db + soft * 0.4); return; }
-    mixer.play(`drop.${what}`, x, y, z, db + soft, 0, soft ? 0.86 : 1);
+    const floor = ground(x, y, z), soft = SOFT.has(floor);
+    if (what === 'body') { this.body(floor, x, y, z, speed > 7.5, db, 0); return; }
+    mixer.play(`drop.${what}`, x, y, z, db - (soft ? 7 : 0), 0, soft ? 0.86 : floor === 'foot.wood' ? 0.93 : 1);
+  }
+
+  private body(floor: string, x: number, y: number, z: number, heavy: boolean, db: number, flags: number) {
+    const { mixer } = this.scene, soft = SOFT.has(floor), near = mixer.distance(x, y, z) < 12;
+    mixer.play(heavy ? 'body.slam' : 'body.fall', x, y, z, db - (soft ? 5 : near ? 1.5 : 0), flags, soft ? 0.88 : 1);
+    // Clothes and weight first, then the loose surface under the sliding shoulder.
+    if (near && floor !== 'foot.concrete' && this.scene.ctx.tier !== 'low' && mixer.din < 0.7)
+      mixer.play(floor, x, y, z, db - (soft ? 2 : 6), flags, heavy ? 0.67 : 0.76, 0.018);
   }
 
   private of(player: number): Vec3 { return this.scene.ctx.snapshot?.players.find((p) => p.id === player)?.position ?? [0, 0, 0]; }
@@ -188,7 +206,7 @@ export class Touch {
     else if (what === 'over') { this.falling.add(soldier); mixer.play('kick.fall', x, y + 1, z, 3, OPEN); } else {
       if (this.falling.delete(soldier) && !this.falling.size) mixer.cut('kick.fall', 0.03);
       const drop = -velocity[1];
-      mixer.play(drop > 8 || speed > 10 ? 'body.slam' : 'body.fall', x, y + 0.2, z, Math.min(5, drop * 0.4 - 1), OPEN);
+      this.body(this.scene.ground(x, y, z), x, y, z, drop > 8 || speed > 10, Math.min(5, drop * 0.4 - 1), OPEN);
       if (drop > 8) mixer.play('drop.weapon', x, y, z, 0, 0, 1, 0.12);
     }
   }

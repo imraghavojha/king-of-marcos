@@ -21,7 +21,34 @@ export interface Herd {
 const FLEEING = 7,
   GUARD = 3,
   CELL = 0.8;
+/** Radians beside his way he tries. In flight also straight to the side, or he would stay behind the post of a gate. */
+const NARROW = [0, 0.5, -0.5, 1.1, -1.1], ROUND = [...NARROW, 1.65, -1.65];
 const grid = new Uint8Array(65536);
+/** No two of them nearer than this, metres, squared: shoulder to shoulder in the press, and closer when they run for their lives. */
+const APART = 0.45 ** 2, FLIGHT = 0.38 ** 2;
+/** Where each of them will have come to at the end of the step he is taking, and who shares his square: the first of it, and the next one. */
+const first = new Int32Array(65536);
+let next = new Int32Array(0), toX = new Float64Array(0), toZ = new Float64Array(0);
+function stay(i: number) {
+  const k = cell(toX[i], toZ[i]);
+  next[i] = first[k];
+  first[k] = i;
+}
+function leave(i: number) {
+  const k = cell(toX[i], toZ[i]);
+  if (first[k] === i) first[k] = next[i];
+  else for (let j = first[k]; j >= 0; j = next[j]) if (next[j] === i) { next[j] = next[i]; break; }
+}
+/** Would he stand in somebody there? Away from whoever he is in already he may always go, but not on with him side by side. */
+function shares(i: number, y: Float32Array | Float64Array, X: number, Z: number, apart: number) {
+  for (let u = -1; u <= 1; u++)
+    for (let v = -1; v <= 1; v++)
+      for (let j = first[cell(X + u * CELL, Z + v * CELL)]; j >= 0; j = next[j]) {
+        const d = (toX[j] - X) ** 2 + (toZ[j] - Z) ** 2;
+        if (j !== i && d < apart && d < (toX[j] - toX[i]) ** 2 + (toZ[j] - toZ[i]) ** 2 + 0.01 && Math.abs(y[j] - y[i]) < 1.2) return true;
+      }
+  return false;
+}
 const cell = (x: number, z: number) => ((Math.floor(x / CELL) & 255) << 8) | (Math.floor(z / CELL) & 255);
 
 /** How far from a player a pressing crowd closes in on him, in metres. */
@@ -79,7 +106,15 @@ export function herdTick(g: Game) {
     solid = !!(w.boxes.length || w.ground || w.lot || w.course);
   // Who stands where. Every few ticks is enough for people who shuffle.
   grid.fill(0);
-  for (let i = 0; i < b.count; i++) if (a.herd[i] && a.hp[i] > 0) grid[cell(b.x[i], b.z[i])]++;
+  first.fill(-1);
+  if (next.length < b.count) [next, toX, toZ] = [new Int32Array(b.id.length), new Float64Array(b.id.length), new Float64Array(b.id.length)];
+  for (let i = 0; i < b.count; i++)
+    if (a.herd[i] && a.hp[i] > 0) {
+      grid[cell(b.x[i], b.z[i])]++;
+      toX[i] = b.x[i] + a.glideX[i] * a.coast[i];
+      toZ[i] = b.z[i] + a.glideZ[i] * a.coast[i];
+      stay(i);
+    }
   for (const h of s.herds) {
     const every = h.press ? 12 : 5,
       last = h.way.length / 2 - 1;
@@ -151,13 +186,13 @@ export function herdTick(g: Game) {
         uz = dz / far,
         here = cell(x, z);
       let moved = false;
-      for (const turn of [0, 0.5, -0.5, 1.1, -1.1]) {
+      for (const turn of h.press ? NARROW : ROUND) {
         const c = Math.cos(turn),
           q = Math.sin(turn),
           X = x + (ux * c - uz * q) * pace,
           Z = z + (ux * q + uz * c) * pace,
           there = cell(X, Z);
-        if (there !== here && grid[there] >= 2) continue;
+        if ((there !== here && grid[there] >= 2) || shares(i, b.y, X, Z, h.press ? APART : FLIGHT)) continue;
         // Round a player, not through him. There are enough who push him.
         if (s.players.some((p) => p.health > 0 && Math.abs(p.position[1] - b.y[i]) < 1.5 && (p.position[0] - X) ** 2 + (p.position[2] - Z) ** 2 < 0.3)) continue;
         const Y = solid ? w.groundHeight(X, Z, b.y[i] + 0.45) : b.y[i];
@@ -171,6 +206,9 @@ export function herdTick(g: Game) {
         b.y[i] += a.glideY[i];
         b.z[i] += a.glideZ[i];
         a.coast[i] = every - 1;
+        leave(i);
+        [toX[i], toZ[i]] = [X, Z];
+        stay(i);
         moved = true;
         break;
       }
@@ -209,8 +247,8 @@ export function herdBodies(g: Game, body: (k: number, dx: number, dz: number, d:
       if (d < 1.15) body(k, dx, dz, d);
     }
     if (n < 2 || p.motion?.ticks) continue;
-    // Four or five of them, and his feet hardly touch the ground. In eighths, so that every machine has the same number.
-    const share = Math.min(0.9, n * 0.2) / n,
+    // Four of them, and his feet hardly touch the ground. They run beside each other, not in each other, so fewer push him, and each of them more. In eighths, so that every machine has the same number.
+    const share = Math.min(1.1, n * 0.3) / n,
       x = Math.round(vx * share * 8) / 8,
       z = Math.round(vz * share * 8) / 8;
     if (x || z) p.swept = [x, z];

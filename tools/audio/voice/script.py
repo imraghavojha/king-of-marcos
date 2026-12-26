@@ -22,6 +22,10 @@ CAST.update({'bethann': ('af_jessica', -1, .5), 'imani': ('af_kore', -1, .5), 'l
 CAST.update({'ceiling': ('af_bella', -1, .3), 'sleeper': ('am_puck', 1.5, .4), 'flagman': ('am_fenrir', -1.5, .8), 'usher': ('bm_fable', -2, .5)})
 # Mission 4 on the way home: one who cannot walk any more, and one with a list and a horse.
 CAST.update({'prisoner': ('af_sky', -2, .5), 'rider': ('im_nicola', -2.5, .4)})
+# Proposed and not heard yet: the man in the walk-in of mission 2, thirty-one years in the house, and the one who runs the theatre in 16.
+CAST.update({'harold': ('am_santa', -2, .35), 'owner': ('bm_george', .5, .4)})
+# Mission 1, not heard yet: the neighbour who overtakes everybody on the way to the clubhouse and calls back to them.
+CAST.update({'ahead': ('am_liam', 1, .75)})
 FRIENDS = ('raghav', 'aadin', 'dhruv', 'mohit')
 def slug(t): return re.sub(r'^-|-$', '', re.sub(r'[^a-z0-9]+', '-', unicodedata.normalize('NFKD', t.lower())))[:60]
 def spelled(t): return t.replace('’', "'").replace('…', '...')
@@ -34,10 +38,10 @@ OTHER = {'line.phone.hi-it-s-me-again-pick-up-okay-i-ll-try-tomorrow': ('af_hear
 def cast(id, who): return OTHER.get(id) or CAST[who]
 def plain(t): return t.replace("\\'", "'").replace('\\"', '"')
 def missions():
-    """`{ speaker, line }` in either order, and `say('aadin', '...')`, which most of them use."""
+    """`{ speaker, line }` in either order, and `say('aadin', '...')`, which most of them use, or `must(...)` for what nobody may miss."""
     for f in sorted(glob.glob(ROOT + '/content/missions/*/*.ts')):
         s = open(f, encoding='utf8').read(); a, b = Q.format(1), Q.format(2)
-        for m in re.finditer(r'speaker:\s*' + a + r'\s*,\s*line:\s*' + b + r'|\bsay\(\s*' + Q.format(3) + r'\s*,\s*' + Q.format(4), s): yield (m['t1'] or m['t3'], plain(m['t2'] or m['t4'] or ''))
+        for m in re.finditer(r'speaker:\s*' + a + r'\s*,\s*line:\s*' + b + r'|\b(?:say|must)\(\s*' + Q.format(3) + r'\s*,\s*' + Q.format(4), s): yield (m['t1'] or m['t3'], plain(m['t2'] or m['t4'] or ''))
         # Mission 15 calls the same helper `line`.
         if re.search(r'const line = \(speaker: string, line: string\)', s):
             for m in re.finditer(r'\bline\(\s*' + a + r'\s*,\s*' + b, s): yield m['t1'], plain(m['t2'])

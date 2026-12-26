@@ -27,7 +27,7 @@ import { person } from './person.ts';
 import { contender } from './plays.ts';
 import { pool, worker } from './pool.ts';
 
-export interface Job { mission: string; seed: number; crew: number; minutes: number; into?: string }
+export interface Job { mission: string; seed: number; crew: number; minutes: number; into?: string; /** Begins there. */ act?: string }
 /** Something the mission has given to be said, with where it was in the game. Seconds. */
 export interface Given {
   at: number; who: string; text: string; act: string;
@@ -64,9 +64,10 @@ export const needs = (text: string) => Math.max(0.8, 0.33 + text.length / 17);
 // ---- One game
 /** Ticks without getting nearer until he is put at the goal. Longer than in curve.ts: a fight on one spot has lines as well, and here they count. */
 const HELP = 7200;
-export async function play(job: Job, enough = 600 * job.crew): Promise<Take> {
+/** `watch` sees every tick, for whoever asks more than what was said (speakers.ts). */
+export async function play(job: Job, enough = 600 * job.crew, watch?: (game: Session['game'], s: Snapshot, events: SimEvent[]) => void): Promise<Take> {
   const who = CHARACTERS.slice(0, job.crew).map((character, id) => ({ id, character, name: '' }));
-  const session = new Session({ mission: job.mission, seed: job.seed, players: who } as Recipe, (await levelFor(job.mission))()), { game } = session;
+  const session = new Session({ mission: job.mission, seed: job.seed, players: who, ...(job.act && { act: job.act }) } as Recipe, (await levelFor(job.mission))()), { game } = session;
   const people = who.map((_, i) => person(game, job.seed + i * 31, i)), wins = who.map((_, i) => contender(game, i)), first = game.s, cpu = process.cpuUsage();
   const out: Take = { ...job, seconds: 0, finished: false, helped: [], given: [], acts: [], cuts: [], signals: [], downs: [] };
   let s = { tick: 0, players: first.players, soldiers: first.army.view, vehicles: first.vehicles, objective: first.objective, props: first.props, people: first.people, pickups: first.pickups } as unknown as Snapshot, events: SimEvent[] = [];
@@ -78,6 +79,7 @@ export async function play(job: Job, enough = 600 * job.crew): Promise<Take> {
     const to = led(game, s), frames = people.map((p, i) => { p.gaze = null; return wins[i](p.play(to), (yaw) => { p.gaze = [yaw, 0]; }); });
     try { ({ snapshot: s, events } = session.step(frames, ...people.map((p) => p.look))); } catch (error) { out.broken = String((error as Error).stack).split('\n').slice(0, 3).join(' ').replaceAll(`file://${resolve(ROOT)}/`, ''); break; }
     const t = session.tick, at = t / 30, me = s.players[0];
+    watch?.(game, s, events);
     if (actOf(s) !== act) { act = actOf(s); if (act) out.acts.push([at, act]); least = Infinity; nearer = t; goals.clear(); }
     for (const e of events) {
       if (e.type === 'brought') people[s.players.findIndex((p) => p.id === e.player)]?.brought(e.yaw);

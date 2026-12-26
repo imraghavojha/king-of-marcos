@@ -1,13 +1,15 @@
 import { TICK_DT as dt } from './constants.ts';
+import { RISE as LIES, topple } from './bodies.ts';
 import { along, type Course } from './course.ts';
+import { gait } from './gait.ts';
 import { Button as B, type InputFrame, type PlayerState, type Vec3 } from './types.ts';
 
 // Hanging, climbing, squeezing through, being swept away and held by a hand. Part of stepMovement, so the host and
 // the player's own machine move him alike. While one of these holds him he follows the course and not the walls.
 
-export type StuntKind = 'hang' | 'pull' | 'leap' | 'climb' | 'squeeze' | 'skid' | 'swept' | 'rise' | 'held' | 'lift' | 'grip' | 'carried';
+export type StuntKind = 'hang' | 'pull' | 'leap' | 'climb' | 'squeeze' | 'skid' | 'swept' | 'rise' | 'held' | 'lift' | 'grip' | 'carried' | 'borne';
 /** Order is part of the wire format. Append only. */
-export const STUNTS: readonly StuntKind[] = ['hang', 'pull', 'leap', 'climb', 'squeeze', 'skid', 'swept', 'rise', 'held', 'lift', 'grip', 'carried'];
+export const STUNTS: readonly StuntKind[] = ['hang', 'pull', 'leap', 'climb', 'squeeze', 'skid', 'swept', 'rise', 'held', 'lift', 'grip', 'carried', 'borne'];
 export interface Stunt {
   kind: StuntKind;
   /** Position of the edge or line in the course, of the piece for skid. */
@@ -25,12 +27,17 @@ export interface Stunt {
 /** Feet below the lip, and body away from the wall, while he hangs. */
 export const HANG = 2,
   OFF = 0.34;
-const PULL = 18,
-  LIFT = 24,
+const PULL = 30,
+  /** Two metres and more at two metres a second, and a moment in between: 1.5 s. */
+  LIFT = 45,
   RISE = 20,
   /** Hanging from a hand he is a little lower. */
   ARM = 0.3,
   SETTLE = 8,
+  /** Metres in one tick that somebody takes to the lip where another one hangs: a quick step. */
+  HASTE = 0.13,
+  /** Metres in one tick at which a stream draws somebody in who is not in it yet. */
+  DRAWN = 0.45,
   /** With somebody coming to help him, he gives them so long. */
   WAIT = 50,
   /** Ticks until somebody who needs a hand finds his own way up. */
@@ -54,10 +61,17 @@ interface Wish {
 }
 const soft = (k: number) => { const c = Math.max(0, Math.min(1, k)); return c * c * (3 - 2 * c); };
 
+/** At one speed nearly all the way, with a soft beginning and end. */
+const even = (k: number) => { const c = Math.max(0, Math.min(1, k)), a = 0.15, top = 1 / (1 - a); return c < a ? (top * c * c) / (2 * a) : c > 1 - a ? 1 - (top * (1 - c) * (1 - c)) / (2 * a) : top * (c - a / 2); };
+/** So far is the lip above his feet when his chest lies on it and a knee comes over, m. */
+const KNEE = 0.95;
+/** Whoever catches a lip: metres a second at which his arms draw him to it, how much they change his speed in one tick, and how far they give. */
+const DRAWS = 5, TAKES = 2.5, GIVES = 0.12;
+
 /** Metres he has gone back `t` ticks after his friend began to come up. He waits until there is a knee over the lip. */
 export const stepBack = (room: number, t: number) => (room / 10) * soft((t / LIFT - 0.3) / 0.6);
-function place(course: Course, on: number, u: number, off: number, depth: number): Vec3 {
-  const e = course.edge(on), a = e.a;
+function place(course: Course, on: number, u: number, off: number, depth: number, tick = course.now): Vec3 {
+  const e = course.edge(on, tick), a = e.a;
   return [a[0] + e.tx * u + e.ox * off, a[1] + e.ty * u - depth, a[2] + e.tz * u + e.oz * off];
 }
 /** Moves him there and tells everybody how fast that was. */
@@ -87,7 +101,7 @@ function reach(p: PlayerState, course: Course, wish: Wish) {
     // Falling fast he passes more than a hand's breadth in a tick.
     if (hand < 1.1 || hand > HANG + 0.12 + Math.max(0, -v[1] * dt)) return;
     // Somebody who pushes off is let go.
-    if (v[0] * e.ox + v[2] * e.oz > 2 && (v[1] > 0 || wish.x * e.ox + wish.z * e.oz > 0.5) && !def.hand) return;
+    if (!def.holds && v[0] * e.ox + v[2] * e.oz > 2 && (v[1] > 0 || wish.x * e.ox + wish.z * e.oz > 0.5) && !def.hand) return;
     const mark = Math.abs(out) + Math.abs(HANG - hand);
     if (mark >= score) return;
     score = mark;
@@ -124,8 +138,41 @@ export function start(p: PlayerState, course: Course, kind: 'climb' | 'squeeze' 
   p.stunt = { kind, on, u, t: 0, n: 0, face: Math.atan2(out[0], out[1]) };
 }
 
+/** Where each of the four belongs on something they share, in places from its middle. */
+const LANES = [0.5, -0.5, 1.5, -1.5];
+const lane = (p: PlayerState, wide: number) => LANES[p.id % 4] * wide;
+/** From `u` towards his own place on a lip or line of this length, hand over hand. The further he has to go the faster, so that two who go the same way part as well. */
+const ownPlace = (p: PlayerState, u: number, length: number) => { const far = length / 2 + lane(p, Math.min(1.05, length / 4)) - u, step = Math.min(5, 0.3 + 3.8 * Math.abs(far)) * dt; return u + Math.max(-step, Math.min(step, far)); };
+/** From the end of a sweep straight to a line or a lip, where he is nearest to it. */
+function over(p: PlayerState, course: Course, id: string) {
+  const on = course.def.lines!.findIndex((o) => o.id === id), edge = course.def.edges?.findIndex((o) => o.id === id) ?? -1, [x, y, z] = p.position;
+  if (!course.open(on >= 0 ? course.def.lines![on] : course.def.edges![edge])) return false;
+  if (on >= 0) {
+    const l = course.line(on), [a, b] = l.points, d = Math.hypot(...b.map((v, i) => v - a[i])) || 1, u = ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1]) + (z - a[2]) * (b[2] - a[2])) / d;
+    start(p, course, course.def.lines![on].kind as 'climb' | 'squeeze', on, Math.max(0.05, Math.min(d - 0.05, u)), l.out);
+  } else {
+    const e = course.edge(edge), u = (x - e.a[0]) * e.tx + (y - e.a[1]) * e.ty + (z - e.a[2]) * e.tz;
+    p.stunt = { kind: 'hang', on: edge, u: Math.max(0.25, Math.min(e.length - 0.25, u)), t: 0, n: 0, face: Math.atan2(e.ox, e.oz) };
+  }
+  return true;
+}
+
 /** Is there something to hold on to? Called when he is in the air, and for lines also on the ground. */
-export function grab(p: PlayerState, buttons: number, wish: Wish, course: Course, grounded: boolean) {
+type Crew = readonly Pick<PlayerState, 'id' | 'health' | 'stunt'>[] | undefined;
+/** Metres along a ladder between the feet of two who climb it: hands under the other one's shoes. */
+export const CLEAR = 1.9;
+/** How far it is from `u` to whoever else is on this climbing line: ahead along it, or behind. */
+function others(p: PlayerState, on: number, u: number, crew: Crew, ahead: boolean) {
+  let far = Infinity;
+  for (const q of crew ?? []) {
+    if (q.id === p.id || q.stunt?.kind !== 'climb' || q.stunt.on !== on || !(q.health > 0)) continue;
+    const d = q.stunt.u - u;
+    // Two at the same height: the one with the smaller number goes first.
+    if (Math.abs(d) < 0.01 ? q.id < p.id === ahead : d > 0 === ahead) far = Math.min(far, Math.abs(d));
+  }
+  return far;
+}
+export function grab(p: PlayerState, buttons: number, wish: Wish, course: Course, grounded: boolean, crew?: Crew) {
   const [x, y, z] = p.position;
   let line = -1, u = 0;
   course.def.lines?.forEach((def, i) => {
@@ -147,6 +194,8 @@ export function grab(p: PlayerState, buttons: number, wish: Wish, course: Course
         if (Math.hypot(at[0] - x, at[2] - z) < 0.6 && Math.abs(at[1] - y) < 0.3) [line, u] = [i, k];
       }
   });
+  // Somebody is still where he would take hold: he waits.
+  if (line >= 0 && !course.def.lines![line].apart && Math.min(others(p, line, u, crew, true), others(p, line, u, crew, false)) < CLEAR) return false;
   if (line >= 0) {
     start(p, course, course.def.lines![line].kind as 'climb' | 'squeeze', line, u, course.line(line).out);
     return true;
@@ -163,22 +212,26 @@ export function grab(p: PlayerState, buttons: number, wish: Wish, course: Course
 export function swept(p: PlayerState, course: Course) {
   const due = course.state.sweeps.find((s) => s.at === course.now && (!s.near || Math.hypot(...s.near.map((v, i) => v - p.position[i])) <= s.radius));
   if (!due) return false;
-  const { on } = due, l = course.line(on);
+  const { on } = due, l = course.line(on), now = p.stunt, holds = now && (now.kind === 'hang' || now.kind === 'pull' ? course.def.edges?.[now.on] : now.kind === 'climb' ? course.def.lines?.[now.on] : undefined);
+  // Hands that do not let go. And whoever is on his way there already is not begun again.
+  if ((holds?.holds && course.open(holds)) || (now?.kind === 'swept' && now.on === on && course.def.lines![on].apart)) return false;
   let best = Infinity, u = 0;
   for (let k = 0; k <= l.length; k += 0.5) {
     const at = along(l.points, l.along, k).at, d = Math.hypot(...at.map((v, i) => v - p.position[i]));
     if (d < best) [best, u] = [d, k];
   }
   const { dir } = along(l.points, l.along, u);
-  p.stunt = { kind: 'swept', on, u, t: 0, n: 0, face: Math.atan2(-dir[0], -dir[2]) };
+  p.stunt = { kind: 'swept', on, u, t: 0, n: 0, face: Math.hypot(dir[0], dir[2]) > 0.2 || !course.def.lines![on].out ? Math.atan2(-dir[0], -dir[2]) : Math.atan2(l.out[0], l.out[1]) };
   return true;
 }
 
+/** Who is carried `aloft` beside whom: metres to the side of the line, and metres behind the first. The fourth is behind the lens of the first. */
+const ABREAST: readonly (readonly [lane: number, lag: number])[] = [[0, 0], [0.95, 0.9], [-0.95, 0.5], [0, 4.6]];
 /**
  * One tick of whatever holds him. False: nothing does any more, and he moves on his own feet.
  * `pressed` are the buttons that went down with this frame.
  */
-export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wish: Wish, course: Course, clear: (at: Vec3, height: number) => boolean): boolean {
+export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wish: Wish, course: Course, clear: (at: Vec3, height: number) => boolean, crew?: Crew, floor?: (x: number, z: number, max: number) => number): boolean {
   const s = (p.stunt = { ...p.stunt! }), { kind } = s;
   s.t++;
   p.swimming = false;
@@ -196,24 +249,54 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
       return true;
     }
     if (kind === 'swept') {
-      const from = along(l.points, l.along, s.u), side: Vec3 = [-from.dir[2], 0, from.dir[0]];
+      // Down a slope a lane stays as wide as it is: `flat` is what is left of the way when one looks at it from above.
+      const from = along(l.points, l.along, s.u), aloft = def.as === 'aloft', flat = (d: Vec3) => (aloft ? 1 / (Math.hypot(d[0], d[2]) || 1) : 1), wide = flat(from.dir), side: Vec3 = [-from.dir[2] * wide, 0, from.dir[0] * wide];
       let off = (p.position[0] - from.at[0]) * side[0] + (p.position[2] - from.at[2]) * side[2];
       const width = def.width ?? 1.5;
+      // On a steep stretch `side` is shorter than a metre, and the four lanes would run together.
+      if (def.apart) off /= Math.max(0.1, side[0] ** 2 + side[2] ** 2);
       // Whoever was further off is drawn in. He can steer inside the stream.
-      off = Math.abs(off) > width ? off * 0.92 : Math.max(-width, Math.min(width, off + (wish.x * side[0] + wish.z * side[2]) * 2.4 * dt));
-      s.u = Math.min(l.length, s.u + (def.speed ?? 7) * Math.min(1, 0.35 + s.t / 18) * dt);
-      const at = along(l.points, l.along, s.u);
-      s.face = Math.atan2(-at.dir[0], -at.dir[2]);
-      to(p, [at.at[0] - at.dir[2] * off, p.position[1] + (at.at[1] - p.position[1]) * 0.3, at.at[2] + at.dir[0] * off]);
-      p.stance = 'dive';
-      if (s.u >= l.length) Object.assign(s, { kind: 'rise', t: 0, n: RISE });
+      if (def.apart) {
+        // Each of the four is drawn to his own place across it, and the stream waits for whoever is still some way off.
+        off = Math.abs(off) > width ? off * 0.92 : Math.max(-width, Math.min(width, off + (lane(p, Math.min(0.66, width / 2)) * (def.apart === -1 ? -1 : 1) - off) * Math.min(1, 6 * dt)));
+        const behind = Math.hypot(from.at[0] + side[0] * off - p.position[0], from.at[2] + side[2] * off - p.position[2]);
+        s.u = Math.min(l.length, s.u + (def.speed ?? 7) * Math.min(1, 0.35 + s.t / 18) * (behind > 0.8 ? 0.25 : 1) * dt);
+        const at = along(l.points, l.along, s.u), X = at.at[0] - at.dir[2] * off - p.position[0], Z = at.at[2] + at.dir[0] * off - p.position[2];
+        const k = Math.min(1, 0.36 / Math.max(0.36, Math.hypot(X, Z)));
+        s.face = Math.atan2(-at.dir[0], -at.dir[2]);
+        to(p, [p.position[0] + X * k, p.position[1] + (at.at[1] - p.position[1]) * 0.3 * k, p.position[2] + Z * k]);
+      } else {
+        // On the hands of a crowd nobody lies on top of a friend: each has his own lane, and drops back a little in the first two seconds.
+        const [own, lag] = aloft ? ABREAST[p.id & 3] : def.as === 'rungs' ? [0, (p.id & 3) * 1.9] : ABREAST[0];
+        off -= own;
+        off = own + (Math.abs(off) > width ? off * 0.92 : Math.max(-width, Math.min(width, off + (wish.x * side[0] + wish.z * side[2]) * 2.4 * dt)));
+        const was = s.u;
+        s.u = Math.min(l.length, s.u + (def.speed ?? 7) * Math.min(1, 0.35 + s.t / 18) * dt - (s.t <= 60 ? lag / 60 : 0));
+        const at = along(l.points, l.along, s.u);
+        // Straight up a wall he keeps his face to it.
+        if (Math.hypot(at.dir[0], at.dir[2]) > 0.2 || !def.out) s.face = Math.atan2(-at.dir[0], -at.dir[2]);
+        off *= flat(at.dir);
+        const goal: Vec3 = [at.at[0] - at.dir[2] * off, p.position[1] + (at.at[1] - p.position[1]) * 0.3, at.at[2] + at.dir[0] * off], gap = Math.hypot(goal[0] - p.position[0], goal[1] - p.position[1], goal[2] - p.position[2]);
+        // Whoever is still short of where the stream begins is drawn to it first, and it waits for him. He used to be there at once, nine metres on.
+        if (gap > DRAWN + (def.speed ?? 7) * dt) s.u = was;
+        to(p, goal, gap > DRAWN + (def.speed ?? 7) * dt ? DRAWN / gap : 1);
+      }
+      p.stance = def.foot ? 'crouch' : 'dive';
+      if (s.u < l.length || (def.next && over(p, course, def.next))) return true;
+      // On his feet, on rungs or in water it is over with the line. Whoever was dragged along the ground lies there now, with a little of the way still in him, and gets up like anybody who has fallen.
+      if (!gait.on || def.foot || def.as === 'rungs' || def.afloat) Object.assign(s, { kind: 'rise', t: 0, n: RISE });
+      else {
+        const { dir } = along(l.points, l.along, l.length), on = Math.min(2, def.speed ?? 7);
+        p.velocity = [dir[0] * on, 0, dir[2] * on];
+        topple(p, LIES.most, false);
+      }
       return true;
     }
     // Still in the seat he has no room to turn round and aim.
     if (s.u < 1.2 && course.def.pieces?.some((o) => o.aboard === def.id)) p.aiming = false;
     const at = along(l.points, l.along, s.u), into = Math.hypot(l.out[0], l.out[1]) > 0 ? -(wish.x * l.out[0] + wish.z * l.out[1]) : 0;
     const drive = wish.x * at.dir[0] + wish.z * at.dir[2] + into * Math.abs(at.dir[1]) * (at.dir[1] < 0 ? -1 : 1);
-    if (kind === 'climb' && s.t > 6) {
+    if (kind === 'climb' && s.t > 6 && !def.holds) {
       if (pressed & B.crouch) { drop(p); return true; }
       if (pressed & B.jump) {
         const goal = next(p, course, -1, wish.strength > 0.3 ? wish : { x: -Math.sin(input.yaw), z: -Math.cos(input.yaw), strength: 1 }, false);
@@ -222,7 +305,11 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
         return true;
       }
     }
-    s.u += Math.max(-1, Math.min(1, drive)) * (def.speed ?? (kind === 'climb' ? 1.6 : 0.9)) * (p.aiming ? 0 : 1) * dt;
+    // Nobody climbs through the one before him. He slows down below his shoes, and goes on when that one does.
+    const room = kind === 'climb' && drive && !def.apart ? Math.max(0, Math.min(1, (others(p, s.on, s.u, crew, drive > 0) - CLEAR) / 0.4)) : 1;
+    s.u += room * Math.max(-1, Math.min(1, drive)) * (def.speed ?? (kind === 'climb' ? 1.6 : 0.9)) * (p.aiming ? 0 : 1) * dt;
+    // Along the first stretch of it. The rest of such a line only says how high it is.
+    if (def.apart) s.u = ownPlace(p, s.u, Math.hypot(...l.points[1].map((v, i) => v - l.points[0][i])));
     // In a seat, or where another line led here, there is no ground to step back on to. Whoever still pushes forward stays.
     if (s.u < 0 && course.hangs(def.id)) s.u = 0;
     const end = (s.u <= 0 && !course.hangs(def.id)) || s.u >= l.length;
@@ -261,7 +348,10 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
       const y = course.top(at[0], at[2], at[1] + 0.45);
       if (y > at[1] - 0.45) at[1] = y;
     }
-    to(p, at, 0.4);
+    // He goes there on his feet, however far it is, on a floor that may itself be going somewhere.
+    const was = place(course, s.on, s.u, -0.35 - back, 0, course.now - 1), own = at.map((v, i) => v - p.position[i]), lip = place(course, s.on, s.u, -0.35 - back, 0).map((v, i) => v - was[i]);
+    const left = own.map((v, i) => v - lip[i]), far = Math.hypot(...left), k = Math.min(0.4, HASTE / (far || 1));
+    to(p, p.position.map((v, i) => v + lip[i] + left[i] * k) as Vec3);
     return true;
   }
   // The rest is about edges.
@@ -279,19 +369,19 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
     if (s.t >= s.n) Object.assign(s, { kind: 'hang', t: 0, n: 0 });
     return true;
   }
+  /** Held from above he may already stand on something: his feet stay on it, they do not go into it. */
+  const lip = e.a[1] + e.ty * s.u, stands = (at: Vec3): Vec3 => { const y = floor ? floor(at[0], at[2], p.position[1] + 0.45) : -Infinity; if (y > at[1] && y < lip - KNEE) at[1] = y; return at; };
   if (kind === 'pull' || kind === 'lift') {
-    const k = s.t / s.n, low = HANG + (kind === 'lift' ? ARM : 0);
-    to(p, place(course, s.on, s.u, OFF - (OFF + 0.5) * soft((k - 0.5) / 0.5), low * (1 - soft(k / 0.7))), k < 1 && s.t < 4 ? 0.6 : 1);
-    if (s.t >= s.n) {
-      delete p.stunt;
-      p.velocity[0] = p.velocity[1] = p.velocity[2] = 0;
-      p.stance = 'stand';
-    }
+    // Two heaves with a moment between them: until his chest lies on the lip, then a knee comes over, then the rest of him. Not faster than arms are.
+    const k = s.t / s.n, rest = kind === 'lift' ? 0.1 : 0.05, first = even(k / 0.5), then = even((k - 0.5 - rest) / (0.5 - rest)), low = HANG + (kind === 'lift' ? ARM : 0), at = place(course, s.on, s.u, OFF - (OFF + 0.5) * soft((k - 0.45) / 0.55), low - (low - KNEE) * first - KNEE * then);
+    to(p, kind === 'lift' ? stands(at) : at);
+    if (s.t >= s.n) { delete p.stunt; p.velocity[0] = p.velocity[1] = p.velocity[2] = 0; p.stance = 'stand'; }
     return true;
   }
   // Hanging, by his own hands or somebody else's.
   const toward = -(wish.x * e.ox + wish.z * e.oz), side = wish.x * e.tx + wish.z * e.tz;
   if (kind === 'hang') {
+    if (def.apart) s.u = ownPlace(p, s.u, e.length);
     if (!p.aiming && Math.abs(side) > 0.25) {
       s.u += side * 1.1 * (input.buttons & B.sprint ? 1.5 : 1) * dt;
       const rim = Math.min(0.2, e.length / 2);
@@ -312,7 +402,7 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
         s.u = Math.max(rim, Math.min(e.length - rim, s.u));
       }
     }
-    if (s.t > 4 && pressed & B.crouch) {
+    if (s.t > 4 && pressed & B.crouch && !def.holds) {
       // Below the reach of his own hands, so that he does not catch it again at once.
       p.position[1] -= 0.3;
       p.velocity[0] = e.ox * 0.8;
@@ -321,22 +411,24 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
       drop(p);
       return true;
     }
-    const jumps = s.t > 4 && pressed & B.jump, look = -Math.sin(input.yaw) * e.ox - Math.cos(input.yaw) * e.oz;
-    const ready = s.t > SETTLE && (def.alone !== false || s.t > STUBBORN) && (!def.hand || s.t > WAIT);
+    const jumps = s.t > 4 && pressed & B.jump && !def.holds, look = -Math.sin(input.yaw) * e.ox - Math.cos(input.yaw) * e.oz;
+    // Not all four in the same tick.
+    const due = def.up !== undefined && def.on !== undefined ? course.age(course.piece(def.on)) >= def.up + (p.id % 4) * 0.13 : def.climbs !== undefined && s.t > def.climbs * 30;
+    const there = Math.hypot(...place(course, s.on, s.u, OFF, HANG).map((v, i) => v - p.position[i])) < 0.12, ready = there && def.up === undefined && s.t > SETTLE && (def.alone !== false || s.t > STUBBORN) && (!def.hand || s.t > WAIT);
     if (jumps) {
       const away = toward < -0.35 || (wish.strength < 0.3 && look > 0.5) || Math.abs(side) > 0.6;
       const goal = away ? next(p, course, s.on, wish.strength > 0.3 ? wish : { x: -Math.sin(input.yaw), z: -Math.cos(input.yaw), strength: 1 }, false) : next(p, course, s.on, wish, true);
       if (goal) { leap(p, course, goal); return true; }
       if (away) { push(p, e.ox, e.oz, wish); return true; }
     }
-    if ((ready && !p.aiming && (jumps || (toward > 0.5 && s.t > 14))) || (def.climbs !== undefined && s.t > def.climbs * 30)) {
+    if ((ready && !p.aiming && (jumps || (toward > 0.5 && s.t > 14))) || (due && there && s.t > SETTLE)) {
       const top = place(course, s.on, s.u, -0.5, -0.02);
       if (clear(top, 1.29)) {
         Object.assign(s, { kind: 'pull', t: 0, n: PULL });
         return true;
       }
       // Something stands up there: on hand over hand to the nearest place with room, where nobody has to ask for it.
-      if (def.climbs !== undefined && Math.abs(side) <= 0.25) for (let d = 0.25; d < 4; d += 0.25) {
+      if (due && Math.abs(side) <= 0.25) for (let d = 0.25; d < 4; d += 0.25) {
         const way = [d, -d].find((o) => s.u + o > 0.2 && s.u + o < e.length - 0.2 && clear(place(course, s.on, s.u + o, -0.5, -0.02), 1.29));
         if (way === undefined) continue;
         s.u += Math.sign(way) * 1.1 * dt;
@@ -344,7 +436,17 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
       }
     }
   }
-  to(p, place(course, s.on, s.u, OFF, HANG + (kind === 'held' ? ARM : 0)), s.t < SETTLE ? 0.38 : 1);
+  // However far it is, nobody is there at once. His arms take the speed he comes with, then they draw him to the lip as fast as arms can; deeper than they are long he does not go.
+  const depth = kind === 'held' ? HANG + ARM : HANG, eases = def.eases ?? SETTLE, hold = place(course, s.on, s.u, OFF, depth); if (kind === 'held') stands(hold);
+  const was = place(course, s.on, s.u, OFF, depth, course.now - 1), lipV = hold.map((v, i) => (kind === 'held' && i === 1 ? place(course, s.on, s.u, OFF, depth)[1] - was[1] : v - was[i]) / dt);
+  const own = p.velocity.map((v, i) => v - lipV[i]), want = hold.map((v, i) => (v - p.position[i]) * 11), fast = Math.hypot(...want), most = eases > SETTLE ? DRAWS * 0.7 : DRAWS;
+  if (fast > most) for (let i = 0; i < 3; i++) want[i] *= most / fast;
+  const change = want.map((v, i) => v - own[i]), hard = Math.hypot(...change), k = Math.min(1, TAKES / (hard || 1));
+  // There: from now on he goes where the lip goes.
+  if (s.t >= eases && fast < 0.6 && hard < TAKES) { to(p, hold); return true; }
+  const at = p.position.map((v, i) => v + (own[i] + change[i] * k + lipV[i]) * dt) as Vec3;
+  if (at[1] < hold[1] - GIVES) at[1] = Math.min(hold[1], Math.max(at[1], hold[1] - GIVES));
+  to(p, at);
   return true;
 }
 /** Off the wall and into the open, with nothing in reach. */
@@ -353,6 +455,7 @@ function push(p: PlayerState, ox: number, oz: number, wish: Wish) {
   p.velocity[0] = (out ? wish.x / len : ox) * 4.8;
   p.velocity[2] = (out ? wish.z / len : oz) * 4.8;
   p.velocity[1] = 5.4;
+  p.motion!.leap = 21;
   drop(p);
 }
 export const hands = { LIFT, ARM };
