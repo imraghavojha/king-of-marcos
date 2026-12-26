@@ -16,7 +16,7 @@ import { eyeHeight } from '../../../src/shared/movement.ts';
 import type { SimEvent, Snapshot, Vec3 } from '../../../src/shared/types.ts';
 import { levelFor, simBuild } from '../../lab/level.ts';
 import { person } from '../../lab/person.ts';
-import { Crew } from './crew.ts';
+import { Crew, UNEVEN } from './crew.ts';
 import { chord, solids, through, within, type P3, type Solid } from './solid.ts';
 import { Troop, points } from './troop.ts';
 import { Cases, type Case } from './cases.ts';
@@ -49,7 +49,7 @@ export async function play(mission: string, { seed = 1, minutes = 8, players = 4
   while (session.tick < minutes * 1800 && game.s.objective) {
     let events: SimEvent[]; const old = copy(snap);
     try { const out = session.step(people.map((p) => p.play(led(game, snap))), ...people.map((p) => p.look)); snap = out.snapshot; events = out.events; } catch (e) { end = String(e).slice(0, 200); break; }
-    const t = session.tick, now = snap, name = game.s.objective?.id ?? '', soldiers = now.soldiers, hits = events.filter((e) => e.type === 'explosion' || e.type === 'impact' || e.type === 'shot');
+    const t = session.tick, now = snap, name = game.s.objective?.id ?? '', soldiers = now.soldiers, hits = UNEVEN ? events : events.filter((e) => e.type === 'explosion' || e.type === 'impact' || e.type === 'shot');
     lenses.forEach((l, i) => { const p = now.players[i]; [l.chase.yaw, l.chase.pitch] = people[i].look; l.chase.update(STEP, p, p.position, world, l.camera, p.vehicle === null ? null : now.vehicles.find((c) => c.id === p.vehicle)?.kind ?? null); l.camera.updateMatrixWorld(); l.frustum.setFromProjectionMatrix(matrix.multiplyMatrices(l.camera.projectionMatrix, l.camera.matrixWorldInverse), l.camera.coordinateSystem); });
     const me = now.players[0], c = lenses[0].chase, eye: V = [me.position[0], me.position[1] + eyeHeight(me), me.position[2]];
     Object.assign(local, { state: me, position: [...me.position], yaw: c.yaw, pitch: c.pitch, zoom: c.zoom, shoulder: c.shoulder, aim: aimPoint(world, soldiers, DEATH, c.position.slice() as unknown as V, direction(c.yaw, c.pitch), eye), seen: [...me.position] });
