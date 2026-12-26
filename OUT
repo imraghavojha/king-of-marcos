@@ -1,0 +1,24 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+15-open-gym, 1, seed 1: 14:38 finished
+15-open-gym, 1, seed 2: 8:54 finished
+15-open-gym, 1, seed 3: 13:51 finished
+15-open-gym, 1, seed 4: 11:10 finished
+15-open-gym, 1, seed 5: 15:54 finished
+15-open-gym, 1, seed 6: 13:16 finished
+Player: ordinary.
+
+
+## 15-open-gym, alone, 6 games (seed 1, 2, 3, 4, 5, 6)
+finished 6 of 6; 8:54 to 15:54 minutes; downs in ten minutes 3.0 (bar 1 to 2.5: TOO MANY); longest quiet 46 s in officers at 8:13 (seed 4); put at the goal 2x: ready 3:41 (seed 1), ride 4:42 (seed 6); restarts 7x (seed 1: 2, seed 3: 1, seed 4: 1, seed 5: 2, seed 6: 1)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min | restarts, most in one game | longest in one place | ammo left, worst and middle | dry |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| stable | 6 | 0:20 to 1:51 | 78% | 12% | 5 s at 0:23 (seed 1) | 32 | 2.3 | 0 | 14 s | 9%, 81% | 4% |
+| ready | 6 | 0:34 to 4:25 | 97% | 22% | 6 s at 2:50 (seed 3) | 36 | 2.8 | 1 | 25 s | 20%, 38% | 7% |
+| stampede | 6 | 0:11 to 2:27 | 98% | 15% | 3 s at 3:23 (seed 1) | 68 | 2.8 | 0 | 32 s | 3%, 17% | 19% |
+| ride | 6 | 0:55 to 2:51 | 84% | 13% | 7 s at 2:24 (seed 2) | 31 | 2.2 | 0 | 18 s | 0%, 20% | 15% |
+| field | 6 | 0:39 to 0:46 | 17% | 2% | 9 s at 5:30 (seed 1) | 26 | 4.8 | 0 | 29 s | 0%, 17% | 30% |
+| duel | 6 | 1:48 to 2:59 | 84% | 37% | 19 s at 4:35 (seed 4) | 62 | 7.9 | 1 | 34 s | 5%, 24% | 29% |
+| officers | 6 | 2:45 to 4:00 | 52% | 5% | 46 s at 8:13 (seed 4) | 18 | 0.0 | 0 | 68 s | 1%, 4% | 4% |
+| ridge | 6 | 0:22 to 0:23 | 9% | 0% | 6 s at 12:18 (seed 5) | 0 | 0.0 | 0 | 1 s | 1%, 4% | 0% |
+| last | 6 | 0:00 | 0% | 0% | 1 s at 10:54 (seed 1) | 0 | 0.0 | 0 | 1 s | 1%, 4% | - |
