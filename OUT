@@ -1,0 +1,95 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+state under, board.ts 3250498222 20215
+=== seed 1 crew 1
+10.0 min in 111 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **06-home-court** | **all** | **101** | 145 | 16 | 427 | 0 | 1, 10 min |
+| 06 | soldiers above the floor | 63 | 75 | 0 | 0 | | |
+| 06 | soldiers appears in sight | 28 | 28 | 0 | 0 | | |
+| 06 | soldiers vanishes in sight | 6 | 6 | 0 | 0 | | |
+| 06 | soldiers in another body | 2 | 5 | 3 | 9 | | |
+| 06 | soldiers in a wall, house or prop | 1 | 16 | 0 | 0 | | |
+| 06 | people of the stage in another body | 1 | 7 | 0 | 2 | | |
+| 06 | soldiers turns at once | 0 | 0 | 12 | 414 | | |
+| 06 | soldiers jumps | 0 | 7 | 0 | 0 | | |
+| 06 | players jumps | 0 | 0 | 1 | 1 | | |
+| 06 | people of the stage jumps | 0 | 1 | 0 | 0 | | |
+| 06 | people of the stage in a wall, house or prop | 0 | 0 | 0 | 1 | | |
+
+### 06-home-court
+1. **home#** above the floor, act star: 74 cases, 74 severe, 62 of them in sight, in 1 of 1 games. 4.51 m above it for 39.4 s, 28.7 m from a player at 9:46 (step 17580), alone, seed 1. At 658.0 -36.2 104.0; 651.1 -36.2 109.0; 662.0 -36.2 110.9.
+2. **host#** appears in sight, act out: 18 cases, 18 severe, 18 of them in sight, in 1 of 1 games. for 0.0 s, 29.1 m from a player at 3:23 (step 6113), alone, seed 1. At 597.0 -36.1 178.0; 597.0 -36.1 188.0.
+3. **pushers** appears in sight, act board: 7 cases, 7 severe, 7 of them in sight, in 1 of 1 games. for 0.0 s, 27.5 m from a player at 6:20 (step 11409), alone, seed 1. At 569.7 -36.1 81.3.
+4. **sim/leaves#** vanishes in sight, act board: 5 cases, 5 severe, 5 of them in sight, in 1 of 1 games. for 0.0 s, 8.7 m from a player at 6:29 (step 11670), alone, seed 1. At 577.5 -36.1 83.3; 613.0 -36.1 81.9.
+5. **van** appears in sight, act out: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. for 0.0 s, 24.1 m from a player at 3:23 (step 6113), alone, seed 1. At 596.5 -36.1 173.0.
+6. **flood#** in another body, act board: 3 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In man flood3/spearman, 0.34 m for 2.8 s, 12 m from a player at 6:21 (step 11444), alone, seed 1. At 585.6 -36.1 82.7. Moved by `src/sim/scatter.ts:178 < src/sim/scatter.ts:432`
+7. **somebody of the stage person:SE#** in another body, act pens: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In person somebody of the stage person:student (run), 0.33 m for 4.4 s, 1.9 m from a player at 1:56 (step 3507), alone, seed 1. At 600.5 -36.0 87.6.
+8. **siege#** in a wall, house or prop, act dark: 3 cases, 3 severe, 1 of them in sight, in 1 of 1 games. In piece cheekSouth, 0.27 m for 2.4 s, 7.8 m from a player at 7:40 (step 13815), alone, seed 1. At 582.5 -36.1 89.4. Moved by `src/sim/recovery.ts:131 < src/sim/recovery.ts:271`
+9. **siege#** above the floor, act dark: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. 0.37 m above it for 1.4 s, 10.8 m from a player at 7:13 (step 13013), alone, seed 1. At 585.3 -34.6 87.5.
+10. **flood#** vanishes in sight, act board: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. for 0.0 s, 25.7 m from a player at 6:36 (step 11880), alone, seed 1. At 596.0 -36.0 70.9.
+drawn, not solid beside the ways, 9 kinds of place: strahan stair (steelDeck) at 586.06 -35.32 65.88 (men); strahan stair (slab) at 628.21 -35.44 89.43 (men); strahan wall (brick) at 566.72 -35.68 84.1 (men); strahan floor (slab) at 604.63 -35.43 142.34 (men); strahan wall (metalSheet) at 580.47 -35.29 80.31 (men); strahan wall (woodDoor) at 615.87 -35.37 132.34 (men); strahan wall (concrete) at 631.19 -35.09 81.54 (men); jowers wall (brick) at 600.85 -35.47 162.52 (men)
+=== seed 2 crew 1
+10.6 min in 115 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **06-home-court** | **all** | **109** | 152 | 14 | 319 | 0 | 1, 11 min |
+| 06 | soldiers above the floor | 56 | 72 | 0 | 0 | | |
+| 06 | soldiers appears in sight | 34 | 34 | 0 | 0 | | |
+| 06 | soldiers vanishes in sight | 11 | 11 | 0 | 0 | | |
+| 06 | people of the stage in another body | 4 | 9 | 0 | 0 | | |
+| 06 | soldiers in a wall, house or prop | 2 | 11 | 0 | 0 | | |
+| 06 | soldiers jumps | 1 | 9 | 0 | 0 | | |
+| 06 | people of the stage in a wall, house or prop | 1 | 1 | 0 | 2 | | |
+| 06 | soldiers turns at once | 0 | 0 | 8 | 307 | | |
+| 06 | soldiers in another body | 0 | 2 | 4 | 8 | | |
+| 06 | players jumps | 0 | 0 | 2 | 2 | | |
+| 06 | people of the stage jumps | 0 | 2 | 0 | 0 | | |
+| 06 | soldiers in a moving piece | 0 | 1 | 0 | 0 | | |
+
+### 06-home-court
+1. **home#** above the floor, act star: 71 cases, 71 severe, 55 of them in sight, in 1 of 1 games. 4.51 m above it for 47.3 s, 28.8 m from a player at 10:08 (step 18244), alone, seed 2. At 658.0 -36.2 104.0; 651.1 -36.2 109.0; 662.0 -36.2 110.9.
+2. **host#** appears in sight, act out: 22 cases, 22 severe, 22 of them in sight, in 1 of 1 games. for 0.0 s, 28.5 m from a player at 3:30 (step 6329), alone, seed 2. At 596.0 -36.1 178.0; 596.0 -36.1 188.0.
+3. **sim/leaves#** vanishes in sight, act board: 9 cases, 9 severe, 9 of them in sight, in 1 of 1 games. for 0.0 s, 8.5 m from a player at 6:55 (step 12450), alone, seed 2. At 575.9 -36.1 83.5.
+4. **pushers** appears in sight, act board: 8 cases, 8 severe, 8 of them in sight, in 1 of 1 games. for 0.0 s, 27.7 m from a player at 6:46 (step 12193), alone, seed 2. At 569.7 -36.1 81.3.
+5. **van** appears in sight, act out: 4 cases, 4 severe, 4 of them in sight, in 1 of 1 games. for 0.0 s, 23.5 m from a player at 3:30 (step 6329), alone, seed 2. At 596.5 -36.1 173.0.
+6. **torch#** vanishes in sight, act zero: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. for 0.0 s, 22 m from a player at 8:48 (step 15847), alone, seed 2. At 609.4 -36.1 87.2.
+7. **somebody of the stage person:SW#** in another body, act missing, star: 4 cases, 4 severe, 1 of them in sight, in 1 of 1 games. In person somebody of the stage person:nurse (run), 0.27 m for 45.3 s, 8.9 m from a player at 10:29 (step 18897), alone, seed 2. At 598.5 -36.1 120.7; 600.5 -36.1 98.4; 591.5 -36.0 85.5.
+8. **somebody of the stage person:NE#** in another body, act missing, star: 2 cases, 2 severe, 1 of them in sight, in 1 of 1 games. In person somebody of the stage person:janitor (run), 0.32 m for 43.4 s, 15.5 m from a player at 10:30 (step 18906), alone, seed 2. At 598.5 -36.1 110.5; 574.5 -28.8 95.5.
+9. **somebody of the stage person:NW#** in another body, act missing, star: 2 cases, 2 severe, 1 of them in sight, in 1 of 1 games. In person somebody of the stage person:coach (run), 0.32 m for 46.9 s, 6.4 m from a player at 10:29 (step 18897), alone, seed 2. At 597.5 -36.0 98.2; 574.5 -28.9 92.5.
+10. **somebody of the stage person:SE#** in another body, act star: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In person somebody of the stage person:student (run), 0.34 m for 42.1 s, 17.6 m from a player at 10:30 (step 18906), alone, seed 2. At 574.5 -28.8 96.5.
+drawn, not solid beside the ways, 9 kinds of place: strahan stair (steelDeck) at 586.88 -35.56 72.06 (men); strahan stair (slab) at 630.83 -35.27 88.82 (men); strahan wall (brick) at 569.25 -34.73 110.51 (men); strahan floor (slab) at 604.63 -35.43 142.34 (men); strahan wall (woodDoor) at 615.87 -35.37 132.34 (men); strahan wall (metalSheet) at 580.47 -35.29 80.31 (men); strahan column (steelColumn) at 605.52 -34.63 124.73 (men); jowers wall (brick) at 597.81 -35.47 162.63 (men)
+=== seed 1 crew 4
+9.4 min in 232 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **06-home-court** | **all** | **158** | 218 | 186 | 664 | 0 | 1, 9 min |
+| 06 | soldiers above the floor | 70 | 71 | 0 | 0 | | |
+| 06 | soldiers appears in sight | 31 | 31 | 0 | 0 | | |
+| 06 | players in another body | 28 | 28 | 8 | 8 | | |
+| 06 | soldiers in a wall, house or prop | 10 | 42 | 0 | 1 | | |
+| 06 | people of the stage in another body | 6 | 7 | 1 | 1 | | |
+| 06 | soldiers vanishes in sight | 6 | 6 | 0 | 0 | | |
+| 06 | soldiers jumps | 3 | 21 | 0 | 0 | | |
+| 06 | soldiers in another body | 2 | 5 | 14 | 18 | | |
+| 06 | people of the stage in a wall, house or prop | 2 | 2 | 0 | 2 | | |
+| 06 | soldiers turns at once | 0 | 0 | 149 | 613 | | |
+| 06 | dogs turns at once | 0 | 0 | 10 | 17 | | |
+| 06 | people of the stage in the floor | 0 | 0 | 2 | 2 | | |
+| 06 | dogs in a wall, house or prop | 0 | 2 | 0 | 0 | | |
+| 06 | players jumps | 0 | 0 | 2 | 2 | | |
+| 06 | soldiers in a moving piece | 0 | 2 | 0 | 0 | | |
+| 06 | soldiers in the floor | 0 | 1 | 0 | 0 | | |
+
+### 06-home-court
+1. **home#** above the floor, act star: 70 cases, 70 severe, 70 of them in sight, in 1 of 1 games. 4.51 m above it for 47.2 s, 27 m from a player at 8:54 (step 16041), 4 players, seed 1. At 651.1 -36.2 108.0; 660.0 -36.2 104.0; 664.0 -36.2 110.9.
+2. **players** in another body, act yard, pens, out, missing, board, dark, zero, roof: 35 cases, 28 severe, 28 of them in sight, in 1 of 1 games. In player player dhruv, 0.37 m for 15.6 s, 0 m from a player at 0:12 (step 361), 4 players, seed 1. At 632.0 -36.1 145.7; 635.2 -36.1 109.5; 614.4 -36.1 54.0; 601.6 -36.1 41.7.
+3. **host#** appears in sight, act out: 19 cases, 19 severe, 19 of them in sight, in 1 of 1 games. for 0.0 s, 29 m from a player at 2:48 (step 5067), 4 players, seed 1. At 596.0 -36.1 178.0; 599.0 -36.1 188.0.
+4. **pushers** appears in sight, act board: 10 cases, 10 severe, 10 of them in sight, in 1 of 1 games. for 0.0 s, 25.4 m from a player at 5:46 (step 10387), 4 players, seed 1. At 569.7 -36.1 81.3.
+5. **sim/leaves#** vanishes in sight, act board: 5 cases, 5 severe, 5 of them in sight, in 1 of 1 games. for 0.0 s, 6.7 m from a player at 5:55 (step 10662), 4 players, seed 1. At 578.7 -36.1 83.3.
+6. **night#** in a wall, house or prop, act dark: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. In piece rowsNorth, from one side to the other, 0.44 m for 10.7 s, 8.1 m from a player at 7:22 (step 13282), 4 players, seed 1. At 583.9 -36.1 76.9. Moved by `src/sim/answers.ts:515 < src/sim/answers.ts:508`
+7. **somebody of the stage person:SW#** in another body, act missing, star: 3 cases, 3 severe, 2 of them in sight, in 1 of 1 games. In person somebody of the stage person:nurse (run), 0.37 m for 42.7 s, 13.5 m from a player at 9:16 (step 16704), 4 players, seed 1. At 598.5 -36.1 113.1; 600.5 -36.1 98.5; 574.5 -28.8 94.5.
+8. **somebody of the stage person:NE#** in another body, act missing, star: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In person somebody of the stage person:janitor (run), 0.33 m for 41.1 s, 15.1 m from a player at 9:16 (step 16704), 4 players, seed 1. At 598.5 -36.1 110.2; 574.5 -28.8 95.5.
+9. **night#** in a wall, house or prop, act dark: 4 cases, 4 severe, 2 of them in sight, in 1 of 1 games. In piece cheekNorth, from one side to the other, 0.44 m for 3.9 s, 9.7 m from a player at 7:22 (step 13268), 4 players, seed 1. At 582.5 -36.1 75.3. Moved by `src/sim/recovery.ts:131 < src/sim/recovery.ts:271`
+10. **night#** in a wall, house or prop, act dark: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In piece rowsSouth, 0.27 m for 11.0 s, 4.9 m from a player at 7:20 (step 13205), 4 players, seed 1. At 584.5 -36.1 83.6. Moved by `src/sim/recovery.ts:133 < src/sim/recovery.ts:271`
+drawn, not solid beside the ways, 10 kinds of place: strahan stair (steelDeck) at 585.5 -34.93 65.9 (men); strahan stair (slab) at 630.83 -35.27 88.82 (men); strahan wall (brick) at 631.2 -35.3 67.58 (men); strahan floor (slab) at 635.72 -36.11 42.32 (men); strahan column (steelColumn) at 603.16 -34.54 119.03 (men); strahan wall (metalSheet) at 579.96 -35.29 66.37 (men); strahan wall (concrete) at 638.16 -35.62 68.26 (men); strahan column (concrete) at 639.55 -35.55 76.06 (men)
