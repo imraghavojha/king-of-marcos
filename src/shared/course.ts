@@ -736,7 +736,18 @@ export class Course {
       const { half } = loose[k], grip = Math.sin(loose[k].grip ?? 0.3), speed = Math.hypot(s.vx, s.vz), rest = (): Slide => (s.vx || s.vz ? { ...s, vx: 0, vz: 0 } : s);
       if (speed < 0.05 && tilt < grip) return rest();
       const rub = speed > 0.05 ? (9.8 * grip * 0.7 * dt) / speed : 0, keep = Math.max(0, 1 - rub);
-      const vx = s.vx * keep + gx * 9.8 * dt, vz = s.vz * keep + gz * 9.8 * dt, x = s.at[0] + vx * dt, z = s.at[2] + vz * dt, y = s.at[1], wide = Math.min(half[0], half[2]);
+      let vx = s.vx * keep + gx * 9.8 * dt, vz = s.vz * keep + gz * 9.8 * dt;
+      // Two things do not slide into each other. What it still has of its way goes past the other one.
+      for (let j = 0; j < last.length; j++) {
+        const o = last[j];
+        if (j === k || o.off || Math.abs(o.at[1] - s.at[1]) > half[1] + loose[j].half[1]) continue;
+        const X = o.at[0] - s.at[0], Z = o.at[2] - s.at[2], d = Math.hypot(X, Z), room = apart(loose[k], loose[j]);
+        if (d < 1e-6 || d > room + 0.2) continue;
+        // As fast as it goes away from him he may follow.
+        const to = (vx * X + vz * Z) / d, may = Math.max(0, (o.vx * X + o.vz * Z) / d, (d - room) / dt);
+        if (to > may) { vx -= ((to - may) * X) / d; vz -= ((to - may) * Z) / d; }
+      }
+      const x = s.at[0] + vx * dt, z = s.at[2] + vz * dt, y = s.at[1], wide = Math.min(half[0], half[2]);
       const over = (b: Flat, grow: number) => { const u = x - b.x, w = z - b.z; return Math.abs(u * b.c - w * b.q) < b.w + grow && Math.abs(u * b.q + w * b.c) < b.d + grow; };
       const stops = (b: Flat) => b.top > y + 0.15 && b.foot < y + half[1] && over(b, wide);
       // It stops at a block that stands in its way, most likely the one it already leans on, and leaves where no block is under it.
@@ -749,6 +760,8 @@ export class Course {
     steps.push(still && next.every((s, k) => s === last[k]) ? last : next);
   }
 }
+/** Metres between the middles of two loose things: about where their sides touch, or as near as they were put, like a chair under its desk. */
+const apart = (a: Loose, b: Loose) => Math.min(0.9 * ((a.half[0] + a.half[2] + b.half[0] + b.half[2]) / 2), Math.hypot(a.at[0] - b.at[0], a.at[2] - b.at[2]));
 /** A block, seen from above. */
 interface Flat { x: number; z: number; c: number; q: number; w: number; d: number; top: number; foot: number }
 /** The loose things of a piece, tick by tick. `turn`: ticks after the start at which it went over to `then`. `by`: what each one leans on. */
