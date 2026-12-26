@@ -38,6 +38,7 @@ export class Players {
     if (p.stance !== t.stance) {
       if (t.stance === 'air' && t.fall > 2 && !swims && p.vehicle === null) {
         this.steps.land(p.id);
+        if (own && !p.under && !p.stunt && t.fall >= 8) this.scene.lungs.land(t.fall);
         const foot = ground(x, y, z), hard = foot === 'foot.concrete' || foot === 'foot.tile' || foot === 'foot.metal';
         const load = Math.min(1, (t.fall - 2) / 7);
         // The existing landing take contains concrete. Sink that layer into softer ground.

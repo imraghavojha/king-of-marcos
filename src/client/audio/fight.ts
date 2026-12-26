@@ -41,6 +41,7 @@ export class Fight {
   private arrows = 0; private arrowsAt = -1; private volleyAt = -10;
   private shoutAt = -20;
   private lastRing = -20;
+  private splashAt = -1;
   private deafUntil = 0;
   private readonly bases = new Map<number, number>();
   /** Broken panels gathered over one frame, so a falling wall is one event and not two hundred. */
@@ -48,7 +49,7 @@ export class Fight {
 
   constructor(scene: Scene) { this.scene = scene; }
 
-  reset() { this.shoutAt = -20; this.bursts.clear(); this.heat = 0; this.roarUntil = 0; this.arrows = 0; this.broken = 0; }
+  reset() { this.splashAt = -1; this.shoutAt = -20; this.bursts.clear(); this.heat = 0; this.roarUntil = 0; this.arrows = 0; this.broken = 0; }
   open() { this.bases.clear(); this.scene.ctx.level?.world.boxes.forEach((box) => { if (!this.bases.has(box.b)) this.bases.set(box.b, box.base); }); }
 
   events(events: SimEvent[]) {
@@ -174,6 +175,18 @@ export class Fight {
     if (e.unit === 'drummer') this.scene.tide.down(x, y, z);
     // Whom they looked up to. Then even the back rows know it.
     if (e.unit === 'boss') { this.scene.mass.still(2.6, 0.5); this.scene.music.hush(5, 0.12); } else if (e.unit === 'sergeant' || e.unit === 'bearer') this.scene.mass.still(1.3, 0.35, 0.7);
+    // The crest can carry a whole file away at once. Hear the nearby entries into water,
+    // not a second landing on stone for every man downstream.
+    const flood = this.scene.ctx.snapshot?.flood;
+    if (e.cause === 'fall' && this.scene.mission.startsWith('07') && flood && flood.crest > 0 &&
+        flood.frontZ > flood.startZ && this.scene.ground(x, y, z) === 'foot.water') {
+      if (!this.scene.touch.grounded && mixer.now >= this.splashAt && mixer.distance(x, y, z) < 13) {
+        this.splashAt = mixer.now + 0.48 + Math.random() * 0.32;
+        mixer.play('splash.big', x, y, z, heavy ? -4 : -8, 0, heavy ? 0.85 : 1);
+      }
+      if (mixer.distance(x, y, z) < 9) voices.pain(x, y + 1.4, z, true, e.look, e.unit);
+      return;
+    }
     if (!this.scene.touch.grounded) mixer.play(heavy ? 'plate.fall' : 'body.fall', x, y - 0.8, z, 0, 0, 1, 0.38 + Math.random() * 0.25);
     voices.pain(x, y + 1.4, z, true, e.look, e.unit);
   }

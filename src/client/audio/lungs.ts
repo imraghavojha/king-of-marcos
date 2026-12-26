@@ -18,6 +18,12 @@ export class Lungs {
   constructor(scene: Scene) { this.scene = scene; }
   reset() { this.effort = this.pant = this.at = 0; this.out = false; this.health = 100; }
 
+  /** A hard landing knocks the air out. Use the same lungs as running and swimming. */
+  land(speed: number) {
+    this.effort = Math.max(this.effort, Math.min(0.64, 0.49 + (speed - 8) * 0.03));
+    this.at = Math.max(this.at, this.scene.mixer.now + 0.26);
+  }
+
   update(dt: number, p: PlayerState) {
     const { mixer, tells } = this.scene, speed = Math.hypot(p.velocity[0], p.velocity[2]), riding = p.vehicle !== null, low = p.stance === 'crouch', boss = tells.lungs(dt, speed, low, riding);
     if (p.health < this.health - 4) this.effort = Math.min(1, this.effort + 0.12 + (this.health - p.health) / 160);
@@ -32,7 +38,8 @@ export class Lungs {
     if (mixer.now < this.at) return;
     const kind = effortOf(e), whole = 1 / pace(e), r = Math.random(), db = (boss ?? -99) > -Infinity && boss !== null ? Math.max(boss, 0) + 3 : -8 + 8 * Math.min(1, (e - REST) / 0.55);
     // Never a clock: short ones, long ones, and now and then one that waits because he swallows or listens.
-    mixer.play(`breath.${this.out ? 'out' : 'in'}.${kind}`, 0, 0, 0, db - r * 3, FLAT | BARE, 0.95 + Math.random() * 0.1);
+    const quiet = boss === null && (this.scene.cues.speaks || mixer.now < this.scene.friends.until) ? 8 : 0;
+    mixer.play(`breath.${this.out ? 'out' : 'in'}.${kind}`, 0, 0, 0, db - r * 3 - quiet, FLAT | BARE, 0.95 + Math.random() * 0.1);
     this.at = mixer.now + whole * (this.out ? 0.56 : 0.44) * (0.82 + Math.random() * 0.4) + (this.out && Math.random() < 0.14 ? 0.35 + Math.random() * 0.4 : 0);
     this.out = !this.out;
   }

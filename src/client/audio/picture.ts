@@ -18,8 +18,8 @@ interface Lead {
   acts?: RegExp;
   /** A signal that ends it, and one that brings it back. */
   off?: RegExp; on?: RegExp;
-  /** So many blows, at least and at most, and then so many seconds without. Always from the same two places. */
-  bouts?: readonly [number, number, number, number];
+  /** Its mission supplies the rhythm and position through a signal. */
+  signalled?: true;
   /** Goes on in a fight. The others leave the stage. */
   brave?: boolean;
 }
@@ -80,7 +80,7 @@ export const PICTURES: Record<string, Picture> = {
   '13': { leads: [{ id: 'rain.tin', db: -3, up: 3, only: 'out', brave: true }, { id: 'hazard.tick', db: -5, round: 6, off: /^(bus\/go|hook\/on)$/ }, { id: 'axle', every: [4, 9], round: 46, acts: /^(queue|tower)$/, brave: true, off: /^(tower\/falls|big\/falls)$/ }], silent: { ...NOBODY }, begin: [4, 6], end: { id: 'hazard.tick', every: [7, 7], quiet: 6 },
     warn: /^(tower\/creak|big\/comes)$/, first: /^(tower\/bridge|big\/rams)$/, worse: /^(big\/(across|taut|tips)|bridge\/tips|hook\/taut)$/, finish: /^(tower\/falls|big\/falls)$/, after: /^big\/(look|over)/, blows: /^(tower\/(bridge|falls)|big\/(rams|tips|falls)|bridge)/ },
   // Two smiths who never quite agree on the beat, in rooms that hum.
-  '14': { leads: [{ id: 'forge.hammer', every: [0.66, 1.14], round: 27, db: -6, bouts: [3, 7, 6, 13], off: /^(boiler\/burst|bell\/rung)$/ }, { id: 'lab.hum', only: 'in' }], silent: { ...NOBODY }, begin: [4, 5], end: { id: 'lab.hum', every: [7, 7], quiet: 6 },
+  '14': { leads: [{ id: 'forge.hammer', signalled: true }, { id: 'lab.hum', only: 'in' }], silent: { ...NOBODY }, begin: [4, 5], end: { id: 'lab.hum', every: [7, 7], quiet: 6 },
     warn: /^(gun\/turns|boiler\/valve)$/, first: /^gun\/lit$/, worse: /^boiler\/burst$/, finish: /^(store\/gone|gun\/hits)$/, blows: /^(boiler|store|gun\/hits)/ },
   // Cloth in the wind, horses that breathe, water with nobody in it.
   '15': { leads: [{ id: 'horse.snort', db: -7, every: [3, 9], round: 13, acts: /^(stable|stampede)$/ }, { id: 'pool.lap', only: 'in' }, { id: 'flag.flap', every: [2.4, 8], round: 15, up: 5, only: 'out' }], silent: { crickets: true, train: true, caller: true }, begin: [4, 6], end: { id: 'flag.flap', every: [1.6, 5], quiet: 6 },
@@ -102,7 +102,7 @@ export class Pictures {
   private picture: Picture = PLAIN; private key = '';
   private blowAt = -1;
   private born = -1; private stageAt = 0; private worst = 0; private afterAt = 0; private overAt = -1; private endAt = 0; private warnedAt = -99;
-  private readonly at = new Float64Array(4); private readonly shut = [false, false, false, false]; private spoons = 8; private bout = 0; private side = 0;
+  private readonly at = new Float64Array(4); private readonly shut = [false, false, false, false]; private spoons = 8;
   constructor(scene: Scene) { this.scene = scene; }
 
   /** Back to a checkpoint. The place is already known, so it does not introduce itself again. */
@@ -142,7 +142,7 @@ export class Pictures {
     const step = this.stage === 'after' ? -14 * Math.max(0, 1 - (now - this.stageAt) / 16) : this.stage === 'warn' ? 2 : 0;
     for (let k = 0; k < leads.length; k++) {
       const l = leads[k];
-      if (this.shut[k] || (alone && k > 0) || (l.acts && !l.acts.test(act))) continue;
+      if (l.signalled || this.shut[k] || (alone && k > 0) || (l.acts && !l.acts.test(act))) continue;
       const share = l.only === 'in' ? inside : l.only === 'out' ? 1 - inside : 1, heat = l.brave ? 0 : fight.heat;
       if (share < 0.12 || heat > 0.45) continue;
       const db = (l.db ?? 0) + step + 20 * Math.log10(share) - heat * 14;
@@ -151,13 +151,12 @@ export class Pictures {
         const slow = l.id === 'spoon' ? 8 / Math.max(1, this.spoons) : 1;
         this.at[k] = now + (l.every[0] + Math.random() * (l.every[1] - l.every[0])) * slow;
         if (l.id === 'spoon' && this.spoons < 1) continue;
-        if (l.bouts && --this.bout < 0) { const [least, most, from, to] = l.bouts; this.bout = least + Math.floor(Math.random() * (most - least + 1)); this.at[k] = now + from + Math.random() * (to - from); continue; }
         this.strike(l, db);
       } else mixer.hold(KEY[k], l.id, mixer.ear.x + (l.round ?? 0) * 0.8, mixer.ear.y + (l.up ?? 0), mixer.ear.z - (l.round ?? 0) * 0.6, db, l.round || l.up ? OPEN : FLAT);
     }
   }
   private strike(l: Lead, db: number) {
-    const { mixer } = this.scene, a = l.bouts ? 0.9 + (this.side ^= 1) * 0.35 : Math.random() * 6.283, d = (l.round ?? 0) * (l.bouts ? 1 : 0.7 + Math.random() * 0.6), e = mixer.ear;
+    const { mixer } = this.scene, a = Math.random() * 6.283, d = (l.round ?? 0) * (0.7 + Math.random() * 0.6), e = mixer.ear;
     mixer.play(l.id, e.x + Math.cos(a) * d, e.y + (l.up ?? (d > 12 ? 2 : -0.6)), e.z + Math.sin(a) * d, db, d > 20 ? OPEN : 0);
   }
 

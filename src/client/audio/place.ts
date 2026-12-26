@@ -20,6 +20,12 @@ export class Surroundings {
   flood(phase: string) {
     const now = this.scene.mixer.now;
     if (phase === 'dam/breaks') { this.waveAt = now; this.thunderAt = now + 35; }
+    // A random thunderclap must not steal one of the two thunder channels
+    // from a visible flash. Leave the final rumble alone as it recedes.
+    if (phase.startsWith('storm/strikes/') || phase === 'storm/last') {
+      this.thunderAt = Math.max(this.thunderAt, now + 15);
+      if (phase === 'storm/strikes/0') this.scene.mixer.cut('thunder.', 0.26);
+    }
     if (phase === 'wave/takes' || phase === 'wave/after' || phase === 'storm/last') this.waveAt = -100;
   }
   reset() { this.waveAt = -100; this.floodlights = false; this.neon = this.sign(); }
