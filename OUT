@@ -1,0 +1,31 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+=== whole
+catch: handL jumps 73 cm in one frame at 1.17 s
+whole again 1
+=== whole2
+catch: handL jumps 73 cm in one frame at 1.17 s
+=== alt
+cp: cannot stat 'tools/lab/zz-alt/animator.j': No such file or directory
+cp: cannot stat 'tools/lab/zz-alt/stunts.j': No such file or directory
+cp: cannot stat 'tools/lab/zz-alt/course.j': No such file or directory
+cp: cannot stat 'tools/lab/zz-alt/heave-look.j': No such file or directory
+catch: handL jumps 73 cm in one frame at 1.17 s
+=== joined
+tar (child): tools/lab/zz-alt/joined.tgz: Cannot open: No such file or directory
+tar (child): Error is not recoverable: exiting now
+tar: Child returned status 2
+tar: Error is not recoverable: exiting now
+catch: handL jumps 73 cm in one frame at 1.17 s
+=== animator
+cp: cannot stat 'tools/lab/zz-alt/animator.j': No such file or directory
+catch: fingBL jumps 73 cm in one frame at 1.17 s
+=== stunts
+cp: cannot stat 'tools/lab/zz-alt/stunts.j': No such file or directory
+catch: handL jumps 73 cm in one frame at 1.17 s
+=== zero
+ok 1 - under the roof nothing is drawn across his chest: rails to the hip, and above them only what holds him in
+ok 2 - zero: whoever walks is one of them, whoever runs is looked at once, and whoever shoots has begun it again
+ok 3 - the roof: up the ladder on foot, a man with a sword, a cable, and down by the banner
+ok 4 - nobody has to go up there twice: whoever falls off the roof is alive, and the arrow leads him back
+# pass 4
+# fail 0
