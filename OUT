@@ -1,0 +1,176 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: down a block his hips do not sink away from the lens
+ok 1 - down a block his hips do not sink away from the lens
+  ---
+  duration_ms: 21757.397225
+  type: 'test'
+  ...
+# Subtest: his head dips less in the picture for it, by a quarter on average
+ok 2 - his head dips less in the picture for it, by a quarter on average
+  ---
+  duration_ms: 90122.791216
+  type: 'test'
+  ...
+# Subtest: the lens comes to rest wherever he stands: arba
+ok 3 - the lens comes to rest wherever he stands: arba
+  ---
+  duration_ms: 25796.263736
+  type: 'test'
+  ...
+# Subtest: the lens comes to rest wherever he stands: toproom
+ok 4 - the lens comes to rest wherever he stands: toproom
+  ---
+  duration_ms: 19732.737635
+  type: 'test'
+  ...
+# Subtest: the lens comes to rest wherever he stands: library
+ok 5 - the lens comes to rest wherever he stands: library
+  ---
+  duration_ms: 17366.104445
+  type: 'test'
+  ...
+# Subtest: and where it once did not: arba 3515.53 -25.36 -294.06
+ok 6 - and where it once did not: arba 3515.53 -25.36 -294.06
+  ---
+  duration_ms: 10489.919073
+  type: 'test'
+  ...
+# Subtest: and where it once did not: arba 3506.09 -26.364 -277.907
+ok 7 - and where it once did not: arba 3506.09 -26.364 -277.907
+  ---
+  duration_ms: 6830.893564
+  type: 'test'
+  ...
+# Subtest: and where it once did not: library -388.708 3.18 31.434
+ok 8 - and where it once did not: library -388.708 3.18 31.434
+  ---
+  duration_ms: 4578.0802
+  type: 'test'
+  ...
+# Subtest: and where it once did not: toproom -164.987 -25.4 666.126
+ok 9 - and where it once did not: toproom -164.987 -25.4 666.126
+  ---
+  duration_ms: 2787.465759
+  type: 'test'
+  ...
+# plays differently from step 30, but everybody round him is as recorded
+# plays differently from step 30, but everybody round him is as recorded
+# Subtest: through the lens: 2
+ok 10 - through the lens: 2
+  ---
+  duration_ms: 6295.529311
+  type: 'test'
+  ...
+# Subtest: through the lens: 9
+ok 11 - through the lens: 9
+  ---
+  duration_ms: 8819.608555
+  type: 'test'
+  ...
+# Subtest: through the lens: 12
+not ok 12 - through the lens: 12
+  ---
+  duration_ms: 2683.982937
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030733-61306/tree/tests/characters/through.test.ts:17:48'
+  failureType: 'testCodeFailure'
+  error: |-
+    12: 62 s. Hidden 0.00 s (longest 0.00), nearer than 1.8 m outside or 1 inside 0.00 s (least 9.00 and 1.25), half gone on more than 5 % 0.00 s, something within 1.2 m on more than 5 % 0.00 s, a wall cut away 6 times (8 at once), 0.62 s, his back in the middle 0.43 s, turned aside 0.18 s, a wall smears past 0.18 s, leaps 0, largest step in size 3 %
+    3.47 cut for 0.08 s, lens 1.39 m inside, sees 5 of 5, half 0 %, close 0 % 
+    5.27 cut for 0.13 s, lens 1.46 m inside, sees 5 of 5, half 0 %, close 0 % 
+    43.95 cut for 0.13 s, lens 1.29 m inside, sees 4 of 5, half 0 %, close 0 % 
+    46.38 cut for 0.18 s, lens 1.37 m inside, sees 5 of 5, half 0 %, close 0 % 
+    56.12 cut for 0.07 s, lens 1.38 m inside, sees 5 of 5, half 0 %, close 0 % 
+    3.47 middle for 0.02 s, lens 1.47 m inside, sees 5 of 5, half 0 %, close 0 % 
+    43.92 middle for 0.03 s, lens 1.43 m inside, sees 4 of 5, half 0 %, close 0 % 
+    44.52 middle for 0.22 s, lens 1.52 m inside, sees 4 of 5, half 0 %, close 0 % 
+    55.93 middle for 0.08 s, lens 1.50 m inside, sees 5 of 5, half 0 %, close 0 % 
+    56.85 middle for 0.08 s, lens 1.50 m inside, sees 5 of 5, half 0 %, close 0 % 
+    2.25 smear for 0.03 s, lens 1.66 m inside, sees 5 of 5, half 0 %, close 0 % 
+    3.45 smear for 0.02 s, lens 1.49 m inside, sees 5 of 5, half 0 %, close 0 % 
+    5.23 smear for 0.03 s, lens 1.52 m inside, sees 4 of 5, half 0 %, close 0 % 
+    43.92 smear for 0.03 s, lens 1.43 m inside, sees 4 of 5, half 0 %, close 0 % 
+    46.33 smear for 0.05 s, lens 1.34 m inside, sees 4 of 5, half 0 %, close 0 % 
+    46.57 smear for 0.02 s, lens 1.42 m inside, sees 5 of 5, half 0 %, close 0 % 
+    56.38 turned for 0.18 s, 0.54 rad lens 1.38 m inside, sees 5 of 5, half 0 %, close 0 % 
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030733-61306/tree/tests/characters/through.test.ts:20:78)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: through the lens: run20
+ok 13 - through the lens: run20
+  ---
+  duration_ms: 47664.293943
+  type: 'test'
+  ...
+# Subtest: through the lens: run16
+ok 14 - through the lens: run16
+  ---
+  duration_ms: 20190.087034
+  type: 'test'
+  ...
+# Subtest: through the lens: course
+ok 15 - through the lens: course
+  ---
+  duration_ms: 16852.256303
+  type: 'test'
+  ...
+# Subtest: through the lens: arba
+ok 16 - through the lens: arba
+  ---
+  duration_ms: 3927.767247
+  type: 'test'
+  ...
+# Subtest: through the lens on a slow machine: course
+ok 17 - through the lens on a slow machine: course
+  ---
+  duration_ms: 22232.148423
+  type: 'test'
+  ...
+# Subtest: through the lens on a slow machine: 9
+ok 18 - through the lens on a slow machine: 9
+  ---
+  duration_ms: 7987.385193
+  type: 'test'
+  ...
+# Subtest: through the lens on a slow machine: arba
+ok 19 - through the lens on a slow machine: arba
+  ---
+  duration_ms: 2692.41987
+  type: 'test'
+  ...
+# Subtest: the lens keeps the distances that were asked for
+ok 20 - the lens keeps the distances that were asked for
+  ---
+  duration_ms: 0.313007
+  type: 'test'
+  ...
+# Subtest: at the picture times of the film of mission 1 his body stays whole
+ok 21 - at the picture times of the film of mission 1 his body stays whole
+  ---
+  duration_ms: 4091.494971
+  type: 'test'
+  ...
+# Subtest: whoever stands, walks, runs, turns, crouches and jumps at thrown picture times stays whole
+ok 22 - whoever stands, walks, runs, turns, crouches and jumps at thrown picture times stays whole
+  ---
+  duration_ms: 4595.716993
+  type: 'test'
+  ...
+# BODIES 5515 pictures of players, the net caught 0
+1..22
+# tests 22
+# suites 0
+# pass 21
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 140562.804817
