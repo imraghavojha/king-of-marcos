@@ -1,0 +1,11 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1226-0547; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+17239 position writes
+09-top-down 4 1 19664 true  700s yes 147000 player animator at 60 Hz 13 blows 1383 cases
+tow 3 lean slides p3 8027 8068 5.5433 swept/across src/shared/stunts.ts:69 to constant speed
+lift 65 lean slides p3 8016 8069 0.084 swept/across src/shared/stunts.ts:69 to rise
+float 43 last 9 aperson:sister 16174 16892 0.1295 src/client/stage/common.ts:122 posed clearance
+jerk 1108 saws 8 aguard 14754 14765 3.36 unattributed change in speed
+through 104 drive 10 s153 17633 18428 0.27 src/sim/army.ts:579 army state (writer unknown) parked car 1190
+snap 35 roof 0 s184 661 661 0.0333 src/sim/army.ts:745 armyTick down to upright
+statue 9 lean slides p0 7850 7861 0.7 src/shared/movement.ts:715 walk half floor 6.27m
+slide 16 saws 8 p3 14886 14896 0.1061 src/shared/movement.ts:715 walk ball of shoe
