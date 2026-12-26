@@ -1,0 +1,34 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+9.6 min in 92 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **15-open-gym** | **all** | **16** | 36 | 37 | 284 | 0 | 1, 10 min |
+| 15 | horses in a wall, house or prop | 5 | 11 | 0 | 0 | | |
+| 15 | soldiers in a wall, house or prop | 2 | 10 | 0 | 1 | | |
+| 15 | horses jumps | 2 | 2 | 0 | 0 | | |
+| 15 | soldiers appears in sight | 2 | 2 | 0 | 0 | | |
+| 15 | soldiers in a moving piece | 2 | 2 | 0 | 0 | | |
+| 15 | soldiers above the floor | 1 | 1 | 1 | 2 | | |
+| 15 | players through a thing that is only drawn | 1 | 1 | 0 | 0 | | |
+| 15 | horses appears in sight | 1 | 1 | 0 | 0 | | |
+| 15 | soldiers turns at once | 0 | 0 | 32 | 272 | | |
+| 15 | dogs turns at once | 0 | 0 | 0 | 4 | | |
+| 15 | dogs in a wall, house or prop | 0 | 3 | 0 | 0 | | |
+| 15 | horses in another body | 0 | 0 | 3 | 3 | | |
+| 15 | soldiers jumps | 0 | 2 | 0 | 0 | | |
+| 15 | soldiers through a thing that is only drawn | 0 | 1 | 0 | 0 | | |
+| 15 | people of the stage in a wall, house or prop | 0 | 0 | 0 | 1 | | |
+| 15 | players jumps | 0 | 0 | 1 | 1 | | |
+
+### 15-open-gym
+1. **line** in a wall, house or prop, act field, duel: 5 cases, 5 severe, 3 of them in sight, in 1 of 1 games. In wall (studSiding) of 6767, 1.45 m for 0.5 s, 27.3 m from a player at 3:51 (step 6956), alone, seed 1. At -1278.1 22.2 -28.6; -1202.4 21.7 20.3; -1289.7 22.1 -6.9; -1294.4 22.3 -17.5. Moved by `content/missions/15-open-gym/passes.ts:54 < content/missions/15-open-gym/passes.ts:91`
+2. **hall/watch** in a moving piece, act officers: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In piece cupboard-west, 0.27 m for 0.4 s, 4.3 m from a player at 7:56 (step 14298), alone, seed 1. At -1340.5 26.5 221.8. Moved by `content/missions/15-open-gym/stairs.ts:139 < content/missions/15-open-gym/blanco.ts:363`
+3. **unhorsed** appears in sight, act field: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. for 0.0 s, 13.8 m from a player at 3:36 (step 6484), alone, seed 1. At -1264.5 21.7 -17.9; -1267.5 22.1 -30.9.
+4. **life/tread** above the floor, act stable: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. 0.24 m above it for 63.0 s, 14.5 m from a player at 0:31 (step 951), alone, seed 1. At -1137.4 21.3 18.8.
+5. **life/tread** in a wall, house or prop, act stable: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In partition (metalSheet) of 3, 0.67 m for 63.0 s, 14.5 m from a player at 0:31 (step 951), alone, seed 1. At -1137.4 21.3 18.8.
+6. **rider** in a wall, house or prop, act duel: 2 cases, 2 severe, 1 of them in sight, in 1 of 1 games. In wall (studSiding) of 3684, 1.39 m for 0.2 s, 25.9 m from a player at 6:04 (step 10938), alone, seed 1. At -1291.0 22.1 -5.5; -1297.5 22.3 -14.2. Moved by `content/missions/15-open-gym/field.ts:92 < content/missions/15-open-gym/field.ts:138`
+7. **unhorsed** in a wall, house or prop, act field: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In wall (studSiding) of 3684, 0.27 m for 0.1 s, 30.9 m from a player at 3:40 (step 6609), alone, seed 1. At -1289.4 22.3 -14.3. Moved by `content/missions/10-epiphany/cast.ts:47 < content/missions/15-open-gym/field.ts:62`
+8. **players** through a thing that is only drawn, act duel: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In lid pickup-#.#,#.#,#.#:#lid, 0.4 m for 0.1 s, 0 m from a player at 5:14 (step 9449), alone, seed 1. At -1245.3 21.8 0.8.
+9. **rider** in a wall, house or prop, act duel: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In furniture (woodPost) of 150003, 1.45 m for 0.1 s, 23.1 m from a player at 6:03 (step 10903), alone, seed 1. At -1283.5 21.6 4.6. Moved by `content/missions/15-open-gym/field.ts:92 < content/missions/15-open-gym/field.ts:138`
+10. **rider** jumps, act duel: 2 cases, 2 severe, 1 of them in sight, in 1 of 1 games. 1.7 m for 0.0 s, 2.9 m from a player at 4:51 (step 8731), alone, seed 1. At -1246.1 21.8 1.0. Moved by `src/sim/bosses/basis.ts:318 < src/sim/bosses/basis.ts:360`
+drawn, not solid beside the ways, 31 kinds of place: landmark-rec stair (slab) at -1201.27 20.32 75.52 (men horses); landmark-rec partition (block) at -1168.52 21.96 42.07 (men); landmark-rec floor (slab) at -1101.53 21.5 54.72 (men); landmark-rec wall (brick) at -1106.49 22.56 46.4 (men); house 3684 floor (slab) at -1288.89 22.7 -10.15 (men); landmark-blanco floor (slab) at -1320.97 30.8 235.67 (men); house 4588 floor (slab) at -1264.24 22.5 -44.43 (men); landmark-rec partition (woodDoor) at -1134.93 21.59 59.46 (men)
