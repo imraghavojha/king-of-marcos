@@ -161,7 +161,9 @@ export class Pall {
     // The light is asked for at the top of the dust, where the sun gets in, above the cars, the heap and what is still falling. At the sheet itself, close before the lens, whatever stands there threw its shadow on all the dust.
     const ahead = cameraPosition.add(sheet.sub(cameraPosition).normalize().mul(this.asks.x));
     m.positionNode = vec3(ahead.x, ahead.y.max(cameraPosition.y.add(this.asks.y)), ahead.z);
-    m.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(sheet, 1));
+    // Its depth says nothing (nothing is tested against it), so it lies in the middle of what the lens sees. When a car or a wall right before the lens is
+    // left out, the picture begins metres further on (`near` in core/camera.ts): behind the sheet. With its real depth all the dust was gone then.
+    m.vertexNode = Fn(() => { const flat = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(sheet, 1)).toConst(); return vec4(flat.xy, flat.w.mul(0.5), flat.w); })();
     // The side of the sun keeps some of its warmth, the hollows are grey.
     const lit = shade.x.div(shade.y.max(1e-3)).clamp().toConst();
     m.colorNode = greyer(api.smokeLight(this.tint, lit), mix(.92, .12, lit)).mul(mix(vec3(1), vec3(...EARTH), shade.z.div(shade.y.max(1e-3)).clamp().mul(tongues.z)));
