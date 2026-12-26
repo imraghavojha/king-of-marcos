@@ -1,0 +1,26 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+14.3 min in 381 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **10-epiphany** | **all** | **8** | 38 | 45 | 137 | 0 | 1, 14 min |
+| 10 | soldiers in a wall, house or prop | 5 | 24 | 0 | 0 | | |
+| 10 | soldiers in another body | 1 | 3 | 13 | 24 | | |
+| 10 | people of the stage in another body | 1 | 1 | 0 | 0 | | |
+| 10 | soldiers in the floor | 1 | 1 | 0 | 0 | | |
+| 10 | soldiers turns at once | 0 | 0 | 32 | 113 | | |
+| 10 | soldiers jumps | 0 | 4 | 0 | 0 | | |
+| 10 | people of the stage in a wall, house or prop | 0 | 3 | 0 | 0 | | |
+| 10 | soldiers above the floor | 0 | 2 | 0 | 0 | | |
+
+### 10-epiphany
+1. **l#** in a wall, house or prop, act one: 3 cases, 3 severe, 2 of them in sight, in 1 of 1 games. In partition (drywall) of 794, 0.32 m for 0.2 s, 1 m from a player at 5:04 (step 9123), alone, seed 1. At -158.5 -25.9 650.6. Moved by `content/missions/10-epiphany/cast.ts:68 < content/missions/10-epiphany/list.ts:156`
+2. **hoods** in another body, act market: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In man crowd/levy, 0.36 m for 5.1 s, 1.3 m from a player at 0:54 (step 1634), alone, seed 1. At -198.2 -25.0 699.6. Moved by `src/sim/lanes.ts:45 < src/sim/index.ts:505`
+3. **returned** in a wall, house or prop, act names: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In piece mast2, 0.27 m for 35.5 s, 14.1 m from a player at 14:14 (step 25625), alone, seed 1. At -181.1 -25.1 682.1.
+4. **judge** in the floor, act star: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In the floor of a piece, 0.85 m for 2.5 s, 0.9 m from a player at 12:31 (step 22533), alone, seed 1. At -178.9 -25.3 724.5.
+5. **somebody of the stage person:imani** in another body, act power: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In player player raghav, 0.29 m for 1.2 s, 0 m from a player at 8:57 (step 16137), alone, seed 1. At -168.3 -25.5 668.1.
+6. **doors** in a wall, house or prop, act drag: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In piece leaf, 0.27 m for 0.9 s, 11.8 m from a player at 7:45 (step 13976), alone, seed 1. At -170.6 -25.4 666.6.
+7. **seat** in a wall, house or prop, act houses: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In partition (woodPost) of 328, 0.47 m for 0.2 s, 53.8 m from a player at 3:06 (step 5609), alone, seed 1. At -235.3 -24.5 699.3. Moved by `content/missions/10-epiphany/cast.ts:68 < content/missions/10-epiphany/cast.ts:135`
+8. **lawn** in another body, act houses, drag, star, court: 11 cases, 1 severe, 0 of them in sight, in 1 of 1 games. In man lawn/spearman, 0.02 m for 59.6 s, 30.6 m from a player at 12:07 (step 21813), alone, seed 1. At -212.6 -26.0 718.5; -199.5 -24.2 702.5.
+9. **lawn** turns at once, act houses: 36 cases, 0 severe, 0 of them in sight, in 1 of 1 games. 2.01 radians for 0.0 s, 38.7 m from a player at 3:11 (step 5758), alone, seed 1. At -213.3 -25.9 716.8.
+10. **crowd** in another body, act houses: 9 cases, 0 severe, 0 of them in sight, in 1 of 1 games. In man crowd/levy, 0.05 m for 2.1 s, 16.5 m from a player at 3:08 (step 5657), alone, seed 1. At -191.5 -25.0 698.7; -234.0 -24.3 693.5.
+drawn, not solid beside the ways, 17 kinds of place: courthouse partition (woodPost) at -201.78 -24.03 725.55 (men); square-ne floor (slab) at -178.61 -24.59 643.5 (men); courthouse floor (woodFloor) at -187.72 -24.37 704.47 (men); square-ne wall (brick) at -162.28 -25.17 626.62 (men); square-ne stair (woodFloor) at -161.37 -25.28 640.22 (men); square-ne partition (drywall) at -178.95 -23.87 653.79 (men); square-ne floor (woodFloor) at -160.95 -21.79 643.06 (men); square-nw floor (slab) at -194.17 -23.45 670.48 (men)
