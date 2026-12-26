@@ -1,0 +1,11 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1226-0547; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+3 position writes
+01-quiet-hours 4 1 14506 true  249s yes 90174 player animator at 60 Hz 19 blows 450 cases
+tow 3 home 0 alife/granny 1658 1935 0.95 src/client/stage/missions/01-life.ts:17 posed constant speed
+lift 11 armed 2 s470 6076 6081 0.0063 src/sim/army.ts:752 armyTick rise
+float 57 home 0 alife/granny 1626 2013 0.2394 src/client/stage/missions/01-life.ts:17 posed clearance
+jerk 264 armed 2 aflee/47 6557 6559 5.5402 src/client/stage/missions/01.ts:511 posed change in speed
+through 13 drive 4 s3324 12937 12945 0.2694 src/sim/army.ts:579 army state (writer unknown) tree trunk, only drawn
+snap 75 run quiet p0 4985 4985 0.0333 src/shared/movement.ts:715 walk down to upright
+statue 21 run corner aperson:runner2 3848 3859 0.9 src/client/stage/missions/01.ts:442 posed corner floor 5.45m
+slide 6 home 0 p0 2136 2241 0.2514 src/shared/movement.ts:825 walk ball of shoe
