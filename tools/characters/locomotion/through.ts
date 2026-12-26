@@ -68,7 +68,7 @@ export function away(q: Thing, o: Vec3): number {
 type Way = number[];
 /**
  * Everybody and everything round him at one step of a kept recording, and what else the lens asks. A mission that changes afterwards, or a simulation in which he is pushed,
- * would put people where he goes: the walk would then judge the mission and not the lens. Only walls, floors and what moves with them come from the game as it is now.
+ * would put people where he goes: the walk would then judge the mission and not the lens. Walls and floors still come from the current mission. Its moving pieces must follow the same walk as the camera.
  */
 interface Round { men: number[][]; cars: Snapshot['vehicles']; notes: Note[]; friends: PlayerState[]; guide: ReturnType<typeof guideOf>; shots: SimEvent[]; shakes: number[]; he: Partial<PlayerState> }
 const COLUMNS = ['id', 'x', 'y', 'z', 'yaw', 'anim', 'phase', 'unit', 'flags', 'engine', 'pose'] as const, ASKED = ['floored', 'hooked', 'under', 'reloading', 'swimming', 'weapon'] as const;
@@ -132,6 +132,13 @@ export async function through(name: string, { Camera, from = 0, until = 1e9, kep
   let was: Vec3 | null = null, turned: readonly [number, number] = [0, 0], notes: readonly Note[] = [], queue: SimEvent[] = [];
   while (!player.done && player.session.tick < to) {
     const aim = player.look(), { snapshot: played, events } = player.next(), tick = player.session.tick, real = played.players[0], old = rec.way?.[tick - 1 - start], about = rec.round?.[tick - 1 - start], t = (tick - start) / 30, me: PlayerState = !old ? real : { ...real, position: old.slice(0, 3) as Vec3, velocity: old.slice(3, 6) as Vec3, stance: STANCES[old[6]], aiming: !!(old[7] & 1), vehicle: old[7] & 2 ? real.vehicle ?? -1 : null, health: 100, ...(!(old[7] & 4) && { stunt: undefined }), ...(about && { ...Object.fromEntries(ASKED.map((k) => [k, undefined])), ...about.he }) }, s = about ? then(played, about, me) : played; queue.push(...events);
+    // The next tick decides when to drop a wall or open a shutter from the player's position.
+    // A second walk driven by the old inputs can miss that trigger and leave a wall across the recorded route.
+    if (old && about) {
+      const walker = game.s.players[0];
+      walker.position = [...me.position];
+      walker.velocity = [...me.velocity];
+    }
     // The stage remembers what it has said, so it is asked from the beginning, but only now and then as long as nobody looks.
     const watched = t > from - 4; if (about) { notes = about.notes; drawn(notes); } else if (stage && (watched || tick % 6 === 0)) { try { notes = stage.read(game, s, queue).notes; } catch { notes = []; } drawn(notes); queue = []; }
     if (!watched) { was = [...me.position]; turned = [...aim]; continue; }
