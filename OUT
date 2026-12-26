@@ -1,0 +1,904 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: 09 collapse stages match the building
+ok 1 - 09 collapse stages match the building
+  ---
+  duration_ms: 1.279847
+  type: 'test'
+  ...
+# Subtest: 10 every party-wall piece is where the mission expects it
+ok 2 - 10 every party-wall piece is where the mission expects it
+  ---
+  duration_ms: 1711.522383
+  type: 'test'
+  ...
+# Subtest: 10 every ladder carries a player from the street to the roof or the window it leads to
+ok 3 - 10 every ladder carries a player from the street to the roof or the window it leads to
+  ---
+  duration_ms: 5469.381611
+  type: 'test'
+  ...
+# Subtest: 09 every dressed floor of the tower stands where the stage expects it
+ok 4 - 09 every dressed floor of the tower stands where the stage expects it
+  ---
+  duration_ms: 1756.915983
+  type: 'test'
+  ...
+# Subtest: the engine starts, and it is not you who drives away
+ok 5 - the engine starts, and it is not you who drives away
+  ---
+  duration_ms: 419.33115
+  type: 'test'
+  ...
+# Subtest: whoever steps out of a moving car beside theirs rides along with them, and the thief keeps the wheel
+ok 6 - whoever steps out of a moving car beside theirs rides along with them, and the thief keeps the wheel
+  ---
+  duration_ms: 729.163065
+  type: 'test'
+  ...
+# Subtest: whoever rides along with the thief is hurt by the men on the bed, and not beaten down
+ok 7 - whoever rides along with the thief is hurt by the men on the bed, and not beaten down
+  ---
+  duration_ms: 3470.529161
+  type: 'test'
+  ...
+# Subtest: they have four barrels, and one flies to where you were
+ok 8 - they have four barrels, and one flies to where you were
+  ---
+  duration_ms: 685.291984
+  type: 'test'
+  ...
+# Subtest: the trunk knocks, opens, and from then on the load has a name
+ok 9 - the trunk knocks, opens, and from then on the load has a name
+  ---
+  duration_ms: 266.870452
+  type: 'test'
+  ...
+# Subtest: riders come up beside you, stand up, and step over. Driving straight on does not help
+ok 10 - riders come up beside you, stand up, and step over. Driving straight on does not help
+  ---
+  duration_ms: 804.360398
+  type: 'test'
+  ...
+# Subtest: the steering wheel gets rid of them
+ok 11 - the steering wheel gets rid of them
+  ---
+  duration_ms: 273.855488
+  type: 'test'
+  ...
+# Subtest: one reaches for her. She can be won back: without a horse he does not hold her
+ok 12 - one reaches for her. She can be won back: without a horse he does not hold her
+  ---
+  duration_ms: 730.520574
+  type: 'test'
+  ...
+# Subtest: a spear stops a car once
+ok 13 - a spear stops a car once
+  ---
+  duration_ms: 100.828742
+  type: 'test'
+  ...
+# Subtest: behind the wall it is she who counts, not the car
+ok 14 - behind the wall it is she who counts, not the car
+  ---
+  duration_ms: 179.17434
+  type: 'test'
+  ...
+# Subtest: nobody is left standing in the street without a car
+ok 15 - nobody is left standing in the street without a car
+  ---
+  duration_ms: 233.055766
+  type: 'test'
+  ...
+# Subtest: every street can be driven to its end, and no wagon closes the whole of it
+ok 16 - every street can be driven to its end, and no wagon closes the whole of it
+  ---
+  duration_ms: 11407.337312
+  type: 'test'
+  ...
+# Subtest: somebody who only ever drives straight on gets rid of them too, only later, and is not beaten to death
+ok 17 - somebody who only ever drives straight on gets rid of them too, only later, and is not beaten to death
+  ---
+  duration_ms: 561.382384
+  type: 'test'
+  ...
+# Subtest: whoever wins the truck and walks away from it is sent back to it, and the trunk opens for somebody on foot
+ok 18 - whoever wins the truck and walks away from it is sent back to it, and the trunk opens for somebody on foot
+  ---
+  duration_ms: 163.693486
+  type: 'test'
+  ...
+# Subtest: nobody runs after a horse for ever: on foot she can be pulled down, and in the end he puts her down himself
+ok 19 - nobody runs after a horse for ever: on foot she can be pulled down, and in the end he puts her down himself
+  ---
+  duration_ms: 1862.437011
+  type: 'test'
+  ...
+# Subtest: half a wagon in the street stops nobody for long
+ok 20 - half a wagon in the street stops nobody for long
+  ---
+  duration_ms: 76.036506
+  type: 'test'
+  ...
+# Subtest: she is on the road and the car is far behind: whoever stands beside her is not left standing
+ok 21 - she is on the road and the car is far behind: whoever stands beside her is not left standing
+  ---
+  duration_ms: 710.973058
+  type: 'test'
+  ...
+# Subtest: whoever sits down in the truck first has not won it back, and is put out of it when it is stolen
+ok 22 - whoever sits down in the truck first has not won it back, and is put out of it when it is stolen
+  ---
+  duration_ms: 168.029516
+  type: 'test'
+  ...
+# Subtest: nobody takes the truck back in the second in which it is stolen
+ok 23 - nobody takes the truck back in the second in which it is stolen
+  ---
+  duration_ms: 267.104253
+  type: 'test'
+  ...
+# Subtest: she never gets out into a wreck
+ok 24 - she never gets out into a wreck
+  ---
+  duration_ms: 135.319678
+  type: 'test'
+  ...
+# Subtest: whoever takes her rides beside the car, never on it
+ok 25 - whoever takes her rides beside the car, never on it
+  ---
+  duration_ms: 514.143728
+  type: 'test'
+  ...
+# Subtest: whoever comes after them on foot finds them stalled, and the goal leads back to her when she is behind
+ok 26 - whoever comes after them on foot finds them stalled, and the goal leads back to her when she is behind
+  ---
+  duration_ms: 857.464768
+  type: 'test'
+  ...
+# Subtest: with two of them far apart the goal stays with whoever has her in the car, also when the other goes down
+ok 27 - with two of them far apart the goal stays with whoever has her in the car, also when the other goes down
+  ---
+  duration_ms: 235.699369
+  type: 'test'
+  ...
+# Subtest: their truck throws you aside, it does not park on you
+ok 28 - their truck throws you aside, it does not park on you
+  ---
+  duration_ms: 208.204195
+  type: 'test'
+  ...
+# Subtest: whoever steps onto the bed leaves his horse behind, and hands her to one who has come for her on his own
+ok 29 - whoever steps onto the bed leaves his horse behind, and hands her to one who has come for her on his own
+  ---
+  duration_ms: 827.664779
+  type: 'test'
+  ...
+# Subtest: after a restart on the street everybody is in the car, with her, and the second time as well
+ok 30 - after a restart on the street everybody is in the car, with her, and the second time as well
+  ---
+  duration_ms: 237.715228
+  type: 'test'
+  ...
+# Subtest: whoever drives flat out is worth riding after as well, and while they have her the goal is she
+ok 31 - whoever drives flat out is worth riding after as well, and while they have her the goal is she
+  ---
+  duration_ms: 485.657481
+  type: 'test'
+  ...
+# Subtest: it is over when she is home and one of you is with her
+ok 32 - it is over when she is home and one of you is with her
+  ---
+  duration_ms: 65.478919
+  type: 'test'
+  ...
+# Subtest: with somebody on the bed the thief passes all four wagons on the free side, whenever he comes, and stops at the garage
+ok 33 - with somebody on the bed the thief passes all four wagons on the free side, whenever he comes, and stops at the garage
+  ---
+  duration_ms: 6336.61273
+  type: 'test'
+  ...
+# Subtest: a truck that hangs with you on it does not hang for ever
+ok 34 - a truck that hangs with you on it does not hang for ever
+  ---
+  duration_ms: 318.795441
+  type: 'test'
+  ...
+# Subtest: whoever shoots at the thief at the wheel sees that it is no use: sparks, he ducks, and the bed answers
+ok 35 - whoever shoots at the thief at the wheel sees that it is no use: sparks, he ducks, and the bed answers
+  ---
+  duration_ms: 336.352617
+  type: 'test'
+  ...
+# Subtest: on the way home the mark never leads through the house at a corner, however near she is
+ok 36 - on the way home the mark never leads through the house at a corner, however near she is
+  ---
+  duration_ms: 26.582828
+  type: 'test'
+  ...
+# Subtest: a rider stays behind you when the street gets another name
+ok 37 - a rider stays behind you when the street gets another name
+  ---
+  duration_ms: 186.313372
+  type: 'test'
+  ...
+# Subtest: no crossbows beside the street where they would have the back of whoever works at the chain
+ok 38 - no crossbows beside the street where they would have the back of whoever works at the chain
+  ---
+  duration_ms: 336.065489
+  type: 'test'
+  ...
+# Subtest: whoever comes out of the garage half beaten gets his breath back before the way home
+ok 39 - whoever comes out of the garage half beaten gets his breath back before the way home
+  ---
+  duration_ms: 22.100799
+  type: 'test'
+  ...
+# Subtest: on a street that climbs they stand ahead of you as well, and riders come up it behind you
+ok 40 - on a street that climbs they stand ahead of you as well, and riders come up it behind you
+  ---
+  duration_ms: 29.608616
+  type: 'test'
+  ...
+# Subtest: whoever stands in the street on the way home and gets no farther is looked for, but not for ever
+ok 41 - whoever stands in the street on the way home and gets no farther is looked for, but not for ever
+  ---
+  duration_ms: 949.522027
+  type: 'test'
+  ...
+# Subtest: while somebody drives, the goal stays on her until she sits in the car, also when she already runs after it
+ok 42 - while somebody drives, the goal stays on her until she sits in the car, also when she already runs after it
+  ---
+  duration_ms: 22.170084
+  type: 'test'
+  ...
+# Subtest: back to the street the goal does not lead through a garden wall
+ok 43 - back to the street the goal does not lead through a garden wall
+  ---
+  duration_ms: 25.16034
+  type: 'test'
+  ...
+# Subtest: four people break more cars than one, so more of them are left at the corner
+ok 44 - four people break more cars than one, so more of them are left at the corner
+  ---
+  duration_ms: 159.371242
+  type: 'test'
+  ...
+# Subtest: a cask goes over their tailgate when somebody walks up to the stalled truck, and when they jump the kerb with you on it
+ok 45 - a cask goes over their tailgate when somebody walks up to the stalled truck, and when they jump the kerb with you on it
+  ---
+  duration_ms: 624.604468
+  type: 'test'
+  ...
+# Subtest: four players are hunted by a whole pack, and none of them rides through another
+ok 46 - four players are hunted by a whole pack, and none of them rides through another
+  ---
+  duration_ms: 2572.006561
+  type: 'test'
+  ...
+# Subtest: where a wall stands beside the street they go round it or behind the car
+ok 47 - where a wall stands beside the street they go round it or behind the car
+  ---
+  duration_ms: 1301.330179
+  type: 'test'
+  ...
+# Subtest: two trucks that want the same place stand beside each other, with their corners too
+ok 48 - two trucks that want the same place stand beside each other, with their corners too
+  ---
+  duration_ms: 28.872608
+  type: 'test'
+  ...
+# Subtest: nobody is gone in front of your eyes when the garage begins
+ok 49 - nobody is gone in front of your eyes when the garage begins
+  ---
+  duration_ms: 93.177505
+  type: 'test'
+  ...
+#   pickup: 135 m, 63 bytes a snapshot with everything in it, 0 steps on its side
+#   sedan: 187 m, 61 bytes a snapshot with everything in it, 0 steps on its side
+#   suburban: 152 m, 67 bytes a snapshot with everything in it, 0 steps on its side
+#   golfCart: 95 m, 64 bytes a snapshot with everything in it, 0 steps on its side
+#   bus: 203 m, 66 bytes a snapshot with everything in it, 0 steps on its side
+# Subtest: a step taken from what came over the wire gives the same car to the last digit
+ok 50 - a step taken from what came over the wire gives the same car to the last digit
+  ---
+  duration_ms: 2321.041091
+  type: 'test'
+  ...
+# Subtest: a slide that has begun begins again the same way, from any of its steps, with other cars counted in between
+ok 51 - a slide that has begun begins again the same way, from any of its steps, with other cars counted in between
+  ---
+  duration_ms: 831.520303
+  type: 'test'
+  ...
+# Subtest: whatever the server does to speed, slip and place between two steps, both sides round it alike
+ok 52 - whatever the server does to speed, slip and place between two steps, both sides round it alike
+  ---
+  duration_ms: 91.836988
+  type: 'test'
+  ...
+# Subtest: a push from the server comes in over a few steps, and what is lost never drives a car backwards
+ok 53 - a push from the server comes in over a few steps, and what is lost never drives a car backwards
+  ---
+  duration_ms: 3.348929
+  type: 'test'
+  ...
+# Subtest: the driver sees no correction, whatever the ping, as long as nobody else touches his car
+ok 54 - the driver sees no correction, whatever the ping, as long as nobody else touches his car
+  ---
+  duration_ms: 890.755983
+  type: 'test'
+  ...
+# Subtest: every number stays in its range and is a whole number of its steps
+ok 55 - every number stays in its range and is a whole number of its steps
+  ---
+  duration_ms: 0.761989
+  type: 'test'
+  ...
+# Subtest: into another car: the driver counts with what came over the wire, and has only the other one's part of it to put right
+ok 56 - into another car: the driver counts with what came over the wire, and has only the other one's part of it to put right
+  ---
+  duration_ms: 131.169594
+  type: 'test'
+  ...
+# Subtest: a friend who drives into the others at 80 ms knocks them down once, and every machine tells the same
+ok 57 - a friend who drives into the others at 80 ms knocks them down once, and every machine tells the same
+  ---
+  duration_ms: 2637.805607
+  type: 'test'
+  ...
+# Subtest: pushed along slowly at 80 ms nobody is hurt or pulled about
+ok 58 - pushed along slowly at 80 ms nobody is hurt or pulled about
+  ---
+  duration_ms: 2212.406216
+  type: 'test'
+  ...
+# Subtest: a friend who drives into the others at 150 ms knocks them down once, and every machine tells the same
+ok 59 - a friend who drives into the others at 150 ms knocks them down once, and every machine tells the same
+  ---
+  duration_ms: 2235.265033
+  type: 'test'
+  ...
+# Subtest: pushed along slowly at 150 ms nobody is hurt or pulled about
+ok 60 - pushed along slowly at 150 ms nobody is hurt or pulled about
+  ---
+  duration_ms: 1568.561072
+  type: 'test'
+  ...
+# Subtest: the reported case: over the balcony instead of down the stairs
+ok 61 - the reported case: over the balcony instead of down the stairs
+  ---
+  duration_ms: 421.349555
+  type: 'test'
+  ...
+# Subtest: the planned way does not run the settle list
+ok 62 - the planned way does not run the settle list
+  ---
+  duration_ms: 65.077698
+  type: 'test'
+  ...
+# Subtest: skipping two acts settles both, in order, once
+ok 63 - skipping two acts settles both, in order, once
+  ---
+  duration_ms: 39.298315
+  type: 'test'
+  ...
+# Subtest: a later act that is already done carries the mission along, an empty one does not
+ok 64 - a later act that is already done carries the mission along, an empty one does not
+  ---
+  duration_ms: 46.869054
+  type: 'test'
+  ...
+# Subtest: one player who leaves takes the mission along and leaves the others in peace
+ok 65 - one player who leaves takes the mission along and leaves the others in peace
+  ---
+  duration_ms: 40.965003
+  type: 'test'
+  ...
+# Subtest: ground shared by two acts belongs to the current one
+ok 66 - ground shared by two acts belongs to the current one
+  ---
+  duration_ms: 45.630281
+  type: 'test'
+  ...
+# Subtest: beats ignore order, run once, repeat on request and keep their distance
+ok 67 - beats ignore order, run once, repeat on request and keep their distance
+  ---
+  duration_ms: 81.324172
+  type: 'test'
+  ...
+# Subtest: the population is asleep until it sees, hears or feels a player
+ok 68 - the population is asleep until it sees, hears or feels a player
+  ---
+  duration_ms: 65.754682
+  type: 'test'
+  ...
+# Subtest: calm men stay calm next to a player, until the alarm
+ok 69 - calm men stay calm next to a player, until the alarm
+  ---
+  duration_ms: 61.290464
+  type: 'test'
+  ...
+# Subtest: empty hands, then a gun from the floor
+ok 70 - empty hands, then a gun from the floor
+  ---
+  duration_ms: 60.620303
+  type: 'test'
+  ...
+# Subtest: work can be interrupted and keeps its progress
+ok 71 - work can be interrupted and keeps its progress
+  ---
+  duration_ms: 88.586903
+  type: 'test'
+  ...
+# Subtest: every act begins at a checkpoint and the same seed gives the same game
+ok 72 - every act begins at a checkpoint and the same seed gives the same game
+  ---
+  duration_ms: 875.55101
+  type: 'test'
+  ...
+# Subtest: mistakes in a mission are named when it loads
+ok 73 - mistakes in a mission are named when it loads
+  ---
+  duration_ms: 6.966761
+  type: 'test'
+  ...
+# Subtest: a group that is sent for, and the director, only ever arrive out of sight
+ok 74 - a group that is sent for, and the director, only ever arrive out of sight
+  ---
+  duration_ms: 822.978729
+  type: 'test'
+  ...
+# Subtest: players can wake up in places of their own
+ok 75 - players can wake up in places of their own
+  ---
+  duration_ms: 44.284403
+  type: 'test'
+  ...
+# Subtest: going down for good alone means the checkpoint after two seconds
+ok 76 - going down for good alone means the checkpoint after two seconds
+  ---
+  duration_ms: 97.90803
+  type: 'test'
+  ...
+# Subtest: work that is switched on again starts from nothing
+ok 77 - work that is switched on again starts from nothing
+  ---
+  duration_ms: 90.802198
+  type: 'test'
+  ...
+# Subtest: no act ends while everybody is on the ground
+ok 78 - no act ends while everybody is on the ground
+  ---
+  duration_ms: 84.297841
+  type: 'test'
+  ...
+# Subtest: spawned men can wake like the population, all when one is hurt
+ok 79 - spawned men can wake like the population, all when one is hurt
+  ---
+  duration_ms: 107.299858
+  type: 'test'
+  ...
+# Subtest: a mission can do without the pistol on the ground
+ok 80 - a mission can do without the pistol on the ground
+  ---
+  duration_ms: 156.8169
+  type: 'test'
+  ...
+# Subtest: men set up before the first act go back to their posts after a restart
+ok 81 - men set up before the first act go back to their posts after a restart
+  ---
+  duration_ms: 89.691211
+  type: 'test'
+  ...
+# Subtest: a quiet scene is walked, and the client predicts exactly the same steps
+ok 82 - a quiet scene is walked, and the client predicts exactly the same steps
+  ---
+  duration_ms: 115.166925
+  type: 'test'
+  ...
+# Subtest: who aims on the bed in a long hard bend is thrown, and is warned a second before
+ok 83 - who aims on the bed in a long hard bend is thrown, and is warned a second before
+  ---
+  duration_ms: 148.265419
+  type: 'test'
+  ...
+# Subtest: who holds on stays, in the same bend
+ok 84 - who holds on stays, in the same bend
+  ---
+  duration_ms: 50.957816
+  type: 'test'
+  ...
+# Subtest: three ways out after the tell: he lets go of the aim, he ducks, the driver opens the corner
+ok 85 - three ways out after the tell: he lets go of the aim, he ducks, the driver opens the corner
+  ---
+  duration_ms: 223.352959
+  type: 'test'
+  ...
+# Subtest: quiet driving throws nobody, whatever he does
+ok 86 - quiet driving throws nobody, whatever he does
+  ---
+  duration_ms: 86.33301
+  type: 'test'
+  ...
+# Subtest: a shot tyre is flat for everybody, only when the shot meets it, and pulls the car that way
+ok 87 - a shot tyre is flat for everybody, only when the shot meets it, and pulls the car that way
+  ---
+  duration_ms: 37.752503
+  type: 'test'
+  ...
+# Subtest: 30 cm of the bumper: it scrapes past, keeps its speed for the most part, and both are pushed apart
+ok 88 - 30 cm of the bumper: it scrapes past, keeps its speed for the most part, and both are pushed apart
+  ---
+  duration_ms: 63.512523
+  type: 'test'
+  ...
+# Subtest: never into it: at any speed and share of the bumper it stays outside, and is never set aside by a jump
+ok 89 - never into it: at any speed and share of the bumper it stays outside, and is never set aside by a jump
+  ---
+  duration_ms: 166.040577
+  type: 'test'
+  ...
+# Subtest: steered into its flank: along it, not through it; a bus comes at it with the middle of its nose, and that is no worse than before
+ok 90 - steered into its flank: along it, not through it; a bus comes at it with the middle of its nose, and that is no worse than before
+  ---
+  duration_ms: 31.558581
+  type: 'test'
+  ...
+# Subtest: a wall on the other side: not set into the wall
+ok 91 - a wall on the other side: not set into the wall
+  ---
+  duration_ms: 19.066479
+  type: 'test'
+  ...
+# Subtest: right into it: as before, to the last digit
+ok 92 - right into it: as before, to the last digit
+  ---
+  duration_ms: 22.66489
+  type: 'test'
+  ...
+# Subtest: cars pull, brake, turn and lean as the table in CAR.md says
+ok 93 - cars pull, brake, turn and lean as the table in CAR.md says
+  ---
+  duration_ms: 562.339541
+  type: 'test'
+  ...
+# Subtest: a tug at the handbrake brings the tail round, and it comes back when the hands go off
+ok 94 - a tug at the handbrake brings the tail round, and it comes back when the hands go off
+  ---
+  duration_ms: 245.548609
+  type: 'test'
+  ...
+# Subtest: weight counts: four people and cargo pull and brake longer and lean more
+ok 95 - weight counts: four people and cargo pull and brake longer and lean more
+  ---
+  duration_ms: 141.342503
+  type: 'test'
+  ...
+# Subtest: no zigzag on a flat road turns a car over, whoever is in it
+ok 96 - no zigzag on a flat road turns a car over, whoever is in it
+  ---
+  duration_ms: 619.735808
+  type: 'test'
+  ...
+# Subtest: a car that stands is quite still, and costs nothing on the wire
+ok 97 - a car that stands is quite still, and costs nothing on the wire
+  ---
+  duration_ms: 7.152839
+  type: 'test'
+  ...
+# Subtest: the driving course does what each station promises
+ok 98 - the driving course does what each station promises
+  ---
+  duration_ms: 3609.882817
+  type: 'test'
+  ...
+# Subtest: a child gets to the end of the road, and somebody good drives it cleanly
+ok 99 - a child gets to the end of the road, and somebody good drives it cleanly
+  ---
+  duration_ms: 1320.850338
+  type: 'test'
+  ...
+# Subtest: keys thrown over at full speed frighten and do not spin
+ok 100 - keys thrown over at full speed frighten and do not spin
+  ---
+  duration_ms: 29.448645
+  type: 'test'
+  ...
+# Subtest: it backs up as straight as it is steered, and its wheels do not run away
+ok 101 - it backs up as straight as it is steered, and its wheels do not run away
+  ---
+  duration_ms: 55.368602
+  type: 'test'
+  ...
+# Subtest: with four aboard and in the rain every car gets off soft ground by itself, forwards and back
+ok 102 - with four aboard and in the rain every car gets off soft ground by itself, forwards and back
+  ---
+  duration_ms: 78.375856
+  type: 'test'
+  ...
+# Subtest: driven badly between planters, no side, corner or tail gets into one
+ok 103 - driven badly between planters, no side, corner or tail gets into one
+  ---
+  duration_ms: 37893.691266
+  type: 'test'
+  ...
+# Subtest: in the open nothing changes, to the last digit
+ok 104 - in the open nothing changes, to the last digit
+  ---
+  duration_ms: 5.725064
+  type: 'test'
+  ...
+# Subtest: whoever stands in a wall already gets out of it as well as before: this holds nobody
+ok 105 - whoever stands in a wall already gets out of it as well as before: this holds nobody
+  ---
+  duration_ms: 16.648517
+  type: 'test'
+  ...
+# Subtest: nobody drives through another car: it is pushed aside, both lose for it, and nobody dies of it
+ok 106 - nobody drives through another car: it is pushed aside, both lose for it, and nobody dies of it
+  ---
+  duration_ms: 117.915397
+  type: 'test'
+  ...
+# Subtest: a car against a wall holds whoever pushes it, and he gets away backwards
+ok 107 - a car against a wall holds whoever pushes it, and he gets away backwards
+  ---
+  duration_ms: 155.756202
+  type: 'test'
+  ...
+# Subtest: whoever is put into another car drives out of it
+ok 108 - whoever is put into another car drives out of it
+  ---
+  duration_ms: 40.919532
+  type: 'test'
+  ...
+# Subtest: two cars without a soul in them are left alone, as missions send them
+ok 109 - two cars without a soul in them are left alone, as missions send them
+  ---
+  duration_ms: 40.028569
+  type: 'test'
+  ...
+# Subtest: the driver's own machine sees the same blow as the host, to the last digit
+ok 110 - the driver's own machine sees the same blow as the host, to the last digit
+  ---
+  duration_ms: 14.997099
+  type: 'test'
+  ...
+# Subtest: the wheels take a kerb and the body follows on its springs, it never jumps
+ok 111 - the wheels take a kerb and the body follows on its springs, it never jumps
+  ---
+  duration_ms: 360.472374
+  type: 'test'
+  ...
+# Subtest: whoever sits in it goes up the kerb with the car and does not hop out of his seat
+ok 112 - whoever sits in it goes up the kerb with the car and does not hop out of his seat
+  ---
+  duration_ms: 11.879654
+  type: 'test'
+  ...
+# Subtest: driver and passengers are thrown outwards in a bend and forward under the brake, and sit up again
+ok 113 - driver and passengers are thrown outwards in a bend and forward under the brake, and sit up again
+  ---
+  duration_ms: 273.782176
+  type: 'test'
+  ...
+# Subtest: a car that is hit bends on the side the blow came from, and nobody bends for nothing
+ok 114 - a car that is hit bends on the side the blow came from, and nobody bends for nothing
+  ---
+  duration_ms: 1.54443
+  type: 'test'
+  ...
+# Subtest: at no speed is a car inside somebody who stands before it, and it tells him with speed, way and place
+ok 115 - at no speed is a car inside somebody who stands before it, and it tells him with speed, way and place
+  ---
+  duration_ms: 340.939453
+  type: 'test'
+  ...
+# Subtest: above 15 km/h he costs it a little speed, below nothing
+ok 116 - above 15 km/h he costs it a little speed, below nothing
+  ---
+  duration_ms: 18.8005
+  type: 'test'
+  ...
+# Subtest: a car that has only just started throws nobody, and is not stopped by him as by a wall
+ok 117 - a car that has only just started throws nobody, and is not stopped by him as by a wall
+  ---
+  duration_ms: 81.44033
+  type: 'test'
+  ...
+# Subtest: between a car and a wall nobody is squeezed: he comes out beside it, and it gets away backwards
+ok 118 - between a car and a wall nobody is squeezed: he comes out beside it, and it gets away backwards
+  ---
+  duration_ms: 138.026111
+  type: 'test'
+  ...
+# Subtest: whoever sits in it, has just got out, is dead, carried or in a soft mission is not touched
+ok 119 - whoever sits in it, has just got out, is dead, carried or in a soft mission is not touched
+  ---
+  duration_ms: 19.353171
+  type: 'test'
+  ...
+# Subtest: whoever gets in beside a car that rolls is in it and never under it
+ok 120 - whoever gets in beside a car that rolls is in it and never under it
+  ---
+  duration_ms: 2.340279
+  type: 'test'
+  ...
+# Subtest: a car that stands meets nobody, and one that backs up meets with its tail
+ok 121 - a car that stands meets nobody, and one that backs up meets with its tail
+  ---
+  duration_ms: 20.355216
+  type: 'test'
+  ...
+# Subtest: soldiers: the same event at every speed, wounds only above 3 m/s, as before
+ok 122 - soldiers: the same event at every speed, wounds only above 3 m/s, as before
+  ---
+  duration_ms: 16.498569
+  type: 'test'
+  ...
+# Subtest: the same drive once more is the same, to the last digit
+ok 123 - the same drive once more is the same, to the last digit
+  ---
+  duration_ms: 44.943502
+  type: 'test'
+  ...
+# Subtest: one sees it: a shallow dent where he was, the nose dips once and comes to rest; for a shove nothing
+ok 124 - one sees it: a shallow dent where he was, the nose dips once and comes to rest; for a shove nothing
+  ---
+  duration_ms: 86.198567
+  type: 'test'
+  ...
+# Subtest: one man costs a pickup at 12 m/s what cars.ts says, about a fifth with the pushing after it, and he lives
+ok 125 - one man costs a pickup at 12 m/s what cars.ts says, about a fifth with the pushing after it, and he lives
+  ---
+  duration_ms: 58.259384
+  type: 'test'
+  ...
+# Subtest: at 58 km/h a pickup goes through the wall of a house, and does not stop at the window that comes down with it
+ok 126 - at 58 km/h a pickup goes through the wall of a house, and does not stop at the window that comes down with it
+  ---
+  duration_ms: 44.064898
+  type: 'test'
+  ...
+# Subtest: a car that drives itself stops in front of somebody who stands in its way, waits, and then pushes him gently aside
+ok 127 - a car that drives itself stops in front of somebody who stands in its way, waits, and then pushes him gently aside
+  ---
+  duration_ms: 324.154537
+  type: 'test'
+  ...
+# Subtest: the tail comes round and slides on for 0.5 to 1 second, and he can catch it in half of that
+ok 128 - the tail comes round and slides on for 0.5 to 1 second, and he can catch it in half of that
+  ---
+  duration_ms: 18.920031
+  type: 'test'
+  ...
+# Subtest: it ends, whatever he does with the wheel
+ok 129 - it ends, whatever he does with the wheel
+  ---
+  duration_ms: 0.644077
+  type: 'test'
+  ...
+# Subtest: below 35 km/h, straight on, without the key, and in reverse there is none
+ok 130 - below 35 km/h, straight on, without the key, and in reverse there is none
+  ---
+  duration_ms: 0.327661
+  type: 'test'
+  ...
+# Subtest: a blow from the side starts none: the tyres hold as before
+ok 131 - a blow from the side starts none: the tyres hold as before
+  ---
+  duration_ms: 0.113752
+  type: 'test'
+  ...
+# Subtest: the computer's drivers never slide
+ok 132 - the computer's drivers never slide
+  ---
+  duration_ms: 0.173537
+  type: 'test'
+  ...
+# Subtest: the handbrake stops the car on the same metre as before
+ok 133 - the handbrake stops the car on the same metre as before
+  ---
+  duration_ms: 0.505442
+  type: 'test'
+  ...
+# Subtest: the driver's own machine goes on from any step of a slide as the host does
+ok 134 - the driver's own machine goes on from any step of a slide as the host does
+  ---
+  duration_ms: 54.299117
+  type: 'test'
+  ...
+# Subtest: the corner of the stick is as much gas as all the way up
+ok 135 - the corner of the stick is as much gas as all the way up
+  ---
+  duration_ms: 42.691843
+  type: 'test'
+  ...
+# Subtest: a little of the stick is a little of the wheel, and more is always more
+ok 136 - a little of the stick is a little of the wheel, and more is always more
+  ---
+  duration_ms: 12.977321
+  type: 'test'
+  ...
+# Subtest: a thumb that slips down a little in a bend does not brake
+ok 137 - a thumb that slips down a little in a bend does not brake
+  ---
+  duration_ms: 2.092386
+  type: 'test'
+  ...
+# Subtest: pickup: driven today as on 24 December, to the last digit
+ok 138 - pickup: driven today as on 24 December, to the last digit
+  ---
+  duration_ms: 284.567822
+  type: 'test'
+  ...
+# Subtest: sedan: driven today as on 24 December, to the last digit
+ok 139 - sedan: driven today as on 24 December, to the last digit
+  ---
+  duration_ms: 238.094655
+  type: 'test'
+  ...
+# Subtest: suburban: driven today as on 24 December, to the last digit
+ok 140 - suburban: driven today as on 24 December, to the last digit
+  ---
+  duration_ms: 135.530932
+  type: 'test'
+  ...
+# Subtest: golfCart: driven today as on 24 December, to the last digit
+ok 141 - golfCart: driven today as on 24 December, to the last digit
+  ---
+  duration_ms: 163.558793
+  type: 'test'
+  ...
+# Subtest: dirtBike: driven today as on 24 December, to the last digit
+ok 142 - dirtBike: driven today as on 24 December, to the last digit
+  ---
+  duration_ms: 102.374587
+  type: 'test'
+  ...
+# Subtest: bus: driven today as on 24 December, to the last digit
+ok 143 - bus: driven today as on 24 December, to the last digit
+  ---
+  duration_ms: 81.848953
+  type: 'test'
+  ...
+# Subtest: glassBoat: driven today as on 24 December, to the last digit
+ok 144 - glassBoat: driven today as on 24 December, to the last digit
+  ---
+  duration_ms: 168.034994
+  type: 'test'
+  ...
+# Subtest: horse: driven today as on 24 December, to the last digit
+ok 145 - horse: driven today as on 24 December, to the last digit
+  ---
+  duration_ms: 135.586459
+  type: 'test'
+  ...
+# Subtest: on a slab 0.17 m high it stands on its top
+ok 146 - on a slab 0.17 m high it stands on its top
+  ---
+  duration_ms: 4.518764
+  type: 'test'
+  ...
+# Subtest: on a slab 0.36 m high it stands on its top
+ok 147 - on a slab 0.36 m high it stands on its top
+  ---
+  duration_ms: 1.217629
+  type: 'test'
+  ...
+# Subtest: under a deck and without a house it stands on the ground
+ok 148 - under a deck and without a house it stands on the ground
+  ---
+  duration_ms: 2.079546
+  type: 'test'
+  ...
+1..148
+# tests 148
+# suites 0
+# pass 148
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 57849.731437
