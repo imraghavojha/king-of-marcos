@@ -1,0 +1,53 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: nobody jumps and nobody stands in anybody, in any second of it
+ok 1 - nobody jumps and nobody stands in anybody, in any second of it
+  ---
+  duration_ms: 185.566643
+  type: 'test'
+  ...
+# Subtest: he saves two, and then the third one looks down
+ok 2 - he saves two, and then the third one looks down
+  ---
+  duration_ms: 3928.598991
+  type: 'test'
+  ...
+# Subtest: whoever stands beside them saves all of them at once
+ok 3 - whoever stands beside them saves all of them at once
+  ---
+  duration_ms: 1324.962399
+  type: 'test'
+  ...
+# Subtest: five stand in line for a tube, and look at whoever does not
+ok 4 - five stand in line for a tube, and look at whoever does not
+  ---
+  duration_ms: 4850.320226
+  type: 'test'
+  ...
+# Subtest: two in one kayak go round until somebody gives them a push
+ok 5 - two in one kayak go round until somebody gives them a push
+  ---
+  duration_ms: 2379.717062
+  type: 'test'
+  ...
+# Subtest: the stage knows the ground, and puts the things where the men are
+ok 6 - the stage knows the ground, and puts the things where the men are
+  ---
+  duration_ms: 2728.982415
+  type: 'test'
+  ...
+# Subtest: it can be saved and taken up again
+ok 7 - it can be saved and taken up again
+  ---
+  duration_ms: 1210.40824
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 17098.32969
