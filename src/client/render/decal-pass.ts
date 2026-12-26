@@ -60,12 +60,46 @@ export class DecalPass {
         const line = around.mul(2.2).add(big.r.mul(9)).sin().abs(), ray = float(1).sub(smoothstep(0.0, 0.09, line.mul(r).add(small.b.mul(0.02))));
         paint.assign(vec4(vec3(0.02), ray.mul(smoothstep(1, 0.35, r)).mul(0.85)));
       }).ElseIf(kind.equal(2), () => {
-        const splat = big.g.mul(0.75).add(small.r.mul(0.45)).sub(r.mul(0.95)).add(amount.mul(0.32)), drops = small.a.sub(r.mul(0.42)).sub(0.38).add(amount.mul(0.1));
-        const a = smoothstep(0.0, 0.05, splat.max(drops));
-        paint.assign(vec4(mix(vec3(0.1, 0.005, 0.004), vec3(0.036, 0.002, 0.002), smoothstep(0, 0.3, splat)), a.mul(0.94))); finish.assign(vec2(mix(0.6, 0.42, a), 0.12));
+        // Thrown straight at it: a torn middle a third as wide as the whole, and drops round it that get fewer and smaller.
+        const near = surfaceNoise(at.xy.mul(0.17).add(seed)).toConst(), mid = surfaceNoise(at.xy.mul(0.5).add(seed.yx)).toConst(), fine = surfaceNoise(at.xy.mul(1.3).add(seed)).a;
+        const middle = near.g.mul(1.5).add(mid.r.mul(0.7)).sub(r.mul(1.5)).sub(0.72).add(amount.mul(0.12)).toConst();
+        const drops = mid.a.sub(r.mul(0.3)).sub(0.55).max(fine.sub(r.mul(0.25)).sub(0.6)).add(amount.mul(0.06)).add(near.r.sub(0.5).mul(0.6));
+        const a = smoothstep(0, 0.05, middle.max(drops)).mul(smoothstep(1, 0.9, r));
+        paint.assign(vec4(mix(vec3(0.085, 0.0045, 0.0036), vec3(0.036, 0.002, 0.002), smoothstep(0, 0.3, middle)), a.mul(0.94))); finish.assign(vec2(mix(0.6, 0.42, a), 0.12));
       }).ElseIf(kind.equal(3), () => {
-        const edge = r.add(big.r.sub(0.5).mul(1.1)).add(big.g.sub(0.5).mul(0.5)), a = float(1).sub(smoothstep(0.62, 0.68, edge.div(amount.max(0.05))));
-        paint.assign(vec4(vec3(0.034, 0.002, 0.0016), a.mul(0.97))); finish.assign(vec2(0.24, 0.2));
+        // It finds its way: lobes, a bay, an arm. `amount` is how far it has come, so it grows out of a few drops, never as a circle.
+        const near = surfaceNoise(at.xy.mul(0.15).add(seed)).toConst(), mid = surfaceNoise(at.xy.mul(0.34).add(seed.yx)).toConst();
+        const turned = looks.y.mul(2.4).toConst(), narrow = looks.y.mul(0.618).fract().mul(0.4).add(0.5);
+        const wide = vec2(at.x.mul(turned.cos()).add(at.y.mul(turned.sin())), at.y.mul(turned.cos()).sub(at.x.mul(turned.sin())).div(narrow)).length();
+        const edge = wide.add(near.r.sub(0.5).mul(1.5)).add(near.g.sub(0.5).mul(1.7)).add(mid.r.sub(0.5).mul(0.6)).add(mid.g.sub(0.5).mul(0.35)).add(r.sub(0.72).max(0).mul(3));
+        const deep = amount.mul(0.66).sub(edge).toConst(), drops = smoothstep(0, 0.03, mid.a.sub(0.8).sub(r.mul(0.1))).mul(smoothstep(0.3, 0.6, amount)).mul(smoothstep(0.85, 0.8, r));
+        const a = smoothstep(0, 0.035, deep).max(drops.mul(0.9));
+        // Thin at the rim, where the ground shows through, nearly black where it stands. Any smoother, and it mirrors the evening sky even where a wall stands behind it: pink paper on wet asphalt.
+        paint.assign(vec4(mix(vec3(0.034, 0.002, 0.0016), vec3(0.017, 0.0011, 0.0009), smoothstep(0.02, 0.22, deep)), a.mul(0.97))); finish.assign(vec2(0.42, 0.07));
+      }).ElseIf(kind.equal(7), () => {
+        // Thrown along it (upwards in the picture): a knot where it came down first, then drops as long as they were fast, in a fan.
+        const v = at.y.mul(0.5).add(0.5).toConst(), across = at.x.div(v.mul(0.62).add(0.16)), fan = across.mul(across).oneMinus().clamp().toConst();
+        const near = surfaceNoise(vec2(at.x.mul(0.17), at.y.mul(0.1)).add(seed.yx)).toConst(), long = surfaceNoise(vec2(at.x.mul(0.62), at.y.mul(0.24)).add(seed)).toConst(), fine = surfaceNoise(vec2(at.x.mul(1.7), at.y.mul(0.8)).add(seed.yx)).a;
+        // Towards its ends there are fewer and smaller drops. Faded out instead, they were cut off in a straight line.
+        const many = fan.mul(v.mul(-0.8).add(1)).mul(0.3).mul(amount).add(near.g.sub(0.5).mul(0.55));
+        const drops = smoothstep(0, 0.05, long.a.sub(0.72).max(fine.sub(0.74)).add(many).sub(smoothstep(0.55, 0.97, v).mul(0.6)).sub(smoothstep(0.3, 0, fan).mul(0.35)).sub(smoothstep(0.1, 0, v).mul(0.6)));
+        const knot = vec2(at.x.div(0.3), at.y.add(0.62).div(0.34)).length().oneMinus().clamp().mul(0.9).add(near.g.sub(0.5).mul(1.3)).add(long.r.sub(0.5).mul(0.7)).sub(0.42).add(amount.mul(0.06)).sub(smoothstep(0.16, 0.02, v)).toConst();
+        const a = smoothstep(0, 0.06, knot).max(drops);
+        paint.assign(vec4(mix(vec3(0.085, 0.0045, 0.0036), vec3(0.036, 0.002, 0.002), smoothstep(0, 0.3, knot)), a.mul(0.94))); finish.assign(vec2(0.45, 0.12));
+      }).ElseIf(kind.equal(8), () => {
+        // It runs down from the upper edge, a few lines close together under the stain, each as far as it has blood. `amount` lets them grow.
+        const down = at.y.oneMinus().mul(0.5).toConst(), lane = at.x.mul(5.5).toConst(), id = lane.floor().toConst(), dice = (k: number): Node => id.add(looks.y.mul(1.7)).mul(k).sin().mul(437.58).fract();
+        const weaves = surfaceNoise(vec2(id.mul(0.17).add(seed.y), down.mul(0.12))).g.sub(0.5).mul(0.5), off = lane.fract().sub(0.5).add(dice(12.9).sub(0.5).mul(0.45)).add(weaves).abs();
+        const far = dice(78.2).mul(dice(78.2)).mul(0.85).add(0.1).mul(amount).mul(dice(33.1).greaterThan(0.3).select(1, 0)).mul(id.add(0.5).abs().lessThan(1.6).select(1, 0)).toConst();
+        const wide = dice(5.3).mul(0.08).add(0.085).mul(down.mul(-0.45).add(1)).add(smoothstep(0.05, 0, down.sub(far).add(0.03).abs()).mul(0.08));
+        const a = smoothstep(1, 0.7, off.div(wide)).mul(down.lessThan(far).select(1, 0)).mul(smoothstep(0, 0.03, down));
+        paint.assign(vec4(vec3(0.05, 0.0028, 0.0024), a.mul(0.9))); finish.assign(vec2(0.32, 0.16));
+      }).ElseIf(kind.equal(9), () => {
+        // Somebody was dragged over it, upwards in the picture: threads that run dry.
+        const v = at.y.mul(0.5).add(0.5).toConst(), threads = surfaceNoise(vec2(at.x.mul(0.55), at.y.mul(0.05)).add(seed)).toConst(), near = surfaceNoise(at.xy.mul(0.13).add(seed.yx)).r;
+        const side = smoothstep(0, 0.25, smoothstep(0, 0.12, v).mul(0.5).mul(v.mul(-0.35).add(1)).add(near.sub(0.5).mul(0.7)).sub(at.x.abs()));
+        const a = smoothstep(0, 0.22, threads.g.mul(0.8).add(threads.b.mul(0.35)).sub(0.12).sub(v.mul(0.62)).add(amount.mul(0.12))).mul(side).mul(smoothstep(1, 0.7, v));
+        paint.assign(vec4(mix(vec3(0.075, 0.0042, 0.0034), vec3(0.036, 0.002, 0.002), a), a.mul(0.88))); finish.assign(vec2(0.5, 0.12));
       }).ElseIf(kind.equal(4), () => {
         const streak = surfaceNoise(vec2(around.mul(0.159), r.mul(0.05)).add(seed)).g, a = float(1).sub(smoothstep(0.15, 0.95, r.add(streak.sub(0.5).mul(0.75)).add(big.r.sub(0.5).mul(0.35))));
         paint.assign(vec4(mix(vec3(0.05, 0.043, 0.037), vec3(0.008), a), a.mul(0.92))); finish.assign(vec2(0.97, 0.2));

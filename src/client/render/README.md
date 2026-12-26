@@ -172,7 +172,7 @@ render.decals.add({ kind: 'blood', position, normal, size: 0.8, seed, amount: 0.
 render.decals.removeOwner(panelKey);   // when that wall breaks
 ```
 
-Kinds: `bullet`, `crack`, `blood`, `bloodPool`, `scorch`, `mud`, `soot`. `size` is the diameter in metres. They wrap over whatever static geometry is there, take the lighting, and never land on people. They do not get wet or snowed on yet. A checkpoint reset clears them. Oldest go first when full: 2,048 on Low, 4,096 on Medium, 8,192 on High.
+Kinds: `bullet`, `crack`, `blood`, `bloodPool`, `scorch`, `mud`, `soot`, and blood by how it got there: `bloodSpray` (thrown along `along`), `bloodRun` (runs away from `along`, `amount` lets it grow), `bloodSmear` (dragged along `along`). `size` is the diameter in metres. They wrap over whatever static geometry is there, take the lighting, and never land on people. They do not get wet or snowed on yet. A checkpoint reset clears them. Oldest go first when full: 2,048 on Low, 4,096 on Medium, 8,192 on High.
 
 ## Particles
 

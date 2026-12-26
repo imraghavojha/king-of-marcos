@@ -452,14 +452,21 @@ ${LIGHT}
 out vec2 vUv; flat out vec4 vWhat;
 vec3 turn(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 void main() { vec2 k = vec2(float(gl_VertexID & 1), float((gl_VertexID >> 1) & 1)) * 2. - 1.; vec3 n = turn(aTurn, vec3(0., 0., 1.)), p = aAt.xyz + turn(aTurn, vec3(k, 0.)) * aAt.w + n * .012; float far = length(aAt.xyz - uEye); p += (uEye - p) * .004;
-  light(p, n, .9, aWhat.x == 2. || aWhat.x == 3. ? .35 : 0.); vUv = k; vWhat = aWhat; gl_Position = aAt.w * 260. < far || aAt.w <= 0. ? vec4(2., 2., 2., 1.) : uViewProj * vec4(p, 1.); }`;
+  light(p, n, .9, aWhat.x == 2. || aWhat.x == 3. || aWhat.x > 6. ? .35 : 0.); vUv = k; vWhat = aWhat; gl_Position = aAt.w * 260. < far || aAt.w <= 0. ? vec4(2., 2., 2., 1.) : uViewProj * vec4(p, 1.); }`;
 const markFragment = `${SHADE}
 in vec2 vUv; flat in vec4 vWhat; uniform sampler2D uGrain;
 void main() {
   float r = length(vUv), k = vWhat.x; vec2 s = vec2(vWhat.y * .137, vWhat.y * .311); float n = texture(uGrain, vUv * .11 + s).r, m = texture(uGrain, vUv * .4 + s.yx).r, a; vec3 c;
   if (k == 0.) { float hole = smoothstep(.3, .2, r + (m - .5) * .25); a = max(hole * .95, smoothstep(.95, .3, r + (m - .5) * 1.1) * .55); c = mix(vec3(.34, .31, .28), vec3(.012), hole); }
   else if (k == 1.) { float t = atan(vUv.y, vUv.x) * 1.6 + vWhat.y, line = abs(fract(t + (m - .5) * .5) - .5); a = smoothstep(.09, .02, line * r) * smoothstep(1., .5, r) * .8; c = vec3(.03); }
-  else if (k == 2. || k == 3.) { a = smoothstep(.62, .5, r + (n - .5) * (k == 3. ? .9 : 2.4) + (m - .5) * (k == 3. ? .1 : .8)) * .93; c = vec3(.11, .006, .004); }
+  else if (k == 2. || k == 3.) { a = smoothstep(.62, .5, r * (k == 3. ? 1. : 1.5) + (n - .5) * 2.4 + (m - .5) * (k == 3. ? .6 : 1.4)) * smoothstep(1., .9, r) * .93; c = vec3(.09, .005, .0035); }
+  else if (k > 6.) {
+    // Thrown along it, run down, dragged: its way is upwards in the picture.
+    float v = vUv.y * .5 + .5; c = vec3(.09, .005, .0035);
+    if (k == 7.) { float f = vUv.x / (.16 + .62 * v), d = texture(uGrain, vUv * vec2(.62, .24) + s).r; a = smoothstep(0., .08, (d - .5) * 2. + (n - .5) * .8 + .34 * (1. - f * f) - .5 * v) * smoothstep(1., .8, abs(f)) * smoothstep(1., .8, v) * .93; }
+    else if (k == 8.) { float x = vUv.x * 5.5, id = floor(x), h = fract(sin(id * 12.9 + vWhat.y) * 437.58); a = smoothstep(.14, .09, abs(fract(x) - .5 + (n - .5) * .3)) * step(1. - v, h * h * .9) * step(abs(id + .5), 1.6) * .9; }
+    else { float d = texture(uGrain, vUv * vec2(.55, .05) + s).r; a = smoothstep(0., .3, (d - .5) * 1.6 + .5 - v * .6) * smoothstep(0., .25, .5 * (1. - .35 * v) + (n - .5) * .7 - abs(vUv.x)) * smoothstep(0., .12, v) * smoothstep(1., .7, v) * .88; }
+  }
   else if (k == 5.) { a = smoothstep(.8, .4, r + (n - .5) * 1.8) * .8; c = vec3(.075, .052, .034); }
   else { a = smoothstep(1., .15, r + (n - .5) * 1.1) * .86; c = vec3(.014, .012, .011); }
   a *= clamp(vWhat.z, 0., 1.); if (a < .02) discard; color = vec4(show(lit(c)).rgb, a);

@@ -2,32 +2,44 @@ import * as T from 'three/webgpu';
 import { soldierPose } from '../characters/index.ts';
 import type { ClientContext } from '../core/context.ts';
 import type { Hit, Vec3 } from '../../shared/types.ts';
-import { DECAL_PARTS } from '../render/decals.ts';
+import { DECAL_KINDS, DECAL_PARTS } from '../render/decals.ts';
 import { lighting } from './lighting.ts';
 import type { EventOf } from './effects.ts';
 import { TILE, type Particles } from './particles.ts';
+import type { DecalKind } from '../render/decals.ts';
 
-const down:Vec3=[0,-1,0];
+const down:Vec3=[0,-1,0],up:Vec3=[0,1,0];
+/** Ground that drinks: less of it stands there, and it is soon as large as it gets. */
+const DRINKS=new Set<string>(['grass','dirt','mud','sand','snow','carpet','cloth','foliage']);
+/** Metres across at most, whoever lies there. A man is 1.75 long and half a metre wide. */
+const POOL=.95;
 
 class Bleed {
   point:Vec3=[0,0,0];
-  normal:Vec3=[0,1,0];
-  age=0; life=0; next=0; id=-1; pool=-1; seed=0; size=0;
+  age=0; life=0; next=0; id=-1; seed=0;
   behind=false;
 }
+/** What runs out of one man on the ground, or down a wall. */
+class Spread { slot=-1; seed=0; kind=0; age=0; from=0; to=0; pace=0; id=-1; wait=0; size=0; readonly point:Vec3=[0,0,0]; }
 
-/** Static marks belong to the renderer. Only active drips and spreading pools cost update time. */
+/** Static marks belong to the renderer. Only active drips, spreading pools and runs cost update time. */
 export class Wounds {
   private readonly ctx:ClientContext;
   private readonly fx:Particles;
   private readonly slots:Bleed[];
   private cursor=0;
+  /** Pools and runs grow for a third of a minute, so they have places of their own: a fight would have taken them for its drips.
+   * The first quarter is for runs, or a burst against a wall would take the pools of those who just fell. */
+  private readonly spreads:Spread[];
+  private nextSpread=0;
+  private nextRun=0;
+  private beat=0;
   private readonly pos:Vec3=[0,0,0];
   private readonly landing:Vec3=[0,0,0];
   private readonly dir:Vec3=[0,0,0];
   private readonly v=new T.Vector3();
   /** Blood in the air on its way to a surface. It marks it when it gets there. */
-  private readonly flying=Array.from({length:48},()=>({due:0,size:0,seed:0,amount:0,hit:{point:[0,0,0] as Vec3,normal:[0,1,0] as Vec3,distance:0,surface:'concrete',building:-1,panel:-1} as Hit}));
+  private readonly flying=Array.from({length:48},()=>({due:0,size:0,seed:0,amount:0,kind:'blood' as DecalKind,along:[0,0,0] as Vec3,hit:{point:[0,0,0] as Vec3,normal:[0,1,0] as Vec3,distance:0,surface:'concrete',building:-1,panel:-1} as Hit}));
   private nextFlying=0;
   private readonly decals;
   private readonly hitTime=new Float32Array(65536);
@@ -38,19 +50,21 @@ export class Wounds {
     this.fx=fx;
     this.decals=lighting(ctx)?.render.decals;
     this.slots=Array.from({length:ctx.tier==='low'?32:80},()=>new Bleed());
+    this.spreads=Array.from({length:ctx.tier==='low'?20:64},()=>new Spread());
   }
 
   reset(){
     this.hitTime.fill(0);
     for(const p of this.slots)p.life=0;
     for(const f of this.flying)f.due=0;
-    this.clock=1;this.cursor=0;
+    for(const o of this.spreads){o.slot=-1;o.wait=0;}
+    this.clock=1;this.beat=0;this.cursor=0;
   }
 
-  private take(point:Vec3,id:number,seed:number,life:number,size:number,behind=false){
+  private take(point:Vec3,id:number,seed:number,life:number,behind=false){
     const p=this.slots[this.cursor];
     this.cursor=(this.cursor+1)%this.slots.length;
-    p.age=p.next=0;p.id=id;p.life=life;p.seed=seed;p.size=size;p.pool=-1;p.behind=behind;
+    p.age=p.next=0;p.id=id;p.life=life;p.seed=seed;p.behind=behind;
     p.point[0]=point[0];p.point[1]=point[1];p.point[2]=point[2];
     return p;
   }
@@ -117,25 +131,27 @@ export class Wounds {
     const target=this.intercept(pos,d,source,wall?.distance??3.8);
     if(target>=0) {
       const chest=soldierPose(this.ctx,target)!.chest;
-      this.take(chest,target,seed,1.35,0,true);
+      this.take(chest,target,seed,1.35,true);
       fx.emit(12,chest,0x600608,.32,.27,.83).pos.addScaledVector(this.v.fromArray(d),-.18);
     } else if(wall) {
-      this.land(wall,.62*scale,seed,.85,.04+wall.distance/9);
-      if(Math.abs(wall.normal[1])<.5) {
-        const run=this.take(wall.point,-1,seed,.8,0);
-        this.v.fromArray(wall.normal).toArray(run.normal);
-      }
+      // Close to the wall it is one torn stain as wide as two hands, further off only drops; along the wall it is drawn out. It was a solid patch a metre
+      // wide wherever it struck, and high up over a ladder that is a red balloon.
+      const n=wall.normal,straight=Math.abs(d[0]*n[0]+d[1]*n[1]+d[2]*n[2]),far=Math.min(1,wall.distance/3.8);
+      const size=Math.min(.62,(.3+.16*r.next()+.14*far)*Math.min(scale,1.35));
+      if(straight<.72||far>.45)this.land(wall,size*1.25,seed,.95-.5*far,.04+wall.distance/9,'bloodSpray',d[0]*n[0]+d[1]*n[1]+d[2]*n[2]<-.95?down:d);
+      else this.land(wall,size,seed,.9,.04+wall.distance/9);
+      if(Math.abs(n[1])<.5&&far<.45&&r.next()<.55)this.runs(wall,size*(.8+r.next()*.5),seed);
     } else {
       const at=this.landing;
       const far=.5+r.next()*1.5,off=r.signed()*.55;
       at[0]=pos[0]+d[0]*far+d[2]*off;at[1]=pos[1];at[2]=pos[2]+d[2]*far-d[0]*off;
       const floor=this.ctx.world.raycast(at,down,3.1);
       // Several drops of different size, each when it comes down.
-      if(floor)this.land(floor,(.28+r.next()*.4)*scale,seed,.8,.24+far*.1);
+      if(floor)this.land(floor,Math.min(.75,(.3+r.next()*.36)*scale),seed,.7+r.next()*.25,.24+far*.1,'bloodSpray',d);
       const more=this.ctx.world.raycast([at[0]+r.signed()*.5,at[1],at[2]+r.signed()*.5],down,3.1);
       if(more)this.land(more,(.1+r.next()*.2)*scale,seed^91,.75,.34+far*.1);
     }
-    if(source>=0)this.take(soldierPose(this.ctx,source)?.chest??pos,source,seed,1.16,0);
+    if(source>=0)this.take(soldierPose(this.ctx,source)?.chest??pos,source,seed,1.16);
   }
 
   private intercept(pos:Vec3,d:Vec3,source:number,limit:number) {
@@ -155,66 +171,101 @@ export class Wounds {
     return target;
   }
 
+  /** He bleeds by how he died: shot or cut, a pool that takes its time; thrown, a smear the way he slid and little more; next to a wall, a smear down it. */
   death(e:EventOf<'soldierDeath'>) {
-    if(e.cause==='fire'||e.cause==='fall'||this.v.fromArray(e.position).distanceToSquared(this.ctx.camera.position)>1600)return;
-    const p=this.take(e.position,e.soldier,e.look^e.soldier,5.8,.36+Math.min(.35,this.v.fromArray(e.impulse).length()*.025));
-    p.next=.88;
+    if(!this.decals||e.cause==='fire'||e.cause==='fall'||this.v.fromArray(e.position).distanceToSquared(this.ctx.camera.position)>1600)return;
+    const r=this.fx.random,seed=(e.look^e.soldier)>>>0,hard=Math.hypot(e.impulse[0],e.impulse[2]),thrown=e.cause==='blast'||e.cause==='vehicle';
+    r.seed=seed+1;
+    // One in five bleeds into his clothes. The others differ by more than half.
+    const much=r.next()<.2?.32:.5+.5*r.next()**1.4;
+    const few=this.spreads.length>>2,o=this.spreads[few+this.nextSpread];this.nextSpread=(this.nextSpread+1)%(this.spreads.length-few);
+    o.slot=-1;o.id=e.soldier;o.seed=seed%1000;o.age=0;o.wait=1.1+r.next()*.7;o.kind=3;o.size=POOL*much*(thrown?.6:e.cause==='crush'?1.05:1);
+    this.v.fromArray(e.position).toArray(o.point);
+    o.from=.1;o.to=.72+.18*r.next();o.pace=.1+.12*r.next();
+    if(hard<.5)return;
+    const way:Vec3=[e.impulse[0]/hard,0,e.impulse[2]/hard],chest=soldierPose(this.ctx,e.soldier)?.chest??e.position;
+    if(thrown) {
+      const floor=this.ctx.world.raycast([e.position[0]+way[0]*.7,e.position[1]+.6,e.position[2]+way[2]*.7],down,1.6);
+      if(floor&&floor.surface!=='water')this.land(floor,.9+.5*r.next(),seed,.8,.5,'bloodSmear',way);
+    } else {
+      const wall=this.ctx.world.raycast(chest,way,.6);
+      if(wall&&Math.abs(wall.normal[1])<.4){wall.point[1]-=.25;this.land(wall,.7+.2*r.next(),seed,.85,.55,'bloodSmear',down);}
+    }
   }
 
-  private land(h:Hit,size:number,seed:number,amount:number,seconds:number) {
+  /** A few lines that run down from there. */
+  private runs(h:Hit,size:number,seed:number) {
+    if(!this.decals||h.surface==='water')return;
+    const o=this.spreads[this.nextRun];this.nextRun=(this.nextRun+1)%(this.spreads.length>>2);
+    o.id=-1;o.seed=(seed>>>0)%1000;o.age=0;o.wait=0;o.kind=8;o.size=size;o.from=.05;o.to=1;o.pace=.45;
+    o.slot=this.decals.add({kind:'bloodRun',position:[h.point[0],h.point[1]-size*.45,h.point[2]],normal:h.normal,along:up,size,amount:o.from,seed:o.seed,
+      owner:h.building>=0?h.building*65536+h.panel:undefined});
+  }
+
+  private land(h:Hit,size:number,seed:number,amount:number,seconds:number,kind:DecalKind='blood',along?:Vec3) {
     const f=this.flying[this.nextFlying];
     this.nextFlying=(this.nextFlying+1)%this.flying.length;
-    f.due=this.clock+seconds;f.size=size;f.seed=seed;f.amount=amount;
+    f.due=this.clock+seconds;f.size=size;f.seed=seed;f.amount=amount;f.kind=kind;
     // The world lends its answer until the next question.
-    for(let i=0;i<3;i++){f.hit.point[i]=h.point[i];f.hit.normal[i]=h.normal[i];}
+    for(let i=0;i<3;i++){f.hit.point[i]=h.point[i];f.hit.normal[i]=h.normal[i];f.along[i]=along?.[i]??0;}
     f.hit.distance=h.distance;f.hit.surface=h.surface;f.hit.building=h.building;f.hit.panel=h.panel;
   }
 
-  private mark(h:Hit,size:number,seed:number,amount:number) {
+  private mark(h:Hit,size:number,seed:number,amount:number,kind:DecalKind='blood',along?:Vec3) {
     if (h.surface==='water')return;
-    this.fx.random.seed=seed;
-    this.fx.mark(h.point,h.normal,12,0x640908,size*.5,amount,h);
+    this.decals?.add({kind,position:h.point,normal:h.normal,size,seed:(seed>>>0)%1000,amount,along,owner:h.building>=0?h.building*65536+h.panel:undefined});
+  }
+
+  /** Five times a second, all together: every change sends the whole table of marks to the chip once. */
+  private spread(dt:number) {
+    const decals=this.decals;
+    if(!decals||(this.beat+=dt)<.2)return;
+    const step=this.beat;this.beat=0;let changed=false;
+    for(const o of this.spreads) {
+      if(o.wait>0) {
+        if((o.wait-=step)>0)continue;
+        o.wait=0;
+        const at=soldierPose(this.ctx,o.id)?.chest??o.point;
+        this.v.fromArray(at).toArray(this.pos);this.pos[1]+=.45;
+        const h=this.ctx.world.raycast(this.pos,down,2.75);
+        // Still on his way down, or he hangs over a rail: look again.
+        if(h&&at[1]-h.point[1]>.75&&o.age<3){o.age+=.5;o.wait=.5;continue;}
+        o.age=0;
+        if(!h||h.normal[1]<.65||h.surface==='water')continue;
+        const drinks=DRINKS.has(h.surface);
+        if(drinks){o.size*=.62;o.pace*=1.6;}
+        else o.to+=this.ctx.environment.wetness*.1;
+        o.slot=decals.add({kind:'bloodPool',position:h.point,normal:h.normal,size:o.size,amount:o.from,seed:o.seed,owner:h.building>=0?h.building*65536+h.panel:undefined});
+      }
+      if(o.slot<0)continue;
+      // The renderer recycles the oldest mark. Do not touch one that is somebody else's by now, or gone with its wall.
+      const i=o.slot*DECAL_PARTS,data=decals.data;
+      if(data[i+8]!==DECAL_KINDS.indexOf(o.kind===3?'bloodPool':'bloodRun')||Math.abs(data[i+9]-o.seed)>.01||!data[i+3]){o.slot=-1;continue;}
+      o.age+=step;
+      const k=1-Math.exp(-o.pace*o.age);
+      data[i+10]=o.from+(o.to-o.from)*k;changed=true;
+      if(k>.97)o.slot=-1;
+    }
+    if(changed)decals.version++;
   }
 
   update(dt:number) {
     this.clock+=dt;
-    for(const f of this.flying)if(f.due&&this.clock>=f.due){f.due=0;this.mark(f.hit,f.size,f.seed,f.amount);}
+    for(const f of this.flying)if(f.due&&this.clock>=f.due){f.due=0;this.mark(f.hit,f.size,f.seed,f.amount,f.kind,f.kind==='blood'?undefined:f.along);}
+    this.spread(dt);
     for(const p of this.slots) {
       if(p.age>=p.life)continue;
       p.age+=dt;
       if(p.age<p.next)continue;
       const m=p.id>=0?soldierPose(this.ctx,p.id):undefined;
-      if(p.size===0) {
-        const point=m?.chest??p.point;
-        this.fx.random.seed=p.seed+Math.floor(p.next*100);
-        const drop=this.fx.emit(9,point,0x510708,.013,.4,.86);
-        drop.vel.y=-.57;drop.gravity=9.81;drop.stretch=.015;
-        if(m)drop.pos.addScaledVector(this.v.set(Math.sin(m.yaw),0,Math.cos(m.yaw)),p.behind?-.18:.16);
-        if(p.id<0) {
-          p.point[1]-=.027;
-          this.fx.mark(p.point,p.normal,12,0x610903,.028,.45);
-        } else {
-          const floor=this.ctx.world.raycast(drop.pos.toArray(this.pos),down,2.2);
-          if(floor)this.mark(floor,.046,p.seed,.52);
-        }
-        p.next+=.29;
-        continue;
-      }
-      if(!this.decals){p.life=0;continue;}
-      if(p.pool<0) {
-        const point=m?.chest??p.point;
-        this.v.fromArray(point).toArray(this.pos);this.pos[1]+=.45;
-        const h=this.ctx.world.raycast(this.pos,down,2.75);
-        if(!h || h.normal[1]<.65 || h.surface==='water'){p.life=0;continue;}
-        p.pool=this.decals.add({kind:'bloodPool',position:h.point,normal:h.normal,size:p.size,amount:.12,seed:p.seed,
-          owner:h.building>=0?h.building*65536+h.panel:undefined});
-      }
-      // The renderer recycles the oldest decal. Do not touch a replaced or removed slot.
-      const i=p.pool*DECAL_PARTS,data=this.decals.data;
-      if(data[i+8]!==3 || data[i+9]!==p.seed%1000 || !data[i+3]){p.life=0;continue;}
-      data[i+10]=.12+(.72+this.ctx.environment.wetness*.15)*(1-Math.exp(-.66*(p.age-.88)));
-      this.decals.version++;
-      p.next+=.16;
+      const point=m?.chest??p.point;
+      this.fx.random.seed=p.seed+Math.floor(p.next*100);
+      const drop=this.fx.emit(9,point,0x510708,.013,.4,.86);
+      drop.vel.y=-.57;drop.gravity=9.81;drop.stretch=.015;
+      if(m)drop.pos.addScaledVector(this.v.set(Math.sin(m.yaw),0,Math.cos(m.yaw)),p.behind?-.18:.16);
+      const floor=this.ctx.world.raycast(drop.pos.toArray(this.pos),down,2.2);
+      if(floor)this.mark(floor,.075,p.seed+Math.floor(p.next*10),.8,'bloodPool');
+      p.next+=.29;
     }
   }
 }
