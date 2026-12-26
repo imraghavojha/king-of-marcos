@@ -1,0 +1,3 @@
+Machine at fd7d57fc32 of 2026-12-26 08:04, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+GAME {"mission":"04-new-year","crew":1,"seed":1,"ended":true,"minutes":11.7,"downs":2,"last":"","stopped":"","helped":[],"own":[],"waited":{"Below":13,"The bowl":13,"The tower":10,"Out":5,"The road":12},"acts":{"Below":61,"The bowl":399,"The tower":65,"Out":33,"The road":143}}
+GAME {"mission":"04-new-year","crew":4,"seed":1,"ended":true,"minutes":12.87,"downs":20,"last":"","stopped":"","helped":[],"own":[],"waited":{"Below":2,"The bowl":9,"The tower":8,"Out":22,"The road":16},"acts":{"Below":33,"The bowl":389,"The tower":66,"Out":122,"The road":163}}
