@@ -1,0 +1,42 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+18.1 min in 347 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **11-last-mile** | **all** | **157** | 211 | 381 | 732 | 0 | 1, 18 min |
+| 11 | players in another body | 45 | 46 | 4 | 5 | | |
+| 11 | players jumps | 16 | 16 | 4 | 4 | | |
+| 11 | soldiers jumps | 14 | 19 | 0 | 0 | | |
+| 11 | cars in a wall, house or prop | 14 | 14 | 2 | 3 | | |
+| 11 | horses jumps | 13 | 24 | 0 | 0 | | |
+| 11 | horses in a wall, house or prop | 10 | 30 | 0 | 3 | | |
+| 11 | soldiers in a wall, house or prop | 10 | 18 | 0 | 0 | | |
+| 11 | soldiers in another body | 6 | 7 | 0 | 1 | | |
+| 11 | horses appears in sight | 6 | 6 | 0 | 0 | | |
+| 11 | people of the stage vanishes in sight | 4 | 4 | 0 | 0 | | |
+| 11 | cars in another body | 4 | 4 | 0 | 0 | | |
+| 11 | soldiers above the floor | 3 | 5 | 10 | 10 | | |
+| 11 | horses in another body | 3 | 6 | 4 | 5 | | |
+| 11 | people of the stage jumps | 2 | 3 | 0 | 0 | | |
+| 11 | soldiers appears in sight | 2 | 2 | 0 | 0 | | |
+| 11 | soldiers vanishes in sight | 2 | 2 | 0 | 0 | | |
+| 11 | soldiers in a moving piece | 1 | 1 | 0 | 0 | | |
+| 11 | people of the stage appears in sight | 1 | 1 | 0 | 0 | | |
+| 11 | soldiers in the floor | 1 | 1 | 0 | 0 | | |
+| 11 | soldiers turns at once | 0 | 0 | 332 | 658 | | |
+| 11 | dogs turns at once | 0 | 0 | 24 | 42 | | |
+| 11 | dogs jumps | 0 | 1 | 0 | 0 | | |
+| 11 | dogs in a wall, house or prop | 0 | 1 | 0 | 0 | | |
+| 11 | horses turns at once | 0 | 0 | 1 | 1 | | |
+
+### 11-last-mile
+1. **players** in another body, act load, chase, garage, run, wagons: 48 cases, 43 severe, 42 of them in sight, in 1 of 1 games. In player player dhruv, 0.37 m for 19.2 s, 0 m from a player at 9:02 (step 16263), 4 players, seed 1. At -177.3 -25.4 695.8; -170.2 -25.4 688.0; -142.2 -26.4 673.9; -99.3 -31.4 542.0.
+2. **pack** jumps, act chase, run, wagons, gold: 31 cases, 31 severe, 23 of them in sight, in 1 of 1 games. 2.21 m for 0.0 s, 0.6 m from a player at 12:40 (step 22827), 4 players, seed 1. At -133.0 -29.5 567.6; -28.5 -30.6 417.9; -26.5 -30.8 406.6; 181.3 -37.0 370.1. Moved by `src/sim/army.ts:651 < src/sim/index.ts:454`
+3. **players** jumps, act load, run, ride: 16 cases, 16 severe, 16 of them in sight, in 1 of 1 games. 1.97 m for 0.1 s, 0 m from a player at 0:12 (step 376), 4 players, seed 1. At -170.5 -25.4 684.1; -613.2 3.4 138.4; -522.1 -8.5 386.1; -480.3 -25.5 698.1.
+4. **camp/meet** appears in sight, act ride: 6 cases, 6 severe, 6 of them in sight, in 1 of 1 games. for 0.0 s, 51.4 m from a player at 16:56 (step 30480), 4 players, seed 1. At -1231.3 21.5 -26.5; -1241.9 21.6 -26.6.
+5. **director** in a wall, house or prop, act chase: 4 cases, 4 severe, 4 of them in sight, in 1 of 1 games. In partition (metalSheet) of 794, 0.97 m for 33.8 s, 27.5 m from a player at 1:59 (step 3577), 4 players, seed 1. At -182.3 -24.6 652.5; -174.2 -25.2 670.1.
+6. **run/street** in another body, act wagons: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. In car driven pickup, 0.48 m for 1.7 s, 1.5 m from a player at 15:43 (step 28293), 4 players, seed 1. At -1112.3 18.8 1.1. Moved by `src/sim/legs.ts:130 < src/sim/army.ts:738`
+7. **players** in another body, act garage, run, wagons: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. In car driven pickup, 0.84 m for 0.8 s, 0 m from a player at 10:24 (step 18739), 4 players, seed 1. At -606.5 12.8 -69.1; -691.0 -18.6 594.0; -1111.5 18.8 0.8.
+8. **pack** in a wall, house or prop, act chase, run, wagons, gold: 4 cases, 4 severe, 3 of them in sight, in 1 of 1 games. In power pole, only drawn, 0.4 m for 1.2 s, 19.9 m from a player at 13:10 (step 23723), 4 players, seed 1. At 200.1 -37.2 365.3; -511.9 -19.0 500.9; -1111.3 19.3 5.8; -1428.3 24.0 -86.8. Moved by `src/sim/army.ts:1445 < src/sim/index.ts:454`
+9. **driven sedan** in a wall, house or prop, act chase: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. In mast of a traffic light, only drawn, 0.94 m for 1.0 s, 0.6 m from a player at 7:55 (step 14257), 4 players, seed 1. At -32.5 -30.5 413.8; 207.2 -36.0 -129.4.
+10. **one of the army on the stage ybarra** vanishes in sight, act run, wagons: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. for 0.0 s, 1.9 m from a player at 15:58 (step 28767), 4 players, seed 1. At -508.9 -16.3 475.8; -720.9 -14.5 556.5; -1110.4 19.8 1.3.
+drawn, not solid beside the ways, 42 kinds of place: square-ne floor (slab) at -178.61 -24.59 643.5 (men horses); house 2363 wall (studBrick) at -528.36 -14.04 460.04 (men horses); square-ne stair (steelDeck) at -183.42 -24.4 626.99 (men); courthouse floor (slab) at -177.95 -13.33 714.39 (men); landmark-pointe wall (brick) at -527.35 -11.34 430.51 (men); courthouse stair (slab) at -175.63 -23.82 714.04 (men); landmark-vista wall (brick) at -506.59 -10.24 413.71 (men); square-ne wall (brick) at -187.32 -23.87 630.3 (men)
