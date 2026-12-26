@@ -1,0 +1,8 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TRACE 1549 -316.98 -3.26 37.58 0.56 - - - 
+TRACE 1550 -316.90 -3.28 37.50 0.69 - - - 
+16-first-day seed 1: 1.1 min, not to the end (plays differently from step 30); 0 severe 0.0 s, 8 light 3.9 s; played in 11 s
+    leaves out a part of wall (woodPost) of 5393: 3 times, 1.8 s, 163 cm; 0:13.3 (step 398) in breach, lens -318.73 -3.54 46.17, 3.26 m from him, looks -1.42 -0.24, he at -316.28 -6.57 45.03, air, begins at 2.02
+    leaves out a part of piece walk: 2 times, 0.8 s, 270 cm; 0:17.9 (step 538) in breach, lens -319 -4.15 45.55, 3.17 m from him, looks -1.40 -0.10, he at -316.15 -6.57 44.87, air, begins at 1.94
+    leaves out a part of door (woodDoor) of 5393: 2 times, 0.7 s, 187 cm; 0:15.7 (step 471) in breach, lens -318.68 -5.62 44.87, 2.8 m from him, looks -1.37 -0.08, he at -315.95 -7.42 44.64, dive, begins at 1.64
+    leaves out a part of rail (railing) of 5393: 1 times, 0.5 s, 107 cm; 0:34.3 (step 1028) in breach, lens -324.25 -4.33 42.82, 3.36 m from him, looks -2.58 -0.05, he at -322.12 -6.38 45.28, stand, begins at 1.81
