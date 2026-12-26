@@ -1,0 +1,23 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: whoever loses his rope to a knife throws his hook, late enough to be seen, and lets go again
+ok 1 - whoever loses his rope to a knife throws his hook, late enough to be seen, and lets go again
+  ---
+  duration_ms: 2558.562919
+  type: 'test'
+  ...
+# Subtest: whoever takes a step while the hook is whirled is missed
+ok 2 - whoever takes a step while the hook is whirled is missed
+  ---
+  duration_ms: 2132.46874
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5150.647872
