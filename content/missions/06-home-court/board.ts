@@ -18,34 +18,53 @@ export const T = { level: 4.6, snaps: 8.6, drops: 15.3, swings: 16.3, runs: 26.6
 export const boardAt: Vec3 = court(-11.4, 0, 0.5);
 const END: Vec3 = [-11.4, 2.05, 0.5];
 
+/**
+ * Before it drops it comes down in jerks, never like a lift: the brake slips and catches, and each time another corner is left behind. When it begins, how
+ * long it falls, how far, and by how much it leans more than before. Together 1.5 m by T.level: the bridge beside it counts on that.
+ */
+const SLIPS: [at: number, lasts: number, metres: number, roll: number, pitch: number][] = [
+  [0.05, 0.28, 0.5, 0.045, 0], [1.6, 0.25, 0.4, -0.02, -0.05], [T.level - 0.32, 0.32, 0.6, 0.05, 0.03],
+  // One cable goes, and three seconds later the next.
+  [T.snaps, 0.28, 0.45, -0.1, 0.1], [11.6, 0.2, 0.18, -0.09, -0.03],
+];
 /** Middle of the board, and how far it leans, as somebody would see it on a rope. */
 function hangs(t: number): { at: Vec3; roll: number; pitch: number } {
   const after = t - T.swings;
   if (t < T.drops) {
-    const slack = t < T.level ? 1.5 * (t / T.level) : 1.5 + 0.1 * Math.min(1, (t - T.level) / 3), jolt = t > T.snaps ? 0.45 * Math.min(1, ((t - T.snaps) / 0.28) ** 2) : 0;
-    const shake = t > T.snaps ? Math.exp(-(t - T.snaps) * 0.55) * Math.sin((t - T.snaps) * 5.2) : 0.12 * Math.sin(t * 2.4);
-    return { at: [0.12 * shake, REST - slack - jolt, 0.1 * shake], roll: 0.035 * shake, pitch: (t > T.snaps ? 0.07 * Math.min(1, (t - T.snaps) / 0.4) : 0) + 0.03 * shake };
+    const p = { at: [0, REST, 0] as Vec3, roll: 0, pitch: 0 };
+    for (const [at, lasts, metres, roll, pitch] of SLIPS) {
+      if (t <= at) break;
+      // It falls freely, stops dead, and shudders for two seconds on what still holds it.
+      const u = Math.min(1, (t - at) / lasts), since = t - at - lasts, rings = since > 0 ? Math.exp(-since * 1.5) : 0, swing = since > 0 ? Math.exp(-since * 0.7) * Math.sin(since * 4.6) : 0;
+      p.at[1] += -metres * u * u + 0.09 * metres * rings * Math.sin(since * 17);
+      p.roll += roll * u * u + roll * 0.55 * swing;
+      p.pitch += pitch * u * u + pitch * 0.55 * swing;
+      p.at[0] -= roll * 1.6 * swing;
+      p.at[2] += pitch * 1.6 * swing;
+    }
+    return p;
   }
-  const y0 = hangs(T.drops - 0.001).at[1];
-  if (t < T.swings) { const u = (t - T.drops) / (T.swings - T.drops); return { at: [0.7 * u * u, y0 - 4.6 * u * u, 0], roll: 0.1 * u, pitch: 0.07 * (1 - u) }; }
+  const last = hangs(T.drops - 0.001), y0 = last.at[1];
+  if (t < T.swings) { const u = (t - T.drops) / (T.swings - T.drops), k = 1 - u; return { at: [last.at[0] * k + 0.7 * u * u, y0 - 4.6 * u * u, last.at[2] * k], roll: last.roll * k + 0.1 * u, pitch: last.pitch * k }; }
   // One cable. It swings out to the east first, over their heads, and back.
   const long = HOIST - (y0 - 4.6) - HALF[1], w = 0.98, angle = Math.min(1, after / 0.9) * 0.36 * Math.sin(w * after + 0.35), run = Math.max(0, Math.min(1, (t - T.runs) / (T.hits - T.runs)));
   if (t <= T.hits) {
     const x = long * Math.sin(angle) + 0.45, y = HOIST - long * Math.cos(angle) - HALF[1] + 0.12 * Math.exp(-after * 2) * Math.sin(after * 14), k = run * run;
-    return { at: [x + (END[0] + 0.7 - x) * k, y + (END[1] + 1.1 - y) * k * run, END[2] * run], roll: angle * 0.42 * (1 - run) + 0.2 * run, pitch: 0.03 * Math.sin(after * 1.7) * (1 - run) };
+    return { at: [x + (END[0] + 0.7 - x) * k, y + (END[1] + 1.1 - y) * k * run, END[2] * run], roll: angle * 0.5 * (1 - run) + 0.2 * run, pitch: 0.03 * Math.sin(after * 1.7) * (1 - run) };
   }
   const u = Math.min(1, (t - T.hits) / (T.lies - T.hits)), b = 0.25 * Math.sin(u * Math.PI) * (1 - u);
   return { at: [END[0] + 0.7 * (1 - u), END[1] + 1.1 * (1 - u) ** 2 + b, END[2]], roll: 0.2 - 0.09 * u, pitch: 0 };
 }
 /** From hall metres to the world, as a way from where it hangs. */
 const from = (p: Vec3): Vec3 => { const a = court(...p), b = court(0, REST, 0); return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; };
-const times = [...Array.from({ length: Math.round((T.lies - 0.1) / 0.1) }, (_, i) => (i + 1) / 10), T.snaps + 0.05, T.swings, T.hits].filter((t, i, all) => all.indexOf(t) === i).sort((a, b) => a - b);
+const times = [...Array.from({ length: Math.round((T.lies - 0.1) / 0.1) }, (_, i) => (i + 1) / 10), ...SLIPS.flatMap(([at, lasts]) => [at, at + lasts / 2, at + lasts, at + lasts + 0.05]).map((t) => Math.round(t * 30) / 30), T.swings, T.hits].filter((t, i, all) => all.indexOf(t) === i).sort((a, b) => a - b);
 /** Over the head: whoever backs away from what is under him does not climb out over it. */
 const RAILS = [0.5, 1.05, 1.6, 2.15];
 /** Drawn up to the hip. The lens hangs outside a walkway this narrow, and whatever is higher runs across his chest and face: that is there for hands and feet alone. */
 const rung = (h: number) => ({ surface: 'metal' as const, look: h < 1.2 ? 'pipe' as const : 'none' as const });
 const board: Piece = {
-  id: 'board', at: court(0, REST, 0), yaw: HALL,
+  // The walkway and what lies on it are there from the beginning, and not only from the moment it slips.
+  id: 'board', at: court(0, REST, 0), yaw: HALL, stands: true,
   from: { building, boxes: [{ at: court(0, REST, 0), half: [2.7, 2.2, 2.7], yaw: HALL }] },
   blocks: [
     { at: [0, 0, 0], half: HALF, surface: 'metal', look: 'none' },
@@ -58,11 +77,15 @@ const board: Piece = {
     ...[[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1]].flatMap(([x, z]): Block[] => [[2.49, 0.54, 0], [3.57, 0.54, 2]].map(([y, half, h]) => ({ at: [x * 2.45, y, z * 2.45], half: [0.035, half, 0.035], ...rung(h) }))),
   ],
   keys: [...times, T.lies].map((t): Key => { const h = hangs(t); return { t, move: from(h.at), turn: [0, h.pitch, h.roll], ease: 'linear' }; }),
+  // What they had left up there. It goes over the edge before they do.
+  loose: [{ model: 'ball', at: [1.4, 1.98, -1.2], half: [0.07, 0.07, 0.07], grip: 0.05 }, { model: 'ball', at: [1.7, 1.98, -0.8], half: [0.07, 0.07, 0.07], grip: 0.06 }, { model: 'folder', at: [-1.5, 1.98, -1.6], half: [0.12, 0.02, 0.16], grip: 0.1 }, { model: 'mug', at: [-1.2, 1.98, -1.9], half: [0.05, 0.05, 0.05], grip: 0.12 }],
   cues: [
-    { t: 0, what: 'crack', at: [0, 2, 0], energy: 0.6 }, { t: 1.7, what: 'creak', at: [0, 2, 0], energy: 0.8 }, { t: T.level, what: 'hit', at: [0, 2, 0], energy: 0.5 }, { t: 5.2, what: 'creak', at: [2, 2, 2], energy: 1 },
+    { t: 0, what: 'crack', at: [0, 2, 0], energy: 0.6 }, { t: 0.33, what: 'crack', at: [-2.4, 2, 0], energy: 0.6 }, { t: 1.85, what: 'crack', at: [0, 2, -2.4], energy: 0.7 }, { t: 2.8, what: 'creak', at: [0, 2, 0], energy: 0.8 }, { t: T.level, what: 'hit', at: [0, 2, 0], energy: 0.5 }, { t: 5.2, what: 'creak', at: [2, 2, 2], energy: 1 },
     { t: T.snaps, what: 'crack', at: [2.4, 2, 2.4], energy: 1 }, { t: 9.4, what: 'creak', at: [-2, 2, 0], energy: 0.9 }, { t: 11.6, what: 'crack', at: [-2.4, 2, 2.4], energy: 0.6 },
     { t: T.drops, what: 'crack', at: [0, 2, 0], energy: 1 }, { t: T.swings, what: 'hit', at: [0, 2, 0], energy: 1, dust: 0.2 }, { t: 17.2, what: 'creak', at: [0, 2, 0], energy: 1 }, { t: 20.6, what: 'creak', at: [2, 2, 0], energy: 0.9 }, { t: 23.8, what: 'creak', at: [-2, 2, 0], energy: 1 },
-    { t: T.runs, what: 'crack', at: [0, 2, 0], energy: 1 }, { t: T.hits, what: 'hit', at: [-2.4, -1, 0], energy: 1, dust: 0.45 }, { t: T.lies, what: 'hit', at: [0, -1.9, 0], energy: 1, dust: 0.45 },
+    { t: T.runs, what: 'crack', at: [0, 2, 0], energy: 1 }, { t: T.hits, what: 'hit', at: [-2.4, -1, 0], energy: 1, dust: 0.8 },
+    // What it does to the rows is on their side of it, and the dust of the blow alone stays under it.
+    ...[-2, 0, 2].map((z) => ({ t: T.hits + 0.03 + 0.03 * Math.abs(z), what: 'crack' as const, at: [-2.6, 1.7, z] as Vec3, energy: 1, dust: 1 })), { t: T.lies, what: 'hit', at: [0, -1.9, 0], energy: 1, dust: 0.45 },
   ],
 };
 
