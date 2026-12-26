@@ -1,0 +1,29 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+8.4 min in 121 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **12-quiet-floor** | **all** | **7** | 73 | 28 | 286 | 0 | 1, 8 min |
+| 12 | soldiers vanishes in sight | 3 | 3 | 0 | 0 | | |
+| 12 | players in another body | 2 | 2 | 0 | 0 | | |
+| 12 | soldiers jumps | 1 | 33 | 0 | 0 | | |
+| 12 | soldiers in another body | 1 | 2 | 0 | 1 | | |
+| 12 | soldiers turns at once | 0 | 0 | 25 | 282 | | |
+| 12 | soldiers in a wall, house or prop | 0 | 21 | 0 | 0 | | |
+| 12 | people of the stage jumps | 0 | 6 | 0 | 0 | | |
+| 12 | soldiers above the floor | 0 | 3 | 0 | 0 | | |
+| 12 | people of the stage in a wall, house or prop | 0 | 3 | 0 | 0 | | |
+| 12 | players jumps | 0 | 0 | 2 | 2 | | |
+| 12 | people of the stage in another body | 0 | 0 | 1 | 1 | | |
+
+### 12-quiet-floor
+1. **door/street** vanishes in sight, act names: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. for 0.0 s, 47.4 m from a player at 8:20 (step 15007), alone, seed 1. At -394.4 3.2 30.5; -360.6 -3.2 -5.7.
+2. **players** in another body, act fire: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In man life/sleeper/0/surgeon, 0.3 m for 4.7 s, 0 m from a player at 4:21 (step 7846), alone, seed 1. At -395.7 17.4 32.1.
+3. **blind** in another body, act dark, fire: 2 cases, 2 severe, 1 of them in sight, in 1 of 1 games. In man novice/0/surgeon, 0.37 m for 0.8 s, 1.7 m from a player at 4:28 (step 8059), alone, seed 1. At -385.4 15.2 88.5; -398.1 17.4 31.8.
+4. **life/chess/#** jumps, act fire: 2 cases, 2 severe, 1 of them in sight, in 1 of 1 games. 44.47 m for 0.0 s, 5.4 m from a player at 4:18 (step 7745), alone, seed 1. At -392.6 13.0 20.4; -338.6 -3.7 48.0. Moved by `content/missions/12-quiet-floor/fire.ts:212 < content/missions/12-quiet-floor/fire.ts:279`
+5. **copyists** turns at once, act fire: 53 cases, 0 severe, 0 of them in sight, in 1 of 1 games. 1.57 radians for 0.0 s, 1.2 m from a player at 4:31 (step 8151), alone, seed 1. At -400.1 26.2 1.2; -416.0 26.2 9.0; -408.6 26.2 16.5; -432.5 23.8 3.6.
+6. **door/street** turns at once, act door, names: 70 cases, 0 severe, 0 of them in sight, in 1 of 1 games. 2.87 radians for 0.1 s, 6.2 m from a player at 6:58 (step 12563), alone, seed 1. At -371.0 -3.3 19.8; -395.4 13.0 46.5; -402.6 3.2 39.6; -428.4 3.2 41.7.
+7. **somebody of the stage person:reader/#** in another body, act door: 1 cases, 0 severe, 0 of them in sight, in 1 of 1 games. In person somebody of the stage person:reader/# (run), 0.16 m for 16.3 s, 15.5 m from a player at 7:12 (step 12975), alone, seed 1. At -366.3 -2.3 49.5.
+8. **blind** turns at once, act candles, quiet, dark, fire: 30 cases, 0 severe, 0 of them in sight, in 1 of 1 games. 2.76 radians for 0.0 s, 1 m from a player at 2:17 (step 4138), alone, seed 1. At -397.5 17.4 60.5; -397.5 17.4 48.5; -399.5 17.4 39.5; -397.5 17.4 14.5.
+9. **door/street** jumps, act door: 15 cases, 15 severe, 0 of them in sight, in 1 of 1 games. 0.79 m for 0.0 s, 5.4 m from a player at 7:52 (step 14184), alone, seed 1. At -377.6 -0.7 44.9; -385.6 3.2 45.4. Moved by `src/sim/population.ts:657 < src/sim/population.ts:916`
+10. **door/street** in a wall, house or prop, act door: 6 cases, 6 severe, 0 of them in sight, in 1 of 1 games. In floor (slab) of 26, 2.22 m for 1.8 s, 28.7 m from a player at 6:11 (step 11148), alone, seed 1. At -385.4 2.4 45.4. Moved by `src/sim/population.ts:657 < src/sim/population.ts:916`
+drawn, not solid beside the ways, 4 kinds of place: alkek floor (slab) at -407.54 3.94 43.06 (men); alkek stair (slab) at -383.98 3.92 46.28 (men); alkek wall (limestone) at -411.84 4.24 33.44 (men); quad-derrick wall (brick) at -333.63 -4.08 39.4 (men)
