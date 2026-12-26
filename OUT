@@ -1,0 +1,48 @@
+Machine at fc27be141 of 2026-12-26 11:28, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+
+> typecheck
+> tsc --noEmit
+
+src/client/core/steady.test.ts(14,10): error TS2554: Expected 12 arguments, but got 11.
+src/client/core/steady.test.ts(36,8): error TS2554: Expected 12 arguments, but got 11.
+src/client/core/steady.test.ts(44,8): error TS2554: Expected 12 arguments, but got 11.
+not ok 79 - a car throws him, open: whole, near the middle, over the ground one sees
+  error: 'open car 270             down 2.5 s, hidden 0.32, partly 1.23, not whole 0.35, off the middle 0.68 s, over ground 1.86 m, far 3.3, looks down 22, fast
+not ok 80 - a car throws him, mud: whole, near the middle, over the ground one sees
+  error: 'mud car 270              down 2.5 s, hidden 0.30, partly 1.22, not whole 0.32, off the middle 0.68 s, over ground 1.61 m, far 3.3, looks down 21, fast
+not ok 82 - at a wall, in a corner, in an alley: seen, and never in the ground
+  error: 'corner car 0             down 2.2 s, hidden 0.00, partly 0.02, not whole 1.70, off the middle 2.20 s, over ground 1.76 m, far 3.5, looks down 26, fast
+not ok 85 - through the lens: 2
+  error: |-
+not ok 86 - through the lens: 9
+  error: |-
+not ok 87 - through the lens: 12
+  error: |-
+not ok 88 - through the lens: run20
+  error: |-
+not ok 89 - through the lens: run16
+  error: |-
+not ok 90 - through the lens: course
+  error: |-
+not ok 91 - through the lens: arba
+  error: |-
+not ok 92 - through the lens on a slow machine: course
+  error: |-
+not ok 93 - through the lens on a slow machine: 9
+  error: |-
+01-quiet-hours true 16183 - 30404 0
+02-toll-road true 25175 - 48642 36
+03-dine-in true 20571 - 40080 0
+04-new-year true 20653 - 39950 5
+05-still-water true 20475 - 40288 12
+06-home-court true 19498 - 38276 1
+07-high-water true 25785 - 50824 0
+08-command-performance true 18337 - 35124 0
+09-top-down true 20566 - 39646 22
+10-epiphany true 22252 - 42872 0
+11-last-mile true 16400 - 32170 0
+12-quiet-floor true 16541 - 32242 5
+13-bus-loop true 14257 - 27962 0
+14-office-hours true 14880 - 28966 0
+15-open-gym true 19340 - 37546 6
+16-first-day true 24844 - 47240 47
