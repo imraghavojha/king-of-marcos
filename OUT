@@ -1,0 +1,11 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1226-0547; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+2 position writes
+08-command-performance 4 1 15610 true  296s yes 118366 player animator at 60 Hz 16 blows 1373 cases
+tow 4 wardrobe 1 aperson:cast0 668 691 0.15 src/client/stage/common.ts:122 posed constant speed
+lift 29 wardrobe 1 aperson:cast0 668 691 0.005 src/client/stage/common.ts:122 posed rise
+float 254 swords 7 aprompter 7280 7958 0.5 src/client/stage/missions/08.ts:199 posed clearance
+jerk 710 call 2 p1 940 941 7.3558 src/shared/movement.ts:715 walk change in speed
+through 262 swords 7 aprompter 7278 7958 0.92 src/client/stage/missions/08.ts:199 posed piece joists
+snap 53 call 2 aperson:cast0 1171 1171 0.0333 src/client/stage/common.ts:122 posed down to upright
+statue 49 storm 4 s61 2373 2384 0.3 src/sim/army.ts:579 army state (writer unknown) ship floor 6.55m
+slide 12 storm 4 p1 2923 2934 0.0776 src/shared/movement.ts:715 walk ball of shoe
