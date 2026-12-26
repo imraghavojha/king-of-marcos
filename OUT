@@ -1,0 +1,11 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1226-0547; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+14118 position writes
+07-high-water 4 1 18382 true  434s yes 121984 player animator at 60 Hz 9 blows 4761 cases
+tow 30 drift 8 s600 14123 15467 2.9376 content/missions/07-high-water/lake.ts:159 put constant speed
+lift 62 drift 8 aperson:angler 17051 17078 0.0119 content/missions/07-high-water/lake.ts:198 people rise
+float 47 drift 8 s600 14124 16499 5.3159 content/missions/07-high-water/lake.ts:159 put clearance
+jerk 4369 water swept s165 5442 5456 9.6732 content/missions/07-high-water/lanes.ts:188 tread change in speed
+through 25 lake 6 s547 10184 10373 0.27 content/missions/07-high-water/lake.ts:451 holdouts kerb, wall or trunk of the ground
+snap 218 bed 1 s349 606 606 0.0333 src/sim/army.ts:745 armyTick down to upright
+statue 5 water bridge aperson:angler 5899 5910 0.7 src/client/stage/missions/07.ts:478 posed ramp floor 2.12m
+slide 5 water lookback p0 6147 6173 0.2401 src/shared/movement.ts:825 walk ball of shoe
