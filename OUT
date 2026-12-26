@@ -1,0 +1,27 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+Original source 38e622319
+All six, tier gates
+plain high commands 313 riders 23 feet 0 players 4
+. high commands 313 riders 23 feet 204 players 4
+high 0 base 2.704 patches 4.315 paired 1.612
+high 1 base 3.799 patches 6.253 paired 2.290
+high 2 base 2.492 patches 4.083 paired 1.481
+high 3 base 2.236 patches 3.750 paired 1.469
+high 4 base 2.291 patches 3.814 paired 1.451
+high 5 base 2.328 patches 3.793 paired 1.462
+high 6 base 2.228 patches 3.626 paired 1.427
+high 7 base 3.574 patches 5.751 paired 1.937
+high 8 base 2.390 patches 3.925 paired 1.636
+high median paired CPU ms 1.481
+plain low commands 313 riders 23 feet 0 players 4
+. low commands 313 riders 23 feet 0 players 4
+low 0 base 1.658 patches 1.624 paired -0.011
+low 1 base 1.598 patches 1.565 paired -0.034
+low 2 base 1.540 patches 1.531 paired -0.037
+low 3 base 1.487 patches 1.469 paired -0.018
+low 4 base 1.494 patches 1.485 paired -0.016
+low 5 base 1.497 patches 1.495 paired -0.005
+low 6 base 1.492 patches 1.463 paired -0.027
+low 7 base 1.522 patches 1.522 paired -0.009
+low 8 base 1.454 patches 1.443 paired -0.001
+low median paired CPU ms -0.016
