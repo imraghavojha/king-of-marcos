@@ -1,0 +1,199 @@
+Machine at fd7d57fc32 of 2026-12-26 08:04, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: the two animator calls use the short yaw arc and interpolate pitch and position together
+ok 1 - the two animator calls use the short yaw arc and interpolate pitch and position together
+  ---
+  duration_ms: 1.23833
+  type: 'test'
+  ...
+# Subtest: run
+ok 2 - run
+  ---
+  duration_ms: 4.682948
+  type: 'test'
+  ...
+# Subtest: jump
+ok 3 - jump
+  ---
+  duration_ms: 5.24721
+  type: 'test'
+  ...
+# Subtest: kerb
+ok 4 - kerb
+  ---
+  duration_ms: 2.688702
+  type: 'test'
+  ...
+# Subtest: swim
+ok 5 - swim
+  ---
+  duration_ms: 0.59364
+  type: 'test'
+  ...
+# Subtest: fall from car
+ok 6 - fall from car
+  ---
+  duration_ms: 0.877086
+  type: 'test'
+  ...
+# Subtest: the thresholds apply to a run, not a single step
+ok 7 - the thresholds apply to a run, not a single step
+  ---
+  duration_ms: 0.194837
+  type: 'test'
+  ...
+# Subtest: an unchanged body must stay in view for the whole response window
+ok 8 - an unchanged body must stay in view for the whole response window
+  ---
+  duration_ms: 0.307556
+  type: 'test'
+  ...
+# Subtest: native flight strips vertical boundary impulses but keeps horizontal jerks
+ok 9 - native flight strips vertical boundary impulses but keeps horizontal jerks
+  ---
+  duration_ms: 0.357505
+  type: 'test'
+  ...
+# Subtest: vault and mid-flight discontinuities still count
+ok 10 - vault and mid-flight discontinuities still count
+  ---
+  duration_ms: 6.53623
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 450.686572
+measurement candidate 1 movement
+plan checks 0 floored inputs 1093 big/listen, 1303 big/gives, 1527 big/slides, 1697 big/flood, 1966 big/out, 2110 big/sinks, 2518 big/over retries 0 path 37585b835317995a314ded7052484cbeff44c08f043cba8ada5dde9e877d2a47
+0 position writes
+05-still-water 1 1 3060 false  25s yes 5418 player animator at 60 Hz 5 blows 224 cases
+tow 6 hall gives s7 1321 1376 0.0336 src/sim/heave.ts:379 heaveTick constant speed
+lift 3 lake 3 aferried 2807 2846 0.0007 src/client/stage/missions/05.ts:388 posed rise
+float 4 lake 3 askipper 2784 2841 2.0837 src/client/stage/missions/05.ts:385 posed clearance
+jerk 198 hall slides s8 1658 1664 4.1548 src/sim/heave.ts:379 heaveTick change in speed
+through 1 hall slides s16 1577 1582 0.3847 content/missions/05-still-water/room.ts:407 placed tree trunk, only drawn
+snap 11 hall gives s14 1519 1519 0.4 src/sim/heave.ts:379 heaveTick down to upright
+statue 0 
+slide 1 hall 2 p0 330 337 0.0652 src/shared/movement.ts:783 walk ball of shoe
+measurement candidate 1 contact
+plan checks 0 floored inputs 1093 big/listen, 1303 big/gives, 1527 big/slides, 1697 big/flood, 1966 big/out, 2110 big/sinks, 2518 big/over retries 0 path 37585b835317995a314ded7052484cbeff44c08f043cba8ada5dde9e877d2a47
+1.7 min in 22 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **05-still-water** | **all** | **2** | 3 | 8 | 11 | 0 | 1, 2 min, 1 not to the end |
+| 05 | soldiers in a wall, house or prop | 1 | 1 | 0 | 0 | | |
+| 05 | soldiers in the floor | 1 | 1 | 0 | 0 | | |
+| 05 | soldiers turns at once | 0 | 0 | 5 | 7 | | |
+| 05 | soldiers in another body | 0 | 0 | 3 | 3 | | |
+| 05 | soldiers in a moving piece | 0 | 1 | 0 | 1 | | |
+
+### 05-still-water
+1. **precentor** in the floor, act hall: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In the floor of a piece, 0.32 m for 1.2 s, 3.4 m from a player at 1:01 (step 1833), alone, seed 1. At 866.3 -40.0 -526.6.
+2. **choir** in a wall, house or prop, act hall: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In tree trunk, only drawn, 0.38 m for 0.3 s, 7.4 m from a player at 0:52 (step 1576), alone, seed 1. At 858.0 -35.9 -537.5. Moved by `src/sim/heave.ts:377 < src/sim/index.ts:507`
+3. **choir** in another body, act hall: 3 cases, 0 severe, 0 of them in sight, in 1 of 1 games. In man choir/lantern, 0.28 m for 2.3 s, 5.4 m from a player at 0:49 (step 1473), alone, seed 1. At 853.1 -34.2 -540.2; 862.2 -40.0 -523.0.
+4. **precentor** turns at once, act hall: 4 cases, 0 severe, 0 of them in sight, in 1 of 1 games. 2.2 radians for 0.0 s, 7.2 m from a player at 0:36 (step 1092), alone, seed 1. At 855.6 -30.8 -549.2; 868.2 -39.5 -534.1.
+5. **choir** turns at once, act hall: 2 cases, 0 severe, 0 of them in sight, in 1 of 1 games. 1.99 radians for 0.0 s, 1.7 m from a player at 1:08 (step 2047), alone, seed 1. At 857.5 -39.3 -524.5.
+6. **bell#** turns at once, act lake: 1 cases, 0 severe, 0 of them in sight, in 1 of 1 games. 2.13 radians for 0.0 s, 13.2 m from a player at 1:37 (step 2911), alone, seed 1. At 789.5 -38.3 -473.2.
+7. **ushers** in a moving piece, act hall: 2 cases, 1 severe, 0 of them in sight, in 1 of 1 games. In piece room, 0.27 m for 0.4 s, 5.2 m from a player at 0:43 (step 1316), alone, seed 1. At 845.6 -30.8 -551.2.
+drawn, not solid beside the ways, 1 kinds of place: lake-hall wall (studStucco) at 837.43 -32.64 -540.22 (men)
+measurement candidate 4 movement
+plan checks 0 floored inputs 1058 big/listen, 1268 big/gives, 1492 big/slides, 1662 big/flood, 1987 big/out, 2128 big/sinks, 2536 big/over retries 0 path 584ea5d849cae5dd83268af4db18833a8479e285ad6c29e319e9ace43c5c4c13
+0 position writes
+05-still-water 4 1 3060 false  61s yes 21062 player animator at 60 Hz 5 blows 359 cases
+tow 8 hall gives s31 1288 1345 0.041 src/sim/heave.ts:379 heaveTick constant speed
+lift 15 lake 3 askipper 2625 2661 0.0007 src/client/stage/missions/05.ts:385 posed rise
+float 8 lake 3 askipper 2626 2701 2.2194 src/client/stage/missions/05.ts:385 posed clearance
+jerk 296 hall gives s38 1471 1476 3.4273 src/sim/lanes.ts:136 put change in speed
+through 7 hall 2 p2 607 613 0.5258 src/shared/movement.ts:783 walk tree trunk, only drawn
+snap 18 hall gives s18 1484 1484 0.4333 src/sim/heave.ts:379 heaveTick down to upright
+statue 4 hall flood s10 1820 1831 0.5 src/sim/dread.ts:222 swims bars floor 2.48m
+slide 3 hall 2 p1 330 340 0.0822 src/shared/movement.ts:783 walk ball of shoe
+measurement candidate 4 contact
+plan checks 0 floored inputs 1058 big/listen, 1268 big/gives, 1492 big/slides, 1662 big/flood, 1987 big/out, 2128 big/sinks, 2536 big/over retries 0 path 584ea5d849cae5dd83268af4db18833a8479e285ad6c29e319e9ace43c5c4c13
+1.7 min in 52 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **05-still-water** | **all** | **20** | 20 | 6 | 11 | 0 | 1, 2 min, 1 not to the end |
+| 05 | players in another body | 18 | 18 | 1 | 1 | | |
+| 05 | players in a wall, house or prop | 2 | 2 | 0 | 0 | | |
+| 05 | soldiers turns at once | 0 | 0 | 5 | 10 | | |
+
+### 05-still-water
+1. **players** in another body, act hall, lake: 19 cases, 18 severe, 18 of them in sight, in 1 of 1 games. In player player mohit, 0.35 m for 14.4 s, 0 m from a player at 0:12 (step 374), 4 players, seed 1. At 825.9 -34.2 -521.8; 815.1 -32.0 -528.3; 860.5 -39.2 -528.2; 868.3 -39.7 -514.1.
+2. **players** in a wall, house or prop, act hall: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In tree trunk, only drawn, 0.53 m for 0.3 s, 0 m from a player at 0:20 (step 606), 4 players, seed 1. At 825.7 -30.4 -537.7.
+3. **bell#** turns at once, act lake: 4 cases, 0 severe, 0 of them in sight, in 1 of 1 games. 2.13 radians for 0.0 s, 13.2 m from a player at 1:32 (step 2770), 4 players, seed 1. At 791.4 -38.3 -476.1.
+4. **ushers** turns at once, act hall: 1 cases, 0 severe, 0 of them in sight, in 1 of 1 games. 2.79 radians for 0.0 s, 1.4 m from a player at 0:49 (step 1492), 4 players, seed 1. At 851.5 -33.0 -544.9.
+5. **watch** turns at once, act lake: 3 cases, 0 severe, 0 of them in sight, in 1 of 1 games. 2.13 radians for 0.0 s, 6.3 m from a player at 1:30 (step 2728), 4 players, seed 1. At 826.4 -38.3 -497.2.
+6. **precentor** turns at once, act hall: 2 cases, 0 severe, 0 of them in sight, in 1 of 1 games. 2.2 radians for 0.0 s, 6.3 m from a player at 0:32 (step 961), 4 players, seed 1. At 855.6 -30.8 -549.2.
+drawn, not solid beside the ways, 1 kinds of place: lake-hall wall (studStucco) at 836.51 -33.52 -539.48 (men)
+measurement control 1 movement
+plan checks 56 floored inputs 1093 big/listen, 1303 big/gives, 1474 big/slides, 1696 big/flood, 2026 big/out, 2166 big/sinks, 2574 big/over retries 0 path 29d810a5180449ba7ce06f5bb0e287302cd08fa5e42b3ef6a371dd45fc07bb59
+0 position writes
+05-still-water 1 1 3060 false  52s yes 5954 player animator at 60 Hz 9 blows 149 cases
+tow 7 hall gives s7 1321 1376 0.0336 src/sim/heave.ts:379 heaveTick constant speed
+lift 4 hall flood p0 1979 1988 0.0928 swept/glass src/shared/stunts.ts:81 to rise
+float 4 hall 2 askipper 229 264 2.318 src/client/stage/missions/05.ts:385 posed clearance
+jerk 106 hall slides s20 1546 1552 3.4144 src/sim/lanes.ts:136 put change in speed
+through 1 hall slides s16 1591 1592 0.3234 src/sim/heave.ts:379 heaveTick tree trunk, only drawn
+snap 13 hall slides s14 1517 1517 0.3333 src/sim/heave.ts:379 heaveTick down to upright
+statue 13 hall flood s11 1855 1866 0.5 src/sim/dread.ts:222 swims bars floor 4.48m
+slide 1 hall 2 p0 330 337 0.065 src/shared/movement.ts:783 walk ball of shoe
+measurement control 1 contact
+plan checks 56 floored inputs 1093 big/listen, 1303 big/gives, 1474 big/slides, 1696 big/flood, 2026 big/out, 2166 big/sinks, 2574 big/over retries 0 path 29d810a5180449ba7ce06f5bb0e287302cd08fa5e42b3ef6a371dd45fc07bb59
+1.7 min in 62 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **05-still-water** | **all** | **0** | 3 | 6 | 10 | 0 | 1, 2 min, 1 not to the end |
+| 05 | soldiers turns at once | 0 | 0 | 4 | 7 | | |
+| 05 | soldiers in a moving piece | 0 | 1 | 0 | 1 | | |
+| 05 | soldiers in a wall, house or prop | 0 | 2 | 0 | 0 | | |
+| 05 | soldiers in another body | 0 | 0 | 1 | 1 | | |
+| 05 | players jumps | 0 | 0 | 1 | 1 | | |
+
+### 05-still-water
+1. **choir** turns at once, act hall: 4 cases, 0 severe, 0 of them in sight, in 1 of 1 games. 2.61 radians for 0.0 s, 4.8 m from a player at 0:51 (step 1535), alone, seed 1. At 847.2 -33.6 -537.6; 864.0 -40.0 -523.2.
+2. **choir** in another body, act hall: 1 cases, 0 severe, 0 of them in sight, in 1 of 1 games. In man choir/lantern, 0.11 m for 1.6 s, 5.5 m from a player at 0:49 (step 1479), alone, seed 1. At 852.7 -33.8 -540.7.
+3. **precentor** turns at once, act hall: 3 cases, 0 severe, 0 of them in sight, in 1 of 1 games. 2.2 radians for 0.0 s, 7.2 m from a player at 0:36 (step 1092), alone, seed 1. At 855.6 -30.8 -549.2.
+4. **players** jumps, act hall: 1 cases, 0 severe, 0 of them in sight, in 1 of 1 games. 5.08 m for 0.0 s, 0 m from a player at 0:52 (step 1575), alone, seed 1. At 851.4 -33.3 -543.6.
+5. **ushers** in a moving piece, act hall: 2 cases, 1 severe, 0 of them in sight, in 1 of 1 games. In piece room, 0.27 m for 0.4 s, 5.2 m from a player at 0:43 (step 1316), alone, seed 1. At 845.6 -30.8 -551.2.
+6. **choir** in a wall, house or prop, act hall: 1 cases, 1 severe, 0 of them in sight, in 1 of 1 games. In tree trunk, only drawn, 0.32 m for 0.1 s, 5.7 m from a player at 0:53 (step 1591), alone, seed 1. At 857.8 -35.9 -537.6. Moved by `src/sim/heave.ts:377 < src/sim/index.ts:507`
+7. **ushers** in a wall, house or prop, act hall: 1 cases, 1 severe, 0 of them in sight, in 1 of 1 games. In tree trunk, only drawn, 0.36 m for 0.1 s, 33.7 m from a player at 0:58 (step 1756), alone, seed 1. At 842.2 -26.1 -555.5. Moved by `src/sim/army.ts:407 < src/sim/army.ts:592`
+drawn, not solid beside the ways, 1 kinds of place: lake-hall wall (studStucco) at 837.43 -32.64 -540.22 (men)
+measurement control 4 movement
+plan checks 224 floored inputs 1058 big/listen, 1268 big/gives, 1439 big/slides, 1661 big/flood, 1996 big/out, 2131 big/sinks, 2539 big/over retries 0 path 66790eec479a46c63d018840d207daf79d936cbe18d8fb9147579c4abb909b0c
+0 position writes
+05-still-water 4 1 3060 false  122s yes 22330 player animator at 60 Hz 9 blows 319 cases
+tow 14 hall gives s31 1288 1345 0.041 src/sim/heave.ts:379 heaveTick constant speed
+lift 22 lake 3 askipper 2999 3038 0.0007 src/client/stage/missions/05.ts:385 posed rise
+float 16 lake 3 askipper 2626 2691 2.2314 src/client/stage/missions/05.ts:385 posed clearance
+jerk 196 hall slides s35 1607 1609 5.4646 content/missions/06-home-court/small.ts:31 apart change in speed
+through 9 hall sinks s21 2297 2312 0.27 content/missions/05-still-water/saved.ts:81 placed piece room
+snap 23 hall slides s18 1484 1484 0.4333 src/sim/heave.ts:379 heaveTick down to upright
+statue 36 hall flood s10 1820 1831 0.5 src/sim/dread.ts:222 swims bars floor 2.41m
+slide 3 hall 2 p1 330 340 0.0819 src/shared/movement.ts:783 walk ball of shoe
+measurement control 4 contact
+plan checks 224 floored inputs 1058 big/listen, 1268 big/gives, 1439 big/slides, 1661 big/flood, 1996 big/out, 2131 big/sinks, 2539 big/over retries 0 path 66790eec479a46c63d018840d207daf79d936cbe18d8fb9147579c4abb909b0c
+1.7 min in 98 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **05-still-water** | **all** | **16** | 17 | 10 | 12 | 0 | 1, 2 min, 1 not to the end |
+| 05 | players in another body | 14 | 14 | 2 | 2 | | |
+| 05 | players in a wall, house or prop | 2 | 2 | 0 | 0 | | |
+| 05 | soldiers turns at once | 0 | 0 | 4 | 6 | | |
+| 05 | players jumps | 0 | 0 | 4 | 4 | | |
+| 05 | soldiers jumps | 0 | 1 | 0 | 0 | | |
+
+### 05-still-water
+1. **players** in another body, act hall, lake: 16 cases, 14 severe, 14 of them in sight, in 1 of 1 games. In player player mohit, 0.35 m for 14.4 s, 0 m from a player at 0:12 (step 374), 4 players, seed 1. At 825.9 -34.2 -521.8; 815.1 -32.0 -528.3; 863.7 -39.5 -520.9; 871.0 -38.3 -516.4.
+2. **players** in a wall, house or prop, act hall: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In tree trunk, only drawn, 0.53 m for 0.3 s, 0 m from a player at 0:20 (step 606), 4 players, seed 1. At 825.7 -30.4 -537.7.
+3. **players** jumps, act hall: 4 cases, 0 severe, 0 of them in sight, in 1 of 1 games. 5.28 m for 0.0 s, 0 m from a player at 0:51 (step 1530), 4 players, seed 1. At 850.4 -32.8 -544.9.
+4. **bell#** turns at once, act lake: 4 cases, 0 severe, 0 of them in sight, in 1 of 1 games. 2.13 radians for 0.0 s, 13.2 m from a player at 1:32 (step 2771), 4 players, seed 1. At 791.4 -38.3 -476.1.
+5. **stairs** jumps, act lake: 1 cases, 1 severe, 0 of them in sight, in 1 of 1 games. 1.43 m for 0.1 s, 30.4 m from a player at 1:36 (step 2888), 4 players, seed 1. At 834.3 -35.6 -525.7. Moved by `src/sim/population.ts:670 < src/sim/population.ts:929`
+6. **precentor** turns at once, act hall: 2 cases, 0 severe, 0 of them in sight, in 1 of 1 games. 2.2 radians for 0.0 s, 6.3 m from a player at 0:32 (step 961), 4 players, seed 1. At 855.6 -30.8 -549.2.
+drawn, not solid beside the ways, 1 kinds of place: lake-hall wall (studStucco) at 836.51 -33.52 -539.48 (men)
