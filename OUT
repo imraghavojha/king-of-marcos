@@ -1,0 +1,305 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: whoever is thrown is down within 0.65 s, the way he was thrown, his arms first
+ok 1 - whoever is thrown is down within 0.65 s, the way he was thrown, his arms first
+  ---
+  duration_ms: 2531.667687
+  type: 'test'
+  ...
+# Subtest: whoever is thrown on while he runs does not sail along on his feet
+ok 2 - whoever is thrown on while he runs does not sail along on his feet
+  ---
+  duration_ms: 793.78507
+  type: 'test'
+  ...
+# Subtest: dead means limp: no strength after 0.4 s, on the ground and flat after 1.5 s
+ok 3 - dead means limp: no strength after 0.4 s, on the ground and flat after 1.5 s
+  ---
+  duration_ms: 1810.646029
+  type: 'test'
+  ...
+# Subtest: a pushed man keeps a foot on the ground and goes on looking where he looked
+ok 4 - a pushed man keeps a foot on the ground and goes on looking where he looked
+  ---
+  duration_ms: 1358.727406
+  type: 'test'
+  ...
+# Subtest: at a wall the palm is there before the trunk and the arm gives like a spring
+ok 5 - at a wall the palm is there before the trunk and the arm gives like a spring
+  ---
+  duration_ms: 2104.417917
+  type: 'test'
+  ...
+# Subtest: nobody hangs over a low wall, and it never goes through his chest
+not ok 6 - nobody hangs over a low wall, and it never goes through his chest
+  ---
+  duration_ms: 4647.15517
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/bars.test.ts:34:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(rows.length > 8)
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/bars.test.ts:35:110)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: dying soldiers stay in one piece
+ok 7 - dying soldiers stay in one piece
+  ---
+  duration_ms: 741.904014
+  type: 'test'
+  ...
+# Subtest: no push lifts him off both feet, not even one that comes while his feet are on their way home
+ok 8 - no push lifts him off both feet, not even one that comes while his feet are on their way home
+  ---
+  duration_ms: 1174.558916
+  type: 'test'
+  ...
+# Subtest: hit in the head he drops where he stands
+ok 9 - hit in the head he drops where he stands
+  ---
+  duration_ms: 121.572562
+  type: 'test'
+  ...
+# Subtest: nobody stands on his shoulders: no foot goes 40 cm above his hips in any throw, and whoever lands on his belly stays on it
+not ok 10 - nobody stands on his shoulders: no foot goes 40 cm above his hips in any throw, and whoever lands on his belly stays on it
+  ---
+  duration_ms: 2197.268479
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/bars.test.ts:49:1'
+  failureType: 'testCodeFailure'
+  error: '0 of 3 went from their belly on to their back'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/bars.test.ts:52:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: thrown by the game itself: a car at 40 km/h from four sides, and his body stays with him
+ok 11 - thrown by the game itself: a car at 40 km/h from four sides, and his body stays with him
+  ---
+  duration_ms: 1025.515657
+  type: 'test'
+  ...
+# Subtest: a soldier who is kicked over gets up by hand and knee, and stands when the game has him strike
+ok 12 - a soldier who is kicked over gets up by hand and knee, and stands when the game has him strike
+  ---
+  duration_ms: 687.151453
+  type: 'test'
+  ...
+# Subtest: a car from the side: hips and knees give at the first touch
+ok 13 - a car from the side: hips and knees give at the first touch
+  ---
+  duration_ms: 4871.606634
+  type: 'test'
+  ...
+# Subtest: helpless on the ground he draws up a knee, a hand goes to his belly, and he breathes
+not ok 14 - helpless on the ground he draws up a knee, a hand goes to his belly, and he breathes
+  ---
+  duration_ms: 2840.237404
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/critic5.test.ts:25:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   'from 90, 60: a hip bent by 77 degrees, hand 0.19 m from his belly, chest goes 0.3 cm, slides 0.05 m',
+    +   'from 90, uneven: a hip bent by 77 degrees, hand 0.26 m from his belly, chest goes 0.4 cm, slides 0.05 m'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'from 90, 60: a hip bent by 77 degrees, hand 0.19 m from his belly, chest goes 0.3 cm, slides 0.05 m'
+    1: 'from 90, uneven: a hip bent by 77 degrees, hand 0.26 m from his belly, chest goes 0.4 cm, slides 0.05 m'
+  operator: 'deepStrictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/critic5.test.ts:20:165)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/critic5.test.ts:32:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: beside a horse his hand is on the ground before his chest is
+not ok 15 - beside a horse his hand is on the ground before his chest is
+  ---
+  duration_ms: 4120.338186
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/critic5.test.ts:34:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   'from 0, 15: a hand after 0.75 s, his chest 0.18 m up then, the elbow gives to 122',
+    +   'from 270, 15: a hand after 0.48 s, his chest 0.64 m up then, the elbow gives to 51',
+    +   'from 0, 20: a hand after 0.75 s, his chest 0.17 m up then, the elbow gives to 119',
+    +   'from 0, uneven: a hand after 0.73 s, his chest 0.17 m up then, the elbow gives to 117'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'from 0, 15: a hand after 0.75 s, his chest 0.18 m up then, the elbow gives to 122'
+    1: 'from 270, 15: a hand after 0.48 s, his chest 0.64 m up then, the elbow gives to 51'
+    2: 'from 0, 20: a hand after 0.75 s, his chest 0.17 m up then, the elbow gives to 119'
+    3: 'from 0, uneven: a hand after 0.73 s, his chest 0.17 m up then, the elbow gives to 117'
+  operator: 'deepStrictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/critic5.test.ts:20:165)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/critic5.test.ts:36:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a horse from before him lays him on a hip and a hand, not on his seat
+not ok 16 - a horse from before him lays him on a hip and a hand, not on his seat
+  ---
+  duration_ms: 1924.252142
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/critic5.test.ts:38:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   'from 0, 15: hips tilted by 15 degrees, a hand after 0.75 s, his chest down after 0.62 s',
+    +   'from 0, 20: hips tilted by 3 degrees, a hand after 0.75 s, his chest down after 0.65 s',
+    +   'from 20, 20: hips tilted by 39 degrees, a hand after 0.55 s, his chest down after 0.85 s',
+    +   'from 20, 30: hips tilted by 26 degrees, a hand after 0.65 s, his chest down after 0.82 s',
+    +   'from 20, 60: hips tilted by 25 degrees, a hand after 0.63 s, his chest down after 0.53 s',
+    +   'from 0, uneven: hips tilted by 4 degrees, a hand after 0.73 s, his chest down after 0.84 s',
+    +   'from 20, uneven: hips tilted by 8 degrees, a hand after 0.65 s, his chest down after 0.73 s'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'from 0, 15: hips tilted by 15 degrees, a hand after 0.75 s, his chest down after 0.62 s'
+    1: 'from 0, 20: hips tilted by 3 degrees, a hand after 0.75 s, his chest down after 0.65 s'
+    2: 'from 20, 20: hips tilted by 39 degrees, a hand after 0.55 s, his chest down after 0.85 s'
+    3: 'from 20, 30: hips tilted by 26 degrees, a hand after 0.65 s, his chest down after 0.82 s'
+    4: 'from 20, 60: hips tilted by 25 degrees, a hand after 0.63 s, his chest down after 0.53 s'
+    5: 'from 0, uneven: hips tilted by 4 degrees, a hand after 0.73 s, his chest down after 0.84 s'
+    6: 'from 20, uneven: hips tilted by 8 degrees, a hand after 0.65 s, his chest down after 0.73 s'
+  operator: 'deepStrictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/critic5.test.ts:20:165)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/critic5.test.ts:40:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: once he lies his legs come down: no foot hangs in the air
+ok 17 - once he lies his legs come down: no foot hangs in the air
+  ---
+  duration_ms: 1862.918952
+  type: 'test'
+  ...
+# Subtest: a light push moves his trunk before his feet
+ok 18 - a light push moves his trunk before his feet
+  ---
+  duration_ms: 1978.193195
+  type: 'test'
+  ...
+# Subtest: he runs into a wall: his elbows fold and a shoulder comes to it, but not into it
+ok 19 - he runs into a wall: his elbows fold and a shoulder comes to it, but not into it
+  ---
+  duration_ms: 946.979132
+  type: 'test'
+  ...
+# Subtest: whoever loses his last health to a blast falls once: he does not rise again and does not come back
+not ok 20 - whoever loses his last health to a blast falls once: he does not rise again and does not come back
+  ---
+  duration_ms: 7827.060605
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/falls.test.ts:17:1'
+  failureType: 'testCodeFailure'
+  error: 'blast from 270, 60, 1.2 m: his chest rose again by 16.27 cm'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file:///root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/falls.test.ts:20:12
+    all (file:///root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/falls.test.ts:14:354)
+    async TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/falls.test.ts:18:34)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: a blast beside him folds him in the air and throws his arms up
+not ok 21 - a blast beside him folds him in the air and throws his arms up
+  ---
+  duration_ms: 767.323883
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/falls.test.ts:23:1'
+  failureType: 'testCodeFailure'
+  error: 'blast from 180, 15: straight as a plank, 7.13 degrees'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file:///root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/falls.test.ts:24:68
+    all (file:///root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/falls.test.ts:14:354)
+    async TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/falls.test.ts:24:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a fast car rolls him on: he does not sit up in front of it
+not ok 22 - a fast car rolls him on: he does not sit up in front of it
+  ---
+  duration_ms: 2719.331931
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/falls.test.ts:26:1'
+  failureType: 'testCodeFailure'
+  error: 'car from 0, 30: his chest rose again by 46.15 cm'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file:///root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/falls.test.ts:27:154
+    all (file:///root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/falls.test.ts:14:354)
+    async TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030726-33421/tree/tests/characters/falls.test.ts:27:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: step (a) alone: his body never lays anybody down, and with both it tells the camera as long as he lies
+ok 23 - step (a) alone: his body never lays anybody down, and with both it tells the camera as long as he lies
+  ---
+  duration_ms: 1229.332344
+  type: 'test'
+  ...
+1..23
+# tests 23
+# suites 0
+# pass 15
+# fail 8
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19380.528841
