@@ -1,0 +1,141 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: the ring comes down once: on him, and with whoever stands on its bridge
+ok 1 - the ring comes down once: on him, and with whoever stands on its bridge
+  ---
+  duration_ms: 4082.808249
+  type: 'test'
+  ...
+# Subtest: over the roofs: the mast, the run, the dome and down, and nobody is left out
+ok 2 - over the roofs: the mast, the run, the dome and down, and nobody is left out
+  ---
+  duration_ms: 10245.071757
+  type: 'test'
+  ...
+# Subtest: whoever keeps walking off the open end of the planks stands on the last board, and still comes down with them
+ok 3 - whoever keeps walking off the open end of the planks stands on the last board, and still comes down with them
+  ---
+  duration_ms: 8593.998679
+  type: 'test'
+  ...
+# Subtest: the stage follows a whole game: every thing somewhere, once, and the ring where the simulation has it
+not ok 4 - the stage follows a whole game: every thing somewhere, once, and the ring where the simulation has it
+  ---
+  duration_ms: 22287.532673
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00051801-13509/tree/tests/missions/epiphany.test.ts:500:1'
+  failureType: 'testCodeFailure'
+  error: 'held'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00051801-13509/tree/tests/missions/epiphany.test.ts:549:62)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: the ring: whoever is pushed into the floor by it is set beside it, and nothing ends while the mast still slips
+ok 5 - the ring: whoever is pushed into the floor by it is set beside it, and nothing ends while the mast still slips
+  ---
+  duration_ms: 7713.426129
+  type: 'test'
+  ...
+# Subtest: all of them on the roof, and nobody looks up: it begins all the same, wherever on that roof they are
+ok 6 - all of them on the roof, and nobody looks up: it begins all the same, wherever on that roof they are
+  ---
+  duration_ms: 6819.309035
+  type: 'test'
+  ...
+# Subtest: the mast, alone: into the dome in one movement, nobody set down anywhere, nobody hurt
+ok 7 - the mast, alone: into the dome in one movement, nobody set down anywhere, nobody hurt
+  ---
+  duration_ms: 8574.672864
+  type: 'test'
+  ...
+# Subtest: the mast, four of them: into the dome in one movement, nobody set down anywhere, nobody hurt
+not ok 8 - the mast, four of them: into the dome in one movement, nobody set down anywhere, nobody hurt
+  ---
+  duration_ms: 9218.862308
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00051801-13509/tree/tests/missions/epiphany.test.ts:1390:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    a black picture
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00051801-13509/tree/tests/missions/epiphany.test.ts:1393:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: the mast, four, and one who only looks: into the dome in one movement, nobody set down anywhere, nobody hurt
+not ok 9 - the mast, four, and one who only looks: into the dome in one movement, nobody set down anywhere, nobody hurt
+  ---
+  duration_ms: 7954.353837
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00051801-13509/tree/tests/missions/epiphany.test.ts:1390:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    a black picture
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00051801-13509/tree/tests/missions/epiphany.test.ts:1393:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: the mast, alone at a walk: into the dome in one movement, nobody set down anywhere, nobody hurt
+ok 10 - the mast, alone at a walk: into the dome in one movement, nobody set down anywhere, nobody hurt
+  ---
+  duration_ms: 6606.913912
+  type: 'test'
+  ...
+# Subtest: the mast, alone, and he does nothing at all: into the dome in one movement, nobody set down anywhere, nobody hurt
+ok 11 - the mast, alone, and he does nothing at all: into the dome in one movement, nobody set down anywhere, nobody hurt
+  ---
+  duration_ms: 7184.349297
+  type: 'test'
+  ...
+# Subtest: the street under the mast: they look up, they run to both sides, and nobody walks there afterwards
+ok 12 - the street under the mast: they look up, they run to both sides, and nobody walks there afterwards
+  ---
+  duration_ms: 4969.257413
+  type: 'test'
+  ...
+# Subtest: the mast bends, and its lengths hold together until they tear
+ok 13 - the mast bends, and its lengths hold together until they tear
+  ---
+  duration_ms: 1974.690227
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 10
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 106867.171349
