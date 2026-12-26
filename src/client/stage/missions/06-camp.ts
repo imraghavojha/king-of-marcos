@@ -10,9 +10,9 @@ import { blend, look, mix, sides, thing, w, type Draw, type Look, type Make } fr
 
 /** The stands as tools/city/heroes/strahan/model.mjs builds them (`bank` in stadium/kit.mjs), seen from the foot of an aisle: x along the rows, y up from the hall's floor, z up the stand. */
 export const AISLE = 8.5, FRONT = 10.7, FLOOR = -0.06;
-const SINK = 0.2, DEEP = 0.78, SEATS = 11, STEP = 6 / SEATS;
+const DEEP = 0.78, SEATS = 11, STEP = 6 / SEATS;
 /** Where a row begins, and its step. The lower ten can be pushed in, the upper ten cannot. */
-export const tread = (r: number): [y: number, z: number] => (r < 10 ? [0.395 * (r + 1) - SINK, DEEP * r] : [3.95 + 0.42 * (r - 9) - SINK, 7.8 + DEEP * (r - 10)]);
+export const tread = (r: number): [y: number, z: number] => (r < 10 ? [0.395 * (r + 1), DEEP * r] : [3.95 + 0.42 * (r - 9), 7.8 + DEEP * (r - 10)]);
 /** Middle of a seat, counted from the aisle. */
 const place = (way: number, seat: number) => way * (1.25 + (seat + 0.5) * STEP);
 const PAN = 0.325;
@@ -51,8 +51,8 @@ function slept(m: Make, r: number, x: number, k: number) {
 }
 /** Straw, trodden flat in the gutter behind a row. */
 function straw(m: Make, r: number, x: number, long: number, k: number) {
-  const [y, z] = tread(r), b = z + 0.586;
-  m.sheet(HAY, 9, 2, (u, t) => { const s = 0.5 - u, end = 1 - (2 * u - 1) ** 6; return [x + s * long, y + 0.004 + 0.03 * end * (t === 0.5 ? 1 + 0.5 * w(u * 23 + k) : 0.1), b + (t - 0.5) * (0.115 + 0.022 * w(u * 31 + k + t)) * (0.35 + 0.65 * end)]; });
+  const [y, z] = tread(r), b = z + 0.665;
+  m.sheet(HAY, 9, 2, (u, t) => { const s = 0.5 - u, end = 1 - (2 * u - 1) ** 6; return [x + s * long, y + 0.004 + 0.03 * end * (t === 0.5 ? 1 + 0.5 * w(u * 23 + k) : 0.1), b + (t - 0.5) * (0.17 + 0.04 * w(u * 31 + k + t)) * (0.35 + 0.65 * end)]; });
   for (let i = 0; i < 7; i++) { const a = w(i * 3 + k) * 3, c = x + long * 0.42 * w(i + k * 5), l = 0.1 + 0.05 * w(i * 7); m.at([c, y + 0.03, b + 0.02 * w(i * 5)], [0.12 * w(i + 2), a, 0], () => m.flat(HAY, [[-l, -0.004], [l, -0.003], [l, 0.003], [-l, 0.004]].map(([p, q]) => [p, q] as const), 0)); }
 }
 /** Staves and two hoops, half a cubit high. */
