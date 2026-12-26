@@ -1,0 +1,37 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1226-0547; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+✔ everybody has a place to stand, and everybody begins in the truck (3497.600647ms)
+✔ a truck on the bridge overhead is not beside the chain (1828.793555ms)
+✔ a hurt truck boils on the chain; whoever lifts the hood is quicker than Walt, and nobody has to (11995.442758ms)
+✔ after it is over, whoever hangs on the broken edge and does not get up is helped up (10009.086174ms)
+✔ a truck wedged against a dead car slides free while the driver keeps his foot down (3302.634546ms)
+✔ from the bridge the marker leads a truck down to the others, and not into the rail (3936.141611ms)
+✔ a truck with its nose against the stair gets away from it and up the ramp (1747.4386ms)
+✔ a car that stops for somebody on foot does not call down whoever is on the stair or at its top (1234.892137ms)
+✔ beside the ramp, at its rail, the marker leads round the foot of it (5395.574007ms)
+✔ a crate for everybody whose gun is empty, not one for all four (2253.199426ms)
+✔ a shot below the bridge does not empty it: three of the column come down, and one more for each player (6131.809582ms)
+✔ from the broken edge to the motel, and the mission ends (12349.549044ms)
+✔ both ladders at the motel carry somebody up and down again (1912.879133ms)
+✔ a car of the convoy does not push somebody who runs in front of it (1883.550154ms)
+✔ counted: 1 in the row stand still, pay, take the receipt, and nobody has drawn a weapon (3895.36174ms)
+✔ counted: 4 in the row stand still, pay, take the receipt, and nobody has drawn a weapon (7019.25421ms)
+✔ counted: he takes the brick out of their hand, so that they can get into a car afterwards (6219.544619ms)
+✔ counted: nobody has to do anything, and nobody who only watches is stuck there (12265.852663ms)
+✔ counted: whoever raises a gun has chosen, and the keys come back at once (4515.372939ms)
+✔ counted: whoever still ran about with an axe is sent away and hits nobody whose hands are empty (3595.378342ms)
+✔ counted: a receipt keeps the men under the bridge quiet until the chain rattles (6374.286323ms)
+✔ counted: he looks into the wagons, finds a boot, and whoever stands in his light spares them that (11766.404658ms)
+✔ counted and stalled: saved and restored in the middle of it, it goes on the same (24394.173406ms)
+✔ at the door: they ask what a burger costs, and open for whoever knows (4051.245479ms)
+✔ Harold: he sits in the walk-in, comes when somebody knocks, and also when nobody does (11906.804962ms)
+✔ Harold: from everywhere on the floor of that house there is a way to his door (4809.24127ms)
+✔ alone at a hood or at the chain: nobody shoots at him from the dark (10502.998741ms)
+✔ beyond the gate: a car stops beside whoever is on foot, the marker is that car, and at its door it shows where to drive (8728.532401ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 188286.259911
