@@ -1,0 +1,137 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: the blow is all there in the first frame, the climb a third, and both are gone when they say so
+ok 1 - the blow is all there in the first frame, the climb a third, and both are gone when they say so
+  ---
+  duration_ms: 3.130698
+  type: 'test'
+  ...
+# Subtest: a heavy gun is still climbing when a light one is back
+ok 2 - a heavy gun is still climbing when a light one is back
+  ---
+  duration_ms: 0.269292
+  type: 'test'
+  ...
+# Subtest: the view is back where the player put it before the next shot
+ok 3 - the view is back where the player put it before the next shot
+  ---
+  duration_ms: 0.510977
+  type: 'test'
+  ...
+# Subtest: no two guns kick alike
+ok 4 - no two guns kick alike
+  ---
+  duration_ms: 0.199247
+  type: 'test'
+  ...
+# Subtest: an arriving LOD replaces the borrowed flight mesh without respawning
+ok 5 - an arriving LOD replaces the borrowed flight mesh without respawning
+  ---
+  duration_ms: 17.560297
+  type: 'test'
+  ...
+# Subtest: different spin and contact loss, then the authoritative blast terminates just its own throw
+ok 6 - different spin and contact loss, then the authoritative blast terminates just its own throw
+  ---
+  duration_ms: 13.090201
+  type: 'test'
+  ...
+# Subtest: rocket is nose-first along local -Z and ignores end-over-end tumble
+ok 7 - rocket is nose-first along local -Z and ignores end-over-end tumble
+  ---
+  duration_ms: 2.255492
+  type: 'test'
+  ...
+# Subtest: every gun begins and ends a reload where the aim has it
+ok 8 - every gun begins and ends a reload where the aim has it
+  ---
+  duration_ms: 0.899008
+  type: 'test'
+  ...
+# Subtest: the gun swings alike at any frame rate, stays small and comes to rest
+ok 9 - the gun swings alike at any frame rate, stays small and comes to rest
+  ---
+  duration_ms: 10.097148
+  type: 'test'
+  ...
+# Subtest: a heavy gun takes longer to come round
+ok 10 - a heavy gun takes longer to come round
+  ---
+  duration_ms: 0.228349
+  type: 'test'
+  ...
+# Subtest: only the dark makes him search, and he always finds the well
+ok 11 - only the dark makes him search, and he always finds the well
+  ---
+  duration_ms: 0.554006
+  type: 'test'
+  ...
+# Subtest: each step of a reload is told once, and every round
+ok 12 - each step of a reload is told once, and every round
+  ---
+  duration_ms: 6.964364
+  type: 'test'
+  ...
+# Subtest: a reload broken off goes on where it stopped
+ok 13 - a reload broken off goes on where it stopped
+  ---
+  duration_ms: 0.314812
+  type: 'test'
+  ...
+# Subtest: the hand has the magazine from the pouch to the well, by day and in the dark
+ok 14 - the hand has the magazine from the pouch to the well, by day and in the dark
+  ---
+  duration_ms: 32.465075
+  type: 'test'
+  ...
+# Subtest: the body goes with the gun: the heavier the further, never more than the legs can follow, and back to rest
+ok 15 - the body goes with the gun: the heavier the further, never more than the legs can follow, and back to rest
+  ---
+  duration_ms: 16.636221
+  type: 'test'
+  ...
+# Subtest: a cloud opens to see-through within two thirds of its life and ends at nothing
+ok 16 - a cloud opens to see-through within two thirds of its life and ends at nothing
+  ---
+  duration_ms: 1.629979
+  type: 'test'
+  ...
+# Subtest: a wall shows three steps before it goes, never backwards
+ok 17 - a wall shows three steps before it goes, never backwards
+  ---
+  duration_ms: 1.793757
+  type: 'test'
+  ...
+# Subtest: the dust of a house hides everything for a second, opens above first and is only a haze after five
+ok 18 - the dust of a house hides everything for a second, opens above first and is only a haze after five
+  ---
+  duration_ms: 3.559318
+  type: 'test'
+  ...
+# Subtest: instant fire once per sequence, preserve remote shots and authoritative damage
+ok 19 - instant fire once per sequence, preserve remote shots and authoritative damage
+  ---
+  duration_ms: 1.822415
+  type: 'test'
+  ...
+# Subtest: 30 Hz cadence, clip accounting and checkpoint retry
+ok 20 - 30 Hz cadence, clip accounting and checkpoint retry
+  ---
+  duration_ms: 0.912867
+  type: 'test'
+  ...
+# Subtest: reload and dry fire are silent, an unpredicted weapon still passes through
+ok 21 - reload and dry fire are silent, an unpredicted weapon still passes through
+  ---
+  duration_ms: 0.325966
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 21
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 444.361321
