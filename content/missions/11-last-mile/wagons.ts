@@ -5,11 +5,13 @@ import { Button } from '../../../src/shared/types.ts';
 import { handling, withinVehicle } from '../../../src/shared/vehicle.ts';
 import { newMotion } from '../../../src/shared/movement.ts';
 import { hidden } from '../../../src/sim/director.ts';
+import { easeGap } from '../../../src/sim/ease.ts';
 import { launch } from '../../../src/sim/combat.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { flat, on, pressed, up } from '../06-home-court/small.ts';
 import { bang, cast, doing, one, seek, seen, towards } from '../10-epiphany/cast.ts';
 import { brought } from '../10-epiphany/trial.ts';
+import { air } from './alone.ts';
 import { aboard, driven, loose, ours, own, point, type Car } from './bed.ts';
 import { truck } from './crew.ts';
 import { HER, her, lane, toward } from './guest.ts';
@@ -168,7 +170,8 @@ export function camp(c: C) {
  */
 function volley(c: C) {
   const g = host(c), street = (p: Vec3, near: number) => past(p) > -25 && past(p) < near && Math.abs(right(p)) < 9;
-  const aim = up(c).filter((p) => street(p.position, p.vehicle === null ? -3.5 : -2) && !g.world.covered(...spot(0, 0, 3.2), p.position[0], p.position[1] + 1.2, p.position[2]));
+  // Whoever plays alone has his air after a fall, and here too. See alone.ts.
+  const aim = up(c).filter((p) => (c.players.length > 1 || air(c) <= 0) && street(p.position, p.vehicle === null ? -3.5 : -2) && !g.world.covered(...spot(0, 0, 3.2), p.position[0], p.position[1] + 1.2, p.position[2]));
   if (!aim.length) return void delete c.counters['camp/volley'];
   const bows = shooters(c);
   if (!bows.length) return;
@@ -176,7 +179,7 @@ function volley(c: C) {
   if (c.tick === at - 25) cue(c, 'wall/aims');
   if (c.tick < at) return;
   // Once everybody is up they have other things to do as well.
-  c.counters['camp/volley'] = c.tick + (loud(c) ? 150 : 90);
+  c.counters['camp/volley'] = c.tick + Math.round((loud(c) ? 150 : 90) * Math.max(1, ...aim.map((p) => easeGap(g, p))));
   cue(c, 'wall/volley');
   bows.forEach((i, k) => {
     // Over the boards, high, and down again.
