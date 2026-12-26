@@ -1,0 +1,8 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TYPES CLEAN
+skips  tools/audio/listen/signals.test.mjs: no pack here (2)
+skips  tools/audio/listen/picture.test.mjs: there are no packed sounds here, and no stand-in for them (tools/audio/listen/standin.py) (1)
+skips  tools/audio/listen/calls.test.mjs: no pack here: tools/cloud/setup.sh --audio (1)
+
+slowest: tools/audio/listen/core.test.mjs 8.0 s, tools/audio/listen/signals.test.mjs 3.7 s, tools/audio/listen/picture.test.mjs 2.7 s, tools/audio/listen/crowd.test.mjs 1.3 s, tools/audio/listen/friend-focus.test.mjs 1.2 s, tools/audio/listen/music.test.mjs 1.0 s
+17 files: 141 pass, 0 fail, 4 skip, in 8 s with 4 at once
