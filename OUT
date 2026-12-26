@@ -1,0 +1,33 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+8.7 min in 88 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **13-bus-loop** | **all** | **57** | 143 | 50 | 296 | 0 | 1, 9 min |
+| 13 | soldiers appears in sight | 24 | 24 | 0 | 0 | | |
+| 13 | people of the stage above the floor | 14 | 22 | 0 | 4 | | |
+| 13 | people of the stage in a wall, house or prop | 6 | 24 | 1 | 2 | | |
+| 13 | people of the stage jumps | 6 | 16 | 0 | 0 | | |
+| 13 | people of the stage in another body | 5 | 6 | 1 | 2 | | |
+| 13 | soldiers jumps | 1 | 8 | 0 | 0 | | |
+| 13 | soldiers in another body | 1 | 5 | 0 | 1 | | |
+| 13 | soldiers turns at once | 0 | 0 | 41 | 274 | | |
+| 13 | soldiers in a wall, house or prop | 0 | 16 | 0 | 0 | | |
+| 13 | people of the stage in the floor | 0 | 9 | 7 | 7 | | |
+| 13 | soldiers in a moving piece | 0 | 8 | 0 | 0 | | |
+| 13 | horses turns at once | 0 | 0 | 0 | 5 | | |
+| 13 | horses in another body | 0 | 3 | 0 | 1 | | |
+| 13 | soldiers in the floor | 0 | 1 | 0 | 0 | | |
+| 13 | horses jumps | 0 | 1 | 0 | 0 | | |
+
+### 13-bus-loop
+1. **bridgemen** appears in sight, act tower: 16 cases, 16 severe, 16 of them in sight, in 1 of 1 games. for 0.0 s, 8.9 m from a player at 5:59 (step 10797), alone, seed 1. At -605.7 25.2 -50.5; -601.0 25.2 -57.5.
+2. **somebody of the stage jackson#** above the floor, act queue: 8 cases, 8 severe, 7 of them in sight, in 1 of 1 games. 4.32 m above it for 8.4 s, 0.2 m from a player at 4:04 (step 7329), alone, seed 1. At -552.4 17.9 -70.5; -568.1 13.8 -45.9.
+3. **gawkers** appears in sight, act out: 6 cases, 6 severe, 6 of them in sight, in 1 of 1 games. for 0.0 s, 30.2 m from a player at 6:52 (step 12362), alone, seed 1. At -617.6 12.1 -75.6; -626.2 11.0 -86.8; -634.4 10.2 -94.2.
+4. **somebody of the stage deck#** above the floor, act queue: 11 cases, 11 severe, 5 of them in sight, in 1 of 1 games. 0.29 m above it for 11.3 s, 15.3 m from a player at 2:58 (step 5367), alone, seed 1. At -621.5 24.9 -28.0; -608.0 23.9 -4.7; -590.3 13.9 -32.1.
+5. **somebody of the stage ballroom#** jumps, act queue: 5 cases, 5 severe, 5 of them in sight, in 1 of 1 games. 1.66 m for 0.0 s, 3.8 m from a player at 1:11 (step 2133), alone, seed 1. At -536.5 14.3 -12.5.
+6. **somebody of the stage ballroom#** in a wall, house or prop, act queue: 4 cases, 4 severe, 4 of them in sight, in 1 of 1 games. In partition (drywall) of 20, 0.37 m for 3.4 s, 2.1 m from a player at 1:22 (step 2481), alone, seed 1. At -553.9 14.3 -9.8.
+7. **somebody of the stage ballroom#** in another body, act queue: 5 cases, 5 severe, 4 of them in sight, in 1 of 1 games. In person somebody of the stage ballroom# (flee), 0.38 m for 1.5 s, 3.7 m from a player at 1:11 (step 2133), alone, seed 1. At -536.5 14.3 -12.5.
+8. **somebody of the stage person:lee** in a wall, house or prop, act tower: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In wall (woodPost) of 130003, 0.27 m for 100.3 s, 10 m from a player at 5:34 (step 10038), alone, seed 1. At -617.0 24.9 -36.0.
+9. **outside** appears in sight, act tower: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. for 0.0 s, 11.2 m from a player at 5:59 (step 10797), alone, seed 1. At -606.4 25.2 -53.2.
+10. **somebody of the stage person:deck** above the floor, act rain, queue: 2 cases, 2 severe, 1 of them in sight, in 1 of 1 games. 3.12 m above it for 50.1 s, 3.1 m from a player at 2:10 (step 3912), alone, seed 1. At -622.0 24.9 -28.0.
+drawn, not solid beside the ways, 15 kinds of place: lbj-center partition (drywall) at -551.15 10.8 10 (men); lbj-garage column (steelColumn) at -612.62 13.59 -59.86 (men); dorm-jackson floor (slab) at -540.59 14.77 -68.11 (men); lbj-garage column (concrete) at -607.16 17.4 -4.17 (men); lbj-center floor (slab) at -548.46 15.21 -7.74 (men); lbj-garage wall (brick) at -610.44 14.93 -9.26 (men); dorm-jackson wall (concrete) at -528.23 14.43 -70.82 (men); lbj-center stair (slab) at -547 5.75 6.03 (men)
