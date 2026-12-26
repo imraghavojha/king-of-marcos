@@ -1,0 +1,363 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: a piece is where its definition says, at any tick, and a carried point keeps its place on it
+ok 1 - a piece is where its definition says, at any tick, and a carried point keeps its place on it
+  ---
+  duration_ms: 14.397054
+  type: 'test'
+  ...
+# Subtest: he jumps short, catches the far lip, hangs, moves along and pulls himself up
+ok 2 - he jumps short, catches the far lip, hangs, moves along and pulls himself up
+  ---
+  duration_ms: 777.39592
+  type: 'test'
+  ...
+# Subtest: stepping off he catches the lip behind him, stays 2 m below it, shoots with one hand and drops
+ok 3 - stepping off he catches the lip behind him, stays 2 m below it, shoots with one hand and drops
+  ---
+  duration_ms: 373.361487
+  type: 'test'
+  ...
+# Subtest: where hanging has no use he pulls himself up unasked, even while he aims
+ok 4 - where hanging has no use he pulls himself up unasked, even while he aims
+  ---
+  duration_ms: 220.118951
+  type: 'test'
+  ...
+# Subtest: and if something stands above him, he goes on hand over hand to where there is room
+ok 5 - and if something stands above him, he goes on hand over hand to where there is room
+  ---
+  duration_ms: 501.596029
+  type: 'test'
+  ...
+# Subtest: he jumps from one lip to the next, and up again
+ok 6 - he jumps from one lip to the next, and up again
+  ---
+  duration_ms: 122.499645
+  type: 'test'
+  ...
+# Subtest: a floor tips: he slides and shoots, scrambles up again, and men and desks go down
+ok 7 - a floor tips: he slides and shoots, scrambles up again, and men and desks go down
+  ---
+  duration_ms: 832.609945
+  type: 'test'
+  ...
+# Subtest: loose things that slide into a corner lie beside each other, not in each other
+ok 8 - loose things that slide into a corner lie beside each other, not in each other
+  ---
+  duration_ms: 24.552481
+  type: 'test'
+  ...
+# Subtest: he jumps from a sinking slab to one that rises, and takes its speed with him
+ok 9 - he jumps from a sinking slab to one that rises, and takes its speed with him
+  ---
+  duration_ms: 253.909105
+  type: 'test'
+  ...
+# Subtest: a wave carries him off, he steers a little, and comes up at the end
+ok 10 - a wave carries him off, he steers a little, and comes up at the end
+  ---
+  duration_ms: 298.466502
+  type: 'test'
+  ...
+# Subtest: whoever climbs down a ladder walks away from its foot, whichever way he goes, and whoever falls past it still catches it
+ok 11 - whoever climbs down a ladder walks away from its foot, whichever way he goes, and whoever falls past it still catches it
+  ---
+  duration_ms: 1325.286192
+  type: 'test'
+  ...
+# Subtest: climbing a wall and squeezing through a gap
+ok 12 - climbing a wall and squeezing through a gap
+  ---
+  duration_ms: 496.397336
+  type: 'test'
+  ...
+# Subtest: alone, a neighbour takes his wrist and pulls him up, though he needs a hand
+ok 13 - alone, a neighbour takes his wrist and pulls him up, though he needs a hand
+  ---
+  duration_ms: 215.510829
+  type: 'test'
+  ...
+# Subtest: a friend does the same, and may let go
+ok 14 - a friend does the same, and may let go
+  ---
+  duration_ms: 350.551531
+  type: 'test'
+  ...
+# Subtest: somebody of the story hangs there, and a player saves him
+ok 15 - somebody of the story hangs there, and a player saves him
+  ---
+  duration_ms: 20.704883
+  type: 'test'
+  ...
+# Subtest: he ducks before a beam, a slab that has come down and a low door, but not before a table
+ok 16 - he ducks before a beam, a slab that has come down and a low door, but not before a table
+  ---
+  duration_ms: 290.04037
+  type: 'test'
+  ...
+# Subtest: shot while he hangs he falls, and below the pit he is dead
+ok 17 - shot while he hangs he falls, and below the pit he is dead
+  ---
+  duration_ms: 97.896789
+  type: 'test'
+  ...
+# Subtest: whatever anybody presses on moving ground, both machines agree and nobody is stuck in a slab
+ok 18 - whatever anybody presses on moving ground, both machines agree and nobody is stuck in a slab
+  ---
+  duration_ms: 4159.735548
+  type: 'test'
+  ...
+# Subtest: the dead slide with the floor they lie on, and do not stay in the air when it is gone
+ok 19 - the dead slide with the floor they lie on, and do not stay in the air when it is gone
+  ---
+  duration_ms: 93.635363
+  type: 'test'
+  ...
+# Subtest: a man at rest whom the floor throws off gets up again, and whoever was made passive on purpose stays so
+ok 20 - a man at rest whom the floor throws off gets up again, and whoever was made passive on purpose stays so
+  ---
+  duration_ms: 34.599643
+  type: 'test'
+  ...
+# Subtest: whoever is stuck on a bad line is not crushed by a floor that has moved on without him
+ok 21 - whoever is stuck on a bad line is not crushed by a floor that has moved on without him
+  ---
+  duration_ms: 62.627662
+  type: 'test'
+  ...
+# Subtest: up a tipping floor: a jog carries him to about 24 degrees, a sprint past 30, with either walk
+ok 22 - up a tipping floor: a jog carries him to about 24 degrees, a sprint past 30, with either walk
+  ---
+  duration_ms: 508.300318
+  type: 'test'
+  ...
+# Subtest: a wave takes everybody whose steps are late, whatever happens to their clocks
+ok 23 - a wave takes everybody whose steps are late, whatever happens to their clocks
+  ---
+  duration_ms: 1830.095623
+  type: 'test'
+  ...
+# Subtest: whoever has pulled a friend up steps back, and the two do not stand in one another
+ok 24 - whoever has pulled a friend up steps back, and the two do not stand in one another
+  ---
+  duration_ms: 252.442552
+  type: 'test'
+  ...
+# Subtest: a floor that breaks is announced, and everybody falls in the same tick, also with a late step
+ok 25 - a floor that breaks is announced, and everybody falls in the same tick, also with a late step
+  ---
+  duration_ms: 39.68786
+  type: 'test'
+  ...
+# Subtest: a hand does not hold for ever: under a desk they go along the edge to where there is room, and without any it does not take him
+ok 26 - a hand does not hold for ever: under a desk they go along the edge to where there is room, and without any it does not take him
+  ---
+  duration_ms: 118.404058
+  type: 'test'
+  ...
+# Subtest: a checkpoint brings the ground back too
+ok 27 - a checkpoint brings the ground back too
+  ---
+  duration_ms: 28.88569
+  type: 'test'
+  ...
+# Subtest: a truck stands on a deck that sinks, turns and tips, and then rolls off it
+ok 28 - a truck stands on a deck that sinks, turns and tips, and then rolls off it
+  ---
+  duration_ms: 194.822813
+  type: 'test'
+  ...
+# Subtest: somebody drives on a moving deck, and his own machine agrees
+ok 29 - somebody drives on a moving deck, and his own machine agrees
+  ---
+  duration_ms: 174.579296
+  type: 'test'
+  ...
+# Subtest: asked all at once or one by one, the pieces give the same answers, at any tick and after going back
+ok 30 - asked all at once or one by one, the pieces give the same answers, at any tick and after going back
+  ---
+  duration_ms: 302.619477
+  type: 'test'
+  ...
+# Subtest: ruins at rest cost next to nothing
+ok 31 - ruins at rest cost next to nothing
+  ---
+  duration_ms: 100.279557
+  type: 'test'
+  ...
+# Subtest: a piece takes panels out of a building at its start, silently, and a checkpoint puts them back
+ok 32 - a piece takes panels out of a building at its start, silently, and a checkpoint puts them back
+  ---
+  duration_ms: 65.41092
+  type: 'test'
+  ...
+# Subtest: his own machine loses the panels at the same tick
+ok 33 - his own machine loses the panels at the same tick
+  ---
+  duration_ms: 29.805542
+  type: 'test'
+  ...
+# Subtest: a truck is taken by a piece, tips over with the road, and he climbs out over it, line after line
+ok 34 - a truck is taken by a piece, tips over with the road, and he climbs out over it, line after line
+  ---
+  duration_ms: 639.211876
+  type: 'test'
+  ...
+# Subtest: it ends on the ground, not in it, and stays there
+ok 35 - it ends on the ground, not in it, and stays there
+  ---
+  duration_ms: 1.587134
+  type: 'test'
+  ...
+# Subtest: a wall stops it, and it goes down along it; whatever comes from above lies on the roof
+ok 36 - a wall stops it, and it goes down along it; whatever comes from above lies on the roof
+  ---
+  duration_ms: 0.34911
+  type: 'test'
+  ...
+# Subtest: it falls on when what it lies on is gone, and lies flat
+ok 37 - it falls on when what it lies on is gone, and lies flat
+  ---
+  duration_ms: 0.202304
+  type: 'test'
+  ...
+# Subtest: rubble goes down with a floor that drops level at 16 m/s², and none of it is left above
+ok 38 - rubble goes down with a floor that drops level at 16 m/s², and none of it is left above
+  ---
+  duration_ms: 2358.329862
+  type: 'test'
+  ...
+# Subtest: rubble goes down with a floor that drops tipping over at 16 m/s², and none of it is left above
+ok 39 - rubble goes down with a floor that drops tipping over at 16 m/s², and none of it is left above
+  ---
+  duration_ms: 1710.863688
+  type: 'test'
+  ...
+# Subtest: fourteen metres break at three places, unequal, and a short one does not
+ok 40 - fourteen metres break at three places, unequal, and a short one does not
+  ---
+  duration_ms: 0.723236
+  type: 'test'
+  ...
+# Subtest: the parts are the whole: no surface is lost, none is there twice, and the edge has teeth
+ok 41 - the parts are the whole: no surface is lost, none is there twice, and the edge has teeth
+  ---
+  duration_ms: 44.149528
+  type: 'test'
+  ...
+# Subtest: before the blow it is whole, then the end that struck first gives first, and all of it sinks and nothing rises
+ok 42 - before the blow it is whole, then the end that struck first gives first, and all of it sinks and nothing rises
+  ---
+  duration_ms: 9.420743
+  type: 'test'
+  ...
+# Subtest: down is down, also for a piece that lies on its back
+ok 43 - down is down, also for a piece that lies on its back
+  ---
+  duration_ms: 0.146185
+  type: 'test'
+  ...
+# Subtest: the pieces of the missions: whatever breaks has parts and edges, in little time
+ok 44 - the pieces of the missions: whatever breaks has parts and edges, in little time
+  ---
+  duration_ms: 3374.668985
+  type: 'test'
+  ...
+# 06-home-court span: 3 breaks over 16.0 m, 2920 triangles, +4293 vertices, edges 0/0/0/0, blows 4.9, 198 ms (drawing it: 64)
+# 06-home-court board: 2 breaks over 6.1 m, 3828 triangles, +1184 vertices, edges 0/0/0, blows 4.6 16.3 17.2 28.5 29.4, 101 ms (drawing it: 94)
+# 06-home-court rowsSouth: 2 breaks over 6.4 m, 108 triangles, +475 vertices, edges 0/0/0, blows 5.4, 7 ms (drawing it: 1)
+# 06-home-court rowsNorth: 2 breaks over 6.4 m, 108 triangles, +286 vertices, edges 0/0/0, blows 5.4, 2 ms (drawing it: 0)
+# 09-top-down half: 3 breaks over 27.4 m, 10992 triangles, +3684 vertices, edges 6436/12648/12548/6728, blows 4.4 7.9 11.1 15.8 49.6, 489 ms (drawing it: 131)
+# 09-top-down things: 3 breaks over 27.4 m, 0 triangles, +0 vertices, edges 0/0/0/0, blows 49.6, 0 ms (drawing it: 0)
+# 16-first-day walk: 2 breaks over 8.0 m, 204 triangles, +615 vertices, edges 0/0/0, blows 2.1, 25 ms (drawing it: 1)
+# Subtest: it breaks when it is struck hard, and never if its author says that it stays whole
+ok 45 - it breaks when it is struck hard, and never if its author says that it stays whole
+  ---
+  duration_ms: 0.230163
+  type: 'test'
+  ...
+# Subtest: on the ground it breaks and does not sink into it, over a hole it goes all the way
+ok 46 - on the ground it breaks and does not sink into it, over a hole it goes all the way
+  ---
+  duration_ms: 1.626505
+  type: 'test'
+  ...
+# Subtest: no thing has the name of an older one
+ok 47 - no thing has the name of an older one
+  ---
+  duration_ms: 9.990157
+  type: 'test'
+  ...
+# Subtest: each costs less than it may
+ok 48 - each costs less than it may
+  ---
+  duration_ms: 0.496944
+  type: 'test'
+  ...
+# Subtest: each has the size it says
+ok 49 - each has the size it says
+  ---
+  duration_ms: 64.855712
+  type: 'test'
+  ...
+# Subtest: every number is a number, and every normal is one long
+ok 50 - every number is a number, and every normal is one long
+  ---
+  duration_ms: 637.999517
+  type: 'test'
+  ...
+# Subtest: drawn twice it is the same
+ok 51 - drawn twice it is the same
+  ---
+  duration_ms: 8992.53817
+  type: 'test'
+  ...
+# Subtest: none is of one colour
+ok 52 - none is of one colour
+  ---
+  duration_ms: 553.129794
+  type: 'test'
+  ...
+# Subtest: nothing is inside out
+ok 53 - nothing is inside out
+  ---
+  duration_ms: 195.999996
+  type: 'test'
+  ...
+# Subtest: nothing on them hangs in the air
+ok 54 - nothing on them hangs in the air
+  ---
+  duration_ms: 13716.40985
+  type: 'test'
+  ...
+# Subtest: the README has a row for each, with its real numbers
+ok 55 - the README has a row for each, with its real numbers
+  ---
+  duration_ms: 69.024498
+  type: 'test'
+  ...
+# Subtest: all share one material, and its shader builds
+ok 56 - all share one material, and its shader builds
+  ---
+  duration_ms: 3295.838265
+  type: 'test'
+  ...
+# 0 3696 0.048541219597369206
+# 1 3696 0.048541219597369206
+# 2 3696 0.04854121959736988
+# Subtest: The three tin skins stay on the host walls and clear the dive hole and grate
+ok 57 - The three tin skins stay on the host walls and clear the dive hole and grate
+  ---
+  duration_ms: 435.975647
+  type: 'test'
+  ...
+1..57
+# tests 57
+# suites 0
+# pass 57
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 40351.757503
