@@ -1,0 +1,100 @@
+Machine at 93d38876 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: at the gate of the stockade somebody says what holds it, once, and the marker waits for whoever lifts the beam
+ok 1 - at the gate of the stockade somebody says what holds it, once, and the marker waits for whoever lifts the beam
+  ---
+  duration_ms: 22014.912066
+  type: 'test'
+  ...
+# Subtest: along the ridge, from the king's ladder to the rope and back, nobody falls through the roof
+ok 2 - along the ridge, from the king's ladder to the rope and back, nobody falls through the roof
+  ---
+  duration_ms: 5064.757865
+  type: 'test'
+  ...
+# Subtest: everybody who kneels on the hill does it on the ground one sees, and nobody inside a house
+ok 3 - everybody who kneels on the hill does it on the ground one sees, and nobody inside a house
+  ---
+  duration_ms: 2110.491288
+  type: 'test'
+  ...
+# Subtest: the cold lamps in the west reach whoever stands on the heap, and no wall is in between
+ok 4 - the cold lamps in the west reach whoever stands on the heap, and no wall is in between
+  ---
+  duration_ms: 6449.575315
+  type: 'test'
+  ...
+# Subtest: nothing lies or stands where the lens has to be: the wreck is out in the field, the lane behind him is free, and what he is carried to stays ahead of him
+ok 5 - nothing lies or stands where the lens has to be: the wreck is out in the field, the lane behind him is free, and what he is carried to stays ahead of him
+  ---
+  duration_ms: 5737.562614
+  type: 'test'
+  ...
+# Subtest: nobody of the town stands between the lens and one of two who hang beside each other
+ok 6 - nobody of the town stands between the lens and one of two who hang beside each other
+  ---
+  duration_ms: 3702.660732
+  type: 'test'
+  ...
+# Subtest: docs/CONTACT.md: our own people walk on the ground, are never in a wall, do not jump, do not run on the spot, and neither come nor go before his eyes
+not ok 7 - docs/CONTACT.md: our own people walk on the ground, are never in a wall, do not jump, do not run on the spot, and neither come nor go before his eyes
+  ---
+  duration_ms: 8311.687229
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030854-4719/tree/tests/missions/breach.test.ts:415:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   [
+    +     'up on something: friend/guard in goes',
+    +     15
+    +   ],
+    +   [
+    +     'up on something: friend/player1 in goes',
+    +     7
+    +   ],
+    +   [
+    +     'up on something: friend/forward in goes',
+    +     2
+    +   ]
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0:
+      0: 'up on something: friend/guard in goes'
+      1: 15
+    1:
+      0: 'up on something: friend/player1 in goes'
+      1: 7
+    2:
+      0: 'up on something: friend/forward in goes'
+      1: 2
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030854-4719/tree/tests/missions/breach.test.ts:439:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+  ...
+# Subtest: docs/CONTACT.md: behind the players the friends run round the houses of the Quad, on the ground, and never jump, also when he runs ahead of them
+ok 8 - docs/CONTACT.md: behind the players the friends run round the houses of the Quad, on the ground, and never jump, also when he runs ahead of them
+  ---
+  duration_ms: 3002.215114
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 7
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 57576.935122
