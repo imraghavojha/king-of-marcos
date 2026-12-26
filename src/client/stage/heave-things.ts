@@ -4,9 +4,11 @@ import { TILE } from '../combat/particles.ts';
 import type { PanelSpec } from '../world/buildings/chunks.ts';
 import { hex, layerOf } from '../world/buildings/mesh.ts';
 import type { Block, Piece, Pose } from '../../shared/course.ts';
+import { TICK_RATE } from '../../shared/constants.ts';
 import { toLocal, toWorld } from '../../shared/course.ts';
 import type { Vec3 } from '../../shared/types.ts';
 import type { ClientContext } from '../core/context.ts';
+import { holds, on, rests, way, type Way, type Ways } from './fall.ts';
 import { LITTER } from './heave-look.ts';
 
 // The small things that tell the eye how far a floor has tipped. Only for show: every machine works them out for itself.
@@ -17,11 +19,12 @@ const turn = (r: number[], [x, y, z]: Vec3): Vec3 => [r[0] * x + r[3] * y + r[6]
 
 /** Paper 0, tile 1, stone 2, folder 3, and how many outlines there are of each. */
 const KIND = LITTER.map((l) => ['paper', 'tile', 'chunk', 'folder'].indexOf(l.split('/')[0])), ALIKE = KIND.map((k) => KIND.filter((o) => o === k).length);
-interface Scrap { x: number; z: number; vx: number; vz: number; yaw: number; grip: number; /** Seconds since it went over the edge. */ gone: number; from: Vec3; push: Vec3; spin: number }
+interface Scrap { x: number; z: number; vx: number; vz: number; yaw: number; grip: number; /** Seconds since it went over the edge. */ gone: number; from: Vec3; push: Vec3; spin: number; /** Where on its piece it left. */ own?: Vec3; /** The way down (fall.ts). */ way?: Way }
 /** Paper, tiles and rubble on one floor. */
 export class Litter {
   private readonly meshes: T.InstancedMesh[];
   private readonly scraps: Scrap[][];
+  private looks = 0;
   private readonly block: Block;
   private readonly m = new T.Matrix4();
   private readonly q = new T.Quaternion();
@@ -43,12 +46,13 @@ export class Litter {
       return mesh;
     });
   }
-  /** `wind`: in the world, metres per second squared, for what is light enough. */
-  update(dt: number, piece: T.Matrix4, pose: Pose, started: boolean, visible: boolean, wind: Vec3 | null) {
+  /** `wind`: in the world, metres per second squared, for what is light enough. `later`: where the piece is so many seconds from now. */
+  update(dt: number, piece: T.Matrix4, pose: Pose, started: boolean, visible: boolean, wind: Vec3 | null, world: Ways, later: (seconds: number) => Pose = () => pose) {
     for (const mesh of this.meshes) mesh.visible = visible;
     if (!visible || (!started && !this.moved && !wind)) return;
     const blow = wind && toLocal({ r: pose.r, p: [0, 0, 0] }, wind);
     this.time += dt;
+    this.looks++;
     this.moved = false;
     const { at, half: [w, h, d], torn = [] } = this.block, gx = -pose.r[1] * 9.8, gz = -pose.r[7] * 9.8;
     this.scraps.forEach((list, k) => {
@@ -56,10 +60,17 @@ export class Litter {
         if (s.gone) {
           // Paper sails, stone falls.
           s.gone += dt;
-          const t = s.gone, flat = k === 0, fall = flat ? 1.6 * t * t / (1 + 0.5 * t) : 4.9 * t * t, sway = flat ? Math.sin(t * 5 + s.yaw) * 0.6 : 0;
-          this.q.setFromEuler(this.e.set(s.spin * t, s.yaw, s.spin * 0.7 * t));
-          this.m.compose(this.v.set(s.from[0] + s.push[0] * t + sway, s.from[1] - fall, s.from[2] + s.push[2] * t), this.q, UP);
-          if (t > 7) this.m.makeScale(0, 0, 0);
+          const flat = KIND[k] === 0, since = s.gone, from = s.from, push = s.push;
+          const go = (t: number): Vec3 => [from[0] + push[0] * t + (flat ? (Math.sin(t * 5 + s.yaw) - Math.sin(s.yaw)) * 0.6 : 0), flat ? from[1] - (1.6 * t * t) / (1 + 0.5 * t) : Math.min(from[1] + push[1] * t - 4.9 * t * t, s.own ? toWorld(later(t - since), s.own)[1] : Infinity), from[2] + push[2] * t];
+          s.way ??= way(go, world, flat ? 0.3 : 0.15, 0.02);
+          // One of them each picture: is its floor still there?
+          if (i === this.looks % list.length && since > s.way.t + 0.5 && !holds(s.way, world, 0.02)) { s.from = [...s.way.at]; s.push = [0, 0, 0]; s.own = undefined; s.gone = 0.001; s.way = undefined; }
+          else {
+            const at = on(s.way, go, since), t = Math.min(since, s.way.t);
+            this.q.setFromEuler(this.e.set(rests(s.spin * t, since - s.way.t, true), s.yaw, rests(s.spin * 0.7 * t, since - s.way.t, true)));
+            this.m.compose(this.v.set(...at), this.q, UP);
+            if (s.way.t === Infinity && since > 9) this.m.makeScale(0, 0, 0);
+          }
         } else {
           if (blow && KIND[k] !== 2) {
             // It comes in gusts that run across the floor, and a tile hardly notices.
@@ -80,8 +91,11 @@ export class Litter {
               if (Math.abs(at) < limit) continue;
               if (torn.includes(`${axis}${at > 0 ? 1 : 0}` as 'x0')) {
                 s.gone = 0.001;
-                s.from = toWorld(pose, [this.block.at[0] + s.x, this.block.at[1] + h, this.block.at[2] + s.z]);
-                s.push = turn(pose.r, [s.vx, 0, s.vz]);
+                s.own = [this.block.at[0] + s.x, this.block.at[1] + h, this.block.at[2] + s.z];
+                s.from = toWorld(pose, s.own);
+                // It keeps the speed of its floor.
+                const before = toWorld(later(-1 / TICK_RATE), s.own);
+                s.push = turn(pose.r, [s.vx, 0, s.vz]).map((v, n) => v + (s.from[n] - before[n]) * TICK_RATE) as Vec3;
               } else {
                 s[axis] = Math.sign(at) * (limit - 0.05);
                 s.vx = s.vz = 0;

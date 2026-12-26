@@ -17,6 +17,7 @@ import { dice, drawLoose, drawPiece } from './heave-look.ts';
 import { Gusts } from './heave-gust.ts';
 import { Presses } from './heave-press.ts';
 import { clearsLens, look, looksPast, stir } from './heave-view.ts';
+import { holds, on, rests, way, type Way } from './fall.ts';
 import { material as things } from './things/material.ts';
 import { broken, DustWave, Litter, Sign, Swing } from './heave-things.ts';
 
@@ -86,6 +87,8 @@ export class Heaving {
   private things: Thing[][] = [];
   private readonly m = new T.Matrix4();
   private readonly q = new T.Quaternion();
+  /** What has gone over an edge, by piece and thing: since when, and its way down (fall.ts). */
+  private falls = new Map<string, { off: number; late: number; go: (t: number) => Vec3; way: Way }>();
   private readonly euler = new T.Euler();
   private rumble = 0;
 
@@ -218,7 +221,7 @@ export class Heaving {
         shaken = Math.max(shaken, (Math.hypot(...now.r.map((v, n) => v - was.r[n])) * 14 + Math.hypot(...now.p.map((v, n) => v - was.p[n]))) / (1 + far / 30));
       }
       const def = course.def.pieces![i], pose = course.poseAt(i, clock);
-      for (const l of this.litter[i]) l.update(dt, piece.matrix, pose, age > 0, piece.visible, this.wave.wind(ctx));
+      for (const l of this.litter[i]) l.update(dt, piece.matrix, pose, age > 0, piece.visible, this.wave.wind(ctx), ctx.world, (seconds) => course.poseAt(i, clock + seconds * TICK_RATE));
       for (const w of this.signs[i]) w.update(dt, age, pose, piece.visible, ctx);
       for (const w of this.swings[i]) w.update(dt, pose, piece.visible, ctx.camera.position);
       if (piece.visible && age > 0) for (const jet of def.jets ?? []) if (age > jet.t && age < jet.t + (jet.lasts ?? 60)) spray(jet.at, jet.dir, pose, ctx, dt);
@@ -229,12 +232,20 @@ export class Heaving {
       things.forEach((thing, n) => {
         const s = spots[n], def = course.def.pieces![i].loose![n];
         if (s.off) {
-          // Over the edge: it falls on, turning, from where it left.
-          const t = Math.max(0, (clock - s.off) / TICK_RATE), pose = course.pose(i, s.off), at = toWorld(pose, s.at), { r } = pose;
-          const x = at[0] + (r[0] * s.vx + r[6] * s.vz) * t, y = at[1] - 4.9 * t * t, z = at[2] + (r[2] * s.vx + r[8] * s.vz) * t;
-          thing.mesh.visible = t < 6;
-          this.q.setFromEuler(this.euler.set(thing.spin[0] * t, (def.yaw ?? 0) + thing.spin[1] * t, thing.spin[2] * t));
-          thing.mesh.matrix.compose(new T.Vector3(x, y, z), this.q, new T.Vector3(1, 1, 1));
+          // Over the edge: it falls on, turning, from where it left, and comes down on the ground. It keeps the speed of its floor, and never falls slower than that.
+          const { off } = s, t = Math.max(0, (clock - off) / TICK_RATE), key = i + '/' + n;
+          let fall = this.falls.get(key);
+          if (fall?.off !== off || (fall.way.t < t - fall.late - 0.5 && Math.floor(clock) % 15 === n % 15 && !holds(fall.way, ctx.world))) {
+            // Its floor has gone from under it: straight down from there.
+            const again = fall?.off === off, late = again ? t : 0, pose = course.pose(i, off), { r } = pose, from = again ? fall!.way.at : toWorld(pose, s.at), was = toWorld(course.pose(i, off - 1), s.at);
+            const own = again ? [0, 0, 0] : [0, 1, 2].map((v) => (from[v] - was[v]) * TICK_RATE + r[v] * s.vx + r[6 + v] * s.vz);
+            const go = (u: number): Vec3 => [from[0] + own[0] * u, Math.min(from[1] + own[1] * u - 4.9 * u * u, again ? Infinity : toWorld(course.poseAt(i, off + u * TICK_RATE), s.at)[1]), from[2] + own[2] * u];
+            this.falls.set(key, (fall = { off, late, go, way: way(go, ctx.world) }));
+          }
+          const u = t - fall.late, lies = u - fall.way.t, turned = Math.min(u, fall.way.t);
+          thing.mesh.visible = fall.way.t < Infinity || u < 9;
+          this.q.setFromEuler(this.euler.set(rests(thing.spin[0] * turned, lies, false), (def.yaw ?? 0) + thing.spin[1] * turned, rests(thing.spin[2] * turned, lies, false)));
+          thing.mesh.matrix.compose(new T.Vector3(...on(fall.way, fall.go, u)), this.q, new T.Vector3(1, 1, 1));
           return;
         }
         thing.mesh.visible = piece.visible;
