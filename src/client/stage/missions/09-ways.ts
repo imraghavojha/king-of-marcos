@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { BALES } from '../../../../content/missions/09-top-down/shaft.ts';
+import { BALES, DROPS, HIT, LANDS } from '../../../../content/missions/09-top-down/shaft.ts';
 import { FRAME, BEAM, CAPSTAN, COT, LYING, ROPES, windlass } from '../../../../content/missions/09-top-down/below.ts';
 import { CARTS } from '../../../../content/missions/09-top-down/drive.ts';
 import { COLUMNS } from '../../../../content/missions/09-top-down/life.ts';
@@ -18,6 +18,7 @@ export function ways(f: Frame) {
   if (near(12, 13)) aerial(f);
   if (near(10)) bar(f);
   if (near(9)) nine(f);
+  if (near(9, 10)) taken(f);
   if (near(8, 9, 10)) crate(f);
   if (near(3, 4, 5)) lift(f);
   if (near(3) && !f.has('kellam/fall/6')) ward(f);
@@ -79,17 +80,22 @@ function crate(f: Frame) {
   if (!f.has('crate/found')) f.put('hammer', 'mallet', spot(9, -8.7, -0.5, 0.17), { yaw: 0.7 });
 }
 
+/** From the moment he picks it up. It was only there again once he stood on nine. */
+function taken(f: Frame) {
+  const by = f.has('kellam/fall/3') ? undefined : carried(f, 'bar/on/', 'door/open');
+  if (by) f.put('barCarried', 'wreckingBar', by.position, { carrier: by.id, slung: true });
+}
+
 // ---- Nine
 function nine(f: Frame) {
   if (f.has('kellam/fall/3')) return;
-  const by = carried(f, 'bar/on/', 'door/open');
-  if (by) f.put('barCarried', 'wreckingBar', by.position, { carrier: by.id });
   const open = f.has('door/open'), sill = spot(9, DOORWAY.x, DOORWAY.y, 0.02), gone = f.has('eight/goes');
   if (!gone) {
     // The frame has gone askew and shut on it. His torch is behind, and shows along the foot of the door.
     f.put('jamb', 'plank', spot(9, DOORWAY.x - 0.84, DOORWAY.y + 0.09, 1.3), { yaw: TO.engines, pitch: Math.PI / 2, roll: 0.05, size: 1 });
     f.put('lintel', 'plank', spot(9, DOORWAY.x, DOORWAY.y + 0.1, 2.52), { yaw: TO.hill, pitch: 0.07, size: 0.68 });
-    f.put('doorCrack', 'crack', spot(9, DOORWAY.x + 1.1, DOORWAY.y + 0.12, 2.2), { yaw: TO.hill, roll: Math.PI / 2, pitch: 0.6, size: 0.42 });
+    // From the corner of the door up to the ceiling, on the wall itself. It was the glowing split of the lake in mission 5 and hung in the doorway like a bolt of lightning.
+    f.put('doorCrack', 'wallCrack', spot(9, DOORWAY.x + 0.84, DOORWAY.y + 0.075, 2.42), { yaw: TO.back, roll: 0.92, size: 0.82 });
     if (!open) f.light('doorFoot', spot(9, DOORWAY.x, DOORWAY.y + 0.5, 0.15), 70, 2.4, WARM);
     // Where somebody has set the bar.
     else for (let i = 0; i < 5; i++) f.put('splinter' + i, 'plank', f.at(sill, -0.7 + 0.35 * i, 0.02, -0.5 - 0.22 * (i % 3), TO.engines), { yaw: i * 1.3, size: 0.16 + 0.05 * (i % 2) });
@@ -148,11 +154,29 @@ function lift(f: Frame) {
     f.put('chest', 'tollChest', chest, { yaw: TO.engines + 0.2 });
     f.lamp('chestLamp', f.at(chest, 0.25, 0.64), true, 190);
   }
+  passes(f, roof);
   // He comes back to the edge with another one and holds it out into the shaft.
   if (f.has('lift/lamp') && f.age('lift/lamp') < 4.6) f.light('edgeLamp', spot(4, SHAFT.x - 0.4, SHAFT.front + 0.1, 1.2), 420, 7, FIRE);
   if (f.has('lift/jam') && f.age('lift/jam') < 1.2) f.put('sparks', 'flash', f.at('hook', 0.3, 0.6), { size: 0.25 + 0.2 * Math.sin(f.t * 60), yaw: f.t * 9 });
   if (f.active('hook')) f.light('hookLight', f.at('hook', 0, 0.8, 0.4), 90, 3, WARM);
   if ((f.has('lift/cut') && f.age('lift/cut') < 3.4) || (f.has('lift/jam') && f.age('lift/jam') < 2)) f.put('shaftDust', 'dust', roof(0, SHAFT.middle, 0.6), { yaw: f.t, size: 0.9 });
+}
+
+/** What one rides past: a stone from above, and at the bottom hands in the doors. */
+function passes(f: Frame, roof: (x: number, y: number, up?: number) => Vec3) {
+  const side = [0, 1].find((k) => f.has('lift/pebbles/' + k));
+  if (side !== undefined && !f.has('lift/heard')) {
+    const x = side ? HIT.x : -HIT.x, t = f.age('lift/pebbles/' + side), lands = LANDS - DROPS, down = f.has('lift/stone');
+    // Grit first, on the place itself. For the last half second one sees it as well.
+    if (!down) for (const k of [0, 1, 2]) f.put('grit' + k, 'plaster', roof(x + 0.35 * Math.sin(k * 2.4 + f.t), HIT.y + 0.3 * Math.cos(k * 1.9), 2.6 - ((t * 2.4 + k * 0.9) % 2.6)), { yaw: f.t * 3 + k, size: 0.08 + 0.03 * k });
+    if (!down && t > lands - 0.55) f.put('drop', 'rock', roof(x, HIT.y, 0.25 + 9 * (lands - t)), { yaw: f.t * 5, pitch: f.t * 3, size: 0.8 });
+    if (down) f.put('drop', 'rock', roof(x, HIT.y, 0.2), { yaw: 0.8, pitch: 0.4, size: 0.8 });
+    if (down && f.age('lift/stone') < 1.4) f.put('dropDust', 'dust', roof(x, HIT.y, 0.3), { yaw: f.t, size: 0.4 + 0.5 * f.age('lift/stone') });
+  }
+  if (!f.has('lift/hands') || f.has('lift/down')) return;
+  const t = f.age('lift/hands'), pull = clamp(t / 0.3) * (0.75 + 0.25 * Math.sin(t * 5.3) ** 2), gap = 0.11 * pull;
+  f.light('gapLight', spot(3, SHAFT.x, SHAFT.front - 0.25, 1.4), 150 * pull, 3.5, WARM);
+  for (let k = 0; k < 4; k++) f.put('gapHand' + k, 'glove', spot(3, SHAFT.x + (k % 2 ? gap : -gap), SHAFT.front - 0.1, 0.95 + 0.27 * k + 0.02 * Math.sin(t * 7 + k)), { yaw: TO.engines + (k % 2 ? 0.5 : -0.5), pitch: -0.5, size: 1.05 });
 }
 
 // ---- Three. His lamp, and three men under the front windows.
@@ -172,7 +196,7 @@ function ward(f: Frame) {
   // It runs along under the ceiling over their heads, and every few seconds something comes out of it.
   const t = f.age('ward/crack');
   for (const [i, x] of [-7, -1.6, 3.6].entries()) {
-    f.put('wardCrack' + i, 'crack', spot(3, x, 10.7, 3.39), { yaw: TO.hill + 0.12 * (i - 1), roll: Math.PI, size: clamp(t / 0.8 - 0.4 * i) + 0.01, far: 40 });
+    f.put('wardCrack' + i, 'wallCrack', spot(3, x + 2.2, 10.7, 3.43), { yaw: TO.hill + 0.12 * (i - 1), pitch: Math.PI / 2, size: 2.2 * clamp(t / 0.8 - 0.4 * i) + 0.01, far: 40 });
     const k = (f.t * 0.45 + i * 0.4) % 1.7;
     if (k < 1) f.put('trickle' + i, 'dust', spot(3, x + 0.6, 10.5, 3 - 2.8 * k), { yaw: i + f.t * 0.2, size: 0.28 + 0.2 * k });
   }
@@ -217,7 +241,7 @@ function archive(f: Frame) {
   if (stands) f.put('wedge', 'plank', spot(2, x - 0.2, y - 1.2, 0.08), { yaw: TO.engines, pitch: 0.2, size: 0.3 });
   if (f.has('two/leans') && !stands) {
     f.put('columnDust', 'dust', spot(2, column[0], column[1], 2.7 - ((f.t * 1.4) % 1.6)), { yaw: f.t, size: 0.5 });
-    f.put('columnCrack', 'crack', spot(2, column[0], column[1] - 0.9, 3.04), { yaw: TO.hill, roll: Math.PI, size: 0.5 + 0.4 * clamp(f.age('two/leans') / 20) });
+    f.put('columnCrack', 'wallCrack', spot(2, column[0] + 0.9, column[1] - 0.9, 3.08), { yaw: TO.hill, pitch: Math.PI / 2, size: 1.1 + 0.9 * clamp(f.age('two/leans') / 20) });
   }
 }
 

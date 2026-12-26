@@ -7,6 +7,7 @@ import { anim } from '../../../src/sim/state.ts';
 import { host, mark, reach, since } from '../06-home-court/host.ts';
 import { cast, dismiss, doing, engage, hurt, leave, one, play, rise, seen, tell, towards, type Step } from '../10-epiphany/cast.ts';
 import { hall } from './places.ts';
+import { apart } from './reins.ts';
 
 // Ten small things that go on in the king's stable, on the field, in Blanco Hall and on the hill, whether anybody comes or not. What
 // they are about is in NOTES.md, "Life". Nobody needs any of them. Each has a clock of its own in the saved counters, so a checkpoint
@@ -533,5 +534,5 @@ export function life(c: C) {
   // Whoever prays or sleeps gets up again only if the engine is asked in every tick.
   gestures(c);
   deaf(c);
-  for (const tick of [broom, treadmill, colic, keeper, beds, students, pane, laundry, waits, lantern]) tick(c);
+  for (const tick of [broom, treadmill, colic, keeper, beds, students, pane, laundry, waits, lantern, apart]) tick(c);
 }

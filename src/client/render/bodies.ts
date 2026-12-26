@@ -82,8 +82,14 @@ export class Bodies {
     const low = float(1).sub(above.max(0).div(TALL)).clamp().toConst(), near = above.greaterThan(-0.7);
     // His own body is in the map as well. It is no neighbour of his own coat.
     const crowd = here.x.mul(255 / 128).sub(normal.y.abs().oneMinus().mul(0.24)).max(0).mul(low.mul(low.mul(0.5).add(0.5)));
-    return inside.and(near).select(crowd.mul(-2.1).exp().mul(0.78).add(0.22), 1);
+    return inside.and(near).select(crowd.mul(-3.2).exp().mul(0.78).add(0.22), 1);
   }, { position: 'vec3', normal: 'vec3', return: 'float' });
+
+  /** 1 at the soles of whoever stands there, 0 from the knee up. Without it the shade that belongs under a shoe also lay on every fold of his own sleeve that looks up. */
+  readonly soles = Fn(([position]: Node[]) => {
+    const at = position.xz.sub(this.region.xy).mul(this.region.z).toConst();
+    return tsl.smoothstep(0.5, 0.25, position.y.sub(this.region.w.add(texture(this.map, at).level(0).y.mul(255 / 8))));
+  }, { position: 'vec3', return: 'float' });
 
   dispose(): void { this.map.dispose(); }
 }

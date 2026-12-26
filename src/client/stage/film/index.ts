@@ -37,7 +37,7 @@ export const ENDS: Record<string, Scene> = {
   '15-open-gym': holland,
 };
 /** Scenes with things of their own, by mission. They are built while the mission loads. A test compares this with the missions' signals. */
-export const SETS: Record<string, string[]> = { '01-quiet-hours': ['wake', 'title'], '03-dine-in': ['caught'], '04-new-year': ['below'], '05-still-water': ['still'], '06-home-court': ['court'], '09-top-down': ['roof', 'down'], '10-epiphany': ['epiphany'], '11-last-mile': ['key'], '12-quiet-floor': ['pen'] };
+export const SETS: Record<string, string[]> = { '01-quiet-hours': ['wake', 'title'], '02-toll-road': ['tray'], '03-dine-in': ['caught'], '04-new-year': ['below'], '05-still-water': ['still'], '06-home-court': ['court'], '08-command-performance': ['page'], '09-top-down': ['roof', 'down'], '10-epiphany': ['epiphany'], '11-last-mile': ['key'], '12-quiet-floor': ['pen'] };
 /** Ways that look like a film while the player walks them. */
 export const WALKS: Record<string, readonly Walk[]> = { '04-new-year': [tunnel], '14-office-hours': [talk] };
 /** `{ signal: 'moment/<id>' }` stages one of these around the player. */

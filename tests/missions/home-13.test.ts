@@ -72,8 +72,11 @@ test('one drives home oneself: the marker is the bus, the wreck, one at the door
   const g = out(), events = run(g, 0.5, [-640, 24.9, -50]);
   assert.equal(act(g), 'out');
   const bus = coach(g.runtime)!;
-  const mark = g.s.objective!.target!;
-  assert.ok(Math.hypot(mark[0] - bus.position[0], mark[2] - bus.position[2]) < 1);
+  const off = () => { const mark = g.s.objective!.target!; return Math.hypot(mark[0] - bus.position[0], mark[2] - bus.position[2]); };
+  // From the roof it is the stair (west.test.ts): the bus lies below the gap in the wall, and people walked into that.
+  assert.ok(off() > 20);
+  events.push(...run(g, 0.2, [-592, 14, -30]));
+  assert.ok(off() < 1);
   // It waits, also for somebody who is right above it on the deck.
   events.push(...run(g, 30, [bus.position[0] - 6, bus.position[1] + 11, bus.position[2]]));
   assert.ok(Math.hypot(bus.position[0] - areas.bus.center[0], bus.position[2] - areas.bus.center[2]) < 1, 'it left without them');

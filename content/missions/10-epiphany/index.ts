@@ -10,11 +10,11 @@ import { captain, key, who } from './captain.ts';
 import { KNOT, ring } from './ring.ts';
 import { big, course, moment, passed, pointer } from './moment.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { lines } from './lines.ts';
+import { lines, voices } from './lines.ts';
 import { life, props, QUARTERS, setup } from './life.ts';
 import * as list from './list.ts';
 import { market4, props as stands, setup as four } from './stalls.ts';
-import { enough, hands, listened, market, next, placed, ROOF, stalls, waits } from './market.ts';
+import { enough, hands, listened, market, middleOf, next, placed, ROOF, stalls, TALKS, waits } from './market.ts';
 
 // A trial in the snow, a crowd that is a wall and then a river, a row of bars, and one large man in a quiet hall. See PLAN.md.
 type C = MissionContext;
@@ -89,7 +89,10 @@ const outOfDoors = (c: MissionContext): Vec3 => {
 };
 
 export default {
-  id: '10-epiphany',
+  id: '10-epiphany', voices,
+  // The shot already sets this whole group running. A second startle
+  // can stop a runner at his previous position as he changes pace.
+  unmoved: ['crowd'],
   day: 8,
   contingent: 'pilgrims',
   // They have collected every telephone in town. The only one that rings tonight lies in Root Collar.
@@ -97,6 +100,20 @@ export default {
   start,
   starts,
   yaw: 3.4,
+  approach(act, [x, y, z], player, snapshot) {
+    if ((act !== 'market' && act !== 'reader') || !snapshot.weaponsLowered || player.aiming || Math.hypot(player.velocity[0], player.velocity[2]) > 0.01) return null;
+    // A visitor has priority over the conversation, including after a checkpoint.
+    const came = snapshot.told?.find((s) => s.id === 'hoods/comes')?.at;
+    if (came !== undefined && came > (snapshot.told?.find((s) => s.id === 'hoods/goes')?.at ?? -1)) return null;
+    for (const pair of TALKS) {
+      const [a, b, c] = pair.near;
+      if (Math.abs(y - b) > 2.5 || Math.hypot(x - a, z - c) >= 2.2 || !snapshot.props?.some((p) => p.id === pair.id && p.active)) continue;
+      const at = middleOf(pair);
+      at[1] += 1.28;
+      return { at, pull: 0.56, wider: 5, back: 0.18 };
+    }
+    return null;
+  },
   areas,
   ladders,
   structures,

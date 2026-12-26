@@ -206,7 +206,7 @@ const P2 = (label, a, b, holes = [], m = wallPaint, hi = 11.5, opt = {}) => run(
 walls.upper = [
   ...P2('upper end wall', [71.9, 37], [71.9, -17], [D(4, 2, true), D(39, 2, true)], 'block#c6bc9c'), ...P2('room C wall', [77.6, 36.8], [77.6, -9.8], [D(8, 1.8), D(33, 1.8)]),
   ...P2('mezzanine wall', [36.6, -3.2], [36.6, -18.5], []), ...P2('mezzanine wall', [36.6, -18.5], [71.6, -18.5], [], wallPaint),
-  ...P2('racquet over', [2.9, -6.2], [36.6, -6.2], [], 'block#c6bc9c', 11.5), ...P2('stair core wall', [39, -16], [49.4, -16], []), ...P2('stair core wall', [49.4, -10.6], [39, -10.6], [D(8.8, 1.4)]), ...P2('stair core wall', [49.4, -16], [49.4, -10.6], []), ...P2('stair core wall', [39, -10.6], [39, -16], []),
+  ...P2('racquet over', [2.9, -6.2], [36.6, -6.2], [], 'block#c6bc9c', 11.5), ...P2('stair core wall', [39, -16], [49.4, -16], []), ...P2('stair core wall', [49.4, -10.6], [39, -10.6], [D(9.65, 1.2)]), ...P2('stair core wall', [49.4, -16], [49.4, -10.6], []), ...P2('stair core wall', [39, -10.6], [39, -16], []),
 ];
 // Way to the roof, inside the block that the lidar shows standing 2 m over it.
 s.floor('roof landing', 47, -15.8, 49.3, -10.8, 8.05, concrete, 1, { ...inner, supports: nearest(walls.upper, 49, -13, 3) });
@@ -343,7 +343,7 @@ via('Yard to plant room to lobby', [-9.4, -31, -3.7], [-9.4, -26, B], [-9.4, -25
 via('Dock', [-4.4, -31, -3.7], [-4.4, -24, B]);
 via('Back corridor and service door', [-3, -17, F], [-3, -19.6, F], [6.1, -19.6, F], [6.1, -23.6, 0]);
 via('Back corridor to the studio', [6.1, -19.6, F], [20, -20, F], [35, -21, F], [39.6, -21.6, F], [39.6, -13, F], [40.6, -8, F], [40.6, -4.4, F], [12, -4.4, F], [5, -1.8, F], [1, -2, F]);
-via('Mezzanine to roof', [52, -3.7, U], [40.6, -3.8, U], [40.6, -9, U], [40.6, -11.9, U], [47.6, -11.9, 8.05], [48.2, -14.7, 8.05], [40.2, -14.7, 11.94], [36.6, -14.7, 11.9], [30, 10, 11.9]);
+via('Mezzanine to roof', [52, -3.7, U], [40.6, -3.8, U], [39.75, -9, U], [39.75, -11.9, U], [47.6, -11.9, 8.05], [48.2, -14.7, 8.05], [40.2, -14.7, 11.94], [36.6, -14.7, 11.9], [30, 10, 11.9]);
 via('End rooms upstairs', [70, 33, U], [76.5, 33, U], [76.5, 22, U], [74.6, 14, U], [74.6, 3.8, U], [80, 3.8, U], [84, 14, U]);
 for (const k of ['Court centre 1', 'Court centre 2', 'Court centre 3']) void k;
 const W3 = (...ps) => ps.map((p) => s.world(p));

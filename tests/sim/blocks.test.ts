@@ -113,7 +113,8 @@ test('a post looks at whoever shoots, lets his friend come round the side, and i
 });
 test('alone a bottle draws their eyes, and while they look there they shoot at nobody', () => {
   const g = nest(1), [p] = g.s.players;
-  const run = (ticks: number, buttons: (t: number) => number, yaw: number, each?: (events: SimEvent[]) => void) => { for (let t = 0; t < ticks; t++) { p.position = [0, 0, 14]; p.health = 100; hands(g, 0, buttons(t), 0, 0, yaw); const { events } = g.tick(); each?.(events); } };
+  // Ease held still: with it they draw a few ticks sooner, and whoever has drawn when the bottle lands lets go first.
+  const run = (ticks: number, buttons: (t: number) => number, yaw: number, each?: (events: SimEvent[]) => void) => { for (let t = 0; t < ticks; t++) { p.position = [0, 0, 14]; p.health = 100; g.s.ease = {}; hands(g, 0, buttons(t), 0, 0, yaw); const { events } = g.tick(); each?.(events); } };
   run(150, (t) => (t % 25 ? 0 : Button.fire), 0.6);
   assert.ok(g.s.bands[0]?.formed && looks(g, p.position) < 0.5, 'at him first');
   // He has been quiet for a while, and throws it far to the west.

@@ -26,6 +26,13 @@ const within = (c: C, key: string, seconds: number) => { const t = since(c, key)
 /** Broken off for good. True in the tick in which it happens. */
 const ends = (c: C, id: string, when: boolean) => when && !has(c, `life/${id}/over`) && (tell(c, `life/${id}/over`), true);
 const val = (c: C, key: string) => c.counters[key] ?? 0;
+/** His own scene is over. After the shot he does not fight but runs with everybody else, until regroup() in works.ts brings them back. */
+function frees(c: C, i: number, as: 'join' | 'guard' = 'join') {
+  const g = host(c), a = g.s.army, away = fired(c) && has(c, 'regroup');
+  if (away && a.view.pose[i] === poses.indexOf('flee')) return;
+  a.steady[i] = 0;
+  pose(g, i, away ? 'flee' : as);
+}
 const over = (c: C, id: string) => has(c, `life/${id}/over`);
 /** Seconds since its prop was used, or -1. */
 const used = (c: C, id: string) => { if (c.used(`life/${id}`)) mark(c, `life/${id}/used`); return since(c, `life/${id}/used`); };
@@ -121,7 +128,7 @@ function flag(c: C) {
     for (let i = 0; i < v.count; i++) {
       if (a.hp[i] <= 0 || a.boss[i] || v.engine[i]) continue;
       const key = 'life/flag/' + v.id[i];
-      if (has(c, 'life/flag/down')) { if (val(c, key)) { a.steady[i] = 0; if (v.pose[i]) pose(g, i, val(c, key) === 2 ? 'guard' : 'join'); delete c.counters[key]; } continue; }
+      if (has(c, 'life/flag/down')) { if (val(c, key)) { a.steady[i] = 0; if (v.pose[i]) frees(c, i, val(c, key) === 2 ? 'guard' : 'join'); delete c.counters[key]; } continue; }
       if (!val(c, key)) {
         if (Math.hypot(v.x[i] - gx, v.z[i] - gz) > FAR || a.climb[i] || a.vy[i] || a.stun[i]) continue;
         // 1: he was after somebody. 2: he had not noticed anything.
@@ -138,8 +145,8 @@ function flag(c: C) {
     const s = since(c, 'life/flag/over');
     // For once all three of them are down in time. The one with the flag is a sergeant, and gets up.
     if (s < 5) cast(c, me).forEach((i, k) => k && doing(c, i, 'duck', areas.gun.center));
-    else cast(c, me).forEach((i) => rise(c, me, i));
-    if (s > 1.2) { const [first] = slots(c, me); if (first !== undefined && a.hp[first] > 0 && v.pose[first]) rise(c, me, first); }
+    else for (const i of cast(c, me)) frees(c, i);
+    if (s > 1.2) { const [first] = slots(c, me); if (first !== undefined && a.hp[first] > 0 && v.pose[first]) frees(c, first); }
     return;
   }
   // Four men in a row, and he takes you for the fifth. Whoever ducks when he is told to belongs to them.
@@ -170,7 +177,7 @@ function stamp(c: C) {
   if (called) {
     if (stamped > WAIT || (stamped > 1 && c.noise > 24) || over(c, id) || fired(c)) tell(c, 'life/stamp/shut');
     const crew = living(c, 'gunners');
-    if (has(c, 'life/stamp/shut')) { for (const i of crew) if (v.pose[i]) { a.steady[i] = 0; pose(host(c), i, 'join'); } }
+    if (has(c, 'life/stamp/shut')) { for (const i of crew) if (v.pose[i]) frees(c, i); }
     else if (stamped > 1.8) for (const [k, i] of crew.entries()) {
       if (mark(c, 'life/stamp/' + v.id[i])) { pose(host(c), i, 'patrol'); [a.steady[i], a.calm[i]] = [4e9, 1]; }
       // The flag comes before the stamp.
@@ -181,7 +188,7 @@ function stamp(c: C) {
   ends(c, id, !over(c, id) && (hurt(c, me) || hurt(c, 'life/stamp/clerk') || bang(c, TABLE, 20)));
   if (over(c, id)) {
     const s = since(c, 'life/stamp/over');
-    if (s > 1.4) rise(c, me);
+    if (s > 1.4) for (const i of cast(c, me)) frees(c, i);
     // He has dived under his table, and stays there until it is over.
     if (s < 12) for (const i of cast(c, 'life/stamp/clerk')) doing(c, i, 'duck'); else leave(c, 'life/stamp/clerk', [[-757, 16.6, 96], [-764, 16.3, 104]], 2.4);
     return;

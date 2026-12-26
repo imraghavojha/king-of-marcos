@@ -125,7 +125,7 @@ function line(g: Game, k: number, h: Host) {
   for (let n = 0; n < c.count; n++) {
     const i = c.index[n];
     if (c.distance[i] > 45) break;
-    if (c.near[i] !== k || !a.hp[i] || a.passive[i] || a.panic[i] || teamOf(g, i) !== TEAM.household || !mannered(g, i)) continue;
+    if (c.near[i] !== k || !a.hp[i] || a.passive[i] || a.panic[i] || a.sent[i] || teamOf(g, i) !== TEAM.household || !mannered(g, i)) continue;
     row.push(i);
     x += (b.x[i] - q[0]) / Math.max(1, c.distance[i]);
     z += (b.z[i] - q[2]) / Math.max(1, c.distance[i]);

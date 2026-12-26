@@ -13,8 +13,13 @@ The score was written and rendered for this game. Effects without an entry here 
 | Shinyguitar, Emilyguitar, Meatbass, War Tuba, Horse Pulse, Cithara Barbarica, Aliexpress Erhu, bigcat cello | Karoryfer Samples | CC0 1.0 | github.com/sfzinstruments | guitars, basses, low brass |
 | Bagpipe, World percussion | FreePats project | CC0 1.0 | github.com/freepats | drones and frame drums |
 | VocalSet 1.0 | Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo | CC BY 4.0 | zenodo.org/records/1193957 | the wordless choir, cut and layered |
-| Chatterbox Multilingual | Resemble AI | MIT | github.com/resemble-ai/chatterbox | the voices of the host and the players |
-| Kokoro 82M | hexgrad | Apache 2.0 | huggingface.co/hexgrad/Kokoro-82M | synthetic reference speakers, and the calm voice of every line; no real person was copied |
+| Chatterbox Multilingual and Chatterbox VC | Resemble AI | MIT | [code](https://github.com/resemble-ai/chatterbox), [weights](https://huggingface.co/ResembleAI/chatterbox) | Army and player voices, conversion between synthetic voices with the built-in watermark |
+| VoxCPM2 | OpenBMB | Apache 2.0 | [code](https://github.com/OpenBMB/VoxCPM), [weights](https://huggingface.co/openbmb/VoxCPM2), [MLX conversion](https://huggingface.co/mlx-community/VoxCPM2-bf16) | Directed dialogue and player calls |
+| Qwen3-TTS 12Hz 1.7B VoiceDesign | Qwen team | Apache 2.0 | [code](https://github.com/QwenLM/Qwen3-TTS), [weights](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign), [MLX conversion](https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-8bit) | Invented speakers, dialogue and individual shouts for the army |
+| MLX Audio | Prince Canuma and contributors | MIT | [code](https://github.com/Blaizzy/mlx-audio) | Local inference for VoxCPM2 and Qwen3-TTS |
+| Maya-1 | Maya Research | Apache 2.0 | [model and example](https://huggingface.co/maya-research/maya1) | Speech audition candidate |
+| SNAC | Hubert Siuzdak | MIT | [code](https://github.com/hubertsiuzdak/snac), [weights](https://huggingface.co/hubertsiuzdak/snac_24khz) | Decoder for the Maya-1 audition |
+| Kokoro 82M | hexgrad | Apache 2.0 | huggingface.co/hexgrad/Kokoro-82M | Synthetic reference speakers and earlier dialogue |
 | kokoro-onnx | thewh1teagle | MIT | github.com/thewh1teagle/kokoro-onnx | the same model for machines without a graphics chip |
 | Whisper small.en | OpenAI, converted by k2-fsa (sherpa-onnx, Apache 2.0) | MIT | github.com/k2-fsa/sherpa-onnx | listens to the voices and throws out what it does not understand; nothing of it is in the game |
 
@@ -33,6 +38,7 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [20070325.kite.mono.wav](https://freesound.org/s/33194/) | dobroide | CC BY 3.0 | warn.falconer |
 | [Grinching door in a Cathedral.flac](https://freesound.org/s/35501/) | micndom | CC BY 3.0 | bow.draw, collapse.start, crossbow.wind, film.rustle and more |
 | [Pas dans la boue 2.aif](https://freesound.org/s/36362/) | roubignolle | CC BY 3.0 | blood, foot.concrete, hit.flesh, imp.concrete |
+| [20070918.galloping.horse.wav](https://freesound.org/s/41180/) | dobroide | CC BY 3.0 | hoof.grass |
 | [male-fight01.ogg](https://freesound.org/s/44261/) | Erdie | CC BY 3.0 | battle cry, mass.break, mass.wait, special.mob and more |
 | [fuse_burning_48khz.wav](https://freesound.org/s/45650/) | elonen | CC0 1.0 | fuse |
 | [carstart.wav](https://freesound.org/s/46918/) | jessestephens | CC0 1.0 | engine.start |
@@ -79,7 +85,7 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [Ringing a Hand Bell.wav](https://freesound.org/s/140150/) | Tewkesound | CC BY 3.0 | special.bell |
 | [barkGrowl.wav](https://freesound.org/s/142641/) | GB01 | CC BY 3.0 | dog.bark, dog.growl |
 | [Knock_3b.wav](https://freesound.org/s/144946/) | Adam_N | CC0 1.0 | chairs |
-| [Effect-LeatherSqueak-003.wav](https://freesound.org/s/145032/) | D W | CC BY 3.0 | bow.draw, horse.harness, move.pilgrims.few, warn.hornblower and more |
+| [Effect-LeatherSqueak-003.wav](https://freesound.org/s/145032/) | D W | CC BY 3.0 | bow.draw, horse.harness, move.pilgrims.few, warn.hornblower and more, tack |
 | [Elvis Battle Cry 1](https://freesound.org/s/157018/) | Slave2theLight | CC BY 3.0 | battle cry, mass.break, mass.wait, special.mob and more |
 | [Shell_.22_Remington_02.wav](https://freesound.org/s/158991/) | CGEffex | CC BY 3.0 | pickup.ammo, shell.brass |
 | [Shell_.30-06_Winchester_01.wav](https://freesound.org/s/158993/) | CGEffex | CC BY 3.0 | pickup.ammo, shell.brass |
@@ -103,7 +109,7 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [double breath.wav](https://freesound.org/s/176913/) | mickmon | CC0 1.0 | faint.off |
 | [Male Death Scream](https://freesound.org/s/178313/) | EagleClaw | CC0 1.0 | cry of pain, hook.caught, kick.fall, mass.break and more |
 | [Screams of Frustration](https://freesound.org/s/178410/) | jorickhoofd | CC BY 3.0 | cry of pain, hook.caught, kick.fall, mass.break and more |
-| [Horse Clip Clopping Downhill (stereo)](https://freesound.org/s/182504/) | swiftoid | CC0 1.0 | boss.champion, horse.gallop.road, move.pilgrims.few |
+| [Horse Clip Clopping Downhill (stereo)](https://freesound.org/s/182504/) | swiftoid | CC0 1.0 | boss.champion, horse.gallop.road, move.pilgrims.few, hoof.road, hoof.stone |
 | [Wood Crack 1](https://freesound.org/s/183453/) | corkscr3w | CC0 1.0 | blade.clash, break.masonry, imp.concrete, treb.crank |
 | [HWY-I90.wav](https://freesound.org/s/184609/) | davenatale | CC0 1.0 | film.call.1 |
 | [cannon_boom2.wav](https://freesound.org/s/186929/) | ReadeOnly | CC0 1.0 | blast.grenade |
@@ -113,6 +119,8 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [Four_Voices_Whispering_5.wav](https://freesound.org/s/193808/) | geoneo0 | CC0 1.0 | boss.archivist |
 | [WalkNear1.wav](https://freesound.org/s/195458/) | phenoxy | CC BY 3.0 | foot.concrete |
 | [rushcrapcrowd.wav](https://freesound.org/s/196310/) | NoiseCollector | CC BY 3.0 | crowd.murmur.small |
+| [Horse Gallop - Loopable.mp3](https://freesound.org/s/197212/) | HebronTheatre | CC0 1.0 | hoof.road |
+| [breathing](https://freesound.org/s/202271/) | dragdark | CC0 1.0 | breath.out |
 | [Impacts_Splatter_Pineapple_001.wav](https://freesound.org/s/204026/) | duckduckpony | CC BY 3.0 | hit.flesh, imp.flesh |
 | [Metal_BeltBuckle_Jingle_003.wav](https://freesound.org/s/204045/) | duckduckpony | CC BY 3.0 | move.pilgrims.few, warn.looter |
 | [glass10.flac](https://freesound.org/s/204134/) | Craxic | CC BY 3.0 | imp.concrete, light.break |
@@ -153,6 +161,7 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [Tearing fabric 2](https://freesound.org/s/261393/) | JakLocke | CC BY 3.0 | hook.caught |
 | [Explosion_002.mp3](https://freesound.org/s/268556/) | cydon | CC0 1.0 | blast.grenade |
 | [Rain.wav](https://freesound.org/s/274877/) | ivolipa | CC0 1.0 | rain.open |
+| [Horse Breathing.wav](https://freesound.org/s/275388/) | metaepitome | CC0 1.0 | horse.breath |
 | [Water_Paddle_med_017.wav](https://freesound.org/s/316579/) | EpicWizard | CC0 1.0 | imp.concrete, lake |
 | [angry mob loop.aiff](https://freesound.org/s/316640/) | benjaminharveydesign | CC0 1.0 | crowd.murmur.small |
 | [River_Rapid_Vinstrommen_3.wav](https://freesound.org/s/320028/) | alex@vsi.tv | CC BY 3.0 | river.fast |
@@ -161,6 +170,7 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [15Y08M20_Herd_Of_Horses 01 Mixdown 1.wav](https://freesound.org/s/321692/) | n_audioman | CC BY 3.0 | horse.gallop.road |
 | [Footsteps_In_Gravel.wav](https://freesound.org/s/321847/) | n_audioman | CC BY 3.0 | foot.concrete, move.pilgrims.few, tire.gravel, warn.climber |
 | [Horse Running By In Dirt 03  (Compressed).WAV](https://freesound.org/s/321940/) | n_audioman | CC BY 3.0 | horse.gallop.road |
+| [Harse Gallop Loop2.wav](https://freesound.org/s/322522/) | DeadxCreed | CC0 1.0 | hoof.grass |
 | [Battle Cry 5](https://freesound.org/s/323083/) | LiamG_SFX | CC BY 3.0 | battle cry, mass.break, mass.wait, special.mob and more |
 | [Battle Cry 6](https://freesound.org/s/323084/) | LiamG_SFX | CC BY 3.0 | battle cry, mass.break, mass.wait, special.mob and more |
 | [Tearing pages out of a book OWI.wav](https://freesound.org/s/327519/) | DavidFrbr | CC0 1.0 | boss.archivist |
@@ -224,6 +234,7 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [Pencil Drawing on Paper - Closer Aspect](https://freesound.org/s/387927/) | rylandbrooks | CC0 1.0 | boss.archivist |
 | [Car Door Open and Close 01.wav](https://freesound.org/s/387983/) | DCPoke | CC0 1.0 | car.door |
 | [Explosion.wav](https://freesound.org/s/388329/) | morganpurkis | CC0 1.0 | blast.grenade |
+| [Horse and Carriage.mp3](https://freesound.org/s/388391/) | maadmacs | CC0 1.0 | hoof.road, hoof.stone |
 | [Footsteps.wav](https://freesound.org/s/388504/) | singingmonk02 | CC0 1.0 | foot.concrete |
 | [Tiny Hammer on Stone.wav](https://freesound.org/s/389692/) | meggiepie | CC0 1.0 | pick, special.fuse |
 | [Heavy Knock on Door.wav](https://freesound.org/s/389798/) | krnash | CC0 1.0 | chairs, falcon.call, knock, pen.drop and more |
@@ -235,11 +246,12 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [birds.wav](https://freesound.org/s/392635/) | romabelenya | CC0 1.0 | birds.dawn |
 | [20170520 Kijjaz - Chihuahua Dog Growling.wav](https://freesound.org/s/393573/) | kijjaz | CC0 1.0 | dog.growl |
 | [Multi- Swish](https://freesound.org/s/394103/) | deleted_user_6479820 | CC0 1.0 | bow.loose, crossbow.loose, volley.loose |
+| [inhale](https://freesound.org/s/394732/) | inseedee | CC0 1.0 | breath.in |
 | [tlf-walking_running_gravel_01.wav](https://freesound.org/s/394856/) | islandan | CC0 1.0 | foot.dirt |
 | [tlf-walking_running_gravel_03.wav](https://freesound.org/s/394858/) | islandan | CC0 1.0 | foot.dirt |
 | [tlf-walking_running_gravel_02.wav](https://freesound.org/s/394859/) | islandan | CC0 1.0 | foot.gravel |
 | [cricketsDSC741.wav](https://freesound.org/s/395207/) | AGC66 | CC0 1.0 | night.crickets |
-| [ClothingEquip.mp3](https://freesound.org/s/396429/) | SoundEffEcks | CC0 1.0 | body.fall, drag.loop, drop.helmet, film.rustle and more |
+| [ClothingEquip.mp3](https://freesound.org/s/396429/) | SoundEffEcks | CC0 1.0 | body.fall, drag.loop, drop.helmet, film.rustle and more, tack, duck |
 | [Male Death 2](https://freesound.org/s/396799/) | scorpion67890 | CC0 1.0 | cry of pain, hook.caught, kick.fall, mass.break and more |
 | [Writing on paper](https://freesound.org/s/396879/) | pugaeme | CC BY 3.0 | pick, quill |
 | [Flamethrower](https://freesound.org/s/396890/) | pugaeme | CC BY 3.0 | siphon.fire |
@@ -248,6 +260,7 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [Pencil, Writing, Close, A.wav](https://freesound.org/s/398271/) | InspectorJ | CC BY 3.0 | scriptorium |
 | [owl.wav](https://freesound.org/s/398734/) | Anthousai | CC0 1.0 | owl |
 | [creak - front door 03.wav](https://freesound.org/s/398746/) | Anthousai | CC0 1.0 | treb.crank |
+| [151920_carroll27_exhale_mono.aif](https://freesound.org/s/398944/) | carroll27 | CC0 1.0 | breath.out |
 | [Male grunt.MP3](https://freesound.org/s/399626/) | SoundsForHim | CC0 1.0 | cry of pain, hook.caught, kick.fall, mass.break and more |
 | [Natural Metal Coin Sound 1.wav](https://freesound.org/s/400115/) | shnur_ | CC0 1.0 | coins, falcon.call |
 | [Natural Metal Coin Sound 5.wav](https://freesound.org/s/400116/) | shnur_ | CC0 1.0 | coins, falcon.call |
@@ -282,6 +295,7 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [Blowing Out Candle_softer.wav](https://freesound.org/s/406646/) | tlcolbe | CC0 1.0 | warn.lantern |
 | [Blowing Out Candle_more airy.wav](https://freesound.org/s/406648/) | tlcolbe | CC0 1.0 | warn.lantern |
 | [Wind_Arctic_Storm_Breeze-004.wav](https://freesound.org/s/407010/) | erothebest | CC0 1.0 | wind.light |
+| [29. Respiración agitada.wav](https://freesound.org/s/409743/) | las98 | CC0 1.0 | breath.in, breath.out |
 | [Dog barking.wav](https://freesound.org/s/410555/) | MichelleGrobler | CC0 1.0 | film.dogs.near |
 | [keys.mp3](https://freesound.org/s/412036/) | Spooky72 | CC0 1.0 | warn.censer |
 | [Major Destruction Crash Shatter (from "Pillow Fight Disaster").wav](https://freesound.org/s/412054/) | FunWithSound | CC BY 3.0 | break.masonry |
@@ -329,13 +343,13 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [Rattling_chain_necklace_01.wav](https://freesound.org/s/431156/) | _Stregone_ | CC0 1.0 | blade.clash, boss.quartermaster, chain, imp.concrete and more |
 | [bird_2.wav](https://freesound.org/s/431748/) | 0b111 | CC0 1.0 | birds.dawn |
 | [rain_thunder_04.wav](https://freesound.org/s/432101/) | Ravetracer | CC0 1.0 | thunder.close |
-| [CoughingFit.wav](https://freesound.org/s/432377/) | Sam54123 | CC0 1.0 | cough, mass.wait |
-| [Dry cough.wav](https://freesound.org/s/432380/) | Fedor_Ogon | CC0 1.0 | cough, mass.wait |
+| [CoughingFit.wav](https://freesound.org/s/432377/) | Sam54123 | CC0 1.0 | cough, mass.wait, cough.dust |
+| [Dry cough.wav](https://freesound.org/s/432380/) | Fedor_Ogon | CC0 1.0 | cough, mass.wait, cough.dust |
 | [howl3.wav](https://freesound.org/s/432757/) | xpoki | CC BY 3.0 | special.dogs |
 | [howl2.wav](https://freesound.org/s/432758/) | xpoki | CC BY 3.0 | special.dogs |
 | [Distant Thunder with Rain (2)](https://freesound.org/s/432845/) | Npeo | CC BY 3.0 | thunder.close |
 | [Nissan Altima car horn honk (raw)](https://freesound.org/s/433578/) | ChrisReierson | CC0 1.0 | car.horn |
-| [Keys Uncut 2.wav](https://freesound.org/s/433673/) | Spookytwigg | CC0 1.0 | boss.quartermaster, plate.move |
+| [Keys Uncut 2.wav](https://freesound.org/s/433673/) | Spookytwigg | CC0 1.0 | boss.quartermaster, plate.move, tack |
 | [Barking dog far away](https://freesound.org/s/433697/) | dersuperanton | CC BY 3.0 | film.dogs.near |
 | [Candle lighting.wav](https://freesound.org/s/434145/) | mfearnley | CC0 1.0 | candle |
 | [044 Fireworks.flac](https://freesound.org/s/434255/) | Parasonya | CC BY 3.0 | firework.burst |
@@ -345,4 +359,4 @@ From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were
 | [013 Fireworks, Wind.flac](https://freesound.org/s/434261/) | Parasonya | CC BY 3.0 | firework.burst |
 | [2 distant thunder claps.wav](https://freesound.org/s/434352/) | mattoad | CC0 1.0 | thunder.close |
 | [start a fire](https://freesound.org/s/434537/) | lifehappenedtome | CC0 1.0 | fire.small |
-| [Scared Breathing 2.flac](https://freesound.org/s/434548/) | TheCurlyOne | CC0 1.0 | player.up, warn.hornblower |
+| [Scared Breathing 2.flac](https://freesound.org/s/434548/) | TheCurlyOne | CC0 1.0 | player.up, warn.hornblower, breath.in, breath.out |
