@@ -281,6 +281,7 @@ export function moment(ctx: MissionContext, midnight: () => void) {
       const i = s.players.indexOf(p);
       if (p.vehicle !== null) exit(g, p);
       haul(p, i);
+      // placed: who has not come within sixteen seconds is fetched to the foot of the ladder; brought() takes his own lens along.
       p.position = bowl(TOWER.x + 3.3 + (i % 2) * 0.8, TOWER.z - 0.9 + i * 0.6, 0.2);
       brought(ctx, p, bowl(TOWER.x, TOWER.z, 9));
     });
@@ -326,6 +327,7 @@ export function moment(ctx: MissionContext, midnight: () => void) {
         W = Math.max(-EDGE, Math.min(EDGE, w));
       // The boards along the edge are nothing to climb on now: he comes up against them and stays on his feet.
       if (p.stance === 'mantle' && up > TOWER.top - 0.4) {
+        // placed: on the tower that carries him, back from its rail onto the boards.
         p.position = toWorld(pose, [Math.max(-1.6, Math.min(1.6, u)), TOWER.top, Math.max(-1.6, Math.min(1.6, w))]);
         p.stance = 'stand';
         p.motion = newMotion();
@@ -352,6 +354,7 @@ export function moment(ctx: MissionContext, midnight: () => void) {
         const x = p.position[0] - pose.p[0], y = p.position[1] - pose.p[1], z = p.position[2] - pose.p[2],
           u = r[0] * x + r[1] * y + r[2] * z, up = r[3] * x + r[4] * y + r[5] * z, w = r[6] * x + r[7] * y + r[8] * z, W = AT(i) - 2.2, far = Math.hypot(-EDGE - u, W - w), step = Math.min(1, 0.22 / (far || 1));
         if (up < TOWER.top - 1.2 || up > TOWER.top + 1.6) return;
+        // placed: on the tower that carries him, 22 centimetres a step along its deck.
         p.position = toWorld(pose, [u + (-EDGE - u) * step, up, w + (W - w) * step]);
         p.stance = 'crouch';
       });

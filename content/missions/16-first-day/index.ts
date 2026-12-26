@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Campaign, Captain } from '../campaign.ts';
 import { ranks } from './ranks.ts';
-import { areas, aisles, EAST, files, ladders, mass, start, starts, structures, WEST } from './places.ts';
+import { areas, aisles, EAST, files, inStakes, ladders, mass, start, starts, structures, WEST } from './places.ts';
 import { atQuad, atWall, decided, hour, keepers, openQuad, quad, wall } from './night.ts';
 import { fray } from './fray.ts';
 import { atBreach, big, breach, course, ruins } from './breach.ts';
@@ -70,7 +70,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
       { ladder: 'household', state: 'disable' },
       ...ranks(files, 'hill', 1250, inAisle),
       // Four blocks behind the towers. Only seen when something burns.
-      ...ranks(mass, 'mass', 220).map((a, i): Action => ('spawn' in a ? { spawn: { ...a.spawn, group: 'mass' + (i % 4), pose: 'guard', yaw: WEST } } : a)),
+      ...ranks(mass, 'mass', 220, inStakes).map((a, i): Action => ('spawn' in a ? { spawn: { ...a.spawn, group: 'mass' + (i % 4), pose: 'guard', yaw: WEST } } : a)),
       { reward: 'ammo', at: 'soup' },
       { reward: 'heal', at: [-350, -3.7, 46] },
       { reward: 'grenadeLauncher', at: [-341.6, -3.7, 41.4] },

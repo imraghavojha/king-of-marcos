@@ -179,17 +179,22 @@ export const particleLight = (color: Node, options: { thickness?: number; /** Ho
  * Light on dense smoke whose sheet stores how much light gets through to each spot. `toSun` is that share from the sun's side, 0 in
  * the core to 1 on the lit edge. The core stays dark and the edge toward a low sun burns, as in a real oil fire.
  */
-export const smokeLight = (color: Node, toSun: Node): Node => {
+export const smokeLight = (color: Node, toSun: Node, dustAt?: Node): Node => {
+  // Corners of a turning blast can be underground, above the roof or in a neighbouring room.
+  const at = dustAt ?? positionWorld;
   const parts = Fn(() => {
-    const p = positionWorld.toConst(), sun = render.sun ? render.sun.sunAtPoint(p) : float(1), toward = p.sub(frame.cameraPosition).normalize(), cosine = toward.dot(environment.sunDirection);
+    const p = at.toConst(), sun = render.sun ? render.sun.sunAtPoint(p) : float(1), toward = p.sub(frame.cameraPosition).normalize(), cosine = toward.dot(environment.sunDirection);
     return environment.sunColor.mul(sun).mul(phaseM(cosine, 0.6).mul(0.75).add(phaseM(cosine, -0.2).mul(0.45)).add(0.05)).mul(2.6);
   })().toVarying(), rest = Fn(() => {
-    const total = skyIrradiance(vec3(0, 1, 0)).div(Math.PI).mul(mix(vec3(1), environment.dawn, 0.8)).mul(skyOpen(positionWorld).mul(0.88).add(0.12)).toVar();
-    total.mulAssign(lowDown(positionWorld));
-    lampsOn(positionWorld.toConst(), (lux) => { total.addAssign(lux.mul(0.5 / Math.PI)); });
+    const total = skyIrradiance(vec3(0, 1, 0)).div(Math.PI).mul(mix(vec3(1), environment.dawn, 0.8)).mul(skyOpen(at).mul(0.88).add(0.12)).toVar();
+    total.mulAssign(lowDown(at));
+    if (dustAt) total.assign(mix(total, vec3(total.dot(vec3(0.2126, 0.7152, 0.0722))), 0.6));
+    lampsOn(at.toConst(), (lux) => { total.addAssign(lux.mul(0.5 / Math.PI)); });
     return total;
   })().toVarying();
   const through = toSun.clamp().toConst();
+  // The bake describes sunlight crossing the plume. Fine dust also scatters diffuse light through its core.
+  if (dustAt) return vec3(color).mul(parts.mul(through.mul(through)).add(rest.mul(through.mul(0.34).add(0.72)))).mul(frame.exposure);
   return vec3(color).mul(parts.mul(through.mul(through)).add(rest.mul(through.mul(0.62).add(0.12)))).mul(frame.exposure);
 };
 export { fogOver };

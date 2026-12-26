@@ -404,6 +404,16 @@ test('nobody of the crowd under the board comes out of nothing or goes into noth
   assert.ok(wrong.length < 2, wrong.length + ': ' + wrong.slice(0, 12).join('; '));
   assert.deepEqual(stuck, [], 'they come out of a wall');
 });
+test('somebody alone who stays on the court finds rounds at the foot of the way up and is told about the board once more, and nobody else is', () => {
+  for (const players of [1, 2]) {
+    const g = from('board', players), at = court(0, 0, 12), foot = () => g.s.pickups.filter((p) => p.reward === 'ammo' && Math.abs(Math.abs(inHall(p.position)[0]) - 13.2) < 0.5);
+    g.s.players.forEach((p) => (p.position = [...at]));
+    const events = run(g, 24), said = events.filter((e) => e.type === 'line' && e.id === lines.plan.line).length;
+    assert.equal(said, players === 1 ? 2 : 1, `${players} players hear it ${said} times`);
+    assert.equal(foot().length, players === 1 ? 2 : 0, `${players} players`);
+    for (const p of foot()) { const [x, y, z] = p.position; assert.ok(Math.abs(g.world.groundHeight(x, z, y + 0.3) - y) < 0.1, 'it hangs in the air or lies in the step'); }
+  }
+});
 test('whoever jumps down while it swings is fetched before it goes in, and it goes in without anybody missing it', () => {
   const g = from('board');
   drop(g, 'swings');
@@ -473,6 +483,17 @@ test('the reversal: the clock runs to zero, they stop, and only the horn sends t
   startAt(g, 'star');
   run(g, 12, { at: UP });
   assert.ok(alive(g, 'home0') > 30 && alive(g, 'home1') > 30);
+});
+test('the reversal: a blow that has begun when the clock runs out does not land after it', () => {
+  const g = from('dark'), army = g.s.army, v = army.view, p = g.s.players[0];
+  let who = -1;
+  // As soon as somebody beside the player has his arm up the clock has only a moment left, and he keeps it up until then.
+  const events = run(g, CLOCK, { at: UP, each: (h) => {
+    if (who < 0) who = soldiers(h, (n) => n.startsWith('night')).find((i) => v.unit[i] < 2 && army.wind[i] > 1 && Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) < 2) ?? -1;
+    if (who >= 0) { army.wind[who] = 2; h.s.counters.night = Math.min(h.s.counters.night, h.s.time - CLOCK * 30 + 3); }
+  }, until: (e) => said(e, 'zero/nothing') });
+  assert.ok(who >= 0 && said(events, 'zero/nothing') && army.hp[who] > 0, 'nobody raised his arm');
+  assert.ok(!run(g, 2, { at: UP }).some((e) => e.type === 'playerHurt'), 'he strikes although the clock has run out');
 });
 test('three ways not to wait for zero: lean on it yourself, clear the court for the student, or let the rows out', () => {
   const lean = from('dark'), on = run(lean, 40, { at: [605.9, -36, 84.6], look: [605.9, -35.1, 83.2], buttons: Button.use, each: tidy(2), until: (e) => said(e, 'zero/nothing') });
@@ -1027,6 +1048,44 @@ test('the keys, loud: once he is up they are out of reach, and after forty secon
   use(g, 'keys');
   run(g, 0.5);
   assert.equal(act(g), 'pens');
+});
+test('the keys: he dies where nobody gets to, and after a minute the ring lies at the bars, but not while somebody looks', () => {
+  for (const looks of [false, true]) {
+    const g = from('keys'), v = g.s.army.view, [i] = soldiers(g, (name) => name === 'jailer'), far = court(0, 14, 60), at = court(-9.4, 0, 12), look: Vec3 = looks ? BARS : court(-9.4, 1.6, 40);
+    run(g, 0.2, { at, look, each: () => { [v.x[i], v.y[i], v.z[i]] = far; } });
+    g.s.army.hp[i] = 0;
+    run(g, 50, { at, look });
+    assert.ok(flat(prop(g, 'keys').position, far) < 2, 'it does not wait for whoever is on his way');
+    run(g, 20, { at, look });
+    assert.equal(flat(prop(g, 'keys').position, BARS) < 0.1, !looks, looks ? 'it comes out of nothing before his eyes' : 'nobody has the keys');
+    run(g, 60, { at, look });
+    assert.ok(flat(prop(g, 'keys').position, BARS) < 0.1 && prop(g, 'keys').active, 'nobody ever has the keys');
+    use(g, 'keys');
+    run(g, 0.5, { at });
+    assert.equal(act(g), 'pens');
+  }
+});
+test('the one who is missing gets to her corner though somebody breaks the order off, and is found though she never can', () => {
+  const stop = (g: Game) => ctx(g).act({ person: ONE, mode: 'wait' }), she = (g: Game) => ctx(g).person(ONE)!, ends = (g: Game) => { run(g, 1, { at: she(g).position }); assert.ok(g.s.counters['one/found'] !== undefined, 'nobody can find her'); use(g, 'locker'); run(g, 1, { at: she(g).position }); assert.ok(g.s.counters['one/runs'] !== undefined, 'she does not come along'); };
+  const once = from('missing');
+  stop(once);
+  run(once, 29, { at: UP });
+  assert.ok(flat(she(once).position, NOOK) < 2, 'she stands where she was stopped');
+  ends(once);
+  // Held all the time, and nobody looks: she sits in her corner.
+  const held = from('missing'), away: Vec3 = [UP[0] - 40, UP[1] + 1.6, UP[2]];
+  run(held, 28, { at: UP, look: away, each: stop });
+  assert.ok(flat(she(held).position, NOOK) > 2);
+  run(held, 4, { at: UP, look: away, each: stop });
+  assert.ok(flat(she(held).position, NOOK) < 0.5, 'she never gets there');
+  ends(held);
+  // Held, and somebody stands before her: she is found where she is.
+  const seen = from('missing'), by = [...she(seen).position] as Vec3;
+  run(seen, 28, { at: by, each: stop });
+  assert.ok(seen.s.counters['one/found'] === undefined);
+  run(seen, 4, { at: by, each: stop });
+  assert.ok(flat(she(seen).position, by) < 1, 'she goes into nothing before his eyes');
+  ends(seen);
 });
 test('out by the pool: four waves, four and four, and what stands behind the last door ends the plan', () => {
   const g = from('out'), events: SimEvent[] = [];

@@ -362,6 +362,7 @@ function town(c: C) {
   if (her) {
     // While nobody sees her she looks at the river once more, and climbs a lamp post with her tub instead. There she is found, lakeside.ts.
     const post = spots.find((s) => s.id === 'rice')!.at, alone = (x: number, z: number) => g.s.players.every((p) => Math.hypot(p.position[0] - x, p.position[2] - z) > 62);
+    // placed: both ends were over 62 m from every player when she climbed. She stays on the post until the lake reaches her.
     if (m['life/rice/up'] !== undefined) { if (m['lake/at'] === undefined) her.position = [...post]; }
     else if (since(c, 'dam/breaks') >= 0 && since(c, 'wave/over') < 0 && alone(her.position[0], her.position[2]) && alone(post[0], post[2])) { mark(c, 'life/rice/up'); c.act(told('life/rice/up')); }
     else if (first) { if (mark(c, 'life/rice/start')) { m['life/rice/x'] = her.position[0]; m['life/rice/z'] = her.position[2]; } move('gardener', saved, [m['life/rice/x'], m['life/rice/z']], 'life/rice/saved'); }

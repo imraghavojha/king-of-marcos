@@ -20,7 +20,8 @@ const top = [on(-0.6, 0.6), on(0.7, 0.7), on(-0.7, -0.7), on(0.7, -0.7)];
 const rail = [2.6, 1.7, 3.4, 0.9].map((u): Spot => ({ line: 'rail', u }));
 /** Where the lens stands while they hang from the rim: in the north west, a little over them, so that he, the board and the court under him are one picture, and near enough to see his hands. */
 const ASIDE = court(-6.5, 8.5, -4.2);
-const ACROSS = court(-12.6, 5.4, 10.6);
+/** In the rows south of where it goes in, and high enough to look over the western half of the bridge: its loose end hangs right before him at the blow. Any lower and it covers him. */
+const ACROSS = court(-12.6, 7.8, 10.6);
 const low = [4.6, 3.6, 5.6, 6.5].map((z) => seat(-15.6, z));
 const high = [5, 4, 6, 7].map((z) => seat(-21.4, z));
 const poseOf = (c: C, id: string): Pose => { const w = host(c).world.course!; return w.pose(w.piece(id), host(c).s.time); };

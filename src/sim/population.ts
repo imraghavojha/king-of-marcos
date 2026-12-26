@@ -657,9 +657,9 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
     const step = Math.min(1, (pace * 1.4 * ticks) / d),
       x = v.x[i] + dx * step,
       z = v.z[i] + dz * step;
-    // Nobody can tell from far away how exactly a foot meets the ground.
-    let y = seen ? g.world.groundHeight(x, z, spot[1] + 0.6) : spot[1];
-    if (!near && low - y > 1.5) y = spot[1];
+    // Nobody can tell from far away how exactly a foot meets the ground: there every fourth step will do. But the straight line of his way
+    // may run metres above a hollow, and whoever is stopped there, by the end of an act for example, would stand in the air for whoever comes.
+    let y = seen || (s.time + i) % 4 === 0 ? g.world.groundHeight(x, z, spot[1] + 0.6) : v.y[i];
     // The floor is gone. From here on they find out for themselves. A straight line over a flight of steps runs high above
     // most of them, so only what lies below both of its ends is a hole.
     if (near && low - y > 1.5) {

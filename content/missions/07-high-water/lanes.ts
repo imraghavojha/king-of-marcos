@@ -73,7 +73,7 @@ export function past(list: Thing[], s: number, off: number, half: number, spread
  * Out of its way by the nearer side, or the other one if there is a wall. False: it does not touch him.
  */
 export function yields(g: Game, i: number, list: Thing[]): boolean {
-  const v = g.s.army.view, w = g.world;
+  const v = g.s.army.view;
   for (const { car, x, z, reach } of list) {
     if (!car) continue;
     const X = v.x[i] - x, Z = v.z[i] - z;
@@ -83,12 +83,8 @@ export function yields(g: Game, i: number, list: Thing[]): boolean {
     const out: [number, number][] = [[(u < 0 ? -1 : 1) * Math.min(0.14, a), 0], [0, (l < 0 ? -1 : 1) * Math.min(0.14, b)], [(u < 0 ? 1 : -1) * 0.14, 0], [0, (l < 0 ? 1 : -1) * 0.14]];
     if (b < a) out.unshift(...out.splice(1, 1));
     for (const [p, q] of out) {
-      const nx = v.x[i] + p * car.cos + q * car.sin, nz = v.z[i] - p * car.sin + q * car.cos, y = w.groundHeight(nx, nz, v.y[i] + 0.42);
-      // The walls. The car itself he is in already.
-      if (y - v.y[i] > 0.42 || w.blocked(nx, y, nz, 0.27, 1.6, true)) continue;
-      v.x[i] = nx;
-      v.z[i] = nz;
-      break;
+      const nx = v.x[i] + p * car.cos + q * car.sin, nz = v.z[i] - p * car.sin + q * car.cos;
+      if (advance(g, i, list, nx, nz, 'yield')) break;
     }
     return true;
   }
@@ -184,9 +180,23 @@ function solid(g: Game) {
   }
   return map;
 }
-/** One step of one man, never through anything and never up more than a stair. `swims`: he is where the water has him, not on the ground. False: he could not go where he wanted. */
-export function tread(g: Game, i: number, list: Thing[], x: number, z: number, swims = false): boolean {
+type Motion = 'walk' | 'swim' | 'yield';
+/** False when he had to turn aside or stay put. */
+export function advance(g: Game, i: number, list: Thing[], x: number, z: number, motion: Motion = 'walk'): boolean {
+  const v = g.s.army.view;
+  let straight: boolean;
+  [v.x[i], v.z[i], straight] = tread(g, i, list, x, z, motion);
+  return straight;
+}
+
+/** The bed's collision map serves the whole column. A swimmer checks walls at the height of the water. */
+function tread(g: Game, i: number, list: Thing[], x: number, z: number, motion: Motion): [x: number, z: number, straight: boolean] {
   const v = g.s.army.view, w = g.world, x0 = v.x[i], z0 = v.z[i], y0 = v.y[i];
+  if (motion === 'yield') {
+    // The car already overlaps him. Check the step against the walls while he gets out of its way.
+    const y = w.groundHeight(x, z, y0 + 0.42);
+    return y - y0 > 0.42 || w.blocked(x, y, z, 0.27, 1.6, true) ? [x0, z0, false] : [x, z, true];
+  }
   let ask = solid(g)[plot(x0, z0)] === 1;
   for (const t of list) ask ||= Math.hypot(x0 - t.x, z0 - t.z) < t.reach;
   if (ask && !w.blocked(x0, y0 + 0.05, z0, 0.25, 1.5)) {
@@ -194,16 +204,12 @@ export function tread(g: Game, i: number, list: Thing[], x: number, z: number, s
     // Straight, or along it to one side, or the other.
     for (const turn of [0, 0.7, -0.7, 1.35, -1.35]) {
       const c = Math.cos(turn), q = Math.sin(turn), X = x0 + (dx * c - dz * q) * c, Z = z0 + (dx * q + dz * c) * c;
-      if (w.blocked(X, swims ? y0 : w.groundHeight(X, Z, y0 + 0.42), Z, 0.27, 1.6)) continue;
-      v.x[i] = X;
-      v.z[i] = Z;
-      return !turn;
+      if (w.blocked(X, motion === 'swim' ? y0 : w.groundHeight(X, Z, y0 + 0.42), Z, 0.27, 1.6)) continue;
+      return [X, Z, !turn];
     }
-    return false;
+    return [x0, z0, false];
   }
-  v.x[i] = x;
-  v.z[i] = z;
-  return true;
+  return [x, z, true];
 }
 /** His feet to the ground under him: up a stair in a few ticks, and down as one falls. `high`: how far above it he hangs. */
 export function settle(g: Game, i: number, high = 0) {

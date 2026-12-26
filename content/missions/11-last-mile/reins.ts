@@ -143,6 +143,7 @@ export function ride(c: C, i: number, k: string, { t, way, pace, side }: Wish): 
     const p = along(t, a, q), h = g.world.groundHeight(p.x, p.z, y + 0.8), d = Math.hypot(p.x - here.x, p.z - here.z);
     if (Math.abs(h - y) > 0.8 || walled(g, p.x, h, p.z, yaw) || inCars(near, p.x, p.z, yaw) > wasCar || inBodies(list, p.x, p.z, yaw) > wasBody) return false;
     if (d > 0.5 && walled(g, (p.x + here.x) / 2, (h + y) / 2, (p.z + here.z) / 2, yaw)) return false;
+    // placed: a whole horse has room there and halfway; walls, cars and bodies were asked above.
     [v.x[i], v.y[i], v.z[i], v.yaw[i]] = [p.x, h, p.z, Math.atan2(Math.sin(yaw), Math.cos(yaw))];
     [at, o] = [a, q];
     return true;

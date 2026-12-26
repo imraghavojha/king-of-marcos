@@ -1,6 +1,7 @@
 import type { TierName } from '../../shared/types.ts';
 import type { Bank, Take } from './bank.ts';
 import { BUS, Core, FLAT_MODE, NEAR_MODE, OP, PAN_MODE } from './core.ts';
+import { FOCUS } from './dsp.ts';
 import { SPOKEN, voiced } from '../core/voices.ts';
 import { airCutoff, falloff, specOf, toGain, type Bus, type Spec } from './sounds.ts';
 
@@ -20,6 +21,14 @@ export const BARE = 32;
 export const FAR = 64;
 /** A teammate addressing the listener. Keep the words clear without giving a reload the priority of a warning. */
 export const TEAM = 128;
+export const BESIDE = 256;
+const crash = /^(?:break\.|glass\.fall$|car\.crash$|door\.break$|sig\.books\.crash$)/;
+const request = /^player:[^.]+\.(?:down\.\d+|reload\.1)$/;
+export function focusOf(id: string, flags: number) {
+  if (flags & BESIDE) return FOCUS.rescue;
+  if (id.startsWith('player:')) return request.test(id) ? FOCUS.request : 0;
+  return crash.test(id) ? FOCUS.crash : 0;
+}
 /** A voice in the crowd loses its words between these two distances. */
 const WORDS = 14, MURMUR = 30;
 
@@ -194,7 +203,7 @@ export class Mixer {
     this.load(c, spec, take, x, y, z, db, flags, null, at, at + take.seconds / speed, score, flat, d);
     c.id = id;
     const level = c.mode === FLAT_MODE ? c.level : c.level * (spec.vary > 0.05 ? 0.84 + Math.random() * 0.3 : 1);
-    this.core.say(OP.start, c.index, take.slot, Math.round(at * this.core.rate), speed, 0, 0, 0, flags & CALL ? BUS.ui : LINE[spec.bus], c.mode, level, this.dull(spec, this.cuts.x), this.cuts.send, 0, x, y, z);
+    this.core.say(OP.start, c.index, take.slot, Math.round(at * this.core.rate), speed, 0, 0, 0, flags & CALL ? BUS.ui : LINE[spec.bus], c.mode, level, this.dull(spec, this.cuts.x), this.cuts.send, 0, x, y, z, 0, focusOf(id, flags));
     this.played++;
     this.heard?.('play', id, take, at, c.level, spec.bus, flags, d);
     // Mouths move to it (characters/army/speech.ts).

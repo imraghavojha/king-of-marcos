@@ -159,6 +159,7 @@ export function beds(c: C, takes?: (i: number, car: Car, soon?: boolean) => bool
     const jumps = (c.tick - counters[k + '/t']) / JUMPS;
     if (jumps < 1 && counters[k + '/x'] !== undefined) {
       const from = point(car, [counters[k + '/x'], counters[k + '/f'], counters[k + '/y']]), u = jumps * jumps * (3 - 2 * jumps);
+      // placed: on the car that carries him, in an arc to his seat.
       [v.x[i], v.y[i], v.z[i]] = [from[0] + (v.x[i] - from[0]) * u, from[1] + (v.y[i] - from[1]) * u + (wheel ? 0.2 : 1.6) * u * (1 - u), from[2] + (v.z[i] - from[2]) * u];
     }
     a.deck[i] = car.id + 1;

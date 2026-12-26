@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { DECAL_PARTS, type Decals } from './decals.ts';
+import { DECAL_PARTS, DecalBudget, type Decals } from './decals.ts';
 import { octDecode, type Gpu } from './gpu.ts';
 import { surfaceNoise } from './noise.ts';
 import type { Screen } from './screen.ts';
@@ -17,6 +17,8 @@ const spin = (q: Node, v: Node): Node => v.add(q.xyz.cross(q.xyz.cross(v).add(v.
 export class DecalPass {
   private readonly scene = new THREE.Scene(); private readonly geometry = new THREE.InstancedBufferGeometry();
   private readonly ids: THREE.InstancedBufferAttribute; private readonly sheet: THREE.DataTexture;
+  private readonly budget = new DecalBudget();
+  private last = 0;
   private version = -1; private readonly gpu: Gpu; private readonly decals: Decals; private material: THREE.MeshPhysicalNodeMaterial | null = null; private shown: Screen | null = null;
   private readonly frustum = new THREE.Frustum(); private readonly matrix = new THREE.Matrix4(); private readonly ball = new THREE.Sphere(); private readonly mesh: THREE.Mesh;
 
@@ -24,7 +26,7 @@ export class DecalPass {
     this.gpu = gpu; this.decals = decals;
     const box = new THREE.BoxGeometry(2, 2, 2);
     this.geometry.index = box.index; this.geometry.setAttribute('position', box.attributes.position); this.geometry.setAttribute('normal', box.attributes.normal);
-    this.ids = new THREE.InstancedBufferAttribute(new Float32Array(decals.capacity), 1); this.ids.setUsage(THREE.DynamicDrawUsage);
+    this.ids = new THREE.InstancedBufferAttribute(new Float32Array(decals.capacity * 2), 2); this.ids.setUsage(THREE.DynamicDrawUsage);
     this.geometry.setAttribute('decalId', this.ids);
     this.sheet = new THREE.DataTexture(decals.data, ACROSS * DECAL_PARTS / 4, ROWS, THREE.RGBAFormat, THREE.FloatType);
     this.mesh = new THREE.Mesh(this.geometry); this.mesh.frustumCulled = false;
@@ -34,7 +36,8 @@ export class DecalPass {
   private build(screen: Screen): void {
     this.material?.dispose();
     const material = this.material = new THREE.MeshPhysicalNodeMaterial(), m = material as Node;
-    const row = (part: number): Node => { const id = int(attribute('decalId', 'float')); return textureLoad(this.sheet, ivec2(id.mod(ACROSS).mul(DECAL_PARTS / 4).add(part), id.div(ACROSS))); };
+    const instance = attribute('decalId', 'vec2');
+    const row = (part: number): Node => { const id = int(instance.x); return textureLoad(this.sheet, ivec2(id.mod(ACROSS).mul(DECAL_PARTS / 4).add(part), id.div(ACROSS))); };
     const place = row(0).toVarying('dPlace'), turn = row(1).toVarying('dTurn'), looks = row(2).toVarying('dLooks');
     m.vertexNode = Fn(() => {
       const p = row(0), size = vec3(p.w, p.w, row(2).w);
@@ -110,6 +113,7 @@ export class DecalPass {
         const a = float(1).sub(smoothstep(0, 1, r.add(big.r.sub(0.5).mul(0.6))));
         paint.assign(vec4(vec3(0.012), a.mul(a).mul(0.85))); finish.assign(vec2(0.95, 0.2));
       });
+      paint.a.mulAssign(instance.y);
       paint.a.lessThan(0.01).discard();
       return paint;
     })();
@@ -136,6 +140,9 @@ export class DecalPass {
     if (this.version !== decals.version) { this.version = decals.version; this.sheet.needsUpdate = true; }
     this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
     const d = decals.data, out = this.ids.array as Float32Array, e = camera.matrixWorld.elements;
+    const proj = camera.projectionMatrix.elements, lens = proj[0] * proj[5];
+    const now = performance.now() * 0.001;
+    this.budget.begin();
     let n = 0;
     for (let i = 0; i < decals.count; i++) {
       const o = i * DECAL_PARTS, half = d[o + 3];
@@ -143,11 +150,21 @@ export class DecalPass {
       const x = d[o], y = d[o + 1], z = d[o + 2], far = Math.hypot(x - e[12], y - e[13], z - e[14]);
       if (half / far < 0.0012) continue;
       this.ball.center.set(x, y, z); this.ball.radius = half * 1.75;
-      if (this.frustum.intersectsSphere(this.ball)) out[n++] = i;
+      if (!this.frustum.intersectsSphere(this.ball)) continue;
+      this.budget.consider(decals, i, half / far, lens);
+      out[2 * n++] = i;
+    }
+    this.budget.finish(decals, Math.min(0.1, now - this.last)); this.last = now;
+    // Compact in original draw order so the surviving marks still blend the same way.
+    const visible = n; n = 0;
+    for (let j = 0; j < visible; j++) {
+      const i = out[2 * j], alpha = this.budget.alpha(i);
+      if (alpha <= 0) continue;
+      out[2 * n] = i; out[2 * n + 1] = alpha; n++;
     }
     if (!n && !warm) return;
     this.geometry.instanceCount = n;
-    if (n) { this.ids.clearUpdateRanges(); this.ids.addUpdateRange(0, n); this.ids.needsUpdate = true; }
+    if (n) { this.ids.clearUpdateRanges(); this.ids.addUpdateRange(0, 2 * n); this.ids.needsUpdate = true; }
     const { renderer } = gpu, auto = renderer.autoClear;
     renderer.autoClear = false;
     screen.opaqueColor.viewport.set(0, 0, frame.size.value.x, frame.size.value.y);

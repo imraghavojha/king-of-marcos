@@ -366,6 +366,11 @@ the place of `07`. A patch that is in is deleted here.
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
 |---|---|---|---|---|---|---|
+| `fireJar` | A clay jar from a kitchen, a rag in its neck | 0.16 × 0.291 × 0.168 | 232 | the hand | lit and thrown: `yaw`, `pitch` | its middle; the rag is up |
+| `wallStake` | One of the logs of our wall, torn off above the ground | 0.26 × 0.326 × 3.413 | 640 | standing | flies: `yaw`, `pitch`, `roll` | its middle; point towards +z |
+| `wallStakeHalf` | The upper half of one | 0.267 × 0.332 × 1.917 | 640 | standing | flies | as above |
+| `gateBoard` | A board out of the gate, a piece of its iron band on it | 0.25 × 0.066 × 2.102 | 760 | standing | flies | its middle, along z |
+| `gateSplinter` | The same, burned at one end, as long as an arm | 0.134 × 0.048 × 1.302 | 444 | the hand | flies | as above |
 | `soleIron` | A flat iron as old as she is, a rag round its handle | 0.1 × 0.123 × 0.161 | 428 | the hand | to and fro; carried | its sole; point towards -z |
 | `ironBoard` | An ironing board on crossed legs, one brown mark on it | 1.398 × 0.817 × 0.45 | 1428 | standing |  | ground; top at 0.815, nose at -x |
 | `whiteShirt` | A white shirt in two hands | 0.564 × 0.781 × 0.083 | 1258 | standing | carried | its shoulders; front towards -z |

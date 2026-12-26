@@ -1,7 +1,7 @@
 import { ANIMS, UNITS } from '../../shared/constants.ts';
 import type { PlayerState, SoldierView, Vec3 } from '../../shared/types.ts';
 import type { Scene } from './engine.ts';
-import { NOW, OPEN, TEAM, URGENT } from './mixer.ts';
+import { BESIDE, NOW, OPEN, TEAM, URGENT } from './mixer.ts';
 
 /** What a friend can call out: how much it matters, and how many seconds before the same thing may be said again. From `DANGER` on it is a warning. */
 export const CALLS = {
@@ -62,7 +62,10 @@ export class Friends {
     const delay = 0.08;
     if (urgent) mixer.cut('v:', 0.07);
     const at = p.id === scene.me ? ctx.local?.position ?? p.position : p.position;
-    const length = mixer.play(id, at[0], at[1] + 1.6, at[2], 0, urgent ? URGENT | NOW | OPEN : TEAM, 1, delay);
+    // Keep the same world source for bystanders. Only the person being helped hears the rescuer at their ear.
+    const me = w.what === 'revive' && this.player(scene.me);
+    const beside = me && me.stance === 'downed' && Math.hypot(me.position[0] - at[0], me.position[1] - at[1], me.position[2] - at[2]) < 2.6;
+    const length = mixer.play(id, at[0], at[1] + 1.6, at[2], 0, urgent ? URGENT | NOW | OPEN : beside ? TEAM | BESIDE : TEAM, 1, delay);
     this.routine = !urgent;
     this.until = now + (length || scene.bank.seconds(id) + delay) + 0.1;
     // Zero: it is being decoded and comes in a moment (mixer.ts, late), or he is too far off to matter. Either way he has had his turn.

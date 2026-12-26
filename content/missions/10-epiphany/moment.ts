@@ -363,6 +363,7 @@ function stay(c: C) {
     }
     const lip = saloonEdge(1, z) - 0.25;
     if (x > lip && x < lip + 0.35 && p.velocity[0] > 0.1465 * p.velocity[2]) {
+      // placed: 35 centimetres at most, back from the edge he walks over.
       p.position[0] = lip;
       p.velocity[0] = Math.min(0, p.velocity[0]);
     }

@@ -2,6 +2,7 @@ import type { Block, Loose, Piece } from '../../shared/course.ts';
 import type { Vec3 } from '../../shared/types.ts';
 import { through, type Cracks } from './landing.ts';
 import { box, Frame, hex, layerOf, MeshSink, polygon, tube, type Look, type MeshData } from '../world/buildings/mesh.ts';
+import { boardwalk, boardwalkNorth, breachHeap, boardStair } from './heave-breach.ts';
 
 // What the blocks of a moving piece look like, made of the same materials as the town's buildings.
 
@@ -50,7 +51,7 @@ function chip(sink: MeshSink, f: Frame, put: (a: number, b: number, y: number) =
   });
 }
 /** The same for something that lies there: its foot at y 0, `tall` high. */
-const lies = (sink: MeshSink, f: Frame, a: number, b: number, tall: number, face: Look, r: Random, broke?: readonly Look[], n = 7, wider = 1.12) => chip(sink, f, (x, z, y) => [x, y, z], outline(r, a, b, n), (k) => k * wider, 0, tall, face, r, broke);
+export const lies = (sink: MeshSink, f: Frame, a: number, b: number, tall: number, face: Look, r: Random, broke?: readonly Look[], n = 7, wider = 1.12) => chip(sink, f, (x, z, y) => [x, y, z], outline(r, a, b, n), (k) => k * wider, 0, tall, face, r, broke);
 /** Where it broke: teeth of concrete and bent bars. Without it a slab reads as a box. */
 function tear(sink: MeshSink, f: Frame, [w, h, d]: Vec3, side: 'x0' | 'x1' | 'z0' | 'z1', r: Random) {
   const along = side[0] === 'x' ? d : w, out = side[0] === 'x' ? w : d, sign = side[1] === '0' ? -1 : 1;
@@ -248,6 +249,8 @@ export function drawBreaks(def: Piece, c: Cracks): MeshData[] {
 
 /** Things that slide. Their foot is at y 0. */
 const THINGS: Record<string, (put: (a: Vec3, b: Vec3, l: Look) => void, r: Random, sink: MeshSink, f: Frame) => void> = {
+  /** Mission 16: the fighting walk, its stair, and what the gate and nine metres of wall leave. */
+  boardwalk, boardwalkNorth, boardStair, breachHeap,
   desk(put, r) {
     put([-0.8, 0.71, -0.38], [0.8, 0.75, 0.38], r() < 0.5 ? OAK : WHITE);
     put([-0.8, 0, -0.36], [-0.76, 0.71, 0.36], STEEL); put([0.38, 0, -0.36], [0.8, 0.71, 0.36], STEEL); put([-0.76, 0.3, 0.3], [0.38, 0.71, 0.33], STEEL);
@@ -338,7 +341,7 @@ function leaf(sink: MeshSink, f: Frame, points: Vec3[], normal: Vec3, l: Look) {
  * The torn end of a piece of timber, w by h, that goes on towards +z. Wood does not break off, it tears along its fibres: both faces run on
  * into slivers, steep on one side and long on the other, and between the faces lies fresh wood. The caller leaves the end of the box itself out.
  */
-function splinters(sink: MeshSink, f: Frame, [x, y, z]: Vec3, w: number, h: number, r: Random, skin: Look = JOIST) {
+export function splinters(sink: MeshSink, f: Frame, [x, y, z]: Vec3, w: number, h: number, r: Random, skin: Look = JOIST) {
   const tall = h >= w, wide = tall ? h : w, deep = tall ? w : h, n = wide > 0.15 ? 4 : 3, much = Math.min(1.1, 0.35 + wide * 3.2), tongue = Math.floor(r() * n);
   const put = (a: number, b: number, c: number): Vec3 => (tall ? [x + b, y + a, c] : [x + a, y + b, c]), edge: [a: number, front: number, back: number][] = [[-wide / 2, 0, 0]];
   const cuts = Array.from({ length: n }, () => 0.35 + r()), all = cuts.reduce((p, q) => p + q, 0);

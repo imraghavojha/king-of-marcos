@@ -101,7 +101,7 @@ export class Effects {
   }
 
   reset(){
-    this.tick=-1;this.fireIndex=this.impactTime=0;
+    this.tick=-1;this.fireIndex=this.impactTime=0;this.glare=this.hearth=1;
     this.lastDirection.setScalar(0);
     for(const f of this.fires){f.life=f.timer=f.step=0;if(f.lamp)f.lamp.candela=0;}
     this.seats.reset();this.dead.clear();
@@ -112,7 +112,11 @@ export class Effects {
     this.particles.reset();this.wounds.reset();this.debris.reset();this.plumes.reset();this.bursts.reset();this.haze.reset();this.drops.reset();
   }
 
-  light(pos: Vec3, color: number, power: number, radius: number, life: number, muzzle=false) {
+  /** How much of its light an explosion gives, 0 to 1. A mission lowers it (`glare` in stage/score.ts) where many go off in one narrow place at night. */
+  glare=1;
+  /** The same for what burns on the ground: the flames stay, their light on everything round them is less. Pale paving at night burned out to one yellow plate. */
+  hearth=1;
+  light(pos: Vec3, color: number, power: number, radius: number, life: number, muzzle=false, peak=Infinity) {
     let slot=this.lamps[0];
     for(const s of this.lamps) if(s.power<slot.power)slot=s;
     if(slot.power>power)return;
@@ -120,7 +124,9 @@ export class Effects {
     if (slot.shared&&this.api) {
       // Measured against the exposure, so a shot is as bright to the eye at noon as at night without burning the wall out.
       const exposure=Math.max(.00002,Number(frame.exposure.value));
-      slot.factor=muzzle?Math.min(9000,.42/exposure):power>300?Math.min(540,2.4/exposure):23;
+      slot.factor=muzzle?Math.min(9000,.42/exposure):power>300?Math.min(540,2.4/exposure)*this.glare:23;
+      // Bound the exposed intensity of a blast even after the eye has adjusted to a dark room.
+      if(power>0)slot.factor=Math.min(slot.factor,peak/(power*exposure));
       const flash=this.flash;
       flash.position=pos;flash.color=color;flash.radius=radius;flash.candela=power*slot.factor;
       // The hands and the shoulder are half a metre away from it, what it is meant to light is three or more.
@@ -472,12 +478,14 @@ export class Effects {
     // Half the height of the picture. A stick or a shell throws earth sixteen metres up, a hand grenade eight.
     const size=radius*(petrol?1.45:stick?2:stone?1.25:1.15)*(soil||wet||petrol?1:.7);
 
-    // 1. White, for two pictures. The light of it reaches everything around, from above the heads, or the first man in its way would shade the road.
+    // 1. The lamp lights the street. Cap the additive sprites by their distance so a close blast leaves the street readable.
     const lamp:Vec3=[base[0],base[1]+1.2+radius*.45,base[2]];
     if(!stone) {
-      this.light(lamp,petrol?0xffd9a6:0xfff1dc,size*(petrol?420:520),12+radius*4,petrol?.2:.13);
-      const flash=fx.emit(TILE.glow,pos,0xfff3df,size*(petrol?2.6:2.2),.05,1,9);flash.nearer=2.5;flash.wide=true;flash.pos.y+=radius*.3;
-      const star=fx.emit(TILE.burst,pos,0xffffff,size*.8,.034,1,9);star.nearer=1.5;
+      this.light(lamp,petrol?0xffd9a6:0xfff1dc,size*(petrol?420:520),12+radius*4,petrol?.2:.13,false,size*10);
+      const flash=fx.emit(TILE.glow,pos,0xfff3df,Math.min(size*(petrol?2.6:2.2),off*.82)*(.35+.65*this.glare),.05,1,4);
+      flash.nearer=Math.min(2.5,off*.08);flash.wide=true;flash.pos.y+=Math.min(radius*.3,off*.12);
+      const star=fx.emit(TILE.burst,pos,0xffffff,Math.min(size*.8,off*.32),.034,1,7);
+      star.nearer=Math.min(1.5,off*.06);
       this.spray(pos,up,0xffb765,low?8:26,petrol?9:15,5,.016);
     }
 
@@ -688,7 +696,7 @@ export class Effects {
         f.lamp.position.fromArray(f.pos);f.lamp.position.y+=.72*size;
         // From 1.2 m on the renderer makes one large breathing light with a shadow of it. See render/fires.ts.
         f.lamp.radius=4+size*3.3;f.lamp.fire=f.embers?0:size;
-        f.lamp.candela=near||size>=1.2?520*size*size:0;
+        f.lamp.candela=near||size>=1.2?520*size*size*this.hearth:0;
       }
       if (!near || f.step%3===0) {
         // Only a burning vehicle sends up a column. A puddle of petrol makes a little dark smoke that the wind takes.

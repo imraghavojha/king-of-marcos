@@ -32,6 +32,8 @@ export type Model =
   | 'dust'
   /** A torn cable or steel on stone: sparks fly from there for as long as it is asked for. `size` 1 is a cable as thick as a thumb (sift.ts). */
   | 'sparks'
+  /** Nothing one sees: as long as it is asked for, explosions light their surroundings only `size` times as much, 0 to 1. */
+  | 'glare'
   | 'sedan'
   | 'spring'
   | 'torchFire'
@@ -75,6 +77,8 @@ export interface Note {
   angle?: number;
   /** Not drawn when it comes nearer to the lens than this: what the river carries may shoot past it, and never fills it. */
   clear?: number;
+  /** false: this lamp never gets one of the few shadow maps. */
+  shadow?: boolean;
   /** Seen from this many metres away instead of the usual 76. */
   far?: number;
   /** What a death or a bang does to this person, see shock.ts: 'eyes' moves only the head, 'still' nothing. */

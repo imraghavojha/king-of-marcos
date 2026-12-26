@@ -1,6 +1,6 @@
 import type { Action, Beat, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { breaker, buzzer, camp, early, empty, flood, gone, home, left, night, ram, rowsOut, student, LEANS, zero } from './army.ts';
+import { breaker, buzzer, camp, early, empty, flood, gone, home, left, night, ram, rowsOut, student, LEANS, unseen, zero } from './army.ts';
 import { course, galleries } from './board.ts';
 import { big, fall, wayOut, wayUp } from './fall.ts';
 import { mark, since } from './host.ts';
@@ -15,8 +15,8 @@ import { when, balls, BALLS, count, enough, next, ready, things, wax } from './r
 import { answered, atFour, blow, blown, has, needs, POST2, out, ranks, shoe, CORNER, OVERLOOK, wayHorn as toBlow, wayIn } from './horn.ts';
 import { quietNow, among, button, climb, cutter, EDGE, fires, FOOT, goHome, HORNS, onRoad, splice, wait, wayDown, wayHorn } from './roof.ts';
 import { flat, up } from './small.ts';
-import { cue, freeAll, bag, leave, opened, pens, strays } from './people.ts';
-import { areas, diners, held, seat, sides, start } from './places.ts';
+import { crew, cue, freeAll, bag, leave, opened, pens, strays } from './people.ts';
+import { areas, diners, held, inHall, seat, sides, start } from './places.ts';
 
 // Eight people are locked up on a basketball court. Getting in is easy. PLAN.md has the reasons, NOTES.md says what is where.
 type C = MissionContext;
@@ -25,6 +25,10 @@ const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (
 const once = (key: string, run: (c: C) => void) => (c: C) => { if (mark(c, key)) run(c); };
 /** On the way up, on both sides, for as long as it takes: nobody stands up there with nothing in the gun. */
 const supplies = (c: C) => { if (c.big === '' && c.tick % 900 === 30) for (const x of [-22.6, 22.6]) { bag(c, 'ammo', x, 9); bag(c, 'heal', x, 9.9); } };
+/** Somebody alone who stays down there and fights runs out of rounds, and nobody sends him up. One box on each side at the foot of the way up, once, laid there while nobody looks. */
+const lone = (c: C) => { if (c.big === '' && crew(c) === 1 && c.tick % 15 === 0) for (const side of [-1, 1]) { const [x, y, z] = seat(side * 13.2, 9); if (c.counters['foot/' + side] === undefined && unseen(c, x, y, z) && mark(c, 'foot/' + side)) bag(c, 'ammo', side * 13.2, 9); } };
+/** The clock is out. They hear it in this very tick: told in the next act, one whose arm was up already still struck a player after zero. */
+const zeroed = (c: C) => c.used('buzzer') || (c.counters.leans ?? 0) >= LEANS * 30 || (c.counters.night !== undefined && left(c) <= 0);
 /** The afternoon goes while they work. */
 const dusk = (to: number) => (c: C) => { if (c.tick % 90 === 0) { const h = Math.min(to, (c.counters.hour ?? 15.2) + 0.03); if (h !== c.counters.hour) { c.counters.hour = h; c.act({ weather: 'overcast', hour: h }); } } };
 /** From the lane they hear nothing in there. */
@@ -254,8 +258,10 @@ export default {
       pressure: { limit: 4, rest: [30, 45], mobs: false, specials: false },
       arrive: [cue('dock/ram')],
       beats: [
-        alive('board', once('all/free', freeAll), back, ready, register, father, ring, ball, hound, dropped, supplies, pens, strays, gone, siege, flood, fall, dusk(16.6)),
+        alive('board', once('all/free', freeAll), back, ready, register, father, ring, ball, hound, dropped, supplies, lone, pens, strays, gone, siege, flood, fall, dusk(16.6)),
         { id: 'plan', gap: 3, when: (c) => c.elapsed > 1.5 && c.big === '', actions: [lines.plan] },
+        // Once more for somebody alone who is still down on the court after twenty seconds.
+        { id: 'again', gap: 3, when: (c) => c.elapsed > 21.5 && c.big === '' && crew(c) === 1 && inHall(c.players[0].position)[1] < 5, actions: [lines.plan] },
       ],
       big,
       nudge: (c) => (c.big === '' ? [lines.idleUp] : undefined),
@@ -272,7 +278,7 @@ export default {
       quiet: true,
       arrive: [cue('strahan/dark'), cue('clock/run'), ...['breaker', 'motor', 'buzzer'].map((id): Action => ({ setProp: id, active: true }))],
       beats: [
-        alive('dark', once('all/free', freeAll), back, ready, wax, balls, register, father, ring, ball, hound, once('sat/down', sitDown), once('bags/dark', (c) => { bag(c, 'ammo', -22.6, 5); bag(c, 'heal', -22.6, 7); }), (c) => { if (c.elapsed > 38 && mark(c, 'bags/more')) bag(c, 'ammo', -22.6, 5); }, pens, strays, fall, flood, night, breaker, buzzer, student, rowsOut, dusk(17.4)),
+        alive('dark', once('all/free', freeAll), back, ready, wax, balls, register, father, ring, ball, hound, once('sat/down', sitDown), once('bags/dark', (c) => { bag(c, 'ammo', -22.6, 5); bag(c, 'heal', -22.6, 7); }), (c) => { if (c.elapsed > 38 && mark(c, 'bags/more')) bag(c, 'ammo', -22.6, 5); }, pens, strays, fall, flood, night, breaker, buzzer, student, rowsOut, dusk(17.4), (c) => { if (zeroed(c) && c.players.some((p) => p.health > 0)) wait(c); }),
         { id: 'lights', when: (c) => c.elapsed > 1.5, actions: [lines.dark] },
         { id: 'clock', gap: 3, when: (c) => c.elapsed > 4, actions: [lines.clock] },
         { id: 'listen', gap: 4, when: (c) => c.elapsed > 15, actions: [lines.listen] },
@@ -281,7 +287,7 @@ export default {
         { id: 'lean', gap: 5, when: (c) => c.elapsed > 42, actions: [lines.buzzer] },
       ],
       nudge: () => [lines.idleDark],
-      done: (c) => c.used('buzzer') || (c.counters.leans ?? 0) >= LEANS * 30 || (c.counters.night !== undefined && left(c) <= 0),
+      done: zeroed,
     },
     {
       // Zero, and nobody goes home. See roof.ts.

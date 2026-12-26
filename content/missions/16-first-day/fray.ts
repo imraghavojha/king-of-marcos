@@ -4,7 +4,7 @@ import { anim, unit as U } from '../../../src/sim/state.ts';
 import { guardOf } from '../../../src/sim/pressure.ts';
 import type { Campaign } from '../campaign.ts';
 import { host, since } from '../06-home-court/host.ts';
-import { FRIENDS, here, stands } from './friends.ts';
+import { FRIENDS, HEAP, here, stands } from './friends.ts';
 import { climbing } from './ladders.ts';
 
 // Many at the wall, and few at you. Two may strike or shoot at one player at the same time, and after a wound there is a moment before the next.
@@ -31,7 +31,7 @@ export function fray(c: C, freed: Campaign['freed']) {
   const men: number[] = [];
   for (const name of ['assault', 'holders', 'press']) {
     const group = a.groups.indexOf(name);
-    if (group > 0) for (let i = 0; i < v.count; i++) if (a.group[i] === group && a.hp[i] > 0 && !v.pose[i] && !a.panic[i] && !climbing(c, v.id[i])) men.push(i);
+    if (group > 0) for (let i = 0; i < v.count; i++) if (a.group[i] === group && a.hp[i] > 0 && !(c.big === 'hold' && a.passive[i]) && !v.pose[i] && !a.panic[i] && !climbing(c, v.id[i])) men.push(i);
   }
   const still = breath(c);
   // Wounded, and the ones who may.
@@ -50,7 +50,7 @@ export function fray(c: C, freed: Campaign['freed']) {
     const at = men.filter((i) => flat(v.x[i], v.z[i], p.position[0], p.position[2]) < 40 && g.crowd.near[i] === g.s.players.findIndex((q) => q.id === p.id));
     if (at.filter((i) => a.wind[i] > 0).length >= AT_ONCE) for (const i of at) if (!a.wind[i]) a.delay[i] = Math.max(a.delay[i], 8);
   }
-  const posts = FRIENDS.filter((f) => here(f, freed)).map((f) => stands(f, 0)), taken = new Set<number>();
+  const posts = FRIENDS.filter((f) => here(f, freed)).map((f) => stands(f, c.big === 'hold' ? HEAP : 0)), taken = new Set<number>();
   for (const i of men) {
     const id = v.id[i];
     if (still) {
@@ -64,7 +64,7 @@ export function fray(c: C, freed: Campaign['freed']) {
     if (a.wind[i] || a.stun[i] || a.climb[i] || c.near([v.x[i], v.y[i], v.z[i]], 2.6)) { let_go(id); continue; }
     if (drags(i, id)) continue;
     let post = -1, near = WORTH;
-    posts.forEach((p, k) => { const d = flat(v.x[i], v.z[i], p[0], p[2]); if (!taken.has(k) && d < near && Math.abs(v.y[i] - p[1]) < 1.6) [post, near] = [k, d]; });
+    posts.forEach((p, k) => { const d = flat(v.x[i], v.z[i], p[0], p[2]); if (!taken.has(k) && d < near && Math.abs(v.y[i] - p[1]) < (c.big === 'hold' ? 2.6 : 1.6)) [post, near] = [k, d]; });
     if (post < 0) { let_go(id); continue; }
     taken.add(post);
     const [px, , pz] = posts[post], yaw = Math.atan2(v.x[i] - px, v.z[i] - pz), t = (c.tick + id * 17) % 84;

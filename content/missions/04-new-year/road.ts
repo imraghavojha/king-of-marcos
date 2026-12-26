@@ -333,6 +333,7 @@ function stepsOut(c: C, h: { position: Vec3 }, k: number, others: Vec3[]) {
   for (const turn of [0, 0.8, -0.8, 1.6, -1.6]) {
     const X = x + Math.sin(away + turn) * 0.04, Z = z + Math.cos(away + turn) * 0.04, Y = w.groundHeight(X, Z, y + 0.4);
     if (Math.abs(Y - y) >= 0.3 || w.blocked(X, Y, Z, 0.25, 1.6)) continue;
+    // placed: four centimetres a step, and only where blocked() finds room for a man.
     h.position = [X, Y, Z];
     return;
   }

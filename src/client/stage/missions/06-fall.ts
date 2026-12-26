@@ -158,10 +158,10 @@ export function strikes(f: Frame, hit: number, pose: Pose, at: (p: Vec3) => Vec3
     const side = i % 2 ? 1 : -1, z = side > 0 ? 3.5 + 1.8 * Math.abs(dice(i + 1)) : -2.5 - 1.8 * Math.abs(dice(i + 1)), x0 = -12.4 - 1.8 * Math.abs(dice(i + 2)), { at: to, u } = thrown(x0, row(x0) + 0.5, z, i % 3 ? 2.2 + 3 * Math.abs(dice(i + 3)) : -2.4 * Math.abs(dice(i + 3)), 4.4 + 3.6 * Math.abs(dice(i + 4)), side * 2.4 * Math.abs(dice(i + 5)), hit, 0.24);
     if (hit < 40) f.put('seat' + i, 'seatShell', to, { yaw: 3 * dice(i + 6) + 2 * u, pitch: (5 + 3 * dice(i + 7)) * u, roll: 3.4 * dice(i + 8) * u, far: 60 });
   }
-  // Its lamps: a dozen bangs, quick at first. Later one now and then, from a wire that swings.
+  // Its lamps, along the upper rim: in the middle of a side a bang was a white star before the whole picture. A dozen, quick at first. Later one now and then, from a wire that swings.
   for (let i = 0; i < 12; i++) {
-    const t = hit - 0.04 - 0.09 * i - 0.012 * i * i, p: Vec3 = [i % 2 ? 2.75 : -2.75 + 0.5 * i, 1.4 * dice(i + 41), i % 2 ? 2.2 * dice(i + 42) : 2.75];
-    if (t >= 0 && t < 0.22) f.light('lampBang' + i, at(p), 5200 * (1 - t / 0.22), 13, i % 3 ? 0xffd9a0 : 0xe8f0ff, 95);
+    const t = hit - 0.04 - 0.09 * i - 0.012 * i * i, p: Vec3 = [i % 2 ? 2.75 : -2.75 + 0.5 * i, 1.9, i % 2 ? 2.2 * dice(i + 42) : 2.75];
+    if (t >= 0 && t < 0.22) f.light('lampBang' + i, at(p), 2200 * (1 - t / 0.22), 13, i % 3 ? 0xffd9a0 : 0xe8f0ff, 95);
     if (t >= 0 && t < 0.5) f.put('lampSparks' + i, 'sparks', at(p), { size: 1.5, far: 90 });
   }
   // Steel on steel, along the edge that ploughs through the rows.
