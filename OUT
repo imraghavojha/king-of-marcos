@@ -1,0 +1,537 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: 01-quiet-hours resolves all authored references
+ok 1 - 01-quiet-hours resolves all authored references
+  ---
+  duration_ms: 1.107306
+  type: 'test'
+  ...
+# Subtest: 02-toll-road resolves all authored references
+ok 2 - 02-toll-road resolves all authored references
+  ---
+  duration_ms: 0.752541
+  type: 'test'
+  ...
+# Subtest: 03-dine-in resolves all authored references
+ok 3 - 03-dine-in resolves all authored references
+  ---
+  duration_ms: 0.27409
+  type: 'test'
+  ...
+# Subtest: 04-new-year resolves all authored references
+ok 4 - 04-new-year resolves all authored references
+  ---
+  duration_ms: 0.165042
+  type: 'test'
+  ...
+# Subtest: 05-still-water resolves all authored references
+ok 5 - 05-still-water resolves all authored references
+  ---
+  duration_ms: 0.115539
+  type: 'test'
+  ...
+# Subtest: 06-home-court resolves all authored references
+ok 6 - 06-home-court resolves all authored references
+  ---
+  duration_ms: 0.13093
+  type: 'test'
+  ...
+# Subtest: 07-high-water resolves all authored references
+ok 7 - 07-high-water resolves all authored references
+  ---
+  duration_ms: 0.135026
+  type: 'test'
+  ...
+# Subtest: 08-command-performance resolves all authored references
+ok 8 - 08-command-performance resolves all authored references
+  ---
+  duration_ms: 0.121691
+  type: 'test'
+  ...
+# Subtest: 09-top-down resolves all authored references
+ok 9 - 09-top-down resolves all authored references
+  ---
+  duration_ms: 0.541347
+  type: 'test'
+  ...
+# Subtest: 10-epiphany resolves all authored references
+ok 10 - 10-epiphany resolves all authored references
+  ---
+  duration_ms: 0.31341
+  type: 'test'
+  ...
+# Subtest: 11-last-mile resolves all authored references
+ok 11 - 11-last-mile resolves all authored references
+  ---
+  duration_ms: 0.106725
+  type: 'test'
+  ...
+# Subtest: 12-quiet-floor resolves all authored references
+ok 12 - 12-quiet-floor resolves all authored references
+  ---
+  duration_ms: 0.071336
+  type: 'test'
+  ...
+# Subtest: 13-bus-loop resolves all authored references
+ok 13 - 13-bus-loop resolves all authored references
+  ---
+  duration_ms: 0.068526
+  type: 'test'
+  ...
+# Subtest: 14-office-hours resolves all authored references
+ok 14 - 14-office-hours resolves all authored references
+  ---
+  duration_ms: 0.078629
+  type: 'test'
+  ...
+# Subtest: 15-open-gym resolves all authored references
+ok 15 - 15-open-gym resolves all authored references
+  ---
+  duration_ms: 0.061593
+  type: 'test'
+  ...
+# Subtest: 16-first-day resolves all authored references
+ok 16 - 16-first-day resolves all authored references
+  ---
+  duration_ms: 0.19839
+  type: 'test'
+  ...
+# Subtest: it waits until somebody stands there and looks, and leads the view to it
+ok 17 - it waits until somebody stands there and looks, and leads the view to it
+  ---
+  duration_ms: 194.987877
+  type: 'test'
+  ...
+# Subtest: step after step, then the act may end
+ok 18 - step after step, then the act may end
+  ---
+  duration_ms: 152.144711
+  type: 'test'
+  ...
+# Subtest: a step that must be seen waits for eyes, but not for ever
+ok 19 - a step that must be seen waits for eyes, but not for ever
+  ---
+  duration_ms: 164.441058
+  type: 'test'
+  ...
+# Subtest: the friend who is far away is brought in after a few seconds, facing it, and so is one behind the gate
+ok 20 - the friend who is far away is brought in after a few seconds, facing it, and so is one behind the gate
+  ---
+  duration_ms: 158.990172
+  type: 'test'
+  ...
+# Subtest: a moment one may walk out of brings nobody back, and gives back what it took
+ok 21 - a moment one may walk out of brings nobody back, and gives back what it took
+  ---
+  duration_ms: 293.053458
+  type: 'test'
+  ...
+# Subtest: dying costs one step, and the fallen friend is up again for the next
+ok 22 - dying costs one step, and the fallen friend is up again for the next
+  ---
+  duration_ms: 199.031856
+  type: 'test'
+  ...
+# Subtest: weapons are down: the others see the hand move, and then the scene answers
+ok 23 - weapons are down: the others see the hand move, and then the scene answers
+  ---
+  duration_ms: 232.216467
+  type: 'test'
+  ...
+# Subtest: a restart leaves him on the piece he stood on, above the ground
+ok 24 - a restart leaves him on the piece he stood on, above the ground
+  ---
+  duration_ms: 189.068632
+  type: 'test'
+  ...
+# Subtest: nobody throws smoke in front of a big moment, though he stands still and shoots
+ok 25 - nobody throws smoke in front of a big moment, though he stands still and shoots
+  ---
+  duration_ms: 1376.536987
+  type: 'test'
+  ...
+# Subtest: the place it waits for may ride on a piece
+ok 26 - the place it waits for may ride on a piece
+  ---
+  duration_ms: 89.695352
+  type: 'test'
+  ...
+# Subtest: mistakes are named at load
+ok 27 - mistakes are named at load
+  ---
+  duration_ms: 25.945874
+  type: 'test'
+  ...
+# Subtest: 01-quiet-hours starts from any act without stale props
+ok 28 - 01-quiet-hours starts from any act without stale props
+  ---
+  duration_ms: 68.709269
+  type: 'test'
+  ...
+# Subtest: 01-quiet-hours discards each of 103 signals on rewind, in every act
+ok 29 - 01-quiet-hours discards each of 103 signals on rewind, in every act
+  ---
+  duration_ms: 251.682766
+  type: 'test'
+  ...
+# Subtest: 02-toll-road starts from any act without stale props
+ok 30 - 02-toll-road starts from any act without stale props
+  ---
+  duration_ms: 15.055643
+  type: 'test'
+  ...
+# Subtest: 02-toll-road discards each of 92 signals on rewind, in every act
+ok 31 - 02-toll-road discards each of 92 signals on rewind, in every act
+  ---
+  duration_ms: 102.79406
+  type: 'test'
+  ...
+# Subtest: 03-dine-in starts from any act without stale props
+ok 32 - 03-dine-in starts from any act without stale props
+  ---
+  duration_ms: 33.301436
+  type: 'test'
+  ...
+# Subtest: 03-dine-in discards each of 236 signals on rewind, in every act
+ok 33 - 03-dine-in discards each of 236 signals on rewind, in every act
+  ---
+  duration_ms: 953.258473
+  type: 'test'
+  ...
+# Subtest: 04-new-year starts from any act without stale props
+ok 34 - 04-new-year starts from any act without stale props
+  ---
+  duration_ms: 8.49999
+  type: 'test'
+  ...
+# Subtest: 04-new-year discards each of 264 signals on rewind, in every act
+ok 35 - 04-new-year discards each of 264 signals on rewind, in every act
+  ---
+  duration_ms: 244.150892
+  type: 'test'
+  ...
+# Subtest: 05-still-water starts from any act without stale props
+ok 36 - 05-still-water starts from any act without stale props
+  ---
+  duration_ms: 11.659914
+  type: 'test'
+  ...
+# Subtest: 05-still-water discards each of 201 signals on rewind, in every act
+ok 37 - 05-still-water discards each of 201 signals on rewind, in every act
+  ---
+  duration_ms: 394.526202
+  type: 'test'
+  ...
+# Subtest: 06-home-court starts from any act without stale props
+ok 38 - 06-home-court starts from any act without stale props
+  ---
+  duration_ms: 9.265817
+  type: 'test'
+  ...
+# Subtest: 06-home-court discards each of 171 signals on rewind, in every act
+ok 39 - 06-home-court discards each of 171 signals on rewind, in every act
+  ---
+  duration_ms: 381.547982
+  type: 'test'
+  ...
+# Subtest: 07-high-water starts from any act without stale props
+ok 40 - 07-high-water starts from any act without stale props
+  ---
+  duration_ms: 22.670526
+  type: 'test'
+  ...
+# Subtest: 07-high-water discards each of 206 signals on rewind, in every act
+ok 41 - 07-high-water discards each of 206 signals on rewind, in every act
+  ---
+  duration_ms: 707.768865
+  type: 'test'
+  ...
+# Subtest: 08-command-performance starts from any act without stale props
+ok 42 - 08-command-performance starts from any act without stale props
+  ---
+  duration_ms: 19.311818
+  type: 'test'
+  ...
+# Subtest: 08-command-performance discards each of 150 signals on rewind, in every act
+ok 43 - 08-command-performance discards each of 150 signals on rewind, in every act
+  ---
+  duration_ms: 696.36728
+  type: 'test'
+  ...
+# Subtest: 09-top-down starts from any act without stale props
+ok 44 - 09-top-down starts from any act without stale props
+  ---
+  duration_ms: 5.936386
+  type: 'test'
+  ...
+# Subtest: 09-top-down discards each of 217 signals on rewind, in every act
+ok 45 - 09-top-down discards each of 217 signals on rewind, in every act
+  ---
+  duration_ms: 242.679165
+  type: 'test'
+  ...
+# Subtest: 10-epiphany starts from any act without stale props
+ok 46 - 10-epiphany starts from any act without stale props
+  ---
+  duration_ms: 13.376836
+  type: 'test'
+  ...
+# Subtest: 10-epiphany discards each of 161 signals on rewind, in every act
+ok 47 - 10-epiphany discards each of 161 signals on rewind, in every act
+  ---
+  duration_ms: 643.089781
+  type: 'test'
+  ...
+# Subtest: 11-last-mile starts from any act without stale props
+ok 48 - 11-last-mile starts from any act without stale props
+  ---
+  duration_ms: 3.729434
+  type: 'test'
+  ...
+# Subtest: 11-last-mile discards each of 130 signals on rewind, in every act
+ok 49 - 11-last-mile discards each of 130 signals on rewind, in every act
+  ---
+  duration_ms: 35.944838
+  type: 'test'
+  ...
+# Subtest: 12-quiet-floor starts from any act without stale props
+ok 50 - 12-quiet-floor starts from any act without stale props
+  ---
+  duration_ms: 8.451191
+  type: 'test'
+  ...
+# Subtest: 12-quiet-floor discards each of 85 signals on rewind, in every act
+ok 51 - 12-quiet-floor discards each of 85 signals on rewind, in every act
+  ---
+  duration_ms: 163.23562
+  type: 'test'
+  ...
+# Subtest: 13-bus-loop starts from any act without stale props
+ok 52 - 13-bus-loop starts from any act without stale props
+  ---
+  duration_ms: 3.599502
+  type: 'test'
+  ...
+# Subtest: 13-bus-loop discards each of 119 signals on rewind, in every act
+ok 53 - 13-bus-loop discards each of 119 signals on rewind, in every act
+  ---
+  duration_ms: 80.965143
+  type: 'test'
+  ...
+# Subtest: 14-office-hours starts from any act without stale props
+ok 54 - 14-office-hours starts from any act without stale props
+  ---
+  duration_ms: 4.53942
+  type: 'test'
+  ...
+# Subtest: 14-office-hours discards each of 74 signals on rewind, in every act
+ok 55 - 14-office-hours discards each of 74 signals on rewind, in every act
+  ---
+  duration_ms: 85.157389
+  type: 'test'
+  ...
+# Subtest: 15-open-gym starts from any act without stale props
+ok 56 - 15-open-gym starts from any act without stale props
+  ---
+  duration_ms: 3.769175
+  type: 'test'
+  ...
+# Subtest: 15-open-gym discards each of 131 signals on rewind, in every act
+ok 57 - 15-open-gym discards each of 131 signals on rewind, in every act
+  ---
+  duration_ms: 68.342084
+  type: 'test'
+  ...
+# Subtest: 16-first-day starts from any act without stale props
+ok 58 - 16-first-day starts from any act without stale props
+  ---
+  duration_ms: 5.585969
+  type: 'test'
+  ...
+# Subtest: 16-first-day discards each of 35 signals on rewind, in every act
+ok 59 - 16-first-day discards each of 35 signals on rewind, in every act
+  ---
+  duration_ms: 27.37255
+  type: 'test'
+  ...
+# Subtest: supper is written down, wrapped up, and gone the moment somebody draws
+ok 60 - supper is written down, wrapped up, and gone the moment somebody draws
+  ---
+  duration_ms: 1.868545
+  type: 'test'
+  ...
+# Subtest: blackout, toppling, active shot points, repeated signals and moving props
+ok 61 - blackout, toppling, active shot points, repeated signals and moving props
+  ---
+  duration_ms: 1.429502
+  type: 'test'
+  ...
+# Subtest: speech uses a copied mouth position, simulation time and a cancellation
+ok 62 - speech uses a copied mouth position, simulation time and a cancellation
+  ---
+  duration_ms: 1.293996
+  type: 'test'
+  ...
+# Small things: the older drawings stay. TypeError: Cannot read properties of undefined (reading 'has')
+# Stage wardrobe TypeError: Cannot read properties of undefined (reading 'ensure')
+#     at Troupe.load (file:///root/.cache/kom-run/1225-00052227-343/tree/src/client/stage/folk/troupe.ts:106:18)
+#     at wardrobe (file:///root/.cache/kom-run/1225-00052227-343/tree/src/client/stage/people.ts:41:14)
+#     at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+#     at async Promise.all (index 2)
+#     at async Object.init (file:///root/.cache/kom-run/1225-00052227-343/tree/src/client/stage/index.ts:310:7)
+#     at async TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00052227-343/tree/tests/stage/stage.test.ts:324:3)
+#     at async Test.run (node:internal/test_runner/test:1054:7)
+#     at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+# Subtest: wardrobe is metre scale after skinning away from the world origin
+ok 63 - wardrobe is metre scale after skinning away from the world origin
+  ---
+  duration_ms: 909.940416
+  type: 'test'
+  ...
+# Subtest: real simulation save and restore recover supper without replaying speech
+ok 64 - real simulation save and restore recover supper without replaying speech
+  ---
+  duration_ms: 1111.076883
+  type: 'test'
+  ...
+# Subtest: the rope of First Day is held where it is tied, and the horse crosses it once
+ok 65 - the rope of First Day is held where it is tied, and the horse crosses it once
+  ---
+  duration_ms: 1.975325
+  type: 'test'
+  ...
+# Subtest: line cancellation, disposal and rewinds exercise the registered module
+ok 66 - line cancellation, disposal and rewinds exercise the registered module
+  ---
+  duration_ms: 164.741539
+  type: 'test'
+  ...
+# Subtest: all prop geometry has valid normals, finite bounds and in-range indices
+ok 67 - all prop geometry has valid normals, finite bounds and in-range indices
+  ---
+  duration_ms: 294.403518
+  type: 'test'
+  ...
+# Subtest: named army direction follows encounter and leaves combat poses alone
+ok 68 - named army direction follows encounter and leaves combat poses alone
+  ---
+  duration_ms: 0.838575
+  type: 'test'
+  ...
+# Subtest: staged soldiers walk and stand on their feet, and only survivors kneel
+ok 69 - staged soldiers walk and stand on their feet, and only survivors kneel
+  ---
+  duration_ms: 0.205294
+  type: 'test'
+  ...
+# Subtest: the scene of 06-home-court follows the clock of its objective and stops when somebody acts
+ok 70 - the scene of 06-home-court follows the clock of its objective and stops when somebody acts # SKIP 06-home-court is made of acts now, the objectives this test stands in are gone
+  ---
+  duration_ms: 0.051872
+  type: 'test'
+  ...
+# Subtest: the scene of 09-top-down follows the clock of its objective and stops when somebody acts
+ok 71 - the scene of 09-top-down follows the clock of its objective and stops when somebody acts # SKIP 09-top-down is made of acts now, the objectives this test stands in are gone
+  ---
+  duration_ms: 0.031296
+  type: 'test'
+  ...
+# Subtest: patients drape over the actual carrier and stop following on drop
+ok 72 - patients drape over the actual carrier and stop following on drop # SKIP 06-home-court is made of acts now, the objectives this test stands in are gone
+  ---
+  duration_ms: 0.024004
+  type: 'test'
+  ...
+# Subtest: the birds leave before the wave comes, and only then
+ok 73 - the birds leave before the wave comes, and only then
+  ---
+  duration_ms: 1.013601
+  type: 'test'
+  ...
+# Subtest: thermos and collapsed tower use authored marks
+ok 74 - thermos and collapsed tower use authored marks # SKIP 09-top-down is made of acts now, the objectives this test stands in are gone
+  ---
+  duration_ms: 0.03583
+  type: 'test'
+  ...
+# Subtest: the downward view removes only the packed canopy and restores the same draw
+ok 75 - the downward view removes only the packed canopy and restores the same draw
+  ---
+  duration_ms: 0.779314
+  type: 'test'
+  ...
+# Subtest: 06-home-court performances progress from the objective clock and stop on player action
+ok 76 - 06-home-court performances progress from the objective clock and stop on player action # SKIP 06-home-court is made of acts now, the objectives this test stands in are gone
+  ---
+  duration_ms: 0.037559
+  type: 'test'
+  ...
+# Subtest: 09-top-down performances progress from the objective clock and stop on player action
+ok 77 - 09-top-down performances progress from the objective clock and stop on player action # SKIP 09-top-down is made of acts now, the objectives this test stands in are gone
+  ---
+  duration_ms: 0.027622
+  type: 'test'
+  ...
+# Subtest: the boat reveals the bow and two branches of the split at a shallow downward pitch
+ok 78 - the boat reveals the bow and two branches of the split at a shallow downward pitch # SKIP 05-still-water is made of acts now, the objectives this test stands in are gone
+  ---
+  duration_ms: 0.020469
+  type: 'test'
+  ...
+# Subtest: Alkek pull swings about one fixed point and the cut restores without a second bell
+ok 79 - Alkek pull swings about one fixed point and the cut restores without a second bell # SKIP 12-quiet-floor is made of acts now, the objectives this test stands in are gone
+  ---
+  duration_ms: 0.020402
+  type: 'test'
+  ...
+# Subtest: set visibility follows wire edits and survives a reused map, omitted packet and checkpoint
+ok 80 - set visibility follows wire edits and survives a reused map, omitted packet and checkpoint
+  ---
+  duration_ms: 0.278368
+  type: 'test'
+  ...
+# Subtest: the set strahan/prison of 06-home-court takes its dressing with it
+ok 81 - the set strahan/prison of 06-home-court takes its dressing with it # SKIP 06-home-court is made of acts now, the objectives this test stands in are gone
+  ---
+  duration_ms: 0.024885
+  type: 'test'
+  ...
+# Subtest: the set alkek/monks of 12-quiet-floor takes its dressing with it
+ok 82 - the set alkek/monks of 12-quiet-floor takes its dressing with it # SKIP 12-quiet-floor is made of acts now, the objectives this test stands in are gone
+  ---
+  duration_ms: 0.021043
+  type: 'test'
+  ...
+# Subtest: the civilian wrist solves for a world grip on a rotated character without stretching
+ok 83 - the civilian wrist solves for a world grip on a rotated character without stretching
+  ---
+  duration_ms: 519.239896
+  type: 'test'
+  ...
+# Subtest: delivery opens the hatch on the replacement vehicle at the live catch
+ok 84 - delivery opens the hatch on the replacement vehicle at the live catch # SKIP 11-last-mile is made of acts now, the objectives this test stands in are gone
+  ---
+  duration_ms: 0.173382
+  type: 'test'
+  ...
+# {"room":72,"lid":1,"ridge":1,"bay":4,"lobby":34,"terrace":30,"dock":19,"barge":1,"adrift":1}
+# 9.6 middle of the boat in the room 3.46 -0.35 -7.39
+# 10.4 middle of the boat in the room 2.05 0.51 -8.48
+# 11.6 middle of the boat in the room 1.50 0.85 -8.90
+# 13.4 middle of the boat in the room 1.50 0.85 -8.90
+# 21 middle of the boat in the room 1.51 0.92 -8.89
+# Subtest: what the pieces of the room take from the hall, and where the bow ends
+ok 85 - what the pieces of the room take from the hall, and where the bow ends
+  ---
+  duration_ms: 1622.487173
+  type: 'test'
+  ...
+1..85
+# tests 85
+# suites 0
+# pass 74
+# fail 0
+# cancelled 0
+# skipped 11
+# todo 0
+# duration_ms 11139.782731
