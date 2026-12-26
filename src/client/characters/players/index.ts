@@ -310,7 +310,17 @@ export class Body {
     // The aim, seen from the seat.
     direction.set(-Math.sin(s.yaw) * Math.cos(s.pitch), Math.sin(s.pitch), -Math.cos(s.yaw) * Math.cos(s.pitch)).applyQuaternion(other.setFromRotationMatrix(this.seat).invert()); s.yaw = Math.atan2(-direction.x, -direction.z); s.pitch = Math.asin(clamp(direction.y, -1, 1)); return true;
   }
-  dispose(ctx: ClientContext) { ctx.scene.remove(this.group, this.mount); }
+  dispose(ctx: ClientContext) {
+    ctx.scene.remove(this.group, this.mount);
+    this.flesh.rest();
+    this.held.dispose(this.group);
+    this.worn.dispose(this.group);
+    for (const levels of this.shapes) for (const geometry of levels) geometry.dispose();
+    this.skeleton.dispose();
+    // Textures belong to the cached person and the shared wardrobe.
+    const { cloth, skin, limb, hair, brow, glass } = this.materials;
+    for (const material of [cloth, skin, limb, hair, brow, glass]) material.dispose();
+  }
 }
 
 export function create(): ClientModule & { bodies: Map<number, Body> } {
