@@ -328,7 +328,8 @@ export async function run(params: URLSearchParams) {
             !input.isHeld(Button.fire | Button.aim | Button.melee | Button.throwItem) && ctx.snapshot?.objective) {
           view.guide = level.mission.approach(ctx.snapshot.objective.id, position, me, ctx.snapshot);
         }
-        view.update(dt, me, position, level?.world ?? null, ctx.camera, me.vehicle === null ? null : ctx.snapshot?.vehicles.find((v) => v.id === me.vehicle)?.kind);
+        const ride = me.vehicle === null ? undefined : ctx.snapshot?.vehicles.find((v) => v.id === me.vehicle);
+        view.update(dt, me, position, level?.world ?? null, ctx.camera, me.vehicle === null ? null : ride?.kind, false, ride?.occupants[0] === me.id ? ride : null);
         const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, depth: -Infinity, seen: [...position], shake: (n) => view.shake(n), turned: () => (ctx.film?.active ? [0, 0] : input.since(view.zoom)) });
         local.state = me; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.shoulder; view.sights(position, local.seen); const lens = ctx.camera.position.toArray(); local.blow = view.hides(lens); local.blowFar = view.nearest(lens);
         ctx.film?.camera(Math.min(0.1, dt + skippedTime), ctx);

@@ -7,6 +7,7 @@ import { ANIMS } from '../../shared/constants.ts';
 import type { PlayerState, SoldierView, Vec3, VehicleId, VehicleState, WeaponId } from '../../shared/types.ts';
 import { handling, vehicleHeight, withinVehicle } from '../../shared/vehicle.ts';
 import { arm, blocks, CHARGE, gap, HORSE, touches, whole } from './near.ts';
+import { DriveEye } from '../vehicles/view.ts';
 import type { World } from '../../sim/world.ts';
 import { direction, solidRay as solid } from './aim.ts';
 import { kickCurve, SIGNATURES } from '../combat/signatures.ts';
@@ -220,6 +221,8 @@ export class ChaseCamera {
   private idle = 0;
   /** Metres the lens is still further away than on foot since he got out of something. */
   private left = 0;
+  /** How the lens follows whoever sits at the wheel: vehicles/view.ts. */
+  private readonly wheel = new DriveEye();
   private dip = 0;
   private lean = 0;
   private wider = 0;
@@ -311,10 +314,13 @@ export class ChaseCamera {
 
   shake(amount: number) { this.trauma = Math.min(1, this.trauma + amount); }
 
-  update(dt: number, player: PlayerState, shown: Vec3, world: World | null, camera: THREE.PerspectiveCamera, vehicle: VehicleId | null = null, again = false): void {
+  update(dt: number, player: PlayerState, shown: Vec3, world: World | null, camera: THREE.PerspectiveCamera, vehicle: VehicleId | null = null, again = false, /** The car, if he drives it himself. */ car: VehicleState | null = null): void {
     this.time += dt;
     this.sinceShot += dt;
     this.follow(dt, player, shown, world);
+    const road = car && !calm.matches ? this.wheel.update(dt, car, this.yaw, this.idle <= dt * 1.5 || this.lean > 0.01, player.aiming || this.sinceShot < 1, this.pitch) : null;
+    if (!car) this.wheel.leaves();
+    if (road) { this.yaw += road.turn; this.pitch += road.tip; }
     const driving = player.vehicle !== null, down = player.stance === 'downed' || player.stance === 'dead';
     const speed = Math.hypot(player.velocity[0], player.velocity[2]), seat = SEAT[vehicle ?? 'pickup'];
     // The picture takes a third of a second. The gun is on target at once, so the first shot is never late.
@@ -324,7 +330,7 @@ export class ChaseCamera {
     this.pace = ease(this.pace, !driving && speed > 5 ? 1 : 0, 4, dt);
     // Somebody who crouches keeps their head lower than the eyes the simulation gives them. The lens goes down with it, or only the cap is in the picture.
     const low = !driving && player.stance === 'crouch' && !player.under;
-    this.height = ease(this.height, driving ? seat[1] + 0.2 * this.further : low ? 1 + UPRIGHT * this.zoom : swept(player) ? FLOATS : eyeHeight(player) + 0.08, !driving && this.left ? 7 : this.swims ? 4 : 12, dt); this.swims = swept(player) ? 0.5 : Math.max(0, this.swims - dt);
+    this.height = ease(this.height, driving ? seat[1] + 0.2 * this.further - (road?.lower ?? 0) : low ? 1 + UPRIGHT * this.zoom : swept(player) ? FLOATS : eyeHeight(player) + 0.08, !driving && this.left ? 7 : this.swims ? 4 : 12, dt); this.swims = swept(player) ? 0.5 : Math.max(0, this.swims - dt);
     this.low = ease(this.low, low ? 1 : 0, 10, dt);
     // Stairs and kerbs glide instead of stepping. Falls and jumps are followed directly.
     if (this.floor === null || Math.abs(shown[1] - this.floor) > 1.2 || player.stance === 'air') { this.floor = shown[1]; this.climbs.v = 0; }
@@ -339,7 +345,7 @@ export class ChaseCamera {
     this.kick[1] = ease(this.kick[1], this.kickTarget[1], rate, dt);
     const punch = kickCurve(this.sinceShot - dt, this.settle) * (0.35 + 0.65 * settings.shake), [shove, climb, cant] = this.blow;
     this.trauma = Math.max(0, this.trauma - dt * 1.7);
-    const jolt = this.trauma * this.trauma * settings.shake * 0.045, t = this.time * 31;
+    const jolt = (this.trauma * this.trauma + (road?.tremble ?? 0)) * settings.shake * 0.045, t = this.time * 31;
     // The same swing the simulation gives the shots of somebody who hangs by one hand.
     const swing = sway(player);
     this.swing[0] = ease(this.swing[0], swing[0], 20, dt);
@@ -367,7 +373,7 @@ export class ChaseCamera {
     let rise = others + 0.2 * narrow * (1 - this.tight) * (1 - 0.7 * z);
     // Outdoors a standing man fills six tenths of the picture's height, a running one half of it, as in The Last of Us and GTA V.
     // From further away nobody sees the weight on his feet.
-    const far = mix(ROOM, 3.08, this.open * this.open * (3 - 2 * this.open)); let want = driving ? Math.max(seat[0] * 0.6, seat[0] + this.further) : far + (mix(1.25, 1.75, this.open) - far) * z + (0.32 * this.pace * this.open + this.further * (0.3 + 0.7 * this.open) + 0.9 * this.under + 0.5 * this.crush) * (1 - z);
+    const far = mix(ROOM, 3.08, this.open * this.open * (3 - 2 * this.open)); let want = driving ? Math.max(seat[0] * 0.6, seat[0] + this.further + (road?.back ?? 0)) : far + (mix(1.25, 1.75, this.open) - far) * z + (0.32 * this.pace * this.open + this.further * (0.3 + 0.7 * this.open) + 0.9 * this.under + 0.5 * this.crush) * (1 - z);
     // Out of a car and aiming at once: the lens comes in from eight metres in half a second, and not from one picture to the next.
     if (driving) this.left = 1; else if (this.left) { const more = this.back - want; this.left = this.known_ && more > 0.05 && Math.hypot(shown[0] - this.stood[0], shown[2] - this.stood[2]) < 2.5 ? more - Math.min(more * 8, LEAVES) * dt : 0; if (player.aiming || z > 0.4 || this.cramped) want += Math.max(0, this.left); }
     // Looking up for a scene: his head goes into the lower third of the picture.
@@ -504,9 +510,9 @@ export class ChaseCamera {
     const lies = this.lies(dt, player, shown, world, hand); if (lies) camera.position.fromArray(this.position);
     if (this.lifts(dt, player, shown, world, hand[0] + this.glance, hand[1] - this.bows, driving)) camera.position.fromArray(this.position);
     const base_ = { at: [...this.position] as Vec3, yaw: hand[0] + this.glance, pitch: hand[1] - this.bows }, blow = this.blows(dt, player, shown, world, hand, base_); if (blow) camera.position.fromArray(this.position);
-    camera.rotation.set(hand[1] - this.bows, hand[0] + this.glance, cant * punch + this.slant * (driving ? 0 : 1), 'YXZ');
+    camera.rotation.set(hand[1] - this.bows, hand[0] + this.glance, cant * punch + (road?.roll ?? 0) + this.slant * (driving ? 0 : 1), 'YXZ');
     const scope = SCOPED[player.weapon] ?? 0.72;
-    let fov = settings.fov * (1 + (scope - 1) * z) + 3 * this.pace + this.wider * (1 - z) + this.close * (17 - 6 * z) + (driving ? Math.min(8, speed * 0.3) : 0);
+    let fov = settings.fov * (1 + (scope - 1) * z) + 3 * this.pace + this.wider * (1 - z) + this.close * (17 - 6 * z) + (road ? road.wider : driving ? Math.min(8, speed * 0.3) : 0);
     // A wall brought it in at once: then the picture grows wider for that moment, and he becomes larger little by little and not by a leap.
     const half = (v: number) => Math.tan((v * Math.PI) / 360), size = 1 / (Math.max(0.12, ridden) * half(fov)); if (strict || jumped) this.size = size; else {
       this.size = Math.max(this.size * (1 - GROWS * dt), Math.min(this.size * (1 + GROWS * dt), size)); if (size > this.size) { const need = (Math.atan(1 / (Math.max(0.12, ridden) * this.size)) * 360) / Math.PI; fov = Math.max(fov, Math.min(WIDEST, need)); this.size = 1 / (Math.max(0.12, ridden) * half(fov)); }
