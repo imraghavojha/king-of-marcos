@@ -124,9 +124,18 @@ export class Stunts {
     const size = -5 + energy * 7 - (underWords ? 5 : 0);
     if (what === 'creak') { mixer.play(`heave.creak.${m}`, x, y, z, size, OPEN, 1.18 - energy * 0.36); return; }
     if (what === 'crack') { mixer.play(`heave.crack.${m}`, x, y, z, size + 1, OPEN | NOW, 1.15 - energy * 0.25); return; }
-    mixer.play(`heave.${what === 'break' ? 'break' : 'hit'}.${m}`, x, y, z, size + 2, OPEN, 1.14 - energy * 0.24);
+    // The three pieces of floor eight strike dry ground far below the camera.
+    // The shared boom and the settling debris belong to the main slab, once, at contact.
+    const landing = what === 'break' && this.scene.mission.startsWith('09-') && (piece === 'half' || piece === 'stub' || piece === 'things');
+    const flags = landing ? OPEN | NOW : OPEN, delay = landing ? d / 343 : 0;
+    mixer.play(`heave.${what === 'break' ? 'break' : 'hit'}.${m}`, x, y, z, size + 2, flags, 1.14 - energy * 0.24, delay);
     fight.heat = Math.min(1, fight.heat + (0.35 * energy) / (1 + d / 60));
-    if (energy > 0.55 && now - this.boomAt > 0.35) { this.boomAt = now; mixer.play('heave.boom', x, y, z, (energy - 1) * 8 + (what === 'break' ? 2 : 0), OPEN, 1.1 - energy * 0.15); if (d < 60) fight.roarUntil = Math.max(fight.roarUntil, now + 1 + energy * 1.6); }
+    if (energy > 0.55 && now - this.boomAt > 0.35) {
+      this.boomAt = now;
+      mixer.play('heave.boom', x, y, z, (energy - 1) * 8 + (what === 'break' ? 2 : 0), flags, 1.1 - energy * 0.15, delay);
+      if (d < 60) fight.roarUntil = Math.max(fight.roarUntil, now + 1 + energy * 1.6);
+    }
+    if (landing && piece === 'half') mixer.play('collapse.settle', x, y, z, 3, flags, 0.94, delay + 0.4);
     if (energy > 0.3 && d < 45) mixer.play('rubble.trickle', x, y - 1, z, energy * 5 - 3, 0, 1, 0.35 + energy * 0.5);
   }
 

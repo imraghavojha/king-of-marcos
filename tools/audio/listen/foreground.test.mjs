@@ -115,3 +115,22 @@ test('motion alone never turns a starter, even on a broken bridge', () => {
   assert.ok(boat.loops.some(id => id.startsWith('engine.marine.')));
   assert.ok(!boat.loops.includes('tire.roll'));
 });
+
+test('floor eight lands on dry ground, with one travelling boom and a late tail', () => {
+  for (const distance of [36, 50, 120]) {
+    const { scene, heard } = stage();
+    scene.mission = '09-top-down';
+    scene.cues.signal('eight/falls', [0, 1.6, -9]);
+    assert.deepEqual(heard.map(h => h.id), ['collapse.start', 'collapse.fall']);
+    heard.length = 0;
+    scene.stunts.events(['half', 'stub', 'things'].map(piece => ({
+      type: 'heave', what: 'break', piece, position: [0, 1.6 - distance, 0], energy: piece === 'half' ? 1 : 0.2,
+    })));
+    const times = id => heard.filter(h => h.id === id).map(h => h.at);
+    const flight = distance / 343;
+    assert.deepEqual(times('heave.boom'), [flight]);
+    assert.deepEqual(times('heave.break.stone'), [flight, flight, flight]);
+    assert.deepEqual(times('collapse.settle'), [flight + 0.4]);
+    assert.deepEqual(times('splash.big'), []);
+  }
+});
