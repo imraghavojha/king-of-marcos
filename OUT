@@ -1,0 +1,51 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+11-last-mile 0.5 min chase men 3 cases 71 20 s
+11-last-mile 1.0 min chase men 10 cases 113 45 s
+11-last-mile 1.5 min chase men 4 cases 194 67 s
+11-last-mile 2.0 min chase men 0 cases 226 81 s
+11-last-mile 2.5 min chase men 2 cases 254 90 s
+Broken body: player raghav, no number in ground: folds[0], eyeX, chestAt[0], chestV[0], chestA[0], pose.local[0], pose.q[0], pose.p[0], pose.root[0], mountPosition[0], mountQuaternion[0], bends[0]
+11-last-mile 3.0 min chase men 1 cases 297 101 s
+11-last-mile 3.5 min chase men 0 cases 328 110 s
+11-last-mile 4.0 min chase men 0 cases 352 119 s
+11-last-mile 4.5 min chase men 0 cases 376 140 s
+11-last-mile 5.0 min chase men 1 cases 407 157 s
+11-last-mile 5.5 min chase men 0 cases 451 179 s
+11-last-mile 6.0 min garage men 5 cases 510 196 s
+11-last-mile 6.5 min garage men 0 cases 579 375 s
+11-last-mile 7.0 min run men 0 cases 611 427 s
+11-last-mile seed 1: 7.0 min, time, 2585 s of bodies, took 427 s
+7.0 minutes of play
+| Cause | severe | light | seconds in sight | half as deep as, cm | worst, cm |
+|---|---|---|---|---|---|
+| foot slides | 27 | 330 | 43 | 5 | 95 |
+| gun in comrade, bodies too close | 39 | 3 | 28 | 39 | 80 |
+| left hand off the weapon | 21 | 1 | 15 | 57 | 75 |
+| body in car | 10 | 1 | 8 | 33 | 42 |
+| weapon in wall | 3 | 2 | 1 | 39 | 56 |
+| hoof in the ground | 3 | 0 | 1 | 19 | 31 |
+| gun in comrade | 2 | 0 | 0 | 31 | 31 |
+| cape in the horse | 0 | 7 | 9 | 14 | 17 |
+| stands in car himself | 1 | 0 | 1 | 41 | 41 |
+| gun in enemy (dead) | 1 | 0 | 0 | 34 | 34 |
+| weapon in own body | 0 | 4 | 7 | 19 | 20 |
+| shield in wall | 0 | 1 | 0 | 20 | 20 |
+| body in wall | 0 | 1 | 0 | 10 | 10 |
+| stands on a car | 0 | 1 | 0 | 14 | 14 |
+| weapon in horse | 0 | 1 | 2 | 20 | 20 |
+| gun in own body | 0 | 0 | 0 |  |  |
+| stands in the air | 0 | 0 | 0 |  |  |
+| cape in own legs | 0 | 0 | 0 |  |  |
+| gun in car | 0 | 0 | 0 |  |  |
+| rider seat | 0 | 0 | 0 |  |  |
+| leg in the horse | 0 | 0 | 0 |  |  |
+| gun in piece | 0 | 0 | 0 |  |  |
+| shield in enemy | 0 | 0 | 0 |  |  |
+| weapon in comrade | 0 | 0 | 0 |  |  |
+| shield in comrade | 0 | 0 | 0 |  |  |
+| foot in the ground | 0 | 0 | 0 |  |  |
+| weapon in comrade (dead) | 0 | 0 | 0 |  |  |
+| gun in wall | 0 | 0 | 0 |  |  |
+| body in piece | 0 | 0 | 0 |  |  |
+BODIES 86024 pictures of players, the net caught 1
+  1 x player: no number in ground: folds[#], eyeX, chestAt[#], chestV[#], chestA[#], pose#local[#], pose#q[#], pose#p[#], po
