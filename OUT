@@ -1,0 +1,157 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: the two nearest who stand free, the nearest first
+ok 1 - the two nearest who stand free, the nearest first
+  ---
+  duration_ms: 1.370218
+  type: 'test'
+  ...
+# Subtest: nobody who strikes, nobody a storey higher, nobody far away
+ok 2 - nobody who strikes, nobody a storey higher, nobody far away
+  ---
+  duration_ms: 0.156609
+  type: 'test'
+  ...
+# Subtest: two at the same distance are both taken
+ok 3 - two at the same distance are both taken
+  ---
+  duration_ms: 0.116028
+  type: 'test'
+  ...
+# Subtest: put further along the edge he hangs from, he is there at once, and the net has nothing to catch
+ok 4 - put further along the edge he hangs from, he is there at once, and the net has nothing to catch
+  ---
+  duration_ms: 910.728099
+  type: 'test'
+  ...
+# Subtest: who pulls himself along keeps his holds: his body lags behind his hands and they go one after the other
+ok 5 - who pulls himself along keeps his holds: his body lags behind his hands and they go one after the other
+  ---
+  duration_ms: 108.706686
+  type: 'test'
+  ...
+# BODIES 755 pictures of players, the net caught 0
+# Subtest: straight on, the hooves do what the clip does
+ok 6 - straight on, the hooves do what the clip does
+  ---
+  duration_ms: 1585.385797
+  type: 'test'
+  ...
+# Subtest: beside its head and backward a hoof that is down stands
+ok 7 - beside its head and backward a hoof that is down stands
+  ---
+  duration_ms: 1328.698643
+  type: 'test'
+  ...
+# Subtest: when it stops, starts and changes its gait no hoof slides and none sinks in
+ok 8 - when it stops, starts and changes its gait no hoof slides and none sinks in
+  ---
+  duration_ms: 561.488517
+  type: 'test'
+  ...
+# Subtest: the horse looks the way it goes, slowly, and its rider still looks at you
+ok 9 - the horse looks the way it goes, slowly, and its rider still looks at you
+  ---
+  duration_ms: 0.896989
+  type: 'test'
+  ...
+# Subtest: at the border of two gaits it does not flicker
+ok 10 - at the border of two gaits it does not flicker
+  ---
+  duration_ms: 0.464196
+  type: 'test'
+  ...
+# Subtest: who kneels, sits or lies is as high as his clip has him, and who swims or hangs over an edge gets no standing feet
+ok 11 - who kneels, sits or lies is as high as his clip has him, and who swims or hangs over an edge gets no standing feet
+  ---
+  duration_ms: 666.443805
+  type: 'test'
+  ...
+# Subtest: whoever is thrown down on drawn mud lies on top of it
+ok 12 - whoever is thrown down on drawn mud lies on top of it
+  ---
+  duration_ms: 2538.972337
+  type: 'test'
+  ...
+# Subtest: whoever crawls, falls, rolls, kneels or gets up does it on the ground and not in it
+ok 13 - whoever crawls, falls, rolls, kneels or gets up does it on the ground and not in it
+  ---
+  duration_ms: 4207.951807
+  type: 'test'
+  ...
+# Subtest: the pack stays behind when he starts, comes on when he stops, bobs with the step and then hangs still; so does the hem
+ok 14 - the pack stays behind when he starts, comes on when he stops, bobs with the step and then hangs still; so does the hem
+  ---
+  duration_ms: 4019.921638
+  type: 'test'
+  ...
+# Subtest: eyes look at what matters, effort and pain fade over seconds, and the mouth breathes with the chest
+not ok 15 - eyes look at what matters, effort and pain fade over seconds, and the mouth breathes with the chest
+  ---
+  duration_ms: 9616.646873
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030722-12079/tree/tests/characters/players-mien.test.ts:8:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    a friend who speaks: eyes are on it 44% of the time, not 45 to 92
+    
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030722-12079/tree/tests/characters/players-mien.test.ts:10:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: hanging, climbing, leaping, being held, hooked and dragged: hands stay on their holds and nothing jumps
+ok 16 - hanging, climbing, leaping, being held, hooked and dragged: hands stay on their holds and nothing jumps
+  ---
+  duration_ms: 7261.094012
+  type: 'test'
+  ...
+# Subtest: every player is whole at every level of detail, in the poses of play
+ok 17 - every player is whole at every level of detail, in the poses of play
+  ---
+  duration_ms: 9485.282129
+  type: 'test'
+  ...
+# Subtest: the riding cape ends at the hips, hangs on no thigh and leaves the long one as it was
+ok 18 - the riding cape ends at the hips, hangs on no thigh and leaves the long one as it was
+  ---
+  duration_ms: 456.744839
+  type: 'test'
+  ...
+# Subtest: who rides wears the short one, who walks the long one
+ok 19 - who rides wears the short one, who walks the long one
+  ---
+  duration_ms: 544.388322
+  type: 'test'
+  ...
+# Subtest: the tail of a horse in a cloth hangs behind the cloth, at a gallop too
+ok 20 - the tail of a horse in a cloth hangs behind the cloth, at a gallop too
+  ---
+  duration_ms: 1785.535351
+  type: 'test'
+  ...
+# Subtest: whoever dies on a stair with an open side does not hang from it by a leg
+ok 21 - whoever dies on a stair with an open side does not hang from it by a leg
+  ---
+  duration_ms: 4368.40796
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 20
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19513.553313
