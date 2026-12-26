@@ -134,7 +134,11 @@ export class Cues {
     if (told.bed) this.beds.set(name, { hit: told.bed, at: place ?? spot(scene, told, part, name), until: scene.mixer.now + (told.for ?? 10), where: told.follows && !place ? () => spot(scene, told, part, name) : undefined });
     // Below zero: first the sound itself, then nothing for that long.
     if (told.hush) { if (told.hush > 0) this.hush(told.hush); else this.hush(-told.hush, 1.3); }
-    if (told.hits) this.ring(told.hits.map(([id, ...rest]) => [fill(id), ...rest]), place ?? spot(scene, told, part, name));
+    if (told.hits) {
+      // His stick guides the player every 17 ticks. Vary the pressure, never the beat or its position.
+      const trim = name === 'fire/taps' ? ((scene.ctx.snapshot?.tick ?? 0) % 7) * 0.25 : 0;
+      this.ring(told.hits.map(([id, db = 0, ...rest]) => [fill(id), db - trim, ...rest]), place ?? spot(scene, told, part, name));
+    }
     return true;
   }
 

@@ -60,3 +60,58 @@ test('a rout yields to dialogue, while the horn remains an unmasked warning', ()
   assert.equal(starts[0][14], 8);
   assert.equal(starts[0][16], -10);
 });
+
+test('the cane guides every 17 ticks, and walking adds only feet', () => {
+  const { scene, ctx } = stage(), heard = [];
+  scene.mission = '12-quiet-floor';
+  scene.mixer.play = (...args) => heard.push(args);
+  const at = [3, 4, -8];
+  for (let i = 1; i <= 8; i++) {
+    ctx.snapshot.tick = i * 17;
+    scene.cues.signal('fire/taps', at);
+    if (i === 4) scene.cues.signal('fire/cane', at);
+  }
+  const taps = heard.filter(([id]) => id === 'tell.tap');
+  assert.equal(taps.length, 8);
+  assert.deepEqual(heard.filter(([id]) => id === 'foot.concrete').map(h => h[7]).map(t => Math.round(t * 100)), [30, 72, 114, 156, 198, 240]);
+  assert.ok(new Set(taps.map(h => h[4])).size > 1);
+  for (const [, x, y, z, db, flags, rate, delay] of taps) {
+    assert.deepEqual([x, y, z], at);
+    assert.ok(db >= 0.5 && db <= 2);
+    assert.equal(delay, 0);
+    assert.equal(rate, 1);
+    assert.equal(flags, taps[0][5]);
+  }
+});
+
+test('motion alone never turns a starter, even on a broken bridge', () => {
+  function listen(kind, occupants, speed, details = {}) {
+    const { scene, ctx } = stage(), starts = [], loops = [];
+    scene.mixer.play = id => starts.push(id);
+    scene.mixer.hold = (_, id) => loops.push(id);
+    ctx.snapshot.vehicles = [{ id: 4, kind, position: [0, 0, -4], occupants, health: 100, steer: 0,
+      velocity: [0, 0, speed], ...details }];
+    scene.garage.update(0.1);
+    scene.garage.update(0.1);
+    return { starters: starts.filter(id => id === 'engine.start').length, loops };
+  }
+  for (const held of [0, 8]) {
+    const carried = listen('pickup', [], 4, { held });
+    assert.equal(carried.starters, 0);
+    assert.deepEqual(carried.loops, []);
+  }
+  const horse = listen('horse', [0], 4);
+  assert.equal(horse.starters, 0);
+  assert.deepEqual(horse.loops, []);
+  const rolling = listen('sedan', [], 5);
+  assert.equal(rolling.starters, 0);
+  assert.ok(rolling.loops.includes('tire.roll'));
+  const runaway = listen('pickup', [], 8, { runaway: 999 });
+  assert.equal(runaway.starters, 0);
+  assert.ok(runaway.loops.some(id => id.startsWith('engine.v8.')));
+  assert.equal(listen('pickup', [0], 0).starters, 1);
+  const boat = listen('glassBoat', [0], 3);
+  assert.equal(boat.starters, 0);
+  assert.ok(boat.loops.some(id => id.startsWith('engine.marine.')));
+  assert.ok(!boat.loops.includes('tire.roll'));
+});

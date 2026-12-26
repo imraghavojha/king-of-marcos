@@ -115,12 +115,14 @@ export class Garage {
     const { ctx, mixer } = this.scene;
     for (const v of ctx.snapshot?.vehicles ?? []) {
       const [x, y, z] = v.position, d = mixer.distance(x, y, z);
+      // A course piece supplies this vehicle's motion and impact sounds.
+      if (v.held !== undefined) { this.cars.delete(v.id); continue; }
       if (d > 220) continue;
       let c = this.cars.get(v.id);
       if (!c) this.cars.set(v.id, (c = { revs: 0, speed: 0, vx: v.velocity[0], vz: v.velocity[2], crash: 0, on: false, steady: 0, gear: 0, keys: ['a', 'b', 'tire', 'skid'].map((k) => `car:${v.id}:${k}`) }));
       const speed = Math.hypot(v.velocity[0], v.velocity[2]), jolt = Math.hypot(v.velocity[0] - c.vx, v.velocity[2] - c.vz);
       const running = v.health > 0 && (v.occupants.length > 0 || speed > 0.8);
-      if (running && !c.on && ENGINES[v.kind] && v.kind !== 'glassBoat') mixer.play('engine.start', x, y, z);
+      if (running && !c.on && v.occupants.length && ENGINES[v.kind] && v.kind !== 'glassBoat') mixer.play('engine.start', x, y, z);
       c.on = running;
       if (v.kind !== 'horse' && jolt > 4.5 && mixer.now > c.crash) { c.crash = mixer.now + 0.5; if (jolt > 8) mixer.play('car.crash', x, y, z, Math.min(3, jolt / 3 - 4)); else mixer.play('car.hit', x, y, z); }
       const push = (speed - c.speed) / 0.05;
