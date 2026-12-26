@@ -1,0 +1,35 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+landmark-rec: building 3, 2969 panels, 29 stair rails
+688 stair rails, 26 tiles written
+450 stair rails, 26 tiles written
+789 stair rails, 28 tiles written
+TAP version 13
+# Subtest: from the floor to the bridge on foot, by the west stairs
+not ok 1 - from the floor to the bridge on foot, by the west stairs
+  ---
+  duration_ms: 4470.540825
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00012025-62758/tree/tests/missions/home-court.test.ts:390:1'
+  failureType: 'testCodeFailure'
+  error: '-10.1 -0.1 4.0'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00012025-62758/tree/tests/missions/home-court.test.ts:397:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5626.315121
