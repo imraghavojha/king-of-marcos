@@ -1,0 +1,11 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1226-0547; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+0 position writes
+05-still-water 4 1 15164 true  842s yes 109448 player animator at 60 Hz 31 blows 895 cases
+tow 17 hall gives s31 3249 3306 0.041 src/sim/heave.ts:366 heaveTick constant speed
+lift 21 house 5 p0 8831 8863 0.0269 swept/current src/shared/stunts.ts:69 to rise
+float 27 call 9 askipper 14964 15108 1.3244 src/client/stage/missions/05.ts:432 posed clearance
+jerk 750 reeds 6 s93 9819 9822 3.6006 content/missions/05-still-water/reeds.ts:41 put change in speed
+through 7 coats 1 p2 471 476 0.3397 src/shared/movement.ts:715 walk tree trunk, only drawn
+snap 28 house 5 p1 8381 8382 0.4159 swept/current src/shared/stunts.ts:69 to hip shift
+statue 34 hall flood s11 3781 3792 0.5 content/missions/05-still-water/room.ts:351 placed bars floor 7.19m
+slide 11 ride 8 p3 12886 12894 0.2812 src/shared/movement.ts:715 walk ball of shoe
