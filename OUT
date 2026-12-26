@@ -1,0 +1,11 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1226-0547; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+7647 position writes
+13-bus-loop 4 1 13807 true  237s yes 105414 player animator at 60 Hz 4 blows 534 cases
+tow 0 
+lift 53 out 3 s303 13638 13644 0.003 src/sim/kick.ts:267 flying rise
+float 36 tower 2 s445 8529 8540 1.6046 src/sim/kick.ts:267 flying clearance
+jerk 311 tower tips p0 10439 10441 17.261 grip/lip src/shared/stunts.ts:69 to change in speed
+through 29 out 3 s3007 13176 13186 0.393 src/sim/army.ts:1544 armyTick tree trunk, only drawn
+snap 96 rain 0 s36 1157 1157 0.0333 src/sim/army.ts:745 armyTick down to upright
+statue 1 tower falls p2 10622 10633 0.9 src/sim/players.ts:421 player state (writer unknown) keep above 3.98m
+slide 8 queue 1 p0 3175 3219 0.1133 src/shared/movement.ts:715 walk ball of shoe
