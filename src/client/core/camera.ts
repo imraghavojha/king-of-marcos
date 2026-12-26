@@ -530,6 +530,9 @@ export class ChaseCamera {
   }
 
   /** What hit him, until half a second after he is up again: a car or a horse. It stays in the picture and does not fade, see near.ts. */
+  /** A shove can be reported every half second for as long as the same car pushes him. */
+  private shoving: Culprit | null = null;
+  private get shoved(): boolean { return !!this.shoving && this.shoving === this.culprit; }
   culprit: Culprit | null = null; private since_ = 0; private readonly it: Hit = { at: [0, 0, 0], v: [0, 0, 0] }; private known = false;
   /** Something has touched him. Whoever draws the game says so, and whoever measures the lens. */
   touched(e: { what: string; cause?: string; by?: number; at?: Vec3 }): void {
@@ -537,7 +540,11 @@ export class ChaseCamera {
     if (e.cause === 'vehicle') { let best = 6; for (const v of this.others?.vehicles ?? []) { const d = Math.hypot(v.position[0] - at[0], v.position[2] - at[2]); if (d < best && v.kind !== 'glassBoat') { best = d; found = { car: true, id: v.id }; } } }
     else if (e.by !== undefined && this.army) { const v = this.army; for (let i = 0; i < v.count; i++) if (v.id[i] === e.by && v.flags[i] & 8) found = { car: false, id: e.by }; }
     const known = !!found && !!had?.whole && had.id === found.id && had.car === found.car;
-    if (found && (found.id !== this.culprit?.id || found.car !== this.culprit.car)) { this.culprit = found; this.known = false; } if (found) { this.threw = known || e.what !== 'stagger'; this.since_ = 0; this.touch = 0; }
+    if (found && (found.id !== this.culprit?.id || found.car !== this.culprit.car)) { this.culprit = found; this.known = false; }
+    if (found && this.culprit) {
+      this.shoving = found.car && (e.what === 'shove' || e.what === 'stagger') ? this.culprit : null;
+      this.threw = known || e.what !== 'stagger'; this.since_ = 0; this.touch = 0;
+    }
   }
   /** Seconds since the touch, 9 before it. */ private touch = 9; /** It struck him. A horse that walks into him and only makes him stagger was not seen coming, and is no blow: it goes for the lens like any other. */ private threw = false; /** It is about to touch him and would stand in the view: the lens goes aside. */ private steps = false;
   /** Riders near him: where they were, at which step of the game, and metres a second. */ private readonly riders = new Map<number, { x: number; z: number; tick: number; v: Vec3 }>();
@@ -549,7 +556,10 @@ export class ChaseCamera {
     this.touch = Math.min(9, this.touch + dt); const his = player.velocity, { others, army } = this, may = player.vehicle === null && !player.floored && !this.down?.falls && player.stance !== 'dead' && player.stance !== 'downed' && this.touch > 0.5; let soon = Infinity, found: Culprit | null = null, bars = false;
     const ask = (car: boolean, id: number, at: Vec3, yaw: number, half: readonly [number, number], tall: number, v: Vec3, reach = 0) => {
       if (this.culprit && this.culprit.id === id && this.culprit.car === car && this.touch < 9) { const hips: Vec3 = this.down ? [shown[0] + this.down.hips[0], shown[1], shown[2] + this.down.hips[2]] : shown; this.culprit.met = true; this.culprit.whole = this.threw && whole(gap(at, yaw, half, hips), this.touch, (hips[0] - at[0]) * (v[0] - his[0]) + (hips[2] - at[2]) * (v[2] - his[2]) > 1); }
-      if (!may) return; const t = touches(at, yaw, half, v, shown, his, reach); if (t >= CHARGE) return; if (t < soon) { soon = t; found = { car, id, whole: true }; } const sure = touches(at, yaw, half, v, shown, his, reach, 0.5); if (sure < CHARGE && blocks(at, yaw, half, tall, v, shown, his, this.position, sure)) bars = true;
+      // Below the knockdown speed in sim/cars.ts, keep the shoulder from the outset.
+      // A faster glancing shove is also settled once reported, until this contact expires.
+      if (!may || (car && (Math.hypot(v[0], v[2]) < 15 / 3.6 || (this.shoved && this.culprit?.id === id)))) return;
+      const t = touches(at, yaw, half, v, shown, his, reach); if (t >= CHARGE) return; if (t < soon) { soon = t; found = { car, id, whole: true }; } const sure = touches(at, yaw, half, v, shown, his, reach, 0.5); if (sure < CHARGE && blocks(at, yaw, half, tall, v, shown, his, this.position, sure)) bars = true;
     };
     for (const v of others?.vehicles ?? []) if (v.kind !== 'glassBoat' && v.id !== player.deck && Math.hypot(v.position[0] - shown[0], v.position[2] - shown[2]) < 30) ask(true, v.id, v.position, 2 * Math.atan2(v.rotation[1], v.rotation[3]), [handling[v.kind].width, handling[v.kind].length], vehicleHeight[v.kind], v.velocity);
     const now = others?.tick; if (army && now !== undefined) for (let i = 0; i < army.count; i++) {
@@ -558,7 +568,7 @@ export class ChaseCamera {
       ask(false, id, [x, army.y[i], z], army.yaw[i], HORSE, 2.5, r.v, arm(army.anim[i]));
     }
     const next = found as Culprit | null; if (next) { if (this.culprit?.id !== next.id || this.culprit.car !== next.car) this.known = false; this.culprit = next; this.since_ = 0.5; this.touch = 9; }
-    // Merely shoved he stays on his feet: the lens is on its way back once the two are apart, not at the touch itself.
+    if (this.shoved && !player.floored && !this.down?.falls && player.stance !== 'dead' && player.stance !== 'downed') this.steps = false;
     this.steps = !!this.culprit && (this.touch === 9 ? this.steps || bars : this.steps && this.touch < STAYS); this.fallen.keeps = this.steps || (this.fallen.keeps && !!this.culprit); this.fallen.before = this.steps && this.touch === 9;
   }
   /** Where he was drawn last. */ private readonly shown_: Vec3 = [0, 0, 0];
@@ -590,7 +600,7 @@ export class ChaseCamera {
     const blocked = body?.falls && left <= GIVES && (Math.hypot(this.position[0] - shown[0], this.position[1] - shown[1] - 1, this.position[2] - shown[2]) < 2 ||
       this.others?.vehicles.some(v => v.kind !== 'glassBoat' && withinVehicle(v, shown[0], shown[2], 0.25)));
     const on = (out || left > GIVES || !!blocked || this.steps) && (!player.aiming || (!!body?.falls && this.sinceShot > 0.4)) && free;
-    f.update(dt, body, on, shown, [hand[0], hand[1]], this.position, this.around, player.aiming || (!left && Math.hypot(player.velocity[0], player.velocity[2]) > 2), this.hits(dt, lost, shown));
+    f.update(dt, body, on, shown, [hand[0], hand[1]], this.position, this.around, (!lost && this.shoved) || player.aiming || (!left && Math.hypot(player.velocity[0], player.velocity[2]) > 2), this.hits(dt, lost, shown));
     const k = f.much, frame = body?.falls && free && !player.aiming && left <= GIVES;
     if (!k && !frame) { this.turned = null; return 0; }
     for (let i = 0; i < 3; i++) this.position[i] = mix(this.position[i], f.place[i], k); {
@@ -628,7 +638,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
   }
   /** A checkpoint can replay the very same piece and hit ID. Forget the old fall and the player's override of that one shot. */
   resetImpacts() {
-    this.strike = this.culprit = this.down = this.turned = null;
+    this.strike = this.shoving = this.culprit = this.down = this.turned = null;
     this.pushed = [0, 0];
     this.finds = new Strikes();
     this.blowLens = new BlowLens();

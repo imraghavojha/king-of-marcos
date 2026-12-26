@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { ChaseCamera, CLIMBS } from './camera.ts';
 import { follow } from './fallen.ts';
 import { newMotion } from '../../shared/movement.ts';
@@ -117,4 +118,29 @@ test('a slow car nudges him from behind while he stays on his feet: the lens sta
     assert.ok(Math.hypot(...rows[i].lens.map((x, j) => x - rows[i - 1].lens[j])) < 0.35, 'no jump');
   }
   assert.ok(nearest >= 1.1, `only ${nearest.toFixed(2)} m from his head`);
+});
+
+for (const [kmh, offset, what] of [[13, 0, 'shove'], [18, 1.15, 'stagger']] as const) test(`three seconds of shoves from the same sedan at ${kmh} km/h keep his head in the walking picture`, () => {
+  const camera = new ChaseCamera(), lens = new PerspectiveCamera(60, 16 / 9, 0.08, 100);
+  const at: [number, number, number] = [0, 0, 0], speed = kmh / 3.6;
+  const player = { id: 0, position: at, velocity: [0, 0, 0], health: 100, stance: 'stand', floored: 0, vehicle: null, aiming: false, weapon: 'knife', motion: newMotion(), yaw: 0 };
+  camera.yaw = camera.pitch = 0;
+  let height = 0, turn = 0, edge = 0, late = 0;
+  for (let k = -120; k < 180; k++) {
+    // As in the filmed row, the sedan appears 28 frames before contact. It carries him along its bumper.
+    at[2] = -speed * Math.max(0, k) / 60;
+    const car = { id: 7, kind: 'sedan', position: [offset, 0, 2.65 - speed * k / 60], velocity: [0, 0, -speed], rotation: [0, 0, 0, 1] };
+    camera.others = { tick: 100 + Math.floor(k / 2), vehicles: k < -28 ? [] : [car], players: [] } as never;
+    if (k >= 0 && k % 30 === 0) camera.touched({ what, cause: 'vehicle', at });
+    camera.down = { hips: [0, 1, 0], head: [0, 1.6, 0], falls: false };
+    camera.update(1 / 60, player as never, at, null, lens);
+    if (k < -28) continue;
+    const head = new Vector3(0, 1.6, at[2]).project(lens);
+    height = Math.max(height, lens.position.y);
+    turn = Math.max(turn, Math.abs(lens.rotation.y));
+    assert.ok(Math.abs(head.z) <= 1, `head outside the clipping planes at frame ${k}`);
+    edge = Math.max(edge, Math.abs(head.x), Math.abs(head.y));
+    if (k >= 36) late = Math.max(late, (camera as unknown as { fallen: { much: number } }).fallen.much);
+  }
+  assert.ok(height <= 2.6 && turn < Math.PI / 2 && edge <= 1 && late === 0, `height ${height}, turn ${turn}, head ${edge}, fall mix ${late}`);
 });
