@@ -1,0 +1,4 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1338; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+
+slowest: tests/missions/top-down-2.test.ts 1201.0 s, tests/missions/life-11.test.ts 337.4 s, tests/missions/every-1.test.ts 309.3 s, tests/missions/explore.test.ts 140.7 s, tests/missions/office-bench.test.ts 121.9 s, tests/missions/water-tide.test.ts 118.2 s
+12 files: 95 pass, 0 fail, 0 skip, in 661 s with 4 at once
