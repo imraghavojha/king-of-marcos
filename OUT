@@ -1,0 +1,4 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+GAME {"mission":"07-high-water","crew":1,"seed":1,"ended":true,"minutes":12.69,"downs":1,"last":"","stopped":"","own":[],"acts":{"rain":16,"bed":22,"dam":81,"drum":140,"water":66,"tide":98,"lake":87,"horse":88,"drift":144,"after":19}}
+GAME {"mission":"07-high-water","crew":1,"seed":2,"ended":true,"minutes":14.11,"downs":1,"last":"","stopped":"","own":[],"acts":{"rain":16,"bed":50,"dam":130,"drum":94,"water":69,"tide":91,"lake":69,"horse":164,"drift":144,"after":19}}
+GAME {"mission":"07-high-water","crew":1,"seed":3,"ended":true,"minutes":19.16,"downs":1,"last":"","stopped":"","own":[],"acts":{"rain":22,"bed":171,"dam":423,"drum":27,"water":73,"tide":101,"lake":85,"horse":85,"drift":144,"after":19}}
