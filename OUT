@@ -1,0 +1,182 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: the first row of the stadium: board and rail as high as they are drawn, stairs and ways in free
+ok 1 - the first row of the stadium: board and rail as high as they are drawn, stairs and ways in free
+  ---
+  duration_ms: 0.890894
+  type: 'test'
+  ...
+# Subtest: a car throws him, open: whole, near the middle, over the ground one sees
+not ok 2 - a car throws him, open: whole, near the middle, over the ground one sees
+  ---
+  duration_ms: 3902.65064
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030726-33423/tree/tests/characters/fallen.test.ts:16:38'
+  failureType: 'testCodeFailure'
+  error: 'open car 90              down 2.5 s, hidden 0.00, partly 0.05, not whole 0.00, off the middle 0.00 s, over ground 0.99 m, far 3.6, looks down 15, fast 8.7, jolt 8.4, turns 2.4'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    open (file:///root/.cache/kom-run/1226-00030726-33423/tree/tests/characters/fallen.test.ts:10:362)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030726-33423/tree/tests/characters/fallen.test.ts:17:150)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a car throws him, mud: whole, near the middle, over the ground one sees
+not ok 3 - a car throws him, mud: whole, near the middle, over the ground one sees
+  ---
+  duration_ms: 381.007417
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030726-33423/tree/tests/characters/fallen.test.ts:16:38'
+  failureType: 'testCodeFailure'
+  error: 'mud car 0                down 2.5 s, hidden 0.00, partly 0.00, not whole 0.00, off the middle 0.18 s, over ground 0.74 m, far 3.4, looks down 14, fast 8.7, jolt 10.0, turns 2.0'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    open (file:///root/.cache/kom-run/1226-00030726-33423/tree/tests/characters/fallen.test.ts:10:362)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030726-33423/tree/tests/characters/fallen.test.ts:17:150)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: slow and uneven machines, and he runs off at once
+not ok 4 - slow and uneven machines, and he runs off at once
+  ---
+  duration_ms: 605.303574
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030726-33423/tree/tests/characters/fallen.test.ts:19:1'
+  failureType: 'testCodeFailure'
+  error: '{"rhythm":[4]}           down 2.5 s, hidden 0.00, partly 0.00, not whole 0.00, off the middle 0.07 s, over ground 0.99 m, far 3.5, looks down 15, fast 6.0, jolt 5.4, turns 1.5'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    open (file:///root/.cache/kom-run/1226-00030726-33423/tree/tests/characters/fallen.test.ts:10:362)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030726-33423/tree/tests/characters/fallen.test.ts:20:181)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: at a wall, in a corner, in an alley: seen, and never in the ground
+ok 5 - at a wall, in a corner, in an alley: seen, and never in the ground
+  ---
+  duration_ms: 3387.385475
+  type: 'test'
+  ...
+# Subtest: nothing solid between them: never hidden, and no whirl at a wall or in a corner
+not ok 6 - nothing solid between them: never hidden, and no whirl at a wall or in a corner
+  ---
+  duration_ms: 432.795445
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030726-33423/tree/tests/characters/fallen.test.ts:25:1'
+  failureType: 'testCodeFailure'
+  error: 'wall blast 0             down 1.7 s, hidden 0.00, partly 0.00, not whole 0.28, off the middle 0.00 s, over ground 1.56 m, far 3.7, looks down 22, fast 11.3, jolt 8.8, turns 7.5'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030726-33423/tree/tests/characters/fallen.test.ts:26:257)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: he aims while he is still getting up: he stays in the picture
+ok 7 - he aims while he is still getting up: he stays in the picture
+  ---
+  duration_ms: 1295.195134
+  type: 'test'
+  ...
+# Subtest: nobody stays hanging across a railing or comes down behind it, throws 1
+ok 8 - nobody stays hanging across a railing or comes down behind it, throws 1
+  ---
+  duration_ms: 7492.717035
+  type: 'test'
+  ...
+# Subtest: nobody stays hanging across a railing or comes down behind it, throws 2
+ok 9 - nobody stays hanging across a railing or comes down behind it, throws 2
+  ---
+  duration_ms: 3417.463858
+  type: 'test'
+  ...
+# Subtest: nobody stays hanging across a railing or comes down behind it, throws 3
+ok 10 - nobody stays hanging across a railing or comes down behind it, throws 3
+  ---
+  duration_ms: 2181.236883
+  type: 'test'
+  ...
+# Subtest: nobody stays hanging across a railing or comes down behind it, throws 6
+ok 11 - nobody stays hanging across a railing or comes down behind it, throws 6
+  ---
+  duration_ms: 3206.266588
+  type: 'test'
+  ...
+# Subtest: nobody stays hanging across a railing or comes down behind it, throws 9
+ok 12 - nobody stays hanging across a railing or comes down behind it, throws 9
+  ---
+  duration_ms: 1254.513058
+  type: 'test'
+  ...
+# Subtest: nobody is thrown into the air by what he falls against
+ok 13 - nobody is thrown into the air by what he falls against
+  ---
+  duration_ms: 4611.291749
+  type: 'test'
+  ...
+# Subtest: a car takes him along and does not drive through him
+ok 14 - a car takes him along and does not drive through him
+  ---
+  duration_ms: 418.398792
+  type: 'test'
+  ...
+# Subtest: a car that never touches him takes his legs away at once
+ok 15 - a car that never touches him takes his legs away at once
+  ---
+  duration_ms: 163.17055
+  type: 'test'
+  ...
+# Subtest: a car in the game itself turns him over its bonnet, it does not push him along upright
+not ok 16 - a car in the game itself turns him over its bonnet, it does not push him along upright
+  ---
+  duration_ms: 1874.070243
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030726-33423/tree/tests/characters/thrown.test.ts:38:1'
+  failureType: 'testCodeFailure'
+  error: 'from 180: a joint of his is 0.13 m inside of the road'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030726-33423/tree/tests/characters/thrown.test.ts:41:192)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: over a low wall goes all of him, and none of him through it
+ok 17 - over a low wall goes all of him, and none of him through it
+  ---
+  duration_ms: 270.754795
+  type: 'test'
+  ...
+# Subtest: the dead lie still, also when others step over them
+ok 18 - the dead lie still, also when others step over them
+  ---
+  duration_ms: 1753.227279
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 13
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 17702.718062
