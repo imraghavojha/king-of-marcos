@@ -4,6 +4,7 @@
 export interface Thing {
   kind: 'wall' | 'rail' | 'car' | 'man';
   x: number; y: number; z: number; hx: number; hy: number; hz: number; yaw: number; vx: number; vz: number;
+  /** A horse: a wall as long as it is, that walks. Whoever falls beside it does not fall against it. */ horse?: boolean;
 }
 export interface Ground {
   /** Whose turn it is: Body.who. */ who?: number;

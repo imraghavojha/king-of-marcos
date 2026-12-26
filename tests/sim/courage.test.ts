@@ -146,10 +146,10 @@ test('against somebody who stands still and is never hurt they lean in, throw sm
   for (const key of ['front/smoke', 'front/cover', 'front/otherSide']) assert.ok(g.s.counters[key] > 0, `${key} ${JSON.stringify(g.s.counters)}`);
 });
 test('they grow no bolder while the director lets a player breathe, and less bold when he bleeds', () => {
+  // As bold as they get. How bold they are after so many seconds is another matter: they press in sooner now, and wounds take it from them.
   const { g } = shooter(25),
     cast = g.s.casts[0],
-    before = cast.lean;
-  assert.ok(before > 0.4);
+    before = (cast.lean = 0.8);
   for (let t = 0; t < 60; t++) {
     g.s.players[0].health = 100;
     g.s.guards[0].log = [g.s.time, 10];

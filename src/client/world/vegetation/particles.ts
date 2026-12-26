@@ -53,6 +53,13 @@ export class Particles {
   flame(p: Vec3, size: number): void { this.soft(p, size, 0); if (Math.random() < 0.3) this.soft([p[0], p[1] + size, p[2]], size * 2, 1); }
   dust(p: Vec3, size: number): void { this.soft(p, size, 1); }
 
+  reset(): void {
+    this.live = this.fires = this.next = this.fnext = 0;
+    this.life.fill(0); this.flife.fill(0);
+    this.a.array.fill(0); this.fa.array.fill(0);
+    this.a.needsUpdate = this.fa.needsUpdate = true;
+  }
+
   update(dt: number, wind: Vec3): void {
     if (this.fires) {
       this.fires = 0; for (let i = 0; i < 96; i++) if (this.flife[i] > 0) { const o = i * 4, age = (this.fb.array[o + 1] += dt / this.flife[i]), smoke = this.fb.array[o] > 0; if (age >= 1) { this.flife[i] = 0; this.fa.array[o + 3] = 0; } else { this.fa.array[o] += wind[0] * dt * 0.4; this.fa.array[o + 2] += wind[2] * dt * 0.4; this.fa.array[o + 1] += dt * (smoke ? 0.6 : 0.9); if (smoke) this.fa.array[o + 3] += dt * 1.2; this.fires = 1; } } this.fa.needsUpdate = this.fb.needsUpdate = true;

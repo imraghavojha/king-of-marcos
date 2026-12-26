@@ -219,7 +219,12 @@ export class Site {
       pitch,
       props: { panel, build, storey, size, ...rest, ...(supports ? { supports: supports.map((v) => v.name).join(',') } : {}) },
     });
-    obj.global = new Draw(obj.channels, ([x, y, z]) => turn([x - p[0], y - p[1], z - p[2]], -a));
+    // Out of the turn first, then out of the tilt: a flight drawn in building axes lies on its own slab.
+    const c = cos(pitch), t = sin(pitch);
+    obj.global = new Draw(obj.channels, (q) => {
+      const [x, y, z] = turn([q[0] - p[0], q[1] - p[1], q[2] - p[2]], -a);
+      return pitch ? [x, y * c + z * t, z * c - y * t] : [x, y, z];
+    });
     this.panels.push(obj);
     return obj;
   }

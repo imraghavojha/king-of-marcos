@@ -135,11 +135,13 @@ def units(spec):
     return sum(a * target(f"expression/units/caucasian/{n}") for n, a in spec.items())
 
 
-# Face morphs the game blends, in this order.
+# Face morphs the game blends, in this order. Compressing and drawing back the lips lifts their corners, and a man who strains or suffers then seems to
+# laugh. Depression pulls them down again. Only relief may smile. MOOD goes up when these change, so that the game knows what a body can do.
+MOOD = 2
 EXPR = {
     "blink": {"eye-left-closure": 1, "eye-right-closure": 1},
-    "effort": {"eyebrows-left-down": 0.7, "eyebrows-right-down": 0.7, "nose-compression": 0.4, "eye-left-slit": 0.45, "eye-right-slit": 0.45, "mouth-compression": 0.6, "mouth-retraction": 0.35},
-    "pain": {"eyebrows-left-inner-up": 0.7, "eyebrows-right-inner-up": 0.7, "eyebrows-left-down": 0.4, "eyebrows-right-down": 0.4, "eye-left-slit": 0.85, "eye-right-slit": 0.85, "mouth-open": 0.3, "mouth-upward-retraction": 0.8, "mouth-retraction": 0.4},
+    "effort": {"eyebrows-left-down": 0.7, "eyebrows-right-down": 0.7, "nose-compression": 0.4, "eye-left-slit": 0.45, "eye-right-slit": 0.45, "mouth-compression": 0.45, "mouth-retraction": 0.4, "mouth-depression": 0.95, "mouth-parling": 0.25},
+    "pain": {"eyebrows-left-inner-up": 0.7, "eyebrows-right-inner-up": 0.7, "eyebrows-left-down": 0.4, "eyebrows-right-down": 0.4, "eye-left-slit": 0.85, "eye-right-slit": 0.85, "mouth-open": 0.22, "mouth-upward-retraction": 0.35, "mouth-retraction": 0.55, "mouth-depression": 0.75},
     "shout": {"eyebrows-left-down": 0.45, "eyebrows-right-down": 0.45, "mouth-open": 1.0, "mouth-upward-retraction": 0.3, "nose-left-elevation": 0.35, "nose-right-elevation": 0.35, "neck-platysma": 0.6},
     "relief": {"eyebrows-left-inner-up": 0.35, "eyebrows-right-inner-up": 0.35, "eye-left-slit": 0.25, "eye-right-slit": 0.25, "mouth-corner-puller": 0.75, "mouth-parling": 0.35, "mouth-open": 0.12},
     # From here on single muscles, for acting and speech. Appended, because the game and the films know the first five by number.
@@ -149,9 +151,9 @@ EXPR = {
     "squint": {"eye-left-slit": 1, "eye-right-slit": 1},
     "wide": {"eye-left-opened-up": 1, "eye-right-opened-up": 1},
     "jaw": {"mouth-open": 0.8, "mouth-upward-retraction": 0.28},
-    "stretch": {"mouth-retraction": 0.75, "mouth-corner-puller": 0.3, "mouth-parling": 0.35},
+    "stretch": {"mouth-retraction": 0.9, "mouth-depression": 0.3, "mouth-parling": 0.35},
     "round": {"mouth-protusion": 0.8, "mouth-pursing": 0.6, "mouth-open": 0.22},
-    "press": {"mouth-compression": 1},
+    "press": {"mouth-compression": 0.8, "mouth-depression": 1.0},
     "part": {"mouth-parling": 0.55, "mouth-open": 0.07},
 }
 # What a face does when nothing is wrong. The base head frowns a little, so it is lifted.

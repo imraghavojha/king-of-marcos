@@ -14,7 +14,7 @@ export const HANDS: { side: 1 | -1; along: number; from: P; to: P; at: number; l
   { side: -1, along: -0.5, from: [462, 180], to: [482, 197], at: 44, least: 1, unit: 'spearman' },
   { side: -1, along: 1.1, from: [466, 182], to: [484, 192], at: 48, least: 1, unit: 'manAtArms' },
   { side: 1, along: -0.6, from: [478.5, 179], to: [486, 190], at: 57, least: 1, unit: 'manAtArms' },
-  { side: 1, along: 1.7, from: [452, 187], to: [481, 199], at: 37, least: 3, unit: 'spearman' },
+  { side: 1, along: 1.7, from: [452.6, 190.4], to: [481, 199], at: 37, least: 3, unit: 'spearman' },
   { side: -1, along: 1.8, from: [474, 191], to: [485, 191], at: 51, least: 3, unit: 'manAtArms' },
   { side: 1, along: 0.5, from: [481, 184], to: [487, 189], at: 60, least: 4, unit: 'spearman' },
 ];

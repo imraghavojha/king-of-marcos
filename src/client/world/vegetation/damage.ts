@@ -3,10 +3,11 @@ import type { Vec3 } from '../../../shared/types.ts';
 import type { Instances, PlantData } from './data.ts';
 import type { Particles } from './particles.ts';
 import { breakEnergy, nearTrunks, type Trunks } from './trunks.ts';
+import type { Travels } from '../inside.ts';
 
 const SLOTS = 254;
 interface Limb { base: Vec3; mid: Vec3; low: number }
-interface TreeState { tree: number; slot: number; stump: number; cut: number; angle: number; speed: number; toward: number; rest: number; falling: boolean; settled: number; loss: number; burnt: number; fire: number; mask: number; knock: number }
+interface TreeState { tree: number; slot: number; stump: number; cut: number; angle: number; speed: number; toward: number; rest: number; falling: boolean; settled: number; loss: number; burnt: number; fire: number; mask: number; knock: number; /** Metres it is pressed into the ground by what slides over it. */ under?: number }
 interface Piece { tree: number; slot: number; mask: number; pivot: Vec3; offset: Vec3; velocity: Vec3; angle: number; spin: number; toward: number; floor: number; radius: number; resting: boolean }
 
 /** Everything that can happen to a tree after the match starts. State lives in a small texture the plant shader reads. */
@@ -30,6 +31,22 @@ export class Damage {
     this.slotOf = new Uint8Array(instances.trees); for (let i = SLOTS; i > 0; i--) this.free.push(i); this.texture.needsUpdate = true;
   }
 
+  /** Tree damage is local, like bullet holes. No detached pieces or fire carry across a restore. */
+  reset(restore: (tree: number, width: number) => void): void {
+    for (const lamp of this.lamps.values()) lamp.remove();
+    this.lamps.clear();
+    for (const tree of this.trees.keys()) {
+      const r = this.row(tree);
+      this.slotOf[tree] = 0;
+      restore(tree, r.wide);
+      this.onMoved(r.x, r.y, r.z, r.variant.height * r.tall + 4);
+    }
+    this.trees.clear();
+    this.hitVehicles.clear();
+    this.pieces.length = this.free.length = 0;
+    for (let i = SLOTS; i > 0; i--) this.free.push(i);
+  }
+
   private row(i: number) { const d = this.instances.data, o = i * 8; return { x: d[o], y: d[o + 1], z: d[o + 2], turn: d[o + 3], wide: d[o + 4], tall: d[o + 5], variant: this.plants.variants[d[o + 7]], index: d[o + 7] }; }
 
   private limbsOf(variant: number): Limb[] {
@@ -50,7 +67,7 @@ export class Damage {
   private put(slot: number, v: number[]): void { const a = this.texture.image.data as Float32Array; for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) a[(r * 256 + slot) * 4 + c] = v[r * 4 + c]; this.texture.needsUpdate = true; }
   private write(s: TreeState): void {
     const lo = s.mask & 0xffff, hi = s.mask >>> 16, r = this.row(s.tree), sink = s.settled * (s.cut - r.variant.trunk * r.wide * 0.8);
-    this.put(s.slot, [s.cut, s.angle, s.toward, 0, lo, hi, s.loss, s.burnt, 0, -sink, 0, 0, 0, s.cut, 0, s.cut ? Math.max(0, 1 - s.settled) * 0.6 : 1]);
+    this.put(s.slot, [s.cut, s.angle, s.toward, 0, lo, hi, s.loss, s.burnt, 0, -sink - (s.under ?? 0), 0, 0, 0, s.cut, 0, s.cut ? Math.max(0, 1 - s.settled) * 0.6 : 1]);
     if (s.stump) this.put(s.stump, [s.cut, 0, 0, 0, 0, 0, 1, s.burnt, 0, 0, 0, 2, 0, 0, 0, 0]);
   }
 
@@ -109,6 +126,24 @@ export class Damage {
     nearTrunks(this.trunks, at[0], at[2], halfWidth, (i) => {
       const s = this.trees.get(i); if (s?.cut) return; const key = id * 65536 + i; if (now - (this.hitVehicles.get(key) ?? 0) < 700) return; this.hitVehicles.set(key, now); const t = this.trunks.data, r = t[i * 6 + 3], e = 0.5 * mass * v * v;
       if (e > breakEnergy(r, t[i * 6 + 5])) this.fell(i, Math.atan2(velocity[0], velocity[2]), 0.45, Math.min(v / 9, 1.4)); else { this.shake(i, Math.min(e / 2500, 60) | 0); this.particles.chips([t[i * 6], t[i * 6 + 1] + 0.6, t[i * 6 + 2]], [-velocity[0] / v, 0.3, -velocity[2] / v], 14, r); }
+    });
+  }
+
+  /** A whole room slides over the ground towards its own -z. Trees in its way go down in front of it, those at its corners to the side. What it has long passed lies there already, and what it slides over goes under it: the crowns stood out of its roof. */
+  plough({ r, p, low, high }: Travels): void {
+    const t = this.trunks.data, half = Math.hypot(high[0], low[2]);
+    nearTrunks(this.trunks, p[0], p[2], half + 4, (i) => {
+      const q = i * 6, dx = t[q] - p[0], dy = t[q + 1] - p[1], dz = t[q + 2] - p[2], x = r[0] * dx + r[1] * dy + r[2] * dz, y = r[3] * dx + r[4] * dy + r[5] * dz, z = r[6] * dx + r[7] * dy + r[8] * dz;
+      if (y > high[1] || y + t[q + 4] < low[1] || x < low[0] - 2.3 || x > high[0] + 2.3 || z < low[2] - 3 || z > high[2]) return;
+      const side = x < low[0] ? -1 : x > high[0] ? 1 : 0, there = this.trees.get(i);
+      if (there?.cut) {
+        const under = side ? 0 : 6 * Math.max(0, Math.min(1, (z - low[2]) / 4));
+        if (under > (there.under ?? 0)) { there.under = under; this.write(there); }
+        return;
+      }
+      this.fell(i, side ? Math.atan2(side * r[0], side * r[2]) : Math.atan2(-r[6], -r[8]), 0.35, 1.3);
+      const s = this.trees.get(i);
+      if (s?.cut && z > low[2] + 2) { s.angle = s.rest; s.speed = 0; s.falling = false; s.settled = 1; s.knock = 1; this.write(s); }
     });
   }
 

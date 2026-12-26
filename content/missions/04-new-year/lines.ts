@@ -1,3 +1,5 @@
+import type { Voices } from '../../../src/sim/voices.ts';
+
 // The herald has found the microphone. He is not joking, and he is very good at his job.
 export const lines = {
   // Below
@@ -57,3 +59,31 @@ export const lines = {
   out: { speaker: 'student', line: 'Which way? Which way?' },
   south: { speaker: 'aadin', line: 'Follow the people. They want out as much as we do.' },
 } as const;
+
+/** Whose mouth it comes out of where the name alone does not say it, see src/sim/voices.ts. */
+export const voices: Voices = {
+  guard: ['tower', 'escort', 'r1', 'manAtArms', 'spearman', 'levy'],
+  'There! By the fires!': 'road/hunt',
+  'Hey. Where’s the fire?': 'road/fire*',
+  'Leave it. Leave it! What for?': 'road/fire*',
+  'You. Get the other end of this.': 'road/fire2',
+  'That’s it. That’s the lot.': 'road/fire2',
+  'Have you seen Thomas? Tall. He’s got my gloves.': 'road/seeker*',
+  'The river. Running. You’ll want to hurry.': 'road/seeker*',
+  'I’ve been asleep.': ['road/fire*', 'road/seeker*'],
+  'Them. There.': ['road/fire*', 'road/seeker*'],
+  rider: ['road/riders', 'cavalry'],
+  spectator: ['line/*', 'bearer', 'air'],
+  prisoner: ['ours/*', 'far/*'],
+  // Those who walk with them, and those who point the way.
+  'We go when you go. Get them looking at the grass.': ['far/*', 'ours/*', 'penned*'],
+  'They’ve got dogs.': ['ours/*', 'far/*'],
+  'The dogs. They’re coming back!': ['ours/*', 'far/*'],
+  'Nobody’s even looking at us.': ['ours/*', 'far/*'],
+  'Wait! We can’t go that fast!': ['ours/*', 'far/*'],
+  'You could’ve waited.': ['ours/*', 'far/*'],
+  'Somebody’s left their porch light on.': ['ours/*', 'far/*'],
+  'Up here! Up! Come on!': ['far/*', 'ours/*', 'penned*', 'way/*', 'student'],
+  'Don’t leave us! Hey! Don’t leave us!': ['far/*', 'ours/*', 'penned*', 'student'],
+  'Which way? Which way?': ['far/*', 'ours/*', 'penned*', 'student'],
+};

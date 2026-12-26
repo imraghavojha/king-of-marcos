@@ -5,12 +5,12 @@ python voice/hear.py keep             after plain.py --again: whichever of the t
 KOM_WHISPER is the folder with small.en-encoder.int8.onnx and its two neighbours."""
 import difflib, glob, json, os, re, sys, unicodedata
 import numpy as np, soundfile as sf, librosa
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from script import lines
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from script import lines; from lines import shorts
 V = os.path.expanduser(os.environ.get('KOM_AUDIO_CACHE', '~/.cache/kingofmarcos-audio')) + '/voice/'; H = os.path.expanduser(os.environ.get('KOM_WHISPER', '~/.cache/kingofmarcos-whisper')) + '/small.en-'
 ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(); TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split()
 def number(n): return ONES[n] if n < 20 else TENS[n // 10 - 2] + (ONES[n % 10] if n % 10 else '') if n < 100 else ONES[n // 100] + 'hundred' + (number(n % 100) if n % 100 else '') if n < 1000 else str(n)
 def norm(t): return re.sub(r'[^a-z]', '', re.sub(r'\d+', lambda m: number(int(m[0])), unicodedata.normalize('NFKD', t.lower()).encode('ascii', 'ignore').decode()))
-L = lines(); files = [f for f in sorted(glob.glob(V + 'plain/line.*.wav')) if os.path.basename(f)[:-4] in L]
+L = {**lines(), **shorts()}; files = [f for f in sorted(glob.glob(V + 'plain/*.wav')) if os.path.basename(f)[:-4] in L]
 def latest():
     # New lines shift the parts, so a take may have been heard twice: the one that belongs to the file as it is now counts.
     done = {}

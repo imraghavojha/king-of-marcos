@@ -6,6 +6,7 @@ A host calls `createSim(config, {mission, ground, tiles})`, forwards each player
 * [Movement](../shared/movement.ts) exports `stepMovement(player, frame, query)`. Use the same panel mask and terrain on the client. The function returns a fresh state by default. The fourth argument permits recycled output storage. Preserve `motion` and `parked` through prediction corrections. A predictor with no live vehicle list uses the nearby parked footprints sent with the player. Boats use their deck collision. The same overlap recovery runs on the host and predictor.
 * [Weapon profiles](../shared/weapons.ts) use metres, radians and ticks, except for rpm. Slots start at zero. Default order is pistol, pump shotgun, hunting rifle, knife. Pickups append new weapons. Walking within 2 m collects useful supplies with clear sight. Use takes a weapon, boards or exits a vehicle, works a trebuchet or revives a teammate. Hold use while down for the solo rescue. Sprint plus melee kicks. Throw uses a separately tracked grenade pouch.
 * [Army](army.ts) reserves 3,000 slots for a mission including deaths. Dead entries retain their final pose index. Render corpses from seeded death events. The nearest 800 living units update in full. Other units advance every eighth tick and never initiate strikes. Enemies lock their aim before striking. Three close attacks and two ranged attacks per player can be winding up at once. An advancing ram within 40 m or a falcon mark limits ranged wind-ups to one. A rolling 30-tick window accepts at most two ranged impacts per player. The audio client must play the spatial rangedWarning event at the beginning of the wind-up. The event gives soldier, target player, unit, position and ticks until release.
+* **The dead lie on something** ([rest.ts](rest.ts)). Whoever dies on a rung, in a throw or led by a script falls until something holds him, and falls again within half a second when a wall, a floor or a piece goes from under him. On a piece or in a boat he goes with it. A mission need do nothing for it, and nobody who lives is touched. `tests/missions/dead-lie.test.ts` plays missions 4, 6, 9 and 16 and looks at every dead man.
 * [World](world.ts) uses metre-scale flow fields, a panel broad phase, pitched panel boxes, opening masks and damage propagation. Each local 64 m field stores up to sixteen walkable surfaces per cell. Height-matched edges connect stairs and return flights. Actors outside the local field use direct approach and avoidance. Truce groups stay out of the active budget. A stalled actor can also request a bounded detour from its own floor, at most one search per tick. The checkpoint retains the unfinished route.
 * `save()` is an in-memory, structured-cloneable same-build checkpoint. Supply the same mission and tile order on restore. The host owns durable persistence and network tick numbering.
 
@@ -28,7 +29,7 @@ The performance run uses four continuously firing players with health refreshed,
 
 Play a mission with a director or author individual spawns. [The reference](MISSIONS-REFERENCE.md) includes the prop and phase APIs. The ten default combinations are defined in [director.ts](director.ts). Each eligible group appears once per rotation. The last three are excluded when a new rotation starts. After every third scheduled encounter the director also waits for three seconds without a loud noise or damage to a player. A completed horn call can interrupt that lull. A blocked entrance defers the entire formation.
 
-For a falling group of at least three panels or 800 kg, `collapseWarning` names the building, panel indices, position, seed and remaining ticks. A simultaneous downward `impact` cues dust and sound on the existing effects paths. The group remains solid for 30 ticks. Intact floors shield anyone beneath.
+For a falling group of at least three panels or 100 kg, `collapseWarning` names the building, panel indices, position, seed and remaining ticks. A simultaneous downward `impact` cues dust and sound on the existing effects paths. The group remains solid for 45 ticks, then each piece falls and strikes whoever is under it when it arrives (`s.drops`): 50 damage at most, one piece in 3 s for each player. Intact floors shield anyone beneath. A plasterboard wall whose board is shot away still carries on its studs, until the floor it stands on is gone.
 
 The renderer can use the following optional snapshot values. Times are remaining simulation ticks at 30 Hz.
 
@@ -78,19 +79,21 @@ The parking test exercises prediction and a real encoder/decoder round trip with
 
 ## Cars and players on foot
 
-[cars.ts](cars.ts), with `?car=2` or `KOM_CAR=2` (the switch is in [solid.ts](../shared/solid.ts)). A car is solid and heavy for a player on foot, and it never kills him: a friend may be at the wheel.
+[cars.ts](cars.ts), always. A car is solid and heavy for a player on foot, and it costs him no health: a friend may be at the wheel. The car's own side, its brakes, dents and what it pays, is in [vehicles.ts](vehicles.ts), which says in every tick whom it touches: `carMeets(g)`.
 
 | Speed it meets him with | What happens |
 | --- | --- |
 | under 0.6 m/s | It stands. It is a wall, whoever sits in it |
-| under 3 m/s | It pushes him along or aside. No harm |
-| 3 to 7 m/s | He stumbles, 5 health |
-| over 7 m/s | He is thrown along and lies for 1.2 s, 10 to 20 health, never below 1 |
+| under 2.5 m/s | It pushes him along or aside |
+| 2.5 m/s to 15 km/h | He stumbles aside |
+| 15 km/h and more | He is thrown ahead of it and to the side, lies for 1.2 s and gets up |
 
-A blow along its side counts a third. The same player is hit at most once in 4 s, until then the car only pushes. Nobody is hit who dives, rolls, is in the air, hangs, swims, is held, hooked, dragged, carried or down, or stands on a moving floor. A car faster than 7 m/s that comes from behind sends the mission event `car/warns` with its place about a second ahead, for a horn or tyres.
+In the same tick he is out ahead of it, so it is never inside him, and nobody ends up on its roof. A blow along its side counts a third. The same player is hit at most once in 4 s and falls at most once in 8, until then the car only pushes. Nobody is hit who dives, rolls, is in the air, hangs, swims, is held, hooked, dragged, carried or down, stands on a moving floor, or got out in the last 0.7 s.
 
+- Soldiers: from 15 km/h whoever lives through it is thrown (`topple()` in [kick.ts](kick.ts)), below that he is pushed aside. `wound()` and its numbers are unchanged. `meetMen()` leaves nobody inside a car that a player drives.
+- Nobody is thrown by what he could not have noticed: a car has to be under way for 2 s (`car/off/<id>`), one with nobody in it and no route only pushes below 10 km/h, and a loose horse always. A car that a mission drives leaves nobody inside it either, its own men included.
 - `{ cars: 'soft' }` switches it off in a mission, `{ cars: 'solid' }` on again.
-- `meetCars()` runs at the end of the tick. `bump(g, vehicle)` then says which share of its speed the car owes, to be read before it drives on: 0.04 for a push, 0.08 for a stumble, 0.12 for a knock-down, 1 when he is wedged between it and a wall.
+- `meetCars()` and `meetMen()` run at the end of the tick. With tyres (`?car=2`) `bump(g, vehicle)` says which share of its speed the car owes, and a car faster than 7 m/s that comes from behind sends the mission event `car/warns` with its place about a second ahead, for a horn or tyres.
 - His own machine is told through `swept`, `floored` and his speed. A push grows and fades over a few ticks, because that machine carries on with the last one until it hears of the next. Whoever is thrown gets no push on top.
 
 Tests: `tests/sim/cars.test.ts`, and four players at 80 and 150 ms in `tests/net/cars.test.ts`.
@@ -144,7 +147,9 @@ Rules in [pressure.ts](pressure.ts), set by `SessionConfig.difficulty`, 'easy', 
 
 Falls, blasts, crushing and vehicles are not limited. `hurt(..., soft)` decides: pass `true` for a soldier's attack. Every hit pushes the player. A point (spear, lance) misses someone who stepped 0.85 m aside, an edge misses someone who left its arc, and everything misses a dive or roll.
 
-* **Front** ([front.ts](front.ts)). By default the mass keeps 12 to 25 m away, shuffles, shouts, lifts shields and steps back when somebody falls. Only 3 men (hard: 5) come within 8 m, one more for every friend within 14 m. The next leaves the front 0.8 to 1.5 s after one falls. The mass gets deeper with its size, up to about 45 m, and is as wide as its men can fill. `army.cast[i]` marks those who have come out. Nobody waits in a doorway or a passage, or where he cannot see the player. Around a player under a roof the front stays outside.
+* **Front** ([front.ts](front.ts)). By default the mass keeps 12 to 25 m away, shuffles, shouts, lifts shields and steps back when somebody falls. Only 3 men (hard: 5) come within 8 m, one more for every friend within 14 m. The next leaves the front 0.8 to 1.5 s after one falls. The mass gets deeper with its size, up to about 45 m, and is as wide as its men can fill. `army.cast[i]` marks those who have come out. A place is taken only within 10 m of the player (and kept out to 12), or while he strikes: `holds()`. Whoever is further off is on his way and blocks nobody; [drive.ts](drive.ts) counts in the same way. Nobody waits in a doorway or a passage, or where he cannot see the player. Around a player under a roof the front stays outside.
+* **Second side** ([second.ts](second.ts)). Only where a mission asks for it: one announced shot from beside the front, and a few who go round. See MISSIONS.md.
+* **A fight that goes on** ([feed.ts](feed.ts)). Also only on request, from three players on: the next group is on its way when half of the last is down, and comes from round a corner. See MISSIONS.md.
 * **Leaning in.** The longer a player loses no health, the closer they stand, the more come at once (up to four more), in groups of three, and the shorter their breaks. Four seconds until it begins, thirteen more until it is complete. It fades within seconds when he bleeds, and stands still while the director's mood is `fade` or `rest`. `casts[id].lean`.
 * **Against somebody who shoots from one spot** (`casts[id].camp`, complete after about eight seconds): men in his line step behind something, half of the mass drifts round him, those behind him come first, marksmen shoot more often, and smoke pots land between him and them. The next group comes through the smoke.
 * **A dozen dead on the same ground,** and the rest draw back and come from another side for 30 s.
@@ -178,6 +183,8 @@ The points are joined by straight lines, so put one at every corner. `player.swe
 
 [slabs.ts](slabs.ts), on top of heave.ts. A man who holds on to a tipping floor keeps shooting if he is a marksman, throws something otherwise, and grabs a player who comes within 1.5 m. Men who stand on another slab than the player, with air between, do not walk: they throw (26 ticks of warning, 17 damage, in the marksmen's turn), shake their shields and wait.
 
+[bereft.ts](bereft.ts): a plate breaks (`panelBreak`, `collapse`) and a man with a pose stood on it. He falls like a man who was kicked (`drop()` in kick.ts), lies, gets up and fights; a spectator or a `calm` man runs. Whoever hangs on a rope, a rung, a boat or a moving piece stays. It costs nothing in a tick in which nothing breaks.
+
 ## Courage
 
 [nerve.ts](nerve.ts). A sergeant or a bearer holds twenty to thirty men, so give a crowd one for that many. When he falls, everybody within 25 m stops and looks for 0.4 s. Then about 60% run for 8 to 12 s, 25% stand with shields up and 15% go for his killer. Pilgrims run most, the household and the Lantern Brothers least, penitents never. Knights stand or attack.
@@ -208,6 +215,10 @@ Who runs drops his shield and looks for a place the shooter cannot see, round th
 
 It is laid over whatever the mission does: `leaveRanks()` takes it off at the start of the movement, `takeRanks()` puts it on at the end, so nobody who moves the men has to know about it. Men a mission leads (`patrol`) only flinch, look and turn, they never leave their place. Never in a truce, in an accepted duel, or for the groups in `Mission.unmoved`. Own hash instead of the shared dice, state in `s.ranks`. Phases `ranks/shout` and `ranks/back` for sound. About 0.1 ms a tick with 400 men and a death every two seconds.
 
+[glance.ts](glance.ts). Something big falls, breaks or blows up (`heave` hit or break from energy 0.3, `collapse`, `explosion`), up to 30 m away, 15 m behind a wall: whoever is near ducks or jumps aside, the others turn head and shoulders to it, up to two point, a sergeant shouts, one goes a few steps to look, each 0.1 to 0.8 s later than it happened and for one to three seconds. Who has his hands full or kneels at something only turns his shoulders, a patrol stops and catches up, a man in a fight flinches within 10 m and nothing else. At a death only those whom nerve.ts and ranks.ts do not reach. It is only seen: laid over the men like the ranks (`leaveGlances()`, `takeGlances()`), own hash instead of the shared dice, nobody joins a fight or notices a player because of it. Nothing to call; `Mission.unmoved` leaves groups out. `glance(game, at)` for something the simulation cannot know.
+
+[shock.ts](shock.ts). Something big strikes in the middle of men who sit, stand or fight: a roof comes in, a wall falls. The mission calls `shock(game, { at })` in that tick. For about three seconds nobody is a soldier: the nearest is thrown over, two cover their heads, one pulls his captain down, one draws and turns this way and that because he does not know at whom, the others jump up, step back and stare. Nobody strikes a blow in that time, nobody is hurt by it, and afterwards each goes back to what he did. It works in a truce too, when `nerve.ts` is silent, and is laid over the mission like the ranks (`leaveShock()`, `takeShock()`).
+
 ## Chase
 
 [chase.ts](chase.ts). When a player leaves, those called out run at 5.9 m/s (levies), 5.4 (mail) or 4.6 (plate) for five seconds and strike while they run, then they are out of breath. So a jog (4.8) is not safe and a sprint is. Dogs run 8.2 for as long. A shield wall breaks up when he turns his back on it.
@@ -220,7 +231,7 @@ It is laid over whatever the mission does: `leaveRanks()` takes it off at the st
 
 [lanes.ts](lanes.ts). Whoever moves men in poses 7 and 8 along a way (a patrol, a march, a flight, a mission's own mover) puts them on their line in every tick, so two groups on one line would overlap. Each man has a lane beside it, up to 0.95 m, or falls back where there is no room. `leaveLanes()` takes that off before habits, director and acts run, `takeLanes()` puts it on afterwards. A mover need know nothing of it, as long as it runs between the two.
 
-[horse.ts](horse.ts). A horse is as long as it looks, 2.5 m. After everybody has moved, head and croup are held out of walls, parked cars and other horses: it takes the wider bend, turns where it stands or backs up. Held for two seconds it squeezes through, and from a dead end it goes back.
+[horse.ts](horse.ts). A horse is as long as it looks, 2.5 m. After everybody has moved, head and croup are held out of walls, parked cars and other horses: it takes the wider bend, turns where it stands or backs up. Held for two seconds it squeezes through, and from a dead end it goes back. In a mission with `firmHorses` it goes through nothing: it goes back to where it stood free and looks for another way, or is further along it if nobody sees that.
 
 ## Nobody walks on the spot
 

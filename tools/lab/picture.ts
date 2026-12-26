@@ -1,9 +1,20 @@
 import { spawn } from 'node:child_process';
 
 /** What was in front of the lens for one picture. Written by the page, see Lab.film. */
-export interface Row { at: number; tick: number; every: number; cpu: number; eye: [number, number, number]; yaw: number; pitch: number; hidden: boolean; wall: boolean; scene: boolean;
+export interface Row { at: number; tick: number; loop?: number; every: number; cpu: number; eye: [number, number, number]; yaw: number; pitch: number; hidden: boolean; wall: boolean; scene: boolean;
   /** Share of the full width the game drew in, and what the graphics chip needed, in ms. Films from before Christmas 2026 do not have them. */ scale?: number; chip?: number }
 export const row = (r: number[]): Row => ({ at: r[0], tick: r[1], every: r[2], cpu: r[3], eye: [r[4], r[5], r[6]], yaw: r[7], pitch: r[8], hidden: r[9] === 1, wall: r[10] === 1, scene: r[11] === 1, ...(r[12] > 0 && { scale: r[12], chip: r[13] }) });
+
+/** The loop starts before CPU work, the film samples after drawing. Keep both clocks.
+ * A skipped draw has no row, so its time belongs to the next picture. */
+export function drawnRows(raw: number[][]): Row[] {
+  return raw.map((data, i) => {
+    const r = row(data);
+    r.loop = r.every;
+    if (i) r.every = r.at - raw[i - 1][0];
+    return r;
+  });
+}
 
 /** How sharp a film is: the game draws smaller when the graphics chip falls behind. `drops` says when it went down, from and to, and what the chip needed then. */
 export interface Sharpness { least: number; most: number; median: number; /** Share of the time at the least the game allows itself. */ floor: number; drops: { at: number; from: number; to: number; every: number; chip: number }[] }

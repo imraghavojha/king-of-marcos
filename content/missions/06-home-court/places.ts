@@ -70,10 +70,12 @@ export const sides: Side[] = ['NW', 'SW', 'NE', 'SE'];
 export const gates: Record<Side, number> = { NW: 499, SW: 504, NE: 509, SE: 514 };
 /** Their table, in the middle of the court. */
 export const mess = [531, 532, 533];
-/** Four men along each side of it, facing the bowls. */
+/** Metres from the middle of the table to the middle of its benches, and from one of its three parts to the next. */
+export const BENCH = 0.9, PART = 2.6;
+/** Four men along each side of it on the benches, facing the bowls, each a little towards his end of the hall. */
 export const diners: { at: Vec3; yaw: number }[] = [0, 1, 2, 3].flatMap((i) => [1, -1].map((side) => {
   const x = 595.8 + i * 1.9;
-  return { at: [x, -36.05, 81.28 - (x - 598.7) * 0.0367 + side * 1.5] as Vec3, yaw: side > 0 ? 0 : Math.PI };
+  return { at: [x, -36.05, 81.28 - (x - 598.7) * 0.0367 + side * BENCH] as Vec3, yaw: (side > 0 ? 0 : Math.PI) + side * (i > 1 ? -0.13 : 0.13) };
 }));
 /** Two in each pen. What the first of them does for you is in people.ts. */
 export const held: Record<Side, [string, string]> = { NW: ['coach', 'NW0'], SW: ['nurse', 'SW0'], NE: ['janitor', 'NE0'], SE: ['student', 'SE0'] };
