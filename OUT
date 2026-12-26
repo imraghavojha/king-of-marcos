@@ -1,0 +1,55 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+=== none
+06-home-court, 1, seed 7: 11:55 finished
+06-home-court, 1, seed 8: 10:33 finished
+06-home-court, 1, seed 9: 10:37 finished
+06-home-court, 1, seed 10: 10:48 finished
+06-home-court, 1, seed 11: 11:45 finished
+06-home-court, 1, seed 12: 10:23 finished
+06-home-court, 1, seed 13: 12:10 finished
+06-home-court, 1, seed 14: 10:11 finished
+06-home-court, 1, seed 15: 10:02 finished
+06-home-court, 1, seed 16: 11:38 finished
+06-home-court, 1, seed 17: 9:52 finished
+06-home-court, 1, seed 18: 10:50 finished
+finished 12 of 12; 9:52 to 12:10 minutes; downs in ten minutes 0.2 (bar 1 to 2.5: TOO FEW); longest quiet 44 s in star at 10:56 (seed 13); put at the goal 0x; restarts 0x
+| board | 12 | 1:09 to 2:38 | 53% | 5% | 8 s at 6:08 (seed 15) | 20 | 0.0 |
+=== door
+06-home-court, 1, seed 7: 11:34 finished
+06-home-court, 1, seed 8: 10:57 finished
+06-home-court, 1, seed 9: 12:13 finished
+06-home-court, 1, seed 10: 10:12 finished
+06-home-court, 1, seed 11: 10:42 finished
+06-home-court, 1, seed 12: 11:22 finished
+06-home-court, 1, seed 13: 10:41 finished
+06-home-court, 1, seed 14: 11:20 finished
+06-home-court, 1, seed 15: 11:40 finished
+06-home-court, 1, seed 16: 10:42 finished
+06-home-court, 1, seed 17: 10:13 finished
+06-home-court, 1, seed 18: 10:46 finished
+finished 12 of 12; 10:12 to 12:13 minutes; downs in ten minutes 0.2 (bar 1 to 2.5: TOO FEW); longest quiet 62 s in star at 11:10 (seed 9); put at the goal 0x; restarts 0x
+| board | 12 | 1:08 to 2:42 | 55% | 7% | 10 s at 6:08 (seed 10) | 12 | 0.0 |
+NEAR none seed 7 158 s, near 117 s, column alive 0 s, most 0, men 75, who {"board/street":2442,"siege2":566,"siege3":482,"siege0":415,"siege1":188}
+NEAR none seed 8 91 s, near 41 s, column alive 0 s, most 0, men 83, who {"board/street":681,"siege1":255,"siege0":192,"siege2":155}
+NEAR none seed 9 91 s, near 46 s, column alive 0 s, most 0, men 86, who {"board/street":1040,"siege0":261}
+NEAR none seed 10 69 s, near 13 s, column alive 0 s, most 0, men 68, who {"board/street":280,"siege0":160}
+NEAR none seed 11 103 s, near 65 s, column alive 0 s, most 0, men 78, who {"board/street":1128,"siege0":255,"siege1":234,"siege2":126,"flood0":111,"flood5":37,"flood2":36,"hound":10}
+NEAR none seed 12 94 s, near 41 s, column alive 0 s, most 0, men 74, who {"board/street":522,"siege0":351,"siege1":92,"director":77}
+NEAR none seed 13 122 s, near 74 s, column alive 0 s, most 0, men 92, who {"board/street":1193,"siege2":286,"siege1":262,"siege0":201}
+NEAR none seed 14 94 s, near 45 s, column alive 0 s, most 0, men 80, who {"board/street":568,"siege0":147,"siege1":38}
+NEAR none seed 15 95 s, near 35 s, column alive 0 s, most 0, men 84, who {"siege0":354,"board/street":296,"siege1":210}
+NEAR none seed 16 127 s, near 102 s, column alive 0 s, most 0, men 89, who {"board/street":1439,"siege0":428,"siege2":360,"siege3":182,"siege1":158,"flood3":29}
+NEAR none seed 17 96 s, near 34 s, column alive 0 s, most 0, men 76, who {"board/street":1049,"siege0":359,"siege1":16}
+NEAR none seed 18 89 s, near 37 s, column alive 0 s, most 0, men 82, who {"board/street":564,"siege0":326,"siege2":162,"siege1":70}
+NEAR door seed 7 100 s, near 49 s, column alive 0 s, most 0, men 77, who {"board/street":681,"siege0":344,"siege1":75,"siege2":12}
+NEAR door seed 8 97 s, near 48 s, column alive 0 s, most 0, men 82, who {"siege0":404,"board/street":343,"siege1":239}
+NEAR door seed 9 97 s, near 45 s, column alive 0 s, most 0, men 75, who {"board/street":1029,"siege0":218,"siege2":105,"siege1":82}
+NEAR door seed 10 107 s, near 43 s, column alive 0 s, most 0, men 81, who {"board/street":1001,"siege0":489,"siege1":103,"siege2":59}
+NEAR door seed 11 100 s, near 53 s, column alive 0 s, most 0, men 80, who {"siege0":522,"board/street":268,"siege1":51}
+NEAR door seed 12 163 s, near 118 s, column alive 0 s, most 0, men 74, who {"board/street":2293,"siege3":469,"siege0":142,"siege2":127,"siege1":81}
+NEAR door seed 13 99 s, near 38 s, column alive 0 s, most 0, men 83, who {"board/street":634,"siege0":369,"siege1":122}
+NEAR door seed 14 99 s, near 56 s, column alive 0 s, most 0, men 78, who {"board/street":875,"siege0":412}
+NEAR door seed 15 125 s, near 71 s, column alive 0 s, most 0, men 83, who {"board/street":1267,"siege2":126,"siege1":76,"siege0":8}
+NEAR door seed 16 117 s, near 67 s, column alive 0 s, most 0, men 78, who {"board/street":626,"siege0":428,"siege2":263,"siege1":44}
+NEAR door seed 17 69 s, near 22 s, column alive 0 s, most 0, men 72, who {"siege0":244,"board/street":165}
+NEAR door seed 18 133 s, near 106 s, column alive 0 s, most 0, men 79, who {"board/street":1286,"siege2":349,"siege0":208,"siege1":198,"siege3":155}
