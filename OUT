@@ -1,0 +1,323 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: everybody has a place to stand, and the bed is full of men
+ok 1 - everybody has a place to stand, and the bed is full of men
+  ---
+  duration_ms: 5221.603303
+  type: 'test'
+  ...
+# Subtest: a death among them runs through the files, and the hole closes
+ok 2 - a death among them runs through the files, and the hole closes
+  ---
+  duration_ms: 5966.91216
+  type: 'test'
+  ...
+# Subtest: without its cloth a company runs, and only that one
+ok 3 - without its cloth a company runs, and only that one
+  ---
+  duration_ms: 10361.935571
+  type: 'test'
+  ...
+# Subtest: the three pins, in every order: a leak, the drum stops, the wall groans, and the dam stands
+ok 4 - the three pins, in every order: a leak, the drum stops, the wall groans, and the dam stands
+  ---
+  duration_ms: 63785.205682
+  type: 'test'
+  ...
+# Subtest: the saw: low and still nobody sees him, sawing under the lamp he does
+ok 5 - the saw: low and still nobody sees him, sawing under the lamp he does
+  ---
+  duration_ms: 44335.6591
+  type: 'test'
+  ...
+# Subtest: the post: a timber on the shoulder is a pass, and whoever has none is a stranger
+ok 6 - the post: a timber on the shoulder is a pass, and whoever has none is a stranger
+  ---
+  duration_ms: 8123.884207
+  type: 'test'
+  ...
+# Subtest: the post: a shot, and it is only a piece of wood
+ok 7 - the post: a shot, and it is only a piece of wood
+  ---
+  duration_ms: 2319.97857
+  type: 'test'
+  ...
+# Subtest: the bus: whoever creeps is held, whoever drives has it
+ok 8 - the bus: whoever creeps is held, whoever drives has it
+  ---
+  duration_ms: 11965.230105
+  type: 'test'
+  ...
+# Subtest: the drum: nobody beats it before the wall stands, and once they have heard enough he may leave
+ok 9 - the drum: nobody beats it before the wall stands, and once they have heard enough he may leave
+  ---
+  duration_ms: 17696.539089
+  type: 'test'
+  ...
+# Subtest: the drum: they come past him on both sides, and nobody touches him
+ok 10 - the drum: they come past him on both sides, and nobody touches him
+  ---
+  duration_ms: 11606.214188
+  type: 'test'
+  ...
+# Subtest: all three out, and the dam stands until somebody pulls the pin
+ok 11 - all three out, and the dam stands until somebody pulls the pin
+  ---
+  duration_ms: 11382.889834
+  type: 'test'
+  ...
+# Subtest: from the mud as well as from the crown
+ok 12 - from the mud as well as from the crown
+  ---
+  duration_ms: 3452.011423
+  type: 'test'
+  ...
+# Subtest: one stick, one pin, and never the last one before its time
+ok 13 - one stick, one pin, and never the last one before its time
+  ---
+  duration_ms: 7540.171885
+  type: 'test'
+  ...
+# Subtest: no bullet takes out a wedge, not even one from the hunting rifle
+ok 14 - no bullet takes out a wedge, not even one from the hunting rifle
+  ---
+  duration_ms: 2905.491234
+  type: 'test'
+  ...
+# Subtest: left alone with one wedge out, the crew drives it back in
+ok 15 - left alone with one wedge out, the crew drives it back in
+  ---
+  duration_ms: 9220.151444
+  type: 'test'
+  ...
+# Subtest: whoever begins at the pin has skipped nothing
+ok 16 - whoever begins at the pin has skipped nothing
+  ---
+  duration_ms: 1179.257096
+  type: 'test'
+  ...
+# Subtest: a repair crew puts the wedge back in
+ok 17 - a repair crew puts the wedge back in
+  ---
+  duration_ms: 8458.879951
+  type: 'test'
+  ...
+# Subtest: without its hammers the crew is only some men
+ok 18 - without its hammers the crew is only some men
+  ---
+  duration_ms: 7239.072922
+  type: 'test'
+  ...
+# Subtest: nobody hammers with a stranger beside him
+ok 19 - nobody hammers with a stranger beside him
+  ---
+  duration_ms: 6429.622432
+  type: 'test'
+  ...
+# Subtest: a group goes on as before after a save
+ok 20 - a group goes on as before after a save
+  ---
+  duration_ms: 19764.978329
+  type: 'test'
+  ...
+# Subtest: the crew sets out with the first jet, from where nobody looks
+ok 21 - the crew sets out with the first jet, from where nobody looks
+  ---
+  duration_ms: 9492.049042
+  type: 'test'
+  ...
+# Subtest: one that is half out is closed as well, once nobody stands at it
+ok 22 - one that is half out is closed as well, once nobody stands at it
+  ---
+  duration_ms: 11390.853417
+  type: 'test'
+  ...
+# Subtest: whoever lets them hammer has his hands free: all three are out in the end, and nobody was shot at the dam
+ok 23 - whoever lets them hammer has his hands free: all three are out in the end, and nobody was shot at the dam
+  ---
+  duration_ms: 5284.976437
+  type: 'test'
+  ...
+# Subtest: whoever carries a timber is one of them, also to those with the hammers
+ok 24 - whoever carries a timber is one of them, also to those with the hammers
+  ---
+  duration_ms: 11028.642031
+  type: 'test'
+  ...
+# Subtest: crossbows keep to their bank, shoot in volleys, and stop when the shield is down
+ok 25 - crossbows keep to their bank, shoot in volleys, and stop when the shield is down
+  ---
+  duration_ms: 5194.865148
+  type: 'test'
+  ...
+# Subtest: a company behind its cloth runs without it
+ok 26 - a company behind its cloth runs without it
+  ---
+  duration_ms: 8943.216448
+  type: 'test'
+  ...
+# Subtest: pulled, run, taken, thrown on the bridge, over it, and quiet
+ok 27 - pulled, run, taken, thrown on the bridge, over it, and quiet
+  ---
+  duration_ms: 11617.847884
+  type: 'test'
+  ...
+# Subtest: the reversal: the wave they made is the one that takes them, and the player with them
+ok 28 - the reversal: the wave they made is the one that takes them, and the player with them
+  ---
+  duration_ms: 8174.440839
+  type: 'test'
+  ...
+# Subtest: nobody runs or swims inside somebody else
+ok 29 - nobody runs or swims inside somebody else
+  ---
+  duration_ms: 6327.725235
+  type: 'test'
+  ...
+# Subtest: whoever never moves gets there as well
+ok 30 - whoever never moves gets there as well
+  ---
+  duration_ms: 8818.437692
+  type: 'test'
+  ...
+# Subtest: it takes somebody on the bank as well, and nobody stays on the road
+ok 31 - it takes somebody on the bank as well, and nobody stays on the road
+  ---
+  duration_ms: 6767.568539
+  type: 'test'
+  ...
+# Subtest: the front stays behind whoever runs, and nobody wins the race
+ok 32 - the front stays behind whoever runs, and nobody wins the race
+  ---
+  duration_ms: 4647.70961
+  type: 'test'
+  ...
+# Subtest: it comes near while he runs, and rolls on ahead of him once it has him: he is never inside it
+ok 33 - it comes near while he runs, and rolls on ahead of him once it has him: he is never inside it
+  ---
+  duration_ms: 5076.508595
+  type: 'test'
+  ...
+# Subtest: those who were quicker than the river stay where they are, and the look back shows them
+ok 34 - those who were quicker than the river stay where they are, and the look back shows them
+  ---
+  duration_ms: 5266.333551
+  type: 'test'
+  ...
+# Subtest: off the bridge and into the river: somebody has him by the collar
+ok 35 - off the bridge and into the river: somebody has him by the collar
+  ---
+  duration_ms: 14623.242232
+  type: 'test'
+  ...
+# Subtest: the bridge: a length that floats comes round to the ramp
+ok 36 - the bridge: a length that floats comes round to the ramp
+  ---
+  duration_ms: 6807.904335
+  type: 'test'
+  ...
+# Subtest: no patrol goes on with its round while the river takes the army
+ok 37 - no patrol goes on with its round while the river takes the army
+  ---
+  duration_ms: 6431.500096
+  type: 'test'
+  ...
+# Subtest: the ramp goes, and nobody who hangs from it goes under the river with it
+ok 38 - the ramp goes, and nobody who hangs from it goes under the river with it
+  ---
+  duration_ms: 17954.866905
+  type: 'test'
+  ...
+# Subtest: four players: all three pins at once, all of them in the moment, and one who stays behind is brought along
+ok 39 - four players: all three pins at once, all of them in the moment, and one who stays behind is brought along
+  ---
+  duration_ms: 17957.009927
+  type: 'test'
+  ...
+# Subtest: one can do all of it, and four are not asked to press at once
+ok 40 - one can do all of it, and four are not asked to press at once
+  ---
+  duration_ms: 4240.148793
+  type: 'test'
+  ...
+# Subtest: somebody joins in the middle of it
+ok 41 - somebody joins in the middle of it
+  ---
+  duration_ms: 27524.920089
+  type: 'test'
+  ...
+# Subtest: saved and restored in the middle of every act, it ends the same way
+ok 42 - saved and restored in the middle of every act, it ends the same way
+  ---
+  duration_ms: 28360.675923
+  type: 'test'
+  ...
+# Subtest: a checkpoint puts the dam back, and the standard, and the bridge
+ok 43 - a checkpoint puts the dam back, and the standard, and the bridge
+  ---
+  duration_ms: 10555.634487
+  type: 'test'
+  ...
+# Subtest: whoever runs from it sees it: at most forty between him and the wave, all of them slow ones or close to him, and lightning behind it three times
+ok 44 - whoever runs from it sees it: at most forty between him and the wave, all of them slow ones or close to him, and lightning behind it three times
+  ---
+  duration_ms: 5815.748971
+  type: 'test'
+  ...
+# Subtest: dying in it costs seconds
+ok 45 - dying in it costs seconds
+  ---
+  duration_ms: 8832.819462
+  type: 'test'
+  ...
+# Subtest: a man the engine made run comes back to his river without its map
+ok 46 - a man the engine made run comes back to his river without its map
+  ---
+  duration_ms: 1707.047333
+  type: 'test'
+  ...
+# Subtest: no man in the rout is anywhere but in a place, however far beside the bed he starts
+ok 47 - no man in the rout is anywhere but in a place, however far beside the bed he starts
+  ---
+  duration_ms: 7243.273427
+  type: 'test'
+  ...
+# Subtest: the post on the bank: whoever is quiet is nobody to them, whoever is heard gets a bolt, and a friend beside them ends it
+ok 48 - the post on the bank: whoever is quiet is nobody to them, whoever is heard gets a bolt, and a friend beside them ends it
+  ---
+  duration_ms: 4530.944727
+  type: 'test'
+  ...
+# Subtest: nobody shoots from the west bank at whoever beats the drum
+ok 49 - nobody shoots from the west bank at whoever beats the drum
+  ---
+  duration_ms: 1133.586531
+  type: 'test'
+  ...
+# Subtest: whoever sits in the bus after the drum is shown where to get out, and then the way up
+ok 50 - whoever sits in the bus after the drum is shown where to get out, and then the way up
+  ---
+  duration_ms: 1057.119547
+  type: 'test'
+  ...
+# Subtest: from the drum to the pin by the arrow alone: nobody is left standing below the bank
+ok 51 - from the drum to the pin by the arrow alone: nobody is left standing below the bank
+  ---
+  duration_ms: 8939.889318
+  type: 'test'
+  ...
+# Subtest: two who have stopped on one spot after the rout make room for each other, and nobody else is moved
+ok 52 - two who have stopped on one spot after the rout make room for each other, and nobody else is moved
+  ---
+  duration_ms: 1425.627089
+  type: 'test'
+  ...
+1..52
+# tests 52
+# suites 0
+# pass 52
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 543142.212864
