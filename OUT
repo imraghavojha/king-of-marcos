@@ -1,0 +1,29 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+landmark-rec: building 3, 2969 panels, 29 stair rails
+450 stair rails, 26 tiles written
+688 stair rails, 26 tiles written
+789 stair rails, 28 tiles written
+FAILS  tests/missions/top-down.test.ts
+       way out: front
+       'he got to -3,31 at -32.2'
+FAILS  tests/missions/all.test.ts
+       10-epiphany stands on ground that can be walked on
+       Expected values to be strictly deep-equal: + actual - expected + [ +   'market: first is 15 m from ground they can walk to', +   'market: middle is 17 m from ground they can walk to' + ] - []
+FAILS  tests/missions/water-drift.test.ts
+       whoever loses his rope to a knife throws his hook, late enough to be seen, and lets go again
+       'he stands still and is not caught'
+FAILS  tests/missions/water-drift.test.ts
+       whoever takes a step while the hook is whirled is missed
+       'he has not thrown'
+FAILS  tests/missions/water-drift.test.ts
+       one hears them two seconds before the first bolt, they shoot after the boat, and then they have had enough
+       '20 s'
+FAILS  tests/missions/command.test.ts
+       four die alone: whoever of the household the fight has left in the house is off before the first blow, and nobody kneels on the way
+       Expected values to be strictly deep-equal: + actual - expected + [ +   '-0.1,-4.8', +   '-3.7,-5.0', +   '6.5,-4.9' + ] - []
+FAILS  tests/missions/life-16.test.ts
+       on foot, king: one gets to each of them
+       'Map maximum size exceeded'
+
+slowest: tests/missions/life-16.test.ts 617.5 s, tests/missions/dead-lie-c.test.ts 590.4 s, tests/missions/top-down.test.ts 406.2 s, tests/missions/command.test.ts 295.3 s, tests/missions/gladiator.test.ts 245.1 s, tests/missions/water-drift.test.ts 86.6 s
+12 files: 257 pass, 7 fail, 0 skip, in 811 s with 4 at once
