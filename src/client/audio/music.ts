@@ -1,6 +1,7 @@
 import type { Bank, Layer } from './bank.ts';
 import { BUS, FLAT_MODE, OP, type Core } from './core.ts';
 import type { Scene } from './engine.ts';
+import { scoreInstalled, spotFor, type Spot } from './spotting.ts';
 import { toGain } from './sounds.ts';
 
 /** How open each layer is, in decibels. -60 is closed. */
@@ -76,19 +77,43 @@ export class Music {
   private tension = 0;
   private calmSince = 0;
   private fought = 0;
+  private pressure: 'few' | 'many' | 'clearing' = 'few';
+  private phraseBar = 0;
+  private nextBar = 0;
   private wonUntil = 0;
   /** For a while after a victory the quiet moments belong to the four friends, not to the army. */
   private hopeUntil = 0;
   private alternate = false;
   private bossUntil = 0; private bossCue = '';
+  private asked = false;
   private ended = false;
+  private spot: Spot | null = null;
+
+  /** A cut or a change of orchestration on a mission signal. A score
+   * without the new banks continues to use the director throughout. */
+  signal(phase: string) {
+    if (this.ended) return;
+    // Only the falling tower during the turn ends the response.
+    if (phase === 'tower0/falls' && this.spot?.cue !== 'turns') return;
+    const edit = spotFor(this.scene.mission, phase);
+    if (edit === undefined || edit === this.spot) return;
+    if (!scoreInstalled(this.scene.mission, this.bank.manifest.music)) return;
+    if (!edit || this.spot?.cue !== edit.cue) {
+      this.stopAll(edit?.cue ? 0.18 : 0.075);
+      this.want = this.wanted = '';
+      this.played = 0;
+      this.turns = false;
+      if (edit?.cue) this.heldUntil = 0;
+    }
+    this.spot = edit;
+  }
 
   /** `first`: the first of its own voices in core.ts. */
   constructor(ac: BaseAudioContext, bank: Bank, scene: Scene, core: Core, first: number) { this.ac = ac; this.bank = bank; this.scene = scene; this.core = core; this.first = first; }
 
   /** Everything it said was lost. It begins again. */
   lost() { for (let v = 0; v < SCORE; v++) this.core.say(OP.stop, this.first + v, 0.1); this.inUse.fill(0); this.now = this.next = null; this.fading.length = 0; }
-  reset() { this.tension = 0; this.fought = 0; this.wonUntil = 0; this.hopeUntil = 0; this.bossUntil = 0; this.act = this.aim = ''; this.heldUntil = this.liftUntil = this.easeUntil = this.listenUntil = 0; this.ended = false; this.calmSince = this.ac.currentTime; this.stopAll(1.2); this.restUntil = this.ac.currentTime + 1.5; }
+  reset() { this.pressure = 'few'; this.phraseBar = this.nextBar = 0; this.asked = false; this.spot = null; this.tension = 0; this.fought = 0; this.wonUntil = 0; this.hopeUntil = 0; this.bossUntil = 0; this.act = this.aim = ''; this.heldUntil = this.liftUntil = this.easeUntil = this.listenUntil = 0; this.ended = false; this.calmSince = this.ac.currentTime; this.stopAll(1.2); this.restUntil = this.ac.currentTime + 1.5; }
   /** Nothing for so long, whatever happens. A big moment, a dead boss: what comes after it is heard because nothing plays. */
   hush(seconds: number, fade = 0.25) { this.liftUntil = 0; this.stopAll(fade); this.heldUntil = Math.max(this.heldUntil, this.ac.currentTime + seconds); }
   /** The fight is only half of it: something enormous is happening. The score plays everything for so long. */
@@ -116,6 +141,7 @@ export class Music {
     this.act = mood; this.actAt = t;
     if (!ways) return;
     const free = ways.filter((w) => w !== this.form[mood]), form = (this.form[mood] = free[Math.floor(Math.random() * free.length)]);
+    if (this.spot) return;
     if (mood === 'peak' && form === 'gap' && this.now && !QUIET.has(this.now.cue) && t >= this.heldUntil) {
       const { now } = this, at = this.line(now, t), bar = Math.min(2.6, now.bar);
       this.leave(0.03, at);
@@ -136,7 +162,7 @@ export class Music {
   /** Ends what plays at a moment to come, and puts nothing in its place. */
   private leave(tau: number, at: number) { const { now } = this; if (!now) return; this.stopParts(now, tau, at); now.end = at; this.fading.push(now); this.now = null; this.next = null; }
   /** A goal reached after a real fight earns its music. */
-  won(final: boolean) { if (final) this.ended = true; else if (this.fought > 25) { this.wonUntil = this.ac.currentTime + 18; this.hopeUntil = this.ac.currentTime + 140; this.fought = 0; } }
+  won(final: boolean) { if (final) { this.ended = true; this.spot = null; } else if (this.fought > 25) { this.wonUntil = this.ac.currentTime + 18; this.hopeUntil = this.ac.currentTime + 140; this.fought = 0; } }
 
   update(dt: number) {
     const t = this.ac.currentTime;
@@ -145,6 +171,18 @@ export class Music {
     // The first build of a mission is not announced.
     if (!this.act && this.scene.ctx.level?.mission.acts?.length) this.turn('build');
     const cue = this.choose(t, dt);
+    if (this.spot && cue !== 'defeat') {
+      if (this.next && this.next.cue !== this.spot.cue) this.next = null;
+      this.want = this.wanted = this.spot.cue;
+      this.advance(t);
+      this.layers();
+      this.tidy(t);
+      return;
+    }
+    if (cue === 'king' && this.now?.cue === 'question' && this.wanted !== cue) {
+      this.want = this.wanted = cue;
+      this.next = null;
+    }
     if (cue !== this.want) { this.want = cue; this.since = t; }
     // Hold a new idea for a moment. Going up is quick, coming down takes patience.
     const up = !QUIET.has(this.want) && (QUIET.has(this.wanted) || this.wanted === '' || this.wanted === 'approach');
@@ -164,9 +202,16 @@ export class Music {
     this.tension += (Math.max(0, Math.min(1, press)) - this.tension) * Math.min(1, dt / (press > this.tension ? 0.9 : this.mood === 'rest' ? 3 : 6));
     if (this.tension > 0.42) { this.calmSince = t; this.fought += dt; }
     if (this.ended) return mission.startsWith('16') ? 'finale' : 'victory';
+    if (this.spot?.cue === '') return '';
     if (own && (own.stance === 'downed' || own.stance === 'dead')) return 'defeat';
+    if (this.spot) return this.spot.cue;
     if (host.boss && host.bossDistance < 60 && (this.tension > 0.2 || this.bossUntil > t)) { this.bossUntil = t + 12; this.bossCue = BOSS_CUE[host.boss] ?? 'captains'; }
-    if (this.bossUntil > t) return this.bossCue;
+    if (this.bossUntil > t) {
+      // Let the king ask once, then pass the pursuit back to his combat cue.
+      if (this.bossCue === 'king' && this.bank.manifest.music?.question?.length &&
+          (!this.asked || (this.now?.cue === 'question' && this.now.end - t > .5))) return 'question';
+      return this.bossCue;
+    }
     // They have been beaten off. No memory of the fight keeps the score going.
     if (this.act === 'rest' && this.tension < 0.62) this.calmSince = Math.min(this.calmSince, t - 8);
     if (t < this.wonUntil && this.tension < 0.3) return 'victory';
@@ -235,11 +280,23 @@ export class Music {
     for (let k = 0; k < sections.length && cue !== 'finale' && (index === last || wrong(index) || (index === older && sections.length > 2 && !this.lifted)); k++) index = (index + 1) % sections.length;
     const next: Next = { cue, index, buffers: null, bar: sections[index].bar, length: sections[index].len };
     this.next = next;
-    this.bank.section(cue, index).then((buffers) => { next.buffers = buffers; }, (error) => { console.warn(`Music ${cue} could not be loaded`, error); if (this.next === next) this.next = null; this.restUntil = this.ac.currentTime + 20; });
+    this.bank.section(cue, index).then((buffers) => { next.buffers = buffers; }, (error) => {
+      if (this.next !== next) return;
+      console.warn(`Music ${cue} could not be loaded`, error);
+      this.next = null;
+      // A lost scene bank must not issue a fresh request on every frame.
+      if (this.spot?.cue === cue) { this.spot = null; this.want = this.wanted = ''; }
+      this.restUntil = this.ac.currentTime + 20;
+    });
   }
 
   private begin(n: Next, at: number) {
-    const mix = this.mix(n.cue), parts: Part[] = [];
+    const parts: Part[] = [];
+    if (this.now?.cue !== n.cue) this.phraseBar = 0;
+    this.now = { cue: n.cue, index: n.index, start: at, end: at + n.length, bar: n.bar, parts };
+    this.played++;
+    this.shape(n.cue, at);
+    const mix = this.orchestration(n.cue);
     if (this.merged) mix.power = Math.max(mix.power, mix.pulse - 2);
     for (const { stem, slot, seconds } of n.buffers!) {
       const v = this.inUse.findIndex((until) => until <= at);
@@ -249,15 +306,23 @@ export class Music {
       this.core.say(OP.start, this.first + v, slot, Math.round(at * this.core.rate), 1, 0, 0, 0, BUS.music, FLAT_MODE, level, 20000, 0, stem === 'lead' && !this.lifted && !QUIET.has(n.cue) ? STRINGS : 0);
       parts.push({ stem, voice: v, level });
     }
-    this.now = { cue: n.cue, index: n.index, start: at, end: at + n.length, bar: n.bar, parts };
     this.olderIndex.set(n.cue, this.lastIndex.get(n.cue) ?? -1); this.lastIndex.set(n.cue, n.index);
-    this.played++; this.turns = false;
+    if (n.cue === 'question') this.asked = true;
+    this.turns = false;
     if (n.cue === 'combat' || n.cue === 'seven') this.alternate = n.cue === 'combat';
     this.next = null;
   }
 
   /** What the act allows, on top of what the fight asks for, in the colour of what they want. */
   private mix(cue: string): Mix {
+    if (this.spot?.cue === cue) {
+      const { bed, lead, pulse, power } = this.spot;
+      const listening = this.ac.currentTime < this.listenUntil;
+      // Low banks contain both pitched parts on bed. A solo lead must
+      // survive there even when its accompaniment is closed.
+      return { bed: this.merged ? Math.max(bed, lead) : bed, lead: lead - (listening ? 3 : 0),
+        pulse: pulse - (listening ? 7 : 0), power: power - (listening ? 9 : 0) };
+    }
     const m = this.play(cue), t = this.ac.currentTime;
     if (QUIET.has(cue) || cue === 'victory' || cue === 'defeat' || this.lifted) return m;
     const c = this.colour, k = this.colourful, ease = t < this.easeUntil, listen = t < this.listenUntil;
@@ -292,9 +357,52 @@ export class Music {
     return { bed: 0, pulse: Math.max(-7, open(0.1, 0.5)), lead: Math.max(-10, open(0.3, 0.7)), power: Math.max(-26, open(0.42, 0.85)) };
   }
 
+  /** Sample the fight once per bar. A lone pursuer has a rhythm, an
+   * advancing column has a tune, a retreat leaves the low strings.
+   * Keep the original first pass of a scripted moment intact. */
+  private shape(cue: string, at: number) {
+    if (this.ended || !cue || QUIET.has(cue) || cue === 'victory' || cue === 'defeat' || cue === 'question') {
+      this.pressure = 'few';
+      this.phraseBar = 0;
+      return;
+    }
+    const { host, fight } = this.scene;
+    const force = host.threat + Math.min(1.5, host.strength / 10) + 1.6 * fight.heat;
+    // Hysteresis keeps a single incoming arrow from calling the brass back.
+    if (force >= 3.1 || (this.pressure === 'many' && force >= 2.3)) this.pressure = 'many';
+    else if (force < .85 || (this.pressure === 'clearing' && force < 1.3)) this.pressure = 'clearing';
+    else this.pressure = 'few';
+    this.phraseBar++;
+    this.nextBar = at + this.now!.bar;
+  }
+
+  private orchestration(cue: string): Mix {
+    const m = this.mix(cue);
+    if (!this.phraseBar || this.lifted || (this.spot && this.played === 1)) return m;
+    // Only subtract from the director's mix. In particular a cut stays
+    // closed, and a call or warning still clears its own space.
+    if (this.pressure === 'few') {
+      m.power -= 14;
+      m.pulse -= 4;
+      m.lead -= (this.phraseBar % 8 < 4 ? 12 : 5);
+      if (this.merged) m.bed -= 3;
+    } else if (this.pressure === 'clearing') {
+      m.power = -60;
+      m.pulse -= 22;
+      m.lead -= 8;
+      m.bed -= 1;
+    } else if (this.phraseBar % 8 === 0) {
+      // A breath even if the pressure never lets up.
+      m.pulse -= 6;
+      m.power -= 5;
+    }
+    return m;
+  }
+
   private layers() {
     if (!this.now) return;
-    const mix = this.mix(this.now.cue);
+    if (this.phraseBar && this.ac.currentTime >= this.nextBar) this.shape(this.now.cue, this.nextBar);
+    const mix = this.orchestration(this.now.cue);
     if (this.merged) mix.power = Math.max(mix.power, mix.pulse - 2);
     // Told only when it makes a difference one could hear.
     for (const p of this.now.parts) { const to = this.level(mix[p.stem as keyof Mix]); if (Math.abs(to - p.level) > 0.02 * Math.max(to, p.level) + 1e-4) { p.level = to; this.core.say(OP.aim, this.first + p.voice, to, 20000, 0, 0.9); } }

@@ -338,3 +338,9 @@ def hits(i):
 CUES = {'dread': (dread, 6, -31), 'approach': (approach, 5, -24), 'combat': (combat, 12, -17), 'seven': (seven, 5, -17), 'defeat': (defeat, 4, -25), 'victory': (victory, 4, -21),
  'quarter': (quarter, 5, -18), 'champion': (champion, 5, -17), 'herald': (herald, 5, -18), 'archivist': (archivist, 5, -18), 'king': (king, 6, -16.5), 'captains': (captains, 5, -17), 'stadium': (stadium, 5, -18), 'library': (library, 5, -36),
  'water': (water, 3, -33), 'chase': (chase, 5, -17.5), 'theme': (theme, 4, -23), 'finale': (finale, 7, -19), 'hits': (hits, 6, -17)}
+
+from music.scenes import SCENES
+CUES.update(SCENES)
+
+from music.crossings import CROSSINGS
+CUES.update(CROSSINGS)

@@ -136,6 +136,7 @@ export class Scene {
       else if (e.type === 'mission' && e.id === this.mission) {
         if (this.mission.startsWith('07')) this.around.flood(e.phase);
         const goals = this.ctx.level?.mission.objectives;
+        this.music.signal(e.phase);
         if (BIG.test(e.phase) && e.at) this.after.big(...e.at, 0.8);
         if (e.phase === 'restore') this.reset();
         else if (e.phase === 'complete') { this.music.won(true); this.picture.over(); }

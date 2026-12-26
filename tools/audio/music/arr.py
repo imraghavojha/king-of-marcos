@@ -34,6 +34,7 @@ def level(x):
 VC = C + 'Membranophones/Struck Membranophones/'; VP = V + 'VSCO 1 Percussion/'; ID = C + 'Idiophones/Struck Idiophones/'
 # drum: (glob, transpose, softest-to-loudest regex)
 KIT = {
+ 'rim': [(VC + 'Tom 1/TomH_rimS_v*', 0)],
  'taiko': [(VP + 'drums/other/ethnic/giant/mallet/*hit*', -5), (VP + 'drums/bass/bdrum_[mf]*', -2)], 'giant': [(VP + 'drums/other/ethnic/giant/hand/*hit*', -3)],
  'stick': [(VP + 'drums/other/ethnic/giant/sticks/*hit*', 0)], 'gran': [(VC + 'Bass Drum 2/bassdrum_hit*', -3)], 'frame': [(VC + 'Frame Drum/HDrumL_Hit_*', 0), (VC + 'Frame Drum/HDrumL_Hand*', 0)],
  'frameM': [(VC + 'Frame Drum/HDrumL_HitMuted*', 0)], 'frameS': [(VC + 'Frame Drum/HDrumS_Hit_*', 0)], 'frameSM': [(VC + 'Frame Drum/HDrumS_HitMuted*', 0)],
@@ -55,7 +56,13 @@ def kit(name):
     if not fs: raise SystemExit('empty kit ' + name)
     fs.sort(key=lambda x: np.abs(x).max()); return [x / np.abs(x).max() for x in fs]
 def hit(name, v, rng):
-    fs = kit(name); n = len(fs); c = np.clip(v * n - .5, 0, n - 1); i = int(np.clip(round(c + rng.uniform(-1.2, 1.2) * (n > 5)), 0, n - 1)); return fs[i] * (.08 + .92 * v ** 1.8)
+    fs = kit(name)
+    centre = np.clip(v * len(fs) - .5, 0, len(fs) - 1)
+    key = ('hand', name)
+    choices = [i for i in range(len(fs)) if i != _rr.get(key)] or [0]
+    i = min(choices, key=lambda j: abs(j - centre) + rng.uniform(0, 1.75))
+    _rr[key] = i
+    return fs[i] * (.08 + .92 * v ** 1.8) * rng.uniform(.94, 1.04)
 
 @functools.lru_cache(None)
 def choir_index(): return json.load(open(os.path.join(CACHE, 'work/index/choir.json')))
@@ -63,21 +70,30 @@ def choir_index(): return json.load(open(os.path.join(CACHE, 'work/index/choir.j
 def choir_note(m, dur, vel=.6, vow='a', sex='m', n=8, seed=0, env=None, rel=.5, att=.12, spread=.8, slide=0):
     rng = np.random.default_rng(seed + int(m) * 13); c = [s for s in choir_index() if s['s'][0] == sex and s['vow'] in vow and s['dev'] < .55]
     c.sort(key=lambda s: abs(s['m'] - m) + rng.uniform(0, 1.6) + (0 if s['d'] > 1.4 else 1.2)); pick, seen = [], {}
+    # Avoid repeating the preceding take when the same vowel comes round.
+    recent = _rr.get(('voices', sex, vow), set())
+    c.sort(key=lambda sample: sample['p'] in recent)
     for s in c:
         if seen.get(s['s'], 0) < 2: pick.append(s); seen[s['s']] = seen.get(s['s'], 0) + 1
         if len(pick) == n: break
+    _rr[('voices', sex, vow)] = {item['p'] for item in pick}
     N_ = int((dur + rel) * SR); out = np.zeros((N_ + SR // 4, 2)); t = np.arange(N_) / SR
     for i, s in enumerate(pick):
         x, lp_ = loop(s['p'], s['on'], .2, .9); bend = m - s['m'] + rng.normal(0, .07) + .05 * np.sin(2 * np.pi * rng.uniform(.15, .4) * t + rng.uniform(0, 6)) + (slide * np.exp(-t / .07))
         pos = np.cumsum(2 ** (bend / 12)) + 1 + rng.integers(0, 800)
         if lp_: a, b, _ = lp_; pos = np.where(pos >= b, a + (pos - a) % (b - a), pos)
         y = varispeed(np.ascontiguousarray(x[:, 0]), pos) / s['lv']; e = np.interp(t / dur, *zip(*env)) if env else 1.0
-        y = fade(y * e, att * rng.uniform(.8, 1.4), rel); add(out, pan(y, spread * ((i + .5) / n * 2 - 1)), int(rng.uniform(0, .05) * SR))
+        # Overlap each change of vowel independently across the row.
+        breath = np.interp(t / dur, [0, rng.uniform(.32, .67), 1], [.82, 1, rng.uniform(.57, .84)])
+        y = fade(y * e * breath * rng.uniform(.92, 1.07), att * rng.uniform(.65, 1.4), rel * rng.uniform(.7, 1.12))
+        delay = .012 * (i % 5) + rng.uniform(.005, .020)
+        add(out, pan(y, spread * ((i + .5) / n * 2 - 1)), int(delay * SR))
     # soft singing loses highs, loud singing gains presence
     out = lp(out, 1400 + 7000 * vel ** 1.3, 1); return peak(out, 2700, 5 * vel - 2, .9) * .1 * (.3 + vel) / np.sqrt(n)
 
 class Section:
     def __init__(s, id, bpm, beats, bars, prog, seed=0, hall='hall', wet=1.0):
+        _rr.clear()  # A worker may have rendered another cue before this one.
         s.id, s.bpm, s.beats, s.bars, s.hall, s.wet = id, bpm, beats, bars, hall, wet; s.spb = 60 / bpm; s.len = bars * beats * s.spb
         p = prog.split(); s.prog = [p[i % len(p)] for i in range(bars)]; s.seed = zlib.crc32(id.encode()) % 100000 + seed; s.rng = np.random.default_rng(s.seed)
         s.n = int((s.len + TAIL) * SR); s.stem = {}; s.send = {}
@@ -122,9 +138,10 @@ class Section:
             b += k
         return x
     # ---- rhythm ----
-    def ost(s, inst, floor, pat, div=4, vel=.6, players=3, pan_=0, dur=.9, octs=(0,), center=None, swing=0.0, accent=4, only=None, **kw):
+    def ost(s, inst, floor, pat, div=4, vel=.6, players=3, pan_=0, dur=.9, octs=(0,), center=None, swing=0.0, accent=4, only=None, bow=False, **kw):
         """pat: per step, digits index chord tones above the bass, '.' rests, '^' before a digit raises an octave."""
         x = s.buf(); steps = re.findall(r'\^?\d|\.', pat); st_ = s.spb / div; tot = int(s.bars * s.beats * div); rng = np.random.default_rng(s.seed + int(floor))
+        upbow = False
         for i in range(tot):
             k = steps[i % len(steps)]
             if k == '.': continue
@@ -132,7 +149,19 @@ class Section:
             if only is not None and b not in only: continue
             r, pcs, bs = chord(s.prog[b]); up = k[0] == '^'; d = int(k[-1]); base = low(bs, floor); tones = [base] + [low(p, base + 1) for p in sorted(pcs, key=lambda p: (p - bs) % 12) if p != bs] + [base + 12]
             m = tones[d % len(tones)] + 12 * (d // len(tones)) + 12 * up; v = vel * (1.12 if i % accent == 0 else .8) * rng.uniform(.9, 1.06)
-            for o in octs: add(x, section(inst, m + o, st_ * dur, min(v, 1), players, .4, pan_, s.seed + i, **{**dict(rel=.14, looped=False, time=.008), **kw}), (i * st_ + (swing * st_ if i % 2 else 0) + rng.normal(0, .003)) * SR)
+            length, stroke = st_ * dur, dict(rel=.14, looped=False, time=.008)
+            if bow:
+                # Short up-bow, longer down-bow. Follow the sequence of
+                # played notes rather than the position on the grid.
+                length *= rng.uniform(.53, .72) if upbow else rng.uniform(.95, 1.13)
+                stroke.update(rel=.07 if upbow else .16, att=.007 if upbow else .018)
+                v *= rng.uniform(.81, .94) if upbow else rng.uniform(.96, 1.04)
+                upbow = not upbow
+            stroke.update(kw)
+            for o in octs:
+                y = section(inst, m + o, length, min(v, 1), players, .4, pan_, s.seed + i, **stroke)
+                onset = i * st_ + (swing * st_ if i % 2 else 0) + rng.choice((-1, 1)) * rng.uniform(.005, .016)
+                add(x, y, onset * SR)
         return x
     def perc(s, grid, div=4, human=.004, wide=.5, vel=1.0, build=None):
         """grid: {drum: pattern}. '.' rest, 1-9 velocity, 'r' three-stroke ruff. Patterns loop."""
@@ -144,7 +173,7 @@ class Section:
                 if ch == '.': continue
                 g = np.interp(i / tot, *zip(*build)) if build else 1
                 for j, (o, vv) in enumerate([(0, .75), (.33, .5), (.66, .6)] if ch == 'r' else [(0, int(ch) / 9)]):
-                    y = hit(d, np.clip(vv * vel * g * rng.uniform(.88, 1.06), 0, 1), rng); add(x, pan(y, p), (max(0, i * st_ + o * st_ + rng.normal(0, human))) * SR, KG.get(d, 1))
+                    y = hit(d, np.clip(vv * vel * g * rng.uniform(.88, 1.06), 0, 1), rng); add(x, pan(y, p), (max(0, i * st_ + o * st_ + rng.choice((-1, 1)) * rng.uniform(.005, min(.020, max(.006, 3 * human))))) * SR, KG.get(d, 1))
         return x
     # ---- melody ----
     def tune(s, inst, l, start=0, vel=.6, players=1, tr=0, glide=.0, vib=.12, att=.03, rel=.22, over=.06, pan_=0, spread=.4, legato=True, shape=((0, .75), (.35, 1), (1, .8)), human=.012, **kw):
@@ -156,7 +185,7 @@ class Section:
                 elif glide: bend = [(0, -1.2), (glide * .8, 0)]
                 d = b * s.spb * (1 if legato else .8) + over; v = vel * (.72 if soft else 1) * rng.uniform(.93, 1.05)
                 y = note(inst, m, d, v, env=shape, bend=bend, vib=vib, rel=rel, att=att, seed=s.seed, **kw) if players == 1 else section(inst, m, d, v, players, spread, 0, s.seed, env=shape, bend=bend, vib=vib * .6, rel=rel, att=att, **kw)
-                add(x, pan(y, pan_), max(0, t + rng.normal(0, human)) * SR); prev = m
+                add(x, pan(y, pan_), max(0, t + rng.choice((-1, 1)) * rng.uniform(.005, min(.020, max(.006, 1.5 * human)))) * SR); prev = m
             else: prev = None
             t += b * s.spb
         return x
@@ -198,7 +227,7 @@ class Section:
     def _down(s, l, start, vel, tr):
         x = s.buf(); t = start * s.spb
         for m, b, soft in line(l):
-            if m is not None: add(x, note('elec', m + tr, b * s.spb, vel * (.75 if soft else 1), rel=.08, seed=s.seed, looped=False), max(0, t + s.rng.normal(0, .005)) * SR)
+            if m is not None: add(x, note('elec', m + tr, b * s.spb, vel * (.75 if soft else 1), rel=.08, seed=s.seed, looped=False), max(0, t + s.rng.choice((-1, 1)) * s.rng.uniform(.005, .016)) * SR)
             t += b * s.spb
         return x
     def gurdy(s, root, vel=.6, dogs=None, melody=None, div=4, tr=0):
