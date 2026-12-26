@@ -1,5 +1,6 @@
 import { fell } from '../world/vegetation/felled.ts';
 import type { AssetStore } from '../core/context.ts';
+import { clearSteps } from '../world/vegetation/alkek.ts';
 import { unzip } from './files.ts';
 import { Table, buffer, mat, type GL, type Mat, type Program } from './gl.ts';
 import { walkCrowns } from '../world/vegetation/walks.ts';
@@ -21,7 +22,8 @@ export class Plants {
 
   async load(assets: AssetStore, felled?: Parameters<typeof fell>[1]): Promise<void> {
     const { gl } = this, [info, body, places, bark, leaf] = await Promise.all([assets.json<Info>('vegetation/plants.json'), assets.buffer('vegetation/plants.bin').then(unzip), assets.buffer('vegetation/instances.bin').then(unzip), assets.buffer('vegetation/bark_colour_512.bin').then(unzip), assets.buffer('vegetation/foliage_colour_512.bin').then(unzip)]);
-    const [, count, trees] = new Uint32Array(places, 0, 4); this.variants = info.variants; this.at = new Float32Array(places, 16, count * 8); fell(this.at, felled); this.trees = trees; this.plant(); let at = 0;
+    const [, count, trees] = new Uint32Array(places, 0, 4); this.variants = info.variants; this.at = new Float32Array(places, 16, count * 8); fell(this.at, felled);
+    clearSteps(this.at, 8); this.trees = trees; this.plant(); let at = 0;
     const make = ({ vertices: n, indices }: { vertices: number; indices: number }): WebGLVertexArrayObject => {
       const vao = gl.createVertexArray()!, parts: [number, number, number, boolean, number][] = [[0, 3, gl.FLOAT, false, 12], [1, 4, gl.BYTE, true, 4], [2, 2, gl.UNSIGNED_SHORT, true, 4], [3, 4, gl.UNSIGNED_BYTE, true, 4]], buffers = parts.map(([, , , , bytes]) => { const b = buffer(gl, gl.ARRAY_BUFFER, new Uint8Array(body, at, n * bytes)); at += n * bytes; return b; });
       at += n * 4; const ib = buffer(gl, gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(body, at, indices * 4)); at += indices * 4; gl.bindVertexArray(vao);
