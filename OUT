@@ -1,0 +1,27 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1226-0547; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: 11-last-mile: no class of severe contact in sight above its number
+ok 1 - 11-last-mile: no class of severe contact in sight above its number
+  ---
+  duration_ms: 81058.79398
+  type: 'test'
+  ...
+# 11-last-mile: 17 severe cases in sight, 39 in severe.json, 79 s
+# write into tests/contact/severe.json for 11-last-mile: {"player jump":1,"man wall":1,"man appears":1,"man floats":1,"man piece":1,"car wall":3,"rider wall":1,"dog wall":1,"rider appears":3,"car bodies":1,"person jump":1,"car jump":1,"man bodies":1}
+# Subtest: 12-quiet-floor: no class of severe contact in sight above its number
+ok 2 - 12-quiet-floor: no class of severe contact in sight above its number
+  ---
+  duration_ms: 51967.122926
+  type: 'test'
+  ...
+# 12-quiet-floor: 7 severe cases in sight, 78 in severe.json, 51 s
+# write into tests/contact/severe.json for 12-quiet-floor: {"man wall":2,"man floats":1,"player bodies":1,"man vanishes":3}
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 133630.354406
