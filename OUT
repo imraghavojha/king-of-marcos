@@ -1,0 +1,23 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+| Mission | things | in a wall | in the ground | in the air | in another thing | car in a wall | car in a car | car off the ground |
+|---|---|---|---|---|---|---|---|---|
+| 04-new-year | 495 | 1 / 3 | 0 / 0 | 28 / 30 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+severe / all
+
+### 04-new-year
+- **severe** in a wall: grilleWide `grilleS`, act Out, 51% of it, floor (slab) of 2, at 1298.27 -36.01 -133.71
+- in a wall: saddlePeg `life/peg3`, act The tower, 37% of it, rail (woodPost) of 30060, at 1317.72 -34.83 -159.44
+- in a wall: saddlePeg `life/peg2`, act The tower, 36% of it, rail (woodPost) of 30060, at 1318.49 -34.81 -159.36
+- **severe** in the air: stripe `life/chalk/edge5`, act Below, 1.65 m, over the floor, at 1359.62 -34.28 -208.98
+- **severe** in the air: stripe `life/chalk/edge7`, act Below, 1.64 m, over the floor, at 1359.58 -34.28 -209.26
+- **severe** in the air: stripe `life/chalk/edge4`, act Below, 1.59 m, over the floor, at 1359.64 -34.32 -208.84
+- **severe** in the air: stripe `life/chalk/edge8`, act Below, 1.59 m, over the floor, at 1359.56 -34.32 -209.4
+- **severe** in the air: stripe `life/chalk/cross-1`, act Below, 1.34 m, over the floor, at 1359.57 -34.53 -209.34
+- **severe** in the air: stripe `life/chalk/cross1`, act Below, 1.34 m, over the floor, at 1359.57 -34.53 -209.34
+- **severe** in the air: stripe `life/chalk/edge16`, act Below, 0.81 m, over the floor, at 1359.56 -35.1 -209.4
+- **severe** in the air: stripe `life/chalk/edge20`, act Below, 0.81 m, over the floor, at 1359.64 -35.1 -208.84
+- **severe** in the air: stripe `life/chalk/edge17`, act Below, 0.78 m, over the floor, at 1359.58 -35.14 -209.26
+- **severe** in the air: stripe `life/chalk/edge19`, act Below, 0.78 m, over the floor, at 1359.62 -35.14 -208.98
+- **severe** in the air: stripe `life/chalk/night2`, act Below, 0.56 m, over the floor, at 1359.57 -35.33 -209.34
+- **severe** in the air: stripe `life/chalk/night3`, act Below, 0.56 m, over the floor, at 1359.57 -35.33 -209.3
+- and 18 more in the air
