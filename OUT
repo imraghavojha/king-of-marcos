@@ -1,0 +1,211 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+state with, board.ts 3378708814 25773
+seed 1 814 s
+seed 5 1166 s
+GAME 06-home-court ordinary 1 seed 1: finished 814 s, downs 0, restarts 0, put at the goal 1
+  0 yard: health 100, rounds 135/135
+  36 doors: health 100, rounds 135/135
+  66 keys: health 100, rounds 119/135
+  121 pens: health 52, rounds 83/135
+  165 out: health 100, rounds 83/135
+  242 missing: health 100, rounds 104/135
+  297 ready: health 100, rounds 97/135
+  369 board: health 100, rounds 118/135
+    1 596,-36,40 hp 100 pumpShotgun 5+21 [pistol 11+60,pumpShotgun 2+17,huntingRifle 1+20,knife 1+4] slot 1 asks 1 5m 0 15m 0 30m 0 kills 27 after 4/5 build gifts 0
+    6 597,-36,53 hp 100 pumpShotgun 5+21 [pistol 11+60,pumpShotgun 2+17,huntingRifle 1+20,knife 1+4] slot 1 asks 1 5m 0 15m 0 30m 0 kills 27 after 4/5 build gifts 0
+    11 591,-36,72 hp 100 pumpShotgun 5+21 [pistol 11+60,pumpShotgun 2+17,huntingRifle 1+20,knife 1+4] slot 1 asks 1 5m 0 15m 1 30m 6 kills 27 after 6/5 build gifts 0
+    16 592,-36,73 hp 100 pumpShotgun 3+21 [pistol 4+60,pumpShotgun 4+21,huntingRifle 1+20,knife 1+4] slot 1 asks 1 5m 1 15m 4 30m 5 kills 28 after 5/5 build gifts 0
+    21 591,-36,73 hp 100 pumpShotgun 5+16 reloads [pistol 4+60,pumpShotgun 4+21,huntingRifle 1+20,knife 1+4] slot 1 asks 1 5m 1 15m 1 30m 5 kills 31 after 8/5 build gifts 0
+    26 587,-36,81 hp 100 pistol 14+48 [pistol 4+60,pumpShotgun 4+14,huntingRifle 1+20,knife 1+4] slot 0 asks 0 5m 2 15m 3 30m 5 kills 32 after 13/5 peak gifts 0
+    31 587,-36,88 hp 100 pumpShotgun 1+14 [pistol 12+48,pumpShotgun 4+14,huntingRifle 1+20,knife 1+4] slot 1 asks 1 5m 1 15m 4 30m 10 kills 33 after 12/5 fade gifts 0
+    36 587,-35,87 hp 100 pumpShotgun 6+7 [pistol 12+48,pumpShotgun 4+14,huntingRifle 1+20,knife 1+4] slot 1 asks 1 5m 2 15m 7 30m 9 kills 35 after 10/5 fade gifts 0
+    41 587,-35,91 hp 66 pumpShotgun 2+7 [pistol 12+48,pumpShotgun 4+14,huntingRifle 1+20,knife 1+4] slot 1 asks 1 5m 0 15m 5 30m 5 kills 39 after 12/5 fade gifts 0
+    46 589,-36,91 hp 66 pistol 11+48 [pistol 12+48,pumpShotgun 6+1,huntingRifle 1+20,knife 1+4] slot 0 asks 0 5m 0 15m 9 30m 9 kills 39 after 12/5 fade gifts 0
+    51 587,-35,92 hp 32 pistol 9+48 [pistol 11+48,pumpShotgun 4+1,huntingRifle 1+20,knife 1+4] slot 0 asks 0 5m 3 15m 8 30m 9 kills 39 after 13/5 fade gifts 1
+    56 583,-33,96 hp 32 pistol 9+48 [pistol 9+48,pumpShotgun 0+0,huntingRifle 1+20,knife 1+4] slot 0 asks 0 5m 1 15m 5 30m 8 kills 41 after 11/5 fade gifts 1
+    61 582,-33,96 hp 32 pistol 13+33 [pistol 9+48,pumpShotgun 0+0,huntingRifle 1+20,knife 1+4] slot 0 asks 0 5m 1 15m 6 30m 10 kills 42 after 11/5 fade gifts 1
+    66 581,-32,92 hp 32 pistol 0+33 reloads [pistol 9+48,pumpShotgun 0+0,huntingRifle 1+20,knife 1+4] slot 0 asks 0 5m 0 15m 3 30m 5 kills 45 after 11/5 rest gifts 1
+    71 577,-30,89 hp 32 pistol 3+18 [pistol 9+48,pumpShotgun 0+0,huntingRifle 1+20,knife 1+4] slot 0 asks 0 5m 0 15m 7 30m 8 kills 45 after 11/5 rest gifts 2
+    76 576,-30,92 hp 100 huntingRifle 5+15 [pistol 14+3,pumpShotgun 0+21,huntingRifle 1+20,knife 1+4] slot 2 asks 2 5m 2 15m 5 30m 9 kills 46 after 14/5 rest gifts 2
+    81 574,-29,94 hp 100 pumpShotgun 5+14 [pistol 14+3,pumpShotgun 0+21,huntingRifle 5+15,knife 1+4] slot 1 asks 1 5m 0 15m 4 30m 7 kills 48 after 12/5 rest gifts 2
+    86 574,-28,96 hp 32 huntingRifle 4+15 [pistol 14+3,pumpShotgun 2+14,huntingRifle 5+15,knife 1+4] slot 2 asks 2 5m 0 15m 1 30m 5 kills 51 after 12/5 rest gifts 2
+    91 576,-29,94 hp 100 huntingRifle 2+15 reloads [pistol 14+3,pumpShotgun 2+14,huntingRifle 5+15,knife 1+4] slot 2 asks 2 5m 0 15m 3 30m 4 kills 52 after 11/4 rest gifts 2
+    96 576,-30,88 hp 100 huntingRifle 2+20 [pistol 14+3,pumpShotgun 2+14,huntingRifle 5+15,knife 1+4] slot 2 asks 2 5m 0 15m 4 30m 8 kills 52 after 11/4 rest gifts 2
+    101 576,-30,84 hp 100 pumpShotgun 3+11 reloads [pistol 14+3,pumpShotgun 2+14,huntingRifle 1+20,knife 1+4] slot 1 asks 1 5m 2 15m 6 30m 10 kills 53 after 10/4 rest gifts 2
+    106 575,-29,87 hp 100 pumpShotgun 5+7 [pistol 14+3,pumpShotgun 2+14,huntingRifle 1+20,knife 1+4] slot 1 asks 1 5m 5 15m 6 30m 9 kills 54 after 13/4 rest gifts 2
+    111 576,-30,87 hp 100 huntingRifle 0+20 reloads [pistol 14+3,pumpShotgun 2+7,huntingRifle 1+20,knife 1+4] slot 2 asks 2 5m 0 15m 2 30m 3 kills 58 after 9/5 build gifts 2
+    116 576,-30,85 hp 66 huntingRifle 2+15 [pistol 14+3,pumpShotgun 2+7,huntingRifle 1+20,knife 1+4] slot 2 asks 2 5m 0 15m 0 30m 2 kills 59 after 8/4 build gifts 2
+    121 579,-32,87 hp 66 huntingRifle 3+11 [pistol 14+3,pumpShotgun 2+7,huntingRifle 1+20,knife 1+4] slot 2 asks 2 5m 0 15m 0 30m 8 kills 59 after 8/4 build gifts 2
+    126 581,-32,88 hp 66 pistol 8+3 [pistol 10+3,pumpShotgun 2+7,huntingRifle 1+11,knife 1+4] slot 0 asks 0 5m 0 15m 3 30m 7 kills 60 after 7/4 build gifts 2
+    131 580,-32,92 hp 32 pumpShotgun 6+0 [pistol 8+3,pumpShotgun 2+7,huntingRifle 1+11,knife 1+4] slot 1 asks 1 5m 1 15m 5 30m 8 kills 60 after 8/4 peak gifts 2
+    136 584,-34,86 hp 32 huntingRifle 4+7 [pistol 8+3,pumpShotgun 4+0,huntingRifle 1+11,knife 1+4] slot 2 asks 2 5m 2 15m 5 30m 8 kills 61 after 9/4 fade gifts 2
+    141 580,-32,84 hp 32 pumpShotgun 1+0 [pistol 8+3,pumpShotgun 4+0,huntingRifle 4+7,knife 1+4] slot 1 asks 1 5m 1 15m 7 30m 10 kills 63 after 11/4 fade gifts 2
+    146 577,-31,85 hp 32 huntingRifle 2+7 [pistol 4+3,pumpShotgun 0+0,huntingRifle 4+7,knife 1+4] slot 2 asks 2 5m 2 15m 4 30m 7 kills 65 after 9/4 fade gifts 2
+    151 579,-31,87 hp 32 huntingRifle 4+2 [pistol 4+3,pumpShotgun 0+0,huntingRifle 4+7,knife 1+4] slot 2 asks 2 5m 0 15m 4 30m 7 kills 66 after 9/4 fade gifts 2
+    156 578,-31,87 hp 32 huntingRifle 2+2 [pistol 1+0,pumpShotgun 0+0,huntingRifle 4+2,knife 1+4] slot 2 asks 2 5m 0 15m 3 30m 7 kills 67 after 8/4 fade gifts 2
+    161 580,-32,88 hp 32 huntingRifle 2+0 [pistol 1+0,pumpShotgun 0+0,huntingRifle 4+2,knife 1+4] slot 2 asks 2 5m 0 15m 1 30m 3 kills 68 after 8/5 fade gifts 2
+    166 576,-30,87 hp 32 pistol 0+0 [pistol 1+0,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 1 30m 6 kills 68 after 8/5 fade gifts 2
+    171 575,-29,92 hp 100 pistol 7+30 [pistol 1+0,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 2 30m 5 kills 69 after 8/5 rest gifts 2
+    176 576,-30,88 hp 100 pistol 13+45 [pistol 1+0,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 2 30m 5 kills 70 after 9/4 rest gifts 2
+    181 577,-30,90 hp 100 pistol 13+33 [pistol 1+0,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 2 30m 5 kills 72 after 12/4 rest gifts 2
+    186 576,-30,91 hp 100 pistol 0+33 reloads [pistol 1+0,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 1 30m 3 kills 74 after 10/4 rest gifts 2
+    191 576,-30,89 hp 100 pistol 4+18 [pistol 1+0,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 1 15m 2 30m 9 kills 74 after 13/4 rest gifts 2
+    196 573,-28,92 hp 100 pistol 7+3 [pistol 1+0,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 4 30m 5 kills 76 after 13/4 rest gifts 2
+    201 573,-27,91 hp 41 pistol 0+0 [pistol 1+0,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 2 15m 2 30m 6 kills 78 after 11/4 rest gifts 2
+    206 584,-25,86 hp 41 pistol 0+0 [pistol 1+0,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 1 15m 5 30m 11 kills 78 after 11/4 rest gifts 2
+    211 583,-25,86 hp 41 pistol 0+30 reloads [pistol 1+0,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 3 15m 5 30m 11 kills 78 after 11/4 fade gifts 2
+    216 597,-25,85 hp 41 pistol 9+15 [pistol 1+0,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 2 15m 6 30m 11 kills 78 after 11/4 fade gifts 2
+    221 598,-25,85 hp 41 pistol 9+15 [pistol 1+0,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 5 15m 6 30m 11 kills 78 after 11/4 fade gifts 2
+    226 597,-26,84 hp 41 pistol 9+15 [pistol 1+0,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 1 30m 1 kills 78 after 1/4 fade gifts 2
+    231 595,-34,82 hp 41 pistol 9+15 [pistol 1+0,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 1 30m 1 kills 83 after 1/4 fade gifts 2
+    236 603,-30,82 hp 41 pistol 9+15 [pistol 1+0,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 1 30m 1 kills 83 after 1/4 fade gifts 2
+    241 582,-34,87 hp 41 pistol 9+15 [pistol 1+0,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 1 30m 1 kills 98 after 1/4 fade gifts 2
+    246 578,-30,91 hp 100 pistol 3+60 reloads [pistol 1+0,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 0 30m 0 kills 98 after 1/4 fade gifts 2
+  619 dark: health 100, rounds 63/135
+  699 zero: health 100, rounds 35/135
+  720 roof: health 100, rounds 27/135
+  763 star: health 100, rounds 18/135
+  814 end: health 100, rounds 18/135
+  keys hurt by towers/crossbowman 48
+  board hurt by siege2/crossbowman 204, siege1/crossbowman 68, siege0/crossbowman 34, board/street/spearman 25
+  dark hurt by night7/hookman 11
+  took pens heal 1, out ammo 1, ready ammo 1, board heal 6, board ammo 6, dark ammo 2, dark heal 1
+GAME 06-home-court ordinary 1 seed 5: finished 1166 s, downs 3, restarts 1, put at the goal 2
+  0 yard: health 100, rounds 135/135
+  37 doors: health 100, rounds 135/135
+  63 keys: health 100, rounds 123/135
+  141 pens: health 66, rounds 52/135
+  175 out: health 100, rounds 52/135
+  257 missing: health 100, rounds 64/135
+    4 BROUGHT 0 by the game to 638,-36,147, scene -
+  327 ready: health 100, rounds 50/135
+  397 board: health 100, rounds 95/135
+    3 603,-36,40 hp 100 pistol 15+46 [pistol 7+12,pumpShotgun 6+10,huntingRifle 1+17,knife 1+4] slot 0 asks 0 5m 0 15m 0 30m 0 kills 26 after 0/5 build gifts 0
+    8 597,-36,62 hp 100 pistol 15+46 [pistol 7+12,pumpShotgun 6+10,huntingRifle 1+17,knife 1+4] slot 0 asks 0 5m 0 15m 0 30m 0 kills 26 after 11/5 build gifts 0
+    13 592,-36,72 hp 100 pistol 9+46 [pistol 7+12,pumpShotgun 6+10,huntingRifle 1+17,knife 1+4] slot 0 asks 0 5m 0 15m 2 30m 6 kills 27 after 10/5 build gifts 0
+    18 588,-36,75 hp 100 pistol 14+31 [pistol 7+12,pumpShotgun 6+10,huntingRifle 1+17,knife 1+4] slot 0 asks 0 5m 0 15m 4 30m 8 kills 28 after 9/5 build gifts 0
+    23 590,-36,82 hp 100 pumpShotgun 2+10 [pistol 12+31,pumpShotgun 6+10,huntingRifle 1+17,knife 1+4] slot 1 asks 1 5m 0 15m 5 30m 9 kills 30 after 9/5 build gifts 0
+    28 586,-36,82 hp 100 pumpShotgun 6+3 [pistol 12+31,pumpShotgun 6+10,huntingRifle 1+17,knife 1+4] slot 1 asks 1 5m 1 15m 4 30m 7 kills 32 after 7/5 peak gifts 0
+    33 583,-36,80 hp 100 pumpShotgun 2+3 [pistol 12+31,pumpShotgun 6+10,huntingRifle 1+17,knife 1+4] slot 1 asks 1 5m 1 15m 8 30m 9 kills 35 after 9/5 fade gifts 0
+    38 584,-36,77 hp 100 pumpShotgun 2+0 [pistol 12+31,pumpShotgun 6+10,huntingRifle 1+17,knife 1+4] slot 1 asks 1 5m 0 15m 4 30m 5 kills 39 after 12/5 fade gifts 0
+    43 584,-36,78 hp 100 pistol 8+31 [pistol 12+31,pumpShotgun 0+0,huntingRifle 1+17,knife 1+4] slot 0 asks 0 5m 2 15m 6 30m 10 kills 40 after 11/5 fade gifts 0
+    48 584,-36,79 hp 97 pistol 5+24 [pistol 12+31,pumpShotgun 0+0,huntingRifle 1+17,knife 1+4] slot 0 asks 0 5m 4 15m 6 30m 9 kills 41 after 10/5 fade gifts 0
+    53 582,-36,87 hp 60 pistol 11+9 [pistol 12+31,pumpShotgun 0+0,huntingRifle 1+17,knife 1+4] slot 0 asks 0 5m 2 15m 9 30m 9 kills 41 after 10/5 fade gifts 0
+    58 582,-36,88 hp 60 huntingRifle 4+12 [pistol 6+9,pumpShotgun 0+0,huntingRifle 1+17,knife 1+4] slot 2 asks 2 5m 1 15m 5 30m 6 kills 45 after 7/5 fade gifts 0
+    63 583,-36,87 hp 26 huntingRifle 1+12 [pistol 4+9,pumpShotgun 0+0,huntingRifle 3+12,knife 1+4] slot 2 asks 2 5m 1 15m 5 30m 6 kills 46 after 8/5 fade gifts 1
+    68 577,-36,83 hp 26 huntingRifle 3+8 [pistol 4+9,pumpShotgun 0+0,huntingRifle 3+12,knife 1+4] slot 2 asks 2 5m 0 15m 1 30m 4 kills 48 after 8/5 rest gifts 1
+    73 568,-36,88 hp 26 pistol 3+9 [pistol 4+9,pumpShotgun 0+0,huntingRifle 4+5,knife 1+4] slot 0 asks 0 5m 1 15m 4 30m 6 kills 49 after 8/5 rest gifts 1
+    78 568,-36,86 hp 26 pistol 9+0 [pistol 4+9,pumpShotgun 0+0,huntingRifle 4+5,knife 1+4] slot 0 asks 0 5m 2 15m 3 30m 6 kills 50 after 8/5 rest gifts 1
+    83 571,-36,84 hp 26 huntingRifle 1+5 [pistol 6+0,pumpShotgun 0+0,huntingRifle 2+5,knife 1+4] slot 2 asks 2 5m 2 15m 5 30m 8 kills 50 after 8/5 rest gifts 2
+    83 DOWN 0 at 571,-36,84 rounds 11/135 pistol 5, men within 5 m 2, 15 m 4, 30 m 7, after them 8 of 4, rest: 30.0 towers/crossbowman 34 | 45.1 board/street/manAtArms 3 | 48.3 siege1/crossbowman 34 | 48.9 board/street/manAtArms 3 | 59.5 siege0/crossbowman 34 | 83.3 board/street/levy 3 | 83.4 board/street/spearman 23
+    88 571,-36,84 hp 57 huntingRifle 5+0 reloads [pistol 3+0,pumpShotgun 0+0,huntingRifle 1+5,knife 1+4] slot 2 asks 2 5m 0 15m 3 30m 5 kills 53 after 13/4 rest gifts 2
+    93 577,-36,83 hp 57 pistol 3+0 [pistol 3+0,pumpShotgun 0+0,huntingRifle 3+0,knife 1+4] slot 0 asks 0 5m 1 15m 2 30m 9 kills 54 after 14/4 rest gifts 2
+    98 578,-36,81 hp 57 pistol 2+0 [pistol 2+0,pumpShotgun 0+0,huntingRifle 1+0,knife 1+4] slot 0 asks 0 5m 1 15m 1 30m 8 kills 55 after 13/4 rest gifts 2
+    103 574,-36,80 hp 57 huntingRifle 0+0 [pistol 0+0,pumpShotgun 0+0,huntingRifle 1+0,knife 1+4] slot 2 asks 2 5m 1 15m 7 30m 12 kills 55 after 15/4 rest gifts 2
+    108 568,-36,83 hp 57 huntingRifle 0+0 [pistol 0+0,pumpShotgun 0+0,huntingRifle 1+0,knife 1+4] slot 2 asks 2 5m 6 15m 10 30m 14 kills 55 after 15/4 peak gifts 2
+    113 566,-36,80 hp 15 pistol 14+15 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 10 15m 16 30m 17 kills 56 after 21/3 fade gifts 2
+    118 571,-36,82 hp 9 pistol 0+60 reloads [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 5 30m 9 kills 61 after 17/3 fade gifts 2
+    123 569,-36,85 hp 9 pistol 9+45 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 1 15m 1 30m 6 kills 63 after 15/3 fade gifts 2
+    128 570,-36,87 hp 9 pistol 0+45 reloads [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 3 15m 6 30m 11 kills 63 after 15/3 fade gifts 2
+    133 578,-36,88 hp 9 pistol 3+30 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 1 15m 7 30m 12 kills 63 after 15/4 fade gifts 2
+    138 581,-36,87 hp 9 pistol 6+15 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 5 30m 8 kills 66 after 17/4 fade gifts 2
+    143 584,-36,87 hp 9 pistol 10+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 1 15m 7 30m 14 kills 66 after 17/4 fade gifts 2
+    148 585,-36,89 hp 6 pistol 0+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 1 15m 6 30m 13 kills 67 after 16/4 rest gifts 2
+    153 581,-36,81 hp 6 pistol 0+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 4 15m 13 30m 15 kills 67 after 16/4 rest gifts 2
+    158 581,-36,77 hp 6 pistol 15+15 reloads [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 5 15m 13 30m 14 kills 68 after 15/4 rest gifts 2
+    163 583,-36,76 hp 6 pistol 15+7 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 2 15m 10 30m 12 kills 69 after 14/4 rest gifts 2
+    168 581,-36,76 hp 6 pistol 4+7 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 4 15m 8 30m 9 kills 72 after 11/4 rest gifts 2
+    173 580,-35,76 hp 6 pistol 0+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 3 15m 7 30m 9 kills 73 after 10/4 rest gifts 2
+    178 581,-36,80 hp 6 pistol 0+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 2 15m 7 30m 9 kills 75 after 11/4 rest gifts 2
+    183 583,-36,76 hp 6 pistol 5+30 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 1 15m 6 30m 8 kills 76 after 10/5 rest gifts 2
+    188 584,-36,77 hp 6 pistol 9+18 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 3 30m 5 kills 78 after 8/5 peak gifts 2
+    193 582,-36,79 hp 6 pistol 3+18 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 5 30m 7 kills 79 after 8/5 fade gifts 2
+    198 578,-36,82 hp 6 pistol 15+5 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 3 30m 6 kills 80 after 7/5 fade gifts 2
+    203 573,-35,81 hp 6 pistol 9+5 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 3 30m 5 kills 82 after 8/5 fade gifts 2
+    208 569,-36,82 hp 6 pistol 13+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 3 30m 4 kills 83 after 12/5 fade gifts 2
+    213 564,-37,85 hp 6 pistol 10+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 1 15m 3 30m 5 kills 83 after 12/5 fade gifts 2
+    218 564,-37,90 hp 100 pistol 0+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 0 30m 6 kills 84 after 12/5 fade gifts 2
+    223 558,-37,96 hp 66 pistol 0+45 reloads [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 1 30m 6 kills 84 after 12/5 fade gifts 2
+    228 567,-36,108 hp 66 pistol 11+30 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 1 30m 3 kills 85 after 16/4 rest gifts 2
+    233 563,-37,105 hp 66 pistol 11+18 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 1 30m 3 kills 87 after 14/4 rest gifts 2
+    238 562,-37,103 hp 66 pistol 15+3 reloads [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 1 15m 3 30m 9 kills 88 after 13/4 rest gifts 1
+    243 558,-37,99 hp 66 pistol 2+3 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 4 30m 9 kills 90 after 11/5 rest gifts 1
+    248 558,-37,105 hp 66 pistol 0+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 1 15m 5 30m 8 kills 90 after 11/5 rest gifts 1
+    253 569,-36,107 hp 41 pistol 0+45 reloads [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 4 15m 6 30m 9 kills 90 after 14/4 rest gifts 2
+    258 571,-36,111 hp 41 pistol 8+30 reloads [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 1 15m 4 30m 5 kills 93 after 11/4 rest gifts 2
+    263 571,-36,111 hp 41 pistol 9+23 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 2 30m 6 kills 94 after 10/4 rest gifts 2
+    268 572,-36,113 hp 41 pistol 3+23 reloads [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 3 30m 6 kills 96 after 8/4 rest gifts 2
+    273 570,-36,106 hp 41 pistol 6+11 reloads [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 2 15m 6 30m 8 kills 96 after 8/5 peak gifts 2
+    278 569,-36,100 hp 41 pistol 2+2 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 1 15m 3 30m 5 kills 99 after 8/5 fade gifts 2
+    283 582,-36,91 hp 41 pistol 0+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 3 30m 10 kills 99 after 12/5 fade gifts 2
+    288 585,-36,91 hp 41 pistol 0+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 2 30m 12 kills 99 after 12/5 fade gifts 2
+    293 585,-36,90 hp 41 pistol 15+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 6 30m 8 kills 100 after 11/5 fade gifts 2
+    298 585,-36,90 hp 41 pistol 10+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 6 30m 8 kills 100 after 10/5 fade gifts 2
+    303 585,-36,94 hp 41 pistol 10+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 6 30m 10 kills 100 after 10/5 fade gifts 2
+    308 587,-36,98 hp 41 pistol 10+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 4 30m 8 kills 100 after 10/5 fade gifts 2
+    313 597,-36,90 hp 41 pistol 10+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 1 30m 9 kills 100 after 10/5 rest gifts 2
+    318 602,-36,85 hp 100 pistol 9+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 1 30m 7 kills 100 after 10/5 rest gifts 2
+    323 605,-36,85 hp 100 pistol 0+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 6 30m 8 kills 102 after 12/5 rest gifts 2
+    328 611,-36,91 hp 100 pistol 7+30 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 3 30m 5 kills 105 after 9/5 rest gifts 2
+    333 611,-35,96 hp 100 pistol 12+15 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 1 15m 3 30m 4 kills 105 after 11/5 rest gifts 2
+    338 610,-36,98 hp 100 pistol 13+3 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 2 30m 4 kills 107 after 9/5 rest gifts 2
+    343 608,-36,100 hp 100 pistol 3+3 reloads [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 1 30m 5 kills 109 after 8/5 rest gifts 2
+    348 600,-36,104 hp 66 pistol 0+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 1 15m 1 30m 7 kills 109 after 8/5 rest gifts 2
+    353 588,-36,108 hp 66 pistol 15+30 reloads [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 1 15m 4 30m 7 kills 109 after 8/5 rest gifts 2
+    358 586,-36,113 hp 32 pistol 3+30 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 4 30m 7 kills 110 after 9/5 peak gifts 2
+    363 585,-36,111 hp 32 pistol 8+17 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 1 15m 2 30m 5 kills 112 after 8/4 fade gifts 2
+    368 582,-36,104 hp 32 pistol 13+2 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 1 15m 2 30m 6 kills 113 after 9/4 fade gifts 2
+    373 586,-36,102 hp 32 pistol 12+2 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 2 30m 5 kills 114 after 9/4 fade gifts 2
+    378 586,-36,104 hp 32 pistol 12+2 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 5 30m 8 kills 114 after 9/5 fade gifts 2
+    383 586,-36,103 hp 32 pistol 11+2 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 5 30m 8 kills 115 after 8/5 fade gifts 2
+    388 583,-36,102 hp 32 pistol 0+2 reloads [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 1 15m 6 30m 7 kills 116 after 8/5 fade gifts 2
+    393 586,-36,105 hp 32 pistol 2+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 1 15m 4 30m 7 kills 117 after 8/5 fade gifts 2
+    398 584,-36,94 hp 32 pistol 0+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 1 15m 7 30m 7 kills 117 after 8/5 rest gifts 2
+    403 585,-36,94 hp 32 pistol 0+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 2 15m 7 30m 8 kills 117 after 8/5 rest gifts 2
+    408 584,-36,97 hp 32 pistol 8+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 1 15m 6 30m 6 kills 119 after 7/5 rest gifts 2
+    413 583,-36,92 hp 32 pistol 2+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 1 15m 5 30m 5 kills 120 after 6/5 rest gifts 2
+    418 585,-36,90 hp 32 pistol 2+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 2 15m 5 30m 5 kills 120 after 6/5 rest gifts 2
+    423 581,-36,90 hp 32 pistol 2+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 1 15m 5 30m 5 kills 120 after 6/5 rest gifts 2
+    428 575,-36,84 hp 32 pistol 2+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 5 30m 6 kills 120 after 6/5 rest gifts 2
+    433 584,-36,80 hp 32 pistol 0+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 0 15m 6 30m 7 kills 120 after 8/5 rest gifts 2
+    438 581,-36,80 hp 32 pistol 0+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 2 15m 6 30m 7 kills 120 after 8/5 rest gifts 2
+    443 583,-36,84 hp 32 pistol 13+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 2 15m 6 30m 6 kills 121 after 10/5 fade gifts 2
+    448 584,-36,85 hp 32 pistol 5+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 4 15m 5 30m 6 kills 122 after 10/5 fade gifts 2
+    453 585,-36,80 hp 32 pistol 0+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 1 15m 6 30m 6 kills 122 after 10/5 fade gifts 2
+    456 DOWN 0 at 585,-36,78 rounds 0/135 pistol 0, men within 5 m 3, 15 m 6, 30 m 6, after them 7 of 4, fade: 147.9 siege0/manAtArms 3 | 221.7 siege0/pavise 34 | 250.4 board/street/spearman 25 | 343.4 siege0/pavise 34 | 356.7 siege3/pavise 34 | 455.3 board/street/spearman 25 | 456.2 board/street/sergeant 7
+    458 585,-36,78 hp 0 pistol 0+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 3 15m 6 30m 6 kills 122 after 7/4 fade gifts 1
+    463 585,-36,76 hp 9 pistol 0+0 [pistol 0+30,pumpShotgun 0+0,huntingRifle 0+0,knife 1+4] slot 0 asks 0 5m 3 15m 6 30m 6 kills 122 after 10/4 fade gifts 1
+    463 DOWN 0 at 585,-36,76 rounds 0/135 pistol 0, men within 5 m 3, 15 m 6, 30 m 6, after them 7 of 4, fade: 343.4 siege0/pavise 34 | 356.7 siege3/pavise 34 | 455.3 board/street/spearman 25 | 456.2 board/street/sergeant 7 | 459.9 board/street/spearman 25 | 461.4 board/street/sergeant 23 | 463.4 board/street/spearman 9
+    465 RESTART, rounds 81/135
+    468 583,-36,102 hp 100 pistol 15+30 [pistol 15+30,pumpShotgun 7+14,huntingRifle 5+10,knife 1+4] slot 0 asks 0 5m 0 15m 0 30m 0 kills 117 after 3/3 rest gifts 2
+    473 585,-36,101 hp 100 pistol 15+30 [pistol 15+30,pumpShotgun 7+14,huntingRifle 5+10,knife 1+4] slot 0 asks 0 5m 0 15m 0 30m 0 kills 117 after 3/3 rest gifts 2
+    478 585,-36,101 hp 100 pistol 15+30 [pistol 15+30,pumpShotgun 7+14,huntingRifle 5+10,knife 1+4] slot 0 asks 0 5m 0 15m 0 30m 0 kills 117 after 3/3 build gifts 2
+    483 584,-36,101 hp 100 pistol 15+30 [pistol 15+30,pumpShotgun 7+14,huntingRifle 5+10,knife 1+4] slot 0 asks 0 5m 0 15m 0 30m 3 kills 117 after 3/3 build gifts 2
+    488 584,-36,101 hp 100 pumpShotgun 6+14 [pistol 15+30,pumpShotgun 7+14,huntingRifle 5+10,knife 1+4] slot 1 asks 1 5m 1 15m 3 30m 3 kills 117 after 3/3 build gifts 2
+    493 584,-36,101 hp 100 pistol 10+30 [pistol 15+30,pumpShotgun 4+14,huntingRifle 5+10,knife 1+4] slot 0 asks 0 5m 0 15m 3 30m 5 kills 118 after 8/3 build gifts 2
+    498 583,-36,102 hp 100 pistol 11+21 [pistol 15+30,pumpShotgun 4+14,huntingRifle 5+10,knife 1+4] slot 0 asks 0 5m 0 15m 3 30m 5 kills 120 after 7/3 build gifts 2
+    503 585,-36,101 hp 100 pumpShotgun 3+13 reloads [pistol 10+21,pumpShotgun 3+14,huntingRifle 5+10,knife 1+4] slot 1 asks 1 5m 0 15m 5 30m 5 kills 121 after 7/3 peak gifts 2
+    508 585,-36,102 hp 100 pumpShotgun 6+9 [pistol 10+21,pumpShotgun 3+14,huntingRifle 5+10,knife 1+4] slot 1 asks 1 5m 1 15m 4 30m 4 kills 121 after 7/3 fade gifts 2
+  907 dark: health 100, rounds 60/135
+  987 zero: health 100, rounds 62/135
+  1081 roof: health 100, rounds 13/135
+  1121 star: health 100, rounds 82/135
+  1166 end: health 100, rounds 82/135
+  keys hurt by towers/crossbowman 34
+  board hurt by board/street/spearman 135, siege0/pavise 68, siege1/crossbowman 34, siege0/crossbowman 34, siege3/pavise 34, board/street/sergeant 30, board/street/levy 20, board/street/manAtArms 6, siege3/manAtArms 3
+  took pens heal 1, out ammo 1, ready ammo 1, board ammo 11, board heal 2, dark ammo 2, roof ammo 2
+
+SUM 06-home-court ordinary 1: 2 games, finished 2, mean 990 s, downs in ten minutes 0.91 (whole crew 0.91), restarts 1, most in one act of one game 1, put at the goal 3
+SUM   yard: 37 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   doors: 28 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   keys: 67 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   pens: 39 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   out: 79 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   missing: 63 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   ready: 71 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   board: 380 s, downs 3, restarts 1, longest dry 10 s, over ten seconds in 0 games
+SUM   dark: 80 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   zero: 58 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   roof: 42 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   star: 48 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   end: 0 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
