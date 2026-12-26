@@ -2,6 +2,7 @@
 // from the gait, and the gait from the speed: walk (four beats), trot (diagonal pairs), gallop. Between them the beats move over, no foot jumps.
 // Speeds and times after measurements of real horses, see SOURCES.md. Order everywhere: left fore, right fore, left hind, right hind.
 import type { Ground } from './feet.ts';
+import { share } from './span.ts';
 
 /** Where the hooves stand under a horse at rest: x to the right, z to the tail, for the skeleton of SKELETON.md. */
 export const STAND = Float32Array.of(-0.277, -0.395, 0.277, -0.395, -0.195, 0.49, 0.195, 0.49);
@@ -34,7 +35,7 @@ export class Hooves {
     if (!this.set) { this.set = true; this.yaw = yaw; this.y = y; this.spin = 0; this.gait = v > UP[1] ? 2 : v > UP[0] ? 1 : 0; const g = [WALK, TROT, GALLOP][this.gait]; beat.set(g.beat); this.duty = g.duty; this.high = g.lift; this.s.fill(0); air.fill(-1); for (let i = 0; i < 4; i++) this.home(i, x, y, z, c, s, 0, 0, size, ground, at, i * 3), (turn[i] = yaw); this.body(0, x, y, z, c, s, size); return; }
     // The simulation takes a step of a stair at once. The trunk does not: what is more than a slope would give is taken back and dies away.
     const rise = y - this.y, jump = Math.sign(rise) * Math.max(0, Math.abs(rise) - 0.55 * v * dt - 0.004); this.y = y; if (jump && Math.abs(jump) < 0.6) this.s[0] -= jump;
-    const spin = near(yaw - this.yaw) / Math.max(dt, 1e-3); this.yaw = yaw; this.spin += (spin - this.spin) * Math.min(1, dt * 10);
+    const spin = near(yaw - this.yaw) / Math.max(dt, 1e-3); this.yaw = yaw; this.spin += (spin - this.spin) * share(10, dt);
     if (this.gait === 0 && v > UP[0]) this.gait = 1; else if (this.gait === 1 && v > UP[1]) this.gait = 2; else if (this.gait === 2 && v < DOWN[1]) this.gait = 1; else if (this.gait === 1 && v < DOWN[0]) this.gait = 0;
     // The faster he goes the sooner a hoof has to be on its way: at a gallop it leaves the ground already moving.
     this.quick = 0.85 * smooth(1, 7, v);

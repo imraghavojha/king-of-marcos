@@ -1,5 +1,6 @@
 import type { Area } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { way, type Way } from '../../../src/sim/mover.ts';
 import { inside, polygon } from '../../../src/sim/region.ts';
 
 // The plan is plan.png. Every point a player has to reach was walked to in
@@ -46,16 +47,36 @@ export const LAMP: Vec3 = front4(-1.2, -2.2, 3.1);
 /** The middle of the passage behind the hole, and where it comes out. */
 export const LANE = -1.35,
   MOUTH = -14.6;
-/** Pairs of riders who cross at full gallop, along the aisles between the carports, and do not stop for anybody: seconds, line c, from a to a. */
-export const RIDES: [after: number, c: number, from: number, to: number][] = [
-  // They cross ten metres ahead of whoever comes out, or as far behind, and never through the lens. All of them are gone
-  // before the wing falls: a rider in the corner of the eye is stronger than a house.
-  [0.4, -37.5, 10, -56],
-  [0.2, -33.6, -44, 34],
-  [4.8, -36, 22, -52],
+// Where a whole horse with its rider has room in the car park: the lane behind the east end of building 3, single file between the parked cars, the
+// yard between the two buildings, the lane round the north corner of building 4, and the gate of the garden. Each of the three ends lies behind a wall
+// for whoever comes out of building 3 or stands at the shutter. tests/missions/ways-01.test.ts goes all of them with the whole horse.
+type Spot = readonly [x: number, z: number];
+const EAST: Spot[] = [[3603, -283], [3612, -283.5], [3618, -287], [3620.3, -296], [3613, -301.5], [3610.5, -305], [3613.2, -309.5], [3610.5, -312.6], [3602, -316.5], [3595, -322], [3591, -330], [3586.5, -335], [3584.5, -339.5]],
+  CORNER: Spot[] = [[3589, -350], [3591.5, -358], [3595, -368], [3600, -380], [3604.5, -384], [3606, -388], [3601, -394], [3592, -400]],
+  GARDEN: Spot[] = [[3548, -331.8], [3551.5, -332.8], [3554, -335.4], [3557, -337.7], [3560, -340], [3566, -342], [3572, -343], [3581, -343.2]];
+/** Behind the gate they ride on, past the pool, until nobody sees them. */
+const POOL: Spot[] = [[3536.5, -340.3], [3540, -337.5], [3544, -333.5]];
+const back = (l: Spot[]) => [...l].reverse();
+export const WAYS = {
+  eastCorner: way([...EAST, [3586.5, -345], ...CORNER]),
+  cornerGarden: way([...back(CORNER), [3586, -345], ...back(GARDEN), ...back(POOL)]),
+  eastGarden: way([...EAST, ...back(GARDEN), ...back(POOL)]),
+  gardenCorner: way([...GARDEN, [3586, -345], ...CORNER]),
+  /** From the corner of building 4 to the shutter, and then along the rows of cars. */
+  search: way([...back(CORNER), [3586, -344], [3586.5, -336], [3590, -332]]),
+};
+/** Pairs of riders who cross the yard at full gallop and do not stop for anybody: after which mark, how many seconds, which way.
+ * All of them are gone before the wing falls: a rider in the corner of the eye is stronger than a house. */
+export const RIDES: [mark: 'run/nears' | 'run/lot', after: number, way: keyof typeof WAYS][] = [
+  // Along the house and past the door, while whoever comes out of it is on his last steps.
+  ['run/nears', 0, 'eastCorner'],
+  // Towards them, close past, out into the garden.
+  ['run/lot', 0.2, 'cornerGarden'],
+  ['run/lot', 3.6, 'eastGarden'],
   // Back again, close before whoever has nearly reached the shutter.
-  [6.4, -39, -46, 4],
+  ['run/lot', 5.2, 'gardenCorner'],
 ];
+export const RIDE = 11.5;
 /** From the back gate along River Road and Aquarena to the grass bank, then up. */
 export const road: Vec3[] = [
   [3580, -32.9, -156],
@@ -98,6 +119,8 @@ const miles = out.reduce<number[]>((m, p, i) => [...m, i ? m[i - 1] + Math.hypot
 const shift = 208 - miles[8];
 for (let i = 0; i < miles.length; i++) miles[i] += shift;
 export const START = miles[0];
+/** The same road for whoever rides on it, with round corners. */
+export const lane: Way = way(out.map((p) => [p[0], p[2]]), miles);
 /** A place on it: s metres from the lot, `side` metres right of the line, and the way one looks who drives there. */
 export function on(s: number, side = 0): { at: Vec3; yaw: number } {
   let i = 0;

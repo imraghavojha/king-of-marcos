@@ -2,20 +2,25 @@ import { toLocal, toWorld, type Pose } from '../../../src/shared/course.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { wound } from '../../../src/sim/combat.ts';
 import type { Big, MissionContext, Spot } from '../../../src/sim/mission.ts';
-import { F, T } from './board.ts';
+import { F, SPAN, T } from './board.ts';
 import { building, court, inHall, LINE, mess, row, seat, WALK } from './places.ts';
 import { eachSoldier, host, mark, since } from './host.ts';
 import { lines } from './lines.ts';
 import { LATE } from './army.ts';
 
 // The big moment. They let the scoreboard down in front of the tunnel, and the brake has not been oiled since the summer.
-// The bridge tips them onto it, it falls to the height of a man over a court full of soldiers, swings, runs along its
-// truss and goes into the stand, across the tunnel. They land on the lower rows, and the lower rows shut.
+// The bridge tips them onto it. One cable goes, then the next: it hangs like an open door, and they hang from it by their hands, over a court full
+// of soldiers. It falls to the height of a man, swings, runs along its truss and goes into the stand, across the tunnel. They land on the lower rows, and the lower rows shut.
 type C = MissionContext;
 type P = PlayerState;
 const on = (x: number, z: number): Spot => ({ on: 'board', at: [x, 2, z] });
 const bridge = [-1.9, -0.6, 0.6, 1.9].map((x) => court(x, WALK + 0.05, LINE));
 const top = [on(-0.6, 0.6), on(0.7, 0.7), on(-0.7, -0.7), on(0.7, -0.7)];
+/** At the rail in the east, with both hands on it. */
+const rail = [2.6, 1.7, 3.4, 0.9].map((u): Spot => ({ line: 'rail', u }));
+/** Where the lens stands while they hang from the rim: in the north west, a little over them, so that he, the board and the court under him are one picture, and near enough to see his hands. */
+const ASIDE = court(-6.5, 8.5, -4.2);
+const ACROSS = court(-12.6, 5.4, 10.6);
 const low = [4.6, 3.6, 5.6, 6.5].map((z) => seat(-15.6, z));
 const high = [5, 4, 6, 7].map((z) => seat(-21.4, z));
 const poseOf = (c: C, id: string): Pose => { const w = host(c).world.course!; return w.pose(w.piece(id), host(c).s.time); };
@@ -25,14 +30,23 @@ export const big: Big = {
   late: bridge,
   steps: [
     { id: 'brake', matters: { on: 'board', at: [0, 1.85, 0.2], half: [2.5, 1.15, 2.5], pull: 1, wider: 4 }, actions: [{ signal: 'board/brake' }, { piece: 'board', do: 'start' }, { piece: 'wayWest', do: 'start', in: 1.5 }, { piece: 'wayEast', do: 'start', in: 2.3 }, lines.brake], behind: 'cutWest', stand: bridge, lost: 4.4, men: 'busy' },
-    { id: 'snaps', after: T.snaps, matters: { on: 'board', at: [0, 0.9, 0.3], half: [2.7, 2.1, 3.1], pull: 1, wider: 5 }, actions: [{ signal: 'board/cable' }, { piece: 'span', do: 'start' }, lines.jump], behind: 'cutEast', late: top, stand: top, lost: 7, men: 'look' },
-    // Everything they came for is under them now, and it looks up.
-    { id: 'drops', after: T.drops - T.snaps - 0.1, matters: { at: court(-13, 3.2, 1), half: [1.8, 2.5, 5], pull: 1, wider: 8 }, actions: [{ signal: 'board/falls' }], late: top, stand: top, lost: 5, men: 'busy' },
-    // The rows over the tunnel, where it goes in. On its line and above the steps: any deeper and the box lies in the concrete, any further north and the edge of the board covers it.
-    { id: 'runs', after: T.runs - T.drops - 1.1, matters: { at: court(-14.3, 5.2, 3.6), half: [2.3, 1.7, 2.6], pull: 1, wider: 8 }, actions: [{ signal: 'board/runs' }, lines.runs], behind: 'under', late: top, stand: top, lost: 5, men: 'busy' },
+    // They stand on it by then, so the view goes to the rope and the rails on the far side, a little under the height of their eyes. With the middle of the box under their feet
+    // it looked straight down, and the lens hung between the bars of the truss.
+    { id: 'snaps', after: T.snaps, matters: { on: 'board', at: [0, 2.6, -0.6], half: [2.5, 1.2, 2.4], pull: 1, wider: 5 }, actions: [{ signal: 'board/cable' }, { piece: 'span', do: 'start' }, lines.jump], behind: 'cutEast', late: top, stand: top, lost: 7, men: 'look' },
+    // The second cable. They slide over the rim and hang from it, and everything they came for is under them and looks up.
+    { id: 'tears', after: T.tears - T.snaps - 0.05, matters: { on: 'board', at: [-2.2, 0.6, 0], half: [1.2, 2.2, 2.4], pull: 1, wider: 6, stands: ASIDE }, actions: [{ signal: 'board/tears' }], late: top, stand: top, lost: 7, men: 'look' },
+    { id: 'drops', after: T.drops - T.tears, matters: { on: 'board', at: [-2.2, 0.2, 0], half: [1.2, 2.2, 2.4], pull: 1, wider: 6, stands: ASIDE }, actions: [{ signal: 'board/falls' }], late: top, stand: top, lost: 7, men: 'busy' },
+    // Up again, and it swings out over the seats it will go into.
+    { id: 'swings', after: T.up - T.drops + 0.3, matters: { at: court(-13, 3.2, 1), half: [1.8, 2.5, 5], pull: 1, wider: 8 }, actions: [{ signal: 'board/swings' }], behind: 'under', late: top, stand: top, lost: 5, men: 'busy' },
+    // They have the rail in both hands by now. The lens already stands where the crash is seen from and follows the board with them on it, so that the run and the blow are one shot, they are
+    // in it, and whoever looked away has the time to turn round. Aimed at the rows it will go into, it showed those rows and nobody.
+    { id: 'runs', after: T.runs - T.up - 0.3 - 0.85, matters: { on: 'board', at: [0, 0.4, 0], half: [2.4, 2, 2.4], pull: 1, wider: 2, stands: ACROSS }, actions: [{ signal: 'board/runs' }, lines.runs], late: rail, stand: rail, lost: 5, men: 'busy' },
+    // It goes in. The lens stands in the rows south of it, so that one sees what it does to the stand and where it throws him.
+    { id: 'hits', after: T.hits - T.runs + 0.85 + 0.2, matters: { at: court(-13, 2.8, 1.6), half: [2.6, 2.2, 2.6], pull: 1, wider: 8, stands: ACROSS }, actions: [], late: low, stand: low, lost: 9, men: 'busy' },
+    // He has himself in hand again, so the lens goes back behind him. A second longer, and it showed empty seats, wherever he happened to look.
     // The gap between the rows they stand on and the edge of the upper stand, and at its end the steps.
-    { id: 'shuts', after: 4, when: (c) => c.piece('board') > T.hits + 2.9, atMost: 8, matters: { at: court(-17.3, 3.3, 7.4), half: [1.7, 1.5, 1.9], pull: 1, wider: 9 }, actions: [lines.up], late: low, stand: low, lost: 9, men: 'busy' },
-    { id: 'quiet', after: 5.2, matters: { on: 'board', at: [0, 0, 0], half: [2.4, 1.8, 2.4], pull: 1, wider: 2 }, actions: [{ signal: 'court/quiet' }], late: high, stand: high, lost: 7, men: 'flee', lasts: 13 },
+    { id: 'shuts', after: 1.5, matters: { at: court(-17.3, 3.3, 7.4), half: [1.7, 1.5, 1.9], pull: 1, wider: 9 }, actions: [], late: low, stand: low, lost: 9, men: 'busy' },
+    { id: 'quiet', after: 5.55, matters: { on: 'board', at: [0, 0, 0], half: [2.4, 1.8, 2.4], pull: 1, wider: 2 }, actions: [{ signal: 'court/quiet' }], late: high, stand: high, lost: 7, men: 'flee', lasts: 4.5 },
   ],
 };
 
@@ -63,22 +77,47 @@ export function fall(c: C) {
   // The shutters behind them. Not onto somebody: it would push him out over the rail.
   for (const [id, side, at] of [['shutWest', -1, 0.8], ['shutEast', 1, 1.1]] as const) if (t > at && (t > 3.4 || !all.some((p) => { const [X, Y] = inHall(p.position); return Y > WALK - 2 && X * side > 6.6 && X * side < 10.5; })) && mark(c, 'shut/' + side)) c.act({ piece: id, do: 'start' });
   // The rail goes with the bridge, and whoever is still up there goes with both.
-  if (t > T.snaps + 2.3 && t < T.drops - 0.6 && c.tick % 6 === 0) for (const p of all) if (!p.stunt && !aboard(pose, p) && p.position[1] > court(0, 7, 0)[1] && Math.abs(inHall(p.position)[0]) < 8.6) c.act({ sweep: 'over', near: [...p.position], radius: 0.8 });
+  if (t > T.snaps + 1.5 && t < T.tears - 0.5 && c.tick % 6 === 0) for (const p of all) if (!p.stunt && !aboard(pose, p) && p.position[1] > court(0, 7, 0)[1] && Math.abs(inHall(p.position)[0]) < 8.6) c.act({ sweep: 'over', near: [...p.position], radius: 0.8 });
+  // The rail holds until it hangs steep. Sooner, and whoever runs away from it all runs over the rim and falls onto the court.
+  if (t > T.tears + 0.34 && mark(c, 'torn/goes')) c.act({ piece: 'torn', do: 'start' });
+  // Over the rim. Whoever has not slid there by himself is taken along, and whoever has come up too early goes down once more.
+  if (t > T.tears + 0.75 && t < T.drops - 0.3 && c.tick % 6 === 0) for (const p of all) if (!p.stunt && (aboard(pose, p) || inHall(p.position)[1] > 5)) c.act({ sweep: 'catch', near: ahead(p, 0.4), radius: 1.6 });
+  // The bridge has come down, and is a heap of plates and bars that lies in nobody's way. So does the rail.
+  const down = c.piece('span');
+  if (down > 4.3 && down < SPAN.lands + 0.1 && c.tick % 2 === 0) { const [, Y, Z] = inHall(poseOf(c, 'span').p); if (Y < 3.4) crush(c, (p) => Math.abs(p[0] - 0.5) < 8 && Math.abs(p[2] - Z) < 1.1 && p[1] < 1.4, [0, 1, 4]); }
+  if (down > SPAN.lands && mark(c, 'span/down')) for (const piece of ['shutWest', 'shutEast', 'span']) c.act({ piece, do: 'remove' });
+  if (c.piece('torn') > 1.75 && mark(c, 'torn/down')) c.act({ piece: 'torn', do: 'remove' });
+  // Up again, nobody runs over the rim a second time: whoever is about to is at the rail in the east instead. From under the rim the lens looked into his face.
+  if (t > T.up + 0.5 && t < T.runs - 1.6 && c.tick % 3 === 0) for (const p of all) if (!p.stunt && aboard(pose, p)) {
+    const to = ahead(p, 0.45), [X, , Z] = toLocal(pose, to);
+    if (Math.abs(X) > 2.25 || Z > 2.75 || Z < -2.25) c.act({ sweep: 'grabs', near: to, radius: 1.9 });
+  }
+  // Whoever steps off again after the jerk catches the rim once more, and as soon as he is up he goes to the rail in the east: it is time for that by then.
+  if (t > T.up + 0.9 && t < T.runs - 1.6) for (const p of all) {
+    const s = p.stunt, key = 'again/' + p.id;
+    if (s?.kind === 'hang') mark(c, key);
+    else if (c.tick % 3 === 0 && since(c, key) >= 0 && (!s || (s.kind === 'pull' && s.t > s.n - 8)) && aboard(pose, p)) c.act({ sweep: 'grabs', near: ahead(p, 0.4), radius: 1.9 });
+  }
+  // Hold on to something. Everybody has a rail in his hands before it runs.
+  if (t > T.runs - 1.7 && t < T.runs + 1 && c.tick % 6 === 0) for (const p of all) if (!p.stunt && aboard(pose, p)) c.act({ sweep: 'grabs', near: ahead(p, 0.4), radius: 1.6 });
   // The crowd under it is scatter's (army.ts). Those who still push in through the tunnel run into it.
   if (t > T.runs && t < T.lies + 0.2 && c.tick % 2 === 0) crush(c, (p) => Math.abs(p[0] - x) < 2.9 && Math.abs(p[2] - z) < 2.8 && p[1] < y + 1.5, [-9, 2, 0], LATE);
   if (t > T.runs && t < T.hits - 0.6 && c.tick % 6 === 0) for (const p of all) { const [X, Y] = toLocal(pose, p.position); if (!p.stunt && !aboard(pose, p) && X > 0 && X < 7 && inHall(p.position)[1] > 1.2 && Y > -4) c.act({ sweep: 'drag', near: [...p.position], radius: 1.5 }); }
   if (t > T.hits - 0.2 && mark(c, 'board/hits')) {
     c.act({ signal: 'board/hits' });
 // An order to sweep counts 0.4 s later. By then the board is where it ends.
-    c.act({ sweep: 'thrown', near: court(-12.2, 5.2, 0.7), radius: 5 });
+    c.act({ sweep: 'thrown', near: court(-11.4, 5, 0.7), radius: 7 });
   }
   // Whoever still stands on it slides off after the others.
   if (t > T.hits + 0.6 && t < T.hits + 5 && c.tick % 10 === 0) for (const p of all) if (!p.stunt && aboard(pose, p)) c.act({ sweep: 'thrown', near: [...p.position], radius: 1.2 });
   if (t > T.lies && mark(c, 'board/lies')) c.act({ signal: 'board/lies' });
   // From here on it is a wall, and nobody hangs from its rim any more.
-  if (t > T.hits - 0.2 && mark(c, 'board/rim')) for (const edge of ['west', 'east', 'north', 'south']) c.act({ course: edge, open: false });
+  if (t > T.hits - 0.2 && mark(c, 'board/rim')) for (const edge of ['west', 'east', 'north', 'south', 'rail']) c.act({ course: edge, open: false });
   // They have hardly landed when the rows under them begin to shiver, a second before anybody looks.
   if (t > T.hits + 1.7 && mark(c, 'rows/shut')) { c.act({ signal: 'seats/shut' }); c.act({ piece: 'joint', do: 'remove' }); for (const piece of ['rowsSouth', 'rowsNorth']) c.act({ piece, do: 'start' }); }
+  if (t > T.hits + 2.4 && mark(c, 'rows/up')) c.act(lines.up);
+  // Nobody runs off the rows and down onto the court between the crash and the calm: down there is nothing but the way back.
+  if (t > T.hits + 2 && (c.big === 'hits' || c.big === 'shuts') && c.tick % 6 === 0) for (const p of all) { const at = inHall(p.position); if (!p.stunt && at[0] > -14.6 && at[0] < -9 && at[2] > 0.5 && at[2] < 8) c.act({ sweep: 'up', near: ahead(p, 0.4), radius: 1.2 }); }
   const s = c.piece('rowsSouth');
   // They run by themselves. Whoever is still on the rows when these have begun to go is pulled along.
   if (s > F.goes + 0.5 && s < F.shut + 1 && c.tick % 6 === 0) for (const p of all) { const at = inHall(p.position); if (!p.stunt && at[0] > -18.8 && at[0] < -9 && at[2] > 0.5 && at[2] < 7.6) c.act({ sweep: 'up', near: ahead(p, 0.4), radius: 2.4 }); }
@@ -98,7 +137,8 @@ export function wayOut(c: C): Vec3 {
   }
   const t = c.piece('board'), pose = poseOf(c, 'board');
   if (t < T.snaps && !upright(c).some((p) => aboard(pose, p))) return court(-1.5, WALK, LINE);
-  return toWorld(pose, [0, 1.95, 0]);
+  // Not into the middle while it still hangs high: there one stands right under the truss, and so does the lens.
+  return toWorld(pose, [0, 1.95, t < T.drops ? 1.6 : 0]);
 }
 /** From the floor of the hall to the bridge: aisle, top row, steps. */
 export function wayUp(c: C, west = false): Vec3 {

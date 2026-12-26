@@ -178,10 +178,12 @@ test('the war around them stops while they stand there, and goes on afterwards',
   g.runtime.act({ spawn: { unit: 'manAtArms', at, group: 'enemy', count: 2 } });
   const enemy = () => [...Array(g.s.army.view.count).keys()].filter((i) => g.s.army.hp[i] > 0 && name(g, i) === 'enemy');
   assert.ok(enemy().length === 2 && enemy().every((i) => !g.s.army.view.pose[i]));
+  // If somebody can see the place they begin behind the next corner.
+  const began = new Map(enemy().map((i) => [g.s.army.view.id[i], where(g, i)]));
   run(g, 1, { at: LOOP });
   assert.ok(enemy().every((i) => g.s.army.view.pose[i]), 'they fight on');
   run(g, 5, { at: LOOP });
-  assert.ok(enemy().every((i) => flat(where(g, i), at) < 6));
+  assert.ok(enemy().every((i) => flat(where(g, i), began.get(g.s.army.view.id[i])!) < 6));
   for (let s = 0; s < 80 && held(g.runtime); s++) run(g, 1, { at: LOOP });
   assert.ok(enemy().every((i) => !g.s.army.view.pose[i]), 'they have forgotten the war');
 });

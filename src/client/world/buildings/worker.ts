@@ -14,7 +14,7 @@ import { readMeshes } from './mesh-file.ts';
 export type Ask =
   | { kind: 'far'; tiles: [name: string, data: ArrayBuffer][]; heroes: [string, ArrayBuffer][]; origin: Vec3 }
   | { kind: 'mid'; tile: string; data: ArrayBuffer | null; heroes: [string, ArrayBuffer][]; origin: Vec3; gone: [number, number[]][]; army: [number, Dress][] }
-  | { kind: 'near'; tile: string; data: ArrayBuffer | null; heroes: [string, ArrayBuffer][]; id: number; around: Near | null; broken: number[]; army?: Dress }
+  | { kind: 'near'; tile: string; data: ArrayBuffer | null; heroes: [string, ArrayBuffer][]; id: number; around: Near | null; low?: boolean; broken: number[]; army?: Dress }
   | { kind: 'panels'; tile: string; data: ArrayBuffer | null; id: number; panels: number[] }
   /** Only what the army leaves on the houses of a tile. */
   | { kind: 'dress'; tile: string; data: ArrayBuffer | null; army: [number, Dress][] };
@@ -66,7 +66,7 @@ function specs(ask: Extract<Ask, { kind: 'panels' }>): PanelSpec[] | null {
   if (!c) return null;
   const side = (i: number) => { const l = c.skins[i]; return { layer: l?.layer ?? 10, tint: l?.tint ?? [0.4, 0.36, 0.3] as const }; };
   const slabs = c.building.panels.filter((p) => p.kind === 'floor' && p.storey === 0).map((p) => ({ x: p.center[0], z: p.center[2], cos: Math.cos(p.yaw), sin: Math.sin(p.yaw), w: p.half[0], d: p.half[2], top: p.center[1] + p.half[1] }));
-  return ask.panels.map((i) => { const p = c.building.panels[i]; return { build: p.build, kind: p.kind, center: p.center, half: p.half, yaw: p.yaw, pitch: p.pitch, mass: p.mass, outline: p.outline, opening: p.opening, outer: side(c.meta[i * 4]), inner: side(c.meta[i * 4 + 1]), slabs }; });
+  return ask.panels.map((i) => { const p = c.building.panels[i]; return { hero: c.look.hero, build: p.build, kind: p.kind, center: p.center, half: p.half, yaw: p.yaw, pitch: p.pitch, mass: p.mass, outline: p.outline, opening: p.opening, outer: side(c.meta[i * 4]), inner: side(c.meta[i * 4 + 1]), slabs }; });
 }
 
 export function clearCache() { tiles.clear(); heroes.clear(); }
@@ -82,9 +82,9 @@ export function answer(ask: Exclude<Ask, { kind: 'panels' | 'dress' }>): Omit<Ex
   // The skyline visits every landmark. Decode interiors only when the player approaches.
   for (const [slug, data] of ask.heroes) {
     const cached = heroes.get(slug);
-    const inside = ask.kind === 'near' && ask.around;
-    if (!cached || (ask.kind !== 'far' && !cached.near)) heroes.set(slug, readMeshes(data, ask.kind === 'far' ? true : inside ? false : 'exterior'));
-    else if (inside && !cached.inside) Object.assign(cached, readMeshes(data, 'interior'));
+    const inside = ask.kind === 'near' && ask.around, low = ask.kind === 'near' && ask.low;
+    if (!cached || (ask.kind !== 'far' && !cached.near)) heroes.set(slug, readMeshes(data, ask.kind === 'far' ? true : inside ? false : 'exterior', low));
+    else if (inside && !cached.inside) Object.assign(cached, readMeshes(data, 'interior', low));
   }
   const hero = (c: Context, name: string) => { const m = heroes.get(c.look.hero!)?.[name]; return { mesh: m ?? empty(), origin: c.heroOrigin }; };
   if (ask.kind === 'near') {

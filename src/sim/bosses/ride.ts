@@ -1,5 +1,7 @@
 import type { PlayerState, Vec3, VehicleState } from '../../shared/types.ts';
-import { knock } from '../pressure.ts';
+import { gait } from '../../shared/gait.ts';
+import { carries } from '../lance.ts';
+import { knock, pushed } from '../pressure.ts';
 import { changeRole } from '../roles.ts';
 import { flat, TELL, type Body } from './basis.ts';
 import { stretch } from '../../shared/stride.ts';
@@ -158,7 +160,11 @@ export function pass(b: Body, s: Pass): 'shows' | 'rides' | 'wheels' | 'stopped'
       b.mark('struck/' + p.id);
       b.set('hit', 1);
       b.hurts('pass', p, s.damage, [before[0], before[1] + 1.8, before[2]]);
-      if (b.takes(p)) knock(p, p.position[0] - before[0], p.position[2] - before[2], 6);
+      if (b.takes(p)) {
+        pushed(b.g, p);
+        if (gait.on) carries(b.g, p, lx, lz, pace, before[0], before[2], b.g.s.army.view.id[b.i]);
+        else knock(p, p.position[0] - before[0], p.position[2] - before[2], 6);
+      }
       b.say('struck');
     }
     if (!free) return 'stopped';

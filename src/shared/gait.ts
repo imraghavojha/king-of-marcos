@@ -86,6 +86,33 @@ export const packWish = (x: number, z: number) => { const a = Math.round(x * 8),
 export function wished(wish: number | undefined, out: { x: number; z: number }) { out.x = wish ? ((wish >> 7) - 64) / 8 : 0; out.z = wish ? ((wish & 127) - 64) / 8 : 0; }
 
 /** One step of somebody who has been struck: three quarters of the speed is left, and his own will comes back slowly. */
+/** Somebody who was thrown (sim/felled.ts), on the flat, as bodies.ts moves him: what rubs, and what pulls him down. */
+const RUBS = 0.6, FALLS = 9.81;
+/** Metres a throw takes him that begins with `speed` and `up`: in the air he keeps his speed, coming down costs him so much of it as goes into the ground, the rest runs out. */
+export const thrownFar = (speed: number, up: number) => (speed * 2 * up) / FALLS + Math.max(0, speed - RUBS * up) ** 2 / (2 * RUBS * FALLS);
+/** The speed that takes him so far. */
+export const thrownBy = (metres: number, up: number) => {
+  const T = (2 * up) / FALLS, q = 2 * RUBS * FALLS, far = Math.max(0, metres), short = T > 0 ? far / T : Infinity;
+  if (short <= RUBS * up) return short;
+  const w = (Math.sqrt((T * q) ** 2 + 4 * q * (far - RUBS * up * T)) - T * q) / 2;
+  return w + RUBS * up;
+};
 export function stagger(v: [number, number, number], wantX: number, wantZ: number) { v[0] = v[0] * 0.73 + wantX * 0.05; v[2] = v[2] * 0.73 + wantZ * 0.05; }
+/**
+ * A push that he takes on his feet (sim/jostle.ts): no jerk as from a blow, but steps to catch himself. It lasts at most `steps`, and the speed he was
+ * given runs out evenly meanwhile. `mark` + steps left stands in `motion.thrown`, so nothing else has to be sent. `sure`: with so few left he has
+ * his balance again and may aim.
+ */
+export const REEL = { steps: 18, mark: 32, sure: 9 };
+/** Steps he still reels, or 0. */
+export const reeling = (thrown: number | undefined) => (thrown !== undefined && thrown > REEL.mark ? thrown - REEL.mark : 0);
+/** What his keys count for in this step, 0 to 1. Less the harder he was pushed, and all of it again when he stands. */
+export const willing = (thrown: number | undefined) => 1 - reeling(thrown) / REEL.steps;
+export function reel(v: [number, number, number], wantX: number, wantZ: number, thrown: number) {
+  const left = reeling(thrown), k = (left - 1) / left, w = willing(thrown);
+  v[0] = wantX * w + (v[0] - wantX * w) * k; v[2] = wantZ * w + (v[2] - wantZ * w) * k;
+}
+/** Metres that a push of so many metres per second takes somebody who wants to stand. */
+export const reels = (speed: number, steps: number) => (speed * (steps - 1)) / 60;
 /** All numbers that decide where a step ends. Part of what a page and a server compare before they play together, see PROTOCOL. */
-export const FEEL = JSON.stringify([PACE, SIDEWAYS, BACKWARDS, PUSH, THROWN, CLIMB, DESCEND, gait.on]);
+export const FEEL = JSON.stringify([PACE, SIDEWAYS, BACKWARDS, PUSH, THROWN, REEL, CLIMB, DESCEND, gait.on]);

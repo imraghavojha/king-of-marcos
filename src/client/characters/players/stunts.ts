@@ -1,7 +1,7 @@
 import { HANG, OFF, hands as REACH } from '../../../shared/stunts.ts';
 import type { StuntKind } from '../../../shared/stunts.ts';
-import { B } from './data.ts';
-import { clamp, ease, mix, qaxis, qeuler, qmul, qturn, rotate, smooth, type Flat } from './maths.ts';
+import { B, BONES } from './data.ts';
+import { clamp, ease, mix, qaxis, qblend, qeuler, qmul, qturn, rotate, smooth, type Flat } from './maths.ts';
 import type { Pose, Rig } from './skeleton.ts';
 
 // Bodies that hang, climb, squeeze through and are swept away. No clips: hands and feet hold real places on the wall, and the body hangs
@@ -13,6 +13,8 @@ const SIDES = ['L', 'R'] as const, q = new Float32Array(4), r = new Float32Array
 interface Hold { x: number; y: number; fx: number; fy: number; tx: number; ty: number; t: number; took: number; wait: number }
 const newHold = (): Hold => ({ x: 0, y: 0, fx: 0, fy: 0, tx: 0, ty: 0, t: 1, took: 0.3, wait: 0 });
 export interface StuntFrame {
+  /** Swept down a river: metres the water stands above his feet. 0 everywhere else. */ deep: number;
+  /** swept: how the line carries him, see `as` in shared/course.ts. */ as?: 'rungs' | 'aloft';
   kind: StuntKind; /** Seconds in this state, and share of it that is over (0 when it has no end). */ time: number; part: number;
   /** Speed along the wall to his right, and upwards, metres per second. */ side: number; rise: number;
   /** One hand has a gun in it and is not free. */ armed: boolean; /** How much the lip rises per metre to his right. */ slope: number; /** 0 to 1: how far the free hand has gone to the pistol. */ out: number; /** Metres he went to his right along the lip since the last frame. */ shift: number; /** climb: how far the top still is above his feet. */ top: number; /** held, grip, lift: how far the one below has been pulled up, 0 to 1. */ up: number; /** Where he looks, from the body: left and up. */ look: number; lift: number;
@@ -35,7 +37,7 @@ export class Stunts {
     if (kind === 'hang' && this.kind !== 'pull') for (const S of SIDES) { const s = S === 'L' ? -1 : 1, g = this.grips[S], f = this.toes[S]; g.x = g.tx = s * 0.21; g.y = g.ty = 0; g.t = 1; f.x = f.tx = s * 0.11; f.y = f.ty = 0.12; f.t = 1; f.wait = 0.25 + (S === 'L' ? 0 : 0.2); }
     if (kind !== this.kind) this.hands.L.wall = this.hands.R.wall = 0; this.kind = kind;
   }
-  end() { this.kind = ''; }
+  end() { this.kind = ''; this.beam[3] = 0; }
 
   /** Moves the holds along: one hand after the other, and feet that scrape for something to stand on. */
   private walk(f: StuntFrame, dt: number) {
@@ -148,6 +150,57 @@ export class Stunts {
     }
   }
 
+  /** The beam he holds on to in the water, in the body's frame: height, how far behind him, how much it leans, and how much it is there. The stage draws it, carry.ts. */
+  readonly beam = new Float32Array(4);
+  private readonly over = { local: new Float32Array(BONES * 4), root: new Float32Array(3), L: new Float32Array(7), R: new Float32Array(7) };
+  /**
+   * Carried down a river: the blow turns him over, and then he comes up with both arms over a beam. Head, shoulders and arms are out of the water, the
+   * legs trail. Every few seconds it closes over him, he comes up with his head thrown back, and now and then one hand is torn off and claws for it again.
+   */
+  private borne(rig: Rig, pose: Pose, f: StuntFrame) {
+    const t = f.time, k = smooth(0.7, 1.25, t), o = this.over; if (k < 1) this.tumble(rig, pose, f); this.beam[3] = k; if (k === 0) return;
+    if (k < 1) { o.local.set(pose.local); o.root.set(pose.root); for (const S of SIDES) { o[S].set(this.hands[S].p); o[S].set(this.hands[S].q, 3); } }
+    const n = (a: number, b: number) => Math.sin(t * a + b) * 0.6 + Math.sin(t * a * 0.57 + b * 2.1) * 0.4, c = (t / 3.3 + 0.62) % 1, sunk = smooth(0, 0.1, c) * (1 - smooth(0.2, 0.32, c)), gasp = smooth(0.2, 0.3, c) * (1 - smooth(0.45, 0.75, c)), h = Math.max(0.75, f.deep); this.effort = 1;
+    pose.root[0] = n(1.9, 2) * 0.05; pose.root[1] = 0; pose.root[2] = 0; qeuler(q, 0, n(1.1, 3) * 0.2, -0.5 - 0.3 * sunk + 0.12 * gasp + n(2.3, 1) * 0.07, n(1.6, 4) * 0.2); pose.local.set(q, 0);
+    qeuler(r, 0, n(1.3, 1) * 0.05, 0.05 + 0.06 * gasp - 0.06 * sunk, n(1.7, 5) * 0.05); for (const b of [B.spine1, B.spine2, B.chest]) pose.local.set(r, b * 4);
+    // He looks for the bank, for the others, and at what comes behind him.
+    const looks = n(0.9, 0.4) * 0.75; qeuler(r, 0, looks * 0.5, 0.14 + 0.24 * gasp - 0.3 * sunk, 0); pose.local.set(r, B.neck * 4); pose.local.set(r, B.head * 4);
+    rig.solve(pose, 0, B.chest + 1); pose.root[1] = h - 0.06 - 0.36 * sunk + 0.07 * gasp + n(2.6, 0) * 0.04 - pose.p[B.chest * 3 + 1]; rig.solve(pose, 0, B.chest + 1);
+    this.beam[0] = h - 0.03 - 0.13 * sunk + n(2.2, 1) * 0.03; this.beam[1] = pose.p[B.chest * 3 + 2] - 0.4; this.beam[2] = n(1.5, 2) * 0.13;
+    for (const S of SIDES) {
+      const s = S === 'L' ? -1 : 1, phase = S === 'L' ? 0 : 2.6, thigh = S === 'L' ? B.thighL : B.thighR, w = ((t + (S === 'L' ? 1.1 : 3.4)) / 5.3) % 1, torn = smooth(0, 0.06, w) * (1 - smooth(0.16, 0.25, w)), hand = this.hands[S];
+      qeuler(q, 0, s * 0.1, 0.1 + n(4.7, phase) * 0.45, s * -0.1); pose.local.set(q, thigh * 4); qeuler(q, 0, 0, -0.45 - 0.35 * n(4.9, phase + 1), 0); pose.local.set(q, (thigh + 1) * 4); qeuler(q, 0, 0, -0.6, 0); pose.local.set(q, (thigh + 2) * 4); rig.solve(pose, thigh, thigh + 4);
+      // Palm down over the far side of the beam. Torn off it, it goes up and out.
+      qturn(hand.q, 0, rig.forward[S], rig.fist[S], -s * 0.35, mix(-0.35, 0.7, torn), -0.85, -s * 0.9, 0, 0.35);
+      hand.p[0] = mix(s * 0.25, s * 0.5, torn) + pose.root[0]; hand.p[1] = this.beam[0] + s * 0.25 * Math.sin(-this.beam[2]) + mix(0.12, 0.52, torn); hand.p[2] = this.beam[1] + mix(-0.03, -0.12, torn); hand.fist = mix(0.55, 0.05, torn); hand.on = 1; hand.pole[0] = s; hand.pole[1] = 0.15; hand.pole[2] = 0.35;
+    }
+    if (k === 1) return;
+    for (let b = 0; b < BONES; b++) qblend(pose.local, b * 4, o.local, b * 4, pose.local, b * 4, k);
+    for (let i = 0; i < 3; i++) pose.root[i] = mix(o.root[i], pose.root[i], k); rig.solve(pose, 0, B.toeR + 1);
+    for (const S of SIDES) { const hand = this.hands[S]; for (let i = 0; i < 3; i++) hand.p[i] = mix(o[S][i], hand.p[i], k); qblend(hand.q, 0, o[S], 3, hand.q, 0, k); }
+  }
+
+  /**
+   * On the hands of a running crowd, on his back, feet first: head and shoulders are the highest of him, one arm goes up and out for something to hold,
+   * the other holds on to whoever is below. They pass him on: he rocks, and every few seconds a hand gives way under him and the next one catches him.
+   */
+  private aloft(rig: Rig, pose: Pose, f: StuntFrame) {
+    const t = f.time, n = (a: number, b: number) => Math.sin(t * a + b) * 0.6 + Math.sin(t * a * 0.57 + b * 2.1) * 0.4, up = smooth(0, 0.7, t); this.effort = 0.85;
+    const c = (t / 2.9 + 0.35) % 1, sinks = smooth(0, 0.09, c) * (1 - smooth(0.14, 0.34, c)), roll = n(1.5, 1) * 0.3 + sinks * 0.35;
+    pose.root[0] = n(1.7, 2) * 0.07; pose.root[1] = -0.46 * up - 0.5 * (1 - up) + n(5.3, 0) * 0.035 - sinks * 0.2; pose.root[2] = 0.1; qeuler(q, 0, n(0.8, 3) * 0.22, 0.98 + n(2.1, 4) * 0.08 + sinks * 0.14, 0); qaxis(r, 0, 0, 1, 0, roll); qmul(q, 0, q, 0, r, 0); pose.local.set(q, 0);
+    qeuler(r, 0, n(1.3, 1) * 0.05, -0.1 + n(1.9, 5) * 0.03, n(1.6, 2) * 0.05); for (const b of [B.spine1, B.spine2, B.chest]) pose.local.set(r, b * 4);
+    // He keeps his head up and looks for the way out, and for whoever has him by the leg.
+    qeuler(r, 0, n(0.9, 0.4) * 0.35, -0.22 + n(1.1, 2) * 0.1, 0); pose.local.set(r, B.neck * 4); pose.local.set(r, B.head * 4); rig.solve(pose, 0, B.head + 1);
+    for (const S of SIDES) {
+      const s = S === 'L' ? -1 : 1, o = S === 'L' ? 0 : 2.4, thigh = S === 'L' ? B.thighL : B.thighR, h = this.hands[S];
+      qeuler(q, 0, s * 0.12, 0.42 + n(3.3, o) * 0.34, s * -0.16); pose.local.set(q, thigh * 4); qeuler(q, 0, 0, -0.75 - 0.4 * n(3.9, o + 1), 0); pose.local.set(q, (thigh + 1) * 4); qeuler(q, 0, 0, -0.35, 0); pose.local.set(q, (thigh + 2) * 4); rig.solve(pose, thigh, thigh + 4);
+      // The right one up and open. The left one across him, at the wrist of the hand that has him by the coat.
+      if (S === 'R') { rotate(v, 0, pose.q, B.chest * 4, 0.24 + 0.1 * n(2.3, 1), 0.3 + 0.1 * n(2.9, 3), -0.5 + 0.06 * n(3.1, 0)); qmul(h.q, 0, pose.q, B.chest * 4, OUT[S], 0); h.fist = 0.12 + 0.12 * n(2.7, 1); }
+      else { rotate(v, 0, pose.q, B.chest * 4, -0.3 - 0.06 * sinks, -0.06 + 0.05 * n(2.1, 2), -0.16 - 0.2 * sinks); qmul(h.q, 0, pose.q, B.chest * 4, OUT[S], 0); h.fist = 0.7; }
+      for (let k = 0; k < 3; k++) h.p[k] = pose.p[B.chest * 3 + k] + v[k]; h.on = 1; h.pole[0] = s; h.pole[1] = -0.3; h.pole[2] = 0.2;
+    }
+  }
+
   /** By one wrist from somebody's hand: the arm is a rope, the body turns under it, and the feet kick for the wall and miss. */
   dangle(rig: Rig, pose: Pose, f: StuntFrame, dt: number) {
     this.age += dt; const [my, mz] = meet(0), high = HANG + REACH.ARM + my;
@@ -179,7 +232,7 @@ export class Stunts {
   show(kind: StuntKind, rig: Rig, pose: Pose, f: StuntFrame, dt: number, high: number, metres: number) {
     if (kind !== this.kind) this.begin(kind);
     if (kind === 'hang') this.hang(rig, pose, f, dt); else if (kind === 'pull' || kind === 'lift') this.pullUp(rig, pose, f, high); else if (kind === 'leap') this.leap(rig, pose, f); else if (kind === 'climb') this.climb(rig, pose, f, dt);
-    else if (kind === 'squeeze') this.squeeze(rig, pose, f, metres, f.side < -0.05 ? -1 : 1); else if (kind === 'swept') this.tumble(rig, pose, f); else if (kind === 'held') this.dangle(rig, pose, f, dt); else if (kind === 'grip') this.grip(rig, pose, f, clamp(f.time / 0.5));
+    else if (kind === 'squeeze') this.squeeze(rig, pose, f, metres, f.side < -0.05 ? -1 : 1); else if (kind === 'swept') { if (f.as === 'rungs') this.climb(rig, pose, f, dt); else if (f.as === 'aloft') this.aloft(rig, pose, f); else if (f.deep > 0) this.borne(rig, pose, f); else this.tumble(rig, pose, f); } else if (kind === 'held') this.dangle(rig, pose, f, dt); else if (kind === 'grip') this.grip(rig, pose, f, clamp(f.time / 0.5));
   }
 
   private give = 0; private stumble = { L: 0, R: 0.5 }; private slack = 0;

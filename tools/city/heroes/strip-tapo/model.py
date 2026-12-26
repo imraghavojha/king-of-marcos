@@ -9,6 +9,7 @@ from kit import *
 
 sys.path.insert(0, str(here))
 import stores
+import table
 
 g = Site(here)
 D = g.add
@@ -182,20 +183,9 @@ for i in range(4):
                 0.013,
                 "paint#a05241",
             )
-    for j in range(2):
-        x = -1.87 + j * 0.64 + 0.057 * sin(i * 3 + j * 9)
-        g.rod(p, (x, y - 0.29, 1.08), (x, y - 0.29, 1.112), 0.152, paper, 14)
-        g.rod(p, (x, y - 0.29, 1.11), (x, y - 0.29, 1.16), 0.118, "paint#b6793b", 14, 0.112)
-        g.rod(p, (x, y - 0.29, 1.16), (x, y - 0.29, 1.19), 0.112, "paint#d6964b", 14, 0.066)
-        D(p, x + 0.206, y - 0.29, 1.094, 0.067, 0.24, 0.017, steel, 0.23)
-    g.rod(p, (-1.56, y + 0.19, 1.075), (-1.56, y + 0.19, 1.24), 0.051, violet, 10, 0.071)
-    g.rod(p, (-1.56, y + 0.19, 1.24), (-1.56, y + 0.19, 1.38), 0.036, paper)
-    g.rod(p, (-1.56, y + 0.19, 1.38), (-1.54, y + 0.19, 1.48), 0.029, "paint#ff9f43!0.8", 6, 0.001)
-    g.light(-1.56, y + 0.19, 1.5, "ff922e", 1.7, 2, 0.44, p, False)
-    if i == 2:
-        D(p, -1.32, y + 0.37, 1.11, 0.72, 0.41, 0.068, walnut, 0.18)
-        for s in [-1, 1]:
-            D(p, -1.32 + s * 0.17, y + 0.37 + s * 0.03, 1.15, 0.33, 0.37, 0.017, paper, 0.18)
+    # The book on this table is the mission's, and so are the soup and the loaves.
+    wick = table.lay(g, p, i, y)
+    g.light(-1.56, y + 0.19, wick, "ff922e", 1.7, 2, 0.44, p, False)
 throne = prop("high seat", -1.54, -2.14, 1.23, 0.81, 0.5, walnut)
 D(throne, -1.54, -2.15, 0.83, 1.3, 0.8, 0.16, vinyl, bevel=0.055)
 D(throne, -1.54, -1.79, 1.61, 1.25, 0.21, 2.1, vinyl, bevel=0.07)

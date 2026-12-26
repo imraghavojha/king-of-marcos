@@ -14,6 +14,8 @@ interface Next { cue: string; index: number; buffers: Layer[] | null; bar: numbe
 export const SCORE = 16;
 /** Keeps the score under the shooting. */
 const TRIM = 0.75;
+/** The high strings are not switched on. They are there after about two seconds. */
+const STRINGS = 0.8;
 const QUIET = new Set(['dread', 'library', 'water', 'theme']);
 const BOSS_CUE: Record<string, string> = { quartermaster: 'quarter', champion: 'champion', herald: 'herald', archivist: 'archivist', king: 'king' };
 
@@ -35,6 +37,8 @@ const GOAL: Record<string, readonly [lean: number, bed: number, pulse: number, l
   kill: [0.1, 0, 0, 0, 1], door: [0.06, 0, 1, -3, 1], burn: [0.08, 0, 0, 1, 1], free: [0, 1, -2, 1, -3], cut: [0.08, -2, 2, 0, -1], steal: [0.02, -4, 3, -3, -2], hold: [-0.08, 2, -4, -4, -4], leave: [-0.3, 0, -6, 0, -30],
 };
 const NOTHING = [0, 0, 0, 0, 0] as const, COLOUR = 26;
+/** The sections with the whole brass (tools/audio/music/cues.py). Kept for the moment in which it turns: if they always play, they say nothing. */
+export const TURN: Record<string, readonly number[]> = { combat: [3, 9, 11], seven: [2] };
 
 /**
  * The score. Every cue is a set of sections that follow one another in any order, each with four layers.
@@ -50,6 +54,8 @@ export class Music {
   readonly form: Record<string, string> = {};
   /** Nothing begins before this. Unlike a rest it holds for loud cues too. */
   private heldUntil = 0; private liftUntil = 0;
+  /** The brass is asked for, on the next bar line. */
+  private turns = false;
   private aim = ''; private aimAt = -99; private easeUntil = 0; private listenUntil = 0;
   /** For tests and the settings page: what plays now. */
   get playing() { return this.now ? `${this.now.cue}/${this.now.index}` : ''; }
@@ -86,7 +92,7 @@ export class Music {
   /** Nothing for so long, whatever happens. A big moment, a dead boss: what comes after it is heard because nothing plays. */
   hush(seconds: number, fade = 0.25) { this.liftUntil = 0; this.stopAll(fade); this.heldUntil = Math.max(this.heldUntil, this.ac.currentTime + seconds); }
   /** The fight is only half of it: something enormous is happening. The score plays everything for so long. */
-  lift(seconds: number) { this.heldUntil = 0; this.restUntil = 0; this.liftUntil = Math.max(this.liftUntil, this.ac.currentTime + seconds); }
+  lift(seconds: number) { if (!this.lifted && this.now && TURN[this.now.cue] && !TURN[this.now.cue].includes(this.now.index)) { this.turns = true; this.next = null; } this.heldUntil = 0; this.restUntil = 0; this.liftUntil = Math.max(this.liftUntil, this.ac.currentTime + seconds); }
   /** The director has sent somebody, and this is what they want. */
   goal(what: string) {
     const t = this.ac.currentTime; this.aim = what; this.aimAt = t;
@@ -198,7 +204,7 @@ export class Music {
     if (!this.wanted) { if (now && !this.want && t - this.since > 1) this.leave(now.bar * 0.35, this.line(now, t)); return; }
     if (t < this.heldUntil - 6) return;
     if (t < this.restUntil && QUIET.has(this.wanted)) return;
-    const changing = !now || now.cue !== this.wanted;
+    const changing = !now || now.cue !== this.wanted || this.turns;
     if (!this.next && (changing || now!.end - t < 5)) {
       // Silence is part of the score. After a while the quiet cues leave the stage for the place itself.
       if (!changing && QUIET.has(this.wanted) && this.played >= 2) { this.played = 0; this.restUntil = now!.end + 25 + Math.random() * 35; this.fading.push(now!); this.now = null; return; }
@@ -225,7 +231,8 @@ export class Music {
     // The first section opens a cue. After that any but the last one heard, or the finale in order.
     let index = cue === 'finale' ? (last + 1) % sections.length : last < 0 ? 0 : Math.floor(Math.random() * sections.length);
     const older = this.olderIndex.get(cue) ?? -1;
-    for (let k = 0; k < sections.length && cue !== 'finale' && (index === last || (index === older && sections.length > 2)); k++) index = (index + 1) % sections.length;
+    const turn = TURN[cue], wrong = (n: number) => !!turn && turn.some((t) => t < sections.length) && turn.includes(n) !== this.lifted;
+    for (let k = 0; k < sections.length && cue !== 'finale' && (index === last || wrong(index) || (index === older && sections.length > 2 && !this.lifted)); k++) index = (index + 1) % sections.length;
     const next: Next = { cue, index, buffers: null, bar: sections[index].bar, length: sections[index].len };
     this.next = next;
     this.bank.section(cue, index).then((buffers) => { next.buffers = buffers; }, (error) => { console.warn(`Music ${cue} could not be loaded`, error); if (this.next === next) this.next = null; this.restUntil = this.ac.currentTime + 20; });
@@ -239,12 +246,12 @@ export class Music {
       if (v < 0) continue;
       const level = this.level(mix[stem as keyof Mix]);
       this.inUse[v] = at + seconds + 0.1;
-      this.core.say(OP.start, this.first + v, slot, Math.round(at * this.core.rate), 1, 0, 0, 0, BUS.music, FLAT_MODE, level, 20000);
+      this.core.say(OP.start, this.first + v, slot, Math.round(at * this.core.rate), 1, 0, 0, 0, BUS.music, FLAT_MODE, level, 20000, 0, stem === 'lead' && !this.lifted && !QUIET.has(n.cue) ? STRINGS : 0);
       parts.push({ stem, voice: v, level });
     }
     this.now = { cue: n.cue, index: n.index, start: at, end: at + n.length, bar: n.bar, parts };
     this.olderIndex.set(n.cue, this.lastIndex.get(n.cue) ?? -1); this.lastIndex.set(n.cue, n.index);
-    this.played++;
+    this.played++; this.turns = false;
     if (n.cue === 'combat' || n.cue === 'seven') this.alternate = n.cue === 'combat';
     this.next = null;
   }

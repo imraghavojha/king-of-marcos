@@ -1,9 +1,10 @@
 import type { World } from '../../../sim/world.ts';
-import type { PlayerState, Vec3 } from '../../../shared/types.ts';
+import type { PlayerState, Vec3, VehicleState } from '../../../shared/types.ts';
 import { TICK_RATE } from '../../../shared/constants.ts';
 import { WEAPON_STATS } from '../../../shared/weapons.ts';
 import { SOCKETS } from '../../combat/sockets.ts';
 import { offHand, type Braced, type Loader, type Reach } from '../../combat/handling.ts';
+import { breaks, cleans, sound } from '../broken.ts';
 import { B, BONES, FACE, FACES, FINGERS, STORED, type Clip } from './data.ts';
 import { carries, hold as clasp, onGround, rest } from './hands.ts';
 import { LOW, HOLDS, type Carry, type Hold } from './holds.ts';
@@ -13,12 +14,36 @@ import { Stunts, type StuntFrame } from './stunts.ts';
 import { HANG, OFF, type StuntKind } from '../../../shared/stunts.ts';
 import { bodyOf, type Body } from '../motion/player.ts';
 import { Walk } from '../motion/walk.ts';
+import { Blows, Gives } from '../motion/gives.ts';
+import { Bank } from '../motion/bank.ts';
+import { Water } from '../motion/water.ts';
+import { Drop } from '../motion/drop.ts';
+import { Deck } from '../motion/deck.ts';
+import { WallHand } from '../motion/wall.ts';
+import { ASIDE, FORE, LOWER, OUT, Clear } from './clear.ts';
+import { LASTS, Quiet, type Small } from '../motion/quiet.ts';
+import { Peril, type Danger } from '../motion/peril.ts';
+import { Shock } from '../motion/shock.ts';
+import { Trunk } from '../motion/mass.ts';
+import { cuts, LONGEST } from '../motion/span.ts';
+import type { Alarm } from './alarm.ts';
 import { footfall } from '../../audio/steps.ts';
-import { gait as newGait, PACE } from '../../../shared/gait.ts';
+import { gait as newGait, PACE, wished } from '../../../shared/gait.ts';
+
+/** Is the wall there one to put a hand on? Not a pane, a window or its frame, a rail. */
+function bare(world: World, x: number, y: number, z: number) {
+  for (const i of world.around(x, z, 0.5)) {
+    const { center: c, half: h, yaw, kind, surface } = world.boxes[i].panel; if (surface !== 'glass' && kind !== 'window' && kind !== 'rail') continue;
+    const dx = x - c[0], dz = z - c[2], cos = Math.cos(yaw), sin = Math.sin(yaw); if (Math.abs(dx * cos - dz * sin) < h[0] + 0.15 && Math.abs(y - c[1]) < h[1] + 0.12 && Math.abs(dx * sin + dz * cos) < h[2] + 0.12) return false;
+  }
+  return true;
+}
 
 /** What one player is doing this frame, already smoothed. */
 export interface Shown {
   state: PlayerState;
+  simple?: boolean;
+  recovering?: boolean;
   position: Vec3;
   /** Where the gun points, world radians. */
   yaw: number; pitch: number;
@@ -33,6 +58,10 @@ export interface Shown {
   safe: boolean;
   /** Where the nearest man is who is after him, if he is near. */
   threat?: Vec3 | null;
+  /** What his gun gives way to besides walls: cars that are not parked, and where his friends stand. */
+  cars?: readonly VehicleState[]; beside?: readonly Vec3[];
+  /** Heat, shaking ground and what comes down behind him. */
+  alarm?: Alarm;
   cold: boolean;
   /** Where his breath is: -1 in, 1 out. The mouth and the breath one sees in the cold go by the same clock. */
   breath?: number;
@@ -54,16 +83,32 @@ interface Foot { S: Side; x: number; z: number; yaw: number; planted: boolean; o
 const newFoot = (S: Side): Foot => ({ S, x: 0, z: 0, yaw: 0, planted: false, ox: 0, oz: 0, oyaw: 0, step: 1, ground: 0, lift: 0, fx: 0, fz: 0, fyaw: 0, loose: false, up: 0, flat: 0, tilt: 0, slope: 0, front: 0, set: false, vx: 0, vz: 0, took: 0.27, sx: 0, sz: 0, syaw: 0 });
 
 const q0 = new Float32Array(4), q1 = new Float32Array(4), q2 = new Float32Array(4), q3 = new Float32Array(4), aimQ = new Float32Array(4), gunQ = new Float32Array(4), chestQ = new Float32Array(4), handQ = { L: new Float32Array(4), R: new Float32Array(4) };
-const v0 = new Float32Array(3), v1 = new Float32Array(3), gun = new Float32Array(3), centre = new Float32Array(3), handP = { L: new Float32Array(3), R: new Float32Array(3) }, elbow = { L: new Float32Array(3), R: new Float32Array(3) };
+const AXIS: Vec3 = [0, 0, 0], HAND3: Vec3 = [0, 0, 0], MUZZLE: Vec3 = [0, 0, 0];
+const v0 = new Float32Array(3), v2 = new Float32Array(3), v1 = new Float32Array(3), gun = new Float32Array(3), centre = new Float32Array(3), handP = { L: new Float32Array(3), R: new Float32Array(3) }, elbow = { L: new Float32Array(3), R: new Float32Array(3) };
 /** The turn that takes one rotation to another, as an axis times an angle. */
 function turnOf(A: Flat, a: number, C: Flat, c: number, out: Flat) { qmulinv(q0, 0, A, a, C, c); const s = q0[3] < 0 ? -1 : 1, l = Math.hypot(q0[0], q0[1], q0[2]), k = l < 1e-6 ? 2 * s : (2 * Math.atan2(l, q0[3] * s) * s) / l; out[0] = q0[0] * k; out[1] = q0[1] * k; out[2] = q0[2] * k; }
-const ONE = Float32Array.of(0, 0, 0, 1), before = new Float32Array(BONES * 4);
+/** A turn as an axis times an angle, so much of it; and so much of a turn. */
+const spun = (out: Flat, t: Flat, o: number, much: number) => { const l = Math.hypot(t[o], t[o + 1], t[o + 2]); if (l < 1e-6) { out[0] = out[1] = out[2] = 0; out[3] = 1; } else qaxis(out, 0, t[o] / l, t[o + 1] / l, t[o + 2] / l, l * much); }, lent = (q: Flat, much: number) => qblend(q, 0, ONE, 0, q, 0, much);
+/** Metres his hips go along with every radian he leans on a floor that drives. */ const RIDES = 0.5;
+/** Metres he gives ground on the bed of a truck, at most: there stands the load, and there it ends. */
+const BED = 0.16;
+/** Metres the heel stands out behind the ankle, the tip before the ball, and what stays free between a shoe and a board. */
+const SHOE = [0.07, 0.09, 0.02] as const;
+const CAN: Small[] = [], WISH = { x: 0, z: 0 }; const ONE = Float32Array.of(0, 0, 0, 1), before = new Float32Array(BONES * 4);
 
 /** Seconds for one full cycle of two steps at a speed. Faster means longer strides first, then quicker feet. */
 const cadence = (v: number) => v < 1.3 ? 1.12 : v < 3.1 ? mix(1.12, 0.8, (v - 1.3) / 1.8) : v < 4.8 ? mix(0.8, 0.69, (v - 3.1) / 1.7) : mix(0.69, 0.56, clamp((v - 4.8) / 2.85));
 
-type Gesture = 'look' | 'nod' | 'check' | 'stamp' | 'roll';
-const LENGTH: Record<Gesture, number> = { look: 2.2, nod: 1.7, check: 2.6, stamp: 2.4, roll: 2 };
+/** Radians the muzzle turns and dips, and the gun tips, for each metre a second with which a step moves the shoulders. */
+export const HEFT = [0.06, 0.075, 0.09] as const;
+/** Metres he stands higher beside a wall that takes his pace. The straighter knee comes from 42 to 25 degrees: tools/characters/locomotion/pressed.ts. */
+const UPRIGHT = 0.085;
+/** Metres his hips are never away from where they are when he stands: lying flat it is one. */
+const ASTRAY = 1.5;
+/** Metres a second along an edge that nobody goes by his hands (1.65 is the fastest): he was put there, and his hands with him (tests/characters/hang-moved.test.ts). */
+const PUT = 4;
+/** Radians a second he turns at most with planned feet: as he goes, and with the gun up. */
+const SWINGS = [5.8, 12] as const;
 export class Animator {
   /** Face, 0 to 1 each, in the order of FACE in data.ts. */
   readonly face = new Float32Array(FACES);
@@ -71,9 +116,10 @@ export class Animator {
   tired = 0; private still = 0; private quirk = 0; private quirkTo = 0; private nextQuirk = 2;
   /** How far the folds of the bent pose have come in: arms, left leg, right leg, aiming. */
   readonly folds = new Float32Array(4);
-  gesture: { kind: Gesture; t: number } | null = null;
-  private wait = 3 + Math.random() * 5; /** How much he stands on one leg, at rest. */ private onOne = 0; private lean2 = 0; private leanTo = 1; private leanIn = 4; private calm = 0; private glance = 0; private glanceYaw = 0; private glancePitch = 0;
-  private blink = 1; private nextBlink = 2; private eyeX = 0; private eyeY = 0; private eyeToX = 0; private eyeToY = 0; private nextLook = 0.5; private danger = 0; private peek = 0; private backIn = 1; private backTo = 1; private flees = 0; private relief = 0; private burst = 0; private cry = 0;
+  gesture: { kind: Small; t: number } | null = null; /** What he does while he waits. */ readonly waits = new Quiet(Math.random); /** The free hand on its way to a strap or to his head. */ private fetch = 0; private toCap = 0; private facedYaw = 0; private facedPitch = 0;
+  /** Whether the physical body has him, see physical/hook.ts: it keeps his balance itself. */ set flesh(has: boolean) { if (this.own) this.own.balance.yields = has; }
+  /** How much he stands on one leg, at rest. */ private onOne = 0; private lean2 = 0; private calm = 0; private glance = 0; private glanceYaw = 0; private glancePitch = 0;
+  private blink = 1; private nextBlink = 2; private eyeX = 0; private eyeY = 0; private eyeToX = 0; private eyeToY = 0; private nextLook = 0.5; private danger = 0; private peek = 0; private flees = 0; private relief = 0; private burst = 0; private cry = 0;
   private chestAt = new Float32Array(6); private chestV = new Float32Array(3); private chestA = new Float32Array(3);
   readonly pose = new Pose();
   /** Facing of the body frame. Everything in `pose` is relative to this and to the player's position. */
@@ -81,11 +127,11 @@ export class Animator {
   readonly mountPosition = new Float32Array(3); readonly mountQuaternion = Float32Array.of(0, 0, 0, 1);
   /** 0..1 bend of elbows, knees and waist for the cloth shader: elbow L, elbow R, knee L, knee R. */
   readonly bends = new Float32Array(4);
-  breath = 0;
+  breath = 0; private puffs = 0;
   private rig: Rig; private base = new Pose(); private over = new Pose();
   private started = false; private last: Vec3 = [0, 0, 0]; private vx = 0; private vz = 0; private ax = 0; private az = 0;
-  private phase = 0; private time = Math.random() * 10; private legs = 0; private back = false; private low = 0; private sprint = 0; private angle = 0; private turning = false;
-  private side = 1; private rest = 0; private sinceShot = 10; private shots = 0; private push = 0; private pushV = 0; private reload = 0; private inserts = 1; private swap = 1; private weapon = '';
+  private phase = 0; private time = Math.random() * 10; private legs = 0; private back = false; private low = 0; private lowV = 0; private sprint = 0; private angle = 0; private turning = false;
+  private side = 1; /** 0 to 1: he runs sideways or backwards. */ private trots = 0; private rest = 0; private sinceShot = 10; private shots = 0; private push = 0; private pushV = 0; private reload = 0; private inserts = 1; private swap = 1; private weapon = '';
   readonly feet = [newFoot('L'), newFoot('R')]; private absorb = false; private window = new Float32Array(4); private dip = 0; private heading = 0; private since = 1; private gait = 0; private strode = false; private dipV = 0; private sink = 0; private lean = 0; private roll = 0; private lastYaw = 0; private turnRate = 0;
   private mode = ''; private clip: Clip | null = null; private clock = 0; private full = 0; private handsFull = 0; private pace = 0; private net = 0; private dazzle = 0; private load = 0; private stow = 0; private bare = 0; private headAt = 0; private headUp = 0; private out = 0; private hurt = 0; private hurtYaw = 0;
   private carry = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 };
@@ -94,38 +140,82 @@ export class Animator {
   /** The pose of the frame before the last one: together they say how fast every joint was turning. */
   /** Shoulders and arms as the clips had them, before they were put to the gun: this picture and the one before. */
   private plain = new Float32Array(STORED * 4); private plainer = new Float32Array(STORED * 4);
+  /** His hips as the clip has them, before anything is laid over: this picture and the one before; and whether anything was. */
+  private bareRoot = new Float32Array(3); private barerRoot = new Float32Array(3); private lies = false; private under = new Pose(); private oldRoot = new Float32Array(3); private wasRoot = new Float32Array(3);
   private earlier = new Float32Array(STORED * 4); private earlierRoot = new Float32Array(3); private lastDt = 1 / 60;
   private act: { clip: Clip; t: number } | null = null;
 
   /** Hanging, climbing, being swept away and held by a hand. */
-  readonly stunts = new Stunts(); private stunt: StuntKind | null = null; private readonly doing: StuntFrame = { kind: 'hang', time: 0, part: 0, side: 0, rise: 0, armed: false, slope: 0, out: 0, up: 0, shift: 0, top: 9, look: 0, lift: 0 }; private along = 0; private alongOn = -1; private gone = 0; private gunOut = 0; private lift = 0; private steep = 0; private reachOut = 0; private gives = 0; private fell = 0; private rises = 0; private springs = 0; private tucks = 0; private towed = false; private haul = 0; private cock = 0; private bring = 0;
+  readonly stunts = new Stunts(); private stunt: StuntKind | null = null; private readonly doing: StuntFrame = { kind: 'hang', time: 0, part: 0, side: 0, rise: 0, armed: false, slope: 0, out: 0, up: 0, shift: 0, top: 9, look: 0, lift: 0, deep: 0 }; private along = 0; private alongOn = -1; private gone = 0; private gunOut = 0; private lift = 0; private steep = 0; private reachOut = 0; private gives = 0; private fell = 0; private rises = 0; private springs = 0; private tucks = 0; private towed = false; private haul = 0; private cock = 0; private bring = 0;
   /** The thing off the street: how much of it is in the hand rather than at the belt, and which hand. */
   readonly junk = { hand: 'L' as Side, held: 0 };
   /** He lets go of it now. */
   toss() { this.fling = 0; this.cock = 1; this.gesture = null; this.cry = 0.5; }
-  private fling = 1;
+  private fling = 1; private readonly trunk = new Trunk();
   tug() { this.stunts.tug(); } private handWas = { L: new Float32Array(7), R: new Float32Array(7) }; private handOff = { L: new Float32Array(7), R: new Float32Array(7) }; private handFade = 1; private handOver = false;
 
-  constructor(rig: Rig) { this.rig = rig; this.own = bodyOf(this); this.walk = newGait.on && rig.motion.moves ? new Walk(rig) : null; }
+  constructor(rig: Rig) { this.rig = rig; this.own = bodyOf(this); this.walk = newGait.on && rig.motion.moves ? new Walk(rig) : null; if (this.walk && this.own) { this.walk.strides.mass = this.own.mass; this.walk.strides.balance = this.own.balance; } }
   /** Walking and running out of recorded takes, only with the new gait. */
   readonly walk: Walk | null;
+  /** The hand on a wall he passes. */
+  readonly wall = new WallHand(); /** The gun before a wall. */ readonly clear = new Clear(); private glances = 0; private ducks = 0;
+  /** What he does by himself in danger, see motion/peril.ts. */
+  /** Metres: a wall that takes his pace leaves him in the bent knees of a run he no longer runs. So he stands up a little. */ private tall = 0;
+  /** 0 to 1: he fires from the hip. The gun leaves the swing of the run and points at whom he shoots, the chest turns with it. */ private levels = 0;
+  /** Where the shoulders were, how fast a step moves them, for the gun they carry. */ private readonly tread = new Float64Array(5);
+  /** 0 to 1: he is in the middle of a sharp turn and looks where it goes. */ private turns = 0;
+  /** 0 to 1: how much the last half minute has taken out of him: running, shooting, being hit, a blast. He breathes faster and deeper for it, and his arms swing less. */ effort = 0; private alive = 1;
+  /** A sprint of a quarter of a minute is all he has; a fight costs as much. The breath itself is in mien.ts. */
+  private labours(dt: number, speed: number, health: number) {
+    const works = this.sprint > 0.5 ? 1 / 15 : speed > 3 ? 1 / 60 : 0; this.effort = clamp(this.effort + (works - (works ? 0 : 1 / 22)) * dt); this.alive = (1 - 0.22 * smooth(0.5, 1, this.effort)) * mix(0.72, 1, smooth(15, 60, health)); if (this.walk) this.walk.carriage.alive = this.alive;
+  }
+  /** What the floor he stands on does with him, when it drives, see motion/deck.ts. Whoever draws him tells it. */ readonly deck = new Deck();
+  /** Seconds the view has stood still beside him. */ private stares = 0;
+  /** Under a blow he gives ground, see motion/gives.ts: what he does, whose blow it was, and whether his legs are busy with that alone. */ readonly yielded = new Gives(); readonly blows = new Blows(); private stays = false;
+  /** Somebody strikes at him from there: radians in the world, and whether from over his head. False: he is not one who can step aside just now. `size`: 0 to 1. */
+  struck(yaw: number, above: boolean, size = 1) {
+    const g = this.yielded; if (this.mode !== 'ground' || !this.own || this.low > 0.5 || this.act && WHOLE.has(this.act.clip.name) || this.legs > 0.6 && !this.stays || this.wants) return false;
+    const w = this.seen, p = this.last, x = p[0] - g.x, y = p[1], z = p[2] - g.z; return g.blow(wrap(yaw - this.yaw), above, this.yaw, (a, b) => this.deck.on ? Math.hypot(a, b) < BED && this.roomy(x + a, z + b) : !w || (!w.blocked?.(x + a, y + 0.05, z + b, 0.3, 1.6) && Math.abs(w.groundHeight(x + a, z + b, y + 0.4) - y) < 0.3), size);
+  }
+  /** He gets onto a floor that drives, or off it: from now on places are told in another frame. He himself goes on as he was. */
+  crosses() { this.crossed = this.started; this.started = false; } private crossed = false;
+  private seen: World | null = null; /** The player holds a key to go somewhere. */ private wants = false;
+  readonly peril = new Peril(); private readonly danger_: Danger = { heat: 0, heatAt: 0, chased: false, chaseAt: 0, chaseUp: 0, quake: 0, runs: false, free: false };
+  /** He bows a little while he turns on the spot, see Body. */ private readonly stoop = { tip: 0, turn: 0, roll: 0 };
+  /** What goes through him before he can think, see motion/shock.ts. */ readonly shock = new Shock();
+  /** A blast has trunk, head and knees just now. The physical body asks, so that he is not bent twice. */ get flinches() { const k = this.peril.now?.kind; return k === 'duck' || k === 'flinch' || !!k?.startsWith('dodge') || this.peril.ward.much > 0.15 || this.shock.drop > 0.004; }
+  /** His feet carry him: he neither climbs nor flies nor lies. */ get stands() { return this.mode === 'ground'; }
+  /** Something blew up there. */
+  blast(x: number, y: number, z: number, radius: number) {
+    if (this.mode !== 'ground' && this.mode !== 'air') return; const p = this.last, dx = x - p[0], dz = z - p[2], far = Math.hypot(dx, y - p[1], dz), at = wrap(Math.atan2(-dx, -dz) - this.yaw), was = this.peril.now;
+    // If he ducks for it anyway, the blow is the beginning of that and not a second one on top.
+    this.peril.blast(far, radius, at, this.danger_.free); this.shock.blast(far, at, this.peril.now !== was && this.danger_.free ? 0.5 : 1); this.effort = clamp(this.effort + 0.12 * clamp(1.3 - far / 20));
+  }
+  /** Where his shoes are, for whoever looks at them. */ get own_feet() { return this.walk?.on ? this.walk.strides.foot : this.own?.feet.foot ?? []; }
   /** Feet, getting up and hands of motion/, none while their switches are off: see motion/switch.ts. */
   private own: Body | null;
 
+  /** Nobody is turned round in one picture, however far the view has gone while he looked elsewhere: a half turn takes him a third of a second and more, and his feet go along. */
+  private swings(by: number, dt: number, quick: boolean) { const most = quick ? SWINGS[1] : SWINGS[0], to = clamp(by / Math.max(dt, 1e-3), -most, most); this.swung = clamp(to, Math.min(0, this.swung) - 110 * dt, Math.max(0, this.swung) + 110 * dt); return this.swung * dt; } private swung = 0;
+  /** Nor is the chest: with the gun down it follows the view as fast as a man turns his shoulders. Aiming it is where the gun is. */
+  private faces(to: number, exact: number, dt: number) { const want = this.yaw + to; if (!this.started2) { this.started2 = true; this.faced = want; this.facedV = 0; } const d = wrap(want - this.faced), most = 8 + 9 * exact, v = clamp(d / Math.max(dt, 1e-3), -most, most), push = (130 + 170 * exact) * dt, w = Math.abs(d) < 0.02 ? 1e3 : 26; const goes = Math.sign(d) * Math.min(Math.abs(v), Math.max(Math.abs(d) * w, Math.abs(d) < 0.02 ? Math.abs(v) : 0)); this.facedV = clamp(goes, Math.min(0, this.facedV) - push, Math.max(0, this.facedV) + push); this.faced = wrap(this.faced + this.facedV * dt); return wrap(this.faced - this.yaw); } private faced = 0; private facedV = 0; private started2 = false;
   private find(...names: string[]): Clip { for (const n of names) { const c = this.rig.motion.clips[n]; if (c) return c; } return this.rig.motion.clips.stand; }
-  shot(kick: number) { this.carries = Math.min(this.carries, 0.1); /* The flash is where the bullet leaves, and that is not at the knee. */ this.burst = this.sinceShot < 0.35 ? this.burst + this.sinceShot : 0; this.sinceShot = 0; this.gesture = null; this.shots++; this.pushV += 2.6 + kick * 34; }
-  hit(yaw: number, amount: number) { this.gesture = null; this.hurt = Math.min(1, this.hurt + 0.25 + amount / 45); this.hurtYaw = yaw; }
+  shot(kick: number) { this.carries = Math.min(this.carries, 0.1); /* The flash is where the bullet leaves, and that is not at the knee. */ this.burst = this.sinceShot < 0.35 ? this.burst + this.sinceShot : 0; this.sinceShot = 0; this.levels = Math.max(this.levels, 0.35); this.gesture = null; this.shots++; this.pushV += 2.6 + kick * 34; this.shock.shot(kick); this.effort = clamp(this.effort + 0.012 + kick * 0.25); }
+  hit(yaw: number, amount: number) { this.gesture = null; this.hurt = Math.min(1, this.hurt + 0.25 + amount / 45); this.effort = clamp(this.effort + 0.1 + amount / 150); this.hurtYaw = yaw; }
   /** How he goes, for whoever moves the body after this (../physical). Filled again every frame. */
   readonly going = { down: [true, true] as [boolean, boolean], vx: 0, vz: 0, wishX: 0, wishZ: 0, recorded: false };
   /** What swings on him feels this: pack, straps, hem, holster. Body frame, metres per second and second, before any smoothing; lean in radians, forward and to the right. */
-  readonly carried = { ahead: 0, right: 0, up: 0, phase: 0, down: this.going.down, pitch: 0, roll: 0, speed: 0 }; private rawX = 0; private rawY = 0; private rawZ = 0;
+  readonly carried = { wind: 0, ahead: 0, right: 0, up: 0, phase: 0, down: this.going.down, pitch: 0, roll: 0, speed: 0 }; private rawX = 0; private rawY = 0; private rawZ = 0;
+  private readonly bank = new Bank();
+  readonly water = new Water();
+  readonly drop = new Drop();
   private gives_ = 0; private stood = [true, true];
   private tell(s: Shown) {
     const g = this.going, w = this.walk, on = !!w?.on, own = this.own?.feet.foot; for (const n of [0, 1] as const) g.down[n] = on ? w!.strides.foot[n].down : own ? own[n].down : this.feet[n].planted;
     // Whoever makes the sound hears the shoe that begins to carry him.
-    for (const n of [0, 1] as const) { if (g.down[n] && !this.stood[n] && this.mode === 'ground' && !s.seat) { const f = on ? w!.strides.foot[n] : own?.[n]; if (f) footfall(s.state.id, n, f.x, s.position[1], f.z); } this.stood[n] = g.down[n]; }
+    for (const n of [0, 1] as const) { if (g.down[n] && !this.stood[n] && this.mode === 'ground' && !s.seat && !this.deck.on) { const f = on ? w!.strides.foot[n] : own?.[n]; if (f) footfall(s.state.id, n, f.x, s.position[1], f.z); } this.stood[n] = g.down[n]; }
     g.vx = this.vx; g.vz = this.vz; g.recorded = on; g.wishX = w ? w.wish.x : this.vx; g.wishZ = w ? w.wish.z : this.vz;
-    const k = this.carried; k.phase = this.phase; k.pitch = this.lean + (on ? w!.carriage.pitch : 0); k.roll = this.roll; k.speed = this.pace;
+    const k = this.carried; k.wind = this.drop.wind; k.phase = this.phase; k.pitch = this.lean + (on ? w!.carriage.pitch : 0); k.roll = this.roll; k.speed = this.pace;
   }
   /** Somebody else has changed what was drawn. The next frame goes on from this pose: joints, hips and the places of the shoes. */
   adopt(shown: Pose) {
@@ -140,38 +230,67 @@ export class Animator {
   private span = 0.2;
   private jolt(seconds: number) { this.fresh = true; this.absorb = true; this.span = seconds; }
 
+  /** One picture. However long it took, he lives through it in steps of a sixtieth of a second, on the straight line from where he was to where he is now: no spring, step or
+   * fade in here ever sees a longer one, so a slow machine shows the same man less often and not another one. See motion/span.ts. */
   update(dt: number, s: Shown, world: World | null, gunMotion: GunMotion | null) {
+    this.water.splash = this.drop.impact = 0;
+    const n = cuts(dt), p = s.position, w = this.was, k = this.carried, [x, y, z] = p, { yaw, pitch, zoom } = s, far = Math.hypot(x - w[0], z - w[2]) > (s.seat ? Math.max(3, dt * 60) : 3) || Math.abs(y - w[1]) > 2;
+    if (n > 1 && this.started && !far) {
+      const h = Math.min(dt, LONGEST) / n, turn = wrap(yaw - w[3]); let ahead = 0, right = 0, up = 0;
+      for (let i = 1; i < n; i++) { const u = i / n; p[0] = w[0] + (x - w[0]) * u; p[1] = w[1] + (y - w[1]) * u; p[2] = w[2] + (z - w[2]) * u; s.yaw = w[3] + turn * u; s.pitch = w[4] + (pitch - w[4]) * u; s.zoom = w[5] + (zoom - w[5]) * u; this.advance(h, s, world, gunMotion); ahead += k.ahead; right += k.right; up += k.up; }
+      p[0] = x; p[1] = y; p[2] = z; s.yaw = yaw; s.pitch = pitch; s.zoom = zoom; this.advance(h, s, world, gunMotion);
+      // What swings on him is asked once a picture: it gets the push of the whole picture, not that of its last sixtieth.
+      k.ahead = (ahead + k.ahead) / n; k.right = (right + k.right) / n; k.up = (up + k.up) / n;
+    } else for (let i = 0; i < n; i++) { p[0] = x; p[1] = y; p[2] = z; this.advance(Math.min(dt, LONGEST) / n, s, world, gunMotion); }
+    w[0] = x; w[1] = y; w[2] = z; w[3] = yaw; w[4] = pitch; w[5] = zoom; this.keeps(s);
+  }
+  /** The last picture of him that was whole. */ private readonly good = { local: new Float32Array(BONES * 4), root: new Float32Array(3), at: new Float32Array(3), turn: new Float32Array(4), had: false };
+  /** The net under every movement: a pose with something in it that is no number, or with his hips metres away from him, never leaves here. He keeps the last good one, everything he carries
+   * from one picture to the next begins anew, and it is counted and said (broken.ts): it hides nothing. */
+  private keeps(s: Shown) {
+    const { pose, good, mountPosition: at, mountQuaternion: turn } = this, { local, root } = pose, whole = sound(local, pose.q, pose.p, root, at, turn) && Number.isFinite(this.yaw); if (whole && Math.hypot(root[0], root[1], root[2]) < ASTRAY) { good.local.set(local); good.root.set(root); good.at.set(at); good.turn.set(turn); good.had = true; return; }
+    const far = Math.hypot(root[0], root[1], root[2]), where = cleans(this); breaks(`player ${s.state.character}`, !whole ? `no number in ${this.mode || 'the first picture'}: ${where.slice(0, 12).join(', ')}` : `hips ${far.toFixed(1)} m from his place in ${this.mode}`);
+    if (good.had) { local.set(good.local); root.set(good.root); at.set(good.at); turn.set(good.turn); } else { this.rig.sample(pose, this.find('stand'), 0, 1, 0); turn.set(ONE); }
+    this.rig.solve(pose); if (!Number.isFinite(this.yaw) || !this.yaw) this.yaw = s.yaw; this.crossed = this.shown = good.had; this.begin(s);
+  }
+  /** Place, yaw, pitch and zoom of the picture before. */ private readonly was = new Float64Array(6);
+  private advance(dt: number, s: Shown, world: World | null, gunMotion: GunMotion | null) {
     const { rig, pose } = this, p = s.state, hold = HOLDS[p.weapon], stance = p.stance; this.time += dt;
-    if (!this.started || Math.hypot(s.position[0] - this.last[0], s.position[2] - this.last[2]) > 3) this.begin(s);
+    if (!this.started || Math.hypot(s.position[0] - this.last[0], s.position[2] - this.last[2]) > 3 || Math.abs(s.position[1] - this.last[1]) > 2) this.begin(s);
     if (p.weapon !== this.weapon) { this.weapon = p.weapon; this.swap = 0; this.reload = 0; }
-    this.swap = Math.min(1, this.swap + dt / 0.38); this.sinceShot += dt;
+    this.swap = Math.min(1, this.swap + dt / 0.38); this.sinceShot += dt; { const now = this.sinceShot < 0.75 && !s.zoom ? 1 : this.sinceShot < 0.75 ? 1 - s.zoom : 0; this.levels = ease(this.levels, now, now > this.levels ? 55 : 6, dt); }
 
     // ---- how the body is really travelling
     const inv = 1 / Math.max(dt, 1e-3), ovx = this.vx, ovz = this.vz;
-    { const x = (s.position[0] - this.last[0]) * inv, y = (s.position[1] - this.last[1]) * inv, z = (s.position[2] - this.last[2]) * inv, ax = (x - this.rawX) * inv, az = (z - this.rawZ) * inv, c = Math.cos(this.yaw), n = Math.sin(this.yaw), k = this.carried; k.right = ax * c - az * n; k.ahead = -ax * n - az * c; k.up = (y - this.rawY) * inv; this.rawX = x; this.rawY = y; this.rawZ = z; }
-    this.vx = ease(this.vx, (s.position[0] - this.last[0]) * inv, 16, dt); this.vz = ease(this.vz, (s.position[2] - this.last[2]) * inv, 16, dt);
+    // Under a blow the picture of him steps aside, and that is no speed of his: what he does with it is all in motion/gives.ts.
+    const away = this.yielded; { wished(p.motion?.wish, WISH); const goes = this.wants = Math.hypot(WISH.x, WISH.z) > 0.1; this.seen = world; if (away.on) { if (this.mode !== 'ground' && this.mode !== '' || s.seat) away.forget(); else away.step(dt, this.yaw, goes, s.zoom); s.position[0] += away.x; s.position[2] += away.z; } else away.dx = away.dz = 0; this.stays = away.on && !goes && (away.since < 0.7 || away.much > 0.01); this.peril.ward.yields = away.much; if (this.walk) this.walk.holds = this.stays; }
+    { const x = (s.position[0] - this.last[0]) * inv, y = (s.position[1] - this.last[1]) * inv, z = (s.position[2] - this.last[2]) * inv, ax = (x - this.rawX) * inv, az = (z - this.rawZ) * inv, c = Math.cos(this.yaw), n = Math.sin(this.yaw), k = this.carried; k.right = ax * c - az * n; k.ahead = -ax * n - az * c; k.up = (y - this.rawY) * inv; if (this.deck.on) { const [px, , pz] = this.deck.pull; k.right += px * c - pz * n; k.ahead -= px * n + pz * c; } this.rawX = x; this.rawY = y; this.rawZ = z; }
+    this.vx = ease(this.vx, (s.position[0] - this.last[0] - away.dx) * inv, 16, dt); this.vz = ease(this.vz, (s.position[2] - this.last[2] - away.dz) * inv, 16, dt);
     const moved = Math.hypot(s.position[0] - this.last[0], s.position[2] - this.last[2]); const climbed = s.position[1] - this.last[1]; for (let i = 0; i < 3; i++) this.last[i] = s.position[i];
     this.ax = ease(this.ax, (this.vx - ovx) * inv, 8, dt); this.az = ease(this.az, (this.vz - ovz) * inv, 8, dt);
     const speed = this.pace = Math.hypot(this.vx, this.vz), driving = s.seat !== null;
     // A rope or a friend's hand moves him, not his feet.
     this.towed = !driving && stance !== 'dead' && !p.swimming && ((p.hooked !== undefined && stance !== 'downed') || (p.draggedBy !== undefined && stance === 'downed'));
-    const st = !driving && stance !== 'dead' && stance !== 'downed' && p.stunt && p.stunt.kind !== 'rise' ? p.stunt : null, kind = this.stunt = st && st.kind !== 'skid' ? st.kind : null, mode = kind ? kind : st ? 'slide' : this.towed ? (p.hooked !== undefined ? 'hooked' : 'hauled') : p.floored && !driving ? 'floored' : driving ? (s.seat!.pose === 'ride' ? 'ride' : s.seat!.pose === 'stand' ? 'ground' : 'drive') : stance === 'dead' ? 'dead' : stance === 'downed' ? 'downed' : p.swimming ? 'swim' : stance === 'mantle' ? (p.motion?.action === 'ladder' ? 'ladder' : p.motion?.action === 'climb' ? 'mantle' : 'vault') : stance === 'slide' ? 'slide' : stance === 'dive' ? (p.motion?.action === 'roll' ? 'roll' : 'dive') : stance === 'air' ? 'air' : s.helping && speed < 0.6 ? 'revive' : 'ground';
+    const landed = this.drop.step(dt, s, world, this.yaw, !this.deck.on && !this.towed && !s.recovering);
+    const st = !driving && stance !== 'dead' && stance !== 'downed' && p.stunt && p.stunt.kind !== 'rise' && !(p.stunt.kind === 'swept' && world?.course?.def.lines?.[p.stunt.on]?.foot) ? p.stunt : null, kind = this.stunt = st && st.kind !== 'skid' ? st.kind : null, mode = kind ? kind : st ? 'slide' : this.towed ? (p.hooked !== undefined ? 'hooked' : 'hauled') : p.floored && !driving ? 'floored' : driving ? (s.seat!.pose === 'ride' ? 'ride' : s.seat!.pose === 'stand' ? 'ground' : 'drive') : stance === 'dead' ? 'dead' : stance === 'downed' ? 'downed' : p.swimming ? 'swim' : stance === 'mantle' ? (p.motion?.action === 'ladder' ? 'ladder' : p.motion?.action === 'climb' ? 'mantle' : 'vault') : stance === 'slide' ? 'slide' : landed ? 'ground' : stance === 'dive' ? (p.motion?.action === 'roll' ? 'roll' : 'dive') : stance === 'air' ? 'air' : s.helping && speed < 0.6 ? 'revive' : 'ground';
+    this.water.step(dt, s, world?.waterHeight?.(s.position[0], s.position[2]) ?? -Infinity, mode);
     if (mode !== this.mode) {
       const was = this.mode; this.mode = mode; this.jolt(mode === 'slide' || mode === 'dive' || mode === 'vault' || mode === 'mantle' ? 0.17 : mode === 'roll' ? 0.08 : mode === 'swept' ? 0.24 : mode === 'hang' && was !== 'pull' ? 0.13 : kind || STUNT.has(was) ? 0.2 : was === 'air' ? 0.1 : 0.22);
       if (was === 'swept' && mode === 'ground') { this.act = { clip: this.find('getUp'), t: 0.35 }; this.span = 0.55; } if (was === 'grip' || was === 'lift') this.span = 0.42; if (st?.kind === 'skid') this.span = 0.34; if (kind || STUNT.has(was) || this.towed || was === 'hooked' || was === 'hauled') this.handOver = true; if (!kind) this.stunts.end();
       if (mode === 'roll' || (mode === 'dead' && !this.fall)) { if (mode === 'roll') { this.act = { clip: this.find('roll'), t: 0 }; } else this.fall = this.find(['deathBack', 'deathKnees', 'deathSide', 'deathSpin'][(Math.random() * 4) | 0], 'dive'); }
       if ((was === 'downed' || was === 'floored') && mode === 'ground') this.act = { clip: this.find('getUp'), t: 0.35 };
       if (mode !== 'dead') this.fall = null;
-      if (mode === 'ground' && was === 'air') this.dipV -= clamp(this.fell * 1.15, 0.8, 6.8); for (const f of this.feet) { f.planted = false; f.step = 1; }
+      if (mode === 'ground' && was === 'air' && !this.drop.catching) this.dipV -= clamp(this.fell * 1.15, 0.8, 6.8); for (const f of this.feet) { f.planted = false; f.step = 1; }
       this.clock = 0; this.own?.changed(was, mode);
     }
     // The simulation goes up stairs in jumps. The feet stay where they are in the world and the hips follow smoothly.
     if (mode === 'ground' && Math.abs(climbed) < 0.45) { const jump = Math.sign(climbed) * Math.max(0, Math.abs(climbed) - (0.55 * speed * dt + 0.004)); if (jump) { for (const f of this.feet) f.ground -= jump; this.sink = clamp(this.sink - jump, -0.5, 0.4); } }
     this.clock += dt; this.calm = ease(this.calm, s.lowered && !driving && stance !== 'downed' && stance !== 'dead' ? 1 : 0, 7, dt); this.idle(dt, s, speed);
     const ground = mode === 'ground'; this.net = ease(this.net, p.netTicks ? 1 : 0, 9, dt); this.dazzle = ease(this.dazzle, p.blindTicks ? 1 : 0, p.blindTicks ? 16 : 4, dt); this.load = ease(this.load, p.carrying ? 1 : 0, 6, dt);
-    this.low = ease(this.low, stance === 'crouch' ? 1 : p.netTicks ? 0.45 : 0, 10, dt);
+    // He goes down and comes up by his own weight: slowly first, then fast, and slowly again.
+    { const to = stance === 'crouch' ? 1 : p.netTicks ? 0.45 : 0, w = 13, h = Math.min(dt, 1 / 30); this.lowV += ((to - this.low) * w * w - 2 * w * this.lowV) * h; this.low = clamp(this.low + this.lowV * h); if (this.low === to) this.lowV = 0; }
     this.sprint = ease(this.sprint, ground && speed > (newGait.on ? PACE.sprint * 0.8 : 5.6) && !p.aiming && stance === 'stand' && !(newGait.on && this.handsFull > 0.3 && this.sprint < 0.5) ? 1 : 0, newGait.on ? 5 : 8, dt);
-    this.legs = ease(this.legs, ground && speed > 0.35 ? 1 : 0, speed > 0.35 ? 14 : 9, dt);
+    this.legs = ease(this.legs, ground && speed > 0.35 && !this.stays ? 1 : 0, speed > 0.35 ? 14 : 9, dt); this.labours(dt, speed, p.health);
 
     // ---- which way the hips face
     if (speed > 0.45) this.heading = Math.atan2(-this.vx, -this.vz); const travel = speed > 0.45 || this.legs > 0.1 ? wrap(this.heading - s.yaw) : 0;
@@ -179,33 +298,44 @@ export class Animator {
     const along = this.back ? wrap(travel + Math.PI) : travel; this.angle = this.angle + wrap(along - this.angle) * (1 - Math.exp(-12 * dt)); this.angle = wrap(this.angle);
     const off = wrap(s.yaw - this.yaw);
     // Recorded takes for walking and running, see ../motion/walk.ts. Whoever moved the shoes last hands them over.
-    const recorded = this.walk?.turn(dt, s, ground && (stance === 'stand' || stance === 'crouch') && !this.act && !p.dragging && !p.netTicks, this.sinceShot, this.vx, this.vz, this.yaw, world?.blocked ? (x, y, z, r, h) => world.blocked(x, y, z, r, h) : undefined) ?? false;
-    if (this.walk?.started) { this.jolt(0.16); this.own?.feet.foot.forEach((f, n) => { const d = this.feet[n]; d.fx = f.x; d.fz = f.z; d.fyaw = f.yaw; }); }
-    if (this.walk?.ended) { this.jolt(0.34); this.own?.adopt(this.walk.strides.foot, s.position); if (this.own && this.own.leads >= 0) { this.leanTo = this.own.leads ? 0 : 1; this.lean2 = mix(this.lean2, this.leanTo, 0.85); this.leanIn = 5 + Math.random() * 5; } }
+    if (this.walk) this.walk.ducks = smooth(0.02, 0.12, this.peril.drop + this.shock.drop);
+    const recorded = this.walk?.turn(dt, s, ground && (landed || stance === 'stand' || stance === 'crouch') && !(this.act && WHOLE.has(this.act.clip.name)) && !p.dragging && !p.netTicks, this.sinceShot, this.vx, this.vz, this.yaw, world?.blocked ? (x, y, z, r, h) => world.blocked(x, y, z, r, h) : undefined, !!this.act) ?? false;
+    if (this.walk?.started) { this.jolt(0.16); this.own?.feet.foot.forEach((f, n) => { const d = this.feet[n]; d.fx = f.x; d.fz = f.z; d.fyaw = f.yaw; }); if (this.own) this.walk.strides.rests(this.own.rides(s.position[1]), this.own.sinks); }
+    if (this.walk?.ended) { this.jolt(0.34); const rides = this.walk.strides.rides; if (this.own) this.own.halts = this.walk.halted; this.own?.adopt(this.walk.strides.foot, s.position, Number.isNaN(rides) ? 0 : clamp(rides - s.position[1], -0.4, 0.4), this.walk.strides.sinks, this.walk.sidled < 0.8); if (this.own && this.own.leads >= 0) { this.waits.stands(this.own.leads ? 0 : 1); this.lean2 = this.waits.weight; } }
+    // Sideways with the gun up he keeps his hips to the front and steps after himself, see motion/player.ts. Only where he goes by himself: whoever is shoved turns with the push.
+    const own_side = this.own, aside = own_side ? (own_side.aside = ease(own_side.aside, ground && !this.walk?.on && p.motion?.wish && speed > 0.35 ? smooth(0.35, 0.85, Math.abs(Math.sin(travel))) * smooth(2.6, 1.9, speed) : 0, 10, dt)) : 0;
     if (driving) this.yaw = s.seat!.pose === 'stand' ? this.yaw : 0;
     else if (mode === 'dead') { /* stays as he fell */ }
     else if (this.towed) { const o = s.other, dx = o ? o[0] - s.position[0] : -Math.sin(this.yaw), dz = o ? o[2] - s.position[2] : -Math.cos(this.yaw), turn = p.hooked !== undefined ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz); this.yaw += wrap(turn - this.yaw) * (1 - Math.exp(-9 * dt)); }
     else if (kind) this.yaw += wrap(st!.face - this.yaw) * (1 - Math.exp(-(kind === 'leap' ? 9 : 16) * dt));
     else if (!ground && mode !== 'air') this.yaw += wrap((speed > 1.5 && (mode === 'dive' || mode === 'roll' || mode === 'slide') ? Math.atan2(-this.vx, -this.vz) : s.yaw) - this.yaw) * (1 - Math.exp(-18 * dt));
-    else if (recorded) { this.yaw = this.walk!.yaw; this.turning = false; this.angle = 0; this.back = false; }
-    else if (speed > 0.35 || mode === 'air') {
-      const want = s.yaw + mix(clamp(this.angle, -1.5, 1.5) * 0.5, this.angle, this.sprint); this.yaw += wrap(want - this.yaw) * (1 - Math.exp(-13 * dt)); this.turning = false;
+    else if (recorded) { this.swung = clamp(wrap(this.walk!.yaw - this.yaw) * inv, -11, 11); this.yaw = this.walk!.yaw; this.turning = false; this.angle = 0; this.back = false; }
+    else if (speed > 0.35 && !this.stays || mode === 'air') {
+      const want = s.yaw + mix(clamp(this.angle, -1.5, 1.5) * 0.5 * (1 - 0.8 * aside), this.angle, this.sprint); this.yaw += this.swings(wrap(want - this.yaw) * (1 - Math.exp(-13 * dt)), dt, p.aiming); this.turning = false;
     } else {
       // Standing still the feet stay put until the aim has gone too far round, then he steps after it.
-      const slack = p.aiming || this.sinceShot < 1 ? 0.55 : 0.95; if (Math.abs(off) > slack) this.turning = true; if (Math.abs(off) < 0.06) this.turning = false;
-      if (this.turning) this.yaw += off * (1 - Math.exp(-7.5 * dt)); if (Math.abs(off) > 1.5) this.yaw += off - Math.sign(off) * 1.5;
+      // A quick look that keeps turning begins a step before the planted legs overlap in the view.
+      const pivots = !p.aiming && this.sinceShot > 1 && this.turnRate * off > 0 && Math.abs(this.turnRate) > 1.16;
+      const slack = pivots ? 0.41 : p.aiming || this.sinceShot < 1 ? 0.55 : 0.95; /* He sees where the view is going, and begins with it and not after it. */ if (Math.abs(off + this.turnRate * 0.1) > slack && Math.abs(off) > (pivots ? 0.24 : 0.62)) this.turning = true; /* And if the view stays over there, he follows it, however few pictures there were on its way. */ this.stares = Math.abs(off) > 0.7 && Math.abs(this.turnRate) < 0.4 ? this.stares + dt : 0; if (this.stares > 0.15) this.turning = true; if (Math.abs(off) < 0.06) this.turning = false;
+      this.yaw += this.swings(this.turning ? off * (1 - Math.exp(-(pivots ? 10 : 7.5) * dt)) : 0, dt, p.aiming || this.sinceShot < 1);
     }
     this.yaw = wrap(this.yaw); this.turnRate = ease(this.turnRate, wrap(s.yaw - this.lastYaw) * inv, 9, dt); this.lastYaw = s.yaw;
     const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), toBody = (x: number, z: number, out: Flat) => { out[0] = x * cy - z * sy; out[2] = x * sy + z * cy; };
 
     // ---- base pose
-    const base = this.base; before.set(pose.local); const oldRoot0 = pose.root[0], oldRoot1 = pose.root[1], oldRoot2 = pose.root[2];
+    const base = this.base; before.set(pose.local);
+    // What lies over every picture, a duck, a blow, a hanging hip, goes on by itself when the clip under it changes. So the change is measured without it, or it would be there twice.
+    const lies = this.lies && ground && !(this.act && WHOLE.has(this.act.clip.name)), under = this.under, oldRoot = this.oldRoot, was = this.wasRoot; oldRoot.set(lies ? this.bareRoot : pose.root); was.set(lies ? this.barerRoot : this.earlierRoot);
+    // How the planned feet let his hips lean over the leg that carries ends with them, and the takes have a sway of their own.
+    if (lies && this.walk?.started && this.own) { const [x, z] = this.own.feet.sway, X = x * cy - z * sy, Z = x * sy + z * cy; oldRoot[0] += X; oldRoot[2] += Z; was[0] += X; was[2] += Z; }
+    under.local.set(pose.local); under.root.set(oldRoot); if (lies) under.local.set(this.plain.subarray(0, B.thighL * 4));
+    this.earlierRoot.set(pose.root);
     let mixed = 0, stretch = 1, full = 0, arms = 0; const window_ = this.window; window_.fill(0);
     const taken = ground && !!this.walk?.on;
-    if (taken) { this.gait = speed; mixed = 1; this.walk!.pose(dt, base, pose, this.low); stretch = this.walk!.stretch; this.phase = this.walk!.phase; }
+    if (taken) { this.gait = speed; mixed = 1; this.walk!.pose(dt, base, pose, this.low, this.under); stretch = this.walk!.stretch; this.phase = this.walk!.phase; }
     else if (ground || mode === 'air') {
       // The step changes character more slowly than the simulation changes speed, which is what a braking step looks like.
-      this.gait = ease(this.gait, speed, speed > this.gait ? 14 : 7.5, dt); const v = this.gait, up = 1 - this.low, w = this.legs, gait = ground ? w : 0, still = 1 - gait;
+      this.gait = ease(this.gait, speed, speed > this.gait ? 14 : mix(7.5, 4.5, this.trots), dt); const v = this.gait, up = 1 - this.low, w = this.legs, gait = ground ? w : 0, still = 1 - gait;
       const walk = smooth(3.1, 1.6, v), sprint = smooth(5.2, 7.2, v), jog = (1 - walk) * smooth(4.7, 3.2, v), run = Math.max(0, 1 - walk - sprint - jog);
       let stride = 0; const add = (clip: Clip, weight: number) => { if (weight > 0.001) { const c = rig.contact[clip.name], share = weight / Math.max(gait, 1e-3); for (let i = 0; i < 4; i += 2) { const start = c[i] > 0.6 && i === 0 ? c[i] - 1 : c[i]; window_[i] += start * share; window_[i + 1] += c[i + 1] * share; } stride += Math.abs(clip.stride) * weight; mixed = rig.sample(base, clip, this.phase, weight, mixed); } };
       if (mode === 'air') { const jump = this.find('jump'), fall = this.find('fall'), t = smooth(0.2, 0.42, this.clock), rising = p.velocity[1] > 0.5 || this.clock < 0.3; if (rising) mixed = rig.sample(base, jump, this.clock / jump.seconds, 1 - t * 0.6, mixed); mixed = rig.sample(base, fall, this.time / fall.seconds, rising ? t * 0.6 + 0.001 : 1, mixed); }
@@ -214,11 +344,11 @@ export class Animator {
         if (gait > 0.001) {
           if (this.back) { const quick = smooth(1.8, 3.4, v); add(this.find('back'), gait * up * (1 - quick)); add(this.find('backRun', 'back'), gait * up * quick); add(this.find('sneakBack'), gait * this.low); }
           else { add(this.find('walk'), gait * up * walk); add(this.find('jog'), gait * up * jog); add(this.find('run'), gait * up * run); add(this.find('sprint'), gait * up * sprint); add(this.find('sneak'), gait * this.low); }
-          stride /= gait; let cycle = cadence(v) * mix(1, 1.06, this.low); if (this.own) cycle = this.own.paced(cycle); stretch = clamp((v * cycle) / Math.max(stride, 0.1), 0.35, 1.85);
+          stride /= gait; let cycle = cadence(v) * mix(1, 1.06, this.low); if (this.own) cycle = this.own.paced(cycle); { const off = (this.back ? 1 : Math.abs(Math.sin(this.angle))) * smooth(1.8, 3, v) * up; this.trots = ease(this.trots, newGait.on ? off : 0, 10, dt); cycle *= mix(1, TROT, this.trots); } stretch = clamp((v * cycle) / Math.max(stride, 0.1), 0.35, 1.85);
           this.phase += (v * dt) / Math.max(stride * stretch, 0.2); this.phase -= Math.floor(this.phase);
         } else this.phase = this.own?.begins ?? 0.05;
       }
-      if (ground && this.walk) this.gives_ = this.walk.arrives(dt, base);
+      if (ground && this.walk) this.gives_ = this.walk.arrives(dt, base, this.low);
     } else if (this.towed) {
       // On a rope, or by the collar.
       full = 1; mixed = rig.sample(base, this.find('stand'), this.time / 4.4, 1, 0); const d = this.doing, out = p.aiming || this.sinceShot < 1.1 || p.reloading ? 1 : 0; this.gunOut = ease(this.gunOut, out, out ? 14 : 9, dt); d.out = this.gunOut; d.time = this.clock; this.stunts.note(mode); if (mode === 'hooked') this.stunts.hooked(rig, base, d, dt, speed); else this.stunts.hauled(rig, base, d, dt, speed); arms = 1 - this.gunOut;
@@ -227,7 +357,13 @@ export class Animator {
       full = 1; mixed = rig.sample(base, this.find('stand'), this.time / 4.4, 1, 0); arms = this.stuntPose(dt, s, st!, kind, world, toBody);
     } else {
       full = 1; const c = this.pick(mode, p); this.clip = c; const t = mode === 'ladder' ? (-s.position[1] / -Math.abs(c.stride || 0.6)) : mode === 'downed' || mode === 'swim' ? 0 : st ? Math.min(this.clock / c.seconds, 0.45) : this.clock / c.seconds; // on a floor that tips he stays down
-      if (mode === 'downed' || mode === 'swim') { this.phase += mode === 'downed' ? moved / (c.stride || 1.22) : (moved * 0.9 + dt * 0.35) / 1.1; mixed = rig.sample(base, c, this.phase, 1, 0); } else mixed = rig.sample(base, c, t, 1, 0);
+      if (mode === 'swim') {
+        const swim = this.water.swim * smooth(0.32, 1.1, speed);
+        this.phase += (moved * (0.46 + swim * 0.16) + dt * 0.35) / 1.1;
+        mixed = rig.sample(base, this.find('tread','fall'), this.phase, 1 - swim, 0);
+        mixed = rig.sample(base, this.find('swim','fall'), this.phase, swim, mixed);
+      } else if (mode === 'downed') { this.phase += moved / (c.stride || 1.22); mixed = rig.sample(base, c, this.phase, 1, 0); }
+      else mixed = rig.sample(base, c, t, 1, 0);
       arms = c.layer === 'full' ? 1 : 0; if (mode === 'downed') arms = p.aiming || this.sinceShot < 1.2 ? 0 : 1; if (mode === 'ride' || mode === 'drive') arms = p.aiming || this.sinceShot < 1.5 ? 0 : 1;
     }
     if (!kind && !this.towed) this.gunOut = 0; arms = Math.max(arms, this.calm);
@@ -252,11 +388,11 @@ export class Animator {
       const inv0 = 1 / Math.max(this.lastDt, 1e-3);
       // Into the takes and out of them the shoulders reach for the gun before and after. Taken from the finished picture they would reach twice, and drop by 5 cm at once.
       const arms_ = !!this.walk && (this.walk.started || this.walk.ended) && !full;
-      for (let i = 0; i < STORED; i++) { const own = arms_ && i >= B.clavL && i < B.thighL; turnOf(own ? this.plain : before, i * 4, base.local, i * 4, v0); turnOf(own ? this.plainer : this.earlier, i * 4, base.local, i * 4, v1); for (let c = 0; c < 3; c++) { this.inertia[i * 3 + c] = v0[c]; this.inertiaV[i * 3 + c] = clamp((v0[c] - v1[c]) * inv0, -9, 9); } }
-      const old = [oldRoot0, oldRoot1, oldRoot2]; for (let c = 0; c < 3; c++) { this.inertiaRoot[c] = old[c] - base.root[c]; this.inertiaRootV[c] = clamp((old[c] - this.earlierRoot[c]) * inv0, -2.2, 2.2); }
+      for (let i = 0; i < STORED; i++) { const own = i < B.thighL && (i >= B.clavL ? arms_ : lies); turnOf(own ? this.plain : before, i * 4, base.local, i * 4, v0); turnOf(own ? this.plainer : this.earlier, i * 4, base.local, i * 4, v1); for (let c = 0; c < 3; c++) { this.inertia[i * 3 + c] = v0[c]; this.inertiaV[i * 3 + c] = clamp((v0[c] - v1[c]) * inv0, -9, 9); } }
+      for (let c = 0; c < 3; c++) { this.inertiaRoot[c] = oldRoot[c] - base.root[c]; this.inertiaRootV[c] = clamp((oldRoot[c] - was[c]) * inv0, -2.2, 2.2); }
       this.settle = 0;
     }
-    this.fresh = false; this.shown = true; this.earlier.set(before.subarray(0, STORED * 4)); this.earlierRoot[0] = oldRoot0; this.earlierRoot[1] = oldRoot1; this.earlierRoot[2] = oldRoot2; this.lastDt = dt;
+    this.fresh = false; this.shown = true; this.earlier.set(before.subarray(0, STORED * 4)); this.lastDt = dt;
     pose.local.set(base.local); pose.root.set(base.root);
     if (this.settle < 2.2) {
       this.settle += dt / this.span; const y = 4.2, t = this.settle, fall = Math.exp(-y * t), T = t * this.span, w = y / this.span;
@@ -264,17 +400,29 @@ export class Animator {
       for (let c = 0; c < 3; c++) pose.root[c] += (this.inertiaRoot[c] + (this.inertiaRootV[c] + w * this.inertiaRoot[c]) * T) * fall;
     }
 
-    this.plainer.set(this.plain); this.plain.set(pose.local.subarray(0, STORED * 4));
+    this.plainer.set(this.plain); this.plain.set(pose.local.subarray(0, STORED * 4)); this.barerRoot.set(this.bareRoot); this.bareRoot.set(pose.root); this.lies = ground && !whole;
     // ---- lean into starts, stops and turns
     toBody(this.ax, this.az, v0); const forward = -v0[2], sideways = v0[0], moving = ground ? 1 : 0;
     // A runner in a bend leans until his weight falls through his feet. We show a bit more than half of that, and less while he aims.
-    const bend = clamp(this.turnRate * speed / 9.8, -0.75, 0.75) * 0.6; const own_ = this.walk?.weight ?? 0; this.lean = ease(this.lean, clamp(forward * 0.02, -0.2, 0.27) * moving * (1 - 0.35 * own_), 9, dt); this.roll = ease(this.roll, clamp(clamp(-sideways * 0.014, -0.15, 0.15) + bend, -0.34, 0.34) * moving * (1 - s.zoom * 0.5) * (1 - 0.55 * own_), 7, dt);
+    const bend = clamp(this.turnRate * speed / 9.8, -0.75, 0.75) * 0.6; const own_ = this.walk?.weight ?? 0; this.lean = ease(this.lean, clamp(forward * 0.02, -0.2, 0.27) * moving * (1 - 0.35 * own_), 9, dt); /* The lean of a bend goes as softly as the takes go, not with the last of them. */ const bent = own_ * smooth(0.2, 0.9, speed); this.roll = ease(this.roll, mix(clamp(clamp(-sideways * 0.014, -0.15, 0.15) + bend, -0.34, 0.34) * moving * (1 - s.zoom * 0.5), -(this.walk?.bend.lean ?? 0), bent), bent ? 30 : 7, dt);
     if (this.hurt > 0) this.hurt = Math.max(0, this.hurt - dt * 2.8);
-    this.dipV += (-this.dip * 190 - this.dipV * 19) * dt; this.dip += this.dipV * dt; const body = gunMotion?.body; this.gives = moving && !whole ? clamp(this.dip, -0.26, 0.05) + (body ? body.hips[1] : 0) : 0; pose.root[1] += this.gives;
-    if (moving) { qeuler(q0, 0, 0, -this.lean * 0.6, this.roll * 0.7); qmul(pose.local, 0, q0, 0, pose.local, 0); pose.root[0] -= this.roll * 0.42; pose.root[2] -= Math.max(0, this.lean) * 0.12; }
+    if (taken && !whole && !this.drop.catching && !this.deck.on) {
+      const w = this.walk!;
+      this.bank.step(dt, w.strides.climbs, -this.vx * sy - this.vz * cy, w.bend.lean, (1 - s.zoom) * (1 - this.low));
+      this.bank.lean(pose);
+    } else this.bank.reset();
+    this.dipV += (-this.dip * 190 - this.dipV * 19) * dt; this.dip += this.dipV * dt; const body = gunMotion?.body; this.tall = ease(this.tall, this.walk?.on && this.walk.against === 'along' ? UPRIGHT * (1 - this.low) : 0, this.walk?.against === 'along' ? 9 : 5, dt); if (this.walk) this.walk.carriage.beside = this.walk.side * this.tall / UPRIGHT; this.gives = moving && !whole ? clamp(this.dip, -0.26, 0.05) + (body ? body.hips[1] : 0) - (this.peril.drop + this.shock.drop) * (1 - this.low * 0.7) - away.drop - (this.deck.on ? this.deck.drop : 0) + this.tall - this.bank.sink : 0; pose.root[1] += this.gives;
+    if (moving) { const tip = this.roll * (1 - bent); qeuler(q0, 0, 0, -this.lean * 0.6, tip * 0.7); qmul(pose.local, 0, q0, 0, pose.local, 0); pose.root[0] -= tip * 0.42; if (bent > 0.001) { toBody(this.vx / speed, this.vz / speed, v0); this.walk!.bend.apply(rig, pose, v0[0], v0[2], bent, this.low > 0.05 ? 9 : mix(0.36, 0.6, smooth(3.6, 5.5, speed)) + this.walk!.bows, dt); } pose.root[2] -= Math.max(0, this.lean) * 0.12; }
     // At rest he does not stand like a soldier on parade: the weight is on the leg that stopped him, the other hip hangs and its knee gives.
     { const rests = moving && !whole && !taken && speed < 0.3 ? Math.max(this.rest, this.calm) * (1 - this.low) * (1 - s.zoom) : 0; this.onOne = ease(this.onOne, rests, rests > this.onOne ? 5 : 11, dt); const side = 1 - 2 * this.lean2, k = this.onOne;
-      if (k > 0.002) { pose.root[0] += side * 0.032 * k; pose.root[1] -= 0.006 * k; qeuler(q0, 0, 0, 0, side * 0.05 * k); qmul(pose.local, 0, q0, 0, pose.local, 0); qeuler(q0, 0, 0, 0, side * -0.045 * k); for (const b of [B.spine1, B.spine2]) qmul(pose.local, b * 4, q0, 0, pose.local, b * 4); } }
+      if (k > 0.002) { const over = Math.abs(side); pose.root[0] += side * 0.045 * k; pose.root[1] += (over * 0.012 - 0.008) * k; qeuler(q0, 0, 0, 0, side * 0.085 * k); qmul(pose.local, 0, q0, 0, pose.local, 0); qeuler(q0, 0, 0, 0, side * -0.045 * k); for (const b of [B.spine1, B.spine2]) qmul(pose.local, b * 4, q0, 0, pose.local, b * 4); } }
+    this.stoop.tip = this.own && !taken ? this.own.bows * (1 - 0.6 * s.zoom) * (1 - this.legs) : 0;
+    for (const f of [this.peril, this.shock, this.stoop]) { if (moving && !whole && (f.tip || f.turn || f.roll)) { qeuler(q0, 0, f.turn / 3, -f.tip / 3, f.roll / 3); for (const b of [B.spine1, B.spine2, B.chest]) qmul(pose.local, b * 4, q0, 0, pose.local, b * 4); pose.root[2] += f.tip * 0.1; } }
+    // Where his legs lean and cannot help it, the trunk goes along: a man who catches himself, not a plank.
+    { const b = this.own?.balance.legs, on = moving && !whole && b ? 1 : 0; toBody(on * (b?.[0] ?? 0), on * (b?.[1] ?? 0), v0); this.tilt[0] = ease(this.tilt[0], v0[0], 14, dt); this.tilt[1] = ease(this.tilt[1], v0[2], 14, dt); const l = Math.hypot(this.tilt[0], this.tilt[1]); if (l > 0.003) { qaxis(q0, 0, this.tilt[1] / l, 0, -this.tilt[0] / l, ALONG[0] * Math.tanh(l * ALONG[1] / ALONG[0])); qmul(pose.local, 0, q0, 0, pose.local, 0); } }
+    if (this.deck.on && moving && !whole) { toBody(this.deck.x, this.deck.z, v0); const l = Math.hypot(v0[0], v0[2]); if (l > 1e-3) { qaxis(q0, 0, v0[2] / l, 0, -v0[0] / l, l); qmul(pose.local, 0, q0, 0, pose.local, 0); pose.root[0] += v0[0] * RIDES; pose.root[2] += v0[2] * RIDES; } }
+    // Under a blow: the pelvis of the man who did it, and the rest of his trunk in the three bones above it.
+    if (moving && !whole && away.on) { const t = away.turns; spun(q1, t, 0, 1); qmul(pose.local, 0, q1, 0, pose.local, 0); spun(q2, t, 3, 1); qmulinv(q1, 0, q2, 0, q1, 0); lent(q1, 1 / 3); for (const b of [B.spine1, B.spine2, B.chest]) { rig.solve(pose, 0, b + 1); const o = rig.parent[b] * 4; qmul(q2, 0, q1, 0, pose.q, o); qinvmul(q2, 0, pose.q, o, q2, 0); qmul(pose.local, b * 4, q2, 0, pose.local, b * 4); } }
     // The kick of a gun and the work of loading it go down to the hips.
     if (body && moving && !whole) { const a = wrap(s.yaw - this.yaw), c = Math.cos(a), n = Math.sin(a), x = body.hips[0] * s.shoulder, z = body.hips[2]; pose.root[0] += x * c + z * n; pose.root[2] += z * c - x * n; }
     rig.solve(pose, 0, 1);
@@ -286,79 +434,94 @@ export class Animator {
     // ---- spine towards the aim
     this.full = ease(this.full, full, 14, dt); this.handsFull = ease(this.handsFull, arms, arms > this.handsFull ? 22 : 14, dt);
     const free = kind || mode === 'floored' || mode === 'dead' || mode === 'roll' || mode === 'ladder' || mode === 'mantle' || mode === 'vault' || mode === 'swim' || mode === 'revive' ? 0 : (mode === 'drive' || mode === 'ride') && !p.aiming ? 0.3 : mode === 'dive' ? 0.25 : mode === 'downed' ? (p.aiming || this.sinceShot < 1.2 ? 0.45 : 0.05) : mode === 'hooked' ? 0.35 + this.gunOut * 0.4 : mode === 'hauled' ? this.gunOut * 0.45 : this.act ? (whole ? 0 : 0.25) : 1;
-    this.follow = ease(this.follow, free * (1 - 0.8 * (this.walk?.loose ?? 0)), 14, dt); this.side = ease(this.side, kind || this.towed || p.dragging !== undefined ? 1 : s.shoulder, 10, dt); // the right hand has the pistol while the left one holds on
+    this.follow = ease(this.follow, free * (1 - 0.8 * (this.walk?.loose ?? 0) * (1 - 0.85 * this.levels)) * (1 - 0.9 * bent * (this.walk?.bend.much ?? 0)), 14, dt); this.side = ease(this.side, kind || this.towed || p.dragging !== undefined ? 1 : s.shoulder, 10, dt); // the right hand has the pistol while the left one holds on
     const relaxed = s.lowered || !p.aiming && this.sinceShot > 2.6 && !p.reloading && ground && s.zoom < 0.05; this.rest = ease(this.rest, relaxed ? 1 : 0, relaxed ? 3 : 22, dt);
-    const loose_ = this.walk?.loose ?? 0, held_ = this.walk ? 1 - this.walk.weight * 0.8 : 1; const relYaw = wrap(s.yaw - this.yaw) * (1 - loose_), blade = (driving && s.seat!.pose !== 'stand' ? 0.4 : 1) * mix(hold.blade[1], hold.blade[0], s.zoom) * this.side * (1 - this.rest * 0.75) * (1 - this.sprint) * (1 - this.calm);
-    const breathing = s.breath ?? Math.sin(this.time * mix(1.6, 3.4, clamp(speed / 7))); this.breath = breathing;
+    const loose_ = (this.walk?.loose ?? 0) * (1 - this.levels), held_ = this.walk ? 1 - this.walk.weight * 0.8 : 1; const aimYaw = wrap(s.yaw - this.yaw) * (1 - loose_), relYaw = this.faces(aimYaw, Math.max(s.zoom, this.levels), dt), blade = (driving && s.seat!.pose !== 'stand' ? 0.4 : 1) * mix(hold.blade[1], hold.blade[0], s.zoom) * this.side * (1 - this.rest * 0.75) * (1 - this.sprint) * (1 - this.calm);
+    const breathing = s.breath ?? Math.sin(this.time * mix(1.6, 3.4, clamp(speed / 7))); this.breath = breathing; /* A sprint of four seconds is seen afterwards: the shoulders go up and the chest opens with every breath, in half a minute less and less. */ const puffs = smooth(0.03, 0.3, this.effort) * (1 - 0.7 * s.zoom) * (1 - 0.7 * smooth(2, 5, speed)); this.puffs = puffs;
     // Recoil shoves the shoulders back and lets them come forward again.
     this.pushV += (-this.push * 260 - this.pushV * 24) * dt; this.push += this.pushV * dt;
     // Shooting from a car: out through the window with the shoulders, not through the glass.
     const wants = driving && s.seat!.window && (p.aiming || this.sinceShot < 1.5) && Math.sign(-relYaw) === s.seat!.window && Math.abs(relYaw) > 0.35 ? s.seat!.window : 0; this.out = ease(this.out, wants, 7, dt); if (Math.abs(this.out) > 0.01) { pose.root[0] += this.out * 0.13; rig.solve(pose, 0, 1); }
     const flinch = this.hurt * this.hurt * 0.4, fy = Math.sin(this.hurtYaw - this.yaw), fz = Math.cos(this.hurtYaw - this.yaw);
     rig.solve(pose, 1, 4);
-    qeuler(q0, 0, (relYaw + blade) * mix(1, 0.35, this.sprint) + (body ? body.chest[1] * this.side : 0), s.pitch * mix(0.52, 0.2, Math.max(this.sprint, this.calm)) - this.lean * 0.7 - mix(0.05, 0.16, s.zoom) - this.low * 0.08 - this.sprint * 0.16 + (mode === 'air' ? 0.13 * this.springs - 0.20 * this.tucks : clamp(this.dip, -0.26, 0) * 1.35) + breathing * 0.012 + (body ? body.chest[0] : this.push * 0.11) + flinch * fz, this.roll * 0.4 + flinch * fy + (body ? body.chest[2] * this.side : 0));
+    qeuler(q0, 0, (relYaw + blade) * mix(1, 0.35, this.sprint) + (body ? body.chest[1] * this.side : 0), s.pitch * mix(0.52, 0.2, Math.max(this.sprint, this.calm)) - this.lean * 0.7 - mix(0.05, 0.16, s.zoom) - this.low * 0.08 - this.sprint * 0.16 + (mode === 'air' ? 0.13 * this.springs - 0.20 * this.tucks : clamp(this.dip, -0.26, 0) * 1.35) + breathing * mix(mix(0.012, 0.02, this.rest * (1 - this.legs)), 0.05, this.effort * (1 - 0.7 * s.zoom)) + (body ? body.chest[0] : this.push * 0.11) + flinch * fz, this.roll * 0.4 + flinch * fy + (body ? body.chest[2] * this.side : 0));
     if (this.net > 0.01) { const t = this.time * 9; qeuler(q1, 0, Math.sin(t) * 0.22 * this.net, -0.2 * this.net + Math.sin(t * 1.7) * 0.07 * this.net, Math.sin(t * 1.3 + 1) * 0.16 * this.net); qmul(q0, 0, q0, 0, q1, 0); }
     if (Math.abs(this.out) > 0.01) { qeuler(q1, 0, 0, 0, -this.out * 0.62); qmul(q0, 0, q1, 0, q0, 0); }
     if (this.load > 0.01) { qeuler(q1, 0, 0, -0.24 * this.load, 0.1 * this.load); qmul(q0, 0, q0, 0, q1, 0); }
     this.haul = ease(this.haul, p.dragging !== undefined && ground ? 1 : 0, 8, dt); this.cock = ease(this.cock, p.arming ? 1 : 0, p.arming ? 13 : 20, dt); this.fling = Math.min(1, this.fling + dt / 0.46);
     if (this.fling < 1) { const f = this.fling, through = Math.sin(Math.PI * smooth(0, 1, Math.min(1, f * 1.25))); qeuler(q1, 0, -0.50 * through * this.side, -0.30 * through, -0.10 * through * this.side); qmul(q0, 0, q0, 0, q1, 0); }
+    for (const f of [this.peril, this.shock, this.stoop]) { if (moving && !whole && (f.tip || f.turn || f.roll)) { qeuler(q1, 0, f.turn, -f.tip, f.roll); qmul(q0, 0, q0, 0, q1, 0); } }
     if (this.haul > 0.01) { qeuler(q1, 0, -0.30 * this.haul, -0.62 * this.haul + Math.sin(this.phase * Math.PI * 4) * 0.05 * this.haul * this.legs, -0.10 * this.haul); qmul(q0, 0, q0, 0, q1, 0); }
     if (this.cock > 0.01) { qeuler(q1, 0, 0.55 * this.cock * this.side, 0.12 * this.cock, 0.08 * this.cock * this.side); qmul(q0, 0, q0, 0, q1, 0); }
     if (this.dazzle > 0.01) { qeuler(q1, 0, 0.35 * this.dazzle, -0.14 * this.dazzle, 0); qmul(q0, 0, q0, 0, q1, 0); }
     // Shoulders turn against the hips and tip towards the leg that carries the weight.
-    const run = this.legs * (1 - s.zoom * 0.75) * (this.back ? 0.5 : 1) * held_, beat = this.phase * Math.PI * 2, wind = run * mix(0.05, 0.19, clamp((speed - 1) / 6.5)); this.wind = wind * Math.cos(beat);
+    const run = this.legs * (1 - s.zoom * 0.5) * (this.back ? 0.5 : 1) * held_, beat = this.phase * Math.PI * 2, wind = run * mix(0.05, 0.19, clamp((speed - 1) / 6.5)); this.wind = wind * Math.cos(beat);
     if (run > 0.01) { qeuler(q1, 0, this.wind, -run * mix(0.008, 0.035, clamp(speed / 7)) * Math.cos(beat * 2 - 0.9), run * mix(0.02, 0.05, clamp(speed / 7)) * Math.sin(beat)); qmul(q0, 0, q0, 0, q1, 0); }
-    qblend(q1, 0, ONE, 0, pose.q, B.chest * 4, 0.45); qmul(chestQ, 0, q0, 0, q1, 0);
+    qblend(q1, 0, ONE, 0, pose.q, B.chest * 4, 0.45); qmul(chestQ, 0, q0, 0, q1, 0); if (moving && !whole && away.on) { spun(q1, away.turns, 3, 0.55); qmul(chestQ, 0, q1, 0, chestQ, 0); }
     // SAVED is shared by everybody, so it is only good right after it was written.
     if (this.follow > 0.001) { for (const [i, k] of SPINE) { qblend(q2, 0, pose.q, 0, chestQ, 0, k); qblend(q3, 0, pose.q, i * 4, q2, 0, this.follow); q3save(i); } for (const [i] of SPINE) { rig.place(pose, i, SAVED, i * 4); rig.joint(pose, i); } }
+
+    // Whatever the gun does with his chest: breathing in opens it, straight on the spine.
+    if (this.puffs > 0.01 && !whole) { qeuler(q0, 0, 0, -this.breath * 0.045 * this.puffs, 0); for (const b of [B.spine1, B.chest]) qmul(pose.local, b * 4, pose.local, b * 4, q0, 0); }
+    if (ground && !whole) this.water.steady(pose, 1 - s.zoom);
+    if (ground && !whole) this.trunk.step(dt, rig, pose); else this.trunk.forget();
 
     // ---- head and eyes
     rig.solve(pose, 4, 6);
     const looks = kind && kind !== 'swept' ? 1 : Math.max(this.follow, (this.walk?.weight ?? 0) * 0.9);
     if (looks > 0.001) {
-      this.headAt = ease(this.headAt, wrap(relYaw) + clamp(wrap(s.yaw - this.yaw), -0.9, 0.9) * loose_ * 0.6, loose_ > 0.5 ? 7 : 15, dt); this.headUp = ease(this.headUp, s.pitch, 13, dt); const idle = (1 - s.zoom) * (1 - this.sprint * 0.5), drift = (Math.sin(this.time * 0.53) + Math.sin(this.time * 0.91 + 2)) * 0.022 * idle, nodding = Math.sin(this.time * 0.67 + 1) * 0.014 * idle, tip = (this.lean2 - 0.5) * 0.07 * Math.max(this.rest, this.calm) + Math.sin(this.time * 0.41) * 0.012 * idle;
+      // Into a sharp turn the eyes go first, then the chest, then the hips. Until he faces his way the player's view does not hold them back.
+      const left = this.walk?.on ? this.walk.left * loose_ : 0; this.turns = ease(this.turns, smooth(0.25, 0.6, Math.abs(left)), 24, dt); const to = wrap(relYaw) + clamp(wrap(s.yaw - this.yaw), -0.9, 0.9) * loose_ * 0.6 + (this.walk?.on ? this.walk.bend.head * loose_ : 0) + this.glances;
+      this.headAt = ease(this.headAt, mix(to, clamp(left * 1.1, -1.15, 1.15), this.turns), mix(loose_ > 0.5 ? 9 : 15, 26, this.turns), dt); this.headUp = ease(this.headUp, s.pitch, 13, dt); const idle = (1 - s.zoom) * (1 - this.sprint * 0.5), drift = (Math.sin(this.time * 0.53) + Math.sin(this.time * 0.91 + 2)) * 0.022 * idle, nodding = Math.sin(this.time * 0.67 + 1) * 0.014 * idle, tip = (this.lean2 - 0.5) * 0.07 * Math.max(this.rest, this.calm) + Math.sin(this.time * 0.41) * 0.012 * idle;
       const cheek = s.zoom * (hold.kind === 'long' || hold.kind === 'heavy' ? 1 : 0.25); const nod = this.gesture?.kind === 'nod' ? Math.max(0, Math.sin(clamp((this.gesture.t - 0.45) / 0.85) * Math.PI * 2)) * 0.2 + Math.max(0, Math.sin(clamp((this.gesture.t - 0.45) / 0.85) * Math.PI * 2 - Math.PI)) * 0.12 : 0, neck = this.gesture?.kind === 'roll' ? Math.sin(this.gesture.t / 2 * Math.PI * 2) * smooth(0, 0.3, this.gesture.t) * 0.24 : 0;
-      qeuler(q0, 0, mix(clamp(this.headAt, -1.7, 1.7) + drift, clamp(wrap(this.glanceYaw - this.yaw), -1.35, 1.35), this.glance) + cheek * 0.10 * this.side + (body ? body.head[1] * this.side : 0), mix(this.headUp * 0.9 + nodding, this.glancePitch, this.glance) - nod - cheek * 0.05 + (body ? body.head[0] : 0), -cheek * 0.2 * this.side + this.roll * 0.2 + neck + tip + (body ? body.head[2] * this.side : 0));
+      qeuler(q0, 0, mix(clamp(this.headAt, -1.7, 1.7) + drift, clamp(wrap(this.glanceYaw - this.yaw), -1.35, 1.35), this.glance) + this.peril.away * (1 - s.zoom) + this.shock.away * (1 - 0.7 * s.zoom) + cheek * 0.10 * this.side + (body ? body.head[1] * this.side : 0), mix(this.headUp * 0.9 + nodding, this.glancePitch, this.glance) - nod - this.ducks - this.peril.nod * (1 - 0.8 * s.zoom) - this.shock.nod - cheek * 0.05 + (body ? body.head[0] : 0), -cheek * 0.2 * this.side + this.roll * 0.2 + neck + tip + (body ? body.head[2] * this.side : 0));
+      if (moving && !whole && away.on) { spun(q1, away.turns, 6, 0.8); qmul(q0, 0, q1, 0, q0, 0); }
       if (kind) { const chest = Math.atan2(-2 * (pose.q[B.chest * 4] * pose.q[B.chest * 4 + 2] + pose.q[B.chest * 4 + 3] * pose.q[B.chest * 4 + 1]), 1 - 2 * (pose.q[B.chest * 4] ** 2 + pose.q[B.chest * 4 + 1] ** 2)) * -1, turned = clamp(wrap(this.headAt - chest), -1.25, 1.25); qeuler(q0, 0, chest + turned, clamp(this.headUp + (kind === 'held' ? 0.45 : 0), -0.9, 0.8), 0); }
       qblend(q1, 0, pose.q, B.head * 4, q0, 0, looks * mix(1, 0.85, this.sprint)); qblend(q2, 0, pose.q, B.chest * 4, q1, 0, 0.42); rig.place(pose, B.neck, q2, 0); rig.joint(pose, B.neck); rig.place(pose, B.head, q1, 0); rig.joint(pose, B.head);
     }
     qeuler(pose.local, B.eyeL * 4, this.eyeX, this.eyeY, 0); pose.local.copyWithin(B.eyeR * 4, B.eyeL * 4, B.eyeL * 4 + 4);
 
-    this.relax(dt, s, mode); this.arms(dt, s, hold, relYaw, gunMotion, speed, mode); this.own?.hands(dt, s);
+    this.drop.body(rig, pose, s, cy, sy, this.yaw);
+    this.passes(dt, s, mode, world); this.relax(dt, s, mode); this.arms(dt, s, hold, mix(relYaw, aimYaw, Math.max(s.zoom, this.levels)), gunMotion, speed, mode); this.own?.hands(dt, s);
+    if (!this.act && this.sinceShot > 0.32) this.drop.hands(rig, pose, s, world, cy, sy, this.handWas);
     // Thumbs and old finger bones have low numbers, but hang from hands that have only now been placed.
     rig.solve(pose, B.fingAL, B.clavR); rig.solve(pose, B.fingAR, B.thighL); this.dangle(dt, s, cy, sy); rig.solve(pose, 28, BONES); this.express(dt, s, mode, speed);
+    if (this.deck.on && !whole) this.fence(s, cy, sy);
     this.finish(s, cy, sy);
     this.tell(s);
+    if (ground && !whole && !this.drop.catching) this.water.legs(rig, pose, s, this.going.down);
     const w = (a: number, b: number) => { qinvmul(q0, 0, pose.q, a * 4, pose.q, b * 4); return clamp(Math.acos(clamp(Math.abs(q0[3]), 0, 1)) * 2 / 2.2); };
     this.bends[0] = w(B.upperarmL, B.forearmL); this.bends[1] = w(B.upperarmR, B.forearmR); this.bends[2] = w(B.thighL, B.calfL); this.bends[3] = w(B.thighR, B.calfR);
   }
   /** Small life when nothing is happening: weight from leg to leg, a look at a friend, a nod, a magazine, cold feet. */
   private idle(dt: number, s: Shown, speed: number) {
-    const p = s.state, still = speed < 0.3 && p.stance === 'stand' && !p.aiming && !p.reloading && !this.act && this.sinceShot > 3 && this.hurt < 0.05;
-    if ((this.leanIn -= dt) <= 0) { this.leanTo = 1 - this.leanTo; this.leanIn = 4 + Math.random() * 7; } this.lean2 = ease(this.lean2, this.leanTo, 2.4, dt);
+    const p = s.state, quiet = this.waits, still = speed < 0.3 && p.stance === 'stand' && !p.aiming && !p.reloading && !this.act && this.sinceShot > 3 && this.hurt < 0.05 && s.zoom < 0.05 && !s.seat;
+    wished(p.motion?.wish, WISH); const asked = !still || Math.hypot(WISH.x, WISH.z) > 0.1 || Math.abs(wrap(s.yaw - this.facedYaw)) + Math.abs(s.pitch - this.facedPitch) > 0.0004; this.facedYaw = s.yaw; this.facedPitch = s.pitch;
     this.danger = s.safe && this.sinceShot > 4 ? Math.max(0, this.danger - dt) : 6; if (this.danger > 0 && this.danger < dt * 1.5 && s.safe) this.relief = 3.5; this.relief = Math.max(0, this.relief - dt);
-    if (this.gesture) { this.gesture.t += dt; if (!still || !s.safe || this.gesture.t > LENGTH[this.gesture.kind]) this.gesture = null; }
-    else if (still && s.safe && (this.rest > 0.8 || this.calm > 0.8)) {
-      this.wait -= dt * (s.friend && s.watched ? 5 : 1);
-      if (this.wait <= 0) {
-        const can: Gesture[] = s.friend ? (s.watched ? ['nod', 'nod', 'look'] : ['look', 'look', 'nod']) : ['roll']; if (!s.lowered && HOLDS[p.weapon].load === 'magazine' && HOLDS[p.weapon].kind !== 'hand') can.push('check'); if (s.cold) can.push('stamp', 'stamp');
-        this.gesture = { kind: can[(Math.random() * can.length) | 0], t: 0 }; this.wait = 5 + Math.random() * 9;
-      }
+    const can = CAN; can.length = 0; if (s.safe && (this.rest > 0.8 || this.calm > 0.8)) {
+      if (s.friend) { can.push('look', 'nod'); if (s.watched) can.push('nod', 'nod', 'nod'); }
+      can.push('glance', 'glance', 'roll'); if (!p.holding && !p.dragging) can.push('strap', 'cap'); if (!s.lowered && !p.unarmed && HOLDS[p.weapon].load === 'magazine' && HOLDS[p.weapon].kind !== 'hand' && this.carries < 0.5) can.push('check'); if (s.cold) can.push('stamp', 'stamp');
     }
-    const g = this.gesture, looks = g && (g.kind === 'look' || g.kind === 'nod') && s.friend ? 1 : g?.kind === 'check' ? 1 : 0;
-    if (g?.kind === 'check') { this.glanceYaw = this.yaw + 0.25 * this.side; this.glancePitch = -0.62; } else if (looks) { const x = s.friend![0] - s.position[0], z = s.friend![2] - s.position[2]; this.glanceYaw = Math.atan2(-x, -z); this.glancePitch = Math.atan2(s.friend![1] - s.position[1] - 1.62, Math.hypot(x, z)); }
+    quiet.step(dt, asked, can); this.lean2 = quiet.weight; this.gesture = quiet.now;
+    const g = this.gesture, noise = quiet.noise, at = noise ?? (g && (g.kind === 'look' || g.kind === 'nod') ? s.friend : null), looks = at || g?.kind === 'check' || g?.kind === 'glance' ? 1 : g?.kind === 'strap' ? 0.7 : 0;
+    if (g?.kind === 'check') { this.glanceYaw = this.yaw + 0.25 * this.side; this.glancePitch = -0.62; } else if (g?.kind === 'glance') { this.glanceYaw = s.yaw + quiet.yaw; this.glancePitch = quiet.pitch; } else if (g?.kind === 'strap') { this.glanceYaw = this.yaw + 0.35; this.glancePitch = -0.42; }
+    else if (at) { const x = at[0] - s.position[0], z = at[2] - s.position[2]; this.glanceYaw = Math.atan2(-x, -z); this.glancePitch = clamp(Math.atan2(at[1] - s.position[1] - 1.62, Math.hypot(x, z)), -0.5, 0.4); }
+    // The hand goes up in half a second and down again in as long. When he has to be off it lets go at once.
+    const up = g && (g.kind === 'strap' || g.kind === 'cap') ? smooth(0, 0.55, g.t) * smooth(LASTS[g.kind], LASTS[g.kind] - 0.6, g.t) : 0; if (up > 0 && this.fetch < 0.02) this.toCap = g!.kind === 'cap' ? 1 : 0; this.fetch = up > 0 ? up : ease(this.fetch, 0, 16, dt);
     this.behind(dt, s, speed);
-    this.glance = ease(this.glance, this.peek > 0.18 ? 1 : g && g.t < LENGTH[g.kind] - 0.4 ? looks : 0, this.peek > 0 ? 13 : 6.5, dt);
+    this.glance = ease(this.glance, this.peek > 0.18 ? 1 : g && g.t < LASTS[g.kind] - 0.4 ? looks : 0, this.peek > 0 ? 13 : 6.5, dt);
   }
-  /** Somebody is after him and he runs: he leans more into it, and every few seconds looks over his shoulder, for as long as it takes to see one man. */
+  /** Danger: somebody is after him, something comes down behind him, it burns beside him, the ground shakes. He leans more into it, and does by himself what motion/peril.ts says. */
   private behind(dt: number, s: Shown, speed: number) {
-    const p = s.state, t = s.threat, x = t ? t[0] - s.position[0] : 0, z = t ? t[2] - s.position[2] : 0, at = wrap(Math.atan2(-x, -z) - this.yaw), c = this.walk?.carriage;
-    const runs = !!t && !!this.walk?.on && speed > 3 && p.stance === 'stand' && !p.aiming && !p.reloading && s.zoom < 0.05 && this.sinceShot > 1.2 && !this.act && Math.hypot(x, z) < 26 && Math.abs(at) > 1.9;
-    this.flees = ease(this.flees, runs ? 1 : 0, 3, dt); this.peek = runs ? Math.max(0, this.peek - dt) : 0; if (!runs) this.backIn = Math.max(this.backIn, 0.7);
-    // Straight behind him he looks over the left shoulder: the rifle is at the right one.
-    else if ((this.backIn -= dt) <= 0) { this.peek = 0.8; this.backIn = 2.8 + Math.random() * 2.6; this.backTo = at < 0 && at > -2.7 ? -1 : 1; }
-    if (this.peek > 0) { this.glanceYaw = this.yaw + this.backTo * 1.35; this.glancePitch = -0.02; }
-    if (c) { c.flees = this.flees; c.look = ease(c.look, this.peek > 0.18 ? this.backTo * 0.4 : 0, 11, dt); }
+    const p = s.state, d = this.danger_, c = this.walk?.carriage, toward = (q: readonly number[]) => wrap(Math.atan2(-(q[0] - s.position[0]), -(q[2] - s.position[2])) - this.yaw), far = (q: readonly number[]) => Math.hypot(q[0] - s.position[0], q[2] - s.position[2]);
+    const free = (this.mode === 'ground' || this.mode === '') && (p.stance === 'stand' || p.stance === 'crouch') && !p.aiming && !p.reloading && s.zoom < 0.05 && this.sinceShot > 1.2 && !this.act && !s.seat && !p.netTicks && !p.carrying && p.dragging === undefined, runs = !!this.walk?.on && speed > 3 && p.stance === 'stand';
+    // What falls on him counts more than who runs after him.
+    const alarm = s.alarm, after = [alarm?.chase, s.threat && far(s.threat) < 26 ? s.threat : null].find((q) => q && Math.abs(toward(q)) > 1.9) ?? null;
+    d.free = free; d.runs = runs; d.quake = alarm?.quake ?? 0; d.heat = alarm?.heat ?? 0; d.heatAt = d.heat > 0 ? toward(alarm!.fire) : 0; d.chased = !!after; if (after) { d.chaseAt = toward(after); d.chaseUp = Math.atan2(after[1] - s.position[1] - 1.6, Math.max(1, far(after))); }
+    { const stands = (this.mode === 'ground' || this.mode === '') && (p.stance === 'stand' || p.stance === 'crouch') && !this.act && !s.seat && !p.netTicks; d.point = stands && s.threat && Math.abs(s.threat[1] - s.position[1] - 1.6) < 1.2 ? far(s.threat) : undefined; d.pointAt = d.point === undefined ? 0 : toward(s.threat!); }
+    const f = this.peril; f.step(dt, d); this.shock.step(dt, s.zoom); this.flees = ease(this.flees, runs && free && (after || d.heat > 0.3) ? 1 : 0, 3, dt); this.peek = Math.max(Math.abs(f.back), f.up);
+    if (f.back || f.up) { this.glanceYaw = this.yaw + clamp(f.back * 1.6, -1.35, 1.35); this.glancePitch = f.up ? clamp(d.chaseUp, 0, 0.6) : -0.02; }
+    if (c) { c.flees = this.flees; c.look = ease(c.look, f.back * 0.4, 14, dt); }
   }
 
   /** How the chest is thrown about, for the gun that hangs from it, and the folds of bent arms and knees. What swings on him is in hang.ts. */
@@ -402,8 +565,13 @@ export class Animator {
   }
 
   private begin(s: Shown) {
+    this.water.forget(); this.drop.forget();
+    const goes = this.crossed && this.shown, yaw = this.yaw, legs = this.legs, phase = this.phase; this.crossed = false;
+    this.started2 = false; this.swung = 0; this.lies = false; this.trunk.forget(); this.yielded.forget();
     this.own?.forget(); this.started = true; this.shown = false; this.last = [...s.position]; this.vx = this.vz = this.ax = this.az = 0; this.yaw = this.lastYaw = s.yaw; this.settle = 9; this.fresh = false; this.legs = 0; this.phase = 0.05; this.mode = ''; for (const f of this.feet) { f.planted = false; f.step = 1; f.ox = f.oz = f.oyaw = f.ground = f.tilt = f.slope = 0; f.set = f.loose = false; f.fx = s.position[0]; f.fz = s.position[2]; f.fyaw = s.yaw; } this.sink = 0;
     this.fresh = false; this.inertia.fill(0); this.inertiaV.fill(0); this.inertiaRoot.fill(0); this.inertiaRootV.fill(0);
+    if (goes) { this.shown = true; this.yaw = yaw; this.legs = legs; this.phase = phase; this.walk?.forget(); this.jolt(0.3);
+      const c = Math.cos(yaw), n = Math.sin(yaw), { p } = this.pose; for (const f of this.feet) { const o = (f.S === 'L' ? B.toeL : B.toeR) * 3; f.fx = s.position[0] + p[o] * c + p[o + 2] * n; f.fz = s.position[2] - p[o] * n + p[o + 2] * c; f.fyaw = yaw; const o_ = this.own?.feet.foot[f.S === 'L' ? 0 : 1]; if (o_) { o_.x = f.fx; o_.z = f.fz; o_.yaw = yaw; o_.down = true; } } }
   }
 
   /** Feet: stretched and turned to the real direction of travel, locked where they land, resting on the real ground. */
@@ -498,12 +666,16 @@ export class Animator {
     this.gunOut = ease(this.gunOut, out, out ? 14 : 9, dt);
     // Speed along the lip comes from the hold itself: the whole building may be moving with him.
     const course = world?.course; let at = st.u; if (course && (kind === 'hang' || kind === 'pull')) { const e = course.edge(st.on); at = (s.position[0] - e.a[0]) * e.tx + (s.position[1] + HANG - e.a[1]) * e.ty * (kind === 'hang' ? 1 : 0) + (s.position[2] - e.a[2]) * e.tz; }
-    const same = this.alongOn === st.on && this.clock > dt * 1.5, du = same ? (at - this.along) * inv : 0; this.alongOn = st.on; this.along = at; let way = 1, slope = 0;
+    const same = this.alongOn === st.on && this.clock > dt * 1.5 && Math.abs(at - this.along) < 0.05 + PUT * dt, du = same ? (at - this.along) * inv : 0; this.alongOn = st.on; this.along = at; let way = 1, slope = 0;
     if (course && (kind === 'hang' || kind === 'pull' || kind === 'leap' || kind === 'held' || kind === 'lift')) { const e = course.edge(st.on); toBody(e.tx, e.tz, v0); way = v0[0] < 0 ? -1 : 1; slope = (e.ty / (Math.hypot(e.tx, e.tz) || 1)) * way; }
     if (course && kind === 'squeeze') { const l = course.line(st.on).points, a = l[0], b = l[l.length - 1]; toBody(b[0] - a[0], b[2] - a[2], v0); way = v0[0] < 0 ? -1 : 1; }
     d.kind = kind; d.time = this.clock; d.part = st.n ? clamp((this.clock * TICK_RATE) / st.n) : 0; d.slope = slope; d.armed = out > 0; d.out = this.gunOut; d.up = kind === 'grip' ? (this.lift = this.clock < 0.1 ? 0 : Math.max(this.lift, ease(this.lift, s.lifting ?? 0, 30, dt))) : kind === 'lift' ? d.part : 0; d.look = wrap(s.yaw - this.yaw); d.lift = s.pitch;
     if (kind === 'climb') { d.rise = ease(d.rise, du, 9, dt); d.side = 0; } else { d.side = ease(d.side, kind === 'hang' || kind === 'squeeze' ? du * way : 0, 9, dt); d.rise = 0; } this.gone += Math.abs(du) * dt; d.shift = kind === 'hang' ? du * way * dt : 0;
-    d.top = 9; if (course && kind === 'climb') { let y = -1e9; for (const q of course.line(st.on).points) y = Math.max(y, q[1]); d.top = y - s.position[1]; }
+    d.deep = course && world && kind === 'swept' && course.def.lines![st.on].afloat ? Math.max(0.05, world.waterHeight(s.position[0], s.position[2]) - s.position[1]) : 0;
+    d.as = course && kind === 'swept' ? course.def.lines![st.on].as : undefined;
+    // Pulled up a ladder he skips rungs: no arms go as fast as the rope.
+    if (d.as === 'rungs') { d.rise = Math.min(2.3, du); d.side = 0; }
+    d.top = 9; if (course && (kind === 'climb' || d.as === 'rungs')) { let y = -1e9; for (const q of course.line(st.on).points) y = Math.max(y, q[1]); d.top = y - s.position[1]; }
     // How far the lip still is above his feet while he goes up.
     let high = 0; if (course && (kind === 'pull' || kind === 'lift')) { const e = course.edge(st.on); high = clamp(e.a[1] + e.ty * st.u - s.position[1], 0, HANG + 0.4); }
     this.stunts.show(kind, rig, base, d, dt, high, this.gone); return 1 - this.gunOut;
@@ -522,25 +694,30 @@ export class Animator {
     const { rig, pose } = this, p = s.state, spec = WEAPON_STATS[p.weapon], ticks = TICK_RATE, side = this.side, c = this.carry;
     rig.solve(pose, B.clavL, B.thighL);
     for (let k = 0; k < 3; k++) centre[k] = (pose.p[B.upperarmL * 3 + k] + pose.p[B.upperarmR * 3 + k]) / 2;
-    const zoom = s.zoom, runs = this.sprint, eased = this.rest * (1 - runs) * (1 - zoom), ready = Math.max(0, 1 - zoom - runs - eased);
+    const zoom = s.zoom, level = this.levels, runs = this.sprint * (1 - level), eased = this.rest * (1 - runs) * (1 - zoom) * (1 - level), ready = Math.max(0, 1 - zoom - runs - eased);
     // Jogging, a small gun comes half across the chest, close enough for the left elbow to work. A long one stays low, its muzzle at the ground ahead.
     const trots = hold.kind === 'long' && (this.walk?.weight ?? 0) > 0.5;
-    const near = Math.max(runs, (this.walk?.weight ?? 0) * (1 - zoom) * smooth(2.2, 3.2, speed) * (trots ? 0.9 : 0.5)), eased_ = this.rest * (1 - near) * (1 - zoom), ready_ = Math.max(0, 1 - zoom - near - eased_);
-    const put = (key: 'x' | 'y' | 'z' | 'yaw' | 'pitch' | 'roll', get: (h: Carry) => number) => { const want = get(hold.aim) * zoom + get(trots ? LOW : hold.run) * near + get(hold.rest) * eased_ + get(hold.ready) * ready_; c[key] = ease(c[key], want, 26, dt); };
+    const near = Math.max(runs, (this.walk?.weight ?? 0) * (1 - level) * (1 - zoom) * smooth(2.2, 3.2, speed) * (trots ? 0.9 : 0.5)), eased_ = this.rest * (1 - near) * (1 - zoom) * (1 - level), ready_ = Math.max(0, 1 - zoom - near - eased_);
+    const put = (key: 'x' | 'y' | 'z' | 'yaw' | 'pitch' | 'roll', get: (h: Carry) => number) => { const want = get(hold.aim) * zoom + get(trots ? LOW : hold.run) * near + get(hold.rest) * eased_ + get(hold.ready) * ready_; c[key] = ease(c[key], want, 26 + 40 * level, dt); };
     put('x', (h) => h.at[0]); put('y', (h) => h.at[1]); put('z', (h) => h.at[2]); put('yaw', (h) => h.yaw ?? 0); put('pitch', (h) => h.pitch ?? 0); put('roll', (h) => h.roll ?? 0);
     // Weight of the gun: it swings a little behind the body and bobs with each step.
     const step = this.phase * Math.PI * 4, bob = this.legs * mix(0.006, 0.02, clamp(speed / 7)) * (1 - zoom * 0.7), draw = this.swap < 0.3 ? smooth(0, 0.3, this.swap) : 1 - smooth(0.3, 1, this.swap);
     const lag = clamp(this.turnRate * 0.012, -0.09, 0.09) * (1 - zoom * 0.6);
     qeuler(aimQ, 0, relYaw - lag + this.wind * 0.55, s.pitch, 0); qeuler(q0, 0, c.yaw * side, c.pitch - draw * 0.9, c.roll * side + this.roll * 0.4); qmul(gunQ, 0, aimQ, 0, q0, 0);
+    // A gun that is held up has weight: when a step lifts the shoulders or carries them aside, the muzzle comes a twentieth of a second later, about a degree, and is back on its man before the next one.
+    { const y = this.tread, still = this.legs < 0.02 || dt <= 0, x_ = centre[0], y_ = centre[1]; const vx = still || !y[4] ? 0 : clamp((x_ - y[0]) / dt, -0.5, 0.5), vy = still || !y[4] ? 0 : clamp((y_ - y[1]) / dt, -0.5, 0.5); y[0] = x_; y[1] = y_; y[4] = 1; const k = 1 - Math.exp(-18 * dt); y[2] += (vx - y[2]) * k; y[3] += (vy - y[3]) * k;
+      const much = this.legs * clamp(zoom + level + ready_ * 0.6) * (hold.kind === 'hand' ? 0.7 : 1); qeuler(q3, 0, y[2] * HEFT[0] * much, -y[3] * HEFT[1] * much, y[2] * HEFT[2] * much); qmul(gunQ, 0, gunQ, 0, q3, 0); }
     // At rest the gun hangs from the chest and stops following the pitch of the eyes.
     if (eased + runs > 0.001) { qeuler(q1, 0, relYaw * (1 - runs) + this.wind * 0.8, s.pitch * 0.25, 0); qblend(q1, 0, aimQ, 0, q1, 0, clamp(eased + runs)); } else q1.set(aimQ);
     // Walking and running, the gun hangs from shoulders that turn and tip, and its weight comes a moment late.
     // An arm sets off softly: a weight that eases towards its goal is fastest in its first picture.
-    const swung = smooth(0, 1, this.walk?.weight ?? 0) * (1 - zoom); if (swung > 0.001) { const c4 = B.chest * 4; rotate(v1, 0, pose.q, c4, 0, 0, -1); const cy_ = Math.atan2(-v1[0], -v1[2]); rotate(v1, 0, pose.q, c4, 1, 0, 0); qeuler(q2, 0, cy_ * mix(0.85, 0.55, runs) + this.hang[0] * 1.6, s.pitch * 0.15 + this.hang[1] * 2.4, -Math.asin(clamp(v1[1], -1, 1)) * -0.7); qblend(q1, 0, q1, 0, q2, 0, swung); }
+    const swung = smooth(0, 1, this.walk?.weight ?? 0) * (1 - zoom) * (1 - level); if (swung > 0.001) { const c4 = B.chest * 4; rotate(v1, 0, pose.q, c4, 0, 0, -1); const cy_ = Math.atan2(-v1[0], -v1[2]); rotate(v1, 0, pose.q, c4, 1, 0, 0); qeuler(q2, 0, cy_ * mix(0.85, 0.55, runs) + this.hang[0] * 1.6, s.pitch * 0.15 + this.hang[1] * 2.4, -Math.asin(clamp(v1[1], -1, 1)) * -0.7); qblend(q1, 0, q1, 0, q2, 0, swung); }
     if (eased + runs > 0.001 || swung > 0.001) qmul(gunQ, 0, q1, 0, q0, 0);
     rotate(v0, 0, q1, 0, c.x * side + Math.sin(step / 2) * bob * 0.8, c.y + Math.cos(step) * bob - draw * 0.24 + this.breath * 0.003 * (1 - zoom * 0.5), c.z + draw * 0.06 + (motion?.body ? 0 : this.push * 0.02)); v0[1] -= clamp(this.rises * 0.014, -0.07, 0.06) * (1 - zoom * 0.7); for (let k = 0; k < 3; k++) gun[k] = centre[k] + v0[k];
     this.weigh(dt, hold.kind === 'hand' ? 6 : hold.kind === 'short' ? 4.6 : hold.kind === 'heavy' ? 2.3 : 3.1); for (let k = 0; k < 3; k++) gun[k] += this.hang[k] * swung;
 
+    // Somebody stands nearer than the barrel is long: he takes the gun to his chest and the muzzle goes up past the man, not through him. A shot or the sights bring it down at once.
+    { const t = s.threat, dx = t ? t[0] - s.position[0] : 0, dz = t ? t[2] - s.position[2] : 0, long = hold.kind === 'hand' ? NEAR[0] : hold.kind === 'short' ? NEAR[1] : NEAR[2], off = t ? Math.abs(wrap(Math.atan2(-dx, -dz) - this.yaw - relYaw)) : 9, want = t && Math.abs(t[1] - s.position[1] - 1.6) < 1 ? smooth(long, long - 0.3, Math.hypot(dx, dz)) * smooth(1.25, 0.9, off) * (1 - runs) * (1 - zoom) * (1 - level) : 0; this.tight = ease(this.tight, want, want > this.tight ? 9 : level > 0.1 || zoom > 0.1 ? 26 : 6, dt); const k = this.tight; if (k > 0.002) { /* Upright before his chest, wherever it hung before: raised by half it would only point at the man's belly. */ qeuler(q0, 0, relYaw, 1.22, 0.28 * side); qblend(gunQ, 0, gunQ, 0, q0, 0, smooth(0, 1, k)); rotate(v0, 0, q1, 0, 0, -0.03 * k, 0.09 * k); for (let i = 0; i < 3; i++) gun[i] += v0[i]; } }
     // Checking the magazine: the gun comes up, tips over and he looks down at it.
     if (this.gesture?.kind === 'check') { const k = smooth(0, 0.5, this.gesture.t) * smooth(2.6, 2.05, this.gesture.t); qeuler(q0, 0, 0.5 * side, 0.35, 0.75 * side); qmul(q0, 0, aimQ, 0, q0, 0); qblend(gunQ, 0, gunQ, 0, q0, 0, k); gun[1] += 0.13 * k; gun[2] -= 0.03 * k; }
 
@@ -549,11 +726,20 @@ export class Animator {
     const taken = this.handsFull;
     // Where the clip itself has the hands, before anything reaches for the gun.
     for (const S of ['L', 'R'] as const) { handP[S].set(pose.p.subarray(B[`hand${S}`] * 3, B[`hand${S}`] * 3 + 3)); handQ[S].set(pose.q.subarray(B[`hand${S}`] * 4, B[`hand${S}`] * 4 + 4)); const u = B[`upperarm${S}`] * 3, e = B[`forearm${S}`] * 3, h = B[`hand${S}`] * 3; for (let k = 0; k < 3; k++) elbow[S][k] = pose.p[e + k] - (pose.p[u + k] + pose.p[h + k]) / 2; }
-    // At ease: a long gun hangs in one hand only while he walks, from a jog on both hands have it. A small gun or none leaves both arms to run with.
-    const small = hold.kind === 'hand' || hold.kind === 'short' || !!p.unarmed, low = Math.max(smooth(0, 1, this.carries * (small ? 1 : this.strolls)), smooth(0, 1, this.dash), this.brace), runsFree = smooth(0, 1, this.frees = ease(this.frees, Math.max(small ? this.carries * this.legs * smooth(2, 3.2, speed) : 0, this.dash), 14, dt));
+    // At ease a long gun hangs in the right hand, walking and jogging, and the left arm is free. A small gun or none leaves both arms to run with.
+    const small = hold.kind === 'hand' || hold.kind === 'short' || !!p.unarmed, low = Math.max(smooth(0, 1, this.carries * (small ? 1 : this.strolls)), smooth(0, 1, this.dash), this.brace), runsFree = smooth(0, 1, this.frees = ease(this.frees, Math.max(this.carries * (small ? 1 : this.strolls) * this.legs * Math.max(smooth(2, 3.2, speed), (this.walk?.treads ?? 0) * 0.8), this.dash), 14, dt)), jogs = small ? 0 : runsFree * (1 - this.dash);
     // The clock of the steps jumps when a run ends or another clip begins. An arm does not.
     { const want = Math.cos(this.phase * Math.PI * 2), most = 18 * dt; this.pumps += clamp(want - this.pumps, -most, most); }
-    if (runsFree > 0.01) for (const S of ['L', 'R'] as const) this.pump(S, runsFree, speed, S === 'R' && !small ? 0.5 : 1, S === 'R' && !small ? this.dash : 0);
+    this.inBend = ease(this.inBend, this.walk?.on ? this.walk.bend.much : 0, 9, dt);
+    if (runsFree > 0.01) for (const S of ['L', 'R'] as const) this.pump(S, S === 'L' || small ? runsFree * (1 - (this.walk?.laid ?? 0)) : runsFree, speed, S === 'R' && !small ? mix(0.5, 0.75, jogs) : 1, /* The arm with the rifle is that from the first picture on. Blended in, it swung like the free one for a quarter of a second and threw the gun before his chest. */ S === 'R' && !small ? 1 : 0);
+    // Standing, both arms hang from the shoulders, the one with the rifle nearly straight: the clips were made for a gun that is held.
+    { const k = small ? 0 : low * (1 - this.dash) * (1 - this.legs) * (1 - this.brace) * smooth(0.5, 1, this.rest); if (k > 0.01) for (const S of ['L', 'R'] as const) { const o = B[`upperarm${S}`] * 3, r = S === 'R', sgn = r ? 1 : -1, l = rig.length[`upper${S}`] + rig.length[`fore${S}`], P = handP[S], E = elbow[S], x = sgn * (r ? 0.075 : 0.07), y = -l * (r ? 1.025 : 0.995), z = r ? -0.03 : -0.075; P[0] = mix(P[0], pose.p[o] + x, k); P[1] = mix(P[1], pose.p[o + 1] + y, k); P[2] = mix(P[2], pose.p[o + 2] + z, k); E[0] = mix(E[0], sgn * 0.025, k); E[1] = mix(E[1], 0, k); E[2] = mix(E[2], 0.1, k); } }
+    // Setting off, the free arm is flung out and back while he sinks, and swings from there (Ellie, reel 125.78 to 125.98 s).
+    { const w = this.walk, t = w?.on ? w.strides.leaves : 9; if (t < 0.6 && this.act?.clip.name !== 'throw') { const k = smooth(0.01, 0.17, t) * smooth(0.5, 0.26, t) * smooth(1.8, 3, Math.hypot(w!.wish.x, w!.wish.z)) * low * (1 - taken) * (1 - this.low); if (k > 0.002) { const P = handP.L, E = elbow.L; P[0] -= FLINGS[0] * k; P[1] += FLINGS[1] * k; P[2] += FLINGS[2] * k; E[0] -= 0.1 * k; E[2] += 0.04 * k; } } }
+    // Whatever the arm of the take does, a rifle in one hand is never thrown up before the chest: it stays under the ribs.
+    if (!small && low > 0.01) { const top = pose.p[B.thighR * 3 + 1] + RIBS[0], over = handP.R[1] - top; if (over > 0) handP.R[1] = mix(handP.R[1], top + RIBS[1] * Math.tanh(over / RIBS[1]), low); }
+    // Setting off it comes up with the first step and is not flung there.
+    if (!small) { const hip = pose.p[B.thighR * 3 + 1], over = handP.R[1] - hip, w = this.walk; if (w?.on && low > 0.5 && w.strides.leaves < 0.7 && !Number.isNaN(this.slung)) handP.R[1] = hip + Math.min(over, this.slung + SLINGS * dt); this.slung = low > 0.5 ? handP.R[1] - hip : NaN; }
     // A throw with a gun in hand is made with the other arm: the clip's right hand, mirrored.
     const lefty = this.act?.clip.name === 'throw' && hold.kind !== 'hand', gunTaken = lefty ? 0 : Math.max(taken, low);
     if (lefty) { const q = handQ.R; handP.L[0] = -handP.R[0]; handP.L[1] = handP.R[1]; handP.L[2] = handP.R[2]; handQ.L[0] = q[0]; handQ.L[1] = -q[1]; handQ.L[2] = -q[2]; handQ.L[3] = q[3]; }
@@ -566,6 +752,11 @@ export class Animator {
       const hip = hold.kind === 'short' || hold.kind === 'hand', b = hip ? B.pelvis : B.chest; qeuler(q0, 0, hip ? 0 : 0.5, hip ? -1.45 : -0.95, hip ? 0 : 1.35); qmul(q0, 0, pose.q, b * 4, q0, 0); qblend(gunQ, 0, gunQ, 0, q0, 0, this.stow);
       rotate(v0, 0, pose.q, b * 4, hip ? 0.24 : 0.02, hip ? 0.05 : 0.16, hip ? 0.0 : hold.kind === 'pole' ? 0.2 : 0.21); for (let k = 0; k < 3; k++) gun[k] = mix(gun[k], pose.p[b * 3 + k] + v0[k], this.stow);
     }
+    // Before a wall, a car or a friend the muzzle gives way, whatever holds the gun.
+    { const w = this.clear, c_ = Math.cos(this.yaw), s_ = Math.sin(this.yaw), at = s.position; rotate(v0, 0, gunQ, 0, 0, 0, -1); const l = Math.hypot(v0[0], v0[2]) || 1, ax = -v0[2] / l, az = v0[0] / l, bore = SOCKETS[p.weapon].muzzle, up = this.seen || w.floor ? 1 : 0;
+      AXIS[0] = at[0]; AXIS[1] = at[1]; AXIS[2] = at[2]; HAND3[0] = at[0] + gun[0] * c_ + gun[2] * s_; HAND3[1] = at[1] + gun[1] + bore[1]; HAND3[2] = at[2] + gun[2] * c_ - gun[0] * s_; MUZZLE[0] = v0[0] * c_ + v0[2] * s_; MUZZLE[1] = v0[1]; MUZZLE[2] = v0[2] * c_ - v0[0] * s_;
+      w.step(dt, this.seen, AXIS, HAND3, MUZZLE, -bore[2], (gunTaken > 0.5 && taken < 0.5) || v0[1] < -0.35, zoom > 0.4 || level > 0.4, up > 0 && (!s.seat || !!w.floor) && this.stow < 0.3 && mode !== 'dead' && mode !== 'swim' && !(p.unarmed && this.carries > 0.9), s.cars, s.beside, taken > 0.5 ? 0.7 : 9);
+      const k = 1 - this.stow; if (k > 0.01 && Math.abs(w.turn) > 0.002) { Clear.tip(gunQ, ax, az, w.turn * k); /* In a dive or a roll the hand belongs to the clip, and the wrist gives way with the gun. */ if (taken > 0.01) Clear.tip(handQ.R, ax, az, w.turn * k * taken); } /* Upright it would stand in his face: then he holds it lower and the muzzle leans out, past his ear. */ const past = k * smooth(0.55, 1.15, Math.asin(clamp(v0[1], -1, 1)) + w.turn) * smooth(0, 0.3, w.turn); if (past > 0.002) { const out = side * past * w.lean(dt, this.seen, HAND3, MUZZLE, -bore[2], side, s.cars, s.beside); Clear.tip(gunQ, az, -ax, OUT * out); gun[0] += ax * ASIDE * out; gun[2] += az * ASIDE * out; gun[1] -= LOWER * past; } if (w.back > 0.002) { const f = Math.hypot(gun[0], gun[2]) || 1; gun[0] -= gun[0] / f * w.back * k; gun[2] -= gun[2] / f * w.back * k; } /* While he aims, the hand under the barrel stays as high as it was: raised with it, it would stand before the crosshair. */ if (w.turn > 0.002) { const p_ = Math.asin(clamp(v0[1], -1, 1)); gun[1] -= FORE * (Math.sin(p_ + w.turn) - Math.sin(p_)) * k * smooth(0.1, 0.5, Math.max(zoom, level)); } Clear.apart(gun, gunQ, pose.p, B.pelvis, B.head, -bore[2], side, k * smooth(0.02, 0.25, Math.abs(w.turn) + w.back)); }
     this.mountPosition.set(gun); this.mountQuaternion.set(gunQ);
 
     // ---- what the hands do: hold, load, work the action
@@ -613,11 +804,27 @@ export class Animator {
       if (own > 0.001) { x = mix(x, handP[S][0], own); y = mix(y, handP[S][1], own); z = mix(z, handP[S][2], own); qblend(q1, 0, q1, 0, handQ[S], 0, own); loose = Math.max(loose, own * (S === 'L' || lefty ? 1 : Math.max(this.calm, this.stow))); }
       // The hand that has nothing to hold: a loose fist.
       // Half open while he walks; from a jog on it closes, within a quarter of a second.
-      this.closing[S] = ease(this.closing[S], (p.unarmed ? 0.85 : S === 'L' ? 0.85 * Math.max(low, runsFree) : 0) * smooth(1.4, 2.4, speed), 15, dt); fist = Math.max(fist, this.closing[S]);
+      this.closing[S] = ease(this.closing[S], (p.unarmed ? 0.95 : S === 'L' ? 0.95 * Math.max(low, runsFree) : 0) * smooth(1.4, 2.4, speed), 15, dt); fist = Math.max(fist, this.closing[S]);
       // The free hand: up against a blinding light, or steadying a friend across the shoulders.
       const spare = (1 - main) * Math.max(this.dazzle, this.load) * (1 - taken);
       if (spare > 0.01) { const l = this.load > this.dazzle, h = l ? B.upperarmL * 3 : B.head * 3; rotate(v0, 0, pose.q, l ? B.chest * 4 : B.head * 4, l ? sgn * 0.03 : sgn * 0.09, l ? -0.17 : 0.055, l ? -0.3 : -0.17); if (l && S === 'R') v0[0] += pose.p[B.upperarmR * 3] - pose.p[h]; qturn(q2, 0, rig.forward[S], rig.fist[S], l ? -sgn * 0.75 : -sgn * 0.8, l ? 0.1 : 0.12, l ? -0.25 : -0.1, l ? 0.1 : 0.0, l ? 0.9 : 0.55, l ? -0.2 : 0.8); x = mix(x, pose.p[h] + v0[0], spare); y = mix(y, pose.p[h + 1] + v0[1], spare); z = mix(z, pose.p[h + 2] + v0[2], spare); qblend(q1, 0, q1, 0, q2, 0, spare); loose = Math.max(loose, spare); }
+      // Waiting: a hand at the strap on his shoulder, or at his cap.
+      const fetch = S === 'L' && spareS === 'L' ? this.fetch * (1 - taken) * (1 - s.zoom) : 0;
+      if (fetch > 0.001) { const c = this.toCap, pull = Math.sin(this.time * 5) * 0.008 * smooth(0.9, 1, fetch); if (c) { const h = B.head * 3; rotate(v0, 0, pose.q, B.head * 4, -0.125, 0.01 + pull, -0.165); for (let k = 0; k < 3; k++) v0[k] += pose.p[h + k]; rotate(v1, 0, pose.q, B.head * 4, 0.7, 0.7, 0.1); rotate(v2, 0, pose.q, B.head * 4, -0.7, 0.7, 0); } else { const h = B.upperarmL * 3; rotate(v0, 0, pose.q, B.chest * 4, -0.01, -0.12 + pull * 1.5, -0.17); for (let k = 0; k < 3; k++) v0[k] += pose.p[h + k]; rotate(v1, 0, pose.q, B.chest * 4, 0.8, 0.25, 0.2); rotate(v2, 0, pose.q, B.chest * 4, -0.2, 0.95, 0.1); }
+        // On its way it goes out in front of him, not through his chest.
+        const out = Math.sin(Math.PI * fetch) * 0.09; qturn(q2, 0, rig.forward[S], rig.fist[S], v1[0], v1[1], v1[2], v2[0], v2[1], v2[2]); x = mix(x, v0[0], fetch) - out * 0.4; y = mix(y, v0[1], fetch); z = mix(z, v0[2], fetch) - out; qblend(q1, 0, q1, 0, q2, 0, fetch); loose = Math.max(loose, fetch); fist = mix(fist, 0.55, fetch); }
       if (s.seat && s.seat.pose !== 'stand' && taken > 0.5) { const h = s.seat.hands[S === 'L' ? 0 : 1]; x = h[0]; y = h[1]; z = h[2]; qturn(q1, 0, rig.fist[S], rig.forward[S], sgn * -0.35, 0.9, 0.1, 0, -0.1, -1); rotate(v1, 0, q1, 0, rig.grip[S][0], rig.grip[S][1], rig.grip[S][2]); x -= v1[0]; y -= v1[1]; z -= v1[2]; loose = 0; fist = 1; }
+      // In danger: the forearm before his face, over his head, or thrown out for balance.
+      const fears = this.peril, guard = S === 'L' && spareS === 'L' ? Math.max(fears.arm, fears.fling) * (1 - s.zoom) * (1 - this.full) : 0;
+      if (guard > 0.001) {
+        const o = fears.arm ? fears.over : 0, h = B.head * 3, side = clamp(-fears.away * 2.2, -1, 1), arc = Math.sin(Math.PI * Math.min(1, guard)) * 0.07;
+        if (fears.arm) { rotate(v0, 0, pose.q, B.chest * 4, mix(-0.03 - 0.1 * Math.max(0, side), -0.07, o), mix(0.11, 0.17, o), mix(-0.25, -0.1, o)); for (let k = 0; k < 3; k++) v0[k] += pose.p[h + k]; rotate(v1, 0, pose.q, B.chest * 4, mix(0.75, 0.6, o), mix(0.62, 0.5, o), mix(-0.1, 0.35, o)); rotate(v2, 0, pose.q, B.chest * 4, mix(-0.1, -0.5, o), mix(0.2, 0.75, o), mix(1, 0.3, o)); }
+        else { rotate(v0, 0, pose.q, B.chest * 4, -0.46, -0.16, -0.2); const u = B.upperarmL * 3; for (let k = 0; k < 3; k++) v0[k] += pose.p[u + k]; rotate(v1, 0, pose.q, B.chest * 4, -0.85, 0.1, -0.45); rotate(v2, 0, pose.q, B.chest * 4, 0.1, 0.95, 0.1); }
+        qturn(q2, 0, rig.forward[S], rig.fist[S], v1[0], v1[1], v1[2], v2[0], v2[1], v2[2]); x = mix(x, v0[0], guard) - arc; y = mix(y, v0[1], guard); z = mix(z, v0[2], guard) - arc; qblend(q1, 0, q1, 0, q2, 0, guard); loose = Math.max(loose, guard); fist = mix(fist, 0.15, guard);
+      }
+      // Under a blow: where the hand of the man was who did it.
+      const wards = S === 'L' && spareS === 'L' ? this.yielded.arm * (1 - s.zoom) * (1 - this.full) : 0;
+      if (wards > 0.001) { const u = B.upperarmL * 3, h = this.yielded.hand; rotate(v0, 0, pose.q, B.chest * 4, h[0], h[1], h[2]); qmul(q2, 0, pose.q, B.chest * 4, this.yielded.palm, 0); x = mix(x, pose.p[u] + v0[0], wards); y = mix(y, pose.p[u + 1] + v0[1], wards); z = mix(z, pose.p[u + 2] + v0[2], wards); qblend(q1, 0, q1, 0, q2, 0, wards); loose = Math.max(loose, wards); fist = mix(fist, 0.3, wards); }
       // On a lip, a pipe or somebody's wrist.
       if (S === spareS && (this.bring > 0.01 || this.fling < 1)) {
         // Carried low beside the leg; behind the ear before a throw.
@@ -627,6 +834,14 @@ export class Animator {
         x = mix(x, centre[0] + v0[0], k); y = mix(y, centre[1] + v0[1], k); z = mix(z, centre[2] + v0[2], k); qblend(q1, 0, q1, 0, q2, 0, k); loose = Math.max(loose, k); fist = mix(fist, f < 1 ? 0.1 : 0.62, k);
       }
       const own_ = this.stunt || this.towed || this.reachOut > 0.01 || (S === spareS && this.haul > 0.01) ? this.stunts.hands[S] : null, on = own_ ? (this.stunt || this.towed ? own_.on : Math.max(this.reachOut, S === spareS ? this.haul : 0)) : 0; if (own_ && on > 0) { x = mix(x, own_.p[0], on); y = mix(y, own_.p[1], on); z = mix(z, own_.p[2], on); qblend(q1, 0, q1, 0, own_.q, 0, on); loose = Math.max(loose, on); fist = mix(fist, own_.fist, on); }
+      const wall = this.wall, laid = wall.k > 0.001 && wall.S === S ? smooth(0, 1, wall.k) : 0;
+      if (laid) {
+        // The palm on the wall, the fingers up and ahead, the wrist a hand's length behind them; on its way it swings out in front of him.
+        const c_ = Math.cos(this.yaw), s_ = Math.sin(this.yaw), W_ = (a: ArrayLike<number>, o: Flat) => { o[0] = a[0] * c_ - a[2] * s_; o[1] = a[1]; o[2] = a[0] * s_ + a[2] * c_; }; W_(wall.normal, N3); W_(wall.way, U3); PAIR1[0] = wall.at[0] - s.position[0]; PAIR1[1] = wall.at[1] - s.position[1]; PAIR1[2] = wall.at[2] - s.position[2]; W_(PAIR1, P3);
+        const fx = U3[0] * 0.68, fy = 0.73, fz = U3[2] * 0.68, tx = (N3[1] * fz - N3[2] * fy) * -sgn, ty = (N3[2] * fx - N3[0] * fz) * -sgn, tz = (N3[0] * fy - N3[1] * fx) * -sgn, arc = Math.sin(Math.PI * laid) * 0.05;
+        qturn(q2, 0, rig.forward[S], rig.fist[S], fx - N3[0] * 0.12, fy - N3[1] * 0.12, fz - N3[2] * 0.12, tx, ty, tz); qblend(q1, 0, q1, 0, q2, 0, laid);
+        x = mix(x, P3[0] - fx * 0.1 + N3[0] * 0.035, laid) + (N3[0] + U3[0]) * arc; y = mix(y, P3[1] - fy * 0.1, laid); z = mix(z, P3[2] - fz * 0.1 + N3[2] * 0.035, laid) + (N3[2] + U3[2]) * arc; loose = Math.max(loose, laid); /* An open palm belongs to a wall. On its way there and home it is a loose hand like any other. */ fist = mix(fist, 0, smooth(0.8, 1, wall.k));
+      }
       // Hands go from one hold to the next on a way of their own, from where they were drawn last.
       const off = this.handOff[S], now = this.handWas[S];
       if (this.handOver) { off[0] = now[0] - x; off[1] = now[1] - y; off[2] = now[2] - z; for (let k = 3; k < 7; k++) off[k] = now[k]; }
@@ -634,13 +849,13 @@ export class Animator {
       now[0] = x; now[1] = y; now[2] = z; now.set(q1, 3);
       // The shoulder blade follows a far reach.
       const cl = B[`clav${S}`], ua = B[`upperarm${S}`]; let rx = x - pose.p[ua * 3], ry = y - pose.p[ua * 3 + 1], rz = z - pose.p[ua * 3 + 2]; const far = Math.hypot(rx, ry, rz), k = smooth(0.32, 0.56, far) * 0.055 + 0.01; rx /= far; ry /= far; rz /= far;
-      let cx = pose.p[ua * 3] - pose.p[cl * 3], cyy = pose.p[ua * 3 + 1] - pose.p[cl * 3 + 1], cz = pose.p[ua * 3 + 2] - pose.p[cl * 3 + 2]; const from_ = [cx, cyy, cz]; if (motion?.body && main > 0.01) { rotate(v0, 0, aimQ, 0, 0, 0, motion.body.shoulder * main); cx += v0[0]; cyy += v0[1]; cz += v0[2]; } PAIR0[0] = from_[0]; PAIR0[1] = from_[1]; PAIR0[2] = from_[2]; qturn(q2, 0, PAIR0, UP, cx + rx * k, cyy + ry * k, cz + rz * k, 0, 1, 0); qmul(q2, 0, q2, 0, pose.q, cl * 4); rig.place(pose, cl, q2, 0); rig.joint(pose, cl); rig.joint(pose, ua);
+      let cx = pose.p[ua * 3] - pose.p[cl * 3], cyy = pose.p[ua * 3 + 1] - pose.p[cl * 3 + 1], cz = pose.p[ua * 3 + 2] - pose.p[cl * 3 + 2]; const from_ = [cx, cyy, cz]; cyy -= this.breath * (0.007 * this.rest * (1 - this.legs) + 0.036 * this.puffs); cyy += this.shock.shrug; if (motion?.body && main > 0.01) { rotate(v0, 0, aimQ, 0, 0, 0, motion.body.shoulder * main); cx += v0[0]; cyy += v0[1]; cz += v0[2]; } PAIR0[0] = from_[0]; PAIR0[1] = from_[1]; PAIR0[2] = from_[2]; qturn(q2, 0, PAIR0, UP, cx + rx * k, cyy + ry * k, cz + rz * k, 0, 1, 0); qmul(q2, 0, q2, 0, pose.q, cl * 4); rig.place(pose, cl, q2, 0); rig.joint(pose, cl); rig.joint(pose, ua);
       // Elbows hang down and out; the trigger elbow lifts a little when aiming a long gun.
-      const flare = main * zoom * (hold.kind === 'long' ? 0.35 : 0.1); rotate(v0, 0, pose.q, B.chest * 4, sgn * (0.42 - 0.2 * swung_ + flare), -0.85 + flare * 0.8, 0.28); const bent = Math.hypot(elbow[S][0], elbow[S][1], elbow[S][2]); if (own > 0.001 && bent > 0.004) for (let k = 0; k < 3; k++) v0[k] = mix(v0[k], elbow[S][k] / bent, own); if (own_ && on > 0) for (let k = 0; k < 3; k++) v0[k] = mix(v0[k], own_.pole[k], on); if (this.walk || newGait.on) this.steady(S, dt, x - pose.p[ua * 3], y - pose.p[ua * 3 + 1], z - pose.p[ua * 3 + 2]); rig.reach(pose, ua, B[`forearm${S}`], i, 'arm', S, x, y, z, v0[0], v0[1], v0[2]);
+      const flare = main * zoom * (hold.kind === 'long' ? 0.35 : 0.1); rotate(v0, 0, pose.q, B.chest * 4, sgn * (0.42 - 0.2 * swung_ + flare), -0.85 + flare * 0.8, 0.28); const bent = Math.hypot(elbow[S][0], elbow[S][1], elbow[S][2]); /* The arm with the rifle too: its hand alone does not say where the elbow is, and it hung straight down between two swings. */ const led = S === 'R' && !lefty && !small ? Math.max(own, low * runsFree * (1 - this.bare)) : own; if (led > 0.001 && bent > 0.004) for (let k = 0; k < 3; k++) v0[k] = mix(v0[k], elbow[S][k] / bent, led); if (own_ && on > 0) for (let k = 0; k < 3; k++) v0[k] = mix(v0[k], own_.pole[k], on); if (laid) { const into = mix(-0.35, 0.55, smooth(0.35, 0.6, wall.out)); v0[0] = mix(v0[0], -N3[0] * into - U3[0] * 0.5, laid); v0[1] = mix(v0[1], -0.8, laid); v0[2] = mix(v0[2], -N3[2] * into - U3[2] * 0.5, laid); } if (this.walk || newGait.on) this.steady(S, dt, x - pose.p[ua * 3], y - pose.p[ua * 3 + 1], z - pose.p[ua * 3 + 2]); rig.reach(pose, ua, B[`forearm${S}`], i, 'arm', S, x, y, z, v0[0], v0[1], v0[2]);
       rig.place(pose, i, q1, 0); rig.joint(pose, i);
       // The turn of the wrist is shared with the forearm.
       const f = B[`forearm${S}`], ax_ = rig.bone[`fore${S}`]; qinvmul(q2, 0, pose.q, f * 4, q1, 0); const d = q2[0] * ax_[0] + q2[1] * ax_[1] + q2[2] * ax_[2], n = Math.hypot(d, q2[3]) || 1, sign = q2[3] < 0 ? -1 : 1; let half = 2 * Math.atan2((d * sign) / n, (q2[3] * sign) / n) * 0.75; half = clamp(half, -1.6, 1.6); qaxis(pose.local, B[`twist${S}`] * 4, ax_[0], ax_[1], ax_[2], half);
-      this.fingers(S, p.weapon, main, loose, fist, main > 0.5 ? (this.sinceShot < 0.1 ? 1 : zoom > 0.5 || this.sinceShot < 1 ? 0.8 : 0) : 0, own * onGround(pose.p[i * 3 + 1], q1, rig, S), own_ ? own_.wall * on : 0, main < 0.5 && clock ? carries(p.weapon, clock) : 0);
+      this.fingers(S, p.weapon, main, loose, fist, main > 0.5 ? (this.sinceShot < 0.1 ? 1 : zoom > 0.5 || this.sinceShot < 1 ? 0.8 : 0) : 0, own * onGround(pose.p[i * 3 + 1], q1, rig, S), Math.max(own_ ? own_.wall * on : 0, laid), main < 0.5 && clock ? carries(p.weapon, clock) : 0);
       // The top of the upper arm swings with it but does not twist.
       const up = rig.bone[`upper${S}`], r = B[`rootarm${S}`] * 4; const w0 = pose.local[ua * 4] * up[0] + pose.local[ua * 4 + 1] * up[1] + pose.local[ua * 4 + 2] * up[2], a0 = 2 * Math.atan2(w0, pose.local[ua * 4 + 3]); qaxis(q0, 0, up[0], up[1], up[2], -a0); qmul(pose.local, r, pose.local, ua * 4, q0, 0);
     }
@@ -658,19 +873,21 @@ export class Animator {
    * At ease: long guns hang in the right hand beside the leg, the other arm swings free. 3 s after the last aim, shot or blow, and only while
    * nobody dangerous is near. The gun comes up at once: the shot is never late, only the picture of the arm.
    */
-  private carries = 0; private quiet = 0; private lifts = 0; private strolls = 1; private paused = 9;
+  private carries = 0; private quiet = 0; private lifts = 0; private strolls = 1;
   /** A gun that hangs in the hand points forwards and to the ground, whatever the wrist of the take does, and swings with the arm a little. */
   private hangs(Q: Flat, much: number, hold: Hold) { const long = hold.kind === 'long' || hold.kind === 'pole', d = long ? this.dash : 0; rotate(v1, 0, this.pose.q, B.chest * 4, 0, 0, -1); const chest = Math.atan2(-v1[0], -v1[2]); rotate(v1, 0, Q, 0, 0, 0, -1); const yaw = Math.atan2(-v1[0], -v1[2]), up = Math.asin(clamp(v1[1], -1, 1)); qeuler(q0, 0, clamp(yaw, -0.5, 0.5) * 0.35 * (1 - d) - 0.06 + d * (chest * 0.75 + 0.14) + this.hang[0] * (1 + d * 2), clamp(up, -1.2, 0.6) * 0.3 * (1 - d) - (long ? mix(0.62, 0.52, d) : 0.95) + this.hang[1] * 3, 0.12); qblend(Q, 0, Q, 0, q0, 0, 0.85 * much); }
   /**
    * An arm that runs: elbow at about a right angle, the hand passes the hip and comes up to the chest, the upper arm no further out than 30
    * degrees, each against the leg of its side. Written over the hands of the take, because a man in a studio hardly uses his.
    */
+  private tilt = new Float32Array(2); private inBend = 0; /** 0 to 1: somebody stands so near that the barrel has to go up. */ private tight = 0;
   private pump(S: Side, much: number, speed: number, swings = 1, beside = 0) {
-    const { rig, pose } = this, sgn = S === 'R' ? 1 : -1, l1 = rig.length[`upper${S}`], l2 = rig.length[`fore${S}`], beat = this.pumps * sgn, a = mix(-0.12, 0.12, beside) + beat * swings * mix(0.5, 0.86, clamp((speed - 3) / 3)), o = B[`upperarm${S}`] * 3, c = Math.cos(a), n = Math.sin(a);
+    const { rig, pose } = this, sgn = S === 'R' ? 1 : -1, l1 = rig.length[`upper${S}`], l2 = rig.length[`fore${S}`], beat = this.pumps * sgn, held = (this.walk?.brake ?? 0) * (beside ? smooth(0.8, 3.6, speed) : smooth(0.2, 1.4, speed)), /* In a bend his chest is turned to the lens and a hand that swings high looks like a greeting: it stays low. */ bends = this.inBend * (1 - this.dash), a = mix(mix(mix(-0.12, -0.7, this.dash), mix(0.12, -0.6, this.dash), beside) + beat * swings * (1 + (this.walk?.treads ?? 0) * (1 - this.dash) * 0.45) * (1 - (beat > 0 ? 0.55 : 0.2) * bends) * mix(0.62, mix(1, beside ? 2.5 : 0.85, this.dash), clamp((speed - 3) / 3)) * this.alive, beside ? 0.05 : 0.42, held * 0.5), o = B[`upperarm${S}`] * 3, c = Math.cos(a), n = Math.sin(a);
     // Forwards is -z. In a sprint the elbow goes out as it goes back and the hand comes in front of the chest: only that is seen from behind.
     // The upper arm swings about the shoulder, the forearm stands on it and closes a little in front.
+    // Sprinting the arms work behind him: the elbow goes back past the pack and hardly comes before the ribs, and the hand hangs under it (RDR2 from behind, elbows up and down 50 and 39 % of the trunk; he 43 and 36).
     // `beside`: it carries a long gun past the hip. In front of the belly nobody behind him would see that he has one.
-    const w = mix(mix(0.46, 0.36 - 0.24 * n, this.dash), 0.4, beside), h_ = Math.sqrt(1 - w * w), ux = sgn * w, uy = -c * h_, uz = -n * h_, e = mix(0.12 + 0.3 * Math.max(0, n), -0.85, beside), fx = sgn * mix(-0.16 - 0.3 * Math.max(0, n), 0.1, beside), fy = n * Math.cos(e) + c * Math.sin(e), fz = -c * Math.cos(e) + n * Math.sin(e), l = Math.hypot(fx, fy, fz), P = handP[S], E = elbow[S], x = ux * l1 + (fx / l) * l2, y = uy * l1 + (fy / l) * l2, z = uz * l1 + (fz / l) * l2;
+    const w = mix(mix(mix(0.42 - 0.08 * n, 0.36 - 0.08 * n, this.dash), mix(0.4 - 0.1 * n, 0.42 - 0.1 * n, this.dash), beside), beside ? 0.5 : 0.8, held * (beside ? 0.8 : 1)), h_ = Math.sqrt(1 - w * w), ux = sgn * w, uy = -c * h_, uz = -n * h_, e = mix(0.12 - 0.27 * this.dash - 0.38 * bends + 0.3 * Math.max(0, n) * (1 - bends) + 0.1 * Math.max(0, -n) * this.dash, -0.85 + OPENS[0] * Math.max(0, n) + mix(OPENS[1], 0.3, this.dash) * Math.max(0, -n), beside), fx = sgn * mix(-0.16 - 0.3 * Math.max(0, n) + 0.06 * Math.max(0, -n) * this.dash, 0.1 - 0.1 * Math.max(0, -n) * this.dash, beside), fy = n * Math.cos(e) + c * Math.sin(e), fz = -c * Math.cos(e) + n * Math.sin(e), l = Math.hypot(fx, fy, fz), P = handP[S], E = elbow[S], x = ux * l1 + (fx / l) * l2, y = uy * l1 + (fy / l) * l2, z = uz * l1 + (fz / l) * l2;
     P[0] = mix(P[0], pose.p[o] + x, much); P[1] = mix(P[1], pose.p[o + 1] + y, much); P[2] = mix(P[2], pose.p[o + 2] + z, much); E[0] = mix(E[0], ux * l1 - x / 2, much); E[1] = mix(E[1], uy * l1 - y / 2, much); E[2] = mix(E[2], uz * l1 - z / 2, much);
     qturn(q2, 0, rig.forward[S], rig.fist[S], fx / l, fy / l, fz / l, -ux * 0.4, -uy, -uz); qblend(handQ[S], 0, handQ[S], 0, q2, 0, much);
   }
@@ -679,17 +896,28 @@ export class Animator {
    * From 5 metres a second a long gun goes into the right hand and the left arm runs, in danger too: that is what tells a sprint from a jog from
    * behind. Whoever aims, shoots or reloads has both hands back as quickly as from the carry at ease.
    */
-  private dash = 0; private dashes = false;
+  private dash = 0; private dashes = false; /** Metres the hand with the rifle was over his hips in the picture before. */ private slung = NaN;
+  /** Metres, in the world: the ground as his hips take it, over kerbs, stairs and blocks. They begin down before the game's own height falls and rise after it has jumped. A lens that keeps to this sees no hop. NaN while he does not walk. */
+  get floor() { const w = this.walk; return w?.on && w.weight > 0.5 ? w.strides.rides : NaN; }
   /** He leans on what stopped him: the left hand is free for it, see Touch in stage/film. In a door frame it goes there only if it holds nothing. */
-  get leans(): '' | 'along' | 'held' | 'frame' { return this.walk?.frame && this.frees > 0.5 ? 'frame' : this.brace > 0.05 || this.walk?.against === 'along' ? this.walk?.against ?? '' : ''; }
-  private brace = 0; private pumps = 1; /** How much the arms run. A wall takes his speed in one step, and the arms not. */ private frees = 0;
+  get leans(): '' | 'along' | 'held' | 'frame' { return this.walk?.against === 'held' && this.wall.k < 0.05 ? 'held' : ''; }
+  private wasAt = 0; private brace = 0; private pumps = 1; /** How much the arms run. A wall takes his speed in one step, and the arms not. */ private frees = 0;
+  /** Beside a wall and in a door the near hand leaves the gun: the left one always, the right one only while the left one can hold a long gun alone. */
+  private passes(dt: number, s: Shown, mode: string, world: World | null) {
+    const p = s.state, w = this.walk, may = !!w && w.on && w.weight > 0.5 && w.brake < 0.3 && w.against !== 'held' && mode === 'ground' && !p.aiming && !p.reloading && s.zoom < 0.05 && this.sinceShot > 1.5 && this.act === null && !p.arming && !p.carrying && !p.holding && p.dragging === undefined && !p.netTicks && this.swap >= 1 && p.stance === 'stand' && HOLDS[p.weapon].kind !== 'heavy' && s.seat === null && s.shoulder === 1;
+    // The floor may give way under him for one step of the simulation, in a crack or on a stair. His hand on the wall does not.
+    if (!w) return; const c = B.upperarmL * 3, since = this.wasAt - s.position[1]; this.wasAt = s.position[1]; // The shoulders are those of the last picture.
+    const rides = w.on && !Number.isNaN(w.strides.rides) ? w.strides.rides - s.position[1] : 0, high = rides + clamp((this.pose.p[c + 1] + this.pose.p[B.upperarmR * 3 + 1]) / 2 + (Math.abs(since) < 0.5 ? since : 0) - 0.13 - rides, 0.9, 1.35);
+    this.wall.step(dt, s.position, this.vx, this.vz, high, world?.blocked ? (x, y, z, r, h) => world.blocked(x, y, z, r, h) : undefined, may, may && (!!p.unarmed || (HOLDS[p.weapon].kind === 'long' && this.dash < 0.1 && this.carries * this.strolls < 0.3)), w.against === 'along', may && HOLDS[p.weapon].kind === 'long' && this.dash < 0.1, world && 'boxes' in world ? (x, y, z) => bare(world, x, y, z) : undefined);
+    this.glances = ease(this.glances, this.wall.looks(w.door), 14, dt); this.ducks = ease(this.ducks, w.frame ? 0.09 : 0, 12, dt);
+  }
   private relax(dt: number, s: Shown, mode: string) {
-    { const p = s.state, near = (this.walk?.against ?? '') !== '' && this.pace < 2.6 && mode === 'ground' && !p.aiming && !p.reloading && this.sinceShot > 0.7 && this.act === null && !p.arming && !p.carrying && p.dragging === undefined && p.stance === 'stand' && HOLDS[p.weapon].kind !== 'heavy' && s.seat === null; this.brace = ease(this.brace, near ? 1 : 0, near ? 7 : p.aiming || this.sinceShot < 0.2 ? 20 : 8, dt); }
-    { const p = s.state, may = this.walk && this.walk.weight > 0.3 && mode === 'ground' && !p.aiming && !p.reloading && s.zoom < 0.05 && this.sinceShot > 0.7 && !p.arming && p.dragging === undefined && !p.carrying && !p.netTicks && this.swap >= 1 && this.act === null && this.handsFull < 0.3 && p.stance === 'stand' && HOLDS[p.weapon].kind !== 'heavy' && s.seat === null; this.dashes = !!may && this.pace > (this.dashes ? 4.3 : 5); this.dash = ease(this.dash, this.dashes ? 1 : 0, this.dashes ? 7 : p.aiming || this.sinceShot < 0.2 ? 20 : 8, dt); }
+    { const p = s.state, near = ((this.walk?.against === 'held' && this.pace < 2.6) || (this.wall.S === 'L' && this.wall.state !== 'free' && this.wall.state !== 'back')) && mode === 'ground' && !p.aiming && !p.reloading && this.sinceShot > 0.7 && this.act === null && !p.arming && !p.carrying && p.dragging === undefined && p.stance === 'stand' && HOLDS[p.weapon].kind !== 'heavy' && s.seat === null; this.brace = ease(this.brace, near ? 1 : 0, near ? (this.wall.k > 0 ? 14 : 7) : p.aiming || this.sinceShot < 0.2 ? 20 : 8, dt); }
+    { const p = s.state, may = this.walk && this.walk.weight > 0.3 && mode === 'ground' && !p.aiming && !p.reloading && s.zoom < 0.05 && this.sinceShot > 0.7 && !p.arming && p.dragging === undefined && !p.carrying && !p.netTicks && this.swap >= 1 && this.act === null && this.handsFull < 0.3 && p.stance === 'stand' && HOLDS[p.weapon].kind !== 'heavy' && s.seat === null; this.dashes = !!may && this.pace > (this.dashes ? (this.walk!.brake > 0.2 ? 2.3 : 4.3) : 5); this.dash = ease(this.dash, this.dashes ? 1 : 0, this.dashes ? 7 : p.aiming || this.sinceShot < 0.2 ? 20 : 8, dt); }
     const p = s.state, busy = !this.walk || p.aiming || p.reloading || s.zoom > 0.05 || this.sinceShot < 3 || this.hurt > 0.05 || !!p.arming || p.dragging !== undefined || !!p.carrying || !!p.netTicks || this.swap < 1 || this.act !== null || !s.safe || mode !== 'ground' || p.stance !== 'stand' || HOLDS[p.weapon].kind === 'heavy' || s.seat !== null;
     this.quiet = busy ? 0 : this.quiet + dt; this.lifts = busy ? this.lifts + dt : 0; const on = this.quiet > (p.motion?.wish ? 0.4 : 3) + (this.sinceShot < 9 ? 1.5 : 0); this.carries = ease(this.carries, on ? 1 : 0, on ? 4.5 : mix(7, 22, smooth(0, 0.1, this.lifts)), dt);
-    // Slow because he turns back or has only just stopped is not strolling: the gun stays in both hands for a moment.
-    const w = this.walk?.wish, slow = this.pace < 2.3 && (!w || Math.hypot(w.x, w.z) < 2.3); this.paused = slow ? this.paused + dt : 0; this.strolls = ease(this.strolls, this.paused > 0.7 ? 1 : 0, slow ? 3.2 : 9, dt);
+    // As long as nobody dangerous is near he jogs as he walks. Only the wall on his right asks for that hand, and the left one takes the gun first.
+    this.strolls = ease(this.strolls, this.wall.asksR ? 0 : 1, this.wall.asksR ? 15 : 4, dt);
   }
 
   /**
@@ -723,15 +951,41 @@ export class Animator {
   }
 
   /** The mount in world space, for the combat module. */
+  /** On a floor that drives: is there room for him between its boards? */
+  private roomy(x: number, z: number) { const w = this.deck.walls; return x - w[0] > 0.24 && w[1] - x > 0.24 && z - w[2] > 0.24 && w[3] - z > 0.24; }
+  /** On the bed of a truck no shoe goes through the boards or the tailgate: heel and tip stay inside, whoever put the foot there, and the knee gives. */
+  private fence(s: Shown, cy: number, sy: number) {
+    const { rig, pose } = this, { p } = pose, w = this.deck.walls, X = (x: number, z: number) => s.position[0] + x * cy + z * sy, Z = (x: number, z: number) => s.position[2] - x * sy + z * cy, gap = (low: number, high: number, a: number, b: number) => (high > b - SHOE[2] ? b - SHOE[2] - high : low < a + SHOE[2] ? a + SHOE[2] - low : 0);
+    for (const S of ['L', 'R'] as const) {
+      const hip = B[`thigh${S}`], foot = hip + 2, toe = hip + 3, h = hip * 3, k = h + 3, f = h + 6, t = h + 9, fx = p[t] - p[f], fz = p[t + 2] - p[f + 2], l = Math.max(0.1, Math.hypot(fx, fz)), ux = fx / l, uz = fz / l, ax = p[f] - ux * SHOE[0], az = p[f + 2] - uz * SHOE[0], bx = p[t] + ux * SHOE[1], bz = p[t + 2] + uz * SHOE[1];
+      const x0 = X(ax, az), x1 = X(bx, bz), z0 = Z(ax, az), z1 = Z(bx, bz), dx = gap(Math.min(x0, x1), Math.max(x0, x1), w[0], w[1]), dz = gap(Math.min(z0, z1), Math.max(z0, z1), w[2], w[3]); if (!dx && !dz) continue;
+      q1.set(pose.q.subarray(foot * 4, foot * 4 + 4)); q2.set(pose.q.subarray(toe * 4, toe * 4 + 4)); const kx = p[k] - (p[h] + p[f]) / 2, ky = p[k + 1] - (p[h + 1] + p[f + 1]) / 2, kz = p[k + 2] - (p[h + 2] + p[f + 2]) / 2 - 0.03;
+      rig.reach(pose, hip, hip + 1, foot, 'leg', S, p[f] + dx * cy - dz * sy, p[f + 1], p[f + 2] + dx * sy + dz * cy, kx, ky, kz); rig.place(pose, foot, q1, 0); rig.joint(pose, foot); rig.place(pose, toe, q2, 0); rig.joint(pose, toe);
+    }
+  }
   private finish(s: Shown, cy: number, sy: number) {
-    const m = this.mountPosition; if (s.seat && s.seat.pose !== 'stand') return;
+    const m = this.mountPosition; /* On a floor that drives as well: whoever draws him puts it into the world with him. */ if (this.deck.on || s.seat && s.seat.pose !== 'stand') return;
     const x = m[0], z = m[2]; m[0] = s.position[0] + x * cy + z * sy; m[1] += s.position[1]; m[2] = s.position[2] - x * sy + z * cy; qaxis(q0, 0, 0, 1, 0, this.yaw); qmul(this.mountQuaternion, 0, q0, 0, this.mountQuaternion, 0);
   }
 }
+/** Metres from his middle to the one before him, within which a pistol, a short gun and a long one have no room any more. */
+const NEAR = [1, 1.2, 1.5] as const;
 /** From the hips to the top of the head and a finger's breadth of air, sitting upright. */
 const SITS = 0.885;
+/** Running sideways or backwards one takes short, quick steps, or the legs do the splits: seconds of a stride against forwards. How flat they are: LOW in motion/player.ts. */
+const TROT = 0.68;
 const STUNT = new Set(['hang', 'pull', 'leap', 'climb', 'squeeze', 'swept', 'held', 'lift', 'grip']);
 /** Actions that move the feet themselves. */
+/** Metres over the hips from which the hand with a long gun is held back, and how many more it gets at most. */
+const RIBS = [0.13, 0.05];
+/** Radians the elbow with a long gun closes in front of him, and opens behind him jogging and sprinting. Closing behind him as well, it kept the hand on one spot beside the hip (GTA V, gta5-moves 193.6 to 194.3 s). */
+const OPENS = [0.5, -0.2, -0.1] as const;
+/** Radians the trunk goes along with legs that lean at most, and how much of their lean. */
+const ALONG = [0.2, 0.9] as const;
+/** Metres the free hand goes out, up and back in the first fifth of a second. */
+const FLINGS = [0.17, 0.05, 0.24] as const;
+/** Metres a second the hand with the rifle rises over his hips while he sets off. */
+const SLINGS = 1.6;
 const WHOLE = new Set(['roll', 'getUp', 'kick']);
-const SPINE: [number, number][] = [[1, 0.3], [2, 0.62], [3, 1]], SAVED = new Float32Array(BONES * 4), UP = Float32Array.of(0, 1, 0), PAIR0 = new Float32Array(3), TARGETS = new Float32Array(10), ZERO = new Float32Array(3);
+const SPINE: [number, number][] = [[1, 0.3], [2, 0.62], [3, 1]], SAVED = new Float32Array(BONES * 4), UP = Float32Array.of(0, 1, 0), PAIR0 = new Float32Array(3), PAIR1 = new Float32Array(3), N3 = new Float32Array(3), U3 = new Float32Array(3), P3 = new Float32Array(3), TARGETS = new Float32Array(10), ZERO = new Float32Array(3);
 const q3save = (i: number) => { SAVED.set(q3, i * 4); };

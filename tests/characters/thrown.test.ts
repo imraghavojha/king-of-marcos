@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import { Body } from '../../src/client/characters/physical/body.ts';
+import { B, STORED } from '../../src/client/characters/players/data.ts';
 
 const folder = 'assets/built/characters/players';
 test('nobody is thrown into the air by what he falls against', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
@@ -23,6 +24,21 @@ test('a car takes him along and does not drive through him', { skip: existsSync(
     try { await run(name, 'b', { folder }); } finally { Body.prototype.show = show; }
     assert.ok(deep < 0.25, `${name}: his hips were ${deep.toFixed(2)} m inside of the car`); assert.ok(top < 1.9, `${name}: his hips were ${top.toFixed(2)} m up`);
   }
+});
+
+test('a car that never touches him takes his legs away at once', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
+  const { run } = await import('../../tools/characters/physical/course.ts'), show = Body.prototype.show; let frames = 0, legs = 0, low = 9;
+  Body.prototype.show = function (pose) { show.call(this, pose); if (this.state !== 'down') return; const p = this.out.p, t = ++frames / 60; if (frames === 18) legs = p[5 * 3 + 2] - (p[B.footL * 3 + 2] + p[B.footR * 3 + 2]) / 2; if (p[1] < 0.45) low = Math.min(low, t); };
+  let log: string[]; try { log = (await run('car-thrown', 'b', { folder })).log; } finally { Body.prototype.show = show; }
+  if (process.env.SAY) console.log({ legs, low });
+  // He is thrown towards minus z: after 0.3 s his feet are ahead of his head. Whoever is only pushed falls forward, head first.
+  assert.ok(log!.some((l) => l.includes('hit by the car'))); assert.ok(legs > 0.25, `after 0.3 s his feet are ${legs.toFixed(2)} m ahead of his head`); assert.ok(low < 0.6, `his hips are down after ${low.toFixed(2)} s`);
+});
+
+test('a car in the game itself turns him over its bonnet, it does not push him along upright', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
+  const { gait } = await import('../../src/shared/gait.ts'), { real } = await import('../../tools/characters/physical/real.ts'), show = Body.prototype.show, was = gait.on; gait.on = true;
+  try { for (const from of [0, 45, 90, 180, 270, 315]) { let frames = 0, up = 9, low = 9; Body.prototype.show = function (pose) { show.call(this, pose); if (this.state !== 'down') return; if (++frames === 27) up = this.out.p[B.head * 3 + 1] - this.out.p[1]; if (frames > 9) for (let i = 0; i < STORED; i++) low = Math.min(low, this.out.p[i * 3 + 1]); };
+    await real('car', from); if (process.env.SAY) console.log(from, up, low); assert.ok(up < 0.5, `from ${from}: 0.45 s after it his head is still ${up.toFixed(2)} m above his hips`); assert.ok(low > -0.1, `from ${from}: a joint of his is ${(-low).toFixed(2)} m inside of the road`); } } finally { Body.prototype.show = show; gait.on = was; }
 });
 
 test('over a low wall goes all of him, and none of him through it', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {

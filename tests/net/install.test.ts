@@ -119,6 +119,19 @@ const offlineReload = async (s: Awaited<ReturnType<typeof site>>, p: Page, paths
 };
 
 describe('install', { concurrency: 3 }, () => {
+  test('on a small computer the whole game comes slowly while somebody plays, and what the game asks for comes at once', async (t) => {
+    if (!browser) return t.skip('Chrome is not installed');
+    const s = await site('calm');
+    await s.context.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', { get: () => 4 }); });
+    const p = await s.visit(), began = Date.now(), whole = open(p).then(() => install(p)); await p.waitForTimeout(3000);
+    assert.equal(s.state.packBytes, 0, 'the first seconds of play belong to the game');
+    await p.waitForTimeout(15_000);
+    assert.ok(s.state.packBytes > 0 && s.state.packBytes < s.total * 0.6, `${s.state.packBytes} of ${s.total} bytes after a few seconds`);
+    const asked = Date.now(); await check(p, ['city/tiles/23.bin', 'city/tiles/11.bin']);
+    assert.ok(Date.now() - asked < 2500, `the game waited ${Date.now() - asked} ms`);
+    assert.equal(await whole, 'ok'); assert.ok(Date.now() - began > 20_000);
+    await check(p);
+  });
   test('a broken line and a corrupted copy still end in a verified install that opens offline', async (t) => {
     if (!browser) return t.skip('Chrome is not installed');
     const s = await site('faults');

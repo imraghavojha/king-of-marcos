@@ -8,6 +8,7 @@ import { heroId, placePanels, setPanels } from '../../../shared/city-load.ts';
 import { city, type CityHost, type Part, type Zone } from './api.ts';
 import { isBurnt, type Dress } from './occupation.ts';
 import type { PanelSpec } from './chunks.ts';
+import { CourseBed, drawnAt } from './carry.ts';
 import { Debris } from './debris.ts';
 import { createMaterials, type Materials } from './material.ts';
 import { Arena, type Field, type Lane, type Piece as ArenaPiece } from '../arena.ts';
@@ -55,6 +56,8 @@ class Buildings implements ClientModule, CityHost {
   private skylineLeft = 1;
   private readonly changedSky = new Set<Skyline>();
   debris!: Debris;
+  /** The big moving pieces, for the rubble that lies on them. */
+  private bed: CourseBed | null = null;
   private readonly changed = new THREE.Box3();
 
   async init(ctx: ClientContext) {
@@ -89,7 +92,9 @@ class Buildings implements ClientModule, CityHost {
       worker.onerror = (e) => console.error('City worker failed:', e.message);
       this.workers.push({ worker, busy: 0, loaded: new Set() });
     }
-    this.debris = new Debris(ctx.scene, materials.loose, ctx.tier, () => ctx.world, (building, panel) => this.spots.get(building)?.broken.has(panel) ?? false);
+    const course = ctx.level?.world.course;
+    if (course?.def.pieces?.length) this.bed = new CourseBed(course);
+    this.debris = new Debris(ctx.scene, materials.loose, ctx.tier, () => ctx.world, (building, panel) => this.spots.get(building)?.broken.has(panel) ?? false, this.bed);
     this.index.buildings.forEach((_, id) => materials.states.set(id, 2, 0.45));
     city.attach(this);
     void this.skyline();
@@ -211,7 +216,7 @@ class Buildings implements ClientModule, CityHost {
     spot.asked = true; spot.stale = false; spot.around = around;
     const { tile } = this.index.buildings[id];
     const rooms = around || spot.holes.length ? [...(around ? [{ at: around, radius: 20 }] : []), ...spot.holes.map((at) => ({ at, radius: 8 }))] : null;
-    const body = { kind: 'near', tile, data: null, heroes: await this.heroFiles([id], this.lane(tile), !!rooms), id, around: rooms, broken: this.gone(id), army: this.army.get(id) } satisfies Ask;
+    const body = { kind: 'near', low: this.ctx.tier === 'low', tile, data: null, heroes: await this.heroFiles([id], this.lane(tile), !!rooms), id, around: rooms, broken: this.gone(id), army: this.army.get(id) } satisfies Ask;
     const made = await this.build(body, this.lane(tile)) ?? await this.build({ ...body, heroes: await this.heroFiles([id], this.lane(tile)), data: await this.ctx.assets.buffer(tilePath(tile)) }, this.lane(tile));
     if (made && this.spots.get(id) === spot) { this.drop(spot.piece); spot.piece = this.show(made); this.blank(spot, this.gone(id)); }
     spot.asked = false;
@@ -269,6 +274,7 @@ class Buildings implements ClientModule, CityHost {
     }
     wanted.sort((a, b) => a.d - b.d);
     for (const w of wanted) { if (budget-- <= 0) break; w.run(); }
+    if (this.bed) { this.bed.clock = drawnAt(ctx, this.bed.course); this.bed.gone = (ctx.snapshot?.course ?? this.bed.course.state).gone; }
     this.debris.update(dt);
     this.swapMaterials(); this.arena.update();
     if (!this.changed.isEmpty()) { render.staticChanged(this.changed.clone()); this.changed.makeEmpty(); }
@@ -320,7 +326,7 @@ class Buildings implements ClientModule, CityHost {
     for (let p = 0; p < b.panels; p++) if (!wanted.has(p)) others.push(p);
     const middle = [0, 1, 2].map((n) => (b.min[n] + b.max[n]) / 2) as Vec3, radius = Math.hypot(...b.max.map((v, n) => v - b.min[n]));
     const data = () => this.ctx.assets.buffer(tilePath(tile));
-    const near = { kind: 'near', tile, id, around: [{ at: middle, radius }], broken: others, army: this.army.get(id) } satisfies Partial<Ask>;
+    const near = { kind: 'near', low: this.ctx.tier === 'low', tile, id, around: [{ at: middle, radius }], broken: others, army: this.army.get(id) } satisfies Partial<Ask>;
     const made = await this.build({ ...near, data: await data(), heroes: await this.heroFiles([id], lane, true) }, lane);
     const list = await this.ask({ kind: 'panels', tile, id, panels: [...panels], data: await data() }, lane);
     if (!made) return null;
@@ -346,7 +352,7 @@ class Buildings implements ClientModule, CityHost {
     if (away) { if (spot) this.blank(spot, panels); this.blankFar(this.tiles.get(this.index.buildings[id].tile), id, panels); }
     this.touch(id);
   }
-  rubble(specs: PanelSpec[], seed: number, push: Vec3, dusty = true) { this.debris.spawn(specs, seed, push, null, dusty); }
+  rubble(specs: PanelSpec[], seed: number, push: Vec3, dusty = true) { this.debris.spawn(specs, seed, push, null, dusty, true); }
   light(building: string | number, share: number) { this.materials.states.set(typeof building === 'string' ? heroId(this.index, building) : building, 2, share); }
   zones(zones: readonly Zone[]) {
     this.index.buildings.forEach((b, id) => {

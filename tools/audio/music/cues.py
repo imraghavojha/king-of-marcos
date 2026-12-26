@@ -1,6 +1,7 @@
 """The score. Three original themes carry it: HOME (the roommates, pentatonic, slide guitar and fiddle),
 HOST (the army, narrow and modal, sung in fifths) and KING (a rising fifth). Each cue is a set of sections
 that can follow each other in any allowed order; each section is split into bed / pulse / lead / power stems."""
+from math import log10
 from music.arr import Section
 
 H1 = 'A4:1.5 C5:.5 D5:2 | C5:1 A4:1 G4:2 | F4:1.5 G4:.5 A4:1 C5:1 | G4:4'
@@ -47,33 +48,42 @@ def approach(i):
 
 # ---------------------------------------------------------------- combat, D minor, 138
 OST = ['0010021001200210', '0.00100.0.002010', '0020^00102001020', '00.00.10.0020010']
+TURN = {'combat': (3, 9, 11), 'seven': (2,)}
 def combat(i):
     P = ['Dm Dm Dm C Bb Bb C C', HOSTP, 'Dm Dm F F Gm Gm A A', 'Bb Bb C C Dm Dm Dm Dm', 'Dm Eb Dm C Dm Eb Gm A', 'Gm Gm Dm Dm Bb C Dm Dm', 'Dm Dm Dm Dm C C Bb A',
          'Gm Gm Eb Eb F F D D', 'Dm C Bb C Dm C Bb A', 'Eb Eb Dm Dm Eb F Gm A', 'Dm Dm Gm Gm C C F A', 'Dm Bb F C Dm Bb Gm A'][i]
     s = Section(f'combat{i}', 138, 4, 8, P, wet=.8)
-    s.put('bed', s.sub(26, .5, 420, '9.7.8.7.', 2), -26, -20); s.put('bed', s.pad('vcT', 50, 2, .5, 3, hold=2), -28, -8); s.put('bed', s.gurdy(50, .6, '7..4..6.'), -30, -12)
-    s.put('pulse', s.ost('vcS', 38, OST[i % 4], 4, .7, 4, -.3), -23, -9); s.put('pulse', s.ost('vlaS', 50, OST[(i + 1) % 4], 4, .6, 3, .35), -26, -8)
-    if i in (2, 4, 6, 7, 9, 11): s.put('pulse', s.ost('vlnS', 62, OST[(i + 2) % 4], 4, .6, 3, .1), -28, -7)
-    G = [{'taiko': '9..5..7.9..5.77.', 'frame': '3.363.363.363636'}, {'taiko': '9.....7...8.5...', 'frameM': '6.446.446.446.55', 'tamb': '....5.......5...'}, {'taiko': '9..8..8.8..8.8.8', 'snare': '3.3.r.3.3.3.r.33'}, {'gran': '9.......8.......', 'taiko': '..6.6.6...6.6.66', 'stick': '4.434.434.434.44'}, {'taiko': '9.7.9..79.7.9777', 'dark': '4.4.4.4.4.4.4.4.', 'anvil': '....6.......6...'}, {'taiko': '9..5..7.', 'frame': '5.46', 'march': '....r.......6.r.'}, {'taiko': '9...............', 'frame': '6..4..5.6..4..5.'},
-         {'taiko': '9...8.8.9...8.88', 'snare': '3.r.3.3.3.r.3.33', 'brake': '....5.......5...'}, {'gran': '9.....8.9.......', 'frame': '5.445.445.445.45', 'clap': '....5.......5...'}, {'taiko': '9999....8888..77', 'frameM': '....4.44....4444'}, {'taiko': '9..5..9.7..5..8.', 'dar': '5.445.445.445.45'}, {'taiko': '9..7..8.9..7.888', 'stick': '4.44', 'tamb': '....5.......5...'}][i]
-    s.put('pulse', s.perc(G), -20, -9)
-    if i in (0, 1): s.put('lead', s.tune('horn', HOST, 0, .8, 5, 12, vib=.03, glide=.02), -23, -5); s.put('lead', s.sing(HOST, .7, 'oa', 'm', 10, fifth=True), -25, -4)
+    # What the bows do changes every bar or two, and so does how hard.
+    arc = ((.45, .6, .8, .9, .5, .7, .85, 1), (.35, .4, .6, .75, .95, .8, .5, .9), (.8, .5, .9, .6, .4, .65, .9, 1), (.4, .7, 1, .85, .45, .6, .8, 1), (.3, .55, .7, .9, 1, .75, .45, .9), (.6, .9, 1, .7, .35, .6, .85, .95))[i % 6]
+    # Everybody breathes with them. In one bar of the eight nearly everything is gone.
+    hole = (4, 0, 4, 4, 7, 4)[i % 6]; wave = [(0, 20 * log10(arc[0]))] + [((b + k) / 8, 26 * log10(v) - (9 if b == hole else 0)) for b, v in enumerate(arc) for k in (.12, .88)] + [(1.3, 0)]
+    s.put('bed', s.sub(26, .5, 420, '9.7.8.7.', 2), -29, -20, swell=wave); s.put('bed', s.pad('vcT', 50, 2, .5, 3, hold=2), -29, -8, swell=wave); s.put('bed', s.gurdy(50, .6, '7..4..6.'), -32, -12)
+    s.bows(i, OST[i % 4], OST[(i + 1) % 4], ('sssllstt', 'ppssslls', 'slslssst', 'ttsslsss', 'pslslltt', 'llssttss')[i % 6],
+           arc, -22)
+    if i in (2, 4, 7, 9, 11): s.put('pulse', s.ost('vlnS', 62, OST[(i + 2) % 4], 4, .6, 3, .1, only=(2, 3, 6, 7) if i % 2 else (4, 5, 7)), -28, -7)
+    G = [{'taiko': '9..5..7.9..5.77.', 'frame': '3.363.363.363636'}, {'taiko': '9.....7...8.5...', 'frameM': '6.446.446.446.55'}, {'taiko': '9..8..8.8..8.8.8', 'snare': '3.3.r.3.3.3.r.33'}, {'gran': '9.......8.......', 'taiko': '..6.6.6...6.6.66', 'stick': '4.434.434.434.44'}, {'taiko': '9.7.9..79.7.9777', 'dark': '4.4.4.4.4.4.4.4.'}, {'taiko': '9..5..7.', 'frame': '5.46', 'march': '....r.......6.r.'}, {'taiko': '9...............', 'frame': '6..4..5.6..4..5.'},
+         {'taiko': '9...8.8.9...8.88', 'snare': '3.r.3.3.3.r.3.33'}, {'gran': '9.....8.9.......', 'frame': '5.445.445.445.45', 'clap': '....5.......5...'}, {'taiko': '9999....8888..77', 'frameM': '....4.44....4444'}, {'taiko': '9..5..9.7..5..8.', 'dar': '5.445.445.445.45'}, {'taiko': '9..7..8.9..7.888', 'stick': '4.44'}][i]
+    s.put('pulse', s.perc(G), -20, -9, swell=wave)
+    if i in (0, 1): s.put('lead', s.tune('horn', HOST, 0, .5, 2, 12, vib=.03, glide=.02), -27, -3); s.put('lead', s.sing(HOST, .7, 'oa', 'm', 10, fifth=True), -25, -4)
     if i == 2: s.put('lead', s.tune('fiddle', 'D5:.5 E5:.5 F5:1 E5:.5 D5:.5 A4:1 | D5:.5 E5:.5 F5:.5 G5:.5 A5:2 | F5:.5 G5:.5 A5:1 G5:.5 F5:.5 C5:1 | F5:.5 E5:.5 D5:.5 C5:.5 A4:2 | G4:.5 A4:.5 Bb4:1 D5:1 G5:1 | F5:.5 D5:.5 Bb4:1 G4:2 | A4:.5 C#5:.5 E5:1 A5:1 G5:1 | E5:4', 0, .8, 2, 0, glide=.03), -24, -6)
     if i == 3: s.put('lead', s.choir(62, 4, .8, 'a', 'f', 9), -25, -3); s.put('lead', s.tune('vln', 'D5:4 F5:4 E5:4 G5:4 F5:2 G5:2 A5:4 D6:8', 0, .8, 5, 0, vib=.1), -24, -4)
     if i == 4: s.put('lead', s.bari('D2:.75 D2:.75 F2:.5 D2:1 C2:1 | Eb2:.75 Eb2:.75 G2:.5 Eb2:2 | D2:.75 D2:.75 F2:.5 A2:1 G2:1 | C2:.75 C2:.75 E2:.5 G2:2 | D2:.75 D2:.75 F2:.5 D2:1 C2:1 | Eb2:.75 Eb2:.75 G2:.5 Bb2:2 | G2:.75 G2:.75 Bb2:.5 G2:2 | A2:1.5 G2:.5 E2:2', 0, .85, 0, 4), -22, -12)
     if i == 5: s.put('lead', s.slide(H1 + ' | ' + H2, 0, .75), -23, -5); s.put('lead', s.tune('fiddle', H1 + ' | ' + H2, 0, .7, 2, 0, glide=.05), -27, -5)
     if i == 6: s.put('lead', s.sing('D3:3 Eb3:1 D3:4 F3:3 Eb3:1 D3:4 E3:3 F3:1 E3:4 F3:2 D3:2 E3:4', .5, 'u', 'm', 10), -26, -2)
-    if i == 7: s.put('lead', s.tune('tbn2', 'G3:3 Bb3:1 | D4:3 C4:1 | Bb3:2 G3:2 | Eb4:4 | C4:3 D4:1 | A3:4 | D4:2 C4:1 A3:1 | F#3:4', 0, .9, 6, 0, vib=0, glide=.02), -22, -6); s.put('lead', s.tune('vlnT', 'G5:4 Bb5:4 G5:4 Bb5:4 A5:4 C6:4 A5:4 F#5:4', 0, .7, 4), -28, -4)
+    if i == 7: s.put('lead', s.tune('vc', 'G3:3 Bb3:1 | D4:3 C4:1 | Bb3:2 G3:2 | Eb4:4 | C4:3 D4:1 | A3:4 | D4:2 C4:1 A3:1 | F#3:4', 0, .9, 6, 0, vib=.08, glide=.03), -22, -6); s.put('lead', s.tune('vlnT', 'G5:4 Bb5:4 G5:4 Bb5:4 A5:4 C6:4 A5:4 F#5:4', 0, .7, 4), -28, -4)
     if i == 8: s.put('lead', s.bari(' '.join(['D2:.5 D2:.5 -:.5 F2:.5 D2:.5 A2:.5 G2:1', 'C2:.5 C2:.5 -:.5 E2:.5 C2:.5 G2:.5 E2:1', 'Bb1:.5 Bb1:.5 -:.5 D2:.5 Bb1:.5 F2:.5 D2:1', 'C2:.5 C2:.5 -:.5 E2:.5 G2:1 E2:1', 'D2:.5 D2:.5 -:.5 F2:.5 D2:.5 A2:.5 G2:1', 'C2:.5 C2:.5 -:.5 E2:.5 C2:.5 G2:.5 E2:1', 'Bb1:.5 Bb1:.5 -:.5 D2:.5 F2:1 G2:1', 'A2:1 C#3:1 E3:2']), 0, .85, 0, 3.6), -22, -11); s.put('lead', s.tune('erhu', '-:16 A4:.5 D5:.5 F5:1 E5:.5 D5:.5 C5:1 | E5:1 C5:.5 G4:.5 C5:2 | D5:.5 F5:.5 D5:1 Bb4:2 | C#5:2 A4:2', 0, .8, glide=.04), -24, -6)
     if i == 9: s.put('lead', s.sing('Eb3:4 G3:4 D3:4 F3:4 Eb3:3 F3:1 F3:4 G3:3 Bb3:1 A3:4', .85, 'aeo', 'm', 12, fifth=True), -23, -3); s.put('lead', s.tune('horn', 'Eb4:4 G4:4 F4:4 A4:4 Bb4:4 A4:4 D5:4 C#5:4', 0, .85, 5), -25, -5)
     if i == 10: s.put('lead', s.tune('fiddle', 'D5:.5 C5:.5 A4:1 C5:.5 D5:.5 F5:1 | A5:1 G5:.5 F5:.5 D5:2 | G5:.5 F5:.5 D5:1 Bb4:.5 D5:.5 G5:1 | Bb5:1 A5:1 G5:2 | E5:.5 G5:.5 C6:1 G5:.5 E5:.5 C5:1 | E5:1 D5:1 C5:2 | F5:.5 A5:.5 C6:1 A5:1 F5:1 | E5:2 C#5:2', 0, .85, 2, 0, glide=.03), -23, -6)
     if i == 11: s.put('lead', s.tune('vln', 'D5:3 F5:1 | Bb5:4 | A5:3 F5:1 | G5:2 E5:2 | F5:3 A5:1 | D6:4 | Bb5:2 G5:2 | C#6:4', 0, .9, 6), -23, -4); s.put('lead', s.tune('horn', 'D4:4 F4:4 C4:4 E4:4 D4:4 F4:4 G4:4 A4:4', 0, .9, 6), -24, -4); s.put('lead', s.choir(65, 4, .85, 'a', 'f', 10), -26, -2)
-    big = i not in (6,)
-    s.put('power', s.pad('horn', 57, 3, .85 if big else .5, 4, env=((0, 1), (.3, .75), (1, .9)), hold=2), -23 if big else -30, -6); s.put('power', s.pad('tbn', 50, 3, .85 if big else .4, 3, env=((0, 1), (.3, .7), (1, .9)), hold=2), -24 if big else -31, -7)
-    s.put('power', s.bass('tuba', 26, .8, ((0, 1.5), (1.5, .5), (2, 2)), 2), -24, -10)
-    if big: s.put('power', s.braam(0, 26, 3), -19, -6); s.put('power', s.one('clash', 0, 0, .7), -30, -5)
-    if i in (3, 5): s.put('power', s.tune('tpt', 'D5:3 C5:1 | D5:4 | E5:3 D5:1 | E5:4 | F5:3 E5:1 | D5:4 | A4:2 C5:2 | D5:4' if i == 3 else 'G4:3 A4:1 | Bb4:4 | A4:3 G4:1 | F4:4 | D5:3 C5:1 | E5:4 | F5:2 E5:2 | D5:4', 0, .8, 3, 0, vib=.02), -25, -5)
-    s.put('power', s.riser(6, 8), -30, -6)
+    # The whole brass belongs to the moment in which it turns (TURN in src/client/audio/music.ts plays these three then, and only then). Otherwise the weight is wood, skin and low strings.
+    if i in TURN['combat']:
+        s.put('power', s.pad('horn', 57, 3, .85, 4, env=((0, 1), (.3, .75), (1, .9)), hold=2), -23, -6); s.put('power', s.pad('tbn', 50, 3, .85, 3, env=((0, 1), (.3, .7), (1, .9)), hold=2), -24, -7)
+        s.put('power', s.bass('tuba', 26, .8, ((0, 1.5), (1.5, .5), (2, 2)), 2), -24, -10); s.put('power', s.braam(0, 26, 3), -19, -6)
+    else:
+        s.put('power', s.ost('cbS', 26, ('0..0..0.0.......', '0.....0.0..0....', '0..0....0.0.....')[i % 3], 4, .85, 3, 0), -26, -9, swell=wave); s.put('power', s.ost('vc', 38, '0...', 1, .8, 4, -.2, 2.6, rel=.4, att=.02, looped=True), -26, -8, swell=UP)
+        s.put('power', s.perc([{'giant': '8.....6.8.......'}, {'gran': '8.........6.....'}, {'giant': '8..6....8..6..5.'}][i % 3]), -26, -8, swell=wave)
+    if i == 3: s.put('power', s.tune('tpt', 'D5:3 C5:1 | D5:4 | E5:3 D5:1 | E5:4 | F5:3 E5:1 | D5:4 | A4:2 C5:2 | D5:4' if i == 3 else 'G4:3 A4:1 | Bb4:4 | A4:3 G4:1 | F4:4 | D5:3 C5:1 | E5:4 | F5:2 E5:2 | D5:4', 0, .8, 3, 0, vib=.02), -25, -5)
+    if i in TURN['combat']: s.put('power', s.riser(6, 8), -31, -6)
     return s
 
 # ---------------------------------------------------------------- combat in seven, G minor, 7/8, eighth = 264
@@ -82,12 +92,13 @@ def seven(i):
     s = Section(f'seven{i}', 132, 3.5, 12 if i != 2 else 16, P, wet=.7)
     s.put('bed', s.gurdy(43, .7, '9..5..6.7.4.5.'), -26, -12); s.put('bed', s.sub(31, .5, 500, '9.6.7.8.6.8.6.', 4), -26, -20)
     s.put('pulse', s.ost('vcS', 43, '0.00100.0.1.2.', 4, .75, 4, -.2, accent=14), -23, -9); s.put('pulse', s.ost('cbS', 31, '0.....0...0...', 4, .8, 2), -25, -10)
-    s.put('pulse', s.perc([{'frame': '9..4..6.5.7.4.'}, {'taiko': '9.....7...7...', 'dar': '6.446.4.446.4.'}, {'taiko': '9..5..8.5.8.5.', 'snare': '..3...r.3...r.'}, {'taiko': '9.....8...8...', 'frameM': '5.445.4.545.44', 'anvil': '......6.......'}, {'taiko': '9.8.7.9.9.8.77', 'stick': '4.4.4.4.4.4.44'}][i]), -20, -10)
+    s.put('pulse', s.perc([{'frame': '9..4..6.5.7.4.'}, {'taiko': '9.....7...7...', 'dar': '6.446.4.446.4.'}, {'taiko': '9..5..8.5.8.5.', 'snare': '..3...r.3...r.'}, {'taiko': '9.....8...8...', 'frameM': '5.445.4.545.44'}, {'taiko': '9.8.7.9.9.8.77', 'stick': '4.4.4.4.4.4.44'}][i]), -20, -10)
     if i in (0, 4): s.put('lead', s.bari(' '.join((['G2:.75 G2:.75 Bb2:.5 C3:.5 Bb2:.5 G2:.5', 'G2:.75 G2:.75 F2:.5 D2:1 F2:.5'] if i == 0 else ['G2:.75 G2:.75 Bb2:.5 D3:.5 C3:.5 Bb2:.5', 'Ab2:.75 Ab2:.75 C3:.5 Eb3:1 C3:.5', 'G2:.75 G2:.75 Bb2:.5 G2:1.5', 'F2:.75 F2:.75 A2:.5 C3:1 A2:.5']) * (6 if i == 0 else 3)), 0, .85, 0, 4), -22, -12)
     if i == 1: s.put('lead', s.tune('erhu', ' '.join(['G4:1 Bb4:.5 A4:.5 G4:1.5', 'D5:1 C5:.5 Bb4:.5 C5:1.5', 'Eb5:1 D5:.5 C5:.5 Bb4:1.5', 'A4:1 Bb4:.5 A4:.5 F4:1.5'] * 3), 0, .8, 1, 0, glide=.04), -25, -6)
     if i == 2: s.put('lead', s.tune('horn', 'C4:3.5 Eb4:2 D4:1.5 Bb3:3.5 G3:3.5 G4:2 F4:1.5 Eb4:3.5 D4:7 C4:3.5 Eb4:2 G4:1.5 Bb4:3.5 G4:3.5 Ab4:2 G4:1.5 Eb4:3.5 F#4:7', 0, .85, 5, 0), -24, -5); s.put('lead', s.choir(60, 4, .75, 'a', 'm', 9), -26, -3)
     if i == 3: s.put('lead', s.tune('fiddle', ' '.join(['G4:.5 A4:.5 Bb4:1 D5:.5 C5:1', 'D5:.5 F5:.5 D5:1 Bb4:1.5', 'C5:.5 A4:.5 F4:1 A4:.5 C5:1', 'Eb5:.5 D5:.5 C5:1 G4:1.5', 'G4:.5 A4:.5 Bb4:1 D5:.5 G5:1', 'F5:.5 D5:.5 Bb4:1 D5:1.5', 'Eb5:.5 G5:.5 Eb5:1 Bb4:1.5', 'D5:1 F#4:1 A4:1.5', 'G4:3.5 Bb4:3.5 A4:3.5 G4:3.5']), 0, .85, 2, 0, glide=.03), -24, -6)
-    s.put('power', s.pad('tbn', 50, 3, .85, 4, env=((0, 1), (.4, .6), (1, .8))), -24, -7); s.put('power', s.bass('wartuba', 31, .85, ((0, 1.5), (1.5, 1), (2.5, 1)), 2), -24, -11); s.put('power', s.braam(0, 31, 2.5), -20, -6); s.put('power', s.pad('horn', 58, 3, .8, 4), -25, -6)
+    if i in TURN['seven']: s.put('power', s.pad('tbn', 50, 3, .85, 4, env=((0, 1), (.4, .6), (1, .8))), -24, -7); s.put('power', s.bass('wartuba', 31, .85, ((0, 1.5), (1.5, 1), (2.5, 1)), 2), -24, -11); s.put('power', s.braam(0, 31, 2.5), -20, -6); s.put('power', s.pad('horn', 58, 3, .8, 4), -25, -6)
+    else: s.put('power', s.ost('cbS', 31, '0..0..0.0.0...', 4, .85, 3), -23, -9); s.put('power', s.pad('vcT', 46, 2, .7, 4, env=((0, .4), (1, 1))), -26, -7, swell=UP); s.put('power', s.perc({'giant': '8.....6...7...'}), -23, -8)
     return s
 
 # ---------------------------------------------------------------- near defeat, D minor, 63
@@ -240,17 +251,15 @@ def stadium(i):
 
 # ---------------------------------------------------------------- the library, F lydian / A aeolian, 54, candlelight
 def library(i):
+    """Somebody who must not be heard. One string that trembles, and then nothing, for longer than is comfortable. No voices, no chords, no pulse."""
     P = ['Am Am Fmaj7 Fmaj7 Dm Dm Em Em', 'Dm Am/C Bb F/A Gm Dm/F E E', 'Am Em/G F C/E Dm Am/C Esus E', 'F F Em Em Dm Dm Am Am', 'Am'][i]
     s = Section(f'library{i}', 54, 4, 8, P, wet=1.7, hall='cathedral')
-    s.put('bed', s.pad('portative', 57, [2, 3, 3, 2, 1][i], .3, 1, hold=2), -41, -4); s.put('bed', s.sub(33, .3, 130), -42, -25)
-    if i in (1, 3): s.put('bed', s.choir(52, 2, .15, 'u', 'm', 6), -41, 0)
-    s.put('pulse', s.ost('cithara', 57, ['0...1...2...1...', '0.....1...2.....', '0...2...1...^0...', '0.......1.......', '0...............'][i], 4, .35, 1, .25), -40, -2)
-    M = 'A3:2 G3:1 A3:1 | C4:3 B3:1 | A3:2 G3:1 F3:1 | A3:4 | D3:2 F3:1 E3:1 | D3:4 | E3:2 G3:1 F3:1 | E3:4'
-    if i == 0: s.put('lead', s.sing(M, .25, 'oaeiu', 'm', 8, att=.12), -40, 2)
-    if i == 1: s.put('lead', s.tune('recorder', '-:2 D4:1 E4:1 F4:3 E4:1 D4:4 C4:4 Bb3:2 D4:2 A3:4 -:2 B3:1 D4:1 E4:4', 0, .4, vib=.06, att=.1, rel=.7), -40, 0)
-    if i == 2: s.put('lead', s.tune('psaltery', 'E5:6 D5:2 C5:4 E5:4 A4:6 C5:2 B4:4 G#4:4', 0, .35, vib=0, att=.25, rel=1.2), -43, 0); s.put('lead', s.bells('-:16 E4:16', vel=.3), -46, 0)
-    if i == 3: s.put('lead', s.slide('-:4 C5:2 (A4):2 -:4 B4:2 (G4):2 -:4 A4:2 F4:2 E4:8', 0, .3), -40, 0)
-    s.put('power', s.pad('vcT', 45, 2, .3, 3, hold=2), -35, -5, swell=UP); s.put('power', s.ost('cbS', 33, '0.......0.0.....', 4, .4, 2), -34, -6); s.put('power', s.pad('vlnT', 69, 2, .25, 3, hold=2), -38, -3, swell=UP)
+    s.put('bed', s.sub(33, .3, 110), -46, -25, swell=[[(0, -30), (.2, 0), (.45, -30), (1, -30)], [(0, -30), (.5, -30), (.75, 0), (1, -24)], [(0, 0), (.25, -30), (1, -30)], [(0, -30), (.3, -4), (.5, -30), (.8, -30), (1, -6)], [(0, -30), (.6, -8), (1, -30)]][i])
+    s.put('lead', s.alone(*[('celloSolo', '-:3 E4:5 -:11 F4:4 (E4):3 -:6'), ('fiddle', '-:9 A4:6 -:8 Bb4:5 -:4'), ('celloSolo', '-:1 A3:7 -:12 C4:3 B3:6 -:3'), ('fiddle', '-:5 E5:4 -:13 D5:6 -:4'), ('celloSolo', '-:12 E4:9 -:11')][i], .3, .65, [-.35, .4, -.2, .25, 0][i]), -40, 1)
+    # A second one, a half tone beside it, for one breath.
+    s.put('lead', s.alone(*[('fiddle', '-:21 F5:3 -:8'), ('celloSolo', '-:24 A3:4 -:4'), ('fiddle', '-:22 C5:3 -:7'), ('celloSolo', '-:20 Eb4:3 -:9'), ('fiddle', '-:17 F5:3 -:12')][i], .22, .8, [.45, -.4, .3, -.45, .4][i]), -45, 2)
+    s.put('pulse', s.tune('cithara', ['A2:16 -:12 E3:4', '-:18 D3:14', '-:9 A2:14 -:9', 'F2:20 -:4 E2:8', '-:6 A2:26'][i], 0, .3, vib=0, att=.002, rel=2.5, looped=False), -45, 0)
+    s.put('power', s.pad('cb', 33, 1, .25, 1, only=[(6, 7), (3,), (7,), (2, 7), (5,)][i], env=((0, .1), (.7, 1), (1, .2))), -38, -4)
     return s
 
 # ---------------------------------------------------------------- still water: fog, no pulse, whole-tone drift, 50
@@ -327,5 +336,5 @@ def hits(i):
 
 # cue: (builder, sections, loudness of the whole cue in LUFS with all stems open, bars between exits)
 CUES = {'dread': (dread, 6, -31), 'approach': (approach, 5, -24), 'combat': (combat, 12, -17), 'seven': (seven, 5, -17), 'defeat': (defeat, 4, -25), 'victory': (victory, 4, -21),
- 'quarter': (quarter, 5, -18), 'champion': (champion, 5, -17), 'herald': (herald, 5, -18), 'archivist': (archivist, 5, -18), 'king': (king, 6, -16.5), 'captains': (captains, 5, -17), 'stadium': (stadium, 5, -18), 'library': (library, 5, -33),
+ 'quarter': (quarter, 5, -18), 'champion': (champion, 5, -17), 'herald': (herald, 5, -18), 'archivist': (archivist, 5, -18), 'king': (king, 6, -16.5), 'captains': (captains, 5, -17), 'stadium': (stadium, 5, -18), 'library': (library, 5, -36),
  'water': (water, 3, -33), 'chase': (chase, 5, -17.5), 'theme': (theme, 4, -23), 'finale': (finale, 7, -19), 'hits': (hits, 6, -17)}

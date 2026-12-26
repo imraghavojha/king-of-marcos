@@ -1,8 +1,9 @@
 import { chest, stepUnder, stillUnder, TALL } from './under.ts';
+import { borne, fall, G, hurl, jerked, pull as takes, struck, taken } from './bodies.ts';
 import { drop, grab, stepStunt, swept } from './stunts.ts';
 import { vehicleHeight, withinVehicle } from './vehicle.ts';
 import { TICK_DT as dt } from './constants.ts';
-import { drive, facing, gait, PACE, packWish, stagger, steepness } from './gait.ts';
+import { drive, facing, gait, PACE, packWish, REEL, reel, reeling, stagger, steepness } from './gait.ts';
 import { Button as B, type InputFrame, type PlayerState, type Vec3 } from './types.ts';
 
 export interface MovementWorld {
@@ -21,6 +22,8 @@ export interface MovementWorld {
   climbExit?(x: number, y: number, z: number, dx: number, dz: number): Vec3 | undefined;
   missingRoof?(x: number, y: number, z: number): boolean;
   wavePush?(x: number, y: number, z: number): number;
+  /** What he lies on, for how it rubs. */
+  surfaceBelow?(x: number, y: number, z: number): import('./types.ts').SurfaceId | undefined;
   /** Everybody who plays. */
   crew?: readonly Pick<PlayerState, 'id' | 'position' | 'velocity' | 'health' | 'vehicle'>[];
   ladder?(x: number, y: number, z: number): boolean;
@@ -48,12 +51,13 @@ export interface Motion {
  */
 export const inOtherHands = (p: Pick<PlayerState, 'draggedBy' | 'hooked' | 'stunt'>) =>
   p.draggedBy !== undefined || p.hooked !== undefined || p.stunt?.kind === 'held' || p.stunt?.kind === 'lift' || p.stunt?.kind === 'carried';
-/** A blow, a blast or something heavy sends him that way, metres per second. He staggers about a tenth of a second's worth of it. */
-export function strike(p: PlayerState, vx: number, vz: number, up = 0) {
+/** A blow, a blast or something heavy sends him that way, metres per second. He staggers about a tenth of a second's worth of it. With `reels`
+ * he keeps his feet and catches himself within so many steps, see REEL in gait.ts. */
+export function strike(p: PlayerState, vx: number, vz: number, up = 0, reels = 0) {
   p.velocity[0] = vx;
   p.velocity[2] = vz;
   if (up) p.velocity[1] = up;
-  if (gait.on) (p.motion ??= newMotion()).thrown = 11;
+  if (gait.on) (p.motion ??= newMotion()).thrown = reels ? REEL.mark + Math.min(REEL.steps, reels) : 11;
 }
 /** Metres per second of somebody who has no reason to hurry. */
 export const STROLL = 1.5;
@@ -98,11 +102,13 @@ export function eyeHeight(p: PlayerState) {
 
 const spokes = Array.from({ length: 32 }, (_, j) => [Math.cos((j * Math.PI) / 16), Math.sin((j * Math.PI) / 16)]);
 const rings = [0.04, 0.09, 0.17, 0.27, 0.39, 0.54, 0.72, 0.95, 1.23, 1.54, 1.9, 2.3, 2.8, 3.4, 4.2, 5.2, 6.5, 8];
-function support(w: MovementWorld, x: number, z: number, limit: number) {
+export function support(w: MovementWorld, x: number, z: number, limit: number) {
   const h = w.groundHeight(x, z, limit);
   return w.vehicleTop ? Math.max(h, w.vehicleTop(x, z, limit)) : h;
 }
 
+/** Metres in a tick by which somebody who lies gets out of what stands over him. */
+const SQUIRMS = 0.04;
 /** Recover from an overlap caused by a moving object, spawn or correction.
  * Test the current storey first. Refine the first clear ring so a grazing
  * overlap moves by millimetres instead of a whole grid cell. */
@@ -318,10 +324,12 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   const m = (p.motion ??= newMotion());
   if (m.wish !== undefined) delete m.wish;
   const staggers = m.thrown;
-  if (m.thrown && !--m.thrown) delete m.thrown;
+  if (m.thrown && (!--m.thrown || m.thrown === REEL.mark)) delete m.thrown;
   if (p.netTicks) p.netTicks--;
-  const floored = !!p.floored;
-  if (floored && !--p.floored!) delete p.floored;
+  let floored = !!p.floored;
+  /** Nobody leads him while he falls and lies: bodies.ts. With somebody's hands or a net on him it is as it was. */
+  const free = () => gait.on && !!p.floored && p.vehicle === null && p.deck === undefined && p.draggedBy === undefined && p.hooked === undefined;
+  if (floored && !free() && !--p.floored!) delete p.floored;
   if (p.markedTicks) p.markedTicks--;
   if (p.blindTicks) p.blindTicks--;
   const trapped = !!p.netTicks;
@@ -339,7 +347,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   p.ackSeq = input.seq;
   p.yaw = input.yaw;
   p.pitch = input.pitch;
-  p.aiming = !!(b & B.aim) && !floored && !p.carrying;
+  p.aiming = !!(b & B.aim) && !floored && !p.carrying && reeling(staggers) <= REEL.sure;
   const course = world.course;
   // Every question about moving ground is about the tick this step leads to.
   if (course) course.now = p.clock = (p.clock ?? 0) + 1;
@@ -361,8 +369,24 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     /** Metres a moving piece has just carried him. */
     ridden: Vec3 = [0, 0, 0];
   let wedged = false;
+  if (course?.state.throws?.length && gait.on && p.stance !== 'mantle' && struck(p, course)) floored = true;
+  if (free()) {
+    m.ticks = m.buffered = m.grace = 0;
+    m.action = '';
+    p.aiming = false;
+    if (fall(p, input, world)) return p;
+    floored = false;
+  }
   if (course) {
     if (course.state.sweeps.length && p.stance !== 'downed') swept(p, course);
+    const flow = course.state.streams?.length ? course.flow([pos[0], pos[1] + 0.9, pos[2]]) : null;
+    if (p.stance !== 'downed' || p.swimming) taken(p, world, flow);
+    if (p.stunt?.kind === 'borne') {
+      p.stunt = { ...p.stunt };
+      m.ticks = m.buffered = m.grace = 0;
+      m.action = '';
+      if (borne(p, b, wish, world)) return p;
+    }
     if (p.stunt && p.stunt.kind !== 'skid') {
       m.ticks = m.buffered = m.grace = 0;
       m.action = '';
@@ -378,13 +402,17 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     }
     const on = v[1] <= 0 ? course.under(pos, course.now - 1) : -1;
     if (on >= 0) {
-      const [a, c, e] = pos;
+      const [a, c, e] = pos, was = gait.on ? course.speedAt(on, pos, course.now - 1) : undefined;
       course.carry(on, pos);
       ridden[0] = pos[0] - a;
       ridden[1] = pos[1] - c;
       ridden[2] = pos[2] - e;
       // It falls away faster than he does.
       if (ridden[1] < -0.55) pos[1] = c;
+      // A jerk makes him stumble, a dead stop throws him.
+      const now = ridden.map((d) => d / dt) as Vec3, steps = was && !p.stunt && p.stance !== 'mantle' && !hooked && p.draggedBy === undefined ? jerked(p, was, now) : 0;
+      if (steps < 0) { if (fall(p, input, world, now)) return p; }
+      else if (steps && reeling(m.thrown) < steps) m.thrown = REEL.mark + steps;
     }
     // A wall or a slab that comes at him takes him along, and one from above presses him down.
     const tall = p.under ? TALL : p.stance === 'stand' || p.stance === 'air' ? 1.75 : 1.29;
@@ -418,6 +446,8 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   const [wasX, wasY, wasZ] = pos;
   // A position that came over the wire is rounded, and beside a wall it can lie a hair inside. That is no collision and costs no speed.
   if (!onRung && !wedged && freePosition(world, pos, radius, clearance) && Math.hypot(pos[0] - wasX, pos[1] - wasY, pos[2] - wasZ) > 0.01) {
+    // A car has stopped over him and its driver has got out: whoever lies there works his way clear, he is not put beside it.
+    if (gait.on && floored && !world.blocked!(wasX, wasY, wasZ, radius, clearance, true)) { const far = Math.hypot(pos[0] - wasX, pos[2] - wasZ), k = far > SQUIRMS ? SQUIRMS / far : 1; pos[0] = wasX + (pos[0] - wasX) * k; pos[2] = wasZ + (pos[2] - wasZ) * k; if (k < 1) pos[1] = wasY; }
     v[0] = v[1] = v[2] = 0;
     m.ticks = m.buffered = 0;
     m.action = '';
@@ -432,7 +462,8 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   const wet = (world.waterHeight?.(x, z, chest(y)) ?? -Infinity) - y;
   const swimming = deck < 0 && wet > 1.05 && wet + y - ground > (world.swimDepth?.(x, z) ?? 1.35);
   p.swimming = swimming;
-  const drift = deck >= 0 ? 0 : (world.wavePush?.(x, y, z) ?? 0);
+  const flow = course?.state.streams?.length && gait.on ? course.flow([x, y + 0.9, z]) : null;
+  const drift = deck >= 0 || flow?.kind === 'water' ? 0 : (world.wavePush?.(x, y, z) ?? 0);
   const grounded = swimming || (y <= ground + 0.055 && v[1] <= 0);
   // Unless he aims or shoots his body turns to where he goes, so he can run any way.
   const faces = p.aiming || !!(b & B.fire);
@@ -595,7 +626,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       (p.carrying ? 0.6 : 1) *
       (trapped ? 0.32 : down ? (gait.on ? PACE.crawl : 1.3) : crouch ? (gait.on && p.aiming ? PACE.creep : creeping) : p.aiming ? aimed : sprint ? fastest : walking) *
       (wet > 0.6 ? 0.45 : wet > 0.15 ? 0.72 : 1);
-    const a = grounded ? (len || slip > 0.3 ? 0.49 : 0.64) * (1 - 0.91 * slip) : 0.091;
+    const a = grounded ? (len || slip > 0.3 ? 0.49 : 0.64) * (1 - 0.91 * slip) : gait.on && floored ? 0 : 0.091;
     // Somebody else's arms move him, at the velocity the host gave him.
     if (!hauled) {
       const pace = (floored ? 0 : hauling ? Math.min(speed, pull(p.hands)) : speed) * (p.crush && len ? crowdLeaves(p.crush, dx, dz) : 1);
@@ -604,7 +635,8 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
         m.wish = packWish(dx * on, dz * on);
         askX = dx * on;
         askZ = dz * on;
-        if (staggers) stagger(v, dx * on, dz * on);
+        if (reeling(staggers)) reel(v, dx * on, dz * on, staggers!);
+        else if (staggers) stagger(v, dx * on, dz * on);
         else drive(v, dx * on, dz * on, 1 - 0.91 * slip, dt, faces || crouch || !!p.crush);
         // On a floor that tips his shoes hold against the pull, and the further he slides the more, but the less the steeper it is.
         if (slip) {
@@ -685,6 +717,12 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
         }
       }
     }
+  }
+  if (flow && deck < 0) {
+    // What flows takes hold of as much of him as stands in it, and he leans against it. Where it pulls harder than shoes hold he goes down.
+    const share = flow.kind === 'water' ? Math.max(0, Math.min(1, (Math.max(wet, flow.level - y)) / 1.1)) : 1, [a, , c] = v;
+    takes(v, flow, share);
+    if (grounded && !swimming && !down && Math.hypot(v[0] - a, v[2] - c) > 0.75 * G * dt) { hurl(p, [0, 0, 0]); return p; }
   }
   if (m.action === 'gap' && m.ticks) {
     v[0] = m.x;

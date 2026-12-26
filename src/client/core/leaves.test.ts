@@ -5,7 +5,8 @@ import { atLeaf, BUILT, drawn, leafAt, leafRay } from './leaves.ts';
 
 test('the lens knows the same open doors as the houses', () => {
   const list = JSON.parse(readFileSync(new URL('../../../tools/city/heroes/arba/leaves.json', import.meta.url), 'utf8')) as { hinge: number[]; angle: number; width: number; height: number; where: string }[];
-  assert.deepEqual(BUILT.map((l) => [...l]), list.map((l) => [...l.hinge, l.angle, l.width, l.height]), 'tools/city/heroes/arba/leaves.json is newer than src/client/core/leaves.ts');
+  const sorted = (l: readonly (readonly number[])[]) => l.map((x) => x.join(' ')).sort(); // In which order the houses name them does not matter.
+  assert.deepEqual(sorted(BUILT), sorted(list.map((l) => [...l.hinge, l.angle, l.width, l.height])), 'tools/city/heroes/arba/leaves.json is newer than src/client/core/leaves.ts');
 });
 test('a leaf stops a line only where it stands', () => {
   drawn([{ model: 'door', position: [100, 0, 100], yaw: 0 }]);

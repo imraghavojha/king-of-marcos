@@ -1,7 +1,7 @@
 // node --test --experimental-strip-types --no-warnings tools/audio/listen/music.test.mjs : the score follows the director, leaves room for silence, and never does it the same way twice in a row.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { FORMS, Music } from '../../../src/client/audio/music.ts';
+import { FORMS, Music, TURN } from '../../../src/client/audio/music.ts';
 import { OP } from '../../../src/client/audio/core.ts';
 
 const STEMS = ['bed', 'pulse', 'lead', 'power'], BAR = 2, LEN = 32;
@@ -62,4 +62,12 @@ test('when they leave, the score leaves; for a call the drums step back; a broke
   const o = orchestra(5); o.host.threat = 2; o.host.strength = 9; o.fight.heat = 0.6; o.music.mood = 'build'; await o.run(20); assert.ok(o.heard().length); o.fight.heat = 0; o.host.threat = 0; o.host.strength = 0; o.music.goal('leave'); await o.run(4.5); let n = 0; await o.run(3, (h) => { n += h.length; }); assert.equal(n, 0); o.done();
   const p = orchestra(7), power = () => ofStem(p.heard(), 'power').reduce((a, v) => a + v.level, 0); p.host.threat = 3; p.fight.heat = 0.9; p.music.mood = 'peak'; await p.run(12); const full = power(); assert.ok(full > 0.35);
   p.music.listen(1.6); await p.run(0.5); assert.ok(power() < full * 0.5); await p.run(2); assert.ok(power() > full * 0.8); p.music.relief(); await p.run(1); assert.ok(power() < full * 0.4); await p.run(8); assert.ok(power() > full * 0.8); p.done();
+});
+test('the whole brass waits for the moment in which it turns, and comes on the next bar line', async () => {
+  for (let seed = 1; seed <= 6; seed++) {
+    const o = orchestra(seed * 101), which = (v) => v.name.split('/'), brass = (v) => TURN[which(v)[0]]?.includes(Number(which(v)[1]));
+    o.host.threat = 3; o.fight.heat = 0.9; await o.run(150); assert.ok(o.log.length > 12 && !o.log.some(brass), 'two and a half minutes of fighting without it');
+    const from = o.clock.currentTime; o.music.lift(20); await o.run(BAR + 1.5); assert.ok(o.heard().some(brass), `heard ${o.heard().map((v) => v.name)}`);
+    assert.ok(o.log.find(brass).from - from < BAR + 1.2); await o.run(120); assert.ok(!o.heard().some(brass), 'and it goes again'); o.done();
+  }
 });

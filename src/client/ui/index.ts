@@ -3,6 +3,7 @@ import * as THREE from 'three/webgpu';
 import { ANIMS } from '../../shared/constants.ts';
 import type { UseAction } from '../../shared/types.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
+import { onStageCut } from '../stage/lines.ts';
 import type { ClientContext, ClientModule } from '../core/context.ts';
 import { el } from './dom.ts';
 
@@ -30,7 +31,7 @@ export function create(): ClientModule {
   window.addEventListener('keyup', (e) => { if (e.code === 'Tab') asking = false; });
   window.addEventListener('blur', () => { asking = false; });
   const friends = new Map<number, HTMLElement>(), at = new THREE.Vector3();
-  let goalUntil = 0, lineUntil = 0, shownGoal = '', shownAmmo = '', gap = 0, damage = 0, armedUntil = 0, checked = 0, held: unknown, tossUntil = 0, said = '', saidAt = 0, heard = 0;
+  let returnedUntil = 0, goalUntil = 0, lineUntil = 0, shownGoal = '', shownAmmo = '', gap = 0, damage = 0, armedUntil = 0, checked = 0, held: unknown, tossUntil = 0, said = '', saidAt = 0, heard = 0;
 
   /** Screen position in pixels, or null behind the camera. */
   const project = (ctx: ClientContext, x: number, y: number, z: number): [number, number] | null => {
@@ -49,10 +50,22 @@ export function create(): ClientModule {
 
   return {
     name: 'ui',
-    init(ctx) { if (ctx.level) ctx.ui.append(root); },
+    init(ctx) {
+      if (ctx.level) ctx.ui.append(root);
+      // Whoever dies in the middle of his sentence has said it.
+      onStageCut((cut) => { if (cut && line.textContent === cut.id) lineUntil = 0; });
+    },
     events(events, ctx) {
       for (const e of events) {
         if (e.type === 'mission' && e.phase === 'complete') ended = true;
+        else if (e.type === 'mission' && e.phase === 'restore' && (e.id === '11-last-mile' || e.id === '15-open-gym')) {
+          if (!ctx.local || ctx.film?.active) continue;
+          // A checkpoint puts the same player back in a different place. Keep
+          // their name beside the restored goal through the first second.
+          returnedUntil = performance.now() + 1800;
+          damage = 0;
+          for (const blow of blows) blow.left = 0;
+        }
         else if (e.type === 'line') { line.textContent = e.id; line.classList.add('on'); lineUntil = performance.now() + 1500 + e.id.length * 55; }
         else if (e.type === 'playerHurt' && e.player === ctx.transport.playerId) {
           damage = Math.min(1, damage + e.amount / 45);
@@ -107,8 +120,9 @@ export function create(): ClientModule {
       const objective = snapshot.objective, id = objective?.id ?? '', words = objective?.goal ?? '';
       if (id + words !== shownGoal) { shownGoal = id + words; goalUntil = words ? now + 4000 : 0; }
       // Steps of the older missions have no goal of their own. They show only to someone who asks.
-      goal.textContent = words || (asking && !objective?.act ? id : '');
-      goal.classList.toggle('on', asking || now < goalUntil);
+      const returning = now < returnedUntil;
+      goal.textContent = returning ? [names[me.character], words].filter(Boolean).join(' · ') : words || (asking && !objective?.act ? id : '');
+      goal.classList.toggle('on', returning || asking || now < goalUntil);
       const target = objective?.target, away = target ? Math.hypot(target[0] - me.position[0], target[1] - me.position[1], target[2] - me.position[2]) : 0;
       const above = target ? target[1] - me.position[1] : 0, flat = target ? Math.hypot(target[0] - me.position[0], target[2] - me.position[2]) : 0;
       place(mark, target && away > 5 && (asking || now < goalUntil) ? edge(ctx, target[0], target[1] + 1.6, target[2]) : null);
@@ -124,8 +138,8 @@ export function create(): ClientModule {
       if (sense && (sense !== said || now - heard > 4000)) { said = sense; saidAt = now; }
       if (sense) heard = now;
       key.classList.toggle('on', !!sense && (use === 'help' || use === 'free' || use === 'pull' || now - saidAt < 3000));
-      // The first seconds with something in the hand. Whoever keeps it longer knows.
-      if (own?.holding !== held) { held = own?.holding; tossUntil = held ? now + 3500 : 0; }
+      // The first seconds with something in the hand. Whoever keeps it longer knows. In a flat where nothing has happened yet the first key a game teaches is not throwing: there it waits until the act has a goal.
+      if (own?.holding !== held && (words || !own?.holding)) { held = own?.holding; tossUntil = held ? now + 3500 : 0; }
       toss.classList.toggle('on', now < tossUntil && !use);
       // A scene with its own camera, or the end of the mission: nothing to press, nothing to count.
       root.classList.toggle('away', !!ctx.film?.holds || ended);

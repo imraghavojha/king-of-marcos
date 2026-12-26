@@ -90,7 +90,7 @@ class Arch:
 
 
 class Mesh:
-    def __init__(self, kit): self.kit, self.parts = kit, {}
+    def __init__(self, kit): self.kit, self.parts, self.shades, self.spots = kit, {}, {}, {}  # shades: corner -> (occlusion, dirt or -1, brightness); spots: corner -> place on the sheet of prints
 
     def _part(self, material):
         self.kit.check(material)
@@ -431,13 +431,17 @@ class Kit:
         def export(mesh):
             prims = []
             for spec, (pos, nor, idx) in mesh.parts.items():
+                shade, spot = mesh.shades.get(spec), mesh.spots.get(spec)
                 if spec not in slots: slots[spec] = len(materials); materials.append({"name": spec})
                 p = [(x, z, -y) for x, y, z in pos]; n = [(x, z, -y) for x, y, z in nor]
                 flat = [v for q in p for v in q]
                 at = store(struct.pack(f"<{len(flat)}f", *flat), "VEC3", len(p), 5126, [min(q[i] for q in p) for i in range(3)], [max(q[i] for q in p) for i in range(3)])
                 nt = store(struct.pack(f"<{len(n) * 3}f", *[v for q in n for v in q]), "VEC3", len(n), 5126)
                 it = store(struct.pack(f"<{len(idx)}I", *idx), "SCALAR", len(idx), 5125)
-                prims.append({"attributes": {"POSITION": at, "NORMAL": nt}, "indices": it, "material": slots[spec]})
+                named = {"POSITION": at, "NORMAL": nt}
+                if shade: named["_SHADE"] = store(struct.pack(f"<{len(p) * 3}f", *[v for i in range(len(p)) for v in shade.get(i, (1.0, -1.0, 1.0))]), "VEC3", len(p), 5126)
+                if spot: named["_PRINT"] = store(struct.pack(f"<{len(p) * 2}f", *[v for i in range(len(p)) for v in spot.get(i, (0.0, 0.0))]), "VEC2", len(p), 5126)
+                prims.append({"attributes": named, "indices": it, "material": slots[spec]})
             meshes.append({"primitives": prims})
             return len(meshes) - 1
 

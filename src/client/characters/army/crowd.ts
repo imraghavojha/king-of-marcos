@@ -4,6 +4,7 @@ import { PoseTimer } from './drill.ts';
 import { markShadowOnly } from '../../render/api.ts';
 import { BONE_WORDS, COMMAND_WORDS, POSE_GROUP, attachShader, indexShader, poseShader } from './compute.ts';
 import { BONES, type ArmyData } from './data.ts';
+import { paintedBrows } from './flesh.ts';
 import { armyMaterial, type CrowdBuffers } from './material.ts';
 import { DRESS_WORDS, PartFlag, type Outfit } from './outfit.ts';
 
@@ -137,7 +138,11 @@ export class Crowd {
       for (let k = 0; k < 2; k++) {
         fit.set([row[k * 6], row[k * 6 + 2], row[k * 6 + 4], 0, row[k * 6 + 1], row[k * 6 + 3], row[k * 6 + 5], 0], h * 16 + k * 8);
       }
+      data.eyes?.[h]?.forEach((x, k) => {
+        fit[h * 16 + k * 4 + 3] = x;
+      });
     });
+    paintedBrows(data);
     this.buffers = {
       vertices: new THREE.StorageBufferAttribute(data.vertices, 1),
       morphs: new THREE.StorageBufferAttribute(data.morphs, 1),

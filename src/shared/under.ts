@@ -150,16 +150,18 @@ export function stepUnder(p: PlayerState, input: InputFrame, b: number, fresh: n
   if (!here) Y = SPEEDS.out;
   // Just below the surface the head comes out by itself, unless he means to stay down.
   else if (!low && level - pos[1] < FLOAT + 0.35 && Y > -0.6) Y = Math.max(Y, 1.2);
-  v[0] += (X - v[0]) * GRIP;
-  v[1] += (Y - v[1]) * GRIP;
-  v[2] += (Z - v[2]) * GRIP;
+  // What flows takes him with it, slowly at first, and he swims in it.
+  const flow = w.course?.state.streams?.length ? w.course.flow([pos[0], pos[1] + 0.45, pos[2]]) : null, [a, e, c] = flow?.kind === 'water' ? flow.v : [0, 0, 0], grip = flow?.kind === 'water' ? GRIP * 0.4 : GRIP;
+  v[0] += (X + a - v[0]) * grip;
+  v[1] += (Y + e - v[1]) * grip;
+  v[2] += (Z + c - v[2]) * grip;
 
   const push = pressed(w, ...pos);
   if (push) {
     pos[1] = Math.max(pos[1] - push, Math.min(pos[1], support(w, pos[0], pos[2], pos[1] + STEP)));
     v[1] = Math.min(v[1], 0);
   }
-  const move = [v[0] * dt, 0, (v[2] + (w.wavePush?.(pos[0], pos[1], pos[2]) ?? 0)) * dt];
+  const move = [v[0] * dt, 0, (v[2] + (flow?.kind === 'water' ? 0 : (w.wavePush?.(pos[0], pos[1], pos[2]) ?? 0))) * dt];
   let lifted = false;
   const go = (dx: number, dz: number) => {
     const floor = support(w, pos[0] + dx, pos[2] + dz, pos[1] + STEP), h = Math.max(pos[1], floor);

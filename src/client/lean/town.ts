@@ -34,11 +34,13 @@ export class Town {
   }
   private away(t: Tile, x: number, z: number): number { return Math.hypot(Math.max(t.x0 - x, 0, x - t.x1), Math.max(t.z0 - z, 0, z - t.z1)); }
   get settled(): boolean { return this.busy === 0 && this.started; }
-  private started = false;
+  private started = false; private turn = 0;
 
   /** Loads what comes near and lets go of what is left behind. Two files at a time, nearest first. */
   stream(x: number, z: number, most = 2): void {
-    this.started = true; this.upload(); const { reach } = this, want: [number, Tile, 'plain' | 'full'][] = [];
+    this.started = true; this.upload();
+    // Nobody crosses a tile within four pictures.
+    if (most === 2 && ++this.turn & 3) return; const { reach } = this, want: [number, Tile, 'plain' | 'full'][] = [];
     for (const t of this.tiles) {
       const d = this.away(t, x, z);
       if (d < reach.full && !t.asked.full) want.push([d, t, 'full']); if (d < reach.plain && !t.asked.plain) want.push([d + reach.full, t, 'plain']);
@@ -110,7 +112,7 @@ export class Town {
   draw(p: Program, seen: Float32Array, x: number, z: number, detail: number, rooms: number, pass: (range: Range) => void, panes = false, only = false, touch: Touch | null = null): void {
     const { gl, order, squares, runs } = this;
     // The same for every pass of a picture.
-    if (this.sorted[0] !== x || this.sorted[1] !== z) { this.sorted = [x, z]; order.length = 0; for (const t of this.tiles) if (this.away(t, x, z) < this.reach.plain * 1.3) order.push([this.away(t, x, z), t]); order.sort((a, b) => a[0] - b[0]); }
+    if (this.sorted[0] !== x || this.sorted[1] !== z) { this.sorted = [x, z]; order.length = 0; const reach = this.reach.plain * 1.3; for (const t of this.tiles) { const d = this.away(t, x, z); if (d < reach) order.push([d, t]); } order.sort((a, b) => a[0] - b[0]); }
     for (const [away, t] of order) for (const source of [t.full, t.worn, t.plain]) {
       if (!source) continue; const full = source !== t.plain, c = source.clusters; if (full && away > detail) continue; squares.length = 0; for (const r of runs) r.length = 0;
       for (const q of source.head.squares) {

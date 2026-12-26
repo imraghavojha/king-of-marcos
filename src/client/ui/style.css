@@ -19,7 +19,7 @@
 .mark[data-way=down]::after { content: '▼'; top: 14px; left: 20px; }
 .blow { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; }
 .blow::before { content: ''; position: absolute; width: 260px; height: 260px; margin: -130px; border-radius: 50%; border: 7px solid transparent; border-top-color: rgb(196 40 24 / .9); box-sizing: border-box; -webkit-mask: linear-gradient(#000 22%, transparent 34%); mask: linear-gradient(#000 22%, transparent 34%); }
-.line { position: absolute; bottom: 13%; left: 50%; transform: translateX(-50%); max-width: 34em; text-align: center; font-size: 21px; opacity: 0; transition: opacity .2s; }
+.line { position: absolute; bottom: 13%; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(34em, 86vw); text-align: center; text-wrap: balance; font-size: 21px; opacity: 0; transition: opacity .2s; }
 .line.on { opacity: 1; }
 .key { position: absolute; bottom: 24%; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 600; white-space: nowrap; opacity: 0; transition: opacity .2s; }
 .key kbd { font: inherit; font-weight: 700; min-width: 20px; padding: 4px 7px 1px; text-align: center; border: 2px solid var(--paper); border-radius: 6px; background: rgb(0 0 0 / .35); }

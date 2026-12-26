@@ -1,13 +1,14 @@
+import { toWorld } from '../../src/shared/course.ts';
 import { gait } from '../../src/shared/gait.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hang as hangs } from '../../content/missions/09-top-down/cloth.ts';
 import { LIPS } from '../../content/missions/09-top-down/lean.ts';
 import { stages } from '../../content/missions/09-top-down/stages.ts';
-import { AWAY, building, clearance, course, floorOf, HALF, holes, inTower, levels, lookouts, OPEN, spot, storey, WINDOWS, type Side } from '../../content/missions/09-top-down/places.ts';
+import { AWAY, building, clearance, course, floorOf, HALF, HANGS, holes, inTower, levels, lookouts, OPEN, spot, storey, WINDOWS, type Side } from '../../content/missions/09-top-down/places.ts';
 import { Button } from '../../src/shared/types.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
-import { built, fellUnder, flat, M, member, riding, tower, toward, walk, type Tower } from './tower.ts';
+import { built, crownless, fellUnder, flat, M, member, riding, tornEdge, tower, toward, walk, type Tower } from './tower.ts';
 
 test('text is rare: four words at most for a goal, no clocks, no old steps', () => {
   assert.deepEqual(M.objectives, []);
@@ -203,12 +204,6 @@ test('nobody is shut in at the foot of the tower beside the entrance', built, as
   assert.ok(walk(t, [spot(1, 12, 25), spot(1, 16, 34)], 8), 'he got to ' + inTower(p.position[0], p.position[2]).map((v) => v.toFixed(1)));
 });
 
-/** The crown is down and nobody has to be waited for: the moment comes as soon as they are all in the room on eight. */
-function crownless({ g }: Tower) {
-  for (const id of ['throw/0', 'fell/0', 'fell/1', 'fell/2']) g.s.counters[id] = g.s.time;
-  // And the man behind the door on nine has had his time.
-  g.s.counters['guard/found'] = g.s.time - 1500;
-}
 /** Until the half has come down. */
 async function leaned(t: Tower) {
   crownless(t);
@@ -242,6 +237,17 @@ test('the half that leans takes everybody along, and nobody down with it, and no
       if (p === short && age > 9 && age < 18 && !hung) return dash;
       return {};
     });
+    const course = g.world.course!, { gaze } = course.state;
+    if (piece() < HANGS - 0.4) assert.ok(!gaze?.stands, 'stay with them while they cross');
+    if (piece() >= HANGS + 1.7 && piece() <= HANGS + 3.6) {
+      assert.ok(gaze?.on === 'half' && gaze.stands, 'follow it until it strikes');
+      assert.equal(g.s.objective?.target, null, 'no more steps towards the edge');
+      const eye = gaze.stands, hit = toWorld(course.pose(course.piece('half')), gaze.at);
+      // Check the line past the standing floors. The middle itself sinks into the street.
+      const d = hit.map((v, i) => v - eye[i]), length = Math.hypot(...d);
+      g.world.ray(...eye, d[0] / length, d[1] / length, d[2] / length, length);
+      assert.ok(g.world.distance >= length * 0.8, 'the standing tower hides the fall at ' + piece());
+    }
     if (age > 0) cuts += events.filter((e) => e.type === 'moved' || e.type === 'brought').length;
     if (g.s.players.some((p) => p.stunt?.kind === 'swept')) g.s.players.forEach((p) => p.stunt?.kind === 'swept' && drawn.add(p.id));
     if (g.s.players.some((p) => p.stunt?.kind === 'skid')) g.s.players.forEach((p) => p.stunt?.kind === 'skid' && slid.add(p.id));
@@ -252,6 +258,7 @@ test('the half that leans takes everybody along, and nobody down with it, and no
     if (age === 0) stairs ||= g.s.players.some((p) => floorOf(p) < 8);
     assert.ok(!events.some((e) => e.type === 'mission' && e.phase === 'restore'));
   }
+  assert.ok(!g.world.course!.state.gaze?.stands, 'the view comes back when the act ends');
   assert.ok(!stairs, 'no way past it before');
   assert.ok(over > last - 0.3 && over < 19.2, 'he got across on his own legs, at ' + over.toFixed(1));
   assert.ok(fetched.has(late.id), 'who was not there is fetched before it begins');
@@ -263,6 +270,9 @@ test('the half that leans takes everybody along, and nobody down with it, and no
   for (const p of g.s.players) assert.ok(p.health > 0 && p.stance !== 'downed' && floorOf(p) >= 6, `player ${p.id}: ${p.health} on ${floorOf(p)}`);
   assert.ok(g.world.course!.state.gone.includes(g.world.course!.piece('half')));
 });
+
+test("1 on the torn edge when the half is down: nobody's hold is taken from him, and nobody falls to the street", built, async () => { await tornEdge(1, 5, 0); });
+// Four of them, over 24 games: top-down-edge.test.ts.
 
 test('three come through the boards and one goes down with his desk; the man behind them hangs from the edge, and whoever walks back is stopped by it', built, async () => {
   const t = await tower(1), { g } = t, p = g.s.players[0], n = g.s.counters, a = g.s.army, mason = () => g.s.people.find((q) => q.id === 'mason');

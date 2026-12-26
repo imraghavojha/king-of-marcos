@@ -13,7 +13,7 @@ export class Physics {
   /** The engine has failed: nothing in this world may be touched again. Make a new one. */ broken = false;
   step(dt: number, pose: (b: Body) => Pose, truth: (b: Body) => Truth, ground: Ground) {
     let any = false; for (const b of this.bodies) if (b.state !== 'off' && !b.frozen) any = true; if (!any || this.broken) return;
-    const n = dt > 1 / 45 ? 2 : 1, h = Math.min(dt, 1 / 15) / n; this.world.timestep = h;
+    /* never a longer step than at 60 pictures a second, however few there are: balance and joints were made for that */ const all = Math.min(dt, 0.1), n = dt > 1 / 45 ? Math.max(2, Math.ceil(all * 60 - 0.3)) : 1, h = all / n; this.world.timestep = h;
     try { for (let i = 0; i < n; i++) { for (const b of this.bodies) if (b.state !== 'off') { const t = truth(b); b.bound = t.acts; ground.who = b.who; b.before(h, pose(b), t, ground); } this.world.step(); }
     for (const b of this.bodies) if (b.state !== 'off') { b.dt = dt; b.show(pose(b)); } } catch (e) { this.broken = true; console.warn('The physics of a body failed, it is made again:', e); }
   }

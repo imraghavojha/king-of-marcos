@@ -202,16 +202,7 @@ for i, (u, v) in enumerate(((21.6, 14.6), (15.0, 14.6), (28.6, 14.6), (37.0, 13.
         m.box((w / 2 - 0.3, -d / 2 - 0.02, t), (w / 2 - 0.12, -d / 2 + 0.2, t + 0.14), "paint#3f5a78@0.2", "z-")
     workbench(h, f"ms.bench{i}", E, u - 1.2, v - 0.45, u + 1.2, v + 0.45, Z, 0, stuff=stuff)
 CZ = L[1] - 0.3
-for i in range(7): strip(kit, b, lab.Frame(9.4 + i * 3.7, 0, math.pi / 2), 10.0, 23.0, 0, CZ, "makerspace", 1700, 10, hang=0.9, light=False)
 for x in (11.0, 18.0, 25.0, 32.0, 37.5): [kit.light((x, y, 3.7), "#f2f3ff", 1500, 10, "makerspace") for y in (12.4, 20.0)]
-def over(x, y): return b.above(x, y, Z)
-for y, r, mat in ((12.2, 0.17, "steel#a9acae@0.2"), (19.4, 0.13, "steel#a9acae@0.2"), (16.2, 0.05, "paint#a8322b@0.2"), (16.5, 0.04, "paint#3b6f94@0.2")):  # ducts and pipes
-    for x in range(6, 40, 5): over(x + 2.5, y).tube((x, y, CZ - 0.32), (x + 5, y, CZ - 0.32), r, mat, 10, caps=False)
-for x, y, d in ((12.5, 13.4, 1), (19.5, 13.4, -1), (26.5, 13.4, 1), (17, 19.6, 1), (24, 19.6, -1), (30, 19.6, 1)):  # exhaust arms
-    m = over(x, y); m.tube((x, y, CZ - 0.4), (x, y, CZ - 1.0), 0.07, "paint#e8e6df@0.1", 8); m.tube((x, y, CZ - 1.0), (x + d * 1.3, y, CZ - 1.45), 0.065, "paint#e8e6df@0.1", 8); m.tube((x + d * 1.3, y, CZ - 1.45), (x + d * 1.45, y, CZ - 1.95), 0.05, "paint#e8e6df@0.1", 8, 0.16)
-for x, y in ((10.4, 17), (20, 15.4), (30, 15.4)): m = over(x, y); m.tube((x, y, CZ), (x, y, CZ - 0.8), 0.05, STEEL, 6); m.box((x - 0.16, y - 0.09, CZ - 1.15), (x + 0.16, y + 0.09, CZ - 0.8), "paint#e0b52c@0.15"); m.beam((x, y, CZ - 1.15), (x, y, CZ - 2.4), 0.02, 0.02, "paint#c94a22@0.1", up=(1, 0, 0))
-m = b.on(21, 12.6, Z)
-for y in (12.45, 17.35): m = b.on(20, y, Z); m.box((8, y - 0.04, Z + 0.001), (32.6, y + 0.04, Z + 0.004), "paint#d9b52a@0.4", "z- x- x+ y- y+")
 # Ground-floor rooms south of the corridor.
 benches(E, (8.8, 0.3, 20.0, 5.4), 0, "comp", rows=1, hoods=False, circuit="level1"); [machine(h, f"rec.rack{i}", E, 33.4 + i * 2.5, -13.6, Z, 0, "rack", math.pi) for i in range(3)]; [machine(h, f"rec.rackb{i}", E, 21.6 + i * 2.6, 0.7, Z, 0, "rack") for i in range(2)]
 for i, (x, y) in enumerate(((31, -6), (33.6, -9.4), (30.4, 1.6), (36.6, 3.4), (37.2, -10.4))):
@@ -233,14 +224,10 @@ for i, (F, u, v) in enumerate(((E, 19, 9), (E, 30, 3), (W, -22, 14), (W, -38, 18
 WS = "workshop"; EMBER, IRON, ASH = "paint#ff7a2a@0!1.0", "steel#3a3b3d@0.6", "charred#2a2624@0.6"
 def thing(name, x, y, w, d, hh, k=0, turn=0.0, kind="parapet", build="woodPost", z=None, F=E, **more):
     c_ = F(x, y); zz = L[k] if z is None else z; p = kit.panel(f"ws.{name}", kind, build, (*c_, zz + hh / 2), F.angle + turn, 0, (w, hh, d), k, set=WS, **more); return p.mesh((*c_, zz), True)
-m = thing("forge", 24.6, 16.9, 2.4, 1.5, 1.0, build="limestone"); m.box((-1.2, -0.75, 0), (1.2, 0.75, 0.86), "brickOld#7c4b3a@0.7", "z-"); m.box((-1.2, 0.5, 0.86), (1.2, 0.75, 1.0), "brickOld#7c4b3a@0.7"); m.box((-0.9, -0.5, 0.86), (0.9, 0.45, 0.93), ASH); [m.box((-0.75 + i * 0.17, -0.3 + (i * 7 % 5) * 0.12, 0.92), (-0.63 + i * 0.17, -0.18 + (i * 7 % 5) * 0.12, 1.0), EMBER) for i in range(9)]
-m.box((-1.15, 0.2, 2.2), (1.15, 0.75, 2.3), IRON); [m.beam((x, 0.7, 1.0), (x, 0.7, 2.2), 0.05, 0.05, IRON, up=(1, 0, 0)) for x in (-1.1, 1.1)]; kit.light((24.6, 16.6, Z + 1.7), "#ff8a3c", 420, 11, "workshop", flicker=0.3)
-m = thing("bellows", 26.9, 17.0, 1.5, 0.9, 0.95); [m.face([(-0.7, -0.4, z), (0.5, -0.12, z), (0.5, 0.12, z), (-0.7, 0.4, z)], "lumber#6a5540@0.4", (0, 0, o)) for z, o in ((0.9, 1), (0.45, -1))]; [m.quad((-0.7, 0.4 * s_, 0.45), (0.5, 0.12 * s_, 0.45), (0.5, 0.12 * s_, 0.9), (-0.7, 0.4 * s_, 0.9), "canvas#5a3a26@0.4", (0.2, s_, 0)) for s_ in (-1, 1)]; m.quad((-0.7, -0.4, 0.45), (-0.7, 0.4, 0.45), (-0.7, 0.4, 0.9), (-0.7, -0.4, 0.9), "canvas#5a3a26@0.4", (-1, 0, 0)); m.beam((-0.6, 0, 0.92), (-1.3, 0, 1.25), 0.05, 0.05, "lumber#6a5540@0.4"); [m.box((x - 0.05, -0.35, 0), (x + 0.05, 0.35, 0.45), "lumber#6a5540@0.4", "z-") for x in (-0.5, 0.3)]
-m = thing("anvil", 22.4, 16.7, 0.7, 0.45, 0.85, build="steelColumn"); m.tube((0, 0, 0), (0, 0, 0.5), 0.26, "planks#5b432c@0.5", 10); m.box((-0.18, -0.1, 0.5), (0.18, 0.1, 0.68), IRON); m.box((-0.3, -0.12, 0.68), (0.24, 0.12, 0.83), IRON); m.tube((0.24, 0, 0.77), (0.5, 0, 0.79), 0.07, IRON, 6, 0.01); m.box((-0.1, -0.03, 0.835), (0.3, 0.03, 0.855), EMBER)
-m = thing("trough", 22.6, 18.0 - 2.6, 1.3, 0.5, 0.55); m.box((-0.65, -0.25, 0), (0.65, 0.25, 0.5), "planks#5b432c@0.5", "z- z+"); m.face([(-0.6, -0.2, 0.44), (0.6, -0.2, 0.44), (0.6, 0.2, 0.44), (-0.6, 0.2, 0.44)], "paint#1d2a2c@0.1", (0, 0, 1))
-def armsrack(name, x, y, k, turn=0.0, F=E, n=9):
-    m = thing(name, x, y, 2.4, 0.6, 1.7, k, turn, F=F); [m.beam((-1.15, y_, z_), (1.15, y_, z_), 0.07, 0.07, "lumber#6a5540@0.4") for y_, z_ in ((-0.2, 0.35), (0.1, 1.35))]; [m.beam((x_, -0.25, 0), (x_, 0.2, 1.7), 0.07, 0.07, "lumber#6a5540@0.4", up=(1, 0, 0)) for x_ in (-1.1, 1.1)]
-    for i in range(n): x_ = -0.95 + 1.9 * i / (n - 1); long_ = 2.0 if i % 3 else 2.6; m.beam((x_, -0.32, 0.03), (x_, 0.02 + long_ * 0.06, long_), 0.035, 0.035, "lumber#75624c@0.3", up=(1, 0, 0)); m.face([(x_ - 0.05, 0.02 + long_ * 0.06, long_), (x_ + 0.05, 0.02 + long_ * 0.06, long_), (x_, 0.05 + long_ * 0.06, long_ + 0.3)], IRON, (0, -1, 0)); m.face([(x_ - 0.05, 0.02 + long_ * 0.06, long_), (x_ + 0.05, 0.02 + long_ * 0.06, long_), (x_, 0.05 + long_ * 0.06, long_ + 0.3)], IRON, (0, 1, 0))
+# Bodies only. What they look like stands in makerspace.py.
+thing("forge", 24.6, 16.9, 2.4, 1.5, 1.0, build="limestone"); kit.light((24.6, 16.6, Z + 1.7), "#ff8a3c", 420, 11, "workshop", flicker=0.3)
+thing("bellows", 26.9, 17.0, 1.5, 0.9, 0.95); thing("anvil", 22.4, 16.7, 0.7, 0.45, 0.85, build="steelColumn"); thing("trough", 22.6, 18.0 - 2.6, 1.3, 0.5, 0.55)
+def armsrack(name, x, y, k, turn=0.0, F=E): thing(name, x, y, 2.4, 0.6, 1.7, k, turn, F=F)
 armsrack("arms1", 12.0, 23.0, 0, math.pi); armsrack("arms2", 0.0, 13.2, 0, math.pi / 2); armsrack("arms3", -11.6, 9.0, 0, -math.pi / 2); armsrack("arms4", 36.5, 14.9, 0)
 def drawing(F, u, v, k, out, seed):
     """Parchment pinned over a whiteboard, with the outline of a crossbow, a wheel or a gun in brown ink."""
@@ -250,11 +237,12 @@ def drawing(F, u, v, k, out, seed):
     for t in range(6): a = t * math.pi / 6; host.beam((c_[0] - 0.3 * math.cos(a), y + 0.004 * out, c_[1] - 0.3 * math.sin(a)), (c_[0] + 0.3 * math.cos(a), y + 0.004 * out, c_[1] + 0.3 * math.sin(a)), 0.004, 0.01, INK, up=(0, out, 0), caps=False)
     for t in range(6): host.beam((0.22, y + 0.004 * out, 0.8 - t * 0.09), (0.22 + r_.uniform(0.2, 0.42), y + 0.004 * out, 0.8 - t * 0.09), 0.004, 0.012, INK, up=(0, out, 0), caps=False)
 for i, (F, u, v, k, out) in enumerate(((E, 33.5, 16.4, 0, -1), (E, 38.9, 16.4, 0, -1), (E, 34.5, 11.5, 2, 1), (E, 36.5, 11.5, 3, 1), (E, 10.6, 11.5, 1, 1), (W, -13.0, 19.1, 1, 1), (W, -21.8, 19.1, 1, 1))): drawing(F, u, v, k, out, i)
-for i, (x, y) in enumerate(((9.4, 16.2), (9.3, 20.0), (17.6, 21.6))): m = thing(f"parts{i}", x, y, 0.8, 0.55, 0.45); m.box((-0.4, -0.27, 0), (0.4, 0.27, 0.4), "lumber#8f6b47@0.5", "z- z+"); [m.box((-0.3 + (j % 4) * 0.16, -0.18 + (j // 4) * 0.16, 0.3), (-0.2 + (j % 4) * 0.16, -0.08 + (j // 4) * 0.16, 0.42 + (j * 5 % 3) * 0.03), ("paint#d65a2a@0.1", "paint#3b6f94@0.1", "paint#d9dad6@0.1")[j % 3], "z-") for j in range(12)]
-for i, (x, y, r_) in enumerate(((12.2, 16.4, 0.3), (29.6, 16.4, -0.4), (33.6, 14.6, 0.2), (2.0, 24.8, 0.5), (-3.8, 26.9, 0.0))): m = thing(f"stack{i}", x, y, 1.6, 0.9, 0.95, turn=r_); [m.box((-0.8 + (j % 2) * 0.08, -0.42 + (j % 4) * 0.21, 0.08 + (j // 4) * 0.2), (0.8 - (j % 3) * 0.1, -0.25 + (j % 4) * 0.21, 0.24 + (j // 4) * 0.2), "steel#6d5a4c@0.7" if i % 2 else "planks#7d5b3b@0.4") for j in range(16)]
+for i, (x, y) in enumerate(((9.4, 16.2), (9.3, 20.0), (17.6, 21.6))): thing(f"parts{i}", x, y, 0.8, 0.55, 0.45)
+for i, (x, y, r_) in enumerate(((12.2, 16.4, 0.3), (29.6, 16.4, -0.4), (33.6, 14.6, 0.2), (2.0, 24.8, 0.5), (-3.8, 26.9, 0.0))): thing(f"stack{i}", x, y, 1.6, 0.9, 0.95, turn=r_)
 m = thing("bell", -9.6, 20.0 - 4.6, 1.2, 0.5, 2.1); [m.beam((x, 0, 0), (x * 0.85, 0, 2.1), 0.1, 0.1, "planks#5b432c@0.4", up=(0, 1, 0)) for x in (-0.55, 0.55)]; m.beam((-0.6, 0, 2.05), (0.6, 0, 2.05), 0.12, 0.12, "planks#5b432c@0.4"); m.lathe([(0.24, 1.35), (0.18, 1.5), (0.13, 1.75), (0.04, 1.85), (0.0, 1.95)], (0, 0, 0), "steel#8a6a3a@0.4", 14); m.tube((0, 0, 1.3), (0, 0, 0.9), 0.012, "canvas#c9b78c@0.3", 4)
 for i, x in enumerate((-9.2, -1.8)):
     rail_ = min((q for q in kit.panels if q.name.startswith("gal2n.")), key=lambda q: abs(q.center[0] - x)).name; p = kit.panel(f"ws.banner{i}", "rail", "railing", (x, 26.85, 7.6), 0, 0, (2.0, 4.4, 0.05), 2, set=WS, supports=rail_, surface="cloth", health=50); m = p.mesh((x, 26.85, 9.8), True); banner(m, (0, -0.05, 0), 2.0, 4.4, (-1, 0, 0), (0, -1, 0), rows=12, seed=i)
 for i, (x, y, k) in enumerate(((-6.0, 14.6, 0), (3.6, 24.2, 0), (10.4, 13.0, 0), (31.6, 16.0, 0), (-10.4, 15.6, 1), (-3.0, 5.0, 2), (-5.4, 22.0, 3))):  # iron baskets of fire
-    m = thing(f"fire{i}", x, y, 0.55, 0.55, 1.05, k, kind="column", build="steelColumn"); [m.beam((0.22 * math.cos(a), 0.22 * math.sin(a), 0), (0.12 * math.cos(a), 0.12 * math.sin(a), 0.65), 0.03, 0.03, IRON, up=(0, 0, 1)) for a in (0.5, 2.6, 4.7)]; m.lathe([(0.12, 0.62), (0.27, 0.8), (0.29, 0.95)], (0, 0, 0), IRON, 9); m.lathe([(0.0, 0.82), (0.25, 0.86), (0.1, 1.02), (0.0, 1.05)], (0, 0, 0), EMBER, 7); kit.light((x, y, L[k] + 1.7), "#ff9a4a", 160, 8, "workshop", flicker=0.3)
+    thing(f"fire{i}", x, y, 0.55, 0.55, 1.05, k, kind="column", build="steelColumn"); kit.light((x, y, L[k] + 1.7), "#ff9a4a", 160, 8, "workshop", flicker=0.3)
 kit.place("Occupation: set `workshop`", "Forge", (24.6, 15.6, Z), "hearth, bellows, anvil and trough in the middle of the makerspace; lights on circuit `workshop`"); kit.place("Occupation: set `workshop`", "Alarm bell", (-9.6, 16.4, Z), "at the foot of the lobby stair"); kit.place("Occupation: set `workshop`", "Printed parts", (10.6, 16.2, Z), "three crates by the printers")
+exec(compile((HERE / "makerspace.py").read_text(), str(HERE / "makerspace.py"), "exec"), dict(globals()))  # its own names

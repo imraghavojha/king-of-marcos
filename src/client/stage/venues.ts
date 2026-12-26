@@ -316,6 +316,19 @@ export class Venues {
       for (const e of events)
         if (e.type === 'mission' || e.type === 'panelBreak' || e.type === 'collapse') this.events.push(e);
   }
+  /** The braziers and the forge of the Square. The nearest burn like every fire, the others get the drawn flame of a torch: there is room for only so many real ones. */
+  private fires(f: Frame) {
+    if (!this.ctx) return;
+    const eye = this.ctx.camera.position, near = this.ctx.tier === 'low' ? 3 : 6;
+    this.square
+      .flatMap((square) => square.fires())
+      .map((q) => ({ ...q, far: Math.hypot(q.at[0] - eye.x, q.at[2] - eye.z) }))
+      .sort((a, b) => a.far - b.far)
+      .forEach((q, i) => {
+        if (i < near && q.far < 60) f.put('squareFire' + q.key, 'blaze', [q.at[0], q.at[1] + 0.06, q.at[2]], { size: q.size * 2 });
+        else f.put('squareFlame' + q.key, 'torchFire', q.at, { size: q.size * 2.8, far: 200 });
+      });
+  }
   update(f: Frame, dt: number) {
     const events = this.events;
     const playing = !f.is('complete');
@@ -362,6 +375,7 @@ export class Venues {
         square.update(dt);
       }
       this.squareState = state;
+      this.fires(f);
     }
     if (this.windows && this.ctx) {
       const lit = !blackout && (this.day !== 10 || f.has('freed/square') || !playing);

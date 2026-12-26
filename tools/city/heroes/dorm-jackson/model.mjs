@@ -4,6 +4,9 @@ import { cart } from '../dorm-kit/interiors.mjs';
 import { ceiling } from '../theatre-center/lighting.mjs';
 import { Site, seq, sides, PI, sin, cos, black, steel, bone, oak, bronze, light, wine, tile } from '../theatre-center/kit.mjs';
 import { bedroom, stair, reception, lifts, sofa, cream, gold, maple, navy, mat } from '../dorm-kit/interiors.mjs';
+const abs = Math.abs;
+// What hangs under a ceiling belongs to the slab above it, not to the floor below, or it stays in the sky when that slab has gone.
+const near = (list) => (x, y) => list.reduce((a, b) => { const d = (q) => Math.max(0, abs(x - q.p[0]) - q.props.size[0] / 2) + Math.max(0, abs(y - q.p[1]) - q.props.size[1] / 2); return d(b) < d(a) - 1e-6 ? b : a; });
 const s = new Site('dorm-jackson'),
   buff = 'brickTan#b99c72',
   brick = 'brickRed#634135',
@@ -58,7 +61,7 @@ for (let i of seq(5)) {
 }
 const ground = s.floor('lobby', -9.72, -23.44, 6.72, 20.5, z, tile, 0, { t: 1.48 });
 s.poly('lounge', r.slice(0, 6), z, tile, 0);
-s.poly('lounge roof', r.slice(0, 6), h, 'gravelRoof#978d77', 1, { kind: 'roof', supports: walls.slice(-8) });
+const wingRoof = s.poly('lounge roof', r.slice(0, 6), h, 'gravelRoof#978d77', 1, { kind: 'roof', supports: walls.slice(-8) });
 const slabs = [];
 for (let [x, y, X, Y] of [
   [-9.6, -23.4, 6.6, -9],
@@ -68,6 +71,7 @@ for (let [x, y, X, Y] of [
   [-9.6, -2, 6.6, 20.4],
 ])
   slabs.push(s.floor('second', x, y, X, Y, h, 'tileFloor#c1ab85', 1, { inside: 1, supports: walls }));
+const overLobby = near(slabs);
 for (let x of [-6, 2]) stair(s, walls[0], x, -9, z, h, 'Stair ' + x);
 for (let i = 0; i < 10; i++) {
   const L = h + i * 3.67;
@@ -102,14 +106,14 @@ for (let t of sides) {
   g.box(t * 3.55, 6.93, 3.57, 1.11, 16.69, 0.37, cream);
   g.box(t * 3.92, 6.93, 0.11, 0.19, 16.68, 0.22, black);
 }
-g.box(0, 6.94, 3.96, 8.13, 16.87, 0.21, 'ceilingTile#efece2');
+slabs.at(-1).global.box(0, 6.94, z + 4.02, 8.13, 16.87, 0.23, 'ceilingTile#efece2');
 for (let j of seq(4)) s.lamp(0, 1.41 + 3.74 * j, 3.68, 580, 5.2);
 
 lifts(g.at(0, 16, 0, PI));
 for (let k of sides) {
   g.box(k * 3.7, 5, 0.01, 0.25, 22, 0.018, black);
   g.box(k * 3.7, 5, 3.84, 0.58, 22, 0.44, wine);
-  for (let i = 0; i < 6; i++) g.rod([k * 2.9, i * 3, 3.97], [k * 2.9, i * 3, 4.07], 0.14, light, 10);
+  for (let i = 0; i < 6; i++) overLobby(k * 2.9, i * 3).global.rod([k * 2.9, i * 3, z + 3.86], [k * 2.9, i * 3, z + 4.14], 0.14, light, 10);
 }
 for (let j = 0; j < 6; j++) {
   g.chair(3.31, 2 + j * 1.12, 0, -PI / 2, 'canvas#b09671');
@@ -177,9 +181,9 @@ s.banner(-3.81, 13, 3.96, PI);
 s.far.box(-1.5, -1.5, 20.6, 16.3, 43.8, 41.2, buff);
 s.far.box(6, 5.7, 22, 3.21, 3.7, 43.45, brick);
 for (let j = 0; j < 10; j++) s.far.box(-1.5, -1.5, h + 1.61 + j * 3.67, 16.41, 43.64, 1.5, black);
-ceiling(s, () => ground, [-4, -1, 4, 14], z + 3.62, z);
-ceiling(s, () => ground, [7, 0, 16, 18], z + 3.66, z);
-ceiling(s, () => slabs.at(-1), [-5, 0, -1, 19], h + 3.08, h);
+ceiling(s, overLobby, [-4, -1, 4, 14], z + 3.62, z, undefined, true, h - 0.21);
+ceiling(s, () => wingRoof, [7, 0, 16, 18], z + 3.66, z, undefined, true, h - 0.23);
+ceiling(s, () => slabs.at(-1), [-5, 0, -1, 19], h + 3.12, h, undefined, true, h + 3.22);
 cart(slabs.at(-1).global.at(-2.3, 8, h, PI / 2));
 s.shot('corridor', [-3.4, 1, h + 1.62], [-4.74, 11, h + 1.43], 63);
 const floor2 = slabs.at(-1).global.at(0, 0, h);
@@ -190,7 +194,7 @@ for (let t of sides) {
   g.box(t * 3.25, 6.88, 0.051, 0.23, 17.32, 0.032, black);
   g.box(t * 3.12, 6.88, 3.51, 0.52, 17.32, 0.21, wine);
 }
-for (let j of seq(12)) g.rod([1.9, j * 1.28, 3.74], [1.9, j * 1.28, 3.83], 0.09, light, 9);
+for (let j of seq(12)) overLobby(1.9, j * 1.28).global.rod([1.9, j * 1.28, z + 3.74], [1.9, j * 1.28, z + 4.14], 0.09, light, 9);
 s.shot('games', [9.6, 1.11, 1.87], [11, 14, 1.72], 61);
 floor2.box(-2.86, 9.6, 3.28, 4.92, 21, 0.15, cream);
 floor2.box(-2.86, 19.91, 1.57, 4.92, 0.25, 3.2, wine);
@@ -205,7 +209,8 @@ s.shot('lobby', [0.84, 0.24, 1.91], [-1.13, 9.48, 2.01], 61);
 s.shot('games', [10.4, 8.46, 1.91], [11, 17.3, 1.79], 67);
 for (let x of [8.64, 13.62])
   for (let y of [12.11, 16.7]) {
-    g.box(x, y, 3.77, 1.58, 0.49, 0.086, 'paint#ffffe4!0.16');
+    wingRoof.global.box(x, y, z + 3.77, 1.58, 0.49, 0.086, 'paint#ffffe4!0.16');
+    for (let k of sides) wingRoof.global.box(x + k * 0.6, y, (z + 3.8 + h - 0.23) / 2, 0.014, 0.014, h - 0.23 - z - 3.8, bronze, 60);
     s.lamp(x, y, z + 3.22, 750, 6.07);
   }
 for (let t of sides) {
