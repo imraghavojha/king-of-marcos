@@ -1,0 +1,143 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: all of it goes on without anybody
+ok 1 - all of it goes on without anybody
+  ---
+  duration_ms: 9728.658989
+  type: 'test'
+  ...
+# Subtest: passed by at a distance, none of them looks up
+ok 2 - passed by at a distance, none of them looks up
+  ---
+  duration_ms: 2515.794951
+  type: 'test'
+  ...
+# Subtest: the ford: watched he goes on, and the water is higher each time
+ok 3 - the ford: watched he goes on, and the water is higher each time
+  ---
+  duration_ms: 8979.933331
+  type: 'test'
+  ...
+# Subtest: the ford: somebody takes his shield, and he sits down
+ok 4 - the ford: somebody takes his shield, and he sits down
+  ---
+  duration_ms: 5781.523394
+  type: 'test'
+  ...
+# Subtest: the ford: when the drum stops he comes for his friend, not for you
+ok 5 - the ford: when the drum stops he comes for his friend, not for you
+  ---
+  duration_ms: 2701.278585
+  type: 'test'
+  ...
+# Subtest: the life jackets: caught at it they need a moment, and the one on the grass needs the longest
+ok 6 - the life jackets: caught at it they need a moment, and the one on the grass needs the longest
+  ---
+  duration_ms: 825.28747
+  type: 'test'
+  ...
+# Subtest: the life jackets: one is left on its hook, and whoever takes it keeps more in the river
+ok 7 - the life jackets: one is left on its hook, and whoever takes it keeps more in the river
+  ---
+  duration_ms: 683.877638
+  type: 'test'
+  ...
+# Subtest: the one in the mud: a pair of hands more and he is out, and nobody fights afterwards
+ok 8 - the one in the mud: a pair of hands more and he is out, and nobody fights afterwards
+  ---
+  duration_ms: 2868.286129
+  type: 'test'
+  ...
+# Subtest: the one in the mud: two are faster than one, and nobody finishes what somebody else began
+ok 9 - the one in the mud: two are faster than one, and nobody finishes what somebody else began
+  ---
+  duration_ms: 2237.47876
+  type: 'test'
+  ...
+# Subtest: the one in the mud: a shot, and they let go of the rope. Then they take it up again
+ok 10 - the one in the mud: a shot, and they let go of the rope. Then they take it up again
+  ---
+  duration_ms: 1507.447632
+  type: 'test'
+  ...
+# Subtest: the table: they show each other how to do it, and fight for it
+ok 11 - the table: they show each other how to do it, and fight for it
+  ---
+  duration_ms: 2755.670741
+  type: 'test'
+  ...
+# Subtest: the table: without spare wedges the dam is mended once, not twice
+ok 12 - the table: without spare wedges the dam is mended once, not twice
+  ---
+  duration_ms: 612.69732
+  type: 'test'
+  ...
+# Subtest: two who want to leave: seeing you decides it. They fight nobody, and leave a crossbow
+ok 13 - two who want to leave: seeing you decides it. They fight nobody, and leave a crossbow
+  ---
+  duration_ms: 4236.092772
+  type: 'test'
+  ...
+# Subtest: the small boats: he prays for whoever comes, and goes on. What somebody shelters stays lit
+ok 14 - the small boats: he prays for whoever comes, and goes on. What somebody shelters stays lit
+  ---
+  duration_ms: 2838.474152
+  type: 'test'
+  ...
+# Subtest: the small boats: one step in the wrong place
+ok 15 - the small boats: one step in the wrong place
+  ---
+  duration_ms: 1231.414845
+  type: 'test'
+  ...
+# Subtest: the grass: she stands still when it is loud, takes help, and has it on the bank before the water comes
+ok 16 - the grass: she stands still when it is loud, takes help, and has it on the bank before the water comes
+  ---
+  duration_ms: 5130.729613
+  type: 'test'
+  ...
+# Subtest: the angler: shares what is in his cup, points at whoever shoots, and packs up before the river does
+ok 17 - the angler: shares what is in his cup, points at whoever shoots, and packs up before the river does
+  ---
+  duration_ms: 4064.612021
+  type: 'test'
+  ...
+# Subtest: the saw: that one is half through already
+ok 18 - the saw: that one is half through already
+  ---
+  duration_ms: 5099.797265
+  type: 'test'
+  ...
+# Subtest: four graves: whoever keeps the candles lit may pass the men who dug there
+ok 19 - four graves: whoever keeps the candles lit may pass the men who dug there
+  ---
+  duration_ms: 4157.496558
+  type: 'test'
+  ...
+# Subtest: what the river leaves of it: a light that was kept, a man in a jacket, two on the bank, and the grass
+ok 20 - what the river leaves of it: a light that was kept, a man in a jacket, two on the bank, and the grass
+  ---
+  duration_ms: 9079.263748
+  type: 'test'
+  ...
+# Subtest: after a save each of them goes on where it was
+ok 21 - after a save each of them goes on where it was
+  ---
+  duration_ms: 4498.792229
+  type: 'test'
+  ...
+# Subtest: the stage knows every one of them, before and after
+ok 22 - the stage knows every one of them, before and after
+  ---
+  duration_ms: 2710.145288
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 84756.925452
