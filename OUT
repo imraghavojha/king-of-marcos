@@ -1,0 +1,249 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+######## one {"one":1,"snaps":{"half":[2.5,1.2,2.4]},"runs":{"wider":0,"back":0}}
+one        brake    5 7 7
+one        snaps    6 7 7
+one        tears    6 7 7
+one        drops    6 6 7
+one        swings   6 6 6
+one        runs     5 6 5
+one        hits     5 7 7
+one        shuts    6 7 7
+one        quiet    5 6 7
+== one seed 1 plays along; allowed -
+   brake      100% of 8.6s peak 0.70 high 0.59 at -0.13,-0.23 6.5m  ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+   snaps      100% of 3.6s peak 0.93 high 0.86 at -0.15,-0.12 5.1m  +++++++++++++**************
+   tears       97% of 3.4s peak 1.00 high 0.61 at 0.12,-0.01 6.9m  **************************
+   drops       89% of 2.4s peak 1.00 high 0.49 at -0.19,0.46 6.4m  *oo***************
+   swings      98% of 2.8s peak 0.89 high 0.49 at 0.53,0.28 14.2m  +++++++++++++++++++++
+   runs        99% of 3.0s peak 0.27 high 0.18 at -0.08,-0.03 21.2m  ++++++++++++++++++++++
+   hits        92% of 2.0s peak 0.64 high 0.50 at 0.15,-0.32 9.3m  rr+++++********
+   shuts      100% of 5.8s peak 0.71 high 0.54 at -0.16,-0.43 5.0m  +++**************************+++++++++++++++
+   quiet      100% of 4.5s peak 0.30 high 0.30 at -0.11,0.02 15.1m  +++++++++++++++++++++++++++++++++
+== one seed 1 stops; allowed -
+   MISS stops: "runs" never larger than 25% of the picture's height, a quarter is needed
+   brake       99% of 8.6s peak 0.71 high 0.64 at -0.20,-0.22 6.2m  ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+   snaps      100% of 3.6s peak 0.94 high 0.70 at -0.17,-0.09 6.3m  ++++++++++++++++++++*******
+   tears       98% of 3.4s peak 1.00 high 0.61 at 0.13,-0.01 6.9m  +++++*********************
+   drops      100% of 2.4s peak 0.88 high 0.57 at 0.11,-0.18 7.2m  ******************
+   swings      75% of 2.8s peak 0.66 high 0.31 at -0.19,0.05 14.5m  oooxx++++++++++++++++
+   runs        90% of 3.0s peak 0.25 high 0.19 at -0.11,0.00 18.6m  +++++++r+++++++++++++r
+   hits        92% of 2.0s peak 0.64 high 0.49 at 0.13,-0.21 9.3m  rr+++++********
+   shuts      100% of 5.8s peak 0.67 high 0.51 at -0.15,-0.23 6.5m  ++++++++++++++++++++++++++************++++++
+   quiet      100% of 4.5s peak 0.29 high 0.28 at -0.10,0.03 16.8m  +++++++++++++++++++++++++++++++++
+== one seed 1 runs back; allowed hits
+   MISS runs back: "quiet" in sight for 48% of the 4.5 s, more than half is needed
+   brake       76% of 8.6s peak 0.74 high 0.62 at -0.02,-0.25 6.1m  xxrxrxxxo++xx++++++++++++++++++++++++++++++++rrr+++++++++++++++xx
+   snaps       80% of 3.6s peak 0.82 high 0.59 at -0.31,-0.40 5.8m  oooox++++++++++++++********
+   tears       96% of 3.4s peak 1.00 high 0.61 at 0.12,-0.02 6.9m  +F++++*******************
+   drops      100% of 2.4s peak 0.88 high 0.57 at 0.09,-0.17 7.2m  *******************
+   swings      71% of 2.8s peak 0.66 high 0.43 at -0.56,-0.08 14.7m  oooxx++++++++++++++r+
+   runs        88% of 3.0s peak 0.43 high 0.18 at 0.18,-0.28 21.0m  +++++++++++++++++++xoo
+   hits        44% of 2.0s peak 0.47 high 0.00 at -0.79,-0.54 9.1m  oooooooo*******
+   shuts       54% of 5.8s peak 1.00 high 0.39 at -0.00,-0.54 3.9m  oo+++++++xooooooo+************rrrrrrryy****
+   quiet       48% of 4.5s peak 0.49 high 0.39 at 0.55,-0.33 13.4m  +++++++++++++xxxxxxxxxxoooooxx++++
+== one seed 1 shoots elsewhere; allowed runs
+   MISS shoots elsewhere: "hits" in sight for 15% of the 2.0 s, more than half is needed
+   brake       78% of 8.6s peak 0.89 high 0.66 at -0.13,-0.23 6.5m  ooooox+roxxxxxxx+++++++++++++++++++++++++++++++++++++++++++++++++
+   snaps      100% of 3.6s peak 0.82 high 0.72 at -0.23,-0.16 6.1m  +++++++++++++++++**********
+   tears       98% of 3.4s peak 1.00 high 0.61 at 0.13,-0.02 6.9m  +F++++*******************
+   drops      100% of 2.4s peak 0.88 high 0.57 at 0.09,-0.17 7.2m  *******************
+   swings      74% of 2.8s peak 0.67 high 0.39 at -0.45,-0.04 14.9m  ooxx+++++++++++++++++
+   runs         6% of 3.0s peak 0.31 high 0.00 at 0.31,-0.02 17.0m  +ooooooooooooooooooooo
+   hits        15% of 2.0s peak 0.04 high 0.00 at 0.30,-0.90 6.6m  ooooooo**oooooo
+   shuts       86% of 5.8s peak 0.98 high 0.65 at 0.22,-0.32 4.3m  +++rr++++++++++++++++++++************+++xoo
+   quiet       50% of 4.5s peak 0.37 high 0.28 at -0.12,-0.08 15.6m  oooooooooooooooxx+++++++++++++++++
+== one seed 1 goes down; allowed -
+   brake       88% of 8.6s peak 0.74 high 0.61 at 0.01,-0.26 6.1m  ++++++++++++++++++++r++xxx+++++++++++++++++rrr++r+++++++++++++++
+   snaps      100% of 3.6s peak 1.00 high 0.88 at -0.13,-0.09 4.5m  +++++++++******************
+   tears       97% of 3.4s peak 1.00 high 0.61 at 0.12,-0.02 6.9m  **************************
+   drops       73% of 2.4s peak 0.83 high 0.41 at -0.07,0.47 6.3m  oo**********ooo***
+   swings      96% of 2.8s peak 0.69 high 0.46 at 0.26,0.35 14.1m  ++++++++++++++++++++r
+   runs       100% of 3.0s peak 0.31 high 0.17 at -0.07,0.05 20.9m  ++++++++++++++++++++++
+   hits        68% of 2.0s peak 0.65 high 0.53 at 0.25,-0.35 9.3m  rr+++++*****ooo
+   shuts       99% of 5.8s peak 0.71 high 0.57 at -0.12,-0.40 4.7m  x+++*****************************+++++++++++
+   quiet      100% of 4.5s peak 0.29 high 0.29 at -0.10,0.02 15.6m  +++++++++++++++++++++++++++++++++
+== one seed 1 stays behind; allowed -
+   MISS stays behind: "brake" in sight for 45% of the 8.6 s, more than half is needed
+   brake       45% of 8.6s peak 1.00 high 0.59 at -0.33,-0.24 5.0m  ++++++++++++++++rrrxox++++oooooooooooooooooooooooooooxx++++++****
+   brake/2nd   94% of 8.6s peak 0.75 high 0.65 at -0.17,-0.24 5.8m  F++++++++++++++++++++++++++++++++++++++++++r++++rr+++++++++++++++
+   snaps      100% of 3.6s peak 0.94 high 0.87 at -0.15,-0.13 4.5m  ++++**********************
+   snaps/2nd  100% of 3.6s peak 0.96 high 0.72 at -0.18,-0.10 6.0m  ++++++++++++++++++********
+   tears       98% of 3.4s peak 1.00 high 0.61 at 0.12,-0.02 6.9m  ++F++++*******************
+   tears/2nd   98% of 3.4s peak 1.00 high 0.61 at 0.13,-0.01 6.9m  **************************
+   drops      100% of 2.4s peak 0.88 high 0.57 at 0.08,-0.18 7.2m  ******************
+   drops/2nd  100% of 2.4s peak 0.89 high 0.57 at 0.11,-0.17 7.2m  ******************
+   swings      73% of 2.8s peak 0.67 high 0.40 at -0.50,-0.06 14.7m  oooxxx++++++++++++++r+
+   swings/2nd  66% of 2.8s peak 0.65 high 0.30 at -0.21,0.02 14.6m  ooooxxx++++++++++++++r
+   runs        94% of 3.0s peak 0.27 high 0.18 at -0.13,-0.03 21.1m  r+++++++++++++++++++++
+   runs/2nd   100% of 3.0s peak 0.27 high 0.18 at -0.13,-0.01 21.3m  ++++++++++++++++++++++
+   hits        73% of 2.0s peak 0.65 high 0.52 at 0.24,-0.36 9.3m  r+++++******ooo
+   hits/2nd    86% of 2.0s peak 0.64 high 0.49 at 0.14,-0.21 9.3m  rr++++********+
+   shuts       99% of 5.8s peak 0.69 high 0.64 at 0.03,-0.36 4.4m  +++****************************************
+   shuts/2nd   88% of 5.8s peak 0.68 high 0.55 at -0.12,-0.25 6.1m  +************************************+rrrrr
+   quiet       55% of 4.5s peak 0.61 high 0.34 at 0.09,-0.07 12.7m  oooxx+++xooooooooxx+++++++++++++++
+   quiet/2nd  100% of 4.5s peak 0.27 high 0.27 at -0.09,0.03 17.0m  ++++++++++++++++++++++++++++++++++
+== one seed 2 plays along; allowed -
+   MISS plays along: "drops" in sight for 37% of the 2.4 s, more than half is needed
+   brake       98% of 8.6s peak 0.77 high 0.62 at -0.14,-0.24 6.3m  +++++++++++r+++++++++++++++++++++++++++++++++++++++++++++++++++++
+   snaps       98% of 3.6s peak 0.87 high 0.79 at -0.09,-0.15 5.6m  +++++++++++++++************
+   tears       86% of 3.4s peak 1.00 high 0.75 at 0.12,0.00 5.5m  ++++++***********ooo*****
+   drops       37% of 2.4s peak 1.00 high 0.00 at 0.00,-0.01 4.4m  ***FF*oooooooooo***
+   swings      96% of 2.8s peak 0.60 high 0.39 at 0.14,0.04 14.2m  ++++++++++++++r+++++r
+   runs        98% of 3.0s peak 0.26 high 0.18 at -0.10,0.03 21.2m  ++++++++++++++++++++++
+   hits        92% of 2.0s peak 0.64 high 0.50 at 0.13,-0.30 9.3m  r+++++*********
+   shuts       94% of 5.8s peak 0.76 high 0.52 at 0.07,-0.42 5.2m  oo+++++++++++*****++++++++************+++++
+   quiet       91% of 4.5s peak 0.45 high 0.31 at 0.13,-0.20 15.5m  +++++++++xox++++++++++++++++++++++
+== one seed 2 looks away; allowed -
+   MISS looks away: "swings" in sight for 40% of the 2.8 s, more than half is needed
+   MISS looks away: "runs" in sight for 42% of the 3.0 s, more than half is needed
+   brake       74% of 8.6s peak 0.83 high 0.69 at -0.19,-0.26 6.0m  +oooooooooooxx+++++++++++++++++++++++++++++rr+++rr+++++++++++++++
+   snaps       60% of 3.6s peak 0.92 high 0.72 at -0.35,-0.20 4.9m  +xooooooooxr++++++++*******
+   tears       97% of 3.4s peak 1.00 high 0.61 at 0.17,-0.06 6.9m  +F+++********************
+   drops       58% of 2.4s peak 0.87 high 0.39 at -0.35,-0.29 7.2m  **oooooooo*********
+   swings      40% of 2.8s peak 0.74 high 0.30 at 0.36,-0.11 10.1m  xoooooooooox+++++++++
+   runs        42% of 3.0s peak 0.35 high 0.20 at -0.27,-0.16 17.1m  +ooooooooooorx++++r+++
+   hits        69% of 2.0s peak 0.59 high 0.46 at -0.67,-0.54 9.3m  r++xxx*********
+   shuts       93% of 5.8s peak 1.00 high 0.53 at -0.04,-0.37 5.5m  xx+++++++++++++++++++++++************++++++
+   quiet       60% of 4.5s peak 0.42 high 0.28 at -0.13,-0.06 16.8m  +oooooooooooxx++++++++++++++++++++
+== one seed 2 stops; allowed -
+   brake       95% of 8.6s peak 0.75 high 0.68 at -0.19,-0.26 6.0m  +++++++++++++++++++++++++++++++++++++++++++rr+++rr+++++++++++++++
+   snaps      100% of 3.6s peak 0.92 high 0.75 at -0.19,-0.13 6.0m  ++++++++++++++++++++*******
+   tears       97% of 3.4s peak 1.00 high 0.61 at 0.13,-0.02 6.9m  +F+++********************
+   drops      100% of 2.4s peak 0.88 high 0.57 at 0.11,-0.18 7.2m  *******************
+   swings      75% of 2.8s peak 0.66 high 0.31 at -0.19,0.05 14.5m  oooxx++++++++++++++++
+   runs        90% of 3.0s peak 0.27 high 0.19 at -0.11,-0.00 18.9m  ++++++rr+++++++++++++r
+   hits        92% of 2.0s peak 0.64 high 0.49 at 0.13,-0.21 9.3m  r+++++*********
+   shuts      100% of 5.8s peak 0.67 high 0.51 at -0.15,-0.26 6.5m  +++++++++++++++++++++++++************++++++
+   quiet      100% of 4.5s peak 0.28 high 0.28 at -0.10,0.03 16.8m  ++++++++++++++++++++++++++++++++++
+== one seed 2 runs back; allowed -
+   brake       97% of 8.6s peak 0.77 high 0.63 at -0.16,-0.24 5.8m  +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++rxx
+   snaps       80% of 3.6s peak 0.83 high 0.60 at -0.29,-0.33 5.9m  oooox++++++++++++++********
+   tears       96% of 3.4s peak 1.00 high 0.61 at 0.12,-0.02 6.9m  +r+++++*******************
+   drops      100% of 2.4s peak 0.88 high 0.57 at 0.09,-0.17 7.2m  ******************
+   swings      72% of 2.8s peak 0.67 high 0.41 at -0.51,-0.06 14.7m  oooxx++++++++++++++++
+   runs        98% of 3.0s peak 0.26 high 0.18 at -0.13,-0.02 21.3m  ++++++++++++++++++++++
+   hits        63% of 2.0s peak 0.47 high 0.44 at -0.76,-0.54 9.3m  r++xxooo*******
+   shuts       56% of 5.8s peak 1.00 high 0.47 at 0.02,-0.49 2.8m  oo++++++xxooooooo+++xxooo+++************rrrr
+   quiet       94% of 4.5s peak 0.59 high 0.35 at -0.31,-0.13 14.0m  ++++++++FF+++++++++++++++++++++++
+== one seed 2 shoots elsewhere; allowed hits
+   MISS shoots elsewhere: "quiet" in sight for 0% of the 4.5 s, more than half is needed
+   brake       73% of 8.6s peak 0.83 high 0.71 at -0.13,-0.25 5.7m  oooxxxooooooooo++++++++++++++rrr+++++++++++++++++++++++++++++++++
+   snaps       96% of 3.6s peak 0.89 high 0.63 at -0.34,-0.31 5.9m  +r++++++++++++++**********
+   tears       97% of 3.4s peak 1.00 high 0.61 at 0.13,-0.02 6.9m  ++F++++*******************
+   drops       71% of 2.4s peak 1.00 high 0.56 at 0.04,-0.10 3.5m  ******oooo******F*
+   swings      85% of 2.8s peak 0.85 high 0.46 at -0.21,0.38 12.9m  +++xxx++++++++++++++++
+   runs       100% of 3.0s peak 0.27 high 0.18 at -0.13,0.01 20.9m  ++++++++++++++++++++++
+   hits        19% of 2.0s peak 0.05 high 0.00 at 0.27,-0.86 6.6m  rrooooo**oooooo
+   shuts       86% of 5.8s peak 0.93 high 0.64 at 0.18,-0.33 4.4m  +++rr++++++++++++++++++++************+++xoo
+   quiet        0% of 4.5s peak 0.00 high 0.00 at 0.00,0.00 13.5m  oooooooooooooooooooooooooooooooooo
+== one seed 2 goes down; allowed -
+   brake       86% of 8.6s peak 0.76 high 0.64 at 0.01,-0.25 6.0m  ++++++++++++++++++xooooox+++++++++++++++r+++r++++++++++++++++++++
+   snaps      100% of 3.6s peak 0.81 high 0.74 at -0.05,-0.17 6.0m  +++++++++++++++++++++++++++
+   tears       98% of 3.4s peak 1.00 high 0.61 at 0.11,-0.03 6.9m  **+++********************
+   drops      100% of 2.4s peak 0.88 high 0.56 at 0.10,-0.15 7.2m  *******************
+   swings      73% of 2.8s peak 0.66 high 0.41 at -0.50,-0.05 14.8m  oooxx++++++++++++++++
+   runs       100% of 3.0s peak 0.27 high 0.18 at -0.13,-0.02 21.2m  ++++++++++++++++++++++
+   hits        92% of 2.0s peak 0.65 high 0.52 at 0.16,-0.21 9.3m  r+*************
+   shuts       94% of 5.8s peak 0.70 high 0.53 at -0.14,-0.33 6.0m  ++++++++++++rr******************++++++++++++
+   quiet      100% of 4.5s peak 0.34 high 0.31 at -0.10,0.02 15.1m  +++++++++++++++++++++++++++++++++
+== one seed 2 stays behind; allowed -
+   brake       87% of 8.6s peak 0.83 high 0.70 at -0.22,-0.29 5.8m  +++++++++++++++++++++++++++++rr+++++++++++rrrrrrr++++++++++++++++
+   brake/2nd   95% of 8.6s peak 0.73 high 0.65 at -0.14,-0.24 5.9m  r++++++++++++++++++++++++++++++++++++++++++++rrr+++++++++++++++++
+   snaps       84% of 3.6s peak 1.00 high 0.58 at -0.20,-0.01 6.4m  r++r+++++++++++++++*****FFF
+   snaps/2nd   93% of 3.6s peak 0.99 high 0.71 at -0.17,-0.08 6.2m  ++rr+++++++++++++++********
+   tears       99% of 3.4s peak 1.00 high 0.61 at 0.13,-0.01 6.9m  +F++++*******************
+   tears/2nd   98% of 3.4s peak 1.00 high 0.61 at 0.12,-0.01 6.9m  *************************
+   drops      100% of 2.4s peak 0.88 high 0.57 at 0.10,-0.18 7.2m  *******************
+   drops/2nd  100% of 2.4s peak 0.89 high 0.57 at 0.10,-0.18 7.2m  *******************
+   swings      80% of 2.8s peak 0.67 high 0.36 at -0.33,-0.03 15.0m  oox++++++++++++++++r+
+   swings/2nd  60% of 2.8s peak 0.65 high 0.28 at -0.21,0.01 14.5m  oooooxx++++++++++++++
+   runs        98% of 3.0s peak 0.26 high 0.18 at -0.13,-0.02 21.3m  ++++++++++++++++++++++
+   runs/2nd    99% of 3.0s peak 0.26 high 0.18 at -0.13,-0.01 21.5m  ++++++++++++++++++++++
+   hits        73% of 2.0s peak 0.65 high 0.52 at 0.23,-0.36 9.3m  r+++++******ooo
+   hits/2nd    86% of 2.0s peak 0.64 high 0.49 at 0.14,-0.21 9.3m  rr++++*********
+   shuts       99% of 5.8s peak 0.68 high 0.53 at -0.17,-0.40 6.3m  +++++++++++++++++++++***+************++++++
+   shuts/2nd   87% of 5.8s peak 0.68 high 0.56 at -0.11,-0.27 6.0m  +************************************+rrrrr
+   quiet      100% of 4.5s peak 0.30 high 0.29 at -0.10,0.02 16.0m  ++++++++++++++++++++++++++++++++++
+   quiet/2nd  100% of 4.5s peak 0.27 high 0.27 at -0.10,0.03 17.0m  ++++++++++++++++++++++++++++++++++
+== one seed 3 plays along; allowed -
+   brake       96% of 8.6s peak 0.74 high 0.63 at -0.19,-0.23 6.1m  ++++++++++++++++++++rrr++++++++++++++++++++++++++++++++++++++++++
+   snaps       93% of 3.6s peak 0.89 high 0.84 at -0.23,-0.12 4.9m  r+++++++++****************
+   tears      100% of 3.4s peak 1.00 high 0.61 at 0.13,-0.02 6.9m  +++++++*******************
+   drops      100% of 2.4s peak 0.88 high 0.57 at 0.09,-0.17 7.2m  ******************
+   swings      82% of 2.8s peak 0.75 high 0.40 at -0.47,-0.02 14.8m  ooox++++++++++++++++r+
+   runs        98% of 3.0s peak 0.26 high 0.18 at -0.13,-0.02 21.3m  +++++++++++++++++++++r
+   hits        92% of 2.0s peak 0.64 high 0.49 at 0.13,-0.21 9.3m  r+++++*********
+   shuts       93% of 5.8s peak 0.74 high 0.59 at -0.20,-0.35 5.3m  ++++++++++**********************yy+y+++++++
+   quiet      100% of 4.5s peak 0.29 high 0.29 at -0.10,0.02 15.6m  ++++++++++++++++++++++++++++++++++
+== one seed 3 looks away; allowed -
+   MISS looks away: "swings" in sight for 40% of the 2.8 s, more than half is needed
+   MISS looks away: "runs" in sight for 40% of the 3.0 s, more than half is needed
+   brake       78% of 8.6s peak 0.71 high 0.64 at -0.20,-0.22 6.2m  +oooooooooooxx+++++++++++++++++++++++++++++++++++++++++++++++++++
+   snaps       62% of 3.6s peak 0.91 high 0.70 at -0.36,-0.21 5.0m  +xoooooooor+++++++++******
+   tears       97% of 3.4s peak 1.00 high 0.61 at 0.16,-0.06 6.9m  ++F++*********************
+   drops       58% of 2.4s peak 0.87 high 0.39 at -0.35,-0.29 7.2m  **oooooooo********
+   swings      40% of 2.8s peak 0.75 high 0.30 at 0.36,-0.11 10.2m  xooooooooooox+++++++++
+   runs        40% of 3.0s peak 0.35 high 0.20 at -0.27,-0.16 16.9m  +ooooooooooor+++++++++
+   hits        69% of 2.0s peak 0.59 high 0.45 at -0.67,-0.55 9.3m  r+xxxx*********
+   shuts       92% of 5.8s peak 1.00 high 0.53 at -0.04,-0.36 5.5m  xx++++++++r++++++++++++++************++++++
+   quiet       60% of 4.5s peak 0.41 high 0.28 at -0.13,-0.06 16.8m  xoooooooooooxx++++++++++++++++++++
+== one seed 3 stops; allowed -
+   brake       99% of 8.6s peak 0.71 high 0.64 at -0.20,-0.22 6.2m  +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+   snaps      100% of 3.6s peak 0.91 high 0.70 at -0.17,-0.11 6.3m  ++++++++++++++++++++******
+   tears       97% of 3.4s peak 1.00 high 0.61 at 0.13,-0.02 6.9m  ++F++*********************
+   drops      100% of 2.4s peak 0.88 high 0.57 at 0.10,-0.18 7.2m  ******************
+   swings      75% of 2.8s peak 0.66 high 0.31 at -0.19,0.05 14.5m  oooxxx++++++++++++++++
+   runs        90% of 3.0s peak 0.27 high 0.19 at -0.11,-0.01 18.8m  ++++++rr+++++++++++++r
+   hits        92% of 2.0s peak 0.64 high 0.49 at 0.13,-0.21 9.3m  r+++++*********
+   shuts      100% of 5.8s peak 0.67 high 0.51 at -0.15,-0.26 6.5m  +++++++++++++++++++++++++************++++++
+   quiet      100% of 4.5s peak 0.29 high 0.28 at -0.10,0.03 16.8m  ++++++++++++++++++++++++++++++++++
+== one seed 3 runs back; allowed -
+   brake       98% of 8.6s peak 0.71 high 0.60 at -0.13,-0.24 6.5m  +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++r
+   snaps       74% of 3.6s peak 0.82 high 0.65 at -0.36,-0.34 5.8m  xooox++++++++++++r+********
+   tears       81% of 3.4s peak 1.00 high 0.85 at -0.46,0.00 6.1m  ********************oo**oo
+   drops       79% of 2.4s peak 1.00 high 0.85 at 0.22,-0.14 3.8m  o*********oo******
+   swings      88% of 2.8s peak 0.95 high 0.76 at 0.62,0.05 12.6m  ++xx+++++++++++++++++
+   runs        97% of 3.0s peak 0.26 high 0.19 at 0.06,0.04 21.1m  ++++++++++++++++++++++
+   hits        92% of 2.0s peak 0.77 high 0.51 at 0.16,-0.23 9.3m  rr++++*********
+   shuts       52% of 5.8s peak 1.00 high 0.41 at 0.11,-0.54 3.9m  oo+++++xxxoooooox+************rrrrrrrryy****
+   quiet       93% of 4.5s peak 0.84 high 0.37 at -0.27,-0.13 12.2m  +++++++++++++++++++++++FF++++++++
+== one seed 3 shoots elsewhere; allowed quiet
+   brake       72% of 8.6s peak 0.74 high 0.66 at -0.16,-0.26 6.2m  ooooooooooooooooxx++++++++++++++++++++++++++++++++++++++++++++++
+   snaps       98% of 3.6s peak 0.96 high 0.78 at -0.07,-0.07 5.0m  +++++++++++++**************
+   tears       96% of 3.4s peak 1.00 high 0.62 at 0.12,-0.02 6.8m  ++F+++*******************o
+   drops       92% of 2.4s peak 1.00 high 0.65 at 0.00,-0.26 4.1m  o*****************
+   swings     100% of 2.8s peak 0.70 high 0.53 at 0.51,0.41 13.8m  +++++++++++++++++++++
+   runs        98% of 3.0s peak 0.31 high 0.23 at 0.35,0.46 18.4m  ++++++++++++++++++++++r
+   hits        73% of 2.0s peak 0.64 high 0.52 at 0.27,-0.38 9.3m  r+++++******oo
+   shuts       89% of 5.8s peak 1.00 high 0.95 at 0.54,-0.02 2.9m  oo+++r+++++++++++++++++++++***********++++yy
+   quiet        0% of 4.5s peak 0.27 high 0.24 at -0.83,-0.76 15.1m  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+== one seed 3 goes down; allowed -
+   MISS goes down: after the fall in "brake", "runs" never larger than 24% of the picture's height, a quarter is needed
+   brake       88% of 8.6s peak 0.74 high 0.62 at 0.01,-0.26 6.1m  ++++++++++++++++++++r++xxx++++++++++++++++++rr++rr+++++++++++++++
+   snaps      100% of 3.6s peak 0.97 high 0.88 at -0.13,-0.11 4.5m  +++++++++++***************
+   tears       97% of 3.4s peak 1.00 high 0.60 at 0.12,-0.01 6.9m  **F***********************
+   drops      100% of 2.4s peak 0.88 high 0.57 at 0.09,-0.17 7.2m  ******************
+   swings      54% of 2.8s peak 0.90 high 0.33 at -0.46,0.06 14.0m  oooooxxxxx++++++++++++
+   runs        90% of 3.0s peak 0.24 high 0.19 at -0.12,0.01 19.4m  +++++r++++++++++++++rr
+   hits        73% of 2.0s peak 0.66 high 0.53 at 0.23,-0.35 9.3m  r+++++******ooo
+   shuts       98% of 5.8s peak 0.71 high 0.52 at -0.20,-0.33 6.1m  +++++++++++++++++***************+++++++++++
+   quiet      100% of 4.5s peak 0.29 high 0.29 at -0.10,0.02 15.9m  ++++++++++++++++++++++++++++++++++
+== one seed 3 stays behind; allowed -
+   brake       98% of 8.6s peak 0.85 high 0.64 at 0.01,-0.21 6.0m  +++++++++++++++++r+++++++++++++++++++****************************
+   brake/2nd   96% of 8.6s peak 0.73 high 0.65 at -0.14,-0.24 5.9m  +++++++++++++++++++++++++++++++++++++++++++++rrr+++++++++++++++++
+   snaps       97% of 3.6s peak 1.00 high 0.88 at -0.16,-0.11 4.6m  +++r++*********************
+   snaps/2nd   93% of 3.6s peak 0.95 high 0.71 at -0.17,-0.08 6.2m  ++rr++++++++++++++++*******
+   tears       97% of 3.4s peak 1.00 high 0.64 at 0.12,-0.00 6.6m  +F++++*******************
+   tears/2nd   98% of 3.4s peak 1.00 high 0.61 at 0.12,-0.01 6.9m  *************************
+   drops      100% of 2.4s peak 1.00 high 0.90 at -0.44,0.00 5.2m  *******************
+   drops/2nd  100% of 2.4s peak 0.89 high 0.57 at 0.10,-0.18 7.2m  *******************
+   swings      53% of 2.8s peak 0.69 high 0.35 at 0.30,-0.02 14.4m  xxooooxxx+++++++++++r
+   swings/2nd  60% of 2.8s peak 0.65 high 0.29 at -0.21,0.02 14.5m  oooooxx+++++++++++++r
+   runs        99% of 3.0s peak 0.27 high 0.18 at -0.09,-0.02 21.2m  ++++++++++++++++++++++
+   runs/2nd   100% of 3.0s peak 0.27 high 0.18 at -0.13,-0.01 21.4m  ++++++++++++++++++++++
+   hits        92% of 2.0s peak 0.64 high 0.50 at 0.15,-0.32 9.3m  r+++++*********
+   hits/2nd    86% of 2.0s peak 0.64 high 0.49 at 0.14,-0.21 9.3m  rr++++*********
+   shuts      100% of 5.8s peak 0.72 high 0.54 at -0.20,-0.41 6.0m  +++++++++++++++++****************++++++++++
+   shuts/2nd   85% of 5.8s peak 0.68 high 0.57 at -0.10,-0.32 6.0m  +***********************************+rrrrrr
+   quiet      100% of 4.5s peak 0.30 high 0.30 at -0.12,0.02 15.2m  ++++++++++++++++++++++++++++++++++
+   quiet/2nd  100% of 4.5s peak 0.27 high 0.27 at -0.10,0.03 17.0m  ++++++++++++++++++++++++++++++++++
