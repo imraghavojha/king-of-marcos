@@ -1,0 +1,156 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+SHARD 2 of 4: 24 of 97 tests
+TAP version 13
+# Subtest: the shore: a bell every twenty seconds, steps that stop when they stop, and nothing that attacks
+ok 1 - the shore: a bell every twenty seconds, steps that stop when they stop, and nothing that attacks
+  ---
+  duration_ms: 2300.521999
+  type: 'test'
+  ...
+# Subtest: they can walk through the hall and out again, and nobody on his knees gets up
+ok 2 - they can walk through the hall and out again, and nobody on his knees gets up
+  ---
+  duration_ms: 1923.8954
+  type: 'test'
+  ...
+# Subtest: three of the choir climb out after the water has reached the roof, and are on it when something passes
+ok 3 - three of the choir climb out after the water has reached the roof, and are on it when something passes
+  ---
+  duration_ms: 3308.319142
+  type: 'test'
+  ...
+# Subtest: the watch asks, and no answer is one as well: they come
+ok 4 - the watch asks, and no answer is one as well: they come
+  ---
+  duration_ms: 1311.837606
+  type: 'test'
+  ...
+# Subtest: at the wreck they stare and call, and leave whoever keeps still in peace. Whoever shoots has them against him
+ok 5 - at the wreck they stare and call, and leave whoever keeps still in peace. Whoever shoots has them against him
+  ---
+  duration_ms: 2189.394809
+  type: 'test'
+  ...
+# Subtest: it happens as well when the crew has emptied every boat on the lake
+ok 6 - it happens as well when the crew has emptied every boat on the lake
+  ---
+  duration_ms: 1116.358829
+  type: 'test'
+  ...
+# Subtest: the trident can be picked up on the way to her, and then nobody has to be told where it lies
+ok 7 - the trident can be picked up on the way to her, and then nobody has to be told where it lies
+  ---
+  duration_ms: 1476.00923
+  type: 'test'
+  ...
+# Subtest: whoever swims at an even pace is never heard, and a knock on the pipe takes it away from whoever does not
+ok 8 - whoever swims at an even pace is never heard, and a knock on the pipe takes it away from whoever does not
+  ---
+  duration_ms: 1927.952242
+  type: 'test'
+  ...
+# Subtest: whoever dives comes to the ringers and through the narrows without being seen
+ok 9 - whoever dives comes to the ringers and through the narrows without being seen
+  ---
+  duration_ms: 1350.62792
+  type: 'test'
+  ...
+# Subtest: at the end they come out of the reeds behind him, it takes them one after the other, and whoever keeps running is not hurt
+ok 10 - at the end they come out of the reeds behind him, it takes them one after the other, and whoever keeps running is not hurt
+  ---
+  duration_ms: 893.837929
+  type: 'test'
+  ...
+# Subtest: whoever swims away on the surface just before the current comes is carried along all the same
+ok 11 - whoever swims away on the surface just before the current comes is carried along all the same
+  ---
+  duration_ms: 974.044935
+  type: 'test'
+  ...
+# Subtest: a square of the ceiling that has come down lies flat, and never goes through the floor
+ok 12 - a square of the ceiling that has come down lies flat, and never goes through the floor
+  ---
+  duration_ms: 2.440018
+  type: 'test'
+  ...
+# Subtest: whoever walks far enough into the fog comes out of it at the ticket booth
+ok 13 - whoever walks far enough into the fog comes out of it at the ticket booth
+  ---
+  duration_ms: 547.09273
+  type: 'test'
+  ...
+# Subtest: the far bank on foot: the bells stop one after the other, and he does not let go of the lamp
+ok 14 - the far bank on foot: the bells stop one after the other, and he does not let go of the lamp
+  ---
+  duration_ms: 1723.416583
+  type: 'test'
+  ...
+# Subtest: the cabin waits for friends on the stairs, ten seconds and no longer, and not for those far off
+ok 15 - the cabin waits for friends on the stairs, ten seconds and no longer, and not for those far off
+  ---
+  duration_ms: 2636.767429
+  type: 'test'
+  ...
+# Subtest: somebody walks beside them, and the first time they stand somebody says so, in the boat at the latest
+ok 16 - somebody walks beside them, and the first time they stand somebody says so, in the boat at the latest
+  ---
+  duration_ms: 746.100008
+  type: 'test'
+  ...
+# Subtest: inside: whoever moves while he looks round is told once. Whoever kneels is one of them
+ok 17 - inside: whoever moves while he looks round is told once. Whoever kneels is one of them
+  ---
+  duration_ms: 1920.098318
+  type: 'test'
+  ...
+# Subtest: every signal and every prop of the mission has a staging direction
+ok 18 - every signal and every prop of the mission has a staging direction
+  ---
+  duration_ms: 104.968946
+  type: 'test'
+  ...
+# Subtest: life on the lake: he crosses, the coat slides off, and the turtles know where it is
+ok 19 - life on the lake: he crosses, the coat slides off, and the turtles know where it is
+  ---
+  duration_ms: 3009.116465
+  type: 'test'
+  ...
+# Subtest: the cloakroom: in his coat one is one of them until one shoots, and four need four
+ok 20 - the cloakroom: in his coat one is one of them until one shoots, and four need four
+  ---
+  duration_ms: 3223.932529
+  type: 'test'
+  ...
+# Subtest: a bottle on the lake: they come to where it breaks
+ok 21 - a bottle on the lake: they come to where it breaks
+  ---
+  duration_ms: 826.841016
+  type: 'test'
+  ...
+# Subtest: the theatre: whoever reaches out of a box for a boat above it is pushed back down with the pole
+ok 22 - the theatre: whoever reaches out of a box for a boat above it is pushed back down with the pole
+  ---
+  duration_ms: 710.690198
+  type: 'test'
+  ...
+# Subtest: the arrow on the lake goes round the headland, from everywhere, and nobody is led onto land
+ok 23 - the arrow on the lake goes round the headland, from everywhere, and nobody is led onto land
+  ---
+  duration_ms: 744.908945
+  type: 'test'
+  ...
+# Subtest: whoever goes in beside the walk: the arrow leads to steps, and one gets up them
+ok 24 - whoever goes in beside the walk: the arrow leads to steps, and one gets up them
+  ---
+  duration_ms: 10464.204138
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 46341.200368
