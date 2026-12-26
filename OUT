@@ -1,0 +1,69 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: the two ladders beside the gate can still be reached when everything has burned
+ok 1 - the two ladders beside the gate can still be reached when everything has burned
+  ---
+  duration_ms: 10557.515866
+  type: 'test'
+  ...
+# Subtest: whoever goes down at the foot of the heap is not stood up without health
+ok 2 - whoever goes down at the foot of the heap is not stood up without health
+  ---
+  duration_ms: 8629.618524
+  type: 'test'
+  ...
+# Subtest: while they hold the heap everybody on it is down, and everybody behind it has work and ground under his feet
+ok 3 - while they hold the heap everybody on it is down, and everybody behind it has work and ground under his feet
+  ---
+  duration_ms: 6605.413671
+  type: 'test'
+  ...
+# Subtest: the hold: they run out of the dark into the light and are met on the heap, a breath, more of them, and then the tower: 20 to 28 seconds and never a dead one
+ok 4 - the hold: they run out of the dark into the light and are met on the heap, a breath, more of them, and then the tower: 20 to 28 seconds and never a dead one
+  ---
+  duration_ms: 17403.95088
+  type: 'test'
+  ...
+# Subtest: the burning tower: all of it is in the picture for more than two and a half seconds with nothing round him, and then it comes down beside him
+ok 5 - the burning tower: all of it is in the picture for more than two and a half seconds with nothing round him, and then it comes down beside him
+  ---
+  duration_ms: 7105.164156
+  type: 'test'
+  ...
+# Subtest: the tower strikes: it is told once and two seconds ahead, nobody of ours stands where it lies, whoever is near it goes down and gets up by himself, and everybody on the heap moves
+ok 6 - the tower strikes: it is told once and two seconds ahead, nobody of ours stands where it lies, whoever is near it goes down and gets up by himself, and everybody on the heap moves
+  ---
+  duration_ms: 33575.722411
+  type: 'test'
+  ...
+# Subtest: who runs for the light is held on the wall: nobody climbs over it into the field and misses the blow
+not ok 7 - who runs for the light is held on the wall: nobody climbs over it into the field and misses the blow
+  ---
+  duration_ms: 8428.452074
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030603-46496/tree/tests/missions/breach.test.ts:350:1'
+  failureType: 'testCodeFailure'
+  error: '-317.5625,-6.835693359375,45.44189453125'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030603-46496/tree/tests/missions/breach.test.ts:359:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 6
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 94009.952512
