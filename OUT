@@ -1,0 +1,75 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: high builds one cover tile per draw and publishes a complete map once
+ok 1 - high builds one cover tile per draw and publishes a complete map once
+  ---
+  duration_ms: 3.511658
+  type: 'test'
+  ...
+# Subtest: low builds one cover tile per draw and publishes a complete map once
+ok 2 - low builds one cover tile per draw and publishes a complete map once
+  ---
+  duration_ms: 0.666813
+  type: 'test'
+  ...
+# Subtest: a move keeps old coordinates until publication and an edit during the rebuild survives
+ok 3 - a move keeps old coordinates until publication and an edit during the rebuild survives
+  ---
+  duration_ms: 0.633825
+  type: 'test'
+  ...
+# Subtest: WebGL retains its direct depth map
+ok 4 - WebGL retains its direct depth map
+  ---
+  duration_ms: 0.254646
+  type: 'test'
+  ...
+# strahan/bowl bytes 342720 writes 3
+# lbj-center/indirect bytes 981288 writes 9
+# lbj-garage/indirect bytes 497664 writes 6
+# alkek/indirect bytes 1013688 writes 9
+# Subtest: WebGPU room writes reproduce the full atlas through moves, power changes and removal
+ok 5 - WebGPU room writes reproduce the full atlas through moves, power changes and removal
+  ---
+  duration_ms: 200.453806
+  type: 'test'
+  ...
+# Subtest: a stand-in whose shape was thrown away is not drawn, and the next of its kind is
+ok 6 - a stand-in whose shape was thrown away is not drawn, and the next of its kind is
+  ---
+  duration_ms: 3.627054
+  type: 'test'
+  ...
+# Subtest: a mesh made for none gets no stand-in, and the next of its kind does
+ok 7 - a mesh made for none gets no stand-in, and the next of its kind does
+  ---
+  duration_ms: 0.823774
+  type: 'test'
+  ...
+# Subtest: a draw that asks for more than its buffer has is left out and named once, everything else is drawn
+ok 8 - a draw that asks for more than its buffer has is left out and named once, everything else is drawn
+  ---
+  duration_ms: 3.562995
+  type: 'test'
+  ...
+# Subtest: moving pieces with the same shader each warm their own geometry only once
+ok 9 - moving pieces with the same shader each warm their own geometry only once
+  ---
+  duration_ms: 1.338341
+  type: 'test'
+  ...
+# Subtest: handover leaves intact buffers alone and restores only lost panels before the next attempt
+ok 10 - handover leaves intact buffers alone and restores only lost panels before the next attempt
+  ---
+  duration_ms: 3.938559
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 579.396759
