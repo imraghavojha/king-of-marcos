@@ -1,0 +1,47 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: four die alone: whoever of the household the fight has left in the house is off before the first blow, and nobody kneels on the way
+ok 1 - four die alone: whoever of the household the fight has left in the house is off before the first blow, and nobody kneels on the way
+  ---
+  duration_ms: 2623.804024
+  type: 'test'
+  ...
+# Subtest: on foot, king: one gets to each of them
+ok 2 - on foot, king: one gets to each of them
+  ---
+  duration_ms: 4642.543855
+  type: 'test'
+  ...
+# Subtest: way out: front
+ok 3 - way out: front
+  ---
+  duration_ms: 4473.754744
+  type: 'test'
+  ...
+# Subtest: whoever loses his rope to a knife throws his hook, late enough to be seen, and lets go again
+ok 4 - whoever loses his rope to a knife throws his hook, late enough to be seen, and lets go again
+  ---
+  duration_ms: 4227.134513
+  type: 'test'
+  ...
+# Subtest: whoever takes a step while the hook is whirled is missed
+ok 5 - whoever takes a step while the hook is whirled is missed
+  ---
+  duration_ms: 2988.279029
+  type: 'test'
+  ...
+# Subtest: one hears them two seconds before the first bolt, they shoot after the boat, and then they have had enough
+ok 6 - one hears them two seconds before the first bolt, they shoot after the boat, and then they have had enough
+  ---
+  duration_ms: 4698.448348
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12683.002704
