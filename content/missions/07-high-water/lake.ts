@@ -14,6 +14,7 @@ import { EDGE } from './shallows.ts';
 import { carries, drift, end, pulled, ready, riders, ropes, shoots, swings } from './drift.ts';
 import { berth, LONG } from './pontoon.ts';
 import { believes, tide } from './tide.ts';
+import { risen, shoots as archer } from './bolts.ts';
 import { crew, DECK, DECK_Y, DOOR, door, DOWN, ebb, FLOATS, goes, holding, HOLDS, MOORED, sail, SHORE, SLIP, spots, STALL, SWIMMERS, turns, UP, type Spot } from './lakeside.ts';
 
 /**
@@ -438,9 +439,11 @@ function holdouts(c: C) {
   const t = since(c, 'lake/jump'), up = g.s.players.filter((p) => p.health > 0);
   // Once the bus is on its way they look out for that. They shoot at whoever comes close, and leave the others to those on the pontoon.
   const watch = t < 0 && since(c, 'lake/bus') >= 0 && !up.some((p) => Math.hypot(p.position[0] - 433, p.position[2] - 187) < 30);
+  if (t < 0) risen(c);
   men.forEach((i, n) => {
     if (t < 0) {
       if (watch) keep(c, i);
+      else if (archer(c, i)) void 0;
       else if (a.passive[i]) pose(g, i, 'join');
       // Each keeps his own metre of it, or they would all stand at the end that is nearest to somebody.
       const room = (DECK.to[0] - DECK.from[0]) / men.length, own = DECK.from[0] + room * (n + 0.5), x = Math.max(own - room * 0.3, Math.min(own + room * 0.3, v.x[i]));
