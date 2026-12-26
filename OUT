@@ -1,0 +1,287 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: the dead lie down: explosion
+ok 1 - the dead lie down: explosion
+  ---
+  duration_ms: 7917.191424
+  type: 'test'
+  ...
+# Subtest: the dead lie down: melee
+ok 2 - the dead lie down: melee
+  ---
+  duration_ms: 4809.650862
+  type: 'test'
+  ...
+# Subtest: the dead lie down: blast
+ok 3 - the dead lie down: blast
+  ---
+  duration_ms: 4193.305611
+  type: 'test'
+  ...
+# Subtest: and at 30, 20 and 15 pictures a second
+ok 4 - and at 30, 20 and 15 pictures a second
+  ---
+  duration_ms: 3465.327257
+  type: 'test'
+  ...
+# Subtest: a gun that comes to a wall is up before it is there, and does not jerk
+ok 5 - a gun that comes to a wall is up before it is there, and does not jerk
+  ---
+  duration_ms: 11.782967
+  type: 'test'
+  ...
+# Subtest: a gun that hangs low stays low
+ok 6 - a gun that hangs low stays low
+  ---
+  duration_ms: 0.86932
+  type: 'test'
+  ...
+# Subtest: nothing near: the gun is left alone, to the bit
+ok 7 - nothing near: the gun is left alone, to the bit
+  ---
+  duration_ms: 0.310109
+  type: 'test'
+  ...
+# Subtest: switched off, or with the gun on the back, he does nothing
+ok 8 - switched off, or with the gun on the back, he does nothing
+  ---
+  duration_ms: 0.266995
+  type: 'test'
+  ...
+# Subtest: through the sights it turns no further than the eye allows
+ok 9 - through the sights it turns no further than the eye allows
+  ---
+  duration_ms: 4.715965
+  type: 'test'
+  ...
+# Subtest: on a floor that drives his gun gives way as it does on the ground
+ok 10 - on a floor that drives his gun gives way as it does on the ground
+  ---
+  duration_ms: 8.800549
+  type: 'test'
+  ...
+# Subtest: before a low wall the hanging gun is laid level over it and not put upright
+ok 11 - before a low wall the hanging gun is laid level over it and not put upright
+  ---
+  duration_ms: 0.783224
+  type: 'test'
+  ...
+# Subtest: raised, the muzzle leans out past his ear, but not into the wall beside him
+ok 12 - raised, the muzzle leans out past his ear, but not into the wall beside him
+  ---
+  duration_ms: 7.020281
+  type: 'test'
+  ...
+# Subtest: a friend before the muzzle counts like a wall
+ok 13 - a friend before the muzzle counts like a wall
+  ---
+  duration_ms: 1.062163
+  type: 'test'
+  ...
+# Subtest: drawn back and stood up before a wall, the gun does not go through his own chest, nor does it leap
+ok 14 - drawn back and stood up before a wall, the gun does not go through his own chest, nor does it leap
+  ---
+  duration_ms: 3929.044537
+  type: 'test'
+  ...
+# Subtest: the slant is exactly what the room asks for
+ok 15 - the slant is exactly what the room asks for
+  ---
+  duration_ms: 0.205335
+  type: 'test'
+  ...
+# Subtest: the lengths of the weapons are those of the built ones
+ok 16 - the lengths of the weapons are those of the built ones
+  ---
+  duration_ms: 651.36315
+  type: 'test'
+  ...
+# Subtest: no end of a soldier's weapon is behind the wall, whichever way it stands
+ok 17 - no end of a soldier's weapon is behind the wall, whichever way it stands
+  ---
+  duration_ms: 4423.119603
+  type: 'test'
+  ...
+# Subtest: a wall that comes nearer moves arm and weapon evenly, and far away it moves nothing
+ok 18 - a wall that comes nearer moves arm and weapon evenly, and far away it moves nothing
+  ---
+  duration_ms: 47291.54389
+  type: 'test'
+  ...
+# Subtest: a spear goes past the man beside it
+ok 19 - a spear goes past the man beside it
+  ---
+  duration_ms: 397.648846
+  type: 'test'
+  ...
+# Subtest: a pole raised before a wall does not stand in the ground with its other end
+ok 20 - a pole raised before a wall does not stand in the ground with its other end
+  ---
+  duration_ms: 2449.884135
+  type: 'test'
+  ...
+# Subtest: in a corner and between two walls the weapon keeps out of both
+ok 21 - in a corner and between two walls the weapon keeps out of both
+  ---
+  duration_ms: 3625.434836
+  type: 'test'
+  ...
+# Subtest: on a stair no end of a pole is in the steps, and under a low ceiling none is in the ceiling
+ok 22 - on a stair no end of a pole is in the steps, and under a low ceiling none is in the ceiling
+  ---
+  duration_ms: 1941.917351
+  type: 'test'
+  ...
+# Subtest: he feels the second wall, the stair and the ceiling
+ok 23 - he feels the second wall, the stair and the ceiling
+  ---
+  duration_ms: 5.015355
+  type: 'test'
+  ...
+# Subtest: who turns towards a wall knows of it at once and not only when it is his turn to feel
+ok 24 - who turns towards a wall knows of it at once and not only when it is his turn to feel
+  ---
+  duration_ms: 0.483501
+  type: 'test'
+  ...
+# Subtest: who kneels does not push his blade into the ground, and it stays in his hand
+ok 25 - who kneels does not push his blade into the ground, and it stays in his hand
+  ---
+  duration_ms: 226.058408
+  type: 'test'
+  ...
+# Subtest: on a stair the man beside the spear stands higher or lower, and it goes past him too
+ok 26 - on a stair the man beside the spear stands higher or lower, and it goes past him too
+  ---
+  duration_ms: 706.974796
+  type: 'test'
+  ...
+# Subtest: whoever runs with a pole does not carry it through his own chest or head
+ok 27 - whoever runs with a pole does not carry it through his own chest or head
+  ---
+  duration_ms: 1989.362476
+  type: 'test'
+  ...
+# Subtest: a man who crosses the spear, and a wall that is suddenly there, turn it no faster than an arm can
+ok 28 - a man who crosses the spear, and a wall that is suddenly there, turn it no faster than an arm can
+  ---
+  duration_ms: 11683.081706
+  type: 'test'
+  ...
+# Subtest: he gets up over hands, knees and feet that hold
+ok 29 - he gets up over hands, knees and feet that hold
+  ---
+  duration_ms: 17160.038297
+  type: 'test'
+  ...
+# Subtest: whoever wants to run is off within 1.2 s, and his feet do not slide before
+ok 30 - whoever wants to run is off within 1.2 s, and his feet do not slide before
+  ---
+  duration_ms: 8219.706154
+  type: 'test'
+  ...
+# Subtest: player pushes off a knee, can shoulder the gun before standing, and takes longer at rest
+ok 31 - player pushes off a knee, can shoulder the gun before standing, and takes longer at rest
+  ---
+  duration_ms: 607.694809
+  type: 'test'
+  ...
+# Subtest: the first hurt step yields more, with both ankles still on target
+ok 32 - the first hurt step yields more, with both ankles still on target
+  ---
+  duration_ms: 1.544443
+  type: 'test'
+  ...
+# Subtest: a pushed body stays near the game, leaves the aim alone, comes to rest and does the same thing twice
+ok 33 - a pushed body stays near the game, leaves the aim alone, comes to rest and does the same thing twice
+  ---
+  duration_ms: 11144.018837
+  type: 'test'
+  ...
+# Subtest: many soldiers die, crowd: twelve bodies at most, nobody stuck, lost or left out of the picture
+ok 34 - many soldiers die, crowd: twelve bodies at most, nobody stuck, lost or left out of the picture
+  ---
+  duration_ms: 5101.449688
+  type: 'test'
+  ...
+# Subtest: many soldiers die, slow: twelve bodies at most, nobody stuck, lost or left out of the picture
+ok 35 - many soldiers die, slow: twelve bodies at most, nobody stuck, lost or left out of the picture
+  ---
+  duration_ms: 4528.718922
+  type: 'test'
+  ...
+# Subtest: many soldiers die, mixed: twelve bodies at most, nobody stuck, lost or left out of the picture
+ok 36 - many soldiers die, mixed: twelve bodies at most, nobody stuck, lost or left out of the picture
+  ---
+  duration_ms: 7545.871998
+  type: 'test'
+  ...
+# Subtest: at every rhythm whoever is really thrown falls, gets up and stands, and no joint flies off
+ok 37 - at every rhythm whoever is really thrown falls, gets up and stands, and no joint flies off
+  ---
+  duration_ms: 10249.007354
+  type: 'test'
+  ...
+# Subtest: at every rhythm whoever is thrown at a run goes down at once and does not sail along on his feet
+ok 38 - at every rhythm whoever is thrown at a run goes down at once and does not sail along on his feet
+  ---
+  duration_ms: 4193.812911
+  type: 'test'
+  ...
+# Subtest: at every rhythm a push arrives: he turns with it, steps, stays near the game and looks where he looked
+ok 39 - at every rhythm a push arrives: he turns with it, steps, stays near the game and looks where he looked
+  ---
+  duration_ms: 5338.629819
+  type: 'test'
+  ...
+# Subtest: at every rhythm his palms meet the wall before his trunk
+ok 40 - at every rhythm his palms meet the wall before his trunk
+  ---
+  duration_ms: 4778.930787
+  type: 'test'
+  ...
+# Subtest: at every rhythm dead means limp, and flat on the ground
+ok 41 - at every rhythm dead means limp, and flat on the ground
+  ---
+  duration_ms: 5426.350364
+  type: 'test'
+  ...
+# Subtest: at every rhythm a soldier who is kicked off his feet gets up and fights on
+ok 42 - at every rhythm a soldier who is kicked off his feet gets up and fights on
+  ---
+  duration_ms: 2313.145875
+  type: 'test'
+  ...
+# Subtest: at every rhythm, steps: nobody stays inside of it, nobody hangs in the air
+ok 43 - at every rhythm, steps: nobody stays inside of it, nobody hangs in the air
+  ---
+  duration_ms: 13078.912076
+  type: 'test'
+  ...
+# Subtest: at every rhythm, low wall: nobody stays inside of it, nobody hangs in the air
+ok 44 - at every rhythm, low wall: nobody stays inside of it, nobody hangs in the air
+  ---
+  duration_ms: 8210.107256
+  type: 'test'
+  ...
+# Subtest: at every rhythm, box: nobody stays inside of it, nobody hangs in the air
+ok 45 - at every rhythm, box: nobody stays inside of it, nobody hangs in the air
+  ---
+  duration_ms: 6618.42966
+  type: 'test'
+  ...
+# Subtest: no bone is further from its joint than at rest after touch()
+ok 46 - no bone is further from its joint than at rest after touch()
+  ---
+  duration_ms: 698.558843
+  type: 'test'
+  ...
+1..46
+# tests 46
+# suites 0
+# pass 46
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 88410.036227
