@@ -1,0 +1,70 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+
+06-home-court, seed 1
+plays along       MISSED  brake 100%, snaps 100%, tears 97%, drops 89%, swings 98%, runs 99%, hits 92%, lands 100%, shuts 100%, quiet 100%
+  plays along: "runs" never larger than 24% of the picture's height, a quarter is needed
+looks away        MISSED  brake 79%, snaps 62%, tears 97%, drops 59%, swings 40%, runs 40%, hits 69%, lands 77%, shuts 100%, quiet 60%
+  looks away: "swings" in sight for 40% of the 2.8 s, more than half is needed
+  looks away: "runs" in sight for 40% of the 3.0 s, more than half is needed
+stops             MISSED  brake 99%, snaps 100%, tears 98%, drops 100%, swings 75%, runs 93%, hits 90%, lands 100%, shuts 100%, quiet 100%
+  stops: "runs" never larger than 25% of the picture's height, a quarter is needed
+runs back         may miss  brake 76%, snaps 80%, tears 96%, drops 100%, swings 71%, runs 88%, hits 44%, lands 71%, shuts 51%, quiet 47%   (refused to look at hits, one each time is allowed)
+  runs back: "quiet" in sight for 47% of the 4.5 s, more than half is needed
+shoots elsewhere  MISSED  brake 78%, snaps 100%, tears 98%, drops 100%, swings 74%, runs 6%, hits 15%, lands 65%, shuts 90%, quiet 51%   (refused to look at runs, one each time is allowed)
+  shoots elsewhere: "hits" in sight for 15% of the 2.0 s, more than half is needed
+goes down         saw it  brake 88%, snaps 100%, tears 97%, drops 73%, swings 96%, runs 99%, hits 69%, lands 94%, shuts 100%, quiet 100%
+stays behind      MISSED  brake 45%, 2nd: brake 94%, snaps 100%, 2nd: snaps 100%, tears 98%, 2nd: tears 98%, drops 100%, 2nd: drops 100%, swings 73%, 2nd: swings 66%, runs 96%, 2nd: runs 100%, hits 73%, 2nd: hits 88%, lands 94%, 2nd: lands 100%, shuts 100%, 2nd: shuts 85%, quiet 90%, 2nd: quiet 100%
+  stays behind: "brake" in sight for 45% of the 8.6 s, more than half is needed
+  stays behind: "runs" never larger than 25% of the picture's height, a quarter is needed
+  stays behind, second player: "runs" never larger than 25% of the picture's height, a quarter is needed
+
+06-home-court, seed 2
+plays along       MISSED  brake 98%, snaps 98%, tears 79%, drops 49%, swings 99%, runs 96%, hits 92%, lands 65%, shuts 99%, quiet 100%
+  plays along: "drops" in sight for 49% of the 2.4 s, more than half is needed
+  plays along: "runs" never larger than 25% of the picture's height, a quarter is needed
+looks away        MISSED  brake 74%, snaps 60%, tears 97%, drops 58%, swings 40%, runs 43%, hits 69%, lands 77%, shuts 100%, quiet 60%
+  looks away: "swings" in sight for 40% of the 2.8 s, more than half is needed
+  looks away: "runs" in sight for 43% of the 3.0 s, more than half is needed
+stops             MISSED  brake 95%, snaps 100%, tears 97%, drops 100%, swings 75%, runs 92%, hits 92%, lands 100%, shuts 100%, quiet 100%
+  stops: "runs" never larger than 24% of the picture's height, a quarter is needed
+runs back         may miss  brake 97%, snaps 80%, tears 96%, drops 100%, swings 72%, runs 99%, hits 63%, lands 77%, shuts 51%, quiet 94%
+  runs back: "runs" never larger than 25% of the picture's height, a quarter is needed
+shoots elsewhere  MISSED  brake 73%, snaps 96%, tears 97%, drops 70%, swings 75%, runs 97%, hits 20%, lands 65%, shuts 90%, quiet 0%   (refused to look at hits, one each time is allowed)
+  shoots elsewhere: "runs" never larger than 25% of the picture's height, a quarter is needed
+  shoots elsewhere: "quiet" in sight for 0% of the 4.5 s, more than half is needed
+goes down         MISSED  brake 86%, snaps 100%, tears 98%, drops 100%, swings 73%, runs 99%, hits 92%, lands 100%, shuts 94%, quiet 100%
+  goes down: after the fall in "brake", "runs" never larger than 24% of the picture's height, a quarter is needed
+stays behind      MISSED  brake 87%, 2nd: brake 95%, snaps 84%, 2nd: snaps 93%, tears 99%, 2nd: tears 98%, drops 100%, 2nd: drops 100%, swings 80%, 2nd: swings 60%, runs 99%, 2nd: runs 99%, hits 73%, 2nd: hits 86%, lands 94%, 2nd: lands 100%, shuts 100%, 2nd: shuts 84%, quiet 76%, 2nd: quiet 100%
+  stays behind: "runs" never larger than 25% of the picture's height, a quarter is needed
+  stays behind, second player: "runs" never larger than 24% of the picture's height, a quarter is needed
+
+06-home-court, seed 3
+plays along       MISSED  brake 96%, snaps 93%, tears 100%, drops 100%, swings 81%, runs 97%, hits 73%, lands 94%, shuts 100%, quiet 100%
+  plays along: "runs" never larger than 25% of the picture's height, a quarter is needed
+looks away        MISSED  brake 78%, snaps 62%, tears 97%, drops 58%, swings 40%, runs 44%, hits 69%, lands 77%, shuts 100%, quiet 60%
+  looks away: "swings" in sight for 40% of the 2.8 s, more than half is needed
+  looks away: "runs" in sight for 44% of the 3.0 s, more than half is needed
+stops             MISSED  brake 99%, snaps 100%, tears 97%, drops 100%, swings 75%, runs 91%, hits 92%, lands 100%, shuts 100%, quiet 100%
+  stops: "runs" never larger than 25% of the picture's height, a quarter is needed
+runs back         saw it  brake 98%, snaps 74%, tears 89%, drops 99%, swings 87%, runs 76%, hits 64%, lands 68%, shuts 47%, quiet 95%   (refused to look at shuts, one each time is allowed)
+shoots elsewhere  MISSED  brake 72%, snaps 98%, tears 98%, drops 88%, swings 79%, runs 49%, hits 73%, lands 68%, shuts 93%, quiet 0%   (refused to look at quiet, one each time is allowed)
+  shoots elsewhere: "runs" in sight for 49% of the 3.0 s, more than half is needed
+goes down         MISSED  brake 88%, snaps 100%, tears 97%, drops 100%, swings 59%, runs 97%, hits 92%, lands 100%, shuts 100%, quiet 99%
+  goes down: after the fall in "brake", "runs" never larger than 24% of the picture's height, a quarter is needed
+stays behind      MISSED  brake 98%, 2nd: brake 96%, snaps 97%, 2nd: snaps 93%, tears 97%, 2nd: tears 98%, drops 100%, 2nd: drops 100%, swings 53%, 2nd: swings 60%, runs 99%, 2nd: runs 100%, hits 92%, 2nd: hits 88%, lands 100%, 2nd: lands 100%, shuts 100%, 2nd: shuts 81%, quiet 100%, 2nd: quiet 100%
+  stays behind: "runs" never larger than 24% of the picture's height, a quarter is needed
+  stays behind, second player: "runs" never larger than 25% of the picture's height, a quarter is needed
+
+Seen by six of seven, only the impatient one (runs back) may miss it, in two of three seeds (1, 2, 3):
+06-home-court: NO
+  NO   swings: seen by 6, 6, 6 of 7. In sight for looks away 40% (seed 1), 40% (seed 2), 40% (seed 3)
+  NO   runs: seen by 3, 0, 1 of 7. In sight for plays along long enough, but too small or down too long (seed 1), long enough, but too small or down too long (seed 2), long enough, but too small or down too long (seed 3); looks away 40% (seed 1), 43% (seed 2), 44% (seed 3); stops long enough, but too small or down too long (seed 1), long enough, but too small or down too long (seed 2), long enough, but too small or down too long (seed 3); stays behind long enough, but too small or down too long (seed 1), long enough, but too small or down too long (seed 2), long enough, but too small or down too long (seed 3); runs back long enough, but too small or down too long (seed 2); shoots elsewhere long enough, but too small or down too long (seed 2), 49% (seed 3); goes down long enough, but too small or down too long (seed 2), long enough, but too small or down too long (seed 3)
+  yes  brake 6/7/7, snaps 7/7/7, tears 7/7/7, drops 7/6/7, hits 6/7/7, lands 7/7/7, shuts 7/7/7, quiet 6/6/7
+
+First hit and finish, which nobody may miss:
+06-home-court: brake 6/7/7 MISSED by stays behind (seed 1); snaps 7/7/7
+
+Something within 1.5 m of the lens that covers a third of the player or a quarter of what matters: under 5% of a step's pictures in two of three seeds. Only a report, it fails nothing:
+06-home-court: all steps under
+  under brake 0%/1%/0% (there 93%), snaps 5%/0%/4% (there 95%), tears 0%/0%/0% (there 99%), drops 0%/0%/0% (there 91%), swings 0%/0%/0% (there 84%), runs 0%/0%/0% (there 89%), hits 0%/0%/0% (there 87%), lands 0%/0%/0% (there 97%), shuts 0%/1%/1% (there 97%), quiet 0%/1%/1% (there 88%)
+Only what the simulation knows is counted. Things that are only drawn (ropes, curtains, dust, smoke, flags) can hide the picture and are not in these numbers.
