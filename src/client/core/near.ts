@@ -57,8 +57,10 @@ export const CHARGE = 0.8;
 export function charges(at: Readonly<Vec3>, vx: number, vz: number, him: Readonly<Vec3>): boolean { const x = him[0] - at[0], z = him[2] - at[2], v = vx * vx + vz * vz; if (v < 9) return false; const t = (x * vx + z * vz) / v; return t > 0 && t < CHARGE + 0.8 / Math.sqrt(v) && Math.hypot(x - vx * t, z - vz * t) < 1.3; }
 /** Bonnet and boot of a car are lower than its roof: who lies on them is seen over them. It drives towards its -z. */
 export const shape = (low: Readonly<Vec3>, high: Readonly<Vec3>): [Vec3, Vec3][] => [[[...low], [high[0], low[1] + (high[1] - low[1]) * 0.62, high[2]]], [[low[0] * 0.85, low[1], low[2] * 0.35], [high[0] * 0.85, high[1], high[2] * 0.75]]];
-/** Does the car that hit him hide his hips, now or in a moment? It drives on while he slides down along its door, and asked only of now it was still whole for the first pictures in which it covered him. `goes`: metres a second it goes against him, x and z. */
-export const veils = (e: ArrayLike<number>, low: Readonly<Vec3>, high: Readonly<Vec3>, eye: Readonly<Vec3>, hips: Readonly<Vec3>, goes: readonly [number, number]): boolean => [0, ...(Math.hypot(...goes) > 1 ? AHEAD : [])].some((t) => shape(low, high).some(([a, b]) => boxed(e, a, b, eye, [hips[0] - goes[0] * t, hips[1] - 1.3, hips[2] - goes[1] * t]).hides));
+/** Seconds he has been falling before a car is asked ahead. At the blow itself the lens still stands low and is only beginning to rise over him: asked ahead there, a car over whose bonnet one saw him all the time went half clear for a quarter of a second. */
+export const SETTLED = 0.25;
+/** Does the car that hit him hide his hips, now or in a moment? It drives on while he slides down along its door, and asked only of now it was still whole for the first pictures in which it covered him. `goes`: metres a second it goes against him, x and z. `falls`: seconds since he began to fall. */
+export const veils = (e: ArrayLike<number>, low: Readonly<Vec3>, high: Readonly<Vec3>, eye: Readonly<Vec3>, hips: Readonly<Vec3>, goes: readonly [number, number], falls = SETTLED): boolean => [0, ...(falls >= SETTLED && Math.hypot(...goes) > 1 ? AHEAD : [])].some((t) => shape(low, high).some(([a, b]) => boxed(e, a, b, eye, [hips[0] - goes[0] * t, hips[1] - 1.3, hips[2] - goes[1] * t]).hides));
 /** Metres of its longest side up to which a thing may go away. A house, a bridge or a bus shelter stays: the lens keeps out of it by itself. */
 export const LARGE = 3.6;
 /**

@@ -83,5 +83,6 @@ test('the car that hit him turns half clear before it covers him, and not when i
   const e = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], low: Vec3 = [-0.9, 0, -2.3], high: Vec3 = [0.9, 1.45, 2.3], eye: Vec3 = [2.4, 2.2, 0], beside: Vec3 = [-1.3, 0.3, 0], before: Vec3 = [-1.3, 0.3, -3.1];
   assert.ok(veils(e, low, high, eye, beside, [0, 0]), 'behind it'); assert.ok(!veils(e, low, high, eye, before, [0, 0]), 'before its bonnet, it stands');
   assert.ok(veils(e, low, high, [2.4, 2.2, -3.1], before, [0, -7]), 'it drives towards its -z, a quarter of a second later it is before him'); assert.ok(!veils(e, low, high, [2.4, 2.2, -3.1], before, [0, 7]), 'it drives away from him');
+  assert.ok(!veils(e, low, high, [2.4, 2.2, -3.1], before, [0, -7], 0.1), 'at the blow itself it stays whole: it does not hide him yet'); assert.ok(veils(e, low, high, eye, beside, [0, 0], 0), 'but where it hides him it goes half clear at once');
   assert.ok(!veils(e, low, high, [-4, 2.2, 0], beside, [0, 0]), 'the lens is on his side');
 });
