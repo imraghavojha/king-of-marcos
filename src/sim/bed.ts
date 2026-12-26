@@ -30,7 +30,7 @@ export function riders(g: Game, v: Car, was: Vec3, steps: number) {
   if (!c) return;
   // It comes down hard: the springs take four metres a second, the rest goes into the frame.
   const down = v.velocity[1] - was[1];
-  if (was[1] < -4 && down > 4) v.health = Math.max(1, v.health - (down - 4) * 12);
+  if (was[1] < -4 && down > 4) v.health = Math.max(Math.min(1, v.health), v.health - (down - 4) * 12);
   if (v.kind !== 'pickup') return;
   for (let k = 0; k < 2; k++) {
     const id = v.occupants[2 + k];
@@ -55,15 +55,19 @@ export function riders(g: Game, v: Car, was: Vec3, steps: number) {
   }
 }
 
+/** When a seat is vacated, the balance belongs to the rider who moves up with it. */
+export function leaveSeat(v: Car, index: number) {
+  if (v.kind !== 'pickup' || !v.chassis || index > 3) return;
+  if (index <= 2) v.chassis[LOOSE[0]] = v.chassis[LOOSE[1]];
+  v.chassis[LOOSE[1]] = 0;
+}
+
 /** Over the side he goes, with the speed of the car, and lies there for a moment. It costs him, but never his life. */
 function thrown(g: Game, v: Car, k: number, way: Vec3) {
   const p = g.s.players[g.playerIndex(v.occupants[2 + k])], s = CARS[v.kind]!, seat = s.seats[2 + k], dx = -Math.sin(v.yaw), dz = -Math.cos(v.yaw);
   const push = Math.hypot(way[0], way[2]) || 1, speed = Math.hypot(v.velocity[0], v.velocity[2]), W = g.world;
   // To the side the car leaves, unless a wall is there.
   const side = Math.sign(-way[0] * dz + way[2] * dx) || (k ? 1 : -1);
-  // Whoever stood beside him moves up a seat, and stands there as loose as before.
-  if (!k) v.chassis![LOOSE[0]] = v.chassis![LOOSE[1]];
-  v.chassis![LOOSE[1]] = 0;
   exit(g, p);
   for (const out of [side, -side]) {
     const x = v.position[0] + dx * seat[0] - dz * out * (s.wide + 0.7), z = v.position[2] + dz * seat[0] + dx * out * (s.wide + 0.7), y = W.groundHeight(x, z, v.position[1] + 0.6);
