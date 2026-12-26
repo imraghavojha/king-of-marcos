@@ -80,6 +80,15 @@ export interface Piece {
   hinge?: number;
   /** It pushes whoever is in its way and never crushes him: for ground that jolts under his own feet. */
   gentle?: true;
+  /** It does not break across where it strikes: it is made of pieces already, or has torn ends of its own. Without it a piece of 4 m or more does. */
+  whole?: boolean;
+  /**
+   * With `from`: what is drawn of it, its blocks, `dress`, `loose` and `swings`, stands in the building for the eye before it starts, and does not appear in the
+   * moment it breaks. Nothing of it is solid until then: what one could walk through needs a structure of its own.
+   */
+  stands?: true;
+  /** With `from`: its panels break into boards, laths and plaster and not into concrete, whatever the building says. */
+  light?: true;
   /** Not there before it starts: for a ruin that is suddenly lying there once the dust has gone. */
   late?: true;
   keys: Key[];
@@ -90,7 +99,7 @@ export interface Piece {
   /** Things of the same models that belong to it and never slide. Only for the eye. */
   dress?: { model: string; at: Vec3; yaw?: number; pitch?: number }[];
   /** Lamps on cables and open doors. They swing with every jerk and always show where down is. Only for the eye. */
-  swings?: { model: 'lamp' | 'door' | 'water'; at: Vec3; yaw?: number }[];
+  swings?: { model: 'lamp' | 'door' | 'water' | 'lantern'; at: Vec3; yaw?: number }[];
   /** Walls of dust that run out along the ground from where the piece strikes. They stagger people and take their sight for a moment, and hurt nobody. */
   fronts?: Front[];
   /** Dust that is pressed out of a gap, along a line from `a` to `b` in the piece's metres in second t, towards `out`: between two decks as one strikes the other. Fast, flat and gone in two seconds. Only for the eye. */
@@ -121,6 +130,12 @@ export interface Edge {
   climbs?: number;
   /** Ticks he takes to get there, where he comes to it over a rail and not by a jump. Default 8. */
   eases?: number;
+  /** The same, but so many seconds after the piece it is on has started: everybody comes up after the jerk, however early he caught it. Until then nobody can. */
+  up?: number;
+  /** His hands stay where they are: he neither lets go nor jumps off. For a few seconds in which there is nothing below him. */
+  holds?: true;
+  /** Each of the four has a place of his own on it, and goes there hand over hand: nobody hangs inside somebody else. */
+  apart?: true;
   /** Not usable until { course: id, open: true }. */
   shut?: true;
 }
@@ -134,8 +149,14 @@ export interface Line {
   out?: [x: number, z: number];
   /** Metres per second. Default 1.6 climb, 0.9 squeeze, 7 sweep. */
   speed?: number;
-  /** climb and squeeze: the line or edge that he goes over to at its end, without touching the ground. */
+  /** The line or edge that he goes over to at its end, without touching the ground. After a sweep he is there where it has left him along it. */
   next?: string;
+  /** sweep: he goes on his own feet, bent low, and is not tossed about. */
+  foot?: true;
+  /** climb: he neither lets go nor jumps off, see Edge. With speed 0 it is a place to hold on to. */
+  holds?: true;
+  /** Each of the four has a place of his own on it, or on a sweep a lane of his own, so that nobody ends inside somebody else. -1 on a sweep: the lanes the other way round, so that they lie as the places on its `next` do and nobody has to pass through somebody else there. */
+  apart?: true | -1;
   /** sweep: how far to either side one can steer. Default 1.5. */
   width?: number;
   /** sweep: down a deep river. After the first blow he comes up, with his arms over a beam, instead of going head over heels all the way. */

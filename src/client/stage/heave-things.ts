@@ -8,6 +8,7 @@ import { TICK_RATE } from '../../shared/constants.ts';
 import { toLocal, toWorld } from '../../shared/course.ts';
 import type { Vec3 } from '../../shared/types.ts';
 import type { ClientContext } from '../core/context.ts';
+import { falls } from './squares.ts';
 import { holds, on, rests, way, type Way, type Ways } from './fall.ts';
 import { LITTER } from './heave-look.ts';
 
@@ -58,7 +59,7 @@ export class Litter {
     this.scraps.forEach((list, k) => {
       list.forEach((s, i) => {
         if (s.gone) {
-          // Paper sails, stone falls.
+          // Paper sails, stone falls, and never slower than the floor it lay on. All of it ends on the ground, and stays there.
           s.gone += dt;
           const flat = KIND[k] === 0, since = s.gone, from = s.from, push = s.push;
           const go = (t: number): Vec3 => [from[0] + push[0] * t + (flat ? (Math.sin(t * 5 + s.yaw) - Math.sin(s.yaw)) * 0.6 : 0), flat ? from[1] - (1.6 * t * t) / (1 + 0.5 * t) : Math.min(from[1] + push[1] * t - 4.9 * t * t, s.own ? toWorld(later(t - since), s.own)[1] : Infinity), from[2] + push[2] * t];
@@ -141,7 +142,7 @@ export class Swing {
   update(dt: number, pose: Pose, visible: boolean, eye: T.Vector3) {
     const { at, yaw = 0, model } = this.def, top = toWorld(pose, at), { r } = pose;
     // The camera may rise through a lamp. Then the lamp steps out of the way, or it fills the picture for a moment.
-    this.mesh.visible = visible && (model !== 'lamp' || Math.hypot(eye.x - top[0], eye.z - top[2]) > 1.3 || Math.abs(eye.y - top[1] + 0.6) > 1);
+    this.mesh.visible = visible && ((model !== 'lamp' && model !== 'lantern') || Math.hypot(eye.x - top[0], eye.z - top[2]) > 1.3 || Math.abs(eye.y - top[1] + 0.6) > 1);
     if (!visible || !dt) return;
     if (model === 'door') {
       // How the piece turns throws the door about as well.
@@ -192,6 +193,7 @@ export class Sign {
   private readonly r: () => number;
   private readonly m = new T.Matrix4();
   private readonly e = new T.Euler();
+  private lay = false;
   constructor(def: NonNullable<Piece['signs']>[number], own: Own, material: T.Material, piece: T.Group, r: () => number) {
     this.def = def;
     this.r = r;
@@ -208,6 +210,21 @@ export class Sign {
       mesh!.geometry.setDrawRange(0, Math.floor((total * run) / 6) * 6);
     } else if ('model' in def) {
       const slide = Math.max(0, Math.min(1, t / 2.2)), fall = Math.max(0, t - 2.2), y = Math.max(def.floor, def.to[1] - 4.9 * fall * fall), down = y <= def.floor && fall > 0, k = slide * slide;
+      if (def.model.startsWith('square')) {
+        const { a, turn, high, lies } = falls(def.to[1], def.floor, t, def.at[0] > 1 ? 1 : -1), z = def.at[2] + (def.to[2] - def.at[2]) * k + Math.min(fall, 0.4) * 0.4, x = def.at[0] + (def.to[0] - def.at[0]) * k;
+        this.e.set(a, turn, 0);
+        mesh!.matrix.makeRotationFromEuler(this.e).setPosition(x, slide < 1 ? def.at[1] : high, z);
+        const fx = visible && lies && !this.lay && t < 5 && combatFor(ctx)?.fx;
+        if (fx) for (let i = 0; i < 7; i++) {
+          const puff = fx.particles.emit(TILE.smoke, toWorld(pose, [x + (this.r() - 0.5) * 0.6, def.floor + 0.05, z + (this.r() - 0.5) * 0.6]), 0xe6dcc6, 0.16 + this.r() * 0.16, 1.1 + this.r() * 0.7, 0.4);
+          puff.vel.set((this.r() - 0.5) * 1.6, 0.25 + this.r() * 0.3, (this.r() - 0.5) * 1.6);
+          puff.drag = 2.4;
+          puff.growth = 0.7;
+          puff.wind = 0;
+        }
+        this.lay = lies;
+        return;
+      }
       this.e.set(fall > 0 ? Math.min(1.5, fall * 5) : Math.sin(t * 30) * 0.02 * (t > 0 && slide < 1 ? 1 : 0), 0, down ? 0.4 : 0);
       mesh!.matrix.makeRotationFromEuler(this.e).setPosition(def.at[0] + (def.to[0] - def.at[0]) * k, slide < 1 ? def.at[1] : y, def.at[2] + (def.to[2] - def.at[2]) * k + Math.min(fall, 0.4) * 0.4 * Math.sign(def.to[2] - def.at[2] || 1));
     } else if (visible && t > 0 && t < (def.lasts ?? 4)) {
@@ -278,6 +295,15 @@ export function broken(b: Block, pose: Pose, yaw: number): PanelSpec[] {
     for (const [u, a] of steps(along, 1.7, 14)) for (const [y, e] of steps(h, 1.8, 4)) if (w >= d) add(u, y, 0, [a, e, Math.min(thin, 0.2)], false, dry ? 'drywall' : 'concrete', dry ? board : slab); else add(0, y, u, [a, e, Math.min(thin, 0.2)], false, dry ? 'drywall' : 'concrete', dry ? board : slab, Math.PI / 2);
   }
   return out;
+}
+
+/** Blocks that come out of a break: two or three that a man could not lift, and they fall before all the dust and the crumbs. */
+export function lumps(at: Vec3, r: () => number): PanelSpec[] {
+  const slab = { layer: layerOf('concreteBroken'), tint: hex('#a39c8e') };
+  return Array.from({ length: 2 + Math.floor(r() * 2) }, (): PanelSpec => {
+    const half: Vec3 = [0.3 + r() * 0.45, 0.1 + r() * 0.08, 0.25 + r() * 0.35];
+    return { build: 'slab', kind: 'floor', center: [at[0] + (r() - 0.5) * 1.6, at[1] + 0.3 + r() * 0.8, at[2] + (r() - 0.5) * 1.6], half, yaw: r() * 6.28, pitch: 0, mass: 250, outline: null, opening: null, outer: slab, inner: slab, slabs: [] };
+  });
 }
 
 /** Inside the cloud: grey for two seconds, darker over the ground, and brown only where the light of a fire comes through, but never blind. Whoever is close stays a shape, somebody holds up a lit phone, and there is daylight where the wall is gone. Then it thins from above. */

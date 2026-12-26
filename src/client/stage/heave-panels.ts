@@ -14,3 +14,24 @@ export function changePanels(now: BufferAttribute, ranges: Uint32Array, original
   }
   if (changed) now.needsUpdate = true;
 }
+
+/** Preserve the first corner of each affected landing triangle. The other two collapse onto it
+ * during the fall and return to their original indices on a checkpoint restore. */
+export function changeFragments(now: BufferAttribute, original: Uint32Array, old: number, from: number[], lost: Set<number>, away: boolean): void {
+  const a = now.array;
+  let start = -1, changed = false;
+  for (let i = 0; i < original.length; i += 3) {
+    const vertex = original[i];
+    if (lost.has(vertex < old ? vertex : from[vertex - old])) {
+      if (start < 0) start = i;
+      a[i + 1] = away ? vertex : original[i + 1];
+      a[i + 2] = away ? vertex : original[i + 2];
+      changed = true;
+    } else if (start >= 0) {
+      now.addUpdateRange(start, i - start);
+      start = -1;
+    }
+  }
+  if (start >= 0) now.addUpdateRange(start, original.length - start);
+  if (changed) now.needsUpdate = true;
+}

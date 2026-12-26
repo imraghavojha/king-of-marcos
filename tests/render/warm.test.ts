@@ -74,3 +74,19 @@ test('handover leaves intact buffers alone and restores only lost panels before 
   assert.deepEqual([...index.array], [0, 0, 0, 3, 5, 7, 0, 0, 0]);
   assert.deepEqual(index.updateRanges.map((r) => r.start), [3, 0, 6]);
 });
+
+test('landing triangles keep panel damage through a split and undo it at a checkpoint', async () => {
+  const { changeFragments } = await import('../../src/client/stage/heave-panels.ts');
+  const original = Uint32Array.from([1, 2, 3, 6, 3, 2, 4, 3, 2, 7, 1, 0]);
+  const index = new THREE.BufferAttribute(original.slice(), 1), from = [1, 3], lost = new Set([1, 3]);
+  changeFragments(index, original, 6, from, new Set([5]), true);
+  assert.equal(index.version, 0);
+  changeFragments(index, original, 6, from, lost, true);
+  assert.deepEqual([...index.array], [1, 1, 1, 6, 6, 6, 4, 3, 2, 7, 7, 7]);
+  assert.deepEqual(index.updateRanges, [{ start: 0, count: 6 }, { start: 9, count: 3 }]);
+  index.clearUpdateRanges();
+  changeFragments(index, original, 6, from, lost, false);
+  assert.deepEqual(index.array, original);
+  changeFragments(index, original, 6, from, new Set([4]), true);
+  assert.deepEqual([...index.array], [1, 2, 3, 6, 3, 2, 4, 4, 4, 7, 1, 0]);
+});

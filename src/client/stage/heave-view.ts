@@ -13,7 +13,7 @@ const lens: { value: T.Vector3 } & Node = uniform(new T.Vector3()), him: { value
 /** Further away than this no lens follows him: it is a scene, and there a rail in front of him is a rail. */
 const FAR = 6;
 
-export function looksPast(material: T.Material) {
+export function looksPast(material: T.Material, keepCeiling = false) {
   const m = material as T.MeshStandardNodeMaterial;
   if (m.maskNode) return;
   const way = him.sub(lens), p = positionWorld.sub(lens), t = p.dot(way).div(way.dot(way).max(0.01)).clamp(0, 1), off = p.sub(way.mul(t));
@@ -22,7 +22,10 @@ export function looksPast(material: T.Material) {
   // What he leans against, and all behind him, stays. What nearly touches the lens would be a beam across the whole picture.
   const shown = smoothstep(0.8, 1.3, outline).max(smoothstep(0.86, 0.93, t)).min(clear(p));
   const grain = screenCoordinate.x.mul(0.06711056).add(screenCoordinate.y.mul(0.00583715)).fract().mul(52.9829189).fract();
-  m.maskNode = shown.max(float(1).sub(on)).greaterThan(grain.mul(0.98).add(0.01));
+  // From under the pressed tin a close ceiling is still a ceiling. Fading its
+  // underside with the rails would cut a bright disc of sky over the lens.
+  const visible = keepCeiling ? shown.max(step(0, p.y).mul(step(0.75, normalWorldGeometry.y.negate()))) : shown;
+  m.maskNode = visible.max(float(1).sub(on)).greaterThan(grain.mul(0.98).add(0.01));
   (m as unknown as { maskShadowNode: Node }).maskShadowNode = float(1).greaterThan(0);
   m.needsUpdate = true;
 }
