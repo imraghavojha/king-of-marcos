@@ -5,6 +5,7 @@ import { ANIMS } from '../../../shared/constants.ts';
 import { handling, vehicleHeight } from '../../../shared/vehicle.ts';
 import { Button, type PlayerState, type SimEvent } from '../../../shared/types.ts';
 import type { ClientContext } from '../../core/context.ts';
+import { breaks, cleans } from '../broken.ts';
 import { surface } from '../../core/surface.ts';
 import { footing, newFooting } from '../../../shared/footing.ts';
 import type { Animator, Shown } from '../players/animator.ts';
@@ -82,13 +83,6 @@ const drawn = new DrawnGround();
 const ground = new GameGround(), KEPT = [B.handL, B.handR];
 const v = new Float32Array(3), q = new Float32Array(4), Y = new Float32Array(4), gunP = new Float32Array(3), gunQ = new Float32Array(4);
 
-/** Everything inside a thing that is no number becomes 0. Returns where it was. Only when something has gone wrong, so it may take its time. */
-const heal = (o: any, at = '', out: string[] = [], seen = new Set<unknown>(), deep = 0): string[] => {
-  if (!o || typeof o !== 'object' || seen.has(o) || deep > 5 || o instanceof Map) return out; seen.add(o);
-  if (ArrayBuffer.isView(o)) { const a = o as unknown as number[]; for (let i = 0, told = false; i < a.length; i++) if (Number.isNaN(a[i])) { a[i] = 0; if (!told) out.push(`${at}[${i}]`); told = true; } return out; }
-  for (const k in o) if (k !== 'rig') { if (Number.isNaN(o[k])) { o[k] = 0; out.push(at ? `${at}.${k}` : k); } else heal(o[k], at ? `${at}.${k}` : k, out, seen, deep + 1); }
-  return out;
-};
 /** Every number of a pose is one. */
 const whole = (p: { local: ArrayLike<number>; root: ArrayLike<number> }) => { let n = 0; for (let i = 0; i < p.local.length; i++) n += p.local[i]; return Number.isFinite(n + p.root[0] + p.root[1] + p.root[2]); };
 
@@ -129,7 +123,7 @@ export class Hook {
   }
   private play(dt: number, ctx: ClientContext, a: Animator, s: Shown, mount: Object3D) {
     if (!wanted(ctx) || !engine() || dt <= 0) { this.told.length = 0; return; }
-    if (!whole(a.pose) || !Number.isFinite(a.yaw + mount.position.x + mount.position.y + mount.position.z + mount.quaternion.x + mount.quaternion.w)) { const lost = !Number.isFinite(a.yaw), where = heal(a); if (lost) a.yaw = s.yaw; this.mend(a); mount.position.copy(this.gunAt); mount.quaternion.copy(this.gunTurn); console.warn(`Player ${this.id} came without a pose and is mended. No number was: ${where.slice(0, 12).join(', ')}.`); } else { this.gunAt.copy(mount.position); this.gunTurn.copy(mount.quaternion); }
+    if (!whole(a.pose) || !Number.isFinite(a.yaw + mount.position.x + mount.position.y + mount.position.z + mount.quaternion.x + mount.quaternion.w)) { const lost = !Number.isFinite(a.yaw), where = cleans(a); if (lost) a.yaw = s.yaw; this.mend(a); mount.position.copy(this.gunAt); mount.quaternion.copy(this.gunTurn); breaks(`player ${s.state.character}`, `came to his physical body without a pose, no number: ${where.slice(0, 12).join(', ')}`); } else { this.gunAt.copy(mount.position); this.gunTurn.copy(mount.quaternion); }
     if (recorded(ctx, s.state)) { this.stance = s.state.stance; if (this.awake && this.body?.busy) { this.fade = 1; this.fadeFor = 0.22; } this.rest(); this.leave(dt, a); return; }
     const p = s.state, was = this.stance; this.stance = p.stance; if (p.stance !== was) { if (was && p.stance === 'dead') this.dies = true; else if (p.stance !== 'dead') this.dies = false; this.sinks = was && was !== 'dead' && p.stance === 'downed' ? 2.4 : 0; }
     // Out of strength he goes down like anybody else; the moment he crawls or aims he is his own man again.
@@ -172,7 +166,7 @@ export class Hook {
   private readonly gunAt = new Vector3(); private readonly gunTurn = new Quaternion();
   private mend(a: Animator) { if (whole({ local: this.local0, root: this.root0 }) && this.local0[3] !== 0) { a.pose.local.set(this.local0); a.pose.root.set(this.root0); } else { a.pose.local.fill(0); for (let i = 3; i < BONES * 4; i += 4) a.pose.local[i] = 1; a.pose.root[0] = 0; a.pose.root[1] = 0.95; a.pose.root[2] = 0; } this.rig.solve(a.pose); }
   private lose(why: string) {
-    console.warn(`The body of player ${this.id} was lost and is made again (${why}).`); this.lost++; if (!this.physics!.broken) this.physics!.world.free(); this.physics = null; this.body = null; this.awake = false; this.fade = 0; this.dies = false; this.sinks = 0;
+    breaks(`player ${this.id}`, `his physical body was lost and is made again (${why})`); this.lost++; if (!this.physics!.broken) this.physics!.world.free(); this.physics = null; this.body = null; this.awake = false; this.fade = 0; this.dies = false; this.sinks = 0;
   }
   lost = 0; /** How far the gun is on its way from his hand to where the game aims it. */ private aim = 0;
   /** Down from where he already sits, kneels or lies. Whoever dies there had hardly anything left. */

@@ -4,6 +4,7 @@ import { TICK_RATE } from '../../../shared/constants.ts';
 import { WEAPON_STATS } from '../../../shared/weapons.ts';
 import { SOCKETS } from '../../combat/sockets.ts';
 import { offHand, type Braced, type Loader, type Reach } from '../../combat/handling.ts';
+import { breaks, cleans, sound } from '../broken.ts';
 import { B, BONES, FACE, FACES, FINGERS, STORED, type Clip } from './data.ts';
 import { carries, hold as clasp, onGround, rest } from './hands.ts';
 import { LOW, HOLDS, type Carry, type Hold } from './holds.ts';
@@ -102,6 +103,8 @@ const cadence = (v: number) => v < 1.3 ? 1.12 : v < 3.1 ? mix(1.12, 0.8, (v - 1.
 export const HEFT = [0.06, 0.075, 0.09] as const;
 /** Metres he stands higher beside a wall that takes his pace. The straighter knee comes from 42 to 25 degrees: tools/characters/locomotion/pressed.ts. */
 const UPRIGHT = 0.085;
+/** Metres his hips are never away from where they are when he stands: lying flat it is one. */
+const ASTRAY = 1.5;
 /** Radians a second he turns at most with planned feet: as he goes, and with the gun up. */
 const SWINGS = [5.8, 12] as const;
 export class Animator {
@@ -237,7 +240,16 @@ export class Animator {
       // What swings on him is asked once a picture: it gets the push of the whole picture, not that of its last sixtieth.
       k.ahead = (ahead + k.ahead) / n; k.right = (right + k.right) / n; k.up = (up + k.up) / n;
     } else for (let i = 0; i < n; i++) { p[0] = x; p[1] = y; p[2] = z; this.advance(Math.min(dt, LONGEST) / n, s, world, gunMotion); }
-    w[0] = x; w[1] = y; w[2] = z; w[3] = yaw; w[4] = pitch; w[5] = zoom;
+    w[0] = x; w[1] = y; w[2] = z; w[3] = yaw; w[4] = pitch; w[5] = zoom; this.keeps(s);
+  }
+  /** The last picture of him that was whole. */ private readonly good = { local: new Float32Array(BONES * 4), root: new Float32Array(3), at: new Float32Array(3), turn: new Float32Array(4), had: false };
+  /** The net under every movement: a pose with something in it that is no number, or with his hips metres away from him, never leaves here. He keeps the last good one, everything he carries
+   * from one picture to the next begins anew, and it is counted and said (broken.ts): it hides nothing. */
+  private keeps(s: Shown) {
+    const { pose, good, mountPosition: at, mountQuaternion: turn } = this, { local, root } = pose, whole = sound(local, pose.q, pose.p, root, at, turn) && Number.isFinite(this.yaw); if (whole && Math.hypot(root[0], root[1], root[2]) < ASTRAY) { good.local.set(local); good.root.set(root); good.at.set(at); good.turn.set(turn); good.had = true; return; }
+    const far = Math.hypot(root[0], root[1], root[2]), where = cleans(this); breaks(`player ${s.state.character}`, !whole ? `no number in ${this.mode || 'the first picture'}: ${where.slice(0, 12).join(', ')}` : `hips ${far.toFixed(1)} m from his place in ${this.mode}`);
+    if (good.had) { local.set(good.local); root.set(good.root); at.set(good.at); turn.set(good.turn); } else { this.rig.sample(pose, this.find('stand'), 0, 1, 0); turn.set(ONE); }
+    this.rig.solve(pose); if (!Number.isFinite(this.yaw) || !this.yaw) this.yaw = s.yaw; this.crossed = this.shown = good.had; this.begin(s);
   }
   /** Place, yaw, pitch and zoom of the picture before. */ private readonly was = new Float64Array(6);
   private advance(dt: number, s: Shown, world: World | null, gunMotion: GunMotion | null) {

@@ -147,9 +147,11 @@ export class Mover {
     if (first) { const c = Math.cos(w.yaw), n = Math.sin(w.yaw), x = w.ahead[6], z = w.ahead[7], l = Math.hypot(x, z) || 1, f = this.feet, on = ((f[0] - f[3]) * (x * c - z * n) + (f[2] - f[5]) * (x * n + z * c)) / l; this.goes = this.leaves > LEAVES || l < 0.2 || Math.abs(on) < 0.05 ? -1 : /* Sideways he opens his legs with the foot on that side. */ on > 0 !== (this.aside && Math.abs(x * c - z * n) > l * 0.7) ? 1 : 0; } else if (this.goes >= 0 && !this.down[this.goes]) this.goes = -1;
     if (first || over || (changed && this.asked > 0.06) || this.asked > 0.1) {
       this.ask(w); this.asked = 0; const stay = first ? -9 : Math.round(this.frame) * 2 + (this.mirror ? 1 : 0), r = moves.find(query, stay, over || this.fits ? 0 : 0.35, this.halts, this.leaves < LEAVES && !this.aside ? Math.max(2.1, Math.hypot(w.ahead[6] - w.ahead[3], w.ahead[7] - w.ahead[4]) / ((AHEAD[2] - AHEAD[1]) / 30) * 1.35) : 99, this.goes, this.aside);
-      const near = Math.abs((r.at >> 1) - this.frame) < 4 && !!(r.at & 1) === this.mirror;
+      // Whoever only begins has no picture yet (-1), and that is not beside the first three of the recordings: he took none, and his whole body was no number from then on.
+      const near = !first && Math.abs((r.at >> 1) - this.frame) < 4 && !!(r.at & 1) === this.mirror;
       // Not again and again between two that are nearly as good.
       if (r.at >= 0 && !near && (first || over || this.fits || r.cost < r.now * (this.since < 0.2 ? 0.7 : 0.93))) this.jump(r.at >> 1, !!(r.at & 1), first ? bare : null, dt); this.fits = false;
+      if (this.frame < 0) this.jump(0, false, bare, dt); // nothing fits at all
     }
     // How often he steps is a matter of his speed; the rest comes from longer or shorter steps. Where the take has no rhythm, in a start or a
     // stop, quicker for the larger part.

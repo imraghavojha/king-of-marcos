@@ -2,6 +2,7 @@
 // quiet crowd costs nothing. As many as `MOST` have one at a time, the nearest first; everybody else keeps his clips, and the dead army/falls.ts, as before.
 import type { BodyEvent, PlayerState, SimEvent, SoldierView } from '../../../shared/types.ts';
 import type { ClientContext } from '../../core/context.ts';
+import { breaks, sound } from '../broken.ts';
 import type { Crowd } from '../army/crowd.ts';
 import type { Falls } from '../army/falls.ts';
 import type { DeathMotion, Strike } from '../army/impact.ts';
@@ -76,7 +77,7 @@ export class ArmyBodies {
     let any = false; this.busy = 0; for (const s of this.many.pool) { const m = s.man; if (!m) continue; if (m.seen !== frame || m.slot < 0 || c.outfits[m.slot] !== m.outfit || (s.gone && s.late > 0.4 && m.alive) || !m.physics) { s.leave(); continue; } any = true; this.busy++; if (dt > 0) s.before(dt, rig, time); }
     if (!any) return;
     for (const s of this.many.pool) {
-      const m = s.man; if (!m) continue; if (dt > 0) { s.step(dt, this.ground); if (!this.sound(s, m)) continue; if (!s.after(rig, dt, this.ground)) { s.leave(); continue; } this.noise(s, ctx); }
+      const m = s.man; if (!m) continue; if (dt > 0) { s.step(dt, this.ground); if (!this.sound(s, m)) continue; if (!s.after(rig, dt, this.ground)) { s.leave(); continue; } if (!sound(s.matrices)) { this.loses(s, m, 'a bone was no number'); continue; } this.noise(s, ctx); }
       const lies = s.lies; c.setBones(m.slot, s.matrices, lies || m.drawn < frame - 1); if (!lies) continue;
       // At rest: the picture stays, the body is free for the next one, and others may fall on him.
       m.frozen = true; if (ctx.level?.world.course) m.ride = { bones: s.matrices.slice(), moving: false, gone: false }; this.falls.lie(s.body.out.p); s.leave();
@@ -91,8 +92,9 @@ export class ArmyBodies {
     }
   }
   private noise(s: SoldierBody, ctx: ClientContext) { for (let i = 0; i < s.heard.length; i += 5) contactSound(ctx, (['body', 'weapon', 'shield'] as const)[s.heard[i]], s.heard[i + 1], s.heard[i + 2], s.heard[i + 3], s.heard[i + 4]); s.heard.length = 0; }
-  /** Nobody may vanish because a body has gone wrong: it is made again, and he goes on with his clips. */
-  private sound(s: SoldierBody, m: Man) { const p = s.body.out.p; if (!s.physics.broken && (s.body.state === 'off' || Math.hypot(p[0] - s.x, p[1] - s.y, p[2] - s.z) < 14)) return true; if (!s.physics.broken) console.warn(`The body of soldier ${m.id} was lost and is made again.`); this.lost++; this.many!.again(s); return false; }
+  /** Nobody may vanish because a body has gone wrong: it is made again, and he goes on with his clips. On his feet he is never far from where the game has him; thrown by a blast he may be. */
+  private sound(s: SoldierBody, m: Man) { const p = s.body.out.p; const far = Math.hypot(p[0] - s.x, p[1] - s.y - 0.9, p[2] - s.z), stands = s.body.state === 'up' && !s.body.losing && m.alive && !s.gone; if (!s.physics.broken && (s.body.state === 'off' || far < (stands ? 1.5 : 14))) return true; this.loses(s, m, s.physics.broken ? 'its engine broke' : `${far.toFixed(1)} m away from him, ${stands ? 'on his feet' : 'fallen'}`); return false; }
+  private loses(s: SoldierBody, m: Man, why: string) { breaks(`soldier ${m.id}`, `his physical body was lost and is made again: ${why}`); this.lost++; this.many!.again(s); }
   lost = 0;
   /** For tools. */
   get bodies(): readonly SoldierBody[] { return this.many?.pool ?? []; }

@@ -1,6 +1,7 @@
 import { B } from './data.ts';
 import { clamp, ease, mix, qeuler, qmul, rotate, type Flat } from './maths.ts';
 import type { Pose, Rig } from './skeleton.ts';
+import { breaks, cleans } from '../broken.ts';
 
 // Everything that hangs from a body and has a weight of its own: pack, straps, hood, hem, holster, slung weapon. It is worked out after the
 // pose and changes nothing but its own bones. The rule for all of it: what hangs is late. He starts, and it stays behind; he stops, and it
@@ -65,6 +66,8 @@ export class Hang {
    *  `heave`: a breath, 1 drawn in and -1 blown out, times how spent he is. The shoulders lift the pack by its straps, and the ribs push its foot away. */
   update(dt: number, c: Carried, rig: Rig, pose: Pose, heave = 0) {
     const { p, q: Q, local } = pose, chest = B.chest * 3, h = clamp(dt, 1e-3, 0.1), inv = 1 / h, yaw = heading(Q, B.chest);
+    // A spring that has once taken in something that is no number keeps it for ever, and his clothes with it: only head and hands were left of him. Such a picture is left out, and what hangs begins anew.
+    if (!Number.isFinite(p[chest] + p[chest + 1] + p[chest + 2] + yaw + Q[B.pelvis * 4] + Q[B.pelvis * 4 + 3] + Q[B.thighL * 4] + Q[B.thighR * 4] + c.ahead + c.right + c.up + c.speed + (c.wind ?? 0) + heave + this.pull + this.speeds[0] + this.speeds[1] + this.speeds[2] + this.speeds[3])) { breaks('clothes', cleans(this).slice(0, 6).join(', ') || 'a pose without numbers'); this.pull = 1; this.rest = 0; this.fresh = true; return; }
     // The simulation moves in steps of a thirtieth of a second, so its pushes come as blows. A body is softer than that.
     this.ahead = ease(this.ahead, clamp(c.ahead, -32, 32), 26, h); this.right = ease(this.right, clamp(c.right, -32, 32), 26, h); this.up = ease(this.up, clamp(c.up, -40, 40), 30, h);
     // And the back moves by itself: it bobs with the step, sways over the foot that carries, and turns against the hips.
