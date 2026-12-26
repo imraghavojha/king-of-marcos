@@ -1,0 +1,11 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1226-0547; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+0 position writes
+02-toll-road 4 1 21236 true  287s yes 137092 player animator at 60 Hz 8 blows 606 cases
+tow 0 
+lift 24 strip 1 s793 1899 1904 0.0033 src/sim/army.ts:752 armyTick rise
+float 32 gate 5 s3578 14432 14521 0.1007 src/sim/army.ts:579 army state (writer unknown) clearance
+jerk 379 out hangs p2 18971 18974 8.8245 climb/slab src/shared/stunts.ts:69 to change in speed
+through 40 out truck p2 19213 19292 0.27 held/lipSouth src/shared/stunts.ts:69 to piece span
+snap 129 out climb p3 19140 19141 0.6824 climb/slab src/shared/stunts.ts:69 to hip shift
+statue 0 
+slide 2 gate 5 p0 14919 14924 0.2372 src/shared/movement.ts:715 walk ball of shoe
