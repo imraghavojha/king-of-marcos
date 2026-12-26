@@ -1,0 +1,11 @@
+Machine at fd7d57fc3 of 2026-12-26 08:04, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+1 position writes
+16-first-day 1 2 13542 true  305s yes 25294 player animator at 60 Hz 3 blows 401 cases
+tow 0 
+lift 12 breach silence s1473 941 950 0.12 content/missions/16-first-day/breach.ts:265 goes rise
+float 35 breach silence s1473 935 950 1.5111 content/missions/16-first-day/breach.ts:265 goes clearance
+jerk 311 breach crush s1496 1147 1150 5.8715 content/missions/16-first-day/breach.ts:255 placed change in speed
+through 16 king 4 p0 9193 9379 1.07 src/shared/movement.ts:514 walk roof (trussShingle) of 158
+snap 19 breach goes p0 780 780 0.0667 src/shared/bodies.ts:257 fall down to upright
+statue 7 breach goes afriend/guard 766 777 0.8 src/client/stage/missions/16-first-day.ts:175 posed walkNorth above 5.58m
+slide 1 quad 2 p0 4521 4535 0.1206 src/shared/movement.ts:269 leanOn ball of shoe
