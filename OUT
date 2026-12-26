@@ -1,0 +1,7 @@
+Machine at fc27be141 of 2026-12-26 11:28, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  tests/net/life.test.ts
+       who joins in the middle of an act or of its big moment stands with the others and sees the same
+       Expected values to be strictly deep-equal: + actual - expected + [ +   'the third stands 12 m from the nearest friend' + ] - []
+
+slowest: tests/missions/toll-road.test.ts 745.1 s, tests/missions/command.test.ts 219.4 s, tests/missions/life-14.test.ts 219.1 s, tests/net/life.test.ts 196.3 s, tests/missions/water-drift.test.ts 76.5 s, tests/missions/stairs-15.test.ts 56.9 s
+6 files: 230 pass, 1 fail, 0 skip, in 745 s with 4 at once
