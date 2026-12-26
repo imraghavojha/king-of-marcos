@@ -105,6 +105,8 @@ export const HEFT = [0.06, 0.075, 0.09] as const;
 const UPRIGHT = 0.085;
 /** Metres his hips are never away from where they are when he stands: lying flat it is one. */
 const ASTRAY = 1.5;
+/** Metres a second along an edge that nobody goes by his hands (1.65 is the fastest): he was put there, and his hands with him (tests/characters/hang-moved.test.ts). */
+const PUT = 4;
 /** Radians a second he turns at most with planned feet: as he goes, and with the gun up. */
 const SWINGS = [5.8, 12] as const;
 export class Animator {
@@ -664,7 +666,7 @@ export class Animator {
     this.gunOut = ease(this.gunOut, out, out ? 14 : 9, dt);
     // Speed along the lip comes from the hold itself: the whole building may be moving with him.
     const course = world?.course; let at = st.u; if (course && (kind === 'hang' || kind === 'pull')) { const e = course.edge(st.on); at = (s.position[0] - e.a[0]) * e.tx + (s.position[1] + HANG - e.a[1]) * e.ty * (kind === 'hang' ? 1 : 0) + (s.position[2] - e.a[2]) * e.tz; }
-    const same = this.alongOn === st.on && this.clock > dt * 1.5, du = same ? (at - this.along) * inv : 0; this.alongOn = st.on; this.along = at; let way = 1, slope = 0;
+    const same = this.alongOn === st.on && this.clock > dt * 1.5 && Math.abs(at - this.along) < 0.05 + PUT * dt, du = same ? (at - this.along) * inv : 0; this.alongOn = st.on; this.along = at; let way = 1, slope = 0;
     if (course && (kind === 'hang' || kind === 'pull' || kind === 'leap' || kind === 'held' || kind === 'lift')) { const e = course.edge(st.on); toBody(e.tx, e.tz, v0); way = v0[0] < 0 ? -1 : 1; slope = (e.ty / (Math.hypot(e.tx, e.tz) || 1)) * way; }
     if (course && kind === 'squeeze') { const l = course.line(st.on).points, a = l[0], b = l[l.length - 1]; toBody(b[0] - a[0], b[2] - a[2], v0); way = v0[0] < 0 ? -1 : 1; }
     d.kind = kind; d.time = this.clock; d.part = st.n ? clamp((this.clock * TICK_RATE) / st.n) : 0; d.slope = slope; d.armed = out > 0; d.out = this.gunOut; d.up = kind === 'grip' ? (this.lift = this.clock < 0.1 ? 0 : Math.max(this.lift, ease(this.lift, s.lifting ?? 0, 30, dt))) : kind === 'lift' ? d.part : 0; d.look = wrap(s.yaw - this.yaw); d.lift = s.pitch;
