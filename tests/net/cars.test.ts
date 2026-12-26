@@ -66,14 +66,14 @@ for (const ping of ([80, 150] as const).filter((n) => !only || +only === n)) {
     try { await agree(e); } finally { e.time.restore(); }
     assert.ok(seen.fastest > 7, `${seen.fastest} m/s`);
     for (let n = 1; n < 4; n++) {
-      // 36 steps of his own. On a line that is stuck they take longer, or come late and all at once.
-      assert.ok(seen.down[n] >= 24 && seen.down[n] <= 50, `${n} lay for ${seen.down[n]} ticks`);
+      // He falls, slides as far as the road lets him, lies and gets up (bodies.ts). On a line that is stuck the steps take longer, or come late and all at once.
+      assert.ok(seen.down[n] >= 24 && seen.down[n] <= 105, `${n} lay for ${seen.down[n]} ticks`);
       assert.ok(seen.inside[n] < 8, `${seen.inside[n]} ticks inside`);
       // The blow itself comes from the room. That is one correction, and what is left of it must be gone at once.
       const mine = pulls.filter((p) => p.who === n && p.metres > 0.15);
       assert.ok(mine.length <= 3, mine.map((p) => p.line).join('\n'));
     }
-    assert.ok(seen.least >= 80 - 1 && seen.least < 100, `${seen.least}`);
+    assert.equal(seen.least, 100, 'it costs nobody health');
   });
   test(`pushed along slowly at ${ping} ms nobody is hurt or pulled about`, async () => {
     const { e, seen, v } = await road(ping, seed ?? 6, (speed) => (speed < 1.2 ? 0.4 : 0), 12, undefined, 6);

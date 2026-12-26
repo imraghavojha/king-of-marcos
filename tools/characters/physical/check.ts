@@ -7,11 +7,11 @@ import { Animator, type Shown } from '../../../src/client/characters/players/ani
 import { newMotion, stepMovement, type MovementWorld } from '../../../src/shared/movement.ts';
 import type { PlayerState, SimEvent, Vec3 } from '../../../src/shared/types.ts';
 import { spawnSync } from 'node:child_process';
-import { dice, ready, run } from './course.ts';
+import { dice, ready, reels, run, strike, thrown } from './course.ts';
 import { Picture, sheet } from './picture.ts';
 
 type Blow = Omit<Extract<SimEvent, { type: 'body' }>, 'type' | 'who' | 'player'>;
-interface Case { seconds: number; /** Out of strength when he is hit, and dead so many seconds later. */ out?: number; /** On the floor once more, so long after the first time. */ again?: number; aiming?: boolean; aimsFrom?: number; yaw?: number; /** Speed the game gives him, ticks on the floor, and when. */ at?: number; reel?: Vec3; floored?: number; dead?: boolean; blow?: Blow; /** And later ones, seconds after the first. */ more?: [number, Blow][]; /** The news comes this much later than the push. */ late?: number; frame?: (n: number) => number; drives?: number; joins?: number; go?: [number, number] }
+interface Case { seconds: number; /** What the game does not let him through. */ blocked?: (x: number, y: number, z: number, radius: number, height: number) => boolean; /** Pushes as the simulation gives them (sim/jostle.ts): seconds after `at`, right and back, m/s. He keeps his feet. */ strikes?: [t: number, x: number, z: number][]; /** Out of strength when he is hit, and dead so many seconds later. */ out?: number; /** On the floor once more, so long after the first time. */ again?: number; aiming?: boolean; aimsFrom?: number; yaw?: number; /** Speed the game gives him, ticks on the floor, and when. */ at?: number; reel?: Vec3; floored?: number; dead?: boolean; blow?: Blow; /** And later ones, seconds after the first. */ more?: [number, Blow][]; /** The news comes this much later than the push. */ late?: number; frame?: (n: number) => number; drives?: number; joins?: number; go?: [number, number] }
 const shove = (x: number, z: number): Blow => ({ what: 'shove', part: 'torso', cause: 'hands', push: [x, 0, z], ticks: 0, metres: Math.hypot(x, z) * 0.159 });
 const fall = (x: number, z: number): Blow => ({ what: 'fall', cause: 'hands', push: [x, 1, z], ticks: 20, metres: Math.hypot(x, z) * 0.159 });
 export const CASES: Record<string, Case> = {
@@ -38,10 +38,10 @@ export const CASES: Record<string, Case> = {
   'joins while he lies there': { seconds: 3.5, floored: 40, joins: 0.4 },
 };
 export async function hook(name: string, folder: string) {
-  const { rig, skin } = await ready(folder); dice(); const c = CASES[name], yaw = c.yaw ?? 0, hz = c.frame ?? (() => 1 / 60), at = c.at ?? 0.6, h = new Hook(0, rig), a = new Animator(rig), mount = new Object3D(), flat = { groundHeight: () => 0 } as unknown as MovementWorld;
-  let p: PlayerState = { id: 0, character: 'raghav', position: [0, 0, 0], velocity: [0, 0, 0], yaw, pitch: 0, stance: 'stand', health: 100, weapon: 'carbine', ammo: 30, reserve: 90, reloading: false, aiming: !!c.aiming, vehicle: null, ackSeq: 0, motion: newMotion() }, before: Vec3 = [0, 0, 0];
+  const { rig, skin } = await ready(folder); dice(); const c = CASES[name], yaw = c.yaw ?? 0, hz = c.frame ?? (() => 1 / 60), at = c.at ?? 0.6, h = new Hook(0, rig), a = new Animator(rig), mount = new Object3D(), flat = { groundHeight: () => 0, ...(c.blocked && { blocked: c.blocked }) } as unknown as MovementWorld;
+  let p: PlayerState = { id: 0, character: 'raghav', position: [0, 0, 0], velocity: [0, 0, 0], yaw, pitch: 0, stance: 'stand', health: 100, weapon: ((c as { weapon?: string }).weapon ?? 'carbine') as 'carbine', ammo: 30, reserve: 90, reloading: false, aiming: !!c.aiming, vehicle: null, ackSeq: 0, motion: newMotion() }, before: Vec3 = [0, 0, 0];
   const s: Shown = { state: p, position: [0, 0, 0], yaw, pitch: 0, zoom: c.aiming ? 1 : 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: false, cold: false, friend: null, watched: false };
-  const ctx = { params: new URLSearchParams('body=2'), camera: new PerspectiveCamera(), world: flat, environment: { wetness: 0, snow: 0 }, level: null, snapshot: null } as unknown as ClientContext;
+  const ctx = { params: new URLSearchParams('body=2'), camera: new PerspectiveCamera(), world: flat, environment: { wetness: 0, snow: 0 }, level: null, snapshot: (c as { men?: unknown }).men ?? null } as unknown as ClientContext;
   // The engine comes in its own time.
   for (let i = 0; i < 80 && !h.body; i++) { a.update(1 / 60, s, flat as never, null); h.update(1 / 60, ctx, a, s, mount); await new Promise((r) => setTimeout(r, 5)); }
   if (!h.body) throw new Error('the engine never came');
@@ -50,11 +50,11 @@ export async function hook(name: string, folder: string) {
   let pdt = 1 / 60; // a frame may be longer than the one before: the same speed then goes further, and that is no jump
   const film: string[] = [], tiles: Picture[] = [], draws = process.env.PICTURES, m16 = new Float32Array(76 * 16); let sunk = 0;
   for (let n = 0; t < c.seconds; n++) {
-    const dt = hz(n); t += dt; if (!hit && t >= at) { hit = true; if (c.reel) { rx = c.reel[0]; rz = c.reel[2]; } if (c.floored) p = { ...p, floored: c.floored }; if (c.dead) p = { ...p, stance: 'dead', health: 0 }; if (c.out) p = { ...p, stance: 'downed', health: 0 }; } if (c.out && t >= at + c.out && p.stance !== 'dead') p = { ...p, stance: 'dead' };
+    const dt = hz(n); t += dt; if (!hit && t >= at) { hit = true; if (c.floored && !c.out && !c.dead) thrown(p, [c.reel?.[0] ?? 0, c.blow?.push[1] ?? 0, c.reel?.[2] ?? 0], c.floored); else { if (c.reel) { rx = c.reel[0]; rz = c.reel[2]; } if (c.floored) p = { ...p, floored: c.floored }; } if (c.dead) p = { ...p, stance: 'dead', health: 0 }; if (c.out) p = { ...p, stance: 'downed', health: 0 }; } if (c.out && t >= at + c.out && p.stance !== 'dead') p = { ...p, stance: 'dead' };
     if (!told && t >= at + (c.late ?? 0)) { told = true; h.event({ type: 'body', who: 0, player: true, ...c.blow! }); }
-    if (c.again && t - dt < at + c.again && t >= at + c.again) p = { ...p, floored: c.floored };
+    if (c.again && t - dt < at + c.again && t >= at + c.again) thrown(p, c.more![0][1].push, c.floored!);
     for (const [after, e] of c.more ?? []) if (t - dt < at + after && t >= at + after) h.event({ type: 'body', who: 0, player: true, ...e });
-    while (tick / 30 < t) { tick++; before = [...p.position]; if (p.stance !== 'dead') p = stepMovement(p, { seq: tick, moveX: c.go?.[0] ?? 0, moveY: c.go?.[1] ?? 0, yaw, pitch: 0, buttons: 0, weaponSlot: 0 }, flat); p.aiming = !!c.aiming || (c.aimsFrom !== undefined && t > c.aimsFrom); p.position[0] += rx / 30; p.position[2] += rz / 30; rx *= 0.79; rz *= 0.79; }
+    while (tick / 30 < t) { tick++; before = [...p.position]; for (const [after, x, z] of c.strikes ?? []) if (tick === Math.round((at + after) * 30)) { const l = Math.hypot(x, z), n = Math.min(18, Math.round(4 + l * 2.6)); strike(p, p.velocity[0] + x, p.velocity[2] + z, 0, n); h.event({ type: 'body', who: 0, player: true, what: 'stagger', part: 'torso', cause: 'hands', push: [x, 0, z], ticks: n, metres: reels(l, n) }); } if (p.stance !== 'dead') p = stepMovement(p, { seq: tick, moveX: c.go?.[0] ?? 0, moveY: c.go?.[1] ?? 0, yaw, pitch: 0, buttons: 0, weaponSlot: 0 }, flat); p.aiming = !!c.aiming || (c.aimsFrom !== undefined && t > c.aimsFrom); p.position[0] += rx / 30; p.position[2] += rz / 30; rx *= 0.79; rz *= 0.79; }
     const k = 1 - Math.max(0, tick / 30 - t) * 30; s.state = p; for (let i = 0; i < 3; i++) s.position[i] = before[i] + (p.position[i] - before[i]) * k;
     if (c.aimsFrom !== undefined) s.zoom += ((p.aiming ? 1 : 0) - s.zoom) * 0.2;
     if (c.drives !== undefined && t > at + c.drives) p.vehicle = 1;

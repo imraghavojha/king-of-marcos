@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import { Body } from '../../src/client/characters/physical/body.ts';
+import { B, STORED } from '../../src/client/characters/players/data.ts';
 
 const folder = 'assets/built/characters/players';
 test('nobody is thrown into the air by what he falls against', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
@@ -23,6 +24,21 @@ test('a car takes him along and does not drive through him', { skip: existsSync(
     try { await run(name, 'b', { folder }); } finally { Body.prototype.show = show; }
     assert.ok(deep < 0.25, `${name}: his hips were ${deep.toFixed(2)} m inside of the car`); assert.ok(top < 1.9, `${name}: his hips were ${top.toFixed(2)} m up`);
   }
+});
+
+test('a car that never touches him takes his legs away at once', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
+  const { run } = await import('../../tools/characters/physical/course.ts'), show = Body.prototype.show; let frames = 0, legs = 0, low = 9;
+  Body.prototype.show = function (pose) { show.call(this, pose); if (this.state !== 'down') return; const p = this.out.p, t = ++frames / 60; if (frames === 18) legs = p[5 * 3 + 2] - (p[B.footL * 3 + 2] + p[B.footR * 3 + 2]) / 2; if (p[1] < 0.45) low = Math.min(low, t); };
+  let log: string[]; try { log = (await run('car-thrown', 'b', { folder })).log; } finally { Body.prototype.show = show; }
+  if (process.env.SAY) console.log({ legs, low });
+  // He is thrown towards minus z: after 0.3 s his feet are ahead of his head. Whoever is only pushed falls forward, head first.
+  assert.ok(log!.some((l) => l.includes('hit by the car'))); assert.ok(legs > 0.25, `after 0.3 s his feet are ${legs.toFixed(2)} m ahead of his head`); assert.ok(low < 0.6, `his hips are down after ${low.toFixed(2)} s`);
+});
+
+test('a car in the game itself turns him over its bonnet, it does not push him along upright', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
+  const { gait } = await import('../../src/shared/gait.ts'), { real } = await import('../../tools/characters/physical/real.ts'), show = Body.prototype.show, was = gait.on; gait.on = true;
+  try { for (const from of [0, 45, 90, 180, 270, 315]) { let frames = 0, up = 9, low = 9; Body.prototype.show = function (pose) { show.call(this, pose); if (this.state !== 'down') return; if (++frames === 27) up = this.out.p[B.head * 3 + 1] - this.out.p[1]; if (frames > 9) for (let i = 0; i < STORED; i++) low = Math.min(low, this.out.p[i * 3 + 1]); };
+    await real('car', from); if (process.env.SAY) console.log(from, up, low); assert.ok(up < 0.5, `from ${from}: 0.45 s after it his head is still ${up.toFixed(2)} m above his hips`); assert.ok(low > -0.1, `from ${from}: a joint of his is ${(-low).toFixed(2)} m inside of the road`); } } finally { Body.prototype.show = show; gait.on = was; }
 });
 
 test('over a low wall goes all of him, and none of him through it', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
@@ -48,4 +64,28 @@ test('the dead lie still, also when others step over them', { skip: existsSync(`
     // Half a second of it was seen. Whoever has lain still for 0.4 s is not worked out any more (freeze in body.ts), and nothing is counted from then on.
     assert.ok(lay > 30, `${name} ${k}: he lies`); assert.ok(high < 0.12, `${name} ${k}: his hips rose ${high.toFixed(2)} m again`); assert.equal(turns, 0, `${name} ${k}: he turned over`); assert.ok(late < 0.05, `${name} ${k}: moved ${late.toFixed(2)} m long after`);
   }
+});
+
+test('a fence the game has thrown him over does not hold the drawn man back: he never hangs there and jumps after', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
+  const { run, SCENES } = await import('../../tools/characters/physical/course.ts'), show = Body.prototype.show;
+  for (const kind of ['rail', 'wall'] as const) for (const high of [0.45, 0.65]) {
+    SCENES.gone = { title: 'gone', seconds: 2.6, view: [1.2, 0.2, 5], things: () => [{ kind, x: 0, y: high, z: -1.1, hx: 3, hy: high, hz: 0.12, yaw: 0, vx: 0, vz: 0, ghost: true } as never], blows: [[0.5, { kind: 'shove', part: 'torso', push: [0, 2.8, -5.4] }, { floored: 60 }]] };
+    let far = 0, jump = 0, was: number[] | null = null; Body.prototype.show = function (pose) { show.call(this, pose); const g = (this as unknown as { guide: { led?: boolean; x: number; z: number } | null }).guide; if (this.state !== 'down' || !g?.led) return; const p = this.out.p; far = Math.max(far, Math.hypot(p[0] - g.x, p[2] - g.z)); if (was) jump = Math.max(jump, Math.hypot(p[0] - was[0], p[2] - was[1])); was = [p[0], p[2]]; };
+    try { await run('gone', 'b', { folder }); } finally { Body.prototype.show = show; delete SCENES.gone; }
+    assert.ok(far < 0.7 && jump < 0.25, `${kind}, ${high * 2} m high: ${far.toFixed(2)} m from the game, ${jump.toFixed(2)} m in one picture`);
+  }
+});
+test('who comes down on his feet beside a floor that ran on goes to the ground before he gets up, and is not pulled down there in one picture', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
+  const { moved } = await import('../../tools/characters/physical/moved.ts');
+  for (const name of ['flat', 'flat-off']) { const o = await moved(name); assert.ok(o.jump < 0.17 && o.off < 0.45 && o.mean < 0.15 && o.lost === 0, `${name}: ${o.jump} m in one picture, ${o.off} m from the game at most, ${o.mean} on average`); }
+});
+test('a throw takes him as he is: out of a run, a sprint, a duck, an aim or a stagger no joint leaps, and pushed from behind he does not go down head first', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
+  const { start } = await import('../../tools/characters/physical/takes.ts');
+  for (const does of ['stands', 'runs', 'sprints', 'sideways', 'ducks', 'aims', 'reels']) for (const from of ['behind', 'side', 'up']) { const o = await start(does, from, 44); assert.ok(o.early < 0.2, `${o.name}: ${o.early} m beyond its speed in one picture`); if (from === 'behind') assert.ok(o.dives < 0.3, `${o.name}: his head ${o.dives} m below his hips`); }
+});
+test('up the way he lies: he does not spin on two feet that stand, he turns with steps when he is up', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
+  const { moved } = await import('../../tools/characters/physical/moved.ts'); const hips: number[] = []; let most = 0;
+  await moved('towed', undefined, (_t, j, _p, b) => { if (b && b.rising > 0.9 || hips.length) hips.push(Math.atan2(j[72] - j[60], j[74] - j[62])); });
+  for (let i = 6; i < hips.length; i++) most = Math.max(most, Math.abs(Math.atan2(Math.sin(hips[i] - hips[i - 6]), Math.cos(hips[i] - hips[i - 6]))) * 57.3);
+  assert.ok(hips.length > 60 && most < 28, `${most.toFixed(0)} degrees in a tenth of a second`);
 });

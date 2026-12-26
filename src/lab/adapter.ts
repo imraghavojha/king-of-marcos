@@ -161,9 +161,9 @@ function boxOf(course: Course, i: number, tick: number, step: string): Matter {
   return { step, middle: toWorld(course.poseAt(i, tick), low.map((v, k) => (v + high[k]) / 2) as Vec3), half: low.map((v, k) => (high[k] - v) / 2) as Vec3, r: course.poseAt(i, tick).r };
 }
 /** Where the camera is gently drawn, exactly as core/game.ts works it out. */
-export function guideOf(g: Game): { at: Vec3; pull: number; wider: number; back: number } | null {
+export function guideOf(g: Game): { at: Vec3; pull: number; wider: number; back: number; stands?: Vec3 } | null {
   const course = g.world.course, gaze = course?.state.gaze;
-  return gaze ? { at: gaze.on ? toWorld(course!.poseAt(course!.piece(gaze.on), g.s.time), gaze.at) : gaze.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0 } : null;
+  return gaze ? { at: gaze.on ? toWorld(course!.poseAt(course!.piece(gaze.on), g.s.time), gaze.at) : gaze.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0, stands: gaze.stands } : null;
 }
 /** The acts that have a big moment of their own (Act.big, see sim/big.ts). */
 export const bigActs = (mission: Mission): string[] => (mission.acts ?? []).flatMap((a) => (a.big && !a.big.pass ? [a.id] : []));

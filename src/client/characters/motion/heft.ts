@@ -1,6 +1,8 @@
 // Weight. A body leans into a start before it is fast, leans back against a stop, leans into a bend, and goes down in the knees when it lands.
 // Only the picture changes: where he is and what his gun does is the simulation's business, so head and hands are handed back upright.
 
+import { share } from './span.ts';
+
 /** Gravity. */
 const G = 9.81;
 /** A spring that arrives without swinging over. Exact for any frame time. Returns the new value, the speed is in `s[o + 1]`. */
@@ -19,7 +21,7 @@ export class Heft {
     // Upright, and his speed is what it was when he came to rest, give or take 2 cm/s: nothing to do.
     if (this.rests && fall === 0) { if (Math.abs(vx - this.vx) + Math.abs(vz - this.vz) < 0.02) return; this.rests = false; }
     // The simulation reaches full speed in a few ticks. A body cannot: what is shown is how far a body of that weight would lag behind.
-    const h = Math.max(dt, 1e-3), ax = (vx - this.vx) / h, az = (vz - this.vz) / h; this.vx = vx; this.vz = vz; s[8] += (ax - s[8]) * Math.min(1, dt * 11); s[9] += (az - s[9]) * Math.min(1, dt * 11);
+    const h = Math.max(dt, 1e-3), ax = (vx - this.vx) / h, az = (vz - this.vz) / h; this.vx = vx; this.vz = vz; const k = share(11, dt); s[8] += (ax - s[8]) * k; s[9] += (az - s[9]) * k;
     const c = Math.cos(yaw), n = Math.sin(yaw), forth = -(s[8] * n + s[9] * c), right = s[8] * c - s[9] * n, most = 0.21, e = Math.exp(-11 * dt);
     this.pitch = settle(s, 0, Math.max(-most * 0.7, Math.min(most, Math.atan(forth / G) * 0.42)), 11, dt, e); this.roll = settle(s, 2, Math.max(-most * 0.8, Math.min(most * 0.8, Math.atan(right / G) * 0.42)), 11, dt, e);
     // Landing: the knees take the speed away over a way that grows with it. 3 m/s is a jump from the kerb, 7 a fall from a floor.

@@ -40,7 +40,7 @@ const R = 0.31, STEP = 0.39,
   /** Less water than this and there is nowhere to go down to. */
   SHALLOW = 1.7,
   /** Whoever falls in faster than this goes under. */
-  PLUNGE = -11,
+  PLUNGE = -8.1,
   /** As much of a step as he takes in one tick. */
   GLIDE = 0.12,
   /** The point of a body that says which water it is in. */
@@ -109,6 +109,12 @@ function pressed(w: MovementWorld, x: number, y: number, z: number) {
   const c = w.course, deep = c ? c.overlap(x, y, z, R, 1.29) : 0;
   return deep > 0.005 && c!.normal[1] < 0 && c!.moving(c!.found) ? deep : 0;
 }
+/** Does he go under water here, or is he already so deep that his head is? `low`: he holds the key for it. */
+export function goesUnder(p: PlayerState, w: MovementWorld, low: boolean) {
+  if (!w.under || !w.waterHeight) return false;
+  const [x, y, z] = p.position, level = w.waterHeight(x, z, chest(y));
+  return mayGoUnder(w.under, x, y + 0.45, z) && ((low && p.stance !== 'downed' && !p.netTicks && p.hooked === undefined && p.carrying === undefined && level - support(w, x, z, y + STEP) > SHALLOW) || p.velocity[1] < PLUNGE || level - y > FLOAT + 0.45);
+}
 const shut = (w: MovementWorld, x: number, y: number, z: number) => !!w.blocked?.(x, y, z, R, TALL) || hull(w, x, y, z);
 
 /**
@@ -150,16 +156,18 @@ export function stepUnder(p: PlayerState, input: InputFrame, b: number, fresh: n
   if (!here) Y = SPEEDS.out;
   // Just below the surface the head comes out by itself, unless he means to stay down.
   else if (!low && level - pos[1] < FLOAT + 0.35 && Y > -0.6) Y = Math.max(Y, 1.2);
-  v[0] += (X - v[0]) * GRIP;
-  v[1] += (Y - v[1]) * GRIP;
-  v[2] += (Z - v[2]) * GRIP;
+  // What flows takes him with it, slowly at first, and he swims in it.
+  const flow = w.course?.state.streams?.length ? w.course.flow([pos[0], pos[1] + 0.45, pos[2]]) : null, [a, e, c] = flow?.kind === 'water' ? flow.v : [0, 0, 0], grip = flow?.kind === 'water' ? GRIP * 0.4 : GRIP;
+  v[0] += (X + a - v[0]) * grip;
+  v[1] += (Y + e - v[1]) * grip;
+  v[2] += (Z + c - v[2]) * grip;
 
   const push = pressed(w, ...pos);
   if (push) {
     pos[1] = Math.max(pos[1] - push, Math.min(pos[1], support(w, pos[0], pos[2], pos[1] + STEP)));
     v[1] = Math.min(v[1], 0);
   }
-  const move = [v[0] * dt, 0, (v[2] + (w.wavePush?.(pos[0], pos[1], pos[2]) ?? 0)) * dt];
+  const move = [v[0] * dt, 0, (v[2] + (flow?.kind === 'water' ? 0 : (w.wavePush?.(pos[0], pos[1], pos[2]) ?? 0))) * dt];
   let lifted = false;
   const go = (dx: number, dz: number) => {
     const floor = support(w, pos[0] + dx, pos[2] + dz, pos[1] + STEP), h = Math.max(pos[1], floor);

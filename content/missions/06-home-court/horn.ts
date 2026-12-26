@@ -2,7 +2,7 @@ import { ANIMS } from '../../../src/shared/constants.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { eachSoldier, host, mark, since } from './host.ts';
 import { calm, cue, does, flat, move, nearest, on, pressed, rest, squad, up, type C } from './small.ts';
-import { march, scattered } from './army.ts';
+import { march, scattered, unseen } from './army.ts';
 import { BARS, BEAT, HORN } from './life.ts';
 import { GATE } from './lead.ts';
 import { areas, court } from './places.ts';
@@ -108,7 +108,7 @@ export function answered(c: C) {
   if (t > 1.3) march(c);
   // Whoever has been fighting us drops it, too: it is not for them to ask why they are called.
   if (t > 1.1 && mark(c, 'horn/calls')) for (const group of ['host', 'early', 'rounds', 'north']) if (c.alive(group)) { if (group === 'host') { rest(c, group); c.act({ group, pose: 'guard' }); } else { c.act({ group, pose: 'flee' }); mark(c, 'scatter/' + group); } }
-  if (c.tick % 15 === 0 && t < 30) scattered(c);
+  if (c.tick % 15 === 0 && t < 60) scattered(c);
   if (t > 4 && mark(c, 'say/march')) c.act(lines.march);
   const at = called(c), k = c.counters;
   if (t > 3 && mark(c, 'shift')) comes(c, at);
@@ -168,7 +168,7 @@ const KNEEL = ANIMS.indexOf('kneel');
 function away(c: C, id: string) {
   const q = squad(c, id), { army } = host(c).s, v = army.view;
   if (!q || q.awake) return;
-  for (let i = q.first; i < q.first + q.count; i++) if (army.hp[i] > 0 && !up(c).some((p) => flat(p.position, [v.x[i], 0, v.z[i]]) < 26)) c.retire(v.id[i]);
+  for (let i = q.first; i < q.first + q.count; i++) if (army.hp[i] > 0 && unseen(c, v.x[i], v.y[i], v.z[i])) c.retire(v.id[i]);
 }
 /** Whoever walks straight past the post and in gets the hall as it is, all of it. At four somebody else blows it. */
 export function atFour(c: C) {

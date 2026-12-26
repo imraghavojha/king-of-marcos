@@ -1,9 +1,11 @@
 import { paintedFloor } from './ground-simple.ts';
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../../core/context.ts';
+import { hides, lies as laid } from '../../core/surface.ts';
+import { stands } from './stands.ts';
 import { surface, surfaceNoise } from '../../render/api.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
-import { bowl, yaw } from '../../../../content/missions/04-new-year/places.ts';
+import { bowl, local, yaw } from '../../../../content/missions/04-new-year/places.ts';
 import { GATES, RING, onRing, ringed, things } from '../../../../content/missions/04-new-year/camp.ts';
 
 // What three weeks of horses do to a football field in December. Two painted maps say where: what lies on the ground,
@@ -158,6 +160,12 @@ export class Ground {
       at.push(u, v);
       if (i < nx && j < nz) { const k = j * (nx + 1) + i; index.push(k, k + nx + 1, k + 1, k + 1, k + nx + 1, k + nx + 2); }
     }
+    hides(stands);
+    // The lens stays over it: its heights as they are drawn, between four corners.
+    laid((X, Z) => {
+      const [x, , z] = local([X, 0, Z]), u = ((x - X0) / WIDE) * nx, v = ((z - Z0) / LONG) * nz; if (!(u >= 0 && v >= 0 && u < nx && v < nz)) return -Infinity;
+      const i = Math.floor(u), j = Math.floor(v), k = j * (nx + 1) + i, y = (n: number) => position[n * 3 + 1], a = u - i, b = v - j; return (y(k) * (1 - a) + y(k + 1) * a) * (1 - b) + (y(k + nx + 1) * (1 - a) + y(k + nx + 2) * a) * b;
+    });
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(position, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(at, 2)); g.setIndex(index); g.computeVertexNormals(); g.computeBoundingSphere();
     this.mesh = new T.Mesh(g, this.material(lies, trod, low));

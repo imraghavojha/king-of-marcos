@@ -60,7 +60,7 @@ def cloth_widen(w):
       face=F(head_oval=0.35, cheek_bones=0.35, mouth_lowerlip_volume=0.3, mouth_upperlip_volume=0.25, nose_width2=0.25, eye_scale=0.2, chin_height=-0.1))
 def barefoot(k, p):
     """Ran out in a T-shirt far too big for her, no shoes."""
-    person(k, p, arms="short", chest=1.36, wide=0.17, legs=1.0); leggings(k, (46, 46, 52), low=0.52); sleep_shirt(k, (126, 74, 58), hem=0.865, sleeve=0.80)
+    person(k, p, arms="short", chest=1.36, wide=0.17, legs=1.0); leggings(k, (46, 46, 52), low=0.52); sleep_shirt(k, (170, 176, 166), hem=0.865, sleeve=0.80)
 
 
 @cast("m", 74, weight=0.40, muscle=0.3, race=(1, 0.05, 0.15), sheet="old_m", tone=(250, 238, 228), beard=0.6, hair="wreath", color=(196, 192, 186), browc=(150, 146, 140), iris=(92, 108, 120), whiskers=("moustache", (188, 184, 178), 0.012), size=(1.71, 1.0, 0.95, 1.0, 0.98),

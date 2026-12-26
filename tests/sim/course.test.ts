@@ -155,6 +155,19 @@ test('a floor tips: he slides and shoots, scrambles up again, and men and desks 
   assert.ok(run.worst < 0.1, `corrected by ${run.worst} m at ${run.worstAt}`);
 });
 
+test('loose things that slide into a corner lie beside each other, not in each other', () => {
+  const half: Vec3 = [0.8, 0.4, 0.4], piece = floor([{ t: 1.5, turn: [0, -0.6, 0] }]);
+  // Three desks in a row down the slope, a chair under the last one, and a wall that stops the first.
+  const loose = [0.5, 2, 3.5].map((z) => ({ model: 'desk', at: [2, 0, z] as Vec3, half })), chair = { model: 'chair', at: [2, 0, 3.1] as Vec3, half: [0.25, 0.5, 0.25] as Vec3, grip: 0.14 };
+  const course = new Course({ pieces: [{ ...piece, blocks: [...piece.blocks, { at: [2, 0.5, -2], half: [2, 0.5, 0.1] }], loose: [...loose, chair] }] });
+  course.state.starts[0] = 1;
+  for (let t = 1; t < 240; t++) {
+    const now = course.loose(0, t);
+    for (let a = 0; a < 3; a++) for (let b = 0; b < a; b++) assert.ok(Math.hypot(now[a].at[0] - now[b].at[0], now[a].at[2] - now[b].at[2]) > 1, `desks ${a} and ${b} in each other at tick ${t}`);
+  }
+  assert.ok(course.loose(0, 239)[2].at[2] < 2.5, 'and they did slide');
+});
+
 test('he jumps from a sinking slab to one that rises, and takes its speed with him', () => {
   const slab = (id: string, z: number, move: Vec3) => ({ id, at: [0, 20, z] as Vec3, blocks: [{ at: [0, -0.2, 0] as Vec3, half: [2, 0.2, 2] as Vec3 }], keys: [{ t: 4, move, ease: 'linear' as const }] });
   const run = online({ pieces: [slab('a', 0, [0, -3, 0]), slab('b', -6, [0, -2, 0])] }, [0, 20, 1.7], 120,
@@ -168,7 +181,8 @@ test('he jumps from a sinking slab to one that rises, and takes its speed with h
 test('a wave carries him off, he steers a little, and comes up at the end', () => {
   const course: CourseDef = { lines: [{ id: 'wave', kind: 'sweep', points: [[0, 0, 0], [0, 0, -20], [15, 0, -30]], speed: 8 }] };
   const run = online(course, [0, 0, 1], 200, (t) => (t > 40 && t < 80 ? { moveX: 1 } : {}), { objectives: [{ id: 'o', kind: 'survive', seconds: 999, triggers: [{ after: 1, actions: [{ sweep: 'wave' }] }] }] });
-  assert.ok(run.kinds.has('swept') && run.kinds.has('rise'));
+  // It lets go of him at its end, and he gets up like anybody who lies there (bodies.ts).
+  assert.ok(run.kinds.has('swept') && !run.kinds.has('rise'));
   assert.ok(Math.hypot(run.me.position[0] - 15, run.me.position[2] + 30) < 2.6, run.me.position.join());
   assert.equal(run.me.stunt, undefined);
   assert.ok(run.worst < 0.1, `corrected by ${run.worst} m at ${run.worstAt}`);
@@ -210,6 +224,22 @@ test('climbing a wall and squeezing through a gap', () => {
   assert.ok(slot.worst < 0.05, `corrected by ${slot.worst} m at ${slot.worstAt}`);
 });
 
+test('held and lifted: feet on what is there, two heaves of two metres a second at most, a moment for the knee', () => {
+  for (const [name, ground] of [['over nothing', 0], ['over a heap, 2 m under the lip', 18]] as const) {
+    const heap = ground ? [{ id: 'heap', at: [0, ground, -2], blocks: [{ at: [0, -1, 0], half: [4, 1, 1.99] }], keys: [] }] as CourseDef['pieces'] : [];
+    const course: CourseDef = { ...gap, pieces: [gap.pieces![0], ...heap!], edges: [{ ...gap.edges![0], hand: 'lee', alone: false }] };
+    let fast = 0, low = 99, still = 0, ticks = 0, was = 0;
+    const run = online(course, [0, 20, 0.4], 220, (t, g) => {
+      const p = g.s.players[0], y = p.position[1], k = p.stunt?.kind;
+      if (k === 'held' || k === 'lift') low = Math.min(low, y);
+      if (k === 'lift' && p.stunt!.t > 1) { ticks++; const v = (y - was) * 30; fast = Math.max(fast, v); if (v < 0.3 && y > 18.5 && y < 19.6) still++; }
+      was = y; return hanging(t, g);
+    }, { setup: [{ person: 'lee', kind: 'neighbour', at: [2, 20, 4] }] });
+    const n = `${name}: ${fast.toFixed(2)} m/s, lowest ${low.toFixed(2)}, ${still} ticks still, ${ticks} in all`;
+    assert.ok(run.kinds.has('held') && run.kinds.has('lift'), [...run.kinds].join()); assert.ok(fast < 2.2 && still >= 3 && ticks < 48, n);
+    assert.ok(low >= ground - 0.01 && low < 18.01, n); assert.ok(run.me.position[1] === 20 && !run.me.stunt, n + run.me.position.join()); assert.ok(run.worst < 0.3, `${n}: corrected by ${run.worst} m`);
+  }
+});
 test('alone, a neighbour takes his wrist and pulls him up, though he needs a hand', () => {
   const course: CourseDef = { ...gap, edges: [{ ...gap.edges![0], hand: 'lee', alone: false }] };
   const run = online(course, [0, 20, 0.4], 150, hanging, { setup: [{ person: 'lee', kind: 'neighbour', at: [2, 20, 4] }] });
@@ -229,6 +259,29 @@ test('a friend does the same, and may let go', () => {
   assert.equal(run.g.s.players[1].stunt, undefined);
   const loose = online(course, [0, 20, 0.4], 90, hanging, {}, { 1: (t, g) => (t < 50 ? (beside(g), {}) : t < 62 ? { buttons: B.use } : {}) });
   assert.equal(loose.me.stunt?.kind, 'hang');
+});
+
+test('whoever helps walks up to the lip, he is not there in one tick', () => {
+  const rolls: CourseDef = { ...wide, pieces: wide.pieces!.map((p) => ({ ...p, keys: [{ t: 0, at: p.at }, { t: 20, at: [p.at[0] + 120, p.at[1], p.at[2]] }] })), edges: [{ ...wide.edges![0], on: 'here', a: [-4, 0, -5], b: [4, 0, -5], alone: false }] };
+  for (const [name, course, start] of [['still', { ...wide, edges: [{ ...wide.edges![0], alone: false }] }, false], ['it drives', rolls, true]] as [string, CourseDef, boolean][]) {
+    let last: Vec3 | undefined, most = 0, far = 0, near = 9, grips = 0;
+    const run = online(course, [0, 20, 0.4], 150, hanging, {}, { 1: (t, g) => {
+      const q = g.s.players[1], c = g.world.course!, on = c.pose(c.piece('here')).p, own = q.position.map((v, i) => v - on[i]) as Vec3;
+      if (start && t === 44) g.runtime.act({ piece: 'here', do: 'start' });
+      if (t < 60) { q.position = [on[0] + 1.2, 20, on[2] - 3.65]; return {}; }
+      if (q.stunt?.kind === 'grip') {
+        const e = c.edge(q.stunt.on), off = (q.position[0] - e.a[0]) * e.ox + (q.position[2] - e.a[2]) * e.oz;
+        grips++;
+        near = Math.min(near, Math.abs(off + 0.35));
+        if (last) { most = Math.max(most, Math.hypot(...own.map((v, i) => v - last![i]))); far = Math.max(far, Math.abs(q.velocity[0] - c.speedAt(c.piece('here'), q.position)[0])); }
+      }
+      last = own;
+      return { buttons: B.use };
+    } });
+    assert.ok(grips > 20 && near < 0.1, `${name}: he gets there: ${grips} ticks, ${near.toFixed(2)} m off`);
+    assert.ok(most < 0.16 && far < 5, `${name}: ${most.toFixed(3)} m in one tick, ${far.toFixed(1)} m/s against the floor`);
+    assert.ok(run.kinds.has('lift') && run.me.position[1] > 19.9, `${name}: ${[...run.kinds].join()} ${run.me.position.join()}`);
+  }
 });
 
 test('somebody of the story hangs there, and a player saves him', () => {
@@ -389,7 +442,7 @@ test('whoever has pulled a friend up steps back, and the two do not stand in one
   const course: CourseDef = { ...wide, edges: [{ ...wide.edges![0], alone: false }] };
   const beside = (g: Game) => (g.s.players[1].position = [0, 20, 0.5]), pull = (more: Partial<CourseDef> = {}) => {
     let last: Vec3 = [0, 0, 0], biggest = 0;
-    const run = online({ ...course, ...more }, [0, 20, 0.4], 118, hanging, {}, { 1: (t, g) => {
+    const run = online({ ...course, ...more }, [0, 20, 0.4], 140, hanging, {}, { 1: (t, g) => {
       const q = g.s.players[1];
       if (t > 60 && last[1]) biggest = Math.max(biggest, Math.hypot(...q.position.map((v, i) => v - last[i])));
       last = [...q.position];

@@ -47,6 +47,17 @@ function strip(p: Part, sign: number) {
   const ochre = 0xd0a04c;
   if (sign) for (const z of [0.065, -0.045]) { p.box(ochre, [0, -1.5, z], [0.13, 1.75, 0.012]); p.box(ochre, [0, -0.72, z], [0.9, 0.42, 0.012]); }
 }
+// An iron basket on three legs.
+function basket(p: Part) {
+  for (let i = 0; i < 3; i++) p.rod(iron, [0.42 * Math.cos(i * 2.1), 0, 0.42 * Math.sin(i * 2.1)], [0.16 * Math.cos(i * 2.1 + 1), 1.15, 0.16 * Math.sin(i * 2.1 + 1)], 0.045);
+  for (const y of [0.98, 1.2, 1.42]) {
+    const w = 0.25 + (y - 0.98) * 0.18;
+    p.line(iron, Array.from({ length: 13 }, (_, i) => [w * Math.cos(i * 0.5236), y, w * Math.sin(i * 0.5236)] as [number, number, number]), 0.028);
+  }
+  for (let i = 0; i < 8; i++) p.rod(iron, [0.24 * Math.cos(i * 0.785), 0.98, 0.24 * Math.sin(i * 0.785)], [0.33 * Math.cos(i * 0.785), 1.46, 0.33 * Math.sin(i * 0.785)], 0.02);
+  for (let i = 0; i < 5; i++) p.rod(tar, [0.16 * Math.cos(i * 1.3), 0.98, 0.16 * Math.sin(i * 1.3)], [-0.13 * Math.cos(i * 2), 1.42, 0.1 * Math.sin(i * 2)], 0.08);
+}
+
 /** High Water only: a river that is not there, and what it was stopped with. */
 export const river = {
   damBayA: (p: Part) => bay(p, 0),
@@ -82,15 +93,29 @@ export const river = {
     p.rod(tar, [0, 0.42, 0], [0, 0.66, 0], 0.09);
     p.egg(0xff7a1c, [0, 0.63, 0], [0.085, 0.08, 0.085], undefined, 300);
   },
-  // An iron basket on three legs.
-  fireBasket(p: Part) {
-    for (let i = 0; i < 3; i++) p.rod(iron, [0.42 * Math.cos(i * 2.1), 0, 0.42 * Math.sin(i * 2.1)], [0.16 * Math.cos(i * 2.1 + 1), 1.15, 0.16 * Math.sin(i * 2.1 + 1)], 0.045);
-    for (const y of [0.98, 1.2, 1.42]) {
-      const w = 0.25 + (y - 0.98) * 0.18;
-      p.line(iron, Array.from({ length: 13 }, (_, i) => [w * Math.cos(i * 0.5236), y, w * Math.sin(i * 0.5236)] as [number, number, number]), 0.028);
+  // A forged hook with an upturned lip. The leather loop bears on its shank, clear of the timber.
+  hornStake(p: Part) {
+    p.box(wet, [0, 0.725, 0], [0.105, 1.45, 0.105], undefined, 0.006);
+    for (const y of [0.09, 1.32, 1.42]) p.box(iron, [0, y, 0], [0.114, 0.045, 0.114]);
+    p.rod(steel, [0, 1.305, -0.05], [0, 1.305, -0.19], 0.024);
+    p.rod(steel, [0, 1.3, -0.186], [0, 1.345, -0.199], 0.021);
+    p.rod(iron, [0, 1.305, -0.057], [0, 1.305, -0.069], 0.044);
+  },
+  dryingBasket(p: Part) {
+    basket(p);
+    // Charred faces and thin glowing fissures, with an iron grate beneath the fuel.
+    for (const x of [-0.15, 0, 0.15]) {
+      const d = Math.sqrt(0.25 ** 2 - x ** 2);
+      p.rod(iron, [x, 0.98, -d], [x, 0.98, d], 0.026);
     }
-    for (let i = 0; i < 8; i++) p.rod(iron, [0.24 * Math.cos(i * 0.785), 0.98, 0.24 * Math.sin(i * 0.785)], [0.33 * Math.cos(i * 0.785), 1.46, 0.33 * Math.sin(i * 0.785)], 0.02);
-    for (let i = 0; i < 5; i++) p.rod(tar, [0.16 * Math.cos(i * 1.3), 0.98, 0.16 * Math.sin(i * 1.3)], [-0.13 * Math.cos(i * 2), 1.42, 0.1 * Math.sin(i * 2)], 0.08);
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4, x = 0.155 * Math.cos(a), z = 0.155 * Math.sin(a), y = 1.14 + 0.066 * (i % 4);
+      p.fragment(i % 2 ? 0x261e1b : 0x453832, [x, y, z], [0.18, 0.14, 0.17], [i, a, 0.4]);
+      p.box(i % 3 ? 0xd85319 : 0xf29a42, [x * 1.43, y, z * 1.43], [0.025, 0.014, 0.104], [0.26 * (i % 4), -a, 0], 0, 82);
+    }
+  },
+  fireBasket(p: Part) {
+    basket(p);
     for (let i = 0; i < 6; i++) p.egg(i % 2 ? 0xff8a2a : 0xe8480f, [0.13 * Math.cos(i * 1.05), 1.28 + 0.03 * (i % 3), 0.13 * Math.sin(i * 1.05)], [0.13, 0.1, 0.13], undefined, 260);
   },
   // A red-eared slider, twenty centimetres long. Nobody has told her.

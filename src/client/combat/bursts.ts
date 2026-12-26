@@ -1,9 +1,11 @@
 import * as T from 'three/webgpu';
-import { attribute, float, mix, positionView, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
+import { attribute, float, mix, positionView, positionWorld, smoothstep, texture, uniform, uv, vec2, vec3 } from 'three/tsl';
 import type { Vec3 } from '../../shared/types.ts';
 import type { ClientContext } from '../core/context.ts';
+import { clear } from './clear.ts';
 import { lighting } from './lighting.ts';
 import { loadSheet } from './particles.ts';
+import { behind } from './pall.ts';
 import { openView } from './haze.ts';
 import earthUrl from './earth.png';
 import fireUrl from './fire.png';
@@ -11,6 +13,9 @@ import fireUrl from './fire.png';
 /** Pictures of one variant, and the seconds they cover. Must match bake/burst.py. */
 const FRAMES=32, SECONDS={earth:2.6,fire:2.4}, POWER=1.75;
 export type BurstKind=keyof typeof SECONDS;
+
+// The fine material suspended in the air reflects more light than the wet clods still on the ground.
+const fines=new T.Color(0xb6a58f);
 
 class Burst {
   pos=new T.Vector3(); tint=new T.Color();
@@ -33,6 +38,7 @@ class Sheet {
   private readonly state:T.InstancedBufferAttribute;
   private readonly tint:T.InstancedBufferAttribute;
   private readonly morph:T.InstancedBufferAttribute;
+  private readonly origin?:T.InstancedBufferAttribute;
   private cursor=0;
   readonly kind:BurstKind;
   constructor(ctx:ClientContext,kind:BurstKind,url:string,side:T.UniformNode<'float',number>) {
@@ -44,24 +50,31 @@ class Sheet {
     this.state=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
     this.tint=new T.InstancedBufferAttribute(new Float32Array(most*3),3).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
     this.morph=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
+    if(kind==='earth'&&api) {
+      this.origin=new T.InstancedBufferAttribute(new Float32Array(most*3),3).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
+      geo.setAttribute('burstOrigin',this.origin);
+    }
     geo.setAttribute('burstMorph',this.morph);
     geo.setAttribute('burstState',this.state);
     geo.setAttribute('burstTint',this.tint);
     const sheet=loadSheet(ctx,url);
     this.ready=sheet.ready;
     const state=attribute('burstState','vec4');
-    const frame=state.x.floor(), morph=attribute('burstMorph','vec4');
+    // state: picture, heat, how much of it is left, which way round (the sign) and how far it has got.
+    const frame=state.x.floor(), morph=attribute('burstMorph','vec4'), flip=state.w.sign(), wide=state.w.abs();
     // Two pictures only blend if both are brought to the same size first. Otherwise the later one shows as a ghost around the earlier.
-    const at=(f:T.Node<'float'>,grown:T.Node<'float'>)=>texture(sheet.map,vec2(uv().x.sub(.5).mul(state.w).mul(grown).add(.5),uv().y.mul(grown)).clamp(.006,.994).add(vec2(f.mod(8),float(7).sub(f.div(8).floor()))).div(8));
+    // The edge of petrol smoke is three to seven picture elements wide, a cut-out before a lit wall. The glow ends between pictures 8 and 16; from there on the smaller and softer versions of the sheet take over.
+    const soft=(t:T.TextureNode)=>kind==='fire'?t.bias(smoothstep(8,16,state.x.mod(FRAMES)).mul(2.8).add(state.z.oneMinus().mul(1.2))):t;
+    const at=(f:T.Node<'float'>,grown:T.Node<'float'>)=>soft(texture(sheet.map,vec2(uv().x.sub(.5).mul(flip).mul(grown).add(.5),uv().y.mul(grown)).clamp(.006,.994).add(vec2(f.mod(8),float(7).sub(f.div(8).floor()))).div(8)));
     const gas=mix(at(frame,morph.x),at(frame.add(1),morph.y),state.x.fract());
     // The sheet has a picture element every five to eight centimetres. Closer than that, noise that rides outwards with the dust.
-    const ride=vec2(uv().x.sub(.5).mul(state.w),uv().y).mul(morph.x).add(state.x.mul(.013)).add(state.w.mul(.37));
+    const ride=vec2(uv().x.sub(.5).mul(flip),uv().y).mul(morph.x).add(state.x.mul(.013)).add(flip.mul(.37)).toConst();
     const fine=api?api.surfaceNoise(ride.mul(kind==='fire'?2.1:2.9)).r.mul(.6).add(api.surfaceNoise(ride.mul(8.3)).g.mul(.4)).toConst():float(.5);
-    const through=mix(gas.r,gas.g,side.mul(state.w).add(.5)).add(fine.sub(.5).mul(.34));
+    const through=mix(gas.r,gas.g,side.mul(flip).add(.5)).add(fine.sub(.5).mul(.34));
     const tint=attribute('burstTint','vec3');
     // The core of the bake is close to nothing. Real dust passes light on inside, so it never is.
     const toSun=smoothstep(-.05,.62,through).mul(.86).add(.14);
-    const lit=api?api.smokeLight(tint,toSun):tint.mul(through.mul(1.2).add(.15));
+    const lit=api?api.smokeLight(tint,toSun,this.origin?attribute('burstOrigin','vec3'):undefined):tint.mul(through.mul(1.2).add(.15));
     const mat=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false});
     mat.name=`burst ${kind}`; mat.lights=false; mat.userData.lean={kind:kind==='fire'?'fireball':'burst',map:sheet.map};
     if(kind==='fire') {
@@ -72,9 +85,18 @@ class Sheet {
     // As it thins, the thin parts go first.
     const gone=state.z.oneMinus();
     const thick=gas.a.sub(fine.oneMinus().mul(gas.a.oneMinus()).mul(1.1)).clamp().toConst();
-    const worn=smoothstep(gone.mul(.7),gone.mul(.7).add(.3),thick).mul(thick);
+    let worn:T.Node<'float'>=smoothstep(gone.mul(.7),gone.mul(.7).add(.3),thick).mul(thick);
+    if(kind==='fire'&&api) {
+      // The smoke of petrol is thick to its very rim. Thinned evenly it stood in the sky like dark glass: if a sixth of a bright sky comes through black
+      // smoke, it is blue. So it has a depth. It is eaten away from the rim inwards, in pieces as large as its billows, and what is left hides what is behind it.
+      const holes=api.surfaceNoise(ride.mul(.8).add(vec2(gone.mul(.05),gone.mul(-.08)))).toConst();
+      const off=vec2(uv().x.sub(.5).mul(2),uv().y.mul(2).sub(wide.mul(.95))).length().div(wide);
+      const holds=holes.r.sub(.47).mul(3).add(holes.a.sub(.48).mul(1.1)).add(holes.g.sub(.5).mul(1.5)).add(fine.sub(.49)).add(1.2).sub(off.mul(1.05)).sub(gas.a.oneMinus().mul(gone.add(1.1)));
+      const deep=holds.sub(gone.mul(2.9).sub(.95)).clamp(0,2).mul(gas.a);
+      worn=deep.mul(gone.mul(2.4).sub(4.6)).exp().oneMinus().mul(smoothstep(0,.12,gas.a));
+    }
     // It rises out of the ground instead of standing on a line.
-    mat.opacityNode=worn.mul(morph.z).mul(mix(openView(),smoothstep(.6,3,positionView.z.negate()),morph.w)).mul(smoothstep(0,.05,uv().y)).mul(api?api.softEdge(.6):float(1));
+    mat.opacityNode=worn.mul(clear(positionWorld)).mul(morph.z).mul(mix(openView(),smoothstep(.6,3,positionView.z.negate()),morph.w)).mul(smoothstep(0,.05,uv().y)).mul(api?api.softEdge(.6):float(1));
     this.mesh=new T.InstancedMesh(geo,mat,most);
     this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     this.mesh.frustumCulled=this.mesh.visible=false;
@@ -87,6 +109,7 @@ class Sheet {
     const b=this.slots[this.cursor];
     this.cursor=(this.cursor+1)%this.slots.length;
     b.pos.fromArray(pos); b.tint.setHex(tint);
+    if(this.kind==='earth')b.tint.lerp(fines,.74);
     b.size=size; b.age=-delay; b.heat=heat; b.body=body;
     b.variant=seed>>>1&1; b.flip=seed&1?1:-1;
     // What is larger takes longer, as the square root of its size.
@@ -116,13 +139,17 @@ class Sheet {
       const picture=pictureAt(this.kind,t+.02),whole=Math.floor(picture),part=picture-whole;
       const grows=reach(this.kind,secondsAt(this.kind,whole+1))/reach(this.kind,secondsAt(this.kind,whole));
       // While it goes up it is what one looks at. Only what is left of it gives way to the eye.
-      this.morph.setXYZW(n,grows**-part,grows**(1-part),b.body*(1-.5*open),1-open);
-      this.state.setXYZW(n,b.variant*FRAMES+picture,b.heat,Math.min(1,left*2.6)*(1-.72*open),b.flip);
+      const fire=this.kind==='fire',gone=Math.min(1,Math.max(0,(t-.9)/1.74));
+      this.morph.setXYZW(n,grows**-part,grows**(1-part),b.body*(fire?1-.5*T.MathUtils.smoothstep(gone,.55,1):1-.5*open)*behind(b.pos),1-open);
+      this.state.setXYZW(n,b.variant*FRAMES+picture,b.heat,fire?1-gone:Math.min(1,left*2.6)*(1-.72*open),fire?b.flip*Math.max(.25,reach(this.kind,t)):b.flip);
       this.tint.setXYZ(n,b.tint.r,b.tint.g,b.tint.b);
+      // The two sheets turn with the lens. Both take light at chest height over the same patch of ground.
+      this.origin?.setXYZ(n,b.pos.x,b.pos.y+1.45,b.pos.z);
       n++;
       b.age+=dt;
     }
     this.mesh.count=n; this.mesh.visible=n>0;
+    if(n&&this.origin)this.origin.needsUpdate=true;
     if(n)this.state.needsUpdate=this.morph.needsUpdate=this.tint.needsUpdate=this.mesh.instanceMatrix.needsUpdate=true;
   }
 }

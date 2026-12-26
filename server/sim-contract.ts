@@ -10,12 +10,18 @@ export interface RewindSource {
    * against living soldiers; the damage lands on the soldier as it is now. False means no history: use the present.
    */
   rewind(player: PlayerId, soldierId: number, out: Float32Array | number[]): boolean;
+  /** Ticks by which that goes back for this player just now, from the last snapshot. */
+  depth?(player: PlayerId): number;
 }
 
 /** What the server uses from a simulation. */
 export interface HostedSim extends Required<Pick<Sim, 'input' | 'tick' | 'join' | 'leave'>> {
   /** Set by the server before the first tick, never in solo play. The sim's hit tests should ask it when it is there. */
   lag?: RewindSource | null;
+  /** His line is gone: he is taken out, and what he has is kept for him, see src/sim/away.ts. */
+  away?(player: PlayerId): void;
+  /** It is back. False: there is no firm ground beside anybody just now, ask again. */
+  comeBack?(player: PlayerId): boolean;
   /** Metres anyone can see in the current weather. */
   viewDistance?: number;
   /** Panels that are gone, by building id. Needed after a checkpoint puts some of them back. */

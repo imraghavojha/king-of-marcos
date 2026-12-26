@@ -121,8 +121,8 @@ export function sleepers(c: C) {
  * Whoever wakes ten has those to deal with for a while, and then it is quiet again.
  */
 const LOWER = ['stores', 'pondmen', 'papers', 'street'];
-/** Whoever has been disturbed up here himself is not told to be quiet. */
-const OURS = ['crate/0', 'crate/1'];
+/** Whoever has been disturbed up here himself is not told to be quiet, and those on the bridge look after themselves: bridge.ts. */
+const OURS = ['crate/0', 'crate/1', 'bridge'];
 export function hush(c: C) {
   // It has split. Now everybody is awake.
   // Also for whoever begins, or begins again, right before it splits.

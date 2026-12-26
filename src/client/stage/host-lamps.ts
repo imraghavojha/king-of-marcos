@@ -18,12 +18,8 @@ export class HostLamps {
   /** The same light is blinding at night and pale at noon. */
   private readonly strength = tsl.uniform(1);
   private readonly tower: LastTower;
-  private readonly under: HTMLElement;
   constructor(ctx: ClientContext) {
     this.tower = new LastTower(ctx, LANDED);
-    this.under = document.createElement('div');
-    this.under.style.cssText = 'position:absolute;inset:0;background:#050607;opacity:0;pointer-events:none';
-    ctx.ui.prepend(this.under);
     const m = glow(), r = tsl.uv().sub(0.5).length().mul(2);
     m.colorNode = nits(0xff9c3e, 5200).mul(tsl.smoothstep(0.15, 0.02, r).mul(9).add(tsl.smoothstep(1, 0, r).pow(3).mul(0.3)));
     m.userData.lean = { kind: 'glow', color: 0xff9c3e, glow: 5200 };
@@ -47,9 +43,6 @@ export class HostLamps {
   update(f: Frame, ctx: ClientContext) {
     this.sky(f, ctx);
     this.tower.update(f, ctx);
-    // He goes under among them. Then somebody has him by the collar.
-    const sunk = f.age('breach/hand');
-    this.under.style.opacity = String(sunk < 0 || !f.is('breach') ? 0 : Math.min(1, sunk / 0.12) * Math.min(1, Math.max(0, 1.15 - sunk) / 0.6) * 0.94);
     // Before the white light runs they put out all the others, from the front backwards, and light them again when the wall is gone.
     const dark = f.is('breach') && f.has('light/runs') ? f.age('light/runs') : -1, again = f.age('wall/blown');
     const age = f.age('quad/lamps');

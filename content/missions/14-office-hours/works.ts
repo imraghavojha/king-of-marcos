@@ -182,6 +182,11 @@ export function gun(c: C) {
   c.act({ signal: 'film/recoil' });
   c.act({ signal: 'gun/fired' });
 }
+/** The tower on the roof keeps its watch until the ball comes. Woken, it rolled off through the rooms behind it, and the gun is laid on where it stands. */
+export function keeps(c: C) {
+  const { army: a } = host(c).s;
+  if (c.counters['gun/hits'] === undefined) for (let i = 0; i < a.view.count; i++) if (a.view.engine[i] === 4 && a.hp[i] > 0 && a.groups[a.group[i]] === 'watch') a.passive[i] = 1;
+}
 /** What the ball does. It arrives a third of a second later, and then it goes on. */
 export function impact(c: C) {
   if (!fired(c)) return;

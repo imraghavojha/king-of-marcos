@@ -11,7 +11,7 @@ export const bars = [524, 526, 528];
  * Rails round the landing that the army has broken out for its boats. A whole rail stands on the very edge, so nobody in the
  * water could get past it. With these gone there is a way up within a few strokes on every side.
  */
-export const gaps = [12, 28, 63, 74, 82, 89, 100, 114, 176, 192];
+export const gaps = [12, 28, 63, 74, 84, 89, 100, 114, 176, 192];
 export const start: Vec3 = [84.88, -34.695, 269.23];
 export const areas = {
   /** The island, its water and all four banks. Every act has all of it. */

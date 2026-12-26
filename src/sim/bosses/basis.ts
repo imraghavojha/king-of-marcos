@@ -5,7 +5,7 @@ import type { Game } from '../index.ts';
 import { hurt } from '../combat.ts';
 import { bossIndex } from '../roles.ts';
 import { mayControl, reach, spared, took } from '../control.ts';
-import { knock, rules } from '../pressure.ts';
+import { knock, pushed, rules } from '../pressure.ts';
 import { anim } from '../state.ts';
 import { quiet } from './quiet.ts';
 import { gather, uphill } from '../legs.ts';
@@ -222,6 +222,8 @@ export class Body {
     this.mark('blowAt');
     this.put('blow', at);
     this.set('whom', whom ? whom.id : -1);
+    // So long he holds a place at them. See drive.ts.
+    this.g.s.army.blow[this.i] = this.g.s.time + long;
     if (whom) this.chose(whom);
     this.say('tell/' + id);
     this.announce(id);
@@ -262,7 +264,10 @@ export class Body {
       if (this.g.world.covered(at[0], at[1] + 1.3, at[2], x, y + 1, z)) continue;
       this.hurts(b.id, p, b.damage, [at[0], at[1] + 1.4, at[2]]);
       // The wound is one thing, being thrown another.
-      if (b.push && this.takes(p)) knock(p, dx, dz, b.push);
+      if (b.push && this.takes(p)) {
+        knock(p, dx, dz, b.push);
+        if (b.push >= 6) pushed(this.g, p);
+      }
       hits.push(p);
     }
     // A blow that could not hit anybody yet has not been the first one.

@@ -6,7 +6,7 @@ import { sunDirection } from './astronomy.ts';
 import { DecalPass } from './decal-pass.ts';
 import { fogOver } from './fog.ts';
 import { Gpu, isLit } from './gpu.ts';
-import { FIRES, RIFTS, SUN_TURN } from './grade.ts';
+import { BLACK, BLACKS, FIRES, RIFTS, STEADY, SUN_TURN } from './grade.ts';
 import { LampShadows } from './lamp-shadows.ts';
 import { SceneLighting } from './lighting.ts';
 import { createNoises } from './noise.ts';
@@ -22,9 +22,13 @@ import { useCover } from './surface.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment, frame, skyLight } from './uniforms.ts';
 import { Underwater, WaterPass, waterOver } from './under.ts';
+import { depthAt } from '../../shared/under.ts';
 import { Forge, Parade } from './warm.ts';
 import { guardBuffers } from './whole.ts';
-import { WEATHER, approach, weatherAt, type Weather } from './weather.ts';
+import { bolt, struck, WEATHER, approach, weatherAt, type Weather } from './weather.ts';
+import { hourAfter, hoursTo } from '../core/hours.ts';
+import { dustLeft } from './dust.ts';
+import { Flames } from './flames.ts';
 
 const { context, vec4, positionWorld, float } = tsl;
 
@@ -42,15 +46,15 @@ const tone = (depth: number): number => { const x = THREE.MathUtils.clamp(depth 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 export function create(): ClientModule {
-  let gpu: Gpu, sky: Sky, shadows: Shadows, cover: Cover, lamps: LampShadows, columns: Columns, marks: DecalPass, falling: Precipitation, bodies: Bodies;
+  let gpu: Gpu, sky: Sky, shadows: Shadows, cover: Cover, lamps: LampShadows, columns: Columns, flames: Flames | undefined, marks: DecalPass, falling: Precipitation, bodies: Bodies;
   let screen: Screen | null = null, post: Post | null = null;
   let ctx: ClientContext;
   /** Only in a mission with `under`. */
   let under: Underwater | null = null, waterPass: WaterPass | null = null;
-  let parade: Parade, lantern: LocalLight | null = null, quiet = 0, forging = false; const forge = new Forge();
+  let parade: Parade, lantern: LocalLight | null = null, quiet = 0, forging = false, beside = true; const forge = new Forge();
   let scale = 1, slow = 0, quick = 0, sinceUp = 100, patience = 1, time = 0, index = 0, step = 1 / 60;
   const now: Weather = { ...WEATHER.clear }, air: Weather = { ...WEATHER.clear };
-  let weather: WeatherId = 'clear', room = 0, known = 0, hour = 8, met = false, refill = false, flash = 0, nextFlash = 4, dazzled = 0;
+  let weather: WeatherId = 'clear', room = 0, black = BLACK, mission = '', known = 0, hour = 8, met = false, refill = false, flash = 0, nextFlash = 4, dazzled = 0, asked = bolt.asked, own = 9;
   /** The hour that is shown. In mist it glides to where a mission sets it. */
   let clock = 8, bound = 8, pace = 0;
   /** Seconds for which the clouds are still painted fast, because the hour moves or has just stopped. */
@@ -58,7 +62,7 @@ export function create(): ClientModule {
   /** Height of the ground where the mission starts. Mist lies a little above it. */
   let home: number | null = null;
   /** What the eye is used to, as a power of two in nits. */
-  let sight = 10;
+  let sight = 10, used = 10;
   const wrote = { wet: 0, white: 0 };
   let smoked = -1;
   let forced: Partial<ClientContext['environment']> | null = null;
@@ -78,10 +82,10 @@ export function create(): ClientModule {
     if (turn !== sky.swing) { sky.swing = turn; render.snap = refill = true; }
     // Acts of a mission set the hour in jumps. The sky must not jump, so evening falls within half a minute, and a sunrise in mist takes
     // fifteen seconds. Only the picture does this. More than three hours is a cut: then the whole sky is painted at once.
-    if (hour !== bound) { bound = hour; pace = Math.abs(hour - clock) / ((weather as string) === 'mist' ? 15 : 28); }
-    if (!render.snap && Math.abs(hour - clock) > 3) render.snap = refill = true;
+    if (hour !== bound) { bound = hour; pace = Math.abs(hoursTo(clock, hour)) / ((weather as string) === 'mist' ? 15 : 28); }
+    if (!render.snap && Math.abs(hoursTo(clock, hour)) > 3) render.snap = refill = true;
     if (render.snap) clock = hour;
-    else if (clock !== hour) { clock += THREE.MathUtils.clamp(hour - clock, -pace * dt, pace * dt); gliding = 3; }
+    else if (clock !== hour) { const left = hoursTo(clock, hour); clock = Math.abs(left) <= pace * dt ? hour : hourAfter(clock, Math.sign(left) * pace * dt); gliding = 3; }
     gliding -= dt;
     const share = render.snap ? 1 : 1 - Math.exp(-dt * 3 / render.weatherSeconds);
     const look = weatherAt(weather, clock);
@@ -91,7 +95,9 @@ export function create(): ClientModule {
     if (e.snow === wrote.white) e.snow = wrote.white = render.snap ? now.white : wrote.white + (now.white - wrote.white) * Math.min(1, dt / 120);
     environment.wetness.value = e.wetness; environment.snow.value = e.snow;
     environment.rain.value = now.rain; environment.snowfall.value = now.snow; environment.wind.value.set(...e.wind);
-    if (now.lightning > 0.3) {
+    own += dt;
+    if (asked !== bolt.asked) { asked = bolt.asked; own = flash = 0; nextFlash = Math.max(nextFlash, 6); environment.bolt.value.set(bolt.x * Math.cos(bolt.up), Math.sin(bolt.up), bolt.z * Math.cos(bolt.up), (asked * 7.3) % 40); }
+    if (now.lightning > 0.3 && !bolt.kept) {
       nextFlash -= dt;
       if (nextFlash < 0) {
         flash = 1; nextFlash = 5 + Math.random() * 13;
@@ -99,9 +105,9 @@ export function create(): ClientModule {
         environment.bolt.value.set(Math.cos(a) * Math.cos(up), Math.sin(up), Math.sin(a) * Math.cos(up), Math.random() * 40);
       }
     }
-    dazzled = flash > 0 ? 0.4 : Math.max(0, dazzled - dt);
+    dazzled = flash > 0 || own < bolt.long ? 0.4 : Math.max(0, dazzled - dt);
     // A hard stroke of three pictures, dark again, then a weaker one that dies away. It lives from its shadows, so it must be over before the eye calls it white.
-    const beat = flash > 0 ? stroke((1 - flash) / 2.4) : 0;
+    const beat = own < bolt.long ? struck(own, bolt.long) : flash > 0 ? stroke((1 - flash) / 2.4) : 0;
     flash = Math.max(0, flash - dt * 2.4);
     // Never so much more than the eye is used to that a dark morning turns white.
     environment.flash.value.set(0.8, 0.88, 1, beat * Math.min(2600, 12 * 2 ** sight) * now.lightning);
@@ -147,6 +153,10 @@ export function create(): ClientModule {
     // Before sunrise neither a lamp nor a burning house may make the eye close, or the street gets darker the more light there is in it.
     if (now.blue > 0 && lux > 1) goal = Math.min(goal, THREE.MathUtils.lerp(goal, Math.log2(0.25 * (render.skyNits[0] * 0.21 + render.skyNits[1] * 0.72 + render.skyNits[2] * 0.07)), now.blue * (1 - room)));
     goal = THREE.MathUtils.clamp(goal, -6.6, 13);
+    const steady = STEADY[mission.slice(0, 2) + '/' + (ctx.snapshot?.objective?.id ?? '')];
+    // What it has been used to lately holds it, a third of a stop below.
+    used = !steady || render.snap || (seen && seen.id < 4) ? goal : used + (goal - used) * (1 - Math.exp(-dt / steady));
+    goal = Math.max(goal, used - 0.35);
     render.lights.sky = lux;
     if (render.snap || (seen && seen.id < 4)) sight = goal;
     // An eye does not get used to lightning. If it did, every flash would leave a few seconds of darkness behind.
@@ -177,12 +187,14 @@ export function create(): ClientModule {
     if (navy > 0) balance.lerp(BLUE, navy * (1 - room));
     // In the street before sunrise the picture lives from black shapes against a few lights. Evenly lit fog has no black of its own, so the print makes it.
     const print = now.blue * (1 - room);
-    post?.setGrade(render.grade, now.saturation, 1 + 0.24 * drama - 0.05 * (1 - now.sun) - 0.1 * (1 - dark) + 0.12 * print, balance, drama, 0.01 * print, navy * (1 - room));
+    const act = BLACKS[mission.slice(0, 2) + '/' + (ctx.snapshot?.objective?.id ?? '')] ?? BLACK; black += (act - black) * (render.snap ? 1 : 1 - Math.exp(-dt / 2));
+    post?.setGrade(render.grade, now.saturation, 1 + 0.24 * drama - 0.05 * (1 - now.sun) - 0.1 * (1 - dark) + 0.12 * print, balance, drama, black * print, navy * (1 - room));
     // By day the light beside the lens would only flatten faces. In the dark it keeps people readable.
     // In a room with baked lamplight it steps back further, or it washes grey over every wall that the lamp leaves dark.
     // Before sunrise a man with the fire behind him would be a hole in the picture. A little more on people alone keeps the folds of a jacket.
     environment.halo.value = 1 + now.blue;
     environment.body.value = 1 + 1.6 * print;
+    environment.dawn.value.set(...([0.65, 1, 1.45].map((c) => 1 + 4 * c * print) as [number, number, number]));
     environment.fill.value = render.fill ?? THREE.MathUtils.lerp(0.65, 0.34, dark * (1 - 0.6 * environment.indoor.value)) * (1 - 0.65 * known * environment.indoor.value);
   };
 
@@ -201,7 +213,8 @@ export function create(): ClientModule {
     post = new Post(gpu, q, screen, cover, render.probes, size.x, size.y);
     if (under) waterPass = new WaterPass(gpu, q, screen, sky, shadows);
     frame.outputSize.value.copy(size);
-    screenTextures.behind.value = screen.behind.texture; screenTextures.far.value = screen.far.texture;
+    render.dust.resize(w, h);
+    screenTextures.behind.value = screen.behind.texture; screenTextures.far.value = screen.far.texture; screenTextures.sharp.value = screen.sharp.texture;
   };
 
   /** three.js would do this during the first draw, after the projection has been saved to be put back, and far things would then cover near ones. */
@@ -259,6 +272,16 @@ export function create(): ClientModule {
   };
 
 
+  let lake = -1e4, lakeOf: unknown = null;
+  /** How high the water stands that the lens is in, over, or was over last. Ground below that is the bed of a lake, also when it is seen from a jetty. */
+  const lakeAt = ({ x, y, z }: THREE.Vector3): number => {
+    const world = ctx.level?.world;
+    if (world !== lakeOf) { lakeOf = world; lake = -1e4; }
+    if (!world || !under) return -1e4;
+    const level = y + depthAt(world, x, y, z);
+    if (Number.isFinite(level)) lake = level;
+    return under.deep || Math.abs(y - lake) < 25 ? lake : -1e4;
+  };
   let cuts = 0;
   const custom = (stage: Stage, color: THREE.RenderTarget | null, dt: number): void => {
     for (const pass of render.passes) {
@@ -303,7 +326,7 @@ export function create(): ClientModule {
     if (render.expected.length) for (const thing of render.expected.splice(0)) parade.scan(thing);
     const parading = parade.enter();
     // The title card says when it opens. Tests have none, so there it ends after four quiet seconds.
-    if (parade.active && (render.playing || (parading || forge.pending ? (quiet = 0) : ++quiet) > 240)) { parade.active = false; forge.end(); }
+    if (parade.active && (render.playing || (parading || forge.pending ? (quiet = 0) : ++quiet) > 240)) { parade.active = false; forge.end(); if (beside) forge.meanwhile(renderer); }
     // The last program is there: what was drawn without it, and may be kept, is drawn again.
     if (forge.pending) forging = true; else if (forging) { forging = false; shadows.changed(); cover.changed(); render.snap = true; p.reset(); }
     // Nothing kept may show them, and every pass has to run, also those this moment has no use for.
@@ -318,9 +341,10 @@ export function create(): ClientModule {
     environment.lens.value.set(0.3, THREE.MathUtils.clamp(back + 0.9, 0.7, 4.5));
     render.lights.hearths.top ??= (x, z) => ctx.world.groundHeight(x, z);
     render.lights.update(camera, step, time);
-    render.probes.update(eye);
+    render.flames = !!flames; flames?.update(render.lights.all, ctx.level?.world ?? null, render.decals, eye, time, render.snap);
+    render.probes.update(eye, renderer);
     falling.update();
-    under?.update(ctx, step); if (under?.deep) falling.active = false;
+    under?.update(ctx, step); environment.bed.value = lakeAt(ctx.camera.position); if (under?.deep) falling.active = false;
     if (smoked !== render.smokeVersion) { smoked = render.smokeVersion; columns.set(render.smoke); }
     void sky.draw(refill, gliding > 0); refill = false;
     const mask = camera.layers.mask;
@@ -347,7 +371,9 @@ export function create(): ClientModule {
     custom('afterOpaque', s.opaqueColor, step);
     s.draw();
     if (under) waterPass?.draw(gpu, s, under.active || parading);
+    if (flames?.shown || render.sharp) s.drawSharp();
     if (screenTextures.usesBehind) renderer.copyTextureToTexture(s.lit.texture, s.behind.texture);
+    const dusty = render.dust.draw(gpu, camera, flames?.farthest ?? Infinity, parading); flames?.dusty(dusty);
 
     renderer.autoClear = false; renderer.opaque = false;
     s.over.viewport.set(0, 0, frame.size.value.x, frame.size.value.y);
@@ -373,11 +399,13 @@ export function create(): ClientModule {
     }
     // Nothing smears while aiming, and nothing up to a little behind the player ever does.
     const near = me ? Math.hypot(me[0] - eye.x, me[1] + 1 - eye.y, me[2] - eye.z) + (ctx.local!.state.vehicle === null ? 1 : 2.5) : 2;
-    p.blur.near.value = near; p.blur.amount = render.motionBlur && !calm.matches ? Math.max(0, 1 - (ctx.local?.zoom ?? 0) * 4) : 0;
+    p.blur.near.value = near; p.blur.amount = render.motionBlur && !calm.matches ? Math.max(0, 1 - (ctx.local?.zoom ?? 0) * 4, render.shock * 2.6) : 0;
+    render.shock = render.shock > 0.03 ? render.shock * Math.exp(-step * 14) : 0;
     p.focus.distance.value = render.focus.distance; p.focus.amount.value = render.focus.amount; p.focus.range.value = render.focus.distance * 0.35;
     p.focus.near.value = render.lens ? 1 : 0; p.focus.spread.value = render.lens?.spread ?? 1;
     if (render.lens) { p.focus.distance.value = render.lens.distance; p.focus.range.value = render.lens.range; p.focus.amount.value = 1; }
     if (parading) { p.focus.amount.value = Math.max(p.focus.amount.value as number, 0.02); p.blur.amount = Math.max(p.blur.amount, 0.03); }
+    p.swift.value = render.sharp ? 0.17 : 0;
     p.draw(s, step);
     custom('afterTonemap', null, step);
     if (parading) { parade.leave(); if (!parade.waiting) { shadows.changed(); cover.changed(); shadows.always = false; lantern?.remove(); lantern = null; if (parade.active) { render.snap = true; p.reset(); } } }
@@ -414,13 +442,13 @@ export function create(): ClientModule {
       for (const name of params.get('plain')?.split(',') ?? []) PLAIN.add(name);
       render.lights.most = quality.maxLights; render.decals.capacity = quality.decals;
       mark('start');
-      const shapes = await createNoises(gpu);
+      const shapes = render.shapes = await createNoises(gpu);
       mark('noise');
       shadows = new Shadows(gpu, scene, quality); cover = new Cover(gpu, scene, quality); bodies = new Bodies(quality.aoSlices > 1); lamps = new LampShadows(gpu, scene, quality);
       render.sun = shadows; render.lampShadow = lamps; useCover(cover);
       render.staticListener = (box, casts) => { cover.changed(box); if (casts) { shadows.changed(box); lamps.changed(box); } };
       sky = new Sky(gpu, shapes, quality);
-      marks = new DecalPass(gpu, render.decals); columns = new Columns(scene, shapes, quality.columnSteps); falling = new Precipitation(cover, quality);
+      marks = new DecalPass(gpu, render.decals); columns = new Columns(scene, shapes, quality.columnSteps); if (ctx.tier !== 'low') flames = new Flames(scene, shapes, quality.columnSteps, render.lights); falling = new Precipitation(cover, quality);
       if (ctx.level?.mission.under?.length) under = new Underwater(scene, ctx.level.mission.id);
       renderer.lighting = new SceneLighting({ shadows, cover, probes: render.probes, lights: render.lights, lamps });
       // Runs for every material. Opaque ones are handled by the outputs in screen.ts.
@@ -431,15 +459,18 @@ export function create(): ClientModule {
           if (material.userData?.ownFog) return result;
           if (material.isShadowPassMaterial || material.transparent !== true || builder.renderer.getMRT()) return result;
           const adds = material.blending === THREE.AdditiveBlending || (material.blending === THREE.CustomBlending && material.blendDst === THREE.OneFactor);
+          // Drawn after the dust, so it has to be told what hangs before it: sparks, torches, the glass of lamps. The black smoke of a fire asks for it.
+          const { renderOrder } = builder.object, left = (renderOrder > 20 && renderOrder < 40) || material.userData?.inDust ? dustLeft().toConst() : null;
+          if (left) result = adds ? vec4(result.rgb.mul(left), result.a) : material.premultipliedAlpha ? result.mul(left) : vec4(result.rgb, result.a.mul(left));
           const light = result.rgb.mul(isLit(material) ? frame.exposure : float(1));
           const over = adds ? float(0) : material.premultipliedAlpha ? result.a : float(1);
           if (under) { const wet = waterOver(light, positionWorld, over, result.a); return vec4(wet.rgb.min(400), wet.a); }
           return vec4(fogOver(light, positionWorld, over).min(400), result.a);
         },
       });
-      const mission = ctx.level?.mission.id ?? params.get('mission');
+      mission = ctx.level?.mission.id ?? params.get('mission') ?? '';
       if (mission) render.setGrade(mission);
-      const fires = FIRES[(mission ?? '').slice(0, 2)], start = ctx.level?.mission.start;
+      const fires = FIRES[mission.slice(0, 2)], start = ctx.level?.mission.start;
       if (fires && start) {
         // Around the bearing of the sun when the mission begins, because smoke looks best with the light behind it.
         const first = ctx.level!.mission.setup?.find((a) => 'weather' in a) as { hour?: number } | undefined, sun = sunDirection(e.day, first?.hour ?? e.hour), bearing = Math.atan2(sun[0], -sun[2]);
@@ -458,7 +489,9 @@ export function create(): ClientModule {
       parade = new Parade(scene);
       guardBuffers(renderer, (params.has('lab') || params.has('film')) && !params.has('timing'));
       // Only where a title card hides the picture until everything is there. Tests look at once.
-      if (!params.has('play') && !params.has('only')) forge.start(renderer);
+      if (ctx.preroll || (!params.has('play') && !params.has('only'))) forge.start(renderer);
+      // A picture of one thing for a test has to have it.
+      beside = !params.has('only');
       ctx.draw = draw;
       /** For tests: change the time or weather and wait until the sky has caught up. */
       const jump = async (change: Partial<ClientContext['environment']>): Promise<void> => {

@@ -808,6 +808,11 @@ def plain(b, s, sign, span, i):
         left = r.random() < 0.5
         side = p + 0.62 if left else q - 0.62
         other = q - 0.8 if left else p + 0.8
+        # On a stepped wing the end of the span can miss the bedroom wall
+        # altogether (Building 3, ground floor). A ray there finds the waist
+        # across the lawn. Use the middle of this bedroom for the whole set.
+        if sign * (out(other) - mid) < 1.5:
+            other = c2
         art = (p + 0.01, mid + sign * 2.4, R["right"], j) if not left else (q - 0.01, mid + sign * 2.4, R["left"], j)
         F.bedroom(b, d, r, who, (side, mid + sign * 0.1, R[far]), (other, out(other), R[near]), art, j == 0)
         light(b, f"{key}b{j}l", c2, mid + sign * 2.3, s, 700)

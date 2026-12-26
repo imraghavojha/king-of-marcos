@@ -11,7 +11,7 @@ const base = pack(args), room = await start('scenes.html', args);
 try {
   // A job is a scene, or scene:fx / scene:music for one side of the mix. Three pages work at once.
   const open = async () => {
-    const page = await room.page(`tier=${args.tier ?? 'high'}&pack=${encodeURIComponent(base)}${args.talk ? '&talk' : ''}`);
+    const page = await room.page(`tier=${args.tier ?? 'high'}&pack=${encodeURIComponent(base)}${args.talk ? '&talk' : ''}${args.log ? '&log' : ''}${['skip', 'keep', 'seed'].map((k) => (args[k] ? `&${k}=${encodeURIComponent(args[k])}` : '')).join('')}`);
     await page.exposeFunction('__write', (name, data) => (data ? appendFileSync(raw(name), Buffer.from(data, 'base64')) : writeFileSync(raw(name), '')));
     return page;
   };
