@@ -510,7 +510,7 @@ export class ChaseCamera {
     let near = driving || down || lies || blow || this.apart > 0.05 || !world ? NEAR : this.thin(dt, world, player, shown, hand[1] - this.bows, hand[0] + this.glance, fov);
     if (world && this.cleans) {
       // What follows is only for the picture: where the lens would stand without it goes on by itself, or one would push the other.
-      const eye: Vec3 = [this.position[0], this.position[1], this.position[2]]; this.widened = Math.max(this.widened - 25 * dt, 0); fov = Math.min(Math.max(fov, WIDEST), fov + this.widened); this.wider_ = 0; near = this.clean(dt, eye, world, near, shown, player, hand[1] - this.bows, hand[0] + this.glance, fov, driving, !driving && (player.aiming || z > 0.05)); camera.position.fromArray(eye);
+      const eye: Vec3 = [this.position[0], this.position[1], this.position[2]]; this.widened = Math.max(this.widened - 25 * dt, 0); fov = Math.min(Math.max(fov, WIDEST), fov + this.widened); this.wider_ = 0; near = this.began = this.clean(dt, eye, world, near, shown, player, hand[1] - this.bows, hand[0] + this.glance, fov, driving, !driving && (player.aiming || z > 0.05)); camera.position.fromArray(eye);
       // Nearer to him for that he is not larger at once: the picture grows wider and narrows again within a second.
       fov = Math.min(Math.max(fov, WIDEST), fov + this.wider_); }
     this.high = fov;
@@ -785,25 +785,31 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
       for (let i = 0; i < 3; i++) e[i] /= m;
       const wall = behind(), free = !wall; if (!free && (near <= NEAR || near > deep - 0.45 || near < wall - 0.02)) return 0;
       // Never where the game itself says wall, and no wall before his shoulders that had been left out.
-      if (world.blocked(eye[0], eye[1] - 0.02, eye[2], 0.02, 0.04, false, true)) return 0; return good(near) ? near : free && (near < NEAR + 0.02 || bare()) && good(NEAR, false) ? NEAR : 0;
+      if (world.blocked(eye[0], eye[1] - 0.02, eye[2], 0.02, 0.04, false, true)) return 0; const sooner = () => free && (near < NEAR + 0.02 || bare()) && good(NEAR, false);
+      // It began right at the lens in the last picture, and that is still possible: then it does so again, or a post beside him comes and goes.
+      return this.began < NEAR + 0.01 && near > 0.5 && sooner() ? NEAR : good(near) ? near : sooner() ? NEAR : 0;
     }, a = this.nudge;
     if (Math.hypot(...a) > 0.01) for (const k of [Math.exp(-5 * dt), 1]) { at(a[0] * k, a[1] * k, a[2] * k); const n = begins(); if (n) { for (let i = 0; i < 3; i++) a[i] *= k; this.cleaned[2]++; return n; } }
-    at(0, 0, 0); const held = Math.hypot(...a) > 0.3; if (good(near) && !held) { a.fill(0); this.cleaned[0]++; return near; }
+    at(0, 0, 0); const held = Math.hypot(...a) > 0.3, aside = Math.hypot(...a) > 0.05; if (good(near) && !aside) { a.fill(0); this.cleaned[0]++; return near; }
     // No nearer to him than his own skin, and no wall before him that the plane had left out.
     const to: Vec3 = [chest[0] - eye[0], chest[1] - eye[1], chest[2] - eye[2]], deep = to[0] * f[0] + to[1] * f[1] + to[2] * f[2], l = Math.hypot(...to), most = driving ? 1 : Math.min(deep - 0.45, (this.fore(shown, f, rx, rz, tan) ?? 9) - SKIN);
     const wall = l > 0.3 ? behind() : 0;
-    if (!held) for (const men of [true, false]) { if (!men && good(near, false)) { this.cleaned[0]++; return near; }
-      for (let step = 0.06; step < 1.6; step += step < 0.4 ? 0.06 : 0.15) for (const n of [near + step, near - step]) if (n >= NEAR && n < most && n > wall - 0.02 && good(n, men)) { this.cleaned[1]++; return n; }
-      if (near > NEAR && wall < NEAR && good(NEAR, men)) { this.cleaned[1]++; return NEAR; } }
+    // At its usual place, only the picture begins elsewhere: then the step aside is over. Kept in mind, it would step out again in the next picture and shake.
+    const home = (): number | null => { for (const men of [true, false]) { if (!men && good(near, false)) { a.fill(0); this.cleaned[0]++; return near; }
+      for (let step = 0.06; step < 1.6; step += step < 0.4 ? 0.06 : 0.15) for (const n of [near + step, near - step]) if (n >= NEAR && n < most && n > wall - 0.02 && good(n, men)) { a.fill(0); this.cleaned[1]++; return n; }
+      if (near > NEAR && wall < NEAR && good(NEAR, men)) { a.fill(0); this.cleaned[1]++; return NEAR; } } return null; };
+    if (!aside) { const n = home(); if (n !== null) return n; }
     // The lens stands in it itself, or it goes on right up to him: then it steps aside or comes nearer, whichever is less.
     // And from there no further than it must: a place near the one it had in the last picture, also when its usual one is free again.
-    const ways: [number, number, number, number][] = held ? [[0, 0, 0, Math.hypot(...a)]] : []; for (const far of [0.08, 0.16, 0.25, 0.35, 0.5, 0.7, 0.95, 1.25, 1.6, 2, 2.5, 3]) for (const [x, y, z] of STEPS) if ((far < 0.75 || z === 1) && far * z < l - 0.45) for (const o of held && far < 0.75 ? [0, 1] : [0]) { const X = x * far + a[0] * o, Y = y * far + a[1] * o, Z = z * far + a[2] * o; ways.push([X, Y, Z, 0.5 * Math.hypot(X, Y, Z) + Math.hypot(X - a[0], Y - a[1], Z - a[2])]); }
+    const ways: [number, number, number, number][] = aside ? [[0, 0, 0, Math.hypot(...a)]] : []; for (const far of [0.08, 0.16, 0.25, 0.35, 0.5, 0.7, 0.95, 1.25, 1.6, 2, 2.5, 3]) for (const [x, y, z] of STEPS) if ((far < 0.75 || z === 1) && far * z < l - 0.45) for (const o of aside && far < 0.75 ? [0, 1] : [0]) { const X = x * far + a[0] * o, Y = y * far + a[1] * o, Z = z * far + a[2] * o; ways.push([X, Y, Z, 0.5 * Math.hypot(X, Y, Z) + Math.hypot(X - a[0], Y - a[1], Z - a[2])]); }
     for (const [X, Y, Z] of ways.sort((p, q) => p[3] - q[3])) {
       if (Math.hypot(X - a[0], Y - a[1], Z - a[2]) > STRIDE) continue;
       at(X, Y, Z); const n = begins(); if (!n) continue;
       this.cleaned[2]++;
       const now = Math.hypot(chest[0] - eye[0], chest[1] - eye[1], chest[2] - eye[2]), was = Math.hypot(chest[0] - from[0] - rx * a[0] - ux * a[1] - f[0] * a[2], chest[1] - from[1] - uy * a[1] - f[1] * a[2], chest[2] - from[2] - rz * a[0] - uz * a[1] - f[2] * a[2]); this.nudge = [X, Y, Z]; if (now > was - 0.03) return n; const wide = Math.min(WIDEST, (Math.atan((tan * was) / now) * 360) / Math.PI) - fov; if (wide > 0) { this.wider_ = wide; this.widened += wide; } return n;
     }
+    // No place beside it either: back at once, if that is not far.
+    at(0, 0, 0); if (aside && !held) { const n = home(); if (n !== null) return n; }
     // Nothing helps: then rather something whole before him, the side of the truck he climbs, than the same thing cut open. But not a wall over which only his head is to be seen.
     at(0, 0, 0);
     for (const n of [near, NEAR]) if ((n === near ? held : bare()) && good(n, false)) { this.cleaned[n === near ? 0 : 1]++; a.fill(0); return n; }
@@ -812,6 +818,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
   }
   /** Metres it has stepped aside for that. */ private nudge: Vec3 = [0, 0, 0];
   private widened = 0; private wider_ = 0;
+  /** Where the picture began last time, metres from the lens. */ private began = NEAR;
   /** Metres from the lens to the plane that touches the nearest part of him in the picture, as he was drawn last. */
   private fore(shown: Vec3, look: Vec3, rx: number, rz: number, tan: number): number | null {
     const o = this.down?.outer, eye = this.position; if (!o?.length) return null; let least = 9;

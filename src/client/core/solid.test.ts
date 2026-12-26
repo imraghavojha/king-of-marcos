@@ -48,3 +48,16 @@ test('a car with somebody in it, a soldier, a horse, one of the stage; and the g
   drawn([{ model: 'actor', position: [9, 0, 9] }]); assert.ok(inMan(null, [9.1, 1, 9], 9)); drawn([]); assert.ok(!inMan(null, [9.1, 1, 9], 9));
   const hill = { ground: { terrainHeight: (x: number) => (x > 2 ? 2 : 0) }, terrainRay: () => Infinity } as unknown as World; assert.ok(sunk(hill, [0, 1.2, 0], [3, 1.5, 0])); assert.ok(!sunk(hill, [0, 1.2, 0], [3, 2.5, 0])); assert.ok(!sunk(hill, [3, 1.2, 0], [4, 1.5, 0]), 'he is in the cellar himself');
 });
+/** He walks slowly past the end of a wall that stands between him and the lens. How often the lens goes aside and is back in one of the next two pictures, against where it stands without that. */
+function past(thick: number, z: number, yaw: number, pitch: number, speed: number, gap = 9) {
+  const w = town([[-6, 0, z, z + thick, 3], [gap, 9, z, z + thick, 3]]), cam = new ChaseCamera(), lens = new Lens(), p = man({ velocity: [speed, 0, 0] }), offs: Vec3[] = []; cam.yaw = yaw; cam.pitch = pitch; let shakes = 0;
+  for (let t = 0; t < 2.4 / Math.abs(speed); t += 1 / 60) {
+    const at: Vec3 = [-Math.sign(speed) * 1.2 + speed * t, 0, 0]; p.position = at; cam.update(1 / 60, p, at, w, lens as unknown as THREE.PerspectiveCamera); offs.push(lens.p.map((v, i) => v - cam.position[i]) as Vec3);
+    const [a, b, c] = offs.slice(-3); if (c && Math.hypot(...b.map((v, i) => v - a[i])) > 0.05 && Math.hypot(...c.map((v, i) => v - b[i])) > 0.05 && Math.hypot(...c.map((v, i) => v - a[i])) < 0.03) shakes++;
+  } return shakes;
+}
+test('past the end of a wall the lens steps aside once and not to and fro', () => {
+  // Found by chance among 730 such walks: in each of these it went to and fro before (thickness, how far behind him, view, speed, width of the opening).
+  const walks = [[0.12,0.82,-0.58,-0.19,0.52,1.3], [0.29,0.87,0.19,0.01,0.56,0.49], [0.09,1.18,-0.65,-0.21,0.96,0.7], [0.18,0.8,-0.35,-0.19,-0.81,0.83], [0.1,0.66,0.08,-0.14,0.9,0.48], [0.26,0.62,0.09,-0.27,0.88,0.7], [0.21,0.72,-0.54,-0.15,-1.43,0.9], [0.28,0.82,-0.51,-0.12,-0.45,9], [0.27,1.09,-0.6,-0.02,0.44,9], [0.35,1.05,0.33,-0.22,-0.59,1.16], [0.23,0.99,0.64,-0.21,0.88,9], [0.22,0.78,-0.51,-0.17,-1.16,0.54], [0.35,0.64,0.15,0.02,0.74,1.37], [0.15,0.71,-0.67,0.05,1.53,0.47], [0.12,0.88,-0.67,-0.18,1.16,1.53], [0.27,1.11,0.4,-0.31,1.54,0.49], [0.1,0.82,0.24,-0.23,-1.39,1.27], [0.37,1.37,-0.57,-0.24,-1.53,0.55]] as const;
+  for (const walk of walks) assert.equal(past(...(walk as unknown as [number, number, number, number, number, number])), 0, `to and fro: ${walk.join(' ')}`);
+});
