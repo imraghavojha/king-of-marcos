@@ -42,6 +42,7 @@ export class Fight {
   private shoutAt = -20;
   private lastRing = -20;
   private splashAt = -1;
+  private riverCryAt = -1;
   private deafUntil = 0;
   private readonly bases = new Map<number, number>();
   /** Broken panels gathered over one frame, so a falling wall is one event and not two hundred. */
@@ -49,7 +50,7 @@ export class Fight {
 
   constructor(scene: Scene) { this.scene = scene; }
 
-  reset() { this.splashAt = -1; this.shoutAt = -20; this.bursts.clear(); this.heat = 0; this.roarUntil = 0; this.arrows = 0; this.broken = 0; }
+  reset() { this.splashAt = this.riverCryAt = -1; this.shoutAt = -20; this.bursts.clear(); this.heat = 0; this.roarUntil = 0; this.arrows = 0; this.broken = 0; }
   open() { this.bases.clear(); this.scene.ctx.level?.world.boxes.forEach((box) => { if (!this.bases.has(box.b)) this.bases.set(box.b, box.base); }); }
 
   events(events: SimEvent[]) {
@@ -184,7 +185,11 @@ export class Fight {
         this.splashAt = mixer.now + 0.48 + Math.random() * 0.32;
         mixer.play('splash.big', x, y, z, heavy ? -4 : -8, 0, heavy ? 0.85 : 1);
       }
-      if (mixer.distance(x, y, z) < 9) voices.pain(x, y + 1.4, z, true, e.look, e.unit);
+      // A file swept away together used to sustain a chord of cries across the first breath of air.
+      if (mixer.now >= this.riverCryAt && mixer.distance(x, y, z) < 9) {
+        this.riverCryAt = mixer.now + 1.85;
+        voices.pain(x, y + 1.4, z, true, e.look, e.unit);
+      }
       return;
     }
     if (!this.scene.touch.grounded) mixer.play(heavy ? 'plate.fall' : 'body.fall', x, y - 0.8, z, 0, 0, 1, 0.38 + Math.random() * 0.25);

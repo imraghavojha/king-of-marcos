@@ -217,3 +217,17 @@ test('a random rumble yields to the visible storm and stays out of the last echo
   assert.deepEqual(heard.filter(h => h.id.startsWith('thunder.')).map(h => h.id),
     ['thunder.far','thunder.close','thunder.close','thunder.close','thunder.far']);
 });
+test('a second file swept out of hearing leaves room for breath, and a fall on the bank still cries out', () => {
+  const { scene, ctx } = stage(), cries = [];
+  scene.mission = '07-high-water';
+  ctx.snapshot.flood = { crest: 2.7, startZ: 42, frontZ: 93 };
+  scene.ground = x => x > 0 ? 'foot.water' : 'foot.grass';
+  scene.voices.pain = x => cries.push(x);
+  const fall = (time, x) => {
+    scene.mixer.now = time;
+    scene.fight.events([{ type: 'soldierDeath', unit: 'levy', position: [x,0,0], cause: 'fall', look: 0 }]);
+  };
+  fall(1, 18); fall(1.1, 2); fall(1.5, 3); fall(2, -3); fall(3, 5);
+  scene.fight.reset(); fall(3.1, 4);
+  assert.deepEqual(cries, [2, -3, 5, 4]);
+});
