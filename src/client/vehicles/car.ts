@@ -43,7 +43,7 @@ export class Car {
   /** Seconds each window stays down, and how far down it is. */
   private readonly winding: number[]; private readonly wound: number[];
   private riders: readonly number[] | null = null; private readonly held: number[];
-  private readonly lastVelocity = new THREE.Vector3(); private yaw = 0; private yawRate = 0; private readonly push = new THREE.Vector3(); private fresh = true; /** Metres a second up or down, for a landing. */ private falls = 0; private wiper = 0; private blink = 0; private gas = 0; private nextDent = 0;
+  private readonly lastVelocity = new THREE.Vector3(); private yaw = 0; private yawRate = 0; /** What pushes it, m/s², smoothed. */ readonly push = new THREE.Vector3(); private fresh = true; /** Metres a second up or down, for a landing. */ private falls = 0; private wiper = 0; private blink = 0; private gas = 0; private nextDent = 0;
   private readonly pool: Pool; private readonly finish: Finish; private readonly plate: number; private readonly parts: THREE.Matrix4[]; private readonly wheelSpin: number[];
 
   constructor(pool: Pool, model: Model, kind: VehicleId, id: number, nth: number) {

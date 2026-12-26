@@ -90,12 +90,14 @@ export function create(): VehiclesModule {
       const low = ctx.tier === 'low'; const reach = isLean(ctx) ? 'lean' : ctx.tier; pool = new Pool(library, 64, true, reach); file = ctx.params.get('parked') === '0' ? null : await loadParked(ctx);
       still = new Pool(library, (file?.cars.length ?? 0) + LEFT, false, reach);
       belongings = new Belongings(still.group, low);
-      marks = new Marks(pool, true, low); stillMarks = new Marks(still, false, low); puffs = new Puffs(low); trail = new Trail(puffs, blaze);
+      marks = new Marks(pool, true, low); stillMarks = new Marks(still, false, low); puffs = new Puffs(low); trail = new Trail(puffs, blaze, low);
       const only = ctx.params.get('only')?.split(','); if (!only || only.includes('combat')) void import('../combat/index.ts').then(({ combatFor }) => { fires = (at, size, seed) => { const fx = combatFor(ctx)?.fx; fx?.ignite([at.x, at.y, at.z], size, 0.25, seed); return !!fx; }; });
       pool.group.add(puffs.mesh); ctx.scene.add(pool.group, still.group);
+      pool.group.add(trail.skids.mesh);
       const world = ctx.level?.world;
       vehicles.stands = (id) => { const now = ctx.snapshot?.vehicles.find((v) => v.id === id)?.position[1], old = ctx.previous?.vehicles.find((v) => v.id === id)?.position[1] ?? now; return now === undefined ? undefined : old! + (now - old!) * ctx.alpha; };
       around.height = world ? (x, z, from) => Math.max(world.groundHeight(x, z, from, true), world.course?.top(x, z, from) ?? -Infinity) : (x, z) => ctx.world.groundHeight(x, z);
+      trail.soft = (x, z) => { const s = world?.ground?.surfaceAt(x, z); return s === 'grass' || s === 'dirt' || s === 'mud' || s === 'foliage' || s === 'snow'; };
       land = (x, z) => world?.ground?.heightAt(x, z) ?? ctx.world.groundHeight(x, z);
       fill = () => { parked = new Parked(still, pool, stillMarks, marks, puffs, blaze, ground); if (file) parked.fill(library!, file, ctx.level?.mission ?? null); impacts = new Impacts(cars, parked, marks); };
       const mode = ctx.params.get('cars');
@@ -105,6 +107,7 @@ export function create(): VehiclesModule {
     },
     update(dt, ctx) {
       if (!library || !ctx.snapshot) return;
+      trail.skids.update(dt);
       const { weather } = ctx.environment, sun = (environment.solarDirection.value as THREE.Vector3).y;
       around.time += dt; around.cold = true; around.rain = environment.rain.value as number; around.night = sun < 0.07 || around.rain > 0.2 || weather === 'fog' ? 1 : 0;
       demo?.update(dt); follow(ctx, dt); train.update(dt, demo ? demo.machines : vehicles.machines, around.time, ground, puffs);
@@ -113,6 +116,6 @@ export function create(): VehiclesModule {
       cull(ctx.camera, true);
     },
     events(events: SimEvent[], ctx) { if (!library) return; for (const e of events) if (e.type === 'projectile' && (e.kind === 'boulder' || e.kind === 'bolt')) train.shot(e.origin, e.kind); else if (e.type === 'soldierHit') train.hit(e.soldier, 0.05); impacts.events(events, (origin, way) => ctx.world.raycast(origin, way, 120)?.distance ?? 120); },
-    reset() { if (!library) return; for (const car of cars.values()) drop(car); cars.clear(); parked.clear(); train.clear(); pool.clear(); still.clear(); marks.clear(); stillMarks.clear(); puffs.clear(); fill(); },
+    reset() { if (!library) return; for (const car of cars.values()) drop(car); cars.clear(); parked.clear(); train.clear(); pool.clear(); still.clear(); marks.clear(); stillMarks.clear(); puffs.clear(); trail.skids.clear(); fill(); },
   };
 }
