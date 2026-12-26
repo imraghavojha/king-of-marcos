@@ -168,6 +168,12 @@ function shares(v: DrivingState, x: number, z: number, dx: number, dz: number, b
   }
   return hit;
 }
+/** The handbrake slide. From 35 km/h on a player who steers with the handbrake pulled brings the tail round, and it goes on sliding for up to
+ * SLIDES steps after he lets go. RUBS: metres a second the road takes from it in each step, CAUGHT: so much when he steers against it.
+ * Nothing else ever starts one: no blow, no bend, no driver of the computer. `on: false` drives as before, to the last digit. */
+export const slides = { on: true };
+const FROM = 35 / 3.6, SLIDES = 26, RUBS = 0.37, CAUGHT = 0.6;
+
 /** Changes `v`. Only the host really breaks walls. Whoever predicts can say in `impact` what he expects to give way. */
 export function integrateVehicle<T extends DrivingState>(
   v: T,
@@ -176,6 +182,8 @@ export function integrateVehicle<T extends DrivingState>(
   impact?: Impact<T>,
   bump?: (id: number, vx: number, vz: number, speed: number) => void,
   shove?: Shove,
+  /** A player sits at the wheel, not the computer. */
+  person = true,
 ) {
   if (hasTyres(v.kind)) return rollCar(v, f, W, impact, bump, shove);
   const h = handling[v.kind],
@@ -192,11 +200,16 @@ export function integrateVehicle<T extends DrivingState>(
   const drift = brake && !boat && v.kind !== 'horse' && Math.abs(v.speed) > 5 && Math.abs(f?.moveX ?? 0) > 0.15;
   v.speed *= drift ? 0.976 : brake ? 0.85 : gas ? 0.996 : boat ? 0.968 : 0.982;
   const road = !boat && v.kind !== 'horse' && v.kind !== 'dirtBike';
+  // In `v.slide`, so that the driver's own machine goes on from it exactly.
+  let left = road && person && slides.on && f ? v.slide ?? 0 : 0;
+  if (road && person && slides.on && drift && v.speed > FROM) left = SLIDES;
+  else if (left) left--;
+  const against = (f?.moveX ?? 0) * (v.slip ?? 0) > 0;
   const reverse = road ? Math.min(4.25, h.max * 0.17) : h.max * 0.36;
   v.speed = Math.max(-reverse, Math.min(v.speed, h.max));
   v.steer += ((f?.moveX ?? 0) - v.steer) * 0.29;
   v.yaw -=
-    (v.steer * h.turn * (drift ? 1.62 : 1) * Math.min(1, Math.abs(v.speed) / 3) * Math.sign(v.speed)) /
+    (v.steer * h.turn * (drift ? 1.62 : left && !against ? 0.5 : 1) * Math.min(1, Math.abs(v.speed) / 3) * Math.sign(v.speed)) /
     (30 + Math.abs(v.speed) * 0.86);
   // Rear steering corrections oversteer at the top of reverse gear.
   if (road && v.speed < -2) {
@@ -211,7 +224,13 @@ export function integrateVehicle<T extends DrivingState>(
   v.slip = (v.slip ?? 0) * Math.cos(turn) + v.speed * Math.sin(turn);
   // A car that nobody drives scrapes along in front of whoever pushes it.
   if (road && !f && !v.occupants.length && Math.abs(v.slip) > 0.85) v.slip -= Math.sign(v.slip) * SCRAPES;
-  else v.slip *= drift ? 0.963 : boat ? 0.83 : 0.68;
+  else if (left && !drift) {
+    const rubs = (against ? CAUGHT : RUBS) * (v.kind === 'bus' ? 0.6 : 1);
+    if (Math.abs(v.slip) > rubs) v.slip -= Math.sign(v.slip) * rubs;
+    else v.slip = left = 0;
+  } else v.slip *= drift ? 0.963 : boat ? 0.83 : 0.68;
+  if (left) v.slide = left;
+  else delete v.slide;
   let vx = dx * v.speed - dz * v.slip,
     vz = dz * v.speed + dx * v.slip,
     x = p[0] + vx / 30,
@@ -258,6 +277,7 @@ export function integrateVehicle<T extends DrivingState>(
     if (Math.abs(v.speed) > 4) v.health = Math.max(0, v.health - v.speed * v.speed * 0.28);
     v.speed *= -0.21;
     v.slip = 0;
+    delete v.slide;
   } else {
     p[0] = x;
     p[2] = z;

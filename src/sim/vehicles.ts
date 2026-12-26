@@ -345,6 +345,7 @@ export function drive(g: Game) {
         bumpParked(g, id, vx - vz * push, vz + vx * push, speed);
       },
       (other, dvx, dvz, turn, blow) => struck(g, other as Car, dvx, dvz, turn, blow),
+      driver >= 0 && !self,
     );
     });
     const dx = -Math.sin(v.yaw),

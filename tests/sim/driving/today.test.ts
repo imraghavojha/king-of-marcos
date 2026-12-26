@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { cars } from '../../../src/shared/solid.ts';
+import { slides } from '../../../src/shared/vehicle.ts';
 import { ALL, drives, hosts } from './record.ts';
 
 // With the switch off every car drives as it did on 24 December, to the last digit. If one of these changes, players feel it: do not
@@ -17,8 +18,9 @@ const TODAY = {
   horse: ['66d62cef', 'cbe6972b', 'b87182aa', 'a1c7e635'],
 } as const;
 const was = cars.on;
-before(() => { cars.on = false; });
-after(() => { cars.on = was; });
+// The slide after a player's handbrake is newer and has its own test, slide.test.ts. Without it nothing else may have changed.
+before(() => { cars.on = slides.on = false; });
+after(() => { cars.on = was; slides.on = true; });
 for (const kind of ALL) test(`${kind}: driven today as on 24 December, to the last digit`, () => {
   assert.equal(drives(kind, 'plain'), TODAY[kind][0], 'on a plain'); assert.equal(drives(kind, 'country'), TODAY[kind][1], 'over land'); assert.equal(hosts(kind), TODAY[kind][2], 'on the host'); assert.equal(hosts(kind, true), TODAY[kind][3], 'on the host, no other car');
 });
