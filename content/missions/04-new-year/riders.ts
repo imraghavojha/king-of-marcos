@@ -48,6 +48,11 @@ export function round(x: number, z: number, X: number, Z: number): [number, numb
     // Too near already: away from it, and on.
     to = d < t.r ? [x + way[0] - t.x - dx * 0.6, z + way[1] - t.z - dz * 0.6] : way;
   }
+  // Beside one of them already, on the way to the next: along it, and no nearer.
+  for (const t of ROUND) {
+    const dx = t.x - x, dz = t.z - z, d = Math.hypot(dx, dz), into = ((to[0] - x) * dx + (to[1] - z) * dz) / (d || 1);
+    if (d < t.r && into > 0) to = [to[0] - (dx / d) * into, to[1] - (dz / d) * into];
+  }
   return to;
 }
 

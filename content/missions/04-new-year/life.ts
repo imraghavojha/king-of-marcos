@@ -77,7 +77,13 @@ function line(c: C) {
   const h = c.person('painter'), n = c.counters;
   if (!h) return;
   // He has seen better crowds go home.
-  if (!show(c)) { stroll(c, h, Math.abs(local(h.position)[2] - ERRAND[0][1]) > 0.4 && local(h.position)[0] > 45 ? at(ERRAND[0]) : bowl(76.4, -7), 2.6, true); return; }
+  if (!show(c)) {
+    const [x, , z] = local(h.position);
+    // Down the line first, and then through the door, and only outside it aside, where the trainer does not stand. Once he is in the hall he does not turn back.
+    if (x <= 45 || Math.abs(z - ERRAND[0][1]) < 0.4) mark(c, 'line/leaves');
+    stroll(c, h, n['line/leaves'] === undefined ? at(ERRAND[0]) : x < 74.6 ? bowl(75, -5.6) : bowl(76.4, -7), 2.6, true);
+    return;
+  }
   if (heard(c, 'life/string')) { n['line/friend'] = c.tick; c.act({ signal: 'line/string' }); }
   if (loud(c, h.position, 22)) {
     if (since(c, 'line/shy') < 0 || since(c, 'line/shy') > 8) {
