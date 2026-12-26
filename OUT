@@ -1,0 +1,26 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+
+05-still-water
+plays along       saw it  listen 97%, gives 100%, slides 100%, flood 88%, out 63%, sinks 83%
+looks away        saw it  listen 74%, gives 77%, slides 77%, flood 88%, out 70%, sinks 72%
+stops             saw it  listen 100%, gives 100%, slides 100%, flood 100%, out 100%, sinks 84%
+runs back         may miss  listen 61%, gives 45%, slides 35%, flood 100%, out 0%, sinks 58%   (refused to look at out, one each time is allowed)
+  runs back: "gives" in sight for 45% of the 6.7 s, more than half is needed
+  runs back: "slides" in sight for 35% of the 6.4 s, more than half is needed
+shoots elsewhere  saw it  listen 84%, gives 100%, slides 100%, flood 90%, out 0%, sinks 57%   (refused to look at out, one each time is allowed)
+goes down         MISSED  listen 100%, gives 100%, slides 100%, flood 92%, out 44%, sinks 87%
+  goes down: after the fall in "listen", "out" in sight for 44% of the 4.6 s, more than half is needed
+stays behind      saw it  listen 94%, 2nd: listen 100%, gives 100%, 2nd: gives 100%, slides 100%, 2nd: slides 100%, flood 84%, 2nd: flood 100%, out 100%, 2nd: out 100%, sinks 86%, 2nd: sinks 84%
+
+Seen by six of seven, only the impatient one (runs back) may miss it:
+05-still-water: NO
+  NO   out: seen by 6 of 7. In sight for goes down 44% (seed 2)
+  yes  listen 7, gives 6, slides 6, flood 7, sinks 7
+
+First hit and finish, which nobody may miss:
+05-still-water: listen 7; gives 6 MISSED by runs back (seed 2)
+
+Something within 1.5 m of the lens that covers a third of the player or a quarter of what matters: under 5% of a step's pictures in two of three seeds. Only a report, it fails nothing:
+05-still-water: all steps under
+  under listen 1% (there 91%), gives 0% (there 91%), slides 1% (there 91%), flood 1% (there 98%), out 1% (there 65%), sinks 0% (there 91%)
+Only what the simulation knows is counted. Things that are only drawn (ropes, curtains, dust, smoke, flags) can hide the picture and are not in these numbers.
