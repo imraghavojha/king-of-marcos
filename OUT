@@ -1,0 +1,27 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+
+05-still-water
+plays along       saw it  listen 100%, gives 100%, slides 100%, flood 95%, out 61%, sinks 85%
+looks away        saw it  listen 74%, gives 77%, slides 77%, flood 94%, out 70%, sinks 72%
+stops             saw it  listen 100%, gives 100%, slides 100%, flood 100%, out 100%, sinks 84%
+runs back         may miss  listen 100%, gives 100%, slides 6%, flood 41%, out 67%, sinks 85%   (refused to look at slides, one each time is allowed)
+  runs back: "flood" in sight for 41% of the 11.4 s, more than half is needed
+shoots elsewhere  MISSED  listen 84%, gives 100%, slides 2%, flood 29%, out 46%, sinks 87%   (refused to look at slides, one each time is allowed)
+  shoots elsewhere: "flood" in sight for 29% of the 9.6 s, more than half is needed
+  shoots elsewhere: "out" in sight for 46% of the 6.1 s, more than half is needed
+goes down         saw it  listen 70%, gives 100%, slides 100%, flood 91%, out 64%, sinks 87%
+stays behind      saw it  listen 100%, 2nd: listen 100%, gives 100%, 2nd: gives 100%, slides 100%, 2nd: slides 100%, flood 90%, 2nd: flood 100%, out 70%, 2nd: out 100%, sinks 85%, 2nd: sinks 84%
+
+Seen by six of seven, only the impatient one (runs back) may miss it:
+05-still-water: NO
+  NO   flood: seen by 5 of 7. In sight for runs back 41% (seed 3); shoots elsewhere 29% (seed 3)
+  NO   out: seen by 6 of 7. In sight for shoots elsewhere 46% (seed 3)
+  yes  listen 7, gives 7, slides 7, sinks 7
+
+First hit and finish, which nobody may miss:
+05-still-water: listen 7; gives 7
+
+Something within 1.5 m of the lens that covers a third of the player or a quarter of what matters: under 5% of a step's pictures in two of three seeds. Only a report, it fails nothing:
+05-still-water: all steps under
+  under listen 0% (there 96%), gives 1% (there 98%), slides 0% (there 75%), flood 1% (there 86%), out 1% (there 82%), sinks 0% (there 96%)
+Only what the simulation knows is counted. Things that are only drawn (ropes, curtains, dust, smoke, flags) can hide the picture and are not in these numbers.
