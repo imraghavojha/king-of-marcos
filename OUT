@@ -1,0 +1,804 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: the wounded man, his sister and the guard walk to the van, sit in it, and get out of it at the carts
+ok 1 - the wounded man, his sister and the guard walk to the van, sit in it, and get out of it at the carts
+  ---
+  duration_ms: 3755.167314
+  type: 'test'
+  ...
+# Subtest: whoever stands in the way of the van is pushed aside by it and does not stand in it
+ok 2 - whoever stands in the way of the van is pushed aside by it and does not stand in it
+  ---
+  duration_ms: 1808.244564
+  type: 'test'
+  ...
+# Subtest: a man of the story whose floor has gone falls to the next one
+ok 3 - a man of the story whose floor has gone falls to the next one
+  ---
+  duration_ms: 1504.833534
+  type: 'test'
+  ...
+# Subtest: the guard comes after them when they are out at the van and he is still in the tower, and nobody sees him turn up
+ok 4 - the guard comes after them when they are out at the van and he is still in the tower, and nobody sees him turn up
+  ---
+  duration_ms: 2547.55888
+  type: 'test'
+  ...
+# Subtest: she keeps her seat while the van rolls on in front of the falling house
+ok 5 - she keeps her seat while the van rolls on in front of the falling house
+  ---
+  duration_ms: 1430.186879
+  type: 'test'
+  ...
+# Subtest: whoever is pulled up over an edge comes up bit by bit
+ok 6 - whoever is pulled up over an edge comes up bit by bit
+  ---
+  duration_ms: 1450.141178
+  type: 'test'
+  ...
+# Subtest: 1 who play it: no floor falls while somebody alive is on it, and it ends
+ok 7 - 1 who play it: no floor falls while somebody alive is on it, and it ends
+  ---
+  duration_ms: 231268.691812
+  type: 'test'
+  ...
+# Subtest: 2 who play it: no floor falls while somebody alive is on it, and it ends
+ok 8 - 2 who play it: no floor falls while somebody alive is on it, and it ends
+  ---
+  duration_ms: 255042.729758
+  type: 'test'
+  ...
+# Subtest: 4 who play it: no floor falls while somebody alive is on it, and it ends
+ok 9 - 4 who play it: no floor falls while somebody alive is on it, and it ends
+  ---
+  duration_ms: 366757.493756
+  type: 'test'
+  ...
+# Subtest: 1 on the bridge: a hand shakes, a bolt beside him, all bows up; whoever stands still is let through, and nobody is hurt
+ok 10 - 1 on the bridge: a hand shakes, a bolt beside him, all bows up; whoever stands still is let through, and nobody is hurt
+  ---
+  duration_ms: 2691.873166
+  type: 'test'
+  ...
+# Subtest: 4 on the bridge: a hand shakes, a bolt beside him, all bows up; whoever stands still is let through, and nobody is hurt
+ok 11 - 4 on the bridge: a hand shakes, a bolt beside him, all bows up; whoever stands still is let through, and nobody is hurt
+  ---
+  duration_ms: 2097.786851
+  type: 'test'
+  ...
+# Subtest: whoever just walks on gets another one beside him and none into him, and is across
+ok 12 - whoever just walks on gets another one beside him and none into him, and is across
+  ---
+  duration_ms: 2372.458052
+  type: 'test'
+  ...
+# Subtest: without him on his back nobody shoots, and nobody lowers anything either
+ok 13 - without him on his back nobody shoots, and nobody lowers anything either
+  ---
+  duration_ms: 1887.951168
+  type: 'test'
+  ...
+# Subtest: put down in the middle of it, and picked up again: it calms down, and there is no second boy
+ok 14 - put down in the middle of it, and picked up again: it calms down, and there is no second boy
+  ---
+  duration_ms: 1834.685234
+  type: 'test'
+  ...
+# Subtest: a friend who raises his gun while the bows are up has decided it: outside, as before
+ok 15 - a friend who raises his gun while the bows are up has decided it: outside, as before
+  ---
+  duration_ms: 1386.972787
+  type: 'test'
+  ...
+# Subtest: the shots on the roof wake them, and they are still on the bridge when it has to be quiet on nine
+ok 16 - the shots on the roof wake them, and they are still on the bridge when it has to be quiet on nine
+  ---
+  duration_ms: 1619.608605
+  type: 'test'
+  ...
+# Subtest: 1 at the edge of the light: nobody is seen, and the hammer is fetched
+ok 17 - 1 at the edge of the light: nobody is seen, and the hammer is fetched
+  ---
+  duration_ms: 3919.029426
+  type: 'test'
+  ...
+# Subtest: 4 at the edge of the light: nobody is seen, and the hammer is fetched
+ok 18 - 4 at the edge of the light: nobody is seen, and the hammer is fetched
+  ---
+  duration_ms: 3145.515092
+  type: 'test'
+  ...
+# Subtest: the marker keeps to the dark while they are on the stairs, and then it goes down
+ok 19 - the marker keeps to the dark while they are on the stairs, and then it goes down
+  ---
+  duration_ms: 2167.198741
+  type: 'test'
+  ...
+# Subtest: over the low wall between the flights, while the two of them talk
+ok 20 - over the low wall between the flights, while the two of them talk
+  ---
+  duration_ms: 1537.241616
+  type: 'test'
+  ...
+# Subtest: in the light: one of them wonders, and then there are two men to deal with
+ok 21 - in the light: one of them wonders, and then there are two men to deal with
+  ---
+  duration_ms: 1713.042537
+  type: 'test'
+  ...
+# Subtest: a shot is an answer as well
+ok 22 - a shot is an answer as well
+  ---
+  duration_ms: 1296.258858
+  type: 'test'
+  ...
+# Subtest: quietly: first the one who looks for his hammer, then the one who looks for him, and the lamp is theirs
+ok 23 - quietly: first the one who looks for his hammer, then the one who looks for him, and the lamp is theirs
+  ---
+  duration_ms: 2335.871476
+  type: 'test'
+  ...
+# Subtest: whoever leaves him alone with it, and is not there when he comes up, is looked for
+ok 24 - whoever leaves him alone with it, and is not there when he comes up, is looked for
+  ---
+  duration_ms: 2395.515955
+  type: 'test'
+  ...
+# Subtest: they do not come where somebody stands, nor after somebody has gone on ahead
+ok 25 - they do not come where somebody stands, nor after somebody has gone on ahead
+  ---
+  duration_ms: 2114.065161
+  type: 'test'
+  ...
+# Subtest: whoever runs on ahead of them is not held up, and nobody looks for him once it is about to happen
+ok 26 - whoever runs on ahead of them is not held up, and nobody looks for him once it is about to happen
+  ---
+  duration_ms: 1572.506808
+  type: 'test'
+  ...
+# 24 games, 0 of 96 struck down, 1849 health lost
+# Subtest: 4 on the torn edge when the half is down, game 1: nobody's hold is taken from him, and nobody falls to the street
+ok 27 - 4 on the torn edge when the half is down, game 1: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 21988.835478
+  type: 'test'
+  ...
+# Subtest: 4 on the torn edge when the half is down, game 2: nobody's hold is taken from him, and nobody falls to the street
+ok 28 - 4 on the torn edge when the half is down, game 2: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 35426.752656
+  type: 'test'
+  ...
+# Subtest: 4 on the torn edge when the half is down, game 3: nobody's hold is taken from him, and nobody falls to the street
+ok 29 - 4 on the torn edge when the half is down, game 3: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 34749.828909
+  type: 'test'
+  ...
+# Subtest: 4 on the torn edge when the half is down, game 4: nobody's hold is taken from him, and nobody falls to the street
+ok 30 - 4 on the torn edge when the half is down, game 4: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 24496.041353
+  type: 'test'
+  ...
+# Subtest: 4 on the torn edge when the half is down, game 5: nobody's hold is taken from him, and nobody falls to the street
+ok 31 - 4 on the torn edge when the half is down, game 5: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 14536.789033
+  type: 'test'
+  ...
+# Subtest: 4 on the torn edge when the half is down, game 6: nobody's hold is taken from him, and nobody falls to the street
+ok 32 - 4 on the torn edge when the half is down, game 6: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 17095.322665
+  type: 'test'
+  ...
+# Subtest: 4 on the torn edge when the half is down, game 7: nobody's hold is taken from him, and nobody falls to the street
+ok 33 - 4 on the torn edge when the half is down, game 7: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 14889.830662
+  type: 'test'
+  ...
+# Subtest: 4 on the torn edge when the half is down, game 8: nobody's hold is taken from him, and nobody falls to the street
+ok 34 - 4 on the torn edge when the half is down, game 8: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 15373.426003
+  type: 'test'
+  ...
+# Subtest: 4 on the torn edge when the half is down, game 9: nobody's hold is taken from him, and nobody falls to the street
+ok 35 - 4 on the torn edge when the half is down, game 9: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 18362.544552
+  type: 'test'
+  ...
+# Subtest: 4 on the torn edge when the half is down, game 10: nobody's hold is taken from him, and nobody falls to the street
+ok 36 - 4 on the torn edge when the half is down, game 10: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 16637.374363
+  type: 'test'
+  ...
+# Subtest: 4 on the torn edge when the half is down, game 11: nobody's hold is taken from him, and nobody falls to the street
+ok 37 - 4 on the torn edge when the half is down, game 11: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 17163.493704
+  type: 'test'
+  ...
+# Subtest: 4 on the torn edge when the half is down, game 12: nobody's hold is taken from him, and nobody falls to the street
+ok 38 - 4 on the torn edge when the half is down, game 12: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 15170.834186
+  type: 'test'
+  ...
+# Subtest: 4 on the torn edge when the half is down, game 13: nobody's hold is taken from him, and nobody falls to the street
+ok 39 - 4 on the torn edge when the half is down, game 13: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 17154.141093
+  type: 'test'
+  ...
+# Subtest: 4 on the torn edge when the half is down, game 14: nobody's hold is taken from him, and nobody falls to the street
+ok 40 - 4 on the torn edge when the half is down, game 14: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 17464.165417
+  type: 'test'
+  ...
+# Subtest: 4 on the torn edge when the half is down, game 15: nobody's hold is taken from him, and nobody falls to the street
+ok 41 - 4 on the torn edge when the half is down, game 15: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 18525.502278
+  type: 'test'
+  ...
+# Subtest: 4 on the torn edge when the half is down, game 16: nobody's hold is taken from him, and nobody falls to the street
+ok 42 - 4 on the torn edge when the half is down, game 16: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 16192.278548
+  type: 'test'
+  ...
+# Subtest: 4 on the torn edge when the half is down, game 17: nobody's hold is taken from him, and nobody falls to the street
+ok 43 - 4 on the torn edge when the half is down, game 17: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 19543.960757
+  type: 'test'
+  ...
+# Subtest: 4 on the torn edge when the half is down, game 18: nobody's hold is taken from him, and nobody falls to the street
+ok 44 - 4 on the torn edge when the half is down, game 18: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 20809.711626
+  type: 'test'
+  ...
+# Subtest: 4 on the torn edge when the half is down, game 19: nobody's hold is taken from him, and nobody falls to the street
+ok 45 - 4 on the torn edge when the half is down, game 19: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 18475.155034
+  type: 'test'
+  ...
+# Subtest: 4 on the torn edge when the half is down, game 20: nobody's hold is taken from him, and nobody falls to the street
+ok 46 - 4 on the torn edge when the half is down, game 20: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 19551.631089
+  type: 'test'
+  ...
+# Subtest: 4 on the torn edge when the half is down, game 21: nobody's hold is taken from him, and nobody falls to the street
+ok 47 - 4 on the torn edge when the half is down, game 21: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 18570.519377
+  type: 'test'
+  ...
+# Subtest: 4 on the torn edge when the half is down, game 22: nobody's hold is taken from him, and nobody falls to the street
+ok 48 - 4 on the torn edge when the half is down, game 22: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 21218.006075
+  type: 'test'
+  ...
+# Subtest: 4 on the torn edge when the half is down, game 23: nobody's hold is taken from him, and nobody falls to the street
+ok 49 - 4 on the torn edge when the half is down, game 23: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 17993.151814
+  type: 'test'
+  ...
+# Subtest: 4 on the torn edge when the half is down, game 24: nobody's hold is taken from him, and nobody falls to the street
+ok 50 - 4 on the torn edge when the half is down, game 24: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 18110.293353
+  type: 'test'
+  ...
+# Subtest: and over all 24 games soldiers strike down few of those who stand there
+ok 51 - and over all 24 games soldiers strike down few of those who stand there
+  ---
+  duration_ms: 2.762669
+  type: 'test'
+  ...
+# Subtest: 1 who play it: no floor falls while somebody alive is on it, and it ends
+ok 52 - 1 who play it: no floor falls while somebody alive is on it, and it ends
+  ---
+  duration_ms: 190661.477531
+  type: 'test'
+  ...
+# Subtest: life, nobody there: boots goes round by itself, on the floor and through nothing
+ok 53 - life, nobody there: boots goes round by itself, on the floor and through nothing
+  ---
+  duration_ms: 7099.562442
+  type: 'test'
+  ...
+# Subtest: life, nobody there: copier goes round by itself, on the floor and through nothing
+ok 54 - life, nobody there: copier goes round by itself, on the floor and through nothing
+  ---
+  duration_ms: 6904.398926
+  type: 'test'
+  ...
+# Subtest: life, nobody there: listener goes round by itself, on the floor and through nothing
+ok 55 - life, nobody there: listener goes round by itself, on the floor and through nothing
+  ---
+  duration_ms: 5873.239807
+  type: 'test'
+  ...
+# Subtest: life, nobody there: bowl goes round by itself, on the floor and through nothing
+ok 56 - life, nobody there: bowl goes round by itself, on the floor and through nothing
+  ---
+  duration_ms: 5866.332777
+  type: 'test'
+  ...
+# Subtest: life on ten: caught in somebody else's boots he puts them down, and is gone
+ok 57 - life on ten: caught in somebody else's boots he puts them down, and is gone
+  ---
+  duration_ms: 7148.34569
+  type: 'test'
+  ...
+# Subtest: life on ten and nine: the cake feeds everybody beside it once, the candle is lit, and the sweeper can be switched off
+ok 58 - life on ten and nine: the cake feeds everybody beside it once, the candle is lit, and the sweeper can be switched off
+  ---
+  duration_ms: 1535.371281
+  type: 'test'
+  ...
+# Subtest: life on eight: whoever cuts the line has something heavy to throw
+ok 59 - life on eight: whoever cuts the line has something heavy to throw
+  ---
+  duration_ms: 1687.444506
+  type: 'test'
+  ...
+# Subtest: life on nine: it rings while he does his round; answered or shot, it is quiet
+ok 60 - life on nine: it rings while he does his round; answered or shot, it is quiet
+  ---
+  duration_ms: 5173.732078
+  type: 'test'
+  ...
+# Subtest: life outside six: he passes in his lunch, or lets go when it gets loud, and is at the van in the end
+ok 61 - life outside six: he passes in his lunch, or lets go when it gets loud, and is at the van in the end
+  ---
+  duration_ms: 4775.996524
+  type: 'test'
+  ...
+# Subtest: life on four: caught, they take the stairs; the button works for anybody, once
+ok 62 - life on four: caught, they take the stairs; the button works for anybody, once
+  ---
+  duration_ms: 5168.115091
+  type: 'test'
+  ...
+# Subtest: life on two: while he listens every saw stands still, and one sound sends all of them down
+ok 63 - life on two: while he listens every saw stands still, and one sound sends all of them down
+  ---
+  duration_ms: 2018.497615
+  type: 'test'
+  ...
+# Subtest: life on one: the seventh bowl can be eaten, and six men take that badly
+ok 64 - life on one: the seventh bowl can be eaten, and six men take that badly
+  ---
+  duration_ms: 2281.485584
+  type: 'test'
+  ...
+# Subtest: life: nothing on another floor can be used, and nothing at all while the tower splits
+ok 65 - life: nothing on another floor can be used, and nothing at all while the tower splits
+  ---
+  duration_ms: 1520.984669
+  type: 'test'
+  ...
+# Subtest: life on the roof: whoever climbs up to the chair finds what the watcher left
+ok 66 - life on the roof: whoever climbs up to the chair finds what the watcher left
+  ---
+  duration_ms: 1583.08477
+  type: 'test'
+  ...
+# Subtest: the aerial slips in the middle of her sentence, and the next corner waits until somebody has held it
+ok 67 - the aerial slips in the middle of her sentence, and the next corner waits until somebody has held it
+  ---
+  duration_ms: 4211.654167
+  type: 'test'
+  ...
+# Subtest: the door on nine: with the bar, and ten goes on sleeping
+ok 68 - the door on nine: with the bar, and ten goes on sleeping
+  ---
+  duration_ms: 4683.977891
+  type: 'test'
+  ...
+# Subtest: his last round: two do it for him, at two places, and he is ready much sooner
+ok 69 - his last round: two do it for him, at two places, and he is ready much sooner
+  ---
+  duration_ms: 6282.266308
+  type: 'test'
+  ...
+# Subtest: under the crack: whoever carries gets it on his head, unless somebody holds it up or has wedged it
+ok 70 - under the crack: whoever carries gets it on his head, unless somebody holds it up or has wedged it
+  ---
+  duration_ms: 8897.44918
+  type: 'test'
+  ...
+# Subtest: the door on nine: through the wall, and ten is awake
+ok 71 - the door on nine: through the wall, and ten is awake
+  ---
+  duration_ms: 1403.254805
+  type: 'test'
+  ...
+# Subtest: whoever drops to eight before he has been at the door finds the stairs on his side free
+ok 72 - whoever drops to eight before he has been at the door finds the stairs on his side free
+  ---
+  duration_ms: 3838.41052
+  type: 'test'
+  ...
+# Subtest: nobody misses the moment: not for a fight, not for the stairs, and not through a window
+ok 73 - nobody misses the moment: not for a fight, not for the stairs, and not through a window
+  ---
+  duration_ms: 20787.597352
+  type: 'test'
+  ...
+# Subtest: whoever begins again above eight does not stand about there, and nothing on five calls him out of a window
+ok 74 - whoever begins again above eight does not stand about there, and nothing on five calls him out of a window
+  ---
+  duration_ms: 3650.35533
+  type: 'test'
+  ...
+# Subtest: nobody dies of a window while the house splits: he is up there again, before it and after it
+ok 75 - nobody dies of a window while the house splits: he is up there again, before it and after it
+  ---
+  duration_ms: 6659.755621
+  type: 'test'
+  ...
+# Subtest: two of theirs in one place: one steps aside, whoever he is
+ok 76 - two of theirs in one place: one steps aside, whoever he is
+  ---
+  duration_ms: 2522.176372
+  type: 'test'
+  ...
+# Subtest: whoever is across and does not look round has the way on within half a minute
+ok 77 - whoever is across and does not look round has the way on within half a minute
+  ---
+  duration_ms: 7060.750424
+  type: 'test'
+  ...
+# Subtest: the man behind the door does not wait for ever
+ok 78 - the man behind the door does not wait for ever
+  ---
+  duration_ms: 6184.111108
+  type: 'test'
+  ...
+# Subtest: the bales: one pulls them across the red floor, two are faster, and for whoever does neither the house does it
+ok 79 - the bales: one pulls them across the red floor, two are faster, and for whoever does neither the house does it
+  ---
+  duration_ms: 7268.185408
+  type: 'test'
+  ...
+# Subtest: the lift: four pressed into the same corner part without stepping through the gate
+ok 80 - the lift: four pressed into the same corner part without stepping through the gate
+  ---
+  duration_ms: 6066.649685
+  type: 'test'
+  ...
+# Subtest: the lift with 1: it stops, it hangs, it goes on as soon as somebody pushes, and nobody is hurt
+ok 81 - the lift with 1: it stops, it hangs, it goes on as soon as somebody pushes, and nobody is hurt
+  ---
+  duration_ms: 7227.915992
+  type: 'test'
+  ...
+# Subtest: the lift with 4: it stops, it hangs, it goes on by itself after a while, and nobody is hurt
+ok 82 - the lift with 4: it stops, it hangs, it goes on by itself after a while, and nobody is hurt
+  ---
+  duration_ms: 12025.368581
+  type: 'test'
+  ...
+# Subtest: the lift, in a game that begins with it: pushed off at once, it goes on down
+ok 83 - the lift, in a game that begins with it: pushed off at once, it goes on down
+  ---
+  duration_ms: 6250.516343
+  type: 'test'
+  ...
+# Subtest: the lift, in a game that begins with it: pushed off exactly when its start would be 0, it goes on down
+ok 84 - the lift, in a game that begins with it: pushed off exactly when its start would be 0, it goes on down
+  ---
+  duration_ms: 5040.874023
+  type: 'test'
+  ...
+# Subtest: the third hit takes the stairs, or some time without a third; never while somebody comes up the last steps
+ok 85 - the third hit takes the stairs, or some time without a third; never while somebody comes up the last steps
+  ---
+  duration_ms: 6878.105661
+  type: 'test'
+  ...
+# Subtest: the ride: a stone is heard long before it lands, and hits whoever stays where he is; it kills nobody
+ok 86 - the ride: a stone is heard long before it lands, and hits whoever stays where he is; it kills nobody
+  ---
+  duration_ms: 6289.825107
+  type: 'test'
+  ...
+# Subtest: the ride: eye to eye with one of them, who says nothing, and does not say anything later
+ok 87 - the ride: eye to eye with one of them, who says nothing, and does not say anything later
+  ---
+  duration_ms: 8195.597066
+  type: 'test'
+  ...
+# Subtest: the ride: eye to eye with one of them, who shouts after all when somebody shoots
+ok 88 - the ride: eye to eye with one of them, who shouts after all when somebody shoots
+  ---
+  duration_ms: 5529.59989
+  type: 'test'
+  ...
+# Subtest: the lift with 1: whoever has seen where the stone went comes down from six, however many are awake on floors with no way here
+ok 89 - the lift with 1: whoever has seen where the stone went comes down from six, however many are awake on floors with no way here
+  ---
+  duration_ms: 3388.430631
+  type: 'test'
+  ...
+# Subtest: the lift with 4: whoever has seen where the stone went comes down from six, however many are awake on floors with no way here
+ok 90 - the lift with 4: whoever has seen where the stone went comes down from six, however many are awake on floors with no way here
+  ---
+  duration_ms: 3684.44457
+  type: 'test'
+  ...
+# Subtest: whoever is further down when the stairs go hears nothing about a lift
+ok 91 - whoever is further down when the stairs go hears nothing about a lift
+  ---
+  duration_ms: 3175.942637
+  type: 'test'
+  ...
+# Subtest: the lift: a shot over their heads, and they let go of the brake
+ok 92 - the lift: a shot over their heads, and they let go of the brake
+  ---
+  duration_ms: 5060.807847
+  type: 'test'
+  ...
+# Subtest: the hospital with 1: a lamp, 2 men, and nobody lifts them twice; what went astray before does not count
+ok 93 - the hospital with 1: a lamp, 2 men, and nobody lifts them twice; what went astray before does not count
+  ---
+  duration_ms: 3889.59031
+  type: 'test'
+  ...
+# Subtest: the hospital with 3: a lamp, 3 men, and nobody lifts them twice; what went astray before does not count
+ok 94 - the hospital with 3: a lamp, 3 men, and nobody lifts them twice; what went astray before does not count
+  ---
+  duration_ms: 4585.523606
+  type: 'test'
+  ...
+# Subtest: the archive: whoever stays between the shelves cuts three ropes, and holds the beam
+ok 95 - the archive: whoever stays between the shelves cuts three ropes, and holds the beam
+  ---
+  duration_ms: 3424.766985
+  type: 'test'
+  ...
+# Subtest: the archive: loud, somebody outside pulls, and it still goes on
+ok 96 - the archive: loud, somebody outside pulls, and it still goes on
+  ---
+  duration_ms: 6760.461472
+  type: 'test'
+  ...
+# Subtest: the archive: with nobody left at the windlass nothing is pulled
+ok 97 - the archive: with nobody left at the windlass nothing is pulled
+  ---
+  duration_ms: 2982.002442
+  type: 'test'
+  ...
+# Subtest: the last man: over the bridge between lowered crossbows, or not
+ok 98 - the last man: over the bridge between lowered crossbows, or not
+  ---
+  duration_ms: 4271.423218
+  type: 'test'
+  ...
+# Subtest: the drive: he looks in, they make room, and they are home; whoever gets out is driven after
+ok 99 - the drive: he looks in, they make room, and they are home; whoever gets out is driven after
+  ---
+  duration_ms: 31548.714623
+  type: 'test'
+  ...
+# Subtest: outside, and nobody ever looks round: it falls all the same, and no empty van goes round and round
+ok 100 - outside, and nobody ever looks round: it falls all the same, and no empty van goes round and round
+  ---
+  duration_ms: 2343.800442
+  type: 'test'
+  ...
+# Subtest: text is rare: four words at most for a goal, no clocks, no old steps
+ok 101 - text is rare: four words at most for a goal, no clocks, no old steps
+  ---
+  duration_ms: 4.870601
+  type: 'test'
+  ...
+# Subtest: what is open from the start is where the mission thinks it is
+ok 102 - what is open from the start is where the mission thinks it is
+  ---
+  duration_ms: 2507.25289
+  type: 'test'
+  ...
+# Subtest: no weapon takes a floor from under anybody, however often it hits what carries it
+ok 103 - no weapon takes a floor from under anybody, however often it hits what carries it
+  ---
+  duration_ms: 8082.405264
+  type: 'test'
+  ...
+# Subtest: every stage waits for the last of four, whichever stairs the others took
+ok 104 - every stage waits for the last of four, whichever stairs the others took
+  ---
+  duration_ms: 17308.362669
+  type: 'test'
+  ...
+# Subtest: nobody is left behind: somebody downed on eight holds the floors and the end until he is up or gone
+ok 105 - nobody is left behind: somebody downed on eight holds the floors and the end until he is up or gone
+  ---
+  duration_ms: 2816.728409
+  type: 'test'
+  ...
+# Subtest: the one who joins late starts beside a friend, and the tower waits for him as well
+ok 106 - the one who joins late starts beside a friend, and the tower waits for him as well
+  ---
+  duration_ms: 8580.259868
+  type: 'test'
+  ...
+# Subtest: way out: hill
+ok 107 - way out: hill
+  ---
+  duration_ms: 4957.119889
+  type: 'test'
+  ...
+# Subtest: way out: front
+ok 108 - way out: front
+  ---
+  duration_ms: 4286.052425
+  type: 'test'
+  ...
+# Subtest: way out: pond
+ok 109 - way out: pond
+  ---
+  duration_ms: 4093.502302
+  type: 'test'
+  ...
+# Subtest: red cloth brings three stones, also when somebody is on the ground
+ok 110 - red cloth brings three stones, also when somebody is on the ground
+  ---
+  duration_ms: 2752.597504
+  type: 'test'
+  ...
+# Subtest: running away is not the end: it falls when somebody turns round, or stands about for ten seconds
+ok 111 - running away is not the end: it falls when somebody turns round, or stands about for ten seconds
+  ---
+  duration_ms: 6483.581803
+  type: 'test'
+  ...
+# Subtest: whoever is sent running keeps running, however loud it gets
+ok 112 - whoever is sent running keeps running, however loud it gets
+  ---
+  duration_ms: 2552.665521
+  type: 'test'
+  ...
+# Subtest: nobody of theirs is left standing on a table
+ok 113 - nobody of theirs is left standing on a table
+  ---
+  duration_ms: 6497.261012
+  type: 'test'
+  ...
+# Subtest: nobody is shut in at the foot of the tower beside the entrance
+ok 114 - nobody is shut in at the foot of the tower beside the entrance
+  ---
+  duration_ms: 1621.463317
+  type: 'test'
+  ...
+# Subtest: the half that leans takes everybody along, and nobody down with it, and nobody is cut away from it while it moves
+ok 115 - the half that leans takes everybody along, and nobody down with it, and nobody is cut away from it while it moves
+  ---
+  duration_ms: 11111.07267
+  type: 'test'
+  ...
+# Subtest: 1 on the torn edge when the half is down: nobody's hold is taken from him, and nobody falls to the street
+ok 116 - 1 on the torn edge when the half is down: nobody's hold is taken from him, and nobody falls to the street
+  ---
+  duration_ms: 12628.190274
+  type: 'test'
+  ...
+# Subtest: three come through the boards and one goes down with his desk; the man behind them hangs from the edge, and whoever walks back is stopped by it
+ok 117 - three come through the boards and one goes down with his desk; the man behind them hangs from the edge, and whoever walks back is stopped by it
+  ---
+  duration_ms: 11128.934229
+  type: 'test'
+  ...
+# Subtest: a stage takes nothing from the house next door, however old the tower in the city is
+ok 118 - a stage takes nothing from the house next door, however old the tower in the city is
+  ---
+  duration_ms: 1368.604316
+  type: 'test'
+  ...
+# Subtest: whoever begins the game in this act and is quick does not see the half jump back up
+ok 119 - whoever begins the game in this act and is quick does not see the half jump back up
+  ---
+  duration_ms: 1517.585144
+  type: 'test'
+  ...
+# Subtest: wherever somebody hangs from the torn edge, there is room to be pulled up
+ok 120 - wherever somebody hangs from the torn edge, there is room to be pulled up
+  ---
+  duration_ms: 9903.042793
+  type: 'test'
+  ...
+# Subtest: from the roof to nine and back without either of the stairs
+ok 121 - from the roof to nine and back without either of the stairs
+  ---
+  duration_ms: 2428.745714
+  type: 'test'
+  ...
+# Subtest: the beam along the edge of the roof stops feet and bullets
+ok 122 - the beam along the edge of the roof stops feet and bullets
+  ---
+  duration_ms: 1297.138933
+  type: 'test'
+  ...
+# Subtest: there is a way up onto everything that stands on the roof
+ok 123 - there is a way up onto everything that stands on the roof
+  ---
+  duration_ms: 1970.651358
+  type: 'test'
+  ...
+# Subtest: the nets carry somebody down from eight, and into the hospital
+ok 124 - the nets carry somebody down from eight, and into the hospital
+  ---
+  duration_ms: 14357.867654
+  type: 'test'
+  ...
+# Subtest: nobody hangs red over the bridge: those who stand on it lower their crossbows later
+ok 125 - nobody hangs red over the bridge: those who stand on it lower their crossbows later
+  ---
+  duration_ms: 2216.414676
+  type: 'test'
+  ...
+# Subtest: red over the front
+ok 126 - red over the front
+  ---
+  duration_ms: 4126.306911
+  type: 'test'
+  ...
+# Subtest: red over the nets
+ok 127 - red over the nets
+  ---
+  duration_ms: 8042.486712
+  type: 'test'
+  ...
+# Subtest: whoever runs straight on after the opening is stopped by the railing
+ok 128 - whoever runs straight on after the opening is stopped by the railing
+  ---
+  duration_ms: 2059.802407
+  type: 'test'
+  ...
+# Subtest: a fall from the roof kills, but not somebody nothing can hurt, and no act begins with a dead man
+ok 129 - a fall from the roof kills, but not somebody nothing can hurt, and no act begins with a dead man
+  ---
+  duration_ms: 5138.307423
+  type: 'test'
+  ...
+# Subtest: whoever stands still gets a stone beside him, and nothing worse
+ok 130 - whoever stands still gets a stone beside him, and nothing worse
+  ---
+  duration_ms: 4068.559737
+  type: 'test'
+  ...
+# Subtest: nobody fights in the hospital until a player does
+ok 131 - nobody fights in the hospital until a player does
+  ---
+  duration_ms: 3180.570108
+  type: 'test'
+  ...
+# Subtest: no camera of the two scenes stands in a wall or looks at one right in front of it
+ok 132 - no camera of the two scenes stands in a wall or looks at one right in front of it
+  ---
+  duration_ms: 1856.394202
+  type: 'test'
+  ...
+1..132
+# tests 132
+# suites 0
+# pass 132
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1014557.63453
