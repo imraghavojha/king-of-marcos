@@ -72,7 +72,8 @@ done
 # Two sets of houses since 26 December: the code says which it is made for (noRails), head.mjs refuses the other pair.
 houses=plain; if git grep -q --cached noRails -- tools/city/buildings/overrides.json; then houses=rails; fi
 # A third pack since 26 December, 12:00: the new houses with the plant files for the solid trunks. Code that knows solid trunks brings this test.
-[ $houses != rails ] || [ -z "$(git ls-files -- tests/sim/trees.test.ts)" ] || houses=trees
+# A fourth since 26 December, 14:00: the new houses with the new gym of mission 15. Code that has the gym's machines brings gear/gym.py.
+if [ $houses = rails ]; then if [ -n "$(git ls-files -- tests/sim/trees.test.ts)" ]; then houses=trees; elif [ -n "$(git ls-files -- tools/city/heroes/landmark-rec/gear/gym.py)" ]; then houses=gym; fi; fi
 packs=$(git rev-parse -q --verify "refs/remotes/origin/cloud/next:tools/cloud/inputs-$houses.json" || git rev-parse -q --verify refs/remotes/origin/cloud/next:tools/cloud/inputs.json || true); [ -z "$packs" ] || git update-index --add --cacheinfo "100644,$packs,tools/cloud/inputs.json"
 # First the machine says with what it works, and refuses if that is out of date: also one with an old runner.sh. An older copy gets the script from cloud/next.
 head=$(git rev-parse -q --verify refs/remotes/origin/cloud/next:tools/cloud/head.mjs || git rev-parse -q --verify :tools/cloud/head.mjs || true); [ -z "$head" ] || git update-index --add --cacheinfo "100644,$head,tools/cloud/head.mjs"
