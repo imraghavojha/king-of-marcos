@@ -235,3 +235,5 @@ On a busy machine (load 8) the same run gave 0.85 for 16 on their feet and 2.9 f
 2. Holding on to people; cars with their real events in the game (so far only in the course).
 3. A simpler class for the next 30 men. Today they have clips with a recoil, and falls.ts when they die.
 4. Two bodies on low, looked at. Nothing allocated per frame.
+
+**The first picture of a fall.** From the moment the game throws him no joint of an arm or a leg is drawn turning faster than `SEEN` (12.9 radians a second), and no joint at all more than `ONCE` (0.425) in one picture, his own stride included; after a tenth of a second the bound opens, after 0.3 s it is gone (`bounds()` in `body.ts`). All joints of a limb come the same part of their way. The hook does the same for arms that let go of the gun. `tests/characters/first-picture.test.ts` holds every start (each foot, stairs, aiming, kneeling) at 60 and 30 pictures a second to 25 degrees.

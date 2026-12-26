@@ -20,6 +20,8 @@ const G = 9.81, THINGS = 5, CELL = 0.12, CELLS = 20, /** Metres between two neig
 export const TRUTH = 0.25;
 /** And while he aims: as far as his arms can still hold the gun where the game has it. */
 const AIMED = 0.09;
+/** Radians between two turns. */ export const apart = (q: Float32Array, o: number, was: Float32Array, a: number) => { let d = 0; for (let k = 0; k < 4; k++) d += q[o + k] * was[a + k]; return 2 * Math.acos(Math.min(1, Math.abs(d))); };
+/** Where back, arms and legs begin among the joints, and the end. */ const LIMBS = [J.spine1, J.clavL, J.clavR, J.thighL, J.thighR, 28];
 const four = (o: Float32Array, a: number, from: Float32Array, b: number) => { o[a] = from[b]; o[a + 1] = from[b + 1]; o[a + 2] = from[b + 2]; o[a + 3] = from[b + 3]; };
 const v3 = (): V3 => ({ x: 0, y: 0, z: 0 }), T = v3(), I = v3(), C = v3(), LEVEL: Q4 = { x: 0, y: 0, z: 0, w: 1 }, Q: Q4 = { x: 0, y: 0, z: 0, w: 1 };
 const f = (n: number) => new Float32Array(n), t3 = f(3), u3 = f(3), w3 = f(3), q0 = f(4), q1 = f(4), q2 = f(4);
@@ -81,7 +83,7 @@ const BELLY = 4;
 /** Whoever has come to lie lets his legs down: how much of that there is, and from which height over the ground a foot is heavy and altogether so. */ const RESTS = 1, FOOT_UP = 0.11, FOOT_HIGH = 0.24;
 /** Seconds over which a push of hands or of a shoulder reaches him, and how fast he turns with it, radians a second, while a foot is off the ground and while both stand. */
 /** Seconds in which what the body draws otherwise than the picture before goes away, and in which a throw takes hold of him: nobody is somewhere else, or at full speed, from one picture to the next. */ const EASES = 0.25, TAKES = 0.045; /** The same for somebody who dives or slides: all of him has speed already, and it has to turn. */ const TURNS = 0.07;
-/** Radians a second a joint turns at the most in the first tenth of a second of a fall. */ const QUICK = 18;
+/** Radians a second a joint turns at the most in the first tenth of a second of a fall. */ const QUICK = 18; /** The same for what is drawn, his own stride included, in his first tenth of a second of falling, and in one picture however long it is: a leg that was swinging does not come through all at once. */ const SEEN = 12.9, ONCE = 0.425;
 /** So many times more when a fast car has him: all of him turns, and his legs are thrown apart. */ const FLUNG = 1.8;
 /** So much further a thigh is in front while he flies, and the other behind, radians. */ const SPLITS = 0.4;
 /** The share of it that is left when he is thrown on his face: a knee far under him would hold his hips up and turn him. */ const PRONE = 0;
@@ -221,7 +223,7 @@ export class Body {
     // Shoulders and neck hang where the pose has them now, not where they are at rest.
     for (const i of [P.head, P.armL, P.armR]) { const c = P.chest, b = HANGS[i] * 3, a = HANGS[c] * 3; qinvmul(q0, 0, start.q, TURN[c] * 4, ONE, 0); rotate(t3, 0, q0, 0, start.p[b] - start.p[a], start.p[b + 1] - start.p[a + 1], start.p[b + 2] - start.p[a + 2]); T.x = t3[0]; T.y = t3[1]; T.z = t3[2]; this.joints[i]!.setAnchor1(T); }
     void bones; void size; this.read(UPPER); this.centre(null, this.com, true); this.tv.set(this.cv); this.centre(pose, this.tcom, false); this.ta.fill(0); this.home(pose); this.steps.begin(this.size); this.carry[0].fill(0); this.carry[1].fill(0); this.gait = Math.hypot(this.tv[0], this.tv[2]) > 0.8;
-    rotate(t3, 0, pose.q, 0, 0, 0, -1); this.yaw = Math.atan2(-t3[0], -t3[2]); this.loosen(1, UPPER); this.touch(false); this.taken = 0; this.leads = -1; this.joltAt = -9; this.drawn.p.set(start.p); this.drawn.q.set(start.q); this.strides(start, last, inv); this.mark();
+    rotate(t3, 0, pose.q, 0, 0, 0, -1); this.yaw = Math.atan2(-t3[0], -t3[2]); this.loosen(1, UPPER); this.touch(false); this.taken = 0; this.leads = -1; this.joltAt = -9; this.drawn.p.set(start.p); this.drawn.q.set(start.q); this.strides(start, last, inv); this.mark(); this.falling = -1; for (let b = 1; b < 28; b++) qinvmul(this.own2, b * 4, start.q, bones.parent[b] * 4, start.q, b * 4);
   }
   /** The last picture he was drawn in; or `pose`, when there is none or the game has put him somewhere else. */
   private starts(pose: Pose) {
@@ -239,7 +241,7 @@ export class Body {
     if (leg) { const r = this.bones.rest, s = this.size, a = HANGS[i] * 3, b = HANGS[i + 1] * 3; rotate(t3, 0, q0, 0, (r[b] - r[a]) * s, (r[b + 1] - r[a + 1]) * s, (r[b + 2] - r[a + 2]) * s); T.x = pose.p[a] + t3[0]; T.y = pose.p[a + 1] + t3[1]; T.z = pose.p[a + 2] + t3[2]; this.parts[i + 1].setTranslation(T, true); }
   }
   /** He kneels, ducks or rolls, and a body stands on its feet or lies: the first picture is exactly the one he was in, and what is different goes away in EASES. */
-  private readonly drawn = newPose(); private readonly rest0 = f(BONES * 4); private readonly rest1 = f(3); private readonly own_ = f(BONES * 4); private readonly own1 = f(BONES * 4); private easing = 0;
+  private readonly drawn = newPose(); private readonly rest0 = f(BONES * 4); private readonly rest1 = f(3); private readonly own_ = f(BONES * 4); private readonly own1 = f(BONES * 4); /** Each joint as it was last drawn. */ private readonly own2 = f(BONES * 4); private easing = 0;
   private mark() {
     const w = this.weight, { out, drawn, rest0, rest1, bones } = this; this.weight = 1; this.easing = 0; this.show(null); this.weight = w;
     for (let b = 0; b < 28; b++) { const o = b * 4; if (b) { const a = bones.parent[b] * 4; qinvmul(q0, 0, drawn.q, a, drawn.q, o); qinvmul(q1, 0, out.q, a, out.q, o); } else { four(q0, 0, drawn.q, 0); four(q1, 0, out.q, 0); } four(this.own1, o, q1, 0); q1[0] *= -1; q1[1] *= -1; q1[2] *= -1; qmul(rest0, o, q0, 0, q1, 0); if (rest0[o + 3] < 0) for (let k = 0; k < 4; k++) rest0[o + k] *= -1; }
@@ -436,7 +438,7 @@ export class Body {
   /** Before the engine's step. `pose` is what the animation wants, the goal of all muscles. */
   before(h: number, pose: Pose, truth: Truth, ground: Ground) {
     this.earth = ground; if (this.state === 'off' || this.frozen) return; if (truth.dead && this.still) { this.rest += h; if (this.rest > 0.4) { this.freeze(true); return; } } else this.rest = 0;
-    this.time += h; this.easing = Math.max(0, this.easing - h / EASES); this.takes(h); this.shock *= Math.exp(-h * 5); this.quiet += h; this.pushed = this.quiet > 0.3 ? 0 : this.pushed + h; this.phase += h; if (this.dying) { this.lost += h * (1 + 1.6 * this.steep); // one step too low, and it is lost sooner
+    if (!truth.falls && this.state !== 'down') this.falling = -1; else this.falling = Math.max(0, this.falling) + (this.falling < 0 ? 0 : h); this.time += h; this.easing = Math.max(0, this.easing - h / EASES); this.takes(h); this.shock *= Math.exp(-h * 5); this.quiet += h; this.pushed = this.quiet > 0.3 ? 0 : this.pushed + h; this.phase += h; if (this.dying) { this.lost += h * (1 + 1.6 * this.steep); // one step too low, and it is lost sooner
       this.doom = clamp(this.lost / this.fight); } if (this.settle) this.settle = Math.max(0, this.settle - h);
     // Where the animation has its weight, and how that moves.
     const ox = this.tcom[0], oy = this.tcom[1], oz = this.tcom[2]; this.centre(pose, this.tcom, false); const { tcom, tv, ta } = this, inv = 1 / h; if (this.time > h * 1.5) { const k = 1 - Math.exp(-h * 14); for (let n = 0; n < 3; n++) { const v = clamp((tcom[n] - (n === 0 ? ox : n === 1 ? oy : oz)) * inv, -9, 9), was = tv[n]; tv[n] += (v - tv[n]) * k; ta[n] += (clamp((tv[n] - was) * inv, -12, 12) - ta[n]) * k; } }
@@ -951,13 +953,22 @@ export class Body {
       { const e = o + 3, l = Math.hypot(kx, kz) || 1; let to = 0; for (let n = 0; n < this.count; n++) { const w = this.things[n]; if (w.kind === 'man' || Math.abs(out.p[e + 1] - w.y) > w.hy || closest(w, out.p[e], out.p[e + 1], out.p[e + 2]).d > 0.5) continue; for (; ; to += 0.2) { const c = Math.cos(to), z_ = Math.sin(to) * (i ? 1 : -1); if (to) this.leg(t, part, ax, ay, az, kx / l * c - kz / l * z_, kn, kz / l * c + kx / l * z_); if (to > 1.35 || closest(w, out.p[e], out.p[e + 1], out.p[e + 2]).d > 0.06) break; } } const a = this.aside; if (to > a[i]) a[i] = Math.min(to, a[i] + this.dt * 14); else a[i] = Math.max(to, a[i] - this.dt * 1.6); if (to || a[i] > 0) { const c = Math.cos(a[i]), z_ = Math.sin(a[i]) * (i ? 1 : -1); this.leg(t, part, ax, ay, az, kx / l * c - kz / l * z_, kn, kz / l * c + kx / l * z_); } }
       place(t + 2); if (this.gait) ride(t + 3); else { qeuler(q1, 0, g.syaw, heel > 0.05 && g.at >= 1 ? 0 : -heel * 0.5, 0); O.set(q1, (t + 3) * 4); place(t + 3); }
     }
-    if (this.easing > 0) { const k = smooth(0, 1, this.easing), L = this.own_, E = this.rest0, goes = this.swings * (1 - this.easing) * EASES * this.easing * this.easing; for (let b = 1; b < 28; b++) qinvmul(L, b * 4, O, bones.parent[b] * 4, O, b * 4); four(L, 0, O, 0); if (this.easing > 0.6) this.absorbs(L, E); for (let b = 0; b < 28; b++) { still(L, b * 4, E, k); if (goes > 0 && b >= J.thighL) this.spun(L, b * 4, goes); if (b) qmul(O, b * 4, O, bones.parent[b] * 4, L, b * 4); else four(O, 0, L, 0); if (!b) for (let i = 0; i < 3; i++) out.p[i] += this.rest1[i] * k; else place(b); } }
+    if (this.easing > 0) { const k = smooth(0, 1, this.easing), L = this.own_, E = this.rest0, goes = this.swings * (1 - this.easing) * EASES * this.easing * this.easing; for (let b = 1; b < 28; b++) qinvmul(L, b * 4, O, bones.parent[b] * 4, O, b * 4); four(L, 0, O, 0); if (this.easing > 0.6) this.absorbs(L, E); for (let b = 0; b < 28; b++) { still(L, b * 4, E, k); if (goes > 0 && b >= J.thighL) this.spun(L, b * 4, goes);  if (b) qmul(O, b * 4, O, bones.parent[b] * 4, L, b * 4); else four(O, 0, L, 0); if (!b) for (let i = 0; i < 3; i++) out.p[i] += this.rest1[i] * k; else place(b); } }
     if (this.weight < 1) { const w = smooth(0, 1, this.weight); this.fade(O, F, w); for (let k = 0; k < 3; k++) out.p[k] = from.p[k] + (out.p[k] - from.p[k]) * w; for (let b = 1; b < BONES; b++) if (b < 28) place(b); } else this.fading = false;
+    if (pose) {
+      const slow = this.bounds(), L = this.own_, was = this.own2; for (let b = 1; b < 28; b++) qinvmul(L, b * 4, O, bones.parent[b] * 4, O, b * 4);
+      // His back and neck only when pictures are far apart: else his head would nod. All joints of a limb come the same part of their way, so that its end goes where it was going.
+      if (slow) for (let i = 0; i < 5; i++) { const to = LIMBS[i + 1], far = i ? slow : Math.max(slow, ONCE); let most = 1; for (let b = LIMBS[i]; b < to; b++) { const t = apart(L, b * 4, was, b * 4); if (t * most > far) most = far / t; } for (let b = LIMBS[i]; b < to; b++) { if (most < 1) qblend(L, b * 4, was, b * 4, L, b * 4, most); qmul(O, b * 4, O, bones.parent[b] * 4, L, b * 4); place(b); } }
+      was.set(L);
+    }
   }
   /** A joint that the engine or a foot looking for its place turns faster than a man can, in the first pictures, does so in the difference that fades and not in the picture. */
   private absorbs(L: Float32Array, E: Float32Array) {
     const was = this.own1, most = QUICK * this.dt; for (let b = 1; b < 28; b++) { const o = b * 4; four(q1, 0, was, o); q1[0] *= -1; q1[1] *= -1; q1[2] *= -1; qmul(q0, 0, L, o, q1, 0); if (q0[3] < 0) for (let k = 0; k < 4; k++) q0[k] *= -1; const a = 2 * Math.acos(Math.min(1, q0[3])); if (a > most) { const h = -(a - most) / 2, k = Math.sin(h) / Math.sin(a / 2); q0[0] *= k; q0[1] *= k; q0[2] *= k; q0[3] = Math.cos(h); qmul(E, o, E, o, q0, 0); } four(was, o, L, o); }
   }
+  /** How far a joint of his may turn in this picture, in radians, or 0 for any distance. */
+  bounds() { return this.falling >= 0 && this.falling < 0.3 ? Math.min(SEEN * this.dt, ONCE) * (1 + (Math.max(0, this.falling - 0.1) / 0.03) ** 2) : 0; }
+  /** Seconds since the game has thrown him or he has lost his balance. */ private falling = 9;
   /** Turns one bone on by so many pictures of its own movement. */
   private spun(L: Float32Array, o: number, n: number) { const D = this.swing, w = clamp(D[o + 3], -1, 1), a = Math.acos(w), s = Math.sin(a); if (s < 1e-4) return; const b = clamp(a * n, -0.6, 0.6), k = Math.sin(b) / s; q1[0] = D[o] * k; q1[1] = D[o + 1] * k; q1[2] = D[o + 2] * k; q1[3] = Math.cos(b); qmul(L, o, q1, 0, L, o); }
   /** The toes of somebody who lies there are on the ground and not in it: the foot gives at the ankle. */

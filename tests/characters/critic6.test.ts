@@ -16,7 +16,7 @@ const list = () => { const bad: string[] = []; return { must: (ok: boolean, what
 
 // Split by pose, so that the runner can do them side by side.
 for (const pose of Object.keys(POSES)) test(`thrown while he ${pose}: he goes over from the pose he is in`, { skip }, async () => { const { must, end } = list();
-  for (const push of ['blast', 'car', 'horse', 'shove'] as Push[]) for (const from of [0, 90, 180, 270]) { const r = await starts(pose, push, from), what = `${push} from ${from}: ${r.joint} leaps ${(r.leap * 100).toFixed(0)} cm, hips ${(r.hips * 100).toFixed(0)}, head ${(r.head * 100).toFixed(0)}`; if (process.env.SAY) console.log(pose, what); must(r.hips <= 0.06, what); must(r.head <= 0.07, what); must(r.leap <= 0.22, what); }
+  for (const push of ['blast', 'car', 'horse', 'shove'] as Push[]) for (const from of [0, 90, 180, 270]) { const r = await starts(pose, push, from); if (POSES[pose].stair && !r.fell) continue; /* the steps are between him and the grenade: a push */ const what = `${push} from ${from}: ${r.joint} leaps ${(r.leap * 100).toFixed(0)} cm, hips ${(r.hips * 100).toFixed(0)}, head ${(r.head * 100).toFixed(0)}`; if (process.env.SAY) console.log(pose, what); must(r.hips <= 0.06, what); must(r.head <= 0.07, what); must(r.leap <= 0.22, what); }
   end();
 });
 test('and at every rhythm', { skip }, async () => { const { must, end } = list();

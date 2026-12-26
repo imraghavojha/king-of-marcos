@@ -10,6 +10,7 @@ import { surface } from '../../core/surface.ts';
 import { footing, newFooting } from '../../../shared/footing.ts';
 import type { Animator, Shown } from '../players/animator.ts';
 import { B, BONES } from '../players/data.ts';
+import { apart } from './body.ts';
 import { clamp, qblend, qinvmul, qmul, rotate } from '../players/maths.ts';
 import { press } from '../players/hands.ts';
 import { Pose, type Rig } from '../players/skeleton.ts';
@@ -113,6 +114,13 @@ export class Hook {
   update(dt: number, ctx: ClientContext, a: Animator, s: Shown, mount: Object3D) {
     a.flesh = this.awake && !!this.body?.busy; // then the body keeps its own balance and the legs do not correct it, see mass.ts
     this.play(dt, ctx, a, s, mount); if (this.body && dt > 0 && falling(ctx)) this.bed(dt, ctx, a, s, mount);
+    this.seen.set(a.pose.local);
+  }
+  /** Every joint as it was drawn last. */ private readonly seen = new Float32Array(BONES * 4);
+  /** Who has just been thrown lets go of the gun no faster than any other joint of his turns. */
+  private slows(a: Animator, mount: Object3D) {
+    const most = this.body!.body.bounds(), { pose } = a; if (!most) return; let any = false; for (const b of ARMS) { const t = apart(pose.local, b * 4, this.seen, b * 4); if (t > most) { qblend(pose.local, b * 4, this.seen, b * 4, pose.local, b * 4, most / t); any = true; } }
+    if (any) { this.rig.solve(pose); this.grip(a, mount, 0, false); }
   }
   /** However he lies, crawls or gets up, and whoever has him: the floor is asked where his parts are, not where the game has his feet. */
   private bed(dt: number, ctx: ClientContext, a: Animator, s: Shown, mount: Object3D) {
@@ -150,7 +158,7 @@ export class Hook {
     if ((st.floored || st.dead) && !me.stood && !me.busy) this.drops();
     for (const e of this.told) if (e.what !== 'fall' || falling(ctx)) this.tell(e, st); this.told.length = 0;
     if (!me.busy) { this.aim = st.aims; this.leave(dt, a); return; }
-    const armed = a.armed; if (armed) this.keep(a, mount); this.physics!.step(dt, this.pose, this.truth, ground); if (!this.sound()) return; me.after(a.pose); if (!whole(a.pose)) { this.mend(a); this.lose('a limb is nowhere'); return; } const aims = me.rising >= 0 ? st.aims * me.up.gone : st.aims; /* nobody aims from his hands and knees */ this.aim += (aims - this.aim) * (1 - Math.exp(-dt * 22)); if (Math.abs(aims - this.aim) < 0.02) this.aim = aims; if (armed) this.grip(a, mount, this.aim);
+    const armed = a.armed; if (armed) this.keep(a, mount); this.physics!.step(dt, this.pose, this.truth, ground); if (!this.sound()) return; me.after(a.pose); if (!whole(a.pose)) { this.mend(a); this.lose('a limb is nowhere'); return; } const aims = me.rising >= 0 ? st.aims * me.up.gone : st.aims; /* nobody aims from his hands and knees */ this.aim += (aims - this.aim) * (1 - Math.exp(-dt * 22)); if (Math.abs(aims - this.aim) < 0.02) this.aim = aims; if (armed) { this.grip(a, mount, this.aim); this.slows(a, mount); }
     // Fingers of a palm that lies on something. The one that holds the gun keeps holding it.
     for (let i = armed ? 0 : 1; i >= 0; i--) { const h = me.body.hands[i], k = me.rising >= 0 ? me.up.palms[i] : me.body.state === 'off' ? 0 : h.palm * clamp(h.on) / 0.9 * (armed ? 1 - this.aim : 1); if (k > 0.02) { const wall = me.rising < 0 && h.on_ === 'wall'; press(this.rig, a.pose, i ? 'R' : 'L', wall ? 0 : k, wall ? k : 0); }; }
     this.local0.set(a.pose.local); this.root0.set(a.pose.root); this.fade = 0;
@@ -202,5 +210,5 @@ export class Hook {
     qmul(q, 0, gunQ, 0, this.gripQ[i], 0); qblend(q, 0, pose.q, h * 4, q, 0, on); rig.place(pose, h, q, 0); rig.solve(pose, h);
   }
 }
-const ONE = Float32Array.of(0, 0, 0, 1);
+const ONE = Float32Array.of(0, 0, 0, 1), ARMS = [B.upperarmL - 1, B.upperarmL, B.forearmL, B.upperarmR - 1, B.upperarmR, B.forearmR];
 /** A blast that lifts him less than so many metres a second takes his balance and not his feet: he reels, and folds. */ const STAGGERS = 2.2;
