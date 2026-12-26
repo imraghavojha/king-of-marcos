@@ -1,0 +1,11 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1226-0547; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+3 position writes
+14-office-hours 4 1 19409 true  557s yes 151694 player animator at 60 Hz 12 blows 663 cases
+tow 0 
+lift 21 store 2 s216 6822 6827 0.0159 src/sim/army.ts:752 armyTick rise
+float 40 store 2 s260 9332 9341 0.7884 src/sim/kick.ts:267 flying clearance
+jerk 415 site 0 p1 1631 1633 3.1981 src/shared/movement.ts:715 walk change in speed
+through 66 learned 4 p3 18272 18286 0.4687 src/shared/movement.ts:715 walk tree trunk, only drawn
+snap 105 site street p0 4360 4373 0.4902 src/shared/movement.ts:825 walk hip shift
+statue 0 
+slide 16 site in p2 4570 4584 0.2581 src/shared/movement.ts:715 walk ball of shoe
