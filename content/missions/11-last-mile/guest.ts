@@ -29,6 +29,8 @@ const thief = (c: C) => {
   for (let i = 0; i < a.view.count; i++) if (a.view.id[i] === c.counters['her/by']) return a.hp[i] > 0 ? i : -1;
   return -1;
 };
+/** Where she was a moment ago. */
+const last = ({ counters: k }: C): Vec3 | undefined => (k['her/x'] === undefined ? undefined : [k['her/x'], k['her/y'], k['her/z']]);
 export function her(c: C): Vec3 {
   const g = host(c), car = carOf(c), s = state(c);
   if (s === HER.car && car) return lap(car);
@@ -36,7 +38,8 @@ export function her(c: C): Vec3 {
     const i = thief(c), v = g.s.army.view;
     if (i >= 0) return [v.x[i], v.y[i] + 1, v.z[i]];
   }
-  return c.person(NAME)?.position ?? truck(c)?.position ?? areas.porch.center;
+  // Nobody has her and she is nowhere to be seen: then where she was last. The truck they began with is a wreck by now, a kilometre back.
+  return c.person(NAME)?.position ?? last(c) ?? truck(c)?.position ?? areas.porch.center;
 }
 const seat = (c: C, car: Car) => {
   const g = host(c), k = g.s.people.findIndex((p) => p.id === NAME);
@@ -77,10 +80,11 @@ function clears(c: C, at: Vec3) {
 }
 /** She is on her feet where she got down, and walks to the kerb from there. Only where there is no room for her feet she stands a step farther on. */
 const stand = (c: C, from: Vec3) => {
-  const g = host(c), y = g.world.groundHeight(from[0], from[2], from[1] + 1), here = !g.world.blocked(from[0], y + 0.15, from[2], 0.3, 1.6) && Math.abs(y - from[1]) < 2 && !parked(c, from[0], from[2]), to = kerb(c, here ? from : her(c));
+  const g = host(c), y = g.world.groundHeight(from[0], from[2], from[1] + 1), here = !g.world.blocked(from[0], y + 0.15, from[2], 0.3, 1.6) && Math.abs(y - from[1]) < 2 && !parked(c, from[0], from[2]), to = kerb(c, [from[0], y, from[2]]);
   const at = here ? [from[0], y, from[2]] as Vec3 : to;
   c.counters.her = HER.road;
   c.counters['her/down'] = c.tick;
+  [c.counters['her/x'], c.counters['her/y'], c.counters['her/z']] = at;
   if (c.person(NAME)) return;
   c.act({ person: NAME, kind: 'neighbour', at: [at[0], g.world.groundHeight(at[0], at[2], at[1] + 1.5), at[2]] });
   if (Math.hypot(to[0] - at[0], to[2] - at[2]) > 0.5) c.act({ person: NAME, to, pace: 'run' });
@@ -202,6 +206,7 @@ function gallop(c: C) {
     return;
   }
   own(g, i);
+  [counters['her/x'], counters['her/y'], counters['her/z']] = [v.x[i], v.y[i], v.z[i]];
   const clear = c.tick - counters['her/since'] > 75;
   if (clear) a.deck[i] = 0;
   else a.deck[i] = (counters['her/car'] ?? 0) + 1;
