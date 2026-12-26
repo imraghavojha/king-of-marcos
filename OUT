@@ -1,0 +1,152 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+seed 1 712 s
+seed 2 759 s
+seed 3 790 s
+GAME 16-first-day ordinary 4 seed 1: finished 712 s, downs 11, restarts 0, put at the goal 0
+  0 wall: health 100,100,100,100, rounds 135/135,135/135,135/135,135/135
+    149 DOWN 2 at -306,-8,29 rounds 15/110 pistol 15, men within 5 m 0, 15 m 4, 30 m 15, after them 54 of 29, build: 79.4 cooks/spearman 17 | 84.7 assault/manAtArms 3 | 98.0 assault/crossbowman 34 | 106.4 assault/manAtArms 3 | 143.0 assault/knight 34 | 148.5 assault/crossbowman 9
+  177 breach: health 10,66,45,48, rounds 15/135,28/135,7/110,20/135
+    4 DOWN 3 at -307,-8,24 rounds 15/110 pistol 15, men within 5 m 0, 15 m 1, 30 m 16, after them 52 of 29, build: 66.1 assault/penitent 18 | 80.1 assault/crossbowman 34 | 3.2 smiths/levy 34 | 4.4 assault/crossbowman 14
+    14 BROUGHT 0 by the game to -318,-4,46, scene -
+    14 BROUGHT 1 by the game to -318,-4,47, scene -
+    14 BROUGHT 2 by the game to -319,-4,46, scene -
+    14 BROUGHT 3 by the game to -318,-4,48, scene -
+    17 BROUGHT 0 by the game to -318,-4,46, scene -
+    18 BROUGHT 3 by the game to -318,-4,48, scene -
+    19 BROUGHT 1 by the game to -318,-4,47, scene -
+    26 BROUGHT 2 by the game to -319,-4,46, scene -
+    55 BROUGHT 0 by the game to -315,-7,43, scene -
+    55 BROUGHT 1 by the game to -315,-7,40, scene -
+    55 BROUGHT 2 by the game to -315,-7,45, scene -
+    55 BROUGHT 3 by the game to -315,-7,39, scene -
+    65 DOWN 2 at -311,-6,42 rounds 24/110 pistol 9, men within 5 m 0, 15 m 22, 30 m 33, after them 40 of 21, build: 98.0 assault/crossbowman 34 | 106.4 assault/manAtArms 3 | 143.0 assault/knight 34 | 148.5 assault/crossbowman 9 | 63.2 holders/manAtArms 17 | 63.5 holders/spearman 17 | 65.2 holders/levy 11
+    75 DOWN 3 at -310,-7,42 rounds 25/110 pistol 10, men within 5 m 0, 15 m 21, 30 m 34, after them 38 of 21, build: 66.1 assault/penitent 18 | 80.1 assault/crossbowman 34 | 3.2 smiths/levy 34 | 4.4 assault/crossbowman 14 | 69.0 smiths/crossbowman 34 | 74.6 holders/knight 11
+    84 DOWN 0 at -310,-7,41 rounds 15/110 pistol 15, men within 5 m 0, 15 m 19, 30 m 34, after them 38 of 21, build: 160.8 assault/penitent 18 | 162.5 assault/penitent 18 | 62.0 holders/levy 17 | 73.2 smiths/crossbowman 34 | 74.8 holders/levy 17 | 76.6 smiths/crossbowman 34 | 84.2 smiths/crossbowman 10
+    88 BROUGHT 0 by the game to -314,-5,43, scene -
+    88 BROUGHT 1 by the game to -314,-5,40, scene -
+    88 BROUGHT 2 by the game to -314,-5,45, scene -
+    88 BROUGHT 3 by the game to -314,-5,39, scene -
+  283 quad: health 78,45,45,78, rounds 81/210,0/135,13/110,23/110
+  393 hill: health 44,100,100,44, rounds 45/210,0/135,0/110,12/110
+    31 DOWN 0 at -135,-8,1 rounds 0/110 pistol 0, men within 5 m 4, 15 m 14, 30 m 19, after them 24 of 28, build: 73.2 smiths/crossbowman 34 | 74.8 holders/levy 17 | 76.6 smiths/crossbowman 34 | 84.2 smiths/crossbowman 10 | 5.0 smiths/crossbowman 34 | 25.5 hill/pavise 34 | 30.5 hill/spearman 10
+    64 DOWN 1 at -148,-9,11 rounds 15/110 pistol 15, men within 5 m 0, 15 m 3, 30 m 7, after them 23 of 28, build: 77.9 holders/penitent 17 | 81.1 holders/knight 17 | 56.5 quad/street/levy 3 | 8.1 director/knight 34 | 48.7 hill/spearman 25 | 62.3 hill/crossbowman 34 | 63.8 hill/crossbowman 7
+    70 DOWN 3 at -154,-9,4 rounds 5/110 pistol 2, men within 5 m 0, 15 m 0, 30 m 1, after them 18 of 22, build: 3.2 smiths/levy 34 | 4.4 assault/crossbowman 14 | 69.0 smiths/crossbowman 34 | 74.6 holders/knight 11 | 9.1 smiths/crossbowman 34 | 42.7 hill/crossbowman 34 | 69.9 hill/crossbowman 10
+    111 DOWN 0 at -105,-4,5 rounds 0/110 pistol 0, men within 5 m 0, 15 m 1, 30 m 2, after them 23 of 26, build: 84.2 smiths/crossbowman 10 | 5.0 smiths/crossbowman 34 | 25.5 hill/pavise 34 | 30.5 hill/spearman 10 | 87.0 quad/street/levy 17 | 98.7 hill/spearman 25 | 110.9 hill/crossbowman 3
+    111 DOWN 2 at -165,-11,25 rounds 3/110 pistol 3, men within 5 m 2, 15 m 5, 30 m 18, after them 23 of 22, build: 65.2 holders/levy 11 | 83.2 quad/7/levy 17 | 86.7 holders/spearman 17 | 42.8 captain/pilgrims/boss 36 | 43.1 director/crossbowman 9 | 44.6 captain/pilgrims/boss 36 | 111.0 riders/cavalry 19
+    114 DOWN 3 at -130,-7,1 rounds 15/110 pistol 0, men within 5 m 0, 15 m 2, 30 m 10, after them 24 of 18, build: 69.0 smiths/crossbowman 34 | 74.6 holders/knight 11 | 9.1 smiths/crossbowman 34 | 42.7 hill/crossbowman 34 | 69.9 hill/crossbowman 10 | 99.9 hill/crossbowman 34 | 113.5 hill/crossbowman 11
+  541 king: health 45,11,45,45, rounds 18/110,0/210,3/110,45/110
+  680 class: health 100,11,100,45, rounds 15/110,60/210,3/110,45/110
+  712 end: health 100,100,100,100, rounds 15/110,60/210,3/110,45/110
+  wall hurt by assault/crossbowman 145, assault/penitent 54, assault/knight 37, cooks/spearman 34, assault/manAtArms 6
+  breach hurt by smiths/crossbowman 112, holders/levy 45, smiths/levy 34, holders/spearman 34, assault/crossbowman 31, holders/knight 28, holders/manAtArms 17, holders/penitent 17, quad/7/levy 17
+  quad hurt by smiths/crossbowman 68, quad/street/levy 3
+  hill hurt by hill/crossbowman 133, captain/pilgrims/boss 72, hill/pavise 68, hill/spearman 60, director/knight 34, riders/cavalry 19, quad/street/levy 17, director/crossbowman 9
+  king hurt by hill/pavise 34
+  took wall ammo 7, breach ammo 7, breach battleRifle 2, breach heal 1, quad battleRifle 1, quad heal 2, quad ammo 12, hill ammo 13, hill battleRifle 3, king ammo 1, king heal 2
+GAME 16-first-day ordinary 4 seed 2: finished 759 s, downs 10, restarts 0, put at the goal 1
+  0 wall: health 100,100,100,100, rounds 135/135,135/135,135/135,135/135
+    97 DOWN 1 at -314,-7,38 rounds 54/175 pistol 15, men within 5 m 0, 15 m 2, 30 m 16, after them 60 of 29, build: 64.5 assault/penitent 18 | 65.4 assault/manAtArms 21 | 71.9 assault/spearman 25 | 81.2 assault/penitent 17 | 97.2 assault/crossbowman 19
+    138 DOWN 1 at -304,-8,20 rounds 3/175 pistol 0, men within 5 m 0, 15 m 4, 30 m 31, after them 53 of 29, build: 64.5 assault/penitent 18 | 65.4 assault/manAtArms 21 | 71.9 assault/spearman 25 | 81.2 assault/penitent 17 | 97.2 assault/crossbowman 19 | 129.3 assault/crossbowman 34 | 137.7 assault/crossbowman 11
+  171 breach: health 63,44,38,43, rounds 60/135,16/175,33/135,0/135
+    14 BROUGHT 0 by the game to -318,-4,46, scene -
+    14 BROUGHT 1 by the game to -318,-4,47, scene -
+    14 BROUGHT 2 by the game to -319,-4,46, scene -
+    14 BROUGHT 3 by the game to -318,-4,48, scene -
+    16 BROUGHT 2 by the game to -319,-4,46, scene -
+    16 BROUGHT 0 by the game to -318,-4,46, scene -
+    17 BROUGHT 1 by the game to -318,-4,47, scene -
+    19 BROUGHT 0 by the game to -318,-4,46, scene -
+    21 BROUGHT 0 by the game to -318,-4,46, scene -
+    23 BROUGHT 3 by the game to -318,-4,48, scene -
+    23 BROUGHT 2 by the game to -319,-4,46, scene -
+    29 BROUGHT 0 by the game to -318,-4,46, scene -
+    29 BROUGHT 2 by the game to -319,-4,46, scene -
+    58 BROUGHT 0 by the game to -315,-7,43, scene -
+    58 BROUGHT 1 by the game to -315,-7,40, scene -
+    58 BROUGHT 3 by the game to -315,-7,39, scene -
+    62 BROUGHT 2 by the game to -314,-5,45, scene -
+    69 DOWN 3 at -310,-7,41 rounds 15/110 pistol 15, men within 5 m 0, 15 m 16, 30 m 16, after them 32 of 21, build: 44.7 assault/penitent 18 | 64.9 cooks/manAtArms 17 | 93.9 assault/crossbowman 34 | 2.7 assault/crossbowman 34 | 69.2 holders/spearman 9
+    90 BROUGHT 1 by the game to -314,-5,40, scene -
+    90 BROUGHT 3 by the game to -314,-5,39, scene -
+    98 BROUGHT 2 by the game to -314,-5,45, scene -
+  279 quad: health 83,45,45,45, rounds 20/135,28/175,0/135,34/210
+    78 DOWN 1 at -269,-10,20 rounds 40/184 grenadeLauncher 0, men within 5 m 1, 15 m 5, 30 m 21, after them 69 of 27, fade: 137.7 assault/crossbowman 11 | 156.9 assault/crossbowman 34 | 70.8 holders/spearman 17 | 70.9 holders/levy 17 | 50.0 quad/street/looter 24 | 75.3 director/cavalry 40 | 77.8 director/cavalry 36
+  426 hill: health 83,78,74,91, rounds 17/135,10/184,24/135,38/210
+    68 DOWN 0 at -81,-2,-2 rounds 15/110 pistol 15, men within 5 m 0, 15 m 7, 30 m 35, after them 66 of 29, fade: 107.4 assault/knight 17 | 146.4 mass1/manAtArms 3 | 79.4 assault/manAtArms 17 | 97.1 quad/street/levy 17 | 52.3 hill/pavise 34 | 64.0 hill/pavise 34 | 67.8 hill/pavise 15
+    72 DOWN 3 at -94,-3,1 rounds 9/210 pistol 6, men within 5 m 0, 15 m 15, 30 m 33, after them 66 of 24, fade: 69.2 holders/spearman 9 | 79.2 holders/levy 17 | 82.8 holders/penitent 17 | 47.9 quad/street/levy 21 | 48.0 hill/crossbowman 34 | 51.0 hill/pavise 34 | 71.5 hill/pavise 23
+    97 DOWN 1 at -141,-9,16 rounds 0/84 pistol 0, men within 5 m 0, 15 m 5, 30 m 9, after them 70 of 28, fade: 70.9 holders/levy 17 | 50.0 quad/street/looter 24 | 75.3 director/cavalry 40 | 77.8 director/cavalry 36 | 92.8 hill/pavise 34 | 94.2 hill/crossbowman 34 | 97.2 hill/pavise 10
+    110 DOWN 2 at -108,-4,6 rounds 15/110 pistol 15, men within 5 m 0, 15 m 6, 30 m 25, after them 59 of 27, fade: 7.8 assault/crossbowman 34 | 65.0 holders/sergeant 17 | 75.6 quad/street/sergeant 23 | 78.9 quad/street/sergeant 3 | 82.1 hill/pavise 34 | 107.0 hill/crossbowman 34 | 109.9 hill/pavise 6
+    118 DOWN 3 at -135,-8,9 rounds 0/110 pistol 0, men within 5 m 0, 15 m 0, 30 m 0, after them 54 of 22, fade: 82.8 holders/penitent 17 | 47.9 quad/street/levy 21 | 48.0 hill/crossbowman 34 | 51.0 hill/pavise 34 | 71.5 hill/pavise 23 | 116.0 hill/pavise 34 | 117.5 hill/pavise 11
+    124 DOWN 0 at -131,-8,15 rounds 13/110 pistol 10, men within 5 m 0, 15 m 0, 30 m 3, after them 54 of 15, fade: 79.4 assault/manAtArms 17 | 97.1 quad/street/levy 17 | 52.3 hill/pavise 34 | 64.0 hill/pavise 34 | 67.8 hill/pavise 15 | 114.6 hill/crossbowman 34 | 123.6 hill/pavise 23
+  595 king: health 45,44,11,45, rounds 45/110,20/184,7/110,0/110
+  730 class: health 100,44,11,100, rounds 45/110,20/184,7/110,0/110
+  759 end: health 100,100,100,100, rounds 45/110,20/184,7/110,0/110
+  wall hurt by assault/crossbowman 132, assault/penitent 78, assault/knight 68, assault/spearman 25, assault/manAtArms 24, cooks/manAtArms 17, mass1/manAtArms 3
+  breach hurt by assault/crossbowman 68, holders/levy 34, holders/spearman 26, holders/sergeant 17, assault/manAtArms 17, holders/penitent 17
+  quad hurt by director/cavalry 76, quad/street/levy 38, quad/street/sergeant 26, quad/street/looter 24
+  hill hurt by hill/pavise 326, hill/crossbowman 170
+  took wall pumpShotgun 1, wall ammo 6, breach ammo 5, breach heal 1, breach battleRifle 1, quad ammo 14, quad heal 4, quad grenadeLauncher 1, hill ammo 18, hill battleRifle 1, king heal 2
+GAME 16-first-day ordinary 4 seed 3: finished 790 s, downs 16, restarts 2, put at the goal 1
+  0 wall: health 100,100,100,100, rounds 135/135,135/135,135/135,135/135
+    93 DOWN 1 at -318,-7,12 rounds 15/110 pistol 15, men within 5 m 2, 15 m 6, 30 m 18, after them 51 of 29, build: 45.8 assault/penitent 17 | 56.5 assault/crossbowman 34 | 66.8 assault/penitent 18 | 73.1 assault/knight 3 | 76.8 assault/manAtArms 3 | 93.2 assault/crossbowman 25
+    160 DOWN 0 at -316,-7,15 rounds 15/110 pistol 15, men within 5 m 1, 15 m 1, 30 m 5, after them 46 of 29, build: 47.4 assault/knight 17 | 99.8 assault/crossbowman 34 | 106.6 assault/manAtArms 3 | 139.0 assault/crossbowman 34 | 159.8 assault/spearman 12
+    177 DOWN 3 at -308,-8,20 rounds 15/110 pistol 15, men within 5 m 0, 15 m 0, 30 m 7, after them 46 of 24, build: 162.5 assault/crossbowman 34 | 174.2 assault/crossbowman 34 | 177.5 assault/crossbowman 32
+    197 DOWN 0 at -338,-6,49 rounds 44/110 pistol 14, men within 5 m 1, 15 m 2, 30 m 7, after them 47 of 23, build: 47.4 assault/knight 17 | 99.8 assault/crossbowman 34 | 106.6 assault/manAtArms 3 | 139.0 assault/crossbowman 34 | 159.8 assault/spearman 12 | 192.3 riders/cavalry 40 | 197.4 riders/cavalry 5
+  200 breach: health 0,21,32,45, rounds 44/110,30/110,42/135,15/110
+    1 DOWN 1 at -323,-7,48 rounds 30/110 pistol 15, men within 5 m 3, 15 m 11, 30 m 14, after them 47 of 24, build: 73.1 assault/knight 3 | 76.8 assault/manAtArms 3 | 93.2 assault/crossbowman 25 | 171.9 assault/crossbowman 34 | 182.9 riders/cavalry 40 | 183.1 assault/crossbowman 5 | 1.0 riders/cavalry 21
+    5 DOWN 3 at -328,-6,53 rounds 3/110 pistol 3, men within 5 m 2, 15 m 4, 30 m 10, after them 43 of 20, build: 162.5 assault/crossbowman 34 | 174.2 assault/crossbowman 34 | 177.5 assault/crossbowman 32 | 3.7 riders/cavalry 40 | 5.3 riders/cavalry 5
+    6 DOWN 2 at -311,-8,28 rounds 15/110 pistol 15, men within 5 m 1, 15 m 5, 30 m 19, after them 43 of 14, build: 96.2 assault/knight 17 | 112.5 assault/spearman 17 | 155.0 assault/crossbowman 34 | 5.5 assault/crossbowman 32
+    8 RESTART, rounds 126/210,151/210,81/135,126/210
+    21 BROUGHT 0 by the game to -318,-4,46, scene -
+    21 BROUGHT 1 by the game to -318,-4,47, scene -
+    21 BROUGHT 2 by the game to -319,-4,46, scene -
+    21 BROUGHT 3 by the game to -318,-4,48, scene -
+    24 BROUGHT 0 by the game to -318,-4,46, scene -
+    25 BROUGHT 2 by the game to -319,-4,46, scene -
+    26 BROUGHT 0 by the game to -318,-4,46, scene -
+    27 BROUGHT 3 by the game to -318,-4,48, scene -
+    27 BROUGHT 2 by the game to -319,-4,46, scene -
+    28 BROUGHT 1 by the game to -318,-4,47, scene -
+    28 BROUGHT 0 by the game to -318,-4,46, scene -
+    30 BROUGHT 2 by the game to -319,-4,46, scene -
+    31 BROUGHT 3 by the game to -318,-4,48, scene -
+    35 BROUGHT 0 by the game to -318,-4,46, scene -
+    35 BROUGHT 1 by the game to -318,-4,47, scene -
+    35 BROUGHT 2 by the game to -319,-4,46, scene -
+    36 BROUGHT 3 by the game to -318,-4,48, scene -
+    56 BROUGHT 0 by the game to -315,-7,43, scene -
+    56 BROUGHT 1 by the game to -315,-7,40, scene -
+    56 BROUGHT 2 by the game to -315,-7,45, scene -
+    56 BROUGHT 3 by the game to -315,-7,39, scene -
+    86 BROUGHT 1 by the game to -314,-5,40, scene -
+    88 BROUGHT 2 by the game to -314,-5,45, scene -
+    90 BROUGHT 1 by the game to -313,-5,44, scene -
+  307 quad: health 100,66,49,100, rounds 118/210,93/210,2/135,60/210
+    58 DOWN 1 at -292,-9,32 rounds 0/110 pistol 0, men within 5 m 5, 15 m 14, 30 m 22, after them 46 of 23, fade: 65.5 holders/manAtArms 17 | 77.9 holders/knight 17 | 8.9 quad/street/levy 17 | 33.3 quad/street/manAtArms 3 | 53.2 quad/street/levy 17 | 55.3 quad/street/levy 17 | 57.7 quad/street/levy 12
+  370 hill: health 100,0,100,13, rounds 44/210,0/110,9/135,0/210
+    98 DOWN 2 at -148,-9,7 rounds 15/110 pistol 15, men within 5 m 0, 15 m 1, 30 m 2, after them 29 of 28, fade: 65.9 holders/penitent 17 | 80.4 holders/levy 17 | 80.4 holders/knight 17 | 78.6 bows/crossbowman 34 | 83.9 hill/pavise 34 | 84.4 hill/hookman 11 | 98.2 hill/pavise 21
+    107 DOWN 0 at -149,-9,11 rounds 0/110 pistol 0, men within 5 m 0, 15 m 1, 30 m 1, after them 30 of 24, fade: 139.0 assault/crossbowman 34 | 159.8 assault/spearman 12 | 192.3 riders/cavalry 40 | 197.4 riders/cavalry 5 | 90.0 hill/knight 34 | 91.9 hill/knight 34 | 107.1 hill/pavise 32
+    111 DOWN 1 at -156,-10,12 rounds 5/110 pistol 5, men within 5 m 0, 15 m 1, 30 m 3, after them 30 of 20, fade: 8.9 quad/street/levy 17 | 33.3 quad/street/manAtArms 3 | 53.2 quad/street/levy 17 | 55.3 quad/street/levy 17 | 57.7 quad/street/levy 12 | 31.0 hill/hookman 11 | 111.1 hill/pavise 34
+    128 DOWN 2 at -146,-9,11 rounds 9/110 pistol 9, men within 5 m 0, 15 m 0, 30 m 0, after them 30 of 27, fade: 80.4 holders/knight 17 | 78.6 bows/crossbowman 34 | 83.9 hill/pavise 34 | 84.4 hill/hookman 11 | 98.2 hill/pavise 21 | 127.1 hill/crossbowman 34 | 128.4 hill/pavise 11
+    165 DOWN 3 at -136,-9,11 rounds 0/110 pistol 0, men within 5 m 0, 15 m 1, 30 m 8, after them 37 of 23, fade: 42.9 captain/redBoar/boss 36 | 44.8 smiths/manAtArms 17 | 48.4 bows/crossbowman 34 | 121.3 hill/crossbowman 34 | 133.9 hill/pavise 34 | 162.9 hill/crossbowman 34 | 164.7 hill/pavise 10
+    165 DOWN 1 at -159,-9,-3 rounds 0/110 pistol 0, men within 5 m 4, 15 m 4, 30 m 7, after them 38 of 20, fade: 111.1 hill/pavise 34 | 134.9 quad/street/spearman 25 | 135.0 quad/street/manAtArms 3 | 137.1 quad/street/spearman 25 | 137.7 quad/street/manAtArms 20 | 139.3 quad/street/manAtArms 3 | 164.9 letters/spearman 2
+    171 DOWN 0 at -137,-9,8 rounds 0/110 pistol 0, men within 5 m 0, 15 m 2, 30 m 5, after them 29 of 16, fade: 90.0 hill/knight 34 | 91.9 hill/knight 34 | 107.1 hill/pavise 32 | 148.5 hill/crossbowman 34 | 167.4 hill/hookman 11 | 170.1 hill/pavise 34 | 171.5 hill/crossbowman 11
+    187 DOWN 2 at -132,-7,6 rounds 0/110 pistol 0, men within 5 m 2, 15 m 4, 30 m 10, after them 27 of 14, fade: 183.6 hill/hookman 10 | 184.1 hill/hookman 10 | 184.6 hill/hookman 10 | 185.1 hill/hookman 10 | 185.6 hill/hookman 10 | 186.1 hill/hookman 10 | 186.6 hill/hookman 7
+    189 RESTART, rounds 126/210,146/210,81/135,126/210
+  610 king: health 100,32,100,66, rounds 64/210,86/210,29/135,38/210
+  760 class: health 100,32,100,100, rounds 64/210,86/210,29/135,38/210
+  790 end: health 100,100,100,100, rounds 64/210,86/210,29/135,38/210
+  wall hurt by assault/crossbowman 300, riders/cavalry 85, assault/knight 37, assault/penitent 35, assault/spearman 29, assault/manAtArms 6
+  breach hurt by riders/cavalry 66, holders/knight 34, assault/crossbowman 32, holders/manAtArms 17, holders/penitent 17, holders/levy 17, light/manAtArms 13
+  quad hurt by quad/street/levy 63, captain/redBoar/boss 36, bows/crossbowman 34, smiths/manAtArms 17, quad/street/manAtArms 3
+  hill hurt by hill/pavise 244, hill/crossbowman 181, hill/hookman 111, hill/knight 68, quad/street/spearman 50, bows/crossbowman 34, hill/sergeant 34, quad/street/manAtArms 26, letters/spearman 2
+  took wall ammo 10, wall heal 1, breach heal 1, breach ammo 1, quad heal 1, quad ammo 2, hill heal 1, hill ammo 20, hill battleRifle 1, king heal 1
+
+SUM 16-first-day ordinary 4: 3 games, finished 3, mean 754 s, downs in ten minutes 2.45 (whole crew 9.82), restarts 2, most in one act of one game 1, put at the goal 2
+SUM   wall: 182 s, downs 7, restarts 0, longest dry 9 s, over ten seconds in 0 games
+SUM   breach: 107 s, downs 8, restarts 1, longest dry 9 s, over ten seconds in 0 games
+SUM   quad: 107 s, downs 2, restarts 0, longest dry 9 s, over ten seconds in 0 games
+SUM   hill: 186 s, downs 20, restarts 1, longest dry 10 s, over ten seconds in 0 games
+SUM   king: 141 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   class: 31 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   end: 0 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
