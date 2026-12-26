@@ -12,6 +12,8 @@ const BESIDE = 0.32;
 const TOGETHER = 0.13;
 /** A post may stand this much before the first step. */
 const END = 0.15;
+/** Beside a rail there is room for whoever walks there: a body is 0.66 m wide. Where less would be left, the rail stays a picture. */
+const FREE = 0.8;
 const UP = 0.3; // under this it is a string, a tread or a kerb
 
 interface Strip { x0: number; x1: number; z0: number; z1: number; top: number; low: number; glass: boolean; owner: number }
@@ -78,8 +80,45 @@ export function stairRails(panels: Panel[], meshes: Record<string, MeshData>, or
       }
     }
   });
+  // One after the other: with one of two rails gone, the other may have room enough.
+  for (let i = 0; i < taken.length;) if (closesWay(panels, taken, i)) { taken.splice(i, 1); made--; } else i++;
   for (const { owner, rail } of taken) (panels[owner].furniture ??= []).push(rail);
   return made;
+}
+
+/** Would this rail shut a way that is open in the picture? Beside it, past its ends, over a low wall it stands on, between two flights side by side, and in the middle of a wide one. */
+function closesWay(panels: Panel[], taken: { owner: number; rail: Furniture }[], me: number): boolean {
+  const { rail: r } = taken[me], sp = Math.sin(r.pitch ?? 0), cp = Math.cos(r.pitch ?? 0), s = Math.sin(r.yaw), c = Math.cos(r.yaw), [thick, tall, long] = r.half, reach = long + FREE + 0.3;
+  const close = (q: { center: readonly number[]; half: readonly number[] }) => Math.hypot(q.center[0] - r.center[0], q.center[2] - r.center[2]) < reach + Math.hypot(q.half[0], q.half[2]) && Math.abs(q.center[1] - r.center[1]) < long + tall + 1 + Math.hypot(...q.half);
+  const walls = panels.filter((p) => !['floor', 'roof', 'stair', 'door'].includes(p.kind) && close(p)), things: Furniture[] = [...panels.flatMap((p) => p.furniture ?? []), ...taken.filter((_, i) => i !== me).map((q) => q.rail)].filter(close);
+  const within = (q: { center: readonly number[]; half: readonly number[]; yaw: number; pitch?: number; opening?: readonly number[] | null }, x: number, y: number, z: number) => {
+    const dx = x - q.center[0], dy = y - q.center[1], dz = z - q.center[2], a = Math.cos(q.yaw), b = Math.sin(q.yaw), e = Math.cos(q.pitch ?? 0), f = Math.sin(q.pitch ?? 0);
+    const u = dx * a - dz * b, v = dx * b + dz * a, h = dy * e + v * f, w = v * e - dy * f, o = q.opening;
+    return Math.abs(u) < q.half[0] && Math.abs(h) < q.half[1] && Math.abs(w) < q.half[2] && !(o && u > o[0] && u < o[2] && h > o[1] && h < o[3]);
+  };
+  const shut = (x: number, y: number, z: number) => walls.some((p) => within(p as never, x, y, z)) || things.some((f) => within(f, x, y, z));
+  /** The upper face of a flat panel over a place, or null beside it. */
+  const over = (p: Panel, x: number, z: number) => { const dx = x - p.center[0], dz = z - p.center[2], a = Math.cos(p.yaw), b = Math.sin(p.yaw), e = Math.cos(p.pitch), v = dx * b + dz * a; return Math.abs(dx * a - dz * b) < p.half[0] && Math.abs(v) < p.half[2] * e ? p.center[1] + (p.half[1] - v * Math.sin(p.pitch)) / e : null; };
+  /** The height of the floor or step under a place, if there is one a person could stand on. Where it ends, the way ends. */
+  const flats = panels.filter((p) => ['floor', 'roof', 'stair'].includes(p.kind) && close(p));
+  const step = (x: number, y: number, z: number) => { let best = -Infinity; for (const p of flats) { const h = over(p, x, z); if (h !== null && h < y + 0.3 && h > best) best = h; } return best; };
+  /** Metres free from here, at knee and at hip. A door is open over its whole width, so only what stands beside it counts. */
+  const free = (x: number, y: number, z: number, dx: number, dz: number) => { for (let d = 0.03; d < FREE; d += 0.05) if (shut(x + dx * d, y - tall * 0.3, z + dz * d) || shut(x + dx * d, y + tall * 0.6, z + dz * d) || step(x + dx * d, y, z + dz * d) < y - tall - 0.7) return d; return FREE; };
+  const n = Math.max(3, Math.ceil(long / 0.3)); let low = 0, split = 0;
+  for (let i = 0; i <= n; i++) {
+    const t = ((i / n) * 2 - 1) * long * 0.97, x = r.center[0] + t * cp * s, y = r.center[1] - t * sp, z = r.center[2] + t * cp * c;
+    // Less than a hand's breadth is a rail on its wall, and there is no way between the two.
+    for (const side of [1, -1]) { const f = free(x + side * thick * c, y, z - side * thick * s, side * c, -side * s); if (f < FREE && f > 0.25) return true; }
+    // Two flights side by side: people turn round its end and climb across from one to the other.
+    for (const side of [1, -1]) for (const d of [0.15, 0.35, 0.55]) { const X = x + side * d * c, Z = z - side * d * s; if (flats.some((p) => p.kind === 'stair' && Math.abs(p.pitch) > 0.1 && Math.cos(p.yaw - r.yaw) * p.pitch * (r.pitch ?? 0) < 0 && over(p, X, Z) !== null && Math.abs(over(p, X, Z)! - (y - tall)) < 1.2)) return true; }
+    // In the middle of a wide flight: whoever comes straight out of a door, and every rider, runs into its end.
+    if ([1, -1].every((side) => [0.3, 0.6, FREE].every((d) => { const X = x + side * d * c, Z = z - side * d * s; return flats.some((p) => { const h = p.kind === 'stair' ? over(p, X, Z) : null; return h !== null && Math.abs(h - (y - tall)) < 0.45; }); }))) split++;
+    // A low wall between two flights is climbed over: the wall is solid already, and the rail on top would make it a high one.
+    if ([0, 0.12, -0.12].some((u) => walls.some((p) => within(p as never, x + u * c, y - tall * 0.6, z - u * s))) && ![0, 0.12, -0.12].some((u) => walls.some((p) => within(p as never, x + u * c, y + tall * 0.9, z - u * s)))) low++;
+  }
+  if (low > n / 2 || split > n / 2) return true;
+  for (const end of [1, -1]) { const t = end * long, f = free(r.center[0] + t * cp * s, r.center[1] - t * sp, r.center[2] + t * cp * c, end * s, end * c); if (f < FREE && f > 0.1) return true; }
+  return false;
 }
 
 /** Steps built one by one, each a block of its own, with a piece of sloping handrail on every other one: a body for each piece. */

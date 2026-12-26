@@ -10,7 +10,9 @@ python3 -c "import fontTools" 2> /dev/null || python3 -m pip install -q --break-
 from=$(readlink -f assets/built); rm assets/built; mkdir -p assets/built/city/buildings
 for f in "$from"/*; do [ "${f##*/}" = city ] || ln -s "$f" assets/built/; done
 for f in "$from"/city/*; do [ "${f##*/}" = buildings ] || ln -s "$f" assets/built/city/; done
-for f in "$from"/city/buildings/*; do [ "${f##*/}" = tiles ] || ln -s "$f" assets/built/city/buildings/; done
+for f in "$from"/city/buildings/*; do case ${f##*/} in tiles|heroes) ;; *) ln -s "$f" assets/built/city/buildings/;; esac; done
+# A folder of links: rails-now.ts puts new files beside them and changes none of the machine's own.
+mkdir assets/built/city/buildings/heroes; for f in "$from"/city/buildings/heroes/*; do ln -s "$f" assets/built/city/buildings/heroes/; done
 cp -R "$from/city/buildings/tiles" assets/built/city/buildings/tiles
 run="node --experimental-strip-types --no-warnings"
 # The recreation center drew its stairs too steep: its rails lie right only in the new mesh.

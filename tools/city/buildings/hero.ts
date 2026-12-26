@@ -384,7 +384,7 @@ export async function buildHero(slug: string, id: number): Promise<BuiltHero> {
     far: far.length ? distant.solid.finish() : await outline(near),
   };
   for (const m of Object.values(meshes)) for (let i = 0; i < m.position.length; i++) m.position[i] = tidy(m.position[i]);
-  stairRails(panels, meshes, info.origin);
+  if (!process.env.WITHOUT_RAILS && !(slug in overrides.noRails)) stairRails(panels, meshes, info.origin); // WITHOUT_RAILS: they come by rails-now.ts afterwards
   await lightInterior(meshes.inside, fittings);
   const sets: Record<string, [number, number][]> = {};
   found.forEach((f, i) => { let up: Node | null = f.node, set: string | undefined; while (up && !set) { set = (up.getExtras() as Props).set; up = up.getParentNode(); } if (!set) return; const runs = (sets[set] ??= []), last = runs[runs.length - 1]; if (last && last[0] + last[1] === i) last[1]++; else runs.push([i, 1]); });
