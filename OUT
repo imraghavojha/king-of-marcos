@@ -1,0 +1,4 @@
+Machine at fc27be141 of 2026-12-26 11:28, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+GAME {"mission":"02-toll-road","crew":4,"seed":1,"ended":true,"minutes":11.8,"downs":0,"last":"","stopped":"","own":[],"acts":{"line":19,"strip":97,"ines":129,"batteries":132,"fare":65,"gate":93,"stall":55,"out":73,"motel":47}}
+GAME {"mission":"02-toll-road","crew":4,"seed":2,"ended":true,"minutes":13.08,"downs":3,"last":"","stopped":"","own":[],"acts":{"line":19,"strip":101,"ines":143,"batteries":119,"fare":137,"gate":68,"stall":61,"out":90,"motel":47}}
+GAME {"mission":"02-toll-road","crew":4,"seed":3,"ended":true,"minutes":14.38,"downs":1,"last":"","stopped":"","own":[],"acts":{"line":19,"strip":88,"ines":209,"batteries":138,"fare":135,"gate":101,"stall":44,"out":67,"motel":63}}
