@@ -41,3 +41,34 @@ test('the arrows of mission 1 stick in the sheet metal, head first', { skip: car
     assert.ok(deep > 0.01 && deep < 0.06, `${n.key}: its head is ${deep.toFixed(3)} m deep in the first thing it meets`);
   }
 });
+
+/** What a mission shows at the beginning of an act, and the ground of the simulation under it. */
+async function shown(id: string, act: string) {
+  const { levelFor } = await import('../../tools/lab/level.ts'), { Session } = await import('../../src/lab/session.ts'), { Stage } = await import('../../tools/lab/witness.ts'), { loadScore } = await import('../../src/client/stage/missions.ts');
+  const session = new Session({ mission: id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }], act }, (await levelFor(id))()), stage = new Stage((await loadScore(id))!), p = session.game.s.players[0];
+  let notes: Note[] = [];
+  for (let seq = 1; seq <= 30; seq++) { const { snapshot, events } = session.step([{ seq, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, buttons: 0, weaponSlot: 0 }], [p.yaw, 0]); notes = stage.read(session.game, snapshot, events).notes; }
+  return { find: (key: string) => { const n = notes.find((n) => n.key === key); assert.ok(n, `${id}, ${act}: no ${key}`); return n; }, notes, floor: ([x, y, z]: Vec3) => session.game.world.groundHeight(x, z, y + 0.65) };
+}
+/** Each thing: how high its own zero lies above the ground (a lamp 0, a lamp on a post 1.35, bread half its height). */
+const STAND: [string, string, Record<string, number>][] = [
+  ['01-quiet-hours', 'home', { 'life/gift0': 0.06, 'life/gift1': 0, 'life/gift5': 0 }],
+  ['02-toll-road', 'strip', { heapLightdoors: 0, heapLightchest: 0, heapLightgas: 0 }],
+  ['03-dine-in', 'among', { load0: 0, load1: 0.48, load2: 0.96 }],
+  ['03-dine-in', 'house', { bookLeft: 0 }],
+  ['03-dine-in', 'wash', { tubLamp: 0 }],
+  ['05-still-water', 'shore', { lobby0: 0, lobby1: 0, lobby2: 0, lobby3: 0, lobby4: 0, lobby5: 0, lobby6: 0 }],
+  ['07-high-water', 'water', { hireLamp: 0 }],
+  ['08-command-performance', 'queue', { paid2: 0.065, shoeLamp: 0, landing0: 0, landing1: 0, landing2: 0, landing3: 0, landing4: 0, landing5: 0, landing6: 0, landing7: 0, landing8: 0, landing9: 0 }],
+  ['16-first-day', 'hill', { 'life/lesson/bag5': 0, 'life/lesson/bag8': 0 }],
+];
+for (const [id, act, things] of STAND) test(`small things stand on something: ${id}, ${act}`, { skip: city }, async () => {
+  const s = await shown(id, act), wrong: string[] = [];
+  for (const [key, high] of Object.entries(things)) {
+    // `ground` lets the stage put it down itself, but only within 2.5 m.
+    const n = s.find(key), at = n.position as Vec3, floor = s.floor(at), off = n.ground ? (Math.abs(floor - at[1]) < 2.5 ? 0 : 9) : at[1] - high - (key.startsWith('load') || key.startsWith('way') ? s.floor([at[0], at[1] - high, at[2]]) : floor);
+    if (Math.abs(off) > 0.045) wrong.push(`${key} ${off.toFixed(2)} m`);
+  }
+  assert.deepEqual(wrong, []);
+  for (const n of s.notes) if (n.model === 'wetPrint' && n.key.startsWith('wet')) assert.ok(Math.abs(s.floor(n.position as Vec3) - (n.position as Vec3)[1]) < 2.5, `${n.key} hangs in the air`);
+});

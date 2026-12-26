@@ -87,8 +87,8 @@ function english(f: Frame) {
   if (t > 9 && t < 15 && !gone && !has(f, 'english', 'spoiled')) f.put('life/english/reads', 'leaf', f.at(DESK, 0, 1.12, -0.75), { pitch: 1.1 });
   // Outside the south door stands a lamp, and what one leaves there before one goes in. By now that is known here.
   const door: Vec3 = [-303.3, -7.3, 2.9];
-  f.lamp('life/english/door', door, true, 120);
-  for (let i = 0; i < 3; i++) f.put('life/english/left' + i, i === 1 ? 'shield' : 'helmet', f.at(door, 0.5 + 0.42 * i, i === 1 ? 0.35 : 0.02, -0.1), { yaw: i * 1.7, pitch: i === 1 ? 1.2 : 0, ground: i !== 1 });
+  f.lamp('life/english/door', f.at(door, 0, -0.055), true, 120);
+  for (let i = 0; i < 3; i++) f.put('life/english/left' + i, i === 1 ? 'shield' : 'helmet', f.at(door, 0.5 + 0.42 * i, i === 1 ? 0.01 : 0.02, -0.1), { yaw: i * 1.7, pitch: i === 1 ? 1.2 : 0, ground: i !== 1 });
   if (gone) f.put('life/english/helmet', 'helmet', f.at(DESK, 0.05, 0.77, 0.45), { yaw: 0.6 });
 }
 
@@ -123,7 +123,7 @@ function lesson(f: Frame) {
   const [t, n] = now(f, 'lesson'), over = has(f, 'lesson', 'spoiled'), end = has(f, 'lesson', 'ends');
   // A door out of Comal for a blackboard, chairs out of Flowers, and sandbags where one would expect them.
   f.put('life/lesson/slate', 'doorSlate', f.at(SLATE, 0.09, 0.115, -0.48), { yaw: -Math.PI / 2 });
-  f.put('life/lesson/prop', 'plank', f.at(SLATE, 0.5, 0.5), { yaw: Math.PI / 2, pitch: 0.9, size: 0.6 });
+  f.put('life/lesson/prop', 'plank', f.at(SLATE, 0.5, 0.98), { yaw: Math.PI / 2, pitch: 0.9, size: 0.6 });
   // Broken off, half a sign stays there for good. A lesson that ended leaves all of it.
   chalk(f, 'life/lesson/hers', end ? 9 : over ? 4 : Math.floor(clamp(t / 13) * 9), 0);
   if (end || (!over && t > 20)) chalk(f, 'life/lesson/his', end ? 9 : Math.floor(clamp((t - 21) / 11) * (6 + (n % 4))), 0.55);
@@ -133,7 +133,7 @@ function lesson(f: Frame) {
     f.put('life/lesson/chair' + i, 'chair', f.at(at, thrown ? 0.3 : 0.06, thrown ? 0.22 : 0), { yaw: -Math.PI / 2 + (thrown ? i * 1.1 : 0.06 * Math.sin(i * 4)), pitch: thrown ? 1.5 : 0, ground: !thrown });
     if (end && i < 4) f.put('life/lesson/sword' + i, 'laid', f.at(at, -0.1, 0, 0.1), { yaw: 1.4 + 0.2 * i, ground: true });
   }
-  for (let i = 0; i < 9; i++) f.put('life/lesson/bag' + i, 'bag', f.at(SLATE, 0.35 + 0.1 * (i % 2), i > 4 ? 0.3 : 0, -2.6 + (i % 5) * 1.25 + (i > 4 ? 0.6 : 0)), { yaw: 1.5 + 0.2 * Math.sin(i * 5), ground: i < 5 });
+  for (let i = 0; i < 9; i++) f.put('life/lesson/bag' + i, 'bag', f.at(SLATE, 0.35 + 0.1 * (i % 2), 0, -2.6 + (i % 5) * 1.25 + (i > 4 ? 0.6 : 0)), { yaw: 1.5 + 0.2 * Math.sin(i * 5), ground: true });
   f.lamp('life/lesson/lamp', f.at(SLATE, -0.2, 0, 0.9), !over, 110);
 }
 

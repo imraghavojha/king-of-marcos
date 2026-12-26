@@ -193,7 +193,7 @@ export const people: Action[] = [
   { person: 'gardener', kind: 'student', at: [RICE.edge[0], -41, RICE.edge[1]] },
   { person: 'angler', kind: 'neighbour', at: [ANGLER.seat[0], -40.36, ANGLER.seat[1]] },
   // One of the two has made up his mind about this at least.
-  { reward: 'crossbow', at: [HEAP[0] - 1.1, -40, HEAP[1] + 0.3] },
+  { reward: 'crossbow', at: [HEAP[0] - 1.1, -39.33, HEAP[1] + 0.3] },
 ];
 const at = ([x, z]: P, y: number): Vec3 => [x, y, z];
 const told = (signal: string): Action => ({ signal });

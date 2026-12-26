@@ -101,15 +101,17 @@ function passes(f: Frame, at: (p: Vec3) => Vec3, yaw: number, _pitch: number) {
 
 function shore(f: Frame) {
   f.put('boothPost', 'post', booth);
-  f.lamp('boothLamp', f.at(booth, 0, 1.3), !f.has('booth/bolts') && (!f.has('booth/dark') || latest(f, 'booth/light', 'booth/dark')), 90);
+  f.lamp('boothLamp', f.at(booth, 0, 1.352), !f.has('booth/bolts') && (!f.has('booth/dark') || latest(f, 'booth/light', 'booth/dark')), 90);
   if (!f.is(...EARLY)) return;
   // Bare feet, wet, from the car park to the door on the hill. They lead there and not back.
-  for (let i = 0; i < 48; i++) {
+  // The straight line crosses the water and then the hill: no prints there, they would hang in the air.
+  for (let i = 0; i < 32; i++) {
+    if (i > 19 && i < 28) continue;
     const k = Math.min(TRAIL.length - 2, Math.floor((i / 48) * (TRAIL.length - 1))), u = (i / 48) * (TRAIL.length - 1) - k;
     f.put('wet' + i, 'wetPrint', f.at(mix(TRAIL[k], TRAIL[k + 1], u), i % 2 ? 0.14 : -0.14), { ground: true, yaw: face(TRAIL[k], TRAIL[k + 1]), size: 0.8 });
   }
-  // In front of the tanks, one for each of them.
-  if (!f.has('room/slides')) for (let i = 0; i < 7; i++) f.lamp('lobby' + i, hall(-9 + i * 1.7, 0.23, 1.2 + (i % 2) * 0.5), true, i % 2 ? 0 : 120);
+  // In front of the tanks, one for each of them. From the fourth on they stand on the two lowest steps of the stairs.
+  if (!f.has('room/slides')) for (let i = 0; i < 7; i++) f.lamp('lobby' + i, hall(-9 + i * 1.7, ...(i < 3 ? [0.23, i % 2 ? 0.9 : 0.4] : i % 2 ? [0.647, 0] : [0.455, -1]) as [number, number]), true, i % 2 ? 0 : 120);
   f.lamp('hillLamp', hall(-0.1, FLOOR, 7.4), true, 130);
   // Four boards across a side way that leads nowhere.
   if (f.active('boards')) for (let i = 0; i < 4; i++) f.put('board' + i, 'propTimber', hall(32.2 + (i % 2) * 0.05, 0.55 + i * 0.52, 3.5), { yaw: HALL + Math.PI / 2, roll: [0.05, -0.09, 0.03, -0.14][i], size: 0.55 });

@@ -567,7 +567,7 @@ export const highWater: Score = (f) => {
   }
   // ---- The river centre: one warm lamp, and water coming off the roof
   for (let i = 0; i < 4; i++) f.put('gutter' + i, 'spray', f.at('breezeway', 1.26 * i - 1.8, 2.1 - ((f.t * 1.4 + i * 0.3) % 1)), { size: 1.05 });
-  f.lamp('hireLamp', f.at('hire', 0.6, 1.02, 0.4), true, 900);
+  f.lamp('hireLamp', f.at('hire', 0.6, 0, 0.4), true, 900);
   f.light('breezeFire', f.at('breezeway', 0, 0.7), 1700 * flicker(f, 9), 12, FIRE);
   for (let i = 0; i < 5; i++) f.put('tube' + i, 'tube', f.at('hire', i * 0.9 - 1.8, 1.72, 1.5), { yaw: 0.2 });
   // Under the oaks and on both banks: shelters of what was in the shed.
