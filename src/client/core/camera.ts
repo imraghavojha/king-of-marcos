@@ -646,6 +646,8 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
   /** A checkpoint can replay the very same piece and hit ID. Forget the old fall and the player's override of that one shot. */
   resetImpacts() {
     this.strike = this.shoving = this.culprit = this.down = this.turned = null;
+    this.touch = 9; this.steps = this.threw = this.known = false;
+    this.riders.clear();
     this.pushed = [0, 0];
     this.finds = new Strikes();
     this.blowLens = new BlowLens();

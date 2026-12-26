@@ -144,3 +144,15 @@ for (const [kmh, offset, what] of [[13, 0, 'shove'], [18, 1.15, 'stagger']] as c
   }
   assert.ok(height <= 2.6 && turn < Math.PI / 2 && edge <= 1 && late === 0, `height ${height}, turn ${turn}, head ${edge}, fall mix ${late}`);
 });
+
+test('restoring after a hit immediately protects the view of an approaching car again', () => {
+  const { camera, run } = lying();
+  run(0.1, false);
+  camera.touched({ what: 'fall', cause: 'vehicle' });
+  run(0.05, true);
+  camera.resetImpacts();
+  camera.others = { tick: 30, vehicles: [{ id: 8, kind: 'sedan', position: [0, 0, 7], velocity: [0, 0, -11], rotation: [0, 0, 0, 1] }] } as never;
+  run(0.1, false);
+  assert.equal(camera.culprit?.id, 8);
+  assert.ok(camera.culprit?.whole);
+});
