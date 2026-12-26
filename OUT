@@ -1,0 +1,299 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: 01-quiet-hours looks the same to somebody who joins late as to somebody who was there
+ok 1 - 01-quiet-hours looks the same to somebody who joins late as to somebody who was there
+  ---
+  duration_ms: 15679.356906
+  type: 'test'
+  ...
+# Subtest: 01-quiet-hours holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+ok 2 - 01-quiet-hours holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+  ---
+  duration_ms: 0.138976
+  type: 'test'
+  ...
+# Subtest: 01-quiet-hours goes on the same way every time a checkpoint in the middle of an act is loaded
+ok 3 - 01-quiet-hours goes on the same way every time a checkpoint in the middle of an act is loaded
+  ---
+  duration_ms: 9577.378814
+  type: 'test'
+  ...
+# Subtest: 09-top-down looks the same to somebody who joins late as to somebody who was there
+ok 4 - 09-top-down looks the same to somebody who joins late as to somebody who was there
+  ---
+  duration_ms: 21726.496909
+  type: 'test'
+  ...
+# Subtest: 09-top-down holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+ok 5 - 09-top-down holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+  ---
+  duration_ms: 0.187544
+  type: 'test'
+  ...
+# Subtest: 09-top-down goes on the same way every time a checkpoint in the middle of an act is loaded
+ok 6 - 09-top-down goes on the same way every time a checkpoint in the middle of an act is loaded
+  ---
+  duration_ms: 23548.238665
+  type: 'test'
+  ...
+# Subtest: 02-toll-road looks the same to somebody who joins late as to somebody who was there
+ok 7 - 02-toll-road looks the same to somebody who joins late as to somebody who was there
+  ---
+  duration_ms: 18166.252594
+  type: 'test'
+  ...
+# Subtest: 02-toll-road holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+ok 8 - 02-toll-road holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+  ---
+  duration_ms: 0.120692
+  type: 'test'
+  ...
+# Subtest: 02-toll-road goes on the same way every time a checkpoint in the middle of an act is loaded
+ok 9 - 02-toll-road goes on the same way every time a checkpoint in the middle of an act is loaded
+  ---
+  duration_ms: 11433.484373
+  type: 'test'
+  ...
+# Subtest: 10-epiphany looks the same to somebody who joins late as to somebody who was there
+ok 10 - 10-epiphany looks the same to somebody who joins late as to somebody who was there
+  ---
+  duration_ms: 30347.897567
+  type: 'test'
+  ...
+# Subtest: 10-epiphany holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+ok 11 - 10-epiphany holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+  ---
+  duration_ms: 0.170833
+  type: 'test'
+  ...
+# Subtest: 10-epiphany goes on the same way every time a checkpoint in the middle of an act is loaded
+ok 12 - 10-epiphany goes on the same way every time a checkpoint in the middle of an act is loaded
+  ---
+  duration_ms: 20072.726673
+  type: 'test'
+  ...
+# Subtest: 03-dine-in looks the same to somebody who joins late as to somebody who was there
+ok 13 - 03-dine-in looks the same to somebody who joins late as to somebody who was there
+  ---
+  duration_ms: 14138.456956
+  type: 'test'
+  ...
+# Subtest: 03-dine-in holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+ok 14 - 03-dine-in holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+  ---
+  duration_ms: 0.198891
+  type: 'test'
+  ...
+# Subtest: 03-dine-in goes on the same way every time a checkpoint in the middle of an act is loaded
+ok 15 - 03-dine-in goes on the same way every time a checkpoint in the middle of an act is loaded
+  ---
+  duration_ms: 8232.860147
+  type: 'test'
+  ...
+# Subtest: 11-last-mile looks the same to somebody who joins late as to somebody who was there
+ok 16 - 11-last-mile looks the same to somebody who joins late as to somebody who was there
+  ---
+  duration_ms: 12549.298861
+  type: 'test'
+  ...
+# Subtest: 11-last-mile holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+ok 17 - 11-last-mile holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+  ---
+  duration_ms: 0.157213
+  type: 'test'
+  ...
+# Subtest: 11-last-mile goes on the same way every time a checkpoint in the middle of an act is loaded
+ok 18 - 11-last-mile goes on the same way every time a checkpoint in the middle of an act is loaded
+  ---
+  duration_ms: 10188.905074
+  type: 'test'
+  ...
+# Subtest: 04-new-year looks the same to somebody who joins late as to somebody who was there
+ok 19 - 04-new-year looks the same to somebody who joins late as to somebody who was there
+  ---
+  duration_ms: 9181.938488
+  type: 'test'
+  ...
+# Subtest: 04-new-year holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+ok 20 - 04-new-year holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+  ---
+  duration_ms: 0.121484
+  type: 'test'
+  ...
+# Subtest: 04-new-year goes on the same way every time a checkpoint in the middle of an act is loaded
+ok 21 - 04-new-year goes on the same way every time a checkpoint in the middle of an act is loaded
+  ---
+  duration_ms: 6067.748643
+  type: 'test'
+  ...
+# Subtest: 12-quiet-floor looks the same to somebody who joins late as to somebody who was there
+ok 22 - 12-quiet-floor looks the same to somebody who joins late as to somebody who was there
+  ---
+  duration_ms: 6634.840488
+  type: 'test'
+  ...
+# Subtest: 12-quiet-floor holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+ok 23 - 12-quiet-floor holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+  ---
+  duration_ms: 0.120773
+  type: 'test'
+  ...
+# Subtest: 12-quiet-floor goes on the same way every time a checkpoint in the middle of an act is loaded
+ok 24 - 12-quiet-floor goes on the same way every time a checkpoint in the middle of an act is loaded
+  ---
+  duration_ms: 4201.29996
+  type: 'test'
+  ...
+# Subtest: 05-still-water looks the same to somebody who joins late as to somebody who was there
+ok 25 - 05-still-water looks the same to somebody who joins late as to somebody who was there
+  ---
+  duration_ms: 9755.510629
+  type: 'test'
+  ...
+# Subtest: 05-still-water holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+ok 26 - 05-still-water holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+  ---
+  duration_ms: 0.212396
+  type: 'test'
+  ...
+# Subtest: 05-still-water goes on the same way every time a checkpoint in the middle of an act is loaded
+ok 27 - 05-still-water goes on the same way every time a checkpoint in the middle of an act is loaded
+  ---
+  duration_ms: 5391.712719
+  type: 'test'
+  ...
+# Subtest: 13-bus-loop looks the same to somebody who joins late as to somebody who was there
+ok 28 - 13-bus-loop looks the same to somebody who joins late as to somebody who was there
+  ---
+  duration_ms: 12665.137707
+  type: 'test'
+  ...
+# Subtest: 13-bus-loop holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+ok 29 - 13-bus-loop holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+  ---
+  duration_ms: 1.456521
+  type: 'test'
+  ...
+# Subtest: 13-bus-loop goes on the same way every time a checkpoint in the middle of an act is loaded
+ok 30 - 13-bus-loop goes on the same way every time a checkpoint in the middle of an act is loaded
+  ---
+  duration_ms: 10288.533674
+  type: 'test'
+  ...
+# Subtest: 06-home-court looks the same to somebody who joins late as to somebody who was there
+ok 31 - 06-home-court looks the same to somebody who joins late as to somebody who was there
+  ---
+  duration_ms: 15742.681649
+  type: 'test'
+  ...
+# Subtest: 06-home-court holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+ok 32 - 06-home-court holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+  ---
+  duration_ms: 0.168396
+  type: 'test'
+  ...
+# Subtest: 06-home-court goes on the same way every time a checkpoint in the middle of an act is loaded
+ok 33 - 06-home-court goes on the same way every time a checkpoint in the middle of an act is loaded
+  ---
+  duration_ms: 8475.054864
+  type: 'test'
+  ...
+# Subtest: 14-office-hours looks the same to somebody who joins late as to somebody who was there
+ok 34 - 14-office-hours looks the same to somebody who joins late as to somebody who was there
+  ---
+  duration_ms: 11942.287261
+  type: 'test'
+  ...
+# Subtest: 14-office-hours holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+ok 35 - 14-office-hours holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+  ---
+  duration_ms: 0.190666
+  type: 'test'
+  ...
+# Subtest: 14-office-hours goes on the same way every time a checkpoint in the middle of an act is loaded
+ok 36 - 14-office-hours goes on the same way every time a checkpoint in the middle of an act is loaded
+  ---
+  duration_ms: 7691.561604
+  type: 'test'
+  ...
+# Subtest: 07-high-water looks the same to somebody who joins late as to somebody who was there
+ok 37 - 07-high-water looks the same to somebody who joins late as to somebody who was there
+  ---
+  duration_ms: 19362.60699
+  type: 'test'
+  ...
+# Subtest: 07-high-water holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+ok 38 - 07-high-water holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+  ---
+  duration_ms: 0.139886
+  type: 'test'
+  ...
+# Subtest: 07-high-water goes on the same way every time a checkpoint in the middle of an act is loaded
+ok 39 - 07-high-water goes on the same way every time a checkpoint in the middle of an act is loaded
+  ---
+  duration_ms: 10091.928148
+  type: 'test'
+  ...
+# Subtest: 15-open-gym looks the same to somebody who joins late as to somebody who was there
+ok 40 - 15-open-gym looks the same to somebody who joins late as to somebody who was there
+  ---
+  duration_ms: 16271.424329
+  type: 'test'
+  ...
+# Subtest: 15-open-gym holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+ok 41 - 15-open-gym holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+  ---
+  duration_ms: 0.7732
+  type: 'test'
+  ...
+# Subtest: 15-open-gym goes on the same way every time a checkpoint in the middle of an act is loaded
+ok 42 - 15-open-gym goes on the same way every time a checkpoint in the middle of an act is loaded
+  ---
+  duration_ms: 8825.406045
+  type: 'test'
+  ...
+# Subtest: 08-command-performance looks the same to somebody who joins late as to somebody who was there
+ok 43 - 08-command-performance looks the same to somebody who joins late as to somebody who was there
+  ---
+  duration_ms: 11361.600054
+  type: 'test'
+  ...
+# Subtest: 08-command-performance holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+ok 44 - 08-command-performance holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+  ---
+  duration_ms: 0.127254
+  type: 'test'
+  ...
+# Subtest: 08-command-performance goes on the same way every time a checkpoint in the middle of an act is loaded
+ok 45 - 08-command-performance goes on the same way every time a checkpoint in the middle of an act is loaded
+  ---
+  duration_ms: 6171.93484
+  type: 'test'
+  ...
+# Subtest: 16-first-day looks the same to somebody who joins late as to somebody who was there
+ok 46 - 16-first-day looks the same to somebody who joins late as to somebody who was there
+  ---
+  duration_ms: 11728.108238
+  type: 'test'
+  ...
+# Subtest: 16-first-day holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+ok 47 - 16-first-day holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+  ---
+  duration_ms: 0.155134
+  type: 'test'
+  ...
+# Subtest: 16-first-day goes on the same way every time a checkpoint in the middle of an act is loaded
+ok 48 - 16-first-day goes on the same way every time a checkpoint in the middle of an act is loaded
+  ---
+  duration_ms: 4605.091537
+  type: 'test'
+  ...
+1..48
+# tests 48
+# suites 0
+# pass 48
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 145598.159576
