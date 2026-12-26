@@ -239,6 +239,10 @@ export class Game implements Sim {
     for (let i = 0; i < ps.length; i++) if (ps[i].id === id) return i;
     return -1;
   }
+  /** A different guest can take the same slot between two simulation ticks. */
+  slotVersion(id: number) {
+    return this.departures[id] ?? 0;
+  }
   join(member: Member) {
     const s = this.s,
       i = s.players.length;

@@ -80,6 +80,7 @@ function balance(c: C, i: number, p: PlayerState, id: Bowl) {
 function back(c: C, id: Bowl) {
   delete c.counters[`tray/${id}/by`];
   delete c.counters[`tray/${id}/carrier`];
+  delete c.counters[`tray/${id}/version`];
   offer(c, id);
 }
 
@@ -128,7 +129,9 @@ export function kitchen(c: C) {
   // The picture uses seats. The bowl stays with its carrier when a seat disappears.
   for (const id of BOWLS) {
     const by = `tray/${id}/by`, carrier = n[`tray/${id}/carrier`];
-    if (bowl(c, id) !== CARRIED || carrier === undefined || c.players[n[by]]?.id === carrier) continue;
+    if (bowl(c, id) !== CARRIED || carrier === undefined) continue;
+    if (g.slotVersion(carrier) !== (n[`tray/${id}/version`] ?? 0)) { back(c, id); continue; }
+    if (c.players[n[by]]?.id === carrier) continue;
     const i = c.players.findIndex((p) => p.id === carrier);
     if (i < 0) back(c, id);
     else { n[by] = i; c.act(cue(`tray/${id}/${i}`)); }
@@ -151,6 +154,7 @@ export function kitchen(c: C) {
         n[`tray/${id}/by`] = i;
         const carrier = c.players[i].id;
         n[`tray/${id}/carrier`] = carrier;
+        n[`tray/${id}/version`] = g.slotVersion(carrier);
         n[`tilt/${carrier}`] = 0;
         delete n[`tilt/${carrier}/yaw`];
         c.act(cue(`tray/${id}/${i}`));

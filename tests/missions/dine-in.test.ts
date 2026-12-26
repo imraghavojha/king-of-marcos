@@ -741,6 +741,20 @@ test('kitchen keeps a bowl with its carrier when either guest leaves', () => {
   }
 });
 
+test('kitchen returns a bowl when another guest gets the same slot before the next tick', () => {
+  const g = helping(2), c = ctx(g), p = g.s.players[1];
+  p.position = [...c.prop('take/window')!.position];
+  c.counters['tray/window'] = 1;
+  g.s.used.push('take/window');
+  kitchen(c);
+  assert.equal(c.counters['tray/window/by'], 1);
+  g.s.used.length = 0;
+  g.leave(p.id);
+  assert.ok(g.join({ id: p.id, name: 'replacement', character: p.character }));
+  kitchen(c);
+  assert.equal(bowl(c, 'window'), 1);
+});
+
 test('kitchen: four bowls, one after the other, alone and with four, and then he says sit', () => {
   for (const n of [1, 4]) {
     const g = helping(n), events = serve(g, 150, reach('supper')(g));
