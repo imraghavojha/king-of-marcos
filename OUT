@@ -1,0 +1,4 @@
+Machine at fd7d57fc32 of 2026-12-26 08:04, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+
+slowest: tests/missions/every-2.test.ts 107.8 s, tests/missions/every-7.test.ts 71.4 s, tests/missions/every-1.test.ts 66.9 s, tests/missions/every-6.test.ts 61.6 s, tests/missions/every-3.test.ts 54.7 s, tests/missions/every-8.test.ts 45.0 s
+9 files: 96 pass, 0 fail, 0 skip, in 133 s with 4 at once
