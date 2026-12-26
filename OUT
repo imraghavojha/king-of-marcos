@@ -1,0 +1,108 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: way 4, the builders' stair: whoever runs has the pans round his ankles, whoever crouches does not
+ok 1 - way 4, the builders' stair: whoever runs has the pans round his ankles, whoever crouches does not
+  ---
+  duration_ms: 15291.304633
+  type: 'test'
+  ...
+# Subtest: the sign: as long as it comes down nobody within eight metres is awake, whoever was at the table
+ok 2 - the sign: as long as it comes down nobody within eight metres is awake, whoever was at the table
+  ---
+  duration_ms: 17785.40845
+  type: 'test'
+  ...
+# Subtest: everybody has a place to stand, and three hundred and eighty people stand still
+ok 3 - everybody has a place to stand, and three hundred and eighty people stand still
+  ---
+  duration_ms: 10184.654152
+  type: 'test'
+  ...
+# Subtest: the stage follows a whole game: every thing somewhere, once, and the ring where the simulation has it
+not ok 4 - the stage follows a whole game: every thing somewhere, once, and the ring where the simulation has it
+  ---
+  duration_ms: 15288.60757
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00012023-20171/tree/tests/missions/epiphany.test.ts:500:1'
+  failureType: 'testCodeFailure'
+  error: 'held'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00012023-20171/tree/tests/missions/epiphany.test.ts:549:62)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: three pulls at the cord: one man far off, twelve half way, all of them within reach, and then the light stays on
+ok 5 - three pulls at the cord: one man far off, twelve half way, all of them within reach, and then the light stays on
+  ---
+  duration_ms: 6442.41144
+  type: 'test'
+  ...
+# Subtest: the mast, four of them: into the dome in one movement, nobody set down anywhere, nobody hurt
+not ok 6 - the mast, four of them: into the dome in one movement, nobody set down anywhere, nobody hurt
+  ---
+  duration_ms: 6151.45161
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00012023-20171/tree/tests/missions/epiphany.test.ts:1390:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    a black picture
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00012023-20171/tree/tests/missions/epiphany.test.ts:1393:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+  ...
+# Subtest: the mast, four, and one who only looks: into the dome in one movement, nobody set down anywhere, nobody hurt
+not ok 7 - the mast, four, and one who only looks: into the dome in one movement, nobody set down anywhere, nobody hurt
+  ---
+  duration_ms: 5495.84309
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00012023-20171/tree/tests/missions/epiphany.test.ts:1390:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    a black picture
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00012023-20171/tree/tests/missions/epiphany.test.ts:1393:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: over the low wall between the flights, while the two of them talk
+ok 8 - over the low wall between the flights, while the two of them talk
+  ---
+  duration_ms: 5936.468975
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 5
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 45283.403098
