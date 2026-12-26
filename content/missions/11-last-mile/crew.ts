@@ -251,7 +251,7 @@ export function lift(c: C) {
     const t = track(roads[id]), n = nearest(t, p.position[0], p.position[2]);
     for (const j of waits ? [n + 6, n - 6, n + 8, n - 8, n + 10, n - 10, n + 13, n - 13] : [n - 9, n - 7, n + 7, n + 9]) for (const side of waits ? [4.2, -4.2, 2, -2] : [4.2, -4.2]) {
       const q = spotOn(c, t, j, side, p.position[1]), d = q ? Math.hypot(q.at[0] - p.position[0], q.at[2] - p.position[2]) : 99;
-      if (q && d < near && !g.world.blocked(q.at[0], q.at[1] + 0.4, q.at[2], 1.2, 1.2)) [near, best] = [d, q];
+      if (q && d < near && [-1.7, 0, 1.7].every((e) => !g.world.blocked(q.at[0] + Math.sin(q.yaw) * e, q.at[1] + 0.4, q.at[2] + Math.cos(q.yaw) * e, 1.2, 1.2))) [near, best] = [d, q];
     }
   }
   counters['lift/next'] = c.tick + 60;

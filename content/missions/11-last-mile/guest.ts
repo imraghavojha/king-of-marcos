@@ -5,7 +5,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { handling, withinVehicle } from '../../../src/shared/vehicle.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { aboard, driven, forget, loose, own, saddle, ours, point, type Car } from './bed.ts';
-import { areas, HALVES, homeward, OUT, roads } from './places.ts';
+import { areas, HALVES, homeward, OUT, roads, type RoadId } from './places.ts';
 import { truck } from './crew.ts';
 import { crush, ride as step } from './reins.ts';
 import { may } from './alone.ts';
@@ -297,19 +297,23 @@ function inSight(t: ReturnType<typeof track>, n: number, way: number) {
     const k = Math.max(0, Math.min(t.x.length - 1, n + way * far)), dx = t.x[k] - t.x[n], dz = t.z[k] - t.z[n], d = Math.hypot(dx, dz) || 1;
     for (let j = 1; j < far; j++) {
       const i = Math.max(0, Math.min(t.x.length - 1, n + way * j));
-      if (Math.abs((t.x[i] - t.x[n]) * dz - (t.z[i] - t.z[n]) * dx) / d > 2.5) return far - 1;
+      if (Math.abs((t.x[i] - t.x[n]) * dz - (t.z[i] - t.z[n]) * dx) / d > 1.4) return far - 1;
     }
   }
   return LEAD;
 }
 /** Metres from the middle of the street from which on the mark first of all leads back onto it. */
 const BESIDE = 5;
-/** Near, but round the corner: on the new way home the straight line there would go through a house. */
+/** Behind the wagons. */
+const out = (p: Vec3) => (p[0] - areas.wall.center[0]) * OUT[0] + (p[2] - areas.wall.center[2]) * OUT[1] > 0;
+/** Near, but round the corner: the straight line there would go through a house on the new way home, and through the trees in front of hers. */
 function corner(c: C, from: Vec3, to: Vec3) {
-  if (!c.counters['garage/back']) return false;
-  const t = track(roads.home), n = nearest(t, from[0], from[2]), aim = nearest(t, to[0], to[2]);
-  if (Math.hypot(t.x[n] - from[0], t.z[n] - from[2]) > 14 || Math.hypot(t.x[aim] - to[0], t.z[aim] - to[2]) > 14) return false;
-  return Math.abs(aim - n) > inSight(t, n, aim < n ? -1 : 1);
+  const on = (id: RoadId) => {
+    const t = track(roads[id]), n = nearest(t, from[0], from[2]), aim = nearest(t, to[0], to[2]);
+    if (Math.hypot(t.x[n] - from[0], t.z[n] - from[2]) > 14 || Math.hypot(t.x[aim] - to[0], t.z[aim] - to[2]) > 14) return false;
+    return Math.abs(aim - n) > inSight(t, n, aim < n ? -1 : 1);
+  };
+  return (!!c.counters['garage/back'] && on('home')) || (out(from) && out(to) && on('out'));
 }
 /** Back onto the street, but not through the wall of a front garden: the nearest point of it with nothing between. */
 function open(c: C, t: ReturnType<typeof track>, n: number, way: number, from: Vec3) {
@@ -331,10 +335,10 @@ export function lane(c: C, to: Vec3, end: 'west' | 'thief' | 'any' = 'west'): Ve
   if (!p || (Math.hypot(p.position[0] - to[0], p.position[2] - to[2]) < SEEN && !corner(c, p.position, to))) return to;
   // Back to something that stands still: straight there, whichever way the street goes.
   if (end === 'any') return to;
-  const past = (p.position[0] - areas.wall.center[0]) * OUT[0] + (p.position[2] - areas.wall.center[2]) * OUT[1] > 0;
+  const past = out(p.position);
   let best: { x: number; z: number; off: number } | undefined;
   // On this side of the wall, or back through it to somebody who is still on the other.
-  const over = (to[0] - areas.wall.center[0]) * OUT[0] + (to[2] - areas.wall.center[2]) * OUT[1] > 0;
+  const over = out(to);
   if (past && !over && Math.hypot(p.position[0] - areas.wall.center[0], p.position[2] - areas.wall.center[2]) < 40) return [...areas.before.center];
   for (const id of end === 'thief' ? (['river'] as const) : past ? (['out'] as const) : homeward(c).filter((r) => r !== 'out')) {
     const t = track(roads[id]), n = nearest(t, p.position[0], p.position[2]), off = Math.hypot(t.x[n] - p.position[0], t.z[n] - p.position[2]), aim = nearest(t, to[0], to[2]), way = aim < n - 6 ? -1 : 1, at = Math.max(0, Math.min(t.x.length - 1, n + way * (off > 25 ? 4 : off > BESIDE && id === 'home' ? (open(c, t, n, way, p.position) - n) * way : inSight(t, n, way))));
