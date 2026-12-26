@@ -767,9 +767,10 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   }
   // A diagonal wall can reject both component steps even when there is
   // room to slide along it. Keep only the requested tangential speed.
-  const pressedIntoWall = grounded && !swimming && !m.ticks && !down && len > 0.2 && pos[0] === x && pos[2] === z;
+  // Whoever lies on the ground does not move because he lies, not because a wall holds him.
+  const pressedIntoWall = grounded && !swimming && !m.ticks && !down && !floored && len > 0.2 && pos[0] === x && pos[2] === z;
   // Gliding along the side of a hole he reaches for its edge just as well.
-  if (pressedIntoWall || (gait.on && touches && grounded && !swimming && !m.ticks && !down && len > 0.2)) m.pressing = Math.min(12, (m.pressing ?? 0) + 1);
+  if (pressedIntoWall || (gait.on && touches && grounded && !swimming && !m.ticks && !down && !floored && len > 0.2)) m.pressing = Math.min(12, (m.pressing ?? 0) + 1);
   else if (m.pressing) delete m.pressing;
   if (pressedIntoWall && ((m.pressing ?? 0) >= 12 || input.moveY < 0) && world.blocked) {
     const stride =
