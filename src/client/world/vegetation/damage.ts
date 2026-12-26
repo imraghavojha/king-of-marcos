@@ -30,6 +30,22 @@ export class Damage {
     this.slotOf = new Uint8Array(instances.trees); for (let i = SLOTS; i > 0; i--) this.free.push(i); this.texture.needsUpdate = true;
   }
 
+  /** Tree damage is local, like bullet holes. No detached pieces or fire carry across a restore. */
+  reset(restore: (tree: number, width: number) => void): void {
+    for (const lamp of this.lamps.values()) lamp.remove();
+    this.lamps.clear();
+    for (const tree of this.trees.keys()) {
+      const r = this.row(tree);
+      this.slotOf[tree] = 0;
+      restore(tree, r.wide);
+      this.onMoved(r.x, r.y, r.z, r.variant.height * r.tall + 4);
+    }
+    this.trees.clear();
+    this.hitVehicles.clear();
+    this.pieces.length = this.free.length = 0;
+    for (let i = SLOTS; i > 0; i--) this.free.push(i);
+  }
+
   private row(i: number) { const d = this.instances.data, o = i * 8; return { x: d[o], y: d[o + 1], z: d[o + 2], turn: d[o + 3], wide: d[o + 4], tall: d[o + 5], variant: this.plants.variants[d[o + 7]], index: d[o + 7] }; }
 
   private limbsOf(variant: number): Limb[] {

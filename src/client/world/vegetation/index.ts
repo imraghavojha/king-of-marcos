@@ -35,7 +35,7 @@ export function create(): Vegetation {
       const onRoof = new Int32Array(roofFile); for (let i = 0; i < onRoof.length; i += 3) { const k = onRoof[i + 1]; let l = roofs.get(k); if (!l) roofs.set(k, l = []); l.push({ row: onRoof[i], panel: onRoof[i + 2], size: instances.data[onRoof[i] * 8 + 4] }); } plantRows = instances.data;
       trunks = readTrunks(trunkFile); particles = new Particles(tier.leaves, foliage, 15, ground); damage = new Damage(plants, instances, trunks, particles, ground);
       batch = new PlantBatch(plants, instances, tier, damage, { bark: plantMaterial('bark', textures, damage.texture), leaf: plantMaterial('leaf', textures, damage.texture) }, webgpu);
-      const atlas = bakeImpostors(ctx.renderer, plants, textures, tier.frame); self.atlas = atlas; far = new Impostors(plants, instances, tier, atlas, webgpu); damage.onTouched = (i) => far.hide(i);
+      const atlas = bakeImpostors(ctx.renderer, plants, textures, tier.frame); self.atlas = atlas; far = new Impostors(plants, instances, tier, atlas, webgpu); damage.onTouched = (i) => far.setWidth(i, 0);
       grass = new Grass(cover, instances, plants, tier, foliage, 15, ground); void terrainApi.then((api) => { const at = (ctx.level?.world.ground ?? api?.ground?.()) as { surfaceAt(x: number, z: number, layer: string): string; heightAt(x: number, z: number, layer: string): number; materialAt(x: number, z: number): number } | undefined; if (at && (!ctx.params.has('only') || ctx.params.get('only')!.includes('terrain'))) grass.useSoil((x, z) => { const s = at.surfaceAt(x, z, 'ground'); return s === 'grass' ? (at.materialAt(x, z) === 5 ? 1 : 0) : s === 'foliage' ? 2 : s === 'dirt' || s === 'mud' ? 3 : 4; }, (x, z) => at.heightAt(x, z, 'ground')); }); batch.mainCamera = far.mainCamera = ctx.camera;
       group.add(...batch.meshes, far.mesh, ...grass.meshes, particles.solid, particles.glow); ctx.scene.add(group); batch.sift(ctx.scene);
       // Whatever is first drawn in the middle of play must already be on the graphics chip.
@@ -53,7 +53,10 @@ export function create(): Vegetation {
       // A leaf or two comes down on its own, more in a gust.
       if (Math.random() < dt * (0.25 + Math.hypot(...env.wind) * 0.06)) { const a = Math.random() * 6.28, d = 4 + Math.random() * 14, x = shared.eye.value.x + Math.cos(a) * d, z = shared.eye.value.z + Math.sin(a) * d; particlesNear(x, z); }
     },
-    reset(broken) { healTrodden(); for (const [building, list] of roofs) { const gone = new Set(broken[building] ?? []); for (const q of list) plantRows[q.row * 8 + 4] = gone.has(q.panel) ? 0 : q.size; } },
+    reset(broken) {
+      damage.reset((tree, width) => far.setWidth(tree, width));
+      particles.reset();
+      healTrodden(); for (const [building, list] of roofs) { const gone = new Set(broken[building] ?? []); for (const q of list) plantRows[q.row * 8 + 4] = gone.has(q.panel) ? 0 : q.size; } },
     events(list, ctx) { for (const e of list) handle(e, ctx); },
     report: () => ({ near: batch.stats.instances, nearTriangles: batch.stats.triangles, far: far.visible, grassPatches: grass.patches, grassTriangles: grass.triangles, megabytes: Math.round(memory / 1e5) / 10 }),
   };
