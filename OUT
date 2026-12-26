@@ -1,0 +1,4 @@
+Machine at fc27be141 of 2026-12-26 11:28, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+GAME {"mission":"09-top-down","crew":4,"seed":2,"ended":true,"minutes":5.51,"downs":2,"last":"","stopped":"","own":[],"acts":{"roof":55,"knocking":14,"door":33,"down":43,"lean":39,"cloth":71,"lift":0,"ward":0,"saws":40,"last":0,"out":21,"look":15}}
+GAME {"mission":"09-top-down","crew":4,"seed":3,"ended":true,"minutes":9.72,"downs":0,"last":"","stopped":"","own":[],"acts":{"roof":65,"knocking":16,"door":24,"down":63,"lean":34,"cloth":78,"lift":61,"ward":73,"saws":28,"last":40,"drive":85,"look":15}}
+GAME {"mission":"09-top-down","crew":4,"seed":1,"ended":true,"minutes":10.97,"downs":1,"last":"","stopped":"","own":[],"acts":{"roof":68,"knocking":13,"door":104,"down":50,"lean":47,"cloth":78,"lift":58,"ward":72,"saws":31,"last":44,"drive":77,"look":15}}
