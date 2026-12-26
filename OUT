@@ -1,0 +1,62 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: no way of the soldiers leads through a low wall of the ground
+not ok 1 - no way of the soldiers leads through a low wall of the ground
+  ---
+  duration_ms: 17296.907699
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00020510-64931/tree/tests/sim/low-wall.test.ts:8:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    1214 ways lead through one
+    + actual - expected
+    
+    + [
+    +   '-461.5, 50.4',
+    +   '-461.4, 50.4',
+    +   '-461.6, 50.4',
+    +   '-461.6, 50.4',
+    +   '-460.7, 50.3',
+    +   '-461.5, 50.4',
+    +   '-460.5, 50.3',
+    +   '-461.5, 48.4',
+    +   '-461.3, 48.3',
+    +   '-461.6, 48.4',
+    +   '-459.5, 50.5',
+    +   '-459.5, 50.1'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: '-461.5, 50.4'
+    1: '-461.4, 50.4'
+    2: '-461.6, 50.4'
+    3: '-461.6, 50.4'
+    4: '-460.7, 50.3'
+    5: '-461.5, 50.4'
+    6: '-460.5, 50.3'
+    7: '-461.5, 48.4'
+    8: '-461.3, 48.3'
+    9: '-461.6, 48.4'
+    10: '-459.5, 50.5'
+    11: '-459.5, 50.1'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00020510-64931/tree/tests/sim/low-wall.test.ts:21:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 18713.722146
