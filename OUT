@@ -1,0 +1,493 @@
+Machine at fc27be141 of 2026-12-26 11:28, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+05-still-water: 0
+TAP version 13
+# stage 1 active listen 1093 raft undefined deep undefined
+# stage 1 active gives 1303 raft undefined deep undefined
+# stage 1 active slides 1527 raft undefined deep undefined
+# stage 1 active flood 1697 raft undefined deep undefined
+# grip 1 1 active 0 1921 flood -2.17,1.55,1.75 865.72,-39.88,-528.66 -0.35,-0.10,0.55 hang dive - sw - - input 0 0 -1.71 0 step 0.022
+# grip 1 1 active 0 1929 flood -2.14,1.45,1.75 865.71,-40.08,-528.65 -0.03,-0.15,0.03 hang mantle - - - - input 0.5190730119650704 0.18183291299847215 -2.77 0 step 0.005
+# grip 1 1 active 0 1936 flood -2.15,1.46,1.75 865.73,-40.15,-528.64 0.05,-0.36,0.01 pull mantle - - - - input 0.40680106962991053 0.3701525222769132 3.09 0 step 0.000
+# stage 1 active out 1966 raft undefined deep undefined
+# grip 1 1 active 0 1966 out -1.28,3.43,1.83 865.09,-38.33,-528.08 0.00,0.00,0.00 - stand - - - - input -0.45386609637545117 0.31065345090777563 -2.74 0 step 0.021
+# stage 1 active sinks 2110 raft 2021 deep 2048
+# contact 1 1 playing neutralTicks 0 hangTicks 15 pullTicks 30 offLip 0 paired 0 lifted 0 down false exit lake last  -3.91,8.67,-15.50 868.95,-39.79,-515.25 0.00,0.00,0.00 - stand - - - -
+# trial 1 1 pass listen/gives/slides/flood/out/sinks 2518 grips 1 clear 1 wet 1 air 1.00 step 0.19 brought 0 restart false
+# contact 1 2 playing neutralTicks 0 hangTicks 19 pullTicks 30 offLip 0 paired 0 lifted 0 down false exit lake last  -5.08,7.85,-14.79 869.83,-39.86,-516.58 0.79,0.00,0.18 - stand - - - -
+# trial 1 2 pass listen/gives/slides/flood/out/sinks 2450 grips 1 clear 1 wet 1 air 1.00 step 0.19 brought 0 restart false
+# contact 1 3 playing neutralTicks 0 hangTicks 25 pullTicks 30 offLip 0 paired 0 lifted 0 down false exit lake last  -3.38,8.95,-15.14 868.26,-39.87,-515.24 -0.73,0.00,-0.87 - stand - - - -
+# trial 1 3 pass listen/gives/slides/flood/out/sinks 2495 grips 1 clear 1 wet 1 air 1.00 step 0.19 brought 0 restart false
+# contact 1 4 playing neutralTicks 0 hangTicks 15 pullTicks 30 offLip 0 paired 0 lifted 0 down false exit lake last  -5.70,7.53,-15.06 870.56,-39.75,-516.69 0.77,0.00,-0.32 - stand - - - -
+# trial 1 4 pass listen/gives/slides/flood/out/sinks 2542 grips 1 clear 1 wet 1 air 1.00 step 0.26 brought 0 restart false
+# contact 1 5 playing neutralTicks 0 hangTicks 19 pullTicks 30 offLip 0 paired 0 lifted 0 down false exit lake last  -4.83,8.06,-15.21 869.76,-39.79,-516.05 0.74,0.00,-0.42 - stand - - - -
+# trial 1 5 pass listen/gives/slides/flood/out/sinks 2474 grips 1 clear 1 wet 1 air 1.00 step 0.23 brought 0 restart false
+# contact 1 6 playing neutralTicks 0 hangTicks 22 pullTicks 30 offLip 0 paired 0 lifted 0 down false exit lake last  -5.69,7.45,-14.51 870.32,-39.86,-517.19 0.91,0.00,-0.52 - stand - - - -
+# trial 1 6 pass listen/gives/slides/flood/out/sinks 2478 grips 1 clear 1 wet 1 air 1.00 step 0.33 brought 0 restart false
+# contact 1 7 playing neutralTicks 0 hangTicks 40 pullTicks 30 offLip 0 paired 0 lifted 0 down false exit lake last  -2.43,9.78,-15.55 867.39,-39.70,-514.27 0.39,-2.50,-0.94 - air - - - -
+# trial 1 7 pass listen/gives/slides/flood/out/sinks 2517 grips 1 clear 1 wet 1 air 1.00 step 0.20 brought 0 restart false
+# contact 1 8 playing neutralTicks 0 hangTicks 36 pullTicks 30 offLip 0 paired 0 lifted 0 down false exit lake last  -3.10,9.31,-16.38 868.51,-39.66,-513.97 -0.54,0.00,0.54 - stand - - - -
+# trial 1 8 pass listen/gives/slides/flood/out/sinks 2467 grips 1 clear 1 wet 1 air 1.00 step 0.22 brought 0 restart false
+# grip 1 9 active 0 1981 flood -2.16,1.55,1.60 865.82,-39.89,-528.55 -0.49,-0.12,0.81 hang dive - sw - - input 0 0 -2.00 0 step 0.032
+# grip 1 9 active 0 1989 flood -2.15,1.45,1.59 865.81,-40.09,-528.53 -0.03,-0.15,0.03 hang mantle - - - - input 0.526971969140315 0.15748188384820316 -2.76 0 step 0.005
+# grip 1 9 active 0 1996 flood -2.15,1.46,1.60 865.82,-40.16,-528.53 0.05,-0.37,0.01 pull mantle - - - - input 0.6138088599470162 0.5130679130978123 3.11 0 step 0.000
+# grip 1 9 active 0 2026 out -1.28,3.43,1.68 865.19,-38.34,-527.96 0.00,0.00,0.00 - stand - - - - input -0.5185934482756056 0.18319616645993658 -3.04 0 step 0.021
+# contact 1 9 playing neutralTicks 0 hangTicks 15 pullTicks 30 offLip 0 paired 0 lifted 0 down false exit lake last  -6.58,7.36,-15.48 871.47,-39.38,-516.77 0.47,2.90,-0.83 - air - - - -
+# trial 1 9 pass listen/gives/slides/flood/out/sinks 2578 grips 1 clear 1 wet 1 air 1.00 step 0.18 brought 0 restart false
+# contact 1 10 playing neutralTicks 0 hangTicks 15 pullTicks 30 offLip 0 paired 0 lifted 0 down false exit lake last  -3.93,8.60,-15.13 868.82,-39.85,-515.59 0.14,0.00,-0.10 - stand - - - -
+# trial 1 10 pass listen/gives/slides/flood/out/sinks 2647 grips 1 clear 1 wet 1 air 1.00 step 0.25 brought 0 restart false
+# stage 4 active listen 1058 raft undefined deep undefined
+# stage 4 active gives 1268 raft undefined deep undefined
+# stage 4 active slides 1492 raft undefined deep undefined
+# stage 4 active flood 1662 raft undefined deep undefined
+# grip 4 1 active 1 1866 flood -1.79,1.32,1.26 865.72,-39.89,-528.07 0.25,-0.26,0.21 hang dive - sw - - input 0 0 -1.48 0 step 0.014
+# grip 4 1 active 1 1874 flood -2.13,1.44,1.26 865.99,-39.86,-528.28 0.36,0.15,-0.31 hang mantle - - - - input 0.4554135580102387 0.3083804325511834 -2.64 0 step 0.017
+# grip 4 1 active 1 1881 flood -2.13,1.44,1.30 865.98,-39.94,-528.31 -0.23,-0.35,-0.34 hang mantle - - - - input 0.5243787129533266 0.16591252334110485 2.69 0 step 0.018
+# grip 4 1 active 2 1884 flood -1.96,1.34,2.45 865.10,-40.04,-529.07 2.69,0.05,0.55 hang dive - sw - - input 0.2552695872717583 0.1738287869586299 -1.75 0 step 0.091
+# grip 4 1 active 1 1885 flood -2.14,1.46,1.34 865.96,-39.98,-528.34 -0.22,-0.34,-0.32 pull mantle - - - - input 0.5136659616371111 0.6133084703926908 2.22 0 step 0.000
+# grip 4 1 active 3 1888 flood -1.79,1.45,1.31 865.72,-40.02,-528.09 2.98,-0.00,-0.31 hang dive - sw - - input 0.08042752596470121 -0.17055965742421833 -1.45 0 step 0.100
+# grip 4 1 active 0 1889 flood -1.48,1.44,2.07 864.99,-40.01,-528.46 2.03,0.06,0.13 hang dive - sw - - input -0.31313096984840205 0.16474088958493915 2.95 0 step 0.068
+# grip 4 1 active 2 1892 flood -2.14,1.45,2.43 865.26,-40.03,-529.17 -0.13,0.13,-0.47 hang mantle - - - - input 0.47835070586079387 0.2714417105061054 -1.89 0 step 0.017
+# grip 4 1 active 3 1896 flood -2.14,1.44,1.14 866.11,-40.14,-528.18 0.68,-0.40,0.49 hang mantle - - - - input 0.0381087480134982 -0.5486781600581928 -1.31 0 step 0.031
+# grip 4 1 active 0 1897 flood -2.13,1.44,1.91 865.60,-40.12,-528.75 0.73,-0.40,0.15 hang mantle - - - - input 0.027640808190195973 0.7995223484822629 3.08 0 step 0.028
+# grip 4 1 active 2 1899 flood -2.15,1.45,2.43 865.28,-40.11,-529.17 0.08,-0.37,0.04 hang mantle - - - - input 0.22055287483903707 0.7689970282128767 -2.47 0 step 0.013
+# grip 4 1 active 3 1903 flood -2.15,1.45,0.95 866.25,-40.22,-528.04 0.35,-0.39,0.33 hang mantle - - - - input -0.4491321910514583 -0.31745909179186604 -0.54 0 step 0.020
+# grip 4 1 active 0 1904 flood -2.15,1.46,1.79 865.70,-40.19,-528.68 0.37,-0.39,0.38 pull mantle - - - - input 0.2094750613222748 0.7720882065438051 3.12 0 step 0.000
+# grip 4 1 active 2 1914 flood -2.16,1.45,2.35 865.35,-40.26,-529.09 -0.07,-0.09,-0.02 hang mantle - - - - input 0.17590739851782866 0.7804207757016018 -2.79 0 step 0.004
+# grip 4 1 active 3 1916 flood -2.16,1.45,0.83 866.34,-40.32,-527.94 -0.31,-0.05,-0.30 pull mantle - - - - input -0.7022700364600857 0.3831667990449459 0.43 0 step 0.000
+# stage 4 active out 1987 raft 1987 deep undefined
+# grip 4 1 active 0 1987 out -0.96,3.44,1.25 865.18,-38.49,-527.38 -1.24,0.00,2.29 - stand - - - - input 0.12244921839323908 0.7905733292458613 2.79 0 step 0.088
+# grip 4 1 active 1 1987 out -0.33,3.44,2.43 863.93,-38.48,-527.86 -0.01,-0.01,0.07 - crouch - - - - input 0.3223741425085033 0.7321713680839393 -3.03 128 step 0.003
+# grip 4 1 active 2 1987 out -1.28,3.44,2.43 864.64,-38.47,-528.48 0.00,0.00,0.00 - stand - - - - input 0.2601831766727749 -0.4845665223439024 -2.12 0 step 0.012
+# grip 4 1 active 3 1987 out -1.11,3.44,1.55 865.09,-38.48,-527.71 -1.23,0.00,1.40 - stand - - - - input -0.5476371046008782 0.050927415645866475 0.94 0 step 0.063
+# stage 4 active sinks 2128 raft 1987 deep 2013
+# contact 4 1 playing neutralTicks 0 hangTicks 15,19,32,28 pullTicks 30,30,0,30 offLip 0 paired 0 lifted 0 down false exit lake last  -3.64,8.73,-14.68 868.33,-39.94,-515.82 -0.66,0.00,-0.95 - stand - - - -
+# trial 4 1 pass listen/gives/slides/flood/out/sinks 2536 grips 4 clear 4 wet 4 air 1.00 step 0.22 brought 0 restart false
+# contact 4 2 playing neutralTicks 0 hangTicks 62,20,62,14 pullTicks 30,0,30,30 offLip 0 paired 0 lifted 0 down false exit lake last  -6.21,7.38,-15.81 871.38,-39.55,-516.32 0.67,0.00,-0.56 - stand - - - -
+# trial 4 2 pass listen/gives/slides/flood/out/sinks 2584 grips 4 clear 4 wet 4 air 1.00 step 0.23 brought 0 restart false
+# contact 4 3 playing neutralTicks 0 hangTicks 12,24,22,108 pullTicks 30,0,30,30 offLip 0 paired 0 lifted 0 down false exit lake last  -4.06,8.47,-13.85 868.33,-39.96,-516.78 0.17,0.00,0.62 - stand - sw - -
+# trial 4 3 pass listen/gives/slides/flood/out/sinks 2524 grips 4 clear 4 wet 4 air 1.00 step 0.21 brought 0 restart false
+# contact 4 4 playing neutralTicks 0 hangTicks 15,23,15,15 pullTicks 30,30,30,30 offLip 0 paired 0 lifted 0 down false exit lake last  -4.02,8.70,-16.04 869.29,-39.67,-514.83 0.00,0.00,0.00 - stand - - - -
+# trial 4 4 pass listen/gives/slides/flood/out/sinks 2515 grips 4 clear 4 wet 4 air 1.00 step 0.26 brought 0 restart false
+# help 4 5 false 3 2217 held 2 true 128
+# help 4 5 false 3 2218 held 2 true 128
+# help 4 5 false 3 2243 lift 2 true 128
+# help 4 5 false 3 2244 lift 2 true 128
+# contact 4 5 playing neutralTicks 0 hangTicks 196,15,16,234 pullTicks 0,30,30,30 offLip 0 paired 26 lifted 45 down false exit lake last  -4.56,8.18,-13.25 868.52,-39.96,-517.59 -0.84,0.00,0.19 - stand - sw - -
+# trial 4 5 pass listen/gives/slides/flood/out/sinks 2779 grips 4 clear 4 wet 4 air 1.00 step 0.21 brought 0 restart false
+# help 4 6 false 3 1968 held 2 true 128
+# help 4 6 false 3 1969 held 2 true 128
+# help 4 6 false 3 1994 lift 2 true 128
+# help 4 6 false 3 1995 lift 2 true 128
+# contact 4 6 playing neutralTicks 0 hangTicks 16,15,28,8 pullTicks 0,30,30,0 offLip 0 paired 26 lifted 45 down false exit lake last  -5.36,7.76,-15.31 870.33,-39.74,-516.27 0.73,0.00,-0.39 - stand - - - -
+# trial 4 6 pass listen/gives/slides/flood/out/sinks 2684 grips 4 clear 4 wet 4 air 1.00 step 0.27 brought 0 restart false
+# help 4 7 false 3 1936 held 2 true 128
+# help 4 7 false 3 1937 held 2 true 128
+# help 4 7 false 3 1962 lift 2 true 128
+# help 4 7 false 3 1963 lift 2 true 128
+# help 4 7 false 3 2136 held 0 true 128
+# help 4 7 false 3 2137 held 0 true 128
+# contact 4 7 playing neutralTicks 0 hangTicks 40,15,18,90 pullTicks 0,30,30,0 offLip 0 paired 39 lifted 45 down false exit lake last  -6.24,7.22,-10.80 868.95,-39.96,-520.68 -0.80,0.00,0.31 - stand - sw - -
+# trial 4 7 pass listen/gives/slides/flood/out/sinks 2556 grips 4 clear 4 wet 4 air 1.00 step 0.25 brought 0 restart false
+# contact 4 8 playing neutralTicks 0 hangTicks 64,31,47,15 pullTicks 30,30,30,30 offLip 0 paired 0 lifted 0 down false exit lake last  -3.71,8.80,-15.55 868.78,-39.79,-515.08 0.85,0.00,-0.89 - stand - - - -
+# trial 4 8 pass listen/gives/slides/flood/out/sinks 2645 grips 4 clear 4 wet 4 air 1.00 step 0.30 brought 0 restart false
+# grip 4 9 active 2 1858 flood -2.13,1.32,1.86 865.60,-39.94,-528.74 0.61,0.32,0.97 hang dive - sw - - input 0 0 -1.95 0 step 0.040
+# grip 4 9 active 2 1866 flood -2.13,1.44,1.87 865.61,-39.92,-528.74 0.00,0.12,0.00 hang mantle - - - - input 0 0 -1.64 0 step 0.004
+# grip 4 9 active 0 1867 flood -2.17,1.54,1.26 866.04,-39.86,-528.30 -0.02,0.10,0.76 hang dive - sw - - input 0.5484352726421067 -0.041457830647276664 -2.86 0 step 0.026
+# grip 4 9 active 2 1873 flood -2.14,1.45,1.92 865.59,-40.00,-528.78 0.06,-0.37,0.00 hang mantle - - - - input 0 0 -1.70 0 step 0.012
+# grip 4 9 active 0 1875 flood -2.14,1.45,1.34 865.97,-40.05,-528.34 -0.53,-0.10,-0.55 hang mantle - - - - input 0.43179968358333864 0.34065970301362136 2.71 0 step 0.026
+# grip 4 9 active 0 1882 flood -2.15,1.46,1.31 866.00,-40.12,-528.31 0.32,-0.38,0.30 pull mantle - - - - input 0.5289385233625554 0.6001866697145477 2.50 0 step 0.000
+# grip 4 9 active 3 1884 flood -2.15,1.72,1.36 865.99,-39.88,-528.35 -0.58,-0.03,1.04 hang dive - sw - - input -0.24527631703162414 0.7614719484678357 2.65 0 step 0.039
+# grip 4 9 active 2 1887 flood -2.15,1.46,1.93 865.61,-40.16,-528.79 -0.24,-0.35,-0.35 pull mantle - - - - input 0.5732278819141406 0.5580410337925233 -2.60 0 step 0.000
+# grip 4 9 active 1 1888 flood -1.47,1.63,1.90 865.12,-40.00,-528.31 2.23,-0.05,-0.45 hang dive - sw - - input 0.30107116221729785 0.5304094129120598 2.46 0 step 0.076
+# grip 4 9 active 3 1892 flood -2.16,1.45,1.18 866.11,-40.27,-528.21 0.76,-0.56,0.82 hang mantle - - - - input -0.16904609816651855 0.7819356857790006 2.50 0 step 0.042
+# grip 4 9 active 1 1896 flood -2.16,1.45,1.90 865.65,-40.27,-528.75 0.80,-0.09,-0.76 hang mantle - - - - input 0.5419973212041205 0.5884206860805945 2.84 0 step 0.037
+# grip 4 9 active 3 1897 flood -2.16,1.44,1.04 866.20,-40.31,-528.11 0.54,-0.03,0.73 pull mantle - - - - input -0.09924471945038893 0.7938201847151618 2.35 4 step 0.000
+# grip 4 9 active 1 1903 flood -2.16,1.45,1.90 865.64,-40.29,-528.75 -0.03,-0.08,0.03 pull mantle - - - - input 0.4316699195828532 0.34082411963846265 3.00 0 step 0.000
+# grip 4 9 active 0 1956 out -1.60,3.44,1.51 865.49,-38.44,-528.01 0.12,0.00,-0.32 - stand - - - - input -0.5405583241140275 0.1014726476989446 -2.51 0 step 0.010
+# grip 4 9 active 1 1956 out -0.41,3.44,1.95 864.31,-38.44,-527.57 -1.63,0.00,0.14 - stand - - - - input -0.39226743281939813 -0.38552076617126474 -1.15 0 step 0.056
+# grip 4 9 active 2 1956 out -1.56,3.44,1.61 865.40,-38.44,-528.06 -0.21,0.00,-0.74 - stand - - - - input 0.5420828134825091 0.09298507045159055 -0.14 0 step 0.025
+# grip 4 9 active 3 1956 out -1.59,3.44,1.66 865.39,-38.44,-528.11 -0.37,0.00,0.86 - stand - - - - input -0.5465870575880735 -0.06117669880936712 1.52 0 step 0.150
+# contact 4 9 playing neutralTicks 0 hangTicks 15,15,29,13 pullTicks 30,30,30,30 offLip 0 paired 0 lifted 0 down false exit lake last  -4.92,7.97,-14.94 869.73,-39.84,-516.35 0.79,0.00,-0.26 - stand - - - -
+# trial 4 9 pass listen/gives/slides/flood/out/sinks 2505 grips 4 clear 4 wet 4 air 1.00 step 0.25 brought 0 restart false
+# help 4 10 false 3 2065 held 2 true 128
+# help 4 10 false 3 2066 held 2 true 128
+# help 4 10 false 3 2091 lift 2 true 128
+# help 4 10 false 3 2092 lift 2 true 128
+# jump 4 10 1 2318 0.433 raft 2212 out -2.76,2.93,-0.33 867.53,-39.14,-527.24 0.49,-3.27,-0.67 - air - - - - => out -2.79,3.36,-0.27 867.51,-38.71,-527.29 0.33,0.00,-0.66 - stand - - - - events 
+# contact 4 10 playing neutralTicks 0 hangTicks 15,16,11,33 pullTicks 30,0,30,30 offLip 0 paired 26 lifted 45 down false exit lake last  -2.25,9.68,-14.20 866.63,-39.96,-515.37 0.00,0.00,0.00 - stand - sw - -
+# trial 4 10 fail listen/gives/slides/flood/out/sinks 2761 grips 4 clear 4 wet 4 air 1.00 step 0.43 brought 0 restart false
+# stage 1 idle listen 1093 raft undefined deep undefined
+# stage 1 idle gives 1303 raft undefined deep undefined
+# stage 1 idle slides 1527 raft undefined deep undefined
+# stage 1 idle flood 1697 raft undefined deep undefined
+# grip 1 1 idle 0 1944 flood -2.66,1.82,2.35 865.74,-39.88,-529.42 -0.98,0.20,0.06 hang dive - sw - - input 0 0 -2.96 0 step 0.033
+# grip 1 1 idle 0 1952 flood -2.66,1.45,2.49 865.64,-40.27,-529.52 -0.12,-0.59,-0.16 hang mantle - - - - input 0 0 -2.96 0 step 0.021
+# grip 1 1 idle 0 1959 flood -2.65,1.45,2.49 865.64,-40.29,-529.51 -0.03,-0.08,0.03 hang mantle - - - - input 0 0 -2.96 0 step 0.003
+# grip 1 1 idle 0 1974 flood -2.64,1.45,2.50 865.62,-40.33,-529.50 -0.03,-0.08,0.02 hang mantle - - - - input 0 0 -2.96 0 step 0.003
+# grip 1 1 idle 0 2004 flood -2.62,1.45,2.52 865.59,-40.41,-529.47 -0.03,-0.09,0.03 hang mantle - - - - input 0 0 -2.96 0 step 0.003
+# grip 1 1 idle 0 2064 flood -2.58,1.44,2.54 865.56,-40.52,-529.38 -0.12,-0.22,0.15 hang mantle - - - - input 0 0 -2.96 0 step 0.010
+# contact 1 1 idle neutralTicks 1023 hangTicks 382 pullTicks 0 offLip 0 paired 0 lifted 0 down false exit hall last flood -2.54,1.44,2.55 865.53,-40.63,-529.33 -0.00,-0.01,0.00 hang mantle - - - -
+# stage 4 idle listen 1058 raft undefined deep undefined
+# stage 4 idle gives 1268 raft undefined deep undefined
+# stage 4 idle slides 1492 raft undefined deep undefined
+# stage 4 idle flood 1662 raft undefined deep undefined
+# grip 4 1 idle 1 1866 flood -1.79,1.32,1.26 865.72,-39.89,-528.07 0.25,-0.26,0.21 hang dive - sw - - input 0 0 -1.48 0 step 0.014
+# grip 4 1 idle 1 1874 flood -2.13,1.44,1.26 865.99,-39.86,-528.28 0.36,0.15,-0.31 hang mantle - - - - input 0.45522391210821805 0.30866031465818433 -2.64 0 step 0.017
+# grip 4 1 idle 1 1881 flood -2.13,1.44,1.30 865.98,-39.94,-528.31 -0.23,-0.35,-0.34 hang mantle - - - - input 0.5243787814505383 0.16591230685048214 2.69 0 step 0.018
+# grip 4 1 idle 2 1884 flood -1.96,1.34,2.45 865.10,-40.04,-529.07 2.69,0.05,0.55 hang dive - sw - - input 0.2552695872717583 0.1738287869586299 -1.75 0 step 0.091
+# grip 4 1 idle 1 1885 flood -2.14,1.46,1.34 865.96,-39.98,-528.34 -0.22,-0.34,-0.32 pull mantle - - - - input 0.5136661164102078 0.6133083407651122 2.22 0 step 0.000
+# grip 4 1 idle 0 1889 flood -1.48,1.44,2.07 864.99,-40.01,-528.46 2.03,0.06,0.13 hang dive - sw - - input -0.31313096984840205 0.16474088958493915 2.95 0 step 0.068
+# grip 4 1 idle 2 1892 flood -2.14,1.45,2.43 865.26,-40.03,-529.17 -0.13,0.13,-0.47 hang mantle - - - - input 0.4783507036075477 0.27144171447690957 -1.89 0 step 0.017
+# grip 4 1 idle 3 1896 flood -2.17,1.63,1.41 865.97,-39.93,-528.40 -1.02,0.00,0.39 hang dive - sw - - input 0 0 -2.98 0 step 0.037
+# grip 4 1 idle 0 1897 flood -2.15,1.45,1.91 865.62,-40.11,-528.77 1.32,-0.08,-0.21 hang mantle - - - - input 0.027775874761240008 0.7995176675854313 3.08 0 step 0.045
+# grip 4 1 idle 2 1899 flood -2.15,1.45,2.46 865.26,-40.11,-529.19 0.08,-0.37,0.03 hang mantle - - - - input 0.21422899459118475 0.7707826787600058 -2.46 0 step 0.013
+# grip 4 1 idle 0 1904 flood -2.15,1.46,1.95 865.60,-40.18,-528.80 -0.08,-0.36,-0.16 pull mantle - - - - input 0.09712024759530524 0.7940829034219455 3.14 0 step 0.000
+# grip 4 1 idle 3 1904 flood -2.15,1.45,1.40 865.96,-40.22,-528.38 -0.02,-0.26,0.02 hang mantle - - - - input 0 0 -2.98 0 step 0.009
+# grip 4 1 idle 3 1911 flood -2.16,1.45,1.40 865.97,-40.29,-528.38 -0.03,-0.07,0.03 hang mantle - - - - input 0 0 -2.98 0 step 0.003
+# help 4 1 true 3 1916 held 1 true 128
+# help 4 1 true 3 1917 held 1 true 128
+# grip 4 1 idle 2 1923 flood -1.88,1.43,-0.15 866.77,-40.39,-527.01 2.43,-5.61,3.69 hang air - - - - input 0.33428928677774955 0.07750929731707529 2.28 0 step 0.238
+# grip 4 1 idle 2 1931 flood -1.87,1.43,-0.14 866.76,-40.40,-527.00 -0.28,0.40,-0.42 hang mantle - - - - input 0.43456320238785856 0.6716805960651306 1.47 0 step 0.022
+# grip 4 1 idle 2 1938 flood -1.87,1.43,-0.14 866.76,-40.42,-527.00 -0.03,-0.06,0.03 hang mantle - - - - input 0.41318732184737283 0.6850373982963235 1.44 0 step 0.002
+# help 4 1 true 3 1942 lift 1 true 128
+# help 4 1 true 3 1943 lift 1 true 128
+# grip 4 1 idle 2 1966 flood -1.85,1.45,2.52 865.01,-40.40,-528.97 -2.79,-5.61,-3.09 hang air - - - - input -0.2490488607549785 0.1201848053459767 2.45 0 step 0.233
+# stage 4 idle out 2045 raft 2045 deep 2045
+# grip 4 1 idle 0 2045 out -1.89,3.44,4.35 863.79,-38.63,-530.18 0.03,0.04,-0.07 - crouch - - - - input 0.23767072312318893 0.763879982307496 0.19 128 step 0.003
+# grip 4 1 idle 1 2045 out -2.81,3.44,4.84 864.17,-38.59,-531.16 -0.50,0.00,-2.55 - stand - - - - input 0.20578475524984222 0.7730799664373426 0.45 0 step 0.087
+# grip 4 1 idle 2 2045 out -1.89,3.44,3.40 864.41,-38.64,-529.47 0.00,0.00,0.00 - stand - - - - input 0.5693184059301125 0.5620289607032681 -1.45 0 step 0.014
+# grip 4 1 idle 3 2045 out -1.27,3.44,1.43 865.24,-38.68,-527.57 0.00,0.00,0.00 - stand - - - - input 0 0 -2.98 0 step 0.002
+# stage 4 idle sinks 2186 raft 2045 deep 2045
+# contact 4 1 idle neutralTicks 1326 hangTicks 15,19,53,20 pullTicks 30,30,0,0 offLip 0 paired 26 lifted 45 down false exit lake last  -6.27,7.12,-11.91 869.58,-39.96,-519.76 0.00,0.00,0.00 - stand - sw - -
+# at spring 1 0 house 0/634.3/-40.0/-368.9/stand/100
+# at spring 1 149 house 0/634.3/-40.0/-368.9/stand/100
+# at spring 1 191 house 0/632.8/-42.2/-364.7/crouch/100
+# at spring 1 240 house 0/627.4/-41.8/-352.2/crouch/100
+# change spring 1 323 0 0.400 0.14 dive/borne/sw/-/-/100 dive/borne/sw/-/-/100 617.77,-39.81,-328.02 617.65,-39.81,-327.64  -3.73,-0.03,11.38 -3.74,-0.16,11.42 undefined
+# change spring 1 324 0 0.402 0.14 dive/borne/sw/-/-/100 dive/borne/sw/-/-/100 617.65,-39.81,-327.64 617.52,-39.82,-327.26  -3.74,-0.16,11.42 -3.77,-0.29,11.46 undefined
+# at spring 1 480 house 0/618.4/-39.9/-274.5/borne/100
+# at spring 1 720 reeds 0/717.6/-39.4/-258.4/dive/100
+# path spring 1 0 deepest 3.57 air 0.69 step 0.477 dv 2.33 changes 245 dry 701 shore 790 end 4.49 stand/-/-/-/-/100
+# cross spring 1 reeds 1 low 0.6880952380952381 step 0.4771952571375797 dv 2.3274384196664863 wave -1 brought 0 swept 0 idle 0 0/722.7/-39.0/-256.1/stand/100
+# at spring 4 0 house 0/634.3/-40.0/-368.9/stand/100 1/635.3/-40.0/-368.3/stand/100 2/633.8/-40.0/-367.9/stand/100 3/634.8/-40.0/-367.4/stand/100
+# at spring 4 149 house 0/634.3/-40.0/-368.9/stand/100 1/635.3/-40.0/-368.3/stand/100 2/633.8/-40.0/-367.9/stand/100 3/634.8/-40.0/-367.4/stand/100
+# at spring 4 191 house 0/632.8/-42.2/-364.7/crouch/100 1/633.3/-42.2/-364.9/crouch/100 2/633.0/-42.3/-363.3/crouch/100 3/633.6/-42.3/-363.3/crouch/100
+# at spring 4 240 house 0/627.4/-41.8/-352.2/crouch/100 1/627.7/-41.8/-352.9/crouch/100 2/627.0/-41.6/-351.1/crouch/100 3/627.6/-41.8/-352.0/crouch/100
+# change spring 4 321 2 0.401 0.14 dive/borne/sw/-/-/100 dive/borne/sw/-/-/100 617.53,-39.81,-327.07 617.40,-39.81,-326.69  -3.80,-0.07,11.36 -3.85,-0.20,11.39 undefined
+# change spring 4 322 2 0.403 0.14 dive/borne/sw/-/-/100 dive/borne/sw/-/-/100 617.40,-39.81,-326.69 617.27,-39.82,-326.31  -3.85,-0.20,11.39 -3.91,-0.33,11.43 undefined
+# change spring 4 323 0 0.400 0.14 dive/borne/sw/-/-/100 dive/borne/sw/-/-/100 617.77,-39.81,-328.02 617.65,-39.81,-327.64  -3.73,-0.03,11.38 -3.74,-0.16,11.42 undefined
+# change spring 4 324 0 0.402 0.14 dive/borne/sw/-/-/100 dive/borne/sw/-/-/100 617.65,-39.81,-327.64 617.52,-39.82,-327.26  -3.74,-0.16,11.42 -3.77,-0.29,11.46 undefined
+# change spring 4 324 3 0.401 0.14 dive/borne/sw/-/-/100 dive/borne/sw/-/-/100 617.71,-39.80,-327.90 617.59,-39.81,-327.52  -3.74,-0.12,11.37 -3.76,-0.25,11.41 undefined
+# change spring 4 325 3 0.402 0.14 dive/borne/sw/-/-/100 dive/borne/sw/-/-/100 617.59,-39.81,-327.52 617.46,-39.82,-327.13  -3.76,-0.25,11.41 -3.80,-0.37,11.45 undefined
+# change spring 4 328 1 0.400 0.12 dive/borne/sw/-/-/100 dive/borne/sw/-/-/100 617.70,-39.84,-327.68 617.57,-39.86,-327.30  -3.69,-0.45,11.36 -3.73,-0.55,11.40 undefined
+# change spring 4 329 1 0.403 0.11 dive/borne/sw/-/-/100 dive/borne/sw/-/-/100 617.57,-39.86,-327.30 617.45,-39.88,-326.92  -3.73,-0.55,11.40 -3.79,-0.63,11.45 undefined
+# at spring 4 480 house 0/618.4/-39.9/-274.5/borne/100 1/618.4/-39.9/-274.4/borne/100 2/618.2/-39.9/-274.6/borne/100 3/618.0/-39.9/-274.5/borne/100
+# at spring 4 720 reeds 0/717.6/-39.4/-258.4/dive/100 1/717.7/-39.3/-258.3/dive/100 2/717.5/-39.4/-258.3/dive/100 3/717.6/-39.4/-258.3/dive/100
+# path spring 4 0 deepest 3.57 air 0.69 step 0.477 dv 2.33 changes 245 dry 701 shore 790 end 4.49 stand/-/-/-/-/100
+# path spring 4 1 deepest 3.58 air 0.68 step 0.477 dv 2.34 changes 255 dry 702 shore 788 end 4.42 stand/-/-/-/-/100
+# path spring 4 2 deepest 3.60 air 0.70 step 0.476 dv 2.33 changes 234 dry 702 shore 790 end 4.48 stand/-/-/-/-/100
+# path spring 4 3 deepest 3.64 air 0.69 step 0.474 dv 2.31 changes 246 dry 705 shore 767 end 4.32 stand/-/-/-/-/100
+# cross spring 4 reeds 4 low 0.680952380952381 step 0.4771952571375797 dv 2.344072828312049 wave -1 brought 0 swept 0 idle 0 0/722.7/-39.0/-256.1/stand/100 1/722.7/-39.0/-256.1/stand/100 2/722.7/-39.0/-256.1/stand/100 3/722.8/-39.0/-256.1/stand/100
+# at walk 1 0 reeds 0/662.9/-38.0/-212.0/stand/100
+# at walk 1 149 reeds 0/662.9/-38.0/-212.0/stand/100
+# at walk 1 191 reeds 0/662.9/-38.0/-212.0/stand/100
+# at walk 1 223 reeds 0/662.9/-39.9/-212.0/borne/80
+# route 1 240 0/662.0/-40.1/-211.7/borne/80
+# at walk 1 240 reeds 0/662.0/-40.1/-211.7/borne/80
+# change walk 1 261 0 0.000 3.92 dive/borne/sw/-/-/80 dive/borne/sw/-/-/80 659.80,-39.97,-211.31 659.80,-39.97,-211.31  -3.90,0.30,0.23 0.00,0.00,0.00 87.35
+# route 1 270 0/659.6/-40.0/-211.2/borne/80
+# route 1 300 0/657.0/-39.8/-208.6/borne/80
+# route 1 330 0/653.3/-40.2/-204.3/borne/80
+# route 1 360 0/649.4/-39.7/-198.8/borne/80
+# route 1 390 0/645.3/-40.1/-193.2/borne/80
+# route 1 420 0/641.1/-39.9/-188.4/borne/80
+# route 1 450 0/638.3/-39.2/-186.0/dive/80
+# route 1 480 0/637.9/-39.2/-185.9/stand/80
+# at walk 1 480 reeds 0/637.9/-39.2/-185.9/stand/80
+# route 1 510 0/635.6/-38.9/-185.0/stand/80
+# route 1 540 0/634.8/-38.7/-184.4/stand/80
+# route 1 570 0/634.8/-38.7/-184.4/stand/80
+# path walk 1 0 deepest 1.50 air 1.00 step 0.331 dv 3.92 changes 1 dry 426 shore 493 end 1.83 stand/-/-/-/-/80
+# cross walk 1 far 1 low 1 step 0.3309231387039985 dv 3.9161041325867316 wave 223 brought 0 swept 0 idle 0 0/634.8/-38.7/-184.4/stand/80
+# at walk 4 0 reeds 0/662.9/-38.0/-212.0/stand/100 1/662.7/-38.0/-213.1/stand/100 2/661.8/-38.0/-211.9/stand/100 3/661.6/-38.0/-213.0/stand/100
+# at walk 4 149 reeds 0/662.9/-38.0/-212.0/stand/100 1/662.7/-38.0/-213.1/stand/100 2/661.8/-38.0/-211.9/stand/100 3/661.6/-38.0/-213.0/stand/100
+# at walk 4 191 reeds 0/662.9/-38.0/-212.0/stand/100 1/662.7/-38.0/-213.1/stand/100 2/661.8/-38.0/-211.9/stand/100 3/661.6/-38.0/-213.0/stand/100
+# route 4 240 0/662.9/-39.4/-212.0/stand/100 1/662.8/-39.3/-213.1/stand/100 2/661.8/-38.0/-211.9/stand/100 3/661.6/-38.0/-213.0/stand/100
+# at walk 4 240 reeds 0/662.9/-39.4/-212.0/stand/100 1/662.8/-39.3/-213.1/stand/100 2/661.8/-38.0/-211.9/stand/100 3/661.6/-38.0/-213.0/stand/100
+# at walk 4 244 reeds 0/662.9/-39.9/-212.0/borne/80 1/662.7/-40.1/-213.1/stand/100 2/661.8/-38.0/-211.9/stand/100 3/661.6/-38.0/-213.0/stand/100
+# route 4 270 0/661.1/-40.1/-211.4/borne/80 1/661.1/-40.1/-213.1/borne/80 2/660.1/-38.8/-210.3/air/100 3/660.1/-38.0/-211.4/stand/100
+# change walk 4 282 0 0.000 3.92 dive/borne/sw/-/-/80 dive/borne/sw/-/-/80 659.80,-39.97,-211.31 659.80,-39.97,-211.31  -3.90,0.30,0.23 0.00,0.00,0.00 87.35
+# change walk 4 283 1 0.000 3.31 dive/borne/sw/-/-/80 dive/borne/sw/-/-/80 659.87,-40.08,-213.21 659.87,-40.08,-213.21  -3.29,0.11,-0.41 0.00,0.00,0.00 87.45
+# route 4 300 0/659.0/-39.9/-210.7/borne/80 1/659.2/-40.0/-213.4/borne/80 2/656.7/-41.1/-206.3/borne/100 3/656.7/-41.2/-207.4/borne/100
+# route 4 330 0/656.0/-40.0/-207.5/borne/80 1/655.3/-39.8/-211.2/borne/80 2/653.0/-39.8/-200.9/borne/100 3/653.1/-40.1/-202.0/borne/100
+# route 4 360 0/652.1/-40.1/-202.7/borne/80 1/650.9/-40.0/-206.1/borne/80 2/649.3/-40.0/-195.3/borne/100 3/649.3/-39.9/-196.2/borne/100
+# change walk 4 379 2 0.108 6.45 dive/-/-/-/-/100 dive/-/-/-/-/100 646.88,-39.56,-192.47 646.91,-39.46,-192.47  -3.81,0.00,4.15 0.51,2.50,0.05 97.65
+# change walk 4 380 3 0.092 6.69 dive/borne/sw/-/-/100 dive/borne/sw/-/-/100 646.76,-39.85,-192.97 646.69,-39.85,-192.91  -4.03,0.07,4.59 0.01,0.04,-0.74 97.84
+# route 4 390 0/648.2/-39.7/-197.1/borne/80 1/646.6/-40.1/-199.6/borne/80 2/646.9/-39.0/-192.4/dive/100 3/646.4/-39.9/-192.9/borne/100
+# route 4 420 0/644.0/-40.2/-191.7/borne/80 1/642.2/-39.8/-194.0/borne/80 2/646.5/-39.2/-192.0/dive/100 3/643.7/-40.1/-191.5/borne/100
+# route 4 450 0/639.9/-39.6/-187.3/dive/80 1/637.8/-40.0/-189.7/borne/80 2/644.8/-38.2/-191.0/stand/100 3/640.5/-39.9/-189.2/borne/100
+# change walk 4 461 2 0.150 4.54 air/-/-/-/-/100 air/-/-/-/-/100 643.43,-38.82,-190.19 643.43,-38.94,-190.10 body -4.53,-3.27,2.69 0.00,-3.60,2.72 112.05
+# change walk 4 471 2 0.104 4.49 dive/borne/sw/-/-/100 dive/borne/sw/-/-/100 643.17,-40.37,-189.45 643.13,-40.44,-189.39  -1.23,-4.49,1.91 -1.31,0.00,1.90 113.10
+# route 4 480 0/638.1/-39.2/-185.9/dive/80 1/635.2/-39.2/-187.6/dive/80 2/642.7/-40.3/-188.8/borne/100 3/637.7/-39.5/-187.4/dive/100
+# at walk 4 480 reeds 0/638.1/-39.2/-185.9/dive/80 1/635.2/-39.2/-187.6/dive/80 2/642.7/-40.3/-188.8/borne/100 3/637.7/-39.5/-187.4/dive/100
+# route 4 510 0/637.5/-39.1/-185.7/stand/80 1/634.9/-39.1/-187.4/crouch/80 2/640.5/-39.7/-187.1/dive/100 3/637.0/-39.5/-187.3/crouch/100
+# route 4 540 0/634.8/-38.7/-184.5/stand/80 1/634.9/-39.1/-187.4/crouch/80 2/639.9/-39.6/-186.9/crouch/100 3/636.5/-39.3/-186.9/crouch/100
+# route 4 570 0/634.8/-38.7/-184.4/stand/80 1/634.9/-39.1/-187.4/crouch/80 2/638.7/-39.3/-186.4/stand/100 3/635.9/-39.2/-186.3/crouch/100
+# change walk 4 595 3 0.710 0.13 crouch/-/-/-/-/70 stand/-/-/-/-/70 635.65,-39.11,-186.09 635.65,-38.40,-186.08  0.00,0.00,0.00 -0.10,0.00,0.08 125.50
+# route 4 600 0/634.8/-38.7/-184.4/stand/80 1/634.7/-39.1/-187.5/stand/50 2/636.7/-39.1/-185.5/stand/100 3/635.6/-39.0/-186.0/stand/70
+# change walk 4 620 2 0.032 3.75 stand/-/-/-/-/100 stand/-/-/-/-/100 634.84,-38.82,-184.82 634.84,-38.83,-184.85  -4.07,0.00,0.00 -0.40,0.00,-0.75 128.00
+# route 4 630 0/634.8/-38.7/-184.4/stand/80 1/634.5/-38.8/-185.3/stand/50 2/634.7/-38.8/-185.0/stand/100 3/634.6/-38.8/-185.2/stand/70
+# path walk 4 0 deepest 1.50 air 1.00 step 0.331 dv 3.92 changes 1 dry 447 shore 514 end 1.83 stand/-/-/-/-/80
+# path walk 4 1 deepest 1.46 air 1.00 step 0.262 dv 3.31 changes 1 dry 455 shore 474 end 2.00 stand/-/-/-/-/50
+# path walk 4 2 deepest 2.52 air 1.00 step 0.375 dv 6.45 changes 4 dry 449 shore 595 end 2.00 stand/-/-/-/-/100
+# path walk 4 3 deepest 2.54 air 1.00 step 0.710 dv 6.69 changes 2 dry 461 shore 543 end 2.01 stand/-/-/-/-/70
+# cross walk 4 far 4 low 1 step 0.7099757553716074 dv 6.689696673115519 wave 244 brought 0 swept 0 idle 0 0/634.8/-38.7/-184.4/stand/80 1/634.7/-38.8/-185.1/stand/50 2/634.8/-38.8/-184.9/stand/100 3/634.5/-38.8/-185.3/stand/70
+# Subtest: the bank does not throw a standing player off the floor before splashdown
+ok 1 - the bank does not throw a standing player off the floor before splashdown
+  ---
+  duration_ms: 2082.561488
+  type: 'test'
+  ...
+# Subtest: the east handhold rests on timber and the rising boards clear it
+ok 2 - the east handhold rests on timber and the rising boards clear it
+  ---
+  duration_ms: 0.317452
+  type: 'test'
+  ...
+# Subtest: a swimmer waits at the glass until he presses into the edge
+ok 3 - a swimmer waits at the glass until he presses into the edge
+  ---
+  duration_ms: 5242.055023
+  type: 'test'
+  ...
+# Subtest: a missed skylight returns the lone swimmer to the flood, never to dry roofing
+ok 4 - a missed skylight returns the lone swimmer to the flood, never to dry roofing
+  ---
+  duration_ms: 8020.441504
+  type: 'test'
+  ...
+# Subtest: the ballroom takes everybody along who stands in it, and gives everybody back on the roof
+ok 5 - the ballroom takes everybody along who stands in it, and gives everybody back on the roof
+  ---
+  duration_ms: 15468.337822
+  type: 'test'
+  ...
+# Subtest: the hall goes down in front of those who swim: its torn end stands up out of the lake, goes under, and takes nobody along
+ok 6 - the hall goes down in front of those who swim: its torn end stands up out of the lake, goes under, and takes nobody along
+  ---
+  duration_ms: 10753.638255
+  type: 'test'
+  ...
+# Subtest: on the roof: its deep end goes down a step, they are on it for some six seconds, and the wash rolls them under the water and not on top of it
+ok 7 - on the roof: its deep end goes down a step, they are on it for some six seconds, and the wash rolls them under the water and not on top of it
+  ---
+  duration_ms: 7769.696859
+  type: 'test'
+  ...
+# Subtest: three of the choir climb out after the water has reached the roof, and are on it when something passes
+ok 8 - three of the choir climb out after the water has reached the roof, and are on it when something passes
+  ---
+  duration_ms: 4527.036819
+  type: 'test'
+  ...
+# Subtest: whoever is not in the room when it breaks is brought in, and those on their knees go under with it
+ok 9 - whoever is not in the room when it breaks is brought in, and those on their knees go under with it
+  ---
+  duration_ms: 8771.93196
+  type: 'test'
+  ...
+# Subtest: theatre guidance with 1: a boat at the spring and a missed line cannot keep the grate shut
+ok 10 - theatre guidance with 1: a boat at the spring and a missed line cannot keep the grate shut
+  ---
+  duration_ms: 900.777888
+  type: 'test'
+  ...
+# Subtest: theatre guidance with 4: a boat at the spring and a missed line cannot keep the grate shut
+ok 11 - theatre guidance with 4: a boat at the spring and a missed line cannot keep the grate shut
+  ---
+  duration_ms: 1462.115618
+  type: 'test'
+  ...
+# Subtest: the theatre: from air to air, back for the trident, their boat on the stage, and out with the lake
+ok 12 - the theatre: from air to air, back for the trident, their boat on the stage, and out with the lake
+  ---
+  duration_ms: 12744.700671
+  type: 'test'
+  ...
+# Subtest: water checks the falling room and boards without a kick at the far corners
+ok 13 - water checks the falling room and boards without a kick at the far corners
+  ---
+  duration_ms: 131.482149
+  type: 'test'
+  ...
+# Subtest: a rotten plank holds for half a second, and whoever falls in finds a way up again
+ok 14 - a rotten plank holds for half a second, and whoever falls in finds a way up again
+  ---
+  duration_ms: 8742.063192
+  type: 'test'
+  ...
+# Subtest: the last forty metres: every bell at once, and the walk goes under behind them. they swim to the bank when the walk breaks
+not ok 15 - the last forty metres: every bell at once, and the walk goes under behind them. they swim to the bank when the walk breaks
+  ---
+  duration_ms: 3222.037376
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00021700-50262/tree/tests/missions/hall1700.test.ts:956:1'
+  failureType: 'testCodeFailure'
+  error: 'somebody is still in the water'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00021700-50262/tree/tests/missions/hall1700.test.ts:966:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: one of them is far behind when it breaks: every plank has a place in the world until it lies still, and so has everybody
+ok 16 - one of them is far behind when it breaks: every plank has a place in the world until it lies still, and so has everybody
+  ---
+  duration_ms: 2768.953297
+  type: 'test'
+  ...
+# Subtest: whoever swims away on the surface just before the current comes is carried along all the same
+ok 17 - whoever swims away on the surface just before the current comes is carried along all the same
+  ---
+  duration_ms: 1697.139899
+  type: 'test'
+  ...
+# Subtest: the current accelerates two swimmers without a jump and leaves them steering room
+ok 18 - the current accelerates two swimmers without a jump and leaves them steering room
+  ---
+  duration_ms: 1477.832756
+  type: 'test'
+  ...
+# Subtest: in the same current, opposite strokes still change the course of a swimmer
+ok 19 - in the same current, opposite strokes still change the course of a swimmer
+  ---
+  duration_ms: 3118.158109
+  type: 'test'
+  ...
+# Subtest: the current clears the theatre beam before a boatman goes under
+ok 20 - the current clears the theatre beam before a boatman goes under
+  ---
+  duration_ms: 1067.14238
+  type: 'test'
+  ...
+# Subtest: the way through the current and the foot of the boardwalk belong to the mission: no riders come for whoever looks about there
+ok 21 - the way through the current and the foot of the boardwalk belong to the mission: no riders come for whoever looks about there
+  ---
+  duration_ms: 2125.46596
+  type: 'test'
+  ...
+# Subtest: all three air boxes shelter the surface and let the current through underneath
+ok 22 - all three air boxes shelter the surface and let the current through underneath
+  ---
+  duration_ms: 1096.127938
+  type: 'test'
+  ...
+# Subtest: an idle swimmer stays in the air box until he dives under its skirt
+ok 23 - an idle swimmer stays in the air box until he dives under its skirt
+  ---
+  duration_ms: 5715.684344
+  type: 'test'
+  ...
+# Subtest: the sky ride starts, hangs and returns without a kick at any joint in either rope
+ok 24 - the sky ride starts, hangs and returns without a kick at any joint in either rope
+  ---
+  duration_ms: 58.587679
+  type: 'test'
+  ...
+# Subtest: the sky ride: only with somebody in it, side by side over the thing in the lake, there, and wound back
+ok 25 - the sky ride: only with somebody in it, side by side over the thing in the lake, there, and wound back
+  ---
+  duration_ms: 8427.508143
+  type: 'test'
+  ...
+# Subtest: somebody who joins late is put with the others, in the slide and on the lake
+ok 26 - somebody who joins late is put with the others, in the slide and on the lake
+  ---
+  duration_ms: 5071.246101
+  type: 'test'
+  ...
+# Subtest: hall keyboard trial 1
+ok 27 - hall keyboard trial 1
+  ---
+  duration_ms: 234117.94127
+  type: 'test'
+  ...
+# Subtest: hall keyboard trial 4
+ok 28 - hall keyboard trial 4
+  ---
+  duration_ms: 663265.287312
+  type: 'test'
+  ...
+# Subtest: hall idle trial 1
+ok 29 - hall idle trial 1
+  ---
+  duration_ms: 10473.651506
+  type: 'test'
+  ...
+# Subtest: hall idle trial 4
+ok 30 - hall idle trial 4
+  ---
+  duration_ms: 27886.263978
+  type: 'test'
+  ...
+# Subtest: keyboard crossing spring 1
+ok 31 - keyboard crossing spring 1
+  ---
+  duration_ms: 1002.647088
+  type: 'test'
+  ...
+# Subtest: keyboard crossing spring 4
+ok 32 - keyboard crossing spring 4
+  ---
+  duration_ms: 1277.331142
+  type: 'test'
+  ...
+# Subtest: keyboard crossing walk 1
+ok 33 - keyboard crossing walk 1
+  ---
+  duration_ms: 930.008801
+  type: 'test'
+  ...
+# Subtest: keyboard crossing walk 4
+not ok 34 - keyboard crossing walk 4
+  ---
+  duration_ms: 1363.218118
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00021700-50262/tree/tests/missions/hall1700.test.ts:2034:64'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(!forced && !swept && !dragged && !g.s.retry && !g.s.acts.retries && low>0 && largest<.65)
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00021700-50262/tree/tests/missions/hall1700.test.ts:2096:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..34
+# tests 34
+# suites 0
+# pass 32
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1064197.431254
