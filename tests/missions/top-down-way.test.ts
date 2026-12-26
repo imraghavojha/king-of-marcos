@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { areas, building, clearance, CLINGS, floorOf, inTower, JAM, spot, storey, WINDOWS } from '../../content/missions/09-top-down/places.ts';
+import { areas, building, clearance, CLINGS, floorOf, inTower, JAM, levels, SHAFT, spot, storey, WINDOWS } from '../../content/missions/09-top-down/places.ts';
 import { hang } from '../../content/missions/09-top-down/cloth.ts';
-import { LOADING } from '../../content/missions/09-top-down/shaft.ts';
+import { HIT, LOADING } from '../../content/missions/09-top-down/shaft.ts';
+import { spawn } from '../../src/sim/army.ts';
 import { startAt } from '../../src/lab/adapter.ts';
 import { Button } from '../../src/shared/types.ts';
 import type { PlayerState, Vec3 } from '../../src/shared/types.ts';
@@ -283,11 +284,17 @@ async function ride(crew: number) {
   assert.ok(t.until(() => t.n['lift/go'] !== undefined, 12), 'it goes');
   return t;
 }
+/** One step, as soon as one hears it coming. */
+const aside = (t: { g: Tower['g']; heard: string[]; put: Tower['put'] }) => {
+  const side = [0, 1].find((k) => t.heard.includes('lift/pebbles/' + k));
+  if (side === undefined || t.heard.includes('lift/stone')) return;
+  t.g.s.players.forEach((p, i) => { const [x, y] = inTower(p.position[0], p.position[2]); if ((x > SHAFT.x) === (side === 1)) t.put(p, [...[spot(5, SHAFT.x + (side ? -1 : 1) * (0.5 + 0.25 * i), y)].map(([X, , Z]) => [X, p.position[1], Z])[0]] as Vec3); });
+};
 for (const [crew, helps] of [[1, true], [4, false]] as const)
   test(`the lift with ${crew}: it stops, it hangs, it goes on${helps ? ' as soon as somebody pushes' : ' by itself after a while'}, and nobody is hurt`, built, async () => {
     const t = await ride(crew), { g, has } = t;
     let worst = 100;
-    const safe = (seconds: number, what: () => boolean) => { for (let k = 0; k < seconds * 30 && !what(); k++) { t.step(undefined, false); worst = Math.min(worst, ...g.s.players.map((p) => p.health)); } return what(); };
+    const safe = (seconds: number, what: () => boolean) => { for (let k = 0; k < seconds * 30 && !what(); k++) { aside(t); t.step(undefined, false); worst = Math.min(worst, ...g.s.players.map((p) => p.health)); } return what(); };
     assert.ok(safe(40, () => has('lift/jam')));
     for (const id of ['lift/stops', 'lift/chest', 'lift/looks', 'lift/knock']) assert.ok(has(id), id);
     const from = g.s.time;
@@ -360,6 +367,57 @@ test('the third hit takes the stairs, or some time without a third; never while 
     assert.equal(n['cloth/times'], how === 'third' ? 3 : 2);
   }
 });
+
+test('the ride: a stone is heard long before it lands, and hits whoever stays where he is; it kills nobody', built, async () => {
+  const t = await ride(2), { g, has } = t, [stays, steps] = g.s.players;
+  assert.ok(t.until(() => has('lift/pebbles/0') || has('lift/pebbles/1'), 40));
+  const side = has('lift/pebbles/1') ? 1 : 0, from = g.s.time, at = (s: number): Vec3 => [spot(5, SHAFT.x + s * HIT.x, HIT.y)[0], stays.position[1], spot(5, SHAFT.x + s * HIT.x, HIT.y)[2]];
+  t.put(stays, at(side ? 1 : -1));
+  t.put(steps, at(side ? -1 : 1));
+  stays.health = 20;
+  for (let k = 0; k < 30 * 5 && !has('lift/stone'); k++) t.step(undefined, false);
+  assert.ok(has('lift/stone') && g.s.time - from > 30 * 2.2, 'heard for ' + (g.s.time - from) / 30);
+  assert.ok(stays.health > 0 && stays.health < 20 && steps.health === 100, `${stays.health} ${steps.health}`);
+  assert.ok(!has('lift/heard'));
+});
+
+for (const shoots of [false, true])
+  test(`the ride: eye to eye with one of them, who ${shoots ? 'shouts after all when somebody shoots' : 'says nothing, and does not say anything later'}`, built, async () => {
+    const t = await ride(1), { g, has } = t;
+    assert.ok(t.until(() => (aside(t), has('lift/face')), 45));
+    assert.ok(has('lift/stone') && !has('lift/jam'));
+    if (shoots) {
+      t.wait(0.4, () => ({ buttons: Button.fire }));
+      assert.ok(has('lift/heard'));
+      return;
+    }
+    assert.ok(t.until(() => has('lift/lamp'), 20));
+    t.wait(5);
+    g.s.used.push('hook');
+    assert.ok(t.until(() => has('lift/hands'), 20));
+    const from = g.s.time;
+    assert.ok(t.until(() => has('lift/down'), 20));
+    assert.ok(g.s.time - from > 30 * 4, 'the hands are in the doors for ' + (g.s.time - from) / 30);
+    assert.ok(!has('lift/heard'));
+    assert.ok(t.until(() => t.act() === 'ward', 16));
+    t.wait(12);
+    assert.ok(g.s.players[0].health === 100 && !has('ward/shot'), 'the hands were bandaged');
+  });
+
+for (const crew of [1, 4])
+  test(`the lift with ${crew}: whoever has seen where the stone went comes down from six, however many are awake on floors with no way here`, built, async () => {
+    const t = await later('lift', spot(5, 3, 3, 0.05), crew), { g, has } = t, five = (group: string) => { const a = g.s.army, v = a.view, code = a.groups.indexOf(group); let k = 0; for (let i = 0; i < v.count; i++) if (code >= 0 && a.group[i] === code && a.hp[i] > 0 && Math.abs(v.y[i] - levels[4]) < 1) k++; return k; };
+    for (let k = 0; k < 9; k++) spawn(g, { unit: 'levy', at: spot(k % 2 ? 4 : 8, 4 + (k % 3), 3 + Math.floor(k / 3)), group: 'elsewhere', fixed: true, pose: 'work', yaw: 0 });
+    g.runtime.act({ group: 'elsewhere', pose: 'join' } as never);
+    // Three or four are over at the bales already, so the first lot comes down on that side.
+    const [first, second] = crew > 2 ? [1, 0] : [0, 1];
+    assert.ok(t.until(() => has('five/after/' + first), 12));
+    assert.ok(!has('five/after/' + second));
+    const from = g.s.time;
+    assert.ok(t.until(() => five('after') >= 2, 14), 'they are on five');
+    assert.ok(g.s.time - from > 30 * 1.5, 'and have been heard on the stairs before that');
+    assert.ok(t.until(() => has('five/after/' + second), 20), 'and more from the other side');
+  });
 
 test('whoever is further down when the stairs go hears nothing about a lift', built, async () => {
   const t = await later('lift', spot(3, 3, 6, 0.05)), says = (key: string) => t.n['said/' + key] !== undefined;

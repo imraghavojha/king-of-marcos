@@ -433,7 +433,8 @@ for (let i = 0; i < 11; i++) {
     h = levels[i + 1],
     mode = i % 3,
     f = slabRows[i];
-  const owner = (x, y) => [...f].sort((a, b) => hypot(a.p[0] - x, a.p[1] - y) - hypot(b.p[0] - x, b.p[1] - y))[0];
+  const near = (row) => (x, y) => [...row].sort((a, b) => hypot(a.p[0] - x, a.p[1] - y) - hypot(b.p[0] - x, b.p[1] - y))[0];
+  const owner = near(f), over = near(slabRows[i + 1]);
   const room = (A, B, door = 1.7, m = white) => s.room('office partition', A, B, z, h - 0.18, m, i, door);
   let jDesk = 0;
   const desk = (x, y, a = 0) => {
@@ -446,7 +447,10 @@ for (let i = 0; i < 11; i++) {
     workstation(q, i, jDesk++);
     q.chair(0, -0.66, 0, PI, 'canvas#4c5159');
     q.box(0, -0.902, 0.784, 0.461, 0.076, 0.451, 'canvas#35343a');
-    for (let k of sides) q.box(k * 0.277, -0.644, 0.64, 0.061, 0.301, 0.051, black);
+    for (let k of sides) {
+      q.box(k * 0.277, -0.644, 0.64, 0.061, 0.301, 0.051, black);
+      q.box(k * 0.268, -0.63, 0.545, 0.026, 0.05, 0.15, black, 60);
+    }
   };
   for (const k of sides) {
     const q = owner(cx + k * 1.2, -3).global.at(cx + k * 0.86, -1, z);
@@ -495,7 +499,7 @@ for (let i = 0; i < 11; i++) {
       if (mode === 0) room([cx + k * 9.22, -4.21], [cx + k * 13.51, -4.21], 1.61);
     }
   }
-  office(s, owner, i, z, h);
+  office(s, owner, over, i, z, h);
   s.place('Level ' + (i + 1) + ' crossover', -3, 2.5, z);
   s.route('Crossover ' + i, [-7, 1.96, z], [1, 1.96, z]);
 }

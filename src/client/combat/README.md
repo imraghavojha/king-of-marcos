@@ -18,9 +18,11 @@ Use `combatFor(ctx)` after combat initializes. It returns undefined when that mo
 
 ## Live play
 
-The muzzle and port follow the player's hand mount. The simulation supplies authoritative hit events. The client reprojects short contacts through `ctx.world.raycast` and attaches static marks to a building and panel when available. It uses `soldierPose(ctx, id)` to place hits on the animated head or torso. Directional spray checks nearby soldiers against the distance to the first solid surface. Only a short mist and a few drops come off one soldier on a pellet burst. Pooled blood grows over several seconds using the renderer's low-roughness blood material, spreading farther when wet. A contact behind an actor creates a brief spray and drips, leaving the character module in charge of persistent clothing wounds.
+The muzzle and port follow the player's hand mount. The simulation supplies authoritative hit events. The client reprojects short contacts through `ctx.world.raycast` and attaches static marks to a building and panel when available. It uses `soldierPose(ctx, id)` to place hits on the animated head or torso. Directional spray checks nearby soldiers against the distance to the first solid surface. Only a short mist and a few drops come off one soldier on a pellet burst. Pooled blood grows over a third of a minute using the renderer's low-roughness blood material, spreading farther when wet. A contact behind an actor creates a brief spray and drips, leaving the character module in charge of persistent clothing wounds.
 
-`rangedWarning` drives a short directional amber edge cue for the threatened player. Audio already receives the warning event. Censer emitters follow their soldier IDs. The moving river front creates foam and spray at wet terrain samples. A Kellam warning probes ceilings above the camera and sheds plaster before collapse. Fires take their positions from authoritative snapshots. There are separate shared light slots for sustained fires and bursts so a blaze cannot starve the local muzzle flash.
+**Blood tells what happened** (`wounds.ts`). On a wall: near it a torn stain, further off or along it a spray drawn out the way the round flew, at most .78 m, sometimes a few lines that run down. On the ground: a spray behind him. Under the dead: shot or cut, an uneven pool that grows for some twenty seconds, never wider than .95 m, small for one in five; thrown by a blast or a car, a smear the way he slid; beside a wall, a smear down it. Grass, earth and cloth drink most of it. `decals.add({ along })` says which way a mark points. The ground's own stamp (`terrain/scars.ts`, one round metre under every hit) is only for a build without marks of the renderer.
+
+`rangedWarning` (`Warning` in `hazards.ts`): whoever can see the archer sees it on him, the drawn bow and a glint on the point of the arrow that grows until he looses and is as large to the eye at 40 m as at 10. Only if he is outside the picture, behind something or deep in dust, a thin line on the very edge of the screen points to him. Never a patch of light in the picture. Audio already receives the warning event. Censer emitters follow their soldier IDs. The moving river front creates foam and spray at wet terrain samples. A Kellam warning probes ceilings above the camera and sheds plaster before collapse. Fires take their positions from authoritative snapshots. There are separate shared light slots for sustained fires and bursts so a blaze cannot starve the local muzzle flash.
 
 `reset(broken, ctx)` clears the projectile, warning, smoke, drip, fragment, loose prop, specialist, light and prediction state. The renderer clears its own marks, the world and buildings restore collision and geometry. The rig stays bound to its cached model assets.
 
@@ -46,11 +48,11 @@ Frame 0 is the frame in which the `shot` event is handed out. The kick of gun, h
 
 Subscribe with `combat.fx.moments.add((moment, position, strength, weapon) => ...)`. The listener runs in the frame the thing is first drawn. The position is borrowed.
 
-**Mist or sparks.** One rule for every gun and every armour. Mist: the round went in. A star, white sparks that skip over the ground and pale dust: it did not. Several pellets on one man in one frame make one clang. Blood marks the ground when the drops would land, 0.25 s or more later.
+**Mist or sparks.** One rule for every gun and every armour. Red mist: the round went in. It is a hand wide where he was hit and stands behind him, never over him: how he takes it is what the player looks at. A star, white sparks that skip over the ground and pale dust: it did not. Several pellets on one man in one frame make one clang. Blood marks the ground when the drops would land, 0.25 s or more later.
 
 `fx.png` is 8 x 8 tiles, named in `TILE` in `particles.ts` and drawn by `bake/atlas.py`, the muzzle fire (16 to 31) by `bake/flash.py` alone, which needs only NumPy and Pillow. These tiles are multiplied by about seven and read as linear light: paint their edges nearly black, or thin rays turn into fingers.
 
-Muzzle fire (`blaze()`): half `flash` metres across, a white core with torn spikes and a needle down range, two pictures at 60 Hz, the second smaller and dimmer. `flash` itself stays the strength of the blast: light, smoke, dust. Guns under 450 rounds a minute leave one thin thread of smoke for about two seconds. Cost: one particle more per shot, no texture, no pipeline.
+Muzzle fire (`blaze()`): half `flash` metres across, a white core with torn spikes and a needle down range, two pictures at 60 Hz, the second smaller and dimmer. `flash` itself stays the strength of the blast: light, smoke, dust. Guns under 450 rounds a minute smoke for half a second, when he stands still: small tufts out of the muzzle where it is now (`wisp()`, from `rig.ts`), so the smoke follows the gun as it comes down. One long thread where the muzzle had been stood in the air like a post. The tufts have a soft edge of their own (`bare` in `particles.ts`). For four or five pictures after a shot the background is torn (`render.shock`), as in every good film of one; his gun and his head stay sharp. A hot barrel smokes in a thread too (`wisp()`): five puffs lie over each other there, so each is only .1 to .17 opaque. The light of a shot is pale and over in .06 s. Cost: one particle more per shot, no texture, no pipeline.
 
 In the same sheet, tiles 0 to 3 are the old round clouds. Asking for one gives torn smoke.
 
@@ -88,7 +90,7 @@ Films in the real game take several stances in one run: `feel.py OUT 'carbine,ca
 
 Still open here: the free hand grips a magazine with open fingers (hands belong to the players' modules). The camera stands further back than in the references, from the hip most of all. The big pack hides the left elbow, so an arm reaching behind the back cannot be read. Reloading while running, in vehicles and with `?gait=2` has not been looked at.
 
-Not seen in the game yet (24 December, afternoon): the smaller muzzle fire, the dust that fills the street and the new outlines of broken board have only been checked without a graphics chip. The films wait in the queue: six guns at midnight, then the falling corner, rain, horses, Low and indoors. Also open: with the first shot of a film a row of brown clouds four metres wide rises in front of the player, with every gun. Nobody knows yet who makes them. `feel.js` now writes a line `PLAY cloud …` with the caller for every cloud larger than half a metre.
+Seen on 24 December (`film11`, `film14`, `film15`, `corner`, `thread`, `low`, `pots`, `indoors` in `refs/shots/combat/`): the dust of a falling corner is grey, hides the street and most of the heap for about three seconds and lets the broken edge appear before the heap. Smoke pots hide who stands behind them. Hits, cases and light of a shot hold up at dusk and on Low. An orange patch high in the dust came from small clouds in the last sun; they are grey now while the dust stands (`dull` in `haze.ts`), not seen yet. Not seen: the thread of smoke after a shot out of doors at dusk (indoors it shows), Low indoors, and the repaired shot in a real fight. The brown clouds four metres wide that rise with the first shot in the test range are no effect of a gun: a few men throw smoke at whoever shoots (`src/sim/squad.ts`).
 
 Cost: no new pipeline, texture or upload, one extra gun drawn for .15 s after a change of weapon, a few springs per player on the processor. Not measured in milliseconds.
 
@@ -120,6 +122,8 @@ python3 src/client/combat/bake/feel.py OUT pistol 'tier=high&seconds=3.6&near=18
 
 Everything a fight throws into the air goes through `fx.haze.puff(position, velocity, size, seconds, colour, alpha, growth, long)`. It is drawn from noise in the shader, not from a picture: torn, drawn out along the way it flies (`long`), dark in the middle, lit through its thin parts. The old round clouds of `plumes.ts` are only for tall columns of burning vehicles and buildings.
 
+- **Smoke of a pot** (`w.pot` in `haze.ts`): billows one to three metres wide that are soft inside, frayed only at the rim, dark below. The light sees the billows without the fray (`soft`), or it looks like combed wool; each piece lies at its own angle and turns slowly, or all of it has one grain. The lowest pieces are the darkest.
+- **Smoke of petrol** (`bursts.ts`): eaten away in pieces from the rim inwards, and what is left has a depth and hides what is behind it. Thinned evenly it stood in the sky like dark glass: a sixth of a bright sky through black smoke is blue. The clouds that drift off afterwards (`effects.ts`, step 5) are drawn like a pot's smoke (`w.pot` without `w.stays`); as loose dust they looked like combed hair.
 - **The eye first.** `openView()` in `haze.ts` clears clouds right in front of the lens, and those nearer than about 17 m around the middle of the picture, more so while aiming. Any material for smoke should multiply its opacity by it.
 - **A limit.** If dust covers more than 30% of the picture for half a second, all of it wears off faster, up to six times. `fx.haze.cover` is the share right now.
 - **Rain.** Dust shrinks to a seventh, water and mud jump up instead, and what smoke there is gets pressed down.
@@ -128,9 +132,23 @@ Everything a fight throws into the air goes through `fx.haze.puff(position, velo
 
 ### The dust of a house
 
-`fx.haze.collapse(at, reach, tint, pale)`: 16 clouds run out as a front, 20 fill the street behind it, 8 stand high. They pass parked cars and stop at walls. The front reaches a player 14 m away in the first second and goes past. Within about 10 m of him it opens after three seconds, further out it hangs until the ninth or tenth. Cost: 44 clouds instead of 28 in the same draw, up to ten seconds; close to the camera that is a lot of filled picture, not measured yet on a graphics chip.
+Three layers, one front. `src/sim/gust.ts` decides where it is and whom it reaches; pictures only follow.
+
+1. **The volume** (`pall.ts`, class `Pall`): a dome of dust on the ground, worked out in the shader for every pixel, that rolls over cars, rubble, the player and the lens. 32 rays to the houses around it (`ways()`) say how far it can run on each side. Inside it stands in billows of two to five metres (the sky's own noise volume, `render.shapes`) that roll towards whoever looks, over him and past him: bright where there is less dust a step nearer to the sun, dark in the hollows and towards the ground. Everything is hidden for about a second, and 1.5 s after the crash the way out can be seen: heap and road first, then the broken edge above. After 6 s there is a haze. `fx.haze.roll(from, {far, speed, high, thick, tint}, age)` starts one; two at the same place within 1.6 s are one. Curves: `pall` in `wear.ts`; `mean()` there is the same dust without its lumps, for the clouds behind it and for `bake/dust.ts`.
+2. **Its torn edge**: 16 + 6 + 8 clouds of `fx.haze.collapse()`; `alone` gives the older 16 + 20 + 8 without a volume.
+3. **Low** has no volume: there are fewer clouds, gone after 6 s, and `veil.ts` over the picture from the moment the front reaches the lens: two drifting sheets of painted billows that open from above on the same clock, with a hole for his body and his head. Painted while loading, nothing in a fight.
+
+Who has a front of his own (`stage/heave-gust.ts`) hands it to `roll()` too. No second kind of dust for falling things. While somebody stands in the thick part nobody strikes him (`choked()` in `sim/gust.ts`): men turn, look and shield their faces (`THICK`, 1.5 s from when its edge has passed). Whoever stands in it coughs, and now and then one calls out: the moments `cough` and `lost`, played by `audio/touch.ts`.
+
+Cost: at most two full-screen passes with 9 steps on High, 6 below, for up to 10.5 s, and the depth of the scene drawn at full size for as long (`render.sharp`). Warmed behind the title: nothing is compiled or uploaded in play. `node src/client/combat/bake/cost.mjs` measures it.
 
 `node --experimental-strip-types src/client/combat/bake/dust.ts 14` prints how much of the view is blocked, without a picture.
+
+### Smoke may frighten, never blind
+
+`clear.ts` is the one rule for everything that hangs in the air (`haze`, `pall`, `particles`, `bursts`, `plumes`): what is between the lens and him thins to 4 % in a cone round him, what is behind him stays. So he is dark and solid in the thickest dust, and whoever hides behind it is still hidden. Off in vehicles. A second fall while the dust of the first still hangs is half as thick.
+
+The smoke pots of the soldiers (`censer` in `specialists.ts`) well up in pieces of every size with an outline bent out of round, dark below and bright towards the sun (`pot` in `haze.ts`). They hang as long as `sim/squad.ts` says, because the soldiers behind them are hard to hit for that long.
 
 ### A wall before it goes
 
@@ -138,7 +156,7 @@ Everything a fight throws into the air goes through `fx.haze.puff(position, velo
 
 ### Rubble
 
-No sheet of board is wider than about 1.2 m, also when a whole house falls: then half of them are left out and crumbs take their place. Their five outlines (`SHEETS` in `pieces.ts`) have one or two straight factory edges, the others are broken in steps.
+What breaks while it falls (`rubble(…, falling)`) is there within a tenth of a second and already on its way down; without that a falling corner was gone for .3 s. No sheet of board is wider than .66 m or .9 m from corner to corner, also when a whole house falls: then half of them are left out and crumbs take their place. Their five outlines (`SHEETS` in `pieces.ts`) have one or two straight factory edges, the others are broken in steps.
 
 `world/buildings/chunks.ts` cuts a panel into what it is made of: single bricks and toothed lumps of courses, boards snapped across the grain, plaster and board with an uneven edge, small glass. `debris.ts` lets it fall. A piece touches down with its lowest corner, topples, and lies on the two highest points on either side of its middle. The height of the rubble is kept in cells of 40 cm on top of whatever is there: ground, floor, roof of a car. If a floor goes, what lay on it falls on. `knocks.add((what, position, kilograms, speed) => ...)` from `debris.ts` reports the heaviest landings, five in a picture at most, for sound.
 
@@ -148,7 +166,7 @@ python3 src/client/combat/bake/feel.py OUT beltFed 'tier=high&seconds=4.4&soldie
 node tests/stage/heave.mjs --mission yard-corner --play watch --seconds 10 --out OUT                          # the falling corner
 ```
 
-`heave(event, ctx)` in `heave.ts` is the dust and splinters of a big moving piece.
+`heave(event, ctx)` in `heave.ts` is the dust and splinters of a big moving piece. Where it strikes water, `drench` (`drench.ts`) throws up a wall of water instead, never under a roof.
 
 `shock(men, event)` in `characters/army/impact.ts` pushes and ducks those the blast does not wound. The army module has to call it when it handles an explosion.
 

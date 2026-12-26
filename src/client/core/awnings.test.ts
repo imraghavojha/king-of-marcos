@@ -4,7 +4,7 @@ import type { Vec3 } from '../../shared/types.ts';
 import { Game } from '../../sim/index.ts';
 import { levelFor } from '../../../tools/lab/level.ts';
 import rows from './awnings.json' with { type: 'json' };
-import { ordinary, shops } from '../../../tools/city/awnings.ts';
+import { ordinary, shops, stalls } from '../../../tools/city/awnings.ts';
 import { Awnings } from './awnings.ts';
 
 // Walks under every awning on the Square and works out how much of the picture is cloth.
@@ -95,5 +95,30 @@ test('it leaves alone who is nowhere near one, above it, or behind the wall', ()
   }
 });
 test('the list is that of the city as it is built now', () => {
-  assert.deepEqual([...ordinary(), ...shops()], rows, 'node --experimental-strip-types tools/city/awnings.ts writes it again');
+  // The models of the shops on the Square are not in the repository. Without them their rows are only counted: once the list was written without them, and the lens stood in their cloth.
+  const a = ordinary(), b = shops(), c = stalls(), kept = b.length ? b : rows.slice(a.length, rows.length - c.length); assert.ok(kept.length >= 29, `${kept.length} shops on the Square`); assert.equal(c.length, 8);
+  assert.deepEqual([...a, ...kept, ...c], rows, 'node --experimental-strip-types tools/city/awnings.ts writes it again');
+});
+test('the roofs of the market hang in mission 10, and are gone with it in mission 11', async () => {
+  const day = new Game({ mission: '10-epiphany', seed: 1, players: [{ id: 0, name: '', character: 'raghav' }] }, (await levelFor('10-epiphany'))()).world;
+  for (const [x, y, z, yaw] of rows.slice(-8)) {
+    const p: Vec3 = [x - Math.sin(yaw) * 1.5, y - (0.41 * 1.5) / 2.15, z - Math.cos(yaw) * 1.5]; assert.ok(all.at(p, 0.06, day), 'cloth'); assert.ok(!all.at(p, 0.06, world), 'the market is over');
+    const from: Vec3 = [p[0] - Math.sin(yaw) * 3, y - 1, p[2] - Math.cos(yaw) * 3], high: Vec3 = [p[0], y + 0.4, p[2]]; assert.ok(all.duck(from, high, day)); assert.ok(high[1] < y - 0.5); high[1] = y + 0.4; assert.equal(all.duck(from, high, world), false);
+  }
+});
+test('who jumps beside an awning stays below it, and the lens does not go up through the cloth with him', () => {
+  // He runs away from a stall three metres before the lens and jumps: 0.95 m, as the game lets him.
+  const one = new Awnings([[0, 2.55, 0, 0, 1.45, 2.15, 0.41, 0.22]]); let last: Vec3 | undefined;
+  for (let i = 0; i <= 90; i++) {
+    const t = i / 60, up = t > 0.3 && t < 1.05 ? 0.95 * (1 - ((t - 0.675) / 0.375) ** 2) : 0, from: Vec3 = [0.5, 1.55 + up, 0.5 - t * 4], at: Vec3 = [0.5, 1.7 + up, from[2] + 3.1]; one.duck(from, at);
+    assert.ok(!one.at(at), `in the cloth after ${t.toFixed(2)} s`); if (last && last[2] < 0 && at[2] > -2.15) assert.ok(at[1] < 2.55, `over it after ${t.toFixed(2)} s`); last = at;
+  }
+});
+test('right behind him the lens does not duck: his arm would lie over the crosshair', () => {
+  const one = new Awnings([[0, 2.55, 0, 0, 1.45, 2.15, 0.41, 0.22]]), low = (back: number) => { const at: Vec3 = [0, 1.9, -1 + back]; one.duck([0, 1.75, -1], at); return 1.9 - at[1]; };
+  assert.ok(low(0.3) <= 0.271, `${low(0.3)}`); assert.ok(low(0.1) <= 0.091); assert.ok(low(0.9) > 0.15, `${low(0.9)}`);
+});
+test('a place in the cloth or its hanging edge counts as inside it, one a hand under or over it does not', () => {
+  const one = new Awnings([[0, 3, 0, 0, 2, 1.5, 0.5, 0.2]]); assert.ok(one.at([0, 2.75, -0.75])); assert.ok(!one.at([0, 2.6, -0.75])); assert.ok(!one.at([0, 2.9, -0.75]));
+  assert.ok(one.at([0, 2.4, -1.5]), 'the edge'); assert.ok(!one.at([0, 2.2, -1.5])); assert.ok(!one.at([2.2, 2.75, -0.75])); assert.ok(!one.at([0, 3, 0.2]), 'in the wall it hangs on');
 });

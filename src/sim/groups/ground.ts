@@ -46,9 +46,13 @@ export function front(c: Band, lead = c.men): Front {
   f.row = [...c.men].sort((i, j) => across(c.g, f, i) - across(c.g, f, j) || i - j);
   return f;
 }
-/** Those of a role who are still there, from the left to the right. Nobody ever has to cross the line. */
+/**
+ * Those of a role who are still there, from the left to the right. Nobody ever has to cross the line. Whoever was afraid when it formed is not
+ * in the row: he takes the end he stands nearer to when he is back. Without that he had no number, and with nobody else in his role no place at all.
+ */
 export const line = (c: Band, f: Front, role: string) => {
   const men = c.in(role);
+  for (const i of men) if (!f.row.includes(i)) across(c.g, f, i) < f.x * Math.cos(f.yaw) - f.z * Math.sin(f.yaw) ? f.row.unshift(i) : f.row.push(i);
   return f.row.filter((i) => men.includes(i));
 };
 /**

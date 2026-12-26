@@ -2,7 +2,7 @@ import { chest, stepUnder, stillUnder, TALL } from './under.ts';
 import { drop, grab, stepStunt, swept } from './stunts.ts';
 import { vehicleHeight, withinVehicle } from './vehicle.ts';
 import { TICK_DT as dt } from './constants.ts';
-import { drive, facing, gait, PACE, packWish, stagger, steepness } from './gait.ts';
+import { drive, facing, gait, PACE, packWish, REEL, reel, reeling, stagger, steepness, TUMBLE, tumble } from './gait.ts';
 import { Button as B, type InputFrame, type PlayerState, type Vec3 } from './types.ts';
 
 export interface MovementWorld {
@@ -48,12 +48,13 @@ export interface Motion {
  */
 export const inOtherHands = (p: Pick<PlayerState, 'draggedBy' | 'hooked' | 'stunt'>) =>
   p.draggedBy !== undefined || p.hooked !== undefined || p.stunt?.kind === 'held' || p.stunt?.kind === 'lift' || p.stunt?.kind === 'carried';
-/** A blow, a blast or something heavy sends him that way, metres per second. He staggers about a tenth of a second's worth of it. */
-export function strike(p: PlayerState, vx: number, vz: number, up = 0) {
+/** A blow, a blast or something heavy sends him that way, metres per second. He staggers about a tenth of a second's worth of it. With `reels`
+ * he keeps his feet and catches himself within so many steps, see REEL in gait.ts. */
+export function strike(p: PlayerState, vx: number, vz: number, up = 0, reels = 0) {
   p.velocity[0] = vx;
   p.velocity[2] = vz;
   if (up) p.velocity[1] = up;
-  if (gait.on) (p.motion ??= newMotion()).thrown = 11;
+  if (gait.on) (p.motion ??= newMotion()).thrown = reels ? REEL.mark + Math.min(REEL.steps, reels) : 11;
 }
 /** Metres per second of somebody who has no reason to hurry. */
 export const STROLL = 1.5;
@@ -103,6 +104,8 @@ function support(w: MovementWorld, x: number, z: number, limit: number) {
   return w.vehicleTop ? Math.max(h, w.vehicleTop(x, z, limit)) : h;
 }
 
+/** Metres in a tick by which somebody who lies gets out of what stands over him. */
+const SQUIRMS = 0.04;
 /** Recover from an overlap caused by a moving object, spawn or correction.
  * Test the current storey first. Refine the first clear ring so a grazing
  * overlap moves by millimetres instead of a whole grid cell. */
@@ -318,7 +321,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   const m = (p.motion ??= newMotion());
   if (m.wish !== undefined) delete m.wish;
   const staggers = m.thrown;
-  if (m.thrown && !--m.thrown) delete m.thrown;
+  if (m.thrown && (!--m.thrown || m.thrown === REEL.mark)) delete m.thrown;
   if (p.netTicks) p.netTicks--;
   const floored = !!p.floored;
   if (floored && !--p.floored!) delete p.floored;
@@ -339,7 +342,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   p.ackSeq = input.seq;
   p.yaw = input.yaw;
   p.pitch = input.pitch;
-  p.aiming = !!(b & B.aim) && !floored && !p.carrying;
+  p.aiming = !!(b & B.aim) && !floored && !p.carrying && reeling(staggers) <= REEL.sure;
   const course = world.course;
   // Every question about moving ground is about the tick this step leads to.
   if (course) course.now = p.clock = (p.clock ?? 0) + 1;
@@ -418,6 +421,8 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   const [wasX, wasY, wasZ] = pos;
   // A position that came over the wire is rounded, and beside a wall it can lie a hair inside. That is no collision and costs no speed.
   if (!onRung && !wedged && freePosition(world, pos, radius, clearance) && Math.hypot(pos[0] - wasX, pos[1] - wasY, pos[2] - wasZ) > 0.01) {
+    // A car has stopped over him and its driver has got out: whoever lies there works his way clear, he is not put beside it.
+    if (gait.on && floored && !world.blocked!(wasX, wasY, wasZ, radius, clearance, true)) { const far = Math.hypot(pos[0] - wasX, pos[2] - wasZ), k = far > SQUIRMS ? SQUIRMS / far : 1; pos[0] = wasX + (pos[0] - wasX) * k; pos[2] = wasZ + (pos[2] - wasZ) * k; if (k < 1) pos[1] = wasY; }
     v[0] = v[1] = v[2] = 0;
     m.ticks = m.buffered = 0;
     m.action = '';
@@ -595,7 +600,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       (p.carrying ? 0.6 : 1) *
       (trapped ? 0.32 : down ? (gait.on ? PACE.crawl : 1.3) : crouch ? (gait.on && p.aiming ? PACE.creep : creeping) : p.aiming ? aimed : sprint ? fastest : walking) *
       (wet > 0.6 ? 0.45 : wet > 0.15 ? 0.72 : 1);
-    const a = grounded ? (len || slip > 0.3 ? 0.49 : 0.64) * (1 - 0.91 * slip) : 0.091;
+    const a = grounded ? (len || slip > 0.3 ? 0.49 : 0.64) * (1 - 0.91 * slip) : gait.on && floored ? 0 : 0.091;
     // Somebody else's arms move him, at the velocity the host gave him.
     if (!hauled) {
       const pace = (floored ? 0 : hauling ? Math.min(speed, pull(p.hands)) : speed) * (p.crush && len ? crowdLeaves(p.crush, dx, dz) : 1);
@@ -604,7 +609,9 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
         m.wish = packWish(dx * on, dz * on);
         askX = dx * on;
         askZ = dz * on;
-        if (staggers) stagger(v, dx * on, dz * on);
+        if (reeling(staggers)) reel(v, dx * on, dz * on, staggers!);
+        else if (staggers) stagger(v, dx * on, dz * on);
+        else if (floored) tumble(v, dt);
         else drive(v, dx * on, dz * on, 1 - 0.91 * slip, dt, faces || crouch || !!p.crush);
         // On a floor that tips his shoes hold against the pull, and the further he slides the more, but the less the steeper it is.
         if (slip) {
@@ -760,9 +767,10 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   }
   // A diagonal wall can reject both component steps even when there is
   // room to slide along it. Keep only the requested tangential speed.
-  const pressedIntoWall = grounded && !swimming && !m.ticks && !down && len > 0.2 && pos[0] === x && pos[2] === z;
+  // Whoever lies on the ground does not move because he lies, not because a wall holds him.
+  const pressedIntoWall = grounded && !swimming && !m.ticks && !down && !floored && len > 0.2 && pos[0] === x && pos[2] === z;
   // Gliding along the side of a hole he reaches for its edge just as well.
-  if (pressedIntoWall || (gait.on && touches && grounded && !swimming && !m.ticks && !down && len > 0.2)) m.pressing = Math.min(12, (m.pressing ?? 0) + 1);
+  if (pressedIntoWall || (gait.on && touches && grounded && !swimming && !m.ticks && !down && !floored && len > 0.2)) m.pressing = Math.min(12, (m.pressing ?? 0) + 1);
   else if (m.pressing) delete m.pressing;
   if (pressedIntoWall && ((m.pressing ?? 0) >= 12 || input.moveY < 0) && world.blocked) {
     const stride =
@@ -813,6 +821,8 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       m.action = '';
       p.stance = 'stand';
     }
+    // Thrown, he leaves a good part of his speed where he comes down.
+    if (gait.on && floored && !staggers && v[1] < -1.5) { v[0] *= TUMBLE.keeps; v[2] *= TUMBLE.keeps; }
     pos[1] = floor;
     v[1] = 0;
   } else {

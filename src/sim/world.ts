@@ -17,8 +17,8 @@ import type { Mission } from './mission.ts';
 export interface Effects {
   events: SimEvent[];
   random(): number;
-  crush(p: Panel): void;
-  warnFall?(building: number, panels: number[], position: Vec3, seed: number): void;
+  crush(p: Panel, building?: number, panel?: number): void;
+  warnFall?(building: number, panels: number[], position: Vec3, seed: number, staged?: boolean): void;
 }
 interface Box {
   owner: number;
@@ -33,13 +33,27 @@ interface Box {
   above: number[];
   minY: number;
   maxY: number;
+  /** A rail beside a flight of stairs: solid for bodies. */
+  rail: boolean;
+  /** Bars with air between them: sight and shots meet only the handrail. */
+  open: boolean;
 }
+/** Thickness of a handrail, half of it. */
+const HAND = 0.035;
 /** Side of the cells rays are traced through, and numbers kept per box. */
 const CELL = 4;
 const cell = (x: number, z: number) => Math.floor(x / 8) + 65536 * Math.floor(z / 8);
 const empty: number[] = [];
 /** Life of a panel that a moving piece has taken along. Less than nothing, but not broken. */
 export const TAKEN = -1;
+/** What rests on others. Everything else hangs on them. */
+const BUILT = new Set<Panel['kind']>(['floor', 'roof', 'wall', 'partition', 'column', 'parapet', 'stair']);
+/** Health of a thin wall of which not even the studs are left. Under nought like TAKEN, but broken for everybody. */
+const BARE = -0.5;
+/** Kilograms from which a fall is announced, however few pieces it is. */
+const HEAVY = 100;
+/** And if the mission brings it down, which has told them in its own way. */
+const STAGED = 800;
 
 /** Static broad phase. Death only changes the HP mask, so restores need no spatial rebuild. */
 export class World implements MovementWorld {
@@ -172,10 +186,10 @@ export class World implements MovementWorld {
         this.insertBox(
           {
             ...piece,
-            kind: 'partition',
+            kind: piece.rail ? 'rail' : 'partition',
             furnishing: true,
-            build: piece.surface === 'metal' ? 'metalSheet' : 'woodPost',
-            pitch: 0,
+            build: piece.rail ? 'railing' : piece.surface === 'metal' ? 'metalSheet' : 'woodPost',
+            pitch: piece.pitch ?? 0,
             storey: panel.storey,
             health: Infinity,
             mass: 0,
@@ -187,6 +201,8 @@ export class World implements MovementWorld {
           box.b,
           box.base,
           box.id,
+          piece.rail,
+          piece.open,
         );
       }
     }
@@ -216,12 +232,12 @@ export class World implements MovementWorld {
   active(i: number) {
     return this.standing(this.boxes[i].owner);
   }
-  private insertBox(p: Panel, building: number, base: number, id: number) {
+  private insertBox(p: Panel, building: number, base: number, id: number, rail = false, open = false) {
     const c = Math.cos(p.yaw),
       s = Math.sin(p.yaw),
       cp = Math.cos(p.pitch),
       sp = Math.sin(p.pitch);
-    const vertical = Math.abs(cp) * p.half[1] + Math.abs(sp) * p.half[2];
+    const vertical = (rail ? p.half[1] / cp : Math.abs(cp) * p.half[1]) + Math.abs(sp) * p.half[2];
     const i =
       this.boxes.push({
         b: building,
@@ -236,6 +252,8 @@ export class World implements MovementWorld {
         above: [],
         minY: p.center[1] - vertical,
         maxY: p.center[1] + vertical,
+        rail,
+        open,
       }) - 1;
     const [x, , z] = p.center,
       [w, h, d] = p.half;
@@ -549,6 +567,13 @@ export class World implements MovementWorld {
         continue;
       }
       if (Math.abs(dx * c - dz * s) >= p.half[0] + r) continue;
+      if (this.boxes[i].rail) {
+        // Its posts stand upright and end where the flight ends, so it is no tilted box: that would reach half a metre out over the foot.
+        const long = p.half[2] * cp;
+        if (Math.abs(v) >= long + r || Math.abs(y + h * 0.5 - p.center[1] + (Math.max(-long, Math.min(long, v)) * sp) / cp) >= p.half[1] / cp + h * 0.5 - 0.025) continue;
+        this.stopped = i;
+        return true;
+      }
       const dy = y + h * 0.5 - p.center[1];
       if (
         Math.abs(dy * cp + v * sp) >= p.half[1] + h * 0.5 * Math.abs(cp) - 0.025 ||
@@ -615,7 +640,7 @@ export class World implements MovementWorld {
         const endY = y + dy * this.distance;
         if (bounds[o + 3] > Math.max(y, endY) || bounds[o + 4] < Math.min(y, endY)) continue;
         if (i === ignore || i === hit || !this.active(i)) continue;
-        const { panel: p, c, s, cp, sp } = this.boxes[i];
+        const { panel: p, c, s, cp, sp, open, rail } = this.boxes[i];
         const a = x - p.center[0],
           b = y - p.center[1],
           f = z - p.center[2],
@@ -626,17 +651,19 @@ export class World implements MovementWorld {
           axis = 0,
           sign = 1;
         for (let k = 0; k < 3; k++) {
-          const u = k === 0 ? a * c - f * s : k === 1 ? b * cp + v * sp : v * cp - b * sp;
-          const d = k === 0 ? dx * c - dz * s : k === 1 ? dy * cp + w * sp : w * cp - dy * sp;
+          // A rail ends upright, not square to its slope. Of an open one only the handrail is met.
+          const u = k === 0 ? a * c - f * s : k === 1 ? b * cp + v * sp - (open ? p.half[1] - HAND : 0) : rail ? v / cp : v * cp - b * sp;
+          const d = k === 0 ? dx * c - dz * s : k === 1 ? dy * cp + w * sp : rail ? w / cp : w * cp - dy * sp;
+          const half = open && k === 1 ? HAND : p.half[k];
           if (Math.abs(d) < 1e-8) {
-            if (Math.abs(u) > p.half[k]) {
+            if (Math.abs(u) > half) {
               far = -1;
               break;
             }
             continue;
           }
           const q = -u / d,
-            e = p.half[k] / Math.abs(d);
+            e = half / Math.abs(d);
           if (q - e > near) {
             near = q - e;
             axis = k;
@@ -654,9 +681,9 @@ export class World implements MovementWorld {
         }
         hit = i;
         this.distance = near;
-        this.normal[0] = sign * (axis === 0 ? c : axis === 1 ? s * sp : s * cp);
-        this.normal[1] = sign * (axis === 0 ? 0 : axis === 1 ? cp : -sp);
-        this.normal[2] = sign * (axis === 0 ? -s : axis === 1 ? c * sp : c * cp);
+        this.normal[0] = sign * (axis === 0 ? c : axis === 1 ? s * sp : rail ? s : s * cp);
+        this.normal[1] = sign * (axis === 0 ? 0 : axis === 1 ? cp : rail ? 0 : -sp);
+        this.normal[2] = sign * (axis === 0 ? -s : axis === 1 ? c * sp : rail ? c : c * cp);
       }
     }
     return hit;
@@ -717,7 +744,7 @@ export class World implements MovementWorld {
       if (base !== undefined) for (const id of fall.panels) this.pending.add(base + id);
     }
   }
-  settle(fx: Effects, building: number, panels: number[], seed: number) {
+  settle(fx: Effects, building: number, panels: number[], seed: number, staged = false) {
     const base = this.panelBase(building);
     if (base === undefined) return;
     this.revision++;
@@ -729,8 +756,23 @@ export class World implements MovementWorld {
       this.hp[i] = 0;
       this.changed(i);
     }
-    for (const id of panels) if (!this.hiddenHp.has(base + id)) fx.crush(this.boxes[base + id].panel);
+    for (const id of panels) if (!this.hiddenHp.has(base + id)) staged ? fx.crush(this.boxes[base + id].panel) : fx.crush(this.boxes[base + id].panel, building, id);
     fx.events.push({ type: 'collapse', building, panels, seed });
+  }
+  /**
+   * Does this one still carry what lies on it? Whoever shoots at a soldier in a room hits the plasterboard behind him. Two shots, and the ceiling came
+   * down on a friend. Now the board breaks and its studs go on carrying, until the floor they stand on is gone. Real walls carry only as long as they stand.
+   */
+  private carries(i: number): boolean {
+    if (this.hp[i] > 0) return !this.pending.has(i);
+    if (!this.studs(i)) return false;
+    const { panel: p, base } = this.boxes[i];
+    return !p.supports.length || p.supports.some((s) => this.carries(base + s));
+  }
+  /** A thin inner wall whose board is broken. */
+  private studs(i: number): boolean {
+    const p = this.boxes[i].panel;
+    return this.hp[i] === 0 && p.kind === 'partition' && p.surface === 'drywall' && !this.hiddenHp.has(i);
   }
   damage(fx: Effects, i: number, amount: number, impulse: Vec3, point: Vec3) {
     if (this.boxes[i].owner !== i) {
@@ -738,11 +780,14 @@ export class World implements MovementWorld {
       if (!this.boxes[owner].panel.furnishing) return false;
       i = owner;
     }
-    if (this.pending.has(i) || this.hp[i] <= 0 || (this.hp[i] -= amount) > 0) return false;
+    // A mission that brings something down wants all of it: no studs stay, and the board may have been shot before.
+    const all = amount === Infinity, shot = all && this.studs(i);
+    if (this.pending.has(i) || (!shot && (this.hp[i] <= 0 || (this.hp[i] -= amount) > 0))) return false;
     this.hp[i] = 0;
+    if (all && this.studs(i)) this.hp[i] = BARE;
     this.revision++;
     const box = this.boxes[i];
-    fx.events.push({ type: 'panelBreak', building: box.b, panel: box.id, point, impulse, seed: fx.random() });
+    if (!shot) fx.events.push({ type: 'panelBreak', building: box.b, panel: box.id, point, impulse, seed: fx.random() });
     const queue = this.queue;
     queue.length = 0;
     queue.push(i);
@@ -750,11 +795,20 @@ export class World implements MovementWorld {
     let mass = 0;
     for (let j = 0; j < queue.length; j++) {
       for (const above of this.boxes[queue[j]].above) {
-        if (this.hp[above] <= 0 || this.pending.has(above)) continue;
+        if (this.hp[above] <= 0 || this.pending.has(above)) {
+          // Its studs may have lost the floor they stood on, and what they carried has to be asked again.
+          if (this.studs(above) && !queue.includes(above) && !this.carries(above)) queue.push(above);
+          continue;
+        }
         const upper = this.boxes[above],
-          links = upper.panel.supports;
+          links = upper.panel.supports,
+          // A door or a picture goes with the board it hangs on.
+          rests = BUILT.has(upper.panel.kind);
         let live = 0;
-        for (const link of links) if (this.hp[upper.base + link] > 0 && !this.pending.has(upper.base + link)) live++;
+        for (const link of links) {
+          const k = upper.base + link;
+          if (rests ? this.carries(k) : this.hp[k] > 0 && !this.pending.has(k)) live++;
+        }
         if (live > 0 && live >= upper.panel.need * links.length - 1e-3) continue;
         this.pending.add(above);
         mass += upper.panel.mass;
@@ -765,9 +819,9 @@ export class World implements MovementWorld {
     this.changed(i);
     if (panels.length) {
       const seed = fx.random();
-      if ((panels.length >= 3 || mass >= 800) && fx.warnFall)
-        fx.warnFall(box.b, panels, this.boxes[queue[1]].panel.center, seed);
-      else this.settle(fx, box.b, panels, seed);
+      if ((panels.length >= 3 || mass >= (all ? STAGED : HEAVY)) && fx.warnFall)
+        fx.warnFall(box.b, panels, this.boxes[box.base + panels[0]].panel.center, seed, all);
+      else this.settle(fx, box.b, panels, seed, all);
     }
     return true;
   }

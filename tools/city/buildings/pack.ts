@@ -1,5 +1,5 @@
 import { BUILDS, CITY_VERSION, PANEL_KINDS, type CompiledBuilding } from '../../../src/shared/city.ts';
-import { BUILDING_WORDS, HEADER_WORDS, FURNITURE_WORDS, PANEL_BYTES, TILE_MAGIC } from '../../../src/shared/city-load.ts';
+import { BUILDING_WORDS, HEADER_WORDS, FURNITURE_WORDS, OPEN, PANEL_BYTES, RAIL, RAIL_TILT, TILE_MAGIC } from '../../../src/shared/city-load.ts';
 import { SURFACES } from '../../../src/shared/constants.ts';
 
 /** About a millimetre. Rounded floats zip to half the size, and the loader needs no change. */
@@ -82,8 +82,8 @@ export function packTile(buildings: CompiledBuilding[], extra: Uint8Array = new 
         fixture += FURNITURE_WORDS;
       }
       for (const box of p.furniture ?? []) {
-        if (!SURFACES.includes(box.surface) || ![...box.center,...box.half,box.yaw].every(Number.isFinite) || box.half.some(n=>n<=0)) throw Error('Invalid furniture hull');
-        u32.set([panel,SURFACES.indexOf(box.surface)],fixture);
+        if (!SURFACES.includes(box.surface) || ![...box.center,...box.half,box.yaw,box.pitch??0].every(Number.isFinite) || box.half.some(n=>n<=0)) throw Error('Invalid furniture hull');
+        u32.set([panel,SURFACES.indexOf(box.surface) | (box.rail ? RAIL | (box.open ? OPEN : 0) | (Math.round((box.pitch ?? 0) * RAIL_TILT) & 0xffff) << 16 : 0)],fixture);
         f32.set([...box.center.map(round),...box.half.map(round),box.yaw],fixture+2);
         fixture += FURNITURE_WORDS;
       }

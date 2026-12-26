@@ -1,4 +1,4 @@
-import { FIRST_MORE, hold, names } from '../../stage/gestures.ts';
+import { FIRST_MORE, MORE, hold, names } from '../../stage/gestures.ts';
 import type { DeathMotion } from './impact.ts';
 import type { Beast } from './beasts.ts';
 import type { Far } from './ranks.ts';
@@ -67,6 +67,8 @@ export interface Ride {
   gone: boolean;
 }
 
+/** Metres from the middle of a horse to its front and its hind hooves. */
+const HOOF = 0.6;
 export class Man implements SoldierPose {
   id: number;
   unit: number;
@@ -114,10 +116,10 @@ export class Man implements SoldierPose {
   pressZ = 0;
   pass = 0;
   squeeze = 0;
-  /** Share of his pixels left out while he stands between the lens and the player. */
+  /** Share of his pixels left out, of his horse as well, while he stands at the lens or between it and the player. */
   veil = 0;
-  /** 0 to 1: gone altogether, because he stands at the lens of somebody who lies on the ground. */
-  parted = 0;
+  /** Metres a horse is drawn below where the game has it: see hooves(). */
+  sunk = 0;
   flinch = 0;
   side = 0;
   push = 0;
@@ -151,7 +153,11 @@ export class Man implements SoldierPose {
   recovery?: Clip;
   recoveryPhase = 0;
   armMix = 0;
+  /** How far his mouth is open with his own voice: below zero he shouts. */
   speech = 0;
+  /** Whom he speaks to or listens to, instead of a player, and until when. */
+  mate?: Man;
+  turned = 0;
   clips: Clip[];
   outfit: Outfit;
   offset: number;
@@ -228,6 +234,17 @@ export class Man implements SoldierPose {
     return this.part;
   }
 
+  /** The game asks for the ground under the middle of a horse. Over a kerb or a stone that is lower than a step and shorter than the horse, all four hooves would hang in the air: it is drawn on the ground its hooves have. After sample(). */
+  hooves(world: { floorBelow?(x: number, z: number, maxY: number): number }, dt: number, look: boolean) {
+    const p = this.position, y = p[1];
+    if (look && this.alive && world.floorBelow) {
+      const x = -Math.sin(this.yaw) * HOOF, z = -Math.cos(this.yaw) * HOOF, under = y - Math.max(world.floorBelow(p[0] + x, p[2] + z, y + 0.42), world.floorBelow(p[0] - x, p[2] - z, y + 0.42));
+      this.sinks = under > 0.06 && under <= 0.42 ? under : 0;
+    }
+    this.sunk += (this.sinks - this.sunk) * (1 - Math.exp(-dt * 12));
+    p[1] = y - this.sunk;
+  }
+  private sinks = 0;
   sample(v: SoldierView, i: number, prev: SoldierView, j: number, t: number, dt: number, fresh: boolean) {
     const p = this.position,
       x = prev.x[j] + (v.x[i] - prev.x[j]) * t,
@@ -246,7 +263,7 @@ export class Man implements SoldierPose {
           inv = 1 / Math.max(0.001, dt);
         this.vx += (dx * inv - this.vx) * ease;
         this.vz += (dz * inv - this.vz) * ease;
-        this.vy += (clamp((y - p[1]) * inv, 8) - this.vy) * ease;
+        this.vy += (clamp((y - p[1] - this.sunk) * inv, 8) - this.vy) * ease;
       }
     }
     this.speed += (this.travel / Math.max(0.001, dt) - this.speed) * Math.min(1, dt * 10);
@@ -306,6 +323,10 @@ const YOKE = 'stand_pole_c';
 const fighting = (anim: number) => (anim >= 2 && anim <= 13) || anim === 15 || anim >= REACTIONS;
 /** Everything after the original list is a reaction. -1 while the simulation does not know a name yet. */
 const REACTIONS = 23;
+/** Who gives up looks at the one who has the gun. */
+const PLEADS = new Set<number>([MORE.letGo, MORE.beg, MORE.handsUp]);
+/** Talk that nobody hears: a few words, and a pause in which the other one has his turn. */
+const murmur = (time: number, offset: number) => Math.max(0, Math.sin(time * 0.9 + offset * 40)) ** 0.5 * 0.45 * Math.abs(Math.sin(time * 13 + offset * 9) * Math.sin(time * 7.3));
 const act = (name: string) => (ANIMS as readonly string[]).indexOf(name);
 const FLINCH = act('flinch'),
   PRAY = act('pray'),
@@ -359,7 +380,10 @@ export function pose(
   else if ((anim === 0 || anim === 3) && (!seat || seat === 3) && m.speed < 0.15) {
     // A guard arrives braced. Until something happens he is a man on a long watch.
     clip = m.rest(dt) ?? (seat === 3 ? m.clips[3] : clip);
-  } else if (seat === 3) clip = m.clips[3];
+  }
+  // During a collapse dread.ts keeps the guard pose to stop the squad AI.
+  // The animation still says which man runs, grabs, recoils or gets back up.
+  else if (seat === 3 && !reaction && anim !== 2 && anim !== 12 && anim !== 13) clip = m.clips[3];
   // The wire phase stops at contact. Finish the specialist's arm motion while
   // returning the lower body to locomotion. An interruption cancels the sweep.
   if (fresh || !m.alive || clip.layer !== 'body' || hurry || seat) m.recovery = undefined;
@@ -435,7 +459,8 @@ export function pose(
   if (near && m.alive) {
     let yaw = 0,
       pitch = 0,
-      best = 40 * 40;
+      best = 40 * 40,
+      lies = false;
     const players = ctx.snapshot?.players;
     if (players)
       for (let i = 0; i < players.length; i++) {
@@ -448,14 +473,24 @@ export function pose(
         if (d >= best) continue;
         best = d;
         yaw = angle(Math.atan2(-x, -z) - m.yaw);
-        pitch = Math.atan2(q[1] + 1.5 - m.head[1], Math.sqrt(d));
+        // Whoever lies on the ground is looked down at, and at once.
+        lies = d < 36 && (!!pl.floored || pl.stance === 'downed');
+        pitch = Math.atan2(q[1] + (lies ? 0.3 : 1.5) - m.head[1], Math.sqrt(d));
       }
+    // Whoever quarrels or tells something looks at the other one, and that one at him.
+    const mate = m.turned > time && m.mate?.alive ? m.mate : undefined;
+    if (mate) {
+      const x = mate.head[0] - m.head[0],
+        z = mate.head[2] - m.head[2];
+      yaw = angle(Math.atan2(-x, -z) - m.yaw);
+      pitch = Math.atan2(mate.head[1] - m.head[1], Math.hypot(x, z));
+    }
     // The front that waits for its turn stands idle and faces the player. That is no rest.
-    if (!seat && best < 32 * 32 && Math.abs(yaw) < 0.3) m.unease = Math.max(m.unease, 0.6);
+    if (!mate && !seat && best < 32 * 32 && Math.abs(yaw) < 0.3) m.unease = Math.max(m.unease, 0.6);
     // Left in peace, only some men stare. The others mind their own business and glance over now and then.
-    const watching = seat >= FIRST_LIFE ? 0 : m.unease > 0.12 || m.offset < 0.3 || Math.sin(time * 0.37 + m.offset * 61) > 0.72 ? 1 : 0.12;
-    m.gaze += clamp(clamp(yaw, 0.85) * watching - m.gaze, dt * 3);
-    m.pitch += clamp(clamp(pitch, 0.45) * watching - m.pitch, dt * 2);
+    const watching = mate || PLEADS.has(seat) ? 1 : seat >= FIRST_LIFE ? 0 : lies || m.unease > 0.12 || m.offset < 0.3 || Math.sin(time * 0.37 + m.offset * 61) > 0.72 ? 1 : 0.12;
+    m.gaze += clamp(clamp(yaw, 0.85) * watching - m.gaze, dt * (lies ? 5 : 3));
+    m.pitch += clamp((lies ? Math.max(-0.8, Math.min(0.45, pitch)) : clamp(pitch, 0.45)) * watching - m.pitch, dt * (lies ? 4 : 2));
     if (m.distance < 18 && anim !== 16 && (fresh || ((Math.floor(time * 60) + m.id) & 3) === 0)) {
       const w = ctx.world,
         x = p[0],
@@ -484,7 +519,8 @@ export function pose(
   a[o + 12] = half2(gaze * 0.8, pitch * 0.8);
   a[o + 13] = m.alive ? half2(-l.posture * 0.065 + trip * 0.35 + duck * 0.31 + (tread ? tread.forward : 0), tread ? tread.right : m.turn) : 0;
   a[o + 14] = half2(m.side * f, m.side * f * 0.4 + m.squeeze + m.recoil.shoulder);
-  a[o + 15] = half2(m.push * f, 0);
+  // On a horse that goes another way than he looks his hips go with it.
+  a[o + 15] = half2(m.push * f, m.beast?.riding ? m.beast.aside : 0);
   a[o + 29] = half2(m.recoil.head - duck * 0.31, m.recoil.arm * m.recoil.side);
   a[o + 30] = half2(Math.min(0.29, m.recoil.knee + trip * 0.11 + duck * 0.105), trip);
   a[o + 31] = bits(m.cycle % 1);
@@ -503,10 +539,11 @@ export function pose(
   // The solver knows the seats it bends itself. A scene is a finished clip.
   a[o + 22] = seat >= FIRST_LIFE ? 0 : seat;
   a[o + 23] = !m.alive ? bits(Math.min(1, (dying?.age ?? m.elapsed) * 1.8)) : 0;
-  a[o + 24] = m.alive ? Math.round(m.fade * 255) : 0;
+  a[o + 24] = Math.round(m.fade * 255);
   const blink = near ? Math.max(0, 1 - Math.abs(((time + 5 * m.offset) % (3 + m.offset * 2)) - 0.09) / 0.09) : 0;
-  // Nobody here has slept. Lids hang by age and character, and open wide when he is frightened.
-  const heavy = (0.56 + l.age * 0.1 + Math.max(0, -l.posture) * 0.14 + ((m.offset * 7) % 1) * 0.14) * (1 - 0.7 * m.unease),
+  // Nobody here has slept. Lids hang by age and character, and open wide when he is frightened. At 0 they cover a quarter of the iris
+  // (flesh.ts); more than 0.25 looks drunk.
+  const heavy = (0.03 + l.age * 0.07 + Math.max(0, -l.posture) * 0.06 + ((m.offset * 7) % 1) * 0.08) * (1 - 0.8 * m.unease),
     timid = l.contingent === 'pilgrims' || l.unit === 'levy' || l.unit === 'looter' ? 1 : l.contingent === 'lantern' || l.boss ? 0.25 : 0.55,
     fear = hurry || anim === 14 || (reaction && (anim === FLINCH || anim === PRAY || anim === COWER)) ? 220 : Math.round(170 * m.unease * timid * (0.45 + 0.55 * ((m.offset * 13) % 1)));
   a[o + 25] = near
@@ -516,8 +553,8 @@ export function pose(
       (Math.round(f * 235) << 24)
     : 0;
   a[o + 26] = near
-    ? (action ? 227 : reaction && (anim === SHOUT || anim === POINT) ? 255 : charge ? Math.round(85 + 153 * Math.max(0, Math.sin(time * 4.1 + m.offset * 33))) : 0) |
-      ((l.boss ? Math.round(m.speech * 255) : seat === 5 ? Math.floor(90 + 80 * Math.sin(time * 18)) : 0) << 8)
+    ? (action ? Math.round(227 * Math.sin(Math.PI * clamp(m.phase, 1)) ** 0.5) : m.speech < 0 ? Math.round(-m.speech * 235) : reaction && (anim === SHOUT || anim === POINT) ? 255 : charge ? Math.round(85 + 153 * Math.max(0, Math.sin(time * 4.1 + m.offset * 33))) : 0) |
+      (Math.round(Math.max(0, m.speech, seat === 5 && !m.speech ? murmur(time, m.offset) : 0) * 255) << 8)
     : 0;
   a[o + 21] = 0;
   if (!m.alive && (!dying || dying.sleeping) && m.cycle === 1 && m.blend === 1) {
@@ -535,5 +572,8 @@ export function pose(
         dying.linger ? Math.sin(Math.PI * m.cycle) ** 4 : 0
       )
     : 0;
-  a[o + 20] = half2(gaze * 0.2, pitch * 0.2);
+  // Eyes never rest on one point: they jump, a degree or two, once or twice in a second.
+  const beat = near ? Math.floor(time * 1.7 + m.offset * 31) : 0,
+    dart = (k: number) => (near && m.alive ? (((Math.imul(beat + k, 2654435761) ^ (m.id * 7919)) >>> 8) % 1000) / 1000 - 0.5 : 0);
+  a[o + 20] = half2(gaze * 0.2 + dart(0) * 0.09, pitch * 0.2 + dart(77) * 0.04);
 }

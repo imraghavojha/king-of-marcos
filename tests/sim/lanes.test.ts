@@ -5,7 +5,7 @@ import { arena, building, config, wall } from './arenas.ts';
 
 const solid = { health: 1e9 };
 /** Two groups of five who are put on the same line, at the same places, in every tick: the way a march or a flight is moved. */
-function march(ticks: number, walls: ReturnType<typeof wall>[] = [], each?: (g: Game) => void) {
+function march(ticks: number, walls: ReturnType<typeof wall>[] = [], each?: (g: Game) => void, more?: (ctx: { tick: number }, view: Game['s']['army']['view']) => void) {
   const g = new Game(config(3), {
     capacity: 40,
     buildings: walls.length ? [building(...walls)] : [],
@@ -14,6 +14,7 @@ function march(ticks: number, walls: ReturnType<typeof wall>[] = [], each?: (g: 
       objectives: [{ id: 'x', kind: 'survive', seconds: 1e6, start: [], update(ctx) {
         const { view } = (ctx as unknown as { g: Game }).g.s.army;
         for (let i = 0; i < 10; i++) { view.x[i] = 0; view.z[i] = -40 + ctx.tick * 0.05 - (i % 5) * 1.4; view.yaw[i] = Math.PI; view.anim[i] = 1; }
+        more?.(ctx, view);
       } }],
     },
   });
@@ -56,6 +57,17 @@ test('who gets up stays where he was seen', () => {
     if (g.s.time === 150) { before = [b.x[1], b.z[1]]; b.pose[1] = 0; army.passive[1] = 0; army.stun[1] = 4; }
     if (g.s.time === 151) assert.ok(Math.abs(b.x[1] - before[0]) < 0.3 || army.lane[1] === 0);
   });
+});
+test('when their way turns a corner nobody is a metre further on in the next picture', () => {
+  // The same march, and in one tick all of them look another way: what was beside the line is before it now.
+  const last = new Map<number, [number, number]>();
+  let far = 0;
+  const each = (g: Game) => {
+    const b = g.s.army.view;
+    for (let i = 0; i < 10; i++) { const was = last.get(i); if (was && g.s.time > 62) far = Math.max(far, Math.hypot(b.x[i] - was[0], b.z[i] - was[1])); last.set(i, [b.x[i], b.z[i]]); }
+  };
+  march(400, [], each, (ctx, view) => { if (ctx.tick > 200) for (let i = 0; i < 10; i++) view.yaw[i] = Math.PI / 2; });
+  assert.ok(far < 0.3, `${far.toFixed(2)} m in one step`);
 });
 test('two who were pushed past each other find back to their own sides', () => {
   const g = new Game(config(3), {

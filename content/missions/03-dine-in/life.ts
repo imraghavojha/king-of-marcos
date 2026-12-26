@@ -1,6 +1,7 @@
 import type { Action, MissionContext, Prop } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
-import { anim } from '../../../src/sim/state.ts';
+import { anim, unit } from '../../../src/sim/state.ts';
+import { restless } from '../../../src/sim/pastime.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { stepTo, turnTo } from '../../../src/sim/lure.ts';
 import { hidden } from '../../../src/sim/director.ts';
@@ -8,11 +9,12 @@ import { wound } from '../../../src/sim/combat.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { carries, gesture, gestures } from '../../../src/sim/gesture.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { bay, bowls, doors, glow, laundry, leavers, letter, nets, off, room, speaker, stew, till, tins, tooth, wagon } from './places.ts';
+import { bay, bowls, campYaw, doors, glow, laundry, leavers, letter, nets, off, room, speaker, stew, till, tins, tooth, wagon } from './places.ts';
 import { alive, flat, over } from './table.ts';
 import { lines } from './lines.ts';
 import { BELT } from './ride.ts';
 import { tellers } from './fires.ts';
+import { FILES } from './lane.ts';
 
 // What goes on in the camp whether anybody comes or not (docs/LIFE.md). Each situation is a timetable: from this second
 // on, this man is here and does this. Nobody waits for a player. NOTES.md says what each of the ten is about. All memory
@@ -459,6 +461,8 @@ export function life(c: C) {
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && a.group[i] && names[a.group[i]]?.startsWith('life/')) slots.set(names[a.group[i]], i);
   // A gun up in the camp, or the roof coming down.
   const loud = c.counters.rude !== undefined || since(c, 'truce/end') > 0.6;
+  // Four files that were told to stand and wait. That is long: now and then one sees to his boot, drinks, or has a word with his neighbour. Not the sergeants.
+  if (c.id === 'among' && !loud) restless(host(c), FILES, campYaw + Math.PI, undefined, (i) => v.unit[i] !== unit.sergeant);
   for (const scene of [...scenes, ...tellers]) {
     const s = new Stage(c, scene, scene.men.map((_, k) => slots.get(group(scene.id, k))!));
     const hurt = s.slots.some((i) => i !== undefined && a.hp[i] < a.max[i]), gone = c.counters[s.key + '/off'] !== undefined;

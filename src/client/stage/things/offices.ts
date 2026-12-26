@@ -48,6 +48,16 @@ const hand = (long: number, wide: number, z: number): Draw => (m) => {
 const line = (n: number, each: (m: Make, i: number, k: number) => void): Draw => (m) => { for (let i = 0; i < n; i++) m.at([-0.49 + (0.98 * i) / (n - 1), 0, 0.006 * w(i * 3)], [0, 0.14 * w(i * 7), 0], () => each(m, i, 1 - (0.25 * i) / n)); };
 
 export const offices = {
+  /** What an axe leaves of a young elm: bark that runs out into roots, a pale cut in two steps, splinters where it broke, chips. */
+  elmStump: thing('stand', [0.658, 0.4, 0.692], (m) => {
+    const bark = look('wood', (x, y, z) => { const a = Math.atan2(z, x); return Math.sin(a * 13 + 2 * Math.sin(y * 9)) > 0.1 ? 0x4d4238 : 0x68594a; }, { rough: 1, under: 0xb08e60, wear: 0.1 });
+    const cut = look('wood', (x, y, z) => (Math.sin(Math.hypot(x, z) * 260) > 0.35 ? 0xb99a6a : 0xcfb486), { rough: 0.9, edge: 0 }), core = look('wood', 0xc7a772, { rough: 1, edge: 0 });
+    m.turn(bark, [0, 0, 0], [[0.235, 0], [0.2, 0.05], [0.178, 0.13], [0.168, 0.24], [0.164, 0.335]], 15); m.turn(cut, [0, 0.334, 0], [[0.163, 0], [0.15, 0.012], [0, 0.026]], 15);
+    for (let i = 0; i < 5; i++) { const a = i * 1.257 + 0.3 * w(i), r = 0.34 + 0.05 * w(i + 7); m.rod(bark, [0.12 * Math.cos(a), 0.09, 0.12 * Math.sin(a)], [r * Math.cos(a), 0.013, r * Math.sin(a)], 0.075, 0.026, 7); }
+    for (let i = 0; i < 6; i++) { const a = -0.5 + i * 0.2; m.rod(core, [0.1 * Math.cos(a), 0.345, 0.1 * Math.sin(a)], [0.108 * Math.cos(a + 0.05), 0.38 + 0.028 * Math.abs(w(i + 3)), 0.108 * Math.sin(a + 0.05)], 0.013, 0.002, 4); }
+    // Chips lie where they fell: five against the foot between the roots, four half over one of those.
+    for (let i = 0; i < 9; i++) { const over = i > 4, a = (i % 5) * 1.257 + 0.63 + (over ? 0.09 : 0) + 0.12 * w(i % 5), r = over ? 0.272 : 0.25 + 0.006 * w(i + 2); m.box(core, [r * Math.cos(a), over ? 0.012 : 0.0075, r * Math.sin(a)], [0.055, 0.009, 0.026], [0.06 * w(i), i * 2.4 * 1.7, 0.1 * w(i + 5)], 0); }
+  }),
   /** A form that somebody has folded: 0.29 m, nose towards -z. The origin is where a hand holds it. */
   formPlane: thing('hand', [0.192, 0.05, 0.296], (m) => {
     const front = look('paper', (x, y, z) => { const row = Math.sin(z * 300 + Math.abs(x) * 120); return row > 0.82 && Math.abs(x) > 0.012 ? 0x8f887a : y < -0.01 ? 0xc9c3b2 : 0xe8e4d6; }, { edge: 0, under: 0xb9ae94 }), back = paper(0xdcd6c5);

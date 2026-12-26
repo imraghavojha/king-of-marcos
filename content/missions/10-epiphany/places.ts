@@ -42,6 +42,7 @@ export const gaps: Vec3[] = [[-235.7, -24.34, 694.77], [-133.25, -26.8, 679.35],
 const LEAN = 0.1465;
 const across = (x: number, z: number) => x - LEAN * (z - 647.2);
 const LINES = [-187.57, -177.43, -161.86, -152.06, -144.38, -136.5];
+export const saloonEdge = (side: 0 | 1, z: number) => LINES[side] + LEAN * (z - 647.2);
 export const bars = ['saloon', 'taproom', 'harvers', 'barfish', 'root'] as const;
 export type Bar = (typeof bars)[number];
 export const middle: Record<Bar, Vec3> = {
@@ -83,8 +84,8 @@ export const areas = {
   east: polygon([[-122, 762], [-94, 764], [-94, 786], [-126, 785]], -29.2, 4),
   /** The air between the saloon's roof and the dome. There is a way through it for as long as it lasts. */
   over: polygon([[-190, 654], [-172, 654], [-164, 728], [-194, 732]], -12, 8),
-  /** The saloon's roof around what is left of its sign. The big moment begins with them on it. */
-  platform: polygon([[-186.4, 651.5], [-177, 651.5], [-177, 662], [-186.4, 662]], -15.6, 2),
+  /** Count friends on the whole saloon roof when the star lights, including those beyond the sign. */
+  platform: polygon([[saloonEdge(0, 627), 627], [saloonEdge(1, 627), 627], [saloonEdge(1, 668), 668], [saloonEdge(0, 669), 669]], -15.6, 2),
   // ---- Places
   dock: mark(DOCK, 3), judge: mark(JUDGE, 3), steps: mark([-183.3, -25.17, 696], 6, 3), door: mark(NORTH_DOOR, 2.4),
   view: mark(VIEW, 2.5), hers: mark(HERS, 5, 2.4), dome: mark(DOME, 4), hall: mark([-179.9, -25.34, 718.1], 3),

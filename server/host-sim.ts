@@ -45,6 +45,8 @@ export function hosted(game: Game): HostedSim {
     input: (id, frame, moves) => game.input(id, frame, moves),
     join: (member) => game.join(member),
     leave: (id) => game.leave(id),
+    away: (id) => game.away(id),
+    comeBack: (id) => game.comeBack(id),
     tick() {
       const { snapshot, events } = game.tick();
       // The sim keeps private working values on its vehicles. They change every tick and nobody else reads them.

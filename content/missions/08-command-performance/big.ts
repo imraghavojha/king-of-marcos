@@ -68,7 +68,7 @@ export function dying(c: C) {
   if (step === 'cut' && since(c, 'big/cut') > 3 && upon(c).some((p) => !p.floored && Math.hypot(p.velocity[0], p.velocity[2]) > 1)) mark(c, 'big/stirred');
   if (step === 'rise' && mark(c, 'big/risen')) { m['house'] = (m['house'] ?? 0) + 2; c.act(cue('house/roars')); }
   // They have clapped long enough. Now his company wants its evening back, and the house does not want to give it.
-  if (step === 'over' && mark(c, 'big/company')) { if (haunted(c)) c.act(lines.ghosts); stop(c); company(c, 3, 2, 3); }
+  if (step === 'over' && mark(c, 'big/company')) { const ghosts = haunted(c) > 0; if (ghosts) c.act(lines.ghosts); stop(c, false, ghosts); company(c, 3, 2, 3); }
 }
 
 // ---- Two: how the theatre did ----

@@ -1,3 +1,4 @@
+import { hollow } from '../inside.ts';
 import { Scars, type GroundScar, type DecalSink } from './scars.ts';
 import { Springs } from './water.ts';
 import { GROUND_PATH, loadHeight, type HeightField, type Flood } from '../../../shared/height.ts';
@@ -25,6 +26,7 @@ export function create():ClientModule {
     name:'terrain',
     async init(ctx:ClientContext){
       configure(ctx);
+      hollow.prepare(ctx.level?.mission.id);
       const [h,[paint,props,tone,edges,polish,lows],scans,blades]=await Promise.all([
         ctx.level?.world.ground??ctx.assets.buffer(GROUND_PATH).then(loadHeight),
         Promise.all(['paint','props','tone','edges','polish','lows'].map(p=>ctx.assets.buffer('city/ground/'+p+'.bin'))),

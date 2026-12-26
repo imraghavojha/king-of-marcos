@@ -13,6 +13,12 @@ const FADE_CAR = 0.86;
 const JUMP = 3;
 const SAMPLES = 90;
 
+/** Where somebody who stands at `at` at one tick is at another, if a big moving piece carries him. Null: nothing does. */
+export type Carries = (p: PlayerState, at: Vec3, from: number, to: number) => Vec3 | null;
+/** The ground under a place, from `y` down. */
+export type Floor = (x: number, y: number, z: number) => number;
+/** What pulls a player down each second, see stepPlayer. */
+const PULL = 18;
 type Body = { id: number; position: Vec3; velocity: Vec3 };
 
 function emptyView(capacity: number): SoldierView {
@@ -32,6 +38,9 @@ export class Playout {
   delay = 1.5;
   /** Newest tick given out. */
   tick = -1;
+  /** Knows the moving ground. The game sets it once its level is there. */
+  carries: Carries | null = null;
+  floor: Floor | null = null;
   private self: PlayerId;
   private clock = 0;
   private clockAt = 0;
@@ -61,7 +70,9 @@ export class Playout {
   push(packet: StatePacket, now: number) {
     // Somebody whose line is stuck has gone on for his own eyes.
     const on = (b: Body, velocity: Vec3, ticks: number) => { b.position = b.position.map((v, i) => (i === 1 ? v : v + (velocity[i] * ticks) / TICK_RATE)) as Vec3; };
-    for (const p of packet.players) if (p.behind && p.id !== this.self) on(p, p.velocity, p.behind);
+    // His own steps can be behind the room's, and what he stands on has gone on meanwhile, with him.
+    for (const p of packet.players) if (p.id !== this.self && p.clock !== undefined && p.vehicle === null) { const at = this.carries?.(p, p.position, p.clock, packet.tick); if (at) { p.position = at; p.clock = packet.tick; } }
+    for (const p of packet.players) if (p.behind && p.id !== this.self) { on(p, this.own(p, packet.tick), p.behind); this.fall(p, p.behind); }
     for (const v of packet.vehicles) if (v.behind && v.occupants[0] !== this.self) { on(v, v.velocity, v.behind); for (const p of packet.players) if (p.vehicle === v.id) on(p, v.velocity, v.behind); }
     this.pending.push(packet);
     this.lateness.push({ base: now - packet.tick * TICK_MS, at: now });
@@ -71,6 +82,19 @@ export class Playout {
     const want = Math.min(7, Math.max(1, (typical - fastest) / TICK_MS + 0.75));
     this.delay += (want - this.delay) * (want > this.delay ? 0.15 : 0.02);
     if (this.tick < 0) { this.clock = packet.tick - this.delay; this.clockAt = now; this.tick = Math.floor(this.clock) - 1; }
+  }
+
+  /** His speed on what carries him. Whoever holds on to something that moves has its way in his own speed too (to() in shared/stunts.ts), and would go along with it twice. */
+  private own(p: PlayerState, tick: number): Vec3 { return p.stunt && p.vehicle === null && this.carries?.(p, p.position, tick, tick + 1) ? [0, 0, 0] : p.velocity; }
+
+  /** In the air he does not hang there until his line is back: he has gone up or down as far as he would, and no further than the ground. */
+  private fall(p: PlayerState, ticks: number) {
+    if (p.stance !== 'air' || p.vehicle !== null || p.stunt || !this.floor) return;
+    const [x, y, z] = p.position, floor = Math.min(y, this.floor(x, y, z));
+    let v = p.velocity[1], h = y;
+    for (let i = 0; i < ticks && (h > floor || v > 0); i++) { v -= PULL / TICK_RATE; h = Math.max(floor, h + v / TICK_RATE); }
+    p.position[1] = h;
+    p.velocity = [p.velocity[0], h > floor ? v : 0, p.velocity[2]];
   }
 
   /** Snapshots due by now, oldest first. Usually none or one. */
@@ -121,6 +145,7 @@ export class Playout {
   /** Between two packets, blend. Past the newest one, keep going at the same speed. */
   private move<T extends Body & Partial<Pick<VehicleState, 'rotation'>> & Partial<Pick<PlayerState, 'yaw' | 'pitch' | 'behind'>>>(kind: string, a: T, aTick: number, b: T | undefined, bTick: number, tick: number): T {
     const key = kind + a.id, out = { ...a, position: [...a.position] as Vec3 };
+    const speed = kind === 'p' ? this.own(a as unknown as PlayerState, aTick) : a.velocity;
     const guessing = (tick > aTick && !(b && bTick > aTick)) || !!a.behind;
     if (tick <= aTick) { /* exactly as sent */ } else if (b && bTick > aTick) {
       const t = (tick - aTick) / (bTick - aTick);
@@ -131,13 +156,20 @@ export class Playout {
         const q = a.rotation.map((v, i) => v + (b.rotation![i] * sign - v) * t), l = Math.hypot(...q) || 1;
         out.rotation = q.map((v) => v / l) as VehicleState['rotation'];
       }
-    } else for (let i = 0; i < 3; i++) out.position[i] += (a.velocity[i] * Math.min(tick - aTick, MAX_AHEAD)) / TICK_RATE;
+    } else for (let i = 0; i < 3; i++) out.position[i] += (speed[i] * Math.min(tick - aTick, MAX_AHEAD)) / TICK_RATE;
+    const him = kind === 'p' && (a as Partial<PlayerState>).vehicle === null && this.carries ? (out as unknown as PlayerState) : null;
+    if (him && tick > aTick) {
+      // Between two packets he has gone with it already.
+      const at = b && bTick > aTick ? this.carries!(him, out.position, tick, tick) : this.carries!(him, out.position, aTick, tick);
+      if (at) { out.position = at; him.clock = tick; }
+    }
     const last = this.bodies.get(key), offset: Vec3 = [0, 0, 0];
     if (last && last.tick === tick - 1) {
       for (let i = 0; i < 3; i++) offset[i] = last.offset[i] * (kind === 'v' || (a as Partial<PlayerState>).vehicle != null ? FADE_CAR : FADE) + (last.guessing && !guessing ? last.next[i] - out.position[i] : 0);
       if (Math.hypot(...offset) > JUMP) offset.fill(0);
     }
-    this.bodies.set(key, { tick, guessing, offset, next: out.position.map((v, i) => v + a.velocity[i] / TICK_RATE) as Vec3 });
+    const next = out.position.map((v, i) => v + speed[i] / TICK_RATE) as Vec3;
+    this.bodies.set(key, { tick, guessing, offset, next: (him && this.carries!(him, next, tick, tick + 1)) || next });
     for (let i = 0; i < 3; i++) out.position[i] += offset[i];
     return out;
   }

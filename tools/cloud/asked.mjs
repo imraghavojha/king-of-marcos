@@ -37,7 +37,7 @@ function built(path, by, sees) { names.add(path); asked++; const f = join(root, 
 const list = (path, by, sees) => (built(path, by, sees) ? JSON.parse(text(B + path)) : null);
 /** A table in the source. If it has moved, that is an error of this file and must be seen. */
 function table(file, pattern, item = /'([\w-]+)'/g) { const m = existsSync(join(root, file)) && text(file).match(pattern), out = m ? [...m[1].matchAll(item)].map((x) => x[1]) : []; if (!out.length) unknown.push(`${file}: the table ${pattern} is not there any more`); return out; }
-const STOP = 'no mission starts: "Something went wrong."', LEAN = 'nothing, unless the address has ?lean: then no mission starts', tiers = table('src/shared/constants.ts', /TIERS = \[(.*?)\]/);
+const STOP = 'no mission starts: "Something went wrong."', LEAN = 'on Low, which every small computer gets, no mission starts', tiers = table('src/shared/constants.ts', /TIERS = \[(.*?)\]/);
 
 const houses = 'src/client/world/buildings/index.ts', index = list('city/buildings/index.json', 'src/client/core/level.ts', 'a town without houses');
 for (const t of new Set((index?.buildings ?? []).filter((b) => b.panels).map((b) => b.tile))) built(`city/buildings/tiles/${t}.bin`, houses, 'no mission starts near it, elsewhere a gap in the town');
@@ -69,8 +69,8 @@ for (const cue of Object.keys(sounds?.music ?? {})) for (const d of ['low', 'med
 
 for (const f of globSync('tools/city/heroes/*/lights.json', { cwd: root })) { const slug = f.split('/').at(-2), h = join(dirname(f), 'hero.json'); if (existsSync(join(root, h)) && Object.values(index?.heroes ?? {}).includes(slug)) for (const g of JSON.parse(text(h)).probes ?? []) for (const s of ['on', 'off']) built(`probes/${slug}${g.name ? '-' + g.name : ''}-${s}.bin`, 'src/client/stage/campus.ts', 'these rooms without light that comes back from the walls'); }
 
-// The lean renderer: a mission has it on Low once it stands in READY (src/client/lean/wanted.ts), anybody with ?lean.
-const lean = 'src/client/lean/renderer.ts', ready = /READY[^=]*= new Set(?:<string>)?\(\[/.test(text('src/client/lean/wanted.ts')), sees = ready ? 'on Low, the missions in READY do not start' : LEAN;
+// The lean renderer: Low is drawn by it (src/client/lean/wanted.ts).
+const lean = 'src/client/lean/renderer.ts', sees = LEAN;
 for (const f of ['men.json', 'men.bin']) built(`lean/${f}`, lean, sees);
 for (const f of ['bark_colour_512.bin', 'foliage_colour_512.bin']) built(`vegetation/${f}`, 'src/client/lean/plants.ts', sees);
 for (const t of list('lean/sky/index.json', 'src/client/lean/light.ts', sees) ?? []) built(`lean/sky/${t.picture}`, lean, 'a sky without its picture');

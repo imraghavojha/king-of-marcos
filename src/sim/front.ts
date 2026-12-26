@@ -3,9 +3,11 @@ import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { counter, unit as U } from './state.ts';
 import { behind } from './pressure.ts';
 import { squadTick } from './squad.ts';
+import { smokeAt, smokeTick, type Growing } from './pots.ts';
 import { GONE, KNEE } from './body.ts';
 import { against, called, calledFrom, smokes } from './manner.ts';
 import { hold, HOLD, shelter } from './nerve.ts';
+import { secondOf } from './second.ts';
 
 // A host does not queue up to be shot. It stands in a loose mass, 40 to 60 m wide and
 // 12 to 25 m away, shuffles, shouts, and steps back when somebody falls. A few leave it
@@ -26,6 +28,8 @@ export interface Cast {
   camp: number;
   spot: [number, number];
   smoke: number;
+  /** Smoke that is still growing. */
+  growing?: Growing[];
   /** Men lost lately, and the direction they lay in. Too many, and the rest try another side. */
   toll: number;
   tollX: number;
@@ -37,12 +41,25 @@ export interface Cast {
 export function castSize(g: Game, friends = 0) {
   return { easy: 2, regular: 3, hard: 5 }[g.s.difficulty] + friends;
 }
+/** Metres from a player within which somebody called out takes a place at him, and out to which he keeps it: at one edge only, a push
+ * would take it from him and give it back. */
+export const PLACE = 10;
+const KEEPS = 12;
+/** With one or two players a place is taken from the moment he sets off: alone, more of them at once is too much. By the number of
+ * players in the game and not of those on their feet, or a fight would change because somebody goes down. */
+export const byDistance = (g: Game) => g.s.players.length > 2;
+/** Does he hold one of the places at his player? Near him, or while he strikes, from wherever that is. From three players on,
+ * whoever is still on his way holds none: most of those are shot before they arrive, and meanwhile nobody who already stands there would be called. */
+export function holds(g: Game, i: number) {
+  const a = g.s.army;
+  return a.place[i] > 0 || a.wind[i] > 0 || a.press[i] > 0;
+}
 const fronted = new Set<number>([
   U.levy, U.manAtArms, U.spearman, U.knight, U.penitent, U.dog, U.sergeant, U.cavalry, U.drummer, U.priest, U.bearer,
 ]);
 const helpers = new Set<number>([U.drummer, U.priest, U.bearer]);
 export const inFront = (u: number) => fronted.has(u);
-const attacks = (u: number) => fronted.has(u) && !helpers.has(u) && u !== U.cavalry;
+export const attacksOnFoot = (u: number) => fronted.has(u) && !helpers.has(u) && u !== U.cavalry;
 
 const SECTORS = 24,
   FAR = 34,
@@ -70,7 +87,10 @@ export function frontTick(g: Game) {
   meanX.fill(0);
   meanZ.fill(0);
   crowd.fill(0);
+  // All who are out there, and those of them who hold a place.
   const size = [0, 0, 0, 0],
+    held = [0, 0, 0, 0],
+    distant = byDistance(g),
     outX = [0, 0, 0, 0],
     outZ = [0, 0, 0, 0];
   for (let n = 0; n < c.count; n++) {
@@ -79,12 +99,14 @@ export function frontTick(g: Game) {
       k = c.near[i];
     if (!a.hp[i] || a.passive[i]) continue;
     if (a.cast[i]) a.cast[i] = a.panic[i] || d > FAR + 8 || (b.unit[i] === U.cavalry && s.casts[s.players[k].id]?.indoors) ? 0 : s.players[k].id + 1;
+    a.place[i] = a.cast[i] && (!distant || d <= (a.place[i] ? KEEPS : PLACE)) ? 1 : 0;
     if (d > DEEP) break;
     const p = s.players[k],
       x = (b.x[i] - p.position[0]) / Math.max(0.1, d),
       z = (b.z[i] - p.position[2]) / Math.max(0.1, d);
     if (a.cast[i]) {
       size[k]++;
+      if (holds(g, i)) held[k]++;
       outX[k] += x;
       outZ[k] += z;
     } else if (inFront(b.unit[i]) && d > 8) {
@@ -96,6 +118,7 @@ export function frontTick(g: Game) {
   }
   // Friends who stand together share the men who come for them.
   const own = size.slice(),
+    near = held.slice(),
     friends = [0, 0, 0, 0];
   for (let k = 0; k < s.players.length; k++)
     for (let j = 0; j < s.players.length; j++) {
@@ -103,6 +126,7 @@ export function frontTick(g: Game) {
         q = s.players[j].position;
       if (j !== k && (p[0] - q[0]) ** 2 + (p[2] - q[2]) ** 2 < 196) {
         size[k] += own[j];
+        held[k] += near[j];
         friends[k]++;
       }
     }
@@ -111,10 +135,11 @@ export function frontTick(g: Game) {
       cast: Cast = (s.casts[p.id] ??= { next: 0, size: 0, indoors: false, hurt: s.time, lean: 0, camp: 0, spot: [0, 0], smoke: 0, toll: 0, tollX: 0, tollZ: 0, side: 0, sideUntil: 0 }),
       q = p.position;
     if ((s.time + k) % 15 === 0) cast.indoors = g.world.ray(q[0], q[1] + 1.9, q[2], 0, 1, 0, 25) >= 0;
+    if (cast.growing?.length) smokeTick(g, cast.growing);
     mindset(g, k, cast);
     // A contingent with a way of its own needs no plan for a few.
     if (against(k)) delete s.squads[p.id];
-    else if (squadTick(g, k, attacks)) {
+    else if (squadTick(g, k, attacksOnFoot)) {
       cast.size = size[k];
       continue;
     }
@@ -122,14 +147,21 @@ export function frontTick(g: Game) {
     // Somebody fell or ran. The others look at him first: 0.8 to 1.5 s, less when they feel strong.
     if (size[k] < cast.size) cast.next = s.time + Math.round((24 + ((s.time * 7 + k * 5) % 22)) * (1 - 0.55 * cast.lean));
     cast.size = size[k];
-    if (size[k] >= most || s.time < cast.next || p.health <= 0) continue;
+    if (held[k] >= most || s.time < cast.next || p.health <= 0) continue;
     // Bold men do not come one by one. They wait for each other, two seconds at most.
-    if (cast.lean > 0.3 && size[k] > 0 && most - size[k] < 3 && s.time < cast.next + 60) continue;
-    for (let more = most - size[k]; more > 0; more--) {
-      const i = choose(g, k, p, outX[k], outZ[k], cast.camp);
+    const wait = (n: number) => cast.lean > 0.3 && n > 0 && most - n < 3 && s.time < cast.next + 60;
+    if (wait(held[k])) continue;
+    // From further off as many as before: until all who are out there are enough. Whoever stands near is called beside them.
+    for (let more = most - held[k], far = wait(size[k]) ? 0 : most - size[k]; more > 0; far--) {
+      const i = choose(g, k, p, outX[k], outZ[k], cast.camp, far > 0 ? FAR : PLACE);
       if (i < 0) break;
       a.cast[i] = p.id + 1;
       const d = Math.max(0.1, c.distance[i]);
+      if (!distant || d <= PLACE) {
+        a.place[i] = 1;
+        more--;
+        for (let j = k + 1; j < s.players.length; j++) held[j]++;
+      }
       outX[k] += (b.x[i] - p.position[0]) / d;
       outZ[k] += (b.z[i] - p.position[2]) / d;
       cast.size++;
@@ -152,7 +184,11 @@ function mindset(g: Game, k: number, cast: Cast) {
   const since = s.time - cast.hurt;
   if (calm) cast.hurt++;
   else if (since < 45) cast.lean = Math.max(0, cast.lean - 1 / 75);
-  else if (since > 120 && crowd[k] > 2) cast.lean = Math.min(1, cast.lean + 1 / 390);
+  else if (crowd[k] > 2) {
+    // Four guns have shot a group before it has made up its mind. Where an act says so they make it up sooner.
+    const quick = secondOf(g)?.lean ?? 1;
+    if (since > Math.max(45, 120 / quick)) cast.lean = Math.min(1, cast.lean + quick / 390);
+  }
   if ((s.time + k * 7) % 30 === 0) {
     const still = (q[0] - cast.spot[0]) ** 2 + (q[2] - cast.spot[1]) ** 2 < 10;
     if (!still) cast.spot = [q[0], q[2]];
@@ -197,8 +233,7 @@ function mindset(g: Game, k: number, cast: Cast) {
         spread = (thrown - 1) * 3.2,
         x = q[0] + (b.x[i] - q[0]) * share + ((b.z[i] - q[2]) / d) * spread,
         z = q[2] + (b.z[i] - q[2]) * share - ((b.x[i] - q[0]) / d) * spread;
-      // Nobody carries this one, so it stays where it lies. The number only has to be its own.
-      s.smoke.push({ soldier: 60000 + (s.serial++ % 5000), position: [x, g.world.groundHeight(x, z, q[1] + 1) + 1, z], radius: 3.6, ticks: 250 });
+      smokeAt(g, (cast.growing ??= []), x, g.world.groundHeight(x, z, q[1] + 1), z, 3.6, 250);
       hold(g, i, HOLD.toss, 16);
       thrown++;
     }
@@ -213,7 +248,7 @@ function mindset(g: Game, k: number, cast: Cast) {
   turned[k] = s.time < cast.sideUntil ? 1 : 0;
   sideOf[k] = cast.side;
 }
-function choose(g: Game, k: number, p: PlayerState, outX: number, outZ: number, camp: number) {
+function choose(g: Game, k: number, p: PlayerState, outX: number, outZ: number, camp: number, reach: number) {
   const s = g.s,
     a = s.army,
     b = a.view,
@@ -224,8 +259,8 @@ function choose(g: Game, k: number, p: PlayerState, outX: number, outZ: number, 
     const i = c.index[n],
       d = c.distance[i],
       u = b.unit[i];
-    if (d > FAR || d > cost + 12) break;
-    if (c.near[i] !== k || !a.hp[i] || a.cast[i] || a.passive[i] || a.panic[i] || a.hold[i] || a.stun[i] || a.flinch[i] || a.deaf[i] > s.time || a.maimed[i] & (KNEE | GONE)) continue;
+    if (d > reach || d > cost + 12) break;
+    if (c.near[i] !== k || !a.hp[i] || a.cast[i] || a.flank[i] > s.time || a.passive[i] || a.panic[i] || a.hold[i] || a.stun[i] || a.flinch[i] || a.deaf[i] > s.time || a.maimed[i] & (KNEE | GONE)) continue;
     if (!inFront(u) || helpers.has(u) || b.engine[i] || a.band[i] || d > calledFrom(g, i)) continue;
     if (u === U.cavalry && s.casts[p.id].indoors) continue;
     // Not always the nearest, not always from the same side, and the wild ones first.

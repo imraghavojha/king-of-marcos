@@ -74,7 +74,8 @@ export class Scars {
       if(e.type==='explosion'){
         this.add({kind:'scorch',position:e.position,radius:e.radius*.54,yaw:e.seed,seed:e.seed});
         this.add({kind:'crater',position:e.position,radius:e.radius*.38,yaw:e.seed,seed:e.seed});
-      }else if(e.type==='soldierHit'&&e.armor!=='deflect'){
+      // In the game combat/wounds.ts knows the kind of hit and draws what falls. This stamped a round stain almost a metre wide under every hit.
+      }else if(!this.sink&&e.type==='soldierHit'&&e.armor!=='deflect'){
         this.add({kind:'blood',position:e.position,radius:e.armor==='pierce'?.48:.24,yaw:e.soldier,seed:e.soldier});
       }
     }

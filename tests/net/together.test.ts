@@ -112,6 +112,22 @@ test('while his line is stuck a player waits, and then takes every step he has t
   assert.equal(r.room.uneven.dropped, 0);
 });
 
+test('he is behind for his friends until his missing steps are there, not only until the first one is', async () => {
+  const r = deaf(), told = () => r.room['latest']!.players[0].behind;
+  await r.open();
+  for (let i = 0; i < 10; i++) { r.send(1); r.step(); }
+  for (let i = 0; i < 5; i++) r.step();
+  r.send(1); r.step();
+  assert.equal(told(), 5, 'one of six has come');
+  r.send(6);
+  assert.equal(r.step().moves.length, 5, 'the others, and one is kept back');
+  assert.equal(told(), undefined);
+  // His machine stood still and there is nothing more to come: his friends must not see him ahead of himself for ever.
+  for (let i = 0; i < 4; i++) r.step();
+  const seen = Array.from({ length: 6 }, () => { r.send(1); r.step(); return told() ?? 0; });
+  assert.deepEqual(seen.slice(3), [0, 0, 0], seen.join());
+});
+
 test('a shot in a late input is fired, and nobody runs faster by sending more', async () => {
   const r = deaf();
   await r.open();
@@ -154,6 +170,27 @@ test('friends of somebody whose line is stuck see him go on, and the picture mov
   }
   const steps = shown.slice(40).map((x, i, all) => (i ? x - all[i - 1] : 0.1)).slice(1);
   assert.ok(Math.min(...steps) > 0.07 && Math.max(...steps) < 0.13, `6 m/s are 0.1 m a frame, here ${Math.min(...steps).toFixed(3)} to ${Math.max(...steps).toFixed(3)}`);
+});
+
+test('a friend whose line is stuck in the middle of a fall does not hang in the air and then drop', () => {
+  // He runs off a roof four metres up. In the real game his own steps wait while nothing arrives from him, and are made up in one go.
+  const world = { ...flatWorld, groundHeight: (x: number, _z: number, limit: number) => (x < 6 && limit > 3.9 ? 4 : 0) };
+  for (const [from, length] of [[63, 6], [66, 7], [71, 7]]) {
+    const him = player(1, [0, 4, 0], { yaw: -Math.PI / 2 }), path: PlayerState[] = [structuredClone(him)];
+    for (let t = 1; t < 90; t++) { stepMovement(him, frame(t, { moveY: 1, yaw: -Math.PI / 2 }), world, him); path.push(structuredClone(him)); }
+    const playout = new Playout(0), high: number[] = [];
+    if (!process.env.OLD_FALL) playout.floor = (x, y, z) => world.groundHeight(x, z, y + 0.39);
+    let sent = 0;
+    for (let ms = 0; sent < 85; ms += 1000 / 60) {
+      while (sent * (1000 / 30) <= ms) {
+        const tick = ++sent, behind = tick > from && tick <= from + length ? tick - from : 0, p = structuredClone(path[tick - behind]);
+        playout.push({ epoch: 0, seq: tick, tick, stamp: 0, echo: null, players: [player(0, [0, 0, 0]), { ...p, ...(behind && { behind }) }], vehicles: [], objective: null, world: {}, events: [], ids: [], rows: new Int32Array(0), channels: [] }, ms);
+      }
+      for (const { snapshot } of playout.advance(ms)) if (snapshot.tick > 5) high.push(Math.abs(snapshot.players[1].position[1] - path[snapshot.tick].position[1]));
+    }
+    assert.ok(path.some((q) => q.stance === 'air') && path[89].position[1] === 0, 'he falls to the ground');
+    assert.ok(Math.max(...high) < 0.3, `stuck at ${from} for ${length} steps: ${Math.max(...high).toFixed(2)} m too high or too low`);
+  }
 });
 
 test('everything that names a tick is on the clock of the room', () => {

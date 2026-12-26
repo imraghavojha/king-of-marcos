@@ -38,9 +38,11 @@ export class Tide {
   constructor(scene: Scene) { this.scene = scene; }
   reset() { this.size = this.grown = this.surgeAt = this.wall = this.ranks = this.lateUntil = 0; this.mood.set([0, 1, 0, 0]); this.drum = this.drumAt = this.done = -1; this.beating = false; this.phrase = this.last = ''; }
 
+  /** The shield wall has the step. */
+  get walks() { return this.wall >= 5; }
   /** Ten times a second, after mass.ts. */
   survey(s: SoldierView) {
-    const { mixer, mass, fight, ctx } = this.scene, e = mixer.ear, now = mixer.now;
+    const { mixer, mass, fight, ctx, solo } = this.scene, e = mixer.ear, now = mixer.now;
     let n = 0, all = 0, sx = 0, sy = 0, sz = 0, flee = 0, loud = 0, still = 0, drum = -1, best = 150 * 150, wall = 0, wx = 0, wy = 0, wz = 0, vows = 0;
     for (let i = 0; i < s.count; i++) {
       const anim = s.anim[i], unit = s.unit[i], pose = s.pose?.[i] ?? 0;
@@ -73,8 +75,8 @@ export class Tide {
       for (let k = 0; k < 4; k++) {
         const m = this.mood[k];
         if (m < 0.04) continue;
-        if (one) { mixer.hold(KEYS[k][0], MOODS[k], this.x, this.y, this.z, db + mix(m), OPEN); continue; }
-        mixer.hold(KEYS[k][0], MOODS[k], this.x + px, this.y, this.z + pz, db - 3 + mix(m), OPEN, 0.985); mixer.hold(KEYS[k][1], MOODS[k], this.x - px, this.y, this.z - pz, db - 3 + mix(m), OPEN, 1.02);
+        if (one) { mixer.hold(KEYS[k][0], MOODS[k], this.x, this.y, this.z, db + mix(m) + solo.swell(k), OPEN); continue; }
+        mixer.hold(KEYS[k][0], MOODS[k], this.x + px, this.y, this.z + pz, db - 3 + mix(m) + solo.swell(k), OPEN, 0.985); mixer.hold(KEYS[k][1], MOODS[k], this.x - px, this.y, this.z - pz, db - 3 + mix(m) + solo.swell(k + 4), OPEN, 1.02);
       }
     } else { this.x = this.z = 0; this.size = 0; }
 

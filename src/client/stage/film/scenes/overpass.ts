@@ -12,7 +12,7 @@ const HOST: Vec3 = [2440, -29, -417];
 const NEAR: [x: number, z: number, size: number, design: number][] = [[2453, -419.5, 1.9, 0], [2461, -411, 1.8, 2], [2466, -420, 1.6, 0], [2477, -407, 1.8, 1], [2362, -407.5, 2, 0], [2371, -400.5, 1.8, 2], [2378, -411, 1.7, 1], [2392, -402, 1.9, 0]];
 
 /** Where somebody has left a car, and further on what they could not carry. Between the bridge and the first rank. */
-const CAR: [number, number] = [2518.2, -413.4], CAR_YAW = 1.95, BAG: [number, number] = [2517.4, -419.6];
+const CAR: [number, number] = [2512.9, -416.3], CAR_YAW = 1.95, BAG: [number, number] = [2514.4, -418.9];
 function dress(root: T.Group, ctx: ClientContext): SetPiece {
   const world = ctx.level!.world, list: Banner[] = [], add = (x: number, z: number, size: number, design: number, i: number) => {
     const y = world.groundHeight(x, z, -25.8); if (y < -26.2) list.push({ at: [x, y, z], wind: 1.02 + Math.sin(i * 2.3) * 0.24, size, pole: 3.7 + size * 0.75 + (i % 4) * 0.2, design });
@@ -49,7 +49,8 @@ function dress(root: T.Group, ctx: ClientContext): SetPiece {
 export const title = ending([
   // From the dashboard. Outside, the roof is in the way of his face, and further to the middle what hangs from the mirror.
   take(3.8, { place: cab(HOST), from: [0.425, -0.112, -0.675], to: [0.385, -0.09, -0.61], look: [0.03, -0.035, 0], lens: 25, lensTo: 23.5, sharp: [0.02, 0.02, -0.1], range: 0.07, hand: 1.6, grade: { stops: 0.8, contrast: 1.14, haze: 0.5, fill: 0.32 } }),
-  take(4.0, { from: [2549, -22.4, -419.5], to: [2546.6, -21.5, -419], look: [2450, -28.8, -416.5], lens: 34, lensTo: 30, hand: 1, grade: { haze: 0.3, warmth: 0.22, stops: 0.15 } }),
+  // Through a long lens, as frightened people look: rank behind rank with no ground between them, and in front of them all somebody's car with its lights still flashing.
+  take(4.0, { from: [2549, -22.4, -419.5], to: [2547.6, -22.2, -419.2], look: [2449, -31.8, -416.5], lens: 14, lensTo: 13, hand: 1, grade: { haze: 0.3, warmth: 0.22, stops: 0.15 } }),
   take(3.0, { from: [2518.6, -29.7, -421.5], to: [2517.9, -29.65, -420.2], look: [2504, -29.4, -416], lens: 27, lensTo: 25, hand: 1.2, grade: { haze: 0.8, warmth: 0.24, stops: 0.3 } }),
   take(3.8, { from: [2445.2, -28.2, -424.6], to: [2446.8, -27.95, -423.8], look: [2600, -19, -338], lens: 36, lensTo: 33, hand: 1.1 }),
   take(8.2, { from: [2352, -26.3, -411], to: [2338, -19.4, -413.5], look: [2577, -20, -368], lookTo: [2577, -34, -366], lens: 35, lensTo: 42, hand: 0.5, grade: { haze: 0.55 } }),

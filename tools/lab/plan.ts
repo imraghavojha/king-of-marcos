@@ -85,7 +85,7 @@ export function planMoment(mission: string, level: () => SimOptions & { mission:
       for (const x of mattersNow(game)) {
         let step = steps.find((o) => o.id === x.step);
         if (!step) steps.push((step = { id: x.step, from: t, to: t, seen: 0, good: 0, ticks: 0, best: -1, at: t }));
-        const what = sight(game.world, view, s.players[0], x), worth = (what.good ? 1 : 0) + what.reached * what.height;
+        const what = sight(game.world, view, s.players[0], x, undefined, s.soldiers), worth = (what.good ? 1 : 0) + what.reached * what.height;
         step.to = last = t; step.ticks++; if (what.good) step.good++;
         // Not the first second of it: there one still sees the end of the step before.
         if (step.ticks === 30) step.best = -1;
