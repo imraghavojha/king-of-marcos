@@ -1,0 +1,22 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+
+04-new-year
+plays along       saw it  midnight 100%, mast 100%, tips 60%, thousands 76%, tunnel 100%, look back 81%
+looks away        saw it  midnight 100%, mast 76%, tips 98%, thousands 89%, tunnel 100%, look back 68%
+stops             saw it  midnight 100%, mast 100%, tips 98%, thousands 99%, tunnel 100%, look back 81%
+runs back         saw it  midnight 100%, mast 93%, tips 55%, thousands 5%, tunnel 100%, look back 56%   (refused to look at thousands, one each time is allowed)
+shoots elsewhere  saw it  midnight 100%, mast 84%, tips 55%, thousands 16%, tunnel 100%, look back 81%   (refused to look at thousands, one each time is allowed)
+goes down         saw it  midnight 100%, mast 99%, tips 78%, thousands 54%, tunnel 100%, look back 66%
+stays behind      saw it  midnight 100%, 2nd: midnight 100%, mast 100%, 2nd: mast 100%, tips 82%, 2nd: tips 98%, thousands 74%, 2nd: thousands 89%, tunnel 100%, 2nd: tunnel 100%, look back 82%, 2nd: look back 88%
+
+Seen by six of seven, only the impatient one (runs back) may miss it:
+04-new-year: yes
+  yes  midnight 7, mast 7, tips 7, thousands 7, tunnel 7, look back 7
+
+First hit and finish, which nobody may miss:
+04-new-year: mast 7; tunnel 7
+
+Something within 1.5 m of the lens that covers a third of the player or a quarter of what matters: under 5% of a step's pictures in two of three seeds. Only a report, it fails nothing:
+04-new-year: all steps under
+  under midnight 0% (there 100%), mast 0% (there 97%), tips 1% (there 82%), thousands 4% (there 81%), tunnel 0% (there 100%), look back 0% (there 86%)
+Only what the simulation knows is counted. Things that are only drawn (ropes, curtains, dust, smoke, flags) can hide the picture and are not in these numbers.
