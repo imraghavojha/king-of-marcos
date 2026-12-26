@@ -1,0 +1,126 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+seed 1 817 s
+seed 2 1091 s
+seed 3 1133 s
+GAME 07-high-water ordinary 4 seed 1: finished 817 s, downs 4, restarts 0, put at the goal 0
+  0 rain: health 100,100,100,100, rounds 135/135,135/135,135/135,135/135
+  19 bed: health 100,100,100,100, rounds 128/135,127/135,123/135,122/135
+  204 dam: health 32,32,32,21, rounds 10/135,0/135,15/135,0/135
+    2 DOWN 3 at 473,-44,105 rounds 0/135 pistol 0, men within 5 m 4, 15 m 7, 30 m 19, after them 36 of 11, rest: 20.2 director/penitent 18 | 22.9 director/penitent 18 | 23.6 director/levy 3 | 24.1 round/manAtArms 17 | 112.7 bed/street/manAtArms 17 | 183.8 bed/manAtArms 3 | 1.7 bed/manAtArms 21
+    8 DOWN 2 at 456,-42,66 rounds 0/135 pistol 0, men within 5 m 0, 15 m 2, 30 m 7, after them 17 of 9, rest: 36.8 boltsWest/crossbowman 34 | 44.1 picnic/crossbowman 34 | 7.8 boltsWest/crossbowman 32
+    23 DOWN 0 at 507,-40,124 rounds 0/100 pistol 0, men within 5 m 0, 15 m 0, 30 m 0, after them 11 of 9, rest: 14.4 boltsWest/pavise 34 | 17.2 boltsEast/crossbowman 34 | 22.6 boltsWest/crossbowman 32
+  307 drum: health 78,100,78,45, rounds 6/145,38/135,0/135,35/135
+  332 water: health 78,100,78,11, rounds 2/145,9/135,0/135,29/135
+  397 tide: health 78,66,78,35, rounds 15/145,0/135,15/135,28/135
+  484 lake: health 100,36,26,35, rounds 60/145,0/135,12/135,28/135
+  553 horse: health 100,36,26,35, rounds 14/145,30/135,0/135,4/135
+  653 drift: health 100,66,100,35, rounds 6/145,1/135,0/135,1/135
+    64 DOWN 1 at 448,-39,181 rounds 1/135 pistol 1, men within 5 m 0, 15 m 3, 30 m 4, after them 7 of 21, rest: 177.9 picnic/pavise 34 | 25.5 bed/manAtArms 21 | 1.7 nestEast/crossbowman 34 | 23.9 nobody 30 | 97.5 holdouts/crossbowman 34 | 58.8 holdouts/crossbowman 34 | 63.6 holdouts/crossbowman 32
+  798 after: health 66,100,100,1, rounds 6/145,45/135,0/135,1/135
+  817 end: health 66,100,100,100, rounds 6/145,45/135,0/135,1/135
+  bed hurt by boltsWest/crossbowman 68, picnic/crossbowman 68, director/penitent 36, boltsEast/pavise 34, boltsWest/pavise 34, boltsEast/crossbowman 34, picnic/pavise 34, round/manAtArms 17, bed/street/manAtArms 17
+  dam hurt by boltsWest/crossbowman 64, bed/manAtArms 42
+  drum hurt by nestEast/pavise 34
+  water hurt by nestEast/crossbowman 34
+  tide hurt by believer/crossbowman 68, nobody 30, lake/manAtArms 18
+  horse hurt by holdouts/crossbowman 34
+  drift hurt by pontoon/crossbowman 68, holdouts/crossbowman 66
+  took bed ammo 10, bed heal 1, dam ammo 7, dam pumpShotgun 1, dam heal 1, dam dynamite 1, water ammo 2, tide ammo 1, tide heal 1, lake ammo 1, horse heal 2, drift ammo 2, drift heal 1, after heal 1
+GAME 07-high-water ordinary 4 seed 2: finished 1091 s, downs 22, restarts 0, put at the goal 0
+  0 rain: health 100,100,100,100, rounds 135/135,135/135,135/135,135/135
+  15 bed: health 100,100,100,100, rounds 131/135,133/135,123/135,135/135
+    10 DOWN 3 at 478,-41,134 rounds 98/110 pistol 12, men within 5 m 0, 15 m 0, 30 m 8, after them 34 of 11, peak: 6.1 boltsWest/crossbowman 34 | 8.1 boltsWest/crossbowman 34 | 9.7 boltsEast/pavise 32
+    105 DOWN 3 at 491,-41,100 rounds 1/75 pistol 1, men within 5 m 0, 15 m 1, 30 m 5, after them 62 of 14, peak: 6.1 boltsWest/crossbowman 34 | 8.1 boltsWest/crossbowman 34 | 9.7 boltsEast/pavise 32 | 36.5 boltsWest/pavise 34 | 104.6 boltsWest/pavise 11
+    178 DOWN 0 at 464,-43,71 rounds 3/135 pistol 3, men within 5 m 0, 15 m 1, 30 m 5, after them 49 of 13, rest: 16.4 sleepers/levy 17 | 30.9 east/engineer 3 | 31.4 bed/street/spearman 25 | 32.0 boltsEast/crossbowman 20 | 98.9 picnic/crossbowman 34 | 177.7 life/gang/engineer 1
+    197 DOWN 2 at 479,-42,64 rounds 3/145 dynamite 2, men within 5 m 0, 15 m 0, 30 m 0, after them 44 of 11, peak: 60.4 boltsWest/pavise 34 | 99.7 bed/spearman 17 | 108.1 boltsWest/pavise 34 | 196.5 boltsWest/pavise 15
+    218 DOWN 1 at 450,-43,126 rounds 0/135 pistol 0, men within 5 m 12, 15 m 17, 30 m 34, after them 41 of 13, fade: 115.0 bed/street/levy 17 | 199.7 bed/manAtArms 17 | 206.2 bed/manAtArms 3 | 208.7 bed/manAtArms 3 | 212.7 bed/manAtArms 3 | 217.9 bed/manAtArms 3 | 218.1 bed/manAtArms 3
+    231 DOWN 3 at 478,-43,112 rounds 0/75 pistol 0, men within 5 m 1, 15 m 4, 30 m 25, after them 42 of 10, fade: 6.1 boltsWest/crossbowman 34 | 8.1 boltsWest/crossbowman 34 | 9.7 boltsEast/pavise 32 | 36.5 boltsWest/pavise 34 | 104.6 boltsWest/pavise 11 | 140.7 bed/manAtArms 17 | 230.6 horses/cavalry 28
+    267 DOWN 3 at 480,-43,113 rounds 0/75 pistol 0, men within 5 m 4, 15 m 12, 30 m 20, after them 39 of 12, rest: 140.7 bed/manAtArms 17 | 230.6 horses/cavalry 28 | 248.6 bed/manAtArms 3 | 248.8 bed/spearman 17 | 252.3 bed/street/spearman 25 | 259.0 bed/street/spearman 25 | 267.1 bed/street/sergeant 8
+    275 DOWN 2 at 476,-44,102 rounds 14/145 pistol 14, men within 5 m 4, 15 m 12, 30 m 23, after them 35 of 10, peak: 99.7 bed/spearman 17 | 108.1 boltsWest/pavise 34 | 196.5 boltsWest/pavise 15 | 237.5 horses/cavalry 40 | 273.1 bed/street/sergeant 23 | 274.0 director/dog 12 | 275.4 bed/street/levy 15
+  352 dam: health 100,37,7,100, rounds 16/135,15/135,3/145,0/75
+    2 DOWN 2 at 471,-43,75 rounds 0/145 pistol 0, men within 5 m 0, 15 m 2, 30 m 6, after them 23 of 10, rest: 237.5 horses/cavalry 40 | 273.1 bed/street/sergeant 23 | 274.0 director/dog 12 | 275.4 bed/street/levy 15 | 316.1 bed/street/manAtArms 21 | 317.1 bed/street/levy 17 | 2.0 bed/manAtArms 7
+    53 DOWN 2 at 468,-43,46 rounds 0/145 pistol 0, men within 5 m 0, 15 m 0, 30 m 0, after them 23 of 8, rest: 275.4 bed/street/levy 15 | 316.1 bed/street/manAtArms 21 | 317.1 bed/street/levy 17 | 2.0 bed/manAtArms 7 | 50.2 nest/crossbowman 34 | 52.4 nest/crossbowman 34 | 53.0 nest/crossbowman 10
+    64 DOWN 0 at 469,-41,45 rounds 0/135 pistol 0, men within 5 m 0, 15 m 1, 30 m 5, after them 21 of 8, rest: 177.7 life/gang/engineer 1 | 216.3 boltsWest/pavise 34 | 277.4 bed/street/levy 17 | 42.7 nest/crossbowman 34 | 43.0 nest/crossbowman 11 | 62.2 nest/pavise 34 | 64.0 nest/crossbowman 33
+  426 drum: health 10,49,56,50, rounds 0/135,45/135,30/145,44/75
+    12 DOWN 0 at 457,-43,36 rounds 14/135 pistol 14, men within 5 m 0, 15 m 3, 30 m 4, after them 18 of 26, rest: 42.7 nest/crossbowman 34 | 43.0 nest/crossbowman 11 | 62.2 nest/pavise 34 | 64.0 nest/crossbowman 33 | 66.2 nest/crossbowman 34 | 73.1 nest/pavise 34 | 12.4 nestEast/crossbowman 10
+    20 DOWN 1 at 463,-40,35 rounds 0/135 pistol 0, men within 5 m 0, 15 m 3, 30 m 4, after them 16 of 20, rest: 246.1 boltsWest/pavise 34 | 278.4 bed/levy 17 | 279.7 bed/street/manAtArms 3 | 286.8 horses/cavalry 40 | 292.6 bed/street/manAtArms 3 | 12.1 nestEast/pavise 34 | 19.9 nestEast/crossbowman 15
+    26 DOWN 2 at 478,-43,99 rounds 0/145 pistol 0, men within 5 m 0, 15 m 3, 30 m 7, after them 15 of 16, rest: 2.0 bed/manAtArms 7 | 50.2 nest/crossbowman 34 | 52.4 nest/crossbowman 34 | 53.0 nest/crossbowman 10 | 59.0 nest/crossbowman 34 | 23.0 nestEast/crossbowman 34 | 25.6 nestEast/crossbowman 22
+    48 DOWN 1 at 459,-42,104 rounds 0/135 pistol 0, men within 5 m 1, 15 m 7, 30 m 10, after them 14 of 27, rest: 279.7 bed/street/manAtArms 3 | 286.8 horses/cavalry 40 | 292.6 bed/street/manAtArms 3 | 12.1 nestEast/pavise 34 | 19.9 nestEast/crossbowman 15 | 47.2 nestEast/crossbowman 34 | 48.1 nestEast/crossbowman 11
+    52 DOWN 0 at 459,-42,105 rounds 45/135 pistol 0, men within 5 m 2, 15 m 6, 30 m 11, after them 14 of 22, rest: 62.2 nest/pavise 34 | 64.0 nest/crossbowman 33 | 66.2 nest/crossbowman 34 | 73.1 nest/pavise 34 | 12.4 nestEast/crossbowman 10 | 50.5 crew/manAtArms 21 | 51.6 nestEast/crossbowman 24
+    54 DOWN 3 at 451,-41,109 rounds 15/75 pistol 15, men within 5 m 0, 15 m 3, 30 m 8, after them 14 of 15, rest: 259.0 bed/street/spearman 25 | 267.1 bed/street/sergeant 8 | 291.6 bed/street/manAtArms 17 | 2.0 bed/street/spearman 25 | 8.5 bed/street/spearman 25 | 43.3 nestEast/crossbowman 34 | 53.7 nestEast/crossbowman 16
+    87 DOWN 2 at 451,-41,103 rounds 21/145 pistol 3, men within 5 m 0, 15 m 0, 30 m 2, after them 12 of 25, rest: 23.0 nestEast/crossbowman 34 | 25.6 nestEast/crossbowman 22 | 54.4 crew/manAtArms 3 | 66.5 crew/manAtArms 3 | 68.1 nestEast/crossbowman 34 | 68.4 bed/manAtArms 3 | 87.4 nestEast/pavise 2
+    89 DOWN 3 at 437,-41,102 rounds 0/75 pistol 0, men within 5 m 0, 15 m 0, 30 m 1, after them 12 of 21, rest: 291.6 bed/street/manAtArms 17 | 2.0 bed/street/spearman 25 | 8.5 bed/street/spearman 25 | 43.3 nestEast/crossbowman 34 | 53.7 nestEast/crossbowman 16 | 81.0 nestEast/crossbowman 34 | 89.1 nest/crossbowman 11
+    102 DOWN 0 at 437,-41,100 rounds 43/135 pistol 13, men within 5 m 0, 15 m 0, 30 m 2, after them 13 of 22, rest: 66.2 nest/crossbowman 34 | 73.1 nest/pavise 34 | 12.4 nestEast/crossbowman 10 | 50.5 crew/manAtArms 21 | 51.6 nestEast/crossbowman 24 | 93.3 nest/crossbowman 34 | 101.5 nest/crossbowman 23
+  562 water: health 78,69,10,78, rounds 41/135,0/135,12/145,30/75
+    28 BROUGHT 2 by the game to 466,-44,48, scene -
+  634 tide: health 78,69,35,78, rounds 27/135,14/135,30/145,16/75
+  728 lake: health 26,51,17,26, rounds 25/135,14/135,22/145,13/75
+  802 horse: health 26,51,17,26, rounds 0/135,30/135,22/145,0/75
+  900 drift: health 26,100,17,26, rounds 45/135,0/135,22/145,0/75
+    41 DOWN 0 at 464,-39,126 rounds 45/135 pistol 15, men within 5 m 0, 15 m 4, 30 m 4, after them 5 of 21, rest: 50.5 crew/manAtArms 21 | 51.6 nestEast/crossbowman 24 | 93.3 nest/crossbowman 34 | 101.5 nest/crossbowman 23 | 48.8 believer/crossbowman 34 | 55.1 lake/manAtArms 18 | 40.7 pontoon/crossbowman 26
+    53 DOWN 2 at 463,-39,147 rounds 22/145 pistol 15, men within 5 m 0, 15 m 4, 30 m 4, after them 5 of 19, rest: 68.4 bed/manAtArms 3 | 87.4 nestEast/pavise 2 | 115.1 nestEast/pavise 34 | 130.1 nestEast/crossbowman 34 | 58.8 bed/manAtArms 30 | 56.4 lake/manAtArms 18 | 53.4 pontoon/crossbowman 17
+  1072 after: health 45,32,45,100, rounds 34/135,30/135,22/145,0/75
+  1091 end: health 45,32,45,100, rounds 34/135,30/135,22/145,0/75
+  bed hurt by boltsWest/pavise 196, horses/cavalry 108, bed/street/spearman 75, boltsWest/crossbowman 68, bed/street/levy 66, upper/hookman 61, bed/manAtArms 52, bed/street/manAtArms 44, lawnmen/sergeant 34
+  dam hurt by nest/crossbowman 224, nest/pavise 68, bed/street/spearman 50, bed/manAtArms 7
+  drum hurt by nestEast/crossbowman 302, nestEast/pavise 70, nest/crossbowman 68, crew/manAtArms 27, bed/manAtArms 3
+  water hurt by bed/manAtArms 30
+  tide hurt by lake/manAtArms 72, believer/crossbowman 68
+  drift hurt by pontoon/crossbowman 111
+  took bed heal 4, bed ammo 30, bed huntingRifle 1, bed pumpShotgun 1, bed dynamite 1, dam ammo 7, drum ammo 13, water ammo 2, lake ammo 1, horse heal 1, horse ammo 1, drift heal 1, drift ammo 2
+GAME 07-high-water ordinary 4 seed 3: finished 1133 s, downs 21, restarts 0, put at the goal 2
+  0 rain: health 100,100,100,100, rounds 135/135,135/135,135/135,135/135
+  17 bed: health 100,100,100,100, rounds 132/135,128/135,127/135,130/135
+    21 DOWN 2 at 472,-42,126 rounds 102/110 pistol 15, men within 5 m 0, 15 m 1, 30 m 9, after them 38 of 13, fade: 10.1 director/crossbowman 34 | 12.1 boltsEast/pavise 34 | 20.5 picnic/crossbowman 32
+    24 DOWN 0 at 471,-42,126 rounds 103/110 pistol 8, men within 5 m 0, 15 m 1, 30 m 19, after them 41 of 11, fade: 11.0 picnic/crossbowman 34 | 22.9 boltsWest/pavise 34 | 24.3 boltsWest/pavise 32
+    44 DOWN 3 at 468,-41,139 rounds 88/135 pistol 14, men within 5 m 0, 15 m 9, 30 m 31, after them 46 of 11, fade: 19.8 upper/hookman 11 | 21.9 sleepers/spearman 25 | 23.0 sleepers/manAtArms 17 | 28.8 bed/street/spearman 25 | 43.6 boltsWest/pavise 22
+    49 DOWN 2 at 491,-41,149 rounds 87/110 pistol 0, men within 5 m 0, 15 m 2, 30 m 17, after them 64 of 11, fade: 10.1 director/crossbowman 34 | 12.1 boltsEast/pavise 34 | 20.5 picnic/crossbowman 32 | 47.6 boltsWest/pavise 34 | 48.6 director/crossbowman 11
+    72 DOWN 3 at 491,-41,131 rounds 66/100 pistol 13, men within 5 m 2, 15 m 3, 30 m 11, after them 53 of 13, rest: 19.8 upper/hookman 11 | 21.9 sleepers/spearman 25 | 23.0 sleepers/manAtArms 17 | 28.8 bed/street/spearman 25 | 43.6 boltsWest/pavise 22 | 70.5 boltsWest/pavise 34 | 72.3 boltsWest/pavise 11
+    95 DOWN 0 at 491,-41,145 rounds 26/110 pistol 0, men within 5 m 0, 15 m 2, 30 m 11, after them 40 of 13, peak: 11.0 picnic/crossbowman 34 | 22.9 boltsWest/pavise 34 | 24.3 boltsWest/pavise 32 | 52.3 boltsWest/pavise 34 | 94.7 bed/manAtArms 11
+  152 dam: health 45,18,11,8, rounds 16/110,9/135,27/110,41/135
+    19 DOWN 3 at 468,-44,50 rounds 25/110 pistol 12, men within 5 m 0, 15 m 6, 30 m 7, after them 26 of 11, rest: 28.8 bed/street/spearman 25 | 43.6 boltsWest/pavise 22 | 70.5 boltsWest/pavise 34 | 72.3 boltsWest/pavise 11 | 104.2 boltsEast/pavise 34 | 124.6 bed/manAtArms 3 | 19.4 crew/spearman 8
+    55 DOWN 2 at 463,-43,61 rounds 0/75 pistol 0, men within 5 m 0, 15 m 3, 30 m 14, after them 21 of 11, rest: 10.1 director/crossbowman 34 | 12.1 boltsEast/pavise 34 | 20.5 picnic/crossbowman 32 | 47.6 boltsWest/pavise 34 | 48.6 director/crossbowman 11 | 81.1 boltsWest/pavise 34 | 55.1 nest/crossbowman 11
+    72 DOWN 1 at 468,-43,42 rounds 15/135 pistol 15, men within 5 m 0, 15 m 1, 30 m 6, after them 21 of 11, rest: 2.8 round/manAtArms 17 | 31.4 sleepers/spearman 25 | 45.4 boltsWest/pavise 34 | 52.4 bed/street/sergeant 3 | 54.0 sent/levy 3 | 38.8 crew/spearman 17 | 72.4 nest/crossbowman 13
+    76 DOWN 0 at 466,-44,49 rounds 0/110 pistol 0, men within 5 m 0, 15 m 1, 30 m 12, after them 22 of 9, rest: 11.0 picnic/crossbowman 34 | 22.9 boltsWest/pavise 34 | 24.3 boltsWest/pavise 32 | 52.3 boltsWest/pavise 34 | 94.7 bed/manAtArms 11 | 72.8 nestEast/pavise 34 | 76.4 nestEast/pavise 11
+    85 DOWN 3 at 469,-42,47 rounds 0/135 pistol 0, men within 5 m 2, 15 m 4, 30 m 13, after them 22 of 7, rest: 72.3 boltsWest/pavise 11 | 104.2 boltsEast/pavise 34 | 124.6 bed/manAtArms 3 | 19.4 crew/spearman 8 | 50.8 nest/crossbowman 34 | 75.7 nest/crossbowman 34 | 84.7 bed/spearman 22
+    100 DOWN 2 at 462,-43,56 rounds 0/110 pistol 0, men within 5 m 0, 15 m 3, 30 m 13, after them 21 of 7, rest: 47.6 boltsWest/pavise 34 | 48.6 director/crossbowman 11 | 81.1 boltsWest/pavise 34 | 55.1 nest/crossbowman 11 | 74.2 nest/crossbowman 34 | 82.5 nest/crossbowman 34 | 99.7 nest/crossbowman 10
+    105 DOWN 1 at 475,-42,78 rounds 0/135 pistol 0, men within 5 m 3, 15 m 4, 30 m 12, after them 21 of 7, rest: 45.4 boltsWest/pavise 34 | 52.4 bed/street/sergeant 3 | 54.0 sent/levy 3 | 38.8 crew/spearman 17 | 72.4 nest/crossbowman 13 | 103.1 bed/manAtArms 21 | 104.6 bed/spearman 24
+    128 DOWN 2 at 465,-43,128 rounds 0/110 pistol 0, men within 5 m 0, 15 m 0, 30 m 3, after them 17 of 10, rest: 81.1 boltsWest/pavise 34 | 55.1 nest/crossbowman 11 | 74.2 nest/crossbowman 34 | 82.5 nest/crossbowman 34 | 99.7 nest/crossbowman 10 | 123.9 nest/crossbowman 34 | 128.1 nest/crossbowman 11
+    132 DOWN 0 at 469,-44,112 rounds 10/110 pistol 10, men within 5 m 0, 15 m 3, 30 m 10, after them 18 of 9, rest: 52.3 boltsWest/pavise 34 | 94.7 bed/manAtArms 11 | 72.8 nestEast/pavise 34 | 76.4 nestEast/pavise 11 | 107.5 bed/manAtArms 21 | 108.2 bed/manAtArms 21 | 131.7 nest/crossbowman 3
+    169 DOWN 0 at 472,-43,40 rounds 0/110 pistol 0, men within 5 m 0, 15 m 3, 30 m 3, after them 20 of 9, rest: 76.4 nestEast/pavise 11 | 107.5 bed/manAtArms 21 | 108.2 bed/manAtArms 21 | 131.7 nest/crossbowman 3 | 146.9 nestEast/pavise 34 | 162.0 nest/pavise 34 | 168.7 nest/pavise 10
+    169 DOWN 1 at 472,-43,39 rounds 0/110 pistol 0, men within 5 m 0, 15 m 3, 30 m 3, after them 19 of 7, rest: 54.0 sent/levy 3 | 38.8 crew/spearman 17 | 72.4 nest/crossbowman 13 | 103.1 bed/manAtArms 21 | 104.6 bed/spearman 24 | 149.4 nest/crossbowman 34 | 168.9 nest/crossbowman 23
+    226 DOWN 2 at 481,-41,63 rounds 0/110 pistol 0, men within 5 m 0, 15 m 4, 30 m 8, after them 13 of 9, rest: 82.5 nest/crossbowman 34 | 99.7 nest/crossbowman 10 | 123.9 nest/crossbowman 34 | 128.1 nest/crossbowman 11 | 193.0 nest/crossbowman 34 | 204.9 nest/crossbowman 34 | 226.1 bed/manAtArms 10
+  411 drum: health 54,8,11,66, rounds 0/110,27/135,0/110,0/135
+    91 DOWN 2 at 460,-43,56 rounds 0/110 pistol 0, men within 5 m 0, 15 m 2, 30 m 3, after them 6 of 30, rest: 123.9 nest/crossbowman 34 | 128.1 nest/crossbowman 11 | 193.0 nest/crossbowman 34 | 204.9 nest/crossbowman 34 | 226.1 bed/manAtArms 10 | 251.3 nest/crossbowman 34 | 90.9 bed/spearman 11
+    161 DOWN 0 at 463,-43,69 rounds 0/110 pistol 0, men within 5 m 0, 15 m 2, 30 m 6, after them 10 of 31, rest: 162.0 nest/pavise 34 | 168.7 nest/pavise 10 | 190.7 nest/crossbowman 24 | 37.3 bed/manAtArms 17 | 84.7 picnic/levy 17 | 126.7 bed/levy 17 | 161.3 bed/manAtArms 3
+  610 water: health 78,8,61,100, rounds 11/110,9/135,0/110,13/135
+    13 BROUGHT 0 by the game to 464,-44,48, scene -
+    13 BROUGHT 1 by the game to 462,-43,48, scene -
+    13 BROUGHT 3 by the game to 464,-44,49, scene -
+  668 tide: health 78,40,61,100, rounds 11/110,9/135,0/110,1/135
+  763 lake: health 44,100,43,100, rounds 11/110,45/135,0/110,45/135
+  881 horse: health 44,100,43,100, rounds 0/110,45/135,65/110,29/135
+  970 drift: health 44,100,43,100, rounds 0/110,45/135,61/110,27/135
+    44 DOWN 0 at 463,-39,131 rounds 30/110 pistol 0, men within 5 m 0, 15 m 2, 30 m 2, after them 4 of 22, rest: 37.3 bed/manAtArms 17 | 84.7 picnic/levy 17 | 126.7 bed/levy 17 | 161.3 bed/manAtArms 3 | 52.1 believer/crossbowman 34 | 36.1 pontoon/spearman 34 | 44.0 pontoon/crossbowman 10
+  1114 after: health 45,100,100,100, rounds 19/110,45/135,40/110,21/135
+  1133 end: health 45,100,100,100, rounds 19/110,45/135,40/110,21/135
+  bed hurt by boltsWest/pavise 269, boltsEast/pavise 68, picnic/crossbowman 66, sleepers/spearman 50, director/crossbowman 45, bed/street/spearman 25, round/manAtArms 17, sleepers/manAtArms 17, bed/manAtArms 14
+  dam hurt by nest/crossbowman 435, bed/manAtArms 94, nestEast/pavise 79, bed/spearman 71, nest/pavise 44, crew/spearman 25, west/spearman 25, bed/street/manAtArms 20, bed/sergeant 17
+  drum hurt by bed/manAtArms 54, bed/spearman 28, picnic/levy 17, bed/levy 17
+  tide hurt by believer/crossbowman 34, lake/manAtArms 18
+  lake hurt by holdouts/crossbowman 68
+  drift hurt by pontoon/spearman 34, pontoon/crossbowman 10
+  took bed pumpShotgun 1, bed ammo 1, dam huntingRifle 4, dam ammo 26, dam pumpShotgun 1, dam heal 1, drum ammo 28, drum heal 1, tide ammo 2, tide heal 1, lake ammo 3, lake heal 1, horse ammo 1, drift heal 1, drift ammo 1
+
+SUM 07-high-water ordinary 4: 3 games, finished 3, mean 1014 s, downs in ten minutes 2.32 (whole crew 9.27), restarts 0, most in one act of one game 0, put at the goal 2
+SUM   rain: 17 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   bed: 219 s, downs 14, restarts 0, longest dry 10 s, over ten seconds in 0 games
+SUM   dam: 145 s, downs 18, restarts 0, longest dry 10 s, over ten seconds in 0 games
+SUM   drum: 120 s, downs 11, restarts 0, longest dry 10 s, over ten seconds in 1 games
+SUM   water: 65 s, downs 0, restarts 0, longest dry 10 s, over ten seconds in 0 games
+SUM   tide: 92 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   lake: 87 s, downs 0, restarts 0, longest dry 10 s, over ten seconds in 0 games
+SUM   horse: 95 s, downs 0, restarts 0, longest dry 6 s, over ten seconds in 0 games
+SUM   drift: 154 s, downs 4, restarts 0, longest dry 10 s, over ten seconds in 0 games
+SUM   after: 19 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   end: 0 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
