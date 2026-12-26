@@ -35,6 +35,7 @@ import { rough } from './missions/toll-kit.ts';
 import { stageHorse } from '../characters/army/index.ts';
 import { tied } from '../../../content/missions/02-toll-road/camp.ts';
 import { performer, roles, wardrobe } from './people.ts';
+import { Torch } from './torch.ts';
 import { Timeline, type Note } from './score.ts';
 import { common } from './common.ts';
 import { Company } from './company.ts';
@@ -93,6 +94,7 @@ export function create(): ClientModule & { film(id: string): void } {
   const group = new T.Group(),
     items = new Map<string, Item>(),
     timeline = new Timeline(),
+    torch = new Torch(),
     company = new Company(),
     shock = new Shock(),
     sift = new Sift(),
@@ -140,6 +142,7 @@ export function create(): ClientModule & { film(id: string): void } {
     stand.reset();
     siege.reset();
     timeline.reset();
+    torch.reset();
     shock.reset();
     sift.reset();
     venues.reset(broken);
@@ -329,7 +332,7 @@ export function create(): ClientModule & { film(id: string): void } {
       siege.events(events, ctx);
       for (const e of events) {
         if (e.type === 'mission' && e.id === ctx.level?.mission.id) {
-          if (e.phase === 'restore') timeline.reset();
+          if (e.phase === 'restore') { timeline.reset(); torch.reset(); }
           if (e.phase.startsWith('film/')) asked = e.phase.slice(5);
           if (e.phase === 'complete' && ENDS[e.id] && !film.active) film.play(ENDS[e.id], ctx);
           if (e.phase.startsWith('moment/')) signals.push(e.phase.slice(7));
@@ -350,6 +353,7 @@ export function create(): ClientModule & { film(id: string): void } {
       venues.prepare(f);
       common(f, ctx.previous, ctx.alpha);
       f.weapon = weapon;
+      if (weapon) f.beam = (player, glass) => torch.direction(player, glass, ctx, dt);
       score?.(f);
       // In a film everybody does what the scene says.
       if (film.active) shock.reset();

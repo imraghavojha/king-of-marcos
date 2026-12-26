@@ -129,7 +129,7 @@ export const quietFloor: Score = (f) => {
     f.put('roll', 'nameRoll', f.at('bench', 0.02, -0.31, -0.1), { yaw: 0.06 });
     f.put('leaf', 'nameLeaf', f.at('bench', -0.1, -0.29, -0.1), { yaw: 0.06, roll: turn < 0 ? 0 : 3 * clamp(turn / 2.4) });
   }
-  // The lens is underneath the barrel. Keep its case, beam and reflected light on
+  // The lens is underneath the barrel. Keep its case and reflected light on
   // the same animated socket, including on stairs and during a weapon change.
   for (const me of f.s.players) {
     const gun = f.weapon?.(me.id);
@@ -144,7 +144,7 @@ export const quietFloor: Score = (f) => {
     const way: Vec3 = mount.set(0, 0, -1).transformDirection(gun.matrixWorld).toArray();
     // Start beyond the glass. Only the receiving surface makes a bright shape.
     const glass = f.at(at, way[0] * 0.059, way[1] * 0.059, way[2] * 0.059);
-    f.put('cone' + me.id, 'light', glass, { cd: (low ? 1.6 : 62) * blink, radius: low ? 3 : 15, color: 0xffdfbb, dir: way, angle: low ? 0.8 : 0.58 });
+    f.put('cone' + me.id, 'light', glass, { cd: (low ? 1.6 : 62) * blink, radius: low ? 11 : 15, color: 0xffdfbb, dir: f.beam?.(me, glass) ?? way, angle: low ? 0.8 : 0.58 });
     f.light('hand' + me.id, glass, (low ? 0.24 : 0.9) * blink, low ? 1.8 : 3, 0xffbe7c);
   }
   // The novices' lamps are covered as well. Only a slit.

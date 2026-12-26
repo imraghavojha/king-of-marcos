@@ -23,7 +23,7 @@ import { BOILS } from '../../content/missions/03-dine-in/chores.ts';
 import { PUSH } from '../../content/missions/03-dine-in/boy.ts';
 import { waiting, along, BELT, heading } from '../../content/missions/03-dine-in/ride.ts';
 import { T } from '../../content/missions/03-dine-in/sign.ts';
-import { how, over, plan, spoons, credit } from '../../content/missions/03-dine-in/table.ts';
+import { askRound, how, over, plan, spoons, credit } from '../../content/missions/03-dine-in/table.ts';
 import { needs } from '../../content/missions/03-dine-in/voice.ts';
 
 // Mission 3 in the real taco place. One test for every way supper can go, the wrong ones included.
@@ -1646,5 +1646,24 @@ test('home: whoever is beaten down before the net falls, or under it, is caught 
     g.s.players.forEach((p) => { p.health = 0; p.stance = 'downed'; g.s.kit[g.s.players.indexOf(p)].bleed = 60; });
     e.push(...stay(g, 40));
     assert.ok(said(e, 'film/caught') && said(e, 'complete') && !said(e, 'restore'), n + ' at ' + when);
+  }
+});
+
+test('supper keeps asking after a guest leaves mid-question', () => {
+  for (const leaving of [0, 1]) {
+    const g = start(2), c = ctx(g), n = c.counters;
+    act(g, 'supper');
+    n['tb/since'] = g.s.time;
+    n['tb/q0'] = 1;
+    g.s.time += 16 * 30;
+    askRound(c, 0);
+    assert.equal(n['tb/to'], 1);
+    g.leave(leaving);
+    g.s.time += 3 * 30;
+    askRound(c, 0);
+    assert.equal(n['tb/to'], 0);
+    g.s.time += 12 * 30;
+    askRound(c, 0);
+    assert.equal(n['tb/ask'], undefined);
   }
 });

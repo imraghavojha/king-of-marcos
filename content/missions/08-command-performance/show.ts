@@ -242,6 +242,12 @@ function threatened(c: C, at: Vec3) {
  */
 function escape(c: C) {
   const g = host(c), m = c.counters, to = door(c);
+  // The driver only has one spare. Never save the bridge with both buses wrecked.
+  if (!bus(c) && c.vehicle('second')) {
+    g.s.checkpoint = false;
+    g.s.retry = true;
+    return;
+  }
   const called = m['called'] !== undefined || cast.some((_, i) => aboard(c, i)) || along(c).some((h) => h.mode === 'follow' || !!c.near(h.position, 7)) || c.elapsed > (m['shoes'] === undefined ? 28 : 16);
   if (called && mark(c, 'called')) c.act(along(c).some((h) => c.near(h.position, 9)) ? lines.met : lines.alone);
   for (const [i, id] of cast.entries()) {

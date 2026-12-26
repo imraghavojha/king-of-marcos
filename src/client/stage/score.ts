@@ -185,6 +185,8 @@ export class Frame {
   notes: Note[] = [];
   /** The drawn weapon, after the player, recoil and weapon switch have posed it. */
   weapon?: (id: number) => import('three/webgpu').Object3D | undefined;
+  /** Direction from the posed glass to the walk or the crosshair. */
+  beam?: (player: Snapshot['players'][number], glass: Vec3) => Vec3;
   courtHeight?: number;
   cargo?: Snapshot['vehicles'][number];
   sets: Snapshot['heroSets'];

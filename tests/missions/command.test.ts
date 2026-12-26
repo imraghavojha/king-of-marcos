@@ -805,3 +805,21 @@ test('every act has a finite picture, and every signal and prop a line in SIGNAL
     for (const n of f.notes) assert.ok([...n.position, n.yaw, n.pitch ?? 0, n.roll ?? 0, n.size ?? 1].every(Number.isFinite), id + ' ' + n.key);
   }
 });
+
+test('losing both buses retries the bridge with a usable bus', () => {
+  for (const crew of [1, 4]) {
+    const { g, c, step } = evening('bridge', crew);
+    c.vehicle('bus')!.health = 0;
+    g.s.time += 31;
+    step(1);
+    assert.equal(bus(c)?.tag, 'second');
+    c.vehicle('second')!.health = 0;
+    step(2);
+    assert.ok(bus(c), 'both buses wrecked, nobody can depart');
+    assert.equal(c.id, 'bridge');
+    assert.equal(g.s.acts.retries, 1);
+    g.s.players[0].position = [...bus(c)!.position];
+    cast.forEach((_, i) => { c.counters['aboard/' + i] = c.tick; });
+    assert.ok(g.mission.acts![g.s.step].done(c));
+  }
+});
