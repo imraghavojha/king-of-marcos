@@ -1,0 +1,314 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: bit writer and reader agree on edge values
+ok 1 - bit writer and reader agree on edge values
+  ---
+  duration_ms: 3.55328
+  type: 'test'
+  ...
+# Subtest: input survives the trip, with repeated frames and added fields
+ok 2 - input survives the trip, with repeated frames and added fields
+  ---
+  duration_ms: 2.066811
+  type: 'test'
+  ...
+# Subtest: every kind of event survives the trip
+ok 3 - every kind of event survives the trip
+  ---
+  duration_ms: 4.719962
+  type: 'test'
+  ...
+# Subtest: players, vehicles, objective and world values are delta coded and exact enough
+ok 4 - players, vehicles, objective and world values are delta coded and exact enough
+  ---
+  duration_ms: 2.807566
+  type: 'test'
+  ...
+# Subtest: fields added later still arrive
+ok 5 - fields added later still arrive
+  ---
+  duration_ms: 4.545629
+  type: 'test'
+  ...
+# Subtest: bad numbers do not break the stream
+ok 6 - bad numbers do not break the stream
+  ---
+  duration_ms: 0.337031
+  type: 'test'
+  ...
+# Subtest: soldiers stay within tolerance when 0% of packets vanish
+ok 7 - soldiers stay within tolerance when 0% of packets vanish
+  ---
+  duration_ms: 798.098587
+  type: 'test'
+  ...
+# Subtest: soldiers stay within tolerance when 3% of packets vanish
+ok 8 - soldiers stay within tolerance when 3% of packets vanish
+  ---
+  duration_ms: 743.852721
+  type: 'test'
+  ...
+# Subtest: soldiers stay within tolerance when 25% of packets vanish
+ok 9 - soldiers stay within tolerance when 25% of packets vanish
+  ---
+  duration_ms: 416.936069
+  type: 'test'
+  ...
+# Subtest: the budget is respected and the nearest news goes first
+ok 10 - the budget is respected and the nearest news goes first
+  ---
+  duration_ms: 220.626736
+  type: 'test'
+  ...
+# Subtest: truncated and random packets throw RangeError and nothing else
+ok 11 - truncated and random packets throw RangeError and nothing else
+  ---
+  duration_ms: 336.22914
+  type: 'test'
+  ...
+# Subtest: people and parked cars cost only what changed, and trembling costs nothing
+ok 12 - people and parked cars cost only what changed, and trembling costs nothing
+  ---
+  duration_ms: 12.357961
+  type: 'test'
+  ...
+# Subtest: everything a body needs to remember for its next step arrives to the last digit
+ok 13 - everything a body needs to remember for its next step arrives to the last digit
+  ---
+  duration_ms: 0.558038
+  type: 'test'
+  ...
+# Subtest: a car arrives as exactly as its driver needs it, and what it remembers costs little
+ok 14 - a car arrives as exactly as its driver needs it, and what it remembers costs little
+  ---
+  duration_ms: 8.296812
+  type: 'test'
+  ...
+# Subtest: files go to the right pack and tier
+ok 15 - files go to the right pack and tier
+  ---
+  duration_ms: 17.471676
+  type: 'test'
+  ...
+# Subtest: one changed or added file leaves nearly every pack alone, and the zip opens
+ok 16 - one changed or added file leaves nearly every pack alone, and the zip opens
+  ---
+  duration_ms: 8773.026988
+  type: 'test'
+  ...
+# Subtest: a place names what it needs, stores nothing twice and refuses to be incomplete
+ok 17 - a place names what it needs, stores nothing twice and refuses to be incomplete
+  ---
+  duration_ms: 2108.667341
+  type: 'test'
+  ...
+# Subtest: ground and houses of the lean renderer are packed by neighbourhood
+ok 18 - ground and houses of the lean renderer are packed by neighbourhood
+  ---
+  duration_ms: 31.728156
+  type: 'test'
+  ...
+# Subtest: every place to explore has its own bounds and asks for its own list
+ok 19 - every place to explore has its own bounds and asks for its own list
+  ---
+  duration_ms: 2.83645
+  type: 'test'
+  ...
+# Subtest: online
+    # Subtest: four players share a battle at 150 ms and 3% loss
+    not ok 1 - four players share a battle at 150 ms and 3% loss
+      ---
+      duration_ms: 15292.150161
+      type: 'test'
+      location: '/root/.cache/kom-run/1226-00050130-806/tree/tests/net/server.test.ts:33:1'
+      failureType: 'testCodeFailure'
+      error: '0.09690196236470901 m apart over 1505'
+      code: 'ERR_ASSERTION'
+      name: 'AssertionError'
+      expected: true
+      actual: false
+      operator: '=='
+      stack: |-
+        TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00050130-806/tree/tests/net/server.test.ts:62:10)
+        runNextTicks (node:internal/process/task_queues:64:5)
+        process.processTimers (node:internal/timers:518:9)
+        async Test.run (node:internal/test_runner/test:1054:7)
+        async Promise.all (index 0)
+        async Suite.run (node:internal/test_runner/test:1442:7)
+        async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+      ...
+    # Subtest: rewinding makes a crossing target hittable at 150 ms
+    ok 2 - rewinding makes a crossing target hittable at 150 ms
+      ---
+      duration_ms: 13136.202337
+      type: 'test'
+      ...
+    # Subtest: a dropped player comes back as themselves
+    ok 3 - a dropped player comes back as themselves
+      ---
+      duration_ms: 3547.093066
+      type: 'test'
+      ...
+    # Subtest: hostile messages never stop the room
+    ok 4 - hostile messages never stop the room
+      ---
+      duration_ms: 2013.64071
+      type: 'test'
+      ...
+    # Subtest: wrong codes, wrong versions and full servers are refused, an old token is not
+    ok 5 - wrong codes, wrong versions and full servers are refused, an old token is not
+      ---
+      duration_ms: 984.869117
+      type: 'test'
+      ...
+    # Subtest: a browser with another build than the server is told to update, one with the same build or in development plays
+    ok 6 - a browser with another build than the server is told to update, one with the same build or in development plays
+      ---
+      duration_ms: 939.011223
+      type: 'test'
+      ...
+    1..6
+not ok 20 - online
+  ---
+  duration_ms: 15303.569858
+  type: 'suite'
+  location: '/root/.cache/kom-run/1226-00050130-806/tree/tests/net/server.test.ts:32:1'
+  failureType: 'subtestsFailed'
+  error: '1 subtest failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: rewind history interpolates and never goes past the limit
+ok 21 - rewind history interpolates and never goes past the limit
+  ---
+  duration_ms: 1.295238
+  type: 'test'
+  ...
+# Subtest: a restored checkpoint gives everyone a clean start, and the clock never runs back
+ok 22 - a restored checkpoint gives everyone a clean start, and the clock never runs back
+  ---
+  duration_ms: 22.437652
+  type: 'test'
+  ...
+# Subtest: names and invites are cleaned
+ok 23 - names and invites are cleaned
+  ---
+  duration_ms: 2.160919
+  type: 'test'
+  ...
+# Subtest: two who stand in the same place make room, the second one gives way, and nobody who walks is pushed
+ok 24 - two who stand in the same place make room, the second one gives way, and nobody who walks is pushed
+  ---
+  duration_ms: 5.012311
+  type: 'test'
+  ...
+# Subtest: a place that was rounded into a wall on the wire costs nobody his speed
+ok 25 - a place that was rounded into a wall on the wire costs nobody his speed
+  ---
+  duration_ms: 0.249061
+  type: 'test'
+  ...
+# Subtest: whoever is put elsewhere in the middle of a climb does not fly to the old edge
+ok 26 - whoever is put elsewhere in the middle of a climb does not fly to the old edge
+  ---
+  duration_ms: 0.234399
+  type: 'test'
+  ...
+# Subtest: the game says by itself that somebody was put elsewhere, once, and not when he only changes seats
+ok 27 - the game says by itself that somebody was put elsewhere, once, and not when he only changes seats
+  ---
+  duration_ms: 28.459574
+  type: 'test'
+  ...
+# Subtest: whoever joins while the others drive sits with them
+ok 28 - whoever joins while the others drive sits with them
+  ---
+  duration_ms: 2.615866
+  type: 'test'
+  ...
+# Subtest: walls that a mission changes by hand are told, once, and a checkpoint begins anew
+ok 29 - walls that a mission changes by hand are told, once, and a checkpoint begins anew
+  ---
+  duration_ms: 18.834026
+  type: 'test'
+  ...
+# Subtest: while his line is stuck a player waits, and then takes every step he has taken at home
+ok 30 - while his line is stuck a player waits, and then takes every step he has taken at home
+  ---
+  duration_ms: 15.235578
+  type: 'test'
+  ...
+# Subtest: a shot in a late input is fired, and nobody runs faster by sending more
+ok 31 - a shot in a late input is fired, and nobody runs faster by sending more
+  ---
+  duration_ms: 20.410656
+  type: 'test'
+  ...
+# Subtest: a server that stands still for half a second throws nobody back, and a page that hangs loses no input
+ok 32 - a server that stands still for half a second throws nobody back, and a page that hangs loses no input
+  ---
+  duration_ms: 734.65318
+  type: 'test'
+  ...
+# Subtest: friends of somebody whose line is stuck see him go on, and the picture moves evenly
+ok 33 - friends of somebody whose line is stuck see him go on, and the picture moves evenly
+  ---
+  duration_ms: 4.989343
+  type: 'test'
+  ...
+# Subtest: everything that names a tick is on the clock of the room
+ok 34 - everything that names a tick is on the clock of the room
+  ---
+  duration_ms: 0.532372
+  type: 'test'
+  ...
+# Subtest: who drives through a wall sees himself drive through it, and a wall that held stands again
+ok 35 - who drives through a wall sees himself drive through it, and a wall that held stands again
+  ---
+  duration_ms: 5.299586
+  type: 'test'
+  ...
+# Subtest: 150 ms and lost packets: nobody is pulled about, and every machine knows the same walls
+ok 36 - 150 ms and lost packets: nobody is pulled about, and every machine knows the same walls
+  ---
+  duration_ms: 14552.636572
+  type: 'test'
+  ...
+# Subtest: who rides along sits still in the car, and who drives is hardly corrected
+ok 37 - who rides along sits still in the car, and who drives is hardly corrected
+  ---
+  duration_ms: 9542.775604
+  type: 'test'
+  ...
+# Subtest: on ground that moves at a gallop nobody is pulled about, on foot or in the saddle, however badly the line stutters
+ok 38 - on ground that moves at a gallop nobody is pulled about, on foot or in the saddle, however badly the line stutters
+  ---
+  duration_ms: 549.332243
+  type: 'test'
+  ...
+# Subtest: late steps are counted one after the other, and a horse takes those of a rider who gets off among them
+ok 39 - late steps are counted one after the other, and a horse takes those of a rider who gets off among them
+  ---
+  duration_ms: 9.104893
+  type: 'test'
+  ...
+# Subtest: who closes the page after a long time and opens the link again is the same player, and with an old ticket still gets in
+ok 40 - who closes the page after a long time and opens the link again is the same player, and with an old ticket still gets in
+  ---
+  duration_ms: 1306.874151
+  type: 'test'
+  ...
+# Subtest: a blow on a copy of a player hits the player, and one for somebody who has left hits nobody
+ok 41 - a blow on a copy of a player hits the player, and one for somebody who has left hits nobody
+  ---
+  duration_ms: 1.695696
+  type: 'test'
+  ...
+1..41
+# tests 46
+# suites 1
+# pass 45
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 30415.415539
