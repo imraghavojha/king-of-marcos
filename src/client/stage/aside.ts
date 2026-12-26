@@ -55,3 +55,16 @@ export class Aside {
   /** It is taken away altogether. */
   drop(mesh: T.Object3D) { this.own.delete(mesh as T.Mesh); this.gone.forget(mesh as T.Mesh); }
 }
+
+/** Stand-ins for the ordinary and partly obscured versions used by Aside.ask. */
+export function withFades(props: T.Object3D[], effects: T.Mesh[], big: boolean): T.Object3D[] {
+  const early = [...props];
+  // Close spray and fire can cross the lens during a set piece too. Use the cached mask from the live draw.
+  for (const m of big ? props.concat(effects) : props) {
+    if (!(m instanceof T.Mesh) || !(m.material instanceof T.Material)) continue;
+    const faded = m.clone();
+    faded.material = thin(m.material);
+    early.push(faded);
+  }
+  return early.concat(effects);
+}

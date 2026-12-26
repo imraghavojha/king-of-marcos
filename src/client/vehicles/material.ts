@@ -319,3 +319,18 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
   shadow.userData.lean = { skip: true };
   return { open, far, clear, shadow };
 }
+
+/** One template per mission. Every boat shares its prepared geometry and glass. */
+export function glassFloor(): THREE.Mesh {
+  const pane = new THREE.PlaneGeometry(1.46, 5.2).rotateX(-Math.PI / 2).translate(0, -0.06, 0.7);
+  const mesh = new THREE.Mesh(pane, wellMaterial());
+  mesh.matrixAutoUpdate = false;
+  mesh.renderOrder = -2;
+  mesh.frustumCulled = false;
+  mesh.name = 'Glass floor';
+  return mesh;
+}
+
+export function prepareWell(mission?: string): THREE.Mesh | undefined {
+  return mission === '05-still-water' || mission === '07-high-water' ? glassFloor() : undefined;
+}

@@ -41,7 +41,7 @@ import { Timeline, type Note } from './score.ts';
 import { common } from './common.ts';
 import { Company } from './company.ts';
 import { Heaving } from './heave.ts';
-import { Aside, thin } from './aside.ts';
+import { Aside, withFades } from './aside.ts';
 import { locate, publish, Speaking } from './lines.ts';
 import { Venues } from './venues.ts';
 import { loadScore } from './missions.ts';
@@ -297,15 +297,15 @@ export function create(): ClientModule & { film(id: string): void } {
       const car = day === 1 || day === 2 ? 'sedan' : null;
       if (day === 2) queue = (await import('./missions/toll-queue.ts')).stoppedCars(ctx.level.world, ctx.tier === 'low');
       // What a mission puts down stands in no scene until its moment comes. One of each kind is shown behind the title card, or its shader is written in that moment.
-      const early = [piece('latch', models.latch), build('backpack')].flatMap((m) =>
+      const props = [piece('latch', models.latch), build('backpack')].flatMap((m) =>
         [true, false].map((casts) => {
           const one = m.clone();
           one.castShadow = casts;
           return one as T.Object3D;
         }),
       );
-      for (const m of [...early]) if (m instanceof T.Mesh) { const one = m.clone(); one.material = thin(m.material as T.Material); early.push(one); }
-      for (const kind of ['torchFire', 'flame', 'steam', 'fume', 'spume', 'silt'] as const) early.push(sprite(kind));
+      const effects = (['torchFire', 'flame', 'steam', 'fume', 'spume', 'silt'] as const).map(sprite);
+      const early = withFades(props, effects, !!ctx.level.mission.acts?.some((act) => act.big));
       // The wreck is a big thing: made in the moment it sinks, it stops the picture for half a second.
       if (day === 5) early.push(spring(true), spring(false), build('glassWreck'), build('deepBack'));
       if (day === 7) { sparse(ctx.tier === 'low'); early.push(bore(), crest(), gush()); }

@@ -5,7 +5,7 @@ import { environment, render } from '../render/api.ts';
 import { vehicles } from './api.ts';
 import { Car, type Surroundings } from './car.ts';
 import * as THREE from 'three/webgpu';
-import { wellMaterial } from './material.ts';
+import { glassFloor, prepareWell } from './material.ts';
 import { loadLibrary, type Library, type Model } from './library.ts';
 import { Demo } from './demo.ts';
 import { hurt } from './hurt.ts';
@@ -40,10 +40,11 @@ export function create(): VehiclesModule {
   }
 
   /** The boat's viewing well, open to the riverbed. */
-  const wells = new Map<Car, THREE.Mesh>(), pane = new THREE.PlaneGeometry(1.46, 5.2).rotateX(-Math.PI / 2).translate(0, -0.06, 0.7); let clear: THREE.Material | null = null;
+  const wells = new Map<Car, THREE.Mesh>();
+  let floor: THREE.Mesh | undefined;
   function well(car: Car): void {
     let mesh = wells.get(car);
-    if (!mesh) { mesh = new THREE.Mesh(pane, clear ??= wellMaterial()); mesh.matrixAutoUpdate = false; mesh.renderOrder = -2; mesh.frustumCulled = false; mesh.name = 'Glass floor'; pool.group.add(mesh); wells.set(car, mesh); }
+    if (!mesh) { mesh = (floor ??= glassFloor()).clone(); pool.group.add(mesh); wells.set(car, mesh); }
     mesh.matrix.copy(car.body); mesh.visible = !car.wrecked;
   }
   function drop(car: Car): void { marks.move(car.row, null); trail.drop(car); car.dispose(); const mesh = wells.get(car); if (mesh) { pool.group.remove(mesh); wells.delete(car); } }
@@ -88,6 +89,8 @@ export function create(): VehiclesModule {
     report: () => ({ live: pool?.shown ?? 0, liveTriangles: pool?.triangles ?? 0, parked: still?.shown ?? 0, parkedTriangles: still?.triangles ?? 0, town: parked?.spots.length ?? 0, megabytes: Math.round((library?.bytes ?? 0) / 1e5) / 10 }),
     async init(ctx) {
       try { await ctx.assets.ensure('vehicles'); library = await loadLibrary(ctx); } catch (error) { console.error('Vehicles are missing. Run tools/models/vehicles/build.sh.', error); return; }
+      floor = prepareWell(ctx.level?.mission.id);
+      if (floor) render.prepare(floor);
       const low = ctx.tier === 'low'; const reach = isLean(ctx) ? 'lean' : ctx.tier; pool = new Pool(library, 64, true, reach); file = ctx.params.get('parked') === '0' ? null : await loadParked(ctx);
       still = new Pool(library, (file?.cars.length ?? 0) + LEFT, false, reach);
       belongings = new Belongings(still.group, low);
