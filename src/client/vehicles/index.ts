@@ -18,6 +18,7 @@ import { boxed, Gone, HALF, INSIDE, struck, veils } from '../core/near.ts';
 import { Puffs, type Blaze } from './puffs.ts';
 import { SiegeTrain } from './siege.ts';
 import { Belongings } from './belongings.ts';
+import { parkedOn } from '../../sim/parking.ts';
 import { Trail } from './trail.ts';
 
 export interface VehiclesModule extends ClientModule { readonly cars: Map<number, Car>; /** A parked car by its row in parked.json. */ spot(id: number): Spot | undefined; report(): Record<string, number> }
@@ -99,7 +100,7 @@ export function create(): VehiclesModule {
       around.height = world ? (x, z, from) => Math.max(world.groundHeight(x, z, from, true), world.course?.top(x, z, from) ?? -Infinity) : (x, z) => ctx.world.groundHeight(x, z);
       trail.soft = (x, z) => { const s = world?.ground?.surfaceAt(x, z); return s === 'grass' || s === 'dirt' || s === 'mud' || s === 'foliage' || s === 'snow'; };
       land = (x, z) => world?.ground?.heightAt(x, z) ?? ctx.world.groundHeight(x, z);
-      fill = () => { parked = new Parked(still, pool, stillMarks, marks, puffs, blaze, ground); if (file) parked.fill(library!, file, ctx.level?.mission ?? null); impacts = new Impacts(cars, parked, marks); };
+      fill = () => { parked = new Parked(still, pool, stillMarks, marks, puffs, blaze, world ? (x, z) => parkedOn(world, x, z) : ground); if (file) parked.fill(library!, file, ctx.level?.mission ?? null); impacts = new Impacts(cars, parked, marks); };
       const mode = ctx.params.get('cars');
       if (mode) { demo = new Demo(mode, ctx.params.get('at'), ground); const real = around.height; around.height = (x, z, from) => real(x, z, from) + demo!.bump(x, z); }
       render.addPass({ name: 'Vehicles, choosing', stage: 'beforeOpaque', render: ({ camera }) => cull(camera, false) });
