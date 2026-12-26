@@ -1,0 +1,167 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+seed 4 1060 s
+seed 5 614 s
+seed 6 922 s
+GAME 11-last-mile ordinary 4 seed 4: finished 1060 s, downs 19, restarts 1, put at the goal 1
+  0 load: health 100,100,100,100, rounds 80/80,80/80,80/80,80/80
+  14 chase: health 88,88,88,100, rounds 80/80,80/80,80/80,80/80
+    97 DOWN 2 at -149,-26,690 rounds 15/120 pistol 15, men within 5 m 0, 15 m 1, 30 m 8, after them 28 of 20, fade: 12.7 crew/manAtArms 12 | 1.0 crew/manAtArms 12 | 18.9 chase/street/spearman 25 | 22.8 chase/street/levy 17 | 97.1 chase/street/crossbowman 34
+    164 DOWN 1 at -180,-25,672 rounds 15/120 pistol 15, men within 5 m 3, 15 m 8, 30 m 11, after them 35 of 18, fade: 12.6 crew/manAtArms 12 | 146.2 chase/street/crossbowman 24 | 161.7 chase/street/crossbowman 24 | 164.3 director/cavalry 40
+  247 garage: health 88,45,44,16, rounds 5/80,15/120,6/155,9/80
+    7 BROUGHT 0 by the game to -601,13,-66, scene -
+    7 BROUGHT 1 by the game to -602,14,-66, scene -
+    7 BROUGHT 2 by the game to -601,13,-66, scene -
+    8 BROUGHT 0 by the game to -609,13,-71, scene -
+    8 BROUGHT 1 by the game to -609,13,-71, scene -
+    8 BROUGHT 2 by the game to -608,13,-71, scene -
+    8 BROUGHT 3 by the game to -609,13,-70, scene -
+  311 run: health 88,45,32,16, rounds 0/80,0/120,0/155,2/80
+    71 DOWN 2 at -495,-21,578 rounds 15/155 pistol 15, men within 5 m 0, 15 m 0, 30 m 0, after them 15 of 14, rest: 97.1 chase/street/crossbowman 34 | 157.3 street/crossbowman 34 | 45.3 jumpers/manAtArms 12 | 28.3 pack/manAtArms 14 | 51.2 pack/manAtArms 14 | 61.1 street/pavise 34 | 71.1 pack/manAtArms 13
+    118 DOWN 1 at -675,-21,612 rounds 6/120 pistol 6, men within 5 m 0, 15 m 0, 30 m 0, after them 15 of 15, fade: 24.3 pack/manAtArms 7 | 25.7 pack/manAtArms 7 | 27.0 pack/manAtArms 7 | 32.3 pack/manAtArms 7 | 69.8 pack/manAtArms 14 | 79.6 pack/manAtArms 14 | 118.5 pack/manAtArms 12
+    125 DOWN 3 at -747,-14,540 rounds 15/110 pistol 15, men within 5 m 0, 15 m 0, 30 m 0, after them 16 of 12, rest: 164.6 pack/manAtArms 14 | 29.7 pack/manAtArms 14 | 35.1 pack/manAtArms 14 | 48.6 pack/manAtArms 14 | 72.5 pack/manAtArms 14 | 121.1 pack/manAtArms 14 | 125.1 pack/manAtArms 5
+    130 DOWN 2 at -779,-15,510 rounds 0/155 pistol 0, men within 5 m 3, 15 m 7, 30 m 12, after them 22 of 10, rest: 51.2 pack/manAtArms 14 | 61.1 street/pavise 34 | 71.1 pack/manAtArms 13 | 119.8 pack/manAtArms 14 | 123.8 pack/manAtArms 14 | 126.5 pack/manAtArms 14 | 129.6 pack/manAtArms 3
+    142 DOWN 0 at -767,-16,528 rounds 15/110 pistol 15, men within 5 m 2, 15 m 5, 30 m 11, after them 21 of 12, rest: 31.0 pack/manAtArms 14 | 53.8 pack/manAtArms 7 | 78.2 pack/manAtArms 7 | 117.1 pack/manAtArms 7 | 122.5 pack/manAtArms 7 | 129.1 pack/cavalry 40 | 142.0 street/crossbowman 6
+    161 DOWN 1 at -773,-16,523 rounds 0/120 pistol 0, men within 5 m 2, 15 m 11, 30 m 11, after them 20 of 14, fade: 27.0 pack/manAtArms 7 | 32.3 pack/manAtArms 7 | 69.8 pack/manAtArms 14 | 79.6 pack/manAtArms 14 | 118.5 pack/manAtArms 12 | 145.6 street/crossbowman 24 | 161.1 pack/cavalry 21
+    168 DOWN 3 at -773,-16,521 rounds 7/110 pistol 7, men within 5 m 1, 15 m 8, 30 m 9, after them 17 of 15, fade: 35.1 pack/manAtArms 14 | 48.6 pack/manAtArms 14 | 72.5 pack/manAtArms 14 | 121.1 pack/manAtArms 14 | 125.1 pack/manAtArms 5 | 162.7 pack/cavalry 40 | 168.1 pack/manAtArms 5
+    169 DOWN 0 at -770,-16,525 rounds 7/110 pistol 7, men within 5 m 2, 15 m 6, 30 m 8, after them 17 of 12, fade: 78.2 pack/manAtArms 7 | 117.1 pack/manAtArms 7 | 122.5 pack/manAtArms 7 | 129.1 pack/cavalry 40 | 142.0 street/crossbowman 6 | 166.7 pack/cavalry 40 | 169.1 pack/cavalry 5
+    172 DOWN 2 at -772,-16,524 rounds 0/155 pistol 0, men within 5 m 2, 15 m 5, 30 m 8, after them 17 of 13, fade: 71.1 pack/manAtArms 13 | 119.8 pack/manAtArms 14 | 123.8 pack/manAtArms 14 | 126.5 pack/manAtArms 14 | 129.6 pack/manAtArms 3 | 153.4 street/crossbowman 34 | 171.6 pack/cavalry 23
+    203 DOWN 0 at -773,-15,523 rounds 0/110 pistol 0, men within 5 m 2, 15 m 5, 30 m 7, after them 13 of 17, rest: 122.5 pack/manAtArms 7 | 129.1 pack/cavalry 40 | 142.0 street/crossbowman 6 | 166.7 pack/cavalry 40 | 169.1 pack/cavalry 5 | 194.1 pack/cavalry 40 | 203.1 pack/cavalry 5
+  810 wagons: health 38,24,36,17, rounds 0/110,13/120,10/155,11/110
+    22 DOWN 3 at -1117,20,9 rounds 0/110 pistol 0, men within 5 m 5, 15 m 15, 30 m 28, after them 45 of 16, fade: 125.1 pack/manAtArms 5 | 162.7 pack/cavalry 40 | 168.1 pack/manAtArms 5 | 488.1 pack/manAtArms 14 | 490.8 pack/manAtArms 14 | 22.2 run/street/manAtArms 3 | 22.5 pack/cavalry 14
+    27 DOWN 2 at -1120,20,15 rounds 0/155 pistol 0, men within 5 m 6, 15 m 17, 30 m 29, after them 42 of 13, fade: 492.1 pack/manAtArms 7 | 497.9 pack/manAtArms 7 | 19.9 run/street/manAtArms 3 | 21.6 run/street/spearman 3 | 26.4 run/street/looter 13 | 26.5 run/street/manAtArms 3 | 26.8 run/street/spearman 14
+    29 DOWN 1 at -1109,19,-3 rounds 13/120 pistol 13, men within 5 m 2, 15 m 5, 30 m 24, after them 40 of 11, fade: 79.6 pack/manAtArms 14 | 118.5 pack/manAtArms 12 | 145.6 street/crossbowman 24 | 161.1 pack/cavalry 21 | 175.6 pack/cavalry 40 | 496.6 pack/manAtArms 14 | 28.7 pack/cavalry 24
+    38 DOWN 0 at -1087,19,13 rounds 7/110 pistol 7, men within 5 m 4, 15 m 12, 30 m 22, after them 38 of 7, fade: 166.7 pack/cavalry 40 | 169.1 pack/cavalry 5 | 194.1 pack/cavalry 40 | 203.1 pack/cavalry 5 | 226.9 pack/cavalry 40 | 36.7 wall/spearman 25 | 38.4 run/street/spearman 13
+    40 RESTART, rounds 93/155,93/155,93/155,93/155
+    76 DOWN 2 at -1089,19,12 rounds 72/120 pistol 15, men within 5 m 2, 15 m 3, 30 m 8, after them 37 of 11, fade: 59.9 run/street/manAtArms 3 | 66.5 run/street/levy 17 | 68.3 run/street/manAtArms 3 | 69.0 run/street/sergeant 23 | 71.4 run/street/sergeant 3 | 74.7 wall/crossbowman 34 | 76.4 run/street/levy 1
+    123 DOWN 0 at -1110,20,19 rounds 18/110 pistol 9, men within 5 m 0, 15 m 1, 30 m 3, after them 15 of 11, peak: 38.4 run/street/spearman 13 | 83.2 wall/crossbowman 34 | 103.0 wall/drummer 14 | 103.0 wall/crossbowman 14 | 112.9 wall/drummer 14 | 117.9 wall/drummer 14 | 122.9 wall/drummer 10
+  955 bed: health 78,27,11,100, rounds 38/155,20/155,16/120,41/155
+  975 ride: health 78,45,11,100, rounds 38/155,20/155,16/120,41/155
+    35 DOWN 1 at -1252,21,51 rounds 20/155 pistol 0, men within 5 m 0, 15 m 0, 30 m 0, after them 20 of 21, fade: 65.7 camp/levy 34 | 85.4 wall/spearman 25 | 127.9 wall/drummer 14 | 17.2 pack/manAtArms 14 | 22.5 pack/manAtArms 14 | 33.1 pack/manAtArms 14 | 35.1 pack/cavalry 23
+  1016 gold: health 22,45,23,30, rounds 38/155,20/155,16/120,41/155
+  1058 porch: health 58,37,65,17, rounds 38/155,20/155,2/120,41/155
+  1060 end: health 58,37,65,17, rounds 38/155,20/155,2/120,41/155
+  load hurt by crew/manAtArms 36
+  chase hurt by pack/manAtArms 84, chase/street/crossbowman 82, director/cavalry 40, street/crossbowman 34, chase/street/spearman 25, chase/street/levy 17, crew/manAtArms 12, director/dog 12
+  garage hurt by jumpers/manAtArms 12
+  run hurt by pack/manAtArms 346, pack/cavalry 294, street/crossbowman 64, street/pavise 34
+  wagons hurt by wall/crossbowman 174, wall/drummer 66, wall/spearman 50, pack/cavalry 38, camp/levy 34, run/street/spearman 33, run/street/looter 26, run/street/sergeant 26, run/street/levy 18
+  ride hurt by pack/manAtArms 210, pack/cavalry 23
+  gold hurt by pack/manAtArms 42, street/crossbowman 34, rivals/manAtArms 7
+  load GRADE mean 0.00, harder 0 %, easier 0 % of the time
+  chase GRADE mean -0.67, harder 78 %, easier 0 % of the time
+  garage GRADE mean -0.25, harder 25 %, easier 0 % of the time
+  run GRADE mean -0.60, harder 72 %, easier 0 % of the time
+  wagons GRADE mean -0.91, harder 100 %, easier 0 % of the time
+  bed GRADE mean -0.39, harder 65 %, easier 0 % of the time
+  ride GRADE mean -0.20, harder 33 %, easier 0 % of the time
+  gold GRADE mean -0.08, harder 6 %, easier 0 % of the time
+  porch GRADE mean -0.12, harder 25 %, easier 0 % of the time
+  took chase pumpShotgun 1, chase ammo 3, run ammo 24, run leverAction 1, wagons ammo 3, wagons heal 1, wagons leverAction 1
+GAME 11-last-mile ordinary 4 seed 5: finished 614 s, downs 7, restarts 1, put at the goal 0
+  0 load: health 100,100,100,100, rounds 80/80,80/80,80/80,80/80
+  13 chase: health 88,88,88,100, rounds 80/80,80/80,80/80,80/80
+  150 garage: health 18,54,24,100, rounds 76/80,49/80,15/80,9/80
+    7 BROUGHT 1 by the game to -602,14,-66, scene -
+    7 BROUGHT 2 by the game to -601,13,-66, scene -
+    7 BROUGHT 3 by the game to -602,13,-66, scene -
+    8 BROUGHT 0 by the game to -609,13,-71, scene -
+    8 BROUGHT 1 by the game to -609,13,-71, scene -
+    8 BROUGHT 2 by the game to -608,13,-71, scene -
+    8 BROUGHT 3 by the game to -609,13,-71, scene -
+  214 run: health 18,54,40,83, rounds 67/80,40/80,5/80,0/80
+    85 DOWN 0 at -482,-26,698 rounds 56/120 pistol 15, men within 5 m 4, 15 m 8, 30 m 8, after them 11 of 15, rest: 64.3 pack/manAtArms 14 | 65.6 pack/manAtArms 14 | 66.9 pack/manAtArms 14 | 31.3 pack/manAtArms 14 | 36.7 pack/manAtArms 14 | 68.5 pack/manAtArms 14 | 85.5 pack/cavalry 33
+    88 DOWN 3 at -484,-25,699 rounds 15/110 pistol 15, men within 5 m 2, 15 m 6, 30 m 7, after them 9 of 13, peak: 27.3 pack/manAtArms 7 | 28.7 pack/manAtArms 7 | 30.0 pack/manAtArms 7 | 35.3 pack/manAtArms 7 | 67.1 pack/manAtArms 14 | 72.5 pack/manAtArms 14 | 88.4 pack/cavalry 20
+    138 DOWN 1 at -760,-15,531 rounds 28/120 pistol 15, men within 5 m 5, 15 m 8, 30 m 8, after them 15 of 15, rest: 26.0 pack/manAtArms 14 | 69.8 pack/manAtArms 7 | 124.2 pack/manAtArms 14 | 129.6 pack/manAtArms 14 | 132.5 street/levy 3 | 135.0 pack/manAtArms 3 | 138.1 pack/cavalry 6
+    139 DOWN 3 at -764,-15,528 rounds 0/155 pistol 0, men within 5 m 4, 15 m 8, 30 m 8, after them 15 of 13, rest: 67.1 pack/manAtArms 14 | 72.5 pack/manAtArms 14 | 88.4 pack/cavalry 20 | 121.6 pack/manAtArms 14 | 126.9 pack/manAtArms 14 | 129.9 pack/manAtArms 21 | 139.5 pack/cavalry 29
+    141 DOWN 0 at -759,-14,526 rounds 51/120 pistol 15, men within 5 m 1, 15 m 3, 30 m 4, after them 13 of 11, rest: 36.7 pack/manAtArms 14 | 68.5 pack/manAtArms 14 | 85.5 pack/cavalry 33 | 120.2 pack/manAtArms 14 | 122.9 pack/manAtArms 14 | 128.2 pack/manAtArms 14 | 141.5 pack/cavalry 36
+    157 DOWN 2 at -764,-15,525 rounds 15/110 pistol 15, men within 5 m 3, 15 m 6, 30 m 7, after them 16 of 9, fade: 130.6 chase/street/levy 17 | 71.1 pack/manAtArms 14 | 117.5 pack/manAtArms 7 | 118.9 pack/manAtArms 7 | 125.6 pack/manAtArms 7 | 138.0 pack/cavalry 40 | 157.5 pack/cavalry 24
+    159 RESTART, rounds 108/155,48/80,48/80,93/155
+  460 wagons: health 24,72,79,58, rounds 68/155,2/80,18/80,54/155
+  519 bed: health 24,72,23,16, rounds 1/155,0/80,7/80,0/155
+  541 ride: health 45,72,23,45, rounds 6/155,9/80,7/80,15/155
+    35 DOWN 0 at -1253,21,48 rounds 6/155 pistol 6, men within 5 m 0, 15 m 0, 30 m 0, after them 16 of 22, peak: 215.2 pack/manAtArms 7 | 220.6 pack/manAtArms 7 | 225.9 pack/manAtArms 7 | 15.5 pack/manAtArms 14 | 20.8 pack/manAtArms 14 | 26.1 pack/manAtArms 14 | 35.1 pack/cavalry 23
+  582 gold: health 45,30,23,23, rounds 6/155,9/80,7/80,15/155
+  612 porch: health 51,37,65,23, rounds 6/155,9/80,7/80,15/155
+  614 end: health 51,37,65,23, rounds 6/155,9/80,7/80,15/155
+  load hurt by crew/manAtArms 36
+  chase hurt by pack/manAtArms 70, chase/street/looter 47, chase/street/levy 34, street/crossbowman 34, chase/street/sergeant 29, chase/street/spearman 19, director/dog 12
+  garage hurt by jumpers/manAtArms 17
+  run hurt by pack/manAtArms 430, pack/cavalry 188, street/crossbowman 34, street/levy 3
+  wagons hurt by wall/drummer 56, wall/crossbowman 28, wall/spearman 14
+  ride hurt by pack/manAtArms 168, pack/cavalry 23
+  gold hurt by pack/manAtArms 70, pack/cavalry 7, rivals/manAtArms 7
+  load GRADE mean 0.00, harder 0 %, easier 0 % of the time
+  chase GRADE mean -0.52, harder 59 %, easier 0 % of the time
+  garage GRADE mean -0.41, harder 75 %, easier 0 % of the time
+  run GRADE mean -0.20, harder 24 %, easier 0 % of the time
+  wagons GRADE mean -0.74, harder 90 %, easier 0 % of the time
+  bed GRADE mean -0.80, harder 93 %, easier 0 % of the time
+  ride GRADE mean -0.35, harder 40 %, easier 0 % of the time
+  gold GRADE mean -0.03, harder 0 %, easier 0 % of the time
+  porch GRADE mean -0.00, harder 0 %, easier 0 % of the time
+  took chase heal 1, chase ammo 1, run ammo 2, run pumpShotgun 1, run leverAction 1, wagons ammo 3, bed ammo 3
+GAME 11-last-mile ordinary 4 seed 6: finished 922 s, downs 17, restarts 0, put at the goal 0
+  0 load: health 100,100,100,100, rounds 80/80,80/80,80/80,80/80
+  14 chase: health 88,100,88,88, rounds 80/80,79/80,80/80,80/80
+  147 garage: health 54,66,18,54, rounds 66/80,75/80,77/80,56/80
+    7 BROUGHT 0 by the game to -601,13,-66, scene -
+    7 BROUGHT 1 by the game to -602,14,-66, scene -
+    7 BROUGHT 3 by the game to -602,13,-66, scene -
+    8 BROUGHT 0 by the game to -609,13,-71, scene -
+    8 BROUGHT 1 by the game to -610,13,-71, scene -
+    8 BROUGHT 2 by the game to -609,13,-71, scene -
+    8 BROUGHT 3 by the game to -609,13,-70, scene -
+    60 BROUGHT 1 by the game to -714,11,-77, scene -
+  211 run: health 54,66,18,42, rounds 57/80,69/80,69/80,50/80
+    78 DOWN 0 at -483,-25,666 rounds 31/110 pistol 15, men within 5 m 0, 15 m 0, 30 m 0, after them 12 of 14, rest: 75.2 street/crossbowman 34 | 21.5 pack/manAtArms 7 | 22.8 pack/manAtArms 7 | 24.2 pack/manAtArms 7 | 40.4 pack/manAtArms 7 | 43.8 street/crossbowman 34 | 77.7 pack/manAtArms 13
+    82 DOWN 3 at -480,-26,711 rounds 41/120 pistol 15, men within 5 m 7, 15 m 8, 30 m 8, after them 10 of 12, rest: 12.5 crew/manAtArms 12 | 115.4 street/crossbowman 34 | 31.6 jumpers/manAtArms 12 | 28.2 pack/manAtArms 14 | 71.4 pack/manAtArms 14 | 80.4 pack/manAtArms 14 | 81.7 pack/cavalry 33
+    156 DOWN 1 at -800,-15,486 rounds 47/120 pistol 15, men within 5 m 0, 15 m 0, 30 m 1, after them 13 of 15, fade: 72.8 street/crossbowman 34 | 25.5 pack/manAtArms 14 | 36.8 pack/manAtArms 14 | 68.7 pack/manAtArms 7 | 126.5 pack/manAtArms 14 | 131.8 pack/manAtArms 14 | 155.7 street/crossbowman 12
+    165 DOWN 2 at -801,-16,493 rounds 24/110 pistol 15, men within 5 m 1, 15 m 2, 30 m 3, after them 11 of 13, fade: 63.9 pack/manAtArms 14 | 65.2 pack/manAtArms 14 | 26.8 pack/manAtArms 14 | 70.1 pack/manAtArms 14 | 79.0 pack/manAtArms 14 | 133.2 pack/manAtArms 14 | 164.8 pack/cavalry 19
+    169 DOWN 0 at -800,-15,488 rounds 14/75 pistol 14, men within 5 m 2, 15 m 2, 30 m 2, after them 12 of 10, fade: 43.8 street/crossbowman 34 | 77.7 pack/manAtArms 13 | 125.0 pack/manAtArms 7 | 130.5 pack/manAtArms 7 | 135.8 pack/manAtArms 7 | 154.2 street/crossbowman 34 | 168.9 pack/cavalry 2
+    224 DOWN 2 at -903,12,241 rounds 9/75 pistol 9, men within 5 m 3, 15 m 3, 30 m 4, after them 19 of 15, fade: 215.6 pack/manAtArms 7 | 217.0 pack/manAtArms 7 | 218.3 pack/manAtArms 7 | 219.6 pack/manAtArms 7 | 221.0 pack/manAtArms 7 | 222.3 pack/manAtArms 7 | 223.6 pack/manAtArms 3
+    365 DOWN 3 at -883,10,256 rounds 9/155 pistol 9, men within 5 m 0, 15 m 1, 30 m 2, after them 9 of 16, fade: 129.2 pack/manAtArms 14 | 134.5 pack/manAtArms 14 | 155.7 nobody 12 | 207.3 street/pavise 34 | 357.5 pack/manAtArms 7 | 359.5 pack/manAtArms 7 | 364.6 pack/manAtArms 2
+    376 DOWN 1 at -877,10,262 rounds 0/120 pistol 0, men within 5 m 0, 15 m 1, 30 m 1, after them 5 of 11, fade: 68.7 pack/manAtArms 7 | 126.5 pack/manAtArms 14 | 131.8 pack/manAtArms 14 | 155.7 street/crossbowman 12 | 193.5 street/crossbowman 34 | 316.0 pack/manAtArms 7 | 375.8 pack/manAtArms 4
+    379 DOWN 0 at -875,10,261 rounds 14/75 pistol 14, men within 5 m 1, 15 m 1, 30 m 1, after them 5 of 9, fade: 135.8 pack/manAtArms 7 | 154.2 street/crossbowman 34 | 168.9 pack/cavalry 2 | 237.9 street/pavise 34 | 289.8 street/pavise 34 | 372.2 pack/manAtArms 7 | 379.4 pack/manAtArms 3
+  632 wagons: health 78,78,50,57, rounds 21/110,17/155,18/75,4/155
+    19 DOWN 2 at -1110,19,4 rounds 18/75 pistol 15, men within 5 m 2, 15 m 8, 30 m 29, after them 31 of 14, fade: 221.0 pack/manAtArms 7 | 222.3 pack/manAtArms 7 | 223.6 pack/manAtArms 3 | 370.7 pack/manAtArms 7 | 14.2 wall/spearman 14 | 17.8 camp/watch/manAtArms 24 | 19.4 camp/watch/crossbowman 12
+    67 DOWN 1 at -1119,20,8 rounds 15/120 pistol 0, men within 5 m 3, 15 m 7, 30 m 14, after them 16 of 15, rest: 316.0 pack/manAtArms 7 | 375.8 pack/manAtArms 4 | 19.1 wall/crossbowman 34 | 43.9 wall/crossbowman 14 | 43.9 wall/crossbowman 14 | 48.9 wall/crossbowman 14 | 66.5 camp/manAtArms 2
+    73 DOWN 3 at -1113,19,1 rounds 15/155 pistol 0, men within 5 m 2, 15 m 6, 30 m 19, after them 20 of 13, peak: 359.5 pack/manAtArms 7 | 364.6 pack/manAtArms 2 | 18.6 wall/crossbowman 14 | 18.7 wall/spearman 14 | 66.7 camp/watch/crossbowman 34 | 68.7 wall/crossbowman 34 | 72.9 camp/watch/crossbowman 32
+    84 DOWN 2 at -1107,19,0 rounds 0/75 pistol 0, men within 5 m 8, 15 m 10, 30 m 18, after them 19 of 11, fade: 17.8 camp/watch/manAtArms 24 | 19.4 camp/watch/crossbowman 12 | 77.6 camp/watch/crossbowman 34 | 79.2 camp/spearman 3 | 82.0 camp/manAtArms 3 | 84.1 camp/spearman 25 | 84.2 camp/spearman 13
+    89 DOWN 0 at -1106,19,-0 rounds 14/75 pistol 14, men within 5 m 9, 15 m 11, 30 m 16, after them 19 of 10, fade: 372.2 pack/manAtArms 7 | 379.4 pack/manAtArms 3 | 12.0 wall/crossbowman 24 | 33.8 camp/watch/crossbowman 34 | 58.9 wall/crossbowman 14 | 88.3 camp/spearman 3 | 89.1 camp/manAtArms 3
+    102 DOWN 1 at -1105,19,-15 rounds 0/120 pistol 0, men within 5 m 5, 15 m 7, 30 m 9, after them 15 of 9, fade: 43.9 wall/crossbowman 14 | 43.9 wall/crossbowman 14 | 48.9 wall/crossbowman 14 | 66.5 camp/manAtArms 2 | 92.4 wall/crossbowman 34 | 101.4 camp/manAtArms 3 | 102.4 camp/spearman 8
+    106 DOWN 3 at -1104,20,-16 rounds 1/155 pistol 1, men within 5 m 2, 15 m 2, 30 m 3, after them 14 of 10, fade: 18.6 wall/crossbowman 14 | 18.7 wall/spearman 14 | 66.7 camp/watch/crossbowman 34 | 68.7 wall/crossbowman 34 | 72.9 camp/watch/crossbowman 32 | 97.8 camp/crossbowman 34 | 106.3 camp/spearman 11
+    132 DOWN 2 at -1100,19,4 rounds 0/75 pistol 0, men within 5 m 2, 15 m 7, 30 m 9, after them 14 of 14, peak: 77.6 camp/watch/crossbowman 34 | 79.2 camp/spearman 3 | 82.0 camp/manAtArms 3 | 84.1 camp/spearman 25 | 84.2 camp/spearman 13 | 119.7 run/street/manAtArms 34 | 132.2 camp/watch/crossbowman 11
+  811 bed: health 100,78,78,11, rounds 0/75,43/155,0/75,1/155
+  833 ride: health 100,78,78,45, rounds 15/75,43/155,0/75,1/155
+  874 gold: health 58,36,50,23, rounds 15/75,43/155,0/75,1/155
+  920 porch: health 51,51,37,51, rounds 15/75,18/155,15/75,1/155
+  922 end: health 51,51,37,51, rounds 15/75,18/155,15/75,1/155
+  load hurt by crew/manAtArms 36
+  chase hurt by street/crossbowman 102, pack/manAtArms 70
+  garage hurt by jumpers/manAtArms 12
+  run hurt by pack/manAtArms 340, street/crossbowman 114, street/pavise 102, pack/cavalry 54, nobody 12
+  wagons hurt by wall/crossbowman 196, camp/watch/crossbowman 191, camp/crossbowman 68, camp/spearman 63, run/street/manAtArms 34, wall/spearman 28, camp/watch/manAtArms 24, camp/manAtArms 11
+  ride hurt by pack/manAtArms 154
+  gold hurt by pack/manAtArms 70
+  load GRADE mean 0.00, harder 0 %, easier 0 % of the time
+  chase GRADE mean -0.17, harder 25 %, easier 0 % of the time
+  garage GRADE mean -0.02, harder 0 %, easier 0 % of the time
+  run GRADE mean -0.12, harder 17 %, easier 0 % of the time
+  wagons GRADE mean -0.69, harder 88 %, easier 0 % of the time
+  bed GRADE mean -0.14, harder 25 %, easier 0 % of the time
+  ride GRADE mean -0.07, harder 10 %, easier 0 % of the time
+  gold GRADE mean -0.07, harder 5 %, easier 0 % of the time
+  porch GRADE mean -0.17, harder 25 %, easier 0 % of the time
+  took chase ammo 1, run pumpShotgun 5, run ammo 7, wagons ammo 15, wagons heal 3, wagons pumpShotgun 2, bed ammo 1, gold ammo 1
+
+SUM 11-last-mile ordinary 4: 3 games, finished 3, mean 865 s, downs in ten minutes 2.48 (whole crew 9.93), restarts 2, most in one act of one game 1, put at the goal 1
+SUM   load: 13 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   chase: 168 s, downs 2, restarts 0, longest dry 10 s, over ten seconds in 0 games
+SUM   garage: 64 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   run: 389 s, downs 25, restarts 1, longest dry 10 s, over ten seconds in 0 games
+SUM   wagons: 127 s, downs 14, restarts 1, longest dry 10 s, over ten seconds in 0 games
+SUM   bed: 21 s, downs 0, restarts 0, longest dry 10 s, over ten seconds in 0 games
+SUM   ride: 41 s, downs 2, restarts 0, longest dry 4 s, over ten seconds in 0 games
+SUM   gold: 39 s, downs 0, restarts 0, longest dry 10 s, over ten seconds in 0 games
+SUM   porch: 3 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   end: 0 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
