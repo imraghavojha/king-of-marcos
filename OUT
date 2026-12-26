@@ -1,0 +1,4 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+
+slowest: tests/net/life.test.ts 361.3 s, tests/sim/answers-bots.test.ts 120.8 s, tests/sim/driving/hull.test.ts 116.0 s, tests/sim/answers-shapes.test.ts 114.0 s, tests/sim/director.test.ts 99.8 s, tests/sim/town.test.ts 77.1 s
+145 files: 1189 pass, 0 fail, 0 skip, in 500 s with 4 at once
