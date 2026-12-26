@@ -52,8 +52,8 @@ const off = (g: Game) => g.s.difficulty === 'hard' || !g.mission.acts;
 const still = (g: Game) => { const { big } = g.s.acts; return !!big && big.step >= 0 && !big.over; };
 export const easeOf = (g: Game, p: Pick<PlayerState, 'id'>): Ease =>
   (g.s.ease[p.id] ??= { grade: 0, health: 100, lost: 0, fell: 0, shots: 0, hits: 0, bored: 0, dry: 0, box: 0 });
-/** Whoever has had to begin this act again does not get it harder there, however well he did a minute ago. */
-const grade = (g: Game, p: Pick<PlayerState, 'id'>) => (off(g) || still(g) ? 0 : Math.max(g.s.acts.retries ? 0 : -1, g.s.ease[p.id]?.grade ?? 0));
+/** Whoever has had to begin this act again does not get it harder there, however well he did a minute ago. Nor does whoever drives or is driven: a car needs gaps. */
+const grade = (g: Game, p: Pick<PlayerState, 'id' | 'vehicle'>) => (off(g) || still(g) ? 0 : Math.max(g.s.acts.retries || p.vehicle !== null ? 0 : -1, g.s.ease[p.id]?.grade ?? 0));
 
 /** Factor on the men after all of them: what those who stand need together. */
 export function easeMen(g: Game): number {
@@ -98,13 +98,15 @@ export function easeTick(g: Game) {
     // In the big moment too: the breach of mission 16 once went on for 39 seconds with nothing but an empty gun.
     supply(g, p, i, m, near);
     if (still(g)) return;
-    if (touched) m.bored = 0;
+    // Nothing touches him in a car because he drives well, or because it has doors. That is not a quiet stretch.
+    const rides = p.vehicle !== null;
+    if (touched || rides) m.bored = 0;
     else if (near > 1) m.bored++;
     // Nothing happens and nobody is there: back to the middle, slowly.
     const crew = s.players.length, usual = USUAL + FRIEND * (crew - 1),
       costs = m.lost / 170 + 0.45 * m.fell + (m.dry > BOX ? 0.3 : 0) + (m.shots > 12 && m.hits < 0.25 * m.shots ? 0.15 : 0),
       // It is too easy long before nothing touches them at all: whatever costs less than it should is made a little harder.
-      light = near > 1 ? Math.min(1, Math.max(0, 2 * (1 - costs / usual))) * (crew > 1 ? CREW : LEAST) : 0,
+      light = near > 1 && !rides ? Math.min(1, Math.max(0, 2 * (1 - costs / usual))) * (crew > 1 ? CREW : LEAST) : 0,
       goal = costs > usual ? Math.min(1, 1.5 * (costs - usual)) : Math.max(crew > 1 ? CREW : LEAST, Math.min(light, -Math.max(0, m.bored - 600) / 1500));
     // Back from harder twice as fast: it has often been quiet before, and he goes into the next fight with it.
     m.grade += Math.max(-SLOW, Math.min(m.grade < 0 ? 2 * SLOW : SLOW, goal - m.grade));

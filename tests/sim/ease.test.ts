@@ -30,6 +30,19 @@ test('whoever loses blood again and again gets it easier, slowly, and back again
   run(g, 5400);
   assert.ok(Math.abs(easeOf(g, p).grade) < 0.05, 'and nobody there: back to the middle, ' + easeOf(g, p).grade);
 });
+test('in a car it never gets harder: whoever drives well is not idle', () => {
+  const men = Array.from({ length: 6 }, (_, i) => spawn('levy', [i * 2 - 5, 0, -14], { passive: false })), g = make([{ vehicle: 'pickup', at: [0, 0, 0], tag: 'car' }, ...men]), p = g.s.players[0], [car] = g.s.vehicles;
+  // He came with a hard fight behind him.
+  easeOf(g, p).grade = -0.5;
+  assert.ok(easeMen(g) > 1.2);
+  p.vehicle = car.id;
+  car.occupants[0] = p.id;
+  assert.equal(easeMen(g), 1);
+  assert.equal(easeGap(g, p), 1);
+  run(g, 1800, () => { const v = g.s.army.view; for (let i = 0; i < v.count; i++) { v.x[i] = i * 2 - 5; v.z[i] = -14; g.s.army.delay[i] = 90; } p.health = 100; });
+  assert.equal(p.vehicle, car.id);
+  assert.ok(Math.abs(easeOf(g, p).grade) < 0.02, 'grade ' + easeOf(g, p).grade);
+});
 test('whoever nothing touches among them gets it harder, up to a limit', () => {
   const g = make(Array.from({ length: 6 }, (_, i) => spawn('levy', [i * 2 - 5, 0, -14], { passive: false }))), p = g.s.players[0];
   run(g, 4200, () => { const v = g.s.army.view; for (let i = 0; i < v.count; i++) { v.x[i] = i * 2 - 5; v.z[i] = -14; g.s.army.delay[i] = 90; } p.health = 100; });
