@@ -1,0 +1,18 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+16-first-day, 4, seed 1: 11:36 finished
+16-first-day, 4, seed 2: 12:11 finished
+16-first-day, 4, seed 3: 10:32 finished
+Player: ordinary.
+
+
+## 16-first-day, 4 players, 3 games (seed 1, 2, 3)
+finished 3 of 3; 10:32 to 12:11 minutes; downs in ten minutes 3.0 (bar 2 to 4.5: ok); longest quiet 63 s in king at 8:23 (seed 3); put at the goal 2x: quad 8:40 (seed 2), king 9:51 (seed 3); restarts 1x (seed 1: 1)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min | restarts, most in one game | longest in one place | ammo left, worst and middle | dry |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| wall | 3 | 3:12 to 4:17 | 79% | 21% | 9 s at 0:13 (seed 1) | 37 | 3.4 | 1 | 14 s | 1%, 2% | 23% |
+| breach | 3 | 1:57 to 2:03 | 77% | 19% | 0 s at 0:00 (seed 1) | 46 | 4.5 | 0 | 16 s | 0%, 1% | 70% |
+| quad | 3 | 1:33 to 3:35 | 94% | 25% | 4 s at 5:15 (seed 2) | 49 | 5.2 | 0 | 10 s | 0%, 0% | 74% |
+| hill | 3 | 0:31 to 0:38 | 55% | 3% | 12 s at 7:29 (seed 3) | 8 | 0.0 | 0 | 4 s | 0%, 0% | 88% |
+| king | 3 | 2:16 to 2:21 | 36% | 0% | 63 s at 8:23 (seed 3) | 0 | 0.0 | 0 | 15 s | 0%, 0% | 92% |
+| class | 3 | 0:27 to 0:33 | 0% | 0% | 7 s at 10:08 (seed 3) | 0 | 0.0 | 0 | 9 s | 0%, 0% | - |
