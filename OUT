@@ -1,0 +1,11 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1226-0547; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+11 position writes
+16-first-day 4 1 20786 true  563s yes 156514 player animator at 60 Hz 4 blows 1648 cases
+tow 7 wall 0 s1733 5941 6008 3.4007 content/missions/16-first-day/ladders.ts:116 moves constant speed
+lift 56 hill 3 p3 13307 13329 0.01 src/shared/movement.ts:825 walk rise
+float 140 wall 0 s1733 5942 6010 4.7052 content/missions/16-first-day/ladders.ts:119 moves clearance
+jerk 1119 breach hold s1281 8185 8190 3.1001 content/missions/16-first-day/fray.ts:88 step change in speed
+through 140 hill 3 s164 13339 13689 0.3279 src/sim/army.ts:579 army state (writer unknown) tree trunk, only drawn
+snap 170 wall 0 s1503 1848 1848 0.0333 src/sim/army.ts:745 armyTick down to upright
+statue 9 breach goes afriend/forward 7149 7160 0.9 src/client/stage/missions/16-first-day.ts:135 posed walk above 7.15m
+slide 7 king 4 p0 16930 16957 0.3048 src/shared/movement.ts:825 walk ball of shoe
