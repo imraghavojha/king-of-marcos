@@ -1,0 +1,47 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+Original source 38e622319
+feet:weapons 24:24
+plain high commands 313 riders 23 feet 0 players 4
+. high commands 313 riders 23 feet 22 players 4
+high 0 base 4.059 patches 4.613 paired 0.572
+high 1 base 3.581 patches 4.176 paired 0.625
+high 2 base 3.768 patches 4.255 paired 0.481
+high 3 base 3.626 patches 4.173 paired 0.550
+high 4 base 3.548 patches 4.028 paired 0.487
+high median paired CPU ms 0.550
+feet:weapons 48:48
+plain high commands 313 riders 23 feet 0 players 4
+. high commands 313 riders 23 feet 44 players 4
+high 0 base 4.056 patches 5.034 paired 0.887
+high 1 base 3.678 patches 4.595 paired 0.932
+high 2 base 3.773 patches 4.625 paired 0.883
+high 3 base 3.502 patches 4.278 paired 0.850
+high 4 base 3.404 patches 4.224 paired 0.837
+high median paired CPU ms 0.883
+feet:weapons 0:220
+plain high commands 313 riders 23 feet 0 players 4
+. high commands 313 riders 23 feet 0 players 4
+high 0 base 3.975 patches 4.760 paired 0.797
+high 1 base 3.643 patches 4.393 paired 0.779
+high 2 base 3.623 patches 4.434 paired 0.817
+high 3 base 3.460 patches 4.199 paired 0.747
+high 4 base 3.422 patches 4.134 paired 0.712
+high median paired CPU ms 0.779
+feet:weapons 220:0
+plain high commands 313 riders 23 feet 0 players 4
+. high commands 313 riders 23 feet 204 players 4
+high 0 base 4.128 patches 5.737 paired 1.559
+high 1 base 3.703 patches 5.090 paired 1.366
+high 2 base 3.763 patches 5.290 paired 1.500
+high 3 base 3.599 patches 4.968 paired 1.390
+high 4 base 3.450 patches 4.804 paired 1.319
+high median paired CPU ms 1.390
+feet:weapons 0:0
+plain high commands 313 riders 23 feet 0 players 4
+. high commands 313 riders 23 feet 0 players 4
+high 0 base 4.246 patches 4.256 paired 0.010
+high 1 base 3.808 patches 3.906 paired 0.095
+high 2 base 3.714 patches 3.768 paired 0.043
+high 3 base 3.536 patches 3.536 paired 0.011
+high 4 base 3.492 patches 3.492 paired -0.050
+high median paired CPU ms 0.011
