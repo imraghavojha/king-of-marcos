@@ -1,0 +1,29 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: the burning tower: all of it is in the picture for more than two and a half seconds with nothing round him, and then it comes down beside him
+ok 1 - the burning tower: all of it is in the picture for more than two and a half seconds with nothing round him, and then it comes down beside him
+  ---
+  duration_ms: 6518.687631
+  type: 'test'
+  ...
+# Subtest: the tower strikes: it is told once and two seconds ahead, nobody of ours stands where it lies, whoever is near it goes down and gets up by himself, and everybody on the heap moves
+ok 2 - the tower strikes: it is told once and two seconds ahead, nobody of ours stands where it lies, whoever is near it goes down and gets up by himself, and everybody on the heap moves
+  ---
+  duration_ms: 7334.461405
+  type: 'test'
+  ...
+# Subtest: who runs for the light is held on the wall: nobody climbs over it into the field and misses the blow
+ok 3 - who runs for the light is held on the wall: nobody climbs over it into the field and misses the blow
+  ---
+  duration_ms: 2443.843473
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16899.262176
