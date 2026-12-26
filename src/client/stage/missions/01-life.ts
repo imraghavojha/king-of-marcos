@@ -6,7 +6,7 @@ import { face, type Frame, type Model } from '../score.ts';
 // what they and the soldiers have in their hands, and the lights. Everything follows from the tick and from the signals
 // that every snapshot carries. In the act "run" and on the drive nothing of it is drawn.
 const { two, YAW2 } = life01, AMBER = 0xff9a2e, WARM = 0xffb66a;
-type More = { yaw?: number; pitch?: number; roll?: number; size?: number; far?: number };
+type More = { yaw?: number; pitch?: number; roll?: number; size?: number; far?: number; ground?: boolean };
 
 export function life(f: Frame) {
   const k: life01.Clock = { t: f.t, act: f.id, age: (signal) => f.age(signal) };
@@ -130,7 +130,7 @@ function star(f: Frame, k: life01.Clock, put: Put) {
   }
   // What one brings to a king when one has nothing: bread, a cup, a light, a pair of boots, somebody else's toy.
   const gifts: [Model, number, number, number][] = [['bread', 1.3, 0.9, 1], ['cup', 1.55, 0.3, 1.1], ['candle', 1.1, -0.9, 1.4], ['riderBoot', -0.2, 1.6, 1], ['riderBoot', -0.02, 1.62, 1], ['parcel', 1.6, -0.2, 0.7], ['helmet', 0.4, 1.45, 1]];
-  gifts.forEach(([model, dx, dz, size], n) => put('gift' + n, model, f.at(at, dx, 0.04, dz), { yaw: n * 1.3, size, far: 40 }));
+  gifts.forEach(([model, dx, dz, size], n) => put('gift' + n, model, f.at(at, dx, model === 'bread' ? -0.115 : 0.04, dz), { yaw: n * 1.3, size, far: 40, ground: model !== 'bread' }));
 }
 
 // ---- 7. The fire between two lines
@@ -176,7 +176,7 @@ function nurse(f: Frame, k: life01.Clock, put: Put, folk: Show) {
   put('gauze', 'gauzeRoll', f.at(kit, 0.32, -0.088, 0.2), { yaw: 0.5, far: 20 });
   put('kitLamp', 'lamp', f.at(at, 0.75, 0, -0.55), { far: 40 });
   if (!f.s.lightsOut) { put('kitWick', 'flame', f.at(at, 0.75, 0.18, -0.55), { far: 40 }); f.light('life/kitLight', f.at(at, 0.75, 0.5, -0.55), 190, 9, WARM, 60); }
-  put('kitBucket', 'bucket', f.at(life01.BURNT, -0.5, 0, 0.25), { size: 0.8 });
+  put('kitBucket', 'bucket', f.at(life01.BURNT, -0.5, 0, 0.25), { size: 0.8, ground: true });
   if (!who) return;
   // Whoever is bleeding is called over before he has asked.
   const hurt = k.age('life/nurse/spoiled') < 0 && k.age('life/nurse') < 0 && f.s.players.find((p) => p.health > 0 && p.health < 60 && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 12);

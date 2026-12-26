@@ -74,5 +74,5 @@ export async function stand(game: any, options: { who: string[]; look: string; m
   };
   /** Hangs the meshes of one level on the body that stands before the lens. The body itself changes nothing, because it only acts when its own choice changes. */
   const level = async (l: number) => { const b = bodies.get(index + 1) as unknown as { meshes: THREE.Mesh[]; shapes: THREE.BufferGeometry[][] }; b.meshes.forEach((mesh, i) => { mesh.geometry = b.shapes[i][l]; mesh.visible = (mesh.geometry.index?.count ?? 0) > 0; }); for (let i = 0; i < 12; i++) await new Promise(requestAnimationFrame); };
-  return Object.assign(show, { act, level });
+  return Object.assign(show, { act, level, views: VIEWS });
 }

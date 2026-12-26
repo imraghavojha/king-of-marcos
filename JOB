@@ -1,0 +1,2 @@
+40
+node tools/cloud/head.mjs || exit 75; node --test --test-reporter=tap --experimental-strip-types tests/characters/hang-moved.test.ts tests/lab/rules.test.ts tests/missions/epiphany.test.ts tests/missions/home-court.test.ts tests/missions/toll-road.test.ts tests/missions/water-lens.test.ts tests/net/riders.test.ts tests/sim/course.test.ts tests/sim/rest.test.ts 

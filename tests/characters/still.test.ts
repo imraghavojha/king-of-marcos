@@ -5,7 +5,7 @@ import type { Vec3 } from '../../src/shared/types.ts';
 import { rest } from '../../tools/characters/locomotion/still.ts';
 
 for (const place of ['arba', 'toproom', 'library']) test(`the lens comes to rest wherever he stands: ${place}`, async () => {
-  const r = await rest(place, 400); assert.ok(r.tried >= 300, `only ${r.tried} places`);
+  const r = await rest(place, 400, null, undefined, 150); assert.ok(r.tried >= 300, `only ${r.tried} places`);
   assert.equal(r.restless, 0, `${r.restless} of ${r.tried} places, up to ${(r.worst * 100).toFixed(0)} cm in one picture, ${r.first}`);
 });
 /** Where it went wrong before: a door frame behind the shoulder, a lintel over it, the end of a wall with a door. */

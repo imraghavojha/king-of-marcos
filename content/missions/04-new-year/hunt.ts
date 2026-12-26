@@ -4,6 +4,7 @@ import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { doing, engage, hurt, rise, towards } from '../10-epiphany/cast.ts';
 import { slots } from '../10-epiphany/trial.ts';
+import { hidden } from '../../../src/sim/director.ts';
 import { bowl, local } from './places.ts';
 
 // The way home in three steps, two and a half minutes in all.
@@ -174,9 +175,10 @@ function above(c: C, g: Group) {
     c.act({ checkpoint: true });
   }
   if (left && t < 30) return;
-  mark(c, 'rd/h/away');
   const a = host(c).s.army;
-  for (const i of quiet(c, ABOVE).sort((x, y) => y - x)) if (c.players.every((p) => flat(p.position, at(c, i)) > 45)) host(c).runtime.retire(a.view.id[i]);
+  // Gone, as soon as nobody can see them go.
+  for (const i of quiet(c, ABOVE).sort((x, y) => y - x)) { const q = at(c, i), d = Math.min(...c.players.map((p) => flat(p.position, q))); if (d > 62 || (d > 45 && hidden(host(c), ...q))) host(c).runtime.retire(a.view.id[i]); }
+  if (!quiet(c, ABOVE).length || t > 90) mark(c, 'rd/h/away');
 }
 
 // ---- The burden

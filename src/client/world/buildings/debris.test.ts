@@ -76,6 +76,22 @@ test('what lay on a floor falls on when the floor goes', () => {
   assert.ok(lying(debris).every((p) => p.high < 2), 'something stayed where the floor was');
 });
 
+test('of a great heap nothing stays in the air when half of its floor goes', () => {
+  // Eight rows of a house on one floor. The half beyond x = 6 loses it.
+  let gone = false;
+  const under = (x: number, _: number, top = Infinity) => (top > 2.9 && !(gone && x > 6) ? 3 : 0), world = () => ({ groundHeight: under, floorBelow: under, raycast: () => null }) as unknown as WorldQuery;
+  const debris = new Debris(new THREE.Scene(), new THREE.MeshStandardMaterial(), 'high', world, () => false);
+  for (let n = 0; n < 6; n++) debris.spawn(house().map((s) => ({ ...s, center: [s.center[0], s.center[1], s.center[2] + n * 7] as Vec3 })), n, [0, -1, 0], null);
+  for (let t = 0; t < 16; t += 1 / 60) debris.update(1 / 60);
+  const before = lying(debris).filter((p) => p.x > 6.5 && p.high > 2.9).length;
+  gone = true;
+  let slowest = 0;
+  for (let t = 0; t < 1.5; t += 1 / 43) { const from = performance.now(); debris.update(1 / 43); slowest = Math.max(slowest, performance.now() - from); }
+  const all = lying(debris), left = all.filter((p) => p.x > 6.5 && p.low > 2.7).length;
+  console.log(`${all.length} pieces, ${before} lost their floor, ${left} still up after 1.5 s, slowest step ${slowest.toFixed(1)} ms`);
+  assert.ok(before > 1000 && left < before * 0.02, `${left} of ${before} still hang in the air`);
+});
+
 test('a wall that breaks under a roof does not climb onto it', () => {
   // The eaves are 20 cm above the wall.
   const under = (_: number, __: number, top = Infinity) => (top >= 3.05 ? 3.05 : 0), world = () => ({ groundHeight: under, floorBelow: under, raycast: () => null }) as unknown as WorldQuery;
@@ -90,4 +106,29 @@ test('heavy pieces are heard, a few at a time', () => {
   const heard: number[] = [], hear = (_: string, __: Vec3, kg: number) => { heard.push(kg); };
   knocks.add(hear); drop([wall('concrete', [0, 5, 0])], { y: 0 }, 4); knocks.delete(hear);
   assert.ok(heard.length > 2 && heard.length < 200, `${heard.length} knocks`);
+});
+
+test('where pieces are used again for the next wall, what lay on them comes down', () => {
+  const under = () => 0, world = () => ({ groundHeight: under, floorBelow: under, raycast: () => null }) as unknown as WorldQuery;
+  const debris = new Debris(new THREE.Scene(), new THREE.MeshStandardMaterial(), 'high', world, () => false);
+  const field = (n: number, x: number) => Array.from({ length: n }, (_, i) => wall('concrete', [x + (i % 6) * 3, 4, Math.floor(i / 6) * 3], [1.5, 0.15, 1.5], 0, 'floor'));
+  debris.spawn(field(60, 0), 5, [0, -1, 0], null);
+  for (let t = 0; t < 20; t += 1 / 60) { if (Math.abs(t - 8) < 1 / 121) debris.spawn(field(90, 40), 9, [0, -1, 0], null); debris.update(1 / 60); }
+  // Strict: something has to lie right below it, in the same place and within a hand of its lowest corner.
+  const m = new THREE.Matrix4(), v = new THREE.Vector3(), all = (debris as unknown as { meshes: THREE.InstancedMesh[] }).meshes.flatMap((mesh) => Array.from({ length: mesh.count }, (_, i) => {
+    mesh.getMatrixAt(i, m); const b = new THREE.Box3(); for (let c = 0; c < 8; c++) b.expandByPoint(v.set(c & 1 ? 0.5 : -0.5, c & 2 ? 0.5 : -0.5, c & 4 ? 0.5 : -0.5).applyMatrix4(m)); return b;
+  })).sort((a, b) => a.min.x - b.min.x);
+  const large = all.filter((b) => b.max.distanceTo(b.min) > 0.3 && b.min.y > 0.1);
+  const hang = large.filter((p) => { for (const o of all) { if (o.min.x > p.max.x) break; if (o !== p && o.max.x > p.min.x && o.min.z < p.max.z && o.max.z > p.min.z && o.min.y < p.min.y && o.max.y > p.min.y - 0.1) return false; } return true; });
+  console.log(`${hang.length} of ${all.length} hang`);
+  assert.ok(hang.length <= all.length * 0.006, `${hang.length} of ${all.length} hang in the air`);
+});
+
+test('what breaks while it is falling is all there within a tenth of a second', () => {
+  const { debris } = drop(house(), { y: 0 }, 0.1);
+  debris.clear(); debris.spawn(house(), 5, [0, -1, 0], null, true, true);
+  let n = 0, slowest = 0;
+  while (debris.pending && n < 60) { const from = performance.now(); debris.update(1 / 60); slowest = Math.max(slowest, performance.now() - from); n++; }
+  console.log(`all there after ${n} pictures, ${debris.moving} pieces, slowest ${slowest.toFixed(1)} ms`);
+  assert.ok(debris.moving > 1000 && n <= 6, `${n} pictures`);
 });

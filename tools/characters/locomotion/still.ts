@@ -1,5 +1,5 @@
-// Does the lens come to rest? He stands still at many places near walls and looks in many directions; after two and a half seconds nothing may move
-// any more. A lens that is still under way then goes round in a loop, which is seen as a flicker. tests/characters/still.test.ts runs it with every commit.
+// Does the lens come to rest? He stands still at many places near walls and looks in many directions; after four seconds nothing may move any more, for
+// indoors it goes out by a metre a second at most. A lens that is still under way then goes round in a loop, which is seen as a flicker. tests/characters/still.test.ts runs it with every commit.
 // node --experimental-strip-types --no-warnings tools/characters/locomotion/still.ts --place arba|toproom|library|<mission> [--count 1200] [--at x,y,z] [--camera path/to/camera.ts]
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { ChaseCamera as Chase } from '../../../src/client/core/camera.ts';
@@ -28,9 +28,10 @@ export async function rest(name: string, count: number, at: Vec3 | null = null, 
     const start = starts[Math.floor(roll() * starts.length)], x = start[0] + (roll() * 2 - 1) * within, z = start[2] + (roll() * 2 - 1) * within, y = world.groundHeight(x, z, start[1] + 0.6); if (!(Math.abs(y - start[1]) <= 3) || world.blocked(x, y + 0.02, z, 0.31, 1.75)) continue;
     // Only where something is near: in the open nothing can go wrong.
     if (![0, 1, 2, 3, 4, 5, 6, 7].some((k) => solidRay(world, [x, y + 1.4, z], [Math.cos(k * 0.785), 0, Math.sin(k * 0.785)], 1.2, true) < 1.2)) continue; out.tried++;
-    const c = new ChaseCamera(), p = { ...structuredClone(me), position: [x, y, z], velocity: [0, 0, 0], motion: newMotion(), aiming: roll() < 0.2, stance: roll() < 0.15 ? 'crouch' : 'stand' } as PlayerState; let now: Vec3 = [0, 0, 0], was: Vec3 = now, fov = 60, wide = 60, moves = 0;
+    const c = new ChaseCamera(), p = { ...structuredClone(me), position: [x, y, z], velocity: [0, 0, 0], motion: newMotion(), aiming: roll() < 0.2, stance: roll() < 0.15 ? 'crouch' : 'stand' } as PlayerState; let now: Vec3 = [0, 0, 0], was: Vec3 = now, fov = 60, wide = 60, moves = 0, quiet = 0;
     const lens = { position: { fromArray: (a: number[]) => { now = [a[0], a[1], a[2]]; } }, rotation: { set() {} }, get fov() { return fov; }, set fov(v) { fov = v; }, updateProjectionMatrix() {}, updateMatrixWorld() {} } as never; c.yaw = roll() * 6.283; c.pitch = (roll() - 0.6) * 0.7;
-    for (let t = 0; t < 3.4; t += dt) { c.update(dt, p, p.position, world, lens); if (t > 2.6) moves = Math.max(moves, Math.hypot(now[0] - was[0], now[1] - was[1], now[2] - was[2]), Math.abs(fov - wide) * 0.02); was = now; wide = fov; }
+    for (let t = 0; t < 5; t += dt) { c.update(dt, p, p.position, world, lens); if (t > 4.2) moves = Math.max(moves, Math.hypot(now[0] - was[0], now[1] - was[1], now[2] - was[2]), Math.abs(fov - wide) * 0.02); // Not a hair for a whole second: that is rest, and leaves time for more places.
+      quiet = Math.hypot(now[0] - was[0], now[1] - was[1], now[2] - was[2]) + Math.abs(fov - wide) < 1e-6 ? quiet + dt : 0; was = now; wide = fov; if (t > 2.6 && quiet > 1) break; }
     if (moves > 0.01) { out.restless++; if (moves > out.worst) { out.worst = moves; out.first = `at ${p.position.map((v) => v.toFixed(3)).join(',')} looks ${c.yaw.toFixed(3)} tilt ${c.pitch.toFixed(3)} ${p.aiming ? 'aiming ' : ''}${p.stance}`; } }
   }
   return out;

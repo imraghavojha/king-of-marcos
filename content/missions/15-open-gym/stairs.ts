@@ -135,7 +135,7 @@ export function pair(c: C, i: number, side: Side | null, march: March): boolean 
   }
   if (t > CUPBOARD.over) return false;
   // They put their shoulders to it, and go with it for the first metre.
-  const v = host(c).s.army.view, a = CUPBOARD.waits + 1 - Math.max(0, Math.min(1.1, (t - CUPBOARD.rocks) * 2.6)), at = beside(side, a, k ? 0.42 : -0.42);
+  const v = host(c).s.army.view, a = CUPBOARD.waits + 1 - Math.max(0, Math.min(0.75, (t - CUPBOARD.rocks) * 1.9)), at = beside(side, a, k ? 0.42 : -0.42);
   [v.x[i], v.z[i]] = [v.x[i] + (at[0] - v.x[i]) * 0.3, v.z[i] + (at[2] - v.z[i]) * 0.3];
   shoves(c, i, beside(side, -2, 0));
   return true;

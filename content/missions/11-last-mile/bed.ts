@@ -6,6 +6,7 @@ import { hurt, launch, wound } from '../../../src/sim/combat.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim, unit } from '../../../src/sim/state.ts';
 import { host, mark } from '../06-home-court/host.ts';
+import { THIEF } from './wheel.ts';
 import { lines } from './lines.ts';
 
 // Men on a moving car. One can sit at the wheel, three can stand on the bed or on the roof. As long as it is their car
@@ -67,16 +68,22 @@ export function board(c: C, i: number, car: Car, slot: number) {
   c.counters[k + '/s'] = slot;
   c.counters[k + '/t'] = c.tick;
   c.counters[k + '/g'] = 1;
+  // Where he comes from, seen from the car: from there he jumps.
+  const v = g.s.army.view, dx = v.x[i] - car.position[0], dz = v.z[i] - car.position[2], sin = Math.sin(car.yaw), cos = Math.cos(car.yaw);
+  [c.counters[k + '/x'], c.counters[k + '/f'], c.counters[k + '/y']] = [dx * cos - dz * sin, -dx * sin - dz * cos, v.y[i] - car.position[1] + (v.flags[i] & 8 ? 0.9 : 0)];
   saddle(g, i, false);
   g.s.army.deck[i] = car.id + 1;
   own(g, i);
+  // The riders come with the pose of a guard. On the bed they are no guards any more: the lab's player, too, may see them as the enemies they are.
+  // Not the one at the wheel: the cab is between you and him, and whoever only shoots at him never climbs on.
+  if (slot) g.s.army.view.pose[i] = 0;
   if (slot && ours(c, car)) {
     c.act({ signal: 'bed/lands' });
     if (mark(c, 'said/bed')) c.act(lines.bed);
   }
 }
 export function forget(c: C, id: number) {
-  for (const s of ['', '/s', '/t', '/g', '/b', '/sways']) delete c.counters[`on/${id}${s}`];
+  for (const s of ['', '/s', '/t', '/g', '/b', '/sways', '/x', '/f', '/y']) delete c.counters[`on/${id}${s}`];
 }
 /** Off he goes, the way the car was not going. */
 export function thrown(c: C, i: number, car: Car, side: number) {
@@ -89,6 +96,8 @@ export function thrown(c: C, i: number, car: Car, side: number) {
   wound(g, i, 400, [car.velocity[0] * 0.7 + side * 4 * k, 3.4, car.velocity[2] * 0.7 - side * 4 * s], 'vehicle');
   c.act({ signal: 'bed/falls' });
 }
+/** Whoever of you is nearest as the crow flies. */
+const close = (c: C, x: number, z: number) => c.players.filter((p) => p.health > 0).sort((a, b) => Math.hypot(a.position[0] - x, a.position[2] - z) - Math.hypot(b.position[0] - x, b.position[2] - z))[0];
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const bolt = (c: C, from: Vec3, to: PlayerState, off: number) => {
   const g = host(c), speed = 46, d = Math.hypot(to.position[0] - from[0], to.position[2] - from[2]), t = d / speed;
@@ -99,11 +108,19 @@ const bolt = (c: C, from: Vec3, to: PlayerState, off: number) => {
 /** Seconds after landing in which he only holds on. */
 /** Ticks from his first step to the blow. At least 0.7 s of it after the last sound. */
 export const STRIKES = 36;
-const CLIMB = 1.2,
+/** Ticks from one shot of a man on their bed to his next. */
+export const BEAT = 110;
+/** Ticks for which the one at the wheel keeps his head down after a bullet. */
+export const DUCKS = 45;
+/** Ticks from the saddle, or from the kerb, to his place on the car. */
+const JUMPS = 14;
+const CLIMB = 1.2, /** Seconds after which his hand is on her. */ REACHES = 11,
   /** Then his arms get tired, and so long later he lets go, even of somebody who only ever drives straight on. */
   TIRED = 11, SPENT = 11;
-/** `takes`: what happens when one has stood behind the driver for so long that he can reach what they came for. */
-export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
+/** So much is left to whoever rides along with the thief: the garage comes after it. */
+const SPARED = 45, /** With three or four there is always somebody who is still on his feet. */ SPARED_CREW = 25;
+/** `takes`: what happens when one has stood behind the driver for so long that he can reach what they came for. `soon`: not yet, but somebody should come for it. `waits`: he only holds on to it. */
+export function beds(c: C, takes?: (i: number, car: Car, soon?: boolean) => boolean, waits?: (car: Car) => boolean) {
   const { counters } = c, g = host(c), a = g.s.army, v = a.view;
   const sway = new Map<number, [number, number]>();
   for (const car of g.s.vehicles) {
@@ -124,12 +141,12 @@ export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
     }
     const mine = ours(c, car), wheel = slot === 0;
     // Somebody opened the door and sat down where he was sitting.
-    if (wheel && car.occupants.length) {
+    if (wheel && car.occupants.length && car.occupants[0] !== THIEF) {
       thrown(c, i, car, -1);
       continue;
     }
     const walks = c.players.some((p) => p.health > 0 && p.vehicle === null && Math.hypot(p.position[0] - car.position[0], p.position[2] - car.position[2]) < 14);
-    if (!(car.health > 0) || (Math.abs(car.speed) < 1.2 && walks && t > 2)) {
+    if (!(car.health > 0) || (Math.abs(car.speed) < 1.2 && walks && t > 2 && !(wheel && car.occupants[0] === THIEF))) {
       const [x, , z] = point(car, [slot % 2 ? 2 : -2, -1, 0]);
       forget(c, id);
       [v.x[i], v.y[i], v.z[i]] = [x, g.world.groundHeight(x, z, car.position[1] + 1), z];
@@ -138,18 +155,29 @@ export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
     }
     const at = seat(car, slot), rise = Math.min(1, t / CLIMB);
     [v.x[i], v.y[i], v.z[i]] = [at[0], at[1] - (1 - rise) * 0.45, at[2]];
+    // The first moments he is on his way to it, in an arc from where he was. Everything else about him has already begun.
+    const jumps = (c.tick - counters[k + '/t']) / JUMPS;
+    if (jumps < 1 && counters[k + '/x'] !== undefined) {
+      const from = point(car, [counters[k + '/x'], counters[k + '/f'], counters[k + '/y']]), u = jumps * jumps * (3 - 2 * jumps);
+      // placed: on the car that carries him, in an arc to his seat.
+      [v.x[i], v.y[i], v.z[i]] = [from[0] + (v.x[i] - from[0]) * u, from[1] + (v.y[i] - from[1]) * u + (wheel ? 0.2 : 1.6) * u * (1 - u), from[2] + (v.z[i] - from[2]) * u];
+    }
     a.deck[i] = car.id + 1;
     a.vy[i] = 0;
     own(g, i);
     v.yaw[i] = car.yaw;
     v.phase[i] = 0;
-    v.anim[i] = wheel ? anim.operate : rise < 1 ? anim.climb : anim.kneel;
+    v.anim[i] = wheel ? (car.occupants[0] === THIEF && c.tick - (counters['wheel/ducks'] ?? -99) < DUCKS ? anim.cower : anim.operate) : rise < 1 ? anim.climb : anim.kneel;
     if (wheel || t < CLIMB) {
       if (wheel) continue;
     }
     if (!mine) {
       // Still theirs: they shoot at whoever comes after them, one after the other, and you see it coming.
-      const beat = (c.tick + slot * 47) % 110, p = c.nearest([v.x[i], v.y[i], v.z[i]]);
+      // Has somebody shot at the one at the wheel? Then it is his turn now, and the next one is not cut short by it.
+      const since = counters['wheel/by'] === slot ? c.tick - counters['wheel/answer'] : 9999, usual = (c.tick + slot * 47) % BEAT;
+      const beat = since < BEAT ? since : since - usual < BEAT ? BEAT : usual;
+      // `nearest` asks for the way on foot, and from a truck that drives there often is none. Whoever has just shot at them is seen all the same.
+      const p = since < BEAT ? close(c, v.x[i], v.z[i]) : c.nearest([v.x[i], v.y[i], v.z[i]]);
       if (!p || t < 4) continue;
       const d = Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]);
       if (d > 48 || d < 3) continue;
@@ -176,6 +204,8 @@ export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
     }
     if (t < CLIMB || c.tick < (counters['air/until'] ?? 0)) continue;
     if (t > 4 && mark(c, 'said/shake')) c.act(lines.shake);
+    if (t > REACHES - 5 && takes?.(i, car, t <= REACHES)) continue;
+    if (t > REACHES && waits?.(car)) continue;
     // One after the other. Three axes at once are nothing anybody could answer.
     const turn = `car/${car.id}/blow`;
     if (counters[k + '/b'] === undefined || c.tick - counters[k + '/b'] > 77) {
@@ -193,8 +223,9 @@ export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
       const sits = c.players.filter((q) => q.vehicle === car.id && q.health > 0), wheel = sits.find((q) => q.id === car.occupants[0]);
       // With three or four in it he takes one after the other. Whoever does not drive has a gun in his hand, and gets more of it.
       const p = c.players.length > 2 ? sits[Math.floor(c.tick / 40) % Math.max(1, sits.length)] : wheel ?? sits[0];
-      if (p) hurt(g, p, p === wheel || c.players.length < 3 ? 7 : 14, [v.x[i], v.y[i], v.z[i]], true, true);
+      // Where the thief has the wheel nobody of yours can shake him off. So he hurts there, but he beats nobody down.
+      const rides = car.occupants[0] === THIEF;
+      if (p && !(rides && p.health <= (c.players.length > 2 ? SPARED_CREW : SPARED))) hurt(g, p, p === wheel || c.players.length < 3 ? 7 : 14, [v.x[i], v.y[i], v.z[i]], true, true);
     }
-    if (t > 11 && takes?.(i, car)) continue;
   }
 }

@@ -1,5 +1,7 @@
+// `owner` is what the lamp hangs from: the slab above it, not the one below, or it stays in the sky when the ceiling has gone.
+// `top`: the height of that ceiling. Then rods reach up to it.
 // Downlights are grouped by floor so that a dark or demolished storey has no active lamps.
-export function ceiling(s, owner, rect, height, floor, skip = () => false, draw = true) {
+export function ceiling(s, owner, rect, height, floor, skip = () => false, draw = true, top = 0) {
   // Commission at 1,250 cd, then trim each circuit for its finished ceiling height and wall reflectance.
   const factor =
     {
@@ -19,6 +21,7 @@ export function ceiling(s, owner, rect, height, floor, skip = () => false, draw 
       const slab = owner(a, b);
       if (draw) {
         slab.global.box(a, b, height, 0.64, 1.24, 0.033, 'paint#a49d92', 1);
+        if (top) for (const k of [-1, 1]) slab.global.box(a, b + k * 0.5, (top + height) / 2, 0.012, 0.012, top - height, 'steel#8f8d88', 60);
         slab.global.box(a, b, height - 0.022, 0.6, 1.2, 0.041, 'paint#f6f4e7!0.38', 1);
       }
       s.lights.push({

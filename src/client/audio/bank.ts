@@ -80,6 +80,8 @@ export class Bank {
 
   /** Seconds of padding on both sides of a loop, 0 for a one-shot. */
   loop(id: string) { return this.sound(id)?.loop ?? 0; }
+  /** A copy of a spoken line as it was packed. */
+  spoken(id: string) { const v = this.manifest.voice?.[id]?.v; return v && this.voice ? this.voice.slice(v[0], v[0] + v[1]) : null; }
   /** Length of the first take, known before it is decoded. */
   seconds(id: string) { return (this.manifest.voice?.[id]?.v ?? this.manifest.sfx[id]?.v[0])?.[2] ?? 0; }
   ready(id: string) { return this.sound(id)?.buffers.some((b) => b) ?? false; }

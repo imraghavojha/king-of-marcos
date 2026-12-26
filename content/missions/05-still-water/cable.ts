@@ -98,6 +98,8 @@ export const poseOf = (c: C, id: string): Pose => { const w = host(c).world.cour
 const spot = (x: number, y: number, z: number): Vec3 => toWorld({ r: turn(ROPE), p: TOWER }, [x, y, z]);
 export const LEVER: Vec3 = spot(-SIDE, HIGH + 0.9, -2.5);
 export const DECKED = [spot(3.4, HIGH, 1.6), spot(3.5, HIGH, 2.9), spot(2.4, HIGH, 4)];
+/** Seconds they need from their cabin to there. */
+export const OUTSIDE = 1.6;
 export const FOOT: Vec3 = spot(3, 0, 9);
 
 const aboard = (c: C, p: PlayerState) => { const { p: at } = poseOf(c, 'ours'); return flat(p.position, at) < 1.9 && Math.abs(p.position[1] - at[1]) < 1.6; };
@@ -157,6 +159,9 @@ export function rides(c: C) {
   if (t > GO.holds && mark(c, 'cable/holds')) cue(c, 'cable/holds');
   if (t > GO.there + 0.5 && mark(c, 'cable/there')) {
     cue(c, 'cable/there');
+  }
+  // They step out of their cabin (the stage draws that), and are men like any other where they stop.
+  if (since(c, 'cable/there') > OUTSIDE && mark(c, 'cable/out')) {
     for (const at of DECKED) c.act({ spawn: { unit: 'lantern', at: [at[0], at[1] + 0.05, at[2]], group: 'home', pose: 'guard', wakes: 'hurt', fixed: true, yaw: ROPE, contingent: 'lantern' } });
   }
   const h = since(c, 'cable/there');

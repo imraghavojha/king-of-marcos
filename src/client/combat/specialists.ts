@@ -4,6 +4,7 @@ import type { Snapshot, Vec3, UnitId } from '../../shared/types.ts';
 import type { ClientContext } from '../core/context.ts';
 import type { Effects, EventOf } from './effects.ts';
 import { Ordnance } from './ordnance.ts';
+import { Falcons } from './falcon.ts';
 import { soldierPose } from '../characters/index.ts';
 import { Random } from './particles.ts';
 import { SIGNATURES } from './signatures.ts';
@@ -30,6 +31,8 @@ export class Specialists {
   private readonly ctx:ClientContext;
   private readonly fx:Effects;
   private readonly draw:Ordnance;
+  readonly falcons:Falcons;
+  readonly ready:Promise<unknown>;
   private readonly slots:Action[];
   private cursor=0;
   private tick=-1;
@@ -55,6 +58,8 @@ export class Specialists {
     this.ctx=ctx;this.fx=fx;
     this.low=ctx.tier==='low';
     this.draw=new Ordnance(ctx);
+    this.falcons=new Falcons(ctx);
+    this.ready=Promise.all([this.draw.ready,this.falcons.ready]);
     this.slots=Array.from({length:this.low?36:92},()=>new Action());
     this.glare.style.cssText='position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 45%,#fffdea 6%,#ffefbe 42%,#b69d71 120%)';
     ctx.ui.append(this.glare);
@@ -185,7 +190,7 @@ export class Specialists {
     this.glare.style.opacity='0';this.setBlackout(false);
     this.phase.fill(0);this.triggered.fill(0);this.shield.fill(0);this.lastSeen.fill(0);
     for(const p of this.slots)p.life=0;
-    this.draw.start();this.draw.finish();
+    this.draw.start();this.draw.finish();this.falcons.finish();
   }
 
   private read(s:Snapshot) {
@@ -306,12 +311,15 @@ export class Specialists {
       case 'censer': {
         p.from.toArray(pos);
         const radius=p.id===-1?3.4:p.flight;
-        const n=p.step===1?5:2;
-        // Incense: a low veil round the man that carries it, always moving. It hides him, not the whole street.
+        const bursts=p.step===1,n=bursts?8:3;
+        // The rules make it hard to hit anybody behind it (`obscured`, sim/players.ts), so nobody may be seen in it either: one body of
+        // smoke, higher than a man, as wide as the rules say and no wider. About a tenth of the light gets through its middle.
+        // It wells up out of the pot, in large and small pieces that the wind draws out. Eight of one size, spread at once, were balls of cotton wool.
         for(let i=0;i<n;i++) {
-          const a=r.next()*6.283,out=radius*Math.sqrt(r.next())*.85;
-          const veil=fx.haze.puff([pos[0]+Math.cos(a)*out,pos[1]-.5+r.next()*1.1,pos[2]+Math.sin(a)*out],[-Math.sin(a)*.8,.25+r.next()*.3,Math.cos(a)*.8],radius*.5,1.7+r.next()*.7,0xaaa395,.4,radius*.45,1.9);
-          veil.drag=.4;veil.wind=.35;veil.censer=p.id;
+          const a=r.next()*6.283,out=radius*Math.sqrt(r.next())*(bursts?.3:.85),large=.5+r.next()*.55,away=bursts?2.4:.3;
+          const high=r.next(),veil=fx.haze.puff([pos[0]+Math.cos(a)*out,pos[1]-.7+high*1.5,pos[2]+Math.sin(a)*out],[-Math.sin(a)*.7+Math.cos(a)*away,.15+r.next()*.4,Math.cos(a)*.7+Math.sin(a)*away],radius*large,2.4+r.next()*.9,[0x7f7c75,0x96928a,0xaaa69d,0xbdb9b0][Math.min(3,Math.floor(high*4))],.5+r.next()*.4,radius*(.35+r.next()*.3),1+r.next()*.25);
+          // The lowest is the thickest and darkest: the sky does not reach it.
+          veil.drag=bursts?1.6:.4;veil.wind=.35;veil.censer=p.id;if('stays' in veil)veil.stays=veil.pot=true;
         }
         break;
       }
@@ -384,7 +392,7 @@ export class Specialists {
         }
         case 'falcon': {
           const aim=this.axis.subVectors(p.to,p.from);
-          const t=p.id<0?age/1.08:p.fall>=0?1+(age-p.fall)*1.44:0;
+          const t=p.id<0?age/1.08:p.fall>=0?.5+(age-p.fall)*1.44:0; // From .5 on it comes down, at 1 it strikes.
           const dive=Math.exp(-13*(t-1)**2);
           if(p.id<0) {
             p.pos.lerpVectors(p.from,p.to,t);
@@ -393,7 +401,8 @@ export class Specialists {
             p.pos.lerpVectors(p.from,p.to,dive);
             p.pos.x+=Math.sin(age*3)*(1-dive)*.83;
           }
-          draw.bird(p.pos,Math.atan2(aim.x,aim.z),t<1?.48:-.36,age*23,dive);
+          const yaw=Math.atan2(aim.x,aim.z),pitch=t<1?.48:-.36;
+          if(!this.falcons.bird(p,p.pos,yaw,pitch,age*23,dive))draw.bird(p.pos,yaw,pitch,age*23,dive);
           break;
         }
       }
@@ -413,5 +422,6 @@ export class Specialists {
       draw.hook(this.ropeFrom,this.ropeTo,.04,false);
     }
     draw.finish();
+    this.falcons.finish();
   }
 }

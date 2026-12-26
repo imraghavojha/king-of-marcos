@@ -31,6 +31,16 @@ export interface Weather {
 }
 
 /** Fog visibility in metres is about 3.9 / fog. */
+/**
+ * Lightning a mission asks for, for both renderers. `asked` counts up with every stroke. It stands in the direction `x`, `z` as seen from the lens, `up` in
+ * radians above the ground, and lasts `long` seconds: a hard one is over in 0.4 s. While `kept`, the storm sends none of its own.
+ */
+export const bolt = { asked: 0, kept: false, x: 0, z: -1, up: 0.3, long: 0.4 };
+/** Strength of such a stroke after `t` of `long` seconds. A hard one stands for a quarter of a second and flickers once. A long one runs through the clouds, never quite dark. */
+export const struck = (t: number, long: number): number => t >= long ? 0 : long < 1
+  ? (t < 0.1 ? 1 : Math.exp((0.1 - t) / 0.03)) + (t < 0.17 ? 0 : 0.6 * (t < 0.23 ? 1 : Math.exp((0.23 - t) / 0.05)))
+  : Math.min(1, (long - t) / 0.35) * (0.3 + [[0, 0.7], [0.55, 0.45], [1.15, 0.6]].reduce((n, [at, k]) => n + (t < at ? 0 : k * Math.min(1, (t - at) / 0.05) * Math.exp((at - t) / 0.16)), 0));
+
 export const WEATHER: Record<WeatherId | 'mist', Weather> = {
   clear: { cover: 0.49, density: 1.35, base: 1000, top: 3100, cirrus: 0.22, sun: 1, haze: 2.3, fog: 0.00022, fogHeight: 90, mist: 0, mistTop: 1.3, fogSky: 1, blue: 0, rain: 0, snow: 0, gust: 0.2, lightning: 0, stops: 0, saturation: 1, wet: 0, white: 0 },
   overcast: { cover: 0.93, density: 0.9, base: 800, top: 1900, cirrus: 0.6, sun: 0.05, haze: 2.5, fog: 0.0007, fogHeight: 70, mist: 0, mistTop: 1.3, fogSky: 0.8, blue: 0, rain: 0, snow: 0, gust: 0.35, lightning: 0, stops: 0.15, saturation: 0.94, wet: 0.08, white: 0 },

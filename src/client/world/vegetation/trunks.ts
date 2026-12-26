@@ -1,3 +1,5 @@
+import { clearSteps } from './alkek.ts';
+
 /** Trunk collision. Plain data and maths with no three.js or DOM, so the simulation can use it as it is. */
 export interface Trunks {
   count: number;
@@ -12,6 +14,7 @@ export function readTrunks(buffer: ArrayBuffer): Trunks {
   const [magic, count, stride] = new Uint32Array(buffer, 0, 4);
   if (magic !== 0x54474556 || stride !== 6) throw new Error('Not a trunk file');
   const data = new Float32Array(buffer, 16, count * stride), cells = new Map<number, number[]>();
+  clearSteps(data, 6);
   for (let i = 0; i < count; i++) { const k = key(data[i * 6], data[i * 6 + 2]); const c = cells.get(k); if (c) c.push(i); else cells.set(k, [i]); }
   return { count, data, cells };
 }

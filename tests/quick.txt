@@ -41,3 +41,12 @@ tools/city/buildings/fronts.test.ts
 tools/city/buildings/roofs.test.ts
 # Walks through every room of a large building
 tools/city/heroes/quad-evans/places.test.ts
+# Whole games, two missions a file: the gate of docs/CONTACT.md
+tests/contact/gate-1.test.ts
+tests/contact/gate-2.test.ts
+tests/contact/gate-3.test.ts
+tests/contact/gate-4.test.ts
+tests/contact/gate-5.test.ts
+tests/contact/gate-6.test.ts
+tests/contact/gate-7.test.ts
+tests/contact/gate-8.test.ts

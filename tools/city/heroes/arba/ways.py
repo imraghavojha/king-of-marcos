@@ -55,11 +55,11 @@ def spaces(b):
     return out
 
 
-def battery(b, d, x, y, face, candela=420, reach=9):
+def battery(b, d, x, y, face, candela=420, reach=9, **more):
     """An emergency light: the only one that stays once the power is gone."""
     d.wall("emergency_light", x, y, face, -0.05, depth="big")
     fx, fy = -math.sin(face), math.cos(face)
-    b.lamp(x + fx * 0.16, y + fy * 0.16, d.z + 2.66, candela, 0xffe2b8, reach, d.b.props[-1][9], False, direction=(fx * 0.7, fy * 0.7, -0.72), angle=1.1, softness=0.75, battery=True, shadow=True)
+    b.lamp(x + fx * 0.16, y + fy * 0.16, d.z + 2.66, candela, 0xffe2b8, reach, d.b.props[-1][9], False, direction=(fx * 0.7, fy * 0.7, -0.72), angle=1.1, softness=0.75, battery=True, shadow=True, **more)
 
 
 def dress_ways(b):
@@ -122,6 +122,18 @@ def dress_ways(b):
                     u = r.uniform(-W, W)
                     if r.random() < chance and free(u, ww / 2):
                         m.add(name, side, card, u, r.uniform(*z), ww * r.uniform(0.8, 1.1), hh, r.random() < 0.5)
+                # Eight winters: a grey band over the rail where shoulders and bags go along, dust under the cornice, faint clouds in the paint
+                rail = 1.15 if w.startswith("stairs") else 0.98
+                parts = [(-W + 0.03, W - 0.03)] if not hole else [(-W + 0.03, hole[0] - 0.13), (hole[2] + 0.13, W - 0.03)]
+                for a, e in parts:
+                    if e - a < 0.5:
+                        continue
+                    m.add(name, side, "mark_edge_wall", (a + e) / 2, rail + 0.075 + 0.17, e - a, 0.34, r.random() < 0.5)
+                    m.add(name, side, "mark_edge_wall", (a + e) / 2, CLEAR - 0.09 - 0.10, e - a, -0.20, r.random() < 0.5)
+                    # Building 3, where the run comes through, has it worse
+                    for _ in range(int((e - a) / 1.7) + (2 if b.info["slug"] == "arba-three" else 1)):
+                        ww = min(e - a, r.uniform(1.3, 2.1))
+                        m.add(name, side, "mark_dirt_wall", r.uniform(a + ww / 2, e - ww / 2), r.uniform(1.6, 2.0), ww, r.uniform(1.0, 1.4), r.random() < 0.5)
                 if hole and hole[1] + c.z < s * 3.25 + 0.3 and hole[2] - hole[0] < 1.3:
                     # Hands on the frame side of the lock, a dent where furniture turned the corner
                     q = hole[2] + 0.26 if r.random() < 0.5 else hole[0] - 0.26
@@ -141,7 +153,8 @@ def dress_ways(b):
         # Two battery lights a floor in the corridors, one in each stair hall
         for side in (-1, 1):
             d = Dress(b, f"corridor {s} {'n' if side < 0 else 's'}", s).room(False, near=0.75, court=True)
-            battery(b, d, side * -14.8, side * 8.575, R["down"] if side < 0 else R["up"])
+            if s not in getattr(b, "dim", ()):
+                battery(b, d, side * -14.8, side * 8.575, R["down"] if side < 0 else R["up"])
 
 
 def leaking(b, s, r):
@@ -312,7 +325,11 @@ def stair_halls(b):
             wall("switch", left, 0.6, FROM_LEFT)
             wall("riser", left, 1.18, FROM_LEFT, depth="big")
             wall(f"level_{s + 1}", left, 4.52, FROM_LEFT, 0.29, depth="big", tint=colours(b, s)[0])
-            battery(b, d, *at(left, 2.45), FROM_LEFT, 520, 10)
+            # Where the run comes through only one of them still works, and badly
+            if s not in getattr(b, "dim", ()):
+                battery(b, d, *at(left, 2.45), FROM_LEFT, 520, 10)
+            elif k:
+                battery(b, d, *at(left, 2.45), FROM_LEFT, 900, 11, flicker=0.85)
             deal.hang(d, *at(left, 1.8), FROM_LEFT)
             for v in (2.4, 4.4, 6.4):
                 wall("conduit", left, v, FROM_LEFT, CLEAR)
@@ -324,6 +341,30 @@ def stair_halls(b):
             if s in (1, 2):
                 put("parcel_big", 0.5, 1.55, FROM_LEFT + 0.1)
                 put("parcel_small", 0.42, 1.52, FROM_LEFT + 0.5, z=0.362)
+            if s == 0:
+                # The partition under the stairs, 1.6 m high. Only flat things on the side of the way, which stays 2.1 m wide; the bicycle stands behind it.
+                near = lambda v: min((n for n in b.panels if n.startswith(f"s{k}.0k.")), key=lambda n: math.dist(b.panels[n]["centre"][:2], at(P, v)))
+                pin = lambda name, v, z, **kw: d.raw(name, *at(P - 0.06 - 0.014, v), z, FROM_RIGHT, near(v), **kw)
+                pin("dec_notice", 2.95, -0.26)
+                pin("dec_poster", 3.75, -0.42, depth="big", tint=None)
+                pin("notice_single", 4.55, -0.30)
+                pin("dec_stickers", 5.35, -0.12)
+                pin("dec_photos", 6.55, -0.34)
+                m = WallMarks(d)
+                for v, card, z, w_, h_ in ((2.6, "mark_scuff", 0.62, 0.6, 0.3), (3.3, "mark_scuff", 0.42, 1.1, 0.36), (4.4, "mark_scuff", 0.85, 1.15, 0.4), (5.2, "mark_shoe", 0.36, 0.12, 0.27), (5.32, "mark_shoe", 0.42, 0.12, 0.27), (6.1, "mark_scuff", 0.5, 1.1, 0.4), (4.9, "mark_hands", 1.4, 0.5, 0.3), (2.5, "mark_dent", 0.95, 0.12, 0.12)):
+                    n = near(v)
+                    p = b.panels[n]
+                    x, y = at(P, v)
+                    t = p["obj"].turn
+                    un = (x - p["centre"].x) * math.cos(t) + (y - p["centre"].y) * math.sin(t)
+                    fx, fy = -math.sin(FROM_RIGHT), math.cos(FROM_RIGHT)
+                    side = 1 if fx * -math.sin(t) + fy * math.cos(t) > 0 else -1
+                    if abs(un) + w_ / 2 < p["size"][0] / 2 - 0.02:
+                        m.add(n, side, card, un, z, w_, h_)
+                m.done()
+                put("bike_blue", P + 0.42, 4.7, out - math.pi / 2 + 0.03, depth="big")
+                put("cardboard_box_01", P + 0.5, 6.4, 0.3)
+                put("mattress_leaning", P + 0.08, 5.9, FROM_LEFT, depth="big") if k else None
             # The gallery: people use it as a second balcony
             mid = (P + W) / 2
             if s:
