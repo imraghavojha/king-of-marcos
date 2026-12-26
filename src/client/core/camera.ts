@@ -576,11 +576,29 @@ export class ChaseCamera {
   down: Down | null = null; private readonly fallen = new FallLens(); private turned: [hand: number, yaw: number, high: number, pitch: number] | null = null;
   /** He is thrown, lies or gets up: then the other lens takes the picture over, and gives it back when he runs or aims. Returns how much of it. */
   private lies(dt: number, player: PlayerState, shown: Vec3, world: World | null, hand: number[]): number {
-    this.comes(dt, player, shown); const f = this.fallen, lost = player.stance === 'dead' || player.stance === 'downed' || !!player.floored || !!this.down?.falls, down = this.down?.falls, /* The game says for how many steps he still lies. The lens sets off before that, so that it is behind him when he can walk again, however long his body then takes to get up. */ left = (player.floored ?? 0) / 30, lying = player.stance === 'dead' || player.stance === 'downed' || left > GIVES, /* He may aim before his feet carry him: the picture goes back to his gun when they do, or as soon as he shoots. */ on = (lying || this.steps) && (!player.aiming || (!!down && this.sinceShot > 0.4)) && player.vehicle === null && !player.swimming && !player.stunt && !player.under && player.hooked === undefined; this.about = world;
-    f.update(dt, this.down, on, shown, [hand[0], hand[1]], this.position, this.around, player.aiming || (!left && Math.hypot(player.velocity[0], player.velocity[2]) > 2), this.hits(dt, lost, shown)); const k = f.much; if (!k) { this.turned = null; return 0; }
+    this.comes(dt, player, shown); this.about = world;
+    const f = this.fallen, body = this.down, left = (player.floored ?? 0) / 30, out = player.stance === 'dead' || player.stance === 'downed';
+    const lost = out || left > 0 || !!body?.falls, free = player.vehicle === null && !player.swimming && !player.stunt && !player.under && player.hooked === undefined;
+    // The shoulder can take over before he gets up, unless a wall has pushed it against him
+    // or the car is still passing over him. In either case keep the view from the side for now.
+    const blocked = body?.falls && left <= GIVES && (Math.hypot(this.position[0] - shown[0], this.position[1] - shown[1] - 1, this.position[2] - shown[2]) < 2 ||
+      this.others?.vehicles.some(v => v.kind !== 'glassBoat' && withinVehicle(v, shown[0], shown[2], 0.25)));
+    const on = (out || left > GIVES || !!blocked || this.steps) && (!player.aiming || (!!body?.falls && this.sinceShot > 0.4)) && free;
+    f.update(dt, body, on, shown, [hand[0], hand[1]], this.position, this.around, player.aiming || (!left && Math.hypot(player.velocity[0], player.velocity[2]) > 2), this.hits(dt, lost, shown));
+    const k = f.much, frame = body?.falls && free && !player.aiming && left <= GIVES;
+    if (!k && !frame) { this.turned = null; return 0; }
     for (let i = 0; i < 3; i++) this.position[i] = mix(this.position[i], f.place[i], k); {
       // Rather out of the middle for a moment than a whirl. Only the player's own hand turns the picture faster. Up and down comes first, that is where he falls to; what is left of the turn goes to the sides.
-      const to = hand[0] + mix(this.glance, this.glance + wrap(f.yaw - hand[0] - this.glance), k), tilt = hand[1] - mix(this.bows, hand[1] - f.pitch, k), was = this.turned ?? [hand[0], to, hand[1], hand[1] - this.bows];
+      let to = hand[0] + mix(this.glance, this.glance + wrap(f.yaw - hand[0] - this.glance), k), tilt = hand[1] - mix(this.bows, hand[1] - f.pitch, k);
+      // His drawn hips can still be on the ground for seconds after he gets control.
+      // Look at them from the walking position, easing back to his aim as they rise.
+      if (frame && k < 1) {
+        const x = this.position[0] - shown[0] - body.hips[0], y = this.position[1] - shown[1] - body.hips[1] - 0.12, z = this.position[2] - shown[2] - body.hips[2];
+        const aim = (1 - k) * clamp((1.03 - body.hips[1]) / 0.35);
+        to += wrap(Math.atan2(x, z) - to) * aim;
+        tilt = mix(tilt, Math.atan2(-y, Math.hypot(x, z)), aim);
+      }
+      const was = this.turned ?? [hand[0], to, hand[1], hand[1] - this.bows];
       const nods = NODS * dt, pitch = was[3] + Math.max(-nods - Math.abs(hand[1] - was[2]), Math.min(nods + Math.abs(hand[1] - was[2]), tilt - was[3])), left = Math.min(TURNS * dt, Math.sqrt(Math.max(0, (WHIRL * dt) ** 2 - Math.min(nods, Math.abs(pitch - was[3])) ** 2)));
       const most = left + Math.abs(wrap(hand[0] - was[0])), yaw = was[1] + Math.max(-most, Math.min(most, wrap(to - was[1])));
       this.glance = wrap(yaw - hand[0]); this.bows = hand[1] - pitch; this.turned = [hand[0], yaw, hand[1], pitch];
@@ -648,10 +666,15 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
       let free = far; for (const v of this.others?.vehicles ?? []) {
         if (v.kind === 'glassBoat' || Math.hypot(v.position[0] - from[0], v.position[2] - from[2]) > free + 12) continue; const low = v.position[1], tall = vehicleHeight[v.kind], body = v.kind === 'bus' ? tall : tall * 0.62, on = withinVehicle(v, from[0], from[2], 0.05); if (on && from[1] < low + body - 0.1) continue;
         const [x, , z] = v.velocity, quick = Math.hypot(x, z) > 1, { length, width } = handling[v.kind], s = 2 * v.rotation[1] * v.rotation[3], c = 1 - 2 * v.rotation[1] ** 2;
-        for (const ahead of quick && !on ? (this.steps && this.touch === 9 ? AHEADS : [0, 0.25, 0.5]) : [0]) for (let t = 0.1; t < free; t += 0.15) {
-          const y = from[1] + d[1] * t - low; if (y >= tall || y <= 0) continue; const px = from[0] + d[0] * t - x * ahead, pz = from[2] + d[2] * t - z * ahead, pad = Math.min(0.4, 0.05 + 0.25 * t); if (!withinVehicle(v, px, pz, on ? 0 : pad)) continue;
-          if (y > body) { const X = px - v.position[0], Z = pz - v.position[2], side = Math.abs(X * c - Z * s), along = X * s + Z * c; if (side > width * 0.85 + pad || along < -length * 0.35 - pad || along > length * 0.75 + pad) continue; }
-          free = t; break;
+        for (const ahead of quick && !on ? (this.steps && this.touch === 9 ? AHEADS : [0, 0.25, 0.5]) : [0]) {
+          // A fast car will throw him clear. A prediction centred on his old position
+          // would block every direction and drive the camera into his head before impact.
+          if (ahead && this.fallen.before && Math.hypot(x, z) >= 15 / 3.6 && withinVehicle(v, from[0] - x * ahead, from[2] - z * ahead, 0.35)) continue;
+          for (let t = 0.1; t < free; t += 0.15) {
+            const y = from[1] + d[1] * t - low; if (y >= tall || y <= 0) continue; const px = from[0] + d[0] * t - x * ahead, pz = from[2] + d[2] * t - z * ahead, pad = Math.min(0.4, 0.05 + 0.25 * t); if (!withinVehicle(v, px, pz, on ? 0 : pad)) continue;
+            if (y > body) { const X = px - v.position[0], Z = pz - v.position[2], side = Math.abs(X * c - Z * s), along = X * s + Z * c; if (side > width * 0.85 + pad || along < -length * 0.35 - pad || along > length * 0.75 + pad) continue; }
+            free = t; break;
+          }
         }
       } return this.mounts(from, d, free);
     },
