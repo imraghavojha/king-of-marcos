@@ -200,7 +200,7 @@ the place of `07`. A patch that is in is deleted here.
 | `handRam` | A roof beam with a boot of iron and rope loops for eight hands | 0.524 × 0.368 × 4.546 | 2014 | standing | is carried, falls: `pitch`, `roll` | its middle, the head at −z |
 | `seatShell` | The shell of a seat with its hinge, torn off its bracket | 0.46 × 0.621 × 0.447 | 620 | the hand | flies | its middle |
 | `pitchTorch` | Ash wood with a pitched rag; its flame is `flame` 0.45 up | 0.119 × 0.79 × 0.113 | 224 | the hand | lies: `pitch` 1.5 | where the hand is |
-| `standRails` | All railings of both stands of the hall in one mesh | 52.664 × 8.599 × 35.345 | 3904 | standing | stands still | the middle of the court, hall metres |
+| `standRails` | All railings of both stands of the hall in one mesh | 52.664 × 8.478 × 35.345 | 3904 | standing | stands still | the middle of the court, hall metres |
 | `campLeft` | Round an aisle of the stands where an army has slept: blankets, straw, seats torn off, pails, sacks, a cloth on the rail. The tunnel is on its −x side | 11.019 × 8.151 × 14.673 | 2753 | standing | stands still | the foot of the aisle, up the stand is +z |
 | `campRight` | The same with the tunnel on its +x side | 10.97 × 8.151 × 14.892 | 2753 | standing | stands still | the same |
 | `campRowsLeft` | What lies on the lower rows between aisle and tunnel | 2.584 × 3.21 × 6.217 | 831 | standing | goes in and out with those rows | the same |

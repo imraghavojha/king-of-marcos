@@ -13,6 +13,7 @@ import type { CampusSet } from '../../../tools/city/heroes/theatre-center/show.m
 import type { Venue } from '../../../tools/city/heroes/stadium/client.mjs';
 import { render, type LocalLight } from '../render/api.ts';
 import { clamp, type Frame } from './score.ts';
+import type { passage } from './missions/06-under.ts';
 import { banks } from './missions/04.ts';
 import { dark as silenced } from './missions/12.ts';
 import { settle } from '../../../content/missions/06-home-court/solid.ts';
@@ -87,6 +88,7 @@ export class Venues {
   private readonly sets = new SetState();
   private square: TheSquare[] = [];
   private squareState = '';
+  private section?: ReturnType<typeof passage>;
   private venue: Venue | null = null;
   private venueSet = true;
   private mounting = false;
@@ -258,6 +260,11 @@ export class Venues {
     const { mountVenue } = await import('../../../tools/city/heroes/stadium/client.mjs');
     this.mountVenue = (set) => mountVenue(ctx, slug, id, set);
     await this.changeVenue(this.venueSet);
+    if (this.day === 6) {
+      const { passage } = await import('./missions/06-under.ts');
+      this.section = passage(ctx, id);
+      this.section.reset(this.broken);
+    }
     if (this.day === 4) {
       const { default: data } = await import('../../../tools/city/heroes/stadium/venue.json');
       this.base = ctx.level?.world.boxes.find((b) => b.b === id)?.base;
@@ -276,6 +283,7 @@ export class Venues {
     this.last = '';
     this.events = [];
     this.broken = broken;
+    this.section?.reset(broken);
     this.apartments?.reset(broken);
     this.campus?.reset(broken);
     this.campusLights?.reset();
@@ -469,6 +477,7 @@ export class Venues {
         (stadium
           ? f.from('Keep the relay closed') || f.has('stadium/relay')
           : !f.has('strahan/dark') || f.has('strahan/power'));
+      this.section?.update(f, events, power);
       const field = power && stadium && (f.from('Enter the ring') || f.has('stadium/floodlights'));
       const state = [power, field, playing].join();
       if (events.length) v.events(events);

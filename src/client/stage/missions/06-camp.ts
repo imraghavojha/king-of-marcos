@@ -63,14 +63,18 @@ function pail(m: Make, at: Vec3, lies = 0) {
   });
 }
 const sack = (m: Make, at: Vec3, turn: number, size = 1) => m.at(at, [0, turn, 0], () => m.ball(SACK, [0, 0.1 * size, 0], [0.42 * size, 0.23 * size, 0.27 * size], [0, 0, 0], 9, 6, (x, y) => 1 + 0.08 * Math.sin(x * 7) - 0.12 * Math.max(0, -y)));
+// The walking ramp starts 90 cm behind the first physical riser. Its height put
+// the posts through the concrete. Set the straight end rails between the first and last risers.
+const slope = 8.15 / 15.6;
+const bed = (x: number) => FLOOR + (Math.abs(x) - FRONT) * slope;
 /** A cloth over the rail at the far end of the rows, in the colours of whoever slept below it. */
 function hung(m: Make, r: number, x: number, [a, b]: [number, number]) {
-  const z = tread(r)[1] + 0.3, top = row(FRONT + z) - FLOOR + 1.0;
-  const dye = look('cloth', (s, y, t) => { const u = (t - z) / 1.5, across = Math.abs(y - (top - 0.62) - u * 0.78) < 0.09; return across ? 0xb98a3a : u > 0 ? a : b; }, { edge: 0, under: 0xa39a86, wear: 0.12 });
+  const z = tread(r)[1] + 0.3, top = bed(FRONT + z) - FLOOR + 0.98;
+  const dye = look('cloth', (s, y, t) => { const u = (t - z) / 1.5, across = Math.abs(y - (top - 0.37) - u * 0.78) < 0.09; return across ? 0xb98a3a : u > 0 ? a : b; }, { edge: 0, under: 0xa39a86, wear: 0.12 });
   // It hangs over a rail that climbs with the stand, longer on the side one looks at.
   m.sheet(dye, 8, 7, (u, t) => {
-    const s = (0.5 - u) * 1.5, climbs = s * 0.523, side = -Math.sign(x), drop = t < 0.28 ? 0.34 * (1 - t / 0.28) : 1.2 * ((t - 0.28) / 0.72), fold = 0.035 * Math.sin(u * 15) * Math.min(1, drop * 2);
-    return [x + side * (t < 0.28 ? -0.045 : 0.045) * Math.min(1, drop * 12) + side * fold, top + 0.035 + climbs - drop - (t === 1 ? 0.05 * w(u * 21) : 0), z + s];
+    const s = (0.5 - u) * 1.5, climbs = s * slope, side = -Math.sign(x), drop = t < 0.28 ? 0.34 * (1 - t / 0.28) : 0.52 * ((t - 0.28) / 0.72), fold = 0.035 * Math.sin(u * 15) * Math.min(1, drop * 2);
+    return [x + side * (t < 0.28 ? -0.045 : 0.045) * Math.min(1, drop * 12) + side * fold, top + 0.04 + climbs - drop - (t === 1 ? 0.05 * w(u * 21) : 0), z + s];
   });
 }
 
@@ -108,19 +112,19 @@ const lower = (inner: 1 | -1, k: number): Draw => (m) => {
 };
 /** The railings of both stands, in hall metres: along the ends and beside the tunnels, and behind the last row. The simulation has walls in the same places. */
 const rails: Draw = (m) => {
-  const run = (a: Vec3, b: Vec3, posts: number) => {
-    const at = (u: number, y: number): Vec3 => [mix(a[0], b[0], u), mix(a[1], b[1], u) + y, mix(a[2], b[2], u)];
+  const run = (a: Vec3, b: Vec3, posts: number, end = false) => {
+    const at = (u: number, y: number): Vec3 => [mix(a[0], b[0], u), (end ? bed(mix(a[0], b[0], u)) : mix(a[1], b[1], u)) + y, mix(a[2], b[2], u)];
     m.rod(steel, at(0, 0.98), at(1, 0.98), 0.064, 0.064, 6); m.rod(tar, at(0, 0.32), at(1, 0.32), 0.042, 0.042, 4);
-    for (let i = 0; i <= posts; i++) m.rod(tar, at(i / posts, -0.2), at(i / posts, 0.98), 0.045, 0.045, 4);
+    for (let i = 0; i <= posts; i++) m.rod(tar, at(i / posts, end ? -0.16 : -0.2), at(i / posts, 0.98), 0.045, 0.045, 4);
   };
   for (const s of sides) {
-    for (const { from, z } of FENCES) run([s * from, row(from), z], [s * 26, row(26), z], Math.round((26 - from) / 1.86));
+    for (const { from, z } of FENCES) run([s * from, row(from), z], [s * 26, row(26), z], Math.round((26 - from) / 1.86), Math.abs(z) > 15);
     for (const [z0, z1] of [[-19.5, -0.85], [1.2, 15.8]]) run([s * 26.3, 7.6, z0], [s * 26.3, 7.6, z1], Math.round((z1 - z0) / 2.08));
   }
 };
 
 export const camp = {
-  standRails: thing('stand', [52.664, 8.599, 35.345], rails),
+  standRails: thing('stand', [52.664, 8.478, 35.345], rails),
   campLeft: thing('stand', [11.019, 8.151, 14.673], corner(-1, 1)),
   campRight: thing('stand', [10.97, 8.151, 14.892], corner(1, 2)),
   campRowsLeft: thing('stand', [2.584, 3.21, 6.217], lower(-1, 3)),
