@@ -4,6 +4,7 @@ import type { Game } from '../../src/sim/index.ts';
 import { Session } from '../../src/lab/session.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { levelFor } from '../../tools/lab/level.ts';
+import { enter } from '../../src/sim/vehicles.ts';
 import { wound } from '../../src/sim/combat.ts';
 import { ANIMS, UNITS } from '../../src/shared/constants.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
@@ -143,6 +144,20 @@ test('on the second round a tent gets into the propeller, and only a hand gets i
   assert.ok(said(e, 'lake/tent') && said(e, 'lake/free') && !b.throttleLocked && !tent().active);
 });
 
+test('use beside the stranded mare never pulls a swimmer into the saddle', () => {
+  const g = start('horse'), p = g.s.players[0];
+  run(g, 1);
+  p.vehicle = null; delete p.deck; p.stance = 'stand'; p.velocity = [0, 0, 0];
+  p.position = [458.9, LAKE - 1.24, 142];
+  for (let k = 0; k < 30; k++) {
+    const [x, , z] = p.position;
+    run(g, 1 / 30, { buttons: k % 10 === 0 ? Button.use : 0 });
+    const step = Math.hypot(p.position[0] - x, p.position[2] - z);
+    assert.ok(step < 0.4, `swimmer moved ${step} m in one tick`);
+    assert.equal(enter(g, p, false), false);
+  }
+});
+
 test('the horse swims behind the boat, never faster than she can, and is somebody\'s horse afterwards', () => {
   const g = start('horse'), h = () => g.s.vehicles.find((v) => v.kind === 'horse' && v.tag === 'mare')!;
   run(g, 1);
@@ -161,6 +176,9 @@ test('the horse swims behind the boat, never faster than she can, and is somebod
   assert.ok(said(land(g, 'roof', 'drum', 'horse'), 'lake/ashore/horse'));
   run(g, 25);
   assert.ok(Math.hypot(h().position[0] - STALL[0], h().position[2] - STALL[1]) < 1 && !h().throttleLocked, `${h().position}`);
+  const p = g.s.players[0];
+  p.vehicle = null; delete p.deck; p.position = [h().position[0] + 1, h().position[1], h().position[2]];
+  assert.ok(enter(g, p) && p.vehicle === h().id, 'the mare can be ridden once ashore');
 });
 
 test('the bus is tied to whoever comes alongside, and goes on without them', () => {

@@ -254,6 +254,8 @@ const towed = (c: C) => state(c, spot('horse')) === 1;
 function reins(c: C) {
   const g = host(c), h = mare(c), b = boat(c), m = c.counters, is = state(c, spot('horse'));
   if (!h || !b || m['lake/horse/free'] !== undefined) return;
+  // Use is for the rescue. Mounting first would put him in the saddle before the tow takes him off again.
+  m['shut/' + h.id] = c.tick + 1;
   for (const p of g.s.players) if (p.vehicle === h.id) { p.vehicle = null; p.stance = 'stand'; }
   h.occupants.length = 0;
   h.throttleLocked = true;

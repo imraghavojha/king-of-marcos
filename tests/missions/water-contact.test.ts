@@ -124,3 +124,53 @@ test('the men of the lake are put there once, and not in every tick', () => {
     assert.ok(n <= crew.length && (act === 'water' || n > 0), `${act}: ${n} of ${crew.length}`);
   }
 });
+
+test('west bank of the dam: a shoulder catches the bridge before the head is under it', () => {
+  const w = start('dam').world, course = w.course!;
+  for (const [x, y, z] of [[451.93, -41.75, 39.61], [454.01, -42.07, 37.97], [455.76, -42.66, 37.48], [455.68, -42.63, 34.24]]) {
+    assert.ok(course.overlap(x, y, z, 0.31, 1.75) > 0.03, 'shoulder at ' + [x, z]);
+    assert.ok(w.blocked(x, y, z, 0.31, 1.75));
+    assert.equal(course.overlap(x, y, z, 0.31, 1.75, true), 0, 'camera sees the original ground');
+    assert.equal(course.top(x, z, -39), -Infinity, 'no second floor');
+  }
+  for (const [x, y] of [[453.03, -41.88], [453.07, -41.89]]) {
+    assert.ok(course.overlap(x, y, 37.95, 0.31, 1.29) > 0.03, 'crouching at the road lip');
+    assert.equal(course.overlap(x, y, 38.35, 0.31, 1.29), 0, 'room to turn back');
+  }
+  for (const [x, y, z] of [[452, -41.7, 38.8], [454, -40.48, 40.43], [454, -40.48, 34.3], [464, -43.8, 37]]) {
+    assert.equal(course.overlap(x, y, z, 0.31, 1.75), 0, 'free at ' + [x, z]);
+  }
+});
+
+test('both low bridges stop a standing or crouching player at every obstructed deck and girder edge', () => {
+  const w = start('dam').world, ground = w.ground!, course = w.course!;
+  // The actual deck and girder rectangles are independent of the added body checks.
+  const solids = new Set<number>(), r = 0.31;
+  for (let x = 448; x <= 460; x += 2) for (let z = 22; z <= 42; z += 2)
+    for (const p of ground.nearby(x, z)) if (ground.solids[p + 13] === 0 || ground.solids[p + 13] === 8) solids.add(p);
+  const a = ground.solids;
+  let short = 0, tall = 0;
+  for (const p of solids) for (let i = 0; i < 4; i++) {
+    const u = p + 3 * i, v = p + 3 * ((i + 1) % 4);
+    const steps = Math.ceil(Math.hypot(a[u] - a[v], a[u + 2] - a[v + 2]) / 0.04);
+    for (let j = 0; j <= steps; j++) {
+      const t = j / steps, x = a[u] + t * (a[v] - a[u]), z = a[u + 2] + t * (a[v + 2] - a[u + 2]);
+      if (x < 448.7 || x > 459.5 || z < 22.5 || z > 42) continue;
+      const y = ground.terrainHeight(x, z), top = a[u + 1] + t * (a[v + 1] - a[u + 1]), gap = top - a[p + 12] - y;
+      for (const h of [1.29, 1.75]) {
+        if (top <= y + 0.39 || gap >= h) continue;
+        const depth = course.overlap(x, y, z, r, h);
+        assert.ok(depth > 0.03, `missed solid ${p / 16} at ${x}, ${z} for height ${h}`);
+        if (h === 1.29) short++; else tall++;
+      }
+    }
+  }
+  assert.ok(short > 8000 && tall > 10000, 'sampled both bridges on the west bank');
+  // A player can pass between the spans and under both of them in deep water.
+  for (let x = 449; x <= 458; x += 0.1) {
+    const z = 38.72 - (x - 454) * 0.096;
+    for (const h of [1.29, 1.75]) assert.equal(course.overlap(x, ground.terrainHeight(x, z), z, r, h), 0);
+  }
+  for (let z = 23; z <= 42; z += 0.1)
+    for (const h of [1.29, 1.75]) assert.equal(course.overlap(460, ground.terrainHeight(460, z), z, r, h), 0);
+});

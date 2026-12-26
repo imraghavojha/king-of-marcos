@@ -126,10 +126,33 @@ const way: Vec3[] = [inBed(1, 0, -43.7), ...Array.from({ length: 44 }, (_, i) =>
 /** Whoever falls off the bridge goes against the east bank, and somebody has him by the collar. */
 const ashore: Vec3[] = [across(-9, AFLOAT, 3), across(2, AFLOAT, 5), across(BANK - 1.4, AFLOAT, 6), across(BANK - 0.2, LIP + 0.1, 6), across(BANK + 2.6, LIP - 0.4, 5.5)];
 
+// At the west bank the bed rises under the road and footbridge. Match the two leaves of the road,
+// their five girders and the footbridge. Ground still supplies all floors, sight lines and shot hits.
+// The short capsule (1.29 m) is sampled at 0.39 + 0.31, reaching only 1.01 m above the feet.
+// Where the bank comes within crouching height, let that sample catch the underside too.
+// Five centimetres allow for the 3 cm overlap threshold and deck camber. The shorter
+// blocks stop on the bank side of the headroom change, leaving the deep channel open.
+const beam = (z: number, y: number, depth: number, width: number, end = 6.6, pitch = 0): Block =>
+  ({ at: [(end - 6.6) / 2, y - depth / 2, z], half: [(end + 6.6) / 2, depth / 2 + 0.05, width / 2], pitch, look: 'none', holds: true });
+const road: Piece = {
+  id: 'west/road', at: [454, -40.48, 34.3], yaw: 0.094, keys: [],
+  blocks: [
+    ...[0, -7.1].flatMap((z) => [beam(z, 0, 0.32, 7.1, 6.6, z ? -0.012 : 0.012), beam(z, -0.31, 0.29, 7.1, z ? 1.1 : 0.6, z ? -0.012 : 0.012)]),
+    ...[-10.01, -6.78, -3.55, -0.32, 2.91].flatMap((z) => [
+      beam(z, -0.28, 0.93, 0.31), beam(z, -1.09, 0.18, 0.62), beam(z, -1.26, 0.29, 0.62, 3.4 - z * 0.094),
+    ]),
+  ],
+};
+const path: Piece = {
+  id: 'west/path', at: [454, -40.48, 40.43], yaw: 0.099, keys: [],
+  blocks: [beam(0, 0, 0.19, 1.8), beam(0, -0.18, 0.29, 1.8, -0.8),
+    ...[-0.26, 0.26].flatMap((z) => [beam(z, -0.19, 0.31, 0.31), beam(z, -0.38, 0.18, 0.62), beam(z, -0.55, 0.29, 0.62, 0.8)])],
+};
+
 export const RIDE = 9.5;
 export const course: CourseDef = {
   // They have put two shields up on the roof of the river centre, tide.ts. Those never move.
-  pieces: [wagon, mast, ...bridge, ways, raft, ...SCREENS.map((at, k): Piece => ({ id: 'screen' + k, at, yaw: SCREEN_YAW, keys: [], blocks: [wood([0, 0.8, 0], [0.56, 0.8, 0.05]), wood([0, 0.45, 0.16], [0.5, 0.05, 0.1])] }))],
+  pieces: [wagon, mast, ...bridge, ways, raft, ...SCREENS.map((at, k): Piece => ({ id: 'screen' + k, at, yaw: SCREEN_YAW, keys: [], blocks: [wood([0, 0.8, 0], [0.56, 0.8, 0.05]), wood([0, 0.45, 0.16], [0.5, 0.05, 0.1])] })), road, path],
   lines: [
     { id: 'wave', kind: 'sweep', points: way, speed: RIDE, width: 1.6, afloat: true },
     { id: 'ashore', kind: 'sweep', points: ashore, speed: 5, width: 0.8, afloat: true },
