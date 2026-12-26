@@ -1,0 +1,40 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+tests/missions/contact-04.test.ts(105,31): error TS2339: Property 'tick' does not exist on type '{ seed: number; time: number; heroSets: HeroSets; hiddenHp: Map<number, number>; openingHold: boolean; approach: { ladder: boolean; origin: Vec3; pressing: number; marker: Vec3 | null; until: number; markerState: ... | null; }; ... 71 more ...; stroll: boolean; }'.
+tsc 2
+=== old
+1
+# Subtest: out by the pool: four waves, four and four, and what stands behind the last door ends the plan
+ok 1 - out by the pool: four waves, four and four, and what stands behind the last door ends the plan
+# Subtest: whoever looks through the last door does not see the column come, even when all four groups have gone: it waits until he looks away
+not ok 2 - whoever looks through the last door does not see the column come, even when all four groups have gone: it waits until he looks away
+  error: |-
+    they come while he looks: 597 -36 173, 598 -36 173, 598 -36 173
+ok 3 - the column behind the last door stands there before anybody sees the place, and nobody of it goes while he is looked at
+1..3
+# tests 3
+# suites 0
+# pass 2
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9001.909441
+=== new
+ok 1 - out by the pool: four waves, four and four, and what stands behind the last door ends the plan
+# Subtest: whoever looks through the last door does not see the column come, even when all four groups have gone: it waits until he looks away
+ok 2 - whoever looks through the last door does not see the column come, even when all four groups have gone: it waits until he looks away
+# Subtest: the column behind the last door stands there before anybody sees the place, and nobody of it goes while he is looked at
+ok 3 - the column behind the last door stands there before anybody sees the place, and nobody of it goes while he is looked at
+# Subtest: a column of men: whoever hits one of them has the first row after him and not all fifty-five
+ok 4 - a column of men: whoever hits one of them has the first row after him and not all fifty-five
+# Subtest: what one has built is there when the lights go out: nobody tries a barred door before that, and then the rack holds at the first door and the chain at the second
+ok 5 - what one has built is there when the lights go out: nobody tries a barred door before that, and then the rack holds at the first door and the chain at the second
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 13158.060792
