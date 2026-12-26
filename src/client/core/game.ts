@@ -14,7 +14,7 @@ import { InstallError, openAssets, TRIED } from './assets.ts';
 import { firstPacks } from './install-manifest.ts';
 import { ChaseCamera } from './camera.ts';
 import { depthAt } from '../../shared/under.ts';
-import type { ClientContext } from './context.ts';
+import { receiveSnapshot, type ClientContext } from './context.ts';
 import { debugBodies } from './debug.ts';
 import { Input } from './input.ts';
 import { applyDamage, loadLevel, resetWorld, worldQuery } from './level.ts';
@@ -129,8 +129,7 @@ export async function run(params: URLSearchParams) {
     let choices: { signal: string; tick: number }[] = [];
     transport.onSnapshot((snapshot) => {
       if (solo && inFlight) inFlight--;
-      ctx.previous = ctx.snapshot ?? snapshot;
-      ctx.snapshot = snapshot;
+      receiveSnapshot(ctx, snapshot, rewound);
       snapshotTime = performance.now();
       if (rewound) { rewound = false; choices = choices.filter((c) => c.tick <= snapshot.tick); }
       // Online the ground is as new as the answer it belongs to, see Mirror.answer.
