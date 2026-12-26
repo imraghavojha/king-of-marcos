@@ -1,0 +1,11 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+landmark-rec: building 3, 2969 panels, 29 stair rails
+688 stair rails, 26 tiles written
+450 stair rails, 26 tiles written
+789 stair rails, 28 tiles written
+FAILS  tests/missions/toll-road.test.ts
+       the file as a whole
+       not finished after 900 s
+
+slowest: tests/missions/toll-road.test.ts 900.1 s
+1 files: 0 pass, 1 fail, 0 skip, in 900 s with 4 at once
