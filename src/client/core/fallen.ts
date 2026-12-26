@@ -6,7 +6,7 @@ import type { Vec3 } from '../../shared/types.ts';
 /** Metres from him, radians it looks down at least, metres it stays over the ground one sees, and metres over his hips it looks at. */
 export const FAR = 4, DOWN = 0.31, OVER = 0.4, ABOVE = 0.15;
 /** Seconds until it has taken over, and until the walking lens has him back. */
-const TAKES = 0.4, GIVES = 0.7, /** The same where the walking lens has lost him already, close at his shoulder before a wall. */ AT_ONCE = 0.16; /** Seconds it looks ahead when he flies or slides. */ const LATER = 0.45;
+const TAKES = 0.4; export const GIVES = 0.7; const /** The same where the walking lens has lost him already, close at his shoulder before a wall. */ AT_ONCE = 0.16; /** Seconds it looks ahead when he flies or slides. */ const LATER = 0.45;
 /** Ways round him and further down that it tries, radians, the easiest first. */
 const ROUND = [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, 3.1], STEEP = [0, 0.3, 0.65], STEEPEST = 1.3;
 /** What the picture showed last: hips and head as seen from his feet, in the axes of the world. */

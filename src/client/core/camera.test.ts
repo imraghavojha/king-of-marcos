@@ -37,7 +37,7 @@ function lying() {
   const player = { id: 0, position: at, velocity: [0, 0, 0], health: 100, stance: 'stand', vehicle: null, aiming: false, weapon: 'knife', motion: newMotion(), yaw: 0 } as { aiming: boolean };
   camera.yaw = 0; camera.pitch = 0; camera.others = { vehicles: [{ id: 7, kind: 'sedan', position: [1.5, 0, 0], velocity: [0, 0, 0], rotation: [0, 0, 0, 1] }, { id: 8, kind: 'sedan', position: [4, 0, 0], velocity: [0, 0, 0], rotation: [0, 0, 0, 1] }] } as never;
   camera.army = { count: 2, id: [3, 4], x: [2, -2], y: [0, 0], z: [0, 0], yaw: [0, 0], anim: [0, 0], engine: [0, 0], flags: [8, 0] } as never;
-  const run = (secs: number, falls: boolean) => { camera.down = { hips: [0, falls ? 0.2 : 1, 0], head: [0, falls ? 0.2 : 1.6, falls ? -0.6 : 0], falls }; for (let t = 0; t < secs; t += 1 / 60) camera.update(1 / 60, player as never, at, undefined as never, lens, null as never); };
+  const run = (secs: number, falls: boolean) => { (player as { floored?: number }).floored = falls ? 60 : 0; camera.down = { hips: [0, falls ? 0.2 : 1, 0], head: [0, falls ? 0.2 : 1.6, falls ? -0.6 : 0], falls }; for (let t = 0; t < secs; t += 1 / 60) camera.update(1 / 60, player as never, at, undefined as never, lens, null as never); };
   return { camera, player, run, much: () => (camera as unknown as { fallen: { much: number } }).fallen.much };
 }
 test('the lens knows what hit him, the nearest car or the horse with that number, until a little after he is up; a man on foot or a mere stagger from nothing is none', () => {
@@ -75,6 +75,7 @@ function struckBy(car: boolean, from: number, { past = 0, aiming = false } = {})
   camera.yaw = 0; camera.pitch = -0.12; for (let k = -150; k <= 60; k++) {
     const t = k / 60, d = long + 0.3 - 11 * (Math.ceil(k / 2) / 30), x = Math.sin(a) * d + side[0] * past, z = Math.cos(a) * d + side[1] * past, falls = past === 0 && t >= 0, tick = 200 + Math.ceil(k / 2);
     camera.others = { tick, vehicles: car ? [{ id: 7, kind: 'sedan', position: [x, 0, z], velocity: [-Math.sin(a) * 11, 0, -Math.cos(a) * 11], rotation: [0, Math.sin(a / 2), 0, Math.cos(a / 2)] }] : [], players: [] } as never; camera.army = { count: car ? 0 : 1, id: [7], x: [x], y: [0], z: [z], yaw: [a], anim: [0], engine: [0], flags: [8] } as never;
+    (player as { floored?: number }).floored = falls ? 90 - Math.ceil(k / 2) : 0;
     if (falls && !k) camera.touched({ what: 'fall', cause: car ? 'vehicle' : 'body', by: 7 }); camera.down = { hips: [0, falls ? 0.4 : 1, 0], head: [0, falls ? 0.5 : 1.6, 0], falls }; camera.update(1 / 60, player, at, undefined as never, lens, null as never);
     const X = camera.position[0] - x, Z = camera.position[2] - z, u = Math.abs(X * Math.cos(a) - Z * Math.sin(a)) - half, w = Math.abs(X * Math.sin(a) + Z * Math.cos(a)) - long, v = camera.position[1] - (car ? 1.45 : 2.3); rows.push({ t, lens: [...camera.position], turn, whole: !!camera.culprit?.whole, near: Math.hypot(Math.max(0, u), Math.max(0, w), Math.max(0, v)), steps: (camera as unknown as { fallen: { much: number } }).fallen.much });
   } return rows;
@@ -94,5 +95,15 @@ test('a horse that only walks into him is no blow: it does not come back solid b
   for (const what of ['stagger', 'fall']) {
     const camera = new ChaseCamera(), lens = { position: { fromArray() {} }, rotation: { set() {} }, fov: 60, near: 0.08, updateProjectionMatrix() {}, updateMatrixWorld() {} } as never, player = { id: 0, position: [0, 0, 0], velocity: [0, 0, 0], health: 100, stance: 'stand', vehicle: null, aiming: false, weapon: 'knife', motion: newMotion(), yaw: 0 } as never;
     for (let k = 0; k < 40; k++) { const x = 1.2 - Math.min(20, k) * 0.01; camera.others = { tick: 100 + k, vehicles: [], players: [] } as never; camera.army = { count: 1, id: [7], x: [x], y: [0], z: [0], yaw: [Math.PI / 2], anim: [0], engine: [0], flags: [8] } as never; if (k === 20) camera.touched({ what, cause: 'body', by: 7 }); camera.update(1 / 60, player, [0, 0, 0], undefined as never, lens, null as never); if (k > 20 && k < 38) assert.equal(!!camera.culprit?.whole, what === 'fall', `${what} ${k}`); }
+  }
+});
+test('after a fall the lens is behind him again when he can walk, though his body is still on its way up', () => {
+  for (const [ticks, looks] of [[45, -0.12], [75, -0.12], [60, -1.1]]) {
+    const camera = new ChaseCamera(), walks = new ChaseCamera(), lens = { position: { fromArray() {} }, rotation: { set() {} }, fov: 60, near: 0.08, updateProjectionMatrix() {}, updateMatrixWorld() {} } as never, player = { id: 0, position: [0, 0, 0], velocity: [0, 0, 0], health: 100, stance: 'stand', vehicle: null, aiming: false, weapon: 'knife', motion: newMotion(), yaw: 0, floored: 0 }; let most = 0;
+    for (let k = -30; k < ticks * 2 + 40; k++) {
+      const left = k < 0 ? 0 : Math.max(0, ticks - Math.floor(k / 2)), body = k >= 0 && k < ticks * 2 + 30; player.floored = left; for (const c of [camera, walks]) { c.yaw = 0; c.pitch = looks; }
+      camera.down = { hips: [0, body ? 0.3 : 1, 0], head: [0, body ? 0.3 : 1.6, 0.6], falls: body }; walks.down = { hips: [0, 1, 0], head: [0, 1.6, 0], falls: false }; camera.update(1 / 60, player as never, [0, 0, 0], undefined as never, lens, null as never); walks.update(1 / 60, { ...player, floored: 0 } as never, [0, 0, 0], undefined as never, lens, null as never);
+      const f = (camera as unknown as { fallen: { much: number } }).fallen; most = Math.max(most, f.much); if (k > 0 && !left) { assert.equal(f.much, 0, `${ticks} at ${k}`); assert.ok(Math.hypot(...camera.position.map((v, i) => v - walks.position[i])) < 0.25, `${ticks} at ${k}: ${camera.position.map((v) => v.toFixed(2))} and ${walks.position.map((v) => v.toFixed(2))}`); }
+    } assert.ok(most > 0.99, `${ticks}: it had the picture`);
   }
 });

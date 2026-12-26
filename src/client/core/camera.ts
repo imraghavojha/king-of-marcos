@@ -13,7 +13,7 @@ import { kickCurve, SIGNATURES } from '../combat/signatures.ts';
 import { settings } from './settings.ts';
 import { awnings } from './awnings.ts';
 import { atLeaf } from './leaves.ts';
-import { FallLens, type Around, type Culprit, type Down, follow, type Hit, TURNS } from './fallen.ts';
+import { FallLens, GIVES, type Around, type Culprit, type Down, follow, type Hit, TURNS } from './fallen.ts';
 import { inCar, inMan, inside, sunk } from './solid.ts';
 import { cover, covered, surface } from './surface.ts';
 import { BlowLens, Strikes, rides, type Sees, type Strike } from './strikes.ts';
@@ -576,8 +576,8 @@ export class ChaseCamera {
   down: Down | null = null; private readonly fallen = new FallLens(); private turned: [hand: number, yaw: number, high: number, pitch: number] | null = null;
   /** He is thrown, lies or gets up: then the other lens takes the picture over, and gives it back when he runs or aims. Returns how much of it. */
   private lies(dt: number, player: PlayerState, shown: Vec3, world: World | null, hand: number[]): number {
-    this.comes(dt, player, shown); const f = this.fallen, lost = player.stance === 'dead' || player.stance === 'downed' || !!player.floored || !!this.down?.falls, down = this.down?.falls, /* He may aim before his feet carry him: the picture goes back to his gun when they do, or as soon as he shoots. */ on = (lost || this.steps) && (!player.aiming || (!!down && this.sinceShot > 0.4)) && player.vehicle === null && !player.swimming && !player.stunt && !player.under && player.hooked === undefined; this.about = world;
-    f.update(dt, this.down, on, shown, [hand[0], hand[1]], this.position, this.around, player.aiming || Math.hypot(player.velocity[0], player.velocity[2]) > 2, this.hits(dt, lost, shown)); const k = f.much; if (!k) { this.turned = null; return 0; }
+    this.comes(dt, player, shown); const f = this.fallen, lost = player.stance === 'dead' || player.stance === 'downed' || !!player.floored || !!this.down?.falls, down = this.down?.falls, /* The game says for how many steps he still lies. The lens sets off before that, so that it is behind him when he can walk again, however long his body then takes to get up. */ left = (player.floored ?? 0) / 30, lying = player.stance === 'dead' || player.stance === 'downed' || left > GIVES, /* He may aim before his feet carry him: the picture goes back to his gun when they do, or as soon as he shoots. */ on = (lying || this.steps) && (!player.aiming || (!!down && this.sinceShot > 0.4)) && player.vehicle === null && !player.swimming && !player.stunt && !player.under && player.hooked === undefined; this.about = world;
+    f.update(dt, this.down, on, shown, [hand[0], hand[1]], this.position, this.around, player.aiming || (!left && Math.hypot(player.velocity[0], player.velocity[2]) > 2), this.hits(dt, lost, shown)); const k = f.much; if (!k) { this.turned = null; return 0; }
     for (let i = 0; i < 3; i++) this.position[i] = mix(this.position[i], f.place[i], k); {
       // Rather out of the middle for a moment than a whirl. Only the player's own hand turns the picture faster. Up and down comes first, that is where he falls to; what is left of the turn goes to the sides.
       const to = hand[0] + mix(this.glance, this.glance + wrap(f.yaw - hand[0] - this.glance), k), tilt = hand[1] - mix(this.bows, hand[1] - f.pitch, k), was = this.turned ?? [hand[0], to, hand[1], hand[1] - this.bows];
