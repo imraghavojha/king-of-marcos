@@ -119,3 +119,15 @@ test('a save carries it, and the same game comes out', () => {
   };
   assert.equal(play(true), play(false));
 });
+
+test('a new player in a vacated slot starts at normal pressure, including at a checkpoint', () => {
+  const g = make([], 2), member = config(7, 2).players[1];
+  g.tick();
+  easeOf(g, g.s.players[1]).grade = -0.8;
+  const saved = g.save();
+  g.leave(member.id);
+  assert.ok(g.join(member));
+  assert.equal(easeGap(g, g.s.players[1]), 1);
+  g.restore(saved);
+  assert.equal(easeGap(g, g.s.players[1]), 1);
+});
