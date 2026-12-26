@@ -1,0 +1,10 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  src/client/characters/broken.test.ts
+       who begins to walk with one of the first pictures of the recordings, or with none that fits, has a pose
+       'picture 0: he is at picture NaN'
+FAILS  src/client/characters/broken.test.ts
+       hips metres away from him are not handed on
+       The input did not match the regular expression /3\.0 m/. Input: 'no number in ground: drop.top'
+
+slowest: src/client/characters/broken.test.ts 2.4 s
+1 files: 3 pass, 2 fail, 0 skip, in 2 s with 4 at once
