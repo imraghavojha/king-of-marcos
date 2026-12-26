@@ -127,28 +127,26 @@ export class Parked {
   }
 
   // ------------------------------------------------------------ what a mission has left standing (api.ts)
-  private readonly left = new Map<string, { car: LeftCar; spot: Spot; moves: boolean; /** Pictures in which it has not moved. */ still: number; struck: boolean; /** Where it was a tick ago and is now. */ from: THREE.Matrix4; to: THREE.Matrix4; alpha: number }>();
+  private readonly left = new Map<string, { car: LeftCar; spot: Spot; moves: boolean; /** Pictures in which it has not moved. */ still: number; struck: boolean; }>();
   /** They are in no cell: nothing hits them and nothing walks round them. */
-  leave(cars: ReadonlyMap<string, LeftCar>, alpha: number): void {
+  leave(cars: ReadonlyMap<string, LeftCar>, ctx: ClientContext): void {
     for (const [name, had] of this.left) if (cars.get(name)?.model !== had.car.model) { this.redrawn(had.spot); this.stillMarks.move(had.spot.row, null); this.still.release(had.spot.row); this.left.delete(name); this.dirty = true; }
     for (const [name, car] of cars) {
+      car.place?.(ctx);
       let had = this.left.get(name);
       if (!had) {
         const model = this.library?.models.get(car.model), row = model && this.left.size < LEFT ? this.still.take(car.model) : -1; if (!model || row < 0) continue;
         const home = { x: 0, y: 0, z: 0, yaw: 0 }, spot: Spot = { id: -1, row, model, body: new THREE.Matrix4(), home, at: { ...home }, seed: car.seed, mood: car.mood ?? 0, born: model, scale: new THREE.Vector3(1, 1, 1), hosted: false, health: 100, burn: 0, blown: Infinity, slide: null, fire: null, due: 0 };
         this.dress(spot); const o = row * STILL.width * 4; this.still.data[o + 9] = car.dry ? 0.7 : 0.4; if (car.dry) this.still.data[o + 17] = -1;
-        spot.body.copy(car.body); this.place(spot); this.redrawn(spot); this.left.set(name, had = { car, spot, moves: false, still: 0, struck: false, from: car.body.clone(), to: car.body.clone(), alpha: 0 });
+        spot.body.copy(car.body); this.place(spot); this.redrawn(spot); this.left.set(name, had = { car, spot, moves: false, still: 0, struck: false });
       }
       had.car = car;
-      // Between the last two ticks, as the floor under it is drawn. Its shadow lies in the picture of what never moves. That is drawn anew where it
-      // sets off and where it has come to rest, not on the way.
-      if (!had.to.equals(car.body)) { had.from.copy(had.to); had.to.copy(car.body); } else if (alpha < had.alpha) had.from.copy(had.to);
-      had.alpha = alpha;
-      const { from, to, spot } = had; for (let i = 0; i < 16; i++) n.elements[i] = from.elements[i] + (to.elements[i] - from.elements[i]) * alpha;
-      const moved = !spot.body.equals(n); had.still = moved ? 0 : had.still + 1;
+      // Only the beginning and end of the motion change the static shadow.
+      const { spot } = had;
+      const moved = !spot.body.equals(car.body); had.still = moved ? 0 : had.still + 1;
       // It moves with the ticks, and there are more pictures than ticks: one picture without a step is not the end.
       if (moved && !had.moves) { had.moves = true; this.redrawn(spot); }
-      if (moved) { spot.body.copy(n); this.place(spot); } else if (had.moves && had.still > 20) { had.moves = false; this.redrawn(spot); }
+      if (moved) { spot.body.copy(car.body); this.place(spot); } else if (had.moves && had.still > 20) { had.moves = false; this.redrawn(spot); }
       if (!!car.struck !== had.struck) { had.struck = !!car.struck; if (car.struck) { this.dent(had.spot, v.fromArray(car.struck), 0.3); this.crack(had.spot, had.spot.model.part.get(car.struck[0] < 0 ? 'glassFL' : 'glassFR')!, 1); } }
     }
   }

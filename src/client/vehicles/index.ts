@@ -112,7 +112,7 @@ export function create(): VehiclesModule {
       const { weather } = ctx.environment, sun = (environment.solarDirection.value as THREE.Vector3).y;
       around.time += dt; around.cold = true; around.rain = environment.rain.value as number; around.night = sun < 0.07 || around.rain > 0.2 || weather === 'fog' ? 1 : 0;
       demo?.update(dt); follow(ctx, dt); train.update(dt, demo ? demo.machines : vehicles.machines, around.time, ground, puffs);
-      parked.leave(vehicles.left, ctx.alpha); parked.follow(dt, ctx.snapshot.parked, ctx.previous?.parked, ctx.alpha, ctx.camera.position); impacts.update(dt, ground); puffs.update(dt, ctx.environment.wind); aside(ctx, dt);
+      parked.leave(vehicles.left, ctx); parked.follow(dt, ctx.snapshot.parked, ctx.previous?.parked, ctx.alpha, ctx.camera.position); impacts.update(dt, ground); puffs.update(dt, ctx.environment.wind); aside(ctx, dt);
       pool.texture.needsUpdate = cars.size > 0 || parked.busy || train.busy;
       cull(ctx.camera, true);
     },
