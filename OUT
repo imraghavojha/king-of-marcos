@@ -1,0 +1,48 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+06-home-court, 4, seed 1: 10:24 finished
+06-home-court, 4, seed 2: 10:23 finished
+06-home-court, 4, seed 3: 9:05 finished
+06-home-court, 4, seed 4: 10:04 finished
+06-home-court, 4, seed 5: 10:26 finished
+06-home-court, 4, seed 6: 10:55 finished
+06-home-court, 1, seed 1: 9:56 finished
+06-home-court, 1, seed 2: 11:02 finished
+06-home-court, 1, seed 3: 10:24 finished
+06-home-court, 1, seed 4: 9:58 finished
+06-home-court, 1, seed 5: 11:08 finished
+06-home-court, 1, seed 6: 10:30 finished
+## 06-home-court, alone, 6 games (seed 1, 2, 3, 4, 5, 6)
+finished 6 of 6; 9:56 to 11:08 minutes; downs in ten minutes 0.0 (bar 1 to 2.5: TOO FEW); longest quiet 43 s in star at 9:43 (seed 2); put at the goal 0x; restarts 0x
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| yard | 6 | 0:35 to 0:39 | 65% | 0% | 2 s at 0:34 (seed 1) | 0 | 0.0 |
+| doors | 6 | 0:22 to 0:37 | 92% | 32% | 1 s at 0:38 (seed 6) | 1 | 0.0 |
+| keys | 6 | 0:11 to 0:31 | 100% | 28% | 0 s at 0:00 (seed 1) | 0 | 0.0 |
+| pens | 6 | 0:34 to 0:59 | 48% | 8% | 7 s at 1:59 (seed 1) | 7 | 0.0 |
+| out | 6 | 1:04 to 1:15 | 34% | 5% | 9 s at 2:52 (seed 6) | 0 | 0.0 |
+| missing | 6 | 0:46 to 1:14 | 31% | 3% | 21 s at 3:28 (seed 3) | 0 | 0.0 |
+| ready | 6 | 1:07 to 1:16 | 0% | 0% | 23 s at 5:30 (seed 6) | 0 | 0.0 |
+| board | 6 | 1:14 to 1:37 | 52% | 3% | 8 s at 6:43 (seed 6) | 15 | 0.0 |
+| dark | 6 | 1:06 to 1:20 | 59% | 5% | 9 s at 7:13 (seed 3) | 6 | 0.0 |
+| zero | 6 | 0:16 to 0:24 | 21% | 0% | 16 s at 8:38 (seed 6) | 0 | 0.0 |
+| roof | 6 | 0:39 to 0:53 | 15% | 0% | 23 s at 8:35 (seed 4) | 0 | 0.0 |
+| star | 6 | 0:42 to 1:37 | 0% | 0% | 43 s at 9:43 (seed 2) | 0 | 0.0 |
+
+## 06-home-court, 4 players, 6 games (seed 1, 2, 3, 4, 5, 6)
+finished 6 of 6; 9:05 to 10:55 minutes; downs in ten minutes 0.5 (bar 2 to 4.5: TOO FEW); longest quiet 43 s in star at 9:06 (seed 2); put at the goal 0x; restarts 0x
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| yard | 6 | 1:03 to 1:44 | 86% | 5% | 2 s at 0:00 (seed 1) | 7 | 0.0 |
+| doors | 6 | 0:07 to 0:19 | 55% | 3% | 4 s at 1:59 (seed 5) | 7 | 0.0 |
+| keys | 6 | 0:00 to 0:13 | 78% | 6% | 2 s at 2:03 (seed 5) | 22 | 0.0 |
+| pens | 6 | 0:20 to 0:33 | 97% | 16% | 3 s at 1:24 (seed 4) | 14 | 0.0 |
+| out | 6 | 0:57 to 1:04 | 41% | 4% | 8 s at 2:11 (seed 3) | 7 | 0.0 |
+| missing | 6 | 0:58 to 2:05 | 93% | 15% | 5 s at 3:18 (seed 6) | 28 | 1.8 |
+| ready | 6 | 0:56 to 1:22 | 24% | 7% | 16 s at 4:56 (seed 2) | 23 | 1.6 |
+| board | 6 | 1:05 to 1:22 | 48% | 4% | 6 s at 5:45 (seed 2) | 14 | 0.3 |
+| dark | 6 | 1:20 | 76% | 5% | 7 s at 7:05 (seed 5) | 4 | 0.0 |
+| zero | 6 | 0:17 to 0:30 | 54% | 3% | 15 s at 7:52 (seed 2) | 9 | 0.0 |
+| roof | 6 | 0:35 to 0:46 | 27% | 2% | 19 s at 8:12 (seed 2) | 4 | 0.0 |
+| star | 6 | 0:46 to 1:34 | 1% | 1% | 43 s at 9:06 (seed 2) | 4 | 0.4 |
