@@ -579,7 +579,7 @@ export class ChaseCamera {
     } return far;
   }
   /** Hips and head of the picture before, see context.ts. */
-  down: Down | null = null; private readonly fallen = new FallLens(); private turned: [hand: number, yaw: number, high: number, pitch: number] | null = null;
+  down: Down | null = null; private fallen = new FallLens(); private turned: [hand: number, yaw: number, high: number, pitch: number] | null = null;
   /** He is thrown, lies or gets up: then the other lens takes the picture over, and gives it back when he runs or aims. Returns how much of it. */
   private lies(dt: number, player: PlayerState, shown: Vec3, world: World | null, hand: number[]): number {
     this.comes(dt, player, shown); this.about = world;
@@ -626,13 +626,21 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
     this.drawnBack = ease(this.drawnBack, back, on ? 45 : 5, dt); this.lowers = ease(this.lowers, low, on ? 45 : 5, dt); if (this.lowers + this.drawnBack < 0.004) { this.lowers = this.drawnBack = 0; return false; }
     for (let i = 0; i < 3; i++) at[i] -= f[i] * this.drawnBack; const floor = surface(world, at[0], at[2], at[1] + 0.3) + 0.25; at[1] = Math.max(Math.min(at[1], floor), at[1] - this.lowers); return true;
   }
+  /** A checkpoint can replay the very same piece and hit ID. Forget the old fall and the player's override of that one shot. */
+  resetImpacts() {
+    this.strike = this.culprit = this.down = this.turned = null;
+    this.pushed = [0, 0];
+    this.finds = new Strikes();
+    this.blowLens = new BlowLens();
+    this.fallen = new FallLens();
+  }
   /** The big blow: where it is and when, see strikes.ts. The game says it before each picture, and so does whoever measures the lens. */
   strikes(course: Course | null | undefined, tick: number, feet: Vec3, dt: number): void { this.finds.poor = this.blowLens.poor; this.strike = this.finds.find(course, tick, feet, dt); this.course = course ?? null; }
   /** This mission has a lens of its own in its big moment: what it wants to be seen comes before the blow. */ own = false;
   /** What his mouse has turned since the last picture. */ private pushed: [number, number] = [0, 0];
   /** Who stands here hides what comes down, see near.ts. Empty as long as nothing does. */ hides(eye: Readonly<Vec3>): Vec3[] { return this.blowLens.before(eye, this.strike, this.apart > 0.5); }
   /** Metres to what comes down while the picture is about it, otherwise 0: the dust before it thins out. */ nearest(eye: Readonly<Vec3>): number { const s = this.strike; return s && (this.blowLens.much || this.apart > 0.5) ? Math.max(0, Math.hypot(s.at[0] - eye[0], s.at[1] - eye[1], s.at[2] - eye[2]) - s.radius * 0.5) : 0; }
-  strike: Strike | null = null; private course: Course | null = null; readonly finds = new Strikes(); private readonly blowLens = new BlowLens();
+  strike: Strike | null = null; private course: Course | null = null; finds = new Strikes(); private blowLens = new BlowLens();
   /** The lens goes where it sees him and what comes down. His hand, his gun and a scene that has a place of its own for the lens come first. Returns how much of the picture it has. */
   private blows(dt: number, player: PlayerState, shown: Vec3, world: World | null, hand: number[], base: { at: Vec3; yaw: number; pitch: number }): number {
     const f = this.blowLens, turned = this.pushed; this.pushed = [0, 0]; const may = world !== null && player.vehicle === null && !player.under && this.apart < 0.05 && !this.guide?.stands && !(this.own && this.guide) && !calm.matches; if (!may) { f.reset(); return 0; } this.about = world;

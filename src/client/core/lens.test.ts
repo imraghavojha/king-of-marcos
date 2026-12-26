@@ -188,3 +188,22 @@ test('along the front of a siege tower the lens at his shoulder stands before it
   }
   assert.ok(all > 1000 && inside < 0.05 * all && longest < 24, `in it in ${inside} of ${all} pictures, ${longest} on end`);
 });
+
+test('restoring a checkpoint lets the same falling tower enter the picture again', () => {
+  const camera = new ChaseCamera(), lens = new Lens(), p = man(), w = world([]);
+  const replay = (cancel: boolean) => {
+    camera.yaw = 0; camera.pitch = -0.08;
+    let seen = 0;
+    for (let frame = 0; frame < 210; frame++) {
+      if (cancel && frame >= 30 && frame < 42) camera.turn(0.075, 0);
+      const at: Vec3 = [0, 2, 8];
+      camera.strike = frame < 150 ? { id: 7, piece: 0, secs: (90 - frame) / 60, at, radius: 2.5, now: [at], soon: [at], lands: [at], within: () => false } : null;
+      camera.update(1 / 60, p, p.position, w, lens as unknown as THREE.PerspectiveCamera);
+      if (frame >= 90 && frame < 145 && sees(lens, at)) seen++;
+    }
+    return seen;
+  };
+  assert.ok(replay(true) < 10);
+  camera.resetImpacts();
+  assert.ok(replay(false) > 45);
+});
