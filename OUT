@@ -1,0 +1,9 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+file:///root/.cache/kom-run/1226-00020324-19262/tree/tools/lab/zz-gold.ts:19
+  const now = game.mission.acts [g.step].id;
+                                         ^
+
+TypeError: Cannot read properties of undefined (reading 'id')
+    at file:///root/.cache/kom-run/1226-00020324-19262/tree/tools/lab/zz-gold.ts:19:42
+
+Node.js v22.24.0
