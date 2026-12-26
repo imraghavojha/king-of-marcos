@@ -1,0 +1,66 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+
+10-epiphany, seed 1
+plays along       MISSED  light 100%, whistle 100%, falls 100%, bridge 100%, sinks 25%, planks 88%, down 83%
+  plays along: "sinks" in sight for 25% of the 18.4 s, more than half is needed
+looks away        MISSED  light 100%, whistle 100%, falls 66%, bridge 100%, sinks 24%, planks 100%, down 98%
+  looks away: "sinks" in sight for 24% of the 18.7 s, more than half is needed
+stops             MISSED  light 100%, whistle 100%, falls 100%, bridge 100%, sinks 26%, planks 99%, down 99%
+  stops: "sinks" in sight for 26% of the 18.7 s, more than half is needed
+runs back         may miss  light 100%, whistle 100%, falls 62%, bridge 70%, sinks 21%, planks 99%, down 56%
+  runs back: "sinks" in sight for 21% of the 19.6 s, more than half is needed
+shoots elsewhere  MISSED  light 54%, whistle 100%, falls 96%, bridge 16%, sinks 13%, planks 100%, down 100%   (refused to look at bridge, one each time is allowed)
+  shoots elsewhere: "sinks" in sight for 13% of the 18.6 s, more than half is needed
+goes down         MISSED  light 100%, whistle 100%, falls 81%, bridge 85%, sinks 22%, planks 100%, down 99%
+  goes down: after the fall in "light", "sinks" in sight for 22% of the 18.6 s, more than half is needed
+stays behind      MISSED  light 100%, 2nd: light 100%, whistle 100%, 2nd: whistle 100%, falls 92%, 2nd: falls 100%, bridge 62%, 2nd: bridge 100%, sinks 23%, 2nd: sinks 26%, planks 99%, 2nd: planks 100%, down 96%, 2nd: down 99%
+  stays behind: "sinks" in sight for 23% of the 19.4 s, more than half is needed
+  stays behind, second player: "sinks" in sight for 26% of the 19.4 s, more than half is needed
+
+10-epiphany, seed 2
+plays along       MISSED  light 100%, whistle 100%, falls 97%, bridge 60%, sinks 13%, planks 100%, down 83%
+  plays along: "sinks" in sight for 13% of the 18.0 s, more than half is needed
+looks away        MISSED  light 100%, whistle 100%, falls 68%, bridge 99%, sinks 23%, planks 99%, down 98%
+  looks away: "sinks" in sight for 23% of the 18.7 s, more than half is needed
+stops             MISSED  light 100%, whistle 100%, falls 97%, bridge 100%, sinks 27%, planks 99%, down 99%
+  stops: "sinks" in sight for 27% of the 18.7 s, more than half is needed
+runs back         may miss  light 100%, whistle 100%, falls 86%, bridge 85%, sinks 24%, planks 100%, down 45%   (refused to look at sinks, one each time is allowed)
+  runs back: "down" in sight for 45% of the 8.0 s, more than half is needed
+shoots elsewhere  MISSED  light 54%, whistle 100%, falls 100%, bridge 65%, sinks 9%, planks 97%, down 69%
+  shoots elsewhere: "sinks" in sight for 9% of the 18.8 s, more than half is needed
+goes down         MISSED  light 100%, whistle 100%, falls 68%, bridge 100%, sinks 15%, planks 98%, down 99%
+  goes down: after the fall in "light", "sinks" in sight for 15% of the 17.3 s, more than half is needed
+stays behind      MISSED  light 100%, 2nd: light 100%, whistle 100%, 2nd: whistle 100%, falls 94%, 2nd: falls 100%, bridge 93%, 2nd: bridge 100%, sinks 32%, 2nd: sinks 10%, planks 100%, 2nd: planks 98%, down 94%, 2nd: down 100%
+  stays behind: "sinks" in sight for 32% of the 19.4 s, more than half is needed
+  stays behind, second player: "sinks" in sight for 10% of the 19.4 s, more than half is needed
+
+10-epiphany, seed 3
+plays along       MISSED  light 100%, whistle 100%, falls 97%, bridge 100%, sinks 26%, planks 100%, down 95%
+  plays along: "sinks" in sight for 26% of the 18.6 s, more than half is needed
+looks away        MISSED  light 100%, whistle 100%, falls 66%, bridge 100%, sinks 25%, planks 99%, down 98%
+  looks away: "sinks" in sight for 25% of the 18.7 s, more than half is needed
+stops             MISSED  light 100%, whistle 100%, falls 97%, bridge 100%, sinks 26%, planks 100%, down 99%
+  stops: "sinks" in sight for 26% of the 18.7 s, more than half is needed
+runs back         may miss  light 100%, whistle 100%, falls 55%, bridge 100%, sinks 23%, planks 97%, down 60%
+  runs back: "sinks" in sight for 23% of the 18.6 s, more than half is needed
+shoots elsewhere  MISSED  light 54%, whistle 100%, falls 6%, bridge 7%, sinks 15%, planks 100%, down 91%   (refused to look at falls, one each time is allowed)
+  shoots elsewhere: "bridge" in sight for 7% of the 2.9 s, more than half is needed
+  shoots elsewhere: "sinks" in sight for 15% of the 18.2 s, more than half is needed
+goes down         MISSED  light 100%, whistle 100%, falls 99%, bridge 100%, sinks 18%, planks 100%, down 92%
+  goes down: after the fall in "light", "sinks" in sight for 18% of the 17.6 s, more than half is needed
+stays behind      MISSED  light 100%, 2nd: light 100%, whistle 99%, 2nd: whistle 100%, falls 100%, 2nd: falls 100%, bridge 83%, 2nd: bridge 100%, sinks 34%, 2nd: sinks 10%, planks 95%, 2nd: planks 99%, down 88%, 2nd: down 100%
+  stays behind: "sinks" in sight for 34% of the 19.4 s, more than half is needed
+  stays behind, second player: "sinks" in sight for 10% of the 19.4 s, more than half is needed
+
+Seen by six of seven, only the impatient one (runs back) may miss it, in two of three seeds (1, 2, 3):
+10-epiphany: NO
+  NO   sinks: seen by 0, 1, 0 of 7. In sight for plays along 25% (seed 1), 13% (seed 2), 26% (seed 3); looks away 24% (seed 1), 23% (seed 2), 25% (seed 3); stops 26% (seed 1), 27% (seed 2), 26% (seed 3); runs back 21% (seed 1), 23% (seed 3); shoots elsewhere 13% (seed 1), 9% (seed 2), 15% (seed 3); goes down 22% (seed 1), 15% (seed 2), 18% (seed 3); stays behind 23% (seed 1), 10% (seed 2), 10% (seed 3)
+  yes  light 7/7/7, whistle 7/7/7, falls 7/7/7, bridge 7/7/6, planks 7/7/7, down 7/6/7
+
+First hit and finish, which nobody may miss:
+10-epiphany: whistle 7/7/7; planks 7/7/7
+
+Something within 1.5 m of the lens that covers a third of the player or a quarter of what matters: under 5% of a step's pictures in two of three seeds. Only a report, it fails nothing:
+10-epiphany: all steps under
+  under light 0%/0%/0% (there 94%), whistle 0%/0%/0% (there 100%), falls 0%/0%/1% (there 90%), bridge 0%/0%/0% (there 90%), sinks 0%/0%/0% (there 32%), planks 4%/2%/3% (there 100%), down 5%/5%/5% (there 97%)
+Only what the simulation knows is counted. Things that are only drawn (ropes, curtains, dust, smoke, flags) can hide the picture and are not in these numbers.
