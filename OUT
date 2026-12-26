@@ -1,0 +1,139 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+state without, board.ts 3250498222 20215
+seed 5 713 s
+seed 6 684 s
+seed 7 665 s
+seed 8 670 s
+GAME 06-home-court ordinary 4 seed 5: finished 713 s, downs 4, restarts 0, put at the goal 0
+  0 yard: health 100,100,100,100, rounds 135/135,135/135,135/135,135/135
+  73 keys: health 100,100,100,66, rounds 79/135,87/135,71/135,81/135
+  73 pens: health 100,100,100,66, rounds 79/135,87/135,71/135,81/135
+  104 out: health 100,76,100,100, rounds 71/135,52/135,73/135,79/135
+  169 missing: health 100,100,100,83, rounds 55/135,31/135,57/135,50/135
+    9 BROUGHT 1 by the game to 639,-36,147, scene -
+  245 ready: health 49,8,100,83, rounds 18/135,14/135,4/135,8/135
+    11 DOWN 2 at 607,-36,116 rounds 0/135 pistol 0, men within 5 m 3, 15 m 6, 30 m 9, after them 12 of 31, fade: 3.8 feed/penitent 18 | 4.8 feed/crossbowman 34 | 4.8 feed/penitent 11 | 9.3 feed/spearman 3 | 10.6 feed/spearman 25 | 10.8 feed/penitent 9
+    55 DOWN 1 at 582,-33,78 rounds 53/135 pistol 15, men within 5 m 0, 15 m 0, 30 m 1, after them 2 of 25, fade: 16.3 dogs/dog 12 | 17.3 dogs/dog 12 | 4.0 van/levy 17 | 4.1 van/levy 17 | 30.9 feed/crossbowman 24 | 47.0 feed/crossbowman 34 | 54.6 feed/crossbowman 8
+  329 board: health 49,78,78,83, rounds 13/135,53/135,45/135,2/135
+    98 BROUGHT 1 by the game to 598,-25,85, scene -
+    98 BROUGHT 2 by the game to 599,-25,85, scene -
+    98 BROUGHT 3 by the game to 601,-25,85, scene -
+  477 dark: health 100,66,100,80, rounds 27/135,45/135,8/135,8/135
+  557 zero: health 38,83,100,100, rounds 0/135,30/135,15/135,0/135
+    11 DOWN 1 at 574,-29,85 rounds 6/135 pistol 6, men within 5 m 0, 15 m 11, 30 m 12, after them 12 of 30, rest: 92.0 siege0/crossbowman 34 | 78.5 night8/levy 17 | 3.6 night8/levy 17 | 5.4 night8/levy 17 | 7.0 night8/manAtArms 17 | 8.7 night8/levy 17 | 10.5 night8/levy 15
+    24 DOWN 0 at 581,-33,85 rounds 1/135 pistol 1, men within 5 m 1, 15 m 9, 30 m 10, after them 18 of 30, rest: 47.8 board/street/crossbowman 34 | 66.8 night7/crossbowman 34 | 67.5 night8/spearman 11 | 69.5 night6/manAtArms 17 | 6.2 night6/levy 17 | 9.7 night6/manAtArms 17 | 23.9 night6/levy 16
+  606 roof: health 78,44,44,15, rounds 9/135,11/135,1/135,0/135
+  639 star: health 100,10,44,100, rounds 13/135,0/135,15/135,13/135
+  713 end: health 100,10,100,100, rounds 13/135,0/135,60/135,13/135
+  yard hurt by north/crossbowman 34
+  pens hurt by dogs/dog 24
+  out hurt by called/cross/crossbowman 17
+  missing hurt by feed/crossbowman 58, van/levy 34, called/look1/levy 34, feed/levy 17
+  ready hurt by feed/crossbowman 66, feed/penitent 38, feed/spearman 28
+  board hurt by board/street/crossbowman 102, siege1/crossbowman 68, siege0/crossbowman 68, feed/crossbowman 34, board/street/spearman 17, board/street/levy 3
+  dark hurt by night7/crossbowman 68, feed/crossbowman 34, feed/spearman 17, night6/manAtArms 17, night8/levy 17, night8/spearman 11
+  zero hurt by night6/levy 84, night8/levy 83, night6/manAtArms 68, night9/crossbowman 68, night8/manAtArms 17
+  roof hurt by night8/crossbowman 34
+  took pens ammo 1, pens heal 1, out heal 1, missing ammo 1, ready ammo 2, board heal 6, board ammo 14, dark ammo 8, dark heal 4, zero ammo 8, roof ammo 5, roof heal 2, star ammo 1, star heal 1
+GAME 06-home-court ordinary 4 seed 6: finished 684 s, downs 3, restarts 0, put at the goal 0
+  0 yard: health 100,100,100,100, rounds 135/135,135/135,135/135,135/135
+  80 doors: health 83,83,100,49, rounds 105/135,114/135,116/135,95/135
+  90 keys: health 83,83,100,49, rounds 105/135,114/135,115/135,92/135
+  111 pens: health 83,45,100,49, rounds 94/135,108/135,112/135,65/135
+    20 DOWN 0 at 601,-36,39 rounds 81/135 pistol 4, men within 5 m 3, 15 m 11, 30 m 22, after them 32 of 28, build: 17.0 feed/hookman 10 | 17.5 feed/hookman 10 | 18.0 feed/hookman 10 | 18.5 feed/hookman 10 | 19.0 feed/hookman 10 | 19.5 feed/hookman 10 | 20.0 feed/hookman 2
+    63 DOWN 2 at 592,-36,70 rounds 85/100 pistol 9, men within 5 m 0, 15 m 4, 30 m 13, after them 16 of 32, build: 34.9 dogs/crossbowman 34 | 54.1 feed/crossbowman 34 | 63.1 feed/crossbowman 32
+  203 out: health 21,66,45,83, rounds 58/135,74/135,89/135,2/135
+    46 DOWN 0 at 600,-36,146 rounds 42/100 pistol 8, men within 5 m 0, 15 m 1, 30 m 2, after them 8 of 25, rest: 18.0 feed/hookman 10 | 18.5 feed/hookman 10 | 19.0 feed/hookman 10 | 19.5 feed/hookman 10 | 20.0 feed/hookman 2 | 78.1 feed/crossbowman 24 | 46.4 called/cross/crossbowman 21
+  266 missing: health 78,44,45,59, rounds 51/135,58/135,64/135,10/135
+  312 ready: health 78,44,11,42, rounds 44/135,47/135,46/135,0/135
+  408 board: health 44,100,11,42, rounds 84/135,82/135,38/135,38/135
+  487 dark: health 100,100,100,100, rounds 84/135,82/135,45/135,66/135
+  567 zero: health 100,100,83,83, rounds 40/135,51/135,27/135,0/135
+  583 roof: health 100,100,83,83, rounds 40/135,51/135,27/135,0/135
+  619 star: health 100,100,100,83, rounds 40/135,50/135,26/135,0/135
+  684 end: health 100,100,100,83, rounds 40/135,50/135,26/135,0/135
+  yard hurt by mess/levy 51, towers/crossbowman 34
+  keys hurt by bread/porter 38
+  pens hurt by feed/crossbowman 90, feed/hookman 83, dogs/crossbowman 34, feed/spearman 17, feed/levy 17, south/sergeant 17
+  out hurt by called/cross/crossbowman 45, called/scent0/levy 34
+  missing hurt by called/scent0/crossbowman 34, van/levy 17
+  ready hurt by called/look0/crossbowman 34
+  dark hurt by siege2/crossbowman 68, night5/crossbowman 34, night2/sergeant 17, west/penitent 17
+  took pens heal 2, pens ammo 1, pens pumpShotgun 1, out ammo 1, out pumpShotgun 1, ready ammo 3, ready heal 1, board ammo 2, board heal 3, dark ammo 3, dark heal 3, roof heal 1
+GAME 06-home-court ordinary 4 seed 7: finished 665 s, downs 5, restarts 0, put at the goal 0
+  0 yard: health 100,100,100,100, rounds 135/135,135/135,135/135,135/135
+  62 doors: health 55,100,100,83, rounds 127/135,125/135,127/135,103/135
+  68 keys: health 55,100,100,83, rounds 127/135,125/135,127/135,98/135
+  68 pens: health 55,100,100,83, rounds 127/135,125/135,127/135,98/135
+  111 out: health 21,100,100,48, rounds 86/135,118/135,121/135,79/135
+  177 missing: health 21,100,66,100, rounds 46/135,112/135,99/135,72/135
+    11 DOWN 0 at 615,-36,138 rounds 38/100 pistol 15, men within 5 m 0, 15 m 8, 30 m 14, after them 15 of 27, build: 37.3 towers/crossbowman 34 | 37.5 north/crossbowman 11 | 27.8 bread/crossbowman 34 | 10.7 called/look0/crossbowman 21
+    41 DOWN 0 at 621,-36,138 rounds 15/110 pistol 12, men within 5 m 0, 15 m 4, 30 m 8, after them 8 of 32, build: 37.3 towers/crossbowman 34 | 37.5 north/crossbowman 11 | 27.8 bread/crossbowman 34 | 10.7 called/look0/crossbowman 21 | 36.1 called/look0/crossbowman 34 | 39.2 feed/crossbowman 34 | 41.3 shift1/crossbowman 10
+    44 DOWN 3 at 620,-36,134 rounds 18/110 pistol 12, men within 5 m 0, 15 m 1, 30 m 7, after them 7 of 26, build: 28.1 feed/spearman 17 | 42.3 feed/penitent 18 | 16.9 called/scent0/crossbowman 34 | 19.0 called/look0/crossbowman 24 | 30.7 feed/spearman 17 | 37.0 shift1/crossbowman 24 | 43.7 feed/manAtArms 1
+    46 DOWN 2 at 620,-36,135 rounds 57/135 pistol 6, men within 5 m 0, 15 m 1, 30 m 6, after them 6 of 21, build: 26.4 feed/hookman 11 | 38.8 called/cross/crossbowman 34 | 14.8 called/look0/crossbowman 24 | 30.4 feed/penitent 17 | 45.9 called/look0/crossbowman 25
+  267 ready: health 68,10,44,27, rounds 11/135,61/135,34/135,28/135
+  378 board: health 26,10,10,100, rounds 4/135,89/135,23/135,37/135
+    48 BROUGHT 0 by the game to 597,-25,85, scene -
+    48 BROUGHT 1 by the game to 598,-25,85, scene -
+    48 BROUGHT 2 by the game to 599,-25,85, scene -
+  476 dark: health 100,100,100,100, rounds 19/135,52/135,10/135,35/135
+    78 DOWN 1 at 584,-36,82 rounds 34/135 pistol 7, men within 5 m 1, 15 m 5, 30 m 15, after them 19 of 18, fade: 44.6 siege0/manAtArms 17 | 46.8 board/street/levy 38 | 59.1 flood2/levy 30 | 61.6 flood1/levy 6 | 69.6 night8/crossbowman 34 | 73.8 night8/crossbowman 34 | 77.9 night8/crossbowman 32
+  556 zero: health 100,0,100,100, rounds 5/135,34/135,11/135,6/135
+  577 roof: health 100,78,100,100, rounds 5/135,34/135,10/135,4/135
+  614 star: health 100,100,100,100, rounds 4/135,34/135,10/135,4/135
+  665 end: health 100,100,100,100, rounds 4/135,34/135,10/135,4/135
+  yard hurt by towers/crossbowman 34, pool/levy 17, north/crossbowman 11
+  pens hurt by bread/crossbowman 34, feed/penitent 18, feed/spearman 17, feed/hookman 11
+  out hurt by called/cross/crossbowman 34
+  missing hurt by feed/crossbowman 187, called/look0/crossbowman 162, feed/penitent 51, called/scent0/crossbowman 34, shift1/crossbowman 34, feed/spearman 17, feed/manAtArms 1
+  ready hurt by feed/crossbowman 34, feed/spearman 25, hornman/levy 17
+  board hurt by board/street/levy 38, flood2/levy 30, siege0/manAtArms 17, flood1/levy 6
+  dark hurt by night8/crossbowman 100, night3/manAtArms 17, night5/manAtArms 17
+  took pens heal 1, out heal 1, missing pumpShotgun 1, missing huntingRifle 2, ready ammo 2, ready heal 1, board ammo 4, board heal 4, dark ammo 2, dark heal 2, roof heal 1
+GAME 06-home-court ordinary 4 seed 8: finished 670 s, downs 5, restarts 0, put at the goal 0
+  0 yard: health 100,100,100,100, rounds 135/135,135/135,135/135,135/135
+  59 doors: health 66,66,100,100, rounds 108/135,104/135,127/135,97/135
+  59 keys: health 66,66,100,100, rounds 108/135,104/135,127/135,97/135
+  65 pens: health 32,66,100,66, rounds 103/135,102/135,126/135,89/135
+  125 out: health 32,100,12,46, rounds 65/135,79/135,64/135,29/135
+  186 missing: health 32,100,12,46, rounds 62/135,75/135,60/135,23/135
+    17 BROUGHT 2 by the game to 640,-36,147, scene -
+    25 DOWN 2 at 626,-36,145 rounds 19/110 pistol 7, men within 5 m 1, 15 m 1, 30 m 4, after them 10 of 32, rest: 35.8 feed/penitent 18 | 36.7 dogs/spearman 25 | 37.8 feed/crossbowman 34 | 38.1 feed/spearman 11 | 24.5 called/scent0/crossbowman 12
+    26 DOWN 0 at 601,-36,144 rounds 44/100 pistol 7, men within 5 m 8, 15 m 13, 30 m 16, after them 18 of 26, rest: 38.7 north/crossbowman 34 | 3.5 bread/crossbowman 34 | 22.6 feed/penitent 17 | 26.5 feed/crossbowman 15
+    43 DOWN 3 at 617,-35,145 rounds 15/110 pistol 0, men within 5 m 0, 15 m 0, 30 m 2, after them 5 of 26, rest: 5.4 towers/crossbowman 34 | 11.9 feed/penitent 3 | 58.7 west/penitent 17 | 32.9 called/scent0/crossbowman 34 | 43.1 called/scent0/crossbowman 24
+  300 ready: health 61,49,4,11, rounds 14/135,24/135,2/135,3/135
+    33 DOWN 2 at 587,-36,81 rounds 0/110 pistol 0, men within 5 m 0, 15 m 0, 30 m 2, after them 3 of 21, rest: 36.7 dogs/spearman 25 | 37.8 feed/crossbowman 34 | 38.1 feed/spearman 11 | 24.5 called/scent0/crossbowman 12 | 91.1 host2/levy 17 | 102.9 feed/crossbowman 24 | 33.2 feed/crossbowman 4
+  375 board: health 61,49,78,23, rounds 4/135,30/135,5/135,30/135
+    38 BROUGHT 1 by the game to 598,-25,85, scene -
+    38 BROUGHT 3 by the game to 601,-25,85, scene -
+  463 dark: health 100,100,100,100, rounds 43/135,9/135,16/135,30/135
+  543 zero: health 100,100,66,100, rounds 1/135,2/135,0/135,45/135
+    15 DOWN 2 at 607,-36,82 rounds 0/110 pistol 0, men within 5 m 3, 15 m 6, 30 m 21, after them 22 of 32, fade: 102.9 feed/crossbowman 24 | 33.2 feed/crossbowman 4 | 41.1 night3/crossbowman 34 | 10.7 night8/spearman 25 | 12.2 night9/manAtArms 3 | 12.8 night8/spearman 25 | 15.3 night8/crossbowman 13
+  561 roof: health 100,83,0,66, rounds 13/135,15/135,0/110,1/135
+  628 star: health 100,66,100,42, rounds 12/135,15/135,13/110,12/135
+  670 end: health 100,66,100,42, rounds 12/135,15/135,13/110,12/135
+  yard hurt by north/crossbowman 34, towers/crossbowman 34
+  keys hurt by bread/crossbowman 34, towers/crossbowman 34
+  pens hurt by feed/crossbowman 68, dogs/spearman 25, feed/penitent 21, south/sergeant 17, west/penitent 17, feed/hookman 11, feed/spearman 11
+  missing hurt by feed/crossbowman 107, called/scent0/crossbowman 70, feed/penitent 17, feed/spearman 17, host2/levy 17, feed/levy 17
+  ready hurt by feed/crossbowman 4
+  board hurt by board/street/levy 17
+  dark hurt by night3/crossbowman 34, night5/crossbowman 34, night3/manAtArms 17, night2/manAtArms 17, night7/levy 17
+  zero hurt by night8/spearman 50, night9/crossbowman 34, night9/manAtArms 20, night8/crossbowman 13
+  roof hurt by night9/crossbowman 24, torch4/levy 17
+  took pens ammo 1, pens heal 2, missing pumpShotgun 1, missing ammo 2, missing huntingRifle 2, ready ammo 2, ready huntingRifle 1, board ammo 3, board heal 4, dark ammo 6, dark heal 2, zero ammo 2, roof ammo 9, roof huntingRifle 1, roof heal 1
+
+SUM 06-home-court ordinary 4: 4 games, finished 4, mean 683 s, downs in ten minutes 0.93 (whole crew 3.73), restarts 0, most in one act of one game 0, put at the goal 0
+SUM   yard: 68 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   keys: 7 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   pens: 57 s, downs 2, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   out: 64 s, downs 1, restarts 0, longest dry 10 s, over ten seconds in 0 games
+SUM   missing: 82 s, downs 7, restarts 0, longest dry 10 s, over ten seconds in 0 games
+SUM   ready: 91 s, downs 3, restarts 0, longest dry 10 s, over ten seconds in 0 games
+SUM   board: 103 s, downs 0, restarts 0, longest dry 10 s, over ten seconds in 0 games
+SUM   dark: 80 s, downs 1, restarts 0, longest dry 10 s, over ten seconds in 0 games
+SUM   zero: 26 s, downs 3, restarts 0, longest dry 22 s, over ten seconds in 2 games
+SUM   roof: 43 s, downs 0, restarts 0, longest dry 10 s, over ten seconds in 0 games
+SUM   star: 58 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   end: 0 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   doors: 4 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
