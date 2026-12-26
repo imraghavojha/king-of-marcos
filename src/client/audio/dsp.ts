@@ -5,6 +5,8 @@
 
 /** Doubles in one command. The first is what to do, the second usually the voice. */
 export const SIZE = 20;
+// Word 18 was reserved. Keep the ring size and reset the tag on every voice reuse.
+export const FOCUS = { crash: 1, request: 2, rescue: 3 } as const;
 export const OP = { start: 1, aim: 2, move: 3, rate: 4, stop: 5, ear: 6, room: 7, set: 8, burst: 9 } as const;
 /** How a voice gets its place. flat: inside the head. pan: left and right. near: also the delay and the shadow of a head. */
 export const FLAT_MODE = 0, PAN_MODE = 1, NEAR_MODE = 2;
@@ -20,7 +22,7 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
 
   interface Take { a: Int16Array; b: Int16Array | null; n: number }
   class Voice {
-    on = false; take: Take | null = null; slot = -1; begin = 0; bus = 1; mode = 0;
+    focus = 0; on = false; take: Take | null = null; slot = -1; begin = 0; bus = 1; mode = 0;
     p = 0; rate = 1; rateTo = 1; loopFrom = 0; loopTo = 0; last = Infinity;
     /** Level, send and filter: where they are and where they go. `k` is how much of the way in one block. */
     level = 0; levelTo = 0; send = 0; sendTo = 0; cut = 1; cutTo = 1; k = 1; stopping = false; waited = 0;
@@ -28,6 +30,8 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
     gl = 0; gr = 0; gs = 0; ha = 1; lag = 0; fresh = true;
     y1 = 0; y2 = 0; q1 = 0; q2 = 0; h1 = 0;
   }
+  let request: Voice | undefined, rescue: Voice | undefined;
+  let crashGain = 1, crowdGain = 1;
   const voices = Array.from({ length: options.voices }, () => new Voice());
   const takes = new Map<number, Take>();
   const L: Float32Array[] = [], R: Float32Array[] = [], used = new Uint8Array(ALL), wet = new Float32Array(N);
@@ -223,15 +227,17 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
     const near = v.mode === 2, flat = v.mode === 0;
     // Where it is heard. A voice that moves is worked out once a block and drawn as a straight line between.
     v.level += (v.levelTo - v.level) * v.k; v.send += (v.sendTo - v.send) * v.k; v.cut += (v.cutTo - v.cut) * v.k; v.rate += (v.rateTo - v.rate) * 0.06;
-    let gl = v.level, gr = v.level, lag = 0, shade = 1;
+    const close = v.focus === FOCUS.rescue;
+    const level = v.level * (v.focus === FOCUS.crash ? crashGain : v.bus === BUS.voice ? crowdGain : 1);
+    let gl = level, gr = level, lag = 0, shade = 1;
     if (!flat) {
       v.x += (v.tx - v.x) * v.km; v.y += (v.ty - v.y) * v.km; v.z += (v.tz - v.z) * v.km;
       const dx = v.x - ex, dy = v.y - ey, dz = v.z - ez, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
       // Something in your lap has no side.
-      const side = d < 0.05 ? 0 : ((dx * rx + dy * ry + dz * rz) / d) * Math.min(1, d / 0.8);
+      const side = d < 0.05 ? 0 : ((dx * rx + dy * ry + dz * rz) / d) * Math.min(close ? 0.4 : 1, d / 0.8);
       if (near) { const e = side * 0.86; gl *= Math.sqrt((1 - e) / 2); gr *= Math.sqrt((1 + e) / 2); lag = side * HEAD; const c = side < 0 ? -side : side; shade = c < 0.12 ? 1 : 1 - 0.72 * c; } else { gl *= Math.sqrt((1 - side) / 2); gr *= Math.sqrt((1 + side) / 2); }
     }
-    const gs = v.level * v.send * UNIT; gl *= UNIT; gr *= UNIT;
+    const gs = close ? 0 : level * v.send * UNIT; gl *= UNIT; gr *= UNIT;
     if (v.fresh) { v.fresh = false; v.gl = gl; v.gr = gr; v.gs = gs; v.lag = lag; v.ha = shade; }
     const n = to - from, il = (gl - v.gl) / n, ir = (gr - v.gr) / n, is = (gs - v.gs) / n, a = take.a, b = take.b, rate = v.rate;
     let p = v.p, cl = v.gl, cr = v.gr, cs = v.gs;
@@ -283,6 +289,9 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
     const op = c[o], v = voices[c[o + 1]];
     if (op === OP.start) {
       v.on = true; v.slot = c[o + 2]; v.take = takes.get(v.slot) ?? null; v.begin = c[o + 3]; v.rate = v.rateTo = c[o + 4]; v.loopFrom = c[o + 5]; v.loopTo = c[o + 6]; v.p = c[o + 7]; v.bus = c[o + 8]; v.mode = c[o + 9];
+      v.focus = c[o + 18];
+      if (v.focus === FOCUS.request) request = v;
+      if (v.focus === FOCUS.rescue) rescue = v;
       v.levelTo = c[o + 10]; v.cut = v.cutTo = coefficient(Math.min(21000, c[o + 11] * 1.55)); v.send = v.sendTo = c[o + 12]; const fade = c[o + 13]; v.level = fade > 0 ? 0 : v.levelTo; v.k = pace(fade || 0.03);
       v.x = v.tx = c[o + 14]; v.y = v.ty = c[o + 15]; v.z = v.tz = c[o + 16]; v.km = 1; v.last = c[o + 17] || Infinity; v.y1 = v.y2 = v.q1 = v.q2 = v.h1 = 0; v.fresh = true; v.stopping = false; v.waited = 0;
     } else if (op === OP.aim) { if (!v.stopping) { v.levelTo = c[o + 2]; v.k = pace(c[o + 5]); } v.cutTo = coefficient(Math.min(21000, c[o + 3] * 1.55)); v.sendTo = c[o + 4]; }
@@ -297,6 +306,12 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
   let now = 0;
   function render(l: Float32Array, r: Float32Array, frame: number) {
     now = frame;
+    // Friends schedule calls 80 ms ahead. Ease ongoing impacts down 60 ms before the first vowel.
+    const asking = set.voices > 0 && request?.on && !request.stopping && request.focus === FOCUS.request &&
+      frame >= request.begin - RATE * 0.06 && frame < request.begin + RATE * 0.5;
+    const helping = set.voices > 0 && rescue?.on && !rescue.stopping && rescue.focus === FOCUS.rescue && frame >= rescue.begin;
+    crashGain += ((asking ? 0.66834 : 1) - crashGain) * pace(asking ? 0.008 : 0.065); // −3.5 dB
+    crowdGain += ((helping ? 0.56234 : 1) - crowdGain) * pace(helping ? 0.012 : 0.09); // −5 dB
     for (let q = 0; q < ALL; q++) if (used[q]) { L[q].fill(0); R[q].fill(0); used[q] = 0; }
     if (wetUsed) { wet.fill(0); wetUsed = false; }
     for (let i = 0; i < voices.length; i++) {
