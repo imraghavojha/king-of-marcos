@@ -14,6 +14,9 @@ import fireUrl from './fire.png';
 const FRAMES=32, SECONDS={earth:2.6,fire:2.4}, POWER=1.75;
 export type BurstKind=keyof typeof SECONDS;
 
+// The fine material suspended in the air reflects more light than the wet clods still on the ground.
+const fines=new T.Color(0xb6a58f);
+
 class Burst {
   pos=new T.Vector3(); tint=new T.Color();
   age=0; life=0; size=0; rate=1; variant=0; flip=1; heat=0; body=1;
@@ -35,6 +38,7 @@ class Sheet {
   private readonly state:T.InstancedBufferAttribute;
   private readonly tint:T.InstancedBufferAttribute;
   private readonly morph:T.InstancedBufferAttribute;
+  private readonly origin?:T.InstancedBufferAttribute;
   private cursor=0;
   readonly kind:BurstKind;
   constructor(ctx:ClientContext,kind:BurstKind,url:string,side:T.UniformNode<'float',number>) {
@@ -46,6 +50,10 @@ class Sheet {
     this.state=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
     this.tint=new T.InstancedBufferAttribute(new Float32Array(most*3),3).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
     this.morph=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
+    if(kind==='earth'&&api) {
+      this.origin=new T.InstancedBufferAttribute(new Float32Array(most*3),3).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
+      geo.setAttribute('burstOrigin',this.origin);
+    }
     geo.setAttribute('burstMorph',this.morph);
     geo.setAttribute('burstState',this.state);
     geo.setAttribute('burstTint',this.tint);
@@ -66,7 +74,7 @@ class Sheet {
     const tint=attribute('burstTint','vec3');
     // The core of the bake is close to nothing. Real dust passes light on inside, so it never is.
     const toSun=smoothstep(-.05,.62,through).mul(.86).add(.14);
-    const lit=api?api.smokeLight(tint,toSun):tint.mul(through.mul(1.2).add(.15));
+    const lit=api?api.smokeLight(tint,toSun,this.origin?attribute('burstOrigin','vec3'):undefined):tint.mul(through.mul(1.2).add(.15));
     const mat=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false});
     mat.name=`burst ${kind}`; mat.lights=false; mat.userData.lean={kind:kind==='fire'?'fireball':'burst',map:sheet.map};
     if(kind==='fire') {
@@ -101,6 +109,7 @@ class Sheet {
     const b=this.slots[this.cursor];
     this.cursor=(this.cursor+1)%this.slots.length;
     b.pos.fromArray(pos); b.tint.setHex(tint);
+    if(this.kind==='earth')b.tint.lerp(fines,.74);
     b.size=size; b.age=-delay; b.heat=heat; b.body=body;
     b.variant=seed>>>1&1; b.flip=seed&1?1:-1;
     // What is larger takes longer, as the square root of its size.
@@ -134,10 +143,13 @@ class Sheet {
       this.morph.setXYZW(n,grows**-part,grows**(1-part),b.body*(fire?1-.5*T.MathUtils.smoothstep(gone,.55,1):1-.5*open)*behind(b.pos),1-open);
       this.state.setXYZW(n,b.variant*FRAMES+picture,b.heat,fire?1-gone:Math.min(1,left*2.6)*(1-.72*open),fire?b.flip*Math.max(.25,reach(this.kind,t)):b.flip);
       this.tint.setXYZ(n,b.tint.r,b.tint.g,b.tint.b);
+      // The two sheets turn with the lens. Both take light at chest height over the same patch of ground.
+      this.origin?.setXYZ(n,b.pos.x,b.pos.y+1.45,b.pos.z);
       n++;
       b.age+=dt;
     }
     this.mesh.count=n; this.mesh.visible=n>0;
+    if(n&&this.origin)this.origin.needsUpdate=true;
     if(n)this.state.needsUpdate=this.morph.needsUpdate=this.tint.needsUpdate=this.mesh.instanceMatrix.needsUpdate=true;
   }
 }
