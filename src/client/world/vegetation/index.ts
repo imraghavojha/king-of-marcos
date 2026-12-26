@@ -11,6 +11,7 @@ import { plantMaterial, renderApi, shared, terrainApi, type Node } from './mater
 import { Particles } from './particles.ts';
 import { standIn, type StandIn } from './standin.ts';
 import { TIERS } from './tiers.ts';
+import { walkCrowns } from './walks.ts';
 import { healTrodden } from './trodden.ts';
 import { nearTrunks, readTrunks, type Trunks } from './trunks.ts';
 
@@ -37,6 +38,7 @@ export function create(): Vegetation {
       batch = new PlantBatch(plants, instances, tier, damage, { bark: plantMaterial('bark', textures, damage.texture), leaf: plantMaterial('leaf', textures, damage.texture) }, webgpu);
       const atlas = bakeImpostors(ctx.renderer, plants, textures, tier.frame); self.atlas = atlas; far = new Impostors(plants, instances, tier, atlas, webgpu); damage.onTouched = (i) => far.setWidth(i, 0);
       grass = new Grass(cover, instances, plants, tier, foliage, 15, ground); void terrainApi.then((api) => { const at = (ctx.level?.world.ground ?? api?.ground?.()) as { surfaceAt(x: number, z: number, layer: string): string; heightAt(x: number, z: number, layer: string): number; materialAt(x: number, z: number): number } | undefined; if (at && (!ctx.params.has('only') || ctx.params.get('only')!.includes('terrain'))) grass.useSoil((x, z) => { const s = at.surfaceAt(x, z, 'ground'); return s === 'grass' ? (at.materialAt(x, z) === 5 ? 1 : 0) : s === 'foliage' ? 2 : s === 'dirt' || s === 'mud' ? 3 : 4; }, (x, z) => at.heightAt(x, z, 'ground')); }); batch.mainCamera = far.mainCamera = ctx.camera;
+      batch.crowns = walkCrowns(instances.data, instances.trees, plants.variants, ctx.level?.world.ground);
       group.add(...batch.meshes, far.mesh, ...grass.meshes, particles.solid, particles.glow); ctx.scene.add(group); batch.sift(ctx.scene);
       // Whatever is first drawn in the middle of play must already be on the graphics chip.
       for (const t of new Set([damage.texture, ...[...batch.meshes, far.mesh].flatMap((m) => { const b = m as Node; return [b._matricesTexture, b._indirectTexture]; })])) if (t) ctx.renderer.initTexture(t);
