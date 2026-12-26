@@ -1,7 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { court, front4 } from './places.ts';
+import { cos, court, front4, LANE, MOUTH, O, sin } from './places.ts';
 
 
 // The ones who flee. Model: the street in The Last of Us, where nobody stands. Between the passage and the shutter eight to twelve
@@ -10,16 +10,18 @@ import { court, front4 } from './places.ts';
 const Y = -32.2;
 /** `room`: how far beside this point the middle of somebody may be before a wall, a rail or a car is there. Without it there is plenty. */
 type Spot = [x: number, z: number, room?: number];
+/** Past the last row of cars and onto the grass. The turn at the pickup is still in full view of the shutter. */
+const EAST = [[3632, -368], [3638, -364], [3642, -359], [3659, -348], [3680, -346]] satisfies Spot[];
 /** Ways that stay clear of the abandoned cars, of the corner of the clubhouse and of the rail behind it. Those with a third number were found and measured in the built mission. The first is the way of the players, and goes on past the shutter to the next light. */
 export const WAYS = {
-  main: [[3589.4, -321.5], [3588.4, -328.5], [3584.6, -335.2], [3584.2, -341.4], [3587.6, -347.8], [3589.4, -353], [3591, -360.4], [3598, -365.6], [3609, -367.6], [3624, -369]],
+  main: [[3589.4, -321.5], [3588.4, -328.5], [3584.6, -335.2], [3584.2, -341.4], [3587.6, -347.8], [3589.4, -353], [3591, -360.4], [3598, -365.6], [3609, -367.6], [3624, -369], ...EAST],
   /** Out of the dark on the right, close before the players, to the pool. */
   across: [[3613, -364.6], [3602, -363.2], [3593.6, -360.8], [3584.6, -357], [3576, -351.6], [3568, -345], [3560, -341]],
   /** Along the carports, away from the fire. */
-  right: [[3607.5, -345.5, 0.5], [3610, -358.5, 0.5], [3620.5, -367.5, 1.3], [3626, -370]],
+  right: [[3607.5, -345.5, 0.5], [3610, -358.5, 0.5], [3620.5, -367.5, 1.3], [3626, -370], ...EAST],
   /** Along the house that burns, from the left. */
   /** The shutter is locked: from there past the players, along the house to the pool. */
-  pool: [[3597, -368], [3584, -353], [3569.5, -342.5, 1.3], [3558.8, -341.8, 1], [3553, -347, 1]],
+  pool: [[3597, -368, 0.85], [3584, -353], [3569.5, -342.5, 1.3], [3558.8, -341.8, 1], [3553, -347, 1]],
   /** And back again when that way is gone, past the shutter and round the corner. */
   /** With the players from the shutter to the pool and past the clubhouse, away to the south. In three parts, each from where they are by then. */
   yard: [[3604, -366.5], [3591.8, -351.5], [3579.5, -344.3], [3569, -343, 1.3], [3559, -341.5, 1], [3552.3, -348.8, 0.9], [3542.5, -362, 0.7], [3535.7, -366.1, 0.7], [3530, -370.3, 0.9], [3528.3, -372.3, 0.9], [3529, -387.3, 1.5], [3527, -392]],
@@ -29,8 +31,8 @@ export const WAYS = {
   garden: [[3579, -379, 0.6], [3580, -380.5, 0.3], [3574.3, -386.6, 0.4], [3573.3, -386.6, 0.4], [3561.3, -375.5, 0.7], [3559.3, -372.8, 0.4], [3558, -372, 0.3], [3552, -377.8, 0.3], [3551.2, -377.9, 0.3], [3541.5, -368.5, 0.4], [3537.5, -365.3, 0.6], [3536.5, -365.3, 0.6], [3528.3, -372.3, 0.7], [3529, -387.3, 1.5], [3527, -392]],
   /** Along the corridor of building 4 and out by its west door: ahead of whoever goes through the hall. */
   four: [[3571.5, -372, 0.6], [3557.8, -357.3, 0.6], [3554.3, -353.8, 0.3], [3539.8, -364.3, 0.7], [3536.3, -365.5, 0.7], [3528.3, -372.5, 0.7], [3529, -387.5, 1.5], [3527, -392]],
-  back: [[3562, -341.6], [3570, -343], [3578, -347.4], [3586, -355], [3592.4, -361.4], [3600, -366.4], [3609, -368], [3624, -369]],
-  left: [[3575.8, -332.3, 0.6], [3579.3, -347.3, 0.6], [3589, -362.3], [3603.8, -366.8], [3618.8, -367.8], [3624, -369]],
+  back: [[3562, -341.6], [3570, -343], [3578, -347.4], [3586, -355], [3592.4, -361.4], [3600, -366.4], [3609, -368], [3624, -369], ...EAST],
+  left: [[3575.8, -332.3, 0.6], [3579.3, -347.3, 0.6], [3589, -362.3], [3596, -367.6, 1.2], [3603.8, -366.8], [3618.8, -367.8], [3624, -369], ...EAST],
 } satisfies Record<string, Spot[]>;
 export interface Runner {
   way: keyof typeof WAYS;
@@ -132,7 +134,12 @@ const PLENTY = 2.3,
   beside = (a: readonly number[], b: readonly number[], k: number) => (a[2] ?? PLENTY) * (1 - k) + (b[2] ?? PLENTY) * k - 0.15;
 /** How far somebody may step aside at this place without standing in a wall: as far as beside the narrow way he is on. Further from it, more and more. */
 export function roomAt(x: number, z: number) {
-  let least = Infinity;
+  // The approach to the court and the broken passage are narrow. Fade out the step aside before the
+  // runners reach either opening, or a turn of the camera can put a shoulder through the partition.
+  const a = (x - O[0]) * cos - (z - O[2]) * sin, c = (x - O[0]) * sin + (z - O[2]) * cos,
+    approach = Math.max(0, Math.abs(a + 6.8) - 0.8, 6 - c, c - 18),
+    passage = Math.max(0, Math.abs(a - LANE) - 0.85, MOUTH - c, c + 2);
+  let least = 0.1 + 0.6 * Math.min(approach, passage);
   for (const way of Object.values(WAYS) as readonly (readonly number[])[][])
     for (let i = 0; i + 1 < way.length; i++) {
       const a = way[i],

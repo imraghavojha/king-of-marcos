@@ -487,11 +487,9 @@ export const quietHours: Score = (f) => {
         actor(p.id, place, pose, pose === 'pace' ? toDanger + (Math.cos(f.t * 0.27) > 0 ? -Math.PI / 2 : Math.PI / 2) : toDanger + [0.5, -0.4, 0.6, 0.35, -0.7, 0.9, 0.2, -0.5, 0.7][n]);
       } else if (crack < 0) actor(p.id, clear(p.position, lens), 'wait', way);
       else if (n === 3 && people.some((q) => q.id === 'runner3') && f.has('big/front')) actor(p.id, clear(p.position, lens, 1.4), 'lead', way);
-      else if (n === 4 && f.has('big/front')) {
-        const friend = people.find((q) => q.id === 'runner2')!,
-          back = turned.get('runner2') ?? way;
-        actor(p.id, clear(Math.hypot(friend.position[0] - p.position[0], friend.position[2] - p.position[2]) < 8 ? f.at(friend.position, 0.5, 0, 1.3, back) : p.position, lens, 1.4), 'led', back);
-      } else actor(p.id, clear(p.position, lens, 1.4), n - 1 === ROOTED && !f.has('big/front') ? 'frozen' : 'startle', crack < 1.6 || (f.has('big/wing') && !quiet && f.age('big/wing') < 2.4) ? toDanger : way);
+      // The leader can already be round the partition. Keep the follower on the route he actually walked.
+      else if (n === 4 && f.has('big/front')) actor(p.id, p.position, 'led', turned.get('runner2') ?? way);
+      else actor(p.id, clear(p.position, lens, 1.4), n - 1 === ROOTED && !f.has('big/front') ? 'frozen' : 'startle', crack < 1.6 || (f.has('big/wing') && !quiet && f.age('big/wing') < 2.4) ? toDanger : way);
     }
     // Round the corner they stay low until it is over: back to the wall, arms over the head, hands on somebody's shoulder.
     for (const [n, id] of [...Object.keys(IN), ...Object.keys(OUT)].entries()) {

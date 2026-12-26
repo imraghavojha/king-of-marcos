@@ -61,3 +61,38 @@ test('nobody who runs with them runs through the clubhouse, the rail behind it o
   assert.deepEqual(bad, []);
   assert.deepEqual(AWAY.filter(([x, , z]) => stuck(x, z)), []);
 });
+
+test('the runners give the shopping cart at the shutter a shoulder of room', async () => {
+  const { THINGS } = await import('../../content/missions/01-quiet-hours/dropped.ts');
+  const { at: [x, z], turn } = THINGS.find((p) => p.name === 'shopping_cart')!;
+  const c = Math.cos(turn), s = Math.sin(turn);
+  for (const [n, r] of RUNNERS.entries()) {
+    for (let tick = 0; ; tick++) {
+      const p = runner(n, r.from + tick / 30);
+      if (!p) break;
+      const dx = p.at[0] - x, dz = p.at[2] - z;
+      assert.ok(Math.abs(dx * c - dz * s) >= 0.55 || Math.abs(dx * s + dz * c) >= 0.75, `runner ${n} on ${r.way} at ${tick}`);
+    }
+  }
+});
+
+test('the neighbours heading east keep running until they are beyond sight of the shutter', () => {
+  for (const [n, r] of RUNNERS.entries()) {
+    if (!['main', 'left', 'back', 'right'].includes(r.way)) continue;
+    let last: Vec3 | undefined;
+    for (let t = 0; t < 60; t += 0.1) {
+      const p = runner(n, r.from + t);
+      if (!p) break;
+      last = p.at;
+    }
+    assert.ok(last && Math.hypot(last[0] - 3590, last[2] + 368) > 60, `runner ${n} stops at ${last}`);
+  }
+});
+
+test('a turn of the camera cannot push a runner into either narrow passage wall', () => {
+  for (const [x, z] of [[3563.24, -303.3], [3568.23, -308.29], [3583.97, -315.03]]) {
+    const at: Vec3 = [x, -31.3, z], wants = clear(at, [{ position: [x - 0.1, -31.3, z], yaw: 0 }], 1.4);
+    const p = aside({ t: 0 }, 'passage/' + x, at, wants);
+    assert.ok(Math.hypot(p[0] - x, p[2] - z) <= 0.11, 'pushed off the walking route at ' + x);
+  }
+});
