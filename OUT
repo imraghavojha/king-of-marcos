@@ -1,0 +1,191 @@
+Machine at 93d38876 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: thrown while he stands: he goes over from the pose he is in
+ok 1 - thrown while he stands: he goes over from the pose he is in
+  ---
+  duration_ms: 3535.685677
+  type: 'test'
+  ...
+# Subtest: thrown while he walks: he goes over from the pose he is in
+ok 2 - thrown while he walks: he goes over from the pose he is in
+  ---
+  duration_ms: 1002.512082
+  type: 'test'
+  ...
+# Subtest: thrown while he jogs: he goes over from the pose he is in
+ok 3 - thrown while he jogs: he goes over from the pose he is in
+  ---
+  duration_ms: 885.453312
+  type: 'test'
+  ...
+# Subtest: thrown while he sprints: he goes over from the pose he is in
+ok 4 - thrown while he sprints: he goes over from the pose he is in
+  ---
+  duration_ms: 1017.193158
+  type: 'test'
+  ...
+# Subtest: thrown while he aims: he goes over from the pose he is in
+ok 5 - thrown while he aims: he goes over from the pose he is in
+  ---
+  duration_ms: 925.121174
+  type: 'test'
+  ...
+# Subtest: thrown while he kneels: he goes over from the pose he is in
+ok 6 - thrown while he kneels: he goes over from the pose he is in
+  ---
+  duration_ms: 700.236837
+  type: 'test'
+  ...
+# Subtest: thrown while he sinks: he goes over from the pose he is in
+ok 7 - thrown while he sinks: he goes over from the pose he is in
+  ---
+  duration_ms: 549.268174
+  type: 'test'
+  ...
+# Subtest: thrown while he rises: he goes over from the pose he is in
+ok 8 - thrown while he rises: he goes over from the pose he is in
+  ---
+  duration_ms: 453.260349
+  type: 'test'
+  ...
+# Subtest: thrown while he sneaks: he goes over from the pose he is in
+ok 9 - thrown while he sneaks: he goes over from the pose he is in
+  ---
+  duration_ms: 516.196365
+  type: 'test'
+  ...
+# Subtest: thrown while he kneelsAiming: he goes over from the pose he is in
+ok 10 - thrown while he kneelsAiming: he goes over from the pose he is in
+  ---
+  duration_ms: 516.234524
+  type: 'test'
+  ...
+# Subtest: thrown while he ducks: he goes over from the pose he is in
+ok 11 - thrown while he ducks: he goes over from the pose he is in
+  ---
+  duration_ms: 821.971872
+  type: 'test'
+  ...
+# Subtest: thrown while he ducksWalking: he goes over from the pose he is in
+ok 12 - thrown while he ducksWalking: he goes over from the pose he is in
+  ---
+  duration_ms: 777.936725
+  type: 'test'
+  ...
+# Subtest: thrown while he jumps: he goes over from the pose he is in
+ok 13 - thrown while he jumps: he goes over from the pose he is in
+  ---
+  duration_ms: 884.473358
+  type: 'test'
+  ...
+# Subtest: thrown while he slides: he goes over from the pose he is in
+ok 14 - thrown while he slides: he goes over from the pose he is in
+  ---
+  duration_ms: 819.414058
+  type: 'test'
+  ...
+# Subtest: thrown while he dives: he goes over from the pose he is in
+ok 15 - thrown while he dives: he goes over from the pose he is in
+  ---
+  duration_ms: 685.952908
+  type: 'test'
+  ...
+# Subtest: thrown while he lands: he goes over from the pose he is in
+ok 16 - thrown while he lands: he goes over from the pose he is in
+  ---
+  duration_ms: 803.180225
+  type: 'test'
+  ...
+# Subtest: thrown while he afterDive: he goes over from the pose he is in
+ok 17 - thrown while he afterDive: he goes over from the pose he is in
+  ---
+  duration_ms: 1110.605884
+  type: 'test'
+  ...
+# Subtest: thrown while he divesBack: he goes over from the pose he is in
+ok 18 - thrown while he divesBack: he goes over from the pose he is in
+  ---
+  duration_ms: 1067.521032
+  type: 'test'
+  ...
+# Subtest: thrown while he climbs: he goes over from the pose he is in
+ok 19 - thrown while he climbs: he goes over from the pose he is in
+  ---
+  duration_ms: 1482.425125
+  type: 'test'
+  ...
+# Subtest: thrown while he descends: he goes over from the pose he is in
+ok 20 - thrown while he descends: he goes over from the pose he is in
+  ---
+  duration_ms: 990.111911
+  type: 'test'
+  ...
+# Subtest: thrown while he standsOnStairs: he goes over from the pose he is in
+ok 21 - thrown while he standsOnStairs: he goes over from the pose he is in
+  ---
+  duration_ms: 1319.850389
+  type: 'test'
+  ...
+# Subtest: and at every rhythm
+ok 22 - and at every rhythm
+  ---
+  duration_ms: 2283.818277
+  type: 'test'
+  ...
+# Subtest: he helps himself up slowly, on one knee, a hand at his side
+ok 23 - he helps himself up slowly, on one knee, a hand at his side
+  ---
+  duration_ms: 6241.986767
+  type: 'test'
+  ...
+# Subtest: in the air his two legs never do the same, and he does not run
+not ok 24 - in the air his two legs never do the same, and he does not run
+  ---
+  duration_ms: 5621.167943
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030733-60439/tree/tests/characters/critic6.test.ts:31:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    car40 from 0: thighs 36 degrees apart, knees 40, alike 0 % of 0.68 s, strides 2
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030733-60439/tree/tests/characters/critic6.test.ts:15:142)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030733-60439/tree/tests/characters/critic6.test.ts:33:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a car at 13 km/h: his head goes on for a moment, and his neck holds it
+ok 25 - a car at 13 km/h: his head goes on for a moment, and his neck holds it
+  ---
+  duration_ms: 2198.733473
+  type: 'test'
+  ...
+# Subtest: nobody gets up inside the car that has hit him
+ok 26 - nobody gets up inside the car that has hit him
+  ---
+  duration_ms: 3237.240195
+  type: 'test'
+  ...
+# Subtest: whoever is run past turns with the shoulder that is met, and keeps his feet
+ok 27 - whoever is run past turns with the shoulder that is met, and keeps his feet
+  ---
+  duration_ms: 935.950211
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 26
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 42549.224646
