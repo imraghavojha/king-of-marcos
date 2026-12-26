@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu';
 import { releasePixels } from '../texture-array.ts';
 import { discardUploaded } from '../immutable.ts';
+import { outside } from '../inside.ts';
 import { tsl } from '../../render/tsl.ts';
 import { Mask } from './mask.ts';
 import { soils } from './soil.ts';
@@ -232,6 +233,7 @@ export class Land {
     const bevel=vec2(enamel.dFdx(),enamel.dFdy()).mul(.095).add(vec2(stone.dFdx(),stone.dFdy()).mul(.5))
       .add(wear.rg.sub(.5).mul(meadow.mul(.53)));
     mat.normalNode=perturb(relief.rg.sub(.5).mul(2).mul(mix(1,.45,walk)).add(bevel).add(dug?vec2(dug.slope.x.negate(),dug.slope.y):vec2(0)),float(1).sub(fade).mul(mud.mul(1.1).add(1.23)).mul(pressed.mul(-.6).add(1)));
+    const free=outside();if(free)mat.maskNode=free;
     return finish(mat,height,.81,1,mud.mul(.9).max(asphalt.mul(.55)).max(walk.add(brick).mul(.3).mul(driven.oneMinus())).max(soft.mul(coverage).mul(.5)),drained(p,driven));
   }
 

@@ -3,9 +3,9 @@ import { packWish, wished } from '../../../shared/gait.ts';
 import { toLocal, type Course } from '../../../shared/course.ts';
 import type { PlayerState } from '../../../shared/types.ts';
 import type { Shown } from './animator.ts';
-import { drawnAt } from '../../world/buildings/carry.ts';
+import { drawnAt, phaseOf } from '../../world/buildings/carry.ts';
 
-export { drawnAt, toLocal, type Course };
+export { drawnAt, phaseOf, toLocal, type Course };
 /** The physical body lets go of him as if he had a seat: his floor is worked out here. */
 export const STOOD: NonNullable<Shown['seat']> = { hands: [[0, 0, 0], [0, 0, 0]], feet: [[0, 0, 0], [0, 0, 0]], pose: 'stand', drives: false, window: 0, recline: 0 };
 /** The piece that drives this one, if it has taken the place of a vehicle or rides on one that has. -1: none. */
@@ -26,5 +26,8 @@ export function walls(c: Course, i: number, at: { x: number; y: number; z: numbe
 }
 /** He holds on to what drives, and the hold leads nowhere (both hands on the truck, before it leaps): the piece that drives. Otherwise -1. */
 export function clings(c: Course, p: PlayerState) { const s = p.stunt, l = s?.kind === 'climb' ? c.def.lines?.[s.on] : undefined; return l && l.on !== undefined && l.speed === 0 ? drives(c, c.piece(l.on)) : -1; }
+/** Does Body.boards() draw him in the frame of what drives? On his feet or holding on, yes. Floored, down, climbing about on it or in other hands he is drawn at his place. */
+export const boarded = (c: Course, p: PlayerState) => p.vehicle === null && !p.swimming && !p.floored && p.hooked === undefined && p.draggedBy === undefined
+  && (clings(c, p) >= 0 || (!p.stunt && (p.stance === 'stand' || p.stance === 'crouch' || p.stance === 'air')));
 /** That is no ladder: he goes low on the bed and stays there. */
 export const low = (p: PlayerState): PlayerState => ({ ...p, stunt: undefined, stance: 'crouch', aiming: false, velocity: [0, 0, 0], motion: p.motion && { ...p.motion, wish: undefined } }) as PlayerState;

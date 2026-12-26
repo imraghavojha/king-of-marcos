@@ -4,7 +4,9 @@ import { ANIMS } from '../../shared/constants.ts';
 import type { UseAction } from '../../shared/types.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import { onStageCut } from '../stage/lines.ts';
+import { lineLost, LOST } from '../core/absent.ts';
 import type { ClientContext, ClientModule } from '../core/context.ts';
+import type { NetTransport } from '../core/transport.ts';
 import { el } from './dom.ts';
 
 const names: Record<string, string> = { raghav: 'Raghav', aadin: 'Aadin', dhruv: 'Dhruv', mohit: 'Mohit' };
@@ -30,7 +32,7 @@ export function create(): ClientModule {
   window.addEventListener('keydown', (e) => { if (e.code === 'Tab' && root.isConnected) { e.preventDefault(); asking = true; } });
   window.addEventListener('keyup', (e) => { if (e.code === 'Tab') asking = false; });
   window.addEventListener('blur', () => { asking = false; });
-  const friends = new Map<number, HTMLElement>(), at = new THREE.Vector3();
+  const friends = new Map<number, HTMLElement>(), lastAt = new Map<number, [number, number, number]>(), at = new THREE.Vector3();
   let returnedUntil = 0, goalUntil = 0, lineUntil = 0, shownGoal = '', shownAmmo = '', gap = 0, damage = 0, armedUntil = 0, checked = 0, held: unknown, tossUntil = 0, said = '', saidAt = 0, heard = 0;
 
   /** Screen position in pixels, or null behind the camera. */
@@ -59,12 +61,6 @@ export function create(): ClientModule {
       for (const e of events) {
         if (e.type === 'mission' && e.phase === 'complete') ended = true;
         else if (e.type === 'mission' && e.phase === 'restore' && (e.id === '11-last-mile' || e.id === '15-open-gym')) {
-          // Cover the scene and HUD while the restored positions reach the screen.
-          const lid = document.createElement('div');
-          lid.style.cssText = 'position:absolute;inset:0;background:#000;z-index:100;pointer-events:none';
-          ctx.ui.append(lid);
-          const fade = lid.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], 420);
-          fade.finished.then(() => lid.remove(), () => lid.remove());
           if (!ctx.local || ctx.film?.active) continue;
           // A checkpoint puts the same player back in a different place. Keep
           // their name beside the restored goal through the first second.
@@ -154,12 +150,20 @@ export function create(): ClientModule {
         if (p.id === me.id) continue;
         let tag = friends.get(p.id);
         if (!tag) { tag = el('div', 'friend', names[p.character] ?? ''); friends.set(p.id, tag); root.append(tag); }
+        if (tag.classList.contains('gone')) { tag.textContent = names[p.character] ?? ''; tag.classList.remove('gone'); }
+        lastAt.set(p.id, [p.position[0], p.position[1] + 2.05, p.position[2]]);
         // Somebody who needs help can be found from anywhere: the name sits on the edge of the screen on their side.
         const taken = p.hooked !== undefined || !!p.netTicks, lost = taken || p.stance === 'downed';
         tag.classList.toggle('down', lost); tag.classList.toggle('taken', taken);
         place(tag, p.stance === 'dead' ? null : (lost ? edge : project)(ctx, p.position[0], p.position[1] + (p.stance === 'downed' ? 0.9 : 2.05), p.position[2]));
       }
-      for (const [pid, tag] of friends) if (!snapshot.players.some((p) => p.id === pid)) { tag.remove(); friends.delete(pid); }
+      const { roster } = ctx.transport as Partial<NetTransport>;
+      for (const [pid, tag] of friends) if (!snapshot.players.some((p) => p.id === pid)) {
+        if (!lineLost(pid, snapshot, roster)) { tag.remove(); friends.delete(pid); lastAt.delete(pid); continue; }
+        // His body is gone. Where he was his name says why.
+        if (!tag.classList.contains('gone')) { tag.textContent += ` · ${LOST}`; tag.classList.remove('down', 'taken'); tag.classList.add('gone'); }
+        place(tag, project(ctx, ...lastAt.get(pid)!));
+      }
     },
   };
 }

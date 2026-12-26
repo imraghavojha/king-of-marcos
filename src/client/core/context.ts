@@ -37,6 +37,8 @@ export interface WorldQuery {
 /** This machine's own player, predicted ahead of the snapshot. Draw this one from here, everyone else from the snapshot. */
 export interface LocalPlayer {
   state: PlayerState;
+  /** 0..1 between his own last two steps. Online they do not fall together with the snapshots, and `alpha` below belongs to those. Missing: they do. */
+  phase?: number;
   /** Smoothed foot position for this frame. */
   position: Vec3;
   /** Where the camera looks. */

@@ -8,6 +8,7 @@ import { below, pipes, trails } from './pit.ts';
 import { boards, door, DOOR, keepers, knock, open, watches, wayDoor } from './choir.ts';
 import { breaths, COIL, forgotten, goesUnder, knocks, over, wayDown } from './house.ts';
 import { busy } from './hands.ts';
+import { pulls, SUNK } from './pulled.ts';
 import { BESIDE, call, calls, isIn, ROAD, talks } from './call.ts';
 import { asksUs, home, LEVER, meanwhile, rides, wants, wayUp } from './cable.ts';
 import { alongside, behindThem } from './reeds.ts';
@@ -21,7 +22,7 @@ import { busy as speaking, hint, say, told, when } from './talk.ts';
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 /** Not an event: something that lives while its act runs. */
-const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { for (const part of parts) part(c); busy(c); return false; }, actions: [] });
+const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { for (const part of parts) part(c); pulls(c); busy(c); return false; }, actions: [] });
 const crew = (c: C) => Math.min(4, Math.max(1, c.players.length));
 const once = (key: string, run: (c: C) => void) => (c: C) => { if (mark(c, key)) run(c); };
 
@@ -77,7 +78,7 @@ const inHall_ = [
 ];
 
 // ---- On the water
-/** A lamp on the last bank, and an old man beside it. */
+/** The last bank is in sight before the boardwalk ends. Its keeper is already beside his lamp. */
 const keeper = once('keeper', (c) => c.act({ spawn: { unit: 'lantern', at: [585.4, -36.7, -152.6], group: 'keeper', pose: 'spectate', wakes: 'hurt', fixed: true, yaw: 0.6, contingent: 'lantern' } }));
 
 export default {
@@ -109,13 +110,14 @@ export default {
     { weather: 'fog', hour: 7.1 },
     { vehicle: 'glassBoat', tag: 'glass', at: 'boat', yaw: bearing },
     { throttle: 'glass', enabled: false },
-    ...['bell0', 'bell1', 'bell2', 'pull0', 'pull1', 'pull2', 'follower', 'taken', 'hood', 'flap', 'ferry', 'others', 'shutter', 'crumbs', 'flock', 'cowl', 'line', 'cup', 'coat', 'skiff', 'ring', 'knock', 'swimmer', 'grate', 'pipe0', 'pipe1', 'pipe2', 'sleeper', 'reedman0', 'reedman1', 'reedman2', 'reedman3', 'lever', ...STRINGS.map((_, i) => 'string' + i)].map((id): Action => ({ setProp: id, active: false })),
+    ...['bell0', 'bell1', 'bell2', 'pull0', 'pull1', 'pull2', 'follower', 'taken', 'hood', 'flap', 'ferry', 'others', 'shutter', 'crumbs', 'flock', 'cowl', 'line', 'cup', 'coat', 'skiff', 'ring', 'knock', 'swimmer', 'grate', 'pipe0', 'pipe1', 'pipe2', 'sleeper', 'reedman0', 'reedman1', 'reedman2', 'reedman3', 'lever', ...SUNK, ...STRINGS.map((_, i) => 'string' + i)].map((id): Action => ({ setProp: id, active: false })),
     { reward: 'crossbow', at: 'booth' },
     // What is left of a New Year's party that went swimming.
     ...BOTTLES.map((at): Action => ({ reward: 'bottle', at })),
   ],
   props: [
     { id: 'bandstand', at: 'stand', via: 'shot', actions: [] },
+    ...SUNK.map((id) => ({ id, at: [0, -900, 0] as Vec3, via: 'shot' as const, actions: [] })),
     // Shut until somebody knocks in a wet coat.
     { id: 'door', at: 'hillDoor', via: 'vehicle', actions: [] },
     { id: 'boards', at: hall(32.2, 1.2, 3.5), via: 'vehicle', actions: [] },
@@ -266,7 +268,9 @@ export default {
       quiet: true,
       arrive: [cue('sky/opens'), cue('house/opens')],
       beats: [
-        alive('house', when('box', (c) => c.counters['house/found'] === undefined && [0, 1, 2, 3].some((i) => since(c, `air/${i}/0`) > 1.5), { fresh: 5 }), people, bells, turtles, drift, pipes, (c) => deep(c, below), trails, wells, goesUnder, over, breaths, knocks),
+        alive('house', when('box', (c) => c.counters['house/found'] === undefined && [0, 1, 2, 3].some((i) => since(c, `air/${i}/0`) > 1.5), { fresh: 5 }), people, bells, turtles, drift, pipes, (c) => deep(c, below), trails, wells, goesUnder, over, breaths, knocks,
+          // They stand at their strings before the current has brought anybody there.
+          (c) => { if (since(c, 'house/current') > 0.5) reedmen(c); }),
       ],
       nudge: (c) => (c.counters['house/found'] === undefined ? hint(c, 'idleHouse') : c.counters.trident === undefined ? hint(c, 'iron') : undefined),
       settle: [cue('sky/closes')],
@@ -282,7 +286,7 @@ export default {
       quiet: true,
       arrive: [cue('sky/closes'), cue('walk/begins'), { reward: 'heal', at: walk(1).at }, { checkpoint: true }],
       beats: [
-        alive('reeds', when('walk', (c) => c.players.some((p) => p.health > 0 && along(p.position).off < 3 && along(p.position).s < STRINGS[3]), { fresh: 99 }), forgotten, reedmen, alongside, strings, rotten, breaks, behindThem, swimmer, herons),
+        alive('reeds', when('walk', (c) => c.players.some((p) => p.health > 0 && along(p.position).off < 3 && along(p.position).s < STRINGS[3]), { fresh: 99 }), forgotten, reedmen, alongside, strings, rotten, breaks, behindThem, swimmer, herons, keeper),
       ],
       nudge: (c) => hint(c, 'idleWalk'),
       settle: [cue('walk/gone')],

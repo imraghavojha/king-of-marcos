@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
+import { outside } from '../inside.ts';
 
 // The node language's published types reject most real shader code, so shaders here are written untyped.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -156,6 +157,8 @@ export const tintOf = (seed: Node) => vec3(fract(seed.mul(7.13)).mul(0.24).add(0
 
 export interface Textures { foliage: THREE.Texture; foliageNormal: THREE.Texture | null; bark: THREE.Texture; barkNormal: THREE.Texture | null }
 
+/** And no branch reaches into a room that travels. */
+const keeps = (n: Node): Node => { const free = outside(); return free ? n.and(free) : n; };
 export function plantMaterial(kind: 'bark' | 'leaf', tex: Textures, damage: THREE.DataTexture): Node {
   const m: Node = new PlantMaterial(), toView = (n: Node) => normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);
   m.positionNode = sways(plantPosition(kind, damage));
@@ -165,7 +168,7 @@ export function plantMaterial(kind: 'bark' | 'leaf', tex: Textures, damage: THRE
     const tight = max(length(dFdx(v.uv)), length(dFdy(v.uv))).mul((tex.foliage.image as { width: number }).width), soft = max(select(twig, 0.35, 0), smoothstep(0.7, 2.6, tight)), grain = noise(screenCoordinate.xy.add(vec2(v.more.w.mul(97).floor(), v.more.w.mul(1021).floor().mod(89))).add(5).add(shared.jitter.mul(1.3)));
     // Up close the outline is one pixel of dither, which the temporal filter turns into a clean edge. Far off, partial cover does the same for whole leaves.
     const edge = clamp(t.a.sub(0.4).div(max(T.fwidth(t.a), 0.02)).add(0.5)), far = select(twig, smoothstep(0.07, 0.62, t.a.mul(1.2)), clamp(t.a.mul(1.7).sub(0.30))), cut = mix(edge, far, soft).greaterThan(grain.mul(0.86).add(0.08));
-    m.maskNode = cut.and(fadeKeeps(fade)); m.maskShadowNode = t.a.greaterThan(select(twig, 0.28, 0.4));
+    m.maskNode = keeps(cut.and(fadeKeeps(fade))); m.maskShadowNode = t.a.greaterThan(select(twig, 0.28, 0.4));
     m.colorNode = vec4(weathered(t.rgb.mul(tintOf(seed)), normalize(v.normal).y.mul(0.6).add(0.25), v.more.x, v.more.y, ao).mul(ao.mul(0.4).add(0.6)), 1);
     let n = toView(normalize(v.normal));
     if (tex.foliageNormal) n = normalize(n.add(vec3(texture(tex.foliageNormal, v.uv).depth(layer).xy.mul(2).sub(1).mul(0.75), 0)));
@@ -175,7 +178,7 @@ export function plantMaterial(kind: 'bark' | 'leaf', tex: Textures, damage: THRE
     m.through = float(leafy).mul(0.8).mul(float(1).sub(v.more.y)); m.gloss = float(leafy).mul(0.02).add(shared.wet.mul(0.16));
   } else {
     const layer = int(v.layer.add(0.5)), t = texture(tex.bark, v.uv).depth(layer), solid = v.misc.w.greaterThan(noise(screenCoordinate.xy.add(17).add(v.more.w.mul(97).floor()).add(shared.jitter)));
-    m.maskNode = solid.and(fadeKeeps(fade)); m.maskShadowNode = T.bool(true);
+    m.maskNode = keeps(solid.and(fadeKeeps(fade))); m.maskShadowNode = T.bool(true);
     const damp = fall(0, 1.4, v.more.x).mul(0.22); // trunks are darker near the soil
     m.colorNode = vec4(weathered(t.rgb.mul(tintOf(seed).mul(0.25).add(0.75)).mul(float(1).sub(damp)), normalize(v.normal).y, v.more.x, v.more.y, ao), 1);
     let n = toView(normalize(v.normal));

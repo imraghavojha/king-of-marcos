@@ -5,6 +5,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { cue, flat, move, on, up, violence, type C } from '../06-home-court/small.ts';
 import { along, DECK, LAKE, LAST, LONG, ROTTEN, STRINGS, walk, WALK_WAY } from './places.ts';
 import { bruise } from './pit.ts';
+import { pull } from './pulled.ts';
 import { say } from './talk.ts';
 
 // The boardwalk. Strings across it with a bell at each end, men who hold them and do not dare to turn round, planks that no longer
@@ -103,7 +104,7 @@ export function strings(c: C) {
       const { army } = host(c).s, n = army.groups.indexOf('reed' + i);
       const ids = Array.from({ length: army.view.count }, (_, j) => j).filter((j) => n > 0 && army.group[j] === n && army.hp[j] > 0).map((j) => army.view.id[j]);
       if (ids.length) cue(c, 'deep/takes');
-      for (const id of ids) c.retire(id, true);
+      for (const id of ids) pull(c, id);
       for (const back of [2, 6]) falls(c, planksAt(his - back, 1));
       for (const p of up(c)) if (flat(p.position, walk(his).at) < 4.5) { bruise(c, p, 18, 15, spot); if (!p.stunt) p.velocity[1] = 3; }
       mark(c, 'rammed');
@@ -178,11 +179,20 @@ export function swimmer(c: C) {
   const lead = [...up(c)].sort((a, b) => along(b.position).s - along(a.position).s)[0];
   if (!lead) return;
   const { world } = host(c);
-  if (k['she/s'] === undefined) { k['she/s'] = 0; k['she/x'] = walk(0).at[0]; k['she/z'] = walk(0).at[2]; }
+  // She comes up out of the water beside the first plank, where the current has let go of her.
+  const comes = k['she/s'] === undefined;
+  if (comes) { k['she/s'] = 0; [k['she/x'], , k['she/z']] = walk(0.5, 2).at; k['she/y'] = LAKE - 3; }
   let to: Vec3, pace = 4.6;
   if (c.id === 'far' || c.id === 'ride' || c.id === 'call' || c.id === 'lamp' || c.inside('landing')) { k['she/s'] = Math.min(LONG, k['she/s'] + pace / 30); to = k['she/s'] < LONG - 0.1 ? walk(k['she/s']).at : BENCH; }
   else { const s = along(lead.position), goal = s.off < 6 ? Math.max(0, s.s - 1.9) : 0, d = goal - k['she/s']; pace = Math.abs(d) > 4 ? 6 : 4; k['she/s'] += Math.sign(d) * Math.min(Math.abs(d), pace / 30); to = walk(k['she/s'], 0.35).at; }
   const d = Math.hypot(to[0] - k['she/x'], to[2] - k['she/z']), u = Math.min(1, (pace * 1.15) / 30 / Math.max(d, 1e-6));
-  k['she/x'] += (to[0] - k['she/x']) * u; k['she/z'] += (to[2] - k['she/z']) * u;
-  if (c.tick % 3 === 0) { const x = k['she/x'], z = k['she/z']; move(c, 'swimmer', [x, Math.max(LAKE - 1, world.groundHeight(x, z, DECK + 0.4)), z]); }
+  // She climbs beside a plank and then steps onto it. She came up through the boards.
+  const nx = k['she/x'] + (to[0] - k['she/x']) * u, nz = k['she/z'] + (to[2] - k['she/z']) * u, onto = d > 1e-6 ? world.groundHeight(k['she/x'] + ((to[0] - k['she/x']) / d) * Math.min(d, 0.45), k['she/z'] + ((to[2] - k['she/z']) / d) * Math.min(d, 0.45), DECK + 0.4) : -Infinity;
+  const climbs = onto > (k['she/y'] ?? LAKE - 1) + 0.35;
+  if (!climbs) { k['she/x'] = nx; k['she/z'] = nz; }
+  // Over a gap she jumps, and only a wide one lets her down into the water. Up onto the planks she climbs. From one step to the next she was two metres lower and up again.
+  const x = k['she/x'], z = k['she/z'], under = Math.max(LAKE - 1, world.groundHeight(x, z, DECK + 0.4)), y = k['she/y'] ?? under;
+  k['she/air'] = under < y - 0.4 ? (k['she/air'] ?? 0) + 1 : 0;
+  k['she/y'] = climbs ? Math.min(onto, y + 3 / 30) : under >= y ? Math.min(under, y + 3 / 30) : k['she/air'] > 0 && k['she/air'] < 11 ? y : Math.max(under, y - 4 / 30);
+  if (comes || c.tick % 3 === 0) move(c, 'swimmer', [x, k['she/y'], z]);
 }

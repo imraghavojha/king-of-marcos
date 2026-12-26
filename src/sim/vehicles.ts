@@ -132,6 +132,16 @@ export function enter(g: Game, p: PlayerState, apply = true) {
   }
   return true;
 }
+// Foot positions under the glass boat seats, in deck metres. The last
+// passenger stands just inside the stern edge of the walkable deck.
+const boatSeats = [[-0.55, -2.55], [-1.05, -0.8], [1.05, -0.8], [0, 3]] as const;
+function onBoat(v: Car, p: PlayerState, seat: number) {
+  const [x, z] = boatSeats[seat] ?? boatSeats[0], c = Math.cos(v.yaw), s = Math.sin(v.yaw);
+  p.position[0] = v.position[0] + x * c + z * s;
+  p.position[1] = v.position[1] + 0.45;
+  p.position[2] = v.position[2] + z * c - x * s;
+}
+
 export function exit(g: Game, p: PlayerState) {
   if (p.vehicle === null) return;
   const v = g.s.vehicles[p.vehicle],
@@ -145,7 +155,7 @@ export function exit(g: Game, p: PlayerState) {
   }
   clearFootprint(g, v);
   if (v.kind === 'glassBoat' && v.health) {
-    p.position = [v.position[0], v.position[1] + 0.45, v.position[2]];
+    onBoat(v, p, index);
     p.deck = v.id;
     p.vehicle = null;
     p.stance = 'stand';
@@ -441,9 +451,12 @@ export function drive(g: Game) {
       }
       const side = h.width * (j % 2 ? 1 : -1) * 0.48,
         fore = j > 1 ? -0.7 : 0.4;
-      rider.position[0] = p[0] - dz * side + dx * fore;
-      rider.position[2] = p[2] + dx * side + dz * fore;
-      rider.position[1] = p[1] + 0.15;
+      if (boat) onBoat(v, rider, j);
+      else {
+        rider.position[0] = p[0] - dz * side + dx * fore;
+        rider.position[2] = p[2] + dx * side + dz * fore;
+        rider.position[1] = p[1] + 0.15;
+      }
       for (let k = 0; k < 3; k++) rider.velocity[k] = v.velocity[k];
     }
   }

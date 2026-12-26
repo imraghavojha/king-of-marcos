@@ -838,6 +838,7 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | hand/rings | It rings, small and quick. |
 | follower/under | The lamp behind them goes under, still burning, and moves. |
 | taken | Where it last came up: the last boat it took, the man in the reeds, the breaking end of the boardwalk. Not to be touched. |
+| sunkn, sunk1n, sunk2n, sunk3n, lake/lies/n | One of those the lake has taken lies on its ground, where somebody dives. Not to be touched. |
 | deep/takes | A boat goes down as if pulled by a rope, with everybody in it, and the water closes. |
 | deep/turns | The lamp under the water turns towards a noise. In `ride` and `call` that is their small bell. |
 | deep/loses | It swims on over the place and has lost them. |
@@ -946,7 +947,9 @@ Made of acts, see its NOTES.md. The board, the bridge and the rows are pieces of
 | dock/breaks | The planks fly into the tunnel, and grey light with men in it falls in behind them. |
 | board/brake | The brake of the hoist lets go of the scoreboard. It comes down by itself, and the bridge leans after it. |
 | board/cable | A cable goes at one corner and whips against the roof. The board hangs askew. |
+| board/tears | The next cable goes. The board tips over to one side and hangs like an open door, and whoever is on it slides over its rim. |
 | board/falls | Down to the height of a man, over a full court, with one jerk at the end of it. Those underneath stop one after another and look up. |
+| board/swings | It has been caught with a jerk and swings on what still holds it. |
 | board/runs | Its last cable slides along the truss, and the board goes west, into them. |
 | board/hits | It goes through the first rows and across the tunnel. Dust, and the light in its four faces goes out. |
 | board/lies | It lies still. Maple boards stand up all round it. |

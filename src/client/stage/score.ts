@@ -45,6 +45,17 @@ export type Model =
   | 'bore'
   | 'crest'
   | 'gush'
+  /** The lake where it runs up a floor: foam on the water, 21.8 m wide, its front towards +z. `height` is how fresh it is, 1 to 0. */
+  | 'surge'
+  /** The hem of foam round the bandstand of the ballroom once the lake stands there. Origin on the water. */
+  | 'foamRing'
+  /** Daylight that stands in a hall under a hole in its roof, with dust in it: origin in the hole, it goes down, `size` 1 is 3.4 m. */
+  | 'dayShaft'
+  /** Where water stands in a room: a wet, dark band on the walls above it and a ragged edge of foam along them. Origin on the water. For a room of 22 by 9.8 m. */
+  | 'wetWalls'
+  /** The roof of the ballroom for the renderer's map of roofs, and the part of it that falls in. Never seen. */
+  | 'roofMap'
+  | 'lidMap'
   | 'lakeSeam';
 export type Mark = string | Vec3;
 export interface Note {
@@ -206,6 +217,9 @@ export class Frame {
   sets: Snapshot['heroSets'];
   /** How bright each of the great lamps of a hall still is, 0 to 1, for a mission that breaks them. */
   house?: number[];
+  /** Where the lens stands on this screen. */
+  eye?: Vec3;
+  low = false;
   /** For a scene that needs its people where they are: the same as on a note, for everybody, in this picture only. shock.ts */
   nerve?: Note['nerve'];
   shown(slug: string, name: string, fallback = true) {

@@ -1,3 +1,4 @@
+import { drawnAt } from '../../world/buildings/carry.ts';
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../../core/context.ts';
 import type { Pose } from '../../../shared/course.ts';
@@ -19,7 +20,7 @@ export class LastTower {
   update(f: Frame, ctx: ClientContext) {
     const course = ctx.level?.world.course, eye = ctx.camera.position, i = course?.def.pieces?.findIndex((p) => p.id === 'burning') ?? -1;
     if (!course || i < 0) return void this.tower.update(null, eye);
-    const { state } = course, clock = (ctx.local?.state.clock ?? course.now) - 1 + ctx.alpha, start = state.starts[i], then = state.thens[i], k = LANDS / this.falls, fall = then ? ((clock - then) / 30) * k : -1;
+    const { state } = course, clock = drawnAt(ctx, course), start = state.starts[i], then = state.thens[i], k = LANDS / this.falls, fall = then ? ((clock - then) / 30) * k : -1;
     // The wreck lies there as long as they fight behind it.
     if (!start || clock < start || !f.is('breach', 'quad') || fall > 240) { this.was = -1; return void this.tower.update(null, eye); }
     const { world } = ctx.level!, pose = (tick: number, out: T.Matrix4) => put(out, course.poseAt(i, tick));

@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { save } from '../../core/save.ts';
 import { Button, type CharacterId, type PlayerState, type SimEvent, type Vec3 } from '../../../shared/types.ts';
 import { ANIMS } from '../../../shared/constants.ts';
-import { clings, drawnAt, drives, low, STOOD, toLocal, turnedWish, walls, type Course } from './aboard.ts';
+import { clings, drawnAt, drives, low, phaseOf, STOOD, toLocal, turnedWish, walls, type Course } from './aboard.ts';
 import { WEAPON_STATS } from '../../../shared/weapons.ts';
 import { isLean } from '../../lean/wanted.ts';
 import type { ClientContext, ClientModule } from '../../core/context.ts';
@@ -19,7 +19,7 @@ import { DirectSkeleton, Rig } from './skeleton.ts';
 import { Held } from './held.ts';
 import { Speech } from './speech.ts';
 import { REACHES } from '../motion/ward.ts';
-import { disturb, prepareFooting } from './footing.ts';
+import { disturb, prepareFooting, wade } from './footing.ts';
 import { Boarding } from './boarding.ts';
 import { Hang } from './hang.ts';
 import { Hook, wanted } from '../physical/hook.ts';
@@ -31,6 +31,8 @@ import { embersOf, type Embers } from './embers.ts';
 import { frame } from '../../render/uniforms.ts';
 import { render } from '../../render/api.ts';
 import { Gone, hides, HOLDS, parts } from '../../core/near.ts';
+import { coming, fading, lineLost } from '../../core/absent.ts';
+import type { NetTransport } from '../../core/transport.ts';
 import { B } from './data.ts';
 import { toWorld } from '../../../shared/course.ts';
 import type { World } from '../../../sim/world.ts';
@@ -73,6 +75,7 @@ export class Body {
   private skeleton = new DirectSkeleton(); private meshes: THREE.SkinnedMesh[] = []; private shapes: THREE.BufferGeometry[][] = []; private level = -1; private materials: PersonMaterials; private rig: Rig;
   private gun: THREE.Object3D | undefined; private search = 0; private gunMotion: GunMotion = { position: new Float32Array(3), quaternion: Float32Array.of(0, 0, 0, 1) };
   /** Pack, straps, hood, hem and holster: late, because they have weight. */
+  private readonly supporting = [true, true];
   readonly boarding = new Boarding();
   readonly hang = new Hang(); private folds = [0, 0, 0, 0, 0]; private strapped = 0; private next = 0;
   /** Marks a hit on the side it came from. Clothes stay torn until the mission is over; a new mission starts in clean ones. */
@@ -146,7 +149,7 @@ export class Body {
   private fears(dt: number, ctx: ClientContext) {
     const s = this.shown, on = ctx.film?.active || s.seat ? undefined : this.alarm; s.alarm = on; if (!on || (this.feels -= dt) > 0) return; this.feels = 0.1;
     heatOf(render.lights.all, s.position, on); const course = ctx.level?.world.course, gaze = course?.state.gaze;
-    heavesOf(course, (s.state.clock ?? course?.now ?? 1) - 1 + ctx.alpha, s.position, on, (i, tick) => { const pose = course!.poseAt(i, tick); return gaze?.on !== undefined && course!.piece(gaze.on) === i ? toWorld(pose, gaze.at) : [pose.p[0], pose.p[1], pose.p[2]]; }, this.bed < 0 ? undefined : (i) => drives(course!, i) === this.bed);
+    heavesOf(course, (s.state.clock ?? course?.now ?? 1) - 1 + (this.id === ctx.local?.state.id ? phaseOf(ctx) : ctx.alpha), s.position, on, (i, tick) => { const pose = course!.poseAt(i, tick); return gaze?.on !== undefined && course!.piece(gaze.on) === i ? toWorld(pose, gaze.at) : [pose.p[0], pose.p[1], pose.p[2]]; }, this.bed < 0 ? undefined : (i) => drives(course!, i) === this.bed);
   }
   /** Who strikes at him, and how far the blow has come: motion/ward.ts ducks under it. */
   private wards(ctx: ClientContext) {
@@ -204,6 +207,19 @@ export class Body {
       const foot = direction.fromArray(a.pose.p, B.footR * 3).applyMatrix4(this.group.matrixWorld);
       disturb(ctx, [foot.x, foot.y - 0.0723, foot.z], a.drop.impact);
     }
+    if (ctx.level?.mission.id === '05-still-water') {
+      // Use the actual supporting shoe, even on the moving roof where there is
+      // no dry footstep sound. The next ring begins only after the shoe lifts.
+      for (const i of [0, 1] as const) {
+        const lands = a.going.down[i] && !this.supporting[i];
+        this.supporting[i] = a.going.down[i];
+        if (!lands || p.swimming || p.stunt || p.vehicle !== null || p.stance !== 'stand' || ctx.film?.active) continue;
+        this.group.updateMatrixWorld();
+        const foot = direction.fromArray(a.pose.p, (i ? B.footR : B.footL) * 3).applyMatrix4(this.group.matrixWorld);
+        const level = ctx.level.world.waterHeight(foot.x, foot.z), depth = level - foot.y + 0.0723;
+        if (depth > 0.015 && depth < 1.1) wade(ctx, [foot.x, level + 0.018, foot.z], Math.hypot(a.going.vx, a.going.vz));
+      }
+    }
     const riding = this.boarding.show(dt, s, this.rig, a.pose, this.group, this.mount);
     this.held.update(p.holding ?? null, a, this.rig, this.group);
     const filmed = ctx.film?.body(this.id, a, this.rig, this.group) ?? false;
@@ -220,6 +236,8 @@ export class Body {
     this.soil(dt, ctx, p, a); this.shape(dt, ctx);
     const m = this.materials.state; m.blood.value = this.wounds * 0.55; m.bends.fromArray(a.bends); for (let i = 0; i < 3; i++) this.folds[i] = a.folds[i]; this.folds[3] = a.folds[3]; this.folds[4] = this.strapped * (0.5 + this.hang.pull * 0.5);
     const away = ctx.camera.getWorldPosition(eye).distanceTo(direction.set(s.position[0], s.position[1] + 1.3, s.position[2])), own = ctx.local?.state === p; m.fade.value = 1 - this.leaves(dt, ctx, own, filmed, away, eye.distanceTo(direction.set(a.pose.p[15], a.pose.p[16] + 0.06, a.pose.p[17]).applyQuaternion(this.group.quaternion).add(this.group.position)));
+    // A friend who goes because he stands before the lens takes his gun with him.
+    if (!own) this.mount.visible = m.fade.value >= 0.5;
     const seen = away * Math.tan((ctx.camera.fov * Math.PI) / 360) / 0.577, r = REACH[ctx.tier], base = ctx.tier === 'low' ? 1 : 0;
     // The body this player looks at all game has one level and keeps it. Others change a little later than they came, or they would flicker at the border.
     let level = 0; while (level < 3 && seen >= r[level] * (this.level > level ? 0.88 : 1)) level++; if (own || (seen < 7 && ctx.tier === 'high')) level = base;
@@ -235,6 +253,16 @@ export class Body {
     for (const [to, b] of [[d.hips, B.pelvis * 3], [d.head, B.head * 3]] as const) { to[0] = p[b] * c + p[b + 2] * s; to[1] = p[b + 1]; to[2] = p[b + 2] * c - p[b] * s; }
   }
   private readonly gone = new Gone<string>();
+  /** His line is gone, or he is. 1 there, 0 gone. Nobody lies about frozen meanwhile. True: that is all. */
+  private goes = 1;
+  vanish(dt: number): boolean { this.goes = fading(this.goes, dt); const { fade } = this.materials.state; fade.value = Math.min(fade.value, this.goes); if (this.goes < 0.5) this.mount.visible = false; return !this.goes; }
+  /** Seen again, by and by and not in one picture. */
+  stays(dt: number) { if (this.goes === 1) return; this.goes = coming(this.goes, dt); const { fade } = this.materials.state; fade.value = Math.min(fade.value, this.goes); this.mount.visible = fade.value >= 0.5; }
+  /** Only his line is gone. His body waits out of sight, and when he is back he comes out of nothing as he went into it. */
+  waits() { this.group.visible = this.mount.visible = false; }
+  returns() { this.group.visible = true; this.fresh(); }
+  /** Nothing of what he did before goes on. */
+  fresh() { this.boarding.reset(); this.animator.reset(); this.flesh.rest(); this.hang.reset(); this.mien.reset(); this.hush(); }
   /** 0 there, 1 gone, and 0.15 s between them: the player himself when the lens is inside him, a friend who stands right before it or hides the player. Not in a film. */
   private leaves(dt: number, ctx: ClientContext, own: boolean, filmed: boolean, chest: number, head: number): number {
     if (filmed || ctx.film?.active || !ctx.local) { this.gone.clear(); return 0; } const s = this.shown, me = ctx.local, lens = ctx.camera.position;
@@ -273,7 +301,7 @@ export class Body {
     if (!c?.def.pieces || p.vehicle !== null || p.stunt && !this.clung || p.swimming || p.hooked !== undefined || p.draggedBy !== undefined || p.floored || ctx.film?.active || !this.clung && (p.stance !== 'stand' && p.stance !== 'crouch' && p.stance !== 'air')) return false;
     const now = drawnAt(ctx, c), clock = p.clock ?? c.now, [x, y, z] = p.position; /* His own place at his own tick: close to the tailgate a picture ahead of it has no bed under him any more, and he fell out of the frame for that picture. */ if (this.clung) this.bed = holds; else if (p.stance === 'air') this.bed = was; else if (c.top(x, z, y + 0.35, clock) > y - 0.35) this.bed = drives(c, c.found);
     if (this.bed < 0) return false; const pose = c.poseAt(this.bed, now), { r, p: at } = pose, l = toLocal(c.poseAt(this.bed, clock), p.position); if (p.stance === 'air' && Math.hypot(l[0], l[2]) > 4) { this.bed = -1; return false; }
-    this.frame.set(r[0], r[3], r[6], at[0], r[1], r[4], r[7], at[1], r[2], r[5], r[8], at[2], 0, 0, 0, 1); this.tread(c, p, s.position, was, ctx.alpha, dt); walls(c, this.bed, this.place, this.animator.deck.walls); return true;
+    this.frame.set(r[0], r[3], r[6], at[0], r[1], r[4], r[7], at[1], r[2], r[5], r[8], at[2], 0, 0, 0, 1); this.tread(c, p, s.position, was, this.id === ctx.local?.state.id ? phaseOf(ctx) : ctx.alpha, dt); walls(c, this.bed, this.place, this.animator.deck.walls); return true;
   }
   /** Is he standing on something that drives? Then what it does goes into his legs, see motion/deck.ts. The way he faces is told in the world, but while he is worked out in the frame of the floor. */
   private stands(dt: number, ctx: ClientContext) {
@@ -327,6 +355,7 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
   const people = new Map<string, Promise<Person>>(), closet = new Map<string, Person>(), waiting = new Set<number>(), seen = new Set<number>(); const breath = new Breath(), outfits = new Outfits(), heads: Vec3[] = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]; let look = 0, danger = 99; let shared: Shared, rig: Rig, ready = false;
   const person = (ctx: ClientContext, id: CharacterId, look: Look = wardrobe.look) => { const key = `${id} ${look}`; let p = people.get(key); if (!p) people.set(key, p = loadPerson(ctx.assets, id, look).catch((error) => { console.error(error); return loadPerson(ctx.assets, look === 'home' ? id : 'raghav'); }).then((who) => { closet.set(key, who); return who; })); return p; };
   const want = async (ctx: ClientContext, p: PlayerState) => { waiting.add(p.id); try { const look = wardrobe.look, who = await person(ctx, p.character, look); const body = new Body(p.id, p, who, shared, rig, ctx); body.look = look; bodies.set(p.id, body); waiting.delete(p.id); } catch (error) { console.error(error); } };
+  const resting = new Resting();
   return {
     name: 'players', bodies,
     async init(ctx) {
@@ -340,7 +369,7 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
       // Every few frames is often enough to know whether anyone dangerous is about.
       if (--look <= 0) { look = 12; danger = 99; const e = now.soldiers, m = now.players[0]; for (let i = 0; i < e.count; i++) { if (e.anim[i] === DEATH || !m) continue; const d = Math.hypot(e.x[i] - m.position[0], e.z[i] - m.position[2]); if (d < danger) danger = d; } }
       for (const p of now.players) {
-        const mine = ctx.local && p.id === ctx.transport.playerId, body = currentBody(ctx, p); seen.add(p.id);
+        const mine = ctx.local && p.id === ctx.transport.playerId, body = currentBody(ctx, p) ?? resting.back(ctx, p); seen.add(p.id);
         if (!body) { if (!waiting.has(p.id)) void want(ctx, p); continue; }
         const s = body.shown;
         if (mine) {
@@ -364,9 +393,10 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
         body.update(dt, ctx, bodies); if (p.stance !== 'dead' && !p.swimming && !(mine && ctx.film?.holds)) breath.add(dt, body, ctx); // in a close-up his own breath would hide his face
       }
       breath.update(dt);
-      for (const [id, body] of bodies) if (!seen.has(id)) { body.dispose(ctx); bodies.delete(id); }
+      for (const [id, body] of bodies) if (seen.has(id)) body.stays(dt); else if (body.vanish(dt)) { bodies.delete(id); resting.add(ctx, id, body); }
+      resting.leave(ctx);
     },
-    reset() { for (const body of bodies.values()) { body.boarding.reset(); body.animator.reset(); body.flesh.rest(); body.hang.reset(); body.mien.reset(); body.hush(); } },
+    reset() { for (const body of bodies.values()) body.fresh(); },
   };
 }
 /** Sheet metal and headliner. */
@@ -375,6 +405,21 @@ const frustum = new THREE.Frustum(), lens = new THREE.Matrix4(), ball = new THRE
 function inView(ctx: ClientContext, body: Body): boolean { const p = body.shown.position; ball.center.set(p[0], p[1] + 0.9, p[2]); return frustum.setFromProjectionMatrix(lens.multiplyMatrices(ctx.camera.projectionMatrix, ctx.camera.matrixWorldInverse)).intersectsSphere(ball); }
 const EULER = new THREE.Euler(), DEATH = ANIMS.indexOf('death'), ABOVE = ANIMS.indexOf('attackHigh'), BLOWS = [ABOVE, ANIMS.indexOf('attackLow'), ANIMS.indexOf('thrust')];
 export type { Vec3 };
+
+/** The bodies of friends whose line is gone, until it is back or they have left for good. */
+export class Resting {
+  private readonly bodies = new Map<number, Body>();
+  private lost(ctx: ClientContext, id: number) { return !!ctx.snapshot && lineLost(id, ctx.snapshot, (ctx.transport as Partial<NetTransport>).roster); }
+  add(ctx: ClientContext, id: number, body: Body) { if (!this.lost(ctx, id)) { body.dispose(ctx); return; } body.waits(); this.bodies.set(id, body); }
+  back(ctx: ClientContext, p: Pick<PlayerState, 'id' | 'character'>): Body | undefined {
+    const body = this.bodies.get(p.id); if (!body) return undefined;
+    this.bodies.delete(p.id);
+    if (body.character !== p.character) { body.dispose(ctx); return undefined; }
+    body.returns(); bodies.set(p.id, body); return body;
+  }
+  /** The list says "connected" before the snapshot has him, and there may be no firm ground beside anybody yet. Only who is no longer on it has left. */
+  leave(ctx: ClientContext) { const { roster } = ctx.transport as Partial<NetTransport>; for (const [id, body] of this.bodies) if (!roster?.some((r) => r.id === id)) { body.dispose(ctx); this.bodies.delete(id); } }
+}
 
 export function currentBody(ctx: ClientContext, p: Pick<PlayerState, 'id' | 'character'>): Body | undefined {
   const body = bodies.get(p.id);

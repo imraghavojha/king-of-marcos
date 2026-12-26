@@ -196,12 +196,13 @@ export class Rig {
   pose(p:PlayerState,dt:number,ctx:ClientContext,fx:Effects) {
     this.equip(p.weapon);
     const w=this.weapon, model=this.models[w], spec=WEAPON_STATS[w], group=this.parent;
-    if ((this.search-=dt)<=0) {
+    // A body made anew has a new one, and the gun must not wait where the old one was.
+    if ((this.search-=dt)<=0 || this.mount?.parent===null) {
       this.mount=ctx.scene.getObjectByName(this.mountName);
       this.search=this.mountSearchPeriod;
     }
-    // In a vehicle the characters module says when a passenger has the gun out.
-    group.visible=p.stance!=='dead' && !this.mount?.userData.hidden && !this.mount?.userData.empty && (p.vehicle===null || !!this.mount?.userData.armed);
+    // In a vehicle the characters module says when a passenger has the gun out. Whoever fades takes his gun with him.
+    group.visible=p.stance!=='dead' && this.mount?.visible!==false && !this.mount?.userData.hidden && !this.mount?.userData.empty && (p.vehicle===null || !!this.mount?.userData.armed);
     if (!group.visible) { this.fired.length=0; this.leaving.visible=this.seen=false; return; }
     this.seen=true;
     if (this.mount) {

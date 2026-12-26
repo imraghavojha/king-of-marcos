@@ -15,3 +15,14 @@ test('he lies there and a soldier sways at the edge of the line between him and 
   for (let i = 0; i < 150; i++) assert.equal(ask(i % 30 < 10 ? 0.5 : 1.2), 1, `picture ${i}`);
   ask(0.5); t = 0; while (ask(1.2) > 0 && t < 2) t += dt; assert.ok(t > 0.45 && t < 0.75, `back after ${t.toFixed(2)} s`);
 });
+
+test('a hood resting on rubble clears the lens at once, even when the death marker is below the stairs', () => {
+  const data = backup(), army = new Army() as any, m = new Man(data, dressUp(data, lookOf('levy', 0)), 7, 0, 0);
+  const eye = { x: 0, y: 3, z: 0 }, ctx = { camera: { position: eye }, local: { state: { vehicle: null }, position: [0, 1, -4], seen: [0, 2, -4] } };
+  m.position = [0, 0, 0]; m.alive = false; m.frozen = true; m.head = [0, 3, -0.5]; m.chest = [0, 3, -0.9];
+  const ask = () => army.between(m, ctx, 1 / 60);
+  assert.equal(ask(), 1);
+  eye.z = 0.3; assert.ok(ask() > 0 && ask() < 1);
+  eye.z = 1; assert.equal(ask(), 0);
+  eye.z = -0.9; assert.equal(ask(), 1);
+});

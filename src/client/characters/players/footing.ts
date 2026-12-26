@@ -10,6 +10,16 @@ export function prepareFooting(ctx: ClientContext) {
   void import('../../combat/particles.ts').then(m => { tiles = m.TILE; });
 }
 
+/** A shoe entering the lake. Keep the ring on the surface as the roof goes down. */
+export function wade(ctx: ClientContext, at: Vec3, speed: number) {
+  const fx = combat?.(ctx)?.fx?.particles;
+  if (!fx || !tiles) return;
+  const ring = fx.emit(tiles.ripple, at, 0xc9e3dc, 0.21, 0.62, 0.74);
+  ring.flat = true;
+  ring.growth = 0.86;
+  disturb(ctx, at, Math.min(6, speed), true);
+}
+
 export function disturb(ctx: ClientContext, at: Vec3, speed: number, water = false) {
   const fx = combat?.(ctx)?.fx?.particles;
   if (!fx || !tiles) return;

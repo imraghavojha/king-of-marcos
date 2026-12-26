@@ -8,6 +8,7 @@ import { depths } from './depths.ts';
 import { dam } from './dam.ts';
 import { lake } from './lake.ts';
 import { breach } from './breach.ts';
+import { tinPockets } from './tin-pockets.ts';
 import { lastday } from './lastday.ts';
 import { library } from './library.ts';
 import { newyear } from './newyear.ts';
@@ -32,7 +33,7 @@ import { camp } from '../missions/06-camp.ts';
 import { drapery } from '../missions/08-velvet.ts';
 import { boards } from '../missions/08-boards.ts';
 
-export const things = { ...breach, ...camp, ...drapery, ...boards, ...cases, ...theatre, ...tower, ...table, ...snow, ...sport, ...cloth, ...lake, ...dam, ...depths, ...soap, ...evening, ...newyear, ...library, ...offices, ...gym, ...lastday, ...quiet, ...lastMile, ...busLoop, ...grips, ...locks, ...bolts, ...beams, ...rigging, ...hall };
+export const things = { ...breach, ...camp, ...drapery, ...boards, ...cases, ...theatre, ...tower, ...table, ...snow, ...sport, ...cloth, ...lake, ...tinPockets, ...dam, ...depths, ...soap, ...evening, ...newyear, ...library, ...offices, ...gym, ...lastday, ...quiet, ...lastMile, ...busLoop, ...grips, ...locks, ...bolts, ...beams, ...rigging, ...hall };
 
 export type ThingName = keyof typeof things;
 export { kingHangs, MOUTH } from './theatre.ts';

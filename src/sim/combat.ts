@@ -5,6 +5,7 @@ import { blastParked, strikeParked } from './parked-combat.ts';
 import { bandsHear } from './bands.ts';
 import { withdrawReserves } from './roles.ts';
 import { UNITS, WEAPONS } from '../shared/constants.ts';
+import { toLocal, toWorld } from '../shared/course.ts';
 import { eyeHeight } from '../shared/movement.ts';
 import { damageAt, WEAPON_STATS } from '../shared/weapons.ts';
 import type { PlayerState, Vec3, WeaponId } from '../shared/types.ts';
@@ -48,6 +49,8 @@ export function hurt(g: Game, whom: PlayerState, amount: number, from: Vec3, pie
   if (!p || p.health <= 0) return;
   // Whoever has been thrown is not struck before he stands again.
   if (soft && resting(g, p)) return;
+  const { safe } = g.s.kit[g.s.players.indexOf(p)];
+  if (safe && g.s.time < safe.until) return;
   if (p.vehicle !== null) {
     const car = g.s.vehicles[p.vehicle];
     car.health = Math.max(0, car.health - amount * 2);
@@ -240,6 +243,20 @@ function armor(g: Game, i: number, part: Part, point: Vec3, d: Vec3, side: numbe
   return -1;
 }
 
+/**
+ * Online: where the shooter saw soldier i, in g.past. False: where he is. A piece of the course that carries the man has moved on since then, and on the
+ * shooter's screen he stands on it where it is by now (client/core/riders.ts), so he is looked for there. `last`: the tick at which the men stand.
+ */
+export function sawAt(g: Game, shooter: number, i: number, last = g.s.time - 1) {
+  if (!g.lag?.rewind(shooter, g.s.army.view.id[i], g.past)) return false;
+  const c = g.world.course, v = g.s.army.view;
+  if (!c?.def.pieces?.length || !g.lag.depth) return true;
+  const on = c.under([v.x[i], v.y[i], v.z[i]], last);
+  if (on < 0 || (!c.moving(on, last) && !c.moving(on, last + 1))) return true;
+  const at = toWorld(c.pose(on, g.s.players.find((p) => p.id === shooter)?.clock ?? g.s.time), toLocal(c.poseAt(on, last - g.lag.depth(shooter)), [g.past[0], g.past[1], g.past[2]]));
+  for (let k = 0; k < 3; k++) g.past[k] = at[k];
+  return true;
+}
 /** Walk intersections in increasing depth, spending energy once per body or panel. */
 export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1) {
   const w = WEAPON_STATS[weapon],
@@ -279,7 +296,7 @@ export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1)
       part: Part = 'torso';
     for (let i = 0; i < v.count; i++) {
       if (a.hp[i] <= 0) continue;
-      const past = g.lag?.rewind(shooter, v.id[i], g.past);
+      const past = sawAt(g, shooter, i);
       const x = (past ? g.past[0] : v.x[i]) - o[0],
         z = (past ? g.past[2] : v.z[i]) - o[2];
       const t = (x * d[0] + z * d[2]) / Math.max(0.001, d[0] ** 2 + d[2] ** 2);
@@ -332,7 +349,7 @@ export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1)
     let charge = -1;
     for (let i = 0; i < v.count; i++) {
       if (!a.wind[i] || a.hp[i] <= 0) continue;
-      const past = g.lag?.rewind(shooter, v.id[i], g.past);
+      const past = sawAt(g, shooter, i);
       const t = chargeOnPath(g, i, o, d, past ? g.past : null);
       if (t >= start && (t < nearest || (i === id && part === 'arm' && prop < 0 && bird < 0))) {
         charge = i;
@@ -468,7 +485,7 @@ export function melee(g: Game, p: PlayerState, kick: boolean, weapon?: WeaponId)
     min = r * r;
   for (let i = 0; i < v.count; i++) {
     if (g.s.army.hp[i] <= 0) continue;
-    const past = g.lag?.rewind(p.id, v.id[i], g.past);
+    const past = sawAt(g, p.id, i);
     const a = (past ? g.past[0] : v.x[i]) - x,
       b = (past ? g.past[2] : v.z[i]) - z,
       d = a * a + b * b;

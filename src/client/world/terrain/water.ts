@@ -5,6 +5,7 @@ import { head } from './head.ts';
 import { tsl } from '../../render/tsl.ts';
 const {attribute,cameraPosition,float,mix,positionLocal,positionWorld,texture,time,uniform,vec2,vec3,normalView,uv}=tsl;
 import type { ClientContext } from '../../core/context.ts';
+import { roofWash } from '../inside.ts';
 import type { HeightField } from '../../../shared/height.ts';
 
 export class Springs {
@@ -120,6 +121,17 @@ export class Springs {
     };
     plants.positionNode=shared?api.moving(blade(clock),blade(api.environment.timePrevious)):blade(clock);
     plants.normalNode=tsl.cameraViewMatrix.mul(tsl.vec4(0,1,0,0)).xyz.normalize();
+    if(shared && ctx.level?.mission.id==='05-still-water'){
+      // The lake bed is several metres below the roof. At the moving edge
+      // use the actual distance to the first solid surface instead. This
+      // keeps a shoe under a thin layer of water visible through the wash.
+      const {over,rim}=roofWash();
+      const path=api.sceneDistance().add(tsl.positionView.z).max(0);
+      const thin=over.mul(float(1).sub(path.smoothstep(.03,1.4))).mul(float(1).sub(glint.mul(.82))).mul(.74);
+      const lace=rim.mul(flow.a.add(small.a.mul(.65)).smoothstep(.8,1.35)).mul(.62);
+      mat.colorNode=mix(float(1).sub(thin).mul(mat.colorNode),vec3(.38,.49,.46),lace);
+      mat.emissiveNode=mix(mat.emissiveNode,refracted.mul(vec3(.79,.93,.9)),thin).mul(float(1).sub(lace));
+    }
     const steam=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,side:T.DoubleSide});
     steam.forceSinglePass=true;
     steam.colorNode=vec3(.77,.83,.84);

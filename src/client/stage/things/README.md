@@ -141,6 +141,9 @@ the place of `07`. A patch that is in is deleted here.
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
 |---|---|---|---|---|---|---|
+| `tinLamp` | Pale corrugated lamp pocket with oxidised seams | 3.51 × 2.92 × 3.51 | 3696 | standing | fixed to the steel box | middle at water level |
+| `tinPrompt` | Blue-green prompter’s pocket with offset laps | 3.51 × 2.92 × 3.51 | 3696 | standing | fixed to the steel box | middle at water level |
+| `tinStage` | Ochre air pocket at the grate with zinc repairs | 3.51 × 2.92 × 3.51 | 3696 | standing | fixed to the steel box | middle at water level |
 | `bellBuoy` | Small steel buoy with a tower, rust and gulls | 1.62 × 2.98 × 1.62 | 3602 | standing | rises and falls | waterline; deck 0.44 m up, pin 2.05 m |
 | `buoyBell` | Its bell with a clapper for a hand | 0.42 × 0.6 × 0.42 | 1324 | standing | swings: `roll` | the pin: `f.at(buoy, 0, 2.05, 0)` |
 | `buoyCoat` | Wet coat round that bell, sleeves knotted; also over a motor | 0.557 × 0.685 × 0.6 | 1948 | standing | swings with it, slides down | the same pin |
@@ -153,6 +156,8 @@ the place of `07`. A patch that is in is deleted here.
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
 |---|---|---|---|---|---|---|
 | `deepBack` | Nine metres of the one in the lake: ribs, torn fin, pale pores | 6.087 × 4.526 × 9 | 3164 | standing | waves: `pitch`; hangs: `pitch` 1.5 | its back 2.1 m above, belly 2.1 m below; a row of them at 5.4 m is one body, `size` with the distance |
+| `longBack` | The same one, as much of it as comes out of the water: one smooth wet back | 2.178 × 3.326 × 12 | 3840 | standing | up, along and under again, `pitch` head first | highest 0.75 m above the origin, a third behind its front (-z); both ends lie under water |
+| `knockedTiles` | Five loose roof tiles over the place where somebody knocks from below | 0.642 × 0.066 × 0.554 | 220 | standing | lift it a hand with every knock | they lie on each other and belong to one roof |
 | `trident` | Three barbs of real iron, gold paint nearly gone | 0.366 × 1.8 × 0.068 | 1192 | the hand | is taken away | its foot; lying: `pitch` π/2 |
 | `heron` | Grey heron, 1.2 m, as it stands all day | 0.22 × 1.206 × 0.656 | 2494 | standing |  | its feet |
 | `heronFlies` | The same in the air, neck drawn in, wings up | 1.84 × 0.427 × 1.361 | 1680 | standing | take turns with the next | body |
@@ -200,6 +205,10 @@ the place of `07`. A patch that is in is deleted here.
 | `roofLightsDead` | The same after the blow: dark, two tubes gone, the wire bent | 2.75 × 0.67 × 0.65 | 3820 | standing | the same | the same |
 | `handRam` | A roof beam with a boot of iron and rope loops for eight hands | 0.524 × 0.368 × 4.546 | 2014 | standing | is carried, falls: `pitch`, `roll` | its middle, the head at −z |
 | `seatShell` | The shell of a seat with its hinge, torn off its bracket | 0.46 × 0.621 × 0.447 | 620 | the hand | flies | its middle |
+| `seatRow` | Three of four seats on their bent rail, with the boards the rail has torn out of the stand | 2.084 × 1.135 × 0.575 | 2688 | standing | flies, lies | the middle of the rail |
+| `boardSkin` | A buckled sheet off the housing of the scoreboard, with a strip of its lamps | 1.6 × 1.356 × 0.308 | 1306 | standing | flies, hangs at the board | its middle, the painted side to +z |
+| `boardRib` | The bent ladder of angle iron behind such a sheet, with torn wires | 0.822 × 2.283 × 0.236 | 1010 | standing | hangs at the board | its middle |
+| `bridgeBit` | A length of the bridge under the roof, its rail folded flat | 2.641 × 0.09 × 3.64 | 976 | standing | falls: `pitch` | the edge between plate and rail |
 | `pitchTorch` | Ash wood with a pitched rag; its flame is `flame` 0.45 up | 0.119 × 0.79 × 0.113 | 224 | the hand | lies: `pitch` 1.5 | where the hand is |
 | `standRails` | All railings of both stands of the hall in one mesh | 52.664 × 8.478 × 35.345 | 3904 | standing | stands still | the middle of the court, hall metres |
 | `campLeft` | Round an aisle of the stands where an army has slept: blankets, straw, seats torn off, pails, sacks, a cloth on the rail. The tunnel is on its −x side | 11.019 × 8.151 × 14.673 | 2753 | standing | stands still | the foot of the aisle, up the stand is +z |

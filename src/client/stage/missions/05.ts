@@ -1,13 +1,17 @@
-import { Course, toWorld } from '../../../shared/course.ts';
+import { Course, toLocal, toWorld } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { areas, bearing, BELLS, booth, COAT, DECK, FLOOR, hall, HALL, house, LAKE, LONG, MID, pocket, ROPE, STAGE, STAND, start, STRINGS, TOWER, walk } from '../../../../content/missions/05-still-water/places.ts';
 import { ROAD } from '../../../../content/missions/05-still-water/call.ts';
-import { DECKED, HIGH, SPAN } from '../../../../content/missions/05-still-water/cable.ts';
-import { COIL, TRIDENT } from '../../../../content/missions/05-still-water/house.ts';
+import { DECKED, HIGH, OUTSIDE, SPAN } from '../../../../content/missions/05-still-water/cable.ts';
+import { COIL, SEAT, TRIDENT } from '../../../../content/missions/05-still-water/house.ts';
 import { planks, stand } from '../../../../content/missions/05-still-water/walk.ts';
-import { course, GLASS, RISES, SINKS, T } from '../../../../content/missions/05-still-water/room.ts';
+import { course, GLASS, LANTERNS, RISES, SINKS, T } from '../../../../content/missions/05-still-water/room.ts';
+import { hollow } from '../../world/inside.ts';
+import { SUNK } from '../../../../content/missions/05-still-water/pulled.ts';
+import { KNOCKS } from '../../../../content/missions/05-still-water/saved.ts';
 import { BOTTLES, COUNTER, CRUMBS, CUP, GRASS, LINE, LOG, RACK, SHOES, SHUTTER, WAITER, WAY } from '../../../../content/missions/05-still-water/life.ts';
 import { render } from '../../render/api.ts';
+import { city } from '../../world/buildings/api.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 
 // Almost no colour: grey, black, and the amber of a few flames. The only blue comes from below, and from there it is wrong.
@@ -17,48 +21,120 @@ const FLAME = 0xffa24e, GREY = 0xc9d6e2, BELOW = 0x8ecbff, SUN = 0xffc486;
 const GAP: Vec3 = (() => { const [x, y, z] = [0.845, 0.2, -0.5], c = Math.cos(HALL), s = Math.sin(HALL); return [x * c + z * s, y, z * c - x * s]; })();
 const room = new Course(course), ROOM = room.piece('room');
 /** Lamps on the floor of the ballroom, in front of those who kneel. */
-const LAMPS: Vec3[] = Array.from({ length: 12 }, (_, i) => [-7.6 + i * 1.55, 0, i % 2 ? -3.3 : -5.3 + (i < 5 || i > 8 ? 1.9 : 0)]);
-const TRAIL: Vec3[] = [[start[0] - 3, start[1], start[2] - 6], [896, -36.4, -508], hall(12, 3.4, 12), hall(0.2, FLOOR, 7)];
+const PRINTS = 72;
+const LAMPS: Vec3[] = Array.from({ length: 12 }, (_, i) => [-7.6 + i * 1.55, 0, i % 2 ? -3.3 : -5.3 + (i < 5 || i > 7 ? 1.9 : 0)]);
+/** The way one really walks from the car park to the door on the hill: along the bank, round the east end of the house and up the slope. Straight on it led over the lake, five metres up. */
+const TRAIL: Vec3[] = ([[903, -36.95, -484], [899, -36.91, -488], [895, -36.93, -492], [891, -37, -496], [887, -37.13, -500], [883, -37.33, -504], [883, -37.54, -509], [883.5, -37.68, -514], [883.5, -37.58, -519.5], [883.5, -37.83, -525], [883, -37.84, -530], [883, -37.39, -535.5], [883, -36.8, -541], [883, -36.65, -546.5], [883, -36.57, -552], [883, -35.89, -557.5], [880.5, -34.91, -561.5], [876.5, -34.41, -565.5], [873, -31.34, -569], [868.5, -31.28, -568], [864, -30.21, -566.5], [860, -30.33, -563.5], [856, -31.56, -560], [852, -31.36, -557], [848, -30.71, -554]] as Vec3[]).concat([hall(-1, FLOOR + 1.4, 6.9)]);
 
 /** The ballroom, wherever it is by now: lamps, the key, and the light that stands in it once the glass is gone. */
 function ballroom(f: Frame) {
   if (f.s.course) room.state = f.s.course;
   const start = room.state.starts[ROOM], age = start ? Math.max(0, (f.s.tick - start) / 30) : 0, lies = !start && (f.has('room/gone') || f.has('lake/begins'));
   const sinks = f.age('room/leaves');
+  const pose = room.poseAt(ROOM, f.s.tick), indoors = !lies && age < T.under && !!f.eye && inRoom(toLocal(pose, f.eye));
+  shades(f.t, indoors);
+  // On its way nothing of the bank comes in through its floor.
+  hollow.set(age > 0 && !lies && sinks < SINKS ? { r: pose.r, p: pose.p, low: [-11.15, 0.01, -6], high: [11.15, 3.3, 6.05] } : null, age > T.slides);
   clears(lies ? 0 : age, sinks);
+  roofs(f, pose.p, Math.atan2(pose.r[6], pose.r[8]), Math.asin(Math.max(-1, Math.min(1, -pose.r[7]))), !lies && age < T.under);
   if (lies || sinks > SINKS + 25) return;
-  const pose = room.poseAt(ROOM, f.s.tick), at = (p: Vec3) => toWorld(pose, p), yaw = Math.atan2(pose.r[6], pose.r[8]), pitch = Math.asin(Math.max(-1, Math.min(1, -pose.r[7])));
+  const at = (p: Vec3) => toWorld(pose, p), yaw = Math.atan2(pose.r[6], pose.r[8]), pitch = Math.asin(Math.max(-1, Math.min(1, -pose.r[7])));
   LAMPS.forEach(([x, , z], i) => {
     // They roll to the windows when it tips, and burn on under water.
     const roll = clamp((age - T.slides) / 3), p = at([x + Math.sin(i * 2.1) * roll, 0.02, z + (-5.2 - z) * roll * 0.8]);
     f.put('prayer' + i, 'lamp', p, { yaw, roll: roll * 1.4 });
     f.put('prayerFlame' + i, 'flame', f.at(p, 0, 0.18), { size: p[1] < LAKE ? 0.7 : 1 });
-    if (i % 3 === 0) f.light('prayerLight' + i, f.at(p, 0, 0.5), p[1] < LAKE ? 260 : 120, 6, FLAME, 110);
+    if (i % 3 === 0) f.light('prayerLight' + i, f.at(p, 0, 0.5), p[1] < LAKE ? 200 : 60, 6, FLAME, 110);
   });
   const stand = at([GLASS.x, 0.84, STAND.z + 0.9]);
   f.put('keyStand', 'keyCrook', stand, { yaw, pitch });
   if (!f.has('key/taken') && f.active('key')) { f.put('boatKey', 'boatKey', f.at(stand, 0, 1.286, -0.186, yaw), { yaw, roll: 0.07 * Math.sin(f.t * 2) }); f.light('keyLight', f.at(stand, 0, 1.4), 60, 3, FLAME); }
-  // Grey day through the hole, with the dust of a hundred years in it.
+  // The hall itself is nearly dark. What light there is hangs from its ceiling, and it swings with every blow.
+  if (f.is(...EARLY)) dims(f, age);
+  LANTERNS.forEach(([x, y, z], i) => {
+    const p = at([x, y - 0.85, z]), jerk = age > 0 ? 0.22 * Math.sin(age * 2.9 + i * 1.7) : 0.03 * Math.sin(f.t + i * 2);
+    if (p[1] > LAKE + 0.1) f.light('lantern' + i, [p[0] + jerk, p[1], p[2] + jerk * 0.6], 210 + 26 * Math.sin(f.t * 7 + i * 2.4), 8, FLAME, 110);
+  });
+  // One cold shaft of day through the hole, with the dust of a hundred years in it. It stays the strongest light until they are out.
   if (f.has('glass/falls')) {
-    for (const [i, y] of [0.6, 1.8, 3].entries()) f.light('shaft' + i, at([GLASS.x, y, GLASS.z]), 900 + i * 500, 6 + i, GREY, 120);
-    for (let i = 0; i < 10; i++) { const u = (f.t * 0.09 + i * 0.1) % 1; f.put('mote' + i, 'dust', at([GLASS.x + Math.sin(i * 2.4 + u * 2) * 1.2, 3 - u * 2.8, GLASS.z + Math.cos(i * 1.7 + u) * 1.2]), { size: 0.32 }); }
+    const k = clamp(f.age('glass/falls') / 0.35), top = at([GLASS.x, 3.3, GLASS.z]);
+    f.put('day', 'dayShaft', top, { yaw, pitch, size: 1 });
+    f.put('dayLight', 'light', [top[0], top[1] + 5, top[2]], { cd: k * 30000, radius: 14, color: GREY, dir: [0, -1, 0], angle: 0.3, far: 120 });
+    f.light('dayBack', at([GLASS.x, 1, GLASS.z]), 260 * k, 6, GREY, 110);
+    if (!f.low) for (let i = 0; i < 6; i++) { const u = (f.t * 0.09 + i * 0.17) % 1; f.put('mote' + i, 'dust', at([GLASS.x + Math.sin(i * 2.4 + u * 2) * 1.2, 3 - u * 2.8, GLASS.z + Math.cos(i * 1.7 + u) * 1.2]), { size: 0.32 }); }
   }
   if (age > T.drops && age < T.drops + 5) for (let i = 0; i < 9; i++) f.put('plaster' + i, 'dust', at([-9 + i * 2.2, 0.4 + (i % 3) * 0.7, 5.6 - (age - T.drops) * 0.3]), { size: 1.6 + (age - T.drops) * 0.5 });
   // Both ends tear off the house: the day comes in where a wall was, all at once, and the edge crumbles for as long as it goes downhill.
   const torn = age > T.slides && age < T.under ? clamp((age - T.slides) / 0.5) : 0;
   if (torn > 0) for (const side of [-1, 1]) {
-    f.light('torn' + side, at([side * 10.4, 2.1, 0.6]), torn * (1 - 0.7 * clamp((age - T.floats) / (T.under - T.floats))) * 2600, 10, GREY, 120);
+    f.light('torn' + side, at([side * 10.4, 2.1, 0.6]), torn * (1 - 0.7 * clamp((age - T.floats) / (T.under - T.floats))) * 45, 8, GREY, 120);
     if (age < T.splash) for (let i = 0; i < 3; i++) f.put('tornDust' + side + i, 'dust', at([side * 10.9, 2.9 - (i % 2) * 0.5, -2.6 + i * 3.4]), { size: age < T.slides + 1.2 ? 1.7 : 0.9 });
   }
-  // The one hard light of the morning, in at the end that looks out over the lake.
-  if (torn > 0) { const [x, y, z] = at([11, 2, 0.6]); beam(f, 'sunbeam', [x, Math.max(y, LAKE + 0.7), z], torn * (1 - clamp((age - T.under + 2) / 2)) * 8); }
+  // The hard light of the morning, over the roof once they come out. Before that it would be a second strong light in the room.
+  if (age > T.open - 1) { const [x, y, z] = at([11, 2, 0.6]); beam(f, 'sunbeam', [x, Math.max(y, LAKE + 0.7), z], clamp(age - T.open + 1) * (1 - clamp((age - T.under + 2) / 2)) * 8); }
   // The bow wave, and after it white water along the windows.
   const wash = age - T.splash;
   if (wash > -0.7 && wash < 5) for (let i = 0; i < 8; i++) f.put('wash' + i, 'spume', f.at(at([-9.8 + i * 2.8, 0, -7.4 - wash * 0.5]), 0, LAKE - at([-9.8 + i * 2.8, 0, -7.4])[1] + 0.3 * Math.sin(i + wash * 5)), { yaw: yaw + i, size: 1.5 * (1 - clamp(wash / 5)) + 0.4 });
+  // Where the lake stands on the sloping floor is the front: it runs up to them as fast as the room goes down, breaks at the wall on the hill and draws back.
+  if (age > 9.6 && age < 18) {
+    const line = (x: number) => { const a = at([x, 0, -4])[1], b = at([x, 0, 6])[1]; return b - a < 0.05 ? 9 : Math.max(-0.4, Math.min(0.97, (LAKE - a) / (b - a))) * 10 - 4; };
+    const hits = age - 12.4, back = clamp(hits / 4) * 2.2, l = line(-7), r = line(7), z = (l + r) / 2 - back, p = at([0, 0, z]), fresh = clamp((age - 9.6) / 0.3) * (1 - 0.75 * smooth(clamp(hits / 4.5))) * (1 - clamp(age - 17));
+    if (!f.low) f.put('front', 'surge', [p[0], LAKE + 0.03, p[2]], { yaw: yaw - Math.atan2(r - l, 14), height: Math.max(0.01, fresh) });
+    if (hits < 0.9) for (let i = 0; i < 9; i++) { const x = -9.6 + i * 2.4, q = at([x, 0, line(x) - 0.1]), blow = smooth(clamp((hits + 0.5) / 0.3)) * (1 - clamp((hits - 0.2) / 0.7)); f.put('frontSpray' + i, 'spume', [q[0], LAKE + 0.12 + 0.5 * blow + 0.08 * Math.sin(age * 9 + i * 2), q[2]], { yaw: yaw + i, size: 0.42 + 0.14 * Math.sin(i * 1.9) + 1.1 * blow * (i % 2 ? 1 : 0.7) }); }
+  }
+  // Where the water stands the walls are wet above it, and foam lies along them.
+  if (age > T.splash + 1.5 && age < T.under - 1) { const p = at([0, 0, 0]); f.put('wetWalls', 'wetWalls', [p[0], LAKE + 0.02, p[2]], { yaw }); }
+  // At the foot of the bandstand it works on, until that is under.
+  if (!f.low && age > T.splash + 0.6 && age < T.open) { const p = at([STAND.x - MID, 0, STAND.z]), deep = LAKE - p[1]; if (deep > 0 && deep < 0.8) f.put('ring', 'foamRing', [p[0], LAKE + 0.035, p[2]], { yaw }); }
+  // The deep end goes down a step and the lake runs over its edge, up the roof.
+  if (!f.low && age > T.tips + 0.2 && age < T.tips + 4 && sinks < 0.5) { const e = at([11.2, 3.45, 1])[1], w = at([-11.2, 3.45, 1])[1], x = Math.max(-2, 11.2 - 22.4 * clamp((LAKE - e) / Math.max(0.05, w - e))), p = at([x, 3.45, 1.1]); f.put('edge', 'surge', [p[0], LAKE + 0.02, p[2]], { yaw: yaw - Math.PI / 2, size: 0.5, height: Math.max(0.01, 0.5 * clamp((age - T.tips - 0.2) / 0.4) * (1 - 0.7 * clamp((age - T.tips - 1.6) / 2.2))) }); }
+  // Boards come loose along the low corner. Once afloat they stay with the
+  // wash as the roof pitches out from underneath them.
+  if (age > T.tips && sinks < 9) {
+    const elapsed = age - T.tips, drift = Math.max(0, sinks);
+    for (let i = 0; i < 4; i++) {
+      const t = elapsed - i * 0.35;
+      if (t <= 0) continue;
+      const [x, , z] = hall(MID + 4 + i * 1.8, 0, 6.14 - 26 + t * 0.23), lift = clamp(t * 1.6);
+      const y = LAKE + 0.025 * Math.sin(t * 3 + i) - 0.24 * (1 - lift) - 0.65 * clamp((drift - 6) / 3);
+      f.put('driftBoard' + i, 'propTimber', [x, y, z], { yaw: HALL + i * 1.7 + t * 0.12, roll: 0.04 * Math.sin(t * 2 + i), size: 0.23 + i * 0.04 });
+      if (t < 5) f.put('driftFoam' + i, 'spume', [x, LAKE + 0.04, z], { size: 0.44 * lift * clamp(5 - t) });
+    }
+  }
+  // The lamps in the hall burn on under them: light comes up beside the roof, through the windows and the hole.
+  if (age > T.open - 0.5 && sinks < 2) for (const [i, p] of ([[8.4, 2.2, -4.7], [2.2, 2.2, -6.9], [GLASS.x, 2.7, GLASS.z]] as Vec3[]).entries()) f.light('sunkLamp' + i, at(p), daylight() * (i === 2 ? 9 : 16) * clamp(age - T.open + 0.5), 6, FLAME, 120);
   if (age > T.floats && age < T.under) for (const [i, x] of [-11.4, -4, 5, 11.4].entries()) { const p = at([x, 0, i % 3 ? -6.6 : 0]); f.put('gush' + i, 'springBoil', [p[0], LAKE + 0.05, p[2]], { yaw: yaw + i, size: 1.3 + 0.2 * Math.sin(f.t * 4 + i) }); }
   if (age > T.under - 3 && sinks < 2) for (let i = 0; i < 6; i++) { const p = at([-9 + i * 3.6, 0, 6.8 - (i % 2) * 13]); f.put('foam' + i, 'bubbles', [p[0], LAKE + 0.06, p[2]], { yaw: i, size: 1.1 }); }
-  passes(f, at, yaw, pitch);
+  passes(f, at, yaw);
+  knocks(f, at, yaw);
   if (sinks >= 0 && sinks < SINKS + 3) goesDown(f, at, yaw, sinks);
+}
+const inRoom = ([x, y, z]: Vec3) => Math.abs(x) < 11.4 && z > -6.2 && z < 6.3 && y > -0.2 && y < 3.35;
+/** What is left of the soft light beside the lens in the hall. An odd number, so that it is known as ours. */
+const DIM = 0.1501;
+let shade = 0, clock = 0;
+/** In the hall it is dark: the lens has hardly any light of its own, and the eye does not make up for all of it. Outside everything is as it was. */
+function shades(t: number, indoors: boolean) {
+  const dt = Math.min(0.1, Math.abs(t - clock)), was = shade; clock = t;
+  shade = indoors ? Math.min(1, shade + dt / 1.2) : Math.max(0, shade - dt / 0.7);
+  if (indoors && render.fill === null) render.fill = DIM; else if (!indoors && render.fill === DIM) render.fill = null;
+  if (shade !== was) render.setGrade({ stops: -0.75 * shade });
+}
+let mapped: { at: Vec3; open: boolean } | null = null;
+/** Its roof on the map of roofs. The map is drawn again only when the room has gone a good step or the roof light is in: some twenty times in all. Low has no such map. */
+function roofs(f: Frame, at: Vec3, yaw: number, pitch: number, there: boolean) {
+  if (!render.staticListener) return;
+  if (!there || !f.is(...EARLY)) { if (mapped) { mapped = null; render.groundChanged(); } return; }
+  const open = f.has('glass/falls');
+  f.put('roofMap', 'roofMap', at, { yaw, pitch, far: 200 });
+  if (!open) f.put('lidMap', 'lidMap', at, { yaw, pitch, far: 200 });
+  if (!mapped || mapped.open !== open || Math.hypot(at[0] - mapped.at[0], at[2] - mapped.at[2]) > 1.1 || Math.abs(at[1] - mapped.at[1]) > 2) { mapped = { at: [...at], open }; render.groundChanged(); }
+}
+let dimmed = -1;
+/** The house has had no power since the party. A little comes in at the windows, and once the roof is torn the eye is on the shaft. When the hall drops on the lobby its lamps go out: it slides through where they hang. */
+function dims(f: Frame, age: number) {
+  const want = age > T.drops ? 0 : f.has('glass/falls') ? 0.05 : 0.14;
+  if (want !== dimmed) city.light(436, (dimmed = want));
 }
 /** Daylight on the lake in lux. Lamps in candela mean nothing beside it, so what has to show against the morning is measured by it. */
 const daylight = () => Math.max(render.lights?.sky || 0, 100);
@@ -66,7 +142,7 @@ const daylight = () => Math.max(render.lights?.sky || 0, 100);
 const beam = (f: Frame, key: string, to: Vec3, times: number) => { if (times > 0.01) f.put(key, 'light', [to[0] + GAP[0] * 24, to[1] + GAP[1] * 24, to[2] + GAP[2] * 24], { cd: times * daylight() * 576, radius: 80, color: SUN, dir: [-GAP[0], -GAP[1], -GAP[2]], angle: 0.2, far: 200 }); };
 /** From the moment the room tears off the fog is half as thick, or the lake, the banks and in the end the hall itself are one grey. Then it closes again. */
 function clears(age: number, sinks: number) {
-  const want = age <= 0 ? 1 : 1 - 0.5 * clamp((age - T.drops) / (T.slides - T.drops)) * (sinks < 0 ? 1 : 1 - clamp((sinks - SINKS) / 10));
+  const out = age <= 0 ? 1 : 1 - 0.5 * clamp((age - T.drops) / (T.slides - T.drops)) * (sinks < 0 ? 1 : 1 - clamp((sinks - SINKS) / 10)), want = out + (0.3 - out) * shade;
   if (Math.abs(render.grade.haze - want) > (want === 1 ? 0 : 0.004)) render.setGrade({ haze: want });
 }
 /** The torn end stands up out of the lake, the low sun rakes along its front, the lamps burn on behind the windows, water runs out of it, and what is left at last is air that comes up. */
@@ -85,18 +161,31 @@ function goesDown(f: Frame, at: (p: Vec3) => Vec3, yaw: number, t: number) {
   const air = clamp((t - 6.5) / 2.5) * (1 - clamp((t - SINKS) / 3));
   if (air > 0) for (let i = 0; i < 7; i++) { const p = at([-9 + (i % 4) * 2.6, 0, -2 + Math.floor(i / 4) * 4.5]); f.put('lastAir' + i, i % 2 ? 'bubbles' : 'springBoil', [p[0], LAKE + 0.06, p[2]], { yaw: i, size: (0.8 + 0.25 * Math.sin(f.t * 6 + i)) * (0.4 + 1.3 * air) }); }
 }
-/** What slides past the roof. Longer than the roof, no head, no end, and it takes its time. */
-function passes(f: Frame, at: (p: Vec3) => Vec3, yaw: number, _pitch: number) {
-  const t = f.age('deep/passes');
-  if (t < 0 || t > 10) return;
-  const lift = clamp(t / 1.6) * (1 - clamp((t - 6.4) / 2.6));
-  for (let i = 0; i < 4; i++) {
-    const p = at([RISES[0], 0, RISES[2] + 13 - t * 2.6 + (i - 1.5) * 5.4]);
-    // Its back goes up and down once along its length, as a swimmer's does.
-    f.put('back' + i, 'deepBack', [p[0], LAKE - 3.3 + lift * (2.5 + 0.7 * Math.sin(t * 0.9 - i * 0.8)), p[2]], { yaw, pitch: 0.12 * lift * Math.cos(t * 0.9 - i * 0.8), size: 1 - Math.abs(i - 1.5) * 0.08, far: 160 });
-    f.put('backFoam' + i, 'bubbles', [p[0] - Math.cos(yaw) * 3.4, LAKE + 0.08, p[2] + Math.sin(yaw) * 3.4], { yaw: yaw + 1.57, size: 1.5 * lift + 0.2 });
-  }
-  f.light('backLight', [at(RISES)[0], LAKE - 1.6, at(RISES)[2]], 5200 * lift, 24, BELOW, 160);
+/** What slides past the roof, once, for three seconds. One low back that comes up, runs on and on through the same place, and goes under again. No head, no end. */
+function passes(f: Frame, at: (p: Vec3) => Vec3, yaw: number) {
+  // Half a second late: first everybody turns to the lake.
+  const t = f.age('deep/passes') - 0.5;
+  if (t < 0 || t > 9) return;
+  // One back, wet and black, that comes up, goes along the open end and slides under again with its head first.
+  const up = smooth(clamp((t - 0.3) / 1.1)) * (1 - smooth(clamp((t - 2.7) / 1.3))), z = RISES[2] + 6.5 - t * 3.6, high = LAKE - 2.1 + 1.95 * up;
+  if (t < 4.2) { const p = at([RISES[0], 0, z]); f.put('back0', 'longBack', [p[0], high, p[2]], { yaw, pitch: 0.05 - 0.09 * smooth(clamp((t - 1.8) / 1.8)), roll: 0.07 * Math.sin(t * 1.5), far: 200 }); }
+  // The lake closes white along its sides, and runs off to both sides as its wake.
+  const wake = t - 0.7;
+  if (!f.low && wake > 0 && wake < 5) for (const e of [-1, 1]) { const p = at([RISES[0] + e * (0.75 + wake * 0.95), 0, RISES[2] + 3.4 - Math.min(wake, 3.4) * 1.9]); f.put('backFoam' + e, 'surge', [p[0], LAKE + 0.03, p[2]], { yaw: yaw + (e * Math.PI) / 2 + e * 0.16, size: 0.46, height: Math.max(0.01, 0.95 * smooth(clamp(wake / 0.8)) * (1 - smooth(clamp((wake - 2.4) / 2.6)))), far: 160 }); }
+  if (up > 0.05) { const q = at([RISES[0], 0, z - 4.1]); f.put('backBow', 'spume', [q[0], LAKE + 0.3, q[2]], { yaw, size: 1.5 * up, far: 160 }); }
+  // The lamps it has taken burn on under it.
+  { const q = at([RISES[0], 0, z]); f.light('backLight', [q[0], LAKE - 1.6, q[2]], 1600 * up, 14, BELOW, 160); }
+}
+const smooth = (u: number) => u * u * (3 - 2 * u);
+/** Somebody is still under the boards. With every blow the dust and the loose tiles over the place jump. */
+function knocks(f: Frame, at: (p: Vec3) => Vec3, yaw: number) {
+  KNOCKS.forEach((p, n) => {
+    const t = f.age('room/knocks/' + n);
+    if (t < 0 || t > 1.5) return;
+    const blow = (t % 0.42) / 0.42, hop = t < 1.26 ? Math.sin(Math.min(1, blow * 2.2) * Math.PI) : 0;
+    f.put('knock' + n, 'knockedTiles', at([p[0], p[1] + 0.02 + 0.07 * hop, p[2]]), { yaw: yaw + n * 1.3, pitch: 0.06 * hop });
+    f.put('knockDust' + n, 'dust', at([p[0], p[1] + 0.1 + 0.2 * blow, p[2]]), { size: 0.5 + 0.5 * blow });
+  });
 }
 
 function shore(f: Frame) {
@@ -104,22 +193,22 @@ function shore(f: Frame) {
   f.lamp('boothLamp', f.at(booth, 0, 1.352), !f.has('booth/bolts') && (!f.has('booth/dark') || latest(f, 'booth/light', 'booth/dark')), 90);
   if (!f.is(...EARLY)) return;
   // Bare feet, wet, from the car park to the door on the hill. They lead there and not back.
-  // The straight line crosses the water and then the hill: no prints there, they would hang in the air.
-  for (let i = 0; i < 32; i++) {
-    if (i > 19 && i < 28) continue;
-    const k = Math.min(TRAIL.length - 2, Math.floor((i / 48) * (TRAIL.length - 1))), u = (i / 48) * (TRAIL.length - 1) - k;
+  for (let i = 0; i < PRINTS; i++) {
+    const k = Math.min(TRAIL.length - 2, Math.floor((i / PRINTS) * (TRAIL.length - 1))), u = (i / PRINTS) * (TRAIL.length - 1) - k;
     f.put('wet' + i, 'wetPrint', f.at(mix(TRAIL[k], TRAIL[k + 1], u), i % 2 ? 0.14 : -0.14), { ground: true, yaw: face(TRAIL[k], TRAIL[k + 1]), size: 0.8 });
   }
-  // In front of the tanks, one for each of them. From the fourth on they stand on the two lowest steps of the stairs.
-  if (!f.has('room/slides')) for (let i = 0; i < 7; i++) f.lamp('lobby' + i, hall(-9 + i * 1.7, ...(i < 3 ? [0.23, i % 2 ? 0.9 : 0.4] : i % 2 ? [0.647, 0] : [0.455, -1]) as [number, number]), true, i % 2 ? 0 : 120);
-  f.lamp('hillLamp', hall(-0.1, FLOOR, 7.4), true, 130);
+  // In front of the tanks, one for each of them.
+  // The hall comes down on them. Without a roof over them they would light it up from below.
+  if (!f.has('glass/falls')) [-9.2, -7.8, -6.4, 5.8, 7.2, 8.6, 10].forEach((x, i) => f.lamp('lobby' + i, hall(x, 0.23, 1.1 + (i % 2) * 0.4), true, i % 2 ? 0 : 120));
+  f.lamp('hillLamp', hall(-0.1, FLOOR + 1.59, 7), true, 130);
   // Four boards across a side way that leads nowhere.
   if (f.active('boards')) for (let i = 0; i < 4; i++) f.put('board' + i, 'propTimber', hall(32.2 + (i % 2) * 0.05, 0.55 + i * 0.52, 3.5), { yaw: HALL + Math.PI / 2, roll: [0.05, -0.09, 0.03, -0.14][i], size: 0.55 });
   // The hill door, and beside it a sign that was made for another party.
   const opens = f.age('door/opens'), shut = f.active('door');
   if (shut || opens >= 0) f.put('hillDoorLeaf', 'door', hall(-0.8 + (shut ? 0 : 0.85), FLOOR, 6.15 - (shut ? 0 : 0.8)), { yaw: HALL + (shut ? 0 : 1.45) });
   if (f.recent('door/sign', 2)) f.put('doorHand', 'glove', hall(-0.4, FLOOR + 1.5, 6.35), { yaw: HALL, pitch: 1.4 });
-  f.lamp('stairLamp', hall(4, 0.23, -8), true, 90);
+  // The stairs go with the terrace when the hall comes down.
+  if (!f.has('glass/falls')) f.lamp('stairLamp', hall(4, -0.29, -8), true, 90);
 }
 
 const yawOf = (r: ArrayLike<number>) => Math.atan2(2 * (r[0] * r[2] + r[3] * r[1]), 1 - 2 * (r[0] * r[0] + r[1] * r[1]));
@@ -186,10 +275,11 @@ function sky(f: Frame) {
   f.put('otherSide', 'spring', [x, LAKE - 1.2, z], { yaw: bearing, size: 2.6 * k + 0.1, far: 140 });
   for (let i = -3; i <= 3; i++) f.put('split' + i, 'crack', [x + Math.sin(bearing) * i * 4.3 + Math.sin(i * 2) * 0.9, LAKE + 0.03, z + Math.cos(bearing) * i * 4.3], { yaw: bearing + Math.sin(i * 1.7) * 0.4, size: (1.35 - Math.abs(i) * 0.16) * k + 0.05, far: 140 });
   for (let i = -1; i <= 1; i++) f.light('open' + i, [x + Math.sin(bearing) * i * 9, LAKE - 1, z + Math.cos(bearing) * i * 9], (4200 + 500 * Math.sin(f.t * 0.8 + i)) * k, 20, BELOW, 170);
-  // Ash Lake has trees down there. This has people, on their backs, and they look up.
-  if (f.is('sky')) for (const v of f.s.vehicles) if (v.id === 0 && v.occupants.length && v.held === undefined) for (let i = 0; i < 5; i++) {
+  // Ash Lake has trees down there. This has people, on their backs, and they look up. They come out of the ground and go back into it, whether somebody is in the boat or not, and all of them when somebody knocks.
+  const ends = f.is('sky') ? 0 : f.is('house') ? f.elapsed / 4 : 1;
+  if (ends < 1) for (const v of f.s.vehicles) if (v.id === 0 && v.held === undefined && v.position[1] > LAKE - 9) for (let i = 0; i < 5; i++) {
     const u = (f.t * 0.022 + i * 0.2) % 1, side = i % 2 ? 0.45 : -0.5, r = yawOf(v.rotation);
-    f.actor('face' + i, FACES[i], f.at(v.position, side, -1.15 - 0.5 * Math.abs(u - 0.5), 4.6 - u * 8, r), 'wait', r + i * 1.3, { pitch: 1.5708 });
+    f.actor('face' + i, FACES[i], f.at(v.position, side, -1.15 - 0.5 * Math.abs(u - 0.5) - 5.6 * Math.max(smooth(clamp((Math.abs(u - 0.5) - 0.34) / 0.16)), smooth(clamp(ends))), 4.6 - u * 8, r), 'wait', r + i * 1.3, { pitch: 1.5708 });
   }
   if (f.recent('dive/down', 9)) for (let i = 0; i < 5; i++) f.put('breath' + i, 'bubbles', [x + Math.sin(i * 2) * 2, LAKE + 0.06, z + Math.cos(i * 2) * 2], { yaw: i, size: 0.9 });
 }
@@ -280,11 +370,24 @@ function birds(f: Frame) {
   for (let i = 0; i < 5; i++) {
     const a = i * 1.26 + 0.4, x = Math.sin(a) * (0.5 + 0.22 * i), z = Math.cos(a) * (0.5 + 0.2 * i);
     if (gone >= 0) f.put('bird' + i, i % 2 === Math.floor(f.t * 11) % 2 ? 'cootFlies' : 'cootFliesDown', f.at(at, x + Math.sin(a) * gone * 4, 0.3 + gone * (1.6 + 0.2 * i), z + Math.cos(a) * gone * 4), { yaw: a + Math.PI });
-    else f.put('bird' + i, hop >= 0 && hop < 2 && Math.floor(f.t * 7 + i) % 2 ? 'cootFlies' : 'coot', f.at(at, x, hop >= 0 && hop < 2 ? 0.7 * Math.sin((hop / 2) * Math.PI) : 0.02 * Math.abs(Math.sin(f.t * 5 + i)), z), { yaw: f.recent('flock/hush', 3) ? face(at, GRASS[1]) : f.t * 0.3 + a, size: 0.94 + 0.04 * i });
+    else f.put('bird' + i, hop >= 0 && hop < 2 && Math.floor(f.t * 7 + i) % 2 ? 'cootFlies' : 'coot', f.at(at, x, hop >= 0 && hop < 2 ? 0.7 * Math.sin((hop / 2) * Math.PI) : 0.02 * Math.abs(Math.sin(f.t * 5 + i)), z), { yaw: f.recent('flock/hush', 3) ? face(at, GRASS[1]) : f.t * 0.3 + a, size: 0.94 + 0.04 * i, ground: !(hop >= 0 && hop < 2) });
   }
 }
 /** Which way a boat lies on the skipper's course. */
 const lies = (p: Vec3) => { let best = 0; for (let i = 1; i < WAY.length - 1; i++) if (Math.hypot(p[0] - WAY[i][0], p[2] - WAY[i][2]) < Math.hypot(p[0] - WAY[best][0], p[2] - WAY[best][2])) best = i; return face(WAY[best], WAY[best + 1]); };
+// The skiff is already on the water when the roof opens. The crossing starts once the crew gets clear.
+function skiff(f: Frame) {
+  if (!f.is('hall', 'lake', 'sky')) return;
+  const boat = f.at('skiff'), away = f.age('skipper/gone');
+  if ((f.is('hall', 'lake') || away >= 0) && Number.isFinite(boat[0]) && close(f, boat, 75)) {
+    const yaw = lies(boat), at: Vec3 = [boat[0], LAKE + 0.02 * Math.sin(f.t), boat[2]], flat = latest(f, 'skipper/flat', 'skipper/up') || away >= 0;
+    f.put('skiffHull', 'skiff', at, { yaw });
+    f.actor('skipper', 'elder', f.at(at, 0, flat ? 0.05 : 0.12, 0.9, yaw), flat ? 'lie' : f.recent('skipper/gives', 6) ? 'point' : f.recent('skipper/waves', 4) ? 'wave' : 'kerb', f.recent('skipper/gives', 6) ? face(at, COAT) : yaw);
+    if (!flat) f.put('skipperPole', 'boatHook', f.at(at, 0.5, 0.2, 0.8, yaw), { roll: 0.35 + 0.12 * Math.sin(f.t * 1.6), yaw });
+    // Somebody under a blanket, on the way over. On the way back the boat is empty.
+    if (!latest(f, 'skipper/lands', 'skipper/fetches')) f.actor('ferried', 'resident', f.at(at, 0, 0.05, -1.1, yaw), 'lie', yaw + Math.PI);
+  }
+}
 function onLake(f: Frame) {
   if (!f.is('lake', 'sky')) return;
   if (close(f, COAT, 60)) {
@@ -298,15 +401,6 @@ function onLake(f: Frame) {
     f.put('bellBoat', 'kayak', f.at(buoy, 1.9, 0, 0.5 + 0.15 * Math.sin(f.t * 0.4)), { yaw: 0.5 + 0.1 * Math.sin(f.t * 0.3) });
   }
   if (f.has('coat/have')) { const v = f.s.vehicles.find((q) => q.occupants.length && q.held === undefined); if (v) f.put('coatOverMotor', 'buoyCoat', f.at(v.position, 0, 1, 3.7, yawOf(v.rotation)), { yaw: yawOf(v.rotation), size: 1.15 }); }
-  const boat = f.at('skiff'), away = f.age('skipper/gone');
-  if (f.is('lake') && Number.isFinite(boat[0]) && away < 7 && close(f, boat, 60)) {
-    const yaw = lies(boat), at: Vec3 = [boat[0] + Math.max(0, away) * 1.1, LAKE + 0.02 * Math.sin(f.t), boat[2] - Math.max(0, away) * 2.6], flat = latest(f, 'skipper/flat', 'skipper/up') || away >= 0;
-    f.put('skiffHull', 'skiff', at, { yaw });
-    f.actor('skipper', 'elder', f.at(at, 0, flat ? 0.05 : 0.12, 0.9, yaw), flat ? 'lie' : f.recent('skipper/gives', 6) ? 'point' : f.recent('skipper/waves', 4) ? 'wave' : 'kerb', f.recent('skipper/gives', 6) ? face(at, COAT) : yaw);
-    if (!flat) f.put('skipperPole', 'boatHook', f.at(at, 0.5, 0.2, 0.8, yaw), { roll: 0.35 + 0.12 * Math.sin(f.t * 1.6), yaw });
-    // Somebody under a blanket, on the way over. On the way back the boat is empty.
-    if (!latest(f, 'skipper/lands', 'skipper/fetches')) f.actor('ferried', 'resident', f.at(at, 0, 0.05, -1.1, yaw), 'lie', yaw + Math.PI);
-  }
   // On an old log, in order of size, and every head turned to the same place in the water.
   if (close(f, LOG, 50)) {
     const it = f.at('follower'), down = f.age('turtles/down'), dry = down < 0 || latest(f, 'turtles/up', 'turtles/down');
@@ -318,6 +412,14 @@ function onLake(f: Frame) {
     }
   }
 }
+/** How high the bank is under the two on their way from the boat to where they stay, at equal steps. */
+const SKIPPER = [-38.6, -39.26, -39.05, -38.82, -38.58, -38.43, -38.29, -38.14, -38.05, -37.95, -37.8, -37.7, -37.59], FERRIED = [-38.67, -39.23, -38.98, -38.72, -38.49, -38.33, -38.16, -38.03, -37.8, -37.61, -37.45, -37.3, -37.14];
+/** Out of the boat, through the shallow water and up the bank, on his own feet. */
+function ashore(f: Frame, key: string, role: string, to: Vec3, bank: readonly number[], u: number, then: 'wave' | 'kerb', yaw: number) {
+  if (u >= 1) return f.actor(key, role, to, then, yaw);
+  const from = ROAD[ROAD.length - 1], k = clamp(u) * (bank.length - 1), n = Math.min(bank.length - 2, Math.floor(k)), at = mix(from, to, clamp(u));
+  f.actor(key, role, [at[0], bank[n] + (bank[n + 1] - bank[n]) * (k - n), at[2]], 'walk', face(from, to));
+}
 /** The old man with the pole, and the last of those he takes over. And the others, of whom one sees a lamp. */
 function ferry(f: Frame) {
   const boat = f.at('ferry'), home = f.age('call/home');
@@ -328,9 +430,9 @@ function ferry(f: Frame) {
     f.put('skiffHull', 'skiff', [at[0], LAKE + 0.02 * Math.sin(f.t), at[2]], { yaw });
     f.put('skipperPole', 'boatHook', f.at(at, 0.5, knocks ? 0.35 + 0.12 * Math.abs(Math.sin(f.t * 9)) : 0.2, 0.8, yaw), { roll: 0.35 + 0.12 * Math.sin(f.t * 1.6), yaw });
     if (home < 0 || home < 4) f.actor('skipper', 'elder', f.at(at, 0, 0.12, 0.9, yaw), knocks ? 'work' : 'kerb', yaw);
-    else f.actor('skipper', 'elder', [579.6, -36.8, -151.4], 'wave', face([579.6, -36.8, -151.4], areas.lamp.center));
+    else ashore(f, 'skipper', 'elder', [579.6, -37.59, -151.4], SKIPPER, (home - 4) / 6.6, 'wave', face([579.6, -36.8, -151.4], areas.lamp.center));
     if (home < 3) f.actor('ferried', 'resident', f.at(at, 0, 0.05, -1.1, yaw), 'lie', yaw + Math.PI);
-    else f.actor('ferried', 'resident', [580.8, -36.8, -149.6], 'kerb', 1.2);
+    else ashore(f, 'ferried', 'resident', [580.8, -37.14, -149.6], FERRIED, (home - 3) / 7.6, 'kerb', 1.2);
     // He has no lamp, only a cigarette. It is enough to see that somebody is there.
     if (home < 0) f.light('ferryGlow', [at[0], LAKE + 1.5, at[2]], knocks ? 46 : 16, 3, FLAME, 60);
   }
@@ -361,8 +463,8 @@ function theatre(f: Frame) {
   for (const [i, x] of [-3.4, 0, 3.4].entries()) f.light('stageLight' + i, house(x, -2.2, 13.4), 2600 + 400 * Math.sin(f.t * 0.7 + i), 11, BELOW, 120);
   f.light('seatLight', house(1, -2.4, -2.5), 1500, 10, 0xa9e8c8, 110);
   // A few that no bench held. They have been standing about here ever since.
-  for (let i = 0; i < 9; i++) f.put('oldSeat' + i, 'chair', house(-5.4 + ((i * 3.7) % 11), -3.98, 4 + ((i * 2.3) % 3)), { yaw: i * 1.9, pitch: i % 3 === 1 ? 1.5 : 0, roll: i % 4 === 2 ? 1.3 : 0.05 });
-  for (let i = 0; i < 12; i++) f.put('houseWeed' + i, 'waterWeed', house(-7.4 + ((i * 4.1) % 15), -4, -7.4 + ((i * 3.3) % 11)), { size: 1 + 0.2 * (i % 3), yaw: i * 1.7, roll: 0.16 * Math.sin(f.t * 0.6 + i), pitch: 0.12 * Math.sin(f.t * 0.5 + i * 2) });
+  for (let i = 0; i < 9; i++) f.put('oldSeat' + i, 'chair', house(-5.4 + ((i * 3.7) % 11), -3.98, 4 + ((i * 2.3) % 3)), { ground: true, yaw: i * 1.9, pitch: i % 3 === 1 ? 1.5 : 0, roll: i % 4 === 2 ? 1.3 : 0.05 });
+  for (let i = 0; i < 12; i++) f.put('houseWeed' + i, 'waterWeed', house(-7.4 + ((i * 4.1) % 15), -3.5, -7.4 + ((i * 3.3) % 11)), { ground: true, size: 1 + 0.2 * (i % 3), yaw: i * 1.7, roll: 0.16 * Math.sin(f.t * 0.6 + i), pitch: 0.12 * Math.sin(f.t * 0.5 + i * 2) });
   // Air on its way up, wherever somebody has it.
   for (let i = 0; i < 3; i++) { const p = pocket(i); f.put('tinRing' + i, 'bubbles', [p[0], LAKE + 0.04, p[2]], { yaw: f.t * 0.2 + i, size: 0.5 }); f.light('tin' + i, [p[0], LAKE + 0.6, p[2]], 45, 2.6, BELOW); }
   f.s.players.forEach((p) => { if (p.under || p.stunt?.kind === 'swept') for (let i = 0; i < 3; i++) { const u = (f.t * 0.9 + i / 3) % 1; f.put(`gasp${p.id}${i}`, 'bubbles', [p.position[0] + 0.2 * Math.sin(i * 2), p.position[1] + 1 + u * (LAKE - p.position[1] - 1), p.position[2]], { size: 0.12 + 0.2 * u }); } });
@@ -385,7 +487,7 @@ function theatre(f: Frame) {
   if (roams && long > 0.5) for (let i = 0; i < 3; i++) f.put('coil' + i, 'deepBack', [nose[0] + (tail[0] - nose[0]) * i * 0.8, LAKE - 3.1 + 0.12 * Math.sin(f.t * 1.6 - i * 0.9), nose[2] + (tail[2] - nose[2]) * i * 0.8], { yaw: Math.atan2(nose[0] - tail[0], nose[2] - tail[2]) + 0.16 * Math.sin(f.t * 1.6 - i), size: 0.43 - Math.abs(i - 1) * 0.06 });
   // What it brings her: a great bubble, up into the tin.
   if (f.recent('house/brings', 2)) { const p = pocket(2), up = f.age('house/brings') / 2; f.put('brought', 'bubbles', [p[0], LAKE - 3 + 2.8 * up, p[2]], { yaw: f.t, size: 0.9 }); }
-  if (wakes < 0 && !f.has('house/stirs')) for (let i = 0; i < 3; i++) f.put('coil' + i, 'deepBack', f.at(COIL, (i - 1) * 2.5, -0.5 + 0.08 * Math.sin(f.t * 0.7 - i), 0.3 * Math.sin(i * 2), STAGE), { yaw: STAGE + 1.57 + 0.14 * (i - 1), size: 0.43 - Math.abs(i - 1) * 0.06 });
+  if (wakes < 0 && !f.has('house/stirs')) for (let i = 0; i < 3; i++) f.put('coil' + i, 'deepBack', f.at(COIL, (i - 1) * 2.5, 0.05 + 0.08 * Math.sin(f.t * 0.7 - i), 0.3 * Math.sin(i * 2), STAGE), { yaw: STAGE + 1.57 + 0.14 * (i - 1), size: 0.43 - Math.abs(i - 1) * 0.06 });
   // Behind the frame it was hanging down like a curtain, all of it, in folds.
   const turn = clamp(wakes / 5);
   for (let i = 0; i < 6; i++) f.put('fold' + i, 'deepBack', house(-6 + i * 2.4 + (wakes > 0 ? turn * turn * 9 : 0), -2.6 + 0.1 * Math.sin(f.t * 0.5 + i) + turn * Math.sin(f.t * 1.4 - i), 14.6 + turn * 1.5 * Math.sin(f.t - i)), { yaw: STAGE + 1.57 * turn, pitch: 1.5 * (1 - turn), roll: 0.1 * Math.sin(f.t * 0.4 + i), size: 0.52, far: 90 });
@@ -398,14 +500,26 @@ function theatre(f: Frame) {
     if (sinks < 9) for (let i = 0; i < 5; i++) f.put('ourAir' + i, 'bubbles', house(1.6 - 1.2 * d + Math.sin(i * 2) * 1.4, y + ((sinks * 1.3 + i * 0.6) % 3) * 0.9, 11.2 + Math.cos(i * 3)), { size: 0.7 });
   }
 }
+/** Those the lake has taken in front of somebody who dives. They sink the last metre to the ground and stay there. */
+function taken(f: Frame) {
+  SUNK.forEach((id, i) => {
+    if (!f.has('lake/lies/' + id)) return;
+    const at = f.at(id);
+    if (!Number.isFinite(at[0]) || at[1] < LAKE - 60 || !close(f, at, 62)) return;
+    f.actor('sunk' + i, FACES[i % FACES.length], at, 'lie', i * 2.4);
+  });
+}
 /** She sits behind the stage and knocks. Later she is always two steps behind somebody, and at last on the bank in a blanket. */
 function swimmer(f: Frame) {
   const at = f.at('swimmer');
   if (!f.is('house', 'reeds', ...LAST_ACTS) || !Number.isFinite(at[0])) return;
-  if (f.is('house')) { if (!f.has('house/current')) f.actor('swimmer', 'student', f.at(at, 0, 0.35), f.recent('house/knock', 2) ? 'bang' : 'cold', STAGE); return; }
+  // The current has let go of the others already, and she is not there yet.
+  if (!f.is('house') && Math.hypot(at[0] - SEAT[0], at[2] - SEAT[2]) < 4) return;
+  if (f.is('house')) { if (!f.has('house/current')) f.actor('swimmer', 'student', f.at(at, 0, 0.35), f.recent('house/knock', 2) ? 'bang' : 'afloat', STAGE); return; }
   const near = f.s.players.filter((p) => p.health > 0).sort((a, b) => Math.hypot(a.position[0] - at[0], a.position[2] - at[2]) - Math.hypot(b.position[0] - at[0], b.position[2] - at[2]))[0];
   const rests = !f.is('reeds') && Math.hypot(at[0] - 596, at[2] + 158) < 1;
-  f.actor('swimmer', 'student', at, rests ? 'huddle' : 'walk', near ? face(at, near.position) : 0);
+  // In the water she swims, and up the side of a plank she goes on her hands and knees.
+  f.actor('swimmer', 'student', at, rests ? 'huddle' : at[1] < LAKE - 0.7 ? 'swim' : at[1] < DECK - 0.25 ? 'vault' : 'walk', near ? face(at, near.position) : 0);
 }
 
 // ---- The boardwalk
@@ -469,10 +583,15 @@ function cableway(f: Frame) {
   if (!f.is(...LAST_ACTS) || f.is('complete')) return;
   const theirs = POSE(f, 'theirs'), ours = POSE(f, 'ours'), there = f.has('cable/there'), goes = f.has('cable/goes'), dark = f.has('keeper/gone') && !goes;
   // Three men and three lamps, and one of them waves.
-  if (!there) for (let i = 0; i < 3; i++) {
-    const p = toWorld(theirs, [[-0.5, 0, -0.7], [0.45, 0, 0.1], [-0.35, 0, 0.8]][i] as Vec3), near = close(f, p, 30);
+  const out = there ? f.age('cable/there') / OUTSIDE : 0;
+  // And each of them until the man of the army stands in his place, so that nobody is gone for a step in between.
+  const army = f.s.soldiers, stands = (at: Vec3) => { for (let i = 0; i < army.id.length; i++) if (Math.hypot(army.x[i] - at[0], army.z[i] - at[2]) < 1.5 && Math.abs(army.y[i] - at[1]) < 2) return true; return false; };
+  if (out < 1.2) for (let i = 0; i < 3; i++) {
+    if (out >= 1 && stands(DECKED[i])) continue;
+    const seat = toWorld(theirs, [[-0.5, 0, -0.7], [0.45, 0, 0.1], [-0.35, 0, 0.8]][i] as Vec3), p = seat.map((v, k) => v + (DECKED[i][k] - v) * clamp(out)) as Vec3, near = close(f, p, 66);
     if (!dark) f.lamp('wireLamp' + i, toWorld(theirs, [i % 2 ? 0.8 : -0.8, 0.02, -0.9 + i * 0.8]), true, 260);
-    if (near) f.actor('wireMan' + i, FACES[i + 1], p, f.recent('cable/slips', 8) && i === 1 ? 'wave' : i ? 'cold' : 'wait', ROPE + (f.recent('cable/slips', 8) ? 1.57 : 0));
+    if (near && there) f.actor('wireMan' + i, FACES[i + 1], p, 'walk', face(seat, DECKED[i]));
+    else if (near) f.actor('wireMan' + i, FACES[i + 1], p, f.recent('cable/slips', 8) && i === 1 ? 'wave' : i ? 'cold' : 'wait', ROPE + (f.recent('cable/slips', 8) ? 1.57 : 0));
   } else DECKED.forEach((p, i) => f.lamp('homeLamp' + i, f.at(p, 0.5, 0.02, 0.3), true, 110));
   f.lamp('stationLamp', toWorld(ours, [0.8, 0.02, 0.9]), goes, 150);
   // All of it, once. It passes under both cabins, crosswise, and every lamp it has ever taken burns in it.
@@ -494,10 +613,12 @@ export const stillWater: Score = (f) => {
   bank(f);
   herons(f);
   onShore(f);
+  skiff(f);
   onLake(f);
   onFarBank(f);
   theatre(f);
   swimmer(f);
+  taken(f);
   boardwalk(f);
   cableway(f);
 };

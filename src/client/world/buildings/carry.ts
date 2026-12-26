@@ -26,8 +26,10 @@ export interface Bed {
   over(i: number, face: Face, at: Vec3): boolean;
 }
 
+/** How far this picture is from the last step but one of whoever moves the clock below to the last. Online his own steps and the snapshots come at different moments. */
+export const phaseOf = (ctx: Pick<ClientContext, 'local' | 'alpha'>) => ctx.local?.phase ?? ctx.alpha;
 /** The simulation's clock between two of its ticks, for this picture. In solo and for this player it runs with the prediction. */
-export const drawnAt = (ctx: ClientContext, course: Course) => (ctx.local?.state.clock ?? ctx.snapshot?.players[0]?.clock ?? course.now) - 1 + ctx.alpha;
+export const drawnAt = (ctx: Pick<ClientContext, 'local' | 'alpha' | 'snapshot'>, course: Pick<Course, 'now'>) => (ctx.local?.state.clock ?? ctx.snapshot?.players[0]?.clock ?? course.now) - 1 + phaseOf(ctx);
 
 export class CourseBed implements Bed {
   clock = 0;

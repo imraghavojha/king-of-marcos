@@ -33,7 +33,10 @@ export class Doorway {
     if (boat) {
       // A seated switch on deck, never a path across the hull from the water.
       if (Math.abs(at.x) > width/2 || Math.abs(at.z) > length/2 || at.y < 0.93) return false;
-      this.door.set(seat.exit[0], 1.2, seat.exit[2]);
+      // Standing up at the wheel needs no detour out to the gunwale.
+      if (Math.hypot(at.x - this.inside.x, at.z - this.inside.z) < 0.6)
+        this.door.set(at.x, 1.2, at.z);
+      else this.door.set(seat.exit[0], 1.2, seat.exit[2]);
       this.corner.copy(at);
     } else {
       const edge = width/2 + 0.31;

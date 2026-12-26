@@ -1,9 +1,9 @@
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { lure } from '../../../src/sim/lure.ts';
-import { pose } from '../../../src/sim/roles.ts';
+import { pose, poses } from '../../../src/sim/roles.ts';
 import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, booth, COAT, FLOOR, HALF, hall, inHall, LAKE, MID } from './places.ts';
+import { areas, booth, COAT, FLOOR, HALF, hall, inHall, LAKE, MID, underBallroom } from './places.ts';
 import { beat, calm, cue, does, faces, flat, heal, move, nearest, on, pressed, squad, up, violence, type C } from '../06-home-court/small.ts';
 import { say } from './talk.ts';
 
@@ -84,7 +84,7 @@ export function cloakroom(c: C) {
   const k = c.counters, clerk = calm(c, 'clerk'), guest = calm(c, 'guest');
   if (violence(c, COUNTER, 60)) { if (mark(c, 'clerk/ducks')) cue(c, 'coat/ducks'); }
   if (k['clerk/ducks'] !== undefined) does(c, 'clerk', 'sit');
-  else if (clerk && guest) {
+  else if (clerk && guest && c.big === '') {
     // Now he brings one, now he fetches it again. Either way it is hung up properly.
     const there = flat(guest.at, GUEST[0]) < 1.6;
     if (there && since(c, 'guest/there') < 0) { k['guest/there'] = c.tick; k['guest/n'] = (k['guest/n'] ?? 0) + 1; guest.q.pause = Math.max(guest.q.pause, c.tick + 170); cue(c, k['guest/n'] % 2 ? 'coat/given' : 'coat/back'); }
@@ -125,9 +125,11 @@ export function emptied(c: C) {
     if (!q) continue;
     let stays = 0;
     for (let i = q.first; i < q.first + q.count; i++) {
-      const [x, y] = inHall([v.x[i], v.y[i], v.z[i]]);
+      const [x, y, z] = inHall([v.x[i], v.y[i], v.z[i]]);
       // Whoever is up in the room himself has other worries.
       if (s.army.hp[i] <= 0 || (y > FLOOR - 1.5 && Math.abs(x - MID) < HALF + 0.3)) continue;
+      // The first slide can catch people who have yet to clear the lobby.
+      if (poses[v.pose[i]] === 'flee' && underBallroom(x, y, z)) continue;
       pose(g, i, 'spectate'); s.army.calm[i] = 1; stays++;
       v.yaw[i] = Math.atan2(v.x[i] - LOWER[0], v.z[i] - LOWER[2]);
     }
@@ -208,7 +210,15 @@ function onWay(metres: number): Vec3 {
 }
 export function skipper(c: C) {
   const k = c.counters;
-  if (k['skipper/gone'] !== undefined) return;
+  if (k['skipper/gone'] !== undefined) {
+    // He lies flat. The skiff coasts along its channel, loses way and stays afloat.
+    const t = since(c, 'skipper/gone');
+    if (t <= 10 && c.tick % 3 === 0) {
+      const sign = (k['skipper/leg'] ?? 0) % 2 ? -1 : 1;
+      move(c, 'skiff', onWay(Math.max(0, k['skipper/m'] + sign * 1.3 * t * (1 - t / 20))));
+    }
+    return;
+  }
   k.skipper ??= c.tick;
   k['skipper/m'] ??= 0;
   const at = onWay(k['skipper/m']), v = host(c).s.vehicles, who = nearest(c, at), d = who ? flat(who.position, at) : 99;

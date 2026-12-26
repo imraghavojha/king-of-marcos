@@ -4,6 +4,7 @@ import type { ClientContext, ClientModule } from '../../core/context.ts';
 import { AGAIN, Gone, hides, parts, WITHIN } from '../../core/near.ts';
 import { PlantBatch } from './batch.ts';
 import { Damage } from './damage.ts';
+import { hollow } from '../inside.ts';
 import { loadCover, loadInstances, loadPlants, loadTextureArray } from './data.ts';
 import { Grass } from './grass.ts';
 import { Impostors, bakeImpostors } from './impostors.ts';
@@ -28,6 +29,7 @@ export function create(): Vegetation {
   const self: Vegetation = {
     name: 'vegetation', group, atlas: null, get damage() { return damage; }, get trunks() { return trunks; }, get grass() { return grass; }, get standin() { return standin; },
     async init(ctx) {
+      hollow.prepare(ctx.level?.mission.id);
       const tier = TIERS[ctx.tier], started = performance.now();
       const [plants, instances, cover, trunkFile, roofFile, foliage, bark, foliageNormal, barkNormal] = await Promise.all([loadPlants(ctx), loadInstances(ctx), loadCover(ctx), ctx.assets.buffer('vegetation/trunks.bin'), ctx.assets.buffer('vegetation/roofs.bin').catch(() => new ArrayBuffer(0)), loadTextureArray(ctx, `foliage_colour_${tier.foliage}`, true), loadTextureArray(ctx, `bark_colour_${tier.bark}`, true),
         tier.normals ? loadTextureArray(ctx, `foliage_normal_${tier.foliage}`, false) : null, tier.normals ? loadTextureArray(ctx, `bark_normal_${tier.bark}`, false) : null]);
@@ -91,6 +93,7 @@ export function create(): Vegetation {
 
   /** People, horses and vehicles bend the grass; vehicles also push trees over. */
   function movers(ctx: ClientContext): void {
+    if (hollow.ploughs) damage.plough(hollow.ploughs);
     const s = ctx.snapshot; if (!s) return; const eye = shared.eye.value as THREE.Vector3, near: { x: number; z: number; radius: number; d: number }[] = [], see = (x: number, z: number, radius: number) => { const d = Math.hypot(x - eye.x, z - eye.z); if (d < 28) near.push({ x, z, radius, d }); };
     for (const p of s.players) see(p.position[0], p.position[2], 0.55);
     for (const v of s.vehicles) see(v.position[0], v.position[2], (MASS[v.kind]?.[1] ?? 1) + 0.6);

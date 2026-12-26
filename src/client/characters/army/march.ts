@@ -380,7 +380,10 @@ export function pose(
   else if ((anim === 0 || anim === 3) && (!seat || seat === 3) && m.speed < 0.15) {
     // A guard arrives braced. Until something happens he is a man on a long watch.
     clip = m.rest(dt) ?? (seat === 3 ? m.clips[3] : clip);
-  } else if (seat === 3) clip = m.clips[3];
+  }
+  // During a collapse dread.ts keeps the guard pose to stop the squad AI.
+  // The animation still says which man runs, grabs, recoils or gets back up.
+  else if (seat === 3 && !reaction && anim !== 2 && anim !== 12 && anim !== 13) clip = m.clips[3];
   // The wire phase stops at contact. Finish the specialist's arm motion while
   // returning the lower body to locomotion. An interruption cancels the sweep.
   if (fresh || !m.alive || clip.layer !== 'body' || hurry || seat) m.recovery = undefined;
@@ -536,7 +539,7 @@ export function pose(
   // The solver knows the seats it bends itself. A scene is a finished clip.
   a[o + 22] = seat >= FIRST_LIFE ? 0 : seat;
   a[o + 23] = !m.alive ? bits(Math.min(1, (dying?.age ?? m.elapsed) * 1.8)) : 0;
-  a[o + 24] = m.alive ? Math.round(m.fade * 255) : 0;
+  a[o + 24] = Math.round(m.fade * 255);
   const blink = near ? Math.max(0, 1 - Math.abs(((time + 5 * m.offset) % (3 + m.offset * 2)) - 0.09) / 0.09) : 0;
   // Nobody here has slept. Lids hang by age and character, and open wide when he is frightened. At 0 they cover a quarter of the iris
   // (flesh.ts); more than 0.25 looks drunk.

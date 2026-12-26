@@ -27,6 +27,7 @@
 .hud.away > :not(.line) { visibility: hidden; }
 .friend { position: absolute; transform: translate(-50%, -100%); font-size: 15px; font-weight: 600; white-space: nowrap; }
 .friend.down { color: #ff9a7d; }
+.friend.gone { opacity: .6; font-weight: 400; }
 .friend.taken { font-size: 18px; animation: wait .45s ease-in-out infinite alternate; }
 .screen { position: absolute; z-index: 2; inset: 0; display: flex; pointer-events: auto; }
 .screen[hidden] { display: none; }

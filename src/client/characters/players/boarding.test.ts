@@ -25,3 +25,15 @@ test('a boat seat is reached from the deck, never through the hull from underwat
   assert.equal(r.plan(new Vector3(0,0.2,0),seat,3,9.8,true),false);
   assert.equal(r.plan(new Vector3(2,1.3,0),seat,3,9.8,true),false);
 });
+
+test('rising at the wheel stays over the same deck planks', () => {
+  const r = new Doorway(), seat = SPECS.glassBoat.seats[0], at = new Vector3(-0.55, 1.37, -2.55);
+  assert.ok(r.plan(at, seat, 3, 9.8, true));
+  const hip = new Vector3(...seat.hip), last = hip.clone();
+  for (let i = 1; i <= 10; i++) {
+    r.at(1 - i / 10, hip);
+    assert.ok(hip.distanceTo(last) <= 0.3);
+    assert.ok(Math.hypot(hip.x - at.x, hip.z - at.z) < 0.01);
+    last.copy(hip);
+  }
+});

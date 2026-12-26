@@ -26,6 +26,7 @@ import { breath, underTick, unseen } from './under.ts';
 import { peopleTick, withdrawReserves } from './roles.ts';
 import { reserves } from './reserves.ts';
 import { direct, hunt, press } from './director.ts';
+import { comeBack, goAway, keepSafe, type Away } from './away.ts';
 import { disown, giveBack, risen } from './guns.ts';
 import { actTick, mapTick, remap, retryAct, sound, startActs } from './acts.ts';
 import type { Land } from './land.ts';
@@ -130,7 +131,7 @@ const clean = (f: InputFrame) => ({
   yaw: Number.isFinite(f.yaw) ? f.yaw : 0,
 });
 export class Game implements Sim {
-  lag: { rewind(player: number, id: number, out: Float32Array): boolean } | null = null;
+  lag: { rewind(player: number, id: number, out: Float32Array): boolean; /** Ticks by which it goes back for him. */ depth?(player: number): number } | null = null;
   past = new Float32Array(4);
   get viewDistance() {
     return this.s.weather === 'fog' ? 95 : this.s.weather === 'mist' ? 180 : 500;
@@ -234,6 +235,13 @@ export class Game implements Sim {
     x = Math.imul(x, 1664525) + 1013904223;
     return (this.s.seed = x >>> 0);
   }
+  /** Players without a line, and what they had, see away.ts. Not part of a save: a checkpoint does not bring a line back. */
+  readonly gone = new Map<number, Away>();
+  /** Who has come back since the last tick. */
+  readonly back: { id: number; yaw: number }[] = [];
+  away(id: number) { goAway(this, id, () => this.removeBody(id, true)); }
+  /** False: there is no place for him yet. */
+  comeBack(id: number) { return comeBack(this, id); }
   playerIndex(id: number) {
     const ps = this.s.players;
     for (let i = 0; i < ps.length; i++) if (ps[i].id === id) return i;
@@ -290,11 +298,17 @@ export class Game implements Sim {
     return true;
   }
   leave(id: number) {
+    this.gone.delete(id);
     if (this.roster.delete(id)) this.departures[id] = (this.departures[id] ?? 0) + 1;
     this.removeBody(id);
   }
-  private removeBody(id: number) {
+  private removeBody(id: number, returns = false) {
     const i = this.playerIndex(id);
+    // Whoever is only away keeps what is his. When he does not come back it goes, though his body went long ago.
+    if (!returns) {
+      delete this.s.ease[id];
+      disown(this.s, id);
+    }
     if (i < 0) return;
     exit(this, this.s.players[i]);
     letGo(this, this.s.players[i]);
@@ -303,8 +317,6 @@ export class Game implements Sim {
     if (holder) letGo(this, holder);
     this.s.players.splice(i, 1);
     this.s.kit.splice(i, 1);
-    delete this.s.ease[id];
-    disown(this.s, id);
   }
   /** `moves`: the steps he takes in this tick, if it is not just this one. A friend's line can be stuck, and then come free. */
   input(id: number, frame: InputFrame, moves?: readonly InputFrame[]) {
@@ -352,7 +364,8 @@ export class Game implements Sim {
       const member = this.roster.get(p.id);
       if (!member || member.character !== p.character || checkpoint.departures?.[p.id] !== this.departures[p.id]) this.removeBody(p.id);
     }
-    for (const member of this.roster.values()) if (this.playerIndex(member.id) < 0) this.join(member);
+    for (const id of this.gone.keys()) this.removeBody(id, true);
+    for (const member of this.roster.values()) if (this.playerIndex(member.id) < 0 && !this.gone.has(member.id)) this.join(member);
     this.events.length = 0;
     this.restored = true;
   }
@@ -482,6 +495,7 @@ export class Game implements Sim {
         }
       }
     }
+    for (const { id, yaw } of this.back.splice(0)) this.events.push({ type: 'brought', player: id, yaw });
     s.time++;
     s.noise = 0;
     const before = s.players.map((p) => ({ id: p.id, seat: p.vehicle, at: [...(p.vehicle === null ? p : s.vehicles[p.vehicle]).position] as Vec3 }));
@@ -569,6 +583,7 @@ export class Game implements Sim {
       brushed(this);
     }
     bereftTick(this);
+    keepSafe(this);
     tellBodies(this);
     tell(this);
     // Mission hooks can govern the motor after the physics step.

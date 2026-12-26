@@ -174,6 +174,8 @@ export interface Inventory {
   fell?: number;
   /** From the gun he dropped then to where he fell, right and back in the world: it lies beside him, and his way back to it counts from there. */
   beside?: [number, number];
+  /** His line was gone and he has just come back: until this tick nothing takes him below this. */
+  safe?: { until: number; health: number };
   /** The pistol among his guns is only the one that comes out when he has none. He did not bring or find it. */
   lent?: true;
   streak: number;

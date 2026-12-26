@@ -22,7 +22,7 @@ import { river } from './river.ts';
 import { workshops } from './workshops.ts';
 import { build, isThing } from './things/index.ts';
 import * as small from './small.ts';
-import { sprite } from './sprites.ts';
+import { dayShaft, foamFront, foamRing, roofMap, sprite, wetWalls } from './sprites.ts';
 import { bore, crest, gush, sparse } from './flood.ts';
 import { Shock } from './shock.ts';
 import { Sift } from './sift.ts';
@@ -67,6 +67,11 @@ function drop(item: Item) {
 function make(n: Note, signature: string): Item {
   if (n.model === 'spring') return { signature, seen: 0, object: spring(n.key === 'otherSide') };
   if (n.model === 'bore' || n.model === 'crest' || n.model === 'gush') return { signature, seen: 0, object: n.model === 'bore' ? bore() : n.model === 'crest' ? crest() : gush() };
+  if (n.model === 'surge') return { signature, seen: 0, object: foamFront() };
+  if (n.model === 'foamRing') return { signature, seen: 0, object: foamRing(1.9, 1.7) };
+  if (n.model === 'dayShaft') return { signature, seen: 0, object: dayShaft() };
+  if (n.model === 'roofMap' || n.model === 'lidMap') return { signature, seen: 0, object: roofMap(n.model === 'lidMap') };
+  if (n.model === 'wetWalls') return { signature, seen: 0, object: wetWalls() };
   if (n.model === 'torchFire' || n.model === 'flame' || n.model === 'steam' || n.model === 'fume' || n.model === 'spume' || n.model === 'silt') return { signature, seen: 0, object: sprite(n.model) };
   if (isThing(n.model)) return { signature, seen: 0, object: build(n.model) };
   if (n.model === 'sedan') return { signature, seen: 0, object: transport(n.model) };
@@ -148,6 +153,7 @@ export function create(): ClientModule & { film(id: string): void } {
     sift.reset();
     venues.reset(broken);
     canopy.reset();
+    render.fill = null;
     trunk();
     asked = null;
     signals = [];
@@ -206,7 +212,8 @@ export function create(): ClientModule & { film(id: string): void } {
       return;
     }
     // With a file that arrives in the middle of play the older drawing is changed for the model.
-    const signature = n.model + (n.role ?? '') + (n.height ?? '') + (small.has(n.model) ? '*' : '');
+    // The surge rolls up and dies down by scaling the same mesh every frame.
+    const signature = n.model + (n.role ?? '') + (n.model === 'surge' ? '' : n.height ?? '') + (small.has(n.model) ? '*' : '');
     let item = items.get(n.key);
     if (item?.light) item.light.shadow = n.shadow;
     if (!item || item.signature !== signature) {
@@ -246,6 +253,7 @@ export function create(): ClientModule & { film(id: string): void } {
     }
     if (!item.actor) {
       obj.scale.setScalar(n.size ?? 1);
+      if (n.model === 'surge') obj.scale.y = n.height ?? 1;
       small.fit(obj, n.model, Math.hypot(eye.x - x, eye.y - y, eye.z - z));
     }
     else item.actor.mesh.castShadow = ctx.tier !== 'low' || (eye.x - x) ** 2 + (eye.z - z) ** 2 < 18 * 18;
@@ -307,7 +315,7 @@ export function create(): ClientModule & { film(id: string): void } {
       const effects = (['torchFire', 'flame', 'steam', 'fume', 'spume', 'silt'] as const).map(sprite);
       const early = withFades(props, effects, !!ctx.level.mission.acts?.some((act) => act.big));
       // The wreck is a big thing: made in the moment it sinks, it stops the picture for half a second.
-      if (day === 5) early.push(spring(true), spring(false), build('glassWreck'), build('deepBack'));
+      if (day === 5) early.push(spring(true), spring(false), build('glassWreck'), build('deepBack'), build('knockedTiles'), build('longBack'), foamFront(), foamRing(1.9, 1.7), dayShaft(), wetWalls(), roofMap(false), roofMap(true));
       if (day === 7) { sparse(ctx.tier === 'low'); early.push(bore(), crest(), gush()); }
       // What flies when the gate goes: in that second nothing may be made or sent.
       if (day === 16) early.push(build('wallStake'), build('wallStakeHalf'), build('gateBoard'), build('gateSplinter'), build('fireJar'));
@@ -364,6 +372,8 @@ export function create(): ClientModule & { film(id: string): void } {
       common(f, ctx.previous, ctx.alpha);
       f.weapon = weapon;
       if (weapon) f.beam = (player, glass) => torch.direction(player, glass, ctx, dt);
+      f.low = ctx.tier === 'low';
+      f.eye = [ctx.camera.position.x, ctx.camera.position.y, ctx.camera.position.z];
       score?.(f);
       // In a film everybody does what the scene says.
       if (film.active) shock.reset();
