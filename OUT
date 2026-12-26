@@ -1,0 +1,11 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1226-0547; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+5 position writes
+12-quiet-floor 4 1 25507 true  289s yes 199938 player animator at 60 Hz 28 blows 1207 cases
+tow 21 fire slide p0 19069 19131 5.7539 swept/cloth src/shared/stunts.ts:69 to constant speed
+lift 29 dark 2 s22 4572 4622 0.0031 content/missions/12-quiet-floor/ears.ts:109 step rise
+float 80 fire slide p0 19042 19131 11.0378 swept/cloth src/shared/stunts.ts:69 to clearance
+jerk 920 dark 2 s128 7523 7525 10.0002 src/sim/army.ts:745 armyTick change in speed
+through 26 names 5 aperson:reader/3 25237 25506 0.27 src/client/stage/common.ts:122 posed kerb, wall or trunk of the ground
+snap 113 quiet 1 s145 2221 2221 0.0333 src/sim/army.ts:745 armyTick down to upright
+statue 6 fire beam p2 18364 18375 0.7 src/shared/movement.ts:715 walk beam above 2.08m
+slide 12 quiet 1 p2 432 443 0.0883 src/shared/movement.ts:715 walk ball of shoe
