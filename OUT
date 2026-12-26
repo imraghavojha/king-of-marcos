@@ -1,0 +1,2392 @@
+Machine at 93d38876 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: an arm nobody needs does not stand up in the air while he lies
+not ok 1 - an arm nobody needs does not stand up in the air while he lies
+  ---
+  duration_ms: 22193.675091
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/arm.test.ts:5:1'
+  failureType: 'testCodeFailure'
+  error: 'rider from 315, 11: his right arm (free) stands up for 0.27 s'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/arm.test.ts:7:32)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: the two nearest who stand free, the nearest first
+ok 2 - the two nearest who stand free, the nearest first
+  ---
+  duration_ms: 1.430267
+  type: 'test'
+  ...
+# Subtest: nobody who strikes, nobody a storey higher, nobody far away
+ok 3 - nobody who strikes, nobody a storey higher, nobody far away
+  ---
+  duration_ms: 0.341261
+  type: 'test'
+  ...
+# Subtest: two at the same distance are both taken
+ok 4 - two at the same distance are both taken
+  ---
+  duration_ms: 0.129764
+  type: 'test'
+  ...
+# Subtest: a gun that comes to a wall is up before it is there, and does not jerk
+ok 5 - a gun that comes to a wall is up before it is there, and does not jerk
+  ---
+  duration_ms: 11.332615
+  type: 'test'
+  ...
+# Subtest: a gun that hangs low stays low
+ok 6 - a gun that hangs low stays low
+  ---
+  duration_ms: 1.309924
+  type: 'test'
+  ...
+# Subtest: nothing near: the gun is left alone, to the bit
+ok 7 - nothing near: the gun is left alone, to the bit
+  ---
+  duration_ms: 0.454812
+  type: 'test'
+  ...
+# Subtest: switched off, or with the gun on the back, he does nothing
+ok 8 - switched off, or with the gun on the back, he does nothing
+  ---
+  duration_ms: 0.454411
+  type: 'test'
+  ...
+# Subtest: through the sights it turns no further than the eye allows
+ok 9 - through the sights it turns no further than the eye allows
+  ---
+  duration_ms: 5.760858
+  type: 'test'
+  ...
+# Subtest: on a floor that drives his gun gives way as it does on the ground
+ok 10 - on a floor that drives his gun gives way as it does on the ground
+  ---
+  duration_ms: 20.282044
+  type: 'test'
+  ...
+# Subtest: before a low wall the hanging gun is laid level over it and not put upright
+ok 11 - before a low wall the hanging gun is laid level over it and not put upright
+  ---
+  duration_ms: 1.052626
+  type: 'test'
+  ...
+# Subtest: raised, the muzzle leans out past his ear, but not into the wall beside him
+ok 12 - raised, the muzzle leans out past his ear, but not into the wall beside him
+  ---
+  duration_ms: 16.11954
+  type: 'test'
+  ...
+# Subtest: a friend before the muzzle counts like a wall
+ok 13 - a friend before the muzzle counts like a wall
+  ---
+  duration_ms: 1.113121
+  type: 'test'
+  ...
+# Subtest: drawn back and stood up before a wall, the gun does not go through his own chest, nor does it leap
+ok 14 - drawn back and stood up before a wall, the gun does not go through his own chest, nor does it leap
+  ---
+  duration_ms: 3558.085197
+  type: 'test'
+  ...
+# Subtest: the slant is exactly what the room asks for
+ok 15 - the slant is exactly what the room asks for
+  ---
+  duration_ms: 0.231183
+  type: 'test'
+  ...
+# Subtest: the lengths of the weapons are those of the built ones
+ok 16 - the lengths of the weapons are those of the built ones
+  ---
+  duration_ms: 532.254334
+  type: 'test'
+  ...
+# Subtest: no end of a soldier's weapon is behind the wall, whichever way it stands
+ok 17 - no end of a soldier's weapon is behind the wall, whichever way it stands
+  ---
+  duration_ms: 3335.545213
+  type: 'test'
+  ...
+# Subtest: a wall that comes nearer moves arm and weapon evenly, and far away it moves nothing
+ok 18 - a wall that comes nearer moves arm and weapon evenly, and far away it moves nothing
+  ---
+  duration_ms: 63546.806431
+  type: 'test'
+  ...
+# Subtest: a spear goes past the man beside it
+ok 19 - a spear goes past the man beside it
+  ---
+  duration_ms: 601.486948
+  type: 'test'
+  ...
+# Subtest: a pole raised before a wall does not stand in the ground with its other end
+ok 20 - a pole raised before a wall does not stand in the ground with its other end
+  ---
+  duration_ms: 2953.086339
+  type: 'test'
+  ...
+# Subtest: in a corner and between two walls the weapon keeps out of both
+ok 21 - in a corner and between two walls the weapon keeps out of both
+  ---
+  duration_ms: 6158.38147
+  type: 'test'
+  ...
+# Subtest: on a stair no end of a pole is in the steps, and under a low ceiling none is in the ceiling
+ok 22 - on a stair no end of a pole is in the steps, and under a low ceiling none is in the ceiling
+  ---
+  duration_ms: 3034.279727
+  type: 'test'
+  ...
+# Subtest: he feels the second wall, the stair and the ceiling
+ok 23 - he feels the second wall, the stair and the ceiling
+  ---
+  duration_ms: 8.746414
+  type: 'test'
+  ...
+# Subtest: who turns towards a wall knows of it at once and not only when it is his turn to feel
+ok 24 - who turns towards a wall knows of it at once and not only when it is his turn to feel
+  ---
+  duration_ms: 0.921539
+  type: 'test'
+  ...
+# Subtest: who kneels does not push his blade into the ground, and it stays in his hand
+ok 25 - who kneels does not push his blade into the ground, and it stays in his hand
+  ---
+  duration_ms: 733.429856
+  type: 'test'
+  ...
+# Subtest: on a stair the man beside the spear stands higher or lower, and it goes past him too
+ok 26 - on a stair the man beside the spear stands higher or lower, and it goes past him too
+  ---
+  duration_ms: 2046.041523
+  type: 'test'
+  ...
+# Subtest: whoever runs with a pole does not carry it through his own chest or head
+ok 27 - whoever runs with a pole does not carry it through his own chest or head
+  ---
+  duration_ms: 4121.573221
+  type: 'test'
+  ...
+# Subtest: a man who crosses the spear, and a wall that is suddenly there, turn it no faster than an arm can
+ok 28 - a man who crosses the spear, and a wall that is suddenly there, turn it no faster than an arm can
+  ---
+  duration_ms: 27443.120804
+  type: 'test'
+  ...
+# Subtest: thrown while he stands: he goes over from the pose he is in
+not ok 29 - thrown while he stands: he goes over from the pose he is in
+  ---
+  duration_ms: 5916.669193
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:18:40'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    car from 0: armL+0 leaps 7 cm, hips 6, head 6
+    car from 90: thighL+0 leaps 7 cm, hips 7, head 6
+    car from 180: chest+0 leaps 7 cm, hips 7, head 6
+    car from 270: chest+0 leaps 7 cm, hips 6, head 6
+    
+    4 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 4
+  operator: 'strictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:15:142)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:20:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: thrown while he walks: he goes over from the pose he is in
+not ok 30 - thrown while he walks: he goes over from the pose he is in
+  ---
+  duration_ms: 1385.039159
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:18:40'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    car from 0: calfL+0 leaps 9 cm, hips 8, head 7
+    car from 90: calfL+0 leaps 8 cm, hips 7, head 6
+    car from 270: toeR+0 leaps 11 cm, hips 7, head 6
+    
+    3 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 3
+  operator: 'strictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:15:142)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:20:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: thrown while he jogs: he goes over from the pose he is in
+not ok 31 - thrown while he jogs: he goes over from the pose he is in
+  ---
+  duration_ms: 1457.359166
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:18:40'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    car from 0: armL+0 leaps 10 cm, hips 8, head 8
+    car from 0: armL+0 leaps 10 cm, hips 8, head 8
+    car from 90: neck+0 leaps 8 cm, hips 7, head 7
+    car from 270: toeR+0 leaps 8 cm, hips 7, head 6
+    horse from 0: toeR+1 leaps 7 cm, hips 6, head 5
+    
+    5 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 5
+  operator: 'strictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:15:142)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:20:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: thrown while he sprints: he goes over from the pose he is in
+not ok 32 - thrown while he sprints: he goes over from the pose he is in
+  ---
+  duration_ms: 1629.663529
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:18:40'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    car from 0: calfR+0 leaps 12 cm, hips 8, head 7
+    car from 0: calfR+0 leaps 12 cm, hips 8, head 7
+    car from 90: calfR+0 leaps 11 cm, hips 7, head 5
+    car from 270: calfR+0 leaps 9 cm, hips 7, head 6
+    
+    4 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 4
+  operator: 'strictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:15:142)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:20:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: thrown while he aims: he goes over from the pose he is in
+not ok 33 - thrown while he aims: he goes over from the pose he is in
+  ---
+  duration_ms: 921.082095
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:18:40'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    car from 0: armL+0 leaps 7 cm, hips 6, head 6
+    car from 90: armR+0 leaps 7 cm, hips 7, head 6
+    car from 180: spine2+0 leaps 7 cm, hips 7, head 5
+    car from 270: chest+0 leaps 7 cm, hips 7, head 6
+    
+    4 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 4
+  operator: 'strictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:15:142)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:20:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: thrown while he kneels: he goes over from the pose he is in
+not ok 34 - thrown while he kneels: he goes over from the pose he is in
+  ---
+  duration_ms: 1306.939178
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:18:40'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    car from 0: armL+0 leaps 8 cm, hips 6, head 6
+    car from 90: neck+0 leaps 8 cm, hips 7, head 6
+    car from 180: chest+0 leaps 7 cm, hips 7, head 6
+    car from 270: chest+0 leaps 7 cm, hips 7, head 6
+    
+    4 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 4
+  operator: 'strictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:15:142)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:20:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: thrown while he sinks: he goes over from the pose he is in
+not ok 35 - thrown while he sinks: he goes over from the pose he is in
+  ---
+  duration_ms: 961.762455
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:18:40'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    car from 0: armL+0 leaps 8 cm, hips 7, head 7
+    car from 90: armR+0 leaps 8 cm, hips 7, head 6
+    car from 180: armL+0 leaps 7 cm, hips 6, head 6
+    car from 270: chest+0 leaps 7 cm, hips 7, head 6
+    
+    4 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 4
+  operator: 'strictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:15:142)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:20:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: thrown while he rises: he goes over from the pose he is in
+not ok 36 - thrown while he rises: he goes over from the pose he is in
+  ---
+  duration_ms: 870.335535
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:18:40'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    car from 90: neck+0 leaps 7 cm, hips 7, head 6
+    car from 180: spine2+0 leaps 7 cm, hips 7, head 5
+    car from 270: chest+0 leaps 7 cm, hips 7, head 6
+    
+    3 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 3
+  operator: 'strictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:15:142)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:20:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: thrown while he sneaks: he goes over from the pose he is in
+not ok 37 - thrown while he sneaks: he goes over from the pose he is in
+  ---
+  duration_ms: 799.177264
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:18:40'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    car from 0: calfL+0 leaps 10 cm, hips 8, head 7
+    car from 90: calfR+0 leaps 8 cm, hips 7, head 6
+    car from 270: calfL+0 leaps 13 cm, hips 7, head 6
+    
+    3 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 3
+  operator: 'strictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:15:142)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:20:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: thrown while he kneelsAiming: he goes over from the pose he is in
+not ok 38 - thrown while he kneelsAiming: he goes over from the pose he is in
+  ---
+  duration_ms: 700.299454
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:18:40'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    car from 0: armL+0 leaps 8 cm, hips 6, head 6
+    car from 90: neck+0 leaps 8 cm, hips 7, head 6
+    car from 180: spine2+0 leaps 7 cm, hips 7, head 5
+    car from 270: chest+0 leaps 7 cm, hips 7, head 6
+    
+    4 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 4
+  operator: 'strictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:15:142)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:20:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: thrown while he ducks: he goes over from the pose he is in
+not ok 39 - thrown while he ducks: he goes over from the pose he is in
+  ---
+  duration_ms: 929.336315
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:18:40'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    car from 0: fingL+3 leaps 8 cm, hips 6, head 6
+    car from 90: spine1+0 leaps 7 cm, hips 7, head 5
+    car from 180: chest+0 leaps 8 cm, hips 6, head 7
+    car from 270: armL+0 leaps 8 cm, hips 6, head 6
+    
+    4 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 4
+  operator: 'strictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:15:142)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:20:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: thrown while he ducksWalking: he goes over from the pose he is in
+not ok 40 - thrown while he ducksWalking: he goes over from the pose he is in
+  ---
+  duration_ms: 1041.643841
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:18:40'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    car from 0: armL+0 leaps 9 cm, hips 8, head 8
+    car from 0: armL+0 leaps 9 cm, hips 8, head 8
+    car from 90: calfL+0 leaps 9 cm, hips 8, head 6
+    car from 270: fingL+2 leaps 9 cm, hips 7, head 6
+    
+    4 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 4
+  operator: 'strictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:15:142)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:20:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: thrown while he jumps: he goes over from the pose he is in
+not ok 41 - thrown while he jumps: he goes over from the pose he is in
+  ---
+  duration_ms: 1209.977156
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:18:40'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    car from 0: calfL+0 leaps 11 cm, hips 7, head 7
+    car from 0: calfL+0 leaps 11 cm, hips 7, head 7
+    car from 90: calfR+0 leaps 9 cm, hips 7, head 7
+    car from 270: calfL+0 leaps 12 cm, hips 7, head 6
+    
+    4 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 4
+  operator: 'strictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:15:142)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:20:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: thrown while he slides: he goes over from the pose he is in
+not ok 42 - thrown while he slides: he goes over from the pose he is in
+  ---
+  duration_ms: 964.233195
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:18:40'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    blast from 0: toeR+2 leaps 10 cm, hips 3, head 7
+    car from 0: toeR+0 leaps 11 cm, hips 8, head 6
+    car from 90: calfL+2 leaps 7 cm, hips 6, head 4
+    car from 270: calfL+0 leaps 11 cm, hips 7, head 6
+    horse from 0: toeR+0 leaps 9 cm, hips 7, head 5
+    
+    5 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 5
+  operator: 'strictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:15:142)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:20:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: thrown while he dives: he goes over from the pose he is in
+not ok 43 - thrown while he dives: he goes over from the pose he is in
+  ---
+  duration_ms: 1085.399198
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:18:40'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    car from 0: fingL+2 leaps 9 cm, hips 7, head 7
+    car from 0: fingL+2 leaps 9 cm, hips 7, head 7
+    car from 90: fingR+2 leaps 8 cm, hips 6, head 6
+    car from 270: toeL+0 leaps 8 cm, hips 7, head 6
+    horse from 0: foreL+0 leaps 9 cm, hips 8, head 9
+    horse from 0: foreL+0 leaps 9 cm, hips 8, head 9
+    horse from 270: toeL+0 leaps 8 cm, hips 6, head 8
+    horse from 270: toeL+0 leaps 8 cm, hips 6, head 8
+    
+    8 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 8
+  operator: 'strictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:15:142)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:20:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: thrown while he lands: he goes over from the pose he is in
+not ok 44 - thrown while he lands: he goes over from the pose he is in
+  ---
+  duration_ms: 1217.143291
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:18:40'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    blast from 270: toeL+0 leaps 15 cm, hips 5, head 7
+    car from 0: footL+0 leaps 13 cm, hips 8, head 7
+    car from 270: toeL+0 leaps 14 cm, hips 7, head 9
+    car from 270: toeL+0 leaps 14 cm, hips 7, head 9
+    horse from 0: toeL+0 leaps 15 cm, hips 8, head 8
+    horse from 0: toeL+0 leaps 15 cm, hips 8, head 8
+    horse from 270: toeL+0 leaps 15 cm, hips 8, head 9
+    horse from 270: toeL+0 leaps 15 cm, hips 8, head 9
+    
+    8 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 8
+  operator: 'strictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:15:142)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:20:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: thrown while he afterDive: he goes over from the pose he is in
+not ok 45 - thrown while he afterDive: he goes over from the pose he is in
+  ---
+  duration_ms: 1506.804812
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:18:40'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    car from 0: toeL+0 leaps 21 cm, hips 7, head 6
+    horse from 0: toeL+0 leaps 21 cm, hips 7, head 6
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:15:142)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:20:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: thrown while he divesBack: he goes over from the pose he is in
+not ok 46 - thrown while he divesBack: he goes over from the pose he is in
+  ---
+  duration_ms: 1115.672324
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:18:40'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    car from 90: fingL+2 leaps 9 cm, hips 7, head 6
+    car from 180: handL+2 leaps 10 cm, hips 8, head 8
+    car from 180: handL+2 leaps 10 cm, hips 8, head 8
+    car from 270: fingL+2 leaps 10 cm, hips 7, head 7
+    horse from 90: foreR+0 leaps 8 cm, hips 6, head 7
+    horse from 180: handL+0 leaps 10 cm, hips 8, head 8
+    horse from 180: handL+0 leaps 10 cm, hips 8, head 8
+    
+    7 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 7
+  operator: 'strictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:15:142)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:20:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: thrown while he climbs: he goes over from the pose he is in
+not ok 47 - thrown while he climbs: he goes over from the pose he is in
+  ---
+  duration_ms: 1837.523336
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:18:40'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    car from 0: toeL+1 leaps 9 cm, hips 8, head 8
+    car from 0: toeL+1 leaps 9 cm, hips 8, head 8
+    car from 90: armR+0 leaps 8 cm, hips 7, head 7
+    car from 270: calfL+0 leaps 8 cm, hips 7, head 5
+    horse from 0: calfR+0 leaps 8 cm, hips 6, head 5
+    
+    5 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 5
+  operator: 'strictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:15:142)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:20:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: thrown while he descends: he goes over from the pose he is in
+ok 48 - thrown while he descends: he goes over from the pose he is in
+  ---
+  duration_ms: 1364.407689
+  type: 'test'
+  ...
+# Subtest: thrown while he standsOnStairs: he goes over from the pose he is in
+not ok 49 - thrown while he standsOnStairs: he goes over from the pose he is in
+  ---
+  duration_ms: 1628.061831
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:18:40'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    car from 90: thighL+0 leaps 6 cm, hips 6, head 5
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:15:142)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:20:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: and at every rhythm
+ok 50 - and at every rhythm
+  ---
+  duration_ms: 3246.467242
+  type: 'test'
+  ...
+# Subtest: he helps himself up slowly, on one knee, a hand at his side
+ok 51 - he helps himself up slowly, on one knee, a hand at his side
+  ---
+  duration_ms: 8065.006944
+  type: 'test'
+  ...
+# Subtest: in the air his two legs never do the same, and he does not run
+not ok 52 - in the air his two legs never do the same, and he does not run
+  ---
+  duration_ms: 9459.419823
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:31:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    
+    car55 from 0: thighs 22 degrees apart, knees 20, alike 33 % of 0.45 s, strides 0
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    end (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:15:142)
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/critic6.test.ts:33:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a car at 13 km/h: his head goes on for a moment, and his neck holds it
+ok 53 - a car at 13 km/h: his head goes on for a moment, and his neck holds it
+  ---
+  duration_ms: 3472.685814
+  type: 'test'
+  ...
+# Subtest: nobody gets up inside the car that has hit him
+ok 54 - nobody gets up inside the car that has hit him
+  ---
+  duration_ms: 4031.906709
+  type: 'test'
+  ...
+# Subtest: whoever is run past turns with the shoulder that is met, and keeps his feet
+ok 55 - whoever is run past turns with the shoulder that is met, and keeps his feet
+  ---
+  duration_ms: 1640.48721
+  type: 'test'
+  ...
+# Subtest: whoever loses his last health to a blast falls once: he does not rise again and does not come back
+not ok 56 - whoever loses his last health to a blast falls once: he does not rise again and does not come back
+  ---
+  duration_ms: 14343.073207
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/falls.test.ts:17:1'
+  failureType: 'testCodeFailure'
+  error: 'blast from 180, 20, 2.4 m: his trunk stood 45.69 degrees up after he was down'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/falls.test.ts:20:174
+    all (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/falls.test.ts:14:354)
+    async TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/falls.test.ts:18:34)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: a blast beside him folds him in the air and throws his arms up
+not ok 57 - a blast beside him folds him in the air and throws his arms up
+  ---
+  duration_ms: 753.755887
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/falls.test.ts:23:1'
+  failureType: 'testCodeFailure'
+  error: 'blast from 180, 15: straight as a plank, 9.97 degrees'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/falls.test.ts:24:68
+    all (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/falls.test.ts:14:354)
+    async TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/falls.test.ts:24:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a fast car rolls him on: he does not sit up in front of it
+not ok 58 - a fast car rolls him on: he does not sit up in front of it
+  ---
+  duration_ms: 2335.557739
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/falls.test.ts:26:1'
+  failureType: 'testCodeFailure'
+  error: 'car from 180, 20: his trunk stood 89.55 degrees up after he was down'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/falls.test.ts:27:63
+    all (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/falls.test.ts:14:354)
+    async TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/falls.test.ts:27:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: step (a) alone: his body never lays anybody down, and with both it tells the camera as long as he lies
+ok 59 - step (a) alone: his body never lays anybody down, and with both it tells the camera as long as he lies
+  ---
+  duration_ms: 2502.998441
+  type: 'test'
+  ...
+# Subtest: he gets up over hands, knees and feet that hold
+not ok 60 - he gets up over hands, knees and feet that hold
+  ---
+  duration_ms: 21867.45829
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/getup.test.ts:15:1'
+  failureType: 'testCodeFailure'
+  error: '204° 3.5: a knee bends the wrong way for 0.117 s'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/getup.test.ts:18:415)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: whoever wants to run is off within 1.2 s, and his feet do not slide before
+not ok 61 - whoever wants to run is off within 1.2 s, and his feet do not slide before
+  ---
+  duration_ms: 8739.81457
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/getup.test.ts:20:1'
+  failureType: 'testCodeFailure'
+  error: '0° 4.3: a knee bends the wrong way for 0.25 s'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/getup.test.ts:20:287)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: player pushes off a knee, can shoulder the gun before standing, and takes longer at rest
+ok 62 - player pushes off a knee, can shoulder the gun before standing, and takes longer at rest
+  ---
+  duration_ms: 528.010957
+  type: 'test'
+  ...
+# Subtest: the first hurt step yields more, with both ankles still on target
+ok 63 - the first hurt step yields more, with both ankles still on target
+  ---
+  duration_ms: 1.731464
+  type: 'test'
+  ...
+# Subtest: straight on, the hooves do what the clip does
+ok 64 - straight on, the hooves do what the clip does
+  ---
+  duration_ms: 2941.184121
+  type: 'test'
+  ...
+# Subtest: beside its head and backward a hoof that is down stands
+ok 65 - beside its head and backward a hoof that is down stands
+  ---
+  duration_ms: 2614.387999
+  type: 'test'
+  ...
+# Subtest: when it stops, starts and changes its gait no hoof slides and none sinks in
+ok 66 - when it stops, starts and changes its gait no hoof slides and none sinks in
+  ---
+  duration_ms: 972.175621
+  type: 'test'
+  ...
+# Subtest: the horse looks the way it goes, slowly, and its rider still looks at you
+ok 67 - the horse looks the way it goes, slowly, and its rider still looks at you
+  ---
+  duration_ms: 5.141076
+  type: 'test'
+  ...
+# Subtest: at the border of two gaits it does not flicker
+ok 68 - at the border of two gaits it does not flicker
+  ---
+  duration_ms: 1.44441
+  type: 'test'
+  ...
+# Subtest: whoever is thrown down on drawn mud lies on top of it
+ok 69 - whoever is thrown down on drawn mud lies on top of it
+  ---
+  duration_ms: 6103.758153
+  type: 'test'
+  ...
+# Subtest: a pushed body stays near the game, leaves the aim alone, comes to rest and does the same thing twice
+ok 70 - a pushed body stays near the game, leaves the aim alone, comes to rest and does the same thing twice
+  ---
+  duration_ms: 15404.177077
+  type: 'test'
+  ...
+# Subtest: many soldiers die, crowd: twelve bodies at most, nobody stuck, lost or left out of the picture
+ok 71 - many soldiers die, crowd: twelve bodies at most, nobody stuck, lost or left out of the picture
+  ---
+  duration_ms: 4717.761634
+  type: 'test'
+  ...
+# Subtest: many soldiers die, slow: twelve bodies at most, nobody stuck, lost or left out of the picture
+ok 72 - many soldiers die, slow: twelve bodies at most, nobody stuck, lost or left out of the picture
+  ---
+  duration_ms: 5923.348518
+  type: 'test'
+  ...
+# Subtest: many soldiers die, mixed: twelve bodies at most, nobody stuck, lost or left out of the picture
+ok 73 - many soldiers die, mixed: twelve bodies at most, nobody stuck, lost or left out of the picture
+  ---
+  duration_ms: 9217.469558
+  type: 'test'
+  ...
+# Subtest: whoever crawls, falls, rolls, kneels or gets up does it on the ground and not in it
+ok 74 - whoever crawls, falls, rolls, kneels or gets up does it on the ground and not in it
+  ---
+  duration_ms: 5718.623593
+  type: 'test'
+  ...
+# Subtest: the pack stays behind when he starts, comes on when he stops, bobs with the step and then hangs still; so does the hem
+ok 75 - the pack stays behind when he starts, comes on when he stops, bobs with the step and then hangs still; so does the hem
+  ---
+  duration_ms: 6782.024921
+  type: 'test'
+  ...
+# Subtest: hanging, climbing, leaping, being held, hooked and dragged: hands stay on their holds and nothing jumps
+ok 76 - hanging, climbing, leaping, being held, hooked and dragged: hands stay on their holds and nothing jumps
+  ---
+  duration_ms: 11286.025739
+  type: 'test'
+  ...
+# Subtest: every player is whole at every level of detail, in the poses of play
+ok 77 - every player is whole at every level of detail, in the poses of play
+  ---
+  duration_ms: 15022.246045
+  type: 'test'
+  ...
+# Subtest: at every rhythm whoever is really thrown falls, gets up and stands, and no joint flies off
+ok 78 - at every rhythm whoever is really thrown falls, gets up and stands, and no joint flies off
+  ---
+  duration_ms: 11701.757087
+  type: 'test'
+  ...
+# Subtest: at every rhythm whoever is thrown at a run goes down at once and does not sail along on his feet
+ok 79 - at every rhythm whoever is thrown at a run goes down at once and does not sail along on his feet
+  ---
+  duration_ms: 5245.362999
+  type: 'test'
+  ...
+# Subtest: at every rhythm a push arrives: he turns with it, steps, stays near the game and looks where he looked
+ok 80 - at every rhythm a push arrives: he turns with it, steps, stays near the game and looks where he looked
+  ---
+  duration_ms: 6053.943254
+  type: 'test'
+  ...
+# Subtest: at every rhythm his palms meet the wall before his trunk
+ok 81 - at every rhythm his palms meet the wall before his trunk
+  ---
+  duration_ms: 5513.921488
+  type: 'test'
+  ...
+# Subtest: at every rhythm dead means limp, and flat on the ground
+ok 82 - at every rhythm dead means limp, and flat on the ground
+  ---
+  duration_ms: 6040.130371
+  type: 'test'
+  ...
+# Subtest: at every rhythm a soldier who is kicked off his feet gets up and fights on
+ok 83 - at every rhythm a soldier who is kicked off his feet gets up and fights on
+  ---
+  duration_ms: 3120.452547
+  type: 'test'
+  ...
+# Subtest: at every rhythm, steps: nobody stays inside of it, nobody hangs in the air
+ok 84 - at every rhythm, steps: nobody stays inside of it, nobody hangs in the air
+  ---
+  duration_ms: 21827.262083
+  type: 'test'
+  ...
+# Subtest: at every rhythm, low wall: nobody stays inside of it, nobody hangs in the air
+ok 85 - at every rhythm, low wall: nobody stays inside of it, nobody hangs in the air
+  ---
+  duration_ms: 13288.833532
+  type: 'test'
+  ...
+# Subtest: at every rhythm, box: nobody stays inside of it, nobody hangs in the air
+ok 86 - at every rhythm, box: nobody stays inside of it, nobody hangs in the air
+  ---
+  duration_ms: 17984.451367
+  type: 'test'
+  ...
+# Subtest: flat: no joint is more than 3 cm deep for longer than a tenth of a second
+ok 87 - flat: no joint is more than 3 cm deep for longer than a tenth of a second
+  ---
+  duration_ms: 11427.409532
+  type: 'test'
+  ...
+# Subtest: kerb: no joint is more than 3 cm deep for longer than a tenth of a second
+ok 88 - kerb: no joint is more than 3 cm deep for longer than a tenth of a second
+  ---
+  duration_ms: 5737.643127
+  type: 'test'
+  ...
+# Subtest: steps: no joint is more than 3 cm deep for longer than a tenth of a second
+ok 89 - steps: no joint is more than 3 cm deep for longer than a tenth of a second
+  ---
+  duration_ms: 6433.84779
+  type: 'test'
+  ...
+# Subtest: down: no joint is more than 3 cm deep for longer than a tenth of a second
+ok 90 - down: no joint is more than 3 cm deep for longer than a tenth of a second
+  ---
+  duration_ms: 7369.029613
+  type: 'test'
+  ...
+# Subtest: box: no joint is more than 3 cm deep for longer than a tenth of a second
+ok 91 - box: no joint is more than 3 cm deep for longer than a tenth of a second
+  ---
+  duration_ms: 6127.147812
+  type: 'test'
+  ...
+# Subtest: plinth: no joint is more than 3 cm deep for longer than a tenth of a second
+ok 92 - plinth: no joint is more than 3 cm deep for longer than a tenth of a second
+  ---
+  duration_ms: 6430.085404
+  type: 'test'
+  ...
+# Subtest: on a plinth: no joint is more than 3 cm deep for longer than a tenth of a second
+ok 93 - on a plinth: no joint is more than 3 cm deep for longer than a tenth of a second
+  ---
+  duration_ms: 7043.389685
+  type: 'test'
+  ...
+# Subtest: slope: no joint is more than 3 cm deep for longer than a tenth of a second
+ok 94 - slope: no joint is more than 3 cm deep for longer than a tenth of a second
+  ---
+  duration_ms: 6001.782081
+  type: 'test'
+  ...
+# Subtest: low wall: no joint is more than 3 cm deep for longer than a tenth of a second
+ok 95 - low wall: no joint is more than 3 cm deep for longer than a tenth of a second
+  ---
+  duration_ms: 5192.187664
+  type: 'test'
+  ...
+# Subtest: side slope: no joint is more than 3 cm deep for longer than a tenth of a second
+ok 96 - side slope: no joint is more than 3 cm deep for longer than a tenth of a second
+  ---
+  duration_ms: 6100.563845
+  type: 'test'
+  ...
+# Subtest: whom a grenade takes the last of his health goes over with it at once
+ok 97 - whom a grenade takes the last of his health goes over with it at once
+  ---
+  duration_ms: 2307.574734
+  type: 'test'
+  ...
+# Subtest: down a block his hips do not sink away from the lens
+ok 98 - down a block his hips do not sink away from the lens
+  ---
+  duration_ms: 25792.73499
+  type: 'test'
+  ...
+# Subtest: his head dips less in the picture for it, by a quarter on average
+ok 99 - his head dips less in the picture for it, by a quarter on average
+  ---
+  duration_ms: 117168.749821
+  type: 'test'
+  ...
+# Subtest: who strikes on the run takes steps, and a foot that is down stands
+ok 100 - who strikes on the run takes steps, and a foot that is down stands
+  ---
+  duration_ms: 1639.271092
+  type: 'test'
+  ...
+# Subtest: who strikes on the spot keeps the feet of his blow
+ok 101 - who strikes on the spot keeps the feet of his blow
+  ---
+  duration_ms: 605.743476
+  type: 'test'
+  ...
+# Subtest: out of any stand into any blow his feet go in steps: none is dragged, none stays behind, and his hips do not drop
+ok 102 - out of any stand into any blow his feet go in steps: none is dragged, none stays behind, and his hips do not drop
+  ---
+  duration_ms: 1233.771929
+  type: 'test'
+  ...
+# Subtest: nobody is thrown into the air by what he falls against
+ok 103 - nobody is thrown into the air by what he falls against
+  ---
+  duration_ms: 8388.097479
+  type: 'test'
+  ...
+# Subtest: a car takes him along and does not drive through him
+not ok 104 - a car takes him along and does not drive through him
+  ---
+  duration_ms: 339.581803
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/thrown.test.ts:20:1'
+  failureType: 'testCodeFailure'
+  error: 'car-hit: his hips were 2.05 m inside of the car'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/characters/thrown.test.ts:25:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a car that never touches him takes his legs away at once
+ok 105 - a car that never touches him takes his legs away at once
+  ---
+  duration_ms: 252.900272
+  type: 'test'
+  ...
+# Subtest: a car in the game itself turns him over its bonnet, it does not push him along upright
+ok 106 - a car in the game itself turns him over its bonnet, it does not push him along upright
+  ---
+  duration_ms: 4201.959599
+  type: 'test'
+  ...
+# Subtest: over a low wall goes all of him, and none of him through it
+ok 107 - over a low wall goes all of him, and none of him through it
+  ---
+  duration_ms: 796.845225
+  type: 'test'
+  ...
+# Subtest: the dead lie still, also when others step over them
+ok 108 - the dead lie still, also when others step over them
+  ---
+  duration_ms: 3244.517374
+  type: 'test'
+  ...
+# Subtest: at the picture times of the film of mission 1 his body stays whole
+ok 109 - at the picture times of the film of mission 1 his body stays whole
+  ---
+  duration_ms: 7343.472641
+  type: 'test'
+  ...
+# Subtest: whoever stands, walks, runs, turns, crouches and jumps at thrown picture times stays whole
+ok 110 - whoever stands, walks, runs, turns, crouches and jumps at thrown picture times stays whole
+  ---
+  duration_ms: 6419.621665
+  type: 'test'
+  ...
+# BODIES 5515 pictures of players, the net caught 0
+# Subtest: 01-quiet-hours: no class of severe contact in sight above its number
+not ok 111 - 01-quiet-hours: no class of severe contact in sight above its number
+  ---
+  duration_ms: 342087.792496
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/contact/gate.ts:26:85'
+  failureType: 'testCodeFailure'
+  error: |-
+    01-quiet-hours: more severe contact in sight than chance explains.
+    person appears: 14, was 5, at most 13
+    man appears: 7, was 0, at most 4
+    | Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+    |---|---|---|---|---|---|---|---|
+    | **01-quiet-hours** | **all** | **34** | 61 | 25 | 218 | 0 | 1, 8 min |
+    | 01 | people of the stage appears in sight | 14 | 14 | 0 | 0 | | |
+    | 01 | soldiers appears in sight | 7 | 7 | 0 | 0 | | |
+    | 01 | people of the stage in a wall, house or prop | 5 | 18 | 0 | 0 | | |
+    | 01 | soldiers in a wall, house or prop | 2 | 7 | 0 | 0 | | |
+    | 01 | people of the stage in another body | 2 | 2 | 0 | 2 | | |
+    | 01 | cars in a wall, house or prop | 1 | 1 | 2 | 2 | | |
+    | 01 | horses vanishes in sight | 1 | 1 | 0 | 0 | | |
+    | 01 | people of the stage vanishes in sight | 1 | 1 | 0 | 0 | | |
+    | 01 | horses in a wall, house or prop | 1 | 1 | 0 | 0 | | |
+    | 01 | soldiers turns at once | 0 | 0 | 22 | 212 | | |
+    | 01 | horses jumps | 0 | 4 | 0 | 0 | | |
+    | 01 | soldiers in the floor | 0 | 2 | 1 | 1 | | |
+    | 01 | people of the stage above the floor | 0 | 1 | 0 | 0 | | |
+    | 01 | people of the stage jumps | 0 | 1 | 0 | 0 | | |
+    | 01 | people of the stage in a moving piece | 0 | 1 | 0 | 0 | | |
+    | 01 | dogs turns at once | 0 | 0 | 0 | 1 | | |
+    
+    ### 01-quiet-hours
+    1. **somebody of the stage flee/#** appears in sight, act run, armed: 12 cases, 12 severe, 12 of them in sight, in 1 of 1 games. for 0.0 s, 1.9 m from a player at 2:10 (step 3924), alone, seed 1. At 3590.4 -31.7 -323.8; 3612.8 -32.7 -365.9; 3607.8 -32.4 -345.4; 3575.8 -31.5 -332.3.
+    2. **line/right** appears in sight, act run: 5 cases, 5 severe, 5 of them in sight, in 1 of 1 games. for 0.0 s, 8.7 m from a player at 2:29 (step 4495), alone, seed 1. At 3594.0 -32.3 -347.0; 3604.6 -32.4 -346.8.
+    3. **somebody of the stage flee/#** in a wall, house or prop, act run: 3 cases, 3 severe, 2 of them in sight, in 1 of 1 games. In piece things, 0.27 m for 0.1 s, 16.6 m from a player at 2:31 (step 4533), alone, seed 1. At 3596.8 -32.6 -365.2.
+    4. **somebody of the stage person:cross#** appears in sight, act run, drive: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. for 0.0 s, 20.2 m from a player at 2:24 (step 4320), alone, seed 1. At 3603.0 -32.4 -347.0; 3602.8 -32.7 -371.6.
+    5. **line/charge** appears in sight, act run: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. for 0.0 s, 21 m from a player at 2:29 (step 4495), alone, seed 1. At 3600.0 -32.0 -330.0.
+    6. **truck/street** in a wall, house or prop, act truck: 2 cases, 2 severe, 1 of them in sight, in 1 of 1 games. In piece wing, 0.27 m for 11.6 s, 53 m from a player at 4:48 (step 8661), alone, seed 1. At 3591.5 -31.9 -327.0. Moved by `src/sim/population.ts:670 < src/sim/population.ts:929`
+    7. **a horse to ride** in a wall, house or prop, act armed: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In wall (studStone) of 105, 0.5 m for 3.6 s, 3.6 m from a player at 3:00 (step 5405), alone, seed 1. At 3563.3 -32.1 -345.3.
+    8. **somebody of the stage person:runner#** in a wall, house or prop, act run, armed: 6 cases, 6 severe, 1 of them in sight, in 1 of 1 games. In partition (drywall) of 100, 0.37 m for 2.7 s, 7.7 m from a player at 2:03 (step 3696), alone, seed 1. At 3510.0 -31.9 -280.3; 3582.7 -31.3 -312.9; 3584.1 -31.9 -371.6; 3551.1 -31.9 -376.4.
+    9. **somebody of the stage flee/#** in another body, act armed: 3 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In person somebody of the stage flee/# (flee), 0.37 m for 2.0 s, 12.1 m from a player at 2:59 (step 5370), alone, seed 1. At 3590.6 -32.5 -356.9; 3556.9 -32.2 -345.0; 3530.2 -32.6 -387.1.
+    10. **somebody of the stage person:bang#** in another body, act run: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In person somebody of the stage person:mate (urge), 0.2 m for 1.5 s, 13.8 m from a player at 2:33 (step 4590), alone, seed 1. At 3582.7 -31.9 -370.3.
+    + actual - expected
+    
+    + [
+    +   'person appears: 14, was 5, at most 13',
+    +   'man appears: 7, was 0, at most 4'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'person appears: 14, was 5, at most 13'
+    1: 'man appears: 7, was 0, at most 4'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/contact/gate.ts:34:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# 01-quiet-hours: 34 severe cases in sight, 43 in severe.json, 337 s
+# write into tests/contact/severe.json for 01-quiet-hours: {"person wall":5,"person appears":14,"rider vanishes":1,"person vanishes":1,"man appears":7,"person bodies":2,"rider wall":1,"man wall":2,"car wall":1}
+# Subtest: 02-toll-road: no class of severe contact in sight above its number
+not ok 112 - 02-toll-road: no class of severe contact in sight above its number
+  ---
+  duration_ms: 329924.101165
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/contact/gate.ts:26:85'
+  failureType: 'testCodeFailure'
+  error: |-
+    02-toll-road: more severe contact in sight than chance explains.
+    car bodies: 7, was 1, at most 6
+    | Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+    |---|---|---|---|---|---|---|---|
+    | **02-toll-road** | **all** | **36** | 67 | 61 | 191 | 0 | 1, 14 min |
+    | 02 | people of the stage vanishes in sight | 11 | 11 | 0 | 0 | | |
+    | 02 | people of the stage in another body | 7 | 10 | 0 | 0 | | |
+    | 02 | cars in another body | 7 | 8 | 0 | 0 | | |
+    | 02 | soldiers in a wall, house or prop | 3 | 17 | 0 | 0 | | |
+    | 02 | people of the stage appears in sight | 3 | 3 | 0 | 0 | | |
+    | 02 | cars in a wall, house or prop | 2 | 4 | 3 | 3 | | |
+    | 02 | people of the stage in a wall, house or prop | 1 | 7 | 0 | 0 | | |
+    | 02 | soldiers jumps | 1 | 2 | 0 | 0 | | |
+    | 02 | cars jumps | 1 | 1 | 0 | 0 | | |
+    | 02 | soldiers turns at once | 0 | 0 | 56 | 185 | | |
+    | 02 | horses in a wall, house or prop | 0 | 2 | 0 | 0 | | |
+    | 02 | soldiers in another body | 0 | 1 | 0 | 0 | | |
+    | 02 | people of the stage jumps | 0 | 1 | 0 | 0 | | |
+    | 02 | cars turns at once | 0 | 0 | 1 | 1 | | |
+    | 02 | horses in another body | 0 | 0 | 0 | 1 | | |
+    | 02 | players jumps | 0 | 0 | 1 | 1 | | |
+    
+    ### 02-toll-road
+    1. **pickup** in another body, act ines, batteries, out: 4 cases, 4 severe, 4 of them in sight, in 1 of 1 games. In car sedan, 0.54 m for 499.8 s, 5.7 m from a player at 5:08 (step 9250), alone, seed 1. At 2389.3 -28.2 -358.8; 2663.5 -32.3 -412.1.
+    2. **somebody of the stage person:walt** in another body, act batteries: 5 cases, 5 severe, 4 of them in sight, in 1 of 1 games. In car sedan, 0.75 m for 29.7 s, 0 m from a player at 3:43 (step 6696), alone, seed 1. At 2389.0 -28.2 -358.8; 2400.8 -28.8 -348.5; 2409.5 -29.0 -382.5.
+    3. **somebody of the stage runs#** vanishes in sight, act fare: 4 cases, 4 severe, 4 of them in sight, in 1 of 1 games. for 0.0 s, 3.2 m from a player at 7:06 (step 12807), alone, seed 1. At 2403.8 -28.9 -382.7.
+    4. **somebody of the stage pushes#** vanishes in sight, act stall: 4 cases, 4 severe, 4 of them in sight, in 1 of 1 games. for 0.0 s, 16.1 m from a player at 11:28 (step 20658), alone, seed 1. At 2582.6 -31.9 -411.4.
+    5. **somebody of the stage pushes#** appears in sight, act stall: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. for 0.0 s, 1.6 m from a player at 11:01 (step 19857), alone, seed 1. At 2558.7 -31.1 -410.1.
+    6. **somebody of the stage held#** in another body, act batteries: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In person somebody of the stage person:ines (wait), 0.15 m for 109.3 s, 17.8 m from a player at 5:42 (step 10263), alone, seed 1. At 2376.0 -28.1 -361.0.
+    7. **somebody of the stage held#** vanishes in sight, act fare: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. for 0.0 s, 36.7 m from a player at 6:58 (step 12546), alone, seed 1. At 2378.4 -28.1 -361.7.
+    8. **sedan** in another body, act gate: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In car suburban, 2.14 m for 36.0 s, 6.6 m from a player at 9:54 (step 17830), alone, seed 1. At 2533.4 -31.2 -409.9.
+    9. **somebody of the stage lamp** in another body, act motel: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In car suburban, 0.5 m for 30.3 s, 5.4 m from a player at 13:07 (step 23634), alone, seed 1. At 2744.5 -32.0 -437.5.
+    10. **suburban** in another body, act gate, stall: 2 cases, 2 severe, 1 of them in sight, in 1 of 1 games. In car sedan, 2.35 m for 1.8 s, 18.7 m from a player at 11:28 (step 20658), alone, seed 1. At 2533.0 -31.3 -410.9; 2590.3 -32.0 -411.0.
+    + actual - expected
+    
+    + [
+    +   'car bodies: 7, was 1, at most 6'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'car bodies: 7, was 1, at most 6'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/contact/gate.ts:34:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# 02-toll-road: 36 severe cases in sight, 44 in severe.json, 326 s
+# Subtest: 05-still-water: no class of severe contact in sight above its number
+ok 113 - 05-still-water: no class of severe contact in sight above its number
+  ---
+  duration_ms: 429671.626004
+  type: 'test'
+  ...
+# 05-still-water: 3 severe cases in sight, 36 in severe.json, 426 s
+# write into tests/contact/severe.json for 05-still-water: {"player wall":1,"man bodies":1,"person floats":1}
+# Subtest: 06-home-court: no class of severe contact in sight above its number
+ok 114 - 06-home-court: no class of severe contact in sight above its number
+  ---
+  duration_ms: 235922.94187
+  type: 'test'
+  ...
+# 06-home-court: 4 severe cases in sight, 147 in severe.json, 234 s
+# write into tests/contact/severe.json for 06-home-court: {"man vanishes":2,"man piece":2}
+# Subtest: 09-top-down: no class of severe contact in sight above its number
+ok 115 - 09-top-down: no class of severe contact in sight above its number
+  ---
+  duration_ms: 506604.616298
+  type: 'test'
+  ...
+# 09-top-down: 20 severe cases in sight, 26 in severe.json, 503 s
+# write into tests/contact/severe.json for 09-top-down: {"person jump":8,"person floats":3,"man floats":1,"man wall":3,"person appears":1,"man sunk":1,"person bodies":2,"person sunk":1}
+# Subtest: 10-epiphany: no class of severe contact in sight above its number
+ok 116 - 10-epiphany: no class of severe contact in sight above its number
+  ---
+  duration_ms: 392332.706292
+  type: 'test'
+  ...
+# 10-epiphany: 8 severe cases in sight, 49 in severe.json, 390 s
+# write into tests/contact/severe.json for 10-epiphany: {"man bodies":2,"person wall":1,"man wall":1,"player wall":2,"person bodies":1,"man sunk":1}
+# Subtest: 13-bus-loop: no class of severe contact in sight above its number
+ok 117 - 13-bus-loop: no class of severe contact in sight above its number
+  ---
+  duration_ms: 183206.568191
+  type: 'test'
+  ...
+# 13-bus-loop: 6 severe cases in sight, 48 in severe.json, 177 s
+# write into tests/contact/severe.json for 13-bus-loop: {"person wall":2,"man sunk":2,"man piece":1,"man wall":1}
+# Subtest: 14-office-hours: no class of severe contact in sight above its number
+ok 118 - 14-office-hours: no class of severe contact in sight above its number
+  ---
+  duration_ms: 147789.179877
+  type: 'test'
+  ...
+# 14-office-hours: 6 severe cases in sight, 18 in severe.json, 144 s
+# write into tests/contact/severe.json for 14-office-hours: {"man wall":1,"engine wall":1,"car wall":1,"person appears":1,"person vanishes":1,"person wall":1}
+# Subtest: a game in which everybody is somewhere runs to its end
+ok 119 - a game in which everybody is somewhere runs to its end
+  ---
+  duration_ms: 209.326354
+  type: 'test'
+  ...
+# Subtest: one soldier without a place ends the game at once, with his name and the act
+ok 120 - one soldier without a place ends the game at once, with his name and the act
+  ---
+  duration_ms: 89.187422
+  type: 'test'
+  ...
+# Subtest: height, direction and endless numbers count too, and so do players and cars
+ok 121 - height, direction and endless numbers count too, and so do players and cars
+  ---
+  duration_ms: 93.699453
+  type: 'test'
+  ...
+# Subtest: the dead may lie nowhere, and afterwards a step is an ordinary step again
+ok 122 - the dead may lie nowhere, and afterwards a step is an ordinary step again
+  ---
+  duration_ms: 104.395413
+  type: 'test'
+  ...
+# Subtest: the lens rises over a crowd and comes back down
+ok 123 - the lens rises over a crowd and comes back down
+  ---
+  duration_ms: 133.790381
+  type: 'test'
+  ...
+# Subtest: every name differs from the real one by exactly one character
+ok 124 - every name differs from the real one by exactly one character
+  ---
+  duration_ms: 7.263737
+  type: 'test'
+  ...
+# Subtest: no game name is a real one from the list, and none is used twice
+ok 125 - no game name is a real one from the list, and none is used twice
+  ---
+  duration_ms: 0.901742
+  type: 'test'
+  ...
+# Subtest: progress from before the renumbering keeps its missions, once
+ok 126 - progress from before the renumbering keeps its missions, once
+  ---
+  duration_ms: 1.376014
+  type: 'test'
+  ...
+# Subtest: every mission in the campaign has a title
+ok 127 - every mission in the campaign has a title
+  ---
+  duration_ms: 0.282955
+  type: 'test'
+  ...
+# Subtest: a body at rest, and one that has turned and moved as a whole, is whole
+ok 128 - a body at rest, and one that has turned and moved as a whole, is whole
+  ---
+  duration_ms: 11.105445
+  type: 'test'
+  ...
+# Subtest: a bent knee is whole
+ok 129 - a bent knee is whole
+  ---
+  duration_ms: 0.298971
+  type: 'test'
+  ...
+# Subtest: a foot that came off, and a shin that flew away with its skin, are noticed
+ok 130 - a foot that came off, and a shin that flew away with its skin, are noticed
+  ---
+  duration_ms: 11.090636
+  type: 'test'
+  ...
+# Subtest: numbers that are none are noticed
+ok 131 - numbers that are none are noticed
+  ---
+  duration_ms: 0.177756
+  type: 'test'
+  ...
+# Subtest: skin far from its bone, and corners that do not exist, are noticed
+ok 132 - skin far from its bone, and corners that do not exist, are noticed
+  ---
+  duration_ms: 0.388714
+  type: 'test'
+  ...
+# Subtest: missing triangles show in the surface of the part they belong to
+ok 133 - missing triangles show in the surface of the part they belong to
+  ---
+  duration_ms: 0.233568
+  type: 'test'
+  ...
+# Subtest: a ray meets the chest of somebody and passes beside and over him
+ok 134 - a ray meets the chest of somebody and passes beside and over him
+  ---
+  duration_ms: 0.970376
+  type: 'test'
+  ...
+# Subtest: somebody close covers much, somebody far little, and nobody behind a wall or behind the lens
+ok 135 - somebody close covers much, somebody far little, and nobody behind a wall or behind the lens
+  ---
+  duration_ms: 61.863874
+  type: 'test'
+  ...
+# Subtest: who stands in the line hides him, who holds on to him or stands beside the line does not
+ok 136 - who stands in the line hides him, who holds on to him or stands beside the line does not
+  ---
+  duration_ms: 0.49835
+  type: 'test'
+  ...
+# Subtest: the game thins a soldier who stands in the line, and nobody beside it
+ok 137 - the game thins a soldier who stands in the line, and nobody beside it
+  ---
+  duration_ms: 0.178271
+  type: 'test'
+  ...
+# Subtest: two men at once are one blocked picture
+ok 138 - two men at once are one blocked picture
+  ---
+  duration_ms: 0.121167
+  type: 'test'
+  ...
+# Subtest: a bystander between the lens and the player is found, with his time, his act and his name
+ok 139 - a bystander between the lens and the player is found, with his time, his act and his name
+  ---
+  duration_ms: 682.777763
+  type: 'test'
+  ...
+# Subtest: a friend may cross the picture for a second, and not stay there
+ok 140 - a friend may cross the picture for a second, and not stay there
+  ---
+  duration_ms: 519.835239
+  type: 'test'
+  ...
+# Subtest: twenty seconds of nothing are standing about, and walking, a line or an enemy end them
+ok 141 - twenty seconds of nothing are standing about, and walking, a line or an enemy end them
+  ---
+  duration_ms: 1862.32822
+  type: 'test'
+  ...
+# Subtest: the table names the worst place of each act with its time
+ok 142 - the table names the worst place of each act with its time
+  ---
+  duration_ms: 9.5632
+  type: 'test'
+  ...
+# Subtest: what hides him has a name and a place: a car, a man, and nothing in the open
+ok 143 - what hides him has a name and a place: a car, a man, and nothing in the open
+  ---
+  duration_ms: 102.468235
+  type: 'test'
+  ...
+# Subtest: the time hidden is a share of the time on foot, and the same thing in the same place is one place
+ok 144 - the time hidden is a share of the time on foot, and the same thing in the same place is one place
+  ---
+  duration_ms: 9.336243
+  type: 'test'
+  ...
+# Subtest: a bystander in the way is time hidden as well
+ok 145 - a bystander in the way is time hidden as well
+  ---
+  duration_ms: 293.428839
+  type: 'test'
+  ...
+# Subtest: something near that covers more than half of the picture is filled, a wall behind his back or in front of him is not
+ok 146 - something near that covers more than half of the picture is filled, a wall behind his back or in front of him is not
+  ---
+  duration_ms: 1220.025173
+  type: 'test'
+  ...
+# Subtest: filled seconds are added up place by place
+ok 147 - filled seconds are added up place by place
+  ---
+  duration_ms: 0.860264
+  type: 'test'
+  ...
+# Subtest: whoever stands or walks on as before does nothing
+ok 148 - whoever stands or walks on as before does nothing
+  ---
+  duration_ms: 387.771676
+  type: 'test'
+  ...
+# Subtest: a turn, a step, an end to his steps and a crouch are answers, and three seconds are too late
+ok 149 - a turn, a step, an end to his steps and a crouch are answers, and three seconds are too late
+  ---
+  duration_ms: 498.369281
+  type: 'test'
+  ...
+# Subtest: a word is an answer
+ok 150 - a word is an answer
+  ---
+  duration_ms: 88.493498
+  type: 'test'
+  ...
+# Subtest: nobody is asked who is further than twelve metres, and fireworks frighten nobody
+ok 151 - nobody is asked who is further than twelve metres, and fireworks frighten nobody
+  ---
+  duration_ms: 187.354185
+  type: 'test'
+  ...
+# Subtest: what strikes the ground counts from a certain weight on, and its creaking does not
+ok 152 - what strikes the ground counts from a certain weight on, and its creaking does not
+  ---
+  duration_ms: 298.850493
+  type: 'test'
+  ...
+# Subtest: soldiers are asked too, those who hold on purpose are counted apart, and whoever was frightened just now is left alone
+ok 153 - soldiers are asked too, those who hold on purpose are counted apart, and whoever was frightened just now is left alone
+  ---
+  duration_ms: 287.448484
+  type: 'test'
+  ...
+# Subtest: the places are ranked by how many do nothing, over all seeds
+ok 154 - the places are ranked by how many do nothing, over all seeds
+  ---
+  duration_ms: 67.098784
+  type: 'test'
+  ...
+# Subtest: with the shared step people answer by themselves, on a seat too, and whoever moves the eyes only is counted apart
+ok 155 - with the shared step people answer by themselves, on a seat too, and whoever moves the eyes only is counted apart
+  ---
+  duration_ms: 682.796184
+  type: 'test'
+  ...
+# Subtest: groups that know the play are apart when something falls and not at a death, a fighting boss is not asked, and whom the blow itself frightens is
+ok 156 - groups that know the play are apart when something falls and not at a death, a fighting boss is not asked, and whom the blow itself frightens is
+  ---
+  duration_ms: 619.101623
+  type: 'test'
+  ...
+# Subtest: a minute of nothing is marked, 59 seconds are not
+ok 157 - a minute of nothing is marked, 59 seconds are not
+  ---
+  duration_ms: 4.760744
+  type: 'test'
+  ...
+# Subtest: three minutes of the same fight are marked, across a short breath, and a different one in between ends it
+ok 158 - three minutes of the same fight are marked, across a short breath, and a different one in between ends it
+  ---
+  duration_ms: 7.726533
+  type: 'test'
+  ...
+# Subtest: what is wrong in every game counts for more than what was wrong once
+ok 159 - what is wrong in every game counts for more than what was wrong once
+  ---
+  duration_ms: 3.840736
+  type: 'test'
+  ...
+# Subtest: the same shape is found whatever its length, another shape and a flat one are told apart
+ok 160 - the same shape is found whatever its length, another shape and a flat one are told apart
+  ---
+  duration_ms: 16.473168
+  type: 'test'
+  ...
+# Subtest: the table counts for each player, and the picture is whole
+ok 161 - the table counts for each player, and the picture is whole
+  ---
+  duration_ms: 2.577799
+  type: 'test'
+  ...
+# Subtest: a clean mission has nothing against it
+ok 162 - a clean mission has nothing against it
+  ---
+  duration_ms: 1.368803
+  type: 'test'
+  ...
+# Subtest: each fault is in its own row
+ok 163 - each fault is in its own row
+  ---
+  duration_ms: 0.349772
+  type: 'test'
+  ...
+# Subtest: what could not be found out is never called good
+ok 164 - what could not be found out is never called good
+  ---
+  duration_ms: 12.421534
+  type: 'test'
+  ...
+# Subtest: the critic sees pictures before numbers
+ok 165 - the critic sees pictures before numbers
+  ---
+  duration_ms: 0.543949
+  type: 'test'
+  ...
+# Subtest: without a film the page says so, and shows no picture and no film number
+ok 166 - without a film the page says so, and shows no picture and no film number
+  ---
+  duration_ms: 1.396192
+  type: 'test'
+  ...
+# Subtest: a film turns the short way round when the yaw passes the south
+ok 167 - a film turns the short way round when the yaw passes the south
+  ---
+  duration_ms: 4.972965
+  type: 'test'
+  ...
+# Subtest: groups are counted by name, and a plan with many steps is one group
+ok 168 - groups are counted by name, and a plan with many steps is one group
+  ---
+  duration_ms: 270.904352
+  type: 'test'
+  ...
+# Subtest: lost control: what, how long, how soon again, and struck meanwhile
+ok 169 - lost control: what, how long, how soon again, and struck meanwhile
+  ---
+  duration_ms: 268.710056
+  type: 'test'
+  ...
+# Subtest: a wound has a tell when an arm was raised long enough or a warning named him
+ok 170 - a wound has a tell when an arm was raised long enough or a warning named him
+  ---
+  duration_ms: 179.56799
+  type: 'test'
+  ...
+# Subtest: an arrow belongs to whoever shot it, and a fire to nobody
+ok 171 - an arrow belongs to whoever shot it, and a fire to nobody
+  ---
+  duration_ms: 169.541549
+  type: 'test'
+  ...
+# Subtest: a falling wall does not belong to the man beside it, and it creaks first
+ok 172 - a falling wall does not belong to the man beside it, and it creaks first
+  ---
+  duration_ms: 160.772221
+  type: 'test'
+  ...
+# Subtest: the longest stretch of one thing, and short breaks do not end it
+ok 173 - the longest stretch of one thing, and short breaks do not end it
+  ---
+  duration_ms: 381.952316
+  type: 'test'
+  ...
+# Subtest: leaving a place counts when the enemy caused it, and only then
+ok 174 - leaving a place counts when the enemy caused it, and only then
+  ---
+  duration_ms: 345.975696
+  type: 'test'
+  ...
+# Subtest: two ways are different when they share little ground
+ok 175 - two ways are different when they share little ground
+  ---
+  duration_ms: 5.234119
+  type: 'test'
+  ...
+# Subtest: nothing is called good that never happened
+ok 176 - nothing is called good that never happened
+  ---
+  duration_ms: 146.018132
+  type: 'test'
+  ...
+# Subtest: who is hit steps aside at once
+ok 177 - who is hit steps aside at once
+  ---
+  duration_ms: 2742.299817
+  type: 'test'
+  ...
+# Subtest: no more than three seconds on one spot in a fight, unless he aims or reloads
+ok 178 - no more than three seconds on one spot in a fight, unless he aims or reloads
+  ---
+  duration_ms: 2701.031759
+  type: 'test'
+  ...
+# Subtest: backwards only for the length of a glance
+ok 179 - backwards only for the length of a glance
+  ---
+  duration_ms: 3631.032979
+  type: 'test'
+  ...
+# Subtest: he goes back for his own gun, and then on his way
+ok 180 - he goes back for his own gun, and then on his way
+  ---
+  duration_ms: 3529.197657
+  type: 'test'
+  ...
+# Subtest: not for a friend's gun, not from across the map, not while driving, and not for ever for one he cannot get to
+ok 181 - not for a friend's gun, not from across the map, not while driving, and not for ever for one he cannot get to
+  ---
+  duration_ms: 6072.373187
+  type: 'test'
+  ...
+# Subtest: not with somebody at arm's length: first the man, then the gun
+ok 182 - not with somebody at arm's length: first the man, then the gun
+  ---
+  duration_ms: 765.105835
+  type: 'test'
+  ...
+# Subtest: he hits a close man with the lens away from its usual place, in three of four places
+ok 183 - he hits a close man with the lens away from its usual place, in three of four places
+  ---
+  duration_ms: 17183.977683
+  type: 'test'
+  ...
+# Subtest: he stops under a marker high above him, and looks up
+ok 184 - he stops under a marker high above him, and looks up
+  ---
+  duration_ms: 99063.43311
+  type: 'test'
+  ...
+# Subtest: the marker stands on a car: he gets in and does not climb onto it
+ok 185 - the marker stands on a car: he gets in and does not climb onto it
+  ---
+  duration_ms: 6565.647835
+  type: 'test'
+  ...
+# Subtest: on the roof with the goal down in the street: he does not hang at the edge
+ok 186 - on the roof with the goal down in the street: he does not hang at the edge
+  ---
+  duration_ms: 4649.646883
+  type: 'test'
+  ...
+# Subtest: the stair breaks above him: he takes the other one, and gets there in three of four games
+ok 187 - the stair breaks above him: he takes the other one, and gets there in three of four games
+  ---
+  duration_ms: 176667.943832
+  type: 'test'
+  ...
+# Subtest: reports are kept, listed and annotated, and only for this computer
+ok 188 - reports are kept, listed and annotated, and only for this computer
+  ---
+  duration_ms: 95.466033
+  type: 'test'
+  ...
+# Subtest: a healthy, quiet place breaks no rule
+ok 189 - a healthy, quiet place breaks no rule
+  ---
+  duration_ms: 508.109704
+  type: 'test'
+  ...
+# Subtest: rule 2: nothing happening is noticed after 25 s
+ok 190 - rule 2: nothing happening is noticed after 25 s
+  ---
+  duration_ms: 271.321074
+  type: 'test'
+  ...
+# Subtest: rule 3: a goal behind closed walls is out of reach, and one behind an open one is not
+ok 191 - rule 3: a goal behind closed walls is out of reach, and one behind an open one is not
+  ---
+  duration_ms: 165.922401
+  type: 'test'
+  ...
+# Subtest: rule 4: standing in a later act that does not begin is noticed
+ok 192 - rule 4: standing in a later act that does not begin is noticed
+  ---
+  duration_ms: 91.034182
+  type: 'test'
+  ...
+# Subtest: rule 4: an act with one way in is noticed
+ok 193 - rule 4: an act with one way in is noticed
+  ---
+  duration_ms: 234.723515
+  type: 'test'
+  ...
+# Subtest: stuck means that no direction works
+ok 194 - stuck means that no direction works
+  ---
+  duration_ms: 648.952488
+  type: 'test'
+  ...
+# Subtest: routes go round walls and take the drop from a roof
+ok 195 - routes go round walls and take the drop from a roof
+  ---
+  duration_ms: 38.58039
+  type: 'test'
+  ...
+# Subtest: every player plays, and the seeker reaches the goal
+ok 196 - every player plays, and the seeker reaches the goal
+  ---
+  duration_ms: 886.346177
+  type: 'test'
+  ...
+# Subtest: what falls into the way is in the next plan, and whoever is on his way thinks again
+ok 197 - what falls into the way is in the next plan, and whoever is on his way thinks again
+  ---
+  duration_ms: 106.944645
+  type: 'test'
+  ...
+# Subtest: whoever asks for a way in the middle of a jump does not shut a narrow door for the others
+ok 198 - whoever asks for a way in the middle of a jump does not shut a narrow door for the others
+  ---
+  duration_ms: 35.062055
+  type: 'test'
+  ...
+# Subtest: a gap that one gets through bent double is a way, and a lower one is not
+ok 199 - a gap that one gets through bent double is a way, and a lower one is not
+  ---
+  duration_ms: 466.151943
+  type: 'test'
+  ...
+# Subtest: 01-quiet-hours: tools/lab/shape.ts knows what kind of play each act is
+ok 200 - 01-quiet-hours: tools/lab/shape.ts knows what kind of play each act is
+  ---
+  duration_ms: 133.582842
+  type: 'test'
+  ...
+# Subtest: 02-toll-road: tools/lab/shape.ts knows what kind of play each act is
+ok 201 - 02-toll-road: tools/lab/shape.ts knows what kind of play each act is
+  ---
+  duration_ms: 84.809112
+  type: 'test'
+  ...
+# Subtest: 03-dine-in: tools/lab/shape.ts knows what kind of play each act is
+ok 202 - 03-dine-in: tools/lab/shape.ts knows what kind of play each act is
+  ---
+  duration_ms: 79.453711
+  type: 'test'
+  ...
+# Subtest: 04-new-year: tools/lab/shape.ts knows what kind of play each act is
+ok 203 - 04-new-year: tools/lab/shape.ts knows what kind of play each act is
+  ---
+  duration_ms: 93.985925
+  type: 'test'
+  ...
+# Subtest: 05-still-water: tools/lab/shape.ts knows what kind of play each act is
+ok 204 - 05-still-water: tools/lab/shape.ts knows what kind of play each act is
+  ---
+  duration_ms: 78.076741
+  type: 'test'
+  ...
+# Subtest: 06-home-court: tools/lab/shape.ts knows what kind of play each act is
+ok 205 - 06-home-court: tools/lab/shape.ts knows what kind of play each act is
+  ---
+  duration_ms: 63.235399
+  type: 'test'
+  ...
+# Subtest: 07-high-water: tools/lab/shape.ts knows what kind of play each act is
+ok 206 - 07-high-water: tools/lab/shape.ts knows what kind of play each act is
+  ---
+  duration_ms: 114.243128
+  type: 'test'
+  ...
+# Subtest: 08-command-performance: tools/lab/shape.ts knows what kind of play each act is
+ok 207 - 08-command-performance: tools/lab/shape.ts knows what kind of play each act is
+  ---
+  duration_ms: 69.228173
+  type: 'test'
+  ...
+# Subtest: 09-top-down: tools/lab/shape.ts knows what kind of play each act is
+ok 208 - 09-top-down: tools/lab/shape.ts knows what kind of play each act is
+  ---
+  duration_ms: 88.104818
+  type: 'test'
+  ...
+# Subtest: 10-epiphany: tools/lab/shape.ts knows what kind of play each act is
+ok 209 - 10-epiphany: tools/lab/shape.ts knows what kind of play each act is
+  ---
+  duration_ms: 89.115674
+  type: 'test'
+  ...
+# Subtest: 11-last-mile: tools/lab/shape.ts knows what kind of play each act is
+ok 210 - 11-last-mile: tools/lab/shape.ts knows what kind of play each act is
+  ---
+  duration_ms: 96.604921
+  type: 'test'
+  ...
+# Subtest: 12-quiet-floor: tools/lab/shape.ts knows what kind of play each act is
+ok 211 - 12-quiet-floor: tools/lab/shape.ts knows what kind of play each act is
+  ---
+  duration_ms: 28.927169
+  type: 'test'
+  ...
+# Subtest: 13-bus-loop: tools/lab/shape.ts knows what kind of play each act is
+ok 212 - 13-bus-loop: tools/lab/shape.ts knows what kind of play each act is
+  ---
+  duration_ms: 20.902196
+  type: 'test'
+  ...
+# Subtest: 14-office-hours: tools/lab/shape.ts knows what kind of play each act is
+ok 213 - 14-office-hours: tools/lab/shape.ts knows what kind of play each act is
+  ---
+  duration_ms: 25.932019
+  type: 'test'
+  ...
+# Subtest: 15-open-gym: tools/lab/shape.ts knows what kind of play each act is
+ok 214 - 15-open-gym: tools/lab/shape.ts knows what kind of play each act is
+  ---
+  duration_ms: 70.761226
+  type: 'test'
+  ...
+# Subtest: 16-first-day: tools/lab/shape.ts knows what kind of play each act is
+ok 215 - 16-first-day: tools/lab/shape.ts knows what kind of play each act is
+  ---
+  duration_ms: 50.664942
+  type: 'test'
+  ...
+# Subtest: runs that still wait do not push finished films out
+ok 216 - runs that still wait do not push finished films out
+  ---
+  duration_ms: 5.980527
+  type: 'test'
+  ...
+# Subtest: two in the same second get a folder each
+ok 217 - two in the same second get a folder each
+  ---
+  duration_ms: 0.423913
+  type: 'test'
+  ...
+# Subtest: --detach answers at once, and the run goes on and says in its log how it ended
+ok 218 - --detach answers at once, and the run goes on and says in its log how it ended
+  ---
+  duration_ms: 2437.463384
+  type: 'test'
+  ...
+# Subtest: who stays as he is does nothing, and whoever only walks on neither runs nor ducks
+ok 219 - who stays as he is does nothing, and whoever only walks on neither runs nor ducks
+  ---
+  duration_ms: 415.164908
+  type: 'test'
+  ...
+# Subtest: running, ducking and turning round are told apart
+ok 220 - running, ducking and turning round are told apart
+  ---
+  duration_ms: 352.276962
+  type: 'test'
+  ...
+# Subtest: two seconds are enough and three are too late
+ok 221 - two seconds are enough and three are too late
+  ---
+  duration_ms: 92.590889
+  type: 'test'
+  ...
+# Subtest: nobody is asked who is far off, asleep, a soldier, gone, or put somewhere else
+ok 222 - nobody is asked who is far off, asleep, a soldier, gone, or put somewhere else
+  ---
+  duration_ms: 762.311012
+  type: 'test'
+  ...
+# Subtest: fireworks frighten nobody, a fight is one fright, and a new one later is another
+ok 223 - fireworks frighten nobody, a fight is one fright, and a new one later is another
+  ---
+  duration_ms: 423.889586
+  type: 'test'
+  ...
+# Subtest: a man who falls counts as much, and a bang shortly before the end says nothing
+ok 224 - a man who falls counts as much, and a bang shortly before the end says nothing
+  ---
+  duration_ms: 293.312343
+  type: 'test'
+  ...
+# Subtest: the text names the share and the place, and says when nobody knows the stage
+ok 225 - the text names the share and the place, and says when nobody knows the stage
+  ---
+  duration_ms: 281.187554
+  type: 'test'
+  ...
+# Subtest: the people of the simulation are on the stage as well, not only those of the script
+ok 226 - the people of the simulation are on the stage as well, not only those of the script
+  ---
+  duration_ms: 221.760662
+  type: 'test'
+  ...
+# Subtest: the shared step is part of the stage, and the list of those who move the eyes only is the same as there
+ok 227 - the shared step is part of the stage, and the list of those who move the eyes only is the same as there
+  ---
+  duration_ms: 361.289426
+  type: 'test'
+  ...
+# Subtest: a friend who drives into the others at 80 ms knocks them down once, and every machine tells the same
+not ok 228 - a friend who drives into the others at 80 ms knocks them down once, and every machine tells the same
+  ---
+  duration_ms: 2608.114152
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/net/cars.test.ts:62:3'
+  failureType: 'testCodeFailure'
+  error: '1 lay for 76 ticks'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/net/cars.test.ts:70:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: pushed along slowly at 80 ms nobody is hurt or pulled about
+ok 229 - pushed along slowly at 80 ms nobody is hurt or pulled about
+  ---
+  duration_ms: 2167.42137
+  type: 'test'
+  ...
+# Subtest: a friend who drives into the others at 150 ms knocks them down once, and every machine tells the same
+not ok 230 - a friend who drives into the others at 150 ms knocks them down once, and every machine tells the same
+  ---
+  duration_ms: 1559.8711
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/net/cars.test.ts:62:3'
+  failureType: 'testCodeFailure'
+  error: '1 lay for 92 ticks'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/net/cars.test.ts:70:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: pushed along slowly at 150 ms nobody is hurt or pulled about
+ok 231 - pushed along slowly at 150 ms nobody is hurt or pulled about
+  ---
+  duration_ms: 2038.766109
+  type: 'test'
+  ...
+# Subtest: bit writer and reader agree on edge values
+ok 232 - bit writer and reader agree on edge values
+  ---
+  duration_ms: 5.949835
+  type: 'test'
+  ...
+# Subtest: input survives the trip, with repeated frames and added fields
+ok 233 - input survives the trip, with repeated frames and added fields
+  ---
+  duration_ms: 6.849891
+  type: 'test'
+  ...
+# Subtest: every kind of event survives the trip
+ok 234 - every kind of event survives the trip
+  ---
+  duration_ms: 11.284937
+  type: 'test'
+  ...
+# Subtest: players, vehicles, objective and world values are delta coded and exact enough
+ok 235 - players, vehicles, objective and world values are delta coded and exact enough
+  ---
+  duration_ms: 7.764252
+  type: 'test'
+  ...
+# Subtest: fields added later still arrive
+ok 236 - fields added later still arrive
+  ---
+  duration_ms: 4.26714
+  type: 'test'
+  ...
+# Subtest: bad numbers do not break the stream
+ok 237 - bad numbers do not break the stream
+  ---
+  duration_ms: 0.399503
+  type: 'test'
+  ...
+# Subtest: soldiers stay within tolerance when 0% of packets vanish
+ok 238 - soldiers stay within tolerance when 0% of packets vanish
+  ---
+  duration_ms: 861.668559
+  type: 'test'
+  ...
+# Subtest: soldiers stay within tolerance when 3% of packets vanish
+ok 239 - soldiers stay within tolerance when 3% of packets vanish
+  ---
+  duration_ms: 713.752867
+  type: 'test'
+  ...
+# Subtest: soldiers stay within tolerance when 25% of packets vanish
+ok 240 - soldiers stay within tolerance when 25% of packets vanish
+  ---
+  duration_ms: 513.37829
+  type: 'test'
+  ...
+# Subtest: the budget is respected and the nearest news goes first
+ok 241 - the budget is respected and the nearest news goes first
+  ---
+  duration_ms: 303.531716
+  type: 'test'
+  ...
+# Subtest: truncated and random packets throw RangeError and nothing else
+ok 242 - truncated and random packets throw RangeError and nothing else
+  ---
+  duration_ms: 319.530935
+  type: 'test'
+  ...
+# Subtest: people and parked cars cost only what changed, and trembling costs nothing
+ok 243 - people and parked cars cost only what changed, and trembling costs nothing
+  ---
+  duration_ms: 11.866869
+  type: 'test'
+  ...
+# Subtest: everything a body needs to remember for its next step arrives to the last digit
+ok 244 - everything a body needs to remember for its next step arrives to the last digit
+  ---
+  duration_ms: 0.662084
+  type: 'test'
+  ...
+# Subtest: a car arrives as exactly as its driver needs it, and what it remembers costs little
+ok 245 - a car arrives as exactly as its driver needs it, and what it remembers costs little
+  ---
+  duration_ms: 9.51659
+  type: 'test'
+  ...
+# Subtest: what the army remembers of a player comes with him, and what it learns goes into the next mission of the room
+ok 246 - what the army remembers of a player comes with him, and what it learns goes into the next mission of the room
+  ---
+  duration_ms: 34.760839
+  type: 'test'
+  ...
+# Subtest: who joins in the middle of an act or of its big moment stands with the others and sees the same
+ok 247 - who joins in the middle of an act or of its big moment stands with the others and sees the same
+  ---
+  duration_ms: 20573.687063
+  type: 'test'
+  ...
+# Subtest: a wall that breaks while somebody is still loading is gone for them too
+ok 248 - a wall that breaks while somebody is still loading is gone for them too
+  ---
+  duration_ms: 12544.46366
+  type: 'test'
+  ...
+# Subtest: who loses the line is back within three seconds as the same player, and his place is kept for two minutes
+ok 249 - who loses the line is back within three seconds as the same player, and his place is kept for two minutes
+  ---
+  duration_ms: 96090.33356
+  type: 'test'
+  ...
+# Subtest: when the host leaves, the next one takes over, and all go to the next mission together
+ok 250 - when the host leaves, the next one takes over, and all go to the next mission together
+  ---
+  duration_ms: 10105.073802
+  type: 'test'
+  ...
+# Subtest: when the line of the host breaks for good, the next one can choose the mission
+ok 251 - when the line of the host breaks for good, the next one can choose the mission
+  ---
+  duration_ms: 9457.766749
+  type: 'test'
+  ...
+# Subtest: when everybody is down, all start again at the same checkpoint and with the same walls
+ok 252 - when everybody is down, all start again at the same checkpoint and with the same walls
+  ---
+  duration_ms: 9511.589781
+  type: 'test'
+  ...
+# Subtest: who does nothing or has the game in a background tab stays in the room, and is in the present again at once
+ok 253 - who does nothing or has the game in a background tab stays in the room, and is in the present again at once
+  ---
+  duration_ms: 11372.01977
+  type: 'test'
+  ...
+# Subtest: a line that is dead for three seconds costs nothing but these three seconds
+ok 254 - a line that is dead for three seconds costs nothing but these three seconds
+  ---
+  duration_ms: 5846.019402
+  type: 'test'
+  ...
+# Subtest: 04-new-year: who joins in the middle of an act or of its big moment stands with the others and sees the same
+ok 255 - 04-new-year: who joins in the middle of an act or of its big moment stands with the others and sees the same
+  ---
+  duration_ms: 6533.553765
+  type: 'test'
+  ...
+# Subtest: 09-top-down: when everybody is down, all start again at the same checkpoint and with the same walls
+ok 256 - 09-top-down: when everybody is down, all start again at the same checkpoint and with the same walls
+  ---
+  duration_ms: 8123.715521
+  type: 'test'
+  ...
+# Subtest: 02-toll-road: who joins in the middle of an act or of its big moment stands with the others and sees the same
+ok 257 - 02-toll-road: who joins in the middle of an act or of its big moment stands with the others and sees the same
+  ---
+  duration_ms: 9525.451802
+  type: 'test'
+  ...
+# Subtest: files go to the right pack and tier
+ok 258 - files go to the right pack and tier
+  ---
+  duration_ms: 9.336027
+  type: 'test'
+  ...
+# Subtest: one changed or added file leaves nearly every pack alone, and the zip opens
+ok 259 - one changed or added file leaves nearly every pack alone, and the zip opens
+  ---
+  duration_ms: 7939.396132
+  type: 'test'
+  ...
+# Subtest: a place names what it needs, stores nothing twice and refuses to be incomplete
+ok 260 - a place names what it needs, stores nothing twice and refuses to be incomplete
+  ---
+  duration_ms: 2425.578919
+  type: 'test'
+  ...
+# Subtest: ground and houses of the lean renderer are packed by neighbourhood
+ok 261 - ground and houses of the lean renderer are packed by neighbourhood
+  ---
+  duration_ms: 24.315755
+  type: 'test'
+  ...
+# Subtest: every place to explore has its own bounds and asks for its own list
+ok 262 - every place to explore has its own bounds and asks for its own list
+  ---
+  duration_ms: 2.011176
+  type: 'test'
+  ...
+# Subtest: two who stand in the same place make room, the second one gives way, and nobody who walks is pushed
+ok 263 - two who stand in the same place make room, the second one gives way, and nobody who walks is pushed
+  ---
+  duration_ms: 10.133981
+  type: 'test'
+  ...
+# Subtest: a place that was rounded into a wall on the wire costs nobody his speed
+ok 264 - a place that was rounded into a wall on the wire costs nobody his speed
+  ---
+  duration_ms: 0.376653
+  type: 'test'
+  ...
+# Subtest: whoever is put elsewhere in the middle of a climb does not fly to the old edge
+ok 265 - whoever is put elsewhere in the middle of a climb does not fly to the old edge
+  ---
+  duration_ms: 0.177751
+  type: 'test'
+  ...
+# Subtest: the game says by itself that somebody was put elsewhere, once, and not when he only changes seats
+ok 266 - the game says by itself that somebody was put elsewhere, once, and not when he only changes seats
+  ---
+  duration_ms: 66.827008
+  type: 'test'
+  ...
+# Subtest: whoever joins while the others drive sits with them
+ok 267 - whoever joins while the others drive sits with them
+  ---
+  duration_ms: 5.359483
+  type: 'test'
+  ...
+# Subtest: walls that a mission changes by hand are told, once, and a checkpoint begins anew
+ok 268 - walls that a mission changes by hand are told, once, and a checkpoint begins anew
+  ---
+  duration_ms: 36.984489
+  type: 'test'
+  ...
+# Subtest: while his line is stuck a player waits, and then takes every step he has taken at home
+ok 269 - while his line is stuck a player waits, and then takes every step he has taken at home
+  ---
+  duration_ms: 39.562365
+  type: 'test'
+  ...
+# Subtest: a shot in a late input is fired, and nobody runs faster by sending more
+ok 270 - a shot in a late input is fired, and nobody runs faster by sending more
+  ---
+  duration_ms: 28.545518
+  type: 'test'
+  ...
+# Subtest: a server that stands still for half a second throws nobody back, and a page that hangs loses no input
+ok 271 - a server that stands still for half a second throws nobody back, and a page that hangs loses no input
+  ---
+  duration_ms: 831.92166
+  type: 'test'
+  ...
+# Subtest: friends of somebody whose line is stuck see him go on, and the picture moves evenly
+ok 272 - friends of somebody whose line is stuck see him go on, and the picture moves evenly
+  ---
+  duration_ms: 7.384122
+  type: 'test'
+  ...
+# Subtest: everything that names a tick is on the clock of the room
+ok 273 - everything that names a tick is on the clock of the room
+  ---
+  duration_ms: 0.443659
+  type: 'test'
+  ...
+# Subtest: who drives through a wall sees himself drive through it, and a wall that held stands again
+ok 274 - who drives through a wall sees himself drive through it, and a wall that held stands again
+  ---
+  duration_ms: 6.51723
+  type: 'test'
+  ...
+# Subtest: 150 ms and lost packets: nobody is pulled about, and every machine knows the same walls
+ok 275 - 150 ms and lost packets: nobody is pulled about, and every machine knows the same walls
+  ---
+  duration_ms: 18322.67001
+  type: 'test'
+  ...
+# Subtest: who rides along sits still in the car, and who drives is hardly corrected
+ok 276 - who rides along sits still in the car, and who drives is hardly corrected
+  ---
+  duration_ms: 15362.252079
+  type: 'test'
+  ...
+# Subtest: on ground that moves at a gallop nobody is pulled about, on foot or in the saddle, however badly the line stutters
+not ok 277 - on ground that moves at a gallop nobody is pulled about, on foot or in the saddle, however badly the line stutters
+  ---
+  duration_ms: 946.958555
+  type: 'test'
+  location: '/root/.cache/kom-run/1226-00030557-6368/tree/tests/net/together.test.ts:217:1'
+  failureType: 'testCodeFailure'
+  error: 'both have come along'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030557-6368/tree/tests/net/together.test.ts:237:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: late steps are counted one after the other, and a horse takes those of a rider who gets off among them
+ok 278 - late steps are counted one after the other, and a horse takes those of a rider who gets off among them
+  ---
+  duration_ms: 15.141475
+  type: 'test'
+  ...
+# Subtest: who closes the page after a long time and opens the link again is the same player, and with an old ticket still gets in
+ok 279 - who closes the page after a long time and opens the link again is the same player, and with an old ticket still gets in
+  ---
+  duration_ms: 2497.799815
+  type: 'test'
+  ...
+# Subtest: a blow on a copy of a player hits the player, and one for somebody who has left hits nobody
+ok 280 - a blow on a copy of a player hits the player, and one for somebody who has left hits nobody
+  ---
+  duration_ms: 1.676834
+  type: 'test'
+  ...
+1..280
+# tests 280
+# suites 0
+# pass 247
+# fail 33
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1391642.854324
