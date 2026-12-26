@@ -1,0 +1,8 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  tests/net/install.test.ts
+       install: closing the tab keeps what arrived, and two tabs share the work
+       'page.waitForFunction: Timeout 20000ms exceeded.'
+again, alone: tests/net/server.test.ts
+
+slowest: tests/lab/players.test.ts 378.1 s, tests/lab/moments.test.ts 347.3 s, tests/lab/person.test.ts 335.2 s, tests/lab/ordinary.test.ts 319.7 s, tests/net/install.test.ts 173.5 s, tests/lab/balance.test.ts 159.1 s
+41 files: 293 pass, 1 fail, 0 skip, in 620 s with 4 at once
