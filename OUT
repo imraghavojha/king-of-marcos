@@ -1,0 +1,100 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+seed 5 1024 s
+seed 6 627 s
+seed 7 594 s
+seed 8 611 s
+GAME 13-bus-loop ordinary 1 seed 5: finished 1024 s, downs 8, restarts 3, put at the goal 2
+  0 rain: health 100, rounds 126/126
+  68 queue: health 100, rounds 107/126
+  270 tower: health 30, rounds 8/135
+    0 DOWN 0 at -552,18,-74 rounds 7/135 grenadeLauncher 0, men within 5 m 2, 15 m 3, 30 m 5, after them 15 of 14, rest: 133.0 rain/street/crossbowman 34 | 189.9 queue/street/spearman 12 | 191.9 rain/street/crossbowman 24 | 0.4 fire/levy 30
+    91 DOWN 0 at -602,14,-22 rounds 0/110 pistol 0, men within 5 m 0, 15 m 0, 30 m 4, after them 9 of 14, rest: 191.9 rain/street/crossbowman 24 | 0.4 fire/levy 30 | 8.9 rain/street/crossbowman 34 | 27.1 director/manAtArms 21 | 79.4 lobbymen/crossbowman 34 | 87.0 lobbymen/crossbowman 34 | 91.4 lobbymen/crossbowman 32
+    93 RESTART, rounds 79/135
+    165.7 BIG 41 on 0, 3.0 m from him; blasts {"type":"explosion","position":[-582.6002345298547,13.73945504604647,-26.06680471663509],"radius":5.4,"kind":"grenade","seed":5258414}; cars bus/coach 21.5 m health 1050 speed 0.0 in it 
+    167 DOWN 0 at -583,14,-28 rounds 6/135 grenadeLauncher 0, men within 5 m 0, 15 m 0, 30 m 2, after them 15 of 14, rest: 27.1 director/manAtArms 21 | 79.4 lobbymen/crossbowman 34 | 87.0 lobbymen/crossbowman 34 | 91.4 lobbymen/crossbowman 32 | 164.3 market/looter 24 | 165.7 market/looter 41 | 167.1 market/looter 35
+    170.5 BIG 42 on 0, 3.0 m from him; blasts {"type":"explosion","position":[-585.4259075333563,13.752282656317657,-23.32084770110628],"radius":5.4,"kind":"grenade","seed":358253869}; cars bus/coach 22.9 m health 1050 speed 0.0 in it 
+    172 DOWN 0 at -583,14,-25 rounds 19/210 grenadeLauncher 0, men within 5 m 0, 15 m 1, 30 m 2, after them 15 of 14, rest: 87.0 lobbymen/crossbowman 34 | 91.4 lobbymen/crossbowman 32 | 164.3 market/looter 24 | 165.7 market/looter 41 | 167.1 market/looter 35 | 170.5 bowlmen/levy 42 | 171.9 bowlmen/levy 15
+    174 RESTART, rounds 79/135
+    190.0 BIG 63 on 0, 0.9 m from him; blasts {"type":"explosion","position":[-556.499564783936,15.320025011286646,-57.483113202796716],"radius":5.4,"kind":"grenade","seed":3970803210}; cars bus/coach 38.5 m health 1050 speed 0.0 in it 
+    191 DOWN 0 at -555,14,-56 rounds 76/135 grenadeLauncher 0, men within 5 m 0, 15 m 0, 30 m 3, after them 8 of 11, rest: 164.3 market/looter 24 | 165.7 market/looter 41 | 167.1 market/looter 35 | 170.5 bowlmen/levy 42 | 171.9 bowlmen/levy 15 | 190.0 lobbymen/looter 63 | 191.4 lobbymen/looter 37
+    309 BROUGHT 0 by the game to -612,25,-41, scene -
+    327 DOWN 0 at -604,25,-55 rounds 74/184 pistol 15, men within 5 m 0, 15 m 0, 30 m 1, after them 10 of 14, rest: 191.4 lobbymen/looter 37 | 235.0 lobbymen/looter 25 | 305.6 bridgemen/crossbowman 34 | 314.1 bridgemen/sergeant 17 | 320.6 ladder/levy 17 | 322.8 ladder/levy 17 | 327.2 ladder/levy 15
+  630 out: health 33, rounds 74/210
+    319 DOWN 0 at -576,14,-53 rounds 0/110 pistol 0, men within 5 m 3, 15 m 4, 30 m 6, after them 16 of 10, fade: 334.5 ladder/levy 17 | 343.6 bridgemen/spearman 7 | 185.0 rain/street/spearman 25 | 235.5 rain/street/levy 17 | 250.0 rain/street/levy 17 | 297.9 archers/pavise 34 | 318.6 director/cavalry 32
+    336 DOWN 0 at -586,14,-48 rounds 0/110 pistol 0, men within 5 m 3, 15 m 3, 30 m 3, after them 14 of 10, fade: 185.0 rain/street/spearman 25 | 235.5 rain/street/levy 17 | 250.0 rain/street/levy 17 | 297.9 archers/pavise 34 | 318.6 director/cavalry 32 | 322.7 director/cavalry 40 | 336.3 director/cavalry 17
+    338 RESTART, rounds 124/210
+  1023 counted: health 100, rounds 124/210
+  1024 end: health 100, rounds 124/210
+  queue hurt by rain/street/crossbowman 58, queue/street/spearman 12
+  tower hurt by lobbymen/looter 125, lobbymen/crossbowman 100, market/looter 100, ladder/levy 66, bowlmen/levy 57, rain/street/crossbowman 34, bridgemen/crossbowman 34, fire/levy 30, director/manAtArms 21
+  out hurt by director/cavalry 89, rain/street/levy 34, archers/pavise 34, rain/street/spearman 25
+  rain GRADE mean -0.15, harder 25 %, easier 0 % of the time
+  queue GRADE mean -0.57, harder 100 %, easier 0 % of the time
+  tower GRADE mean 0.82, harder 0 %, easier 94 % of the time
+  out GRADE mean 0.46, harder 0 %, easier 52 % of the time
+  counted GRADE mean 0.93, harder 0 %, easier 100 % of the time
+  took queue ammo 1, queue grenadeLauncher 1, tower heal 3, tower ammo 4, tower doubleBarrel 1, out ammo 8, out heal 2, out battleRifle 1
+GAME 13-bus-loop ordinary 1 seed 6: finished 627 s, downs 1, restarts 0, put at the goal 0
+  0 rain: health 100, rounds 126/126
+  92 queue: health 100, rounds 82/126
+    143.9 BIG 47 on 0, 2.5 m from him; blasts {"type":"explosion","position":[-568.8702748996528,14.76403784583066,-25.569607953818103],"radius":5.4,"kind":"grenade","seed":3971685540}; cars bus/coach 30.9 m health 1050 speed 0.0 in it 
+    145 DOWN 0 at -566,14,-27 rounds 7/135 grenadeLauncher 0, men within 5 m 0, 15 m 1, 30 m 5, after them 27 of 6, fade: 33.4 director/crossbowman 34 | 47.9 director/crossbowman 34 | 2.4 shop/crossbowman 24 | 18.3 rain/street/crossbowman 24 | 143.9 queue/street/levy 47 | 145.4 rain/street/crossbowman 5
+  305 tower: health 100, rounds 52/210
+  475 out: health 60, rounds 78/210
+  626 counted: health 32, rounds 0/210
+  627 end: health 32, rounds 0/210
+  rain hurt by director/crossbowman 68
+  queue hurt by queue/street/levy 64, rain/street/crossbowman 29, queue/street/spearman 25, shop/crossbowman 24, queue/street/looter 13
+  tower hurt by queue/street/crossbowman 34, queue/street/spearman 25, bridgemen/manAtArms 6
+  out hurt by archers/crossbowman 68
+  rain GRADE mean -0.38, harder 66 %, easier 0 % of the time
+  queue GRADE mean -0.23, harder 54 %, easier 10 % of the time
+  tower GRADE mean -0.02, harder 5 %, easier 0 % of the time
+  out GRADE mean -0.18, harder 28 %, easier 0 % of the time
+  counted GRADE mean -0.22, harder 0 %, easier 0 % of the time
+  took rain heal 1, queue grenadeLauncher 1, queue ammo 2, queue heal 1, tower ammo 3, tower heal 1, out ammo 2, out heal 1
+GAME 13-bus-loop ordinary 1 seed 7: finished 594 s, downs 3, restarts 1, put at the goal 0
+  0 rain: health 100, rounds 126/126
+  53 queue: health 100, rounds 125/126
+    153 DOWN 0 at -570,14,-22 rounds 84/184 pistol 15, men within 5 m 6, 15 m 12, 30 m 23, after them 33 of 6, peak: 6.4 director/crossbowman 34 | 53.1 bows/crossbowman 24 | 125.6 bows/crossbowman 34 | 152.7 queue/street/sergeant 8
+  276 tower: health 29, rounds 0/210
+    0 DOWN 0 at -573,14,-16 rounds 0/210 grenadeLauncher 0, men within 5 m 0, 15 m 1, 30 m 1, after them 4 of 14, rest: 6.4 director/crossbowman 34 | 53.1 bows/crossbowman 24 | 125.6 bows/crossbowman 34 | 152.7 queue/street/sergeant 8 | 158.5 director/hookman 11 | 189.4 landing/spearman 17 | 0.0 otherline/sergeant 29
+    17.4 BIG 58 on 0, 1.6 m from him; blasts {"type":"explosion","position":[-600.1752946491766,15.204684588996704,-23.539753140693904],"radius":5.4,"kind":"grenade","seed":3135520818}; cars bus/coach 22.6 m health 1005 speed 0.0 in it 
+    35 DOWN 0 at -612,14,-9 rounds 0/210 grenadeLauncher 0, men within 5 m 0, 15 m 1, 30 m 1, after them 13 of 14, rest: 152.7 queue/street/sergeant 8 | 158.5 director/hookman 11 | 189.4 landing/spearman 17 | 0.0 otherline/sergeant 29 | 17.4 queue/street/levy 58 | 24.9 queue/street/spearman 21 | 34.6 queue/street/levy 21
+    37 RESTART, rounds 124/210
+    36.6 BIG 59 on 0, 1.9 m from him; blasts {"type":"explosion","position":[-572.9367032435821,13.988600091430737,-13.768444196056262],"radius":5.4,"kind":"grenade","seed":3443994226}; cars bus/coach 37.0 m health 1005 speed 0.0 in it 
+  487 out: health 49, rounds 62/210
+  593 counted: health 49, rounds 82/210
+  594 end: health 49, rounds 82/210
+  queue hurt by bows/crossbowman 58, director/crossbowman 34, landing/spearman 17, director/hookman 11, queue/street/sergeant 8
+  tower hurt by otherline/sergeant 88, queue/street/levy 79, shop/crossbowman 68, bridgemen/crossbowman 34, queue/street/spearman 21, bridgemen/sergeant 17
+  rain GRADE mean -0.04, harder 4 %, easier 0 % of the time
+  queue GRADE mean -0.23, harder 44 %, easier 0 % of the time
+  tower GRADE mean 0.88, harder 0 %, easier 97 % of the time
+  out GRADE mean -0.05, harder 14 %, easier 16 % of the time
+  counted GRADE mean -0.41, harder 100 %, easier 0 % of the time
+  took queue grenadeLauncher 1, queue doubleBarrel 1, queue ammo 1, tower ammo 4, tower heal 3, out ammo 1
+GAME 13-bus-loop ordinary 1 seed 8: finished 611 s, downs 1, restarts 0, put at the goal 0
+  0 rain: health 100, rounds 126/126
+  54 queue: health 100, rounds 110/126
+  289 tower: health 42, rounds 0/126
+    71 DOWN 0 at -601,14,-1 rounds 15/101 pistol 15, men within 5 m 0, 15 m 2, 30 m 5, after them 18 of 14, peak: 106.2 bows/crossbowman 34 | 153.1 lobbymen/crossbowman 24 | 61.5 lobbymen/crossbowman 34 | 70.8 lobbymen/crossbowman 8
+  509 out: health 66, rounds 72/210
+  610 counted: health 66, rounds 54/210
+  611 end: health 66, rounds 54/210
+  queue hurt by bows/crossbowman 34, lobbymen/crossbowman 24
+  tower hurt by lobbymen/crossbowman 42, rain/street/crossbowman 34, nest/crossbowman 34
+  rain GRADE mean -0.12, harder 20 %, easier 0 % of the time
+  queue GRADE mean -0.50, harder 85 %, easier 0 % of the time
+  tower GRADE mean -0.07, harder 32 %, easier 15 % of the time
+  out GRADE mean -0.53, harder 89 %, easier 0 % of the time
+  counted GRADE mean -0.60, harder 100 %, easier 0 % of the time
+  took queue ammo 2, tower ammo 6, tower battleRifle 1, tower grenadeLauncher 1, tower heal 1
+
+SUM 13-bus-loop ordinary 1: 4 games, finished 4, mean 714 s, downs in ten minutes 2.73 (whole crew 2.73), restarts 4, most in one act of one game 2, put at the goal 2
+SUM   rain: 67 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   queue: 218 s, downs 2, restarts 0, longest dry 10 s, over ten seconds in 0 games
+SUM   tower: 240 s, downs 9, restarts 3, longest dry 10 s, over ten seconds in 0 games
+SUM   out: 188 s, downs 2, restarts 1, longest dry 10 s, over ten seconds in 0 games
+SUM   counted: 1 s, downs 0, restarts 0, longest dry 3 s, over ten seconds in 0 games
+SUM   end: 0 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
