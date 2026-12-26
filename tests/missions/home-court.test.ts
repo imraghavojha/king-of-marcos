@@ -716,6 +716,17 @@ test('after the horn nobody in the hall goes on fighting, whoever sent him', () 
   const v = g.s.army.view, left = soldiers(g, (_, at) => indoors(at)).filter((i) => !v.pose[i]);
   assert.deepEqual(left.map((i) => g.s.army.groups[g.s.army.group[i]]), []);
 });
+test('whoever finds no room before the horn does not come in after it', () => {
+  const g = from('dark');
+  run(g, CLOCK - 4, { at: UP });
+  // A last group that is still waiting outside when it sounds.
+  ctx(g).act({ send: ['levy', 'levy', 'levy'], from: court(-1, 0, 23), group: 'night99' });
+  g.s.acts.sends.at(-1)!.at = g.s.time + 30 * 8;
+  run(g, 24, { at: UP, until: (e) => said(e, 'zero/nothing') });
+  run(g, 14, { at: UP });
+  assert.equal(alive(g, 'night99'), 0);
+  assert.ok(!g.s.acts.sends.some((o) => o.group.startsWith('night')));
+});
 test('the hold before the fall: a plank, ropes, and the door he used himself, each heard before anybody is in, and nothing more once the brake is off', () => {
   const g = from('board'), told: Record<string, number> = {}, seen: Record<string, number> = {};
   clear(g);

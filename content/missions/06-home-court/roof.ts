@@ -62,6 +62,8 @@ export function button(c: C) {
 export function wait(c: C) {
   const { s } = host(c), a = s.army;
   if (mark(c, 'wait')) {
+    // Whoever was sent and is still outside, because there was no room, does not come in after the horn and begin again.
+    s.acts.sends = s.acts.sends.filter((o) => !/^night/.test(o.group));
     const names = new Set<string>();
     eachSoldier(c, (i, x, y, z) => { const p = inHall([x, y, z]), name = a.groups[a.group[i]]; if (theirs(name) && p[1] < 13) names.add(name); });
     for (const name of names) {
