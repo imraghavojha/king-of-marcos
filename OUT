@@ -1,0 +1,399 @@
+Machine at fd7d57fc32 of 2026-12-26 08:04, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: a rider stopped by a rail lands on both knees, catches the bar and rises without falling flat
+ok 1 - a rider stopped by a rail lands on both knees, catches the bar and rises without falling flat
+  ---
+  duration_ms: 1982.410099
+  type: 'test'
+  ...
+# Subtest: 13: whoever fights on the bridge has come with the tower, and nobody is set down on it before your eyes
+ok 2 - 13: whoever fights on the bridge has come with the tower, and nobody is set down on it before your eyes
+  ---
+  duration_ms: 1820.839248
+  type: 'test'
+  ...
+# Subtest: 13: whoever presses E at the parked bus stays where he stands and hears its driver, and he is not offered the wheel until it goes
+ok 3 - 13: whoever presses E at the parked bus stays where he stands and hears its driver, and he is not offered the wheel until it goes
+  ---
+  duration_ms: 116.781427
+  type: 'test'
+  ...
+# Subtest: 13: those who look at the fallen tower are there when the bus comes by, and nobody saw them come
+ok 4 - 13: those who look at the fallen tower are there when the bus comes by, and nobody saw them come
+  ---
+  duration_ms: 70.871475
+  type: 'test'
+  ...
+# Subtest: 13: the line stays in view and a neighbour part way down the stairs is still there when somebody follows
+ok 5 - 13: the line stays in view and a neighbour part way down the stairs is still there when somebody follows
+  ---
+  duration_ms: 3.685305
+  type: 'test'
+  ...
+# docked 8.6>8.6 caught true up true him 4.19 held 4.19 Lee 4.01
+# docked 10.0>10.0 caught true up true him 2.79 held 2.79 Lee 2.68
+# docked 11.5>11.5 caught true up true him 1.29 held 1.29 Lee 1.28
+# docked 12.4>11.9 caught true up true him 0.39 held 0.91 Lee 0.91
+# docked 12.9>11.9 caught true up true him 0.00 held 0.91 Lee 0.91
+# docked 13.6>13.6 caught false up false him 9.00 held 9.00 Lee 9.00
+# docked 14.4>14.4 caught false up false him 9.00 held 9.00 Lee 9.00
+# docked 15.0>15.0 caught false up false him 9.00 held 9.00 Lee 9.00
+# docked 15.6>15.6 caught false up false him 9.00 held 9.00 Lee 9.00
+# docked 16.4>16.4 caught false up false him 9.00 held 9.00 Lee 9.00
+# docked 17.0>17.0 caught false up false him 9.00 held 9.00 Lee 9.00
+# docked 17.5>17.5 caught false up false him 9.00 held 9.00 Lee 9.00
+# docked 18.0>18.0 caught false up false him 9.00 held 9.00 Lee 9.00
+# tilted 9.0>9.0 caught true up true him 6.92 held 6.92 Lee 6.71
+# tilted 11.0>11.0 caught true up true him 4.92 held 4.92 Lee 4.87
+# tilted 12.4>12.4 caught true up true him 3.53 held 3.53 Lee 3.53
+# tilted 13.2>13.2 caught true up true him 2.73 held 2.73 Lee 2.73
+# tilted 14.0>14.0 caught true up true him 1.93 held 1.93 Lee 1.93
+# tilted 14.6>14.6 caught true up true him 1.33 held 1.33 Lee 1.33
+# tilted 15.2>15.0 caught true up true him 0.86 held 0.90 Lee 0.90
+# tilted 15.8>15.0 caught true up true him 0.38 held 0.90 Lee 0.90
+# tilted 16.4>15.0 caught true up true him 0.17 held 0.91 Lee 0.91
+# tilted 17.0>17.0 caught false up false him 9.00 held 9.00 Lee 9.00
+# tilted 17.6>17.6 caught false up false him 9.00 held 9.00 Lee 9.00
+# tilted 18.2>18.2 caught false up false him 9.00 held 9.00 Lee 9.00
+# Lee after release 10 back 0.6206996616201652 longest step in a tick 0.039591390728203744
+# Lee after release 14.4 back 0.6206996616201652 longest step in a tick 0.03959139072819874
+# Subtest: while the bridge lies on the deck nobody is held or drawn up within a metre and a fifth of it, and whoever is caught comes up
+ok 6 - while the bridge lies on the deck nobody is held or drawn up within a metre and a fifth of it, and whoever is caught comes up
+  ---
+  duration_ms: 27076.149961
+  type: 'test'
+  ...
+# Subtest: while the bridge hangs tilted nobody is held or drawn up within a metre and a fifth of it, and whoever is caught comes up
+ok 7 - while the bridge hangs tilted nobody is held or drawn up within a metre and a fifth of it, and whoever is caught comes up
+  ---
+  duration_ms: 21325.639223
+  type: 'test'
+  ...
+# Subtest: Lee makes room after he releases the wrist, on the roof and clear of the bridge
+ok 8 - Lee makes room after he releases the wrist, on the roof and clear of the bridge
+  ---
+  duration_ms: 3027.758422
+  type: 'test'
+  ...
+# Subtest: whoever walks onto the loop skips the student centre, and its people still wait
+ok 9 - whoever walks onto the loop skips the student centre, and its people still wait
+  ---
+  duration_ms: 67.736336
+  type: 'test'
+  ...
+# Subtest: whoever walks south along the street misses neither the queue nor the tower
+ok 10 - whoever walks south along the street misses neither the queue nor the tower
+  ---
+  duration_ms: 338.431375
+  type: 'test'
+  ...
+# Subtest: people can be fetched in any order, and before anybody has seen the bus
+ok 11 - people can be fetched in any order, and before anybody has seen the bus
+  ---
+  duration_ms: 1564.925233
+  type: 'test'
+  ...
+# Subtest: if nobody fetches them they come by themselves
+ok 12 - if nobody fetches them they come by themselves
+  ---
+  duration_ms: 288.90859
+  type: 'test'
+  ...
+# Subtest: a man in their way holds them up, but not for ever
+ok 13 - a man in their way holds them up, but not for ever
+  ---
+  duration_ms: 556.076784
+  type: 'test'
+  ...
+# Subtest: the tower waits in front of the garage until somebody looks over the wall
+ok 14 - the tower waits in front of the garage until somebody looks over the wall
+  ---
+  duration_ms: 937.125144
+  type: 'test'
+  ...
+# Subtest: bridge, cable, tilt, fall: every step once, and then the way is free
+ok 15 - bridge, cable, tilt, fall: every step once, and then the way is free
+  ---
+  duration_ms: 1484.491212
+  type: 'test'
+  ...
+# Subtest: while the towers come somebody has to be fetched from where the bridge will lie, and the bridge waits for that, but not for ever
+ok 16 - while the towers come somebody has to be fetched from where the bridge will lie, and the bridge waits for that, but not for ever
+  ---
+  duration_ms: 1538.032885
+  type: 'test'
+  ...
+# Subtest: two hold the wall with him, and go back from it before the bridge comes down on it
+ok 17 - two hold the wall with him, and go back from it before the bridge comes down on it
+  ---
+  duration_ms: 430.653963
+  type: 'test'
+  ...
+# Subtest: nothing stands loose where the lens is when he turns round at the eye, and all of it slides off when the tower goes
+ok 18 - nothing stands loose where the lens is when he turns round at the eye, and all of it slides off when the tower goes
+  ---
+  duration_ms: 2.982045
+  type: 'test'
+  ...
+# Subtest: it tips while whoever runs at once is still on it, not after he is on the roof with his back to it
+ok 19 - it tips while whoever runs at once is still on it, not after he is on the roof with his back to it
+  ---
+  duration_ms: 640.539792
+  type: 'test'
+  ...
+# Subtest: whoever hangs below the lip is not home: it does not fall while the deck is before his lens
+ok 20 - whoever hangs below the lip is not home: it does not fall while the deck is before his lens
+  ---
+  duration_ms: 877.068505
+  type: 'test'
+  ...
+# Subtest: it hangs until somebody who is still outside the wall is back on the roof, and lands five seconds after that
+ok 21 - it hangs until somebody who is still outside the wall is back on the roof, and lands five seconds after that
+  ---
+  duration_ms: 733.981743
+  type: 'test'
+  ...
+# Subtest: if nobody dares to cross, the tower does not stand there for ever
+ok 22 - if nobody dares to cross, the tower does not stand there for ever
+  ---
+  duration_ms: 1895.985881
+  type: 'test'
+  ...
+# Subtest: a wrecked bus is replaced, and the empty one follows whoever walks home
+ok 23 - a wrecked bus is replaced, and the empty one follows whoever walks home
+  ---
+  duration_ms: 2207.029424
+  type: 'test'
+  ...
+# Subtest: whoever tries the wheel again and again while the tower stands does not walk the bus up the drive
+ok 24 - whoever tries the wheel again and again while the tower stands does not walk the bus up the drive
+  ---
+  duration_ms: 125.691322
+  type: 'test'
+  ...
+# Subtest: while people are being fetched nobody can take the bus away: whoever came to the mark on it left it behind the brick house
+ok 25 - while people are being fetched nobody can take the bus away: whoever came to the mark on it left it behind the brick house
+  ---
+  duration_ms: 97.29536
+  type: 'test'
+  ...
+# Subtest: the empty bus never drives away from whoever runs after it, and a friend far ahead does not take it from him
+ok 26 - the empty bus never drives away from whoever runs after it, and a friend far ahead does not take it from him
+  ---
+  duration_ms: 1007.052306
+  type: 'test'
+  ...
+# Subtest: the empty bus waits for people on foot, but not for ever
+ok 27 - the empty bus waits for people on foot, but not for ever
+  ---
+  duration_ms: 131.579682
+  type: 'test'
+  ...
+# Subtest: whoever is still on the garage after fifty seconds has its stair to himself, and the chase begins again at its foot
+ok 28 - whoever is still on the garage after fifty seconds has its stair to himself, and the chase begins again at its foot
+  ---
+  duration_ms: 165.981433
+  type: 'test'
+  ...
+# Subtest: whoever has been on the way up the garage for twenty-five seconds has its stair to himself
+ok 29 - whoever has been on the way up the garage for twenty-five seconds has its stair to himself
+  ---
+  duration_ms: 142.485453
+  type: 'test'
+  ...
+# Subtest: from the roof the mark leads down the stair and never back up, and the bus is still there at its foot
+ok 30 - from the roof the mark leads down the stair and never back up, and the bus is still there at its foot
+  ---
+  duration_ms: 211.10181
+  type: 'test'
+  ...
+# Subtest: down the garage the mark waits at the foot for twelve seconds, and then leads whoever is left behind
+ok 31 - down the garage the mark waits at the foot for twelve seconds, and then leads whoever is left behind
+  ---
+  duration_ms: 2.883607
+  type: 'test'
+  ...
+# Subtest: nobody can shoot the garage down under the big moment, but its walls and the houses beside it still break
+ok 32 - nobody can shoot the garage down under the big moment, but its walls and the houses beside it still break
+  ---
+  duration_ms: 9.708347
+  type: 'test'
+  ...
+# Subtest: up the garage the mark goes before whoever is highest, whatever the first player does, and nobody can lose the way
+ok 33 - up the garage the mark goes before whoever is highest, whatever the first player does, and nobody can lose the way
+  ---
+  duration_ms: 16.380386
+  type: 'test'
+  ...
+# Subtest: nobody can catch the roof through the whole parapet before the bridge strikes
+ok 34 - nobody can catch the roof through the whole parapet before the bridge strikes
+  ---
+  duration_ms: 21.710003
+  type: 'test'
+  ...
+# Subtest: whoever catches the broken edge is up again after a few seconds, also when nobody gives him a hand
+ok 35 - whoever catches the broken edge is up again after a few seconds, also when nobody gives him a hand
+  ---
+  duration_ms: 25.176872
+  type: 'test'
+  ...
+# Subtest: a ladder that is pushed off brings nobody up any more, and the winch gives in by itself
+ok 36 - a ladder that is pushed off brings nobody up any more, and the winch gives in by itself
+  ---
+  duration_ms: 1408.384529
+  type: 'test'
+  ...
+# Subtest: one ladder for somebody who is alone, two for a crew
+ok 37 - one ladder for somebody who is alone, two for a crew
+  ---
+  duration_ms: 277.714783
+  type: 'test'
+  ...
+# Subtest: the cover on the roof is where the stage draws it
+ok 38 - the cover on the roof is where the stage draws it
+  ---
+  duration_ms: 87.617005
+  type: 'test'
+  ...
+# Subtest: fires that burn together are one light, and it replaces theirs
+ok 39 - fires that burn together are one light, and it replaces theirs
+  ---
+  duration_ms: 47.985631
+  type: 'test'
+  ...
+# Subtest: of many fires the three that matter most are lights, one of them with a shadow
+ok 40 - of many fires the three that matter most are lights, one of them with a shadow
+  ---
+  duration_ms: 60.811928
+  type: 'test'
+  ...
+# Subtest: the light stands on the open side of the wall
+ok 41 - the light stands on the open side of the wall
+  ---
+  duration_ms: 21.276471
+  type: 'test'
+  ...
+# Subtest: at night a fire is weaker than at dawn, and it dies down when nobody feeds it
+ok 42 - at night a fire is weaker than at dawn, and it dies down when nobody feeds it
+  ---
+  duration_ms: 81.440688
+  type: 'test'
+  ...
+# Subtest: a small flame keeps the lamp it came with
+ok 43 - a small flame keeps the lamp it came with
+  ---
+  duration_ms: 10.316128
+  type: 'test'
+  ...
+# Subtest: a brighter burning tower still casts one moving shadow, without enlarging its flames or brightening another fire
+ok 44 - a brighter burning tower still casts one moving shadow, without enlarging its flames or brightening another fire
+  ---
+  duration_ms: 86.732054
+  type: 'test'
+  ...
+# Subtest: one hotter part of a fire draws the light to its side without enlarging the fire
+ok 45 - one hotter part of a fire draws the light to its side without enlarging the fire
+  ---
+  duration_ms: 29.31827
+  type: 'test'
+  ...
+# 300 lights: 64884 entries, 12 per cell
+# Subtest: every pixel finds every light that reaches it
+ok 46 - every pixel finds every light that reaches it
+  ---
+  duration_ms: 32.05656
+  type: 'test'
+  ...
+# Subtest: too many lights cost the faint ones, not the far ones
+ok 47 - too many lights cost the faint ones, not the far ones
+  ---
+  duration_ms: 50.119113
+  type: 'test'
+  ...
+# Siege host TypeError: pen.save is not a function
+#     at cell (file:///root/.cache/kom-run/1226-00081750-57314/tree/src/client/characters/army/ranks.ts:41:9)
+#     at atlas (file:///root/.cache/kom-run/1226-00081750-57314/tree/src/client/characters/army/ranks.ts:52:7)
+#     at new Ranks (file:///root/.cache/kom-run/1226-00081750-57314/tree/src/client/characters/army/ranks.ts:256:17)
+#     at Army.init (file:///root/.cache/kom-run/1226-00081750-57314/tree/src/client/characters/army/index.ts:136:18)
+#     at Host.init (file:///root/.cache/kom-run/1226-00081750-57314/tree/src/client/stage/siege/host.ts:65:41)
+# Stage venue TypeError: (intermediate value).glob is not a function
+#     at file:///root/.cache/kom-run/1226-00081750-57314/tree/tools/city/heroes/square-kit/square.mjs:11:27
+#     at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+#     at async Venues.init (file:///root/.cache/kom-run/1226-00081750-57314/tree/src/client/stage/venues.ts:175:38)
+#     at async Promise.all (index 6)
+#     at async Object.init (file:///root/.cache/kom-run/1226-00081750-57314/tree/src/client/stage/index.ts:324:7)
+#     at async TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00081750-57314/tree/tests/stage/hand.test.ts:59:27)
+#     at async Test.run (node:internal/test_runner/test:1054:7)
+#     at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+# Lee hip after release at 0, 0.3, 0.6 s 0.48799028063755756 0.7057668463265934 0.8621676000140823
+# 13-bus-loop: 116 of 142 pictures, worst 0.2 cm at lift 26, hips jump 3.0 cm, upright 0, knee 6 to 17 cm up, knee 1 and foot 21 cm behind the edge, shoulder 12 cm before the hips at the end; h15:0.2/6/35 h23:0.2/6/34 l5:0.2/6/34 l13:0.2/7/39 l21:0.2/11/30 l29:0.2/11/30 l37:0.2/9/18
+# free hand at most -10 cm over its shoulder, at least 5 cm over the edge
+# arm in something solid at 0 points, 0 cm deep at none; elbow moves at most 4 cm a picture; free elbow bent 54 to 148 degrees
+# Stage actors TypeError: pen.save is not a function
+#     at cell (file:///root/.cache/kom-run/1226-00081750-57314/tree/src/client/characters/army/ranks.ts:41:9)
+#     at atlas (file:///root/.cache/kom-run/1226-00081750-57314/tree/src/client/characters/army/ranks.ts:52:7)
+#     at new Ranks (file:///root/.cache/kom-run/1226-00081750-57314/tree/src/client/characters/army/ranks.ts:256:17)
+#     at Army.init (file:///root/.cache/kom-run/1226-00081750-57314/tree/src/client/characters/army/index.ts:136:18)
+#     at Company.init (file:///root/.cache/kom-run/1226-00081750-57314/tree/src/client/stage/company.ts:77:18)
+#     at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+#     at async Promise.all (index 3)
+#     at async Object.init (file:///root/.cache/kom-run/1226-00081750-57314/tree/src/client/stage/index.ts:324:7)
+#     at async TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00081750-57314/tree/tests/stage/hand.test.ts:59:27)
+#     at async Test.run (node:internal/test_runner/test:1054:7)
+# Stage venue TypeError [ERR_IMPORT_ATTRIBUTE_MISSING]: Module "file:///root/.cache/kom-run/1226-00081750-57314/tree/tools/city/heroes/landmark-kit/lights.json" needs an import attribute of "type: json"
+#     at validateAttributes (node:internal/modules/esm/assert:88:15)
+#     at defaultLoadSync (node:internal/modules/esm/load:172:3)
+#     at \#loadAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:846:12)
+#     at nextStep (node:internal/modules/customization_hooks:189:26)
+#     at load (file:///root/.cache/kom-run/1226-00081750-57314/tree/tests/stage/hand.test.ts:14:18)
+#     at nextStep (node:internal/modules/customization_hooks:189:26)
+#     at loadWithHooks (node:internal/modules/customization_hooks:374:18)
+#     at \#loadSync (node:internal/modules/esm/loader:865:14)
+#     at ModuleLoader.load (node:internal/modules/esm/loader:824:28)
+#     at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:609:31) {
+#   code: 'ERR_IMPORT_ATTRIBUTE_MISSING'
+# }
+# Subtest: 13-bus-loop: hand and wrist stay together from the grip until he is up
+ok 48 - 13-bus-loop: hand and wrist stay together from the grip until he is up
+  ---
+  duration_ms: 6615.353421
+  type: 'test'
+  ...
+# 07-high-water: 116 of 142 pictures, worst 0.2 cm at lift 26, hips jump 3.0 cm, upright 0, knee 6 to 17 cm up, knee 1 and foot 15 cm behind the edge, shoulder 13 cm before the hips at the end; h15:0.2/6/35 h23:0.2/6/35 l5:0.2/6/35 l13:0.2/7/40 l21:0.2/11/31 l29:0.2/11/30 l37:0.2/9/18
+# free hand at most -8 cm over its shoulder, at least 5 cm over the edge
+# arm in something solid at 0 points, 0 cm deep at none; elbow moves at most 4 cm a picture; free elbow bent 54 to 146 degrees
+# Stage venue TypeError: (intermediate value).glob is not a function
+#     at file:///root/.cache/kom-run/1226-00081750-57314/tree/tools/city/heroes/square-kit/square.mjs:11:27
+#     at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+#     at async Venues.init (file:///root/.cache/kom-run/1226-00081750-57314/tree/src/client/stage/venues.ts:175:38)
+#     at async Promise.all (index 6)
+#     at async Object.init (file:///root/.cache/kom-run/1226-00081750-57314/tree/src/client/stage/index.ts:324:7)
+#     at async TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00081750-57314/tree/tests/stage/hand.test.ts:59:27)
+#     at async Test.run (node:internal/test_runner/test:1054:7)
+#     at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+# Subtest: 07-high-water: hand and wrist stay together from the grip until he is up
+ok 49 - 07-high-water: hand and wrist stay together from the grip until he is up
+  ---
+  duration_ms: 4250.571278
+  type: 'test'
+  ...
+# 16-first-day: 116 of 142 pictures, worst 0.2 cm at lift 27, hips jump 2.8 cm, upright 0, knee 6 to 9 cm up, knee 2 and foot 15 cm behind the edge, shoulder -6 cm before the hips at the end; h15:0.2/6/35 h23:0.2/6/35 l5:0.2/6/35 l13:0.2/7/40 l21:0.2/9/28 l29:0.2/8/-6 l37:0.2/8/-6
+# free hand at most -10 cm over its shoulder, at least 5 cm over the edge
+# arm in something solid at 0 points, 0 cm deep at none; elbow moves at most 3 cm a picture; free elbow bent 54 to 147 degrees
+# Subtest: 16-first-day: hand and wrist stay together from the grip until he is up
+ok 50 - 16-first-day: hand and wrist stay together from the grip until he is up
+  ---
+  duration_ms: 4007.952642
+  type: 'test'
+  ...
+1..50
+# tests 50
+# suites 0
+# pass 50
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 54508.283612
