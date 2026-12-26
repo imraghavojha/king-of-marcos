@@ -156,3 +156,42 @@ test('restoring after a hit immediately protects the view of an approaching car 
   assert.equal(camera.culprit?.id, 8);
   assert.ok(camera.culprit?.whole);
 });
+
+test('turning in hip-deep water keeps the lens clear of the surface on its own side of a slope', async () => {
+  const { World } = await import('../../sim/world.ts'), { installUnder } = await import('../../shared/under.ts');
+  const world = new World(), at: [number, number, number] = [0, 0, 0];
+  world.waterHeight = (_x, z) => 0.95 + Math.min(0.32, Math.max(0, z * 0.12));
+  installUnder(world, { under: [{ center: at, radius: 40 }] });
+  const player = { id: 0, position: at, velocity: [0, 0, 0], health: 100, stance: 'stand', vehicle: null, aiming: false, weapon: 'knife', motion: newMotion(), yaw: 0 };
+  const camera = new ChaseCamera(); let least = Infinity, clearance = Infinity;
+  const lens = { position: { fromArray([x, y, z]: number[]) { clearance = y - world.waterHeight(x, z); } }, rotation: { set() {} }, fov: 60, near: 0.08, updateProjectionMatrix() {}, updateMatrixWorld() {} } as never;
+  for (let i = 0; i <= 120; i++) {
+    camera.yaw = player.yaw = Math.PI * (i / 60 - 1); camera.pitch = 0.14;
+    camera.update(1 / 60, player as never, at, world, lens, null as never);
+    least = Math.min(least, clearance);
+  }
+  assert.ok(least >= 0.24, `only ${least.toFixed(3)} m above the surface`);
+});
+
+test('an abrupt bank behind a wading player raises the lens over several frames', async () => {
+  const { World } = await import('../../sim/world.ts'), { installUnder } = await import('../../shared/under.ts');
+  for (const hz of [30, 60, 120]) {
+    const world = new World(), at: [number, number, number] = [0, 0, 0];
+    let level = 0.95;
+    world.waterHeight = (_x, z) => z > 1 ? level : 0.95;
+    installUnder(world, { under: [{ center: at, radius: 40 }] });
+    const player = { id: 0, position: at, velocity: [0, 0, 0], health: 100, stance: 'stand', vehicle: null, aiming: false, weapon: 'knife', motion: newMotion(), yaw: 0 };
+    const camera = new ChaseCamera(), lens = new PerspectiveCamera(60, 16 / 9, 0.08, 100);
+    camera.yaw = camera.pitch = 0;
+    const frame = () => camera.update(1 / hz, player as never, at, world, lens);
+    for (let i = 0; i < hz; i++) frame();
+    level = lens.position.y - 0.09;
+    for (let i = 0; i < hz / 4; i++) {
+      const before = lens.position.y;
+      frame();
+      const rise = lens.position.y - before;
+      assert.ok(rise <= Math.min(0.04, 2.4 / hz) + 1e-6, `${hz} Hz: rose ${rise} m`);
+    }
+    assert.ok(lens.position.y - level >= 0.24, `${hz} Hz: still too low`);
+  }
+});

@@ -1,6 +1,6 @@
 import type * as THREE from 'three/webgpu';
 import { eyeHeight } from '../../shared/movement.ts';
-import { lensDip } from '../../shared/under.ts';
+import { depthAt, lensDip } from '../../shared/under.ts';
 import { sway } from '../../shared/stunts.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import { ANIMS } from '../../shared/constants.ts';
@@ -494,7 +494,23 @@ export class ChaseCamera {
     for (let i = 0; i < 3; i++) this.position[i] = base[i] + behind[i] * ridden;
     if (this.apart) { const k = this.apart * this.apart * (3 - 2 * this.apart); for (let i = 0; i < 3; i++) this.position[i] = mix(this.position[i], this.spot[i], k); }
     // Under water with him, and out of it with him. Not a lens that stands apart, or one that a scene has raised above the surface.
-    if (world?.under) this.position[1] += this.dip = ease(this.dip, driving || this.apart > 0.3 || (this.guide?.low ?? 0) < 0 ? 0 : lensDip(world, base, this.position), 12, dt);
+    if (world?.under) {
+      const separate = driving || this.apart > 0.3 || (this.guide?.low ?? 0) < 0;
+      const previous = this.dip;
+      this.dip = ease(previous, separate ? 0 : lensDip(world, base, this.position), 12, dt);
+      // At the edge of the flood the water behind him may be higher than at his shoulder.
+      // Lift at up to 2.4 m/s. Even a long frame should add at most 4 cm at the bank.
+      // Check the whole rise for headroom before starting it.
+      if (!separate && !player.under && !player.swimming && !player.stunt && !player.aiming && depthAt(world, ...shown) > 0 && depthAt(world, ...base) < -0.12) {
+        const [x, y, z] = this.position, rise = depthAt(world, x, y, z) + 0.25;
+        if (rise > this.dip && rise > 0 && !world.blocked(x, y + rise - 0.1, z, 0.15, 0.2) && solidRay(world, this.position, [0, 1, 0], rise + 0.1, true) >= rise) {
+          // His step and the water correction share the same rise budget.
+          const room = Math.min(previous, this.hangs - y) + Math.min(0.04, 2.4 * dt);
+          this.dip = Math.max(this.dip, Math.min(rise, room));
+        }
+      }
+      this.position[1] += this.dip;
+    }
     awnings().duck(base, this.position, world);
     // He climbs on a rail or a sill with a ceiling over it: he rises by a metre in a moment, and the lens would go with him through the beam over the door and what hangs
     // under the ceiling. It stays under that and looks up at him a little.
