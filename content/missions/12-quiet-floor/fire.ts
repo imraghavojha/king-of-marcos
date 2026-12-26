@@ -7,7 +7,7 @@ import { inside } from '../../../src/sim/region.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { along, alarmed, own, slot, step as paces, wayTo } from './ears.ts';
 import { things } from './life.ts';
-import { readers, wayDown } from './door.ts';
+import { apart, readers, wayDown } from './door.ts';
 import { DOWN } from './places.ts';
 import { at, CANE, CANE_IN, CANE_ON, DESK, DOMINO, fireAreas, FIVE, FOUR, HOLE, inWell, LEADS, ROWS, SEVEN, SHEET, SIX, STANDS, T } from './well.ts';
 
@@ -190,7 +190,20 @@ const master = (c: C): One[] => { const him = c.boss('archivist'), i = him ? hos
 /** Hand on shoulder. If somebody has killed the blind man, a novice goes in front with his handbell, and knows it almost as well. */
 const chain = (c: C): One[] => [...master(c), ...alive(c, 'novice/0'), ...alive(c, 'life/sleeper/0'), ...alive(c, 'copyists'), ...alive(c, 'novice/1')];
 /** The two with the chest. If one of them is dead, whoever comes by. */
-const holders = (c: C): One[] => ['life/chest/0', 'life/chest/1', 'life/exam/0', 'life/chess/0', 'monk/reader', 'monk/rounds', 'monk/ink', 'monk/ringer', 'life/priest/0', 'monk/atlas', 'monk/tongues'].flatMap((id) => alive(c, id)).slice(0, 2);
+const holders = (c: C): One[] => {
+  const all = ['life/chest/0', 'life/chest/1', 'life/exam/0', 'life/chess/0', 'monk/reader', 'monk/rounds', 'monk/ink', 'monk/ringer', 'life/priest/0', 'monk/atlas', 'monk/tongues'].flatMap((id) => alive(c, id));
+  // Once two have the sheet it is those two. Nobody comes out of nothing into the place of a dead man.
+  return c.counters['fire/holds'] ? all.filter(({ i }) => c.counters['fire/holds/' + host(c).s.army.view.id[i]] !== undefined) : all.slice(0, 2);
+};
+/** Everybody keeps the number he got first, by his id. When one of them dies the others stay where they are, and nobody moves up into his place. */
+function numbered(c: C, key: string, list: One[]): (One & { k: number })[] {
+  const n = c.counters, { id } = host(c).s.army.view;
+  return list.map((o) => {
+    const mine = `${key}/${id[o.i]}`;
+    if (n[mine] === undefined) { n[mine] = n[key] ?? 0; n[key] = n[mine] + 1; }
+    return { ...o, k: n[mine] };
+  });
+}
 const keep = (c: C) => [...chain(c), ...holders(c), ...alive(c, 'life/novice/0')];
 function stands(c: C, i: number, to: Vec3, how: keyof typeof anim, looks?: Vec3) {
   const g = host(c), v = g.s.army.view, a = anim[how];
@@ -224,7 +237,7 @@ function scribes(c: C) {
     return;
   }
   if (past(c, 'smoke')) return;
-  for (const [k, { i }] of all.entries()) {
+  for (const { i, k } of numbered(c, 'fire/runs', all)) {
     own(c, i);
     const v = host(c).s.army.view, key = 'fire/scribe/' + v.id[i], t = since(c, 'fire/line') - 0.4 - 0.25 * k;
     if (t < 0) { stands(c, i, [v.x[i], v.y[i], v.z[i]], 'shout'); continue; }
@@ -243,14 +256,18 @@ function blindLeads(c: C) {
   // He waits at the edge until the last of them has heard where to go. Then he goes on with his own.
   if (past(c, 'sheet') && since(c, 'fire/sheet') > 1.4) mark(c, 'fire/gone');
   const d = led(c), v = host(c).s.army.view, on = d < HEAD + IN + ON - 0.05 || since(c, 'fire/gone') >= 0, all = chain(c);
+  // Whoever has come to the end of it goes on towards the stair. They waited there for the last one, all in the same spot.
+  const way = [...CANE, ...wayTo(c, CANE[CANE.length - 1], STAIR).slice(1)];
   all.forEach(({ i }, k) => {
-    const place = along(CANE, Math.max(0, Math.min(ALL, d - 1.05 * k)));
+    // One step behind the other. When one of them falls, those behind him close up walking, not in one jump.
+    const key = 'fire/behind/' + v.id[i], behind = c.counters[key] ?? 1.05 * k, close = Math.max(-0.04, Math.min(0.04, 1.05 * k - behind)), place = along(way, Math.max(0, d - behind - close));
+    c.counters[key] = behind + close;
     own(c, i);
     v.pose[i] = 3;
     [v.x[i], v.y[i], v.z[i]] = place.at;
     if (!place.end) v.yaw[i] = place.yaw;
     if (!on && k === 0) v.yaw[i] = Math.atan2(place.at[0] - SHEET[0], place.at[2] - SHEET[2]);
-    v.anim[i] = !on && k === 0 ? anim.point : on ? anim.walk : anim.cower;
+    v.anim[i] = !on && k === 0 ? anim.point : on || Math.abs(close) > 0.001 ? anim.walk : anim.cower;
     v.phase[i] = ((c.tick + k * 7) / 26) % 1;
   });
   // Iron on concrete, left, right. All week it meant: stand still. Now it means: this way.
@@ -259,27 +276,29 @@ function blindLeads(c: C) {
 }
 function carriers(c: C) {
   if (!past(c, 'smoke')) return;
-  holders(c).forEach(({ i }, k) => stands(c, i, at(1 + (k ? 1.9 : -1.75), 3.8, FOUR), past(c, 'pages') ? 'kneel' : 'brace', SHEET));
+  numbered(c, 'fire/holds', holders(c)).forEach(({ i, k }) => stands(c, i, at(1 + (k ? 1.9 : -1.75), 3.8, FOUR), past(c, 'pages') ? 'kneel' : 'brace', SHEET));
   if (sliding(c, 'jump') && mark(c, 'fire/caught')) c.act(words.caught);
 }
 
 // ---- Outside. They sit in the grass with what they have carried out, and count each other.
 /** Where they sit: two loose rows round the bags, a good step apart. Drawn by 12-fire.ts once the soldiers are gone. */
-export const SEATS: Vec3[] = Array.from({ length: 14 }, (_, k) => { const a = -1.5 + 0.5 * (k % 7) + (k > 6 ? 0.25 : 0), r = k > 6 ? 7 : 4.9; return [-336 + r * Math.cos(a), -4, 42 + r * Math.sin(a)]; });
+/** Two of them would sit in the low brick wall that runs through the grass there. */
+const BESIDE: Record<number, Vec3> = { 1: [-334.5, -4, 38.8], 7: [-337.7, -4, 36.4] };
+export const SEATS: Vec3[] = Array.from({ length: 14 }, (_, k) => { const a = -1.5 + 0.5 * (k % 7) + (k > 6 ? 0.25 : 0), r = k > 6 ? 7 : 4.9; return BESIDE[k] ?? [-336 + r * Math.cos(a), -4, 42 + r * Math.sin(a)]; });
 export const BAGS: Vec3 = [-336.2, -4, 42.4];
 function home(c: C) {
   if (!mark(c, 'fire/home')) return;
   c.act(cue('fire/home'));
   // Who has come out, for the stage: seat by seat.
-  chain(c).forEach((o, k) => c.act(cue(`fire/saved/${o.group === 'archivist' ? 'blind' : k}`)));
+  numbered(c, 'fire/seat', chain(c)).forEach((o) => c.act(cue(`fire/saved/${o.group === 'archivist' ? 'blind' : o.k}`)));
 }
 /** Once they are down there, and in every act after it. */
 function camp(c: C) {
   if (since(c, 'fire/home') < 0) return;
   const g = host(c), ground = (p: Vec3): Vec3 => [p[0], g.world.groundHeight(p[0], p[2], -2), p[2]], middle: Vec3 = BAGS;
   // He stands with his face to it. He is the only one who hears which shelf it is.
-  chain(c).forEach(({ i, group }, k) => { stands(c, i, ground(SEATS[k % SEATS.length]), group === 'archivist' ? 'spot' : 'idle', group === 'archivist' ? [-400, 0, 30] : middle); if (group !== 'archivist') g.s.army.view.pose[i] = 1; });
-  if (past(c, 'pages') || c.id !== 'fire') holders(c).forEach(({ i }, k) => {
+  numbered(c, 'fire/seat', chain(c)).forEach(({ i, group, k }) => { stands(c, i, ground(SEATS[k % SEATS.length]), group === 'archivist' ? 'spot' : 'idle', group === 'archivist' ? [-400, 0, 30] : middle); if (group !== 'archivist') g.s.army.view.pose[i] = 1; });
+  if (past(c, 'pages') || c.id !== 'fire') numbered(c, 'fire/holds', holders(c)).forEach(({ i, k }) => {
     // They still have the last chest to fetch. Nobody has told them to stop.
     if (c.id === 'fire' && !past(c, 'over')) return;
     stands(c, i, ground([-338.6, -4, 46.4 + 1.6 * k]), 'kneel', ground([-338.6, -4, 47.2]));
@@ -289,7 +308,7 @@ function camp(c: C) {
 const OUT = 12, INSIDE: Vec3 = [-394.2, 3.18, 29.9], OUTSIDE: Vec3 = [-394.4, 3.18, 32.3], GRASS: Vec3 = [-337.4, -4, 42.6];
 function slotted(c: C) {
   const n = c.counters, t = since(c, 'fire'), him = alive(c, 'life/novice/0')[0], given = Math.min(OUT, Math.floor(Math.max(0, t - 8) / 4)), her = c.person('returns');
-  if (him) { if (given < OUT) stands(c, him.i, INSIDE, 'operate', OUTSIDE); else c.retire(host(c).s.army.view.id[him.i]); }
+  if (him) { if (given < OUT) stands(c, him.i, INSIDE, 'operate', OUTSIDE); else c.retire(host(c).s.army.view.id[him.i], true); }
   if (him && given > (n['fire/slot'] ?? 0)) { n['fire/slot'] = given; c.act(cue('fire/slot/' + given)); }
   if (mark(c, 'fire/her')) { if (!her) c.act({ person: 'returns', kind: 'neighbour', at: OUTSIDE }); else her.position = [...OUTSIDE]; c.act({ person: 'returns', mode: 'wait' }); }
   if ((given >= OUT || !him) && mark(c, 'fire/bag')) c.act({ person: 'returns', to: GRASS, pace: 'walk' });
@@ -302,7 +321,7 @@ function students(c: C) {
   const readers = [0, 1, 2, 3].map((k) => c.person('reader/' + k));
   if (mark(c, 'fire/readers')) {
     if (!c.counters.readers) { c.counters.readers = 1; c.act({ signal: 'readers/free' }); }
-    for (let k = 0; k < 4; k++) if (readers[k]) c.act({ person: 'reader/' + k, to: STAIR, pace: 'run' });
+    for (let k = 0; k < 4; k++) if (readers[k]) c.act({ person: 'reader/' + k, to: [STAIR[0] + 1.2 * (k % 2), STAIR[1], STAIR[2] + 1.2 * (k >> 1)], pace: 'run' });
   }
   // Down the corner stairs while nobody looks. They have practised it on the wall for a week.
   if (since(c, 'fire/readers') > 3 && !past(c, 'pages') || since(c, 'fire/done') >= 0) readers.forEach((h, k) => {
@@ -389,10 +408,11 @@ export function ashes(c: C) {
     home(c);
   }
   // Nobody is left who could be seen running.
-  if (c.id !== 'names' && mark(c, 'fire/empty')) { const mine = new Set(keep(c).map((o) => o.i)), a = host(c).s.army; [...a.view.id.subarray(0, a.view.count)].forEach((id, i) => { if (a.hp[i] > 0 && !mine.has(i)) c.retire(id); }); }
+  if (c.id !== 'names' && mark(c, 'fire/empty')) { const mine = new Set(keep(c).map((o) => o.i)), a = host(c).s.army; [...a.view.id.subarray(0, a.view.count)].forEach((id, i) => { if (a.hp[i] > 0 && !mine.has(i)) c.retire(id, !/street|^door/.test(a.groups[a.group[i]] ?? '')); }); }
   camp(c);
   slotted(c);
   students(c);
+  if (c.id === 'names') apart(c);
 }
 
 /** Where one has to go now. */

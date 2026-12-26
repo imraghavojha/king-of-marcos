@@ -17,10 +17,10 @@ import type { Mission, SimOptions } from '../../src/sim/index.ts';
 import { actOf, isComplete, isRestore, led, place } from '../../src/lab/adapter.ts';
 import { Session, type Recipe } from '../../src/lab/session.ts';
 import { levelFor, simBuild } from './level.ts';
-import { person } from './person.ts';
+import { person, type Skill } from './person.ts';
 import { pool, worker } from './pool.ts';
 
-export interface Turn { mission: string; seed: number; crew: number; minutes: number }
+export interface Turn { mission: string; seed: number; crew: number; minutes: number; /** How good they are. Nothing: the good shot (person.ts). */ who?: Skill }
 /** One number for each second of the game, seen from the first player unless it says otherwise. */
 export interface Curve extends Turn {
   seconds: number;
@@ -58,7 +58,7 @@ const SILENT = /^(director|habits|answer\/.*\/over|encounter|goal\/.*\/gone|rest
 
 export function play(turn: Turn, level: () => SimOptions & { mission: Mission }, enough = 420, /** Sees every step, for somebody who counts something else in the same game. */ each?: (game: Session['game'], events: readonly SimEvent[]) => void): Curve {
   const who = CHARACTERS.slice(0, turn.crew).map((character, id) => ({ id, character, name: '' }));
-  const session = new Session({ mission: turn.mission, seed: turn.seed, players: who } as Recipe, level()), { game } = session, people = who.map((_, i) => person(game, turn.seed + i * 31, i)), cpu = process.cpuUsage();
+  const session = new Session({ mission: turn.mission, seed: turn.seed, players: who } as Recipe, level()), { game } = session, people = who.map((_, i) => person(game, turn.seed + i * 31, i, turn.who)), cpu = process.cpuUsage();
   const c: Curve = { ...turn, seconds: 0, finished: false, danger: [], hurt: [], noise: [], speed: [], talk: [], big: [], empty: [], kind: [], acts: [], helped: [], downs: [], restarts: [], idle: who.map(() => 0), alone: who.map(() => 0), fell: who.map(() => 0) };
   const first = game.s, busy = who.map(() => -999), fired = who.map(() => -999);
   let s = { tick: 0, players: first.players, soldiers: first.army.view, vehicles: first.vehicles, objective: first.objective, props: first.props, people: first.people, pickups: first.pickups } as Snapshot, events: SimEvent[] = [];

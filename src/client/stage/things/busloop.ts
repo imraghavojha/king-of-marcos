@@ -149,6 +149,11 @@ export const busLoop = {
   busStop: thing('stand', [0.751, 2.764, 0.31], stop(false)),
   /** The same after somebody has taken the page: the door open, a corner of paper under the clip. */
   busStopTorn: thing('stand', [0.883, 2.764, 0.477], stop(true)),
+  /** The lamp over a parking bay: a tin trough and one glass tube, along x. The ceiling is the origin. */
+  bayTube: thing('hand', [1.3, 0.1, 0.11], (m) => {
+    m.box(tin, [0, -0.026, 0], [1.3, 0.052, 0.11], [0, 0, 0], 0.008); for (const s of sides) m.box(black, [s * 0.61, -0.073, 0], [0.028, 0.046, 0.044], [0, 0, 0], 0.005);
+    m.rod(look('glass', (x) => blend(0xe4e9ea, 0x6d7274, 0.6 * clamp((Math.abs(x) - 0.52) * 14)), { edge: 0 }), [-0.6, -0.08, 0], [0.6, -0.08, 0], 0.03, 0.03, 10);
+  }),
   /** The page. Lies, face up. */
   hoursPage: thing('hand', [0.35, 0.029, 0.47], (m) => { m.at([0, 0.004, 0], [-HALF, 0, 0], () => page(m)); m.sheet(look('paper', 0xd2cab4, { edge: 0 }), 1, 1, (u, t) => [0.17 * (1 - 2 * u), 0.002, 0.235 * (1 - 2 * t)]); strap(m, look('paper', 0xe2dcc8, { edge: 0 }), 5, (t) => [0.15 + 0.03 * Math.sin(t * 1.4), 0.004 + 0.026 * t * t, 0.2], () => [0, 0, 0.03], [0, 1, 0], 0.0012); }),
 };

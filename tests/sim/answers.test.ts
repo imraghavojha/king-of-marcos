@@ -14,6 +14,8 @@ test('every answer is told once: a soldier shouts and lifts his arm, and a secon
       shout = 0;
       log = play(now, 420, (l) => l.some((x) => x.phase === 'says ' + line), () => {
         look(now, id);
+        // Ease held still: with it another town answers, and there three of the four are dead before one of them can shout.
+        now.s.ease = {};
         // What is drawn, not what is noted. Two groups may carry it, and either may have the man who shouts.
         if (!shout && army(now).said.includes(id) && army(now).bearers.some((b) => b.id === id && b.slots.some((i) => ANIMS[now.s.army.view.anim[i]] === 'cheer'))) shout = now.s.time;
       });

@@ -90,7 +90,7 @@ test('a survivor of the short fall lies there for a second and a half', () => {
   const g = yard([{ unit: 'manAtArms', at: [0, 2.7, -1.6] }], [floor([0, 2.6, 0], [4, 0.1, 2.6])], [0, 2.7, 0]),
     a = g.s.army;
   a.hp[0] = a.max[0] = 200;
-  kick(g, 30);
+  kick(g, 42); // he falls with 9.81 now: 0.74 s for 2.7 m
   assert.equal(a.hp[0], 200 - 55 - 70);
   assert.ok(a.stun[0] > 15, String(a.stun[0]));
 });

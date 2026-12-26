@@ -3,6 +3,7 @@ import type { Piece } from '../../../src/shared/course.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from './host.ts';
 import { cue, flat, move, nearest, on, pressed, rest, squad, up, type C } from './small.ts';
+import { unseen } from './army.ts';
 import { DOOR, eight, GATE, waved } from './lead.ts';
 import { court } from './places.ts';
 
@@ -128,5 +129,5 @@ export function lost(c: C) {
   for (const id of ['bread', 'leaf', 'throw']) on(c, id, false);
   const q = squad(c, PACK), { army } = host(c).s, v = army.view;
   if (c.tick % 15 || !q || q.awake) return;
-  for (let i = q.first; i < q.first + q.count; i++) if (army.hp[i] > 0 && !up(c).some((p) => flat(p.position, [v.x[i], 0, v.z[i]]) < 24)) c.retire(v.id[i]);
+  for (let i = q.first; i < q.first + q.count; i++) if (army.hp[i] > 0 && unseen(c, v.x[i], v.y[i], v.z[i])) c.retire(v.id[i]);
 }

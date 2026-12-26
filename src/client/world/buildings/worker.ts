@@ -66,7 +66,7 @@ function specs(ask: Extract<Ask, { kind: 'panels' }>): PanelSpec[] | null {
   if (!c) return null;
   const side = (i: number) => { const l = c.skins[i]; return { layer: l?.layer ?? 10, tint: l?.tint ?? [0.4, 0.36, 0.3] as const }; };
   const slabs = c.building.panels.filter((p) => p.kind === 'floor' && p.storey === 0).map((p) => ({ x: p.center[0], z: p.center[2], cos: Math.cos(p.yaw), sin: Math.sin(p.yaw), w: p.half[0], d: p.half[2], top: p.center[1] + p.half[1] }));
-  return ask.panels.map((i) => { const p = c.building.panels[i]; return { build: p.build, kind: p.kind, center: p.center, half: p.half, yaw: p.yaw, pitch: p.pitch, mass: p.mass, outline: p.outline, opening: p.opening, outer: side(c.meta[i * 4]), inner: side(c.meta[i * 4 + 1]), slabs }; });
+  return ask.panels.map((i) => { const p = c.building.panels[i]; return { hero: c.look.hero, build: p.build, kind: p.kind, center: p.center, half: p.half, yaw: p.yaw, pitch: p.pitch, mass: p.mass, outline: p.outline, opening: p.opening, outer: side(c.meta[i * 4]), inner: side(c.meta[i * 4 + 1]), slabs }; });
 }
 
 export function clearCache() { tiles.clear(); heroes.clear(); }

@@ -6,7 +6,7 @@ import { levelFor } from '../../tools/lab/level.ts';
 import { ANIMS } from '../../src/shared/constants.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { slots } from '../../content/missions/10-epiphany/trial.ts';
-import { areas } from '../../content/missions/14-office-hours/places.ts';
+import { areas, TRAILS } from '../../content/missions/14-office-hours/places.ts';
 import { aimed, fired, turned } from '../../content/missions/14-office-hours/works.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
 import { officeHours } from '../../src/client/stage/missions/14.ts';
@@ -419,12 +419,17 @@ test('saved in the middle and taken up again, all ten go on the same to the last
     hold(g, 5, AWAY[act]);
     for (const id of ids) press(g, 'life/' + id);
     hold(g, 3, at);
-    const save = structuredClone(g.save()), look = () => JSON.stringify([GROUPS.map((n) => men(g, n)), turned(ctx(g)), g.s.pickups, g.s.told.filter((t) => t.id.startsWith('life/')), Object.entries(g.s.counters).filter(([k]) => k.startsWith('life/'))]);
+    const save = structuredClone(g.save()), own = () => ({ turned: turned(ctx(g)), guns: g.s.pickups.filter((p) => p.reward !== 'heal' && p.reward !== 'ammo').map((p) => JSON.stringify(p)), told: g.s.told.filter((t) => t.id.startsWith('life/')).map((t) => JSON.stringify(t)), counters: Object.entries(g.s.counters).filter(([k]) => k.startsWith('life/')).map((e) => JSON.stringify(e)) }), look = () => JSON.stringify([own(), g.s.pickups]) + JSON.stringify(GROUPS.map((n) => men(g, n)));
     hold(g, 14, AWAY[act]);
-    const once = look();
+    const went = own();
     g.restore(save);
     hold(g, 14, AWAY[act]);
     // Restoring gives what is remembered in another order at most, never something else.
+    for (const k of ['turned', 'guns', 'told', 'counters'] as const) assert.deepEqual(own()[k], went[k], `${act} ${k}`);
+    // The ways the crowd has worked out are not in a save, so somebody may walk round the other side of a table, and a box he carries lies elsewhere. But each time it is taken up he does the same.
+    const once = look();
+    g.restore(save);
+    hold(g, 14, AWAY[act]);
     assert.equal(look(), once, act);
   }
 });
@@ -470,4 +475,15 @@ test('nothing of it floats, and nothing is in the ground', () => {
       assert.ok(Math.abs(d) < 0.09, `${key} is ${d.toFixed(2)} off the ground`);
     }
   }
+});
+test('whoever has shot the window from the street sees a light that leads him in, and none that leads him out again', () => {
+  const g = start('gun'), t = new Timeline(), way = TRAILS.gun;
+  const lit = (at: Vec3) => { hold(g, 0.1, at); const f = t.read(M, structuredClone(g.tick().snapshot), g.events); officeHours(f); return f.notes.filter((n) => n.key.startsWith('wayLightgun') && (n.cd ?? 0) > 100); };
+  const sees = (at: Vec3, to: readonly number[]) => !g.world.covered(at[0], at[1] + 1.5, at[2], to[0], to[1] + 0.2, to[2]);
+  // Under the window, down the street, up the street, at the corner.
+  for (const at of [[-711, 9.1, 158], [-701, 8.8, 155.5], [-694, 8.1, 158], [-715, 9.1, 161], [-718.4, 9.2, 164.6], [-722, 8.8, 172]] as Vec3[]) assert.ok(lit(at).some((n) => sees(at, n.position)), `nothing to follow at ${at}`);
+  // From one to the next, as far as the hall. The rest of the way is lit as before.
+  for (let i = 0; i < 3; i++) assert.ok(sees([way[i][0] + (i ? 0 : 0.6), way[i][1], way[i][2] + (i ? 0 : 0.6)], [way[i + 1][0], way[i + 1][1] + 1.9, way[i + 1][2]]), `from ${i} one does not see the next`);
+  const inside = lit([-720, 10.2, 150]).map((n) => n.key);
+  assert.ok(!inside.includes('wayLightgun0') && !inside.includes('wayLightgun1') && inside.includes('wayLightgun3'), inside.join());
 });

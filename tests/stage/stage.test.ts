@@ -651,3 +651,18 @@ test('delivery opens the hatch on the replacement vehicle at the live catch', ch
   ] as unknown as Snapshot['vehicles'];
   assert.equal(read(new Timeline(), m, s).cargo?.id, 8);
 });
+
+test('a co-op retry at the foot of the heap restarts the guard’s climb on the advancing room clock', () => {
+  const m = by('16-first-day'), t = new Timeline(), s = snapshot(m, 'breach');
+  function climb(line: Timeline, start: number, retry = false) {
+    const told = [{ id: 'wall/blown', at: start - 600 }, { id: 'breach/hand', at: start }];
+    read(line, m, { ...s, tick: start, told }, retry ? [cue(m, 'restore')] : []);
+    return read(line, m, { ...s, tick: start + 25, told }).notes.find(n => n.key === 'friend/guard');
+  }
+  climb(t, 6000);
+  const fresh = climb(new Timeline(), 6240);
+  assert.equal(fresh?.pose, 'run');
+  const again = climb(t, 6240, true);
+  assert.equal(again?.pose, fresh?.pose);
+  assert.deepEqual(again?.position, fresh?.position);
+});

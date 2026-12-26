@@ -47,6 +47,24 @@ test('places survive the trip through world space, and the stand is full', { ski
   assert.ok(seats.length > 2400 && seats.length < 3400, String(seats.length));
   assert.ok(outside(bowl(0, 146)) && outside(bowl(3, -83)) && outside(bowl(86, 14)) && !outside(grass));
 });
+test('squeezed in beside the lockers one is still in the cell, and is sent to its door', { skip: !installed }, () => {
+  const { g, run } = game(), to = () => local(g.s.objective!.target!);
+  for (const at of [bowl(69, 9.45, 0.26), bowl(66, 15, 0.3)]) {
+    run(0.2, at);
+    assert.ok(Math.hypot(to()[0] - 62, to()[2] - 13.1) < 1, to().join());
+  }
+  run(0.2, bowl(65, 8, 0.2));
+  assert.ok(to()[2] > 40, 'and outside its wall to the tunnel');
+});
+test('out by the back door of a cell, the marker leads round behind the cells and does not jump to and fro', { skip: !installed }, () => {
+  const { g, run } = game(), to = () => local(g.s.objective!.target!), near = (x: number, z: number) => assert.ok(Math.hypot(to()[0] - x, to()[2] - z) < 0.5, `${to().map((v) => v.toFixed(1))}, not ${x}, ${z}`);
+  // Behind the wall of the cell at z 9 it changed with every step between its front door and the tunnel, 32 m apart.
+  for (const z of [6.8, 8.5, 9.05, 9.6, 14, 25, 37]) { run(0.2, bowl(70.2, z, 0.2)); near(70.7, 39.5); }
+  run(0.2, bowl(70.7, 39.3, 0.2)); near(66, 41.5);
+  run(0.2, bowl(66, 41.3, 0.2)); near(57.8, 41.5);
+  run(0.2, bowl(57.8, 42.2, 0.2)); assert.ok(to()[0] < 51, 'and then into the tunnel');
+});
+
 test('hands are tied, and nobody has to do anything about it', { skip: !installed }, () => {
   const { g, said, run } = game();
   assert.ok(g.s.players[0].unarmed && g.s.weaponsLowered);
@@ -62,7 +80,21 @@ test('the evening reaches midnight and a way out with nobody lifting a hand', { 
   assert.equal(act(), 'The bowl');
   run(1100, grass, () => said.includes('moment/tower'));
   // From here on nobody holds him to the grass, and somebody pulls him up.
-  run(100, undefined, () => act() === 'Out');
+  // The shells of midnight are light and sparks. Nothing burns up there after them.
+  // And where they lie afterwards nobody else lies or stands, alive or dead: the lens is on the ground with them.
+  let shells = 0, sky = 0, close = 99, warm = -1, begun = -1;
+  run(100, undefined, () => {
+    shells = Object.keys(c).filter((k) => k.startsWith('tm/shell')).length;
+    sky = Math.max(sky, g.s.fires.filter((f) => Math.abs(local(f.position)[1]) > 20).length);
+    if (c['tm/warm'] && warm < 0) warm = g.s.time;
+    if (c['tm/midnight'] && begun < 0) begun = g.s.time;
+    if (c['tm/thousands'] && g.s.time > c['tm/thousands'] + 60 && !c['tm/tunnel']) { const v = g.s.army.view, p = g.s.players[0].position; for (let i = 0; i < v.count; i++) close = Math.min(close, Math.hypot(v.x[i] - p[0], v.z[i] - p[2])); }
+    return act() === 'Out';
+  });
+  assert.ok(close > 4 && close < 99, close.toFixed(1) + ' m to the nearest of them');
+  assert.ok(warm > 0 && begun - warm > 60, 'the first shell is drawn once before midnight, ' + ((begun - warm) / 30).toFixed(1) + ' s');
+  assert.equal(shells, 12);
+  assert.equal(sky, 0);
   for (const step of ['round/1', 'round/2', 'round/3', 'round/4', 'evening/breaks', 'stadium/salvo']) assert.ok(said.includes(step), step);
   // Outside alone is not enough. Three minutes and forty seconds after midnight the others have found their own way.
   const midnight = () => (g.s.time - c.midnight) / 30;

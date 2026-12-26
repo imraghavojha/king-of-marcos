@@ -37,13 +37,13 @@ A blow marks him (`strike()` in movement.ts) and carries him about a tenth of a 
 
 ## Recorded motion: decided
 
-**Recorded takes with a search (motion matching), for walking, running, starting, stopping, turning.** The formulas and stretched cycles stay for standing, side steps, crouching and aiming to the side.
+**Recorded takes with a search (motion matching), for walking, running, starting, stopping, turning.** The formulas and stretched cycles stay for standing and crouching.
 
 | Source | Licence, checked at the source on 24 December | Used |
 |---|---|---|
-| Open Motion Project, ACCAD, The Ohio State University, "Male 2" | CC BY 3.0, stated on accad.osu.edu/research/motion-lab/mocap-system-and-data | 25 takes of one man: starts, stops, turns of 45, 90, 135 and 180 degrees, walking and running up to 4 m/s |
-| Carnegie Mellon University database, subject 127 | free for all uses, the captures themselves may not be resold | 14 takes: runs up to 5 m/s, quick stops, run-stop-run |
-| 100STYLE, Ian Mason and others | CC BY 4.0, zenodo.org/records/8127870 | downloaded, not used yet: side steps, backwards, tired, hurt |
+| Open Motion Project, ACCAD, The Ohio State University, "Male 2" | CC BY 3.0, stated on accad.osu.edu/research/motion-lab/mocap-system-and-data | 25 takes of one man: starts, stops, turns of 45, 90, 135 and 180 degrees, walking and running up to 4 m/s. Since walk-12 five more: B4, C6, C7 (backwards), C24, C25 (a quick step aside) |
+| Carnegie Mellon University database, subject 127 | free for all uses, the captures themselves may not be resold | 14 takes: runs up to 5 m/s, quick stops, run-stop-run. Since walk-12 one stride each, trunk and arms only: 143_17 up a stair, 113_20 down it, 16_54 a bend, 127_16 the run it is compared with |
+| 100STYLE, Ian Mason and others | CC BY 4.0, zenodo.org/records/8127870 | since walk-12 side steps and backwards behind a gun: Neutral_SW, Rushed_SW, Rushed_BW, Rushed_BR, together 61 s. Tired and hurt not used yet |
 | Motion-Matching by orangeduck | code MIT, data non-commercial and no derivatives | the idea only; none of its code and none of its data |
 | LAFAN1, Mixamo | not allowed for us | not touched |
 
@@ -88,7 +88,7 @@ Films for judging (refs/shots/locomotion): `before-newlens.mp4` and `now-5.mp4` 
 
 ## What still looks wrong
 
-1. Side steps, backwards and aiming to the side still use a walk that is turned round; legs cross. 100STYLE has recorded side steps.
+1. Side steps and backwards come from recorded takes since walk-12 and do not cross any more. Crouched they are still a walk that is turned round.
 2. Crouched walking comes from the recorded walk now, hips 20 cm lower, trunk forward: 0.4 cm of slip by the measure, seen only as a drawn figure, not in a film. Turning on the spot is steps by formula, and the knees cross.
 3. The lens comes so near at a wall behind him that he leaves the picture for up to 0.4 s (course, before the stairs).
 4. Hands on walls and rails, a shoulder in the doorway, mud, posture by health and tiredness, a key for walking, walking outside of quiet scenes when nothing is wrong: not begun. `Button.walk` and `motion.tired` have their place on the wire.

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Game, type Act, type Mission } from '../../src/sim/index.ts';
 import { polygon } from '../../src/sim/region.ts';
 import { hurt, wound } from '../../src/sim/combat.ts';
+import { pose } from '../../src/sim/roles.ts';
 import { stepMovement } from '../../src/shared/movement.ts';
 import { Button, type Vec3 } from '../../src/shared/types.ts';
 import { arena, building, config, wall } from './arenas.ts';
@@ -410,4 +411,21 @@ test('a quiet scene is walked, and the client predicts exactly the same steps', 
   mine = structuredClone(p);
   go(0, 25);
   assert.ok(go(0, 60) > PACE.jog * 0.93, 'and it ends');
+});
+
+test('a patrol far away whose way runs straight over a hollow walks through it, and stands on the ground when it is stopped there', () => {
+  // Both ends of the way lie on a bank three metres high, with forty metres of low ground between them.
+  const bank = (z: number) => wall([150, 1.5, z], [6, 1.5, 6], { kind: 'floor', build: 'slab', surface: 'concrete', health: 1e6 });
+  const g = new Game(config(3), { mission: mission([{ ...home, region: ['flat', 'yard'], done: () => false }, yard]), buildings: [flat, building(bank(-26)), building(bank(26))], capacity: 4096 });
+  g.runtime.act({ spawn: { unit: 'levy', at: [150, 3, -26], count: 3, fixed: true, pose: 'patrol', group: 'far', wakes: 'hurt' } });
+  const v = g.s.army.view, q = g.s.acts.squads.find((q) => g.s.army.groups[g.s.army.group[q.first]] === 'far')!;
+  Object.assign(q, { going: 'walk', way: [150, 3, -26, 150, 3, 26], done: 0, pause: 0 });
+  const men = [0, 1, 2].map((k) => q.first + k), air = (i: number) => v.y[i] - g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4);
+  run(g, 1200, () => men.every((i) => v.z[i] > -10));
+  assert.ok(men.every((i) => v.z[i] > -10 && v.z[i] < 15), 'they walk over the low ground');
+  // The act is over, nobody leads them any more. Now somebody may come and look.
+  g.runtime.act({ director: false });
+  for (const i of men) pose(g, i, 'guard');
+  run(g, 60);
+  for (const i of men) assert.ok(Math.abs(air(i)) < 0.1, `a man stands ${air(i).toFixed(2)} m above the ground`);
 });
