@@ -1,0 +1,30 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+== with
+    +   'from 0, 60: a hip bent by 73 degrees, hand 0.20 m from his belly, chest goes 0.3 cm, slides 0.03 m'
+    0: 'from 0, 60: a hip bent by 73 degrees, hand 0.20 m from his belly, chest goes 0.3 cm, slides 0.03 m'
+# fail 1
+# from 0, 15: a hip bent by 77 degrees, hand 0.19 m from his belly, chest goes 0.8 cm, slides 0.03 m
+# from 0, 20: a hip bent by 78 degrees, hand 0.18 m from his belly, chest goes 0.7 cm, slides 0.04 m
+# from 0, 30: a hip bent by 75 degrees, hand 0.18 m from his belly, chest goes 0.5 cm, slides 0.03 m
+# from 0, 60: a hip bent by 73 degrees, hand 0.20 m from his belly, chest goes 0.3 cm, slides 0.03 m
+# from 0, uneven: a hip bent by 77 degrees, hand 0.19 m from his belly, chest goes 0.7 cm, slides 0.05 m
+# from 90, 15: a hip bent by 78 degrees, hand 0.22 m from his belly, chest goes 0.5 cm, slides 0.06 m
+# from 90, 20: a hip bent by 75 degrees, hand 0.20 m from his belly, chest goes 1.4 cm, slides 0.09 m
+# from 90, 30: a hip bent by 77 degrees, hand 0.20 m from his belly, chest goes 0.6 cm, slides 0.04 m
+# from 90, 60: a hip bent by 77 degrees, hand 0.23 m from his belly, chest goes 0.5 cm, slides 0.03 m
+# from 90, uneven: a hip bent by 83 degrees, hand 0.23 m from his belly, chest goes 0.7 cm, slides 0.08 m
+# pass 0
+== without
+# fail 0
+# from 0, 15: a hip bent by 77 degrees, hand 0.18 m from his belly, chest goes 0.8 cm, slides 0.03 m
+# from 0, 20: a hip bent by 77 degrees, hand 0.18 m from his belly, chest goes 0.7 cm, slides 0.03 m
+# from 0, 30: a hip bent by 75 degrees, hand 0.17 m from his belly, chest goes 0.5 cm, slides 0.04 m
+# from 0, 60: a hip bent by 73 degrees, hand 0.20 m from his belly, chest goes 0.4 cm, slides 0.04 m
+# from 0, uneven: a hip bent by 78 degrees, hand 0.19 m from his belly, chest goes 0.7 cm, slides 0.06 m
+# from 90, 15: a hip bent by 78 degrees, hand 0.23 m from his belly, chest goes 0.9 cm, slides 0.12 m
+# from 90, 20: a hip bent by 86 degrees, hand 0.24 m from his belly, chest goes 0.9 cm, slides 0.06 m
+# from 90, 30: a hip bent by 77 degrees, hand 0.20 m from his belly, chest goes 1.1 cm, slides 0.02 m
+# from 90, 60: a hip bent by 77 degrees, hand 0.23 m from his belly, chest goes 0.4 cm, slides 0.03 m
+# from 90, uneven: a hip bent by 81 degrees, hand 0.22 m from his belly, chest goes 1.2 cm, slides 0.05 m
+# pass 1
+done
