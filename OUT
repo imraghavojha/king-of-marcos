@@ -1,0 +1,4 @@
+Machine at fc27be141 of 2026-12-26 11:28, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+
+slowest: tests/missions/water-lake.test.ts 123.3 s, tests/missions/waits-10.test.ts 99.6 s, tests/missions/water-tide.test.ts 77.8 s, tests/missions/waits-07.test.ts 75.0 s, tests/missions/waits-02.test.ts 66.5 s, tests/missions/waits-09.test.ts 53.3 s
+8 files: 60 pass, 0 fail, 0 skip, in 177 s with 4 at once
