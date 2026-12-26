@@ -208,6 +208,15 @@ export function lean(c: C) {
     // Never before the first tick: 0 means that it has not begun, and whoever starts the game in this act and is quick would see the half jump back up.
     for (const id of TIPPING) course!.state.starts[course!.piece(id)] = Math.max(1, c.tick - Math.round((AT.goes - 0.4) * 30));
   }
+  // Follow the widening gap from the low break where the mason hung. Staying at the edge
+  // would put the lower floors between the view and the landing.
+  if (t >= AT.goes - 0.4) {
+    const course = host(c).world.course!, { gaze } = course.state;
+    if (gaze?.on === 'half') {
+      const [x, , z] = course.pose(course.piece('half')).p, out = HALF.x - inTower(x, z)[0];
+      c.act({ gaze: { ...gaze, stands: spot(8, -0.85 - out, 4.3, 2.45), at: [0, 6, 0] } });
+    }
+  }
   // The last chance. By now somebody has been drawn across three times and has walked back down each time.
   if (t >= AT.goes - 0.6 && t < AT.goes + 0.2) living(c).forEach((p, i) => { if (inHalf(c, p) || (p.stunt?.kind === 'swept' && inTower(p.position[0], p.position[2])[0] < HALF.crack)) haul(c, p, spot(8, 1.6 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1)); });
   if (at('goes', AT.goes)) {
