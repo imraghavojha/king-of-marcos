@@ -38,3 +38,14 @@ test('who pulls himself along keeps his holds: his body lags behind his hands an
   // On a slow machine one picture is a tenth of a second.
   for (let i = 0; i < 20; i++) assert.ok(Math.abs(show(0.1, (x += 0.09)).pose.root[0]) < 0.35);
 });
+
+// The uneven game of 26 December, mission 6: four slide to one place on the rim of the scoreboard and each goes to his own (ownPlace in src/shared/stunts.ts, up to 5 m/s). That is faster than hands go
+// and too slow to count as put: his hands stayed behind, and he hung 1.5 m beside himself for as long as he hung.
+test('taken along the edge faster than hands go, he is never further beside them than an arm reaches', built, async () => {
+  for (const [name, steps] of [['even', [1 / 60]], ['thirty', [1 / 30]], ['uneven', [1 / 150, 1 / 40, 1 / 30, 1 / 15]]] as const) for (const way of [1, -1]) {
+    const show = await hangs(), before = broken.length; for (let i = 0; i < 60; i++) show(1 / 60, 3);
+    let most = 0, gone = 0;
+    for (let i = 0; i < 200; i++) { const dt = steps[i % steps.length], far = 3.6 - gone; gone += Math.min(far, Math.min(5, 0.3 + 3.8 * far) * dt); most = Math.max(most, Math.abs(show(dt, 3 + way * gone).pose.root[0])); }
+    assert.deepEqual(broken.slice(before).map((x) => x.what), [], `${name} ${way}`); assert.ok(most < 0.35, `${name} ${way}: his hips are ${most.toFixed(2)} m beside him`);
+  }
+});

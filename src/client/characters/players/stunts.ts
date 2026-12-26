@@ -20,6 +20,8 @@ export interface StuntFrame {
   /** One hand has a gun in it and is not free. */ armed: boolean; /** How much the lip rises per metre to his right. */ slope: number; /** 0 to 1: how far the free hand has gone to the pistol. */ out: number; /** Metres he went to his right along the lip since the last frame. */ shift: number; /** climb: how far the top still is above his feet. */ top: number; /** held, grip, lift: how far the one below has been pulled up, 0 to 1. */ up: number; /** Where he looks, from the body: left and up. */ look: number; lift: number;
 }
 
+/** Metres the middle of his two hands can be behind or ahead of him on the lip before they come along. */
+const BEHIND = 0.45;
 export class Stunts {
   /** Hands and wrists in the body frame, for the arm solver: a place, a turn, how closed the fist is, and where the elbow points. */
   readonly hands: Record<Side, { p: Flat; q: Flat; fist: number; /** How flat it lies against a wall. */ wall: number; on: number; pole: Flat }> = { L: { p: new Float32Array(3), q: new Float32Array(4), fist: 0, wall: 0, on: 0, pole: new Float32Array(3) }, R: { p: new Float32Array(3), q: new Float32Array(4), fist: 0, wall: 0, on: 0, pole: new Float32Array(3) } };
@@ -43,6 +45,8 @@ export class Stunts {
   private walk(f: StuntFrame, dt: number) {
     const { grips, toes } = this, moving = Math.abs(f.side) > 0.08;
     for (const S of SIDES) for (const h of [grips[S], toes[S]]) { h.x -= f.shift; h.fx -= f.shift; h.tx -= f.shift; if (h.t < 1) { h.t = Math.min(1, h.t + dt / h.took); const u = smooth(0, 1, h.t); h.x = mix(h.fx, h.tx, u); h.y = mix(h.fy, h.ty, u); } else { h.x = h.tx; h.y = h.ty; } }
+    // Between his hands hangs his body. Whoever is taken along faster than his hands go has them with him, both together (tests/characters/hang-moved.test.ts).
+    const mid = (grips.L.x + grips.R.x) / 2, back = clamp(mid, -BEHIND, BEHIND) - mid; if (back) for (const S of SIDES) { const g = grips[S]; g.x += back; g.fx += back; g.tx += back; }
     if (moving) {
       const way = Math.sign(f.side), first: Side = way > 0 ? 'R' : 'L', order: Side[] = [first, first === 'L' ? 'R' : 'L'];
       if (!f.armed && grips.L.t >= 1 && grips.R.t >= 1) {
