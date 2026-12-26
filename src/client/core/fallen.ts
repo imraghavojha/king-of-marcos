@@ -12,7 +12,7 @@ const ROUND = [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, 3.1],
 /** What the picture showed last: hips and head as seen from his feet, in the axes of the world. */
 export interface Down { hips: Vec3; head: Vec3; /** He is thrown, lies or gets up. */ falls: boolean; /** Height of the ground as his hips take it while he walks, in the world; NaN or missing otherwise. */ floor?: number; /** How far he reaches as he is drawn, balls: x, y, z from his feet and radius, one after the other. */ outer?: number[] }
 /** What hit him: a car by its number, or a soldier's horse by his. */
-export interface Culprit { car: boolean; id: number }
+export interface Culprit { car: boolean; id: number; /** It is about to touch him, or the two are not apart yet: it stays whole, see near.ts. */ whole?: boolean; /** It has touched him. */ met?: boolean }
 /** Where that is now, the middle of it, and metres a second. */
 export interface Hit { at: Vec3; v: Vec3 }
 /** Metres from him up to which the lens looks for a place that shows it too, radians to the side at which it is well in the picture and at which it is out of it, and radians the picture turns to it at most: his hips stay in the middle third. */
@@ -29,6 +29,8 @@ const BESIDE = 0.2;
 const OVERS = [0.15, 0.3, 0.5, 0.7, 0.95, 1.2], ROOFS = [...OVERS, 1.5, 1.9];
 /** How hard it goes up there: 1.9 m at 7 m/s at most, softly from the first picture on. At 30 it looked like a cut. And seconds from now at which it is asked where the car or the horse stands. */
 const RISES = 10, /** Over a low edge, never more than 1.2 m, at once: behind it he is not to be seen at all. */ EDGE = 24, COMING = [0, 0.15, 0.3];
+/** What it is worth to stay where it is while something strikes him. */
+const KEEPS = 2, /** What it is worth to have it in the picture before it touches him. */ SOONER = 0.4;
 /** Radians a second the picture turns at most by itself. */
 export const TURNS = 5.2;
 
@@ -49,6 +51,7 @@ export class FallLens {
   private raise = 0; private readonly rises = { v: 0 };
   /** Seconds something thin has stood between them. */
   private shut = 0;
+  /** Something is about to strike him, or has and he is not up again: the place once chosen is kept unless another is far better, or the picture swings to and fro as it goes by. */ keeps = false; /** It has not touched him yet: then that it shows counts little, at the touch it is beside him anyway, and the lens takes the shortest way out of its path. */ before = false;
   private quick = false; private hit: Hit | null = null; /** Radians the picture is turned from him to what hit him. */ private lean = 0;
 
   /** `hand`: where the player looks, yaw and pitch. He keeps the view: the lens goes round with it, and looks at least DOWN. `from`: where the walking lens is; it sets off from there. */
@@ -108,17 +111,17 @@ export class FallLens {
     const ahead = (secs: number): Vec3 => { const p = this.at.map((v, i) => v + this.speed[i].v * secs) as Vec3, v: Vec3 = [p[0] - this.at[0], p[1] - this.at[1], p[2] - this.at[2]], go = Math.hypot(...v); if (go > 0.05) { const free = world.ray(this.at, [v[0] / go, v[1] / go, v[2] / go], go + 0.3) - 0.3; if (free < go) for (let i = 0; i < 3; i++) p[i] = this.at[i] + (v[i] / go) * Math.max(0, free); } return p; };
     // And a little later, if he is quick: thrown down a flight of stairs he is behind its side wall before the lens has got round.
     const soon = ahead(0.2), later = Math.hypot(this.speed[0].v, this.speed[1].v, this.speed[2].v) > 1.5 ? ahead(LATER) : null;
-    let best = -9, to = this.to, has_ = this.has; const now = Math.atan2(this.off[0], this.off[2]), ways: [number, number][] = [this.to]; for (const steep of STEEP) for (const round of ROUND) ways.push([round, steep]);
+    const shows = this.hit ? (this.before ? SOONER : SHOWS) : 0; let best = -9, to = this.to, has_ = this.has; const now = Math.atan2(this.off[0], this.off[2]), ways: [number, number][] = [this.to]; for (const steep of STEEP) for (const round of ROUND) ways.push([round, steep]);
     for (const [i, [round, steep]] of ways.entries()) {
       // Far over to his other side is dear: the way there leads close over him, and the picture whips round.
-      const costs = 0.4 * Math.abs(round) + 0.4 * steep + 0.2 * Math.abs(wrap(yaw + round - now)) + 1.2 * Math.max(0, Math.abs(wrap(yaw + round - now)) - 1.5) - (i ? 0 : 0.35); if (3 + (this.hit ? SHOWS : 0) - costs <= best) continue;
-      const d = back(yaw + round, Math.max(-STEEPEST, pitch - steep)), has = this.room(world, d, FAR, soon, true); let worth = 3 * Math.min(1, has / FAR) - (has < 2.5 ? 1 : 0) - costs; const more = this.hit ? SHOWS : 0; if (worth + more <= best) continue;
+      const costs = 0.4 * Math.abs(round) + 0.4 * steep + 0.2 * Math.abs(wrap(yaw + round - now)) + 1.2 * Math.max(0, Math.abs(wrap(yaw + round - now)) - 1.5) - (i ? 0 : this.keeps && (round || steep) ? KEEPS : 0.35); if (3 + shows - costs <= best) continue;
+      const d = back(yaw + round, Math.max(-STEEPEST, pitch - steep)), has = this.room(world, d, FAR, soon, true); let worth = 3 * Math.min(1, has / FAR) - (has < 2.5 ? 1 : 0) - costs; const more = shows; if (worth + more <= best) continue;
       // Half under a car the short way out is the one he is seen from.
       worth -= Math.min(1.5, 1.5 * Math.max(0, world.under(soon, d) - 0.3)); if (worth + more <= best) continue;
       const x = soon[0] + d[0] * has - head[0], y = soon[1] + d[1] * has - head[1] - 0.1, z = soon[2] + d[2] * has - head[2], l = Math.hypot(x, y, z); if (l > 0.3) { const o: Vec3 = [head[0], head[1] + 0.1, head[2]], e: Vec3 = [x / l, y / l, z / l]; if (Math.min(world.ray(o, e, l), world.cars(o, e, l)) < l - 0.05) worth -= 0.8; }
       if (later) { worth -= 1.2 * clamp((has - this.room(world, d, has, later, false) - 0.3) / 1.5); if (worth + more <= best) continue; }
       // Him first, then what hit him: a place from which that is in the picture beside him or behind him is worth a way round.
-      const { hit } = this; if (hit) { const T = hit.at.map((v, i) => v + hit.v[i] * 0.2) as Vec3, off = Math.hypot(T[0] - soon[0], T[2] - soon[2]); if (off < REACHES) worth += SHOWS * clamp((OUT - Math.abs(aside([soon[0] + d[0] * has, 0, soon[2] + d[2] * has], soon, T))) / (OUT - WELL)) * clamp((REACHES - off) / 2); }
+      const { hit } = this; if (hit) { const T = hit.at.map((v, i) => v + hit.v[i] * 0.2) as Vec3, off = Math.hypot(T[0] - soon[0], T[2] - soon[2]); if (off < REACHES) worth += shows * clamp((OUT - Math.abs(aside([soon[0] + d[0] * has, 0, soon[2] + d[2] * has], soon, T))) / (OUT - WELL)) * clamp((REACHES - off) / 2); }
       if (worth > best) { best = worth; to = [round, steep]; has_ = has; }
     }
     this.to = to; this.has = has_;

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readdirSync, readFileSync } from 'node:fs';
-import { AGAIN, boxed, casts, charges, crosses, Gone, HALF, hides, HOLDS, parts, shape, stands, struck, TAKES, veils, WITHIN } from './near.ts';
+import { AGAIN, APART, arm, blocks, boxed, casts, CHARGE, crosses, gap, Gone, HALF, hides, HOLDS, HORSE, LONGEST, parts, shape, stands, struck, TAKES, touches, veils, whole, WITHIN, over } from './near.ts';
+import { ANIMS } from '../../shared/constants.ts';
 import type { Vec3 } from '../../shared/types.ts';
 
 const dt = 1 / 60;
@@ -66,8 +67,24 @@ test('what hit him is never gone: half clear at most, with its shadow, and whole
   for (let t = 0; t < 0.3; t += 1 / 60) share = g.ask(1, 0, 1 / 60, true); assert.equal(share, 1); share = g.ask(1, 0, 1 / 60, true, 0, HALF); assert.ok(share < 1); for (let t = 0; t < 0.1; t += 1 / 60) share = g.ask(1, 0, 1 / 60, true, 0, HALF); assert.equal(share, HALF);
   for (let t = 0; t < 0.2; t += 1 / 60) share = g.ask(1, 9, 1 / 60, false, 0, HALF); assert.equal(share, 0);
 });
-test('a horse that will run into him in a moment does not go before the blow, one that stands, passes by or rides away may', () => {
-  const him: Vec3 = [0, 0, 0]; assert.ok(charges([6, 0, 0], -11, 0, him)); assert.ok(!charges([6, 0, 0], 11, 0, him)); assert.ok(!charges([6, 0, 3], -11, 0, him)); assert.ok(!charges([1, 0, 0], -0.5, 0, him)); assert.ok(!charges([20, 0, 0], -11, 0, him));
+test('a horse or a car that will run into him is known more than half a second before the touch, one that stands, passes by or rides away is not', () => {
+  const him: Vec3 = [0, 0, 0], no: Vec3 = [0, 0, 0], across = -Math.PI / 2; const t = touches([6, 0, 0], across, HORSE, [-11, 0, 0], him, no); assert.ok(t > 0.3 && t < 0.42, `${t}`);
+  assert.equal(touches([6, 0, 0], across, HORSE, [11, 0, 0], him, no), Infinity); assert.equal(touches([6, 0, 3], across, HORSE, [-11, 0, 0], him, no), Infinity, 'it goes past'); assert.equal(touches([1, 0, 0], across, HORSE, [-0.5, 0, 0], him, no), Infinity, 'it stands'); assert.equal(touches([20, 0, 0], across, HORSE, [-11, 0, 0], him, no), Infinity, 'far away'); assert.equal(touches([6, 3, 0], across, HORSE, [-11, 0, 0], him, no), Infinity, 'a storey higher');
+  // He rides by a horse's width beside him: with his arm up he will strike, otherwise he only rides by.
+  // From a horse that stands he strikes as well: with his arm up, and near enough.
+  const up = arm(ANIMS.indexOf('thrust')); assert.equal(touches([1.4, 0, 0], 0, HORSE, no, him, no), Infinity); assert.equal(touches([1.4, 0, 0], 0, HORSE, no, him, no, up), 0); assert.equal(touches([4, 0, 0], 0, HORSE, no, him, no, up), Infinity);
+  assert.equal(touches([4, 0, 1.4], across, HORSE, [-6.5, 0, 0], him, no, 0, 0), Infinity); assert.ok(touches([4, 0, 1.4], across, HORSE, [-6.5, 0, 0], him, no, arm(ANIMS.indexOf('thrust')), 0) < 0.5); assert.equal(arm(ANIMS.indexOf('mountedCharge')), 0);
+  // He runs, and it aims at where he will be: straight at him it would never hit him.
+  assert.ok(touches([6, 0, -3], across, HORSE, [-11, 0, 0], him, [0, 0, -5.5]) < CHARGE); assert.equal(touches([6, 0, 0], across, HORSE, [-11, 0, 0], him, [0, 0, -7]), Infinity, 'he is out of its way by then');
+  // From eight sides, at a gallop and as a car at 40 km/h, with a hand's breadth of a turn on the way: never known later than half a second before.
+  for (const [half, v] of [[HORSE, 11], [[0.9, 2.3], 11.1]] as const) for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, way: Vec3 = [-Math.sin(a) * v, 0, -Math.cos(a) * v]; let known = -1; for (let s = 1.2; s > 0; s -= 1 / 60) { const d = v * s + half[1] + 0.3; if (known < 0 && touches([Math.sin(a) * d + 0.2, 0, Math.cos(a) * d], a, half, way, him, no) < CHARGE) known = s; } assert.ok(known > 0.6, `from ${k * 45} degrees known ${known.toFixed(2)} s before`); }
+});
+test('whatever strikes him is whole until the two are apart; only if it stands against him for long it may go half clear', () => {
+  assert.ok(whole(0, 0.1)); assert.ok(!whole(APART + 0.1, 0.1)); assert.ok(whole(APART + 1, 0.1, true), 'struck from a length off, the horse is still coming'); assert.ok(!whole(0, LONGEST + 0.1)); assert.equal(gap([0, 0, 0], 0, HORSE, [0.3, 0, 1]), 0); assert.ok(Math.abs(gap([0, 0, 0], Math.PI / 2, HORSE, [2.3, 0, 0]) - 1) < 1e-9);
+});
+test('does it come through the lens, or between the lens and him, on its way to him? From behind it does, from the side it only comes to him, and from before him it rides on through the lens', () => {
+  const eye: Vec3 = [0.5, 1.7, 3.3], him: Vec3 = [0, 0, 0], no: Vec3 = [0, 0, 0], from = (deg: number, far = 8) => { const a = (deg * Math.PI) / 180, at: Vec3 = [Math.sin(a) * far, 0, Math.cos(a) * far], v: Vec3 = [-Math.sin(a) * 11, 0, -Math.cos(a) * 11]; return blocks(at, a, HORSE, 2.5, v, him, no, eye, touches(at, a, HORSE, v, him, no)); };
+  assert.ok(from(0)); assert.ok(from(15)); assert.ok(!from(90)); assert.ok(!from(180), 'not yet'); assert.ok(from(180, 4)); assert.ok(!from(-90));
 });
 test('he lies on the bonnet: seen over it, and not over the roof', () => {
   const low: Vec3 = [-0.9, 0, -2.2], high: Vec3 = [0.9, 1.43, 2.2], still = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], covers = (eye: Vec3, him: Vec3) => shape(low, high).some(([a, b]) => boxed(still, a, b, eye, [him[0], him[1] - 1.3, him[2]]).hides);
@@ -85,4 +102,8 @@ test('the car that hit him turns half clear before it covers him, and not when i
   assert.ok(veils(e, low, high, [2.4, 2.2, -3.1], before, [0, -7]), 'it drives towards its -z, a quarter of a second later it is before him'); assert.ok(!veils(e, low, high, [2.4, 2.2, -3.1], before, [0, 7]), 'it drives away from him');
   assert.ok(!veils(e, low, high, [2.4, 2.2, -3.1], before, [0, -7], 0.1), 'at the blow itself it stays whole: it does not hide him yet'); assert.ok(veils(e, low, high, eye, beside, [0, 0], 0), 'but where it hides him it goes half clear at once');
   assert.ok(!veils(e, low, high, [-4, 2.2, 0], beside, [0, 0]), 'the lens is on his side');
+});
+test('the lens in the horse that struck him: it goes before the lens is in it, not when it only passes beside the lens', () => {
+  const eye: Vec3 = [0, 1.7, 0]; assert.ok(over(eye, [2.6, 0, 0], Math.PI / 2, -11, 0)); assert.ok(!over(eye, [2.6, 0, 0], Math.PI / 2, 11, 0)); assert.ok(!over(eye, [1.3, 0, -2], 0, 0, 11)); assert.ok(!over(eye, [4, 0, 0], Math.PI / 2, -11, 0), 'no sooner than it must'); assert.ok(!over(eye, [0.6, 0, 0], 0, 0, 11), 'close beside the lens');
+  const g = new Gone<number>(); let share = 0; for (let t = 0, x = 4; t < 0.3 && x > 0; t += 1 / 60, x -= 11 / 60) { share = g.ask(1, over(eye, [x, 0, 0], Math.PI / 2, -11, 0) ? 0 : 9, 1 / 60); if (x < 1.2) assert.ok(share > 0.85, `${x.toFixed(2)} m: ${share.toFixed(2)}`); }
 });

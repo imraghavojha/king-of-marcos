@@ -6,6 +6,7 @@ import { WEAPON_STATS } from '../../shared/weapons.ts';
 import { ANIMS } from '../../shared/constants.ts';
 import type { PlayerState, SoldierView, Vec3, VehicleId, VehicleState, WeaponId } from '../../shared/types.ts';
 import { handling, vehicleHeight, withinVehicle } from '../../shared/vehicle.ts';
+import { arm, blocks, CHARGE, gap, HORSE, touches, whole } from './near.ts';
 import type { World } from '../../sim/world.ts';
 import { direction, solidRay as solid } from './aim.ts';
 import { kickCurve, SIGNATURES } from '../combat/signatures.ts';
@@ -28,6 +29,10 @@ const calm = typeof matchMedia === 'undefined' ? { matches: false } : matchMedia
 /** Half width, height and half length of the engines, in the order of their kind. */
 const ENGINES = [[1.5, 3, 2.5], [0.7, 1.4, 1], [1.2, 2.2, 2.6], [2.2, 11, 2.65], [1.1, 2.1, 0.3]];
 const DEATH = ANIMS.indexOf('death');
+/** Seconds after the touch that the lens which has gone aside stays there if he keeps his feet. */
+const STAYS = 0.6;
+/** Before the touch: seconds from now at which it is asked where it stands. Not where it is now, the lens is not there sooner; and long enough that its whole way past him counts, or the lens goes to one side and back again. */
+const AHEADS = [0.3, 0.45, 0.6, 0.75, 0.9, 1.05, 1.2];
 const clamp = (v: number) => Math.max(0, Math.min(1, v)), mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const ease = (value: number, target: number, rate: number, dt: number) => value + (target - value) * (1 - Math.exp(-rate * dt));
 
@@ -130,7 +135,7 @@ export class ChaseCamera {
   private pace = 0;
   private low = 0;
   /** Whoever and whatever can get between him and the lens and is no wall: cars, horses, neighbours, friends. The game hands them over each frame. */
-  others: { vehicles: readonly VehicleState[]; people?: readonly { position: Vec3; mode?: string }[]; players: readonly PlayerState[] } | null = null;
+  others: { tick?: number; vehicles: readonly VehicleState[]; people?: readonly { position: Vec3; mode?: string }[]; players: readonly PlayerState[] } | null = null;
   /** Seconds something has hidden him, how far the lens has risen over it, and how near it had to come. */
   private hidden = 0;
   private over = 0;
@@ -522,25 +527,48 @@ export class ChaseCamera {
   culprit: Culprit | null = null; private since_ = 0; private readonly it: Hit = { at: [0, 0, 0], v: [0, 0, 0] }; private known = false;
   /** Something has touched him. Whoever draws the game says so, and whoever measures the lens. */
   touched(e: { what: string; cause?: string; by?: number; at?: Vec3 }): void {
-    if (!['fall', 'shove', 'stagger', 'dead', 'drop'].includes(e.what)) return; const at = e.at ?? this.shown_; let found: Culprit | null = null;
+    if (!['fall', 'shove', 'stagger', 'dead', 'drop'].includes(e.what)) return; const at = e.at ?? this.shown_, had = this.culprit; let found: Culprit | null = null;
     if (e.cause === 'vehicle') { let best = 6; for (const v of this.others?.vehicles ?? []) { const d = Math.hypot(v.position[0] - at[0], v.position[2] - at[2]); if (d < best && v.kind !== 'glassBoat') { best = d; found = { car: true, id: v.id }; } } }
     else if (e.by !== undefined && this.army) { const v = this.army; for (let i = 0; i < v.count; i++) if (v.id[i] === e.by && v.flags[i] & 8) found = { car: false, id: e.by }; }
-    if (found && (found.id !== this.culprit?.id || found.car !== this.culprit.car)) { this.culprit = found; this.known = false; } if (found) this.since_ = 0;
+    const known = !!found && !!had?.whole && had.id === found.id && had.car === found.car;
+    if (found && (found.id !== this.culprit?.id || found.car !== this.culprit.car)) { this.culprit = found; this.known = false; } if (found) { this.threw = known || e.what !== 'stagger'; this.since_ = 0; this.touch = 0; }
+  }
+  /** Seconds since the touch, 9 before it. */ private touch = 9; /** It struck him. A horse that walks into him and only makes him stagger was not seen coming, and is no blow: it goes for the lens like any other. */ private threw = false; /** It is about to touch him and would stand in the view: the lens goes aside. */ private steps = false;
+  /** Riders near him: where they were, at which step of the game, and metres a second. */ private readonly riders = new Map<number, { x: number; z: number; tick: number; v: Vec3 }>();
+  /**
+   * What will run into him in a moment, a car or a horse. From then on it counts as what hit him: it stays whole, and if it comes through the lens or between the lens and him the lens is on its way
+   * aside before that. Asked with `position` where the walking lens has it.
+   */
+  private comes(dt: number, player: PlayerState, shown: Vec3): void {
+    this.touch = Math.min(9, this.touch + dt); const his = player.velocity, { others, army } = this, may = player.vehicle === null && !player.floored && !this.down?.falls && player.stance !== 'dead' && player.stance !== 'downed' && this.touch > 0.5; let soon = Infinity, found: Culprit | null = null, bars = false;
+    const ask = (car: boolean, id: number, at: Vec3, yaw: number, half: readonly [number, number], tall: number, v: Vec3, reach = 0) => {
+      if (this.culprit && this.culprit.id === id && this.culprit.car === car && this.touch < 9) { const hips: Vec3 = this.down ? [shown[0] + this.down.hips[0], shown[1], shown[2] + this.down.hips[2]] : shown; this.culprit.met = true; this.culprit.whole = this.threw && whole(gap(at, yaw, half, hips), this.touch, (hips[0] - at[0]) * (v[0] - his[0]) + (hips[2] - at[2]) * (v[2] - his[2]) > 1); }
+      if (!may) return; const t = touches(at, yaw, half, v, shown, his, reach); if (t >= CHARGE) return; if (t < soon) { soon = t; found = { car, id, whole: true }; } const sure = touches(at, yaw, half, v, shown, his, reach, 0.5); if (sure < CHARGE && blocks(at, yaw, half, tall, v, shown, his, this.position, sure)) bars = true;
+    };
+    for (const v of others?.vehicles ?? []) if (v.kind !== 'glassBoat' && v.id !== player.deck && Math.hypot(v.position[0] - shown[0], v.position[2] - shown[2]) < 30) ask(true, v.id, v.position, 2 * Math.atan2(v.rotation[1], v.rotation[3]), [handling[v.kind].width, handling[v.kind].length], vehicleHeight[v.kind], v.velocity);
+    const now = others?.tick; if (army && now !== undefined) for (let i = 0; i < army.count; i++) {
+      const id = army.id[i], x = army.x[i], z = army.z[i]; if (!(army.flags[i] & 8) || army.anim[i] === DEATH || army.engine?.[i] || Math.hypot(x - shown[0], z - shown[2]) > 16) { if (this.riders.size) this.riders.delete(id); continue; }
+      let r = this.riders.get(id); if (!r) this.riders.set(id, (r = { x, z, tick: now, v: [0, 0, 0] })); const went = now - r.tick; if (went < 0 || went > 15) r.v[0] = r.v[2] = 0; else if (went) { r.v[0] = ((x - r.x) / went) * 30; r.v[2] = ((z - r.z) / went) * 30; } r.x = x; r.z = z; r.tick = now;
+      ask(false, id, [x, army.y[i], z], army.yaw[i], HORSE, 2.5, r.v, arm(army.anim[i]));
+    }
+    const next = found as Culprit | null; if (next) { if (this.culprit?.id !== next.id || this.culprit.car !== next.car) this.known = false; this.culprit = next; this.since_ = 0.5; this.touch = 9; }
+    // Merely shoved he stays on his feet: the lens is on its way back once the two are apart, not at the touch itself.
+    this.steps = !!this.culprit && (this.touch === 9 ? this.steps || bars : this.steps && this.touch < STAYS); this.fallen.keeps = this.steps || (this.fallen.keeps && !!this.culprit); this.fallen.before = this.steps && this.touch === 9;
   }
   /** Where he was drawn last. */ private readonly shown_: Vec3 = [0, 0, 0];
   /** Where what hit him is now. */
   private hits(dt: number, lost: boolean, shown: Vec3): Hit | null {
     for (let i = 0; i < 3; i++) this.shown_[i] = shown[i]; const c = this.culprit, { it } = this; if (!c) return null; this.since_ = lost && this.since_ < 9 ? Math.min(this.since_ + dt, 0.3) : this.since_ + dt; if (this.since_ > 0.8) { this.culprit = null; return null; }
     let x = 0, y = 0, z = 0; if (c.car) { const v = this.others?.vehicles.find((q) => q.id === c.id); if (!v) { this.culprit = null; return null; } [x, y, z] = v.position; y += vehicleHeight[v.kind] / 2; for (let i = 0; i < 3; i++) it.v[i] = v.velocity[i]; }
-    else { const v = this.army; let i = 0; while (v && i < v.count && v.id[i] !== c.id) i++; if (!v || i === v.count || v.anim[i] === DEATH) { this.culprit = null; return null; } x = v.x[i]; y = v.y[i] + 1.1; z = v.z[i]; if (this.known) { const k = 1 - Math.exp(-10 * dt); [x, y, z].forEach((p, n) => { it.v[n] += ((p - it.at[n]) / Math.max(dt, 1e-3) - it.v[n]) * k; }); } else it.v.fill(0); }
+    else { const v = this.army; let i = 0; while (v && i < v.count && v.id[i] !== c.id) i++; if (!v || i === v.count || v.anim[i] === DEATH) { this.culprit = null; return null; } x = v.x[i]; y = v.y[i] + 1.1; z = v.z[i]; const r = this.riders.get(c.id); if (r) for (let n = 0; n < 3; n++) it.v[n] = r.v[n]; else if (this.known) { const k = 1 - Math.exp(-10 * dt); [x, y, z].forEach((p, n) => { it.v[n] += ((p - it.at[n]) / Math.max(dt, 1e-3) - it.v[n]) * k; }); } else it.v.fill(0); }
     it.at[0] = x; it.at[1] = y; it.at[2] = z; this.known = true; return it;
   }
   /** Metres along a line to the side of a horse with somebody on it, at most `far`. One he lies under does not count. */
   private mounts(from: Vec3, d: Vec3, far: number): number {
     const v = this.army; if (!v) return far; for (let i = 0; i < v.count; i++) {
-      if (!(v.flags[i] & 8) || v.anim[i] === DEATH || v.engine?.[i]) continue; const X = from[0] - v.x[i], Y = from[1] - v.y[i], Z = from[2] - v.z[i]; if (X * X + Z * Z > (far + 2) ** 2) continue; const c = Math.cos(v.yaw[i]), s = Math.sin(v.yaw[i]), a = [X * c - Z * s, Y, X * s + Z * c], b = [d[0] * c - d[2] * s, d[1], d[0] * s + d[2] * c], half = [0.4, 0, 1.3];
+      if (!(v.flags[i] & 8) || v.anim[i] === DEATH || v.engine?.[i]) continue; const X = from[0] - v.x[i], Y = from[1] - v.y[i], Z = from[2] - v.z[i]; if (X * X + Z * Z > (far + 2) ** 2) continue; const c = Math.cos(v.yaw[i]), s = Math.sin(v.yaw[i]), a = [X * c - Z * s, Y, X * s + Z * c], b = [d[0] * c - d[2] * s, d[1], d[0] * s + d[2] * c], before = this.steps && this.touch === 9, half = before ? [0.55, 0, 1.4] : [0.4, 0, 1.3];
       // The one that hit him rides on: where it will be in a moment counts as well, or the lens steps into its way.
-      const own = this.culprit && !this.culprit.car && this.culprit.id === v.id[i], [vx, , vz] = this.it.v; for (const ahead of own && Math.hypot(vx, vz) > 1 ? [0, 0.2, 0.4] : [0]) {
+      const own = this.culprit && !this.culprit.car && this.culprit.id === v.id[i], [vx, , vz] = this.it.v; for (const ahead of own && Math.hypot(vx, vz) > 1 ? (before ? AHEADS : [0, 0.2, 0.4]) : [0]) {
       const sx = (vx * c - vz * s) * ahead, sz = (vx * s + vz * c) * ahead; let near = 0, away = far; for (let k = 0; k < 3; k++) { const o = k === 0 ? sx : k === 2 ? sz : 0, low = k === 1 ? 0 : o - half[k], high = k === 1 ? 2.3 : o + half[k]; if (Math.abs(b[k]) < 1e-9) { if (a[k] < low || a[k] > high) away = -1; continue; } const p = (low - a[k]) / b[k], q = (high - a[k]) / b[k]; near = Math.max(near, Math.min(p, q)); away = Math.min(away, Math.max(p, q)); } if (away >= near && near > 0.02) far = Math.min(far, near); }
     } return far;
   }
@@ -548,7 +576,7 @@ export class ChaseCamera {
   down: Down | null = null; private readonly fallen = new FallLens(); private turned: [hand: number, yaw: number, high: number, pitch: number] | null = null;
   /** He is thrown, lies or gets up: then the other lens takes the picture over, and gives it back when he runs or aims. Returns how much of it. */
   private lies(dt: number, player: PlayerState, shown: Vec3, world: World | null, hand: number[]): number {
-    const f = this.fallen, lost = player.stance === 'dead' || player.stance === 'downed' || !!player.floored || !!this.down?.falls, down = this.down?.falls, /* He may aim before his feet carry him: the picture goes back to his gun when they do, or as soon as he shoots. */ on = lost && (!player.aiming || (!!down && this.sinceShot > 0.4)) && player.vehicle === null && !player.swimming && !player.stunt && !player.under && player.hooked === undefined; this.about = world;
+    this.comes(dt, player, shown); const f = this.fallen, lost = player.stance === 'dead' || player.stance === 'downed' || !!player.floored || !!this.down?.falls, down = this.down?.falls, /* He may aim before his feet carry him: the picture goes back to his gun when they do, or as soon as he shoots. */ on = (lost || this.steps) && (!player.aiming || (!!down && this.sinceShot > 0.4)) && player.vehicle === null && !player.swimming && !player.stunt && !player.under && player.hooked === undefined; this.about = world;
     f.update(dt, this.down, on, shown, [hand[0], hand[1]], this.position, this.around, player.aiming || Math.hypot(player.velocity[0], player.velocity[2]) > 2, this.hits(dt, lost, shown)); const k = f.much; if (!k) { this.turned = null; return 0; }
     for (let i = 0; i < 3; i++) this.position[i] = mix(this.position[i], f.place[i], k); {
       // Rather out of the middle for a moment than a whirl. Only the player's own hand turns the picture faster. Up and down comes first, that is where he falls to; what is left of the turn goes to the sides.
@@ -620,7 +648,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
       let free = far; for (const v of this.others?.vehicles ?? []) {
         if (v.kind === 'glassBoat' || Math.hypot(v.position[0] - from[0], v.position[2] - from[2]) > free + 12) continue; const low = v.position[1], tall = vehicleHeight[v.kind], body = v.kind === 'bus' ? tall : tall * 0.62, on = withinVehicle(v, from[0], from[2], 0.05); if (on && from[1] < low + body - 0.1) continue;
         const [x, , z] = v.velocity, quick = Math.hypot(x, z) > 1, { length, width } = handling[v.kind], s = 2 * v.rotation[1] * v.rotation[3], c = 1 - 2 * v.rotation[1] ** 2;
-        for (const ahead of quick && !on ? [0, 0.25, 0.5] : [0]) for (let t = 0.1; t < free; t += 0.15) {
+        for (const ahead of quick && !on ? (this.steps && this.touch === 9 ? AHEADS : [0, 0.25, 0.5]) : [0]) for (let t = 0.1; t < free; t += 0.15) {
           const y = from[1] + d[1] * t - low; if (y >= tall || y <= 0) continue; const px = from[0] + d[0] * t - x * ahead, pz = from[2] + d[2] * t - z * ahead, pad = Math.min(0.4, 0.05 + 0.25 * t); if (!withinVehicle(v, px, pz, on ? 0 : pad)) continue;
           if (y > body) { const X = px - v.position[0], Z = pz - v.position[2], side = Math.abs(X * c - Z * s), along = X * s + Z * c; if (side > width * 0.85 + pad || along < -length * 0.35 - pad || along > length * 0.75 + pad) continue; }
           free = t; break;

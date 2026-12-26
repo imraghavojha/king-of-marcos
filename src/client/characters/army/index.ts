@@ -26,7 +26,7 @@ import { bits, Crowd } from './crowd.ts';
 import { dressUp, PartFlag } from './outfit.ts';
 import { FIRST_LIFE, Man, pose, seatOf, type SoldierPose } from './march.ts';
 import { MORE, armed, gestured, type Hands } from '../../stage/gestures.ts';
-import { casts, charges, crosses, Gone, HALF, HOLDS, INSIDE, parts, stands, struck, TAKES } from '../../core/near.ts';
+import { arm, casts, CHARGE, crosses, Gone, HALF, HOLDS, HORSE, INSIDE, over, parts, stands, struck, TAKES, touches } from '../../core/near.ts';
 
 export const CrowdPose = {
   snapshot: 0,
@@ -303,8 +303,8 @@ export class Army implements ClientModule {
     if (me.state.vehicle !== null) { const { position: p, velocity: v } = me.state, far = stands([eye.x, eye.y, eye.z], [p], m.position, m.yaw, m.unit === 10 ? 'dog' : m.flags & 8 || m.outfit.look.mount ? 'rider' : 'man').far; return this.gone.ask(m, far - TAKES * Math.hypot(v[0] - m.vx, v[2] - m.vz), dt); }
     const { far, hides, now } = crosses([eye.x, eye.y, eye.z], parts(me), m.position, m.yaw, m.unit === 10 ? 'dog' : m.flags & 8 || m.outfit.look.mount ? 'rider' : 'man', !!me.down?.falls, m.vx, m.vz);
     const lies = this.atLens(m, ctx);
-    // The horse that hit him, one he lies beside and one that is about to run into him: never gone, half clear at most.
-    if (m.unit !== 10 && (m.flags & 8 || m.outfit.look.mount)) { const hips = me.down?.hips ?? [0, 1, 0], near = Math.hypot(m.position[0] - me.position[0] - hips[0], m.position[2] - me.position[2] - hips[2]) - 0.8, it = !!me.hit && !me.hit.car && me.hit.id === m.id; if (it || (!lies && (struck(me.down?.falls, near) || charges(m.position, m.vx, m.vz, me.position)))) return this.gone.ask(m, far < INSIDE ? 0 : 9, dt, now, 0, HALF); }
+    // The horse that is about to run into him stays whole until the two are apart: the lens goes aside for it. The one that hit him, and one he lies beside: never gone, half clear at most.
+    if (m.unit !== 10 && (m.flags & 8 || m.outfit.look.mount)) { const hips = me.down?.hips ?? [0, 1, 0], near = Math.hypot(m.position[0] - me.position[0] - hips[0], m.position[2] - me.position[2] - hips[2]) - 0.8, it = !!me.hit && !me.hit.car && me.hit.id === m.id; if ((it && me.hit!.whole) || touches(m.position, m.yaw, HORSE, [m.vx, 0, m.vz], me.position, me.state.velocity, arm(m.anim)) < CHARGE) return this.gone.ask(m, it && me.hit!.met && over([eye.x, eye.y, eye.z], m.position, m.yaw, m.vx - me.state.velocity[0], m.vz - me.state.velocity[2]) ? 0 : 9, dt); if (it || (!lies && struck(me.down?.falls, near))) return this.gone.ask(m, far < INSIDE ? 0 : 9, dt, now, 0, HALF); }
     // Whoever has gone stays gone for a moment, or a soldier on the border flashes up for three pictures.
     return this.gone.ask(m, far, dt, hides || lies, me.down?.falls || lies ? 0.5 : HOLDS);
   }
