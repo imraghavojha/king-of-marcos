@@ -1,0 +1,2111 @@
+Machine at 93d38876 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# 166 awnings, 28416 pictures: cloth at most 74 % before, 31 % now, 0 too much. 144 places left out: nobody stands there
+# Subtest: under every awning on the Square, whichever way one looks, cloth is never more than a quarter of the picture, or a third for somebody who looks up
+ok 1 - under every awning on the Square, whichever way one looks, cloth is never more than a quarter of the picture, or a third for somebody who looks up
+  ---
+  duration_ms: 41134.714018
+  type: 'test'
+  ...
+# Subtest: it sinks and rises, it never jumps
+ok 2 - it sinks and rises, it never jumps
+  ---
+  duration_ms: 414.193467
+  type: 'test'
+  ...
+# Subtest: it leaves alone who is nowhere near one, above it, or behind the wall
+ok 3 - it leaves alone who is nowhere near one, above it, or behind the wall
+  ---
+  duration_ms: 0.414867
+  type: 'test'
+  ...
+# Subtest: the list is that of the city as it is built now
+ok 4 - the list is that of the city as it is built now
+  ---
+  duration_ms: 5478.606441
+  type: 'test'
+  ...
+# Subtest: the roofs of the market hang in mission 10, and are gone with it in mission 11
+ok 5 - the roofs of the market hang in mission 10, and are gone with it in mission 11
+  ---
+  duration_ms: 2822.117283
+  type: 'test'
+  ...
+# Subtest: who jumps beside an awning stays below it, and the lens does not go up through the cloth with him
+ok 6 - who jumps beside an awning stays below it, and the lens does not go up through the cloth with him
+  ---
+  duration_ms: 4.612203
+  type: 'test'
+  ...
+# Subtest: right behind him the lens does not duck: his arm would lie over the crosshair
+ok 7 - right behind him the lens does not duck: his arm would lie over the crosshair
+  ---
+  duration_ms: 0.410741
+  type: 'test'
+  ...
+# Subtest: a place in the cloth or its hanging edge counts as inside it, one a hand under or over it does not
+ok 8 - a place in the cloth or its hanging edge counts as inside it, one a hand under or over it does not
+  ---
+  duration_ms: 0.121944
+  type: 'test'
+  ...
+# Subtest: whoever faces a siege tower is seen from behind, also while he leans against its boards
+ok 9 - whoever faces a siege tower is seen from behind, also while he leans against its boards
+  ---
+  duration_ms: 119.348273
+  type: 'test'
+  ...
+# Subtest: the lens does not go through the tower to somebody with his back to it
+ok 10 - the lens does not go through the tower to somebody with his back to it
+  ---
+  duration_ms: 18.998114
+  type: 'test'
+  ...
+# Subtest: a block or a stair he is put on in one step: the lens sets off softly and is up a third of a second later, at any picture rate
+ok 11 - a block or a stair he is put on in one step: the lens sets off softly and is up a third of a second later, at any picture rate
+  ---
+  duration_ms: 0.518553
+  type: 'test'
+  ...
+# Subtest: the lens knows what hit him, the nearest car or the horse with that number, until a little after he is up; a man on foot or a mere stagger from nothing is none
+ok 12 - the lens knows what hit him, the nearest car or the horse with that number, until a little after he is up; a man on foot or a mere stagger from nothing is none
+  ---
+  duration_ms: 130.527507
+  type: 'test'
+  ...
+# Subtest: he aims while he still gets up: the picture goes back to his gun when his feet carry him, not before
+ok 13 - he aims while he still gets up: the picture goes back to his gun when his feet carry him, not before
+  ---
+  duration_ms: 46.362267
+  type: 'test'
+  ...
+# Subtest: out of a car, aiming at once or not: the lens comes in within a second and never by more than a third of a metre from one picture to the next
+ok 14 - out of a car, aiming at once or not: the lens comes in within a second and never by more than a third of a metre from one picture to the next
+  ---
+  duration_ms: 39.150634
+  type: 'test'
+  ...
+# Subtest: the river has him: the lens stays well above him and looks down on him, wherever the player looks, and he is in the picture
+ok 15 - the river has him: the lens stays well above him and looks down on him, wherever the player looks, and he is in the picture
+  ---
+  duration_ms: 51.530216
+  type: 'test'
+  ...
+# Subtest: a horse or a car that comes at him through the lens: it is known half a second before, stays whole, and the lens is aside before it is there
+ok 16 - a horse or a car that comes at him through the lens: it is known half a second before, stays whole, and the lens is aside before it is there
+  ---
+  duration_ms: 290.841726
+  type: 'test'
+  ...
+# Subtest: one that comes from before him: the lens goes aside no sooner than it must. One goes past him, or comes while he aims: it stays where it is
+ok 17 - one that comes from before him: the lens goes aside no sooner than it must. One goes past him, or comes while he aims: it stays where it is
+  ---
+  duration_ms: 118.834622
+  type: 'test'
+  ...
+# Subtest: a horse that only walks into him is no blow: it does not come back solid between the lens and him. One that throws him stays whole
+ok 18 - a horse that only walks into him is no blow: it does not come back solid between the lens and him. One that throws him stays whole
+  ---
+  duration_ms: 1.954988
+  type: 'test'
+  ...
+# Subtest: after a fall the lens is behind him again when he can walk, though his body is still on its way up
+ok 19 - after a fall the lens is behind him again when he can walk, though his body is still on its way up
+  ---
+  duration_ms: 101.76559
+  type: 'test'
+  ...
+# Subtest: a slow car nudges him from behind while he stays on his feet: the lens stays clear of his head
+ok 20 - a slow car nudges him from behind while he stays on his feet: the lens stays clear of his head
+  ---
+  duration_ms: 36.040861
+  type: 'test'
+  ...
+# Subtest: restoring after a hit immediately protects the view of an approaching car again
+ok 21 - restoring after a hit immediately protects the view of an approaching car again
+  ---
+  duration_ms: 1.920508
+  type: 'test'
+  ...
+# Subtest: the first frame after a welcome shows the teammate at the checkpoint, even halfway through a tick
+ok 22 - the first frame after a welcome shows the teammate at the checkpoint, even halfway through a tick
+  ---
+  duration_ms: 1.035755
+  type: 'test'
+  ...
+# Subtest: it stands four metres off, looks down on him, and has him before it while he lies
+ok 23 - it stands four metres off, looks down on him, and has him before it while he lies
+  ---
+  duration_ms: 15.701923
+  type: 'test'
+  ...
+# Subtest: it takes the picture and gives it back without a cut, and is gone after that
+ok 24 - it takes the picture and gives it back without a cut, and is gone after that
+  ---
+  duration_ms: 8.658523
+  type: 'test'
+  ...
+# Subtest: the same at 60, 30, 20 and 15 pictures a second and with an uneven rhythm
+ok 25 - the same at 60, 30, 20 and 15 pictures a second and with an uneven rhythm
+  ---
+  duration_ms: 109.575546
+  type: 'test'
+  ...
+# Subtest: a wall behind the lens: it goes round, never through
+ok 26 - a wall behind the lens: it goes round, never through
+  ---
+  duration_ms: 57.584859
+  type: 'test'
+  ...
+# Subtest: never lower over the ground one sees than the order says, mud and all
+ok 27 - never lower over the ground one sees than the order says, mud and all
+  ---
+  duration_ms: 6.961482
+  type: 'test'
+  ...
+# Subtest: what is drawn over the ground counts, a floor over the head does not
+ok 28 - what is drawn over the ground counts, a floor over the head does not
+  ---
+  duration_ms: 0.200227
+  type: 'test'
+  ...
+# Subtest: over a parapet it goes up as far as it takes to see him, not the place where he was
+ok 29 - over a parapet it goes up as far as it takes to see him, not the place where he was
+  ---
+  duration_ms: 88.819933
+  type: 'test'
+  ...
+# Subtest: what hit him is in the picture with him in the second after the blow, from whichever side it came, and his hips stay in the middle third
+ok 30 - what hit him is in the picture with him in the second after the blow, from whichever side it came, and his hips stay in the middle third
+  ---
+  duration_ms: 52.32184
+  type: 'test'
+  ...
+# Subtest: a car between the lens and him: it goes round or over, and he is not behind it for long
+ok 31 - a car between the lens and him: it goes round or over, and he is not behind it for long
+  ---
+  duration_ms: 11.719032
+  type: 'test'
+  ...
+# Subtest: the walking lens has lost him already: this one has the picture at once
+ok 32 - the walking lens has lost him already: this one has the picture at once
+  ---
+  duration_ms: 26.114085
+  type: 'test'
+  ...
+# Subtest: a wall slides between them: the lens sets off before that and makes no leap of metres
+ok 33 - a wall slides between them: the lens sets off before that and makes no leap of metres
+  ---
+  duration_ms: 14.167798
+  type: 'test'
+  ...
+# Subtest: a car or a horse goes by between the lens and him: it rises softly, in time, and he is seen over it
+ok 34 - a car or a horse goes by between the lens and him: it rises softly, in time, and he is seen over it
+  ---
+  duration_ms: 62.219347
+  type: 'test'
+  ...
+# Subtest: midnight is a moment like any other
+ok 35 - midnight is a moment like any other
+  ---
+  duration_ms: 2.113444
+  type: 'test'
+  ...
+# Subtest: the evening of mission 4 passes midnight without a jump
+ok 36 - the evening of mission 4 passes midnight without a jump
+  ---
+  duration_ms: 0.233374
+  type: 'test'
+  ...
+# Subtest: indoors, 2: the lens is calm
+ok 37 - indoors, 2: the lens is calm
+  ---
+  duration_ms: 7005.085268
+  type: 'test'
+  ...
+# Subtest: indoors, 9: the lens is calm
+ok 38 - indoors, 9: the lens is calm
+  ---
+  duration_ms: 10493.958725
+  type: 'test'
+  ...
+# Subtest: indoors, 12: the lens is calm
+ok 39 - indoors, 12: the lens is calm
+  ---
+  duration_ms: 4278.129335
+  type: 'test'
+  ...
+# Subtest: indoors, arba: the lens is calm
+ok 40 - indoors, arba: the lens is calm
+  ---
+  duration_ms: 5269.444142
+  type: 'test'
+  ...
+# Subtest: the lens knows the same open doors as the houses
+ok 41 - the lens knows the same open doors as the houses
+  ---
+  duration_ms: 9.831856
+  type: 'test'
+  ...
+# Subtest: a leaf stops a line only where it stands
+ok 42 - a leaf stops a line only where it stands
+  ---
+  duration_ms: 0.547615
+  type: 'test'
+  ...
+# Subtest: with room behind him the lens is where it was
+ok 43 - with room behind him the lens is where it was
+  ---
+  duration_ms: 149.841846
+  type: 'test'
+  ...
+# Subtest: a wall at his back: the lens goes round him and up, keeps its distance, and what he looks at stays in the picture
+ok 44 - a wall at his back: the lens goes round him and up, keeps its distance, and what he looks at stays in the picture
+  ---
+  duration_ms: 561.092076
+  type: 'test'
+  ...
+# Subtest: a low wall and a car roof between them: the lens rises until it sees his hips, and comes down again
+ok 45 - a low wall and a car roof between them: the lens rises until it sees his hips, and comes down again
+  ---
+  duration_ms: 53.274417
+  type: 'test'
+  ...
+# Subtest: a horse before the lens: it comes in front of it, and for a friend it stays where it is
+ok 46 - a horse before the lens: it comes in front of it, and for a friend it stays where it is
+  ---
+  duration_ms: 108.495906
+  type: 'test'
+  ...
+# Subtest: a scene lifts the view as far as it needs, softly, and his head stays in the lower third
+ok 47 - a scene lifts the view as far as it needs, softly, and his head stays in the lower third
+  ---
+  duration_ms: 49.480547
+  type: 'test'
+  ...
+# Subtest: when the scene is over the view comes down again by itself
+ok 48 - when the scene is over the view comes down again by itself
+  ---
+  duration_ms: 101.658776
+  type: 'test'
+  ...
+# Subtest: whoever moves the mouse has the view at once, and keeps it when the scene is over
+ok 49 - whoever moves the mouse has the view at once, and keeps it when the scene is over
+  ---
+  duration_ms: 90.349026
+  type: 'test'
+  ...
+# Subtest: under a ceiling the view stays low
+ok 50 - under a ceiling the view stays low
+  ---
+  duration_ms: 33.914626
+  type: 'test'
+  ...
+# Subtest: in the rows of a stand the lens is over the seats behind him and not under them, and he stays in the picture
+ok 51 - in the rows of a stand the lens is over the seats behind him and not under them, and he stays in the picture
+  ---
+  duration_ms: 127.37121
+  type: 'test'
+  ...
+# Subtest: coming down a stairwell the lens is not raised: with the next flight over it, it would look down on his cap
+ok 52 - coming down a stairwell the lens is not raised: with the next flight over it, it would look down on his cap
+  ---
+  duration_ms: 38.390261
+  type: 'test'
+  ...
+# Subtest: who runs keeps the ground in the picture: no scene tilts the view by more than five degrees
+ok 53 - who runs keeps the ground in the picture: no scene tilts the view by more than five degrees
+  ---
+  duration_ms: 602.211302
+  type: 'test'
+  ...
+# Subtest: what gives way under his own feet does not send the lens up over his head, and what falls further off is looked down at
+ok 54 - what gives way under his own feet does not send the lens up over his head, and what falls further off is looked down at
+  ---
+  duration_ms: 236.963541
+  type: 'test'
+  ...
+# Subtest: a thing over his head does not swing the view round when he runs beneath it
+ok 55 - a thing over his head does not swing the view round when he runs beneath it
+  ---
+  duration_ms: 88.066643
+  type: 'test'
+  ...
+# Subtest: a scene behind him comes into the picture within a second and a half, and his way stays straight
+ok 56 - a scene behind him comes into the picture within a second and a half, and his way stays straight
+  ---
+  duration_ms: 70.53068
+  type: 'test'
+  ...
+# Subtest: the hand on the mouse takes the way back into the view
+ok 57 - the hand on the mouse takes the way back into the view
+  ---
+  duration_ms: 58.782762
+  type: 'test'
+  ...
+# Subtest: a lens that stands apart shows him and what falls behind him, and his way does not turn round
+ok 58 - a lens that stands apart shows him and what falls behind him, and his way does not turn round
+  ---
+  duration_ms: 108.170742
+  type: 'test'
+  ...
+# Subtest: and the hand on the mouse gets it back at once
+ok 59 - and the hand on the mouse gets it back at once
+  ---
+  duration_ms: 38.894472
+  type: 'test'
+  ...
+# Subtest: a thin bar across his back: the lens goes up a little, and a thick wall is still a wall
+ok 60 - a thin bar across his back: the lens goes up a little, and a thick wall is still a wall
+  ---
+  duration_ms: 84.457629
+  type: 'test'
+  ...
+# Subtest: he begins to aim beside a wall: the crosshair stays on what it was on, and the hand has it
+ok 61 - he begins to aim beside a wall: the crosshair stays on what it was on, and the hand has it
+  ---
+  duration_ms: 161.969333
+  type: 'test'
+  ...
+# Subtest: in the open the picture begins 0.9 m before the lens, beside a wall in front of the wall, and never in him
+ok 62 - in the open the picture begins 0.9 m before the lens, beside a wall in front of the wall, and never in him
+  ---
+  duration_ms: 92.173731
+  type: 'test'
+  ...
+# Subtest: he climbs on the rail of a balcony: the lens stays under what hangs from the ceiling, and he stays in the picture
+ok 63 - he climbs on the rail of a balcony: the lens stays under what hangs from the ceiling, and he stays in the picture
+  ---
+  duration_ms: 64.171246
+  type: 'test'
+  ...
+# Subtest: in a corner with walls on three sides, not aiming: the lens does not hang so steeply over him that he is out of the picture
+ok 64 - in a corner with walls on three sides, not aiming: the lens does not hang so steeply over him that he is out of the picture
+  ---
+  duration_ms: 199.073106
+  type: 'test'
+  ...
+# Subtest: a wall close behind him is left out of the picture, but never a part of him with it
+ok 65 - a wall close behind him is left out of the picture, but never a part of him with it
+  ---
+  duration_ms: 155.993199
+  type: 'test'
+  ...
+# Subtest: a mission that has put the lens somewhere itself keeps it there through a big blow, and what stands before the falling thing still goes away
+ok 66 - a mission that has put the lens somewhere itself keeps it there through a big blow, and what stands before the falling thing still goes away
+  ---
+  duration_ms: 148.249196
+  type: 'test'
+  ...
+# Subtest: along the front of a siege tower the lens at his shoulder stands before its boards and not among them
+ok 67 - along the front of a siege tower the lens at his shoulder stands before its boards and not among them
+  ---
+  duration_ms: 1890.403561
+  type: 'test'
+  ...
+# Subtest: restoring a checkpoint lets the same falling tower enter the picture again
+ok 68 - restoring a checkpoint lets the same falling tower enter the picture again
+  ---
+  duration_ms: 284.649025
+  type: 'test'
+  ...
+# Subtest: what comes nearer than 1.2 m to the lens is gone within 0.15 s, wholly, and comes back only further out
+ok 69 - what comes nearer than 1.2 m to the lens is gone within 0.15 s, wholly, and comes back only further out
+  ---
+  duration_ms: 1.342707
+  type: 'test'
+  ...
+# Subtest: never half for longer than it takes, however he moves at the border
+ok 70 - never half for longer than it takes, however he moves at the border
+  ---
+  duration_ms: 11.688459
+  type: 'test'
+  ...
+# Subtest: somebody between the lens and him hides him, somebody beside, behind or under the line does not
+ok 71 - somebody between the lens and him hides him, somebody beside, behind or under the line does not
+  ---
+  duration_ms: 0.308421
+  type: 'test'
+  ...
+# Subtest: a car: how near its side is, and whether it hides his chest and head, turned and tipped as it stands
+ok 72 - a car: how near its side is, and whether it hides his chest and head, turned and tipped as it stands
+  ---
+  duration_ms: 0.473144
+  type: 'test'
+  ...
+# Subtest: a broad tree hides him as soon as its near side is before him, a thin one only with its middle
+ok 73 - a broad tree hides him as soon as its near side is before him, a thin one only with its middle
+  ---
+  duration_ms: 0.115967
+  type: 'test'
+  ...
+# Subtest: a horse between the lens and him counts over its whole length, and a dog only if it is before his chest
+ok 74 - a horse between the lens and him counts over its whole length, and a dog only if it is before his chest
+  ---
+  duration_ms: 0.437511
+  type: 'test'
+  ...
+# Subtest: while he lies there a man is in the way with his shield, his hat and the roll on his back, and hips and head both count
+ok 75 - while he lies there a man is in the way with his shield, his hat and the roll on his back, and hips and head both count
+  ---
+  duration_ms: 0.245087
+  type: 'test'
+  ...
+# Subtest: who mills about before the lens does not come and go
+ok 76 - who mills about before the lens does not come and go
+  ---
+  duration_ms: 0.186427
+  type: 'test'
+  ...
+# Subtest: the crowds of the stage know where the player is, or nobody in them goes out of the way of the lens
+ok 77 - the crowds of the stage know where the player is, or nobody in them goes out of the way of the lens
+  ---
+  duration_ms: 58.297674
+  type: 'test'
+  ...
+# Subtest: something large comes down behind them: whoever stands before it goes away, right before the lens, and whoever stands beside that line stays
+ok 78 - something large comes down behind them: whoever stands before it goes away, right before the lens, and whoever stands beside that line stays
+  ---
+  duration_ms: 0.589921
+  type: 'test'
+  ...
+# Subtest: he lies there and a dog or a man runs across: gone before it covers him, and who only stands there or runs elsewhere is not
+ok 79 - he lies there and a dog or a man runs across: gone before it covers him, and who only stands there or runs elsewhere is not
+  ---
+  duration_ms: 18.995815
+  type: 'test'
+  ...
+# Subtest: the car or the horse at his hips stays while he falls and lies, and the one that hit him wherever it goes on to
+ok 80 - the car or the horse at his hips stays while he falls and lies, and the one that hit him wherever it goes on to
+  ---
+  duration_ms: 0.261753
+  type: 'test'
+  ...
+# Subtest: what hit him is never gone: half clear at most, with its shadow, and whole again once it hides him no more
+ok 81 - what hit him is never gone: half clear at most, with its shadow, and whole again once it hides him no more
+  ---
+  duration_ms: 0.162929
+  type: 'test'
+  ...
+# Subtest: a horse or a car that will run into him is known more than half a second before the touch, one that stands, passes by or rides away is not
+ok 82 - a horse or a car that will run into him is known more than half a second before the touch, one that stands, passes by or rides away is not
+  ---
+  duration_ms: 1.223983
+  type: 'test'
+  ...
+# Subtest: whatever strikes him is whole until the two are apart; only if it stands against him for long it may go half clear
+ok 83 - whatever strikes him is whole until the two are apart; only if it stands against him for long it may go half clear
+  ---
+  duration_ms: 0.177795
+  type: 'test'
+  ...
+# Subtest: does it come through the lens, or between the lens and him, on its way to him? From behind it does, from the side it only comes to him, and from before him it rides on through the lens
+ok 84 - does it come through the lens, or between the lens and him, on its way to him? From behind it does, from the side it only comes to him, and from before him it rides on through the lens
+  ---
+  duration_ms: 8.798409
+  type: 'test'
+  ...
+# Subtest: he lies on the bonnet: seen over it, and not over the roof
+ok 85 - he lies on the bonnet: seen over it, and not over the roof
+  ---
+  duration_ms: 0.384444
+  type: 'test'
+  ...
+# Subtest: what has gone for the lens takes its shadow with it, and what is there has one
+ok 86 - what has gone for the lens takes its shadow with it, and what is there has one
+  ---
+  duration_ms: 0.22181
+  type: 'test'
+  ...
+# Subtest: who sways in and out of the line stays gone between two sways, and is back soon after he has left it
+ok 87 - who sways in and out of the line stays gone between two sways, and is back soon after he has left it
+  ---
+  duration_ms: 0.242492
+  type: 'test'
+  ...
+# Subtest: the car that hit him turns half clear before it covers him, and not when it stands beside him or drives away
+ok 88 - the car that hit him turns half clear before it covers him, and not when it stands beside him or drives away
+  ---
+  duration_ms: 0.34968
+  type: 'test'
+  ...
+# Subtest: the lens in the horse that struck him: it goes before the lens is in it, not when it only passes beside the lens
+ok 89 - the lens in the horse that struck him: it goes before the lens is in it, not when it only passes beside the lens
+  ---
+  duration_ms: 0.37236
+  type: 'test'
+  ...
+# Subtest: a friend who is moved is hidden by a blink only if this lens shows him
+ok 90 - a friend who is moved is hidden by a blink only if this lens shows him
+  ---
+  duration_ms: 2.170312
+  type: 'test'
+  ...
+# Subtest: through a door with the view swinging round the picture never begins in the wall, and the lens leaps no further for it
+ok 91 - through a door with the view swinging round the picture never begins in the wall, and the lens leaps no further for it
+  ---
+  duration_ms: 2407.77139
+  type: 'test'
+  ...
+# Subtest: a slab is as thick as it is drawn, and a door that stands open counts
+ok 92 - a slab is as thick as it is drawn, and a door that stands open counts
+  ---
+  duration_ms: 0.298126
+  type: 'test'
+  ...
+# Subtest: a car with somebody in it, a soldier, a horse, one of the stage; and the ground, but not in a cellar
+ok 93 - a car with somebody in it, a soldier, a horse, one of the stage; and the ground, but not in a cellar
+  ---
+  duration_ms: 0.256043
+  type: 'test'
+  ...
+# Subtest: past the end of a wall the lens steps aside once and not to and fro
+ok 94 - past the end of a wall the lens steps aside once and not to and fro
+  ---
+  duration_ms: 13991.46157
+  type: 'test'
+  ...
+# Subtest: wherever it comes down round him, he and it are in the picture for its three seconds, without a whirl
+ok 95 - wherever it comes down round him, he and it are in the picture for its three seconds, without a whirl
+  ---
+  duration_ms: 100.636037
+  type: 'test'
+  ...
+# Subtest: the same on slow and on fast screens
+ok 96 - the same on slow and on fast screens
+  ---
+  duration_ms: 73.640029
+  type: 'test'
+  ...
+# Subtest: the usual lens sees both already: it stays
+ok 97 - the usual lens sees both already: it stays
+  ---
+  duration_ms: 7.547219
+  type: 'test'
+  ...
+# Subtest: afterwards the usual lens has the picture back, softly
+ok 98 - afterwards the usual lens has the picture back, softly
+  ---
+  duration_ms: 15.653416
+  type: 'test'
+  ...
+# Subtest: his mouse wins: the picture turns by just as much, at once, and far enough it is his again
+ok 99 - his mouse wins: the picture turns by just as much, at once, and far enough it is his again
+  ---
+  duration_ms: 32.792391
+  type: 'test'
+  ...
+# Subtest: he aims: it is not turned for him, and one that was is his at once
+ok 100 - he aims: it is not turned for him, and one that was is his at once
+  ---
+  duration_ms: 31.482356
+  type: 'test'
+  ...
+# Subtest: while he shoots from the hip the picture stays where he points it
+ok 101 - while he shoots from the hip the picture stays where he points it
+  ---
+  duration_ms: 16.614249
+  type: 'test'
+  ...
+# Subtest: a wall behind him: it finds a place on his side of it
+ok 102 - a wall behind him: it finds a place on his side of it
+  ---
+  duration_ms: 16.697618
+  type: 'test'
+  ...
+# Subtest: only what is large: a tower, a floor, a mast, no plank and no shutter
+ok 103 - only what is large: a tower, a floor, a mast, no plank and no shutter
+  ---
+  duration_ms: 0.513339
+  type: 'test'
+  ...
+# Subtest: he runs along a mast in lengths: when it sinks by a metre under him the length beside him is nothing to look at, and what comes down past it is
+ok 104 - he runs along a mast in lengths: when it sinks by a metre under him the length beside him is nothing to look at, and what comes down past it is
+  ---
+  duration_ms: 85.506965
+  type: 'test'
+  ...
+# Subtest: while there is room for it he is in the picture down to his soles, and the thing no less for that
+ok 105 - while there is room for it he is in the picture down to his soles, and the thing no less for that
+  ---
+  duration_ms: 89.40224
+  type: 'test'
+  ...
+# Subtest: what a mission calls scenery in its moment the lens leaves alone, and the same piece elsewhere it does not
+ok 106 - what a mission calls scenery in its moment the lens leaves alone, and the same piece elsewhere it does not
+  ---
+  duration_ms: 1.536576
+  type: 'test'
+  ...
+# Falcon: the older drawing stays. Error: Missing asset (404)
+# Subtest: whatever way it takes, it goes round the lens in an arc and without a jump
+ok 107 - whatever way it takes, it goes round the lens in an arc and without a jump
+  ---
+  duration_ms: 41.490897
+  type: 'test'
+  ...
+# Subtest: without the files it says so, and the drawing in ordnance.ts is used
+ok 108 - without the files it says so, and the drawing in ordnance.ts is used
+  ---
+  duration_ms: 1.682163
+  type: 'test'
+  ...
+# Subtest: a whole dive: no corner nearer than 40 cm, no frame in which it jumps, one mesh for each bird
+ok 109 - a whole dive: no corner nearer than 40 cm, no frame in which it jumps, one mesh for each bird # SKIP not built here
+  ---
+  duration_ms: 0.109689
+  type: 'test'
+  ...
+# Subtest: the shape: at most 3200 triangles, and about 45 cm by a metre
+ok 110 - the shape: at most 3200 triangles, and about 45 cm by a metre # SKIP not built here
+  ---
+  duration_ms: 0.073599
+  type: 'test'
+  ...
+# Subtest: no grass, bush, trunk or branch inside any building
+ok 111 - no grass, bush, trunk or branch inside any building # SKIP no town on this machine
+  ---
+  duration_ms: 2.024622
+  type: 'test'
+  ...
+# Subtest: the grass around the camera knows the same mark
+ok 112 - the grass around the camera knows the same mark
+  ---
+  duration_ms: 1.256627
+  type: 'test'
+  ...
+# Subtest: while one plays, a large program is built beside the game: nobody waits for it, and its thing appears when it is there
+ok 113 - while one plays, a large program is built beside the game: nobody waits for it, and its thing appears when it is there
+  ---
+  duration_ms: 3.628236
+  type: 'test'
+  ...
+# Subtest: going back to a checkpoint makes a house whole without building it again
+ok 114 - going back to a checkpoint makes a house whole without building it again
+  ---
+  duration_ms: 853.587811
+  type: 'test'
+  ...
+# Small things: the older drawings stay. Error: Missing asset (404)
+# Subtest: without the files everything is still drawn, by the older drawings
+ok 115 - without the files everything is still drawn, by the older drawings
+  ---
+  duration_ms: 50.046099
+  type: 'test'
+  ...
+# Subtest: the file: known names, sound numbers, at most 3000 triangles and two coarser steps
+ok 116 - the file: known names, sound numbers, at most 3000 triangles and two coarser steps # SKIP not built here
+  ---
+  duration_ms: 0.203205
+  type: 'test'
+  ...
+# Subtest: what lies about has the place and size of its drawing
+ok 117 - what lies about has the place and size of its drawing # SKIP not built here
+  ---
+  duration_ms: 0.085951
+  type: 'test'
+  ...
+# Subtest: with the files every kind has its model, near and far
+ok 118 - with the files every kind has its model, near and far # SKIP not built here
+  ---
+  duration_ms: 0.069218
+  type: 'test'
+  ...
+# Subtest: a flame is as large as what feeds it, and stands at its foot
+ok 119 - a flame is as large as what feeds it, and stands at its foot
+  ---
+  duration_ms: 8.3237
+  type: 'test'
+  ...
+# Subtest: where the wood is gone only embers lie on the ground, and far up nothing is drawn
+ok 120 - where the wood is gone only embers lie on the ground, and far up nothing is drawn
+  ---
+  duration_ms: 6.252588
+  type: 'test'
+  ...
+# Subtest: what bursts in the air burns on the ground
+ok 121 - what bursts in the air burns on the ground
+  ---
+  duration_ms: 1.593434
+  type: 'test'
+  ...
+# Subtest: a fire of a mission stays on its tower, and goes with it
+ok 122 - a fire of a mission stays on its tower, and goes with it
+  ---
+  duration_ms: 6.156415
+  type: 'test'
+  ...
+# Subtest: a bed keeps its soil up to the edge of the path
+ok 123 - a bed keeps its soil up to the edge of the path
+  ---
+  duration_ms: 1.178984
+  type: 'test'
+  ...
+# Subtest: two soils change over in steps, and all shares together are never more than one
+ok 124 - two soils change over in steps, and all shares together are never more than one
+  ---
+  duration_ms: 4.586071
+  type: 'test'
+  ...
+# Subtest: one single bed point stays a bed
+ok 125 - one single bed point stays a bed
+  ---
+  duration_ms: 0.260043
+  type: 'test'
+  ...
+# Subtest: gravel lies at the foot of a slope of leaves and not on it
+ok 126 - gravel lies at the foot of a slope of leaves and not on it
+  ---
+  duration_ms: 0.186733
+  type: 'test'
+  ...
+# Subtest: paving alone has no soil
+ok 127 - paving alone has no soil
+  ---
+  duration_ms: 0.814424
+  type: 'test'
+  ...
+# Subtest: the solo player hears the steel door remark once in their own voice
+ok 128 - the solo player hears the steel door remark once in their own voice
+  ---
+  duration_ms: 2.223006
+  type: 'test'
+  ...
+# Subtest: in company the closest standing friend still calls from the scene
+ok 129 - in company the closest standing friend still calls from the scene
+  ---
+  duration_ms: 0.348858
+  type: 'test'
+  ...
+# Subtest: one man leaves a trace, a column bares the ground, and it never overflows
+ok 130 - one man leaves a trace, a column bares the ground, and it never overflows
+  ---
+  duration_ms: 38.267353
+  type: 'test'
+  ...
+# Subtest: the map remembers what the window has left, and a new start heals it
+ok 131 - the map remembers what the window has left, and a new start heals it
+  ---
+  duration_ms: 32.874232
+  type: 'test'
+  ...
+# Subtest: nobody begins before the sentence before him is over
+ok 132 - nobody begins before the sentence before him is over
+  ---
+  duration_ms: 5.209611
+  type: 'test'
+  ...
+# Subtest: a line has a moment and dies with it, but an answer waits a little longer than a remark
+ok 133 - a line has a moment and dies with it, but an answer waits a little longer than a remark
+  ---
+  duration_ms: 13.541393
+  type: 'test'
+  ...
+# Subtest: whoever shouts comes into a sentence, after a second, and not into another shout
+ok 134 - whoever shouts comes into a sentence, after a second, and not into another shout
+  ---
+  duration_ms: 0.821068
+  type: 'test'
+  ...
+# Subtest: the picture has four seconds in which nobody speaks, unless he must
+ok 135 - the picture has four seconds in which nobody speaks, unless he must
+  ---
+  duration_ms: 19.391646
+  type: 'test'
+  ...
+# Subtest: what he has to know comes first and is not lost
+ok 136 - what he has to know comes first and is not lost
+  ---
+  duration_ms: 0.766121
+  type: 'test'
+  ...
+# Subtest: the same words are not said again at once, and a restart silences everybody
+ok 137 - the same words are not said again at once, and a restart silences everybody
+  ---
+  duration_ms: 40.953296
+  type: 'test'
+  ...
+# Subtest: mission 5: the coat is on from the peg until something gives him away, and can be fetched again
+ok 138 - mission 5: the coat is on from the peg until something gives him away, and can be fetched again
+  ---
+  duration_ms: 6.004921
+  type: 'test'
+  ...
+# Subtest: mission 7: with the signal everybody knows who has the jacket, without it whoever stood at the hook keeps it
+ok 139 - mission 7: with the signal everybody knows who has the jacket, without it whoever stood at the hook keeps it
+  ---
+  duration_ms: 0.46442
+  type: 'test'
+  ...
+# Subtest: mission 8: crown, sash and tree follow their props, everybody else has a jacket on, also for whoever joins late
+ok 140 - mission 8: crown, sash and tree follow their props, everybody else has a jacket on, also for whoever joins late
+  ---
+  duration_ms: 0.229194
+  type: 'test'
+  ...
+# Subtest: other missions have no wardrobe, and every garment belongs to one that has
+ok 141 - other missions have no wardrobe, and every garment belongs to one that has
+  ---
+  duration_ms: 0.341374
+  type: 'test'
+  ...
+# Subtest: only clothes below a garment are left out: not what sticks out far, not what lies beyond its edge, not a hand
+ok 142 - only clothes below a garment are left out: not what sticks out far, not what lies beyond its edge, not a hand
+  ---
+  duration_ms: 0.416325
+  type: 'test'
+  ...
+# Subtest: garments that are not built here
+ok 143 - garments that are not built here
+  ---
+  duration_ms: 0.09396
+  type: 'test'
+  ...
+# Subtest: coats: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+ok 144 - coats: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+  ---
+  duration_ms: 19058.341813
+  type: 'test'
+  ...
+# Subtest: king: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+ok 145 - king: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+  ---
+  duration_ms: 13409.785555
+  type: 'test'
+  ...
+# Subtest: sergeant: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+ok 146 - sergeant: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+  ---
+  duration_ms: 11370.530085
+  type: 'test'
+  ...
+# Subtest: tree: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+ok 147 - tree: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+  ---
+  duration_ms: 13385.781311
+  type: 'test'
+  ...
+# Subtest: brother: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+ok 148 - brother: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+  ---
+  duration_ms: 15129.445808
+  type: 'test'
+  ...
+# Subtest: vest: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+ok 149 - vest: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+  ---
+  duration_ms: 9032.179541
+  type: 'test'
+  ...
+# Subtest: up a ledge that is near he is seen making the step, no faster than he runs: no leap, over the edge and not through it, and he looks where he should
+ok 150 - up a ledge that is near he is seen making the step, no faster than he runs: no leap, over the edge and not through it, and he looks where he should
+  ---
+  duration_ms: 6.191178
+  type: 'test'
+  ...
+# Subtest: through a wall, too far or into a car the picture closes, and he is there at once
+ok 151 - through a wall, too far or into a car the picture closes, and he is there at once
+  ---
+  duration_ms: 0.353421
+  type: 'test'
+  ...
+# Subtest: a mission that says it in every tick does not hold him up: he is there in time and keeps up with it
+ok 152 - a mission that says it in every tick does not hold him up: he is there in time and keeps up with it
+  ---
+  duration_ms: 7.443979
+  type: 'test'
+  ...
+# Subtest: moved without a word he keeps looking where he looked, and after a checkpoint the picture closes
+ok 153 - moved without a word he keeps looking where he looked, and after a checkpoint the picture closes
+  ---
+  duration_ms: 0.255584
+  type: 'test'
+  ...
+# Subtest: the breach shows the haul when clear and covers a blocked step for at most 150 ms including the fade
+ok 154 - the breach shows the haul when clear and covers a blocked step for at most 150 ms including the fade
+  ---
+  duration_ms: 0.338052
+  type: 'test'
+  ...
+# Subtest: the breach only covers an obstruction and cannot flash again for two seconds
+ok 155 - the breach only covers an obstruction and cannot flash again for two seconds
+  ---
+  duration_ms: 0.135342
+  type: 'test'
+  ...
+# Subtest: missing positions in the breach are no reason to flash the cover
+ok 156 - missing positions in the breach are no reason to flash the cover
+  ---
+  duration_ms: 0.142914
+  type: 'test'
+  ...
+# Subtest: it ends on the ground, not in it, and stays there
+ok 157 - it ends on the ground, not in it, and stays there
+  ---
+  duration_ms: 4.966606
+  type: 'test'
+  ...
+# Subtest: a wall stops it, and it goes down along it; whatever comes from above lies on the roof
+ok 158 - a wall stops it, and it goes down along it; whatever comes from above lies on the roof
+  ---
+  duration_ms: 0.424786
+  type: 'test'
+  ...
+# Subtest: it falls on when what it lies on is gone, and lies flat
+ok 159 - it falls on when what it lies on is gone, and lies flat
+  ---
+  duration_ms: 0.173628
+  type: 'test'
+  ...
+# Subtest: rubble goes down with a floor that drops level at 16 m/s², and none of it is left above
+ok 160 - rubble goes down with a floor that drops level at 16 m/s², and none of it is left above
+  ---
+  duration_ms: 1356.424705
+  type: 'test'
+  ...
+# Subtest: rubble goes down with a floor that drops tipping over at 16 m/s², and none of it is left above
+ok 161 - rubble goes down with a floor that drops tipping over at 16 m/s², and none of it is left above
+  ---
+  duration_ms: 1436.698723
+  type: 'test'
+  ...
+# Subtest: fourteen metres break at three places, unequal, and a short one does not
+ok 162 - fourteen metres break at three places, unequal, and a short one does not
+  ---
+  duration_ms: 0.938922
+  type: 'test'
+  ...
+# Subtest: the parts are the whole: no surface is lost, none is there twice, and the edge has teeth
+ok 163 - the parts are the whole: no surface is lost, none is there twice, and the edge has teeth
+  ---
+  duration_ms: 66.803877
+  type: 'test'
+  ...
+# Subtest: before the blow it is whole, then the end that struck first gives first, and all of it sinks and nothing rises
+ok 164 - before the blow it is whole, then the end that struck first gives first, and all of it sinks and nothing rises
+  ---
+  duration_ms: 11.024753
+  type: 'test'
+  ...
+# Subtest: down is down, also for a piece that lies on its back
+ok 165 - down is down, also for a piece that lies on its back
+  ---
+  duration_ms: 0.246163
+  type: 'test'
+  ...
+# Subtest: the pieces of the missions: whatever breaks has parts and edges, in little time
+ok 166 - the pieces of the missions: whatever breaks has parts and edges, in little time
+  ---
+  duration_ms: 2131.989761
+  type: 'test'
+  ...
+# 06-home-court span: 3 breaks over 16.0 m, 2920 triangles, +4293 vertices, edges 0/0/0/0, blows 4.9 6.6, 123 ms (drawing it: 40)
+# 06-home-court board: 2 breaks over 6.1 m, 3380 triangles, +955 vertices, edges 0/0/0, blows 4.6 12.8 16.5 17.2 24.0, 31 ms (drawing it: 21)
+# 06-home-court torn: 1 breaks over 5.0 m, 560 triangles, +280 vertices, edges 0/0, blows 1.8 8.9 12.8, 2 ms (drawing it: 1)
+# 06-home-court rowsSouth: 2 breaks over 6.4 m, 108 triangles, +475 vertices, edges 0/0/0, blows 5.4, 3 ms (drawing it: 6)
+# 06-home-court rowsNorth: 2 breaks over 6.4 m, 108 triangles, +286 vertices, edges 0/0/0, blows 5.4, 2 ms (drawing it: 0)
+# 09-top-down half: 3 breaks over 27.4 m, 10992 triangles, +3684 vertices, edges 6436/12648/12548/6728, blows 4.4 7.9 11.1 15.8 49.6, 245 ms (drawing it: 85)
+# 09-top-down things: 3 breaks over 27.4 m, 0 triangles, +0 vertices, edges 0/0/0/0, blows 49.6, 13 ms (drawing it: 0)
+# 16-first-day walk: 1 breaks over 4.6 m, 1872 triangles, +966 vertices, edges 0/0, blows 1.3, 11 ms (drawing it: 11)
+# Subtest: it breaks when it is struck hard, and never if its author says that it stays whole
+ok 167 - it breaks when it is struck hard, and never if its author says that it stays whole
+  ---
+  duration_ms: 0.440911
+  type: 'test'
+  ...
+# Subtest: on the ground it breaks and does not sink into it, over a hole it goes all the way
+ok 168 - on the ground it breaks and does not sink into it, over a hole it goes all the way
+  ---
+  duration_ms: 6.498291
+  type: 'test'
+  ...
+# Subtest: mission 6: father and daughter, and the two with the ring, really hold each other
+ok 169 - mission 6: father and daughter, and the two with the ring, really hold each other
+  ---
+  duration_ms: 116.28903
+  type: 'test'
+  ...
+# Subtest: mission 8: one trembles in the bus and the neighbour holds them, beside each other
+ok 170 - mission 8: one trembles in the bus and the neighbour holds them, beside each other
+  ---
+  duration_ms: 7.99833
+  type: 'test'
+  ...
+# Subtest: mission 9: Lena and her brother embrace before both of them get into the van
+ok 171 - mission 9: Lena and her brother embrace before both of them get into the van
+  ---
+  duration_ms: 266.977695
+  type: 'test'
+  ...
+# Subtest: mission 9: without him she looks after their man and then gets in, and who joins late sees them sitting
+ok 172 - mission 9: without him she looks after their man and then gets in, and who joins late sees them sitting
+  ---
+  duration_ms: 115.184024
+  type: 'test'
+  ...
+# Subtest: mission 2: Rosa runs to meet Ines, holds her, and both go to the table
+ok 173 - mission 2: Rosa runs to meet Ines, holds her, and both go to the table
+  ---
+  duration_ms: 245.837661
+  type: 'test'
+  ...
+# Subtest: mission 2: if a car has brought her to the table, Rosa takes the two steps
+ok 174 - mission 2: if a car has brought her to the table, Rosa takes the two steps
+  ---
+  duration_ms: 156.631218
+  type: 'test'
+  ...
+# rehearsal 24.3 ms, one picture 0.038 ms
+# Subtest: all of them run, and come to a stop where it is over
+ok 175 - all of them run, and come to a stop where it is over
+  ---
+  duration_ms: 244.737221
+  type: 'test'
+  ...
+# Subtest: at most one in five freezes, somebody falls and is pulled up, and nobody stays behind
+ok 176 - at most one in five freezes, somebody falls and is pulled up, and nobody stays behind
+  ---
+  duration_ms: 580.279656
+  type: 'test'
+  ...
+# Subtest: nobody is faster than a sprinter, jumps, or runs through others
+ok 177 - nobody is faster than a sprinter, jumps, or runs through others
+  ---
+  duration_ms: 157.640386
+  type: 'test'
+  ...
+# Subtest: they stay on the ways that are free
+ok 178 - they stay on the ways that are free
+  ---
+  duration_ms: 55.522942
+  type: 'test'
+  ...
+# Subtest: the same for everybody: whatever the order of the list, and whenever somebody joins
+ok 179 - the same for everybody: whatever the order of the list, and whenever somebody joins
+  ---
+  duration_ms: 75.458565
+  type: 'test'
+  ...
+# Subtest: thirty people are rehearsed in a moment and then cost nothing
+ok 180 - thirty people are rehearsed in a moment and then cost nothing
+  ---
+  duration_ms: 340.769023
+  type: 'test'
+  ...
+# Subtest: they stop where it is over, also when the way goes on, and nobody pushes for a place
+ok 181 - they stop where it is over, also when the way goes on, and nobody pushes for a place
+  ---
+  duration_ms: 432.444713
+  type: 'test'
+  ...
+# Subtest: nobody takes the way past the danger if there is another, and helpers come from the same way
+ok 182 - nobody takes the way past the danger if there is another, and helpers come from the same way
+  ---
+  duration_ms: 152.215625
+  type: 'test'
+  ...
+# Small things: the older drawings stay. Error: ENOENT: no such file or directory, open '/root/.cache/kom-run/1226-00030732-58384/tree/assets/built/things/things.bin'
+# Subtest: the people of mission 1 are drawn when the real stage plays the real mission
+ok 183 - the people of mission 1 are drawn when the real stage plays the real mission
+  ---
+  duration_ms: 15056.558909
+  type: 'test'
+  ...
+# 60 people: 1.96 ms a frame
+# Subtest: nobody is on stage twice while somebody else is free, and everybody stays who they are
+ok 184 - nobody is on stage twice while somebody else is free, and everybody stays who they are
+  ---
+  duration_ms: 13.17041
+  type: 'test'
+  ...
+# Subtest: who plays whom does not depend on who was loaded first
+ok 185 - who plays whom does not depend on who was loaded first
+  ---
+  duration_ms: 0.499381
+  type: 'test'
+  ...
+# Subtest: whoever has to sprint is young enough for it, however many they are
+ok 186 - whoever has to sprint is young enough for it, however many they are
+  ---
+  duration_ms: 0.609316
+  type: 'test'
+  ...
+# Subtest: people who only wait do not move alike and do not stand still
+ok 187 - people who only wait do not move alike and do not stand still
+  ---
+  duration_ms: 177.393165
+  type: 'test'
+  ...
+# Subtest: a body keeps its place when the player walks round it, and only the head follows from near by
+ok 188 - a body keeps its place when the player walks round it, and only the head follows from near by
+  ---
+  duration_ms: 91.623033
+  type: 'test'
+  ...
+# Subtest: whoever says something to a player behind him turns round, and afterwards back again
+ok 189 - whoever says something to a player behind him turns round, and afterwards back again
+  ---
+  duration_ms: 287.930485
+  type: 'test'
+  ...
+# Subtest: with a fire to one side most heads are turned to it most of the time
+ok 190 - with a fire to one side most heads are turned to it most of the time
+  ---
+  duration_ms: 485.323774
+  type: 'test'
+  ...
+# Subtest: a bang near by makes everybody start, one far away does not
+ok 191 - a bang near by makes everybody start, one far away does not
+  ---
+  duration_ms: 38.223581
+  type: 'test'
+  ...
+# Subtest: somebody running past is let through
+ok 192 - somebody running past is let through
+  ---
+  duration_ms: 8.329149
+  type: 'test'
+  ...
+# Subtest: two who hug stand close and face each other, wherever the mission put them
+ok 193 - two who hug stand close and face each other, wherever the mission put them
+  ---
+  duration_ms: 0.657069
+  type: 'test'
+  ...
+# Subtest: in every pose the feet or the seat are on the ground, in every size
+ok 194 - in every pose the feet or the seat are on the ground, in every size
+  ---
+  duration_ms: 973.133465
+  type: 'test'
+  ...
+# Subtest: sixty people cost the processor little
+ok 195 - sixty people cost the processor little
+  ---
+  duration_ms: 414.053771
+  type: 'test'
+  ...
+# Subtest: for the XPS people become coarse beyond ten metres, and do not flicker at the border
+ok 196 - for the XPS people become coarse beyond ten metres, and do not flicker at the border
+  ---
+  duration_ms: 55.943671
+  type: 'test'
+  ...
+# Subtest: one pulls the other along and the hands meet, standing and running, whoever they are
+ok 197 - one pulls the other along and the hands meet, standing and running, whoever they are
+  ---
+  duration_ms: 254.617756
+  type: 'test'
+  ...
+# Subtest: whoever films sees the picture, and the fingers are round the phone
+ok 198 - whoever films sees the picture, and the fingers are round the phone
+  ---
+  duration_ms: 4.156923
+  type: 'test'
+  ...
+# Subtest: whoever has given up does not look up at a bang
+ok 199 - whoever has given up does not look up at a bang
+  ---
+  duration_ms: 29.767441
+  type: 'test'
+  ...
+# Subtest: whoever pushes has both hands on the car, and whoever learns lines holds the script
+ok 200 - whoever pushes has both hands on the car, and whoever learns lines holds the script
+  ---
+  duration_ms: 28.124551
+  type: 'test'
+  ...
+# Subtest: whoever shakes trembles, and does not stop
+ok 201 - whoever shakes trembles, and does not stop
+  ---
+  duration_ms: 40.121011
+  type: 'test'
+  ...
+# Subtest: who sleeps has the head on the shoulder beside them, with the eyes shut
+ok 202 - who sleeps has the head on the shoulder beside them, with the eyes shut
+  ---
+  duration_ms: 48.217035
+  type: 'test'
+  ...
+# Subtest: whoever tears bread has it in the hands, and a roar above only lifts the head
+ok 203 - whoever tears bread has it in the hands, and a roar above only lifts the head
+  ---
+  duration_ms: 39.142065
+  type: 'test'
+  ...
+# Subtest: a fright takes everybody down within half a second, but not all in the same moment
+ok 204 - a fright takes everybody down within half a second, but not all in the same moment
+  ---
+  duration_ms: 73.988356
+  type: 'test'
+  ...
+# Subtest: ten who flee run in at least four ways, and the foot on the ground stays there
+ok 205 - ten who flee run in at least four ways, and the foot on the ground stays there
+  ---
+  duration_ms: 178.772289
+  type: 'test'
+  ...
+# Subtest: one is pulled up by another: the hands meet, and the head of one is not in the legs of the other
+ok 206 - one is pulled up by another: the hands meet, and the head of one is not in the legs of the other
+  ---
+  duration_ms: 87.391979
+  type: 'test'
+  ...
+# Subtest: who stumbles is on hands and knees after 0.7 seconds and stays there
+ok 207 - who stumbles is on hands and knees after 0.7 seconds and stays there
+  ---
+  duration_ms: 10.585945
+  type: 'test'
+  ...
+# Subtest: whoever carries something has both hands under it, on the way and standing still
+ok 208 - whoever carries something has both hands under it, on the way and standing still
+  ---
+  duration_ms: 61.27384
+  type: 'test'
+  ...
+# Subtest: from the bark of the dogs on he does something new every few seconds, and nothing jumps
+ok 209 - from the bark of the dogs on he does something new every few seconds, and nothing jumps
+  ---
+  duration_ms: 11.75625
+  type: 'test'
+  ...
+# Subtest: at the horn the mug falls from where he held it and stays on the floor
+ok 210 - at the horn the mug falls from where he held it and stays on the floor
+  ---
+  duration_ms: 9.458377
+  type: 'test'
+  ...
+# Subtest: the mug stays in his hand, on the way round and up to the mouth
+ok 211 - the mug stays in his hand, on the way round and up to the mouth
+  ---
+  duration_ms: 4399.939731
+  type: 'test'
+  ...
+# Subtest: no shape of rubble is a box
+ok 212 - no shape of rubble is a box
+  ---
+  duration_ms: 137.862987
+  type: 'test'
+  ...
+# Subtest: every shape stays inside its place, so that neighbours fit
+ok 213 - every shape stays inside its place, so that neighbours fit
+  ---
+  duration_ms: 78.773746
+  type: 'test'
+  ...
+# Subtest: concrete breaks into at least 5 shapes, large and small
+ok 214 - concrete breaks into at least 5 shapes, large and small
+  ---
+  duration_ms: 31.909303
+  type: 'test'
+  ...
+# Subtest: a floor breaks into at least 5 shapes, large and small
+ok 215 - a floor breaks into at least 5 shapes, large and small
+  ---
+  duration_ms: 27.569947
+  type: 'test'
+  ...
+# Subtest: plaster breaks into at least 5 shapes, large and small
+ok 216 - plaster breaks into at least 5 shapes, large and small
+  ---
+  duration_ms: 5.527091
+  type: 'test'
+  ...
+# Subtest: brick breaks into at least 5 shapes, large and small
+ok 217 - brick breaks into at least 5 shapes, large and small
+  ---
+  duration_ms: 5.449929
+  type: 'test'
+  ...
+# Subtest: timber breaks into at least 4 shapes, large and small
+ok 218 - timber breaks into at least 4 shapes, large and small
+  ---
+  duration_ms: 1.548662
+  type: 'test'
+  ...
+# Subtest: a post breaks into at least 3 shapes, large and small
+ok 219 - a post breaks into at least 3 shapes, large and small
+  ---
+  duration_ms: 0.245222
+  type: 'test'
+  ...
+# Subtest: sheet metal breaks into at least 3 shapes, large and small
+ok 220 - sheet metal breaks into at least 3 shapes, large and small
+  ---
+  duration_ms: 0.740537
+  type: 'test'
+  ...
+# Subtest: a rail breaks into at least 3 shapes, large and small
+ok 221 - a rail breaks into at least 3 shapes, large and small
+  ---
+  duration_ms: 0.457028
+  type: 'test'
+  ...
+# Subtest: what flies from a blow breaks like its material, too
+ok 222 - what flies from a blow breaks like its material, too
+  ---
+  duration_ms: 85.652505
+  type: 'test'
+  ...
+# Subtest: the things on a floor that tips have edges that broke, each its own
+ok 223 - the things on a floor that tips have edges that broke, each its own
+  ---
+  duration_ms: 4.578646
+  type: 'test'
+  ...
+# Subtest: a torn edge is no row of boxes, and the heap of a fallen tower can be walked on
+ok 224 - a torn edge is no row of boxes, and the heap of a fallen tower can be walked on
+  ---
+  duration_ms: 192.569404
+  type: 'test'
+  ...
+# Subtest: dust that a mission asks for falls grain by grain, small and grey, and ends with the asking
+ok 225 - dust that a mission asks for falls grain by grain, small and grey, and ends with the asking
+  ---
+  duration_ms: 26.684546
+  type: 'test'
+  ...
+# Subtest: sparks fly on with what throws them, in gusts, and never fill the sheet
+ok 226 - sparks fly on with what throws them, in gusts, and never fill the sheet
+  ---
+  duration_ms: 10.938732
+  type: 'test'
+  ...
+# Subtest: what strikes water throws up water, outside the roof it has over it, and no more than the sheet can bear
+ok 227 - what strikes water throws up water, outside the roof it has over it, and no more than the sheet can bear
+  ---
+  duration_ms: 11.846424
+  type: 'test'
+  ...
+# Subtest: rubble goes down with the floor it lay on: nothing hangs in the air after it, and no crumbs come late by themselves
+ok 228 - rubble goes down with the floor it lay on: nothing hangs in the air after it, and no crumbs come late by themselves
+  ---
+  duration_ms: 1600.534109
+  type: 'test'
+  ...
+# Subtest: whoever stands or sits there does something within a second and a half, each in their own time
+ok 229 - whoever stands or sits there does something within a second and a half, each in their own time
+  ---
+  duration_ms: 1018.379649
+  type: 'test'
+  ...
+# Subtest: whoever looks there already shows it in another way
+ok 230 - whoever looks there already shows it in another way
+  ---
+  duration_ms: 97.613363
+  type: 'test'
+  ...
+# Subtest: they do not all do the same, and afterwards they are not at once as they were
+ok 231 - they do not all do the same, and afterwards they are not at once as they were
+  ---
+  duration_ms: 199.777698
+  type: 'test'
+  ...
+# Subtest: whoever is on the way keeps the direction and the way of the script
+ok 232 - whoever is on the way keeps the direction and the way of the script
+  ---
+  duration_ms: 80.526037
+  type: 'test'
+  ...
+# Subtest: nobody jumps or spins
+ok 233 - nobody jumps or spins
+  ---
+  duration_ms: 231.051441
+  type: 'test'
+  ...
+# Subtest: nobody steps into a wall, over an edge or onto somebody else
+ok 234 - nobody steps into a wall, over an edge or onto somebody else
+  ---
+  duration_ms: 114.524369
+  type: 'test'
+  ...
+# Subtest: a wall hides a death, but not a bang; fireworks frighten nobody; far away nothing happens
+ok 235 - a wall hides a death, but not a bang; fireworks frighten nobody; far away nothing happens
+  ---
+  duration_ms: 26.573978
+  type: 'test'
+  ...
+# Subtest: whoever cannot moves the eyes only, and a scene can ask for quiet while it lasts
+ok 236 - whoever cannot moves the eyes only, and a scene can ask for quiet while it lasts
+  ---
+  duration_ms: 29.008541
+  type: 'test'
+  ...
+# Subtest: the third time says less than the first
+ok 237 - the third time says less than the first
+  ---
+  duration_ms: 226.856349
+  type: 'test'
+  ...
+# Subtest: the same on every screen
+ok 238 - the same on every screen
+  ---
+  duration_ms: 55.341887
+  type: 'test'
+  ...
+# Subtest: some take hold of whoever stands next to them, and both go down, one after the other
+ok 239 - some take hold of whoever stands next to them, and both go down, one after the other
+  ---
+  duration_ms: 58.948589
+  type: 'test'
+  ...
+# Subtest: whoever has a free way to a corner goes there, round the house and not through it, and comes back
+ok 240 - whoever has a free way to a corner goes there, round the house and not through it, and comes back
+  ---
+  duration_ms: 274.310206
+  type: 'test'
+  ...
+# Subtest: two who leave at the same time do not walk through each other, there or back
+ok 241 - two who leave at the same time do not walk through each other, there or back
+  ---
+  duration_ms: 2165.044846
+  type: 'test'
+  ...
+# Subtest: nobody leaves through a fight, from an open field, or who belongs to the game itself
+ok 242 - nobody leaves through a fight, from an open field, or who belongs to the game itself
+  ---
+  duration_ms: 767.15898
+  type: 'test'
+  ...
+# Subtest: whoever is leaving stops before a soldier with the hands up, and goes on once he has passed
+ok 243 - whoever is leaving stops before a soldier with the hands up, and goes on once he has passed
+  ---
+  duration_ms: 668.497267
+  type: 'test'
+  ...
+# Subtest: whoever pushes a car that rolls ducks behind it and goes on, and one that stands moves the eyes only
+ok 244 - whoever pushes a car that rolls ducks behind it and goes on, and one that stands moves the eyes only
+  ---
+  duration_ms: 69.693487
+  type: 'test'
+  ...
+# Subtest: something large is on its way: they look up before it strikes, and the blow still comes on top of it
+ok 245 - something large is on its way: they look up before it strikes, and the blow still comes on top of it
+  ---
+  duration_ms: 57.266729
+  type: 'test'
+  ...
+# Small things: the older drawings stay. Error: Missing asset (404)
+# Subtest: without the files there is no model, no error, and the older drawing stays
+ok 246 - without the files there is no model, no error, and the older drawing stays
+  ---
+  duration_ms: 2.17068
+  type: 'test'
+  ...
+# Subtest: with the files the models take the place of the drawings, one material for all, in High and in Low
+ok 247 - with the files the models take the place of the drawings, one material for all, in High and in Low
+  ---
+  duration_ms: 158.998668
+  type: 'test'
+  ...
+# Subtest: the file is read as it was written
+ok 248 - the file is read as it was written
+  ---
+  duration_ms: 9.352227
+  type: 'test'
+  ...
+# Subtest: further away a coarser shape is shown, and it does not flicker at the border
+ok 249 - further away a coarser shape is shown, and it does not flicker at the border
+  ---
+  duration_ms: 0.872574
+  type: 'test'
+  ...
+# Subtest: a thing with several shapes takes one by the name of its place, and always the same
+ok 250 - a thing with several shapes takes one by the name of its place, and always the same
+  ---
+  duration_ms: 0.928305
+  type: 'test'
+  ...
+# Subtest: every model replaces a drawing and is where that was, to a few centimetres
+ok 251 - every model replaces a drawing and is where that was, to a few centimetres # SKIP not built here
+  ---
+  duration_ms: 0.094735
+  type: 'test'
+  ...
+# Subtest: at most 3000 triangles, and two coarser steps of the same size
+ok 252 - at most 3000 triangles, and two coarser steps of the same size # SKIP not built here
+  ---
+  duration_ms: 0.085831
+  type: 'test'
+  ...
+# Subtest: no corner is broken and none looks inwards
+ok 253 - no corner is broken and none looks inwards # SKIP not built here
+  ---
+  duration_ms: 0.063339
+  type: 'test'
+  ...
+# Subtest: what is loaded is small
+ok 254 - what is loaded is small # SKIP not built here
+  ---
+  duration_ms: 0.192196
+  type: 'test'
+  ...
+# Subtest: what a player says comes out of a player, not out of the goal
+ok 255 - what a player says comes out of a player, not out of the goal
+  ---
+  duration_ms: 2503.595632
+  type: 'test'
+  ...
+# Subtest: 01-quiet-hours starts from any act without stale props
+ok 256 - 01-quiet-hours starts from any act without stale props
+  ---
+  duration_ms: 21.841721
+  type: 'test'
+  ...
+# Subtest: 01-quiet-hours discards each of 103 signals on rewind, in every act
+ok 257 - 01-quiet-hours discards each of 103 signals on rewind, in every act
+  ---
+  duration_ms: 211.673517
+  type: 'test'
+  ...
+# Subtest: 02-toll-road starts from any act without stale props
+ok 258 - 02-toll-road starts from any act without stale props
+  ---
+  duration_ms: 18.815331
+  type: 'test'
+  ...
+# Subtest: 02-toll-road discards each of 92 signals on rewind, in every act
+ok 259 - 02-toll-road discards each of 92 signals on rewind, in every act
+  ---
+  duration_ms: 152.438592
+  type: 'test'
+  ...
+# Subtest: 03-dine-in starts from any act without stale props
+ok 260 - 03-dine-in starts from any act without stale props
+  ---
+  duration_ms: 44.144629
+  type: 'test'
+  ...
+# Subtest: 03-dine-in discards each of 236 signals on rewind, in every act
+ok 261 - 03-dine-in discards each of 236 signals on rewind, in every act
+  ---
+  duration_ms: 1428.628259
+  type: 'test'
+  ...
+# Subtest: 04-new-year starts from any act without stale props
+ok 262 - 04-new-year starts from any act without stale props
+  ---
+  duration_ms: 22.185672
+  type: 'test'
+  ...
+# Subtest: 04-new-year discards each of 264 signals on rewind, in every act
+ok 263 - 04-new-year discards each of 264 signals on rewind, in every act
+  ---
+  duration_ms: 422.301291
+  type: 'test'
+  ...
+# Subtest: 05-still-water starts from any act without stale props
+ok 264 - 05-still-water starts from any act without stale props
+  ---
+  duration_ms: 19.839928
+  type: 'test'
+  ...
+# Subtest: 05-still-water discards each of 225 signals on rewind, in every act
+ok 265 - 05-still-water discards each of 225 signals on rewind, in every act
+  ---
+  duration_ms: 777.830611
+  type: 'test'
+  ...
+# Subtest: 06-home-court starts from any act without stale props
+ok 266 - 06-home-court starts from any act without stale props
+  ---
+  duration_ms: 33.640281
+  type: 'test'
+  ...
+# Subtest: 06-home-court discards each of 173 signals on rewind, in every act
+ok 267 - 06-home-court discards each of 173 signals on rewind, in every act
+  ---
+  duration_ms: 1067.56835
+  type: 'test'
+  ...
+# Subtest: 07-high-water starts from any act without stale props
+ok 268 - 07-high-water starts from any act without stale props
+  ---
+  duration_ms: 93.324763
+  type: 'test'
+  ...
+# Subtest: 07-high-water discards each of 209 signals on rewind, in every act
+ok 269 - 07-high-water discards each of 209 signals on rewind, in every act
+  ---
+  duration_ms: 2541.690994
+  type: 'test'
+  ...
+# Subtest: 08-command-performance starts from any act without stale props
+ok 270 - 08-command-performance starts from any act without stale props
+  ---
+  duration_ms: 52.57696
+  type: 'test'
+  ...
+# Subtest: 08-command-performance discards each of 150 signals on rewind, in every act
+ok 271 - 08-command-performance discards each of 150 signals on rewind, in every act
+  ---
+  duration_ms: 1995.505716
+  type: 'test'
+  ...
+# Subtest: 09-top-down starts from any act without stale props
+ok 272 - 09-top-down starts from any act without stale props
+  ---
+  duration_ms: 17.488789
+  type: 'test'
+  ...
+# Subtest: 09-top-down discards each of 217 signals on rewind, in every act
+ok 273 - 09-top-down discards each of 217 signals on rewind, in every act
+  ---
+  duration_ms: 717.323463
+  type: 'test'
+  ...
+# Subtest: 10-epiphany starts from any act without stale props
+ok 274 - 10-epiphany starts from any act without stale props
+  ---
+  duration_ms: 55.66246
+  type: 'test'
+  ...
+# Subtest: 10-epiphany discards each of 161 signals on rewind, in every act
+ok 275 - 10-epiphany discards each of 161 signals on rewind, in every act
+  ---
+  duration_ms: 1763.868196
+  type: 'test'
+  ...
+# Subtest: 11-last-mile starts from any act without stale props
+ok 276 - 11-last-mile starts from any act without stale props
+  ---
+  duration_ms: 2.627957
+  type: 'test'
+  ...
+# Subtest: 11-last-mile discards each of 130 signals on rewind, in every act
+ok 277 - 11-last-mile discards each of 130 signals on rewind, in every act
+  ---
+  duration_ms: 53.834182
+  type: 'test'
+  ...
+# Subtest: 12-quiet-floor starts from any act without stale props
+ok 278 - 12-quiet-floor starts from any act without stale props
+  ---
+  duration_ms: 9.00755
+  type: 'test'
+  ...
+# Subtest: 12-quiet-floor discards each of 85 signals on rewind, in every act
+ok 279 - 12-quiet-floor discards each of 85 signals on rewind, in every act
+  ---
+  duration_ms: 592.087891
+  type: 'test'
+  ...
+# Subtest: 13-bus-loop starts from any act without stale props
+ok 280 - 13-bus-loop starts from any act without stale props
+  ---
+  duration_ms: 13.254038
+  type: 'test'
+  ...
+# Subtest: 13-bus-loop discards each of 119 signals on rewind, in every act
+ok 281 - 13-bus-loop discards each of 119 signals on rewind, in every act
+  ---
+  duration_ms: 360.529183
+  type: 'test'
+  ...
+# Subtest: 14-office-hours starts from any act without stale props
+ok 282 - 14-office-hours starts from any act without stale props
+  ---
+  duration_ms: 10.891044
+  type: 'test'
+  ...
+# Subtest: 14-office-hours discards each of 74 signals on rewind, in every act
+ok 283 - 14-office-hours discards each of 74 signals on rewind, in every act
+  ---
+  duration_ms: 290.398189
+  type: 'test'
+  ...
+# Subtest: 15-open-gym starts from any act without stale props
+ok 284 - 15-open-gym starts from any act without stale props
+  ---
+  duration_ms: 5.637905
+  type: 'test'
+  ...
+# Subtest: 15-open-gym discards each of 131 signals on rewind, in every act
+ok 285 - 15-open-gym discards each of 131 signals on rewind, in every act
+  ---
+  duration_ms: 239.900084
+  type: 'test'
+  ...
+# Subtest: 16-first-day starts from any act without stale props
+ok 286 - 16-first-day starts from any act without stale props
+  ---
+  duration_ms: 15.749341
+  type: 'test'
+  ...
+# Subtest: 16-first-day discards each of 35 signals on rewind, in every act
+ok 287 - 16-first-day discards each of 35 signals on rewind, in every act
+  ---
+  duration_ms: 50.000452
+  type: 'test'
+  ...
+# Subtest: supper is written down, wrapped up, and gone the moment somebody draws
+ok 288 - supper is written down, wrapped up, and gone the moment somebody draws
+  ---
+  duration_ms: 1.76208
+  type: 'test'
+  ...
+# Subtest: blackout, toppling, active shot points, repeated signals and moving props
+ok 289 - blackout, toppling, active shot points, repeated signals and moving props
+  ---
+  duration_ms: 1.327264
+  type: 'test'
+  ...
+# Subtest: speech uses a copied mouth position, simulation time and a cancellation
+ok 290 - speech uses a copied mouth position, simulation time and a cancellation
+  ---
+  duration_ms: 1.445271
+  type: 'test'
+  ...
+# Small things: the older drawings stay. TypeError: Cannot read properties of undefined (reading 'has')
+# Stage wardrobe TypeError: Cannot read properties of undefined (reading 'ensure')
+#     at Troupe.load (file:///root/.cache/kom-run/1226-00030732-58384/tree/src/client/stage/folk/troupe.ts:106:18)
+#     at wardrobe (file:///root/.cache/kom-run/1226-00030732-58384/tree/src/client/stage/people.ts:41:14)
+#     at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+#     at async Promise.all (index 2)
+#     at async Object.init (file:///root/.cache/kom-run/1226-00030732-58384/tree/src/client/stage/index.ts:324:7)
+#     at async TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00030732-58384/tree/tests/stage/stage.test.ts:324:3)
+#     at async Test.run (node:internal/test_runner/test:1054:7)
+#     at async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+# Subtest: wardrobe is metre scale after skinning away from the world origin
+ok 291 - wardrobe is metre scale after skinning away from the world origin
+  ---
+  duration_ms: 1885.815896
+  type: 'test'
+  ...
+# Subtest: real simulation save and restore recover supper without replaying speech
+ok 292 - real simulation save and restore recover supper without replaying speech
+  ---
+  duration_ms: 3185.79443
+  type: 'test'
+  ...
+# Subtest: the rope of First Day is held where it is tied, and the horse crosses it once
+ok 293 - the rope of First Day is held where it is tied, and the horse crosses it once
+  ---
+  duration_ms: 1.85264
+  type: 'test'
+  ...
+# Subtest: line cancellation, disposal and rewinds exercise the registered module
+ok 294 - line cancellation, disposal and rewinds exercise the registered module
+  ---
+  duration_ms: 645.855651
+  type: 'test'
+  ...
+# Subtest: all prop geometry has valid normals, finite bounds and in-range indices
+ok 295 - all prop geometry has valid normals, finite bounds and in-range indices
+  ---
+  duration_ms: 899.085864
+  type: 'test'
+  ...
+# Subtest: named army direction follows encounter and leaves combat poses alone
+ok 296 - named army direction follows encounter and leaves combat poses alone
+  ---
+  duration_ms: 1.23886
+  type: 'test'
+  ...
+# Subtest: staged soldiers walk and stand on their feet, and only survivors kneel
+ok 297 - staged soldiers walk and stand on their feet, and only survivors kneel
+  ---
+  duration_ms: 0.635954
+  type: 'test'
+  ...
+# Subtest: the scene of 06-home-court follows the clock of its objective and stops when somebody acts
+ok 298 - the scene of 06-home-court follows the clock of its objective and stops when somebody acts # SKIP 06-home-court is made of acts now, the objectives this test stands in are gone
+  ---
+  duration_ms: 0.078167
+  type: 'test'
+  ...
+# Subtest: the scene of 09-top-down follows the clock of its objective and stops when somebody acts
+ok 299 - the scene of 09-top-down follows the clock of its objective and stops when somebody acts # SKIP 09-top-down is made of acts now, the objectives this test stands in are gone
+  ---
+  duration_ms: 0.04476
+  type: 'test'
+  ...
+# Subtest: patients drape over the actual carrier and stop following on drop
+ok 300 - patients drape over the actual carrier and stop following on drop # SKIP 06-home-court is made of acts now, the objectives this test stands in are gone
+  ---
+  duration_ms: 0.032329
+  type: 'test'
+  ...
+# Subtest: the birds leave before the wave comes, and only then
+ok 301 - the birds leave before the wave comes, and only then
+  ---
+  duration_ms: 5.645047
+  type: 'test'
+  ...
+# Subtest: thermos and collapsed tower use authored marks
+ok 302 - thermos and collapsed tower use authored marks # SKIP 09-top-down is made of acts now, the objectives this test stands in are gone
+  ---
+  duration_ms: 0.126722
+  type: 'test'
+  ...
+# Subtest: the downward view removes only the packed canopy and restores the same draw
+ok 303 - the downward view removes only the packed canopy and restores the same draw
+  ---
+  duration_ms: 1.29298
+  type: 'test'
+  ...
+# Subtest: 06-home-court performances progress from the objective clock and stop on player action
+ok 304 - 06-home-court performances progress from the objective clock and stop on player action # SKIP 06-home-court is made of acts now, the objectives this test stands in are gone
+  ---
+  duration_ms: 0.058887
+  type: 'test'
+  ...
+# Subtest: 09-top-down performances progress from the objective clock and stop on player action
+ok 305 - 09-top-down performances progress from the objective clock and stop on player action # SKIP 09-top-down is made of acts now, the objectives this test stands in are gone
+  ---
+  duration_ms: 0.035658
+  type: 'test'
+  ...
+# Subtest: the boat reveals the bow and two branches of the split at a shallow downward pitch
+ok 306 - the boat reveals the bow and two branches of the split at a shallow downward pitch # SKIP 05-still-water is made of acts now, the objectives this test stands in are gone
+  ---
+  duration_ms: 0.036232
+  type: 'test'
+  ...
+# Subtest: Alkek pull swings about one fixed point and the cut restores without a second bell
+ok 307 - Alkek pull swings about one fixed point and the cut restores without a second bell # SKIP 12-quiet-floor is made of acts now, the objectives this test stands in are gone
+  ---
+  duration_ms: 0.028973
+  type: 'test'
+  ...
+# Subtest: set visibility follows wire edits and survives a reused map, omitted packet and checkpoint
+ok 308 - set visibility follows wire edits and survives a reused map, omitted packet and checkpoint
+  ---
+  duration_ms: 0.498098
+  type: 'test'
+  ...
+# Subtest: the set strahan/prison of 06-home-court takes its dressing with it
+ok 309 - the set strahan/prison of 06-home-court takes its dressing with it # SKIP 06-home-court is made of acts now, the objectives this test stands in are gone
+  ---
+  duration_ms: 0.050249
+  type: 'test'
+  ...
+# Subtest: the set alkek/monks of 12-quiet-floor takes its dressing with it
+ok 310 - the set alkek/monks of 12-quiet-floor takes its dressing with it # SKIP 12-quiet-floor is made of acts now, the objectives this test stands in are gone
+  ---
+  duration_ms: 0.029544
+  type: 'test'
+  ...
+# Subtest: the civilian wrist solves for a world grip on a rotated character without stretching
+ok 311 - the civilian wrist solves for a world grip on a rotated character without stretching
+  ---
+  duration_ms: 1623.467368
+  type: 'test'
+  ...
+# Subtest: delivery opens the hatch on the replacement vehicle at the live catch
+ok 312 - delivery opens the hatch on the replacement vehicle at the live catch # SKIP 11-last-mile is made of acts now, the objectives this test stands in are gone
+  ---
+  duration_ms: 0.229353
+  type: 'test'
+  ...
+# Subtest: in mission 1 everything on the cars people left behind is placed from the ground that car stands on
+ok 313 - in mission 1 everything on the cars people left behind is placed from the ground that car stands on
+  ---
+  duration_ms: 4796.170569
+  type: 'test'
+  ...
+# Subtest: the arrows of mission 1 stick in the sheet metal, head first
+ok 314 - the arrows of mission 1 stick in the sheet metal, head first
+  ---
+  duration_ms: 238.328665
+  type: 'test'
+  ...
+# Subtest: small things stand on something: 01-quiet-hours, home
+ok 315 - small things stand on something: 01-quiet-hours, home
+  ---
+  duration_ms: 3791.928833
+  type: 'test'
+  ...
+# Subtest: small things stand on something: 02-toll-road, strip
+ok 316 - small things stand on something: 02-toll-road, strip
+  ---
+  duration_ms: 4518.482624
+  type: 'test'
+  ...
+# Subtest: small things stand on something: 03-dine-in, among
+ok 317 - small things stand on something: 03-dine-in, among
+  ---
+  duration_ms: 2164.67072
+  type: 'test'
+  ...
+# Subtest: small things stand on something: 03-dine-in, house
+ok 318 - small things stand on something: 03-dine-in, house
+  ---
+  duration_ms: 2210.083235
+  type: 'test'
+  ...
+# Subtest: small things stand on something: 03-dine-in, wash
+ok 319 - small things stand on something: 03-dine-in, wash
+  ---
+  duration_ms: 1837.772958
+  type: 'test'
+  ...
+# Subtest: small things stand on something: 05-still-water, shore
+ok 320 - small things stand on something: 05-still-water, shore
+  ---
+  duration_ms: 2843.275775
+  type: 'test'
+  ...
+# Subtest: small things stand on something: 07-high-water, water
+ok 321 - small things stand on something: 07-high-water, water
+  ---
+  duration_ms: 2765.626942
+  type: 'test'
+  ...
+# Subtest: small things stand on something: 08-command-performance, queue
+ok 322 - small things stand on something: 08-command-performance, queue
+  ---
+  duration_ms: 2734.26099
+  type: 'test'
+  ...
+# Subtest: small things stand on something: 16-first-day, hill
+ok 323 - small things stand on something: 16-first-day, hill
+  ---
+  duration_ms: 4647.30465
+  type: 'test'
+  ...
+# Subtest: no thing has the name of an older one
+ok 324 - no thing has the name of an older one
+  ---
+  duration_ms: 1.640619
+  type: 'test'
+  ...
+# Subtest: each costs less than it may
+ok 325 - each costs less than it may
+  ---
+  duration_ms: 0.495083
+  type: 'test'
+  ...
+# Subtest: each has the size it says
+ok 326 - each has the size it says
+  ---
+  duration_ms: 33.202123
+  type: 'test'
+  ...
+# Subtest: every number is a number, and every normal is one long
+ok 327 - every number is a number, and every normal is one long
+  ---
+  duration_ms: 382.607187
+  type: 'test'
+  ...
+# Subtest: drawn twice it is the same
+ok 328 - drawn twice it is the same
+  ---
+  duration_ms: 7521.110836
+  type: 'test'
+  ...
+# Subtest: none is of one colour
+ok 329 - none is of one colour
+  ---
+  duration_ms: 453.644487
+  type: 'test'
+  ...
+# Subtest: nothing is inside out
+ok 330 - nothing is inside out
+  ---
+  duration_ms: 259.815063
+  type: 'test'
+  ...
+# Subtest: nothing on them hangs in the air
+ok 331 - nothing on them hangs in the air
+  ---
+  duration_ms: 12625.820546
+  type: 'test'
+  ...
+# Subtest: the README has a row for each, with its real numbers
+ok 332 - the README has a row for each, with its real numbers
+  ---
+  duration_ms: 39.397548
+  type: 'test'
+  ...
+# Subtest: all share one material, and its shader builds
+ok 333 - all share one material, and its shader builds
+  ---
+  duration_ms: 2943.915018
+  type: 'test'
+  ...
+# 0 3696 0.048541219597369206
+# 1 3696 0.048541219597369206
+# 2 3696 0.04854121959736988
+# Subtest: The three tin skins stay on the host walls and clear the dive hole and grate
+ok 334 - The three tin skins stay on the host walls and clear the dive hole and grate
+  ---
+  duration_ms: 251.257466
+  type: 'test'
+  ...
+# { bytes: 2854572, triangles: 27986, worst: 0.010758021874149648 }
+# { bytes: 5704656, triangles: 55928, worst: 0.010758021874149648 }
+# Subtest: Toll queue fits the metal bodies and touches the road on four tyres Low
+ok 335 - Toll queue fits the metal bodies and touches the road on four tyres Low
+  ---
+  duration_ms: 138.683772
+  type: 'test'
+  ...
+# Subtest: Toll queue fits the metal bodies and touches the road on four tyres High
+ok 336 - Toll queue fits the metal bodies and touches the road on four tyres High
+  ---
+  duration_ms: 113.285624
+  type: 'test'
+  ...
+# Subtest: the houses of all sixteen missions find the places they are asked for
+ok 337 - the houses of all sixteen missions find the places they are asked for
+  ---
+  duration_ms: 40797.555068
+  type: 'test'
+  ...
+# Subtest: where nobody is, no line of any mission comes from the goal
+ok 338 - where nobody is, no line of any mission comes from the goal
+  ---
+  duration_ms: 14.559174
+  type: 'test'
+  ...
+# Subtest: for every line of every mission somebody is known who says it, and the mission has him
+ok 339 - for every line of every mission somebody is known who says it, and the mission has him
+  ---
+  duration_ms: 229.722128
+  type: 'test'
+  ...
+# Subtest: the likeliest one alive says it, and one of the army does not speak through a neighbour
+ok 340 - the likeliest one alive says it, and one of the army does not speak through a neighbour
+  ---
+  duration_ms: 0.680416
+  type: 'test'
+  ...
+# Subtest: one of the stage under his own name, and the nearest of several
+ok 341 - one of the stage under his own name, and the nearest of several
+  ---
+  duration_ms: 16.707873
+  type: 'test'
+  ...
+# Subtest: whoever dies in the middle of his sentence says no more
+ok 342 - whoever dies in the middle of his sentence says no more
+  ---
+  duration_ms: 0.610531
+  type: 'test'
+  ...
+# Subtest: the simulation names the nearest of the group who can be seen, and writes nothing down
+ok 343 - the simulation names the nearest of the group who can be seen, and writes nothing down
+  ---
+  duration_ms: 0.905489
+  type: 'test'
+  ...
+# Subtest: whoever speaks looks at the player beside him, and not at the fire behind him
+ok 344 - whoever speaks looks at the player beside him, and not at the fire behind him
+  ---
+  duration_ms: 10.346368
+  type: 'test'
+  ...
+# Subtest: two who talk to each other are two men
+ok 345 - two who talk to each other are two men
+  ---
+  duration_ms: 0.293104
+  type: 'test'
+  ...
+1..345
+# tests 345
+# suites 0
+# pass 324
+# fail 0
+# cancelled 0
+# skipped 21
+# todo 0
+# duration_ms 148709.176902
