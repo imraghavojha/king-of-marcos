@@ -1,0 +1,259 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Falcon: the older drawing stays. Error: Missing asset (404)
+# Subtest: whatever way it takes, it goes round the lens in an arc and without a jump
+ok 1 - whatever way it takes, it goes round the lens in an arc and without a jump
+  ---
+  duration_ms: 18.272681
+  type: 'test'
+  ...
+# Subtest: without the files it says so, and the drawing in ordnance.ts is used
+ok 2 - without the files it says so, and the drawing in ordnance.ts is used
+  ---
+  duration_ms: 1.328907
+  type: 'test'
+  ...
+# Subtest: a whole dive: no corner nearer than 40 cm, no frame in which it jumps, one mesh for each bird
+ok 3 - a whole dive: no corner nearer than 40 cm, no frame in which it jumps, one mesh for each bird # SKIP not built here
+  ---
+  duration_ms: 0.089983
+  type: 'test'
+  ...
+# Subtest: the shape: at most 3200 triangles, and about 45 cm by a metre
+ok 4 - the shape: at most 3200 triangles, and about 45 cm by a metre # SKIP not built here
+  ---
+  duration_ms: 0.059378
+  type: 'test'
+  ...
+# Subtest: no grass, bush, trunk or branch inside any building
+ok 5 - no grass, bush, trunk or branch inside any building # SKIP no town on this machine
+  ---
+  duration_ms: 8.875207
+  type: 'test'
+  ...
+# Subtest: the grass around the camera knows the same mark
+ok 6 - the grass around the camera knows the same mark
+  ---
+  duration_ms: 2.091351
+  type: 'test'
+  ...
+# Subtest: while one plays, a large program is built beside the game: nobody waits for it, and its thing appears when it is there
+ok 7 - while one plays, a large program is built beside the game: nobody waits for it, and its thing appears when it is there
+  ---
+  duration_ms: 3.270072
+  type: 'test'
+  ...
+# Subtest: going back to a checkpoint makes a house whole without building it again
+ok 8 - going back to a checkpoint makes a house whole without building it again
+  ---
+  duration_ms: 607.688947
+  type: 'test'
+  ...
+# Small things: the older drawings stay. Error: Missing asset (404)
+# Subtest: without the files everything is still drawn, by the older drawings
+ok 9 - without the files everything is still drawn, by the older drawings
+  ---
+  duration_ms: 39.775216
+  type: 'test'
+  ...
+# Subtest: the file: known names, sound numbers, at most 3000 triangles and two coarser steps
+ok 10 - the file: known names, sound numbers, at most 3000 triangles and two coarser steps # SKIP not built here
+  ---
+  duration_ms: 0.120947
+  type: 'test'
+  ...
+# Subtest: what lies about has the place and size of its drawing
+ok 11 - what lies about has the place and size of its drawing # SKIP not built here
+  ---
+  duration_ms: 0.074546
+  type: 'test'
+  ...
+# Subtest: with the files every kind has its model, near and far
+ok 12 - with the files every kind has its model, near and far # SKIP not built here
+  ---
+  duration_ms: 0.110584
+  type: 'test'
+  ...
+# Subtest: a flame is as large as what feeds it, and stands at its foot
+ok 13 - a flame is as large as what feeds it, and stands at its foot
+  ---
+  duration_ms: 7.368987
+  type: 'test'
+  ...
+# Subtest: where the wood is gone only embers lie on the ground, and far up nothing is drawn
+ok 14 - where the wood is gone only embers lie on the ground, and far up nothing is drawn
+  ---
+  duration_ms: 5.727528
+  type: 'test'
+  ...
+# Subtest: what bursts in the air burns on the ground
+ok 15 - what bursts in the air burns on the ground
+  ---
+  duration_ms: 1.246822
+  type: 'test'
+  ...
+# Subtest: a fire of a mission stays on its tower, and goes with it
+ok 16 - a fire of a mission stays on its tower, and goes with it
+  ---
+  duration_ms: 1.679462
+  type: 'test'
+  ...
+# Subtest: a bed keeps its soil up to the edge of the path
+ok 17 - a bed keeps its soil up to the edge of the path
+  ---
+  duration_ms: 1.01747
+  type: 'test'
+  ...
+# Subtest: two soils change over in steps, and all shares together are never more than one
+ok 18 - two soils change over in steps, and all shares together are never more than one
+  ---
+  duration_ms: 0.389962
+  type: 'test'
+  ...
+# Subtest: one single bed point stays a bed
+ok 19 - one single bed point stays a bed
+  ---
+  duration_ms: 0.116608
+  type: 'test'
+  ...
+# Subtest: gravel lies at the foot of a slope of leaves and not on it
+ok 20 - gravel lies at the foot of a slope of leaves and not on it
+  ---
+  duration_ms: 0.128661
+  type: 'test'
+  ...
+# Subtest: paving alone has no soil
+ok 21 - paving alone has no soil
+  ---
+  duration_ms: 0.656675
+  type: 'test'
+  ...
+# Subtest: one man leaves a trace, a column bares the ground, and it never overflows
+ok 22 - one man leaves a trace, a column bares the ground, and it never overflows
+  ---
+  duration_ms: 16.912601
+  type: 'test'
+  ...
+# Subtest: the map remembers what the window has left, and a new start heals it
+ok 23 - the map remembers what the window has left, and a new start heals it
+  ---
+  duration_ms: 6.857011
+  type: 'test'
+  ...
+# Subtest: nobody begins before the sentence before him is over
+ok 24 - nobody begins before the sentence before him is over
+  ---
+  duration_ms: 2.301374
+  type: 'test'
+  ...
+# Subtest: a line has a moment and dies with it, but an answer waits a little longer than a remark
+ok 25 - a line has a moment and dies with it, but an answer waits a little longer than a remark
+  ---
+  duration_ms: 3.556064
+  type: 'test'
+  ...
+# Subtest: whoever shouts comes into a sentence, after a second, and not into another shout
+ok 26 - whoever shouts comes into a sentence, after a second, and not into another shout
+  ---
+  duration_ms: 0.494108
+  type: 'test'
+  ...
+# Subtest: the picture has four seconds in which nobody speaks, unless he must
+ok 27 - the picture has four seconds in which nobody speaks, unless he must
+  ---
+  duration_ms: 11.419967
+  type: 'test'
+  ...
+# Subtest: what he has to know comes first and is not lost
+ok 28 - what he has to know comes first and is not lost
+  ---
+  duration_ms: 0.423243
+  type: 'test'
+  ...
+# Subtest: the same words are not said again at once, and a restart silences everybody
+ok 29 - the same words are not said again at once, and a restart silences everybody
+  ---
+  duration_ms: 21.083004
+  type: 'test'
+  ...
+# Subtest: mission 5: the coat is on from the peg until something gives him away, and can be fetched again
+ok 30 - mission 5: the coat is on from the peg until something gives him away, and can be fetched again
+  ---
+  duration_ms: 1.568711
+  type: 'test'
+  ...
+# Subtest: mission 7: with the signal everybody knows who has the jacket, without it whoever stood at the hook keeps it
+ok 31 - mission 7: with the signal everybody knows who has the jacket, without it whoever stood at the hook keeps it
+  ---
+  duration_ms: 0.404412
+  type: 'test'
+  ...
+# Subtest: mission 8: crown, sash and tree follow their props, everybody else has a jacket on, also for whoever joins late
+ok 32 - mission 8: crown, sash and tree follow their props, everybody else has a jacket on, also for whoever joins late
+  ---
+  duration_ms: 0.192783
+  type: 'test'
+  ...
+# Subtest: other missions have no wardrobe, and every garment belongs to one that has
+ok 33 - other missions have no wardrobe, and every garment belongs to one that has
+  ---
+  duration_ms: 0.196838
+  type: 'test'
+  ...
+# Subtest: only clothes below a garment are left out: not what sticks out far, not what lies beyond its edge, not a hand
+ok 34 - only clothes below a garment are left out: not what sticks out far, not what lies beyond its edge, not a hand
+  ---
+  duration_ms: 0.398778
+  type: 'test'
+  ...
+# Subtest: garments that are not built here
+ok 35 - garments that are not built here
+  ---
+  duration_ms: 0.071343
+  type: 'test'
+  ...
+# Subtest: coats: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+ok 36 - coats: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+  ---
+  duration_ms: 6686.467871
+  type: 'test'
+  ...
+# Subtest: king: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+ok 37 - king: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+  ---
+  duration_ms: 4817.764981
+  type: 'test'
+  ...
+# Subtest: sergeant: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+ok 38 - sergeant: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+  ---
+  duration_ms: 3987.496678
+  type: 'test'
+  ...
+# Subtest: tree: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+ok 39 - tree: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+  ---
+  duration_ms: 4968.884546
+  type: 'test'
+  ...
+# Subtest: brother: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+ok 40 - brother: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+  ---
+  duration_ms: 5383.045079
+  type: 'test'
+  ...
+# Subtest: vest: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+ok 41 - vest: fits all four in 14 poses, nothing comes through, nothing tears, the face stays free
+  ---
+  duration_ms: 3507.273841
+  type: 'test'
+  ...
+1..41
+# tests 41
+# suites 0
+# pass 35
+# fail 0
+# cancelled 0
+# skipped 6
+# todo 0
+# duration_ms 30825.985552
