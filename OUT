@@ -1,0 +1,234 @@
+Machine at fc27be141 of 2026-12-26 11:28, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: an arm nobody needs does not stand up in the air while he lies
+ok 1 - an arm nobody needs does not stand up in the air while he lies
+  ---
+  duration_ms: 20336.303967
+  type: 'test'
+  ...
+# Subtest: any piece that moves under him is a floor that drives, a still one is not, and a steep one is none to stand on
+ok 2 - any piece that moves under him is a floor that drives, a still one is not, and a steep one is none to stand on
+  ---
+  duration_ms: 7.001056
+  type: 'test'
+  ...
+# Subtest: a car from the side: hips and knees give at the first touch
+ok 3 - a car from the side: hips and knees give at the first touch
+  ---
+  duration_ms: 7632.224269
+  type: 'test'
+  ...
+# Subtest: helpless on the ground he draws up a knee, a hand goes to his belly, and he breathes
+ok 4 - helpless on the ground he draws up a knee, a hand goes to his belly, and he breathes
+  ---
+  duration_ms: 4131.55547
+  type: 'test'
+  ...
+# Subtest: beside a horse his hand is on the ground before his chest is
+ok 5 - beside a horse his hand is on the ground before his chest is
+  ---
+  duration_ms: 8391.409582
+  type: 'test'
+  ...
+# Subtest: a horse from before him lays him on a hip and a hand, not on his seat
+ok 6 - a horse from before him lays him on a hip and a hand, not on his seat
+  ---
+  duration_ms: 2752.194443
+  type: 'test'
+  ...
+# Subtest: once he lies his legs come down: no foot hangs in the air
+ok 7 - once he lies his legs come down: no foot hangs in the air
+  ---
+  duration_ms: 3250.749823
+  type: 'test'
+  ...
+# Subtest: a light push moves his trunk before his feet
+ok 8 - a light push moves his trunk before his feet
+  ---
+  duration_ms: 4138.981617
+  type: 'test'
+  ...
+# Subtest: he runs into a wall: his elbows fold and a shoulder comes to it, but not into it
+ok 9 - he runs into a wall: his elbows fold and a shoulder comes to it, but not into it
+  ---
+  duration_ms: 2271.852642
+  type: 'test'
+  ...
+# Subtest: whoever loses his last health to a blast falls once: he does not rise again and does not come back
+ok 10 - whoever loses his last health to a blast falls once: he does not rise again and does not come back
+  ---
+  duration_ms: 22120.300678
+  type: 'test'
+  ...
+# Subtest: a blast beside him folds him in the air and throws his arms up
+ok 11 - a blast beside him folds him in the air and throws his arms up
+  ---
+  duration_ms: 4688.112773
+  type: 'test'
+  ...
+# Subtest: a fast car rolls him on: he does not sit up in front of it
+ok 12 - a fast car rolls him on: he does not sit up in front of it
+  ---
+  duration_ms: 7087.026591
+  type: 'test'
+  ...
+# Subtest: step (a) alone: his body never lays anybody down, and with both it tells the camera as long as he lies
+ok 13 - step (a) alone: his body never lays anybody down, and with both it tells the camera as long as he lies
+  ---
+  duration_ms: 3094.358063
+  type: 'test'
+  ...
+# Subtest: put further along the edge he hangs from, he is there at once, and the net has nothing to catch
+ok 14 - put further along the edge he hangs from, he is there at once, and the net has nothing to catch
+  ---
+  duration_ms: 1407.154259
+  type: 'test'
+  ...
+# Subtest: who pulls himself along keeps his holds: his body lags behind his hands and they go one after the other
+ok 15 - who pulls himself along keeps his holds: his body lags behind his hands and they go one after the other
+  ---
+  duration_ms: 187.520852
+  type: 'test'
+  ...
+# BODIES 755 pictures of players, the net caught 0
+# Subtest: whoever is thrown down on drawn mud lies on top of it
+ok 16 - whoever is thrown down on drawn mud lies on top of it
+  ---
+  duration_ms: 5137.812768
+  type: 'test'
+  ...
+# Subtest: a fire behind him makes a dark shape of him, a fire on the side of the lens does not
+ok 17 - a fire behind him makes a dark shape of him, a fire on the side of the lens does not
+  ---
+  duration_ms: 2.2076
+  type: 'test'
+  ...
+# Subtest: neither by day nor behind a wall nor far away
+ok 18 - neither by day nor behind a wall nor far away
+  ---
+  duration_ms: 0.431739
+  type: 'test'
+  ...
+# Subtest: the pack stays behind when he starts, comes on when he stops, bobs with the step and then hangs still; so does the hem
+ok 19 - the pack stays behind when he starts, comes on when he stops, bobs with the step and then hangs still; so does the hem
+  ---
+  duration_ms: 8182.35967
+  type: 'test'
+  ...
+# Subtest: however badly a player is hurt, no pixel of his clothes or his skin is left out (high)
+ok 20 - however badly a player is hurt, no pixel of his clothes or his skin is left out (high)
+  ---
+  duration_ms: 34.764024
+  type: 'test'
+  ...
+# Subtest: however badly a player is hurt, no pixel of his clothes or his skin is left out (medium)
+ok 21 - however badly a player is hurt, no pixel of his clothes or his skin is left out (medium)
+  ---
+  duration_ms: 11.62286
+  type: 'test'
+  ...
+# Subtest: however badly a player is hurt, no pixel of his clothes or his skin is left out (low)
+ok 22 - however badly a player is hurt, no pixel of his clothes or his skin is left out (low)
+  ---
+  duration_ms: 2.919034
+  type: 'test'
+  ...
+# Subtest: a hit from behind tears the coat, but never the pack on it
+ok 23 - a hit from behind tears the coat, but never the pack on it
+  ---
+  duration_ms: 641.140202
+  type: 'test'
+  ...
+# Subtest: at every rhythm whoever is really thrown falls, gets up and stands, and no joint flies off
+ok 24 - at every rhythm whoever is really thrown falls, gets up and stands, and no joint flies off
+  ---
+  duration_ms: 12568.293981
+  type: 'test'
+  ...
+# Subtest: at every rhythm whoever is thrown at a run goes down at once and does not sail along on his feet
+ok 25 - at every rhythm whoever is thrown at a run goes down at once and does not sail along on his feet
+  ---
+  duration_ms: 1852.882798
+  type: 'test'
+  ...
+# Subtest: at every rhythm a push arrives: he turns with it, steps, stays near the game and looks where he looked
+ok 26 - at every rhythm a push arrives: he turns with it, steps, stays near the game and looks where he looked
+  ---
+  duration_ms: 3041.904928
+  type: 'test'
+  ...
+# Subtest: at every rhythm his palms meet the wall before his trunk
+ok 27 - at every rhythm his palms meet the wall before his trunk
+  ---
+  duration_ms: 2912.564303
+  type: 'test'
+  ...
+# Subtest: at every rhythm dead means limp, and flat on the ground
+ok 28 - at every rhythm dead means limp, and flat on the ground
+  ---
+  duration_ms: 2717.635144
+  type: 'test'
+  ...
+# Subtest: at every rhythm a soldier who is kicked off his feet gets up and fights on
+ok 29 - at every rhythm a soldier who is kicked off his feet gets up and fights on
+  ---
+  duration_ms: 1445.886052
+  type: 'test'
+  ...
+# Subtest: at every rhythm, steps: nobody stays inside of it, nobody hangs in the air
+ok 30 - at every rhythm, steps: nobody stays inside of it, nobody hangs in the air
+  ---
+  duration_ms: 9321.504165
+  type: 'test'
+  ...
+# Subtest: at every rhythm, low wall: nobody stays inside of it, nobody hangs in the air
+ok 31 - at every rhythm, low wall: nobody stays inside of it, nobody hangs in the air
+  ---
+  duration_ms: 6712.145149
+  type: 'test'
+  ...
+# Subtest: at every rhythm, box: nobody stays inside of it, nobody hangs in the air
+ok 32 - at every rhythm, box: nobody stays inside of it, nobody hangs in the air
+  ---
+  duration_ms: 8025.19874
+  type: 'test'
+  ...
+# Subtest: whoever dies on a stair with an open side does not hang from it by a leg
+ok 33 - whoever dies on a stair with an open side does not hang from it by a leg
+  ---
+  duration_ms: 7513.324752
+  type: 'test'
+  ...
+# Subtest: who strikes on the run takes steps, and a foot that is down stands
+ok 34 - who strikes on the run takes steps, and a foot that is down stands
+  ---
+  duration_ms: 2853.824895
+  type: 'test'
+  ...
+# Subtest: who strikes on the spot keeps the feet of his blow
+ok 35 - who strikes on the spot keeps the feet of his blow
+  ---
+  duration_ms: 573.710591
+  type: 'test'
+  ...
+# Subtest: out of any stand into any blow his feet go in steps: none is dragged, none stays behind, and his hips do not drop
+ok 36 - out of any stand into any blow his feet go in steps: none is dragged, none stays behind, and his hips do not drop
+  ---
+  duration_ms: 1441.626132
+  type: 'test'
+  ...
+# Subtest: no bone is further from its joint than at rest after touch()
+ok 37 - no bone is further from its joint than at rest after touch()
+  ---
+  duration_ms: 939.204046
+  type: 'test'
+  ...
+1..37
+# tests 37
+# suites 0
+# pass 37
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 85161.555926
