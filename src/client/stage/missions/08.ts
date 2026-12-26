@@ -230,7 +230,7 @@ function theScenes(f: Frame, yaw: number) {
     f.put('rush', 'dust', stagePoint(0, v - 0.7, 0.3), { size: 2 });
   }
   if (arrows >= 0 && arrows < 4) for (let i = 0; i < 12; i++) {
-    const t = clamp((arrows - 0.05 * (i % 5)) / 0.95), u = -6 + i * 1.05, end = stagePoint(u + 0.4, 4.6 + 0.3 * (i % 3), 0.2), from = stagePoint(u, -5.2, 3 + 0.3 * (i % 4));
+    const t = clamp((arrows - 0.05 * (i % 5)) / 0.95), u = -6 + i * 1.05, end = stagePoint(u + 0.4, 4.6 + 0.3 * (i % 3), -0.02), from = stagePoint(u, -5.2, 3 + 0.3 * (i % 4));
     f.put('arrow' + i, 'arrow', f.at(mix(from, end, t), 0, 0.9 * Math.sin(Math.PI * t)), { yaw, pitch: 1.35 + 0.8 * t });
   }
   if (f.recent('herald/pratfall', 1.5)) f.put('pratfall', 'dust', stagePoint(0, 0, 0.4), { size: 1.6 });

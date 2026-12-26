@@ -159,7 +159,7 @@ function chess(f: Frame) {
   f.lamp('life/chess/lamp', f.at(GAME, -0.33, 0.496, -0.12), !over, t > 18 && t < 44 ? 130 : 95);
   // The moves of eight nights came over like this.
   f.put('life/chess/post', 'post', f.at(GAME, -0.6, 0, -1.1), { ground: true });
-  for (let i = 0; i < 7; i++) { const at = f.at(GAME, -0.3, 0.45 + i * 0.12, -1.1 + 0.04 * Math.sin(i * 4)); f.put('life/chess/bolt' + i, 'arrow', at, { yaw: 1.4 + 0.1 * Math.sin(i * 3), size: 0.6 }); f.put('life/chess/note' + i, 'leaf', f.at(at, 0.1, 0.02), { pitch: 1.4, yaw: 1.4, size: 0.35 }); }
+  for (let i = 0; i < 7; i++) { const at = f.at(GAME, -0.545, 0.45 + i * 0.12, -1.1 + 0.03 * Math.sin(i * 4)); f.put('life/chess/bolt' + i, 'arrow', at, { yaw: -Math.PI / 2 + 0.1 * Math.sin(i * 3), pitch: 1.66, size: 0.6 }); f.put('life/chess/note' + i, 'leaf', f.at(at, 0.18, 0.02), { pitch: 1.4, yaw: 1.4, size: 0.35 }); }
 }
 
 // ---- 7

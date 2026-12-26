@@ -15,24 +15,24 @@ import { begin, crossings, galloping, search } from './riders.ts';
 type C = MissionContext;
 
 /** Cars that wanted to leave. They are locked and stay where they are. */
-export const CARS: Record<'pole' | 'stone' | 'hazard' | 'outA' | 'outB' | 'far' | 'police', { kind: VehicleId; at: [x: number, z: number]; yaw: number; health?: number }> = {
+export const CARS: Record<'pole' | 'stone' | 'hazard' | 'outA' | 'outB' | 'far' | 'police', { kind: VehicleId; at: [x: number, z: number]; yaw: number; health?: number; /** Height of the ground it stands on. The car park falls: with one number for all of them the lamps, the stone and the arrows hung up to 0.4 m beside their car. */ y: number }> = {
   // Across the lane, with its nose in a post of the carport and its horn stuck. The way goes round behind it.
-  pole: { kind: 'sedan', at: [3589.1, -339.6], yaw: -Math.PI / 2, health: 90 },
+  pole: { kind: 'sedan', at: [3589.1, -339.6], y: -32.087, yaw: -Math.PI / 2, health: 90 },
   // A stone has come through the windscreen.
-  stone: { kind: 'suburban', at: [3582.6, -331.4], yaw: 0.4, health: 60 },
+  stone: { kind: 'suburban', at: [3582.6, -331.4], y: -31.76, yaw: 0.4, health: 60 },
   // Engine and lamps on, hazard lights on, nobody in it.
-  hazard: { kind: 'sedan', at: [3583.6, -349.2], yaw: -0.95 },
+  hazard: { kind: 'sedan', at: [3583.6, -349.2], y: -32.328, yaw: -0.95 },
   // Half out of their spaces.
-  outA: { kind: 'pickup', at: [3599, -349.6], yaw: 1.26 },
-  outB: { kind: 'suburban', at: [3597.4, -358.2], yaw: 2.2 },
+  outA: { kind: 'pickup', at: [3599, -349.6], y: -32.412, yaw: 1.26 },
+  outB: { kind: 'suburban', at: [3597.4, -358.2], y: -32.428, yaw: 2.2 },
   // It came too late for anybody. Beside the shutter: whoever runs there has red and blue on the wet ground before him all the way, and it stands clear of the way in.
-  police: { kind: 'sedan', at: [3578.4, -357.7], yaw: 2.33 },
-  far: { kind: 'sedan', at: [3615.4, -351.6], yaw: 0.5 },
+  police: { kind: 'sedan', at: [3578.4, -357.7], y: -32.328, yaw: 2.33 },
+  far: { kind: 'sedan', at: [3615.4, -351.6], y: -32.609, yaw: 0.5 },
 };
 /** A place on a car: metres to its right, up, and towards its nose. */
 export function onCar(id: keyof typeof CARS, right: number, up: number, fore: number): Vec3 {
-  const { at, yaw } = CARS[id];
-  return [at[0] - Math.sin(yaw) * fore + Math.cos(yaw) * right, GROUND + up, at[1] - Math.cos(yaw) * fore - Math.sin(yaw) * right];
+  const { at, yaw, y } = CARS[id];
+  return [at[0] - Math.sin(yaw) * fore + Math.cos(yaw) * right, y + up, at[1] - Math.cos(yaw) * fore - Math.sin(yaw) * right];
 }
 /** The car park, roughly. It falls 0.6 m over its length. */
 export const GROUND = -32.2;
