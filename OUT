@@ -1,0 +1,275 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: 01-quiet-hours staging cues have a description
+ok 1 - 01-quiet-hours staging cues have a description
+  ---
+  duration_ms: 404.743919
+  type: 'test'
+  ...
+# Subtest: 02-toll-road staging cues have a description
+ok 2 - 02-toll-road staging cues have a description
+  ---
+  duration_ms: 41.208763
+  type: 'test'
+  ...
+# Subtest: 03-dine-in staging cues have a description
+ok 3 - 03-dine-in staging cues have a description
+  ---
+  duration_ms: 62.755716
+  type: 'test'
+  ...
+# Subtest: 04-new-year staging cues have a description
+ok 4 - 04-new-year staging cues have a description
+  ---
+  duration_ms: 50.49556
+  type: 'test'
+  ...
+# Subtest: 05-still-water staging cues have a description
+ok 5 - 05-still-water staging cues have a description
+  ---
+  duration_ms: 70.302776
+  type: 'test'
+  ...
+# Subtest: 06-home-court staging cues have a description
+ok 6 - 06-home-court staging cues have a description
+  ---
+  duration_ms: 42.135934
+  type: 'test'
+  ...
+# Subtest: 07-high-water staging cues have a description
+ok 7 - 07-high-water staging cues have a description
+  ---
+  duration_ms: 62.831604
+  type: 'test'
+  ...
+# Subtest: 08-command-performance staging cues have a description
+ok 8 - 08-command-performance staging cues have a description
+  ---
+  duration_ms: 30.548724
+  type: 'test'
+  ...
+# Subtest: 09-top-down staging cues have a description
+ok 9 - 09-top-down staging cues have a description
+  ---
+  duration_ms: 66.751929
+  type: 'test'
+  ...
+# Subtest: 10-epiphany staging cues have a description
+ok 10 - 10-epiphany staging cues have a description
+  ---
+  duration_ms: 82.046496
+  type: 'test'
+  ...
+# Subtest: 11-last-mile staging cues have a description
+ok 11 - 11-last-mile staging cues have a description
+  ---
+  duration_ms: 64.882269
+  type: 'test'
+  ...
+# Subtest: 12-quiet-floor staging cues have a description
+ok 12 - 12-quiet-floor staging cues have a description
+  ---
+  duration_ms: 21.057575
+  type: 'test'
+  ...
+# Subtest: 13-bus-loop staging cues have a description
+ok 13 - 13-bus-loop staging cues have a description
+  ---
+  duration_ms: 20.263157
+  type: 'test'
+  ...
+# Subtest: 14-office-hours staging cues have a description
+ok 14 - 14-office-hours staging cues have a description
+  ---
+  duration_ms: 17.541716
+  type: 'test'
+  ...
+# Subtest: 15-open-gym staging cues have a description
+ok 15 - 15-open-gym staging cues have a description
+  ---
+  duration_ms: 54.408533
+  type: 'test'
+  ...
+# Subtest: 16-first-day staging cues have a description
+ok 16 - 16-first-day staging cues have a description
+  ---
+  duration_ms: 33.369603
+  type: 'test'
+  ...
+# Subtest: the siege begins by the basket
+ok 17 - the siege begins by the basket
+  ---
+  duration_ms: 534.613029
+  type: 'test'
+  ...
+# Subtest: the siege begins by walking out
+ok 18 - the siege begins by walking out
+  ---
+  duration_ms: 276.097499
+  type: 'test'
+  ...
+# Subtest: the siege begins by waiting
+ok 19 - the siege begins by waiting
+  ---
+  duration_ms: 1046.289034
+  type: 'test'
+  ...
+# Subtest: four ladders stand at the same time, and whoever comes over is a man like any other
+ok 20 - four ladders stand at the same time, and whoever comes over is a man like any other
+  ---
+  duration_ms: 1645.670353
+  type: 'test'
+  ...
+# Subtest: a ladder that is shoved over takes down who is on it, and nobody raises it again at once
+ok 21 - a ladder that is shoved over takes down who is on it, and nobody raises it again at once
+  ---
+  duration_ms: 1836.656911
+  type: 'test'
+  ...
+# Subtest: when the wall is decided nobody is left hanging on a ladder
+ok 22 - when the wall is decided nobody is left hanging on a ladder
+  ---
+  duration_ms: 1556.941684
+  type: 'test'
+  ...
+# Subtest: bullets do nothing to a tower, the rockets burn both
+ok 23 - bullets do nothing to a tower, the rockets burn both
+  ---
+  duration_ms: 2624.636637
+  type: 'test'
+  ...
+# Subtest: the sentence about the host stands alone, and nobody talks of the rack once something burns
+ok 24 - the sentence about the host stands alone, and nobody talks of the rack once something burns
+  ---
+  duration_ms: 2113.581872
+  type: 'test'
+  ...
+# Subtest: no marker while they are eating, and then the basket
+ok 25 - no marker while they are eating, and then the basket
+  ---
+  duration_ms: 345.287059
+  type: 'test'
+  ...
+# Subtest: what bursts on a rolling tower stops it for a moment, and it burns only when one sees into it
+ok 26 - what bursts on a rolling tower stops it for a moment, and it burns only when one sees into it
+  ---
+  duration_ms: 327.63542
+  type: 'test'
+  ...
+# Subtest: towers that nobody burns arrive, and the siege goes on without the players
+ok 27 - towers that nobody burns arrive, and the siege goes on without the players
+  ---
+  duration_ms: 2681.430935
+  type: 'test'
+  ...
+# Subtest: the stockade opens by hand, and by anything that breaks two bays
+ok 28 - the stockade opens by hand, and by anything that breaks two bays
+  ---
+  duration_ms: 830.920739
+  type: 'test'
+  ...
+# Subtest: behind the stockade is the hill, whatever became of the wall
+ok 29 - behind the stockade is the hill, whatever became of the wall
+  ---
+  duration_ms: 166.496971
+  type: 'test'
+  ...
+# Subtest: they kneel for a lowered weapon, a shot wakes a few, and it stops when it stops
+ok 30 - they kneel for a lowered weapon, a shot wakes a few, and it stops when it stops
+  ---
+  duration_ms: 595.420521
+  type: 'test'
+  ...
+# Subtest: wounded, horse, king, in this order, and letting go closes the sky
+ok 31 - wounded, horse, king, in this order, and letting go closes the sky
+  ---
+  duration_ms: 2166.654564
+  type: 'test'
+  ...
+# Subtest: a distant player cannot hold the rope for a friend who let go
+ok 32 - a distant player cannot hold the rope for a friend who let go
+  ---
+  duration_ms: 185.04586
+  type: 'test'
+  ...
+# Subtest: nobody has to touch the rope, but for a minute nobody else does either, and he is told how
+ok 33 - nobody has to touch the rope, but for a minute nobody else does either, and he is told how
+  ---
+  duration_ms: 2867.369327
+  type: 'test'
+  ...
+# Subtest: those he has set free take hold behind him one after the other, and one of each place says a word
+ok 34 - those he has set free take hold behind him one after the other, and one of each place says a word
+  ---
+  duration_ms: 715.194549
+  type: 'test'
+  ...
+# Subtest: a dead king is still carried home
+ok 35 - a dead king is still carried home
+  ---
+  duration_ms: 1077.23009
+  type: 'test'
+  ...
+# Subtest: the morning: in the corridor, nobody left, no weapon to raise, and it ends in a chair
+ok 36 - the morning: in the corridor, nobody left, no weapon to raise, and it ends in a chair
+  ---
+  duration_ms: 427.008031
+  type: 'test'
+  ...
+# Subtest: in class there is a chair for each of four, and nobody else is on it
+ok 37 - in class there is a chair for each of four, and nobody else is on it
+  ---
+  duration_ms: 465.951938
+  type: 'test'
+  ...
+# Subtest: only people who were set free are at the wall
+ok 38 - only people who were set free are at the wall
+  ---
+  duration_ms: 0.303516
+  type: 'test'
+  ...
+# Subtest: one walks beside him: three things are laid down, he asks at the ladder, and in half a minute he is above
+ok 39 - one walks beside him: three things are laid down, he asks at the ladder, and in half a minute he is above
+  ---
+  duration_ms: 1009.230256
+  type: 'test'
+  ...
+# Subtest: a captain who has followed them into the house keeps the peace as well
+ok 40 - a captain who has followed them into the house keeps the peace as well
+  ---
+  duration_ms: 418.773407
+  type: 'test'
+  ...
+# Subtest: whoever leaves the king standing does not stop him
+ok 41 - whoever leaves the king standing does not stop him
+  ---
+  duration_ms: 1452.106982
+  type: 'test'
+  ...
+# Subtest: sitting down beside him is an answer too: his own men take the rope, as fast as you would
+ok 42 - sitting down beside him is an answer too: his own men take the rope, as fast as you would
+  ---
+  duration_ms: 858.267165
+  type: 'test'
+  ...
+# Subtest: any gun can kill the king, and the mission answers whenever it happens
+ok 43 - any gun can kill the king, and the mission answers whenever it happens
+  ---
+  duration_ms: 2538.595208
+  type: 'test'
+  ...
+# Subtest: finishing the siege does not silence the king at the rope
+ok 44 - finishing the siege does not silence the king at the rope
+  ---
+  duration_ms: 232.560968
+  type: 'test'
+  ...
+1..44
+# tests 44
+# suites 0
+# pass 44
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 31515.5267
