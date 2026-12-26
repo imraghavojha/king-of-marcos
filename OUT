@@ -1,0 +1,73 @@
+Machine at fc27be141 of 2026-12-26 11:28, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+✔ nobody dangerous is near: he jogs with the rifle low in one hand and his left arm free, and both elbows travel (4082.085815ms)
+✔ he climbs stairs step by step: two treads at most, three steps a second and more, no foot carries long and none slips (0.609065ms)
+✔ at the wall his hand stays on one spot for a quarter to half a second, as long as the arm reaches, his body turns where he goes, and no step becomes a lunge (0.287933ms)
+✔ a foot that carries stays where it is, on the whole course (1.305193ms)
+✔ he sets off without sitting down first, with the foot that is behind, and no foot goes back (0.393901ms)
+✔ a jog begins no lower than it goes on, and he does not sit down before a bend (1.366788ms)
+✔ in a bend the chest leans with the legs: two thirds of it at least (0.548891ms)
+✔ left alone he stands on one leg and then on the other, one knee gives, and the arms hang (0.874833ms)
+✔ the whole course: nothing of him goes further in a picture than its speed and his legs allow (4032.133975ms)
+✔ a fight: the same, and a half turn takes a quarter of a second or more, on feet that go along (1192.757729ms)
+✔ a duck takes at least 0.15 s from top to bottom (0.296342ms)
+✔ no palm is held up to nothing: in a sharp bend the free hand stays low, and it takes a quarter of a second to a wall (1046.909115ms)
+✔ somebody stands nearer than the barrel is long: it goes up past him, and is down again for the shot (225.549193ms)
+✔ turning, ducking and reversing in a fight he stays over his feet: the neck never hangs further than 65 cm from the middle between them (480.154333ms)
+✔ all of it at once for two minutes: nothing comes twice within twenty seconds, and it is not always the same (51.621404ms)
+✔ somebody after him: over one shoulder and later over the other, less than a second each (23.423749ms)
+✔ what comes down high above him he looks up to (0.526792ms)
+✔ fire beside him: the arm is up within a third of a second, stays while it is hot but no longer than two and a half, and comes down (5.236032ms)
+✔ a blast: he is down within a fifth of a second and no sooner than 0.15 s, up again within one, and the second one looks different (11.91579ms)
+✔ who aims keeps his aim: a blast moves him a third as much (0.292035ms)
+✔ the ground shakes: half a step lost, over within 0.7 s; a tremble does nothing (4.378417ms)
+✔ nothing jumps: from picture to picture never more than a quarter of the way (19.690317ms)
+✔ heat: nothing at five metres from the flames, all of it at one; torches and fires that are out do not count (0.425468ms)
+✔ a wall that comes down near him shakes the ground and is what he looks back at; far away or at rest it is not (0.41789ms)
+✔ a spear at his chest: he leans back and away from it within a fifth of a second, aiming too, once to each side in twenty seconds (5.06185ms)
+✔ sprinting the shoulders roll as in RDR2, the back between GTA V and RDR2, the elbows go back past the pack, and jogging much less (992.557714ms)
+✖ sprinting the pack stays over the road, the heel folds up behind him, and the free elbow is bent at a right angle with the hand before the hip (303.292033ms)
+✔ pushed along a wall he runs upright: the carrying knee nearly straight, the trunk up and a little away from it (3732.923401ms)
+✔ leaving a throw he takes a step at once and does not hang over feet that stay (1442.670367ms)
+✔ sideways and backwards behind the gun his feet never cross, he is not in the air and the knee stays down (0.453736ms)
+✔ he sets off and the rifle stays under his ribs while his body goes down into the first step (1572.330544ms)
+✔ a sprint ends in one long braking step, and he comes up from it when he stands (0.343326ms)
+✔ he runs down a stair with the arms of a run and not with those of a walk (0.181635ms)
+✔ on stairs and in bends the trunk goes with the way (0.180461ms)
+✔ walking, jogging and sprinting straight on are as they were (0.860574ms)
+✔ nobody hangs over his feet: in a fight the legs lean more than 35 degrees in no more than a handful of pictures (0.261998ms)
+✔ out of the crouch and off backwards he comes up at once and does not go on sitting (0.261861ms)
+✔ it lies on one spot for a quarter to half a second and never slips, and again a second later at the earliest (13.950298ms)
+✔ never on the end of a wall, nor on a pane (3.306803ms)
+✔ from the boot to the driver's seat of a 1.78 m car (0.922714ms)
+✔ from the boot to the driver's seat of a 2.02 m car (0.145268ms)
+✔ from the boot to the driver's seat of a 2 m car (0.106921ms)
+✔ a boat seat is reached from the deck, never through the hull from underwater (0.124363ms)
+✔ rising at the wheel stays over the same deck planks (0.126905ms)
+ℹ tests 44
+ℹ suites 0
+ℹ pass 43
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8409.984964
+
+✖ failing tests:
+
+test at src/client/characters/motion/seen.test.ts:25:1
+✖ sprinting the pack stays over the road, the heel folds up behind him, and the free elbow is bent at a right angle with the hand before the hip (303.292033ms)
+  AssertionError [ERR_ASSERTION]: the pack goes 3.7 % to the side
+      at TestContext.<anonymous> (file:///root/.cache/kom-run/1226-00070821-75619/tree/src/client/characters/motion/seen.test.ts:31:125)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
