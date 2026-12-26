@@ -1,0 +1,143 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+seed 1 577 s
+seed 2 768 s
+seed 3 739 s
+seed 4 601 s
+GAME 11-last-mile ordinary 1 seed 1: finished 577 s, downs 2, restarts 0, put at the goal 0
+  0 load: health 100, rounds 80/80
+  16 chase: health 88, rounds 80/80
+  172 garage: health 43, rounds 59/80
+  230 run: health 10, rounds 44/80
+    131 DOWN 0 at -934,14,206 rounds 48/120 pistol 15, men within 5 m 0, 15 m 0, 30 m 0, after them 6 of 9, fade: 74.8 pack/manAtArms 7 | 77.9 pack/manAtArms 7 | 83.1 pack/manAtArms 7 | 123.0 pack/manAtArms 7 | 125.6 pack/manAtArms 7 | 128.2 pack/manAtArms 7 | 130.8 pack/manAtArms 5
+  388 wagons: health 57, rounds 56/155
+    59 DOWN 0 at -1108,19,7 rounds 9/155 pistol 4, men within 5 m 1, 15 m 3, 30 m 4, after them 5 of 7, build: 83.1 pack/manAtArms 7 | 123.0 pack/manAtArms 7 | 125.6 pack/manAtArms 7 | 128.2 pack/manAtArms 7 | 130.8 pack/manAtArms 5 | 39.0 wall/crossbowman 34 | 58.9 street/sergeant 23
+  484 bed: health 23, rounds 21/155
+  503 ride: health 23, rounds 10/155
+  544 gold: health 44, rounds 10/155
+  574 porch: health 30, rounds 10/155
+  577 end: health 30, rounds 10/155
+  load hurt by crew/manAtArms 12
+  chase hurt by pack/manAtArms 28, chase/street/levy 17
+  garage hurt by jumpers/manAtArms 33
+  run hurt by pack/manAtArms 75
+  wagons hurt by wall/crossbowman 34, camp/watch/crossbowman 34, street/sergeant 23
+  ride hurt by pack/manAtArms 21
+  gold hurt by pack/manAtArms 28, rivals/manAtArms 7
+  load GRADE mean 0.00, harder 0 %, easier 0 % of the time
+  chase GRADE mean -0.06, harder 6 %, easier 0 % of the time
+  garage GRADE mean -0.01, harder 0 %, easier 0 % of the time
+  run GRADE mean -0.01, harder 1 %, easier 3 % of the time
+  wagons GRADE mean 0.16, harder 7 %, easier 39 % of the time
+  bed GRADE mean 0.55, harder 0 %, easier 100 % of the time
+  ride GRADE mean 0.33, harder 0 %, easier 71 % of the time
+  gold GRADE mean 0.22, harder 0 %, easier 0 % of the time
+  porch GRADE mean 0.21, harder 0 %, easier 0 % of the time
+  took run pumpShotgun 1, wagons ammo 1
+GAME 11-last-mile ordinary 1 seed 2: finished 768 s, downs 4, restarts 1, put at the goal 1
+  0 load: health 100, rounds 80/80
+  17 chase: health 88, rounds 80/80
+  278 garage: health 44, rounds 9/80
+    59 BROUGHT 0 by the game to -714,11,-77, scene -
+  337 run: health 40, rounds 0/80
+    129 DOWN 0 at -912,12,231 rounds 15/110 pistol 15, men within 5 m 0, 15 m 0, 30 m 0, after them 6 of 9, rest: 76.6 pack/manAtArms 7 | 79.2 pack/manAtArms 7 | 83.9 pack/manAtArms 7 | 86.5 pack/manAtArms 7 | 124.0 pack/manAtArms 7 | 126.6 pack/manAtArms 7 | 129.2 pack/manAtArms 5
+  495 wagons: health 57, rounds 15/155
+    26 DOWN 0 at -1102,19,12 rounds 44/155 pistol 14, men within 5 m 2, 15 m 8, 30 m 16, after them 20 of 7, build: 124.0 pack/manAtArms 7 | 126.6 pack/manAtArms 7 | 129.2 pack/manAtArms 5 | 4.2 run/street/spearman 25 | 23.9 run/street/levy 17 | 25.6 wall/crossbowman 14 | 25.7 wall/crossbowman 1
+    44 DOWN 0 at -1102,19,14 rounds 7/155 pistol 7, men within 5 m 0, 15 m 4, 30 m 9, after them 15 of 7, build: 25.6 wall/crossbowman 14 | 25.7 wall/crossbowman 1 | 29.2 wall/crossbowman 14 | 29.2 wall/crossbowman 14 | 31.3 wall/crossbowman 14 | 31.4 wall/spearman 14 | 44.3 wall/crossbowman 1
+    46 RESTART, rounds 93/155
+    112 DOWN 0 at -1101,19,16 rounds 10/110 pistol 7, men within 5 m 0, 15 m 2, 30 m 4, after them 7 of 7, rest: 82.4 run/street/spearman 25 | 101.8 wall/spearman 14 | 101.9 wall/crossbowman 14 | 106.8 wall/spearman 14 | 106.9 wall/crossbowman 14 | 111.8 wall/spearman 14 | 111.9 wall/crossbowman 5
+  673 bed: health 1, rounds 25/155
+  694 ride: health 1, rounds 25/155
+  736 gold: health 44, rounds 25/155
+  765 porch: health 37, rounds 25/155
+  768 end: health 37, rounds 25/155
+  load hurt by crew/manAtArms 12
+  chase hurt by pack/manAtArms 49, chase/street/manAtArms 21, chase/street/looter 13, nobody 7, crew/manAtArms 7
+  garage hurt by jumpers/manAtArms 12
+  run hurt by pack/manAtArms 75
+  wagons hurt by wall/crossbowman 133, wall/spearman 56, run/street/spearman 50, run/street/levy 17, street/sergeant 14
+  ride hurt by pack/manAtArms 21
+  gold hurt by pack/manAtArms 28
+  load GRADE mean 0.00, harder 0 %, easier 0 % of the time
+  chase GRADE mean -0.34, harder 57 %, easier 0 % of the time
+  garage GRADE mean 0.00, harder 0 %, easier 0 % of the time
+  run GRADE mean -0.01, harder 0 %, easier 3 % of the time
+  wagons GRADE mean 0.85, harder 0 %, easier 86 % of the time
+  bed GRADE mean 0.90, harder 0 %, easier 100 % of the time
+  ride GRADE mean 0.63, harder 0 %, easier 100 % of the time
+  gold GRADE mean 0.46, harder 0 %, easier 100 % of the time
+  porch GRADE mean 0.38, harder 0 %, easier 100 % of the time
+  took chase ammo 1, chase heal 1, run leverAction 1, wagons ammo 2, wagons leverAction 1
+GAME 11-last-mile ordinary 1 seed 3: finished 739 s, downs 2, restarts 0, put at the goal 1
+  0 load: health 100, rounds 80/80
+  16 chase: health 88, rounds 80/80
+    187 DOWN 0 at -176,-25,692 rounds 15/110 pistol 15, men within 5 m 0, 15 m 0, 30 m 3, after them 5 of 9, build: 15.4 crew/manAtArms 12 | 88.8 chase/street/crossbowman 34 | 152.8 chase/street/levy 17 | 158.2 chase/street/levy 17 | 187.0 chase/street/crossbowman 20
+  345 garage: health 43, rounds 0/155
+  403 run: health 10, rounds 0/155
+  552 wagons: health 5, rounds 0/155
+    35 DOWN 0 at -1096,19,1 rounds 0/155 pistol 0, men within 5 m 2, 15 m 5, 30 m 9, after them 19 of 7, rest: 72.8 pack/manAtArms 7 | 77.4 pack/manAtArms 7 | 124.0 pack/manAtArms 7 | 126.6 pack/manAtArms 7 | 129.2 pack/manAtArms 7 | 20.8 street/manAtArms 3 | 34.6 street/levy 2
+  636 bed: health 40, rounds 45/155
+  665 ride: health 15, rounds 0/155
+  706 gold: health 44, rounds 0/155
+  736 porch: health 37, rounds 0/155
+  739 end: health 37, rounds 0/155
+  load hurt by crew/manAtArms 12
+  chase hurt by chase/street/crossbowman 54, chase/street/levy 34, crew/manAtArms 7, pack/manAtArms 7
+  garage hurt by jumpers/manAtArms 33
+  run hurt by pack/manAtArms 70
+  wagons hurt by wall/spearman 14, street/manAtArms 3, run/street/levy 3, street/levy 2
+  bed hurt by wall/spearman 25
+  ride hurt by pack/manAtArms 21
+  gold hurt by pack/manAtArms 21, rivals/manAtArms 7
+  load GRADE mean 0.00, harder 0 %, easier 0 % of the time
+  chase GRADE mean -0.30, harder 53 %, easier 0 % of the time
+  garage GRADE mean 0.00, harder 0 %, easier 0 % of the time
+  run GRADE mean -0.10, harder 8 %, easier 0 % of the time
+  wagons GRADE mean -0.11, harder 30 %, easier 0 % of the time
+  bed GRADE mean -0.35, harder 66 %, easier 0 % of the time
+  ride GRADE mean -0.03, harder 2 %, easier 0 % of the time
+  gold GRADE mean -0.02, harder 0 %, easier 0 % of the time
+  porch GRADE mean 0.00, harder 0 %, easier 0 % of the time
+  took chase ammo 2, chase leverAction 1, wagons ammo 4
+GAME 11-last-mile ordinary 1 seed 4: finished 601 s, downs 2, restarts 0, put at the goal 0
+  0 load: health 100, rounds 80/80
+  16 chase: health 88, rounds 80/80
+  233 garage: health 39, rounds 16/80
+  291 run: health 27, rounds 0/80
+    134 DOWN 0 at -932,13,209 rounds 15/110 pistol 15, men within 5 m 0, 15 m 0, 30 m 0, after them 6 of 9, rest: 81.0 pack/manAtArms 7 | 85.0 pack/manAtArms 7 | 87.6 pack/manAtArms 7 | 125.8 pack/manAtArms 7 | 128.4 pack/manAtArms 7 | 131.0 pack/manAtArms 7 | 133.6 pack/manAtArms 5
+  446 wagons: health 57, rounds 17/155
+  502 bed: health 8, rounds 23/155
+    7 DOWN 0 at -1119,20,11 rounds 7/110 pistol 7, men within 5 m 2, 15 m 11, 30 m 14, after them 14 of 14, build: 128.4 pack/manAtArms 7 | 131.0 pack/manAtArms 7 | 133.6 pack/manAtArms 5 | 38.4 street/dog 12 | 41.0 run/street/spearman 25 | 41.5 street/dog 12 | 7.2 camp/manAtArms 8
+  526 ride: health 57, rounds 0/155
+  569 gold: health 44, rounds 0/155
+  599 porch: health 37, rounds 0/155
+  601 end: health 37, rounds 0/155
+  load hurt by crew/manAtArms 12
+  chase hurt by pack/manAtArms 49
+  garage hurt by jumpers/manAtArms 12
+  run hurt by pack/manAtArms 75
+  wagons hurt by run/street/spearman 25, street/dog 24
+  bed hurt by camp/manAtArms 8
+  ride hurt by pack/manAtArms 21
+  gold hurt by pack/manAtArms 28
+  load GRADE mean 0.00, harder 0 %, easier 0 % of the time
+  chase GRADE mean -0.44, harder 73 %, easier 0 % of the time
+  garage GRADE mean 0.00, harder 0 %, easier 0 % of the time
+  run GRADE mean -0.02, harder 0 %, easier 3 % of the time
+  wagons GRADE mean -0.10, harder 15 %, easier 0 % of the time
+  bed GRADE mean 0.46, harder 0 %, easier 72 % of the time
+  ride GRADE mean 0.47, harder 0 %, easier 100 % of the time
+  gold GRADE mean 0.33, harder 0 %, easier 76 % of the time
+  porch GRADE mean 0.27, harder 0 %, easier 0 % of the time
+  took run leverAction 1, wagons ammo 2, bed leverAction 1
+
+SUM 11-last-mile ordinary 1: 4 games, finished 4, mean 671 s, downs in ten minutes 2.24 (whole crew 2.24), restarts 1, most in one act of one game 1, put at the goal 2
+SUM   load: 16 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   chase: 241 s, downs 1, restarts 0, longest dry 10 s, over ten seconds in 0 games
+SUM   garage: 58 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   run: 155 s, downs 3, restarts 0, longest dry 9 s, over ten seconds in 0 games
+SUM   wagons: 103 s, downs 5, restarts 1, longest dry 11 s, over ten seconds in 1 games
+SUM   bed: 23 s, downs 1, restarts 0, longest dry 7 s, over ten seconds in 0 games
+SUM   ride: 42 s, downs 0, restarts 0, longest dry 9 s, over ten seconds in 0 games
+SUM   gold: 30 s, downs 0, restarts 0, longest dry 4 s, over ten seconds in 0 games
+SUM   porch: 3 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   end: 0 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
