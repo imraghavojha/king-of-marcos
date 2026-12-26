@@ -300,3 +300,11 @@ test('any gun can kill the king, and the mission answers whenever it happens', (
     assert.equal(act(g), 'class');
   }
 });
+
+test('finishing the siege does not silence the king at the rope', () => {
+  const g = asked();
+  g.s.counters.last = 1; // The wall ended before the breach.
+  g.s.counters.pull = ALL - 2;
+  const events = run(g, 0.2, areas.rope.center, Button.use);
+  assert.equal(events.filter((e) => e.type === 'line' && e.id === lines.last.line).length, 1);
+});

@@ -187,7 +187,7 @@ export function king(c: C, freed: Campaign['freed']) {
     c.act({ signal: 'sky/unridden-horse' });
     c.act(lines.horse);
   }
-  if (alive && counters.pull > LAST && mark(c, 'last')) c.act(lines.last);
+  if (alive && counters.pull > LAST && mark(c, 'king/last')) c.act(lines.last);
   if (counters.pull < ALL) return;
   mark(c, 'leaves');
   if (alive) {
