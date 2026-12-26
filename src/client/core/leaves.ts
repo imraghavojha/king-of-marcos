@@ -35,9 +35,11 @@ const fixed = BUILT.map((l) => leafAt(...l));
 /** Things of the stage that are as large as a door and have no body: width and height from the hinge along their own x. */
 const DRAWN: Partial<Record<string, readonly [w: number, h: number]>> = { door: [0.96, 2.07] };
 let moving: Leaf[] = [];
+/** Where the people of the stage stand. The lens goes round nobody, but the picture must not begin in the middle of one, see solid.ts. */
+export let folk: readonly Readonly<Vec3>[] = [];
 /** The stage says each frame what it has put down. Boards that lie or lean are no doors. */
 export function drawn(notes: readonly { model: string; position: Vec3; yaw?: number; pitch?: number; roll?: number; size?: number }[]) {
-  moving = [];
+  moving = []; folk = notes.filter((n) => n.model === 'actor').map((n) => n.position);
   for (const n of notes) { const s = DRAWN[n.model]; if (s && Math.abs(n.pitch ?? 0) + Math.abs(n.roll ?? 0) < 0.25) moving.push(leafAt(n.position[0], n.position[1], n.position[2], n.yaw ?? 0, s[0] * (n.size ?? 1), s[1] * (n.size ?? 1))); }
 }
 

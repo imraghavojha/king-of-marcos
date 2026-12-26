@@ -10,6 +10,7 @@ Tint is the square root of the linear colour / 4, and in its last byte the squar
 import hashlib
 import json
 import math
+import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -169,7 +170,13 @@ def mips(job):
 
 def main():
     used = set()
-    for f in sorted([*HERE.parent.glob("arba*/props.json"), *HERE.parent.glob("arba*/props.live.json")]):
+    lists = sorted([*HERE.parent.glob("arba*/props.json"), *HERE.parent.glob("arba*/props.live.json")])
+    if os.environ.get("NEW_ONLY"):
+        # When the cache was lost, the surfaces of the published version cannot be made again. Then only the new lists count, and OUT keeps the result apart
+        # until it goes live together with the buildings: the published lists still name the old surfaces.
+        lists = [f for f in lists if f.name == "props.json" or not (f.parent / "props.json").exists()]
+    out = Path(os.environ.get("OUT") or HERE)
+    for f in lists:
         used |= {p[0] for p in json.loads(f.read_text())["props"]}
     extra = HERE / "extra.txt"  # models other modules place themselves
     used |= set(extra.read_text().split()) if extra.exists() else set()
@@ -242,7 +249,7 @@ def main():
         if key in pictures:
             im = pictures[key].resize((iw, ih), Image.LANCZOS)
             a = np.asarray(im, np.uint8).copy()
-            b = np.dstack([np.full((ih, iw), 128, np.uint8)] * 2 + [np.full((ih, iw), 60 if key.startswith("screen") or key in ("mirror", "tv_news") else 90 if key[:3] in ("can", "tin") else 170, np.uint8), np.full((ih, iw), 255, np.uint8)])
+            b = np.dstack([np.full((ih, iw), 128, np.uint8)] * 2 + [np.full((ih, iw), 60 if key.startswith(("screen", "win_")) or key in ("mirror", "tv_news") else 90 if key[:3] in ("can", "tin") else 170, np.uint8), np.full((ih, iw), 255, np.uint8)])
             if a[..., 3].min() < 200 and not key.startswith("mark_"):
                 solid = a[..., 3:] > 60
                 edge_ = a[..., :3][solid[..., 0]].mean(0)
@@ -317,7 +324,7 @@ def main():
                     elif key.startswith("mark_"):
                         flags |= 16
                         # Stains only take light away. They come second in the index, the paint first.
-                        if key.startswith(("mark_oil", "mark_arc", "mark_tread", "mark_dirt", "mark_edge", "mark_wet", "mark_foot", "mark_scuff", "mark_shoe", "mark_hands", "mark_dent")):
+                        if key.startswith(("mark_oil", "mark_arc", "mark_tread", "mark_dirt", "mark_edge", "mark_wet", "mark_foot", "mark_soot", "mark_crack", "mark_scuff", "mark_shoe", "mark_hands", "mark_dent")):
                             cut |= tri
                     elif key == "fir" or key == "boxleaf" or key.startswith(("hoof", "cut_")):
                         flags |= 4
@@ -350,14 +357,14 @@ def main():
         P = z["p0"]
         names[name] = dict(lods=lods, **({"mark": 1} if any(k == "card" and key.startswith("mark_") for k, key, _ in parts) else {}), low=[round(float(v), 3) for v in P.min(0)], high=[round(float(v), 3) for v in P.max(0)])
     blob = b"".join(verts)
-    (HERE / "library.bin").write_bytes(blob + b"".join(index))
+    (out / "library.bin").write_bytes(blob + b"".join(index))
     jobs = [(A[i], "a") for i in range(count)] + [(B[i], "b") for i in range(count)]
     with ProcessPoolExecutor(3) as pool:
         done = list(pool.map(mips, jobs, chunksize=1))
     for file, part in (("colour.bin", done[:count]), ("surface.bin", done[count:])):
-        (HERE / file).write_bytes(b"".join(b"".join(layer[level].tobytes() for layer in part) for level in range(10)))
-    (HERE / "library.json").write_text(json.dumps(dict(size=SIZE, layers=count, vertices=total[0], models=names), separators=(",", ":")) + "\n")
-    print(f"{len(names)} pieces, {total[0]} vertices, {total[1] // 3} triangles, {count} layers ({len(tiles)} surfaces), {len(blob) / 1e6:.1f} MB mesh, {(HERE / 'colour.bin').stat().st_size * 2 / 1e6:.1f} MB textures")
+        (out / file).write_bytes(b"".join(b"".join(layer[level].tobytes() for layer in part) for level in range(10)))
+    (out / "library.json").write_text(json.dumps(dict(size=SIZE, layers=count, painted=tiles.index("wallpaint"), clouds=[where["mark_dirt_wall"][0], *(round(v * SIZE) for v in where["mark_dirt_wall"][1:])] if "mark_dirt_wall" in where else None, vertices=total[0], models=names), separators=(",", ":")) + "\n")
+    print(f"{len(names)} pieces, {total[0]} vertices, {total[1] // 3} triangles, {count} layers ({len(tiles)} surfaces), {len(blob) / 1e6:.1f} MB mesh, {(out / 'colour.bin').stat().st_size * 2 / 1e6:.1f} MB textures")
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ import { Tells } from '../../../src/client/audio/tells.ts';
 import { CALL, FLAT, URGENT } from '../../../src/client/audio/mixer.ts';
 import { specOf } from '../../../src/client/audio/sounds.ts';
 import { UNITS, WEAPONS } from '../../../src/shared/constants.ts';
-import { BOSSES } from '../../../src/shared/look.ts';
+import { BOSSES, HOUSES } from '../../../src/shared/look.ts';
 import { spoken } from '../../../src/client/audio/words.ts';
 import { sent, unheard } from './sent.mjs';
 import { Cover, breathAt, SNORES } from '../../../src/client/audio/cover.ts';
@@ -59,7 +59,7 @@ test('no name in the tables that the missions do not know, and every place exist
     for (const [k, { at }] of Object.entries(table)) {
       if (next && !Object.hasOwn(next, 'seen')) { next.seen = names.map((n) => n.replace(/<[^>]*>|\*/g, '1')); }
       if (!known.has(k) && !names.includes(k) && !(next?.seen ?? []).some((n) => toldAs(m, n)?.told === table[k]) && !family(names, k) && !family([...code[m].keys()].filter((n) => n.includes('<n>')), k.replace('*', '1')) && !new RegExp(`['"\`]${k.split(/[#*]/)[0]}`).test(src)) wrong.push(`${m}: nobody sends ${k}`);
-      for (const a of Array.isArray(at) ? [] : typeof at === 'object' ? Object.values(at) : at ? [at] : []) if (next?.places.some((x) => x === a.split('+')[0] || x.startsWith(a.split('#')[0]))) continue; else if (a[0] === '@') { if (!mission.course?.pieces?.some((p) => p.id === a.slice(1).split('+')[0])) wrong.push(`${m} ${k}: no piece ${a}`); } else if (!['ahead', 'behind', 'above', 'below', 'me'].includes(a)) { const [b] = a.split('#'); if (!Object.keys(mission.areas).some((x) => x === a || (a !== b && x.startsWith(b))) && !new RegExp(`['"\`]${b.replace(/\d$/, '')}`).test(src)) wrong.push(`${m} ${k}: no place ${a}`); }
+      for (const a of Array.isArray(at) ? [] : typeof at === 'object' ? Object.values(at) : at ? [at] : []) if (Array.isArray(a)) continue; else if (next?.places.some((x) => x === a.split('+')[0] || x.startsWith(a.split('#')[0]))) continue; else if (a[0] === '~') { if (!UNITS.includes(a.slice(1))) wrong.push(`${m} ${k}: nobody is called ${a}`); } else if (a[0] === '@') { if (!mission.course?.pieces?.some((p) => p.id === a.slice(1).split('+')[0])) wrong.push(`${m} ${k}: no piece ${a}`); } else if (!['ahead', 'behind', 'above', 'below', 'me'].includes(a)) { const [b] = a.split('#'); if (!(mission.props ?? []).some((p) => p.id === a) && !Object.keys(mission.areas).some((x) => x === a || (a !== b && x.startsWith(b))) && !new RegExp(`['"\`]${b.replace(/\d$/, '')}`).test(src)) wrong.push(`${m} ${k}: no place ${a}`); }
     }
   }
   assert.deepEqual(wrong, []);
@@ -147,8 +147,12 @@ test('the siege tower of mission 13 rolls, stands, and goes over in the order of
   const send = (phase) => scene.events([{ type: 'mission', id: '13-bus-loop', phase }]);
   go(1); assert.equal(held.size, 0, 'nothing before it comes'); course.state.starts[roller] = tick; go(30); assert.ok(on('siege.rolls') && on('siege.hides') && !on('siege.drums')); const calls = plays.filter((p) => p.id === 'siege.heave').map((p) => p.at); assert.ok(calls.length >= 3 && calls.every((t, i) => !i || (t - calls[i - 1] >= 5.9 && t - calls[i - 1] <= 9.1)), String(calls));
   send('tower/comes'); go(1); assert.ok(on('siege.drums')); course.state.gone.push(roller); course.state.starts[keep] = tick; send('tower/bridge'); go(1); assert.ok(!on('siege.rolls') && !on('siege.drums') && on('siege.drums.fast'));
-  const at = clock.currentTime, by = (id) => plays.find((p) => p.id === id); course.state.thens[keep] = tick; send('bridge/tips'); for (const [id, s] of [['siege.gives', 0.7], ['siege.slips', 3.4], ['siege.tears', 6.2], ['siege.goes', 6.2], ['siege.lands', 9.8]]) assert.ok(Math.abs(by(id).at - at - s) < 0.01 && by(id).sounds, id);
-  const [x, , z] = course.pose(keep).p; assert.ok(Math.hypot(by('siege.lands').x - x, by('siege.lands').z - z) < 1, 'from the tower'); go(6); assert.ok(on('siege.drums.fast')); go(0.5); assert.ok(!on('siege.drums.fast') && !on('siege.hides'), 'silent at once');
+  // It tips, and 4.8 s into its fall it hangs until everybody is off it: bridge.ts moves both starts on for as long as that lasts. Then it goes on, and that is a signal of its own.
+  const by = (id) => plays.find((p) => p.id === id), after = (from, list) => { for (const [id, s] of list) assert.ok(by(id) && Math.abs(by(id).at - from - s) < 0.01 && by(id).sounds, id); }, src = read('content/missions/13-bus-loop/bridge.ts'), HANGS = Number(src.match(/const HANGS = ([\d.]+);/)[1]);
+  const at = clock.currentTime; course.state.thens[keep] = tick; send('bridge/tips'); after(at, [['siege.gives', 0.7], ['siege.slips', 3.4]]); go(HANGS); assert.match(src, /starts\[keep\]\+\+; thens\[keep\]\+\+/);
+  for (let i = 0; i < 90; i++) { course.state.starts[keep]++; course.state.thens[keep]++; go(1 / 30); } assert.ok(!by('siege.tears') && !by('siege.lands') && on('siege.hides'), 'it hangs, and nothing falls yet');
+  const goes = clock.currentTime; send('tower/falls'); after(goes, [['siege.tears', 6.2 - HANGS], ['siege.goes', 6.2 - HANGS], ['siege.lands', 9.8 - HANGS]]);
+  const [x, , z] = course.pose(keep).p; assert.ok(Math.hypot(by('siege.lands').x - x, by('siege.lands').z - z) < 1, 'from the tower'); go(6.1 - HANGS); assert.ok(on('siege.drums.fast')); go(0.5); assert.ok(!on('siege.drums.fast') && !on('siege.hides'), 'silent at once');
   // The falls of its own course are the falls that are heard.
   const falls = mission.course.pieces[keep].then.cues.map((c) => c.t); for (const t of [0.7, 3.4, 6.2, 9.8]) assert.ok(falls.includes(t), `the timetable has no ${t} any more`);
 });
@@ -190,4 +194,14 @@ test('what covers a foot is louder than the foot, as far as the host says', { sk
   // Level of the mixer at that distance, both sounds packed to the level that is written in tools/audio/sfx.
   const at = (id, d, db = 0) => { const o = play('12-quiet-floor'), v = []; o.scene.mixer.heard = (kind, _i, _t, _a, l) => { if (kind === 'play') v.push(20 * Math.log10(l)); }; o.scene.mixer.play(id, d, 0, 0, db, 4); return v[0]; };
   const foot = at('foot.carpet', 0) - 3; for (const [id, d, db] of [['sig.snore.sleeper', 7.5, 0], ['sig.phones.loud', 30, 0], ['sig.books.crash', 22, 3], ['sig.chime', 80, 2]]) assert.ok(at(id, d, db) > foot - 6, `${id} at ${d} m: ${at(id, d, db)?.toFixed(1)}, a foot: ${foot.toFixed(1)}`);
+});
+
+test('a sergeant holds his rank in his own language, the rank steps back behind its shields, and neither wears out', () => {
+  const o = play('01-quiet-hours'), { scene, clock, ctx, plays } = o, boar = HOUSES.findIndex((h) => h.contingent === 'redBoar'), other = HOUSES.findIndex((h) => h.contingent === 'guild');
+  scene.voices.pick = (group) => group + '.00'; ctx.snapshot.soldiers = { count: 2, x: [30, 6], y: [0, 0], z: [0, -9], look: [other << 10, boar << 10], unit: [0, 0], anim: [0, 0], id: [1, 2] };
+  const send = (phase) => scene.events([{ type: 'mission', id: '01-quiet-hours', phase, at: [6, 1.6, -9] }]), said = () => plays.filter((p) => p.id.includes('rally')), backs = () => plays.filter((p) => p.id === 'shield.clack');
+  send('ranks/shout'); assert.deepEqual(said().map((p) => [p.id, p.x]), [['boar.rally.00', 6]]);
+  for (let i = 0; i < 40; i++) { clock.currentTime += 0.5; send('ranks/shout'); send('ranks/back'); }
+  const gaps = (l) => l.slice(1).map((p, i) => p.at - l[i].at); assert.ok(said().length >= 4 && gaps(said()).every((g) => g >= 5), String(gaps(said())));
+  assert.equal(backs().length, 4, 'two shields, twice in twenty seconds'); assert.ok(backs().every((p) => p.x === 6 && p.db < 0));
 });

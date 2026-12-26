@@ -85,6 +85,8 @@ for (let k = 0; k < 13; k++) put((['lances', 'shields', 'arrows'] as const)[k % 
 // Stakes against horses, where somebody has thought about it before. Everybody sees them on the way in.
 for (const [x, z, t] of [[25, 36, 0.9], [4.5, 14.5, 2.4], [12, 50, 0.2]] as const) put('stakes', x, z, t);
 // Linemen's pads, dragged in from the sleds. Three of them, propped where there is room to stand behind one.
+/** The floor of the king's box, where its boards are drawn, over the turf. Until 25 December what one stood on was a hand higher than the boards. */
+export const DECK = 5.22;
 export const PADS: [number, number][] = [[15, 36], [8, 29], [18, 45]];
 for (const [x, z] of PADS) put('pad', x, z, 1.57);
 // The king's box stands on the first rows of the middle.
@@ -117,8 +119,9 @@ const SOLID: Record<Kind, Solid[]> = {
   wreck: [wood(1.3, 0.55, 0.8, 160)], lances: [], shields: [], arrows: [], pad: [],
   // A deck on six posts. The seats behind it are one long step below its back edge.
   box: [
-    { half: [3, 0.14, 5.5], up: 4.96, health: 260, surface: 'wood' },
-    ...[-1, 1].flatMap((s) => [-1, 1].map((t) => wood(0.13, 2.4, 0.13, 120, { dx: s * 2.7, dz: t * 5.1 }))),
+    // Green oak as thick as a man. Broken by a stray stone it left the king and his herald in the air.
+    { half: [3, 0.14, 5.5], up: DECK - 0.42, health: 1e5, surface: 'wood' },
+    ...[-1, 1].flatMap((s) => [-1, 1].map((t) => wood(0.13, 2.33, 0.13, 1e5, { dx: s * 2.7, dz: t * 5.1 }))),
   ],
 };
 /** Panel numbers of every thing, so that the client can ask whether it still stands. */
@@ -139,6 +142,19 @@ things.forEach((t, thing) => {
   }
   pieces.push({ thing, panels: own });
 });
+/**
+ * The earth outside rises into the end of the tunnel under the east stand, and there it is what one sees: the floor of the building goes on level
+ * below it. Whoever ran out there sank in to his hips and stood seventy centimetres higher one step further on. This is the floor where the earth is seen.
+ * x in the metres of the stadium, centimetres over the turf. The panel's own top lies along it. It falls about five centimetres to a side, which one does not see.
+ */
+export const RISE: readonly (readonly [x: number, up: number])[] = [[47.6, 18], [49, 26], [50, 32], [51, 38], [52, 45], [53, 52], [54, 59], [55, 66], [56, 74], [57, 82], [58, 91], [59, 99]];
+for (let k = 0; k + 1 < RISE.length; k++) {
+  const [x0, y0] = RISE[k], [x1, y1] = RISE[k + 1], a = bowl(x0, 45.95, y0 / 100), b = bowl(x1, 45.95, y1 / 100), run = Math.hypot(b[0] - a[0], b[2] - a[2]), pitch = -Math.atan2(b[1] - a[1], run), thick = 0.05;
+  panels.push({
+    kind: 'floor', surface: 'asphalt', build: 'woodPost', storey: 0,
+    center: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - thick / Math.cos(pitch), (a[2] + b[2]) / 2], half: [1.75, thick, run / 2 / Math.cos(pitch) + 0.02], yaw: Math.atan2(b[0] - a[0], b[2] - a[2]), pitch, health: 1e6, mass: 60, supports: [], need: 0, outline: null, opening: null,
+  } as Panel);
+}
 const span = (k: 0 | 1 | 2, pick: (...n: number[]) => number, pad: number) => pick(...panels.map((p) => p.center[k])) + pad;
 export const camp: CompiledBuilding = {
   id: CAMP_ID, name: 'camp', hero: false, enterable: false,

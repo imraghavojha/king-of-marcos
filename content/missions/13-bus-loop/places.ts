@@ -68,19 +68,19 @@ export const areas = {
 };
 
 /** The three groups. The first point is where they hide. Baked from the walkable floor, so every metre of it can be walked. */
-const flight = (y: number): Vec3[] => [[-609.3, y, -7.6], [-606.8, y - 1.5, -3.6], [-607.3, y - 2.1, -3.1], [-610.3, y - 3.62, -5.6]];
+const flight = (y: number): Vec3[] => [[-609.3, y, -7.3], [-605.7, y - 1.81, -3.7], [-606.6, y - 1.81, -2.6], [-610, y - 3.62, -6]];
 export const groups = {
   ballroom: {
     people: 9,
-    way: [[-536.9, 14.3, -12.5], [-547.9, 14.3, -3.5], [-557.4, 14.3, -12.5], [-551.4, 14.3, -23], [-555.4, 14.3, -27], [-555.9, 13.7, -27.5], [-574.4, 13.9, -38]] as Vec3[],
+    way: [[-536.9, 14.3, -12.5], [-548.4, 14.3, -3], [-557.9, 14.3, -12], [-551, 14.3, -23.1], [-555.4, 14.3, -27], [-555.9, 13.7, -27.5], [-574.4, 13.9, -38]] as Vec3[],
   },
   jackson: {
     people: 5,
-    way: [[-546, 18.4, -82.4], [-551.5, 18.4, -76.4], [-551.5, 18.4, -71.4], [-555.5, 14.1, -61.9], [-555.5, 13.9, -57.9], [-562, 13.7, -51.4], [-572.6, 13.9, -40.6]] as Vec3[],
+    way: [[-546, 18.4, -82.4], [-547.6, 18.4, -81.6], [-551.5, 18.4, -76.6], /* Down the outside stair. */ [-550.3, 18.4, -71.2], [-555.3, 14.1, -66.2], [-555.4, 14.1, -61.9], [-555.2, 13.9, -57.6], [-561.7, 13.7, -51.1], [-572.6, 13.9, -40.6]] as Vec3[],
   },
   deck: {
     people: 4,
-    way: [[-622, 24.9, -28], ...flight(24.91), ...flight(21.29), ...flight(17.67), [-610.4, 14, -9.5], [-595.9, 14, -26.5], [-594.9, 14, -31], [-578.4, 13.8, -36.8]] as Vec3[],
+    way: [[-623.5, 24.9, -26.5], ...flight(24.91), ...flight(21.29), ...flight(17.67), [-610.4, 14, -9.5], [-595.9, 14, -26.5], [-594.9, 14, -31], [-578.4, 13.8, -36.8]] as Vec3[],
   },
 };
 export type GroupId = keyof typeof groups;
@@ -132,3 +132,5 @@ export const structures: CompiledBuilding[] = [
   { id: 130002, name: 'Stair railing', hero: false, enterable: false, min: [-610, 13, -7], max: [-605, 27, -2], panels: railing },
   { id: 130001, name: 'Back pavement', hero: false, enterable: false, min: [-574, 13, -44], max: [-533, 15, -6], panels: [...pavement(-565.4, 14.02, -14.6, 5.4, 3), ...pavement(-545.9, 13.68, -29.9, 5.6, 5)] },
 ];
+/** On the garage, above the ground, and on his own feet. */
+export const aloft = (p: { health: number; vehicle: number | null; position: Vec3 }) => p.health > 0 && p.vehicle === null && p.position[1] > 15.6 && p.position[0] < -598 && p.position[0] > -660 && p.position[2] < 6 && p.position[2] > -62;

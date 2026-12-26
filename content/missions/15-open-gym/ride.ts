@@ -95,10 +95,18 @@ function breaks(c: C, x: number, y: number, z: number, r: number) {
 const horseOf = (c: C, k: number) => c.vehicle('ride' + k);
 /** In the saddle of the horse that is his. Whoever gets off in the middle of it sits again before he has touched the floor. */
 function mount(c: C, i: number) {
-  const g = host(c), p = g.s.players[i], v = horseOf(c, i);
-  if (!v || p.health <= 0 || (p.vehicle !== null && g.s.vehicles[p.vehicle] === v)) return;
+  const g = host(c), p = g.s.players[i];
+  if (p.health <= 0 || (p.vehicle !== null && g.s.vehicles[p.vehicle].tag?.startsWith('ride'))) return;
+  // The room keeps each player's slot when somebody ahead leaves. The roster shifts.
+  let v = horseOf(c, p.id);
+  if (!v || v.occupants.length) {
+    for (let k = 0; k < HORSES; k++) {
+      v = horseOf(c, k);
+      if (v && !v.occupants.length) break;
+    }
+  }
+  if (!v || v.occupants.length) return;
   if (p.vehicle !== null) exit(g, p);
-  for (const other of [...v.occupants]) { const q = g.s.players[g.playerIndex(other)]; if (q) exit(g, q); }
   // Whoever has only just let go of the reins never left. For anybody else it is a blink.
   const far = Math.hypot(p.position[0] - v.position[0], p.position[2] - v.position[2]) > 3;
   p.position = [v.position[0], v.position[1], v.position[2]];

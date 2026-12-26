@@ -153,8 +153,8 @@ function harvers(c: C) {
       const v = g.s.army.view;
       cast(c, key(2)).forEach((i, n) => {
         const own = 'boys/' + v.id[i], leg = counters[own] ?? 0;
-        if (t > 1.6 + n * 0.7 && towards(c, i, OUT[Math.min(leg, OUT.length - 1)], 2.2) && leg < OUT.length) counters[own] = leg + 1;
-        if (leg >= OUT.length) { doing(c, i, 'stand', STREET); if (hidden(g, v.x[i], v.y[i], v.z[i]) || t > 60) g.runtime.retire(v.id[i]); }
+        if (t > 1.6 + n * 0.7 && (leg ? towards(c, i, OUT[Math.min(leg, OUT.length - 1)], 2.2) : seek(c, own + '/way', i, OUT[0], 2.2)) && leg < OUT.length) counters[own] = leg + 1;
+        if (leg >= OUT.length) { doing(c, i, 'stand', STREET); if (hidden(g, v.x[i], v.y[i], v.z[i]) || (t > 60 && c.players.every((p) => flat(p.position, [v.x[i], 0, v.z[i]]) > 60))) g.runtime.retire(v.id[i]); }
       });
     }
     return;

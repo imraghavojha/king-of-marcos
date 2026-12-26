@@ -1,0 +1,2 @@
+40
+node tools/cloud/head.mjs || exit 75; node --test --test-reporter=tap --experimental-strip-types tests/characters/through.test.ts 

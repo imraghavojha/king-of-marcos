@@ -50,3 +50,25 @@ test('kill the drummer: the last stroke tumbles, nobody calls any more, and it i
   g.run(1.6); assert.equal(g.mood(), 'hush'); g.run(6);
   assert.equal(g.heard.filter((h) => h.at > at + 0.2 && /drum\.stroke|mass\.ho/.test(h.id)).length, 0);
 });
+
+const HOSTS = ['pilgrims', 'boar', 'orsola', 'guild', 'household'];
+/** A pack with one take of each of these for everybody. */
+function speaks(g, kinds) {
+  const voice = g.scene.bank.manifest.voice = {}; for (const c of HOSTS) for (const k of kinds) for (let i = 0; i < 5; i++) voice[`v:${c}.${k}.${i}0`] = { group: `${c}.${k}` };
+  g.scene.voices.open(); g.scene.mission = '01'; return g;
+}
+test('whoever gives up begs in the voice of his own people, and prays when there is nothing better', () => {
+  // The numbers of TEAM in src/sim/manner.ts. 5 is the lantern, and they never do.
+  for (const [kinds, wanted] of [[['beg', 'pray', 'pain'], 'beg'], [['pray', 'pain'], 'pray'], [['pain'], 'pain']]) for (const [team, who] of [[1, 'pilgrims'], [2, 'boar'], [3, 'orsola'], [4, 'guild'], [6, 'household']]) {
+    const g = speaks(stage(0), kinds); g.scene.events([{ type: 'mission', id: '01', phase: `mercy/pleads/${team}`, at: [2, 0, -3] }]);
+    assert.deepEqual(g.heard.map((h) => h.id.split('.').slice(0, 2).join('.')), [`v:${who}.${wanted}`]);
+  }
+});
+test('two who stand together quarrel now and then, and nobody quarrels alone', () => {
+  const said = (apart) => {
+    const g = speaks(stage(2), ['calm', 'argue']), { s, scene, clock } = g; s.pose = new Uint8Array(2).fill(5); s.z.set([-6, -6]); s.x.set([0, apart]);
+    for (let i = 0; i < 400; i++) { clock.currentTime += 12; scene.mixer.now = clock.currentTime; scene.voices.consider(0, s.unit[0], 0, 0, 36, s); scene.voices.speak(s, 0, 0, true); }
+    return g.heard.filter((h) => h.id.includes('.argue')).length / g.heard.length;
+  };
+  const near = said(1.2); assert.ok(near > 0.15 && near < 0.45, `${near} of what they say`); assert.equal(said(9), 0);
+});

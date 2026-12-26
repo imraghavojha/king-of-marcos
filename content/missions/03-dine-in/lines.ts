@@ -1,4 +1,5 @@
 import type { Action } from '../../../src/sim/mission.ts';
+import type { Voices } from '../../../src/sim/voices.ts';
 
 const say = (speaker: string, line: string): Action => ({ speaker, line });
 const he = (line: string) => say('quartermaster', line);
@@ -222,3 +223,57 @@ export const questions = {
   terms: { ask: he('Leave the guns here, and I’ll feed every one of you until spring.'), yes: lines.deal, no: lines.refused, none: he('You’d rather not say. That’s also an answer.') },
 } satisfies Record<string, Question>;
 export type Ask = keyof typeof questions;
+
+/** Whose mouth it comes out of where the name alone does not say it, see src/sim/voices.ts. */
+export const voices: Voices = {
+  // On the stage he is the tailor.
+  cobbler: 'tailor',
+  // The two at the door have the say in the house. Whoever sits at the table is one of his as well.
+  marshal: ['door', 'eater*'],
+  'You. Sit down. Nobody’s sent for you.': 'party:sergeant',
+  'Anybody alive in here? Count off.': 'party:sergeant',
+  '…Three?': 'party:sergeant',
+  'And get those men away from her van. I need them out front.': 'party:sergeant',
+  'Three. And I’d written you off. Stay there, somebody will fetch you.': 'party:sergeant',
+  'Five? I sent four in. Never mind. Stay there, all of you.': 'party:sergeant',
+  'Then have a look in the back.': 'party:sergeant',
+  'Only pots, sir.': 'party:levy',
+  'That’s not one of ours!': ['party:levy', 'finder'],
+  'This one was under the van, sir. He bites.': 'finder',
+  // Outside, when the hunt is on: whoever is nearest.
+  'Into the house! Nobody gets out of that house!': ['sergeant', 'manAtArms', 'cavalry'],
+  'At the van! They’re at the van!': ['posted', 'sergeant', 'manAtArms', 'cavalry'],
+  'Not in the house! They’re out here!': ['posted', 'sergeant', 'manAtArms', 'cavalry'],
+  'The light! After the light!': ['angry', 'hounds', 'crowd'],
+  'Where is it? Back! The other one!': ['angry', 'hounds', 'crowd'],
+  'It’s empty. It came out by itself, and it’s warm.': ['search', 'found', 'hounds', 'angry'],
+  'Then take the lamp. It’s the lamp he wants.': ['search', 'found', 'hounds', 'angry'],
+  'There! Under the roof!': ['search', 'found', 'hounds', 'angry'],
+  'You broke bread, and then you broke his arm.': ['ring', 'cavalry', 'sergeant'],
+  'He’s still sitting there, counting. The king won’t like that.': ['ring', 'cavalry', 'sergeant'],
+  'Leave the bag. The king wants them clean.': ['ring', 'cavalry', 'sergeant'],
+  // Those who are counted sit on the floor and say their number themselves.
+  'One.': ['counted:levy', 'dazed'],
+  'Two.': ['counted:spearman', 'dazed'],
+  '…Four.': ['counted:levy', 'dazed'],
+  // The camp
+  'And where are you off to? The purple light. Straight on.': 'warden',
+  'Off, off! He’s waiting, and you’re warming your hands!': 'warden',
+  'What did I just say?': 'warden',
+  'Slowly, slowly! The king wants it whole!': ['company*:sergeant', 'sergeant'],
+  'Let the old one through. He’s got two to feed.': ['ladle', 'levy', 'spearman'],
+  'Open. Wider. No, don’t bite.': 'dentist',
+  'Second gear! Push, push, now I let it go!': 'boy',
+  'You haven’t seen us.': 'life/leave/*',
+  'Not now. It’ll burn.': 'life/stew/*',
+  'There’s a dog on this one. Is it dog?': 'life/tins/*:levy',
+  'Nobody home. Write it down anyway.': 'life/doors/*:levy',
+  'It’s warm in there. It washes them by itself.': 'life/shirts/*',
+  'Was that you, with the light?': 'curious',
+  'It’s eating them.': ['gropers', 'mouth', 'after'],
+  'I’ve got it in my eyes. What is it, is it holy?': 'gropers',
+  'Here! Here, I’m holding his sleeve!': 'gropers',
+  'Who’s there? I can’t open them. It burns.': 'soaped',
+  'It’s me! Only me, and some of the lads!': 'soaped',
+  'Is it morning?': 'soaped',
+};

@@ -134,4 +134,7 @@ const wrecks: Piece[] = [
     keys: [{ t: 0.05 }, { t: 1.6, move: [0, -2, 0], turn: [0, 0, 0.12] }, { t: 2.7, move: [0, -LOFT, 0], turn: [0.05, 0.1, 0.03], ease: 'slam' }], cues: [{ t: 0.1, what: 'crack', energy: 0.8, dust: 0.2 }, { t: 2.6, what: 'break', energy: 1, dust: 0.3 }] },
 ];
 
-export const course: CourseDef = { pieces: [joists, flap, ship, ...TREES.map(tree), tower(-1), tower(1), castle('castle/1'), castle('castle/2'), king, blade(0), blade(1), blade(2), ...wrecks] };
+/** These are drawn as what they are, painted ply with battens behind (src/client/stage/missions/08-boards.ts). The boxes stay for bullets and elbows. */
+const PLY = /^(flap|ship|king|tree|tower|castle|wreck\/(batten|mast|tree|castle))/;
+const painted = (p: Piece): Piece => (PLY.test(p.id) ? { ...p, blocks: p.blocks.map((b) => ({ ...b, look: 'none' })) } : p);
+export const course: CourseDef = { pieces: [joists, flap, ship, ...TREES.map(tree), tower(-1), tower(1), castle('castle/1'), castle('castle/2'), king, blade(0), blade(1), blade(2), ...wrecks].map(painted) };

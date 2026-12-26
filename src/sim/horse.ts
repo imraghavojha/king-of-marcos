@@ -1,4 +1,7 @@
 import type { Game } from './index.ts';
+import { withinVehicle } from '../shared/vehicle.ts';
+import { hidden } from './director.ts';
+import { poses } from './roles.ts';
 import type { World } from './world.ts';
 
 // A horse is two and a half metres long, and whoever moves a rider asks only for the place where the rider sits.
@@ -7,6 +10,7 @@ import type { World } from './world.ts';
 // Only riders pay for it, and those out in the open next to nothing.
 
 const RIDER = 8,
+  FLEES = poses.indexOf('flee'),
   HEAD = 1.32,
   CROUP = 1.12,
   WIDE = 0.3,
@@ -37,11 +41,22 @@ const RIDER = 8,
   /** Further than this in a tick somebody has put him there. */
   PUT = 1.5;
 
-/** Above a kerb or a low step, under the ears. */
-const solid = (w: World, x: number, y: number, z: number) => w.blocked(x, Math.max(y, w.groundHeight(x, z, y + 0.5)) + 0.3, z, WIDE, 1.5);
-/** Is there room for the whole horse? */
-export const fits = (w: World, x: number, y: number, z: number, yaw: number) =>
-  !solid(w, x - Math.sin(yaw) * HEAD, y, z - Math.cos(yaw) * HEAD) && !solid(w, x + Math.sin(yaw) * CROUP, y, z + Math.cos(yaw) * CROUP);
+/** Cars that a mission has put there and holds. World.blocked() does not know them. */
+const car = (w: World, x: number, y: number, z: number, wide: number) => w.boats?.some((v) => v.held !== undefined && v.kind !== 'horse' && Math.abs(v.position[1] - y) < 1.6 && withinVehicle(v, x, z, wide)) ?? false;
+/** Above a kerb or a low step, under the ears. `firm`: against those cars as well. */
+const solid = (w: World, x: number, y: number, z: number, firm: boolean) => w.blocked(x, Math.max(y, w.groundHeight(x, z, y + 0.5)) + 0.3, z, WIDE, 1.5) || (firm && car(w, x, y, z, WIDE));
+/** No room for the saddle and whoever sits on it. */
+const shut = (w: World, x: number, y: number, z: number, firm: boolean) => w.blocked(x, y + 0.4, z, 0.42, 2) || (firm && car(w, x, y, z, 0.42));
+/** Between head and croup: breast, saddle with somebody on it, flank. Metres before the saddle and how high. */
+const MIDDLE = [[0, 2.1], [0.66, 1.5], [-0.56, 1.5]] as const;
+const middle = (w: World, x: number, y: number, z: number, yaw: number) =>
+  MIDDLE.some(([f, high]) => {
+    const X = x - Math.sin(yaw) * f, Z = z - Math.cos(yaw) * f;
+    return w.blocked(X, Math.max(y, w.groundHeight(X, Z, y + 0.5)) + 0.35, Z, WIDE, high) || car(w, X, y, Z, WIDE);
+  });
+/** Is there room for the whole horse? `firm`: for its middle and its rider too, which else only the steps of the rider ask for. */
+export const fits = (w: World, x: number, y: number, z: number, yaw: number, firm = false) =>
+  !solid(w, x - Math.sin(yaw) * HEAD, y, z - Math.cos(yaw) * HEAD, firm) && !solid(w, x + Math.sin(yaw) * CROUP, y, z + Math.cos(yaw) * CROUP, firm) && !(firm && middle(w, x, y, z, yaw));
 const between = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
 /** Everybody who sits on a horse, in this tick. */
@@ -67,16 +82,30 @@ function crowded(g: Game, i: number, x: number, z: number, yaw: number) {
 }
 
 /** The least turn from `was` with which it stands free here, radians, or nothing. */
-function clears(w: World, x: number, y: number, z: number, was: number) {
+function clears(w: World, x: number, y: number, z: number, was: number, firm: boolean) {
   for (let k = 0; k <= 12; k++)
-    for (const side of k ? [1, -1] : [1]) if (fits(w, x, y, z, was + side * k * 0.13)) return side * k * 0.13;
+    for (const side of k ? [1, -1] : [1]) if (fits(w, x, y, z, was + side * k * 0.13, firm)) return side * k * 0.13;
 }
 
-/** Once a tick, after everybody who moves riders. */
+/** A place further along the way to whoever he is after, with room for the whole horse, if nobody sees him here or there. */
+function further(g: Game, i: number): [x: number, y: number, z: number, yaw: number] | undefined {
+  const { land, world: w, crowd } = g, { x, y, z, yaw } = g.s.army.view, at = [x[i], y[i], z[i]] as const;
+  if (!land || !hidden(g, ...at)) return;
+  const from = land.near([...at], 2);
+  if (from < 0) return;
+  for (const k of (crowd.flows[crowd.near[i]]?.field?.way(from, 26) ?? []).slice(4)) {
+    const p = land.point(k), turn = clears(w, ...p, yaw[i], true);
+    if (turn !== undefined && !shut(w, ...p, true) && hidden(g, ...p)) return [...p, yaw[i] + turn];
+  }
+  return;
+}
+
+/** Once a tick, after everybody who moves riders. In a mission with `firmHorses` a horse never squeezes through: it goes back, or on where nobody sees it. */
 export function stable(g: Game) {
   const a = g.s.army,
     b = a.view,
     w = g.world,
+    firm = !!g.mission.firmHorses,
     walls = w.boxes.length > 0 || !!w.lot;
   riders.length = 0;
   for (let i = 0; i < b.count; i++) if (b.flags[i] & RIDER && a.hp[i] > 0) riders.push(i);
@@ -86,9 +115,10 @@ export function stable(g: Game) {
       continue;
     }
     // A commander, a patrol, whoever the story leads: somebody else knows his way and counts on him being there. He is never held, only his horse turns out of the wall.
-    if (a.boss[i] || a.herd[i] || b.pose[i]) {
-      if (walls && !fits(w, b.x[i], b.y[i], b.z[i], b.yaw[i])) {
-        const t = clears(w, b.x[i], b.y[i], b.z[i], b.yaw[i]);
+    // Whoever runs away goes his own way, like everybody who fights.
+    if (a.boss[i] || a.herd[i] || (b.pose[i] && !(firm && b.pose[i] === FLEES))) {
+      if (walls && !fits(w, b.x[i], b.y[i], b.z[i], b.yaw[i], firm)) {
+        const t = clears(w, b.x[i], b.y[i], b.z[i], b.yaw[i], firm);
         if (t !== undefined && Math.abs(t) < LEANS) b.yaw[i] = between(0, b.yaw[i] + t);
       }
       a.rein[i] = a.pinned[i] = a.backs[i] = a.tight[i] = 0;
@@ -106,7 +136,7 @@ export function stable(g: Game) {
       first = riders[0] === i,
       // Already in another one, he may get out again.
       deep = first ? 0 : crowded(g, i, X, Z, was),
-      room = (px: number, pz: number, yaw: number) => !walls || fits(w, px, y, pz, yaw),
+      room = (px: number, pz: number, yaw: number) => !walls || fits(w, px, y, pz, yaw, firm),
       free = (px: number, pz: number, yaw: number) => first || crowded(g, i, px, pz, yaw) <= Math.max(0, deep),
       floor = (px: number, pz: number) => Math.abs(w.groundHeight(px, pz, y + 0.42) - y) < 0.42;
     const turn = between(was, wants),
@@ -121,36 +151,37 @@ export function stable(g: Game) {
       hz = a.freeZ[i] - Z,
       home = Math.hypot(hx, hz);
     if (put || home > 12) a.tight[i] = 0;
-    if (a.tight[i] > WAIT && home > GONE) a.tight[i] = 0;
+    if (!firm && a.tight[i] > WAIT && home > GONE) a.tight[i] = 0;
     if (a.tight[i]) a.tight[i]--;
     if (a.tight[i] > WAIT - 60 && a.tight[i] <= WAIT && home > 0.12) {
       // It was a dead end. Back the way it came.
       [px, pz] = [X + (hx / home) * 0.1, Z + (hz / home) * 0.1];
-      const t = clears(w, px, y, pz, was) ?? 0;
+      const t = clears(w, px, y, pz, was, firm) ?? 0;
       yaw = was + Math.max(-FASTEST, Math.min(FASTEST, t));
+      if (firm && !room(px, pz, yaw) && room(X, Z, was)) [px, pz, yaw] = [X, Z, was];
       a.backs[i] = 0;
     }
     // Out in the open nothing changes for him.
-    else if (a.pinned[i] < PATIENT && (a.backs[i] || stuck || !room(x, z, eased) || !free(x, z, eased))) {
+    else if ((firm || a.pinned[i] < PATIENT) && (a.backs[i] || stuck || !room(x, z, eased) || !free(x, z, eased))) {
       const stood = room(X, Z, was);
       if (!stood) {
         // It was put into something, or something was put on it. Out again, whichever way he goes.
         a.backs[i] = 0;
-        const here = clears(w, x, y, z, was),
-          turn = here ?? clears(w, X, y, Z, was);
+        const here = clears(w, x, y, z, was, firm),
+          turn = here ?? clears(w, X, y, Z, was, firm);
         if (turn !== undefined) {
           yaw = was + Math.max(-FASTEST, Math.min(FASTEST, turn));
           if (here === undefined) [px, pz] = [X, Z];
         } else {
           // Not by turning alone: to the nearest place that has air for it, and always looked for in the same order, so that it stays with it.
-          out: for (const d of [0.5, 1, 1.6])
+          out: for (const d of firm ? [0.5, 1, 1.6, 2.4] : [0.5, 1, 1.6])
             for (let k = 0; k < 8; k++) {
               const ex = Math.sin((k * Math.PI) / 4),
                 ez = Math.cos((k * Math.PI) / 4),
                 sx = X + ex * d,
                 sz = Z + ez * d;
-              if (w.blocked(sx, y + 0.4, sz, 0.42, 2) || w.blocked(X + ex * 0.08, y + 0.4, Z + ez * 0.08, 0.42, 2) || !floor(sx, sz)) continue;
-              const t = clears(w, sx, y, sz, was);
+              if (shut(w, sx, y, sz, firm) || w.blocked(X + ex * 0.08, y + 0.4, Z + ez * 0.08, 0.42, 2) || !floor(sx, sz)) continue;
+              const t = clears(w, sx, y, sz, was, firm);
               if (t === undefined) continue;
               [px, pz, yaw] = [X + ex * 0.08, Z + ez * 0.08, was + Math.max(-FASTEST, Math.min(FASTEST, t))];
               break out;
@@ -181,7 +212,7 @@ export function stable(g: Game) {
               const m = q - (r * d) / 0.26;
               qx -= Math.sin(m) * d;
               qz -= Math.cos(m) * d;
-              if (!room(qx, qz, q) || w.blocked(qx, y + 0.4, qz, 0.42, 2)) break;
+              if (!room(qx, qz, q) || shut(w, qx, y, qz, firm)) break;
               clear++;
             }
             if (!clear) continue;
@@ -203,7 +234,7 @@ export function stable(g: Game) {
             back = [side * 0.035, 0, -side * 0.035].find((r) => {
               const bx = X + Math.sin(was + r) * BACK,
                 bz = Z + Math.cos(was + r) * BACK;
-              return room(bx, bz, was + r) && floor(bx, bz) && !w.blocked(bx, y + 0.4, bz, 0.42, 2);
+              return room(bx, bz, was + r) && floor(bx, bz) && !shut(w, bx, y, bz, firm);
             });
           // Or it turns where it stands, if it can, to that side or right round the other way.
           const round = a.backs[i] ? undefined : [side, -side].map((q) => q * PIVOT).find((r) => Math.abs(between(was, to)) > 0.2 && r * a.bend[i] >= 0 && room(X, Z, was + r) && free(X, Z, was + r));
@@ -222,8 +253,8 @@ export function stable(g: Game) {
       }
     }
     // Squeezing through, it still keeps its head where there is air.
-    else if (a.pinned[i] >= PATIENT && walls) {
-      const t = clears(w, x, y, z, was);
+    else if (!firm && a.pinned[i] >= PATIENT && walls) {
+      const t = clears(w, x, y, z, was, firm);
       if (t !== undefined) yaw = was + Math.max(-FASTEST, Math.min(FASTEST, Math.abs(t) < 0.01 && fits(w, x, y, z, eased) ? eased - was : t));
     }
     if (px !== x || pz !== z) {
@@ -235,8 +266,22 @@ export function stable(g: Game) {
     a.rein[i] = yaw || 1e-6;
     a.reinX[i] = px;
     a.reinZ[i] = pz;
+    if (firm) {
+      // It never goes through. Held for too long he gives this way up, goes back and looks for another one; and if nobody sees him, he has already found it.
+      a.pinned[i] = held ? Math.min(a.pinned[i] + 1, a.tight[i] ? PATIENT - 1 : PATIENT) : Math.max(0, a.pinned[i] - 1);
+      const tired = a.pinned[i] >= PATIENT;
+      if (tired || (a.pinned[i] >= PATIENT - 1 && (g.s.time + i) % 30 === 0)) {
+        const to = further(g, i);
+        if (to) {
+          [b.x[i], b.y[i], b.z[i], b.yaw[i]] = to;
+          a.rein[i] = a.jam[i] = a.tight[i] = a.pinned[i] = 0;
+          continue;
+        }
+        if (tired) [a.pinned[i], a.tight[i], a.jam[i]] = [0, WAIT, 60];
+      }
+    }
     // Held for too long he squeezes through: better a nose in a hedge for a moment than a rider who stands there for good.
-    if (a.pinned[i] >= PATIENT) {
+    else if (a.pinned[i] >= PATIENT) {
       a.pinned[i] = a.pinned[i] >= PATIENT + SQUEEZE || far < 0.012 ? 0 : a.pinned[i] + 1;
       if (!a.pinned[i]) a.tight[i] = WAIT + TRIAL;
     } else a.pinned[i] = held ? Math.min(a.pinned[i] + 1, a.tight[i] ? PATIENT - 1 : PATIENT) : Math.max(0, a.pinned[i] - 1);

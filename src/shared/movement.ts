@@ -1,8 +1,9 @@
 import { chest, stepUnder, stillUnder, TALL } from './under.ts';
+import { borne, fall, G, hurl, jerked, pull as takes, rises, struck, taken, topple } from './bodies.ts';
 import { drop, grab, stepStunt, swept } from './stunts.ts';
 import { vehicleHeight, withinVehicle } from './vehicle.ts';
 import { TICK_DT as dt } from './constants.ts';
-import { drive, facing, gait, PACE, packWish, stagger, steepness } from './gait.ts';
+import { drive, facing, gait, PACE, packWish, REEL, reel, reeling, stagger, steepness } from './gait.ts';
 import { Button as B, type InputFrame, type PlayerState, type Vec3 } from './types.ts';
 
 export interface MovementWorld {
@@ -21,8 +22,10 @@ export interface MovementWorld {
   climbExit?(x: number, y: number, z: number, dx: number, dz: number): Vec3 | undefined;
   missingRoof?(x: number, y: number, z: number): boolean;
   wavePush?(x: number, y: number, z: number): number;
+  /** What he lies on, for how it rubs. */
+  surfaceBelow?(x: number, y: number, z: number): import('./types.ts').SurfaceId | undefined;
   /** Everybody who plays. */
-  crew?: readonly Pick<PlayerState, 'id' | 'position' | 'velocity' | 'health' | 'vehicle'>[];
+  crew?: readonly Pick<PlayerState, 'id' | 'position' | 'velocity' | 'health' | 'vehicle' | 'stunt'>[];
   ladder?(x: number, y: number, z: number): boolean;
 }
 export interface Motion {
@@ -37,6 +40,10 @@ export interface Motion {
   wish?: number;
   /** Steps in which he still staggers from a blow. His keys count for little meanwhile. Set by `strike`. */
   thrown?: number;
+  /** Ticks in which his own jump still has its own arc. Everybody who falls otherwise, or longer, falls like all things do. */
+  leap?: number;
+  /** The speed over the ground that a floor gave him as he left it, packed: in the air he keeps it, and what he does himself comes on top. */
+  rode?: number;
   action: 'gap' | 'roll' | 'vault' | 'climb' | 'ladder' | 'slide' | 'dive' | '';
   x: number;
   y: number;
@@ -48,12 +55,13 @@ export interface Motion {
  */
 export const inOtherHands = (p: Pick<PlayerState, 'draggedBy' | 'hooked' | 'stunt'>) =>
   p.draggedBy !== undefined || p.hooked !== undefined || p.stunt?.kind === 'held' || p.stunt?.kind === 'lift' || p.stunt?.kind === 'carried';
-/** A blow, a blast or something heavy sends him that way, metres per second. He staggers about a tenth of a second's worth of it. */
-export function strike(p: PlayerState, vx: number, vz: number, up = 0) {
+/** A blow, a blast or something heavy sends him that way, metres per second. He staggers about a tenth of a second's worth of it. With `reels`
+ * he keeps his feet and catches himself within so many steps, see REEL in gait.ts. */
+export function strike(p: PlayerState, vx: number, vz: number, up = 0, reels = 0) {
   p.velocity[0] = vx;
   p.velocity[2] = vz;
   if (up) p.velocity[1] = up;
-  if (gait.on) (p.motion ??= newMotion()).thrown = 11;
+  if (gait.on) (p.motion ??= newMotion()).thrown = reels ? REEL.mark + Math.min(REEL.steps, reels) : 11;
 }
 /** Metres per second of somebody who has no reason to hurry. */
 export const STROLL = 1.5;
@@ -68,6 +76,11 @@ export function crowdLeaves(crush: number, x: number, z: number) {
   return PRESSED[(crush >> (sector * 2)) & 3];
 }
 export const flatWorld: MovementWorld = { groundHeight: () => 0 };
+/** What pulls him down in a jump of his own, m/s², and for how many ticks: one on the flat takes that long. */
+export const JUMPS = 18, LEAPS = 21;
+/** Quarters of a metre per second, up to 32 each way. */
+const packRode = (x: number, z: number) => { const n = (q: number) => Math.max(1, Math.min(255, Math.round(q * 4) + 128)); return n(x) * 256 + n(z); };
+const rodeX = (r: number) => ((r >> 8) - 128) / 4, rodeZ = (r: number) => ((r & 255) - 128) / 4;
 export const newMotion = (): Motion => ({
   buttons: 0,
   ticks: 0,
@@ -98,11 +111,13 @@ export function eyeHeight(p: PlayerState) {
 
 const spokes = Array.from({ length: 32 }, (_, j) => [Math.cos((j * Math.PI) / 16), Math.sin((j * Math.PI) / 16)]);
 const rings = [0.04, 0.09, 0.17, 0.27, 0.39, 0.54, 0.72, 0.95, 1.23, 1.54, 1.9, 2.3, 2.8, 3.4, 4.2, 5.2, 6.5, 8];
-function support(w: MovementWorld, x: number, z: number, limit: number) {
+export function support(w: MovementWorld, x: number, z: number, limit: number) {
   const h = w.groundHeight(x, z, limit);
   return w.vehicleTop ? Math.max(h, w.vehicleTop(x, z, limit)) : h;
 }
 
+/** Metres in a tick by which somebody who lies gets out of what stands over him. */
+const SQUIRMS = 0.04;
 /** Recover from an overlap caused by a moving object, spawn or correction.
  * Test the current storey first. Refine the first clear ring so a grazing
  * overlap moves by millimetres instead of a whole grid cell. */
@@ -318,10 +333,12 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   const m = (p.motion ??= newMotion());
   if (m.wish !== undefined) delete m.wish;
   const staggers = m.thrown;
-  if (m.thrown && !--m.thrown) delete m.thrown;
+  if (m.thrown && (!--m.thrown || m.thrown === REEL.mark)) delete m.thrown;
   if (p.netTicks) p.netTicks--;
-  const floored = !!p.floored;
-  if (floored && !--p.floored!) delete p.floored;
+  let floored = !!p.floored;
+  /** Nobody leads him while he falls and lies: bodies.ts. With somebody's hands or a net on him it is as it was. */
+  const free = () => gait.on && !!p.floored && p.vehicle === null && p.deck === undefined && p.draggedBy === undefined && p.hooked === undefined;
+  if (floored && !free() && !--p.floored!) delete p.floored;
   if (p.markedTicks) p.markedTicks--;
   if (p.blindTicks) p.blindTicks--;
   const trapped = !!p.netTicks;
@@ -339,7 +356,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   p.ackSeq = input.seq;
   p.yaw = input.yaw;
   p.pitch = input.pitch;
-  p.aiming = !!(b & B.aim) && !floored && !p.carrying;
+  p.aiming = !!(b & B.aim) && !floored && !p.carrying && reeling(staggers) <= REEL.sure;
   const course = world.course;
   // Every question about moving ground is about the tick this step leads to.
   if (course) course.now = p.clock = (p.clock ?? 0) + 1;
@@ -361,13 +378,31 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     /** Metres a moving piece has just carried him. */
     ridden: Vec3 = [0, 0, 0];
   let wedged = false;
+  if (course?.state.throws?.length && gait.on && p.stance !== 'mantle' && struck(p, course)) floored = true;
+  if (free()) {
+    m.ticks = m.buffered = 0;
+    m.action = '';
+    p.aiming = false;
+    if (fall(p, input, world)) return p;
+    floored = false;
+  }
   if (course) {
     if (course.state.sweeps.length && p.stance !== 'downed') swept(p, course);
-    if (p.stunt && p.stunt.kind !== 'skid') {
+    const flow = course.state.streams?.length ? course.flow([pos[0], pos[1] + 0.9, pos[2]]) : null;
+    if (p.stance !== 'downed' || p.swimming) taken(p, b, world, flow);
+    if (p.stunt?.kind === 'borne') {
+      p.stunt = { ...p.stunt };
       m.ticks = m.buffered = m.grace = 0;
       m.action = '';
+      if (borne(p, b, wish, world)) return p;
+    }
+    if (p.stunt && p.stunt.kind !== 'skid') {
+      m.ticks = m.buffered = m.grace = 0;
+      delete m.leap;
+      delete m.rode;
+      m.action = '';
       if (p.stance === 'downed' || trapped || floored || hooked) drop(p);
-      else if (stepStunt(p, input, pressed, wish, course, (at, h) => !world.blocked?.(...at, radius, h))) {
+      else if (stepStunt(p, input, pressed, wish, course, (at, h) => !world.blocked?.(...at, radius, h), world.crew, (x, z, max) => world.groundHeight(x, z, max))) {
         // The clips there are, until each of these has its own.
         const kind = (p.stunt as typeof p.stunt | undefined)?.kind;
         stillUnder(p, world);
@@ -378,13 +413,17 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     }
     const on = v[1] <= 0 ? course.under(pos, course.now - 1) : -1;
     if (on >= 0) {
-      const [a, c, e] = pos;
+      const [a, c, e] = pos, was = gait.on ? course.speedAt(on, pos, course.now - 1) : undefined;
       course.carry(on, pos);
       ridden[0] = pos[0] - a;
       ridden[1] = pos[1] - c;
       ridden[2] = pos[2] - e;
       // It falls away faster than he does.
       if (ridden[1] < -0.55) pos[1] = c;
+      // A jerk makes him stumble, a dead stop throws him.
+      const now = ridden.map((d) => d / dt) as Vec3, steps = was && !p.stunt && p.stance !== 'mantle' && !hooked && p.draggedBy === undefined ? jerked(p, was, now) : 0;
+      if (steps < 0) { if (fall(p, input, world, now)) return p; }
+      else if (steps && reeling(m.thrown) < steps) m.thrown = REEL.mark + steps;
     }
     // A wall or a slab that comes at him takes him along, and one from above presses him down.
     const tall = p.under ? TALL : p.stance === 'stand' || p.stance === 'air' ? 1.75 : 1.29;
@@ -418,6 +457,8 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   const [wasX, wasY, wasZ] = pos;
   // A position that came over the wire is rounded, and beside a wall it can lie a hair inside. That is no collision and costs no speed.
   if (!onRung && !wedged && freePosition(world, pos, radius, clearance) && Math.hypot(pos[0] - wasX, pos[1] - wasY, pos[2] - wasZ) > 0.01) {
+    // A car has stopped over him and its driver has got out: whoever lies there works his way clear, he is not put beside it.
+    if (gait.on && floored && !world.blocked!(wasX, wasY, wasZ, radius, clearance, true)) { const far = Math.hypot(pos[0] - wasX, pos[2] - wasZ), k = far > SQUIRMS ? SQUIRMS / far : 1; pos[0] = wasX + (pos[0] - wasX) * k; pos[2] = wasZ + (pos[2] - wasZ) * k; if (k < 1) pos[1] = wasY; }
     v[0] = v[1] = v[2] = 0;
     m.ticks = m.buffered = 0;
     m.action = '';
@@ -432,7 +473,9 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   const wet = (world.waterHeight?.(x, z, chest(y)) ?? -Infinity) - y;
   const swimming = deck < 0 && wet > 1.05 && wet + y - ground > (world.swimDepth?.(x, z) ?? 1.35);
   p.swimming = swimming;
-  const drift = deck >= 0 ? 0 : (world.wavePush?.(x, y, z) ?? 0);
+  if (swimming) delete m.rode;
+  const flow = course?.state.streams?.length && gait.on ? course.flow([x, y + 0.9, z]) : null;
+  const drift = deck >= 0 || flow?.kind === 'water' ? 0 : (world.wavePush?.(x, y, z) ?? 0);
   const grounded = swimming || (y <= ground + 0.055 && v[1] <= 0);
   // Unless he aims or shoots his body turns to where he goes, so he can run any way.
   const faces = p.aiming || !!(b & B.fire);
@@ -444,7 +487,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     m.ticks = m.buffered = 0;
     m.action = '';
   }
-  if (course && !down && !trapped && !hauling && !hauled && !floored && !p.stunt && grab(p, b, wish, course, grounded)) return p;
+  if (course && !down && !trapped && !hauling && !hauled && !floored && !p.stunt && grab(p, b, wish, course, grounded, world.crew)) return p;
   // How steep the ground under him is, and how much of his footing that costs. All of it from 25 degrees.
   /** The speed he wants, as `drive` gets it. */
   let askX = 0,
@@ -527,7 +570,10 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
         m.x = tx;
         m.z = tz;
         m.y = top;
-      } else v[1] = wet > 0.4 ? 4.1 : 6.05;
+      } else {
+        v[1] = wet > 0.4 ? 4.1 : 6.05;
+        m.leap = LEAPS;
+      }
     } else if (
       !down &&
       grounded &&
@@ -543,6 +589,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       v[0] = (len > 0.1 ? dx : -sin) * speed;
       v[2] = (len > 0.1 ? dz : -cos) * speed;
       v[1] = dive ? 3.8 : 0;
+      if (dive) m.leap = LEAPS;
     }
   }
   // Somebody has put him elsewhere in the middle of it. The edge he was climbing is not here, and he must not fly there.
@@ -595,7 +642,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       (p.carrying ? 0.6 : 1) *
       (trapped ? 0.32 : down ? (gait.on ? PACE.crawl : 1.3) : crouch ? (gait.on && p.aiming ? PACE.creep : creeping) : p.aiming ? aimed : sprint ? fastest : walking) *
       (wet > 0.6 ? 0.45 : wet > 0.15 ? 0.72 : 1);
-    const a = grounded ? (len || slip > 0.3 ? 0.49 : 0.64) * (1 - 0.91 * slip) : 0.091;
+    const a = grounded ? (len || slip > 0.3 ? 0.49 : 0.64) * (1 - 0.91 * slip) : gait.on && floored ? 0 : 0.091;
     // Somebody else's arms move him, at the velocity the host gave him.
     if (!hauled) {
       const pace = (floored ? 0 : hauling ? Math.min(speed, pull(p.hands)) : speed) * (p.crush && len ? crowdLeaves(p.crush, dx, dz) : 1);
@@ -604,7 +651,8 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
         m.wish = packWish(dx * on, dz * on);
         askX = dx * on;
         askZ = dz * on;
-        if (staggers) stagger(v, dx * on, dz * on);
+        if (reeling(staggers)) reel(v, dx * on, dz * on, staggers!);
+        else if (staggers) stagger(v, dx * on, dz * on);
         else drive(v, dx * on, dz * on, 1 - 0.91 * slip, dt, faces || crouch || !!p.crush);
         // On a floor that tips his shoes hold against the pull, and the further he slides the more, but the less the steeper it is.
         if (slip) {
@@ -616,8 +664,9 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
           }
         }
       } else {
-        v[0] += (dx * pace - v[0]) * a;
-        v[2] += (dz * pace - v[2]) * a;
+        const rode = grounded || swimming ? undefined : m.rode;
+        v[0] += (dx * pace + (rode ? rodeX(rode) : 0) - v[0]) * a;
+        v[2] += (dz * pace + (rode ? rodeZ(rode) : 0) - v[2]) * a;
       }
     }
     p.stance = down ? 'downed' : floored ? 'dive' : crouch ? 'crouch' : 'stand';
@@ -627,6 +676,16 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     const pull = 18 * dt * slip * (gait.on && len > 0.2 && dx * downX + dz * downZ < 0 ? 1 - 0.25 * slip : 1);
     v[0] += downX * pull;
     v[2] += downZ * pull;
+  }
+  // Two who slide down the same slope in each other's place steer apart, to the sides: the one with the smaller number to the left.
+  if (slip > 0.6 && p.stunt?.kind === 'skid' && world.crew) {
+    const steep = Math.hypot(downX, downZ) || 1, sideX = -downZ / steep, sideZ = downX / steep;
+    for (const q of world.crew) {
+      if (q.id === p.id || q.stunt?.kind !== 'skid' || q.stunt.on !== p.stunt.on || Math.hypot(x - q.position[0], y - q.position[1], z - q.position[2]) > 0.65) continue;
+      const d = (x - q.position[0]) * sideX + (z - q.position[2]) * sideZ, push = 9 * dt * (Math.abs(d) > 0.03 ? Math.sign(d) : p.id < q.id ? -1 : 1);
+      v[0] += sideX * push;
+      v[2] += sideZ * push;
+    }
   }
   if (slip > 0.6 && !down && !floored && !m.ticks && v[1] <= 0 && v[0] * downX + v[2] * downZ > 2.2 * Math.hypot(downX, downZ)) {
     p.stunt = { kind: 'skid', on: course!.found, t: p.stunt ? p.stunt.t + 1 : 0, n: 0, u: 0, face: Math.atan2(-v[0], -v[2]) };
@@ -685,6 +744,12 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
         }
       }
     }
+  }
+  if (flow && deck < 0) {
+    // What flows takes hold of as much of him as stands in it, and he leans against it. Where it pulls harder than shoes hold he goes down.
+    const share = flow.kind === 'water' ? Math.max(0, Math.min(1, (Math.max(wet, flow.level - y)) / 1.1)) : 1, [a, , c] = v;
+    takes(v, flow, share);
+    if (grounded && !swimming && !down && Math.hypot(v[0] - a, v[2] - c) > 0.75 * G * dt) { hurl(p, [0, 0, 0]); return p; }
   }
   if (m.action === 'gap' && m.ticks) {
     v[0] = m.x;
@@ -760,9 +825,10 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   }
   // A diagonal wall can reject both component steps even when there is
   // room to slide along it. Keep only the requested tangential speed.
-  const pressedIntoWall = grounded && !swimming && !m.ticks && !down && len > 0.2 && pos[0] === x && pos[2] === z;
+  // Whoever lies on the ground does not move because he lies, not because a wall holds him.
+  const pressedIntoWall = grounded && !swimming && !m.ticks && !down && !floored && len > 0.2 && pos[0] === x && pos[2] === z;
   // Gliding along the side of a hole he reaches for its edge just as well.
-  if (pressedIntoWall || (gait.on && touches && grounded && !swimming && !m.ticks && !down && len > 0.2)) m.pressing = Math.min(12, (m.pressing ?? 0) + 1);
+  if (pressedIntoWall || (gait.on && touches && grounded && !swimming && !m.ticks && !down && !floored && len > 0.2)) m.pressing = Math.min(12, (m.pressing ?? 0) + 1);
   else if (m.pressing) delete m.pressing;
   if (pressedIntoWall && ((m.pressing ?? 0) >= 12 || input.moveY < 0) && world.blocked) {
     const stride =
@@ -799,11 +865,26 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       return p;
     }
   }
-  v[1] -= 18 * dt;
+  // A jump of his own is over as soon as it is on the flat. Whatever goes on after that is a fall.
+  v[1] -= (m.leap || m.action === 'gap' ? JUMPS : G) * dt;
+  if (m.leap && !--m.leap) delete m.leap;
   const floor = support(world, pos[0], pos[2], y + 0.39);
   const ny = y + v[1] * dt;
   if (ny <= floor || (grounded && v[1] <= 0 && y - floor < 0.4)) {
-    if (!down && (v[1] < -10 || (m.action === 'dive' && v[1] < -2))) {
+    delete m.leap;
+    delete m.rode;
+    // Out of more than four metres no legs hold him: he goes down, and gets up again like anybody else.
+    if (gait.on && !down && !hauled && v[1] < -9 && m.action !== 'dive') {
+      const into = -v[1];
+      pos[1] = floor;
+      v[0] *= 0.7;
+      v[1] = 0;
+      v[2] *= 0.7;
+      topple(p, rises(into), false);
+      p.stance = 'dive';
+      return p;
+    }
+    if (!down && (v[1] < -7.6 || (m.action === 'dive' && v[1] < -2))) {
       m.action = 'roll';
       m.ticks = 8;
       p.stance = 'dive';
@@ -821,8 +902,9 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     if (!down && !m.ticks) p.stance = 'air';
     // What carried him gives him its speed when he leaves it.
     if (ridden[0] || ridden[1] || ridden[2]) {
-      for (let i = 0; i < 3; i += 2) v[i] += Math.max(-8, Math.min(8, ridden[i] / dt));
-      if (v[1] > 0) v[1] += Math.max(0, Math.min(5, ridden[1] / dt));
+      // All of it: whoever jumps off a load that sinks sinks with it, and lands on it again.
+      for (let i = 0; i < 3; i++) v[i] += ridden[i] / dt;
+      if (gait.on && Math.abs(ridden[0]) + Math.abs(ridden[2]) > 0.02) m.rode = packRode(ridden[0] / dt, ridden[2] / dt);
       if (p.stunt) delete p.stunt;
     }
   }

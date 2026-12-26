@@ -92,7 +92,8 @@ function release(c: C, how: 'join' | 'flee') {
     delete c.counters[key];
     if (a.hp[i] <= 0) continue;
     a.steady[i] = 0;
-    if (v.pose[i] && v.pose[i] !== poses.indexOf('flee')) pose(g, i, how);
+    // The bang has made some of them jump up. After the shot they run as well.
+    if ((v.pose[i] || how === 'flee') && v.pose[i] !== poses.indexOf('flee')) pose(g, i, how);
   }
   // Nobody runs for ever, see regroup in works.ts.
   if (how === 'flee') c.counters.regroup = Math.max(c.counters.regroup ?? 0, c.tick + 270);

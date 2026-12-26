@@ -1,5 +1,5 @@
 import { ANIMS } from '../../src/shared/constants.ts';
-import type { SimEvent, Snapshot, Vec3 } from '../../src/shared/types.ts';
+import { Button as B, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import type { Mission, SimOptions } from '../../src/sim/index.ts';
 import { actOf, acts, bigActs, bigStep, guideOf, hasMoment, isComplete, isRestore, led, mattersNow } from '../../src/lab/adapter.ts';
 import { Session, type Recipe, type Recording } from '../../src/lab/session.ts';
@@ -26,7 +26,7 @@ const DEATH = ANIMS.indexOf('death');
 const SCENE = 19 * 30;
 
 /** Plays a mission like a person and finds the stretch most worth watching. */
-export function plan(mission: string, level: () => SimOptions & { mission: Mission }, build: string, { seconds = 90, act = '', at = -1, seed = 1, minutes = 11, until = null as ((game: Session['game'], s: Snapshot, events: readonly SimEvent[], look: readonly [number, number]) => boolean) | null } = {}): Plan {
+export function plan(mission: string, level: () => SimOptions & { mission: Mission }, build: string, { seconds = 90, act = '', at = -1, seed = 1, minutes = 11, waits = false, until = null as ((game: Session['game'], s: Snapshot, events: readonly SimEvent[], look: readonly [number, number]) => boolean) | null } = {}): Plan {
   const recipe: Recipe = { mission, seed, players: [{ id: 0, character: 'raghav', name: '' }], ...(act && { act }) }, session = new Session(recipe, level()), who = person(session.game, seed), length = Math.round(seconds * 30);
   const g = session.game.s, score: number[] = [], notes: Moment[] = [], marks: number[] = [], wall: number[] = [], people: number[] = [], fight: number[] = [], passed: string[] = [];
   let s: Snapshot = { tick: 0, players: g.players, soldiers: g.army.view, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups }, events: SimEvent[] = [], still = 0, now = '', ended = '';
@@ -35,6 +35,8 @@ export function plan(mission: string, level: () => SimOptions & { mission: Missi
   while (session.tick < most) {
     const t = session.tick, frame = who.play(led(session.game, s));
     if (t < still) { frame.moveX = frame.moveY = 0; frame.buttons = 0; }
+    // Films only: whoever was thrown down takes his hands off until he stands, so that the fall and the rise are seen in their own time.
+    if (waits && s.players[0].floored) { frame.moveX = frame.moveY = 0; frame.buttons &= ~(B.jump | B.aim | B.fire | B.dive | B.sprint); }
     ({ snapshot: s, events } = session.step([frame], who.look));
     for (const e of events) if (e.type === 'brought' && e.player === s.players[0].id) who.brought(e.yaw);
     const p = s.players[0], { seen } = who;
@@ -71,7 +73,7 @@ export function plan(mission: string, level: () => SimOptions & { mission: Missi
 /** Seconds before the warning, and after the look back. */
 const BEFORE = 10, AFTER = 5;
 /** The big moment of a mission from beginning to end, as somebody sees it who plays along. Null: it has none, or nobody got into it. */
-export function planMoment(mission: string, level: () => SimOptions & { mission: Mission }, build: string, { act = '', seed = 0 } = {}): Plan | null {
+export function planMoment(mission: string, level: () => SimOptions & { mission: Mission }, build: string, { act = '', seed = 0, waits = false } = {}): Plan | null {
   const { mission: m } = level(), own = bigActs(m), where = act || own[0] || '';
   if (!hasMoment(m)) return null;
   let spare: Plan | null = null;
@@ -79,13 +81,13 @@ export function planMoment(mission: string, level: () => SimOptions & { mission:
   for (const n of seed ? [seed] : [1, 2, 3, 4, 5]) {
     let lens: Lens | null = null, over = -1, last = -1, again = false;
     const steps: (NonNullable<Plan['steps']>[number] & { good: number; ticks: number; best: number; at: number })[] = [], big = own.includes(where);
-    const p = plan(mission, level, build, { act: where, seed: n, minutes: big ? 8 : 11, until(game, s, events, look) {
+    const p = plan(mission, level, build, { act: where, seed: n, waits, minutes: big ? 8 : 11, until(game, s, events, look) {
       const view = (lens ??= new Lens(game.world)).step(s, s.players[0], look, events, guideOf(game)), t = s.tick;
       if (isRestore(events) && steps.length) again = true;
       for (const x of mattersNow(game)) {
         let step = steps.find((o) => o.id === x.step);
         if (!step) steps.push((step = { id: x.step, from: t, to: t, seen: 0, good: 0, ticks: 0, best: -1, at: t }));
-        const what = sight(game.world, view, s.players[0], x), worth = (what.good ? 1 : 0) + what.reached * what.height;
+        const what = sight(game.world, view, s.players[0], x, undefined, s.soldiers), worth = (what.good ? 1 : 0) + what.reached * what.height;
         step.to = last = t; step.ticks++; if (what.good) step.good++;
         // Not the first second of it: there one still sees the end of the step before.
         if (step.ticks === 30) step.best = -1;

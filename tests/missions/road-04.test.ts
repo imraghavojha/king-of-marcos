@@ -83,13 +83,13 @@ for (const [name, way] of Object.entries(WAYS)) test(`way: ${name}, on foot, eve
   const t = game({ love: 30 }), long = t.walk(way);
   assert.ok(over(t) && t.said.includes('road/town') && t.said.includes('road/end'));
   assert.equal(t.n()['rd/brought'], 10);
-  assert.ok(long > 150 && long < 265, `${long.toFixed(0)} s`);
+  assert.ok(long > 120 && long < 200, `${long.toFixed(0)} s`);
   assert.equal(t.up(), 0);
   assert.ok(!t.said.some((s) => /^road\/(turn|up)\d/.test(s)), 'whoever walks is let through');
   assert.ok(FIRES.every((f, k) => t.men('road/fire' + k).length === f.men.length));
 });
-test('way: it is as long as ever, because they are as fast as the slowest', { skip }, () => {
-  const t = game({ love: 30 }), long = t.walk(WAYS.fires); assert.ok(over(t) && long > 150 && long < 250, `${long.toFixed(0)} s`);
+test('way: it takes its two and a half minutes, because they are as fast as the slowest', { skip }, () => {
+  const t = game({ love: 30 }), long = t.walk(WAYS.fires); assert.ok(over(t) && long > 120 && long < 190, `${long.toFixed(0)} s`);
 });
 test('way: with the old man’s cart. Those who cannot walk lie down in it, and the others are faster', { skip }, () => {
   const t = game({ love: -30, from: [82, 27] }), { c } = t;
@@ -395,15 +395,15 @@ test('group: one is lame and one asleep on somebody’s back, and all of them ar
   const a = [...t.at(lame)] as Vec3, b = PEOPLE.map((id) => [...t.at(id)] as Vec3);
   t.walk(ASK.slice(1), { seconds: 10 });
   const speed = flat(a, t.at(lame)) / 10;
-  assert.ok(speed > 0.8 && speed < 1.35, speed.toFixed(2));
+  assert.ok(speed > 1.1 && speed < 1.7, speed.toFixed(2));
   PEOPLE.forEach((id, k) => assert.ok(flat(b[k], t.at(id)) / 10 < 1.6, id));
   // Nobody stands in anybody, and nobody has got lost.
   const all = members(c).filter((id) => id !== asleep), f = front(c)!;
   all.forEach((id, i) => { assert.ok(flat(t.at(id), f) < 8); all.slice(i + 1).forEach((other) => assert.ok(flat(t.at(id), t.at(other)) > 0.35, id + other)); });
   const p = t.g.s.players[0];
-  assert.equal(groupPace(c), flat(p.position, t.at(lame)) < 2.3 ? 1.3 : 1.15);
+  assert.equal(groupPace(c), flat(p.position, t.at(lame)) < 2.3 ? 1.65 : 1.45);
   p.position = [...t.at(lame)];
-  assert.equal(groupPace(c), 1.3, 'with an arm round him it is a little faster');
+  assert.equal(groupPace(c), 1.65, 'with an arm round him it is a little faster');
 });
 test('group: whoever runs ahead is called, and in the end they come by themselves', { skip }, () => {
   const t = game({ love: 40 });
@@ -502,7 +502,7 @@ test('life of the save: the stage has seven fires, one who limps, one on a back 
   t.g.s.players[0].position = t.down(100, 6);
   let f = look();
   const pose = (id: string) => f.notes.find((q) => q.key === 'person:' + id)!;
-  assert.equal(f.notes.filter((q) => q.model === 'blaze').length, FIRES.filter((q) => !q.lantern).length);
+  assert.equal(f.notes.filter((q) => q.model === 'blaze' && /^road\/\d/.test(q.key)).length, FIRES.filter((q) => !q.lantern).length);
   assert.ok(f.notes.some((q) => q.model === 'grave'));
   assert.equal(pose(limps(t.c)!).pose, 'limp');
   assert.ok(pose(sleeps(t.c)!).pose === 'sit' && pose(sleeps(t.c)!).position[1] > pose(bears(t.c)!).position[1] + 0.4 && pose(bears(t.c)!).pose === 'carry');
@@ -514,4 +514,38 @@ test('life of the save: the stage has seven fires, one who limps, one on a back 
   f = look();
   assert.equal(members(t.c).filter((id) => pose(id).pose === 'lie').length, 3);
   assert.equal(f.notes.filter((q) => q.key.startsWith('road/over')).length, 3);
+});
+test('way: whoever has seen the town and turns round for the others meets them on the road, and that is the end', { skip }, () => {
+  const t = game(), up = (x: number, z: number) => { const q = bowl(x, z); return [q[0], t.g.world.groundHeight(q[0], q[2], -26), q[2]] as Vec3; };
+  t.stand(2);
+  t.g.s.players[0].position = up(...TOWN);
+  t.stand(1);
+  assert.ok(t.n()['rd/first'] !== undefined && t.n()['rd/end'] === undefined);
+  for (const id of PEOPLE) t.g.runtime.person(id)!.position = up(186, -101);
+  t.g.s.players[0].position = up(178, -101);
+  t.stand(2);
+  assert.equal(t.n()['rd/brought'], 10);
+  // Or they have walked past him, and he looks for them down among the cars.
+  const u = game(), high = (x: number, z: number) => { const q = bowl(x, z); return [q[0], u.g.world.groundHeight(q[0], q[2], -26), q[2]] as Vec3; };
+  u.stand(2);
+  u.g.s.players[0].position = high(...TOWN);
+  u.stand(1);
+  for (const id of PEOPLE) u.g.runtime.person(id)!.position = high(152, -102);
+  u.put(159, -72);
+  u.stand(2);
+  assert.equal(u.n()['rd/brought'], 10);
+});
+test('life of the save: without the marker there is a light at every corner, and a voice from where they are held', { skip }, async () => {
+  const { Timeline } = await import('../../src/client/stage/score.ts'), { newYear } = await import('../../src/client/stage/missions/04.ts'), { locate } = await import('../../src/client/stage/lines.ts');
+  const t = game({ from: [180, -101] }), look = () => { const { snapshot, events } = t.g.tick(), f = new Timeline().read(mission, snapshot, events); newYear(f); return f; };
+  const near = (f: ReturnType<typeof look>, x: number, z: number, r: number) => { const q = bowl(x, z); return f.notes.some((n) => n.model === 'light' && Math.hypot(n.position[0] - q[0], n.position[2] - q[2]) < r); };
+  let f = look();
+  assert.ok(near(f, KERB[0], KERB[1], 6) && near(f, TOWN[0], TOWN[1], 7));
+  // Nothing behind them calls them back into the stadium.
+  assert.ok(!f.notes.some((n) => n.model === 'light' && /^(life\/.*Light|way\/glow|breakerLamp)$/.test(n.key) && !n.key.includes('usher')));
+  enterAct(t.g, mission.acts!.findIndex((a) => a.id === 'Out'));
+  f = look();
+  assert.ok(near(f, 41, 46, 4) && near(f, 59, 44, 3) && near(f, DOOR[0], DOOR[1], 5));
+  const from = local(locate({ type: 'line', speaker: 'student', id: 'Don’t leave us!' } as never, f).position!);
+  assert.ok(Math.hypot(from[0] - 41, from[2] - 47.5) < 2, from.join());
 });

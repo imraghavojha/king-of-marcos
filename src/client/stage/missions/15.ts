@@ -1,12 +1,17 @@
 import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, hall, TORCHES } from '../../../../content/missions/15-open-gym/places.ts';
+import { areas, GATE, hall, TORCHES } from '../../../../content/missions/15-open-gym/places.ts';
 import { COUNT, horse } from '../../../../content/missions/15-open-gym/herd.ts';
 import { AT, rider, RIDE } from '../../../../content/missions/15-open-gym/ride.ts';
 import { wayOf } from '../herd.ts';
 import { clamp, face, mix, type Score } from '../score.ts';
 import { life } from './15-life.ts';
 
+/** The bar lies across the crack between the two leaves, on the inside, a hand wide from them. `x`, `z` of the crack, the way across it, and that way as a turn. */
+const crack = (id: 'gateFront' | 'gateCourt' | 'gateEast') => {
+  const [a, b] = GATE[({ gateFront: 'front', gateCourt: 'court', gateEast: 'east' } as const)[id]], x = (a[0] + b[0]) / 2, z = (a[2] + b[2]) / 2, dx = b[0] - a[0], dz = b[2] - a[2], d = Math.hypot(dx, dz), [ix, , iz] = areas[id].center, side = Math.sign((ix - x) * dz - (iz - z) * dx) || 1;
+  return { at: [x + (dz / d) * side * 0.13, 22.05, z - (dx / d) * side * 0.13] as Vec3, yaw: Math.atan2(dx, dz) };
+};
 const WARM = 0xffb469, CAVALRY = UNITS.indexOf('cavalry'), CHARGES = ANIMS.indexOf('mountedCharge');
 export const openGym: Score = (f) => {
   const go = f.age('herd/go'), hush = f.age('herd/hush'), w = f.t;
@@ -19,8 +24,8 @@ export const openGym: Score = (f) => {
     for (const [i, u] of [-12, 0, 12].entries()) f.light('fall' + i, hall(u, -24, 25), 2600, 15, WARM, 150);
   }
   // Which doors can be opened, and what makes the noise.
-  for (const id of ['gateFront', 'gateCourt', 'gateEast'] as const) if (f.active(id)) { f.light(id + 'Light', f.at(id, 0, 0.9), 520, 5, 0xffd9a0); f.put(id + 'Bar', 'plank', f.at(id, 0, -0.1), { yaw: 0.785, size: 1.1 }); }
-  if (f.active('alarm')) { f.put('alarmBox', 'breaker', f.at('alarm'), { yaw: -2.36, size: 0.6 }); f.light('alarmLight', f.at('alarm', 0, 0.5), 260 + 120 * Math.sin(w * 3), 4, 0xff4a30); }
+  for (const id of ['gateFront', 'gateCourt', 'gateEast'] as const) if (f.active(id)) { f.light(id + 'Light', f.at(id, 0, 0.9), 520, 5, 0xffd9a0); f.put(id + 'Bar', 'plank', crack(id).at, { yaw: crack(id).yaw, roll: Math.PI / 2, size: 1.1 }); }
+  if (f.active('alarm')) { f.put('alarmBox', 'breaker', [-1124.59, 22.3, 70.32], { yaw: -2.36, size: 0.6 }); f.light('alarmLight', f.at('alarm', 0, 0.5), 260 + 120 * Math.sin(w * 3), 4, 0xff4a30); }
   if (f.active('board')) f.light('boardLight', f.at('board', 0, -0.6), 420, 6, 0xff5a3a);
   if (hush >= 0 && hush < 9) f.light('alarmFlash', hall(0, 0, 27), Math.sin(w * 9) > 0 ? 5200 : 300, 22, 0xff3a22, 120);
 
@@ -109,7 +114,7 @@ export const openGym: Score = (f) => {
   if (fell < 0 && !f.has('rope/cut')) f.put('halyardLine', 'halyardLine', bollard, { yaw: up });
   if (fell > 1.6 && fell < 6) for (let i = 0; i < 5; i++) f.put('fallDust' + i, 'silt', f.at(base, -2 - i * 1.7, 0.7, 0, 0.35), { size: 2 + (fell - 1.6) * 0.6 });
   // Tents and fires of the staff.
-  for (const [i, at] of ([[-1293, 21.7, 199], [-1279, 20.6, 190], [-1270, 19.4, 180]] as Vec3[]).entries()) if (f.is('field', 'officers', 'ridge')) { f.put('watch' + i, 'blaze', f.at(at, 0, 0.05), { size: 0.55 }); f.light('watchLight' + i, f.at(at, 0, 0.9), 1000 + 200 * Math.sin(w * 8 + i), 9, 0xff8a34, 160); }
+  for (const [i, at] of ([[-1303, 21.7, 191], [-1279, 20.6, 190], [-1270, 19.4, 180]] as Vec3[]).entries()) if (f.is('field', 'officers', 'ridge')) { f.put('watch' + i, 'blaze', f.at(at, 0, 0.05), { size: 0.55 }); f.light('watchLight' + i, f.at(at, 0, 0.9), 1000 + 200 * Math.sin(w * 8 + i), 9, 0xff8a34, 160); }
 
   // ---- The slope below Holland Street. One after another, from the middle outwards, as they notice that somebody is up there
   if (f.is('complete')) for (const [i, at] of TORCHES.entries()) {

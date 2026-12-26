@@ -4,6 +4,8 @@ import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
 import { pressed, squad } from '../06-home-court/small.ts';
 import { WITS } from '../../../src/sim/wits.ts';
 import { BELLS, COAT, LAKE, areas, bearing, hall, start } from './places.ts';
+import { hidden } from '../../../src/sim/director.ts';
+import { founder, pull } from './pulled.ts';
 import { say, still as silence, told } from './talk.ts';
 
 // The lake: who hears what, the three bells, the boat that searches, and the one under the water.
@@ -96,6 +98,11 @@ export function nextBell(c: C): Vec3 | null {
 const RINGERS: UnitId[][] = [['lantern'], ['lantern', 'lantern'], ['lantern', 'lantern', 'crossbowman'], ['lantern', 'crossbowman', 'lantern', 'netter']];
 const WATCH: UnitId[][] = [['lantern', 'crossbowman'], ['lantern', 'crossbowman', 'lantern'], ['lantern', 'crossbowman', 'crossbowman', 'lantern'], ['lantern', 'crossbowman', 'netter', 'crossbowman', 'lantern']];
 /** A boat with men in it. */
+/** Of these places the first that nobody can see, or else the one furthest from everybody. A boat does not come out of nothing. */
+export function unseen(c: C, places: readonly Vec3[]): Vec3 {
+  const off = (at: Vec3) => Math.min(...up(c).map((p) => flat(p.position, at)));
+  return places.find(([x, y, z]) => hidden(host(c), x, y + 0.45, z)) ?? places.reduce((a, b) => (off(b) > off(a) ? b : a));
+}
 export function launch(c: C, tag: string, at: Vec3, yaw: number, units: UnitId[], pose: 'work' | 'guard' = 'guard') {
   c.act({ vehicle: 'glassBoat', tag, at, yaw });
   units.forEach((unit, i) => {
@@ -113,7 +120,8 @@ export function people(c: C) {
   const fewer = c.counters['shore/alarm'] !== undefined;
   BELLS.forEach(([x, y, z], i) => launch(c, 'bell' + i, [x - 3.4, y, z + 2.2], bearing + [0.2, -0.3, 0.1][i], RINGERS[fewer ? 0 : n(c)], 'work'));
   // A house has just fallen into their lake. The nearer one comes to see, and whoever gets out of the wreck meets the rule before he knows it.
-  launch(c, 'watch', [806, LAKE, -486], Math.atan2(806 - WRECK[0], -486 - WRECK[2]), WATCH[fewer ? 0 : n(c)]);
+  const from = unseen(c, [[806, LAKE, -486], [797, LAKE, -480], [788, LAKE, -474]]);
+  launch(c, 'watch', from, Math.atan2(from[0] - WRECK[0], from[2] - WRECK[2]), WATCH[fewer ? 0 : n(c)]);
   send(c, 'watch', WRECK);
   mark(c, 'seeks/first');
   // The other half of the lake has one of its own.
@@ -302,7 +310,7 @@ function behind(c: C, tag: string, at: Vec3) {
     const x = CHANNEL[i][0] + (CHANNEL[i + 1][0] - CHANNEL[i][0]) * u, z = CHANNEL[i][2] + (CHANNEL[i + 1][2] - CHANNEL[i][2]) * u, d = flat(at, [x, 0, z]);
     if (d < 36 || d > 75 || !wet(c, x, z) || c.near([x, LAKE, z], 34) || host(c).s.vehicles.some((v) => v.held === undefined && flat(v.position, [x, 0, z]) < 8)) continue;
     // In front counts as thirty metres further.
-    const ahead = (-Math.sin(p.yaw) * (x - at[0]) - Math.cos(p.yaw) * (z - at[2])) / d, cost = d + ahead * 30;
+    const ahead = (-Math.sin(p.yaw) * (x - at[0]) - Math.cos(p.yaw) * (z - at[2])) / d, cost = d + ahead * 30 + (d > 62 || hidden(host(c), x, LAKE + 0.45, z) ? 0 : 60);
     if (cost < least) [least, best] = [cost, [x, LAKE, z]];
   }
   if (!best) return;
@@ -313,9 +321,9 @@ function behind(c: C, tag: string, at: Vec3) {
 // ---- What follows them
 /** Metres it keeps. */
 const KEEPS = 21;
-const place = (c: C): Vec3 => [c.counters['deep/x'], LAKE, c.counters['deep/z']];
+export const place = (c: C): Vec3 => [c.counters['deep/x'], LAKE, c.counters['deep/z']];
 const show = (c: C) => { if (c.tick % 3 === 0) c.act({ moveProp: 'follower', at: [Math.round(c.counters['deep/x'] * 100) / 100, LAKE, Math.round(c.counters['deep/z'] * 100) / 100] }); };
-function swim(c: C, to: Vec3, speed: number) {
+export function swim(c: C, to: Vec3, speed: number) {
   const k = c.counters, dx = to[0] - k['deep/x'], dz = to[2] - k['deep/z'], d = Math.hypot(dx, dz), s = Math.min(d, speed / 30);
   if (d < 0.05) return 0;
   // Round the shallows, and not over them.
@@ -381,21 +389,18 @@ export function turn(c: C, boats: readonly string[]) {
 export function take(c: C, tag: string) {
   const v = c.vehicle(tag);
   if (!v || !(v.health > 0)) return;
-  const at: Vec3 = [...v.position], g = host(c), ids: number[] = [];
+  const at: Vec3 = [...v.position], { army } = host(c).s, { view } = army;
   c.counters['deep/x'] = at[0]; c.counters['deep/z'] = at[2];
   c.act({ moveProp: 'taken', at });
   cue(c, 'deep/takes');
-  eachSoldier(c, (i, x, y, z) => { if (Math.hypot(x - at[0], z - at[2]) < 5) ids.push(g.s.army.view.id[i]); });
-  for (const id of ids) c.retire(id);
-  v.health = 0;
-  // As the engine does with what a piece has taken away: nobody finds it there.
-  v.held = 0;
-  v.position = [at[0], -900, at[2]];
+  // Whoever is in the water beside it goes down with it.
+  eachSoldier(c, (i, x, y, z) => { if (!army.deck[i] && y < LAKE && Math.hypot(x - at[0], z - at[2]) < 5) pull(c, view.id[i]); });
+  founder(c, tag);
   c.counters['deep/fed'] = c.tick;
 }
 const THEIRS = ['bell0', 'bell1', 'bell2', 'over0', 'over1', 'watch', 'hunter2', 'hunter3', 'hunter4', 'hunter5', 'late', 'gate0', 'gate1'];
 /** From the turn on. It goes to whatever is loud, under the water, and what it finds there it takes. The crew gets three warnings and a hull full of water. */
-export function deep(c: C) {
+export function deep(c: C, elsewhere?: (c: C) => boolean) {
   const k = c.counters;
   if (k.turned === undefined) return;
   // What a noise costs, once and before anybody has made one: on its way up it hits their own hull.
@@ -428,6 +433,8 @@ export function deep(c: C) {
   } else if (since(c, 'deep/heeds') >= 0 && since(c, 'deep/heeds') < 0.2) {
     // A bell out there, again and again. See call.ts.
     swim(c, [k['heeds/x'], LAKE, k['heeds/z']], 6);
+  } else if (elsewhere?.(c)) {
+    // Down in the theatre it has something of its own to do. See pit.ts.
   } else if (who) {
     // It keeps them company. Alongside, and a little ahead.
     const a = c.tick / 260, to: Vec3 = [who.position[0] + Math.cos(a) * 13, LAKE, who.position[2] + Math.sin(a) * 13];
@@ -486,11 +493,13 @@ export function gather(c: C) {
 export const LIT = ['bell2', 'bell1', 'bell0', 'watch'] as const;
 /** From wherever there is water, thirty metres off. */
 function late(c: C, at: Vec3) {
-  for (let i = 0; i < 16; i++) {
-    const a = (i * Math.PI) / 8, x = at[0] + Math.sin(a) * 32, z = at[2] + Math.cos(a) * 32;
+  // First where nobody looks, then anywhere.
+  for (let j = 0; j < 32; j++) {
+    const i = j % 16, a = (i * Math.PI) / 8, far = j < 16 ? 32 : 62, x = at[0] + Math.sin(a) * far, z = at[2] + Math.cos(a) * far;
     if (![0, 3, -3].every((d) => wet(c, x + d, z) && wet(c, x, z + d))) continue;
+    if (j < 16 && !hidden(host(c), x, LAKE, z)) continue;
     launch(c, 'late', [x, LAKE, z], Math.atan2(x - at[0], z - at[2]), WATCH[0]);
-    c.act({ patrol: 'late', route: [[at[0] + Math.sin(a) * 14, LAKE, at[2] + Math.cos(a) * 14]], speed: 3 });
+    c.act({ patrol: 'late', route: [[at[0] + Math.sin(a) * 14, LAKE, at[2] + Math.cos(a) * 14]], speed: j < 16 ? 3 : 5 });
     return;
   }
 }

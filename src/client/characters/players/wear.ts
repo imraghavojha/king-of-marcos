@@ -4,6 +4,7 @@ import type { PlayerId, Snapshot, Vec3 } from '../../../shared/types.ts';
 import type { Animator } from './animator.ts';
 import { B, BONES, type Person } from './data.ts';
 import { clamp, type Flat } from './maths.ts';
+import { cuts } from '../motion/span.ts';
 
 // What players put on over their own clothes: a Brother's coat, a life jacket, four costumes. One garment fits all four. It is a
 // skinned mesh on the body's own bones and in the body's own cloth material, so it gets wet, dirty, torn and lit like the rest.
@@ -101,7 +102,7 @@ const root = q(), back = q(), anchor = v(), home = v(), next = v(), fore = v(), 
 /** The garment on one body. */
 export class Worn {
   what: Garment | null = null; private piece: Piece | null = null; private mesh: THREE.SkinnedMesh | null = null; private shapes: THREE.BufferGeometry[] = []; private level = -1; private masks = new Map<object, Uint8Array>();
-  private swings: Pendulum[] = []; private fresh = true; private readonly at = new Float32Array(BONES * 3); private readonly turns = new Float32Array(BONES * 4);
+  private swings: Pendulum[] = []; private fresh = true; /** Seconds of the last step. */ private took = 1 / 60; private readonly at = new Float32Array(BONES * 3); private readonly turns = new Float32Array(BONES * 4);
 
   /** Takes a garment, or none. The body has to be dressed again afterwards: other parts of it are hidden now. */
   take(piece: Piece | null) { this.piece = piece; this.what = piece?.name ?? null; this.masks.clear(); this.swings = (piece?.sways ?? []).flatMap((s) => SWAYS[s]()); this.fresh = true; }
@@ -114,9 +115,10 @@ export class Worn {
     const out = new Uint32Array(index.length); let n = 0; for (let t = 0; t < index.length; t += 3) if (!(mask[index[t]] && mask[index[t + 1]] && mask[index[t + 2]])) { out[n++] = index[t]; out[n++] = index[t + 1]; out[n++] = index[t + 2]; }
     return out.slice(0, n);
   }
+  dispose(group: THREE.Group) { if (this.mesh) group.remove(this.mesh); for (const g of this.shapes) g.dispose(); this.mesh = null; this.shapes = []; this.level = -1; }
   /** Hangs it on the body, on the same bones and in the same material. */
   put(group: THREE.Group, skeleton: THREE.Skeleton, material: THREE.Material, person: Person | null) {
-    if (this.mesh) group.remove(this.mesh); for (const g of this.shapes) g.dispose(); this.mesh = null; this.shapes = []; this.level = -1; if (!this.piece) return;
+    this.dispose(group); if (!this.piece) return;
     const { attributes, levels, head } = this.piece, position = head && person ? fitted(this.piece, person) : attributes.position;
     this.shapes = levels.map((l) => { const g = new THREE.BufferGeometry(); for (const [name, a] of Object.entries(attributes)) g.setAttribute(name, name === 'position' ? position : a); g.setIndex(new THREE.BufferAttribute(l, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.7); return g; });
     const mesh = this.mesh = new THREE.SkinnedMesh(this.shapes[0], material); mesh.bindMode = THREE.DetachedBindMode; mesh.bind(skeleton, new THREE.Matrix4()); mesh.boundingSphere = this.shapes[0].boundingSphere!.clone(); mesh.castShadow = mesh.receiveShadow = true; mesh.name = `player wears ${this.piece.name}`; group.add(mesh);
@@ -131,6 +133,8 @@ export class Worn {
     const { p: P, q: Q } = a.pose, { at, turns } = this; at.set(P); turns.set(Q); root.copy(group.quaternion); here.copy(group.position); const bone = (b: number, out: THREE.Vector3) => out.fromArray(at, b * 3), axis = (b: number, x: number, y: number, z: number, out: THREE.Vector3) => out.set(x, y, z).applyQuaternion(back.fromArray(turns, b * 4));
     // How far each thigh is out in front, seen from the hips: lying, hanging and sitting are the same to a skirt.
     axis(B.pelvis, 0, 0, -1, fore); axis(B.pelvis, 1, 0, 0, side); axis(B.pelvis, 0, 1, 0, up); const ahead = [[B.thighL, B.calfL], [B.thighR, B.calfR]].map(([t, c], i) => bone(c, knees[i]).sub(bone(t, was)).dot(fore)), upright = clamp(up.y * 1.6 - 0.3);
+    // In steps of a sixtieth, see motion/span.ts; the way of the step before counts for as long as that step was.
+    const n_ = cuts(dt), h = Math.max(1e-4, Math.min(dt, 0.1) / n_);
     for (let i = 0; i < this.swings.length; i++) {
       const s = this.swings[i], b = s.bone, skirt = b < 36; hold.fromArray(turns, s.parent * 4); anchor.set(rest[b * 3] - rest[s.parent * 3], rest[b * 3 + 1] - rest[s.parent * 3 + 1], rest[b * 3 + 2] - rest[s.parent * 3 + 2]).applyQuaternion(hold).add(bone(s.parent, was)); anchor.toArray(at, b * 3);
       home.set(0, -1, skirt ? 0 : 0.16).normalize().applyQuaternion(hold).multiplyScalar(s.length).add(anchor);
@@ -138,7 +142,7 @@ export class Worn {
       // From the body's frame into the world and back: the tip is where it was, whatever the body did.
       const toWorld = (x: THREE.Vector3) => x.applyQuaternion(root).add(here), toBody = (x: THREE.Vector3) => x.sub(here).applyQuaternion(back.copy(root).conjugate());
       was.copy(home); toWorld(was); if (this.fresh || s.tip.distanceTo(was) > 1.2) { s.tip.copy(was); s.last.copy(was); }
-      const h = Math.min(dt, 0.033); next.copy(s.tip).add(step.copy(s.tip).sub(s.last).multiplyScalar(0.93 ** (h * 60))); step.copy(was).sub(s.tip).multiplyScalar(s.pull); step.y -= 9.8; next.addScaledVector(step, h * h);
+      for (let j = 0; j < n_; j++) { if (j) { s.last.copy(s.tip); s.tip.copy(next); } next.copy(s.tip).add(step.copy(s.tip).sub(s.last).multiplyScalar(0.93 ** (h * 60) * (j ? 1 : h / this.took))); step.copy(was).sub(s.tip).multiplyScalar(s.pull); step.y -= 9.8; next.addScaledVector(step, h * h); }
       if (skirt) { step.copy(next).sub(was); const d = step.length(); if (d > 0.125) next.copy(was).addScaledVector(step, 0.125 / d); }
       s.last.copy(s.tip); toBody(next);
       if (skirt && i % 4 === 0) { const knee = Math.max(...[B.calfL, B.calfR].map((c) => bone(c, step).sub(anchor).dot(fore))); const d = knee + 0.09 - step.copy(next).sub(anchor).dot(fore); if (d > 0) next.addScaledVector(fore, d); }
@@ -148,7 +152,7 @@ export class Worn {
       const low = skirt ? 0.02 : 0.09; if (ground && next.y < low) next.y = low;
       next.sub(anchor).normalize(); DOWN.copy(home).sub(anchor).normalize(); bent.setFromUnitVectors(DOWN, next).multiply(hold); bent.toArray(turns, b * 4); next.multiplyScalar(s.length).add(anchor); s.tip.copy(next); toWorld(s.tip); write(bones, b, bent, anchor, rest);
     }
-    this.fresh = false;
+    this.fresh = false; this.took = h;
   }
 }
 /** One skinning matrix: turn, place, and back out of the resting pose. The same sum as Rig.write. */

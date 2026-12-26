@@ -3,8 +3,11 @@ import type { TierName } from '../../../shared/types.ts';
 import type { AssetStore } from '../../core/context.ts';
 import { nits, surface, surfaceNoise } from '../../render/api.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
-import { LAYERS, UV_SCALE } from './mesh.ts';
+import { GRAINED, LAYERS, UV_SCALE } from './mesh.ts';
 import { loadArray } from '../texture-array.ts';
+import { lived, peel } from './paint.ts';
+import { across, ceilings, floors, inside } from './decks.ts';
+import { roofing } from './roof.ts';
 
 const { Discard, Fn, If, attribute, cameraPosition, cameraViewMatrix, dFdx, dFdy, float, floor, fract, int, ivec2, max, min, mix, normalGeometry, normalWorldGeometry, positionGeometry, positionLocal, positionWorld, screenCoordinate, select, smoothstep, step, texture, textureLoad, uniform, uniformArray, varying, vec2, vec3, vec4 } = tsl;
 
@@ -92,8 +95,16 @@ export interface Materials {
   night: { value: number };
 }
 
+/** Walls that people live between: rolled paint on board. */
+const PAINTED = LAYERS.map((l, i) => (l.name === 'drywall' || l.name === 'plaster' ? i : -1)).filter((i) => i >= 0);
+
+/** Flat roofs: sheets of felt with gravel on them. */
+const ROOF = LAYERS.findIndex((l) => l.name === 'membrane'), GRAVEL = LAYERS.findIndex((l) => l.name === 'gravelRoof');
+
+const WORN = LAYERS.findIndex((l) => l.name === 'concreteWorn'), CAST = LAYERS.findIndex((l) => l.name === 'concrete');
+
 /** Turns a normal from texture space to view space, using how the texture lies on the surface. */
-const bend = Fn(([tilt, at]: Node[]) => {
+export const bend = Fn(([tilt, at]: Node[]) => {
   const n = normalWorldGeometry.normalize().toConst(), px = dFdx(positionWorld).toConst(), py = dFdy(positionWorld).toConst(), ux = dFdx(at).toConst(), uy = dFdy(at).toConst();
   const a = py.cross(n).toConst(), b = n.cross(px).toConst();
   const t = a.mul(ux.x).add(b.mul(uy.x)).toConst(), s = a.mul(ux.y).add(b.mul(uy.y)).toConst();
@@ -129,32 +140,61 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
     if (loose) {
       // Pieces carry colour, layer and true size per instance. The texture is laid on along the flattest axis.
       const look = attribute('look', 'vec4'), at = positionGeometry.mul(attribute('size', 'vec3')), n = normalGeometry.abs();
-      const plane = select(n.x.greaterThan(max(n.y, n.z)), at.zy, select(n.y.greaterThan(n.z), at.xz, at.xy)).add(64).add(look.x.mul(9));
+      const other = select(n.x.greaterThan(max(n.y, n.z)), at.zy, select(n.y.greaterThan(n.z), at.xz, at.xy)).add(64).add(look.x.mul(9));
+      // Boards are long along y, and wood has its grain along the length: there the texture lies the other way round, in the middle of one board.
+      const along = select(n.x.greaterThan(max(n.y, n.z)), at.yz, select(n.y.greaterThan(n.z), at.xz, at.yx)).add(vec2(look.x.mul(9).add(64), 65.07));
+      const plane = select([...GRAINED].map((l) => look.a.sub(l).abs().lessThan(0.5)).reduce((p, q) => p.or(q)), along, other);
       return paint(false, true, { tint: varying(look.rgb), layer: flat(look.a), info: vec4(0.95, 0.35, 0, 0), metre: varying(plane), coord: varying(plane.div(metres.element(int(look.a)))), metal: flat(metals.element(int(look.a))), state: vec4(1, 1, 0, 0) });
     }
     return paint(fading, false, { tint: vTint, layer: vLayer, info: vInfo, metre: vMetre, coord: vCoord, metal: vMetal, state: vState });
   };
   const paint = (fading: boolean, loose: boolean, { tint: vTint, layer: vLayer, info: vInfo, metre: vMetre, coord: vCoord, metal: vMetal, state: vState }: Record<string, Node>, own = false) => {
     const m = new THREE.MeshStandardNodeMaterial(), depth = int(vLayer.add(0.5));
-    const a = texture(mapA, vCoord).depth(depth), b = texture(mapB, vCoord).depth(depth);
+    const a = texture(mapA, vCoord).depth(depth), b = texture(mapB, vCoord).depth(depth), painted = PAINTED.map((i) => vLayer.sub(i).abs().lessThan(0.5)).reduce((p, q) => p.or(q));
+    // What lies on a flat roof here: x gravel, y water, z 1 on the smooth floors of a car park. Found with the colour, used by the roughness and the slope.
+    const roof = tsl.property('vec4', 'kmRoof') as Node, slopeX = tsl.property('vec2', 'kmRoofX') as Node, slopeY = tsl.property('vec2', 'kmRoofY') as Node, stone = (map: THREE.Texture): Node => texture(map, vMetre.div(LAYERS[GRAVEL].metres)).depth(int(GRAVEL)).grad(slopeX.div(LAYERS[GRAVEL].metres), slopeY.div(LAYERS[GRAVEL].metres));
     m.colorNode = Fn(() => {
       if (fading) dissolve();
+      roof.assign(vec4(0)); slopeX.assign(dFdx(vMetre)); slopeY.assign(dFdy(vMetre));
       const p = own ? positionGeometry : positionWorld, wall = (own ? normalGeometry : normalWorldGeometry).y.abs().oneMinus().smoothstep(0.35, 0.8).toConst();
-      const broad = surfaceNoise(vec2(p.x.add(p.z), p.y).mul(0.11)).toConst(), fine = surfaceNoise(vec2(p.x.add(p.z), p.y).mul(0.9)).toConst();
-      const color = a.rgb.mul(vTint).div(MEAN).mul(broad.r.sub(0.5).mul(0.16).add(1)).toVar();
+      // Floors and ceilings lie across the height: read like walls, every stain on them is a stripe from one end of the house to the other.
+      const facing = (own ? normalGeometry : normalWorldGeometry).y.toConst(), place = select(facing.abs().greaterThan(0.5), p.xz, vec2(p.x.add(p.z), p.y)).toConst();
+      const broad = surfaceNoise(place.mul(0.11)).toConst(), fine = surfaceNoise(place.mul(0.9)).toConst();
+      // The picture of worn concrete has a few pale patches in it. On a floor or a ceiling they come back every three metres, all alike.
+      const pale = a.rgb.dot(vec3(0.3, 0.55, 0.15)).div(MEAN).max(1).toConst(), even = select(vLayer.sub(WORN).abs().lessThan(0.5), mix(1, pale.reciprocal(), 0.8), 1);
+      const color = a.rgb.mul(even).mul(vTint).div(MEAN).mul(broad.r.sub(0.5).mul(0.16).add(1)).toVar();
       // Water: streaks run down from edges, splashes rise from the ground, and low spots in the material hold the dirt.
       const streak = surfaceNoise(vec2(p.x.add(p.z).mul(1.7), p.y.mul(0.09))).a.toConst(), dirt = vInfo.y;
       const run = smoothstep(0.52, 0.9, streak.mul(0.75).add(broad.g.mul(0.35))).mul(wall).mul(0.55);
       const splash = smoothstep(0.85, 0, vMetre.y.sub(fine.g.mul(0.5))).mul(wall).mul(loose ? 0 : 0.8);
-      const settled = wall.oneMinus().mul(broad.b.mul(0.7).add(fine.r.mul(0.3))).mul(0.45);
+      const settled = wall.oneMinus().mul(facing.greaterThan(-0.5).select(1, 0.25)).mul(broad.b.mul(0.7).add(fine.r.mul(0.3))).mul(0.45);
       const grime = run.add(splash).add(settled).mul(dirt).mul(a.a.oneMinus().mul(0.6).add(0.7)).clamp(0, 0.85);
       color.mulAssign(mix(vec3(1), vec3(0.52, 0.47, 0.4), grime));
+      if (!loose) If(painted.and(wall.greaterThan(0.5)).and(positionWorld.sub(cameraPosition).length().lessThan(16)), () => { color.mulAssign(lived(p.x.add(p.z), vMetre.y)); });
+      if (!loose && tier !== 'low') If(vLayer.sub(ROOF).abs().lessThan(0.5).and(facing.greaterThan(0.9)).and(positionWorld.sub(cameraPosition).length().lessThan(80)), () => {
+        const near = smoothstep(80, 45, positionWorld.sub(cameraPosition).length()).toConst(), laid = roofing(vMetre, stone(mapA), slopeX.abs().add(slopeY.abs()).length(), a.a).toConst();
+        color.assign(mix(color, laid.rgb, near)); roof.assign(vec4(laid.a.fract().mul(1.02).min(1), laid.a.floor().div(100), 0, 0).mul(near));
+      });
+      if ((!loose || own) && tier !== 'low') If(vLayer.sub(WORN).abs().lessThan(0.5).and(facing.abs().greaterThan(0.9)).or(vLayer.sub(CAST).abs().lessThan(0.5).and(facing.lessThan(-0.9))), () => {
+        const at = across(p).toConst();
+        If(inside(at), () => {
+          const wide = slopeX.abs().add(slopeY.abs()).length().max(0.002).toConst(), grain = a.rgb.dot(vec3(0.3, 0.55, 0.15)).div(MEAN).toConst(), laid = vec4(0, 0, 0, 0).toVar();
+          If(facing.lessThan(0), () => { laid.assign(vec4(ceilings(at, wide, grain), 0)); }).Else(() => { laid.assign(floors(at, p.y, wide, grain)); });
+          color.assign(laid.rgb); roof.assign(vec4(0, laid.a, 1, 0));
+        });
+      });
       color.assign(mix(color, color.mul(0.09).add(0.004), smoothstep(vState.a.oneMinus().sub(0.25), vState.a.oneMinus().add(0.25), broad.r.mul(0.6).add(fine.b.mul(0.4))).mul(step(0.01, vState.a))));
       return color.clamp(0.015, 0.85);
     })();
-    m.roughnessNode = b.b; m.metalnessNode = vMetal.mul(0.85);
+    m.roughnessNode = mix(b.b, mix(float(0.93), 0.05, roof.y), roof.x.max(roof.y).greaterThan(0).select(1, 0)); m.metalnessNode = vMetal.mul(0.85);
     m.aoNode = b.a.mul(vInfo.x);
-    m.normalNode = bend(b.rg.mul(2).sub(1).mul(1.15), vMetre);
+    m.normalNode = Fn(() => {
+      const tilt = b.rg.mul(2).sub(1).mul(1.15).toVar(), near = smoothstep(3, 1.2, positionWorld.sub(cameraPosition).length()).toConst();
+      if (!loose && tier !== 'low') If(painted.and(near.greaterThan(0)), () => { tilt.addAssign(peel(vMetre).mul(0.17).mul(near)); });
+      if (!loose && tier !== 'low') If(roof.x.greaterThan(0.02), () => { tilt.assign(mix(tilt, stone(mapB).rg.mul(2).sub(1).mul(1.5), roof.x)); });
+      tilt.mulAssign(roof.y.oneMinus().mul(roof.z.mul(-0.88).add(1)));
+      return bend(tilt, vMetre);
+    })();
     m.emissiveNode = nits(vTint, vInfo.z.mul(mix(500, 3200, night)).mul(step(0.05, vState.b)));
     if (!loose) m.positionNode = position;
     return surface(m, { porosity: 0.7, height: a.a });

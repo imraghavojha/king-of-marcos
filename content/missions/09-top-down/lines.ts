@@ -1,3 +1,5 @@
+import type { Voices } from '../../../src/sim/voices.ts';
+
 const say = (speaker: string, line: string) => ({ speaker, line });
 /** Nobody can go on without it: it is said next, whoever else would like to say something (voice.ts). */
 const must = (speaker: string, line: string) => ({ speaker, line, must: true });
@@ -110,4 +112,20 @@ export const lines = {
   // Over the last picture, by whoever of him is there. The scene says them.
   home: say('neighbour', 'Six days I kept that floor tidy.'),
   late: say('neighbour', 'Took the back stairs. I did knock, you know.'),
+};
+
+/** Whose mouth it comes out of where the name alone does not say it, see src/sim/voices.ts. */
+export const voices: Voices = {
+  neighbour: 'guard',
+  // The one who boarded it up, on the ledge under it.
+  'Down here! I’m under the edge! Somebody!': 'mason',
+  'I only put the boards up. I never thought there’d be people on the other side.': 'mason',
+  driver: 'sister',
+  // She is out on the hill road, and up here she is only a voice.
+  'Kellam roof? Nobody’s landing in this wind, honey. You come down to me.': '@radio',
+  'I’m on the hill road, with the lights on. My brother’s in there somewhere, on nights.': '@radio',
+  'If anybody’s got this radio, I’m on the hill road. Bring my brother.': '@radio',
+  'Kellam roof? Oh, thank God. Is my brother with you? He’s on nights, he’s—': '@radio',
+  '—lam roof? You’re breaking up, I can’t—': '@radio',
+  caller: '@phone',
 };
