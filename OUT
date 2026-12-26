@@ -1,0 +1,2 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+tests/missions/contact-04.test.ts(105,31): error TS2339: Property 'tick' does not exist on type '{ seed: number; time: number; heroSets: HeroSets; hiddenHp: Map<number, number>; openingHold: boolean; approach: { ladder: boolean; origin: Vec3; pressing: number; marker: Vec3 | null; until: number; markerState: ... | null; }; ... 71 more ...; stroll: boolean; }'.
