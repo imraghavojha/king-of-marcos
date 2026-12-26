@@ -58,11 +58,13 @@ export class Skids {
   }
   private shade(n: number): void { const left = clamp((STAYS - (this.now - this.born[n])) / (STAYS - FADES)), o = n * 4; for (let k = 0; k < 4; k++) this.tint.setW(o + k, this.dark[n * 2 + (k >> 1)] * left); }
   update(dt: number): void {
-    this.now += dt; this.due -= dt; this.mesh.visible = this.used > 0; if (!this.used || this.due > 0) return;
+    this.now += dt; this.due -= dt; this.mesh.visible = this.used > 0;
+    // The fade runs twice a second, but the number of strips can change every frame.
+    this.mesh.geometry.setDrawRange(0, this.used * 6);
+    if (!this.used || this.due > 0) return;
     this.due = 0.5; let old = false, left = false;
     for (let n = 0; n < this.used; n++) { const age = this.now - this.born[n]; if (age < STAYS + 1) left = true; if (age > FADES && age < STAYS + 1) { this.shade(n); old = true; } }
     if (old) this.tint.needsUpdate = true; if (!left) this.used = this.next = 0;
-    this.mesh.geometry.setDrawRange(0, this.used * 6);
   }
   clear(): void { this.used = this.next = 0; this.born.fill(-1e9); this.mesh.visible = false; }
 }

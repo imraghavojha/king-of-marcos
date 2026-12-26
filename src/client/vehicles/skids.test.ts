@@ -36,3 +36,22 @@ test('hard on the brakes and round with the handbrake: black marks. On, slowly, 
     assert.equal(marks(kind, 18, { moveY: 1 }), 0); assert.equal(marks(kind, 15, { moveX: 1, moveY: 1 }), 0, `${kind} bend`); assert.equal(marks(kind, 25, { moveY: -1 }, 0.8), 0); assert.equal(marks(kind, 25, { moveY: -1 }, 0, true), 0);
   }
 });
+
+test('the first short skid after a checkpoint draws none of the old strips', () => {
+  const marks = new Skids(true);
+  function slide(z: number, steps: number) {
+    const car = { spec: { wheels: [-1, 1].flatMap(x => [-1, 1].map(y => ({ center: [x, 0, y] }))) },
+      grounded: true, body: new THREE.Matrix4(), position: new THREE.Vector3(), forward: new THREE.Vector3(0, 0, 1) } as unknown as Car;
+    for (let i = 0; i <= steps; i++) {
+      marks.update(1 / 60);
+      car.body.makeTranslation(0, 0, z + i * 0.4);
+      marks.follow(car, [6, 6, 6, 6], around, 0, false);
+    }
+    for (let i = 0; i < (steps > 1 ? 32 : 1); i++) marks.update(1 / 60);
+    assert.ok(marks.mesh.visible);
+    assert.equal(marks.mesh.geometry.drawRange.count, steps * 4 * 6);
+  }
+  slide(0, 8);
+  marks.clear();
+  slide(100, 1);
+});
