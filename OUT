@@ -1,0 +1,46 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+02-toll-road 1 seed 1: 13.5 min in 202 s, 250 cases
+02-toll-road 1 seed 2: 14.1 min in 220 s, 255 cases
+02-toll-road 1 seed 3: 11.5 min in 171 s, 272 cases
+02-toll-road 4 seed 1: 11.8 min in 369 s, 996 cases
+02-toll-road 4 seed 2: 13.6 min in 465 s, 1093 cases
+02-toll-road 4 seed 3: 14.0 min in 520 s, 1028 cases
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **02-toll-road** | **all** | **512** | 746 | 1436 | 3148 | 0 | 6, 78 min |
+| 02 | soldiers appears in sight | 136 | 136 | 0 | 0 | | |
+| 02 | soldiers in a wall, house or prop | 69 | 160 | 1 | 1 | | |
+| 02 | players in another body | 53 | 57 | 11 | 11 | | |
+| 02 | people of the stage vanishes in sight | 50 | 50 | 0 | 0 | | |
+| 02 | cars in a wall, house or prop | 49 | 57 | 26 | 30 | | |
+| 02 | cars in another body | 27 | 28 | 0 | 0 | | |
+| 02 | people of the stage appears in sight | 26 | 26 | 0 | 0 | | |
+| 02 | people of the stage in another body | 22 | 26 | 3 | 3 | | |
+| 02 | people of the stage in a wall, house or prop | 17 | 63 | 0 | 0 | | |
+| 02 | horses in a wall, house or prop | 11 | 17 | 3 | 6 | | |
+| 02 | soldiers jumps | 9 | 35 | 0 | 0 | | |
+| 02 | horses in another body | 8 | 13 | 2 | 7 | | |
+| 02 | players in a wall, house or prop | 8 | 8 | 2 | 2 | | |
+| 02 | cars jumps | 6 | 7 | 0 | 0 | | |
+| 02 | soldiers in another body | 5 | 17 | 27 | 40 | | |
+| 02 | players jumps | 5 | 5 | 30 | 30 | | |
+| 02 | soldiers above the floor | 3 | 19 | 1 | 4 | | |
+| 02 | people of the stage jumps | 3 | 10 | 0 | 0 | | |
+| 02 | soldiers in the floor | 2 | 6 | 1 | 2 | | |
+| 02 | soldiers vanishes in sight | 2 | 2 | 0 | 0 | | |
+| 02 | horses in a moving piece | 1 | 1 | 0 | 0 | | |
+| 02 | soldiers turns at once | 0 | 0 | 1326 | 3009 | | |
+| 02 | soldiers in a moving piece | 0 | 3 | 1 | 1 | | |
+| 02 | cars turns at once | 0 | 0 | 2 | 2 | | |
+
+### 02-toll-road
+1. **column** appears in sight, act out: 136 cases, 136 severe, 136 of them in sight, in 2 of 6 games. for 0.0 s, 8.1 m from a player at 11:05 (step 19964), 4 players, seed 2. At 2589.4 -25.7 -447.8; 2594.2 -25.7 -441.1; 2580.8 -25.6 -435.8.
+2. **players** in another body, act strip, ines, batteries, fare, stall, out, motel: 58 cases, 47 severe, 43 of them in sight, in 3 of 6 games. In player player mohit, 0.28 m for 5.7 s, 0 m from a player at 2:27 (step 4433), 4 players, seed 2. At 2423.7 -29.3 -364.5; 2473.2 -26.3 -309.2; 2476.3 -26.4 -300.7; 2444.6 -29.3 -323.4.
+3. **somebody of the stage runs#** vanishes in sight, act fare: 29 cases, 29 severe, 29 of them in sight, in 5 of 6 games. for 0.0 s, 1.7 m from a player at 5:08 (step 9249), 4 players, seed 1. At 2403.9 -28.9 -382.9.
+4. **somebody of the stage runs#** in a wall, house or prop, act fare: 52 cases, 52 severe, 17 of them in sight, in 5 of 6 games. In wall (studStucco) of 1053, 0.37 m for 0.1 s, 14.6 m from a player at 6:23 (step 11499), 4 players, seed 2. At 2388.1 -28.1 -359.6.
+5. **driven sedan** in a wall, house or prop, act gate, out: 12 cases, 12 severe, 12 of them in sight, in 4 of 6 games. In kerb, wall or trunk of the ground, 0.25 m for 12.3 s, 0.2 m from a player at 6:49 (step 12274), 4 players, seed 1. At 2535.6 -30.9 -408.5; 2544.3 -31.1 -409.1; 2554.5 -31.3 -408.7; 2566.8 -31.5 -406.8.
+6. **sim/leaves#** in a wall, house or prop, act stall, gate, out: 15 cases, 15 severe, 11 of them in sight, in 5 of 6 games. In kerb, wall or trunk of the ground, 0.42 m for 0.1 s, 26 m from a player at 10:02 (step 18071), 4 players, seed 3. At 2580.3 -25.7 -442.2; 2558.2 -25.7 -439.5; 2550.5 -25.7 -379.9; 2572.6 -25.7 -439.1. Moved by `src/sim/herd.ts:132 < src/sim/army.ts:587`
+7. **somebody of the stage pushes#** vanishes in sight, act stall: 11 cases, 11 severe, 11 of them in sight, in 3 of 6 games. for 0.0 s, 2.7 m from a player at 10:55 (step 19659), 4 players, seed 3. At 2582.7 -31.9 -411.4.
+8. **somebody of the stage runs#** appears in sight, act fare: 11 cases, 11 severe, 11 of them in sight, in 2 of 6 games. for 0.0 s, 16.5 m from a player at 6:20 (step 11403), 4 players, seed 2. At 2387.8 -28.1 -359.2.
+9. **players** in another body, act ines, out, gate: 10 cases, 10 severe, 10 of them in sight, in 3 of 6 games. In car driven pickup, 1 m for 2.2 s, 0 m from a player at 2:33 (step 4611), 4 players, seed 3. At 2479.2 -26.4 -302.9; 2616.9 -18.7 -424.6; 2538.3 -31.2 -411.4; 2497.1 -26.0 -321.0.
+10. **driven suburban** in a wall, house or prop, act gate: 8 cases, 8 severe, 8 of them in sight, in 3 of 6 games. In kerb, wall or trunk of the ground, 0.25 m for 4.3 s, 0.6 m from a player at 8:50 (step 15910), 4 players, seed 3. At 2535.5 -31.2 -409.8.
