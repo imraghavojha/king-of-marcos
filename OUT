@@ -1,0 +1,31 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+4
+== blast41
+over 0.25 s 0 of 160 most 0.07
+== blast61
+over 0.25 s 0 of 160 most 0.07
+== car41
+car 0 seed 55 up 0.15 right lies tuck until 0.70
+car 180 seed 59 up 0.12 right lies catch until 0.83
+over 0.25 s 0 of 160 most 0.15
+== car61
+car 0 seed 79 up 0.13 right lies tuck until 0.62
+car 315 seed 67 up 0.15 right lies catch until 0.95
+over 0.25 s 0 of 160 most 0.15
+== horse41
+horse 0 seed 41 up 0.32 right lies free until 1.33
+horse 0 seed 44 up 0.23 right lies free until 1.30
+horse 0 seed 47 up 0.23 right lies free until 1.03
+horse 0 seed 53 up 0.15 right lies free until 1.08
+horse 315 seed 58 up 0.22 left lies free until 1.30
+over 0.25 s 1 of 160 most 0.32
+== horse61
+horse 0 seed 61 up 0.32 right lies free until 1.37
+horse 0 seed 64 up 0.17 right lies free until 1.25
+horse 0 seed 66 up 0.15 right lies free until 1.20
+horse 0 seed 71 up 0.18 right lies free until 1.00
+horse 0 seed 75 up 0.13 right lies free until 0.95
+horse 270 seed 61 up 0.20 left lies free until 1.27
+horse 315 seed 73 up 0.17 left lies free until 1.25
+over 0.25 s 1 of 160 most 0.32
+done
