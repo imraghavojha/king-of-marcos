@@ -1,0 +1,203 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: the reported case: over the balcony instead of down the stairs
+ok 1 - the reported case: over the balcony instead of down the stairs
+  ---
+  duration_ms: 254.152808
+  type: 'test'
+  ...
+# Subtest: the planned way does not run the settle list
+ok 2 - the planned way does not run the settle list
+  ---
+  duration_ms: 52.75134
+  type: 'test'
+  ...
+# Subtest: skipping two acts settles both, in order, once
+ok 3 - skipping two acts settles both, in order, once
+  ---
+  duration_ms: 28.196848
+  type: 'test'
+  ...
+# Subtest: a later act that is already done carries the mission along, an empty one does not
+ok 4 - a later act that is already done carries the mission along, an empty one does not
+  ---
+  duration_ms: 34.539845
+  type: 'test'
+  ...
+# Subtest: one player who leaves takes the mission along and leaves the others in peace
+ok 5 - one player who leaves takes the mission along and leaves the others in peace
+  ---
+  duration_ms: 23.952833
+  type: 'test'
+  ...
+# Subtest: ground shared by two acts belongs to the current one
+ok 6 - ground shared by two acts belongs to the current one
+  ---
+  duration_ms: 27.525949
+  type: 'test'
+  ...
+# Subtest: beats ignore order, run once, repeat on request and keep their distance
+ok 7 - beats ignore order, run once, repeat on request and keep their distance
+  ---
+  duration_ms: 33.338474
+  type: 'test'
+  ...
+# Subtest: the population is asleep until it sees, hears or feels a player
+ok 8 - the population is asleep until it sees, hears or feels a player
+  ---
+  duration_ms: 41.395934
+  type: 'test'
+  ...
+# Subtest: calm men stay calm next to a player, until the alarm
+ok 9 - calm men stay calm next to a player, until the alarm
+  ---
+  duration_ms: 39.201525
+  type: 'test'
+  ...
+# Subtest: empty hands, then a gun from the floor
+ok 10 - empty hands, then a gun from the floor
+  ---
+  duration_ms: 19.574822
+  type: 'test'
+  ...
+# Subtest: work can be interrupted and keeps its progress
+ok 11 - work can be interrupted and keeps its progress
+  ---
+  duration_ms: 79.350944
+  type: 'test'
+  ...
+# Subtest: every act begins at a checkpoint and the same seed gives the same game
+ok 12 - every act begins at a checkpoint and the same seed gives the same game
+  ---
+  duration_ms: 474.206565
+  type: 'test'
+  ...
+# Subtest: mistakes in a mission are named when it loads
+ok 13 - mistakes in a mission are named when it loads
+  ---
+  duration_ms: 3.777649
+  type: 'test'
+  ...
+# Subtest: a group that is sent for, and the director, only ever arrive out of sight
+ok 14 - a group that is sent for, and the director, only ever arrive out of sight
+  ---
+  duration_ms: 468.576514
+  type: 'test'
+  ...
+# Subtest: players can wake up in places of their own
+ok 15 - players can wake up in places of their own
+  ---
+  duration_ms: 34.960275
+  type: 'test'
+  ...
+# Subtest: going down for good alone means the checkpoint after two seconds
+ok 16 - going down for good alone means the checkpoint after two seconds
+  ---
+  duration_ms: 42.518132
+  type: 'test'
+  ...
+# Subtest: work that is switched on again starts from nothing
+ok 17 - work that is switched on again starts from nothing
+  ---
+  duration_ms: 43.111613
+  type: 'test'
+  ...
+# Subtest: no act ends while everybody is on the ground
+ok 18 - no act ends while everybody is on the ground
+  ---
+  duration_ms: 14.222776
+  type: 'test'
+  ...
+# Subtest: spawned men can wake like the population, all when one is hurt
+ok 19 - spawned men can wake like the population, all when one is hurt
+  ---
+  duration_ms: 36.389448
+  type: 'test'
+  ...
+# Subtest: a mission can do without the pistol on the ground
+ok 20 - a mission can do without the pistol on the ground
+  ---
+  duration_ms: 22.549367
+  type: 'test'
+  ...
+# Subtest: men set up before the first act go back to their posts after a restart
+ok 21 - men set up before the first act go back to their posts after a restart
+  ---
+  duration_ms: 51.67799
+  type: 'test'
+  ...
+# Subtest: a quiet scene is walked, and the client predicts exactly the same steps
+ok 22 - a quiet scene is walked, and the client predicts exactly the same steps
+  ---
+  duration_ms: 50.511621
+  type: 'test'
+  ...
+# Subtest: a patrol far away whose way runs straight over a hollow walks through it, and stands on the ground when it is stopped there
+ok 23 - a patrol far away whose way runs straight over a hollow walks through it, and stands on the ground when it is stopped there
+  ---
+  duration_ms: 94.443226
+  type: 'test'
+  ...
+# Subtest: somebody tries and nothing comes nearer: help after four minutes, and in the end the act is over
+ok 24 - somebody tries and nothing comes nearer: help after four minutes, and in the end the act is over
+  ---
+  duration_ms: 607.405237
+  type: 'test'
+  ...
+# Subtest: nobody is there: nothing happens, for as long as he likes
+ok 25 - nobody is there: nothing happens, for as long as he likes
+  ---
+  duration_ms: 709.573423
+  type: 'test'
+  ...
+# Subtest: an act that says so, one with cleared streets that fill again, and a yard are left alone
+ok 26 - an act that says so, one with cleared streets that fill again, and a yard are left alone
+  ---
+  duration_ms: 820.85099
+  type: 'test'
+  ...
+# Subtest: each step nearer begins the four minutes anew
+ok 27 - each step nearer begins the four minutes anew
+  ---
+  duration_ms: 293.031135
+  type: 'test'
+  ...
+# Subtest: beats that come round again, and what is remembered of single soldiers, are no steps
+ok 28 - beats that come round again, and what is remembered of single soldiers, are no steps
+  ---
+  duration_ms: 110.257965
+  type: 'test'
+  ...
+# Subtest: a person the arrow points at walks over, step by step
+ok 29 - a person the arrow points at walks over, step by step
+  ---
+  duration_ms: 137.796678
+  type: 'test'
+  ...
+# Subtest: a lever nobody finds has been pulled by somebody else
+ok 30 - a lever nobody finds has been pulled by somebody else
+  ---
+  duration_ms: 244.8917
+  type: 'test'
+  ...
+# Subtest: it is saved with everything else
+ok 31 - it is saved with everything else
+  ---
+  duration_ms: 282.248591
+  type: 'test'
+  ...
+# Subtest: whoever sleeps is led on his own legs, and the first key makes him his own man again
+ok 32 - whoever sleeps is led on his own legs, and the first key makes him his own man again
+  ---
+  duration_ms: 74.091746
+  type: 'test'
+  ...
+1..32
+# tests 32
+# suites 0
+# pass 32
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3635.914596
