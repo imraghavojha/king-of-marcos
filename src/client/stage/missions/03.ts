@@ -11,6 +11,8 @@ import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 const NEON = 0x9a4dff, RED = 0xff3524, WARM = 0xffb469, FIRE = 0xff8a36, NIGHT = 0x8fa4d8, FLOUR = 0xf1ead8;
 /** The pose of somebody who eats, as the simulation numbers it. */
 const EATS = 2;
+/** Tops of the five posts with lamps on the way to the house: the ground there (-32.31, -31.89, -32.06, -32.83, -32.52) and the post. */
+const WAY_TOPS = [-30.945, -30.523, -30.688, -31.461, -31.155];
 const flicker = (f: Frame, k: number) => 1 + 0.15 * Math.sin(f.t * 8.7 + k * 2.1) + 0.08 * Math.sin(f.t * 21 + k);
 /** Neon that has not been serviced since the owners ran. */
 const hum = (f: Frame) => (1 - 0.32 * clamp((Math.sin(f.t * 1.7) - 0.94) / 0.06)) * (0.96 + 0.04 * Math.sin(f.t * 60));
@@ -429,7 +431,7 @@ export const dineIn: Score = (f) => {
   if (!last) {
     for (const [k, [name, cd]] of ([['kettle', 2300], ['fire', 2000], ['brazier', 1900], ['flood', 1500], ['hill', 1500], ['station', 1500]] as const).entries()) fire(f, 'camp' + k, f.at(name, 1.2, 0, 0.8), cd, 15);
     for (let i = 0; i < 6; i++) f.put('stock' + i, i % 3 === 2 ? 'cart' : 'crate', [2640 + i * 1.7, -32.6, -379 + (i % 2) * 0.4], { yaw: 0.05 * i, ground: true });
-    for (let i = 0; i < 5; i++) { const at = mix([2722, -32.3, -393.6], [2656, -32.3, -352.4], i / 4); f.lamp('way' + i, f.at(at, 0, 0.9), true, i === 0 ? 1250 : 900); f.put('wayPost' + i, 'post', at, { ground: true }); }
+    for (let i = 0; i < 5; i++) { const at = mix([2722, -32.3, -393.6], [2656, -32.3, -352.4], i / 4); f.lamp('way' + i, [at[0], WAY_TOPS[i], at[2]], true, i === 0 ? 1250 : 900); f.put('wayPost' + i, 'post', at, { ground: true }); }
     f.put('hoodFlag', 'flag', room(-3.4, -12.2), { yaw, size: 1.5 });
     f.put('hoodFlag2', 'flag', room(3.4, -12.2), { yaw, size: 1.5 });
   }

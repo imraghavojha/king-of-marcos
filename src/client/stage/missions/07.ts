@@ -560,7 +560,7 @@ function park(f: Frame) {
   f.put('frontDoors', 'frontDoors', pose.p, { ...lies, pitch: lies.pitch + bob, roll: lies.roll + bob * 0.7 - leans, far: 260 });
   carried(f, pose, lies.yaw, leans, y);
   theirs(f, y);
-  if (f.age('lake/bolt') > 0.45) f.put('strayBolt', 'arrow', toWorld(pose, [0.7, 0.42, 0.9]), { yaw: lies.yaw + 0.5, pitch: -1.15 });
+  if (f.age('lake/bolt') > 0.45) f.put('strayBolt', 'arrow', toWorld(pose, [0.7, 0, 0.9]), { yaw: lies.yaw + 0.5, pitch: -2.39 });  // Head first in the door, three centimetres deep.
   // Two lamps, each with somebody on it, and a table.
   for (const id of ['rice', 'post'] as const) lampPost(f, id, rescued(f, id) !== 0);
   const table = spot('table').at, armed = rescued(f, 'table') === 0;

@@ -54,7 +54,7 @@ async function shown(id: string, act: string) {
 const STAND: [string, string, Record<string, number>][] = [
   ['01-quiet-hours', 'home', { 'life/gift0': 0.06, 'life/gift1': 0, 'life/gift5': 0 }],
   ['02-toll-road', 'strip', { heapLightdoors: 0, heapLightchest: 0, heapLightgas: 0 }],
-  ['03-dine-in', 'among', { load0: 0, load1: 0.48, load2: 0.96 }],
+  ['03-dine-in', 'among', { way0: 1.365, way1: 1.365, way2: 1.365, way3: 1.365, way4: 1.365, load0: 0, load1: 0.48, load2: 0.96 }],
   ['03-dine-in', 'house', { bookLeft: 0 }],
   ['03-dine-in', 'wash', { tubLamp: 0 }],
   ['05-still-water', 'shore', { lobby0: 0, lobby1: 0, lobby2: 0, lobby3: 0, lobby4: 0, lobby5: 0, lobby6: 0 }],
