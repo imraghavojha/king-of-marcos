@@ -1,0 +1,11 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1226-0547; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+2365 position writes
+04-new-year 4 1 19634 true  122s yes 149482 player animator at 60 Hz 6 blows 1571 cases
+tow 33 The tower tunnel p3 13822 14107 7.6624 swept/flood src/shared/stunts.ts:69 to constant speed
+lift 94 The tower 2 p3 12900 13014 0.1733 swept/hoist src/shared/stunts.ts:69 to rise
+float 411 The tower tunnel p1 13785 14107 2.0537 swept/flood src/shared/stunts.ts:69 to clearance
+jerk 861 The bowl 1 p1 2677 2679 3.2016 src/shared/movement.ts:715 walk change in speed
+through 38 The bowl 1 s26 10234 10291 0.47 src/sim/recovery.ts:133 ride rail (woodPost) of 30060
+snap 127 The bowl 1 s60 1477 1477 0.0333 src/sim/slabs.ts:47 dropping down to upright
+statue 0 
+slide 7 The bowl 1 p1 4922 4932 0.0945 src/shared/movement.ts:715 walk ball of shoe
