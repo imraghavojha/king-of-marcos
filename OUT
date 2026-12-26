@@ -1,0 +1,125 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: a man in a wall is severe and seen, a man with his back to it is nothing
+ok 1 - a man in a wall is severe and seen, a man with his back to it is nothing
+  ---
+  duration_ms: 168.065881
+  type: 'test'
+  ...
+# Subtest: a diver lies flat: what begins a metre above him is over him, and he stands in it when he stands
+ok 2 - a diver lies flat: what begins a metre above him is over him, and he stands in it when he stands
+  ---
+  duration_ms: 129.034634
+  type: 'test'
+  ...
+# Subtest: a wall at his hip is a wall, a kerb is a step
+ok 3 - a wall at his hip is a wall, a kerb is a step
+  ---
+  duration_ms: 88.650848
+  type: 'test'
+  ...
+# Subtest: a man who walks through the wall is found though no step ends in it
+ok 4 - a man who walks through the wall is found though no step ends in it
+  ---
+  duration_ms: 43.604691
+  type: 'test'
+  ...
+# Subtest: a horse is measured from its nose to its croup, not at its middle
+ok 5 - a horse is measured from its nose to its croup, not at its middle
+  ---
+  duration_ms: 109.931307
+  type: 'test'
+  ...
+# Subtest: a jump is a step unlike the one before it, not a fast gallop
+ok 6 - a jump is a step unlike the one before it, not a fast gallop
+  ---
+  duration_ms: 140.859484
+  type: 'test'
+  ...
+# Subtest: a jump of the player is a case unless the mission says that it puts him there
+ok 7 - a jump of the player is a case unless the mission says that it puts him there
+  ---
+  duration_ms: 69.537662
+  type: 'test'
+  ...
+# Subtest: while the mission puts the player somewhere his picture is black and he sees nobody jump
+ok 8 - while the mission puts the player somewhere his picture is black and he sees nobody jump
+  ---
+  duration_ms: 67.79651
+  type: 'test'
+  ...
+# Subtest: soles off the ground
+ok 9 - soles off the ground
+  ---
+  duration_ms: 111.484025
+  type: 'test'
+  ...
+# Subtest: a man who takes the place of another in the same step neither appears nor vanishes
+ok 10 - a man who takes the place of another in the same step neither appears nor vanishes
+  ---
+  duration_ms: 64.276233
+  type: 'test'
+  ...
+# Subtest: height 1000000 is counted for itself and is in no other number
+ok 11 - height 1000000 is counted for itself and is in no other number
+  ---
+  duration_ms: 32.002417
+  type: 'test'
+  ...
+# Subtest: one body in another
+ok 12 - one body in another
+  ---
+  duration_ms: 134.22059
+  type: 'test'
+  ...
+# Subtest: who rides in a vehicle is not a man in a car, who stands where it drives through is
+ok 13 - who rides in a vehicle is not a man in a car, who stands where it drives through is
+  ---
+  duration_ms: 0.441878
+  type: 'test'
+  ...
+# Subtest: a passenger keeps his seat while the car stands, who gets up or was never in it has none
+ok 14 - a passenger keeps his seat while the car stands, who gets up or was never in it has none
+  ---
+  duration_ms: 0.197586
+  type: 'test'
+  ...
+# Subtest: a man handed from the army to the stage two steps later is neither gone nor new, two of them for one are
+ok 15 - a man handed from the army to the stage two steps later is neither gone nor new, two of them for one are
+  ---
+  duration_ms: 0.189473
+  type: 'test'
+  ...
+# Subtest: in deep water and on a raft nobody floats in the air, over a puddle and over dry land he does
+ok 16 - in deep water and on a raft nobody floats in the air, over a puddle and over dry land he does
+  ---
+  duration_ms: 0.049474
+  type: 'test'
+  ...
+# Subtest: a man on the bridge of a siege tower has a floor that only the picture draws, on a ladder and after the bridge he has not
+ok 17 - a man on the bridge of a siege tower has a floor that only the picture draws, on a ladder and after the bridge he has not
+  ---
+  duration_ms: 0.070363
+  type: 'test'
+  ...
+# Subtest: the bench of a mess table that only the picture has is found, the way beside it and what somebody carries is not
+ok 18 - the bench of a mess table that only the picture has is found, the way beside it and what somebody carries is not
+  ---
+  duration_ms: 14.831704
+  type: 'test'
+  ...
+# Subtest: the table counts by class and names the cause that was seen
+ok 19 - the table counts by class and names the cause that was seen
+  ---
+  duration_ms: 36.627733
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1722.995454
