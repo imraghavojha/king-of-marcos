@@ -11,32 +11,96 @@ import type { Effects, EventOf } from './effects.ts';
 
 const up:Vec3=[0,1,0],down:Vec3=[0,-1,0],fall:Vec3=[0,-2.6,0];
 
+/** Units whose weapon has a steel point that catches the light while they draw. */
+const POINTS=new Set<string>(['longbowman','crossbowman']);
+const RIM='linear-gradient(#000 0 0)';
+
+const TALL:Record<string,number>={crouch:1.25,slide:1,dive:.7,downed:.7,dead:.4};
+/** Whether the player's own body stands between the lens behind his shoulder and that point. `tall`: from his feet to his cap. */
+export function behindHim(lens:Vec3,feet:Vec3,point:Vec3,tall=1.8,wide=.27) {
+  const dx=point[0]-lens[0],dz=point[2]-lens[2],flat=dx*dx+dz*dz;
+  if(flat<1e-6)return false;
+  const s=((feet[0]-lens[0])*dx+(feet[2]-lens[2])*dz)/flat;
+  if(s<=0||s>=1)return false;
+  const y=lens[1]+(point[1]-lens[1])*s-feet[1];
+  return y>0&&y<tall&&Math.hypot(lens[0]+dx*s-feet[0],lens[2]+dz*s-feet[2])<wide;
+}
+
+/**
+ * Somebody aims at him. Whoever can see the archer sees it on the archer: the drawn bow, and a glint on its point that grows until he looses.
+ * Only one who is out of the picture or behind something has a mark, a thin line on the very edge of the screen towards him, never a patch of colour
+ * in the picture. It was an oval of yellow light 18% wide, and for an archer straight ahead it hung in the sky.
+ */
 class Warning {
   private readonly edge=document.createElement('div');
   private readonly v=new T.Vector3();
+  private readonly w=new T.Vector3();
   private readonly inverse=new T.Quaternion();
   readonly from:Vec3=[0,0,0];
   soldier=-1;
+  unit='';
   left=0;
   duration=1;
+  /** How much of the line shows, 0 while he can be seen. */
+  private shown=0;
+  private look=0;
+  private spark=0;
+  private seen=false;
+  private last='';
   constructor(ctx:ClientContext) {
-    this.edge.style.cssText='position:absolute;inset:0;pointer-events:none;opacity:0';
+    this.edge.style.cssText=`position:absolute;inset:0;padding:4px;pointer-events:none;opacity:0;-webkit-mask:${RIM} content-box,${RIM};-webkit-mask-composite:xor;mask:${RIM} content-box exclude,${RIM}`;
     ctx.ui.appendChild(this.edge);
   }
-  clear(){this.left=0;this.edge.style.opacity='0';}
-  update(dt:number,ctx:ClientContext){
+  clear(){this.left=this.shown=0;this.edge.style.opacity='0';}
+  start(ctx:ClientContext,fx:Effects){this.look=this.spark=0;this.seen=this.visible(ctx,fx);this.shown=this.seen?0:1;}
+
+  /** In the picture, with nothing between him and the lens and not deep in dust. */
+  private visible(ctx:ClientContext,fx:Effects) {
+    const head=soldierPose(ctx,this.soldier)?.head,cam=ctx.camera;
+    if(!head)return false;
+    const p=this.v.fromArray(head).project(cam);
+    // `project` mirrors what is behind the lens.
+    if(Math.abs(p.x)>.96||Math.abs(p.y)>.96||this.w.fromArray(head).sub(cam.position).dot(cam.getWorldDirection(this.v))<=0)return false;
+    if(fx.haze.chokes(head[0],head[1],head[2]))return false;
+    // Exactly behind his own back there was neither a glint nor a line.
+    const me=ctx.local;
+    if(me&&me.state.vehicle===null&&behindHim(cam.position.toArray(),me.position,head,TALL[me.state.stance]??1.8))return false;
+    const away=this.w.length();
+    return !ctx.world.raycast(cam.position.toArray(),this.w.divideScalar(away).toArray(),away-.35);
+  }
+
+  update(dt:number,ctx:ClientContext,fx:Effects){
     if(this.left<=0)return;
     this.left=Math.max(0,this.left-dt);
-    const from=soldierPose(ctx,this.soldier)?.head??this.from;
-    const p=this.v.fromArray(from).sub(ctx.camera.position).applyQuaternion(this.inverse.copy(ctx.camera.quaternion).invert());
-    const angle=Math.atan2(p.x,-p.z);
-    const x=Math.round(50+50*Math.sin(angle)), y=Math.round(50-50*Math.cos(angle));
-    const grad='radial-gradient(ellipse 18% 12% at '+x+'% '+y+'%,rgba(255,194,105,.61),transparent 98%)';
-    if(grad!==this.last){this.edge.style.background=grad;this.last=grad;}
-    const t=this.left/this.duration;
-    this.edge.style.opacity=String(Math.min(1,t*9)*(.22+.64*(1-t)));
+    if((this.look-=dt)<=0){this.look=.1;this.seen=this.visible(ctx,fx);}
+    this.shown+=((this.seen?0:1)-this.shown)*Math.min(1,dt*12);
+    const t=this.left/this.duration,pose=soldierPose(ctx,this.soldier);
+    // Shot before he could loose.
+    if(pose&&!pose.alive){this.clear();return;}
+    if(this.seen&&pose&&POINTS.has(this.unit)&&(this.spark-=dt)<=0)this.glint(1-t,pose,ctx,fx);
+    if(this.shown<.02){this.edge.style.opacity='0';return;}
+    const p=this.v.fromArray(pose?.head??this.from).sub(ctx.camera.position).applyQuaternion(this.inverse.copy(ctx.camera.quaternion).invert());
+    // In steps of two degrees: the browser paints the line again only when it has moved.
+    const angle=Math.round(Math.atan2(p.x,-p.z)*90/Math.PI)*2;
+    const line=`conic-gradient(from ${angle-15}deg,transparent,rgba(255,202,128,.95) 15deg,transparent 30deg)`;
+    if(line!==this.last){this.edge.style.background=line;this.last=line;}
+    this.edge.style.opacity=String(this.shown*Math.min(1,t*9)*(.3+.6*(1-t)));
   }
-  private last='';
+
+  /** The point of his arrow, a forearm in front of the hand with the bow. As large to the eye at forty metres as at ten. */
+  private glint(k:number,pose:NonNullable<ReturnType<typeof soldierPose>>,ctx:ClientContext,fx:Effects) {
+    this.spark=.04;
+    if(k<.22)return;
+    const g=Math.min(1,(k-.22)/.6),r=fx.particles.random,at=this.from;
+    const reach=this.unit==='longbowman'?.82:.7;
+    at[0]=pose.chest[0]-Math.sin(pose.yaw)*reach;at[1]=(pose.chest[1]+pose.head[1])*.5;at[2]=pose.chest[2]-Math.cos(pose.yaw)*reach;
+    const away=this.w.fromArray(at).distanceTo(ctx.camera.position);
+    // He is not a lamp: it trembles as his arm does, and is at its brightest just before he looses.
+    // Steel in the sun is brighter than the asphalt around it. As it was, right for the night, nobody found it at forty metres by day.
+    const day=Math.min(1,Math.max(0,Math.sin((ctx.environment.hour-6)*Math.PI/12)*5));
+    const star=fx.particles.emit(TILE.glint,at,0xfff0d4,(.06+.022*away)*(1+.8*day)*(.45+.55*g)*(.75+r.next()*.4),.075,.9,(1.6+3.4*g)*(1+2.2*day));
+    star.nearer=.25;star.angle=r.signed()*.12;
+  }
 }
 
 export class Hazards {
@@ -73,9 +137,10 @@ export class Hazards {
       if(w.soldier===e.soldier){active=w;break;}
       if(w.left<active.left)active=w;
     }
-    active.soldier=e.soldier;
+    active.soldier=e.soldier;active.unit=e.unit;
     this.axis.fromArray(e.position).toArray(active.from);
     active.duration=active.left=e.ticks/30;
+    active.start(this.ctx,this.fx);
     if(e.unit==='firePot'||e.unit==='siphoneer') {
       this.fx.light(active.from,0xff7e32,6,2,.28);
       this.fx.particles.emit(4,active.from,0xffae51,.45,.39,.71,1.8);
@@ -133,7 +198,7 @@ export class Hazards {
     const ctx=this.ctx,s=ctx.snapshot,cam=ctx.camera.position;
     this.charges(dt);
     this.toss(dt);
-    for(const warning of this.warnings)warning.update(dt,ctx);
+    for(const warning of this.warnings)warning.update(dt,ctx,this.fx);
     const fx=this.fx.particles,r=fx.random,p=this.point;
     if(this.shedding>0 && (this.next-=dt)<=0){
       r.seed=(s?.tick??0)*2053+this.stage;
