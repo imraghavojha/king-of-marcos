@@ -1,0 +1,38 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1226-0547; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+05-still-water 1 seed 1: 11.8 min in 224 s, 27 cases
+05-still-water 1 seed 2: 12.2 min in 181 s, 46 cases
+05-still-water 1 seed 3: 12.8 min in 221 s, 57 cases
+05-still-water 4 seed 1: 9.1 min in 772 s, 71 cases
+05-still-water 4 seed 2: 9.8 min in 526 s, 147 cases
+05-still-water 4 seed 3: 8.2 min in 453 s, 115 cases
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **05-still-water** | **all** | **118** | 177 | 153 | 286 | 0 | 6, 64 min |
+| 05 | players in another body | 85 | 85 | 10 | 10 | | |
+| 05 | soldiers in a moving piece | 9 | 17 | 0 | 2 | | |
+| 05 | people of the stage vanishes in sight | 6 | 6 | 0 | 0 | | |
+| 05 | players in a wall, house or prop | 5 | 5 | 0 | 0 | | |
+| 05 | soldiers in a wall, house or prop | 4 | 36 | 0 | 0 | | |
+| 05 | players jumps | 2 | 2 | 16 | 16 | | |
+| 05 | soldiers in the floor | 2 | 5 | 0 | 1 | | |
+| 05 | soldiers appears in sight | 2 | 2 | 0 | 0 | | |
+| 05 | soldiers in another body | 1 | 2 | 4 | 4 | | |
+| 05 | soldiers above the floor | 1 | 2 | 0 | 0 | | |
+| 05 | people of the stage above the floor | 1 | 1 | 1 | 1 | | |
+| 05 | soldiers turns at once | 0 | 0 | 122 | 252 | | |
+| 05 | people of the stage jumps | 0 | 8 | 0 | 0 | | |
+| 05 | soldiers jumps | 0 | 6 | 0 | 0 | | |
+
+### 05-still-water
+1. **players** in another body, act coats, hall, lake, sky, house, reeds, ride, far: 95 cases, 85 severe, 85 of them in sight, in 3 of 6 games. In player player mohit, 0.38 m for 17.5 s, 0 m from a player at 7:04 (step 12720), 4 players, seed 3. At 876.7 -38.2 -516.5; 840.6 -34.2 -538.1; 863.4 -38.5 -526.2; 865.6 -40.0 -516.4.
+2. **guest** in a moving piece, act hall: 11 cases, 11 severe, 9 of them in sight, in 5 of 6 games. In piece room, 0.27 m for 4.8 s, 1.4 m from a player at 2:59 (step 5386), 4 players, seed 2. At 843.4 -34.2 -540.0. Moved by `src/sim/glance.ts:230 < src/sim/glance.ts:222`
+3. **somebody of the stage wireMan#** vanishes in sight, act ride: 6 cases, 6 severe, 6 of them in sight, in 2 of 6 games. for 0.0 s, 23.8 m from a player at 7:42 (step 13884), 4 players, seed 3. At 599.4 -31.1 -183.3.
+4. **players** in a wall, house or prop, act coats: 4 cases, 4 severe, 4 of them in sight, in 3 of 6 games. In floor (woodFloor) of 436, 0.27 m for 0.5 s, 0 m from a player at 1:06 (step 1981), 4 players, seed 2. At 864.5 -39.6 -536.0.
+5. **choir** in a wall, house or prop, act hall: 3 cases, 3 severe, 3 of them in sight, in 3 of 6 games. In tree trunk, only drawn, 0.5 m for 0.2 s, 6.6 m from a player at 2:15 (step 4078), alone, seed 3. At 858.0 -35.9 -537.7. Moved by `src/sim/heave.ts:364 < src/sim/index.ts:501`
+6. **choir** in the floor, act hall: 2 cases, 2 severe, 2 of them in sight, in 2 of 6 games. In the floor of a piece, 0.29 m for 1.1 s, 2.3 m from a player at 2:28 (step 4446), 4 players, seed 3. At 866.4 -40.0 -526.6. Moved by `src/sim/heave.ts:364 < src/sim/index.ts:501`
+7. **players** jumps, act coats: 2 cases, 2 severe, 2 of them in sight, in 1 of 6 games. 1.09 m for 0.0 s, 0 m from a player at 1:09 (step 2097), 4 players, seed 2. At 860.3 -39.4 -536.2.
+8. **choir** in another body, act hall: 4 cases, 1 severe, 1 of them in sight, in 3 of 6 games. In man precentor/lantern, 0.36 m for 1.0 s, 3 m from a player at 2:41 (step 4845), alone, seed 1. At 868.1 -40.0 -527.5; 854.4 -34.9 -538.1. Moved by `content/missions/05-still-water/saved.ts:53 < content/missions/05-still-water/saved.ts:56`
+9. **wet#** above the floor, act reeds: 1 cases, 1 severe, 1 of them in sight, in 1 of 6 games. 1 m above it for 1.1 s, 2 m from a player at 6:46 (step 12187), 4 players, seed 2. At 721.4 -38.0 -252.8.
+10. **wet#** in a wall, house or prop, act reeds: 8 cases, 8 severe, 1 of them in sight, in 3 of 6 games. In piece posts, 0.27 m for 0.3 s, 2.7 m from a player at 6:45 (step 12166), 4 players, seed 2. At 678.5 -39.8 -221.3; 720.8 -39.4 -254.1; 706.9 -39.8 -240.4. Moved by `content/missions/05-still-water/reeds.ts:41 < content/missions/05-still-water/reeds.ts:146`
+
+Ghost trunks left: 0
