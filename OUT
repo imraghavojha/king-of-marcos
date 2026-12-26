@@ -1,0 +1,4 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1226-0547; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+16-first-day seed 1, 4 players, 9000 ticks, ms: median, 95, 99, 99.9 %, worst, mean
+with    3.69  8.51  12.08  19.38  32.01  4.188
+without 3.51  7.92  11.17  16.34  30.57  3.873  -> 8.1 %
