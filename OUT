@@ -1,0 +1,25 @@
+Machine at fd7d57fc3 of 2026-12-26 08:04, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TSC DONE
+=== /tmp/o2
+not ok 24 - nobody is towed through the blow: no line leads him, lying he gains no height that nothing gives him, and he is seen from near by
+  error: '4, idle : 8, 25.2 1 goes up lying, 0.06 m in a tick; 25.3 1 goes up lying, 0.05 m in a tick; 25.3 1 goes up lying, 0.04 m in a tick; 25.3 1 goes up lying, 0.04 m in a tick; 25.4 1 goes up lying, 0.03 m in a tick; 25.4 1 goes up lying, 0.03 m in a tick'
+not ok 26 - the second cable: whoever slides over the rim hangs from it by his hands, comes up after the jerk, and nobody is held inside anybody
+  error: '4 crouch: in each other 0 2,15 0 1,14 0 3,14 1 2,14 1 3,15 2 3,14'
+not ok 28 - eighty men come in under it, stare, and run apart as it falls; the last who push in are too late
+  error: |-
+# pass 98
+# fail 3
+=== /tmp/o3
+# pass 119
+# fail 0
+=== /tmp/o4
+not ok 143 - the sky ride: only with somebody in it, side by side over the thing in the lake, there, and wound back
+  error: 'player 2 at 595.5,-31.1,-178.8'
+not ok 288 - nobody is towed through the blow: no line leads him, lying he gains no height that nothing gives him, and he is seen from near by
+  error: '4, idle : 8, 25.2 1 goes up lying, 0.06 m in a tick; 25.3 1 goes up lying, 0.05 m in a tick; 25.3 1 goes up lying, 0.04 m in a tick; 25.3 1 goes up lying, 0.04 m in a tick; 25.4 1 goes up lying, 0.03 m in a tick; 25.4 1 goes up lying, 0.03 m in a tick'
+not ok 290 - the second cable: whoever slides over the rim hangs from it by his hands, comes up after the jerk, and nobody is held inside anybody
+  error: '4 crouch: in each other 0 2,15 0 1,14 0 3,14 1 2,14 1 3,15 2 3,14'
+not ok 292 - eighty men come in under it, stare, and run apart as it falls; the last who push in are too late
+  error: |-
+# pass 506
+# fail 4
