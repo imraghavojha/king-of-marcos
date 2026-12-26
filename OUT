@@ -1,0 +1,155 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+######## now {}
+now        brake    0 0 7
+now        snaps    0 0 7
+now        tears    0 0 7
+now        drops    0 0 7
+now        swings   0 0 7
+now        runs     0 0 6
+now        hits     0 0 6
+now        shuts    0 0 7
+now        quiet    0 0 7
+== now seed 3 plays along; allowed -
+   brake      100% of 8.6s peak 0.71 high 0.62 at -0.13,-0.24 6.4m  +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+   snaps       99% of 3.6s peak 0.86 high 0.67 at -0.20,-0.17 6.0m  +++++++++++++++++*********
+   tears       98% of 3.4s peak 1.00 high 0.61 at 0.12,-0.02 6.9m  **F***********************
+   drops      100% of 2.2s peak 0.84 high 0.68 at -0.28,0.33 5.5m  *****************
+   swings      88% of 3.5s peak 0.93 high 0.37 at 0.05,0.08 13.8m  ox++++++++++++++++++++++++
+   runs        92% of 3.0s peak 0.56 high 0.32 at 0.09,-0.12 15.0m  *oo*******************
+   hits       100% of 1.5s peak 0.71 high 0.50 at -0.23,-0.24 10.3m  +++********
+   shuts       93% of 5.6s peak 0.69 high 0.54 at -0.03,-0.33 5.5m  ooo++********************+************++++
+   quiet       99% of 4.5s peak 0.32 high 0.29 at -0.05,-0.06 15.7m  ++++++++++++++++++++++++++++++++++
+   both brake    he 100% he and the board 100% of 258
+   both snaps    he 100% he and the board 100% of 107
+   both tears    he 86% he and the board 86% of 103
+   both drops    he 82% he and the board 82% of 66
+   both swings   he 100% he and the board 99% of 104
+   both runs     he 80% he and the board 80% of 89
+   both hits     he 93% he and the board 93% of 45
+   both shuts    he 89% he and the board 23% of 167
+   both quiet    he 100% he and the board 100% of 135
+== now seed 3 looks away; allowed -
+   MISS looks away: "runs" in sight for 47% of the 3.0 s, more than half is needed
+   brake       78% of 8.6s peak 0.74 high 0.67 at -0.20,-0.25 6.1m  +oooooooooooxx++++++++++++++++++++++++++++++++++r++++++++++++++++
+   snaps       62% of 3.6s peak 0.91 high 0.71 at -0.36,-0.20 5.3m  rxoooooooxx++++++++*******
+   tears       97% of 3.4s peak 1.00 high 0.61 at 0.17,-0.05 6.9m  ++F++*********************
+   drops       53% of 2.2s peak 0.82 high 0.20 at -0.47,-0.33 7.2m  **oooooooo*******
+   swings      52% of 3.5s peak 0.74 high 0.29 at 0.17,-0.02 13.3m  xoooooooooox++++++++++++++
+   runs        47% of 3.0s peak 0.51 high 0.00 at 0.11,-0.21 14.8m  oooooooooooo**********
+   hits        67% of 1.5s peak 0.51 high 0.24 at -0.81,-0.70 10.3m  +xooo******
+   shuts       90% of 5.6s peak 1.00 high 0.51 at -0.03,-0.36 5.4m  ooy++++++r+r+++++++++++++++***********++++
+   quiet       59% of 4.5s peak 0.41 high 0.28 at -0.12,-0.06 16.8m  xoooooooooooxx++++++++++++++++++++
+   both brake    he 100% he and the board 83% of 258
+   both snaps    he 100% he and the board 75% of 107
+   both tears    he 100% he and the board 100% of 103
+   both drops    he 44% he and the board 44% of 66
+   both swings   he 100% he and the board 100% of 104
+   both runs     he 43% he and the board 42% of 89
+   both hits     he 18% he and the board 18% of 45
+   both shuts    he 95% he and the board 34% of 167
+   both quiet    he 100% he and the board 66% of 135
+== now seed 3 stops; allowed -
+   brake       98% of 8.6s peak 0.73 high 0.66 at -0.21,-0.25 6.1m  +++++++++++++++++++++++++++++++++++++++++++++++++r+++++++++++++++
+   snaps       94% of 3.6s peak 0.89 high 0.71 at -0.17,-0.11 6.2m  ++rr+++++++++++++++*******
+   tears       98% of 3.4s peak 1.00 high 0.61 at 0.13,-0.01 6.9m  ++F++*********************
+   drops      100% of 2.2s peak 0.84 high 0.57 at 0.10,-0.19 7.2m  *****************
+   swings      78% of 3.5s peak 0.68 high 0.31 at -0.18,0.04 14.7m  oooxx+++++++++++++++++++++
+   runs        90% of 3.0s peak 0.64 high 0.31 at 0.10,-0.07 15.1m  *oo*******************
+   hits       100% of 1.5s peak 0.59 high 0.49 at -0.17,-0.16 10.3m  +++********
+   shuts       99% of 5.6s peak 0.67 high 0.51 at -0.16,-0.20 6.5m  +++++++++++++++++++++++++++***********++++
+   quiet       99% of 4.5s peak 0.35 high 0.28 at -0.10,-0.06 16.8m  ++++++++++++++++++++++++++++++++++
+   both brake    he 100% he and the board 100% of 258
+   both snaps    he 100% he and the board 100% of 107
+   both tears    he 87% he and the board 87% of 103
+   both drops    he 100% he and the board 100% of 66
+   both swings   he 100% he and the board 100% of 104
+   both runs     he 85% he and the board 84% of 89
+   both hits     he 100% he and the board 100% of 45
+   both shuts    he 100% he and the board 9% of 167
+   both quiet    he 100% he and the board 100% of 135
+== now seed 3 runs back; allowed shuts
+   MISS runs back: "hits" in sight for 29% of the 1.5 s, more than half is needed
+   brake      100% of 8.6s peak 0.78 high 0.66 at -0.19,-0.24 6.2m  ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+   snaps       99% of 3.6s peak 0.76 high 0.60 at -0.38,-0.32 6.8m  +++++++++++++++++++++++++++
+   tears       92% of 3.4s peak 1.00 high 0.61 at 0.12,-0.02 6.9m  ++F++++******************o
+   drops       65% of 2.2s peak 1.00 high 0.72 at 0.00,0.00 3.3m  oooo******F*****
+   swings      84% of 3.5s peak 0.85 high 0.52 at 0.47,0.38 13.5m  ++++xxxx++++++++++++++++++
+   runs        66% of 3.0s peak 0.61 high 0.29 at 0.17,-0.04 12.3m  *oooo*************oooo
+   hits        29% of 1.5s peak 0.56 high 0.00 at -0.73,-0.56 6.6m  oooooooo****
+   shuts       48% of 5.6s peak 1.00 high 0.45 at 0.05,-0.51 3.6m  oyyyy++xoooooo++************rrrrrrrr*****
+   quiet       98% of 4.5s peak 0.80 high 0.38 at -0.32,-0.11 12.6m  +++++++++++++++++++++++++++F++++++
+   both brake    he 100% he and the board 100% of 258
+   both snaps    he 100% he and the board 100% of 107
+   both tears    he 90% he and the board 89% of 103
+   both drops    he 61% he and the board 50% of 66
+   both swings   he 100% he and the board 100% of 104
+   both runs     he 72% he and the board 53% of 89
+   both hits     he 11% he and the board 7% of 45
+   both shuts    he 94% he and the board 94% of 167
+   both quiet    he 100% he and the board 100% of 135
+== now seed 3 shoots elsewhere; allowed quiet
+   brake       94% of 8.6s peak 0.73 high 0.64 at -0.13,-0.25 6.3m  ooox++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+   snaps       97% of 3.6s peak 0.85 high 0.65 at -0.40,-0.22 5.9m  +++++++++r+++++++++********
+   tears       99% of 3.4s peak 1.00 high 0.61 at 0.12,-0.03 6.9m  ++F++++*******************
+   drops      100% of 2.2s peak 0.82 high 0.56 at 0.09,-0.18 7.2m  ****************
+   swings      85% of 3.5s peak 0.74 high 0.38 at -0.16,0.12 14.7m  ooox++++++++++++++++++++++
+   runs        90% of 3.0s peak 0.57 high 0.32 at 0.07,-0.12 15.0m  **oo*******************
+   hits       100% of 1.5s peak 0.59 high 0.50 at -0.23,-0.16 10.3m  +++********
+   shuts       88% of 5.6s peak 1.00 high 0.82 at 0.55,-0.03 2.9m  ooo++r++++++++++++++++++++***********++++y
+   quiet        0% of 4.5s peak 0.25 high 0.19 at -0.88,-0.81 15.0m  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+   both brake    he 99% he and the board 95% of 258
+   both snaps    he 100% he and the board 100% of 107
+   both tears    he 86% he and the board 86% of 103
+   both drops    he 100% he and the board 100% of 66
+   both swings   he 96% he and the board 96% of 104
+   both runs     he 80% he and the board 80% of 89
+   both hits     he 98% he and the board 98% of 45
+   both shuts    he 40% he and the board 40% of 167
+   both quiet    he 6% he and the board 6% of 135
+== now seed 3 goes down; allowed -
+   brake       77% of 8.6s peak 0.71 high 0.63 at -0.18,-0.23 6.3m  +++++++++++++++++xooooooooooooox+++++++++++++++++++++++++++++++++
+   snaps      100% of 3.6s peak 0.85 high 0.67 at -0.19,-0.15 6.2m  +++++++++++++++++*********
+   tears       98% of 3.4s peak 1.00 high 0.61 at 0.12,-0.02 6.9m  ++++++++******************
+   drops       94% of 2.2s peak 1.00 high 0.60 at -0.36,0.14 5.9m  **************o**
+   swings      90% of 3.5s peak 0.91 high 0.57 at 0.33,-0.01 14.1m  +++++++++++++++++++++rr+++
+   runs        89% of 3.0s peak 0.57 high 0.32 at 0.08,-0.11 15.0m  *ooo******************
+   hits        78% of 1.5s peak 0.73 high 0.50 at -0.81,-0.49 9.8m  +ox********
+   shuts       93% of 5.6s peak 0.75 high 0.54 at -0.13,-0.37 5.8m  oo++++++++++++++++***************+++++++++
+   quiet      100% of 4.5s peak 0.30 high 0.30 at -0.10,0.02 15.5m  ++++++++++++++++++++++++++++++++++
+   both brake    he 100% he and the board 80% of 258
+   both snaps    he 100% he and the board 100% of 107
+   both tears    he 82% he and the board 82% of 103
+   both drops    he 53% he and the board 53% of 66
+   both swings   he 94% he and the board 88% of 104
+   both runs     he 79% he and the board 79% of 89
+   both hits     he 9% he and the board 9% of 45
+   both shuts    he 94% he and the board 37% of 167
+   both quiet    he 100% he and the board 100% of 135
+== now seed 3 stays behind; allowed -
+   brake       78% of 8.6s peak 1.00 high 0.68 at -0.34,-0.11 6.2m  ++++++++++oxxxxx+r+++++++++++xooxxx+x+++++++++++++++++++++++++++
+   brake/2nd   96% of 8.6s peak 0.73 high 0.65 at -0.16,-0.24 5.9m  ++++++++++++++++++++++++++++++++++++++++++++rrr+++++++++++++++++
+   snaps       71% of 3.6s peak 1.00 high 0.68 at -0.25,-0.16 6.4m  ++xoxxxxxx+++++x++++++++***
+   snaps/2nd   94% of 3.6s peak 0.94 high 0.71 at -0.18,-0.11 6.2m  +++r++++++++++++++++*******
+   tears       68% of 3.4s peak 1.00 high 0.57 at 0.13,-0.11 6.8m  +++++**********ooooooo****
+   tears/2nd   99% of 3.4s peak 1.00 high 0.61 at 0.12,-0.02 6.9m  **************************
+   drops      100% of 2.2s peak 1.00 high 0.67 at -0.08,0.00 6.8m  ****************
+   drops/2nd  100% of 2.2s peak 0.84 high 0.57 at 0.11,-0.18 7.2m  ****************
+   swings      82% of 3.5s peak 0.69 high 0.40 at 0.31,-0.14 14.8m  oxxx+++++++++++++++r+++r++
+   swings/2nd  62% of 3.5s peak 0.64 high 0.25 at -0.15,-0.03 14.7m  oooooooxx++++++++++r++rr++
+   runs        92% of 3.0s peak 0.56 high 0.32 at 0.09,-0.12 15.0m  **oo******************
+   runs/2nd    93% of 3.0s peak 0.57 high 0.32 at 0.07,-0.12 15.0m  **o*******************
+   hits       100% of 1.5s peak 0.59 high 0.48 at -0.17,-0.16 10.3m  ++++********
+   hits/2nd   100% of 1.5s peak 0.59 high 0.48 at -0.17,-0.16 10.3m  ++++********
+   shuts       99% of 5.6s peak 0.80 high 0.66 at -0.27,-0.32 5.0m  ++++****************************+++++++++
+   shuts/2nd   90% of 5.6s peak 0.68 high 0.55 at -0.12,-0.24 6.1m  +************************************rrrr
+   quiet      100% of 4.5s peak 0.32 high 0.32 at -0.11,0.02 14.5m  ++++++++++++++++++++++++++++++++++
+   quiet/2nd  100% of 4.5s peak 0.27 high 0.27 at -0.01,-0.05 17.0m  ++++++++++++++++++++++++++++++++++
+   both brake    he 100% he and the board 99% of 516
+   both snaps    he 100% he and the board 100% of 214
+   both tears    he 75% he and the board 75% of 206
+   both drops    he 100% he and the board 100% of 132
+   both swings   he 100% he and the board 100% of 208
+   both runs     he 81% he and the board 81% of 178
+   both hits     he 100% he and the board 100% of 90
+   both shuts    he 100% he and the board 18% of 334
+   both quiet    he 100% he and the board 100% of 270
