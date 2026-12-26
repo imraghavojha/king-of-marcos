@@ -1,0 +1,3 @@
+Machine at fc27be141 of 2026-12-26 11:28, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+GAME {"mission":"05-still-water","crew":1,"seed":1,"ended":true,"minutes":10.66,"downs":0,"last":"","stopped":"","helped":[],"own":[],"waited":{"shore":1,"coats":11,"hall":14,"lake":3,"sky":3,"house":44,"reeds":8,"far":3,"ride":13,"call":8,"lamp":2},"acts":{"shore":12,"coats":96,"hall":56,"lake":56,"sky":29,"house":140,"reeds":70,"far":22,"ride":100,"call":54,"lamp":5}}
+Stopped: it took longer than 40 minutes (SEND_MINUTES).
