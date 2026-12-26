@@ -1,0 +1,11 @@
+Machine at 93d38876 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+7 position writes
+16-first-day 4 1 11898 true  1271s yes 88024 player animator at 60 Hz 3 blows 971 cases
+tow 0 
+lift 40 breach goes p0 799 821 0.0095 src/shared/bodies.ts:269 fall rise
+float 57 breach goes afriend/guard 803 809 1.3103 src/client/stage/missions/16-first-day.ts:175 posed clearance
+jerk 758 breach crush s1505 1173 1175 6.9297 content/missions/16-first-day/breach.ts:255 placed change in speed
+through 41 breach crush s1504 1177 1226 0.42 content/missions/16-first-day/breach.ts:255 placed parapet (brick) of 5393
+snap 41 breach goes p1 832 832 0.0667 src/shared/bodies.ts:257 fall down to upright
+statue 12 breach goes p3 830 841 0.8 src/shared/bodies.ts:257 fall walkNorth above 4.95m
+slide 22 breach light p0 524 552 0.26 src/shared/movement.ts:876 walk ball of shoe
