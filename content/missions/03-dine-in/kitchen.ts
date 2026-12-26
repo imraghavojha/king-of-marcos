@@ -56,13 +56,13 @@ function whose(c: C, at: Vec3, fits: (i: number) => boolean) {
 }
 
 /** Whoever has had the key down for a while already. */
-const reaches = (c: C, at: Vec3, fits: (i: number) => boolean) => c.players.findIndex((p, i) => p.health > 0 && fits(i) && (c.counters['holds/' + i] ?? 0) > 12 && flat(p.position, at) < 2.4);
+const reaches = (c: C, at: Vec3, fits: (i: number) => boolean) => c.players.findIndex((p, i) => p.health > 0 && fits(i) && (c.counters['holds/' + p.id] ?? 0) > 12 && flat(p.position, at) < 2.4);
 
 /** Running, jumping and whipping round. It slides first, and everybody can see that. W alone is a walk here and safe. A sprint
  * slides after 3.5 m and spills after 6, and the ways from the counter are longer. The numbers are for the old gait, `unfit` turns his pace into it. */
 const SLIDES = 0.45, MANY = 3;
 function balance(c: C, i: number, p: PlayerState, id: Bowl) {
-  const { counters: n } = c, k = `tilt/${i}`, yaw = n[k + '/yaw'] ?? p.yaw, turn = Math.abs(Math.atan2(Math.sin(p.yaw - yaw), Math.cos(p.yaw - yaw))) * 30, pace = unfit(Math.hypot(p.velocity[0], p.velocity[2])), was = n[k] ?? 0;
+  const { counters: n } = c, k = `tilt/${p.id}`, yaw = n[k + '/yaw'] ?? p.yaw, turn = Math.abs(Math.atan2(Math.sin(p.yaw - yaw), Math.cos(p.yaw - yaw))) * 30, pace = unfit(Math.hypot(p.velocity[0], p.velocity[2])), was = n[k] ?? 0;
   n[k + '/yaw'] = p.yaw;
   const now = Math.max(0, was - 0.5 / 30) + (Math.max(0, pace - 2.4) * 0.35 + Math.max(0, turn - 8) * 0.3 + (p.velocity[1] > 1.5 && host(c).s.kit[i].frame.buttons & B.jump ? 9 : 0)) / 30;
   n[k] = now;
@@ -79,6 +79,8 @@ function balance(c: C, i: number, p: PlayerState, id: Bowl) {
 }
 function back(c: C, id: Bowl) {
   delete c.counters[`tray/${id}/by`];
+  delete c.counters[`tray/${id}/carrier`];
+  delete c.counters[`tray/${id}/version`];
   offer(c, id);
 }
 
@@ -124,6 +126,16 @@ function aside(c: C) {
 export function kitchen(c: C) {
   if (c.id !== 'kitchen') return;
   const g = host(c), { counters: n } = c;
+  // The picture uses seats. The bowl stays with its carrier when a seat disappears.
+  for (const id of BOWLS) {
+    const by = `tray/${id}/by`, carrier = n[`tray/${id}/carrier`];
+    if (bowl(c, id) !== CARRIED || carrier === undefined) continue;
+    if (g.slotVersion(carrier) !== (n[`tray/${id}/version`] ?? 0)) { back(c, id); continue; }
+    if (c.players[n[by]]?.id === carrier) continue;
+    const i = c.players.findIndex((p) => p.id === carrier);
+    if (i < 0) back(c, id);
+    else { n[by] = i; c.act(cue(`tray/${id}/${i}`)); }
+  }
   if (mark(c, 'kitchen/at')) n['kitchen/moved'] = c.tick;
   const moved = () => { n['kitchen/moved'] = c.tick; };
   // Whichever door. The man at the pot only sees hands.
@@ -133,15 +145,18 @@ export function kitchen(c: C) {
     if (next && open < Math.min(3, c.players.length)) { offer(c, next); moved(); }
     else if (!next && !bowl(c, 'his') && first.every((id) => told(c, id))) { offer(c, 'his'); moved(); }
   }
-  c.players.forEach((_, i) => { n['holds/' + i] = g.s.kit[i].frame.buttons & B.use ? (n['holds/' + i] ?? 0) + 1 : 0; });
+  c.players.forEach((p, i) => { n['holds/' + p.id] = g.s.kit[i].frame.buttons & B.use ? (n['holds/' + p.id] ?? 0) + 1 : 0; });
   for (const [k, id] of BOWLS.entries()) {
     if (bowl(c, id) === ON_COUNTER) {
       const free = (j: number) => !holds(c, j), i = pressed(c, 'take/' + id) ? whose(c, trays[k], free) : reaches(c, trays[k], free);
       if (i >= 0) {
         n['tray/' + id] = CARRIED;
         n[`tray/${id}/by`] = i;
-        n[`tilt/${i}`] = 0;
-        delete n[`tilt/${i}/yaw`];
+        const carrier = c.players[i].id;
+        n[`tray/${id}/carrier`] = carrier;
+        n[`tray/${id}/version`] = g.slotVersion(carrier);
+        n[`tilt/${carrier}`] = 0;
+        delete n[`tilt/${carrier}/yaw`];
         c.act(cue(`tray/${id}/${i}`));
         if (mark(c, 'said/' + id)) c.act({ window: lines.toWindow, cold: lines.toCold, wall: lines.toWall, his: lines.toHim }[id]);
         moved();

@@ -140,14 +140,15 @@ export class DeathMotion {
       const force = spread * spread * (3 - 2 * spread);
       this.transfer = 0.19 + 0.81 * force;
       recoil = 0.38 + 2.82 * force;
-      lift = 0.015 + 2.155 * force;
+      lift = 0.01 + 0.5 * force;
       this.pitch = 0.34 + (1.91 + noise * 1.4) * force;
       this.spin *= this.transfer;
       clip = force > 0.45 ? 'death_thrown' : noise < 0.45 ? 'death_knees' : 'death_back';
     } else if (rifle || magnum) {
       recoil = magnum ? 6.6 : (weapon === 'battleRifle' ? 2.85 : 3.45) + near * 0.8;
-      lift = magnum ? 3.45 : 1.15 + near * 0.85;
-      this.pitch = magnum ? 4.5 : 2.25 + noise * 1.4;
+      // It throws him back and takes his feet from under him. It lifts nobody.
+      lift = magnum ? 0.2 : 0.05 + near * 0.1;
+      this.pitch = magnum ? 3.4 : 2.25 + noise * 1.4;
       this.sever = magnum && part === 'leg';
       clip = 'death_thrown';
     } else if (weapon === 'beltFed') {
@@ -251,7 +252,7 @@ export class DeathMotion {
     const carry = running ? 1.06 : 0.69;
     this.vx = m.vx * carry + dx * recoil * scale;
     this.vz = m.vz * carry + dz * recoil * scale;
-    this.vy = m.vy * 0.66 + lift * scale + (running && !blown ? 0.91 : 0);
+    this.vy = m.vy * 0.66 + lift * scale + (running && !blown ? 0.2 : 0);
     if (part === 'leg' && !blown) {
       this.vx -= sn * 1.9;
       this.vz -= cs * 1.9;

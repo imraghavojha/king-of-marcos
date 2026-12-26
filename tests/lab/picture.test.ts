@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { faults, flash, row, sharp, sharpness, type Row } from '../../tools/lab/picture.ts';
+import { drawnRows, faults, flash, row, sharp, sharpness, type Row } from '../../tools/lab/picture.ts';
 
 const missing = spawnSync('ffmpeg', ['-version']).error ? 'needs ffmpeg' : false, folder = mkdtempSync(join(tmpdir(), 'lab-picture-'));
 test.after(() => rmSync(folder, { recursive: true, force: true }));
@@ -14,6 +14,14 @@ const rows = (more: (i: number) => Partial<Row> = () => ({})): Row[] => Array.fr
 const calm = Array.from({ length: 90 }, () => 0), kinds = async (file: string, r = rows(), marks = calm) => [...new Set((await faults(file, r, marks)).list.map((f) => f.what))].sort();
 // Many colours that hardly move, as in a real picture.
 const SCENE = 'testsrc2=size=640x360:rate=30,noise=alls=4,boxblur=2', still = "select='eq(n,0)',loop=-1:1,setpts=N/30/TB";
+
+test('a delayed draw is timed once where it appears, even across a skipped draw', () => {
+  const raw = [[100, 1, 16, 4], [236, 2, 16, 124], [280, 4, 24, 4]].map((r) => [...r, 0, 0, 0, 0, 0, 0, 0, 0]);
+  const frames = drawnRows(raw);
+  assert.deepEqual(frames.map((r) => r.every), [16, 136, 44]);
+  assert.deepEqual(frames.map((r) => r.loop), [16, 16, 24]);
+  assert.deepEqual(frames.map((r) => r.cpu), [4, 124, 4]);
+});
 
 test('a good film has no faults', { skip: missing }, async () => assert.deepEqual(await kinds(draw('good', SCENE, still)), []));
 test('black, flat and single-coloured pictures are found', { skip: missing }, async () => {

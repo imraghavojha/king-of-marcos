@@ -91,6 +91,7 @@ export class Host {
     if (!this.army || !this.extra) return;
     if (s) { this.t = s.t; this.men.forEach((man, i) => (this.hit[i] >= 0 ? this.fallen(man, i, s) : this.act(man, i, s, dt))); }
     this.extra.snapshot = { ...ctx.snapshot!, soldiers: this.view, birds: [], vehicles: [], smoke: [] }; this.extra.previous = this.extra.snapshot;
+    this.extra.local = ctx.local; this.extra.film = ctx.film; // The player and a film, too: a copy from the time of loading knows neither, and nobody would go out of the lens's way.
     this.army.update(dt, this.extra);
   }
   private act(man: Man, i: number, s: Scene, dt: number) {

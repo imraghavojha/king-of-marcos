@@ -451,6 +451,28 @@ test('whoever ends up on foot under the new bridge walks up the workmen’s stai
   follow(g, 40, () => c.big !== '');
   assert.notEqual(c.big, '', 'and the moment begins for them');
 });
+test('a car that stops for somebody on foot does not call down whoever is on the stair or at its top', () => {
+  // Until 25 December the marker went to its door whenever it stood within 45 m on the map, thirteen metres below them.
+  const g = start(4, 'out'), c = g.runtime, two = c.vehicle('two')!;
+  c.act({ director: false });
+  stand(g, [2612, -32, -418]);
+  hold(g, 0.5);
+  /** The car stands there, and the first of them is here, the others below at the foot of the stair. */
+  const shows = (at: Vec3) => {
+    two.position = [2622, -32.1, -411]; two.speed = 0; two.occupants = []; two.health = 500; delete two.route;
+    g.s.counters['ride/two'] = g.s.time; delete g.s.counters['rode/two']; delete g.s.counters['way/door'];
+    g.s.players.forEach((p, i) => { p.vehicle = null; p.velocity = [0, 0, 0]; p.position = i ? [2640 + i, g.world.groundHeight(2640 + i, -419, -31), -419] : [...at]; });
+    g.s.counters['way/who'] = 0;
+    hold(g, 0.1);
+    return g.s.objective!.target!;
+  };
+  const down = shows([2612, g.world.groundHeight(2612, -416, -31), -416]);
+  assert.ok(Math.hypot(down[0] - 2622, down[2] + 411) < 8, `on the road it shows the car: ${down}`);
+  for (const [x, y, z] of [[2632, -29.5, -422.6], [2634, -23.7, -422.6], [2637, TOP, -421.5], [2636, TOP, -424], [2630, TOP, -426]]) {
+    const at: Vec3 = [x, g.world.groundHeight(x, z, y + 0.7), z], to = shows(at);
+    assert.ok(to[1] > -20, `at ${at.map((q) => q.toFixed(1))} it shows ${to.map((q) => q.toFixed(1))}`);
+  }
+});
 test('in the motel act the marker leads on from everywhere under the broken bridge, and never back', () => {
   for (const at of [[2610, -32, -417], [2606, -32, -410], [2627, -32, -421], [2600, -31.9, -424], [2618, -32, -430]] as Vec3[]) for (const players of [1, 2]) {
     const g = start(players, 'motel'), c = g.runtime;

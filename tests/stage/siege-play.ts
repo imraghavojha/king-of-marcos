@@ -24,3 +24,16 @@ export function play(sim: Game) {
     return tick();
   };
 }
+
+/** The burning tower of mission 16: caught after four seconds, falls after fifty. The player stands behind the heap and nothing can hurt him. */
+export function last(sim: Game) {
+  startAt(sim, 'breach');
+  const tick = sim.tick.bind(sim); let n = 0;
+  sim.tick = () => {
+    n++;
+    for (const p of sim.s.players) { p.health = 100; p.position = [-318.3, -4.3, 46.5]; }
+    if (n === 4 * 30) sim.runtime.act({ piece: 'burning', do: 'start' });
+    if (n === 50 * 30) { sim.runtime.act({ piece: 'burning', do: 'then' }); sim.runtime.act({ signal: 'breach/falls' }); }
+    return tick();
+  };
+}

@@ -1,4 +1,6 @@
 import { TICK_DT as dt } from './constants.ts';
+import type { Front } from './gust.ts';
+import { flows, type Flow, type Running, type Stream } from './stream.ts';
 import type { SurfaceId, Vec3 } from './types.ts';
 
 // The ground of a big moment: large pieces that move, lips to hang from, and lines to climb, squeeze or be
@@ -14,13 +16,15 @@ export interface Block {
   surface?: SurfaceId;
   /**
    * What it is drawn as. Default concrete. floor: carpet above, ceiling tiles below. facade: storeys with windows
-   * all round, for the mass of a building. window: a row of broken windows. none: only there to stand on.
+   * all round, for the mass of a building. window: a row of broken windows. wreck: a heap of beams and boards. none: only there to stand on.
    */
-  look?: 'concrete' | 'floor' | 'road' | 'wall' | 'window' | 'facade' | 'brick' | 'steel' | 'wood' | 'pipe' | 'plate' | 'guard' | 'none';
+  look?: 'concrete' | 'floor' | 'road' | 'wall' | 'window' | 'facade' | 'brick' | 'steel' | 'wood' | 'pipe' | 'plate' | 'guard' | 'wreck' | 'none';
   /** Sides that have been torn off: rubble edge and reinforcing bars. */
   torn?: ('x0' | 'x1' | 'z0' | 'z1')[];
   /** look 'floor': the paper, tiles and rubble on it slide once it tips, and fall over its torn sides. Only for the eye. */
   litter?: true;
+  /** It only holds a body back, like a hand on his belt: nobody can stand on it, pull himself up on it or lean on it, and shots, throws, eyes and the lens pass. With look 'none'. */
+  holds?: true;
 }
 /** What a piece does to the eye and the ear, so many seconds after its start. */
 export interface Cue {
@@ -75,6 +79,17 @@ export interface Piece {
   blocks: Block[];
   /** A door: how far it swings open, in radians. `{ play: 'hold' }` moves it. */
   hinge?: number;
+  /** It pushes whoever is in its way and never crushes him: for ground that jolts under his own feet. */
+  gentle?: true;
+  /** It does not break across where it strikes: it is made of pieces already, or has torn ends of its own. Without it a piece of 4 m or more does. */
+  whole?: boolean;
+  /**
+   * With `from`: what is drawn of it, its blocks, `dress`, `loose` and `swings`, stands in the building for the eye before it starts, and does not appear in the
+   * moment it breaks. Nothing of it is solid until then: what one could walk through needs a structure of its own.
+   */
+  stands?: true;
+  /** With `from`: its panels break into boards, laths and plaster and not into concrete, whatever the building says. */
+  light?: true;
   /** Not there before it starts: for a ruin that is suddenly lying there once the dust has gone. */
   late?: true;
   keys: Key[];
@@ -85,7 +100,11 @@ export interface Piece {
   /** Things of the same models that belong to it and never slide. Only for the eye. */
   dress?: { model: string; at: Vec3; yaw?: number; pitch?: number }[];
   /** Lamps on cables and open doors. They swing with every jerk and always show where down is. Only for the eye. */
-  swings?: { model: 'lamp' | 'door' | 'water'; at: Vec3; yaw?: number }[];
+  swings?: { model: 'lamp' | 'door' | 'water' | 'lantern'; at: Vec3; yaw?: number }[];
+  /** Walls of dust that run out along the ground from where the piece strikes. They stagger people and take their sight for a moment, and hurt nobody. */
+  fronts?: Front[];
+  /** Dust that is pressed out of a gap, along a line from `a` to `b` in the piece's metres in second t, towards `out`: between two decks as one strikes the other. Fast, flat and gone in two seconds. Only for the eye. */
+  blows?: { t: number; a: Vec3; b: Vec3; out: [x: number, z: number]; force?: number }[];
   /** Water from a burst pipe, from second t on. Only for the eye. */
   jets?: { t: number; at: Vec3; dir: Vec3; lasts?: number }[];
   /** The small signs before anything big. From second t: dust falls in a line from the ceiling, a crack runs along the floor, a thing slides from its place and drops. Only for the eye. */
@@ -110,6 +129,14 @@ export interface Edge {
   alone?: false;
   /** After so many seconds he pulls himself up unasked. For edges where hanging has no use and shows him only the wall. */
   climbs?: number;
+  /** Ticks he takes to get there, where he comes to it over a rail and not by a jump. Default 8. */
+  eases?: number;
+  /** The same, but so many seconds after the piece it is on has started: everybody comes up after the jerk, however early he caught it. Until then nobody can. */
+  up?: number;
+  /** His hands stay where they are: he neither lets go nor jumps off. For a few seconds in which there is nothing below him. */
+  holds?: true;
+  /** Each of the four has a place of his own on it, and goes there hand over hand: nobody hangs inside somebody else. */
+  apart?: true;
   /** Not usable until { course: id, open: true }. */
   shut?: true;
 }
@@ -123,19 +150,33 @@ export interface Line {
   out?: [x: number, z: number];
   /** Metres per second. Default 1.6 climb, 0.9 squeeze, 7 sweep. */
   speed?: number;
-  /** climb and squeeze: the line or edge that he goes over to at its end, without touching the ground. */
+  /** The line or edge that he goes over to at its end, without touching the ground. After a sweep he is there where it has left him along it. */
   next?: string;
+  /** sweep: he goes on his own feet, bent low, and is not tossed about. */
+  foot?: true;
+  /** climb: he neither lets go nor jumps off, see Edge. With speed 0 it is a place to hold on to. */
+  holds?: true;
+  /** Each of the four has a place of his own on it, or on a sweep a lane of his own, so that nobody ends inside somebody else. -1 on a sweep: the lanes the other way round, so that they lie as the places on its `next` do and nobody has to pass through somebody else there. */
+  apart?: true | -1;
   /** sweep: how far to either side one can steer. Default 1.5. */
   width?: number;
+  /** sweep: down a deep river. After the first blow he comes up, with his arms over a beam, instead of going head over heels all the way. */
+  afloat?: true;
+  /** sweep: how he goes. rungs: hand over hand up a ladder, pulled from above. aloft: on his back on the hands of a crowd, one arm up. Default head over heels. */
+  as?: 'rungs' | 'aloft';
   /** Not usable until { course: id, open: true }. */
   shut?: true;
 }
 export interface CourseDef {
   /** Whoever falls below this height is dead. */
   pit?: number;
+  /** Drops over which no grenade, no car and no horse throws anybody: he would land where he cannot come back from. Everywhere else they do, down to six metres. */
+  closed?: { at: Vec3; radius: number }[];
   pieces?: Piece[];
   edges?: Edge[];
   lines?: Line[];
+  /** What flows, see stream.ts. { stream: id, do: 'start' } sets it going. */
+  streams?: Stream[];
 }
 /** A gentle pull of the view while somebody neither aims nor moves the mouse. */
 export interface Gaze {
@@ -150,6 +191,44 @@ export interface Gaze {
   /** Degrees the lens is wider, and metres the camera is further back. */
   wider?: number;
   back?: number;
+  /** Metres it stands lower. */
+  low?: number;
+  /** The lens leaves his shoulder and stands at this place in the world, for something behind him while he has only one way to run. The keys keep the meaning they had. */
+  stands?: Vec3;
+}
+/** Something that comes down and is no piece: water, a stone, a wall of the town. A mission says it with { blow: ... }, see blow.ts. */
+export interface Call {
+  id: number;
+  /** Ticks: told, strikes. */
+  from: number;
+  at: Vec3;
+  hit: number;
+  /** Where it comes from. Without it, from straight above. */
+  out: Vec3;
+  radius: number;
+  force: number;
+  kind: 'above' | 'floor' | 'wave';
+  /** wave: how far it runs from `at`, and metres per second. */
+  far?: number;
+  speed?: number;
+}
+/** Something strikes whoever is near, see bodies.ts: with a push in metres per second, or by the piece that meets him. */
+export interface Hurl {
+  at: number;
+  /** piece: the last tick in which it still throws whoever it meets. */
+  until?: number;
+  near?: Vec3;
+  radius: number;
+  push?: Vec3;
+  /** push: less of it further out, nothing at the radius. */
+  fades?: true;
+  /** push: he keeps his feet and reels. */
+  stands?: true;
+  /** So many ticks longer he stays down. */
+  still?: number;
+  piece?: number;
+  /** Only this player. */
+  player?: number;
 }
 /** All that is ever sent. Indices are positions in the definition. */
 export interface CourseState {
@@ -172,7 +251,11 @@ export interface CourseState {
   mercy?: number;
   /** Where the big moment is, for the camera. */
   gaze?: Gaze;
+  /** What a mission has said that comes down. */
+  calls?: Call[];
   sweeps: { on: number; at: number; near?: Vec3; radius: number }[];
+  throws?: Hurl[];
+  streams?: Running[];
 }
 /** Column-major rotation and place. */
 export interface Pose {
@@ -185,6 +268,7 @@ interface Solid {
   c: Vec3;
   h: Vec3;
   surface: SurfaceId;
+  holds: boolean;
 }
 interface Placed {
   /** Ticks into its keys and into its `then`, where its vehicle was taken, and the piece it rides on. The same four, the same place. */
@@ -260,10 +344,29 @@ const REST: Key = { t: 0 };
 /** Steepest surface anybody can have under his feet: 60 degrees. */
 const STEEP = 0.5;
 
+const real = (...all: (number | undefined)[]) => all.every((n) => n === undefined || Number.isFinite(n));
+/** The keys before the first one that has no place, so that the piece stays where it was in the tick before. */
+const until = (keys: Key[]) => { const i = keys.findIndex((k) => !real(k.t, ...(k.move ?? []), ...(k.turn ?? []))); return i < 0 ? keys : keys.slice(0, i); };
+/** Not there for anybody, but still in its place in the list. */
+const AWAY = { at: [0, -900, 0] as Vec3, half: [0, 0, 0] as Vec3, yaw: 0, pitch: 0, look: 'none' as const };
+/**
+ * One angle that does not exist has cost a whole crew their mission: whoever asked where the ground was got no answer. So every machine puts
+ * right the same way what the definition got wrong, once, before anybody asks. A sound piece comes back as it is.
+ */
+function mended(p: Piece): Piece {
+  const keys = until(p.keys), then = p.then && until(p.then.keys), placed = real(...p.at, p.yaw, p.hinge);
+  const blocks = p.blocks.map((b) => (placed && real(...b.at, ...b.half, b.yaw, b.pitch) ? b : { ...b, ...AWAY })), put = (c: Cue) => (real(...(c.at ?? []), c.energy, c.dust) ? c : { t: c.t, what: c.what });
+  const cues = p.cues?.map(put), later = p.then?.cues?.map(put), same = <T>(a?: T[], b?: T[]) => !a || a.every((v, i) => v === b![i]) && a.length === b!.length;
+  if (placed && keys === p.keys && then === p.then?.keys && same(p.blocks, blocks) && same(p.cues, cues) && same(p.then?.cues, later)) return p;
+  return { ...p, ...(!placed && { at: p.at.map((n) => (Number.isFinite(n) ? n : 0)) as Vec3, yaw: 0, hinge: 0 }), blocks, keys: placed ? keys : [], cues, then: p.then && { keys: placed ? then! : [], cues: later } };
+}
+
 /** A bar or a post, no thicker than a leg. */
 const thin = (h: Vec3) => +(h[0] <= 0.07) + +(h[1] <= 0.07) + +(h[2] <= 0.07) > 1;
 export class Course {
   readonly def: CourseDef;
+  /** Pieces with a number in them that is none. They stay where they last had a place, or away if they never had one. */
+  readonly broken: string[] = [];
   state: CourseState;
   /** The tick all questions are about. */
   now = 0;
@@ -282,6 +385,9 @@ export class Course {
   surface: SurfaceId = 'concrete';
 
   constructor(def: CourseDef) {
+    const pieces = def.pieces?.map(mended);
+    pieces?.forEach((p, i) => { if (p !== def.pieces![i]) this.broken.push(p.id); });
+    if (this.broken.length) def = { ...def, pieces };
     this.def = def;
     this.state = { starts: (def.pieces ?? []).map(() => 0), thens: (def.pieces ?? []).map(() => 0), held: [], gone: [], shut: [...(def.edges ?? []), ...(def.lines ?? [])].filter((e) => e.shut).map((e) => e.id), sweeps: [] };
     this.memo = (def.pieces ?? []).map(() => []);
@@ -289,6 +395,7 @@ export class Course {
     def.pieces?.forEach((p, i) => this.index.set(p.id, i));
     for (const e of [...(def.edges ?? []), ...(def.lines ?? [])])
       if (e.on !== undefined && !this.index.has(e.on)) throw new Error(`${e.id} is on no such piece: ${e.on}`);
+    for (const e of def.streams ?? []) if (e.on !== undefined && !this.index.has(e.on)) throw new Error(`${e.id} is on no such piece: ${e.on}`);
     def.pieces?.forEach((p, i) => { if (p.on !== undefined && !(this.index.get(p.on)! < i)) throw new Error(`${p.id} rides on ${p.on}, which must be listed before it`); });
     for (const l of def.lines ?? []) if (l.next && ![...(def.edges ?? []), ...def.lines!].some((e) => e.id === l.next)) throw new Error(`${l.id} leads to nothing called ${l.next}`);
   }
@@ -306,6 +413,49 @@ export class Course {
   bounds(i: number, tick = this.now): [number, number, number, number] {
     const { min, max } = this.placed(i, tick);
     return [min[0], min[2], max[0], max[2]];
+  }
+  /** Metres per second of a point of piece i in the step that leads to this tick. */
+  speedAt(i: number, at: Readonly<Vec3>, tick = this.now): Vec3 {
+    const from = this.placed(i, tick - 1), to = this.placed(i, tick);
+    if (from === to) return [0, 0, 0];
+    const was = toWorld(from.pose, toLocal(to.pose, [at[0], at[1], at[2]]));
+    return [(at[0] - was[0]) / dt, (at[1] - was[1]) / dt, (at[2] - was[2]) / dt];
+  }
+  private weights: number[] = [];
+  /** Kilograms, from the size of its blocks: 500 for a cubic metre, for nothing here is massive. */
+  mass(i: number) {
+    return (this.weights[i] ??= this.def.pieces![i].blocks.reduce((n, b) => n + 8 * b.half[0] * b.half[1] * b.half[2] * 500, 20));
+  }
+  private readonly run_ = { v: [0, 0, 0] as Vec3, level: 0 };
+  private lengths: (number[] | null)[] = [];
+  /** The strongest stream at a place at this tick, or null. Speeds in the world, with those of the piece it is on. */
+  flow(at: Readonly<Vec3>, tick = this.now): Flow | null {
+    const all = this.state.streams;
+    if (!all?.length) return null;
+    let best: Flow | null = null, most = 0;
+    for (const [on, from, until, share] of all) {
+      const def = this.def.streams?.[on];
+      if (!def || tick < from || (until && tick >= until)) continue;
+      const i = def.on === undefined ? -1 : this.index.get(def.on)!, out = this.run_, pts = def.points;
+      if (i >= 0 && !this.here(i)) continue;
+      const pose = i >= 0 ? this.pose(i, tick) : null, [x, y, z] = pose ? toLocal(pose, [at[0], at[1], at[2]]) : at;
+      if (pts && !this.lengths[on]) this.lengths[on] = pts.reduce<number[]>((n, p, k) => (n.push(k ? n[k - 1] + Math.hypot(p[0] - pts[k - 1][0], p[1] - pts[k - 1][1], p[2] - pts[k - 1][2]) : 0), n), []);
+      if (!flows(def, this.lengths[on] ?? null, x, y, z, (tick - from) * dt, out)) continue;
+      let [a, b, c] = out.v, { level } = out;
+      // In its last half second it runs out.
+      const k = (share / 100) * (until ? Math.min(1, (until - tick) / 15) : 1);
+      a *= k; b *= k; c *= k;
+      if (pose) {
+        const { r } = pose, own = this.speedAt(i, at as Vec3, tick);
+        [a, b, c] = [r[0] * a + r[3] * b + r[6] * c + own[0], r[1] * a + r[4] * b + r[7] * c + own[1], r[2] * a + r[5] * b + r[8] * c + own[2]];
+        if (level > -Infinity) level = toWorld(pose, [x, level, z])[1];
+      }
+      const speed = a * a + b * b + c * c;
+      if (best && speed <= most) continue;
+      most = speed;
+      best = { on, kind: def.kind, v: [a, b, c], level, force: def.force ?? 1 };
+    }
+    return best;
   }
   moving(i: number, tick = this.now) {
     const { keys, then } = this.def.pieces![i], t = this.age(i, tick), second = this.state.thens[i];
@@ -330,7 +480,11 @@ export class Course {
   private opened(i: number) {
     return this.state.opens?.find((o) => o[0] === i)?.[1] ?? 0;
   }
-  private work(i: number, tick: number): Pose {
+  /** Where a piece is at a tick, worked out anew and kept nowhere: for whoever looks through its whole way once. See blow.ts. */
+  path(i: number, tick: number): Pose {
+    return this.work(i, tick, (k) => this.path(k, tick));
+  }
+  private work(i: number, tick: number, below = (k: number) => this.poseAt(k, tick)): Pose {
     const { keys, then, at, yaw = 0 } = this.def.pieces![i], second = this.state.thens[i];
     let key = track(keys, this.age(i, second ? Math.min(tick, second) : tick), REST);
     if (second && tick > second && then) key = track(then.keys, (tick - second) * dt, key);
@@ -340,7 +494,7 @@ export class Course {
     let pose: Pose = { r: yaw ? multiply(rotation(yaw, 0, 0), turn) : turn, p: [at[0] + mx, at[1] + my, at[2] + mz] };
     const { on, vehicle } = this.def.pieces![i];
     if (on !== undefined) {
-      const under = this.poseAt(this.piece(on), tick);
+      const under = below(this.piece(on));
       pose = { r: multiply(under.r, pose.r), p: toWorld(under, pose.p) };
     }
     const held = vehicle === undefined ? undefined : this.state.held.find((h) => h[0] === i), k = held ? Math.min(1, this.age(i, tick) / 0.7) : 1;
@@ -376,7 +530,7 @@ export class Course {
         min[n] = Math.min(min[n], c[n] - reach);
         max[n] = Math.max(max[n], c[n] + reach);
       }
-      return { r, c, h, surface: b.surface ?? 'concrete' };
+      return { r, c, h, surface: b.surface ?? 'concrete', holds: !!b.holds };
     });
     if (memo.length > 40) memo.splice(0, 20);
     const slot: Placed = { one, two, held, on, open, pose, solids, min, max };
@@ -435,6 +589,7 @@ export class Course {
       const { min, max, solids } = this.placed(i, tick);
       if (x < min[0] || x > max[0] || z < min[2] || z > max[2] || min[1] > limit || max[1] <= best) continue;
       for (const s of solids) {
+        if (s.holds) continue;
         // Straight down through the block, from far above.
         const X = x - s.c[0], Z = z - s.c[2];
         let near = -Infinity, far = Infinity, axis = 0, sign = 1;
@@ -477,7 +632,7 @@ export class Course {
       const { min, max, solids } = this.placed(i, this.now);
       if (x + r < min[0] || x - r > max[0] || z + r < min[2] || z - r > max[2] || y + h < min[1] || y > max[1]) continue;
       for (const s of solids)
-        for (let j = 0; j < n && !(eye && thin(s.h)); j++) {
+        for (let j = 0; j < n && !(eye && thin(s.h)) && !(s.holds && (eye || h < 0.5)); j++) {
           const Y = (n > 1 ? low + ((high - low) * j) / 2 : low) - s.c[1], X = x - s.c[0], Z = z - s.c[2];
           const o = [0, 1, 2].map((k) => s.r[k * 3] * X + s.r[k * 3 + 1] * Y + s.r[k * 3 + 2] * Z);
           const q = o.map((v, k) => Math.max(-s.h[k], Math.min(s.h[k], v)));
@@ -506,8 +661,8 @@ export class Course {
       if (!this.here(i)) continue;
       const { min, max, solids } = this.placed(i, tick);
       if (x + reach < min[0] || x - reach > max[0] || z + reach < min[2] || z - reach > max[2] || y + 2 < min[1] || y > max[1]) continue;
-      for (const { r, c, h } of solids) {
-        if (r[4] < 0.97 || c[1] + h[1] < y + 0.3 || c[1] - h[1] > y + 1.9) continue;
+      for (const { r, c, h, holds } of solids) {
+        if (holds || r[4] < 0.97 || c[1] + h[1] < y + 0.3 || c[1] - h[1] > y + 1.9) continue;
         const X = x - c[0], Z = z - c[2], u = Math.abs(r[0] * X + r[2] * Z) - h[0], w = Math.abs(r[6] * X + r[8] * Z) - h[2];
         if (u < reach && w < reach) give(c[0], c[1], c[2], h[0], h[1], h[2], Math.atan2(r[6], r[8]));
       }
@@ -524,7 +679,7 @@ export class Course {
       const { min, max, solids } = this.placed(i, this.now), X = x + dx * this.distance, Y = y + dy * this.distance, Z = z + dz * this.distance;
       if (Math.max(x, X) < min[0] || Math.min(x, X) > max[0] || Math.max(y, Y) < min[1] || Math.min(y, Y) > max[1] || Math.max(z, Z) < min[2] || Math.min(z, Z) > max[2]) continue;
       for (const s of solids) {
-        if (eye && thin(s.h)) continue;
+        if (s.holds || (eye && thin(s.h))) continue;
         const a = x - s.c[0], b = y - s.c[1], c = z - s.c[2];
         let near = 0, far = this.distance, axis = -1, sign = 1;
         for (let k = 0; k < 3 && far >= near; k++) {
@@ -573,7 +728,8 @@ export class Course {
       if (!this.here(i)) continue;
       const { min, max, solids } = this.placed(i, tick);
       if (x + reach < min[0] || x - reach > max[0] || z + reach < min[2] || z - reach > max[2] || y + 0.2 < min[1] || y - 0.4 > max[1]) continue;
-      for (const { r, c, h } of solids) {
+      for (const { r, c, h, holds } of solids) {
+        if (holds) continue;
         const dx = x - c[0], dy = y - c[1], dz = z - c[2], near = best?.d ?? reach, far = near + h[0] + h[1] + h[2];
         if (dx * dx + dy * dy + dz * dz > far * far) continue;
         // How far he is outside of it along each of its own axes.
@@ -672,7 +828,18 @@ export class Course {
       const { half } = loose[k], grip = Math.sin(loose[k].grip ?? 0.3), speed = Math.hypot(s.vx, s.vz), rest = (): Slide => (s.vx || s.vz ? { ...s, vx: 0, vz: 0 } : s);
       if (speed < 0.05 && tilt < grip) return rest();
       const rub = speed > 0.05 ? (9.8 * grip * 0.7 * dt) / speed : 0, keep = Math.max(0, 1 - rub);
-      const vx = s.vx * keep + gx * 9.8 * dt, vz = s.vz * keep + gz * 9.8 * dt, x = s.at[0] + vx * dt, z = s.at[2] + vz * dt, y = s.at[1], wide = Math.min(half[0], half[2]);
+      let vx = s.vx * keep + gx * 9.8 * dt, vz = s.vz * keep + gz * 9.8 * dt;
+      // Two things do not slide into each other. What it still has of its way goes past the other one.
+      for (let j = 0; j < last.length; j++) {
+        const o = last[j];
+        if (j === k || o.off || Math.abs(o.at[1] - s.at[1]) > half[1] + loose[j].half[1]) continue;
+        const X = o.at[0] - s.at[0], Z = o.at[2] - s.at[2], d = Math.hypot(X, Z), room = apart(loose[k], loose[j]);
+        if (d < 1e-6 || d > room + 0.2) continue;
+        // As fast as it goes away from him he may follow.
+        const to = (vx * X + vz * Z) / d, may = Math.max(0, (o.vx * X + o.vz * Z) / d, (d - room) / dt);
+        if (to > may) { vx -= ((to - may) * X) / d; vz -= ((to - may) * Z) / d; }
+      }
+      const x = s.at[0] + vx * dt, z = s.at[2] + vz * dt, y = s.at[1], wide = Math.min(half[0], half[2]);
       const over = (b: Flat, grow: number) => { const u = x - b.x, w = z - b.z; return Math.abs(u * b.c - w * b.q) < b.w + grow && Math.abs(u * b.q + w * b.c) < b.d + grow; };
       const stops = (b: Flat) => b.top > y + 0.15 && b.foot < y + half[1] && over(b, wide);
       // It stops at a block that stands in its way, most likely the one it already leans on, and leaves where no block is under it.
@@ -685,6 +852,8 @@ export class Course {
     steps.push(still && next.every((s, k) => s === last[k]) ? last : next);
   }
 }
+/** Metres between the middles of two loose things: about where their sides touch, or as near as they were put, like a chair under its desk. */
+const apart = (a: Loose, b: Loose) => Math.min(0.9 * ((a.half[0] + a.half[2] + b.half[0] + b.half[2]) / 2), Math.hypot(a.at[0] - b.at[0], a.at[2] - b.at[2]));
 /** A block, seen from above. */
 interface Flat { x: number; z: number; c: number; q: number; w: number; d: number; top: number; foot: number }
 /** The loose things of a piece, tick by tick. `turn`: ticks after the start at which it went over to `then`. `by`: what each one leans on. */

@@ -97,6 +97,16 @@ export const models = {
   led(p: Part) {
     p.rod(0xffad3b, [0, 0, 0], [0, 0, 0.013], 0.04, 650);
   },
+  /** Lamps with a colour of their own: a brake light, the bar of a patrol car, a floodlight. Round, so they are seen from every side. */
+  ledRed(p: Part) {
+    p.egg(0xff1a0c, [0, 0, 0], [0.04, 0.04, 0.04], undefined, 650);
+  },
+  ledBlue(p: Part) {
+    p.egg(0x2348ff, [0, 0, 0], [0.04, 0.04, 0.04], undefined, 650);
+  },
+  ledWhite(p: Part) {
+    p.egg(0xe6eeff, [0, 0, 0], [0.04, 0.04, 0.04], undefined, 1600);
+  },
   post(p: Part) {
     p.box(wood, [0, 0.67, 0], [0.105, 1.34, 0.105]);
     p.box(tar, [0, 1.33, 0], [0.27, 0.044, 0.27]);

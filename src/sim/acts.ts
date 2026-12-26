@@ -5,6 +5,7 @@ import { addVehicle } from './vehicles.ts';
 import { dist } from './state.ts';
 import { away, chance, muster, populate, queuePopulation, regionOf, regroup, watch, within } from './population.ts';
 import { Land } from './land.ts';
+import { arrived, feedTick, nearDoor } from './feed.ts';
 import { hunters, limitOf } from './director.ts';
 import { bigHolds, bigLeave, bigRaise, bigRetry, bigTick, checkBig } from './big.ts';
 
@@ -111,7 +112,7 @@ function parkCars(g: Game, cars: readonly VehicleId[]) {
       const i = list[Math.floor(chance(g) * list.length)],
         at = land.point(i),
         d = away(g, at[0], at[2]);
-      if (land.kind(i) !== 'street' || taken.some((p) => Math.hypot(p[0] - at[0], p[2] - at[2]) < 45)) continue;
+      if (land.gone(i) || land.kind(i) !== 'street' || taken.some((p) => Math.hypot(p[0] - at[0], p[2] - at[2]) < 45)) continue;
       if (n ? d < 45 : d < 12 || d > 60) continue;
       if (w.blocked(...at, 1.7, 1.6)) continue;
       // The direction in which the street goes on longest, both ways.
@@ -244,8 +245,29 @@ function arrivals(g: Game) {
         best = k;
       }
     }
+    // From three players on they come round the nearest corner, if there is one where nobody looks.
+    if (!units.some((u) => PLACED.has(u)) && g.s.time - at < 300) {
+      const p = nearestTo(g, from),
+        close = p ? nearDoor(g, p) : -1;
+      if (close >= 0 && muster(g, units, close, group, contingent, { plan: list[i].plan })) {
+        arrived(g, p!, close);
+        list.splice(i--, 1);
+        continue;
+      }
+    }
     if (best >= 0 && muster(g, units, best, group, contingent, { plan: list[i].plan })) list.splice(i--, 1);
   }
+}
+/** Riders need room, and climbers their wall. */
+const PLACED = new Set(['cavalry', 'climber', 'sapper', 'engineer']);
+function nearestTo(g: Game, [x, , z]: Vec3) {
+  let best: PlayerState | undefined,
+    least = Infinity;
+  for (const p of g.s.players) {
+    const d = p.health > 0 ? Math.hypot(p.position[0] - x, p.position[2] - z) : Infinity;
+    if (d < least) [best, least] = [p, d];
+  }
+  return best;
 }
 /** Lets the map catch up with what fell or was pushed aside during this tick. */
 export function mapTick(g: Game, steps = 250) {
@@ -303,6 +325,7 @@ export function actTick(g: Game) {
   comeBack(g);
   work(g);
   arrivals(g);
+  feedTick(g);
   // A fixed beacon is set once, so that a { target } action can still move it.
   if (typeof act.beacon === 'function') s.objective.target = beacon(g);
   bigTick(g);

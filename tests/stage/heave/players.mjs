@@ -2,6 +2,8 @@
 export const players = {
   /** Stands there and looks. */
   watch(g) { g.input.scripted = { moveX: 0, moveY: 0, yaw: 0, pitch: g.view.pitch < 0.2 ? 0.02 : 0 }; const c = g.ctx.level.world.course, p = g.modules.find((m) => m.name === 'stage'); return `age ${c.age(0).toFixed(2)} taken ${c.taken.map((t) => t.length)} ready ${p.settled(g.ctx)}`; },
+  /** Stands and looks straight ahead, for the wall of dust in content/missions/yard/gust.ts. */
+  gust(g) { const l = g.ctx.local, c = g.ctx.level.world.course; if (!l) return 'waiting'; g.input.scripted = { moveX: 0, moveY: 0, yaw: 0, pitch: 0 }; return `age ${c.age(0).toFixed(2)} at ${[...l.position].map((v) => v.toFixed(2))} health ${l.state.health}`; },
   /** Looks about, shoots like a person, leaves those who cling alone, slides, runs for the gap, jumps, and watches it go. */
   tower(g) {
     const l = g.ctx.local, s = g.ctx.snapshot, c = g.ctx.level.world.course;

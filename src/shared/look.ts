@@ -331,7 +331,7 @@ const KITS: Record<UnitId, Kit> = {
   },
   netter: {
     helmet: [['pilgrimHat', 5], ['none', 4]], body: [['tunic', 7], ['gambeson', 3]], over: [['none', 1]], hands: BARE, legs: [['wrapped', 1]],
-    held: [['net', 1]], pack: [['netBag', 1]], sidearm: 1, rough: 0.15, size: [-0.01, -0.03], fixed: true,
+    held: [['net', 1]], pack: [['netBag', 1]], sidearm: 1, rough: 0.4, size: [-0.01, -0.03], fixed: true,
   },
   falconer: {
     helmet: [['none', 4], ['cap', 6]], body: [['tunic', 5], ['gambeson', 5]], over: [['tabard', 1]], hands: LEATHER, legs: [['hose', 1]],

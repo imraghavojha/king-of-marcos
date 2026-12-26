@@ -52,7 +52,7 @@ export function standoff(g: Game, k: number, i: number, x: number, z: number) {
   return behindBy(g.s.players[k], x, z) > 0.35 && g.s.army.view.look[i] % 11 && !covered(g, k) ? Math.max(r, BEHIND + (g.s.army.view.look[i] % 4) * 0.12) : r;
 }
 
-function shift(g: Game, i: number, x: number, z: number) {
+export function shift(g: Game, i: number, x: number, z: number) {
   const b = g.s.army.view,
     w = g.world,
     X = b.x[i] + x,

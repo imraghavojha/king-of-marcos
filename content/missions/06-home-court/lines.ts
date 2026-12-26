@@ -1,3 +1,5 @@
+import type { Voices } from '../../../src/sim/voices.ts';
+
 const say = (speaker: string, line: string) => ({ speaker, line });
 // What somebody would really say, and mostly to somebody else. Nobody describes the hall.
 export const lines = {
@@ -91,4 +93,27 @@ export const lines = {
   rope: say('mohit', 'Banner rope. It holds the banner. It holds me.'),
   walk: say('raghav', 'Nobody run. Guns down. Walk.'),
   idleStar: say('neighbour', 'I’m not leaving till everybody’s out.'),
+};
+
+/** Whose mouth it comes out of where the name alone does not say it, see src/sim/voices.ts. */
+export const voices: Voices = {
+  neighbour: ['coach', 'nurse', 'janitor', 'student', 'NW0', 'SW0', 'NE0', 'SE0'],
+  'When that horn goes they all march off. Every day. I’ve watched it four times.': 'father',
+  'It’s her coat. She’ll say she isn’t cold. She’s cold.': 'father',
+  'Those are my dogs. They took my dogs.': 'coach',
+  'That chain held six dogs. It’ll hold them.': 'coach',
+  'Who’s bleeding? Sit down. Sit.': 'nurse',
+  'Give me the front door. I’ll lock it.': 'janitor',
+  'Then it’s our house. I’ve closed this building nine thousand times.': 'janitor',
+  'And I’m not putting out the sign.': 'janitor',
+  'It’s wired to the horns on the roof. Somebody’s been up there.': 'janitor',
+  'Hatch is over the west steps. I change the bulbs from there.': 'janitor',
+  'I’m not leaving till everybody’s out.': 'janitor',
+  'Give me the mic. Give me the mic!': 'student',
+  'It’s in twenty-two. My inhaler. I can’t run without it, I tried.': 'student',
+  'Okay. Okay. I can run now. Sort of.': 'student',
+  // He sits behind the bars and shows them with his own shoe.
+  'Don’t look at me. Look at your shoe. That’s it. Pull.': 'NW0',
+  'Under, then pull. No. Your other left.': 'NW0',
+  'Are they gone? I’ve been sitting like this since half-time.': 'mascot',
 };

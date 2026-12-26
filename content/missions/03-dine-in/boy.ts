@@ -35,7 +35,9 @@ export function boy(c: C) {
     // One word from the roof, and he is out of the side door. He knows where the van is.
     if (since(c, 'truce/end') > 0.4 && mark(c, 'boy/runs')) c.act(ours(c) ? { person: 'boy', to: 'van', pace: 'run' } : { person: 'boy', to: 'behind', pace: 'run' });
     if (!ours(c) && since(c, 'boy/runs') > 5 && !alive(c).some((p) => flat(p.position, h.position) < 26)) host(c).s.people = host(c).s.people.filter((q) => q !== h);
-    if (man !== undefined && mark(c, 'boy/loose')) { host(c).s.army.passive[man] = 0; c.act({ group: 'finder', pose: 'join' }); }
+    // The man who brought him stands within arm's reach of the table. Until it is all over he is as amazed as the rest: with somebody
+    // awake that close nobody looks up.
+    if (man !== undefined && (c.id !== 'supper' || c.big === 'over' || n.risen !== undefined) && mark(c, 'boy/loose')) { host(c).s.army.passive[man] = 0; c.act({ group: 'finder', pose: 'join' }); }
     return;
   }
   const leg = n['boy/leg'] ?? 0;

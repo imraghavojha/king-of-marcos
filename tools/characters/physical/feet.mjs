@@ -1,0 +1,4 @@
+// node --experimental-strip-types tools/characters/physical/feet.mjs [n=24] [seed=1] [only]   Thrown in n directions: how high his feet go above his hips.
+import { gait } from '../../../src/shared/gait.ts';
+gait.on = true; const { feet } = await import('./feet.ts'), rows = await feet(+(process.argv[2] ?? 24), +(process.argv[3] ?? 1), undefined, +(process.argv[4] ?? -1)); console.table(rows); console.log('one foot', Math.max(...rows.map((r) => r.one)), 'both', Math.max(...rows.map((r) => r.both)), 'over 0.4:', rows.filter((r) => r.one > 0.4).length, 'of', rows.length, 'from his belly on to his back:', rows.filter((r) => r.lies < -0.4 && r.over > 0.9).length, 'of', rows.filter((r) => r.lies < -0.4).length, 'off the game', rows.map((r) => r.off).sort((a, b) => a - b)[rows.length >> 1], Math.max(...rows.map((r) => r.off)));
+process.stdout.write('', () => process.exit(0));

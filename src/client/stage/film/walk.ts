@@ -15,6 +15,8 @@ export interface Walk {
   back: number; low: number;
   /** Keeps the whole step to the side that the game's camera has, however near it comes: a shoulder at the edge instead of a head in the middle. */
   beside?: true;
+  /** Metres further to the side than that, so that what hangs on the player's back does not hide whoever they talk to. Given up where the game's own camera has no room. */
+  wide?: number;
   /** Where hands lie while it goes on. */
   holds?: readonly Handhold[];
   /** Height of the picture in degrees. */
@@ -41,6 +43,7 @@ export class Walks {
   get pace() { return this.now?.pace === undefined ? 1 : 1 + (this.now.pace - 1) * this.k; }
   /** Hands have somewhere to be. */
   get holds() { return this.k > 0.5 ? this.now?.holds ?? null : null; }
+  get busy() { return !!this.now; }
   private now: Walk | null = null; private ahead: Vec3 | null = null; private want: Look = {}; private usual: Grade | null = null; private mine = false;
   update(f: Frame, dt: number, list: readonly Walk[], free: boolean) {
     const next = free ? list.find((w) => w.on(f)) ?? null : null; if (next) this.now = next;
@@ -55,7 +58,7 @@ export class Walks {
     // On the line that the game's camera has already found free, so it can never end up in a wall.
     p.set(head[0] + dx * near, head[1] + dy * near - w.low * k, head[2] + dz * near); cam.fov += (w.lens - cam.fov) * k;
     // What coming nearer has taken from the step to the side. The game's camera went that far out from the head before it went back, so it is free too.
-    if (w.beside) { aside.set(1, 0, 0).applyQuaternion(cam.quaternion); const lost = (dx * aside.x + dz * aside.z) * (1 - near); p.x += aside.x * lost; p.z += aside.z * lost; }
+    if (w.beside) { aside.set(1, 0, 0).applyQuaternion(cam.quaternion); const lost = (dx * aside.x + dz * aside.z) * (1 - near) + (w.wide ?? 0) * k * smooth(w.back, w.back + 0.6, far); p.x += aside.x * lost; p.z += aside.z * lost; }
     cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     if (!this.mine) { this.mine = true; this.usual = render.grade; }
     const usual = this.usual!, mixed: Grade = { ...usual }, { fill = 0.15, ...tint } = this.want;

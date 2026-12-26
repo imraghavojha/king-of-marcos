@@ -406,12 +406,22 @@ export class Cover {
     return blocked.oneMinus().mul(smoothstep(-0.12, 0.02, direction.y));
   }, { position: 'vec3', direction: 'vec3', noise: 'float', return: 'float' });
 
+  /** 1 where a light can be seen from here past the houses, 0 with a storey or more of one in between. A roof on posts does not count: light comes in below it. */
+  readonly pastHouses = Fn(([position, direction, distance]: Node[]) => {
+    const blocked = float(0).toVar();
+    for (const [reach, most] of [[2.2, 0.35], [6, 0.7]] as const) {
+      const t = distance.mul(most).min(reach).toConst();
+      blocked.assign(blocked.max(smoothstep(3.2, 5, this.heightAt(position.xz.add(direction.xz.mul(t))).sub(position.y).sub(direction.y.mul(t)))));
+    }
+    return blocked.mul(-0.94).add(1);
+  }, { position: 'vec3', direction: 'vec3', distance: 'float', return: 'float' });
+
   /** Share of the sky that light can come from, looking past the buildings around a point. */
   readonly skyShare = (position: Node, noise: Node): Node => this.skyView(position, noise).w;
   /** The same in w. x and z: which way the open part of the sky lies, 0 where all sides are alike. y: 1 right under something low, such as a car. Only of use for floors. */
   readonly skyView = Fn(([position, noise]: Node[]) => {
     const total = float(0).toVar(), way = vec2(0).toVar(), turn = noise.mul(1.0472).toConst();
-    const count = this.taps[1];
+    const count = PLAIN.has('sky') ? 2 : this.taps[1];
     for (let i = 0; i < count; i++) {
       const a = turn.mul(6 / count).add(i * 2 * Math.PI / count), reach = float([0.9, 6.5, 2.6, 11][i]).mul(noise.mul(0.4).add(0.8)).toConst();
       const side = vec2(a.cos(), a.sin()).toConst(), rise = this.heightAt(position.xz.add(side.mul(reach))).sub(position.y).max(0).div(reach);

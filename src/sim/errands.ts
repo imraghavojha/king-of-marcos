@@ -9,6 +9,27 @@ export interface Errand extends Walk {
   /** Metres per second as they stand in the code, if a mission wants another pace than running or walking. 0: he waits where he is. */
   pace?: number;
 }
+/** Five who are sent to one place do not stand in each other there: a step beside whoever has it already, or is on his way to it. Nothing if it is free. */
+function place(g: Game, id: string, at: readonly number[]): Vec3 | [] {
+  const w = g.world,
+    { errands, people } = g.s,
+    taken = people
+      .filter((h) => h.id !== id && h.mode !== 'carry')
+      .map((h) => {
+        const way = errands[h.id]?.way;
+        return way ? way.slice(-3) : h.mode === 'follow' ? [Infinity, 0, 0] : h.position;
+      }),
+    free = (x: number, y: number, z: number) => taken.every((o) => Math.abs(o[1] - y) > 1.5 || Math.hypot(o[0] - x, o[2] - z) > 0.55);
+  if (free(at[0], at[1], at[2])) return [];
+  for (let n = 0; n < 24; n++) {
+    const r = 0.65 * (1 + (n >> 3)),
+      x = at[0] + Math.sin((n * Math.PI) / 4) * r,
+      z = at[2] + Math.cos((n * Math.PI) / 4) * r,
+      y = w.groundHeight(x, z, at[1] + 0.4);
+    if (Math.abs(y - at[1]) < 0.4 && free(x, y, z) && !w.blocked(x, y, z, 0.25, 1.6) && !w.covered(at[0], at[1] + 1, at[2], x, y + 1, z)) return [x, y, z];
+  }
+  return [];
+}
 /** Works out the way once. Another order replaces it. */
 export function sendPerson(g: Game, id: string, to: Vec3, run: boolean) {
   const h = g.runtime.person(id),
@@ -25,6 +46,7 @@ export function sendPerson(g: Game, id: string, to: Vec3, run: boolean) {
   }
   land.spread(from, 2000, goal);
   const route = land.route(goal) ?? [];
+  route.push(...place(g, id, route.length ? [route[route.length - 3], route[route.length - 2], route[route.length - 1]] : h.position));
   h.mode = 'wait';
   delete h.player;
   g.s.errands[id] = { way: [...h.position, ...route], done: 0, run };

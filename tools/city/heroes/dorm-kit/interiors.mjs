@@ -8,7 +8,8 @@ export const cream = 'drywall#e7dcbf',
   navy = 'canvas#303953',
   walnut = 'lumber#7a4330',
   mat = 'carpet#73353a';
-export function bedroom(s, floor, kind, n, x, y, z, a) {
+/** `over`: the slab its ceiling hangs from, and the height of that slab's underside. Without one it rests on its partitions. */
+export function bedroom(s, floor, kind, n, x, y, z, a, over = null, top = 0) {
   const jackson = kind === 'Jackson',
     suite = kind === 'Jacinto';
   const w = jackson ? 3.7 : 2.7,
@@ -24,8 +25,10 @@ export function bedroom(s, floor, kind, n, x, y, z, a) {
   if (n === 0 || !jackson) room(-w / 2, 0, -w / 2, d, kind === 'Tower' ? 1.12 : 0);
   room(w / 2, 0, w / 2, d, kind === 'Tower' ? 1.12 : 0);
   q.box(0, d / 2, 0.017, w, d, 0.034, suite ? 'woodFloor#965e40' : jackson ? 'tileFloor#c4af88' : 'tileFloor#d9d7d1');
-  q.box(0, d / 2, 3.17, w, d, 0.09, 'ceilingTile#dddace');
-  q.box(0, d / 2, 3.09, 1.06, 0.29, 0.09, light);
+  const c = (over ?? floor).global.at(x, y, z, a);
+  c.box(0, d / 2, 3.17, w, d, 0.09, 'ceilingTile#dddace');
+  c.box(0, d / 2, 3.09, 1.06, 0.29, 0.09, light);
+  if (over) for (const k of sides) c.box(k * 0.9, d / 2, (3.2 + top - z) / 2, 0.02, 0.02, top - z - 3.2, bronze, 60);
   const bed = (k, loft) => {
     life(q, k, n, w, d, loft, jackson);
     const b = q.at(k * (w / 2 - 0.53), suite ? 2.46 : jackson ? 1.96 : 2.44);
@@ -155,7 +158,7 @@ export function reception(s, q, kind) {
   const sign = tower ? 'TOWER HALL' : jackson ? 'JACKSON HALL' : 'SAN JACINTO HALL';
   q.box(0, 0, 0.56, 4.8, 0.83, 1.12, jackson ? walnut : wine);
   q.box(0, 0, 1.15, 4.92, 0.94, 0.084, jackson ? 'granite#436553' : 'granite#bdb5aa');
-  q.box(0, 1.53, 1.61, 5.48, 0.27, 3.22, cream);
+  q.box(0, 1.53, 1.72, 5.48, 0.27, 3.44, cream);
   if (tower)
     for (let j of [-1.93, -0.65, 0.65, 1.93]) {
       q.rod([j, 1.17, 2.28], [j, 1.17, 2.32], 0.08, light, 10);
@@ -172,6 +175,8 @@ export function reception(s, q, kind) {
   q.at(0, -0.331, 1.428, PI).text('CLOSED', 0, 0.008, 0, 0.53, 0.186, wine);
   if (jackson) for (let j of seq(18)) q.box(0, 1.32, 1.24 + j * 0.055, 4.63, 0.06, 0.052, steel);
   if (tower) q.at(0, 0, 0, PI).text(NAMES.TXST, 0, 0.422, 0.64, 2.86, 0.65, bone, true);
+  // The board its four lamps are let into. It rests on the wall behind.
+  q.box(0, 1.14, 3.44, 5.2, 1.05, 0.06, cream);
   for (let i of seq(4)) q.rod([-1.96 + i * 1.31, 0.82, 3.31], [-1.96 + i * 1.31, 0.82, 3.43], 0.102, light, 9);
 }
 export function lifts(q) {

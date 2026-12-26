@@ -45,7 +45,7 @@ test('sixteen missions, no two alike, and nothing in them that does not exist', 
 function play(id, act, hour = 9) {
   const st = stage(0), { scene, ctx, clock } = st, calls = [];
   scene.mission = id; ctx.snapshot.objective = { id: act, target: null }; ctx.environment.hour = hour;
-  scene.music = { hush: (s) => calls.push(['hush', s]), lift: (s) => calls.push(['lift', s]), won() {}, mood: '' };
+  scene.music = { hush: (s) => calls.push(['hush', s]), lift: (s) => calls.push(['lift', s]), signal() {}, won() {}, mood: '' };
   let swept = 0; const run = (seconds) => { for (const end = clock.currentTime + seconds; clock.currentTime < end - 1e-6;) { clock.currentTime += 1 / 30; scene.mixer.frame(0, 1.6, 0, 0, 0, -1); scene.picture.update(); if (clock.currentTime > swept + 0.1) { swept = clock.currentTime; scene.mixer.sweep?.(); } } };
   return { ...st, calls, run, picture: scene.picture };
 }
