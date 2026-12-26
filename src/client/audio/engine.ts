@@ -134,6 +134,7 @@ export class Scene {
     for (const e of events) {
       if (e.type === 'line') this.cues.line(e);
       else if (e.type === 'mission' && e.id === this.mission) {
+        if (this.mission.startsWith('07')) this.around.flood(e.phase);
         const goals = this.ctx.level?.mission.objectives;
         if (BIG.test(e.phase) && e.at) this.after.big(...e.at, 0.8);
         if (e.phase === 'restore') this.reset();

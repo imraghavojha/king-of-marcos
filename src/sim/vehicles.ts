@@ -15,7 +15,7 @@ import { halt, hasTyres, heft, shoved, slowed, willGo } from '../shared/car.ts';
 import { UNITS } from '../shared/constants.ts';
 import { FIELDS } from '../shared/car-grid.ts';
 import { ownTick } from './own-tick.ts';
-import { punctures, riders } from './bed.ts';
+import { leaveSeat, punctures, riders } from './bed.ts';
 
 const field = (which: string) => FIELDS.findIndex(([name]) => name === which);
 /** What a man or a beast weighs with everything he wears, kg. Everybody else 85. */
@@ -139,7 +139,10 @@ export function exit(g: Game, p: PlayerState) {
   const index = v.occupants.indexOf(p.id),
     { moves } = g.s.kit[g.s.players.indexOf(p)] ?? {};
   if (index === 0 && moves) v.owes = moves.length;
-  if (index >= 0) v.occupants.splice(index, 1);
+  if (index >= 0) {
+    leaveSeat(v, index);
+    v.occupants.splice(index, 1);
+  }
   clearFootprint(g, v);
   if (v.kind === 'glassBoat' && v.health) {
     p.position = [v.position[0], v.position[1] + 0.45, v.position[2]];
@@ -345,6 +348,7 @@ export function drive(g: Game) {
         bumpParked(g, id, vx - vz * push, vz + vx * push, speed);
       },
       (other, dvx, dvz, turn, blow) => struck(g, other as Car, dvx, dvz, turn, blow),
+      driver >= 0 && !self,
     );
     });
     const dx = -Math.sin(v.yaw),

@@ -157,7 +157,7 @@ export const RESTS = Math.max(...Array.from({ length: PARTS }, (_, k) => torn(k)
 /** Four pipes, a tray for the cables with rungs across it, and braces. The braces are drawn by one model: nobody stands on a bar. */
 const steel = (at: Vec3, half: Vec3, look: Block['look'] = 'steel'): Block => ({ at, half, surface: 'metal', look });
 const lengths: Piece[] = Array.from({ length: PARTS }, (_, k): Piece => ({
-  id: name(k), at: HOME[k], gentle: true,
+  id: name(k), at: HOME[k], gentle: true, whole: true,
   blocks: [
     // A hand longer than it is at either end: where it kinks there is no slit in the floor.
     steel([0, SIDE - 0.03, PART / 2], [1, 0.03, PART / 2 + 0.12], 'none'),

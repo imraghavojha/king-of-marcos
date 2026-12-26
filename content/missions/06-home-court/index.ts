@@ -4,7 +4,7 @@ import { breaker, buzzer, camp, early, empty, flood, gone, home, left, night, ra
 import { course, galleries } from './board.ts';
 import { big, fall, wayOut, wayUp } from './fall.ts';
 import { mark, since } from './host.ts';
-import { ball, BARS, BEADLE, BEAT, BELT, BOX, dropped, father, FIRE, horn, HORN, hound, laces, LEASH, LINE, names, phones, PHONES, pilgrim, REGISTER, register, ring, saint, SAINT, ALTAR, TUTOR, WALL } from './life.ts';
+import { ball, BARS, BEADLE, BEAT, BELT, BOX, dropped, father, FIRE, horn, HORN, hound, laces, LEASH, LINE, names, phones, PHONES, pilgrim, REGISTER, register, ring, saint, SAINT, seats, ALTAR, TUTOR, WALL } from './life.ts';
 import { found, LOCKER, LOOK, missing, returned, wayBack } from './missing.ts';
 import { have, keys, loud, wake } from './keys.ts';
 import { ahead, back, eight, LANES, lead, waved } from './lead.ts';
@@ -21,7 +21,7 @@ import { areas, diners, held, seat, sides, start } from './places.ts';
 // Eight people are locked up on a basketball court. Getting in is easy. PLAN.md has the reasons, NOTES.md says what is where.
 type C = MissionContext;
 /** Not an event: something that lives while its act runs. */
-const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { for (const part of parts) part(c); return false; }, actions: [] });
+const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { seats(c); for (const part of parts) part(c); return false; }, actions: [] });
 const once = (key: string, run: (c: C) => void) => (c: C) => { if (mark(c, key)) run(c); };
 /** On the way up, on both sides, for as long as it takes: nobody stands up there with nothing in the gun. */
 const supplies = (c: C) => { if (c.big === '' && c.tick % 900 === 30) for (const x of [-22.6, 22.6]) { bag(c, 'ammo', x, 9); bag(c, 'heal', x, 9.9); } };
@@ -344,10 +344,10 @@ export default {
 function sitDown(c: C) {
   if (c.piece('board') > 0) return;
   // Nobody is thrown off it a second time.
-  for (const key of ['board/hits', 'board/rim', 'rows/shut']) mark(c, key);
+  for (const key of ['board/hits', 'board/rim', 'rows/shut', 'span/down', 'torn/goes', 'torn/down']) mark(c, key);
   empty(c);
-  for (const piece of ['board', 'span', 'rowsSouth', 'rowsNorth']) c.act({ piece, do: 'start' });
-  c.act({ piece: 'joint', do: 'remove' });
+  for (const piece of ['board', 'rowsSouth', 'rowsNorth']) c.act({ piece, do: 'start' });
+  for (const piece of ['joint', 'shutWest', 'shutEast', 'span', 'torn']) c.act({ piece, do: 'remove' });
   c.counters.flood = c.tick;
   c.counters['flood/shut'] = c.tick;
 }

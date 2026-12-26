@@ -1,5 +1,6 @@
 import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
+import type { Pose } from '../../../shared/course.ts';
 import { T } from '../../../../content/missions/06-home-court/board.ts';
 import { court, HALL, row } from '../../../../content/missions/06-home-court/places.ts';
 import { clamp, face, type Frame } from '../score.ts';
@@ -12,13 +13,13 @@ const LEVY = UNITS.indexOf('levy'), SPEAR = UNITS.indexOf('spearman'), DEAD = AN
 const dice = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return 2 * (x - Math.floor(x)) - 1; };
 /** The nine frames of lights over the court: where they hang, and when they burst. One stays, over the way out. The model leaves their places free. */
 const LIGHTS: [x: number, z: number, bursts: number][] = [
-  [-10.95, -12.9, T.runs + 0.3], [0.05, -12.9, 11.6], [11.05, -12.9, T.hits + 0.1],
-  [-10.95, 0, T.drops + 0.35], [0.05, -3.4, T.snaps + 0.05], [11.05, 0, T.swings + 2.3],
-  [-10.95, 12.9, Infinity], [0.05, 12.9, 23.3], [11.05, 12.9, 20.9],
+  [-10.95, -12.9, T.runs + 0.3], [0.05, -12.9, T.tears], [11.05, -12.9, T.hits + 0.1],
+  [-10.95, 0, T.drops + 0.35], [0.05, -3.4, T.snaps + 0.05], [11.05, 0, T.swings + 1.3],
+  [-10.95, 12.9, Infinity], [0.05, 12.9, T.runs + 0.9], [11.05, 12.9, T.swings + 0.2],
 ];
 /** Which of them the six great lamps of the hall belong to, in the order of strahan/venue.json. */
 const LAMPS = [0, 2, 3, 5, 6, 8];
-const BLOWS: [t: number, much: number][] = [[0.1, 0.05], [T.level, 0.09], [T.snaps, 0.3], [T.drops, 0.24], [T.swings, 0.34], [T.runs, 0.16], [T.hits, 0.5]];
+const BLOWS: [t: number, much: number][] = [[0.1, 0.05], [T.level, 0.09], [T.snaps, 0.3], [T.tears, 0.3], [T.drops, 0.24], [T.swings, 0.34], [T.runs, 0.16], [T.hits, 0.5]];
 const swings = (t: number, i: number) => BLOWS.reduce((sum, [at, much]) => (t < at ? sum : sum + much * (0.75 + 0.35 * dice(i)) * Math.exp(-(t - at) * 0.33) * Math.sin((t - at) * (4.1 + 0.3 * dice(i + 9)))), 0.012 * Math.sin(t * 1.3 + i));
 
 /** `age` in seconds since the brake went, or 0. `off`: no power in the hall. */
@@ -96,20 +97,91 @@ export function dropped(f: Frame, age: number) {
   });
   LADDERS.forEach((l, i) => { const u = clamp((age - T.drops - 0.9 - i * 0.5) / 0.6); if (u) f.put('droppedLadder' + i, 'ladder', court(l.x, 0.08 + 0.9 * (1 - u * u), l.z), { yaw: l.yaw, pitch: 1.5, height: 3.4, far: 46 }); });
 }
-/** What it does to the stand it goes into: seats that fly, splinters, and a wall of dust that rolls over the court towards whoever looks. */
-export function strikes(f: Frame, hit: number) {
+/** Yaw, pitch and roll, in the order the stage turns things, of something that lies in a piece turned about its own axes by `yaw`, `pitch` and `roll`. */
+export function turned({ r }: Pose, yaw = 0, pitch = 0, roll = 0): { yaw: number; pitch: number; roll: number } {
+  const a = Math.cos(yaw), b = Math.sin(yaw), c = Math.cos(pitch), d = Math.sin(pitch), e = Math.cos(roll), g = Math.sin(roll), to = (x: number, y: number, z: number) => [r[0] * x + r[3] * y + r[6] * z, r[1] * x + r[4] * y + r[7] * z, r[2] * x + r[5] * y + r[8] * z];
+  // The columns of Ry(yaw) * Rx(pitch) * Rz(roll), as in course.ts, carried along by the piece.
+  const X = to(a * e + b * d * g, c * g, a * d * g - b * e), Y = to(b * d * e - a * g, c * e, b * g + a * d * e), Z = to(b * c, -d, a * c);
+  return { pitch: Math.asin(Math.max(-1, Math.min(1, -Z[1]))), yaw: Math.atan2(Z[0], Z[2]), roll: Math.atan2(X[1], Y[1]) };
+}
+/** Something thrown: where it is after `t` seconds, and how far along its way, 0 to 1. It bounces once and stays. */
+function thrown(x0: number, y0: number, z0: number, vx: number, up: number, vz: number, t: number, lies: number): { at: Vec3; u: number } {
+  // The floor, or the rows, where it comes down.
+  const falls = (y: number) => (up + Math.sqrt(Math.max(0, up * up + 19.6 * (y0 - y)))) / 9.8, rough = falls(0.2), end = falls((x0 + vx * rough < -11.6 ? row(x0 + vx * rough) : 0) + lies), k = Math.min(t, end), after = clamp((t - end) / 0.45);
+  const slide = 0.22 * (1 - (1 - after) ** 2), x = x0 + vx * (k + slide), ground = (x < -11.6 ? row(x) : 0) + lies;
+  return { at: court(x, t < end ? Math.max(ground, y0 + up * t - 4.9 * t * t) : ground + 0.22 * Math.sin(Math.PI * after), z0 + vz * (k + slide)), u: t < end ? t / end : 1 };
+}
+/** Rows of seats it digs out of the stand on both sides of itself. It lies between z -2.2 and 3.2, and none of them starts there or flies there. */
+const ROWS = Array.from({ length: 8 }, (_, i) => { const side = i % 2 ? 1 : -1; return { x: -12.4 - 0.95 * (i % 3), z: side > 0 ? 3.7 + 0.35 * (i % 3) : -2.8 - 0.35 * (i % 3), vx: i % 4 === 3 ? -0.6 : 1.6 + 2.6 * Math.abs(dice(i + 11)), up: 4.6 + 2.8 * Math.abs(dice(i + 12)), vz: side * (0.7 + 2.2 * Math.abs(dice(i + 13))), at: 0.05 * (i % 3) + 0.03 * Math.abs(dice(i + 14)) }; });
+/** And the ones it has pushed up in front of its nose: place in the board, turn. They come with it and stay. */
+const HEAP: [at: Vec3, yaw: number, pitch: number, roll: number][] = [[[-2.95, 0.9, -1.2], 1.5, 0.5, 0.35], [[-3.0, 0.1, 0.4], 1.62, -0.5, -0.25], [[-2.95, 1.35, 1.5], 1.4, 0.8, -0.5], [[-3.05, -0.5, -1.6], 1.7, 0.2, 0.15], [[-3.0, -0.4, 1.7], 1.5, -0.9, 0.1]];
+/** Sheets of its housing, off the two sides that are not against the stand. */
+const SKINS = Array.from({ length: 9 }, (_, i) => ({ x: -12 + 0.5 * i, y: 2.8 + 1.5 * Math.abs(dice(i + 31)), z: i % 2 ? 3.3 : -2.3, vx: 1.4 + 2.8 * Math.abs(dice(i + 32)), up: 3 + 2.4 * Math.abs(dice(i + 33)), vz: (i % 2 ? 1 : -1) * (1.4 + 2.6 * Math.abs(dice(i + 34))), at: 0.04 * i }));
+/** Where the housing stays torn: place in the board, turn. */
+const TEARS: [at: Vec3, yaw: number, pitch: number, roll: number, model: 'boardSkin' | 'boardRib'][] = [
+  [[1.2, 1.5, 2.85], 0, -0.6, -0.35, 'boardSkin'], [[-1.6, 1.2, 2.72], 0.1, 0.3, 0.15, 'boardRib'], [[-0.9, 1.1, -2.75], Math.PI, -0.5, 0.4, 'boardSkin'],
+  [[2.8, 1.1, -1.4], 1.57, 0.7, 0.9, 'boardSkin'], [[2.72, 0.9, 1.3], 1.5, 0.35, -0.3, 'boardRib'], [[0.4, 2.4, -1.6], 0.4, -1.1, 0.2, 'boardSkin'],
+];
+/** The bridge on the court: it breaks into six lengths where it strikes, and they fall flat from exactly where they were. `down`: seconds since, `pose`: where the whole of it was then. */
+export function bridge(f: Frame, down: number, pose: Pose, at: (p: Vec3) => Vec3) {
+  if (down < 0) return;
+  for (let i = 0; i < 6; i++) {
+    const from = at([-6.67 + i * 2.667, 0, 0]), start = turned(pose), u = clamp((down - 0.03 * Math.abs(i - 2)) / 0.42), k = u * u, bounce = 0.1 * Math.abs(Math.sin(clamp((down - 0.45) / 0.5) * Math.PI)), pitch = start.pitch * (1 - k), over = Math.sign(start.roll) * Math.PI;
+    // Its plate stands on its edge, already past upright (so `turned` gives it with a roll of half a turn), and goes over: never through the floor.
+    const stands = (p: number) => court(0, 0.1, 0)[1] + 1.6 * Math.abs(Math.sin(p));
+    f.put('span' + i, 'bridgeBit', [from[0] + 0.12 * dice(i + 80) * u, stands(pitch) + (from[1] - stands(start.pitch)) * (1 - k) + bounce, from[2] + 0.25 * dice(i + 81) * u], { yaw: start.yaw + 0.16 * dice(i + 82) * k, pitch, roll: over + (start.roll - over) * (1 - k), far: 70 });
+  }
+}
+/** What it does to the stand it goes into. Blocks first: rows of seats, sheets of its own housing, splinters. Then the lamps in it burst one after another. The dust is a wall of its own, see `fronts` in board.ts, and rises to the roof. */
+export function strikes(f: Frame, hit: number, pose: Pose, at: (p: Vec3) => Vec3) {
   if (hit < 0) return;
+  ROWS.forEach((o, i) => {
+    const t = hit - o.at;
+    if (t < 0) return;
+    // It turns over whole, and lies on its feet or on its backs.
+    const { at: to, u } = thrown(o.x, row(o.x) + 0.45, o.z, o.vx, o.up, o.vz, t, 0.36), over = i % 3 === 1 ? 2 * Math.PI : i % 3 ? Math.PI * 1.5 : -Math.PI / 2;
+    f.put('rowTorn' + i, 'seatRow', to, { yaw: HALL + Math.PI / 2 + 0.9 * dice(i + 16) * u, pitch: over * u, roll: 0.9 * dice(i + 17) * Math.sin(Math.PI * u), far: 70 });
+  });
+  HEAP.forEach(([p, yaw, pitch, roll], i) => { const u = clamp((hit - 0.03 * i) / 0.25); if (u) f.put('heap' + i, 'seatRow', at(p), { ...turned(pose, yaw, pitch * u, roll * u), far: 70 }); });
+  SKINS.forEach((o, i) => {
+    const t = hit - o.at;
+    if (t < 0) return;
+    const { at: to, u } = thrown(o.x, o.y, o.z, o.vx, o.up, o.vz, t, 0.1);
+    // It ends flat, whichever way it turned.
+    f.put('skin' + i, 'boardSkin', to, { yaw: HALL + (i % 2 ? 0 : Math.PI) + 2.4 * dice(i + 35) * u, pitch: -Math.PI / 2 * (1 - (1 - u) ** 2) - (i % 3 ? 0 : 2 * Math.PI * u), roll: 1.1 * dice(i + 36) * Math.sin(Math.PI * u), size: 0.8 + 0.25 * Math.abs(dice(i + 37)), far: 70 });
+  });
+  TEARS.forEach(([p, yaw, pitch, roll, model], i) => {
+    const open = clamp((hit - 0.04 * i) / 0.3), shake = 0.12 * Math.exp(-hit * 1.1) * Math.sin(hit * 13 + i);
+    if (open) f.put('torn' + i, model, at(p), { ...turned(pose, yaw, pitch * open + shake, roll * open), size: 1.15, far: 80 });
+  });
   for (let i = 0; i < 18; i++) {
-    const z = 0.6 + 3.3 * dice(i + 1), x0 = -12.4 - 1.8 * Math.abs(dice(i + 2)), vx = i % 3 ? 2.2 + 3 * Math.abs(dice(i + 3)) : -2.4 * Math.abs(dice(i + 3)), up = 4.4 + 3.6 * Math.abs(dice(i + 4)), vz = 2.6 * dice(i + 5), y0 = row(x0) + 0.5;
-    // Until it is on the floor, or on the rows.
-    let t = hit, x = x0 + vx * t; const ends = (up + Math.sqrt(up * up + 19.6 * (y0 - 0.2))) / 9.8;
-    if (t > ends) { t = ends; x = x0 + vx * t; }
-    const y = Math.max((x < -11.6 ? row(x) + 0.3 : 0.2), y0 + up * t - 4.9 * t * t);
-    if (hit < 40) f.put('seat' + i, 'seatShell', court(x, y, z + vz * t), { yaw: 3 * dice(i + 6) + 2 * t, pitch: (4 + 3 * dice(i + 7)) * t, roll: 3 * dice(i + 8) * t, far: 60 });
+    const side = i % 2 ? 1 : -1, z = side > 0 ? 3.5 + 1.8 * Math.abs(dice(i + 1)) : -2.5 - 1.8 * Math.abs(dice(i + 1)), x0 = -12.4 - 1.8 * Math.abs(dice(i + 2)), { at: to, u } = thrown(x0, row(x0) + 0.5, z, i % 3 ? 2.2 + 3 * Math.abs(dice(i + 3)) : -2.4 * Math.abs(dice(i + 3)), 4.4 + 3.6 * Math.abs(dice(i + 4)), side * 2.4 * Math.abs(dice(i + 5)), hit, 0.24);
+    if (hit < 40) f.put('seat' + i, 'seatShell', to, { yaw: 3 * dice(i + 6) + 2 * u, pitch: (5 + 3 * dice(i + 7)) * u, roll: 3.4 * dice(i + 8) * u, far: 60 });
   }
-  if (hit < 7) for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * 2.6 - 1.3, far = 7.5 * (1 - Math.exp(-hit * (0.55 + 0.2 * Math.abs(dice(i)))));
-    f.put('rolls' + i, 'dust', court(-12.2 + Math.cos(a) * far, 0.5 + 0.55 * Math.abs(dice(i + 20)) * (1 + hit) + (i % 3) * 0.4, 0.5 + Math.sin(a) * far * 1.25), { size: (1.1 + 0.75 * hit) * (1 - clamp((hit - 5) / 2) * 0.6), yaw: i, far: 80 });
+  // Its lamps: a dozen bangs, quick at first. Later one now and then, from a wire that swings.
+  for (let i = 0; i < 12; i++) {
+    const t = hit - 0.04 - 0.09 * i - 0.012 * i * i, p: Vec3 = [i % 2 ? 2.75 : -2.75 + 0.5 * i, 1.4 * dice(i + 41), i % 2 ? 2.2 * dice(i + 42) : 2.75];
+    if (t >= 0 && t < 0.22) f.light('lampBang' + i, at(p), 5200 * (1 - t / 0.22), 13, i % 3 ? 0xffd9a0 : 0xe8f0ff, 95);
+    if (t >= 0 && t < 0.5) f.put('lampSparks' + i, 'sparks', at(p), { size: 1.5, far: 90 });
   }
-  if (hit < 6) for (let i = 0; i < 5; i++) f.put('climbs' + i, 'dust', court(-13.4 - 0.9 * hit - 0.5 * i, row(-13.4 - 0.9 * hit - 0.5 * i) + 0.8 + 0.2 * (i % 3), -3.4 + i * 1.8), { size: 0.9 + 0.45 * hit, yaw: i * 2, far: 80 });
+  // Steel on steel, along the edge that ploughs through the rows.
+  for (let i = 0; i < 10; i++) {
+    const t = hit - 0.08 * i, p: Vec3 = [-2.7, 1.6 - 0.28 * i + 0.3 * dice(i + 71), 2.5 * dice(i + 72)];
+    if (t >= 0 && t < 0.42) f.put('grind' + i, 'sparks', at(p), { size: 1.7 + 0.5 * dice(i + 73), far: 90 });
+    if (i % 3 === 0 && t >= 0 && t < 0.16) f.light('grindLight' + i, at(p), 3000 * (1 - t / 0.16), 10, 0xffc27a, 90);
+  }
+  if (hit > 2 && hit < 40) { const n = Math.floor((hit - 2) / 1.7), t = (hit - 2) % 1.7 - 0.5 * Math.abs(dice(n + 60)), p: Vec3 = n % 2 ? [2.8, 0.5, 1.2] : [-1.5, 1, 2.8]; if (t > 0 && t < 0.28) { f.put('wire' + (n % 2), 'sparks', at(p), { size: 1.1, far: 80 }); f.light('wireLight', at(p), 900 * (f.t % 0.08 < 0.04 ? 1 : 0.3), 8, 0xcfe2ff, 80); } }
+  // The hoist has come through the roof after it: sheets and a beam, and over the wreck the last of the daylight.
+  for (let i = 0; i < 5; i++) {
+    const t = hit - 0.75 - 0.2 * i, lid = i < 3, turn = 3 * dice(i + 55);
+    if (t < 0) continue;
+    // Three stay on its lid, two come down on the court beside it.
+    const end = lid ? at([-1.3 + 1.25 * i, 2.12, 1.1 * dice(i + 52)]) : court(-6.6 + 0.8 * i - 2.4, 0.1, 3 * dice(i + 52)), top = court(-9.6 + 0.6 * i, 13.6, 0.4), falls = Math.sqrt((top[1] - end[1]) / 4.9), u = clamp(t / falls), after = clamp((t - falls) / 0.4);
+    const flat = lid ? turned(pose, turn, -Math.PI / 2) : { yaw: HALL + turn, pitch: -Math.PI / 2, roll: 0 };
+    f.put('roofSheet' + i, 'boardSkin', [top[0] + (end[0] - top[0]) * u, top[1] + (end[1] - top[1]) * u * u + 0.18 * Math.sin(Math.PI * after), top[2] + (end[2] - top[2]) * u], { yaw: flat.yaw + 1.4 * (1 - u), pitch: flat.pitch + 0.9 * Math.sin(u * 8) * (1 - u), roll: flat.roll + 0.8 * Math.sin(u * 7) * (1 - u), size: 1.2, far: 90 });
+  }
+  if (hit > 0.4 && hit < 60) f.light('hole', court(-10.2, 9.6, 0.6), 3400 * clamp((hit - 0.4) / 1.2) * (1 - clamp((hit - 50) / 10)), 13, 0xcfdcec, 100);
+  // Grit that keeps coming down in that light, and thin dust that climbs past it.
+  if (hit > 0.5 && hit < 26) for (let i = 0; i < 4; i++) f.put('holeGrit' + i, 'dust', court(-11.4 + 1.3 * i, 12.6 - (i % 2), -0.8 + 0.9 * i), { size: 0.9, yaw: i, far: 90 });
+  if (hit < 7) for (let i = 0; i < 9; i++) f.put('climbs' + i, 'dust', court(-13.2 + 0.7 * dice(i + 70) - 0.25 * hit, 1.4 + (1.6 + 0.8 * Math.abs(dice(i + 71))) * Math.sqrt(Math.max(0, hit - 0.15 * (i % 4))) * 2, -3.2 + i * 0.95), { size: 1.1 + 0.5 * hit, yaw: i * 2, far: 90 });
 }

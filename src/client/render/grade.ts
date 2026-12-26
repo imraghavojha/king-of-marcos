@@ -80,6 +80,12 @@ export const RIFTS: Record<string, Rift> = {
 export const BLACK = -0.045;
 export const BLACKS: Record<string, number> = { '01/run': -0.03, '01/armed': -0.03, '01/truck': -0.03 };
 
+/**
+ * Acts in which the eye takes its time to open in the dark, in seconds. Mission 7: carried from the burning camp out under the evening sky, it opened
+ * within a second, and a night with fires in it became a grey day.
+ */
+export const STEADY: Record<string, number> = { '07/water': 25 };
+
 /** Fires burning out of sight, as [degrees to the right of the sun's bearing at the start, metres away, width, height, soot]. */
 export const FIRES: Record<string, [number, number, number, number, number][]> = {
   // The last two stand past the overpass, where the drive leads.

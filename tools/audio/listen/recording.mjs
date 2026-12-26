@@ -9,6 +9,7 @@ import { simBuild } from '../../lab/level.ts';
 
 const args = options(), out = resolve(args.out || 'reports/listen'), read = f => JSON.parse(readFileSync(f, 'utf8'));
 mkdirSync(out, { recursive: true });
+const audio = pack(args);
 const film = args.film && read(args.film);
 const dir = args.report || (film ? resolve(dirname(args.film), '../../..', film.report) : await tape(args.mission, args, join(out, 'tapes')));
 const rec = read(join(dir, 'recording.json')), id = rec.recipe.mission;
@@ -21,7 +22,7 @@ const from = args.at && args.report && !film ? Math.round(Number(args.at) * 30) 
 const to = args.seconds && args.report && !film ? Math.min(rec.ticks, from + Math.round(Number(args.seconds) * 30)) : part.to;
 if (to > rec.ticks) throw Error('Film continues after tape');
 const timing = { from, to, seconds: film ? film.seconds : (to - from) / 30, rows: film?.rows };
-const audio = pack(args), room = await open('play.html', args);
+const room = await open('play.html', args);
 try {
   const page = await room.page('', '__play');
   await page.exposeFunction('__write', (name, data) => {

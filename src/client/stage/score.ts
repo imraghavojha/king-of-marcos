@@ -39,7 +39,10 @@ export type Model =
   | 'fume'
   | 'spume'
   | 'silt'
+  /** The wave of mission 7, what flies off it, and a jet out of a dam (flood.ts). */
   | 'bore'
+  | 'crest'
+  | 'gush'
   | 'lakeSeam';
 export type Mark = string | Vec3;
 export interface Note {
@@ -57,6 +60,10 @@ export interface Note {
   /** Index in the toll queue, shared by the body and its hazard lights. */
   queueCar?: number;
   carrier?: number;
+  /** Long and thin: the carrier has it under the side straps of the pack, upright, instead of on the shoulder. */
+  slung?: boolean;
+  /** Not on the shoulder of `carrier`: he lies over it in the water, with both arms. */
+  hugged?: true;
   fall?: number;
   leftHand?: Vec3;
   rightHand?: Vec3;
@@ -66,6 +73,8 @@ export interface Note {
   /** A light that shines one way only: where to, and half its opening in radians. */
   dir?: Vec3;
   angle?: number;
+  /** Not drawn when it comes nearer to the lens than this: what the river carries may shoot past it, and never fills it. */
+  clear?: number;
   /** Seen from this many metres away instead of the usual 76. */
   far?: number;
   /** What a death or a bang does to this person, see shock.ts: 'eyes' moves only the head, 'still' nothing. */

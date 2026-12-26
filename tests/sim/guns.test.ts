@@ -394,3 +394,26 @@ test('whose gun it is does not go over the network, and costs nothing there', ()
   assert.equal(snapshot.pickups![0].owner, 0);
   assert.equal(size(snapshot), size({ ...snapshot, pickups: snapshot.pickups!.map(({ position, reward }) => ({ position, reward })) }));
 });
+
+test('the loaned pistol never takes the next pickup’s wheel slot, even if saved', () => {
+  for (const m of [acts, plain]) {
+    const g = game({ ...m, setup: [{ reward: 'battleRifle', at: [9, 0, 0] }] });
+    g.tick();
+    fall(g);
+    helpHimself(g);
+    input(g, 0);
+    g.tick();
+    save(g);
+    g.s.players[0].position = [9, 0, 0];
+    input(g, 0, B.use);
+    g.tick();
+    assert.ok(g.events.some((e) => e.type === 'pickup' && e.weapon === 'battleRifle'));
+    // The wheel appends pickups to the three starting weapons. No pickup announced the loan.
+    for (const retry of [false, true]) {
+      if (retry) restart(g);
+      input(g, 0, 0, GUNS!.length);
+      g.tick();
+      assert.equal(g.s.players[0].weapon, 'battleRifle', retry ? 'after restart' : 'after pickup');
+    }
+  }
+});

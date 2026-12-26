@@ -67,6 +67,12 @@ export function plantPosition(kind: 'bark' | 'leaf', damage: THREE.DataTexture):
     const place = attribute('place', 'vec4'), form = attribute('form', 'vec4'), extra = attribute('extra', 'vec2');
     const shape = attribute('shape', 'vec4'), info = attribute('info', 'vec4'), girth = attribute('girth', 'float');
     const scale = vec3(form.x, form.y, form.x), n = normalize(shape.xyz.div(scale)).toVar(), p = attribute('position', 'vec3').mul(scale).toVar();
+    // Lift the crown above the walk, allowing for rain and the cross slope.
+    // Stretch only the first half metre of trunk. The crown tapers to its old tip.
+    If(form.w.greaterThan(0), () => {
+      const y = max(p.y, 0).toConst(), rise = float(1).sub(y.mul(form.w)).max(0).mul(2.95);
+      p.y.assign(kind === 'leaf' ? y.add(rise) : p.y.add(rise.mul(clamp(y.mul(2), 0, 1))));
+    });
     const cover = float(1).toVar(), limb = info.y.mul(255).add(0.5).floor(), phase = info.w, flex = shape.w;
     const slot = int(extra.x), burnt = float(0).toVar();
     const root = place.xyz, distance = length(root.add(p).sub(shared.eye));

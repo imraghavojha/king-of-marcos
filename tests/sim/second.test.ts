@@ -25,6 +25,8 @@ function play(does: Does, seed: number, seconds = 40) {
   let hurt = 0, step = [0, 0], until = -99;
   for (let t = 0; t < seconds * 30; t++) {
     p.health = 100;
+    // What is counted here is the shot from the side, not what ease.ts makes of it. Over 60 seeds it hits as often with it as without: 11 of 187 who step aside, and 9 of 202.
+    g.s.ease = {};
     if (Math.hypot(p.position[0], p.position[2]) > 6) p.position = [0, 0, 0];
     const f = g.s.kit[0].frame;
     f.yaw = 0;
@@ -90,6 +92,8 @@ test('press and lean: more of those who are there come in, and still never more 
       const g = field({ second: { ...more, men: 0, bows: 0 }, players: 4, seed, men: [['manAtArms', 18, [0, 0, -13]]], places: [[0, 0, 0], [3, 0, 0], [0, 0, 3], [3, 0, 3]] }), a = g.s.army, was = new Uint8Array(64);
       for (let t = 0; t < 600; t++) {
         for (const p of g.s.players) p.health = 100;
+        // Four who stand there and never fall: what is counted here is the act, not what ease.ts makes of it.
+        g.s.ease = {};
         g.tick();
         const m = [0, 0, 0, 0];
         for (let i = 0; i < a.view.count; i++) { if (a.wind[i] && !a.second[i]) m[g.playerIndex(a.target[i])]++; if (a.wind[i] && !was[i]) struck++; was[i] = a.wind[i] ? 1 : 0; if (t > 90 && a.hp[i] > 0 && (a.wind[i] || a.cast[i])) men++; }

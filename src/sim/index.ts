@@ -1,3 +1,4 @@
+import { easeTick } from './ease.ts';
 import { remember } from './told.ts';
 import { holdTick } from './blocks.ts';
 import { crewTick } from './crew.ts';
@@ -97,6 +98,8 @@ export interface SimOptions {
   capacity?: number;
 }
 export interface Checkpoint {
+  /** A room can give an empty slot to another player, even with the same character. */
+  departures?: Record<number, number>;
   mission: string;
   state: State;
 }
@@ -155,6 +158,7 @@ export class Game implements Sim {
   /** It has made its first step. */
   ran = false;
   private output: { snapshot: Snapshot; events: SimEvent[] };
+  private departures: Record<number, number> = {};
   private roster = new Map<number, Member>();
   constructor(config: SessionConfig, opts: SimOptions = {}) {
     this.mission = opts.mission ??
@@ -282,7 +286,10 @@ export class Game implements Sim {
     return true;
   }
   leave(id: number) {
-    this.roster.delete(id);
+    if (this.roster.delete(id)) this.departures[id] = (this.departures[id] ?? 0) + 1;
+    this.removeBody(id);
+  }
+  private removeBody(id: number) {
     const i = this.playerIndex(id);
     if (i < 0) return;
     exit(this, this.s.players[i]);
@@ -307,16 +314,19 @@ export class Game implements Sim {
     Object.assign(f, clean(frame));
   }
   save() {
-    return { mission: this.mission.id, state: structuredClone(this.s) };
+    return { mission: this.mission.id, state: structuredClone(this.s), departures: { ...this.departures } };
   }
   restore(checkpoint = this.checkpoint) {
     if (!checkpoint) return;
     if (checkpoint.mission !== this.mission.id || checkpoint.state.hp.length !== this.world.hp.length)
       throw new Error('Checkpoint level mismatch');
+    // A fresh host loading a saved game starts with the departures known at the save.
+    if (!this.ran && checkpoint.departures && !Object.keys(this.departures).length) this.departures = { ...checkpoint.departures };
     this.s = structuredClone(checkpoint.state);
     this.world.hp = this.s.hp;
     this.world.hiddenHp = this.s.hiddenHp;
     this.s.drops ??= [];
+    this.s.ease ??= {};
     this.world.restoreFalls(this.s.falls);
     this.walls.restore();
     this.world.lot?.sync(this.s.parked, true);
@@ -333,7 +343,10 @@ export class Game implements Sim {
     this.crowd = new Crowd();
     remap(this);
     for (const k of this.s.kit) delete k.moves;
-    for (const p of [...this.s.players]) if (!this.roster.has(p.id)) this.leave(p.id);
+    for (const p of [...this.s.players]) {
+      const member = this.roster.get(p.id);
+      if (!member || member.character !== p.character || checkpoint.departures?.[p.id] !== this.departures[p.id]) this.removeBody(p.id);
+    }
     for (const member of this.roster.values()) if (this.playerIndex(member.id) < 0) this.join(member);
     this.events.length = 0;
     this.restored = true;
@@ -421,10 +434,13 @@ export class Game implements Sim {
       const retries = this.s.director.recovering + 1,
         again = this.s.acts.retries + 1,
         { said } = this.s.acts,
+        { ease } = this.s,
         lost = this.s;
       this.restore();
       // The players remember what came before they fell. So nothing of that comes first now.
       this.s.acts.said = said;
+      // And how it went for them.
+      this.s.ease = ease;
       this.s.director.recovering = retries;
       withdrawReserves(this);
       giveBack(this, lost);
@@ -530,6 +546,7 @@ export class Game implements Sim {
     else if (s.objective && !s.openingHold) this.runtime.advance();
     else if (s.openingHold) s.since = s.time;
     dreadTick(this);
+    easeTick(this);
     takeLanes(this);
     takeRanks(this);
     takeShock(this);

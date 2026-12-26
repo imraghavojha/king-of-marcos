@@ -17,7 +17,7 @@ import { free } from '../../content/missions/03-dine-in/hall.ts';
 import { lines, questions } from '../../content/missions/03-dine-in/lines.ts';
 import { group, scenes } from '../../content/missions/03-dine-in/life.ts';
 import { beside, down, lane as laneOf, leaks, stew, stoves, areas, bay, bowls, depthOf, eaters, glow, HEAD, indoors, leavers, letter, nets, room, speaker, till, tooth, wagon, doors, laundry, tins, counted, GAP, HOOK } from '../../content/missions/03-dine-in/places.ts';
-import { BOWLS, bowl, goes, served, type Bowl } from '../../content/missions/03-dine-in/kitchen.ts';
+import { BOWLS, bowl, goes, kitchen, served, type Bowl } from '../../content/missions/03-dine-in/kitchen.ts';
 import { asked, KNOWS, POST, warmProps } from '../../content/missions/03-dine-in/fires.ts';
 import { BOILS } from '../../content/missions/03-dine-in/chores.ts';
 import { PUSH } from '../../content/missions/03-dine-in/boy.ts';
@@ -721,6 +721,25 @@ function helping(players = 1, seed = 3, voices = false) {
   return g;
 }
 const reach = (id: string) => (g: Game) => () => ctx(g).id === id;
+
+test('kitchen keeps a bowl with its carrier when either guest leaves', () => {
+  for (const carrier of [0, 1]) {
+    const g = helping(2), c = ctx(g), p = g.s.players[carrier];
+    p.position = [...c.prop('take/window')!.position];
+    c.counters['tray/window'] = 1;
+    g.s.used.push('take/window');
+    kitchen(c);
+    assert.equal(c.counters['tray/window/by'], carrier);
+    g.leave(0);
+    kitchen(c);
+    if (!carrier) assert.equal(bowl(c, 'window'), 1);
+    else {
+      assert.equal(bowl(c, 'window'), 2);
+      assert.equal(c.counters['tray/window/by'], 0);
+      assert.ok(said(g.events, 'tray/window/0'));
+    }
+  }
+});
 
 test('kitchen: four bowls, one after the other, alone and with four, and then he says sit', () => {
   for (const n of [1, 4]) {

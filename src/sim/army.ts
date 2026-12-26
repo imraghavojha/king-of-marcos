@@ -1,3 +1,4 @@
+import { easeGap, easeTell } from './ease.ts';
 import { hideByCar } from './car-cover.ts';
 import { freePosition } from '../shared/movement.ts';
 import { backOff, balk, recover, separate } from './recovery.ts';
@@ -823,7 +824,7 @@ export function armyTick(g: Game) {
     }
     const r = range(g, i),
       ranged = r >= 8;
-    const prep = (a.hurl[i] || a.second[i]) && a.wind[i] ? a.windup[i] : warned(g, e ? (e <= 2 ? 54 : 32) : wind[u]);
+    const prep = (a.hurl[i] || a.second[i]) && a.wind[i] ? a.windup[i] : Math.round(warned(g, e ? (e <= 2 ? 54 : 32) : wind[u]) * (e ? 1 : easeTell(g, p)));
     if (watching) a.wind[i] = 0;
     if (a.wind[i]) {
       if (u === U.cavalry && a.band[i]) rideOn(g, i);
@@ -961,8 +962,8 @@ export function armyTick(g: Game) {
       const cry = !ranged && !e && u !== U.cavalry && behind(p, x, z);
       a.hurl[i] = a.second[i] = 0;
       a.wind[i] = a.windup[i] = cry ? prep + CRY : prep;
-      if (!ranged) guard.strike = s.time + Math.round(rule.gap * (s.squads[p.id]?.rush ? 0.5 : 1 - 0.35 * leanOf(k)));
-      else if (!e) guard.shot = s.time + Math.round(between(rule.shots, p) * (1 - 0.3 * leanOf(k) - 0.25 * campOf(k)));
+      if (!ranged) guard.strike = s.time + Math.round(rule.gap * easeGap(g, p) * (s.squads[p.id]?.rush ? 0.5 : 1 - 0.35 * leanOf(k)));
+      else if (!e) guard.shot = s.time + Math.round(between(rule.shots, p) * easeGap(g, p) * (1 - 0.3 * leanOf(k) - 0.25 * campOf(k)));
       if (ranged || cry)
         g.events.push({
           type: 'rangedWarning',

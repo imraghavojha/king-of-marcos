@@ -1,5 +1,4 @@
 import {sides,turn,wood,iron,range} from '../stadium/kit.mjs';
-import {crate} from './stands.mjs';
 
 export function prison(m,X,Y,Z){
   // Each leaf, railing and timber frame is a separate destructible panel.
@@ -9,7 +8,7 @@ export function prison(m,X,Y,Z){
     for(const k of range(count)){
       const u=(k+.5)*w/count-w/2,skew=.052*Math.sin(k*1.2+x),ht=.13*Math.sin(z*3.1+k*11);
       g.beam(k%3?wood:'planks#68402c',[u,-1.29,0],[u+skew,1.29+ht,0],.115,k%4?.09:.132);
-      if(k%3===1)for(let j=0;j<3;j++)crate(g,'lumber#b39361',u,1+j*.05,0,.162,.037,.24,j?[0]:[]);
+      if(k%3===1)for(let j=0;j<3;j++)g.box('lumber#b39361',u,1+j*.05,0,.162,.037,.24);
     }
     g.beam('planks#735032',[-w*.46,-1,.115],[w*.46,1,.115],.075,.139);
     for(const k of sides)for(const t of sides)g.box(iron,k*w*.44,t*1.07,.165,.057,.067,.04);

@@ -94,6 +94,7 @@ the place of `07`. A patch that is in is deleted here.
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
 |---|---|---|---|---|---|---|
+| `wallCrack` | A crack in plaster: dark, a finger wide at its foot, three that leave it, bare plaster beside it | 0.50 × 2.00 × 0.002 | 118 | standing | grows with `size` | its foot; lies flat, looks towards +z: put it on the wall |
 | `birthdayCake` | Two layers with jam under cream that the ceiling has come down on | 0.36 × 0.13 × 0.36 | 2640 | standing | becomes `birthdayCakeCut` | under its board |
 | `birthdayCakeCut` | One half of it, crumbs, the knife | 0.37 × 0.13 × 0.36 | 1584 | standing |  | the same place and `yaw` |
 | `cakeSlice` | A sixth of it on a paper plate; three make the missing half | 0.18 × 0.13 × 0.18 | 640 | the hand |  | under the plate |
@@ -199,6 +200,10 @@ the place of `07`. A patch that is in is deleted here.
 | `roofLightsDead` | The same after the blow: dark, two tubes gone, the wire bent | 2.75 × 0.67 × 0.65 | 3820 | standing | the same | the same |
 | `handRam` | A roof beam with a boot of iron and rope loops for eight hands | 0.524 × 0.368 × 4.546 | 2014 | standing | is carried, falls: `pitch`, `roll` | its middle, the head at −z |
 | `seatShell` | The shell of a seat with its hinge, torn off its bracket | 0.46 × 0.621 × 0.447 | 620 | the hand | flies | its middle |
+| `seatRow` | Three of four seats on their bent rail, with the boards the rail has torn out of the stand | 2.084 × 1.135 × 0.575 | 2688 | standing | flies, lies | the middle of the rail |
+| `boardSkin` | A buckled sheet off the housing of the scoreboard, with a strip of its lamps | 1.6 × 1.356 × 0.308 | 1306 | standing | flies, hangs at the board | its middle, the painted side to +z |
+| `boardRib` | The bent ladder of angle iron behind such a sheet, with torn wires | 0.822 × 2.283 × 0.236 | 1010 | standing | hangs at the board | its middle |
+| `bridgeBit` | A length of the bridge under the roof, its rail folded flat | 2.641 × 0.09 × 3.64 | 976 | standing | falls: `pitch` | the edge between plate and rail |
 | `pitchTorch` | Ash wood with a pitched rag; its flame is `flame` 0.45 up | 0.119 × 0.79 × 0.113 | 224 | the hand | lies: `pitch` 1.5 | where the hand is |
 | `standRails` | All railings of both stands of the hall in one mesh | 52.664 × 8.599 × 35.345 | 3904 | standing | stands still | the middle of the court, hall metres |
 | `campLeft` | Round an aisle of the stands where an army has slept: blankets, straw, seats torn off, pails, sacks, a cloth on the rail. The tunnel is on its −x side | 11.019 × 8.151 × 14.673 | 2753 | standing | stands still | the foot of the aisle, up the stand is +z |

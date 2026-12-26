@@ -155,6 +155,19 @@ test('a floor tips: he slides and shoots, scrambles up again, and men and desks 
   assert.ok(run.worst < 0.1, `corrected by ${run.worst} m at ${run.worstAt}`);
 });
 
+test('loose things that slide into a corner lie beside each other, not in each other', () => {
+  const half: Vec3 = [0.8, 0.4, 0.4], piece = floor([{ t: 1.5, turn: [0, -0.6, 0] }]);
+  // Three desks in a row down the slope, a chair under the last one, and a wall that stops the first.
+  const loose = [0.5, 2, 3.5].map((z) => ({ model: 'desk', at: [2, 0, z] as Vec3, half })), chair = { model: 'chair', at: [2, 0, 3.1] as Vec3, half: [0.25, 0.5, 0.25] as Vec3, grip: 0.14 };
+  const course = new Course({ pieces: [{ ...piece, blocks: [...piece.blocks, { at: [2, 0.5, -2], half: [2, 0.5, 0.1] }], loose: [...loose, chair] }] });
+  course.state.starts[0] = 1;
+  for (let t = 1; t < 240; t++) {
+    const now = course.loose(0, t);
+    for (let a = 0; a < 3; a++) for (let b = 0; b < a; b++) assert.ok(Math.hypot(now[a].at[0] - now[b].at[0], now[a].at[2] - now[b].at[2]) > 1, `desks ${a} and ${b} in each other at tick ${t}`);
+  }
+  assert.ok(course.loose(0, 239)[2].at[2] < 2.5, 'and they did slide');
+});
+
 test('he jumps from a sinking slab to one that rises, and takes its speed with him', () => {
   const slab = (id: string, z: number, move: Vec3) => ({ id, at: [0, 20, z] as Vec3, blocks: [{ at: [0, -0.2, 0] as Vec3, half: [2, 0.2, 2] as Vec3 }], keys: [{ t: 4, move, ease: 'linear' as const }] });
   const run = online({ pieces: [slab('a', 0, [0, -3, 0]), slab('b', -6, [0, -2, 0])] }, [0, 20, 1.7], 120,

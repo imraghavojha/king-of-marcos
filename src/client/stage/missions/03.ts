@@ -11,6 +11,8 @@ import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 const NEON = 0x9a4dff, RED = 0xff3524, WARM = 0xffb469, FIRE = 0xff8a36, NIGHT = 0x8fa4d8, FLOUR = 0xf1ead8;
 /** The pose of somebody who eats, as the simulation numbers it. */
 const EATS = 2;
+/** Tops of the five posts with lamps on the way to the house: the ground there (-32.31, -31.89, -32.06, -32.83, -32.52) and the post. */
+const WAY_TOPS = [-30.945, -30.523, -30.688, -31.461, -31.155];
 const flicker = (f: Frame, k: number) => 1 + 0.15 * Math.sin(f.t * 8.7 + k * 2.1) + 0.08 * Math.sin(f.t * 21 + k);
 /** Neon that has not been serviced since the owners ran. */
 const hum = (f: Frame) => (1 - 0.32 * clamp((Math.sin(f.t * 1.7) - 0.94) / 0.06)) * (0.96 + 0.04 * Math.sin(f.t * 60));
@@ -74,7 +76,7 @@ function supper(f: Frame) {
   if (wrap >= 0) f.put('parcel', 'parcel', spot(-0.5, 0.84, -0.6), { yaw, size: 0.5 + 0.5 * clamp(wrap / 3) });
   // Four places are laid, whoever comes. They steam until somebody eats, and an empty one is an empty one.
   for (let i = 0; i < 4; i++) {
-    const p = f.s.players[i], sits = p?.stunt?.kind === 'squeeze', at = sits ? along(p.position, i) : room(-1.55 + (i % 2 ? 0.2 : -0.2), -4.4 - (i >> 1) * 1.3, 0.76);
+    const p = f.s.players[i], sits = p?.stunt?.kind === 'squeeze', at = sits ? along(p.position, i) : room(-1.55 + (i % 2 ? 0.2 : -0.2), -4.4 - (i >> 1) * 1.3, 0.816);
     f.put('bowl' + i, f.has('bowl/' + i) ? 'soupBowlEmpty' : 'soupBowl', at);
     if (!f.has('bowl/' + i)) f.put('steam' + i, 'steam', f.at(at, 0, 0.26), { size: 0.24 });
     if (f.recent('bowl/' + i, 1.4)) f.light('ate' + i, f.at(at, 0, 0.7), 70, 1.8, WARM);
@@ -82,7 +84,7 @@ function supper(f: Frame) {
     if (i === asked) f.light('asked', f.at(p!.position, 0, 2.05), 300, 3, WARM);
     if (f.recent('hand/' + i, 0.7) && p) f.light('hand' + i, f.at(p.position, 0, 0.7), 260, 2, 0xffffff);
   }
-  for (const [i, d] of [-3.7, -5.1, -6.5].entries()) f.put('loaf' + i, 'loaf', room(-1.55, d, 0.76), { yaw: i * 1.3 });
+  for (const [i, d] of [-3.7, -5.1, -6.5].entries()) f.put('loaf' + i, 'loaf', room(-1.55, d, 0.816), { yaw: i * 1.3 });
   // A candle in front of each of the eight. It burns as long as he eats: that is how many are left.
   const v = f.s.soldiers, pose = v.pose;
   for (const [i, at] of eaters.entries()) {
@@ -99,7 +101,7 @@ function supper(f: Frame) {
 function along(p: Vec3, i: number): Vec3 {
   const mid = room(-1.55, 0), into = room(-1.55, 1), dx = into[0] - mid[0], dz = into[2] - mid[2], d = Math.max(-7.2, Math.min(-3.1, (p[0] - mid[0]) * dx + (p[2] - mid[2]) * dz));
   const right = (p[0] - mid[0]) * -dz + (p[2] - mid[2]) * dx > 0 ? -1 : 1;
-  return room(-1.55 - right * 0.2 + i * 0.001, d, 0.76);
+  return room(-1.55 - right * 0.2 + i * 0.001, d, 0.816);
 }
 
 const DEAD = ANIMS.indexOf('death');
@@ -134,7 +136,7 @@ function life(f: Frame) {
     if (!f.has('pennies')) f.put('penny' + i, 'penny', room(-7.25, 2.6 + i * 0.28, -0.1), { ground: true, size: 1.3, yaw: i });
   }
   const orders = Math.min(6, Math.max(1, Math.floor(f.t / 26)));
-  for (let i = 0; i < orders; i++) f.put('ticket' + i, 'paper', room(-6.55, 3.7 + 0.03 * Math.sin(i * 3), 1.2 - i * 0.17), { yaw: yaw + Math.PI / 2, roll: Math.PI / 2, size: 0.42 });
+  for (let i = 0; i < orders; i++) f.put('ticket' + i, 'paper', room(-6.55, 3.7 + 0.03 * Math.sin(i * 3), 1.9 - i * 0.17), { yaw: yaw + Math.PI / 2, roll: Math.PI / 2, size: 0.42 });
   small('tillLight', room(-7.1, 3.7, 1.6), f.recent('life/till/till', 3) ? 420 : 190);
 
   // 3 Eleven bowls, each with its bread. One may be the wrong way up by now.
@@ -365,7 +367,7 @@ function busy(f: Frame) {
   const foot = bay(-8.5, -5.9), knot = foot[1] + 1.43;
   f.put('washLine', 'washLine', [foot[0], knot, foot[2]], { yaw: washYaw + 1.57 });
   for (let i = 0; i < (wrung ? 4 : 3); i++) { const u = -0.9 + 0.62 * i, p = bay(-8.5 + u, -5.9); f.put('shirt' + i, 'wetShirt', [p[0], knot - 0.05 * (1 - (u / 1.3) ** 2), p[2]], { yaw: washYaw + 1.57, pitch: 0.12 * Math.sin(f.t * 1.7 + i) }); }
-  if (!f.has('life/shirts/off')) f.lamp('tubLamp', off(laundry.tub, -0.5, 0.4), true, 380);
+  if (!f.has('life/shirts/off')) f.lamp('tubLamp', off(laundry.tub, -0.5, 0.4, -0.29), true, 380);
 }
 
 /** Two lamps come round the corner, side by side, as far apart as they are on a car. Then they are further apart. */
@@ -429,7 +431,7 @@ export const dineIn: Score = (f) => {
   if (!last) {
     for (const [k, [name, cd]] of ([['kettle', 2300], ['fire', 2000], ['brazier', 1900], ['flood', 1500], ['hill', 1500], ['station', 1500]] as const).entries()) fire(f, 'camp' + k, f.at(name, 1.2, 0, 0.8), cd, 15);
     for (let i = 0; i < 6; i++) f.put('stock' + i, i % 3 === 2 ? 'cart' : 'crate', [2640 + i * 1.7, -32.6, -379 + (i % 2) * 0.4], { yaw: 0.05 * i, ground: true });
-    for (let i = 0; i < 5; i++) { const at = mix([2722, -32.3, -393.6], [2656, -32.3, -352.4], i / 4); f.lamp('way' + i, f.at(at, 0, 0.9), true, i === 0 ? 1250 : 900); f.put('wayPost' + i, 'post', at, { ground: true }); }
+    for (let i = 0; i < 5; i++) { const at = mix([2722, -32.3, -393.6], [2656, -32.3, -352.4], i / 4); f.lamp('way' + i, [at[0], WAY_TOPS[i], at[2]], true, i === 0 ? 1250 : 900); f.put('wayPost' + i, 'post', at, { ground: true }); }
     f.put('hoodFlag', 'flag', room(-3.4, -12.2), { yaw, size: 1.5 });
     f.put('hoodFlag2', 'flag', room(3.4, -12.2), { yaw, size: 1.5 });
   }
@@ -466,8 +468,8 @@ export const dineIn: Score = (f) => {
     f.light('hallBroken', room(2.6, -3.4, 2.4), (f.is('keys') ? 170 : fell > T.through ? 420 : 1050) * (Math.sin(f.t * 13) * Math.sin(f.t * 5.1) > 0.35 ? 0.25 : 1), 9, WARM);
     // His book, in the wreck. It lies open, and somebody has put a lamp beside it.
     // It lies there from the beginning. The lamp is lit when somebody can get at it.
-    if (f.active('book') || (f.is('house') && !f.has('book/taken') && !f.has('host/beaten') && !f.has('now/beaten'))) f.put('bookLeft', 'ledger', f.at('book', 0, 0.12), { yaw: yaw + 0.4 });
-    if (f.active('book')) { f.lamp('bookLamp', f.at('book', 0.45, 0, 0.2), true, 260); }
+    if (f.active('book') || (f.is('house') && !f.has('book/taken') && !f.has('host/beaten') && !f.has('now/beaten'))) f.put('bookLeft', 'ledger', f.at('book', 0, -0.6), { yaw: yaw + 0.4, ground: true });
+    if (f.active('book')) { f.lamp('bookLamp', f.at('book', 0.45, -0.6, 0.2), true, 260); }
   }
   // The sacks are open. While that hangs in the air nobody should fire, and everybody can see how far it goes.
   const dust = f.age('dust/up'), lit = f.age('dust/lit');
@@ -485,9 +487,9 @@ export const dineIn: Score = (f) => {
   }
 
   // ---- His stock, with the releases a little brighter than the rest
-  const spill = since(f, 'cases/spill', 'cases'), spilled = spill >= 0, tip = spilled ? clamp(spill / 0.76) : 0, trolley = f.at('barricade', -0.76 * tip, -1 + 0.26 * tip, 0, yaw);
-  f.put('baggage', 'cart', trolley, { yaw, roll: -tip * 1.49 });
-  for (let i = 0; i < 3; i++) f.put('load' + i, 'crate', f.at(trolley, -tip * (0.8 + i * 0.5), (1 - tip) * (1.34 + i * 0.47), tip * (i - 1) * 0.72, yaw), { yaw: yaw + tip * i, roll: tip * Math.PI });
+  // Three crates one on the other on the counter (1 m high). When they go over, two land upside down on the floor and the middle one on the counter.
+  const spill = since(f, 'cases/spill', 'cases'), spilled = spill >= 0, tip = spilled ? clamp(spill / 0.76) : 0;
+  for (let i = 0; i < 3; i++) f.put('load' + i, 'crate', f.at('barricade', -tip * (1.56 + i * 0.5), (1 - tip) * (1 + i * 0.48) + tip * (i === 1 ? 1.48 : 0.48), tip * (i - 1) * 0.72, yaw), { yaw: yaw + tip * i, roll: tip * Math.PI });
   if (f.active('cutBand')) { f.put('strap', 'band', 'cutBand', { yaw }); if (broken) f.light('strapLight', f.at('stack', 0.6, 0.4, 0.7, yaw), 330, 3.4, WARM); }
   if (spilled) for (let i = 0; i < 4; i++) f.put('flour' + i, 'flourSack', f.at('stack', i * 0.55 * tip, -1.5 * tip, 0.6 * tip * (1 + (i % 2)), yaw), { yaw: yaw + i * 0.54, roll: (i - 1) * tip * 0.25 });
   if (f.active('pullChain')) {

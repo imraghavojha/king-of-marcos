@@ -78,7 +78,10 @@ export class Host {
       if (i < 0 || i >= s.count || this.nearD[k] > 260) continue;
       const id = s.id[i], x = s.x[i], z = s.z[i], step = Math.hypot(x - this.lastX[id], z - this.lastZ[id]);
       this.lastX[id] = x; this.lastZ[id] = z;
-      if (step > 1.2 || step === 0) continue;
+      // Men lifted by a flood and bodies sliding on the ground are not running.
+      if (step > 1.2 || step === 0 || s.anim[i] === A.death || s.anim[i] === A.knockdown) continue;
+      if (this.scene.mission.startsWith('07') && (this.scene.ctx.snapshot?.flood?.crest ?? 0) > 0.4 &&
+          this.scene.ground(x, s.y[i], z) === 'foot.water') continue;
       const run = step / Math.max(dt, 0.001) > 2.6, unit = s.unit[i];
       if ((this.stride[id] += step) < (run ? 1.15 : 0.72)) continue;
       this.stride[id] = 0;

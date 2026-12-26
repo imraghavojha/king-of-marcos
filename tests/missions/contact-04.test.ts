@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import mission from '../../content/missions/04-new-year/index.ts';
 import { bowl, local } from '../../content/missions/04-new-year/places.ts';
 import { DECK, RING, ringed, things } from '../../content/missions/04-new-year/camp.ts';
+import { COVERS } from '../../content/missions/04-new-year/evening.ts';
 import { round } from '../../content/missions/04-new-year/riders.ts';
 import { members, PEOPLE, ROAD } from '../../content/missions/04-new-year/road.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
@@ -29,7 +30,9 @@ for (const crew of [1, 4]) test(`the evening, ${crew} in the ring: whoever comes
     for (let i = 0; i < v.count; i++) {
       const id = v.id[i], at: Vec3 = [v.x[i], v.y[i], v.z[i]], was = last.get(id), who = `${army.groups[army.group[i]]} ${local(at).map((q) => q.toFixed(1))} at ${(k / 30).toFixed(1)} s`;
       now.set(id, at);
-      if (seen && !known.has(id) && Math.hypot(at[0] - g.s.players[0].position[0], at[2] - g.s.players[0].position[2]) < 60 && !hidden(g, ...at)) out.push('out of nothing: ' + who);
+      // A dog comes up out of the hole whose lid has just been thrown open: there he may be seen.
+      const lid = /^chain\/(\d)$/.exec(army.groups[army.group[i]] ?? '')?.[1], hole = lid && g.s.counters['open/' + lid] && Math.hypot(...COVERS[+lid].map((q, n) => q - local(at)[n * 2])) < 0.7;
+      if (seen && !hole && !known.has(id) && Math.hypot(at[0] - g.s.players[0].position[0], at[2] - g.s.players[0].position[2]) < 60 && !hidden(g, ...at)) out.push('out of nothing: ' + who);
       if (seen && was && army.hp[i] > 0 && Math.hypot(at[0] - was[0], at[2] - was[2]) > 0.75) out.push('jumps: ' + who);
       known.add(id);
     }
@@ -102,7 +105,7 @@ test('when the show is over painter and trainer walk out at the door, through no
   const g = start(), through: string[] = [];
   for (let k = 0; k < 60; k++) g.tick();
   enterAct(g, mission.acts!.findIndex((a) => a.id === 'Out'));
-  g.s.counters.broken ??= g.s.tick;
+  g.s.counters.broken ??= g.s.time;
   const p = g.s.players[0], ids = ['painter', 'trainer'] as const;
   for (let k = 0; k < 30 * 75; k++) {
     p.health = 100;
@@ -116,11 +119,17 @@ test('when the show is over painter and trainer walk out at the door, through no
 });
 test('for four the other half of every wave comes in behind the first, for two there is none', { skip }, () => {
   const men = (n: number) => {
-    const g = start(n), { army } = g.s, seen = new Map<number, number>();
+    const g = start(n), { army } = g.s, seen = new Map<number, number>(), there = new Set<number>();
     for (let k = 0; k < 30 * 90; k++) {
       for (const p of g.s.players) { p.position = bowl(14 + p.id * 1.6, 30 + (p.id % 2) * 1.4, 0.14); p.health = 100; p.stance = 'stand'; }
       g.tick();
-      for (let i = 0; i < army.view.count; i++) if (army.groups[army.group[i]] === 'r1' && !seen.has(army.view.id[i])) seen.set(army.view.id[i], k);
+      // Three of the levy stand in the ring from the beginning. They are no wave.
+      const wave = g.s.counters['r1/1'] !== undefined;
+      for (let i = 0; i < army.view.count; i++) {
+        const id = army.view.id[i];
+        if (army.groups[army.group[i]] !== 'r1' || there.has(id) || seen.has(id)) continue;
+        if (wave) seen.set(id, k); else there.add(id);
+      }
       if (seen.size && k - Math.min(...seen.values()) > 85) break;
     }
     const at = [...seen.values()].sort((a, b) => a - b);

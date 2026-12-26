@@ -6,15 +6,15 @@ import type { Vec3 } from '../../shared/types.ts';
 /** Metres from him, radians it looks down at least, metres it stays over the ground one sees, and metres over his hips it looks at. */
 export const FAR = 4, DOWN = 0.31, OVER = 0.4, ABOVE = 0.15;
 /** Seconds until it has taken over, and until the walking lens has him back. */
-const TAKES = 0.4, GIVES = 0.7, /** The same where the walking lens has lost him already, close at his shoulder before a wall. */ AT_ONCE = 0.16; /** Seconds it looks ahead when he flies or slides. */ const LATER = 0.45;
+const TAKES = 0.4; export const GIVES = 0.7; const /** The same where the walking lens has lost him already, close at his shoulder before a wall. */ AT_ONCE = 0.16; /** Seconds it looks ahead when he flies or slides. */ const LATER = 0.45;
 /** Ways round him and further down that it tries, radians, the easiest first. */
 const ROUND = [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, 3.1], STEEP = [0, 0.3, 0.65], STEEPEST = 1.3;
 /** What the picture showed last: hips and head as seen from his feet, in the axes of the world. */
 export interface Down { hips: Vec3; head: Vec3; /** He is thrown, lies or gets up. */ falls: boolean; /** Height of the ground as his hips take it while he walks, in the world; NaN or missing otherwise. */ floor?: number; /** How far he reaches as he is drawn, balls: x, y, z from his feet and radius, one after the other. */ outer?: number[] }
 /** What hit him: a car by its number, or a soldier's horse by his. */
-export interface Culprit { car: boolean; id: number }
+export interface Culprit { car: boolean; id: number; /** It is about to touch him, or the two are not apart yet: it stays whole, see near.ts. */ whole?: boolean; /** It has touched him. */ met?: boolean }
 /** Where that is now, the middle of it, and metres a second. */
-export interface Hit { at: Vec3; v: Vec3 }
+export interface Hit { at: Vec3; v: Vec3; car?: boolean }
 /** Metres from him up to which the lens looks for a place that shows it too, radians to the side at which it is well in the picture and at which it is out of it, and radians the picture turns to it at most: his hips stay in the middle third. */
 const REACHES = 7.5, /** What it is worth to have it in the picture. */ SHOWS = 1.4, WELL = 0.6, OUT = 1.05, LEANS = 0.27;
 /** What it asks of the world: metres along a line until something solid is in the way, or a car or a horse, and the height of the ground one sees. */
@@ -29,6 +29,8 @@ const BESIDE = 0.2;
 const OVERS = [0.15, 0.3, 0.5, 0.7, 0.95, 1.2], ROOFS = [...OVERS, 1.5, 1.9];
 /** How hard it goes up there: 1.9 m at 7 m/s at most, softly from the first picture on. At 30 it looked like a cut. And seconds from now at which it is asked where the car or the horse stands. */
 const RISES = 10, /** Over a low edge, never more than 1.2 m, at once: behind it he is not to be seen at all. */ EDGE = 24, COMING = [0, 0.15, 0.3];
+/** What it is worth to stay where it is while something strikes him. */
+const KEEPS = 2, /** What it is worth to have it in the picture before it touches him. */ SOONER = 0.4;
 /** Radians a second the picture turns at most by itself. */
 export const TURNS = 5.2;
 
@@ -49,12 +51,17 @@ export class FallLens {
   private raise = 0; private readonly rises = { v: 0 };
   /** Seconds something thin has stood between them. */
   private shut = 0;
+  /** Something is about to strike him, or has and he is not up again: the place once chosen is kept unless another is far better, or the picture swings to and fro as it goes by. */ keeps = false; /** It has not touched him yet: then that it shows counts little, at the touch it is beside him anyway, and the lens takes the shortest way out of its path. */ before = false;
   private quick = false; private hit: Hit | null = null; /** Radians the picture is turned from him to what hit him. */ private lean = 0;
 
   /** `hand`: where the player looks, yaw and pitch. He keeps the view: the lens goes round with it, and looks at least DOWN. `from`: where the walking lens is; it sets off from there. */
   update(dt: number, down: Readonly<Down> | null, falls: boolean, shown: Readonly<Vec3>, hand: readonly [number, number], from: Readonly<Vec3>, world: Around, /** He aims or runs: the other lens has to be there at once. */ hurry = false, /** What hit him, as long as that is to be seen. */ hit: Hit | null = null): void {
     const on = falls && down !== null; if (!on && !this.ramp) { this.much = 0; return; } const { at, off } = this;
-    const aim: Vec3 = down ? [shown[0] + down.hips[0], shown[1] + down.hips[1] + ABOVE, shown[2] + down.hips[2]] : [shown[0], shown[1] + 1, shown[2]];
+    // A slow car can crowd the whole way behind a standing player. Aim nearer his shoulders
+    // and keep room for his head even if the predicted path of the car crosses the lens.
+    const upright = this.keeps && hit?.car && !!down && !down.falls && down.hips[1] > 0.75 &&
+      Math.hypot(hit.v[0], hit.v[2]) < 15 / 3.6; // Below the knockdown speed in sim/cars.ts.
+    const aim: Vec3 = down ? [shown[0] + down.hips[0], shown[1] + down.hips[1] + ABOVE + (upright ? 0.25 : 0), shown[2] + down.hips[2]] : [shown[0], shown[1] + 1, shown[2]];
     // Where the game has him is never in a wall, an arm or a hip may be: what the lens looks at stays on his side of it.
     const on_ = (p: Vec3) => { const o: Vec3 = [shown[0], shown[1] + 0.45, shown[2]], x = p[0] - o[0], y = p[1] - o[1], z = p[2] - o[2], l = Math.hypot(x, y, z); if (l < 0.2) return; const free = world.ray(o, [x / l, y / l, z / l], l + 0.12) - 0.12; if (free < l) { const k = Math.max(0, free) / l; p[0] = o[0] + x * k; p[1] = o[1] + y * k; p[2] = o[2] + z * k; } }; on_(aim);
     if (!this.ramp || Math.hypot(aim[0] - at[0], aim[1] - at[1], aim[2] - at[2]) > 6) { for (let i = 0; i < 3; i++) { at[i] = aim[i]; off[i] = from[i] - at[i]; this.speed[i].v = this.goes[i].v = 0; } this.to = [0, 0]; this.asked = 9; this.raise = this.rises.v = 0; const x = from[0] - aim[0], y = from[1] - aim[1], z = from[2] - aim[2]; this.quick = Math.abs(Math.atan2(-y, Math.hypot(x, z)) - hand[1]) > 0.45 || Math.abs(wrap(Math.atan2(x, z) - hand[0])) > 0.7; }
@@ -65,7 +72,7 @@ export class FallLens {
     if (hit && !this.hit) this.asked = 9; this.hit = hit; if ((this.asked += dt) > 0.1) { this.asked = 0; this.choose(world, hand[0], pitch, head); }
     // Straight to its place, not on a circle round him: before a wall, in a corner and in a room that way is free if both ends are.
     const d = back(hand[0] + this.to[0], Math.max(-STEEPEST, pitch - this.to[1])); for (let i = 0; i < 3; i++) off[i] = follow(off[i], d[i] * this.has, this.goes[i], 5.5, dt);
-    let l = Math.hypot(...off) || 1; if (l < NEAREST && this.has > NEAREST) { for (let i = 0; i < 3; i++) off[i] *= NEAREST / l; l = NEAREST; }
+    let l = Math.hypot(...off) || 1; if (l < NEAREST && (this.has > NEAREST || upright)) { for (let i = 0; i < 3; i++) off[i] *= NEAREST / l; l = NEAREST; }
     let free = this.room(world, [off[0] / l, off[1] / l, off[2] / l], l, at, false);
     // A rail or a post that comes between them on the stairs is no wall: the lens stands free behind it and sees him past it. It does not jump over to him for that, it goes there, and only if the thing stays.
     if (free < l - 0.3 && l > NEAREST) { const o: Vec3 = [at[0] + off[0], at[1] + off[1], at[2] + off[2]], there = world.ray(o, [-off[0] / l, -off[1] / l, -off[2] / l], l); const d: Vec3 = [off[0] / l, off[1] / l, off[2] / l];
@@ -108,17 +115,17 @@ export class FallLens {
     const ahead = (secs: number): Vec3 => { const p = this.at.map((v, i) => v + this.speed[i].v * secs) as Vec3, v: Vec3 = [p[0] - this.at[0], p[1] - this.at[1], p[2] - this.at[2]], go = Math.hypot(...v); if (go > 0.05) { const free = world.ray(this.at, [v[0] / go, v[1] / go, v[2] / go], go + 0.3) - 0.3; if (free < go) for (let i = 0; i < 3; i++) p[i] = this.at[i] + (v[i] / go) * Math.max(0, free); } return p; };
     // And a little later, if he is quick: thrown down a flight of stairs he is behind its side wall before the lens has got round.
     const soon = ahead(0.2), later = Math.hypot(this.speed[0].v, this.speed[1].v, this.speed[2].v) > 1.5 ? ahead(LATER) : null;
-    let best = -9, to = this.to, has_ = this.has; const now = Math.atan2(this.off[0], this.off[2]), ways: [number, number][] = [this.to]; for (const steep of STEEP) for (const round of ROUND) ways.push([round, steep]);
+    const shows = this.hit ? (this.before ? SOONER : SHOWS) : 0; let best = -9, to = this.to, has_ = this.has; const now = Math.atan2(this.off[0], this.off[2]), ways: [number, number][] = [this.to]; for (const steep of STEEP) for (const round of ROUND) ways.push([round, steep]);
     for (const [i, [round, steep]] of ways.entries()) {
       // Far over to his other side is dear: the way there leads close over him, and the picture whips round.
-      const costs = 0.4 * Math.abs(round) + 0.4 * steep + 0.2 * Math.abs(wrap(yaw + round - now)) + 1.2 * Math.max(0, Math.abs(wrap(yaw + round - now)) - 1.5) - (i ? 0 : 0.35); if (3 + (this.hit ? SHOWS : 0) - costs <= best) continue;
-      const d = back(yaw + round, Math.max(-STEEPEST, pitch - steep)), has = this.room(world, d, FAR, soon, true); let worth = 3 * Math.min(1, has / FAR) - (has < 2.5 ? 1 : 0) - costs; const more = this.hit ? SHOWS : 0; if (worth + more <= best) continue;
+      const costs = 0.4 * Math.abs(round) + 0.4 * steep + 0.2 * Math.abs(wrap(yaw + round - now)) + 1.2 * Math.max(0, Math.abs(wrap(yaw + round - now)) - 1.5) - (i ? 0 : this.keeps && (round || steep) ? KEEPS : 0.35); if (3 + shows - costs <= best) continue;
+      const d = back(yaw + round, Math.max(-STEEPEST, pitch - steep)), has = this.room(world, d, FAR, soon, true); let worth = 3 * Math.min(1, has / FAR) - (has < 2.5 ? 1 : 0) - costs; const more = shows; if (worth + more <= best) continue;
       // Half under a car the short way out is the one he is seen from.
       worth -= Math.min(1.5, 1.5 * Math.max(0, world.under(soon, d) - 0.3)); if (worth + more <= best) continue;
       const x = soon[0] + d[0] * has - head[0], y = soon[1] + d[1] * has - head[1] - 0.1, z = soon[2] + d[2] * has - head[2], l = Math.hypot(x, y, z); if (l > 0.3) { const o: Vec3 = [head[0], head[1] + 0.1, head[2]], e: Vec3 = [x / l, y / l, z / l]; if (Math.min(world.ray(o, e, l), world.cars(o, e, l)) < l - 0.05) worth -= 0.8; }
       if (later) { worth -= 1.2 * clamp((has - this.room(world, d, has, later, false) - 0.3) / 1.5); if (worth + more <= best) continue; }
       // Him first, then what hit him: a place from which that is in the picture beside him or behind him is worth a way round.
-      const { hit } = this; if (hit) { const T = hit.at.map((v, i) => v + hit.v[i] * 0.2) as Vec3, off = Math.hypot(T[0] - soon[0], T[2] - soon[2]); if (off < REACHES) worth += SHOWS * clamp((OUT - Math.abs(aside([soon[0] + d[0] * has, 0, soon[2] + d[2] * has], soon, T))) / (OUT - WELL)) * clamp((REACHES - off) / 2); }
+      const { hit } = this; if (hit) { const T = hit.at.map((v, i) => v + hit.v[i] * 0.2) as Vec3, off = Math.hypot(T[0] - soon[0], T[2] - soon[2]); if (off < REACHES) worth += shows * clamp((OUT - Math.abs(aside([soon[0] + d[0] * has, 0, soon[2] + d[2] * has], soon, T))) / (OUT - WELL)) * clamp((REACHES - off) / 2); }
       if (worth > best) { best = worth; to = [round, steep]; has_ = has; }
     }
     this.to = to; this.has = has_;

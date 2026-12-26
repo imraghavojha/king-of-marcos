@@ -91,6 +91,18 @@ test('whoever cannot get away and stands nearly beside a player stays: the lens 
   hold(12, [0, 0, 68]);
   assert.ok(!(a.hp[i] > 0), 'behind him he is gone');
 });
+test('whoever cannot get away stays while the lens may still be coming round after a fast turn', () => {
+  const g = street(), a = g.s.army, v = a.view, i = v.count;
+  g.runtime.act({ spawn: { unit: 'levy', at: [0, 0, 36], fixed: true, pose: 'guard', group: 'post' } });
+  for (let t = 0; t < 5; t++) tick(g);
+  g.runtime.retire(v.id[i]);
+  const hold = (steps: number, at: Vec3) => { for (let t = 0; t < steps && a.hp[i] > 0; t++) { [v.x[i], v.y[i], v.z[i]] = at; tick(g); } };
+  // 135 degrees beside him, six and a half metres away: 100 degrees beside a lens that is 34 degrees late. In mission 6 five men went in one step so.
+  hold(150, [4.6, 0, 64.6]);
+  assert.ok(a.hp[i] > 0, 'he vanished while the lens was coming round');
+  hold(12, [0, 0, 68]);
+  assert.ok(!(a.hp[i] > 0), 'straight behind him he is gone');
+});
 test('a squad whose first man runs off still hears its name, while he runs and afterwards', () => {
   const g = street(), a = g.s.army, v = a.view, f = v.count, post = () => a.groups.indexOf('post');
   g.runtime.act({ spawn: { unit: 'levy', at: [0, 0, 36], count: 3, fixed: true, pose: 'guard', wakes: 'hurt', group: 'post' } });
@@ -169,4 +181,24 @@ test('who is brought in at an edge, over nothing, stays there: he has a way of h
   assert.equal(v.count, i + 1);
   assert.ok(watched(g, 0, 1.4, 30), 'one sees him there');
   assert.ok(Math.hypot(v.x[i], v.z[i] - 30) < 2, `${at(g, i)}`);
+});
+
+test('a different game and an abandoned timeline cannot change where a reinforcement appears', () => {
+  const g = street(), other = street(), checkpoint = g.save();
+  const ask = (game: Game, z: number) => unseenNear(game, [0, 0, z]);
+  const spawn = (z: number) => {
+    const i = g.s.army.view.count;
+    g.runtime.act({ spawn: { unit: 'levy', at: [0, 0, z], fixed: true } });
+    return at(g, i);
+  };
+  const first = spawn(30);
+  assert.equal(watched(g, ...first), false);
+  g.restore(checkpoint);
+  for (const z of [40, 20, 10]) ask(g, z);
+  assert.equal(ask(g, 30), undefined, 'the old result was discarded on restore');
+  // The three searches for this tick have been spent, regardless of another game.
+  assert.ok(ask(other, 30));
+  assert.equal(ask(g, 5), undefined);
+  g.restore(checkpoint);
+  assert.deepEqual(spawn(30), first);
 });

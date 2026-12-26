@@ -946,7 +946,9 @@ Made of acts, see its NOTES.md. The board, the bridge and the rows are pieces of
 | dock/breaks | The planks fly into the tunnel, and grey light with men in it falls in behind them. |
 | board/brake | The brake of the hoist lets go of the scoreboard. It comes down by itself, and the bridge leans after it. |
 | board/cable | A cable goes at one corner and whips against the roof. The board hangs askew. |
+| board/tears | The next cable goes. The board tips over to one side and hangs like an open door, and whoever is on it slides over its rim. |
 | board/falls | Down to the height of a man, over a full court, with one jerk at the end of it. Those underneath stop one after another and look up. |
+| board/swings | It has been caught with a jerk and swings on what still holds it. |
 | board/runs | Its last cable slides along the truss, and the board goes west, into them. |
 | board/hits | It goes through the first rows and across the tunnel. Dust, and the light in its four faces goes out. |
 | board/lies | It lies still. Maple boards stand up all round it. |
@@ -1171,11 +1173,13 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | wave/front | A brown front as high as a door comes down the bed. |
 | wave/hits | It reaches them. |
 | mast/falls | Somebody runs into the war wagon. The standard goes over, across the bed. |
+| storm/strikes/<n> | Lightning behind the wave, 0 to 2: 1.1, 5.4 and 9.6 s after the dam breaks, for as long as somebody still runs. 0.4 s, with a second flicker after 0.17 s. The wave stands black before it. |
 | wave/takes | It has the player, and everybody round them. |
 | bridge/struck | The front takes the west end of the timber bridge. |
 | bridge/breaks | The planks one was thrown on begin to go, one length after the other. |
 | hand/ramp | The ranger has somebody by the wrist at the torn end of the ramp. |
 | wave/after | The river runs at its usual height, brown, with everything they had. |
+| storm/last | 2.2 s into the look back: lightning that runs through the clouds for two seconds. The drowned field, and people in the trees who call. Then it is dark. |
 | moment/lookback | From the bank: the pool, half a bridge, and an army going by. |
 | lake/rises | The river has stopped going away, and comes up over the lawn. 32 s. |
 | raft/holds/<n> | Somebody in iron takes hold of the edge of the door, with both arms and all his weight. The door goes down on his side, wood in water. |
@@ -1303,6 +1307,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | life/rice/5 | Plant 5 stands in the tub. |
 | life/rice/6 | Plant 6 stands in the tub. |
 | life/rice/duck | She stops where she is, bent over what she carries. |
+| life/rice/up | She is up on a lamp post with her tub, before the water comes. |
 | life/angler/hush | He points at whoever is loud, and turns back to his float. |
 | life/ford/stare | He stops in the water with his arms full. |
 | life/vests/stare | All three have seen it. Nobody says anything. |

@@ -8,6 +8,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { MEN } from './bed.ts';
 import { ANGLER, across, inBed } from './places.ts';
 import { posts } from './posts.ts';
+import { spots } from './lakeside.ts';
 import { lines } from './lines.ts';
 
 /**
@@ -193,7 +194,7 @@ export const people: Action[] = [
   { person: 'gardener', kind: 'student', at: [RICE.edge[0], -41, RICE.edge[1]] },
   { person: 'angler', kind: 'neighbour', at: [ANGLER.seat[0], -40.36, ANGLER.seat[1]] },
   // One of the two has made up his mind about this at least.
-  { reward: 'crossbow', at: [HEAP[0] - 1.1, -40, HEAP[1] + 0.3] },
+  { reward: 'crossbow', at: [HEAP[0] - 1.1, -39.33, HEAP[1] + 0.3] },
 ];
 const at = ([x, z]: P, y: number): Vec3 => [x, y, z];
 const told = (signal: string): Action => ({ signal });
@@ -359,7 +360,11 @@ function town(c: C) {
   // She puts one more in the tub each time, and stands like a post when somebody is loud.
   const her = c.person('gardener');
   if (her) {
-    if (first) { if (mark(c, 'life/rice/start')) { m['life/rice/x'] = her.position[0]; m['life/rice/z'] = her.position[2]; } move('gardener', saved, [m['life/rice/x'], m['life/rice/z']], 'life/rice/saved'); }
+    // While nobody sees her she looks at the river once more, and climbs a lamp post with her tub instead. There she is found, lakeside.ts.
+    const post = spots.find((s) => s.id === 'rice')!.at, alone = (x: number, z: number) => g.s.players.every((p) => Math.hypot(p.position[0] - x, p.position[2] - z) > 62);
+    if (m['life/rice/up'] !== undefined) { if (m['lake/at'] === undefined) her.position = [...post]; }
+    else if (since(c, 'dam/breaks') >= 0 && since(c, 'wave/over') < 0 && alone(her.position[0], her.position[2]) && alone(post[0], post[2])) { mark(c, 'life/rice/up'); c.act(told('life/rice/up')); }
+    else if (first) { if (mark(c, 'life/rice/start')) { m['life/rice/x'] = her.position[0]; m['life/rice/z'] = her.position[2]; } move('gardener', saved, [m['life/rice/x'], m['life/rice/z']], 'life/rice/saved'); }
     else {
       if (loud(c, her.position[0], her.position[2])) { if (c.tick > (m['life/rice/duck'] ?? 0)) c.act(told('life/rice/duck')); m['life/rice/duck'] = c.tick + 180; }
       if (c.tick >= (m['life/rice/duck'] ?? 0)) {
@@ -371,7 +376,9 @@ function town(c: C) {
   }
   const him = c.person('angler');
   if (him) {
-    if (since(c, 'wave/over') >= 0) { if (mark(c, 'life/angler/pool')) him.position = [ANGLER.pool[0], g.world.groundHeight(...ANGLER.pool, -39), ANGLER.pool[1]]; }
+    // He goes round the wood with his chair while nobody is near enough to see him leave or arrive.
+    const unseen = () => g.s.players.every((p) => Math.hypot(p.position[0] - him.position[0], p.position[2] - him.position[2]) > 62 && Math.hypot(p.position[0] - ANGLER.pool[0], p.position[2] - ANGLER.pool[1]) > 62);
+    if (m['life/angler/pool'] !== undefined || since(c, 'wave/over') >= 0 || (since(c, 'dam/breaks') >= 0 && unseen())) { if (mark(c, 'life/angler/pool')) him.position = [ANGLER.pool[0], g.world.groundHeight(...ANGLER.pool, -39), ANGLER.pool[1]]; }
     else if (first) move('angler', packs, ANGLER.seat, 'life/angler/packs');
     else if (c.tick > (m['life/angler/hush'] ?? 0) && loud(c, him.position[0], him.position[2])) {
       m['life/angler/hush'] = c.tick + 300;

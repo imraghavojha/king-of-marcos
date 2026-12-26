@@ -1,3 +1,4 @@
+import type { ClientContext } from '../core/context.ts';
 import type * as THREE from 'three/webgpu';
 import type { EntityId, Quat, Vec3 } from '../../shared/types.ts';
 import type { Car } from './car.ts';
@@ -27,6 +28,8 @@ export interface LeftCar {
   mood?: number;
   /** Where its wheels stand, looking along -z. A new matrix, or new numbers in the old one, move it. */
   body: THREE.Matrix4;
+  /** Resolve a moving floor at the same instant as the building, before the vehicle pass. */
+  place?(ctx: ClientContext): void;
   /** It has stood under a roof all winter: dust on it and no snow. */
   dry?: boolean;
   /** Something has just gone past too close: where on the car, in metres from its middle. */

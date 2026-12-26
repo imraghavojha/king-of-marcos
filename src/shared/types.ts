@@ -137,6 +137,8 @@ export interface VehicleState {
   /** As for players: its driver's line is stuck, and it should be so many ticks further on. */
   behind?: number;
   slip?: number;
+  /** After a tug at the handbrake: for so many steps its tail still slides. Only a player's own hand sets it, see vehicle.ts. */
+  slide?: number;
   /** What a car with tyres remembers besides, as whole numbers in the order of FIELDS in car-grid.ts. Only there while car.ts moves it. */
   chassis?: number[];
   throttleLocked?: boolean;

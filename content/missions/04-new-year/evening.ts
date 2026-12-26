@@ -293,7 +293,10 @@ function trapdoors(ctx: MissionContext) {
   if (c.cover !== undefined) {
     if (ctx.tick < c.coverAt) return;
     const [x, z] = COVERS[c.cover];
-    ctx.act({ spawn: { unit: 'dog', at: bowl(x, z), group: 'chain/' + c.cover, contingent: 'guild', fixed: true } });
+    // Out of the hole under the lid that has just been thrown open, and from nowhere else. Whoever comes to fight at once is let in behind
+    // the next corner (src/sim/entrance.ts), and the chain would pull him from there across half the ring.
+    ctx.act({ spawn: { unit: 'dog', at: bowl(x, z), group: 'chain/' + c.cover, contingent: 'guild', fixed: true, pose: 'guard' } });
+    ctx.act({ group: 'chain/' + c.cover, pose: 'join' });
     cue(ctx, 'dog/' + c.cover);
     delete c.cover;
     return;

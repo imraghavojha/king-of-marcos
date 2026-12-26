@@ -127,7 +127,7 @@ export function scenes(c: C) {
       const few = c.players.length < 2 ? 2 : 2 + c.players.length, here = coming(c);
       for (let n = 1; n <= lots; n++) {
         const age = n < 2 ? w : since(c, k + 'wave' + (n - 1));
-        if (age > (n < 2 ? 3 : 9) && (n < 2 || here <= few || age > 14) && mark(c, k + 'wave' + n)) { company(c, n, Math.min(7, n + 4), 3); break; }
+        if (age > (n < 2 ? 3 : 9) && (n < 2 || here <= few || age > 14) && mark(c, k + 'wave' + n)) { company(c, n, c.players.length < 2 ? Math.min(5, n + 2) : Math.min(7, n + 4), 3); break; }
         if (m[k + 'wave' + n] === undefined) break;
       }
       // The last few see that they are the last few.

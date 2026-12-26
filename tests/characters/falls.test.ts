@@ -24,7 +24,7 @@ test('a blast beside him folds him in the air and throws his arms up', { skip },
   await all('blast', { dist: 1.2 }, (r, what, picture) => { assert.ok(r.line > 12, `${what}: straight as a plank, ${r.line} degrees`); assert.ok(r.arms <= 0.3 + picture, `${what}: a hand was up only after ${r.arms} s`); assert.ok(r.tilt < 30, `${what}: his trunk stood ${r.tilt} degrees up after he was down`); assert.ok(r.back < 20, `${what}: he came back by ${r.back} cm`); });
 });
 test('a fast car rolls him on: he does not sit up in front of it', { skip }, async () => {
-  await all('car', { speed: 55 / 3.6 }, (r, what) => { assert.ok(r.tilt < 60, `${what}: his trunk stood ${r.tilt} degrees up after he was down`); assert.ok(r.rises < 45, `${what}: his chest rose again by ${r.rises} cm`); assert.ok(r.slid > 0.8, `${what}: he stopped after ${r.slid} m`); });
+  await all('car', { speed: 55 / 3.6 }, (r, what) => { assert.ok(r.tilt < 60, `${what}: his trunk stood ${r.tilt} degrees up after he was down`); assert.ok(r.rises < 45, `${what}: his chest rose again by ${r.rises} cm`); /* From the first touch of hips, chest or head: whoever tumbles has his hips high until he has nearly stopped. Measured at least 1.8. */ assert.ok(r.rolled > 1.5, `${what}: he stopped after ${r.rolled} m`); });
 });
 test('step (a) alone: his body never lays anybody down, and with both it tells the camera as long as he lies', { skip }, async () => {
   gait.on = true;

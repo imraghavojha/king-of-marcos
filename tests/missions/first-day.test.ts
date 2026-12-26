@@ -192,6 +192,18 @@ test('wounded, horse, king, in this order, and letting go closes the sky', () =>
   run(short, ALL + 0.2, areas.rope.center, Button.use);
   assert.equal(heard(run(short, 16, areas.rope.center), 'sky/closes'), 1);
 });
+test('a distant player cannot hold the rope for a friend who let go', () => {
+  const g = asked();
+  g.join({ id: 1, name: '', character: 'dhruv' });
+  const far = g.s.players[1];
+  far.position = [...WALL];
+  g.input(1, { seq: 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: Button.use });
+  g.s.counters.gone = g.s.time;
+  const events = run(g, 0.1, areas.rope.center);
+  assert.ok((far.motion!.buttons & Button.use) !== 0);
+  assert.equal(heard(events, 'sky/closes'), 1);
+});
+
 test('nobody has to touch the rope, but for a minute nobody else does either, and he is told how', () => {
   const lazy = asked();
   assert.equal(lazy.s.objective!.goal, 'Hold the rope');
@@ -299,4 +311,12 @@ test('any gun can kill the king, and the mission answers whenever it happens', (
     assert.ok(!heard(run(g, ALL + 27, areas.rope.center, Button.use), 'king/crossed'));
     assert.equal(act(g), 'class');
   }
+});
+
+test('finishing the siege does not silence the king at the rope', () => {
+  const g = asked();
+  g.s.counters.last = 1; // The wall ended before the breach.
+  g.s.counters.pull = ALL - 2;
+  const events = run(g, 0.2, areas.rope.center, Button.use);
+  assert.equal(events.filter((e) => e.type === 'line' && e.id === lines.last.line).length, 1);
 });

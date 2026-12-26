@@ -98,7 +98,11 @@ export function scatter(c: C) {
 }
 export function scattered(c: C) {
   const a = host(c).s.army;
-  eachSoldier(c, (i, x, y, z) => { const ago = since(c, 'scatter/' + a.groups[a.group[i]]); if (ago >= 0 && ago < 12 && (ago > 7 || !c.players.some((p) => flat(p.position, [x, y, z]) < 26))) c.retire(a.view.id[i]); });
+  eachSoldier(c, (i, x, y, z) => { const ago = since(c, 'scatter/' + a.groups[a.group[i]]); if (!(ago > 1 && ago < 60)) return;
+    if (unseen(c, x, y, z)) c.retire(a.view.id[i]);
+    // He only wants to get away. A shot somewhere else does not turn him round.
+    else if (a.view.pose[i] === FLEES) a.calm[i] = 1;
+  });
 }
 /**
  * How many come in, group by group, and where each group is on its way to when it looks up: in hall metres, round the middle of the court and never inside a pen. From the bridge one sees
@@ -120,8 +124,8 @@ const OUT = {
   east: [court(12, 0, 0.4), court(20, 0, 0.4), court(21, 0, 9)],
 };
 const UNDER = { left: [court(-12, 0, 0.4), TUNNEL, court(-25.8, 0, 0.2), court(-27.2, 0, -6)], right: [court(-12, 0, 0.4), TUNNEL, court(-25.8, 0, 0.6), court(-27.2, 0, 7)] };
-/** The cable has snapped, and they stop and stare at it. They run when it lets go. Before that nobody would be left for it to fall on. */
-const RUN = T.drops - 0.1;
+/** The first cable has snapped, and they stop and stare at it. They run when the rail that hung over them comes down, a second and a half before the board does: earlier, and nobody would be left for it to fall on. */
+const RUN = T.tears + 1.9;
 /** The last ones. They are not part of the crowd that sees it coming. */
 export const LATE = 'pushers';
 /** Those on the far side of the board once it lies there. */
@@ -159,7 +163,7 @@ export function flood(c: C) {
   if (t > T.runs - 5.4 && mark(c, 'flood/in')) c.act({ herd: LATE, way: [PUSH, court(-27.2, 0, -6.4), court(-25.8, 0, 0.4), TUNNEL, GATE, court(-13, 0, 0.4), court(-9, 0, 0.4), court(-4, 0, 0.4)], pace: 5, width: 1.2 });
   const board = course!.piece('board');
   // Whoever is still in the tunnel cannot see it and runs on.
-  for (let k = 0; k < FLOOD.length; k++) if (t > (k < 4 ? T.snaps + 1.2 : T.snaps + 3.4) && mark(c, 'flood/stands' + k)) { c.act({ herd: 'flood' + k, way: null }); c.act({ group: 'flood' + k, pose: 'spectate' }); }
+  for (let k = 0; k < FLOOD.length; k++) if (t > (k < 4 ? T.snaps + 1.2 : T.tears - 0.2) && mark(c, 'flood/stands' + k)) { c.act({ herd: 'flood' + k, way: null }); c.act({ group: 'flood' + k, pose: 'spectate' }); }
   if (t >= RUN && t < CALM) sees(c, 'board', {
     men: 'flood', reach: 15,
     danger: (ahead) => ({ at: toWorld(course!.pose(board, g.s.time + Math.round(ahead * 30)), [0, -1.95, 0]), half: [2.5, 2.75], yaw: HALL }),

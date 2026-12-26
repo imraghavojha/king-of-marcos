@@ -265,7 +265,8 @@ export default {
       region: ['upper'],
       enter: 'done',
       quiet: true,
-      beacon: (c) => across(c),
+      // Once it falls there is nothing left to reach. Let them watch without calling them back to the lip.
+      beacon: (c) => since(c, 'lean/goes') >= 0 ? null : across(c),
       beats: always,
       settle: [],
       done: () => false,

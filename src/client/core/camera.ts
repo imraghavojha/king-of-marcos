@@ -6,13 +6,15 @@ import { WEAPON_STATS } from '../../shared/weapons.ts';
 import { ANIMS } from '../../shared/constants.ts';
 import type { PlayerState, SoldierView, Vec3, VehicleId, VehicleState, WeaponId } from '../../shared/types.ts';
 import { handling, vehicleHeight, withinVehicle } from '../../shared/vehicle.ts';
+import { arm, blocks, CHARGE, gap, HORSE, touches, whole } from './near.ts';
+import { DriveEye } from '../vehicles/view.ts';
 import type { World } from '../../sim/world.ts';
 import { direction, solidRay as solid } from './aim.ts';
 import { kickCurve, SIGNATURES } from '../combat/signatures.ts';
 import { settings } from './settings.ts';
 import { awnings } from './awnings.ts';
 import { atLeaf } from './leaves.ts';
-import { FallLens, type Around, type Culprit, type Down, follow, type Hit, TURNS } from './fallen.ts';
+import { FallLens, GIVES, type Around, type Culprit, type Down, follow, type Hit, TURNS } from './fallen.ts';
 import { inCar, inMan, inside, sunk } from './solid.ts';
 import { cover, covered, surface } from './surface.ts';
 import { BlowLens, Strikes, rides, type Sees, type Strike } from './strikes.ts';
@@ -28,6 +30,10 @@ const calm = typeof matchMedia === 'undefined' ? { matches: false } : matchMedia
 /** Half width, height and half length of the engines, in the order of their kind. */
 const ENGINES = [[1.5, 3, 2.5], [0.7, 1.4, 1], [1.2, 2.2, 2.6], [2.2, 11, 2.65], [1.1, 2.1, 0.3]];
 const DEATH = ANIMS.indexOf('death');
+/** Seconds after the touch that the lens which has gone aside stays there if he keeps his feet. */
+const STAYS = 0.6;
+/** Before the touch: seconds from now at which it is asked where it stands. Not where it is now, the lens is not there sooner; and long enough that its whole way past him counts, or the lens goes to one side and back again. */
+const AHEADS = [0.3, 0.45, 0.6, 0.75, 0.9, 1.05, 1.2];
 const clamp = (v: number) => Math.max(0, Math.min(1, v)), mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const ease = (value: number, target: number, rate: number, dt: number) => value + (target - value) * (1 - Math.exp(-rate * dt));
 
@@ -112,6 +118,8 @@ const swept = (p: PlayerState) => p.stunt?.kind === 'swept';
 /** Over-the-shoulder camera. `yaw` and `pitch` are where the player means to look; recoil and shake only move the picture. */
 /** Metres the lens stands behind him at least while he aims and is still getting up. */
 const BEHIND = 1.5;
+/** Metres between the lens and the water in a scene about swimming, and from the lens at most to where the picture begins there. */
+const OVER_WATER = 0.62, NEAR_WATER = 0.4;
 /** Radians a second the picture goes up or down at most while he falls, and altogether, sides and height. */
 const NODS = 5.8, WHIRL = 6;
 export class ChaseCamera {
@@ -130,7 +138,7 @@ export class ChaseCamera {
   private pace = 0;
   private low = 0;
   /** Whoever and whatever can get between him and the lens and is no wall: cars, horses, neighbours, friends. The game hands them over each frame. */
-  others: { vehicles: readonly VehicleState[]; people?: readonly { position: Vec3; mode?: string }[]; players: readonly PlayerState[] } | null = null;
+  others: { tick?: number; vehicles: readonly VehicleState[]; people?: readonly { position: Vec3; mode?: string }[]; players: readonly PlayerState[] } | null = null;
   /** Seconds something has hidden him, how far the lens has risen over it, and how near it had to come. */
   private hidden = 0;
   private over = 0;
@@ -215,11 +223,15 @@ export class ChaseCamera {
   private idle = 0;
   /** Metres the lens is still further away than on foot since he got out of something. */
   private left = 0;
+  /** How the lens follows whoever sits at the wheel: vehicles/view.ts. */
+  private readonly wheel = new DriveEye();
   private dip = 0;
   private lean = 0;
   private wider = 0;
   private further = 0;
   private sunk = 0;
+  /** How far a swimmer's lens is lifted to stand clear of the water. */
+  private floats = 0;
 
   /** How fast the view is rising for a scene, radians a second, and how high something overhead lets it look. */
   private rising = 0;
@@ -306,10 +318,13 @@ export class ChaseCamera {
 
   shake(amount: number) { this.trauma = Math.min(1, this.trauma + amount); }
 
-  update(dt: number, player: PlayerState, shown: Vec3, world: World | null, camera: THREE.PerspectiveCamera, vehicle: VehicleId | null = null, again = false): void {
+  update(dt: number, player: PlayerState, shown: Vec3, world: World | null, camera: THREE.PerspectiveCamera, vehicle: VehicleId | null = null, again = false, /** The car, if he drives it himself. */ car: VehicleState | null = null): void {
     this.time += dt;
     this.sinceShot += dt;
     this.follow(dt, player, shown, world);
+    const road = car && !calm.matches ? this.wheel.update(dt, car, this.yaw, this.idle <= dt * 1.5 || this.lean > 0.01, player.aiming || this.sinceShot < 1, this.pitch) : null;
+    if (!car) this.wheel.leaves();
+    if (road) { this.yaw += road.turn; this.pitch += road.tip; }
     const driving = player.vehicle !== null, down = player.stance === 'downed' || player.stance === 'dead';
     const speed = Math.hypot(player.velocity[0], player.velocity[2]), seat = SEAT[vehicle ?? 'pickup'];
     // The picture takes a third of a second. The gun is on target at once, so the first shot is never late.
@@ -319,7 +334,7 @@ export class ChaseCamera {
     this.pace = ease(this.pace, !driving && speed > 5 ? 1 : 0, 4, dt);
     // Somebody who crouches keeps their head lower than the eyes the simulation gives them. The lens goes down with it, or only the cap is in the picture.
     const low = !driving && player.stance === 'crouch' && !player.under;
-    this.height = ease(this.height, driving ? seat[1] + 0.2 * this.further : low ? 1 + UPRIGHT * this.zoom : swept(player) ? FLOATS : eyeHeight(player) + 0.08, !driving && this.left ? 7 : this.swims ? 4 : 12, dt); this.swims = swept(player) ? 0.5 : Math.max(0, this.swims - dt);
+    this.height = ease(this.height, driving ? seat[1] + 0.2 * this.further - (road?.lower ?? 0) : low ? 1 + UPRIGHT * this.zoom : swept(player) ? FLOATS : eyeHeight(player) + 0.08, !driving && this.left ? 7 : this.swims ? 4 : 12, dt); this.swims = swept(player) ? 0.5 : Math.max(0, this.swims - dt);
     this.low = ease(this.low, low ? 1 : 0, 10, dt);
     // Stairs and kerbs glide instead of stepping. Falls and jumps are followed directly.
     if (this.floor === null || Math.abs(shown[1] - this.floor) > 1.2 || player.stance === 'air') { this.floor = shown[1]; this.climbs.v = 0; }
@@ -334,7 +349,7 @@ export class ChaseCamera {
     this.kick[1] = ease(this.kick[1], this.kickTarget[1], rate, dt);
     const punch = kickCurve(this.sinceShot - dt, this.settle) * (0.35 + 0.65 * settings.shake), [shove, climb, cant] = this.blow;
     this.trauma = Math.max(0, this.trauma - dt * 1.7);
-    const jolt = this.trauma * this.trauma * settings.shake * 0.045, t = this.time * 31;
+    const jolt = (this.trauma * this.trauma + (road?.tremble ?? 0)) * settings.shake * 0.045, t = this.time * 31;
     // The same swing the simulation gives the shots of somebody who hangs by one hand.
     const swing = sway(player);
     this.swing[0] = ease(this.swing[0], swing[0], 20, dt);
@@ -362,7 +377,7 @@ export class ChaseCamera {
     let rise = others + 0.2 * narrow * (1 - this.tight) * (1 - 0.7 * z);
     // Outdoors a standing man fills six tenths of the picture's height, a running one half of it, as in The Last of Us and GTA V.
     // From further away nobody sees the weight on his feet.
-    const far = mix(ROOM, 3.08, this.open * this.open * (3 - 2 * this.open)); let want = driving ? Math.max(seat[0] * 0.6, seat[0] + this.further) : far + (mix(1.25, 1.75, this.open) - far) * z + (0.32 * this.pace * this.open + this.further * (0.3 + 0.7 * this.open) + 0.9 * this.under + 0.5 * this.crush) * (1 - z);
+    const far = mix(ROOM, 3.08, this.open * this.open * (3 - 2 * this.open)); let want = driving ? Math.max(seat[0] * 0.6, seat[0] + this.further + (road?.back ?? 0)) : far + (mix(1.25, 1.75, this.open) - far) * z + (0.32 * this.pace * this.open + this.further * (0.3 + 0.7 * this.open) + 0.9 * this.under + 0.5 * this.crush) * (1 - z);
     // Out of a car and aiming at once: the lens comes in from eight metres in half a second, and not from one picture to the next.
     if (driving) this.left = 1; else if (this.left) { const more = this.back - want; this.left = this.known_ && more > 0.05 && Math.hypot(shown[0] - this.stood[0], shown[2] - this.stood[2]) < 2.5 ? more - Math.min(more * 8, LEAVES) * dt : 0; if (player.aiming || z > 0.4 || this.cramped) want += Math.max(0, this.left); }
     // Looking up for a scene: his head goes into the lower third of the picture.
@@ -478,8 +493,8 @@ export class ChaseCamera {
     const ridden = driving ? this.back : Math.min(this.back + shove * punch, Math.max(this.back, free + 0.12));
     for (let i = 0; i < 3; i++) this.position[i] = base[i] + behind[i] * ridden;
     if (this.apart) { const k = this.apart * this.apart * (3 - 2 * this.apart); for (let i = 0; i < 3; i++) this.position[i] = mix(this.position[i], this.spot[i], k); }
-    // Under water with him, and out of it with him.
-    if (world?.under) this.position[1] += this.dip = ease(this.dip, driving ? 0 : lensDip(world, base, this.position), 12, dt);
+    // Under water with him, and out of it with him. Not a lens that stands apart, or one that a scene has raised above the surface.
+    if (world?.under) this.position[1] += this.dip = ease(this.dip, driving || this.apart > 0.3 || (this.guide?.low ?? 0) < 0 ? 0 : lensDip(world, base, this.position), 12, dt);
     awnings().duck(base, this.position, world);
     // He climbs on a rail or a sill with a ceiling over it: he rises by a metre in a moment, and the lens would go with him through the beam over the door and what hangs
     // under the ceiling. It stays under that and looks up at him a little.
@@ -491,6 +506,9 @@ export class ChaseCamera {
     this.stoop = Math.max(stoops, this.stoop < 0.005 ? 0 : ease(this.stoop, 0, 6, dt)); this.position[1] -= this.stoop;
     // Never under what one sees of the ground: over the lawn of the stadium lies mud that nobody's feet know of.
     if (world && !driving && !world.under) this.position[1] = Math.max(this.position[1], surface(null, this.position[0], this.position[2], this.position[1] + 0.6) + 0.12);
+    // In the water with him, but not of it: with the surface a hand under the lens, what is left out of the picture before it (see `thin`) is the water he swims in, and one looks at the bed.
+    const swims = !driving && this.apart < 0.3 && (this.guide?.low ?? 0) < 0 && world?.under ? 1 : 0, top_ = swims ? world!.waterHeight(this.position[0], this.position[2], this.position[1] + 1) : -Infinity;
+    this.floats = ease(this.floats, Number.isFinite(top_) ? Math.max(0, top_ + OVER_WATER - this.position[1]) : 0, 5, dt); this.position[1] += this.floats;
 
     camera.position.fromArray(this.position);
     this.tips(dt); const hand = [yaw - this.round, pitch + this.raise]; this.shows(dt, hand[0], hand[1], shown, player); if (this.stoop && !player.aiming) { this.bows -= Math.atan(this.stoop / 1.6); this.tip = this.lifted + this.bows; }
@@ -499,18 +517,18 @@ export class ChaseCamera {
     const lies = this.lies(dt, player, shown, world, hand); if (lies) camera.position.fromArray(this.position);
     if (this.lifts(dt, player, shown, world, hand[0] + this.glance, hand[1] - this.bows, driving)) camera.position.fromArray(this.position);
     const base_ = { at: [...this.position] as Vec3, yaw: hand[0] + this.glance, pitch: hand[1] - this.bows }, blow = this.blows(dt, player, shown, world, hand, base_); if (blow) camera.position.fromArray(this.position);
-    camera.rotation.set(hand[1] - this.bows, hand[0] + this.glance, cant * punch + this.slant * (driving ? 0 : 1), 'YXZ');
+    camera.rotation.set(hand[1] - this.bows, hand[0] + this.glance, cant * punch + (road?.roll ?? 0) + this.slant * (driving ? 0 : 1), 'YXZ');
     const scope = SCOPED[player.weapon] ?? 0.72;
-    let fov = settings.fov * (1 + (scope - 1) * z) + 3 * this.pace + this.wider * (1 - z) + this.close * (17 - 6 * z) + (driving ? Math.min(8, speed * 0.3) : 0);
+    let fov = settings.fov * (1 + (scope - 1) * z) + 3 * this.pace + this.wider * (1 - z) + this.close * (17 - 6 * z) + (road ? road.wider : driving ? Math.min(8, speed * 0.3) : 0);
     // A wall brought it in at once: then the picture grows wider for that moment, and he becomes larger little by little and not by a leap.
     const half = (v: number) => Math.tan((v * Math.PI) / 360), size = 1 / (Math.max(0.12, ridden) * half(fov)); if (strict || jumped) this.size = size; else {
       this.size = Math.max(this.size * (1 - GROWS * dt), Math.min(this.size * (1 + GROWS * dt), size)); if (size > this.size) { const need = (Math.atan(1 / (Math.max(0.12, ridden) * this.size)) * 360) / Math.PI; fov = Math.max(fov, Math.min(WIDEST, need)); this.size = 1 / (Math.max(0.12, ridden) * half(fov)); }
     }
     fov = mix(mix(fov, settings.fov, lies), Math.max(settings.fov, Math.min(fov, settings.fov + 8)) + this.blowLens.wider, blow);
-    let near = driving || down || lies || blow || this.apart > 0.05 || !world ? NEAR : this.thin(dt, world, player, shown, hand[1] - this.bows, hand[0] + this.glance, fov);
+    let near = driving || down || lies || blow || this.apart > 0.05 || !world ? NEAR : Math.min(swims ? NEAR_WATER : Infinity, this.thin(dt, world, player, shown, hand[1] - this.bows, hand[0] + this.glance, fov));
     if (world && this.cleans) {
       // What follows is only for the picture: where the lens would stand without it goes on by itself, or one would push the other.
-      const eye: Vec3 = [this.position[0], this.position[1], this.position[2]]; this.widened = Math.max(this.widened - 25 * dt, 0); fov = Math.min(Math.max(fov, WIDEST), fov + this.widened); this.wider_ = 0; near = this.clean(dt, eye, world, near, shown, player, hand[1] - this.bows, hand[0] + this.glance, fov, driving, !driving && (player.aiming || z > 0.05)); camera.position.fromArray(eye);
+      const eye: Vec3 = [this.position[0], this.position[1], this.position[2]]; this.widened = Math.max(this.widened - 25 * dt, 0); fov = Math.min(Math.max(fov, WIDEST), fov + this.widened); this.wider_ = 0; near = this.began = this.clean(dt, eye, world, near, shown, player, hand[1] - this.bows, hand[0] + this.glance, fov, driving, !driving && (player.aiming || z > 0.05)); camera.position.fromArray(eye);
       // Nearer to him for that he is not larger at once: the picture grows wider and narrows again within a second.
       fov = Math.min(Math.max(fov, WIDEST), fov + this.wider_); }
     this.high = fov;
@@ -522,37 +540,78 @@ export class ChaseCamera {
   culprit: Culprit | null = null; private since_ = 0; private readonly it: Hit = { at: [0, 0, 0], v: [0, 0, 0] }; private known = false;
   /** Something has touched him. Whoever draws the game says so, and whoever measures the lens. */
   touched(e: { what: string; cause?: string; by?: number; at?: Vec3 }): void {
-    if (!['fall', 'shove', 'stagger', 'dead', 'drop'].includes(e.what)) return; const at = e.at ?? this.shown_; let found: Culprit | null = null;
+    if (!['fall', 'shove', 'stagger', 'dead', 'drop'].includes(e.what)) return; const at = e.at ?? this.shown_, had = this.culprit; let found: Culprit | null = null;
     if (e.cause === 'vehicle') { let best = 6; for (const v of this.others?.vehicles ?? []) { const d = Math.hypot(v.position[0] - at[0], v.position[2] - at[2]); if (d < best && v.kind !== 'glassBoat') { best = d; found = { car: true, id: v.id }; } } }
     else if (e.by !== undefined && this.army) { const v = this.army; for (let i = 0; i < v.count; i++) if (v.id[i] === e.by && v.flags[i] & 8) found = { car: false, id: e.by }; }
-    if (found && (found.id !== this.culprit?.id || found.car !== this.culprit.car)) { this.culprit = found; this.known = false; } if (found) this.since_ = 0;
+    const known = !!found && !!had?.whole && had.id === found.id && had.car === found.car;
+    if (found && (found.id !== this.culprit?.id || found.car !== this.culprit.car)) { this.culprit = found; this.known = false; } if (found) { this.threw = known || e.what !== 'stagger'; this.since_ = 0; this.touch = 0; }
+  }
+  /** Seconds since the touch, 9 before it. */ private touch = 9; /** It struck him. A horse that walks into him and only makes him stagger was not seen coming, and is no blow: it goes for the lens like any other. */ private threw = false; /** It is about to touch him and would stand in the view: the lens goes aside. */ private steps = false;
+  /** Riders near him: where they were, at which step of the game, and metres a second. */ private readonly riders = new Map<number, { x: number; z: number; tick: number; v: Vec3 }>();
+  /**
+   * What will run into him in a moment, a car or a horse. From then on it counts as what hit him: it stays whole, and if it comes through the lens or between the lens and him the lens is on its way
+   * aside before that. Asked with `position` where the walking lens has it.
+   */
+  private comes(dt: number, player: PlayerState, shown: Vec3): void {
+    this.touch = Math.min(9, this.touch + dt); const his = player.velocity, { others, army } = this, may = player.vehicle === null && !player.floored && !this.down?.falls && player.stance !== 'dead' && player.stance !== 'downed' && this.touch > 0.5; let soon = Infinity, found: Culprit | null = null, bars = false;
+    const ask = (car: boolean, id: number, at: Vec3, yaw: number, half: readonly [number, number], tall: number, v: Vec3, reach = 0) => {
+      if (this.culprit && this.culprit.id === id && this.culprit.car === car && this.touch < 9) { const hips: Vec3 = this.down ? [shown[0] + this.down.hips[0], shown[1], shown[2] + this.down.hips[2]] : shown; this.culprit.met = true; this.culprit.whole = this.threw && whole(gap(at, yaw, half, hips), this.touch, (hips[0] - at[0]) * (v[0] - his[0]) + (hips[2] - at[2]) * (v[2] - his[2]) > 1); }
+      if (!may) return; const t = touches(at, yaw, half, v, shown, his, reach); if (t >= CHARGE) return; if (t < soon) { soon = t; found = { car, id, whole: true }; } const sure = touches(at, yaw, half, v, shown, his, reach, 0.5); if (sure < CHARGE && blocks(at, yaw, half, tall, v, shown, his, this.position, sure)) bars = true;
+    };
+    for (const v of others?.vehicles ?? []) if (v.kind !== 'glassBoat' && v.id !== player.deck && Math.hypot(v.position[0] - shown[0], v.position[2] - shown[2]) < 30) ask(true, v.id, v.position, 2 * Math.atan2(v.rotation[1], v.rotation[3]), [handling[v.kind].width, handling[v.kind].length], vehicleHeight[v.kind], v.velocity);
+    const now = others?.tick; if (army && now !== undefined) for (let i = 0; i < army.count; i++) {
+      const id = army.id[i], x = army.x[i], z = army.z[i]; if (!(army.flags[i] & 8) || army.anim[i] === DEATH || army.engine?.[i] || Math.hypot(x - shown[0], z - shown[2]) > 16) { if (this.riders.size) this.riders.delete(id); continue; }
+      let r = this.riders.get(id); if (!r) this.riders.set(id, (r = { x, z, tick: now, v: [0, 0, 0] })); const went = now - r.tick; if (went < 0 || went > 15) r.v[0] = r.v[2] = 0; else if (went) { r.v[0] = ((x - r.x) / went) * 30; r.v[2] = ((z - r.z) / went) * 30; } r.x = x; r.z = z; r.tick = now;
+      ask(false, id, [x, army.y[i], z], army.yaw[i], HORSE, 2.5, r.v, arm(army.anim[i]));
+    }
+    const next = found as Culprit | null; if (next) { if (this.culprit?.id !== next.id || this.culprit.car !== next.car) this.known = false; this.culprit = next; this.since_ = 0.5; this.touch = 9; }
+    // Merely shoved he stays on his feet: the lens is on its way back once the two are apart, not at the touch itself.
+    this.steps = !!this.culprit && (this.touch === 9 ? this.steps || bars : this.steps && this.touch < STAYS); this.fallen.keeps = this.steps || (this.fallen.keeps && !!this.culprit); this.fallen.before = this.steps && this.touch === 9;
   }
   /** Where he was drawn last. */ private readonly shown_: Vec3 = [0, 0, 0];
   /** Where what hit him is now. */
   private hits(dt: number, lost: boolean, shown: Vec3): Hit | null {
     for (let i = 0; i < 3; i++) this.shown_[i] = shown[i]; const c = this.culprit, { it } = this; if (!c) return null; this.since_ = lost && this.since_ < 9 ? Math.min(this.since_ + dt, 0.3) : this.since_ + dt; if (this.since_ > 0.8) { this.culprit = null; return null; }
     let x = 0, y = 0, z = 0; if (c.car) { const v = this.others?.vehicles.find((q) => q.id === c.id); if (!v) { this.culprit = null; return null; } [x, y, z] = v.position; y += vehicleHeight[v.kind] / 2; for (let i = 0; i < 3; i++) it.v[i] = v.velocity[i]; }
-    else { const v = this.army; let i = 0; while (v && i < v.count && v.id[i] !== c.id) i++; if (!v || i === v.count || v.anim[i] === DEATH) { this.culprit = null; return null; } x = v.x[i]; y = v.y[i] + 1.1; z = v.z[i]; if (this.known) { const k = 1 - Math.exp(-10 * dt); [x, y, z].forEach((p, n) => { it.v[n] += ((p - it.at[n]) / Math.max(dt, 1e-3) - it.v[n]) * k; }); } else it.v.fill(0); }
-    it.at[0] = x; it.at[1] = y; it.at[2] = z; this.known = true; return it;
+    else { const v = this.army; let i = 0; while (v && i < v.count && v.id[i] !== c.id) i++; if (!v || i === v.count || v.anim[i] === DEATH) { this.culprit = null; return null; } x = v.x[i]; y = v.y[i] + 1.1; z = v.z[i]; const r = this.riders.get(c.id); if (r) for (let n = 0; n < 3; n++) it.v[n] = r.v[n]; else if (this.known) { const k = 1 - Math.exp(-10 * dt); [x, y, z].forEach((p, n) => { it.v[n] += ((p - it.at[n]) / Math.max(dt, 1e-3) - it.v[n]) * k; }); } else it.v.fill(0); }
+    it.car = c.car; it.at[0] = x; it.at[1] = y; it.at[2] = z; this.known = true; return it;
   }
   /** Metres along a line to the side of a horse with somebody on it, at most `far`. One he lies under does not count. */
   private mounts(from: Vec3, d: Vec3, far: number): number {
     const v = this.army; if (!v) return far; for (let i = 0; i < v.count; i++) {
-      if (!(v.flags[i] & 8) || v.anim[i] === DEATH || v.engine?.[i]) continue; const X = from[0] - v.x[i], Y = from[1] - v.y[i], Z = from[2] - v.z[i]; if (X * X + Z * Z > (far + 2) ** 2) continue; const c = Math.cos(v.yaw[i]), s = Math.sin(v.yaw[i]), a = [X * c - Z * s, Y, X * s + Z * c], b = [d[0] * c - d[2] * s, d[1], d[0] * s + d[2] * c], half = [0.4, 0, 1.3];
+      if (!(v.flags[i] & 8) || v.anim[i] === DEATH || v.engine?.[i]) continue; const X = from[0] - v.x[i], Y = from[1] - v.y[i], Z = from[2] - v.z[i]; if (X * X + Z * Z > (far + 2) ** 2) continue; const c = Math.cos(v.yaw[i]), s = Math.sin(v.yaw[i]), a = [X * c - Z * s, Y, X * s + Z * c], b = [d[0] * c - d[2] * s, d[1], d[0] * s + d[2] * c], before = this.steps && this.touch === 9, half = before ? [0.55, 0, 1.4] : [0.4, 0, 1.3];
       // The one that hit him rides on: where it will be in a moment counts as well, or the lens steps into its way.
-      const own = this.culprit && !this.culprit.car && this.culprit.id === v.id[i], [vx, , vz] = this.it.v; for (const ahead of own && Math.hypot(vx, vz) > 1 ? [0, 0.2, 0.4] : [0]) {
+      const own = this.culprit && !this.culprit.car && this.culprit.id === v.id[i], [vx, , vz] = this.it.v; for (const ahead of own && Math.hypot(vx, vz) > 1 ? (before ? AHEADS : [0, 0.2, 0.4]) : [0]) {
       const sx = (vx * c - vz * s) * ahead, sz = (vx * s + vz * c) * ahead; let near = 0, away = far; for (let k = 0; k < 3; k++) { const o = k === 0 ? sx : k === 2 ? sz : 0, low = k === 1 ? 0 : o - half[k], high = k === 1 ? 2.3 : o + half[k]; if (Math.abs(b[k]) < 1e-9) { if (a[k] < low || a[k] > high) away = -1; continue; } const p = (low - a[k]) / b[k], q = (high - a[k]) / b[k]; near = Math.max(near, Math.min(p, q)); away = Math.min(away, Math.max(p, q)); } if (away >= near && near > 0.02) far = Math.min(far, near); }
     } return far;
   }
   /** Hips and head of the picture before, see context.ts. */
-  down: Down | null = null; private readonly fallen = new FallLens(); private turned: [hand: number, yaw: number, high: number, pitch: number] | null = null;
+  down: Down | null = null; private fallen = new FallLens(); private turned: [hand: number, yaw: number, high: number, pitch: number] | null = null;
   /** He is thrown, lies or gets up: then the other lens takes the picture over, and gives it back when he runs or aims. Returns how much of it. */
   private lies(dt: number, player: PlayerState, shown: Vec3, world: World | null, hand: number[]): number {
-    const f = this.fallen, lost = player.stance === 'dead' || player.stance === 'downed' || !!player.floored || !!this.down?.falls, down = this.down?.falls, /* He may aim before his feet carry him: the picture goes back to his gun when they do, or as soon as he shoots. */ on = lost && (!player.aiming || (!!down && this.sinceShot > 0.4)) && player.vehicle === null && !player.swimming && !player.stunt && !player.under && player.hooked === undefined; this.about = world;
-    f.update(dt, this.down, on, shown, [hand[0], hand[1]], this.position, this.around, player.aiming || Math.hypot(player.velocity[0], player.velocity[2]) > 2, this.hits(dt, lost, shown)); const k = f.much; if (!k) { this.turned = null; return 0; }
+    this.comes(dt, player, shown); this.about = world;
+    const f = this.fallen, body = this.down, left = (player.floored ?? 0) / 30, out = player.stance === 'dead' || player.stance === 'downed';
+    const lost = out || left > 0 || !!body?.falls, free = player.vehicle === null && !player.swimming && !player.stunt && !player.under && player.hooked === undefined;
+    // The shoulder can take over before he gets up, unless a wall has pushed it against him
+    // or the car is still passing over him. In either case keep the view from the side for now.
+    const blocked = body?.falls && left <= GIVES && (Math.hypot(this.position[0] - shown[0], this.position[1] - shown[1] - 1, this.position[2] - shown[2]) < 2 ||
+      this.others?.vehicles.some(v => v.kind !== 'glassBoat' && withinVehicle(v, shown[0], shown[2], 0.25)));
+    const on = (out || left > GIVES || !!blocked || this.steps) && (!player.aiming || (!!body?.falls && this.sinceShot > 0.4)) && free;
+    f.update(dt, body, on, shown, [hand[0], hand[1]], this.position, this.around, player.aiming || (!left && Math.hypot(player.velocity[0], player.velocity[2]) > 2), this.hits(dt, lost, shown));
+    const k = f.much, frame = body?.falls && free && !player.aiming && left <= GIVES;
+    if (!k && !frame) { this.turned = null; return 0; }
     for (let i = 0; i < 3; i++) this.position[i] = mix(this.position[i], f.place[i], k); {
       // Rather out of the middle for a moment than a whirl. Only the player's own hand turns the picture faster. Up and down comes first, that is where he falls to; what is left of the turn goes to the sides.
-      const to = hand[0] + mix(this.glance, this.glance + wrap(f.yaw - hand[0] - this.glance), k), tilt = hand[1] - mix(this.bows, hand[1] - f.pitch, k), was = this.turned ?? [hand[0], to, hand[1], hand[1] - this.bows];
+      let to = hand[0] + mix(this.glance, this.glance + wrap(f.yaw - hand[0] - this.glance), k), tilt = hand[1] - mix(this.bows, hand[1] - f.pitch, k);
+      // His drawn hips can still be on the ground for seconds after he gets control.
+      // Look at them from the walking position, easing back to his aim as they rise.
+      if (frame && k < 1) {
+        const x = this.position[0] - shown[0] - body.hips[0], y = this.position[1] - shown[1] - body.hips[1] - 0.12, z = this.position[2] - shown[2] - body.hips[2];
+        const aim = (1 - k) * clamp((1.03 - body.hips[1]) / 0.35);
+        to += wrap(Math.atan2(x, z) - to) * aim;
+        tilt = mix(tilt, Math.atan2(-y, Math.hypot(x, z)), aim);
+      }
+      const was = this.turned ?? [hand[0], to, hand[1], hand[1] - this.bows];
       const nods = NODS * dt, pitch = was[3] + Math.max(-nods - Math.abs(hand[1] - was[2]), Math.min(nods + Math.abs(hand[1] - was[2]), tilt - was[3])), left = Math.min(TURNS * dt, Math.sqrt(Math.max(0, (WHIRL * dt) ** 2 - Math.min(nods, Math.abs(pitch - was[3])) ** 2)));
       const most = left + Math.abs(wrap(hand[0] - was[0])), yaw = was[1] + Math.max(-most, Math.min(most, wrap(to - was[1])));
       this.glance = wrap(yaw - hand[0]); this.bows = hand[1] - pitch; this.turned = [hand[0], yaw, hand[1], pitch];
@@ -574,13 +633,21 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
     this.drawnBack = ease(this.drawnBack, back, on ? 45 : 5, dt); this.lowers = ease(this.lowers, low, on ? 45 : 5, dt); if (this.lowers + this.drawnBack < 0.004) { this.lowers = this.drawnBack = 0; return false; }
     for (let i = 0; i < 3; i++) at[i] -= f[i] * this.drawnBack; const floor = surface(world, at[0], at[2], at[1] + 0.3) + 0.25; at[1] = Math.max(Math.min(at[1], floor), at[1] - this.lowers); return true;
   }
+  /** A checkpoint can replay the very same piece and hit ID. Forget the old fall and the player's override of that one shot. */
+  resetImpacts() {
+    this.strike = this.culprit = this.down = this.turned = null;
+    this.pushed = [0, 0];
+    this.finds = new Strikes();
+    this.blowLens = new BlowLens();
+    this.fallen = new FallLens();
+  }
   /** The big blow: where it is and when, see strikes.ts. The game says it before each picture, and so does whoever measures the lens. */
   strikes(course: Course | null | undefined, tick: number, feet: Vec3, dt: number): void { this.finds.poor = this.blowLens.poor; this.strike = this.finds.find(course, tick, feet, dt); this.course = course ?? null; }
   /** This mission has a lens of its own in its big moment: what it wants to be seen comes before the blow. */ own = false;
   /** What his mouse has turned since the last picture. */ private pushed: [number, number] = [0, 0];
   /** Who stands here hides what comes down, see near.ts. Empty as long as nothing does. */ hides(eye: Readonly<Vec3>): Vec3[] { return this.blowLens.before(eye, this.strike, this.apart > 0.5); }
   /** Metres to what comes down while the picture is about it, otherwise 0: the dust before it thins out. */ nearest(eye: Readonly<Vec3>): number { const s = this.strike; return s && (this.blowLens.much || this.apart > 0.5) ? Math.max(0, Math.hypot(s.at[0] - eye[0], s.at[1] - eye[1], s.at[2] - eye[2]) - s.radius * 0.5) : 0; }
-  strike: Strike | null = null; private course: Course | null = null; readonly finds = new Strikes(); private readonly blowLens = new BlowLens();
+  strike: Strike | null = null; private course: Course | null = null; finds = new Strikes(); private blowLens = new BlowLens();
   /** The lens goes where it sees him and what comes down. His hand, his gun and a scene that has a place of its own for the lens come first. Returns how much of the picture it has. */
   private blows(dt: number, player: PlayerState, shown: Vec3, world: World | null, hand: number[], base: { at: Vec3; yaw: number; pitch: number }): number {
     const f = this.blowLens, turned = this.pushed; this.pushed = [0, 0]; const may = world !== null && player.vehicle === null && !player.under && this.apart < 0.05 && !this.guide?.stands && !(this.own && this.guide) && !calm.matches; if (!may) { f.reset(); return 0; } this.about = world;
@@ -620,10 +687,15 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
       let free = far; for (const v of this.others?.vehicles ?? []) {
         if (v.kind === 'glassBoat' || Math.hypot(v.position[0] - from[0], v.position[2] - from[2]) > free + 12) continue; const low = v.position[1], tall = vehicleHeight[v.kind], body = v.kind === 'bus' ? tall : tall * 0.62, on = withinVehicle(v, from[0], from[2], 0.05); if (on && from[1] < low + body - 0.1) continue;
         const [x, , z] = v.velocity, quick = Math.hypot(x, z) > 1, { length, width } = handling[v.kind], s = 2 * v.rotation[1] * v.rotation[3], c = 1 - 2 * v.rotation[1] ** 2;
-        for (const ahead of quick && !on ? [0, 0.25, 0.5] : [0]) for (let t = 0.1; t < free; t += 0.15) {
-          const y = from[1] + d[1] * t - low; if (y >= tall || y <= 0) continue; const px = from[0] + d[0] * t - x * ahead, pz = from[2] + d[2] * t - z * ahead, pad = Math.min(0.4, 0.05 + 0.25 * t); if (!withinVehicle(v, px, pz, on ? 0 : pad)) continue;
-          if (y > body) { const X = px - v.position[0], Z = pz - v.position[2], side = Math.abs(X * c - Z * s), along = X * s + Z * c; if (side > width * 0.85 + pad || along < -length * 0.35 - pad || along > length * 0.75 + pad) continue; }
-          free = t; break;
+        for (const ahead of quick && !on ? (this.steps && this.touch === 9 ? AHEADS : [0, 0.25, 0.5]) : [0]) {
+          // A fast car will throw him clear. A prediction centred on his old position
+          // would block every direction and drive the camera into his head before impact.
+          if (ahead && this.fallen.before && Math.hypot(x, z) >= 15 / 3.6 && withinVehicle(v, from[0] - x * ahead, from[2] - z * ahead, 0.35)) continue;
+          for (let t = 0.1; t < free; t += 0.15) {
+            const y = from[1] + d[1] * t - low; if (y >= tall || y <= 0) continue; const px = from[0] + d[0] * t - x * ahead, pz = from[2] + d[2] * t - z * ahead, pad = Math.min(0.4, 0.05 + 0.25 * t); if (!withinVehicle(v, px, pz, on ? 0 : pad)) continue;
+            if (y > body) { const X = px - v.position[0], Z = pz - v.position[2], side = Math.abs(X * c - Z * s), along = X * s + Z * c; if (side > width * 0.85 + pad || along < -length * 0.35 - pad || along > length * 0.75 + pad) continue; }
+            free = t; break;
+          }
         }
       } return this.mounts(from, d, free);
     },
@@ -785,25 +857,31 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
       for (let i = 0; i < 3; i++) e[i] /= m;
       const wall = behind(), free = !wall; if (!free && (near <= NEAR || near > deep - 0.45 || near < wall - 0.02)) return 0;
       // Never where the game itself says wall, and no wall before his shoulders that had been left out.
-      if (world.blocked(eye[0], eye[1] - 0.02, eye[2], 0.02, 0.04, false, true)) return 0; return good(near) ? near : free && (near < NEAR + 0.02 || bare()) && good(NEAR, false) ? NEAR : 0;
+      if (world.blocked(eye[0], eye[1] - 0.02, eye[2], 0.02, 0.04, false, true)) return 0; const sooner = () => free && (near < NEAR + 0.02 || bare()) && good(NEAR, false);
+      // It began right at the lens in the last picture, and that is still possible: then it does so again, or a post beside him comes and goes.
+      return this.began < NEAR + 0.01 && near > 0.5 && sooner() ? NEAR : good(near) ? near : sooner() ? NEAR : 0;
     }, a = this.nudge;
     if (Math.hypot(...a) > 0.01) for (const k of [Math.exp(-5 * dt), 1]) { at(a[0] * k, a[1] * k, a[2] * k); const n = begins(); if (n) { for (let i = 0; i < 3; i++) a[i] *= k; this.cleaned[2]++; return n; } }
-    at(0, 0, 0); const held = Math.hypot(...a) > 0.3; if (good(near) && !held) { a.fill(0); this.cleaned[0]++; return near; }
+    at(0, 0, 0); const held = Math.hypot(...a) > 0.3, aside = Math.hypot(...a) > 0.05; if (good(near) && !aside) { a.fill(0); this.cleaned[0]++; return near; }
     // No nearer to him than his own skin, and no wall before him that the plane had left out.
     const to: Vec3 = [chest[0] - eye[0], chest[1] - eye[1], chest[2] - eye[2]], deep = to[0] * f[0] + to[1] * f[1] + to[2] * f[2], l = Math.hypot(...to), most = driving ? 1 : Math.min(deep - 0.45, (this.fore(shown, f, rx, rz, tan) ?? 9) - SKIN);
     const wall = l > 0.3 ? behind() : 0;
-    if (!held) for (const men of [true, false]) { if (!men && good(near, false)) { this.cleaned[0]++; return near; }
-      for (let step = 0.06; step < 1.6; step += step < 0.4 ? 0.06 : 0.15) for (const n of [near + step, near - step]) if (n >= NEAR && n < most && n > wall - 0.02 && good(n, men)) { this.cleaned[1]++; return n; }
-      if (near > NEAR && wall < NEAR && good(NEAR, men)) { this.cleaned[1]++; return NEAR; } }
+    // At its usual place, only the picture begins elsewhere: then the step aside is over. Kept in mind, it would step out again in the next picture and shake.
+    const home = (): number | null => { for (const men of [true, false]) { if (!men && good(near, false)) { a.fill(0); this.cleaned[0]++; return near; }
+      for (let step = 0.06; step < 1.6; step += step < 0.4 ? 0.06 : 0.15) for (const n of [near + step, near - step]) if (n >= NEAR && n < most && n > wall - 0.02 && good(n, men)) { a.fill(0); this.cleaned[1]++; return n; }
+      if (near > NEAR && wall < NEAR && good(NEAR, men)) { a.fill(0); this.cleaned[1]++; return NEAR; } } return null; };
+    if (!aside) { const n = home(); if (n !== null) return n; }
     // The lens stands in it itself, or it goes on right up to him: then it steps aside or comes nearer, whichever is less.
     // And from there no further than it must: a place near the one it had in the last picture, also when its usual one is free again.
-    const ways: [number, number, number, number][] = held ? [[0, 0, 0, Math.hypot(...a)]] : []; for (const far of [0.08, 0.16, 0.25, 0.35, 0.5, 0.7, 0.95, 1.25, 1.6, 2, 2.5, 3]) for (const [x, y, z] of STEPS) if ((far < 0.75 || z === 1) && far * z < l - 0.45) for (const o of held && far < 0.75 ? [0, 1] : [0]) { const X = x * far + a[0] * o, Y = y * far + a[1] * o, Z = z * far + a[2] * o; ways.push([X, Y, Z, 0.5 * Math.hypot(X, Y, Z) + Math.hypot(X - a[0], Y - a[1], Z - a[2])]); }
+    const ways: [number, number, number, number][] = aside ? [[0, 0, 0, Math.hypot(...a)]] : []; for (const far of [0.08, 0.16, 0.25, 0.35, 0.5, 0.7, 0.95, 1.25, 1.6, 2, 2.5, 3]) for (const [x, y, z] of STEPS) if ((far < 0.75 || z === 1) && far * z < l - 0.45) for (const o of aside && far < 0.75 ? [0, 1] : [0]) { const X = x * far + a[0] * o, Y = y * far + a[1] * o, Z = z * far + a[2] * o; ways.push([X, Y, Z, 0.5 * Math.hypot(X, Y, Z) + Math.hypot(X - a[0], Y - a[1], Z - a[2])]); }
     for (const [X, Y, Z] of ways.sort((p, q) => p[3] - q[3])) {
       if (Math.hypot(X - a[0], Y - a[1], Z - a[2]) > STRIDE) continue;
       at(X, Y, Z); const n = begins(); if (!n) continue;
       this.cleaned[2]++;
       const now = Math.hypot(chest[0] - eye[0], chest[1] - eye[1], chest[2] - eye[2]), was = Math.hypot(chest[0] - from[0] - rx * a[0] - ux * a[1] - f[0] * a[2], chest[1] - from[1] - uy * a[1] - f[1] * a[2], chest[2] - from[2] - rz * a[0] - uz * a[1] - f[2] * a[2]); this.nudge = [X, Y, Z]; if (now > was - 0.03) return n; const wide = Math.min(WIDEST, (Math.atan((tan * was) / now) * 360) / Math.PI) - fov; if (wide > 0) { this.wider_ = wide; this.widened += wide; } return n;
     }
+    // No place beside it either: back at once, if that is not far.
+    at(0, 0, 0); if (aside && !held) { const n = home(); if (n !== null) return n; }
     // Nothing helps: then rather something whole before him, the side of the truck he climbs, than the same thing cut open. But not a wall over which only his head is to be seen.
     at(0, 0, 0);
     for (const n of [near, NEAR]) if ((n === near ? held : bare()) && good(n, false)) { this.cleaned[n === near ? 0 : 1]++; a.fill(0); return n; }
@@ -812,6 +890,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
   }
   /** Metres it has stepped aside for that. */ private nudge: Vec3 = [0, 0, 0];
   private widened = 0; private wider_ = 0;
+  /** Where the picture began last time, metres from the lens. */ private began = NEAR;
   /** Metres from the lens to the plane that touches the nearest part of him in the picture, as he was drawn last. */
   private fore(shown: Vec3, look: Vec3, rx: number, rz: number, tan: number): number | null {
     const o = this.down?.outer, eye = this.position; if (!o?.length) return null; let least = 9;

@@ -131,3 +131,103 @@ test('mission one keeps dropped gear and the moving torch, without a second neig
   assert.ok(!rider.hits.some(h => h[0] === 'horse.neigh'));
   assert.ok(toldAs('01-quiet-hours', 'flow/breaks').told.hits.some(h => h[0] === 'drop.shield'));
 });
+test('the crowd flood and the scoreboard throw are dry, the river wave is wet', () => {
+  for (const [mission, id, wet] of [['04-new-year', 'flood', false], ['06-home-court', 'thrown', false], ['07-high-water', 'wave', true]]) {
+    const { scene, ctx, me, heard } = stage();
+    scene.mission = mission;
+    ctx.level = { world: { boxes: [], course: { def: { lines: [{id}] }, top: () => -100 } } };
+    me.stunt = { kind: 'swept', on: 0, t: 0, u: 0 };
+    scene.stunts.update(1/30);
+    me.stunt.kind = 'rise'; scene.stunts.update(1/30);
+    assert.equal(heard.some(h => h.id === 'splash.big'), wet, id);
+    assert.equal(heard.some(h => h.id === 'water.rise'), wet, id);
+  }
+});
+test('each lightning signal has its own decreasing delay and does not start the next stroke', () => {
+  for (const [i, delay] of [0.55,0.35,0.12].entries()) {
+    const { scene, heard } = stage();
+    scene.mission = '07-high-water';
+    scene.cues.signal('storm/strikes/' + i, [2,1,3]);
+    assert.deepEqual(heard, [{id:'thunder.close',at:delay}]);
+  }
+});
+test('the forge answers only its own signal and stays at the anvil when the listener moves', () => {
+  const { scene, ctx, clock } = stage();
+  scene.mission = '14-office-hours';
+  const center = [-20, 1, 7];
+  ctx.level = { mission: { areas: { forge: { center } } } };
+  const strikes = [];
+  scene.mixer.play = (id, x, y, z, db, flags, rate, delay) => {
+    if (id === 'forge.hammer') strikes.push([x,y,z,delay]);
+    return 1;
+  };
+  for (let t = 0; t < 30; t++) {
+    clock.currentTime = t;
+    scene.mixer.frame(t, 1.6, 0, 0, 0, -1);
+    scene.picture.update();
+    if (t === 1 || t === 22) scene.cues.signal('forge/hammer');
+  }
+  const pair = [[...center, 0], [...center, 0.44]];
+  assert.deepEqual(strikes, [...pair, ...pair]);
+});
+test('a file carried away makes one near splash, while a fall on the bank still lands', () => {
+  const { scene, ctx, heard } = stage();
+  scene.mission = '07-high-water';
+  ctx.snapshot.flood = { crest: 2.7, startZ: 42, frontZ: 93 };
+  scene.ground = x => x > 0 ? 'foot.water' : 'foot.grass';
+  const fall = x => ({ type: 'soldierDeath', unit: 'levy', position: [x,0,0], cause: 'fall', look: 0 });
+  scene.fight.events([fall(18), fall(5), fall(6), fall(-4)]);
+  assert.deepEqual(heard.map(h => h.id).filter(id => id === 'splash.big' || id === 'body.fall'), ['splash.big','body.fall']);
+});
+test('three storeys falling together share one long collapse, and a later storey gets its own', () => {
+  const { scene, frame, heard } = crew();
+  scene.mission = '09-top-down';
+  for (const [n, t] of [4.87, 5.23, 5.23, 55.63].entries()) {
+    frame(t); scene.cues.signal('kellam/fall/' + n, [1,1,-3]);
+  }
+  for (const id of ['collapse.start','collapse.fall','collapse.settle']) {
+    assert.equal(heard.filter(h => h.id === id).length, 2, id);
+  }
+});
+test('a hard landing recovers through the existing breath cycle after the impact', () => {
+  const { scene, me, clock, heard } = stage();
+  scene.lungs.land(9);
+  for (let i = 1; i <= 240; i++) {
+    clock.currentTime = i / 30;
+    scene.mixer.frame(0, 1.6, 0, 0, 0, -1);
+    scene.lungs.update(1 / 30, me);
+  }
+  const breaths = heard.filter(h => h.id.startsWith('breath.'));
+  assert.ok(breaths.length >= 3 && breaths.length <= 6);
+  assert.ok(breaths[0].at >= 0.26 && breaths.at(-1).at < 5);
+  assert.equal(scene.lungs.effort, 0);
+});
+test('a random rumble yields to the visible storm and stays out of the last echo', () => {
+  const { scene, ctx, clock, heard } = stage();
+  scene.mission = '07-high-water';
+  ctx.environment.weather = 'storm';
+  scene.mixer.play('thunder.far');
+  for (const [t, phase] of [[5.9,'storm/strikes/0'],[7,'storm/strikes/1'],[9,'storm/strikes/2'],[13,'storm/last']]) {
+    clock.currentTime = t;
+    scene.mixer.frame(0, 1.6, 0, 0, 0, -1);
+    scene.around.flood(phase);
+    scene.cues.signal(phase, [0,1,-4]);
+    scene.around.update(0.2);
+  }
+  assert.deepEqual(heard.filter(h => h.id.startsWith('thunder.')).map(h => h.id),
+    ['thunder.far','thunder.close','thunder.close','thunder.close','thunder.far']);
+});
+test('a second file swept out of hearing leaves room for breath, and a fall on the bank still cries out', () => {
+  const { scene, ctx } = stage(), cries = [];
+  scene.mission = '07-high-water';
+  ctx.snapshot.flood = { crest: 2.7, startZ: 42, frontZ: 93 };
+  scene.ground = x => x > 0 ? 'foot.water' : 'foot.grass';
+  scene.voices.pain = x => cries.push(x);
+  const fall = (time, x) => {
+    scene.mixer.now = time;
+    scene.fight.events([{ type: 'soldierDeath', unit: 'levy', position: [x,0,0], cause: 'fall', look: 0 }]);
+  };
+  fall(1, 18); fall(1.1, 2); fall(1.5, 3); fall(2, -3); fall(3, 5);
+  scene.fight.reset(); fall(3.1, 4);
+  assert.deepEqual(cries, [2, -3, 5, 4]);
+});

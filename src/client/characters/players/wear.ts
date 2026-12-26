@@ -115,9 +115,10 @@ export class Worn {
     const out = new Uint32Array(index.length); let n = 0; for (let t = 0; t < index.length; t += 3) if (!(mask[index[t]] && mask[index[t + 1]] && mask[index[t + 2]])) { out[n++] = index[t]; out[n++] = index[t + 1]; out[n++] = index[t + 2]; }
     return out.slice(0, n);
   }
+  dispose(group: THREE.Group) { if (this.mesh) group.remove(this.mesh); for (const g of this.shapes) g.dispose(); this.mesh = null; this.shapes = []; this.level = -1; }
   /** Hangs it on the body, on the same bones and in the same material. */
   put(group: THREE.Group, skeleton: THREE.Skeleton, material: THREE.Material, person: Person | null) {
-    if (this.mesh) group.remove(this.mesh); for (const g of this.shapes) g.dispose(); this.mesh = null; this.shapes = []; this.level = -1; if (!this.piece) return;
+    this.dispose(group); if (!this.piece) return;
     const { attributes, levels, head } = this.piece, position = head && person ? fitted(this.piece, person) : attributes.position;
     this.shapes = levels.map((l) => { const g = new THREE.BufferGeometry(); for (const [name, a] of Object.entries(attributes)) g.setAttribute(name, name === 'position' ? position : a); g.setIndex(new THREE.BufferAttribute(l, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.7); return g; });
     const mesh = this.mesh = new THREE.SkinnedMesh(this.shapes[0], material); mesh.bindMode = THREE.DetachedBindMode; mesh.bind(skeleton, new THREE.Matrix4()); mesh.boundingSphere = this.shapes[0].boundingSphere!.clone(); mesh.castShadow = mesh.receiveShadow = true; mesh.name = `player wears ${this.piece.name}`; group.add(mesh);

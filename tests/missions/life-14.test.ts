@@ -419,12 +419,17 @@ test('saved in the middle and taken up again, all ten go on the same to the last
     hold(g, 5, AWAY[act]);
     for (const id of ids) press(g, 'life/' + id);
     hold(g, 3, at);
-    const save = structuredClone(g.save()), look = () => JSON.stringify([GROUPS.map((n) => men(g, n)), turned(ctx(g)), g.s.pickups, g.s.told.filter((t) => t.id.startsWith('life/')), Object.entries(g.s.counters).filter(([k]) => k.startsWith('life/'))]);
+    const save = structuredClone(g.save()), own = () => ({ turned: turned(ctx(g)), guns: g.s.pickups.filter((p) => p.reward !== 'heal' && p.reward !== 'ammo').map((p) => JSON.stringify(p)), told: g.s.told.filter((t) => t.id.startsWith('life/')).map((t) => JSON.stringify(t)), counters: Object.entries(g.s.counters).filter(([k]) => k.startsWith('life/')).map((e) => JSON.stringify(e)) }), look = () => JSON.stringify([own(), g.s.pickups]) + JSON.stringify(GROUPS.map((n) => men(g, n)));
     hold(g, 14, AWAY[act]);
-    const once = look();
+    const went = own();
     g.restore(save);
     hold(g, 14, AWAY[act]);
     // Restoring gives what is remembered in another order at most, never something else.
+    for (const k of ['turned', 'guns', 'told', 'counters'] as const) assert.deepEqual(own()[k], went[k], `${act} ${k}`);
+    // The ways the crowd has worked out are not in a save, so somebody may walk round the other side of a table, and a box he carries lies elsewhere. But each time it is taken up he does the same.
+    const once = look();
+    g.restore(save);
+    hold(g, 14, AWAY[act]);
     assert.equal(look(), once, act);
   }
 });

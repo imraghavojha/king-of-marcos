@@ -58,13 +58,13 @@ export function create(): ClientModule {
     events(events, ctx) {
       for (const e of events) {
         if (e.type === 'mission' && e.phase === 'complete') ended = true;
-        else if (e.type === 'mission' && e.phase === 'restore' && (e.id === '11-last-mile' || e.id === '15-open-gym') && ctx.local && !ctx.film?.active) {
+        else if (e.type === 'mission' && e.phase === 'restore' && (e.id === '11-last-mile' || e.id === '15-open-gym')) {
+          if (!ctx.local || ctx.film?.active) continue;
           // A checkpoint puts the same player back in a different place. Keep
           // their name beside the restored goal through the first second.
           returnedUntil = performance.now() + 1800;
           damage = 0;
           for (const blow of blows) blow.left = 0;
-          root.animate([{ backgroundColor: 'rgba(0,0,0,.88)' }, { backgroundColor: 'transparent' }], 320);
         }
         else if (e.type === 'line') { line.textContent = e.id; line.classList.add('on'); lineUntil = performance.now() + 1500 + e.id.length * 55; }
         else if (e.type === 'playerHurt' && e.player === ctx.transport.playerId) {

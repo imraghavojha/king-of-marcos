@@ -200,6 +200,8 @@ function eats(c: C, at: Vec3) {
 
 // ---- Ten
 function boots(c: C) {
+  // His floor goes with the half: from then on he falls with it like everybody else there (swap() in lean.ts), and nobody poses him again in the air.
+  if (split(c)) return;
   const p = play('boots'), q = perform(c, p);
   if (!q) return;
   const [i] = q.men, { key } = q, taken = q.step >= 4 && q.step <= 7 && !(q.step === 7 && q.t > 40);

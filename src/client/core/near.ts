@@ -1,5 +1,6 @@
 // Whatever comes right before the lens goes away, or it is all one sees: soldiers, neighbours, friends, cars, what the stage puts down, a tree.
 // Whole or gone, never in between for longer than it takes: something half gone is a screen of grain before the picture.
+import { ANIMS } from '../../shared/constants.ts';
 import type { Vec3 } from '../../shared/types.ts';
 
 /** Metres from the lens at which it goes, and at which it comes back: not the same, or it would come and go. Seconds it takes. */
@@ -52,13 +53,45 @@ export function crosses(eye: Readonly<Vec3>, me: readonly Readonly<Vec3>[], at: 
 export const STRUCK = 2.6, INSIDE = 0.25;
 /** Is it that? `near`: metres from its side to his hips. `it`: the game said that this one hit him, then it stays wherever it goes on to. */
 export const struck = (falls: boolean | undefined, near: number, it = false): boolean => it || (!!falls && near < STRUCK);
-/** A horse that will run into him within CHARGE seconds stays too: gone before the blow, he would be thrown by nothing. `v`: metres a second, over the ground. */
+/** Whatever will run into him within CHARGE seconds, a car or a horse, stays whole until the two are apart: gone before the blow, he would be thrown by nothing. If it stands in the view the lens goes aside, see core/camera.ts. */
 export const CHARGE = 0.8;
-export function charges(at: Readonly<Vec3>, vx: number, vz: number, him: Readonly<Vec3>): boolean { const x = him[0] - at[0], z = him[2] - at[2], v = vx * vx + vz * vz; if (v < 9) return false; const t = (x * vx + z * vz) / v; return t > 0 && t < CHARGE + 0.8 / Math.sqrt(v) && Math.hypot(x - vx * t, z - vz * t) < 1.3; }
+/** Half the width and half the length of a horse with its rider, and of him. */
+export const HORSE: readonly [number, number] = [0.4, 1.3], HIM = 0.3;
+/** Metres between its side and his hips from which on the two are apart, and seconds after the blow from which on it may go half clear all the same: he lies against it, it stands, and the lens has found no way round. */
+export const APART = 2, LONGEST = 1.2;
+/** `comes`: it is still on its way to him, a rider strikes from a horse's length off. */
+export const whole = (gap: number, since: number, comes = false): boolean => (comes || gap < APART) && since < LONGEST;
+/** A rider strikes in passing, with the horse up to so many metres beside him. His arm is up half a second before: then it is known that he will. */
+const ARM = 1.3, THRUST = ANIMS.indexOf('thrust');
+export const arm = (anim: number): number => (anim === THRUST ? ARM : 0);
+/** Where he is in the axes of something that stands at `at`, to its side and along it. */
+const beside = (at: Readonly<Vec3>, yaw: number, him: Readonly<Vec3>): [number, number] => { const x = him[0] - at[0], z = him[2] - at[2], c = Math.cos(yaw), s = Math.sin(yaw); return [x * c - z * s, x * s + z * c]; };
+/** Metres over the ground from its side to him, 0 in it. */
+export const gap = (at: Readonly<Vec3>, yaw: number, half: readonly [number, number], him: Readonly<Vec3>): number => { const p = beside(at, yaw, him); return Math.hypot(Math.max(0, Math.abs(p[0]) - half[0]), Math.max(0, Math.abs(p[1]) - half[1])); };
+/**
+ * Seconds until it touches him if both go on as they do, Infinity if it goes past him, stands, or takes longer than CHARGE. `v` and `his`: metres a second. Both count: a horse that comes from
+ * the side at somebody who runs aims at where he will be. `reach`: see `arm`; with his arm up a rider strikes from a horse that stands too. `turns`: metres a second it may still come nearer than that, for a rider turns after him.
+ */
+export function touches(at: Readonly<Vec3>, yaw: number, half: readonly [number, number], v: Readonly<Vec3>, him: Readonly<Vec3>, his: Readonly<Vec3>, reach = 0, turns = 1): number {
+  if ((!reach && v[0] * v[0] + v[2] * v[2] < 9) || Math.abs(at[1] - him[1]) > 1.6) return Infinity; const p = beside(at, yaw, him), w = beside(v, yaw, his); let from = 0, to = CHARGE;
+  for (let i = 0; i < 2; i++) for (const side of [1, -1]) { const room = half[i] + HIM + reach + side * p[i], grows = turns + side * w[i]; if (Math.abs(grows) < 1e-9) { if (room < 0) return Infinity; } else if (grows > 0) from = Math.max(from, -room / grows); else to = Math.min(to, -room / grows); }
+  return from < to ? from : Infinity;
+}
+/** Will it stand between the lens and him on its way there, or run over the lens? `soon`: seconds until it touches him. The lens goes with him. `tall`: metres. */
+export function blocks(at: Readonly<Vec3>, yaw: number, half: readonly [number, number], tall: number, v: Readonly<Vec3>, him: Readonly<Vec3>, his: Readonly<Vec3>, eye: Readonly<Vec3>, soon: number): boolean {
+  const c = Math.cos(yaw), s = Math.sin(yaw), low: Vec3 = [-half[0], 0, -half[1]], high: Vec3 = [half[0], tall, half[1]];
+  for (let t = 0; t <= Math.min(soon + BY, LEAD); t += 0.05) { const o = boxed([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, at[0] + (v[0] - his[0]) * t, at[1], at[2] + (v[2] - his[2]) * t, 1], low, high, eye, him); if (o.hides || o.far < AT_LENS) return true; } return false;
+}
+/** Metres it has to stay away from the lens, seconds after the touch in which it is still on its way past him, and seconds before all that at which the lens sets off: no sooner than it must. */
+const AT_LENS = 0.5, BY = 0.2, LEAD = 0.6;
+/** Is the lens in it, or in the time it takes to go? `vx`, `vz`: metres a second it goes against the player, with whom the lens goes. Then what strikes him goes after all: one would see it from the inside. Merely close to the lens it stays. */
+export const over = (eye: Readonly<Vec3>, at: Readonly<Vec3>, yaw: number, vx: number, vz: number): boolean => eye[1] > at[1] && eye[1] < at[1] + TALL.rider && [0, 0.05, 0.1, TAKES].some((t) => gap([at[0] + vx * t, at[1], at[2] + vz * t], yaw, [0.3, HORSE[1]], eye) === 0);
 /** Bonnet and boot of a car are lower than its roof: who lies on them is seen over them. It drives towards its -z. */
 export const shape = (low: Readonly<Vec3>, high: Readonly<Vec3>): [Vec3, Vec3][] => [[[...low], [high[0], low[1] + (high[1] - low[1]) * 0.62, high[2]]], [[low[0] * 0.85, low[1], low[2] * 0.35], [high[0] * 0.85, high[1], high[2] * 0.75]]];
-/** Does the car that hit him hide his hips, now or in a moment? It drives on while he slides down along its door, and asked only of now it was still whole for the first pictures in which it covered him. `goes`: metres a second it goes against him, x and z. */
-export const veils = (e: ArrayLike<number>, low: Readonly<Vec3>, high: Readonly<Vec3>, eye: Readonly<Vec3>, hips: Readonly<Vec3>, goes: readonly [number, number]): boolean => [0, ...(Math.hypot(...goes) > 1 ? AHEAD : [])].some((t) => shape(low, high).some(([a, b]) => boxed(e, a, b, eye, [hips[0] - goes[0] * t, hips[1] - 1.3, hips[2] - goes[1] * t]).hides));
+/** Seconds he has been falling before a car is asked ahead. At the blow itself the lens still stands low and is only beginning to rise over him: asked ahead there, a car over whose bonnet one saw him all the time went half clear for a quarter of a second. */
+export const SETTLED = 0.25;
+/** Does the car that hit him hide his hips, now or in a moment? It drives on while he slides down along its door, and asked only of now it was still whole for the first pictures in which it covered him. `goes`: metres a second it goes against him, x and z. `falls`: seconds since he began to fall. */
+export const veils = (e: ArrayLike<number>, low: Readonly<Vec3>, high: Readonly<Vec3>, eye: Readonly<Vec3>, hips: Readonly<Vec3>, goes: readonly [number, number], falls = SETTLED): boolean => [0, ...(falls >= SETTLED && Math.hypot(...goes) > 1 ? AHEAD : [])].some((t) => shape(low, high).some(([a, b]) => boxed(e, a, b, eye, [hips[0] - goes[0] * t, hips[1] - 1.3, hips[2] - goes[1] * t]).hides));
 /** Metres of its longest side up to which a thing may go away. A house, a bridge or a bus shelter stays: the lens keeps out of it by itself. */
 export const LARGE = 3.6;
 /**

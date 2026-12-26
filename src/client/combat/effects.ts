@@ -552,6 +552,8 @@ export class Effects {
       const a=r.next()*6.283,out=radius*(.2+r.next()*.5),high=size*(petrol?.35+.8*r.next():.12+.75*r.next());
       const cloud=this.haze.puff([base[0]+Math.cos(a)*out,base[1]+high,base[2]+Math.sin(a)*out],[Math.cos(a)*1.6,petrol?2.2+r.next()*1.4:.7+r.next(),Math.sin(a)*1.6],size*(.3+r.next()*.2),(petrol?1.5:1)+r.next()*(petrol?1.1:.9),petrol?0x2b2520:i%2?pale:earth,(petrol?.6:.46)*(petrol?1:dry),size*(.45+r.next()*.4),1.7);
       cloud.drag=.7;cloud.wind=1;cloud.age=-(petrol?.7:.35)-r.next()*.35;
+      // As loose dust, drawn out along the wind, black smoke looked like combed hair.
+      if(petrol&&'pot' in cloud){cloud.pot=true;cloud.long=1+r.next()*.2;}
     }
     if(!stone&&floor&&pos[1]-base[1]<radius)fx.mark(floor.point,floor.normal,13,0x160f09,radius*.62,.9,floor);
     // The blow in the chest: the picture jumps up once, before the shaking the camera adds by itself.

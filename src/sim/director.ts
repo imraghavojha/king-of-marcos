@@ -9,6 +9,7 @@ import { away, chance, enlist, muster, regionOf, within } from './population.ts'
 import { approach, BANDS, compose, note, options, suggest, type Goal, type Option, type Sentence } from './choice.ts';
 import { answered, army, patience, placed } from './answers.ts';
 import { begin } from './jobs.ts';
+import { easeGift, easeMen } from './ease.ts';
 import { formBand } from './bands.ts';
 import { guardOf } from './pressure.ts';
 import { isAlone, strayDone } from './crew.ts';
@@ -72,14 +73,20 @@ const BEHIND = [
 const SEAT: Partial<Record<string, readonly [back: number, side: number, up: number]>> = { bus: [12.5, 0, 5], glassBoat: [8.5, 0, 4.2], horse: [5.7, 0, 3.4], golfCart: [4.6, 0, 2.9], dirtBike: [3.9, 0, 2.7] };
 /** Head, breast and knee of a man: what the finder looks for (tools/lab/contact.ts). */
 const PARTS = [1.62, 1.08, 0.54] as const;
+/** When he turns fast, in a dive or when something sweeps him along, the lens comes round after him: up to 34 degrees behind, measured in mission 6. The game does
+ * not know where it hangs just then, so for whoever would be gone in this step all of these have to miss him. Radians. */
+const COMES_ROUND = [0, 0.3, -0.3, 0.6, -0.6];
 /** From where he stands nothing shows, but his picture is taken from behind him and higher: over a wall, a car, a stall. `edge` is the cosine of
  * how far beside him it still counts: 60 degrees, and 120 with -0.5, for whoever must not be gone while the lens is still coming round after him. */
-export function pictured(g: Game, p: PlayerState, x: number, y: number, z: number, edge = 0.5) {
+export function pictured(g: Game, p: PlayerState, x: number, y: number, z: number, edge = 0.5): boolean {
+  return edge < 0 && p.vehicle === null ? COMES_ROUND.some((turn) => shows(g, p, x, y, z, edge, turn)) : shows(g, p, x, y, z, edge, 0);
+}
+function shows(g: Game, p: PlayerState, x: number, y: number, z: number, edge: number, turn: number) {
   const w = g.world,
     car = p.vehicle === null ? undefined : g.s.vehicles[p.vehicle],
     [px, py, pz] = car ? car.position : p.position,
-    s = Math.sin(p.yaw),
-    c = Math.cos(p.yaw),
+    s = Math.sin(p.yaw + turn),
+    c = Math.cos(p.yaw + turn),
     dx = x - px,
     dz = z - pz;
   if (-dx * s - dz * c < edge * Math.sqrt(dx * dx + dz * dz)) return false;
@@ -332,7 +339,7 @@ function mixOf(g: Game, mix?: Encounter[]) {
 export function limitOf(g: Game) {
   const { pressure } = g.mission.acts![g.s.step] ?? {};
   // Those who still stand. Two left of four do not face what was meant for four.
-  return (pressure?.limit ?? 14) * menFactor(g) * crewFactor(g.s.players.filter((p) => p.health > 0).length);
+  return (pressure?.limit ?? 14) * menFactor(g) * easeMen(g) * crewFactor(g.s.players.filter((p) => p.health > 0).length);
 }
 /** Fights have their ups and downs here: with a director, or without waves but with the men who are here. Never in a big moment. */
 export function inTurns(g: Game) {
@@ -518,7 +525,7 @@ export function press(g: Game) {
     const [calm, fight] = level.gifts,
       wait = m.mood === 'rest' || m.mood === 'fade' ? calm : fight;
     if (wait < Infinity) {
-      m.nextGift = s.time + wait * 30;
+      m.nextGift = s.time + Math.round(wait * 30 * easeGift(g));
       give(g);
     }
   }

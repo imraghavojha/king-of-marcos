@@ -121,6 +121,10 @@ With `on`, an edge or line is given in the metres of that piece and moves with i
 
 `climbs: 0.9` on an edge: after so many seconds he pulls himself up unasked. Use it on every edge that only catches somebody during a big moment. Whoever hangs sees a wall, and in the tower some players hung there for fifteen seconds while half the house went down behind them.
 
+`up: 17.5` instead: he comes up unasked so many seconds after the piece of the edge has started, and nobody can before. For a fall in which everybody hangs until the jerk is over. `holds: true`, on an edge or a climbing line: he neither lets go nor jumps off. `apart: true`, on an edge, a climbing line or a sweep: each of the four has a place or a lane of his own, half a metre or more from the next. Use it on everything that catches all four at once, or they end inside each other.
+
+A sweep can end at a hold: `next: 'west'` names an edge or a climbing line, and he is on it where the sweep has left him along it. `foot: true`: he goes there on his own feet, bent low, and is not tossed about. A climbing line with `speed: 0` is a place to hold on to; its last point only says how high the hand finds something. Mission 6 has all of them (`catch`, `grabs`, `rail`).
+
 ## Ground that tips
 
 Up to 12° people walk normally. From there they lose their footing, and from 25° they slide: 4 to 8 m/s, steering, with any weapon. Walking uphill barely holds at 35°, sprinting climbs. Over 60° it is a wall. Soldiers go down between 15 and 18° and slide off. Things in `loose` go at 17° unless you give them `grip`, stop at blocks, and knock people over. Nobody loses the ground under a piece that sinks slower than 16 m/s. Jumping off, he keeps its speed.
@@ -189,6 +193,14 @@ Look back for 3 to 4 seconds, no longer, and with the town in the picture. Then 
 `blows: [{ t, a, b, out, force? }]` on a piece: dust that is pressed out of a gap along the line from `a` to `b` in second `t`, towards `out` (x and z of the piece). Fast, flat, gone in two seconds. Between two decks as one strikes the other: it is what shows from far away that it is storeys that fall.
 
 **A house that falls has to be understood first** (`ruin` in `content/missions/11-last-mile/garage.ts`). Not one lump but the floors one by one, each in two halves that fold in the middle, over pillars that go over in a row. Start when he stands and has had it before him for a moment (`when`, with `atMost`, and a step before it that only turns him). A crack and a sag for half a second without any dust in front, the roof breaks, then storey after storey from the top in three to four seconds with `blows` between them, and the climbing cloud (`fronts`) only when the last one is down.
+
+### Where it lands
+
+A piece of 4 m or more with a `hit` or `break` cue of 0.5 or more breaks across at one to three places where it comes to lie, by itself (`src/client/stage/landing.ts`). Blocks fall out of the breaks first, then dust, half a second later crumbs. Only the picture: feet and bullets meet the whole piece, so its parts sink 35 cm at most. At a jolt on the way nothing breaks, and vehicles never do.
+
+- `whole: true`: it does not break. For a piece with torn ends of its own, or a thing that is made of several pieces already.
+- `stands: true`, with `from`: its blocks, `loose` and `swings` are drawn before it starts, so they do not appear out of nothing. They are not solid until then.
+- `light: true`, with `from`: its panels break into boards, laths and plaster and not into concrete.
 
 ## Rhythm, from what works in the tower
 

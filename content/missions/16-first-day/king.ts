@@ -187,7 +187,7 @@ export function king(c: C, freed: Campaign['freed']) {
     c.act({ signal: 'sky/unridden-horse' });
     c.act(lines.horse);
   }
-  if (alive && counters.pull > LAST && mark(c, 'last')) c.act(lines.last);
+  if (alive && counters.pull > LAST && mark(c, 'king/last')) c.act(lines.last);
   if (counters.pull < ALL) return;
   mark(c, 'leaves');
   if (alive) {
@@ -214,7 +214,9 @@ export function king(c: C, freed: Campaign['freed']) {
 export function release(c: C) {
   const { counters } = c, t = since(c, 'gone');
   if (t < 0 || counters.sky2 !== undefined) return;
-  const held = c.players.some((p) => p.health > 0 && (p.motion?.buttons ?? 0) & Button.use && c.near('rope', 5));
+  const [x, y, z] = areas.rope.center;
+  const held = c.players.some((p) => p.health > 0 && ((p.motion?.buttons ?? 0) & Button.use) &&
+    Math.abs(p.position[1] - y) < 2.5 && Math.hypot(p.position[0] - x, p.position[2] - z) <= 5);
   if (held && t < 5) return;
   counters.sky2 = c.tick;
   c.act({ signal: t >= 5 ? 'sky/thread' : 'sky/closes' });

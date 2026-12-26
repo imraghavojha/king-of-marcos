@@ -45,7 +45,7 @@ export function life(f: Frame, bay: Bay, yaw: number) {
 function line(f: Frame, put: Put) {
   if (f.has('count/handed') || f.has('count/ran')) {
     put('hat', 'helmet', by(LAST, 0.45, 0.02, 0.5), 0.8, 1, f.has('count/ran') ? { roll: 2.4 } : {});
-    put('hisBelt', 'arrow', by(LAST, 0.7, 0.03, 0.35), 1.1);
+    put('hisBelt', 'arrow', by(LAST, 0.7, 0.014, 0.35), 1.1, 1, { pitch: Math.PI / 2 });
   }
 }
 

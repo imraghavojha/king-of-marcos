@@ -536,7 +536,7 @@ export function pose(
   // The solver knows the seats it bends itself. A scene is a finished clip.
   a[o + 22] = seat >= FIRST_LIFE ? 0 : seat;
   a[o + 23] = !m.alive ? bits(Math.min(1, (dying?.age ?? m.elapsed) * 1.8)) : 0;
-  a[o + 24] = m.alive ? Math.round(m.fade * 255) : 0;
+  a[o + 24] = Math.round(m.fade * 255);
   const blink = near ? Math.max(0, 1 - Math.abs(((time + 5 * m.offset) % (3 + m.offset * 2)) - 0.09) / 0.09) : 0;
   // Nobody here has slept. Lids hang by age and character, and open wide when he is frightened. At 0 they cover a quarter of the iris
   // (flesh.ts); more than 0.25 looks drunk.

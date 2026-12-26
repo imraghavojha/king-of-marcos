@@ -274,16 +274,17 @@ export const quietHours: Score = (f) => {
       f.light('pole/rear', onCar('pole', 0, 0.8, -2.5), 26, 7, 0xff2a16, 140);
       // The stone lies where the driver sat.
       f.put('stone/rock', 'rock', onCar('stone', -0.2, 1.62, 0.75), { size: 1.05, yaw: 0.7, roll: 0.4, far: 130 });
-      // Arrows: roofs, doors, a bonnet, a tyre. All of them came from the river.
-      for (const [n, [id, right, up, fore, pitch]] of ([['stone', 0.4, 1.95, -0.9, 0.35], ['stone', 0.7, 1.95, -1.6, 0.5], ['outB', -0.3, 1.95, -0.4, 0.3], ['outB', 0.5, 1.95, 0.3, 0.55], ['hazard', 0.96, 0.8, -0.5, 1.4], ['pole', -0.2, 1.45, -0.3, 0.4], ['pole', -0.94, 0.75, 0.6, 1.45], ['outA', 0.3, 1.1, 1.8, 0.45], ['far', 0.2, 1.45, -0.2, 0.35], ['far', -0.4, 1.45, 0.4, 0.5]] as const).entries())
-        f.put('left/arrow' + n, 'arrow', onCar(id, right, up, fore), { pitch, yaw: 2.2 + 0.23 * n, far: 60 });
+      // Arrows: roofs, doors, a bonnet. All of them came from the river, head first, and each head is three centimetres deep in the sheet metal
+      // that is drawn there. The model's middle is its head, so these places are the heads.
+      for (const [n, [id, right, up, fore, pitch]] of ([['stone', 0.434, 1.855, -0.892, 0.35], ['stone', 0.527, 1.846, -1.487, 0.5], ['outB', -0.288, 1.861, -0.425, 0.3], ['outB', 0.544, 1.837, 0.247, 0.55], ['hazard', 0.857, 0.778, -0.423, 1.4], ['pole', -0.236, 1.364, -0.308, 0.4], ['pole', 0.856, 0.739, 0.561, 1.45], ['outA', 0.31, 1.064, 1.814, 0.45], ['far', 0.188, 1.364, -0.171, 0.35], ['far', -0.367, 1.347, 0.023, 0.5]] as const).entries())
+        f.put('left/arrow' + n, 'arrow', onCar(id, right, up, fore), { pitch: Math.PI - pitch, yaw: 2.2 + 0.23 * n, far: 60 });
       // A banner nobody has picked up again, across the roof of the pickup.
       f.put('left/banner', 'flag', onCar('outA', 0.9, 0.2, -1.9), { yaw: 0.9, roll: -0.62, pitch: 0.2, far: 120 });
       // Phones still light up, and somebody is calling.
-      for (const [n, [x, z]] of ([[3587.3, -329.7], [3588.4, -347.5], [3583.1, -354.4]] as const).entries()) {
+      for (const [n, [x, z, y]] of ([[3587.3, -329.7, -31.886], [3588.4, -347.5, -32.141], [3583.1, -354.4, -32.412]] as const).entries()) {
         const calls = (f.t + n * 3.1) % 7 < 3.4;
-        f.put('left/phone' + n, 'junkPhone', [x, GROUND + 0.02, z], { yaw: n * 1.9, far: 45 });
-        f.light('left/screen' + n, [x, GROUND + 0.22, z], calls ? 3.2 : 0.5, 2.6, 0xbfd8ff, 60);
+        f.put('left/phone' + n, 'junkPhone', [x, y + 0.004, z], { yaw: n * 1.9, far: 45 });
+        f.light('left/screen' + n, [x, y + 0.2, z], calls ? 3.2 : 0.5, 2.6, 0xbfd8ff, 60);
       }
       // Red over the way out, at both ends of the passage. The first hangs by one screw.
       f.light('exit/in', court(LANE + 0.2, -1.05, 2.2), dead ? 30 : 4, 7, 0xff140a, 90);
@@ -590,8 +591,8 @@ f.actor('person:' + p.id, 'resident', p.position, 'flee', road(690).yaw + Math.P
   }
 
   // One arrow, a hand deep in the steel door beside the passage, and one in the wall next to it.
-  f.put('arrowInDoor', 'arrow', f.at('arrow', 0, 1, 0), { pitch: 1.38, yaw: 0.8 });
-  f.put('arrowInWall', 'arrow', f.at('arrow', -0.77, 1.9, 0.79), { pitch: 1.5, yaw: 0.72 });
+  f.put('arrowInDoor', 'arrow', [3504.439, -30.495, -280.924], { pitch: 1.76, yaw: 0.8 });
+  f.put('arrowInWall', 'arrow', [3503.66, -29.573, -280.124], { pitch: 1.64, yaw: 0.72 });
 
   // The first stone, in the air for as long as somebody needs to look up.
   const thrown = f.age('moment/stone');

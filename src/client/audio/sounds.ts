@@ -171,7 +171,8 @@ const RULES: [string, Spec][] = [
   rule('heave.strain', -5, 9, 0.7, 'world', 8, 2, 0.25, 0), rule('heave.creak', 0, 18, 0.55, 'call', 9, 2, 0.35, 0.05), rule('heave.boom', 2, 30, 0.45, 'loud', 10, 2, 0.15, 0.04), rule('heave.', 2, 20, 0.55, 'loud', 10, 4, 0.35, 0.05),
   // The mass: levels in mass.ts, by the number of men.
   rule('mass.far', -4, 48, 0.75, 'world', 6, 6, 0.1, 0), rule('mass.ho.near', 1, 18, 0.5, 'world', 9, 2, 0.3, 0.02), rule('mass.ho.far', 1, 50, 0.7, 'world', 8, 2, 0.15, 0.02), rule('mass.surge', 2, 30, 0.55, 'world', 9, 1, 0.25, 0.04), rule('mass.still', 0, 20, 0.55, 'world', 8, 1, 0.2, 0.03),
-  rule('mass.break', 3, 22, 0.5, 'call', 10, 1, 0.3, 0), rule('mass.groan', 3, 20, 0.5, 'world', 9, 2, 0.3, 0.04), rule('mass.chant', 0, 18, 0.5, 'world', 9, 1, 0.25, 0), rule('mass.', -4, 16, 0.55, 'world', 7, 3, 0.15, 0),
+  // The rout lasts over four seconds. Keep its position and priority, but let speech through its tail.
+  rule('mass.break', 3, 22, 0.5, 'world', 10, 1, 0.3, 0), rule('mass.groan', 3, 20, 0.5, 'world', 9, 2, 0.3, 0.04), rule('mass.chant', 0, 18, 0.5, 'world', 9, 1, 0.25, 0), rule('mass.', -4, 16, 0.55, 'world', 7, 3, 0.15, 0),
   // Scenes: close to the camera, level set by the recording.
   rule('tunnel.dark', 0, 1, 1, 'world', 8, 1, 0, 0), rule('film.call', 4, 1.2, 0.5, 'line', 10, 2, 0.05, 0), rule('film.dogs.far', 0, 1, 1, 'world', 10, 1, 0, 0), rule('film.dogs', 0, 8, 0.5, 'world', 10, 1, 0.02, 0), rule('film.', 0, 1.2, 0.6, 'world', 10, 3, 0.06, 0),
   rule('dam.', 4, 45, 0.5, 'loud', 10, 1, 0.3, 0),
@@ -181,7 +182,8 @@ const RULES: [string, Spec][] = [
   rule('line.phone.', 6, 16, 0.5, 'line', 10, 2, 0, 0), // at the ear: no room answers
   rule('line.ceiling.', 2, 40, 0.4, 'line', 10, 1, 0.3, 0), rule('line.sleeper.', 0, 8, 0.7, 'line', 9, 1, 0.3, 0), rule('line.usher.', 5, 24, 0.55, 'line', 9, 1, 0.12, 0), rule('line.flagman.', 7, 34, 0.5, 'line', 10, 1, 0.12, 0),
   rule('line.', 6, 16, 0.5, 'line', 10, 2, 0.12, 0),
-  rule('player:', 0, 5, 0.7, 'line', 9, 2, 0.12, 0),
+  // Friends call across the squad. Keep the same level at arm's length and the same rolloff beyond it.
+  rule('player:', 0, 13, 0.7, 'line', 9, 2, 0.12, 0),
   rule('calm:wait', -3, 4, 0.9, 'voice', 5, 3, 0.2, 0.03),
   rule('calm:', -3, 3, 1, 'voice', 4, 2, 0.3, 0.03),
   rule('v:', -1, 6, 0.78, 'voice', 6, 9, 0.35, 0.03),

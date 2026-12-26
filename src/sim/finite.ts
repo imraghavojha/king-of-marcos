@@ -44,6 +44,7 @@ export function finite(g: Game, before: ReturnType<typeof places>) {
     v.velocity = [0, 0, 0];
     v.speed = v.driveSpeed = v.steer = v.wheelSpin = 0;
     delete v.slip;
+    delete v.slide;
     if (!Number.isFinite(v.yaw)) v.yaw = 2 * Math.atan2(y, w);
     if (!Number.isFinite(v.health)) v.health = or(was?.health, 100);
     tell(g, 'car/' + v.id, v.position);

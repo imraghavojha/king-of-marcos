@@ -14,7 +14,7 @@ import { InstallError, openAssets, TRIED } from './assets.ts';
 import { firstPacks } from './install-manifest.ts';
 import { ChaseCamera } from './camera.ts';
 import { depthAt } from '../../shared/under.ts';
-import type { ClientContext } from './context.ts';
+import { receiveSnapshot, type ClientContext } from './context.ts';
 import { debugBodies } from './debug.ts';
 import { Input } from './input.ts';
 import { applyDamage, loadLevel, resetWorld, worldQuery } from './level.ts';
@@ -27,6 +27,7 @@ import { render } from '../render/api.ts';
 import { standIn } from '../lean/stand-in.ts';
 import { chooseLean, wantsLean } from '../lean/wanted.ts';
 import { hourAfter, hoursTo } from './hours.ts';
+import { Carry, coverMs, seen as openStep } from './carry.ts';
 import { inPicture } from './seen.ts';
 import { OWN } from './strikes.ts';
 import { soloTransport, type SoloTransport } from './solo.ts';
@@ -47,6 +48,14 @@ const explain = (error: unknown) => lost(error) ? (navigator.onLine ? reasons.sl
 const firstTry = (build: string) => { try { if (sessionStorage.getItem(TRIED) === build) return false; sessionStorage.setItem(TRIED, build); return true; } catch { return false; } };
 
 const underfoot = newFooting();
+/** A lens that stands apart may travel (Gaze.stands). The simulation moves it thirty times a second and the picture sixty: it glides after it. Further than four metres is a cut. */
+let glided: Vec3 | undefined;
+function glide(to: Vec3 | undefined, dt: number): Vec3 | undefined {
+  if (!to || !glided || Math.hypot(to[0] - glided[0], to[1] - glided[1], to[2] - glided[2]) > 4) return (glided = to && [...to]);
+  const k = 1 - Math.exp(-12 * dt);
+  return (glided = glided.map((v, n) => v + (to[n] - v) * k) as Vec3);
+}
+
 export async function run(params: URLSearchParams) {
   const ui = document.querySelector<HTMLElement>('#ui')!, canvas = document.querySelector<HTMLCanvasElement>('#game')!;
   const testing = params.has('only') || params.has('play'), playing = !params.has('only') || params.has('play');
@@ -129,8 +138,7 @@ export async function run(params: URLSearchParams) {
     let choices: { signal: string; tick: number }[] = [];
     transport.onSnapshot((snapshot) => {
       if (solo && inFlight) inFlight--;
-      ctx.previous = ctx.snapshot ?? snapshot;
-      ctx.snapshot = snapshot;
+      receiveSnapshot(ctx, snapshot, rewound);
       snapshotTime = performance.now();
       if (rewound) { rewound = false; choices = choices.filter((c) => c.tick <= snapshot.tick); }
       // Online the ground is as new as the answer it belongs to, see Mirror.answer.
@@ -147,7 +155,7 @@ export async function run(params: URLSearchParams) {
     for (const [i, module] of modules.entries()) { await module.init(ctx); initialized = (i + 1) / modules.length; progress(); }
     await foreground;
     const drawBodies = params.get('debug') === 'bodies' ? debugBodies(ctx) : null;
-    const reset = (broken: Record<number, number[]>) => { if (mirror) mirror.reset(broken); else if (level) resetWorld(level.world, broken); pending = []; turns.reset(); rewound = true; lit = false; for (const module of modules) module.reset?.(broken, ctx); };
+    const reset = (broken: Record<number, number[]>) => { if (mirror) mirror.reset(broken); else if (level) resetWorld(level.world, broken); pending = []; turns.reset(); view.resetImpacts(); if (ctx.local) delete ctx.local.down; rewound = true; lit = false; for (const module of modules) module.reset?.(broken, ctx); };
     solo?.onReset(reset);
     // A new mission means a different part of town. Reloading is quick because everything is already on this machine.
     net?.onStart((s) => { if (s.mission === missionId) reset(s.broken); else location.reload(); });
@@ -217,16 +225,25 @@ export async function run(params: URLSearchParams) {
       setTimeout(show, 2500);
     }
 
-    /** Somebody is put where it happens. Nobody is moved by more than a step in a picture that somebody sees: a quarter of a second of black hides the jump, and in it camera and body come to rest. */
-    let lids = 0;
-    function blink() {
+    /** Somebody is put where it happens. Over a short and open way he is seen being fetched (carry.ts). Otherwise the picture closes briefly over the jump. */
+    const carry = new Carry();
+    let lid: HTMLDivElement | undefined, lids = -Infinity;
+    const breach = () => missionId === '16-first-day' && ctx.snapshot?.objective?.id === 'breach';
+    function blink(open = false, restore = false) {
+      const haul = !restore && breach(), ms = coverMs(open, haul, performance.now() - lids);
+      if (!ms) return;
       // Two who are fetched at once are one blink.
-      if (performance.now() - lids < 250) return;
+      if (performance.now() - lids < 250 && (lid || !restore)) {
+        if (restore && lid) lid.style.zIndex = '100';
+        return;
+      }
       lids = performance.now();
-      const lid = document.createElement('div');
-      lid.style.cssText = 'position:absolute;inset:0;background:#000;pointer-events:none';
-      ui.prepend(lid);
-      lid.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], 420).finished.finally(() => lid.remove());
+      const cover = lid = document.createElement('div');
+      cover.style.cssText = `position:absolute;inset:0;background:${haul ? '#242628' : '#000'};pointer-events:none`;
+      if (restore) cover.style.zIndex = '100';
+      ui.prepend(cover);
+      const remove = () => { cover.remove(); if (lid === cover) lid = undefined; };
+      cover.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], { duration: ms, fill: 'forwards' }).finished.then(remove, remove);
     }
 
     // A local landmark must not turn the player back towards a fight.
@@ -239,13 +256,19 @@ export async function run(params: URLSearchParams) {
           approachAfter = performance.now() + 1500;
           view.shot(e.weapon, me?.aiming ?? false);
         }
-        else if (e.type === 'brought' && e.player === transport.playerId) { view.yaw = e.yaw; view.pitch = 0; blink(); }
+        else if (e.type === 'brought' && e.player === transport.playerId) {
+          if (ctx.film?.active && !breach()) { view.yaw = e.yaw; view.pitch = 0; blink(); }
+          else carry.ask(e.yaw);
+        }
         // In a scene the camera is elsewhere and nobody sees it.
-        else if (e.type === 'moved' && e.player === transport.playerId && !ctx.film?.active) blink();
+        else if (e.type === 'moved' && e.player === transport.playerId && !ctx.film?.active) carry.ask(null);
         // A friend who goes from here, or comes to here, in front of my eyes.
         else if ((e.type === 'brought' || e.type === 'moved') && !ctx.film?.active) {
           const places = [ctx.previous, ctx.snapshot].flatMap((s) => s?.players.find((p) => p.id === e.player)?.position ?? []);
-          if ([0, 3].some((k) => places.length > k && inPicture(ctx.camera, [places[k], places[k + 1], places[k + 2]], ctx.world))) blink();
+          if ([0, 3].some((k) => places.length > k && inPicture(ctx.camera, [places[k], places[k + 1], places[k + 2]], ctx.world))) {
+            const clear = breach() && (places.length !== 6 || !ctx.world || openStep([places[0], places[1], places[2]], [places[3], places[4], places[5]], ctx.world, true));
+            blink(clear);
+          }
         }
         else if (e.type === 'playerHurt' && e.player === transport.playerId) {
           approachAfter = performance.now() + 1500;
@@ -259,6 +282,11 @@ export async function run(params: URLSearchParams) {
         }
         else if (e.type === 'pickup' && e.player === transport.playerId && !guns.includes(e.weapon)) { guns.push(e.weapon); input.slots = guns.length; }
         else if (e.type === 'mission') {
+          if (e.phase === 'restore') {
+            carry.forget();
+            // A checkpoint may fetch several players in the same picture. Cover the HUD once too.
+            if (ctx.local && !ctx.film?.active && (e.id === '11-last-mile' || e.id === '15-open-gym')) blink(false, true);
+          }
           // Told once, when the mission is over, for each player his own.
           const habits = testing || lab ? undefined : habitsTold(e.phase, net?.playerId ?? 0);
           if (habits) keep({ habits });
@@ -312,9 +340,10 @@ export async function run(params: URLSearchParams) {
       if (events.length) { react(events); for (const module of modules) module.events?.(events, ctx); }
       const me = predictor.current;
       if (playing && me) {
-        const position = mirror ? mirror.show(dt, stepper.alpha, net, ctx.previous, ctx.snapshot, ctx.alpha) : predictor.show(dt, stepper.alpha);
+        const seen = carry.show(dt, mirror ? mirror.show(dt, stepper.alpha, net, ctx.previous, ctx.snapshot, ctx.alpha) : predictor.show(dt, stepper.alpha), me.vehicle === null ? me.position : null, view, ctx.world, breach()), position = seen.at;
+        if (!seen.open) blink();
         const course = level?.world.course, gaze = course?.state.gaze;
-        view.guide = gaze ? { at: gaze.on ? toWorld(course!.pose(course!.piece(gaze.on)), gaze.at) : gaze.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0, low: gaze.low ?? 0, stands: gaze.stands } : null;
+        view.guide = gaze ? { at: gaze.on ? toWorld(course!.pose(course!.piece(gaze.on)), gaze.at) : gaze.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0, low: gaze.low ?? 0, stands: glide(gaze.stands, dt) } : null;
         view.army = ctx.snapshot?.soldiers ?? null;
         view.others = ctx.snapshot;
         view.slope = course?.def.pieces?.length && me.vehicle === null && footing(course, position, (me.clock ?? course.now) - 1 + ctx.alpha, underfoot) ? underfoot.up : null;
@@ -328,7 +357,8 @@ export async function run(params: URLSearchParams) {
             !input.isHeld(Button.fire | Button.aim | Button.melee | Button.throwItem) && ctx.snapshot?.objective) {
           view.guide = level.mission.approach(ctx.snapshot.objective.id, position, me, ctx.snapshot);
         }
-        view.update(dt, me, position, level?.world ?? null, ctx.camera, me.vehicle === null ? null : ctx.snapshot?.vehicles.find((v) => v.id === me.vehicle)?.kind);
+        const ride = me.vehicle === null ? undefined : ctx.snapshot?.vehicles.find((v) => v.id === me.vehicle);
+        view.update(dt, me, position, level?.world ?? null, ctx.camera, me.vehicle === null ? null : ride?.kind, false, ride?.occupants[0] === me.id ? ride : null);
         const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, depth: -Infinity, seen: [...position], shake: (n) => view.shake(n), turned: () => (ctx.film?.active ? [0, 0] : input.since(view.zoom)) });
         local.state = me; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.shoulder; view.sights(position, local.seen); const lens = ctx.camera.position.toArray(); local.blow = view.hides(lens); local.blowFar = view.nearest(lens);
         ctx.film?.camera(Math.min(0.1, dt + skippedTime), ctx);

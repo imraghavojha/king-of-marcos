@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import gym from '../../content/missions/15-open-gym/index.ts';
-import { rider, RIDE } from '../../content/missions/15-open-gym/ride.ts';
+import { ride, rider, RIDE } from '../../content/missions/15-open-gym/ride.ts';
 import { exit } from '../../src/sim/vehicles.ts';
 import { REST } from '../../content/missions/15-open-gym/passes.ts';
 import { lines, type LineId } from '../../content/missions/15-open-gym/lines.ts';
@@ -348,4 +348,28 @@ test('the way home: all four in the saddle, and nobody has anything against it',
   g.runtime.act({ goto: 'ridge' });
   run(g, 20);
   assert.ok(g.s.players.every((p) => p.vehicle !== null && p.health === 100), g.s.players.map((p) => p.health + ' ' + p.vehicle).join(' | '));
+});
+
+test('riders keep their saddles when the lead player leaves and a replacement joins', () => {
+  const g = start(), c = g.runtime;
+  for (const [i, character] of (['aadin', 'dhruv', 'mohit'] as const).entries()) g.join({ id: i + 1, name: '', character });
+  c.act({ goto: 'ride' });
+  run(g, 1 / 30);
+  for (let i = 0; i < 4; i++) c.act({ piece: 'pen' + i, do: 'start' });
+  g.s.time += 150;
+  ride(c);
+  ride(c);
+  const seats = g.s.players.map((p) => p.vehicle);
+  assert.ok(!seats.includes(null) && new Set(seats).size === 4);
+  g.leave(0);
+  g.events.length = 0;
+  ride(c);
+  assert.deepEqual(g.s.players.map((p) => p.vehicle), seats.slice(1));
+  assert.ok(!g.events.some((e) => e.type === 'brought'));
+  assert.ok(g.join({ id: 0, name: '', character: 'raghav' }));
+  ride(c);
+  for (const p of g.s.players) {
+    assert.equal(p.vehicle, seats[p.id]);
+    assert.deepEqual(g.s.vehicles[p.vehicle!].occupants, [p.id]);
+  }
 });

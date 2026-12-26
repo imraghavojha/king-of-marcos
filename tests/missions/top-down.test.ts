@@ -1,3 +1,4 @@
+import { toWorld } from '../../src/shared/course.ts';
 import { gait } from '../../src/shared/gait.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -236,6 +237,17 @@ test('the half that leans takes everybody along, and nobody down with it, and no
       if (p === short && age > 9 && age < 18 && !hung) return dash;
       return {};
     });
+    const course = g.world.course!, { gaze } = course.state;
+    if (piece() < HANGS - 0.4) assert.ok(!gaze?.stands, 'stay with them while they cross');
+    if (piece() >= HANGS + 1.7 && piece() <= HANGS + 3.6) {
+      assert.ok(gaze?.on === 'half' && gaze.stands, 'follow it until it strikes');
+      assert.equal(g.s.objective?.target, null, 'no more steps towards the edge');
+      const eye = gaze.stands, hit = toWorld(course.pose(course.piece('half')), gaze.at);
+      // Check the line past the standing floors. The middle itself sinks into the street.
+      const d = hit.map((v, i) => v - eye[i]), length = Math.hypot(...d);
+      g.world.ray(...eye, d[0] / length, d[1] / length, d[2] / length, length);
+      assert.ok(g.world.distance >= length * 0.8, 'the standing tower hides the fall at ' + piece());
+    }
     if (age > 0) cuts += events.filter((e) => e.type === 'moved' || e.type === 'brought').length;
     if (g.s.players.some((p) => p.stunt?.kind === 'swept')) g.s.players.forEach((p) => p.stunt?.kind === 'swept' && drawn.add(p.id));
     if (g.s.players.some((p) => p.stunt?.kind === 'skid')) g.s.players.forEach((p) => p.stunt?.kind === 'skid' && slid.add(p.id));
@@ -246,6 +258,7 @@ test('the half that leans takes everybody along, and nobody down with it, and no
     if (age === 0) stairs ||= g.s.players.some((p) => floorOf(p) < 8);
     assert.ok(!events.some((e) => e.type === 'mission' && e.phase === 'restore'));
   }
+  assert.ok(!g.world.course!.state.gaze?.stands, 'the view comes back when the act ends');
   assert.ok(!stairs, 'no way past it before');
   assert.ok(over > last - 0.3 && over < 19.2, 'he got across on his own legs, at ' + over.toFixed(1));
   assert.ok(fetched.has(late.id), 'who was not there is fetched before it begins');

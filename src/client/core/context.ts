@@ -120,3 +120,9 @@ export interface ClientModule {
   reset?(broken: Record<number, number[]>, ctx: ClientContext): void;
   resize?(width: number, height: number, ctx: ClientContext): void;
 }
+
+/** The two ends of the interval used to draw players, vehicles and the army. */
+export function receiveSnapshot(ctx: Pick<ClientContext, 'snapshot' | 'previous'>, snapshot: Snapshot, rewound: boolean): void {
+  ctx.previous = rewound ? snapshot : ctx.snapshot ?? snapshot;
+  ctx.snapshot = snapshot;
+}

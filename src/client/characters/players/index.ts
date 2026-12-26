@@ -85,7 +85,7 @@ export class Body {
   constructor(id: number, state: PlayerState, person: Person, shared: Shared, rig: Rig, ctx: ClientContext) {
     this.id = id; this.rig = rig; this.flesh = new Hook(id, rig); this.character = state.character; this.animator = new Animator(rig); this.materials = personMaterials(shared, person, ctx.tier);
     this.shown = { state, position: [...state.position], yaw: state.yaw, pitch: state.pitch, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: true, cold: false, friend: null, watched: false };
-    this.group.name = `player:${id}`; this.mount.name = `weaponMount:${id}`;
+    this.group.name = `player:${id}`; this.group.userData.beam = () => this.animator.stunts.beam; this.mount.name = `weaponMount:${id}`;
     this.dress(person, wardrobe.look, ctx);
     ctx.scene.add(this.group, this.mount);
   }
@@ -310,7 +310,17 @@ export class Body {
     // The aim, seen from the seat.
     direction.set(-Math.sin(s.yaw) * Math.cos(s.pitch), Math.sin(s.pitch), -Math.cos(s.yaw) * Math.cos(s.pitch)).applyQuaternion(other.setFromRotationMatrix(this.seat).invert()); s.yaw = Math.atan2(-direction.x, -direction.z); s.pitch = Math.asin(clamp(direction.y, -1, 1)); return true;
   }
-  dispose(ctx: ClientContext) { ctx.scene.remove(this.group, this.mount); }
+  dispose(ctx: ClientContext) {
+    ctx.scene.remove(this.group, this.mount);
+    this.flesh.rest();
+    this.held.dispose(this.group);
+    this.worn.dispose(this.group);
+    for (const levels of this.shapes) for (const geometry of levels) geometry.dispose();
+    this.skeleton.dispose();
+    // Textures belong to the cached person and the shared wardrobe.
+    const { cloth, skin, limb, hair, brow, glass } = this.materials;
+    for (const material of [cloth, skin, limb, hair, brow, glass]) material.dispose();
+  }
 }
 
 export function create(): ClientModule & { bodies: Map<number, Body> } {
@@ -330,7 +340,7 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
       // Every few frames is often enough to know whether anyone dangerous is about.
       if (--look <= 0) { look = 12; danger = 99; const e = now.soldiers, m = now.players[0]; for (let i = 0; i < e.count; i++) { if (e.anim[i] === DEATH || !m) continue; const d = Math.hypot(e.x[i] - m.position[0], e.z[i] - m.position[2]); if (d < danger) danger = d; } }
       for (const p of now.players) {
-        const mine = ctx.local && p.id === ctx.transport.playerId, body = bodies.get(p.id); seen.add(p.id);
+        const mine = ctx.local && p.id === ctx.transport.playerId, body = currentBody(ctx, p); seen.add(p.id);
         if (!body) { if (!waiting.has(p.id)) void want(ctx, p); continue; }
         const s = body.shown;
         if (mine) {
@@ -341,7 +351,7 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
           // During a scene the camera is somewhere else.
           if (ctx.film?.active) { s.yaw = l.yaw; s.pitch = l.pitch; }
         } else {
-          const old = ctx.previous?.players.find((q) => q.id === p.id) ?? p, t = ctx.alpha; s.state = p; for (let i = 0; i < 3; i++) s.position[i] = old.position[i] + (p.position[i] - old.position[i]) * t; s.yaw = old.yaw + wrap(p.yaw - old.yaw) * t; s.pitch = old.pitch + (p.pitch - old.pitch) * t; s.zoom = ease(s.zoom, p.aiming ? 1 : 0, 14, dt);
+          const old = ctx.previous?.players.find((q) => q.id === p.id && q.character === p.character) ?? p, t = ctx.alpha; s.state = p; for (let i = 0; i < 3; i++) s.position[i] = old.position[i] + (p.position[i] - old.position[i]) * t; s.yaw = old.yaw + wrap(p.yaw - old.yaw) * t; s.pitch = old.pitch + (p.pitch - old.pitch) * t; s.zoom = ease(s.zoom, p.aiming ? 1 : 0, 14, dt);
         }
         s.lowered = !!now.weaponsLowered || !!p.unarmed; body.mount.userData.empty = !!p.unarmed; s.safe = danger > 26; s.cold = ctx.environment.hour < 9.5 || ctx.environment.hour > 18.5 || ctx.environment.snow > 0.1 || ctx.environment.weather === 'lightSnow'; s.friend = null; let near = 4.2;
         for (const [id, other] of bodies) { if (id === p.id || other.shown.state.stance === 'dead') continue; const o = other.shown.position, far = Math.hypot(o[0] - s.position[0], o[2] - s.position[2]); if (far < near) { near = far; const e = other.animator.pose.p; s.friend = heads[p.id & 3]; s.friend[0] = o[0]; s.friend[1] = o[1] + e[16] + 0.05; s.friend[2] = o[2]; const k = other.animator.gesture?.kind; s.watched = k === 'look' || k === 'nod'; } }
@@ -365,3 +375,14 @@ const frustum = new THREE.Frustum(), lens = new THREE.Matrix4(), ball = new THRE
 function inView(ctx: ClientContext, body: Body): boolean { const p = body.shown.position; ball.center.set(p[0], p[1] + 0.9, p[2]); return frustum.setFromProjectionMatrix(lens.multiplyMatrices(ctx.camera.projectionMatrix, ctx.camera.matrixWorldInverse)).intersectsSphere(ball); }
 const EULER = new THREE.Euler(), DEATH = ANIMS.indexOf('death'), ABOVE = ANIMS.indexOf('attackHigh'), BLOWS = [ABOVE, ANIMS.indexOf('attackLow'), ANIMS.indexOf('thrust')];
 export type { Vec3 };
+
+export function currentBody(ctx: ClientContext, p: Pick<PlayerState, 'id' | 'character'>): Body | undefined {
+  const body = bodies.get(p.id);
+  // A leave and join can share one server tick. There need not be an empty frame.
+  if (body && body.character !== p.character) {
+    body.dispose(ctx);
+    bodies.delete(p.id);
+    return undefined;
+  }
+  return body;
+}

@@ -56,6 +56,7 @@ export class PlantBatch {
   private readonly capacity: number; private readonly picked: Int32Array; private readonly bucketOf: Int32Array; private readonly fades: Float32Array; private readonly modes: Uint8Array; private readonly fill: Int32Array;
   private readonly frustum = new THREE.Frustum(); private readonly m = new THREE.Matrix4(); private readonly sphere = new THREE.Sphere(); private readonly bounds = new THREE.Box3();
   /** Share of the full range at which small plants still show. */
+  crowns = new Float32Array(0);
   private readonly sight: Float32Array;
   /** Trees that make room for the lens, by their row, and how far each has gone, 0 to 1. Only the player's own picture knows of it; the shadow stays. */
   readonly gone = new Map<number, number>();
@@ -67,7 +68,11 @@ export class PlantBatch {
   leavesNear(x: number, y: number, z: number, visit: (row: number, inside: 0 | 1 | 2) => void): void {
     const { data } = this.instances, { variants } = this.plants;
     for (const [cells, reach] of [[this.trees, 9], [this.low, 3]] as const) for (const c of cells.within(x, z, reach)) for (let i = cells.start[c]; i < cells.end[c]; i++) {
-      const r = i * 8, size = data[r + 4], v = variants[data[r + 7]]; if (!(size > 0) || v.boundHeight < LOW || (cells === this.trees && this.damage.slotOf[i])) continue; const away = Math.hypot(data[r] - x, data[r + 2] - z) / size, high = (y - data[r + 1]) / data[r + 5]; if (away > v.boundRadius + 1 || high < -0.5 || high > v.boundHeight + 1) continue; visit(i, this.leafage.at(data[r + 7], away, high));
+      const r = i * 8, size = data[r + 4], v = variants[data[r + 7]]; if (!(size > 0) || v.boundHeight < LOW || (cells === this.trees && this.damage.slotOf[i])) continue;
+      // Leafage stores model-space rings. Undo the same crown lift used for drawing.
+      const inv = this.crowns[i], height = y - data[r + 1];
+      const away = Math.hypot(data[r] - x, data[r + 2] - z) / size;
+      const high = (inv ? (height - 2.95) / (1 - 2.95 * inv) : height) / data[r + 5]; if (away > v.boundRadius + 1 || high < -0.5 || high > v.boundHeight + 1) continue; visit(i, this.leafage.at(data[r + 7], away, high));
     }
   }
   private readonly leafage: Leafage;
@@ -200,7 +205,7 @@ export class PlantBatch {
     const order = main ? this.nearFirst(n) : null;
     for (let q = 0; q < n; q++) {
       const j = order ? order[q] : q, i = this.picked[j] * 8, o = (base + this.fill[this.bucketOf[j]]++) * FLOATS;
-      for (let e = 0; e < 7; e++) out[o + e] = data[i + e]; out[o + 7] = 0; out[o + 8] = this.modes[j] ? this.modes[j] - 1 : 0; out[o + 9] = this.fades[j];
+      for (let e = 0; e < 7; e++) out[o + e] = data[i + e]; out[o + 7] = this.crowns[this.picked[j]] ?? 0; out[o + 8] = this.modes[j] ? this.modes[j] - 1 : 0; out[o + 9] = this.fades[j];
     }
     if (n) { this.buffer.addUpdateRange(base * FLOATS, n * FLOATS); this.buffer.needsUpdate = true; }
     if (main) { this.stats.instances = n; this.stats.triangles = triangles; }

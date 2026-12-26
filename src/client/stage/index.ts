@@ -5,7 +5,7 @@ import { drawn } from '../core/leaves.ts';
 import { render, type LocalLight } from '../render/api.ts';
 import { vehicles } from '../vehicles/api.ts';
 import { reach } from './reach.ts';
-import { shoulderPose } from './carry.ts';
+import { beamPose, shoulderPose, slungPose } from './carry.ts';
 import { Canopy } from './canopy.ts';
 import { loadTransport, transport } from './transport.ts';
 import { painted, piece } from './kit.ts';
@@ -22,7 +22,8 @@ import { river } from './river.ts';
 import { workshops } from './workshops.ts';
 import { build, isThing } from './things/index.ts';
 import * as small from './small.ts';
-import { bore, sprite } from './sprites.ts';
+import { sprite } from './sprites.ts';
+import { bore, crest, gush, sparse } from './flood.ts';
 import { Shock } from './shock.ts';
 import { Sift } from './sift.ts';
 import { around } from './folk/mind.ts';
@@ -65,7 +66,7 @@ function drop(item: Item) {
 }
 function make(n: Note, signature: string): Item {
   if (n.model === 'spring') return { signature, seen: 0, object: spring(n.key === 'otherSide') };
-  if (n.model === 'bore') return { signature, seen: 0, object: bore() };
+  if (n.model === 'bore' || n.model === 'crest' || n.model === 'gush') return { signature, seen: 0, object: n.model === 'bore' ? bore() : n.model === 'crest' ? crest() : gush() };
   if (n.model === 'torchFire' || n.model === 'flame' || n.model === 'steam' || n.model === 'fume' || n.model === 'spume' || n.model === 'silt') return { signature, seen: 0, object: sprite(n.model) };
   if (isThing(n.model)) return { signature, seen: 0, object: build(n.model) };
   if (n.model === 'sedan') return { signature, seen: 0, object: transport(n.model) };
@@ -226,6 +227,7 @@ export function create(): ClientModule & { film(id: string): void } {
     if (!obj) return;
     if (n.model === 'flag') obj.visible = (x - eye.x) ** 2 + (z - eye.z) ** 2 > 2.4 ** 2 || Math.abs(eye.y - y) > 3.62;
     obj.position.set(x, y + (car?.offset ?? 0), z);
+    if (n.clear) obj.visible = (x - eye.x) ** 2 + (y - eye.y) ** 2 + (z - eye.z) ** 2 > n.clear ** 2;
     // Survey heights on the open road may sit below the current terrain pack.
     if (ctx.level && n.ground) {
       const floor = ctx.level.world.groundHeight(x, z, y + 0.65);
@@ -234,7 +236,7 @@ export function create(): ClientModule & { film(id: string): void } {
     obj.rotation.set(n.pitch ?? 0, n.yaw, n.roll ?? 0, 'YXZ');
     if (n.carrier !== undefined) {
       const carrier = ctx.snapshot?.players.find((p) => p.id === n.carrier);
-      if (carrier) shoulderPose(ctx, carrier, obj);
+      if (carrier) (n.hugged ? beamPose : n.slung ? slungPose : shoulderPose)(ctx, carrier, obj);
     }
     if (!item.actor) {
       obj.scale.setScalar(n.size ?? 1);
@@ -300,7 +302,7 @@ export function create(): ClientModule & { film(id: string): void } {
       for (const kind of ['torchFire', 'flame', 'steam', 'fume', 'spume', 'silt'] as const) early.push(sprite(kind));
       // The wreck is a big thing: made in the moment it sinks, it stops the picture for half a second.
       if (day === 5) early.push(spring(true), spring(false), build('glassWreck'), build('deepBack'));
-      if (day === 7) early.push(bore());
+      if (day === 7) { sparse(ctx.tier === 'low'); early.push(bore(), crest(), gush()); }
       render.prepare(...early);
       const things = small.load(ctx);
       await Promise.all([

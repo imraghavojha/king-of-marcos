@@ -26,7 +26,7 @@ import { bits, Crowd } from './crowd.ts';
 import { dressUp, PartFlag } from './outfit.ts';
 import { FIRST_LIFE, Man, pose, seatOf, type SoldierPose } from './march.ts';
 import { MORE, armed, gestured, type Hands } from '../../stage/gestures.ts';
-import { casts, charges, crosses, Gone, HALF, HOLDS, INSIDE, parts, stands, struck, TAKES } from '../../core/near.ts';
+import { arm, casts, CHARGE, crosses, Gone, HALF, HOLDS, HORSE, INSIDE, over, parts, stands, struck, TAKES, touches } from '../../core/near.ts';
 
 export const CrowdPose = {
   snapshot: 0,
@@ -298,13 +298,21 @@ export class Army implements ClientModule {
   /** 0 to 1: a man goes away, wholly and within 0.15 s, when he fills the lens or hides the player. */
   private readonly gone = new Gone<Man>();
   private between(m: Man, ctx: ClientContext, dt: number) {
-    const me = ctx.local, eye = ctx.camera.position; if (!me || ctx.film?.active) return 0;
+    const me = ctx.local, eye = ctx.camera.position;
+    if (!m.alive) {
+      // His body may rest on a ledge well above the place where he died. Use the drawn joints.
+      // Even a cut straight into the hood must clear it on the first picture.
+      const distance = ([x, y, z]: readonly number[]) => Math.hypot(x - eye.x, y - eye.y, z - eye.z);
+      const far = Math.min(distance(m.head), distance(m.chest));
+      return Math.max(0, Math.min(1, (1.05 - far) / 0.45));
+    }
+    if (!me || ctx.film?.active) return 0;
     // He drives: the lens goes past people as fast as the car, so they go sooner, and only for the lens itself.
     if (me.state.vehicle !== null) { const { position: p, velocity: v } = me.state, far = stands([eye.x, eye.y, eye.z], [p], m.position, m.yaw, m.unit === 10 ? 'dog' : m.flags & 8 || m.outfit.look.mount ? 'rider' : 'man').far; return this.gone.ask(m, far - TAKES * Math.hypot(v[0] - m.vx, v[2] - m.vz), dt); }
     const { far, hides, now } = crosses([eye.x, eye.y, eye.z], parts(me), m.position, m.yaw, m.unit === 10 ? 'dog' : m.flags & 8 || m.outfit.look.mount ? 'rider' : 'man', !!me.down?.falls, m.vx, m.vz);
     const lies = this.atLens(m, ctx);
-    // The horse that hit him, one he lies beside and one that is about to run into him: never gone, half clear at most.
-    if (m.unit !== 10 && (m.flags & 8 || m.outfit.look.mount)) { const hips = me.down?.hips ?? [0, 1, 0], near = Math.hypot(m.position[0] - me.position[0] - hips[0], m.position[2] - me.position[2] - hips[2]) - 0.8, it = !!me.hit && !me.hit.car && me.hit.id === m.id; if (it || (!lies && (struck(me.down?.falls, near) || charges(m.position, m.vx, m.vz, me.position)))) return this.gone.ask(m, far < INSIDE ? 0 : 9, dt, now, 0, HALF); }
+    // The horse that is about to run into him stays whole until the two are apart: the lens goes aside for it. The one that hit him, and one he lies beside: never gone, half clear at most.
+    if (m.unit !== 10 && (m.flags & 8 || m.outfit.look.mount)) { const hips = me.down?.hips ?? [0, 1, 0], near = Math.hypot(m.position[0] - me.position[0] - hips[0], m.position[2] - me.position[2] - hips[2]) - 0.8, it = !!me.hit && !me.hit.car && me.hit.id === m.id; if ((it && me.hit!.whole) || touches(m.position, m.yaw, HORSE, [m.vx, 0, m.vz], me.position, me.state.velocity, arm(m.anim)) < CHARGE) return this.gone.ask(m, it && me.hit!.met && over([eye.x, eye.y, eye.z], m.position, m.yaw, m.vx - me.state.velocity[0], m.vz - me.state.velocity[2]) ? 0 : 9, dt); if (it || (!lies && struck(me.down?.falls, near))) return this.gone.ask(m, far < INSIDE ? 0 : 9, dt, now, 0, HALF); }
     // Whoever has gone stays gone for a moment, or a soldier on the border flashes up for three pictures.
     return this.gone.ask(m, far, dt, hides || lies, me.down?.falls || lies ? 0.5 : HOLDS);
   }
@@ -500,7 +508,7 @@ export class Army implements ClientModule {
         m.seatZ = m.alive ? m.shiftZ : 0;
         // Whoever stands between the lens and the player goes, or a crowd hides the one it is about.
         // One share for all of him: his horse goes with him, what he holds, and the shadow (it lay on the boot of a car, and nobody stood there).
-        m.veil = m.alive && m.distance < 6 ? this.between(m, ctx, dt) : 0; if (m.veil) this.leaving.push(m);
+        m.veil = m.distance < 6 ? this.between(m, ctx, dt) : 0; if (m.veil) this.leaving.push(m);
         if (engine || m.unit === 10 || m.flags & 8 || outfit.look.mount) {
           const dog = m.unit === 10;
           let animated = false;
@@ -530,6 +538,7 @@ export class Army implements ClientModule {
         // Two who quarrel (src/sim/pastime.ts, duo.ts) have eyes for nobody else.
         if ((seat === MORE.argue || seat === MORE.answer) && m.distance < 16 && m.turned < this.time + 0.3) this.quarrel(m, seat === MORE.argue ? MORE.answer : MORE.argue, v);
         if (!c) {
+          if (!m.alive && m.veil >= 0.5) continue;
           if (this.gl!.available(m)) {
             if (outfit.look.unit === 'manAtArms' || outfit.look.unit === 'porter') m.shield = mask;
             this.gl!.add(m, ctx, dt, this.time, fresh, seat);
@@ -621,6 +630,9 @@ export class Army implements ClientModule {
           });
         }
         if (m.physics || (!m.alive && m.frozen)) {
+          // No pose command writes the fade for a sleeping or physical body.
+          const mask = Math.round(m.veil * 255);
+          if (outfit.dress[60] !== mask) { outfit.dress[60] = mask; c.redress(m.slot, 60, 61); }
           // A living man with a body: his clips go on, only nobody draws them.
           if (m.alive && this.bodies) pose(this.bodies.spare, m, 0, ctx, dt, this.time, fresh, near, seat);
           m.drawn = this.frame;

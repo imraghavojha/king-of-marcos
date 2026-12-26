@@ -219,8 +219,9 @@ function givesUp(c: C) {
   const g = host(c), a = g.s.army, v = a.view, mine = new Set([...FIRES.keys()].map(fire).concat(SEEKERS.map((_, k) => seeker(k)), RIDERS, BEHIND, ABOVE, DOGS, c.counters.spared === undefined ? [] : 'champion').map((id) => a.groups.indexOf(id)));
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && !mine.has(a.group[i]) && c.players.some((p) => flat(p.position, where(c, i)) < 150)) pose(g, i, 'flee');
   // And once nobody can see them they are gone.
-  const flees = 7;
-  if (c.tick % 30 === 0) for (let i = v.count - 1; i >= 0; i--) if (a.hp[i] > 0 && v.pose[i] === flees && !mine.has(a.group[i]) && unseen(c, where(c, i))) g.runtime.retire(v.id[i]);
+  // So is whoever still waits outside the ring for a round that never came (waits.ts), the Champion on his horse among them.
+  const flees = 7, waits = (i: number) => /^(wait\/|champion$)/.test(a.groups[a.group[i]] ?? '');
+  if (c.tick % 30 === 0) for (let i = v.count - 1; i >= 0; i--) if (a.hp[i] > 0 && (v.pose[i] === flees || waits(i)) && !mine.has(a.group[i]) && unseen(c, where(c, i))) g.runtime.retire(v.id[i]);
 }
 /** Nobody of them would notice if he were not there any more: too far, or a wall in between, or behind their backs. */
 const unseen = (c: C, at: Vec3, near = 45) => { const d = Math.min(...c.players.map((p) => flat(p.position, at))); return d > 62 || (d > near && hidden(host(c), ...at)); };
@@ -324,6 +325,18 @@ function slowest(c: C) {
 }
 /** Those with a place in the row, front to back. The lame one first, so that nobody loses him. */
 const row = (c: C) => { const us = members(c).filter((id) => rides(c, id) === undefined), s = sleeps(c), l = limps(c); return us.filter((id) => id !== s || (!us.includes(bears(c)!) && !laid(c))).sort((a, b) => Number(b === l) - Number(a === l)); };
+/** Out of whoever stood there before him, a hand's breadth in a step. */
+function stepsOut(c: C, h: { position: Vec3 }, k: number, others: Vec3[]) {
+  const w = host(c).world, [x, y, z] = h.position, o = others.find((q) => Math.hypot(q[0] - x, q[2] - z) < 0.6);
+  if (!o) return;
+  const away = Math.hypot(x - o[0], z - o[2]) > 0.01 ? Math.atan2(x - o[0], z - o[2]) : k * 2.4;
+  for (const turn of [0, 0.8, -0.8, 1.6, -1.6]) {
+    const X = x + Math.sin(away + turn) * 0.04, Z = z + Math.cos(away + turn) * 0.04, Y = w.groundHeight(X, Z, y + 0.4);
+    if (Math.abs(Y - y) >= 0.3 || w.blocked(X, Y, Z, 0.25, 1.6)) continue;
+    h.position = [X, Y, Z];
+    return;
+  }
+}
 function people(c: C) {
   const n = c.counters, g = host(c);
   joins(c);
@@ -379,10 +392,17 @@ function people(c: C) {
     const h = c.person(id)!;
     if (climbsOut(c, id)) return;
     const back = Math.floor(k / 2) * 1.15 + 0.2, base = along(c, n['rd/at'] - back / STEP), next = along(c, n['rd/at'] - back / STEP + 1.5);
-    const d = Math.max(0.01, flat(base, next)), side = (k % 2 ? 0.45 : -0.45) * (walkers.length > 1 ? 1 : 0), to: Vec3 = towardsCar(c, id) ?? (d < 0.05 ? base : [base[0] + ((next[2] - base[2]) / d) * side, base[1], base[2] - ((next[0] - base[0]) / d) * side]);
+    const d = Math.max(0.01, flat(base, next)), side = (k % 2 ? 0.45 : -0.45) * (walkers.length > 1 ? 1 : 0), car = towardsCar(c, id), to: Vec3 = car ?? (d < 0.05 ? base : [base[0] + ((next[2] - base[2]) / d) * side, base[1], base[2] - ((next[0] - base[0]) / d) * side]);
     const far = flat(h.position, to), errand = g.s.errands[id];
     if (why === 'down' || why === 'fear') { h.mode = 'hide'; h.hideAt = [...h.position]; delete g.s.errands[id]; return; }
     if (h.mode !== 'wait') h.mode = 'wait';
+    // The trail is still too short for him: all of them would have the same place, its first step. He stands where he is, near it, and in nobody.
+    // Not further off than he can make good: whoever is five metres behind walks on an errand, slower than the row.
+    if (!car && n['rd/at'] - back / STEP < Math.max(0, n['rd/n'] - KEPT + 1) && flat(h.position, base) < Math.min(3.5, 0.8 + back) && Math.abs(h.position[1] - base[1]) < 1.2) {
+      if (errand) delete g.s.errands[id];
+      stepsOut(c, h, k, walkers.slice(0, k).map((q) => c.person(q)!.position));
+      return;
+    }
     // Still on the way out of the building, or left behind somewhere.
     if (far > 5 && Math.abs(h.position[1] - to[1]) < 40) { if (!errand || (c.tick + k * 7) % 45 === 0) c.act({ person: id, to, pace: far > 12 ? 'run' : 'walk' }); return; }
     if (errand) delete g.s.errands[id];

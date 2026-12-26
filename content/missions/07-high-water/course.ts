@@ -131,8 +131,8 @@ export const course: CourseDef = {
   // They have put two shields up on the roof of the river centre, tide.ts. Those never move.
   pieces: [wagon, mast, ...bridge, ways, raft, ...SCREENS.map((at, k): Piece => ({ id: 'screen' + k, at, yaw: SCREEN_YAW, keys: [], blocks: [wood([0, 0.8, 0], [0.56, 0.8, 0.05]), wood([0, 0.45, 0.16], [0.5, 0.05, 0.1])] }))],
   lines: [
-    { id: 'wave', kind: 'sweep', points: way, speed: RIDE, width: 1.6 },
-    { id: 'ashore', kind: 'sweep', points: ashore, speed: 5, width: 0.8 },
+    { id: 'wave', kind: 'sweep', points: way, speed: RIDE, width: 1.6, afloat: true },
+    { id: 'ashore', kind: 'sweep', points: ashore, speed: 5, width: 0.8, afloat: true },
   ],
   // The torn end of the ramp. Whoever jumps short has it in his hands, and the ranger lies on the planks above him.
   edges: [{ id: 'ramp', on: 'ramp', a: [-2.6, 0, -1.6], b: [-2.6, 0, 1.6], out: [-1, 0], hand: 'ranger', reach: 2.2 }],

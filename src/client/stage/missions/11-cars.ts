@@ -1,7 +1,8 @@
 import * as T from 'three/webgpu';
-import { Course, toWorld, type Pose } from '../../../shared/course.ts';
+import { Course, type Pose } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { at as rides, garage, HOUSE_YAW, STOREYS, uv } from '../../../../content/missions/11-last-mile/garage.ts';
+import { drawnAt } from '../../world/buildings/carry.ts';
 import { vehicles } from '../../vehicles/api.ts';
 import { Mood } from '../../vehicles/parked.ts';
 import { clamp, type Frame } from '../score.ts';
@@ -29,7 +30,7 @@ export const CARS: Left[] = [
   { model: 'midsize20', u: 62.6, v: -12.4, y: Y3, turn: 0.03, on: 'deck3a', slides: 2.6 },
   { model: 'suv00', u: BAY(12), v: -17.3, y: Y3, turn: OUT, on: 'deck3a', slides: 4.5 },
 ];
-const course = new Course(garage), still = course.state, ONE = new T.Vector3(1, 1, 1), q = new T.Quaternion(), m = new T.Matrix4(), e = new T.Euler();
+const course = new Course(garage), ONE = new T.Vector3(1, 1, 1), q = new T.Quaternion(), m = new T.Matrix4(), e = new T.Euler();
 const matrix = (p: Pose, to: T.Matrix4) => to.set(p.r[0], p.r[3], p.r[6], p.p[0], p.r[1], p.r[4], p.r[7], p.p[1], p.r[2], p.r[5], p.r[8], p.p[2], 0, 0, 0, 1);
 const homes = CARS.map((c) => new T.Matrix4().compose(new T.Vector3(...uv(c.u, c.v, c.y + 0.02)), q.setFromEuler(e.set(0, HOUSE_YAW + c.turn, 0)), ONE).clone());
 /** Second of the ride at which the front corner of the truck is level with the mirror of the one it strikes. */
@@ -39,21 +40,28 @@ const since = (f: Frame, piece: string) => { const s = f.s.course?.starts[course
 
 export function cars(f: Frame) {
   const eye = f.s.players[0]?.position, near = !!eye && Math.hypot(eye[0] - uv(30, 0, 0)[0], eye[2] - uv(30, 0, 0)[2]) < 220 && !!f.s.course;
-  course.state = f.s.course ?? still;
   const ride = since(f, 'truck') / 30, struck = ride > PASSES;
   CARS.forEach((c, n) => {
     const key = 'garage/' + n, age = c.on ? since(f, c.on) / 30 : -1;
     if (!near || (c.gone !== undefined && age > c.gone)) { vehicles.left.delete(key); return; }
     let car = vehicles.left.get(key);
-    if (!car) vehicles.left.set(key, (car = { model: c.model, seed: 1100 + n * 37, mood: c.mood ?? 0, body: homes[n].clone(), dry: c.y < Y3 }));
+    if (!car) {
+      const body = homes[n].clone(), piece = c.on;
+      car = { model: c.model, seed: 1100 + n * 37, mood: c.mood ?? 0, body, dry: c.y < Y3 };
+      // Vehicles update before the stage. Read the current floor here, when the vehicle pass asks for it.
+      if (piece) car.place = (ctx) => {
+        body.copy(homes[n]);
+        const floor = ctx.level?.world.course;
+        if (!floor) return;
+        const i = floor.piece(piece), start = floor.state.starts[i], tick = drawnAt(ctx, floor);
+        if (!start || tick <= start) return;
+        body.premultiply(matrix(floor.poseAt(i, start), m).invert());
+        if (c.slides) { const k = clamp(((tick - start) / 30 - 0.7) / 1.9); body.premultiply(m.makeTranslation(c.slides * k * k, 0, 0)); }
+        body.premultiply(matrix(floor.poseAt(i, tick), m));
+      };
+      vehicles.left.set(key, car);
+    }
     if (c.strikes !== undefined) car.struck = struck ? [1.0, 0.95, -0.55] : undefined;
-    if (!c.on || age <= 0) { car.body.copy(homes[n]); return; }
-    // Where the deck was, and where it is: the same step for whatever stands on it. When it folds, everything on it rolls down into the fold.
-    const i = course.piece(c.on), start = f.s.course!.starts[i];
-    matrix(course.poseAt(i, start), m).invert();
-    car.body.copy(homes[n]).premultiply(m);
-    if (c.slides) { const k = clamp((age - 0.7) / 1.9); car.body.premultiply(m.makeTranslation(c.slides * k * k, 0, 0)); }
-    car.body.premultiply(matrix(course.poseAt(i, f.s.tick), m));
   });
   if (!near) return;
   // Its mirror, and glass.

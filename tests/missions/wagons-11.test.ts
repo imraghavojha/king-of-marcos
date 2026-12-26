@@ -97,6 +97,12 @@ test('up the middle of the street they shoot, and behind the wagon and in the ga
   const h = start(), quiet = [...run(h, 8, { at: [...COVER] as Vec3 }), ...run(h, 5, { at: spot(28, 1, -1) })];
   assert.equal(said(quiet, 'wall/volley'), 0);
 });
+test('alone nobody on the wall shoots while he has his air after a fall', () => {
+  const h = start();
+  h.s.counters['air/until'] = h.s.time + 240;
+  assert.equal(said(run(h, 7.5, { at: spot(1, -15) }), 'wall/volley'), 0);
+  assert.ok(said(run(h, 5, { at: spot(1, -15) }), 'wall/volley') >= 1, 'and then they do again');
+});
 test('through the gardens, crouched, nobody notices, and one slap opens the wall', () => {
   const g = start();
   for (const at of [spot(18, -22, -0.7), spot(23.5, -12, -0.8), spot(28, 1, -1), spot(33, 3, -1), spot(33, 15, -1), spot(27, 26, -0.9)]) assert.equal(said(run(g, 3, { at, buttons: Button.crouch }), 'camp/alarm'), 0);

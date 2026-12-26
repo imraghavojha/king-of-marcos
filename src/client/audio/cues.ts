@@ -60,7 +60,7 @@ const RULES: [RegExp, ...Hit[]][] = [
   [/^bed\/drum|^stage\/drum|^play\/drum/, ['drum.household', 3, 0, OPEN]], [/^drum\/stops|^crowd\/scatter|^square\/scatter/, ['crowd.break', 1, 0, OPEN], ['shield.clack', 3, 0.3], ['shield.clack', 1, 0.8]], [/^square\/bell/, ['bell.church', 2, 0, DUCT], ['bell.church', 2, 2.6, DUCT], ['bell.church', 2, 5.2, DUCT], ['bell.church', 2, 7.8, DUCT]],
   [/^interval\/bell/, ['coins', 0], ['bell.church', -18, 0.1]], [/^house\/restless/, ['crowd.murmur.large', -4]], [/^play\/deaths/, ['body.fall', -2], ['body.fall', -3, 0.6], ['body.fall', -2, 1.3], ['body.fall', -4, 1.7]], [/^fly\/fall/, ['cloth.snap', 2], ['shelf.fall', 4, 0.35]],
   [/^weight\/land|^rig\/weight/, ['shelf.fall', 7], ['plate.fall', 4, 0.04], ['rubble.trickle', 0, 0.5]], [/^deck\/jam/, ['break.metal', 2], ['shelf.creak', 4, 0.3]], [/^trap\//, ['shelf.fall', 1]], [/^herald\/parry/, ['blade.clash', 5]], [/^pit\/dust|^kellam\/warn/, ['rubble.trickle', 2], ['shelf.creak', 5, 0.4]],
-  [/^stone\/loose|^sling$/, ['treb.release', -2, 0, OPEN]], [/^stone\/hit/, ['blast.boulder', 0, 0, OPEN], ['light.break', -4, 0.3]], [/^kellam\/fall/, ['collapse.start', 3, 0, OPEN], ['collapse.fall', 5, 0.7, OPEN], ['collapse.settle', 2, 4, OPEN]], [/^nine\/knock/, ['knock', 5, 0, URGENT], ['knock', 5, 0.5, URGENT], ['knock', 5, 1, URGENT]],
+  [/^stone\/loose|^sling$/, ['treb.release', -2, 0, OPEN]], [/^stone\/hit/, ['blast.boulder', 0, 0, OPEN], ['light.break', -4, 0.3]], [/^kellam\/fall/, ['collapse.start', -2, 0, OPEN], ['collapse.fall', -6, 0.7, OPEN], ['collapse.settle', -3, 4, OPEN]], [/^nine\/knock/, ['knock', 5, 0, URGENT], ['knock', 5, 0.5, URGENT], ['knock', 5, 1, URGENT]],
   [/\/crack$|^lobby\/pillars/, ['break.masonry', 0], ['rubble.trickle', 2, 0.4]], [/^sling\/cut/, ['hook.bite', 3], ['break.wood', 2, 0.2]], [/^saloon\/glass/, ['supper', -2]], [/^ram\/blow/, ['ram.hit', 5], ['break.drywall', 2, 0.05], ['break.glass', -3, 0.3]], [/^ladder\/.*topple/, ['ladder.set', 4], ['splash.big', -8, 0.5]],
   [/^dam\/(groan|creak)/, ['collapse.start', 3, 0, OPEN]], [/^dam\/(leak|brace)/, ['break.wood', 0], ['splash.big', -4, 0.3]], [/^dam\/|^wave\/front/, ['dam.break', 6, 0, DUCT], ['break.wood', 6, 0.1], ['collapse.fall', 3, 0.5, OPEN]], [/^wave\/after|^court\/water/, ['splash.big', -3]],
   [/^wave\/birds/, ['crow', 6], ['crow', 4, 0.7]], [/^river\/sound/, ['splash.big', -14]], [/^storm\/gutters/, ['splash.big', -12]], [/tower.*(fall|collapse|down|lean)|collapse/, ['collapse.start', 4, 0, OPEN], ['collapse.fall', 5, 1.6, OPEN], ['collapse.settle', 2, 5.5, OPEN]],
@@ -96,6 +96,7 @@ export class Cues {
   private speech: Speech[] = [];
   private lines: Extract<SimEvent, { type: 'line' }>[] = [];
   private busy = 0;
+  private towerAt = -1;
   private speakFrom = 0; private speakUntil = 0;
   private horn: Vec3 | 'somewhere' | null = null; private first = false; private calledUntil = 0;
   private kitchenUntil = 0;
@@ -103,7 +104,7 @@ export class Cues {
   constructor(scene: Scene) { this.scene = scene; }
   /** What goes on until it is ended: saws, brushes, a wheel (`bed` in signals.ts). */
   private beds = new Map<string, { hit: Hit; at: Vec3; until: number; where?: () => Vec3 }>();
-  reset() { this.beds.clear(); this.speech = []; this.lines = []; this.kitchenUntil = this.busy = this.speakUntil = this.hushUntil = this.calledUntil = 0; this.horn = null; }
+  reset() { this.towerAt = -1; this.beds.clear(); this.speech = []; this.lines = []; this.kitchenUntil = this.busy = this.speakUntil = this.hushUntil = this.calledUntil = 0; this.horn = null; }
   /** How far everything else steps back right now, in decibels. */
   get duck() { const t = this.scene.mixer.now; return t < this.kitchenUntil || (t >= this.hushFrom && t < this.hushUntil) ? 15 : t < this.calledUntil ? 6 : t < this.scene.calls.until ? 5 : 0; }
   /** One of the special ones is being announced. */
@@ -133,7 +134,11 @@ export class Cues {
     if (told.bed) this.beds.set(name, { hit: told.bed, at: place ?? spot(scene, told, part, name), until: scene.mixer.now + (told.for ?? 10), where: told.follows && !place ? () => spot(scene, told, part, name) : undefined });
     // Below zero: first the sound itself, then nothing for that long.
     if (told.hush) { if (told.hush > 0) this.hush(told.hush); else this.hush(-told.hush, 1.3); }
-    if (told.hits) this.ring(told.hits.map(([id, ...rest]) => [fill(id), ...rest]), place ?? spot(scene, told, part, name));
+    if (told.hits) {
+      // His stick guides the player every 17 ticks. Vary the pressure, never the beat or its position.
+      const trim = name === 'fire/taps' ? ((scene.ctx.snapshot?.tick ?? 0) % 7) * 0.25 : 0;
+      this.ring(told.hits.map(([id, db = 0, ...rest]) => [fill(id), db - trim, ...rest]), place ?? spot(scene, told, part, name));
+    }
     return true;
   }
 
@@ -162,6 +167,13 @@ export class Cues {
     const hits = this.find(name); if (hits) this.ring(hits, position);
   }
   private find(name: string) {
+    // Reaching the crown may clear three storeys together. The physical panels
+    // still land independently, but they share one long collapse and settling tail.
+    if (name.startsWith('kellam/fall/')) {
+      const now = this.scene.mixer.now;
+      if (now - this.towerAt < 0.85) return null;
+      this.towerAt = now;
+    }
     let hits = this.known.get(name);
     if (hits === undefined) { const rule = RULES.find(([test]) => test.test(name)); this.known.set(name, (hits = rule ? (rule.slice(1) as Hit[]) : null)); }
     return hits;
@@ -220,10 +232,13 @@ export class Cues {
       const [x, y, z] = (e.speaker !== 'player' && at?.position) || speaker?.position || [mixer.ear.x + mixer.ear.fx * 3, mixer.ear.y, mixer.ear.z + mixer.ear.fz * 3];
       // Whose turn it is has been settled in core/turns.ts. Only somebody who shouts comes into another's sentence. The mixer waits for a line that is still being decoded.
       // What the other side says to itself further off is theirs: dull, and more of the room than of the man. You may guess at it.
-      const theirs = speaker || own || !at?.position || !this.scene.host.secret || mixer.distance(x, y, z) < 7 ? 0 : FAR;
+      // The student calls across the burning ring and the friend warns about the breakers.
+      // Both address us even if the guards have not yet noticed the players.
+      const guide = key === 'line.student.up-here-up-come-on' || key === 'line.dhruv.lights-they-found-the-breakers';
+      const theirs = guide || speaker || own || !at?.position || !this.scene.host.secret || mixer.distance(x, y, z) < 7 ? 0 : FAR;
       const wait = Math.max(AHEAD, this.scene.friends.until - mixer.now, this.busy - mixer.now, Math.min(2.6, this.scene.fight.roarUntil - mixer.now)), length = bank.seconds(key);
       // Beside men who must not hear it a friend speaks to you and not to the street: near he is clear because it is quiet, ten metres off he is hardly there. The others do not shout either.
-      const low = e.speaker === 'phone' || !this.scene.host.secret || shouted(e.id) ? 0 : speaker ? -13 - (own ? 0 : Math.min(9, 14 * Math.log10(Math.max(1, mixer.distance(x, y, z) / 2)))) : -8;
+      const low = guide || e.speaker === 'phone' || !this.scene.host.secret || shouted(e.id) ? 0 : speaker ? -13 - (own ? 0 : Math.min(9, 14 * Math.log10(Math.max(1, mixer.distance(x, y, z) / 2)))) : -8;
       mixer.play(key, x, y, z, Math.min(low, at?.quiet ? QUIET : 0), own ? FLAT : theirs ? NOW | FAR : URGENT | NOW, 1, wait);
       this.busy = Math.max(this.busy, mixer.now + wait + length + 0.15);
       if (mixer.now > this.speakUntil) this.speakFrom = mixer.now + wait;

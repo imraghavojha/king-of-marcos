@@ -114,5 +114,5 @@ export class Impostors {
       const b = this.mesh as Node; b._mergedDrawStarts = list.starts; b._mergedDrawCounts = list.counts; b._mergedDrawInstanceCounts = list.sizes; b._mergedDrawCount = runs; if (camera === this.mainCamera) this.visible = seen;
     };
   }
-  hide(tree: number): void { const k = this.order[tree]; this.form.setX(k, 0); this.form.addUpdateRange(k * 4, 4); this.form.needsUpdate = true; }
+  setWidth(tree: number, width: number): void { const k = this.order[tree]; this.form.setX(k, width); this.form.addUpdateRange(k * 4, 4); this.form.needsUpdate = true; }
 }

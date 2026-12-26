@@ -24,15 +24,23 @@ export function ownGun(g: Game, p: PlayerState, k: Inventory, rises?: { gun: Wea
   });
   return best;
 }
+/** Only pickups add slots to the player's wheel. Keep the unannounced loan at the end. */
+function addGun(k: Inventory, id: WeaponId) {
+  const at = k.lent ? k.guns.indexOf('pistol') : k.guns.length;
+  k.guns.splice(at, 0, id);
+  k.clips.splice(at, 0, WEAPON_STATS[id].magazine);
+  k.spare.splice(at, 0, startingReserve(id));
+  if (k.slot >= at) k.slot++;
+  if (k.lastFirearm >= at) k.lastFirearm++;
+  if (k.fell !== undefined && k.fell >= at) k.fell++;
+}
 /** He takes gun number `i` from the ground. */
 export function takeGun(g: Game, p: PlayerState, k: Inventory, i: number) {
   const { pickups } = g.s,
     r = pickups[i].reward as WeaponId,
     n = WEAPON_STATS[r].magazine;
   if (!k.guns.includes(r)) {
-    k.guns.push(r);
-    k.clips.push(n);
-    k.spare.push(startingReserve(r));
+    addGun(k, r);
   } else if (k.clips[k.guns.indexOf(r)] < 0) k.clips[k.guns.indexOf(r)] = n;
   else if (p.weapon === r) p.reserve += n;
   else k.spare[k.guns.indexOf(r)] += n;
@@ -102,9 +110,7 @@ export function giveBack(g: Game, before: State) {
     // In the order in which he found them: his own machine counts the slots the same way.
     for (const id of had.guns) {
       if (!firearm(id) || k.guns.includes(id) || (id === 'pistol' && had.lent)) continue;
-      k.guns.push(id);
-      k.clips.push(WEAPON_STATS[id].magazine);
-      k.spare.push(startingReserve(id));
+      addGun(k, id);
       // It lies again where he found it, and it is the same gun. What was dropped since on that very spot is not.
       const n = s.pickups.findIndex(
         (q) =>

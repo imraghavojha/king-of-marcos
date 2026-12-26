@@ -38,6 +38,7 @@ export class Players {
     if (p.stance !== t.stance) {
       if (t.stance === 'air' && t.fall > 2 && !swims && p.vehicle === null) {
         this.steps.land(p.id);
+        if (own && !p.under && !p.stunt && t.fall >= 8) this.scene.lungs.land(t.fall);
         const foot = ground(x, y, z), hard = foot === 'foot.concrete' || foot === 'foot.tile' || foot === 'foot.metal';
         const load = Math.min(1, (t.fall - 2) / 7);
         // The existing landing take contains concrete. Sink that layer into softer ground.
@@ -114,12 +115,14 @@ export class Garage {
     const { ctx, mixer } = this.scene;
     for (const v of ctx.snapshot?.vehicles ?? []) {
       const [x, y, z] = v.position, d = mixer.distance(x, y, z);
+      // A course piece supplies this vehicle's motion and impact sounds.
+      if (v.held !== undefined) { this.cars.delete(v.id); continue; }
       if (d > 220) continue;
       let c = this.cars.get(v.id);
       if (!c) this.cars.set(v.id, (c = { revs: 0, speed: 0, vx: v.velocity[0], vz: v.velocity[2], crash: 0, on: false, steady: 0, gear: 0, keys: ['a', 'b', 'tire', 'skid'].map((k) => `car:${v.id}:${k}`) }));
       const speed = Math.hypot(v.velocity[0], v.velocity[2]), jolt = Math.hypot(v.velocity[0] - c.vx, v.velocity[2] - c.vz);
       const running = v.health > 0 && (v.occupants.length > 0 || speed > 0.8);
-      if (running && !c.on && ENGINES[v.kind] && v.kind !== 'glassBoat') mixer.play('engine.start', x, y, z);
+      if (running && !c.on && v.occupants.length && ENGINES[v.kind] && v.kind !== 'glassBoat') mixer.play('engine.start', x, y, z);
       c.on = running;
       if (v.kind !== 'horse' && jolt > 4.5 && mixer.now > c.crash) { c.crash = mixer.now + 0.5; if (jolt > 8) mixer.play('car.crash', x, y, z, Math.min(3, jolt / 3 - 4)); else mixer.play('car.hit', x, y, z); }
       const push = (speed - c.speed) / 0.05;
@@ -141,7 +144,9 @@ export class Garage {
       if (mix < 0.97) mixer.hold(c.keys[0], `engine.${set}.${low}`, x, y + 0.6, z, db + load + 10 * Math.log10(1 - mix), 0, bend);
       if (mix > 0.03) mixer.hold(c.keys[1], `engine.${set}.${low + 1}`, x, y + 0.6, z, db + load + 10 * Math.log10(mix), 0, back);
       if (v.kind !== 'glassBoat' && speed > 2) mixer.hold(c.keys[2], this.scene.soft(x, z) ? 'tire.gravel' : 'tire.roll', x, y, z, Math.min(3, speed / 4 - 8), 0, 0.8 + speed / 60);
-      if (v.kind !== 'glassBoat' && Math.abs(v.steer) * speed > 7.5) mixer.hold(c.keys[3], 'tire.skid', x, y, z, Math.min(2, Math.abs(v.steer) * speed / 5 - 4));
+      // The tail slides after the handbrake: louder the faster it goes sideways, also when he steers the other way or not at all.
+      const aside = v.slide ? Math.abs(v.slip ?? 0) : 0;
+      if (v.kind !== 'glassBoat' && (Math.abs(v.steer) * speed > 7.5 || aside > 2)) mixer.hold(c.keys[3], 'tire.skid', x, y, z, Math.max(aside > 2 ? Math.min(4, aside * 0.8 - 2) : -99, Math.min(2, Math.abs(v.steer) * speed / 5 - 4)));
     }
   }
 }

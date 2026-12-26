@@ -37,11 +37,16 @@ const leaving = (g: Game): Leaving[] => ((g.s as State & { leaving?: Leaving[] }
 export function watched(g: Game, x: number, y: number, z: number) {
   return g.s.players.some((p) => p.stance !== 'dead' && (p.position[0] - x) ** 2 + (p.position[2] - z) ** 2 < DOT * DOT) && !hidden(g, x, y, z);
 }
-const last = { game: null as Game | null, at: -1, n: 0, found: [] as { key: string; to: number }[] };
+// Each restored state begins a new search budget, even when the tick number repeats.
+const searches = new WeakMap<State, { at: number; n: number; found: { key: string; to: number }[] }>();
 /** The nearest square on foot from here that no player sees, or -1. The way there is land.route() of it, until the next spread. */
 function cover(g: Game, x: number, y: number, z: number): number {
   const { land, s } = g;
-  if (last.game !== g || last.at !== s.time) Object.assign(last, { game: g, at: s.time, n: 0, found: [] });
+  let last = searches.get(s);
+  if (!last || last.at !== s.time) {
+    last = { at: s.time, n: 0, found: [] };
+    searches.set(s, last);
+  }
   const start = land.near([x, y, z], 3);
   if (start < 0) return -1;
   // A whole company in one tick asks for the same corner.
