@@ -1,0 +1,2568 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+section 3, 23 files
+TAP version 13
+# Subtest: the breach goes through all its steps for somebody who does nothing at all
+ok 1 - the breach goes through all its steps for somebody who does nothing at all
+  ---
+  duration_ms: 17599.244957
+  type: 'test'
+  ...
+# Subtest: one can stop the man with the light, and not the light
+ok 2 - one can stop the man with the light, and not the light
+  ---
+  duration_ms: 8215.435749
+  type: 'test'
+  ...
+# Subtest: the crowd carries him to the gap, though he only stands there
+ok 3 - the crowd carries him to the gap, though he only stands there
+  ---
+  duration_ms: 6137.887713
+  type: 'test'
+  ...
+# Subtest: the two ladders beside the gate can still be reached when everything has burned
+ok 4 - the two ladders beside the gate can still be reached when everything has burned
+  ---
+  duration_ms: 6034.413257
+  type: 'test'
+  ...
+# Subtest: whoever goes down at the foot of the heap is not stood up without health
+ok 5 - whoever goes down at the foot of the heap is not stood up without health
+  ---
+  duration_ms: 8265.070213
+  type: 'test'
+  ...
+# Subtest: while they hold the heap everybody on it is down, and everybody behind it has work and ground under his feet
+ok 6 - while they hold the heap everybody on it is down, and everybody behind it has work and ground under his feet
+  ---
+  duration_ms: 8177.388358
+  type: 'test'
+  ...
+# Subtest: at the gate of the stockade somebody says what holds it, once, and the marker waits for whoever lifts the beam
+ok 7 - at the gate of the stockade somebody says what holds it, once, and the marker waits for whoever lifts the beam
+  ---
+  duration_ms: 49809.20621
+  type: 'test'
+  ...
+# Subtest: along the ridge, from the king's ladder to the rope and back, nobody falls through the roof
+ok 8 - along the ridge, from the king's ladder to the rope and back, nobody falls through the roof
+  ---
+  duration_ms: 17047.120202
+  type: 'test'
+  ...
+# Subtest: everybody who kneels on the hill does it on the ground one sees, and nobody inside a house
+ok 9 - everybody who kneels on the hill does it on the ground one sees, and nobody inside a house
+  ---
+  duration_ms: 4327.042931
+  type: 'test'
+  ...
+# Subtest: the cold lamps in the west reach whoever stands on the heap, and no wall is in between
+ok 10 - the cold lamps in the west reach whoever stands on the heap, and no wall is in between
+  ---
+  duration_ms: 12057.946491
+  type: 'test'
+  ...
+# Subtest: nothing lies or stands where the lens has to be: the wreck is out in the field, the lane behind him is free, and what he is carried to stays ahead of him
+ok 11 - nothing lies or stands where the lens has to be: the wreck is out in the field, the lane behind him is free, and what he is carried to stays ahead of him
+  ---
+  duration_ms: 8911.430229
+  type: 'test'
+  ...
+# Subtest: nobody of the town stands between the lens and one of two who hang beside each other
+ok 12 - nobody of the town stands between the lens and one of two who hang beside each other
+  ---
+  duration_ms: 4688.277102
+  type: 'test'
+  ...
+# Subtest: the burning tower: all of it is in the picture for more than two and a half seconds with nothing round him, and then it comes down beside him
+ok 13 - the burning tower: all of it is in the picture for more than two and a half seconds with nothing round him, and then it comes down beside him
+  ---
+  duration_ms: 10843.31433
+  type: 'test'
+  ...
+# Subtest: a shot outside does not end the play, the first one in the hall gets applause, the second ends it
+ok 14 - a shot outside does not end the play, the first one in the hall gets applause, the second ends it
+  ---
+  duration_ms: 2543.881857
+  type: 'test'
+  ...
+# Subtest: every coat gets the four off that stage, each in its own way, and nobody in the house notices
+ok 15 - every coat gets the four off that stage, each in its own way, and nobody in the house notices
+  ---
+  duration_ms: 5960.656892
+  type: 'test'
+  ...
+# Subtest: what is said fits: what it is all for once, no title on top of it, and nobody talks over the one who has seen ghosts
+ok 16 - what is said fits: what it is all for once, no title on top of it, and nobody talks over the one who has seen ghosts
+  ---
+  duration_ms: 12875.303013
+  type: 'test'
+  ...
+# Subtest: whoever was after somebody finds an actor in his place, and remembers it once the actor draws
+ok 17 - whoever was after somebody finds an actor in his place, and remembers it once the actor draws
+  ---
+  duration_ms: 768.59958
+  type: 'test'
+  ...
+# Subtest: life: ten situations go through all they do while nobody is anywhere near
+ok 18 - life: ten situations go through all they do while nobody is anywhere near
+  ---
+  duration_ms: 1864.24327
+  type: 'test'
+  ...
+# Subtest: life: whoever only watches changes nothing, and whoever stands in the way is waited for
+ok 19 - life: whoever only watches changes nothing, and whoever stands in the way is waited for
+  ---
+  duration_ms: 1044.079967
+  type: 'test'
+  ...
+# Subtest: life: each hand lent changes something, once
+ok 20 - life: each hand lent changes something, once
+  ---
+  duration_ms: 1856.238362
+  type: 'test'
+  ...
+# Subtest: life: whoever spoils it is not fought by any of them
+ok 21 - life: whoever spoils it is not fought by any of them
+  ---
+  duration_ms: 1392.075486
+  type: 'test'
+  ...
+# Subtest: nobody who is in costume with empty hands is hit by anybody, not even from a horse
+ok 22 - nobody who is in costume with empty hands is hit by anybody, not even from a horse
+  ---
+  duration_ms: 1084.666879
+  type: 'test'
+  ...
+# Subtest: a cue in every scene can be followed, spoiled or left to him, and each of them goes on
+ok 23 - a cue in every scene can be followed, spoiled or left to him, and each of them goes on
+  ---
+  duration_ms: 9969.640376
+  type: 'test'
+  ...
+# Subtest: two have a second light, and a chorus wins the house without breaking anything; alone there is none
+ok 24 - two have a second light, and a chorus wins the house without breaking anything; alone there is none
+  ---
+  duration_ms: 2137.618659
+  type: 'test'
+  ...
+# Subtest: more players meet more men, and never one who can take more
+ok 25 - more players meet more men, and never one who can take more
+  ---
+  duration_ms: 2437.595803
+  type: 'test'
+  ...
+# Subtest: nothing a scene does can put somebody down who is standing in the way
+ok 26 - nothing a scene does can put somebody down who is standing in the way
+  ---
+  duration_ms: 5153.174697
+  type: 'test'
+  ...
+# Subtest: then they are given real swords: guns are up at once, it ends by itself, and it is a play again after it
+ok 27 - then they are given real swords: guns are up at once, it ends by itself, and it is a play again after it
+  ---
+  duration_ms: 12230.664695
+  type: 'test'
+  ...
+# Subtest: whoever runs from up on a gantry runs along it and is gone, wherever the nearest player stands
+ok 28 - whoever runs from up on a gantry runs along it and is gone, wherever the nearest player stands
+  ---
+  duration_ms: 2860.042095
+  type: 'test'
+  ...
+# Subtest: somebody may draw in the very tick in which a scene begins, in every one of them
+ok 29 - somebody may draw in the very tick in which a scene begins, in every one of them
+  ---
+  duration_ms: 4465.611277
+  type: 'test'
+  ...
+# Subtest: the last scene begins for whoever a charge has pushed into a corner of the pit
+ok 30 - the last scene begins for whoever a charge has pushed into a corner of the pit
+  ---
+  duration_ms: 3713.175161
+  type: 'test'
+  ...
+# Subtest: the last scene does not wait for somebody who stands in the seats and shoots at him
+ok 31 - the last scene does not wait for somebody who stands in the seats and shoots at him
+  ---
+  duration_ms: 1856.75578
+  type: 'test'
+  ...
+# Subtest: guests from the queue who stand on the stage are shown off it when a scene begins
+ok 32 - guests from the queue who stand on the stage are shown off it when a scene begins
+  ---
+  duration_ms: 3978.679114
+  type: 'test'
+  ...
+# Subtest: whoever comes in with a gun gets the same three scenes, and the same evening goes on
+ok 33 - whoever comes in with a gun gets the same three scenes, and the same evening goes on
+  ---
+  duration_ms: 23490.793089
+  type: 'test'
+  ...
+# Subtest: four can all have a part, and somebody who comes late gets one as well
+ok 34 - four can all have a part, and somebody who comes late gets one as well
+  ---
+  duration_ms: 775.540121
+  type: 'test'
+  ...
+# Subtest: saved in the middle of any act, it goes on from there, and twice the same way
+ok 35 - saved in the middle of any act, it goes on from there, and twice the same way
+  ---
+  duration_ms: 29410.069
+  type: 'test'
+  ...
+# Subtest: they die in front of the house in every way there is, and get up again
+ok 36 - they die in front of the house in every way there is, and get up again
+  ---
+  duration_ms: 8740.213615
+  type: 'test'
+  ...
+# Subtest: while they die nobody near them is awake, not even he who was shot at before it, and he is still there after it
+ok 37 - while they die nobody near them is awake, not even he who was shot at before it, and he is still there after it
+  ---
+  duration_ms: 3603.826817
+  type: 'test'
+  ...
+# Subtest: four die alone: whoever of the household the fight has left in the house is off before the first blow, and nobody kneels on the way
+not ok 38 - four die alone: whoever of the household the fight has left in the house is off before the first blow, and nobody kneels on the way
+  ---
+  duration_ms: 1496.563103
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00011857-90889/tree/tests/missions/command.test.ts:473:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   '-0.1,-4.8',
+    +   '-3.7,-5.0',
+    +   '6.5,-4.9'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: '-0.1,-4.8'
+    1: '-3.7,-5.0'
+    2: '6.5,-4.9'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00011857-90889/tree/tests/missions/command.test.ts:487:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: the castle comes down round whoever stands in the light, and on whoever does not
+ok 39 - the castle comes down round whoever stands in the light, and on whoever does not
+  ---
+  duration_ms: 4916.680895
+  type: 'test'
+  ...
+# Subtest: he cannot leave a light empty: whoever stands at a machine calls him to its place, and it cannot be wasted
+ok 40 - he cannot leave a light empty: whoever stands at a machine calls him to its place, and it cannot be wasted
+  ---
+  duration_ms: 980.173556
+  type: 'test'
+  ...
+# Subtest: whoever has stepped off into the pit can still pull the first rope and turn the crank
+ok 41 - whoever has stepped off into the pit can still pull the first rope and turn the crank
+  ---
+  duration_ms: 778.413394
+  type: 'test'
+  ...
+# Subtest: with every board of the stage shot away he still stands on it, and can still be beaten
+ok 42 - with every board of the stage shot away he still stands on it, and can still be beaten
+  ---
+  duration_ms: 1338.752221
+  type: 'test'
+  ...
+# Subtest: the marker stays with one machine until it has been used, or until somebody walks up to another one
+ok 43 - the marker stays with one machine until it has been used, or until somebody walks up to another one
+  ---
+  duration_ms: 4803.605304
+  type: 'test'
+  ...
+# Subtest: every one of the four machines wounds him, three wounds are enough, and his castle hides him in between
+ok 44 - every one of the four machines wounds him, three wounds are enough, and his castle hides him in between
+  ---
+  duration_ms: 11652.517294
+  type: 'test'
+  ...
+# Subtest: beaten while his castle still hides him, he is beaten, and the same castle goes up again
+ok 45 - beaten while his castle still hides him, he is beaten, and the same castle goes up again
+  ---
+  duration_ms: 2452.633227
+  type: 'test'
+  ...
+# Subtest: nothing kills the first time: the first blow of the staff leaves everybody a quarter, and then he steps back
+ok 46 - nothing kills the first time: the first blow of the staff leaves everybody a quarter, and then he steps back
+  ---
+  duration_ms: 1495.61793
+  type: 'test'
+  ...
+# Subtest: nobody fetches the four, and they come anyway
+ok 47 - nobody fetches the four, and they come anyway
+  ---
+  duration_ms: 3307.17994
+  type: 'test'
+  ...
+# Subtest: without its bus the evening finds another one
+ok 48 - without its bus the evening finds another one
+  ---
+  duration_ms: 3184.012756
+  type: 'test'
+  ...
+# Subtest: the flap at the west ramp keeps his company below while somebody holds the rope, and one alone can jam it
+ok 49 - the flap at the west ramp keeps his company below while somebody holds the rope, and one alone can jam it
+  ---
+  duration_ms: 1611.513494
+  type: 'test'
+  ...
+# Subtest: whoever goes down after a wound begins again with that wound, and with fewer men
+ok 50 - whoever goes down after a wound begins again with that wound, and with fewer men
+  ---
+  duration_ms: 2523.78023
+  type: 'test'
+  ...
+# Subtest: every man of his company comes in on a place of his own
+ok 51 - every man of his company comes in on a place of his own
+  ---
+  duration_ms: 3947.198058
+  type: 'test'
+  ...
+# Subtest: crossbows run the length of the gantry in sight of everybody before the first of them shoots, for any crew
+ok 52 - crossbows run the length of the gantry in sight of everybody before the first of them shoots, for any crew
+  ---
+  duration_ms: 13026.89358
+  type: 'test'
+  ...
+# Subtest: the crossbows at the end of the causeway look at whoever makes noise, not at whoever walks
+ok 53 - the crossbows at the end of the causeway look at whoever makes noise, not at whoever walks
+  ---
+  duration_ms: 2255.203497
+  type: 'test'
+  ...
+# Subtest: what the army broke out for its boats are railings: nothing falls into the hall, and the house keeps its seats
+ok 54 - what the army broke out for its boats are railings: nothing falls into the hall, and the house keeps its seats
+  ---
+  duration_ms: 895.396641
+  type: 'test'
+  ...
+# Subtest: the painted boards: each stands where its boxes are, none is solid without a picture, and the window is where one has to stand
+ok 55 - the painted boards: each stands where its boxes are, none is solid without a picture, and the window is where one has to stand
+  ---
+  duration_ms: 270.286889
+  type: 'test'
+  ...
+# Subtest: the first two rows do something else than sit there, change it only while nobody looks, and run like everybody
+ok 56 - the first two rows do something else than sit there, change it only while nobody looks, and run like everybody
+  ---
+  duration_ms: 3327.82114
+  type: 'test'
+  ...
+# Subtest: velvet hangs all the way round the flat curtains of the building, and its loose edge gives way without a jump
+ok 57 - velvet hangs all the way round the flat curtains of the building, and its loose edge gives way without a jump
+  ---
+  duration_ms: 6.90161
+  type: 'test'
+  ...
+# Subtest: every act has a finite picture, and every signal and prop a line in SIGNALS.md
+ok 58 - every act has a finite picture, and every signal and prop a line in SIGNALS.md
+  ---
+  duration_ms: 64.600756
+  type: 'test'
+  ...
+# Subtest: 14: the tower on the roof stays on its watch, also when something has woken it
+ok 59 - 14: the tower on the roof stays on its watch, also when something has woken it
+  ---
+  duration_ms: 3623.763828
+  type: 'test'
+  ...
+# Subtest: 14: the load of the crane goes through no tree and no bush
+ok 60 - 14: the load of the crane goes through no tree and no bush # SKIP
+  ---
+  duration_ms: 0.227307
+  type: 'test'
+  ...
+# Subtest: mission 12: no dead man hangs in the air, and nobody lives out of the world
+ok 61 - mission 12: no dead man hangs in the air, and nobody lives out of the world
+  ---
+  duration_ms: 48657.62357
+  type: 'test'
+  ...
+# Subtest: mission 13: no dead man hangs in the air, and nobody lives out of the world
+ok 62 - mission 13: no dead man hangs in the air, and nobody lives out of the world
+  ---
+  duration_ms: 115904.650815
+  type: 'test'
+  ...
+# Subtest: mission 14: no dead man hangs in the air, and nobody lives out of the world
+ok 63 - mission 14: no dead man hangs in the air, and nobody lives out of the world
+  ---
+  duration_ms: 77110.562955
+  type: 'test'
+  ...
+# Subtest: mission 15: no dead man hangs in the air, and nobody lives out of the world
+ok 64 - mission 15: no dead man hangs in the air, and nobody lives out of the world
+  ---
+  duration_ms: 74977.014584
+  type: 'test'
+  ...
+# view 0: gone 0, jumps 0, walls 0, stuck 19, still running 82
+# stuck: file1 329 at -170.2 696.2 to 7 710 | file1 328 at -171.3 698.1 to 7 706 | file8 369 at -170.2 704.3 to 14 699 | crowd 239 at -150.0 693.1 to 4 1324 | crowd 247 at -196.6 699.5 to 3 1237 | crowd 195 at -196.1 698.7 to 3 991 | crowd 124 at -196.4 699.5 to 3 1142 | crowd 147 at -196.0 699.4 to 3 1112 | crowd 257 at -195.3 699.3 to 3 669 | crowd 148 at -196.6 699.2 to 3 1072 | crowd 120 at -196.2 699.1 to 3 1000 | file8 369 at -170.2 704.3 to 4 795 | file1 328 at -171.1 699.0 to 4 758 | crowd 195 at -196.0 698.7 to 3 919
+# left: crowd -215 704 | crowd -176 697 | crowd -191 699 | crowd -196 699 | crowd -196 700 | crowd -195 699 | crowd -196 698 | crowd NaN NaN | crowd -196 699 | crowd -197 699 | crowd -197 698 | crowd -194 705 | crowd -196 699 | crowd -220 758
+# view 1: gone 0, jumps 6, walls 0, stuck 13, still running 81
+# jumps: lawn 288 at -208.4 -26.1 720.5, tick 1382: 1.24 | lawn 296 at -209.1 -26.1 721.6, tick 1382: 1.95 | lawn 319 at -212.5 -26.3 724.2, tick 1382: 1.01 | lawn 311 at -211.7 -26.2 723.1, tick 1383: 1.35 | lawn 312 at -210.7 -26.2 723.8, tick 1383: 2.38 | lawn 320 at -211.4 -26.3 724.9, tick 1383: 2.74
+# stuck: file1 329 at -170.2 696.2 to 7 708 | file1 328 at -171.3 698.1 to 7 705 | file8 369 at -170.2 704.3 to 14 696 | crowd 266 at -150.0 693.1 to 4 1225 | crowd 92 at -196.3 699.6 to 3 1048 | crowd 257 at -195.5 698.9 to 3 901 | crowd 249 at -195.3 699.3 to 3 894 | crowd 215 at -196.8 699.5 to 3 883 | crowd 222 at -196.6 699.4 to 3 821 | crowd 195 at -196.3 699.2 to 3 820 | file8 369 at -170.2 704.3 to 4 814 | crowd 229 at -196.0 699.4 to 3 802 | file1 328 at -171.1 699.0 to 4 793
+# left: crowd NaN NaN | crowd -215 704 | crowd -215 704 | crowd -176 697 | crowd -196 700 | crowd -211 764 | crowd -174 696 | crowd -220 757 | crowd -219 758 | crowd -192 699 | crowd NaN NaN | crowd -192 699 | crowd -220 758 | crowd -191 699
+# Subtest: the crowd runs round what stands there, seen from the west
+not ok 65 - the crowd runs round what stands there, seen from the west
+  ---
+  duration_ms: 20938.249113
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00011857-90889/tree/tests/missions/epiphany-crowd.test.ts:12:42'
+  failureType: 'testCodeFailure'
+  error: 'they do not get on: file1 329 at -170.2 696.2 to 7 | file1 328 at -171.3 698.1 to 7 | file8 369 at -170.2 704.3 to 14 | crowd 239 at -150.0 693.1 to 4 | crowd 247 at -196.6 699.5 to 3 | crowd 195 at -196.1 698.7 to 3 | crowd 124 at -196.4 699.5 to 3 | crowd 147 at -196.0 699.4 to 3 | crowd 257 at -195.3 699.3 to 3 | crowd 148 at -196.6 699.2 to 3 | crowd 120 at -196.2 699.1 to 3 | file8 369 at -170.2 704.3 to 4 | file1 328 at -171.1 699.0 to 4 | crowd 195 at -196.0 698.7 to 3 | crowd 195 at -196.1 698.6 to 3 | crowd 195 at -196.2 698.6 to 3 | crowd 195 at -196.3 698.5 to 3 | crowd 221 at -197.0 699.0 to 3 | crowd 130 at -195.9 698.4 to 3'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00011857-90889/tree/tests/missions/epiphany-crowd.test.ts:42:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: the crowd runs round what stands there, seen from the east
+not ok 66 - the crowd runs round what stands there, seen from the east
+  ---
+  duration_ms: 18541.443839
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00011857-90889/tree/tests/missions/epiphany-crowd.test.ts:12:42'
+  failureType: 'testCodeFailure'
+  error: |-
+    jumped
+    + actual - expected
+    
+    + [
+    +   'lawn 288 at -208.4 -26.1 720.5, tick 1382: 1.24',
+    +   'lawn 296 at -209.1 -26.1 721.6, tick 1382: 1.95',
+    +   'lawn 319 at -212.5 -26.3 724.2, tick 1382: 1.01',
+    +   'lawn 311 at -211.7 -26.2 723.1, tick 1383: 1.35',
+    +   'lawn 312 at -210.7 -26.2 723.8, tick 1383: 2.38',
+    +   'lawn 320 at -211.4 -26.3 724.9, tick 1383: 2.74'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'lawn 288 at -208.4 -26.1 720.5, tick 1382: 1.24'
+    1: 'lawn 296 at -209.1 -26.1 721.6, tick 1382: 1.95'
+    2: 'lawn 319 at -212.5 -26.3 724.2, tick 1382: 1.01'
+    3: 'lawn 311 at -211.7 -26.2 723.1, tick 1383: 1.35'
+    4: 'lawn 312 at -210.7 -26.2 723.8, tick 1383: 2.38'
+    5: 'lawn 320 at -211.4 -26.3 724.9, tick 1383: 2.74'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00011857-90889/tree/tests/missions/epiphany-crowd.test.ts:40:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: 03-dine-in looks the same to somebody who joins late as to somebody who was there
+ok 67 - 03-dine-in looks the same to somebody who joins late as to somebody who was there
+  ---
+  duration_ms: 11579.897834
+  type: 'test'
+  ...
+# Subtest: 03-dine-in holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+ok 68 - 03-dine-in holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+  ---
+  duration_ms: 0.264508
+  type: 'test'
+  ...
+# Subtest: 03-dine-in goes on the same way every time a checkpoint in the middle of an act is loaded
+ok 69 - 03-dine-in goes on the same way every time a checkpoint in the middle of an act is loaded
+  ---
+  duration_ms: 5941.225937
+  type: 'test'
+  ...
+# Subtest: 11-last-mile looks the same to somebody who joins late as to somebody who was there
+ok 70 - 11-last-mile looks the same to somebody who joins late as to somebody who was there
+  ---
+  duration_ms: 10585.754819
+  type: 'test'
+  ...
+# Subtest: 11-last-mile holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+ok 71 - 11-last-mile holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+  ---
+  duration_ms: 0.19016
+  type: 'test'
+  ...
+# Subtest: 11-last-mile goes on the same way every time a checkpoint in the middle of an act is loaded
+ok 72 - 11-last-mile goes on the same way every time a checkpoint in the middle of an act is loaded
+  ---
+  duration_ms: 8662.172634
+  type: 'test'
+  ...
+# Subtest: 07-high-water looks the same to somebody who joins late as to somebody who was there
+ok 73 - 07-high-water looks the same to somebody who joins late as to somebody who was there
+  ---
+  duration_ms: 13154.253935
+  type: 'test'
+  ...
+# Subtest: 07-high-water holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+ok 74 - 07-high-water holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+  ---
+  duration_ms: 0.237269
+  type: 'test'
+  ...
+# Subtest: 07-high-water goes on the same way every time a checkpoint in the middle of an act is loaded
+ok 75 - 07-high-water goes on the same way every time a checkpoint in the middle of an act is loaded
+  ---
+  duration_ms: 7458.002409
+  type: 'test'
+  ...
+# Subtest: 15-open-gym looks the same to somebody who joins late as to somebody who was there
+ok 76 - 15-open-gym looks the same to somebody who joins late as to somebody who was there
+  ---
+  duration_ms: 14185.797448
+  type: 'test'
+  ...
+# Subtest: 15-open-gym holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+ok 77 - 15-open-gym holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each
+  ---
+  duration_ms: 0.24988
+  type: 'test'
+  ...
+# Subtest: 15-open-gym goes on the same way every time a checkpoint in the middle of an act is loaded
+ok 78 - 15-open-gym goes on the same way every time a checkpoint in the middle of an act is loaded
+  ---
+  duration_ms: 8232.068375
+  type: 'test'
+  ...
+# Subtest: the siege begins by the basket
+ok 79 - the siege begins by the basket
+  ---
+  duration_ms: 741.120125
+  type: 'test'
+  ...
+# Subtest: the siege begins by walking out
+ok 80 - the siege begins by walking out
+  ---
+  duration_ms: 682.88786
+  type: 'test'
+  ...
+# Subtest: the siege begins by waiting
+ok 81 - the siege begins by waiting
+  ---
+  duration_ms: 3010.483138
+  type: 'test'
+  ...
+# Subtest: four ladders stand at the same time, and whoever comes over is a man like any other
+ok 82 - four ladders stand at the same time, and whoever comes over is a man like any other
+  ---
+  duration_ms: 4145.04857
+  type: 'test'
+  ...
+# Subtest: a ladder that is shoved over takes down who is on it, and nobody raises it again at once
+ok 83 - a ladder that is shoved over takes down who is on it, and nobody raises it again at once
+  ---
+  duration_ms: 1534.577826
+  type: 'test'
+  ...
+# Subtest: when the wall is decided nobody is left hanging on a ladder
+ok 84 - when the wall is decided nobody is left hanging on a ladder
+  ---
+  duration_ms: 1847.686976
+  type: 'test'
+  ...
+# Subtest: bullets do nothing to a tower, the rockets burn both
+ok 85 - bullets do nothing to a tower, the rockets burn both
+  ---
+  duration_ms: 4224.801323
+  type: 'test'
+  ...
+# Subtest: the sentence about the host stands alone, and nobody talks of the rack once something burns
+ok 86 - the sentence about the host stands alone, and nobody talks of the rack once something burns
+  ---
+  duration_ms: 5126.527779
+  type: 'test'
+  ...
+# Subtest: no marker while they are eating, and then the basket
+ok 87 - no marker while they are eating, and then the basket
+  ---
+  duration_ms: 730.43911
+  type: 'test'
+  ...
+# Subtest: what bursts on a rolling tower stops it for a moment, and it burns only when one sees into it
+ok 88 - what bursts on a rolling tower stops it for a moment, and it burns only when one sees into it
+  ---
+  duration_ms: 628.123245
+  type: 'test'
+  ...
+# Subtest: towers that nobody burns arrive, and the siege goes on without the players
+ok 89 - towers that nobody burns arrive, and the siege goes on without the players
+  ---
+  duration_ms: 6547.206306
+  type: 'test'
+  ...
+# Subtest: the stockade opens by hand, and by anything that breaks two bays
+ok 90 - the stockade opens by hand, and by anything that breaks two bays
+  ---
+  duration_ms: 1377.511741
+  type: 'test'
+  ...
+# Subtest: behind the stockade is the hill, whatever became of the wall
+ok 91 - behind the stockade is the hill, whatever became of the wall
+  ---
+  duration_ms: 343.108062
+  type: 'test'
+  ...
+# Subtest: they kneel for a lowered weapon, a shot wakes a few, and it stops when it stops
+ok 92 - they kneel for a lowered weapon, a shot wakes a few, and it stops when it stops
+  ---
+  duration_ms: 1281.600439
+  type: 'test'
+  ...
+# Subtest: wounded, horse, king, in this order, and letting go closes the sky
+ok 93 - wounded, horse, king, in this order, and letting go closes the sky
+  ---
+  duration_ms: 5516.881274
+  type: 'test'
+  ...
+# Subtest: nobody has to touch the rope, but for a minute nobody else does either, and he is told how
+ok 94 - nobody has to touch the rope, but for a minute nobody else does either, and he is told how
+  ---
+  duration_ms: 6751.949999
+  type: 'test'
+  ...
+# Subtest: those he has set free take hold behind him one after the other, and one of each place says a word
+ok 95 - those he has set free take hold behind him one after the other, and one of each place says a word
+  ---
+  duration_ms: 1580.058873
+  type: 'test'
+  ...
+# Subtest: a dead king is still carried home
+ok 96 - a dead king is still carried home
+  ---
+  duration_ms: 2691.443704
+  type: 'test'
+  ...
+# Subtest: the morning: in the corridor, nobody left, no weapon to raise, and it ends in a chair
+ok 97 - the morning: in the corridor, nobody left, no weapon to raise, and it ends in a chair
+  ---
+  duration_ms: 636.434368
+  type: 'test'
+  ...
+# Subtest: in class there is a chair for each of four, and nobody else is on it
+ok 98 - in class there is a chair for each of four, and nobody else is on it
+  ---
+  duration_ms: 528.800481
+  type: 'test'
+  ...
+# Subtest: only people who were set free are at the wall
+ok 99 - only people who were set free are at the wall
+  ---
+  duration_ms: 0.15358
+  type: 'test'
+  ...
+# Subtest: one walks beside him: three things are laid down, he asks at the ladder, and in half a minute he is above
+ok 100 - one walks beside him: three things are laid down, he asks at the ladder, and in half a minute he is above
+  ---
+  duration_ms: 1959.564463
+  type: 'test'
+  ...
+# Subtest: a captain who has followed them into the house keeps the peace as well
+ok 101 - a captain who has followed them into the house keeps the peace as well
+  ---
+  duration_ms: 919.485142
+  type: 'test'
+  ...
+# Subtest: whoever leaves the king standing does not stop him
+ok 102 - whoever leaves the king standing does not stop him
+  ---
+  duration_ms: 3276.591456
+  type: 'test'
+  ...
+# Subtest: sitting down beside him is an answer too: his own men take the rope, as fast as you would
+ok 103 - sitting down beside him is an answer too: his own men take the rope, as fast as you would
+  ---
+  duration_ms: 1647.028423
+  type: 'test'
+  ...
+# Subtest: any gun can kill the king, and the mission answers whenever it happens
+ok 104 - any gun can kill the king, and the mission answers whenever it happens
+  ---
+  duration_ms: 4237.107601
+  type: 'test'
+  ...
+# Subtest: one noise, two seconds of nothing, and then the ground
+ok 105 - one noise, two seconds of nothing, and then the ground
+  ---
+  duration_ms: 189.231931
+  type: 'test'
+  ...
+# Subtest: the herd takes the open door: gateFront
+ok 106 - the herd takes the open door: gateFront
+  ---
+  duration_ms: 386.533423
+  type: 'test'
+  ...
+# Subtest: the herd takes the open door: gateCourt
+ok 107 - the herd takes the open door: gateCourt
+  ---
+  duration_ms: 449.52214
+  type: 'test'
+  ...
+# Subtest: the herd takes the open door: gateEast
+ok 108 - the herd takes the open door: gateEast
+  ---
+  duration_ms: 321.166084
+  type: 'test'
+  ...
+# Subtest: the herd takes the open door: none is open
+ok 109 - the herd takes the open door: none is open
+  ---
+  duration_ms: 142.923133
+  type: 'test'
+  ...
+# Subtest: two jobs in any order, and then the doors
+ok 110 - two jobs in any order, and then the doors
+  ---
+  duration_ms: 7.203883
+  type: 'test'
+  ...
+# Subtest: one shot in the stable is a warning, and a long fight sets the herd off
+ok 111 - one shot in the stable is a warning, and a long fight sets the herd off
+  ---
+  duration_ms: 289.867817
+  type: 'test'
+  ...
+# Subtest: the ride: everybody in a saddle, through the pool and the glass, and out onto the field
+ok 112 - the ride: everybody in a saddle, through the pool and the glass, and out onto the field
+  ---
+  duration_ms: 1078.848448
+  type: 'test'
+  ...
+# Subtest: somebody who stands in its way is run over, but not ground to dust
+ok 113 - somebody who stands in its way is run over, but not ground to dust
+  ---
+  duration_ms: 126.668088
+  type: 'test'
+  ...
+# Subtest: horses never jump and always leave
+ok 114 - horses never jump and always leave
+  ---
+  duration_ms: 142.973708
+  type: 'test'
+  ...
+# Subtest: through the front, the herd has broken the line before anybody gets there
+ok 115 - through the front, the herd has broken the line before anybody gets there
+  ---
+  duration_ms: 597.488483
+  type: 'test'
+  ...
+# Subtest: the line waits until somebody is on the grass, and then it comes
+ok 116 - the line waits until somebody is on the grass, and then it comes
+  ---
+  duration_ms: 305.543634
+  type: 'test'
+  ...
+# Subtest: three passes: a line, two halves, and then their captain alone
+ok 117 - three passes: a line, two halves, and then their captain alone
+  ---
+  duration_ms: 718.008622
+  type: 'test'
+  ...
+# Subtest: whoever stands in their way is ridden down, once in each pass, and lives
+ok 118 - whoever stands in their way is ridden down, once in each pass, and lives
+  ---
+  duration_ms: 637.658308
+  type: 'test'
+  ...
+# Subtest: nobody is out on the grass yet: the line does not ride for an empty field
+ok 119 - nobody is out on the grass yet: the line does not ride for an empty field
+  ---
+  duration_ms: 224.142367
+  type: 'test'
+  ...
+# Subtest: whoever goes back to the hall instead does not wait for them for ever
+ok 120 - whoever goes back to the hall instead does not wait for them for ever
+  ---
+  duration_ms: 832.502591
+  type: 'test'
+  ...
+# Subtest: nobody walks past the ride and the captain: not over the lawn, not by the road to Holland, not over the field
+ok 121 - nobody walks past the ride and the captain: not over the lawn, not by the road to Holland, not over the field
+  ---
+  duration_ms: 1275.427049
+  type: 'test'
+  ...
+# Subtest: the banner falls once, and only then is Holland the way home
+ok 122 - the banner falls once, and only then is Holland the way home
+  ---
+  duration_ms: 254.903056
+  type: 'test'
+  ...
+# Subtest: one voice at a time: the second waits until the first has been read, and what is late is not said
+ok 123 - one voice at a time: the second waits until the first has been read, and what is late is not said
+  ---
+  duration_ms: 49.398491
+  type: 'test'
+  ...
+# Subtest: what a friend has said before a fall is not said again after it
+ok 124 - what a friend has said before a fall is not said again after it
+  ---
+  duration_ms: 279.255065
+  type: 'test'
+  ...
+# Subtest: the hall stands alone for four seconds, and then one sentence after another
+ok 125 - the hall stands alone for four seconds, and then one sentence after another
+  ---
+  duration_ms: 689.368371
+  type: 'test'
+  ...
+# Subtest: the reminder names only what is left, twice at most, and then nobody nags
+ok 126 - the reminder names only what is left, twice at most, and then nobody nags
+  ---
+  duration_ms: 1401.208305
+  type: 'test'
+  ...
+# Subtest: with a door open nobody is told to open one
+ok 127 - with a door open nobody is told to open one
+  ---
+  duration_ms: 247.48063
+  type: 'test'
+  ...
+# Subtest: what the stampede has done is seen and said, and only then a line forms, and their captain comes from far away
+ok 128 - what the stampede has done is seen and said, and only then a line forms, and their captain comes from far away
+  ---
+  duration_ms: 1805.47773
+  type: 'test'
+  ...
+# Subtest: nobody has beaten him: he turns round and rides home, somebody says so, and there is time to see it
+ok 129 - nobody has beaten him: he turns round and rides home, somebody says so, and there is time to see it
+  ---
+  duration_ms: 2958.528447
+  type: 'test'
+  ...
+# Subtest: something loud at her feet, twice, and a hand on her bridle: that is won, without a shot
+ok 130 - something loud at her feet, twice, and a hand on her bridle: that is won, without a shot
+  ---
+  duration_ms: 1902.54006
+  type: 'test'
+  ...
+# Subtest: the way home: all four in the saddle, and nobody has anything against it
+ok 131 - the way home: all four in the saddle, and nobody has anything against it
+  ---
+  duration_ms: 365.840687
+  type: 'test'
+  ...
+# Subtest: the files wait for the ring: they pray, see to their things and whisper, nobody sleeps, and the first one keeps still
+ok 132 - the files wait for the ring: they pray, see to their things and whisper, nobody sleeps, and the first one keeps still
+  ---
+  duration_ms: 5010.962112
+  type: 'test'
+  ...
+# Subtest: a round begins: within two seconds every file stands still, and goes on later
+ok 133 - a round begins: within two seconds every file stands still, and goes on later
+  ---
+  duration_ms: 3850.330984
+  type: 'test'
+  ...
+# Subtest: the two at the barrels: they bet and quarrel, look when a round begins, and settle up when somebody falls
+ok 134 - the two at the barrels: they bet and quarrel, look when a round begins, and settle up when somebody falls
+  ---
+  duration_ms: 4330.278046
+  type: 'test'
+  ...
+# Subtest: life: all of it goes on without anybody, on free ground, and nobody waits for a player
+ok 135 - life: all of it goes on without anybody, on free ground, and nobody waits for a player
+  ---
+  duration_ms: 6455.901381
+  type: 'test'
+  ...
+# Subtest: 1, the line: whoever walks through it wet is looked at, and he does that piece again
+ok 136 - 1, the line: whoever walks through it wet is looked at, and he does that piece again
+  ---
+  duration_ms: 3530.22982
+  type: 'test'
+  ...
+# Subtest: 1, the line: watched he finishes it, goes home and begins again
+ok 137 - 1, the line: watched he finishes it, goes home and begins again
+  ---
+  duration_ms: 3594.775824
+  type: 'test'
+  ...
+# Subtest: 1, the line: whoever holds the other end has somebody at the fence when the horses come
+ok 138 - 1, the line: whoever holds the other end has somebody at the fence when the horses come
+  ---
+  duration_ms: 11016.048154
+  type: 'test'
+  ...
+# Subtest: 1, the line: a shot, and he begins again from the beginning and is nobody’s friend
+ok 139 - 1, the line: a shot, and he begins again from the beginning and is nobody’s friend
+  ---
+  duration_ms: 3957.507085
+  type: 'test'
+  ...
+# Subtest: 2, the fall: walked past, one stands guard and the other is dead, and then they go on
+ok 140 - 2, the fall: walked past, one stands guard and the other is dead, and then they go on
+  ---
+  duration_ms: 2636.136872
+  type: 'test'
+  ...
+# Subtest: 2, the fall: whoever stays and looks is asked
+ok 141 - 2, the fall: whoever stays and looks is asked
+  ---
+  duration_ms: 2422.723753
+  type: 'test'
+  ...
+# Subtest: 2, the fall: a finger on the chest, and two of the first round go down at the first blow
+ok 142 - 2, the fall: a finger on the chest, and two of the first round go down at the first blow
+  ---
+  duration_ms: 4040.538293
+  type: 'test'
+  ...
+# Subtest: 2, the fall: a shot, and they are soldiers, first the one who stood
+ok 143 - 2, the fall: a shot, and they are soldiers, first the one who stood
+  ---
+  duration_ms: 1520.370945
+  type: 'test'
+  ...
+# Subtest: 3, Walter: somebody in a hurry blows out the candle, and then it takes longer to read
+ok 144 - 3, Walter: somebody in a hurry blows out the candle, and then it takes longer to read
+  ---
+  duration_ms: 2596.109777
+  type: 'test'
+  ...
+# Subtest: 3, Walter: walked past it is a wall
+ok 145 - 3, Walter: walked past it is a wall
+  ---
+  duration_ms: 1236.294848
+  type: 'test'
+  ...
+# Subtest: 3, Walter: what the cross on his wall is lies in the ring, for whoever has read it and for whoever has not
+ok 146 - 3, Walter: what the cross on his wall is lies in the ring, for whoever has read it and for whoever has not
+  ---
+  duration_ms: 1373.362026
+  type: 'test'
+  ...
+# Subtest: 3, Walter: his shirt is known in the cheap seats, and something comes over the wall for it
+ok 147 - 3, Walter: his shirt is known in the cheap seats, and something comes over the wall for it
+  ---
+  duration_ms: 4704.242268
+  type: 'test'
+  ...
+# Subtest: 3, Walter: a blow at the plaster, and nobody ever reads it
+ok 148 - 3, Walter: a blow at the plaster, and nobody ever reads it
+  ---
+  duration_ms: 1716.176896
+  type: 'test'
+  ...
+# Subtest: 4, the dogs: somebody runs past, they bark, and he only has to point
+ok 149 - 4, the dogs: somebody runs past, they bark, and he only has to point
+  ---
+  duration_ms: 2082.903843
+  type: 'test'
+  ...
+# Subtest: 4, the dogs: whoever stands still is looked at by the smallest one, from very near
+ok 150 - 4, the dogs: whoever stands still is looked at by the smallest one, from very near
+  ---
+  duration_ms: 1881.968999
+  type: 'test'
+  ...
+# Subtest: 4, the dogs: fed by hand, three of those under the lids sit down beside whoever did it
+ok 151 - 4, the dogs: fed by hand, three of those under the lids sit down beside whoever did it
+  ---
+  duration_ms: 1872.792421
+  type: 'test'
+  ...
+# Subtest: 4, the dogs: a shot, and they are loose before he is
+ok 152 - 4, the dogs: a shot, and they are loose before he is
+  ---
+  duration_ms: 1677.466687
+  type: 'test'
+  ...
+# Subtest: 5, the odds: whoever walks past is looked over like a horse, whoever stays sees them quarrel
+ok 153 - 5, the odds: whoever walks past is looked over like a horse, whoever stays sees them quarrel
+  ---
+  duration_ms: 2751.248482
+  type: 'test'
+  ...
+# Subtest: 5, the odds: a bet on yourself, won by whoever stays on his feet and lost by whoever does not
+ok 154 - 5, the odds: a bet on yourself, won by whoever stays on his feet and lost by whoever does not
+  ---
+  duration_ms: 4255.802145
+  type: 'test'
+  ...
+# Subtest: 5, the odds: somebody shoots at the barrels, and they have a sword for that
+ok 155 - 5, the odds: somebody shoots at the barrels, and they have a sword for that
+  ---
+  duration_ms: 1591.438111
+  type: 'test'
+  ...
+# Subtest: 6, the girth: he looks up for whoever comes near, and goes on
+ok 156 - 6, the girth: he looks up for whoever comes near, and goes on
+  ---
+  duration_ms: 1922.911666
+  type: 'test'
+  ...
+# Subtest: 6, the girth: loosened while he fetches water, and the first rider falls before he has reached the lists
+ok 157 - 6, the girth: loosened while he fetches water, and the first rider falls before he has reached the lists
+  ---
+  duration_ms: 4916.679562
+  type: 'test'
+  ...
+# Subtest: 6, the girth: caught, he ties it double. With somebody beside him he is not looking
+ok 158 - 6, the girth: caught, he ties it double. With somebody beside him he is not looking
+  ---
+  duration_ms: 4078.989127
+  type: 'test'
+  ...
+# Subtest: 6, the girth: a shot, and he runs
+ok 159 - 6, the girth: a shot, and he runs
+  ---
+  duration_ms: 2299.138204
+  type: 'test'
+  ...
+# Subtest: 7, the ankles: walked past nothing stops, whoever stays is asked to sit down
+ok 160 - 7, the ankles: walked past nothing stops, whoever stays is asked to sit down
+  ---
+  duration_ms: 2304.140963
+  type: 'test'
+  ...
+# Subtest: 7, the ankles: taped, and between the rounds there is somebody behind the lists with a bottle
+not ok 161 - 7, the ankles: taped, and between the rounds there is somebody behind the lists with a bottle
+  ---
+  duration_ms: 1775.911787
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00011857-90889/tree/tests/missions/life-04.test.ts:397:1'
+  failureType: 'testCodeFailure'
+  error: '37.400000000000084,0.13968750000000085,41.2'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00011857-90889/tree/tests/missions/life-04.test.ts:405:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 7, the ankles: a shot, and he is under the table and nobody is taped any more
+ok 162 - 7, the ankles: a shot, and he is under the table and nobody is taped any more
+  ---
+  duration_ms: 1671.950043
+  type: 'test'
+  ...
+# Subtest: 8, the waltz: come upon, they look at a wall, and then they go on
+ok 163 - 8, the waltz: come upon, they look at a wall, and then they go on
+  ---
+  duration_ms: 1745.517735
+  type: 'test'
+  ...
+# Subtest: 8, the waltz: a bow, and in the last round the squires know who it is
+ok 164 - 8, the waltz: a bow, and in the last round the squires know who it is
+  ---
+  duration_ms: 1608.714062
+  type: 'test'
+  ...
+# Subtest: 8, the waltz: a shot, and three seconds in which nobody has seen anything
+ok 165 - 8, the waltz: a shot, and three seconds in which nobody has seen anything
+  ---
+  duration_ms: 1520.727467
+  type: 'test'
+  ...
+# Subtest: 9, the clicker: everybody who goes through is one, and a shot makes it nought
+ok 166 - 9, the clicker: everybody who goes through is one, and a shot makes it nought
+  ---
+  duration_ms: 1515.035221
+  type: 'test'
+  ...
+# Subtest: 9, the clicker: watched he goes to the door, looks in and comes back, and says nothing
+ok 167 - 9, the clicker: watched he goes to the door, looks in and comes back, and says nothing
+  ---
+  duration_ms: 1858.645872
+  type: 'test'
+  ...
+# Subtest: 10, the cart: walked past in the dark it is a cart
+ok 168 - 10, the cart: walked past in the dark it is a cart
+  ---
+  duration_ms: 1388.630381
+  type: 'test'
+  ...
+# Subtest: 9, the clicker: with his lamp up those who are still inside find the door by themselves
+ok 169 - 9, the clicker: with his lamp up those who are still inside find the door by themselves
+  ---
+  duration_ms: 7441.346499
+  type: 'test'
+  ...
+# Subtest: 10, the cart: a blanket for everybody who comes, and the others are not theirs
+ok 170 - 10, the cart: a blanket for everybody who comes, and the others are not theirs
+  ---
+  duration_ms: 2801.772119
+  type: 'test'
+  ...
+# Subtest: 10, the cart: looked at its lamps come on, it can be driven, and struck its horn does not stop
+ok 171 - 10, the cart: looked at its lamps come on, it can be driven, and struck its horn does not stop
+  ---
+  duration_ms: 2025.773042
+  type: 'test'
+  ...
+# Subtest: life: a checkpoint in the middle goes on as if nobody had saved
+ok 172 - life: a checkpoint in the middle goes on as if nobody had saved
+  ---
+  duration_ms: 8501.534129
+  type: 'test'
+  ...
+# Subtest: life: what somebody has earned under the stand is still his after a checkpoint in the last round
+ok 173 - life: what somebody has earned under the stand is still his after a checkpoint in the last round
+  ---
+  duration_ms: 2572.379043
+  type: 'test'
+  ...
+# Subtest: life: whoever joins late is told what has happened, and nothing begins again for him
+ok 174 - life: whoever joins late is told what has happened, and nothing begins again for him
+  ---
+  duration_ms: 2457.529968
+  type: 'test'
+  ...
+# Subtest: life: during the tower nothing of it is said, done or called for, and whoever was borrowed is given back
+ok 175 - life: during the tower nothing of it is said, done or called for, and whoever was borrowed is given back
+  ---
+  duration_ms: 2317.635537
+  type: 'test'
+  ...
+# Subtest: life: when the show is over everybody down there goes home, and an act that begins later has nobody in it
+not ok 176 - life: when the show is over everybody down there goes home, and an act that begins later has nobody in it
+  ---
+  duration_ms: 7115.973711
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00011857-90889/tree/tests/missions/life-04.test.ts:590:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    life/odds
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00011857-90889/tree/tests/missions/life-04.test.ts:598:32)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: life: everything one can use can be reached and is free to stand at
+ok 177 - life: everything one can use can be reached and is free to stand at
+  ---
+  duration_ms: 1291.09323
+  type: 'test'
+  ...
+# Subtest: life: whoever stands beside one of them sees it, and nothing is drawn twice or without an end
+ok 178 - life: whoever stands beside one of them sees it, and nothing is drawn twice or without an end
+  ---
+  duration_ms: 4496.519901
+  type: 'test'
+  ...
+# Subtest: all of it goes on without anybody, on its own feet, on the ground and through no wall
+ok 179 - all of it goes on without anybody, on its own feet, on the ground and through no wall
+  ---
+  duration_ms: 5120.309342
+  type: 'test'
+  ...
+# Subtest: nobody can use anything of it while something big goes on or before it is time
+ok 180 - nobody can use anything of it while something big goes on or before it is time
+  ---
+  duration_ms: 2098.452267
+  type: 'test'
+  ...
+# Subtest: passed by at a distance, nobody looks up, and all of them go on
+ok 181 - passed by at a distance, nobody looks up, and all of them go on
+  ---
+  duration_ms: 11095.250042
+  type: 'test'
+  ...
+# Subtest: the printer: watched he goes on, and only asks to be careful where one steps
+ok 182 - the printer: watched he goes on, and only asks to be careful where one steps
+  ---
+  duration_ms: 2682.564664
+  type: 'test'
+  ...
+# Subtest: the printer: the last screw lies by the door, and his box is worth it
+ok 183 - the printer: the last screw lies by the door, and his box is worth it
+  ---
+  duration_ms: 1908.302396
+  type: 'test'
+  ...
+# Subtest: the printer: whoever runs through it ends it, and nobody fights over it
+ok 184 - the printer: whoever runs through it ends it, and nobody fights over it
+  ---
+  duration_ms: 2668.453664
+  type: 'test'
+  ...
+# Subtest: the wedge: out with it, and the gun goes round to the powder wagons by itself. No horn, no wave
+ok 185 - the wedge: out with it, and the gun goes round to the powder wagons by itself. No horn, no wave
+  ---
+  duration_ms: 2926.490216
+  type: 'test'
+  ...
+# Subtest: the wedge: shot away it is twice as fast, and everybody by the gun is up
+ok 186 - the wedge: shot away it is twice as fast, and everybody by the gun is up
+  ---
+  duration_ms: 1934.67088
+  type: 'test'
+  ...
+# Subtest: the wedge: whoever starts the hoist first has no use for it, and the hoist goes on where the wedge has left it
+ok 187 - the wedge: whoever starts the hoist first has no use for it, and the hoist goes on where the wedge has left it
+  ---
+  duration_ms: 3687.196769
+  type: 'test'
+  ...
+# Subtest: the flag: they show how it goes, and one is always late
+ok 188 - the flag: they show how it goes, and one is always late
+  ---
+  duration_ms: 2539.878198
+  type: 'test'
+  ...
+# Subtest: the flag: up with it, and the whole lawn lies down long enough to turn the gun and light it
+ok 189 - the flag: up with it, and the whole lawn lies down long enough to turn the gun and light it
+  ---
+  duration_ms: 2703.494642
+  type: 'test'
+  ...
+# Subtest: the flag: a shot, and they know that this is not a practice
+ok 190 - the flag: a shot, and they know that this is not a practice
+  ---
+  duration_ms: 1733.984798
+  type: 'test'
+  ...
+# Subtest: the flag: whoever ducks when he is told to belongs to them, and whoever does not is noticed
+ok 191 - the flag: whoever ducks when he is told to belongs to them, and whoever does not is noticed
+  ---
+  duration_ms: 4159.719434
+  type: 'test'
+  ...
+# Subtest: the flag and the wedge together: through "gun" with everybody there, no shot, nobody hurt, no wave
+ok 192 - the flag and the wedge together: through "gun" with everybody there, no shot, nobody hurt, no wave
+  ---
+  duration_ms: 2424.227642
+  type: 'test'
+  ...
+# Subtest: the stamps: they queue, the first is sent to the back, and so are you
+ok 193 - the stamps: they queue, the first is sent to the back, and so are you
+  ---
+  duration_ms: 3336.608483
+  type: 'test'
+  ...
+# Subtest: the stamps: "work has ended", and the crew leaves the gun and queues for its copy
+ok 194 - the stamps: "work has ended", and the crew leaves the gun and queues for its copy
+  ---
+  duration_ms: 3425.797654
+  type: 'test'
+  ...
+# Subtest: the stamps: a shot, and he dives under his table while the queue takes up its spears
+ok 195 - the stamps: a shot, and he dives under his table while the queue takes up its spears
+  ---
+  duration_ms: 3503.426735
+  type: 'test'
+  ...
+# Subtest: the waiting room: a number is called, and it is nobody's. Whoever comes is shown the last chair
+ok 196 - the waiting room: a number is called, and it is nobody's. Whoever comes is shown the last chair
+  ---
+  duration_ms: 2411.258196
+  type: 'test'
+  ...
+# Subtest: the waiting room: stamp all of them, and they go home and leave something
+ok 197 - the waiting room: stamp all of them, and they go home and leave something
+  ---
+  duration_ms: 3250.738386
+  type: 'test'
+  ...
+# Subtest: the waiting room: a shot, and nobody is left in it
+ok 198 - the waiting room: a shot, and nobody is left in it
+  ---
+  duration_ms: 2233.305383
+  type: 'test'
+  ...
+# Subtest: the hats: with one of them on, nobody on the site looks twice, until it gets loud
+ok 199 - the hats: with one of them on, nobody on the site looks twice, until it gets loud
+  ---
+  duration_ms: 1753.56402
+  type: 'test'
+  ...
+# Subtest: the hats: a shot beside them, and there is no telling whose is whose
+ok 200 - the hats: a shot beside them, and there is no telling whose is whose
+  ---
+  duration_ms: 2014.358046
+  type: 'test'
+  ...
+# Subtest: the planes: one flies, one is picked up and filed, and one is offered to you
+ok 201 - the planes: one flies, one is picked up and filed, and one is offered to you
+  ---
+  duration_ms: 3855.509109
+  type: 'test'
+  ...
+# Subtest: the planes: yours goes the whole length of the lobby, and heads turn
+ok 202 - the planes: yours goes the whole length of the lobby, and heads turn
+  ---
+  duration_ms: 2143.644275
+  type: 'test'
+  ...
+# Subtest: the planes: a shot, and he is gone, and so is the clerk
+not ok 203 - the planes: a shot, and he is gone, and so is the clerk
+  ---
+  duration_ms: 3039.179199
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00011857-90889/tree/tests/missions/life-14.test.ts:328:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(!men(g, 'life/planes')[0].up && !men(g, 'life/planes/clerk')[0].up)
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00011857-90889/tree/tests/missions/life-14.test.ts:334:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: office hours: they take turns, and get up when somebody comes in
+ok 204 - office hours: they take turns, and get up when somebody comes in
+  ---
+  duration_ms: 2817.942172
+  type: 'test'
+  ...
+# Subtest: office hours: it is five, they go home without their crossbow, and the professor says thank you
+ok 205 - office hours: it is five, they go home without their crossbow, and the professor says thank you
+  ---
+  duration_ms: 2040.280189
+  type: 'test'
+  ...
+# Subtest: office hours: a shot, and they fetch what they have left outside. If somebody else has it, they run
+ok 206 - office hours: a shot, and they fetch what they have left outside. If somebody else has it, they run
+  ---
+  duration_ms: 4175.597071
+  type: 'test'
+  ...
+# Subtest: the fish: a bucket every half minute, and a warning about the window
+ok 207 - the fish: a bucket every half minute, and a warning about the window
+  ---
+  duration_ms: 2282.594928
+  type: 'test'
+  ...
+# Subtest: the fish: lend a hand, and the men from inside come out and leave the hall to you
+ok 208 - the fish: lend a hand, and the men from inside come out and leave the hall to you
+  ---
+  duration_ms: 2484.528527
+  type: 'test'
+  ...
+# Subtest: the fish: a shot beside them, and he takes one of them and runs
+not ok 209 - the fish: a shot beside them, and he takes one of them and runs
+  ---
+  duration_ms: 1825.771994
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00011857-90889/tree/tests/missions/life-14.test.ts:382:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(!men(g, 'life/fish')[0].up)
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00011857-90889/tree/tests/missions/life-14.test.ts:388:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: the lesson: three shots a turn, none on the paper, and always one on his back
+ok 210 - the lesson: three shots a turn, none on the paper, and always one on his back
+  ---
+  duration_ms: 2111.062127
+  type: 'test'
+  ...
+# Subtest: the lesson: seen from close by they put their hands up and go
+ok 211 - the lesson: seen from close by they put their hands up and go
+  ---
+  duration_ms: 2096.749017
+  type: 'test'
+  ...
+# Subtest: the lesson: a shot, and they fight. Without cartridges they do not
+ok 212 - the lesson: a shot, and they fight. Without cartridges they do not
+  ---
+  duration_ms: 3087.200145
+  type: 'test'
+  ...
+# Subtest: saved in the middle and taken up again, all ten go on the same to the last step
+ok 213 - saved in the middle and taken up again, all ten go on the same to the last step
+  ---
+  duration_ms: 15976.037677
+  type: 'test'
+  ...
+# Subtest: late joiners see the same, before, in the middle and after
+ok 214 - late joiners see the same, before, in the middle and after
+  ---
+  duration_ms: 10070.100336
+  type: 'test'
+  ...
+# Subtest: nothing of it floats, and nothing is in the ground
+ok 215 - nothing of it floats, and nothing is in the ground
+  ---
+  duration_ms: 10998.494009
+  type: 'test'
+  ...
+# Subtest: whoever has shot the window from the street sees a light that leads him in, and none that leads him out again
+ok 216 - whoever has shot the window from the street sees a light that leads him in, and none that leads him out again
+  ---
+  duration_ms: 1289.875818
+  type: 'test'
+  ...
+# Subtest: 01-quiet-hours: every piece, edge and line of its course is made of numbers
+ok 217 - 01-quiet-hours: every piece, edge and line of its course is made of numbers
+  ---
+  duration_ms: 304.566171
+  type: 'test'
+  ...
+# Subtest: 02-toll-road: every piece, edge and line of its course is made of numbers
+ok 218 - 02-toll-road: every piece, edge and line of its course is made of numbers
+  ---
+  duration_ms: 36.696708
+  type: 'test'
+  ...
+# Subtest: 03-dine-in: every piece, edge and line of its course is made of numbers
+ok 219 - 03-dine-in: every piece, edge and line of its course is made of numbers
+  ---
+  duration_ms: 51.032075
+  type: 'test'
+  ...
+# Subtest: 04-new-year: every piece, edge and line of its course is made of numbers
+ok 220 - 04-new-year: every piece, edge and line of its course is made of numbers
+  ---
+  duration_ms: 43.372295
+  type: 'test'
+  ...
+# Subtest: 05-still-water: every piece, edge and line of its course is made of numbers
+ok 221 - 05-still-water: every piece, edge and line of its course is made of numbers
+  ---
+  duration_ms: 36.260627
+  type: 'test'
+  ...
+# Subtest: 06-home-court: every piece, edge and line of its course is made of numbers
+ok 222 - 06-home-court: every piece, edge and line of its course is made of numbers
+  ---
+  duration_ms: 49.488782
+  type: 'test'
+  ...
+# Subtest: 07-high-water: every piece, edge and line of its course is made of numbers
+ok 223 - 07-high-water: every piece, edge and line of its course is made of numbers
+  ---
+  duration_ms: 69.23533
+  type: 'test'
+  ...
+# Subtest: 08-command-performance: every piece, edge and line of its course is made of numbers
+ok 224 - 08-command-performance: every piece, edge and line of its course is made of numbers
+  ---
+  duration_ms: 32.594557
+  type: 'test'
+  ...
+# Subtest: 09-top-down: every piece, edge and line of its course is made of numbers
+ok 225 - 09-top-down: every piece, edge and line of its course is made of numbers
+  ---
+  duration_ms: 42.573586
+  type: 'test'
+  ...
+# Subtest: 10-epiphany: every piece, edge and line of its course is made of numbers
+ok 226 - 10-epiphany: every piece, edge and line of its course is made of numbers
+  ---
+  duration_ms: 54.039823
+  type: 'test'
+  ...
+# Subtest: 11-last-mile: every piece, edge and line of its course is made of numbers
+ok 227 - 11-last-mile: every piece, edge and line of its course is made of numbers
+  ---
+  duration_ms: 66.869038
+  type: 'test'
+  ...
+# Subtest: 12-quiet-floor: every piece, edge and line of its course is made of numbers
+ok 228 - 12-quiet-floor: every piece, edge and line of its course is made of numbers
+  ---
+  duration_ms: 36.546993
+  type: 'test'
+  ...
+# Subtest: 13-bus-loop: every piece, edge and line of its course is made of numbers
+ok 229 - 13-bus-loop: every piece, edge and line of its course is made of numbers
+  ---
+  duration_ms: 24.805464
+  type: 'test'
+  ...
+# Subtest: 14-office-hours: every piece, edge and line of its course is made of numbers
+ok 230 - 14-office-hours: every piece, edge and line of its course is made of numbers
+  ---
+  duration_ms: 18.998748
+  type: 'test'
+  ...
+# Subtest: 15-open-gym: every piece, edge and line of its course is made of numbers
+ok 231 - 15-open-gym: every piece, edge and line of its course is made of numbers
+  ---
+  duration_ms: 60.791899
+  type: 'test'
+  ...
+# Subtest: 16-first-day: every piece, edge and line of its course is made of numbers
+ok 232 - 16-first-day: every piece, edge and line of its course is made of numbers
+  ---
+  duration_ms: 26.048586
+  type: 'test'
+  ...
+# Subtest: there were pieces to look at, and a wrong one is named
+ok 233 - there were pieces to look at, and a wrong one is named
+  ---
+  duration_ms: 0.255684
+  type: 'test'
+  ...
+# Subtest: nobody rings without a reason
+ok 234 - nobody rings without a reason
+  ---
+  duration_ms: 1111.582308
+  type: 'test'
+  ...
+# Subtest: hurt and heard, he goes for the rope, and twelve seconds are enough to stop him
+ok 235 - hurt and heard, he goes for the rope, and twelve seconds are enough to stop him
+  ---
+  duration_ms: 881.663217
+  type: 'test'
+  ...
+# Subtest: a cut rope is not a bell, only half a minute more
+ok 236 - a cut rope is not a bell, only half a minute more
+  ---
+  duration_ms: 475.055604
+  type: 'test'
+  ...
+# Subtest: after the bell the candles go out, and come back when nobody has seen anybody
+ok 237 - after the bell the candles go out, and come back when nobody has seen anybody
+  ---
+  duration_ms: 658.101875
+  type: 'test'
+  ...
+# Subtest: the blind man goes where a bottle falls
+ok 238 - the blind man goes where a bottle falls
+  ---
+  duration_ms: 94.293576
+  type: 'test'
+  ...
+# Subtest: the door: it rings, and opens after what the sign says, or when somebody finds the switch
+ok 239 - the door: it rings, and opens after what the sign says, or when somebody finds the switch
+  ---
+  duration_ms: 1663.462671
+  type: 'test'
+  ...
+# Subtest: the alarm rings and they come, by every way, and a way that is shut is one less
+ok 240 - the alarm rings and they come, by every way, and a way that is shut is one less
+  ---
+  duration_ms: 1406.197149
+  type: 'test'
+  ...
+# Subtest: whoever cut the cable walks out in silence
+ok 241 - whoever cut the cable walks out in silence
+  ---
+  duration_ms: 63.313401
+  type: 'test'
+  ...
+# Subtest: the list is read on the bench, by hand or by itself
+ok 242 - the list is read on the bench, by hand or by itself
+  ---
+  duration_ms: 525.433225
+  type: 'test'
+  ...
+# Subtest: under the grand steps is not outside
+ok 243 - under the grand steps is not outside
+  ---
+  duration_ms: 101.197681
+  type: 'test'
+  ...
+# Subtest: whoever leaves the way up is shown the doors again
+ok 244 - whoever leaves the way up is shown the doors again
+  ---
+  duration_ms: 42.4469
+  type: 'test'
+  ...
+# Subtest: walking is heard close by, running from far away
+ok 245 - walking is heard close by, running from far away
+  ---
+  duration_ms: 110.496502
+  type: 'test'
+  ...
+# Subtest: the scribe keeps quiet for whoever comes quietly, even if a bell rang long ago, but not for a killer
+ok 246 - the scribe keeps quiet for whoever comes quietly, even if a bell rang long ago, but not for a killer
+  ---
+  duration_ms: 230.72737
+  type: 'test'
+  ...
+# Subtest: whoever turns round on the stairs is not sent back to the front door
+ok 247 - whoever turns round on the stairs is not sent back to the front door
+  ---
+  duration_ms: 0.431714
+  type: 'test'
+  ...
+# Subtest: the brothers find any of their own on the ground, once
+ok 248 - the brothers find any of their own on the ground, once
+  ---
+  duration_ms: 31.313109
+  type: 'test'
+  ...
+# Subtest: a novice rings when he finds somebody, not for as long as he sees them
+ok 249 - a novice rings when he finds somebody, not for as long as he sees them
+  ---
+  duration_ms: 121.663924
+  type: 'test'
+  ...
+# Subtest: whoever goes down during the alarm begins again in a quiet house, with the old man far away
+ok 250 - whoever goes down during the alarm begins again in a quiet house, with the old man far away
+  ---
+  duration_ms: 132.814247
+  type: 'test'
+  ...
+# home: 126 s, 0 wounds
+# Subtest: way: fires, on foot, everybody arrives and nobody has been fought
+ok 251 - way: fires, on foot, everybody arrives and nobody has been fought
+  ---
+  duration_ms: 6291.01883
+  type: 'test'
+  ...
+# Subtest: way: south, on foot, everybody arrives and nobody has been fought
+ok 252 - way: south, on foot, everybody arrives and nobody has been fought
+  ---
+  duration_ms: 6115.806153
+  type: 'test'
+  ...
+# Subtest: way: north, on foot, everybody arrives and nobody has been fought
+ok 253 - way: north, on foot, everybody arrives and nobody has been fought
+  ---
+  duration_ms: 6316.896705
+  type: 'test'
+  ...
+# Subtest: way: it takes its two and a half minutes, because they are as fast as the slowest
+ok 254 - way: it takes its two and a half minutes, because they are as fast as the slowest
+  ---
+  duration_ms: 5234.663072
+  type: 'test'
+  ...
+# Subtest: way: with the old man’s cart. Those who cannot walk lie down in it, and the others are faster
+ok 255 - way: with the old man’s cart. Those who cannot walk lie down in it, and the others are faster
+  ---
+  duration_ms: 6304.753163
+  type: 'test'
+  ...
+# Subtest: way: with the truck out of the south tunnel, six lie in the back and four walk behind
+ok 256 - way: with the truck out of the south tunnel, six lie in the back and four walk behind
+  ---
+  duration_ms: 6360.216936
+  type: 'test'
+  ...
+# Subtest: way: from "Out" through the real door, and the mission ends only up there
+ok 257 - way: from "Out" through the real door, and the mission ends only up there
+  ---
+  duration_ms: 5997.26005
+  type: 'test'
+  ...
+# Subtest: home: torches far behind, riders above, and the one who has to be carried, in two and a half minutes
+ok 258 - home: torches far behind, riders above, and the one who has to be carried, in two and a half minutes
+  ---
+  duration_ms: 4947.39364
+  type: 'test'
+  ...
+# Subtest: home: whoever stands up there when they come is seen
+ok 259 - home: whoever stands up there when they come is seen
+  ---
+  duration_ms: 2305.916643
+  type: 'test'
+  ...
+# Subtest: home: whoever stands up there when they come is seen, and they ride on if they have liked the evening
+ok 260 - home: whoever stands up there when they come is seen, and they ride on if they have liked the evening
+  ---
+  duration_ms: 2485.847953
+  type: 'test'
+  ...
+# Subtest: home: whoever dawdles is caught
+ok 261 - home: whoever dawdles is caught
+  ---
+  duration_ms: 2722.103298
+  type: 'test'
+  ...
+# Subtest: home: nobody lifts him, so two of them do, and nobody is left behind
+ok 262 - home: nobody lifts him, so two of them do, and nobody is left behind
+  ---
+  duration_ms: 4181.830608
+  type: 'test'
+  ...
+# Subtest: riders: love decides what he says, and there is something in between
+ok 263 - riders: love decides what he says, and there is something in between
+  ---
+  duration_ms: 8299.917737
+  type: 'test'
+  ...
+# Subtest: riders: he liked it, so they ride to the river and nobody is asked anything
+ok 264 - riders: he liked it, so they ride to the river and nobody is asked anything
+  ---
+  duration_ms: 4502.226881
+  type: 'test'
+  ...
+# Subtest: riders: he did not like it, and points. Nobody stands up for the last one, and they take him along
+ok 265 - riders: he did not like it, and points. Nobody stands up for the last one, and they take him along
+  ---
+  duration_ms: 4660.284444
+  type: 'test'
+  ...
+# Subtest: riders: somebody puts himself in between with empty hands, and he has no answer to that
+ok 266 - riders: somebody puts himself in between with empty hands, and he has no answer to that
+  ---
+  duration_ms: 2562.293336
+  type: 'test'
+  ...
+# Subtest: riders: in the dark, down on the ground, they are not found
+ok 267 - riders: in the dark, down on the ground, they are not found
+  ---
+  duration_ms: 2826.10254
+  type: 'test'
+  ...
+# Subtest: riders: a cart with everybody in it is looked at. Whoever stays where he is has blankets, whoever drives off has not
+ok 268 - riders: a cart with everybody in it is looked at. Whoever stays where he is has blankets, whoever drives off has not
+  ---
+  duration_ms: 4515.921911
+  type: 'test'
+  ...
+# Subtest: riders: whoever is alone is not the one they are looking for
+ok 269 - riders: whoever is alone is not the one they are looking for
+  ---
+  duration_ms: 2872.128414
+  type: 'test'
+  ...
+# Subtest: riders: struck, all three fight, and it is over when they are down
+ok 270 - riders: struck, all three fight, and it is over when they are down
+  ---
+  duration_ms: 4727.19354
+  type: 'test'
+  ...
+# Subtest: riders: the Champion is with them, and nobody takes anybody
+ok 271 - riders: the Champion is with them, and nobody takes anybody
+  ---
+  duration_ms: 4027.972435
+  type: 'test'
+  ...
+# Subtest: camp: the Champion walks behind them, slower than they are, and people make room
+not ok 272 - camp: the Champion walks behind them, slower than they are, and people make room
+  ---
+  duration_ms: 5938.175723
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00011857-90889/tree/tests/missions/road-04.test.ts:316:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(!without.said.includes('road/room') && without.men('champion').length === 0)
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00011857-90889/tree/tests/missions/road-04.test.ts:326:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: camp: somebody who runs is noticed, and it goes from fire to fire and runs out
+ok 273 - camp: somebody who runs is noticed, and it goes from fire to fire and runs out
+  ---
+  duration_ms: 1768.194493
+  type: 'test'
+  ...
+# Subtest: camp: in the dark round the outside running is not seen
+ok 274 - camp: in the dark round the outside running is not seen
+  ---
+  duration_ms: 1222.885584
+  type: 'test'
+  ...
+# Subtest: camp: a blow brings a few of them to their feet, never many, and empty hands end it
+ok 275 - camp: a blow brings a few of them to their feet, never many, and empty hands end it
+  ---
+  duration_ms: 1538.611104
+  type: 'test'
+  ...
+# Subtest: camp: a blade in the hand is noticed at a fire, even if nobody is struck
+ok 276 - camp: a blade in the hand is noticed at a fire, even if nobody is struck
+  ---
+  duration_ms: 1136.491446
+  type: 'test'
+  ...
+# Subtest: camp: the other end of the cart. They are easier with whoever has helped
+ok 277 - camp: the other end of the cart. They are easier with whoever has helped
+  ---
+  duration_ms: 1094.058679
+  type: 'test'
+  ...
+# Subtest: camp: they do something else at every fire, and somebody looks for Thomas
+ok 278 - camp: they do something else at every fire, and somebody looks for Thomas
+  ---
+  duration_ms: 1916.109211
+  type: 'test'
+  ...
+# Subtest: group: one is lame and one asleep on somebody’s back, and all of them are as fast as he is
+ok 279 - group: one is lame and one asleep on somebody’s back, and all of them are as fast as he is
+  ---
+  duration_ms: 1758.516146
+  type: 'test'
+  ...
+# Subtest: group: whoever runs ahead is called, and in the end they come by themselves
+ok 280 - group: whoever runs ahead is called, and in the end they come by themselves
+  ---
+  duration_ms: 3955.557244
+  type: 'test'
+  ...
+# Subtest: group: when he goes down on his knees, they do as well
+ok 281 - group: when he goes down on his knees, they do as well
+  ---
+  duration_ms: 1327.637392
+  type: 'test'
+  ...
+# Subtest: group: any number of them, down to one
+ok 282 - group: any number of them, down to one
+  ---
+  duration_ms: 12310.966217
+  type: 'test'
+  ...
+# Subtest: group: four players, and they follow somebody else when the first one is far away
+ok 283 - group: four players, and they follow somebody else when the first one is far away
+  ---
+  duration_ms: 6174.348777
+  type: 'test'
+  ...
+# Subtest: group: somebody who only stands there does not hold them up when a friend walks on
+ok 284 - group: somebody who only stands there does not hold them up when a friend walks on
+  ---
+  duration_ms: 2587.532949
+  type: 'test'
+  ...
+# Subtest: life of the save: a checkpoint in the middle goes on as if nobody had saved
+ok 285 - life of the save: a checkpoint in the middle goes on as if nobody had saved
+  ---
+  duration_ms: 12025.033007
+  type: 'test'
+  ...
+# Subtest: life of the save: whoever joins late is told who is lame and who sleeps, and nothing begins again
+ok 286 - life of the save: whoever joins late is told who is lame and who sleeps, and nothing begins again
+  ---
+  duration_ms: 6121.395061
+  type: 'test'
+  ...
+# Subtest: life of the save: the stage has seven fires, one who limps, one on a back and three under blankets
+ok 287 - life of the save: the stage has seven fires, one who limps, one on a back and three under blankets
+  ---
+  duration_ms: 2241.766748
+  type: 'test'
+  ...
+# Subtest: way: whoever has seen the town and turns round for the others meets them on the road, and that is the end
+ok 288 - way: whoever has seen the town and turns round for the others meets them on the road, and that is the end
+  ---
+  duration_ms: 2717.897088
+  type: 'test'
+  ...
+# Subtest: life of the save: without the marker there is a light at every corner, and a voice from where they are held
+ok 289 - life of the save: without the marker there is a light at every corner, and a voice from where they are held
+  ---
+  duration_ms: 1045.070786
+  type: 'test'
+  ...
+# Subtest: nobody comes: both doors to the roof stand open, and the cupboards stand where they stood
+ok 290 - nobody comes: both doors to the roof stand open, and the cupboards stand where they stood
+  ---
+  duration_ms: 2230.552066
+  type: 'test'
+  ...
+# Subtest: the cupboard: one hears it first, and whoever is on the flight goes down with it: west
+ok 291 - the cupboard: one hears it first, and whoever is on the flight goes down with it: west
+  ---
+  duration_ms: 2718.957356
+  type: 'test'
+  ...
+# Subtest: the cupboard: one hears it first, and whoever is on the flight goes down with it: east
+not ok 292 - the cupboard: one hears it first, and whoever is on the flight goes down with it: east
+  ---
+  duration_ms: 3019.475008
+  type: 'test'
+  location: '/root/.cache/kom-run/1225-00011857-90889/tree/tests/missions/stairs-15.test.ts:56:47'
+  failureType: 'testCodeFailure'
+  error: 'two stand behind it'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///root/.cache/kom-run/1225-00011857-90889/tree/tests/missions/stairs-15.test.ts:58:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: the cupboard: back round the corner in time, and it was only a noise
+ok 293 - the cupboard: back round the corner in time, and it was only a noise
+  ---
+  duration_ms: 2094.879629
+  type: 'test'
+  ...
+# Subtest: the last door: it gives under one of them, he asks for his life, and nobody fights on the roof: west
+ok 294 - the last door: it gives under one of them, he asks for his life, and nobody fights on the roof: west
+  ---
+  duration_ms: 2499.406379
+  type: 'test'
+  ...
+# Subtest: the last door: it gives under one of them, he asks for his life, and nobody fights on the roof: east
+ok 295 - the last door: it gives under one of them, he asks for his life, and nobody fights on the roof: east
+  ---
+  duration_ms: 2952.623497
+  type: 'test'
+  ...
+# Subtest: the last door: two push faster than one, and nobody pushes for him
+ok 296 - the last door: two push faster than one, and nobody pushes for him
+  ---
+  duration_ms: 3324.902685
+  type: 'test'
+  ...
+# Subtest: the last door: whoever has to go down again in between does not begin anew
+ok 297 - the last door: whoever has to go down again in between does not begin anew
+  ---
+  duration_ms: 1913.028034
+  type: 'test'
+  ...
+# Subtest: the last door: whoever is shot for it has said nothing to anybody
+ok 298 - the last door: whoever is shot for it has said nothing to anybody
+  ---
+  duration_ms: 2148.574622
+  type: 'test'
+  ...
+# Subtest: the top landing: nobody walks off it beside the last flight
+ok 299 - the top landing: nobody walks off it beside the last flight
+  ---
+  duration_ms: 2592.156155
+  type: 'test'
+  ...
+# Subtest: the sign: from below in front of the shut door, up there on it, and after it the banner
+ok 300 - the sign: from below in front of the shut door, up there on it, and after it the banner
+  ---
+  duration_ms: 1294.808135
+  type: 'test'
+  ...
+# Subtest: 1 who play it: no floor falls while somebody alive is on it, and it ends
+ok 301 - 1 who play it: no floor falls while somebody alive is on it, and it ends
+  ---
+  duration_ms: 113128.707738
+  type: 'test'
+  ...
+# Subtest: 1 at the edge of the light: nobody is seen, and the hammer is fetched
+ok 302 - 1 at the edge of the light: nobody is seen, and the hammer is fetched
+  ---
+  duration_ms: 2483.237592
+  type: 'test'
+  ...
+# Subtest: 4 at the edge of the light: nobody is seen, and the hammer is fetched
+ok 303 - 4 at the edge of the light: nobody is seen, and the hammer is fetched
+  ---
+  duration_ms: 2366.103456
+  type: 'test'
+  ...
+# Subtest: the marker keeps to the dark while they are on the stairs, and then it goes down
+ok 304 - the marker keeps to the dark while they are on the stairs, and then it goes down
+  ---
+  duration_ms: 1359.335182
+  type: 'test'
+  ...
+# Subtest: over the low wall between the flights, while the two of them talk
+ok 305 - over the low wall between the flights, while the two of them talk
+  ---
+  duration_ms: 886.313788
+  type: 'test'
+  ...
+# Subtest: in the light: one of them wonders, and then there are two men to deal with
+ok 306 - in the light: one of them wonders, and then there are two men to deal with
+  ---
+  duration_ms: 922.695943
+  type: 'test'
+  ...
+# Subtest: a shot is an answer as well
+ok 307 - a shot is an answer as well
+  ---
+  duration_ms: 752.158547
+  type: 'test'
+  ...
+# Subtest: quietly: first the one who looks for his hammer, then the one who looks for him, and the lamp is theirs
+ok 308 - quietly: first the one who looks for his hammer, then the one who looks for him, and the lamp is theirs
+  ---
+  duration_ms: 1297.466748
+  type: 'test'
+  ...
+# Subtest: whoever leaves him alone with it, and is not there when he comes up, is looked for
+ok 309 - whoever leaves him alone with it, and is not there when he comes up, is looked for
+  ---
+  duration_ms: 1428.158567
+  type: 'test'
+  ...
+# Subtest: they do not come where somebody stands, nor after somebody has gone on ahead
+ok 310 - they do not come where somebody stands, nor after somebody has gone on ahead
+  ---
+  duration_ms: 1623.131806
+  type: 'test'
+  ...
+# Subtest: whoever runs on ahead of them is not held up, and nobody looks for him once it is about to happen
+ok 311 - whoever runs on ahead of them is not held up, and nobody looks for him once it is about to happen
+  ---
+  duration_ms: 1250.61968
+  type: 'test'
+  ...
+# Subtest: the aerial slips in the middle of her sentence, and the next corner waits until somebody has held it
+ok 312 - the aerial slips in the middle of her sentence, and the next corner waits until somebody has held it
+  ---
+  duration_ms: 2597.968459
+  type: 'test'
+  ...
+# Subtest: the door on nine: with the bar, and ten goes on sleeping
+ok 313 - the door on nine: with the bar, and ten goes on sleeping
+  ---
+  duration_ms: 5657.614012
+  type: 'test'
+  ...
+# Subtest: his last round: two do it for him, at two places, and he is ready much sooner
+ok 314 - his last round: two do it for him, at two places, and he is ready much sooner
+  ---
+  duration_ms: 8584.320893
+  type: 'test'
+  ...
+# Subtest: under the crack: whoever carries gets it on his head, unless somebody holds it up or has wedged it
+ok 315 - under the crack: whoever carries gets it on his head, unless somebody holds it up or has wedged it
+  ---
+  duration_ms: 13907.01314
+  type: 'test'
+  ...
+# Subtest: the door on nine: through the wall, and ten is awake
+ok 316 - the door on nine: through the wall, and ten is awake
+  ---
+  duration_ms: 3029.596767
+  type: 'test'
+  ...
+# Subtest: whoever drops to eight before he has been at the door finds the stairs on his side free
+ok 317 - whoever drops to eight before he has been at the door finds the stairs on his side free
+  ---
+  duration_ms: 5443.403832
+  type: 'test'
+  ...
+# Subtest: nobody misses the moment: not for a fight, not for the stairs, and not through a window
+ok 318 - nobody misses the moment: not for a fight, not for the stairs, and not through a window
+  ---
+  duration_ms: 25792.985164
+  type: 'test'
+  ...
+# Subtest: whoever begins again above eight does not stand about there, and nothing on five calls him out of a window
+ok 319 - whoever begins again above eight does not stand about there, and nothing on five calls him out of a window
+  ---
+  duration_ms: 3951.301266
+  type: 'test'
+  ...
+# Subtest: nobody dies of a window while the house splits: he is up there again, before it and after it
+ok 320 - nobody dies of a window while the house splits: he is up there again, before it and after it
+  ---
+  duration_ms: 10028.500271
+  type: 'test'
+  ...
+# Subtest: two of theirs in one place: one steps aside, whoever he is
+ok 321 - two of theirs in one place: one steps aside, whoever he is
+  ---
+  duration_ms: 3044.573208
+  type: 'test'
+  ...
+# Subtest: whoever is across and does not look round has the way on within half a minute
+ok 322 - whoever is across and does not look round has the way on within half a minute
+  ---
+  duration_ms: 8153.739171
+  type: 'test'
+  ...
+# Subtest: the man behind the door does not wait for ever
+ok 323 - the man behind the door does not wait for ever
+  ---
+  duration_ms: 6788.351906
+  type: 'test'
+  ...
+# Subtest: the bales: one pulls them across the red floor, two are faster, and for whoever does neither the house does it
+ok 324 - the bales: one pulls them across the red floor, two are faster, and for whoever does neither the house does it
+  ---
+  duration_ms: 8997.223683
+  type: 'test'
+  ...
+# Subtest: the lift with 1: it stops, it hangs, it goes on as soon as somebody pushes, and nobody is hurt
+ok 325 - the lift with 1: it stops, it hangs, it goes on as soon as somebody pushes, and nobody is hurt
+  ---
+  duration_ms: 8276.257745
+  type: 'test'
+  ...
+# Subtest: the lift with 4: it stops, it hangs, it goes on by itself after a while, and nobody is hurt
+ok 326 - the lift with 4: it stops, it hangs, it goes on by itself after a while, and nobody is hurt
+  ---
+  duration_ms: 9506.097705
+  type: 'test'
+  ...
+# Subtest: the lift, in a game that begins with it: pushed off at once, it goes on down
+ok 327 - the lift, in a game that begins with it: pushed off at once, it goes on down
+  ---
+  duration_ms: 4380.706038
+  type: 'test'
+  ...
+# Subtest: the lift, in a game that begins with it: pushed off exactly when its start would be 0, it goes on down
+ok 328 - the lift, in a game that begins with it: pushed off exactly when its start would be 0, it goes on down
+  ---
+  duration_ms: 4146.09352
+  type: 'test'
+  ...
+# Subtest: the third hit takes the stairs, or some time without a third; never while somebody comes up the last steps
+ok 329 - the third hit takes the stairs, or some time without a third; never while somebody comes up the last steps
+  ---
+  duration_ms: 5717.105614
+  type: 'test'
+  ...
+# Subtest: the ride: a stone is heard long before it lands, and hits whoever stays where he is; it kills nobody
+ok 330 - the ride: a stone is heard long before it lands, and hits whoever stays where he is; it kills nobody
+  ---
+  duration_ms: 5227.407446
+  type: 'test'
+  ...
+# Subtest: the ride: eye to eye with one of them, who says nothing, and does not say anything later
+ok 331 - the ride: eye to eye with one of them, who says nothing, and does not say anything later
+  ---
+  duration_ms: 8611.904932
+  type: 'test'
+  ...
+# Subtest: the ride: eye to eye with one of them, who shouts after all when somebody shoots
+ok 332 - the ride: eye to eye with one of them, who shouts after all when somebody shoots
+  ---
+  duration_ms: 4594.551038
+  type: 'test'
+  ...
+# Subtest: the lift with 1: whoever has seen where the stone went comes down from six, however many are awake on floors with no way here
+ok 333 - the lift with 1: whoever has seen where the stone went comes down from six, however many are awake on floors with no way here
+  ---
+  duration_ms: 2326.252294
+  type: 'test'
+  ...
+# Subtest: the lift with 4: whoever has seen where the stone went comes down from six, however many are awake on floors with no way here
+ok 334 - the lift with 4: whoever has seen where the stone went comes down from six, however many are awake on floors with no way here
+  ---
+  duration_ms: 2855.727816
+  type: 'test'
+  ...
+# Subtest: whoever is further down when the stairs go hears nothing about a lift
+ok 335 - whoever is further down when the stairs go hears nothing about a lift
+  ---
+  duration_ms: 1813.164916
+  type: 'test'
+  ...
+# Subtest: the lift: a shot over their heads, and they let go of the brake
+ok 336 - the lift: a shot over their heads, and they let go of the brake
+  ---
+  duration_ms: 4493.255254
+  type: 'test'
+  ...
+# Subtest: the hospital with 1: a lamp, 2 men, and nobody lifts them twice; what went astray before does not count
+ok 337 - the hospital with 1: a lamp, 2 men, and nobody lifts them twice; what went astray before does not count
+  ---
+  duration_ms: 3744.299526
+  type: 'test'
+  ...
+# Subtest: the hospital with 3: a lamp, 3 men, and nobody lifts them twice; what went astray before does not count
+ok 338 - the hospital with 3: a lamp, 3 men, and nobody lifts them twice; what went astray before does not count
+  ---
+  duration_ms: 4296.902454
+  type: 'test'
+  ...
+# Subtest: the archive: whoever stays between the shelves cuts three ropes, and holds the beam
+ok 339 - the archive: whoever stays between the shelves cuts three ropes, and holds the beam
+  ---
+  duration_ms: 2207.512029
+  type: 'test'
+  ...
+# Subtest: the archive: loud, somebody outside pulls, and it still goes on
+ok 340 - the archive: loud, somebody outside pulls, and it still goes on
+  ---
+  duration_ms: 4652.75979
+  type: 'test'
+  ...
+# Subtest: the archive: with nobody left at the windlass nothing is pulled
+ok 341 - the archive: with nobody left at the windlass nothing is pulled
+  ---
+  duration_ms: 2013.544189
+  type: 'test'
+  ...
+# Subtest: the last man: over the bridge between lowered crossbows, or not
+ok 342 - the last man: over the bridge between lowered crossbows, or not
+  ---
+  duration_ms: 2204.202111
+  type: 'test'
+  ...
+# Subtest: the drive: he looks in, they make room, and they are home; whoever gets out is driven after
+ok 343 - the drive: he looks in, they make room, and they are home; whoever gets out is driven after
+  ---
+  duration_ms: 21040.506523
+  type: 'test'
+  ...
+# Subtest: outside, and nobody ever looks round: it falls all the same, and no empty van goes round and round
+ok 344 - outside, and nobody ever looks round: it falls all the same, and no empty van goes round and round
+  ---
+  duration_ms: 2403.268051
+  type: 'test'
+  ...
+# Subtest: a second line forms once two groups are on their way, and only then
+ok 345 - a second line forms once two groups are on their way, and only then
+  ---
+  duration_ms: 18307.594513
+  type: 'test'
+  ...
+# Subtest: whoever is slow has them before three minutes are over, with one group in the line, and everybody still gets to the bus
+ok 346 - whoever is slow has them before three minutes are over, with one group in the line, and everybody still gets to the bus
+  ---
+  duration_ms: 14757.079111
+  type: 'test'
+  ...
+# Subtest: they come from where nobody looks, walk, and stand one behind the other
+ok 347 - they come from where nobody looks, walk, and stand one behind the other
+  ---
+  duration_ms: 6394.905749
+  type: 'test'
+  ...
+# Subtest: no arrow falls while they stand there
+ok 348 - no arrow falls while they stand there
+  ---
+  duration_ms: 5944.034655
+  type: 'test'
+  ...
+# Subtest: the sign, alone: they follow whoever carries it, and stay where it stands
+ok 349 - the sign, alone: they follow whoever carries it, and stay where it stands
+  ---
+  duration_ms: 12311.040349
+  type: 'test'
+  ...
+# Subtest: the talk, alone: a line for taxes is a short one
+ok 350 - the talk, alone: a line for taxes is a short one
+  ---
+  duration_ms: 13858.150357
+  type: 'test'
+  ...
+# Subtest: the fight, alone: a shot beside them ends the misunderstanding
+ok 351 - the fight, alone: a shot beside them ends the misunderstanding
+  ---
+  duration_ms: 10655.031269
+  type: 'test'
+  ...
+# Subtest: nothing, alone: after a while they have had enough
+ok 352 - nothing, alone: after a while they have had enough
+  ---
+  duration_ms: 9856.743719
+  type: 'test'
+  ...
+# Subtest: the sign, 4 players: they follow whoever carries it, and stay where it stands
+ok 353 - the sign, 4 players: they follow whoever carries it, and stay where it stands
+  ---
+  duration_ms: 10334.092299
+  type: 'test'
+  ...
+# Subtest: the talk, 4 players: a line for taxes is a short one
+ok 354 - the talk, 4 players: a line for taxes is a short one
+  ---
+  duration_ms: 9173.964837
+  type: 'test'
+  ...
+# Subtest: the fight, 4 players: a shot beside them ends the misunderstanding
+ok 355 - the fight, 4 players: a shot beside them ends the misunderstanding
+  ---
+  duration_ms: 7569.109209
+  type: 'test'
+  ...
+# Subtest: nothing, 4 players: after a while they have had enough
+ok 356 - nothing, 4 players: after a while they have had enough
+  ---
+  duration_ms: 10063.70146
+  type: 'test'
+  ...
+# Subtest: they do not care about a war that is not about them
+ok 357 - they do not care about a war that is not about them
+  ---
+  duration_ms: 4323.743533
+  type: 'test'
+  ...
+# Subtest: the war around them stops while they stand there, and goes on afterwards
+ok 358 - the war around them stops while they stand there, and goes on afterwards
+  ---
+  duration_ms: 5346.489872
+  type: 'test'
+  ...
+# Subtest: somebody can still fetch the last ones while the others lead the line away
+ok 359 - somebody can still fetch the last ones while the others lead the line away
+  ---
+  duration_ms: 4444.011715
+  type: 'test'
+  ...
+# Subtest: the way to the roof leads over the stair, not through three ceilings
+ok 360 - the way to the roof leads over the stair, not through three ceilings
+  ---
+  duration_ms: 1602.638711
+  type: 'test'
+  ...
+# Subtest: somebody leaves: the sign stays with whoever has it, and stands where it was if that was him
+ok 361 - somebody leaves: the sign stays with whoever has it, and stands where it was if that was him
+  ---
+  duration_ms: 5664.059769
+  type: 'test'
+  ...
+# Subtest: afterwards the last group waits a minute to be fetched, and then comes by itself. Only those under the tower do not wait
+ok 362 - afterwards the last group waits a minute to be fetched, and then comes by itself. Only those under the tower do not wait
+  ---
+  duration_ms: 10316.900669
+  type: 'test'
+  ...
+# Subtest: whoever runs loses them, and they wait until the sign comes back or stands
+ok 363 - whoever runs loses them, and they wait until the sign comes back or stands
+  ---
+  duration_ms: 5933.114713
+  type: 'test'
+  ...
+# Subtest: pressed twice it stays in the hand, and dropped too close it can be taken again
+ok 364 - pressed twice it stays in the hand, and dropped too close it can be taken again
+  ---
+  duration_ms: 2610.661266
+  type: 'test'
+  ...
+# Subtest: whoever is knocked out, or shoots, does not carry a sign any more
+ok 365 - whoever is knocked out, or shoots, does not carry a sign any more
+  ---
+  duration_ms: 5843.358048
+  type: 'test'
+  ...
+# Subtest: every pair of groups can be the first two, and everybody arrives
+ok 366 - every pair of groups can be the first two, and everybody arrives
+  ---
+  duration_ms: 14823.376765
+  type: 'test'
+  ...
+# Subtest: nobody is left standing if the crew walks on to the tower
+ok 367 - nobody is left standing if the crew walks on to the tower
+  ---
+  duration_ms: 5730.563611
+  type: 'test'
+  ...
+# Subtest: somebody who joins late sees the same line and the same sign
+ok 368 - somebody who joins late sees the same line and the same sign
+  ---
+  duration_ms: 4678.315056
+  type: 'test'
+  ...
+# Subtest: saved in the middle of it, put back and played again: the same
+ok 369 - saved in the middle of it, put back and played again: the same
+  ---
+  duration_ms: 7625.357462
+  type: 'test'
+  ...
+# Subtest: the picture: the pontoon is under those who stand on it, and the ropes go from their hands to the bus
+ok 370 - the picture: the pontoon is under those who stand on it, and the ropes go from their hands to the bus
+  ---
+  duration_ms: 6415.329867
+  type: 'test'
+  ...
+# Subtest: nobody jumps and nobody stands in anybody, in any second of it
+ok 371 - nobody jumps and nobody stands in anybody, in any second of it
+  ---
+  duration_ms: 285.295064
+  type: 'test'
+  ...
+# Subtest: he saves two, and then the third one looks down
+ok 372 - he saves two, and then the third one looks down
+  ---
+  duration_ms: 7008.667061
+  type: 'test'
+  ...
+# Subtest: whoever stands beside them saves all of them at once
+ok 373 - whoever stands beside them saves all of them at once
+  ---
+  duration_ms: 2533.636382
+  type: 'test'
+  ...
+# Subtest: five stand in line for a tube, and look at whoever does not
+ok 374 - five stand in line for a tube, and look at whoever does not
+  ---
+  duration_ms: 7696.305297
+  type: 'test'
+  ...
+# Subtest: two in one kayak go round until somebody gives them a push
+ok 375 - two in one kayak go round until somebody gives them a push
+  ---
+  duration_ms: 4692.893584
+  type: 'test'
+  ...
+# Subtest: the stage knows the ground, and puts the things where the men are
+ok 376 - the stage knows the ground, and puts the things where the men are
+  ---
+  duration_ms: 5331.16059
+  type: 'test'
+  ...
+# Subtest: it can be saved and taken up again
+ok 377 - it can be saved and taken up again
+  ---
+  duration_ms: 2041.463641
+  type: 'test'
+  ...
+# Subtest: along before the muzzle: they stop, the match goes out, it is lit again, and they hit their own camp
+ok 378 - along before the muzzle: they stop, the match goes out, it is lit again, and they hit their own camp
+  ---
+  duration_ms: 22487.306044
+  type: 'test'
+  ...
+# Subtest: jumping aside for the match that goes out costs nothing, if one is back in time
+ok 379 - jumping aside for the match that goes out costs nothing, if one is back in time
+  ---
+  duration_ms: 2750.715862
+  type: 'test'
+  ...
+# Subtest: who does not step aside is hit, and lives if he was well
+ok 380 - who does not step aside is hit, and lives if he was well
+  ---
+  duration_ms: 2201.464516
+  type: 'test'
+  ...
+# Subtest: nobody comes: they wait seven seconds, and then they remember what they are there for
+ok 381 - nobody comes: they wait seven seconds, and then they remember what they are there for
+  ---
+  duration_ms: 1538.787936
+  type: 'test'
+  ...
+# Subtest: whoever walks out of the line has two seconds, and whoever comes back is watched again
+ok 382 - whoever walks out of the line has two seconds, and whoever comes back is watched again
+  ---
+  duration_ms: 2171.870674
+  type: 'test'
+  ...
+# Subtest: a shot ends it at once, and nobody falls for it again for five seconds
+ok 383 - a shot ends it at once, and nobody falls for it again for five seconds
+  ---
+  duration_ms: 1771.134025
+  type: 'test'
+  ...
+# Subtest: without the master there is nothing to see, and the gun is as it was: she lights it after the full turn
+ok 384 - without the master there is nothing to see, and the gun is as it was: she lights it after the full turn
+  ---
+  duration_ms: 3376.920982
+  type: 'test'
+  ...
+# Subtest: somebody has stopped the chain: they want to see it, so they start it again themselves
+ok 385 - somebody has stopped the chain: they want to see it, so they start it again themselves
+  ---
+  duration_ms: 1739.73978
+  type: 'test'
+  ...
+# Subtest: whoever comes late has the tower behind him
+ok 386 - whoever comes late has the tower behind him
+  ---
+  duration_ms: 2624.427482
+  type: 'test'
+  ...
+# Subtest: with the wedge out it rests on the wagons, and he takes two matches for it there
+ok 387 - with the wedge out it rests on the wagons, and he takes two matches for it there
+  ---
+  duration_ms: 1822.083717
+  type: 'test'
+  ...
+# Subtest: a red flag goes before it: they lie down, and the master too. Afterwards he is there again
+ok 388 - a red flag goes before it: they lie down, and the master too. Afterwards he is there again
+  ---
+  duration_ms: 1908.623129
+  type: 'test'
+  ...
+# Subtest: four: one goes before the muzzle, and nobody touches the other three. One of them may light it
+ok 389 - four: one goes before the muzzle, and nobody touches the other three. One of them may light it
+  ---
+  duration_ms: 2186.622719
+  type: 'test'
+  ...
+# Subtest: four: they take turns before the muzzle, and it goes on
+ok 390 - four: they take turns before the muzzle, and it goes on
+  ---
+  duration_ms: 2311.367251
+  type: 'test'
+  ...
+# Subtest: saved in the middle and taken up again it goes on the same to the shot
+ok 391 - saved in the middle and taken up again it goes on the same to the shot
+  ---
+  duration_ms: 8816.709438
+  type: 'test'
+  ...
+# Subtest: a late joiner sees the same chalk and the same match, all the way
+ok 392 - a late joiner sees the same chalk and the same match, all the way
+  ---
+  duration_ms: 2487.775827
+  type: 'test'
+  ...
+# Subtest: the chalk lies on the grass, and the whole way is free and in sight of the gun
+ok 393 - the chalk lies on the grass, and the whole way is free and in sight of the gun
+  ---
+  duration_ms: 1262.339974
+  type: 'test'
+  ...
+1..393
+# tests 393
+# suites 0
+# pass 383
+# fail 9
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 1039295.21384
