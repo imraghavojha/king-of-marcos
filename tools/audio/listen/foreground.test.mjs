@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { stage } from './bench.mjs';
+import { BUS } from '../../../src/client/audio/dsp.ts';
 import { OP } from '../../../src/client/audio/core.ts';
 import { FAR, NOW, URGENT } from '../../../src/client/audio/mixer.ts';
 
@@ -46,4 +47,16 @@ test('under the board warning only secondary cracks and creaks yield, and the la
   scene.mixer.now = 5; sound();
   assert.deepEqual(heard.slice(3, 6), [heard[0] - 5, heard[1] - 5, heard[2]]);
   assert.deepEqual(heard.slice(6), heard.slice(0, 3));
+});
+
+test('a rout yields to dialogue, while the horn remains an unmasked warning', () => {
+  const { scene, spoken } = stage(), { mixer } = scene;
+  mixer.frame(0, 1.6, 0, 0, 0, -1);
+  scene.bank.pick = () => ({ slot: 1, seconds: 4.6, bytes: 1 });
+  mixer.play('mass.break', 8, 1.6, -10, 0, NOW);
+  mixer.play('horn.first', 8, 1.6, -10, 0, NOW);
+  const starts = spoken.filter(c => c[0] === OP.start);
+  assert.deepEqual(starts.map(c => c[8]), [BUS.world, BUS.ui]);
+  assert.equal(starts[0][14], 8);
+  assert.equal(starts[0][16], -10);
 });

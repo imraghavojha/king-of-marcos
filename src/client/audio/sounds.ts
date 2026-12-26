@@ -171,7 +171,8 @@ const RULES: [string, Spec][] = [
   rule('heave.strain', -5, 9, 0.7, 'world', 8, 2, 0.25, 0), rule('heave.creak', 0, 18, 0.55, 'call', 9, 2, 0.35, 0.05), rule('heave.boom', 2, 30, 0.45, 'loud', 10, 2, 0.15, 0.04), rule('heave.', 2, 20, 0.55, 'loud', 10, 4, 0.35, 0.05),
   // The mass: levels in mass.ts, by the number of men.
   rule('mass.far', -4, 48, 0.75, 'world', 6, 6, 0.1, 0), rule('mass.ho.near', 1, 18, 0.5, 'world', 9, 2, 0.3, 0.02), rule('mass.ho.far', 1, 50, 0.7, 'world', 8, 2, 0.15, 0.02), rule('mass.surge', 2, 30, 0.55, 'world', 9, 1, 0.25, 0.04), rule('mass.still', 0, 20, 0.55, 'world', 8, 1, 0.2, 0.03),
-  rule('mass.break', 3, 22, 0.5, 'call', 10, 1, 0.3, 0), rule('mass.groan', 3, 20, 0.5, 'world', 9, 2, 0.3, 0.04), rule('mass.chant', 0, 18, 0.5, 'world', 9, 1, 0.25, 0), rule('mass.', -4, 16, 0.55, 'world', 7, 3, 0.15, 0),
+  // The rout lasts over four seconds. Keep its position and priority, but let speech through its tail.
+  rule('mass.break', 3, 22, 0.5, 'world', 10, 1, 0.3, 0), rule('mass.groan', 3, 20, 0.5, 'world', 9, 2, 0.3, 0.04), rule('mass.chant', 0, 18, 0.5, 'world', 9, 1, 0.25, 0), rule('mass.', -4, 16, 0.55, 'world', 7, 3, 0.15, 0),
   // Scenes: close to the camera, level set by the recording.
   rule('tunnel.dark', 0, 1, 1, 'world', 8, 1, 0, 0), rule('film.call', 4, 1.2, 0.5, 'line', 10, 2, 0.05, 0), rule('film.dogs.far', 0, 1, 1, 'world', 10, 1, 0, 0), rule('film.dogs', 0, 8, 0.5, 'world', 10, 1, 0.02, 0), rule('film.', 0, 1.2, 0.6, 'world', 10, 3, 0.06, 0),
   rule('dam.', 4, 45, 0.5, 'loud', 10, 1, 0.3, 0),
