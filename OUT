@@ -1,0 +1,141 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+seed 1 767 s
+seed 2 723 s
+seed 3 505 s
+GAME 15-open-gym ordinary 4 seed 1: finished 767 s, downs 20, restarts 0, put at the goal 2
+  0 stable: health 100,100,100,100, rounds 95/95,95/95,95/95,95/95
+  24 ready: health 100,100,100,100, rounds 83/95,85/95,83/95,83/95
+    77 DOWN 3 at -1159,25,77 rounds 15/125 pistol 15, men within 5 m 3, 15 m 12, 30 m 17, after them 37 of 9, build: 26.3 stable/street/porter 38 | 75.4 eastmen/crossbowman 34 | 76.4 washers/levy 17 | 76.7 breakfast/levy 11
+  103 stampede: health 66,100,100,0, rounds 36/95,3/95,38/95,15/125
+    32 DOWN 3 at -1139,25,16 rounds 0/125 pistol 0, men within 5 m 1, 15 m 4, 30 m 8, after them 43 of 11, fade: 26.3 stable/street/porter 38 | 75.4 eastmen/crossbowman 34 | 76.4 washers/levy 17 | 76.7 breakfast/levy 11 | 26.5 stampede/street/porter 38 | 32.5 stampede/street/porter 7
+    88 BROUGHT 2 by the game to -1137,21,57, scene -
+    115 DOWN 0 at -1136,21,75 rounds 15/120 pistol 15, men within 5 m 2, 15 m 7, 30 m 20, after them 33 of 11, rest: 91.1 stable/street/levy 3 | 103.6 stable/street/manAtArms 3 | 103.6 stampede/street/spearman 25 | 110.5 stampede/street/spearman 25 | 112.2 stable/street/crossbowman 34 | 112.6 stampede/street/spearman 11 | 115.1 stable/street/manAtArms 2
+    126 DOWN 2 at -1135,21,77 rounds 15/170 pistol 15, men within 5 m 3, 15 m 8, 30 m 14, after them 32 of 9, rest: 97.0 stable/street/levy 17 | 119.6 stable/street/spearman 25 | 123.7 stampede/street/sergeant 23 | 124.9 stable/street/crossbowman 34 | 125.5 stampede/street/sergeant 1
+  239 ride: health 0,30,0,16, rounds 15/120,0/95,15/170,0/125
+    2 DOWN 1 at -1132,22,72 rounds 15/125 pistol 15, men within 5 m 7, 15 m 8, 30 m 9, after them 39 of 14, rest: 86.6 chapel/levy 17 | 92.4 stable/street/crossbowman 24 | 121.6 stable/street/manAtArms 3 | 134.5 stampede/street/sergeant 23 | 134.6 stable/street/manAtArms 3 | 1.4 stable/street/manAtArms 21 | 2.1 stable/street/spearman 9
+    11 DOWN 3 at -1180,21,-3 rounds 0/125 pistol 0, men within 5 m 4, 15 m 6, 30 m 8, after them 41 of 14, rest: 105.6 stable/street/manAtArms 3 | 112.5 stable/street/spearman 25 | 117.2 stable/street/spearman 25 | 126.1 stable/street/manAtArms 3 | 134.4 stable/street/spearman 25 | 2.8 stable/street/manAtArms 3 | 10.8 stable/street/manAtArms 13
+    31 DOWN 2 at -1178,21,-4 rounds 0/170 pistol 0, men within 5 m 2, 15 m 7, 30 m 10, after them 40 of 18, rest: 97.0 stable/street/levy 17 | 119.6 stable/street/spearman 25 | 123.7 stampede/street/sergeant 23 | 124.9 stable/street/crossbowman 34 | 125.5 stampede/street/sergeant 1 | 26.4 stampede/street/spearman 25 | 30.8 stable/street/spearman 20
+    41 DOWN 0 at -1180,21,1 rounds 0/120 pistol 0, men within 5 m 3, 15 m 3, 30 m 15, after them 38 of 18, rest: 103.6 stampede/street/spearman 25 | 110.5 stampede/street/spearman 25 | 112.2 stable/street/crossbowman 34 | 112.6 stampede/street/spearman 11 | 115.1 stable/street/manAtArms 2 | 39.8 stable/street/spearman 25 | 40.8 stampede/street/spearman 20
+    59 DOWN 3 at -1157,20,-4 rounds 0/125 pistol 0, men within 5 m 4, 15 m 8, 30 m 28, after them 44 of 21, rest: 117.2 stable/street/spearman 25 | 126.1 stable/street/manAtArms 3 | 134.4 stable/street/spearman 25 | 2.8 stable/street/manAtArms 3 | 10.8 stable/street/manAtArms 13 | 58.1 stampede/street/levy 17 | 58.5 director/cavalry 28
+    70 DOWN 0 at -1196,21,-1 rounds 15/120 pistol 15, men within 5 m 5, 15 m 6, 30 m 13, after them 33 of 18, rest: 112.6 stampede/street/spearman 11 | 115.1 stable/street/manAtArms 2 | 39.8 stable/street/spearman 25 | 40.8 stampede/street/spearman 20 | 64.0 director/cavalry 40 | 69.3 stampede/street/sergeant 3 | 70.0 director/cavalry 35
+    72 DOWN 1 at -1165,21,21 rounds 0/125 pistol 0, men within 5 m 9, 15 m 17, 30 m 25, after them 32 of 14, rest: 134.6 stable/street/manAtArms 3 | 1.4 stable/street/manAtArms 21 | 2.1 stable/street/spearman 9 | 54.3 stampede/street/spearman 25 | 70.8 poolmen/spearman 3 | 71.4 stable/street/levy 17 | 71.6 director/cavalry 12
+    84 DOWN 2 at -1199,21,-4 rounds 0/170 pistol 0, men within 5 m 11, 15 m 17, 30 m 23, after them 32 of 14, rest: 124.9 stable/street/crossbowman 34 | 125.5 stampede/street/sergeant 1 | 26.4 stampede/street/spearman 25 | 30.8 stable/street/spearman 20 | 64.1 stable/street/manAtArms 21 | 81.4 touchmen/levy 3 | 83.5 touchmen/spearman 21
+    105 DOWN 3 at -1213,21,-17 rounds 0/125 pistol 0, men within 5 m 8, 15 m 15, 30 m 21, after them 36 of 18, rest: 2.8 stable/street/manAtArms 3 | 10.8 stable/street/manAtArms 13 | 58.1 stampede/street/levy 17 | 58.5 director/cavalry 28 | 90.1 director/cavalry 40 | 103.1 director/levy 3 | 104.9 touchmen/levy 2
+    133 BROUGHT 0 by the game to -1090,21,91, scene -
+    133 BROUGHT 1 by the game to -1087,21,94, scene -
+    133 BROUGHT 3 by the game to -1081,21,95, scene -
+  402 field: health 20,7,20,78, rounds 0/120,0/125,0/170,45/125
+    27 DOWN 1 at -1253,22,-2 rounds 0/125 pistol 0, men within 5 m 0, 15 m 1, 30 m 1, after them 10 of 21, rest: 54.3 stampede/street/spearman 25 | 70.8 poolmen/spearman 3 | 71.4 stable/street/levy 17 | 71.6 director/cavalry 12 | 102.2 director/spearman 25 | 112.4 touchmen/spearman 25 | 26.6 line/cavalry 7
+    42 DOWN 0 at -1252,22,-0 rounds 0/120 pistol 0, men within 5 m 0, 15 m 2, 30 m 2, after them 21 of 21, rest: 39.8 stable/street/spearman 25 | 40.8 stampede/street/spearman 20 | 64.0 director/cavalry 40 | 69.3 stampede/street/sergeant 3 | 70.0 director/cavalry 35 | 104.0 stable/street/spearman 25 | 42.3 line/cavalry 20
+  448 duel: health 78,70,32,58, rounds 0/120,0/125,0/170,25/125
+    52.9 BIG 45 on 1, 1.5 m from him; blasts ; cars horse/ride0 3.3 m health 150 speed -0.0 in it , horse/ride1 5.0 m health 150 speed 0.0 in it 
+    79 DOWN 1 at -1258,22,-13 rounds 0/125 pistol 0, men within 5 m 1, 15 m 2, 30 m 3, after them 7 of 21, rest: 71.6 director/cavalry 12 | 102.2 director/spearman 25 | 112.4 touchmen/spearman 25 | 26.6 line/cavalry 7 | 42.2 line/cavalry 20 | 52.9 rider/boss 45 | 78.9 stampede/street/spearman 25
+  529 officers: health 78,0,15,58, rounds 0/120,0/125,0/170,0/125
+    89 DOWN 2 at -1287,21,194 rounds 24/170 pistol 9, men within 5 m 1, 15 m 3, 30 m 3, after them 5 of 21, rest: 81.4 touchmen/levy 3 | 83.5 touchmen/spearman 21 | 110.8 stable/street/spearman 25 | 52.1 grounds/levy 17 | 78.1 mounts/cavalry 40 | 87.0 mounts/cavalry 40 | 89.4 mounts/cavalry 20
+    124 DOWN 1 at -1344,28,226 rounds 0/125 pistol 0, men within 5 m 3, 15 m 5, 30 m 6, after them 10 of 21, rest: 26.6 line/cavalry 7 | 42.2 line/cavalry 20 | 52.9 rider/boss 45 | 78.9 stampede/street/spearman 25 | 51.5 hall/mess/knight 34 | 123.0 hall/watch/crossbowman 34 | 124.0 hall/watch/manAtArms 10
+    129 DOWN 2 at -1342,27,229 rounds 13/170 pistol 13, men within 5 m 0, 15 m 2, 30 m 2, after them 5 of 18, rest: 110.8 stable/street/spearman 25 | 52.1 grounds/levy 17 | 78.1 mounts/cavalry 40 | 87.0 mounts/cavalry 40 | 89.4 mounts/cavalry 20 | 113.6 hall/watch/levy 24 | 128.9 hall/watch/crossbowman 21
+    135 DOWN 3 at -1309,24,222 rounds 0/125 pistol 0, men within 5 m 1, 15 m 3, 30 m 3, after them 4 of 21, rest: 43.2 line/cavalry 20 | 29.3 door/spearman 25 | 47.4 colours/spearman 25 | 48.4 colours/manAtArms 3 | 115.9 mounts/cavalry 40 | 129.0 mounts/cavalry 40 | 135.3 mounts/cavalry 20
+  743 ridge: health 66,44,78,45, rounds 9/120,43/125,2/170,0/125
+    0 BROUGHT 0 by the game to -1379,23,87, scene -
+    0 BROUGHT 1 by the game to -1377,23,88, scene -
+    0 BROUGHT 2 by the game to -1382,23,88, scene -
+    0 BROUGHT 3 by the game to -1385,23,89, scene -
+  766 last: health 100,100,100,100, rounds 9/120,43/125,2/170,0/125
+  767 end: health 100,100,100,100, rounds 9/120,43/125,2/170,0/125
+  ready hurt by stable/street/porter 38, sleepers/knight 34, eastmen/crossbowman 34, washers/levy 17, breakfast/levy 11
+  stampede hurt by stable/street/crossbowman 126, stable/street/spearman 125, stampede/street/spearman 61, stampede/street/sergeant 47, stampede/street/porter 45, eastmen/crossbowman 34, stable/street/levy 23, stable/street/manAtArms 20, washers/levy 17
+  ride hurt by director/cavalry 155, stable/street/spearman 104, stampede/street/spearman 70, stable/street/manAtArms 58, touchmen/spearman 46, director/spearman 25, stampede/street/levy 17, stable/street/levy 17, touchmen/levy 5
+  field hurt by line/cavalry 67
+  duel hurt by rider/boss 45, stampede/street/spearman 25, grounds/levy 17
+  officers hurt by mounts/cavalry 200, hall/watch/crossbowman 147, hall/mess/knight 34, door/spearman 25, colours/spearman 25, door/manAtArms 24, hall/watch/levy 24, hall/watch/manAtArms 10, colours/manAtArms 3
+  took stampede ammo 2, stampede battleRifle 1, stampede heal 3, ride ammo 2, duel ammo 1, officers ammo 8, officers heal 3
+GAME 15-open-gym ordinary 4 seed 2: finished 723 s, downs 17, restarts 1, put at the goal 1
+  0 stable: health 100,100,100,100, rounds 95/95,95/95,95/95,95/95
+  21 ready: health 100,100,100,100, rounds 87/95,84/95,94/95,90/95
+  96 stampede: health 100,100,100,88, rounds 23/95,16/95,51/95,26/95
+    55 BROUGHT 1 by the game to -1136,21,60, scene -
+  159 ride: health 13,100,84,88, rounds 0/95,83/195,13/95,22/95
+    34 BROUGHT 0 by the game to -1090,21,91, scene -
+    34 BROUGHT 1 by the game to -1087,21,94, scene -
+    34 BROUGHT 2 by the game to -1084,21,96, scene -
+    34 BROUGHT 3 by the game to -1080,21,95, scene -
+  221 field: health 13,100,84,88, rounds 25/95,70/195,0/95,8/95
+    27 DOWN 0 at -1253,22,-1 rounds 15/125 pistol 15, men within 5 m 0, 15 m 1, 30 m 1, after them 18 of 21, rest: 16.4 stable/street/manAtArms 21 | 34.4 stable/street/levy 3 | 34.9 stable/street/looter 13 | 43.1 stable/street/looter 13 | 45.9 stable/street/looter 13 | 60.9 stable/street/manAtArms 21 | 26.9 line/cavalry 13
+  268 duel: health 78,80,84,88, rounds 6/125,71/195,0/95,1/95
+    53 DOWN 2 at -1258,23,-2 rounds 15/120 pistol 15, men within 5 m 6, 15 m 9, 30 m 27, after them 49 of 21, rest: 59.2 desk/levy 16 | 11.0 stampede/street/levy 17 | 31.6 grounds/levy 3 | 50.0 touchmen/crossbowman 34 | 52.5 grounds/levy 3 | 52.5 touchmen/spearman 25 | 53.4 stampede/street/spearman 2
+    56 DOWN 0 at -1243,22,9 rounds 0/125 pistol 0, men within 5 m 2, 15 m 12, 30 m 29, after them 49 of 18, rest: 45.9 stable/street/looter 13 | 60.9 stable/street/manAtArms 21 | 26.9 line/cavalry 13 | 32.2 grounds/levy 17 | 32.8 grounds/levy 17 | 39.2 stampede/street/spearman 25 | 56.4 readmen/crossbowman 19
+    66 DOWN 1 at -1241,22,7 rounds 15/170 pistol 15, men within 5 m 7, 15 m 20, 30 m 41, after them 48 of 14, rest: 42.1 line/cavalry 20 | 58.0 grounds/levy 3 | 60.1 stampede/street/spearman 25 | 65.1 grounds/levy 17 | 65.5 grounds/levy 3 | 65.9 stampede/street/crossbowman 25 | 66.3 grounds/levy 7
+    79 DOWN 3 at -1245,22,11 rounds 15/125 pistol 15, men within 5 m 3, 15 m 15, 30 m 27, after them 37 of 18, rest: 56.7 trailmen/dog 12 | 43.1 grounds/levy 17 | 59.3 readmen/spearman 25 | 74.3 stampede/street/porter 38 | 78.7 grounds/levy 3 | 79.5 stampede/street/spearman 17
+    87 DOWN 1 at -1242,22,7 rounds 0/270 pistol 0, men within 5 m 3, 15 m 10, 30 m 26, after them 35 of 18, rest: 65.1 grounds/levy 17 | 65.5 grounds/levy 3 | 65.9 stampede/street/crossbowman 25 | 66.3 grounds/levy 7 | 82.8 stampede/street/crossbowman 34 | 86.6 stampede/street/crossbowman 34 | 86.9 stampede/street/spearman 10
+    92 DOWN 2 at -1245,22,5 rounds 0/120 pistol 0, men within 5 m 7, 15 m 17, 30 m 26, after them 35 of 14, rest: 31.6 grounds/levy 3 | 50.0 touchmen/crossbowman 34 | 52.5 grounds/levy 3 | 52.5 touchmen/spearman 25 | 53.4 stampede/street/spearman 2 | 88.0 stampede/street/levy 17 | 91.6 stampede/street/crossbowman 28
+    105 DOWN 0 at -1217,22,8 rounds 0/125 pistol 0, men within 5 m 8, 15 m 20, 30 m 28, after them 34 of 14, rest: 32.2 grounds/levy 17 | 32.8 grounds/levy 17 | 39.2 stampede/street/spearman 25 | 56.4 readmen/crossbowman 19 | 100.6 stampede/street/manAtArms 21 | 102.2 stampede/street/levy 3 | 104.7 touchmen/crossbowman 21
+  379 officers: health 0,0,0,45, rounds 0/125,0/270,0/120,0/125
+    126 DOWN 2 at -1321,23,204 rounds 45/120 pistol 0, men within 5 m 3, 15 m 6, 30 m 13, after them 20 of 21, rest: 53.4 stampede/street/spearman 2 | 88.0 stampede/street/levy 17 | 91.6 stampede/street/crossbowman 28 | 77.3 mounts/cavalry 40 | 93.1 stampede/street/spearman 25 | 93.6 stampede/street/levy 17 | 126.1 mounts/cavalry 18
+    147 DOWN 0 at -1317,23,189 rounds 0/125 pistol 0, men within 5 m 4, 15 m 6, 30 m 7, after them 10 of 21, rest: 56.4 readmen/crossbowman 19 | 100.6 stampede/street/manAtArms 21 | 102.2 stampede/street/levy 3 | 104.7 touchmen/crossbowman 21 | 130.9 mounts/cavalry 40 | 142.3 stampede/street/sergeant 23 | 147.2 stampede/street/sergeant 15
+    176 DOWN 1 at -1330,24,207 rounds 0/270 pistol 0, men within 5 m 3, 15 m 3, 30 m 5, after them 5 of 21, rest: 82.8 stampede/street/crossbowman 34 | 86.6 stampede/street/crossbowman 34 | 86.9 stampede/street/spearman 10 | 120.7 hall/edge/crossbowman 34 | 129.2 hall/edge/crossbowman 34 | 135.5 mounts/cavalry 40 | 176.3 stampede/street/sergeant 4
+    187 DOWN 3 at -1338,24,223 rounds 0/125 pistol 0, men within 5 m 1, 15 m 1, 30 m 3, after them 4 of 21, rest: 74.3 stampede/street/porter 38 | 78.7 grounds/levy 3 | 79.5 stampede/street/spearman 17 | 111.4 hall/edge/crossbowman 34 | 135.9 mounts/cavalry 40 | 155.8 stampede/street/sergeant 23 | 187.3 hall/edge/crossbowman 3
+    205 DOWN 2 at -1338,25,223 rounds 0/120 pistol 0, men within 5 m 0, 15 m 2, 30 m 2, after them 2 of 21, rest: 93.6 stampede/street/levy 17 | 126.1 mounts/cavalry 18 | 179.7 stampede/street/sergeant 23 | 180.7 stampede/street/levy 17 | 182.3 stampede/street/sergeant 23 | 191.1 stampede/street/levy 17 | 204.9 hall/edge/crossbowman 22
+    255 DOWN 2 at -1339,25,228 rounds 0/120 pistol 0, men within 5 m 2, 15 m 2, 30 m 2, after them 2 of 21, rest: 180.7 stampede/street/levy 17 | 182.3 stampede/street/sergeant 23 | 191.1 stampede/street/levy 17 | 204.9 hall/edge/crossbowman 22 | 230.1 stampede/street/levy 17 | 242.6 hall/edge/crossbowman 34 | 254.8 hall/edge/crossbowman 27
+    263 DOWN 3 at -1343,23,225 rounds 0/125 pistol 0, men within 5 m 1, 15 m 2, 30 m 2, after them 2 of 18, rest: 135.9 mounts/cavalry 40 | 155.8 stampede/street/sergeant 23 | 187.3 hall/edge/crossbowman 3 | 214.2 hall/edge/crossbowman 34 | 246.7 hall/edge/crossbowman 34 | 257.2 stampede/street/levy 17 | 262.6 hall/watch/levy 5
+    264 DOWN 1 at -1337,24,231 rounds 0/270 pistol 0, men within 5 m 0, 15 m 2, 30 m 2, after them 2 of 14, rest: 120.7 hall/edge/crossbowman 34 | 129.2 hall/edge/crossbowman 34 | 135.5 mounts/cavalry 40 | 176.3 stampede/street/sergeant 4 | 196.6 hall/edge/crossbowman 34 | 200.7 hall/edge/crossbowman 34 | 264.2 hall/edge/crossbowman 22
+    269 DOWN 0 at -1334,24,223 rounds 0/125 pistol 0, men within 5 m 1, 15 m 2, 30 m 2, after them 2 of 14, rest: 142.3 stampede/street/sergeant 23 | 147.2 stampede/street/sergeant 15 | 241.3 stampede/street/levy 17 | 260.5 stampede/street/levy 17 | 263.0 stampede/street/levy 17 | 265.8 stampede/street/levy 17 | 268.7 stampede/street/levy 10
+    271 RESTART, rounds 102/170,162/270,102/170,102/170
+  699 ridge: health 100,100,66,100, rounds 94/170,153/270,98/170,102/170
+    0 BROUGHT 0 by the game to -1379,23,87, scene -
+    0 BROUGHT 1 by the game to -1377,23,88, scene -
+    0 BROUGHT 2 by the game to -1382,23,88, scene -
+    0 BROUGHT 3 by the game to -1385,23,89, scene -
+  722 last: health 100,100,100,100, rounds 94/170,153/270,98/170,102/170
+  723 end: health 100,100,100,100, rounds 94/170,153/270,98/170,102/170
+  ready hurt by trailmen/dog 12
+  stampede hurt by stable/street/manAtArms 45, stable/street/looter 39, desk/levy 16, stable/street/levy 3
+  field hurt by line/cavalry 33
+  duel hurt by stampede/street/crossbowman 121, grounds/levy 90, stampede/street/spearman 79, touchmen/crossbowman 55, stampede/street/porter 38, stampede/street/levy 37, touchmen/spearman 25, readmen/spearman 25, stampede/street/manAtArms 21
+  officers hurt by hall/edge/crossbowman 346, mounts/cavalry 178, stampede/street/levy 163, stampede/street/sergeant 111, hall/watch/crossbowman 34, stampede/street/spearman 25, hall/watch/levy 5
+  took stable ammo 1, stampede battleRifle 1, stampede ammo 2, ride ammo 1, field leverAction 1, duel ammo 1, duel battleRifle 1, officers ammo 7, officers heal 3
+GAME 15-open-gym ordinary 4 seed 3: finished 505 s, downs 6, restarts 1, put at the goal 0
+  0 stable: health 100,100,100,100, rounds 95/95,95/95,95/95,95/95
+  27 ready: health 100,100,100,100, rounds 81/95,82/95,79/95,84/95
+  37 stampede: health 100,100,100,100, rounds 74/95,74/95,70/95,71/95
+  48 ride: health 36,100,35,84, rounds 73/95,56/95,64/95,62/95
+    24 DOWN 1 at -1098,21,66 rounds 15/120 pistol 15, men within 5 m 0, 15 m 1, 30 m 9, after them 37 of 21, fade: 9.5 trackmen/crossbowman 34 | 13.5 trackmen/crossbowman 34 | 23.6 trackmen/crossbowman 32
+    44 BROUGHT 0 by the game to -1091,21,92, scene -
+    44 BROUGHT 2 by the game to -1085,21,98, scene -
+    57 BROUGHT 0 by the game to -1090,21,91, scene -
+    57 BROUGHT 1 by the game to -1087,21,94, scene -
+    57 BROUGHT 3 by the game to -1085,21,100, scene -
+  135 field: health 100,44,40,62, rounds 48/95,37/170,5/95,32/95
+  183 duel: health 100,4,20,62, rounds 43/95,26/170,2/95,23/95
+    34 DOWN 1 at -1252,22,-21 rounds 0/120 pistol 0, men within 5 m 3, 15 m 3, 30 m 8, after them 49 of 21, fade: 9.5 trackmen/crossbowman 34 | 13.5 trackmen/crossbowman 34 | 23.6 trackmen/crossbowman 32 | 29.6 eastmen/crossbowman 34 | 27.4 line/cavalry 20 | 42.9 line/cavalry 20 | 34.2 grounds/levy 4
+    53 DOWN 2 at -1248,22,-22 rounds 15/125 pistol 15, men within 5 m 2, 15 m 10, 30 m 26, after them 48 of 18, fade: 1.9 sleepers/knight 17 | 8.7 sleepers/knight 16 | 9.7 tackmen/manAtArms 16 | 10.7 tackmen/manAtArms 16 | 0.7 stable/street/spearman 16 | 42.9 line/cavalry 20 | 52.5 stampede/street/spearman 20
+    57.6 BIG 45 on 1, 1.4 m from him; blasts ; cars horse/line/horse/2 14.3 m health 150 speed 0.0 in it , horse/line/horse/3 14.8 m health 150 speed 0.0 in it 
+    58 DOWN 3 at -1244,22,-23 rounds 15/120 pistol 15, men within 5 m 4, 15 m 9, 30 m 29, after them 48 of 18, fade: 7.2 smiths/engineer 16 | 15.6 eastmen/crossbowman 34 | 18.6 stampede/street/crossbowman 34 | 57.6 eastmen/crossbowman 28
+    60 DOWN 0 at -1248,23,-19 rounds 15/120 pistol 15, men within 5 m 3, 15 m 16, 30 m 32, after them 48 of 14, fade: 8.6 desk/manAtArms 16 | 9.6 desk/manAtArms 16 | 42.5 stable/street/levy 17 | 47.1 stable/street/porter 38 | 51.5 stampede/street/manAtArms 21 | 57.2 stampede/street/spearman 25 | 59.5 stampede/street/spearman 11
+    72 DOWN 1 at -1253,22,-20 rounds 0/120 pistol 0, men within 5 m 1, 15 m 26, 30 m 31, after them 40 of 14, fade: 23.6 trackmen/crossbowman 32 | 29.6 eastmen/crossbowman 34 | 27.4 line/cavalry 20 | 42.9 line/cavalry 20 | 34.2 grounds/levy 4 | 57.6 rider/boss 45 | 71.8 stampede/street/crossbowman 33
+    74 RESTART, rounds 72/95,102/170,57/95,59/95
+  318 officers: health 66,100,100,66, rounds 0/95,15/170,0/95,28/95
+  482 ridge: health 66,74,26,74, rounds 39/95,27/170,7/95,20/95
+    0 BROUGHT 0 by the game to -1379,23,87, scene -
+    0 BROUGHT 1 by the game to -1377,23,88, scene -
+    0 BROUGHT 2 by the game to -1382,23,88, scene -
+    0 BROUGHT 3 by the game to -1385,23,89, scene -
+  505 last: health 100,100,100,100, rounds 39/95,27/170,7/95,20/95
+  505 end: health 100,100,100,100, rounds 39/95,27/170,7/95,20/95
+  stampede hurt by desk/manAtArms 64, sleepers/knight 33, tackmen/manAtArms 32, smiths/engineer 16
+  ride hurt by trackmen/crossbowman 100, eastmen/crossbowman 68, stable/street/spearman 16
+  field hurt by line/cavalry 60
+  duel hurt by stampede/street/crossbowman 101, rider/boss 79, stampede/street/spearman 56, stable/street/porter 38, eastmen/crossbowman 28, stampede/street/manAtArms 21, stable/street/levy 17, grounds/levy 4
+  officers hurt by hall/watch/levy 78, mounts/cavalry 40, readmen/crossbowman 34, door/spearman 25, hall/watch/manAtArms 24, stable/street/levy 17
+  took stable ammo 1, ride heal 1, ride autoShotgun 1, duel ammo 2, duel leverAction 1, duel autoShotgun 1, officers ammo 6, officers heal 2
+
+SUM 15-open-gym ordinary 4: 3 games, finished 3, mean 665 s, downs in ten minutes 3.23 (whole crew 12.93), restarts 2, most in one act of one game 1, put at the goal 3
+SUM   stable: 24 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   ready: 55 s, downs 1, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   stampede: 70 s, downs 3, restarts 0, longest dry 86 s, over ten seconds in 2 games
+SUM   ride: 104 s, downs 10, restarts 0, longest dry 71 s, over ten seconds in 2 games
+SUM   field: 47 s, downs 3, restarts 0, longest dry 12 s, over ten seconds in 1 games
+SUM   duel: 109 s, downs 13, restarts 1, longest dry 84 s, over ten seconds in 3 games
+SUM   officers: 233 s, downs 13, restarts 1, longest dry 94 s, over ten seconds in 2 games
+SUM   ridge: 23 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   last: 1 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
+SUM   end: 0 s, downs 0, restarts 0, longest dry 0 s, over ten seconds in 0 games
