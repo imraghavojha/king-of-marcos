@@ -1,0 +1,36 @@
+Machine at fc27be141 of 2026-12-26 11:28, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+7.7 min in 402 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **13-bus-loop** | **all** | **55** | 165 | 157 | 1050 | 0 | 1, 8 min |
+| 13 | soldiers in a wall, house or prop | 20 | 91 | 1 | 14 | | |
+| 13 | soldiers vanishes in sight | 15 | 15 | 0 | 0 | | |
+| 13 | players in another body | 14 | 14 | 1 | 1 | | |
+| 13 | players in a wall, house or prop | 4 | 4 | 0 | 0 | | |
+| 13 | players jumps | 1 | 1 | 4 | 4 | | |
+| 13 | people of the stage in a wall, house or prop | 1 | 3 | 0 | 0 | | |
+| 13 | soldiers turns at once | 0 | 0 | 149 | 1006 | | |
+| 13 | horses in another body | 0 | 14 | 0 | 2 | | |
+| 13 | horses turns at once | 0 | 0 | 0 | 15 | | |
+| 13 | soldiers jumps | 0 | 9 | 0 | 0 | | |
+| 13 | soldiers in another body | 0 | 2 | 2 | 6 | | |
+| 13 | horses in a wall, house or prop | 0 | 6 | 0 | 1 | | |
+| 13 | people of the stage in another body | 0 | 1 | 0 | 1 | | |
+| 13 | soldiers above the floor | 0 | 1 | 0 | 0 | | |
+| 13 | soldiers in the floor | 0 | 1 | 0 | 0 | | |
+| 13 | soldiers in a moving piece | 0 | 1 | 0 | 0 | | |
+| 13 | people of the stage jumps | 0 | 1 | 0 | 0 | | |
+| 13 | horses in the floor | 0 | 1 | 0 | 0 | | |
+
+### 13-bus-loop
+1. **players** in another body, act rain, queue, tower, out: 15 cases, 14 severe, 14 of them in sight, in 1 of 1 games. In player player mohit, 0.3 m for 3.5 s, 0 m from a player at 0:16 (step 492), 4 players, seed 1. At -512.6 5.1 -2.5; -543.4 11.7 5.5; -571.1 14.1 -16.1; -608.9 14.1 -10.7.
+2. **queue/street** vanishes in sight, act tower: 13 cases, 13 severe, 13 of them in sight, in 1 of 1 games. for 0.0 s, 19 m from a player at 3:47 (step 6815), 4 players, seed 1. At -604.6 13.4 -43.9; -624.1 14.1 -25.4; -609.5 14.1 -7.2; -627.9 14.1 -14.2.
+3. **otherline** in a wall, house or prop, act queue: 7 cases, 7 severe, 7 of them in sight, in 1 of 1 games. In kerb, wall or trunk of the ground, 0.37 m for 0.1 s, 35.3 m from a player at 2:41 (step 4835), 4 players, seed 1. At -552.5 13.7 -44.4. Moved by `content/missions/10-epiphany/cast.ts:69 < content/missions/10-epiphany/cast.ts:121`
+4. **rain/street** in a wall, house or prop, act queue, tower, out: 11 cases, 11 severe, 4 of them in sight, in 1 of 1 games. In tree trunk, only drawn, 0.55 m for 0.3 s, 42 m from a player at 4:34 (step 8224), 4 players, seed 1. At -578.3 14.0 -19.5; -593.3 14.1 1.5; -589.5 11.1 48.8; -606.5 13.9 39.9. Moved by `src/sim/army.ts:650 < src/sim/index.ts:537`
+5. **players** in a wall, house or prop, act queue: 4 cases, 4 severe, 4 of them in sight, in 1 of 1 games. In kerb, wall or trunk of the ground, 0.27 m for 0.3 s, 0 m from a player at 3:18 (step 5962), 4 players, seed 1. At -560.3 13.7 -50.5.
+6. **crew** vanishes in sight, act tower: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. for 0.0 s, 20.9 m from a player at 3:47 (step 6815), 4 players, seed 1. At -602.8 14.1 -27.2; -619.3 14.2 -25.0.
+7. **rain/street** in a wall, house or prop, act queue, tower, out: 26 cases, 26 severe, 1 of them in sight, in 1 of 1 games. In furniture (railing) of 20, 0.27 m for 0.2 s, 53.2 m from a player at 2:36 (step 4696), 4 players, seed 1. At -547.2 5.6 5.9. Moved by `src/sim/recovery.ts:131 < src/sim/recovery.ts:271`
+8. **queue/street** in a wall, house or prop, act queue, tower: 5 cases, 5 severe, 1 of them in sight, in 1 of 1 games. In furniture (railing) of 254, from one side to the other, 0.44 m for 0.2 s, 13.8 m from a player at 3:30 (step 6312), 4 players, seed 1. At -555.5 14.3 -67.1; -546.3 15.4 5.0. Moved by `src/sim/recovery.ts:133 < src/sim/recovery.ts:271`
+9. **queue/street** in a wall, house or prop, act queue, tower: 5 cases, 5 severe, 1 of them in sight, in 1 of 1 games. In tree trunk, only drawn, 0.59 m for 0.2 s, 28.7 m from a player at 4:41 (step 8435), 4 players, seed 1. At -578.2 14.0 -19.4; -558.7 13.8 -24.5. Moved by `src/sim/army.ts:650 < src/sim/index.ts:537`
+10. **drill** in a wall, house or prop, act tower: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In tree trunk, only drawn, 0.44 m for 0.4 s, 41.8 m from a player at 4:11 (step 7549), 4 players, seed 1. At -562.5 13.8 -21.9. Moved by `src/sim/army.ts:650 < src/sim/index.ts:537`
+drawn, not solid beside the ways, 23 kinds of place: lbj-center partition (drywall) at -584.96 11.19 12.43 (men); dorm-jackson floor (slab) at -549.56 15.2 -78.35 (men); lbj-garage column (steelColumn) at -610.49 13.59 -58.53 (men); west-encino floor (slab) at -648.51 15.29 22.04 (men); lbj-center floor (slab) at -545.82 9.56 43.59 (men); dorm-jackson wall (concrete) at -534.54 14.43 -64.35 (men); west-elliott-b parapet (limestone) at -544.41 9.75 48.05 (men); lbj-garage wall (brick) at -610.44 14.93 -9.26 (men horses)
