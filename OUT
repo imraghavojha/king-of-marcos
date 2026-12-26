@@ -1,0 +1,31 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+7.0 min in 57 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **04-new-year** | **all** | **24** | 28 | 292 | 355 | 0 | 1, 7 min, 1 not to the end |
+| 04 | players in another body | 11 | 12 | 1 | 3 | | |
+| 04 | horses in a wall, house or prop | 5 | 6 | 0 | 0 | | |
+| 04 | soldiers in a wall, house or prop | 3 | 3 | 0 | 0 | | |
+| 04 | dogs jumps | 2 | 3 | 0 | 0 | | |
+| 04 | soldiers in the floor | 1 | 1 | 0 | 0 | | |
+| 04 | people of the stage vanishes in sight | 1 | 1 | 0 | 0 | | |
+| 04 | people of the stage in the floor | 1 | 1 | 0 | 0 | | |
+| 04 | soldiers turns at once | 0 | 0 | 269 | 324 | | |
+| 04 | dogs turns at once | 0 | 0 | 15 | 21 | | |
+| 04 | people of the stage above the floor | 0 | 0 | 3 | 3 | | |
+| 04 | horses turns at once | 0 | 0 | 3 | 3 | | |
+| 04 | people of the stage in a wall, house or prop | 0 | 1 | 0 | 0 | | |
+| 04 | soldiers in another body | 0 | 0 | 1 | 1 | | |
+
+### 04-new-year
+1. **players** in another body, act Below, The bowl: 15 cases, 12 severe, 11 of them in sight, in 1 of 1 games. In player player mohit, 0.29 m for 6.7 s, 0 m from a player at 0:18 (step 552), 4 players, seed 1. At 1349.4 -36.0 -217.6; 1344.8 -35.7 -186.9; 1333.4 -35.1 -183.3; 1299.6 -36.1 -191.7.
+2. **r#** in a wall, house or prop, act The bowl: 5 cases, 5 severe, 4 of them in sight, in 1 of 1 games. In rail (woodPost) of 30060, 0.98 m for 1.1 s, 5.9 m from a player at 2:32 (step 4576), 4 players, seed 1. At 1313.5 -36.1 -173.2; 1292.4 -36.1 -206.4; 1307.0 -36.1 -204.3; 1304.4 -36.1 -234.7. Moved by `src/sim/army.ts:1542 < src/sim/index.ts:502`
+3. **champion** in a wall, house or prop, act The bowl: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In rail (woodPost) of 30060, 0.99 m for 3.7 s, 0.7 m from a player at 5:57 (step 10727), 4 players, seed 1. At 1320.7 -36.1 -194.5; 1315.7 -36.1 -224.7. Moved by `src/sim/army.ts:1542 < src/sim/index.ts:502`
+4. **chain/#** jumps, act The bowl: 3 cases, 3 severe, 2 of them in sight, in 1 of 1 games. 18.85 m for 0.0 s, 6.9 m from a player at 6:08 (step 11060), 4 players, seed 1. At 1311.0 -36.1 -178.2; 1317.8 -34.6 -203.8; 1281.1 -33.8 -196.5. Moved by `src/sim/army.ts:649 < src/sim/index.ts:502`
+5. **somebody of the stage queue/helps** in the floor, act Below: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In the floor, 0.21 m for 420.0 s, 1.8 m from a player at 0:11 (step 342), 4 players, seed 1. At 1342.7 -36.0 -183.9.
+6. **wait/r#** in a wall, house or prop, act The bowl: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In rail (woodPost) of 30060, 0.92 m for 0.8 s, 28.8 m from a player at 3:13 (step 5797), 4 players, seed 1. At 1276.2 -36.1 -203.2. Moved by `src/sim/recovery.ts:131 < src/sim/recovery.ts:271`
+7. **wait/r#** in the floor, act The bowl: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In the floor, 0.56 m for 0.7 s, 28.9 m from a player at 3:13 (step 5799), 4 players, seed 1. At 1277.2 -36.1 -202.8. Moved by `src/sim/recovery.ts:131 < src/sim/recovery.ts:271`
+8. **line/#** in a wall, house or prop, act The bowl: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. In rail (woodPost) of 30060, 0.32 m for 0.3 s, 17.6 m from a player at 6:47 (step 12216), 4 players, seed 1. At 1289.1 -36.1 -214.2. Moved by `src/sim/recovery.ts:131 < src/sim/recovery.ts:271`
+9. **one of the army on the stage squire** vanishes in sight, act The bowl: 1 cases, 1 severe, 1 of them in sight, in 1 of 1 games. for 0.0 s, 8.9 m from a player at 5:32 (step 9978), 4 players, seed 1. At 1304.5 -36.0 -174.4.
+10. **r#** turns at once, act The bowl: 112 cases, 0 severe, 0 of them in sight, in 1 of 1 games. 3.13 radians for 0.1 s, 1.1 m from a player at 1:05 (step 1969), 4 players, seed 1. At 1322.9 -36.1 -184.6; 1302.1 -36.1 -193.0; 1309.3 -36.1 -210.3; 1306.5 -36.1 -202.6.
+drawn, not solid beside the ways, 6 kinds of place: stadium stair (steelDeck) at 1281.84 -35.47 -255.24 (men); stadium floor (slab) at 1246.74 -35.55 -210.11 (men); stadium stair (slab) at 1281.79 -35.27 -255.11 (men); stadium column (concrete) at 1293.58 -35.72 -135.14 (men); stadium wall (metalSheet) at 1351.58 -34.96 -239.17 (men); stadium wall (woodDoor) at 1288.04 -35.29 -132.22 (men)
