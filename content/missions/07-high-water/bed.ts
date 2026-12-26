@@ -5,7 +5,7 @@ import { ANIMS, UNITS } from '../../../src/shared/constants.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { along, down } from './places.ts';
-import { apart, between, free, gather, looks, ours, part, past, settle, things, tread, type Thing, yields } from './lanes.ts';
+import { advance, apart, between, free, gather, looks, ours, part, past, settle, things, type Thing, yields } from './lanes.ts';
 import { beaten, calls, CLEAR, enough, tame } from './drum.ts';
 
 /**
@@ -235,7 +235,7 @@ export function bed(c: C) {
     const far = Math.hypot(x - v.x[i], z - v.z[i]), step = lost ? 0 : Math.min(1, (f.jerk ? 0.13 : 0.11) / Math.max(0.001, far)), moved = far > 0.02;
     // Somebody lies there, or is late. He goes round him, not over him.
     const [px, pz] = lost ? [0, 0] : apart(g, i), goes = (moved && !lost) || px !== 0 || pz !== 0, dx = (x - v.x[i]) * step, dz = (z - v.z[i]) * step;
-    const clear = moved && free(g, i, v.x[i] + dx, v.z[i] + dz), on = clear ? [dx, dz] : moved && !lost && far > (going ? 1.2 : 0.6) ? between(g, i, dx, dz) : null, held = goes && (!tread(g, i, list, v.x[i] + (on?.[0] ?? 0) + px, v.z[i] + (on?.[1] ?? 0) + pz) || !on);
+    const clear = moved && free(g, i, v.x[i] + dx, v.z[i] + dz), on = clear ? [dx, dz] : moved && !lost && far > (going ? 1.2 : 0.6) ? between(g, i, dx, dz) : null, held = goes && (!advance(g, i, list, v.x[i] + (on?.[0] ?? 0) + px, v.z[i] + (on?.[1] ?? 0) + pz) || !on);
     if (goes || c.tick % 30 === i % 30 || v.y[i] > -42.5) settle(g, i);
     // One who has just seen a man die looks at him. The others look where they go, and at the end all of them look up.
     turn(v.yaw, i, Math.atan2(-p.dx * facing, -p.dz * facing) + 0.16 * Math.sin(i * 3.1) + f.jerk * (chance(i, 8) - 0.5) * 2.4, f.jerk ? 0.22 : 0.12);
@@ -348,7 +348,7 @@ function flee(c: C, g: Game, i: number, near: { x: number; z: number; s: number;
 /** Towards his place in the bed, seven metres a second at most. False: something stands in his way. */
 function place(g: Game, i: number, list: Thing[], s: number, off: number, high: number, anim: number, pace: number, wall = 0) {
   const v = g.s.army.view, p = down(s), x = p.x - p.dz * off, z = p.z + p.dx * off, d = Math.hypot(x - v.x[i], z - v.z[i]), k = Math.min(1, 0.24 / Math.max(0.001, d));
-  const went = tread(g, i, list, v.x[i] + (x - v.x[i]) * k, v.z[i] + (z - v.z[i]) * k);
+  const went = advance(g, i, list, v.x[i] + (x - v.x[i]) * k, v.z[i] + (z - v.z[i]) * k);
   settle(g, i, high);
   turn(v.yaw, i, wall ? Math.atan2(p.dz * wall, -p.dx * wall) : Math.atan2(-p.dx, -p.dz), 0.2);
   show(v, i, anim, null, pace / 30);

@@ -9,7 +9,7 @@ import { gesture } from '../../../src/sim/gesture.ts';
 import { fit, stretch } from '../../../src/shared/stride.ts';
 import { LANE, left, MEN, PACE } from './bed.ts';
 import { along, bays, CROSSING, DAM, down, FULL, wedges } from './places.ts';
-import { things, tread } from './lanes.ts';
+import { advance, things } from './lanes.ts';
 import { RIDE } from './course.ts';
 import { lines } from './lines.ts';
 import { driven } from './bands.ts';
@@ -193,7 +193,7 @@ function release(c: C) {
     // Round the bends as well: across the bed as it runs where he is now.
     const x = to.x - to.dz * (now - side), z = to.z + to.dx * (now - side), d = Math.hypot(x - v.x[i], z - v.z[i]), k = Math.min(1, 0.6 / Math.max(0.001, d));
     // Against the bus, the wagon or a wall it presses him along it, not through it.
-    if (tread(g, i, list, v.x[i] + (x - v.x[i]) * k, v.z[i] + (z - v.z[i]) * k, true)) { if (i < MEN) { a.fleeX[i] = on; a.fleeZ[i] = now - side; } }
+    if (advance(g, i, list, v.x[i] + (x - v.x[i]) * k, v.z[i] + (z - v.z[i]) * k, 'swim')) { if (i < MEN) { a.fleeX[i] = on; a.fleeZ[i] = now - side; } }
     else if (i < MEN) { const s = Math.max(0.5, along(v.x[i], v.z[i]).s), p = down(s); a.fleeX[i] = s; a.fleeZ[i] = -(v.x[i] - p.x) * p.dz + (v.z[i] - p.z) * p.dx; }
     const level = ground.waterLevel(v.x[i], v.z[i]);
     // Washed up against the wall, where there is no water to carry him.

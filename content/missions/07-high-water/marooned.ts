@@ -57,6 +57,7 @@ export function marooned(c: C) {
     }
     a.passive[i] = a.calm[i] = 1;
     a.steady[i] = 4e9;
+    // placed: these are the original spawn points on the elms and shed, held until the climb down.
     v.x[i] = o.at[0]; v.y[i] = o.at[1]; v.z[i] = o.at[2]; v.yaw[i] = o.yaw;
     const now = ANIMS.indexOf(o.also && (c.tick + 47 * k) % 170 < 60 ? o.also : o.anim);
     if (v.anim[i] !== now) { v.anim[i] = now; v.phase[i] = 0; }
@@ -80,8 +81,11 @@ function lawns(c: C) {
     const man = crew[++k];
     if (!man || a.hp[i] <= 0) continue;
     keep(c, i);
-    if (m['lawn/' + k] === undefined && man.spot !== 'bus' && !tooNear(g, man.at) && !tooNear(g, [v.x[i], 0, v.z[i]])) m['lawn/' + k] = 1;
+    if (m['lawn/' + k] === undefined && man.spot !== 'bus' && !tooNear(g, man.at) && !tooNear(g, [v.x[i], 0, v.z[i]])) {
+      m['lawn/' + k] = 1;
+    }
     const [x, y, z] = m['lawn/' + k] === undefined ? terrace(k) : man.at;
+    // placed: the only change of post is from terrace to lawn with every player at least 62 m from both.
     v.x[i] = x; v.z[i] = z; v.y[i] = g.world.groundHeight(x, z, y + 1);
     v.yaw[i] = UP + 0.5 * Math.sin(k * 2.7);
     const now = ANIMS.indexOf((['idle', 'spot', 'shout', 'brace'] as const)[(k + Math.floor((c.tick + 53 * k) / 190)) % 4]);
@@ -98,6 +102,7 @@ export function waits(c: C) {
     if (a.hp[i] <= 0) continue;
     keep(c, i);
     const [x, y, z] = berthOf(k, n);
+    // placed: the bridge holds each guard at his original berth until the boat arrives.
     v.x[i] = x; v.y[i] = g.world.groundHeight(x, z, y + 0.5); v.z[i] = z; v.yaw[i] = yaw;
     const now = ANIMS.indexOf(also && (c.tick + 47 * k) % 170 < 60 ? also : anim);
     if (v.anim[i] !== now) { v.anim[i] = now; v.phase[i] = 0; } else v.phase[i] = (v.phase[i] + 0.012) % 1;
