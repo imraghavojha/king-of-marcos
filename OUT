@@ -1,0 +1,74 @@
+Machine at b677107c8 of 2026-12-26 05:57, packs cloud-inputs-1226-0547; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+node:internal/modules/cjs/loader:1433
+  throw err;
+  ^
+
+Error: Cannot find module '/root/.cache/kom-run/1226-00040756-85120/tree/src/client/vehicles'
+    at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    at Function._load (node:internal/modules/cjs/loader:1216:25)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+
+Node.js v22.24.0
+✖ src/client/vehicles (108.681831ms)
+✔ the travellers: no tree in the way (38.256559ms)
+✔ home with her: no tree in the way (28.750831ms)
+✔ the road to the ramp: no tree in the way (17.816967ms)
+✔ no tree stands in the ramp and the bridge they have built (20.555955ms)
+✔ slowly a car pushes him along or aside, and does him no harm (313.220152ms)
+✔ from 2.5 m/s he stumbles, from 15 km/h he goes down for 1.2 to 2.6 s and is thrown along, and it costs him no health (76.231762ms)
+✔ nobody drives through him, however fast (247.942295ms)
+✔ it takes nothing even from somebody who has six left, and throws him at most once in eight seconds (84.362696ms)
+✔ a graze along its side is only a push or a stumble (27.950824ms)
+✔ who dives or jumps out of the way is not hit, and who is carried or held is left alone (70.855094ms)
+✔ from behind it makes itself heard first, from the front it need not (34.173599ms)
+✔ wedged against a wall he stops the car and is not in it (45.941631ms)
+✔ a car with somebody at the wheel is a wall while it stands (15.284826ms)
+✔ the mission can switch it off, and it needs no tyres (29.935508ms)
+✔ what a car owes belongs to the save, so the same save goes on the same way (99.959127ms)
+✔ a car whose driver has a bad line comes several steps at once, and still hits him from the front (8.749019ms)
+✔ nobody gets up inside a car that has stopped: whoever lies in it crawls clear, whoever stands in it steps out (138.376726ms)
+✔ nobody runs into a car that stands with somebody in it on his way to a man beside it (1287.632431ms)
+✔ nobody walks into a car that stands with somebody in it: he goes round it, or stays before it (64.817172ms)
+node:internal/modules/cjs/loader:1433
+  throw err;
+  ^
+
+Error: Cannot find module '/root/.cache/kom-run/1226-00040756-85120/tree/tests/sim/driving'
+    at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)
+    at defaultResolveImpl (node:internal/modules/cjs/loader:1040:19)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1045:22)
+    at Function._load (node:internal/modules/cjs/loader:1216:25)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: []
+}
+
+Node.js v22.24.0
+✖ tests/sim/driving (90.844604ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 19
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3284.480679
+
+✖ failing tests:
+
+test at src/client/vehicles:1:1
+✖ src/client/vehicles (108.681831ms)
+  'test failed'
+
+test at tests/sim/driving:1:1
+✖ tests/sim/driving (90.844604ms)
+  'test failed'
