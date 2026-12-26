@@ -32,6 +32,7 @@ export class Car {
   readonly body = new THREE.Matrix4(); readonly spin = new THREE.Quaternion();
   readonly position = new THREE.Vector3(); readonly velocity = new THREE.Vector3(); readonly forward = new THREE.Vector3(0, 0, -1);
   speed = 0; health = 1; throttle = 0; braking = false; steer = 0; occupied = false; wrecked = false; engine = false; grounded = true;
+  /** 0 to 1: how hard it was hit since trail.ts last looked, and where: -1 in front, 1 behind, 0 from the side. */ crash = 0; struck = 0;
   /** A car with tyres (shared/car.ts): it says itself how it leans and what each wheel does. `rub`: how fast each tyre is dragged over the road, m/s. */ tyres = false; /** Radians it lies on its side, never below 0. */ leaning = 0; readonly rub = [0, 0, 0, 0]; private readonly loose = [0, 0]; private pull = 0; private clock = 0; lockNow = 0; private readonly tread = [0, 0, 0, 0];
   /** 1 when the boat's canopy is cut away for its driver. */ cutaway = 0;
   mud = 0; dust: number; blood = 0; burnt = 0;
@@ -123,8 +124,9 @@ export class Car {
     if (jumped) { this.lastVelocity.copy(velocity); this.yaw = yaw; }
     this.speed = velocity.dot(this.forward); this.health = clamp(to.health / HEALTH[this.kind], 0, 1); this.occupied = to.occupants.length > 0; this.wrecked = to.health <= 0;
     // Snapshots arrive 30 times a second, so acceleration is smoothed before it leans the body.
+    const blow = { ahead: 0, side: 0, now: 0, before: this.lastVelocity.length() };
     if (dt > 0) {
-      v.copy(velocity).sub(this.lastVelocity).divideScalar(Math.max(dt, 1 / 120)); this.lastVelocity.copy(velocity);
+      v.copy(velocity).sub(this.lastVelocity); blow.ahead = v.dot(this.forward); blow.side = v.dot(side); blow.now = velocity.dot(side); v.divideScalar(Math.max(dt, 1 / 120)); this.lastVelocity.copy(velocity);
       if (v.length() > 60) v.setLength(60);
       this.push.lerp(v, 1 - Math.exp(-dt * 14));
       let turn = yaw - this.yaw; turn -= Math.round(turn / (2 * Math.PI)) * 2 * Math.PI; this.yaw = yaw; this.yawRate = ease(this.yawRate, clamp(turn / dt, -3, 3), 10, dt);
@@ -134,6 +136,7 @@ export class Car {
     // A trunk is heavier than its neck of a waist: it comes a moment after the car, swings a little past, and the belt holds it.
     if (jumped || to.held !== undefined) this.swayed.at = this.swayed.speed = this.nods.at = this.nods.speed = 0;
     else { this.swayed.step(clamp(across * 0.0105, -0.13, 0.13), 1.15, 0.5, dt); this.nods.step(clamp(along * 0.006, -0.06, 0.04), 1.3, 0.5, dt); }
+    if (!jumped && dt > 0 && to.held === undefined && this.kind !== 'glassBoat') this.thrown(blow, along);
     this.tyres = to.chassis !== undefined && to.held === undefined && CARS[this.kind] !== undefined;
     this.steer = ease(this.steer, from.steer + (to.steer - from.steer) * alpha, 16, dt); this.engine = (this.occupied || (to.held !== undefined && Math.abs(this.speed) > 1.5)) && !this.wrecked;
 
@@ -188,6 +191,17 @@ export class Car {
     this.move(dt, to, base, around, jumped);
   }
 
+  /** What no brake can do in one step is a blow: the car stands and the weight goes on. The nose goes down and the tail comes up, or it is tipped over
+   * to one side, everybody in the seats is thrown into the belt, and dust flies (`crash`, for trail.ts). `blow`: metres a second. */
+  private thrown(blow: { ahead: number; side: number; now: number; before: number }, along: number): void {
+    // At the end of a handbrake slide the tyres take hold again: a third of the sideways speed goes in one step, and that is no blow.
+    const old = blow.now - blow.side, grips = blow.now * old > 0 && Math.abs(blow.now) > 0.6 * Math.abs(old);
+    const ahead = Math.abs(blow.ahead) > Math.max(2, blow.before * 0.2) && along * blow.ahead >= 0 ? blow.ahead : 0, side = !grips && Math.abs(blow.side) > Math.max(4, blow.before * 0.25) ? blow.side : 0;
+    if (!ahead && !side) return;
+    this.crash = Math.max(this.crash, Math.min(1, Math.hypot(ahead, side) / 20)); this.struck = Math.sign(ahead) || 0;
+    if (!this.tyres) { this.dive.speed += clamp(ahead * 0.085, -1.9, 1.9); this.lateral.speed += clamp(side * 0.07, -1.3, 1.3); }
+    this.nods.speed += clamp(ahead * 0.16, -3.2, 2); this.swayed.speed += clamp(side * 0.16, -2.4, 2.4);
+  }
   /** As the model says: nothing is added, or what one sees would not be what one drives. */
   private stand(from: VehicleState, to: VehicleState, alpha: number, base: number, side: THREE.Vector3, around: Surroundings): void {
     readChassis(to.chassis!, is); readChassis(from.chassis ?? to.chassis!, was);

@@ -23,6 +23,12 @@ export class Trail {
     const now = (i: number, rate: number): boolean => { due[i] += dt * rate; if (due[i] < 1) return false; due[i] %= 1; return true; };
     const speed = Math.abs(car.speed), { puffs } = this;
     if (car.kind === 'glassBoat') { this.wash(car, now, speed); return; }
+    // A crash: dust off the wall and the wings, at full speed higher than the car and gone after a second, as in GTA IV.
+    if (car.crash > 0.12) {
+      const hard = car.crash, end = car.struck <= 0 ? car.model.min.z : car.model.max.z;
+      for (let i = 0; i < 4 + hard * 22; i++) { p.set(jitter(1.7), 0.35 + Math.random() * 0.7, end).applyMatrix4(car.body); way.copy(car.forward).multiplyScalar(jitter(3)); puffs.add({ at: p, velocity: v.set(jitter(8 * hard + 1), 0.6 + Math.random() * 3.4 * hard, jitter(8 * hard + 1)).add(way).clone(), size: 0.35, grow: 1 + hard * 2.6, life: 0.7 + hard * (0.6 + Math.random() * 0.8), color: i % 3 ? 0x9a9186 : 0x6b645c, alpha: 0.25 + hard * 0.45, lift: 0.15 }); }
+    }
+    car.crash = 0;
     // Cold December air turns the exhaust white.
     if (car.engine && car.kind !== 'golfCart' && now(0, speed < 12 ? 9 : 0) && car.point('exhaust', p)) { way.copy(car.forward).multiplyScalar(-1.1); puffs.add({ at: p, velocity: v.set(way.x + jitter(0.3), 0.15, way.z + jitter(0.3)).add(car.velocity).clone(), size: 0.14, grow: around.cold ? 0.85 : 0.4, life: around.cold ? 1.3 : 0.7, color: 0xd8dadd, alpha: (around.cold ? 0.26 : 0.09) + car.throttle * 0.16, lift: 0.25 }); }
     const slide = Math.abs(car.velocity.dot(p.set(1, 0, 0).applyQuaternion(car.spin)));
