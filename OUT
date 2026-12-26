@@ -1,0 +1,173 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: input prediction is pure and matches authoritative movement across held actions
+ok 1 - input prediction is pure and matches authoritative movement across held actions
+  ---
+  duration_ms: 33.541907
+  type: 'test'
+  ...
+# Subtest: sprint slide, dive, roll and jump settle with no repeated jump on hold
+ok 2 - sprint slide, dive, roll and jump settle with no repeated jump on hold
+  ---
+  duration_ms: 12.051764
+  type: 'test'
+  ...
+# Subtest: stairs, vault and mantle respect headroom, ladder climbs and water slows
+ok 3 - stairs, vault and mantle respect headroom, ladder climbs and water slows
+  ---
+  duration_ms: 8.197636
+  type: 'test'
+  ...
+# Subtest: every weapon has a usable close range and damage drops at distance
+ok 4 - every weapon has a usable close range and damage drops at distance
+  ---
+  duration_ms: 0.218862
+  type: 'test'
+  ...
+# Subtest: armor, visor, shield sectors and bullet pass-through
+ok 5 - armor, visor, shield sectors and bullet pass-through
+  ---
+  duration_ms: 3.128347
+  type: 'test'
+  ...
+# Subtest: intact wall absorbs blast, thin glass passes a rifle round and openings pass rays
+ok 6 - intact wall absorbs blast, thin glass passes a rifle round and openings pass rays
+  ---
+  duration_ms: 2.55011
+  type: 'test'
+  ...
+# Subtest: support graph collapses a roof, crushes a soldier and changes paths
+ok 7 - support graph collapses a roof, crushes a soldier and changes paths
+  ---
+  duration_ms: 22.647219
+  type: 'test'
+  ...
+# Subtest: fire jumps between adjacent wooden panels and leaves persistent damage
+ok 8 - fire jumps between adjacent wooden panels and leaves persistent damage
+  ---
+  duration_ms: 3.866387
+  type: 'test'
+  ...
+# Subtest: reload inserts one shell and can be interrupted
+ok 9 - reload inserts one shell and can be interrupted
+  ---
+  duration_ms: 2.601363
+  type: 'test'
+  ...
+# Subtest: melee is telegraphed and only a few soldiers swing together
+ok 10 - melee is telegraphed and only a few soldiers swing together
+  ---
+  duration_ms: 79.27474
+  type: 'test'
+  ...
+# Subtest: loss of bearer triggers flight, penitent keeps charging, priest rallies
+ok 11 - loss of bearer triggers flight, penitent keeps charging, priest rallies
+  ---
+  duration_ms: 18.297277
+  type: 'test'
+  ...
+# Subtest: revives require uninterrupted use and solo rescue is spent until checkpoint
+ok 12 - revives require uninterrupted use and solo rescue is spent until checkpoint
+  ---
+  duration_ms: 11.003227
+  type: 'test'
+  ...
+# Subtest: all vehicle kinds drive, allow exit and passenger shoots from pickup
+ok 13 - all vehicle kinds drive, allow exit and passenger shoots from pickup
+  ---
+  duration_ms: 45.126292
+  type: 'test'
+  ...
+# Subtest: stealth failure branches, timed triggers and checkpoints survive a roster change
+ok 14 - stealth failure branches, timed triggers and checkpoints survive a roster change
+  ---
+  duration_ms: 7.214481
+  type: 'test'
+  ...
+# Subtest: checkpoint replays identical soldiers, projectiles, weapon state, events and random sequence
+ok 15 - checkpoint replays identical soldiers, projectiles, weapon state, events and random sequence
+  ---
+  duration_ms: 174.500722
+  type: 'test'
+  ...
+# Subtest: thin walls route a squad to an end of the barricade without clipping
+ok 16 - thin walls route a squad to an end of the barricade without clipping
+  ---
+  duration_ms: 63.135785
+  type: 'test'
+  ...
+# Subtest: a spent checkpoint restores geometry, guns and weather without losing the restore event
+ok 17 - a spent checkpoint restores geometry, guns and weather without losing the restore event
+  ---
+  duration_ms: 8.23321
+  type: 'test'
+  ...
+# Subtest: use captures a trebuchet and fires a real projectile
+ok 18 - use captures a trebuchet and fires a real projectile
+  ---
+  duration_ms: 2.603031
+  type: 'test'
+  ...
+# Subtest: boss thresholds trigger once, hook jumps, defense counts only occupied ticks, reward can be picked up
+ok 19 - boss thresholds trigger once, hook jumps, defense counts only occupied ticks, reward can be picked up
+  ---
+  duration_ms: 4.255523
+  type: 'test'
+  ...
+# Subtest: escort and chase distinguish a nearby player from a rider
+ok 20 - escort and chase distinguish a nearby player from a rider
+  ---
+  duration_ms: 2.722172
+  type: 'test'
+  ...
+# Subtest: pickup throws levy but nearly stops at a braced spear
+ok 21 - pickup throws levy but nearly stops at a braced spear
+  ---
+  duration_ms: 5.689508
+  type: 'test'
+  ...
+# Subtest: co-op scales future waves and does not multiply bosses or fixed spawns
+ok 22 - co-op scales future waves and does not multiply bosses or fixed spawns
+  ---
+  duration_ms: 1.439669
+  type: 'test'
+  ...
+# Subtest: a crossbow telegraphs a shot, penetrates thin cover once and respects stone
+ok 23 - a crossbow telegraphs a shot, penetrates thin cover once and respects stone
+  ---
+  duration_ms: 20.135919
+  type: 'test'
+  ...
+# Subtest: longbow shots land at the committed location and a moving player escapes
+ok 24 - longbow shots land at the committed location and a moving player escapes
+  ---
+  duration_ms: 9.058192
+  type: 'test'
+  ...
+# Subtest: mid-mission join at capacity and a downed player using a sidearm
+ok 25 - mid-mission join at capacity and a downed player using a sidearm
+  ---
+  duration_ms: 6.590322
+  type: 'test'
+  ...
+# Subtest: rifle shot uses the server rewind position but damages the living actor
+ok 26 - rifle shot uses the server rewind position but damages the living actor
+  ---
+  duration_ms: 0.626355
+  type: 'test'
+  ...
+# Subtest: infantry climbs a low barricade before attacking
+ok 27 - infantry climbs a low barricade before attacking
+  ---
+  duration_ms: 14.557994
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 27
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 898.007167
