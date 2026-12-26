@@ -1,0 +1,153 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+== health
+7140 health 100 stand floored 0 use 0 alone true self true rescue 0 bleed 0
+7155 health 45 stand floored 36 use 0 alone true self true rescue 0 bleed 0
+    7155 {"type":"playerHurt","player":0,"from":[-324.94720403943893,-4.2174006993793896,43.763151031624375],"amount":55}
+7156 health 45 air floored 35 use 0 alone true self true rescue 0 bleed 0
+7157 health 45 air floored 34 use 0 alone true self true rescue 0 bleed 0
+7158 health 45 air floored 33 use 0 alone true self true rescue 0 bleed 0
+7159 health 45 air floored 32 use 0 alone true self true rescue 0 bleed 0
+7160 health 45 dive floored 31 use 0 alone true self true rescue 0 bleed 0
+7161 health 45 dive floored 30 use 0 alone true self true rescue 0 bleed 0
+7162 health 45 dive floored 29 use 0 alone true self true rescue 0 bleed 0
+7163 health 45 dive floored 28 use 0 alone true self true rescue 0 bleed 0
+7164 health 45 dive floored 27 use 0 alone true self true rescue 0 bleed 0
+7165 health 45 dive floored 26 use 0 alone true self true rescue 0 bleed 0
+7166 health 45 dive floored 25 use 0 alone true self true rescue 0 bleed 0
+7167 health 45 dive floored 24 use 0 alone true self true rescue 0 bleed 0
+7168 health 45 dive floored 23 use 0 alone true self true rescue 0 bleed 0
+7169 health 45 dive floored 22 use 0 alone true self true rescue 0 bleed 0
+7170 health 45 dive floored 21 use 0 alone true self true rescue 0 bleed 0
+7171 health 45 dive floored 20 use 0 alone true self true rescue 0 bleed 0
+7172 health 45 dive floored 19 use 0 alone true self true rescue 0 bleed 0
+7173 health 45 dive floored 18 use 0 alone true self true rescue 0 bleed 0
+7174 health 45 dive floored 17 use 0 alone true self true rescue 0 bleed 0
+7175 health 45 dive floored 16 use 0 alone true self true rescue 0 bleed 0
+7176 health 45 dive floored 15 use 0 alone true self true rescue 0 bleed 0
+7177 health 45 dive floored 14 use 0 alone true self true rescue 0 bleed 0
+7178 health 45 dive floored 13 use 0 alone true self true rescue 0 bleed 0
+7179 health 45 dive floored 12 use 0 alone true self true rescue 0 bleed 0
+7180 health 45 dive floored 11 use 0 alone true self true rescue 0 bleed 0
+7181 health 45 dive floored 10 use 0 alone true self true rescue 0 bleed 0
+7182 health 45 dive floored 9 use 0 alone true self true rescue 0 bleed 0
+7183 health 45 dive floored 8 use 0 alone true self true rescue 0 bleed 0
+7184 health 45 dive floored 7 use 0 alone true self true rescue 0 bleed 0
+7185 health 45 dive floored 6 use 0 alone true self true rescue 0 bleed 0
+7186 health 45 dive floored 5 use 0 alone true self true rescue 0 bleed 0
+7187 health 45 dive floored 4 use 0 alone true self true rescue 0 bleed 0
+7188 health 45 dive floored 3 use 0 alone true self true rescue 0 bleed 0
+7189 health 45 dive floored 2 use 0 alone true self true rescue 0 bleed 0
+7190 health 45 dive floored 1 use 0 alone true self true rescue 0 bleed 0
+7191 health 45 dive floored 0 use 0 alone true self true rescue 0 bleed 0
+7192 health 45 stand floored 0 use 0 alone true self true rescue 0 bleed 0
+7234 health 0 downed floored 36 use 0 alone true self true rescue 0 bleed 240
+    7234 {"type":"playerHurt","player":0,"from":[-326.100624902839,-3.7166674330005702,43.29760749735848],"amount":45}
+    7234 {"type":"playerDowned","player":0}
+7235 health 0 downed floored 35 use 1 alone true self true rescue 1 bleed 239
+7236 health 0 downed floored 34 use 1 alone true self true rescue 2 bleed 238
+7237 health 0 downed floored 33 use 1 alone true self true rescue 3 bleed 237
+7238 health 0 downed floored 32 use 1 alone true self true rescue 4 bleed 236
+7239 health 0 downed floored 31 use 1 alone true self true rescue 5 bleed 235
+7240 health 0 downed floored 30 use 1 alone true self true rescue 6 bleed 234
+7241 health 0 downed floored 29 use 1 alone true self true rescue 7 bleed 233
+7242 health 0 downed floored 28 use 1 alone true self true rescue 8 bleed 232
+7243 health 0 downed floored 27 use 1 alone true self true rescue 9 bleed 231
+7244 health 0 downed floored 26 use 1 alone true self true rescue 10 bleed 230
+7245 health 0 downed floored 25 use 1 alone true self true rescue 11 bleed 229
+7246 health 0 downed floored 24 use 1 alone true self true rescue 12 bleed 228
+7247 health 0 downed floored 23 use 1 alone true self true rescue 13 bleed 227
+7248 health 0 downed floored 22 use 1 alone true self true rescue 14 bleed 226
+7249 health 0 downed floored 21 use 1 alone true self true rescue 15 bleed 225
+7250 health 0 downed floored 20 use 1 alone true self true rescue 16 bleed 224
+7251 health 0 downed floored 19 use 1 alone true self true rescue 17 bleed 223
+7252 health 0 downed floored 18 use 1 alone true self true rescue 18 bleed 222
+7253 health 0 downed floored 17 use 1 alone true self true rescue 19 bleed 221
+7254 health 0 downed floored 16 use 1 alone true self true rescue 20 bleed 220
+7255 health 0 downed floored 15 use 1 alone true self true rescue 21 bleed 219
+7256 health 0 downed floored 14 use 1 alone true self true rescue 22 bleed 218
+7257 health 0 downed floored 13 use 1 alone true self true rescue 23 bleed 217
+7258 health 0 downed floored 12 use 1 alone true self true rescue 24 bleed 216
+7259 health 0 downed floored 11 use 1 alone true self true rescue 25 bleed 215
+7260 health 0 downed floored 10 use 1 alone true self true rescue 26 bleed 214
+7261 health 0 downed floored 9 use 1 alone true self true rescue 27 bleed 213
+7262 health 0 downed floored 8 use 1 alone true self true rescue 28 bleed 212
+7263 health 0 downed floored 7 use 1 alone true self true rescue 29 bleed 211
+7264 health 0 downed floored 6 use 1 alone true self true rescue 30 bleed 210
+7265 health 0 downed floored 5 use 1 alone true self true rescue 31 bleed 209
+7266 health 0 downed floored 4 use 1 alone true self true rescue 32 bleed 208
+7267 health 0 downed floored 3 use 1 alone true self true rescue 33 bleed 207
+7268 health 0 downed floored 2 use 1 alone true self true rescue 34 bleed 206
+7269 health 0 downed floored 1 use 1 alone true self true rescue 35 bleed 205
+7270 health 0 downed floored 0 use 1 alone true self true rescue 36 bleed 204
+7280 health 0 downed floored 0 use 1 alone true self true rescue 46 bleed 194
+7294 health 57 stand floored 0 use 1 alone true self false rescue 0 bleed 180
+    7294 {"type":"playerRevived","player":0,"by":null}
+7295 health 57 stand floored 0 use 0 alone true self false rescue 0 bleed 180
+7336 health 20 stand floored 0 use 0 alone true self false rescue 0 bleed 180
+    7336 {"type":"playerHurt","player":0,"from":[-323.7717728642127,-4.337143986504282,41.76641382385488],"amount":37}
+apart null
+== barrier
+10351 {"type":"explosion","position":[-189.05814044853085,-8.831412260792277,15.74593550096467],"radius":5.4,"kind":"grenade","seed":3317669860}
+10351 {"type":"body","who":0,"player":true,"ticks":0,"metres":0,"what":"shove","cause":"blast","at":[-189.05814044853085,-8.831412260792277,15.74593550096467],"push":[-0.6013576324272556,0.2486221769479316,
+10375 1 air {"m":0,"a":"","b":0} air off busy false hips 0.95 head 1.58 leap footR 0.03 turns calfR 5
+10375 2 air {"m":0,"a":"","b":0} air off busy false hips 0.95 head 1.58 leap toeR 0.01 turns calfR 4
+10376 1 air {"m":0,"a":"","b":0} air off busy false hips 0.95 head 1.59 leap toeR 0.03 turns calfR 7
+10376 2 air {"m":0,"a":"","b":0} air off busy false hips 0.95 head 1.59 leap fingL 0.03 turns calfR 6
+10377 1 air {"m":0,"a":"","b":0} air off busy false hips 0.95 head 1.59 leap footR 0.02 turns calfR 7
+10377 2 air {"m":0,"a":"","b":0} air off busy false hips 0.95 head 1.60 leap fingR 0.02 turns foreL 6
+10378 1 air {"m":0,"a":"","b":0} air off busy false hips 0.95 head 1.60 leap fingL 0.03 turns calfR 5
+10378 2 air {"m":0,"a":"","b":0} air off busy false hips 0.95 head 1.60 leap footL 0.02 turns calfR 4
+10379 1 air {"m":0,"a":"","b":0} air off busy false hips 0.95 head 1.60 leap fingL 0.02 turns calfR 4
+10379 2 air {"m":0,"a":"","b":0} air off busy false hips 0.95 head 1.60 leap footL 0.01 turns calfR 3
+10380 1 stand {"m":0,"a":"","b":0} ground off busy false hips 0.88 head 1.52 leap calfL 0.11 turns calfL 23
+10380 2 stand {"m":0,"a":"","b":0} ground off busy false hips 0.89 head 1.53 leap armR 0.10 turns thighR 8
+10381 1 stand {"m":0,"a":"","b":0} ground off busy false hips 0.87 head 1.50 leap footL 0.09 turns thighL 18
+10381 2 stand {"m":0,"a":"","b":0} ground off busy false hips 0.85 head 1.48 leap calfL 0.10 turns thighL 22
+10382 1 stand {"m":0,"a":"","b":0} ground off busy false hips 0.83 head 1.46 leap footL 0.07 turns calfL 24
+10382 2 stand {"m":0,"a":"","b":0} ground off busy false hips 0.81 head 1.44 leap footL 0.10 turns calfL 14
+10383 1 stand {"m":0,"a":"","b":0} ground off busy false hips 0.81 head 1.44 leap calfL 0.08 turns foreL 10
+10383 2 stand {"m":0,"a":"","b":0} ground off busy false hips 0.81 head 1.44 leap calfL 0.05 turns calfL 13
+10384 1 stand {"m":0,"a":"","b":0} ground off busy false hips 0.81 head 1.46 leap handL 0.06 turns calfL 13
+10384 2 stand {"m":0,"a":"","b":0} ground off busy false hips 0.83 head 1.48 leap calfL 0.03 turns calfL 7
+10385 1 stand {"m":0,"a":"","b":0} ground off busy false hips 0.85 head 1.50 leap calfL 0.02 turns calfR 6
+10385 2 stand {"m":0,"a":"","b":0} ground off busy false hips 0.87 head 1.52 leap handL 0.01 turns calfR 5
+10386 1 stand {"m":0,"a":"","b":0} ground off busy false hips 0.88 head 1.53 leap toeL 0.02 turns calfL 7
+10386 2 stand {"m":0,"a":"","b":0} ground off busy false hips 0.88 head 1.54 leap footL 0.04 turns thighR 5
+10387 1 stand {"m":0,"a":"","b":1} ground off busy false hips 0.88 head 1.54 leap toeL 0.09 turns thighL 7
+10387 2 stand {"m":0,"a":"","b":1} ground off busy false hips 0.87 head 1.54 leap calfL 0.09 turns calfL 22
+10388 {"type":"explosion","position":[-199.84567129178856,-8.966635559340816,15.908929466912499],"radius":5.4,"kind":"grenade","seed":445709324}
+10388 {"type":"body","who":0,"player":true,"ticks":36,"metres":0.9240670304319872,"what":"fall","part":"torso","cause":"blast","push":[1.5046636518911707,1.8,5.705747965855207],"at":[-199.84567129178856,-8.
+10388 1 downed {"m":0,"a":"","f":36,"b":1} floored up busy true hips 0.90 head 1.56 leap toeL 0.13 turns thighR 22
+10388 2 downed {"m":0,"a":"","f":36,"b":1} floored up busy true hips 0.93 head 1.59 leap calfR 0.04 turns calfL 15
+10389 1 downed {"m":0,"a":"","f":35,"b":128} floored up busy true hips 0.92 head 1.57 leap fingL 0.04 turns foreL 10
+10389 2 downed {"m":0,"a":"","f":35,"b":128} floored up busy true hips 0.90 head 1.55 leap calfL 0.03 turns foreL 15
+10390 1 downed {"m":0,"a":"","f":34,"b":128} floored up busy true hips 0.89 head 1.54 leap toeL 0.03 turns foreL 13
+10390 2 downed {"m":0,"a":"","f":34,"b":128} floored up busy true hips 0.87 head 1.53 leap toeR 0.06 turns calfR 11
+10391 1 downed {"m":0,"a":"","f":33,"b":128} floored up busy true hips 0.87 head 1.53 leap toeR 0.04 turns calfR 11
+10391 2 downed {"m":0,"a":"","f":33,"b":128} floored up busy true hips 0.87 head 1.53 leap footR 0.04 turns thighL 7
+10392 1 downed {"m":0,"a":"","f":32,"b":128} floored up busy true hips 0.89 head 1.55 leap footR 0.03 turns thighL 8
+10392 2 downed {"m":0,"a":"","f":32,"b":128} floored up busy true hips 0.91 head 1.57 leap calfR 0.02 turns thighL 9
+10393 1 downed {"m":0,"a":"","f":31,"b":128} floored up busy true hips 0.90 head 1.56 leap calfR 0.02 turns thighL 9
+10393 2 downed {"m":0,"a":"","f":31,"b":128} floored up busy true hips 0.89 head 1.55 leap footL 0.01 turns thighL 8
+10394 1 downed {"m":0,"a":"","f":30,"b":128} floored up busy true hips 0.88 head 1.54 leap footR 0.01 turns thighR 7
+10394 2 downed {"m":0,"a":"","f":30,"b":128} floored up busy true hips 0.87 head 1.53 leap footR 0.02 turns thighR 5
+10395 1 downed {"m":0,"a":"","f":29,"b":128} floored up busy true hips 0.85 head 1.51 leap footR 0.03 turns calfR 5
+10395 2 downed {"m":0,"a":"","f":29,"b":128} floored up busy true hips 0.84 head 1.50 leap toeR 0.03 turns calfR 6
+10396 1 downed {"m":0,"a":"","f":28,"b":128} floored up busy true hips 0.82 head 1.48 leap calfR 0.04 turns thighR 4
+10396 2 downed {"m":0,"a":"","f":28,"b":128} floored up busy true hips 0.81 head 1.47 leap toeL 0.03 turns thighR 4
+10397 1 downed {"m":0,"a":"","f":27,"b":128} floored up busy true hips 0.79 head 1.45 leap footL 0.06 turns calfL 6
+10397 2 downed {"m":0,"a":"","f":27,"b":128} floored up busy true hips 0.77 head 1.42 leap toeL 0.04 turns calfL 13
+10398 1 downed {"m":0,"a":"","f":26,"b":128} floored up busy true hips 0.75 head 1.40 leap toeL 0.04 turns calfL 22
+10398 2 downed {"m":0,"a":"","f":26,"b":128} floored up busy true hips 0.73 head 1.38 leap calfL 0.03 turns calfL 18
+10399 1 downed {"m":0,"a":"","f":25,"b":128} floored up busy true hips 0.70 head 1.35 leap calfL 0.02 turns calfL 15
+10399 2 downed {"m":0,"a":"","f":25,"b":128} floored up busy true hips 0.67 head 1.32 leap calfL 0.02 turns calfL 12
+10400 1 downed {"m":0,"a":"","f":24,"b":128} floored up busy true hips 0.65 head 1.29 leap calfL 0.02 turns calfL 10
+10400 2 downed {"m":0,"a":"","f":24,"b":128} floored up busy true hips 0.62 head 1.25 leap footL 0.01 turns calfL 7
+10401 1 downed {"m":0,"a":"","f":23,"b":128} floored up busy true hips 0.59 head 1.22 leap footL 0.02 turns calfL 5
+10401 2 downed {"m":0,"a":"","f":23,"b":128} floored up busy true hips 0.55 head 1.18 leap footL 0.02 turns thighL 4
+10402 1 downed {"m":0,"a":"","f":22,"b":128} floored up busy true hips 0.52 head 1.14 leap footL 0.02 turns thighL 4
+10402 2 downed {"m":0,"a":"","f":22,"b":128} floored up busy true hips 0.48 head 1.10 leap calfL 0.02 turns thighL 5
+10403 1 downed {"m":0,"a":"","f":21,"b":128} floored up busy true hips 0.44 head 1.06 leap calfR 0.07 turns thighR 13
+10403 2 downed {"m":0,"a":"","f":21,"b":128} floored up busy true hips 0.40 head 1.02 leap footR 0.04 turns thighR 11
+apart null
+h done
