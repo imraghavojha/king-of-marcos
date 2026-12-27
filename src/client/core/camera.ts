@@ -385,7 +385,7 @@ export class ChaseCamera {
     const line = player.stunt?.kind === 'squeeze' ? (world?.course ?? this.course)?.def.lines?.[player.stunt.on] : undefined;
     const upright = !!line && line.on === undefined, low = !driving && player.stance === 'crouch' && !player.under && !upright;
     const wasHigh = this.height;
-    this.height = ease(this.height, driving ? seat[1] + 0.2 * this.further - (road?.lower ?? 0) : low ? 1 + UPRIGHT * this.zoom * this.open : swept(player) ? FLOATS : /* Thrown, he counts as lying at once, and his body is still up there: the way down is the other lens's (fallen.ts). */ (upright || (player.floored && player.stance === 'dive') ? eyeHeight({ ...player, stance: 'stand' }) : eyeHeight(player)) + 0.08, !driving && this.left ? 7 : this.swims ? 4 : 12, dt); this.swims = swept(player) ? 0.5 : Math.max(0, this.swims - dt);
+    this.height = ease(this.height, driving ? seat[1] + 0.2 * this.further - (road?.lower ?? 0) : low ? 1 + UPRIGHT * this.zoom : swept(player) ? FLOATS : /* Thrown, he counts as lying at once, and his body is still up there: the way down is the other lens's (fallen.ts). */ (upright || (player.floored && player.stance === 'dive') ? eyeHeight({ ...player, stance: 'stand' }) : eyeHeight(player)) + 0.08, !driving && this.left ? 7 : this.swims ? 4 : 12, dt); this.swims = swept(player) ? 0.5 : Math.max(0, this.swims - dt);
     // A sloping edge can cause just one tick of skid. Let a sustained skid
     // lower the shoulder, without dipping to the knees on a passing contact.
     if (!driving && player.stunt?.kind === 'skid' && player.stance === 'slide') this.height = Math.max(this.height, wasHigh - 2.4 * dt);
