@@ -266,9 +266,13 @@ export class Hook {
     const course = ctx.level?.world.course, clock = p.clock ?? course?.now ?? 0;
     // Only the falling mast and the bridge under the star carry him
     // through a knockdown. A passing vehicle must not catch a loose body.
-    const floor = me.busy && ctx.level?.mission?.id === '10-epiphany' && course ? course.under(p.position, clock) : -1;
+    const mission = ctx.level?.mission?.id;
+    // A planted foot can also pull him below the tipping scoreboard.
+    // Stop that while he stands, before the slide inherits this pose.
+    const board = mission === '06-home-court' && me.body.state === 'up' && !this.flight.active;
+    const floor = me.busy && (mission === '10-epiphany' || board) && course ? course.under(p.position, clock) : -1;
     const support = floor >= 0 ? course?.def.pieces?.[floor]?.id : undefined;
-    const aboard = (support === 'bridge' || /^mast\d*$/.test(support ?? '')) && course!.moving(floor, clock);
+    const aboard = (board ? support === 'board' : support === 'bridge' || /^mast\d*$/.test(support ?? '')) && course!.moving(floor, clock);
     if (aboard && !p.velocity[1] && st.ticks && me.body.state === 'down' && dy) me.body.carryBy(0, dy, 0);
     if (a.floorWent) me.body.goesWith(a.floorWent(st.x, st.y, st.z)[1], a.floorWent);
     me.before(dt, a.pose, st, ground);
