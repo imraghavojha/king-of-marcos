@@ -371,3 +371,30 @@ test('a clear foot probe can report infinity without displacing a shoe', { skip 
     assert.ok(Number.isFinite(a.floor));
   }
 });
+
+test('the trigger wrist carries the mount through a throw, a fall, an interrupted rise and a slide', { skip }, () => {
+  for (const shoulder of [-1,1] as const) for (const weapon of ['pistol','carbine'] as const) {
+    const { a,s,rig } = fixture();
+    s.state.weapon = weapon; s.shoulder = shoulder;
+    const side = shoulder === -1 ? 'L' : 'R', at = side === 'L' ? 27 : 48;
+    const grip = rig.grips[weapon].main[side].p, v = new Float32Array(3);
+    const motion = { position:Float32Array.of(.012,0,.018),quaternion:Float32Array.of(Math.sin(.12),0,0,Math.cos(.12)) };
+    for(let i=0;i<220;i++) {
+      s.state.stance = i>=40 && i<111 ? 'downed' : i>=116 && i<128 ? 'air' : i>=165 && i<182 ? 'slide' : 'stand';
+      s.state.health = s.state.stance==='downed' ? 0 : 100;
+      s.position = s.state.position = [2700+i*.055, -27, -580+i*.02];
+      s.yaw = s.state.yaw = Math.sin(i*.043)*2;
+      if(i===9)a.play('throw');
+      if(i===14)a.hit(1.4,34);
+      a.update(1/30,s,null,motion);
+      rotate(v,0,motion.quaternion,0,grip[0],grip[1],grip[2]);
+      rotate(v,0,a.mountQuaternion,0,v[0]+motion.position[0],v[1]+motion.position[1],v[2]+motion.position[2]);
+      const p=a.pose.p,c=Math.cos(a.yaw),n=Math.sin(a.yaw);
+      const error=Math.hypot(
+        v[0]+a.mountPosition[0]-s.position[0]-c*p[at]-n*p[at+2],
+        v[1]+a.mountPosition[1]-s.position[1]-p[at+1],
+        v[2]+a.mountPosition[2]-s.position[2]-c*p[at+2]+n*p[at]);
+      assert.ok(error<.002,`${weapon} ${side} ${s.state.stance} ${i} grip error ${error}`);
+    }
+  }
+});

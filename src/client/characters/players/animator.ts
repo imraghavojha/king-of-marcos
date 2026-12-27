@@ -282,15 +282,19 @@ export class Animator {
     m.update(dt, s, world, gunMotion, this, () => this.legacy(dt,s,world,gunMotion),
       this.scripted || this.deck.on || this.risen || this.holds !== null ||
       this.act?.clip.name === 'getUp' || this.act?.clip.name === 'roll', !!this.act);
-    if (!m.active) return;
+    if (!m.active) {
+      if (m.recovering || s.state.stance === 'downed' || s.state.stance === 'slide') this.attach(s,gunMotion,true);
+      return;
+    }
     if (this.vaults.on) this.vaults.end();
     this.mode = s.state.stance === 'air' ? 'air' : 'ground';
-    if (m.masked) return;
+    if (m.masked) { this.attach(s,gunMotion,true); return; }
     for (let i=0;i<3;i++) this.last[i] = s.position[i];
     this.started = false;
     this.sinceShot += dt;
     this.water.splash = this.drop.impact = 0;
     this.finish(s, Math.cos(this.yaw), Math.sin(this.yaw));
+    this.attach(s,gunMotion,false);
     for (const n of [0, 1] as const) {
       if (this.going.down[n] && !this.stood[n]) {
         const i = (n ? B.toeR : B.toeL)*3, p = this.pose.p, c = Math.cos(this.yaw), t = Math.sin(this.yaw);
@@ -298,6 +302,34 @@ export class Animator {
       }
       this.stood[n] = this.going.down[n];
     }
+  }
+
+  // A weapon mount is a socket of the final hand, not the proposed
+  // wrist before the full-body handoff and joint limits. The gun's own
+  // recoil and reload transform is inside the mount.
+  private attach(s: Shown, motion: GunMotion | null, follow: boolean) {
+    const p = s.state;
+    if (p.unarmed || s.lowered || !this.armed || s.seat || this.deck.on || this.scripted || p.stunt || s.recovering) return;
+    const side = s.shoulder === -1 ? 'L' : 'R', hand = side === 'L' ? B.handL : B.handR;
+    const grasp = this.rig.grips[p.weapon]?.main[side];
+    if (!grasp) return;
+    const { q, p: joints } = this.pose, at = this.mountPosition, turn = this.mountQuaternion;
+    qaxis(q0,0,0,1,0,this.yaw);
+    // A hand supporting the gun at the sights keeps the aim solver's
+    // direction. A loose or recovering hand carries the entire transform.
+    if (follow || this.mover?.transferring) {
+      qmul(q1,0,q0,0,q,4*hand);
+      qmulinv(turn,0,q1,0,grasp.q,0);
+      if (motion) qmulinv(turn,0,turn,0,motion.quaternion,0);
+    }
+    const i = 3*hand, h = grasp.p;
+    rotate(v0,0,q0,0,joints[i],joints[i+1],joints[i+2]);
+    if (motion) {
+      rotate(v1,0,motion.quaternion,0,h[0],h[1],h[2]);
+      for (let k=0;k<3;k++) v1[k] += motion.position[k];
+    } else v1.set(h);
+    rotate(v2,0,turn,0,v1[0],v1[1],v1[2]);
+    for (let k=0;k<3;k++) at[k] = s.position[k]+v0[k]-v2[k];
   }
 
   private legacy(dt: number, s: Shown, world: World | null, gunMotion: GunMotion | null) {

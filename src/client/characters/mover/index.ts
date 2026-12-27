@@ -47,6 +47,7 @@ export class Mover {
   private debt = 0;
   private falling = 0;
   private handoff = 0;
+  get transferring() { return this.handoff > 0; }
   private kneel = 0;
   recovering = false;
   private stride = 1;
