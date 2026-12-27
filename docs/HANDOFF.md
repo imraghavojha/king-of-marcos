@@ -33,3 +33,7 @@ Long tables, logs and pictures stay in their files; write the path. Then report 
 **When you start from such a file:** read it, then docs/PLAYBOOK.md, then only the files the next step needs. Read parts of long files, not all of them. Keep outputs short (`| tail`, `| cut`). Look at pictures small first. Do not ask how things are going: whoever has news writes to you.
 
 **Cloud sessions:** the same, with the file in your branch (`reports/handoff/<machine>.md` is ignored by git there too, so use `docs/handoff/<machine>.md` on your branch; the coordinator leaves it out when merging). The coordinator starts a new session from the same branch and ends the old one.
+
+## Messages to the coordinator
+
+Send them with `mode: "steer"`, collected into one message, and only when something has to be done. A queued message costs a whole turn of its longest thread; one that is read along the way costs next to nothing.
