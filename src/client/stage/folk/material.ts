@@ -161,7 +161,11 @@ export function looks(sheets: Sheets, table: T.DataTexture, faces: T.DataTexture
     return out;
   })();
   // Lenses are a fine screen of holes: a few people wear glasses, and nothing here is sorted.
-  body.maskNode = tress.not().or(lock.a.greaterThan(0.45)).and(glass.not().or(tsl.screenCoordinate.xy.dot(vec2(0.06711056, 0.00583715)).fract().mul(52.9829189).fract().lessThan(0.14)));
+  const grain: Node = tsl.screenCoordinate.xy.dot(vec2(0.06711056, 0.00583715)).fract().mul(52.9829189).fract(), whole: Node = tress.not().or(lock.a.greaterThan(0.45)).and(glass.not().or(grain.lessThan(0.14)));
+  // Whoever stands at the lens goes through the same screen. Their shadow stays.
+  const stays: Node = varying(Fn(() => textureLoad(table, ivec2(int(FACE_AT + 1), int(me.x))).z.oneMinus())());
+  body.maskNode = whole.and(stays.greaterThan(0.99).or(grain.lessThan(stays)));
+  body.maskShadowNode = whole;
   // Light that enters skin comes out a little further on, red furthest.
   body.emissiveNode = Fn(() => {
     const glow = vec3(0).toVar();
@@ -210,6 +214,8 @@ export function looks(sheets: Sheets, table: T.DataTexture, faces: T.DataTexture
   hair.positionNode = placed;
   hair.colorNode = linear(tint.rgb).mul(strand.r.mul(1.7).add(0.2)).add(strand.r.pow(3).mul(0.012));
   hair.opacityNode = strand.a.mul(1.25).clamp();
+  hair.maskNode = stays.greaterThan(0.99).or(grain.lessThan(stays));
+  hair.maskShadowNode = tsl.bool(true);
   hair.roughnessNode = float(0.56).add(strand.r.oneMinus().mul(0.28));
   hair.metalnessNode = float(0);
   hair.aoNode = tint.a.mul(0.55).add(0.45);

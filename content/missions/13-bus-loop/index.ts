@@ -1,9 +1,9 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, busYaw, groups, ids, start, starts, structures } from './places.ts';
-import { ahead, board, called, calm, coach, everybody, people, place, queued, ride, upstairs, volley } from './crowd.ts';
-import { aboard, bridge, course, down, edge, rolled, rolling, tower, AFTER, LADDERS, NEARER, OVER, SIGN, STANDS } from './bridge.ts';
+import { ahead, board, called, calm, coach, everybody, people, place, queued, ride, climb, downstairs, upstairs, volley } from './crowd.ts';
+import { COMES, aboard, bridge, course, down, edge, errand, posts, rolled, rolling, tower, AFTER, LADDERS, NEARER, OVER, SIGN, STANDS } from './bridge.ts';
 import { mark, since } from '../06-home-court/host.ts';
-import { lines } from './lines.ts';
+import { lines, voices } from './lines.ts';
 import { drive, gawk, jolt } from './home.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
 import { aside, turnProps, turnSetup } from './turn.ts';
@@ -39,6 +39,8 @@ const next = (c: C) => {
 };
 const towerParts = [
   alive('people', people),
+  alive('posts', (c) => posts(c, ids.every((id) => called(c, id)))),
+  alive('gawkers', gawk),
   alive('volley', volley),
   alive('tower', tower),
   // It comes whatever they do, and it takes a minute and a half. Both acts have these, and each thing happens once.
@@ -47,12 +49,19 @@ const towerParts = [
 ] satisfies Beat[];
 
 export default {
-  id: '13-bus-loop',
+  id: '13-bus-loop', voices,
   day: 12,
   contingent: 'guild',
   start,
   starts,
   yaw: 1.5,
+  approach(act, [x, , z]) {
+    if (act !== 'rain' || x < -500 || x > -462 || z < 24 || z > 57) return null;
+    if (x > -476) return { at: [-487.5, 7.45, 35], pull: 0.35, wider: 4, back: 0 };
+    // The camera passes under the canopy between the first two stair lights.
+    // Come closer here, with no steering as the player takes the turn.
+    return { at: [-505, 8.35, 36], pull: 0, wider: 6, back: -0.85 };
+  },
   areas,
   structures,
   // The army's things on the plaza where it begins: a hitching rail, a trough, a cart, a cold cooking spot.
@@ -163,11 +172,11 @@ export default {
       goal: 'Up on the garage',
       region: ['deckEdge'],
       // First the lit stair at the corner, then the edge, then their side of the bridge, and back.
-      beacon: (c) => (c.big === 'rams' ? NEARER : c.big === 'street' ? STANDS : c.big === 'comes' ? SIGN : ['tips', 'falls'].includes(c.big) ? AFTER : c.big === 'look back' ? OVER : c.big === 'across' ? aboard(0, 12, 1) : c.big ? 'deckEdge' : c.players.some((p) => p.health > 0 && p.position[1] > 24) ? SIGN : upstairs(c, areas.launcher.center)),
+      beacon: (c) => (c.big === 'rams' ? NEARER : c.big === 'street' ? STANDS : c.big === 'comes' ? (errand(c) ?? COMES) : ['tips', 'falls'].includes(c.big) ? AFTER : c.big === 'look back' ? OVER : c.big === 'across' ? aboard(0, 12, 1) : c.big ? 'deckEdge' : c.players.some((p) => p.health > 0 && p.position[1] > 24) ? SIGN : upstairs(c, areas.launcher.center)),
       // Dusk. What is left of the day is a strip behind the tower.
-      arrive: [{ weather: 'storm', hour: 16.9 }, { reward: 'ammo', at: 'queue' }, { reward: 'heal', at: 'queue' }, { reward: 'ammo', at: 'launcher' }, { person: 'lee', kind: 'student', at: [-617, 24.91, -36] },],
+      arrive: [{ weather: 'storm', hour: 16.9 }, { reward: 'ammo', at: 'queue' }, { reward: 'heal', at: 'queue' }, { reward: 'ammo', at: 'launcher' }],
       quiet: true,
-      beats: [...towerParts, alive('life', life), { id: 'full', when: (c) => c.elapsed > 0.5 && c.big === '', actions: [lines.full] }],
+      beats: [...towerParts, alive('climb', climb), alive('life', life), { id: 'full', when: (c) => c.elapsed > 0.5 && c.big === '', actions: [lines.full] }],
       big: bridge,
       nudge: () => [lines.idleTower],
       done: (c) => c.id === 'tower' && c.big === 'over',
@@ -176,19 +185,22 @@ export default {
       id: 'out',
       goal: 'Tower Hall',
       // The tower is down. For a moment there is only rain.
-      breath: 14,
+      breath: 12,
       // The loop itself is not in it: whoever walks there has not left yet.
       region: ['road'],
       // Not by walking there: whoever went south in the rain had no queue and no tower.
       enter: 'done',
       beacon: (c) => {
         const bus = coach(c), aboard = c.players.some((p) => p.vehicle !== null);
+        // First down from the garage, everybody. Whoever drives sees by the mark that somebody is missing, until he has driven off.
+        const stair = bus && Math.hypot(bus.position[0] + 600, bus.position[2] + 36) < 45 ? downstairs(c) : null;
+        if (stair) return stair;
         if (bus && aboard) return ahead(bus.position);
         // Whoever is not in it has not found it yet. Tower Hall is 330 m away, and the bus stands here.
         return bus ? bus.position : 'lobby';
       },
       // Whoever begins here finds the road without a tower in it.
-      arrive: [cue('bus/go'), cue('bus/horn'), { piece: 'roller', do: 'remove' }, { piece: 'keep', do: 'remove' }, { reward: 'repair', at: 'queue' }, { reward: 'ammo', at: 'comanche' }, { reward: 'ammo', at: 'corner' }],
+      arrive: [{ course: 'lip', open: true }, cue('bus/go'), cue('bus/horn'), { piece: 'roller', do: 'remove' }, { piece: 'keep', do: 'remove' }, { reward: 'repair', at: 'queue' }, { reward: 'ammo', at: 'comanche' }, { reward: 'ammo', at: 'corner' }],
       population: [
         { id: 'carts', kind: 'camp', pastime: true, at: 'comanche', count: [6, 7, 9, 10], contingent: 'pilgrims' },
         { id: 'mccoymen', kind: 'patrol', pastime: true, at: 'mccoy', count: [4, 5, 6, 7], contingent: 'redBoar' },
@@ -199,13 +211,13 @@ export default {
       beats: [
         alive('ride', ride),
         alive('drive', drive),
-        { id: 'gawk', when: (c) => (c.elapsed > 0.2 ? (gawk(c), true) : false), actions: [] },
+        alive('gawkers', gawk),
         alive('life', life),
         { id: 'aboard', when: () => true, actions: [cue('bus/doors')] },
         { id: 'sit', when: (c) => c.elapsed > 1 && (ids.every((id) => queued(c, id)) || !ids.some((id) => called(c, id))) && (c.elapsed > 25 || (!!coach(c) && !!c.near(coach(c)!.position, 12))), actions: [lines.go] },
         // Whoever begins the game here has them all on board.
         { id: 'van', when: (c) => c.elapsed > 1 && ids.some((id) => !queued(c, id)) && ids.some((id) => called(c, id)), actions: [lines.late] },
-        { id: 'gone', when: (c) => (c.elapsed > 1.2 ? (board(c), true) : false), actions: [] },
+        { id: 'gone', when: (c) => (c.elapsed > 1.2 && board(c)), actions: [] },
         { id: 'horses', when: (c) => !!c.near('driveWest', 40), actions: [{ send: ['cavalry', 'cavalry'], from: 'driveNorth', contingent: 'orsola', horn: true }] },
         { id: 'more', when: (c) => !!c.near('mccoy', 40), actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'comanche', contingent: 'orsola' }] },
         {

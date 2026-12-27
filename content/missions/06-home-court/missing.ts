@@ -1,5 +1,6 @@
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { mark, since } from './host.ts';
+import { unseen } from './army.ts';
+import { host, mark, since } from './host.ts';
 import { cue, flat, on, up, type C } from './small.ts';
 import { column, eight, gather, waits, watch } from './lead.ts';
 import { lines } from './lines.ts';
@@ -18,6 +19,8 @@ export const LOOK: { id: string; route: Vec3[] }[] = [
 ];
 /** Seconds until they have the door open again that somebody has just slammed. */
 const GIVES = 7;
+/** Seconds she has to get to her corner. After that she is put there while nobody looks, or found wherever she is. */
+const LATE = 30;
 const kid = (c: C) => c.person(ONE)?.position ?? NOOK;
 export const found = (c: C) => since(c, 'one/found') >= 0;
 /** What she went back for. */
@@ -25,9 +28,10 @@ export const breath = (c: C) => since(c, 'one/runs') >= 0;
 /** Through the weights: whoever has been there on Tuesdays knows it. */
 const ROUND: { until: number; at: Vec3 }[] = [{ until: 131.5, at: [615, -36.1, 130] }, { until: 115.4, at: [614.6, -36.1, 114.2] }, { until: 104.5, at: [600.5, -36.05, 102] }];
 export function wayBack(c: C): Vec3 {
-  if (!found(c)) return NOOK;
+  const corner = flat(kid(c), NOOK) < 2 ? NOOK : kid(c);
+  if (!found(c)) return since(c, 'one') > LATE ? corner : NOOK;
   if (!c.used('locker')) return LOCKER;
-  if (!breath(c)) return NOOK;
+  if (!breath(c)) return corner;
   const z = Math.min(...up(c).map((p) => p.position[2]), 200), leg = ROUND.find((l) => z > l.until);
   // She is behind somebody or she is not: lost at fourteen metres, found again at seven. With one line for both the marker turns round on it, thirty times a second.
   const away = Math.min(...up(c).map((p) => flat(kid(c), p.position)));
@@ -42,10 +46,15 @@ export function missing(c: C) {
   // They have it open again, and walk in as if it were theirs. Nobody goes back along the corridor.
   if (t > GIVES && mark(c, 'one/gives')) { cue(c, 'one/gives'); for (const [herd, z] of [['van', 121], ['host2', 125]] as const) c.act({ herd, way: [[598.2, -36.1, 152], [598.2, -36.1, z]], pace: 1.7, width: 1.2 }); }
   column(c);
+  // A friend's word or a hand on her arm ends the order. She turns round and goes on.
+  const she = c.person(ONE), lost = !found(c) && !!she && she.mode !== 'carry' && flat(she.position, NOOK) >= 2;
+  // placed: after half a minute, and only while no player sees the place she leaves nor the one she comes to.
+  if (lost && t > LATE && unseen(c, ...she.position) && unseen(c, ...NOOK)) { c.act({ person: ONE, mode: 'wait' }); she.position = [...NOOK]; }
+  else if (lost && t > 1 && c.tick % 60 === 0 && !host(c).s.errands[ONE]) c.act({ person: ONE, to: NOOK, pace: 'run' });
   const child = kid(c), them = found(c) && breath(c) ? [child] : [];
   for (const id of ['cross', 'look0', 'look1']) watch(c, id, 'one/seen/' + id, them, () => true, 'pool');
   const near = up(c).find((p) => flat(p.position, child) < 2.6);
-  if (near && t > 2 && flat(child, NOOK) < 2 && mark(c, 'one/found')) { cue(c, 'one/found'); c.act(lines.inhaler); }
+  if (near && t > 2 && (t > LATE || flat(child, NOOK) < 2) && mark(c, 'one/found')) { cue(c, 'one/found'); c.act(lines.inhaler); }
   on(c, 'locker', found(c) && !c.used('locker'));
   if (c.used('locker') && mark(c, 'one/locker')) cue(c, 'one/locker');
   if (near && c.used('locker') && mark(c, 'one/runs')) { cue(c, 'one/breathes'); c.act(lines.breathes); }

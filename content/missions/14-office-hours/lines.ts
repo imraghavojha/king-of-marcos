@@ -1,3 +1,5 @@
+import type { Voices } from '../../../src/sim/voices.ts';
+
 const say = (speaker: string, line: string) => ({ speaker, line });
 export const lines = {
   // The site
@@ -42,4 +44,10 @@ export const lines = {
   bad: say('aadin', 'He had his eyes shut!'),
   door: say('student', 'McCoy! Down Comanche, where the lamp is!'),
   idleRoad: say('student', 'I’m at the doors. I’d like not to be alone here.'),
+};
+
+/** Whose mouth it comes out of where the name alone does not say it, see src/sim/voices.ts. */
+export const voices: Voices = {
+  student: ['classmate', 'friend'],
+  master: 'master',
 };

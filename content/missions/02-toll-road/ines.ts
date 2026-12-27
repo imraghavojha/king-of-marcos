@@ -187,5 +187,7 @@ export function ines(c: C) {
   }
   onTheWay(c);
 }
-/** For whoever drives: down the shoulder to where nothing stands any more, and there off the road. */
-export const shoulder: Vec3 = deck(9, -84, -26);
+/** For whoever drives: down the shoulder to where nothing stands any more, and there off the road, before the tree at its edge. */
+export const shoulder: Vec3 = deck(9, -97, -26);
+/** Then between the bank and the restaurant, past the thin tree there. */
+export const besideTree: Vec3 = [2446, -29.8, -364.2];

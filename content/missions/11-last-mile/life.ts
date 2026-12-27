@@ -75,7 +75,7 @@ const move = (c: C, i: number | undefined, does: Doing, at: Vec3, to: Vec3, pace
 // ---- 1 Square. It takes coins, so it is a shrine.
 export const METER: Vec3 = [-157, -26.2, 698];
 /** Where they stand: in front of it, behind each other, and the end of the row he goes back to. */
-const ROW: Vec3[] = [[-157.9, -26.15, 698], [-159.2, -26.1, 698.3], [-160.4, -26.05, 698.8], [-161.4, -26, 699.6]], CHAPLAIN: Vec3 = [-156.7, -26.2, 699.1];
+const ROW: Vec3[] = [[-157.1, -26.15, 697.1], [-159.2, -26.1, 697.9], [-160.4, -26.05, 698.8], [-161.4, -26, 699.6]], CHAPLAIN: Vec3 = [-156.7, -26.2, 699.1];
 /** One man's turn: a step, a coin, a bell, a prayer. */
 export const COIN = 14;
 const AWAY: Vec3[] = [[-150, -26.6, 694], [-128, -27.4, 684], [-126, -28, 660]];

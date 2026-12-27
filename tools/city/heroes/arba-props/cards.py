@@ -897,6 +897,29 @@ def mark_edge(c):
     soft(c, 54, lambda r: [(r.uniform(0, 384), 66 - abs(r.gauss(0, 15)), r.uniform(3, 12), r.uniform(.3, .9)) for _ in range(520)], 0.8, ["#2c241a"], 2.4)
 
 
+def fade(c, across, up):
+    """Thins a card out towards its rim, over that share of its width and height, so that no border shows on a plain wall."""
+    import numpy as np
+    p = np.asarray(c.im, float).copy()
+    ramp = lambda n, q: (lambda t: t * t * (3 - 2 * t))((np.minimum(np.arange(n), n - 1 - np.arange(n)) / max(1, n * q)).clip(0, 1)) if q else np.ones(n)
+    p[..., 3] *= ramp(p.shape[1], across)[None, :] * ramp(p.shape[0], up)[:, None]
+    c.im = Image.fromarray(p.astype("uint8"), "RGBA")
+
+
+@card(256, 256)
+def mark_dirt_wall(c):
+    """Old paint indoors: a faint grey cloud."""
+    soft(c, 55, lambda r: [(128 + r.gauss(0, 42), 128 + r.gauss(0, 42), r.uniform(14, 40), r.uniform(.1, .35)) for _ in range(90)], 0.6, ["#4a4236"], 14)
+    fade(c, 0.4, 0.4)
+
+
+@card(384, 64)
+def mark_edge_wall(c):
+    """Over a rail and under a cornice: the grey of shoulders and dust, thickest at the lower edge."""
+    soft(c, 56, lambda r: [(r.uniform(0, 384), 70 - abs(r.gauss(0, 12)), r.uniform(6, 15), r.uniform(.15, .5)) for _ in range(300)], 0.42, ["#3d352a"], 6)
+    fade(c, 0.12, 0)
+
+
 def worn(c, draw, seed, keep=0.72):
     """Road paint after eight summers: chipped, thin where tyres cross."""
     import numpy as np
@@ -1267,6 +1290,37 @@ def leak(i):
     return f
 
 
+@card(116, 56)
+def fire_sign(c):
+    """Over the pane of the extinguisher's cabinet: worn at the corners."""
+    c.im.paste((163, 39, 42, 255), (0, 0) + c.im.size)
+    c.text("FIRE", 58, 18, 27, "#ece6d8", "bold", "mm", 104)
+    c.text("EXTINGUISHER", 58, 42, 14, "#ece6d8", "bold", "mm", 106)
+    r = random.Random(31)
+    for _ in range(26):
+        x, y, q = r.choice((r.uniform(0, 10), r.uniform(106, 116))), r.uniform(0, 56), r.uniform(0.3, 1.1)
+        c.d.ellipse([(x - q) * S, (y - q) * S, (x + q) * S, (y + q) * S], fill="#8d8a82")
+
+
+@card(112, 268)
+def cut_fire_pane(c):
+    """What one sees of the glass: a cracked corner and a sticker. The rest is clear."""
+    c.im = Image.new("RGBA", c.im.size, (0, 0, 0, 0))
+    c.d = ImageDraw.Draw(c.im)
+    c.d.rectangle([62 * S, 214 * S, 104 * S, 256 * S], fill="#e9e4d6")
+    c.text("IN CASE OF FIRE", 83, 222, 5, "#a3272a", "bold", "mm", 38)
+    c.text("BREAK GLASS", 83, 234, 7, "#a3272a", "bold", "mm", 38)
+    c.text("CALL 911", 83, 247, 6, "#20262a", "bold", "mm", 38)
+    r = random.Random(7)
+    for i in range(7):
+        a, x, y = r.uniform(-0.2, 1.5), 112.0, 8.0
+        for _ in range(r.randint(3, 6)):
+            L = r.uniform(5, 12)
+            X, Y = x - L * math.cos(a), y + L * math.sin(a)
+            c.d.line([x * S, y * S, X * S, Y * S], fill="#c4ced0", width=max(1, round(0.55 * S)))
+            x, y, a = X, Y, a + r.uniform(-.35, .35)
+
+
 CARDS["mark_leak_0"], CARDS["mark_leak_1"] = (192, 192, leak(0)), (160, 256, leak(1))
 
 
@@ -1294,6 +1348,150 @@ CARDS["doormat_1"] = (320, 186, mat("#4b4a46", ["#41403c", "#575650", "#4b4a46"]
 CARDS["doormat_2"] = (320, 186, mat("#5d6a63", ["#54605a", "#6a7770", "#5d6a63"], "#e0d8c2", (), ((18, 34, "#c2b898"), (44, 50, "#2f3a36"), (136, 142, "#2f3a36"), (152, 168, "#c2b898"))))
 CARDS["doormat_3"] = (320, 186, mat("#6d3a30", ["#5f322a", "#7a463a", "#6d3a30"], "#d8c8a4", (("WIPE YOUR", 64, 40), ("PAWS", 122, 54))))
 CARDS["doormat_4"] = (320, 186, mat("#3b4650", ["#343e47", "#46525d", "#3b4650"], "#3b4650"))
+
+
+# Windows of the fronts, seen from outside: one card fills the opening of 1.0 x 1.54 m behind the bars
+def pane(seed, f):
+    def g(c):
+        c.fade(0, 0, 128, 198, "#0d1115", "#161a1e")
+        f(c, random.Random(seed))
+        veil = Image.new("RGBA", c.im.size, (0, 0, 0, 0))  # a trace of sky in the glass
+        ImageDraw.Draw(veil).polygon([(8 * S, 0), (40 * S, 0), (96 * S, 198 * S), (64 * S, 198 * S)], (190, 205, 220, 13))
+        c.im = Image.alpha_composite(c.im, veil)
+    return g
+
+
+def folds(c, r, x0, x1, y0, y1, tone, dark):
+    x = x0
+    while x < x1:
+        w = r.uniform(4, 9)
+        c.box(x, y0, min(w, x1 - x), y1 - y0, tone)
+        c.box(x, y0, 1.6, y1 - y0, dark)
+        x += w
+
+
+def win_curtain(tone, dark, open_):
+    def f(c, r):
+        folds(c, r, 0, 64 - open_, 0, 198, tone, dark)
+        folds(c, r, 64 + open_, 128, 0, 198, tone, dark)
+    return f
+
+
+def win_blind(share, crooked=0):
+    def f(c, r):
+        y = 0
+        while y < 198 * share:
+            c.poly([(0, y), (128, y + crooked * y / 198), (128, y + 5.4 + crooked * y / 198), (0, y + 5.4)], "#a39f94" if int(y / 7) % 2 else "#969288")
+            y += 7
+        c.box(0, y, 128, 3, "#8a867c")
+    return f
+
+
+def win_room(c, r):
+    c.fade(0, 0, 128, 198, "#d9a860", "#6a4a2a")
+    c.oval(64, 26, 26, 9, "#ffe9bd")
+    c.box(78, 74, 40, 124, "#4a3524")
+    for j in range(4):
+        for i in range(6):
+            c.box(81 + i * 6, 80 + j * 28, 5, r.uniform(14, 21), r.choice(["#7a3a30", "#3d5f66", "#c9a55c", "#5b6a4a"]))
+    c.box(10, 100, 44, 32, "#8a5a3a")
+    c.box(14, 104, 36, 24, "#caa06a")
+
+
+def win_person(c, r):
+    c.fade(0, 0, 128, 198, "#8a6238", "#33231a")
+    folds(c, r, 0, 22, 0, 198, "#5a3a30", "#3a251f")
+    c.oval(70, 84, 13, 16, "#120e0c")
+    c.poly([(44, 198), (48, 122), (62, 102), (80, 102), (95, 122), (99, 198)], "#120e0c")
+    c.poly([(92, 126), (112, 92), (118, 96), (100, 142)], "#120e0c")
+    c.oval(116, 90, 6, 8, "#1c1613")
+
+
+def win_lights(c, r):
+    for i in range(15):
+        x = 6 + i * 8.4
+        y = 20 + 16 * math.sin(i * 0.9)
+        c.oval(x, y, 2.6, 2.6, ["#ffcf7a", "#e0584a", "#7ac07a", "#6aa0e0"][i % 4])
+    c.box(18, 176, 26, 22, "#7a4a34")
+    for a in range(-3, 4):
+        c.line([(31, 178), (31 + a * 8, 140 + abs(a) * 5)], "#3f6b46", 4)
+
+
+def cracks(c, r, x0, y0, n, reach, tone):
+    for i in range(n):
+        a, x, y = i * 6.283 / n + r.uniform(-.2, .2), x0, y0
+        pts = [(x, y)]
+        for _ in range(7):
+            a += r.gauss(0, 0.25)
+            q = r.uniform(0.6, 1.3) * reach / 7
+            x, y = x + q * math.cos(a), y + q * math.sin(a)
+            pts.append((x, y))
+        c.line(pts, tone, r.uniform(0.6, 1.5))
+    for q in (0.16, 0.34):
+        for i in range(n):
+            a = i * 6.283 / n
+            c.line([(x0 + q * reach * math.cos(a), y0 + q * reach * math.sin(a)), (x0 + q * reach * math.cos(a + 6.283 / n), y0 + q * reach * math.sin(a + 6.283 / n))], tone, 0.7)
+
+
+def win_cracked(c, r):
+    cracks(c, r, 78, 70, 13, 130, "#8fa09f")
+    c.oval(78, 70, 5, 6, "#000000")
+
+
+def win_broken(c, r):
+    c.box(0, 0, 128, 198, "#060606")
+    for x, y, dx, dy in [(i * 12, 0, 0, 1) for i in range(12)] + [(i * 12, 198, 0, -1) for i in range(12)] + [(0, i * 13, 1, 0) for i in range(16)] + [(128, i * 13, -1, 0) for i in range(16)]:
+        if r.random() < 0.72:
+            L, w = r.uniform(8, 46), r.uniform(5, 10)
+            c.poly([(x - dy * w - (0 if dx else 0), y - dx * w), (x + dy * w, y + dx * w), (x + dx * L + r.uniform(-6, 6) * abs(dy), y + dy * L + r.uniform(-6, 6) * abs(dx))], r.choice(["#7f9290", "#5f7170", "#a9bab8"]))
+
+
+def win_burnt(c, r):
+    c.box(0, 0, 128, 198, "#070504")
+    for _ in range(40):
+        x, y, q = r.uniform(0, 128), r.uniform(0, 198), r.uniform(5, 22)
+        c.oval(x, y, q, q * 0.6, r.choice(["#0b0908", "#120d0a", "#050403"]))
+    for x in (r.uniform(20, 50), r.uniform(70, 110)):
+        c.poly([(x, 198), (x + 7, 198), (x + 26, 70), (x + 21, 68)], "#1a120d")
+    for _ in range(26):
+        x, y = r.uniform(4, 124), 198 - r.expovariate(0.03)
+        c.oval(x, y, r.uniform(0.7, 1.8), r.uniform(0.6, 1.4), r.choice(["#c4501c", "#e07a2a", "#7a2c12"]))
+
+
+for i, f in enumerate((win_curtain("#6b4a40", "#4c332c", 14), win_curtain("#7d8587", "#5b6264", 34), win_curtain("#a08a5c", "#7a6842", 5), win_blind(0.52), win_blind(0.86, 16), win_room, win_person, win_lights)):
+    CARDS[f"win_{i}"] = (128, 198, pane(i, f))
+CARDS["win_cracked"], CARDS["win_broken"], CARDS["win_burnt"] = (128, 198, pane(21, win_cracked)), (128, 198, pane(22, win_broken)), (128, 198, pane(23, win_burnt))
+
+
+@card(192, 256)
+def mark_soot(c):
+    """What a fire leaves above a window: wide and black at the foot, gone two metres up."""
+    def blobs(r):
+        out = []
+        for _ in range(260):
+            t = r.random() ** 1.5
+            out.append((96 + r.gauss(0, 20 + 26 * t), 250 - 230 * t, r.uniform(8, 24), (1 - t) * r.uniform(.35, 1)))
+        return out
+    soft(c, 97, blobs, 0.92, ["#070605"], 5)
+
+
+@card(256, 256)
+def mark_crack(c):
+    """A crack through plaster, with branches."""
+    def blobs(r):
+        out = []
+
+        def run(x, y, a, n, w):
+            a0 = a
+            for i in range(n):
+                a += r.gauss(0, 0.30) - 0.22 * (a - a0)
+                x, y = x + 3 * math.cos(a), y + 3 * math.sin(a)
+                out.append((x, y, w * (1 - 0.7 * i / n) + 0.4, r.uniform(.7, 1)))
+                if n > 24 and r.random() < 0.05:
+                    run(x, y, a + r.choice((-1, 1)) * r.uniform(0.5, 1.2), n // 3, w * 0.6)
+        run(14, 236, -0.85, 92, 1.7)
+        return out
+    soft(c, 98, blobs, 0.95, ["#0d0b09"], 0.4)
 
 
 def draw():

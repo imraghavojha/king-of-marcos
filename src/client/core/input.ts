@@ -68,6 +68,11 @@ export class Input {
   release(button: number) { this.held &= ~button; }
   clear() { this.held = 0; this.keys.clear(); this.tapped.clear(); }
 
+  /** What the mouse has turned since the last `poll`, without taking it away. For a picture that is drawn later than it was worked out. */
+  since(zoom: number): [yaw: number, pitch: number] {
+    const scale = settings.sensitivity * (1 + (settings.aimSensitivity - 1) * zoom); return this.scripted ? [0, 0] : [-this.lookX * RADIANS_PER_PIXEL * scale, -this.lookY * RADIANS_PER_PIXEL * scale * (settings.invertY ? -1 : 1)];
+  }
+
   /** Once per frame, before the camera. Returns the turn in radians. */
   poll(dt: number, zoom: number): [yaw: number, pitch: number] {
     if (this.scripted) {

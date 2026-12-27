@@ -1,11 +1,32 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, groups, ids, RAILS, RAMP, type GroupId } from '../../../../content/missions/13-bus-loop/places.ts';
+import { aloft, areas, FIRST, groups, ids, KERB, queueSlot, RAILS, RAMP, type GroupId } from '../../../../content/missions/13-bus-loop/places.ts';
 import { aboard, edge, rolling, ROLL, WOUND } from '../../../../content/missions/13-bus-loop/bridge.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 import { PARKED } from '../siege/roof.ts';
 import { counts, life } from './13-life.ts';
 
 const ROLES = ['roommate', 'student', 'owner', 'neighbour', 'student', 'mechanic', 'roommate', 'prisoner', 'student'];
+/** Lamps that hang, and their candela. First the way to the bus in its order, then what lies beside it. */
+const WAY: [Vec3, number][] = [
+  [[-533, 11.8, 20], 1500], [[-545.4, 11.4, 8.7], 1900], [[-553.9, 11.6, -1.2], 2300], [[-568, 11.6, -1], 2800], [[-571.5, 13, -11], 3300], [[-583, 16.2, -23], 3900],
+  [[-552.5, 11.8, 14], 900], [[-545.4, 15.9, 8.7], 900], [[-487.4, 7.4, -12.4], 800], [[-534.7, 7.3, -17.4], 800], [[-518.5, 7.6, 10], 900], [[-509, 7.2, -48], 1000],
+  [[-512.5, 16.8, 12], 1300], [[-524.9, 16.4, -1.9], 1300], [[-549, 16.4, -26], 1700],
+];
+/** Oil lamps on the ground: up the steps from the Mall, inside at the doors, below at the stair, and round Jackson from Matthews Street. */
+const SET_DOWN: [Vec3, number][] = [
+  [[-477.5, 6.47, 45], 420], [[-487.5, 6.76, 35], 880], [[-505, 7.23, 36], 850],
+  [[-533.4, 9.56, 19.2], 520], [[-548.6, 9.56, 6], 560], [[-568, 9.56, -1], 700], [[-583, 13.88, -23], 900],
+  [[-541, 7.34, 4.7], 700], [[-509.6, 5.12, -47], 420], [[-520, 8.85, -66], 620], [[-535, 13.29, -60.5], 800], [[-549.6, 14.27, -24.4], 520],
+];
+/** Up the garage, once everybody is in the queue: at its corner, in the door of the stair, one on every flight, and on the roof as far as the wall. */
+const UP: [Vec3, number][] = [
+  [[-603, 17, -10], 4200], [[-610.4, 16.2, -6.6], 2900], [[-606.6, 16.6, -1.2], 1700], [[-604.6, 16.9, -1.2], 1800], [[-609.6, 19.6, -8.6], 1900], [[-604.6, 20.5, -1.2], 2100], [[-609.6, 23.2, -8.6], 2300], [[-604.6, 24.1, -1.2], 2500], [[-609.6, 26.8, -8.6], 2700],
+  [[-610.5, 26.5, -19], 3000], [[-605.5, 26.4, -35], 3600],
+];
+/** Over the roof from the torn wall to the stair, before its door, which is seen from everywhere up there, and inside over its head. */
+const OVER_ROOF: Vec3[] = [[-605.5, 26.4, -35], [-610.5, 26.5, -19], [-612.8, 26.2, -9], [-609.6, 26.8, -8.6]];
+/** On the garage's stair, for the way down: the outer corner of the half landing, the corner of the landing below, and beside the head of the next flight. */
+const DOWN: Vec3[] = [24.91, 21.29, 17.67].flatMap((y): Vec3[] => [[-605.5, y - 1.81, -2.4], [-611, y - 3.62, -5], [-609.4, y - 3.62, -9.1]]);
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 /** How far along its way a group is, read from where its first person stands. */
 function progress(way: readonly Vec3[], at: Vec3) {
@@ -22,29 +43,24 @@ function point(way: readonly Vec3[], d: number): Vec3 {
   for (let i = 1; i < way.length; i++) { const long = Math.max(0.01, flat(way[i - 1], way[i])); if (d <= long) return mix(way[i - 1], way[i], Math.max(0, d) / long); d -= long; }
   return [...way[way.length - 1]];
 }
-/** Places in the line, from the bus door back along the kerb. */
-const KERB: [Vec3, Vec3] = [[-588.4, 13.6, -41.6], [-566.5, 13.95, -32.2]];
 /** What they all look at in the end. */
 const TOWER: Vec3 = [-604, 18, -54];
-const FIRST: Record<GroupId, number> = { ballroom: 0, jackson: 9, deck: 14 };
 
 function crowd(f: Frame, id: GroupId) {
   const lead = f.s.people?.find((p) => p.id === id);
   if (!lead) return;
+  // Where each of them hides, and where he is when the first one has come `d` metres. He leaves his own place when it is his turn, and is on the way two metres later.
   const { way, people } = groups[id], d = progress(way, lead.position), going = f.has('found/' + id), there = f.has('queue/' + id), low = f.recent('queue/down', 2.9) && f.age('queue/down') > 0.25;
   // The first person is drawn by common(), the others by this.
   for (let i = 1; i < people; i++) {
     const role = ROLES[(i + FIRST[id]) % ROLES.length], key = id + i;
+    const a = (i / people) * 6.28, r = 1.1 + ((i * 5) % 3) * 0.42, home = f.at(way[0], Math.cos(a) * r, 0, Math.sin(a) * r), back = d - i * 0.95 - ((i * 13) % 5) * 0.14, runs = Math.max(0, back);
+    const line = point(way, runs), ahead = point(way, runs + 0.6), yaw = face(line, ahead), on = mix(home, f.at(line, i % 2 ? 0.28 : -0.28, 0, 0, yaw), clamp(back / 2.2));
     if (there) {
-      const slot = mix(KERB[0], KERB[1], (FIRST[id] + i) / 18), t = clamp(f.age('queue/' + id) / (1 + i * 0.22)), from = point(way, d - i * 0.9), at = mix(from, slot, t);
+      const slot = queueSlot(id, i), from = on, t = clamp((f.age('queue/' + id) * 3.6) / Math.max(1, flat(from, slot))), at = mix(from, slot, t);
       f.actor(key, role, at, t < 1 ? 'run' : low ? 'hide' : f.recent('tower/falls', 9) && f.age('tower/falls') > 2.4 + (i % 5) * 0.35 && i % 3 === 0 ? 'wave' : 'wait', t < 1 ? face(from, slot) : f.has('tower/comes') || f.has('tower/falls') ? face(slot, TOWER) : face(slot, KERB[0]) + ((i * 37) % 7) * 0.09 - 0.3, { ground: true });
-    } else if (going && d > 0.4) {
-      const back = d - i * 0.95 - ((i * 13) % 5) * 0.14, at = point(way, back), ahead = point(way, back + 0.6), yaw = face(at, ahead);
-      f.actor(key, role, f.at(at, (i % 2 ? 0.45 : -0.45), 0, 0, yaw), 'run', yaw);
-    } else {
-      const a = (i / people) * 6.28, r = 1.1 + ((i * 5) % 3) * 0.42;
-      f.actor(key, role, f.at(way[0], Math.cos(a) * r, 0, Math.sin(a) * r), i % 3 === 2 ? 'wait' : 'hide', a + 1.57);
-    }
+    } else if (going && back > 0) f.actor(key, role, on, 'run', back < 2.2 ? face(home, point(way, 2.2)) : yaw, { ground: true });
+    else f.actor(key, role, home, i % 3 === 2 ? 'wait' : 'hide', a + 1.57, { ground: true });
   }
 }
 
@@ -54,18 +70,34 @@ export const busLoop: Score = (f) => {
 
   // ---- What shows the way: a lit thing behind every dark one
   f.light('porchFire', f.at('porch', 0, 0.9), 1500 + Math.sin(f.t * 9) * 260, 11, 0xff9440);
-  // Stair, desk, store, food court, booths, landing, back door: one lamp at each decision, the next always in sight of the last.
-  for (const [i, at] of ([[-545.4, 11.4, 8.7], [-545.4, 15.9, 8.7], [-553.9, 11.6, -1.2], [-533, 11.8, 20], [-552.5, 11.8, 14], [-487.4, 7.4, -12.4], [-534.7, 7.3, -17.4], [-509, 7.2, -48], [-518.5, 7.6, 10], [-549, 16.4, -26], [-524.9, 16.4, -1.9], [-512.5, 16.8, 12]] as Vec3[]).entries()) f.light('way' + i, at, i === 11 ? 2600 : 1900, 11, i % 3 === 2 ? 0xfff0d2 : 0xffc98a);
-  for (const [i, at] of ([[-548.6, 9.56, 6], [-533.4, 9.56, 19.2], [-509.6, 5.12, -47], [-549.6, 14.27, -24.4]] as Vec3[]).entries()) f.lamp('floor' + i, f.at(at, 0, 0.05), true, 520);
-  for (const [i, at] of ([[-616.1, 15.8, -26.4], [-616.1, 19.4, -26.4], [-616.1, 23, -26.4], [-640.9, 15.8, -54], [-640.9, 19.4, -54], [-640.9, 23, -54]] as Vec3[]).entries()) f.light('garage' + i, at, 1900, 9, 0xdfe6ea);
-  f.lamp('deskWick', f.at('desk', 0.45, 1.08), true, 700);
+  // From here on the way leads away from the bus. It puts its own lights out, and the garage is the bright thing. Whoever is still
+  // inside the building is led out of it: what lies beside the way there is almost dark.
+  const up = f.is('tower') && !f.has('tower/comes');
+  if (up) for (const [i, [at, cd]] of UP.entries()) f.light('up' + 'abcdefghijkl'[i], at, cd, i ? 8 : 16, i ? 0xdfe6ea : 0xfff0d2);
+  // And down again, as long as somebody is up there: with the bus gone people went over the wall. Lamps over the roof, on the
+  // stair oil lamps in the corners, each seen from the landing above it. What the last of them has passed is dark, or it draws him back.
+  // Between the cars it is almost dark meanwhile.
+  const roof = gone ? f.s.players.filter(aloft).map((p) => p.position) : [];
+  if (gone) {
+    for (const [i, at] of OVER_ROOF.entries()) f.light('roof' + i, at, roof.some((p) => p[1] > 24 && (i === 3 || p[2] < at[2] - 2)) ? 2600 + i * 400 : 0, 8, 0xdfe6ea);
+    for (const [i, at] of DOWN.entries()) f.lamp('down' + i, f.at(at, 0, 0.05), roof.some((p) => at[1] < p[1] + 0.6), 3200 + i * 200);
+  }
+  // One lamp at each decision, the next always in sight of the last, and brighter: over the Mall's steps, the porch, the desk, the
+  // west doors, up to the loop. What lies beside that way (the shop, the food court, the booths, upstairs) is lit, but dimmer.
+  for (const [i, [at, cd]] of WAY.entries()) f.light('way' + i, at, up || gone ? (i < 5 ? cd : i === 5 ? 0 : i < 12 ? 250 : [600, 900, 700][i - 12]) : f.is('rain') ? cd : Math.min(cd, 1900), 11, i % 3 === 2 ? 0xfff0d2 : 0xffc98a);
+  for (const [i, [at, cd]] of SET_DOWN.entries()) f.lamp('floor' + i, f.at(at, 0, 0.05), !(up || gone) || (i > 2 && i < 6), cd);
+  for (const [i, at] of ([[-616.1, 15.8, -26.4], [-616.1, 19.4, -26.4], [-616.1, 23, -26.4], [-640.9, 15.8, -54], [-640.9, 19.4, -54], [-640.9, 23, -54]] as Vec3[]).entries()) f.light('garage' + i, at, roof.length ? 90 : up || gone ? 700 : 1900, 9, 0xdfe6ea);
+  f.put('deskTable', 'table', f.at('desk', 0.45));
+  f.lamp('deskWick', f.at('desk', 0.45, 0.8), true, 700);
   if (!gone) {
     // A torch in the ballroom, one in Jackson, and a car alarm on the roof.
     if (!f.has('found/ballroom')) f.light('torch', [-537.5, 15.6, -13.4], 2300 + Math.sin(f.t * 1.7) * 900, 9, 0xe8f0ff);
-    if (!f.has('found/jackson')) { f.light('jacksonLamp', [-547.5, 20.4, -84.3], 1500, 8, 0xffc27a); f.put('sheetSign', 'sheet', [-551.5, 19.6, -70.2], { yaw: 0.8 }); }
+    if (!f.has('found/jackson')) { f.light('jacksonLamp', [-547.5, 20.4, -84.3], 1500, 8, 0xffc27a); f.put('sheetSign', 'sheet', [-551.5, 19.6, -70.2], { yaw: 0.8 }); for (const [i, [x, y, z, long]] of ([[-550.8, 18.07, -70.92, 2.08], [-552.2, 16.82, -69.48, 3.33]] as const).entries()) f.put('sheetPole' + i, 'pole', [x, y, z], { size: long / 3.76 }); }
     if (!f.has('found/deck')) f.light('alarm', [-622, 26.2, -29.5], blink ? 5200 : 0, 18, 0xffa030);
-    for (const id of ids) crowd(f, id);
   }
+  // The horn starts the exit. The people on the kerb are still there until
+  // their own group boards out of sight of the whole crew.
+  if (!gone || f.is('out')) for (const id of ids) crowd(f, id);
 
   for (const [i, r] of RAMP.entries()) f.put('rampRail' + i, 'deckRail', r.at, { yaw: r.yaw });
   for (const [i, r] of RAILS.entries()) f.put('stairRail' + i, 'flightRail', f.at(r.at, 0, 1.85), { yaw: -r.yaw });
@@ -74,10 +106,10 @@ export const busLoop: Score = (f) => {
   if (bus) {
     const lit = !f.is('counted', 'complete');
     for (const side of [-1, 1]) {
-      f.light('head' + side, bay(side * 0.94, 0.91, -5.8), lit ? 900 : 0, 14, 0xffe5c2);
-      f.light('hazard' + side, bay(side * 1.1, 1, 5.3), !gone && blink ? 700 : gone ? 90 : 0, 7, gone ? 0xff3322 : 0xff9a20);
+      f.light('head' + side, bay(side * 0.94, 0.91, -5.8), !lit || up ? 0 : 900, 14, 0xffe5c2);
+      f.light('hazard' + side, bay(side * 1.1, 1, 5.3), gone ? 90 : blink && !up ? 700 : 0, 7, gone ? 0xff3322 : 0xff9a20);
     }
-    f.light('busStrip', bay(0, 2.5, 0), 220, 5, 0xffe8c5);
+    f.light('busStrip', bay(0, 2.5, 0), up ? 60 : 220, 5, 0xffe8c5);
     if (!gone) counts(f) || f.actor('driver', 'mechanic', bay(1.95, 0, -4.4), f.recent('queue/down', 2.9) ? 'hide' : 'wave', yaw - 1.47, { ground: true });
     // Everybody has got out, but for one: asleep in the back, his bag on the seat in front of him.
     else if (f.is('complete') && f.elapsed > 9) {
@@ -87,7 +119,10 @@ export const busLoop: Score = (f) => {
     } else {
       // He has given up his seat, and stands between them with one hand on the rail.
       if (f.is('out')) f.actor('driver', 'mechanic', bay(0.05, 0.63, -3.7), f.recent('door/on', 3) ? 'hide' : f.recent('bus/wreck', 2) ? 'hide' : 'wait', yaw + Math.PI + 0.3 * Math.sin(f.t * 0.7));
-      for (let i = 0; i < 14; i++) f.actor('rider' + i, ROLES[i % ROLES.length], bay(i % 2 ? 0.93 : -0.93, 0.63, -2.9 + 0.82 * (i >> 1)), 'sit', yaw);
+      for (let i = 0; i < 14; i++) {
+        if (f.is('out') && f.s.people?.some((p) => p.id === (i < FIRST.jackson ? 'ballroom' : 'jackson'))) continue;
+        f.actor('rider' + i, ROLES[i % ROLES.length], bay(i % 2 ? 0.93 : -0.93, 0.63, -2.9 + 0.82 * (i >> 1)), 'sit', yaw);
+      }
     }
   }
 
@@ -98,7 +133,12 @@ export const busLoop: Score = (f) => {
   if (stands) {
     const docked = f.has('tower/bridge') && f.age('tower/bridge') > 2.3, foot = came < ROLL ? rolling(Math.max(0, came)) : rolling(ROLL), top: Vec3 = docked ? aboard(0, 13.6, 0.8) : [foot[0], foot[1] + 13.6, foot[2]];
     f.light('towerFire', top, 1500 + Math.sin(f.t * 11) * 260, 15, 0xff822e, 220);
-    if (docked) { f.light('bridgeFire', aboard(0, 13.4, -5.5), 420 + Math.sin(f.t * 9) * 80, 9, 0xff9b55, 120); f.put('towerBlaze', 'blaze', aboard(-1.7, 12, 2), { size: 0.5 }); }
+    if (docked && !f.has('bridge/tips')) {
+      // Firelight reflected off the stone at the near end, behind the crossing.
+      const firePower = 1 + 36 * clamp(f.age('tower/bridge') - 2.3) * (f.has('hook/taut') ? clamp(1 - f.age('hook/taut')) : 1);
+      f.light('bridgeFire', edge(12.8, -0.7, 27.4), (420 + Math.sin(f.t * 9) * 80) * firePower, 10, 0xffb47b, 120);
+      f.put('towerBlaze', 'blaze', aboard(-1.7, 12, 2), { size: 0.5 });
+    }
     // While he winds, the eye hangs up under the roof and shakes. Then it comes down on its chain, past where it belongs and back.
     const loose = f.age('winch/free');
     if (f.has('winch/turns') && !f.has('hook/taut') && !(loose > 0.55)) {

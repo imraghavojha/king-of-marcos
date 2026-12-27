@@ -17,6 +17,7 @@ if [ -n "$2" ] && [ "$2" != same ]; then
   for f in library colour surface; do cp -c "$here/tools/city/heroes/arba-props/$f.bin" "$clean/tools/city/heroes/arba-props/$f.bin" 2>/dev/null || true; done
   [ -e "$clean/node_modules" ] || ln -s "$here/node_modules" "$clean/node_modules"
   cp "$here/tools/release.sh" "$clean/tools/release.sh"; cp "$here/tools/pack/whole.mjs" "$clean/tools/pack/whole.mjs"
+  cp "$here/tools/audio/soundpack.py" "$clean/tools/audio/soundpack.py"
   echo "Building $commit in $clean"
   exec "$clean/tools/release.sh" "$1"
 fi
@@ -27,6 +28,8 @@ if [ "$2" = same ]; then
   from=$(cat "$releases/${3:?the port it was tested on}.copy"); echo "Taking $from"
   cp -cR "$from" "$copy"; rm -f "$copy/server.log" "$copy/trial.log" "$copy/node_modules"
 else
+# A sound index that doesn't fit its files leaves whole missions without music, and the game only whispers it to the console.
+python3 tools/audio/soundpack.py assets/built/audio
 # Freeze first, build from that. Other people change the files all the time, and the page and the server must be the same game.
 work=$(mktemp -d "${TMPDIR:-/tmp}/king-of-marcos-release-XXXXXX")
 trap 'rm -rf "$work"' EXIT
@@ -40,8 +43,10 @@ cp -cR assets/built "$work/assets/built" 2>/dev/null || { rm -rf "$work/assets/b
 ln -s "$project/node_modules" "$work/node_modules"
 cd "$work"
 node tools/pack/build.mjs
-mkdir -p "$copy/assets/built/city" "$copy/assets/built/vehicles" "$copy/tools/city" "$copy/tests"
+mkdir -p "$copy/assets/built/city" "$copy/assets/built/vehicles" "$copy/assets/built/vegetation" "$copy/tools/city" "$copy/tests"
 cp assets/built/vehicles/parked.json "$copy/assets/built/vehicles/"
+# Without it the server lets people walk through trees that stop them on their own screen.
+cp assets/built/vegetation/trunks.bin "$copy/assets/built/vegetation/"
 cp -cR dist "$copy/dist" 2>/dev/null || { rm -rf "$copy/dist"; cp -R dist "$copy/dist"; }
 rsync -a src server content package.json "$copy/"
 # The simulation and the missions read a few tables and functions that live with the hero buildings.

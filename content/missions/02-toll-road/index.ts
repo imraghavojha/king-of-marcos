@@ -4,12 +4,13 @@ import { areas, barrier, clock, closed, deck, fires, GATE, HOOK, ladders, motelD
 import { alone, noRiders, ride, below, calledUp, heldBack, rounds, aboard, along, board, calledOff, scatter, gateLost, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, jammed, onDeck, open, riding, settled, pullBack, shies, remains, spears, strays, through, truck, wedged } from './road.ts';
 import { keepFires } from './fires.ts';
 import { camp, trodden } from './camp.ts';
+import { FELLED, lying } from './trunks.ts';
 import { host as game, mark, since } from '../06-home-court/host.ts';
-import { lines } from './lines.ts';
+import { lines, voices } from './lines.ts';
 import { volley } from './volley.ts';
 import { life, lifeClosed, lifeProps, lifeSetup, parked } from './life.ts';
 import { closed as nothingYet, load, props as loads, stacks } from './load.ts';
-import { closed as shut, ines, inesAtWalt, CREW, opened, patrolWay, pickers, props as inesProps, SEDAN, shoulder, southQueue } from './ines.ts';
+import { closed as shut, ines, inesAtWalt, CREW, opened, patrolWay, pickers, props as inesProps, SEDAN, shoulder, besideTree, southQueue } from './ines.ts';
 import { batteries, cartRolls, CARS_AT, closed as noCart, HOODS, props as cartProps, ready, there, fitted } from './cart.ts';
 import { closed as noFare, fare, fareBeacon, honoured, props as fareProps, settled as counted, SPOT } from './fare.ts';
 import { CLAIM, closed as noTug, GRABBERS, ROUND, loot, props as tugProps, THIEVES } from './tug.ts';
@@ -17,7 +18,7 @@ import { BACK, BACKMEN, closed as noTrap, FRONT, FRONTMEN, loose, POLEMEN, props
 import { closed as noHarold, everybody, harold, haroldWaits, props as haroldProps, WALKIN } from './harold.ts';
 import { BESIDE, closed as noStall, props as stallProps, rolls, stall, stallBeacon } from './stall.ts';
 import { offIt } from './bands.ts';
-import { course, landing, LIP, PIER_AT, rampAt, stairFoot, SPAN, TOP, Z } from './flyover.ts';
+import { course, landing, LIP, onStair, PIER_AT, rampAt, stairFoot, SPAN, TOP, Z } from './flyover.ts';
 import { afterwards, big, moment, fell, shy, wayOut } from './moment.ts';
 
 // One pickup, one wall, one gate, eleven people. See PLAN.md, and road.ts for everything that moves by itself.
@@ -186,11 +187,16 @@ const stretch = (c: C): Vec3 | null => {
   if (inBay(p, c.counters['way/bay'] ? -412.5 : -417)) return [2606, -31.9, -410];
   // It changes where nothing stands beside the road. At the stair a truck went to and fro between the two for a minute and a half.
   // In the last act too: straight at the motel led back into the strip above, and two people went to and fro there for four minutes.
-  if (p[0] < 2656 && (c.id === 'out' || c.id === 'motel')) return [2672, -32.2, -411];
+  if (p[0] < 2656 && (c.id === 'out' || c.id === 'motel')) return [2672, -32.2, -410.2];
+  // A car goes on along the road until it is past the trees at its edge, and turns to the foot of the ramp there.
+  if (c.id === 'out' && who!.vehicle !== null && p[0] < 2702 && p[1] < -28) return [2708, -32.2, -403];
   return p[0] < 2690 && c.id === 'motel' ? [2698, -32.2, -438] : null;
 };
-/** One of the two cars stands there and waits for whoever is on foot. */
-const doorOpen = (c: C) => { const p = foremost(c); return p && p.vehicle === null && c.id === 'out' && !c.counters['way/door'] ? ride(c, p.position) : null; };
+/**
+ * One of the two cars stands there and waits for whoever is on foot down on the road, as in `onFoot` in road.ts. Not for whoever is on the workmen's stair or up on
+ * the new road: when one of four had fallen off the stair and the car stopped for him, the marker called the other three down again from the top, thirteen metres.
+ */
+const doorOpen = (c: C) => { const p = foremost(c), at = p?.position; return at && p!.vehicle === null && c.id === 'out' && at[1] < -26 && !onStair(...at) && !c.counters['way/door'] ? ride(c, at) : null; };
 /** At its door the marker shows where to drive to, and not the door. */
 const atDoor = (c: C) => {
   const p = foremost(c), at = p && p.vehicle === null ? ride(c, p.position) : null, d = at ? flat2(at, p!.position) : 99;
@@ -219,13 +225,13 @@ const catchUp = alive('catchUp', (c) => {
 const homeward = (c: C): Vec3 | string => {
   const who = foremost(c), p = who?.position;
   if (p && who.vehicle !== null && c.counters['way/round'] === undefined) {
-    if (c.near(shoulder, 10)) mark(c, 'way/round');
-    else if (onDeck(p) && along(p) < -84 && 0.786 * (p[0] - 2575.7) + 0.619 * (p[2] + 424) > -30) return shoulder;
+    if (c.near(shoulder, 5)) mark(c, 'way/round');
+    else if (onDeck(p) && along(p) < -97 && 0.786 * (p[0] - 2575.7) + 0.619 * (p[2] + 424) > -30) return shoulder;
   }
   // Whoever is down once is led home, also if a step in the fight takes him up the bank again. At its edge it went to and fro several times a second.
   const bank = p && p[0] < 2512 && c.counters['way/down'] !== undefined ? null : down(c);
   if (p && p[0] < 2500 && !bank) mark(c, 'way/down');
-  return bank ?? 'bar';
+  return bank ?? (p && who.vehicle !== null && p[0] > 2452 && p[0] < 2512 ? besideTree : 'bar');
 };
 /** They have a receipt, and there is a boot on it. */
 const boot = (c: C) => c.counters['fare/paid'] !== undefined && c.counters['fare/peeps/2'] !== undefined;
@@ -287,7 +293,8 @@ const always: Beat[] = [
 ];
 
 export default {
-  id: '02-toll-road',
+  id: '02-toll-road', voices,
+  /* The four trees that stood where they built the ramp: cut for it. */ felled: FELLED,
   day: 1,
   contingent: 'household',
   start: starts[0],
@@ -295,7 +302,7 @@ export default {
   yaw: SOUTH,
   areas,
   course,
-  structures: [barrier, closed, queue, southQueue, camp, parked],
+  structures: [barrier, closed, queue, southQueue, camp, parked, lying],
   ladders,
   // Four flat sheets on poles. Ours is in camp.ts.
   heroSets: { 'strip-tapo': { camp: false } },
@@ -305,7 +312,8 @@ export default {
     { vehicle: 'pickup', at: truckAt, yaw: SOUTH, tag: 'truck' },
     // What was taken as toll. The keys are in the dining room, but these two belong to people who are there.
     { vehicle: 'suburban', at: [2411, -29.1, -386], yaw: -1.9, tag: 'one' },
-    { vehicle: 'sedan', at: [2403.5, -28.9, -386.5], yaw: -1.9, tag: 'two' },
+    // Turned away from the tree in front of it: straight on, it went through that.
+    { vehicle: 'sedan', at: [2403.3, -28.9, -386.6], yaw: -0.85, tag: 'two' },
     { vehicle: 'sedan', at: deck(3.2, 128, -26.4), yaw: SOUTH + 0.7 },
     { vehicle: 'sedan', at: deck(-4.4, 104, -26.1), yaw: SOUTH - 0.5 },
     motelDoors,

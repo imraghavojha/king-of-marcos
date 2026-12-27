@@ -45,8 +45,9 @@ export function fire(f: Frame) {
   const eyes = f.s.players.filter((p) => p.health > 0), away = (p: Vec3) => Math.min(...eyes.map((e) => len(e.position, p)), 999);
   // Whoever plays sees his own fires as real ones. Three of every four people look at nearly the same ones.
   flames.map((o) => ({ ...o, d: away(o.at) })).filter((o) => o.d < 34).sort((a, b) => a.d - b.d).forEach((o, i) => {
+    // A near fire already has its own tongues, smoke and embers. Keep the same footprint as it recedes.
     if (i < 11) f.put(o.key + '/real', 'blaze', o.at, { size: Math.min(2.4, o.size) });
-    f.put(o.key, 'torchFire', o.at, { size: o.size * (i < 11 ? 1.15 : 1.7), far: 70 });
+    else f.put(o.key, 'torchFire', o.at, { size: Math.min(2.4, o.size), far: 70 });
     if (i % 3 === 0 && i < 18) f.light(o.key + '/light', f.at(o.at, 0, 0.7 * o.size), 210 * o.size * wild(f.t, i), 5 + 3 * o.size, HOT, 60);
   });
 }
@@ -183,7 +184,7 @@ function after(f: Frame) {
   for (const [i, p] of ([[-392, 31.9, 8], [-396, 31.9, 17], [-393, 31.9, 26], [-402, 31.9, 14]] as Vec3[]).entries()) f.put('far/fire/roof' + i, 'torchFire', p, { size: 4.4 + 1.4 * Math.sin(i * 2 + f.t * 0.6), far: 330 });
   const ground = (p: Vec3): Vec3 => [p[0], p[1] + 0.06, p[2]];
   // Twelve books out of a slot in a wall, in a bag that is meant for ten.
-  for (let i = 0; i < 12; i++) f.put('fire/book' + i, i % 3 ? 'cover' : 'ledger', ground([BAGS[0] + 0.42 * (i % 4) - 0.6, BAGS[1] + 0.07 * Math.floor(i / 4), BAGS[2] + 0.3 * Math.floor(i / 4) - 0.3]), { yaw: i * 0.7, size: 0.7, ground: i < 4, far: 60 });
+  for (let i = 0; i < 12; i++) f.put('fire/book' + i, i % 3 ? 'cover' : 'ledger', ground([BAGS[0] + 0.42 * (i % 4) - 0.6, BAGS[1] + 0.07 * Math.floor(i / 4), BAGS[2] + 0.3 * Math.floor(i / 4) - 0.3]), { yaw: i * 0.7, size: 0.7, ground: true, far: 60 });
   f.put('fire/campLamp', 'lamp', ground([BAGS[0] + 0.9, BAGS[1], BAGS[2] + 0.9]), { ground: true });
   f.light('fire/campLight', f.at(BAGS, 0.9, 0.7, 0.9), 70 * wild(f.t, 8), 8, 0xffa54a, 160);
   if (!f.is('names', 'complete') || f.age('alkek/still') < 0.15) return;

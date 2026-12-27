@@ -1,33 +1,52 @@
 import * as T from 'three/webgpu';
-import { nits } from '../render/api.ts';
+import { Layer, nits, surfaceNoise } from '../render/api.ts';
 import { tsl } from '../render/tsl.ts';
 
 // Fire, steam and spray as upright pictures that turn towards the camera. One quad each, all of a kind share a material.
 // The object's scale is the height in metres. Its rotation is not used.
-const { Fn, cameraPosition, float, mix, modelWorldMatrix, mx_noise_float: noise, positionLocal, time, uv, vec3, vec4 } = tsl;
+const { Fn, cameraPosition, float, mix, modelWorldMatrix, mx_noise_float: noise, positionGeometry, positionLocal, time, uv, vec2, vec3, vec4 } = tsl;
 const quad = new T.PlaneGeometry(1, 1).translate(0, 0.5, 0);
 const middle = new T.PlaneGeometry(1, 1);
+// The flame of a wick, 19 cm high round its origin. Its picture coordinates begin at 2: by that src/client/lean knows it from a torch, whose shader it shares.
+const wick = new T.PlaneGeometry(0.19, 0.19); { const at = wick.attributes.uv; for (let i = 0; i < 4; i++) at.setX(i, at.getX(i) + 2); }
 const made: Partial<Record<Kind, T.MeshBasicNodeMaterial>> = {};
-export type Kind = 'torchFire' | 'steam' | 'fume' | 'spume' | 'silt';
+export type Kind = 'torchFire' | 'flame' | 'steam' | 'fume' | 'spume' | 'silt';
 
 function material(kind: Kind) {
   const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide });
-  m.forceSinglePass = true; m.userData.lean = { kind: kind === 'torchFire' ? 'flame' : 'steam' };
+  m.forceSinglePass = true; m.userData.lean = { kind: kind === 'torchFire' || kind === 'flame' ? 'flame' : 'steam' };
   const at = modelWorldMatrix.mul(vec4(0, 0, 0, 1)).xyz, to = cameraPosition.sub(at), side = vec3(to.z, 0, to.x.negate()).normalize();
   // Every one of them burns in its own time.
   const own = at.x.mul(3.7).add(at.z.mul(2.3)).add(positionLocal.z), x = uv().x.sub(0.5).mul(2), y = uv().y;
-  if (kind === 'torchFire') {
-    m.blending = T.AdditiveBlending;
-    m.positionNode = side.mul(positionLocal.x.mul(0.62)).add(vec3(0, positionLocal.y, 0));
-    const body = Fn(() => {
-      const slow = noise(vec3(x.mul(1.1), y.mul(1.5).sub(time.mul(1.9)), own)), fast = noise(vec3(x.mul(2.6), y.mul(3.2).sub(time.mul(3.6)), own.add(9)));
-      const bent = x.add(slow.mul(0.44).add(fast.mul(0.26)).mul(y.pow(0.8)));
-      const wide = float(1).sub(y).max(0).pow(0.72).mul(y.mul(7).clamp()).mul(0.62).add(fast.mul(0.16).mul(y));
-      return wide.sub(bent.abs()).smoothstep(0, 0.34);
+  if (kind === 'flame') {
+    // Calm: a drop that stands on its wick, blue and thin at the foot, nearly white in the middle. Only its tip wanders.
+    m.blending = T.AdditiveBlending; m.positionNode = side.mul(positionLocal.x.mul(0.62)).add(vec3(0, positionLocal.y, 0));
+    const u = uv().x.sub(2.5).mul(2), body = Fn(() => {
+      const bent = u.add(noise(vec3(time.mul(0.9), y.mul(0.8).sub(time.mul(1.3)), own)).mul(0.3).mul(y.mul(y))), tall = noise(vec3(time.mul(2.2), own, 3)).mul(0.12).add(0.92), up = y.div(tall).clamp();
+      return up.pow(0.6).mul(float(1).sub(up).pow(1.15)).mul(1.08).sub(bent.abs()).smoothstep(0, 0.17);
     })();
-    const hot = body.mul(float(1).sub(y.mul(0.82)));
-    m.colorNode = nits(mix(vec3(1, 0.17, 0.025), vec3(1, 0.62, 0.2), hot.smoothstep(0.1, 0.85)), body.mul(2300).mul(hot.mul(0.9).add(0.35)));
+    const foot = y.smoothstep(0.04, 0.34);
+    m.colorNode = nits(mix(vec3(0.16, 0.3, 1), mix(vec3(1, 0.36, 0.07), vec3(1, 0.7, 0.33), body.smoothstep(0.25, 1)), foot), mix(float(130), body.mul(2100).add(500), foot));
     m.opacityNode = body;
+  } else if (kind === 'torchFire') {
+    // One draw even for a distant burning shelf. A wide fire gains tongues across its base
+    // instead of growing a single candle. Use the same moving surface as the fires in the bowl.
+    m.blending = T.AdditiveBlending; m.lights = false;
+    const metres = modelWorldMatrix.element(1).xyz.length(), broad = metres.smoothstep(0.45, 1.6);
+    const width = broad.mul(0.58).add(0.62);
+    m.positionNode = side.mul(positionLocal.x.mul(width)).add(vec3(0, positionLocal.y, 0));
+    const seed = own.fract(), span = metres.mul(width).clamp(0.38, 4);
+    const drift = time.mul(0.83).add(seed.mul(9)), across = x.mul(span);
+    const curl = surfaceNoise(vec2(across.mul(0.18).add(seed), y.mul(0.24).sub(drift.mul(0.35)))).toConst();
+    const bent = x.add(curl.g.sub(0.5).mul(0.54).mul(y));
+    const tongues = surfaceNoise(vec2(bent.mul(span).mul(0.39).sub(seed), y.mul(0.39).sub(drift.mul(0.62)))).toConst();
+    const ragged = curl.g.sub(0.5).mul(0.94).add(tongues.g.sub(0.5).mul(1.3)).add(tongues.b.sub(0.5).mul(0.37));
+    const fuel = float(0.86).sub(bent.abs().mul(mix(1.42, 0.94, broad))).sub(y.mul(1.25))
+      .add(ragged.mul(y.mul(0.82).add(broad.mul(0.42)).add(0.26))).toConst();
+    const rim = x.abs().smoothstep(1, 0.72).mul(y.smoothstep(1, 0.76)).mul(y.smoothstep(0, 0.07));
+    const core = fuel.smoothstep(0.14, 0.84).mul(y.mul(-0.6).add(1));
+    m.colorNode = mix(vec3(0.9, 0.065, 0.004), vec3(4.8, 2.1, 0.3), core.mul(core));
+    m.opacityNode = fuel.smoothstep(-0.08, 0.24).mul(rim);
   } else {
     const steam = kind === 'steam' || kind === 'fume';
     m.positionNode = side.mul(positionLocal.x).add(vec3(0, positionLocal.y, 0));
@@ -41,38 +60,90 @@ function material(kind: Kind) {
   }
   return m;
 }
-let water: T.Mesh | undefined;
+let surge: T.Mesh | undefined, ring: T.Mesh | undefined;
+/** Foam as it tears: cells of two sizes with walls of small bubbles, and holes in them. `p`: metres on the water. About 0 to 1.6. */
+function lace(p: any) {
+  const wide = surfaceNoise(p.mul(vec2(0.11, 0.09))).r.toConst(), bent = p.add(wide.sub(0.5).mul(0.5)).toConst();
+  const big = surfaceNoise(bent.mul(vec2(0.2, 0.16))).a.oneMinus().smoothstep(0.28, 0.8), small = surfaceNoise(bent.mul(vec2(0.61, 0.5)).add(vec2(0.3, 0.7))).a.oneMinus().smoothstep(0.25, 0.8), fine = surfaceNoise(p.mul(vec2(0.9, 0.8))).b;
+  return big.mul(0.75).add(small.mul(0.5)).add(fine.sub(0.5).mul(0.55)).add(wide.sub(0.5).mul(1.1));
+}
+/** What the light makes of it: `much` over 0 is foam. Thin foam lets the water through, thick foam is bright, and what is higher than its neighbour catches the light. */
+const foamy = (much: any, beside: any) => { const thick = much.smoothstep(0, 1.15); return { alpha: much.smoothstep(0, 0.5).mul(thick.mul(0.5).add(0.45)), tone: thick.mul(0.5).add(0.3).add(much.sub(beside).mul(1.6).clamp(-0.3, 0.35)).clamp() }; };
 /**
- * The head of a flood, across a channel. Scale is half its width, the front runs towards -z, the origin lies on the bed.
- * A steep face that leans over a little, then a long back that comes down to the level of the water behind it.
+ * The lake where it runs up a floor: a lip of dark water a hand and a half high with a white edge, and behind it foam that tears open and is dragged along. In metres, 21.8 wide and 4.6 long.
+ * Its front runs towards +z and the origin lies on the water under the lip. The height of the object is how fresh it is: 1 rolling, 0 gone. As it ages the holes grow until only threads are left.
  */
-export function bore() {
-  if (!water) {
-    const { attribute, normalFlat, transformNormalToView } = tsl, across = 110, along = 90, place: number[] = [], index: number[] = [];
-    for (let j = 0; j <= along; j++) for (let i = 0; i <= across; i++) place.push((i / across) * 2 - 1, 0, j / along);
-    for (let j = 0; j < along; j++) for (let i = 0; i < across; i++) { const a = j * (across + 1) + i, b = a + across + 1; index.push(a, b, a + 1, a + 1, b, b + 1); }
-    const g = new T.BufferGeometry(); g.setIndex(index); g.setAttribute('position', new T.Float32BufferAttribute(place, 3)); g.setAttribute('at', new T.Float32BufferAttribute(place, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(place.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-    const m = new T.MeshStandardNodeMaterial({ side: T.DoubleSide }), at = attribute('at', 'vec3'), u = at.x, q = at.z, face = q.div(0.34).clamp(), back = q.sub(0.34).div(0.66).clamp();
-    const lumps = noise(vec3(u.mul(3.4), q.mul(7).add(time.mul(2.3)), time.mul(0.9))), chop = noise(vec3(u.mul(10), q.mul(19).add(time.mul(4.8)), time.mul(1.9))), fine = noise(vec3(u.mul(24), q.mul(41).add(time.mul(8)), time.mul(3)));
-    const crest = face.smoothstep(0.25, 1).mul(float(1).sub(back.smoothstep(0, 0.42))), bank = float(1).sub(u.abs().pow(6).mul(0.42));
-    const high = face.pow(0.55).mul(0.37).sub(back.smoothstep(0, 0.5).mul(0.175)).mul(bank).add(lumps.mul(0.07).mul(crest.add(0.12))).add(chop.mul(0.045).mul(crest.add(0.3))).add(fine.mul(0.02).mul(crest.add(0.35)));
-    // The middle of a river is faster than its edges, and the lip hangs over the foot.
-    const run = q.mul(1.9).sub(face.mul(0.62)).add(u.mul(u).mul(0.34)).add(lumps.mul(0.13)).add(chop.mul(0.05)).add(face.mul(float(1).sub(face)).mul(0.4));
-    m.positionNode = vec3(u.mul(1.02).add(chop.mul(0.02)), high, run);
-    // Foam is torn into threads down the face, and lies in nets on the back.
-    const threads = noise(vec3(u.mul(26), q.mul(7).add(time.mul(2.6)), time.mul(1.1))), nets = noise(vec3(u.mul(12), q.mul(22).add(time.mul(3.4)), time.mul(0.8))), grain = noise(vec3(u.mul(55), q.mul(70).add(time.mul(9)), time.mul(3)));
-    const foam = mix(threads, nets, face.smoothstep(0.7, 1)).mul(0.95).add(grain.mul(0.4)).add(crest.mul(0.62)).add(float(1).sub(face).pow(3).mul(0.55)).smoothstep(0.34, 0.92);
-    m.colorNode = mix(mix(vec3(0.05, 0.031, 0.016), vec3(0.135, 0.088, 0.048), chop.add(0.5).clamp()), vec3(0.5, 0.42, 0.32), foam.mul(0.86));
-    m.roughnessNode = float(0.42).add(foam.mul(0.45));
-    // The large form is smooth, or every facet would hold its own piece of sky.
-    const form = transformNormalToView(vec3(chop.mul(0.7), float(0.35).add(back.mul(1.2)), float(1).sub(back.mul(1.7).clamp()).negate())).normalize();
-    m.normalNode = mix(form, normalFlat, 0.5).normalize();
-    water = new T.Mesh(g, m); water.frustumCulled = false; water.receiveShadow = true;
+export function foamFront() {
+  if (!surge) {
+    const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide }), x = positionLocal.x, z = positionLocal.z, fresh = tsl.varying(modelWorldMatrix.element(1).xyz.length());
+    // It is torn along its front, and every part of it is at another place a moment later.
+    const ragged = noise(vec3(x.mul(0.55), time.mul(0.9), 3)).mul(0.62).add(noise(vec3(x.mul(2.3), time.mul(1.7), 9)).mul(0.2)), d = ragged.sub(z).toConst();
+    // Steep in front, long behind.
+    const lip = d.sub(0.2).div(d.lessThan(0.2).select(0.13, 0.42)).pow(2).negate().exp(), lump = noise(vec3(x.mul(1.9), z.mul(1.5), time.mul(2.2)));
+    m.positionNode = vec3(x, lip.mul(lump.mul(0.12).add(0.27)).add(0.03), z);
+    const v = tsl.varying(vec3(d, lip, ragged)), back = v.x, p = vec2(positionGeometry.x, positionGeometry.z.sub(v.z).add(time.mul(0.35))), old = fresh.clamp().oneMinus().mul(0.7);
+    const left = back.div(3.6).clamp().oneMinus(), more = left.mul(left).mul(1.2).sub(0.86).sub(old), much = lace(p).add(more).toConst(), f = foamy(much, lace(p.add(vec2(0.02, 0.035))).add(more));
+    // Where it breaks: the upper edge of the lip and what falls down its face. Below that one looks at the water itself.
+    const edge = back.smoothstep(0.04, 0.17).mul(back.smoothstep(0.26, 0.6).oneMinus()).mul(surfaceNoise(p.mul(vec2(0.35, 0.9))).g.smoothstep(0.32, 0.6)).mul(old.oneMinus()), body = back.smoothstep(-0.02, 0.05).mul(back.smoothstep(0.12, 0.75).oneMinus());
+    const white = f.alpha.mul(back.smoothstep(0.02, 0.2)).max(edge.mul(0.92)).toConst();
+    m.colorNode = mix(vec3(0.016, 0.042, 0.036), mix(vec3(0.11, 0.155, 0.145), vec3(0.42, 0.46, 0.44), f.tone.max(edge)), white);
+    m.opacityNode = white.max(body.mul(0.8)).mul(positionGeometry.x.abs().smoothstep(9.6, 10.9).oneMinus()).mul(back.smoothstep(2.9, 4.2).oneMinus()).mul(fresh.smoothstep(0, 0.2)).clamp();
+    surge = new T.Mesh(new T.PlaneGeometry(21.8, 5.6, 150, 40).rotateX(-Math.PI / 2).translate(0, 0, -1.9), m); surge.renderOrder = 20; surge.frustumCulled = false;
   }
-  return water;
+  // One for each place where it runs: the hall, and the wake on both sides of what passes.
+  const mesh = new T.Mesh(surge.geometry, surge.material); mesh.renderOrder = 20; mesh.frustumCulled = false;
+  return mesh;
+}
+/** Where water works at the foot of the bandstand: a torn hem of foam, 0.6 m wide, that swells and sinks. Origin on the water, in the middle of the bandstand. */
+export function foamRing(halfX: number, halfZ: number) {
+  if (!ring) {
+    const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }), p = positionGeometry.xz, out = p.abs().sub(vec2(halfX, halfZ)).max(0).length().toConst();
+    const swell = surfaceNoise(p.mul(0.16).add(time.mul(0.03))).r.sub(0.5).mul(0.5).add(time.mul(1.9).add(p.x).sin().mul(0.05)).add(0.5), near = out.div(swell.max(0.15)).clamp().oneMinus(), more = near.mul(near).mul(1.35).sub(0.95), q = p.add(time.mul(0.06));
+    const f = foamy(lace(q).add(more).toConst(), lace(q.add(vec2(0.02, 0.035))).add(more));
+    m.colorNode = mix(vec3(0.11, 0.155, 0.145), vec3(0.4, 0.44, 0.42), f.tone); m.opacityNode = f.alpha.mul(out.smoothstep(0, 0.03)).mul(near.smoothstep(0, 0.3)).clamp();
+    ring = new T.Mesh(new T.PlaneGeometry(2 * halfX + 1.8, 2 * halfZ + 1.8).rotateX(-Math.PI / 2), m); ring.renderOrder = 20;
+  }
+  return ring;
+}
+let day: T.Mesh | undefined, walls: T.Mesh | undefined;
+export function dayShaft() {
+  if (!day) {
+    const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.BackSide, blending: T.AdditiveBlending });
+    const { normalView, positionWorld } = tsl, down = uv().y.oneMinus(), slow = noise(positionWorld.mul(vec3(0.9, 0.5, 0.9)).add(vec3(0, time.mul(0.12), time.mul(0.05)))), grain = noise(positionWorld.mul(vec3(5, 2.2, 5)).add(vec3(0, time.mul(0.3), 0)));
+    // Its sides are seen edge on: there it has no end that one could point at.
+    const soft = normalView.z.abs().smoothstep(0.05, 0.85), much = soft.mul(down.oneMinus().pow(0.7).mul(0.85).add(0.15)).mul(slow.mul(0.45).add(0.75)).mul(grain.mul(0.25).add(1));
+    m.colorNode = nits(vec3(0.72, 0.84, 1), much.mul(95)); m.opacityNode = much.clamp();
+    day = new T.Mesh(new T.CylinderGeometry(1.45, 2.05, 3.4, 20, 1, true).translate(0, -1.7, 0), m); day.renderOrder = 20;
+  }
+  return day;
+}
+let sheet: T.MeshBasicMaterial | undefined;
+/**
+ * The roof of the ballroom on the renderer's map of roofs, once it moves and is no longer part of the town. Nobody sees it: it writes neither colour nor depth.
+ * Without it the weather's fog and the light of the whole sky stand in the room from the moment it breaks. Origin: the room's own. `lid`: the part where the hole will be.
+ */
+export function roofMap(lid: boolean) {
+  const all = new T.Group(); sheet ??= new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+  // Some metres too long on all sides: the map follows in steps, and the room does seven metres a second. Before, daylight swept over the ceiling.
+  for (const [x0, x1, z0, z1] of lid ? [[-4.8, -1.6, -0.42, 2.9]] : [[-13, -4.8, -11, 9], [-1.6, 13, -11, 9], [-4.8, -1.6, -11, -0.42], [-4.8, -1.6, 2.9, 9]]) {
+    const m = new T.Mesh(new T.BoxGeometry(x1 - x0, 0.14, z1 - z0).translate((x0 + x1) / 2, 3.37, (z0 + z1) / 2), sheet);
+    m.layers.set(Layer.fixed); m.castShadow = m.receiveShadow = false; all.add(m);
+  }
+  return all;
+}
+export function wetWalls() {
+  if (!walls) {
+    const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide }), { positionWorld } = tsl, y = positionLocal.y;
+    const edge = noise(vec3(positionWorld.xz.mul(1.6), time.mul(0.35))).mul(0.16), foam = noise(vec3(positionWorld.xz.mul(9), y.mul(9).add(time.mul(0.6)))).mul(0.06).add(0.05).sub(y).smoothstep(0, 0.05), wet = y.sub(edge).smoothstep(0.2, 0.42).oneMinus().mul(0.55);
+    m.colorNode = mix(vec3(0.012, 0.011, 0.009), vec3(0.42, 0.4, 0.35), foam); m.opacityNode = wet.max(foam.mul(0.85));
+    walls = new T.Mesh(new T.BoxGeometry(22.1, 0.62, 9.6, 1, 1, 1).translate(0, 0.27, 1.15), m); walls.renderOrder = 19;
+    // Only its four sides: floor and lid of the box are left out.
+    const g = walls.geometry as T.BoxGeometry, index = Array.from(g.index!.array); g.setIndex([...index.slice(0, 12), ...index.slice(24, 36)]);
+  }
+  return walls;
 }
 export function sprite(kind: Kind) {
-  const mesh = new T.Mesh(kind === 'torchFire' ? quad : middle, (made[kind] ??= material(kind)));
-  mesh.renderOrder = kind === 'torchFire' ? 22 : 21;
+  const mesh = new T.Mesh(kind === 'torchFire' ? quad : kind === 'flame' ? wick : middle, (made[kind] ??= material(kind)));
+  mesh.renderOrder = kind === 'torchFire' || kind === 'flame' ? 22 : 21;
   return mesh;
 }

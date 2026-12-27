@@ -7,6 +7,7 @@
 !server
 !assets/built/city
 !assets/built/vehicles/parked.json
+!assets/built/vegetation/trunks.bin
 !tools/city/heroes/arba-club/fixtures.json
 !dist
 dist/*.zip

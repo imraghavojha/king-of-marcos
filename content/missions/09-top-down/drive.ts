@@ -8,6 +8,7 @@ import { lines } from './lines.ts';
 import { calm } from './voice.ts';
 import { FLIGHT, hurl, living } from './tower.ts';
 import { spot } from './places.ts';
+import { tense } from './bridge.ts';
 import { truce } from './below.ts';
 
 // The van goes back down. Their last wounded lies in the back, their carts stand behind their own army, and the only way is through the
@@ -22,6 +23,8 @@ export const POST: At = [108.4, 80], LANE = { from: 82, to: 134, half: 3.4 };
 const THROW = 101, WAITS = 8;
 /** And before the last one somebody steps out who has asked every cart since yesterday. */
 const KIN = 121, KNEELS = 7, GOES = 24;
+/** He comes from no farther than this, metres. With 16 m to walk the van stands so long that whoever drives takes it for stuck and gets out. */
+const CLOSE = 10;
 /** The night guard has understood it. If none of the four gets out he does, three seconds after he has said it. Seconds after `drive/found`, and how long he walks. */
 const GETS_OUT = 5, WALKS = 1.3;
 const guarded = (c: C) => since(c, 'guard/follows') >= 0 && !!c.person('guard');
@@ -208,7 +211,8 @@ function kin(c: C, car: { position: Vec3; yaw: number }) {
   const n = c.counters, v = host(c).s.army.view, t = since(c, 'drive/kin');
   if (n['drive/kin/id'] === undefined) {
     // Any of those who stand close by. He may have to push his way through.
-    const all = ['ranks', 'front', 'street'].flatMap((group) => men(c, group)).filter((i) => v.pose[i] !== 7 && flat(car.position, [v.x[i], v.z[i]]) < 17), near = all[(c.tick * 7 + car.position[0] * 100 | 0) % all.length];
+    const about = ['ranks', 'front', 'street'].flatMap((group) => men(c, group)).filter((i) => v.pose[i] !== 7 && flat(car.position, [v.x[i], v.z[i]]) < 17);
+    const close = about.filter((i) => flat(car.position, [v.x[i], v.z[i]]) < CLOSE), all = close.length ? close : about, near = all[(c.tick * 7 + car.position[0] * 100 | 0) % all.length];
     if (near === undefined) return;
     n['drive/kin/id'] = v.id[near];
   }
@@ -270,7 +274,7 @@ export function driveTalk(c: C) {
   const him = since(c, 'guard/follows') >= 0, t = since(c, 'last/home'), v = van(c), last = c.person('last');
   // She sees who it is while they are still coming up with him, and not when he lies in the back already.
   if (v && last?.mode === 'carry' && flat(last.position, [v.position[0], v.position[2]]) < 26) mark(c, 'van/sees');
-  if (t < 0 && since(c, 'van/sees') > 0 && calm(c, 0) && mark(c, 'said/theirs')) c.act(lines.theirs);
+  if (t < 0 && since(c, 'van/sees') > 0 && !tense(c) && calm(c, 0) && mark(c, 'said/theirs')) c.act(lines.theirs);
   if (since(c, 'said/theirs') > 3.7 && t < 1.5 && mark(c, 'said/back')) c.act(him ? lines.back : lines.backAlone);
   if (t > 3 && since(c, 'drive/off') < 0 && calm(c) && mark(c, 'said/carts')) c.act(lines.carts);
   if (since(c, 'drive/halt') > 0.3 && since(c, 'drive/stood') < 0 && mark(c, 'said/stop')) c.act(lines.stop);

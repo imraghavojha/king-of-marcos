@@ -1,3 +1,4 @@
+import { board } from './board.ts';
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import type { Man } from './march.ts';
 import { rigLegs } from '../motion/army.ts';
@@ -68,9 +69,10 @@ export class Rig {
     const ready = m.recovery ?? (m.anim === 4 ? m.wall : m.ready);
     a.set(m.body, m.cycle);
     b.set(m.old, m.oldCycle);
-    u.set(m.arms, m.offset + time / m.arms.seconds);
-    v.set(ready, m.recovery ? m.recoveryPhase : m.offset + time / ready.seconds);
-    const overlay = (m.body.layer === 'body' ? t : 0) + (m.old.layer === 'body' ? 1 - t : 0);
+    const first = m.cover && m.coverFromReady ? ready : m.arms, secondArm = m.cover ?? ready, r = m.nearby;
+    u.set(first, m.offset + time / first.seconds);
+    v.set(secondArm, m.recovery ? m.recoveryPhase : m.offset + time / secondArm.seconds);
+    const overlay = Math.max(m.coverWeight, (m.body.layer === 'body' ? t : 0) + (m.old.layer === 'body' ? 1 - t : 0));
     a.hips(root, pos)
       .lerp(b.hips(second, pos), 1 - t)
       .add(rest[0]);
@@ -78,19 +80,22 @@ export class Rig {
       seated = seat === 1 || seat === 2 || seat === 6;
     if (seated) root.copy(rest[0]).y -= 0.46;
     if (seat === 10) root.copy(rest[0]).y -= 0.782;
+    if (r && !seated) root.y -= r.drop;
     for (let i = 0; i < BONES; i++) {
       const parent = this.parents[i];
       a.joint(local, rot, i);
       if (t < 1) local.slerp(b.joint(other, rot, i), 1 - t);
       if (overlay && ((i >= 6 && i <= 19) || i === 30 || i === 31)) {
-        u.joint(arm, rot, i).slerp(v.joint(other, rot, i), m.armMix);
+        u.joint(arm, rot, i).slerp(v.joint(other, rot, i), m.cover ? m.coverWeight / overlay : m.armMix);
         local.slerp(arm, overlay);
       }
-      if (i === 4 || i === 5) local.multiply(other.setFromAxisAngle(up, m.gaze * 0.4)).multiply(other.setFromAxisAngle(x, m.pitch * 0.4));
+      if (i === 4 || i === 5) local.multiply(other.setFromAxisAngle(up, (m.gaze + (r?.away ?? 0)) * 0.4)).multiply(other.setFromAxisAngle(x, (m.pitch - (r?.nod ?? 0)) * 0.4));
       if (i >= 1 && i <= 3)
         local
           .premultiply(other.setFromAxisAngle(z, (-(tread ? tread.right : m.turn) - m.side * m.flinch) / 3))
           .premultiply(other.setFromAxisAngle(x, (m.outfit.look.posture * 0.065 - (tread ? tread.forward : 0) + m.push * m.flinch) / 3));
+      if (r && i >= 1 && i <= 3) local.premultiply(other.setFromAxisAngle(up, r.turn / 3))
+        .premultiply(other.setFromAxisAngle(x, -r.tip / 3)).premultiply(other.setFromAxisAngle(z, r.roll / 3));
       if (tread && i >= 1 && i <= 3) local.premultiply(other.setFromAxisAngle(up, tread.twist / 3));
       if (i === 5) local.premultiply(other.setFromAxisAngle(x, m.recoil.head));
       if (i === 3) local.premultiply(other.setFromAxisAngle(up, m.squeeze + m.recoil.shoulder));
@@ -113,7 +118,8 @@ export class Rig {
         q[i].multiplyQuaternions(q[parent], local);
       }
     }
-    if (tread) rigLegs(p, q, rest, tread, m.position[0] + m.seatX + m.staggerX, m.position[1] + m.seatY, m.position[2] + m.seatZ + m.staggerZ, h);
+    if (m.boarding) board(this, m);
+    else if (tread) rigLegs(p, q, rest, tread, m.position[0] + m.seatX + m.staggerX, m.position[1] + m.seatY, m.position[2] + m.seatZ + m.staggerZ, h);
   }
 }
 

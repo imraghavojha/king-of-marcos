@@ -1,0 +1,60 @@
+{
+ "files": {
+  "core": {
+   "name": "core.tar.zst",
+   "bytes": 251656582,
+   "sha256": "6588d143c99c1772e28691aa9d16dc7759c2c0225817f1cfa875c5c4cb9215a5",
+   "release": "cloud-inputs-1225-1229"
+  },
+  "meshes": {
+   "name": "meshes.tar.zst",
+   "bytes": 66703088,
+   "sha256": "0a6764b27bbca234e780b3f1bcf5b5c20f787ede97ec28e3428ac0b15bba0e10",
+   "release": "cloud-inputs-1225-0624"
+  },
+  "arba": {
+   "name": "arba.tar.zst",
+   "bytes": 45429484,
+   "sha256": "13f6770e2e81f9d5bee92c4b7b69d71c4d3dbf178c9f8c73280c042f4ea04054",
+   "release": "cloud-inputs-1224-2101"
+  },
+  "models": {
+   "name": "models.tar.zst",
+   "bytes": 114751876,
+   "sha256": "5cfae88f836c958e9a7bfeb2ae42698ccbd582b3c3dbbd09697c1163af249381",
+   "release": "cloud-inputs-1225-0624"
+  },
+  "audio": {
+   "name": "audio.tar.zst",
+   "bytes": 173690287,
+   "sha256": "a3c34144b122c449e869d58def450e3bf32635ec140365ffea8fa7822d5e0054",
+   "release": "cloud-inputs-1224-2101"
+  },
+  "army": {
+   "name": "army.tar.zst",
+   "bytes": 43775463,
+   "sha256": "051c93ed0dd0ec54c6ee28c6116000fe516c07986d2335bea82456b053679b3f",
+   "release": "cloud-inputs-1224-0802"
+  },
+  "vehicles": {
+   "name": "vehicles.tar.zst",
+   "bytes": 35558014,
+   "sha256": "34990759c7147219779cc2203b6c1b6b92eed54efbb0bcd219f4e4373dbbae3a",
+   "release": "cloud-inputs-1224-0802"
+  },
+  "blender": {
+   "name": "blender-5.3.1-linux-x64.tar.xz",
+   "bytes": 405880728,
+   "sha256": "32949925325bb85ee4273ea4c05841aa7abad81c5549c1543409f6824bc182fe",
+   "release": "cloud-inputs-1223-1917"
+  }
+ },
+ "sums": {
+  "assets/built/characters/players/motion.bin": "3c9f5310",
+  "assets/built/characters/people/motion.bin": "6fb84c5e",
+  "assets/built/characters/players/raghav.bin.gz": "3cc764a0",
+  "assets/built/characters/players/raghav_home.bin.gz": "57ba76df",
+  "assets/built/city/ground/height.bin": "e09f7b15",
+  "assets/built/city/buildings/index.json": "3955fe9f"
+ }
+}

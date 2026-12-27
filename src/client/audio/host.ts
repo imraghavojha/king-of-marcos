@@ -12,7 +12,7 @@ type Name = (typeof NAMES)[number];
 const SOUND_OF: Record<string, number> = { pilgrims: 0, redBoar: 1, orsola: 2, guild: 3, lantern: 4, household: 5 };
 export const CONTINGENT = HOUSES.map((h) => SOUND_OF[h.contingent]);
 export const MOVE_FEW = NAMES.map((n) => `move.${n}.few`), MOVE_MANY = NAMES.map((n) => `move.${n}.many`), DRUM = NAMES.map((n) => `drum.${n}`), HORN = NAMES.map((n) => (n === 'lantern' ? 'warn.lantern' : `horn.${n}`));
-const KEY_MOVE = NAMES.map((n) => `move:${n}`), KEY_DRUM = NAMES.map((n) => `drum:${n}`), KEY_HORSE = ['horse:0', 'horse:1', 'horse:2'];
+const KEY_MOVE = NAMES.map((n) => `move:${n}`), KEY_DRUM = NAMES.map((n) => `drum:${n}`);
 
 /** Units you should know about before you see them: sound, seconds between calls, reach in metres, only while moving. */
 const TELLS: [unit: UnitId, id: string, every: number, reach: number, moving: boolean][] = [
@@ -49,11 +49,16 @@ export class Host {
   private readonly stride = new Float32Array(65536);
   private readonly lastX = new Float32Array(65536); private readonly lastZ = new Float32Array(65536);
   /** Last moment anyone near fought. */
-  private foughtAt = -100; private birdAt = 0;
+  private foughtAt = -100; private unaware = 0; private birdAt = 0;
   private bossAt = 0; private neighAt = 0; private dogAt = 0; private gaspAt = 0; private wasFighting = 0;
 
   constructor(scene: Scene) { this.scene = scene; }
   reset() { this.lastAnim.fill(0); this.threat = 0; this.strength = 0; this.boss = null; this.tellAt.fill(0); this.bossAt = 0; this.birdAt = 0; this.foughtAt = -100; }
+
+  /** Seconds since anybody near fought. */
+  get peace() { return this.scene.mixer.now - this.foughtAt; }
+  /** Men are near who do not know that you are there. Everybody keeps his voice down. */
+  get secret() { return this.unaware > 0 && this.strength < 1 && this.threat < 0.05 && this.peace > 8; }
 
   update(dt: number) {
     const s = this.scene.ctx.snapshot?.soldiers;
@@ -73,7 +78,10 @@ export class Host {
       if (i < 0 || i >= s.count || this.nearD[k] > 260) continue;
       const id = s.id[i], x = s.x[i], z = s.z[i], step = Math.hypot(x - this.lastX[id], z - this.lastZ[id]);
       this.lastX[id] = x; this.lastZ[id] = z;
-      if (step > 1.2 || step === 0) continue;
+      // Men lifted by a flood and bodies sliding on the ground are not running.
+      if (step > 1.2 || step === 0 || s.anim[i] === A.death || s.anim[i] === A.knockdown) continue;
+      if (this.scene.mission.startsWith('07') && (this.scene.ctx.snapshot?.flood?.crest ?? 0) > 0.4 &&
+          this.scene.ground(x, s.y[i], z) === 'foot.water') continue;
       const run = step / Math.max(dt, 0.001) > 2.6, unit = s.unit[i];
       if ((this.stride[id] += step) < (run ? 1.15 : 0.72)) continue;
       this.stride[id] = 0;
@@ -133,11 +141,11 @@ export class Host {
     }
     // Men who only stand or stroll make no battle. It takes a few seconds of peace before anyone talks.
     if (hostile > 1 || this.scene.fight.heat > 0.12) this.foughtAt = now;
-    this.threat = threat; this.strength = fighting; this.fleeing = flee;
+    this.threat = threat; this.strength = fighting; this.fleeing = flee; this.unaware = calm;
 
     // A mass has a sound of its own. The loops below are for groups, and for armies further off.
-    const { mass, tide } = this.scene;
-    mass.survey(s); tide.survey(s);
+    const { mass, tide, solo } = this.scene;
+    mass.survey(s); tide.survey(s); solo.survey(s);
     for (let c = 0; c < 6; c++) {
       const n = this.count[c], w = this.weight[c];
       if (n && w > 0.02 && !(mass.active && n > 8)) {
@@ -150,18 +158,16 @@ export class Host {
     // Only marching feet make the great rumble. An army that stands is silent.
     if (marching > 60 && !mass.active && tide.mood[3] < 0.3) mixer.hold('host', 'move.host', aw ? ax / aw : e.x, e.y, aw ? az / aw : e.z - 60, Math.min(6, Math.log2(marching / 60) * 2.5), OPEN);
 
-    for (let k = 0; k < 3; k++) {
-      const i = this.horseWho[k];
-      if (this.horseD[k] < 6400) mixer.hold(KEY_HORSE[k], s.anim[i] === A.walk ? 'horse.walk' : this.scene.soft(s.x[i], s.z[i]) ? 'horse.gallop.grass' : 'horse.gallop.road', s.x[i], s.y[i], s.z[i], 0, 0, 0.94 + (s.look[i] & 7) * 0.017);
-    }
-    if (riders > 5) mixer.hold('charge', 'horse.charge', hx / riders, hy / riders, hz / riders, Math.min(4, riders / 6));
+    // The feet of the nearest are counted one by one in ride.ts. This is the thunder of the rest.
+    if (riders > this.scene.riders.count + 2) mixer.hold('charge', 'horse.charge', hx / riders, hy / riders, hz / riders, Math.min(2, riders / 8 - 4) - 5 * this.scene.riders.danger);
     if (riders && now > this.neighAt) { this.neighAt = now + 3 + Math.random() * 6; const i = this.horseWho[0]; if (i >= 0) mixer.play(Math.random() < 0.5 ? 'horse.snort' : 'horse.neigh', s.x[i], s.y[i] + 1.6, s.z[i]); }
     if (dog >= 0 && now > this.dogAt) { this.dogAt = now + 0.35 + Math.random() * 0.9; mixer.play(dogD < 30 && Math.random() < 0.5 ? 'dog.growl' : 'dog.bark', s.x[dog], s.y[dog] + 0.5, s.z[dog]); }
 
     for (let t = 0; t < TELLS.length; t++) {
       const [, id, every, reach] = TELLS[t], i = this.tellWho[t];
       if (i < 0 || this.tellBest[t] > reach * reach || now < this.tellAt[t]) continue;
-      this.tellAt[t] = now + every * (0.9 + Math.random() * 0.2);
+      // A man who walks up and down in peace is no clock.
+      this.tellAt[t] = now + every * (this.secret ? 1.3 + Math.random() * 2.6 : 0.8 + Math.random() * 0.45);
       mixer.play(id, s.x[i], s.y[i] + 1, s.z[i], 0, URGENT);
     }
 
@@ -170,7 +176,7 @@ export class Host {
       // The Lantern Brothers have taken a vow. A crowd of them is only cloth and breath.
       const loud = fighting - silent;
       if (mass.active || (tide.size > 20 && Math.hypot(x - e.x, z - e.z) > 40)) { /* mass.ts and tide.ts */ }
-      else if (loud > 7) mixer.hold('crowd', loud > 170 ? 'crowd.fight.host' : loud > 34 ? 'crowd.fight.large' : 'crowd.fight.small', x, y, z, Math.min(5, 1.6 * Math.log2(loud) - 8));
+      else if (loud > 7) mixer.hold('crowd', loud > 170 ? 'crowd.fight.host' : loud > 34 ? 'crowd.fight.large' : 'crowd.fight.small', x, y, z, Math.min(5, 1.6 * Math.log2(loud) - 6) + solo.swell(16));
       else if (calm > 5 && !silent) mixer.hold('crowd', calm > 30 ? 'crowd.murmur.large' : 'crowd.murmur.small', x, y, z, Math.min(3, calm / 12 - 3));
       if (!mass.active && !mass.broken && flee > 8 && flee > fighting * 0.6 && this.wasFighting > 8 && now > this.gaspAt) { this.gaspAt = now + 14; mixer.play('crowd.break', x, y, z); }
       this.wasFighting = Math.max(fighting, this.wasFighting * 0.9);
@@ -203,7 +209,8 @@ export class Host {
 export class Voices {
   private readonly scene: Scene;
   private readonly groups = new Map<string, string[]>();
-  private next = 0; private painAt = 0; private fleeing = 0;
+  private next = 0; private painAt = 0; private fleeing = 0; private ranksAt = new Map<string, number>();
+  private readonly words = new Map<string, string>();
   private readonly said = new Map<string, number>();
   private readonly picked = new Int32Array(5).fill(-1); private readonly seen = new Uint16Array(5);
   private readonly pickedC = new Uint8Array(5);
@@ -211,21 +218,27 @@ export class Voices {
   constructor(scene: Scene) { this.scene = scene; }
 
   open() {
-    this.groups.clear();
-    for (const [id, v] of Object.entries(this.scene.bank.manifest.voice ?? {})) { const g = this.groups.get(v.group); if (g) g.push(id); else this.groups.set(v.group, [id]); }
+    this.groups.clear(); this.words.clear();
+    for (const [id, v] of Object.entries(this.scene.bank.manifest.voice ?? {})) { // All takes of the same sentence share one rest. Wordless cries keep their own.
+      if (v.text) this.words.set(id, v.text.toLowerCase().replace(/[\s.,!?…]+/g, ' ').trim());
+      const g = this.groups.get(v.group); if (g) g.push(id); else this.groups.set(v.group, [id]); }
   }
-  reset() { this.next = 0; this.said.clear(); this.fleeing = 0; }
+  reset() { this.next = 0; this.ranksAt.clear(); this.said.clear(); this.fleeing = 0; }
   /** One recording from a group, or null when that contingent has none. */
   pick(group: string): string | null {
     const g = this.groups.get(group);
     if (!g) return null;
-    // The one not heard for longest out of a few. Nobody says the same thing twice in eight seconds.
-    let id = g[Math.floor(Math.random() * g.length)];
-    for (let k = 0; k < Math.min(5, g.length); k++) { const other = g[Math.floor(Math.random() * g.length)]; if ((this.said.get(other) ?? -1e9) < (this.said.get(id) ?? -1e9)) id = other; }
-    const now = this.scene.mixer.now;
-    if (now - (this.said.get(id) ?? -1e9) < 8) return null;
-    this.said.set(id, now);
-    return id;
+    // Pick the least recent sentence, starting at a random take to vary tied readings.
+    const now = this.scene.mixer.now, start = Math.floor(Math.random() * g.length);
+    let best = '', word = '', oldest = now - 8;
+    for (let i = 0; i < g.length; i++) {
+      const id = g[(start + i) % g.length], key = this.words.get(id) || id, heard = this.said.get(key);
+      if (heard === undefined) { best = id; word = key; break; }
+      if (heard <= oldest) { oldest = heard; best = id; word = key; }
+    }
+    if (!best) return null;
+    this.said.set(word, now);
+    return best;
   }
 
   /** Offered every soldier in range during a survey. Keeps one at random for each kind of shout. */
@@ -243,11 +256,12 @@ export class Voices {
   quiet() { this.picked.fill(-1); this.seen.fill(0); }
   speak(s: SoldierView, fighting: number, flee: number, calm: boolean) {
     const { mixer } = this.scene;
+    if (this.scene.cues.speaks || mixer.now < this.scene.friends.until) { this.quiet(); return; }
     if (calm) this.talk(s);
     else if (mixer.now >= this.next) {
       const total = fighting + flee;
       // Sixty men do not shout sixty times as often as one.
-      this.next = mixer.now + (total > 60 ? 0.28 : total > 15 ? 0.55 : total > 4 ? 1.2 : 2.6) * (0.6 + Math.random());
+      this.next = mixer.now + (total > 60 ? 0.6 : total > 15 ? 0.85 : total > 4 ? 1.3 : 2.6) * (0.6 + Math.random());
       // Men who run save their breath after the first shouts.
       this.fleeing = flee > fighting ? this.fleeing + 1 : 0;
       if (this.fleeing > 6) this.next += 1.5 + this.fleeing * 0.15;
@@ -263,17 +277,25 @@ export class Voices {
   /** Low voices, close by, with long gaps: soup, horses, pay, the cold. Heard only if you stand still and listen. */
   private talk(s: SoldierView) {
     const { mixer } = this.scene, i = this.picked[4], c = this.pickedC[4];
-    if (mixer.now < this.next || i < 0 || i >= s.count) return;
+    if (mixer.now < this.next || i < 0 || i >= s.count || this.scene.after.stunned) return;
     this.next = mixer.now + 4 + Math.random() * 7;
-    const who = NAMES[c], pose = s.pose?.[i] ?? 0, id = this.pick(s.unit[i] === U.priest ? `${who}.pray` : pose === 4 && Math.random() < 0.4 ? `${who}.work` : `${who}.calm`) ?? this.pick(`${who}.calm`);
+    const who = NAMES[c], pose = s.pose?.[i] ?? 0, id = this.pick(s.unit[i] === U.priest ? `${who}.pray` : pose === 4 && Math.random() < 0.4 ? `${who}.work` : Math.random() < 0.3 && this.company(s, i, c) ? `${who}.argue` : `${who}.calm`) ?? this.pick(`${who}.calm`);
     if (id) mixer.play(id, s.x[i], s.y[i] + 1.5, s.z[i]);
+  }
+
+  /** Nobody quarrels alone: another of his own within three metres. Asked once in several seconds. */
+  private company(s: SoldierView, i: number, c: number) {
+    for (let k = 0; k < s.count; k++) if (k !== i && CONTINGENT[(s.look[k] >> 10) & 15] === c && s.unit[k] !== U.dog && Math.hypot(s.x[k] - s.x[i], s.z[k] - s.z[i]) < 3 && Math.abs(s.y[k] - s.y[i]) < 1.5 && s.anim[k] !== A.death) return true;
+    return false;
   }
 
   private say([who, kind]: [Name, string], x: number, y: number, z: number, db = 0) {
     // Words are only half of it. Real men's cries, shared by all, carry the rest.
     const cry = kind === 'pain' ? Math.random() < 0.68 : kind === 'charge' ? Math.random() < 0.35 : false;
     const id = (cry ? this.pick(kind === 'pain' ? 'any.pain' : 'any.cry') : null) ?? this.pick(`${who}.${kind}`) ?? (kind === 'pain' ? this.pick('any.pain') : null);
-    if (id) this.scene.mixer.play(id, x, y, z, db, 0, 1);
+    if (!id) return;
+    const length = this.scene.mixer.play(id, x, y, z, db, 0, 1);
+    if (kind !== 'pain') this.next = Math.max(this.next, this.scene.mixer.now + (length || this.scene.bank.seconds(id)) + 0.35);
   }
   order(x: number, y: number, z: number) { const id = this.pick('household.order'); if (id) this.scene.mixer.play(id, x, y, z, 2); }
 
@@ -288,6 +310,21 @@ export class Voices {
     if (id) mixer.play(id, x, y + 1.1, z, 4, 0, 1);
     // For a moment nobody shouts over him.
     this.next = Math.max(this.next, mixer.now + 1.6);
+  }
+  /** What a rank does when one of them falls (src/sim/ranks.ts): the sergeant holds them in his own language, or they take a step back behind their shields. */
+  ranks(what: string, at?: readonly number[]) {
+    const { mixer, ctx } = this.scene, s = ctx.snapshot?.soldiers;
+    // A long fight does this again and again. It is news every five seconds at most, and the shields every twelve.
+    if (!at || mixer.now < (this.ranksAt.get(what) ?? 0)) return;
+    const [x, y, z] = at;
+    this.ranksAt.set(what, mixer.now + (what === 'shout' ? 5 : 12));
+    if (what === 'back') { mixer.play('shield.clack', x, y + 1, z, -2); mixer.play('shield.clack', x, y + 1, z, -5, 0, 0.92, 0.24); return; }
+    let c = 0, best = 4;
+    for (let i = 0; i < (s?.count ?? 0); i++) { const d = Math.hypot(s!.x[i] - x, s!.z[i] - z); if (d < best) { best = d; c = CONTINGENT[(s!.look[i] >> 10) & 15]; } }
+    const id = this.pick(`${NAMES[c]}.rally`);
+    if (!id) return;
+    mixer.play(id, x, y, z, 2, 0, 1);
+    this.next = Math.max(this.next, mixer.now + 1.2);
   }
   pain(x: number, y: number, z: number, dying = false, look = -1, unit = '') {
     const { mixer } = this.scene;

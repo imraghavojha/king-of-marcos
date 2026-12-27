@@ -1,0 +1,2 @@
+40
+node tools/cloud/head.mjs || exit 75; bash -ec node\ --experimental-strip-types\ --no-warnings\ tools/lab/roof-control.mjs\;\ git\ apply\ tools/lab/roof-cues.patch\;\ node\ --experimental-strip-types\ --no-warnings\ tools/lab/roof-control.mjs\;\ node\ --test\ --experimental-strip-types\ --no-warnings\ --test-name-pattern=\"retry\ keeps\ the\ dark\"\ tests/missions/home-court.test.ts 

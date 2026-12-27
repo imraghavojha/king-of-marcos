@@ -1,5 +1,5 @@
 import type { ClientContext } from '../core/context.ts';
-import { approach, weatherAt, WEATHER, type Weather } from '../render/weather.ts';
+import { approach, bolt, struck, weatherAt, WEATHER, type Weather } from '../render/weather.ts';
 import type { GL, Program } from './gl.ts';
 
 /** Cells of a metre around the camera, each with the height of what covers it. */
@@ -11,17 +11,18 @@ const N = 32, MOST = { rain: 3000, splash: 900, snow: 2600 };
  */
 export class Falling {
   readonly now: Weather = { ...WEATHER.clear }; /** How wet and how white the ground is. */ wet = 0; white = 0; /** Brightness of the lightning, 0 most of the time. */ flash = 0;
-  private stroke = 0; private next = 4; private wrote = [0, 0];
+  private stroke = 0; private next = 4; private asked = bolt.asked; private own = 9; private wrote = [0, 0];
   private readonly heights = new Float32Array(N * N).fill(-1e4); private readonly cells = new Int32Array(N * N * 2).fill(1 << 30); private turn = 0; private roofs: WebGLTexture | null = null; private fresh = false;
-  update(ctx: ClientContext, hour: number, dt: number, snap: boolean, seconds: number): void {
-    const e = ctx.environment, { now } = this; approach(now, weatherAt(e.weather, hour), snap ? 1 : 1 - Math.exp(-dt * 3 / seconds));
+  update(ctx: ClientContext, hour: number, dt: number, snap: boolean, seconds: number, own?: Partial<Weather>): void {
+    const e = ctx.environment, { now } = this, look = weatherAt(e.weather, hour); approach(now, own ? { ...look, ...own } : look, snap ? 1 : 1 - Math.exp(-dt * 3 / seconds));
     // The ground gets wet or white by itself, faster than it dries. Anyone who sets these values takes over.
     if (e.wetness === this.wrote[0]) e.wetness = this.wrote[0] = snap ? now.wet : e.wetness + (now.wet - e.wetness) * Math.min(1, dt / (now.wet > e.wetness ? 45 : 240));
     if (e.snow === this.wrote[1]) e.snow = this.wrote[1] = snap ? now.white : e.snow + (now.white - e.snow) * Math.min(1, dt / 120);
     this.wet = e.wetness; this.white = e.snow;
-    if (now.lightning > 0.3 && (this.next -= dt) < 0) { this.stroke = 1; this.next = 5 + Math.random() * 13; }
+    this.own += dt; if (this.asked !== bolt.asked) { this.asked = bolt.asked; this.own = this.stroke = 0; this.next = Math.max(this.next, 6); }
+    if (now.lightning > 0.3 && !bolt.kept && (this.next -= dt) < 0) { this.stroke = 1; this.next = 5 + Math.random() * 13; }
     // Two strokes close together, like the real thing.
-    const f = this.stroke = Math.max(0, this.stroke - dt * 2.4); this.flash = f > 0 ? (f ** 3 + (f > 0.55 && f < 0.68 ? 0.7 : 0)) * now.lightning : 0;
+    const f = this.stroke = Math.max(0, this.stroke - dt * 2.4); this.flash = this.own < bolt.long ? struck(this.own, bolt.long) * now.lightning : f > 0 ? (f ** 3 + (f > 0.55 && f < 0.68 ? 0.7 : 0)) * now.lightning : 0;
   }
   get active(): boolean { return this.now.rain > 0.02 || this.now.snow > 0.02; }
   /** Looks at the cells that just came into reach, and again at a few others, because roofs fall down. */

@@ -126,6 +126,8 @@ export function surface<M extends THREE.MeshStandardNodeMaterial>(material: M, o
             pool.assign(pool.max(smoothstep(line.add(0.1), line.sub(0.06), height).mul(asNode(options.seep)).mul(flat).mul(open).mul(smoothstep(70, 25, away)).mul(0.85)));
           }
         });
+        // On the bed of a lake there are no puddles, and nothing shines with rain.
+        const dryAbove = smoothstep(environment.bed.sub(0.1), environment.bed, p.y).toConst(); wet.mulAssign(dryAbove); pool.mulAssign(dryAbove);
         color.mulAssign(mix(1, float(1).sub(0.56 * porosity), wet)); 
         color.assign(mix(color, color.mul(vec3(0.52, 0.5, 0.46)), pool.mul(0.8)));
         const white = float(0).toVar();

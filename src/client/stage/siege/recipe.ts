@@ -1,4 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
+import { lashing } from '../bowl/ropes.ts';
 import { Build, rand } from './build.ts';
 
 // The siege tower, nineteen metres to its roof. Origin in the middle of its foot, its bridge towards -z. Every measure that somebody
@@ -32,7 +33,8 @@ export function boards(b: Build, seed: number, count: number, at: (i: number, t:
 }
 const both = [-1, 1];
 export const log = (b: Build, color: number, p: Vec3, q: Vec3, d: number) => b.rod('wood', color, b.fine === 2 ? [p, q] : [p, [(p[0] + q[0]) / 2 + d * 0.16, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2 - d * 0.12], q], d, 0.86);
-export const lash = (b: Build, at: Vec3, d: number) => { if (!b.fine) for (let i = 0; i < 4; i++) b.rod('cloth', rope, Array.from({ length: 9 }, (_, k) => { const a = (k / 8) * 6.283; return [at[0] + Math.cos(a) * d * 0.56, at[1] + i * 0.06 + 0.03 * Math.sin(a), at[2] + Math.sin(a) * d * 0.56] as Vec3; }), 0.045, 1, 4); };
+/** Rope round an upright post, `d` a little wider than the post. Laid in strands only where somebody's eye comes up to it: that costs twenty times as much. */
+export const lash = (b: Build, [x, y, z]: Vec3, d: number, near = false) => lashing(b, [[[x, y, z], [x, y + 1, z], d]], y, { d: 0.036, turns: near ? 4 : 3, near });
 export function ladder(b: Build, a: Vec3, c: Vec3, wide: Vec3) {
   for (const s of both) log(b, raw, [a[0] + wide[0] * s, a[1], a[2] + wide[2] * s], [c[0] + wide[0] * s, c[1], c[2] + wide[2] * s], 0.085);
   if (b.fine === 2) return;
@@ -82,7 +84,7 @@ export const PARTS: Record<string, Draw> = {
     if (b.fine < 2) for (const x of both) log(b, grey, [x * 2.1, 1.1, x * 2.2], [x * 2.1, 7.6, -x * 2.2], 0.17);
   },
   frameHigh(b) {
-    for (const x of both) for (const z of both) { log(b, dark, [x * 2.05, 9.5, z * 2.35], [x * 2.05, 18.75, z * 2.35], 0.33); lash(b, [x * 2.05, 11.45, z * 2.35], 0.4); lash(b, [x * 2.05, 14.9, z * 2.35], 0.4); }
+    for (const x of both) for (const z of both) { log(b, dark, [x * 2.05, 9.5, z * 2.35], [x * 2.05, 18.75, z * 2.35], 0.33); lash(b, [x * 2.05, 11.45, z * 2.35], 0.4); lash(b, [x * 2.05, 14.9, z * 2.35], 0.4, true); }
     for (const z of both) { log(b, oak, [-2.5, 11.6, z * 2.45], [2.5, 11.6, z * 2.45], 0.3); log(b, oak, [-2.6, 15.02, z * 2.5], [2.6, 15.02, z * 2.5], 0.25); }
     for (const x of both) { log(b, dark, [x * 2.2, 11.66, -2.9], [x * 2.2, 11.66, 2.9], 0.27); log(b, oak, [x * 2.25, 15, -2.9], [x * 2.25, 15, 2.9], 0.24); }
     boards(b, 21, 11, (i, t) => [-2.28 + 0.456 * i, TOP - 0.03, -2.6 + 5.2 * t], { w: 0.055, h: 0.43, miss: 0, joints: 2 });
@@ -141,11 +143,13 @@ export const PARTS: Record<string, Draw> = {
     for (const x of both) b.beam('wood', dark, [x * 1.55, 11.55, -2.3], [x * 1.55, 11.55, -7.4], 0.26, 0.3, 0, 0.1);
     boards(b, 71, 13, (i, t) => [-1.92 + 3.84 * t, TOP - 0.035, -2.75 - i * 0.375], { w: 0.06, h: 0.355, miss: 0, joints: 1 });
     if (b.fine < 2) for (let i = 0; i < 6; i++) b.beam('wood', raw, [-1.5, TOP + 0.012, -3.1 - i * 0.8], [1.5, TOP + 0.012, -3.1 - i * 0.8], 0.09, 0.05);
-    for (const x of both) b.chain([x * 2.5, 16.1, -3], [x * 2.02, 11.9, -7.4], 0.09, 0.14);
   },
   bridgeTip(b) {
     for (const x of both) b.beam('wood', dark, [x * 1.55, 11.55, -7.4], [x * 1.55, 11.55, -11.2], 0.26, 0.3, 0, 0.16);
     boards(b, 72, 11, (i, t) => [-1.92 + 3.84 * t, TOP - 0.035, -7.65 - i * 0.375], { w: 0.06, h: 0.355, miss: 0, joints: 1 });
+    // The one shield that is left on it, as high as a man's belt, on the right side beside the wall. Solid in `blocks`.
+    boards(b, 73, 3, (i, t) => [1.84, TOP + 0.19 + i * 0.345, -10.62 + 2.75 * t], { w: 0.33, miss: 0, joints: 1 });
+    for (const z of [-10.35, -9.25, -8.1]) b.beam('wood', dark, [1.76, TOP - 0.1, z], [1.76, TOP + 1.08, z], 0.09, 0.1, 0, 0.05);
     if (b.fine === 2) return;
     for (let i = 0; i < 5; i++) b.beam('wood', raw, [-1.5, TOP + 0.012, -7.9 - i * 0.8], [1.5, TOP + 0.012, -7.9 - i * 0.8], 0.09, 0.05);
     // Iron claws that bite into the parapet, and a splintered end.
@@ -182,6 +186,9 @@ export const PARTS: Record<string, Draw> = {
     // Lanterns between the floors.
     for (const [x, y, z] of [[0.9, 3.2, -1.2], [-1.1, 6.9, -1], [0.7, 10.6, -1.4], [-1.6, 14.5, 1.6]]) { b.beam('wood', 0xff9b3c, [x, y, z], [x, y + 0.2, z], 0.12, 0.12, 0, 0, 60); if (b.fine < 2) { b.rod('iron', iron, [[x, y + 0.2, z], [x, y + 0.75, z]], 0.02, 1, 3); b.beam('iron', iron, [x, y + 0.2, z], [x, y + 0.24, z], 0.18, 0.18); } }
   },
+  // What the bridge hangs from. Each by itself: nailed to the bridge they stood up into the sky like two bars once it lay on the ground.
+  chainL(b) { b.chain([-2.5, 16.1, -3], [-2.02, 11.9, -7.4], 0.09, 0.14); },
+  chainR(b) { b.chain([2.5, 16.1, -3], [2.02, 11.9, -7.4], 0.09, 0.14); },
 };
 /** A scaffold on a wagon, as high as the wall: what they had time for besides the towers. Its front towards -z, 4 m wide. */
 export function scaffold(b: Build) {

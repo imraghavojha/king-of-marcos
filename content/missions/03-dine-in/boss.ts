@@ -57,13 +57,6 @@ export function rise(c: C) {
 /** Moves him over the floor of the house. Only while he hides, so that nobody but this file has a say then. */
 function towards(c: C, i: number, to: Vec3, pace: number) {
   const g = host(c), v = g.s.army.view, { land, world } = g, at: Vec3 = [v.x[i], v.y[i], v.z[i]], { counters: n } = c;
-  // His own shields make room for him.
-  const own = g.s.army;
-  for (let j = 0; j < v.count; j++) {
-    const x = v.x[j] - at[0], z = v.z[j] - at[2], d = Math.hypot(x, z);
-    if (j === i || !(own.hp[j] > 0) || d > 0.65 || Math.abs(v.y[j] - at[1]) > 1.2) continue;
-    stepTo(g, j, d > 0.05 ? [v.x[j] + x / d, v.y[j], v.z[j] + z / d] : room(-1.4, 2.6), 0.06, j);
-  }
   if (flat(at, to) < 0.35) { v.anim[i] = anim.brace; return; }
   if (c.tick % 10 === 0 || n['host/x'] === undefined) {
     const from = land.near(at, 3), goal = from < 0 ? -1 : land.near(to, 3, land.part[from]);
@@ -118,6 +111,14 @@ export function stores(c: C) {
   const mode = n.host ?? HIDES, t = since(c, 'host/at'), guns = shooters(c), inside = alive(c).some((p) => indoors(p.position) && depthOf(p.position) > 0.9);
   for (const e of g.events) if (e.type === 'shot') n['shot/at'] = c.tick;
   count(c, guns);
+  // When he hands back to combat his shields must still yield if he is
+  // pinned against one of them. On the open floor only separate close contacts.
+  const space = mode === OUT && n['host/walks'] === undefined ? 0.4 : 0.65;
+  for (let j = 0; j < v.count; j++) {
+    const x = v.x[j] - at[0], z = v.z[j] - at[2], d = Math.hypot(x, z);
+    if (j === i || !(a.hp[j] > 0) || d > space || Math.abs(v.y[j] - at[1]) > 1.2) continue;
+    stepTo(g, j, d > 0.05 ? [v.x[j] + x / d, v.y[j], v.z[j] + z / d] : room(-1.4, 2.6), 0.06, j);
+  }
   if (mode === HIDES || mode === DUST) {
     if (v.pose[i] !== 8) { pose(g, i, 'patrol'); a.steady[i] = 4e9; a.calm[i] = 1; }
     a.stun[i] = a.vx[i] = a.vz[i] = 0;
@@ -139,7 +140,8 @@ export function stores(c: C) {
     const walks = since(c, 'host/walks');
     towards(c, i, FLOOR, 3.4);
     if (flat(at, FLOOR) < 0.5 || walks > 3) {
-      if (walks > 3) [v.x[i], v.y[i], v.z[i]] = [FLOOR[0], g.world.groundHeight(FLOOR[0], FLOOR[2], FLOOR[1] + 0.5), FLOOR[2]];
+      // If the passage stays blocked, fight from here. The next turn
+      // starts from the last step he could actually take.
       delete n['host/walks'];
       pose(g, i, 'join');
       a.steady[i] = 0;
@@ -200,7 +202,7 @@ function down(c: C, i: number, at: Vec3, book: boolean) {
   c.counters['beaten/x'] = at[0];
   c.counters['beaten/z'] = at[2];
   mark(c, 'beaten');
-  c.retire(host(c).s.army.view.id[i]);
+  c.retire(host(c).s.army.view.id[i], true);
   c.act(cue('host/beaten'));
   c.act(book ? lines.bookBeaten : lines.beaten);
   c.act({ setProp: 'book', active: false });

@@ -24,6 +24,7 @@ uniform mat4 uModel;
 #ifdef DEPTH
 uniform mat4 uLight;
 #else
+#define WHO 1.
 ${LIGHT}
 #endif
 uniform sampler2D uBones, uMorphs; uniform mat4 uBind, uUnbind; uniform int uMorphRows, uMorphCount; uniform vec4 uMorphA; uniform vec2 uMorphB;
@@ -51,7 +52,9 @@ void main() {
 #endif
 #ifdef PIECE
   // A loose piece of a house: colour, layer and true size per piece. The texture lies along its flattest side.
-  { vec3 q = p * aB.xyz, a = abs(n); tint = vec4(aA.rgb, 1.); vLayer = aA.a; vUv = (a.x > max(a.y, a.z) ? q.zy : a.y > a.z ? q.xz : q.xy) * .5 + aA.x * 9.; }
+  { vec3 q = p * aB.xyz, a = abs(n); vLayer = aA.a; vUv = (a.x > max(a.y, a.z) ? q.zy : a.y > a.z ? q.xz : q.xy) * .5 + aA.x * 9.;
+    // Where it broke it shows its inside, which has no picture. Dirty from the fall, and small ones are dirt all over: see world/buildings/debris.ts.
+    float dirt = smoothstep(.05, .22, length(aB.xyz)) * .5 + .5; tint = vec4(aA.rgb * .82 * dirt, 1.); vExtra = vec4(aColor.rgb * dirt, aColor.a); }
 #endif
 #ifdef FINISH
   shine = (1. - aC.x) * (1. - aC.x) * (.35 + .65 * aC.y); vGlow += tint.rgb * aC.z;
@@ -90,7 +93,7 @@ void main() {
   vec3 at = uModel[3].xyz; float h = length(uModel[1].xyz);
 #endif
   { vec3 to = uEye - at; vec3 side = normalize(vec3(to.z, 0., -to.x));
-    p = at + side * p.x * h * (KIND == 7 ? .62 : 1.) + vec3(0., p.y * h, 0.);
+    p = at + side * p.x * h * (KIND == 7 ? (aUv.x > 1.5 ? .62 : .62 + .58 * smoothstep(.45, 1.6, h)) : 1.) + vec3(0., p.y * h, 0.);
     vExtra = vec4(at.x * 3.7 + at.z * 2.3, h, 0., 0.); n = vec3(0., 1., 0.); }
 #elif KIND == 25
   // The path of a lamp through dirty air: the cone as a sheet through its middle that turns to the lens. Along it 0 at the lamp, 1 at the end.
@@ -152,7 +155,7 @@ void main() {
 #endif
 #if KIND == 9 || KIND == 14 || KIND == 15
   // Players: their colours are stored as they look on screen.
-  tint = vec4(pow(aColor.rgb, vec3(2.2)), 1.); vExtra = aA; vUv2 = aUv; shine = KIND == 14 ? .16 : .03;
+  tint = vec4(pow(aColor.rgb, vec3(2.2)), 1.); vExtra = aA; vUv2 = aUv; shine = KIND != 14 ? .03 : abs(aA.x * 255. - 14.) < .5 && aA.y > .3 ? 0. : .16 * smoothstep(.01, .12, tint.r) + .01; // none on teeth between closed lips nor on the scalp
 #endif
 #if KIND == 16
   // Walls of the game's own houses, on their way somewhere.
@@ -166,6 +169,9 @@ void main() {
   light(p, n, 1., 0.); vSun = uSun * (abs(dot(n, uSunDir)) * .7 + .1);
 #else
   light(p, n, 1., shine);
+#endif
+#if KIND == 14
+  { float open_ = smoothstep(.04, .35, aColor.a); vSun *= open_; vShine *= open_; } // the sun does not reach behind the lips or into the ear
 #endif
   vTint = tint * vec4(uColor.rgb, 1.); gl_Position = uViewProj * vec4(p, 1.);
 #endif
@@ -199,12 +205,13 @@ void main() {
 #if KIND == 1
   float gone = (1. - vTint.a) * .42; a = smoothstep(gone, gone + .55, m.a) * vTint.a; color = screen(cloud(t.rgb, .3), a); if (a < .01) discard;
 #elif KIND == 2
-  color = screen(t.rgb, a);
+  // Added by what is not bright yet, see the bridge. Flames are many of these on top of one another, and added up plainly they are a white sheet.
+  color = screen(t.rgb * a, 1.);
 #elif KIND == 3
   { float f = floor(vExtra.x); vec2 st = vec2((vUv.x - .5) * vExtra.w + .5, vUv.y), at = vec2(mod(f, 8.), 5. - floor(f / 8.)); vec4 gas = texture(uMap, (clamp(st, .008, .992) + at) / vec2(8., 6.)); float through = mix(gas.r, gas.g, uSunSide * vExtra.w + .5), q = smoothstep(.06, .8, through);
     vec3 c = cloud(vTint.rgb, q * q * .75) + vec3(1., .14, .012) * pow(gas.b * vExtra.y, 1.65) * 1.8; float g = (1. - vExtra.z) * .62; a = smoothstep(g, g + .38, gas.a) * gas.a * min(vExtra.z * 1.6, 1.); if (a < .01) discard; color = screen(c, a); }
 #elif KIND == 4 || KIND == 5
-  { float f = floor(vExtra.x); vec2 st = clamp(vec2((vUv.x - .5) * vExtra.w * vUv2.x + .5, vUv.y * vUv2.x), .006, .994), at = vec2(mod(f, 8.), 7. - floor(f / 8.)); vec4 gas = texture(uMap, (st + at) / 8.); float fine = noise(vUv * 26. + f), through = mix(gas.r, gas.g, uSunSide * vExtra.w + .5) + (fine - .5) * .3, q = smoothstep(-.05, .62, through) * .86 + .14;
+  { float f = floor(vExtra.x), flip = sign(vExtra.w); vec2 st = clamp(vec2((vUv.x - .5) * flip * vUv2.x + .5, vUv.y * vUv2.x), .006, .994), at = vec2(mod(f, 8.), 7. - floor(f / 8.)); vec4 gas = texture(uMap, (st + at) / 8.); float fine = noise(vUv * 26. + f), through = mix(gas.r, gas.g, uSunSide * flip + .5) + (fine - .5) * .3, q = smoothstep(-.05, .62, through) * .86 + .14;
     vec3 c = cloud(vTint.rgb, q * q * .75);
 #if KIND == 5
     float h = gas.b * vExtra.y; c += vec3(pow(h, 1.5) * 5.2, pow(h, 2.5) * 3.3, pow(h, 4.6) * 2.4);
@@ -213,8 +220,19 @@ void main() {
 #elif KIND == 6
   { float d = length(vUv - .5) * 2., life = vExtra.x; a = smoothstep(1., .15, d + (1. - noise(vUv * 6. + life * 3.)) * .5) * smoothstep(0., .05, life) * pow(max(1. - life, 0.), 1.6) * .5; if (a < .01) discard; color = screen(cloud(vTint.rgb, .3), a); }
 #elif KIND == 7
-  { float x = (vUv.x - .5) * 2., y = vUv.y, o = vExtra.x; float bent = x + ((noise(vec2(x * 1.1 + o, y * 1.5 - uTime * 1.9)) - .5) * .9 + (noise(vec2(x * 2.6 + o, y * 3.2 - uTime * 3.6)) - .5) * .5) * pow(y, .8);
-    float body = smoothstep(0., .34, pow(max(1. - y, 0.), .72) * clamp(y * 7., 0., 1.) * .62 - abs(bent)), hot = body * (1. - y * .82); vec3 c = mix(vec3(1., .17, .025), vec3(1., .62, .2), smoothstep(.1, .85, hot)) * body * 2300. * (hot * .9 + .35); color = vec4((c * uExposure) / (c * uExposure + .155) * 1.019, body); }
+  if (vUv.x > 1.5) { // The calm flame of a wick: src/client/stage/sprites.ts, 'flame'.
+    float y = vUv.y, o = vExtra.x, bent = (vUv.x - 2.5) * 2. + (noise(vec2(uTime * .9 + o, y * .8 - uTime * 1.3)) - .5) * .6 * y * y, up = clamp(y / (.86 + .12 * noise(vec2(uTime * 2.2, o))), 0., 1.);
+    float body = smoothstep(0., .17, pow(up, .6) * pow(1. - up, 1.15) * 1.08 - abs(bent)), foot = smoothstep(.04, .34, y); if (body < .01) discard;
+    vec3 c = mix(vec3(.16, .3, 1.) * 130., mix(vec3(1., .36, .07), vec3(1., .7, .33), smoothstep(.25, 1., body)) * (body * 2100. + 500.), foot); color = vec4((c * uExposure) / (c * uExposure + .155) * 1.019, body); }
+  else { // A wide fire has many rising tongues in the same draw as a torch.
+    float x = (vUv.x - .5) * 2., y = vUv.y, o = fract(vExtra.x), broad = smoothstep(.45, 1.6, vExtra.y);
+    float span = clamp(vExtra.y * (.62 + .58 * broad), .38, 4.), t = uTime * .83 + o * 9.;
+    float curl = noise(vec2(x * span * 2.5 + o, y * 3.4 - t * 4.9)) - .5, bent = x + curl * .54 * y;
+    float ragged = curl + (noise(vec2(bent * span * 5.5 - o, y * 5.5 - t * 8.7)) - .5) * 1.3;
+    float fuel = .86 - abs(bent) * mix(1.42, .94, broad) - y * 1.25 + ragged * (.26 + y * .82 + broad * .42);
+    float body = smoothstep(-.08, .24, fuel) * smoothstep(1., .72, abs(x)) * smoothstep(1., .76, y) * smoothstep(0., .07, y);
+    float core = smoothstep(.14, .84, fuel) * (1. - .6 * y);
+    color = vec4(mix(vec3(.88, .16, .03), vec3(1., .72, .24), core * core), body); }
 #elif KIND == 8
   { float x = (vUv.x - .5) * 2., y = vUv.y; float r = max(0., 1. - length(vec2(x, (y - .5) * 2.))); a = smoothstep(.12, 1.1, r * 1.5 + (noise(vec2(x * 1.7 + vExtra.x, y * 2.8 - uTime * .5)) - .5) * 1.1) * .5; if (a < .01) discard; color = screen(cloud(vec3(.6, .58, .55), .3), a); }
 #elif KIND == 17
@@ -250,10 +268,14 @@ void main() {
 #elif KIND == 14
   // Under the clothes there is a body that nobody should see. The eyes are the same mesh with another number.
   if (vExtra.z > .9) discard; a = 1.;
-  if (abs(vExtra.x * 255. - 14.) < .5) { float r = length(vUv); t.rgb = r < .17 ? vec3(.004) : r < .48 ? vTint.rgb * .8 : vec3(.44, .36, .32); } else t.rgb = pow(m.rgb, vec3(2.2)) * vTint.rgb;
+  if (abs(vExtra.x * 255. - 14.) < .5 && vExtra.y > .3) t.rgb = vTint.rgb * .12; // teeth and tongue: between closed lips they are in shade
+  else if (abs(vExtra.x * 255. - 14.) < .5) { float r = length(vUv); t.rgb = r < .17 ? vec3(.004) : r < .48 ? vTint.rgb * .8 : vec3(.44, .36, .32); } else t.rgb = pow(m.rgb, vec3(2.2)) * vTint.rgb;
 #endif
 #if defined(PIECE) || KIND == 16
   t.rgb *= vLayer < 200. ? texture(uWalls, vec3(vUv, vLayer)).rgb * 2.857 : vec3(1.);
+#endif
+#ifdef PIECE
+  t.rgb = mix(t.rgb, vExtra.rgb, vExtra.a);
 #endif
 #ifdef GLOW
   { vec3 c = t.rgb * (uGlow > 0. ? uGlow : 1. / uExposure * .3) * vKeep + vAir; if (uSpot == 1) a *= clamp(1. - length(vUv - .5) * 2., 0., 1.); color = vec4(show(c).rgb, a); }

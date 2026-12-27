@@ -1,0 +1,45 @@
+diff --git a/src/sim/index.ts b/src/sim/index.ts
+index 25e3b9f735..b01ac77c1a 100644
+--- a/src/sim/index.ts
++++ b/src/sim/index.ts
+@@ -624,6 +624,9 @@ export class Game implements Sim {
+       // remaining solo mission on a slower volley cadence.
+       if (s.director.recovering < 2) s.director.recovering = 0;
+       for (const k of s.kit) k.self = true;
++      // Arrival signals belong to this tick. The snapshot records them later,
++      // after the checkpoint has already copied the state.
++      remember(this);
+       this.checkpoint = this.save();
+     }
+     this.unsaid(before);
+diff --git a/tests/missions/home-court.test.ts b/tests/missions/home-court.test.ts
+index 4ef1c7708b..ddb2d33cae 100644
+--- a/tests/missions/home-court.test.ts
++++ b/tests/missions/home-court.test.ts
+@@ -914,6 +914,26 @@ test('somebody who joins late is put with the others, on the board and in the da
+   run(g, 3);
+   assert.ok(indoors(g.s.players[2].position) && flat(g.s.players[2].position, UP) < 14, 'outside in the yard');
+ });
++test('retry keeps the dark hall and running clock at their original tick without playing the cues again', () => {
++  const g = from('board');
++  drop(g, 'brake', [court(-1.8, WALK, LINE)]);
++  plays(g, 90, (e) => said(e, 'strahan/dark'));
++  assert.equal(act(g), 'dark');
++  const cues = ['strahan/dark', 'clock/run'];
++  const at = g.s.time;
++  for (const id of cues) assert.equal(g.s.told.find((t) => t.id === id)?.at, at, id);
++  for (let i = 0; i < 2; i++) {
++    run(g, 1);
++    g.s.retry = true;
++    const { snapshot, events } = g.tick();
++    assert.ok(said(events, 'restore'));
++    for (const id of cues) {
++      assert.deepEqual(snapshot.told?.filter((t) => t.id === id), [{ id, at }]);
++      assert.ok(!said(events, id), id);
++    }
++  }
++});
++
+ test('begun in the dark by a save: the stands are shut, the board lies in the tunnel, and nobody of the first acts is left', () => {
+   const g = from('dark');
+   run(g, 2, { at: UP });

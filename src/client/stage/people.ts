@@ -3,13 +3,16 @@ import type { ClientContext } from '../core/context.ts';
 import type { Snapshot, Vec3 } from '../../shared/types.ts';
 import { clamp, ease, smooth, wrap } from '../characters/players/maths.ts';
 import { BONES, FACE } from './folk/data.ts';
+import { surroundings, type Surroundings } from '../characters/motion/reaction.ts';
 import { Body, type Wish } from './folk/body.ts';
-import { FRIGHT, Mind, around, doing, type Pose } from './folk/mind.ts';
+import { FRIGHT, Mind, around, doing, listener, type Pose } from './folk/mind.ts';
 import { Casting, hash, isPerson, ROLES, roles } from './folk/roles.ts';
 import { Troupe, type Seen } from './folk/troupe.ts';
 import type { Frame, Note } from './score.ts';
 import { inHand } from './gestures.ts';
+import { Transfer, drape } from './folk/transfer.ts';
 import { forget } from './meet.ts';
+import { hands, helping, pull } from './hand.ts';
 
 export type { Pose } from './folk/mind.ts';
 export { isPerson, roles };
@@ -23,6 +26,7 @@ let troupe: Troupe | null = null,
   opening = new Promise<ClientContext>((done) => (opened = done));
 const casting = new Casting(),
   all = new Map<Actor, Seen>();
+let field: Surroundings | undefined;
 let clock = 0,
   step = 1 / 60;
 
@@ -72,6 +76,8 @@ const matrix = new T.Matrix4(),
   one = new T.Vector3(1, 1, 1),
   shown = new T.Vector3();
 
+/** Nothing in these has to do with what is in front of them. */
+const FREE = new Set<Pose>(['wait', 'stand', 'talk']);
 /** Somebody's place on the stage. Has no triangles of its own: folk/troupe.ts draws all of them together. */
 class Actor extends T.Object3D {
   private body: Body | null = null;
@@ -79,7 +85,15 @@ class Actor extends T.Object3D {
   private readonly role: string;
   private pose: Pose = 'wait';
   private talk = false;
+  /** When he last said something, on the stage's clock. */
+  private spoke = -99;
+  /** To whom, and what that was when he began: he does not turn to somebody else in the middle of it. */
+  private to: Vec3 | null = null;
+  private kind: 'player' | 'person' | null = null;
   private carried = false;
+  private transfer?: Transfer;
+  private landing?: Vec3;
+  private falling = 0;
   private fall = 0;
   private asked = false;
   private readonly at: Vec3 = [0, 0, 0];
@@ -113,6 +127,16 @@ class Actor extends T.Object3D {
   say(pose: Pose, talk: boolean, carried: boolean, fall: number) {
     this.pose = pose;
     this.talk = talk;
+    if (this.carried !== carried && this.body && !this.fresh) {
+      this.transfer = new Transfer(this.body, all.get(this)!.world, carried, this.falling);
+      // The drop mark is between the rescuer's feet. On the open roof,
+      // let him set the man on the same side that took his weight.
+      this.landing = undefined;
+      if (!carried && this.key === 'person:wallHurt') {
+        const x = this.at[0] - this.position.x, z = this.at[2] - this.position.z, d = Math.hypot(x, z);
+        if (d > 0.04 && d < 0.85) this.landing = [0.83 * x / d, 0, 0.83 * z / d];
+      }
+    }
     this.carried = carried;
     this.fall = fall;
     this.asked = true;
@@ -130,11 +154,12 @@ class Actor extends T.Object3D {
       tipped = Math.abs(this.rotation.x) + Math.abs(this.rotation.z) > 0.35,
       still = tipped || this.fall > 0,
       attached = this.carried || tipped || this.pose.startsWith('sit') || this.pose === 'start',
-      paired = this.pose === 'lead' || this.pose === 'led' || this.pose === 'clutch' || this.pose === 'case' || this.pose === 'trip' || this.pose === 'haul' || this.pose === 'hauled';
+      paired = this.pose === 'lead' || this.pose === 'led' || this.pose === 'clutch' || this.pose === 'case' || this.pose === 'trip' || this.pose === 'haul' || this.pose === 'hauled' || helping(this.key);
     seen.shade = this.castShadow;
     let dx = x - this.at[0],
       dz = z - this.at[2];
     const gap = Math.hypot(dx, dz);
+    this.falling = this.carried && !this.fresh && dt > 0.001 ? (this.at[1] - y) / dt : 0;
     if (this.fresh || gap > 1.6 || attached) {
       this.at[0] = x;
       this.at[1] = y;
@@ -154,32 +179,57 @@ class Actor extends T.Object3D {
       this.speed = ease(this.speed, dt > 0 ? Math.hypot(mx, mz) / dt : 0, 9, dt);
     }
     // Two who hold on to each other are not parted, and nobody lets a player push them off their suitcase.
-    this.giveWay(dt, attached || still || paired);
+    if (this.landing && this.transfer) {
+      this.aside[0] = this.landing[0];
+      this.aside[2] = this.landing[2];
+    } else this.giveWay(dt, attached || still || paired);
     // A body turns with its feet, not like a compass needle. Who drags a case along walks backwards, with the face to it.
-    const want = wrap(this.rotation.y + (this.pose === 'case' && this.speed > 0.15 ? Math.PI : 0) - this.yaw),
+    let toward = this.rotation.y + (this.pose === 'case' && this.speed > 0.15 ? Math.PI : 0);
+    if (this.talk) {
+      if (clock - this.spoke > 0.3 || clock < this.spoke) this.kind = null;
+      this.spoke = clock;
+    }
+    const to = clock - this.spoke < 2.5 && clock >= this.spoke ? listener(this.key, this.at, toward, this.kind) : null;
+    if (to) this.kind ??= to.kind;
+    this.to = to?.at ?? null;
+    // Whoever stands there and has the one he speaks to behind him turns round to say it, and stays like that for a moment. Half way: the head does the rest.
+    if (to && FREE.has(this.pose) && this.speed < 0.3 && !attached && !still) {
+      const face = Math.atan2(this.at[0] - to.at[0], this.at[2] - to.at[2]), side = wrap(face - toward);
+      if (Math.abs(side) > 0.9) toward = face - Math.sign(side) * 0.5;
+    }
+    const want = wrap(toward - this.yaw),
       fast = attached ? 1e9 : this.speed > 0.4 ? 7 : 3.2;
     this.yaw = wrap(this.yaw + clamp(want * (1 - Math.exp(-9 * dt)), -fast * dt, fast * dt));
     shown.set(this.at[0] + this.aside[0], this.at[1], this.at[2] + this.aside[2]);
     if (tipped || this.carried) matrix.copy(this.matrixWorld);
     else matrix.compose(shown, turn.setFromEuler(upright.set(0, this.yaw, 0, 'YXZ')), one);
     seen.world.copy(matrix);
-    seen.floor = tipped || this.carried || this.pose === 'start' ? null : shown.y;
+    // Nothing of him is drawn below his floor, so that no shoe sinks into it. Whoever reaches over an edge has an arm down there: it was pressed flat onto
+    // the slab and seemed to run through the concrete.
+    seen.floor = tipped || this.carried || this.pose === 'start' || helping(this.key) ? null : shown.y;
     this.hold(seen, dt);
     // Far away a pose every second or fourth frame is enough.
     this.rest += dt;
     if (this.bones) this.read();
-    else if (far < 26 || this.rest > (far < 55 ? 0.03 : 0.06)) {
+    else if (far < 26 || helping(this.key) || this.rest > (far < 55 ? 0.03 : 0.06)) {
       this.think(this.rest);
       this.rest = 0;
     }
     this.asked = false;
+    if (this.transfer) {
+      if (this.transfer.step(body, seen.world, dt, y)) this.transfer = undefined;
+      else seen.floor = null;
+    }
     if (inHand.bearers.size && inHand.bearers.has(this.key)) inHand.serve(this.key, body, seen.world, troupe!.motion.clips);
   }
   private think(dt: number) {
     const body = this.body!,
       still = Math.abs(this.rotation.x) + Math.abs(this.rotation.z) > 0.35 || this.fall > 0,
       here: Vec3 = [this.at[0] + this.aside[0], this.at[1], this.at[2] + this.aside[2]];
-    const wish = this.mind!.think(this.pose, here, this.yaw, this.speed, this.talk, this.key, troupe!.motion, still || this.carried);
+    body.react(still || this.carried || this.pose === 'lie' || this.pose === 'afloat' || this.pose === 'swim' ? undefined : field,
+      here, this.yaw, Math.min(dt, 0.1));
+    const blocked = (this.pose === 'flee' || this.pose === 'run') && body.bracing && this.speed < 0.22;
+    const wish = this.mind!.think(blocked ? 'huddle' : this.pose, here, this.yaw, this.speed, this.talk, this.key, troupe!.motion, still || this.carried, this.to);
     if (inHand.bearers.size && inHand.bearers.has(this.key)) wish.arms = inHand.arms(troupe!.motion.clips, this.key);
     if (this.pose in HOLD) Object.assign(wish, HOLD[this.pose as keyof typeof HOLD]);
     if (this.pose === 'haul' || this.pose === 'hauled') {
@@ -188,9 +238,28 @@ class Actor extends T.Object3D {
       if (t > 0.12 && t < 0.86) wish.reach = { R: [this.pose === 'haul' ? 0.05 : -0.05, 0.62 + 0.4 * clamp((t - 0.2) / 0.58, 0, 1), -APART / 2] };
     }
     if (this.pose === 'lead' && !led.has(this.key)) Object.assign(wish, CHILD.adult);
+    const mate = around.struck.get(this.key)?.hand;
+    if (mate) wish.reach = this.grasp(mate, here);
     body.update(Math.min(dt, 0.1), wish, this.pose === 'case' || around.struck.get(this.key)?.back ? -this.speed : this.speed, here, this.yaw);
+    if (helping(this.key)) pull(this.key, body, troupe!.motion, all.get(this)!.world, this.speed, dt);
     if (this.carried) drape(body, clock);
     else if (this.fall) tumble(body, this.fall);
+  }
+
+  /** Where the nearer shoulder of somebody is, for the hand on that side. */
+  private grasp(key: string, here: Vec3): Wish['reach'] {
+    for (const a of all.keys()) {
+      if (a.key !== key || !a.body) continue;
+      const s = Math.sin(a.yaw), c = Math.cos(a.yaw), S = Math.sin(this.yaw), C = Math.cos(this.yaw);
+      let best: [number, number, number] | null = null, far = 1.3;
+      for (const i of SHOULDERS) {
+        const [x, y, z] = [0, 1, 2].map((k) => a.body!.p[i * 3 + k] * a.body!.tall),
+          dx = a.at[0] + a.aside[0] + x * c + z * s - here[0], dy = a.at[1] + y + 0.04 - here[1], dz = a.at[2] + a.aside[2] - x * s + z * c - here[2], d = Math.hypot(dx, dz);
+        if (d < far) [far, best] = [d, [dx * C - dz * S, dy, dx * S + dz * C]];
+      }
+      return best && { [best[0] > 0 ? 'R' : 'L']: best };
+    }
+    return null;
   }
 
   /** With the pose 'child' a child clings to the chest and goes along with it. With 'lead', and nobody to pull, it runs along at the hand. */
@@ -249,6 +318,12 @@ class Actor extends T.Object3D {
   }
   startle(amount: number) {
     this.body?.startle(amount);
+  }
+
+  /** How big somebody on stage is, 1 for the size the clips are made in: for a cup that has to get to a mouth. */
+  static size(key: string): number {
+    for (const a of all.keys()) if (a.key === key && a.body) return a.body.tall;
+    return 1;
   }
 
   /** Bone objects exist only for whoever has a hand held to something, see reach.ts. */
@@ -328,29 +403,6 @@ function grime(key: string, role: string, seed: number): [number, number, number
 /** 0 to 1: how much of this mission has burned so far. Set by gather(). */
 let soot = 0;
 
-/** Over a shoulder: hips on it, arms and legs hanging down on either side. */
-function drape(b: Body, time: number) {
-  const sway = 0.061 * Math.sin(time * 4.5),
-    q = new T.Quaternion(),
-    e = new T.Euler(),
-    set = (i: number, x: number, y = 0, z = 0) => q.setFromEuler(e.set(x, y, z, 'XYZ')).toArray(b.local, i * 4);
-  for (let i = 0; i < BONES; i++) b.local.set([0, 0, 0, 1], i * 4);
-  b.root.fill(0);
-  set(0, -0.71);
-  set(1, -0.56);
-  set(2, -0.32);
-  set(3, -0.165 + sway * 0.35);
-  set(4, -0.57);
-  set(5, 0, 0.47);
-  for (const side of [-1, 1]) {
-    const i = side < 0 ? 7 : 14;
-    set(i, 1.76 + sway, 0, -side * 0.74);
-    set(i + 1, -0.39, 0.62 * side);
-    set(side < 0 ? 20 : 24, 0.93 + side * 0.09 + sway);
-    set(side < 0 ? 21 : 25, -0.46);
-  }
-  b.again();
-}
 /** Falling: arms fly out, knees give way. */
 function tumble(b: Body, fall: number) {
   const bend = Math.sin(fall * Math.PI),
@@ -379,6 +431,8 @@ export function performer(role: string) {
   };
 }
 
+export const sizeOf = Actor.size;
+
 /** Shots and explosions of the last moment. */
 const bangs: { at: Vec3; loud: number; time: number }[] = [];
 export function heard(at: Vec3, loud: number) {
@@ -390,9 +444,14 @@ export function heard(at: Vec3, loud: number) {
   }
 }
 
+/** The upper arms, left and right: see TWISTS in folk/body.ts. */
+const SHOULDERS = [7, 14];
 const speeds = new Map<number, { at: Vec3; vx: number; vz: number }>();
 /** Before the stage is drawn: what there is to see for everybody, and who holds on to whom. */
 export function gather(f: Frame, ctx: ClientContext, dt: number) {
+  hands.scene = ctx.scene;
+  hands.course = ctx.level?.world.course ?? null;
+  field = surroundings(ctx);
   step = Math.min(dt, 0.1);
   clock += Math.max(step, 1e-5);
   around.time = clock;
@@ -404,7 +463,7 @@ export function gather(f: Frame, ctx: ClientContext, dt: number) {
   if (loudest) sights.push({ at: loudest.at, pull: 1, fear: loudest.loud * 0.8, kind: 'bang' });
   for (const n of f.notes) {
     if (n.model === 'blaze' && sights.length < 24) sights.push({ at: [n.position[0], n.position[1] + 2 + (n.size ?? 1) * 0.6, n.position[2]], pull: Math.min(1, 0.45 + (n.size ?? 1) / 9), fear: 0.2, kind: 'fire' });
-    else if (n.model === 'actor' && n.role && isPerson(n.role)) people.push({ key: n.key, at: n.position });
+    else if (n.model === 'actor' && n.role && isPerson(n.role)) people.push({ key: n.key, at: n.position, yaw: n.yaw });
   }
   if (sights.some((s) => s.kind === 'fire')) soot = Math.min(1, soot + step / 40);
   soldiers(f.s, ctx);
@@ -523,6 +582,7 @@ export function facing(key: string, at: Vec3): number {
 
 /** Forgets who plays whom, for a new run of the mission. */
 export function strike() {
+  field = undefined;
   forget();
   inHand.reset();
   soot = 0;
@@ -533,7 +593,7 @@ export function strike() {
   casting.reset();
 }
 /** Everybody on stage with their body and their shape, for tests and measurements. */
-export const onStage = () => [...all.values()];
+export const onStage = () => [...all].map(([a, seen]) => Object.assign(seen, { key: a.name.replace(/^stage\//, '') }));
 /** How many are drawn and with how many triangles, for tests and the frame budget. */
 export const count = () => ({ people: all.size, drawn: troupe?.drawn ?? 0, triangles: troupe?.triangles ?? 0, cast: troupe ? [...troupe.folk.keys()] : [] });
 export { ROLES };
