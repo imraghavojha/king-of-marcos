@@ -1,38 +1,86 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lead } from '../../content/missions/01-quiet-hours/guide.ts';
-import { lines } from '../../content/missions/01-quiet-hours/lines.ts';
-import type { Action, MissionContext } from '../../src/sim/mission.ts';
+import { back } from '../../content/missions/01-quiet-hours/guide.ts';
+import mission from '../../content/missions/01-quiet-hours/index.ts';
+import { Turns } from '../../src/client/core/turns.ts';
+import type { Action, Mission, MissionContext } from '../../src/sim/mission.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
 
-// The guide is coming back for the player. Their destination is 40 m ahead of the guide.
-function call(position: Vec3, counters: Record<string, number> = {}, calls = [lines.onward, lines.here2]) {
+// The neighbour has been waiting in the hall. What can be said from here?
+function call(position: Vec3, counters: Record<string, number> = {}, covered = false, aim?: 'crew' | 'solo' | 'fire' | 'behind', tick = 300) {
   const actions: Action[] = [];
   const c = {
-    tick: 301, counters: { 'lead/back/fetch': 1, ...counters },
-    person: () => ({ position: [0, 0, 0] }), players: [{ health: 100, position }],
-    g: { s: { army: { view: { count: 0 } } } }, act: (a: Action) => actions.push(a),
+    tick,
+    counters: { 'lead/back/step': 0, 'lead/back/since': 60, ...counters },
+    person: () => ({ position: [0, 0, 0] }),
+    players: [{ id: 0, health: 100, position, yaw: aim === 'behind' ? Math.PI : 0, aiming: aim === 'solo' || aim === 'behind' },
+      ...(aim === 'crew' ? [{ id: 1, health: 100, position: [1.9,0,8], yaw: 0, aiming: true }] : [])],
+    posture: () => aim === 'fire' ? 'fire' : 'lowered',
+    near: () => false,
+    g: { world: { covered: () => covered }, s: { errands: { [aim === 'crew' ? 'runner0' : 'mate']: { way: [0,0,0,4,0,0], done: 0 } }, army: { view: { count: 0 } } } },
+    act: (a: Action) => actions.push(a),
   };
-  lead(c as unknown as MissionContext, 'mate', [[40, 0, 0]], calls, 'back');
-  return actions.filter((a) => 'line' in a);
+  back(c as unknown as MissionContext);
+  return actions;
 }
 
-test('the roommate leaves eight seconds after either guide has called, including across a change of route', () => {
-  for (const key of ['ahead/said', 'lead/lastCall']) {
-    assert.deepEqual(call([-7, 0, 0], { [key]: 62 }), []);
-    assert.deepEqual(call([-7, 0, 0], { [key]: 61 }), [lines.here2]);
-  }
-  assert.deepEqual(call([-7, 0, 0], { 'lead/lastCall': 20, 'ahead/said': 81 }, [lines.here2, lines.onward]), []);
+test('after eight seconds in sight the guide stops without calling', () => {
+  const p: Vec3 = [-7, 0, 0];
+  assert.deepEqual(call(p, { 'lead/back/since': 61 }), []);
+  assert.deepEqual(call(p), [{ person: 'mate', mode: 'wait' }]);
 });
 
-test('the long encouragement is reserved for a real gap of more than twelve metres', () => {
-  assert.deepEqual(call([-12, 0, 0]), []);
-  assert.deepEqual(call([-12.01, 0, 0]), [lines.onward]);
-  assert.deepEqual(call([-11, 1, 0]), []);
-  assert.deepEqual(call([-14, 3, 0]), []);
-  assert.deepEqual(call([0, 0, 14]), []);
-  assert.deepEqual(call([14, 0, 0]), []);
-  assert.deepEqual(call([-30, 0, 0]), []);
-  assert.deepEqual(call([-15, 0, 0], {}, [lines.clubhouse]), []);
-  assert.deepEqual(call([-15, 0, 0], { 'lead/back/said': 302 }), []);
+test('the guide stops a running errand at either player’s firing lane, even between escort updates', () => {
+  const p: Vec3 = [1.9, 0, 8];
+  for (const aim of ['solo', 'fire', 'crew'] as const) {
+    assert.deepEqual(call(aim === 'crew' ? [-7,0,0] : p, {}, false, aim, 301), [{ person: aim === 'crew' ? 'runner0' : 'mate', mode: 'wait' }]);
+  }
+  assert.ok(call(p, {}, false, 'behind').some(a => 'to' in a));
+});
+
+test('collecting cables does not announce a closed pool deck from inside the clubhouse', () => {
+  const armed = (mission as Mission).acts!.find(q => q.id === 'armed')!;
+  const shut = armed.beats?.find(t => t.id === 'shut/pool');
+  assert.ok(shut);
+  assert.ok(shut.actions.some(a => 'encounter' in a));
+  assert.ok(!shut.actions.some(a => 'line' in a));
+  assert.deepEqual(armed.nudge!({ used: () => false, near: () => ({}) } as unknown as MissionContext), []);
+});
+
+test('a fetch behind a wall, upstairs or too far away starts without a disembodied voice', () => {
+  for (const actions of [call([-7, 0, 0], {}, true), call([-7, 3, 0]), call([-30, 0, 0])]) {
+    assert.deepEqual(
+      actions.filter((a) => 'line' in a),
+      []
+    );
+    assert.ok(actions.some((a) => 'to' in a && 'person' in a));
+  }
+});
+
+test('a visible guide still leaves six seconds between landmark directions', () => {
+  const actions: Action[] = [];
+  const c = {
+    tick: 300, counters: { 'lead/back/step': 0, 'lead/back/since': 295, 'lead/lastCall': 121 },
+    person: () => ({ position: [3541, -32, -357] }),
+    players: [{ id: 0, health: 100, position: [3536, -32, -357], yaw: -Math.PI / 2 }],
+    posture: () => 'lowered',
+    g: { world: { covered: () => false }, s: { errands: {}, army: { view: { count: 0 } } } },
+    act: (a: Action) => actions.push(a),
+  };
+  back(c as unknown as MissionContext);
+  assert.equal(actions.filter(a => 'line' in a).length, 0);
+  c.counters['lead/lastCall'] = 120;
+  back(c as unknown as MissionContext);
+  assert.equal(actions.filter(a => 'line' in a).length, 1);
+});
+
+test('a phone call cannot talk over a turn or follow the player round it', () => {
+  const t = new Turns();
+  const guide = { type: 'line', speaker: 'mate', must: true, id: 'Take the lit doorway.' } as const;
+  const phone = { type: 'line', speaker: 'phone', id: 'Hello?' } as const;
+  const mission = '01-quiet-hours',
+    acts = new Set<string>();
+  assert.deepEqual(t.pass([phone, guide], 7, mission, acts), [guide]);
+  assert.deepEqual(t.pass([phone], 7.5, mission, acts), []);
+  assert.deepEqual(t.pass([], 9.99, mission, acts), []);
 });

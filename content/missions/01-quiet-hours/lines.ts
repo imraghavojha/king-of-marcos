@@ -4,6 +4,7 @@ import type { Voices } from '../../../src/sim/voices.ts';
 // Said out loud at 6:41 in the morning by people who have not slept enough.
 // `player` is whoever is closest. The words of the phone call belong to film/wake.
 const say = (speaker: string, line: string): Action => ({ speaker, line });
+const must = (speaker: string, line: string): Action => ({ speaker, line, must: true });
 export const lines = {
   // Home
   // The roommate is only there for somebody who plays alone.
@@ -18,33 +19,27 @@ export const lines = {
   dryer1: say('dryer', 'There is nobody inside it. I looked.'),
   dryer2: say('dryer', 'Please. When they blow the horn, do not be outside.'),
   lights: say('player', 'They stopped. Why’d they all stop?'),
-  // Horn
-  horn: say('neighbour', 'Oh my God. Get inside. Get inside!'),
-  mateRun1: say('mate', 'Through three! Come on!'),
-  mateHorn2: say('mate', 'They’ve got swords. Why do they have swords?'),
-  mateRun: say('mate', 'Through there! There, there, there!'),
-  duck: say('mate', 'Under it! Go!'),
-  duckCrew: say('player', 'Under it! Go!'),
-  locked: say('mate', 'It’s locked!'),
-  lockedCrew: say('student', 'It’s locked!'),
+  // The neighbour in the orange jacket. In a crew runner0 takes this part.
+  kitchen: say('mate', 'Follow me through the kitchen.'),
+  gallery: say('mate', 'Come through the hall.'),
+  stairs: say('mate', 'Go down those stairs.'),
+  lot: say('mate', 'Cross the parking lot.'),
+  arch: say('mate', 'Take the lit doorway.'),
+  bend: say('mate', 'Turn here at the lamp.'),
+  court: say('mate', 'Get into the courtyard!'),
+  mateRun: must('mate', 'Run through the hole!'),
+  locked: must('mate', 'Stand back from the shutter!'),
   door: say('mechanic', 'Hold on! Hold on, hold on.'),
-  inHere: say('mate', 'In here! Come on, come on!'),
-  inHereCrew: say('student', 'In here! Come on, come on!'),
-  clubhouse: say('mate', 'The clubhouse. Through four, this way!'),
-  /** From the locked shutter: the other way. */
-  round: say('student', 'Round by the pool! Go, go!'),
-  /** Whoever runs ahead of them from the shutter to the clubhouse. */
-  thisWay: say('ahead', 'This way! Keep up!'),
-  pastPool: say('ahead', 'Past the pool! Don’t stop!'),
-  dontStop: say('ahead', 'They’re behind you! Run!'),
-  here2: say('mate', 'Over here. Stay close.'),
-  onward: say('mate', 'Not far. Keep going.'),
+  inHere: must('mate', 'Get under the shutter!'),
+  hall: say('mate', 'Follow the hall around.'),
+  garden: say('mate', 'Go through the garden door.'),
+  glass: say('mate', 'Head for those glass doors.'),
+  cables: say('mate', 'Grab the cables inside.'),
+  out: say('mate', 'Get back outside with me.'),
+  deck: say('mate', 'Run past the pool!'),
+  backDoor: say('mate', 'Go back through the hall.'),
+  truck: say('mate', 'Head for the flashing truck.'),
   move: say('student', 'Move! You can’t stay here!'),
-  safe: say('mechanic', 'That was my kitchen.'),
-  runner: say('student', 'My keys. I don’t have my keys!'),
-  // Guns
-  rifle: say('player', 'Sorry, Dad.'),
-  callback: say('phone', 'You’re alive. It just cut out. Were those really horses?'),
   // Three ways to the office
   home1: say('homesick', 'I walked here from Lyon. I do not want this. I want to go home.'),
   home2: say('homesick', 'They are on the roof of the next house. Do not go under them.'),
@@ -52,20 +47,18 @@ export const lines = {
   loot: say('looter', 'It is cold inside this box. Come and feel. It is winter in the box.'),
   hurt1: say('ana', 'Hey. Hey, please. I can’t feel my foot.'),
   hurt2: say('mechanic', 'Put her down here. I’ve got her. Take what’s in the cabinet.'),
-  shutPool: say('player', 'They’ve closed the pool deck. Another way.'),
   shutFour: say('player', 'They’re inside four now. Not through there.'),
   shutNorth: say('player', 'That’s a wall of shields. Not that way.'),
   // Truck
-  mechanic0: say('mechanic', 'I’ve got a truck and a dead battery. Cables are in the clubhouse. Shotgun too.'),
+  mechanic0: say('mechanic', 'Get jumper cables from the clubhouse.'),
   mechanic1: say('mechanic', 'Clip them on. Red to red.'),
   mechanic2: say('mechanic', 'Battery’s dead. I need a minute. Keep them off me!'),
   lit: say('mechanic', 'They’ve lit it! Get them off my truck!'),
   mechanic3: say('mechanic', 'Almost. Hold those cables on!'),
-  mechanic4: say('mechanic', 'Take it. Go! I’m getting my wife.'),
+  mechanic4: must('mate', 'Get in the flashing truck!'),
   // Way out
   block: say('player', 'I’m not stopping.'),
   stop: say('father', 'Hey! Hey! We’ve got a kid here!'),
-  wrongWay: say('student', 'Wrong way! You’re going the wrong way!'),
   /** Whoever sits in the running truck while a friend is still outside. It does not leave without them. */
   getIn: say('player', 'Get in! Everybody in!'),
   dead: say('player', 'No. No no no. Come on.'),
@@ -82,11 +75,9 @@ export const lines = {
 /** Whose mouth it comes out of where the name alone does not say it, see src/sim/voices.ts. */
 export const voices: Voices = {
   // Whoever runs ahead calls the others. In a crew that is the first of the runners.
+  mate: ['mate', 'runner0'],
   student: ['runner0', 'mate'],
-  'My keys. I don’t have my keys!': ['starter', 'runner*'],
   'Move! You can’t stay here!': ['pulls*', 'runner0', 'mate'],
-  'Wrong way! You’re going the wrong way!': 'flees*',
-  ahead: 'ahead',
   dryer: 'dryer',
   homesick: 'homesick',
   priest: 'flock:priest',

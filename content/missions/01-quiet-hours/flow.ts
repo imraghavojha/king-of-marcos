@@ -3,14 +3,13 @@ import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { light, room } from './ease.ts';
-import { lines } from './lines.ts';
 import { cos, DOOR, front4, PORCH, sin, WAYS } from './places.ts';
 import { begin, passer } from './riders.ts';
 
 // From the shutter to the clubhouse. It was half a minute through an empty estate. Now something happens every two or three seconds, and
 // it hangs on where they are and not on a clock: whoever stays and fights finds it all still waiting.
 // four   Or through the hall: round the corner of the corridor three run ahead of them.
-// yard   They leave the shutter. Eight neighbours run the same way, three soldiers come after them, and one neighbour runs past them and calls.
+// yard   They leave the shutter. Eight neighbours run the same way, three soldiers come after them, while the friend stays with them.
 // rider  Four seconds later a rider comes towards them at full gallop, and past them.
 // pool   At the corner of the pool the next neighbours, and four soldiers on the other side of the fence, who see them.
 // club   The last ones run past the clubhouse, away to the south.
@@ -25,52 +24,9 @@ const atPool = (p: PlayerState) => (p.position[0] < 3569 && p.position[0] > 3535
 const inHall = (p: PlayerState) => { const dx = p.position[0] - DOOR[0], dz = p.position[2] - DOOR[2], a = dx * cos - dz * sin, d = dx * sin + dz * cos; return a < -7 && a > -11 && d > -6 && d < 3; };
 const atClub = (p: PlayerState) => flat(p.position, [3545, 0, -358.5]) < 8 || flat(p.position, [3546, 0, -372]) < 6;
 const atBack = (p: PlayerState) => p.position[0] < 3575 && p.position[0] > 3562 && p.position[2] < -379 && p.position[2] > -392;
-/** Where he runs who calls. Each place is a corner from which one sees the next. */
-const AHEAD: Vec3[] = [[3589, Y, -347], [3578, Y, -343], [3562, Y, -342.4], [3551.5, Y, -350.5], [3545, Y, -358.5], [3533, Y, -367.5], [3529, Y, -376], [3527, Y, -392]];
-/** The three behind them: round the corner of building 4, or out of the smoke, wherever nobody looks. */
 const BEHIND_THEM: Vec3[] = [front4(3, -13), front4(6, -15), [3608, Y, -352], [3604, Y, -338], [3594, Y, -334], [3576, Y, -336]];
 /** On the pool side of the fence. */
 const FENCE: Vec3[] = [[3551, Y, -343.4], [3548, Y, -346.4], [3545, Y, -349.2], [3542.4, Y, -352]];
-/** Somebody comes from behind them, runs past them and is six to eight metres ahead when he calls. Never from further off, and never twice the same. */
-function caller(c: C) {
-  const g = host(c), h = c.person('ahead'), me = up(c).sort((a, b) => a.position[0] - b.position[0])[0], n = c.counters;
-  if (!me) return;
-  if (!h) {
-    // Not into the first fight: nobody of theirs stands between them and the men.
-    if ((c.players.length > 1 || since(c, 'flow/yard') < 0.2) && since(c, 'flow/pool') < 0.2) return;
-    if (c.alive('line/right') + c.alive('line/left') + c.alive('line/charge') > 2) return;
-    const bx = Math.sin(me.yaw), bz = Math.cos(me.yaw);
-    for (const side of [2, -2, 0]) {
-      const at: Vec3 = [me.position[0] + bx * 6 + bz * side, me.position[1], me.position[2] + bz * 6 - bx * side];
-      if (g.world.blocked(at[0], at[1] + 0.1, at[2], 0.3, 1.6)) continue;
-      c.act({ person: 'ahead', kind: 'student', at });
-      n['ahead/n'] = -1;
-      break;
-    }
-    return;
-  }
-  if (h.mode === 'hide') return;
-  const last = AHEAD[AHEAD.length - 1], toGo = (p: readonly number[]) => { let k = AHEAD.length - 1, best = Infinity; AHEAD.forEach((q, i) => { const d = flat(p, q); if (d < best) [best, k] = [d, i]; }); return k * 14 - Math.max(-14, Math.min(14, k + 1 < AHEAD.length ? flat(p, AHEAD[k + 1]) - flat(AHEAD[k], AHEAD[k + 1]) : 0)); },
-    lead = toGo(h.position) - toGo(me.position), d = flat(h.position, me.position);
-  let k = n['ahead/n'] ?? -1;
-  if (k < 0) k = AHEAD.findIndex((q, i) => i > 0 && flat(q, last) < flat(me.position, last) - 4);
-  if (k < 0) k = AHEAD.length - 1;
-  if (flat(h.position, AHEAD[k]) < 2.2 && k < AHEAD.length - 1) k++;
-  // Faster than they are until he is ahead of them, then as fast as they, and he waits for whoever has stopped to fight.
-  const pace = d > 15 && lead > 0 ? 0 : lead < 5 ? 7.4 : d > 9 ? 4 : 5.6;
-  if (k !== n['ahead/n'] || pace !== n['ahead/pace']) {
-    if (k !== n['ahead/n']) c.act({ person: 'ahead', to: AHEAD[k], pace: 'run' });
-    n['ahead/n'] = k;
-    n['ahead/pace'] = pace;
-    const e = g.s.errands['ahead'];
-    if (e) e.pace = pace;
-  }
-  if (lead > 3 && d > 4.5 && d < 9.5 && c.tick - (n['ahead/said'] ?? -999) > 150) {
-    const calls = [lines.thisWay, lines.pastPool, lines.dontStop], i = n['ahead/calls'] ?? 0;
-    if (i < calls.length) { n['ahead/said'] = c.tick; n['ahead/calls'] = i + 1; c.act(calls[i]); }
-  }
-  if (flat(h.position, last) < 3) c.act({ person: 'ahead', mode: 'hide' });
-}
 /** Alone, the first fight has an end. Six seconds and a half after the second group has come, or as soon as hardly anybody of it is left, all who still stand about at a distance lose heart and run: with somebody always in sight twenty metres off he stood at the shutter for a minute. */
 const HOLDS = ['line/charge', 'line/left', 'line/right', 'armed/street'];
 function breaks(c: C) {
@@ -122,5 +78,4 @@ export function flow(c: C) {
     c.act({ orders: 'fence', apart: true });
   }
   if (who.some(atClub) && mark(c, 'flow/club')) c.act({ signal: 'flow/club' });
-  caller(c);
 }

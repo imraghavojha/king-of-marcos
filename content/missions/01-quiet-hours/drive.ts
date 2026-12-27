@@ -19,7 +19,7 @@ import { hard } from './ease.ts';
 //  430 house      The end of a block burns from the ground to the roof.
 //  455 stone      A stone hits a car ahead, and the car lands across your lane.
 //  575 block      A line of men who have been told to stop you. The verge is free.
-//  690 runners    Neighbours come towards you, and what they run from comes behind them.
+//  690 runners    Neighbours run along the verge. Riders chase them.
 //  800 riders     Four overtake along the verge, cross in front of you and jump the ditch. Arrows hit the bed.
 //  880 camp       Straight through their breakfast.
 //  985 bus        A burning bus across both lanes. Round it over the lawn.
@@ -227,16 +227,16 @@ function stone(c: C) {
   // Once round, and back on what is left of its wheels.
   car.rotation = t > 0.99 ? [0, sy, 0, cy] : [sy * sr, cr * sy, cy * sr, cy * cr];
 }
-/** From ahead, between the people who run from them, close past both doors. */
+/** The hunt comes up the verge from behind the runners. */
 function hunters(c: C) {
   if (reached(c) < S.runners - 76) return;
-  if (mark(c, 'drive/hunters')) ride(c, 'hunters1', 4, S.runners + 62);
+  if (mark(c, 'drive/hunters')) ride(c, 'hunters1', 4, S.runners - 82);
   const t = since(c, 'drive/hunters');
   if (t > 6.5) {
     if (mark(c, 'drive/hunters2')) c.act({ group: 'hunters1', pose: 'join' });
     return;
   }
-  men(c, 'hunters1').forEach((i, k) => gallop(c, i, S.runners + 62 + 5 * k, [-3.9, 4.6, -5.6, 6.4][k % 4], 11.5));
+  men(c, 'hunters1').forEach((i, k) => gallop(c, i, S.runners - 82 - 4 * k, [-3.9, 4.6, -5.6, 6.4][k % 4], 11.5, false));
 }
 /** They overtake on the verge, look into the car, cross over in front of the bonnet and jump the ditch. */
 function overtake(c: C) {
@@ -281,6 +281,53 @@ function arrows(c: C) {
   }
 }
 /** Every tick of the drive. */
+/** A neighbour leaves the car park first. Ease through bends, go round the wrecks and
+ * brake in sight of the people following. The car has its own position and speed,
+ * including when the truck stops or somebody takes the back gate. */
+function convoy(c: C) {
+  const n = c.counters,
+    car = c.vehicle('escape');
+  if (!car || car.health <= 0) return;
+  const s = n['escape/s'] ?? START + 23,
+    k = n['escape/speed'] ?? 0;
+  const gap = s - reached(c),
+    want = Math.max(0, Math.min(24, (34 - gap) * 1.55));
+  const speed = Math.max(0, k + Math.max(-0.24, Math.min(0.14, want - k)));
+  n['escape/speed'] = speed;
+  const travel = (n['escape/s'] = s + speed / 30);
+  const { x, y, z, yaw } = convoyPose(travel);
+  car.yaw = yaw;
+  car.rotation = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)];
+  car.position = [x, host(c).world.groundHeight(x, z, y + 1.8), z];
+  car.velocity = [-Math.sin(yaw) * speed, 0, -Math.cos(yaw) * speed];
+}
+
+export function convoyPose(travel: number) {
+  // Cut the inside of the first corner, then take the open side of
+  // the parked car, the wreck, the median trees and the bus.
+  const center = (s: number) => {
+    const bend = (at: number, width: number) => 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, Math.abs(s - at) / width));
+    const side =
+      -2 * bend(70, 17) -
+      3.2 * bend(103, 20) +
+      1.1 * bend(162, 16) -
+      7.3 * bend(S.stone + 2, 36) +
+      0.75 * bend(777, 18) -
+      3.7 * bend(524, 24) -
+      3 * bend(881, 28) -
+      7.5 * bend(S.bus, 30);
+    const a = on(s - 6).at,
+      b = on(s + 6).at,
+      m = on(s).at;
+    const yaw = Math.atan2(a[0] - b[0], a[2] - b[2]);
+    return { x: (a[0] + 2 * m[0] + b[0]) / 4 + side * Math.cos(yaw), y: m[1], z: (a[2] + 2 * m[2] + b[2]) / 4 - side * Math.sin(yaw) };
+  };
+  const { x, y, z } = center(travel),
+    from = center(travel - 2),
+    to = center(travel + 2);
+  const yaw = Math.atan2(from.x - to.x, from.z - to.z);
+  return { x, y, z, yaw };
+}
 export function drive(c: C) {
   measure(c);
   board(c);
@@ -303,7 +350,11 @@ export function drive(c: C) {
     c.vehicle('theirs')!.held = 0;
     c.act({ vehicle: 'bus', at: on(S.bus, 1).at, yaw: on(S.bus).yaw + 1.35, tag: 'bus' });
     c.vehicle('bus')!.held = 0;
+    const escape = on(START + 23);
+    c.act({ vehicle: 'sedan', ...escape, tag: 'escape' });
+    c.vehicle('escape')!.held = 0;
   }
+  convoy(c);
   overrun(c);
   stone(c);
   hunters(c);
@@ -335,15 +386,14 @@ export const sights = [
   // They come along the left lane, the ones who are quicker in front.
   at('runners', S.runners - 125, [
     ...RUN.flatMap((kind, i): Action[] => {
-      const to = on(S.runners - 110 - 3 * i, -7 - (i % 3)).at;
+      const to = on(S.runners + 72 + 3 * i, -7 - (i % 3)).at;
       return [
-        { person: 'flees' + i, kind, at: on(S.runners + 5 * i, -3 - (i % 3) * 1.5).at, hideAt: to },
+        { person: 'flees' + i, kind, at: on(S.runners - 28 + 4 * i, -5 - (i % 3) * 1.5).at, hideAt: to },
         { person: 'flees' + i, to, pace: 'run' },
       ];
     }),
     { signal: 'road/runners' },
   ]),
-  at('back', S.runners - 30, [lines.wrongWay]),
   at('bus', S.bus - 130, [{ signal: 'road/bus' }]),
   at('jam', 930, [{ signal: 'road/jam' }]),
   at('shop', 1000, [{ signal: 'road/shop' }, { group: 'shop', pose: 'flee' }]),

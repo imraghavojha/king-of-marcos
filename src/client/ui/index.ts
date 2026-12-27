@@ -34,6 +34,9 @@ export function create(): ClientModule {
   window.addEventListener('keyup', (e) => { if (e.code === 'Tab') asking = false; });
   window.addEventListener('blur', () => { asking = false; });
   const friends = new Map<number, HTMLElement>(), lastAt = new Map<number, [number, number, number]>(), at = new THREE.Vector3();
+  // Quiet Hours gives the player a neighbour instead of a compass.
+  // Each local player may lose sight of them independently of the crew.
+  let progressTick = -1, best = Infinity, x = 0, z = 0, lastTask = '';
   let returnedUntil = 0, goalUntil = 0, lineUntil = 0, shownGoal = '', shownAmmo = '', gap = 0, damage = 0, armedUntil = 0, checked = 0, held: unknown, tossUntil = 0, said = '', saidAt = 0, heard = 0;
 
   /** Screen position in pixels, or null behind the camera. */
@@ -136,11 +139,26 @@ export function create(): ClientModule {
       if (id + words !== shownGoal) { shownGoal = id + words; goalUntil = words ? now + 4000 : 0; }
       // Steps of the older missions have no goal of their own. They show only to someone who asks.
       const returning = now < returnedUntil;
-      goal.textContent = returning ? [names[me.character], words].filter(Boolean).join(' · ') : words || (asking && !objective?.act ? id : '');
-      goal.classList.toggle('on', returning || asking || now < goalUntil);
       const target = objective?.target, away = target ? Math.hypot(target[0] - me.position[0], target[1] - me.position[1], target[2] - me.position[2]) : 0;
+      const guided = ctx.level?.mission.id === '01-quiet-hours';
+      let lost = false;
+      if (guided) {
+        const task = id + words + (snapshot.props?.some(q => q.id === 'leads' && q.active) ? '/out' : '');
+        const friend = snapshot.people?.find(p => p.id === (snapshot.players.length > 1 ? 'runner0' : 'mate'));
+        const walking = Math.hypot(me.position[0]-x,me.position[2]-z) > 2;
+        const together = friend && Math.hypot(friend.position[0]-me.position[0],friend.position[2]-me.position[2]) < 7;
+        if ((id === 'home' && snapshot.tick < 720) || task !== lastTask || snapshot.tick < progressTick || away < best-2 || (walking && together) || me.use === 'work') {
+          lastTask = task; progressTick = snapshot.tick; best = away;
+          x = me.position[0]; z = me.position[2];
+        }
+        lost = snapshot.tick - progressTick >= 450 && !!objective && id !== 'overpass';
+      }
+      const back = guided && id === 'armed' && !snapshot.props?.some(q => q.id === 'leads' && q.active);
+      goal.textContent = guided ? (back ? 'Return to the truck' : words || 'Leave the apartment') :
+        returning ? [names[me.character], words].filter(Boolean).join(' · ') : words || (asking && !objective?.act ? id : '');
+      goal.classList.toggle('on', guided ? lost : returning || asking || now < goalUntil);
       const above = target ? target[1] - me.position[1] : 0, flat = target ? Math.hypot(target[0] - me.position[0], target[2] - me.position[2]) : 0;
-      place(mark, target && away > 5 && (asking || now < goalUntil) ? edge(ctx, target[0], target[1] + 1.6, target[2]) : null);
+      place(mark, !guided && target && away > 5 && (asking || now < goalUntil) ? edge(ctx, target[0], target[1] + 1.6, target[2]) : null);
       mark.dataset.way = flat < 14 && above > 2.6 ? 'up' : flat < 14 && above < -2.6 ? 'down' : '';
       if (now > lineUntil) line.classList.remove('on');
 
