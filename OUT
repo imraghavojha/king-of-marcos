@@ -1,0 +1,10 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+
+slowest: tests/characters/through.test.ts 402.8 s, tests/characters/steps.test.ts 237.5 s, tests/characters/aims.test.ts 195.6 s, tests/characters/clear.test.ts 174.5 s, tests/characters/still.test.ts 157.0 s, tests/characters/rates.test.ts 125.1 s
+41 files: 214 pass, 0 fail, 0 skip, in 809 s with 4 at once
+FAILS  src/client/characters/motion/seen.test.ts
+       sprinting the pack stays over the road, the heel folds up behind him, and the free elbow is bent at a right angle with the hand before the hip
+       'the pack goes 3.7 % to the side'
+
+slowest: src/client/core/awnings.test.ts 44.5 s, src/client/characters/motion/slow.test.ts 33.0 s, src/client/core/inside.test.ts 28.3 s, src/client/characters/motion/under.test.ts 19.2 s, src/client/core/solid.test.ts 17.8 s, src/client/characters/players/ride.test.ts 16.2 s
+85 files: 567 pass, 1 fail, 0 skip, in 106 s with 4 at once
