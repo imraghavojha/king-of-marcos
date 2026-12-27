@@ -3,6 +3,7 @@ import { Button as B, type InputFrame, type PlayerState, type Vec3, type Vehicle
 import { handling, withinVehicle } from '../shared/vehicle.ts';
 import { anim as A, counter, unit as U, type Car, type Inventory } from './state.ts';
 import { explode } from './combat.ts';
+import { idle } from './roles.ts';
 import { stepTo } from './lure.ts';
 import { unfit } from '../shared/stride.ts';
 
@@ -114,6 +115,27 @@ export function rolled(g: Game, v: Car, before: number, after: number) {
   explode(g, at, BLAST + Math.min(2, cargo - 1), 'propane', 260);
   v.health = 0;
 }
+
+/** Metres beside the side of a car from which it is too near, seconds before it is there at which he sees that, and how fast he steps away, m/s. */
+const NEAR = 0.75, SOON = 0.8, STEP = 2.4, /** Its number in roles.ts. */ GUARD = 3;
+/** A car that somebody drives comes along beside him: he takes a step away from its side before it touches him, sideways, and looks at it. Who stands before its middle has other cares, and gets hit. */
+export function flanked(g: Game, i: number) {
+  const s = g.s, a = s.army, b = a.view; if (b.flags[i] & 8 || b.engine[i] || a.boss[i] || a.deck[i] || a.aboard[i] || a.climb[i] || a.wind[i] || a.herd[i] || a.maimed[i] || a.thrown[i] || a.stun[i] || a.drag[i] || b.anim[i] === A.death || !(a.hp[i] > 0) || (b.pose[i] && b.pose[i] !== GUARD)) return false;
+  for (const v of s.vehicles) {
+    if (v.runaway || v.kind === 'horse' || v.kind === 'glassBoat' || v.speed < 2 || (!v.occupants.length && !v.route?.length)) continue;
+    const dx = -Math.sin(v.yaw), dz = -Math.cos(v.yaw), u = b.x[i] - v.position[0], t = b.z[i] - v.position[2], ahead = u * dx + t * dz, off = t * dx - u * dz, h = handling[v.kind], beside = Math.abs(off) - h.width;
+    // The later he looks up, the nearer it is.
+    if (beside < -0.12 || beside > NEAR || ahead < -h.length * 0.8 || ahead > h.length + Math.min(9, v.speed * (SOON - (b.look[i] % 4) * 0.12)) || Math.abs(b.y[i] - v.position[1]) > 1.6) continue;
+    const way = Math.sign(off), far = NEAR + 0.25 - beside; stepTo(g, i, [b.x[i] - dz * way * far, b.y[i], b.z[i] + dx * way * far], unfit(STEP) / 30, 3); b.yaw[i] += Math.max(-0.2, Math.min(0.2, wrapped(Math.atan2(u, t) - b.yaw[i]))); b.anim[i] = A.walk; b.phase[i] = (b.phase[i] + 0.045) % 1; if (!a.dodged[i] || s.time - a.dodged[i] > 90) counter(s, 'car/aside'); a.dodged[i] = s.time; return true;
+  }
+  return false;
+}
+/** Those as well who are not awake yet: army.ts does not ask them. */
+export function flankedAsleep(g: Game) {
+  const s = g.s, a = s.army; if (!s.vehicles.some((v) => v.speed >= 2 && !v.runaway && (v.occupants.length || v.route?.length))) return;
+  for (let i = 0; i < a.view.count; i++) if (a.passive[i] && a.hp[i] > 0) { const b = a.view; /* And there he stands as he stood. */ if (!flanked(g, i) && a.dodged[i] === s.time - 1 && b.anim[i] === A.walk) b.anim[i] = idle[b.pose[i]]; }
+}
+const wrapped = (r: number) => Math.atan2(Math.sin(r), Math.cos(r));
 
 /** Nobody at the wheel and it comes straight at him. True while he throws himself aside. */
 export function aside(g: Game, i: number) {

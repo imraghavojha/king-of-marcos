@@ -352,7 +352,7 @@ export class Body {
     const near = (p: readonly number[]): Vec3 => [p[0] - seat.hip[0] + SEATED[0], p[1] - seat.hip[1] + SEATED[1], p[2] - seat.hip[2] + SEATED[2]], hands: [Vec3, Vec3] = [near(seat.hands[0]), near(seat.hands[1])];
     if (known && index === 0 && vehicles.grips(id, eye, from)) { eye.applyMatrix4(shift); from.applyMatrix4(shift); hands[0] = [eye.x + SEATED[0], eye.y + SEATED[1], eye.z + SEATED[2]]; hands[1] = [from.x + SEATED[0], from.y + SEATED[1], from.z + SEATED[2]]; }
     s.seat = { hands, feet: [near(seat.feet[0]), near(seat.feet[1])], pose: seat.pose, drives: index === 0, window: seat.pose === 'sit' && seat.door ? Math.sign(seat.hip[0]) : 0, recline: seat.lean, ...(seat.pose === 'sit' && now.kind !== 'horse' && { room: SPECS[now.kind].size[1] - ROOF - seat.hip[1] }) };
-    if (seat.pose === 'stand') { this.onBed = now.kind === 'pickup'; this.seat.decompose(from, other, eye); s.position = [from.x, from.y - (seat.hip[1] - seat.feet[0][1]), from.z]; this.place.fromArray(seat.hip).setY(seat.feet[0][1]); return false; }
+    if (seat.pose === 'stand') { this.onBed = now.kind === 'pickup'; this.animator.ride.rails = this.onBed ? null : seat.hands.map(([x, y, z]) => [x, y - seat.feet[0][1], z]); this.seat.decompose(from, other, eye); s.position = [from.x, from.y - (seat.hip[1] - seat.feet[0][1]), from.z]; this.place.fromArray(seat.hip).setY(seat.feet[0][1]); return false; }
     // The aim, seen from the seat.
     direction.set(-Math.sin(s.yaw) * Math.cos(s.pitch), Math.sin(s.pitch), -Math.cos(s.yaw) * Math.cos(s.pitch)).applyQuaternion(other.setFromRotationMatrix(this.seat).invert()); s.yaw = Math.atan2(-direction.x, -direction.z); s.pitch = Math.asin(clamp(direction.y, -1, 1)); return true;
   }

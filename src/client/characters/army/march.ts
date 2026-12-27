@@ -9,6 +9,7 @@ import { ANIMS } from '../../../shared/constants.ts';
 import { bits, half2, unorm2 } from './crowd.ts';
 import type { MotionData, Clip } from './data.ts';
 import type { Outfit } from './outfit.ts';
+import type { Deck } from '../motion/deck.ts';
 import { putFeet, treadOf, type Tread } from '../motion/army.ts';
 import { on } from '../motion/switch.ts';
 
@@ -106,7 +107,7 @@ export class Man implements SoldierPose {
   recoil = new Recoil();
   planted = 0;
   /** Feet and weight of motion/, none while their switches are off: see motion/switch.ts. */
-  tread?: Tread;
+  tread?: Tread; rides?: Deck; leans?: [number, number];
   staging = 0;
   duck = 0;
   freeze = 0;
@@ -519,7 +520,7 @@ export function pose(
   a[o + 10] = unorm2(1 - t, was + (arms - was) * t);
   a[o + 11] = half2(m.armMix, m.offset);
   a[o + 12] = half2(gaze * 0.8, pitch * 0.8);
-  a[o + 13] = m.alive ? half2(-l.posture * 0.065 + trip * 0.35 + duck * 0.31 + (tread ? tread.forward : 0), tread ? tread.right : m.turn) : 0;
+  a[o + 13] = m.alive ? half2(-l.posture * 0.065 + trip * 0.35 + duck * 0.31 + (tread ? tread.forward : m.rides?.on ? m.leans![0] : 0), tread ? tread.right : m.rides?.on ? m.leans![1] : m.turn) : 0;
   a[o + 14] = half2(m.side * f, m.side * f * 0.4 + m.squeeze + m.recoil.shoulder);
   // On a horse that goes another way than he looks his hips go with it.
   a[o + 15] = half2(m.push * f, m.beast?.riding ? m.beast.aside : 0);

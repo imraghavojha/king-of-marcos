@@ -1,3 +1,4 @@
+import { flankedAsleep } from './truck.ts';
 import type { Game } from './index.ts';
 import type { PlayerState, Vec3, VehicleState } from '../shared/types.ts';
 import { strike } from '../shared/movement.ts';
@@ -236,6 +237,7 @@ function hit(g: Game, v: VehicleState, p: PlayerState, blow: number, to: Vec3, o
 }
 /** Soldiers, after everybody has moved: thrown above 15 km/h if they live, pushed aside below, and nobody stands in a car that a player drives. */
 export function meetMen(g: Game) {
+  flankedAsleep(g);
   const s = g.s, a = s.army, b = a.view, w = g.world;
   for (const m of carMeets(g)) {
     const i = m.soldier;

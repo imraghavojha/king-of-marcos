@@ -1,5 +1,6 @@
 // Between march.ts of the army and crowd.ts: one small object per man who is near. No three.js, no reading of clocks, nothing allocated after the first
 // frame in which he is near. It is told what march.ts knows anyway and writes words of his command.
+import { Deck } from './deck.ts';
 import { Balance } from './balance.ts';
 import { CLIMB, COS, feetOf, HIP, hipOf, HIPS, LOCK, MAN, O, ORDER, OUT, SIN, SLACK, stepMan, track, TURNING, type Track } from './crowd.ts';
 import type { Ground } from './feet.ts';
@@ -91,10 +92,14 @@ export function rigLegs(p: V[], q: Q[], rest: V[], tread: Tread, x: number, y: n
 }
 
 /** What is read of a Man of march.ts, and of the world he stands in. */
-interface Walker extends Shoved { tread?: Tread; alive: boolean; flags: number; seatX: number; seatY: number; seatZ: number; anim: number; position: ArrayLike<number>; clips?: (Steps | undefined)[]; body: Steps; old: Steps; cycle: number; oldCycle: number; yaw: number; vx: number; vz: number; beast?: { riding?: boolean }; outfit: { look: { height: number; mount?: unknown } } }
+interface Walker extends Shoved { tread?: Tread; /** What the floor does to him that drives under him, and how far he leans for it: forward, right. */ rides?: Deck; leans?: [number, number]; alive: boolean; flags: number; seatX: number; seatY: number; seatZ: number; anim: number; position: ArrayLike<number>; clips?: (Steps | undefined)[]; body: Steps; old: Steps; cycle: number; oldCycle: number; yaw: number; vx: number; vz: number; beast?: { riding?: boolean }; outfit: { look: { height: number; mount?: unknown } } }
 interface Floors { floorBelow?(x: number, z: number, max: number): number; groundHeight(x: number, z: number): number }
 let world: Floors; const floor: Ground = (x, z, most) => world.floorBelow?.(x, z, most) ?? world.groundHeight(x, z);
 /** The one question march.ts asks, once per man and frame. Nothing comes back while the switches are off, and for everybody who is far away, rides, sits, climbs, kneels, falls or is dead. */
+const EAST = [1, 0, 0], UP = [0, 1, 0], SOUTH = [0, 0, 1];
+/** On the bed of a truck his feet belong to it, but the pull of it goes through his back as through a player's: the same motion/deck.ts, in the frame of the world. */
+function rides(m: Walker, dt: number, fresh: boolean) { const d = (m.rides ??= new Deck()); if (fresh) d.forget(); d.step(dt, m.position, EAST, UP, SOUTH, m.yaw); const c = Math.cos(m.yaw), s = Math.sin(m.yaw); m.leans ??= [0, 0]; m.leans[0] = -(d.x * s + d.z * c) * GIVES; m.leans[1] = (d.x * c - d.z * s) * GIVES; }
+/** He has no hand free and nothing to hold on to: he sways more than a player does. */ const GIVES = 1.5;
 export function treadOf(data: Packed, m: Walker, mix: number, near: boolean, seat: number, where: Floors | undefined, dt: number, fresh: boolean, detailed = true): Tread | undefined {
   const plant = on.ranks && detailed; if (!plant && !on.weight) return undefined; const { anim, outfit: { look }, position: p } = m;
   // Everything that loops leaves him his own feet: standing, walking, running, waiting. In a blow the clip says where they belong, and they go there in steps: given to the clip
@@ -107,7 +112,7 @@ export function treadOf(data: Packed, m: Walker, mix: number, near: boolean, sea
     return tread;
   }
   // He moves and the ground lies deep under his soles: what he stands on drives. Its speed is not his own, and there is no ground here to plant a foot on.
-  world = where; if (Math.abs(m.vx) + Math.abs(m.vz) > 0.9 && p[1] - floor(p[0], p[2], p[1] + 0.5) > 0.4) { if (m.tread) { m.tread.on = false; m.tread.under = 0; m.tread.strides = false; } return undefined; }
+  world = where; if (Math.abs(m.vx) + Math.abs(m.vz) > 0.9 && p[1] - floor(p[0], p[2], p[1] + 0.5) > 0.4) { if (m.tread) { m.tread.on = false; m.tread.under = 0; m.tread.strides = false; } rides(m, dt, fresh); return undefined; } if (m.rides?.on) m.rides.forget();
   world = where; const tread = (m.tread ??= new Tread()); let own = !seat && (m.body.loop || (anim >= 5 && anim <= 10));
   // The feet of a blow stay in one place: who is carried on while he strikes walks or runs under it.
   const v = Math.sqrt(m.vx * m.vx + m.vz * m.vz), goes = !m.body.loop && !seat && anim >= 5 && anim <= 10 && m.clips && v > (tread.strides ? 0.45 : 0.9) ? m.clips[v > 2.6 ? 2 : 1] : undefined; tread.strides = !!goes?.stride;
