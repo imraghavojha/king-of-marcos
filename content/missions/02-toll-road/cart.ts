@@ -14,7 +14,7 @@ const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 export const CART: Vec3 = [2401.5, -28.7, -347.5];
 /** Between the two cars. */
 export const CARS_AT: Vec3 = [2409, -28.9, -382.8];
-export const HOODS = { one: [2413.4, -28.4, -385.2], two: [2405.9, -28.1, -385.7] } as const satisfies Record<string, Vec3>;
+export const HOODS = { one: [2413.4, -28.4, -385.2], two: [2405.4, -28.1, -388.4] } as const satisfies Record<string, Vec3>;
 type Hood = keyof typeof HOODS;
 const FIT = 9, WALT = 21;
 export const props = [

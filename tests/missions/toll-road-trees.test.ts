@@ -26,6 +26,14 @@ for (const [name, way] of Object.entries(ways)) test(`${name}: no tree in the wa
     const far = Math.hypot(a[0] + X * u - t[0], a[2] + Z * u - t[2]) - t[3]; assert.ok(far > CAR, `the tree at ${t[0].toFixed(1)}, ${t[2].toFixed(1)} is ${far.toFixed(2)} m from the line to ${b.map((v) => v.toFixed(0))}`);
   }
 });
+test('the car that was taken as toll drives off beside the tree in front of it', { skip }, () => {
+  const car = (toll.setup as { vehicle?: string; at: Vec3; tag?: string }[]).find((a) => a.vehicle && a.tag === 'two')!;
+  // With the travellers in it, and with a player who goes straight for the road under the bridge.
+  for (const to of [convoyWay[1], [2536, -31.4, -411] as Vec3]) for (const t of trunks()) {
+    const [x, , z] = car.at, X = to[0] - x, Z = to[2] - z, u = Math.max(0, Math.min(1, ((t[0] - x) * X + (t[2] - z) * Z) / (X * X + Z * Z))); if (t[0] > 2425) continue;
+    const far = Math.hypot(x + X * u - t[0], z + Z * u - t[2]) - t[3]; assert.ok(far > CAR, `the tree at ${t[0].toFixed(1)}, ${t[2].toFixed(1)} is ${far.toFixed(2)} m from the line to ${to.map((v) => v.toFixed(0))}`);
+  }
+});
 test('no tree stands in the ramp and the bridge they have built', { skip }, () => {
   const inside = trunks().filter((t) => t[0] > 2590 && t[0] < 2722 && Math.abs(t[2] + 428) < 4.6 + t[3] && t[1] + t[4] > rampAt(Math.max(0, t[0] - 2640))[1] - 0.8);
   assert.deepEqual(inside.filter((t) => !felled.some(([x, z]) => Math.hypot(t[0] - x, t[2] - z) < 0.5)).map((t) => [t[0], t[2]]), []); assert.equal(inside.length, 3);

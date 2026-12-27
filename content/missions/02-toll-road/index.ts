@@ -312,7 +312,8 @@ export default {
     { vehicle: 'pickup', at: truckAt, yaw: SOUTH, tag: 'truck' },
     // What was taken as toll. The keys are in the dining room, but these two belong to people who are there.
     { vehicle: 'suburban', at: [2411, -29.1, -386], yaw: -1.9, tag: 'one' },
-    { vehicle: 'sedan', at: [2403.1, -28.9, -385.4], yaw: -1.9, tag: 'two' },
+    // Turned away from the tree in front of it: straight on, it went through that.
+    { vehicle: 'sedan', at: [2403.3, -28.9, -386.6], yaw: -0.85, tag: 'two' },
     { vehicle: 'sedan', at: deck(3.2, 128, -26.4), yaw: SOUTH + 0.7 },
     { vehicle: 'sedan', at: deck(-4.4, 104, -26.1), yaw: SOUTH - 0.5 },
     motelDoors,
