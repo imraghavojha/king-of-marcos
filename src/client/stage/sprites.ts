@@ -29,17 +29,24 @@ function material(kind: Kind) {
     m.colorNode = nits(mix(vec3(0.16, 0.3, 1), mix(vec3(1, 0.36, 0.07), vec3(1, 0.7, 0.33), body.smoothstep(0.25, 1)), foot), mix(float(130), body.mul(2100).add(500), foot));
     m.opacityNode = body;
   } else if (kind === 'torchFire') {
-    m.blending = T.AdditiveBlending;
-    m.positionNode = side.mul(positionLocal.x.mul(0.62)).add(vec3(0, positionLocal.y, 0));
-    const body = Fn(() => {
-      const slow = noise(vec3(x.mul(1.1), y.mul(1.5).sub(time.mul(1.9)), own)), fast = noise(vec3(x.mul(2.6), y.mul(3.2).sub(time.mul(3.6)), own.add(9)));
-      const bent = x.add(slow.mul(0.44).add(fast.mul(0.26)).mul(y.pow(0.8)));
-      const wide = float(1).sub(y).max(0).pow(0.72).mul(y.mul(7).clamp()).mul(0.62).add(fast.mul(0.16).mul(y));
-      return wide.sub(bent.abs()).smoothstep(0, 0.34);
-    })();
-    const hot = body.mul(float(1).sub(y.mul(0.82)));
-    m.colorNode = nits(mix(vec3(1, 0.17, 0.025), vec3(1, 0.62, 0.2), hot.smoothstep(0.1, 0.85)), body.mul(2300).mul(hot.mul(0.9).add(0.35)));
-    m.opacityNode = body;
+    // One draw even for a distant burning shelf. A wide fire gains tongues across its base
+    // instead of growing a single candle. Use the same moving surface as the fires in the bowl.
+    m.blending = T.AdditiveBlending; m.lights = false;
+    const metres = modelWorldMatrix.element(1).xyz.length(), broad = metres.smoothstep(0.45, 1.6);
+    const width = broad.mul(0.58).add(0.62);
+    m.positionNode = side.mul(positionLocal.x.mul(width)).add(vec3(0, positionLocal.y, 0));
+    const seed = own.fract(), span = metres.mul(width).clamp(0.38, 4);
+    const drift = time.mul(0.83).add(seed.mul(9)), across = x.mul(span);
+    const curl = surfaceNoise(vec2(across.mul(0.18).add(seed), y.mul(0.24).sub(drift.mul(0.35)))).toConst();
+    const bent = x.add(curl.g.sub(0.5).mul(0.54).mul(y));
+    const tongues = surfaceNoise(vec2(bent.mul(span).mul(0.39).sub(seed), y.mul(0.39).sub(drift.mul(0.62)))).toConst();
+    const ragged = curl.g.sub(0.5).mul(0.94).add(tongues.g.sub(0.5).mul(1.3)).add(tongues.b.sub(0.5).mul(0.37));
+    const fuel = float(0.86).sub(bent.abs().mul(mix(1.42, 0.94, broad))).sub(y.mul(1.25))
+      .add(ragged.mul(y.mul(0.82).add(broad.mul(0.42)).add(0.26))).toConst();
+    const rim = x.abs().smoothstep(1, 0.72).mul(y.smoothstep(1, 0.76)).mul(y.smoothstep(0, 0.07));
+    const core = fuel.smoothstep(0.14, 0.84).mul(y.mul(-0.6).add(1));
+    m.colorNode = mix(vec3(0.9, 0.065, 0.004), vec3(4.8, 2.1, 0.3), core.mul(core));
+    m.opacityNode = fuel.smoothstep(-0.08, 0.24).mul(rim);
   } else {
     const steam = kind === 'steam' || kind === 'fume';
     m.positionNode = side.mul(positionLocal.x).add(vec3(0, positionLocal.y, 0));

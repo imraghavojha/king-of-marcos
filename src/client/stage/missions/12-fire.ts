@@ -45,8 +45,9 @@ export function fire(f: Frame) {
   const eyes = f.s.players.filter((p) => p.health > 0), away = (p: Vec3) => Math.min(...eyes.map((e) => len(e.position, p)), 999);
   // Whoever plays sees his own fires as real ones. Three of every four people look at nearly the same ones.
   flames.map((o) => ({ ...o, d: away(o.at) })).filter((o) => o.d < 34).sort((a, b) => a.d - b.d).forEach((o, i) => {
+    // A near fire already has its own tongues, smoke and embers. Keep the same footprint as it recedes.
     if (i < 11) f.put(o.key + '/real', 'blaze', o.at, { size: Math.min(2.4, o.size) });
-    f.put(o.key, 'torchFire', o.at, { size: o.size * (i < 11 ? 1.15 : 1.7), far: 70 });
+    else f.put(o.key, 'torchFire', o.at, { size: Math.min(2.4, o.size), far: 70 });
     if (i % 3 === 0 && i < 18) f.light(o.key + '/light', f.at(o.at, 0, 0.7 * o.size), 210 * o.size * wild(f.t, i), 5 + 3 * o.size, HOT, 60);
   });
 }
