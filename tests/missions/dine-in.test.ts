@@ -407,6 +407,20 @@ test('when he comes out he comes out: off his corner, onto the floor, and toward
   }
 });
 const beaten = (g: Game, events: SimEvent[]) => said(events, 'host/beaten') && !ctx(g).boss('quartermaster');
+test('a blocked exit from cover hands back to combat without moving him across the room', () => {
+  const g = fight(), p = g.s.players[0], at = { stays: room(3, -4) };
+  p.ammo = p.reserve = 0;
+  dine(g, 6, [at], (e) => said(e, 'host/out'));
+  const n = g.s.counters, v = g.s.army.view, id = ctx(g).boss('quartermaster')!.id;
+  assert.ok(n['host/walks'] !== undefined);
+  const i = v.id.indexOf(id), x = v.x[i], z = v.z[i];
+  // The route timed out while he was still behind the trolley.
+  n['host/walks'] -= 91;
+  dine(g, 1 / 30, [at]);
+  assert.equal(n['host/walks'], undefined);
+  const j = v.id.indexOf(id);
+  assert.ok(Math.hypot(v.x[j] - x, v.z[j] - z) < 0.3);
+});
 test('stepping back behind his flour he does not end up inside his own shield', () => {
   const g = fight();
   let same = 0, most = 0;
