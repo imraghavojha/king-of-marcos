@@ -90,6 +90,14 @@ export function unseen(c: C, x: number, y: number, z: number): boolean {
   const under = c.players.every((p) => { const [X, Y, Z] = p.position; return Y - y > 2.4 && [0.3, 1, 1.7].every((h) => [-0.8, 0, 0.8].every((s) => g.world.covered(X + s * Math.cos(p.yaw), Y + 1.6, Z - s * Math.sin(p.yaw), x, y + h, z))); });
   return (hidden(g, x, y, z) || under) && !(stands && !g.world.covered(...stands, x, y + 1.2, z));
 }
+/** He goes, but only when nobody has seen the place for a second and a half. In the one step in which somebody whips round, his picture still shows what is behind him now, and twenty went at once before his eyes. */
+function leaves(c: C, i: number, x: number, y: number, z: number) {
+  const k = c.counters, id = host(c).s.army.view.id[i], key = 'away/' + id;
+  if (!unseen(c, x, y, z)) delete k[key];
+  else if (!(key in k)) k[key] = c.tick;
+  // At once: the engine knows nothing of floors, takes whoever is under one for seen, sends him off by a way of its own, and there he was gone in one step after all.
+  else if (c.tick - k[key] >= 45) { delete k[key]; c.retire(id, true); }
+}
 /** Four tons are coming down over their heads. Everybody who is on the court runs for the nearest door, and is not seen again. Twice: when it starts, and when it hits. */
 export function scatter(c: C) {
   const a = host(c).s.army, groups = new Set<string>();
@@ -99,9 +107,9 @@ export function scatter(c: C) {
 export function scattered(c: C) {
   const a = host(c).s.army;
   eachSoldier(c, (i, x, y, z) => { const ago = since(c, 'scatter/' + a.groups[a.group[i]]); if (!(ago > 1 && ago < 60)) return;
-    if (unseen(c, x, y, z)) c.retire(a.view.id[i]);
+    leaves(c, i, x, y, z);
     // He only wants to get away. A shot somewhere else does not turn him round.
-    else if (a.view.pose[i] === FLEES) a.calm[i] = 1;
+    if (a.view.pose[i] === FLEES) a.calm[i] = 1;
   });
 }
 /**
@@ -157,7 +165,7 @@ export function flood(c: C) {
     if (f > (k < 2 ? 3.4 : 4.8) + k * 0.6 && t < T.snaps + 1.2 && mark(c, 'flood/wide' + k)) c.act({ herd: 'flood' + k, way: [court(to[0], 0, to[1])], pace: 2.6, width: 5 });
   });
   // Whoever is round the corner is away, and nobody goes while somebody sees down the tunnel.
-  if (t > RUN + 2 && c.tick % 10 === 0) eachSoldier(c, (i, x, y, z) => { const a = g.s.army, name = a.groups[a.group[i]] ?? '', at = inHall([x, y, z]); if ((name.startsWith('flood') || (name === LATE && t > T.hits + 1)) && at[0] < -14.5 && at[1] < 1 && unseen(c, x, y, z)) c.retire(a.view.id[i]); });
+  if (t > RUN + 2 && c.tick % 10 === 0) eachSoldier(c, (i, x, y, z) => { const a = g.s.army, name = a.groups[a.group[i]] ?? '', at = inHall([x, y, z]); if ((name.startsWith('flood') || (name === LATE && t > T.hits + 1)) && at[0] < -14.5 && at[1] < 1) leaves(c, i, x, y, z); });
   // Those outside have heard nothing of it and still push in, just as it comes their way.
   if (t > T.runs - 6.5 && mark(c, 'flood/late')) c.act({ spawn: { at: PUSH, unit: 'levy', count: 14, group: LATE, fixed: true, pose: 'guard', yaw: HALL - Math.PI / 2 } });
   if (t > T.runs - 5.4 && mark(c, 'flood/in')) c.act({ herd: LATE, way: [PUSH, court(-27.2, 0, -6.4), court(-25.8, 0, 0.4), TUNNEL, GATE, court(-13, 0, 0.4), court(-9, 0, 0.4), court(-4, 0, 0.4)], pace: 5, width: 1.2 });
@@ -179,7 +187,7 @@ export function flood(c: C) {
     c.act({ herd: BACK, way: [TUNNEL, court(-25.8, 0, 0.2), court(-27.2, 0, -6), court(-27.2, 0, -12)], pace: 4.6, width: 1.2 });
     [...FLOOD.map((_, k) => 'flood' + k), LATE].forEach((group, k) => { c.act({ herd: group, way: null }); c.act({ herd: group, way: [court(0, 0, 0), ...[OUT.north, OUT.south, OUT.east][k % 3]], pace: 4.6, width: 2.4 }); }); if (c.id === 'board') scatter(c);
   }
-  if (t > CALM && c.tick % 30 === 0) eachSoldier(c, (i, x, y, z) => { const a = g.s.army; if (/^(flood|pushers)/.test(a.groups[a.group[i]] ?? '') && unseen(c, x, y, z)) c.retire(a.view.id[i]); });
+  if (t > CALM && c.tick % 10 === 0) eachSoldier(c, (i, x, y, z) => { const a = g.s.army; if (/^(flood|pushers)/.test(a.groups[a.group[i]] ?? '')) leaves(c, i, x, y, z); });
 }
 
 // ---- In the dark
@@ -276,8 +284,7 @@ export function breaker(c: C) {
 export function rowsOut(c: C) {
   if (!c.used('motor') || !mark(c, 'rows/out')) return;
   c.act(cue('seats/out'));
-  c.act({ piece: 'rowsSouth', do: 'then' });
-  c.act({ piece: 'rowsNorth', do: 'then' });
+  for (const piece of ['slideSouth', 'slideNorth', 'rowsSouth', 'rowsNorth']) c.act({ piece, do: 'then' });
 }
 /** Zero. They look at each other, and then they go home. */
 export function zero(c: C) {

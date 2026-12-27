@@ -188,6 +188,8 @@ export function grab(p: PlayerState, buttons: number, wish: Wish, course: Course
   let line = -1, u = 0;
   course.def.lines?.forEach((def, i) => {
     if (def.kind === 'sweep' || line >= 0 || !course.open(def)) return;
+    // A rail to brace oneself at is no ladder: only the mission gives it to somebody, who stands there already.
+    if (def.rail) return;
     const l = course.line(i), [first, second] = l.points, last = l.points[l.points.length - 1], before = l.points[l.points.length - 2];
     for (const [end, inner, at] of [[first, second, 0], [last, before, l.length]] as const) {
       if (Math.abs(end[1] - y) > 0.6 || Math.hypot(end[0] - x, end[2] - z) > 0.55) continue;
@@ -211,9 +213,10 @@ export function grab(p: PlayerState, buttons: number, wish: Wish, course: Course
     start(p, course, course.def.lines![line].kind as 'climb' | 'squeeze', line, u, course.line(line).out);
     return true;
   }
-  if (grounded || buttons & B.crouch || p.velocity[1] > 3) return false;
+  if (grounded || p.velocity[1] > 3) return false;
   const edge = reach(p, course, wish);
-  if (!edge) return false;
+  // Crouched he does not want to hang. Where nobody can let go (`holds`) that key says nothing, and he grabs it all the same.
+  if (!edge || (buttons & B.crouch && !course.def.edges![edge.on].holds)) return false;
   const e = course.edge(edge.on);
   p.stunt = { kind: 'hang', on: edge.on, u: beside(p, edge.on, edge.u, e.length, crew), t: 0, n: 0, face: Math.atan2(e.ox, e.oz) };
   return true;

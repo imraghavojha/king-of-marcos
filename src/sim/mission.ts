@@ -344,6 +344,8 @@ export interface BigStep {
 }
 /** The big moment of an act. See SETPIECES.md. */
 export interface Big {
+  /** Seconds the crew gets to come together, instead of seven. Whoever is not there after that is not put there: he sees it from where he is. */
+  waits?: number;
   /** It waits until somebody stands here and looks at what matters in the first step, and up to 7 s for the rest of the crew. On a piece that moves: within 3 m of the point, and up there with it. */
   place: Spot;
   steps: BigStep[];

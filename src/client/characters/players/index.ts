@@ -175,6 +175,7 @@ export class Body {
   }
   event(e: SimEvent) {
     this.flesh.event(e); const a = this.animator; if (e.type === 'line' && e.speaker === this.character) this.say(e.id, Math.min(7, 0.4 + e.id.split(/\s+/).length * 0.33));
+    if (e.type === 'shot' && e.shooter === this.id) this.keeps = false;
     if (e.type === 'shot' && e.shooter === this.id) { if (e.weapon === 'knife') a.play('slash'); else if (e.weapon === 'poleaxe') a.play('poleChop'); else if (e.weapon === 'grenade' || e.weapon === 'dynamite' || e.weapon === 'propane' || e.weapon === 'firework') a.play('throw'); else a.shot(WEAPON_STATS[e.weapon].recoil[0][1]); }
     else if (e.type === 'tug' && e.player === this.id) a.tug();
     else if (e.type === 'shot') a.waits.hears(...this.told(e.origin)); else if (e.type === 'explosion') { const at = this.told(e.position); a.waits.hears(...at); this.within(() => a.blast(...at, e.radius)); }
@@ -255,6 +256,18 @@ export class Body {
   private readonly gone = new Gone<string>();
   /** His line is gone, or he is. 1 there, 0 gone. Nobody lies about frozen meanwhile. True: that is all. */
   private goes = 1;
+  private gripped = 0; private keeps = false;
+  /**
+   * Whoever had both hands on a rail or a lip and is thrown off it has his gun at the hip, and it stays there while he flies, lies, gets up and climbs: his hands are what he needs then.
+   * He has it out again as soon as he wants it, and by himself eight seconds after he is up.
+   */
+  atHip(p: PlayerState, dt: number): boolean {
+    const lies = !!p.floored || p.stance === 'dive';
+    if (p.stunt && p.stunt.kind !== 'rise' && p.stunt.kind !== 'skid') this.gripped = 0.8; else if (!lies) this.gripped -= dt;
+    if (lies && this.gripped > 0) { this.keeps = true; this.gripped = 8; }
+    if (this.gripped <= 0 || p.aiming || p.reloading || p.health <= 0 || p.vehicle !== null) this.keeps = false;
+    return this.keeps;
+  }
   vanish(dt: number): boolean { this.goes = fading(this.goes, dt); const { fade } = this.materials.state; fade.value = Math.min(fade.value, this.goes); if (this.goes < 0.5) this.mount.visible = false; return !this.goes; }
   /** Seen again, by and by and not in one picture. */
   stays(dt: number) { if (this.goes === 1) return; this.goes = coming(this.goes, dt); const { fade } = this.materials.state; fade.value = Math.min(fade.value, this.goes); this.mount.visible = fade.value >= 0.5; }
@@ -382,7 +395,7 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
         } else {
           const old = ctx.previous?.players.find((q) => q.id === p.id && q.character === p.character) ?? p, t = ctx.alpha; s.state = p; for (let i = 0; i < 3; i++) s.position[i] = old.position[i] + (p.position[i] - old.position[i]) * t; s.yaw = old.yaw + wrap(p.yaw - old.yaw) * t; s.pitch = old.pitch + (p.pitch - old.pitch) * t; s.zoom = ease(s.zoom, p.aiming ? 1 : 0, 14, dt);
         }
-        s.lowered = !!now.weaponsLowered || !!p.unarmed; body.mount.userData.empty = !!p.unarmed; s.safe = danger > 26; s.cold = ctx.environment.hour < 9.5 || ctx.environment.hour > 18.5 || ctx.environment.snow > 0.1 || ctx.environment.weather === 'lightSnow'; s.friend = null; let near = 4.2;
+        s.lowered = !!now.weaponsLowered || !!p.unarmed || body.atHip(p, dt); body.mount.userData.empty = !!p.unarmed; s.safe = danger > 26; s.cold = ctx.environment.hour < 9.5 || ctx.environment.hour > 18.5 || ctx.environment.snow > 0.1 || ctx.environment.weather === 'lightSnow'; s.friend = null; let near = 4.2;
         for (const [id, other] of bodies) { if (id === p.id || other.shown.state.stance === 'dead') continue; const o = other.shown.position, far = Math.hypot(o[0] - s.position[0], o[2] - s.position[2]); if (far < near) { near = far; const e = other.animator.pose.p; s.friend = heads[p.id & 3]; s.friend[0] = o[0]; s.friend[1] = o[1] + e[16] + 0.05; s.friend[2] = o[2]; const k = other.animator.gesture?.kind; s.watched = k === 'look' || k === 'nod'; } }
         const below = p.stunt?.kind === 'grip' && p.stunt.with !== undefined ? now.players.find((q) => q.id === p.stunt!.with)?.stunt : undefined; s.lifting = below?.kind === 'lift' ? clamp((below.t + ctx.alpha) / below.n) : 0;
         // Who is at the other end of the rope, or of the collar.

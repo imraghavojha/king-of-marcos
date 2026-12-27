@@ -130,6 +130,9 @@ export class Heaving {
     });
     clearsLens(things());
     city.moving((material) => {
+      // What lies about goes from before him as a whole, the pieces only where he is.
+      const small = material.clone(); small.userData = material.userData;
+      looksPast(small, false, true);
       looksPast(material, ctx.level?.mission.id === '05-still-water');
       for (const def of course.def.pieces!) {
         const sparse = ctx.tier === 'low' && def.id === 'room' && ctx.level?.mission.id === '05-still-water';
@@ -164,7 +167,7 @@ export class Heaving {
         this.things.push((def.loose ?? []).map((l) => {
           // The bandstand prop collides with every table and chair. Low keeps their outlines.
           const model = sparse && l.model === 'party' ? 'bareTable' : sparse && l.model.startsWith('stacked/') ? 'chairPile' : l.model;
-          const thing = mesh(drawLoose({ model, at: l.at }), material), r = dice(l.model + l.at);
+          const thing = mesh(drawLoose({ model, at: l.at }), small), r = dice(l.model + l.at);
           this.group.add(thing);
           return { mesh: thing, spin: [r() * 5 - 2.5, r() * 3 - 1.5, r() * 5 - 2.5] };
         }));
@@ -310,7 +313,7 @@ export class Heaving {
   update(dt: number, ctx: ClientContext) {
     const { course } = this;
     if (!course || !this.pieces.length || !ctx.snapshot) return;
-    look(ctx.camera, ctx.local && ctx.local.state.health > 0 ? ctx.local.state.position : null);
+    look(ctx.camera, ctx.local && ctx.local.state.health > 0 ? ctx.local.state.position : null, !!ctx.local && (!!ctx.local.state.floored || ctx.local.state.stance === 'dive' || ctx.local.state.stance === 'downed'));
     // The newest state, which also moves this player's feet. But a piece leaves the picture with the snapshot whose event brings its rubble.
     const { state } = course, gone = (ctx.snapshot.course ?? state).gone;
     // The simulation's own clock. In solo and for this player it runs with the prediction.

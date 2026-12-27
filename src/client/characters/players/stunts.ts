@@ -13,6 +13,7 @@ const SIDES = ['L', 'R'] as const, q = new Float32Array(4), r = new Float32Array
 interface Hold { x: number; y: number; fx: number; fy: number; tx: number; ty: number; t: number; took: number; wait: number }
 const newHold = (): Hold => ({ x: 0, y: 0, fx: 0, fy: 0, tx: 0, ty: 0, t: 1, took: 0.3, wait: 0 });
 export interface StuntFrame {
+  /** climb: the bar he braces himself against, both ends in the body's frame, and metres per second at which the floor carries him forwards. See `rail` in shared/course.ts. */ rail?: Flat; rush?: number; /** Which of the four he is: no two brace themselves alike. */ who?: number;
   /** Swept down a river: metres the water stands above his feet. 0 everywhere else. */ deep: number;
   /** swept: how the line carries him, see `as` in shared/course.ts. */ as?: 'rungs' | 'aloft';
   kind: StuntKind; /** Seconds in this state, and share of it that is over (0 when it has no end). */ time: number; part: number;
@@ -121,6 +122,7 @@ export class Stunts {
 
   /** Hand over hand up a wall, a pipe or rubble: opposite hand and foot move together, and the hips go from side to side over the foot that carries. */
   climb(rig: Rig, pose: Pose, f: StuntFrame, dt: number) {
+    if (f.rail) { this.brace(rig, pose, f, dt); return; }
     this.pull += f.rise * dt / 0.62; const beat = this.pull * Math.PI * 2, going = clamp(Math.abs(f.rise) / 0.4), sway = Math.sin(beat) * going; this.effort = 0.35 + going * 0.4 + (f.armed ? 0.2 : 0);
     pose.root[0] = sway * 0.05; pose.root[1] = 0.02 * Math.cos(beat * 2) * going; pose.root[2] = 0.02; qeuler(q, 0, sway * 0.12 + (f.armed ? 0.5 : 0), -0.05, sway * 0.08); pose.local.set(q, 0); qeuler(r, 0, -sway * 0.05, 0.02, -sway * 0.06); for (const b of [B.spine1, B.spine2, B.chest]) pose.local.set(r, b * 4); rig.solve(pose, 0, B.chest + 1);
     for (const S of SIDES) {
@@ -129,6 +131,38 @@ export class Stunts {
       const [fy, fl] = at(S === 'L' ? 0 : 0.5), [hy, hl] = at(S === 'L' ? 0.5 : 0), foot = S === 'L' ? B.footL : B.footR;
       rig.joint(pose, foot - 2); rig.reach(pose, foot - 2, foot - 1, foot, 'leg', S, s * 0.15, 0.34 + fy * going, -OFF + 0.15 + fl * 0.07 * going, s * 0.75, 0.45, -0.8); qeuler(q, 0, -s * 0.35, 0.3, 0); rig.place(pose, foot, q, 0); rig.joint(pose, foot); rig.joint(pose, foot + 1);
       const want = 1.66 + (S === 'L' ? 0.08 : -0.04) + hy * going, over = smooth(-0.05, 0.25, want - f.top); this.lay(rig, S, s * 0.22, Math.min(want, f.top + 0.02 + hl * 0.05), -OFF - 0.01 + hl * 0.08 * going * (1 - over) - over * 0.16, mix(0.75 - hl * 0.5, 0.05, over)); this.hands[S].pole[1] = mix(-0.6, 0.5, over * smooth(1.5, 1.1, f.top)); this.hands[S].on = S === 'R' ? 1 - f.out : 1;
+    }
+  }
+
+  private low = 0;
+  /**
+   * On a floor that runs away with him, at a rail. In his back: both hands behind him on it, hips against it. Beside him: that hand on it, the other arm out for balance. As low as his shin:
+   * down on his haunches with the hand in the mesh. The faster it goes the lower he gets, chest forward, chin up, and each of them begins at another moment and stops at another depth.
+   */
+  private brace(rig: Rig, pose: Pose, f: StuntFrame, dt: number) {
+    this.age += dt; this.search += dt; const b = f.rail!, who = (f.who ?? 0) & 3, t = this.search + who * 1.7, begins = [0.6, 2.2, 1.3, 2.9][who], much = [1, 0.7, 0.85, 1.1][who];
+    this.low = ease(this.low, clamp(((f.rush ?? 0) - begins) / 3.6) * much, 5, dt); const k = this.low, dx = b[3] - b[0], dz = b[5] - b[2], long = Math.hypot(dx, dz) || 1, X = dx / long, Z = dz / long, off = -b[0] * Z + b[2] * X, nx = -Z * off, nz = X * off;
+    const shin = b[1] < 0.75, behind = !shin && nz > Math.abs(nx) * 0.8, side = nx < 0 ? -1 : 1, shake = Math.sin(t * 13) * 0.006 * k; this.effort = 0.35 + k * 0.6;
+    const drop = shin ? 0.40 + 0.12 * k : (behind ? 0.10 : 0.07) + 0.02 * who + 0.24 * k;
+    pose.root[0] = Math.sin(t * 1.1) * 0.02 * (1 - k) + shake + (shin ? side * 0.08 : 0); pose.root[1] = -drop + Math.sin(t * 1.9) * 0.008; pose.root[2] = behind ? Math.min(0.16, nz - 0.2) : 0.06 + 0.06 * k;
+    // Hips back, chest forward and up again from there: he looks at what comes.
+    qeuler(q, 0, behind ? (who & 1 ? 0.12 : -0.10) : -side * 0.10, -0.10 - 0.22 * k - (shin ? 0.12 : 0), behind ? 0 : side * 0.07); pose.local.set(q, 0); qeuler(r, 0, behind ? 0 : -side * 0.05, 0.02 - 0.05 * k + Math.sin(t * 1.9) * 0.006, 0); for (const n of [B.spine1, B.spine2, B.chest]) pose.local.set(r, n * 4); rig.solve(pose, 0, B.chest + 1);
+    for (const S of SIDES) {
+      const s = S === 'L' ? -1 : 1, foot = S === 'L' ? B.footL : B.footR, leads = behind ? (S === 'L') === !(who & 1) : s !== side, wide = 0.13 + 0.07 * k + (shin ? 0.04 : 0), z = leads ? -0.20 - 0.10 * k : 0.16 + 0.08 * k, heel = shin && !leads ? 0.07 : 0; rig.joint(pose, foot - 2);
+      rig.reach(pose, foot - 2, foot - 1, foot, 'leg', S, s * wide, 0.09 + heel, z, s * 0.45, 0.3, -1); qeuler(q, 0, -s * 0.25, heel ? -0.45 : 0, 0); rig.place(pose, foot, q, 0); rig.joint(pose, foot); rig.joint(pose, foot + 1);
+      const h = this.hands[S], holds = behind || s === side; h.wall = 0; h.pole[0] = s * 0.8; h.pole[1] = -0.4; h.pole[2] = behind ? 0.7 : 0.4;
+      if (holds) {
+        // The place on the bar that lies best for this arm, and never beyond its end.
+        const want = behind ? s * (0.30 + 0.05 * who) * Math.sign(X || 1) : (-0.12 - 0.05 * who) * Math.sign(Z || 1), u = clamp(want - (b[0] * X + b[2] * Z), 0.05, long - 0.05) + (b[0] * X + b[2] * Z), x = nx + X * u, y = b[1] + (b[4] - b[1]) * clamp((u - (b[0] * X + b[2] * Z)) / long), z_ = nz + Z * u;
+        // Palm on top. Fingers over it and down on the far side.
+        const ox = nx / (Math.abs(off) || 1), oz = nz / (Math.abs(off) || 1); qturn(h.q, 0, rig.forward[S], rig.fist[S], ox * 0.8, 0.45, oz * 0.8, s * oz, 0, -s * ox);
+        rotate(v, 0, h.q, 0, rig.grip[S][0], rig.grip[S][1], rig.grip[S][2]); h.p[0] = x - v[0]; h.p[1] = y - v[1]; h.p[2] = z_ - v[2]; h.fist = 0.85;
+      } else {
+        // The free arm: loose at first, then out and up before what comes.
+        const up = smooth(0.35, 1, k), low = shin ? 0.2 : 0; rotate(v, 0, pose.q, B.chest * 4, s * mix(0.30, 0.20, up), mix(-0.34 + low, 0.16, up) + Math.sin(t * 2.3) * 0.015, mix(-0.20, -0.34, up)); for (let n = 0; n < 3; n++) h.p[n] = pose.p[B.chest * 3 + n] + v[n];
+        qturn(h.q, 0, rig.forward[S], rig.fist[S], -s * 0.35 * up, mix(-0.35, 0.85, up), mix(-0.9, -0.35, up), -s * mix(0.9, 0.8, up), mix(0.1, 0.1, up), 0); h.fist = 0.12;
+      }
+      h.on = S === 'R' ? 1 - f.out : 1;
     }
   }
 

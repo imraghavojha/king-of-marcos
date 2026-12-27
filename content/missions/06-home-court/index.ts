@@ -350,10 +350,10 @@ export default {
 function sitDown(c: C) {
   if (c.piece('board') > 0) return;
   // Nobody is thrown off it a second time.
-  for (const key of ['board/hits', 'board/rim', 'rows/shut', 'span/down', 'torn/goes', 'torn/down']) mark(c, key);
+  for (const key of ['board/hits', 'board/rim', 'rows/loose', 'rows/shut', 'span/down', 'torn/goes', 'torn/down']) mark(c, key);
   empty(c);
-  for (const piece of ['board', 'rowsSouth', 'rowsNorth']) c.act({ piece, do: 'start' });
-  for (const piece of ['joint', 'shutWest', 'shutEast', 'span', 'torn']) c.act({ piece, do: 'remove' });
+  for (const piece of ['board', 'rowsSouth', 'rowsNorth', 'slideSouth', 'slideNorth']) c.act({ piece, do: 'start' });
+  for (const piece of ['joint', 'shutWest', 'shutEast', 'span', 'torn', 'stub']) c.act({ piece, do: 'remove' });
   c.counters.flood = c.tick;
   c.counters['flood/shut'] = c.tick;
 }

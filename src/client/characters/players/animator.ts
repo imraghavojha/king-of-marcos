@@ -7,6 +7,7 @@ import { SOCKETS } from '../../combat/sockets.ts';
 import { offHand, type Braced, type Loader, type Reach } from '../../combat/handling.ts';
 import { breaks, cleans, sound } from '../broken.ts';
 import { B, BONES, FACE, FACES, FINGERS, STORED, type Clip } from './data.ts';
+import { toWorld } from '../../../shared/course.ts';
 import { carries, hold as clasp, onGround, rest } from './hands.ts';
 import { LOW, HOLDS, type Carry, type Hold } from './holds.ts';
 import { clamp, ease, mix, qaxis, qblend, qeuler, qinvmul, qmul, qmulinv, qturn, rotate, smooth, wrap, type Flat } from './maths.ts';
@@ -686,6 +687,8 @@ export class Animator {
     if (found < 0) return false; const e = course.edge(found), cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), high = clamp(e.a[1] - y, 1.0, HANG + 0.1);
     for (const S of ['L', 'R'] as const) { this.stunts.reachFor(this.rig, S, high, -Math.max(OFF, Math.min(best, 0.62))); } void cy; void sy; return true;
   }
+  /** The bar his hands are on, as it lies and moves. */
+  private readonly bar: Flat = new Float32Array(6);
   /** Fills `base` with the pose of whatever holds him. Returns how much of his arms belongs to it: less when he has the pistol out. */
   private stuntPose(dt: number, s: Shown, st: NonNullable<PlayerState['stunt']>, kind: StuntKind, world: World | null, toBody: (x: number, z: number, out: Flat) => void): number {
     const { rig, base, doing: d } = this, p = s.state, inv = 1 / Math.max(dt, 1e-3), one = kind === 'hang' || kind === 'climb' || kind === 'held' || kind === 'grip', out = one && (p.aiming || this.sinceShot < 1.1 || p.reloading) ? 1 : 0;
@@ -702,6 +705,12 @@ export class Animator {
     // Pulled up a ladder he skips rungs: no arms go as fast as the rope.
     if (d.as === 'rungs') { d.rise = Math.min(2.3, du); d.side = 0; }
     d.top = 9; if (course && (kind === 'climb' || d.as === 'rungs')) { let y = -1e9; for (const q of course.line(st.on).points) y = Math.max(y, q[1]); d.top = y - s.position[1]; }
+    d.rail = undefined; const bar = course && kind === 'climb' ? course.def.lines![st.on] : undefined;
+    if (bar?.rail && bar.on !== undefined) {
+      const i = course!.piece(bar.on), at = course!.pose(i), out = this.bar, v = course!.speedAt(i, s.position as never);
+      bar.rail.forEach((q, n) => { const w = toWorld(at, q); toBody(w[0] - s.position[0], w[2] - s.position[2], v0); out[n * 3] = v0[0]; out[n * 3 + 1] = w[1] - s.position[1]; out[n * 3 + 2] = v0[2]; });
+      toBody(v[0], v[2], v0); d.rail = out; d.rush = Math.max(0, -v0[2]); d.who = p.id;
+    }
     // How far the lip still is above his feet while he goes up.
     let high = 0; if (course && (kind === 'pull' || kind === 'lift' || kind === 'held')) { const e = course.edge(st.on); high = clamp(e.a[1] + e.ty * st.u - s.position[1], 0, HANG + 0.4); }
     this.stunts.show(kind, rig, base, d, dt, high, this.gone); return 1 - this.gunOut;

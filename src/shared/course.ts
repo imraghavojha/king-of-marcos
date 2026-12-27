@@ -156,6 +156,8 @@ export interface Line {
   foot?: true;
   /** climb: he neither lets go nor jumps off, see Edge. With speed 0 it is a place to hold on to. */
   holds?: true;
+  /** climb with speed 0: the bar he braces himself against, from end to end in the frame of its piece. His hands go to it, he looks the way `out` leaves him free to, and leans against the speed of the floor. */
+  rail?: [Vec3, Vec3];
   /** Each of the four has a place of his own on it, or on a sweep a lane of his own, so that nobody ends inside somebody else. -1 on a sweep: the lanes the other way round, so that they lie as the places on its `next` do and nobody has to pass through somebody else there. */
   apart?: true | -1;
   /** sweep: how far to either side one can steer. Default 1.5. */

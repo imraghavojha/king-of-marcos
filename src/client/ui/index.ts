@@ -71,6 +71,10 @@ export function create(): ClientModule {
         else if (e.type === 'line') { line.textContent = e.id; line.classList.add('on'); lineUntil = performance.now() + 1500 + e.id.length * 55; }
         else if (e.type === 'playerHurt' && e.player === ctx.transport.playerId) {
           damage = Math.min(1, damage + e.amount / 45);
+          // An arc points at whoever did it. A fall or a blow of the scenery comes from the very place where he is himself (hurt() in combat.ts): it reddens the picture and points
+          // nowhere. No two bodies are ever that near each other, so an enemy keeps his arc, also at arm's length.
+          const own = [ctx.snapshot, ctx.previous].map((s) => s?.players.find((p) => p.id === e.player)?.position);
+          if (own.some((at) => at && Math.hypot(e.from[0] - at[0], e.from[2] - at[2]) < 0.3)) continue;
           // The same attacker again refreshes his arc. A new one takes the oldest.
           const blow = blows.find((b) => b.left > 0 && Math.hypot(b.from[0] - e.from[0], b.from[1] - e.from[2]) < 2) ?? blows.reduce((a, b) => (b.left < a.left ? b : a));
           blow.from = [e.from[0], e.from[2]]; blow.left = 1.1;
