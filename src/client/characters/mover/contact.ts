@@ -11,6 +11,12 @@ const q = new Float32Array(4), v = new Float32Array(3);
 
 const origin: Vec3 = [0,0,0], way: Vec3 = [0,0,0], normal: Vec3 = [0,0,0];
 export class Contact {
+  clearance = 0;
+  private shoe = new Float32Array(3);
+  private tracked = false;
+  private base = new Float32Array(3);
+  private dt = 0;
+  private c = 1; private s = 0;
   private state = false;
   private age = 0;
   private previousX = 0; private previousZ = 0;
@@ -34,12 +40,14 @@ export class Contact {
 
   reset() {
     this.age = this.swing = this.roll = 0;
-    this.state = this.locked = false;
+    this.tracked = false; this.state = this.locked = false;
     this.offset.fill(0); this.velocity.fill(0);
   }
 
   update(dt: number, rig: Rig, pose: Pose, at: Vec3, c: number, s: number, world: World | null, down: boolean, airborne = false, stride = 1, lift = 0) {
+    this.dt = dt; this.c = c; this.s = s;
     const { p } = pose, i = this.leg, a = (i+2)*3, b = a+3;
+    this.base.set(p.subarray(a,a+3));
     const step = clamp((p[b+2]+.12)*(stride-1),-.15,.15);
     const x = at[0]+c*p[b]+s*(p[b+2]+step), y = at[1]+p[b+1]-lift, z = at[2]+c*(p[b+2]+step)-s*p[b];
     const ground = (X: number, Z: number) => {
@@ -59,7 +67,9 @@ export class Contact {
       this.age = this.swing = this.roll = 0;
       offset.fill(0); velocity.fill(0);
     }
-    if (this.locked && (!want || Math.hypot(this.x-x, Math.max(0, y-this.y), this.z-z) > .223)) {
+    // Release the trailing toe before the thigh has to drag the lock.
+    const behindHip = s*(this.x-at[0])+c*(this.z-at[2]);
+    if (this.locked && (!want || (stride <= 1 && behindHip > .4) || Math.hypot(this.x-x, Math.max(0, y-this.y), this.z-z) > .223)) {
       this.age = 0;
       this.swing = Math.max(clamp(footSpeed/3), clamp(Math.hypot(this.x-x,this.z-z)/.19));
       this.locked = false;
@@ -133,15 +143,81 @@ export class Contact {
     }
     const d = Math.hypot(target[0]-p[a],target[1]-p[a+1],target[2]-p[a+2]);
     if (d > .25) for (let j = 0; j < 3; j++) target[j] = p[a+j]+(target[j]-p[a+j])*.25/d;
+    this.clearance = Math.min(target[1]+at[1]-heel-.075,target[1]+v[1]+at[1]-toe-.012);
     rotate(this.pole, 0, pose.q, i*4, 0, 0, -1);
     return this.locked ? Math.max(0, Math.hypot(target[0]-p[h],target[1]-p[h+1],target[2]-p[h+2])-length) : 0;
   }
+  // The ankle may not reach the intended tread, putting its toe across
+  // a riser. Recheck the achieved footprint before publishing the skeleton.
+  support(rig: Rig, pose: Pose, world: World | null, at: Vec3) {
+    if (!world) return;
+    const {p} = pose, i = this.leg, a = (i+2)*3;
+    let up = -Infinity;
+    for (let j=a; j<=a+3; j+=3) {
+      const y = world.groundHeight(at[0]+this.c*p[j]+this.s*p[j+2],at[2]+this.c*p[j+2]-this.s*p[j],at[1]+.38);
+      if (Number.isFinite(y)) up = Math.max(up,y-at[1]+(j===a ? .072 : .012)-p[j+1]);
+    }
+    this.clearance = Number.isFinite(up) ? -up : 0;
+    if (up < .002) return;
+    const u = this.pole;
+    rig.reach(pose,i,i+1,i+2,'leg',this.side,p[a],p[a+1]+Math.min(.2,up),p[a+2],u[0],u[1],u[2]);
+    rig.place(pose,i+2,this.foot,0);
+    rig.joint(pose,i+2); rig.joint(pose,i+3);
+  }
+  drop(rig: Rig, pose: Pose, by: number) {
+    const {p} = pose, i = this.leg, a = (i+2)*3, u = this.pole;
+    const reach = Math.sqrt(Math.max(0,.25**2-(p[a]-this.base[0])**2-(p[a+2]-this.base[2])**2));
+    const y = Math.max(this.base[1]-reach,p[a+1]-by);
+    if(y>=p[a+1])return;
+    rig.reach(pose,i,i+1,i+2,'leg',this.side,p[a],y,p[a+2],u[0],u[1],u[2]);
+    rig.place(pose,i+2,this.foot,0);
+    rig.joint(pose,i+2); rig.joint(pose,i+3);
+  }
+  // When a step is longer than the leg can reach, plant where the
+  // toe really got to. Chasing the unreachable target drags the shoe.
+  plant(pose: Pose, at: Vec3) {
+    if (this.locked && this.age===0) {
+      const i = (this.leg+3)*3, p = pose.p;
+      this.x = at[0]+this.c*p[i]+this.s*p[i+2];
+      this.z = at[2]+this.c*p[i+2]-this.s*p[i];
+    }
+  }
+  anchor(pose: Pose, at: Vec3) {
+    const p = pose.p, i = (this.leg+3)*3;
+    this.x = at[0]+this.c*p[i]+this.s*p[i+2];
+    this.z = at[2]+this.c*p[i+2]-this.s*p[i];
+    this.y = at[1]+p[i+1]; this.locked = true; this.age = this.swing = 0;
+    this.shoe[0] = this.x-at[0]; this.shoe[1] = p[i+1]; this.shoe[2] = this.z-at[2];
+  }
   private last = new Float32Array(3);
 
-  solve(rig: Rig, pose: Pose) {
+  solve(rig: Rig, pose: Pose, settle = 0) {
     const { leg: i, target: t, pole: u } = this;
+    if (settle && !this.locked) {
+      const a = 3*(i+2), p = pose.p;
+      const reach = Math.sqrt(Math.max(0,.25**2-(t[0]-p[a])**2-(t[2]-p[a+2])**2));
+      t[1] = Math.max(p[a+1]-reach,t[1]-settle);
+    }
+    // Limit how fast a free toe catches up when a take or a foothold
+    // changes. A moving capsule and a turn are different reference frames.
+    const { shoe, c, s } = this;
+    const b = (i+3)*3, offset = rig.offset;
+    rotate(v,0,this.foot,0,offset[b],offset[b+1],offset[b+2]);
+    if (this.tracked && !this.locked) {
+      const dx = t[0]+v[0]-(c*shoe[0]-s*shoe[2]);
+      const dy = t[1]+v[1]-shoe[1];
+      const dz = t[2]+v[2]-(s*shoe[0]+c*shoe[2]);
+      const len = Math.hypot(dx,dy,dz), cap = 7.45*this.dt;
+      if (len>cap) {
+        const by = 1-cap/len;
+        t[0] -= dx*by; t[1] -= dy*by; t[2] -= dz*by;
+      }
+    }
     rig.reach(pose, i, i+1, i+2, 'leg', this.side, t[0],t[1],t[2], u[0],u[1],u[2]);
     rig.place(pose, i+2, this.foot, 0);
     rig.joint(pose, i+2); rig.joint(pose, i+3);
+    const p = pose.p;
+    shoe[0] = c*p[b]+s*p[b+2]; shoe[1] = p[b+1]; shoe[2] = c*p[b+2]-s*p[b];
+    this.tracked = true;
   }
 }

@@ -40,7 +40,7 @@ export class Limits {
       rig.joint(pose, j);
       if (this.ready) {
         qmul(from, 0, turn, 0, this.previous, i);
-        if (constrain(q, i, from, rates[j]*dt*halfRad*(j > 0 && j < 20 ? .85 : .985))) {
+        if (constrain(q, i, from, halfRad*(j ? rates[j]*dt*(j < 20 ? .85 : .985) : Math.min(14.75,dt*440)))) {
           rig.place(pose, j, q, i);
           if (j) constrain(local, i, real, (degrees[j]-.15)*halfRad);
           rig.joint(pose, j);

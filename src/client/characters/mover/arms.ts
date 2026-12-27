@@ -1,3 +1,4 @@
+import { offHand, type Reach } from '../../combat/handling.ts';
 import { Quaternion, Vector3 } from 'three/webgpu';
 import type { World } from '../../../sim/world.ts';
 import { SOCKETS } from '../../combat/sockets.ts';
@@ -14,6 +15,7 @@ const v = new Float32Array(3), origin = new Float32Array(3), muzzle = new Float3
 
 const reach = new Vector3(), collar = new Vector3(), base = new Vector3(), pull = new Quaternion();
 export class Arms {
+  private loading: Reach = { at:[0,0,0], reach:0 };
   private aim = 0;
   private yaw = 0;
   private pitch = 0;
@@ -24,7 +26,10 @@ export class Arms {
     const { state: p } = s, { local, p: joints } = pose, side = s.shoulder;
     const held = rig.grips[p.weapon], hold = HOLDS[p.weapon];
     const armed = !p.floored && !p.unarmed && !!held && !s.lowered;
-    const aim = this.aim = ease(this.aim, armed && (p.aiming || firing) ? 1 : 0, 20, dt);
+    const clock = motion?.load;
+    if (clock) { clock.step(p,dt); clock.moved = true; }
+    const hand = clock?.open ? offHand(p.weapon,clock,this.loading) : null;
+    const aim = this.aim = ease(this.aim, armed && !p.reloading && (p.aiming || firing) ? 1 : 0, 20, dt);
     this.yaw = ease(this.yaw, clamp(wrap(s.yaw-yaw), -.56, .56), 16, dt);
     this.pitch = ease(this.pitch, clamp(s.pitch, -1.05, 1.05), 18, dt);
     const look = this.yaw * aim, pitch = this.pitch * aim;
@@ -86,7 +91,12 @@ export class Arms {
       const grasp = armed && (sign === side ? held.main[S] : held.support?.[S]);
       if (grasp) {
         const wrist = S === 'R' ? 16 : 9, t = grasp.p;
-        rotate(v, 0, gripQ, 0, t[0],t[1],t[2]);
+        // The off hand follows the actual magazine, including reload tilt.
+        if (hand && sign !== side && hold.support) {
+          const h = hold.support, u = hand.at;
+          rotate(v,0,gripQ,0,t[0]-sign*(u[0]-h[0])*hand.reach,
+            t[1]+(u[1]-h[1])*hand.reach,t[2]+(u[2]-h[2])*hand.reach);
+        } else rotate(v, 0, gripQ, 0, t[0],t[1],t[2]);
         // A reach starts at the collar. Protract it when the wrist target
         // would fully straighten the elbow. The weapon transform stays fixed.
         const start = wrist-2, clav = start-1;
