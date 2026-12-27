@@ -1,3 +1,4 @@
+import { PACE } from '../../../shared/gait.ts';
 import { B, FACE, FACES } from './data.ts';
 import { clamp, ease, mix, qeuler, rotate, smooth, type Flat } from './maths.ts';
 import type { Pose, Rig } from './skeleton.ts';
@@ -32,7 +33,7 @@ export class Mien {
 
   /** Before the animator: breath goes on for everybody, near or far, because the chest shows it too. */
   breathe(dt: number, t: Toil) {
-    const load = t.dead ? 0 : Math.max(smooth(2.4, 6, t.speed) * 0.9, t.heavy, t.down ? 0.55 : 0); this.spent = clamp(load > this.spent ? this.spent + (load - this.spent) * dt / 5 : this.spent + (load - this.spent) * dt / 9);
+    const load = t.dead ? 0 : Math.max(smooth(2.4, PACE.sprint, t.speed) * 0.9, t.heavy, t.down ? 0.55 : 0); this.spent = clamp(load > this.spent ? this.spent + (load - this.spent) * dt / 5 : this.spent + (load - this.spent) * dt / 9);
     // A quarter of a breath in a second at rest, nearly one after a sprint. Out takes longer than in.
     this.turn = (this.turn + dt * mix(0.25, 0.85, this.spent)) % 1; const u = this.turn; this.breath = t.dead ? -1 : u < 0.4 ? Math.cos(Math.PI * u / 0.4) : -Math.cos(Math.PI * (u - 0.4) / 0.6);
   }
@@ -77,7 +78,7 @@ export class Mien {
   toil(dt: number, t: Toil, given: ArrayLike<number>) {
     const f = this.face; for (let i = 0; i < FACES; i++) f[i] = given[i]; if (t.dead) { this.strain = this.pain = 0; return; }
     // Muscles tighten at once and let go slowly; a sprint has to last before it shows.
-    const pull = t.heavy * (0.75 + 0.25 * Math.max(0, -this.breath)), run = smooth(4.2, 6, t.speed) * (0.30 + 0.35 * this.spent), crawl = t.down ? 0.35 + 0.35 * Math.max(0, this.breath) * smooth(0.1, 0.5, t.speed) : 0, want = Math.max(pull * 0.85, run, crawl);
+    const pull = t.heavy * (0.75 + 0.25 * Math.max(0, -this.breath)), run = smooth(4.2, PACE.sprint, t.speed) * (0.30 + 0.35 * this.spent), crawl = t.down ? 0.35 + 0.35 * Math.max(0, this.breath) * smooth(0.1, 0.5, t.speed) : 0, want = Math.max(pull * 0.85, run, crawl);
     this.strain = ease(this.strain, want, want > this.strain ? 5 : 0.75, dt); this.pain = Math.max(this.pain - dt * (this.pain > 0.4 ? 0.45 : 0.16), t.down ? 0 : given[FACE.pain]); if (t.down) this.pain = Math.max(this.pain, 0.42 + 0.14 * this.breath);
     const { spent, strain, pain } = this, blow = Math.max(0, this.breath), draw = Math.max(0, -this.breath), quiet = t.speaks ? 0.25 : 1, up = (k: number, x: number) => { f[k] = Math.max(f[k], clamp(x)); }; if (t.down && this.stern) f[FACE.pain] = 0;
     if (this.stern) { up(FACE.pain, pain * 0.9); up(FACE.effort, strain * (1 - pain * 0.6)); } up(FACE.worry, spent * 0.42 + pain * 0.45); up(FACE.squint, strain * 0.35 + pain * 0.3); up(FACE.browsDown, strain * 0.42 * (1 - pain));

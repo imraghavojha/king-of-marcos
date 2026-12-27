@@ -311,8 +311,8 @@ export class Mover {
     // hips before solving their reach, especially across a missed picture.
     if (!this.falling) {
       const previous = p.stance === 'air' ? this.localY : this.shownY-s.position[1];
-      const step = .008+(p.stance === 'air' ? 1.8 : 3.15)*Math.min(dt,this.cadence);
-      root[1] += clamp(clamp(root[1],previous-step,previous+step)-root[1],-.16,.16);
+      const step = .008+(p.stance === 'air' ? 1.8 : 2.35)*Math.min(dt,this.cadence);
+      root[1] += clamp(clamp(root[1],previous-step,previous+step)-root[1],-.16,.24);
     }
     // Track the source height. Clearance and leg corrections must not
     // accumulate into the next sample under a low ceiling.
