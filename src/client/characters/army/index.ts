@@ -442,7 +442,7 @@ export class Army implements ClientModule {
       else m.sample(v, i, v, i, 1, dt, true);
       if (m.flags & 8 && m.unit !== 10) m.hooves(ctx.world, dt, fresh || ((this.frame + id) & 3) === 0 && m.distance < 60);
       m.seen = this.frame;
-      if (c && !m.alive) this.falls.ride(m, ctx);
+      if (c && !m.alive) this.falls.ride(m, ctx, dt);
       if (m.ride?.gone) continue;
       if (m.dying && !m.alive) {
         if (m.physics || (m.frozen && !m.dying.sleeping)) {

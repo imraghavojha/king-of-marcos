@@ -6,7 +6,7 @@ import { PartFlag } from './outfit.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import type { Crowd } from './crowd.ts';
 import { BONES } from './data.ts';
-import type { Man } from './march.ts';
+import type { Man, Ride } from './march.ts';
 import { bone, quaternions, Rig, vectors } from './rig.ts';
 
 // Joint centres with frictional ground contacts. The diagonal links keep the ribcage and pelvis rigid.
@@ -335,6 +335,18 @@ class Fall {
   }
 }
 
+/** The body where it is drawn: his chest, or the place his prepared pose is worked out from. */
+const lies = (m: Man): Vec3 | undefined => (m.ride?.bones ? [m.chest[0], m.chest[1], m.chest[2]] : m.dying && [m.dying.x, m.dying.y, m.dying.z]);
+/**
+ * Does he lie apart from where the game has him, and not on the same moving piece? A truck threw him off, and the game's man rides on with it.
+ * How high he lies over the floor says nothing: bodies pile up, and none of them ever rests on a truck, for the solver knows none.
+ */
+export function strayed(m: Man, ctx: ClientContext) {
+  const at = lies(m), [x, y, z] = m.position;
+  if (!at || Math.hypot(at[0] - x, at[2] - z) < 4) return false;
+  const course = ctx.level!.world.course!, on = (p: Vec3) => course.under([p[0], floorAt(ctx, p[0], p[1] + 0.1, p[2]), p[2]], course.now), piece = on(at);
+  return piece < 0 || !course.moving(piece) || on([x, y, z]) !== piece;
+}
 /** Fixed-cost client-only particles. Sleeping poses remain in both halves of the shared GPU palette. */
 export class Falls {
   readonly rig: Rig;
@@ -443,7 +455,7 @@ export class Falls {
    * The simulation carries the dead on ground that moves and lets them fall when it is gone. A body at rest follows by as much as
    * its place there has changed, without turning. Call it right after Man.sample, while m.position is still that place.
    */
-  ride(m: Man, ctx: ClientContext) {
+  ride(m: Man, ctx: ClientContext, dt = 1 / 60) {
     if (m.alive || m.physics || !ctx.level?.world.course) return;
     if (!m.ride) {
       if (!m.frozen && !m.dying?.sleeping) return;
@@ -453,6 +465,15 @@ export class Falls {
       [x, y, z] = m.position;
     if (!r.at) {
       r.at = [x, y, z];
+      const at = lies(m);
+      if (at) r.high = at[1] - floorAt(ctx, at[0], at[1] + 0.1, at[2]);
+      r.tick = ctx.level.world.course.now;
+      return;
+    }
+    // Apart from the game's man only the floor he lies on carries him, and what he lay on may be gone.
+    if (r.rides === false) {
+      r.at = [x, y, z];
+      this.apart(m, r, ctx, dt);
       return;
     }
     const dx = x - r.at[0],
@@ -462,6 +483,13 @@ export class Falls {
       // One more upload after the last move, so that neither half of the palette keeps an older place.
       if (r.moving && r.bones) this.riders.push(m);
       r.moving = false;
+      r.tick = ctx.level.world.course.now;
+      return;
+    }
+    // Asked once, at the first move: a truck that comes past him later does not pick him up.
+    if (!(r.rides ??= !strayed(m, ctx))) {
+      r.at = [x, y, z];
+      this.apart(m, r, ctx, dt);
       return;
     }
     r.at[0] = x;
@@ -474,6 +502,32 @@ export class Falls {
       ground = low ? floorAt(ctx, (r.bones ? m.chest[0] : m.dying!.x) + dx, y + 0.5, (r.bones ? m.chest[2] : m.dying!.z) + dz) : y;
     r.gone = y < floorAt(ctx, x, y + 0.5, z) - 1;
     if (!r.gone && low) dy = Math.max(dy, ground - from);
+    this.shift(m, r, dx, dy, dz);
+  }
+  /** He goes with the piece he lies on. If nothing has been under him for four pictures, he falls to the next floor, and keeps the height he came to rest at: on the ground or on others. */
+  private apart(m: Man, r: Ride, ctx: ClientContext, dt: number) {
+    const at = lies(m)!, course = ctx.level!.world.course!, high = r.high ?? 0, since = r.tick ?? course.now, was = r.moving;
+    r.tick = course.now;
+    r.moving = false;
+    if (since !== course.now) {
+      const i = course.under([at[0], at[1] - high, at[2]], since), to: Vec3 = [...at];
+      if (i >= 0 && course.carry(i, to, course.now, since) && Math.hypot(to[0] - at[0], to[1] - at[1], to[2] - at[2]) > 1e-4) {
+        r.moving = true;
+        this.shift(m, r, to[0] - at[0], to[1] - at[1], to[2] - at[2]);
+        at.splice(0, 3, ...to);
+      }
+    }
+    const gap = at[1] - floorAt(ctx, at[0], at[1] + 0.1, at[2]) - high;
+    if (!Number.isFinite(gap) || gap < (r.falls ? 0.005 : 0.3)) r.falls = r.empty = 0;
+    else if ((r.empty = (r.empty ?? 0) + 1) >= 4) {
+      r.falls = (r.falls ?? 0) + 9.8 * dt;
+      r.moving = true;
+      this.shift(m, r, 0, -Math.min(gap, r.falls * dt), 0);
+    }
+    // One more upload after the last move, as above.
+    if (was && !r.moving && r.bones) this.riders.push(m);
+  }
+  private shift(m: Man, r: Ride, dx: number, dy: number, dz: number) {
     if (r.bones) {
       for (const p of [m.head, m.chest]) {
         p[0] += dx;

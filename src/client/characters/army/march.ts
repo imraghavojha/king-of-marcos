@@ -67,6 +67,13 @@ export interface Ride {
   moving: boolean;
   /** Fallen out of the world. */
   gone: boolean;
+  /** He goes where the game's man goes. Not if he lies apart from him: a truck threw him off. */
+  rides?: boolean;
+  /** Apart from him: metres his body lay above the floor when it came to rest, how fast it falls since that is gone, for how many pictures there was nothing, and the tick up to which his floor has carried him. */
+  high?: number;
+  falls?: number;
+  empty?: number;
+  tick?: number;
 }
 
 /** Metres from the middle of a horse to its front and its hind hooves. */
