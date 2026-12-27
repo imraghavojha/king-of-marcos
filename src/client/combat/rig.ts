@@ -112,8 +112,9 @@ export class Rig {
     fx.report(e);
     this.fired.push(e);
     this.brace.shot(w,this.low,this.aiming,this.pace);
-    // The hands read the gun before combat's own update. Moving it now puts the kick of gun, hands and camera in one frame.
-    this.recoil(0);
+    // A lined-up flash keeps the transform the hands just solved.
+    // Other poses still read the kick before combat's own update.
+    if (!this.mount?.userData.line?.weapon) this.recoil(0);
   }
 
   /** How far the hand is with bolt, pump or lever after a shot, 0 to 1 and back. Self-loading guns: 0. */
@@ -126,11 +127,12 @@ export class Rig {
   // Players draw before combat. Sample the same recoil and moving part at
   // the age combat will draw, without advancing the clock a second time.
   private stroke(w:WeaponId,dt:number) {
-    if(w!==this.weapon||!manual(w))return;
+    if(w!==this.weapon)return;
     // A snapshot (including a shot) can arrive on a zero-time redraw.
     // Keep the last displayed action while the skeleton is frozen.
     const age=dt>0?this.age:this.drawnAge;
-    this.recoil(age);
+    if(dt>0)this.recoil(age);
+    if(!manual(w))return;
     const k=this.working(age),v=this.v.set(0,0,0);
     const end=CYCLE+duration(w);
     if(age<end+CYCLE) {
@@ -163,7 +165,8 @@ export class Rig {
   /** Gun in the hands `t` seconds after the shot. */
   private recoil(t:number) {
     const w=this.weapon,feel=SIGNATURES[w],h=this.heft.at;
-    const phase=t/feel.recovery,kick=kickCurve(t,feel.recovery)*(1+this.carried),shove=shoveCurve(t,feel.recovery*.7)*(1+this.carried);
+    const start=this.mount?.userData.line?.weapon ? unit(t/Math.min(.05,feel.recovery*.22)) : 1;
+    const phase=t/feel.recovery,kick=start*kickCurve(t,feel.recovery)*(1+this.carried),shove=start*shoveCurve(t,feel.recovery*.7)*(1+this.carried);
     // A stock turns about the shoulder, a pistol about the wrist: what lifts the muzzle lifts the hands too. Then the hand that works
     // the action rocks the gun against the other.
     const turn=Math.sin(feel.rise*kick)*(SHORT.has(w)?.1:.17),rock=this.working(t);
@@ -209,7 +212,7 @@ export class Rig {
   reset(){
     this.search=this.rounds=this.seed=this.heat=this.wisp=this.breath=this.carried=0;
     this.fired.length=0;
-    this.age=10;this.eject=-1;this.mount=undefined;
+    this.age=this.drawnAge=10;this.eject=-1;this.mount=undefined;
     this.root.rotation.set(0,0,0);this.root.position.set(0,0,0);
     this.heft.reset();this.load.reset();this.brace.reset();this.pulled=this.fresh=false;
     this.leave=1;this.leaving.clear();this.seen=false;
@@ -299,8 +302,12 @@ export class Rig {
     // An empty gun is held to be looked at, until somebody does something about it.
     if(empty&&!p.reloading&&t>.16){this.goal[0]+=.05;this.goal[2]+=.2;this.goal[4]-=.02;}
     this.heft.update(dt,this.goal);
-    if(dt>0||!manual(w))this.drawnAge=t;
-    this.recoil(this.drawnAge);
+    // The mover sampled the gun before the hands were posed. Keep that
+    // transform for this picture, including the first flash. Recoil and
+    // the next step of the draw spring belong to the next arm sample.
+    const posed=this.mount?.userData.line?.weapon===w;
+    if(dt>0||!posed)this.drawnAge=t;
+    if(!posed)this.recoil(t);
     seatGrip(this.mount,w,group,this.root,this.v);
     // Slides and bolts are already back on the frame of the shot. Nothing that quick can be seen starting.
     const travel=t<.03?1:Math.max(0,1-(t-.03)/.055);

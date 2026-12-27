@@ -1,3 +1,5 @@
+import { Group } from 'three/webgpu';
+import { ShotQueue } from '../../combat/fire-line.ts';
 import { packWish } from '../../../shared/gait.ts';
 import { Contact } from './contact.ts';
 import { rotate } from '../players/maths.ts';
@@ -5,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { newMotion, stepMovement } from '../../../shared/movement.ts';
-import { Button, type PlayerState } from '../../../shared/types.ts';
+import { Button, type SimEvent, type PlayerState } from '../../../shared/types.ts';
 import { Animator, type Shown } from '../players/animator.ts';
 import { grips, type Motion, type Clip } from '../players/data.ts';
 import { Pose, Rig } from '../players/skeleton.ts';
@@ -618,4 +620,66 @@ test('a sliding fore-end moves the support wrist and a moving bolt leaves the st
       }
     }
   }
+});
+
+test('a hip shot waits for the shoulder, then stays ready for the next shot', { skip }, () => {
+  for (const fps of [20,60,120]) for (const weapon of ['pumpShotgun','carbine','pistol','beltFed'] as const) {
+    const {a,s} = fixture(), dt = 1/fps;
+    s.state.weapon = weapon;
+    const mount = new Group(), line = a.mover!.line, queue = new ShotQueue();
+    mount.name = 'weaponMount:3';
+    mount.userData.line = line;
+    const gun = { position:new Float32Array(3), quaternion:Float32Array.of(0,0,0,1) };
+    const step = (h: number) => a.update(h,s,null,gun);
+    for (let i=0;i<fps;i++) step(dt);
+    const shot: SimEvent = {type:'shot', shooter:3, weapon, direction:[0,0,-1], origin:[0,1,0], seed:7};
+    const hit: SimEvent = {type:'playerHurt', player:0, from:[0,0,0], amount:10};
+    assert.deepEqual(queue.collect([shot,hit],mount),[hit]);
+    step(0);
+    assert.equal(queue.release(0)?.length,0);
+    let elapsed = 0;
+    while (elapsed<.08) {
+      step(dt);
+      elapsed+=dt;
+      if (queue.release(dt)?.length) break;
+    }
+    assert.ok(elapsed<=.08 && line.matches([0,0,-1]),`${weapon} at ${fps} Hz after ${elapsed}`);
+    a.shot(.03);
+    for (let i=0;i<fps*2;i++) {
+      step(dt);
+      assert.ok(line.direction[1]>=-Math.sin(Math.PI/18));
+    }
+    assert.deepEqual(queue.collect([shot],mount),[]);
+    step(0);
+    assert.deepEqual(queue.release(0),[shot]);
+    for (let i=0;i<fps;i++) {
+      step(dt);
+      assert.ok(line.direction[1]>=-Math.sin(Math.PI/9));
+    }
+    for (let i=0;i<fps;i++) step(dt);
+    assert.ok(line.direction[1]<-Math.sin(Math.PI/9));
+    queue.collect([shot],mount);
+    queue.reset();
+    assert.equal(line.target,null);
+    assert.equal(queue.release(1),undefined);
+  }
+});
+
+test('a threat keeps the muzzle high and a hit buys three seconds after it leaves', {skip}, () => {
+  const {a,s} = fixture(), line=a.mover!.line;
+  const gun = { position:new Float32Array(3), quaternion:Float32Array.of(0,0,0,1) };
+  const draw = () => {
+    a.update(1/60,s,null,gun);
+    return -Math.asin(line.direction[1])*180/Math.PI;
+  };
+  for (let i=0;i<60;i++) draw();
+  assert.ok(draw()>20);
+  line.near = true;
+  for (let i=0;i<5;i++) draw();
+  for (let i=0;i<175;i++) assert.ok(draw()<=20);
+  a.hit(0,10);
+  line.near = false;
+  for (let i=0;i<180;i++) assert.ok(draw()<=20);
+  for (let i=0;i<40;i++) draw();
+  assert.ok(draw()>20);
 });

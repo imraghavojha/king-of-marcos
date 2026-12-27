@@ -92,6 +92,7 @@ export class Body {
     this.id = id; this.rig = rig; this.flesh = new Hook(id, rig); this.character = state.character; this.animator = new Animator(rig); this.materials = personMaterials(shared, person, ctx.tier);
     this.shown = { state, position: [...state.position], yaw: state.yaw, pitch: state.pitch, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: true, cold: false, friend: null, watched: false };
     this.group.name = `player:${id}`; this.group.userData.beam = () => this.animator.stunts.beam; this.mount.name = `weaponMount:${id}`;
+    this.mount.userData.line = this.animator.mover?.line;
     this.dress(person, wardrobe.look, ctx);
     ctx.scene.add(this.group, this.mount);
   }
@@ -199,6 +200,18 @@ export class Body {
     if (this.gun) {
       this.gunMotion.stroke = a.mover && !p.reloading ? this.gun.userData.stroke?.(p.weapon,dt) : undefined;
       this.gun.position.toArray(this.gunMotion.position); this.gun.quaternion.toArray(this.gunMotion.quaternion); this.gunMotion.body = this.gun.userData.body; this.gunMotion.load = this.gun.userData.load;
+    }
+    if (a.mover) {
+      const line = a.mover.line, soldiers = ctx.snapshot?.soldiers;
+      line.near = false;
+      if (soldiers && !p.aiming && !p.unarmed && !s.lowered) {
+        const [x,y,z] = s.position, dx = -Math.sin(s.yaw), dz = -Math.cos(s.yaw);
+        for (let i=0;i<soldiers.count;i++) {
+          const rx=soldiers.x[i]-x, rz=soldiers.z[i]-z;
+          if (rx*rx+rz*rz>225 || rx*dx+rz*dz<=0 || soldiers.anim[i]===DEATH) continue;
+          if (rx*rx+rz*rz+(soldiers.y[i]-y)**2<=225) { line.near=true; break; }
+        }
+      }
     }
     a.scripted = !!ctx.film?.active;
     const physical = this.flesh.body;

@@ -1,3 +1,4 @@
+import { FireLine } from '../../combat/fire-line.ts';
 import { Turn } from './turn.ts';
 import { Clearance } from './clearance.ts';
 import { Limits } from './limits.ts';
@@ -16,6 +17,7 @@ export class Mover {
   private rig: Rig;
   private query = new Query();
   private space = new Clearance();
+  readonly line = new FireLine();
   private arms = new Arms();
   private next = new Pose();
   private sample = new Pose();
@@ -71,6 +73,8 @@ export class Mover {
   }
 
   reset() {
+    this.line.weapon = this.line.target = null;
+    this.arms = new Arms();
     this.driftTime = 0;
     this.stepping.reset(); this.elevation = NaN; this.fresh = true; this.handoff = this.kneel = 0; this.active = false; this.debt = 0; this.cadence = 1/60;
     this.impact = -1; this.masked = false; this.upperWeight = 0;
@@ -78,6 +82,7 @@ export class Mover {
   }
 
   hit(amount: number, from = 0) {
+    this.arms.alert = 3;
     this.hitFrom = from;
     this.hurt = .28;
     this.hard = amount >= 25;
@@ -216,7 +221,7 @@ export class Mover {
     if (!a.scripted && !a.deck.on)
       this.limits.solve(this.rig, a.pose, a.yaw, h, !!p.aiming);
     else this.rig.solve(a.pose);
-    if (use && !this.masked && !crossing && this.upperWeight <= .001 && gun?.stroke)
+    if (use && !this.masked && !crossing && this.upperWeight <= .001 && gun)
       this.arms.seat(a.pose,a.mountQuaternion);
     if (use && !this.stepping.active) {
       this.left.plant(a.pose,s.position);
@@ -472,7 +477,7 @@ export class Mover {
       qaxis(next.q,0,-Math.cos(this.hitFrom),0,Math.sin(this.hitFrom),weight*(this.hard ? .13 : .072));
       qmul(pose.local,4,next.q,0,pose.local,4);
     }
-    if (!this.masked) this.arms.update(dt, rig, pose, s, this.yaw, a.firing, a.mountPosition, a.mountQuaternion, gun, world);
+    if (!this.masked) this.arms.update(dt, rig, pose, s, this.yaw, a.shotAge, this.line, a.mountPosition, a.mountQuaternion, gun, world);
     this.upperWeight = ease(this.upperWeight,this.masked ? 1 : 0,26,dt);
     if (this.upperWeight > .001) {
       for (let i=4;i<80;i+=4) qblend(pose.local,i,pose.local,i,this.upper.local,i,this.upperWeight*(i<24 ? .32 : 1));

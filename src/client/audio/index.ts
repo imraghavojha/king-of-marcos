@@ -36,7 +36,8 @@ export function create(): ClientModule {
       void import('../world/buildings/debris.ts').then((debris) => { debris.knocks.add(opened.touch.knock); }, () => {});
       void import('../stage/lines.ts').then((stage) => { stage.onStageLine((line) => opened.cues.staged(line)); stage.onStageCut((line) => { if (line) opened.cues.silenced(line); }); stage.onStageSound((sound) => opened.film.hear(sound)); }, () => {});
     },
-    events(events) { scene?.events(events); },
+    events(events, _ctx, shown=events) { scene?.events(shown); },
+    fired(shots) { scene?.events(shots); },
     update(dt) {
       if (scene && !scene.touch.linked && shown) { const moments = combat(shown)?.fx?.moments; if (moments) { moments.add(scene.touch.moment); scene.touch.linked = true; } }
       scene?.update(dt);

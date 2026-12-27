@@ -1,3 +1,4 @@
+import type { FireLine } from '../../combat/fire-line.ts';
 import { offHand, type Reach } from '../../combat/handling.ts';
 import { Quaternion, Vector3 } from 'three/webgpu';
 import type { World } from '../../../sim/world.ts';
@@ -16,7 +17,9 @@ const v = new Float32Array(3), origin = new Float32Array(3), muzzle = new Float3
 const reach = new Vector3(), collar = new Vector3(), base = new Vector3(), pull = new Quaternion();
 export class Arms {
   private loading: Reach = { at:[0,0,0], reach:0 };
+  alert = 0;
   private aim = 0;
+  private sprint = 0;
   private span = new Vector3();
   private shove = new Float32Array(3);
   private yaw = 0;
@@ -35,7 +38,7 @@ export class Arms {
     qmul(gun,0,q,0,gun,0);
   }
 
-  update(dt: number, rig: Rig, pose: Pose, s: Shown, yaw: number, firing: boolean,
+  update(dt: number, rig: Rig, pose: Pose, s: Shown, yaw: number, shotAge: number, line: FireLine,
     at: Flat, gun: Flat, motion: GunMotion | null, world: World | null) {
     const { state: p } = s, { local, p: joints } = pose, side = s.shoulder;
     const held = rig.grips[p.weapon], hold = HOLDS[p.weapon];
@@ -43,14 +46,28 @@ export class Arms {
     const clock = motion?.load;
     if (clock) { clock.step(p,dt); clock.moved = true; }
     const hand = clock?.open ? offHand(p.weapon,clock,this.loading) : null;
-    // Give both elbows time to bring a long, two-handed action up
-    // through the kick. A sudden lift leaves the support arm behind.
-    const cycling = !!motion?.stroke;
-    const target = armed && !p.reloading && (p.aiming || firing) ? 1 : 0;
-    const aim = this.aim = cycling ? this.aim+clamp(target-this.aim,-dt/.2,dt/.23) : ease(this.aim,target,20,dt);
-    this.yaw = ease(this.yaw, clamp(wrap(s.yaw-yaw), -.56, .56), 16, dt);
-    this.pitch = ease(this.pitch, clamp(s.pitch, -1.05, 1.05), 18, dt);
-    const look = this.yaw * aim, pitch = this.pitch * aim;
+    const gunner = hold.kind !== 'hand' && hold.kind !== 'pole';
+    const firing = !!line.target || shotAge < .24;
+    this.alert = Math.max(0,this.alert-dt);
+    line.sprint = Math.hypot(p.velocity[0],p.velocity[2])>4.2 && !firing && !p.aiming;
+    const leaving = this.sprint>0;
+    this.sprint = clamp(this.sprint + (line.sprint ? dt/.18 : -dt/.135));
+    const high = line.near || this.alert>0 || (shotAge>=.24 && shotAge<3);
+    const ready = line.target || shotAge<2 || p.aiming;
+    const target = !armed || p.reloading || line.sprint ? 0 :
+      gunner ? (ready ? 1 : high ? .42 : 0) : +(p.aiming || firing);
+    // Lower to the alert carry over half a second. A sprint keeps its
+    // own carry and has a longer return to the shoulder.
+    const lower = target === .42 ? .58 : 1;
+    // Uphill, cover the longer arc before the next slow draw.
+    const raise = leaving ? .135 : mix(.065,.058,clamp((line.target?.[1] ?? 0)/.28));
+    const aim = this.aim = gunner ? this.aim+clamp(target-this.aim,-lower*dt/.5,dt/raise) :
+      ease(this.aim,target,20,dt);
+    const d = line.target;
+    const by = wrap((d ? Math.atan2(-d[0],-d[2]) : s.yaw)-yaw);
+    this.yaw = d ? by : ease(this.yaw, clamp(by,-.56,.56), 16, dt);
+    this.pitch = d ? Math.asin(clamp(d[1],-1,1)) : ease(this.pitch, clamp(s.pitch, -1.05, 1.05), 18, dt);
+    const look = this.yaw * aim, pitch = this.pitch * (gunner && high ? 1 : aim);
     if (aim > .001) {
       // Aim relative to the photographed twist, keeping the pelvis and
       // shoulders within their shared range even on a sudden direction change.
@@ -90,13 +107,19 @@ export class Arms {
     if (armed) {
       const carry = hold.rest;
       qeuler(yawQ, 0, look, pitch, 0);
-      qeuler(q, 0, side*(carry.yaw ?? 0)*(1-aim), (carry.pitch ?? 0)*(1-aim), side*(carry.roll ?? 0)*(1-aim));
+      const run = gunner ? this.sprint : 1;
+      qeuler(q,0,side*mix(.16,carry.yaw ?? 0,run)*(1-aim),
+        mix(-.44,carry.pitch ?? 0,run)*(1-aim),side*mix(.08,carry.roll ?? 0,run)*(1-aim));
       qmul(gun, 0, yawQ, 0, q, 0);
       for (let i = 0; i < 3; i++) v[i] = mix(carry.at[i], hold.aim.at[i], aim);
-      if (hold.kind === 'long' || hold.kind === 'heavy') {
-        v[2] += cycling ? mix(.12,.05,aim) : mix(.064,.026,aim);
-        v[1] += .025*(1-aim);
+      if (gunner) {
+        const short = hold.kind === 'short';
+        v[1] = mix(mix(-.09,carry.at[1]+(short?0:.025),run),hold.aim.at[1],aim);
+        v[2] = mix(mix(short?-.36:-.17,carry.at[2]+(short?0:.064),run),hold.aim.at[2]+(short?.04:.05),aim);
       }
+      // The belt-fed gun's support is 45 cm ahead of the receiver.
+      // Centre its weight between the shoulders to leave room for both elbows.
+      if (p.weapon === 'beltFed') v[0] = -.045;
       rotate(at, 0, yawQ, 0, side*v[0], v[1], v[2]);
       for (let i = 0; i < 3; i++) at[i] += (joints[21+i]+joints[42+i])/2;
       const c = Math.cos(yaw), sn = Math.sin(yaw);
@@ -113,10 +136,22 @@ export class Arms {
         // Absorb translation together. Both wrists still see the full
         // recoil rotation and the moving grip on this picture.
         const push = motion.position;
-        for (let i=0;i<3;i++) this.shove[i] = cycling ? ease(this.shove[i],push[i],14,dt) : push[i];
+        for (let i=0;i<3;i++) this.shove[i] = gunner ? ease(this.shove[i],push[i],14,dt) : push[i];
         rotate(origin, 0, gun, 0, this.shove[0],this.shove[1],this.shove[2]);
       } else { gripQ.set(gun); origin.fill(0); }
       for (let i = 0; i < 3; i++) origin[i] += at[i];
+      // A long fore-end can outrun a straight support arm. Bring the
+      // whole gun back before either arm reaches for its grip.
+      if (gunner && held.support && !hand) {
+        const S = side===1 ? 'L' : 'R', t=held.support[S].p;
+        rotate(v,0,gripQ,0,t[0],t[1],t[2]+(hold.cycle==='pump' ? motion?.stroke?.[2] ?? 0 : 0));
+        reach.fromArray(origin).add(base.fromArray(v)).sub(collar.fromArray(joints,S==='L'?21:42));
+        const extra=reach.length()-rig.length['upper'+S]-rig.length['fore'+S]-.015;
+        if(extra>0) {
+          reach.setLength(extra);
+          origin[0]-=reach.x; origin[1]-=reach.y; origin[2]-=reach.z;
+        }
+      }
     } else {
       this.clear.forget();
       at[0] = -.18; at[1] = joints[10]; at[2] = .24;
@@ -137,14 +172,14 @@ export class Arms {
           const u = motion.stroke;
           rotate(v,0,gripQ,0,t[0]+u[0],t[1]+u[1],t[2]+u[2]);
         } else rotate(v, 0, gripQ, 0, t[0],t[1],t[2]);
-        if (motion?.stroke && !hand && held.support)
+        if (gunner && motion && !hand && held.support)
           this.span.addScaledVector(base.fromArray(v),sign);
         // A reach starts at the collar. Protract it when the wrist target
         // would fully straighten the elbow. The weapon transform stays fixed.
         const start = wrist-2, clav = start-1;
         reach.set(origin[0]+v[0]-joints[start*3], origin[1]+v[1]-joints[start*3+1], origin[2]+v[2]-joints[start*3+2]);
         // Keep the supporting shoulder forward through the whole stroke.
-        const extra = cycling && sign !== side ? .045 :
+        const extra = gunner && sign !== side ? .045 :
           reach.length()-rig.length['upper'+S]-rig.length['fore'+S]+.028;
         if (extra > 0) {
           collar.fromArray(joints,start*3).sub(base.fromArray(joints,clav*3));

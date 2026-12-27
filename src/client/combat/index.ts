@@ -143,7 +143,10 @@ export class Combat implements ClientModule {
   }
 
   private readonly delayed:{event:SimEvent;hit:Strike}[]=[];
-  events(batch:SimEvent[]) {
+  fired(shots:EventOf<'shot'>[]) {
+    for (const shot of shots) this.handle(shot);
+  }
+  events(batch:SimEvent[],_ctx?:ClientContext,shown=batch) {
     if(this.range)return;
     const state=prediction(this.ctx), hits=strikes(batch,this.ctx);
     for(let i=0;i<batch.length;i++){
@@ -155,6 +158,12 @@ export class Combat implements ClientModule {
         continue;
       }
       if(!state.driven&&e.type==='shot'&&state.consume(this.ctx,e))continue;
+      // The impact still needs its shooter's identity, seed and direction
+      // on the host tick. Only the gun and its report wait for the hands.
+      if(e.type==='shot' && shown!==batch && !shown.includes(e)) {
+        this.confirm(e);
+        continue;
+      }
       const contact=e.type==='impact' && next?.type==='soldierHit' && next.position[0]===e.position[0]
         && next.position[1]===e.position[1] && next.position[2]===e.position[2] ? next : undefined;
       this.handle(e,contact);

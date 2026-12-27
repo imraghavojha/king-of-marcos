@@ -18,10 +18,13 @@ export function create(): ClientModule & { army: Army } {
       if (load && !(ctx.params.has('army') && ctx.params.has('only') && !ctx.params.has('play'))) player = (await load()).create();
       await Promise.all([army.init(ctx), player?.init(ctx)]);
     },
-    events(events, ctx) {
+    events(events, ctx, shown=events) {
       explosions(ctx, events);
       army.events(events, ctx);
-      player?.events?.(events, ctx);
+      player?.events?.(shown, ctx);
+    },
+    fired(shots, ctx) {
+      player?.events?.(shots, ctx);
     },
     update(dt, ctx) {
       army.update(dt, ctx);

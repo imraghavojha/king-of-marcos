@@ -1,3 +1,4 @@
+import { ShotQueue } from '../combat/fire-line.ts';
 import * as THREE from 'three/webgpu';
 import { localTape } from './tape.ts';
 import { quantizeInput } from '../../shared/codec.ts';
@@ -138,6 +139,7 @@ export async function run(params: URLSearchParams) {
 
     let rewound = false, snapshotTime = 0, seq = 0, paused = false, waiting = !testing || preroll, over = false;
     let pending: SimEvent[] = [];
+    const shots = new ShotQueue();
     const turns = new Turns(), acts = new Set(level?.mission.acts?.map((a) => a.id));
     let inFlight = 0, skippedTime = 0;
     /** The time of day the mission wants. A change of up to an hour and a half is a change of light, not a cut. */
@@ -165,7 +167,7 @@ export async function run(params: URLSearchParams) {
     for (const [i, module] of modules.entries()) { await module.init(ctx); initialized = (i + 1) / modules.length; progress(); }
     await foreground;
     const drawBodies = params.get('debug') === 'bodies' ? debugBodies(ctx) : null;
-    const reset = (broken: Record<number, number[]>) => { if (mirror) mirror.reset(broken); else if (level) resetWorld(level.world, broken); pending = []; turns.reset(); view.resetImpacts(); if (ctx.local) delete ctx.local.down; rewound = true; lit = false; for (const module of modules) module.reset?.(broken, ctx); };
+    const reset = (broken: Record<number, number[]>) => { if (mirror) mirror.reset(broken); else if (level) resetWorld(level.world, broken); pending = []; shots.reset(); turns.reset(); view.resetImpacts(); if (ctx.local) delete ctx.local.down; rewound = true; lit = false; for (const module of modules) module.reset?.(broken, ctx); };
     solo?.onReset(reset);
     // A new mission means a different part of town. Reloading is quick because everything is already on this machine.
     net?.onStart((s) => { if (s.mission === missionId) reset(s.broken); else location.reload(); });
@@ -352,7 +354,11 @@ export async function run(params: URLSearchParams) {
       const events = ctx.snapshot && level ? turns.pass(pending, ctx.snapshot.tick * TICK_DT, level.mission.id, acts) : pending;
       pending = [];
       if (net && ctx.snapshot) away.look(ctx.snapshot, net.roster);
-      if (events.length) { react(events); for (const module of modules) module.events?.(events, ctx); }
+      if (events.length) {
+        const shown = shots.collect(events,ctx.scene);
+        react(shown);
+        for (const module of modules) module.events?.(events,ctx,shown);
+      }
       const me = predictor.current;
       if (playing && me) {
         const seen = carry.show(dt, mirror ? mirror.show(dt, stepper.alpha, net, ctx.previous, ctx.snapshot, ctx.alpha) : predictor.show(dt, stepper.alpha), me.vehicle === null ? me.position : null, view, ctx.world, breach()), position = seen.at;
@@ -387,7 +393,16 @@ export async function run(params: URLSearchParams) {
       const visualDt = Math.min(0.1, dt + skippedTime);
       follow(visualDt);
       skippedTime = 0;
-      for (const module of modules) module.update?.(visualDt, ctx);
+      for (const module of modules) {
+        module.update?.(visualDt, ctx);
+        if (module.name === 'characters') {
+          const fired = shots.release(visualDt);
+          if (fired?.length) {
+            react(fired);
+            for (const listener of modules) listener.fired?.(fired,ctx);
+          }
+        }
+      }
       if (ctx.draw) ctx.draw(); else renderer.render(ctx.scene, ctx.camera);
       if (!waiting) tape?.picture(now, ctx.local?.position, view.yaw, view.pitch, ctx.camera.fov);
       lab?.drawn(real * 1000, performance.now() - now);

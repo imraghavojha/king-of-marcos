@@ -119,7 +119,11 @@ export interface ClientModule {
   readonly settled?: boolean | ((ctx: ClientContext) => boolean);
   /** Runs every frame in the order modules are listed in core/modules.ts. */
   update?(dt: number, ctx: ClientContext): void;
-  events?(events: SimEvent[], ctx: ClientContext): void;
+  /** The original batch retains shot and impact ordering. Shown omits
+   * shots whose muzzle is still coming up. */
+  events?(events: SimEvent[], ctx: ClientContext, shown?: SimEvent[]): void;
+  /** Presentation only. These shots were already in the original batch. */
+  fired?(shots: Extract<SimEvent,{type:'shot'}>[], ctx: ClientContext): void;
   /** Back to a checkpoint or into a running mission. Every wall stands except the panels listed by building id. Drop bodies, debris and marks. */
   reset?(broken: Record<number, number[]>, ctx: ClientContext): void;
   resize?(width: number, height: number, ctx: ClientContext): void;

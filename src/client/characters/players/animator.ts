@@ -215,7 +215,8 @@ export class Animator {
   private seen: World | null = null; /** The player holds a key to go somewhere. */ private wants = false;
   readonly reaction = new Reaction();
   private afterRise = 0;
-  get firing() { return this.sinceShot < 0.24; }
+  get shotAge() { return this.sinceShot; }
+  get firing() { return this.sinceShot < 0.24 || !!this.mover?.line.target; }
   readonly peril = new Peril(); private readonly danger_: Danger = { heat: 0, heatAt: 0, chased: false, chaseAt: 0, chaseUp: 0, quake: 0, runs: false, free: false };
   /** He bows a little while he turns on the spot, see Body. */ private readonly stoop = { tip: 0, turn: 0, roll: 0 };
   /** What goes through him before he can think, see motion/shock.ts. */ readonly shock = new Shock();
@@ -266,7 +267,7 @@ export class Animator {
   private risen = false;
   /** Which way he faces while he gets up, radians: the way he lay. When he stands he turns with steps, like anybody who looks round. */ holds: number | null = null; private held = 0; private fresh_ = 0;
   gotUp() { this.risen = true; if (this.act?.clip.name === 'getUp') this.act = null; }
-  reset() { this.mover?.reset(); this.started = false; this.act = null; this.gesture = null; this.hurt = 0; }
+  reset() { this.mover?.reset(); this.started = false; this.act = null; this.gesture = null; this.hurt = 0; this.sinceShot = 10; }
   /** Call when the pose is about to jump. The jump is measured on the next frame and faded over `settle`. */
   private span = 0.2;
   private jolt(seconds: number) { this.fresh = true; this.absorb = true; this.span = seconds; }
@@ -275,6 +276,7 @@ export class Animator {
    * fade in here ever sees a longer one, so a slow machine shows the same man less often and not another one. See motion/span.ts. */
   update(dt: number, s: Shown, world: World | null, gunMotion: GunMotion | null) {
     this.socket.weapon = '';
+    if (this.mover) this.mover.line.weapon = null;
     if (!this.mover) return this.legacy(dt, s, world, gunMotion);
     const m = this.mover;
     // A shot can arrive with a new snapshot on a paused frame. Keep the
@@ -349,6 +351,12 @@ export class Animator {
     } else v1.set(h);
     rotate(v2,0,turn,0,v1[0],v1[1],v1[2]);
     this.socket.weapon = p.weapon;
+    const line = this.mover?.line;
+    if (line && motion && !follow && !p.reloading && HOLDS[p.weapon].kind !== 'hand' && HOLDS[p.weapon].kind !== 'pole') {
+      line.weapon = p.weapon;
+      qmul(q1,0,turn,0,motion.quaternion,0);
+      rotate(line.direction,0,q1,0,0,0,-1);
+    }
     for (let k=0;k<3;k++) {
       this.socket.wrist[k] = s.position[k]+v0[k];
       at[k] = this.socket.wrist[k]-v2[k];
