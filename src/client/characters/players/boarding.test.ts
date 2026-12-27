@@ -37,3 +37,20 @@ test('rising at the wheel stays over the same deck planks', () => {
     last.copy(hip);
   }
 });
+
+test('the pickup driver can reach the top of the open door before his hip crosses the sill', () => {
+  const route = new Doorway(), spec = SPECS.pickup;
+  for (const i of [0, 1]) {
+    const seat = spec.seats[i], side = i ? 1 : -1;
+    assert.ok(route.plan(new Vector3(2 * side, 0.92, 0.2), seat, spec.size[0], spec.size[2], false));
+    const at = route.at(route.approach / route.length, new Vector3());
+    // Pickup front door, in body space. The arm reaches the padded inner trim.
+    const shoulder = at.add(new Vector3(0.19 * side, 0.47, -0.09));
+    const edge = new Vector3(0.9618 * side, 1.22, -0.865);
+    const along = new Vector3(Math.sin(1.05) * side, 0, Math.cos(1.05));
+    const grip = new Vector3();
+    route.grip([0.9618 * side, 0.7, -0.865], [0, side, 0], 1.05, shoulder, grip);
+    assert.ok(grip.distanceTo(edge.addScaledVector(along, Math.min(1.04, along.dot(shoulder.clone().sub(edge))))) < 0.001);
+    assert.ok(shoulder.distanceTo(grip) < 0.64, `hand too far from door: ${shoulder.distanceTo(grip)}`);
+  }
+});

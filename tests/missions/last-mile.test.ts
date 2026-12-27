@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { handling } from '../../src/shared/vehicle.ts';
+import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
 import { Game } from '../../src/sim/index.ts';
 import { addVehicle, enter, exit } from '../../src/sim/vehicles.ts';
 import { anim, unit } from '../../src/sim/state.ts';
@@ -539,6 +542,30 @@ function riding(at: number, wood: typeof structures) {
   sit(g, truck);
   return { g, truck, t };
 }
+const bark = join(import.meta.dirname, '../../assets/built/vegetation/trunks.bin');
+test('the thief swings between the three trees on the grass with room for the whole truck, whenever he comes', { skip: !existsSync(bark) }, () => {
+  const b = readFileSync(bark), t = track(IN), h = handling.pickup, trees: number[][] = [];
+  for (let i = 0; i < Math.floor((b.length - 16) / 24); i++) {
+    const [x, , z, r] = [0, 1, 2, 3].map((k) => b.readFloatLE(16 + i * 24 + k * 4));
+    if (r > 0.05 && Array.from({ length: 150 }, (_, k) => 890 + k).some((n) => Math.hypot(t.x[n] - x, t.z[n] - z) < 6)) trees.push([x, z, r]);
+  }
+  assert.ok(trees.length >= 3);
+  // He sways, so it matters when he gets there. Nose and tail swing out in the bend: the whole box counts, not the line of its middle.
+  for (const from of [900, 912, 924, 936, 948, 957]) {
+    const { g, truck } = riding(from, []);
+    let least = 99, where = '';
+    for (let k = 0; k < 450 && g.s.counters['truck/at'] < 1040; k++) {
+      run(g, 1 / 30);
+      const c = Math.cos(truck.yaw), s = Math.sin(truck.yaw);
+      for (const [x, z, r] of trees) {
+        const dx = x - truck.position[0], dz = z - truck.position[2], gap = Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - h.width), Math.max(0, Math.abs(dx * s + dz * c) - h.length)) - r;
+        if (gap < least) [least, where] = [gap, `${x.toFixed(1)}, ${z.toFixed(1)}`];
+      }
+    }
+    assert.ok(g.s.counters['truck/at'] >= 1040, `from ${from} he only comes to ${g.s.counters['truck/at']}`);
+    assert.ok(least > 0.6, `from ${from}: ${least.toFixed(2)} m to the trunk at ${where}`);
+  }
+});
 test('with somebody on the bed the thief passes all four wagons on the free side, whenever he comes, and stops at the garage', () => {
   // The town lies lower than this plain, and its wagons with it.
   const wood = structures.map((b) => ({ ...b, min: [b.min[0], -1, b.min[2]] as Vec3, max: [b.max[0], 4, b.max[2]] as Vec3, panels: b.panels.map((p) => ({ ...p, center: [p.center[0], 1.05, p.center[2]] as Vec3 })) }));

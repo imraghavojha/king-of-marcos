@@ -1,9 +1,11 @@
+import { FREE, SLIDES, across, freeSeat, sit, passengerCrosses, vacate } from '../shared/seats.ts';
+import { CARS } from '../shared/car-specs.ts';
 import { manned } from '../shared/solid.ts';
 import { bumpParked } from './parked-combat.ts';
 import { bump } from './cars.ts';
 import { Button as B, type InputFrame, type PlayerState, type Vec3, type VehicleId } from '../shared/types.ts';
 import { freePosition } from '../shared/movement.ts';
-import { handling, integrateVehicle, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
+import { handling, integrateVehicle, rainOf, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 export { handling } from '../shared/vehicle.ts';
 import { unit, dist, type Car } from './state.ts';
 import type { Game } from './index.ts';
@@ -100,7 +102,7 @@ export function enter(g: Game, p: PlayerState, apply = true) {
       // A mission says anew every tick that nobody gets into this one now. Then nobody is offered to either.
       !(g.s.counters['shut/' + v.id] >= g.s.time) &&
       v.health > 0 &&
-      v.occupants.length < h.seats &&
+      freeSeat(v, h.seats) >= 0 &&
       (d < (h.width + 2.1) ** 2 ||
         (Math.abs(p.position[1] - v.position[1]) < 1.55 && withinVehicle(v, p.position[0], p.position[2], 1.6))) &&
       d < best &&
@@ -113,7 +115,7 @@ export function enter(g: Game, p: PlayerState, apply = true) {
   if (selected < 0) return false;
   if (apply) {
     p.vehicle = selected;
-    g.s.vehicles[p.vehicle].occupants.push(p.id);
+    sit(g.s.vehicles[p.vehicle], p.id, freeSeat(g.s.vehicles[p.vehicle], handling[g.s.vehicles[p.vehicle].kind].seats));
     if (g.s.vehicles[p.vehicle].runaway) {
       delete g.s.vehicles[p.vehicle].runaway;
       p.holding ??= 'brick';
@@ -142,7 +144,37 @@ function onBoat(v: Car, p: PlayerState, seat: number) {
   p.position[2] = v.position[2] + z * c - x * s;
 }
 
-export function exit(g: Game, p: PlayerState) {
+/**
+ * Where he stands when he has got out: at his own door. All seats had one place, left of the middle, and four who got out stood in each other.
+ * If somebody is there already, or a wall, a parked car or a drop, he takes the next door, on his own side first. Any place without a wall is
+ * the last way out, as it always was. Null: there is none.
+ */
+function beside(g: Game, p: PlayerState, v: Car, seat: number, firstSide?: 1 | -1): Vec3 | null {
+  const h = handling[v.kind], W = g.world, sin = Math.sin(v.yaw), cos = Math.cos(v.yaw), [vx, vy, vz] = v.position;
+  // The first seat is on the left, the second on the right, two rows. On the bus everybody uses its left side, one behind the other.
+  const own = firstSide ?? (v.kind !== 'bus' && seat % 2 ? 1 : -1), rows = v.kind === 'bus' ? [0, -0.8, -1.6, -2.4] : h.length > 1.3 ? [0, -0.8, 0.8, -1.6] : [0, -0.7];
+  const first = rows[(v.kind === 'bus' ? seat : seat >> 1) % rows.length], fores = [first, ...rows.filter((r) => r !== first)];
+  const at = (side: number, fore: number): Vec3 => {
+    const x = vx + side * (h.width + 0.58) * cos - fore * sin, z = vz - side * (h.width + 0.58) * sin - fore * cos;
+    return [x, W.groundHeight(x, z, vy + 0.4), z];
+  };
+  const { view: b, hp } = g.s.army;
+  const taken = ([x, y, z]: Vec3) => {
+    for (const q of g.s.players) if (q !== p && q.vehicle === null && q.stance !== 'dead' && Math.abs(q.position[1] - y) < 1.2 && Math.hypot(q.position[0] - x, q.position[2] - z) < 0.6) return true;
+    for (const o of g.s.vehicles) if (o !== v && Math.abs(o.position[1] - y) < 2 && withinVehicle(o, x, z, 0.31)) return true;
+    for (let i = 0; i < b.count; i++) if (hp[i] > 0 && Math.abs(b.y[i] - y) < 1.2 && Math.abs(b.x[i] - x) < 0.5 && Math.abs(b.z[i] - z) < 0.5) return true;
+    return false;
+  };
+  for (const side of [own, -own])
+    for (const fore of fores) {
+      const to = at(side, fore), [x, y, z] = to;
+      if (Math.abs(y - vy) < 1.2 && !W.blocked(x, y, z, 0.31, 1.75) && !W.covered(vx - fore * sin, vy + 1, vz - fore * cos, x, y + 1, z) && !taken(to)) return to;
+    }
+  for (const side of [own, -own]) { const to = at(side, 0); if (!W.blocked(...to, 0.31, 1.75)) return to; }
+  return null;
+}
+/** The hook pulls him to its side. An ordinary exit still uses his own door. */
+export function exit(g: Game, p: PlayerState, firstSide?: 1 | -1, disconnect = false) {
   if (p.vehicle === null) return;
   const v = g.s.vehicles[p.vehicle],
     h = handling[v.kind];
@@ -150,8 +182,12 @@ export function exit(g: Game, p: PlayerState) {
     { moves } = g.s.kit[g.s.players.indexOf(p)] ?? {};
   if (index === 0 && moves) v.owes = moves.length;
   if (index >= 0) {
-    leaveSeat(v, index);
-    v.occupants.splice(index, 1);
+    // A disconnected player leaves the roster. Close ranks as before if
+    // everyone was in consecutive seats, including the riders' balances.
+    const close = disconnect && !v.occupants.includes(FREE);
+    leaveSeat(v, index, close);
+    if (close) v.occupants.splice(index, 1);
+    else vacate(v, p.id);
   }
   clearFootprint(g, v);
   if (v.kind === 'glassBoat' && v.health) {
@@ -162,15 +198,7 @@ export function exit(g: Game, p: PlayerState) {
     p.velocity = [0, 0, 0];
     return;
   }
-  for (let side = -1; side <= 1; side += 2) {
-    const x = v.position[0] + side * (h.width + 0.58) * Math.cos(v.yaw);
-    const z = v.position[2] - side * (h.width + 0.58) * Math.sin(v.yaw);
-    const y = g.world.groundHeight(x, z, v.position[1] + 0.4);
-    if (!g.world.blocked(x, y, z, 0.31, 1.75)) {
-      p.position = [x, y, z];
-      break;
-    }
-  }
+  p.position = beside(g, p, v, Math.max(0, index), firstSide) ?? p.position;
   p.vehicle = null;
   p.stance = 'stand';
   p.velocity = [0, 0, 0];
@@ -310,6 +338,19 @@ function inTheWay(g: Game, v: Car, more: number) {
   }
   return false;
 }
+/** Foot off the pedal, hands off the wheel. */
+const rolling: InputFrame = { seq: 0, buttons: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0 };
+/** The passenger gets behind the free wheel. Until he sits there nobody drives; whoever stands on the bed stays there. */
+function slide(g: Game, v: Car) {
+  const { counters, time } = g.s, key = `car/slides/${v.id}`;
+  if (!passengerCrosses(v)) { if (counters[key] !== undefined) delete counters[key]; return false; }
+  if (time - (counters[key] ??= time) < SLIDES) return true;
+  const id = v.occupants[1];
+  vacate(v, id);
+  sit(v, id, 0);
+  delete counters[key];
+  return false;
+}
 export function drive(g: Game) {
   const s = g.s,
     a = s.army,
@@ -317,6 +358,7 @@ export function drive(g: Game) {
     W = g.world;
   punctures(g);
   told.set(g, []);
+  W.rain = rainOf(s.weather);
   for (const v of s.vehicles) {
     if (v.held !== undefined) continue;
     if (W.course) {
@@ -329,10 +371,10 @@ export function drive(g: Game) {
     const oldX = p[0],
       oldZ = p[2],
       oldYaw = v.yaw;
-    const driver = g.playerIndex(v.occupants[0]),
+    const sliding = slide(g, v), driver = g.playerIndex(v.occupants[0]),
       self = runaway(g, v),
       // As on foot: none while the driver's line is stuck, and all of them when it comes free.
-      alone = self ?? (driver < 0 ? (hands.get(v)?.frame ?? patrol(g, v)) : s.kit[driver].frame),
+      alone = self ?? (driver < 0 ? (hands.get(v)?.frame ?? (sliding ? rolling : v.occupants[0] === FREE ? null : patrol(g, v))) : s.kit[driver].frame),
       steps = (!self && driver >= 0 && s.kit[driver].moves) || Array.from({ length: driver < 0 ? (v.owes ?? 1) : 1 }, () => alone),
       before = hasTyres(v.kind) ? willGo(v)[0] : v.speed,
       was: Vec3 = [...v.velocity];
@@ -442,6 +484,12 @@ export function drive(g: Game) {
     if (v.runaway || s.tanks.length) rolled(g, v, before, tyres ? willGo(v)[0] : v.speed);
     v.driveSpeed = v.speed;
     riders(g, v, was, steps.length);
+    // Keep the original solo driver's hit position. Once a crew boards, use
+    // individual seat centres until the car empties, including a new driver.
+    const crew = `car/crew/${v.id}`;
+    if (v.occupants.length > 1) s.counters[crew] = 1;
+    else if (!v.occupants.length && s.counters[crew]) delete s.counters[crew];
+    const seats = s.counters[crew] && !boat && v.kind !== 'horse' && v.kind !== 'bus' ? CARS[v.kind]?.seats : undefined;
     for (let j = v.occupants.length - 1; j >= 0; j--) {
       const rider = s.players[g.playerIndex(v.occupants[j])];
       if (!rider) continue;
@@ -449,8 +497,10 @@ export function drive(g: Game) {
         exit(g, rider);
         continue;
       }
-      const side = h.width * (j % 2 ? 1 : -1) * 0.48,
-        fore = j > 1 ? -0.7 : 0.4;
+      // Where he is drawn, there he is hit.
+      const seat = seats?.[j],
+        side = seat && seats ? seat[1] + (sliding && j === 1 ? (seats[0][1] - seat[1]) * across(s.time - s.counters[`car/slides/${v.id}`]) : 0) : h.width * (j % 2 ? 1 : -1) * 0.48,
+        fore = seat ? seat[0] : j > 1 ? -0.7 : 0.4;
       if (boat) onBoat(v, rider, j);
       else {
         rider.position[0] = p[0] - dz * side + dx * fore;
@@ -464,7 +514,7 @@ export function drive(g: Game) {
 
 /** Rain on the road, and tanks on the bed. Written between two steps, the driver's own machine hears of it with the next answer. */
 function burden(g: Game, v: Car, chassis: number[]) {
-  const own = hands.get(v), w = g.s.weather, rain = own?.wet ?? (w === 'storm' ? 1 : w === 'rain' ? 0.8 : w === 'lightSnow' ? 0.6 : w === 'mist' ? 0.2 : 0);
+  const own = hands.get(v), w = g.s.weather, rain = own?.wet ?? rainOf(w);
   const wet = Math.round(rain * 15);
   // A road gets wet in half a minute and not at once.
   if (chassis[WET] !== wet && (own || g.s.time % 60 === 0)) chassis[WET] += own ? wet - chassis[WET] : Math.sign(wet - chassis[WET]);

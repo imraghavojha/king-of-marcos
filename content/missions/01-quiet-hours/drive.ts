@@ -38,6 +38,14 @@ const first = (c: C): Car | undefined =>
     .sort((a, b) => along(b.position, reached(c)).s - along(a.position, reached(c)).s)[0];
 /** Beside the driver's door. */
 const doorOf = (car: Car): Vec3 => [car.position[0] - Math.cos(car.yaw) * 1.9, car.position[1], car.position[2] + Math.sin(car.yaw) * 1.9];
+// Looking 42 m ahead on the inside of this turn aims across the verge.
+// Ease the beacon in before the bend, then let it run ahead again on the straight.
+const BEND = along([2672, -32, -450]).s;
+export function roadBeacon(s: number): Vec3 {
+  const t = Math.abs(s - (BEND - 30)) / 48;
+  const shorten = t < 1 ? 7 * (1 + Math.cos(Math.PI * t)) : 0;
+  return on(s + 42 - shorten).at;
+}
 /** Where the way goes on. By River Road as well, for whoever leaves by the back gate. */
 export function onward(c: C): Vec3 {
   const car = first(c),
@@ -54,7 +62,8 @@ export function onward(c: C): Vec3 {
   const here = along(p, reached(c));
   if (here.off > 45 && reached(c) < 208 && (p[2] > -235 || p[0] > 3645)) return ahead(p, c.counters.leg ?? leg(p));
   // Shorter round the corner of building 4, or people cut it.
-  return on(Math.max(reached(c) - 20, here.s) + (here.s < 200 ? 22 : 42)).at;
+  const s = Math.max(reached(c) - 20, here.s);
+  return here.s < 200 ? on(s + 22).at : roadBeacon(s);
 }
 /** Somebody who fights is within 25 m. */
 function threatened(c: C, at: Vec3) {

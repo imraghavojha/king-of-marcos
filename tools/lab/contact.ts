@@ -9,6 +9,7 @@
 //
 // Two sorts of proof for a wall. A body that is long (a horse) is a line from croup to nose: what of it lies behind the first wall counts, so a fence as thin as a
 // hand is found as well as a house. A body that is round (a man) has its middle in a box, or has gone from one side of a wall to the other between two steps.
+// A piece that moves is asked in its own frame: whoever stands still on a load goes through nothing, however fast it flies.
 //
 // WHO DID IT: as soon as a case is severe, the next steps are run with the places of the army watched, and the line of code that wrote this man's place is kept.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -35,6 +36,7 @@ import { person } from './person.ts';
 import { pool, worker } from './pool.ts';
 import { Lens, project, type Eye } from './view.ts';
 import { HANDS, Stage } from './witness.ts';
+import { GHOSTS } from '../../src/sim/ghost-trunks.ts';
 import { TALL } from '../../src/shared/under.ts';
 import { CLIMBS } from '../../content/missions/16-first-day/places.ts';
 
@@ -83,6 +85,8 @@ export function thing(w: World, x: number, y: number, z: number, r: number, h: n
   const car = w.lot?.overlap(x, y, z, r, h);
   if (car) return { what: `parked car ${car.home.id}` };
   if (w.blocked(x, y, z, r, h, true)) {
+    // Trees and posts are measured by themselves, round and to the centimetre, whether the rules know them or not: see walls(). So a count before and one after can be compared.
+    if (w.post >= 0) return null;
     if (w.stopped < 0) return { what: 'kerb, wall or trunk of the ground' };
     const { panel: p, b } = w.boxes[w.stopped];
     return { what: `${p.furnishing ? 'furniture' : p.kind} (${p.build}) of ${b}`, furniture: !!p.furnishing };
@@ -105,13 +109,31 @@ function out(w: World, x: number, y: number, z: number, h: number): number {
   return 2;
 }
 /** Metres to the first wall, piece or parked car. The ground is none. */
-function free(w: World, x: number, y: number, z: number, dx: number, dz: number, limit: number): { far: number; what: string; piece?: number } {
+function free(w: World, x: number, y: number, z: number, dx: number, dz: number, limit: number, pieces = true): { far: number; what: string; piece?: number } {
   let far = limit, what = '', piece: number | undefined;
   const i = w.ray(x, y, z, dx, 0, dz, limit);
   if (i >= 0) { const { panel: p, b } = w.boxes[i]; far = w.distance; what = `${p.furnishing ? 'furniture' : p.kind} (${p.build}) of ${b}`; }
   const car = w.lot?.ray(x, y, z, dx, 0, dz, far); if (car) { far = w.lot!.distance; what = `parked car ${car.home.id}`; }
-  const c = w.course ? w.course.ray(x, y, z, dx, 0, dz, far) : -1; if (c >= 0) { far = w.course!.distance; what = `piece ${w.course!.def.pieces?.[c]?.id ?? c}`; piece = c; }
+  const c = pieces && w.course ? w.course.ray(x, y, z, dx, 0, dz, far) : -1; if (c >= 0) { far = w.course!.distance; what = `piece ${w.course!.def.pieces?.[c]?.id ?? c}`; piece = c; }
   return { far, what, piece };
+}
+/**
+ * What stands between the place where he was and the place where he is, at height `up`. A piece that moves is asked in its own frame: the place where he was goes
+ * along with it, so that both belong to the tick in which it stands where it stands now. In the frame of the world the rail of a moving load lies between the two
+ * places of everybody who stands still beside it (Mission 14: 15 cm inside the rail, 0.44 m in a step, and counted as gone through it), and whoever walks through
+ * that rail while it flies the other way was never found. Houses do not go along: they are asked in the world.
+ */
+function crossed(w: World, was: Vec3, at: Vec3, up: number): ReturnType<typeof free> {
+  const none = { far: 0, what: '' } as ReturnType<typeof free>, c = w.course, between = (a: Vec3, pieces = true) => { const dx = at[0] - a[0], dz = at[2] - a[2], d = Math.hypot(dx, dz); return d > 0.02 && d < 0.7 ? free(w, a[0], up, a[2], dx / d, dz / d, d, pieces) : none; };
+  const seen = between(was); if (!c || (seen.what && seen.piece === undefined)) return seen;
+  // The one he stands on, and whatever lies on his way.
+  const ask = [seen.piece ?? -1, Math.max(c.under(at, c.now), c.under(was, c.now - 1))];
+  for (let k = 0; k < ask.length && k < 8; k++) {
+    const i = ask[k]; if (i < 0 || ask.indexOf(i) < k) continue;
+    const a: Vec3 = [...was]; c.carry(i, a); const m = between(a); if (m.piece === i) return m;
+    if (m.piece !== undefined) ask.push(m.piece);
+  }
+  return between(was, false);
 }
 /** Is it in the picture of this lens, and does anything of it arrive there? */
 export function insight(w: World, eye: Eye, b: Being): boolean {
@@ -330,8 +352,14 @@ export class Contact {
     const line = b.box ? [-0.9, -0.45, 0, 0.45, 0.9].map((k) => k * b.box![1]) : b.shape === 'rider' ? [-1, -0.6, -0.2, 0.2, 0.6, 1, 1.4] : [0];
     let post: ReturnType<Posts['at']> = null;
     for (const f of line) { const p = this.posts.at(x - s * f, y, z - c * f); if (p && (!post || p.deep > post.deep)) post = p; }
-    const half = b.box ? b.box[0] : b.shape === 'rider' ? TRUNK : MAN;
-    if (post && post.deep + half > 0.1) this.note('wall', t, b, `${post.post.what}, only drawn`, post.deep + half, b.box || b.shape === 'rider' ? post.deep + half > 0.25 : post.deep > 0);
+    if (b.box && post) {
+      // Of a vehicle: its own box, to the centimetre. As a row of circles it was half its width longer at each end, and a nose that stops at the bark counted as 0.8 m deep.
+      const dx = post.post.x - x, dz = post.post.z - z, over = Math.abs(dx * c - dz * s) - b.box[0], far = Math.abs(dx * s + dz * c) - b.box[1], deep = post.post.r - (Math.hypot(Math.max(0, over), Math.max(0, far)) || Math.max(over, far));
+      if (deep > 0.1) this.note('wall', t, b, `${post.post.what}, only drawn`, deep, deep > 0.25);
+      post = null;
+    }
+    const half = b.shape === 'rider' ? TRUNK : MAN;
+    if (post && post.deep + half > 0.1) this.note('wall', t, b, `${post.post.what}, only drawn`, post.deep + half, b.shape === 'rider' ? post.deep + half > 0.25 : post.deep > 0);
     if (b.box) {
       // Its own body is in the list of cars, so only what stands is asked.
       let deep = 0, name = '', part: number | undefined;
@@ -363,10 +391,7 @@ export class Contact {
       const m = thing(w, x, y + low, z, 0.12, high);
       if (m && !(m.furniture && b.free.furniture)) { const middle = w.blocked(x, y + low, z, 0.02, high) && solid(w, x, y, z, low + high); tell(m.what, m.piece, middle ? MAN + out(w, x, y + low, z, high) : 0.11, middle); if (middle) return; }
     }
-    if (was && !b.free.leap) {
-      const dx = x - was.at[0], dz = z - was.at[2], d = Math.hypot(dx, dz);
-      if (d > 0.02 && d < 0.7) { const up = y + Math.min(1.1, b.high * 0.6), m = free(w, was.at[0], up, was.at[2], dx / d, dz / d, d); if (m.what && m.far > 0.001 && !(b.free.furniture && m.what.startsWith('furniture'))) this.note('wall', t, b, `${m.what}, from one side to the other`, MAN * 2, true, 2); }
-    }
+    if (was && !b.free.leap) { const m = crossed(w, was.at, b.at, y + Math.min(1.1, b.high * 0.6)); if (m.what && m.far > 0.001 && !(b.free.furniture && m.what.startsWith('furniture'))) this.note('wall', t, b, `${m.what}, from one side to the other`, MAN * 2, true, 2); }
   }
   private floor(t: number, w: World, b: Being) {
     const [x, y, z] = b.at;
@@ -583,14 +608,18 @@ export function table(games: readonly Played[], most = 10): string {
 
 export async function contact(args: string[]): Promise<number> {
   const option = (name: string, or = '') => { const i = args.indexOf(`--${name}`); return i < 0 ? or : args[i + 1]; }, at = args.indexOf('--table');
-  if (at >= 0) { console.log(table(args.slice(at + 1).filter((f) => !f.startsWith('--')).flatMap((f) => JSON.parse(readFileSync(f, 'utf8')) as Played[]).map((g) => ({ ...g, cases: handed(g.cases) })))); return 0; }
-  const named = args.filter((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--')), missions = named[0] === 'all' ? CAMPAIGN : CAMPAIGN.filter((id) => named.some((n) => id === n || id.startsWith(`${n.padStart(2, '0')}-`)));
+  const named = args.filter((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--'));
+  // Trunks that a scripted vehicle may still pass. Empty by Sunday 27 December, 09:00.
+  const ghosts = () => { const list = GHOSTS.filter((g) => !named.length || named.includes('all') || named.some((n) => g.mission.startsWith(n.padStart(2, '0').slice(0, 2)))); console.log(`\nGhost trunks left: ${list.length}${list.map((g) => `\n- ${g.mission}: trunk ${g.trunk}, ${g.what} (${g.owner})`).join('')}`); };
+  if (at >= 0) { console.log(table(args.slice(at + 1).filter((f) => !f.startsWith('--')).flatMap((f) => JSON.parse(readFileSync(f, 'utf8')) as Played[]).map((g) => ({ ...g, cases: handed(g.cases) })))); ghosts(); return 0; }
+  const missions = named[0] === 'all' ? CAMPAIGN : CAMPAIGN.filter((id) => named.some((n) => id === n || id.startsWith(`${n.padStart(2, '0')}-`)));
   if (!missions.length) { console.error(`Which mission? npm run lab -- contact 01\n${CAMPAIGN.join('\n')}`); return 2; }
   const minutes = Number(option('minutes', '25')), act = option('act'), write = (games: Played[]) => { const file = option('out') || (process.env.OUT_DIR ? join(process.env.OUT_DIR, `contact-${missions.length > 1 ? 'all' : missions[0]}-${games.length > 1 ? 'games' : `${games[0]?.crew}-${games[0]?.seed}`}.json`) : ''); if (file) writeFileSync(file, JSON.stringify(games)); };
   if (option('seed')) {
     const one = await play({ mission: missions[0], seed: Number(option('seed')), crew: Number(option('crew', '1')), minutes, houses: !args.includes('--no-houses') && !args.includes('--look'), ...(args.includes('--look') && { look: option('look').split(',') }), ...(act && { act }) }, await levelFor(missions[0]), Number(process.env.CONTACT_SECONDS) || 2000);
     write([one]);
     console.log(`${(one.ticks / 1800).toFixed(1)} min in ${one.seconds} s\n${table([one])}`);
+    ghosts();
     return 0;
   }
   const crews = option('crews', '4').split(',').map(Number).filter((n) => n > 1);
@@ -598,6 +627,7 @@ export async function contact(args: string[]): Promise<number> {
   await pool<Turn, Played>(fileURLToPath(import.meta.url), turns, simBuild(), (t, r) => { done.push(r); console.error(`${t.mission} ${t.crew} seed ${t.seed}: ${(r.ticks / 1800).toFixed(1)} min in ${r.seconds} s, ${r.cases.length} cases${r.stopped ? `, stopped: ${r.stopped}` : ''}${!r.stage.startsWith('yes') ? `, stage: ${r.stage}` : ''}`); }, true);
   write(done);
   console.log(table(done));
+  ghosts();
   return 0;
 }
 

@@ -7,8 +7,8 @@ import { LEAD } from '../../../../content/missions/01-quiet-hours/guide.ts';
 import { face, type Score } from '../score.ts';
 import { clamp, mix } from '../score.ts';
 import { on as onWay } from '../../../sim/mover.ts';
-import { passes, searcher } from '../../../../content/missions/01-quiet-hours/riders.ts';
-import { BOX, BUZZER, court, DOORSTEP, front4, LAMP, LANE, MOUTH, on as road, FAMILY, RIDE, RIDES, WAYS } from '../../../../content/missions/01-quiet-hours/places.ts';
+import { crossingPace, crossingSide, passes, searcher } from '../../../../content/missions/01-quiet-hours/riders.ts';
+import { BOX, BUZZER, court, DOORSTEP, front4, LAMP, LANE, MOUTH, on as road, FAMILY, RIDES, WAYS } from '../../../../content/missions/01-quiet-hours/places.ts';
 import { life } from './01-life.ts';
 
 // What stays in Quiet Hours for as long as the world is in that state. Things
@@ -236,9 +236,9 @@ export const quietHours: Score = (f) => {
       if (!wing) {
         // The riders have torches. In this fog one sees the torch first and then the horse.
         RIDES.forEach(([, , name], n) => {
-          const t = f.age('run/ride' + n), s = 4.2 + RIDE * t;
+          const t = f.age('run/ride' + n), s = 4.2 + crossingPace(name) * t;
           if (t < 0 || s > WAYS[name].length) return;
-          const p = onWay(WAYS[name], s, 0.6), him = rider(f, p.x, p.z);
+          const p = onWay(WAYS[name], s, crossingSide(name, s, false)), him = rider(f, p.x, p.z);
           if (!him) return;
           // In the hand of the one in front, beside the horse's neck: a handle and a flame, or it is only a flame in the air.
           f.put('ride/stick' + n, 'torchPole', f.at(him.at, 0.45, 1.68, 0.35, him.yaw), { far: 60 });
@@ -450,8 +450,12 @@ export const quietHours: Score = (f) => {
       if (p.id === 'pullsUp') {
         // An arm for whoever lies there, and then on to the light with him.
         const t = f.age('big/quiet'), low = lens.map((q) => ({ q, d: Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]) })).sort((a, b) => a.d - b.d)[0];
-        if (act === 1 && low && low.d < 2.2 && t > 0.5 && t < 2) actor(p.id, p.position, 'haul', face(p.position, low.q.position));
-        else actor(p.id, clear(p.position, lens, 1), 'urge', way);
+        if (act === 1 && low?.q.floored && low.d < 1.6 && t > 0 && t < 3) actor(p.id, p.position, 'haul', face(p.position, low.q.position));
+        else {
+          // She drops the reaching arm as she turns back to the shutter.
+          const [stopped, heading] = trail(f, p.id, p.position);
+          actor(p.id, clear(p.position, lens, 1), stopped ? 'wait' : 'flee', stopped ? way : heading);
+        }
       } else if (p.id.startsWith('pulls')) actor(p.id, clear(p.position, lens, 1), 'urge', way);
       // The one who runs ahead of them to the clubhouse, looks round and waves.
       if (p.id === 'ahead') actor(p.id, p.position, still0(f, p.id, p.position) ? 'beckon' : f.t % 3.4 < 1.7 ? 'urge' : 'flee', way);
@@ -505,7 +509,15 @@ export const quietHours: Score = (f) => {
       const q = runner(n, t < 0 ? -99 : t);
       if (!q) continue;
       const other = r.help === undefined ? undefined : runner(r.help, t),
-        pose: Pose = q.doing === 'falls' ? 'trip' : q.doing === 'down' ? 'trip' : q.doing === 'up' ? 'hauled' : q.doing === 'pulls' ? (other?.doing === 'up' ? 'haul' : 'help') : (n + Math.floor(f.t / 1.7)) % 5 === 0 ? 'urge' : 'flee';
+        // They keep their running gait. Crossing the fire or a close horse brings a
+        // forearm up for a stride. Leave both hands free for the people helping.
+        lot = r.step === 'lot' || r.step === 'wing',
+        mount = lot && q.doing === 'flee' ? rider(f, q.at[0], q.at[2])?.at : undefined,
+        cover = lot && q.doing === 'flee' && (BURNS.some(([, at, before, , late]) =>
+          (before > 0 || f.age('big/lot') > 3.6 + late) && Math.hypot(at[0] - q.at[0], at[2] - q.at[2]) < 6)
+          || (r.way === 'across' && Math.abs(q.at[0] - 3587) < 4)
+          || (mount && Math.abs(mount[1] - q.at[1]) < 2 && Math.hypot(mount[0] - q.at[0], mount[2] - q.at[2]) < 4)),
+        pose: Pose = cover ? 'startle' : q.doing === 'falls' ? 'trip' : q.doing === 'down' ? 'trip' : q.doing === 'up' ? 'hauled' : q.doing === 'pulls' ? (other?.doing === 'up' ? 'haul' : 'help') : (n + Math.floor(f.t / 1.7)) % 5 === 0 ? 'urge' : 'flee';
       f.actor('flee/' + n, r.old ? 'elder' : 'sprinter', aside(f, 'flee/' + n, q.at, q.doing === 'flee' ? clear(q.at, lens, 1.4) : q.at), pose, q.doing === 'pulls' && other ? face(q.at, other.at) : q.yaw, { ground: true, far: 130 });
     }
   }

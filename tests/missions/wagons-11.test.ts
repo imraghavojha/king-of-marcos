@@ -179,11 +179,39 @@ test('she drives for about a minute, by a way of her own, and gives the wheel ba
 });
 test('they come for her while she drives, and she has a brake', () => {
   const g = start(1, 'ride'), riders: number[] = [];
-  const e = run(g, 90, { until: () => act(g) === 'gold', each: (g) => { const { view, groups, group, hp } = g.s.army; let n = 0; for (let i = 0; i < view.count; i++) if (hp[i] > 0 && /pack|camp.meet/.test(groups[group[i]])) n++; riders.push(n); if (g.s.players[0].vehicle === null && g.s.players[0].health > 0) g.s.players[0].position = tailgate(g); } });
+  // docs/CONTACT.md: whoever comes from the front begins as a dot, 62 m away or more, and not out of nothing.
+  const met = new Map<number, number>();
+  const e = run(g, 90, { until: () => act(g) === 'gold', each: (g) => { const { view, groups, group, hp } = g.s.army; let n = 0; for (let i = 0; i < view.count; i++) if (hp[i] > 0 && /pack|camp.meet/.test(groups[group[i]])) { n++; if (groups[group[i]] === 'camp/meet' && !met.has(view.id[i])) met.set(view.id[i], Math.hypot(view.x[i] - g.s.players[0].position[0], view.z[i] - g.s.players[0].position[2])); } riders.push(n); if (g.s.players[0].vehicle === null && g.s.players[0].health > 0) g.s.players[0].position = tailgate(g); } });
   assert.equal(act(g), 'gold');
   assert.ok(Math.max(...riders) >= 3, 'nobody comes');
+  assert.ok(met.size >= 2 && Math.min(...met.values()) > 60, `from the front, first seen at ${[...met.values()].map((d) => d.toFixed(0)).join()} m`);
   assert.ok(said(e, 'bed/lands') >= 1 && said(e, 'hers/brakes') >= 1 && says(e, 'Hold on, dears.'));
   assert.ok(g.s.counters.her === HER.car && hers(g).health > 0, 'she is as safe as she ever was');
+});
+test('her truck was left with its nose in a wagon: she gets it onto the street, and nobody sees it jump', () => {
+  // As in a counted game with four: 13.6 m beside the street, against the wood. After two and a half seconds it stood in the lane.
+  for (const [x, z] of [[-1110.7, 0.9], [-1109, -2]]) {
+    const g = start(1, 'bed');
+    run(g, 0.2, { each: alone });
+    const car = hers(g), t = track(roads.round);
+    car.position = [x, g.world.groundHeight(x, z, 21), z];
+    car.yaw = Math.atan2(x - t.x[24], z - t.z[24]);
+    car.rotation = [0, Math.sin(car.yaw / 2), 0, Math.cos(car.yaw / 2)];
+    car.speed = 0;
+    let was: Vec3 = [...car.position], worst = 0, held = false;
+    for (let i = 0; i < 25 * 30 && Math.hypot(car.position[0] - x, car.position[2] - z) < 60; i++) {
+      const p = g.s.players[0];
+      p.health = 100;
+      if (p.vehicle === null) p.position = [x + 8, g.world.groundHeight(x + 8, z, 21), z];
+      // She has had her foot down for two and a half seconds already, and it does not move.
+      if (g.s.counters['hers/stuck'] > 0 && !held) [held, car.speed, g.s.counters['hers/stuck']] = [true, 0, 76];
+      const events = tick(g), d = flat(car.position, was);
+      if (!events.some((e) => e.type === 'brought')) worst = Math.max(worst, d);
+      was = [...car.position];
+    }
+    assert.ok(held, 'she was stuck');
+    assert.ok(worst < 1.2, `from ${x} ${z}: ${worst.toFixed(1)} m in one step`);
+  }
 });
 test('four of them: one drives nobody, all four are on it, and all four get to `gold`', () => {
   const g = start(4);

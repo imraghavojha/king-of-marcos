@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import { enter, exit } from '../../src/sim/vehicles.ts';
@@ -9,6 +11,7 @@ import { nearest, THIEF, track } from '../../content/missions/11-last-mile/wheel
 import { IN } from '../../content/missions/11-last-mile/into.ts';
 import { at, GAP } from '../../content/missions/11-last-mile/garage.ts';
 import { toLocal, toWorld } from '../../src/shared/course.ts';
+import { handling } from '../../src/shared/vehicle.ts';
 import { newMotion } from '../../src/shared/movement.ts';
 
 // The truck keeps what happens to it, and the lens has an opinion. On an empty plain, without houses.
@@ -163,4 +166,25 @@ test('the car park falls when he has looked at it, storey after storey from the 
   assert.ok(low('deck1a', 3.4) > 2.5, 'to the last');
   // None goes through the one below it.
   for (let t = 0; t < 4.5; t += 0.1) for (const [a, b] of [['deck3a', 'deck2a'], ['deck2a', 'deck1a']]) assert.ok(low(a, t) - low(b, t) < 3.62, `${a} at ${t.toFixed(1)}`);
+});
+
+const file = join(import.meta.dirname, '../../assets/built/vegetation/trunks.bin'), there = existsSync(file);
+test('he takes their truck over the grass between the trees, whichever way he sways', { skip: !there }, () => {
+  const b = readFileSync(file), all: number[][] = [], t = track(IN);
+  for (let i = 0; i < b.readUInt32LE(4); i++) { const [x, , z, r] = [0, 1, 2, 3].map((k) => b.readFloatLE(16 + i * 24 + k * 4)); if (r > 0.05) all.push([x, z, r]); }
+  for (const from of [940, 960, 972]) {
+    const { g, car } = riding(from);
+    let fast = 0;
+    for (let k = 0; k < 30 * 13; k++) {
+      run(g, 1 / 30);
+      const [x, , z] = car.position, s = Math.sin(car.yaw), q = Math.cos(car.yaw), { width, length } = handling.pickup;
+      fast = Math.max(fast, car.speed);
+      for (const [a, c, r] of all) {
+        if (Math.abs(a - x) > 9 || Math.abs(c - z) > 9) continue;
+        const air = Math.hypot(Math.max(0, Math.abs((a - x) * q - (c - z) * s) - width), Math.max(0, Math.abs((a - x) * s + (c - z) * q) - length)) - r;
+        assert.ok(air > 0.2, `from ${from}: ${air.toFixed(2)} m to the trunk at ${a.toFixed(1)}, ${c.toFixed(1)}, point ${nearest(t, x, z)}, ${car.speed.toFixed(0)} m/s`);
+      }
+    }
+    assert.ok(fast > 20, `${fast} m/s is no flight`);
+  }
 });

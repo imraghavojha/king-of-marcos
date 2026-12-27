@@ -188,3 +188,92 @@ test('his own machine drags him exactly as the host does, and it survives the wi
   run(g, 50);
   assert.equal(g.s.players[0].position[2], z);
 });
+/** A hookman beside the road and somebody with a friend at hand, so that it is the short pull. */
+function torn(car: { yaw: number; speed?: number } | null, side: 1 | -1) {
+  const g = new Game(config(3, 2), { mission: arena({ weapons: ['pistol'], setup: [...(car ? [{ vehicle: 'pickup' as const, at: [0, 0, 0] as Vec3 }] : []), { spawn: { unit: 'hookman', at: [side * 7, 0, 0], yaw: (side * Math.PI) / 2, count: 1, fixed: true } }] }) });
+  const [p, q] = g.s.players;
+  g.s.army.delay.fill(0);
+  q.position = [0, 0, 5];
+  if (car) {
+    g.s.vehicles[0].yaw = car.yaw;
+    p.vehicle = 0;
+    p.stance = 'driving';
+    g.s.vehicles[0].occupants.push(p.id);
+  }
+  const way: Vec3[] = [], down: number[] = [];
+  let before: Vec3 = [...p.position], at = -1;
+  const hp = p.health;
+  for (let t = 0; t < 260 && (at < 0 || t < at + 90); t++) {
+    before = [...p.position];
+    run(g, 1);
+    if (at < 0 && p.health < hp) { at = t; way.push(before); }
+    if (at >= 0) { way.push([...p.position]); down.push(p.floored ?? 0); }
+  }
+  assert.ok(at >= 0, 'he caught him');
+  assert.equal(g.s.hook, null, 'the short pull');
+  return { g, p, way, down, steps: way.slice(1).map((b, i) => Math.hypot(b[0] - way[i][0], b[1] - way[i][1], b[2] - way[i][2])) };
+}
+test('whoever is torn out of a car comes out on the side of the hookman, flies, lands and gets up: no leap', () => {
+  for (const side of [1, -1] as const) for (const yaw of [0, Math.PI]) {
+    const { p, way, down, steps } = torn({ yaw }, side), what = `side ${side} yaw ${yaw} ` + steps.slice(0, 30).map((n) => n.toFixed(2)).join(' ');
+    assert.equal(p.vehicle, null);
+    assert.ok(way[1][0] * side > 0.9, 'out on his side: ' + way[1][0]);
+    // The first step is the one through the door.
+    assert.ok(Math.max(...steps.slice(1)) < 0.5, what);
+    assert.ok(Math.max(...way.map((w) => w[1])) > 0.08, 'he flies');
+    assert.ok(down.some((n) => n > 0) && down.at(-1) === 0, 'he lies, and stands again: ' + down.join(' '));
+    const far = way.at(-1)![0] * side;
+    assert.ok(far > 2.2 && far < 6.6, 'towards him and not past him: ' + far);
+  }
+});
+test('on foot the short pull drags him stumbling, not in one leap', () => {
+  const { p, way, steps } = torn(null, 1);
+  assert.ok(Math.max(...steps) < 0.5, steps.slice(0, 30).map((n) => n.toFixed(2)).join(' '));
+  assert.ok(way.at(-1)![0] > 1.2 && way.at(-1)![0] < 6, String(way.at(-1)![0]));
+  assert.equal(p.floored ?? 0, 0);
+});
+test('torn out of a car that goes: he takes its speed along, comes down once and is not set anywhere', () => {
+  for (const speed of [6, 12]) for (const from of [4, 5, 7]) {
+    const g = new Game(config(3, 2), { mission: arena({ weapons: ['pistol'], setup: [{ vehicle: 'pickup' as const, at: [0, 0, from] as Vec3 }, { spawn: { unit: 'hookman', at: [7, 0, 0], yaw: Math.PI / 2, count: 1, fixed: true } }] }) });
+    const [p, q] = g.s.players, v = g.s.vehicles[0];
+    g.s.army.delay.fill(0);
+    q.position = [0, 0, 9];
+    p.vehicle = 0; p.stance = 'driving'; v.occupants.push(p.id);
+    const way: Vec3[] = [], hp = p.health, down: number[] = [];
+    let at = -1, before: Vec3 = [...p.position], went = 0;
+    for (let t = 0; t < 400 && (at < 0 || t < at + 110); t++) {
+      // The driver holds this speed until the hook has him.
+      if (at < 0) { v.speed = speed; v.velocity = [0, 0, -speed]; }
+      if (at < 0 && v.position[2] < -5) v.position[2] = from;
+      if (at < 0) {
+        q.position = [-3, 0, v.position[2]];
+        // He aims well: at whatever speed, the hook is where the car is.
+        g.s.army.aimX[0] = p.position[0] + (v.velocity[0] / 30);
+        g.s.army.aimZ[0] = p.position[2] + (v.velocity[2] / 30);
+      }
+      before = [...p.position];
+      run(g, 1);
+      if (at < 0 && p.vehicle === null) { at = t; went = -v.velocity[2]; way.push(before); }
+      if (at >= 0) { way.push([...p.position]); down.push(p.floored ?? 0); }
+    }
+    const steps = way.slice(1).map((b, i) => Math.hypot(b[0] - way[i][0], b[1] - way[i][1], b[2] - way[i][2]));
+    const what = `${speed} m/s from ${from}: ` + steps.map((n) => n.toFixed(2)).join(' ');
+    assert.ok(at >= 0 && p.health < hp, 'torn out, the short pull: ' + what);
+    // The first step is the one through the door. After it nothing faster than the car and the rope together.
+    assert.ok(Math.max(...steps.slice(1)) < Math.hypot(went, 6) / 30 + 0.05, what);
+    // What the rope adds to the speed of the car is one jerk of 6 m/s at most, whichever way it points.
+    assert.ok(Math.hypot(way[3][0] - way[2][0], way[3][2] - way[2][2] + went / 30) * 30 < 6.3, 'he keeps the speed of the car: ' + what);
+    assert.ok(down.some((n) => n > 0) && down.at(-1) === 0 && p.velocity.every((n) => Math.abs(n) < 0.1), 'he lies still and stands again: ' + down.join(' '));
+  }
+});
+
+test('pulled through the near door, the driver crosses the sill in four ticks', () => {
+  for (const yaw of [0, Math.PI]) {
+    const side = yaw === 0 ? -1 : 1;
+    const { way, steps } = torn({ yaw }, side);
+    assert.ok(steps[0] < 0.5, `first step through the door: ${steps[0]} m`);
+    for (let j = 1; j <= 4; j++)
+      assert.ok(way[j][0] * side > way[j - 1][0] * side, `tick ${j}: ${way[j][0]}`);
+    assert.ok(way[4][0] * side > 1.45);
+  }
+});

@@ -65,3 +65,58 @@ test('the dead lie still, also when others step over them', { skip: existsSync(`
     assert.ok(lay > 30, `${name} ${k}: he lies`); assert.ok(high < 0.12, `${name} ${k}: his hips rose ${high.toFixed(2)} m again`); assert.equal(turns, 0, `${name} ${k}: he turned over`); assert.ok(late < 0.05, `${name} ${k}: moved ${late.toFixed(2)} m long after`);
   }
 });
+
+test('a fence the game has thrown him over does not hold the drawn man back: he never hangs there and jumps after', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
+  const { run, SCENES } = await import('../../tools/characters/physical/course.ts'), show = Body.prototype.show;
+  for (const kind of ['rail', 'wall'] as const) for (const high of [0.45, 0.65]) {
+    SCENES.gone = { title: 'gone', seconds: 2.6, view: [1.2, 0.2, 5], things: () => [{ kind, x: 0, y: high, z: -1.1, hx: 3, hy: high, hz: 0.12, yaw: 0, vx: 0, vz: 0, ghost: true } as never], blows: [[0.5, { kind: 'shove', part: 'torso', push: [0, 2.8, -5.4] }, { floored: 60 }]] };
+    let far = 0, jump = 0, was: number[] | null = null; Body.prototype.show = function (pose) { show.call(this, pose); const g = (this as unknown as { guide: { led?: boolean; x: number; z: number } | null }).guide; if (this.state !== 'down' || !g?.led) return; const p = this.out.p; far = Math.max(far, Math.hypot(p[0] - g.x, p[2] - g.z)); if (was) jump = Math.max(jump, Math.hypot(p[0] - was[0], p[2] - was[1])); was = [p[0], p[2]]; };
+    try { await run('gone', 'b', { folder }); } finally { Body.prototype.show = show; delete SCENES.gone; }
+    assert.ok(far < 0.7 && jump < 0.25, `${kind}, ${high * 2} m high: ${far.toFixed(2)} m from the game, ${jump.toFixed(2)} m in one picture`);
+  }
+});
+test('who comes down on his feet beside a floor that ran on goes to the ground before he gets up, and is not pulled down there in one picture', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
+  const { moved } = await import('../../tools/characters/physical/moved.ts');
+  for (const name of ['flat', 'flat-off']) { const o = await moved(name); assert.ok(o.jump < 0.17 && o.off < 0.45 && o.mean < 0.15 && o.lost === 0, `${name}: ${o.jump} m in one picture, ${o.off} m from the game at most, ${o.mean} on average`); }
+});
+test('a throw takes him as he is: out of a run, a sprint, a duck, an aim or a stagger no joint leaps, and pushed from behind he does not go down head first', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
+  const { start } = await import('../../tools/characters/physical/takes.ts');
+  for (const does of ['stands', 'runs', 'sprints', 'sideways', 'ducks', 'aims', 'reels']) for (const from of ['behind', 'side', 'up']) { const o = await start(does, from, 44); assert.ok(o.early < 0.2, `${o.name}: ${o.early} m beyond its speed in one picture`); if (from === 'behind') assert.ok(o.dives < 0.3, `${o.name}: his head ${o.dives} m below his hips`); }
+});
+test('up the way he lies: he does not spin on two feet that stand, he turns with steps when he is up', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
+  const { moved } = await import('../../tools/characters/physical/moved.ts'); const hips: number[] = []; let most = 0;
+  await moved('towed', undefined, (_t, j, _p, b) => { if (b && b.rising > 0.9 || hips.length) hips.push(Math.atan2(j[72] - j[60], j[74] - j[62])); });
+  for (let i = 6; i < hips.length; i++) most = Math.max(most, Math.abs(Math.atan2(Math.sin(hips[i] - hips[i - 6]), Math.cos(hips[i] - hips[i - 6]))) * 57.3);
+  assert.ok(hips.length > 60 && most < 28, `${most.toFixed(0)} degrees in a tenth of a second`);
+});
+
+test('whoever is knocked down on the way up does not stay under the flight that the game sees', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
+  const { moved, SCENES } = await import('../../tools/characters/physical/moved.ts'), at: [number, number, number] = [0, 0, 0];
+  SCENES.knocked = { course: { pieces: [{ id: 'ground', at: [0, 0, 0], blocks: [{ at: [0, -0.5, 0], half: [60, 0.5, 60] }], keys: [] }] }, start: at, act: (g, t) => { if (t === 20) g.runtime.act({ throw: [0, 6.2, -4.3] }); }, seconds: 3 };
+  try {
+    for (const knocks of [false, true]) {
+      let under = 0, done = false;
+      await moved('knocked', undefined, (t, joints, p, body) => {
+        if (p.velocity[1] === 0 || !p.floored) return; // only while the game has him in the air
+        const parts = (body!.body as unknown as { parts: { linvel(): { x: number; y: number; z: number }; setLinvel(v: object, wake: boolean): void }[] }).parts;
+        if (knocks && !done && p.velocity[1] < 5) { done = true; for (const b of parts) { const v = b.linvel(); b.setLinvel({ x: v.x, y: -1, z: v.z }, true); } }
+        under = Math.max(under, p.position[1] - joints[1]);
+      });
+      assert.equal(done, knocks); assert.ok(under < 0.35, `${knocks ? 'knocked down' : 'thrown'}: his hips were ${under.toFixed(2)} m under the feet of the game's man`);
+    }
+  } finally { delete SCENES.knocked; }
+});
+
+test('whoever falls past an edge does not leave his body lying on it', { skip: existsSync(`${folder}/motion.json`) ? false : 'the players are not built here' }, async () => {
+  const { moved, SCENES } = await import('../../tools/characters/physical/moved.ts');
+  SCENES.edge = { course: { pieces: [{ id: 'ground', at: [0, 0, 0], blocks: [{ at: [0, -0.5, 0], half: [60, 0.5, 60] }], keys: [] }, { id: 'deck', at: [0, 9, 0], blocks: [{ at: [0, -0.2, 3], half: [4, 0.2, 3], surface: 'metal' }], keys: [] }] }, start: [0, 9, 0.35], act: (g, t) => { if (t === 20) g.runtime.act({ throw: [0, 0.5, -1.4] }); }, seconds: 3 };
+  try {
+    let above = 0, back = 0;
+    await moved('edge', undefined, (_, joints, p, body) => {
+      if (!p.floored) return; const parts = (body!.body as unknown as { parts: { linvel(): { x: number; y: number; z: number }; setLinvel(v: object, wake: boolean): void }[] }).parts;
+      if (back++ < 14) for (const b of parts) { const v = b.linvel(); b.setLinvel({ x: v.x, y: v.y, z: 0.6 }, true); } // something holds him back on the deck
+      above = Math.max(above, joints[1] - p.position[1]);
+    });
+    assert.ok(above < 2, `his hips were ${above.toFixed(2)} m above the feet of the game's man`);
+  } finally { delete SCENES.edge; }
+});

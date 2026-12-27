@@ -1,3 +1,4 @@
+import { roundTrunks } from '../shared/trunks.ts';
 import type { Game } from './index.ts';
 import type { Vec3 } from '../shared/types.ts';
 import { anim as A, counter } from './state.ts';
@@ -180,6 +181,7 @@ export function herdTick(g: Game) {
           if (d < standoff(g, k, i, -px, -pz) + 0.2) close = true;
         }
       if (close) continue;
+      if (w.trees) { const to = roundTrunks(w.trees, x, b.y[i], z, dx, dz, 0.42, 0.3, 4.5, b.id[i]); dx = to.x; dz = to.z; }
       const far = Math.max(0.05, Math.hypot(dx, dz)),
         pace = (fit(h.pace) * push * (0.88 + ((b.look[i] * 13) % 25) / 100) * every) / 30,
         ux = dx / far,
@@ -196,7 +198,7 @@ export function herdTick(g: Game) {
         // Round a player, not through him. There are enough who push him.
         if (s.players.some((p) => p.health > 0 && Math.abs(p.position[1] - b.y[i]) < 1.5 && (p.position[0] - X) ** 2 + (p.position[2] - Z) ** 2 < 0.3)) continue;
         const Y = solid ? w.groundHeight(X, Z, b.y[i] + 0.45) : b.y[i];
-        if (Math.abs(Y - b.y[i]) > 0.8 || (solid && w.blocked(X, Y, Z, 0.26, 1.6))) continue;
+        if (Math.abs(Y - b.y[i]) > 0.8 || (solid && (w.blocked(X, Y, Z, 0.26, 1.6) || w.trees?.crosses(x, Y, z, X, Z, 0.26)))) continue;
         grid[here]--;
         grid[there]++;
         a.glideX[i] = (X - x) / every;

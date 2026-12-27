@@ -3,7 +3,9 @@ import test from 'node:test';
 import { registerHooks } from 'node:module';
 import { Game } from '../../src/sim/index.ts';
 import type { Checkpoint } from '../../src/sim/index.ts';
-import { problems } from '../../src/sim/population.ts';
+import { recover } from '../../src/sim/recovery.ts';
+import { Field } from '../../src/sim/land.ts';
+import { enlist, problems, watch } from '../../src/sim/population.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { seeker } from '../../tools/lab/players.ts';
 import { led } from '../../src/lab/adapter.ts';
@@ -13,7 +15,9 @@ import { placeOf, things, tied } from '../../content/missions/02-toll-road/camp.
 import { scenes, towelsAt, type Id } from '../../content/missions/02-toll-road/life.ts';
 import { deck, GATE, HOOK, ladders, wreckAt } from '../../content/missions/02-toll-road/places.ts';
 import { course, landing, LIP, PIER_AT, rampAt, SITES, SPAN, TOP, Z } from '../../content/missions/02-toll-road/flyover.ts';
-import { freed, gateFalls, jammed, open } from '../../content/missions/02-toll-road/road.ts';
+import { Trees } from '../../src/shared/trunks.ts';
+import { handling } from '../../src/shared/vehicle.ts';
+import { freed, gateFalls, jammed, open, wedged } from '../../content/missions/02-toll-road/road.ts';
 import { paid, SPOT } from '../../content/missions/02-toll-road/fare.ts';
 import { stalled } from '../../content/missions/02-toll-road/stall.ts';
 import { WALKIN } from '../../content/missions/02-toll-road/harold.ts';
@@ -32,6 +36,74 @@ function start(players = 1, act?: string, seed = 5) {
   if (act) { g.runtime.act({ goto: act }); stand(g, act === 'motel' ? [2690, -32.1, -404] : act === 'out' ? [2590, -31.7, -411] : act === 'gate' ? [2500, -30.8, -411] : act === 'stall' ? [2560, -31.1, -407] : [2380, -28.1, -366]); hold(g, 0.1); }
   return g;
 }
+test('a recovery route through the ramp stops at the concrete before a soldier needs moving out', () => {
+  const g = start(1, 'out'), { land, world } = g, a = g.s.army, b = a.view;
+  const x = 2707.5, z = -422.5, y = world.groundHeight(x, z, -31.7);
+  const i = b.count;
+  g.runtime.act({ spawn: { unit: 'levy', at: [x, y, z], fixed: true } });
+  assert.equal(b.count, i + 1);
+  // The street map leads straight south through the fill of the new ramp (four, seed 1).
+  const goal: Vec3 = [x, y, -435.5], field = new Field();
+  field.fill(land, land.near(goal, 2), x, goal[2], 0, 0, 0);
+  g.crowd.near[i] = 0;
+  g.crowd.flows[0].field = field;
+  a.rail[i] = 7;
+  a.railTo[i] = land.at(x, y, z);
+  assert.ok(field.cost[a.railTo[i]] > 0);
+  for (let t = 0; t < 60 && a.rail[i]; t++) {
+    recover(g, i, goal, true);
+    assert.ok(!world.blocked(b.x[i], b.y[i], b.z[i], 0.28, 1.66), `step ${t} at ${b.x[i]}, ${b.z[i]}`);
+  }
+  assert.ok(b.z[i] < z - 0.2 && b.z[i] > -423.3);
+  assert.equal(a.rail[i], 0);
+});
+
+test('marching cavalry leave the street route before it leads inside the ramp', () => {
+  const g = start(1, 'out', 2), { s, world } = g, b = s.army.view, i = b.count;
+  const x = 2708.5, z = -422, y = world.groundHeight(x, z, -31.7);
+  g.runtime.act({ spawn: { unit: 'cavalry', at: [x, y, z], fixed: true, pose: 'patrol' } });
+  assert.equal(b.count, i + 1);
+  const q = enlist(g, i, s.step, { going: 'march', way: [x, y, z, x, y, -432], stop: s.time + 150 });
+  for (let t = 0; t < 30 && !q.awake; t++) {
+    s.time++;
+    watch(g);
+    assert.ok(!world.blocked(b.x[i], b.y[i], b.z[i], 0.42, 2.5), `step ${t} at ${b.x[i]}, ${b.z[i]}`);
+  }
+  assert.ok(b.z[i] < z - 0.2);
+  assert.ok(q.awake);
+  assert.deepEqual(q.way, []);
+});
+
+test('a patrol stops and replans outside the ramp without starting a fight', () => {
+  const g = start(1, 'out', 2), { s, world } = g, b = s.army.view, i = b.count;
+  const x = 2708.5, z = -422, y = world.groundHeight(x, z, -31.7);
+  g.runtime.act({ spawn: { unit: 'spearman', at: [x, y, z], fixed: true, pose: 'patrol' } });
+  assert.equal(b.count, i + 1);
+  const q = enlist(g, i, s.step, { going: 'walk', way: [x, y, z, x, y, -432], stop: s.time + 150 });
+  for (let t = 0; t < 70 && q.way.length; t++) {
+    s.time++;
+    watch(g);
+    assert.ok(!world.blocked(b.x[i], b.y[i], b.z[i], 0.28, 1.66), `step ${t} at ${b.x[i]}, ${b.z[i]}`);
+  }
+  assert.ok(b.z[i] < z - 0.2);
+  assert.ok(!q.awake && q.pause > s.time);
+  assert.deepEqual(q.way, []);
+});
+
+test('a patrol climbing the ramp never drops through it when the street file stays level', () => {
+  const g = start(1, 'out', 2), { s, world } = g, b = s.army.view, i = b.count;
+  const x = 2722.5, z = -427.32, y = world.groundHeight(x, z, -31.7);
+  g.runtime.act({ spawn: { unit: 'manAtArms', at: [x, y, z], fixed: true, pose: 'patrol' } });
+  const q = enlist(g, i, s.step, { going: 'walk', way: [x, y, z, 2700, y, z] });
+  for (let t = 0; t < 180 && q.way.length; t++) {
+    s.time++;
+    watch(g);
+    assert.ok(!world.blocked(b.x[i], b.y[i], b.z[i], 0.28, 1.66), `step ${t} at ${b.x[i]}, ${b.y[i]}`);
+    assert.ok(b.y[i] >= rampAt(b.x[i] - 2640)[1] - 0.08);
+  }
+  assert.ok(b.x[i] < 2720);
+});
+
 /** Out of the truck and to a place, one beside the other. */
 function stand(g: Game, at: Vec3) {
   for (const v of g.s.vehicles) v.occupants = [];
@@ -164,6 +236,25 @@ test('a hurt truck boils on the chain; whoever lifts the hood is quicker than Wa
   const helped = pull(true), alone = pull(false);
   assert.ok(helped.seconds + 5 < alone.seconds, JSON.stringify({ helped, alone }));
   assert.ok(helped.health > alone.health);
+});
+test('the hood is done once somebody has looked under it, also while the truck stands with a slack chain', () => {
+  const g = start(1, 'gate'), c = g.runtime, v = c.vehicle('one')!;
+  stand(g, [2374, -28.1, -362]);
+  hold(g, 1);
+  v.position = [HOOK[0] - 4, -31.3, HOOK[2]]; v.yaw = -Math.PI / 2; v.health = 200;
+  stand(g, [HOOK[0], HOOK[1], HOOK[2] + 1]);
+  hold(g, 0.3);
+  hold(g, 2, Button.use, () => c.counters.towing !== undefined);
+  hold(g, 25, 0, () => c.counters.steam !== undefined);
+  // Those who stand round it keep it from driving off: the chain stays slack.
+  const slack: Vec3 = [HOOK[0] + 0.8, -31.3, HOOK[2]], stuck = () => { v.position = [...slack]; v.speed = 0; return c.counters.cooled !== undefined; };
+  stuck();
+  hold(g, 0.1, 0, stuck);
+  const at = c.prop('hood')!.position;
+  stand(g, [at[0] + 0.5, at[1], at[2] + 1.2]);
+  hold(g, 8, Button.use, stuck);
+  assert.ok(c.used('hood'), 'somebody has looked under it');
+  assert.ok(c.counters.cooled !== undefined && !c.prop('hood')!.active, 'and nobody is sent there again');
 });
 for (const id of ['doors', 'chest', 'gas'] as Load[])
   test('one load and no other: ' + id, () => {
@@ -355,6 +446,32 @@ test('after it is over, whoever hangs on the broken edge and does not get up is 
   hold(g, 4);
   assert.ok(!holds(), `still ${holds()}`);
   assert.ok(g.s.players[0].position[1] > TOP - 0.5 && g.s.players[0].position[0] > LIP, 'and he is up');
+});
+test('a wedged car can back off a trunk but cannot slide its front wing into one', () => {
+  const g = start(1, 'gate'), c = g.runtime, v = c.vehicle('one')!;
+  const { width, length } = handling[v.kind], key = 'wedge/' + v.id;
+  v.occupants = [g.s.players[0].id];
+  v.health = 300;
+  v.position = [0, 0, 0];
+  v.yaw = 0;
+  delete v.route;
+  delete v.held;
+  const step = (way: number) => {
+    c.counters[key + 'go'] = c.tick + 60;
+    c.counters[key + 'way'] = way;
+    wedged(c);
+  };
+  // One centimetre clear, beside the front wing. Diagonally back and right
+  // takes its centre further from the trunk while taking the wing into it.
+  g.world.trees = new Trees({ count: 1, data: new Float32Array([width + 0.21, 0, -length + 0.3, 0.2, 9, 1]) });
+  step(2);
+  assert.deepEqual(v.position, [0, 0, 0]);
+  assert.ok(c.counters[key + 'go'] <= c.tick);
+  v.position[0] = 0.1;
+  step(0);
+  assert.equal(v.position[0], 0.1);
+  step(8);
+  assert.equal(v.position[0], 0.05);
 });
 test('a truck wedged against a dead car slides free while the driver keeps his foot down', () => {
   const g = start(1), v = g.runtime.vehicle('truck')!, [x, , z] = wreckAt[7];

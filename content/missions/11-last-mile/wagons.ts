@@ -1,3 +1,4 @@
+import { freeSeat, sit, staffed, vacate } from '../../../src/shared/seats.ts';
 import type { Action, Area, Group, MissionContext, Prop, Spawn } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import type { CompiledBuilding, Panel } from '../../../src/shared/city.ts';
@@ -13,7 +14,7 @@ import { bang, cast, doing, one, seek, seen, towards } from '../10-epiphany/cast
 import { brought } from '../10-epiphany/trial.ts';
 import { air } from './alone.ts';
 import { aboard, driven, loose, ours, own, point, type Car } from './bed.ts';
-import { truck } from './crew.ts';
+import { nudged, truck } from './crew.ts';
 import { HER, her, lane, toward } from './guest.ts';
 import { areas, OUT, roads, WALL } from './places.ts';
 import { pack } from './riders.ts';
@@ -281,9 +282,9 @@ export const WHEEL = 6, COOLER = 7;
 const FAST = 5;
 const real = (c: C, car: Car) => car.occupants.filter((id) => c.players.some((p) => p.id === id));
 function seats(c: C, car: Car) {
-  car.occupants = [WHEEL, ...(c.players.length < 3 ? [COOLER] : []), ...real(c, car)];
+  staffed(car, c.players.length < 3 ? [WHEEL, COOLER] : [WHEEL], real(c, car));
   // At that speed nobody opens a door. The engine only knows that there is no seat left.
-  if (Math.abs(car.speed) > FAST) for (let id = COOLER + 1; car.occupants.length < handling[car.kind].seats; id++) car.occupants.push(id);
+  if (Math.abs(car.speed) > FAST) for (let id = COOLER + 1, seat = 0; (seat = freeSeat(car, handling[car.kind].seats)) >= 0; id++) sit(car, id, seat);
 }
 /**
  * Whoever begins here has skipped the way: they are where the act before began, and that is the other side of town. And after a bad
@@ -297,7 +298,7 @@ function arrive(c: C) {
     if (c.counters.her !== HER.car) takeSeat(c, t);
     s.players.forEach((p, i) => {
       const at = spot(8.4 - (i >> 1) * 1.3, -31 - (i % 2) * 1.6);
-      if (p.vehicle !== null) { const old = s.vehicles[p.vehicle]; old.occupants = old.occupants.filter((id) => id !== p.id); p.vehicle = null; p.stance = 'stand'; }
+      if (p.vehicle !== null) { const old = s.vehicles[p.vehicle]; vacate(old, p.id); p.vehicle = null; p.stance = 'stand'; }
       p.position = ground(c, at);
       p.netTicks = 0;
     });
@@ -383,7 +384,11 @@ function fetch(c: C, car: Car, patience: number) {
   const missing = off(c, car), any = c.players.some((p) => p.vehicle === car.id && p.health > 0);
   c.counters['hers/miss'] = missing.length ? (c.counters['hers/miss'] ?? 0) + 1 : 0;
   const far = missing.every((p) => flat(p.position, car.position) > 70);
-  if (missing.length && ((any && c.counters['hers/miss'] > patience * 30) || (!any && far && c.counters['hers/miss'] > 240 && missing.some((p) => p.health > 0)))) { for (const p of missing) climb(c, car, p); c.counters['hers/miss'] = 0; }
+  if (missing.length && ((any && c.counters['hers/miss'] > patience * 30) || (!any && far && c.counters['hers/miss'] > 240 && missing.some((p) => p.health > 0)))) {
+    // Whoever stands at the tailgate climbs on. Whoever is fetched from further off gets a black picture for it.
+    for (const p of missing) { const near = flat(p.position, car.position) < 4; climb(c, car, p); if (!near) host(c).events.push({ type: 'brought', player: p.id, yaw: p.yaw }); }
+    c.counters['hers/miss'] = 0;
+  }
   return missing;
 }
 /** She sees you. The car does not: whoever stands in its way is beside it a moment later. */
@@ -395,7 +400,7 @@ function aside(c: C, car: Car) {
     const s = Math.sin(car.yaw), k = Math.cos(car.yaw), x = p.position[0] - car.position[0], z = p.position[2] - car.position[2], fore = -x * s - z * k, first = x * k - z * s < 0 ? -1 : 1;
     for (const side of [first, -first]) {
       const [u, , w] = point(car, [side * (width + 0.5), fore, 0]), y = g.world.groundHeight(u, w, car.position[1] + 0.8);
-      if (!g.world.blocked(u, y, w, 0.31, 1.75)) { p.position = [u, y, w]; break; }
+      if (!g.world.blocked(u, y, w, 0.31, 1.75)) { p.position = nudged(g, p.position, [u, y, w]); break; }
     }
   }
 }
@@ -425,17 +430,27 @@ function drives(c: C, patience: number): Car {
   return car;
 }
 const here = (c: C, car: Car) => c.counters['hers/at'] ?? nearest(track(ROUND), car.position[0], car.position[2]);
-/** Whatever holds her up, she backs out of it, and then she is out of it. */
+/** Ticks for which she goes back when something holds her up, first and second time. */
+const BACKS = [40, 65];
+/** Whatever holds her up, she backs out of it. Twice, and if that does not help everybody on the car has a black picture, and it is on the street. */
 function go(c: C, car: Car, cruise: number, nerve = 0.8) {
-  const { counters } = c, at = (counters['hers/at'] = steer(car, ROUND, here(c, car), cruise, 0, nerve));
+  const { counters } = c;
+  if (c.tick < (counters['hers/back'] ?? 0)) { steer(car, ROUND, here(c, car), 0, 0, nerve); car.speed = -3; return here(c, car); }
+  const at = (counters['hers/at'] = steer(car, ROUND, here(c, car), cruise, 0, nerve));
   if (car.cruise! > 0 && car.speed < car.cruise! - 1) car.speed += 0.09;
   counters['hers/stuck'] = cruise > 1 && Math.abs(car.speed) < 0.6 ? (counters['hers/stuck'] ?? 0) + 1 : 0;
-  if (counters['hers/stuck'] > 75) {
+  if (counters['hers/stuck'] > 75 && (counters['hers/tries'] ?? 0) < BACKS.length) {
+    const n = counters['hers/tries'] ?? 0;
+    [counters['hers/tries'], counters['hers/back'], counters['hers/stuck']] = [n + 1, c.tick + BACKS[n], 0];
+  } else if (counters['hers/stuck'] > 75) {
+    delete counters['hers/tries'];
+    for (const player of real(c, car)) host(c).events.push({ type: 'brought', player, yaw: car.yaw });
     const t = track(ROUND), n = Math.min(t.x.length - 3, at + 2);
     car.position = ground(c, [t.x[n], car.position[1], t.z[n]]);
     car.yaw = Math.atan2(t.x[n] - t.x[n + 1], t.z[n] - t.z[n + 1]);
     counters['hers/stuck'] = 0;
   }
+  if (car.speed > 6) delete counters['hers/tries'];
   return at;
 }
 /** She has kept up with you before, down by the river. She pulls her rope out of the ground when the truck comes by, and does it again. */
@@ -476,7 +491,7 @@ export function boarding(c: C) {
 export const boarded = (c: C) => { const car = carOf(c); return round(c) || (c.counters['hers/in'] !== undefined && !!car && !off(c, car).length && c.players.some((p) => p.health > 0)); };
 
 /** Point of her road, and what happens there. */
-const RIDERS = [54, 104, 160], MEET = 134, WRONG = 74;
+const RIDERS = [54, 104, 160], MEET = 134, WRONG = 74, /** Points of two metres. From there on a man on a horse is a dot. At 54 m one saw them come out of nothing. */ FAR = 34;
 export function riding(c: C) {
   if (round(c) || c.counters['hers/yours'] !== undefined) return;
   // A minute on an open bed is no place for somebody who is half dead.
@@ -490,7 +505,7 @@ export function riding(c: C) {
   if (at >= MEET && mark(c, 'hers/meet')) {
     cue(c, 'riders/meet');
     for (const side of [-5, 0.5, 5.5]) {
-      const n = Math.min(end, at + 27), dx = t.x[n + 1] - t.x[n], dz = t.z[n + 1] - t.z[n], d = Math.hypot(dx, dz), p = ground(c, [t.x[n] - (dz / d) * side, car.position[1], t.z[n] + (dx / d) * side]);
+      const n = Math.min(end, at + FAR), dx = t.x[n + 1] - t.x[n], dz = t.z[n + 1] - t.z[n], d = Math.hypot(dx, dz), p = ground(c, [t.x[n] - (dz / d) * side, car.position[1], t.z[n] + (dx / d) * side]);
       if (!g.world.blocked(p[0], p[1] + 0.3, p[2], 0.5, 1.8)) c.act({ spawn: { unit: 'cavalry', at: p, group: 'camp/meet', yaw: facing(p, car.position) } });
     }
   }

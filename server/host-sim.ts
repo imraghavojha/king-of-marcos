@@ -5,6 +5,7 @@ import { cutGround, INDEX_PATH, tilePath } from '../src/shared/city-load.ts';
 import { GROUND_PATH, loadHeight } from '../src/shared/height.ts';
 import { missionTiles } from '../src/shared/mission-tiles.ts';
 import { PARKED_PATH, type ParkedFile } from '../src/shared/parked.ts';
+import { PROPS_PATH, TRUNKS_PATH } from '../src/shared/trunks.ts';
 import { createSim, type Game } from '../src/sim/index.ts';
 import type { SessionConfig } from '../src/shared/types.ts';
 import { missionFor } from '../content/missions/campaign.ts';
@@ -28,7 +29,9 @@ export const createHostedSim: SimFactory = async (config) => hosted(await loadGa
 
 export async function loadGame(config: SessionConfig): Promise<Game> {
   const mission = await missionFor(config.mission, config.campaign);
-  const [heights, indexFile, lot] = await Promise.all([built(GROUND_PATH), built(INDEX_PATH), built(PARKED_PATH)]);
+  const [heights, indexFile, lot, trunks, props] = await Promise.all([built(GROUND_PATH), built(INDEX_PATH), built(PARKED_PATH), built(TRUNKS_PATH), built(PROPS_PATH)]);
+  // Everybody's own machine knows the trees. A server that does not would pull people back at every trunk.
+  if (!trunks || !props) console.warn(`The simulation runs without ${trunks ? 'posts' : 'trees'}: a file under assets/built is missing`);
   const parked = lot ? (JSON.parse(new TextDecoder().decode(lot)) as ParkedFile) : undefined;
   const index = indexFile ? (JSON.parse(new TextDecoder().decode(indexFile)) as CityIndex) : null, ground = heights ? loadHeight(heights) : undefined;
   if (ground) cutGround(ground, index?.cuts);
@@ -36,7 +39,7 @@ export async function loadGame(config: SessionConfig): Promise<Game> {
   const found = await Promise.all(names.map((name) => built(tilePath(name)))), gone = names.filter((_, i) => !found[i]);
   if (gone.length) throw new Error(`City tiles are missing from assets/built: ${gone.slice(0, 5).join(', ')}`);
   const tiles = found.filter((t) => t !== null);
-  return await createSim(config, { mission, tiles, ground, parked, cityIndex: index ?? undefined });
+  return await createSim(config, { mission, tiles, ground, parked, trunks: trunks ?? undefined, props: props ?? undefined, cityIndex: index ?? undefined });
 }
 
 /** What a room needs from a game. */

@@ -34,7 +34,7 @@ export function riders(g: Game, v: Car, was: Vec3, steps: number) {
   if (v.kind !== 'pickup') return;
   for (let k = 0; k < 2; k++) {
     const id = v.occupants[2 + k];
-    if (id === undefined) { c[LOOSE[k]] = 0; continue; }
+    if (!(id >= 0)) { c[LOOSE[k]] = 0; continue; }
     const p = g.s.players[g.playerIndex(id)], kit = g.s.kit[g.playerIndex(id)];
     if (!p || !steps || !v.health) continue;
     const seconds = steps / 30, ax = (v.velocity[0] - was[0]) / seconds / 9.81, ay = (v.velocity[1] - was[1]) / seconds / 9.81, az = (v.velocity[2] - was[2]) / seconds / 9.81;
@@ -55,11 +55,13 @@ export function riders(g: Game, v: Car, was: Vec3, steps: number) {
   }
 }
 
-/** When a seat is vacated, the balance belongs to the rider who moves up with it. */
-export function leaveSeat(v: Car, index: number) {
+/** Whoever leaves takes his own swaying with him. The other one stands where he stood. */
+export function leaveSeat(v: Car, index: number, close = false) {
   if (v.kind !== 'pickup' || !v.chassis || index > 3) return;
-  if (index <= 2) v.chassis[LOOSE[0]] = v.chassis[LOOSE[1]];
-  v.chassis[LOOSE[1]] = 0;
+  if (close) {
+    if (index <= 2) v.chassis[LOOSE[0]] = v.chassis[LOOSE[1]];
+    v.chassis[LOOSE[1]] = 0;
+  } else if (index >= 2) v.chassis[LOOSE[index - 2]] = 0;
 }
 
 /** Over the side he goes, with the speed of the car, and lies there for a moment. It costs him, but never his life. */

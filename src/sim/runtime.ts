@@ -17,7 +17,7 @@ import type { HabitId } from '../shared/habits.ts';
 import { startHerd, stopHerd } from './herd.ts';
 import { comeIn, leads } from './entrance.ts';
 import { GONE } from './body.ts';
-import { openCourse, openPiece, removePiece, startPiece, sweepOff } from './heave.ts';
+import { hurlAt, openCourse, openPiece, removePiece, runs, startPiece, sweepOff } from './heave.ts';
 import { explode, wound } from './combat.ts';
 import type { Game } from './index.ts';
 import type { Action, Area, MissionContext } from './mission.ts';
@@ -335,6 +335,8 @@ export class Runtime implements MissionContext {
       else delete state.gaze;
     } else if ('course' in action) openCourse(g, action.course, action.open);
     else if ('sweep' in action) sweepOff(g, action.sweep, action.near === undefined ? undefined : g.point(action.near), action.radius);
+    else if ('throw' in action) hurlAt(g, action.throw, action.near === undefined ? undefined : g.point(action.near), action);
+    else if ('stream' in action) runs(g, action.stream, action);
     else if ('hang' in action) {
       const h = this.person(action.person);
       if (!g.world.course?.def.edges?.some((e) => e.id === action.hang)) throw new Error('No such edge: ' + action.hang);

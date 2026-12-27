@@ -139,6 +139,8 @@ export interface VehicleState {
   slip?: number;
   /** After a tug at the handbrake: for so many steps its tail still slides. Only a player's own hand sets it, see vehicle.ts. */
   slide?: number;
+  /** 1 while the handbrake holds its rear wheels and it still moves. Only for the picture and the sound. */
+  hand?: number;
   /** What a car with tyres remembers besides, as whole numbers in the order of FIELDS in car-grid.ts. Only there while car.ts moves it. */
   chassis?: number[];
   throttleLocked?: boolean;
@@ -170,6 +172,8 @@ export interface Snapshot {
   /** Which big pieces have begun to move, and what is shut. Where they are follows from course.ts. */
   course?: import('./course.ts').CourseState;
   ladders?: number[];
+  /** Trees and posts that lie: number (see shared/trunks.ts) and direction in hundredths of a radian, 0 is +z. The picture shows exactly these. */
+  felled?: number[];
   /** `on`: the vehicle in whose bed it stands. */
   tanks?: {position:Vec3;velocity:Vec3;on?:EntityId}[];
   /** Soldiers with a wound that lasts, or who have given up. Bits of `what` in src/sim/BODY.md. */

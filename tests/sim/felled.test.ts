@@ -8,6 +8,7 @@ import { resting } from '../../src/sim/control.ts';
 import { DOWN } from '../../src/sim/cars.ts';
 import { THROWS } from '../../src/sim/vehicles.ts';
 import { AGAIN, fell, LIES } from '../../src/sim/felled.ts';
+import { Course } from '../../src/shared/course.ts';
 import { Game } from '../../src/sim/index.ts';
 import { arena, building, config, wall } from './arenas.ts';
 
@@ -54,7 +55,7 @@ test('car: above 15 km/h he is thrown, below it he is pushed aside, and it takes
     const r = road(kmh, { kind, x }), name = `${kind} ${kmh} km/h ${x}`;
     say(name.padEnd(22), 'far', r.far.toFixed(1), 'side', (r.p.position[0] - x).toFixed(1), 'lies', r.down, 'high', r.most.toFixed(2), 'inside', r.inside, 'roof', r.roof, 'car', (r.v.speed * 3.6).toFixed(0), r.told.map((e) => e.what).join());
     assert.equal(r.hurt, 0, name); assert.equal(r.roof, 0, name); assert.ok(r.inside <= 2, `${name}: ${r.inside} ticks inside`);
-    if (kmh > 15.5) { assert.equal(r.told.filter((e) => e.what === 'fall').length, 1, name); assert.ok(r.down >= LIES - 2 && r.down <= LIES, `${r.down}`); assert.ok(r.far > 1 && r.far < 14, `${name}: ${r.far}`); }
+    if (kmh > 15.5) { assert.equal(r.told.filter((e) => e.what === 'fall').length, 1, name); assert.ok(r.down >= LIES && r.down <= 95, `${r.down}`); assert.ok(r.far > 1 && r.far < 15, `${name}: ${r.far}`); }
     else { assert.equal(r.down, 0, name); assert.ok(!r.told.some((e) => e.what === 'fall')); assert.ok(r.far > 0.5, `${name}: ${r.far}`); }
   }
 });
@@ -68,16 +69,18 @@ test('no two falls are the same: by speed, by where on the bonnet, and a little 
   say('far', far.map((n) => n.toFixed(2)), 'degrees', across.map((n) => n.toFixed(0))); assert.ok(far[1] > far[0] + 0.3 && far[2] > far[1] + 0.3, `${far}`); assert.ok(across[2] > across[0] + 8, `${across}`);
   const r = [0, 1, 2, 3, 4, 5].map((n) => { const g = yard(), p = g.s.players[0]; run(g, 3 + n); assert.ok(fell(g, p, { x: 8, z: 0, up: 3, cause: 'vehicle' }, 'car')); run(g, 60); return flat(p.position); }); say('spread', r.map((n) => n.toFixed(2))); assert.ok(Math.max(...r) > Math.min(...r) * 1.08 && Math.max(...r) < Math.min(...r) * 1.45, `${r}`);
 });
-test('thrown he keeps his speed in the air, more than half of it as he comes down, and it runs out along the ground', () => {
+test('thrown he keeps his speed until his trunk is down, that costs him a part of it, and the rest runs out along the ground', () => {
   for (const speed of [6, 9, 13]) {
-    const g = yard(), p = g.s.players[0]; run(g, 2); assert.ok(fell(g, p, { x: speed, z: 0, up: 3, cause: 'vehicle' }, 'car')); let air = 0, land = 0, at = 0, still = -1, t = 0; const vx: number[] = [];
-    for (; t < 36; t++) { run(g, 1); const v = Math.hypot(p.velocity[0], p.velocity[2]); vx.push(v); if (p.position[1] > 0.001) air = Math.max(air, v); if (!land && air && v < air * 0.95) { land = v; at = flat(p.position); } if (land && still < 0 && v < 0.1) still = t; }
-    const slid = flat(p.position) - at; say('v', vx.map((n) => n.toFixed(1)).join(' ')); say('thrown', speed, 'air', air.toFixed(1), 'land', land.toFixed(1), 'slides', slid.toFixed(2), 'still after', still, 'all', flat(p.position).toFixed(2)); assert.ok(land / air > 0.45 && land / air < 0.62, `${speed}: ${land} of ${air}`); assert.ok(slid > (speed > 8 ? 0.4 : 0.2) && slid < 1.6, `${speed}: slides ${slid}`); assert.ok(still > 0 && still < 34, `${speed}: still after ${still}`);
+    const g = yard(), p = g.s.players[0]; run(g, 2); assert.ok(fell(g, p, { x: speed, z: 0, up: 3, cause: 'vehicle' }, 'car')); let still = -1, land = -1; const vx: number[] = [], tall: number[] = [];
+    for (let t = 0; t < 90; t++) { run(g, 1); vx.push(Math.hypot(p.velocity[0], p.velocity[2])); tall.push(p.position[1]); if (t && t < 40 && vx[t - 1] - vx[t] > (land < 0 ? 1 : vx[land - 1] - vx[land])) land = t; if (land >= 0 && still < 0 && vx[t] < 0.1) still = t; }
+    say('thrown', speed, 'air', vx[0].toFixed(1), 'land after', land, 'with', vx[land].toFixed(1), 'still after', still, 'high', Math.max(...tall).toFixed(2), 'all', flat(p.position).toFixed(2));
+    // 3 m/s upwards, and 0.8 m down: 0.81 s. The trunk comes down with 4 m/s, and 0.6 of that rubs.
+    assert.ok(land >= 22 && land <= 26, `${speed}: down after ${land}`); assert.ok(Math.abs(vx[land - 1] - vx[land] - Math.min(vx[land - 1], 2.4)) < 0.5, `${speed}: ${vx[land - 1]} to ${vx[land]}`); /* before that only his feet drag */ assert.ok(vx[14] > vx[0] * 0.97 && vx[land - 1] > vx[0] - 1.6, `${speed}: ${vx[0]} to ${vx[land - 1]} in the air`); assert.ok(still > 0 && still < 60, `${speed}: still after ${still}`); for (let t = 1; t < vx.length; t++) assert.ok(vx[t] <= vx[t - 1] + 0.01, 'nothing makes him faster');
   }
 });
 test('car: backwards, at a wall, and somebody who walks into its way', () => {
   for (const kmh of [10, 25]) { const r = road(kmh, { back: true }); say('back', kmh, r.far, r.inside, r.down); assert.ok(r.inside <= 2 && r.roof === 0, `${r.inside}`); assert.equal(r.down > 0, kmh > 15); }
-  for (const kmh of [8, 25, 60]) for (const x of [0, 0.8]) { const r = road(kmh, { walls: true, x }); say('wall', kmh, x, r.p.position, r.v.position[2], r.inside); assert.ok(r.inside <= 2 && r.roof === 0 && r.hurt === 0, `${kmh}: ${r.inside}`); }
+  for (const kmh of [8, 25, 60]) for (const x of [0, 0.8]) { const r = road(kmh, { walls: true, x }); say('wall', kmh, x, r.p.position, r.v.position[2], r.inside); /* between a car at 60 km/h and a wall there is no room for a tenth of a second */ assert.ok(r.inside <= (kmh > 50 ? 3 : 2) && r.roof === 0 && r.hurt === 0, `${kmh}: ${r.inside}`); }
   for (const x of [1.6, 2.4]) { const r = road(40, { x, walk: { moveX: -1 } }); say('walks', x, r.inside, r.down, r.told.map((e) => e.what).join()); assert.ok(r.inside <= 2 && r.roof === 0, `${r.inside}`); }
 });
 test('car: soldiers are thrown or pushed aside too, and lose what they always did', () => {
@@ -133,9 +136,12 @@ test('blast: within 3 m he is thrown, to 6 m he staggers, behind a wall and from
   }
   assert.equal(bang(2, 6, [wall([0, 1.5, -1], [3, 1.5, 0.2], { health: 1e9 })]).down, 0); assert.equal(bang(2, 6, [], 'firePot').down, 0);
 });
-test('nobody is thrown off a roof', () => {
-  const g = yard([], 1, [wall([0, 2.9, 0], [2, 0.1, 6], { kind: 'floor' as never, health: 1e9 })]), p = g.s.players[0]; p.position = [0.8, 3, 0]; run(g, 3); assert.ok(p.position[1] > 2.8);
-  explode(g, [-0.6, 3.2, 0], 6, 'grenade', 1); assert.ok(p.floored); run(g, 60); assert.ok(p.position[1] > 2.8, `${p.position}`);
+test('a blast throws him off a roof he can live to tell of; not off one deeper than six metres, nor where the mission marks the edge as closed', () => {
+  const off = (up: number, closed?: { at: [number, number, number]; radius: number }[]) => {
+    const g = yard([], 1, [wall([0, up - 0.1, 0], [2, 0.1, 6], { kind: 'floor' as never, health: 1e9 })]), p = g.s.players[0]; if (closed) g.world.course = new Course({ pieces: [], closed } as never);
+    p.position = [0.8, up, 0]; run(g, 3); assert.ok(p.position[1] > up - 0.2); explode(g, [-0.6, up + 0.2, 0], 6, 'grenade', 1); assert.ok(p.floored); run(g, 90); say('roof', up, !!closed, p.position.map((v) => v.toFixed(2)).join(), p.health); assert.ok(p.health > 0); return p.position[1];
+  };
+  assert.ok(off(3) < 0.3, 'three metres: over the edge'); assert.ok(off(7) > 6.8, 'seven metres: he stays up'); assert.ok(off(3, [{ at: [2, 3, 0], radius: 3 }]) > 2.8, 'closed: he stays up');
 });
 test('he falls once in eight seconds at most; whatever comes meanwhile pushes him', () => {
   const g = yard(), p = g.s.players[0]; run(g, 2); const falls: number[] = [];

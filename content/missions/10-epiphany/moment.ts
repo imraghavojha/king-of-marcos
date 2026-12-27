@@ -1,3 +1,4 @@
+import { vacate } from '../../../src/shared/seats.ts';
 import { contactPlayer } from '../../../src/sim/body.ts';
 import { leaf } from './door.ts';
 import { Course, toLocal, toWorld, type CourseDef, type Key, type Piece } from '../../../src/shared/course.ts';
@@ -140,7 +141,7 @@ function inHall(c: C, p: P) {
 /** Sets somebody down somewhere, as if a friend had them by the collar, with their face to what matters there. */
 function haul(c: C, p: P, at: Vec3, to: Vec3 = HUNG) {
   const g = host(c), seat = g.s.vehicles.find((v) => v.occupants.includes(p.id));
-  if (seat) seat.occupants.splice(seat.occupants.indexOf(p.id), 1);
+  if (seat) vacate(seat, p.id);
   p.position = [...at];
   p.velocity = [0, 0, 0];
   p.health = Math.max(70, p.health);

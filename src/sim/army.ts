@@ -20,7 +20,7 @@ import { heeding } from './heed.ts';
 import { dazed } from './toss.ts';
 import { lureTick } from './lure.ts';
 import { called, phoneTick } from './phone.ts';
-import { aside } from './truck.ts';
+import { aside, flanked } from './truck.ts';
 import { hauling, hookTick } from './hook.ts';
 import { behind, CRY, crowdIn, crowdTick, guardOf, knock, pressing, pushed, rules, station, unstack, unstackPosed, warned } from './pressure.ts';
 import { apart, clinging, dropping, hurl, mayHurl, slabTick, FALLS, STARTS } from './slabs.ts';
@@ -36,7 +36,8 @@ import { GONE, HAND, KNEE, kneeling, LEGS, legsLeft, shoved, sway } from './body
 import { spaceTick } from './space.ts';
 import { conduct, mannered, mannerTick, nerveless, offAgain, TEAM, teamOf, type Conduct } from './manner.ts';
 import { flankPlace, follow, secondTick } from './second.ts';
-import { askew, glide, slid } from './slide.ts';
+import { askew, glide, slid, slideTrunk } from './slide.ts';
+import { roundTrunks, THICK } from '../shared/trunks.ts';
 import { witsTick } from './wits.ts';
 import { squadMove, weave } from './squad.ts';
 import { wallTick } from './walls.ts';
@@ -602,7 +603,7 @@ export function armyTick(g: Game) {
   slabTick(g);
   c.probes = 0;
   c.replanned = false;
-  const flat = !w.ground && !w.boxes.length && !s.vehicles.length && !w.lot && !w.course;
+  const flat = !w.ground && !w.boxes.length && !s.vehicles.length && !w.lot && !w.course && !w.trees;
   if (!s.players.length) return;
   for (let slot = 0; slot < total; slot++) {
     const i = c.index[slot],
@@ -637,7 +638,7 @@ export function armyTick(g: Game) {
       if (s.time % 10 === 0) wound(g, i, 14, [0, 0, 0], 'fire');
       if (!a.hp[i]) continue;
     }
-    if (flying(g, i) || dazed(g, i) || heeding(g, i)) continue;
+    if (flying(g, i) || dazed(g, i) || (s.vehicles.length && flanked(g, i)) || heeding(g, i)) continue;
     if (b.flags[i] & 16) {
       if (a.delay[i]) a.delay[i]--;
       b.anim[i] = A.operate;
@@ -942,7 +943,7 @@ export function armyTick(g: Game) {
       e !== 5 &&
       (u !== U.longbowman || a.band[i] > 0 || s.time % 108 < 10) &&
       (!a.band[i] || a.cast[i] > 0 || bandStrikes(g, i));
-    const blocked = can && u !== U.longbowman && e !== 1 && w.covered(x, y + 1.45, z, q[0], q[1] + 1, q[2]);
+    const blocked = can && u !== U.longbowman && e !== 1 && w.stops(x, y + 1.45, z, q[0], q[1] + 1, q[2], -1, -1, THICK);
     const guild = b.flags[i] >> 5 === 4;
     const breach = u === U.sapper || e === 3 || e === 4 || (guild && (u === U.engineer || u === U.siphoneer));
     let thinCover = false;
@@ -1394,7 +1395,15 @@ export function armyTick(g: Game) {
       went.x = (dx * gone) / length;
       went.z = (dz * gone) / length;
     } else if (anchored && !a.detour[i]) went.x = went.z = 0;
-    else legs(g, i, (dx * gone) / length, (dz * gone) / length);
+    else {
+      // Round a trunk he goes in a wide curve, which begins long before the bark.
+      if (w.trees && gone) {
+        const mounted = u === U.cavalry, to = roundTrunks(w.trees, x, y, z, dx, dz, mounted ? 0.72 : 0.44, mounted ? 0.5 : 0.31, Math.min(length, Math.max(1.5, gone * (mounted ? 0.9 : 1.1))), b.id[i]);
+        dx = to.x;
+        dz = to.z;
+      }
+      legs(g, i, (dx * gone) / length, (dz * gone) / length);
+    }
     // Only his legs have weight. Making room for others happens at once, or a ring of men would swing itself apart.
     const push = anchored && !a.detour[i] ? 0 : avoid,
       legX = went.x,
@@ -1458,7 +1467,8 @@ export function armyTick(g: Game) {
       tall = u === U.cavalry ? 2.5 : 1.66;
     if (!flat && (w.blocked(X, Math.max(y, floor), Z, wide, tall) || floor > y + 0.42)) {
       a.jam[i]++;
-      const wall = w.stopped;
+      const wall = w.stopped,
+        post = w.post;
       const car = w.lot?.overlap(X, y, Z, 0.28, 1.66);
       if (
         !e &&
@@ -1517,6 +1527,10 @@ export function armyTick(g: Game) {
         X = slid[0];
         Z = slid[1];
         floor = slid[2];
+      } else if (post >= 0 && slideTrunk(w, post, x, y, z, X, Z, wide, tall)) {
+        X = slid[0];
+        Z = slid[1];
+        floor = slid[2];
       } else if (Math.abs(X - x) > 0.001 && xFloor <= y + 0.42 && !w.blocked(X, Math.max(y, xFloor), z, wide, tall)) {
         Z = z;
         floor = xFloor;
@@ -1559,7 +1573,7 @@ export function armyTick(g: Game) {
           still = Math.abs(gx) + Math.abs(gz) < 0.004;
         if (n > 0) {
           const far = still || flat ? floor : w.groundHeight(X + gx * n, Z + gz * n, floor + 0.42);
-          if (still || (Math.abs(far - floor) < 0.42 && (flat || !w.blocked(X + gx * n, Math.max(floor, far), Z + gz * n, wide, tall)))) {
+          if (still || (Math.abs(far - floor) < 0.42 && (flat || (!w.blocked(X + gx * n, Math.max(floor, far), Z + gz * n, wide, tall) && !w.trees?.crosses(X, floor, Z, X + gx * n, Z + gz * n, wide))))) {
             a.coast[i] = n;
             a.glideX[i] = still ? 0 : gx;
             a.glideZ[i] = still ? 0 : gz;

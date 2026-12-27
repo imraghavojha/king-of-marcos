@@ -59,3 +59,18 @@ test('a horse walks, trots and climbs a slope: every hoof that is down is where 
     assert.ok(downs > 300, `${name}: ${downs}`); assert.ok(off / downs < 0.1, `${name}: ${off} of ${downs} times a hoof that is down was drawn elsewhere`); assert.ok(grown < 1e-3, `${name}: a bone grew ${grown}`); assert.ok(shake < 0.02, `${name}: ${shake}`);
   }
 }));
+
+test('Low keeps the lean, skips terrain probes and clears any old foot command', () => having(['weight', 'ranks'], () => {
+  const m = soldier(), words = new Uint32Array(8);
+  words.fill(0xffffffff);
+  m.vx = 2;
+  const t = treadOf(data, m, 1, true, 0, { groundHeight() { throw Error('Low asked for the ground'); } }, dt, true, false)!;
+  assert.equal(t.planted, false);
+  assert.equal(t.hips, Math.fround(m.yaw));
+  putFeet(words, 0, t);
+  assert.equal(words[7], 0);
+  const high = treadOf(data, m, 1, true, 0, floor, dt, false)!;
+  assert.equal(high.planted, true);
+  putFeet(words, 0, high);
+  assert.notEqual(words[7], 0);
+}));

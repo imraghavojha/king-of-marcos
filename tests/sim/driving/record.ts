@@ -4,12 +4,12 @@
 import { cars } from '../../../src/shared/solid.ts';
 import { Button as B, type InputFrame, type VehicleId, type VehicleState } from '../../../src/shared/types.ts';
 import { integrateVehicle, stepVehicle, type DrivingState, type VehicleWorld } from '../../../src/shared/vehicle.ts';
-import { hulls } from '../../../src/shared/vehicle.ts';
+import { hulls, locks } from '../../../src/shared/vehicle.ts';
 import { Game } from '../../../src/sim/index.ts';
 import { arena, building, config, wall } from '../arenas.ts';
 
-// That the sides and the tail of a car meet walls is newer than these sums: hull.test.ts.
-hulls.on = false;
+// That the sides and the tail of a car meet walls is newer than these sums: hull.test.ts. So is a handbrake that lets it roll on: handbrake.test.ts.
+hulls.on = locks.on = false;
 export const ALL: readonly VehicleId[] = ['pickup', 'sedan', 'suburban', 'golfCart', 'dirtBike', 'bus', 'glassBoat', 'horse'];
 
 /** FNV-1a over the bits of doubles. */

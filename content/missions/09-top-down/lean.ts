@@ -1,3 +1,4 @@
+import { vacate } from '../../../src/shared/seats.ts';
 import type { Big, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { toLocal, toWorld } from '../../../src/shared/course.ts';
@@ -101,7 +102,7 @@ function watched(c: C, t: number) {
 /** Sets somebody among the others, as if a friend had him by the collar. */
 function haul(c: C, p: PlayerState, at: Vec3) {
   const g = host(c), seat = g.s.vehicles.find((v) => v.occupants.includes(p.id));
-  if (seat) seat.occupants.splice(seat.occupants.indexOf(p.id), 1);
+  if (seat) vacate(seat, p.id);
   // A copy: he walks on in it, and the place itself stays where it is.
   p.position = [...at];
   p.velocity = [0, 0, 0];

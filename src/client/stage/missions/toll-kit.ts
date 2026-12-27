@@ -1,4 +1,4 @@
-import { Color, Euler, Quaternion, Vector3 } from 'three/webgpu';
+import { BufferGeometry, Color, Euler, Float32BufferAttribute, Quaternion, Vector3 } from 'three/webgpu';
 import { brass, oak, steel, tar, wood, type Part } from '../kit.ts';
 
 type Vec3 = [number, number, number];
@@ -95,12 +95,38 @@ function suitcase(p: Part, [x, y, z]: Vec3, c: number, size: Vec3, turn: number,
   p.box(c, [x, y + size[1] / 2, z], size, [tilt, turn, 0], 0.035);
   p.box(0x1c1c1d, [x, y + size[1] / 2, z], [size[0] * 1.01, 0.02, size[2] * 1.01], [tilt, turn, 0]); p.ring(0x1c1c1d, [x, y + size[1] + 0.03, z], 0.15, 0.1, [0, turn, 0]);
 }
+/**
+ * Old oak, hacked through at one end or both: furrowed bark in one skin, and pale faces that no saw has made level. `mid` runs 0 to 1 along it,
+ * `wide` is its radius there and round it, `cut` how far the wood stands out at the start and at the end (0: no face).
+ */
+function timber(p: Part, long: number, mid: (t: number) => Vec3, wide: (t: number, a: number) => number, cut: [number, number], seed: number, ROUND = 96) {
+  const FACE = 7, [a, b] = [mid(0), mid(1)], along = new Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), over = new Vector3().crossVectors(along, Math.abs(along.z) > 0.9 ? new Vector3(1, 0, 0) : new Vector3(0, 0, 1)).normalize(), side = new Vector3().crossVectors(over, along);
+  const at: number[] = [], own: number[] = [], index: number[] = [], color = new Color(), v = new Vector3();
+  // Plates between furrows that wander, part and meet again.
+  const plate = (t: number, r: number) => { const y = t * long, k = Math.sin(5 * r + 1.3 * Math.sin(y * 2.9 + seed) + 0.8 * Math.sin(2 * r + y * 1.7)), n = Math.sin(7 * r - 1.7 * Math.sin(y * 3.7 + seed * 2)), c = Math.sin(y * 7 + 4 * Math.sin(r * 3 + seed) + 2 * n); const d = Math.min(1, Math.min(Math.abs(k), Math.abs(n) + 0.12) / 0.7); return d * d * (3 - 2 * d) * (0.84 + 0.16 * Math.min(1, 3 * Math.abs(c))); };
+  const row = (t: number, put: (r: number) => [number, number, number, number]) => { for (let i = 0; i <= ROUND; i++) { const r = (i / ROUND) * Math.PI * 2, [radius, out, shade, pale] = put(r); v.set(...mid(t)).addScaledVector(along, out).addScaledVector(side, radius * Math.cos(r)).addScaledVector(over, radius * Math.sin(r)); at.push(v.x, v.y, v.z); color.set(pale ? 0x9b8059 : 0x5b4d40).multiplyScalar(shade); own.push(color.r, color.g, color.b, 1); } };
+  const skin = (rows: number) => { const from = at.length / 3 - rows * (ROUND + 1); for (let y = 0; y + 1 < rows; y++) for (let i = 0; i < ROUND; i++) { const q = from + y * (ROUND + 1) + i, o = q + ROUND + 1; index.push(q, q + 1, o, q + 1, o + 1, o); } };
+  const rows = Math.max(9, Math.round(long * 9));
+  for (let y = 0; y < rows; y++) { const t = y / (rows - 1); row(t, (r) => { const h = plate(t, r); return [wide(t, r) * (1 - 0.075 * (1 - h)), 0, 0.42 + 0.6 * h, 0]; }); }
+  skin(rows);
+  for (const [t, out, way] of [[0, cut[0], -1], [1, cut[1], 1]]) if (out) {
+    // Strokes from two sides leave a ridge across, and every stroke its own step.
+    const face = (k: number, r: number): [number, number, number, number] => { const s = k / (FACE - 1), x = (1 - s) * Math.cos(r), z = (1 - s) * Math.sin(r), step = Math.sin(x * 9 + 2 * Math.sin(z * 4 + seed)) * 0.16, ridge = 1 - Math.min(1, Math.abs(z + 0.12 * Math.sin(x * 5 + seed)) * 1.15); return [wide(t, r) * (1 - s) * 0.985, way * out * (s ? ridge + step * (1 - s) : 0.02), (0.78 + 0.24 * Math.sin(x * 9 + 3 * z + seed) * 0.6) * (s > 0.72 ? 0.72 : s < 0.1 ? 0.6 : 1), 1]; };
+    for (let n = 0; n < FACE; n++) { const k = way > 0 ? n : FACE - 1 - n; row(t, (r) => face(k, r)); }
+    skin(FACE);
+  }
+  const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(at, 3)); g.setAttribute('own', new Float32BufferAttribute(own, 4)); g.setIndex(index); g.computeVertexNormals(); p.mesh(0x5b4d40, g);
+}
+/** What an axe throws out, flat on the ground. */
+function chips(p: Part, x: number, z: number, many: number) {
+  for (let i = 0; i < many; i++) p.fragment([0x9b8059, 0x8a7049, 0x7a6040][i % 3], [x + 0.5 * w(i, 2), 0.02, z + 0.62 * w(i, 3)], [0.07 + 0.03 * w(i), 0.022, 0.12], [0.2 * w(i, 4), i * 1.7, 0.2 * w(i, 6)]);
+}
 /** The gate under the bridge, as carpenters build one who have a hardware store and four days. Origin at the foot of the leaf, x along it. */
 /**
  * What gets the grain, the weave and the mud of `material()` in ../bowl/kit.ts: cloth and wood that stand on the ground. The mud there reaches
  * almost a metre up from a model's own foot, so nothing small, nothing that is carried or lies on something, and nothing of tin.
  */
-export const rough = new Set<string>(['tollTentA', 'tollTentB', 'tollTentC', 'tollFallen', 'tollScrap', 'tollLeaf', 'tollWicket', 'tollPatch', 'tollPallets', 'tollTree', 'tollDesk', 'tollCart', 'tollBatteries', 'tollWashing', 'tollPicket'] satisfies (keyof typeof tollKit)[]);
+export const rough = new Set<string>(['tollTentA', 'tollTentB', 'tollTentC', 'tollFallen', 'tollScrap', 'tollLeaf', 'tollWicket', 'tollPatch', 'tollPallets', 'tollTree', 'tollTrunk', 'tollCrown', 'tollStump', 'tollDesk', 'tollCart', 'tollBatteries', 'tollWashing', 'tollPicket'] satisfies (keyof typeof tollKit)[]);
 export const tollKit = {
   tollLeaf(p: Part) {
     // Roof beams on end, no two alike, sharpened with an axe.
@@ -416,6 +442,38 @@ export const tollKit = {
       p.rod(0x3b322a, [x, 0.45, 0], tip, 0.07); p.rod(0x9b8059, tip, [tip[0] + 0.12, tip[1] + 0.06, tip[2] + side * 0.12], 0.036);
       for (let k = 0; k < 3; k++) p.fragment([0x2f3527, 0x3a3a28, 0x453d29][k], [x + 0.5 + 0.4 * w(i * 3 + k), 0.6 + 0.4 * w(k + i, 3), side * (0.4 + 0.3 * k)], [0.44, 0.22, 0.34], [i, k, i * k]);
     }
+  },
+  /** The trunk of a live oak, cut with axes at both ends and its limbs hacked off, root end at -x. 7 m, chips under the cuts. */
+  tollTrunk(p: Part) {
+    const mid = (t: number): Vec3 => [-3.45 + 6.9 * t, 0.37 - 0.07 * t + 0.05 * Math.sin(t * 7), 0.13 * Math.sin(t * 4.6)];
+    const thick = (t: number) => 0.4 - 0.13 * t + 0.05 * Math.exp(-t * 14), knots: [number, number][] = [[0.42, 0.9], [0.5, 2.7], [0.61, 1.5], [0.7, 5.6], [0.78, 2.2], [0.9, 0.7]];
+    // It swells where a limb was.
+    timber(p, 6.9, mid, (t, r) => thick(t) * (1 + 0.05 * Math.sin(2 * r + t * 5) + knots.reduce((n, [k, a]) => n + 0.34 * Math.exp(-(((t - k) * 6.9) ** 2) / 0.05 - (1 - Math.cos(r - a)) * 5), 0)), [0.2, 0.15], 1.3);
+    for (const [i, [k, a]] of knots.entries()) { const [x, y, z] = mid(k), r = thick(k), l = r + 0.1 + 0.07 * Math.abs(w(i, 3)), o = new Vector3(0.5, Math.sin(a), Math.cos(a)).normalize(), wood = 0.1 - i * 0.008, e = (q: number): Vec3 => [x + o.x * q, y + o.y * q, z + o.z * q]; timber(p, l, (t) => e(r * 0.6 + t * (l - r * 0.6)), () => wood, [0, 0.05], i, 16); }
+    chips(p, -3.75, 0.1, 26); chips(p, 3.6, 0, 14);
+  },
+  /** The top of one, thrown on its side: a limb that forks, bare in December, with the ends hacked short and the twigs under it broken. 5 m, cut end at -x. */
+  tollCrown(p: Part) {
+    const mid = (t: number): Vec3 => [-2.4 + 4.7 * t, 0.17 + 0.3 * t * t + 0.05 * Math.sin(t * 9), 0.16 * Math.sin(t * 5.2)], thick = (t: number) => 0.2 - 0.14 * t;
+    timber(p, 4.7, mid, (t, r) => thick(t) * (1 + 0.06 * Math.sin(2 * r + t * 6)), [0.12, 0.04], 2.7, 40);
+    for (let i = 0; i < 11; i++) {
+      const t = 0.24 + i * 0.066, from = mid(t), side = i % 2 ? 1 : -1, long = (1.55 - 0.75 * t) * (1 + 0.22 * w(i)), up = i % 3 ? 0.35 + 0.35 * Math.abs(w(i, 3)) : -0.02, thin = thick(t) * 0.52;
+      // They leave it forward, bend up, and the ones below lie on the ground.
+      const arm = (q: number): Vec3 => [from[0] + long * (0.72 * q + 0.12 * q * q), Math.max(thin * 0.8, from[1] + long * up * q + 0.16 * long * q * q * (up > 0 ? 1 : -1)), from[2] + side * long * (0.66 * q - 0.1 * q * q)];
+      timber(p, long, arm, (q) => thin * (1 - 0.62 * q), [0, 0.03], i + 3, 12);
+      for (let k = 0; k < 4; k++) {
+        const a = arm(0.4 + 0.17 * k), l = 0.62 - 0.07 * k, turn = (k % 2 ? 1 : -1) * 0.5 + 0.3 * w(i * 4 + k), b: Vec3 = [a[0] + l * (0.7 - 0.2 * Math.abs(turn)), Math.max(0.03, a[1] + l * (0.32 + 0.3 * w(k + i, 3))), a[2] + l * (side * 0.35 + turn)];
+        p.rod(0x3b322a, a, b, 0.03);
+        for (const n of [-1, 1]) { const m: Vec3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; p.rod(0x3b322a, m, [m[0] + 0.24, Math.max(0.02, m[1] + 0.12 * w(i + k, 5) + 0.06), m[2] + n * 0.2], 0.014); }
+      }
+    }
+    chips(p, -2.7, 0, 16);
+  },
+  /** What they left of one: knee high, cut from two sides, a splinter where it broke, roots running into the ground. */
+  tollStump(p: Part) {
+    timber(p, 0.62, (t) => [0.03 * t, -0.16 + 0.6 * t, 0], (t, r) => 0.41 + 0.03 * Math.sin(2 * r) + (0.1 + 0.42 * Math.max(0, Math.sin(2.5 * r + 0.6)) ** 2 * (1 + 0.3 * Math.sin(r))) * (1 - t) ** 3.2, [0, 0.13], 4);
+    for (let i = 0; i < 11; i++) { const x = -0.27 + i * 0.05; p.fragment([0x9b8059, 0x8a7049, 0xa88c63][i % 3], [x, 0.53 + 0.03 * w(i, 5), 0.03 * w(i, 3)], [0.085, 0.13 + 0.1 * Math.abs(w(i, 5)), 0.026], [0.25 * w(i, 7), 0.5 * w(i), 0.22 * w(i, 2)]); }
+    chips(p, 0.85, 0.3, 30); chips(p, -0.7, -0.5, 14);
   },
   /** A big sign off its gantry, on the shoulder with its back to you, propped with two poles. 3.4 m along x. */
   tollSign(p: Part) { signBack(p, [0, 1.12, 0], 3.4, 1.9, [-0.18, 0, 0.03]); for (const s of sides) p.rod(WET, [s * 1.1, 1.5, 0.1], [s * 1.25, 0, 0.95], 0.09); },

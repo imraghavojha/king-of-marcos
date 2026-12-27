@@ -84,3 +84,26 @@ test('a hard bend does not smoke; the handbrake burns the rear tyres and not the
     }
   } finally { tyres.on = old; }
 });
+
+test('a pull out of a moving cab swings the door over six ticks on either side', {skip:!index}, () => {
+  for (const kind of ['pickup','sedan','suburban'] as const) for(const seat of [0,1]) for (const hz of [30,60,120]) {
+    const car = make(kind), v = fresh(kind, 5);
+    const door = car.part(car.spec.seats[seat].door!), other = car.part(car.spec.seats[1-seat].door!);
+    v.velocity = [0,0,-5];
+    v.occupants = [0,1];
+    car.update(1/hz,v,v,1,around);
+    assert.equal(car.speed,5);
+    v.occupants = seat ? [0] : [-1,1];
+    const angles = [0];
+    for(let i=1; i<=hz/5; i++) {
+      v.position[2] -= 5/hz;
+      car.update(1/hz,v,v,1,around);
+      assert.equal(car.swing[other],0);
+      assert.ok(car.swing[door]>angles[i-1]);
+      angles.push(car.swing[door]);
+    }
+    assert.ok(angles[hz/30]<0.13,'starts under the pull');
+    assert.ok(angles[hz/10]>0.45 && angles[hz/10]<0.63,'half open after a tenth');
+    assert.ok(angles.at(-1)!>1.04,'wide after a fifth');
+  }
+});

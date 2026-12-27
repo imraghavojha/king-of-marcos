@@ -1,4 +1,7 @@
+import { THICK } from '../shared/trunks.ts';
 import { strike } from '../shared/movement.ts';
+import { hurl } from '../shared/bodies.ts';
+import { gait } from '../shared/gait.ts';
 import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { WEAPONS } from '../shared/constants.ts';
@@ -297,7 +300,7 @@ export function specialStrike(g: Game, i: number, p: PlayerState, o: Vec3): bool
     dz = a.aimZ[i] - o[2],
     d = Math.max(0.1, Math.sqrt(dx * dx + dz * dz));
   const miss = (q[0] - a.aimX[i]) ** 2 + (q[2] - a.aimZ[i]) ** 2;
-  const clear = !g.world.covered(...o, q[0], q[1] + 1, q[2]);
+  const clear = !g.world.stops(...o, q[0], q[1] + 1, q[2], -1, -1, THICK);
   switch (u) {
     case U.hookman: {
       if (!clear || miss > 1.7 || p.stance === 'dive' || !rangedHit(g, p)) {
@@ -309,17 +312,37 @@ export function specialStrike(g: Game, i: number, p: PlayerState, o: Vec3): bool
         if (p.health > 0) hookOn(g, i, p);
         break;
       }
-      exit(g, p);
+      const car = p.vehicle === null ? undefined : s.vehicles[p.vehicle], goes = car && car.kind !== 'glassBoat' ? ([...car.velocity] as Vec3) : undefined;
+      const seat = car?.occupants.indexOf(p.id) ?? -1, inside = p.position;
+      const side = car && (o[0] - car.position[0]) * Math.cos(car.yaw) - (o[2] - car.position[2]) * Math.sin(car.yaw) > 0 ? 1 : -1;
+      exit(g, p, side);
       hurt(g, p, 11, o, false, true);
-      const pulled = p.position;
-      for (let k = 0; k < 16; k++) {
-        const X = pulled[0] - (0.22 * dx) / d,
-          Z = pulled[2] - (0.22 * dz) / d;
-        if ((X - o[0]) ** 2 + (Z - o[2]) ** 2 < 1 || g.world.blocked(X, pulled[1], Z, 0.3, 1.6)) break;
-        pulled[0] = X;
-        pulled[2] = Z;
-      }
-      strike(p, (-dx / d) * 6, (-dz / d) * 6);
+      const x = o[0] - p.position[0],
+        z = o[2] - p.position[2],
+        far = Math.max(0.1, Math.hypot(x, z)),
+        // He lands and slides before the hookman, not behind him.
+        jerk = Math.min(6, Math.max(2, (far - 0.6) * 1.15));
+      if (goes && gait.on) {
+        // Out of the seat over the sill, with the speed the car has, and the rope jerks him to its side. The rest is a fall like any other.
+        // At the near door the first step is just to the sill. The pull itself
+        // clears the rest in three ticks. Preserve the safe exit chosen for a
+        // blocked door, a pull across the cab, a bed rider or a different mount.
+        if (car && (car.kind === 'pickup' || car.kind === 'sedan' || car.kind === 'suburban') &&
+            seat === (side < 0 ? 0 : 1) && p.position !== inside) {
+          const nx = side * Math.cos(car.yaw), nz = -side * Math.sin(car.yaw);
+          const reach = (p.position[0] - inside[0]) * nx + (p.position[2] - inside[2]) * nz;
+          const pull = (x * nx + z * nz) * jerk / far;
+          const X = inside[0] + nx * 0.44, Z = inside[2] + nz * 0.44;
+          if (reach > 0.44 && pull > 4 && Math.abs(p.position[1] - inside[1]) < 0.4 &&
+              !g.world.withoutCar(car.id).blocked(X, inside[1], Z, 0.31, 1.75) && !g.world.covered(X, inside[1] + 1, Z, p.position[0], p.position[1] + 1, p.position[2])) {
+            p.position = [X, inside[1], Z];
+            s.counters[`car/through/${p.id}`] = car.id;
+          }
+        }
+        p.velocity = goes;
+        hurl(p, [(x / far) * jerk, 1.6, (z / far) * jerk]);
+        p.reloading = false;
+      } else strike(p, (x / far) * jerk, (z / far) * jerk, 0, 18);
       took(g, p);
       break;
     }

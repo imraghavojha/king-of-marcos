@@ -1,3 +1,4 @@
+import { aboard as people } from '../../../src/shared/seats.ts';
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { anim } from '../../../src/sim/state.ts';
@@ -240,7 +241,7 @@ function gallop(c: C) {
   }
   // Beside him, with a hand free: whoever is not driving can simply take her back. The driver has to slow him down.
   const beside = !clear ? undefined : driven(c).find((o) => Math.hypot(o.position[0] - v.x[i], o.position[2] - v.z[i]) < 4.2);
-  counters['her/reach'] = beside ? (counters['her/reach'] ?? 0) + (beside.occupants.length > 1 ? 2 : 1) : 0;
+  counters['her/reach'] = beside ? (counters['her/reach'] ?? 0) + (people(beside) > 1 ? 2 : 1) : 0;
   if (beside && counters['her/reach'] === 2) c.act({ signal: 'guest/reaches' });
   if (beside && counters['her/reach'] > 50) {
     delete counters['her/by'];
@@ -366,7 +367,7 @@ export function toward(c: C, goal: keyof typeof areas): Vec3 {
   if (state(c) === HER.car || state(c) === HER.trunk) return lane(c, areas[goal].center);
   const p = state(c) === HER.road ? c.person(NAME) : undefined;
   // Somebody of yours is driving near her: she is where that car has to go, also while she walks behind somebody. The end of the street would only lead it away from her again.
-  if (p?.mode !== 'follow' || driven(c).some((v) => v.occupants.length < 4 && Math.hypot(v.position[0] - p.position[0], v.position[2] - p.position[2]) < PICKS)) return lane(c, her(c));
+  if (p?.mode !== 'follow' || driven(c).some((v) => people(v) < 4 && Math.hypot(v.position[0] - p.position[0], v.position[2] - p.position[2]) < PICKS)) return lane(c, her(c));
   const far = (v: Car) => Math.hypot(v.position[0] - p.position[0], v.position[2] - p.position[2]);
   const car = host(c).s.vehicles.filter((v) => v.health > 0 && !lost(c, v) && far(v) < 70 && Math.abs(v.speed) < 3).sort((a, b) => far(a) - far(b))[0];
   return car ? [...car.position] : lane(c, areas[goal].center);
@@ -410,7 +411,7 @@ export function guest(c: C) {
   // Only if nobody stops. In a car it is over in a moment, and then she has something else to say.
   if (counters['her/was'] && c.tick - (counters['her/down'] ?? c.tick) === 45 && mark(c, 'said/down')) c.act(lines.down);
   // Stop beside her, and she is in before you have opened the door.
-  const lift = driven(c).find((o) => Math.abs(o.speed) < 6 && o.occupants.length < 4 && Math.hypot(o.position[0] - p.position[0], o.position[2] - p.position[2]) < 7);
+  const lift = driven(c).find((o) => Math.abs(o.speed) < 6 && people(o) < 4 && Math.hypot(o.position[0] - p.position[0], o.position[2] - p.position[2]) < 7);
   if (lift) {
     if (!getsIn(c, lift)) return;
     counters['her/safe'] = c.tick + 20 * 30;
@@ -428,7 +429,7 @@ export function guest(c: C) {
     return;
   }
   // A car that has slowed down for her: she does not wait until it is at her feet.
-  const slow = driven(c).find((o) => Math.abs(o.speed) < 11 && o.occupants.length < 4 && Math.hypot(o.position[0] - p.position[0], o.position[2] - p.position[2]) < 32);
+  const slow = driven(c).find((o) => Math.abs(o.speed) < 11 && people(o) < 4 && Math.hypot(o.position[0] - p.position[0], o.position[2] - p.position[2]) < 32);
   if (slow && p.mode !== 'follow') c.act({ person: NAME, mode: 'follow', player: slow.occupants[0] });
   // She comes along when you are near, and she does not give up because you walk faster.
   const walker = slow ? c.players.find((q) => q.id === slow.occupants[0]) : c.players.find((q) => q.health > 0 && q.vehicle === null && Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]) < (p.mode === 'follow' ? 80 : 30));

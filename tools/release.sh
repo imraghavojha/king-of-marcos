@@ -43,8 +43,10 @@ cp -cR assets/built "$work/assets/built" 2>/dev/null || { rm -rf "$work/assets/b
 ln -s "$project/node_modules" "$work/node_modules"
 cd "$work"
 node tools/pack/build.mjs
-mkdir -p "$copy/assets/built/city" "$copy/assets/built/vehicles" "$copy/tools/city" "$copy/tests"
+mkdir -p "$copy/assets/built/city" "$copy/assets/built/vehicles" "$copy/assets/built/vegetation" "$copy/tools/city" "$copy/tests"
 cp assets/built/vehicles/parked.json "$copy/assets/built/vehicles/"
+# Without it the server lets people walk through trees that stop them on their own screen.
+cp assets/built/vegetation/trunks.bin "$copy/assets/built/vegetation/"
 cp -cR dist "$copy/dist" 2>/dev/null || { rm -rf "$copy/dist"; cp -R dist "$copy/dist"; }
 rsync -a src server content package.json "$copy/"
 # The simulation and the missions read a few tables and functions that live with the hero buildings.

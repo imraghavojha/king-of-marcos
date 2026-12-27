@@ -109,7 +109,10 @@ function ride(g: Game, i: number) {
     X = x + dx * step,
     Z = z + dz * step,
     Y = w.groundHeight(X, Z, Math.max(y, Math.min(land.y[to], y + 0.5)) + 0.42);
-  if (Math.abs(Y - y) > 0.9) {
+  // The street map predates the course. A route through the fill of a ramp would
+  // leave him inside concrete until freePosition put him metres away at its edge.
+  // Drop that route before entering the piece and let ordinary steering take over.
+  if (Math.abs(Y - y) > 0.9 || (w.course && w.course.overlap(X, Math.max(y, Y), Z, 0.28, 1.66) > 0.03)) {
     a.rail[i] = 0;
     return false;
   }

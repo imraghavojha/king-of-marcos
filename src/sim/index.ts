@@ -10,6 +10,8 @@ import { habitsTick, recall, tell } from './habits.ts';
 import { initialSets, applyHeroSets } from './hero-sets.ts';
 import { approach } from './approach.ts';
 import { parkingTick } from './parked-combat.ts';
+import { treesTick } from './trees.ts';
+import { ghostsOf } from './ghost-trunks.ts';
 import type { InputFrame, PlayerId, SessionConfig, SimEvent, Snapshot, Vec3 } from '../shared/types.ts';
 import { MAX_PLAYERS } from '../shared/constants.ts';
 import { onGrid, newMotion } from '../shared/movement.ts';
@@ -92,6 +94,9 @@ type Member = SessionConfig['players'][number];
 export interface SimOptions {
   cityIndex?: import('../shared/city.ts').CityIndex;
   parked?: import('../shared/parked.ts').ParkedFile;
+  /** vegetation/trunks.bin and city/ground/props.bin */
+  trunks?: ArrayBufferLike;
+  props?: ArrayBufferLike;
   mission?: Mission;
   buildings?: readonly CompiledBuilding[];
   tiles?: readonly ArrayBufferLike[];
@@ -178,8 +183,10 @@ export class Game implements Sim {
     );
     this.walls = new Walls(this.world, opts.cityIndex);
     if (opts.parked) this.world.installParked(opts.parked, this.mission);
+    if (opts.trunks) this.world.installTrees(opts.trunks, opts.props, ghostsOf(this.mission.id), this.mission.felled);
     installUnder(this.world, this.mission);
     this.s = initial(config.seed, Math.max(0, Math.min(opts.capacity ?? LIMIT, LIMIT)), this.world.hp);
+    this.world.syncTrees(this.s.felled);
     this.s.difficulty = config.difficulty ?? 'regular';
     this.world.hiddenHp = this.s.hiddenHp;
     if (this.mission.course || this.mission.acts?.some((a) => a.big)) {
@@ -256,9 +263,13 @@ export class Game implements Sim {
       i = s.players.length;
     if (i >= MAX_PLAYERS || this.playerIndex(member.id) >= 0) return false;
     this.roster.set(member.id, member);
-    const own = s.time ? undefined : this.mission.starts?.[i];
     // Whoever comes later comes to a friend who is on his feet, or into the car if they are driving. On the road he would only see them leave.
     const friend = s.time ? (s.players.find((q) => q.health > 0 && q.vehicle !== null) ?? s.players.find((q) => q.health > 0) ?? s.players[0]) : undefined;
+    // A seated friend's position can be underneath a solid table. A late guest
+    // enters at the scene's own free place, and walks to the bench as usual.
+    const scene = friend?.stunt?.kind === 'squeeze' && !s.acts.big?.over ? this.mission.acts?.[s.step]?.big : undefined;
+    const late = (scene?.steps[s.acts.big?.step ?? -1]?.late ?? scene?.late)?.[i];
+    const own = !s.time ? this.mission.starts?.[i] : Array.isArray(late) ? late : undefined;
     const [x, y, z] = own ?? friend?.position ?? this.mission.start;
     const yaw = this.mission.yaw ?? 0,
       side = i % 2 ? 1 : -1;
@@ -310,7 +321,7 @@ export class Game implements Sim {
       disown(this.s, id);
     }
     if (i < 0) return;
-    exit(this, this.s.players[i]);
+    exit(this, this.s.players[i], undefined, true);
     letGo(this, this.s.players[i]);
     if (this.s.hook?.player === id) this.s.hook = null;
     const holder = this.s.players.find((q) => q.dragging === id);
@@ -347,6 +358,7 @@ export class Game implements Sim {
     this.world.restoreFalls(this.s.falls);
     this.walls.restore();
     this.world.lot?.sync(this.s.parked, true);
+    this.world.syncTrees((this.s.felled ??= []));
     this.world.boats = this.s.vehicles;
     this.world.ladderState = this.s.ladders;
     if (this.world.course && this.s.course) {
@@ -525,6 +537,7 @@ export class Game implements Sim {
     // Before anybody aims at them, and again before anybody is told.
     finite(this, kept);
     if (this.world.lot) parkingTick(this);
+    if (this.world.trees) treesTick(this);
     peopleTick(this);
     errandTick(this);
     if (s.props.length)
@@ -627,6 +640,8 @@ export class Game implements Sim {
     snap.soldiers = s.army.view;
     snap.vehicles = s.vehicles;
     if (this.world.lot) snap.parked = s.parked;
+    if (s.felled.length) snap.felled = s.felled;
+    else delete snap.felled;
     snap.objective = approach(this);
     if (snap.objective) snap.objective.startTick = s.since;
     snap.pickups = s.pickups;

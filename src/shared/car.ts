@@ -1,3 +1,4 @@
+import { aboard } from './seats.ts';
 import { FIELDS, onRoad, readChassis, roundTo, STEPS, yawOf, type Chassis } from './car-grid.ts';
 import { CARS, GROUND, ROAD, type CarSpec } from './car-specs.ts';
 import { cars } from './solid.ts';
@@ -64,10 +65,10 @@ const swing = (roll: number, rate: number) => Math.max(0, roll > 0 ? rate : -rat
 /** Newtons a spring gives per metre. */
 const spring = (s: CarSpec) => (s.mass * (TURN * s.hz) * (TURN * s.hz)) / 4;
 /** What it weighs now, with people and cargo, in kg. */
-export const heft = (v: Pick<VehicleState, 'kind' | 'chassis' | 'occupants'>) => (CARS[v.kind]?.mass ?? 200) + PERSON * v.occupants.length + CARGO * (v.chassis?.[CARGO_AT] ?? 0);
+export const heft = (v: Pick<VehicleState, 'kind' | 'chassis' | 'occupants'>) => (CARS[v.kind]?.mass ?? 200) + PERSON * aboard(v) + CARGO * (v.chassis?.[CARGO_AT] ?? 0);
 /** Where its weight is, seen from the ground under the middle of the car: height, and metres ahead. The body turns about this point. */
 export function balance(v: Pick<VehicleState, 'kind' | 'chassis' | 'occupants'>): { h: number; ahead: number } {
-  weigh(CARS[v.kind]!, v.occupants.length, CARGO * (v.chassis?.[CARGO_AT] ?? 0));
+  weigh(CARS[v.kind]!, aboard(v), CARGO * (v.chassis?.[CARGO_AT] ?? 0));
   return all;
 }
 /**
@@ -92,7 +93,7 @@ function lock(s: CarSpec, steer: number, r: number, fast: number, drift: number,
  */
 export function wheels(v: Pick<VehicleState, 'kind' | 'driveSpeed' | 'slip' | 'occupants'>, of: Chassis, rub: number[]): number {
   const s = CARS[v.kind]!;
-  weigh(s, v.occupants.length, CARGO * of.cargo);
+  weigh(s, aboard(v), CARGO * of.cargo);
   const u = v.driveSpeed ?? 0, w = v.slip ?? 0, r = of.yawRate, fast = Math.abs(u), hand = fast > 1 && !of.treadRL && !of.treadRR && of.treadFL !== 0;
   const left = of.springFL + of.springRL, right = of.springFR + of.springRR, light = (-Math.min(left, right) * spring(s)) / ((s.mass * G) / 2) + swing(of.roll, of.rollRate);
   const at = lock(s, of.steer, r, fast, fast > 3 && u > 0 ? angle((w - r * (s.base - all.ahead)) / fast) : 0, s.front, all.h, light, hand);
@@ -176,7 +177,7 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
     // Wheels that turn go along with it, those that stand are dragged.
     for (const k of TREAD) { const t = c[k]; if (t) c[k] = (t > 0 ? Math.max(0, t + more) : Math.min(0, t + more)) * keeps; }
   }
-  weigh(s, v.occupants.length, c.cargo * CARGO);
+  weigh(s, aboard(v), c.cargo * CARGO);
   const { mass: m, h, ahead, right, Iz, Iy, Ix } = all;
 
   // ---- Hands and feet
@@ -462,8 +463,11 @@ function solid(W: VehicleWorld, x: number, y: number, z: number, r: number, a: n
 /** Which way the wall faces that somebody has run into who went along mx, mz. */
 function facing(W: VehicleWorld, x: number, y: number, z: number, r: number, mx: number, mz: number) {
   way.x = -mx; way.z = -mz;
-  if (!W.ray || !W.normal) return;
   let near = r + 1.4;
+  // A trunk is round: it throws him off to the side on which he meets it.
+  const t = W.trees;
+  if (t && t.nearest(x, y, z, near) >= 0 && t.nx * mx + t.nz * mz < -0.05) { near = Math.max(0.01, t.distance); way.x = t.nx; way.z = t.nz; }
+  if (!W.ray || !W.normal) return;
   for (let k = 0; k < 5; k++) for (let e = 0.55; e < 1.4; e += 0.7) {
     // Ahead, half left, half right, left, right.
     const co = k === 0 ? 1 : k < 3 ? 0.7071 : 0.1736, si = k === 0 ? 0 : (k % 2 ? 1 : -1) * (k < 3 ? 0.7071 : 0.9848);

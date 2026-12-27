@@ -1,6 +1,7 @@
 import type { HeroSets } from '../../shared/city.ts';
 import { inOtherHands } from '../../shared/movement.ts';
 import type { InputFrame, PlayerState, Quat, SimEvent, Snapshot, Vec3, VehicleState } from '../../shared/types.ts';
+import { rainOf } from '../../shared/vehicle.ts';
 import { applyHeroSets } from '../../sim/hero-sets.ts';
 import { ram } from '../../sim/ram.ts';
 import { applyDamage, resetWorld, type Level } from './level.ts';
@@ -8,7 +9,7 @@ import { DrivePredictor, Predictor } from './predict.ts';
 import { carried, carryRiders } from './riders.ts';
 import type { NetTransport } from './transport.ts';
 
-type Ground = Pick<Snapshot, 'parked' | 'course' | 'heroSets' | 'ladders' | 'flood'>;
+type Ground = Pick<Snapshot, 'parked' | 'course' | 'heroSets' | 'ladders' | 'flood' | 'felled'>;
 
 /**
  * What this machine knows about the ground the player moves on, and where that puts the player. The simulation answers later and
@@ -45,6 +46,7 @@ export class Mirror {
   ground(now: Ground, vehicles: Snapshot['vehicles'], players: Snapshot['players']) {
     const { world, cityIndex } = this.level;
     world.syncParked(now.parked ?? []);
+    world.syncTrees([...(now.felled ?? [])]);
     if (world.course && now.course) world.course.state = now.course;
     if (now.ladders) world.ladderState = now.ladders;
     if (now.flood && world.ground) Object.assign(world.ground.flood, now.flood);
@@ -76,6 +78,7 @@ export class Mirror {
     if (!self || !newest || newest === this.confirmed) return false;
     this.confirmed = newest;
     this.ground(newest.world, newest.vehicles, newest.players);
+    if (newest.world.weather) this.level.world.rain = rainOf(newest.world.weather);
     this.predictor.answer(self, inOtherHands(self));
     this.drive.answer(net.vehicle?.occupants[0] === self.id ? net.vehicle : null, self.ackSeq);
     return true;

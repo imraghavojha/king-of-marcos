@@ -150,6 +150,8 @@ export function glance(g: Game, at: Vec3, reach = REACH, death = false) {
     if (fighter && d > FIGHT) continue;
     // On his way somewhere, by himself. He goes on.
     if (!pose && !standing.has(v.anim[i])) continue;
+    // Thrown on his back by his mission, by the very bang he would start at: he falls, and does not stand up for it.
+    if (v.anim[i] === A.knockdown) continue;
     const hands = pose ? stance(g, i) : undefined;
     // Asleep, badly hurt, in the water, on somebody's shoulder, or two at one thing: they have enough to do.
     if (hands && (hands.bound || hands.from === 'lying' || hands.from === 'water')) continue;
@@ -282,7 +284,8 @@ function step(g: Game, m: Glance): boolean {
     if (m.free || !v.pose[i]) {
       up = true;
       if (m.close && t < 9) act(A.flinch, t / 9);
-      else if (m.what === 'ducks') act(t < 20 + (m.id % 14) ? A.cower : A.brace, 0.5);
+      // Whom his mission has cower or beg stays down: he does not brace for a second in between.
+      else if (m.what === 'ducks') act(t < 20 + (m.id % 14) || was.anim === A.cower ? A.cower : A.brace, 0.5);
       else if (m.what === 'runs') {
         const x = X + m.tx, z = Z + m.tz;
         if (go(g, m, X, Y, Z, RUN)) { want = towards(x, z); v.anim[i] = A.flee; v.phase[i] = (s.time * 0.052 + m.id * 0.37) % 1; }

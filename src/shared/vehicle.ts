@@ -1,7 +1,9 @@
-import { Button as B, type Vec3, type VehicleState, type VehicleId, type InputFrame } from './types.ts';
+import { FREE, passengerCrosses } from './seats.ts';
+import { Button as B, type Vec3, type VehicleState, type VehicleId, type InputFrame, type WeatherId } from './types.ts';
 import type { MovementWorld } from './movement.ts';
 import { hasTyres, heft, rollCar } from './car.ts';
 import { yawOf } from './car-grid.ts';
+import { GROUND, ROAD } from './car-specs.ts';
 interface Handling {
   max: number;
   accel: number;
@@ -60,8 +62,14 @@ export type VehicleWorld = MovementWorld & {
   ray?(x: number, y: number, z: number, dx: number, dy: number, dz: number, limit: number): number;
   distance?: number;
   normal?: Vec3;
+  /** 0 to 1: how wet the roads are. */
+  rain?: number;
   /** Parked cars, by the number that parkedAt() gives. */
   lot?: { bodies: ReadonlyMap<number, { state: { x: number; z: number }; c: number; s: number; hulls: readonly { width: number; front: number; back: number }[] }> };
+  /** Trunks and posts. blocked() knows them too. */
+  trees?: import('./trunks.ts').Trees;
+  /** `bare`: without trunks and posts, for a hull that has glanced off them already. */
+  blocked?(x: number, y: number, z: number, radius: number, height: number, sceneryOnly?: boolean, bare?: boolean): boolean;
   /** All cars that somebody can drive, himself included. */
   boats?: readonly VehicleState[];
 };
@@ -112,7 +120,10 @@ function fouls(W: VehicleWorld, x: number, y: number, z: number, yaw: number, le
  * Whoever stands in one already is never held in it: only what makes it worse is refused.
  */
 function clear(p: ArrayLike<number>, x: number, z: number, was: number, yaw: number, length: number, width: number, W: VehicleWorld) {
-  const y = p[1], least = fouls(W, p[0], y, p[2], was, length, width), fits = (X: number, Z: number, turn: number) => fouls(W, X, y, Z, turn, length, width) <= least;
+  const y = p[1], least = fouls(W, p[0], y, p[2], was, length, width), trees = least ? W.trees : undefined,
+    // A post is thinner than the points are apart: their number stays the same while it goes in deeper and deeper. So of trunks and posts it is the depth that counts.
+    bark = (X: number, Z: number, turn: number) => trees!.inside(X, y, Z, -Math.sin(turn), -Math.cos(turn), length, width), held = trees ? bark(p[0], p[2], was) + 0.0005 : 0,
+    fits = (X: number, Z: number, turn: number) => fouls(W, X, y, Z, turn, length, width) <= least && (!trees || bark(X, Z, turn) <= held);
   if (fits(x, z, yaw)) return;
   if (fits(x, z, was)) return { x, z, yaw: was, stops: false, aside: 0, inside: least > 0 };
   // Never farther aside than it goes ahead in this step: a car that hardly moves does not creep along a wall sideways.
@@ -210,6 +221,28 @@ function shares(v: DrivingState, x: number, z: number, dx: number, dz: number, b
  * SLIDES steps after he lets go. RUBS: metres a second the road takes from it in each step, CAUGHT: so much when he steers against it.
  * Nothing else ever starts one: no blow, no bend, no driver of the computer. `on: false` drives as before, to the last digit. */
 export const slides = { on: true };
+/** The handbrake holds the rear wheels and nothing else. They scrape over the road and take LOCKED metres a second from it in every second, on dry
+ * asphalt; on other ground and in the rain as much less as the tyres hold less there. Wheels that stand still drive nothing either. The foot brake
+ * stops sooner on any ground. `on: false`: it takes 15 of 100 in every step, at 58 km/h seven times the weight of the car, as it did before. */
+export const locks = { on: true };
+const LOCKED = 8.7,
+  /** In a slide only what goes sideways costs speed: this share of it in a step. So it lasts as long as it did with 0.976, or longer. */
+  SCRUBS = 0.015,
+  /** A tail on locked wheels does not run quite straight: radians in a step at most, two to four degrees until it stands. */
+  SWAYS = 0.0018;
+/** How wet the roads are in this weather, 0 to 1. */
+export const rainOf = (w: WeatherId | undefined) => (w === 'storm' ? 1 : w === 'rain' ? 0.8 : w === 'lightSnow' ? 0.6 : w === 'mist' ? 0.2 : 0);
+/** How whoever drives by himself stops a car: with the foot. The handbrake lets it roll on. Boats and horses have only the one key. */
+export function stops(f: InputFrame, v: VehicleState) {
+  if (v.kind === 'glassBoat' || v.kind === 'horse') { f.buttons |= B.crouch; return; }
+  const speed = v.driveSpeed ?? -Math.sin(2 * Math.atan2(v.rotation[1], v.rotation[3])) * v.velocity[0] - Math.cos(2 * Math.atan2(v.rotation[1], v.rotation[3])) * v.velocity[2];
+  if (Math.abs(speed) < 1) f.buttons |= B.crouch; else f.moveY = -Math.sign(speed);
+}
+/** What the ground under a car leaves of the grip on dry asphalt. */
+function gripOn(W: VehicleWorld, p: ArrayLike<number>) {
+  const on = (W.course ? GROUND[W.course.surface] : W.ground && GROUND[W.ground.surfaceAt(p[0], p[2], p[1] + 0.1)]) ?? ROAD;
+  return on[0] * (1 - on[1] * (W.rain ?? 0));
+}
 const FROM = 35 / 3.6, SLIDES = 26, RUBS = 0.37, CAUGHT = 0.6;
 
 /** Changes `v`. Only the host really breaks walls. Whoever predicts can say in `impact` what he expects to give way. */
@@ -232,11 +265,23 @@ export function integrateVehicle<T extends DrivingState>(
   const oldX = p[0],
     oldZ = p[2],
     oldYaw = v.yaw;
-  const gas = f && !v.throttleLocked && v.health > 0 ? f.moveY : 0;
+  const brake = !!(f && f.buttons & B.crouch), hand = locks.on && brake && !boat && v.kind !== 'horse', turned = Math.abs(f?.moveX ?? 0) > 0.15, sharp = v.kind === 'golfCart' || v.kind === 'dirtBike', fast = (hand && !sharp ? Math.hypot(v.speed, v.slip ?? 0) : Math.abs(v.speed)) > 5;
+  const gas = f && !v.throttleLocked && v.health > 0 && !(hand && f.moveY * v.speed >= 0 && !(turned && fast)) ? f.moveY : 0;
   v.speed += (gas * h.accel * (v.speed * gas < 0 ? 2.4 : 1)) / 30;
-  const brake = !!(f && f.buttons & B.crouch);
-  const drift = brake && !boat && v.kind !== 'horse' && Math.abs(v.speed) > 5 && Math.abs(f?.moveX ?? 0) > 0.15;
-  v.speed *= drift ? 0.976 : brake ? 0.85 : gas ? 0.996 : boat ? 0.968 : 0.982;
+  const drift = brake && !boat && v.kind !== 'horse' && (hand ? fast : Math.abs(v.speed) > 5) && turned;
+  // Those two turn on the spot: their slide costs what it always did, or it would be over sooner.
+  // While the passenger crosses the cab the car coasts in neutral. With nobody
+  // left in the cab, stop the last slow creep even if somebody is still on the bed.
+  if (!f && v.occupants[0] === FREE && Math.abs(v.speed) < 0.18) v.speed = 0;
+  if (!hand || (sharp && drift) || v.speed * gas < 0) v.speed *= drift ? 0.976 : brake && !hand ? 0.85 : gas || passengerCrosses(v) ? 0.996 : boat ? 0.968 : 0.982;
+  else {
+    const takes = gripOn(W, p) * (drift ? SCRUBS * Math.abs(v.slip ?? 0) : LOCKED / 30);
+    v.speed -= Math.sign(v.speed) * Math.min(Math.abs(v.speed), takes);
+    if (!drift) v.yaw += SWAYS * Math.sin(v.wheelSpin * 0.06) * Math.min(1, Math.abs(v.speed) / 8);
+  }
+  // For the picture and the sound: the rear wheels stand still.
+  if (hand && Math.abs(v.speed) + Math.abs(v.slip ?? 0) > 0.5) v.hand = 1;
+  else delete v.hand;
   const road = !boat && v.kind !== 'horse' && v.kind !== 'dirtBike';
   // In `v.slide`, so that the driver's own machine goes on from it exactly.
   let left = road && person && slides.on && f ? v.slide ?? 0 : 0;
@@ -259,6 +304,7 @@ export function integrateVehicle<T extends DrivingState>(
   // Rotate the old momentum into the new wheel frame, then bleed
   // lateral speed slowly under handbrake and quickly when grip returns.
   const turn = v.yaw - oldYaw;
+  const across = v.slip ?? 0, went = v.speed;
   v.slip = (v.slip ?? 0) * Math.cos(turn) + v.speed * Math.sin(turn);
   // A car that nobody drives scrapes along in front of whoever pushes it.
   if (road && !f && !v.occupants.length && Math.abs(v.slip) > 0.85) v.slip -= Math.sign(v.slip) * SCRAPES;
@@ -266,7 +312,12 @@ export function integrateVehicle<T extends DrivingState>(
     const rubs = (against ? CAUGHT : RUBS) * (v.kind === 'bus' ? 0.6 : 1);
     if (Math.abs(v.slip) > rubs) v.slip -= Math.sign(v.slip) * rubs;
     else v.slip = left = 0;
-  } else v.slip *= drift ? 0.963 : boat ? 0.83 : 0.68;
+  } else v.slip *= drift ? 0.963 : boat ? 0.83 : hand && fast ? 0.86 : 0.68;
+  // Coming round turns the way it goes, it does not make it faster.
+  if (hand && drift && !sharp) {
+    const most = Math.hypot(went, across), now = Math.hypot(v.speed, v.slip);
+    if (now > most) v.speed = Math.sign(v.speed) * Math.sqrt(Math.max(0, most * most - v.slip * v.slip));
+  }
   if (left) v.slide = left;
   else delete v.slide;
   let vx = dx * v.speed - dz * v.slip,
@@ -282,11 +333,26 @@ export function integrateVehicle<T extends DrivingState>(
   const water = W.waterHeight?.(x, z) ?? -Infinity,
     floor = Math.max(W.groundHeight(x, z, p[1] + 0.64, true), course ? course.top(x, z, p[1] + 0.64) : -Infinity);
   const front = Math.sign(v.speed) * Math.max(0, h.length - h.width);
-  let blocked = W.blocked?.(x + dx * front, p[1], z + dz * front, h.width, 1.5, true);
+  // A hull is round and rides on water: at a trunk in a flooded park it glances off, turns aside and goes on.
+  if (boat && W.trees) {
+    const t = W.trees, half = h.length - h.width;
+    let deep = 0;
+    for (const k of [half, 0, -half, half]) {
+      if (t.nearest(x + dx * k, p[1], z + dz * k, h.width) < 0) continue;
+      const push = h.width - t.distance + 0.002, aside = t.nx * dz - t.nz * dx;
+      x += t.nx * push;
+      z += t.nz * push;
+      if (k) v.yaw += Math.max(-0.05, Math.min(0.05, (aside * push) / k));
+      deep = Math.max(deep, -(t.nx * vx + t.nz * vz));
+    }
+    // What went straight into the bark is lost.
+    if (deep > 0) v.speed *= 1 - Math.min(0.5, (0.5 * deep * deep) / (vx * vx + vz * vz + 1));
+  }
+  let blocked = W.blocked?.(x + dx * front, p[1], z + dz * front, h.width, 1.5, true, boat);
 
   if (blocked && impact && Math.abs(v.speed) > 4) {
     impact(v, dx, dz, vx, vz);
-    blocked = W.blocked?.(x + dx * front, p[1], z + dz * front, h.width, 1.5, true);
+    blocked = W.blocked?.(x + dx * front, p[1], z + dz * front, h.width, 1.5, true, boat);
   }
   if (course && !blocked)
     for (const side of [0, -0.7, 0.7])

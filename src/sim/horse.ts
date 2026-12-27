@@ -106,7 +106,7 @@ export function stable(g: Game) {
     b = a.view,
     w = g.world,
     firm = !!g.mission.firmHorses,
-    walls = w.boxes.length > 0 || !!w.lot;
+    walls = w.boxes.length > 0 || !!w.lot || !!w.trees;
   riders.length = 0;
   for (let i = 0; i < b.count; i++) if (b.flags[i] & RIDER && a.hp[i] > 0) riders.push(i);
   for (const i of riders) {

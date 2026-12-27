@@ -36,6 +36,13 @@ export class Columns {
       for (let z = Math.floor(2 * (p.center[2] - rz)); z <= 2 * (p.center[2] + rz); z++)
         this.tags[(x & 255) | ((z & 255) << 8)] = 0;
   }
+  /** A tree fell here, or stands again. After world.revision has gone up for it. */
+  forget(w: World, x: number, z: number, r: number) {
+    if (this.rev !== w.revision - 1 && this.rev !== w.revision) return;
+    this.rev = w.revision;
+    for (let u = Math.floor(2 * (x - r)); u <= 2 * (x + r); u++)
+      for (let v = Math.floor(2 * (z - r)); v <= 2 * (z + r); v++) this.tags[(u & 255) | ((v & 255) << 8)] = 0;
+  }
   get(w: World, x: number, z: number) {
     if (this.rev !== w.revision) {
       this.rev = w.revision;
@@ -98,7 +105,7 @@ export class Columns {
     let n = 0;
     next: for (let j = 0; j < nf && n < levels; j++) {
       const y = this.candidates[j];
-      if (w.lot?.overlap(x, y, z, 0.29, 1.65)) continue;
+      if (w.lot?.overlap(x, y, z, 0.29, 1.65) || (w.trees && w.trees.hit(x, y, z, 0.29, 1.65) >= 0)) continue;
       for (let l = 0; l < nb; l++) if (this.low[l] < y + 1.62 && this.high[l] > y + 0.39) continue next;
       for (let l = 0; l < n; l++)
         if (Math.abs(y - this.heights[k * levels + l]) < 0.4) {

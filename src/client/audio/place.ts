@@ -75,7 +75,7 @@ export class Surroundings {
       if (now > this.trainAt && may('train') !== null) { this.trainAt = now + 240 + Math.random() * 200; mixer.play('train.horn', mixer.ear.x + 420, mixer.ear.y, mixer.ear.z + 260, 3, OPEN); }
     }
     const wave = now - this.waveAt;
-    if (wave >= 0 && wave < 10 && !ctx.local?.state.under && ctx.local?.state.stunt?.kind !== 'swept') {
+    if (wave >= 0 && wave < 10 && !ctx.local?.state.under && ctx.local?.state.stunt?.kind !== 'swept' && ctx.local?.state.stunt?.kind !== 'borne') {
       const e = mixer.ear, distance = 17 - wave * 0.85;
       mixer.hold('wave:rear', 'flood.growl', e.x - e.fx * distance, e.y, e.z - e.fz * distance, -10 + wave * 0.7, OPEN, 0.88 + wave * 0.018);
     }

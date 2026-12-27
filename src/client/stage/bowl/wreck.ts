@@ -3,7 +3,7 @@ import type { ClientContext } from '../../core/context.ts';
 import type { Pose } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { bowl, yaw } from '../../../../content/missions/04-new-year/places.ts';
-import { TOWER } from '../../../../content/missions/04-new-year/moment.ts';
+import { IMPACT_YAW, TOWER } from '../../../../content/missions/04-new-year/moment.ts';
 import { clamp } from '../score.ts';
 import { Build, rand } from '../siege/build.ts';
 import { log } from '../siege/recipe.ts';
@@ -11,9 +11,9 @@ import { skin } from '../siege/tower.ts';
 import type { Air } from './air.ts';
 
 // What is left of the watch tower when it strikes the stand. It breaks where its trunks were lashed to each other, over the parapet: the foot
-// drops onto the grass, the middle hangs from the parapet, the head shoves on up the rows, and the top floor turns over and comes down beyond it.
+// drops onto the grass, the middle hangs from the parapet, the head shoves on up the rows, and the deck breaks into boards.
 // Everything that had been nailed between them flies. All of it follows from the seconds since the blow, so every machine sees the same.
-// What one stands on and runs into is still the piece `tower` of the course.
+// The posts stay solid as `frame` after the deck breaks.
 
 /** A Build that remembers which triangles belong to which board, trunk or skin. */
 export class Parted extends Build {
@@ -33,7 +33,7 @@ export class Parted extends Build {
 /** The parts, from the foot up, and the height at which each ends, in the tower's metres. */
 const FOOT = 0, MIDDLE = 1, HEAD = 2, FLOOR = 3, ENDS = [4.75, 9.5, 13.5];
 /** Share of what was nailed on that is torn off in each part. */
-const TORN = [0.22, 0.42, 0.45, 0.2];
+const TORN = [0.22, 0.42, 0.45];
 /** Height of the turf, the parapet and the seat backs at a place, in the model's metres. */
 export const lies = (x: number) => (x > -40 ? 0.2 : x > -41 ? 1.3 : 0.62 + ((-40.8 - x) / 0.8) * 0.38);
 
@@ -60,7 +60,7 @@ export class Wreck {
 
   /** `whole`: the tower as it stands, for the eye close by, and which triangles belong together in it. */
   constructor(ctx: ClientContext, whole: T.BufferGeometry, pieces: readonly [number, number][]) {
-    const low = ctx.tier === 'low', r = rand(1231), index = whole.index!.array, place = whole.getAttribute('position').array, lists: number[][] = [[], [], [], []];
+    const low = ctx.tier === 'low', r = rand(1231), index = whole.index!.array, place = whole.getAttribute('position').array, lists: number[][] = [[], [], []];
     for (const [from, to] of pieces) {
       let top = -99, foot = 99, y = 0;
       for (let k = from * 3; k < to * 3; k++) { const h = place[index[k] * 3 + 1]; top = Math.max(top, h); foot = Math.min(foot, h); y += h; }
@@ -68,8 +68,7 @@ export class Wreck {
       // Floorboards go with the beams they lie on, a hand's breadth below them. Most of them fly.
       const board = top - foot < 0.35 && y > 4 && y < 11 && [4.94, 9.59].some((h) => Math.abs(y - h) < 0.16); if (board) y -= 0.5;
       const part = y < ENDS[0] ? FOOT : y < ENDS[1] ? MIDDLE : y < ENDS[2] ? HEAD : FLOOR, trunk = top - foot > 4 && top - foot < 6;
-      // The pole of the colours flies by itself, and most of the rail is under the floor when it has turned over.
-      if (top - foot > 5 && y > 14 || r() < (board ? 0.65 : part === FLOOR && y > 14.2 ? 0.6 : TORN[part]) && !trunk) continue;
+      if (part === FLOOR || (r() < (board ? 0.65 : TORN[part]) && !trunk)) continue;
       for (let k = from * 3; k < to * 3; k++) lists[part].push(index[k]);
     }
     const add = (g: T.BufferGeometry, to: T.Object3D = this.root) => { const o = new T.Mesh(g, skin()); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; to.add(o); return o; };
@@ -79,7 +78,7 @@ export class Wreck {
       g.setIndex(list); g.boundingSphere = whole.boundingSphere;
       const o = add(g); o.matrixAutoUpdate = false; this.parts.push(o);
       // Where a trunk broke it is no clean end but a fan of long white splinters, and one or two of them stand on past the break.
-      const b = new Build(low ? 2 : 1), ends = part === FLOOR ? [] : part === FOOT ? [[ENDS[0], 1]] : part === MIDDLE ? [[ENDS[0], -1], [ENDS[1], 1]] : [[ENDS[1], -1], [ENDS[2], 1]];
+      const b = new Build(low ? 2 : 1), ends = part === FOOT ? [[ENDS[0], 1]] : part === MIDDLE ? [[ENDS[0], -1], [ENDS[1], 1]] : [[ENDS[1], -1], [ENDS[2], 1]];
       for (const [y, up] of ends) for (const x of [-2.04, 2.04]) for (const z of [-2.04, 2.04]) {
         const on = r() * 1.5, lean = (r() - 0.5) * 0.5, side = (r() - 0.5) * 0.5, tip: Vec3 = [x + lean * on, y + up * on, z + side * on];
         log(b, 0x4a3522, [x, y - up * 0.7, z], tip, 0.27);
@@ -95,6 +94,11 @@ export class Wreck {
       this.flying.push({ mesh, list: Array.from({ length: count }, (_, i) => this.flies(r, one(i))) });
     };
     const N = low ? 0.4 : 1, side = () => (r() - 0.5) * 2;
+    // The deck and handrail splinter outright. The same number of large boards on both tiers.
+    make(24, (b) => b.beam('wood', 0x735132, [0, -0.98, 0], [0, 0.98, 0], 0.32, 0.085, 0, 0.1), (i) => {
+      const z = (i % 12 - 5.5) * 0.39;
+      return { at: [i < 12 ? -1.1 : 1.1, 13.9, z], go: [-3 - r() * 3, -1 + r() * 3, z * 1.7 + side()] };
+    });
     make(Math.round(74 * N), (b) => { b.beam('wood', 0x67502f, [0, -0.9, 0], [0, 0.9, 0], 0.26, 0.045, 0, 0.16); }, () => {
       const u = 4.6 + r() * 9.4;
       return { at: [side() * 2.1, u, side() * 2.1], go: [-(1.5 + r() * 7), 1.5 + r() * 6.5, side() * 4.2], size: [0.6 + r() * 0.6, 0.45 + r() * 0.95, 1] };
@@ -112,10 +116,32 @@ export class Wreck {
   /** Works out once where it lands, so that nothing has to be asked while it falls. */
   private flies(r: () => number, { at, go, size = [1, 1, 1], late = 0 }: { at: Vec3; go: Vec3; size?: Vec3; late?: number }): Flies {
     // The tower lies at 1.25 radians when it strikes.
-    const c = Math.cos(1.25), sn = Math.sin(1.25), from: Vec3 = [TOWER.x + at[0] * c - at[1] * sn, 0.16 + at[0] * sn + at[1] * c, TOWER.z + at[2]];
+    const c = Math.cos(1.25), sn = Math.sin(1.25), x0 = at[0] * c - at[1] * sn;
+    const from: Vec3 = [TOWER.x + x0 * Math.cos(IMPACT_YAW) + at[2] * Math.sin(IMPACT_YAW), 0.16 + at[0] * sn + at[1] * c, TOWER.z - x0 * Math.sin(IMPACT_YAW) + at[2] * Math.cos(IMPACT_YAW)];
     let t = 0;
     const x = () => from[0] + go[0] * t, y = () => from[1] + go[1] * t - (G / 2) * t * t;
-    do t += 0.02; while (y() > lies(x()) + 0.12 && t < 3);
+    // Loose wood hitting the aisle side of the parapet kicks back down the
+    // steps. Keep a board's full turning radius outside the landing lane.
+    // Pick its direction once, before flight. Nothing follows a moving eye.
+    const land = () => { t = 0; do t += 0.02; while (y() > lies(x()) + 0.12 && t < 3); };
+    land();
+    // At the lip of the stand the deck breaks into short splinters.
+    // The long boards above and the posts farther down stay whole.
+    if (from[0] < -41.5 && from[1] < 4.2 && from[2] > 39) {
+      const k = Math.min(1, 0.48 / Math.max(...size));
+      size = [size[0] * k, size[1] * k, size[2] * k];
+    }
+    const reach = 0.75 + 1.9 * Math.max(...size);
+    if (x() - reach < -43 && Math.max(from[2], from[2] + go[2] * t) + reach > 41) {
+      // The north half still flies up the rows, across the back of the wreck.
+      if (from[2] + reach < 41) go[2] = -Math.abs(go[2]);
+      else {
+        const speed = Math.hypot(go[0], go[2]);
+        go[0] = 0.56 * speed;
+        go[2] = Math.sign(go[2]) * Math.sqrt(speed * speed - go[0] * go[0]);
+        land();
+      }
+    }
     // On the rows it lies along the slope, across two or three of them, and never quite flat.
     const steep = x() < -41 ? -0.443 : 0, rest = new T.Quaternion().setFromAxisAngle(Z, steep).multiply(new T.Quaternion().setFromAxisAngle(Y, r() * 6.28)).multiply(new T.Quaternion().setFromAxisAngle(Z, Math.PI / 2 + (r() - 0.5) * 0.35)).multiply(new T.Quaternion().setFromAxisAngle(Y, (r() - 0.5) * 0.9 + Math.PI / 2));
     return { at: from, go, axis: new T.Vector3(r() - 0.5, r() - 0.5, (r() - 0.5) * 2.4).normalize(), turns: (3 + r() * 9) * (late ? 0.12 : 1), late, size, lands: t, end: [x(), lies(x()) + 0.1 + r() * 0.16, from[2] + go[2] * t], rest };
@@ -130,16 +156,13 @@ export class Wreck {
       for (const { mesh, list } of this.flying) { list.forEach((_, i) => mesh.setMatrixAt(i, NONE)); mesh.instanceMatrix.needsUpdate = true; }
       return;
     }
-    // Where the course has it, in the model's metres: it turns only about its foot.
-    const lean = Math.atan2(-(tower.r[3] * Math.cos(yaw) - tower.r[5] * Math.sin(yaw)), tower.r[4]);
-    this.at.makeTranslation(TOWER.x, 0.16, TOWER.z).multiply(n.makeRotationZ(lean));
-    const [foot, middle, head, floor] = this.parts, settle = 0.035 * Math.exp(-d * 5) * Math.sin(d * 34);
+    // Keep the twist of the posts when the intact model gives way to its broken sections.
+    const twist = Math.atan2(tower.r[6], tower.r[8]) - yaw, lean = Math.atan2(tower.r[1], tower.r[4]);
+    this.at.makeTranslation(TOWER.x, 0.16, TOWER.z).multiply(n.makeRotationY(twist)).multiply(n.makeRotationZ(lean));
+    const [foot, middle, head] = this.parts, settle = 0.035 * Math.exp(-d * 5) * Math.sin(d * 34);
     foot.matrix.copy(this.at).multiply(about(m, [0, 0, 0], 0.15 * drops(d / 0.42) + settle, -0.05 * soft(d / 0.6), [0, 0, 0]));
     middle.matrix.copy(this.at).multiply(about(m, [-2, ENDS[1], 0], -0.24 * drops((d - 0.05) / 0.4) - settle, 0.12 * soft(d / 0.5), [0, -0.25 * soft(d / 0.3), 0]));
     head.matrix.copy(this.at).multiply(about(m, [-2, ENDS[1], 0.4], 0.1 * drops(d / 0.3) + settle, 0.34 * soft(d / 0.7), [0, 1.15 * (1 - Math.exp(-d * 5)), -0.35 * soft(d / 0.7)]));
-    // The floor goes on where the rest is stopped: up a little, over, and down on its rail six rows further.
-    const u = clamp(d / 0.62), from = [TOWER.x - 14 * Math.sin(1.25), 0.16 + 14 * Math.cos(1.25)], x = from[0] + (-48.4 - from[0]) * (1 - (1 - u) ** 1.4), y = from[1] + (lies(-48.4) + 0.62 - from[1]) * u + 4 * 0.85 * u * (1 - u), over = clamp((d - 0.62) / 0.35), rock = d > 0.62 ? 0.1 * Math.sin(over * Math.PI) * (1 - over) : 0;
-    floor.matrix.makeTranslation(x, y, TOWER.z - 0.9 * u).multiply(n.makeRotationY(-0.38 * u)).multiply(n.makeRotationZ(1.25 + 1.5 * u - rock)).multiply(n.makeTranslation(0, -14, 0));
     for (const o of this.parts) o.matrixWorldNeedsUpdate = true;
     if (d < 4.5) for (const { mesh, list } of this.flying) {
       list.forEach((f, i) => {

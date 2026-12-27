@@ -198,15 +198,16 @@ export class Flights {
         f.vel.y-=(f.kind==='rocket'?1:9.81)*dt;
         this.unit.copy(f.vel).normalize().toArray(this.dir);
         f.pos.toArray(this.pos);
-        const hit=this.ctx.world.raycast(this.pos,this.dir,f.vel.length()*dt);
-        if (hit) {f.pos.fromArray(hit.point);f.stuck=true;}
+        const far=f.vel.length()*dt,bark=this.ctx.world.bark?.(this.pos,this.dir,far)??far,hit=this.ctx.world.raycast(this.pos,this.dir,bark);
+        if (!hit&&bark<far) {f.pos.addScaledVector(this.unit,bark);f.stuck=true;}
+        else if (hit) {f.pos.fromArray(hit.point);f.stuck=true;}
         else f.pos.addScaledVector(f.vel,dt);
         if (!this.ctx.level && f.pos.y<=0) { f.stuck=true; f.pos.y=0; }
         const profile=massMotion[f.kind as Thrown];
         if (f.stuck && profile?.rebound) {
           // A visual contact can precede its authoritative explosion by a tick.
           // Never delay the blast or produce an extra gameplay impact.
-          const normal=hit?this.normal.fromArray(hit.normal).normalize():this.normal.set(0,1,0);
+          const normal=hit?this.normal.fromArray(hit.normal).normalize():bark<far?this.normal.set(-this.dir[0],0,-this.dir[2]).normalize():this.normal.set(0,1,0);
           if(normal.dot(f.vel)>0)normal.negate();
           const approach=f.vel.dot(normal);
           f.pos.addScaledVector(normal,profile.radius);

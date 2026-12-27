@@ -124,7 +124,7 @@ export class Lab {
           if (data.events.length) onEvents(data.events);
         }
       };
-      this.post({ type: 'start', recipe: this.recipe, replay, from, ground: level?.ground ?? null, tiles: level?.tiles ?? [], parked: level?.parked ?? null, cityIndex: level?.cityIndex ?? null, cuts: level?.cuts ?? [] });
+      this.post({ type: 'start', recipe: this.recipe, replay, from, ground: level?.ground ?? null, tiles: level?.tiles ?? [], parked: level?.parked ?? null, trunks: level?.trunks ?? null, props: level?.props ?? null, cityIndex: level?.cityIndex ?? null, cuts: level?.cuts ?? [] });
     });
     return {
       playerId: this.recipe.players[this.as].id, latencyMs: 0,

@@ -257,9 +257,9 @@ const oneOf = (table: readonly string[]): Kind => {
 };
 const bool: Kind = { q: (v) => (typeof v === 'boolean' ? [v ? 1 : 0] : null), dq: (c) => c[0] === 1, w: (w, c) => w.bits(c[0], 1), r: (r) => [r.bits(1)] };
 const text: Kind = { q: (v) => (typeof v === 'string' ? v : null), dq: (c) => c, w: (w, c) => w.string(c), r: (r) => r.string() };
-/** Lists of ids, coded as differences because neighbours are usually close. */
-const uints = (group: number): Kind => ({
-  q: (v) => (Array.isArray(v) && v.every((n) => Number.isInteger(n) && n >= 0 && n < LIMIT) ? [...v] : null), dq: (c) => [...c],
+/** Lists of ids, coded as differences because neighbours are usually close. Seats have a -1 where nobody sits. */
+const uints = (group: number, least = 0): Kind => ({
+  q: (v) => (Array.isArray(v) && v.every((n) => Number.isInteger(n) && n >= least && n < LIMIT) ? [...v] : null), dq: (c) => [...c],
   w: (w, c: number[]) => { w.uint(c.length, 4); let last = 0; for (const n of c) { w.int(n - last, group); last = n; } },
   r: (r) => {
     const length = r.uint(4);
@@ -280,12 +280,12 @@ const ACTIONS = ['', 'roll', 'vault', 'climb', 'ladder', 'slide', 'dive', 'gap']
 const motion: Kind = {
   q: (v) => {
     const action = ACTIONS.indexOf(v?.action);
-    if (action < 0 || Object.keys(v).length !== 9 + (v.pressing === undefined ? 0 : 1) + (v.leavingLadder === undefined ? 0 : 1) + (v.wish === undefined ? 0 : 1) + (v.thrown === undefined ? 0 : 1) + (v.tired === undefined ? 0 : 1)) return null;
-    return [v.buttons, v.ticks, v.cooldown, v.grace, v.buffered, action, ...[v.x, v.y, v.z].map((n) => quant(n, GRID)), v.pressing ?? 0, v.leavingLadder ? 1 : 0, v.wish === undefined ? 0 : v.wish + 1, v.thrown ?? 0, v.tired ?? 0].map((n) => quant(n, 1));
+    if (action < 0 || Object.keys(v).length !== 9 + (v.pressing === undefined ? 0 : 1) + (v.leavingLadder === undefined ? 0 : 1) + (v.wish === undefined ? 0 : 1) + (v.thrown === undefined ? 0 : 1) + (v.tired === undefined ? 0 : 1) + (v.leap === undefined ? 0 : 1) + (v.rode === undefined ? 0 : 1)) return null;
+    return [v.buttons, v.ticks, v.cooldown, v.grace, v.buffered, action, ...[v.x, v.y, v.z].map((n) => quant(n, GRID)), v.pressing ?? 0, v.leavingLadder ? 1 : 0, v.wish === undefined ? 0 : v.wish + 1, v.thrown ?? 0, v.tired ?? 0, v.leap ?? 0, v.rode ?? 0].map((n) => quant(n, 1));
   },
-  dq: (c) => ({ buttons: c[0], ticks: c[1], cooldown: c[2], grace: c[3], buffered: c[4], action: ACTIONS[c[5]], x: c[6] / GRID, y: c[7] / GRID, z: c[8] / GRID, ...(c[9] && { pressing: c[9] }), ...(c[10] && { leavingLadder: true }), ...(c[11] && { wish: c[11] - 1 }), ...(c[12] && { thrown: c[12] }), ...(c[13] && { tired: c[13] }) }),
-  w: (w, c, b) => { for (let i = 0; i < 14; i++) if (w.bool(c[i] !== (b ? b[i] : 0))) w.int(c[i] - (b ? b[i] : 0), 5); },
-  r: (r, b) => Array.from({ length: 14 }, (_, i) => (b ? b[i] : 0) + (r.bool() ? r.int(5) : 0)),
+  dq: (c) => ({ buttons: c[0], ticks: c[1], cooldown: c[2], grace: c[3], buffered: c[4], action: ACTIONS[c[5]], x: c[6] / GRID, y: c[7] / GRID, z: c[8] / GRID, ...(c[9] && { pressing: c[9] }), ...(c[10] && { leavingLadder: true }), ...(c[11] && { wish: c[11] - 1 }), ...(c[12] && { thrown: c[12] }), ...(c[13] && { tired: c[13] }), ...(c[14] && { leap: c[14] }), ...(c[15] && { rode: c[15] }) }),
+  w: (w, c, b) => { for (let i = 0; i < 16; i++) if (w.bool(c[i] !== (b ? b[i] : 0))) w.int(c[i] - (b ? b[i] : 0), 5); },
+  r: (r, b) => Array.from({ length: 16 }, (_, i) => (b ? b[i] : 0) + (r.bool() ? r.int(5) : 0)),
 };
 /** What holds a player. All numbers are whole ones on the wire. */
 const stunt: Kind = {
@@ -342,7 +342,7 @@ const PLAYER: Keys<PlayerState> = [
 ];
 const VEHICLE: Keys<VehicleState> = [
   ['id', uint(6)], ['kind', oneOf(VEHICLES)], ['position', position(GRID, 9)], ['rotation', rotation], ['velocity', vector(64, 6)],
-  ['steer', scaled(64, 4)], ['wheelSpin', scaled(16, 6)], ['health', scaled(1, 6)], ['occupants', uints(3)], ['clock', optional(scaled(1, 3))], ['behind', optional(uint(3))],
+  ['steer', scaled(64, 4)], ['wheelSpin', scaled(16, 6)], ['health', scaled(1, 6)], ['occupants', uints(3, -1)], ['clock', optional(scaled(1, 3))], ['behind', optional(uint(3))],
   // What its driver's own machine goes on from has to be exact.
   ['driveSpeed', optional(scaled(GRID, 7))], ['slip', optional(scaled(GRID, 6))], ['chassis' as keyof VehicleState, optional(counts)],
 ];

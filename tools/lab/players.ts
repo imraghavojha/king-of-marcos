@@ -9,7 +9,9 @@ import type { PlayerState } from '../../src/shared/types.ts';
 import { WEAPON_STATS } from '../../src/shared/weapons.ts';
 import { courseState, route } from './route.ts';
 import { Swimmer } from './under.ts';
+import { handling, stops } from '../../src/shared/vehicle.ts';
 import { breathOf } from '../../src/shared/under.ts';
+import { roundTrunks } from '../../src/shared/trunks.ts';
 
 const DEATH = ANIMS.indexOf('death'), DOG = UNITS.indexOf('dog');
 export const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -84,7 +86,8 @@ export class Body {
     for (const h of [0.55, 1.4]) { this.w.ray(p[0], p[1] + h, p[2], -Math.sin(yaw), 0, -Math.cos(yaw), far); free = Math.min(free, this.w.distance); }
     return free;
   }
-  sees(p: Vec3, x: number, y: number, z: number) { return !this.w.covered(p[0], p[1] + 1.5, p[2], x, y, z); }
+  /** And could hit it: past a trunk he takes a step to the side first, as anybody would. */
+  sees(p: Vec3, x: number, y: number, z: number) { return !this.w.stops(p[0], p[1] + 1.5, p[2], x, y, z); }
 
   /** Walks a heading. When something is in the way: jump, slide along it, turn back, as people do. */
   walk(f: InputFrame, s: Snapshot, i: number, yaw: number, run = false) {
@@ -375,7 +378,7 @@ function backtracker(g: Game, seed: number): Bot {
     act = now;
     if (!back || !p.health) return keen.play(s, i);
     const f = body.blank(s, i);
-    if (p.vehicle !== null) { f.buttons = B.crouch | body.tap(s, i, 20); return f; }
+    if (p.vehicle !== null) { const car = s.vehicles.find((v) => v.id === p.vehicle); f.buttons = body.tap(s, i, 20); if (car) stops(f, car); return f; }
     if (body.go(f, s, i, home, 2, true) >= 2 && s.tick - since < 2400) return f;
     if (s.tick - since > 300) { back = false; since = s.tick; }
     return body.blank(s, i);
@@ -533,15 +536,20 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
     if (tick < h.since || flat(target, h.at) > 1.5) { h.at = [...target]; h.since = tick; }
     return tick - h.since < 20;
   }
+  const speedOf = (v: Snapshot['vehicles'][number]) => Math.hypot(v.velocity[0], v.velocity[2]);
   function steer(f: InputFrame, s: Snapshot, i: number, target: Vec3 | null, age: number) {
     const p = s.players[i], drive = drives[i], car = s.vehicles.find((c) => c.id === p.vehicle);
-    if (!car || car.occupants[0] !== p.id) { if (!target || age > 900) f.buttons |= bodies[i].tap(s, i, 40); return f; }
+    if (!car || car.occupants[0] !== p.id) { /* Nobody in the cab, and from the bed there is no way to the wheel: out, and in by the door. */ const nobody = !!car && car.occupants[0] === -1 && !(car.occupants[1] >= 0) && speedOf(car) < 1; if (!target || age > 900 || nobody) f.buttons |= bodies[i].tap(s, i, 40); return f; }
     const q = car.rotation, yaw = Math.atan2(2 * (q[3] * q[1] + q[0] * q[2]), 1 - 2 * (q[1] * q[1] + q[0] * q[0])), speed = Math.hypot(car.velocity[0], car.velocity[2]);
     if (flat(car.position, drive.at) > 3 || s.tick < drive.since) { drive.at = [...car.position]; drive.since = s.tick; }
     const stuck = s.tick - drive.since;
     const runs = !!target && flees(i, s.tick, target);
-    if (!target || (flat(car.position, target) < 5 && !runs) || stuck > 500) { f.buttons |= speed > 1 ? B.crouch : bodies[i].tap(s, i, 30); if (stuck > 500) dead[i] = { car: car.id, until: s.tick + 600 }; if (stuck > 560) drive.since = s.tick; return f; }
-    const off = wrap(bearing(car.position, target) - yaw), back = stuck > 60 && stuck % 120 > 60;
+    if (!target || (flat(car.position, target) < 5 && !runs) || stuck > 500) { if (speed > 1) stops(f, car); else f.buttons |= bodies[i].tap(s, i, 30); if (stuck > 500) dead[i] = { car: car.id, until: s.tick + 600 }; if (stuck > 560) drive.since = s.tick; return f; }
+    // Round a trunk beside the road, which he sees as well as anybody.
+    let to = bearing(car.position, target);
+    const w = g.world, wide = handling[car.kind].width;
+    if (w.trees) { const by = roundTrunks(w.trees, ...car.position, -Math.sin(to), -Math.cos(to), wide + 0.6, wide + 0.25, Math.min(flat(car.position, target), Math.max(9, speed * 1.6)), car.id); to = Math.atan2(-by.x, -by.z); }
+    const off = wrap(to - yaw), back = stuck > 60 && stuck % 120 > 60;
     f.yaw = yaw; f.moveX = Math.max(-1, Math.min(1, -off * 2)) * (back ? -1 : 1);
     f.moveY = back ? -1 : speed > (Math.abs(off) > 0.5 ? 5 : 16) ? 0 : 1;
     return f;

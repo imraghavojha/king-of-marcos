@@ -17,8 +17,10 @@ export class Drags {
     // Wheels lock a quarter of a second after the foot goes down. A blow stops the car too, but is over before that.
     const held = along > 12 && speed > 3 ? Math.min(1, (this.held.get(car) ?? 0) + dt) : 0; this.held.set(car, held);
     const locked = clamp((held - 0.25) * 6) * Math.min(speed, 6);
+    // The handbrake holds the rear wheels alone, and at once.
+    const hand = car.handbrake && speed > 1.5 ? Math.min(speed, 6) : 0;
     // In an ordinary bend the car moves a metre a second to the side, and that is no slide.
-    out[0] = out[1] = Math.max(locked, slide > 2 ? slide * 0.6 : 0); out[2] = out[3] = Math.max(locked * 0.7, slide > 2 ? slide : 0);
+    out[0] = out[1] = Math.max(locked, slide > 2 ? slide * 0.6 : 0); out[2] = out[3] = Math.max(hand, locked * 0.7, slide > 2 ? slide : 0);
     return out;
   }
 }

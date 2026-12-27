@@ -320,7 +320,8 @@ test('then they are given real swords: guns are up at once, it ends by itself, a
     const a = g.s.army, there = () => [...Array(a.view.count).keys()].filter((i) => a.hp[i] > 0 && ['extras', 'company'].includes(a.groups[a.group[i]]) && a.view.y[i] < STAGE + 3).length;
     for (let i = 0; i < 30 * 115 && c.id === 'swords'; i++) { step(1); most = Math.max(most, there()); }
     assert.ok(c.id === 'death' && most >= 5 && most <= 20, crew + ': ' + c.id + ' ' + most);
-    // It begins when somebody looks, and by itself after twelve seconds if nobody does.
+    // The fight can leave an idle player backstage. The twelve-second wait starts on returning to the boards.
+    put(stagePoint(5.5, 3));
     step(30 * 14, {}, () => c.big !== '');
     assert.equal(c.big, 'king', crew + ': the last scene does not begin');
     assert.ok(g.s.weaponsLowered, 'they walk to their own death with a gun up');
@@ -357,6 +358,15 @@ test('somebody may draw in the very tick in which a scene begins, in every one o
   }
 });
 
+test('the last scene waits for a player backstage until they return to the boards', () => {
+  const { c, step, put } = evening('death');
+  put(areas.shop.center);
+  step(30 * 14);
+  assert.equal(c.big, '', 'the king began while nobody was in the hall');
+  put(stagePoint(5.5, 3));
+  step(30 * 14, {}, () => c.big !== '');
+  assert.equal(c.big, 'king');
+});
 test('the last scene begins for whoever a charge has pushed into a corner of the pit', () => {
   for (const u of [-7.4, 0, 7.4]) {
     const { c, step, put } = evening('death'), [x, , z] = stagePoint(u, 5.6);
@@ -704,7 +714,8 @@ test('the crossbows at the end of the causeway look at whoever makes noise, not 
     const post = g.s.army.groups.indexOf('post'), a = g.s.army;
     assert.ok(post >= 0 && heard.includes('post/seen'), 'nobody stands there');
     let shots = 0;
-    for (let i = 0; i < 300; i++) {
+    // Whose turn it is first is chance: the first bolt comes after 8 to 14 seconds, whatever the seed.
+    for (let i = 0; i < 480; i++) {
       s.step(g.s.players.map((p, n) => ({ seq: 0, moveX: 0, moveY: 0, yaw: Math.PI, pitch: 0.6, buttons: n === 0 && loud && i % 20 === 0 ? Button.fire : 0, weaponSlot: 0 })));
       for (let k = 0; k < a.view.count; k++) if (a.group[k] === post && a.wind[k] === 1) shots++;
     }

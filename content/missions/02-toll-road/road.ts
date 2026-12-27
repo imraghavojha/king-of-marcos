@@ -1,6 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { Button } from '../../../src/shared/types.ts';
+import { handling } from '../../../src/shared/vehicle.ts';
 import { wound } from '../../../src/sim/combat.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
@@ -72,11 +73,28 @@ export function wedged(c: C) {
   for (const v of g.s.vehicles) {
     const key = 'wedge/' + v.id, driver = v.occupants[0], frame = driver === undefined ? undefined : g.s.kit[g.s.players.findIndex((p) => p.id === driver)]?.frame;
     if (!frame || !v.health || v.held !== undefined || v.route || c.big || n.towing === v.id) { if (n[key + 'at'] !== undefined) for (const k of ['at', 'x', 'z', 'gas', 'go', 'way']) delete n[key + k]; continue; }
-    const [x, y, z] = v.position;
+    const [x, y, z] = v.position, trees = g.world.trees;
+    // The front wing can move into a trunk even as the centre moves away.
+    // Compare clearance to each touched side or corner, including from inside.
+    const into = (X: number, Z: number) => {
+      if (!trees) return false;
+      const { length, width } = handling[v.kind], dx = -Math.sin(v.yaw), dz = -Math.cos(v.yaw);
+      const clearance = (u: number, w: number) => {
+        const end = Math.abs(u * dx + w * dz) - length, side = Math.abs(w * dx - u * dz) - width;
+        return end > 0 && side > 0 ? Math.hypot(end, side) : Math.max(end, side);
+      };
+      let deeper = false;
+      trees.touching(X, y, Z, dx, dz, length, width, (i) => {
+        const a = trees.data[i * 6], b = trees.data[i * 6 + 2];
+        if (clearance(a - X, b - Z) < clearance(a - x, b - z)) deeper = true;
+      });
+      return deeper;
+    };
     if (n[key + 'go'] > c.tick) {
-      const way = (n[key + 'way'] * Math.PI) / 8;
-      v.position[0] += Math.cos(way) * 0.05;
-      v.position[2] += Math.sin(way) * 0.05;
+      const way = (n[key + 'way'] * Math.PI) / 8, X = x + Math.cos(way) * 0.05, Z = z + Math.sin(way) * 0.05;
+      if (into(X, Z)) { n[key + 'go'] = 0; continue; }
+      v.position[0] = X;
+      v.position[2] = Z;
       continue;
     }
     if (n[key + 'at'] === undefined || Math.hypot(x - n[key + 'x'], z - n[key + 'z']) > 7) { n[key + 'at'] = c.tick; n[key + 'x'] = x; n[key + 'z'] = z; n[key + 'gas'] = 0; continue; }
@@ -89,7 +107,7 @@ export function wedged(c: C) {
         let far = 0;
         for (let d = 1; d <= 6; d += 0.5) {
           const X = x + Math.cos((k * Math.PI) / 8) * d, Z = z + Math.sin((k * Math.PI) / 8) * d, h = g.world.groundHeight(X, Z, y + 0.6);
-          if (Math.abs(h - y) > 0.5 || g.world.blocked(X, h + 0.1, Z, 1, 1.3, true)) break;
+          if (Math.abs(h - y) > 0.5 || g.world.blocked(X, h + 0.1, Z, 1, 1.3, true) || into(X, Z)) break;
           far = d;
         }
         if (far > most + 0.1) { most = far; n[key + 'way'] = k; }
@@ -203,6 +221,8 @@ export function gate(c: C) {
     c.act({ signal: 'chain/off' });
     return;
   }
+  // Whoever has looked under the hood has done it, whether it pulls just then or not. Or the marker stays there, all four stand round the truck, and it cannot drive off.
+  if (counters.steam !== undefined && counters.cooled === undefined) boils(c, v.id);
   // Nobody at the wheel? Somebody who has sat in that burger place for two days will do it, but he leaves it to them first. Not once he has sat there already, or has hung it on himself.
   if (!v.occupants.length && !v.runaway && since(c, 'hooked') > (counters['said/walt'] === undefined && counters['said/waltHooked'] === undefined ? DRIVES : 5) && !v.route) {
     v.route = [[2466, -30.6, -411]];

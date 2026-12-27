@@ -221,6 +221,7 @@ const home = (c: C) => {
 const rest = (c: C) => {
   if (mark(c, 'rest')) { done(c); host(c).s.missiles.length = 0; }
   away(c, true);
-  if (c.elapsed > 2.4) gone(c);
+  // In the very step in which the picture changes, not before.
+  if (c.elapsed > 2.5) gone(c);
 };
 export default lastMile();

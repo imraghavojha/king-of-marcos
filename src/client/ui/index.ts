@@ -1,4 +1,5 @@
 import './style.css';
+import { climbAim } from '../core/aim.ts';
 import * as THREE from 'three/webgpu';
 import { ANIMS } from '../../shared/constants.ts';
 import type { UseAction } from '../../shared/types.ts';
@@ -71,6 +72,10 @@ export function create(): ClientModule {
         else if (e.type === 'line') { line.textContent = e.id; line.classList.add('on'); lineUntil = performance.now() + 1500 + e.id.length * 55; }
         else if (e.type === 'playerHurt' && e.player === ctx.transport.playerId) {
           damage = Math.min(1, damage + e.amount / 45);
+          // An arc points at whoever did it. A fall or a blow of the scenery comes from the very place where he is himself (hurt() in combat.ts): it reddens the picture and points
+          // nowhere. No two bodies are ever that near each other, so an enemy keeps his arc, also at arm's length.
+          const own = [ctx.snapshot, ctx.previous].map((s) => s?.players.find((p) => p.id === e.player)?.position);
+          if (own.some((at) => at && Math.hypot(e.from[0] - at[0], e.from[2] - at[2]) < 0.3)) continue;
           // The same attacker again refreshes his arc. A new one takes the oldest.
           const blow = blows.find((b) => b.left > 0 && Math.hypot(b.from[0] - e.from[0], b.from[1] - e.from[2]) < 2) ?? blows.reduce((a, b) => (b.left < a.left ? b : a));
           blow.from = [e.from[0], e.from[2]]; blow.left = 1.1;
@@ -88,6 +93,14 @@ export function create(): ClientModule {
       // Hands are down during a truce. Nothing on screen should suggest otherwise.
       const calm = (!!snapshot.weaponsLowered && !me.aiming) || !!snapshot.players.find((p) => p.id === me.id)?.unarmed;
       cross.style.opacity = alive && me.vehicle === null && !me.reloading && !calm ? '1' : '0';
+      const sight = climbAim.get(ctx.camera);
+      if (sight) {
+        at.fromArray(sight).project(ctx.camera);
+        cross.style.left = `${50 + 50*at.x}%`;
+        cross.style.top = `${50 - 50*at.y}%`;
+      } else if (cross.style.left) {
+        cross.style.left = cross.style.top = '';
+      }
       ticks[0].style.left = `${-gap - 8}px`; ticks[1].style.left = `${gap}px`; ticks[2].style.top = `${-gap - 8}px`; ticks[3].style.top = `${gap}px`;
 
       const text = armed && alive ? `${me.ammo}|${me.reserve}` : '';

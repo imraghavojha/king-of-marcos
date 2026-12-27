@@ -2,6 +2,8 @@ import { jostle, wave } from './jostle.ts';
 import { blown, lastThrow, THROWS } from './felled.ts';
 import { resting } from './control.ts';
 import { blastParked, strikeParked } from './parked-combat.ts';
+import { blastTrees } from './trees.ts';
+import { THICK } from '../shared/trunks.ts';
 import { bandsHear } from './bands.ts';
 import { withdrawReserves } from './roles.ts';
 import { UNITS, WEAPONS } from '../shared/constants.ts';
@@ -266,9 +268,12 @@ export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1)
   // Big pieces stop a round as the earth does.
   const earth = world.terrainRay(o, d, w.range),
     piece = world.course ? world.course.ray(...o, ...d, Math.min(earth, w.range)) : -1,
-    ground = piece < 0 ? earth : world.course!.distance,
-    face: Vec3 = piece < 0 ? [0, 1, 0] : [...world.course!.normal],
-    stone = piece < 0 ? null : world.course!.surface;
+    solid = piece < 0 ? earth : world.course!.distance,
+    // And so does a trunk.
+    trunk = world.trees ? world.trees.ray(...o, ...d, Math.min(solid, w.range)) : -1,
+    ground = trunk < 0 ? solid : world.trees!.distance,
+    face: Vec3 = trunk >= 0 ? [world.trees!.nx, 0, world.trees!.nz] : piece < 0 ? [0, 1, 0] : [...world.course!.normal],
+    stone = trunk >= 0 ? 'wood' : piece < 0 ? null : world.course!.surface;
   const horizontal = Math.max(0.001, Math.sqrt(d[0] ** 2 + d[2] ** 2));
   let pen = w.penetration,
     start = 0,
@@ -575,6 +580,7 @@ export function explode(g: Game, o: Vec3, r: number, kind: Blast, damage = 210, 
       counter(s, 'smokeCleared');
     }
   if (W.lot) blastParked(g, o, r, damage, kind === 'firePot', source);
+  if (W.trees) blastTrees(g, o, r);
   if (kind === 'firePot' || kind === 'firework' || kind === 'propane') ignite(g, o, r * 0.7);
   for (let i = 0; i < v.count; i++) {
     if (a.hp[i] <= 0) continue;
@@ -582,7 +588,7 @@ export function explode(g: Game, o: Vec3, r: number, kind: Blast, damage = 210, 
       dy = v.y[i] + 1 - y,
       dz = v.z[i] - z,
       d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-    if (d >= r || W.covered(x, y, z, v.x[i], v.y[i] + 1, v.z[i], -1, source)) continue;
+    if (d >= r || W.stops(x, y, z, v.x[i], v.y[i] + 1, v.z[i], -1, source, THICK)) continue;
     const k = 1 - d / r,
       t = (k * 18) / Math.max(0.3, d);
     wound(g, i, damage * k, [dx * t, 8 * k, dz * t], 'blast');
@@ -593,7 +599,7 @@ export function explode(g: Game, o: Vec3, r: number, kind: Blast, damage = 210, 
     if (
       !lies &&
       d < r &&
-      !W.covered(x, y, z, p.position[0], p.position[1] + 1, p.position[2], -1, source) &&
+      !W.stops(x, y, z, p.position[0], p.position[1] + 1, p.position[2], -1, source, THICK) &&
       (!enemy || rangedHit(g, p))
     )
       hurt(g, p, damage * 0.52 * (1 - d / r), o);
@@ -602,12 +608,12 @@ export function explode(g: Game, o: Vec3, r: number, kind: Blast, damage = 210, 
     // Out in the open the wave moves him. Behind something, or already on the floor, it is only seen. A fire has none.
     if (d < r * 2.2 && p.health > 0) {
       const k = wave(d, r), far = Math.max(0.3, Math.hypot(p.position[0] - x, p.position[2] - z)), push = { x: ((p.position[0] - x) / far) * k, z: ((p.position[2] - z) / far) * k, cause: 'blast' as const, at: o };
-      if (kind === 'firePot' || W.covered(x, y, z, p.position[0], p.position[1] + 1, p.position[2], -1, source) || !(blown(g, p, o, d, r) || jostle(g, p, push))) contactPlayer(g, p, { what: 'shove', cause: 'blast', at: o, push: [((p.position[0] - x) / Math.max(0.3, d)) * k, k * 0.4, ((p.position[2] - z) / Math.max(0.3, d)) * k] });
+      if (kind === 'firePot' || W.stops(x, y, z, p.position[0], p.position[1] + 1, p.position[2], -1, source, THICK) || !(blown(g, p, o, d, r) || jostle(g, p, push))) contactPlayer(g, p, { what: 'shove', cause: 'blast', at: o, push: [((p.position[0] - x) / Math.max(0.3, d)) * k, k * 0.4, ((p.position[2] - z) / Math.max(0.3, d)) * k] });
     }
   }
   for (const car of s.vehicles) {
     const d = Math.sqrt(dist(o, car.position));
-    if (d < r && !W.covered(x, y, z, ...car.position, -1, source))
+    if (d < r && !W.stops(x, y, z, ...car.position, -1, source, THICK))
       car.health = Math.max(0, car.health - damage * (1 - d / r));
   }
   // Resolve cover against the pre-blast geometry before breaking any panels.
@@ -689,12 +695,20 @@ export function hazards(g: Game) {
     const speed = Math.sqrt(v[0] ** 2 + v[1] ** 2 + v[2] ** 2);
     const panel = speed ? w.ray(...p, v[0] / speed, v[1] / speed, v[2] / speed, speed / 30, m.pierced) : -1;
     const obstacle = speed ? w.lot?.ray(...p, v[0] / speed, v[1] / speed, v[2] / speed, speed / 30) : undefined;
+    const bark = speed && w.trees && w.trees.ray(...p, v[0] / speed, v[1] / speed, v[2] / speed, speed / 30) >= 0 ? w.trees.distance : Infinity;
     let metal = false;
     let body = false;
     let struck = -1;
     let hit = --m.ticks <= 0;
     const steps = Math.max(1, Math.ceil(speed / 8));
     for (let j = 0; j < steps && !hit; j++) {
+      if (bark <= (speed * (j + 1)) / (30 * steps) && !(obstacle && w.lot!.distance < bark) && !(panel >= 0 && m.pierced !== panel && w.distance < bark)) {
+        // It stays where it meets the bark.
+        const on = bark - (speed * j) / (30 * steps);
+        for (let k = 0; k < 3; k++) p[k] += (v[k] / speed) * on;
+        hit = true;
+        break;
+      }
       if (
         obstacle &&
         w.lot!.distance <= (speed * (j + 1)) / (30 * steps) &&

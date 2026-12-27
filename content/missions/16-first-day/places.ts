@@ -61,7 +61,8 @@ export const areas = {
   fire1: spot([-242.6, -10.2, 17.3], 6),
   fire2: spot([-178.7, -10, 12.7], 6),
   lane: spot([-206, -12.2, -31], 7),
-  comal: spot([-160, -9.9, -36], 6),
+  // 1.5 m of air to the bark of the big trunk at (-160.5, -36.4): he stood inside it.
+  comal: spot([-158.6, -9.5, -35], 6),
   trail: spot([-201, -11.6, 85], 9),
   letters: spot([-174, -13, 72], 6),
   lampasas: spot([-73, -13.4, 49], 5),
@@ -159,7 +160,9 @@ export const structures: CompiledBuilding[] = [
  */
 export const towerWays: Vec3[][] = [
   // Square through the gap: it is as wide as the tower, and the stakes stand a little askew.
-  [[-251.3, -10, 25.9], [-264.7, -9.8, 25.6], [-269.2, -9.7, 23], [-281.8, -9.4, 24.65], [-291, -9, 27], [-309, -7.9, 27.5]],
+  // Behind the gap it keeps south: a tree stands 3 m from the straight line there, and now it is solid.
+  // At z 24.15 a corner of it went 15 cm into that trunk when it turned late after a stop. Further north the barrier at (-276.2, 27.2) is in its way.
+  [[-251.3, -10, 25.9], [-264.7, -9.8, 25.6], [-269.2, -9.7, 23], [-278, -9.5, 24.5], [-282.6, -9.35, 26.4], [-291, -9, 27.3], [-309, -7.9, 27.5]],
   [[-253.2, -10, 32.6], [-271.5, -9.8, 32.5], [-279.5, -9.3, 34.2], [-291, -8.7, 41], [-302, -8, 43.1], [-311, -7.5, 44.3]],
 ];
 /** Metres from where the clock of each starts to its last place: when they arrive does not hang on the bends. */

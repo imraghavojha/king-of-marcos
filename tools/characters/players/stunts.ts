@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { Course, type CourseDef } from '../../../src/shared/course.ts';
 import { newMotion, stepMovement, type MovementWorld } from '../../../src/shared/movement.ts';
-import { HANG, OFF, type Stunt } from '../../../src/shared/stunts.ts';
+import { HANG, OFF, hands, type Stunt } from '../../../src/shared/stunts.ts';
 import { Button as K, type PlayerState, type Vec3 } from '../../../src/shared/types.ts';
 import { Animator, type Shown } from '../../../src/client/characters/players/animator.ts';
 import { shapes, type HandShape } from '../../../src/client/characters/players/hands.ts';
@@ -45,7 +45,7 @@ export const SCENES: Record<string, Scene> = {
   jump: { start: [80, 20, 0], seconds: 2.0, view: [1.2, 0.15, 3.4], steps: [[0, 0, 0, 0], [0.4, K.jump, 0, 0], [0.5, 0, 0, 0]] },
   reverse: { start: [80, 20, 0], seconds: 3.2, view: [1.2, 0.15, 3.6], steps: [[0, 0, 0, 1], [1.2, 0, 0, -1], [2.4, 0, 0, 0]] },
   floored: { start: [80, 20, 0], seconds: 3, view: [1.2, 0.3, 3.8], steps: [[0, 0, 0, 0]], host: (p, t) => { if (Math.abs(t - 0.5) < 0.017) p.floored = 24; } },
-  held: { start: [0, 20 - HANG - 0.3, -4 + OFF], seconds: 4.2, view: [1.35, 0.45, 4.4], stunt: lip('held', { with: 1 }), other: { stunt: lip('grip', { face: Math.PI, with: 0 }), lifts: 2.6 }, steps: [[0, 0, 0, 0]] },
+  held: { start: [0, 20 - HANG - 0.3, -4 + OFF], seconds: 4.9, view: [1.35, 0.45, 4.4], stunt: lip('held', { with: 1 }), other: { stunt: lip('grip', { face: Math.PI, with: 0 }), lifts: 2.6 }, steps: [[0, 0, 0, 0]] },
 };
 
 function load(folder: string, who: string) {
@@ -102,7 +102,7 @@ export function run(name: string, o: { folder: string; size: number; every: numb
   for (let f = 0; f * dt < scene.seconds; f++) {
     const t = f * dt, step = scene.steps.filter((q) => q[0] <= t).pop()!; yaw += (step[4] ?? 0) * dt; if (scene.other) yaw = cast[0].p.yaw;
     if (f % 2 === 0) for (const x of cast) {
-      x.before = [...x.p.position]; const lifts = scene.other?.lifts, due = lifts !== undefined && Math.abs(t - lifts) < dt / 2; if (due && x.p.id === 0) x.p = { ...x.p, stunt: { ...x.p.stunt!, kind: 'lift', t: 0, n: 24 } }; if (lifts !== undefined && x.p.id === 1 && t > lifts + 0.8) x.p = { ...x.p, stunt: undefined };
+      x.before = [...x.p.position]; const lifts = scene.other?.lifts, due = lifts !== undefined && Math.abs(t - lifts) < dt / 2; if (due && x.p.id === 0) x.p = { ...x.p, stunt: { ...x.p.stunt!, kind: 'lift', t: 0, n: hands.LIFT } }; if (lifts !== undefined && x.p.id === 1 && t > lifts + hands.LIFT / 30) x.p = { ...x.p, stunt: undefined };
       if (!x.p.id) scene.host?.(x.p, t); if (scene.drag) { const [me, him] = cast; if (!x.p.id) { if (t > 0.4) me.p.dragging = 1; } else { const dx = me.p.position[0] - him.p.position[0], dz = me.p.position[2] - him.p.position[2], d = Math.hypot(dx, dz), pull = Math.min(4, Math.max(0, d - 0.95) * 30) / Math.max(0.01, d); him.p.velocity[0] = dx * pull; him.p.velocity[2] = dz * pull; } }
       c.now = (x.p.clock ?? 0) + 1; x.p = stepMovement(x.p, { seq: f, moveX: x.p.id ? 0 : step[2], moveY: x.p.id ? 0 : step[3], yaw: x.p.id ? Math.PI : yaw, pitch: 0, buttons: x.p.id ? K.use : step[1], weaponSlot: 0 }, world);
       if (x.p.id === 0 && x.p.stunt) kinds.add(x.p.stunt.kind);

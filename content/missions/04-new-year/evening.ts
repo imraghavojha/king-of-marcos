@@ -7,6 +7,7 @@ import { UNITS } from '../../../src/shared/constants.ts';
 import { wound } from '../../../src/sim/combat.ts';
 import { GATES, onRing, PADS, RING, ringed } from './camp.ts';
 import { BEAT, moment } from './moment.ts';
+import { topple as recover } from '../../../src/shared/bodies.ts';
 import { newMotion } from '../../../src/shared/movement.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { settle } from '../06-home-court/solid.ts';
@@ -162,12 +163,13 @@ function water(ctx: MissionContext) {
   const { players, kit } = host(ctx).s;
   cue(ctx, 'moment/water');
   players.forEach((p, i) => {
-    // Whoever had bled out has been carried to the side. He is pushed back in with the others.
+    // The water reaches him where he fell. Keep his ground contact through the rise.
     if (p.health <= 0) {
-      p.position = clear(ctx, GATES[0].x - 4 - i, GATES[0].z - 1);
-      p.velocity = [0, 0, 0];
-      p.stance = 'crouch';
       p.motion = newMotion();
+      recover(p, 36, false);
+      p.stance = 'dive';
+      kit[i].rescue = 0;
+      host(ctx).events.push({ type: 'playerRevived', player: p.id, by: null });
     }
     p.health = Math.max(p.health, 85);
     kit[i].self = true;
@@ -570,8 +572,9 @@ function count(ctx: MissionContext) {
     const p = ctx.players.find((q) => q.stance === 'downed');
     if (p) {
       p.health = 50;
-      p.stance = 'crouch';
       p.motion = newMotion();
+      recover(p, 36, false);
+      p.stance = 'dive';
       host(ctx).events.push({ type: 'playerRevived', player: p.id, by: null });
     }
   }

@@ -21,18 +21,18 @@ export const WAYS = {
   right: [[3607.5, -345.5, 0.5], [3610, -358.5, 0.5], [3620.5, -367.5, 1.3], [3626, -370], ...EAST],
   /** Along the house that burns, from the left. */
   /** The shutter is locked: from there past the players, along the house to the pool. */
-  pool: [[3597, -368, 0.85], [3584, -353], [3569.5, -342.5, 1.3], [3558.8, -341.8, 1], [3553, -347, 1]],
+  pool: [[3597, -368, 0.85], [3584, -353], [3569.5, -342.1, 1.3], [3558.6, -341.6, 1], [3555.5, -343.5, 0.7], [3554.5, -347, 0.6]],
   /** And back again when that way is gone, past the shutter and round the corner. */
   /** With the players from the shutter to the pool and past the clubhouse, away to the south. In three parts, each from where they are by then. */
-  yard: [[3604, -366.5], [3591.8, -351.5], [3579.5, -344.3], [3569, -343, 1.3], [3559, -341.5, 1], [3552.3, -348.8, 0.9], [3542.5, -362, 0.7], [3535.7, -366.1, 0.7], [3530, -370.3, 0.9], [3528.3, -372.3, 0.9], [3529, -387.3, 1.5], [3527, -392]],
-  corner: [[3584, -345], [3569, -343, 1.3], [3559, -341.5, 1], [3552.3, -348.8, 0.9], [3542.5, -362, 0.7], [3535.7, -366.1, 0.7], [3530, -370.3, 0.9], [3528.3, -372.3, 0.9], [3529, -387.3, 1.5], [3527, -392]],
+  yard: [[3604, -366.5], [3591.8, -351.5], [3579.5, -344.3], [3569, -342.7, 1.3], [3558.45, -341.3, 1], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], [3535.7, -366.1, 0.35], [3530, -370.3, 0.9], [3528.3, -372.3, 0.9], [3529, -387.3, 1.5], [3527, -392]],
+  corner: [[3584, -345], [3569, -342.7, 1.3], [3558.45, -341.3, 1], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], [3535.7, -366.1, 0.35], [3530, -370.3, 0.9], [3528.3, -372.3, 0.9], [3529, -387.3, 1.5], [3527, -392]],
   club: [[3560, -342.5, 0.5], [3557.8, -342.8, 0.5], [3549, -352.5, 0.9], [3547.5, -355.3, 1.3], [3542, -362.5, 0.7], [3536.3, -365.5, 0.7], [3528.3, -372.5, 0.7], [3529, -387.5, 1.5], [3527, -392]],
   /** The other way out of building 4, by the back, as people walk it. */
   garden: [[3579, -379, 0.6], [3580, -380.5, 0.3], [3574.3, -386.6, 0.4], [3573.3, -386.6, 0.4], [3561.3, -375.5, 0.7], [3559.3, -372.8, 0.4], [3558, -372, 0.3], [3552, -377.8, 0.3], [3551.2, -377.9, 0.3], [3541.5, -368.5, 0.4], [3537.5, -365.3, 0.6], [3536.5, -365.3, 0.6], [3528.3, -372.3, 0.7], [3529, -387.3, 1.5], [3527, -392]],
   /** Along the corridor of building 4 and out by its west door: ahead of whoever goes through the hall. */
   four: [[3571.5, -372, 0.6], [3557.8, -357.3, 0.6], [3554.3, -353.8, 0.3], [3539.8, -364.3, 0.7], [3536.3, -365.5, 0.7], [3528.3, -372.5, 0.7], [3529, -387.5, 1.5], [3527, -392]],
   back: [[3562, -341.6], [3570, -343], [3578, -347.4], [3586, -355], [3592.4, -361.4], [3600, -366.4], [3609, -368], [3624, -369], ...EAST],
-  left: [[3575.8, -332.3, 0.6], [3579.3, -347.3, 0.6], [3589, -362.3], [3596, -367.6, 1.2], [3603.8, -366.8], [3618.8, -367.8], [3624, -369], ...EAST],
+  left: [[3575.8, -332.3, 0.6], [3579.3, -347.3, 0.6], [3589, -362.3], [3596, -367.6, 1.2], [3603.8, -366.1], [3618.8, -367.1], [3624, -369], ...EAST],
 } satisfies Record<string, Spot[]>;
 export interface Runner {
   way: keyof typeof WAYS;
@@ -131,7 +131,7 @@ const HELD = FALL.down + FALL.lies + FALL.up;
 export type Doing = 'flee' | 'falls' | 'down' | 'up' | 'pulls';
 /** Metres of room beside a stretch of a way, from one point of it to the next. A little less than was measured, for the measure goes in quarters of a metre. */
 const PLENTY = 2.3,
-  beside = (a: readonly number[], b: readonly number[], k: number) => (a[2] ?? PLENTY) * (1 - k) + (b[2] ?? PLENTY) * k - 0.15;
+  beside = (a: Readonly<Spot>, b: Readonly<Spot>, k: number) => (a[2] ?? PLENTY) * (1 - k) + (b[2] ?? PLENTY) * k - 0.15;
 /** How far somebody may step aside at this place without standing in a wall: as far as beside the narrow way he is on. Further from it, more and more. */
 export function roomAt(x: number, z: number) {
   // The approach to the court and the broken passage are narrow. Fade out the step aside before the
@@ -140,7 +140,7 @@ export function roomAt(x: number, z: number) {
     approach = Math.max(0, Math.abs(a + 6.8) - 0.8, 6 - c, c - 18),
     passage = Math.max(0, Math.abs(a - LANE) - 0.85, MOUTH - c, c + 2);
   let least = 0.1 + 0.6 * Math.min(approach, passage);
-  for (const way of Object.values(WAYS) as readonly (readonly number[])[][])
+  for (const way of Object.values(WAYS))
     for (let i = 0; i + 1 < way.length; i++) {
       const a = way[i],
         b = way[i + 1];
@@ -154,10 +154,23 @@ export function roomAt(x: number, z: number) {
     }
   return least;
 }
+/** Check the stride going into a bend and push off again coming out. The feet
+ * still reach the corner together with the original clock. The narrower the turn,
+ * the more speed comes off. No change to a fall or the person catching it. */
+function bendPace(way: readonly Spot[], i: number, left: number, length: number) {
+  const entering = left > length / 2, j = entering ? i + 1 : i,
+    gap = entering ? length - left : left, run = Math.min(2.7, length / 2);
+  if (gap >= run || !way[j - 1] || !way[j + 1]) return left;
+  const [x, z] = way[j], dx = x - way[j - 1][0], dz = z - way[j - 1][1],
+    ex = way[j + 1][0] - x, ez = way[j + 1][1] - z,
+    dot = (dx * ex + dz * ez) / (Math.hypot(dx, dz) * Math.hypot(ex, ez)),
+    brake = Math.min(0.45, Math.max(0, (1 - dot) * 1.5));
+  return left + (entering ? 1 : -1) * gap * brake * (1 - gap / run) ** 2;
+}
 /** Where one of them is, so many seconds after its step began. Undefined: not yet there, or gone. */
 export function runner(n: number, t: number): { at: Vec3; yaw: number; doing: Doing } | undefined {
   const me = RUNNERS[n],
-    way: readonly (readonly number[])[] = WAYS[me.way];
+    way: readonly Spot[] = WAYS[me.way];
   let time = t - me.from,
     doing: Doing = 'flee';
   if (time < 0) return;
@@ -184,6 +197,7 @@ export function runner(n: number, t: number): { at: Vec3; yaw: number; doing: Do
       [x1, z1] = way[i + 1],
       d = Math.hypot(x1 - x0, z1 - z0);
     if (left <= d) {
+      if (stop === undefined && (me.step === 'lot' || me.step === 'wing')) left = bendPace(way, i, left, d);
       const dx = (x1 - x0) / d,
         dz = (z1 - z0) / d,
         k = left / d,
@@ -255,7 +269,7 @@ export const LINE = {
 /** Before the first shot nobody of theirs is between the door and the line. A few run in, through the hall and round the corner of the corridor behind it. */
 export const IN: Record<string, Vec3> = { bang0: front4(-11.9, -6.4), bang1: front4(-13, -7.4), runner0: front4(-12.6, 5), runner1: front4(-13.1, -9.6), runner5: front4(-11.9, -8.5), pullsUp: front4(-11.9, -10.6) };
 /** All others along the front, away from the line, and round the corner of the house. */
-export const OUT: Record<string, Vec3> = { runner2: AROUND[2], runner3: AROUND[3], runner4: AROUND[4], runner6: AROUND[5], runner7: AROUND[0], cross0: AROUND[1], cross1: AROUND[6], parent: AROUND[7], drags: front4(6.4, -21.4), starter: front4(5.6, -20.8) };
+export const OUT: Record<string, Vec3> = { runner2: AROUND[2], runner3: AROUND[3], runner4: AROUND[4], runner6: AROUND[5], runner7: AROUND[0], cross0: AROUND[1], cross1: AROUND[6], parent: AROUND[7], drags: front4(6.4, -21.4), starter: AWAY[0] };
 /** Where the friend waits while they fight: inside, round the other corner, where the way goes on. */
 export const NOOK: Vec3 = front4(-12.6, 5);
 /** The mechanic stands behind whoever has the rifle, never before him. */
@@ -284,7 +298,7 @@ export function gone(c: MissionContext) {
       far = inside ? flat(p.position, door) + 13 : Math.max(0, flat(p.position, front4(2, -7))),
       key = 'gone/' + id;
     // The one with the car stands right where the men come from: he goes first.
-    if (t >= (id === 'starter' ? FIRST : id === 'pullsUp' ? (c.players.length > 1 ? 3.6 : 2.2) : Math.max(inside ? 1.6 : FIRST, FREE - far / PACE)) && mark(c, key)) {
+    if (t >= (id === 'starter' ? FIRST : id === 'pullsUp' ? (c.players.length > 1 ? 3.6 : 2.8) : Math.max(inside ? 1.6 : FIRST, FREE - far / PACE)) && mark(c, key)) {
       c.act({ person: id, to, pace: 'run' });
       const e = host(c).s.errands[id];
       // Whoever has pulled him up runs on ahead of him, and is out of the door before the first man is in sight.
