@@ -17,12 +17,12 @@ The whole island, the water and all four banks are open from the first second to
 | 3 | The call | Stand in line | The sergeant has looked at everybody | Disguised |
 | 4 | The play | The four on stage | None of the four is up there any more | Disguised |
 | 5 | Storm | Play along. Or don't. | Three cues answered, any way | Acting |
-| 6 | Wood | The second scene | The same | Acting |
-| 7 | Battle | The third scene | The same | Acting |
+| 6 | Wood | Play along. Or don't. | The same | Acting |
+| 7 | Battle | Play along. Or don't. | The same | Acting |
 | 8 | Swords | With real swords | Five lots of his men are nearly beaten, or 105 s | Fighting with the stage |
 | 9 | Death | The last scene | **Big moment.** You have died for them, and got up | Big moment |
 | 10 | The Herald | Silence the Herald | Three wounds | Boss |
-| 11 | Fire | Out of there | **Big moment.** The stage has come down, set by set | Big moment |
+| 11 | Fire | Trust the prompter | **Big moment.** The stage has come down, set by set | Big moment |
 | 12 | The bus | Everyone on the bus | All four are in it, and one of you is there | Escort |
 | 13 | The last page | none | Fourteen seconds | |
 

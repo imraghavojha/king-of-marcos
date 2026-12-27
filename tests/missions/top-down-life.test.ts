@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CAKE, CANDLES, CHAIR, COPIER, MESS, PANE, PHONE, PLUMB, SWEEPS, plays, sweeps, things } from '../../content/missions/09-top-down/life.ts';
-import { inTower, levels, spot, storey } from '../../content/missions/09-top-down/places.ts';
+import { inTower, levels, spot, storey, TO } from '../../content/missions/09-top-down/places.ts';
 import { ANIMS } from '../../src/shared/constants.ts';
 import { Button } from '../../src/shared/types.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
@@ -97,6 +97,25 @@ test('life on ten and nine: the cake feeds everybody beside it once, the candle 
   const b = [...q().position];
   t.wait(2);
   assert.deepEqual([...q().position], b);
+});
+
+test('life on ten: when the half goes he goes with it, and does not try on boots where his floor was', built, async () => {
+  const t = await above('boots'), { g, p, n, v } = t, i = (t.stay(6), t.slot());
+  assert.ok(i >= 0 && inTower(v.x[i], v.z[i])[0] < -1.1, 'he is on the half that breaks off');
+  g.runtime.act({ goto: 'lean' });
+  let air = 0, most = 0, rest = 0;
+  for (let k = 0; k < 30 * 70 && rest < 90; k++) {
+    // His player stands on the half that stays, and looks across.
+    if (k % 20 === 0) t.put(p, spot(8, 5, 5));
+    t.step(() => ({ yaw: Math.PI / 2 + TO.hill }));
+    if (n['lean/rest'] !== undefined) rest++;
+    const j = t.slot();
+    if (j < 0) continue;
+    air = v.y[j] - g.world.groundHeight(v.x[j], v.z[j], v.y[j] + 0.4) > 1 && !g.s.army.vy[j] && !g.s.army.thrown[j] ? air + 1 : 0;
+    most = Math.max(most, air);
+  }
+  assert.ok(rest >= 90, 'the half never came to rest: ' + t.act());
+  assert.ok(most < 15, `alive, and ${(most / 30).toFixed(1)} s without a floor under him`);
 });
 
 test('life on eight: whoever cuts the line has something heavy to throw', built, async () => {

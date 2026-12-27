@@ -3,12 +3,14 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { ended, phaseOf } from '../../../src/sim/bosses/basis.ts';
 import { rider, type Country } from '../../../src/sim/bosses/rider.ts';
 import { planks, type Pen } from '../../../src/sim/bosses/works.ts';
+import { hidden } from '../../../src/sim/director.ts';
 import { inside } from '../../../src/sim/region.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { bang, cast, doing, engage, hurt, leave, one, towards } from '../10-epiphany/cast.ts';
 import { horse, lead, release } from './life.ts';
+import { riding } from './ride.ts';
 import { areas, LINE_YAW } from './places.ts';
 import { over, standing } from './works.ts';
 import { tell } from './words.ts';
@@ -20,22 +22,35 @@ const flat = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b
 
 // ---- Knights, chasing their own horses
 const G = 'unhorsed', TAGS = ['loose/1', 'loose/2', 'loose/3'];
-/** Where each horse runs to, one place after another, twelve metres and more in front of the end of the ride. They never cross each other. */
+/** Where each horse runs to, one place after another, twelve metres and more in front of the end of the ride. They never cross each other, nor the two houses that stand out there. */
 export const ROUNDS: Vec3[][] = [
-  [[-1268, 21.8, -20], [-1277, 21.9, -10], [-1284, 22, -17], [-1276, 21.9, -25]],
-  [[-1286, 22, -4], [-1294, 22, -12], [-1290, 22, -21], [-1283, 22, -12]],
-  [[-1271, 21.8, -33], [-1281, 22, -36], [-1287, 22, -30], [-1277, 21.9, -29]],
+  [[-1268, 21.9, -19], [-1275, 21.9, -10], [-1280, 22.1, -18]],
+  [[-1283, 22.1, -24], [-1286, 22, -31], [-1281, 22, -35]],
+  [[-1271, 22.1, -35], [-1262, 21.8, -34], [-1266, 21.9, -26]],
 ];
 /** Seconds between two starts of a horse, and how many of them she runs. */
 const TURN = 3.4, RUNS = 1.7;
 const GONE: Vec3 = areas.meadow.center as Vec3;
-export function laugh(c: C) {
-  if (c.id === 'field' && over(c) && c.elapsed > 0.2 && mark(c, 'laugh')) {
-    ROUNDS.forEach(([at], k) => {
-      c.act({ vehicle: 'horse', at, yaw: 1 + k, tag: TAGS[k] });
-      c.act(one(G, 'knight', [at[0] + 3.6, at[1], at[2] + 2.2], 0));
-    });
+const FAR = 62;
+/** A horse and the man who wants her back. They run about out there before anybody comes: set down during the ride, where nobody looks. */
+function strays(c: C, now: boolean) {
+  const g = host(c), unseen = ([x, y, z]: Vec3) => c.players.every((p) => flat(p.position, [x, y, z]) > FAR) || hidden(g, x, y, z);
+  ROUNDS.forEach(([at], k) => {
+    const his: Vec3 = [at[0] + 3.6, at[1], at[2] + 2.2];
+    if (c.counters[TAGS[k]] !== undefined || (!now && !(unseen(at) && unseen(his)))) return;
+    mark(c, TAGS[k]);
+    c.act({ vehicle: 'horse', at, yaw: 1 + k, tag: TAGS[k] });
+    c.act(one(G, 'knight', his, 0));
+    const v = g.s.army.view;
+    c.counters[TAGS[k] + '/man'] = v.id[v.count - 1];
     engage(c, G);
+  });
+}
+export function laugh(c: C) {
+  // Not before the ride goes: until then nobody keeps them.
+  if (riding(c) && over(c) && c.tick % 5 === 0) strays(c, false);
+  if (c.id === 'field' && over(c) && c.elapsed > 0.2 && mark(c, 'laugh')) {
+    strays(c, true);
     c.act({ spawn: { unit: 'levy', at: 'meadow', count: 6, group: 'chasers', contingent: 'orsola', pose: 'flee' } });
   }
   const t = since(c, 'laugh');
@@ -44,9 +59,9 @@ export function laugh(c: C) {
   const g = host(c), v = g.s.army.view, me = standing(c)[0]?.position;
   // Whoever has seen a herd come over the field has other worries than four people on horses.
   if (me && c.tick % 6 === 0) for (let i = 0; i < v.count; i++) if (g.s.army.hp[i] > 0 && !v.pose[i] && !v.engine[i] && flat([v.x[i], 0, v.z[i]], me) < 120) pose(g, i, 'flee');
-  const men = cast(c, G), horses = TAGS.map((tag) => horse(c, tag));
+  const own = cast(c, G), men = TAGS.map((tag) => own.find((i) => v.id[i] === c.counters[tag + '/man'])), horses = TAGS.map((tag) => horse(c, tag));
   // Not for long. When a line forms at the far end they give it up and run home, and so does everybody who is shot at.
-  if (c.id !== 'field' || since(c, 'pass/forms') > 1 || hurt(c, G) || men.some((i) => bang(c, [v.x[i], v.y[i], v.z[i]], 14))) {
+  if (c.id !== 'field' || since(c, 'pass/forms') > 1 || hurt(c, G) || own.some((i) => bang(c, [v.x[i], v.y[i], v.z[i]], 14))) {
     mark(c, 'laugh/over');
     if (hurt(c, G)) for (let i = 0; i < v.count; i++) if (g.s.army.groups[g.s.army.group[i]] === G) pose(g, i, 'flee');
     horses.forEach(release);

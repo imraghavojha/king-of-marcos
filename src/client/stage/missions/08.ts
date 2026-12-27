@@ -1,8 +1,10 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { SWING, across, stagePoint, swingAt, swingHeight } from '../../../../content/missions/08-command-performance/machines.ts';
+import { STAGE, SWING, across, stagePoint, swingAt, swingHeight } from '../../../../content/missions/08-command-performance/machines.ts';
 import { LASTS, beamAt, chargeAt, waveAt } from '../../../../content/missions/08-command-performance/scenes.ts';
 import { HANDS, TABLE, scenes } from '../../../../content/missions/08-command-performance/life.ts';
 import { RACKS } from '../../../../content/missions/08-command-performance/wardrobe.ts';
+import { painted } from './08-boards.ts';
+import { curtains, stirred } from './08-velvet.ts';
 import { GATE } from '../../../../content/missions/08-command-performance/sets.ts';
 import { boss } from '../lines.ts';
 import { kingHangs, MOUTH } from '../things/index.ts';
@@ -63,6 +65,13 @@ function thePair(f: Frame) {
   if (shakes) holds.pose = 'sitHold';
 }
 
+/** Everybody who could brush against a curtain. */
+const bodies = (f: Frame): Vec3[] => {
+  const a = f.s.soldiers, all: Vec3[] = f.s.players.filter((p) => p.health > 0).map((p) => p.position);
+  for (const p of f.s.people ?? []) all.push(p.position);
+  for (let i = 0; i < a.count; i++) if (Math.abs(a.y[i] - STAGE) < 1.7) all.push([a.x[i], a.y[i], a.z[i]]);
+  return all;
+};
 /** Lit from in front and below by a row of footlights, and by nothing else: what is not on the stage is velvet black. */
 function theStage(f: Frame, yaw: number) {
   const playing = onStageNow(f);
@@ -71,6 +80,8 @@ function theStage(f: Frame, yaw: number) {
   if (!out) for (const u of [-3.4, 0, 3.4]) f.light('footlight' + u, stagePoint(u, 4.7, 0.42), 640, 6.5, FOOT);
   f.put('readerStand', 'lecternStand', 'lectern', { yaw });
   f.put('script', 'paper', stagePoint(0, 0.49, 1.135), { yaw, pitch: -1.23 });
+  curtains(f, bodies(f));
+  painted(f);
   if (playing) {
     const lead = f.s.people?.find((p) => p.id.startsWith('cast') && p.mode === 'wait')?.position;
     if (lead) { f.light('cast', f.at(lead, 0, 2.7), 1000, 5.5, 0xfff0d8); f.light('castFloor', f.at(lead, 0, 0.9), 220, 3, 0xffe2b8); }
@@ -141,7 +152,9 @@ function theMachines(f: Frame, yaw: number) {
   }
   // The house curtain hangs over the footlights on three ties. Every tie that goes lets a third of it sag.
   const cut = [0, 1, 2].filter((n) => !f.active('tie/' + n)).length, fall = f.has('curtain/fall') ? clamp(f.age('curtain/fall') / 0.9) : 0;
-  f.put('hungCurtain', 'curtain', stagePoint(0, 3, (fall ? 7.4 - 3.9 * fall * fall : 8.7 - 0.45 * cut)), { yaw, roll: fall ? 0 : cut === 1 ? 0.05 : cut === 2 ? -0.07 : 0 });
+  // Once it is down it swings out and settles, and gives way to whoever goes past.
+  const down = f.age('curtain/fall') - 0.9, by = down > 0 ? stirred(0, 3, bodies(f))[1] : 0, swings = down > 0 ? 0.05 * Math.exp(-0.9 * down) * Math.sin(3.4 * down) : 0;
+  f.put('hungCurtain', 'velvetHouse', stagePoint(0, 3, (fall ? 7.4 - 3.9 * fall * fall : 8.7 - 0.45 * cut)), { yaw, pitch: 0.004 * Math.sin(f.t * 0.8) + swings + 0.1 * by, roll: fall ? 0 : cut === 1 ? 0.05 : cut === 2 ? -0.07 : 0 });
   for (const n of [0, 1, 2]) if (f.active('tie/' + n)) {
     const at = f.at('tie/' + n);
     f.put('tie' + n, 'pin', at, { size: 1.9, yaw });
@@ -217,7 +230,7 @@ function theScenes(f: Frame, yaw: number) {
     f.put('rush', 'dust', stagePoint(0, v - 0.7, 0.3), { size: 2 });
   }
   if (arrows >= 0 && arrows < 4) for (let i = 0; i < 12; i++) {
-    const t = clamp((arrows - 0.05 * (i % 5)) / 0.95), u = -6 + i * 1.05, end = stagePoint(u + 0.4, 4.6 + 0.3 * (i % 3), 0.2), from = stagePoint(u, -5.2, 3 + 0.3 * (i % 4));
+    const t = clamp((arrows - 0.05 * (i % 5)) / 0.95), u = -6 + i * 1.05, end = stagePoint(u + 0.4, 4.6 + 0.3 * (i % 3), -0.02), from = stagePoint(u, -5.2, 3 + 0.3 * (i % 4));
     f.put('arrow' + i, 'arrow', f.at(mix(from, end, t), 0, 0.9 * Math.sin(Math.PI * t)), { yaw, pitch: 1.35 + 0.8 * t });
   }
   if (f.recent('herald/pratfall', 1.5)) f.put('pratfall', 'dust', stagePoint(0, 0, 0.4), { size: 1.6 });
@@ -285,7 +298,7 @@ function theLife(f: Frame) {
   // What it costs to get in: boots, a bell, bread, somebody's good hat.
   {
     f.put('ticketTable', 'table', TABLE, { yaw: 0 }); f.lamp('ticketLamp', f.at(TABLE, 0.3, 0.8, -0.2), true, 260);
-    for (const [n, thing] of (['boot', 'boot', 'bread', 'flask', 'boot', 'shawl'] as const).entries()) f.put('paid' + n, thing, f.at(TABLE, 0.55 - 0.2 * (n % 3), 0.02, -0.5 - 0.35 * (n >> 1)), { yaw: n });
+    for (const [n, thing] of (['boot', 'boot', 'bread', 'flask', 'boot', 'shawl'] as const).entries()) f.put('paid' + n, thing, f.at(TABLE, 0.55 - 0.2 * (n % 3), thing === 'bread' ? 0.065 : 0.02, -0.5 - 0.35 * (n >> 1)), { yaw: n });
     if (f.recent(L + 'ticket/bell', 23)) f.put('refused', 'handbell', f.at(TABLE, -0.2, 0.8, 0.1), { yaw: 0.4 });
   }
   // A woman with pins between her lips, and a levy who has been told not to breathe.
@@ -300,7 +313,7 @@ function theLife(f: Frame) {
   // Four pairs, side by side, the way one leaves them at somebody's door. Four cups, and one of them still steams.
   if (!f.has(L + 'shoes/taken')) for (let i = 0; i < 8; i++) f.put('shoe' + i, 'boot', f.at(shoes, -0.6 + 0.36 * (i >> 1) + 0.13 * (i % 2), 0.01), { yaw: 0.05 * (i % 3), size: 0.85 });
   for (let i = 0; i < 4; i++) f.put('cup' + i, 'cup', f.at(shoes, -0.55 + 0.36 * i, 0.01, 0.4));
-  f.lamp('shoeLamp', f.at(shoes, 0.95, 0.02, 0.3), true, 130);
+  f.lamp('shoeLamp', f.at(shoes, 0.68, 0.01, 0.2), true, 130);
   // A rope cut halfway, and the knife still in it.
   const cut = f.has(L + 'knife/through');
   f.put('sawnRope', 'rope', f.at(knife, 0, cut ? 2.6 : 1.4), { size: cut ? 0.7 : 1.3, roll: cut ? 0 : 0.03 * Math.sin(f.t * 2) });
@@ -336,7 +349,7 @@ function theIsland(f: Frame) {
   // On the way home there are lanterns on the causeway, one after the other, all the way to the bus.
   if (home) for (const [n, [x, y, z]] of ([[153.4, -35.3, 293], [154.3, -35.4, 299.5], [155.5, -35.5, 306], [156.3, -35.6, 312.5], [156.6, -35.8, 319]] as Vec3[]).entries()) f.lamp('homeward' + n, [x, y, z], true, 420 * flicker(n + 31));
   // A lantern on the edge wherever the rail is broken out, for whoever is in the water.
-  for (const [n, [x, z]] of [[136.1, 232.6], [126.3, 242.1], [122.4, 270.9], [127.2, 279.3], [132.4, 284.6], [138, 287.4], [146.5, 289.3], [159.3, 285.8], [161.4, 235.5], [149, 230.6]].entries()) f.lamp('landing' + n, [x, -35.29, z], true, 300 * flicker(n + 11));
+  for (const [n, [x, z]] of [[136.1, 233.2], [126.3, 242.1], [122.9, 270.6], [127.2, 279.3], [132.4, 284.6], [138, 287.4], [146.5, 289.3], [158.9, 285.4], [161, 235.9], [149, 230.6]].entries()) f.lamp('landing' + n, [x, -35.29, z], true, 300 * flicker(n + 11));
   // The rail with your own coats, and a table with four painted faces.
   // One rail, three hooks. What hangs there is lit, and gone once somebody wears it.
   for (const { part, at } of RACKS) {

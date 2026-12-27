@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import { Structure, cutGround, heroId, loadCityTile, placePanels, rayPanel, setPanels } from '../../../src/shared/city-load.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
@@ -6,17 +7,19 @@ import { readMeshes, writeMeshes } from '../../../src/client/world/buildings/mes
 import { buildHero, parseMaterial } from './hero.ts';
 import { packTile } from './pack.ts';
 
-const { building, meshes, notes } = await buildHero('example', 3);
+// The model is made on the Mac (tools/city/heroes/example/model.py) and is not in the repository.
+const skip = !existsSync(new URL('../heroes/example/model.glb', import.meta.url)) && 'no model.glb here';
+const { building, meshes, notes } = skip ? ({ building: { panels: [] }, meshes: null, notes: [] } as unknown as Awaited<ReturnType<typeof buildHero>>) : await buildHero('example', 3);
 const { panels } = building;
 
 const first = (o: Vec3, d: Vec3) => panels.map((p, i) => ({ i, p, t: rayPanel(p, o, d, 100) })).filter((h) => h.t >= 0).sort((a, b) => a.t - b.t)[0];
 
-test('the example passes its own checks', () => {
+test('the example passes its own checks', { skip }, () => {
   assert.deepEqual(notes, []);
   assert.equal(loadCityTile(packTile([building])).buildings[0].panels.length, panels.length);
 });
 
-test('Blender axes arrive the right way round', () => {
+test('Blender axes arrive the right way round', { skip }, () => {
   const door = first([0, 1, -20], [0, 0, 1]);
   assert.equal(door.p.kind, 'door');
   assert.equal(first([-3, 1.6, -20], [0, 0, 1]).p.kind, 'window');
@@ -29,7 +32,7 @@ test('Blender axes arrive the right way round', () => {
   assert.ok(Math.abs(slab.t - 2) < 1e-3, `floor is at ${2 - slab.t}`);
 });
 
-test('the mesh matches its panels', () => {
+test('the mesh matches its panels', { skip }, () => {
   for (const [i, p] of panels.entries()) {
     const start = meshes.near.ranges[i * 2], count = meshes.near.ranges[i * 2 + 1];
     assert.ok(count > 0, `panel ${i} has no mesh`);
@@ -46,7 +49,7 @@ test('the mesh matches its panels', () => {
   assert.deepEqual(readMeshes(writeMeshes({ edge }).buffer as ArrayBuffer).edge, edge);
 });
 
-test('it stands with any one wall gone', () => {
+test('it stands with any one wall gone', { skip }, () => {
   for (const [i, p] of panels.entries()) {
     if (p.kind !== 'wall' || p.storey) continue;
     const fell = new Structure(building).remove([i]).map((j) => panels[j].kind);
@@ -54,14 +57,14 @@ test('it stands with any one wall gone', () => {
   }
 });
 
-test('material names', () => {
+test('material names', { skip }, () => {
   const read = (name: string) => parseMaterial({ getName: () => name } as never, 0);
   assert.equal(read('glass#aabbcc').glass, true);
   assert.deepEqual([read('ashlar#ffffff@0.6!0.2.001').look.dirt, read('ashlar#ffffff@0.6!0.2.001').look.glow], [0.6, 0.2]);
   assert.throws(() => read('marble#ffffff'), /palette/);
 });
 
-test('sets come away and return, and ground cuts stay inside their outline', () => {
+test('sets come away and return, and ground cuts stay inside their outline', { skip }, () => {
   const index = { version: 1, tileSize: 128, heroes: { a: 'x' }, sets: { x: { stage: [[1, 2]] as [number, number][] } }, buildings: [{ source: 'a', tile: '0_0', min: [0, 0, 0] as Vec3, max: [0, 0, 0] as Vec3, panels: 4, hero: true }] };
   assert.equal(heroId(index, 'x'), 0);
   assert.deepEqual(setPanels(index, 'x', 'stage'), [1, 2]);

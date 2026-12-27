@@ -25,6 +25,7 @@ import { Player, Session, Tape, type Recipe, type Recording } from '../../src/la
 import type { World } from '../../src/sim/world.ts';
 import { vehicleHeight, withinVehicle } from '../../src/shared/vehicle.ts';
 import { direction, solidRay } from '../../src/client/core/aim.ts';
+import { hides as inLine, WITHIN } from '../../src/client/core/near.ts';
 import { loadScore } from '../../src/client/stage/missions.ts';
 import type { Frame, Score } from '../../src/client/stage/score.ts';
 import { levelFor, simBuild } from './level.ts';
@@ -67,14 +68,10 @@ export function strike(o: Vec3, d: Vec3, b: Body): number {
   }
   return best;
 }
-/** As in between() of src/client/characters/army: 0 to 0.86, how much of a man goes so that he doesn't hide the player or fill the lens. */
+/** As in between() of src/client/characters/army: 1 when a man goes away for the lens, because he fills it or hides the player, and otherwise 0. The 0.15 s it takes are left out. */
 export function thinned(eye: Vec3, me: PlayerState, at: Vec3, rider: boolean): number {
-  const x = me.position[0] - eye[0], z = me.position[2] - eye[2], far = Math.hypot(x, z);
-  if (me.vehicle !== null || far < 0.4 || far > 6) return 0;
-  const dx = at[0] - eye[0], dz = at[2] - eye[2], ahead = (dx * x + dz * z) / far, aside = Math.abs(dx * z - dz * x) / far;
-  const step = (v: number, none: number, all: number) => { const t = Math.max(0, Math.min(1, (v - none) / (all - none))); return t * t * (3 - 2 * t); };
-  const line = eye[1] + (me.position[1] + 1.1 - eye[1]) * Math.max(0, Math.min(1, ahead / far)), top = at[1] + (rider ? 2.7 : 1.95);
-  return 0.86 * Math.max(step(far - ahead, 0.35, 0.8) * step(ahead, -0.5, 0) * step(aside, 0.85, 0.45) * step(top - line, -0.05, 0.25), step(Math.hypot(dx, dz), 1.15, 0.7) * step(top - eye[1], -0.1, 0.2));
+  if (me.vehicle !== null) return 0; const tall = rider ? 2.7 : 1.9, far = Math.hypot(Math.max(0, Math.hypot(at[0] - eye[0], at[2] - eye[2]) - (rider ? 0.5 : 0.26)), Math.max(at[1] - eye[1], eye[1] - at[1] - tall, 0));
+  return far < WITHIN || inLine(eye, me.position, at, tall) ? 1 : 0;
 }
 
 const COLS = 32, ROWS = 18;

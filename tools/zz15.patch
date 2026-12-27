@@ -1,0 +1,29 @@
+diff --git a/content/missions/06-home-court/army.ts b/content/missions/06-home-court/army.ts
+index 1f070ff77..ffa19c8c9 100644
+--- a/content/missions/06-home-court/army.ts
++++ b/content/missions/06-home-court/army.ts
+@@ -165,4 +165,5 @@ export function flood(c: C) {
+   // Those outside have heard nothing of it and still push in, just as it comes their way.
+-  if (t > T.runs - 6.5 && mark(c, 'flood/late')) c.act({ spawn: { at: PUSH, unit: 'levy', count: 14, group: LATE, fixed: true, pose: 'guard', yaw: HALL - Math.PI / 2 } });
+-  if (t > T.runs - 5.4 && mark(c, 'flood/in')) c.act({ herd: LATE, way: [PUSH, court(-27.2, 0, -6.4), court(-25.8, 0, 0.4), TUNNEL, GATE, court(-13, 0, 0.4), court(-9, 0, 0.4), court(-4, 0, 0.4)], pace: 5, width: 1.2 });
++  // Where somebody sees them come they stay away, like the others.
++  if (t > T.runs - 6.5 && t < T.runs - 5 && c.counters['flood/late'] === undefined && [-3.5, 0, 3.5].every((z) => [-1.5, 1.5].every((x) => empties(c, court(-27.4 + x, 0, -7.4 + z)))) && mark(c, 'flood/late')) c.act({ spawn: { at: PUSH, unit: 'levy', count: 14, group: LATE, fixed: true, pose: 'guard', yaw: HALL - Math.PI / 2 } });
++  if (since(c, 'flood/late') > 1.1 && t < T.runs && mark(c, 'flood/in')) c.act({ herd: LATE, way: [PUSH, court(-27.2, 0, -6.4), court(-25.8, 0, 0.4), TUNNEL, GATE, court(-13, 0, 0.4), court(-9, 0, 0.4), court(-4, 0, 0.4)], pace: 5, width: 1.2 });
+   const board = course!.piece('board');
+diff --git a/tests/missions/home-court.test.ts b/tests/missions/home-court.test.ts
+index 53634a3fb..8ba97c2d2 100644
+--- a/tests/missions/home-court.test.ts
++++ b/tests/missions/home-court.test.ts
+@@ -437,2 +437,12 @@ test('whoever of the crowd would come where one of us sees it waits, and stays a
+ });
++test('the last who push in come only where nobody sees them, and stay away if somebody stands there', () => {
++  for (const there of [true, false]) {
++    const g = from('board', 2), course = g.world.course!, board = course.piece('board'), v = g.s.army.view, spot = court(-26, 0, -1), seen = new Set<number>();
++    drop(g, 'tears', [BRIDGE, BRIDGE]);
++    // One of them round the corner on the concourse, right before the place, or far up in the other stand.
++    const p = g.s.players[1]; delete p.stunt; delete p.floored; p.stance = 'stand';
++    run(g, 11, { at: [undefined, there ? spot : seat(21.4, 5)], look: court(-27.4, 1, -7.4), until: () => { for (const i of soldiers(g, (name) => name === 'pushers')) seen.add(v.id[i]); return course.age(board) > T.runs - 1; } });
++    assert.ok(there ? !seen.size : seen.size >= 10, `${seen.size} come ${there ? 'before his eyes' : 'though nobody is there'}`);
++  }
++});
+ test('nobody of the crowd under the board comes out of nothing or goes into nothing while somebody sees the place', () => {

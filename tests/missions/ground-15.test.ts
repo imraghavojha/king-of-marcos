@@ -40,6 +40,9 @@ test('the way home: from every horse to the bend and up to Holland nothing stand
       const x = a[0] + ((b[0] - a[0]) * d) / long, z = a[2] + ((b[2] - a[2]) * d) / long, h = w.groundHeight(x, z, y + 0.8);
       assert.ok(Math.abs(h - y) < 0.6 || d === 0, `a step of ${(h - y).toFixed(2)} at ${[x, z].map((v) => v.toFixed(1))}`);
       y = h;
+      // The post below the bend and the tree near the crest are on opposite sides of the route.
+      for (const [tx, tz, r] of [[-1406.89, -50.32, 0.09], [-1456.33, -156.79, 0.2]])
+        assert.ok(Math.hypot(x - tx, z - tz) >= 0.6 + r, `the horse brushes ${tx}, ${tz}`);
       assert.ok(!w.blocked(x, y + 0.4, z, 0.6, 1.6), `blocked at ${[x, z].map((v) => v.toFixed(1))}`);
     }
   }

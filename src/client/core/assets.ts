@@ -93,15 +93,15 @@ export async function openAssets(tier: TierName, params = new URLSearchParams(lo
     const { held = [] } = await navigator.locks.query();
     if (held.every((l) => !l.name?.startsWith('kom-run-') || l.name === `kom-run-${m.build}`)) await installer.keep(m.shards.map((s) => s.id));
   };
-  const install = async (m: Manifest, pack: string | undefined, first: boolean, onProgress?: Progress) => {
+  const install = async (m: Manifest, pack: string | undefined, first: boolean, onProgress?: Progress, calm = false) => {
     const shards = pick(m, pack);
     if (pack !== undefined && !shards.length && !m.packs.some((p) => p.name === pack)) throw new Error(`No pack called ${pack}`);
-    try { await installer.ensure(shards, first, onProgress); } catch (error) {
+    try { await installer.ensure(shards, first, onProgress, calm); } catch (error) {
       if (!(error instanceof InstallError) || error.reason !== 'disk-full') throw error;
       // Packs from other tiers and old versions are the first thing to go.
       const keep = new Set([...pick(manifest), ...pick(m)].map((s) => s.id));
       await installer.keep([...keep]);
-      await installer.ensure(shards, first, onProgress);
+      await installer.ensure(shards, first, onProgress, calm);
     }
     await settle(m).catch((e) => console.warn('Not ready for offline play yet:', e));
   };
@@ -116,7 +116,8 @@ export async function openAssets(tier: TierName, params = new URLSearchParams(lo
       onProgress(1, 1);
     },
     ensure: (pack, onProgress) => install(manifest, pack, true, onProgress),
-    ensureAll: (onProgress) => install(manifest, undefined, false, onProgress),
+    // Runs while somebody plays. A computer with four threads or fewer has none to spare for it.
+    ensureAll: (onProgress) => install(manifest, undefined, false, onProgress, (navigator.hardwareConcurrency ?? 8) <= 4),
     missing: (pack) => missing(manifest, pack),
     buffer: (path) => reader.buffer(path),
     json: (path) => reader.json(path),
@@ -238,8 +239,8 @@ class Installer {
     return null;
   }
 
-  ensure(shards: ShardEntry[], first: boolean, onProgress?: Progress) {
-    return this.ask((id) => ({ type: 'ensure', id, shards, first }), onProgress);
+  ensure(shards: ShardEntry[], first: boolean, onProgress?: Progress, calm = false) {
+    return this.ask((id) => ({ type: 'ensure', id, shards, first, calm }), onProgress);
   }
   keep(shards: string[]) { return this.ask((id) => ({ type: 'keep', id, shards })); }
 

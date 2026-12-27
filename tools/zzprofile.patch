@@ -1,0 +1,43 @@
+--- a/src/client/core/camera.ts
++++ b/src/client/core/camera.ts
+@@ -676,6 +676,40 @@
+       direction(this.yaw+this.glance, this.pitch-this.tip), origin);
+     const [yaw,pitch] = anglesTo(chest,target);
+     rotate(v, 0, plane.rotation, 0, 0, 0, 1);
++    // Looking straight down the run hides his body behind his head.
++    // Stand across the slope instead. The sight can move in the picture,
++    // but the gun still points at the same place.
++    const flat = Math.hypot(v[0],v[2]);
++    if (v[1] > 0.3 && v[1] < 0.75 && flat > 0.5) {
++      const nx = v[0]/flat, nz = v[2]/flat;
++      const side = this.shoulder;
++      const across: Vec3 = [-2.15*nz*side - 0.24*nx, 1.14, 2.15*nx*side - 0.24*nz];
++      const length = Math.hypot(...across);
++      for (let i=0; i<3; i++) across[i] /= length;
++      const span = solidRay(world,chest,across,length+0.15,true)-0.15;
++      if (span > 1.5) {
++        const at: Vec3 = [chest[0]+span*across[0],chest[1]+span*across[1],chest[2]+span*across[2]];
++        const [front,down] = anglesTo(at,chest), [gun,high] = anglesTo(at,target);
++        const gap = wrap(gun-front);
++        const y = front + gap*0.44;
++        // The wide picture makes room to the sides for the distant mark.
++        const a = Math.atan2(Math.sin(down),Math.cos(down)*Math.cos(front-y));
++        const b = Math.atan2(Math.sin(high),Math.cos(high)*Math.cos(gun-y));
++        const p = Math.max(-Math.PI/4,Math.min(Math.PI/4,a*0.64+b*0.36));
++        const room = (turn: number, tilt: number) => {
++          const x = Math.sin(y-turn)*Math.cos(tilt), z = Math.cos(y-turn)*Math.cos(tilt);
++          const u = Math.sin(tilt)*Math.cos(p)-z*Math.sin(p), d = Math.sin(tilt)*Math.sin(p)+z*Math.cos(p);
++          return Math.max(Math.abs(x)/1.77,Math.abs(u))/Math.max(0.01,d);
++        };
++        const tan = Math.max(room(front,down)/0.53,room(gun,high)/0.94);
++        if (tan < 1.36 && !inside(world,at)) {
++          camera.position.fromArray(at);
++          camera.rotation.set(p,y,0,'YXZ');
++          climbAim.set(camera,target);
++          return Math.max(fov,360/Math.PI*Math.atan(tan));
++        }
++      }
++    }
+     const x = Math.sin(yaw), z = Math.cos(yaw), along = x*v[0]+z*v[2];
+     const lift = Math.min(1.38, Math.max(-pitch, Math.atan2(-along,v[1]) + 0.14));
+     const ray: Vec3 = [x*Math.cos(lift), Math.sin(lift), z*Math.cos(lift)];

@@ -6,6 +6,8 @@ import { anim } from '../../../src/sim/state.ts';
 import { more } from '../../../src/sim/bosses/way.ts';
 import { strike } from '../../../src/shared/movement.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
+import { hidden } from '../../../src/sim/director.ts';
+import { tread } from './cast.ts';
 import { DOME, NORTH_DOOR } from './places.ts';
 import { close, flat, say, slots, stopped } from './trial.ts';
 import { lines } from './lines.ts';
@@ -54,8 +56,10 @@ function step(c: C, i: number, x: number, z: number, pace: number) {
   const g = host(c), v = g.s.army.view, dx = x - v.x[i], dz = z - v.z[i], d = Math.hypot(dx, dz);
   if (d < 0.05) return true;
   const k = Math.min(1, pace / 30 / d), X = v.x[i] + dx * k, Z = v.z[i] + dz * k, Y = g.world.groundHeight(X, Z, v.y[i] + 0.5);
-  if (g.world.blocked(X, Y, Z, 0.3, 1.8) || Math.abs(Y - v.y[i]) > 0.7) return false;
-  [v.x[i], v.y[i], v.z[i]] = [X, Y, Z];
+  if (g.world.blocked(X, Y, Z, 0.3, 1.8) || Math.abs(Y - v.y[i]) > 0.7) {
+    // Past whatever stands there, and sideways through a door that is narrower than he is.
+    if (!tread(g, i, dx / d, dz / d, Math.min(d, pace / 30))) return false;
+  } else [v.x[i], v.y[i], v.z[i]] = [X, Y, Z];
   v.anim[i] = anim.walk;
   v.phase[i] = (v.phase[i] + pace * 0.017) % 1;
   return d < 0.3;
@@ -217,8 +221,10 @@ export function captain(c: C) {
     }
     const leg = counters['captain/leg'];
     turn(c, i, IN[leg][0], IN[leg][2], 2.6);
-    if (step(c, i, IN[leg][0], IN[leg][2], 1.75) || t > 12 * leg) {
-      if (t > 12 * leg) [v.x[i], v.y[i], v.z[i]] = IN[leg];
+    // Whoever is stuck is there all the same after a while, but nobody sees him get there.
+    const late = t > 12 * leg && hidden(g, v.x[i], v.y[i], v.z[i]) && hidden(g, ...IN[leg]);
+    if (step(c, i, IN[leg][0], IN[leg][2], 1.75) || late || (t > 12 * leg && flat([v.x[i], 0, v.z[i]], IN[leg]) < 1.2)) {
+      if (late) [v.x[i], v.y[i], v.z[i]] = IN[leg];
       if (leg === IN.length - 1) enter(c, WAITS); else counters['captain/leg'] = leg + 1;
     }
     return;

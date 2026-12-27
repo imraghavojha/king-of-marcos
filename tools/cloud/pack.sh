@@ -36,7 +36,10 @@ const files = Object.fromEntries(Object.entries({ core: 'core.tar.zst', meshes: 
   // What has not changed stays in the release it is in.
   const same = was?.sha256 === sha256; if (!same) up.push(`${out}/${name}`);
   return [k, { name, bytes: data.length, sha256, release: same ? was.release ?? old.release : release }]; }).filter(([, x]) => x));
-fs.writeFileSync('tools/cloud/inputs.json', JSON.stringify({ files }, null, 1) + '\n'); fs.writeFileSync(`${out}/upload.txt`, up.join('\n') + (up.length ? '\n' : '')); console.log(files);
+// What a machine shows before every job (head.mjs). They all lie in core, so they only change when core is packed.
+const md5 = (f) => crypto.createHash('md5').update(fs.readFileSync(`assets/built/${f}`)).digest('hex').slice(0, 8), kept = process.env.ONLY && !process.env.ONLY.split(' ').includes('core');
+const sums = kept ? old.sums : Object.fromEntries(['characters/players/motion.bin', 'characters/people/motion.bin', 'characters/players/raghav.bin.gz', 'characters/players/raghav_home.bin.gz', 'city/ground/height.bin', 'city/buildings/index.json'].map((f) => [`assets/built/${f}`, md5(f)]));
+fs.writeFileSync('tools/cloud/inputs.json', JSON.stringify({ files, sums }, null, 1) + '\n'); fs.writeFileSync(`${out}/upload.txt`, up.join('\n') + (up.length ? '\n' : '')); console.log(files);
 JS
 [ "$publish" = --publish ] || { echo "Packed for $release, not published."; exit 0; }
 [ "$(gh repo view --json isPrivate --jq .isPrivate)" = true ] || { echo "The repository is not private. Nothing was uploaded."; exit 1; }

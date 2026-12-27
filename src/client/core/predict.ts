@@ -1,5 +1,6 @@
 import { TICK_DT } from '../../shared/constants.ts';
-import { stepMovement, type MovementWorld } from '../../shared/movement.ts';
+import { stepWithReaction } from '../../shared/backstep.ts';
+import type { MovementWorld } from '../../shared/movement.ts';
 import { stepVehicle, type DrivingState, type Impact } from '../../shared/vehicle.ts';
 import type { InputFrame, PlayerState, Quat, Vec3, VehicleState } from '../../shared/types.ts';
 
@@ -23,7 +24,7 @@ export class Predictor {
     if (this.pending.length > 60) this.pending.shift();
     if (!this.current) return;
     this.from = [...this.current.position];
-    if (this.current.health > 0 || this.current.stance === 'downed') this.current = stepMovement(this.current, frame, this.world);
+    if (this.current.health > 0 || this.current.stance === 'downed') this.current = stepWithReaction(this.current, frame, this.world);
   }
 
   /** Everything begins anew: a checkpoint, the next mission. What he pressed before belongs to a time that never was. */
@@ -33,7 +34,8 @@ export class Predictor {
   look(frame: InputFrame) {
     this.pending.push(frame);
     if (this.pending.length > 60) this.pending.shift();
-    if (this.current) this.current = { ...this.current, yaw: frame.yaw, pitch: frame.pitch };
+    // The ground goes on under him and is drawn at his clock, so that runs on with his steps as it does on his own feet.
+    if (this.current) this.current = { ...this.current, yaw: frame.yaw, pitch: frame.pitch, ...(this.current.clock !== undefined && { clock: this.current.clock + 1 }) };
   }
 
   /** `led`: nothing is guessed, he is where the simulation has him. */
@@ -42,7 +44,15 @@ export class Predictor {
     while (this.pending.length && this.pending[0].seq <= state.ackSeq) this.pending.shift();
     let next = copy(state);
     const last = this.pending.at(-1);
-    if (led) { if (last) { next.yaw = last.yaw; next.pitch = last.pitch; } } else for (const frame of this.pending) next = stepMovement(next, frame, this.world);
+    if (led) {
+      if (last) { next.yaw = last.yaw; next.pitch = last.pitch; }
+      if (next.clock !== undefined) {
+        // His steps that are still on their way count, or every big piece would leap back by his line while somebody holds him, and forward as he is let go.
+        next.clock += this.pending.length;
+        // They come unevenly, one or two at a time. That is no reason to shake the ground.
+        if (old?.clock !== undefined && Math.abs(old.clock - next.clock) <= 2) next.clock = old.clock;
+      }
+    } else for (const frame of this.pending) next = stepWithReaction(next, frame, this.world);
     this.current = next;
     if (!old) { this.from = [...next.position]; return; }
     const gap = next.position.map((v, i) => old.position[i] - v) as Vec3;
@@ -50,7 +60,8 @@ export class Predictor {
     if (this.lastError < 1e-4) return;
     // Slide small corrections in; a respawn or a vehicle seat jumps.
     // Knocked off his feet he flies, and his own machine hears of it late. The way there is part of the blow, so he is not simply put there.
-    const jump = this.lastError > (next.floored ? 4.5 : 2.5) || next.vehicle !== old.vehicle;
+    // An old place that is not a number is no place to slide from, and would never leave the picture again.
+    const jump = !(this.lastError <= (next.floored ? 4.5 : 2.5)) || next.vehicle !== old.vehicle;
     for (let i = 0; i < 3; i++) {
       this.from[i] -= gap[i];
       this.offset[i] = jump ? 0 : this.offset[i] + gap[i];
@@ -101,8 +112,8 @@ export class DrivePredictor {
     for (const frame of this.pending) next = stepVehicle(next, frame, this.world, this.impact);
     this.current = next;
     if (!old || old.id !== next.id || !this.from) { this.from = next; this.offset = [0, 0, 0]; return; }
-    const gap = next.position.map((v, i) => old.position[i] - v) as Vec3, jump = (this.lastError = Math.hypot(...gap)) > 6;
-    this.from = { ...this.from, position: this.from.position.map((v, i) => v - gap[i]) as Vec3 };
+    const gap = next.position.map((v, i) => old.position[i] - v) as Vec3, jump = !((this.lastError = Math.hypot(...gap)) <= 6);
+    this.from = !Number.isFinite(this.lastError) ? next : { ...this.from, position: this.from.position.map((v, i) => v - gap[i]) as Vec3 };
     for (let i = 0; i < 3; i++) this.offset[i] = jump ? 0 : this.offset[i] + gap[i];
   }
 

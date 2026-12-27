@@ -153,6 +153,14 @@ export const noiseAt = Fn(([pixel, index]: Node[]) => {
   const p = pixel.add(index.mod(64).mul(5.588238));
   return p.dot(vec2(0.06711056, 0.00583715)).fract().mul(52.9829189).fract();
 }, { pixel: 'vec2', index: 'float', return: 'float' });
+/**
+ * For transparent things that are marched through with `pixelNoise`. Their share of a pixel is written down as what is missing from the
+ * alpha of the picture (1 everywhere else), and the antialiasing averages the neighbours there. Such things move too fast for it to wait.
+ */
+export const grainy = (material: THREE.Material): void => {
+  material.blending = THREE.CustomBlending; material.blendSrc = THREE.SrcAlphaFactor; material.blendDst = THREE.OneMinusSrcAlphaFactor;
+  material.blendSrcAlpha = THREE.ZeroFactor; material.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
+};
 export const pixelNoise = (): Node => noiseAt(screenCoordinate.xy, frame.index);
 
 /**
