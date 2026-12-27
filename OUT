@@ -1,0 +1,11 @@
+Machine at fd7d57fc32 of 2026-12-26 08:04, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+not ok 42 - indoors, 2: the lens is calm
+  error: |-
+not ok 43 - indoors, 9: the lens is calm
+  error: |-
+not ok 44 - indoors, 12: the lens is calm
+  error: |-
+not ok 65 - and the hand on the mouse gets it back at once
+  error: 'lens -3.0694792819990315,1.5092495796404843,-3.7450112661756987'
+# pass 86
+# fail 4
