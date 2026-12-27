@@ -1,0 +1,145 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+17 failed
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/root/.cache/kom-run/1226-00031936-52996/tree/hips-counter/tools/city/heroes/arba-club/fix
+6 failed
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/root/.cache/kom-run/1226-00031936-52996/tree/hips-tonight/tools/city/heroes/arba-club/fix
+18 failed
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/root/.cache/kom-run/1226-00031936-52996/tree/hips-counter/tools/city/heroes/arba-club/fix
+10 failed
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/root/.cache/kom-run/1226-00031936-52996/tree/hips-score/tools/city/heroes/arba-club/fixtu
+5 failed
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/root/.cache/kom-run/1226-00031936-52996/tree/hips-tonight/tools/city/heroes/arba-club/fix
+8 failed
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/root/.cache/kom-run/1226-00031936-52996/tree/hips-e24d5939/tools/city/heroes/arba-club/fi
+9 failed
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/root/.cache/kom-run/1226-00031936-52996/tree/hips-score/tools/city/heroes/arba-club/fixtu
+1 failed
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/root/.cache/kom-run/1226-00031936-52996/tree/hips-tonight/tools/city/heroes/arba-club/fix
+2 failed
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/root/.cache/kom-run/1226-00031936-52996/tree/hips-counter/tools/city/heroes/arba-club/fix
+3 failed
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/root/.cache/kom-run/1226-00031936-52996/tree/hips-e24d5939/tools/city/heroes/arba-club/fi
+4 failed
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/root/.cache/kom-run/1226-00031936-52996/tree/hips-counter/tools/city/heroes/arba-club/fix
+7 failed
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/root/.cache/kom-run/1226-00031936-52996/tree/hips-tonight/tools/city/heroes/arba-club/fix
+11 failed
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/root/.cache/kom-run/1226-00031936-52996/tree/hips-tonight/tools/city/heroes/arba-club/fix
+12 failed
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/root/.cache/kom-run/1226-00031936-52996/tree/hips-tonight/tools/city/heroes/arba-club/fix
+13 failed
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/root/.cache/kom-run/1226-00031936-52996/tree/hips-tonight/tools/city/heroes/arba-club/fix
+14 failed
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/root/.cache/kom-run/1226-00031936-52996/tree/hips-tonight/tools/city/heroes/arba-club/fix
+15 failed
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/root/.cache/kom-run/1226-00031936-52996/tree/hips-counter/tools/city/heroes/arba-club/fix
+16 failed
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/root/.cache/kom-run/1226-00031936-52996/tree/hips-counter/tools/city/heroes/arba-club/fix
+19 failed
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/root/.cache/kom-run/1226-00031936-52996/tree/hips-counter/tools/city/heroes/arba-club/fix
+20 failed
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/root/.cache/kom-run/1226-00031936-52996/tree/hips-tonight/tools/city/heroes/arba-club/fix
+21 failed
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/root/.cache/kom-run/1226-00031936-52996/tree/hips-tonight/tools/city/heroes/arba-club/fix
+22 failed
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/root/.cache/kom-run/1226-00031936-52996/tree/hips-counter/tools/city/heroes/arba-club/fix
+23 failed
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/root/.cache/kom-run/1226-00031936-52996/tree/hips-counter/tools/city/heroes/arba-club/fix
+24 failed
+node:internal/modules/esm/resolve:275
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/root/.cache/kom-run/1226-00031936-52996/tree/hips-tonight/tools/city/heroes/arba-club/fix
