@@ -193,6 +193,7 @@ export class Hook {
       return; }
     if (!this.body) { this.physics = new Physics(api!); this.body = new PlayerBody(this.physics, this.rig, new Pose(), 1, 80, true); this.body.body.who = this.id + 1; }
     const me = this.body, st = this.state, [vx, , vz] = p.velocity; ground.ctx = ctx; ground.me = this.id; ground.offFeet = (p.floored ?? 0) > 0;
+    const dy = s.position[1] - this.lay[1];
     st.x = s.position[0]; st.y = s.position[1]; st.z = s.position[2]; st.vx = vx; st.vz = vz; st.yaw = a.yaw; { const n = p.floored ?? 0; if (n !== st.ticks) st.rises = n > 0 && n <= RISE.moves && n < (st.ticks ?? 0); st.ticks = n; if (n && this.awake) { st.vy = p.velocity[1]; st.vx = (st.x - this.lay[0]) / dt; st.vz = (st.z - this.lay[2]) / dt; } } for (let i = 0; i < 3; i++) this.lay[i] = s.position[i]; st.floored = st.ticks > 0 || this.sinks > 0; st.dead = p.stance === 'dead'; st.spent = this.sinks > 0; st.aims = Math.max(s.zoom, p.aiming ? 1 : 0); st.armed = !!a.armed; if (!this.awake) this.late = (st.floored && this.sinks <= 0) || (st.dead && !this.dies) ? 1 : 0; this.awake = true;
     const buttons = p.motion?.buttons ?? 0;
     // A tap during flight counts, even when the game suppresses his wish
@@ -229,6 +230,15 @@ export class Hook {
       else this.drops(); } else return; } else if (!st.floored) this.late = 0;
     if (this.flight.active && !st.floored && !st.dead) this.drop(dt, ctx, a, s, mount, false);
     const rose = me.rising >= 0;
+    // Only the simulator knows how far the support went since the last
+    // picture. Its displacement can span more ticks than the capped dt.
+    const course = ctx.level?.world.course, clock = p.clock ?? course?.now ?? 0;
+    // Only the falling mast and the bridge under the star carry him
+    // through a knockdown. A passing vehicle must not catch a loose body.
+    const floor = me.busy && ctx.level?.mission?.id === '10-epiphany' && course ? course.under(p.position, clock) : -1;
+    const support = floor >= 0 ? course?.def.pieces?.[floor]?.id : undefined;
+    const aboard = (support === 'bridge' || /^mast\d*$/.test(support ?? '')) && course!.moving(floor, clock);
+    if (aboard && !p.velocity[1] && st.ticks && me.body.state === 'down' && dy) me.body.carryBy(0, dy, 0);
     if (a.floorWent) me.body.goesWith(a.floorWent(st.x, st.y, st.z)[1], a.floorWent);
     me.before(dt, a.pose, st, ground);
     // Thrown again while he was getting up: from how he was just then, and in this picture.
@@ -239,7 +249,28 @@ export class Hook {
     // Up the way he lies. Where his view is he turns once he stands on his feet, unless he has to be there at once.
     if (me.rising < 0 || buttons || p.aiming || Math.hypot(p.velocity[0], p.velocity[2]) > 0.35) a.holds = null; else if (!rose && Math.abs(me.up.turns) > 0.9) a.holds = me.up.faces;
     if (me.rising >= 0) a.gotUp();
-    const armed = a.armed; if (armed) this.keep(a, mount); this.physics!.step(dt, this.pose, this.truth, ground); if (!this.sound()) return; me.after(a.pose); this.flight.step(dt, this.rig, a.pose, s, a.yaw, ground, this.seen); if (!whole(a.pose)) { this.mend(a); this.lose('a limb is nowhere'); return; } const aims = me.rising >= 0 ? st.aims * me.up.sights : st.aims; this.aim += (aims - this.aim) * (1 - Math.exp(-dt * 22)); if (Math.abs(aims - this.aim) < 0.02) this.aim = aims; if (armed) { this.grip(a, mount, this.aim); this.slows(a, mount); }
+    const armed = a.armed; if (armed) this.keep(a, mount); this.physics!.step(dt, this.pose, this.truth, ground);
+    if (aboard && !this.physics!.broken && me.body.state !== 'off') {
+      // On an edge a planted foot can pull the pelvis below the moving
+      // surface. Settle the whole body before the slide inherits that pose.
+      const [x, y, z] = me.body.out.p, dx = x - st.x, dz = z - st.z;
+      // His hip may be raised while rolling onto his side, but once he
+      // lies still a descending support must not lift him back into a sit.
+      const settled = me.body.state === 'down' && st.ticks && !p.velocity[1] ? clamp((me.body.down - 0.95) / 0.25) : 0;
+      const k = Math.max(0, 1 - (0.145 - 0.07 * settled) / Math.hypot(dx, dz));
+      const up = clamp(y - st.y, me.body.state === 'up' ? 0.45 : 0.1, me.body.state === 'down' && st.ticks && !p.velocity[1] ? clamp(1 - (me.body.down - 0.22) * 2, 0.32 - 0.12 * settled, 1) : 1) - (y - st.y);
+      if (k || up) me.body.carryBy(-dx * k, up, -dz * k);
+    }
+    if (!this.sound()) return; me.after(a.pose);
+    if (aboard && me.body.state === 'off') {
+      // He can already be getting up. His planted hands still remember the
+      // previous floor when more than one tick arrived in this picture.
+      const { p, root } = a.pose, d = Math.hypot(p[0], p[2]);
+      if (d > 0.145) { root[0] -= p[0] * (1 - 0.145 / d); root[2] -= p[2] * (1 - 0.145 / d); }
+      root[1] += clamp(p[1], 0.1, 1) - p[1];
+      this.rig.solve(a.pose);
+    }
+    this.flight.step(dt, this.rig, a.pose, s, a.yaw, ground, this.seen); if (!whole(a.pose)) { this.mend(a); this.lose('a limb is nowhere'); return; } const aims = me.rising >= 0 ? st.aims * me.up.sights : st.aims; this.aim += (aims - this.aim) * (1 - Math.exp(-dt * 22)); if (Math.abs(aims - this.aim) < 0.02) this.aim = aims; if (armed) { this.grip(a, mount, this.aim); this.slows(a, mount); }
     // Fingers of a palm that lies on something. The one that holds the gun keeps holding it.
     for (let i = armed ? 0 : 1; i >= 0; i--) { const h = me.body.hands[i], k = me.rising >= 0 ? me.up.palms[i] : me.body.state === 'off' ? 0 : h.palm * clamp(h.on) / 0.9 * (armed ? 1 - this.aim : 1); if (k > 0.02) { const wall = me.rising < 0 && h.on_ === 'wall'; press(this.rig, a.pose, i ? 'R' : 'L', wall ? 0 : k, wall ? k : 0); }; }
     this.local0.set(a.pose.local); this.root0.set(a.pose.root); this.yaw0 = a.yaw; this.fade = 0;

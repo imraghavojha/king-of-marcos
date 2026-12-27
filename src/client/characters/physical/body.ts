@@ -360,6 +360,15 @@ export class Body {
 
   /** The floor he stands on moved, `y` metres up or down where he is: he goes along at once, his springs would come after it. Sideways the game's man leads him. */
   goesWith(y: number, at: (x: number, y: number, z: number) => ArrayLike<number>) { if (this.state !== 'up') return; this.steps.goesWith(at); for (const b of this.parts) { b.translation(T); T.y += y; b.setTranslation(T, true); } }
+  /** His floor moved while he was lying on it. Move all his parts together,
+   * including the pose the get-up will take over, without adding a launch. */
+  carryBy(x: number, y: number, z: number) {
+    for (const b of this.parts) {
+      b.translation(T); T.x += x; T.y += y; T.z += z; b.setTranslation(T, true);
+    }
+    const p = this.out.p;
+    for (let j = 0; j < p.length; j += 3) { p[j] += x; p[j + 1] += y; p[j + 2] += z; }
+  }
   /** A push that makes the whole man faster by vx vy vz metres per second. `at` is where it meets him; without it the middle of the part. */
   shove(pose: Pose, part: Place, vx: number, vy: number, vz: number, at?: ArrayLike<number>, share = 0.5, metres = 0) {
     // Nine pellets are one push, and nobody who keeps his feet was pushed faster than a man can push: what came in the last instant counts towards the same limit.
