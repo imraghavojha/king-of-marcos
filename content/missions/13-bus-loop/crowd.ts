@@ -4,7 +4,7 @@ import { launch } from '../../../src/sim/combat.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { aloft, areas, busWay, groups, ids, type GroupId } from './places.ts';
+import { aloft, areas, busWay, groups, ids, queueSlot, type GroupId } from './places.ts';
 import { lines } from './lines.ts';
 import { other } from './turn.ts';
 
@@ -303,11 +303,22 @@ export function calm(c: C) {
 /** They sit in the bus now. */
 export function board(c: C) {
   const g = host(c), { people } = g.s;
-  // Those who held the wall run for the stairs, and are gone when nobody looks. They vanished six metres from whoever stood beside them.
+  // Those who held the wall run for the stairs. Even on the last flight, and in the line below,
+  // somebody can still be watching. Wait for half a second out of sight of the whole crew.
   for (let k = people.length - 1; k >= 0; k--) {
     const { id, position } = people[k], roof = /^(lee|wall)/.test(id) && position[1] > 20;
-    if (!roof || hidden(g, ...position)) people.splice(k, 1);
-    else if (mark(c, 'home/' + id)) c.act({ person: id, to: STAIR[0], pace: 'run' });
+    const away = 'boarding/' + id;
+    const group = ids.find((name) => name === id);
+    let watched = !hidden(g, ...position);
+    if (group) for (let i = 1; !watched && i < groups[group].people; i++) watched = !hidden(g, ...queueSlot(group, i));
+    if (watched || c.players.some((p) => p.carrying === id || p.dragging === id)) {
+      delete c.counters[away];
+      if (roof && mark(c, 'home/' + id)) c.act({ person: id, to: STAIR[0], pace: 'run' });
+    } else if (!mark(c, away) && since(c, away) >= 0.5) {
+      people.splice(k, 1);
+      delete g.s.errands[id];
+      delete c.counters[away];
+    }
   }
   return !people.length;
 }

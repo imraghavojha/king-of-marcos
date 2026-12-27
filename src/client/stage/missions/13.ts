@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { aloft, areas, groups, ids, RAILS, RAMP, type GroupId } from '../../../../content/missions/13-bus-loop/places.ts';
+import { aloft, areas, FIRST, groups, ids, KERB, queueSlot, RAILS, RAMP, type GroupId } from '../../../../content/missions/13-bus-loop/places.ts';
 import { aboard, edge, rolling, ROLL, WOUND } from '../../../../content/missions/13-bus-loop/bridge.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 import { PARKED } from '../siege/roof.ts';
@@ -43,11 +43,8 @@ function point(way: readonly Vec3[], d: number): Vec3 {
   for (let i = 1; i < way.length; i++) { const long = Math.max(0.01, flat(way[i - 1], way[i])); if (d <= long) return mix(way[i - 1], way[i], Math.max(0, d) / long); d -= long; }
   return [...way[way.length - 1]];
 }
-/** Places in the line, from the bus door back along the kerb. */
-const KERB: [Vec3, Vec3] = [[-588.4, 13.6, -41.6], [-566.5, 13.95, -32.2]];
 /** What they all look at in the end. */
 const TOWER: Vec3 = [-604, 18, -54];
-const FIRST: Record<GroupId, number> = { ballroom: 0, jackson: 9, deck: 14 };
 
 function crowd(f: Frame, id: GroupId) {
   const lead = f.s.people?.find((p) => p.id === id);
@@ -60,7 +57,7 @@ function crowd(f: Frame, id: GroupId) {
     const a = (i / people) * 6.28, r = 1.1 + ((i * 5) % 3) * 0.42, home = f.at(way[0], Math.cos(a) * r, 0, Math.sin(a) * r), back = d - i * 0.95 - ((i * 13) % 5) * 0.14, runs = Math.max(0, back);
     const line = point(way, runs), ahead = point(way, runs + 0.6), yaw = face(line, ahead), on = mix(home, f.at(line, i % 2 ? 0.28 : -0.28, 0, 0, yaw), clamp(back / 2.2));
     if (there) {
-      const slot = mix(KERB[0], KERB[1], (FIRST[id] + i) / 18), from = on, t = clamp((f.age('queue/' + id) * 3.6) / Math.max(1, flat(from, slot))), at = mix(from, slot, t);
+      const slot = queueSlot(id, i), from = on, t = clamp((f.age('queue/' + id) * 3.6) / Math.max(1, flat(from, slot))), at = mix(from, slot, t);
       f.actor(key, role, at, t < 1 ? 'run' : low ? 'hide' : f.recent('tower/falls', 9) && f.age('tower/falls') > 2.4 + (i % 5) * 0.35 && i % 3 === 0 ? 'wave' : 'wait', t < 1 ? face(from, slot) : f.has('tower/comes') || f.has('tower/falls') ? face(slot, TOWER) : face(slot, KERB[0]) + ((i * 37) % 7) * 0.09 - 0.3, { ground: true });
     } else if (going && back > 0) f.actor(key, role, on, 'run', back < 2.2 ? face(home, point(way, 2.2)) : yaw, { ground: true });
     else f.actor(key, role, home, i % 3 === 2 ? 'wait' : 'hide', a + 1.57, { ground: true });
@@ -97,8 +94,10 @@ export const busLoop: Score = (f) => {
     if (!f.has('found/ballroom')) f.light('torch', [-537.5, 15.6, -13.4], 2300 + Math.sin(f.t * 1.7) * 900, 9, 0xe8f0ff);
     if (!f.has('found/jackson')) { f.light('jacksonLamp', [-547.5, 20.4, -84.3], 1500, 8, 0xffc27a); f.put('sheetSign', 'sheet', [-551.5, 19.6, -70.2], { yaw: 0.8 }); for (const [i, [x, y, z, long]] of ([[-550.8, 18.07, -70.92, 2.08], [-552.2, 16.82, -69.48, 3.33]] as const).entries()) f.put('sheetPole' + i, 'pole', [x, y, z], { size: long / 3.76 }); }
     if (!f.has('found/deck')) f.light('alarm', [-622, 26.2, -29.5], blink ? 5200 : 0, 18, 0xffa030);
-    for (const id of ids) crowd(f, id);
   }
+  // The horn starts the exit. The people on the kerb are still there until
+  // their own group boards out of sight of the whole crew.
+  if (!gone || f.is('out')) for (const id of ids) crowd(f, id);
 
   for (const [i, r] of RAMP.entries()) f.put('rampRail' + i, 'deckRail', r.at, { yaw: r.yaw });
   for (const [i, r] of RAILS.entries()) f.put('stairRail' + i, 'flightRail', f.at(r.at, 0, 1.85), { yaw: -r.yaw });
@@ -120,7 +119,10 @@ export const busLoop: Score = (f) => {
     } else {
       // He has given up his seat, and stands between them with one hand on the rail.
       if (f.is('out')) f.actor('driver', 'mechanic', bay(0.05, 0.63, -3.7), f.recent('door/on', 3) ? 'hide' : f.recent('bus/wreck', 2) ? 'hide' : 'wait', yaw + Math.PI + 0.3 * Math.sin(f.t * 0.7));
-      for (let i = 0; i < 14; i++) f.actor('rider' + i, ROLES[i % ROLES.length], bay(i % 2 ? 0.93 : -0.93, 0.63, -2.9 + 0.82 * (i >> 1)), 'sit', yaw);
+      for (let i = 0; i < 14; i++) {
+        if (f.is('out') && f.s.people?.some((p) => p.id === (i < FIRST.jackson ? 'ballroom' : 'jackson'))) continue;
+        f.actor('rider' + i, ROLES[i % ROLES.length], bay(i % 2 ? 0.93 : -0.93, 0.63, -2.9 + 0.82 * (i >> 1)), 'sit', yaw);
+      }
     }
   }
 

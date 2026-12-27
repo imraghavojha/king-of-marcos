@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import loop from '../../content/missions/13-bus-loop/index.ts';
-import { ids } from '../../content/missions/13-bus-loop/places.ts';
+import { ids, queueSlot } from '../../content/missions/13-bus-loop/places.ts';
 import { aboard, ROLL, WALL } from '../../content/missions/13-bus-loop/bridge.ts';
+import { board } from '../../content/missions/13-bus-loop/crowd.ts';
 import { lines } from '../../content/missions/13-bus-loop/lines.ts';
 import { exit } from '../../src/sim/vehicles.ts';
 import type { Mission } from '../../src/sim/mission.ts';
@@ -66,4 +67,56 @@ test('13: those who look at the fallen tower are there when the bus comes by, an
   for (let i = 0; i < 30; i++) tick(g, BUS, [-560, 12, 10]);
   assert.equal(many(), 6, 'he has turned round once');
   assert.ok(a.view.count >= 6);
+});
+
+test('13: the line stays in view and a neighbour part way down the stairs is still there when somebody follows', () => {
+  const g = start(loop as Mission), c = g.runtime, p = g.s.players[0];
+  // Four players, seed 3 at step 10212. Then the neighbour beside a player on the stairs, seed 2 at step 13683.
+  const line: Vec3[] = [[-574.4, 13.9, -38], [-572.6, 13.87, -40.6], [-578.4, 13.8, -36.8]];
+  ids.forEach((id, i) => { c.person(id)!.position = line[i]; });
+  c.act({ person: 'wall0', kind: 'neighbour', at: [-606.56, 20, -4.62] });
+  p.position = [-608, 24.91, -5]; p.yaw = -Math.PI / 4;
+  for (let i = 0; i < 60; i++) {
+    assert.equal(board(c), false);
+    for (const id of [...ids, 'wall0']) assert.ok(c.person(id), id + ' gone while watched');
+    g.s.time++;
+  }
+  // A glance away does not take anyone away. Once the bus rounds the corner the whole group can board.
+  p.position = [-710, 13, -115]; p.yaw = 0.8;
+  assert.equal(board(c), false);
+  g.s.time += 15;
+  assert.ok(board(c));
+  assert.equal(g.s.people.length, 0);
+});
+
+test('13: a friend watching only the tail of the queue keeps the group on the kerb', () => {
+  const g = start(loop as Mission), c = g.runtime, p = g.s.players[0];
+  const end = queueSlot('deck', 3);
+  p.position = [end[0] + 3, end[1], end[2]];
+  p.yaw = -Math.PI / 2;
+  c.person('deck')!.position = [end[0] - 17, end[1], end[2]];
+  board(c);
+  g.s.time += 30;
+  board(c);
+  assert.ok(c.person('deck'));
+});
+
+test('13: sounding the horn does not erase the people at the kerb before the group boards', async () => {
+  const { Frame } = await import('../../src/client/stage/score.ts'), { busLoop } = await import('../../src/client/stage/missions/13.ts');
+  const g = start(loop as Mission), s = structuredClone(g.tick().snapshot);
+  const cues = new Map(ids.map((id) => ['queue/' + id, s.tick - 900] as const));
+  const draw = (act: string) => {
+    const f = new Frame(g.mission, s, cues, act, 0);
+    busLoop(f);
+    return new Map(f.notes.map((n) => [n.key, n.position]));
+  };
+  const before = draw('tower'), after = draw('out');
+  for (const key of ['jackson1', 'jackson2', 'jackson3', 'jackson4', 'deck1', 'deck2', 'deck3']) {
+    assert.ok(before.has(key), key);
+    assert.deepEqual(after.get(key), before.get(key), key + ' vanished at the horn');
+  }
+  assert.ok(!after.has('rider9'));
+  s.people = s.people?.filter((p) => p.id !== 'jackson');
+  const aboard = draw('out');
+  assert.ok(aboard.has('rider9') && !aboard.has('jackson1') && aboard.has('deck1'));
 });

@@ -85,6 +85,15 @@ export const groups = {
 };
 export type GroupId = keyof typeof groups;
 export const ids = Object.keys(groups) as GroupId[];
+/** The queue has one leader per group in the simulation. Everybody else is
+ * drawn beside the same kerb, so check the whole row before letting it go. */
+export const KERB: [Vec3, Vec3] = [[-588.4, 13.6, -41.6], [-566.5, 13.95, -32.2]];
+export const FIRST: Record<GroupId, number> = { ballroom: 0, jackson: 9, deck: 14 };
+export const queueSlot = (id: GroupId, i: number): Vec3 => {
+  const k = (FIRST[id] + i) / 18;
+  return KERB[0].map((v, n) => v + (KERB[1][n] - v) * k) as Vec3;
+};
+
 
 
 /** The way out: loop, Student Center Drive, Comanche, Woods Street, Tower Hall's drive. */
