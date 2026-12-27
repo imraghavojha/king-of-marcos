@@ -25,7 +25,10 @@ while :; do
       echo $$ > "$slot/pid"
       trap 'rm -rf "$slot"' EXIT
       trap 'exit 130' INT TERM
-      nice -n 10 "$@"
+      node "$(dirname "$0")/owner.mjs" "$@" <&0 &
+      job=$!
+      trap 'kill -TERM "$job" 2>/dev/null; wait "$job"; exit 130' INT TERM HUP
+      wait "$job"
       exit $?
     fi
   done

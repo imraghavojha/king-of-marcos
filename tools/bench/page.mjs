@@ -1,4 +1,5 @@
 // Shared by the bench tools: one Chrome page showing the game, and a turn on the GPU.
+import { playing } from '../owner.mjs';
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -100,10 +101,10 @@ export async function takeTurn(kind = 'timing', patience = 4 * 3_600_000, near =
   process.once('SIGTERM', quit); process.once('SIGINT', quit);
   let waited = 0, away = false;
   for (;;) {
-    const room = allowance();
+    const room = await playing() ? 0 : allowance();
     if (room === 0 || (kind === 'timing' && room < PICTURES_AT_ONCE)) {
       // Waiting for the charger does not use up anyone's patience.
-      if (!waited) console.error('Waiting: the battery or the free space of this Mac is too low (tools/guard/README.md). This starts by itself.');
+      if (!waited) console.error('Waiting: somebody is playing or this Mac is low on power or space (tools/guard/README.md). This starts by itself.');
       // It leaves the line meanwhile, or jobs from older copies of this file wait behind it. Its name brings it back to its old place.
       await rm(join(LINE, name), { force: true });
       waited += 5000; await new Promise((r) => setTimeout(r, 5000)); continue;
@@ -141,6 +142,13 @@ export async function takeTurn(kind = 'timing', patience = 4 * 3_600_000, near =
     await new Promise((r) => setTimeout(r, 250));
   }
   await rm(join(LINE, name), { force: true });
+  if (await playing()) { leave(); throw new Error('Yielded GPU to player on port 8080'); }
+  let released = false;
+  const watch = setInterval(async () => {
+    if (!await playing() || released) return;
+    console.error('Yielding GPU to player on port 8080');
+    quit(); // Closes Playwright pipes and discards the unfinished sample.
+  }, 1500);
   near?.();
   const first = batch() || Date.now();
   let beats = 0;
@@ -151,7 +159,7 @@ export async function takeTurn(kind = 'timing', patience = 4 * 3_600_000, near =
     quit();
   }, 20_000);
   return async () => {
-    clearInterval(beat); process.off('SIGTERM', quit); process.off('SIGINT', quit);
+    released = true; clearInterval(watch); clearInterval(beat); process.off('SIGTERM', quit); process.off('SIGINT', quit);
     if (kind === 'timing') writeFileSync(BATCH, `${first} ${Date.now()}`);
     if (urgent(name)) writeFileSync(URGENT, String(Date.now())); else rmSync(URGENT, { force: true });
     leave();
