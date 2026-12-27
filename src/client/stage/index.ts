@@ -119,6 +119,7 @@ export function create(): ClientModule & { film(id: string): void } {
     walks = new Walks();
   let lamps: HostLamps | null = null;
   let horses: Herd | null = null;
+  let libraryBanner: import('./missions/12-banner.ts').LibraryBanner | undefined;
   let morning: Morning | null = null,
     signals: string[] = [],
     filmed = -99;
@@ -154,6 +155,7 @@ export function create(): ClientModule & { film(id: string): void } {
     shock.reset();
     sift.reset();
     venues.reset(broken);
+    if (libraryBanner) libraryBanner.mesh.visible = false;
     canopy.reset();
     render.fill = null;
     trunk();
@@ -256,6 +258,7 @@ export function create(): ClientModule & { film(id: string): void } {
     if (!item.actor) {
       obj.scale.setScalar(n.size ?? 1);
       if (n.model === 'surge') obj.scale.y = n.height ?? 1;
+      if (n.model === 'torchFire' && n.height !== undefined) obj.scale.y = n.height;
       small.fit(obj, n.model, Math.hypot(eye.x - x, eye.y - y, eye.z - z));
     }
     else item.actor.mesh.castShadow = ctx.tier !== 'low' || (eye.x - x) ** 2 + (eye.z - z) ** 2 < 18 * 18;
@@ -320,6 +323,12 @@ export function create(): ClientModule & { film(id: string): void } {
       // The wreck is a big thing: made in the moment it sinks, it stops the picture for half a second.
       if (day === 5) early.push(spring(true), spring(false), build('glassWreck'), build('deepBack'), build('knockedTiles'), build('longBack'), foamFront(), foamRing(1.9, 1.7), dayShaft(), wetWalls(), roofMap(false), roofMap(true));
       if (day === 7) { sparse(ctx.tier === 'low'); early.push(bore(), crest(), gush()); }
+      if (day === 12) {
+        const { LibraryBanner } = await import('./missions/12-banner.ts');
+        libraryBanner = new LibraryBanner();
+        group.add(libraryBanner.mesh);
+        early.push(libraryBanner.mesh);
+      }
       // What flies when the gate goes: in that second nothing may be made or sent.
       if (day === 16) early.push(build('wallStake'), build('wallStakeHalf'), build('gateBoard'), build('gateSplinter'), build('fireJar'));
       render.prepare(...early);
@@ -406,6 +415,7 @@ export function create(): ClientModule & { film(id: string): void } {
       moments.update(f, watcher(ctx));
       lamps?.update(f, ctx);
       horses?.update(f, ctx, dt);
+      libraryBanner?.update(f);
       if (f.m.id === '02-toll-road') tied.forEach((h, k) => stageHorse(ctx, 200 + k, f.is('line', 'strip') ? { ...h, speed: 0 } : null));
       morning?.update(f, ctx, dt);
       const calm = quiet(ctx, f);
