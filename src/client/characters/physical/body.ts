@@ -270,7 +270,7 @@ export class Body {
     b.setLinearDamping(0.05); b.setAngularDamping(i >= UPPER ? 0.6 : 0.35);
   }
   /** Out of the engine again. */
-  end() { this.had = 0; if (this.state === 'off') return; this.state = 'off'; this.weight = 0; this.legs = this.frozen = false; this.had = 0; this.frame.setEnabled(false); this.hips(false); for (const b of this.parts) b.setEnabled(false); for (const b of this.boxes) b.body.setEnabled(false); if (this.field) this.field.setEnabled(false); this.fieldX = 1e9; }
+  end() { this.gate = null; this.braced = false; this.had = 0; if (this.state === 'off') return; this.state = 'off'; this.weight = 0; this.legs = this.frozen = false; this.had = 0; this.frame.setEnabled(false); this.hips(false); for (const b of this.parts) b.setEnabled(false); for (const b of this.boxes) b.body.setEnabled(false); if (this.field) this.field.setEnabled(false); this.fieldX = 1e9; }
 
   /** What he has on his back. Under a dead man it is soft, or he would sit up against it. */
   private burden(full: boolean) { if (!this.pack) return; const s = this.size, up = (this.bones.rest[J.neck * 3 + 1] - this.bones.rest[J.spine2 * 3 + 1]) * s; T.x = 0.12 * s; T.y = (full ? 0.17 : 0.1) * s; T.z = (full ? 0.05 : 0.01) * s; this.pack.setHalfExtents(T); T.x = 0; T.y = up * 0.55; T.z = (full ? 0.21 : 0.11) * s; this.pack.setTranslationWrtParent(T); }
@@ -399,11 +399,60 @@ export class Body {
   /** The game's own fall leads him. The same for every part of him, so it changes where he is and not how he falls. */
   /** For how long it has, and when it last did. */ private ledFor = 0; private ledAt = -9;
   /** Seconds the picture is ahead of this step of the engine: the game's place is the one at the picture's end. */ ahead = 0;
+  /** The moving floor threw him as he was bracing for its stop. */
+  braced = false;
+  private gate: { nx: number; nz: number; x: number; z: number; y: number } | null = null;
+  get railYaw() { return this.gate ? Math.atan2(this.gate.nx, this.gate.nz) : undefined; }
+
+  /** Only the waist-high bar across his path. The push tells which side he
+   * came from even after the simulation has brought him to rest. */
+  private gateAt(t: Truth) {
+    if (!this.braced || !t.led || t.dead || t.y === undefined) return null;
+    for (let i = 0; i < this.count; i++) {
+      const b = this.things[i];
+      if (b.kind !== 'rail' || b.hx < 0.5 || b.hz > THIN || b.hy > 0.09 || b.y - t.y < 0.75 || b.y - t.y > 1.1) continue;
+      const { nx, nz, x, z, d } = closest(b, t.x, b.y, t.z);
+      const closing = -(nx * t.vx + nz * t.vz);
+      if (d < 0.05 || d > Math.min(1.5, 0.55 + Math.max(0, closing) * 0.15) || nx * this.push[0] + nz * this.push[1] > -2) continue;
+      return { nx, nz, x, z, y: b.y };
+    }
+    return null;
+  }
+
+  /** The belt stops short of the rail. Knees take the weight and the
+   * shins trail behind. Damped forces in the frame of the contact, with
+   * the lateral balance measured from the hips, leave him free to slide. */
+  private foldAt(h: number, floor: number) {
+    const { nx, nz, x, z } = this.gate!, { p, v } = this;
+    const support = (i: number, height: number, back: number, strength: number, across = 0) => {
+      const o = i * 3, m = MASS[i] * strength * this.mass / 80;
+      const gap = (p[o] - x) * nx + (p[o + 2] - z) * nz, speed = v[o] * nx + v[o + 2] * nz;
+      const normal = clamp((back - gap) * 380 - speed * 28, -90, 120);
+      const offset = (p[0] - p[o]) * nz - (p[2] - p[o + 2]) * nx + across;
+      const slip = (v[0] - v[o]) * nz - (v[2] - v[o + 2]) * nx;
+      const side = clamp(offset * (across ? 190 : 440) + slip * (across ? 16 : 30), -80, 80);
+      T.x = m * (nx * normal + nz * side);
+      T.z = m * (nz * normal - nx * side);
+      T.y = m * clamp((floor + height - p[o + 1]) * 350 - v[o + 1] * 23, -65, 45);
+      this.force(i, T, h);
+    };
+    support(P.pelvis, 0.36, 0.42, 1.5);
+    support(P.chest, 0.55, 0.36, 1);
+    support(P.head, 0.86, 0.31, 1.5);
+    for (const j of [P.calfL, P.calfR]) {
+      const side = j === P.calfL ? -0.18 : 0.18;
+      support(j, 0.04, 0.24, 2.5, side);
+      support(j + 1, 0.09, 0.7, 4, side);
+    }
+  }
+
   private follows(h: number, truth: Truth) {
     this.ledFor = this.time - this.ledAt > 0.1 ? 0 : this.ledFor + h; this.ledAt = this.time; const { com, cv, p } = this, k = smooth(0, 0.25, this.ledFor) * 0.9, most = 150 * smooth(0, 0.1, this.ledFor), /* the throw itself takes hold of him first */ x = clamp((truth.x - truth.vx * this.ahead - com[0] - (p[0] - com[0]) * k) * LEADS + (truth.vx - cv[0]) * LEADS_, -most, most), z = clamp((truth.z - truth.vz * this.ahead - com[2] - (p[2] - com[2]) * k) * LEADS + (truth.vz - cv[2]) * LEADS_, -most, most);
     // Whatever knocked him down on the way up, he does not stay under the flight the game sees: it lifts him, and never presses him down. A fall that goes right is higher than this all the way.
     const up = truth.vy ?? 0, feet = truth.y ?? -1e9, over = up ? feet - (this.earth?.floor(truth.x, truth.z, feet) ?? feet) : 0, low = feet + clamp(0.1 + 0.4 * over, 0.1, 0.5) - com[1], y = this.high ? clamp((feet + 0.5 + ABOVE_ - com[1]) * LEADS + (up - cv[1]) * LEADS_, -most, 0) : over > 0.15 && low > 0 && this.rammed <= 0 /* what a car does with him is its own */ ? clamp(low * LEADS + (up - cv[1]) * LEADS_, 0, most) : 0;
-    for (let i = 0; i < PARTS; i++) { const m = MASS[i] * this.mass / 80; T.x = x * m; T.y = y * m; T.z = z * m; this.force(i, T, h); }
+    // Follow motion along the rail. Pressing into it keeps him pinned up by friction.
+    const { nx, nz } = this.gate ?? { nx: 0, nz: 0 }, into = x * nx + z * nz;
+    for (let i = 0; i < PARTS; i++) { const m = MASS[i] * this.mass / 80; T.x = (x - nx * into) * m; T.y = y * m; T.z = (z - nz * into) * m; this.force(i, T, h); }
   }
   /** Thrown, he turns over as fast as it takes to lie when the ground comes, and no faster: whoever is pushed from behind lands on hands, forearms and chest, not on the crown of his head. */
   private lays() {
@@ -722,9 +771,9 @@ export class Body {
   private lie(h: number, pose: Pose, truth: Truth, ground: Ground) {
     // Whoever falls while the body was only just taking over is all body from there on: what is left of the animation stands, and stood in the road up to its hips.
     if (this.weight < 1) this.weight = Math.min(1, this.weight + h / 0.15);
-    this.down += h; const { p, com, cv } = this, floor = ground.floor(com[0], com[2], com[1] + 0.2); this.floors(ground, floor);
+    this.down += h; const { p, com, cv } = this, floor = ground.floor(com[0], com[2], com[1] + 0.2); this.gate = this.gateAt(truth); this.floors(ground, floor);
     this.driven(); this.draws(h); if (this.rammed > 0) this.flown(h);
-    if (truth.led && !truth.dead && this.crossing <= 0 && this.rammed <= 0) this.trips(floor, truth.vx, truth.vz);
+    if (!this.gate && truth.led && !truth.dead && this.crossing <= 0 && this.rammed <= 0) this.trips(floor, truth.vx, truth.vz);
     // What he falls against may stop him or turn him, but it throws nobody into the air: the engine does that to limbs which it finds inside of something. Where the game itself throws him upwards, he goes up as fast as that.
     { if (truth.led) this.hop = Math.max(this.hop, (truth.vy ?? 0) + 0.4 - 1.2); let car = 0; for (let n = 0; n < this.count; n++) { const t = this.things[n]; if (t.kind === 'car') car = Math.max(car, Math.hypot(t.vx, t.vz) * 0.35); } /* one that drives takes him along, up on the bonnet */ const most = 1.2 + this.hop + car, over = cv[1] - most; this.hop = Math.max(0, this.hop - G * h); if (over > 0) { cv[1] = most; for (const b of this.parts) { b.linvel(T); T.y -= over; b.setLinvel(T, true); } } }
 
@@ -768,7 +817,7 @@ export class Body {
     // Beside a car that stands he rolls clear of it before he gets up: over his long side the way the game takes him, and what is left he slides.
     const clears = !truth.dead && !truth.spent && !this.crossing && this.landed > 0.2 && d > 0.12 && this.byCar();
     this.clearing = clears; if (clears) { const H = P.head * 3, lx = p[H] - p[0], lz = p[H + 2] - p[2], l = Math.hypot(lx, lz) || 1, ax = lx / l, az = lz / l, on = ROLLS_CLEAR * clamp((dz * ax - dx * az) / 0.3, -1, 1); for (const i of [P.pelvis, P.chest]) { const has = this.w[i * 3] * ax + this.w[i * 3 + 2] * az, k = clamp((on - has) * 60, -90, 90) * this.mass / 80 * h; this.turn(i, ax * k, az * k); } }
-    if (truth.led) { this.follows(h, truth); if (!this.landed && !truth.dead) this.lays(); }
+    if (truth.led) { this.follows(h, truth); if (this.gate) this.foldAt(h, truth.y!); if (!this.landed && !truth.dead) this.lays(); }
     else if (!truth.dead && d > 0.15 && !(truth.spent && this.landed > 0.05 && d < STAYS) && !this.rammed && !(this.flung && !this.landed)) { const lag = clamp((d - 0.45) / 0.6) * (this.crossing > 0 ? 0 : 1), rests = 1 - smooth(0.2, 0.5, this.landed) * (1 - smooth(0.6, 1.1, d)) * (this.crossing > 0 || this.steep > 0.05 || this.beside() || clears ? 0 : 1) /* once he lies, the way back is part of getting up; but out of a wall he has to come */, k = this.moved() * (clamp((d - 0.15) * 9, 0, 6) + LAGS * lag) * rests; T.x = dx / d * k - cv[0] * 25; T.y = this.moved() * LIGHTER * lag; T.z = dz / d * k - cv[2] * 25; this.force(P.pelvis, T, h * 0.5); T.x *= 1; this.force(P.chest, T, h * 0.5); }
     // Cloth and hands on the ground stop him where the game does, all of him alike: nobody slides on for two metres and has to be fetched back.
     if (!truth.led && !truth.dead && !this.rammed && this.landed > 0 && !this.crossing && d > 0.25) { const away = -(cv[0] * dx + cv[2] * dz) / d, k = clamp(away * 9, 0, 14) * smooth(0.25, 0.7, d) * (1 - this.steep); if (k > 0) for (let i = 0; i < PARTS; i++) { const m = MASS[i] * this.mass / 80 * k; T.x = dx / d * m; T.y = 0; T.z = dz / d * m; this.force(i, T, h); } }
@@ -780,7 +829,7 @@ export class Body {
       else if (led > 0.6 || beyond > 0.25) { const go = clamp((2 - this.v[0] * way[0] - this.v[2] * way[1]) * 14, 0, 26), up = clamp((this.edge + 0.17 - p[1]) * 160 - this.v[1] * 16 + G * 0.8, 0, 34) ; T.x = way[0] * go * M * 0.6; T.y = up * M * 0.75; T.z = way[1] * go * M * 0.6; this.force(P.pelvis, T, h); for (const i of [P.calfL, P.calfR]) { T.x = way[0] * -2 * M * 0.1; T.y = M * 1.6; T.z = way[1] * -2 * M * 0.1; this.force(i, T, h); } } }
     if (this.trails > 0) this.follow_(h);
     if (this.steep > 0.05) { const ax = this.way[1], az = -this.way[0], w = this.w; for (const i of [P.pelvis, P.chest]) { const now = w[i * 3] * ax + w[i * 3 + 2] * az, k = clamp((5.6 - now) * 22, -20, 105) * this.steep * this.mass / 80; this.turn(i, ax * k * h, az * k * h); } }
-    if (!truth.dead && this.crossing <= 0) this.railed(h, floor);
+    if (!this.gate && !truth.dead && this.crossing <= 0) this.railed(h, floor);
     // Over a low wall goes what is above his hips. They stay on the side on which the game has him, or he would have to come back through it.
     if (!truth.dead) for (let n = 0; n < this.count; n++) { const t = this.things[n]; if (t.kind === 'man' || t.kind === 'car') continue; const w = closest(t, this.tcom[0], Math.min(this.tcom[1], t.y + t.hy) - 0.05, this.tcom[2]); if (w.d <= 0) continue; const s = (p[0] - w.x) * w.nx + (p[2] - w.z) * w.nz; if (s < -0.12 && s > -2 && Math.abs((p[0] - w.x) * w.nz - (p[2] - w.z) * w.nx) < 1.5) { const v = this.v[0] * w.nx + this.v[2] * w.nz, k = this.moved() * clamp((-0.12 - s) * 60 - v * 9, 0, 32); T.x = w.nx * k; T.y = 0; T.z = w.nz * k; this.force(P.pelvis, T, h); } }
     // Goals of trunk and legs, from the hips as they are now.
@@ -920,6 +969,11 @@ export class Body {
           // The wall gives back what he puts on it; a rail also pulls. The shoulder takes it over the elbow.
           const grab = t.kind === 'rail' || t.kind === 'car' ? 1 : 0.35, out = (com[0] - tv[0] * 0 - x) * o.nx + (com[2] - z) * o.nz, need = -(cv[0] - tv[0]) * o.nx - (cv[2] - tv[2]) * o.nz, press = t.kind === 'wall' ? this.spring((p[3] - x) * o.nx + (p[5] - z) * o.nz + 0.05, this.v[3] * o.nx + this.v[5] * o.nz, true, truth) : clamp(320 * Math.max(0, 0.62 * long - Math.abs(out)) + 130 * need, -260 * grab, 420); T.x = o.nx * press - (cv[0] - tv[0]) * 55 * grab; T.y = 0; T.z = o.nz * press - (cv[2] - tv[2]) * 55 * grab; this.force(P.chest, T, h); } }
       }
+      if (down && this.gate) {
+        const rail = this.gate, { nx, nz } = rail, along = (sx - rail.x) * nz - (sz - rail.z) * nx;
+        x = rail.x + nx * 0.06 + nz * along; z = rail.z + nz * 0.06 - nx * along;
+        y = rail.y + 0.035; fast = 8; full = 1;
+      }
       if ((!down || job === 'catch' && this.steep < 0.05) && !o.held) { o.x += cv[0] * h; o.z += cv[2] * h; } // at a run his hands come along, and only then go where they want to
       const tx = x - o.x, ty = y - o.y, tz = z - o.z, tl = Math.hypot(tx, ty, tz), go = Math.min(tl, Math.max(tl * (1 - Math.exp(-h * 13)), 0) , fast * h); if (tl > 1e-4) { o.x += tx / tl * go; o.y += ty / tl * go; o.z += tz / tl * go; }
       // A palm stops at the wall, however fast he comes.
@@ -1002,7 +1056,8 @@ export class Body {
     // What the game's man has fallen past is no floor for him either: then only what lies under that man's feet counts.
     const feet = this.guide?.led && !this.guide.dead ? this.guide.y : undefined, was = this.high; this.high = feet !== undefined && this.state === 'down' && this.rammed <= 0 && (was || (this.guide!.vy ?? 0) < -1) /* a car throws him up higher than the game has him, and that is right */ && this.com[1] - feet - 0.5 > (was ? ABOVE_ : ABOVE); const top = this.high ? feet! + 0.4 : this.com[1] + 0.35; if (this.high) floor = Math.min(floor, ground.floor(x, z, top));
     // The top of a fence is ground for the game too. Whoever is behind the game's fall does not stay before it or on it: no higher than the ground he came from and the ground under the game's place.
-    let cap = Infinity; if (late) { const there = ground.floor(this.tcom[0], this.tcom[2], this.com[1] + 0.2), here = this.late ? this.from_ : Math.min(floor, this.fieldX < 1e8 ? this.fieldY : floor); this.from_ = here; floor = Math.min(here, there); cap = Math.max(here, there) - floor + 0.05; }
+    // The bars already have colliders. Sampling their tops here builds a solid step under them.
+    let cap = this.gate && feet !== undefined ? Math.max(0, feet + 0.05 - floor) : Infinity; if (late) { const there = ground.floor(this.tcom[0], this.tcom[2], this.com[1] + 0.2), here = this.late ? this.from_ : Math.min(floor, this.fieldX < 1e8 ? this.fieldY : floor); this.from_ = here; floor = Math.min(here, there); cap = Math.max(here, there) - floor + 0.05; }
     if (late === this.late && was === this.high && Math.abs(x - this.fieldX) < 0.45 && Math.abs(z - this.fieldZ) < 0.45 && Math.abs(floor - this.fieldY) < 1.2) return; this.late = late; const X = this.fieldX = x + clamp(this.cv[0] * 0.15, -0.35, 0.35), Z = this.fieldZ = z + clamp(this.cv[2] * 0.15, -0.35, 0.35); /* no further ahead, or a leg that trails behind him has no floor under it */ this.fieldY = floor; const n = CELLS, w = n * CELL;
     for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) this.heights[j + i * (n + 1)] = Math.max(-3, Math.min(cap, ground.floor(X - w / 2 + i * CELL, Z - w / 2 + j * CELL, top) - floor));
     this.lift(); this.sheer = false; for (let i = 0; i < n && !this.sheer; i++) for (let j = 0; j < n; j++) { const o = j + i * (n + 1), y = this.heights[o]; if (Math.abs(y - this.heights[o + 1]) > SHEER || Math.abs(y - this.heights[o + n + 1]) > SHEER) { this.sheer = true; break; } }
@@ -1044,6 +1099,16 @@ export class Body {
     qblend(O, J.neck * 4, q, 4, q, 8, 0.5); place(J.neck); four(O, J.head * 4, q, 8); place(J.head);
     for (let i = 0; i < 2; i++) {
       const cl = i ? J.clavR : J.clavL, arm = i ? P.armR : P.armL, h = this.hands[i]; ride(cl); four(O, (cl + 1) * 4, q, arm * 4); place(cl + 1); four(O, (cl + 2) * 4, q, arm * 4 + 4); place(cl + 2); ride(cl + 3);
+      // Plant the palms on the steel as the elbows yield to the stop.
+      if (this.gate && this.state === 'down') {
+        const { nx, nz, x, y, z } = this.gate, e = (cl + 1) * 3, side = i ? 1 : -1;
+        const gap = (out.p[0] - x) * nx + (out.p[2] - z) * nz, w = 1 - smooth(0.58, 1.4, gap);
+        this.limb(arm, out.p[e], out.p[e + 1], out.p[e + 2],
+          x + side * nz * 0.25 + nx * 0.04, y + 0.055, z - side * nx * 0.25 + nz * 0.04,
+          nx * 0.5 + side * nz * 0.65, -1, nz * 0.5 - side * nx * 0.65, i);
+        for (let k = 0; k < 2; k++) { const b = cl + 1 + k; qblend(O, b * 4, O, b * 4, LIMB, k * 4, w); place(b + 1); }
+        h.nx = nx; h.nz = nz; h.on_ = 'rail'; h.palm = w;
+      }
       // A palm lies flat on what it touches; an unused hand hangs loose from the forearm.
       if (h.palm > 0.02) { const d = this.dirs, o = (arm + 1) * 3; if (h.on_ === 'floor') { rotate(u3, 0, O, (cl + 2) * 4, d[o], d[o + 1], d[o + 2]); this.palm(i, u3[0], -0.05, u3[2], 0, -1, 0); } else if (h.on_ === 'rail') this.palm(i, -h.nx, 0.1, -h.nz, -h.nx, -1, -h.nz); else this.palm(i, -h.nx * 0.15, 0.9, -h.nz * 0.15, -h.nx, 0, -h.nz); qblend(O, (cl + 3) * 4, O, (cl + 3) * 4, q2, 0, h.palm); }
       { const H = (cl + 3) * 4, r = h.turn; qinvmul(q0, 0, O, (cl + 2) * 4, O, H); if (r[3] || r[0] || r[1] || r[2]) { const dot = Math.min(1, Math.abs(r[0] * q0[0] + r[1] * q0[1] + r[2] * q0[2] + r[3] * q0[3])), a = 2 * Math.acos(dot), most = 11 * this.dt; if (a > most) { qblend(q0, 0, r, 0, q0, 0, most / a); qmul(O, H, O, (cl + 2) * 4, q0, 0); } } r.set(q0); }

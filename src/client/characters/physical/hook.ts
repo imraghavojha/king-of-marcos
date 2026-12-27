@@ -52,6 +52,7 @@ export class GameGround implements Ground {
   /** Floors that tip, slide and stop: shared/footing.ts. Everybody is asked at the moment that is being drawn. */
   private readonly under = newFooting(); private readonly at: [number, number, number] = [0, 0, 0];
   private foot(x: number, y: number, z: number, reach: number) { const c = this.ctx.level?.world.course, now = this.ctx.local?.state.clock; if (!c || now === undefined || !Number.isFinite(x + y + z)) return false; this.at[0] = x; this.at[1] = y; this.at[2] = z; return footing(c, this.at, now - 1 + this.ctx.alpha, this.under, reach); }
+  braced(x: number, y: number, z: number) { return this.foot(x, y, z, 0) && !!this.ctx.level?.world.course?.def.pieces?.[this.under.piece]?.braceAt; }
   drift(x: number, y: number, z: number, out: Float32Array) { if (!this.foot(x, y, z, 0)) return false; const { v } = this.under; for (let i = 0; i < 3; i++) out[i] = v[i]; return true; }
   near(x: number, y: number, z: number, r: number, out: Thing[]) {
     const { ctx, far } = this, w = ctx.level?.world; let n = 0; y = this.floor(x, z, y); // asked at his weight, answered from his feet
@@ -242,6 +243,7 @@ export class Hook {
       if (firm < 1) b.shove(me.want, 'torso', x * firm, 0, z * firm, undefined, 0.5, e.metres); else b.blast(me.want, e.at[0], e.at[1], e.at[2], x || (dx / d) * speed, y, z || (dz / d) * speed, e.metres); }
     else if (e.cause === 'bullet') b.hurt(me.want, part, x, 0, z, clamp(0.4 + Math.hypot(x, z) * 0.16), e.at, e.metres); else if (e.what === 'stagger' || e.what === 'shove' || e.what === 'fall') b.shove(me.want, part, x, e.what === 'fall' ? y : 0, z, e.at, 0.5, e.metres);
     if (e.what === 'fall' && e.cause === 'vehicle') b.rams(x, z);
+    if (e.what === 'fall') b.braced = e.cause === 'floor' && ground.braced(st.x, st.y, st.z);
     if (catches) b.catches(e.ticks / 30);
     if (falls) b.lose(st.dead ? 1.35 : struggle(st.ticks || e.ticks || (this.sinks > 0 ? 32 : 24), e.push), st.dead ? 1.1 : e.metres, (st.ticks! > 0 && !st.dead) || !(e.cause === 'blast' && e.push[1] < STAGGERS), st.ticks! > 0 && !st.dead), b.topples();
   }

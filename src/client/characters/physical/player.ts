@@ -162,7 +162,7 @@ export class PlayerBody {
   /** He helps himself up with nothing left in him, or a friend has raised him, from how he was drawn last: he crawled, or was on his way to it. */
   raise(sore: boolean) { this.sore = sore; if (this.body.state !== 'off' || this.rising >= 0) return; if (this.turning >= 0) { this.from.p.set(this.clip.p); this.from.q.set(this.clip.q); this.turning = -1; } else if (this.stood) this.into(this.kept, this.from); else return; this.raised = true; }
   private raised = false; private sore = false;
-  private getUp(help: number) { const b = this.body, [x, y, z] = this.p; this.from.p.set(b.out.p); this.from.q.set(b.out.q); b.end(); this.up.begin(this.from, this.want, x, y, z, this.yaw, this.armed, this.ground, this.sore || help > 0, help); this.sore = false; }
+  private getUp(help: number) { const b = this.body, [x, y, z] = this.p; this.from.p.set(b.out.p); this.from.q.set(b.out.q); const rail = help ? undefined : b.railYaw; b.end(); this.up.begin(this.from, this.want, x, y, z, this.yaw, this.armed, this.ground, this.sore || help > 0, help, rail); this.sore = false; }
   /** After the engine's step: what is drawn. */
   after(pose: Drawn) {
     if (this.turning >= 0) { this.turned(); this.back(this.clip, pose); this.body.watch(this.clip, this.dt); if (this.turning >= this.takes) this.turning = -1; return; }
