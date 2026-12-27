@@ -12,7 +12,7 @@ import { levelFor } from '../../tools/lab/level.ts';
 import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { areas, court, held, inHall, LINE, row, seat, sides, start, table, WALK, type Side } from '../../content/missions/06-home-court/places.ts';
-import { HOLDS, LEANS } from '../../content/missions/06-home-court/army.ts';
+import { HOLDS, LEANS, unseen } from '../../content/missions/06-home-court/army.ts';
 import { boardAt, CLOCK, course, T } from '../../content/missions/06-home-court/board.ts';
 import { BARS, BELT, BOX, FRONT, HOOP, HORN, LEASH, LINE as THROW, PHONES, SAINT, WALL } from '../../content/missions/06-home-court/life.ts';
 import { lines } from '../../content/missions/06-home-court/lines.ts';
@@ -447,6 +447,50 @@ test('eighty men come in under it, stare, and run apart as it falls; the last wh
   assert.ok(killed >= 3, `it hits ${killed}`);
   run(g, 8, { at: UP });
   assert.equal(men().length, 0);
+});
+test('nobody of the crowd goes while a picture can still show him: the lens hangs four metres off and looks at the board, not where the man faces', () => {
+  const g = from('board'), v = g.s.army.view, up = court(-20, 5, -2);
+  drop(g, 'hits');
+  // In the upper stand over the tunnel. The floor under his feet hides the concourse from him, and the lens beside him looks down past it.
+  const spot: Vec3 = [up[0], g.world.groundHeight(up[0], up[2], up[1]), up[2]], look: Vec3 = [spot[0] - 7, spot[1] + 1.6, spot[2] - 7];
+  run(g, 1, { at: spot, look });
+  const lens = (k: number): Vec3 => [spot[0] + 3.8 * Math.cos((k * Math.PI) / 4), spot[1] + 2, spot[2] + 3.8 * Math.sin((k * Math.PI) / 4)], shows = (at: Vec3, k = 3) => !g.world.covered(spot[0], spot[1] + 1.6, spot[2], ...lens(k)) && [0.54, 1.08, 1.62].some((h) => !g.world.covered(...lens(k), at[0], at[1] + h, at[2]));
+  const cells = Array.from({ length: 11 * 22 }, (_, k) => court(-25 + (k % 11), 0, -10 + Math.floor(k / 11))).filter((at) => !g.world.blocked(...at, 0.4, 1.8)), nobody = cells.filter((at) => inHall(at)[0] < -15 && unseen(ctx(g), ...at));
+  const seen = nobody.filter((at) => shows(at)).slice(0, 8), dark = nobody.filter((at) => ![0, 1, 2, 3, 4, 5, 6, 7].some((k) => shows(at, k))).slice(0, 8);
+  const men = soldiers(g, (name) => name.startsWith('flood')).slice(0, Math.min(seen.length, dark.length)), ids = men.map((i) => v.id[i]), here = (k: number) => v.id[men[k]] === ids[k] && g.s.army.hp[men[k]] > 0, wrong = new Set<number>();
+  assert.ok(men.length >= 4, `${men.length} men, ${seen.length} places only the lens sees, ${dark.length} nobody sees`);
+  const stay = (at: readonly Vec3[]) => () => men.forEach((i, k) => { if (here(k)) { [v.x[i], v.y[i], v.z[i]] = at[k]; g.s.army.herd[i] = 0; } });
+  run(g, 3, { at: spot, look, each: stay(seen), until: () => { men.forEach((_, k) => { if (!here(k) && shows(seen[k])) wrong.add(k); }); return false; } });
+  assert.equal(wrong.size, 0, `${wrong.size} of ${men.length} go in the picture`);
+  run(g, 4, { at: spot, look, each: stay(dark) });
+  assert.equal(men.filter((_, k) => here(k)).length, 0, 'they never go');
+});
+test('whoever of the crowd would come where one of us sees it waits, and stays away if nobody turns round', () => {
+  for (const turns of [true, false]) {
+    // One is on the bridge. The other stands below in the mouth of the tunnel, between the places where they wait.
+    const g = from('board', 2), v = g.s.army.view, was = new Set<number>(), wrong: string[] = [], below = court(-15, 0, 0.4), age = () => g.world.course!.age(g.world.course!.piece('board'));
+    // After the step, where he really is: some versions of the moment fetch him up to the bridge, and from up there the floor hides them.
+    const looks = () => {
+      const p = g.s.players[1], sees = (at: Vec3) => p.position[1] < below[1] + 2 && !hidden({ s: { ...g.s, players: [p] }, world: g.world } as unknown as Game, ...at);
+      for (const i of soldiers(g, (name) => name.startsWith('flood'))) if (!was.has(v.id[i])) { was.add(v.id[i]); const at: Vec3 = [v.x[i], v.y[i], v.z[i]]; if (sees(at)) wrong.push(`${g.s.army.groups[g.s.army.group[i]]} ${inHall(at).map(Math.round)} at ${age().toFixed(1)}`); }
+      return false;
+    };
+    assert.ok(said(run(g, 75, { at: [BRIDGE, below], look: court(-30, 1, 0), until: (e) => (looks(), said(e, 'big/brake')) }), 'big/brake'), 'it has not begun');
+    run(g, turns ? 2.5 : 7, { at: [BRIDGE, below], look: court(-30, 1, 0), until: looks });
+    if (turns) run(g, 3, { at: [BRIDGE, court(20, 0, 10)], look: court(40, 1, 10), until: looks });
+    assert.equal(wrong.length, 0, `${wrong.length} come out of nothing: ${wrong.slice(0, 4).join(' | ')}`);
+    assert.ok(!turns || was.size > 20, `he has turned round, and only ${was.size} have come`);
+  }
+});
+test('the last who push in come only where nobody sees them, and stay away if somebody stands there', () => {
+  for (const there of [true, false]) {
+    const g = from('board', 2), course = g.world.course!, board = course.piece('board'), v = g.s.army.view, spot = court(-26, 0, -1), seen = new Set<number>();
+    drop(g, 'tears', [BRIDGE, BRIDGE]);
+    // One of them round the corner on the concourse, right before the place, or far up in the other stand.
+    const p = g.s.players[1]; delete p.stunt; delete p.floored; p.stance = 'stand';
+    run(g, 11, { at: [undefined, there ? spot : seat(21.4, 5)], look: court(-27.4, 1, -7.4), until: () => { for (const i of soldiers(g, (name) => name === 'pushers')) seen.add(v.id[i]); return course.age(board) > T.runs - 1; } });
+    assert.ok(there ? !seen.size : seen.size >= 10, `${seen.size} come ${there ? 'before his eyes' : 'though nobody is there'}`);
+  }
 });
 test('nobody of the crowd under the board comes out of nothing or goes into nothing while somebody sees the place', () => {
   const g = from('board'), was = new Map<number, Vec3>(), wrong: string[] = [], stuck: string[] = [];
