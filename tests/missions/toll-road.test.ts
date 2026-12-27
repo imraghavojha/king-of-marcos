@@ -5,7 +5,7 @@ import { Game } from '../../src/sim/index.ts';
 import type { Checkpoint } from '../../src/sim/index.ts';
 import { recover } from '../../src/sim/recovery.ts';
 import { Field } from '../../src/sim/land.ts';
-import { problems } from '../../src/sim/population.ts';
+import { enlist, problems, watch } from '../../src/sim/population.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { seeker } from '../../tools/lab/players.ts';
 import { led } from '../../src/lab/adapter.ts';
@@ -56,6 +56,38 @@ test('a recovery route through the ramp stops at the concrete before a soldier n
   }
   assert.ok(b.z[i] < z - 0.2 && b.z[i] > -423.3);
   assert.equal(a.rail[i], 0);
+});
+
+test('marching cavalry leave the street route before it leads inside the ramp', () => {
+  const g = start(1, 'out', 2), { s, world } = g, b = s.army.view, i = b.count;
+  const x = 2708.5, z = -422, y = world.groundHeight(x, z, -31.7);
+  g.runtime.act({ spawn: { unit: 'cavalry', at: [x, y, z], fixed: true, pose: 'patrol' } });
+  assert.equal(b.count, i + 1);
+  const q = enlist(g, i, s.step, { going: 'march', way: [x, y, z, x, y, -432], stop: s.time + 150 });
+  for (let t = 0; t < 30 && !q.awake; t++) {
+    s.time++;
+    watch(g);
+    assert.ok(!world.blocked(b.x[i], b.y[i], b.z[i], 0.42, 2.5), `step ${t} at ${b.x[i]}, ${b.z[i]}`);
+  }
+  assert.ok(b.z[i] < z - 0.2);
+  assert.ok(q.awake);
+  assert.deepEqual(q.way, []);
+});
+
+test('a patrol stops and replans outside the ramp without starting a fight', () => {
+  const g = start(1, 'out', 2), { s, world } = g, b = s.army.view, i = b.count;
+  const x = 2708.5, z = -422, y = world.groundHeight(x, z, -31.7);
+  g.runtime.act({ spawn: { unit: 'spearman', at: [x, y, z], fixed: true, pose: 'patrol' } });
+  assert.equal(b.count, i + 1);
+  const q = enlist(g, i, s.step, { going: 'walk', way: [x, y, z, x, y, -432], stop: s.time + 150 });
+  for (let t = 0; t < 70 && q.way.length; t++) {
+    s.time++;
+    watch(g);
+    assert.ok(!world.blocked(b.x[i], b.y[i], b.z[i], 0.28, 1.66), `step ${t} at ${b.x[i]}, ${b.z[i]}`);
+  }
+  assert.ok(b.z[i] < z - 0.2);
+  assert.ok(!q.awake && q.pause > s.time);
+  assert.deepEqual(q.way, []);
 });
 
 /** Out of the truck and to a place, one beside the other. */

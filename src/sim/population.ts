@@ -667,6 +667,19 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
       for (const [u, w] of [[dx, dz], [-dz, dx]]) y = Math.max(y, g.world.groundHeight(x + (u / d) * 0.05, z + (w / d) * 0.05, spot[1] + 0.6));
       if (low - y > 1.5) return wake(g, q);
     }
+    // A route on the street map may go through a solid ramp. Hunters can
+    // steer for themselves. A quiet patrol must replan without starting a fight.
+    if (g.world.course) {
+      const horse = !!(v.flags[i] & 8);
+      if (g.world.course.overlap(x, Math.max(y, v.y[i]), z, horse ? 0.42 : 0.28, horse ? 2.5 : 1.66) > 0.03) {
+        if (hunting) return wake(g, q);
+        q.way = [];
+        q.pause = s.time + 60;
+        for (let j = q.first; j < q.first + q.count; j++)
+          if (a.hp[j] > 0 && v.pose[j]) v.anim[j] = v.flags[j] & 8 ? anim.mounted : anim.idle;
+        return;
+      }
+    }
     v.x[i] = x;
     v.y[i] = y;
     v.z[i] = z;
