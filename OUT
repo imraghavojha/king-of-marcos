@@ -1,0 +1,21 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 524.495706
+
+slowest: tests/characters/through.test.ts 131.7 s, tests/characters/steps.test.ts 100.7 s, tests/characters/aims.test.ts 95.6 s, tests/characters/clear.test.ts 80.5 s, tests/characters/rates.test.ts 67.5 s, tests/characters/still.test.ts 62.8 s
+41 files: 214 pass, 0 fail, 0 skip, in 337 s with 4 at once
+FAILS  src/client/characters/motion/seen.test.ts
+       sprinting the pack stays over the road, the heel folds up behind him, and the free elbow is bent at a right angle with the hand before the hip
+       'the pack goes 3.7 % to the side'
+skips  src/client/world/vegetation/damage.test.ts: no reason given (1)
+
+slowest: src/client/core/awnings.test.ts 27.3 s, src/client/characters/motion/slow.test.ts 18.9 s, src/client/core/inside.test.ts 16.6 s, src/client/characters/motion/under.test.ts 11.0 s, src/client/characters/players/ride.test.ts 10.6 s, src/client/characters/motion/leaps.test.ts 9.6 s
+85 files: 566 pass, 1 fail, 1 skip, in 64 s with 4 at once
