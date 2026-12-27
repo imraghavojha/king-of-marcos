@@ -1,14 +1,15 @@
+import { reeling } from '../../../src/shared/gait.ts';
+import { arrives, lasts, OVER, runs, starts } from '../../../src/shared/gust.ts';
 import type { Block, CourseDef, Key, Piece } from '../../../src/shared/course.ts';
-import { newMotion, strike } from '../../../src/shared/movement.ts';
+import { newMotion } from '../../../src/shared/movement.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
-import { contactPlayer } from '../../../src/sim/body.ts';
 import { launch } from '../../../src/sim/combat.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { unit } from '../../../src/sim/state.ts';
 import type { Action, Area, Big, MissionContext } from '../../../src/sim/mission.ts';
 import { polygon } from '../../../src/sim/region.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { gone, GUIDE, INSIDE, TURN } from './crowd.ts';
+import { gone, GUIDE, INSIDE, OUT, TURN } from './crowd.ts';
 import { charging, dress, getaway, things, unstick } from './dropped.ts';
 import { crossings } from './riders.ts';
 import { cos, court, DOOR, front4, LAMP, LANE, MOUTH, O, PORCH, sin, YAW } from './places.ts';
@@ -61,10 +62,7 @@ const T = {
 /** Seconds after the wing has let go until it lies on the ground. */
 const WING_DOWN = 4.6,
   /** And after the step has begun until it lets go. It has groaned for a second by then, and everybody runs towards it. */
-  WING_STARTS = 0.4,
-  /** Seconds after it lies there until the blow of air has reached them, and how many ticks it keeps them down: 0.8 s. */
-  BLOW = 0.3,
-  LIES = 24;
+  WING_STARTS = 0.4;
 /** Seconds before the wing lies there when the shutter begins to go up. It takes two. */
 export const OPENS = 0.9;
 /** Building 3 in the compiled city. If the city is numbered anew, the course says at load that it takes no panel. */
@@ -328,7 +326,9 @@ export const course: CourseDef = {
         { t: WING_DOWN + 0.5, what: 'hit', at: [0, 9, -3], energy: 0.7 },
       ],
       [...[0.05, 3.15, 6.45].flatMap((y) => [torn('wallend', -10.6, y, 0, '-x'), torn('wallend', 10.6, y, 0, '+x')]), torn('halfwindow', -10.6, 4, 0.6, '-x'), torn('wool', 10.6, 5, 0.4, '+x'), torn('wires', -10.6, 6.2, 0.9, '-x')],
-    ), fronts: [{ t: WING_DOWN, at: [-8.67, 8.99, -2.52], far: 30, speed: 13, high: 4, push: 0 }] },
+    // The impact throws dust high at the wall. Across the lot the leading edge
+    // stays below shoulder height so the landing remains visible over the cars.
+    ), fronts: [{ t: WING_DOWN, at: [-8.67, 8.99, -2.52], far: 30, speed: 13, high: 1.25, push: 0 }] },
     // The roof of the carport, which belongs to the same house in the city. It folds under what falls on it.
     piece(
       'carport',
@@ -506,15 +506,24 @@ export function run(c: C) {
   if (at('corner', 0, 'stone')) stone(c, court(9.2, 0, 9.5), T.stone);
   if (at('front', 0, 'stone')) stone(c, court(0, 0.2, 2.6), T.hole);
   if (at('wing', 0, 'stone')) stone(c, court(3, -13.6, 9), WING_STARTS);
-  // The blow of air throws down whoever stands in the open. 0.8 s, and the legs are his own again. Somebody who runs the same way pulls him up by the arm and runs on to the door.
+  // The wing has one front. Take the hit where that front actually reaches each person.
   const first = up(c)[0];
-  if (at('quiet', BLOW, 'thrown')) for (const p of up(c)) thrown(c, p);
+  if (c.big === 'quiet') wingBlast(c);
+  // The driver leaves the smoking car towards the clubhouse before the
+  // wall lands. His former way to the east crossed the fallen runner.
+  if (c.big === 'wing' && since(c, 'run/wing') >= 2 && c.person('starter') && mark(c, 'gone/starter'))
+    c.act({ person: 'starter', to: OUT.starter, pace: 'run' });
   if (first && at('wing', WING_STARTS + WING_DOWN - 0.9, 'pull')) {
-    const [x, y, z] = first.position, bx = Math.sin(first.yaw), bz = Math.cos(first.yaw);
-    c.act({ person: 'pullsUp', kind: 'neighbour', at: [x + bx * 7 + bz * 1.6, y, z + bz * 7 - bx * 1.6] });
+    // She comes from the shutter. Stop at arm's length on his far side.
+    c.act({ person: 'pullsUp', kind: 'neighbour', at: [PORCH[0] + 0.35, PORCH[1], PORCH[2] + 5.6] });
   }
-  if (first && c.big === 'quiet' && since(c, 'run/quiet') < 1.1 && c.tick % 6 === 0) hurry(c, 'pullsUp', beside1(first), 6.4);
-  if (first && at('quiet', BLOW + 0.5, 'pulls')) c.act({ signal: 'lot/pull' });
+  if (first && c.big === 'quiet' && since(c, 'run/quiet') < 2.8 && c.counters['gone/pullsUp'] === undefined) {
+    const helper = c.person('pullsUp'), errand = host(c).s.errands.pullsUp;
+    const d = helper && Math.hypot(helper.position[0] - first.position[0], helper.position[2] - first.position[2]);
+    if (first.floored && d !== undefined && d < 3.1 && errand) errand.pace = 0;
+    else if (c.tick % 6 === 0 && since(c, 'run/quiet') < 1.1) hurry(c, 'pullsUp', beside1(first), 6.4);
+  }
+  if (first?.floored && c.big === 'quiet' && mark(c, 'run/quiet/pulls')) c.act({ signal: 'lot/pull' });
   if (at('quiet', 1.4, 'charge')) c.counters['line/runs'] = c.tick;
   charging(c);
   unstick(c);
@@ -527,7 +536,9 @@ export function run(c: C) {
     const { army } = host(c).s,
       near = new Set<string>();
     for (let i = 0; i < army.view.count; i++) if (army.hp[i] > 0 && !army.view.engine[i] && army.view.pose[i] !== FLEES && Math.hypot(army.view.x[i] - PORCH[0], army.view.z[i] - PORCH[2]) < 85) near.add(army.groups[army.group[i]]);
-    for (const group of near) if (group && !group.startsWith('crossing')) c.act({ group, pose: 'flee' });
+    // The rank waiting behind the wall takes its orders at the shutter.
+    // Fleeing the car park would retire them before they can charge.
+    for (const group of near) if (group && !group.startsWith('crossing') && !group.startsWith('line/')) c.act({ group, pose: 'flee' });
   }
   // A friend who has let go of the keys is taken along by the others, as everywhere in the game. Whoever moves by himself, and whoever plays alone, never is.
   if ((c.big === 'slab' || c.big === 'lot') && c.players.length > 1 && since(c, 'run/' + c.big) > 2.5 && c.tick % 5 === 0)
@@ -582,15 +593,48 @@ export function hurry(c: C, person: string, to: Vec3, pace = 6.2) {
   const e = host(c).s.errands[person];
   if (e) e.pace = pace;
 }
-/** Down on the ground, away from the house, as after a blow of any car. Not under a roof, not in the middle of a jump, and never against a wall. */
-function thrown(c: C, p: PlayerState) {
-  const g = host(c), [x, y, z] = p.position, from = court(-1, -26), d = Math.hypot(x - from[0], z - from[2]);
-  if (p.vehicle !== null || p.stunt || p.swimming || p.stance === 'mantle' || d > 34 || g.world.ray(x, y + 1.9, z, 0, 1, 0, 8) >= 0) return;
-  const dx = (x - from[0]) / d, dz = (z - from[2]) / d, free = [0.8, 1.6, 2.4].every((m) => !g.world.blocked(x + dx * m, y + 0.1, z + dz * m, 0.32, 1.5)), push: Vec3 = [dx * (free ? 4.6 : 0.6), 2.8, dz * (free ? 4.6 : 0.6)];
-  strike(p, push[0], push[2], push[1]);
-  p.floored = LIES;
-  p.reloading = false;
-  contactPlayer(g, p, { what: 'fall', part: 'torso', cause: 'blast', at: [x - dx * 0.3, y + 1.1, z - dz * 0.3], push, ticks: LIES, metres: 2 });
+/** Dust travels over the open lot. A wall or a roof shelters the people behind it. */
+function wingBlast(c: C) {
+  const g = host(c), moving = g.world.course;
+  if (!moving) return;
+  const i = moving.piece('wing'), f = moving.def.pieces![i].fronts![0], age = moving.age(i, c.tick) - f.t;
+  if (age < 0 || age > lasts(f)) return;
+  const from = starts(moving, i, f);
+  for (const p of up(c)) {
+    const [x, y, z] = p.position, d = Math.hypot(x - from[0], z - from[2]);
+    const key = 'run/quiet/front/' + p.id;
+    if (d >= f.far || c.counters[key] !== undefined) continue;
+    const until = arrives(f, d) - age;
+    if (until > 0.52 || until < -0.1) continue;
+    if (until <= 0) mark(c, key);
+    // The front can catch the legs of a jumper below its crest. Keep the
+    // vertical speed of the jump and let the engine resolve the landing.
+    if (p.vehicle !== null || p.stunt || p.swimming || p.floored || p.stance === 'mantle' ||
+        y < from[1] - 2 || y > from[1] + (f.high ?? 4) || g.world.ray(x, y + 1.9, z, 0, 1, 0, 8) >= 0) continue;
+    const dx = (x - from[0]) / Math.max(d, 0.1), dz = (z - from[2]) / Math.max(d, 0.1);
+    if (d > 1 && g.world.ray(from[0], from[1] + OVER, from[2], dx, 0, dz, d - 0.3) >= 0) continue;
+    const kick = wingKick(runs(f, d), dx, dz, p.velocity);
+    if (!kick) continue;
+    // The first gust checks his stride. A runner can still get clear or take
+    // shelter. Check again at the actual front before committing the main blow.
+    if (until > 0) {
+      if (p.stance !== 'air' && until >= 0.4 && kick >= 3.4 && mark(c, key + '/step'))
+        c.act({ throw: [1.7 * dx, 0, 1.7 * dz], player: p.id, near: [...p.position], radius: 3, stands: true, in: 0.4 });
+      continue;
+    }
+    // A foot still in the failing step cannot take the same load as a planted one.
+    const stumbling = c.counters[key + '/step'] !== undefined && reeling(p.motion?.thrown) > 0;
+    // A shove from behind can carry him past a sprint even when the relative
+    // speed alone would only stagger him. A runner clear of the wave has no kick.
+    const overstride = Math.hypot(p.velocity[0] + kick * dx, p.velocity[2] + kick * dz) > 6;
+    c.act({ throw: [kick * dx, 0, kick * dz], player: p.id, now: true, stands: !overstride && kick < (stumbling ? 2.6 : 3.4) ? true : undefined });
+  }
+}
+/** Horizontal speed imparted by the advancing front. The engine adds it to
+ * the runner's existing velocity and handles the fall against the ground. */
+export function wingKick(speed: number, dx: number, dz: number, v: Vec3) {
+  const closing = speed - v[0] * dx - v[2] * dz;
+  return closing < 2 ? 0 : Math.min(4.6, closing * 0.8);
 }
 /** On their feet at this place, looking at that one. */
 function put(c: C, i: number, at: Vec3, to: Vec3) {

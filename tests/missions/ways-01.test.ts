@@ -22,3 +22,50 @@ test('the ways of the riders in mission 1 go through no wall and no car', { skip
         assert.ok(Math.max(...up) === 0, `${name} at ${s.toFixed(0)} m can be seen from ${x} ${z}`);
       }
 });
+
+test('the pickup on the bend and the neighbour leaving the lot give each trunk 20 cm beyond the bodywork', async () => {
+  const { stepVehicle, handling } = await import('../../src/shared/vehicle.ts');
+  const { along, on } = await import('../../content/missions/01-quiet-hours/places.ts');
+  const { roadBeacon } = await import('../../content/missions/01-quiet-hours/drive.ts');
+  const { DEPARTURE, DEPARTURE_YAW, GETAWAY } = await import('../../content/missions/01-quiet-hours/dropped.ts');
+  const bend = along([2672, -32, -450]).s;
+  for (const kind of ['pickup', 'suburban'] as const) {
+    const road = kind === 'pickup', spec = handling[kind], [x, z, radius] = road ? [2689.3, -437.5, 0.35] : [3610.5, -367.5, 0.07];
+    const { at, yaw } = road ? on(bend - 105) : { at: DEPARTURE, yaw: DEPARTURE_YAW };
+    let v: import('../../src/shared/vehicle.ts').DrivingState = {
+      id: 0, kind, position: [at[0], 0, at[2]], rotation: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)], velocity: [0, 0, 0],
+      health: 500, speed: 0, yaw, steer: 0, wheelSpin: 0, occupants: road ? [0] : [],
+    };
+    // Follow the beacon with the lab driver's steering and the getaway with patrol's steering.
+    // Flat road here isolates the route. Check the corners as well as the centre at every tick.
+    let gap = Infinity, passed = false;
+    for (let seq = 0; seq < 350; seq++) {
+      const [px,, pz] = v.position, dx = x - px, dz = z - pz, a = v.yaw;
+      const side = Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) - spec.width;
+      const end = Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) - spec.length;
+      gap = Math.min(gap, Math.hypot(Math.max(0, side), Math.max(0, end)) - radius);
+      const s = road ? along(v.position, bend - 105).s : 0;
+      if (road ? s > bend : Math.hypot(px - GETAWAY[0][0], pz - GETAWAY[0][2]) < 6) { passed = true; break; }
+      const target = road ? roadBeacon(s) : GETAWAY[0], angle = a - Math.atan2(px - target[0], pz - target[2]);
+      const error = Math.atan2(Math.sin(angle), Math.cos(angle));
+      const moveX = Math.max(-1, Math.min(1, error * 2)), moveY = road ? +(Math.hypot(v.velocity[0], v.velocity[2]) <= 16) : +(v.speed < 10);
+      v = stepVehicle(v, { seq, yaw: a, pitch: 0, moveX, moveY, buttons: 0, weaponSlot: 0 });
+    }
+    assert.ok(passed && gap >= 0.2, kind + ' passed ' + passed + ', gap ' + gap);
+  }
+});
+
+test('every runner lane clears the trunks and posts between the car row and the garden', async () => {
+  const { RUNNERS, runner } = await import('../../content/missions/01-quiet-hours/crowd.ts');
+  // Sample each lane after the bends and the limits on shoulder room are applied.
+  const stems = [[3610.52, -367.54, 0.07], [3570.71, -342.21, 0.07], [3556.79, -342.86, 0.05], [3553.57, -345.71, 0.06]];
+  for (const [n, r] of RUNNERS.entries()) {
+    if (!['left', 'pool', 'yard', 'corner'].includes(r.way)) continue;
+    for (let frame = 0; frame < 3600; frame++) {
+      const q = runner(n, r.from + frame / 60);
+      if (!q) break;
+      for (const [x, z, radius] of stems)
+        assert.ok(Math.hypot(q.at[0] - x, q.at[2] - z) > radius + 0.3, `runner ${n} (${r.way}) at ${x}, ${z}`);
+    }
+  }
+});
