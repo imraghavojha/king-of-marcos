@@ -73,6 +73,7 @@ export class Stunts {
         if (step > SHOVE) { t.u = s.u; mixer.play('gear', x, y + 1, z, trim + 1, f); }
         break;
       case 'skid': mixer.hold(`skid:${key}`, this.scene.soft(x, z) && !this.scene.course ? 'skid.soft' : 'skid.hard', x, y, z, trim - 6 + Math.min(8, t.pace), f, 0.8 + Math.min(0.5, t.pace * 0.05)); break;
+      case 'borne': mixer.hold(`swept:${key}`, 'swept.water', x, y + 0.6, z, trim - 7 + Math.min(4, t.pace * 0.6), f); break;
       case 'swept': mixer.hold(`swept:${key}`, this.wet(s.on) ? 'swept.water' : 'swept.wind', x, y + 0.6, z, trim - 7 + Math.min(4, t.pace * 0.6), f); break;
     }
   }
@@ -86,6 +87,7 @@ export class Stunts {
       case 'leap': play('leap', 1.2); break;
       case 'climb': play(`grab.${this.matter(on, false)}`, 1.8, -2); break;
       case 'squeeze': play('gear', 1.2, 4); break;
+      case 'borne': if (!before) mixer.play('splash.big', x, y + 0.5, z, trim + 5, f | NOW); break;
       case 'swept': if (this.wet(on)) mixer.play('splash.big', x, y + 0.5, z, trim + 5, f | NOW); play('leap', 1, 3, 0.8); break;
       case 'rise':
         if (this.wet(on)) play('water.rise', 0.8, -4);

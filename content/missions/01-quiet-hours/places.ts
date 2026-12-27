@@ -38,8 +38,9 @@ export const beside = (s: number, t: number): Vec3 => front4(3.9 + 0.75 * s - 0.
 export const DOORSTEP: Vec3[] = [beside(0.6, 4.6), beside(4.2, 3.2), beside(4.9, 3.9), beside(6.6, -4.6), beside(7.1, -4.25), beside(6.4, -7), beside(-0.6, -5.2), beside(10.5, 9.4), beside(11.4, 10)];
 /** Where they wait in the court. All of them stand between the player and the wall that opens: whoever starts behind the player runs through the picture. */
 export const HUDDLE: Vec3[] = [court(-4.3, 1.5), court(-3.3, 2.3), court(2.3, 1.3), court(3.1, 2.2), court(1.9, 2.9), court(-4.6, 3.9), court(0.2, 1.9), court(1, 3.6)];
-/** Two who cross between the players and the fire while the wing falls. */
-export const CROSS: { from: Vec3; to: Vec3 }[] = [{ from: [3603, -32.3, -347], to: [3577.5, -32.2, -353] }, { from: [3606.5, -32.3, -349], to: [3578.4, -32.2, -350.4] }];
+/** The pair coming from the fire turn towards the shutter on the east side of the runners.
+ * Crossing to the pool here cuts through the person thrown down by the wing and doubles back over them. */
+export const CROSS: { from: Vec3; to: Vec3 }[] = [{ from: [3603, -32.3, -347], to: [3592.8, -32.2, -362] }, { from: [3606.5, -32.3, -349], to: [3595.6, -32.2, -363.5] }];
 /** Somebody with a child in their arms. The pushchair stays where it fell over, and they run ahead of the players to the shutter. */
 export const PARENT = { from: [3585.6, -32, -333.2] as Vec3, to: front4(1.7, 4.4) };
 /** The one warm light over it. */
@@ -53,7 +54,7 @@ export const LANE = -1.35,
 type Spot = readonly [x: number, z: number];
 const EAST: Spot[] = [[3603, -283], [3612, -283.5], [3618, -287], [3620.3, -296], [3613, -301.5], [3610.5, -305], [3613.2, -309.5], [3610.5, -312.6], [3602, -316.5], [3595, -322], [3591, -330], [3586.5, -335], [3584.5, -339.5]],
   CORNER: Spot[] = [[3589, -350], [3591.5, -358], [3595, -368], [3600, -380], [3604.5, -384], [3606, -388], [3601, -394], [3592, -400]],
-  GARDEN: Spot[] = [[3548, -331.8], [3551.5, -332.8], [3554, -335.4], [3557, -337.7], [3560, -340], [3566, -342], [3572, -343], [3581, -343.2]];
+  GARDEN: Spot[] = [[3548.25, -332.05], [3551.5, -332.8], [3554, -335.4], [3557, -337.7], [3560, -340], [3566, -342.3], [3572, -343.4], [3581, -343.2]];
 /** Behind the gate they ride on, past the pool, until nobody sees them. */
 const POOL: Spot[] = [[3536.5, -340.3], [3540, -337.5], [3544, -333.5]];
 const back = (l: Spot[]) => [...l].reverse();

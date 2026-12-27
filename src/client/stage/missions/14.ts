@@ -45,7 +45,7 @@ export const officeHours: Score = (f) => {
       f.light('loadBlink', [hook[0], hook[1] + 0.4, hook[2]], blink ? 3000 : 600, 8, 0xffa32e, 260);
     }
     // Dust in the hole it has made, and the porch light through it.
-    if (f.has('crane/in') && f.age('crane/in') < 7) for (let i = 0; i < 6; i++) f.put('crashDust' + i, 'steam', f.at([-654.4, -4.6, 238.2], Math.sin(i * 2.3) * 2.4, 0.4 + f.age('crane/in') * 0.35 + (i % 3) * 0.9, Math.cos(i * 1.7) * 2), { size: 2.4 + f.age('crane/in') * 0.6 });
+    if (f.has('crane/in') && f.age('crane/in') < 1.8) for (let i = 0; i < 6; i++) f.put('crashDust' + i, 'steam', f.at([-654.4, -4.6, 238.2], Math.sin(i * 2.3) * 2.4, 0.4 + f.age('crane/in') * 0.35 + (i % 3) * 0.9, Math.cos(i * 1.7) * 2), { size: (1.4 + f.age('crane/in') * 0.45) * Math.min(1, (1.8 - f.age('crane/in')) * 2) });
     // Sparks where the drum of the winch slips, high above them.
     if (f.recent('crane/rope', 1.6) || f.recent('crane/low', 2.2)) f.light('winch', f.at(top, 9, 1.4, 0, a), 9000 * (0.5 + 0.5 * Math.sin(w * 47)), 16, 0xffc070, 260);
   }

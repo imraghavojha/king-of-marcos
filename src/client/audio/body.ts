@@ -146,7 +146,9 @@ export class Garage {
       if (v.kind !== 'glassBoat' && speed > 2) mixer.hold(c.keys[2], this.scene.soft(x, z) ? 'tire.gravel' : 'tire.roll', x, y, z, Math.min(3, speed / 4 - 8), 0, 0.8 + speed / 60);
       // The tail slides after the handbrake: louder the faster it goes sideways, also when he steers the other way or not at all.
       const aside = v.slide ? Math.abs(v.slip ?? 0) : 0;
-      if (v.kind !== 'glassBoat' && (Math.abs(v.steer) * speed > 7.5 || aside > 2)) mixer.hold(c.keys[3], 'tire.skid', x, y, z, Math.max(aside > 2 ? Math.min(4, aside * 0.8 - 2) : -99, Math.min(2, Math.abs(v.steer) * speed / 5 - 4)));
+      // Straight on, the locked rear wheels alone: quieter, and gone before it stands.
+      const locked = v.hand && speed > 2.5 ? Math.min(1, speed / 5 - 4) : -99;
+      if (v.kind !== 'glassBoat' && (Math.abs(v.steer) * speed > 7.5 || aside > 2 || locked > -99)) mixer.hold(c.keys[3], 'tire.skid', x, y, z, Math.max(locked, aside > 2 ? Math.min(4, aside * 0.8 - 2) : -99, Math.min(2, Math.abs(v.steer) * speed / 5 - 4)));
     }
   }
 }

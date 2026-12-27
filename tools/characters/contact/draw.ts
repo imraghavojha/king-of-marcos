@@ -3,6 +3,7 @@
 import { writeFileSync } from 'node:fs';
 import { deflateSync, crc32 } from 'node:zlib';
 import type { Body } from '../../../src/client/characters/players/index.ts';
+import { PartFlag } from '../../../src/client/characters/army/outfit.ts';
 import type { Man } from '../../../src/client/characters/army/march.ts';
 import type { ArmyData } from '../../../src/client/characters/army/data.ts';
 import { B } from '../../../src/client/characters/players/data.ts';
@@ -42,9 +43,10 @@ class Canvas {
 }
 
 const tint = (name: string): C => { let h = 7; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; if (/^(held|weapon)/.test(name)) return [226, 160, 40]; if (/shield/.test(name)) return [70, 120, 190]; if (/horse_body/.test(name)) return [120, 82, 52]; if (/horse/.test(name)) return [150, 60, 60]; if (/cloak|cape/.test(name)) return [130, 60, 120]; if (/head|hand|skin|body/.test(name)) return [214, 168, 136]; return [96 + (h % 70), 96 + ((h >> 8) % 60), 90 + ((h >> 16) % 60)]; };
-function mesh(k: Canvas, data: ArmyData, troop: Troop, slot: number, parts: { id: number; name: string }[], held: number[]) {
+function mesh(k: Canvas, data: ArmyData, troop: Troop, slot: number, parts: { id: number; name: string }[], held: number[], dress: ArrayLike<number>) {
   const all = new Uint16Array(data.indices.buffer, data.indices.byteOffset, data.indices.length * 2), { vertices: w, range } = data, bones = troop.bones, f = (n: number) => ((n / 65535) * 2 - 1) * range;
   parts.forEach((q, i) => {
+    if (dress[i] & PartFlag.hidden) return;
     const p = data.parts[q.id], [offset, count] = p.lods[0], made = new Map<number, number[]>(), color = held.includes(i) ? ([226, 160, 40] as C) : tint(p.name);
     const at = (v: number) => { let r = made.get(v); if (r) return r; const o = (p.vertexBase + v) * 6, x = f(w[o] & 65535), y = f(w[o] >>> 16), z = f(w[o + 1] & 65535); r = [0, 0, 0]; let sum = 0; for (let j = 0; j < 4; j++) { const s = (w[o + 4] >>> (j * 8)) & 255; if (!s) continue; sum += s; const b = (slot * 40 + ((w[o + 3] >>> (j * 8)) & 255)) * 3; for (let n = 0; n < 3; n++) { const m = bones[b + n]; r[n] += (m[0] * x + m[1] * y + m[2] * z + m[3]) * s; } } for (let n = 0; n < 3; n++) r[n] /= sum || 1; made.set(v, r); return r; };
     for (let j = offset; j < offset + count; j += 3) k.face(at(all[j]), at(all[j + 1]), at(all[j + 2]), color, held.includes(i) ? 2 : 0);
@@ -57,7 +59,7 @@ export function draw(file: string, shot: Shot, troop: Troop, men: Man[], bodies:
   for (let x = -5; x < 5; x += 0.5) for (let z = -5; z < 5; z += 0.5) { const p = (i: number, j: number) => { const X = Math.floor(at[0] * 2) / 2 + i, Z = Math.floor(at[2] * 2) / 2 + j; return [X, ground(X, Z, at[1] + 0.5), Z]; }, c = (Math.round((Math.floor(at[0] * 2) / 2 + x) * 2) + Math.round((Math.floor(at[2] * 2) / 2 + z) * 2)) & 1 ? 150 : 166, q = [p(x, z), p(x + 0.5, z), p(x + 0.5, z + 0.5), p(x, z + 0.5)]; if (Math.max(...q.map((v) => v[1])) - Math.min(...q.map((v) => v[1])) > 0.6) continue; k.face(q[0], q[1], q[2], [c, c, c]); k.face(q[0], q[2], q[3], [c, c, c]); }
   // What stands between the lens and him would hide everything.
   for (const o of near(at[0], at[1], at[2], 4)) { const d = Math.hypot(k.eye[0] - o.c[0], k.eye[2] - o.c[2]); if (d < Math.hypot(o.h[0], o.h[2]) && /floor|roof|ceiling/.test(o.what) && o.c[1] > at[1] + 1.8) continue; k.box(o, o.kind === 'car' ? [110, 140, 150] : o.kind === 'piece' ? [170, 150, 120] : [186, 176, 160]); }
-  const close = (p: V) => Math.hypot(p[0] - at[0], p[2] - at[2]) < 5; for (const m of men) if (m.slot >= 0 && close(m.position)) { if (m.beast?.riding && m.beast.slot >= 0) mesh(k, troop.data, troop, m.beast.slot, m.beast.outfit.parts, []); mesh(k, troop.data, troop, m.slot, m.outfit.parts, [m.outfit.heldAt, m.outfit.shieldAt]); }
+  const close = (p: V) => Math.hypot(p[0] - at[0], p[2] - at[2]) < 5; for (const m of men) if (m.slot >= 0 && close(m.position)) { if (m.beast?.riding && m.beast.slot >= 0) mesh(k, troop.data, troop, m.beast.slot, m.beast.outfit.parts, [], m.beast.outfit.dress); mesh(k, troop.data, troop, m.slot, m.outfit.parts, [m.outfit.heldAt, m.outfit.shieldAt], m.outfit.dress); }
   const line: [number, number, number][] = [[B.pelvis, B.chest, 0.13], [B.chest, B.neck, 0.12], [B.neck, B.head, 0.07], [B.thighL, B.calfL, 0.075], [B.calfL, B.footL, 0.055], [B.footL, B.toeL, 0.045], [B.thighR, B.calfR, 0.075], [B.calfR, B.footR, 0.055], [B.footR, B.toeR, 0.045], [B.upperarmL, B.forearmL, 0.05], [B.forearmL, B.handL, 0.04], [B.upperarmR, B.forearmR, 0.05], [B.forearmR, B.handR, 0.04]];
   for (const q of bodies) if (close(q.shown.state.position)) { for (const [a, c, r] of line) k.limb(Crew.at(q, a), Crew.at(q, c), r, [70, 110, 90]); const head = Crew.at(q, B.head); k.limb(head, [head[0], head[1] + 0.2, head[2]], 0.09, [214, 168, 136]); k.limb(Crew.at(q, B.chest), Crew.at(q, B.pack), 0.12, [80, 80, 120]); const gun = Crew.gun(q); if (gun) k.limb(gun.butt, gun.muzzle, 0.025, [226, 160, 40], 2); }
   // Every step of the last eight tenths of a second in which a foot was down leaves a mark: a foot that stands leaves one, a foot that slides a line of them.

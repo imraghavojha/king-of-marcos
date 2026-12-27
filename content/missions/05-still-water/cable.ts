@@ -47,19 +47,20 @@ export const GO = { slips: 19, holds: 27, there: 39 };
 /** And back, wound by hand. */
 export const HOME = 20;
 /** The way of a cabin over the lake. `from` and `to` in shares of it, 0 is here. Six stretches, because a rope is not a line. */
-function way(t0: number, t1: number, from: number, to: number, first: Key['ease'], last: Key['ease']): Key[] {
+function way(t0: number, t1: number, from: number, to: number): Key[] {
+  // The first and the last stretch are half as long as the others: a rope that has got going at the end of one goes on just as fast in the next.
   return Array.from({ length: 6 }, (_, i) => {
-    const k = (i + 1) / 6, u = from + (to - from) * k, fx = Math.sin(ROPE), fz = Math.cos(ROPE);
-    return { t: t0 + (t1 - t0) * k, move: [-fx * SPAN * u, -4 * SAG * u * (1 - u), -fz * SPAN * u] as Vec3, turn: [0, (i % 2 ? 1 : -1) * 0.02 * (i < 5 ? 1 : 0), 0] as Vec3, ease: i === 0 ? first : i === 5 ? last : 'linear' };
+    const k = i === 5 ? 1 : (i + 0.5) / 5, u = from + (to - from) * k, fx = Math.sin(ROPE), fz = Math.cos(ROPE);
+    return { t: t0 + (t1 - t0) * (i + 1) / 6, move: [-fx * SPAN * u, -4 * SAG * u * (1 - u), -fz * SPAN * u] as Vec3, turn: [0, (i % 2 ? 1 : -1) * 0.02 * (i < 5 ? 1 : 0), 0] as Vec3, ease: i === 0 ? 'fall' : i === 5 ? 'stop' : 'linear' };
   });
 }
 /** The other one goes the same way the other way round. It was built where it hangs, out at the mast. */
 const back = (keys: Key[]): Key[] => keys.map((k) => ({ ...k, move: [k.move![0] + Math.sin(ROPE) * SPAN, k.move![1], k.move![2] + Math.cos(ROPE) * SPAN] }));
 const out = (from: number, to: number) => {
-  const mid = (from + to) / 2, hang = way(0, GO.slips, from, mid, 'fall', 'slam'), last = hang[5];
+  const mid = (from + to) / 2, hang = way(0, GO.slips, from, mid), last = hang[5];
   // It hangs, and swings.
   const swing: Key[] = [0.05, -0.05, 0.035, -0.02].map((roll, i) => ({ t: GO.slips + 1.6 * (i + 1), move: last.move, turn: [0, roll / 2, roll] }));
-  return [...hang, ...swing, { t: GO.holds, move: last.move }, ...way(GO.holds, GO.there, mid, to, 'fall', 'stop')];
+  return [...hang, ...swing, { t: GO.holds, move: last.move }, ...way(GO.holds, GO.there, mid, to)];
 };
 const cabin = (id: string, side: number, u: number, keys: Key[], then: Key[]): Piece => ({
   id, at: toWorld({ r: turn(ROPE), p: TOWER }, [side, HIGH, -1.5 - SPAN * u]), yaw: ROPE, keys, then: { keys: then },
@@ -89,10 +90,10 @@ const ropes: Piece = {
 };
 export const cabins: Piece[] = [
   ropes,
-  cabin('ours', -SIDE, 0, out(0, 1), way(0, HOME, 1, 0, 'smooth', 'stop')),
+  cabin('ours', -SIDE, 0, out(0, 1), way(0, HOME, 1, 0)),
   // The bar behind whoever has got in. It comes down when it goes, and up again when it is back.
   { id: 'bar', on: 'ours', at: [0, 2.3, 1.37], blocks: [0, 0.54].map((y): Block => ({ at: [0, y, 0], half: [0.94, y ? 0.04 : 0.1, 0.04], ...steel })), keys: [{ t: 0.5, move: [0, -1.5, 0], ease: 'slam' }], then: { keys: [{ t: 0.6, move: [0, 0, 0] }] } },
-  cabin('theirs', SIDE, 1, back(out(1, 0)), back(way(0, HOME, 0, 1, 'smooth', 'stop'))),
+  cabin('theirs', SIDE, 1, back(out(1, 0)), back(way(0, HOME, 0, 1))),
 ];
 export const poseOf = (c: C, id: string): Pose => { const w = host(c).world.course!; return w.pose(w.piece(id), host(c).s.time); };
 const spot = (x: number, y: number, z: number): Vec3 => toWorld({ r: turn(ROPE), p: TOWER }, [x, y, z]);

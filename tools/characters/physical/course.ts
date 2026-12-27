@@ -2,6 +2,7 @@
 // What the simulation would do to him (how far it moves him, when it says he falls) is written here once and is the same for every candidate.
 import RAPIER from '@dimforge/rapier3d-compat';
 import { readFileSync } from 'node:fs';
+import { RISE, topple } from '../../../src/shared/bodies.ts';
 import * as gaits from '../../../src/shared/gait.ts';
 import { newMotion, stepMovement, strike as hit, type MovementWorld } from '../../../src/shared/movement.ts';
 import { Button as K, type PlayerState } from '../../../src/shared/types.ts';
@@ -40,10 +41,10 @@ for (const [part, at] of [['armL', [-0.24, 1.3, 0]], ['armR', [0.24, 1.3, 0]], [
 for (const [d, v] of [[3, 5.5], [6, 2.6], [10, 1.2]] as const) S[`blast-${d}`] = { title: `blast at ${d} m`, seconds: 3.2, view: side, blows: [[0.5, { kind: 'blast', part: 'torso', push: [0, d === 3 ? 2.2 : 0.3, v] }, d === 3 ? { reel: v, floored: 34 } : d === 6 ? { reel: v } : {}]] };
 S['car-brush'] = { title: 'brushed by a car', seconds: 2.8, view: [0.4, 0.3, 5], things: (t) => [thing('car', 1.18, 0.72, 9 - t * 9, 0.88, 0.72, 2.2, 0, -9)], blows: [[0.86, shove(-1.3, -1.9, 'torso', [0.2, 1.05, 0]), { reel: 2.3 }]] };
 S['car-slow'] = { title: 'pushed by a car at walking pace', seconds: 4, view: [1.2, 0.2, 5], yaw: Math.PI, things: (t) => { const v = t < 2.4 ? 1.1 : 0; return [thing('car', 0, 0.5, 3.0 - 1.1 * Math.min(t, 2.4), 0.88, 0.5, 2.2, 0, -v)]; } };
-S['car-hit'] = { title: 'hit by a car', seconds: 3, view: [1.2, 0.2, 5.5], things: (t) => [thing('car', 0, 0.5, 9 - Math.min(9 * t, 7.6 + 2.2 * (1 - Math.exp(-(Math.max(0, t - 0.845)) * 4))), 0.88, 0.5, 2.2, 0, t < 0.85 ? -9 : 0)], blows: [[0.72, shove(0, -5.5, 'legL', [0, 0.6, 0.1]), { reel: 5.5, floored: 36 }]] };
+S['car-hit'] = { title: 'hit by a car', seconds: 3, view: [1.2, 0.2, 5.5], things: (t) => [thing('car', 0, 0.5, 9 - Math.min(9 * t, 7.6 + 2.2 * (1 - Math.exp(-(Math.max(0, t - 0.845)) * 4))), 0.88, 0.5, 2.2, 0, t < 0.85 ? -9 : 0)], blows: [[0.72, { ...shove(0, -5.5, 'legL', [0, 0.6, 0.1]), push: [0, 3.2, -5.5] }, { reel: 5.5, floored: 36 }]] };
 // The same with the box as tall as the game makes a car, once from behind and once from the side; the one from the side kills.
 // As the simulation has it (sim/cars.ts): he is out ahead of the car before it touches him, and the event says so.
-S['car-thrown'] = { title: 'thrown by a car that never touches him', seconds: 3, view: [1.2, 0.2, 5.5], things: (t) => [thing('car', 0, 0.5, t < 0.5 ? 2.75 + 7 * (0.5 - t) : 2.75 - 1.05 * (1 - Math.exp(-(t - 0.5) * 5)), 0.88, 0.5, 2.2, 0, t < 0.5 ? -7 : -5.2 * Math.exp(-(t - 0.5) * 5))], blows: [[0.5, { kind: 'shove', part: 'torso', push: [0, 1.6, -8] }, { reel: 8, floored: 36, car: true }]] };
+S['car-thrown'] = { title: 'thrown by a car that never touches him', seconds: 3, view: [1.2, 0.2, 5.5], things: (t) => [thing('car', 0, 0.5, t < 0.5 ? 2.75 + 7 * (0.5 - t) : 2.75 - 1.05 * (1 - Math.exp(-(t - 0.5) * 5)), 0.88, 0.5, 2.2, 0, t < 0.5 ? -7 : -5.2 * Math.exp(-(t - 0.5) * 5))], blows: [[0.5, { kind: 'shove', part: 'torso', push: [0, 2.9, -8] }, { reel: 8, floored: 36, car: true }]] };
 S['car-tall'] = { ...S['car-hit'], title: 'hit by a tall car', things: (t) => [{ ...S['car-hit'].things!(t)[0], y: 0.74, hy: 0.74 }] };
 S['car-dead'] = { ...S['car-tall'], title: 'killed by a car from the side', yaw: Math.PI / 2, seconds: 3.6, blows: [[0.72, shove(0, -5.5, 'legL', [0, 0.6, 0.1]), { reel: 5.5, dead: true, floored: 9999 }]] };
 S.kerb = { title: 'kerb at a run', seconds: 2.4, view: side, start: [0, 0, 4], floor: (_x, z) => (z < 0 ? 0.16 : 0), go: [[0, 0, 1, K.sprint]] };
@@ -110,12 +111,15 @@ function turned(s: Scene, by: number): Scene { if (!by || s.things || s.floor) r
 export const pace: { beat: readonly number[] } = { beat: [1000 / 60] };
 /** Seconds the picture with this number lasts. The game never counts more than a tenth. */
 export const lasts = (f: number) => Math.min(0.1, pace.beat[f % pace.beat.length] / 1000);
+/** The game throws him, as src/shared/bodies.ts does: from here on he falls by himself, and lies as long as the scene says. `v`: what he gets, metres per second. */
+export function thrown(p: PlayerState, v: readonly number[], ticks: number) { gaits.gait.on = true; for (let i = 0; i < 3; i++) p.velocity[i] += v[i]; topple(p, ticks); }
 export function dice() { let n = 7; Math.random = () => (n = (n * 16807) % 2147483647) / 2147483647; }
 export async function run(name: string, which: Which, o: Options) {
   const { rig, skin } = await ready(o.folder); dice(); const scene = turned(SCENES[name], o.turn ?? 0); if (!SCENES[name]) throw new Error(`no scene ${name}`);
   let clock = 0; const flat = scene.floor ?? (() => 0); let now: Thing[] = scene.things?.(0) ?? [];
   const ground: Ground = { floor: (x, z, max) => { let y = flat(x, z); for (const t of now) if (t.kind === 'wall' && t.y + t.hy <= max && Math.abs(x - t.x) < t.hx && Math.abs(z - t.z) < t.hz) y = Math.max(y, t.y + t.hy); return y; }, grip: () => scene.grip ?? 0.9, drift: scene.drift && ((_x, _y, _z, out) => { const d = scene.drift!(clock); for (let i = 0; i < 3; i++) out[i] = d[i]; return true; }), near: (x, y, z, r, out) => { let n = 0; for (const t of now) { const w = closest(t, x, y, z); if (w.d < r && n < out.length) Object.assign(out[n++], t); } return n; } };
-  const world = { groundHeight: (x: number, z: number, max = 1e9) => ground.floor(x, z, max), blocked: (x: number, y: number, z: number, r: number, h: number) => now.some((t) => t.kind !== 'man' && t.y + t.hy > y + 0.4 && t.y - t.hy < y + h && closest(t, x, t.y, z).d < r) } as unknown as MovementWorld;
+  let downs = 0;
+  const world = { groundHeight: (x: number, z: number, max = 1e9) => ground.floor(x, z, max), blocked: (x: number, y: number, z: number, r: number, h: number) => now.some((t) => t.kind !== 'man' && !(t as { ghost?: true }).ghost && !(t.kind === 'car' && downs) /* the car that has thrown him does not hold him */ && t.y + t.hy > y + 0.4 && t.y - t.hy < y + h && closest(t, x, t.y, z).d < r) } as unknown as MovementWorld;
   const start = scene.start ?? [0, 0, 0]; let p: PlayerState = { id: 0, character: 'raghav', position: [start[0], ground.floor(start[0], start[2], 1e9), start[2]], velocity: [0, 0, 0], yaw: scene.yaw ?? 0, pitch: 0, stance: 'stand', health: 100, weapon: 'carbine', ammo: 30, reserve: 90, reloading: false, aiming: false, vehicle: null, ackSeq: 0, motion: newMotion() };
   const a = new Animator(rig), s: Shown = { state: p, position: [...p.position], yaw: p.yaw, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: false, cold: false, friend: null, watched: false }, physics = new Physics(RAPIER), me = new PlayerBody(physics, rig, new Pose(), 1, 80, true), b = me.body; b.logging = true; b.who = o.seed ?? 1;
   const other = which === 'c' ? new Follow(RAPIER, physics.world, { rest: rig.rest, parent: rig.parent }) : null;
@@ -125,11 +129,11 @@ export async function run(name: string, which: Which, o: Options) {
   const first = scene.blows?.[0], pl = Math.hypot(first?.[1].push[0] ?? 0, first?.[1].push[2] ?? 0) || 1, ux = (first?.[1].push[0] ?? 0) / pl, uz = (first?.[1].push[2] ?? 0) / pl; let against = 0, along = 0, hips = 9, ground0 = 0;
   const m = new Float32Array(ALL * 16);
   const soles = [0, 1].map(() => ({ x: 0, z: 0, fx: 0, fz: 0, dx: 0, dz: 0, lx: 0, lz: 0, at: -9, down: true })); let fastest = 0, fastAt = 0, back = 0, backAt = 0;
-  let led = 9, manX = 0, manZ = 0, manU = 0, manW = 0, metMan = false;
+  let rises = false, led = 9, manX = 0, manZ = 0, manU = 0, manW = 0, metMan = false;
   let due = 0; for (let f = 0, passed = 0; passed < scene.seconds; passed += dt, f++) {
     dt = lasts(f); const t = passed, go = (scene.go ?? []).filter((g) => g[0] <= t).pop(); now = scene.things?.(t) ?? []; clock = t; for (const o_ of now) if (o_.kind === 'man' && scene.meets) { manX += manU * dt; manZ += manW * dt; manU *= 0.93; manW *= 0.93; o_.x += manX; o_.z += manZ; o_.vx = manU; o_.vz = manW; }
     // ---- the game
-    for (const blow of scene.blows ?? []) if (!done.has(blow) && blow[0] <= t + 1e-6) { const g = blow[2]; if (g?.caught) { const q = blow[1].push, l = Math.hypot(q[0], q[2]); strike(p, p.velocity[0] + q[0], p.velocity[2] + q[2], 0, Math.min(18, Math.round(4 + l * 2.6))); } if (g?.reel) { const l = Math.hypot(blow[1].push[0], blow[1].push[2]) || 1; reelX = blow[1].push[0] / l * g.reel; reelZ = blow[1].push[2] / l * g.reel; } if (g?.floored) p = { ...p, floored: g.floored }; if (g?.dead) dead = true; }
+    for (const blow of scene.blows ?? []) if (!done.has(blow) && blow[0] <= t + 1e-6) { const g = blow[2]; if (g?.caught) { const q = blow[1].push, l = Math.hypot(q[0], q[2]); strike(p, p.velocity[0] + q[0], p.velocity[2] + q[2], 0, Math.min(18, Math.round(4 + l * 2.6))); } if (g?.floored) { const [x, y, z] = blow[1].push, l = Math.hypot(x, z) || 1, v = g.reel ?? l; thrown(p, [x / l * v, y, z / l * v], g.floored); } else if (g?.reel) { const l = Math.hypot(blow[1].push[0], blow[1].push[2]) || 1; reelX = blow[1].push[0] / l * g.reel; reelZ = blow[1].push[2] / l * g.reel; } if (g?.dead) dead = true; }
     const man_ = scene.meets && now.find((o_) => o_.kind === 'man'); let told = false;
     for (due += dt; due > 1e-6; due -= 1 / 30) {
       if (man_ && !metMan) { const dx = man_.x - p.position[0], dz = man_.z - p.position[2], d = Math.hypot(dx, dz); if (d < 0.74) { metMan = told = true; const v = p.velocity, l = Math.hypot(v[0], v[2]) || 1, w = scene.meets![1]; manU = (dx / d * 0.6 + v[0] / l + (dx > 0 ? 0.35 : -0.35)) * w * 0.7; manW = (dz / d * 0.6 + v[2] / l) * w * 0.7; strike(p, v[0] * scene.meets![0], v[2] * scene.meets![0], 0, 10); } }
@@ -144,7 +148,8 @@ export async function run(name: string, which: Which, o: Options) {
     if (which !== 'a' && dead) s.state = { ...p, floored: undefined, stance: 'stand' };
     a.update(dt, s, world as never, null);
     // ---- the body
-    const state = { x: s.position[0], y: s.position[1], z: s.position[2], vx: (p.position[0] - before[0]) * 30, vz: (p.position[2] - before[2]) * 30, yaw: a.yaw, floored: !!p.floored, dead, aims: s.zoom };
+    if ((p.floored ?? 0) !== downs) { rises = !!p.floored && p.floored <= RISE.moves && p.floored < downs; downs = p.floored ?? 0; }
+    const state = { x: s.position[0], y: s.position[1], z: s.position[2], vx: (p.position[0] - before[0]) * 30, vz: (p.position[2] - before[2]) * 30, yaw: a.yaw, floored: !!p.floored, dead, aims: s.zoom, ...(p.floored && !dead && { ticks: p.floored, vy: p.velocity[1], rises }) };
     const t0 = performance.now(); if (which !== 'a') me.before(dt, a.pose, state, which === 'b' ? ground : undefined);
     if (told && which === 'b') { me.touched(); b.bound = true; const v = p.velocity; b.shove(me.want, man_!.x > p.position[0] ? 'armR' : 'armL', -v[0] * 0.6, 0, -v[2] * 0.6, [s.position[0], s.position[1] + 1.25, s.position[2] - 0.3], 0.5, 0.25); }
     for (const blow of scene.blows ?? []) {

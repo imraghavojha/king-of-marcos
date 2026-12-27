@@ -1,7 +1,8 @@
 import { Button as B, type PlayerState, type Vec3, type WeaponId, type UseAction } from '../shared/types.ts';
 import { noHand, oneHand, sway } from '../shared/stunts.ts';
 import { hanging, stuntChanged } from './heave.ts';
-import { inOtherHands, eyeHeight, flatWorld, newMotion, stepMovement } from '../shared/movement.ts';
+import { stepWithReaction } from '../shared/backstep.ts';
+import { inOtherHands, eyeHeight, flatWorld, newMotion } from '../shared/movement.ts';
 import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
 import { blade, rage, isGun } from './specialists.ts';
 import { launch, melee, shoot } from './combat.ts';
@@ -18,6 +19,7 @@ import { ownGun, takeGun } from './guns.ts';
 import { counter, dist, type Inventory } from './state.ts';
 import type { Game } from './index.ts';
 import { ownTick } from './own-tick.ts';
+import { thrown } from './felled.ts';
 
 export function inventory(guns: WeaponId[], yaw: number): Inventory {
   const clips = guns.map((id) => WEAPON_STATS[id].magazine);
@@ -411,15 +413,18 @@ export function playerTick(g: Game, i: number) {
   if (g.s.stroll) p.stroll = true;
   else if (p.stroll) delete p.stroll;
   const world = g.world,
-    before = p.stunt?.kind;
+    before = p.stunt?.kind,
+    lay = !!p.floored;
   world.crew = g.s.players;
   const bare = !world.course && !world.boxes.length && !world.ground && !world.lot && !world.ladders?.length && !world.boats?.length && !world.under;
   // Online there can be none, or some that come late. Each belongs to a tick, and so does the ground under it.
   const moves = inOtherHands(p) ? [f] : (k.moves ?? [f]);
   moves.forEach((move) => {
     if (world.course) p.clock = ownTick(p.clock, g.s.time, world.course, p.position);
-    stepMovement(p, move, bare ? { ...flatWorld, crew: world.crew } : world, p);
+    stepWithReaction(p, move, bare ? { ...flatWorld, crew: world.crew } : world, p);
   });
+  // What has thrown him in this step was the ground, the piece or the push of a mission (bodies.ts). Everybody is told, and he is left alone until he stands.
+  if (p.floored && !lay && p.vehicle === null) thrown(g, p);
   if (world.course) stuntChanged(g, p, before);
   haul(g, p, k);
   if (g.s.people.length) tend(g, p, k);

@@ -21,6 +21,8 @@ const REACH = 0.5;
 const WALL = 0.36, AWAY = 0.5, AIR = 0.09, TRUNK = [J.pelvis, J.spine1, J.chest, J.head];
 /** Times a second: up in a tenth of a second, to another place where the floor has changed under him, and down again without hurry. */
 const UP = 34, OVER = 18, DOWN = 9, PAST = 70;
+/** Whoever is thrown on a stair had his foot in the edge of a step already while he walked: in his first moments off his feet, seconds, it comes out so slowly, radians a second, or his shin leaps up in one picture. */
+const FIRST = 0.1, GENTLY = 3;
 /** Which limb begins with this turn, or -1. */
 const SWINGS = TURNS.map((_, i) => LIMBS.findIndex((l) => l[0] === i));
 /** Of which limb this turn is; 4: of the trunk. */
@@ -29,22 +31,22 @@ const v = new Float32Array(3), turn = new Float32Array(4), IN: boolean[][] = [];
 
 export class Rests {
   private readonly bones: Bones; size = 1; /** Metres all of him is lifted now, and how each joint is turned: a turn about a level axis, axis times angle, x and z. */ lift = 0; readonly tips = new Float32Array(N * 2); private readonly swings = new Float32Array(4); private readonly aside = new Float32Array(4); /** Seconds each limb still counts as one that turning alone did not get out. */ private readonly stuck = new Float32Array(4); /** Whether a limb was still in the floor in the last picture. */ private readonly late = new Uint8Array(4);
-  private readonly work: Pose = { p: new Float32Array(BONES * 3), q: new Float32Array(BONES * 4) }; private readonly goal = new Float32Array(N * 2); private sure = false; private walls = Infinity; /** Metres he is moved away from a wall. */ private awayX = 0; private awayZ = 0;
+  private readonly work: Pose = { p: new Float32Array(BONES * 3), q: new Float32Array(BONES * 4) }; private readonly goal = new Float32Array(N * 2); private sure = false; /** Seconds he has been off his feet. */ private lain = 0; private walls = Infinity; /** Metres he is moved away from a wall. */ private awayX = 0; private awayZ = 0;
   constructor(bones: Bones, size = 1) { this.bones = bones; this.size = size; if (!IN.length) for (const [at] of TURNS) { const row = Array.from({ length: BONES }, (_, i) => i === at); for (let i = 0; i < BONES; i++) if (bones.parent[i] >= 0 && row[bones.parent[i]]) row[i] = true; IN.push(row); } }
   /** Nothing of it is left. */
-  clear() { this.lift = this.awayX = this.awayZ = 0; this.tips.fill(0); this.swings.fill(0); this.aside.fill(0); this.stuck.fill(0); this.late.fill(0); this.sure = false; }
+  clear() { this.lain = this.lift = this.awayX = this.awayZ = 0; this.tips.fill(0); this.swings.fill(0); this.aside.fill(0); this.stuck.fill(0); this.late.fill(0); this.sure = false; }
   get on() { return this.sure; }
 
   /** Changes `o`, in the world, in place. `lies` is whether he is on the floor at all; `still` keeps his arms where they are, for they hold a gun that aims. */
   step(dt: number, o: Pose, ground: Ground, lies: boolean, still = false, /** Height of his feet in the game. */ feet = Infinity) {
-    if (!lies && !this.sure) return false; const { goal, tips, work } = this; let lift = 0; goal.fill(0); this.walls = feet + WALL; const far = this.clears(dt, o.p, ground, lies);
+    this.lain = lies ? this.lain + dt : 0; if (!lies && !this.sure) return false; const { goal, tips, work } = this; let lift = 0; goal.fill(0); this.walls = feet + WALL; const far = this.clears(dt, o.p, ground, lies);
     if (!lies) this.aside.fill(0); else {
       lift = Math.max(0, this.deep(ground, o.p, 0, HIPS)); // where his weight is
       for (let n = 0; n < 3; n++) { work.p.set(o.p); work.q.set(o.q); for (let i = 0; i < BONES; i++) work.p[i * 3 + 1] += lift; const left = this.limbs(work, ground, still); if (left < 0.004 || lift > 0.6) break; lift += left; }
       for (let k = 0; k < 4; k++) this.stuck[k] = !(still && k < 2) && this.deepest(ground, work.p, k, 0) > 0.03 ? 0.5 : Math.max(0, this.stuck[k] - dt);
     }
     const k = (up: boolean) => 1 - Math.exp(-dt * (up ? UP : DOWN)); this.lift += (lift - this.lift) * k(lift > this.lift); let most = Math.max(far, Math.abs(this.lift));
-    for (let i = 0; i < N * 2; i += 2) { const x = goal[i], z = goal[i + 1], l = Math.hypot(x, z), had = Math.hypot(tips[i], tips[i + 1]), a = 1 - Math.exp(-dt * (this.late[OF[i / 2]] ? PAST : l > had || (l > 0.02 && x * tips[i] + z * tips[i + 1] < 0.8 * l * had) ? UP : l > 0.02 ? OVER : DOWN)); tips[i] += (goal[i] - tips[i]) * a; tips[i + 1] += (goal[i + 1] - tips[i + 1]) * a; most = Math.max(most, Math.abs(tips[i]) * 0.4, Math.abs(tips[i + 1]) * 0.4); }
+    for (let i = 0; i < N * 2; i += 2) { const x = goal[i], z = goal[i + 1], l = Math.hypot(x, z), had = Math.hypot(tips[i], tips[i + 1]), a = 1 - Math.exp(-dt * (this.late[OF[i / 2]] ? PAST : l > had || (l > 0.02 && x * tips[i] + z * tips[i + 1] < 0.8 * l * had) ? UP : l > 0.02 ? OVER : DOWN)); const by = Math.hypot(x - tips[i], z - tips[i + 1]) * a, part = this.lain < FIRST && by > GENTLY * dt ? a * GENTLY * dt / by : a; tips[i] += (x - tips[i]) * part; tips[i + 1] += (z - tips[i + 1]) * part; most = Math.max(most, Math.abs(tips[i]) * 0.4, Math.abs(tips[i + 1]) * 0.4); }
     for (let i = 0; i < 4; i++) { const s = this.aside[i], had = this.swings[i]; this.swings[i] += (s - had) * (1 - Math.exp(-dt * (this.late[i] ? PAST : s ? UP : DOWN))); most = Math.max(most, Math.abs(this.swings[i]) * 0.4); }
     this.sure = most > 5e-4 || lies; if (most <= 5e-4) return false;
     for (let i = 0; i < BONES; i++) o.p[i * 3 + 1] += this.lift; for (let i = 0; i < N; i++) { const s = this.swings[SWINGS[i]]; if (s) this.tip(o, i, 0, s, 0); this.tip(o, i, tips[i * 2], 0, tips[i * 2 + 1]); }

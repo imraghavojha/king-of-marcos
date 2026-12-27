@@ -64,7 +64,8 @@ test('stairs, vault and mantle respect headroom, ladder climbs and water slows',
     const g = new Game(config(), { buildings: [building(wall([0, height / 2, -1.5], [2, height / 2, 1]))] });
     advance(g, 1, frame(height > 0.4 ? B.jump : 0, 1));
     if (height > 0.4) assert.equal(g.s.players[0].motion?.action, height > 1 ? 'climb' : 'vault');
-    if (height > 0.4) advance(g, 16);
+    // He pulls himself up as a man does, with both hands: a wall of 1.7 m takes a second and not half of one.
+    if (height > 0.4) for (let t = 0; t < 40 && g.s.players[0].position[1] < height - 0.01; t++) advance(g, 1);
     else for (let t = 0; t < 30 && g.s.players[0].position[1] < height - 0.01; t++) advance(g, 1, frame(0, 1));
     assert.ok(Math.abs(g.s.players[0].position[1] - height) < 0.01);
   }

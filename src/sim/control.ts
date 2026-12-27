@@ -36,6 +36,8 @@ export const resting = (g: Game, p: PlayerState) => g.s.time < (g.s.counters[`fa
 /** Keeps the time between two losses of control, whatever caused them. */
 export function controlTick(g: Game) {
   for (const p of g.s.players) {
+    // However long he falls and lies: his rest begins when he stands.
+    if (p.floored && resting(g, p)) g.s.counters[`fall/rest/${p.id}`] = g.s.time + p.floored + REST;
     if (!helpless(g, p)) continue;
     controlOf(g, p).next = g.s.time + APART;
   }

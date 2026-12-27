@@ -14,8 +14,14 @@ import { environment, frame } from './uniforms.ts';
 const { Fn, If, Loop, Break, int, ivec2, vec2, vec3, vec4, float, uv, texture, textureLoad, mrt, output, diffuseColor, metalness, normalWorld, roughness, mix, smoothstep, uniform, screenCoordinate, positionLocal, positionPrevious, modelWorldMatrix } = tsl;
 
 /** Screen motion since last frame, 0..1 across the picture. */
-class Motion extends THREE.VelocityNode {
+export class Motion extends THREE.VelocityNode {
   static get type(): string { return 'SceneMotion'; }
+  override update(state: Parameters<THREE.VelocityNode['update']>[0]) {
+    const result = super.update(state);
+    // A checkpoint may reuse a mesh last seen at the end of its fall.
+    if (state.object?.userData.resetMotion) this.previousModelWorldMatrix.value.copy(state.object.matrixWorld);
+    return result;
+  }
   override setup(builder: Node): Node {
     const node = builder.material.positionNode;
     const before = node && !node.isMoving ? positionLocal : positionPrevious;

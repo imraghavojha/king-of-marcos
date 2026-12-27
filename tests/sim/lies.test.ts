@@ -15,7 +15,8 @@ const lies = (stick: Partial<InputFrame>, world: MovementWorld, height: number) 
   let most = 0;
   for (let t = 1; t <= 50; t++) {
     p = stepMovement(p, { seq: t, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0, ...stick } as InputFrame, world);
-    assert.ok(p.floored, `he still lies in tick ${t}`);
+    // With the stick held he is up after about a second, and never under 0.8 s. From there on he walks, and that is no dragging.
+    if (!p.floored) { assert.ok(t > 24, `he stands in tick ${t}`); break; }
     most = Math.max(most, Math.hypot(p.position[0], p.position[2]));
   }
   return most;

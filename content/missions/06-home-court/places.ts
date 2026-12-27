@@ -57,7 +57,7 @@ export const areas = {
   cutWest: box(-27, -8.4, 2.6, 5.2, -36.05 + 11.6, 2.6),
   cutEast: box(8.4, 27, 2.6, 5.2, -36.05 + 11.6, 2.6),
   /** The court itself, up to the first row. Once the board leaves it nobody has any business there until it is over. */
-  under: box(-10.8, 28, -34, 34, -36, 1.9),
+  under: box(-22, 28, -34, 34, -36, 1.9),
   /** The upper rows of the west stand. */
   seats: at(court(-22.5, 5.9, 6), 8, 4),
   /** The two ends of the west stand, where they come up in the dark. */

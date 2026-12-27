@@ -4,6 +4,7 @@ import { seated } from './crowd.ts';
 import { camp, ladders, RING } from './camp.ts';
 import { first, whereabouts } from './champion.ts';
 import { PLACE } from './siege.ts';
+import { SHOULDERS } from './runners.ts';
 import { course, heed, LADDER, big } from './moment.ts';
 import { areas, bowl, doors, east, local, outside, south, start, west, yaw } from './places.ts';
 import { lines, voices } from './lines.ts';
@@ -178,6 +179,7 @@ export default {
     { spawn: { unit: 'levy', at: bowl(27.2, 39.6), group: 'r1', count: 3, yaw: east, contingent: 'pilgrims', pose: 'guard' } },
     { vehicle: 'pickup', at: 'truck', tag: 'truck', yaw },
     { vehicle: 'golfCart', at: 'cart', tag: 'cart', yaw: west },
+    ...SHOULDERS.map((id): Action => ({ setProp: id, active: false })),
     ...[0, 1, 2, 3, 4, 5, 6].map((k): Action => ({ setProp: 'mood' + k, active: false })),
     ...['grilleA', 'grilleB', 'grilleS'].map((id): Action => ({ setProp: id, active: false })),
     { setProp: 'wire', active: false },
@@ -217,6 +219,8 @@ export default {
     ...['laneA0', 'laneB0', 'laneA1', 'laneB1'].map((id): Prop => ({ id, at: bowl(12, 31), via: 'shot', radius: 0.01, actions: [] })),
     // What the whole stand thinks of them, -40 to 100, in x.
     { id: 'love', at: [0, 0, 0], via: 'shot', radius: 0.01, actions: [] },
+    // Only occupied as a runner turns aside. These are never targets.
+    ...SHOULDERS.map((id): Prop => ({ id, at: [0, 0, 0], via: 'shot', radius: 0.01, actions: [] })),
     // The mood of each block, as a number in x. It is never touched, only read. See crowd.ts and stage/stand.ts.
     ...[0, 1, 2, 3, 4, 5, 6].map((k): Prop => ({ id: 'mood' + k, at: [1, 0, 0], via: 'shot', radius: 0.01, actions: [] })),
     ...lifeProps,

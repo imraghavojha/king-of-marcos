@@ -174,7 +174,6 @@ export default {
       enter: 'done',
       beacon: (c) => (c.big === '' || c.big === 'saddles' ? stands[Math.min(3, c.players.length - 1)].at : null),
       quiet: true,
-      arrive: stands.map(({ at, yaw }, k): Action => ({ vehicle: 'horse', at, yaw, tag: 'ride' + k })),
       big: theRide,
       beats: [...first, alive('line', drawUp),
         // Whoever has fetched the saddles knows whose they are.

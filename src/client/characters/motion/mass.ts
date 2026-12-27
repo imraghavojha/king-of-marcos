@@ -26,6 +26,8 @@ const ROOM = 0.14;
 export class Hips {
   readonly up = new Mass(); private x = new Mass(1.4); private z = new Mass(1.4);
   forget() { this.up.forget(); this.x.forget(); this.z.forget(); }
+  /** He is thrown: only his way up and down is still his legs' work. */
+  across() { this.x.forget(); this.z.forget(); }
   /** `root`: the hips of the pose in his own frame, which is turned by `yaw`; `y`: where the game has his feet. */
   step(dt: number, root: Float32Array, yaw: number, y: number) {
     const c = Math.cos(yaw), s = Math.sin(yaw), X = this.x.step(dt, root[0] * c + root[2] * s), Z = this.z.step(dt, root[2] * c - root[0] * s); root[0] += X * c - Z * s; root[2] += X * s + Z * c; root[1] += this.up.step(dt, y + root[1]);

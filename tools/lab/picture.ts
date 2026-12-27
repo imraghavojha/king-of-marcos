@@ -89,11 +89,32 @@ function stretches(what: string, seconds: number, times: number[], bad: (i: numb
   return out;
 }
 
+/** Share of the picture that may burn out white from one picture to the next. */
+const BURNS = 0.1;
+/**
+ * White flashes: more than a tenth of the picture burns out at once and comes back within half a second. Only an explosion may do that, and
+ * it takes four drawn pictures or more to die. `white`: the burnt share, 60 a second, because one drawn picture of it is over before anything else looks again.
+ */
+function burnt(white: number[], near: (second: number) => Row, blast: (tick: number) => boolean): Fault[] {
+  const out: Fault[] = [];
+  for (let i = 1; i < white.length; i++) {
+    const was = white[i - 1], from = i; if (white[i] - was <= BURNS) continue;
+    while (i < white.length && white[i] - was > BURNS) i++;
+    const drawn = new Set(Array.from({ length: i - from }, (_, n) => near((from + n) / 60))).size, before = near((from - 1) / 60), first = near(from / 60);
+    if (i - from > 30 || i === white.length || before.scene !== first.scene || (blast(first.tick) && drawn >= 4)) continue;
+    out.push({ what: 'white flash', from: from / 60, to: i / 60, how: 3, note: `${Math.round((Math.max(...white.slice(from, i)) - was) * 100)}% more of the picture burnt white, for ${drawn} drawn picture${drawn === 1 ? '' : 's'}` });
+  }
+  return out;
+}
+const whiteOf = (p: Buffer): number => { let n = 0; for (let i = 0; i < p.length; i += 3) if (0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2] > 225) n++; return n / (W * H); };
+
 /** Everything a machine can say about how a film looks. `rows` and `marks` begin with the film. */
 export async function faults(file: string, rows: Row[], marks: number[]): Promise<{ list: Fault[]; looks: Look[] }> {
   const looks: Look[] = [], list: Fault[] = [], began = rows[0].at, first = rows[0].tick;
   let before: Buffer | null = null;
-  for await (const p of pictures(file)) { looks.push(look(p, before)); before = Buffer.from(p); }
+  const white: number[] = [];
+  // Read once, at 60 a second. Everything but the white flashes looks at every second picture.
+  for await (const p of pictures(file, 2 * FPS)) { if (white.push(whiteOf(p)) % 2) { looks.push(look(p, before)); before = Buffer.from(p); } }
   const times = looks.map((_, i) => i / FPS), seconds = rows.map((r) => (r.at - began) / 1000);
   let k = 0;
   const near = times.map((t) => { while (k < rows.length - 1 && seconds[k + 1] <= t) k++; return rows[k]; }), scene = (i: number) => near[i].scene;
@@ -124,6 +145,7 @@ export async function faults(file: string, rows: Row[], marks: number[]): Promis
     if (!excused && looks[i].change > 9 && looks[i].change > usual * 4 + 4) list.push({ what: 'sudden change', from: times[i], to: times[i] + 1 / FPS, how: Math.min(3, looks[i].change / 14), note: `${(looks[i].change / Math.max(usual, 0.1)).toFixed(0)} times the usual change between two pictures` });
   }
 
+  list.push(...burnt(white, (t) => { let n = 0, m = rows.length - 1; while (n < m) { const c = (n + m + 1) >> 1; if (seconds[c] <= t) n = c; else m = c - 1; } return rows[n]; }, (tick) => { for (let n = tick - first - 12; n <= tick - first + 6; n++) if ((marks[n] ?? 0) & 4) return true; return false; }));
   list.push(...stretches('player hidden', 1, seconds, (i) => (rows[i].hidden ? 2.5 : 0), () => 'something stands between the camera and the player'));
   list.push(...stretches('camera in a wall', 0.35, seconds, (i) => (rows[i].wall && !rows[i].scene ? 3 : 0), (i) => `at ${rows[i].eye.map((v) => v.toFixed(1)).join(', ')}`));
   list.push(...stretches('empty fight', 2, marks.map((_, i) => i / 30), (i) => ((marks[i] & 3) === 3 ? 1.5 : 0), () => 'a fight with nobody alive within 30 m'));

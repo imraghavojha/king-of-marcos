@@ -1,6 +1,7 @@
 import { TICK_DT, TICK_RATE } from '../../shared/constants.ts';
 import { Col, GONE, POS_SCALE, predictRow, ROW, RowTable, writeSoldier, yawDiff, type Channel, type StatePacket } from '../../shared/codec.ts';
-import { inOtherHands } from '../../shared/movement.ts';
+import { G } from '../../shared/bodies.ts';
+import { inOtherHands, JUMPS } from '../../shared/movement.ts';
 import type { PlayerId, PlayerState, SimEvent, Snapshot, SoldierView, VehicleState, Vec3 } from '../../shared/types.ts';
 
 const TICK_MS = TICK_DT * 1000;
@@ -17,8 +18,8 @@ const SAMPLES = 90;
 export type Carries = (p: PlayerState, at: Vec3, from: number, to: number) => Vec3 | null;
 /** The ground under a place, from `y` down. */
 export type Floor = (x: number, y: number, z: number) => number;
-/** What pulls a player down each second, see stepPlayer. */
-const PULL = 18;
+/** What pulls a player down each second, see stepMovement: in a jump of his own, and in any other fall. */
+const PULL = JUMPS, FALLS = G;
 type Body = { id: number; position: Vec3; velocity: Vec3 };
 
 function emptyView(capacity: number): SoldierView {
@@ -89,10 +90,11 @@ export class Playout {
 
   /** In the air he does not hang there until his line is back: he has gone up or down as far as he would, and no further than the ground. */
   private fall(p: PlayerState, ticks: number) {
-    if (p.stance !== 'air' || p.vehicle !== null || p.stunt || !this.floor) return;
+    if ((p.stance !== 'air' && !(p.floored && p.velocity[1])) || p.vehicle !== null || p.stunt || !this.floor) return;
     const [x, y, z] = p.position, floor = Math.min(y, this.floor(x, y, z));
     let v = p.velocity[1], h = y;
-    for (let i = 0; i < ticks && (h > floor || v > 0); i++) { v -= PULL / TICK_RATE; h = Math.max(floor, h + v / TICK_RATE); }
+    const leaps = p.motion ? p.motion.leap ?? 0 : v > 0 ? ticks : 0;
+    for (let i = 0; i < ticks && (h > floor || v > 0); i++) { v -= (i < leaps && !p.floored ? PULL : FALLS) / TICK_RATE; h = Math.max(floor, h + v / TICK_RATE); }
     p.position[1] = h;
     p.velocity = [p.velocity[0], h > floor ? v : 0, p.velocity[2]];
   }

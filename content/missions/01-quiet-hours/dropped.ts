@@ -43,7 +43,9 @@ export const CONE: [number, number] = [3589.8, -345.4];
 /** Two who hammer on the shutter, at its two ends: whoever runs there never covers them with their own back. */
 export const BANG: Vec3[] = [front4(-1, -5), front4(-1.05, 0.9)];
 /** Somebody who got theirs to run drives off without looking back, and as far as the torches at the edge. */
-const GETAWAY: Vec3[] = [[3620, GROUND, -361], [3633, GROUND, -352], [3637, GROUND, -336]];
+// Start one bay edge further left, already facing into the open lane.
+export const DEPARTURE: Vec3 = [3607.8, GROUND, -367.7], DEPARTURE_YAW = 0.48 - Math.PI;
+export const GETAWAY: Vec3[] = [[3620, GROUND, -361], [3633, GROUND, -352], [3637, GROUND, -336]];
 /** Where the water comes out of the ground when the wing has fallen. */
 export const PIPE: Vec3 = court(6.5, MOUTH - 3.2, -0.6);
 
@@ -124,7 +126,7 @@ export function dress(c: C) {
   // Its rider lies somewhere. It lets nobody come close, unless somebody is patient or quick.
   c.act({ vehicle: 'horse', at: [HORSE[0][0], world.groundHeight(HORSE[0][0], HORSE[0][2], GROUND + 0.7), HORSE[0][2]], yaw: 0.3, tag: 'loose' });
   c.act({ piece: 'things', do: 'start', in: 0 });
-  c.act({ vehicle: 'suburban', at: [3608.6, world.groundHeight(3608.6, -368.4, GROUND + 0.7), -368.4], yaw: 0.45 - Math.PI, tag: 'left/away' });
+  c.act({ vehicle: 'suburban', at: [DEPARTURE[0], world.groundHeight(DEPARTURE[0], DEPARTURE[2], GROUND + 0.7), DEPARTURE[2]], yaw: DEPARTURE_YAW, tag: 'left/away' });
   BANG.forEach((at, i) => c.act({ person: 'bang' + i, kind: 'neighbour', at, hideAt: IN['bang' + i] }));
   c.act({ person: 'drags', kind: 'neighbour', at: [3590.8, GROUND, -355.4], hideAt: OUT.drags });
   c.act({ person: 'starter', kind: 'neighbour', at: STARTER, hideAt: OUT.starter });

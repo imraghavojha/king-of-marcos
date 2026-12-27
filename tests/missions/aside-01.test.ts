@@ -96,3 +96,44 @@ test('a turn of the camera cannot push a runner into either narrow passage wall'
     assert.ok(Math.hypot(p[0] - x, p[2] - z) <= 0.11, 'pushed off the walking route at ' + x);
   }
 });
+
+test('the pair from the pool clears the lane before turning alongside the runners', async () => {
+  const { crossingPace, crossingSide } = await import('../../content/missions/01-quiet-hours/riders.ts');
+  const { WAYS, RIDE } = await import('../../content/missions/01-quiet-hours/places.ts');
+  const { on } = await import('../../src/sim/mover.ts');
+  // Positions in the act-run seed 1 recording, every 0.2 s from tick 1681. The pair sets out at 1611.
+  const street = [[3587.7, -341.3], [3587.7, -342], [3587.6, -342.6], [3587.6, -343.3], [3587.6, -343.9], [3587.5, -344.6],
+    [3587.5, -345.2], [3587.7, -345.4], [3587.8, -345.8], [3587.9, -346.3], [3587.9, -346.8], [3587.9, -347.5],
+    [3587.8, -348.1], [3587.8, -348.7], [3587.8, -349.4]];
+  for (const second of [false, true]) {
+    const name = 'gardenCorner';
+    for (const [i, [x, z]] of street.entries()) {
+      const s = (second ? 0 : 4.2) + crossingPace(name) * (70 + 6 * i) / 30;
+      const p = on(WAYS[name], s, crossingSide(name, s, second));
+      for (const fore of [-1.12, 0, 1.32]) assert.ok(Math.hypot(x - p.x + Math.sin(p.yaw) * fore, z - p.z + Math.cos(p.yaw) * fore) > 1.5);
+    }
+  }
+  assert.equal(crossingPace('eastCorner'), RIDE);
+});
+
+test('the runner coming out of the car row checks a stride before the turn', async () => {
+  const { WAYS } = await import('../../content/missions/01-quiet-hours/crowd.ts');
+  const n = RUNNERS.findIndex((r) => r.way === 'left' && r.step === 'lot' && r.lane === 0.4), r = RUNNERS[n];
+  const path = WAYS.left, t = r.from + Math.hypot(path[1][0] - path[0][0], path[1][1] - path[0][1]) / r.speed;
+  const pace = (s: number) => {
+    const a = runner(n, s)!.at, b = runner(n, s + 1 / 30)!.at;
+    return 30 * Math.hypot(a[0] - b[0], a[2] - b[2]);
+  };
+  assert.ok(pace(t - 1 / 30) < pace(t - 1) * 0.95);
+  assert.ok(pace(t + 0.8) > pace(t));
+});
+
+test('the low front catches a runner from behind but never tows one who outruns it', async () => {
+  const { wingKick } = await import('../../content/missions/01-quiet-hours/run.ts');
+  // In the lot the player is already running away at nearly 4 m/s.
+  const caught = wingKick(9.4, 0, -1, [0.65, 0, -3.97]);
+  assert.ok(caught > 4 && caught < 9.4 - 3.97);
+  assert.ok(wingKick(9.4, 0, -1, [0, 0, -6.5]) < 3.4);
+  assert.equal(wingKick(9.4, 0, -1, [0, 0, -10]), 0);
+  assert.equal(wingKick(9.4, 0, -1, [-4, 0, -3.97]), caught);
+});

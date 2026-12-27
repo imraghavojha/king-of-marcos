@@ -31,10 +31,15 @@ const CROWD = 60, RING = 12, CLOSE = 5.5;
 const val = (c: C, key: string) => c.counters[key] ?? 0;
 const has = (c: C, key: string) => c.counters[key] !== undefined;
 const round = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-/** `r` metres before the muzzle when the hoist has run for `t` seconds. Negative: behind the breech. */
-export const before = (t: number, r: number): Vec3 => { const y = barrel(t); return [GX - Math.sin(y) * r, GY, GZ - Math.cos(y) * r]; };
-/** The chalk line on the grass, thirteen metres from the gun, and how high the grass is there after every second of the hoist. */
 export const CHALK = 13;
+/** The chalk passes on the gun side of the tree between wagons and camp.
+ * Keep the muzzle bearing, easing back onto the circle at both ends. */
+export function before(t: number, r: number): Vec3 {
+  const y = barrel(t), offset = Math.abs(t - 15.4);
+  if (r === CHALK && offset < 1.5) r -= 0.5 * (1 + Math.cos(offset * Math.PI / 1.5));
+  return [GX - Math.sin(y) * r, GY, GZ - Math.cos(y) * r];
+}
+/** Grass height after each second of the hoist. */
 const GRASS = [15.28, 15.25, 15.23, 15.22, 15.2, 15.18, 15.15, 15.12, 15.09, 15.06, 15.06, 15.06, 15.06, 15.06, 15.07, 15.16, 15.31, 15.47, 15.65, 15.84, 16.02, 16.21, 16.21, 16.21, 16.21, 16.21, 16.26, 16.32, 16.38, 16.42, 16.46, 16.49, 16.5];
 export const chalk = (t: number): Vec3 => { const k = Math.min(GRASS.length - 2, Math.floor(t)), [x, , z] = before(t, CHALK); return [x, GRASS[k] + (GRASS[k + 1] - GRASS[k]) * Math.min(1, t - k), z]; };
 /** Radians beside the barrel's line, and metres from the gun. */
@@ -161,7 +166,7 @@ export function way(c: C) {
   if (!has(c, 'way/on')) { master(c, undefined, -1); return; }
 
   // Nobody in the line: it is the place they look at.
-  const them = who ? who.position : before(t + 0.4, 13);
+  const them = who ? who.position : before(t + 0.4, CHALK);
   if (who) n['way/walked'] = val(c, 'way/walked') + 1;
   // They would all like to see it. If the chain stands still, one of them starts it.
   const hoist = c.prop('hoist');
