@@ -1,0 +1,10 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+skips  tests/stage/stage.test.ts: 06-home-court is made of acts now, the objectives this test stands in are gone (4)
+skips  tests/stage/stage.test.ts: 09-top-down is made of acts now, the objectives this test stands in are gone (3)
+skips  tests/stage/stage.test.ts: 05-still-water is made of acts now, the objectives this test stands in are gone (1)
+skips  tests/stage/stage.test.ts: 12-quiet-floor is made of acts now, the objectives this test stands in are gone (2)
+skips  tests/stage/stage.test.ts: 11-last-mile is made of acts now, the objectives this test stands in are gone (1)
+skips  tests/render/lean-all.test.ts: not built here: lean/men.json, lean/men.bin (16)
+
+slowest: tests/stage/stones-13.test.ts 105.0 s, tests/stage/venues.test.ts 91.7 s, tests/client/wear.test.ts 60.0 s, tests/stage/stage.test.ts 55.3 s, tests/stage/things.test.ts 50.3 s, tests/stage/rubble-13.test.ts 33.7 s
+66 files: 387 pass, 0 fail, 27 skip, in 155 s with 4 at once
