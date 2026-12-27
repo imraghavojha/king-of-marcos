@@ -606,6 +606,14 @@ export class Animator {
     set(FACE.browsUp, Math.max(this.quirk, 0) + lookAt + clamp(this.eyeY * 1.4, 0, 0.3)); set(FACE.browsDown, Math.max(-this.quirk, 0) + aim * 0.6); set(FACE.worry, pain * 0.4 + (s.safe ? 0 : 0.18) + this.tired * 0.12); set(FACE.squint, aim + this.tired * 0.10); set(FACE.wide, s.safe || p.aiming ? 0 : 0.2);
     set(FACE.jaw, smooth(4.5, 7, speed) * 0.28); set(FACE.stretch, 0); set(FACE.round, 0); set(FACE.press, Math.max(0, -this.quirk) * 0.5 + aim * 0.4); set(FACE.part, (0.05 + 0.05 * Math.sin(this.time * 1.6)) * this.still);
   }
+  /** Where the sling or holster sits on the current pose, in body space. */
+  sling(hold: Hold, at: Flat, turn: Flat) {
+    const { pose } = this, hip = hold.kind === 'short' || hold.kind === 'hand', b = hip ? B.pelvis : B.chest;
+    qeuler(turn, 0, hip ? 0 : 0.5, hip ? -1.45 : -0.95, hip ? 0 : 1.35);
+    qmul(turn, 0, pose.q, b * 4, turn, 0);
+    rotate(at, 0, pose.q, b * 4, hip ? 0.24 : 0.02, hip ? 0.05 : 0.16, hip ? 0 : hold.kind === 'pole' ? 0.2 : 0.21);
+    for (let k = 0; k < 3; k++) at[k] += pose.p[b * 3 + k];
+  }
   /** Has the gun in his hands rather than on his back. */
   get armed() { return this.stow < 0.6; }
   private headYaw() { rotate(v0, 0, this.pose.q, B.head * 4, 0, 0, -1); return Math.atan2(-v0[0], -v0[2]); }
@@ -843,8 +851,9 @@ export class Animator {
     // With both hands needed elsewhere, a long gun goes on its sling across the back and a small one to the hip.
     const away = ((this.stunt !== null || this.towed) && this.gunOut < 0.5) || mode === 'ladder' || (mode === 'mantle' && !(this.vaults.on && !this.vaults.climbs)) || mode === 'swim' || mode === 'revive' || this.calm > 0.3 || ((mode === 'drive' || mode === 'ride') && !p.aiming && this.sinceShot > 1.5) ? 1 : 0; this.stow = ease(this.stow, away, away ? 14 : 10, dt);
     if (this.stow > 0.01) {
-      const hip = hold.kind === 'short' || hold.kind === 'hand', b = hip ? B.pelvis : B.chest; qeuler(q0, 0, hip ? 0 : 0.5, hip ? -1.45 : -0.95, hip ? 0 : 1.35); qmul(q0, 0, pose.q, b * 4, q0, 0); qblend(gunQ, 0, gunQ, 0, q0, 0, this.stow);
-      rotate(v0, 0, pose.q, b * 4, hip ? 0.24 : 0.02, hip ? 0.05 : 0.16, hip ? 0.0 : hold.kind === 'pole' ? 0.2 : 0.21); for (let k = 0; k < 3; k++) gun[k] = mix(gun[k], pose.p[b * 3 + k] + v0[k], this.stow);
+      this.sling(hold, v0, q0);
+      qblend(gunQ, 0, gunQ, 0, q0, 0, this.stow);
+      for (let k = 0; k < 3; k++) gun[k] = mix(gun[k], v0[k], this.stow);
     }
     // Over an edge with one hand on it, the other one keeps the gun by its grip and carries it over. From where it was drawn last, so that it does not leap when the clip changes.
     const keeps = this.vaults.on && !this.vaults.climbs && !p.unarmed && !lefty; this.overs = keeps ? Math.min(1, this.overs + dt / 0.2) : ease(this.overs, 0, 9, dt); if (this.overs < 0.004) this.overs = 0;

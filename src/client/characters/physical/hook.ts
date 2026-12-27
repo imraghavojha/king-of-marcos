@@ -11,6 +11,7 @@ import { surface } from '../../core/surface.ts';
 import { footing, newFooting } from '../../../shared/footing.ts';
 import type { Animator, Shown } from '../players/animator.ts';
 import { B, BONES } from '../players/data.ts';
+import { HOLDS } from '../players/holds.ts';
 import { Flight } from './flight.ts';
 import { apart } from './body.ts';
 import { clamp, qblend, qeuler, qinvmul, qmul, rotate, wrap } from '../players/maths.ts';
@@ -128,12 +129,42 @@ export class Hook {
     if (this.slides) return; /* down a slope, and in the air over one, his feet are lower than he is, and in no ground */ let low = 0.04; const { p } = a.pose; for (let i = 0; i < 28; i++) low = Math.min(low, p[i * 3 + 1]); if (low < 0.04) { root[1] += (0.04 - low) * Math.min(1, this.fade * 6); this.rig.solve(a.pose); } }
 
   /** After the animator, before anything is hung on the hands. Changes his pose and the gun's mount. */
-  update(dt: number, ctx: ClientContext, a: Animator, s: Shown, mount: Object3D) {
+  update(dt: number, ctx: ClientContext, a: Animator, s: Shown, mount: Object3D, frame?: Object3D) {
     this.firing = Math.max(0, this.firing - dt);
     a.flesh = this.awake && !!this.body?.busy; // then the body keeps its own balance and the legs do not correct it, see mass.ts
     this.play(dt, ctx, a, s, mount); if (this.body && dt > 0 && falling(ctx)) this.bed(dt, ctx, a, s, mount);
+    const p = s.state;
+    if (!ctx.film?.active && !p.unarmed && (this.body?.busy || this.flight.active || this.recovery.active ||
+        this.fade > 0 || s.recovering || p.floored || p.stunt?.kind === 'skid')) this.attach(a, s, mount, frame);
     this.seen.set(a.pose.local);
   }
+  /** The animated skeleton no longer carries him. Use the last pose, including
+   * floor contact, and the actual drawing frame as he steps back onto a deck. */
+  private attach(a: Animator, s: Shown, mount: Object3D, frame?: Object3D) {
+    const { weapon } = s.state;
+    if (frame) frame.quaternion.toArray(Y);
+    else { Y[0] = Y[2] = 0; Y[1] = Math.sin(a.yaw / 2); Y[3] = Math.cos(a.yaw / 2); }
+    if (!a.armed) {
+      a.sling(HOLDS[weapon], gunP, gunQ);
+      qmul(q, 0, Y, 0, gunQ, 0);
+      mount.quaternion.fromArray(q);
+    } else {
+      // Keep the direction of fire and the existing grip. When his wrist
+      // has left the animated grip, bring that socket to the drawn wrist.
+      for (let k = 0; k < 3; k++) gunP[k] = a.pose.p[B.handR * 3 + k];
+    }
+    rotate(v, 0, Y, 0, gunP[0], gunP[1], gunP[2]);
+    const at = this.attachment.fromArray(v);
+    if (frame) at.add(frame.position);
+    else { at.x += s.position[0]; at.y += s.position[1]; at.z += s.position[2]; }
+    if (a.armed) {
+      at.sub(this.wrist.fromArray(this.rig.grips[weapon].main.R.p).applyQuaternion(mount.quaternion));
+      if (at.distanceToSquared(mount.position) <= 0.04 ** 2) return;
+    }
+    mount.position.copy(at);
+  }
+  private readonly attachment = new Vector3();
+  private readonly wrist = new Vector3();
   /** Every joint as it was drawn last. */ private readonly seen = new Float32Array(BONES * 4);
   /** Who has just been thrown lets go of the gun no faster than any other joint of his turns. */
   private slows(a: Animator, mount: Object3D) {
