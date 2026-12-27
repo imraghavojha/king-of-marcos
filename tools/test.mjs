@@ -12,7 +12,7 @@ const ALONE = ['tests/net/server.test.ts'];
 const named = process.argv.slice(2);
 const all = named.length ? named : globSync(['tests/**/*.test.ts', 'src/**/*.test.ts']).sort();
 const run = (files) =>
-  !files.length || spawnSync(process.execPath, ['--test', ...(process.platform === 'darwin' ? ['--test-concurrency=2'] : []), '--experimental-strip-types', '--no-warnings', ...files], { stdio: 'inherit' }).status === 0;
+  !files.length || spawnSync(process.execPath, ['--test', '--import', './tests/fixtures/legacy-speed.mjs', ...(process.platform === 'darwin' ? ['--test-concurrency=2'] : []), '--experimental-strip-types', '--no-warnings', ...files], { stdio: 'inherit' }).status === 0;
 const alone = run(all.filter((f) => ALONE.includes(f)));
 const load = loadavg()[0];
 const rest = run(all.filter((f) => !ALONE.includes(f)));

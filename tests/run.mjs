@@ -83,7 +83,7 @@ let types = null;
 const one = async () => {
   for (let job; (job = todo.shift()); ) {
     const { f, part } = job, whole = part === '0/1', env = { ...(!whole && { TEST_PART: part }), ...(reverse && { TEST_REVERSE: '1' }) };
-    const r = read(f, await run(process.execPath, ['--test', ...(reverse || !whole ? ['--import', './tests/order.mjs'] : []), '--test-reporter=tap', '--experimental-strip-types', '--no-warnings', ...(f.includes(' ') ? ['--experimental-test-isolation=none'] : []), ...f.split(' ')], env));
+    const r = read(f, await run(process.execPath, ['--test', '--import', './tests/fixtures/legacy-speed.mjs', ...(reverse || !whole ? ['--import', './tests/order.mjs'] : []), '--test-reporter=tap', '--experimental-strip-types', '--no-warnings', ...(f.includes(' ') ? ['--experimental-test-isolation=none'] : []), ...f.split(' ')], env));
     if (r.failed.length && ALONE.includes(f) && !again.includes(job)) { again.push(job); continue; }
     const all = results.get(f);
     if (all) { all.seconds += r.seconds; all.pass += r.pass; all.failed.push(...r.failed); all.skipped.push(...r.skipped); } else results.set(f, r);
