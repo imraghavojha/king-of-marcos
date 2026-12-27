@@ -1,3 +1,4 @@
+import { backCentre, backHalf, chairPanel } from '../../shared/supper-chair.ts';
 // Parts that are visible but have no body of their own in strip-tapo and the supper scene.
 // Only the lens asks for them. A seat must not turn into a wall for its occupant.
 import type { Vec3 } from '../../shared/types.ts';
@@ -40,7 +41,7 @@ function oak(t: Table) {
   return q;
 }
 const fallen = tippedTables(1).map(oak);
-const seats: Board[] = [board(room(-1.54, -1.79, 1.35), yaw, 0, [0.625, 1.05, 0.105], 74)];
+const seats: Board[] = [board(room(-1.54, -1.79, backCentre), yaw, 0, [0.625, backHalf, 0.105], chairPanel)];
 for (const [id, x, d] of [
   [17, -2.71, -7.09],
   [18, -0.39, -7.09],

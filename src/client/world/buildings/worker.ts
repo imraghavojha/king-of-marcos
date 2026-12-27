@@ -1,3 +1,5 @@
+import { lowerBack } from './supper-chair.ts';
+import { chairPanel } from '../../../shared/supper-chair.ts';
 import { loadCityTile } from '../../../shared/city-load.ts';
 import { releaseBytes } from '../../core/bytes.ts';
 import type { TierName, Vec3 } from '../../../shared/types.ts';
@@ -88,6 +90,10 @@ export function answer(ask: Exclude<Ask, { kind: 'panels' | 'dress' }>): Omit<Ex
     const inside = ask.kind === 'near' && ask.around, low = ask.kind === 'near' && ask.low;
     if (!cached || (ask.kind !== 'far' && !cached.near)) heroes.set(slug, readMeshes(data, ask.kind === 'far' ? true : inside ? false : 'exterior', low));
     else if (inside && !cached.inside) Object.assign(cached, readMeshes(data, 'interior', low));
+    if (slug === 'strip-tapo' && inside) {
+      const m = heroes.get(slug)?.inside;
+      if (m) lowerBack(m.position, m.index, m.ranges[chairPanel * 2], m.ranges[chairPanel * 2 + 1]);
+    }
     if (slug === 'jc-kellam' && inside) {
       const m = heroes.get(slug)?.inside;
       if (m) for (const panel of landingSlabs) clearLanding(m.position, m.index, m.ranges[panel * 2], m.ranges[panel * 2 + 1], panel);

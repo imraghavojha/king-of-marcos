@@ -16,11 +16,12 @@ function hall() {
 
 test('the camera sees the back of the high seat above the low seat panel, until it breaks', () => {
   const w = hall(),
-    at = room(-1.54, -1.79, 1.8),
+    at = room(-1.54, -1.79, 1.08),
     d: Vec3 = [Math.sin(yaw), 0, Math.cos(yaw)];
   const from = at.map((v, i) => v - d[i] * 0.8) as Vec3;
   assert.ok(Math.abs(solidRay(w, from, d, 1.2, true) - 0.695) < 0.001);
   assert.equal(solidRay(w, from, d, 1.2), 1.2);
+  assert.equal(solidRay(w, [from[0], from[1]+0.3, from[2]], d, 1.2, true), 1.2);
   w.active = (i) => i !== 74;
   assert.equal(solidRay(w, from, d, 1.2, true), 1.2);
 });
