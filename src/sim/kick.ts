@@ -26,6 +26,10 @@ const PUSH = 12,
   KEEP = 2;
 const FLYING = 1,
   LYING = 2;
+/** He falls as everything falls. From 2.25 m he no longer slides on where he lands, 4 m kill him: the same heights as before, only the speeds are those of 9.81. */
+const FALLS = 9.81,
+  SLIDES = 6.6,
+  KILLS = 8.9;
 
 /** Not everybody can be kicked off his feet. */
 function steadfast(g: Game, i: number) {
@@ -261,12 +265,12 @@ export function flying(g: Game, i: number) {
       if (speed > 0.05) witness(g, i, a.vx[i] / speed, a.vz[i] / speed);
     }
   }
-  a.vy[i] -= 0.6;
+  a.vy[i] -= FALLS / 30;
   const y = b.y[i] + a.vy[i] / 30,
     down = y <= floor;
   b.y[i] = down ? floor : y;
-  // Friction on a floor, much less down a flight of stairs, almost none in the air.
-  const drag = over ? 0.96 : floor < before - 0.02 ? 0.92 : 0.79;
+  // Friction on a floor, much less down a flight of stairs, none over a drop: he keeps what the blow gave him.
+  const drag = over ? 1 : floor < before - 0.02 ? 0.92 : 0.79;
   a.vx[i] *= drag;
   a.vz[i] *= drag;
   if (!down && ticks < 240) return true;
@@ -275,9 +279,9 @@ export function flying(g: Game, i: number) {
     wet = w.waterHeight(b.x[i], b.z[i]) - floor > 0.8;
   a.vy[i] = 0;
   a.falling[i] = 0;
-  if (hard > -9 && speed * drag > 0.9 && ticks < 240) return true;
+  if (hard > -SLIDES && speed * drag > 0.9 && ticks < 240) return true;
   if (depth > 1.5) tumble(g, i, 'landed', a.thrownRoot[i] - 1);
-  const dead = !wet && hard < -12,
+  const dead = !wet && hard < -KILLS,
     hurt = !wet && depth >= DEEP;
   if (dead || hurt || a.doomed[i]) wound(g, i, dead ? 150 : a.doomed[i] ? a.hp[i] : 70, [0, -4, 0], dead || hurt ? 'fall' : 'melee');
   a.doomed[i] = 0;

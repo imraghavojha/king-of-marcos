@@ -25,6 +25,12 @@ test('14: the tower on the roof stays on its watch, also when something has woke
   a.passive[i] = 0;
   run(6);
   assert.ok(Math.hypot(v.x[i] - was[0], v.z[i] - was[1]) < 0.3, `it has rolled ${Math.hypot(v.x[i] - was[0], v.z[i] - was[1]).toFixed(1)} m`);
+  // Hitting a different target used to release the tower to chase the player.
+  g.s.counters['gun/hits'] = g.s.time;
+  a.passive[i] = 0;
+  a.hp[i]--;
+  run(18);
+  assert.ok(Math.hypot(v.x[i] - was[0], v.z[i] - was[1]) < 0.3, 'the watch stays on the roof after the shot');
 });
 
 const PLANTS = 'assets/built/vegetation/';

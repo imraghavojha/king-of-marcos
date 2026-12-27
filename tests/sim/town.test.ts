@@ -648,7 +648,7 @@ test('a rest is a checkpoint, and none is saved in mid-air', () => {
   g.s.checkpoint = true;
   g.tick();
   assert.ok(g.s.checkpoint, 'it waits');
-  run(g, 90);
+  run(g, 130); // twelve metres take him 1.6 seconds now, and then he lies and gets up
   assert.ok(!g.s.checkpoint);
   g.restore();
   assert.ok(g.s.players[0].position[1] < 1, 'and saved on the ground');

@@ -43,6 +43,8 @@ export const slant = (room: number, length: number, flat: number) => (flat < 1e-
 
 /** Metres from the middle of him to a barrel before him, coat and all; and how far before the grip a barrel begins: nearer there is his fist. */ const BREAST = 0.17, PALM = 0.16;
 
+/** Metres from the middle of a thigh to a barrel beside it. */ export const THIGH = 0.11;
+
 export class Clear {
   /** With ?clear=0 he does as he did before, for comparing. */ off = false;
   /** On a floor that drives he is worked out in the frame of the floor: the world his walls are asked in, and how that floor lies in it just now, as a Matrix4 has it. The friends are told in his frame. */ floor: { world: World; e: ArrayLike<number> } | null = null;
@@ -112,15 +114,15 @@ export class Clear {
   }
   /**
    * A gun that gives way is drawn back and stood up, while he himself leans to the wall: then the barrel would go through his own chest. It is put `BREAST` metres from the line between his hips `a` and his head `b`
-   * (joints in `p`), the shortest way out, and rather to the side of the hand that holds it. All in his own frame; `on` is how much it gives way just now, 0 to 1.
+   * (joints in `p`), the shortest way out, and rather to the side of the hand that holds it. All in his own frame; `on` is how much it gives way just now, 0 to 1. A gun that is lowered lies along his thigh instead: the same with hip, knee and `THIGH` for `breadth`.
    */
-  static apart(gun: Vec3 | Flat, q: ArrayLike<number>, p: ArrayLike<number>, a: number, b: number, length: number, side: number, on: number) {
+  static apart(gun: Vec3 | Flat, q: ArrayLike<number>, p: ArrayLike<number>, a: number, b: number, length: number, side: number, on: number, breadth = BREAST) {
     const [i, j, k, r] = [q[0], q[1], q[2], q[3]], fx = -2 * (i * k + r * j), fy = -2 * (j * k - r * i), fz = -(1 - 2 * (i * i + j * j)), l = length - PALM; if (on < 0.002 || l <= 0) return;
     // The two points where the barrel and his trunk come nearest to each other.
     const ox = gun[0] + fx * PALM - p[a * 3], oy = gun[1] + fy * PALM - p[a * 3 + 1], oz = gun[2] + fz * PALM - p[a * 3 + 2], tx = p[b * 3] - p[a * 3], ty = p[b * 3 + 1] - p[a * 3 + 1], tz = p[b * 3 + 2] - p[a * 3 + 2];
     const tt = tx * tx + ty * ty + tz * tz || 1, ft = fx * tx + fy * ty + fz * tz, fo = fx * ox + fy * oy + fz * oz, to = tx * ox + ty * oy + tz * oz, d = tt - ft * ft; let u = d > 1e-4 ? clamp((ft * to - fo * tt) / d, 0, l) : 0; const v = clamp((to + u * ft) / tt, 0, 1); u = clamp(v * ft - fo, 0, l);
-    const x = ox + fx * u - tx * v, y = oy + fy * u - ty * v, z = oz + fz * u - tz * v, near = Math.hypot(x, y, z); if (near >= BREAST) return;
-    const wx = x + side * 0.04 * (1 - near / BREAST), w = Math.hypot(wx, z) || 1, out = (BREAST - near) * on; gun[0] += wx / w * out; gun[2] += z / w * out;
+    const x = ox + fx * u - tx * v, y = oy + fy * u - ty * v, z = oz + fz * u - tz * v, near = Math.hypot(x, y, z); if (near >= breadth) return;
+    const wx = x + side * 0.04 * (1 - near / breadth), w = Math.hypot(wx, z) || 1, out = (breadth - near) * on; gun[0] += wx / w * out; gun[2] += z / w * out;
   }
   /** Turns a gun about its grip. `gun` and `q` are in his own frame, where he looks along -z turned by nothing; `aside` is the unit direction to the right of the barrel, level. */
   static tip(q: Flat, x: number, z: number, angle: number) { const h = Math.sin(angle / 2), w = Math.cos(angle / 2), a = x * h, c = z * h, [i, j, k, r] = q; q[0] = w * i + a * r - c * j; q[1] = w * j + c * i - a * k; q[2] = w * k + a * j + c * r; q[3] = w * r - a * i - c * k; }

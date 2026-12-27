@@ -5,12 +5,13 @@ import { wound } from './combat.ts';
 import { dread, dreads } from './dread.ts';
 import { looksUp, unmoved } from './glance.ts';
 import type { Game } from './index.ts';
+import { jostle } from './jostle.ts';
 import { topple } from './kick.ts';
 import { inScatter } from './scatter.ts';
 import { anim as A, counter, unit as U, type State } from './state.ts';
 
 // Something large comes down, and everybody near it knows before it strikes (shared/blow.ts). Whoever stands under it looks up, a moment later than
-// his neighbour, and runs aside; one in four stares too long. The others turn their heads, and some point. Then it strikes: it takes whoever is still
+// his neighbour, and runs aside; some hesitate until almost too late. The others turn their heads, and some point. Then it strikes: it takes whoever is still
 // under it, throws over whoever is beside it, and goes through the knees of all the others. A second or two later they are back at what they did.
 //
 // No mission writes anything for this. Men with a pose are led by glance.ts, which puts them back; whoever fights is led here, from army.ts, and only
@@ -81,7 +82,7 @@ function warned(g: Game, b: Blow) {
   let told = 0, points = 0;
   for (const { i, d, push, under } of near) {
     if (told >= MOST) break;
-    const h = hash(v.id[i], b.hit), slow = h % 4 === 0, late = 4 + (h >>> 4) % 9 + Math.round(d * 0.6) , left = b.hit - now;
+    const h = hash(v.id[i], b.hit), left = b.hit - now, late = 4 + (h >>> 4) % 9 + Math.round(d * 0.6);
     if (late >= left - 3) continue;
     // Behind a wall one hears it when it strikes, and not before.
     const eyes = (o: Vec3, up: number) => g.world.covered(o[0], o[1] + up, o[2], v.x[i], v.y[i] + 1.6, v.z[i]);
@@ -91,7 +92,8 @@ function warned(g: Game, b: Blow) {
     if (shows) points++;
     const far = under ? away(b, v.x[i], v.z[i], push) : 0;
     if (v.pose[i]) {
-      if (looksUp(g, i, b.at, late, b.hit, shows, under && !slow ? { x: push[0], z: push[1], far } : undefined)) told++;
+      const notice = under && h % 4 === 0 ? Math.max(late, left - 10 - (h >>> 4) % 8) : late;
+      if (looksUp(g, i, b.at, notice, b.hit, shows, under ? { x: push[0], z: push[1], far } : undefined)) told++;
       continue;
     }
     if (a.passive[i] || a.stun[i]) continue;
@@ -99,7 +101,7 @@ function warned(g: Game, b: Blow) {
     const busy = a.wind[i] || a.special[i] || a.press[i] || a.cast[i] || a.panic[i] || a.rage[i] || s.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < 7);
     if (!under && (busy || (h >>> 12) % 3 === 0)) continue;
     s.heeds = [...(s.heeds ?? []).filter((o) => o.slot !== i), {
-      id: v.id[i], slot: i, what: under && !slow ? 'runs' : shows ? 'points' : 'stares', from: now + late, to: under ? b.hit + 10 + (h >>> 7) % 12 : Math.min(b.hit + 8, now + late + 22 + (h >>> 7) % 20), hit: b.hit,
+      id: v.id[i], slot: i, what: under ? 'runs' : shows ? 'points' : 'stares', from: now + late, to: under ? b.hit + 10 + (h >>> 7) % 12 : Math.min(b.hit + 8, now + late + 22 + (h >>> 7) % 20), hit: b.hit,
       sx: b.at[0], sz: b.at[2], tx: v.x[i] + push[0] * far, tz: v.z[i] + push[1] * far,
     }];
     told++;
@@ -132,8 +134,16 @@ export function heeding(g: Game, i: number) {
   a.wind[i] = a.special[i] = a.press[i] = a.pressKind[i] = a.cast[i] = a.coast[i] = 0;
   const looks = (x: number, z: number, k: number) => { v.yaw[i] = wrap(v.yaw[i] + wrap(Math.atan2(v.x[i] - x, v.z[i] - z) - v.yaw[i]) * k); }, t = now - h.from;
   if (h.what === 'runs') {
+    // The last to understand watches first, but still tries to escape.
+    const own = hash(h.id, h.hit), go = own % 4 ? h.from : Math.max(h.from, h.hit - 5 - (own >>> 4) % 8);
+    if (now < go) {
+      looks(h.sx, h.sz, 0.2);
+      v.anim[i] = A.spot;
+      v.phase[i] = 0.5;
+      return true;
+    }
     const dx = h.tx - v.x[i], dz = h.tz - v.z[i];
-    if (Math.hypot(dx, dz) > 0.25 && steps(g, i, h.tx, h.tz, Math.min(RUN, 0.06 + t * 0.02))) {
+    if (Math.hypot(dx, dz) > 0.25 && steps(g, i, h.tx, h.tz, Math.min(RUN, 0.06 + (now - go) * 0.02))) {
       looks(h.tx, h.tz, 0.45);
       v.anim[i] = A.flee;
       v.phase[i] = (now * 0.052 + h.id * 0.37) % 1;
@@ -203,6 +213,16 @@ function struck(g: Game, b: Blow) {
 /** Whoever is beside it goes over, and it goes through the knees of all the others. */
 function shaken(g: Game, b: Blow) {
   const s = g.s, a = s.army, v = a.view, c = g.world.course!, now = s.time, taken = new Set(((s as State & { shock?: { slot: number }[] }).shock ?? []).map((m) => m.slot));
+  // The existing body solver checks walls, drops, immunity and repeated pushes.
+  // A light stagger leaves both the trigger and the sights live. Moving floors
+  // already give their own jolt in heave.ts.
+  for (const player of s.players) {
+    const at = player.position;
+    feels(b, at, now, c.under(at, now), g.world, felt);
+    if (felt.kind !== 'above' || felt.force < 0.5 || felt.d > 6) continue;
+    const speed = (1.1 + felt.force) * (0.92 + hash(player.id, b.hit) % 17 / 100);
+    jostle(g, player, { cause: 'floor', x: felt.push[0] * speed, z: felt.push[1] * speed, light: true, at: b.at });
+  }
   for (let i = 0; i < v.count; i++) {
     if (v.pose[i] || a.passive[i] || a.aboard[i] || taken.has(i) || apart(g, i) || Math.hypot(v.x[i] - b.at[0], v.z[i] - b.at[2]) > b.reach + b.radius) continue;
     const p: Vec3 = [v.x[i], v.y[i], v.z[i]];

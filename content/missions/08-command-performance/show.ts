@@ -11,6 +11,7 @@ import { firstRows } from './house.ts';
 import { life } from './life.ts';
 import { call as lineUp } from './call.ts';
 import { drawn, lamp, real, reads, sceneOf, scenes } from './scenes.ts';
+import { restless, turns } from './turns.ts';
 import { dresses, gone, hands, loud, manners, off as goOff, part, played } from './wardrobe.ts';
 import { areas, building, rooms, traps } from './places.ts';
 import { lines } from './lines.ts';
@@ -369,6 +370,10 @@ export function evening(c: C) {
   dying(c);
   falling(c);
   leaves(c);
+  // Alone nobody takes the second one off him. With friends these two acts are as they were.
+  const alone = c.players.length < 2 && ((c.id === 'swords' && real(c)) || c.id === 'bridge');
+  if (alone) turns(c);
+  if (alone || (c.id === 'herald' && fighting(c))) restless(c);
   if (!stopped(c) && ['queue', 'wardrobe', 'call', 'play'].includes(c.id)) {
     perform(c);
     // Only what happens in the hall can end the play. The first shot there gets applause: they think it is part of it.

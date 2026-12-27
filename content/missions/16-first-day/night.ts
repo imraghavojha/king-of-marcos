@@ -5,7 +5,7 @@ import { launch, wound } from '../../../src/sim/combat.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, bays, DARK, FIRES, HILL_FROM, THEIRS, towerLong, towerWays } from './places.ts';
-import { calls, drop, fighting, hush, ladders, most, send, unseen } from './ladders.ts';
+import { calls, clings, lands, drop, fighting, hush, ladders, most, send, unseen } from './ladders.ts';
 import { lines } from './lines.ts';
 
 // The siege. It runs every tick and reads the world. All memory is in the saved counters, so any moment can be restarted.
@@ -205,9 +205,9 @@ function theirWood(c: C) {
   const id = heroId(g.cityIndex, 'quad-grounds'), base = g.world.panelBase(id);
   if (base === undefined) return undefined;
   const panels = setPanels(g.cityIndex, 'quad-grounds', 'wall').filter((p) => g.world.boxes[base + p].panel.surface === 'wood').map((p): [number, number] => [p, g.world.boxes[base + p].panel.center[2]]);
-  // The two handrails on the steps in the middle of the gate.
+  // The two handrails on the steps in the middle of the gate, and the southern one of the stair in the yard: the logs of the gate fly into it. Whoever is thrown that way hung over it on his back and was set on his feet.
   const rails: number[] = [], { boxes } = g.world;
-  for (let i = base; boxes[i]?.b === id && boxes[i].owner === i; i++) { const { kind, center: [x, , z] } = boxes[i].panel; if (kind === 'rail' && Math.hypot(x + 317.8, z - 42.2) < 2) rails.push(i - base); }
+  for (let i = base; boxes[i]?.b === id && boxes[i].owner === i; i++) { const { kind, center: [x, , z] } = boxes[i].panel; if (kind === 'rail' && (Math.hypot(x + 317.8, z - 42.2) < 2 || Math.hypot(x + 323.4, z - 44.1) < 1.5)) rails.push(i - base); }
   return (palisade = { index: g.cityIndex, id, panels, rails });
 }
 /** Their wall stands until it goes. Fire pots burned the walk behind it in the first minute, and with it the only place from which two of the ladders can be reached. */
@@ -260,6 +260,8 @@ export function wall(c: C) {
   towers(c);
   rockets(c);
   palisadeGoes(c);
+  clings(c);
+  lands(c);
   if (!mine) {
     if (mark(c, 'lad/over')) drop(c);
     return;

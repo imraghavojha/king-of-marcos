@@ -70,7 +70,7 @@ export class Steps {
   lands(i: number, ahead: number, aside: number, yaw: number, ground: Ground, floor: number) { const f = this.feet[i]; this.beside(i, f.sx + ahead, f.sz + aside, yaw, 1); this.go(f, this.ax, this.az, yaw, 0.17, 0.04, ground, floor + 0.5); }
   private go(f: Foot, x: number, z: number, yaw: number, took: number, high: number, ground: Ground | null, max: number) {
     f.fx = f.sx; f.fy = f.sy; f.fz = f.sz; f.fyaw = f.syaw; f.tx = x; f.tz = z; f.tyaw = yaw; f.took = took; f.high = high; f.at = 0; f.planted = false;
-    f.ty = ground ? ground.floor(x, z, max) : f.y;
+    f.ty = ground ? ground.floor(x, z, max) : f.y; if (f.ty > max + 1) f.ty = f.y; // a cliff: its top is no place for a foot
   }
 
   /**
@@ -139,6 +139,8 @@ export class Steps {
 
   private edge(mx: number, mz: number, qx: number, qz: number) { const x = qx - mx, z = qz - mz, l = Math.hypot(x, z), k = l > EDGE ? EDGE / l : 1; this.px = mx + x * k; this.pz = mz + z * k; }
 
+  /** See Feet.goesWith: `at` says how far the floor moved at a place. */
+  goesWith(at: (x: number, y: number, z: number) => ArrayLike<number>) { for (const f of this.feet) { const d = at(f.sx, f.sy, f.sz); f.x += d[0]; f.y += d[1]; f.z += d[2]; f.fx += d[0]; f.fy += d[1]; f.fz += d[2]; f.tx += d[0]; f.ty += d[1]; f.tz += d[2]; f.sx += d[0]; f.sy += d[1]; f.sz += d[2]; } }
   private swing(f: Foot, h: number, ground: Ground, floor: number) {
     f.at = Math.min(1, f.at + h / f.took); const t = f.at, u = t * t * (3 - 2 * t);
     f.sx = f.fx + (f.tx - f.fx) * u; f.sz = f.fz + (f.tz - f.fz) * u; f.syaw = f.fyaw + turn(f.tyaw - f.fyaw) * u;
@@ -149,6 +151,6 @@ export class Steps {
       y = Math.max(y, Math.min(under, y + 0.07));
     }
     f.sy = y; f.heel = 0.55 * Math.sin(Math.PI * Math.min(1, t * 1.3)) * (1 - t) * Math.min(1, Math.hypot(f.tx - f.fx, f.tz - f.fz) * 2.5);
-    if (f.at >= 1) { f.planted = true; f.x = f.sx = f.tx; f.z = f.sz = f.tz; f.y = f.sy = ground.floor(f.tx, f.tz, floor + 0.6); f.yaw = f.syaw = f.tyaw; f.heel = 0; }
+    if (f.at >= 1) { f.planted = true; f.x = f.sx = f.tx; f.z = f.sz = f.tz; const on = ground.floor(f.tx, f.tz, floor + 0.6); f.y = f.sy = on > floor + 1.6 ? f.ty : on; f.yaw = f.syaw = f.tyaw; f.heel = 0; }
   }
 }

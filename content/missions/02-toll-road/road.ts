@@ -203,6 +203,8 @@ export function gate(c: C) {
     c.act({ signal: 'chain/off' });
     return;
   }
+  // Whoever has looked under the hood has done it, whether it pulls just then or not. Or the marker stays there, all four stand round the truck, and it cannot drive off.
+  if (counters.steam !== undefined && counters.cooled === undefined) boils(c, v.id);
   // Nobody at the wheel? Somebody who has sat in that burger place for two days will do it, but he leaves it to them first. Not once he has sat there already, or has hung it on himself.
   if (!v.occupants.length && !v.runaway && since(c, 'hooked') > (counters['said/walt'] === undefined && counters['said/waltHooked'] === undefined ? DRIVES : 5) && !v.route) {
     v.route = [[2466, -30.6, -411]];

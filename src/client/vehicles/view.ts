@@ -70,7 +70,7 @@ export class DriveEye {
   private struck(dt: number, v: VehicleState, u: number, w: number): number {
     this.since += dt;
     if (u === this.u && w === this.w) return 0;
-    // The state may be some steps further on. The handbrake takes 15 of 100 in a step, the foot brake a metre a second.
+    // The state may be some steps further on. The foot brake takes up to a metre a second in a step, the handbrake a third of that.
     const steps = Math.max(1, Math.min(4, Math.round(this.since * 30))), lost = Math.abs(this.u) - (Math.sign(u) === Math.sign(this.u) ? Math.abs(u) : -Math.abs(u)), brakes = Math.abs(this.u) * (1 - 0.83 ** steps) + 0.6 * steps, aside = Math.abs(w - this.w);
     this.u = u; this.w = w; this.since = 0;
     const blow = Math.max(lost > brakes + 1 ? lost : 0, aside > 3 * steps ? aside : 0);

@@ -2,7 +2,7 @@ import { BONES, FRAME_WORDS, STORED } from './data.ts';
 import { LEG_WORDS, planted } from '../motion/crowd.wgsl.ts';
 
 /** Words per pose command. See `pose` below for the layout. */
-export const COMMAND_WORDS = 47 + LEG_WORDS;
+export const COMMAND_WORDS = 43 + LEG_WORDS;
 /** Where the words of clear.ts begin; the wall is word 35. */
 export const CLEAR = 36 + LEG_WORDS;
 // The 40-joint chain has high register pressure. Small groups let a nearby crowd occupy more cores.
@@ -169,16 +169,6 @@ fn toward(at: u32, goal: vec3f, dt: f32, most: f32) -> vec3f {
   let last = vec3f(cloth[at].w, cloth[at + 1u].w, cloth[at + 2u].w); let way = (goal - last) * (1.0 - exp(-30.0 * dt)); let next = last + way * min(1.0, most * dt / max(length(way), 0.00001));
   cloth[at].w = next.x; cloth[at + 1u].w = next.y; cloth[at + 2u].w = next.z; return next;
 }
-/** How high the ground is at a place near his feet. rise: how much it rises on the first metre before him, behind him, to his right and to his left. */
-fn groundAt(p: vec3f, rise: vec4f) -> f32 { return max(p.z, 0.0) * rise.y + max(-p.z, 0.0) * rise.x + max(p.x, 0.0) * rise.z + max(-p.x, 0.0) * rise.w; }
-/** Between which heights a direction may point, so that neither end of the weapon is in the floor, on the stair before or behind him, or in the ceiling. x: the lowest, y: the highest. */
-fn reachOf(grip: vec3f, dir: vec3f, tip: f32, butt: f32, rise: vec4f, ceiling: f32, lift: f32) -> vec2f {
-  let top = select(ceiling - 0.03, 9.0, ceiling <= 0.0);
-  let under = 0.02 + groundAt(grip + dir * tip, rise); let other = -0.06 + groundAt(grip - dir * butt, rise);
-  var low = (under - grip.y) / tip; var high = (top - grip.y) / tip;
-  if (butt > 0.5) { high = min(high, (grip.y + lift - other) / butt); low = max(low, (grip.y - top) / butt); }
-  low = clamp(low, -1.0, 0.95); return vec2f(low, clamp(high, low, 1.0));
-}
 fn giveWay(w: u32, wall: u32, keep: u32, dt: f32) {
   let ends = half2(commands[w]); let plane = half2(wall); let n = vec3f(cos(plane.x), 0.0, sin(plane.x)); let Y = vec3f(0.0, 1.0, 0.0);
   // The shield first, it hangs on the other arm.
@@ -216,29 +206,23 @@ fn giveWay(w: u32, wall: u32, keep: u32, dt: f32) {
       let lack = 0.25 - l; let away = vec3f(side.x, 0.0, side.y);
       dir = normalize(dir + away * clamp(lack / max(abs(t), 0.3), 0.0, 0.7) * select(-1.0, 1.0, t > 0.0)); grip += away * min(lack, 0.12) * (1.0 - smoothstep(0.0, 0.5, abs(t)));
     }
-    // Its point stops at the ground: who kneels leans on his blade and does not push it half a metre in. It slides out before him. On a stair the ground rises before or behind him, and under a low ceiling he takes the hand down first.
-    let rise = vec4f(half2(commands[w + 8u]), half2(commands[w + 9u])); let ceiling = half2(commands[w + 10u]).x; let lift = 0.22 * smoothstep(0.3, 0.6, start.y); let long = select(butt, 0.0, aimed);
-    if (ceiling > 0.0) { grip.y -= clamp(grip.y + max(dir.y * tip, -dir.y * long) + 0.03 - ceiling, 0.0, 0.3) * smoothstep(0.9, 1.3, grip.y); }
-    let may = reachOf(grip, dir, tip, long, rise, ceiling, lift);
-    if (dir.y < may.x || dir.y > may.y) { let y = clamp(dir.y, may.x, may.y); let out = normalize(vec2f(dir.x, dir.z - 0.05)); dir = vec3f(out.x, 0.0, out.y) * sqrt(1.0 - y * y) + Y * y; }
-    // Two walls that face different ways, the nearer first. What gets him out of one can bring him into the other, so each comes again. When he is still between the two after that, he stands the pole up.
-    for (var r = 0u; r < 6u; r++) {
-      let word = select(wall, commands[w + 7u], (r & 1u) == 1u); if (word == 0u) { continue; }
-      let plane = half2(word); let n = vec3f(cos(plane.x), 0.0, sin(plane.x));
+    // Its point stops at the ground: who kneels leans on his blade and does not push it half a metre in. It slides out before him.
+    let floorAt = (0.02 - grip.y) / tip;
+    if (dir.y < floorAt && floorAt < 0.0) { let out = normalize(vec2f(dir.x, dir.z - 0.05)); dir = vec3f(out.x, 0.0, out.y) * sqrt(1.0 - floorAt * floorAt) + Y * floorAt; }
+    if (wall != 0u) {
       grip -= n * clamp(dot(grip, n) + 0.06 - plane.y, 0.0, 0.25); let room = plane.y - 0.03 - dot(grip, n); let part = dot(dir, n); let front = part * tip - room; let rear = -part * butt - room;
       if (max(front, rear) > 0.0) {
         let turned = rear > front; let v = select(dir, -dir, turned); let k = clamp(room / select(tip, butt, turned), 0.0, 1.0);
         // Up, unless it hung low already. The other end goes down.
-        let up = select(clamp((v.y - select(-0.35, 0.2, turned)) * 6.0, -1.0, 1.0) * 0.6, select(3.0, -3.0, turned), r > 1u); let u = normalize(v - n * dot(v, n) + Y * up * smoothstep(0.0, 0.3, max(front, rear)) + Y * 0.001);
-        var clearOf = n * k + u * sqrt(max(0.0, 1.0 - k * k));
-        // Up or down only as far as the ceiling and the ground let both its ends, and the rest along the wall.
-        let free = reachOf(grip, select(clearOf, -clearOf, turned), tip, long, rise, ceiling, lift); let y = select(clamp(clearOf.y, free.x, free.y), clamp(clearOf.y, -free.y, -free.x), turned);
-        if (abs(y - clearOf.y) > 0.0001) { let along = vec3f(-n.z, 0.0, n.x); clearOf = normalize(n * k + Y * y + along * select(-1.0, 1.0, dot(v, along) > 0.0) * sqrt(max(0.0, 1.0 - k * k - y * y))); }
+        let up = clamp((v.y - select(-0.35, 0.2, turned)) * 6.0, -1.0, 1.0); let u = normalize(v - n * dot(v, n) + Y * up * 0.6 * smoothstep(0.0, 0.3, max(front, rear)) + Y * 0.001);
+        var clearOf = n * k + u * sqrt(max(0.0, 1.0 - k * k)); let deep = (0.02 - grip.y) / select(tip, butt, turned);
+        // Downwards only as far as the ground, and the rest along the wall.
+        if (clearOf.y < deep) { let along = vec3f(-n.z, 0.0, n.x); clearOf = n * k + Y * deep + along * select(-1.0, 1.0, dot(v, along) > 0.0) * sqrt(max(0.0, 1.0 - k * k - deep * deep)); clearOf = normalize(clearOf); }
         dir = select(clearOf, -clearOf, turned);
+        // Raised, its other end would stand in the ground: he lifts the hand.
+        if (butt > 0.5 && !aimed) { grip.y += clamp(0.02 - min(grip.y - dir.y * butt, grip.y + dir.y * tip), 0.0, 0.22) * smoothstep(0.3, 0.6, start.y); }
       }
     }
-    // Raised, its other end would stand in the ground: he lifts the hand.
-    if (long > 0.5) { let b = grip - dir * long; let a = grip + dir * tip; grip.y += clamp(max(-0.06 + groundAt(b, rise) - b.y, 0.02 + groundAt(a, rise) - a.y), 0.0, lift); }
     let wanted = between(first, dir); let bent = length(wanted.xyz); let turned = toward(keep, wanted.xyz * (2.0 * atan2(bent, wanted.w) / max(bent, 0.00001)), dt, 9.0); let angle = length(turned);
     let delta = turn(turned / max(angle, 0.00001), angle); let shift = toward(keep + 3u, grip - start, dt, 2.0); grip = start + shift;
     if (dot(delta.xyz, delta.xyz) > 0.000001 || dot(shift, shift) > 0.000001) {
@@ -396,7 +380,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     let wrist=qmix(G[9],vec4f(0.,0.,0.,1.),.90);
     swingArm(7u,vec3f(-.31,1.31,-.366),wrist);
   }
-  if (skeleton == 0u && near) {
+  if (skeleton == 0u && near && commands[c + 35u] != 0xffffffffu) {
     let keep = slot * 16u; if (fresh || planted > 0.0) { for (var i = 0u; i < 9u; i++) { cloth[keep + i].w = 0.0; } }
     if (planted <= 0.0) { giveWay(c + ${CLEAR}u, commands[c + 35u], keep, select(min(frame.dt, 0.05), 1.0, fresh)); }
   }

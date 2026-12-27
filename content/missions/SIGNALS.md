@@ -580,6 +580,7 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | mood4 | Not a thing. Its x is the mood of block 4. |
 | mood5 | Not a thing. Its x is the mood of block 5. |
 | mood6 | Not a thing. Its x is the mood of block 6. |
+| shouldern | Nothing to see: n from 0 to 15, one of those who run out of the tunnel turning a shoulder past a player. x is his number + 1, y how far he bends aside in metres, z how far he staggers. x is 0: free. See runners.ts. |
 | moment/dragged | Somebody who had left is dropped at the tunnel mouth. |
 | king/leaves | The king gets up, looks at them, and goes up the aisle. |
 | king/press | He watches from behind the glass instead. |

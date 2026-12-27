@@ -43,6 +43,10 @@ export interface HeroInfo {
   groundMin: number; eave: number; ridge: number; storeys: number;
   /** Ground to lower, outlines in Blender axes, `top` in world height. */
   cuts?: { outline: [number, number][]; top: number }[];
+  /** How far, in metres, Low may leave the outline of the shaded fittings. 0.012 unless a house full of small machines says more. */
+  lowLimit?: number;
+  /** Which share of the shaded fittings' triangles Low keeps at most: 0.16 unless said. */
+  lowShare?: number;
   /** True for the worked example, which never ships. */
   example?: boolean;
 }
@@ -155,7 +159,7 @@ async function plantsOf(slug: string, panelOf: Map<string, number>): Promise<Pla
 }
 
 /** Adds a node's triangles in world axes relative to the hero's origin, with textures at true size. */
-function addMesh(node: Node, info: HeroInfo, sinks: { solid: MeshSink; glass: MeshSink }, seed: number, plants: PlantBoxes = [], fittings?: [number, number][]) {
+function addMesh(node: Node, info: HeroInfo, sinks: { solid: MeshSink; glass: MeshSink }, seed: number, plants: PlantBoxes = [], fittings?: [number, number][], trifles?: [number, number][]) {
   const m = node.getWorldMatrix(), turn = new Frame([0, 0, 0], info.yaw);
   for (const prim of node.getMesh()?.listPrimitives() ?? []) {
     const { look, glass } = parseMaterial(prim.getMaterial(), seed), sink = glass ? sinks.glass : sinks.solid;
@@ -184,7 +188,9 @@ function addMesh(node: Node, info: HeroInfo, sinks: { solid: MeshSink; glass: Me
       if (here.length && goes(here, node.getName(), colour, middle(i, 0), middle(i, 1), middle(i, 2))) continue;
       sink.triangle(made[corner(i)], made[corner(i + 1)], made[corner(i + 2)]);
     }
-    if (fittings && !glass && shade && !print && !look.glow && sink.triangles > start) fittings.push([start, sink.triangles]);
+    // Stains, cinders, single straws: a model may keep them for High (theatre-center/kit.mjs).
+    if (trifles && !glass && prim.getExtras().high && sink.triangles > start) trifles.push([start, sink.triangles]);
+    else if (fittings && !glass && shade && !print && !look.glow && sink.triangles > start) fittings.push([start, sink.triangles]);
   }
 }
 
@@ -268,11 +274,12 @@ async function outline(near: MeshData): Promise<MeshData> {
 
 /** Bake two levels for shaded fittings. Leave the shell, luminous faces and
  * prints untouched. Keep each panel independent for destruction. */
-async function lightInterior(mesh: MeshData, fittings: [number, number][]) {
-  if (!fittings.length) return;
+async function lightInterior(mesh: MeshData, fittings: [number, number][], trifles: [number, number][] = [], limit = 0.012, share = 0.16) {
+  if (!fittings.length && !trifles.length) return;
   await MeshoptSimplifier.ready;
   const detail = new Uint8Array(mesh.index.length / 3);
   for (const [start, end] of fittings) detail.fill(1, start, end);
+  for (const [start, end] of trifles) detail.fill(2, start, end);
   const high: number[] = [], low: number[] = [], ranges = new Uint32Array(mesh.ranges.length), lowRanges = new Uint32Array(ranges.length);
   for (let i = 0; i < ranges.length; i += 2) {
     const from = mesh.ranges[i], count = mesh.ranges[i + 1];
@@ -280,12 +287,13 @@ async function lightInterior(mesh: MeshData, fittings: [number, number][]) {
     lowRanges[i] = low.length;
     const parts = new Map<number, number[]>();
     for (let t = from; t < from + count; t += 3) {
-      const layer = detail[t / 3] ? mesh.tint[mesh.index[t] * 4 + 3] : -1;
+      const layer = detail[t / 3] === 2 ? -2 : detail[t / 3] ? mesh.tint[mesh.index[t] * 4 + 3] : -1;
       let list = parts.get(layer);
       if (!list) parts.set(layer, list = []);
       list.push(mesh.index[t], mesh.index[t + 1], mesh.index[t + 2]);
     }
     for (const [layer, list] of parts) {
+      if (layer === -2) { for (const v of list) high.push(v); continue; }
       if (layer === -1 || list.length < 60) {
         for (const v of list) { high.push(v); low.push(v); }
         continue;
@@ -301,7 +309,7 @@ async function lightInterior(mesh: MeshData, fittings: [number, number][]) {
       };
       const fine = reduce(Uint32Array.from(list, v => v - first), 0.22, 0.011);
       for (const v of fine) high.push(v + first);
-      for (const v of reduce(fine, 0.16, 0.012)) low.push(v + first);
+      for (const v of reduce(fine, share, limit)) low.push(v + first);
     }
     ranges[i + 1] = high.length - ranges[i];
     lowRanges[i + 1] = low.length - lowRanges[i];
@@ -369,13 +377,13 @@ export async function buildHero(slug: string, id: number): Promise<BuiltHero> {
     }
   }
   const grown = await plantsOf(slug, new Map(found.flatMap((f, i) => f.parts.map((q) => [q.node.getName(), i] as const))));
-  const fittings: [number, number][] = [];
+  const fittings: [number, number][] = [], trifles: [number, number][] = [];
   const solid = { solid: new MeshSink(), glass: new MeshSink() }, inner = { solid: new MeshSink(), glass: solid.glass };
   const bare = overrides.heroSides.some((s) => slug.startsWith(s)) ? bareWalls(slug, info, panels, found) : null;
   found.forEach((f, i) => {
     solid.solid.panel(i); solid.glass.panel(i); inner.solid.panel(i);
     for (const part of bare?.parts.get(i) ?? []) addPart(solid.solid, solid.glass, new Frame([panels[i].center[0] - info.origin[0], panels[i].center[1] - info.origin[1], panels[i].center[2] - info.origin[2]], panels[i].yaw), panels[i], part, bare!.context, 0);
-    for (const part of f.parts) addMesh(part.node, info, part.inside ? inner : solid, i, grown, part.inside ? fittings : undefined);
+    for (const part of f.parts) addMesh(part.node, info, part.inside ? inner : solid, i, grown, part.inside ? fittings : undefined, part.inside ? trifles : undefined);
   });
   const near = sortBySize(solid.solid.finish(panels.length), 0.28), distant = { solid: new MeshSink(), glass: new MeshSink() };
   for (const node of far) addMesh(node, info, distant, 0);
@@ -385,7 +393,7 @@ export async function buildHero(slug: string, id: number): Promise<BuiltHero> {
   };
   for (const m of Object.values(meshes)) for (let i = 0; i < m.position.length; i++) m.position[i] = tidy(m.position[i]);
   if (!process.env.WITHOUT_RAILS && !(slug in overrides.noRails)) stairRails(panels, meshes, info.origin); // WITHOUT_RAILS: they come by rails-now.ts afterwards
-  await lightInterior(meshes.inside, fittings);
+  await lightInterior(meshes.inside, fittings, trifles, info.lowLimit, info.lowShare);
   const sets: Record<string, [number, number][]> = {};
   found.forEach((f, i) => { let up: Node | null = f.node, set: string | undefined; while (up && !set) { set = (up.getExtras() as Props).set; up = up.getParentNode(); } if (!set) return; const runs = (sets[set] ??= []), last = runs[runs.length - 1]; if (last && last[0] + last[1] === i) last[1]++; else runs.push([i, 1]); });
   for (const [name, runs] of Object.entries((overrides.heroSets as unknown as Record<string, Record<string, [number, number][]>>)[slug] ?? {})) sets[name] ??= runs;

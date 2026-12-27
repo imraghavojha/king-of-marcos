@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readdirSync, readFileSync } from 'node:fs';
-import { AGAIN, APART, arm, blocks, boxed, casts, CHARGE, crosses, gap, Gone, HALF, hides, HOLDS, HORSE, LONGEST, parts, shape, stands, struck, TAKES, touches, veils, whole, WITHIN, over } from './near.ts';
+import { AGAIN, APART, arm, blocks, boxed, casts, CHARGE, crosses, gap, Gone, HALF, hides, HOLDS, HORSE, linked, LONGEST, parts, shape, stands, struck, TAKES, touches, veils, whole, WITHIN, over } from './near.ts';
 import { ANIMS } from '../../shared/constants.ts';
 import type { Vec3 } from '../../shared/types.ts';
 
@@ -16,6 +16,12 @@ test('never half for longer than it takes, however he moves at the border', () =
 });
 test('somebody between the lens and him hides him, somebody beside, behind or under the line does not', () => {
   const eye: Vec3 = [0, 1.6, 3], me: Vec3 = [0, 0, 0]; assert.ok(hides(eye, me, [0, 0, 1.5], 1.8)); assert.ok(!hides(eye, me, [0.9, 0, 1.5], 1.8)); assert.ok(!hides(eye, me, [0, 0, 4], 1.8)); assert.ok(!hides(eye, me, [0, 0, 0.3], 1.8), 'who holds on to him stays'); assert.ok(!hides(eye, me, [0, 0, 1.5], 0.9), 'he sees over somebody who kneels');
+});
+test('who holds him by the hand over the edge stays in the picture, or he hangs from nothing', () => {
+  const holds = { id: 1, stunt: { with: 0 } }, hangs = { id: 0, stunt: { with: 1 } }, alone = { id: 2, stunt: {} }, stands = { id: 3 };
+  assert.ok(linked(holds, hangs)); assert.ok(linked(hangs, holds)); assert.ok(linked(holds, { id: 0 })); for (const o of [alone, stands]) { assert.ok(!linked(o, hangs)); assert.ok(!linked(holds, o)); } assert.ok(!linked(alone, stands));
+  // And the drawing asks it before it asks who stands in the way.
+  const drawn = readFileSync(new URL('../characters/players/index.ts', import.meta.url), 'utf8'), asks = drawn.indexOf('linked(s.state, me.state)'); assert.ok(asks > 0 && asks < drawn.indexOf('parts(me).some'));
 });
 test('a car: how near its side is, and whether it hides his chest and head, turned and tipped as it stands', () => {
   const c = Math.SQRT1_2, e = [c, 0, -c, 0, 0, 1, 0, 0, c, 0, c, 0, 10, 0, 0, 1], low: Vec3 = [-1, 0, -2.4], high: Vec3 = [1, 1.5, 2.4], at = (x: number, y: number, z: number): Vec3 => [10 + c * x + c * z, y, -c * x + c * z];

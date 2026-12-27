@@ -44,7 +44,7 @@ export class Tower {
   private readonly tower = new T.Group(); private readonly mast = new T.Group(); private readonly glass: T.Mesh; private readonly paint: T.Material;
   private readonly stump: T.Mesh; private readonly lamp: LocalLight; private readonly spill: LocalLight; private readonly loads: T.Mesh[] = [];
   private readonly near: T.Mesh; private readonly far: T.Mesh; private readonly wreck: Wreck; private readonly flew = new T.Matrix4(); private readonly fire: Fires; private readonly flag: Flag; private readonly dusk: LocalLight;
-  private readonly panes: T.Mesh; private readonly colours: Flag; private readonly pole: T.Mesh; private readonly torch: LocalLight;
+  private readonly panes: T.Mesh; private readonly colours: Flag; private readonly pole: T.Mesh; private readonly torch: LocalLight; private readonly embers: LocalLight;
   /** The air in front of the falling bank. */
   private readonly shaft: Beam;
   /** They are up there, and it has not begun: time to show the chip what will be needed. */
@@ -64,6 +64,7 @@ export class Tower {
     const w = bowl(-0.3, 0.95), o0 = bowl(0, 0); this.flag = new Flag(ctx, { wind: [w[0] - o0[0], 0, w[2] - o0[2]], design: 2 });
     this.colours = new Flag(ctx, { long: 2.3, high: 1.5, wind: [(w[0] - o0[0]) * 0.3, 0, (w[2] - o0[2]) * 0.3], design: 2 });
     this.pole = new T.Mesh(new T.CylinderGeometry(0.022, 0.028, 3.25, 7), new T.MeshStandardNodeMaterial({ color: 0x4a3827, roughness: 0.85 })); this.pole.castShadow = true; this.pole.frustumCulled = false; ctx.scene.add(this.pole);
+    this.embers = render.lights.add({ position: [0, -500, 0], radius: 7.5, candela: 0, color: 0xff883b, shadow: false });
     this.torch = render.lights.add({ position: [0, -500, 0], candela: 0, radius: 13, color: 0xff8a3a, shadow: false });
     // The lantern's panes: sooty, and they shine a little of themselves. Its frame, candle and flame belong to the tower.
     this.panes = new T.Mesh(new T.BoxGeometry(0.17, 0.25, 0.17), new T.MeshStandardNodeMaterial({ color: 0x6b4a22, roughness: 0.35, transparent: true, opacity: 0.34, depthWrite: false, emissive: 0xff8a34, emissiveIntensity: 1.6 }));
@@ -106,6 +107,10 @@ export class Tower {
     // The coals end up among the boards on the seats, and there they find something to burn.
     const lit = moves ? age - (BEAT.over - BEAT.slam) - 0.5 : -1;
     const q = lit > 0 ? bowl(-44.9, 38.3, lies(-44.9) + 0.25) : coals && !coals.off ? toWorld(tower, [coals.at[0], coals.at[1] + 0.62, coals.at[2]]) : null;
+    // The bank washes the front of the rider in cold light. The rim on
+    // his back comes from the real basket and travels with it as it slides.
+    const glow = moves ? clamp(age / 0.8) * (1 - clamp((age - 5.5) / 1.1)) : 0;
+    this.embers.set(q && glow ? { position: [q[0], q[1] + 0.48, q[2]], candela: glow * (425 + 36 * Math.sin(f.t * 9)) } : { candela: 0 });
     this.fire.set(q ? [{ at: q, size: (lit > 0 ? 0.4 + 0.9 * clamp(lit / 6) : 0.62) + 0.05 * Math.sin(f.t * 9), seed: 5 }] : []); this.fire.update(eye);
     const over = BEAT.over - BEAT.slam, tilt = moves ? clamp((age - (over - 1.9)) / 1.6) : 0;
     // Before that it is what comes up from the lamps of the mast through the dust: cold, low and from their left, so that whoever stands on the dark
@@ -168,5 +173,5 @@ export class Tower {
     if (gone && age > struck && !this.hit) { this.hit = true; burst(bowl(TOWER.x, TOWER.z, 0.5), 12, 2.3, 1.2, 0.45); }
     if (gone && age > BEAT.over - BEAT.mast && !this.down) { this.down = true; /* its dust: bowl/wreck.ts */ }
   }
-  dispose() { this.wreck.dispose(); this.stump.removeFromParent(); this.stump.geometry.dispose(); for (const g of [this.tower, this.mast]) { g.removeFromParent(); g.traverse((o) => (o as T.Mesh).geometry?.dispose()); } this.paint.dispose(); (this.glass.material as T.Material).dispose(); this.lamp.remove(); this.spill.remove(); this.dusk.remove(); this.fire.dispose(); this.flag.dispose(); this.colours.dispose(); this.torch.remove(); this.pole.removeFromParent(); this.pole.geometry.dispose(); (this.pole.material as T.Material).dispose(); this.shaft.dispose(); }
+  dispose() { this.wreck.dispose(); this.stump.removeFromParent(); this.stump.geometry.dispose(); for (const g of [this.tower, this.mast]) { g.removeFromParent(); g.traverse((o) => (o as T.Mesh).geometry?.dispose()); } this.paint.dispose(); (this.glass.material as T.Material).dispose(); this.lamp.remove(); this.spill.remove(); this.dusk.remove(); this.fire.dispose(); this.flag.dispose(); this.colours.dispose(); this.torch.remove(); this.embers.remove(); this.pole.removeFromParent(); this.pole.geometry.dispose(); (this.pole.material as T.Material).dispose(); this.shaft.dispose(); }
 }

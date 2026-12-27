@@ -1,3 +1,4 @@
+import { flankedAsleep } from './truck.ts';
 import type { Game } from './index.ts';
 import type { PlayerState, Vec3, VehicleState } from '../shared/types.ts';
 import { strike } from '../shared/movement.ts';
@@ -5,7 +6,7 @@ import { handling, vehicleHeight } from '../shared/vehicle.ts';
 import { cars, STANDS } from '../shared/solid.ts';
 import { contact, contactPlayer } from './body.ts';
 import { helpless, resting } from './control.ts';
-import { fell, LIES } from './felled.ts';
+import { fell } from './felled.ts';
 import { topple } from './kick.ts';
 import { pushed } from './pressure.ts';
 import { behindBy } from './space.ts';
@@ -84,7 +85,7 @@ export function meetCars(g: Game) {
       was = lately ? [s.counters[`${pushed}/x`], s.counters[`${pushed}/z`]] : [0, 0];
     if (lately && s.openingHold) delete p.swept;
     if (s.softCars || away(g, p)) continue;
-    if (p.floored && p.floored < LIES - FALLS) leaves(g, p);
+    if (p.floored && s.time - (s.counters[`fall/last/${p.id}`] ?? -FALLS) >= FALLS) leaves(g, p);
     let push = [0, 0],
       most = 0.5;
     for (const v of s.vehicles) {
@@ -236,6 +237,7 @@ function hit(g: Game, v: VehicleState, p: PlayerState, blow: number, to: Vec3, o
 }
 /** Soldiers, after everybody has moved: thrown above 15 km/h if they live, pushed aside below, and nobody stands in a car that a player drives. */
 export function meetMen(g: Game) {
+  flankedAsleep(g);
   const s = g.s, a = s.army, b = a.view, w = g.world;
   for (const m of carMeets(g)) {
     const i = m.soldier;

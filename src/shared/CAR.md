@@ -179,11 +179,19 @@ Fifty-two evenings of two minutes with four bots on a line that loses 2 %, `--ca
 ## The slide after a player's handbrake (cars without tyres)
 The switch is `slides.on` in `src/shared/vehicle.ts`. It is for the cars that people drive today, with `cars.on` off; the tyre model has its own slide.
 - **Who.** Only a player at the wheel: `integrateVehicle()` gets `person`, which `src/sim/vehicles.ts` sets for a living driver who is no runaway. Never the computer's drivers, never horse, boat or dirt bike, and never because of a blow.
-- **When.** Handbrake held, wheel turned by more than 0.15 and more than 35 km/h (`FROM`). Below that everything is as before. The handbrake brakes as before; the foot brake is not touched.
+- **When.** Handbrake held, wheel turned by more than 0.15 and more than 35 km/h (`FROM`). Below that everything is as before. Straight on it brakes as the next part says; the foot brake is not touched.
 - **How long.** `slide` counts down from 26 steps after the key is let go (`SLIDES`). In that time the tail loses only 0.37 m/s of its sideways speed in a step (`RUBS`; bus 0.6 of it) instead of a third of all of it.
 - **Caught.** Counter-steer takes 0.6 m/s in a step (`CAUGHT`): straight again after about 0.3 s, else 0.7 to 1 s. Whoever goes on steering into the slide gets half of the turn, so it does not end in a spin.
 - **Ends** at once at a wall (`delete v.slide`), or when no sideways speed is left.
 - **On the line.** `slide` is a field of `VehicleState` that is only there during a slide. Whoever predicts his own car needs it, or his picture jumps when the slide ends. It needs no new CODEC_VERSION: fields that the short form does not know go along by name.
+
+## The handbrake holds the rear wheels (cars without tyres)
+The switch is `locks.on` in `src/shared/vehicle.ts`. Before, the key took 15 of 100 off the speed in every step: 58 km/h to nothing in half a second and 4 m, 7 g, on any ground.
+- **Straight on.** 8.7 m/s in every second on dry asphalt (`LOCKED`): from 58 km/h 1.8 s and 15 m. Other ground and rain take off as much as `GROUND` in `car-specs.ts` says; `World.rain` comes from the weather, on the driver's own machine too. The tail sways two to four degrees (`SWAYS`).
+- **Steered.** Only what goes sideways costs speed, 1.5 of 100 of it in a step (`SCRUBS`), and coming round never makes the car faster. The slide lasts as long as before or longer.
+- **Gas.** Wheels that stand still do not drive: with the handbrake pulled straight on, the gas does nothing.
+- **Foot.** The foot brake stops sooner on dry road and wet. Whoever drives by himself uses that: `stops()`.
+- **On the line.** `hand` is there while the wheels are held, for the marks, the sound and the wheels that stand still in the picture.
 
 ## The driving course
 

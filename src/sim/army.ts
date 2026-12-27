@@ -20,7 +20,7 @@ import { heeding } from './heed.ts';
 import { dazed } from './toss.ts';
 import { lureTick } from './lure.ts';
 import { called, phoneTick } from './phone.ts';
-import { aside } from './truck.ts';
+import { aside, flanked } from './truck.ts';
 import { hauling, hookTick } from './hook.ts';
 import { behind, CRY, crowdIn, crowdTick, guardOf, knock, pressing, pushed, rules, station, unstack, unstackPosed, warned } from './pressure.ts';
 import { apart, clinging, dropping, hurl, mayHurl, slabTick, FALLS, STARTS } from './slabs.ts';
@@ -637,7 +637,7 @@ export function armyTick(g: Game) {
       if (s.time % 10 === 0) wound(g, i, 14, [0, 0, 0], 'fire');
       if (!a.hp[i]) continue;
     }
-    if (flying(g, i) || dazed(g, i) || heeding(g, i)) continue;
+    if (flying(g, i) || dazed(g, i) || (s.vehicles.length && flanked(g, i)) || heeding(g, i)) continue;
     if (b.flags[i] & 16) {
       if (a.delay[i]) a.delay[i]--;
       b.anim[i] = A.operate;

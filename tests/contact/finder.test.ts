@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { CompiledBuilding } from '../../src/shared/city.ts';
+import type { CourseDef } from '../../src/shared/course.ts';
 import type { InputFrame, SimEvent, Vec3 } from '../../src/shared/types.ts';
 import { Session } from '../../src/lab/session.ts';
 import { CLIMBS } from '../../content/missions/16-first-day/places.ts';
@@ -48,6 +49,25 @@ test('a wall at his hip is a wall, a kerb is a step', () => {
 test('a man who walks through the wall is found though no step ends in it', () => {
   const [c] = only(watch('levy', (t) => ({ at: [1, 0, -9.6 - (t > 30 ? 0.65 : 0)] })), 'wall');
   assert.ok(c?.severe); assert.match(c.what, /from one side to the other/);
+});
+/** A load of 6 m by 6 m that flies to the right at 13 m/s, with a rail 6 cm thick along its left side: what stands still on it is 0.44 m further in every step. `at`: a man's place on it, from its middle. */
+function aboardLoad(at: (t: number) => Vec3, moves = true): Case[] {
+  const course: CourseDef = { pieces: [{ id: 'load', at: [-30, 4, -5], blocks: [{ at: [0, -0.1, 0], half: [3, 0.1, 3] }, { at: [-2.5, 0.7, 0], half: [0.03, 0.7, 3] }], keys: [{ t: 5, move: [moves ? 66 : 0, 0, 0], ease: 'linear' }] }] };
+  const s = new Session({ mission: 'lab-contact', seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, { mission: { ...mission(), course }, buildings: [] }), { game } = s, v = game.s.army.view;
+  game.runtime.act({ spawn: { unit: 'levy', at: [0, 0, -6], fixed: true, count: 1, passive: true, group: 'one' } }); game.runtime.act({ piece: 'load', do: 'start' });
+  const look = new Contact(game, null, {}, new Tracer(game));
+  for (let t = 1; t <= 60; t++) {
+    const { snapshot, events } = s.step([still]), { r, p } = game.world.course!.pose(0), a = at(t); assert.ok(Math.abs(r[0] - 1) < 1e-9);
+    [v.x[0], v.y[0], v.z[0]] = [p[0] + a[0], p[1] + a[1], p[2] + a[2]]; v.yaw[0] = 0; game.s.army.vy[0] = 0; look.after(s.tick, snapshot, events, [[0, 0]]);
+  }
+  look.end(s.tick); return look.cases.filter((c) => c.shape === 'man' && (c.kind === 'wall' || c.kind === 'piece'));
+}
+test('who stands still beside the rail of a flying load goes through nothing, who stands in it or walks through it does', () => {
+  // 0.44 m in a step, and his old place lies on the other side of the rail as it stands now.
+  assert.deepEqual(aboardLoad(() => [-2.2, 0, 0]), []); assert.deepEqual(aboardLoad(() => [-2.32, 0, 0]), []);
+  const [stands] = aboardLoad(() => [-2.5, 0, 0]); assert.ok(stands?.severe, 'he stands in the rail and is not counted'); assert.match(stands.what, /piece load/);
+  const [walks] = aboardLoad((t) => [t > 30 ? -2.75 : -2.2, 0, 0]); assert.ok(walks?.severe, 'he went through the rail and is not counted'); assert.match(walks.what, /piece load, from one side to the other/);
+  assert.ok(aboardLoad((t) => [t > 30 ? -2.75 : -2.2, 0, 0], false)[0]?.severe, 'the same on a load at rest');
 });
 test('a horse is measured from its nose to its croup, not at its middle', () => {
   const [nose] = only(watch('cavalry', () => ({ at: [0, 0, -9] })), 'wall');

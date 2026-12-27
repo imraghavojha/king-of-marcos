@@ -45,7 +45,7 @@ export class SoldierBody {
   /** Eyes, weapon, shield and whatever else rides on his bones: how each sits on its parent. */ private readonly rides = Array.from({ length: ALL - BONES }, () => new Quaternion()); private readonly kit = [new Loose(), new Loose()]; private thud = false;
   /** Getting up by his hands and knees like a player (getup.ts), out of however he lies. When he is his own master again is the game's affair; this only shows it. */
   readonly up: GetUp; private ground: Ground | null = null; private dt = 1 / 60;
-  constructor(api: typeof RAPIER, rest: Float32Array, parent: number[]) { this.physics = new Physics(api); this.body = this.physics.body({ rest, parent }, 1, 80); this.body.heavier = 0; this.up = new GetUp({ rest, parent }); }
+  constructor(api: typeof RAPIER, rest: Float32Array, parent: number[]) { this.physics = new Physics(api); this.body = this.physics.body({ rest, parent }, 1, 80); this.up = new GetUp({ rest, parent }); }
   step(dt: number, ground: Ground) { this.ground = ground; this.physics.step(dt, this.pose, this.own, ground); }
   take(m: Man) { const { size, mass } = build(m); this.man = m; this.body.end(); this.body.who = m.id + 11; this.body.fit(size, mass); this.up.fit(size); this.up.time = -1; this.back = -1; this.fell = false; this.had = false; this.truth.dead = false; this.gone = this.thud = false; this.late = 0; this.heard.length = 0; for (const k of this.kit) k.on = false; }
   leave() { if (this.man) this.man.physics = false; this.man = undefined; if (!this.physics.broken) this.body.end(); this.back = this.up.time = -1; }
