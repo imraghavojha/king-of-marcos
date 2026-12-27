@@ -1,0 +1,7 @@
+Machine at fd7d57fc32 of 2026-12-26 08:04, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+{"mission":"02-toll-road","crew":1,"seed":1,"ticks":24206,"end":true,"finished":true,"helped":[174,526],"n":7,"hits":{},"seated":{},"on":{},"samples":{}}
+{"mission":"02-toll-road","crew":1,"seed":2,"ticks":23615,"end":true,"finished":true,"helped":[520],"n":7,"hits":{},"seated":{},"on":{},"samples":{}}
+{"mission":"02-toll-road","crew":1,"seed":3,"ticks":24225,"end":true,"finished":true,"helped":[],"n":7,"hits":{},"seated":{},"on":{},"samples":{}}
+{"mission":"02-toll-road","crew":4,"seed":1,"ticks":21888,"end":true,"finished":true,"helped":[474],"n":7,"hits":{},"seated":{},"on":{},"samples":{}}
+{"mission":"02-toll-road","crew":4,"seed":2,"ticks":24186,"end":true,"finished":true,"helped":[],"n":7,"hits":{},"seated":{},"on":{},"samples":{}}
+{"mission":"02-toll-road","crew":4,"seed":3,"ticks":21711,"end":true,"finished":true,"helped":[],"n":7,"hits":{},"seated":{},"on":{},"samples":{}}
