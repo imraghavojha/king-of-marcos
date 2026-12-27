@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { localTape } from './tape.ts';
 import { quantizeInput } from '../../shared/codec.ts';
 import { ANIMS, TICK_DT } from '../../shared/constants.ts';
 import { toWorld } from '../../shared/course.ts';
@@ -56,6 +57,8 @@ function glide(to: Vec3 | undefined, dt: number): Vec3 | undefined {
   const k = 1 - Math.exp(-12 * dt);
   return (glided = glided.map((v, n) => v + (to[n] - v) * k) as Vec3);
 }
+
+declare const __SIM_BUILD__: string;
 
 export async function run(params: URLSearchParams) {
   const ui = document.querySelector<HTMLElement>('#ui')!, canvas = document.querySelector<HTMLCanvasElement>('#game')!;
@@ -123,6 +126,10 @@ export async function run(params: URLSearchParams) {
     if (level) ctx.camera.position.fromArray(level.mission.start); else ctx.camera.position.set(0, 1.7, 4);
 
     const input = new Input(canvas), view = new ChaseCamera(), stepper = new Stepper();
+    const tape = !testing && !lab && !net ? localTape(canvas, {
+      mission: missionId, tier, campaign: save.campaign, character: save.character, difficulty: save.difficulty,
+      seed: Number(params.get('seed') ?? 1), drs: params.get('drs') ?? 'auto', build: typeof __SIM_BUILD__ === 'string' ? __SIM_BUILD__ : 'dev',
+    }) : undefined;
     const mirror = level && (level.ground || level.tiles.length) ? new Mirror(level) : null;
     const predictor = mirror?.predictor ?? new Predictor(flatWorld);
     view.yaw = level?.mission.yaw ?? 0;
@@ -212,6 +219,7 @@ export async function run(params: URLSearchParams) {
       if (lab) frame = lab.frame(frame);
       if (net && mirror) mirror.step(frame); else predictor.step(frame);
       if (net) predictLocalShot(ctx, frame, (event) => pending.push(event));
+      tape?.tick(frame);
       transport.send(frame);
       if (solo) inFlight++;
     }
@@ -381,6 +389,7 @@ export async function run(params: URLSearchParams) {
       skippedTime = 0;
       for (const module of modules) module.update?.(visualDt, ctx);
       if (ctx.draw) ctx.draw(); else renderer.render(ctx.scene, ctx.camera);
+      if (!waiting) tape?.picture(now, ctx.local?.position, view.yaw, view.pitch, ctx.camera.fov);
       lab?.drawn(real * 1000, performance.now() - now);
       if (waiting && !warm && warmFrames < 36) card?.progress(0.9 + 0.09 * warmFrames / 36);
       // Long enough to compile what is in view, and then as long as the surroundings take. A stuck loader must not lock the door.
@@ -391,7 +400,7 @@ export async function run(params: URLSearchParams) {
     });
 
     // Read by the bench and by automated checks.
-    Object.assign(window, { __game: { ctx, modules, THREE, input, view, predictor, net, pause: (on: boolean) => { paused = on; }, ready: true } });
+    Object.assign(window, { __game: { ctx, modules, THREE, input, view, predictor, net, tape, pause: (on: boolean) => { paused = on; }, ready: true } });
     lab?.start({ ctx, modules, input, view });
     // Behind the card the simulation waits, but building fades and the camera need real time.
     // The recorder starts the tape only after this promise resolves.
