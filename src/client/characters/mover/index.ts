@@ -28,6 +28,7 @@ export class Mover {
   private scratch = new Float32Array(3);
   private x = 0; private z = 0;
   private shownY = 0;
+  floor = NaN;
   private localY = 0;
   private shownX = 0; private shownZ = 0;
   private yaw = 0; private turn = 0;
@@ -95,7 +96,7 @@ export class Mover {
     if (use) {
       const [x,,z] = s.position;
       if (this.fresh || changed || Math.hypot(x-this.x,z-this.z) > 1.3) {
-        this.shownY = s.position[1]; this.localY = 0;
+        this.floor = NaN; this.shownY = s.position[1]; this.localY = 0;
         this.x = this.shownX = x; this.z = this.shownZ = z; this.yaw = this.fresh ? s.yaw : a.yaw;
         this.turn = this.frame = this.timer = this.lower = this.lastWish = 0;
         this.left.reset(); this.right.reset(); this.blend.reset(); this.limits.reset();
@@ -111,7 +112,7 @@ export class Mover {
         a.pose.root[2] *= 1-smooth(.6,.84,this.kneel);
       } else legacy();
     }
-    if (!use && crossing) this.transfer(a.pose, oldYaw-a.yaw, h);
+    if (!use && crossing && !a.vaults.on) this.transfer(a.pose, oldYaw-a.yaw, h);
     if (kneeling && this.kneel === .84) this.handoff = .2+h;
     // A blend between two supported poses can put the toe below both
     // originals. Preserve ankle rotation and bend the knee until it clears.
@@ -316,6 +317,14 @@ export class Mover {
     // Track the source height. Clearance and leg corrections must not
     // accumulate into the next sample under a low ceiling.
     this.localY = root[1]; this.shownY = s.position[1]+root[1];
+    // The camera gets this sample on the next picture. See the riser
+    // ahead of the supporting shoe. A drop waits for the trailing foot.
+    this.floor = NaN;
+    if (world && p.stance === 'stand' && !this.falling) {
+      const y = s.position[1], ahead = Math.min(.1,.042+dt);
+      const step = world.groundHeight(x+vx*ahead,z+vz*ahead,y+.38);
+      this.floor = Math.max(y, Math.min(y+.38,step))+.03;
+    }
     this.space.step(dt, rig, pose, s, world, c, sn);
     this.arms.update(dt, rig, pose, s, this.yaw, a.firing, a.mountPosition, a.mountQuaternion, gun, world);
     if ((this.handoff > 0 || this.falling) && !this.fresh) this.transfer(pose, oldYaw-a.yaw, dt);

@@ -109,7 +109,7 @@ export class Contact {
         origin[0] = at[0]; origin[1] = at[1]+Math.max(.35,target[1]); origin[2] = at[2];
         way[0] = (c*u+s*w)/length; way[2] = (c*w-s*u)/length;
         const far = wallAt(world,undefined,origin,way,length+.045,normal);
-        const back = Math.min(.2,length+.045-far)/length;
+        const back = clamp(length+.045-far,0,.2)/length;
         target[0] -= back*u; target[2] -= back*w;
         if (this.locked && back > 0) {
           this.x -= back*length*way[0]; this.z -= back*length*way[2];

@@ -267,9 +267,21 @@ export class Animator {
     if (!this.mover) return this.legacy(dt, s, world, gunMotion);
     const m = this.mover;
     if (m.active && dt <= 0) return;
+    if (m.active && s.state.stance === 'mantle' && s.state.motion?.action !== 'ladder' && world) {
+      // The vault already has an inertial handoff and a pair of planted feet.
+      // Start it with the last frame the mover actually drew.
+      const yaw = this.yaw;
+      this.begin(s);
+      this.mode = 'ground'; this.shown = true; this.yaw = this.lastYaw = yaw;
+      this.vx = this.going.vx; this.vz = this.going.vz;
+      this.was.set(s.position); this.was[3] = s.yaw; this.was[4] = s.pitch; this.was[5] = s.zoom;
+      this.earlier.set(this.pose.local.subarray(0,STORED*4));
+      this.lastDt = dt;
+    }
     m.update(dt, s, world, gunMotion, this, () => this.legacy(dt,s,world,gunMotion),
       this.scripted || this.deck.on || !!this.act || this.risen || this.holds !== null);
     if (!m.active) return;
+    if (this.vaults.on) this.vaults.end();
     this.mode = s.state.stance === 'air' ? 'air' : 'ground';
     this.started = false;
     this.sinceShot += dt;
@@ -1100,7 +1112,7 @@ export class Animator {
    */
   private dash = 0; private dashes = false; /** Metres the hand with the rifle was over his hips in the picture before. */ private slung = NaN;
   /** Metres, in the world: the ground as his hips take it, over kerbs, stairs and blocks. They begin down before the game's own height falls and rise after it has jumped. A lens that keeps to this sees no hop. NaN while he does not walk. */
-  get floor() { const w = this.walk; return w?.on && w.weight > 0.5 ? w.strides.rides : NaN; }
+  get floor() { if (this.mover?.active) return this.mover.floor; const w = this.walk; return w?.on && w.weight > 0.5 ? w.strides.rides : NaN; }
   /** He leans on what stopped him: the left hand is free for it, see Touch in stage/film. In a door frame it goes there only if it holds nothing. */
   get leans(): '' | 'along' | 'held' | 'frame' { return this.walk?.against === 'held' && this.wall.k < 0.05 ? 'held' : ''; }
   /** Over an edge the gun stays in the other hand: how much of that, whether it was so in the last picture, where the gun was as it began and where it was drawn last. */ private overs = 0; private overWas = false; private readonly keptAt = new Float32Array(3); private readonly keptTurn = new Float32Array(4); private readonly slungAt = new Float32Array(3); private readonly slungTurn = Float32Array.of(0, 0, 0, 1);

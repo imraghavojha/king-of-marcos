@@ -359,3 +359,15 @@ test('crouch extends the knees only into available headroom and leaves the soles
   assert.ok(Math.abs(open[0]-low[0]-.15)<.01, JSON.stringify({low,middle,open}));
   assert.ok(middle[0]>low[0] && middle[0]<open[0] && middle[1]+.185<=1.14);
 });
+
+test('a clear foot probe can report infinity without displacing a shoe', { skip }, () => {
+  const { a,s } = fixture();
+  const open = { groundHeight:()=>0, terrainRay:()=>Infinity, distance:Infinity, ray:()=>-1 };
+  for(let i=0;i<90;i++) {
+    s.state = stepMovement(s.state,{ seq:i, buttons:Button.sprint, moveX:0, moveY:1, yaw:0, pitch:0, weaponSlot:0 });
+    s.position = [...s.state.position];
+    a.update(1/30,s,open as never,null);
+    assert.ok(a.pose.p.every(Number.isFinite));
+    assert.ok(Number.isFinite(a.floor));
+  }
+});
