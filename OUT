@@ -1,0 +1,53 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1338; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: the ride: everybody in a saddle, through the pool and the glass, and out onto the field
+ok 1 - the ride: everybody in a saddle, through the pool and the glass, and out onto the field
+  ---
+  duration_ms: 2076.834558
+  type: 'test'
+  ...
+# Subtest: riders keep their saddles when the lead player leaves and a replacement joins
+ok 2 - riders keep their saddles when the lead player leaves and a replacement joins
+  ---
+  duration_ms: 25.167222
+  type: 'test'
+  ...
+# Subtest: only the riders leave the stable, including a friend who joins in the corridor
+ok 3 - only the riders leave the stable, including a friend who joins in the corridor
+  ---
+  duration_ms: 1803.885906
+  type: 'test'
+  ...
+# Subtest: two riders who let go together keep the horses they chose by hand
+ok 4 - two riders who let go together keep the horses they chose by hand
+  ---
+  duration_ms: 8.926029
+  type: 'test'
+  ...
+# Subtest: alone from hall to meadow, no empty saddle gallops within six metres behind
+ok 5 - alone from hall to meadow, no empty saddle gallops within six metres behind
+  ---
+  duration_ms: 513.507752
+  type: 'test'
+  ...
+# Subtest: an early rider stays at the start until the pens move, then takes the reins
+ok 6 - an early rider stays at the start until the pens move, then takes the reins
+  ---
+  duration_ms: 33.638003
+  type: 'test'
+  ...
+# Subtest: from the locked door on it goes one way, alone: down, up, off, and somebody to meet
+ok 7 - from the locked door on it goes one way, alone: down, up, off, and somebody to meet
+  ---
+  duration_ms: 22702.499506
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 23924.442256
