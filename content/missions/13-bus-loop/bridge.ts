@@ -176,6 +176,14 @@ export function tower(c: C) {
   makeRoom(c);
   // While somebody hangs on the edge or climbs back over it, nobody watches a tower. It hangs too, and its beams creak.
   if (c.big === 'taut') mark(c, 'taut/began');
+  // At the end of the bridge the player turns all the way round. Give the
+  // shoulder view time to follow him before looking back at the falling roof.
+  if (state.gaze && (c.big === 'tips' || c.big === 'falls')) {
+    if (c.big === 'tips' && home(c)) mark(c, 'bridge/return');
+    if (c.big === 'falls') mark(c, 'bridge/turn');
+    const t = since(c, c.big === 'tips' ? 'bridge/return' : 'bridge/turn');
+    state.gaze.pull = t >= 0 && t < (c.big === 'tips' ? 3 : 1.1) ? 0 : 1;
+  }
   if (c.big === 'tips') {
     const { starts, thens } = state;
     // Both, so that what stands loose on it waits too.
@@ -524,7 +532,7 @@ export const bridge: Big = {
     // Uphill, over what slides towards them, to where the deck begins.
     { id: 'tips', after: 1.3, when: gives, atMost: 9, matters: { on: 'keep', at: [0, 14, -6.6], half: [2.6, 2.5, 5], pull: 1, wider: 8 }, actions: [{ piece: 'keep', do: 'then' }, { signal: 'bridge/tips' }, { group: 'ladder', pose: 'flee' }] },
     // Whoever is slow to turn round needs twenty seconds to get off it, and is on it when it goes otherwise.
-    { id: 'falls', after: HANGS + 0.4, atMost: 26, faces: true, actions: [{ reward: 'ammo', at: edge(15.5, -7) }], when: (c) => (c.counters['roof/home'] ?? 0) > 12, matters: { on: 'keep', at: [0, 15.2, 0], half: [2.6, 4.3, 2.9], pull: 1, wider: 2 }, stand: deck, men: 'flee' },
+    { id: 'falls', after: HANGS + 0.4, atMost: 26, faces: true, actions: [{ reward: 'ammo', at: edge(15.5, -7) }], when: (c) => (c.counters['roof/home'] ?? 0) > 12, matters: { on: 'keep', at: [0, 15.2, 0], half: [2.6, 4.3, 2.9], pull: 0, wider: 2 }, stand: deck, men: 'flee' },
     // It lies on the ground at 4.6. Longer than this there is only an empty edge to see.
     { id: 'look back', after: 4.9, matters: { at: edge(20, 8, 27.5), half: [4, 5, 4], pull: 1, wider: 2 }, stand: deck, men: 'flee', lasts: 6, actions: [{ signal: 'tower/lands' }, lines.quiet] },
   ],

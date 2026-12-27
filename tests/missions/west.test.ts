@@ -243,10 +243,15 @@ test('it hangs until somebody who is still outside the wall is back on the roof,
   assert.ok(Math.abs(fallen() - 4.8) < 0.1, 'it did not wait: ' + fallen());
   // The broken edge reaches as far as here now: left alone he would go on hanging on it.
   delete g.s.players[0].stunt;
-  watch(g, 1, edge(11, -1.5));
+  watch(g, 0.2, edge(11, -1.5));
+  assert.equal(g.world.course!.state.gaze?.pull, 0, 'the view leaves his shoulder as he comes over the wall');
+  watch(g, 0.8, edge(11, -1.5));
   assert.equal(step(g), 'falls');
+  assert.equal(g.world.course!.state.gaze?.pull, 0, 'the change of step turns him too soon');
   // Its sounds are counted from this step (told.ts), so it may not have waited anywhere else.
   assert.ok(fallen() > 4.7 && fallen() < 5.9, 'it is at ' + fallen());
+  watch(g, 1.2, edge(11, -1.5));
+  assert.equal(g.world.course!.state.gaze?.pull, 1, 'the turn should finish in time to watch the fall');
 });
 test('if nobody dares to cross, the tower does not stand there for ever', () => {
   const g = ready();
