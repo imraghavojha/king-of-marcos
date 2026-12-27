@@ -1,0 +1,97 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+m2 null 1311
+m2 null 1311
+m2 null 1311
+bridge.json 1780 gives 96 in80 36 hidden 0 inside 0 span 0.21 rate 216.1 1835 height% 49.8
+bridge.json 1840 trestle 202 in80 84 hidden 0 inside 0 span 2.88 rate 371.6 1898 height% 18.4
+bridge.json 1972 hangs 141 in80 127 hidden 0 inside 0 span 2.84 rate 3844.0 2036 height% 1.2
+bridge.json 2056 abyss 146 in80 146 hidden 0 inside 0 span 5.78 rate 11241.2 2065 height% 2.2
+bridge.json 2134 climb 113 in80 113 hidden 0 inside 0 span 0.71 rate 24.9 2134 height% 3.2
+bridge.json 2209 slips 566 in80 566 hidden 0 inside 0 span 2.39 rate 666.5 2298 height% 0.8
+bridge.json 2535 truck 47 in80 3 hidden 0 inside 7 span 0.4 rate 113.6 2558 height% 49.5
+profile.json 1780 gives 96 in80 36 hidden 0 inside 0 span 0.21 rate 216.1 1835 height% 49.7
+profile.json 1840 trestle 202 in80 83 hidden 0 inside 0 span 2.88 rate 371.6 1898 height% 18.3
+profile.json 1972 hangs 141 in80 127 hidden 0 inside 0 span 3.77 rate 4491.1 2003 height% 8.6
+profile.json 2056 abyss 146 in80 146 hidden 0 inside 0 span 0.47 rate 4463.8 2065 height% 12.5
+profile.json 2134 climb 113 in80 113 hidden 0 inside 0 span 0.7 rate 11.0 2134 height% 25.4
+profile.json 2209 slips 566 in80 566 hidden 0 inside 0 span 2.3 rate 512.7 2509 height% 24.2
+profile.json 2535 truck 47 in80 3 hidden 0 inside 7 span 0.4 rate 113.6 2558 height% 49.5
+rider.json 1780 gives 96 in80 36 hidden 0 inside 0 span 0.21 rate 216.1 1835 height% 49.7
+rider.json 1840 trestle 202 in80 112 hidden 0 inside 0 span 1.86 rate 371.6 1898 height% 26.3
+rider.json 1972 hangs 141 in80 141 hidden 0 inside 0 span 3.77 rate 3386.9 1985 height% 6.9
+rider.json 2056 abyss 146 in80 146 hidden 0 inside 0 span 0.47 rate 3907.9 2065 height% 11.7
+rider.json 2134 climb 113 in80 113 hidden 0 inside 0 span 0.7 rate 11.0 2134 height% 25.4
+rider.json 2209 slips 566 in80 566 hidden 0 inside 0 span 2.3 rate 512.7 2509 height% 24.2
+rider.json 2535 truck 47 in80 3 hidden 0 inside 7 span 0.4 rate 113.6 2558 height% 49.5
+gun changed 0 reticle out 0
+slab True 2 in80 2 12% 0 min 9.99 inside 0 blocked 0
+slab False 380 in80 380 12% 114 min 3.18 inside 0 blocked 0
+slab True 56 in80 56 12% 0 min 0.89 inside 0 blocked 0
+slab False 325 in80 325 12% 0 min 0.95 inside 0 blocked 0
+slab True 49 in80 49 12% 0 min 1.0 inside 0 blocked 0
+1780 gives None None True 0 1.18 -0.04 45.51 [0, 0]
+1803 gives None None True 0 1.35 -0.04 40.33 [0, 0]
+1825 gives None None True 0 1.29 -0.0 40.33 [0, 0]
+1848 trestle trestle None True 0 1.27 -0.0 40.53 [0, 0]
+1870 trestle trestle None True 0 1.3 0.05 40.33 [0, 0]
+1893 trestle trestle None True 0 1.25 -0.27 40.33 [0, 0]
+1917 trestle trestle None False 1 1.32 -0.01 60.27 [0, 0]
+1941 trestle trestle None False 1 0.28 -0.37 78.63 [0, 0]
+1965 trestle None None False 1 0.1 -0.31 76.72 [0, 0]
+1990 hangs None climb False 1 -1.49 -0.1 64.2 [1, 0]
+2011 hangs span climb False 1 0.47 -0.65 66.45 [0, 0]
+2031 hangs span climb False 1 2.54 -0.95 63.15 [0, 0]
+2052 hangs span climb False 1 1.64 -1.21 63.02 [0, 0]
+2072 abyss None climb False 1 -2.62 0.42 64.0 [0, 0]
+2091 abyss None climb False 1 -0.6 0.43 64.0 [0, 0]
+2109 abyss None climb False 0 -2.73 0.34 67.63 [0, 0]
+2128 abyss None climb False 0 2.18 -0.79 67.89 [0, 0]
+2152 climb None climb False 0 1.96 -0.9 64.8 [0, 0]
+gun changed 0 reticle out 0
+slab True 2 in80 2 12% 2 min 13.9 inside 0 blocked 0
+slab False 380 in80 380 12% 380 min 27.79 inside 0 blocked 0
+slab True 56 in80 56 12% 56 min 27.32 inside 0 blocked 0
+slab False 325 in80 325 12% 325 min 27.25 inside 0 blocked 0
+slab True 49 in80 49 12% 49 min 24.78 inside 0 blocked 0
+1780 gives None None True 0 1.18 -0.04 45.51 [0, 0]
+1803 gives None None True 0 1.35 -0.04 40.33 [0, 0]
+1825 gives None None True 0 1.29 -0.0 40.33 [0, 0]
+1848 trestle trestle None True 0 1.27 -0.0 40.53 [0, 0]
+1870 trestle trestle None True 0 1.3 0.05 40.33 [0, 0]
+1893 trestle trestle None True 0 1.25 -0.27 40.33 [0, 0]
+1917 trestle trestle None False 1 1.32 -0.01 60.27 [0, 0]
+1941 trestle trestle None False 1 0.28 -0.37 78.63 [0, 0]
+1965 trestle None None False 1 0.1 -0.31 76.72 [0, 0]
+1990 hangs None climb False 1 -1.49 -0.1 64.2 [1, 0]
+2011 hangs span climb False 1 2.08 -0.79 92.72 [0, 0]
+2031 hangs span climb False 1 2.95 -0.57 63.15 [0, 0]
+2052 hangs span climb False 1 2.64 -0.77 63.02 [0, 0]
+2072 abyss None climb False 1 3.18 -0.27 64.0 [0, 0]
+2091 abyss None climb False 1 3.63 -0.4 67.82 [0, 0]
+2109 abyss None climb False 0 3.17 -0.24 67.63 [0, 0]
+2128 abyss None climb False 0 2.66 -0.48 67.89 [0, 0]
+2152 climb None climb False 0 2.59 -0.56 64.8 [0, 0]
+gun changed 320 reticle out 0
+slab True 2 in80 2 12% 2 min 14.04 inside 0 blocked 0
+slab False 380 in80 380 12% 380 min 27.79 inside 0 blocked 0
+slab True 56 in80 56 12% 56 min 27.32 inside 0 blocked 0
+slab False 325 in80 325 12% 325 min 27.25 inside 0 blocked 0
+slab True 49 in80 49 12% 49 min 24.78 inside 0 blocked 0
+1780 gives None None True 0 1.18 -0.04 45.51 [0, 0]
+1803 gives None None True 0 1.35 -0.04 40.33 [0, 0]
+1825 gives None None True 0 1.29 -0.0 40.33 [0, 0]
+1848 trestle trestle None True 0 1.27 -0.0 40.53 [0, 0]
+1870 trestle trestle None True 0 1.3 0.05 40.33 [0, 0]
+1893 trestle trestle None True 0 1.25 -0.27 40.33 [0, 0]
+1917 trestle trestle None False 0 1.32 -0.0 59.37 [0, 0]
+1941 trestle trestle None False 0 1.31 -0.26 62.93 [0, 0]
+1965 trestle None None False 0 1.3 -0.34 63.69 [0, 0]
+1990 hangs None climb False 0 -1.16 -0.11 64.58 [1, 0]
+2011 hangs span climb False 0 1.99 -0.79 99.85 [0, 0]
+2031 hangs span climb False 0 2.27 -0.79 79.15 [0, 0]
+2052 hangs span climb False 0 2.38 -0.76 68.82 [0, 0]
+2072 abyss None climb False 0 3.22 -0.26 64.58 [0, 0]
+2091 abyss None climb False 0 3.28 -0.18 69.78 [0, 0]
+2109 abyss None climb False 0 3.17 -0.24 67.63 [0, 0]
+2128 abyss None climb False 0 2.66 -0.48 67.89 [0, 0]
+2152 climb None climb False 0 2.59 -0.56 64.8 [0, 0]
