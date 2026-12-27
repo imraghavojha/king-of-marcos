@@ -503,3 +503,27 @@ test('an unpaired rescue gets to one knee before the hands let go', { skip }, ()
     }
   }
 });
+
+test('standing up keeps the crouch clearance until the legs have extended', { skip }, () => {
+  for(const dt of [1/60,1/30]) {
+    const { a,s } = fixture();
+    s.state.stroll = true;
+    s.state.unarmed = s.lowered = true;
+    const world = { groundHeight:()=>0, ray:()=>-1, terrainRay:()=>-1, distance:100 };
+    for(let i=0;i<5;i++) {
+      s.state.stance = 'crouch';
+      for(let k=0;k<Math.round(.25/dt);k++) a.update(dt,s,world as never,null);
+      let previous = a.pose.p[1];
+      s.state.stance = 'stand';
+      for(let k=0;k<Math.round(.2/dt);k++) {
+        a.update(dt,s,world as never,null);
+        const y = a.pose.p[1];
+        assert.ok(y>=previous-.02,`${dt} release ${i} frame ${k}: ${previous} to ${y}`);
+        assert.ok(Math.hypot(...a.pose.root)<.35,`standing offset ${a.pose.root}`);
+        a.update(0,s,world as never,null);
+        assert.equal(a.pose.p[1],y);
+        previous = y;
+      }
+    }
+  }
+});
