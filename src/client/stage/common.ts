@@ -1,6 +1,7 @@
 import { clamp, face, mix, type Frame, type Model } from './score.ts';
 import type { Snapshot } from '../../shared/types.ts';
 import { facing, type Pose } from './people.ts';
+import { hands, help } from './hand.ts';
 export function common(f: Frame, previous: Snapshot | null, alpha: number) {
   f.m.ladders?.forEach(({ foot, height }, i) => {
     if (f.s.ladders?.[i] === 1 || f.m.id === '03-dine-in') return; // Steel hatch ladder is part of the Tapo interior.
@@ -75,6 +76,14 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number) {
       const at = mix(before, p.position, alpha),
         away = face(holder.position, at);
       f.actor('person:' + p.id, p.kind === 'wounded' ? 'prisoner' : p.kind, [at[0] - Math.sin(away) * 0.75, at[1] + 0.08, at[2] - Math.cos(away) * 0.75], 'wait', away, { pitch: 1.2 });
+      continue;
+    }
+    // He has somebody by the wrist: at the edge, his face to it, in the pose of hand.ts.
+    const held = p.grip === undefined ? undefined : f.s.players.find((q) => q.id === p.grip);
+    if (held?.stunt && hands.course) {
+      const e = hands.course.edge(held.stunt.on), u = held.stunt.u, up = held.stunt.kind === 'lift' ? clamp((held.stunt.t + alpha) / held.stunt.n) : 0;
+      help('person:' + p.id, held.id, [e.a[0] + e.tx * u, e.a[1] + e.ty * u, e.a[2] + e.tz * u], up);
+      f.actor('person:' + p.id, p.kind, mix(before, p.position, alpha), 'wait', Math.atan2(-e.ox, -e.oz));
       continue;
     }
     const pose: Pose =

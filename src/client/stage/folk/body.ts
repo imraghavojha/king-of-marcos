@@ -8,6 +8,8 @@ const SPINE2 = 2, CHEST = 3, NECK = 4, HEAD = 5, EYES = [28, 29], SKIRTS = [32, 
 /** Arms from the collar bones to the thumbs, as the clips store them. */
 const ARMS = [6, 19];
 /** Finger bones that follow the two the clips have: knuckle, middle, tip. */
+/** Back, arms and legs: what a held pose decides. Head and fingers stay his own. */
+const TAKEN = [0, 1, 2, 3, 6, 7, 8, 9, 13, 14, 15, 16, 20, 21, 22, 23, 24, 25, 26, 27];
 const FINGERS = [
   { a: 10, b: 11, thumb: 12, index: [40, 41, 52], rest: [[54, 55, 56], [57, 58, 59], [60, 61, 62]], thumbs: [42, 53] },
   { a: 17, b: 18, thumb: 19, index: [43, 44, 64], rest: [[66, 67, 68], [69, 70, 71], [72, 73, 74]], thumbs: [45, 65] },
@@ -531,6 +533,15 @@ export class Body {
     this.set(16, t1, k * 0.92);
   }
   /** Works the joints out again after somebody set an arm by hand. */
+  /** Another pose over his own, by k: see stage/hand.ts. `then` may still move an arm. */
+  take(pose: { local: Flat; root: Flat }, k: number, then: () => void) {
+    for (const i of TAKEN) qblend(this.local, i * 4, this.local, i * 4, pose.local, i * 4, k);
+    for (let c = 0; c < 3; c++) this.root[c] += (pose.root[c] + (c === 1 ? this.sole : 0) - this.root[c]) * k;
+    for (let i = 0; i < BONES; i++) this.joint(i);
+    then();
+    for (const t of TWISTS) this.wring(t);
+    this.again();
+  }
   again() {
     for (let i = 0; i < BONES; i++) this.joint(i);
     this.write();

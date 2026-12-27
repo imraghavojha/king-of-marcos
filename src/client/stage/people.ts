@@ -12,6 +12,7 @@ import type { Frame, Note } from './score.ts';
 import { inHand } from './gestures.ts';
 import { Transfer, drape } from './folk/transfer.ts';
 import { forget } from './meet.ts';
+import { hands, helping, pull } from './hand.ts';
 
 export type { Pose } from './folk/mind.ts';
 export { isPerson, roles };
@@ -153,7 +154,7 @@ class Actor extends T.Object3D {
       tipped = Math.abs(this.rotation.x) + Math.abs(this.rotation.z) > 0.35,
       still = tipped || this.fall > 0,
       attached = this.carried || tipped || this.pose.startsWith('sit') || this.pose === 'start',
-      paired = this.pose === 'lead' || this.pose === 'led' || this.pose === 'clutch' || this.pose === 'case' || this.pose === 'trip' || this.pose === 'haul' || this.pose === 'hauled';
+      paired = this.pose === 'lead' || this.pose === 'led' || this.pose === 'clutch' || this.pose === 'case' || this.pose === 'trip' || this.pose === 'haul' || this.pose === 'hauled' || helping(this.key);
     seen.shade = this.castShadow;
     let dx = x - this.at[0],
       dz = z - this.at[2];
@@ -208,7 +209,7 @@ class Actor extends T.Object3D {
     // Far away a pose every second or fourth frame is enough.
     this.rest += dt;
     if (this.bones) this.read();
-    else if (far < 26 || this.rest > (far < 55 ? 0.03 : 0.06)) {
+    else if (far < 26 || helping(this.key) || this.rest > (far < 55 ? 0.03 : 0.06)) {
       this.think(this.rest);
       this.rest = 0;
     }
@@ -238,6 +239,7 @@ class Actor extends T.Object3D {
     const mate = around.struck.get(this.key)?.hand;
     if (mate) wish.reach = this.grasp(mate, here);
     body.update(Math.min(dt, 0.1), wish, this.pose === 'case' || around.struck.get(this.key)?.back ? -this.speed : this.speed, here, this.yaw);
+    if (helping(this.key)) pull(this.key, body, troupe!.motion, all.get(this)!.world, this.speed, dt);
     if (this.carried) drape(body, clock);
     else if (this.fall) tumble(body, this.fall);
   }
@@ -445,6 +447,8 @@ const SHOULDERS = [7, 14];
 const speeds = new Map<number, { at: Vec3; vx: number; vz: number }>();
 /** Before the stage is drawn: what there is to see for everybody, and who holds on to whom. */
 export function gather(f: Frame, ctx: ClientContext, dt: number) {
+  hands.scene = ctx.scene;
+  hands.course = ctx.level?.world.course ?? null;
   field = surroundings(ctx);
   step = Math.min(dt, 0.1);
   clock += Math.max(step, 1e-5);
@@ -587,7 +591,7 @@ export function strike() {
   casting.reset();
 }
 /** Everybody on stage with their body and their shape, for tests and measurements. */
-export const onStage = () => [...all.values()];
+export const onStage = () => [...all].map(([a, seen]) => Object.assign(seen, { key: a.name.replace(/^stage\//, '') }));
 /** How many are drawn and with how many triangles, for tests and the frame budget. */
 export const count = () => ({ people: all.size, drawn: troupe?.drawn ?? 0, triangles: troupe?.triangles ?? 0, cast: troupe ? [...troupe.folk.keys()] : [] });
 export { ROLES };
