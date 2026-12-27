@@ -4,6 +4,7 @@ import { newMotion } from '../../../src/shared/movement.ts';
 import { start as onLine } from '../../../src/shared/stunts.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import type { Big, BigStep, MissionContext, Spot } from '../../../src/sim/mission.ts';
+import { inside } from '../../../src/sim/region.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { HOLDS, jumpers, type Jump } from './jumpers.ts';
@@ -328,6 +329,12 @@ export function moment(c: C) {
   c.players.forEach((p, i) => {
     if (!(p.health > 0) || p.stance === 'downed') return;
     const s = p.stunt, seat = s?.on === line('seats') && s.kind === 'climb', grips = s?.kind === 'climb' && s.on >= line('grip0');
+    // The shared arrival waits until both ends are out of sight. Only those at
+    // the garage as the truck leaves board here. After that, catch a rider slipping
+    // over a board, never somebody on a different road, even during the leap.
+    const local = toLocal(pose, p.position), [x, y, z] = local;
+    const beside = Math.abs(x) < 2 && y > -0.5 && y < 4 && z > -1 && z < 4;
+    if (!seat && !grips && !beside && !(t < 0.2 && inside(g.mission.areas.garage, ...p.position))) return;
     if (air) {
       if (grips) return;
       if (p.vehicle !== null) exit(g, p);
@@ -350,7 +357,7 @@ export function moment(c: C) {
       return;
     }
     // Once it stands everybody goes where he likes. The boards hold nobody any more, see below.
-    if (t < at.stands && !onBed(toLocal(pose, p.position))) set(c, p, i);
+    if (t < at.stands && !onBed(local)) set(c, p, i);
   });
   if (t >= at.stands && mark(c, 'garage/open')) c.act({ piece: 'sides', do: 'remove' });
   // Who sees it, standing on something that stands still.

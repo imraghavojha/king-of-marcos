@@ -9,7 +9,7 @@ import mile from '../../content/missions/11-last-mile/index.ts';
 import { HALVES } from '../../content/missions/11-last-mile/places.ts';
 import { nearest, THIEF, track } from '../../content/missions/11-last-mile/wheel.ts';
 import { IN } from '../../content/missions/11-last-mile/into.ts';
-import { at, GAP } from '../../content/missions/11-last-mile/garage.ts';
+import { at, GAP, moment } from '../../content/missions/11-last-mile/garage.ts';
 import { toLocal, toWorld } from '../../src/shared/course.ts';
 import { handling } from '../../src/shared/vehicle.ts';
 import { newMotion } from '../../src/shared/movement.ts';
@@ -187,4 +187,25 @@ test('he takes their truck over the grass between the trees, whichever way he sw
     }
     assert.ok(fast > 20, `${fast} m/s is no flight`);
   }
+});
+
+test('garage: the bed and the flight grips leave a missing friend on his own road until he actually arrives', () => {
+  const g = start('garage'), k = g.world.course!, p = g.s.players[0], bed = k.piece('bed');
+  for (let i = 0; i < 600 && !k.state.starts[bed]; i++) run(g, 1 / 30);
+  assert.ok(k.state.starts[bed]);
+  // Four players, seed 3, tick 5679. The shared arrival waits while the bed is in sight.
+  const road: [number, number, number] = [-238.2, -25.5, 536.3];
+  for (const ride of [0.1, 1, at.lip, at.lands + 0.4]) {
+    for (const id of ['bed', 'truck', 'sides']) k.state.starts[k.piece(id)] = g.s.time - Math.ceil(ride * 30);
+    p.position = [...road];
+    const first = g.events.length;
+    moment(g.runtime);
+    assert.deepEqual(p.position, road, 'moved onto the bed at ' + ride);
+    assert.equal(p.stunt, undefined, 'given a grip across town');
+    assert.ok(!g.events.slice(first).some((e) => e.type === 'brought'));
+  }
+  for (const id of ['bed', 'truck', 'sides']) k.state.starts[k.piece(id)] = g.s.time - Math.ceil(at.lip * 30);
+  p.position = toWorld(k.pose(bed, g.s.time), [0, 0.73, 1.75]);
+  moment(g.runtime);
+  assert.equal(p.stunt?.kind, 'climb', 'a friend who has arrived must hold on');
 });
