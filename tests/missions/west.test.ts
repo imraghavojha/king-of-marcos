@@ -430,6 +430,17 @@ test('up the garage the mark goes before whoever is highest, whatever the first 
   b.position = [...stair[3]]; b.stance = 'downed'; b.health = 0;
   assert.deepEqual(upstairs(c, roof), stair[0]);
 });
+test('nobody can catch the roof through the whole parapet before the bridge strikes', () => {
+  const g = start(), closed = () => g.world.course!.state.shut.includes('lip');
+  for (const act of ['rain', 'queue', 'tower']) {
+    if (act !== 'rain') g.runtime.act({ goto: act });
+    run(g, 0.3, LOOP);
+    assert.ok(closed(), act + ' opened the lip before the impact');
+  }
+  g.s.counters['big/rammed'] = g.s.time;
+  run(g, 0.3, LOOP);
+  assert.equal(closed(), false, 'the broken edge must be catchable');
+});
 test('whoever catches the broken edge is up again after a few seconds, also when nobody gives him a hand', () => {
   const g = start();
   g.runtime.act({ goto: 'out' });

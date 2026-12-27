@@ -171,7 +171,7 @@ export function tower(c: C) {
   }
   if (c.big === 'rams') quake(c);
   // Before that the parapet stands on it, and nobody can take hold of the floor behind it.
-  if ((since(c, 'big/rammed') >= 0 || c.id !== 'tower') && state.shut.includes('lip')) c.act({ course: 'lip', open: true });
+  if (since(c, 'big/rammed') >= 0 && state.shut.includes('lip')) c.act({ course: 'lip', open: true });
   waits(c);
   // While somebody hangs on the edge or climbs back over it, nobody watches a tower. It hangs too, and its beams creak.
   if (c.big === 'taut') mark(c, 'taut/began');
