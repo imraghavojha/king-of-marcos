@@ -99,8 +99,11 @@ export class Stunts {
   pullUp(rig: Rig, pose: Pose, f: StuntFrame, high: number) {
     const u = f.part, heave = smooth(0, 0.42, u), over = smooth(0.38, 0.78, u), up = smooth(0.62, 1, u); this.effort = 1 - up * 0.6; this.swing *= 0.9;
     // `high` is how far the lip still is above his feet, `deep` how far in front of him. The simulation lifts him; the body only shows how.
-    const deep = -OFF * (1 - over) + 0.12 * over; pose.root[0] = Math.sin(u * Math.PI) * 0.05; pose.root[1] = -0.06 * (1 - heave) - 0.34 * Math.sin(Math.PI * smooth(0.45, 1, u)); pose.root[2] = -0.10 * Math.sin(Math.PI * clamp(u * 1.4));
-    const fold = -0.1 - 0.75 * Math.sin(Math.PI * smooth(0.25, 1, u)); qeuler(q, 0, 0.16 * Math.sin(Math.PI * u), fold * 0.8, -0.12 * Math.sin(Math.PI * u * 2)); pose.local.set(q, 0); qeuler(r, 0, 0, fold * 0.22 + 0.1 * heave * (1 - over), 0); for (const b of [B.spine1, B.spine2, B.chest]) pose.local.set(r, b * 4); rig.solve(pose, 0, B.chest + 1);
+    // He bends over the lip while his arms still draw him up, and straightens when the lift goes on. In the rest between the two heaves his body
+    // stands still: any bend that began there took his hips 0.2 m and his head 0.4 m down again, below the edge.
+    const bent = smooth(0.16, 0.5, u) * (1 - smooth(0.54, 1, u));
+    const deep = -OFF * (1 - over) + 0.12 * over; pose.root[0] = Math.sin(u * Math.PI) * 0.05; pose.root[1] = -0.06 * (1 - heave) - 0.24 * bent; pose.root[2] = -0.10 * Math.sin(Math.PI * clamp(u * 1.4));
+    const fold = -0.1 - 0.62 * bent; qeuler(q, 0, 0.16 * Math.sin(Math.PI * u), fold * 0.8, -0.12 * Math.sin(Math.PI * u * 2)); pose.local.set(q, 0); qeuler(r, 0, 0, fold * 0.22 + 0.1 * heave * (1 - over), 0); for (const b of [B.spine1, B.spine2, B.chest]) pose.local.set(r, b * 4); rig.solve(pose, 0, B.chest + 1);
     for (const S of SIDES) {
       const s = S === 'L' ? -1 : 1, foot = S === 'L' ? B.footL : B.footR, lead = S === 'R', step = lead ? smooth(0.45, 0.72, u) : smooth(0.66, 0.95, u), kick = (1 - step) * Math.sin(u * 16 + (lead ? 0 : 2)) * 0.06;
       // Both feet push off the wall. Then the right knee comes over the lip and the left one follows.

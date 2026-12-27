@@ -204,7 +204,9 @@ class Actor extends T.Object3D {
     if (tipped || this.carried) matrix.copy(this.matrixWorld);
     else matrix.compose(shown, turn.setFromEuler(upright.set(0, this.yaw, 0, 'YXZ')), one);
     seen.world.copy(matrix);
-    seen.floor = tipped || this.carried || this.pose === 'start' ? null : shown.y;
+    // Nothing of him is drawn below his floor, so that no shoe sinks into it. Whoever reaches over an edge has an arm down there: it was pressed flat onto
+    // the slab and seemed to run through the concrete.
+    seen.floor = tipped || this.carried || this.pose === 'start' || helping(this.key) ? null : shown.y;
     this.hold(seen, dt);
     // Far away a pose every second or fourth frame is enough.
     this.rest += dt;

@@ -151,6 +151,24 @@ test('each standing panel leaves only when its rubble appears, including delayed
   assert.deepEqual(shown, [1, 1, 0]);
 });
 
+test('nothing comes to rest where somebody is pulled over an edge by the hand', () => {
+  // A parapet of concrete on the lip of a deck, as in mission 13: the deck lies at z below 0, eight metres over the street.
+  const under = (_x: number, z: number, top = Infinity) => (z < 0.05 && top > 7.5 ? 8 : 0);
+  const near = (keep: boolean) => [1, 2, 3, 4, 5, 6].reduce((n, seed) => n + once(keep, seed), 0), once = (keep: boolean, seed: number) => {
+    const debris = new Debris(new THREE.Scene(), new THREE.MeshStandardMaterial(), 'high', () => ({ groundHeight: under, floorBelow: under, raycast: () => null }) as unknown as WorldQuery, () => false);
+    if (keep) debris.keep = [{ edge: { a: [-3, 8, 0], tx: 1, ty: 0, tz: 0, ox: 0, oz: 1, length: 6 }, reach: 1.2 }];
+    debris.spawn([wall('concrete', [0, 8.4, 0], [2.6, 0.55, 0.14])], seed, [0, -1, 0], null);
+    for (let t = 0; t < 8; t += 1 / 60) debris.update(1 / 60);
+    const all = lying(debris).length;
+    assert.ok(all > 20 && debris.settledCount === all, `${debris.settledCount} of ${all} pieces lie still`);
+    return lying(debris).filter((p) => p.high > 7 && Math.abs(p.z) < 1.2 && Math.abs(p.x) < 4.2).length;
+  };
+  const loose = near(false);
+  assert.ok(loose > 3, `without the rule only ${loose} lie there`);
+  console.log(`${loose} pieces lie there without the rule`);
+  assert.equal(near(true), 0);
+});
+
 test('dust leaves the breach with its stone, slows, and clears the opening', () => {
   const { debris, run } = drop([], { y: 0 }, 0);
   const cloud = (debris as unknown as { puffs: THREE.InstancedMesh }).puffs;

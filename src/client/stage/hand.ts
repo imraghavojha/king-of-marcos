@@ -91,15 +91,20 @@ export function pull(key: string, body: Body, motion: Motion, world: T.Matrix4, 
   // The other hand pushes on the raised knee.
   const knee = (B.thighR + 1) * 3; r.joint(pose, B.clavR); r.joint(pose, B.upperarmR);
   // The other hand is on his knee. While his shoulder is lower than that he leans on the edge with it, or it would point at the sky.
-  const s0 = B.upperarmR * 3, up = smooth(-0.02, 0.22, pose.p[s0 + 1] - pose.p[knee + 1]);
-  r.reach(pose, B.upperarmR, B.forearmR, B.handR, 'arm', 'R', mix(pose.p[s0] + (pose.p[s0] > 0 ? 0.12 : -0.12), pose.p[knee] + 0.02, up), mix(0.05, pose.p[knee + 1] + 0.1, up), mix(edge - 0.08, pose.p[knee + 2] + 0.05, up), 1, mix(0.8, 0.1, up), mix(-0.5, 0.4, up));
+  const s0 = B.upperarmR * 3, up = smooth(-0.02, 0.22, pose.p[s0 + 1] - pose.p[knee + 1]), hipR = B.thighR * 3, rest = [mix(pose.p[s0] + (pose.p[s0] > 0 ? 0.12 : -0.12), pose.p[knee] + 0.02, up), mix(0.05, pose.p[knee + 1] + 0.1, up), mix(edge - 0.08, pose.p[knee + 2] + 0.05, up)];
+  // It pushes, so its elbow is bent: when the knee gets too far away the hand slides up the thigh.
+  const thigh = [0, 1, 2].map((c) => (pose.p[hipR + c] - pose.p[knee + c]) * up), room = (r.length.upperR + r.length.foreR) * 0.88;
+  for (let i = 0; i < 12 && Math.hypot(rest[0] - pose.p[s0], rest[1] - pose.p[s0 + 1], rest[2] - pose.p[s0 + 2]) > room; i++) for (let c = 0; c < 3; c++) rest[c] += thigh[c] * 0.06;
+  r.reach(pose, B.upperarmR, B.forearmR, B.handR, 'arm', 'R', rest[0], rest[1], rest[2], 1, mix(0.8, 0.1, up), mix(-0.5, 0.4, up));
   r.solve(pose, B.neck, B.head + 1); r.joint(pose, B.upperarmL);
+  // Over the lip his elbow points out into the air, away from the concrete under it. Above it, it points to his side.
+  const pole = [mix(-0.5, -1, lean), mix(0.2, -0.6, lean), mix(-1, 0.4, lean)] as const;
   const knees = (B.thighL + 1) * 3;
-  r.reach(pose, B.upperarmL, B.forearmL, B.handL, 'arm', 'L', mix(pose.p[knees] - 0.04, x, on), mix(pose.p[knees + 1] + 0.2, y, on), mix(pose.p[knees + 2], z, on), -1, mix(0.2, -0.6, lean), 0.4);
+  r.reach(pose, B.upperarmL, B.forearmL, B.handL, 'arm', 'L', mix(pose.p[knees] - 0.04, x, on), mix(pose.p[knees + 1] + 0.2, y, on), mix(pose.p[knees + 2], z, on), ...pole);
   body.take(pose, k, () => {
     if (on <= 0) return;
     const { p } = body as unknown as Pose, h0 = B.handL * 3;
-    r.reach(body as unknown as Pose, B.upperarmL, B.forearmL, B.handL, 'arm', 'L', mix(p[h0], x, on), mix(p[h0 + 1], y, on), mix(p[h0 + 2], z, on), -1, mix(0.2, -0.6, lean), 0.4);
+    r.reach(body as unknown as Pose, B.upperarmL, B.forearmL, B.handL, 'arm', 'L', mix(p[h0], x, on), mix(p[h0 + 1], y, on), mix(p[h0 + 2], z, on), ...pole);
     qturn(q, 0, r.forward.L, r.fist.L, 0, mix(-1, -0.25, lean), mix(-0.1, -1, lean), 0.5, 0, -0.85);
     if (on > 0.5) r.place(body as unknown as Pose, B.handL, q, 0);
   });

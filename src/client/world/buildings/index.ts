@@ -104,6 +104,8 @@ class Buildings implements ClientModule, CityHost {
     const course = ctx.level?.world.course;
     if (course?.def.pieces?.length) this.bed = new CourseBed(course);
     this.debris = new Debris(ctx.scene, materials.loose, ctx.tier, () => ctx.world, (building, panel) => this.spots.get(building)?.broken.has(panel) ?? false, this.bed);
+    // Where somebody of the story kneels and pulls a player up nothing lies about. An edge on a piece that moves has no rubble of a house on it.
+    this.debris.keep = (course?.def.edges ?? []).flatMap((e, i) => (e.hand && e.on === undefined ? [{ edge: course!.edge(i), reach: 1.2 }] : []));
     this.index.buildings.forEach((_, id) => materials.states.set(id, 2, 0.45));
     city.attach(this);
     void this.skyline();

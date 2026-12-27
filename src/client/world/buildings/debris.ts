@@ -80,6 +80,9 @@ interface Spot { ground: number; pile: number; /** From this height down it is k
 /** A loose piece on something that moves. `away`: how fast it slides, in the world. */
 interface Rider { face: Face; away: Vec3; grip: number; last: Vec3; sinks: number; /** Metres it still has to come down onto the floor, because nothing is under it. Below 0: not looked at yet, and that much less one is the floor higher than thought. */ hollow: number }
 
+/** An edge that has to stay free, and so many metres round it. */
+export interface Clear { edge: { a: Vec3; tx: number; ty: number; tz: number; ox: number; oz: number; length: number }; reach: number }
+
 export class Debris {
   private readonly meshes: THREE.InstancedMesh[];
   private readonly capacity: number[];
@@ -419,6 +422,14 @@ export class Debris {
           const speed = -a[at + 4], kg = a[at + 13] * a[at + 14] * a[at + 15] * DENSITY[MESHES[k].name];
           a[at + 1] = Math.max(a[at + 1], floor + tall);
           if (speed > 2.5 && kg > 6 && this.loud.length < 64) this.loud.push({ k: MESHES[k].name, at: [a[at], floor, a[at + 2]], kg, speed });
+          const on = this.keep.length ? this.rolls(a, at, floor) : null;
+          if (on) {
+            const goes = Math.max(1.9, a[at + 3] * on[0] + a[at + 5] * on[1]);
+            a[at + 3] = on[0] * goes; a[at + 5] = on[1] * goes; a[at + 4] = Math.min(1.1, 0.7 + speed * 0.06);
+            // It tumbles the way it goes.
+            a[at + 10] = on[1] * 5; a[at + 12] = -on[0] * 5; a[at + 11] *= 0.5;
+            this.write(k, i); continue;
+          }
           if (speed > 2.6 && a[at + 18] < 2) {
             a[at + 18]++; a[at + 4] = speed * (0.08 + 0.1 / a[at + 17]); a[at + 3] *= 0.6; a[at + 5] *= 0.6;
             // The end that hit is held, the rest goes on: it begins to turn over.
@@ -466,6 +477,22 @@ export class Debris {
     if (!list) this.cells.set(id, (list = []));
     list.push(made);
     return made;
+  }
+
+  /**
+   * Edges over which somebody is pulled up by the hand. There nothing comes to rest: two people kneel and climb on that floor, and rubble is only a
+   * picture, so they stood in it to the shins. What lands there rolls on, over the edge or further in.
+   */
+  keep: readonly Clear[] = [];
+  /** Which way it rolls on, or null where it may lie. */
+  private rolls(a: Float32Array, at: number, floor: number): [x: number, z: number] | null {
+    for (const { edge: e, reach } of this.keep) {
+      const x = a[at] - e.a[0], z = a[at + 2] - e.a[2], u = x * e.tx + z * e.tz, off = x * e.ox + z * e.oz, r = Math.hypot(a[at + 13], a[at + 14], a[at + 15]) / 2;
+      if (u < -reach - r || u > e.length + reach + r || Math.abs(off) > reach + r || Math.abs(floor - e.a[1] - e.ty * u) > 1.2) continue;
+      const way = off < -0.6 * reach ? -1 : 1;
+      return [e.ox * way, e.oz * way];
+    }
+    return null;
   }
 
   /** Half the height a piece takes up as it is turned now. */
