@@ -1,0 +1,61 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+not ok 1 - on a tipped climb the head and hips stay in the middle 80 percent, aiming=false
+  failureType: 'testCodeFailure'
+  error: 'tick 2275.61: -0.8878704891857995,-0.07010667511506916,0.8397034144460258'
+not ok 2 - on a tipped climb the head and hips stay in the middle 80 percent, aiming=true
+  failureType: 'testCodeFailure'
+  error: 'the crosshair left its target'
+m2 null 1311
+not ok 2 - on a tipped climb the head and hips stay in the middle 80 percent, aiming=true
+  failureType: 'testCodeFailure'
+  error: 'tick 2534: -0.004923227151486913,-1.3095367753323066,0.9319705084874034'
+1..70
+# tests 70
+# suites 0
+# pass 69
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9305.373741
+m2 null 1311
+non-climb differences 0 target changed 0
+all 948 in80 362 shoulders 366 max 99 aim err 0.0598937 solid 11 fov max 73.72
+slab 812 in80 239 shoulders 242 max 99 aim err 0.0598937 solid 0 fov max 68.09
+10s 505 in80 204 shoulders 207 max 99 aim err 0.0598937 solid 0 fov max 68.09
+side 520 in80 12 shoulders 12 max 99 aim err 0.0598937 solid 0 fov max 63.7
+aim 107 in80 2 shoulders 2 max 99 aim err 0.0598937 solid 0 fov max 60.47
+group False 1984 2063 136 in80 123 max 99
+group True 2064 2064 2 in80 2 max 0.59
+group False 2065 2297 380 in80 237 max 99
+group True 2298 2326 56 in80 0 max 99
+group False 2327 2508 325 in80 0 max 99
+group True 2509 2534 49 in80 0 max 99
+2064 9.47 0.77 -0.6 0.42 60.47 5.05 19.09
+2308 17.61 1.48 0.13 99 43.3 0.9 601.41
+2318 17.94 1.45 0.14 99 43.15 0.87 25.8
+2510 24.34 1.55 -0.12 99 52.93 1.38 28.11
+2521 24.71 1.45 0.07 99 43.04 0.95 26.51
+2531 25.04 1.46 0.07 99 42.87 0.95 26.67
+all 948 in80 841 shoulders 841 max 2.031 aim err 0.0 solid 11 fov max 105
+slab 812 in80 705 shoulders 705 max 2.031 aim err 0.0 solid 0 fov max 105
+10s 505 in80 445 shoulders 445 max 2.031 aim err 0.0 solid 0 fov max 105
+side 520 in80 451 shoulders 451 max 2.031 aim err 0.0 solid 0 fov max 105
+aim 107 in80 4 shoulders 4 max 2.031 aim err 0.0 solid 0 fov max 105
+group False 1984 2063 136 in80 136 max 0.22
+group True 2064 2064 2 in80 2 max 0.53
+group False 2065 2297 380 in80 380 max 0.18
+group True 2298 2326 56 in80 0 max 2.03
+group False 2327 2508 325 in80 321 max 1.37
+group True 2509 2534 49 in80 2 max 1.27
+2064 9.47 0.79 -0.59 0.41 60.47 5.13 19.2
+2308 17.61 1.48 0.11 1.94 105 5.17 602.99
+2318 17.94 1.46 -0.01 1.4 105 5.16 27.59
+2510 24.34 1.54 -0.24 0.88 105 5.16 30.5
+2521 24.71 1.47 -0.07 1.24 105 5.17 28.51
+2531 25.04 1.46 -0.06 1.26 105 5.17 28.65
+truck null 822 fall 0 changed 0 fall changed 0 undefined
+kellam null 1745 fall 59 changed 0 fall changed 0 undefined
+board1 null 784 fall 66 changed 0 fall changed 0 undefined
+board null 771 fall 61 changed 0 fall changed 0 undefined
+bridge2 null 1263 fall 75 changed 0 fall changed 0 undefined
