@@ -98,13 +98,16 @@ test('a horse that only walks into him is no blow: it does not come back solid b
     for (let k = 0; k < 40; k++) { const x = 1.2 - Math.min(20, k) * 0.01; camera.others = { tick: 100 + k, vehicles: [], players: [] } as never; camera.army = { count: 1, id: [7], x: [x], y: [0], z: [0], yaw: [Math.PI / 2], anim: [0], engine: [0], flags: [8] } as never; if (k === 20) camera.touched({ what, cause: 'body', by: 7 }); camera.update(1 / 60, player, [0, 0, 0], undefined as never, lens, null as never); if (k > 20 && k < 38) assert.equal(!!camera.culprit?.whole, what === 'fall', `${what} ${k}`); }
   }
 });
-test('after a fall the lens is behind him again when he can walk, though his body is still on its way up', () => {
+test('after a fall control returns at once, the lens holds through the physical rise and returns behind him in a second', () => {
   for (const [ticks, looks] of [[45, -0.12], [75, -0.12], [60, -1.1]]) {
     const camera = new ChaseCamera(), walks = new ChaseCamera(), lens = { position: { fromArray() {} }, rotation: { set() {} }, fov: 60, near: 0.08, updateProjectionMatrix() {}, updateMatrixWorld() {} } as never, player = { id: 0, position: [0, 0, 0], velocity: [0, 0, 0], health: 100, stance: 'stand', vehicle: null, aiming: false, weapon: 'knife', motion: newMotion(), yaw: 0, floored: 0 }; let most = 0;
-    for (let k = -30; k < ticks * 2 + 40; k++) {
+    for (let k = -30; k < ticks * 2 + 96; k++) {
       const left = k < 0 ? 0 : Math.max(0, ticks - Math.floor(k / 2)), body = k >= 0 && k < ticks * 2 + 30; player.floored = left; for (const c of [camera, walks]) { c.yaw = 0; c.pitch = looks; }
       camera.down = { hips: [0, body ? 0.3 : 1, 0], head: [0, body ? 0.3 : 1.6, 0.6], falls: body }; walks.down = { hips: [0, 1, 0], head: [0, 1.6, 0], falls: false }; camera.update(1 / 60, player as never, [0, 0, 0], undefined as never, lens, null as never); walks.update(1 / 60, { ...player, floored: 0 } as never, [0, 0, 0], undefined as never, lens, null as never);
-      const f = (camera as unknown as { fallen: { much: number } }).fallen; most = Math.max(most, f.much); if (k > 0 && !left) { assert.equal(f.much, 0, `${ticks} at ${k}`); assert.ok(Math.hypot(...camera.position.map((v, i) => v - walks.position[i])) < 0.25, `${ticks} at ${k}: ${camera.position.map((v) => v.toFixed(2))} and ${walks.position.map((v) => v.toFixed(2))}`); }
+      const f = (camera as unknown as { fallen: { much: number } }).fallen; most = Math.max(most, f.much); if (k > 0 && !left) { assert.equal(f.much, 0, `${ticks} at ${k}`);
+        const distance = Math.hypot(...camera.position.map((v,i) => v-walks.position[i]));
+        if (body) assert.ok(distance > 0.45, 'the lens stays back until he stands');
+        if (k >= ticks * 2 + 90) assert.ok(distance < 0.25, `${ticks} at ${k}: ${camera.position.map((v) => v.toFixed(2))} and ${walks.position.map((v) => v.toFixed(2))}`); }
     } assert.ok(most > 0.99, `${ticks}: it had the picture`);
   }
 });
@@ -193,5 +196,159 @@ test('an abrupt bank behind a wading player raises the lens over several frames'
       assert.ok(rise <= Math.min(0.04, 2.4 / hz) + 1e-6, `${hz} Hz: rose ${rise} m`);
     }
     assert.ok(lens.position.y - level >= 0.24, `${hz} Hz: still too low`);
+  }
+});
+
+test('crush look beyond 45 degrees cannot carry the shoulder higher', () => {
+  const sample = (pitch: number) => {
+    const camera = new ChaseCamera(), at: [number, number, number] = [0,0,0], lens = new PerspectiveCamera();
+    const player = { id: 0, position: at, velocity: [0,0,0], health: 100, stance: 'stand', vehicle: null, aiming: false, weapon: 'knife', motion: newMotion(), yaw: 0 } as never;
+    camera.yaw = 0; camera.pitch = pitch;
+    for (let i=0;i<60;i++) camera.update(1/60,player,at,undefined as never,lens,null as never);
+    assert.ok(lens.rotation.x >= -Math.PI/4-1e-6);
+    return lens.position.y;
+  };
+  assert.ok(sample(-55.7*Math.PI/180) <= sample(-Math.PI/4)+0.01);
+});
+
+for (const mission of [13, 16]) test(`mission ${mission}: the catch keeps the same side through the helper's lift and an unassisted pull`, async () => {
+  const { World } = await import('../../sim/world.ts'), { Course } = await import('../../shared/course.ts');
+  const { stepStunt } = await import('../../shared/stunts.ts');
+  const { course: def } = mission === 13 ? await import('../../../content/missions/13-bus-loop/bridge.ts') :
+    await import('../../../content/missions/16-first-day/breach.ts');
+  const lip = def.edges![0], [x,y,z] = lip.a;
+  for (const lifted of [true, false]) {
+    const world = new World(), course = new Course({ ...def, edges: [
+      { ...lip, shut: undefined, hand: lifted ? lip.hand : undefined },
+    ] });
+    world.install(course);
+    const e = course.edge(0), normal = Math.atan2(e.ox,e.oz), u = e.length/2;
+    const at = (out: number, height: number): [number,number,number] =>
+      [x+e.tx*u+out*e.ox,y+height,z+e.tz*u+out*e.oz];
+    const p = { id: 0, position: at(0.34,-2), velocity: [0,0,0], health: 100, stance: 'air',
+      vehicle: null, aiming: false, weapon: 'knife', motion: newMotion(), yaw: normal } as import('../../shared/types.ts').PlayerState;
+    const chase = new ChaseCamera(), cam = new PerspectiveCamera(60,16/9,0.08,100);
+    const side = mission === 13 ? 1 : -1;
+    chase.yaw = normal + side*0.94;
+    chase.pitch = -0.12;
+    const draw = () => chase.update(1/60,p,p.position,world,cam);
+    for (let i=0;i<20;i++) draw();
+    const n = lifted ? 45 : 30;
+    let min = Infinity;
+    for (let i = -90; i < 2*n; i++) {
+      const old = cam.position.clone();
+      if (i === -90) p.stunt = { kind:'hang', on:0, u, t:0, n:0, face:normal };
+      if (i === -48 && lifted) p.stunt!.kind = 'held';
+      if (i === 0) p.stunt = { kind:lifted ? 'lift' : 'pull', on:0, u, t:0, n, face:normal };
+      if (i >= 0 && i%2 === 1) stepStunt(p, {} as never, 0, {x:0,z:0,strength:0}, course, () => true);
+      if (!p.stunt) break;
+      draw();
+      const dx = cam.position.x-p.position[0], dz = cam.position.z-p.position[2];
+      const range = Math.hypot(dx,dz);
+      min = Math.min(range,min);
+      assert.ok(range >= 0.8, `${p.stunt.kind} crosses the jacket at ${i}`);
+      if (i < -66) continue;
+      assert.ok(range >= 2.5 && range <= 3.001, `range ${range} at ${i}`);
+      assert.ok(side*(e.oz*dx-e.ox*dz)>0.6, 'changed sides');
+      assert.ok(cam.position.y-old.y <= 1.5/60+1e-6, 'rose faster than the lift');
+      assert.ok(cam.position.y <= y+0.501, 'above the lip');
+      if (i >= 0) for (const pos of [at(-0.4,1),at(0,0),at(0.34,p.position[1]-y+0.5)]) {
+        const q = new Vector3(...pos).project(cam);
+        assert.ok(Math.abs(q.x)<1 && Math.abs(q.y)<1 && Math.abs(q.z)<1, `helper, hand or knee cropped at ${i}`);
+      }
+    }
+    assert.ok(min >= 0.8 && Math.abs(cam.position.y-y-0.5)<0.02);
+  }
+});
+
+test('a momentary skid on the edge of a step does not drop the view to the knees', () => {
+  for (const hz of [30, 60, 120]) {
+    const camera = new ChaseCamera(), at: [number, number, number] = [0, 0, 0], lens = new PerspectiveCamera();
+    const player = { id: 0, position: at, velocity: [0, 0, 0], health: 100, stance: 'stand', vehicle: null, aiming: false, weapon: 'knife', motion: newMotion(), yaw: 0 };
+    const frame = () => camera.update(1 / hz, player as never, at, null, lens);
+    for (let i = 0; i < hz; i++) frame();
+    const before = lens.position.y;
+    Object.assign(player, { stance: 'slide', stunt: { kind: 'skid', on: 3, t: 0, n: 0, u: 0, face: 0 } });
+    for (let i = 0; i < hz / 30; i++) frame();
+    assert.ok(before - lens.position.y <= 0.081, `${hz} Hz dipped ${before - lens.position.y} m in one tick`);
+    for (let i = 0; i < hz / 2; i++) frame();
+    assert.ok(before - lens.position.y > 0.8, 'a sustained skid should lower the view');
+  }
+});
+
+test('a recorded look turns the view as promptly as the stick before and during impact', () => {
+  const at: [number, number, number] = [0, 0, 0], recorded = new ChaseCamera(), live = new ChaseCamera();
+  const player = { id: 0, position: at, velocity: [0, 0, 0], health: 100, stance: 'stand', vehicle: null, aiming: false, weapon: 'knife', motion: newMotion(), yaw: 0, floored: 0 };
+  const a = new PerspectiveCamera(), b = new PerspectiveCamera();
+  for (let i = -60; i < 90; i++) {
+    const turn = i >= 0 && i < 40 ? 2.41 / 40 : 0;
+    recorded.yaw += turn;
+    live.turn(turn, 0);
+    player.floored = i > 20 ? 60 : 0;
+    recorded.update(1 / 60, player as never, at, null, a);
+    live.update(1 / 60, player as never, at, null, b);
+    assert.ok(a.position.distanceTo(b.position) < 1e-5 && a.quaternion.angleTo(b.quaternion) < 1e-5);
+    if (i === 39) assert.ok(a.rotation.y > 2, 'the recorded turn fell behind the player');
+  }
+});
+
+for (const state of ['fall', 'lying', 'rise', 'stagger', 'crush']) test(`the hips stay in the middle two thirds through a full turn during ${state}`, () => {
+  for (const hz of [30, 60, 120]) for (const step of [-1, 1]) {
+    const camera = new ChaseCamera(), lens = new PerspectiveCamera(56, 16/9, 0.08, 100);
+    const at: [number, number, number] = [0, 0, 0];
+    const player = { id: 0, position: at, velocity: [0, 0, 0], health: 100, stance: 'stand', vehicle: null, aiming: false, weapon: 'knife', motion: newMotion(), yaw: 0, floored: 0 };
+    const crowd = state === 'crush';
+    if (crowd) camera.guide = { at: [5, 1.2, 0], pull: 0.8, wider: 6, back: -0.6 };
+    for (let i = -hz; i <= hz * 2; i++) {
+      const t = i / hz;
+      const down = state === 'lying' || (state === 'fall' && i >= 0) || (state === 'rise' && t < 0.8);
+      const level = !down ? 0.94 : state === 'fall' ? Math.max(0.24, 0.94 - t * 1.8) : state === 'rise' ? 0.24 + Math.max(0, t) * 0.875 : 0.24;
+      player.floored = down && state !== 'rise' ? 60 : 0;
+      player.stance = down ? 'dive' : 'stand';
+      if (i === 0 && state === 'stagger') camera.touched({what: 'stagger', cause: 'body'});
+      camera.down = { hips: [0, level, 0], head: [0, level + (down ? 0.15 : 0.65), down ? -0.6 : 0], falls: down };
+      if (crowd) {
+        camera.yaw = Math.max(0, t) * step * Math.PI;
+        camera.pitch = -0.85;
+      } else if (i > 0) camera.turn(step * Math.PI / hz, 0);
+      else camera.pitch = -0.12;
+      camera.update(1/hz, player as never, at, null, lens);
+      if (i < 0) continue;
+      const hips = new Vector3(0, level, 0).project(lens);
+      assert.ok(Math.max(Math.abs(hips.x), Math.abs(hips.y)) <= 2/3 && Math.abs(hips.z) <= 1,
+        `${state} ${hz} Hz frame ${i} hips ${hips.x.toFixed(2)},${hips.y.toFixed(2)}`);
+    }
+  }
+});
+
+test('looking down at a target while sliding over a moving rim keeps head and hips in frame', async () => {
+  const { World } = await import('../../sim/world.ts'), { Course } = await import('../../shared/course.ts');
+  for (const hz of [30, 60, 120]) {
+    const world = new World(), chase = new ChaseCamera(), lens = new PerspectiveCamera(56,16/9,0.08,100);
+    world.install(new Course({
+      pieces: [{ id: 'deck', at: [0,10,0], blocks: [], keys: [] }],
+      edges: [{ id: 'rim', on: 'deck', a: [0,0,-2], b: [0,0,2], out: [-1,0], holds: true }],
+    }));
+    const p = { id: 0, position: [1.2,10,0], velocity: [0,0,0], health: 100, stance: 'stand',
+      vehicle: null, aiming: false, weapon: 'pistol', motion: newMotion(), yaw: 0 } as import('../../shared/types.ts').PlayerState;
+    for (let i=-hz; i<2*hz; i++) {
+      const t = i/hz, sliding = t>=0 && t<0.3, caught = t>=0.75;
+      p.stance = sliding ? 'slide' : t>=0 ? 'air' : 'stand';
+      p.stunt = sliding || caught ? {kind: sliding ? 'skid' : 'hang', on: 0, u: 2, t: 0, n: 0, face: 0} : undefined;
+      p.velocity[0] = sliding ? -4 : 0;
+      p.position = [Math.max(-0.34,1.2-4*Math.max(0,t)),10-Math.min(1.7,Math.max(0,t-0.3)*3.8),0];
+      p.aiming = t>0.55 && t<1.3;
+      chase.yaw = 0.52 + Math.min(1.5,Math.max(0,t-0.55)*7);
+      chase.pitch = t<0 ? -0.34 : -0.84;
+      chase.update(1/hz,p,p.position,world,lens);
+      if (t<0) continue;
+      for (const height of sliding ? [0.4,1.05] : [0.95,1.75]) {
+        const point = new Vector3(...p.position);
+        point.y += height;
+        point.project(lens);
+        assert.ok(Math.max(Math.abs(point.x),Math.abs(point.y))<=0.8 && Math.abs(point.z)<=1,
+          `${hz} Hz at ${t}s: ${point.x},${point.y}`);
+      }
+    }
   }
 });
