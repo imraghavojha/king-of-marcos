@@ -1,0 +1,7 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1338; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+FAILS  tests/missions/epiphany.test.ts
+       before the mast drops: 4 running on the saloon roof without a cut
+       '581 player 1: -189.48046875,-17.4462890625,653.430419921875 to -180.8984375,-16.01611328125,656.162109375'
+
+slowest: tests/missions/epiphany.test.ts 527.5 s, tests/missions/moved-by-hand.test.ts 0.3 s
+2 files: 95 pass, 1 fail, 0 skip, in 183 s with 4 at once
