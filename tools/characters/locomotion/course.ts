@@ -122,6 +122,13 @@ export const CRITIC: Leg[] = [
   { name: 'stairs', move: F, to: [LANE, S3 + 0.8] }, { name: 'slope', move: F, to: [LANE, R3 + 0.8] }, { name: 'quiet stand', time: 14 },
 ];
 
+/** Only the end of a run, again and again: out of a sprint at three moments of the stride, out of a jog, broken off by a new push, and three turns on the spot. */
+export const STOPS: Leg[] = [
+  { name: 'stand', time: 1 }, { name: 'sprint', move: F, keys: RUN, time: 2.2 }, { name: 'sprint stops', time: 3 }, { name: 'turn 180', flick: [Math.PI, 0.5], time: 2 }, { name: 'sprint back', move: F, keys: RUN, time: 2.38 }, { name: 'sprint stops 2', time: 3 },
+  { name: 'turn 180 again', flick: [-Math.PI, 0.5], time: 2 }, { name: 'jog', move: F, time: 2 }, { name: 'jog stops', time: 2.4 }, { name: 'turn 90', flick: [Math.PI / 2, 0.35], time: 1.8 }, { name: 'turn back 90', flick: [-Math.PI / 2, 0.35], time: 1.8 },
+  { name: 'sprint 3', move: F, keys: RUN, time: 2.1 }, { name: 'stops short', time: 0.95 }, { name: 'and goes on', move: F, time: 1.2 }, { name: 'stands long', time: 9 },
+];
+
 /** Ordinary play in a real place: from the flat of the first mission through its door, along the corridor, down two storeys and out into the yard. In the world, not on the course: --real. */
 export const HOME: Vec3 = [3517.84, -25.36, -294.47];
 const storey = (name: string): Leg[] => [{ name, move: F, to: [18.4, -25.5, 0.6] }, { name, move: F, to: [21.4, -28.5, 0.7] }, { name, move: F, to: [22.8, -27.2, 0.8] }, { name, move: F, to: [19.8, -24.3, 0.7] }];
