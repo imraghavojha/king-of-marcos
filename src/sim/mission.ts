@@ -86,6 +86,15 @@ export type Action =
   | { course: string; open: boolean }
   /** Water, a crowd or a blast carries off everybody, or those within `radius` (8 m) of `near`, along a line of kind sweep. */
   | { sweep: string; near?: Vec3 | string; radius?: number }
+  /**
+   * Something strikes. Either a push in metres per second, in the world, for everybody within `radius` (3 m) of `near` in the same tick; with `fades` less of it further
+   * out, with `stands` he keeps his feet and reels (a shoulder in passing: 1 to 3). Or the piece that comes at them: whoever it meets in the next `lasts` seconds (1) gets his speed from its own and its weight. Everything after that is his own fall, bodies.ts.
+   * `still`: so many seconds longer he lies before he gets up, unless his player wants to go on. With the push [0, 0, 0] he lets himself fall where he stands.
+   * `now`: in the very next tick instead of 0.4 seconds from now, for a blade or a ring whose sweep has him already. A friend far away sees it on his own screen as late as his line is slow; whoever can say it ahead leaves it out.
+   */
+  | { throw: Vec3 | string; near?: Vec3 | string; radius?: number; fades?: true; stands?: true; still?: number; player?: number; now?: true; lasts?: number; in?: number }
+  /** A stream of the course begins or ends, 0.4 s later or after `in` seconds. lasts: it ends by itself. speed: so many times as fast. */
+  | { stream: string; do: 'start' | 'stop'; in?: number; lasts?: number; speed?: number }
   /** Somebody of the story hangs from an edge until a player holds use beside it. */
   | { person: string; hang: string }
   /**

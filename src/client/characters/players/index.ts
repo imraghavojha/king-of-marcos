@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { save } from '../../core/save.ts';
 import { Button, type CharacterId, type PlayerState, type SimEvent, type Vec3 } from '../../../shared/types.ts';
 import { ANIMS } from '../../../shared/constants.ts';
-import { clings, drawnAt, drives, low, phaseOf, STOOD, toLocal, turnedWish, walls, type Course } from './aboard.ts';
+import { clings, drawnAt, drives, low, moves, phaseOf, STOOD, toLocal, turnedWish, walls, type Course } from './aboard.ts';
 import { WEAPON_STATS } from '../../../shared/weapons.ts';
 import { isLean } from '../../lean/wanted.ts';
 import type { ClientContext, ClientModule } from '../../core/context.ts';
@@ -299,7 +299,7 @@ export class Body {
   private boards(dt: number, ctx: ClientContext): boolean {
     const s = this.shown, p = s.state, c = ctx.level?.world.course, was = this.bed; this.bed = -1; const holds = c?.def.pieces && p.vehicle === null ? clings(c, p) : -1; this.clung = holds >= 0;
     if (!c?.def.pieces || p.vehicle !== null || p.stunt && !this.clung || p.swimming || p.hooked !== undefined || p.draggedBy !== undefined || p.floored || ctx.film?.active || !this.clung && (p.stance !== 'stand' && p.stance !== 'crouch' && p.stance !== 'air')) return false;
-    const now = drawnAt(ctx, c), clock = p.clock ?? c.now, [x, y, z] = p.position; /* His own place at his own tick: close to the tailgate a picture ahead of it has no bed under him any more, and he fell out of the frame for that picture. */ if (this.clung) this.bed = holds; else if (p.stance === 'air') this.bed = was; else if (c.top(x, z, y + 0.35, clock) > y - 0.35) this.bed = drives(c, c.found);
+    const now = drawnAt(ctx, c), clock = p.clock ?? c.now, [x, y, z] = p.position; /* His own place at his own tick: close to the tailgate a picture ahead of it has no bed under him any more, and he fell out of the frame for that picture. */ if (this.clung) this.bed = holds; else if (p.stance === 'air') this.bed = was; else if (c.top(x, z, y + 0.35, clock) > y - 0.35) { const i = c.found; this.bed = drives(c, i); if (this.bed < 0) this.bed = moves(c, i, p.position, clock); }
     if (this.bed < 0) return false; const pose = c.poseAt(this.bed, now), { r, p: at } = pose, l = toLocal(c.poseAt(this.bed, clock), p.position); if (p.stance === 'air' && Math.hypot(l[0], l[2]) > 4) { this.bed = -1; return false; }
     this.frame.set(r[0], r[3], r[6], at[0], r[1], r[4], r[7], at[1], r[2], r[5], r[8], at[2], 0, 0, 0, 1); this.tread(c, p, s.position, was, this.id === ctx.local?.state.id ? phaseOf(ctx) : ctx.alpha, dt); walls(c, this.bed, this.place, this.animator.deck.walls); return true;
   }

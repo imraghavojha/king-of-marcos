@@ -11,10 +11,14 @@ const f = (n: number) => new Float32Array(n), t3 = f(3), u3 = f(3), d0 = f(3), n
 /** Beside a car he comes away from it while he gets up, metres a second, and this far from it he puts his hands and feet. */ const FROM_CAR = 0.4, BESIDE = 0.1;
 /** Seconds from the first movement until he stands; when the front foot carries him; the same for both ways. */
 export const TAKES = 1.85, CARRIES = 1.15;
+/** The boot comes down under him first and takes the weight; only then does the last palm leave the ground, however much of a hurry he is in. */
+const LOADED = 1.3;
 /** So much faster when his player wants to move or aim. */
 export const HURRY = 1.75;
 /** A player pushes off from the knee after 0.92 s. The feet can take over before the back straightens. */
-const PUSH = CARRIES / 0.92, FIRST_STEP = 0.213;
+const PUSH = CARRIES / 0.92, FIRST_STEP = 0.24;
+/** From the knee until he stands bent takes a man this long, seconds, however much of a hurry he is in: by then the game lets go of him, and he straightens while he already walks. */
+const PUSHES = 0.27, BENT = 1.47;
 /** Radians a second at which his trunk turns at most as long as his player asks nothing of him. */ const EASY = 1.72;
 /** And when he strikes already: the blow is what has to be seen. */ const URGENT = 3.4;
 /** By then he stands, seconds by the clock, however he lay. */ const UP_BY = 2.3;
@@ -29,10 +33,16 @@ const BEHIND = 0.45, CRAWLS = 1.1;
 /** Metres by which hips or shoulders may lie higher because of what he has on his back. */ const PACK = 0.05;
 /** Height of a wrist over a flat palm, over a fist with a gun in it, of an ankle over a flat sole and over tucked toes, and of a knee on the ground. */
 const PALM = 0.055, FIST = 0.085, SOLE = 0.072, TOES = 0.135, KNEE = 0.06, ELBOW = 0.055;
+/** Further over the height he was asked for (m) it is no floor any more. */ const WALL = 1;
 
 /** Seconds; hips: right, up, back in metres from where he will stand; nod of hips, trunk and head and roll of hips and trunk in degrees. */
 type Key = readonly [t: number, x: number, y: number, z: number, hips: number, trunk: number, head: number, roll: number, leans: number];
 const HANDS: readonly Key[] = [
+  [0, 0, 0.118, 0.42, -88, -88, -66, 0, 0], [0.3, 0, 0.12, 0.42, -87, -80, -48, 0, 0], [0.54, 0.01, 0.2, 0.45, -74, -57, -30, 2, 3], [0.76, 0.01, 0.36, 0.46, -82, -88, -48, 1, 1], [0.93, 0.01, 0.475, 0.47, -80, -102, -58, 0, 0],
+  [1.14, 0.02, 0.485, 0.42, -66, -100, -50, -3, -4], [1.24, 0.015, 0.54, 0.34, -58, -80, -41, -2, -3], [1.4, 0.01, 0.66, 0.19, -44, -47, -22, 0, -2], [TAKES, 0, 0.93, 0, -6, -8, -4, 0, 0],
+];
+/** Whoever is hurt has one hand at his side and comes up as he can: he does not bend so low over the other. */
+const HURT: readonly Key[] = [
   [0, 0, 0.118, 0.42, -88, -88, -66, 0, 0], [0.3, 0, 0.12, 0.42, -87, -80, -48, 0, 0], [0.54, 0.01, 0.2, 0.45, -74, -57, -30, 2, 3], [0.76, 0.01, 0.36, 0.46, -82, -72, -40, 1, 1], [0.93, 0.01, 0.475, 0.47, -80, -78, -46, 0, 0],
   [1.14, 0.02, 0.485, 0.42, -62, -72, -36, -3, -4], [1.4, 0.01, 0.66, 0.19, -44, -47, -22, 0, -2], [TAKES, 0, 0.93, 0, -6, -8, -4, 0, 0],
 ];
@@ -64,6 +74,10 @@ export class GetUp {
   private readonly player: boolean;
   private going = false;
   private gathering = false;
+  /** Seconds the game still keeps him down. */
+  private left = 0;
+  /** Metres hip or shoulder have shoved him up from the ground. */
+  private shoved = 0;
   private rescuePace = 0;
   private helping = false;
   private readyPace = 0;
@@ -78,7 +92,8 @@ export class GetUp {
       this.readyPace = 2.1;
     }
     this.gathering = ticks > 0;
-    if (ticks && !this.readyPace) this.readyPace = clamp(CARRIES / (ticks / 30 + 0.23), PUSH, 2.15);
+    this.left = ticks / 30;
+    if (ticks) this.readyPace = this.time < CARRIES ? clamp((CARRIES - this.time) / Math.max(0.05, this.left - PUSHES), 1, 2.3) : clamp((BENT - this.time) / Math.max(0.05, this.left), 0.8, 1.4);
     if (pressing && this.readyPace) this.rushing = true;
   }
   private readonly knee = f(3);
@@ -87,14 +102,22 @@ export class GetUp {
   private pushHeight = 0;
   private vx = 0; private vz = 0;
   /** He can shoulder the gun before his legs are straight. */
-  get sights() { return Math.max(this.gone, smooth(0.67, 1.04, this.time)); }
+  get sights() { return Math.max(this.gone, this.gathering ? smooth(1.15, 1.45, this.time) : smooth(0.67, 1.04, this.time)); }
   private recoil = 0;
   hit() { this.recoil = 0.26; }
   constructor(bones: Bones, size = 1, player = false) { this.player = player; this.bones = bones; this.fit(size); }
   fit(size: number) { this.size = size; const { bones } = this, r = bones.rest, l = (a: number, b: number) => Math.hypot(r[b * 3] - r[a * 3], r[b * 3 + 1] - r[a * 3 + 1], r[b * 3 + 2] - r[a * 3 + 2]) * size; this.L[0] = l(J.armL, J.foreL); this.L[1] = l(J.foreL, J.handL); this.L[2] = l(J.thighL, J.calfL); this.L[3] = l(J.calfL, J.footL); }
+  /** Which way he faces as he gets up, and how far that is from where the game has him look. */ get faces() { return this.yaw; } get turns() { return this.turn; }
   /** The front foot is down and carries him. */
   get carried() { return this.time >= CARRIES; }
-  private floor(x: number, z: number, y: number) { return this.ground ? this.ground.floor(x, z, y) : 0; }
+  /** What he gets up on moves: his hands, knees and feet stay on the same boards. */
+  ride(x: number, y: number, z: number) {
+    this.off[0] += x; this.off[2] += z; this.base += y; this.were[0] += x; this.were[1] += y; this.were[2] += z;
+    for (const l of [...this.arms, ...this.legs]) { l.x += x; l.y += y; l.z += z; l.fx += x; l.fy += y; l.fz += z; l.tx += x; l.ty += y; l.tz += z; }
+  }
+  /** Beside a cliff the world has no floor under that height and answers with the top of the rock: that is a wall and no place for a foot. */
+  private rock(x: number, z: number, y: number) { return !!this.ground && this.ground.floor(x, z, y) > y + WALL; }
+  private floor(x: number, z: number, y: number) { const f = this.ground ? this.ground.floor(x, z, y) : 0; return f > y + WALL ? this.base : f; }
 
   /** `from`: how he lies, in the world. `x y z yaw`: where the game has him. */
   begin(from: Pose, want: Pose, x: number, y: number, z: number, yaw: number, armed: boolean, ground: Ground | null, sore = false, help = 0) {
@@ -106,8 +129,8 @@ export class GetUp {
     // Head, seen from his hips, and what his chest looks at.
     const hx = p[J.head * 3] - p[0], hz = p[J.head * 3 + 2] - p[2]; rotate(t3, 0, q, J.chest * 4, 0, 0, -1); const down = -t3[1], lies = Math.hypot(hx, hz) > 0.15; rotate(u3, 0, q, J.chest * 4, 1, 0, 0); const right = u3[1]; // his right side is up
     const head = lies ? Math.atan2(-hx, -hz) : Math.atan2(-t3[0], -t3[2]), feet = lies ? head + Math.PI : head, near = (a: number) => Math.abs(wrap(yaw - a)), belly = down > 0.42 || (down > -0.3 && near(head) < near(feet) - 0.5);
-    this.side = Math.abs(right) > 0.4 ? (right > 0 ? -1 : 1) : armed ? -1 : near(feet) > 0.6 ? Math.sign(wrap(yaw - feet)) * -1 : -1; this.way = belly ? 'hands' : this.side < 0 ? 'left' : 'right'; this.keys = belly ? HANDS : HIP; if (belly) this.side = -1; this.front = belly || this.side > 0 ? 0 : 1;
-    this.base = this.floor(p[0], p[2], p[1] + 0.25);
+    this.side = Math.abs(right) > 0.4 ? (right > 0 ? -1 : 1) : armed ? -1 : near(feet) > 0.6 ? Math.sign(wrap(yaw - feet)) * -1 : -1; this.way = belly ? 'hands' : this.side < 0 ? 'left' : 'right'; this.keys = belly ? (sore ? HURT : HANDS) : HIP; if (belly) this.side = -1; this.front = belly || this.side > 0 ? 0 : 1;
+    this.base = p[1] - 0.1 * s; this.base = this.floor(p[0], p[2], p[1] + 0.25);
     this.yaw = belly ? head : feet; this.turn = wrap(yaw - this.yaw);
     // Roll onto the open side. Choosing it here keeps the supporting palm on
     // that side throughout the rise, even as the player turns the camera.
@@ -140,14 +163,14 @@ export class GetUp {
       { from: 1.55, to: 1.8, how: 'game', high: 0 },
     ];
     if (this.sore && !i) return [...(belly || s === this.side ? [{ from: 0.02, to: belly ? 0.27 : 0.3, at: belly ? [s * 0.27, 0, -0.01] : [s * 0.4, 0, 0.4], how: 'palm', high: 0.05 } as Move, { from: belly ? 0.98 : 0.84, to: belly ? 1.24 : 1.18, how: 'side', high: 0 } as Move] : [{ from: 0.25, to: 0.7, how: 'side', high: 0 } as Move]), { from: 1.62, to: 1.84, how: 'game', high: 0 }];
-    if (belly) return [{ from: 0.02, to: 0.27, at: [s * 0.27, 0, i ? -0.03 : -0.01], how: 'palm', high: 0.05 }, ...(i ? [] : [{ from: 0.98, to: 1.24, how: 'knee', high: 0 } as Move]), { from: i ? 1.16 : 1.46, to: i ? 1.62 : 1.78, how: 'game', high: 0 }];
+    if (belly) return [{ from: 0.02, to: 0.27, at: [s * 0.27, 0, i ? -0.03 : -0.01], how: 'palm', high: 0.05 }, ...(i ? [] : [{ from: 0.98, to: 1.24, how: 'knee', high: 0 } as Move]), { from: i ? LOADED : 1.46, to: i ? 1.66 : 1.78, how: 'game', high: 0 }];
     if (s === this.side) return [{ from: 0.02, to: 0.3, at: [s * 0.4, 0, 0.4], how: 'palm', high: 0.05 }, { from: 0.82, to: i ? 1.4 : 1.5, how: 'game', high: 0 }];
     return [{ from: 0.25, to: 0.6, how: 'knee', high: 0 }, { from: 1.42, to: 1.76, how: 'game', high: 0 }];
   }
   private foot(i: number, belly: boolean): Move[] {
-    const s = i ? 1 : -1, x = s * 0.115; if (belly) { const first: Move = { from: i ? 0.5 : 0.6, to: i ? 0.8 : 0.9, at: [x, 0, 0.45], how: 'kneel', high: 0.02 }; return i ? [first, { from: 1.3, to: 1.56, how: 'game', high: 0.09 }] : [first, { from: 0.92, to: CARRIES - 0.01, at: [-0.13, 0, -0.06], how: 'foot', high: 0.1 }, { from: 1.57, to: 1.79, how: 'game', high: 0.05 }]; }
+    const s = i ? 1 : -1, x = s * 0.115; if (belly) { const first: Move = { from: i ? 0.5 : this.sore ? 0.55 : 0.49, to: i ? 0.8 : this.sore ? 0.84 : 0.78, at: [x, 0, 0.45], how: 'kneel', high: 0.02 }; return i ? [first, { from: 1.3, to: 1.56, how: 'game', high: 0.09 }] : [first, { from: this.sore ? 0.85 : 0.78, to: this.sore ? CARRIES + 0.02 : 1.1, at: [-0.13, 0, -0.06], how: 'foot', high: 0.1 }, { from: 1.57, to: 1.79, how: 'game', high: 0.05 }]; }
     if (i === this.front) return [{ from: 0.06, to: 0.42, at: [s * 0.16, 0, -0.12], how: 'foot', high: 0.05 }, { from: 1.57, to: 1.79, how: 'game', high: 0.05 }];
-    return [{ from: 0.14, to: 0.5, at: [s * 0.02, 0, 0.0], how: 'folded', high: 0.02 }, { from: 0.66, to: 0.98, at: [x, 0, 0.27], how: 'kneel', high: 0, round: -0.06 }, { from: 1.3, to: 1.56, how: 'game', high: 0.09 }];
+    return [{ from: 0.14, to: 0.5, at: [s * 0.02, 0, 0.0], how: 'folded', high: 0.02 }, { from: 0.62, to: 1.02, at: [x, 0, 0.27], how: 'kneel', high: 0, round: -0.06 }, { from: 1.3, to: 1.56, how: 'game', high: 0.09 }];
   }
 
   /** The keys at a time, as a smooth way through all of them. */
@@ -165,12 +188,12 @@ export class GetUp {
     if (this.helping) {
       vx = vz = 0;
       dt = Math.min(dt, (CARRIES - 0.02 - was) / this.rescuePace);
-    } else if (this.gathering) { vx = vz = 0; dt = Math.min(dt, Math.max(0, (CARRIES - 0.04 - was) / Math.max(PUSH, this.readyPace))); }
+    } else if (this.gathering) { vx = vz = 0; dt = Math.min(dt, Math.max(0, ((this.left > PUSHES ? CARRIES - 0.02 : BENT) - was) / Math.max(0.5, this.readyPace))); }
     else if (this.player && speed > 0.7) this.going = true;
     if (dt <= 0) return true;
     const asks = this.helping || this.going || this.rushing || (!this.gathering && speed > 0.7) || aims > 0.3 || this.urgent;
     this.dt = dt;
-    this.pace = this.helping ? this.rescuePace : this.urgent ? URGENT : !asks ? this.player && !this.sore ? 1 : this.leisure * this.eased : this.player ? Math.max(PUSH, this.readyPace) : HURRY * (0.5 + 0.5 * this.leisure);
+    this.pace = this.helping ? this.rescuePace : this.gathering ? this.readyPace : this.urgent ? URGENT : !asks ? this.player && !this.sore ? 1 : this.leisure * this.eased : this.player ? Math.max(PUSH, this.readyPace) : HURRY * (0.5 + 0.5 * this.leisure);
     if (this.dazed > 0 && !asks && was + dt * this.pace >= KNEELS && was <= KNEELS) { this.dazed -= dt; if (!this.sore) this.shakes += dt; this.time = KNEELS; this.pace = 0; } else { this.clock += dt; /* a trunk that turns far takes its time, but he is up when he always was */ if (!asks) this.pace = Math.max(this.pace, Math.min(this.leisure, (TAKES - this.time) / Math.max(0.2, UP_BY - this.clock))); this.time += dt * this.pace; this.shakes = Math.max(0, this.shakes - 3 * dt); } const t = this.time, s = this.size;
     this.vx = vx; this.vz = vz;
     if (this.player) {
@@ -224,7 +247,7 @@ export class GetUp {
     if (asks && this.carried && (!this.player || this.going)) for (let i = 0; i < 2; i++) { const l = this.legs[i], next = l.plan[l.n + 1]; if (next?.how === 'game' && t < next.from && (this.going || l.u >= 1 && (i !== this.front || this.gone > 0.12))) { l.n++; l.how = 'game'; l.u = 0; l.took = this.going ? (i === this.front ? 0.25 : 0.2) : 0.3; l.clock = 0; l.again = false; this.leaves(l); } }
     for (let k = 0; k < 3; k++) { this.went[k] = O[k] - this.were[k]; this.were[k] = O[k]; }
     for (let i = 0; i < 2; i++) { this.move(this.legs[i], h, want, i, gx, gz, true); }
-    if (asks && (this.carried || this.player && aims > 0.3 && t > 0.63)) for (const l of this.arms) if (l.how !== 'game') { l.n = l.plan.length - 1; l.how = 'game'; l.u = 0; l.took = this.player && aims > 0.3 ? 0.31 : 0.36; l.clock = 0; l.again = false; this.leaves(l); }
+    if (asks && !this.gathering && (t >= LOADED || this.player && aims > 0.3 && t > 0.63)) for (const l of this.arms) if (l.how !== 'game') { l.n = l.plan.length - 1; l.how = 'game'; l.u = 0; l.took = this.player && aims > 0.3 ? 0.31 : 0.36; l.clock = 0; l.again = false; this.leaves(l); }
     this.heights();
     if (this.pushHeight > 0) O[1] = this.base + this.pushHeight;
     if (this.going && !this.carried) {
@@ -237,7 +260,7 @@ export class GetUp {
     // As soon as a foot carries him, whoever runs is the animator's.
     // A held rescue also transfers weight to both feet when standing still.
     const out = this.player && !this.going && !this.rescuePace ? smooth(1.6, TAKES, t)
-      : asks ? (this.carried ? Math.min(1, this.gone + dt / (this.urgent ? 0.18 : this.player ? FIRST_STEP : 0.38)) : 0)
+      : asks ? (this.carried ? Math.min(1, this.gone + dt / (this.urgent ? 0.18 : this.player ? (this.rescuePace && !this.going ? 0.45 : FIRST_STEP) : 0.38)) : 0)
       : smooth(1.6, TAKES, t); this.gone = Math.max(this.gone, out); this.solve(want, t); this.show(want, 1 - smooth(0, 0.34, t), this.gone * this.gone * (3 - 2 * this.gone));
     for (let i = 0; i < 2; i++) { const a = this.arms[i]; this.palms[i] = a.how === 'palm' ? smooth(0.5, 1, a.u) : a.how === 'knee' || a.how === 'side' ? 0.5 * a.u : this.palms[i] * (1 - Math.min(1, h * 9)); } { const a = this.arms[0]; this.busy = a.how === 'game' ? 1 - smooth(0.1, 1, a.u) : 1; }
     // How fast his trunk really turned, whatever turned it: the keys, how he lay, or the way back to the animator.
@@ -254,7 +277,7 @@ export class GetUp {
     // On his side he lies on a shoulder and a hip, not in the ground with them.
     { let up = -9; for (let i = 0; i < 2; i++) { const S = this.shoulder(i), b = (i ? J.thighR : J.thighL) * 3; up = Math.max(up, this.floor(S[0], S[2], S[1] + 0.4) + 0.085 * s - S[1]); rotate(t3, 0, this.hips, 0, (r[b] - r[0]) * s, (r[b + 1] - r[1]) * s, (r[b + 2] - r[2]) * s); up = Math.max(up, this.floor(O[0] + t3[0], O[2] + t3[2], O[1] + 0.4) + 0.085 * s - O[1] - t3[1]); }
       // And as long as no knee and no foot carries him, hip or shoulder lie on the ground (or on the backpack, which is so thick).
-      if (up < 0) up = Math.min(0, up + PACK * s) * smooth(0, 0.12, this.time) * (1 - smooth(0.3, 0.5, this.time)); O[1] += up; }
+      if (up < 0) up = Math.min(0, up + PACK * s) * smooth(0, 0.12, this.time) * (1 - smooth(0.3, 0.5, this.time)); { /* A bar beside him is no ground he lies on: he is not lifted on to it. */ up = Math.min(up, 0.15); if (this.time > 0.1) up = clamp(up, this.shoved - 1.5 * this.dt, this.shoved + 1.5 * this.dt); this.shoved = up; } O[1] += up; }
     { /* A knee that leaves the ground lets him down or up as fast as a man moves, not within one picture. */ const to = w ? (y / w - O[1]) * Math.min(1, w) : 0, most = LIFTS * Math.max(1, this.pace) * this.dt; this.lift += clamp(to - this.lift, -most, most); O[1] += this.lift; } const dip = clamp(O[1] - most, 0, 0.25); this.dip += clamp(dip - this.dip, -1.6 * this.dt, 1.6 * this.dt); O[1] -= this.dip;
   }
   /** Land the trailing shin once. At a run the player's centre can cross the
@@ -289,7 +312,9 @@ export class GetUp {
   /** One limb along its plan. */
   private move(l: Limb, h: number, want: Pose, i: number, gx: number, gz: number, leg: boolean) {
     if (leg && i !== this.front && this.bearing && !this.carried) return;
-    const t = this.time, next = l.plan[l.n + 1], s = this.size; let far = false; if (!leg && l.how === 'palm' && l.u >= 1) { const o = (i ? J.armR : J.armL) * 3, S = this.shoulder(i); void o; far = Math.hypot(l.x - S[0], l.y - S[1], l.z - S[2]) > (this.L[0] + this.L[1]) * 0.985; }
+    // As long as the game keeps him down the animator still lies there. He comes up over his own feet: the one behind him gets its sole on the ground, and the hand on his knee pushes until he stands.
+    if (this.gathering && leg && l.how === 'kneel' && l.plan[l.n + 1]?.how === 'game') l.plan.splice(l.n + 1, 1, { from: CARRIES + 0.01, to: 1.44, at: [(i ? 1 : -1) * 0.115, 0, 0.06], how: 'foot', high: 0.04 }, { from: BENT, to: BENT + 0.14, how: 'game', high: 0.015 });
+    const t = this.time, after = l.plan[l.n + 1], next = this.gathering && after?.how === 'game' && (leg || l.how === 'knee') ? undefined : after, s = this.size; let far = false; if (!leg && l.how === 'palm' && l.u >= 1) { const o = (i ? J.armR : J.armL) * 3, S = this.shoulder(i); void o; far = Math.hypot(l.x - S[0], l.y - S[1], l.z - S[2]) > (this.L[0] + this.L[1]) * 0.985; }
     if (next && (t >= next.from || (far && t > 0.6)) && !(l.again && l.u < 1)) { l.n++; l.how = next.how; l.u = 0; l.took = next.to - next.from; l.clock = 0; l.again = false; this.leaves(l); }
     else if (l.n >= 0 && l.u >= 1 && (l.how === 'palm' || l.how === 'kneel' || l.how === 'foot')) { // it carries him, unless he has been taken too far away from it
       const m = l.plan[l.n]; this.place(m, gx, gz, l.yaw, i, leg); if (Math.hypot(P[0] - l.x, P[2] - l.z) > (leg ? 0.34 : 0.3) * s || far) { l.u = 0; l.took = this.going && leg ? 0.11 : 0.15; l.clock = 0; l.again = true; this.leaves(l); } }
@@ -391,7 +416,8 @@ export class GetUp {
       const lead = Math.min(0.045, 0.22 * s / Math.max(0.1, Math.hypot(this.vx, this.vz)));
       P[0] += this.vx * lead; P[2] += this.vz * lead;
     }
-    if (this.around) this.outside(); P[1] = this.floor(P[0], P[2], Math.max(this.base, this.out.p[1]) + 0.4) + (leg ? (m.how === 'foot' ? SOLE : m.how === 'kneel' ? TOES : 0.1) : i && this.armed ? FIST : PALM) * s;
+    if (this.around) this.outside(); const top = Math.max(this.base, this.out.p[1]) + 0.4; for (let k = 0; k < 4 && this.rock(P[0], P[2], top); k++) { P[0] += (this.out.p[0] - P[0]) * 0.35; P[2] += (this.out.p[2] - P[2]) * 0.35; }
+    P[1] = this.floor(P[0], P[2], top) + (leg ? (m.how === 'foot' ? SOLE : m.how === 'kneel' ? TOES : 0.1) : i && this.armed ? FIST : PALM) * s;
   }
   private flat(o: Float32Array, i: number, ux: number, uy: number, uz: number, nx: number, ny: number, nz: number) {
     const r = this.bones.rest, h = (i ? J.handR : J.handL) * 3, k = (i ? J.fingR : J.fingL) * 3, side = i ? 1 : -1; d0[0] = r[k] - r[h]; d0[1] = r[k + 1] - r[h + 1]; d0[2] = r[k + 2] - r[h + 2]; n0[0] = -side * 0.66; n0[1] = -0.72; n0[2] = 0; const d = n0[0] * d0[0] + n0[1] * d0[1], l = d0[0] ** 2 + d0[1] ** 2 + d0[2] ** 2; for (let a = 0; a < 3; a++) n0[a] -= d0[a] * d / l; qturn(o, 0, d0, n0, ux, uy, uz, nx, ny, nz);
@@ -401,8 +427,14 @@ export class GetUp {
   private solve(want: Pose, t: number) {
     void t; const { p: O, q: Q } = this.out, r = this.bones.rest, par = this.bones.parent, s = this.size, put = (b: number) => { const a = par[b]; rotate(t3, 0, Q, a * 4, (r[b * 3] - r[a * 3]) * s, (r[b * 3 + 1] - r[a * 3 + 1]) * s, (r[b * 3 + 2] - r[a * 3 + 2]) * s); for (let k = 0; k < 3; k++) O[b * 3 + k] = O[a * 3 + k] + t3[k]; }, ride = (b: number) => { const a = par[b]; qinvmul(q0, 0, want.q, a * 4, want.q, b * 4); qmul(Q, b * 4, Q, a * 4, q0, 0); put(b); };
     four(Q, 0, this.hips, 0); for (let b = 1; b < 4; b++) { qblend(Q, b * 4, this.hips, 0, this.trunk, 0, b / 3); put(b); } qblend(Q, J.neck * 4, this.trunk, 0, this.skull, 0, 0.5); put(J.neck); four(Q, J.head * 4, this.skull, 0); put(J.head);
-    for (let i = 0; i < 2; i++) { const cl = i ? J.clavR : J.clavL, a = cl + 1; ride(cl); put(a); this.bend(this.arms[i], a, 0, ELBOW, i); four(Q, (a + 2) * 4, this.arms[i].q, 0); put(a + 2); for (let b = a + 3; b < a + 6; b++) ride(b); }
+    for (let i = 0; i < 2; i++) { const cl = i ? J.clavR : J.clavL, a = cl + 1; ride(cl); put(a); if (this.reaches(i, cl)) put(a); this.bend(this.arms[i], a, 0, ELBOW, i); four(Q, (a + 2) * 4, this.arms[i].q, 0); put(a + 2); for (let b = a + 3; b < a + 6; b++) ride(b); }
     for (let i = 0; i < 2; i++) { const a = i ? J.thighR : J.thighL; put(a); this.bend(this.legs[i], a, 2, KNEE, i); four(Q, (a + 2) * 4, this.legs[i].q, 0); put(a + 2); qeuler(q0, 0, 0, this.legs[i].how === 'kneel' ? 0.9 * this.legs[i].u : 0, 0); qmul(Q, (a + 3) * 4, Q, (a + 2) * 4, q0, 0); put(a + 3); }
+  }
+  /** A palm that carries him stays where it is: before the arm gets too short, that shoulder comes down to it. */
+  private reaches(i: number, cl: number) {
+    const l = this.arms[i]; if (l.how !== 'palm' || l.u < 1) return false; const { p: O, q: Q } = this.out, c = cl * 3, a = c + 3, x = l.x - O[a], y = l.y - O[a + 1], z = l.z - O[a + 2], d = Math.hypot(x, y, z), over = Math.min(0.08, d - (this.L[0] + this.L[1]) * 0.985); if (over <= 0) return false;
+    const ux = O[a] - O[c], uy = O[a + 1] - O[c + 1], uz = O[a + 2] - O[c + 2], n = Math.hypot(ux, uy, uz) || 1, k = Math.min(over * 1.5, n * 0.7) / d; const vx = ux + x * k, vy = uy + y * k, vz = uz + z * k, m = Math.hypot(vx, vy, vz) || 1;
+    q0[0] = (uy * vz - uz * vy) / (n * m); q0[1] = (uz * vx - ux * vz) / (n * m); q0[2] = (ux * vy - uy * vx) / (n * m); q0[3] = 1 + (ux * vx + uy * vy + uz * vz) / (n * m); const w = Math.hypot(q0[0], q0[1], q0[2], q0[3]); for (let b = 0; b < 4; b++) q0[b] /= w; qmul(Q, cl * 4, q0, 0, Q, cl * 4); return true;
   }
   /** Two bones from `a` to where the limb ends. The joint between them stays out of the ground. */
   private bend(l: Limb, a: number, n: number, off: number, side: number) {

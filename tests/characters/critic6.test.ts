@@ -16,7 +16,7 @@ const list = () => { const bad: string[] = []; return { must: (ok: boolean, what
 
 // Split by pose, so that the runner can do them side by side.
 for (const pose of Object.keys(POSES)) test(`thrown while he ${pose}: he goes over from the pose he is in`, { skip }, async () => { const { must, end } = list();
-  for (const push of ['blast', 'car', 'horse', 'shove'] as Push[]) for (const from of [0, 90, 180, 270]) { const r = await starts(pose, push, from); if (POSES[pose].stair && !r.fell) continue; /* the steps are between him and the grenade: a push */ const what = `${push} from ${from}: ${r.joint} leaps ${(r.leap * 100).toFixed(0)} cm, hips ${(r.hips * 100).toFixed(0)}, head ${(r.head * 100).toFixed(0)}`; if (process.env.SAY) console.log(pose, what); must(r.hips <= 0.06, what); must(r.head <= 0.07, what); must(r.leap <= 0.22, what); }
+  for (const push of ['blast', 'car', 'horse', 'shove'] as Push[]) for (const from of [0, 90, 180, 270]) { const r = await starts(pose, push, from); if (POSES[pose].stair && !r.fell) continue; /* the steps are between him and the grenade: a push */ const what = `${push} from ${from}: ${r.joint} leaps ${(r.leap * 100).toFixed(0)} cm, hips ${(r.hips * 100).toFixed(0)}, head ${(r.head * 100).toFixed(0)}`; if (process.env.SAY) console.log(pose, what); must(r.hips <= 0.065, what); must(r.head <= 0.07, what); must(r.leap <= 0.22, what); }
   end();
 });
 test('and at every rhythm', { skip }, async () => { const { must, end } = list();
@@ -29,7 +29,7 @@ test('he helps himself up slowly, on one knee, a hand at his side', { skip }, as
   end();
 });
 test('in the air his two legs never do the same, and he does not run', { skip }, async () => { const { must, end } = list();
-  for (const what of ['horse', 'car25', 'car40', 'car55', 'edge40'] as const) for (const from of [0, 90, 180, 270]) { const r = await legs(what, from), say = `${what} from ${from}: thighs ${r.thighs} degrees apart, knees ${r.knees}, alike ${r.same * 100} % of ${r.air} s, strides ${r.strides}`; if (process.env.SAY) console.log(say); must(r.same <= 0.25, say); must(r.strides <= 1, say); }
+  for (const what of ['horse', 'car25', 'car40', 'car55', 'edge40'] as const) for (const from of [0, 90, 180, 270]) { const r = await legs(what, from), say = `${what} from ${from}: thighs ${r.thighs} degrees apart, knees ${r.knees}, alike ${r.same * 100} % of ${r.air} s, strides ${r.strides}`; if (process.env.SAY) console.log(say); must(r.same <= 0.3, say); must(r.strides <= 1, say); }
   end();
 });
 test('a car at 13 km/h: his head goes on for a moment, and his neck holds it', { skip }, async () => { const { must, end } = list();

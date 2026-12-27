@@ -70,7 +70,7 @@ export class Steps {
   lands(i: number, ahead: number, aside: number, yaw: number, ground: Ground, floor: number) { const f = this.feet[i]; this.beside(i, f.sx + ahead, f.sz + aside, yaw, 1); this.go(f, this.ax, this.az, yaw, 0.17, 0.04, ground, floor + 0.5); }
   private go(f: Foot, x: number, z: number, yaw: number, took: number, high: number, ground: Ground | null, max: number) {
     f.fx = f.sx; f.fy = f.sy; f.fz = f.sz; f.fyaw = f.syaw; f.tx = x; f.tz = z; f.tyaw = yaw; f.took = took; f.high = high; f.at = 0; f.planted = false;
-    f.ty = ground ? ground.floor(x, z, max) : f.y;
+    f.ty = ground ? ground.floor(x, z, max) : f.y; if (f.ty > max + 1) f.ty = f.y; // a cliff: its top is no place for a foot
   }
 
   /**
@@ -149,6 +149,6 @@ export class Steps {
       y = Math.max(y, Math.min(under, y + 0.07));
     }
     f.sy = y; f.heel = 0.55 * Math.sin(Math.PI * Math.min(1, t * 1.3)) * (1 - t) * Math.min(1, Math.hypot(f.tx - f.fx, f.tz - f.fz) * 2.5);
-    if (f.at >= 1) { f.planted = true; f.x = f.sx = f.tx; f.z = f.sz = f.tz; f.y = f.sy = ground.floor(f.tx, f.tz, floor + 0.6); f.yaw = f.syaw = f.tyaw; f.heel = 0; }
+    if (f.at >= 1) { f.planted = true; f.x = f.sx = f.tx; f.z = f.sz = f.tz; const on = ground.floor(f.tx, f.tz, floor + 0.6); f.y = f.sy = on > floor + 1.6 ? f.ty : on; f.yaw = f.syaw = f.tyaw; f.heel = 0; }
   }
 }

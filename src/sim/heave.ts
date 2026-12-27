@@ -2,7 +2,7 @@ import type { Game } from './index.ts';
 import { Button as B, type PlayerState, type Vec3 } from '../shared/types.ts';
 import { HANG, hands, OFF, start as onLine, stepBack, type StuntKind } from '../shared/stunts.ts';
 import { anim as A, counter, LIMIT } from './state.ts';
-import { toLocal, toWorld, type Course } from '../shared/course.ts';
+import { Course, toLocal, toWorld } from '../shared/course.ts';
 import { hurt, wound } from './combat.ts';
 import { strike } from '../shared/movement.ts';
 import { joltNow } from '../shared/footing.ts';
@@ -129,6 +129,19 @@ export function sweepOff(g: Game, id: string, near?: Vec3, radius = 8) {
   if (on < 0) throw new Error('No such line: ' + id);
   const { state } = c, now = g.s.time;
   state.sweeps = [...state.sweeps.filter((w) => w.at > now - 60), { on, at: now + LEAD, radius, ...(near && { near }) }];
+}
+/** Strikes whoever is there. Told ahead, so that everybody's own machine throws him in the same tick; with `now` in the next tick, for what has met him already and cannot wait. */
+export function hurlAt(g: Game, what: Vec3 | string, near: Vec3 | undefined, { radius = 3, fades, stands, still, player, now: meets, lasts = 1, in: wait = 0 }: { now?: true; radius?: number; fades?: true; stands?: true; still?: number; player?: number; lasts?: number; in?: number }) {
+  const c = g.world.course ?? (g.world.course = new Course({})), now = g.s.time, at = now + (meets ? 1 : Math.max(LEAD, Math.round(wait * 30)));
+  c.state.throws = [...(c.state.throws ?? []).filter((h) => (h.until ?? h.at) > now - 60), {
+    at, radius: near ? radius : 1e6, ...(near && { near }), ...(fades && { fades }), ...(stands && { stands }), ...(still && { still: Math.round(still * 30) }), ...(player !== undefined && { player }), ...(typeof what === 'string' ? { piece: c.piece(what), until: at + Math.round(lasts * 30) } : { push: [...what] as Vec3 }),
+  }];
+}
+export function runs(g: Game, id: string, { do: does, in: wait = 0, lasts, speed = 1 }: { do: 'start' | 'stop'; in?: number; lasts?: number; speed?: number }) {
+  const c = g.world.course, on = c?.def.streams?.findIndex((s) => s.id === id) ?? -1, now = g.s.time, at = now + Math.max(LEAD, Math.round(wait * 30));
+  if (!c || on < 0) throw new Error('No such stream: ' + id);
+  const all = (c.state.streams ?? []).filter((s) => !s[2] || s[2] > now - 60);
+  c.state.streams = does === 'stop' ? all.map((s) => (s[0] === on ? [on, s[1], s[2] ? Math.min(s[2], at + 15) : at + 15, s[3]] : s)) : [...all.filter((s) => s[0] !== on), [on, at, lasts ? at + Math.round(lasts * 30) : 0, Math.round(speed * 100)]];
 }
 /** Both hands empty: nobody hangs from a wall with somebody across his shoulders. */
 function free(g: Game, p: PlayerState) {

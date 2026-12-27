@@ -245,7 +245,8 @@ test('from the locked door on it goes one way, alone: down, up, off, and somebod
     if (armed >= 0 && n > 2) press++;
   }
   assert.ok(locked >= 0 && down > locked && down - locked < 30 * 10, `locked ${locked}, down ${down}`);
-  assert.ok(floor >= 20 && floor <= 30, `on the ground for ${floor} ticks`);
+  // He falls, slides and gets up by himself now (bodies.ts): 0.8 s at least from where he lies still.
+  assert.ok(floor >= 24 && floor <= 75, `on the ground for ${floor} ticks`);
   assert.ok(armed > 0 && armed - down < 30 * 9, `down ${down}, armed ${armed}`);
   // Somebody whose friend has just been killed beside him may lose his temper on top of that, for a moment.
   assert.ok(press < 30 * 15 * 0.15, `more than two of the line pressed him at once for ${press} ticks of ${30 * 15}`);

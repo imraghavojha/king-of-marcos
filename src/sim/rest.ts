@@ -10,6 +10,8 @@ export const RIDES = 254, LOOSE = 255;
 export const ASKS = 15;
 /** Metres of air under him that are no fall: a step, a sill, the edge of a slab. */
 const STEP = 0.15,
+  /** Nobody dead flies faster sideways than this, m/s. */
+  FAST = 8,
   /** How deep somebody without breath lies in deep water, as those who swim there when they die. See water.ts. */
   FLOATS = 1.24,
   /** The world ends here, below, and above: a square that is gone has a height of its own (land.ts). */
@@ -39,15 +41,19 @@ export function restTick(g: Game) {
     const y = b.y[i], floor = heldAt(g, b.x[i], y, b.z[i]);
     if (a.aboard[i] !== LOOSE) {
       if (y - floor <= STEP) continue;
-      a.vy[i] = 0;
+      a.vx[i] = a.vy[i] = a.vz[i] = 0;
     } else if (y - floor <= (a.vy[i] < 0 ? 0 : STEP)) {
-      a.aboard[i] = a.vy[i] = 0;
+      a.aboard[i] = a.vx[i] = a.vy[i] = a.vz[i] = 0;
       continue;
     }
     a.aboard[i] = LOOSE;
-    a.vy[i] = Math.min(0, a.vy[i]) - 9.8 / 30;
-    const to = y + a.vy[i] / 30;
-    b.y[i] = Math.max(floor, to);
-    if (to <= floor) a.aboard[i] = a.vy[i] = 0;
+    a.vy[i] = Math.min(0, a.vy[i]) - 9.81 / 30;
+    // He falls on the way he was going when he died, until something is in that way.
+    const fast = Math.hypot(a.vx[i], a.vz[i]), k = Math.min(1, FAST / Math.max(fast, 1e-6)) / 30, X = b.x[i] + a.vx[i] * k, Z = b.z[i] + a.vz[i] * k;
+    if (fast > 0.05 && !g.world.blocked(X, y, Z, 0.28, 0.6)) (b.x[i] = X), (b.z[i] = Z);
+    else a.vx[i] = a.vz[i] = 0;
+    const under = fast > 0.05 ? heldAt(g, b.x[i], y, b.z[i]) : floor, to = y + a.vy[i] / 30;
+    b.y[i] = Math.max(under, to);
+    if (to <= under) a.aboard[i] = a.vx[i] = a.vy[i] = a.vz[i] = 0;
   }
 }

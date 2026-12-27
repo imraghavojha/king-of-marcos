@@ -206,8 +206,8 @@ export class Stunts {
   }
 
   /** By one wrist from somebody's hand: the arm is a rope, the body turns under it, and the feet kick for the wall and miss. */
-  dangle(rig: Rig, pose: Pose, f: StuntFrame, dt: number) {
-    this.age += dt; const [my, mz] = meet(0), high = HANG + REACH.ARM + my;
+  dangle(rig: Rig, pose: Pose, f: StuntFrame, dt: number, /** The lip above his feet: less when he stands on something. */ lip: number) {
+    this.age += dt; const [my, mz] = meet(0), high = (lip || HANG + REACH.ARM) + my;
     const w = 15; this.swingV += (-this.swing * w - this.swingV * 0.9) * dt; this.swing += this.swingV * dt; this.twistV += ((f.armed ? clamp(f.look, -1.2, 0.3) : 0.2) * 13 - this.twist * 13 - this.twistV * 2.6) * dt; this.twist += this.twistV * dt; this.search += dt; this.effort = 0.9; const kick = Math.sin(this.search * 5.1) * Math.exp(-(((this.search % 3.4) - 0.8) ** 2) * 2.2);
     pose.root[0] = 0.13 + this.swing * 0.16; pose.root[1] = -0.03; pose.root[2] = 0; qeuler(q, 0, this.twist, -0.03 + kick * 0.05, 0.16 + this.swing * 0.35); pose.local.set(q, 0); qeuler(r, 0, 0, 0.03, -0.07); for (const b of [B.spine1, B.spine2, B.chest]) pose.local.set(r, b * 4); rig.solve(pose, 0, B.chest + 1);
     for (const S of SIDES) { const s = S === 'L' ? -1 : 1, thigh = S === 'L' ? B.thighL : B.thighR, foot = thigh + 2; qeuler(q, 0, 0, 0.12 + s * 0.12 + kick * s * 0.55, -this.swing * 0.2); pose.local.set(q, thigh * 4); qeuler(q, 0, 0, -0.32 - s * 0.1 - Math.abs(kick) * 0.6, 0); pose.local.set(q, (thigh + 1) * 4); qeuler(q, 0, 0, -0.55, 0); pose.local.set(q, foot * 4); rig.solve(pose, thigh, foot + 2); }
@@ -236,7 +236,7 @@ export class Stunts {
   show(kind: StuntKind, rig: Rig, pose: Pose, f: StuntFrame, dt: number, high: number, metres: number) {
     if (kind !== this.kind) this.begin(kind);
     if (kind === 'hang') this.hang(rig, pose, f, dt); else if (kind === 'pull' || kind === 'lift') this.pullUp(rig, pose, f, high); else if (kind === 'leap') this.leap(rig, pose, f); else if (kind === 'climb') this.climb(rig, pose, f, dt);
-    else if (kind === 'squeeze') this.squeeze(rig, pose, f, metres, f.side < -0.05 ? -1 : 1); else if (kind === 'swept') { if (f.as === 'rungs') this.climb(rig, pose, f, dt); else if (f.as === 'aloft') this.aloft(rig, pose, f); else if (f.deep > 0) this.borne(rig, pose, f); else this.tumble(rig, pose, f); } else if (kind === 'held') this.dangle(rig, pose, f, dt); else if (kind === 'grip') this.grip(rig, pose, f, clamp(f.time / 0.5));
+    else if (kind === 'squeeze') this.squeeze(rig, pose, f, metres, f.side < -0.05 ? -1 : 1); else if (kind === 'borne') this.tumble(rig, pose, f); else if (kind === 'swept') { if (f.as === 'rungs') this.climb(rig, pose, f, dt); else if (f.as === 'aloft') this.aloft(rig, pose, f); else if (f.deep > 0) this.borne(rig, pose, f); else this.tumble(rig, pose, f); } else if (kind === 'held') this.dangle(rig, pose, f, dt, high); else if (kind === 'grip') this.grip(rig, pose, f, clamp(f.time / 0.5));
   }
 
   private give = 0; private stumble = { L: 0, R: 0.5 }; private slack = 0;

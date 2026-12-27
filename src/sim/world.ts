@@ -353,6 +353,11 @@ export class World implements MovementWorld {
       }
     return undefined;
   }
+  surfaceBelow(x: number, y: number, z: number) {
+    if (this.course && this.course.top(x, z, y + 0.1) > y - 0.1) return this.course.surface;
+    const hit = this.boxes.length ? this.ray(x, y + 0.3, z, 0, -1, 0, 0.6) : -1;
+    return hit >= 0 ? this.boxes[hit].panel.surface : this.ground?.surfaceAt(x, z, y + 0.4);
+  }
   vehicleTop(x: number, z: number, limit: number) {
     let h = -Infinity;
     if (this.boats)

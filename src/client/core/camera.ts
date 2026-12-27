@@ -113,7 +113,7 @@ export const CLIMBS = 15;
 const ABOVE = 1.15;
 /** The river has him: he lies in it among everybody else it carries. Metres above his feet the lens turns round, and radians it looks down at least, or it swims under them and through the reeds. */
 const FLOATS = 1.5, DIPS = 0.14;
-const swept = (p: PlayerState) => p.stunt?.kind === 'swept';
+const swept = (p: PlayerState) => p.stunt?.kind === 'swept' || p.stunt?.kind === 'borne';
 
 /** Over-the-shoulder camera. `yaw` and `pitch` are where the player means to look; recoil and shake only move the picture. */
 /** Metres the lens stands behind him at least while he aims and is still getting up. */
@@ -334,7 +334,7 @@ export class ChaseCamera {
     this.pace = ease(this.pace, !driving && speed > 5 ? 1 : 0, 4, dt);
     // Somebody who crouches keeps their head lower than the eyes the simulation gives them. The lens goes down with it, or only the cap is in the picture.
     const low = !driving && player.stance === 'crouch' && !player.under;
-    this.height = ease(this.height, driving ? seat[1] + 0.2 * this.further - (road?.lower ?? 0) : low ? 1 + UPRIGHT * this.zoom : swept(player) ? FLOATS : eyeHeight(player) + 0.08, !driving && this.left ? 7 : this.swims ? 4 : 12, dt); this.swims = swept(player) ? 0.5 : Math.max(0, this.swims - dt);
+    this.height = ease(this.height, driving ? seat[1] + 0.2 * this.further - (road?.lower ?? 0) : low ? 1 + UPRIGHT * this.zoom : swept(player) ? FLOATS : /* Thrown, he counts as lying at once, and his body is still up there: the way down is the other lens's (fallen.ts). */ (player.floored && player.stance === 'dive' ? eyeHeight({ ...player, stance: 'stand' }) : eyeHeight(player)) + 0.08, !driving && this.left ? 7 : this.swims ? 4 : 12, dt); this.swims = swept(player) ? 0.5 : Math.max(0, this.swims - dt);
     this.low = ease(this.low, low ? 1 : 0, 10, dt);
     // Stairs and kerbs glide instead of stepping. Falls and jumps are followed directly.
     if (this.floor === null || Math.abs(shown[1] - this.floor) > 1.2 || player.stance === 'air') { this.floor = shown[1]; this.climbs.v = 0; }

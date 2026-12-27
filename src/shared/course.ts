@@ -1,5 +1,6 @@
 import { TICK_DT as dt } from './constants.ts';
 import type { Front } from './gust.ts';
+import { flows, type Flow, type Running, type Stream } from './stream.ts';
 import type { SurfaceId, Vec3 } from './types.ts';
 
 // The ground of a big moment: large pieces that move, lips to hang from, and lines to climb, squeeze or be
@@ -169,9 +170,13 @@ export interface Line {
 export interface CourseDef {
   /** Whoever falls below this height is dead. */
   pit?: number;
+  /** Drops over which no grenade, no car and no horse throws anybody: he would land where he cannot come back from. Everywhere else they do, down to six metres. */
+  closed?: { at: Vec3; radius: number }[];
   pieces?: Piece[];
   edges?: Edge[];
   lines?: Line[];
+  /** What flows, see stream.ts. { stream: id, do: 'start' } sets it going. */
+  streams?: Stream[];
 }
 /** A gentle pull of the view while somebody neither aims nor moves the mouse. */
 export interface Gaze {
@@ -207,6 +212,24 @@ export interface Call {
   far?: number;
   speed?: number;
 }
+/** Something strikes whoever is near, see bodies.ts: with a push in metres per second, or by the piece that meets him. */
+export interface Hurl {
+  at: number;
+  /** piece: the last tick in which it still throws whoever it meets. */
+  until?: number;
+  near?: Vec3;
+  radius: number;
+  push?: Vec3;
+  /** push: less of it further out, nothing at the radius. */
+  fades?: true;
+  /** push: he keeps his feet and reels. */
+  stands?: true;
+  /** So many ticks longer he stays down. */
+  still?: number;
+  piece?: number;
+  /** Only this player. */
+  player?: number;
+}
 /** All that is ever sent. Indices are positions in the definition. */
 export interface CourseState {
   /** Tick each piece starts, 0 while it rests. May lie ahead, so that every machine knows in time. */
@@ -231,6 +254,8 @@ export interface CourseState {
   /** What a mission has said that comes down. */
   calls?: Call[];
   sweeps: { on: number; at: number; near?: Vec3; radius: number }[];
+  throws?: Hurl[];
+  streams?: Running[];
 }
 /** Column-major rotation and place. */
 export interface Pose {
@@ -370,6 +395,7 @@ export class Course {
     def.pieces?.forEach((p, i) => this.index.set(p.id, i));
     for (const e of [...(def.edges ?? []), ...(def.lines ?? [])])
       if (e.on !== undefined && !this.index.has(e.on)) throw new Error(`${e.id} is on no such piece: ${e.on}`);
+    for (const e of def.streams ?? []) if (e.on !== undefined && !this.index.has(e.on)) throw new Error(`${e.id} is on no such piece: ${e.on}`);
     def.pieces?.forEach((p, i) => { if (p.on !== undefined && !(this.index.get(p.on)! < i)) throw new Error(`${p.id} rides on ${p.on}, which must be listed before it`); });
     for (const l of def.lines ?? []) if (l.next && ![...(def.edges ?? []), ...def.lines!].some((e) => e.id === l.next)) throw new Error(`${l.id} leads to nothing called ${l.next}`);
   }
@@ -387,6 +413,49 @@ export class Course {
   bounds(i: number, tick = this.now): [number, number, number, number] {
     const { min, max } = this.placed(i, tick);
     return [min[0], min[2], max[0], max[2]];
+  }
+  /** Metres per second of a point of piece i in the step that leads to this tick. */
+  speedAt(i: number, at: Readonly<Vec3>, tick = this.now): Vec3 {
+    const from = this.placed(i, tick - 1), to = this.placed(i, tick);
+    if (from === to) return [0, 0, 0];
+    const was = toWorld(from.pose, toLocal(to.pose, [at[0], at[1], at[2]]));
+    return [(at[0] - was[0]) / dt, (at[1] - was[1]) / dt, (at[2] - was[2]) / dt];
+  }
+  private weights: number[] = [];
+  /** Kilograms, from the size of its blocks: 500 for a cubic metre, for nothing here is massive. */
+  mass(i: number) {
+    return (this.weights[i] ??= this.def.pieces![i].blocks.reduce((n, b) => n + 8 * b.half[0] * b.half[1] * b.half[2] * 500, 20));
+  }
+  private readonly run_ = { v: [0, 0, 0] as Vec3, level: 0 };
+  private lengths: (number[] | null)[] = [];
+  /** The strongest stream at a place at this tick, or null. Speeds in the world, with those of the piece it is on. */
+  flow(at: Readonly<Vec3>, tick = this.now): Flow | null {
+    const all = this.state.streams;
+    if (!all?.length) return null;
+    let best: Flow | null = null, most = 0;
+    for (const [on, from, until, share] of all) {
+      const def = this.def.streams?.[on];
+      if (!def || tick < from || (until && tick >= until)) continue;
+      const i = def.on === undefined ? -1 : this.index.get(def.on)!, out = this.run_, pts = def.points;
+      if (i >= 0 && !this.here(i)) continue;
+      const pose = i >= 0 ? this.pose(i, tick) : null, [x, y, z] = pose ? toLocal(pose, [at[0], at[1], at[2]]) : at;
+      if (pts && !this.lengths[on]) this.lengths[on] = pts.reduce<number[]>((n, p, k) => (n.push(k ? n[k - 1] + Math.hypot(p[0] - pts[k - 1][0], p[1] - pts[k - 1][1], p[2] - pts[k - 1][2]) : 0), n), []);
+      if (!flows(def, this.lengths[on] ?? null, x, y, z, (tick - from) * dt, out)) continue;
+      let [a, b, c] = out.v, { level } = out;
+      // In its last half second it runs out.
+      const k = (share / 100) * (until ? Math.min(1, (until - tick) / 15) : 1);
+      a *= k; b *= k; c *= k;
+      if (pose) {
+        const { r } = pose, own = this.speedAt(i, at as Vec3, tick);
+        [a, b, c] = [r[0] * a + r[3] * b + r[6] * c + own[0], r[1] * a + r[4] * b + r[7] * c + own[1], r[2] * a + r[5] * b + r[8] * c + own[2]];
+        if (level > -Infinity) level = toWorld(pose, [x, level, z])[1];
+      }
+      const speed = a * a + b * b + c * c;
+      if (best && speed <= most) continue;
+      most = speed;
+      best = { on, kind: def.kind, v: [a, b, c], level, force: def.force ?? 1 };
+    }
+    return best;
   }
   moving(i: number, tick = this.now) {
     const { keys, then } = this.def.pieces![i], t = this.age(i, tick), second = this.state.thens[i];

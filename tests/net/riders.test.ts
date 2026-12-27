@@ -15,7 +15,7 @@ import { Evening } from './friends.ts';
 import { type Row, uneven, Watch } from './lines.ts';
 
 // A deck drives along at six metres a second. Two friends and two soldiers stand on it, a third friend shoots at the soldiers from the roadside.
-const deck: CourseDef = { pieces: [{ id: 'deck', at: [0, 1, 0], blocks: [{ at: [0, -0.5, 0], half: [9, 0.5, 9] }], keys: [{ t: 12, move: [0, 0, -72], ease: 'linear' }] }] };
+const deck: CourseDef = { pieces: [{ id: 'deck', at: [0, 1, 0], blocks: [{ at: [0, -0.5, 0], half: [9, 0.5, 9] }], keys: [{ t: 1, move: [0, 0, -3], ease: 'fall' } /* from nothing to six in a second: at once it would throw them off their feet */, { t: 12, move: [0, 0, -69], ease: 'linear' }] }] };
 
 test('who stands on a moving deck is shown on his place on it, the deck runs as evenly as the time, and a shot at him hits', async () => {
   const e = new Evening({ ping: 80, jitter: 15, loss: 0.005 }, 3, { mission: arena({ start: [0, 1, 0], course: deck, weapons: ['carbine'] }) });

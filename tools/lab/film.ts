@@ -1,5 +1,6 @@
 // npm run lab -- film 01            Records 90 s of real play on High, in real time, by a player who plays like a person.
 //   --moment   the big moment, from 10 s before its warning to 5 s after its look back, by somebody who plays along
+//   --waits    whoever is thrown down keeps his hands off until he stands: for looking at falls, never for balance
 //   --act truck   --seconds 90   --at 210 (second of the game)   --seed 2   --tier high   --game 8080 (a released build)
 //   --recording <report>   films that recording instead. If it comes from another build it is refused: it would play out differently. With --game the released build decides, and --anyway films it all the same
 //   --again <time>   finishes a recording whose film failed afterwards, without the GPU. The failed film says its <time>
@@ -45,9 +46,9 @@ export async function film(args: string[], project: string, { ready, made }: { r
     p = { recording, from, to, moments: Array.from({ length: 8 }, (_, i) => ({ tick: Math.round(from + ((to - from) * (i + 0.5)) / 8), what: 'moment', act: '' })), share: { wall: 0, people: 0, fight: 0 }, acts: [], ended: '', marks: [], ...old.film };
   } else {
     console.log(`Playing ${mission} like a person`);
-    const whole = args.includes('--moment') ? planMoment(mission, await levelFor(mission), build, { act: option('act'), seed: Number(option('seed', '0')) }) : null;
+    const whole = args.includes('--moment') ? planMoment(mission, await levelFor(mission), build, { act: option('act'), seed: Number(option('seed', '0')), waits: args.includes('--waits') }) : null;
     if (args.includes('--moment') && !whole) { rmSync(out, { recursive: true, force: true }); console.error(`${mission} has no big moment yet, or nobody who plays along gets into it. npm run lab -- moments ${name} --draw says which.`); return 2; }
-    p = whole ?? plan(mission, await levelFor(mission), build, { seconds, act: option('act'), at: option('at') ? Number(option('at')) : -1, seed: Number(option('seed', '1')) });
+    p = whole ?? plan(mission, await levelFor(mission), build, { seconds, act: option('act'), at: option('at') ? Number(option('at')) : -1, seed: Number(option('seed', '1')), waits: args.includes('--waits') });
     id = `film-${mission}-${stamp}`;
     const { recording, ...rest } = p;
     await saveReport({ meta: { id, by: 'somebody who plays like a person', mission, act: p.acts.at(-1) ?? '', note: `Film: ${clock(p.from)} to ${clock(p.to)}`, ticks: recording.ticks, build, at: [], film: rest }, recording });
