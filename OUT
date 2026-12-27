@@ -1,0 +1,46 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-1345; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+07-high-water 1 seed 1: 14.6 min in 330 s, 161 cases
+07-high-water 1 seed 2: 14.2 min in 242 s, 196 cases
+07-high-water 1 seed 3: 14.1 min in 269 s, 163 cases
+07-high-water 4 seed 1: 12.1 min in 468 s, 354 cases
+07-high-water 4 seed 2: 11.8 min in 545 s, 333 cases
+07-high-water 4 seed 3: 12.1 min in 546 s, 415 cases
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **07-high-water** | **all** | **164** | 218 | 866 | 1404 | 0 | 6, 79 min |
+| 07 | soldiers in a wall, house or prop | 47 | 71 | 13 | 17 | | |
+| 07 | players in another body | 29 | 29 | 3 | 3 | | |
+| 07 | cars in a wall, house or prop | 19 | 19 | 5 | 5 | | |
+| 07 | soldiers above the floor | 16 | 18 | 0 | 0 | | |
+| 07 | players in a wall, house or prop | 12 | 12 | 1 | 1 | | |
+| 07 | horses jumps | 10 | 14 | 0 | 0 | | |
+| 07 | people of the stage above the floor | 7 | 13 | 0 | 0 | | |
+| 07 | horses in a wall, house or prop | 5 | 16 | 0 | 1 | | |
+| 07 | soldiers in another body | 3 | 4 | 72 | 100 | | |
+| 07 | soldiers in a moving piece | 3 | 3 | 0 | 0 | | |
+| 07 | soldiers jumps | 3 | 3 | 0 | 0 | | |
+| 07 | people of the stage in another body | 2 | 2 | 1 | 1 | | |
+| 07 | people of the stage in a moving piece | 2 | 2 | 0 | 0 | | |
+| 07 | people of the stage appears in sight | 2 | 2 | 0 | 0 | | |
+| 07 | horses in another body | 1 | 5 | 2 | 3 | | |
+| 07 | players jumps | 1 | 1 | 2 | 2 | | |
+| 07 | people of the stage in a wall, house or prop | 1 | 2 | 0 | 0 | | |
+| 07 | people of the stage jumps | 1 | 1 | 0 | 0 | | |
+| 07 | soldiers turns at once | 0 | 0 | 764 | 1265 | | |
+| 07 | soldiers in the floor | 0 | 1 | 2 | 2 | | |
+| 07 | horses turns at once | 0 | 0 | 0 | 3 | | |
+| 07 | people of the stage in the floor | 0 | 0 | 1 | 1 | | |
+
+### 07-high-water
+1. **holdouts** in a wall, house or prop, act lake, horse: 35 cases, 35 severe, 32 of them in sight, in 5 of 6 games. In kerb, wall or trunk of the ground, 0.27 m for 3.9 s, 8 m from a player at 7:47 (step 14025), 4 players, seed 3. At 427.5 -39.7 187.3.
+2. **players** in another body, act water, tide, lake, drift, horse, after: 23 cases, 20 severe, 20 of them in sight, in 3 of 6 games. In player player mohit, 0.36 m for 6.2 s, 0 m from a player at 11:31 (step 20739), 4 players, seed 2. At 462.6 -43.5 47.5; 430.9 -43.6 206.0; 465.9 -40.8 184.3; 465.8 -40.8 158.5.
+3. **bus** in a wall, house or prop, act drift: 15 cases, 14 severe, 14 of them in sight, in 6 of 6 games. In rail (railing) of 505, 0.25 m for 3.2 s, 1.9 m from a player at 10:01 (step 18039), 4 players, seed 2. At 453.7 -41.1 179.6; 446.9 -41.1 191.8.
+4. **crown** above the floor, act water: 14 cases, 14 severe, 14 of them in sight, in 5 of 6 games. 0.27 m above it for 8.7 s, 11.6 m from a player at 5:36 (step 10085), alone, seed 3. At 459.2 -41.4 44.3; 468.9 -41.4 44.7.
+5. **players** in a wall, house or prop, act bed, dam, drum, water: 13 cases, 12 severe, 12 of them in sight, in 4 of 6 games. In kerb, wall or trunk of the ground, 0.27 m for 3.0 s, 0 m from a player at 2:37 (step 4720), 4 players, seed 1. At 482.3 -41.7 116.0; 473.7 -42.8 62.9; 457.8 -40.5 37.1; 458.7 -42.4 62.2.
+6. **a horse to ride** jumps, act horse: 14 cases, 14 severe, 10 of them in sight, in 6 of 6 games. 1.16 m for 0.0 s, 3 m from a player at 11:03 (step 19891), alone, seed 3. At 457.8 -40.7 138.8; 457.2 -39.8 147.6.
+7. **somebody of the stage person:gardener** above the floor, act rain, water: 12 cases, 12 severe, 6 of them in sight, in 6 of 6 games. 2.07 m above it for 55.5 s, 15.3 m from a player at 4:58 (step 8955), 4 players, seed 3. At 441.6 -41.0 172.4; 416.0 -38.5 176.5.
+8. **players** in another body, act lake, drum, tide: 5 cases, 5 severe, 5 of them in sight, in 3 of 6 games. In man bed/manAtArms, 0.35 m for 2.8 s, 0 m from a player at 2:56 (step 5285), alone, seed 3. At 498.2 -39.1 111.0; 475.4 -43.7 98.8; 449.2 -39.5 204.7.
+9. **driven bus** in a wall, house or prop, act drum, water: 9 cases, 5 severe, 5 of them in sight, in 5 of 6 games. In wall (concrete) of 505, 0.25 m for 0.6 s, 0.7 m from a player at 2:50 (step 5107), alone, seed 3. At 475.6 -42.5 92.5.
+10. **bed** in a wall, house or prop, act water: 5 cases, 5 severe, 5 of them in sight, in 4 of 6 games. In stair (slab) of 505, 0.32 m for 0.8 s, 14.7 m from a player at 5:47 (step 10437), alone, seed 3. At 445.5 -43.2 139.1. Moved by `content/missions/07-high-water/lanes.ts:188 < content/missions/07-high-water/bed.ts:351`
+
+Ghost trunks left: 0
