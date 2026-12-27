@@ -1,0 +1,65 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# Subtest: a body at rest, and one that has turned and moved as a whole, is whole
+ok 1 - a body at rest, and one that has turned and moved as a whole, is whole
+  ---
+  duration_ms: 2.885733
+  type: 'test'
+  ...
+# Subtest: a bent knee is whole
+ok 2 - a bent knee is whole
+  ---
+  duration_ms: 0.285896
+  type: 'test'
+  ...
+# Subtest: a foot that came off, and a shin that flew away with its skin, are noticed
+ok 3 - a foot that came off, and a shin that flew away with its skin, are noticed
+  ---
+  duration_ms: 0.457504
+  type: 'test'
+  ...
+# Subtest: numbers that are none are noticed
+ok 4 - numbers that are none are noticed
+  ---
+  duration_ms: 0.126715
+  type: 'test'
+  ...
+# Subtest: skin far from its bone, and corners that do not exist, are noticed
+ok 5 - skin far from its bone, and corners that do not exist, are noticed
+  ---
+  duration_ms: 0.263907
+  type: 'test'
+  ...
+# Subtest: missing triangles show in the surface of the part they belong to
+ok 6 - missing triangles show in the surface of the part they belong to
+  ---
+  duration_ms: 0.237767
+  type: 'test'
+  ...
+# Subtest: film checks yield between chunks and finish the last sample in order after capture
+ok 7 - film checks yield between chunks and finish the last sample in order after capture
+  ---
+  duration_ms: 0.420419
+  type: 'test'
+  ...
+# Subtest: the last torn pose survives the next pose and is reported at its own time
+ok 8 - the last torn pose survives the next pose and is reported at its own time
+  ---
+  duration_ms: 2.359621
+  type: 'test'
+  ...
+# Subtest: the last soldier readback uses the name and time of the pose, even after the slot changes
+ok 9 - the last soldier readback uses the name and time of the pose, even after the slot changes
+  ---
+  duration_ms: 0.958637
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 111.556351
