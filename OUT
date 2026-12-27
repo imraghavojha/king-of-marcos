@@ -1,0 +1,40 @@
+Machine at 179d32fcd of 2026-12-26 13:50, packs cloud-inputs-1226-0758; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+06-home-court 1 seed 1: 13.5 min in 146 s, 535 cases
+06-home-court 1 seed 2: 11.5 min in 128 s, 436 cases
+06-home-court 1 seed 3: 12.5 min in 127 s, 457 cases
+06-home-court 4 seed 1: 11.1 min in 511 s, 921 cases
+06-home-court 4 seed 2: 10.1 min in 446 s, 864 cases
+06-home-court 4 seed 3: 10.4 min in 437 s, 625 cases
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **06-home-court** | **all** | **70** | 209 | 572 | 3629 | 0 | 6, 69 min |
+| 06 | people of the stage in another body | 20 | 46 | 4 | 7 | | |
+| 06 | soldiers in another body | 16 | 28 | 46 | 122 | | |
+| 06 | soldiers in a wall, house or prop | 8 | 54 | 0 | 0 | | |
+| 06 | soldiers appears in sight | 8 | 8 | 0 | 0 | | |
+| 06 | soldiers in the floor | 6 | 6 | 0 | 0 | | |
+| 06 | soldiers in a moving piece | 3 | 27 | 0 | 0 | | |
+| 06 | people of the stage in a wall, house or prop | 3 | 8 | 0 | 7 | | |
+| 06 | soldiers above the floor | 3 | 6 | 1 | 1 | | |
+| 06 | players jumps | 1 | 1 | 2 | 2 | | |
+| 06 | players in a wall, house or prop | 1 | 1 | 0 | 0 | | |
+| 06 | dogs jumps | 1 | 1 | 0 | 0 | | |
+| 06 | soldiers turns at once | 0 | 0 | 502 | 3442 | | |
+| 06 | dogs turns at once | 0 | 0 | 17 | 47 | | |
+| 06 | people of the stage jumps | 0 | 14 | 0 | 0 | | |
+| 06 | soldiers jumps | 0 | 9 | 0 | 0 | | |
+| 06 | dogs in a wall, house or prop | 0 | 0 | 0 | 1 | | |
+
+### 06-home-court
+1. **flood#** in another body, act board: 64 cases, 18 severe, 12 of them in sight, in 6 of 6 games. In man flood5/levy, 0.35 m for 4.8 s, 3.7 m from a player at 8:49 (step 15894), alone, seed 1. At 589.6 -36.0 79.2; 581.6 -36.1 82.6; 572.8 -36.1 76.5; 573.2 -36.1 89.4. Moved by `src/sim/glance.ts:232 < src/sim/glance.ts:224`
+2. **flood#** appears in sight, act board: 8 cases, 8 severe, 8 of them in sight, in 1 of 6 games. for 0.0 s, 13.8 m from a player at 6:31 (step 11734), 4 players, seed 2. At 571.4 -36.1 85.2.
+3. **somebody of the stage person:SE#** in another body, act star, pens: 8 cases, 8 severe, 6 of them in sight, in 6 of 6 games. In person somebody of the stage person:student (run), 0.32 m for 49.0 s, 7.4 m from a player at 11:19 (step 20379), alone, seed 2. At 574.5 -28.8 96.5; 644.3 -36.2 81.3; 602.5 -36.0 88.5.
+4. **somebody of the stage person:SW#** in another body, act missing, star: 18 cases, 18 severe, 5 of them in sight, in 6 of 6 games. In person somebody of the stage person:nurse (run), 0.24 m for 52.2 s, 1.8 m from a player at 11:19 (step 20370), alone, seed 2. At 598.5 -36.1 112.2; 600.5 -36.1 98.5; 574.5 -28.8 94.5; 616.5 -36.1 93.5.
+5. **somebody of the stage person:NE#** in another body, act missing, star: 10 cases, 10 severe, 4 of them in sight, in 6 of 6 games. In person somebody of the stage person:janitor (run), 0.31 m for 40.3 s, 15.7 m from a player at 11:00 (step 19809), 4 players, seed 1. At 598.5 -36.1 110.5; 574.5 -28.8 95.5; 609.4 -36.1 89.5.
+6. **floodback** in the floor, act board: 4 cases, 4 severe, 4 of them in sight, in 1 of 6 games. In the floor of a piece, 0.49 m for 3.2 s, 7.6 m from a player at 7:12 (step 12984), 4 players, seed 2. At 583.8 -36.1 80.5; 575.2 -33.0 80.8. Moved by `src/sim/heave.ts:383 < src/sim/index.ts:519`
+7. **somebody of the stage person:NW#** in another body, act missing, star: 8 cases, 8 severe, 3 of them in sight, in 6 of 6 games. In person somebody of the stage person:coach (run), 0.33 m for 52.4 s, 1.6 m from a player at 11:19 (step 20370), alone, seed 2. At 597.5 -36.0 97.6; 574.5 -28.9 92.5.
+8. **flood#** in a moving piece, act board: 9 cases, 9 severe, 3 of them in sight, in 2 of 6 games. In piece rowsNorth, 0.27 m for 6.0 s, 7.9 m from a player at 7:05 (step 12762), 4 players, seed 2. At 580.9 -36.1 78.0. Moved by `src/sim/glance.ts:232 < src/sim/glance.ts:224`
+9. **night#** in the floor, act dark: 2 cases, 2 severe, 2 of them in sight, in 2 of 6 games. In the floor, 0.23 m for 6.2 s, 11.8 m from a player at 8:11 (step 14734), 4 players, seed 2. At 588.5 -36.0 101.3.
+10. **host** in another body, act doors, pens: 28 cases, 7 severe, 2 of them in sight, in 6 of 6 games. In man host/levy, 0.25 m for 0.9 s, 33.9 m from a player at 1:31 (step 2734), 4 players, seed 3. At 531.0 -37.9 73.1; 528.2 -38.1 85.2; 520.8 -38.1 76.3; 532.9 -38.3 53.5. Moved by `src/sim/pressure.ts:466 < src/sim/army.ts:1595`
+
+Ghost trunks left: 0
