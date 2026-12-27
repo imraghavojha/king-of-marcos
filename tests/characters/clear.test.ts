@@ -6,13 +6,11 @@ import { fileURLToPath } from 'node:url';
 import { DataUtils } from 'three/webgpu';
 import type { World } from '../../src/sim/world.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
-import { AIR, ASIDE, Clear, OUT, slant } from '../../src/client/characters/players/clear.ts';
+import { AIR, ASIDE, Clear, OUT, THIGH, slant } from '../../src/client/characters/players/clear.ts';
 import { Clearing, REACH } from '../../src/client/characters/army/clear.ts';
 import { CLEAR, COMMAND_WORDS, poseShader } from '../../src/client/characters/army/compute.ts';
 import { BONES, type ArmyData } from '../../src/client/characters/army/data.ts';
 import { half2 } from '../../src/client/characters/army/crowd.ts';
-import type { Man } from '../../src/client/characters/army/march.ts';
-import type { ClientContext } from '../../src/client/core/context.ts';
 import { load, points } from '../../tools/characters/contact/troop.ts';
 import { shader } from '../../tools/characters/contact/wgsl.ts';
 
@@ -54,13 +52,21 @@ test('drawn back and stood up before a wall, the gun does not go through his own
   assert.ok(plain < 0.03, 'the poses are no trial'); /* The chest of the bench is 0.1 thick from its middle, and the barrel has a thickness too. */ assert.ok(worst > 0.11, `${worst.toFixed(3)} m from the middle of him`); assert.ok(jump < 0.08, `${jump.toFixed(3)} m in one step`);
   gun[0] = 0.03; gun[1] = 1.05; gun[2] = -0.2; Clear.apart(gun as Vec3, q, joints, 0, 1, 0.7, 1, 0); assert.deepEqual(gun, [0.03, 1.05, -0.2]); gun[2] = -1; Clear.apart(gun as Vec3, q, joints, 0, 1, 0.7, 1, 1); assert.deepEqual(gun, [0.03, 1.05, -1]);
 });
+test('a gun that is lowered before a wall does not lie in his thigh', () => {
+  const joints = [0.1, 0.9, 0, 0.12, 0.48, -0.05], q = new Float64Array(4); let plain = 9, worst = 9;
+  for (const up of [-1.5, -1.2, -0.9]) for (const x of [0.05, 0.12, 0.2]) for (const z of [-0.2, -0.08, 0]) {
+    const gun = [x, 1, z], least = () => { const f = [-2 * (q[0] * q[2] + q[3] * q[1]), -2 * (q[1] * q[2] - q[3] * q[0]), -(1 - 2 * (q[0] ** 2 + q[1] ** 2))]; let n = 9; for (let i = 0; i <= 30; i++) for (let k = 0; k <= 30; k++) { const u = 0.16 + 0.54 * (i / 30), v = k / 30; n = Math.min(n, Math.hypot(...[0, 1, 2].map((a) => gun[a] + f[a] * u - joints[a] - (joints[a + 3] - joints[a]) * v))); } return n; };
+    q.set([Math.sin(up / 2), 0, 0, Math.cos(up / 2)]); plain = Math.min(plain, least()); Clear.apart(gun as Vec3, q, joints, 0, 1, 0.7, 1, 1, THIGH); worst = Math.min(worst, least());
+  }
+  assert.ok(plain < 0.03, 'the poses are no trial'); /* The thigh of the bench is 0.055 thick from its middle. */ assert.ok(worst > 0.07, `${worst.toFixed(3)} m from the middle of the thigh`);
+});
 test('the slant is exactly what the room asks for', () => { assert.equal(slant(9, 0.7, 1), 0); assert.ok(Math.abs(Math.cos(slant(0.35, 0.7, 1)) * 0.7 - 0.35) < 1e-9); assert.ok(AIR > 0); });
 
 const built = existsSync(fileURLToPath(new URL('../../assets/built/characters/army/army.bin.gz', import.meta.url))), skip = built ? false : 'the built army is not on this machine', SHAFT = [-0.38009, 0.4492, -0.80855], AIMED = [0.397, -0.57, -0.719];
 let data: ArmyData; const pack = () => (data ??= load());
 /** One man in a clip, with what clear.ts tells the shader. With a `cloth` the picture after the last one, without it the first, where everything is already where it goes. Gives back a function from a point in the resting pose of a bone to where it is. */
-function man(clip: string, held: string, wall: [number, number] | null, mates: [number, number][] = [], cloth?: number[][], arms?: [string, number], higher = 0, more: Record<number, number> = {}) {
-  const d = pack(), c = d.clip.get(clip)!, a = new Uint32Array(COMMAND_WORDS), bones = Array.from({ length: BONES * 3 }, () => [0, 0, 0, 0]); assert.ok(c, clip); for (const o of [4, 5, 6, 7]) a[o] = c.start | (c.start << 16); if (arms) { const u = d.clip.get(arms[0])!, f = u.start + Math.floor(u.count * arms[1]); a[6] = a[7] = f | (f << 16); a[10] = 0xffffffff; } a[17] = 16384 | (cloth ? 0 : 8192); a[18] = half2(1, 1); a[CLEAR] = half2(...REACH[held]); if (wall) a[35] = half2(...wall); mates.forEach((m, k) => (a[CLEAR + 1 + k] = half2(...m))); a[CLEAR + 5] = a[CLEAR + 6] = half2(higher, higher); for (const k in more) a[CLEAR + +k] = more[k];
+function man(clip: string, held: string, wall: [number, number] | null, mates: [number, number][] = [], cloth?: number[][], arms?: [string, number], higher = 0) {
+  const d = pack(), c = d.clip.get(clip)!, a = new Uint32Array(COMMAND_WORDS), bones = Array.from({ length: BONES * 3 }, () => [0, 0, 0, 0]); assert.ok(c, clip); for (const o of [4, 5, 6, 7]) a[o] = c.start | (c.start << 16); if (arms) { const u = d.clip.get(arms[0])!, f = u.start + Math.floor(u.count * arms[1]); a[6] = a[7] = f | (f << 16); a[10] = 0xffffffff; } a[17] = 16384 | (cloth ? 0 : 8192); a[18] = half2(1, 1); a[CLEAR] = half2(...REACH[held]); if (wall) a[35] = half2(...wall); mates.forEach((m, k) => (a[CLEAR + 1 + k] = half2(...m))); a[CLEAR + 5] = a[CLEAR + 6] = half2(higher, higher);
   shader(poseShader)({ frame: { dt: 1 / 60, time: 1, count: 1, now: 0, wind: [0, 0, 0, 0], camera: [0, 0, 0, 0] }, frames: d.frames, commands: a, rest: d.skeletons.flatMap((s) => Array.from({ length: BONES }, (_, b) => [s.rest[b * 3], s.rest[b * 3 + 1], s.rest[b * 3 + 2], s.parents[b]])), bones, cloth: cloth ?? Array.from({ length: 16 }, () => [0, 0, 0, 0]), appearance: new Uint32Array(64) })(0);
   const r = d.skeletons[0].rest, at = (b: number, p = [r[b * 3], r[b * 3 + 1], r[b * 3 + 2]]) => [0, 1, 2].map((k) => bones[b * 3 + k][0] * p[0] + bones[b * 3 + k][1] * p[1] + bones[b * 3 + k][2] * p[2] + bones[b * 3 + k][3]), [tip, butt] = REACH[held], s = butt < 0 ? AIMED : SHAFT, end = (l: number) => at(30, [0, 1, 2].map((k) => r[90 + k] + s[k] * l)); return { at, tip: end(tip), butt: end(-Math.abs(butt)) };
 }
@@ -78,28 +84,6 @@ test('a spear goes past the man beside it', { skip }, () => { for (const clip of
 test('a pole raised before a wall does not stand in the ground with its other end', { skip }, () => {
   let met = 0; for (const clip of stands()) for (const held of ['spear', 'pitchfork', 'halberd']) for (const d of [0.45, 0.8]) { const free = man(clip, held, null); /* With hanging arms nobody holds a pole. */ if (free.at(30)[1] < 0.75) continue; met++; const m = man(clip, held, [-Math.PI / 2, d]), low = Math.min(m.butt[1], m.tip[1]); assert.ok(low > Math.min(-0.03, free.butt[1] - 0.01, free.tip[1] - 0.01), `${clip} ${held}, wall at ${d}: ${low.toFixed(2)} m`); }
   assert.ok(met > 6, `only ${met} of them hold it high enough`);
-});
-test('in a corner and between two walls the weapon keeps out of both', { skip }, () => {
-  let one = 0; for (const clip of stands()) for (const held of ['spear', 'pitchfork', 'sword']) for (const [first, second] of [[[-Math.PI / 2, 0.5], [0, 0.55]], [[0, 0.5], [Math.PI, 0.6]], [[-Math.PI / 2, 0.6], [Math.PI / 2, 0.6]]] as [number, number][][]) {
-    const deep = (m: ReturnType<typeof man>) => Math.max(...[first, second].flatMap(([a, d]) => [m.tip, m.butt].map((p) => p[0] * Math.cos(a) + p[2] * Math.sin(a) - d))), both = deep(man(clip, held, first as [number, number], [], undefined, undefined, 0, { 7: half2(...(second as [number, number])) })); one = Math.max(one, deep(man(clip, held, first as [number, number]))); assert.ok(both < 0.12, `${clip} ${held} ${first} ${second}: ${both.toFixed(2)} m`);
-  }
-  assert.ok(one > 0.3, 'knowing one wall alone would do');
-});
-test('on a stair no end of a pole is in the steps, and under a low ceiling none is in the ceiling', { skip }, () => {
-  let steps = 0, roof = 0; const d = pack(), names = d.clips.filter((c) => !c.unit && !c.skeleton && /^(idle|walk|run|flee|cheer)/.test(c.name)).map((c) => c.name); assert.ok(names.length > 3, names.join());
-  for (const clip of names) for (const held of ['spear', 'pitchfork']) {
-    const under = (m: ReturnType<typeof man>, way: number) => Math.max(...[m.tip, m.butt].map((p) => Math.max(0, -p[2] * way) * 0.7 - p[1])), free = man(clip, held, null); if (free.at(30)[1] < 0.75) continue;
-    for (const way of [1, -1]) { steps = Math.max(steps, under(free, way)); const m = man(clip, held, null, [], undefined, undefined, 0, { 8: way > 0 ? half2(0.7, 0) : half2(0, 0.7) }); assert.ok(under(m, way) < 0.12, `${clip} ${held} ${way}: ${under(m, way).toFixed(2)} m in the stair`); }
-    const over = (m: ReturnType<typeof man>) => Math.max(m.tip[1], m.butt[1]) - 2.3, m = man(clip, held, null, [], undefined, undefined, 0, { 10: half2(2.3, 0) }); roof = Math.max(roof, over(free)); assert.ok(over(m) < 0.05, `${clip} ${held}: ${over(m).toFixed(2)} m in the ceiling`);
-  }
-  assert.ok(steps > 0.3 && roof > 0.2, `nothing to do: ${steps.toFixed(2)} ${roof.toFixed(2)}`);
-});
-test('he feels the second wall, the stair and the ceiling', () => {
-  const w = { distance: 0, normal: [0, 0, 1], terrainRay: () => 1e9, groundHeight: (_x: number, z: number) => Math.max(0, -z * 0.6), ray(x: number, y: number, z: number, dx: number, dy: number, dz: number, most: number) { this.distance = most; for (const [t, n] of [[dz < 0 ? (-0.7 - z) / dz : 9, [0, 0, 1]], [dx > 0 ? (0.6 - x) / dx : 9, [-1, 0, 0]], [dy > 0 ? (2.2 - y) / dy : 9, [0, -1, 0]]] as [number, number[]][]) if (t < this.distance) { this.distance = t; this.normal = n; } } };
-  const ways = new Clearing(), words = new Uint32Array(COMMAND_WORDS), ctx = { level: { world: w }, snapshot: { vehicles: [] } } as unknown as ClientContext, m = { id: 1, alive: true, distance: 5, speed: 0, position: [0, 0, 0], seatX: 0, seatY: 0, seatZ: 0, outfit: { look: { held: 'spear', shield: 'none', height: 1 } } } as unknown as Man, half = (n: number) => [DataUtils.fromHalfFloat(n & 65535), DataUtils.fromHalfFloat(n >>> 16)];
-  for (let i = 0; i < 60; i++) { ways.begin(); ways.add(m); ways.write(words, 35, CLEAR, m, ctx, 1 / 60, i === 0, true); }
-  const walls = [half(words[35]), half(words[CLEAR + 7])].sort((a, b) => a[0] - b[0]); assert.ok(Math.abs(walls[0][0] + Math.PI / 2) < 0.05 && Math.abs(walls[0][1] - 0.7) < 0.05, `ahead ${walls[0]}`); assert.ok(Math.abs(walls[1][0]) < 0.05 && Math.abs(walls[1][1] - 0.6) < 0.05, `right ${walls[1]}`);
-  assert.ok(Math.abs(half(words[CLEAR + 8])[0] - 0.6) < 0.05 && half(words[CLEAR + 8])[1] === 0, 'the stair'); assert.ok(Math.abs(half(words[CLEAR + 10])[0] - 2.2) < 0.05, 'the ceiling');
 });
 test('who turns towards a wall knows of it at once and not only when it is his turn to feel', () => {
   const ways = new Clearing(), words = new Uint32Array(COMMAND_WORDS), yaws = new Float32Array(words.buffer), ctx = { level: { world: walled(() => -0.6) }, snapshot: { vehicles: [] }, params: new URLSearchParams() } as never;

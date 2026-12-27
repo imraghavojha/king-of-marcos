@@ -34,6 +34,10 @@ const LATE = 3;
 const FROM = [4.2, 0];
 /** On the last metres of a way they are out of the yard. */
 const LAST = 20;
+/** Leave the garden gate in single file. Take the wider lane once past the pool. */
+export const crossingPace = (name: keyof typeof WAYS) => name === 'gardenCorner' ? 8.5 : RIDE;
+export const crossingSide = (name: keyof typeof WAYS, metres: number, second: boolean) =>
+  (second ? 2.3 : 0.6) + (name === 'gardenCorner' ? 1.7 * Math.max(0, Math.min(1, (metres - 12) / 10)) : 0);
 /** Whoever has been shut in for so many ticks need not reach the end: he may go where nobody sees him. */
 const SHUT = 90;
 /** The four pairs of the run, two abreast wherever there is room for two. */
@@ -48,9 +52,22 @@ export function crossings(c: C) {
     }
     const pair = group(c, id);
     pair.forEach((i, k) => {
-      const key = 'led/' + host(c).s.army.view.id[i],
-        // Everybody keeps to the right, so two pairs can meet.
-        s = lead(host(c), i, w, key, { pace: (c.counters[key + '/s'] ?? 0) > w.length - 1 ? 0 : RIDE, side: k ? 2.3 : 0.6, from: FROM[k] });
+      const g = host(c), v = g.s.army.view, key = 'led/' + v.id[i],
+        // At the last crossing the pair comes from the pool, across the way to the shutter.
+        // Pass behind the runners and stay on the outside of the bend, out of their lane.
+        pace = crossingPace(name), side = crossingSide(name, c.counters[key + '/s'] ?? 0, k > 0),
+        s = lead(g, i, w, key, { pace: (c.counters[key + '/s'] ?? 0) > w.length - 1 ? 0 : pace, side, from: FROM[k] });
+      if (c.counters[id + '/pass'] === undefined && s < w.length - 7) {
+        // The hoofbeats announce a close pass once per pair, only if a runner is in its path.
+        const speed = c.counters[key + '/v'] ?? 0;
+        if (speed > 4) {
+          const ahead = 0.65, p = on(w, s + speed * ahead, c.counters[key + '/o'] ?? side);
+          if (c.players.some(({ position: [x, y, z], health }) => health > 0 && Math.abs(v.y[i] - y) < 1.6 && Math.hypot(p.x - x, p.z - z) < 4)) {
+            mark(c, id + '/pass');
+            c.act({ blow: [p.x, v.y[i], p.z], out: [v.x[i], v.y[i], v.z[i]], kind: 'floor', in: ahead, force: 0.35, radius: 1 });
+          }
+        }
+      }
       if (s > w.length - LAST || (c.counters[key + '/shut'] ?? 0) > SHUT) leaves(c, i);
     });
     if (!pair.length) c.counters['run/rode' + n] = 1;

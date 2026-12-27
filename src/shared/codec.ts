@@ -280,12 +280,12 @@ const ACTIONS = ['', 'roll', 'vault', 'climb', 'ladder', 'slide', 'dive', 'gap']
 const motion: Kind = {
   q: (v) => {
     const action = ACTIONS.indexOf(v?.action);
-    if (action < 0 || Object.keys(v).length !== 9 + (v.pressing === undefined ? 0 : 1) + (v.leavingLadder === undefined ? 0 : 1) + (v.wish === undefined ? 0 : 1) + (v.thrown === undefined ? 0 : 1) + (v.tired === undefined ? 0 : 1)) return null;
-    return [v.buttons, v.ticks, v.cooldown, v.grace, v.buffered, action, ...[v.x, v.y, v.z].map((n) => quant(n, GRID)), v.pressing ?? 0, v.leavingLadder ? 1 : 0, v.wish === undefined ? 0 : v.wish + 1, v.thrown ?? 0, v.tired ?? 0].map((n) => quant(n, 1));
+    if (action < 0 || Object.keys(v).length !== 9 + (v.pressing === undefined ? 0 : 1) + (v.leavingLadder === undefined ? 0 : 1) + (v.wish === undefined ? 0 : 1) + (v.thrown === undefined ? 0 : 1) + (v.tired === undefined ? 0 : 1) + (v.leap === undefined ? 0 : 1) + (v.rode === undefined ? 0 : 1)) return null;
+    return [v.buttons, v.ticks, v.cooldown, v.grace, v.buffered, action, ...[v.x, v.y, v.z].map((n) => quant(n, GRID)), v.pressing ?? 0, v.leavingLadder ? 1 : 0, v.wish === undefined ? 0 : v.wish + 1, v.thrown ?? 0, v.tired ?? 0, v.leap ?? 0, v.rode ?? 0].map((n) => quant(n, 1));
   },
-  dq: (c) => ({ buttons: c[0], ticks: c[1], cooldown: c[2], grace: c[3], buffered: c[4], action: ACTIONS[c[5]], x: c[6] / GRID, y: c[7] / GRID, z: c[8] / GRID, ...(c[9] && { pressing: c[9] }), ...(c[10] && { leavingLadder: true }), ...(c[11] && { wish: c[11] - 1 }), ...(c[12] && { thrown: c[12] }), ...(c[13] && { tired: c[13] }) }),
-  w: (w, c, b) => { for (let i = 0; i < 14; i++) if (w.bool(c[i] !== (b ? b[i] : 0))) w.int(c[i] - (b ? b[i] : 0), 5); },
-  r: (r, b) => Array.from({ length: 14 }, (_, i) => (b ? b[i] : 0) + (r.bool() ? r.int(5) : 0)),
+  dq: (c) => ({ buttons: c[0], ticks: c[1], cooldown: c[2], grace: c[3], buffered: c[4], action: ACTIONS[c[5]], x: c[6] / GRID, y: c[7] / GRID, z: c[8] / GRID, ...(c[9] && { pressing: c[9] }), ...(c[10] && { leavingLadder: true }), ...(c[11] && { wish: c[11] - 1 }), ...(c[12] && { thrown: c[12] }), ...(c[13] && { tired: c[13] }), ...(c[14] && { leap: c[14] }), ...(c[15] && { rode: c[15] }) }),
+  w: (w, c, b) => { for (let i = 0; i < 16; i++) if (w.bool(c[i] !== (b ? b[i] : 0))) w.int(c[i] - (b ? b[i] : 0), 5); },
+  r: (r, b) => Array.from({ length: 16 }, (_, i) => (b ? b[i] : 0) + (r.bool() ? r.int(5) : 0)),
 };
 /** What holds a player. All numbers are whole ones on the wire. */
 const stunt: Kind = {

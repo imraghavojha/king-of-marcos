@@ -217,10 +217,10 @@ export function bigTick(g: Game) {
     const waited = (s.time - b.since) / 30;
     b.faced = here.some((p) => faces(p, at)) ? b.faced + 1 : 0;
     // Together, or after a few seconds without the last one. And always with somebody looking, unless he will not.
-    if ((b.faced < 10 && waited < 12) || (here.length < crew.length && waited < WAIT)) return;
+    if ((b.faced < 10 && waited < 12) || (here.length < crew.length && waited < (big.waits ?? WAIT))) return;
     b.director = s.director.enabled;
     s.director.enabled = false;
-    if (!big.pass) for (const p of crew) if (!here.includes(p)) bring(g, p, big.steps[0]);
+    if (!big.pass && big.waits === undefined) for (const p of crew) if (!here.includes(p)) bring(g, p, big.steps[0]);
     return enter(g, 0);
   }
   const step = big.steps[b.step], age = (s.time - b.since) / 30, c = g.runtime;

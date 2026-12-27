@@ -1,3 +1,4 @@
+import { supperFrame } from '../core/supper.ts';
 import * as T from 'three/webgpu';
 import type { ClientModule, ClientContext } from '../core/context.ts';
 import type { SimEvent } from '../../shared/types.ts';
@@ -431,6 +432,7 @@ export function create(): ClientModule & { film(id: string): void } {
       }
       aside.settle(dt);
       drawn(f.notes);
+      if (f.m.id === '03-dine-in' && ctx.level) supperFrame(ctx.level.world, f.notes);
       for (const [key, item] of items)
         if (item.seen !== serial) {
           if (item.object) aside.drop(item.object);

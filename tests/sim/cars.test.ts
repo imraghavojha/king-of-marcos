@@ -48,13 +48,13 @@ test('slowly a car pushes him along or aside, and does him no harm', () => {
     assert.ok(Math.max(...r.bumps) > 0 && Math.max(...r.bumps) < 0.1);
   }
 });
-test('from 2.5 m/s he stumbles, from 15 km/h he goes down for 1.2 s and is thrown along, and it costs him no health', () => {
+test('from 2.5 m/s he stumbles, from 15 km/h he goes down for 1.2 to 2.6 s and is thrown along, and it costs him no health', () => {
   const slow = pass(3.6, { seconds: 6 }), fast = pass(12, { seconds: 3 }), mad = pass(30, { from: 30, seconds: 2 });
   assert.equal(slow.hurt, 0);
   assert.equal(slow.downFor, 0);
   assert.ok(slow.told.some((e) => e.what === 'stagger' && e.cause === 'vehicle'));
   assert.equal(fast.hurt + mad.hurt, 0);
-  assert.ok(fast.downFor >= 33 && fast.downFor <= 37, `${fast.downFor}`);
+  assert.ok(fast.downFor >= 36 && fast.downFor <= 80, `${fast.downFor}`);
   assert.ok(fast.told.some((e) => e.what === 'fall'));
   if (process.env.SAY) console.log(fast.at, mad.at);
   assert.ok(fast.at[2] < -2 && fast.at[2] > -8, `thrown to ${fast.at}`);

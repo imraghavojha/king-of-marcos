@@ -13,7 +13,7 @@ export const FRIENDS: Friend[] = [
   { id: 'guard', role: 'prisoner', from: 'court', at: [-321.4, -6.9, 39.4], reaches: 6, kind: 'prisoner' },
   { id: 'forward', role: 'neighbour', from: 'court', at: [-318.6, -4.3, 52], reaches: 5 },
   { id: 'swimmer', role: 'neighbour', from: 'river', at: [-320, -7.2, 36.6], reaches: 0 },
-  { id: 'player1', role: 'owner', from: 'theatre', at: [-318.9, -4.3, 49.5], bow: true },
+  { id: 'player1', role: 'owner', from: 'theatre', at: [-318.9, -4.3, 50.8], bow: true },
   { id: 'player2', role: 'student', from: 'theatre', at: [-320.2, -6.2, 56.8], bow: true, reaches: 3, kind: 'student' },
   { id: 'binder', role: 'roommate', from: 'binder', at: [-322.8, -6.8, 36.6], bow: true, reaches: 1, kind: 'student' },
 ];
@@ -32,13 +32,14 @@ export const WAYS: Vec3[][][] = [
     [[-311, -7.64, 33.5], [-295, -8.2, 29], [-288.5, -9.33, 28.5]], // player2
     [[-309, -7.02, 37.5], [-308.5, -7.47, 37], [-303, -7.47, 38.5], [-302.5, -8, 38.5], [-293.5, -8.65, 36], [-291, -9.15, 33.5]], // binder
   ],
+  // Three of them pass the lamp at (-285.1, 31.2): two south of it, one north.
   [
-    [[-251.5, -9.95, 31], [-244.5, -10.09, 26.5]], // cook
+    [[-285, -9.54, 30.4], [-280, -9.65, 31], [-251.5, -9.95, 31], [-244.5, -10.09, 26.5]], // cook
     [[-276.5, -9.73, 32.5], [-245, -10.09, 29.5]], // groundsman
     [[-272.5, -9.79, 25], [-247, -10.07, 25.5]], // guard
     [[-247.5, -10.04, 30.5]], // forward
-    [[-264, -9.96, 31.5], [-247, -10.1, 28]], // swimmer
-    [[-257, -9.9, 31], [-249.5, -10.06, 28]], // player1
+    [[-285, -9.54, 32], [-264, -9.96, 31.5], [-247, -10.1, 28]], // swimmer
+    [[-285, -9.54, 30.6], [-281, -9.63, 31], [-257, -9.9, 31], [-249.5, -10.06, 28]], // player1
     [[-273, -9.78, 25], [-249.5, -10.03, 25.5]], // player2
     [[-250, -9.98, 30.5]], // binder
   ],
@@ -59,7 +60,11 @@ export const helpers = (freed: Campaign['freed']) => FRIENDS.filter((f) => f.rea
 /** In the breach they stand on the heap, among the players. */
 export const HEAP = -1;
 const NORTH: Vec3[] = [[-311.2, -5.82, 46.35], [-310.4, -6.22, 46.4], [-309.8, -6.62, 45.6], [-309.1, -7.02, 46.3]];
+/** Where each of them runs when the tower comes over: four of them stand under it or right beside it. The others stay where they are. On the top of the heap, at least two metres from where it lies. */
+export const REFUGE = -2;
+const SAFE: Record<string, Vec3> = { groundsman: [-312.9, -5.42, 45.5], forward: [-312.3, -5.42, 45.6], player1: [-312.2, -5.42, 43.9], binder: [-312.2, -5.42, 44.8], swimmer: [-313.7, -5.42, 38.3], player2: [-313.3, -5.42, 37.5] };
 export function stands(f: Friend, step: number): Vec3 {
+  if (step === REFUGE) return SAFE[f.id] ?? stands(f, HEAP);
   // Four at each end of it. The middle is for the players and for what they are looking at. In the south it goes down in steps, and they are on those.
   // At the other end the lens is up there behind the player while the tower falls, and one of them filled it with his face. There they are as far out as the heap goes, and down its steps.
   if (step === HEAP) { const k = FRIENDS.indexOf(f), outer = (k >> 1) % 2, back = k >> 2; return k % 2 ? NORTH[k >> 1] : [-314 + back * 1.3, outer ? -6.62 : -5.82, 36.8 - outer * 1.25]; }
@@ -72,7 +77,7 @@ const RUNS = 3.8;
  * a place he has not reached. A step that was left out begins with the one after it.
  */
 export function runs(f: Friend, ages: readonly number[], late: number): { at: Vec3; from?: Vec3; to?: Vec3 } {
-  const k = FRIENDS.indexOf(f); let at = stands(f, HEAP), free = Infinity;
+  const k = FRIENDS.indexOf(f); let at = stands(f, REFUGE), free = Infinity;
   for (let n = 0; n < ages.length; n++) {
     const age = ages[n] >= 0 ? ages[n] : Math.max(...ages.slice(n)); if (age < 0) break;
     // Seconds he has had for this one: since it was called, or since he was through with the one before.
@@ -106,7 +111,7 @@ export function friends(c: MissionContext, freed: Campaign['freed']) {
   if (counters.seen !== undefined && c.tick - counters.seen < 5.2 * 30) return;
   const k = (counters.shooter = ((counters.shooter ?? -1) + 1) % FRIENDS.length), f = FRIENDS[k];
   if (!here(f, freed)) return;
-  const [x, y, z] = stands(f, counters.friends ?? (counters['breach/up'] === undefined ? 0 : HEAP)), eye = g.world.groundHeight(x, z, y + 1.5) + 1.5;
+  const [x, y, z] = stands(f, counters.friends ?? (counters['breach/up'] === undefined ? 0 : counters['breach/falls'] === undefined ? HEAP : REFUGE)), eye = g.world.groundHeight(x, z, y + 1.5) + 1.5;
   let best = -1, near = 46 * 46;
   for (let i = 0; i < v.count; i++) {
     if (!(a.hp[i] > 0) || v.pose[i] || v.engine[i] || (a.passive[i] && !climbing(c, v.id[i])) || a.boss[i]) continue;

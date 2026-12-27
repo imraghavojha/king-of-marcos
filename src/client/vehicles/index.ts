@@ -76,6 +76,8 @@ export function create(): VehiclesModule {
     ctx.camera.position.toArray(eye); falling = me.down?.falls ? falling + dt : 0; const tall = me.state.stance === 'crouch' ? 0.65 : 1;
     const ask = (key: string, in_: Pool, on: Marks, row: number, model: Model, body: THREE.Matrix4, goes: Readonly<Vec3> = STILL) => {
       const e = body.elements, reach = model.radius + 5; if (Math.abs(e[12] - eye[0]) > reach || Math.abs(e[14] - eye[2]) > reach) { going.forget(key); return; }
+      // During a fall the camera moves around the car. Do not dissolve it across his hands.
+      if (me.down?.falls || me.state.floored) { going.forget(key); return; }
       const { far, hides } = boxed(e, model.min.toArray(low), model.max.toArray(high), eye, me.seen, tall, me.blow), hips: Vec3 | null = me.down?.falls ? [me.position[0] + me.down.hips[0], me.position[1] + me.down.hips[1], me.position[2] + me.down.hips[2]] : null, near = hips ? boxed(e, low, high, hips, null).far : 9;
       // What is about to hit him stays whole until the two are apart, the lens goes aside for it. After that, and what he lies beside: never gone, half clear where the lens stands in it, or where it still hides his hips.
       const it = !!me.hit?.car && key === `${me.hit.id}`, stays = struck(me.down?.falls, near, it), solid = it && !!me.hit?.whole, over = stays && !solid && (hips ? veils(e, low, high, eye, hips, [goes[0] - me.state.velocity[0], goes[2] - me.state.velocity[2]], falling) : hides), share = stays ? going.ask(key, far < INSIDE && !solid ? 0 : 9, dt, over, 0, HALF) : going.ask(key, far, dt, hides); if (share) in_.gone.set(row, share); if (share > 0.5) on.away.value = row;

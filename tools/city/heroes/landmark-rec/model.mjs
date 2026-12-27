@@ -4,6 +4,8 @@ import { Site, seq, sides, between, turn, PI, sin, cos, hypot, atan2, ceil, min,
 import { run, room, deck, flight, guard, clear, doorway, tan, band, stoneBase, cream, trim, tileRoof, flatRoof, oldRoof, concrete, white, wallPaint, khaki, terrazzo, maroon, rubberRed, maple, trackGrey, poolTile, plum, ceiling } from './build-kit.mjs';
 import { front } from './front.mjs';
 import { dress } from './dress.mjs';
+import { weightWall } from './weights.mjs';
+import { helpers } from './dress.mjs';
 import { cavalry } from './cavalry.mjs';
 import { notes } from './notes.mjs';
 
@@ -305,6 +307,7 @@ guard(s, 'ledge rail', [-13.6, 33.4], [-10.9, 33.4], U, 1, { support: ledge }); 
 const ctx = { s, F, W, U, B, T, lap, leisure, water, walls, maples, weightFloor, gymFloor, backFloor, lobbyFloor, cardio, track, cols, hall, hallTruss, frontTruss, backTruss, poolTruss, shell, nearest, post, span, nodes };
 if (!process.argv.includes('--bare')) dress(ctx);
 if (!process.argv.includes('--bare')) cavalry(ctx);
+if (!process.argv.includes('--bare')) weightWall(ctx, helpers(s).thing);
 
 // ---------------------------------------------------------------- places and routes
 const names = {
@@ -360,6 +363,7 @@ for (const q of s.panels) for (const k of Object.keys(q.channels)) {
   if (into) { const n = into.p.length / 3; into.p.push(...from.p); into.n.push(...from.n); into.i.push(...from.i.map((i) => i + n)); } else q.channels[to] = from;
   delete q.channels[k];
 }
+s.info.lowLimit = 0.024; s.info.lowShare = 0.07; // the machines of the weight floor are many and small
 fsWrite();
 await s.save(notes);
 import fs from 'node:fs';

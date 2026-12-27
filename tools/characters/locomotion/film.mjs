@@ -1,5 +1,5 @@
 // Films the player on the fixed course of docs/LOCOMOTION.md from behind, uninterrupted, 30 or 60 pictures a second, without sound.
-// GPU_FIRST=1 node tools/characters/locomotion/film.mjs --name before [--gait 2] [--view play|side|front|quarter|low] [--legs sprint,circle] [--every 1: 60 pictures a second instead of 30] [--size 1280x720]
+// GPU_FIRST=1 node tools/characters/locomotion/film.mjs --name before [--gait 1: the old movement, for a comparison] [--view play|side|front|quarter|low] [--legs sprint,circle] [--every 1: 60 pictures a second instead of 30] [--size 1280x720]
 // --real films ordinary play in a real place instead (real.ts): the flat of mission 1 as it is furnished there, on its morning, with nobody about.
 // --fight films half a minute of a fight in the yard (fight.ts), --blows one in which he goes in among them and does not shoot. --small films the four small things from close by (small.ts).
 // Writes refs/shots/locomotion/<name>.mp4 and <name>.json: time, leg of the course, place, speed and yaw of every picture.
@@ -30,7 +30,7 @@ try {
     const real = performance.now.bind(performance); for (let calm = 0, last = real(), until = last + 30000; calm < 15 && last < until;) { await new Promise(requestAnimationFrame); const t = real(); calm = t - last < 90 ? calm + 1 : 0; last = t; }
     let fake = real(); performance.now = () => fake; const loop = () => { fake += 1000 / 60; requestAnimationFrame(loop); }; requestAnimationFrame(loop); console.log('FILM rolls');
     return scene.play((b) => window.__piece(b), o.seconds);
-  }, { real: !!args.real, fight: !!args.fight, blows: !!args.blows, small: !!args.small, view: args.view ?? 'play', who: args.who ?? 'raghav', weapon: args.weapon ?? 'carbine', gait: Number(args.gait ?? 1), legs: args.legs?.split(','), width, height, seconds: Number(args.seconds ?? 200), every });
+  }, { real: !!args.real, fight: !!args.fight, blows: !!args.blows, small: !!args.small, view: args.view ?? 'play', who: args.who ?? 'raghav', weapon: args.weapon ?? 'carbine', gait: Number(args.gait ?? 2), legs: args.legs?.split(','), width, height, seconds: Number(args.seconds ?? 200), every });
   const rows = await page.evaluate(() => window.__scene.rows); await pieces;
   writeFileSync(`${out}/${name}.json`, JSON.stringify(rows.map((r) => ({ ...r, t: +r.t.toFixed(4), v: +r.v.toFixed(3), yaw: +r.yaw.toFixed(3), p: r.p.map((x) => +x.toFixed(3)) }))));
   await promisify(execFile)('ffmpeg', ['-y', '-loglevel', 'error', '-r', `${60 / every}`, '-i', raw, '-vf', `setpts=N/${60 / every}/TB`, '-r', `${60 / every}`, '-c:v', 'h264_videotoolbox', '-b:v', '12M', '-movflags', '+faststart', `${out}/${name}.mp4`]);

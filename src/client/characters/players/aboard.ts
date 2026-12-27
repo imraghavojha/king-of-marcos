@@ -10,6 +10,8 @@ export { drawnAt, phaseOf, toLocal, type Course };
 export const STOOD: NonNullable<Shown['seat']> = { hands: [[0, 0, 0], [0, 0, 0]], feet: [[0, 0, 0], [0, 0, 0]], pose: 'stand', drives: false, window: 0, recline: 0 };
 /** The piece that drives this one, if it has taken the place of a vehicle or rides on one that has. -1: none. */
 export function drives(c: Course, i: number): number { for (let k = i; k >= 0; ) { const p = c.def.pieces![k]; if (p.vehicle !== undefined && c.state.starts[k] > 0) return k; k = p.on === undefined ? -1 : c.piece(p.on); } return -1; }
+/** Any other piece under him that moves just now, a third of a second ago or in a quarter of a second: a board, a deck, a hall that slides. To the figure its speed looked like his own, and he ran on the spot with one leg out while he stood. Leaning by more than half a radian it is no floor to stand on: there he slides. -1: it lies still. */
+export function moves(c: Course, i: number, at: readonly [number, number, number], tick: number): number { if (i < 0 || !(c.poseAt(i, tick).r[4] > 0.88)) return -1; for (const n of [0, -5, -10, 4, 8]) { const v = c.speedAt(i, at, tick + n); if (v[0] * v[0] + v[1] * v[1] + v[2] * v[2] > 0.16) return i; } return -1; }
 /** What wished() of shared/gait.ts reads, turned with the floor he stands on: `c n` cosine and sine of the way that is turned. */
 const WISH = { x: 0, z: 0 };
 export const turnedWish = (wish: number | undefined, c: number, n: number) => { if (!wish) return wish; wished(wish, WISH); return packWish(WISH.x * c - WISH.z * n, WISH.x * n + WISH.z * c); };

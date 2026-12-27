@@ -3,6 +3,8 @@ import type { MissionContext, Prop } from '../../../src/sim/mission.ts';
 import { wound } from '../../../src/sim/combat.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { hidden } from '../../../src/sim/director.ts';
+import { topple } from '../../../src/sim/kick.ts';
+import { LOOSE } from '../../../src/sim/rest.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { CLIMBS, LADDERS, OUT_OF } from './places.ts';
@@ -65,6 +67,43 @@ const climbers = (c: C) => {
   if (group > 0) for (let i = 0; i < v.count; i++) if (a.group[i] === group && c.counters['up/' + v.id[i]] !== undefined) out.push(i);
   return out;
 };
+/** The drawn ladder goes over in so many seconds, ever faster, from where it leans to flat on the ground (stage/missions/16-first-day.ts draws the same). */
+export const TIPS = 1.25, FLAT = 1.52;
+export const tilt = (k: number) => { const { run, top } = CLIMBS[k], foot = run.at(-1)!; return Math.atan2(Math.hypot(top[0] - foot[0], top[2] - foot[2]), top[1] - foot[1]); };
+/** Radians from upright at so many seconds after the shove, minus is towards the wall, and radians a second. */
+export const tips = (k: number, t: number): [angle: number, pace: number] => { const lean = tilt(k), v = Math.min(1, Math.max(0, t / TIPS)); return [-lean + (FLAT + lean) * v * v, v < 1 ? (2 * (FLAT + lean) * v) / TIPS : 0]; };
+/** Level, away from the wall. */
+const outward = (k: number): [number, number] => { const { run, top } = CLIMBS[k], foot = run.at(-1)!, l = Math.hypot(foot[0] - top[0], foot[2] - top[2]) || 1; return [(foot[0] - top[0]) / l, (foot[2] - top[2]) / l]; };
+/** Whoever stands on a ladder that goes over clings to it for a moment, each as long as he can. Then he falls, with the speed the rung had under him. Every tick, also once the wall is decided. */
+export function clings(c: C) {
+  const g = host(c), a = g.s.army, v = a.view, { counters } = c;
+  for (const key of Object.keys(counters)) {
+    if (!key.startsWith('clings/') || key.endsWith('/w')) continue;
+    const id = Number(key.slice(7)), i = v.id.indexOf(id), at = counters[key + '/w'], k = Math.floor(at / 1000), up = (at % 1000) / 100, t = (c.tick - counters[`lad/${k}/shoved`]) / 30, gone = i < 0 || i >= v.count || !(a.hp[i] > 0);
+    const lets = !gone && c.tick >= counters[key]; if (gone || lets) { delete counters[key]; delete counters[key + '/w']; }
+    if (gone) continue;
+    const [angle, pace] = tips(k, t), [ox, oz] = outward(k), foot = CLIMBS[k].run.at(-1)!, s = Math.sin(angle) * up;
+    // placed: on the same rung as a tick before, which goes over with him.
+    [v.x[i], v.y[i], v.z[i]] = [foot[0] + ox * s, foot[1] + Math.cos(angle) * up, foot[2] + oz * s];
+    a.passive[i] = 1; a.vy[i] = 0; v.anim[i] = anim.climb;
+    if (lets) { a.passive[i] = 0; const q = pace * up; wound(g, i, a.hp[i], [ox * Math.cos(angle) * q, -Math.sin(angle) * q, oz * Math.cos(angle) * q], 'fall'); }
+  }
+}
+/** Metres a second downwards from which a falling man takes somebody off his feet: a drop of half a metre is a bump. */
+const HEAVY = 3;
+/** Whoever comes down from the ladder or the wall comes down on those who stand there, and not through them: the one below goes over, the way the other was going. Every tick. */
+export function lands(c: C) {
+  const g = host(c), a = g.s.army, v = a.view;
+  for (let i = 0; i < v.count; i++) {
+    if (a.hp[i] > 0 || a.aboard[i] !== LOOSE || a.vy[i] > -HEAVY) continue;
+    for (let j = 0; j < v.count; j++) {
+      const x = v.x[j] - v.x[i], z = v.z[j] - v.z[i], up = v.y[i] - v.y[j];
+      if (!(a.hp[j] > 0) || up < 0 || up > 1.9 || x * x + z * z > 0.36) continue;
+      const fast = Math.hypot(a.vx[i], a.vz[i]), far = Math.hypot(x, z), [dx, dz] = fast > 0.5 ? [a.vx[i] / fast, a.vz[i] / fast] : far > 0.05 ? [x / far, z / far] : [Math.sin(v.yaw[j]), Math.cos(v.yaw[j])];
+      topple(g, j, dx, dz, 1 + 0.5 * fast);
+    }
+  }
+}
 /** Metres of their way behind the corner. Whoever is still there does not count among those at the wall. */
 const HID = 19;
 export const fighting = (c: C) => c.alive('assault') - climbers(c).filter((i) => { const id = host(c).s.army.view.id[i]; return c.counters[`up/${id}/w`] < LADDERS && c.counters['up/' + id] < HID; }).length;
@@ -81,7 +120,9 @@ function moves(c: C) {
     if (!(a.hp[i] > 0)) { release(c, i); continue; }
     if (on && !way.bridge && a.hp[i] < (counters[key + '/hp'] ?? a.hp[i]) - 18) {
       release(c, i);
-      wound(g, i, 999, [3, 0, 0], 'fall');
+      // He lets go and tips away from the wall. He had hardly any speed, and gets none from anybody.
+      const [ox, oz] = outward(k);
+      wound(g, i, 999, [ox * 0.8, 0, oz * 0.8], 'fall');
       continue;
     }
     counters[key + '/hp'] = a.hp[i];
@@ -146,6 +187,7 @@ function topples(c: C, k: number, seconds: number) {
   delete counters['lad/' + k];
   counters[`lad/${k}/down`] = c.tick + seconds * 30;
   counters[`lad/${k}/over`] = 0;
+  counters[`lad/${k}/shoved`] = c.tick;
   c.act({ signal: `ladder/${k}/falls` });
   c.act({ setProp: 'ladder' + k, active: false });
   for (const i of climbers(c)) {
@@ -153,7 +195,11 @@ function topples(c: C, k: number, seconds: number) {
     const d = counters['up/' + v.id[i]], on = d > WAYS[k].foot + 0.4 && d < WAYS[k].over;
     if (d >= WAYS[k].over) continue;
     release(c, i);
-    if (on) wound(g, i, a.hp[i], [4, 1, 0], 'fall');
+    if (!on) continue;
+    const id = v.id[i], foot = CLIMBS[k].run.at(-1)!;
+    a.passive[i] = 1;
+    counters['clings/' + id] = c.tick + 7 + ((id * 7) % 9);
+    counters[`clings/${id}/w`] = k * 1000 + Math.round(100 * Math.min(9.9, Math.max(0.3, Math.hypot(v.x[i] - foot[0], v.y[i] - foot[1], v.z[i] - foot[2]))));
   }
 }
 /** Every tick of the siege. `open`: which of them are being used at the moment. */

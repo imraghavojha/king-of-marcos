@@ -106,13 +106,23 @@ for (const seed of [1, 2])
     const { Session } = await import('../../src/lab/session.ts'), { levelFor } = await import('../../tools/lab/level.ts'), { person } = await import('../../tools/lab/person.ts');
     const s = new Session({ mission: M.id, seed, act: 'run', players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor(M.id))()), g = s.game.s, who = person(s.game, seed);
     let snap = { tick: 0, players: g.players, soldiers: g.army.view, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups } as Parameters<typeof who.play>[0], was = [...g.players[0].position], most = 0;
-    const steps = new Set<number>();
+    const steps = new Set<number>(), rank = new Set<number>();
     for (let t = 0; t < 30 * 150 && g.objective?.id !== 'armed'; t++) {
       snap = s.step([who.play(snap)], who.look).snapshot;
       const p = g.players[0].position, step = g.acts.big?.step ?? -1;
+      // Look straight at each new man, even when the lab player is looking elsewhere.
+      // Smoke provides no cover for this check. A solid must hide head, chest and legs.
+      const v = g.army.view;
+      for (let i = 0; i < v.count; i++) {
+        if (!g.army.groups[g.army.group[i]]?.startsWith('line/') || rank.has(v.id[i])) continue;
+        rank.add(v.id[i]);
+        for (const h of [0.4, 1.1, 1.8])
+          assert.ok(s.game.world.covered(p[0], p[1] + 1.55, p[2], v.x[i], v.y[i] + h, v.z[i]), `man ${v.id[i]} appears at tick ${t}, height ${h}`);
+      }
       if (step >= 0) { steps.add(step); most = Math.max(most, Math.hypot(p[0] - was[0], p[2] - was[2])); }
       was = [...p];
     }
+    assert.equal(rank.size, 11, 'two charging and nine on the flanks');
     assert.equal(steps.size, 6, 'steps seen: ' + [...steps]);
     assert.ok(most < 0.7, `moved ${most.toFixed(2)} m in one tick`);
   });
@@ -233,19 +243,54 @@ for (const crew of [1, 2])
 test('from the locked door on it goes one way, alone: down, up, off, and somebody to meet', { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
   const { Session } = await import('../../src/lab/session.ts'), { levelFor } = await import('../../tools/lab/level.ts'), { person } = await import('../../tools/lab/person.ts');
   const s = new Session({ mission: M.id, seed: 1, act: 'run', players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor(M.id))()), g = s.game.s, who = person(s.game, 1), v = g.army.view, p = g.players[0];
+  const { arrives, starts } = await import('../../src/shared/gust.ts');
+  const { Lens, project } = await import('../../tools/lab/view.ts'), { guideOf } = await import('../../src/lab/adapter.ts');
+  const lens = new Lens(s.game.world);
+  let wing = 0, framed = 0;
+  let hit: [number, number] | undefined, moved = 0;
   let snap = { tick: 0, players: g.players, soldiers: v, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups } as Parameters<typeof who.play>[0], locked = -1, down = -1, floor = 0, armed = -1, press = 0;
   for (let t = 0; t < 30 * 150 && (armed < 0 || t < armed + 30 * 15); t++) {
     const out = s.step([who.play(snap)], who.look);
     snap = out.snapshot;
     if (locked < 0 && out.events.some((e) => e.type === 'mission' && e.phase === 'run/locked')) locked = t;
-    if (g.acts.big?.step === 5 && p.floored) { if (down < 0) down = t; floor++; }
+    if (locked >= 0 && down < 0) {
+      const guide = guideOf(s.game);
+      lens.tick = snap.tick;
+      const eye = lens.step(out.snapshot, out.snapshot.players[0], who.look, out.events, guide);
+      if (s.game.runtime.big === 'wing' && guide) {
+        // Keep both ends of his stride in view with the middle of the falling wall.
+        const boot = (d: number): Vec3 => [p.position[0] + Math.sin(p.yaw) * d, p.position[1] + 0.06, p.position[2] + Math.cos(p.yaw) * d];
+        wing++;
+        if ([boot(-0.32), boot(0.32), guide.at].every((at) => {
+          const [x, y, z] = project(eye, at);
+          return z > 0 && Math.abs(x) <= 1 && Math.abs(y) <= 1;
+        })) framed++;
+      }
+    }
+    if (g.acts.big?.step === 5 && p.floored) {
+      if (down < 0) {
+        const course = s.game.world.course!, i = course.piece('wing'), wave = course.def.pieces![i].fronts![0], at = starts(course, i, wave);
+        const distance = Math.hypot(at[0] - p.position[0], at[2] - p.position[2]);
+        assert.ok(course.age(i, g.time) - wave.t >= arrives(wave, distance), 'he fell before the front reached him');
+        hit = [p.position[0], p.position[2]];
+        down = t;
+      }
+      assert.equal(t, down + floor, 'the fall was interrupted');
+      assert.equal(p.stance, 'dive');
+      moved = Math.max(moved, Math.hypot(p.position[0] - hit![0], p.position[2] - hit![1]));
+      floor++;
+    }
     if (armed < 0 && g.objective?.id === 'armed') armed = t;
     let n = 0;
     for (let i = 0; i < v.count; i++) if (/^line/.test(g.army.groups[g.army.group[i]] ?? '') && g.army.hp[i] > 0 && !v.pose[i] && g.army.rage[i] > 0) n++;
     if (armed >= 0 && n > 2) press++;
   }
+  assert.ok(wing > 0 && framed >= wing * 0.95, `${framed}/${wing} ticks with wall and stride in view`);
+  assert.ok(moved > 1, 'the front did not carry his momentum into the fall');
+  assert.ok(floor >= 33, `only ${floor} ticks from the front to standing`);
   assert.ok(locked >= 0 && down > locked && down - locked < 30 * 10, `locked ${locked}, down ${down}`);
-  assert.ok(floor >= 20 && floor <= 30, `on the ground for ${floor} ticks`);
+  // He falls, slides and gets up by himself now (bodies.ts): 0.8 s at least from where he lies still.
+  assert.ok(floor >= 24 && floor <= 75, `on the ground for ${floor} ticks`);
   assert.ok(armed > 0 && armed - down < 30 * 9, `down ${down}, armed ${armed}`);
   // Somebody whose friend has just been killed beside him may lose his temper on top of that, for a moment.
   assert.ok(press < 30 * 15 * 0.15, `more than two of the line pressed him at once for ${press} ticks of ${30 * 15}`);

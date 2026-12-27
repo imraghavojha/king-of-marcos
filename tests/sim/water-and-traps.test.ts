@@ -94,7 +94,8 @@ test('both theatre traps release players, companions and soldiers without telepo
     p.position = [...at];
     g.input(0, { ...frame, moveY: 1 });
     let climbed = false;
-    for (let i = 0; i < 32; i++) {
+    // 1.62 m on his own arms take him a second, after half a second of walking to the edge.
+    for (let i = 0; i < 44; i++) {
       const before = [...p.position];
       const prediction = stepMovement(p, { ...frame, moveY: 1 }, g.world);
       g.tick();

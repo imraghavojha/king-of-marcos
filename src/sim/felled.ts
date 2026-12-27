@@ -1,4 +1,5 @@
-import { gait, thrownBy } from '../shared/gait.ts';
+import { gait, thrownBy, thrownFar } from '../shared/gait.ts';
+import { RISE, topple } from '../shared/bodies.ts';
 import { strike } from '../shared/movement.ts';
 import type { BodyEvent, PlayerState, Vec3 } from '../shared/types.ts';
 import { contactPlayer } from './body.ts';
@@ -16,8 +17,8 @@ export const LIES = 36, AGAIN = 240;
 export const NEAR = 3, FAR = 6;
 /** Nearer than this it throws him at once. */
 export const THROWS = 1.6;
-/** A drop deeper than this he is not thrown over, metres. */
-const DROP = 1.2;
+/** Metres down that count as an edge, and how deep it may go beyond it. Nothing hurts whoever falls: deeper than this it would look like nothing at all, and he is kept up there. */
+const DROP = 1.2, DEEP = 6;
 
 export const mayFall = (g: Game, p: PlayerState) =>
   gait.on && p.health > 0 && g.s.time - (g.s.counters[`fall/last/${p.id}`] ?? -AGAIN) >= AGAIN && !resting(g, p) && !helpless(g, p) && p.vehicle === null && p.deck === undefined && p.draggedBy === undefined &&
@@ -30,7 +31,8 @@ function ground(g: Game, p: PlayerState, x: number, z: number, far: number) {
   let y = Y;
   for (let r = 0.3; r <= far + 0.6; r += 0.3) {
     const next = w.groundHeight(X + x * r, Z + z * r, y + 0.4);
-    if (next < y - DROP) return Math.max(0, r - 0.9);
+    // Over an edge as well: held up there by nothing he would lean on an invisible wall. Not into a pit, and not where a mission says so (`closed`).
+    if (next < y - DROP) return next > Y - DEEP && next > (w.course?.def.pit ?? -Infinity) + 1 && !w.course?.def.closed?.some((c) => Math.hypot(X + x * r - c.at[0], Z + z * r - c.at[2]) < c.radius && Math.abs(y - c.at[1]) < 3) ? far : Math.max(0, r - 0.9);
     // Behind a wall there is nothing to fall from.
     if (w.blocked(X + x * r, Math.max(next, y) + 0.5, Z + z * r, 0.1, 0.6, true)) return far;
     y = Math.min(y, next);
@@ -39,11 +41,13 @@ function ground(g: Game, p: PlayerState, x: number, z: number, far: number) {
 }
 /** Metres he comes with such a blow. How he covers them is in gait.ts: in the air he keeps his speed, and what is left of it on the ground runs out within half a second. */
 const flies = (speed: number, up: number) => speed * (0.045 + up * 0.062);
+/** Something heavy that rolls or runs gives him at least so much of its speed, and at most so many metres a second. */
+const SHARE = 0.5, FAST = 8;
 /** No two falls are the same: up to so much of the way more or less, and so many radians to one side. From the moment and the man, so every machine and every replay has the same. */
 const SPREAD = 0.14, ASIDE = 0.12;
 const chance = (g: Game, p: PlayerState, n: number) => { const x = Math.imul(g.s.time * 31 + p.id * 7 + n * 101 + 17, 0x9e3779b1) >>> 0; return (((x ^ (x >>> 15)) >>> 0) % 2001) / 1000 - 1; };
 
-export interface Throw { x: number; z: number; up: number; cause: NonNullable<BodyEvent['cause']>; by?: number; at?: Vec3 }
+export interface Throw { x: number; z: number; up: number; /** A point that meets him, and not the whole weight behind it. */ light?: true; cause: NonNullable<BodyEvent['cause']>; by?: number; at?: Vec3 }
 /** Throws him, if he may fall now. False: then a push has to do. */
 export function fell(g: Game, p: PlayerState, t: Throw, what: 'car' | 'horse' | 'blast') {
   if (!mayFall(g, p)) return false;
@@ -62,11 +66,9 @@ export function fell(g: Game, p: PlayerState, t: Throw, what: 'car' | 'horse' | 
 /** He goes the way of the blow, in the game and in the picture. */
 function throws(g: Game, p: PlayerState, t: Throw) {
   { const a = chance(g, p, 1) * ASIDE, c = Math.cos(a), n = Math.sin(a), k = 1 + chance(g, p, 2) * SPREAD; t = { ...t, x: (t.x * c + t.z * n) * k, z: (t.z * c - t.x * n) * k }; }
-  const speed = Math.hypot(t.x, t.z), far = flies(speed, t.up), free = speed > 0.1 ? ground(g, p, t.x / speed, t.z / speed, far) : far, k = free < far ? free / far : 1, v = speed > 0.1 ? thrownBy(far * k, t.up) / speed : 0;
+  const speed = Math.hypot(t.x, t.z), far = Math.max(flies(speed, t.up), t.cause === 'blast' || t.light ? 0 : thrownFar(Math.min(FAST, speed * SHARE), t.up)), free = speed > 0.1 ? ground(g, p, t.x / speed, t.z / speed, far) : far, k = free < far ? free / far : 1, v = speed > 0.1 ? thrownBy(far * k, t.up) / speed : 0;
   strike(p, t.x * v, t.z * v, t.up);
-  delete p.motion!.thrown; // he does not stagger, he flies
-  if (p.motion?.ticks) p.motion.ticks = 0;
-  p.floored = LIES;
+  topple(p, RISE.least, true); // he does not stagger, he flies
   contactPlayer(g, p, { what: 'fall', part: 'torso', cause: t.cause, push: [t.x * k, t.up, t.z * k], ticks: LIES, metres: far * k, ...(t.by !== undefined && { by: t.by }), ...(t.at && { at: t.at }) });
   return true;
 }
@@ -83,4 +85,15 @@ export function blown(g: Game, p: PlayerState, o: Vec3, d: number, r: number) {
   // Right under him it takes him backwards.
   const x = l > 0.1 ? dx / l : Math.sin(p.yaw), z = l > 0.1 ? dz / l : Math.cos(p.yaw);
   return fell(g, p, { x: x * k, z: z * k, up: near ? 4.4 - d * 0.5 : 1.8, cause: 'blast', at: o }, 'blast');
+}
+/** The step itself has thrown him: a jerk of the floor, a piece that met him, the push of a mission. He has his speed already, and nothing is added. */
+export function thrown(g: Game, p: PlayerState) {
+  const [x, y, z] = p.velocity, kit = g.s.kit[g.playerIndex(p.id)];
+  p.reloading = false;
+  kit.reload = kit.stage = 0;
+  took(g, p);
+  g.s.counters[`fall/last/${p.id}`] = g.s.time;
+  g.s.counters[`fall/rest/${p.id}`] = g.s.time + (p.floored ?? 0) + REST;
+  counter(g.s, 'fall/thrown');
+  contactPlayer(g, p, { what: 'fall', part: 'torso', cause: 'floor', push: [x, Math.max(0, y), z], ticks: LIES });
 }

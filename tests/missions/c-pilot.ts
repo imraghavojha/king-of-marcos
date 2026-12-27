@@ -1,6 +1,7 @@
 import { navigator as makeNavigator } from './c-path.ts';
 import { ANIMS, UNITS } from '../../src/shared/constants.ts';
 import { Button as B, type InputFrame, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
+import { stops } from '../../src/shared/vehicle.ts';
 import type { Mission } from '../../src/sim/mission.ts';
 
 const distance = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -296,11 +297,12 @@ export function pilot(
           f.moveX = clamp(angle * 3);
           f.moveY = speed < max ? 1 : 0;
           f.yaw = toward(pos, target);
-          if (speed > max + 1.3) f.buttons = B.crouch;
+          if (speed > max + 1.3) stops(f, vehicle);
           return f;
         }
       } else if (p.vehicle !== null) {
-        if (Math.hypot(p.velocity[0], p.velocity[2]) > 1) f.buttons = B.crouch;
+        const own = s.vehicles.find((v) => v.id === p.vehicle);
+        if (own && Math.hypot(p.velocity[0], p.velocity[2]) > 1) stops(f, own);
         else f.buttons = pulse;
         return f;
       }

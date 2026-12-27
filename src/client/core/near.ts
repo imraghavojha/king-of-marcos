@@ -24,6 +24,9 @@ export class Gone<K> {
 }
 /** Whoever has gone for the lens takes the shadow with them: a shadow without a horse or a man looks like a fault. `share`: how far it has gone. */
 export const casts = (share: number): boolean => share <= HALF;
+type Hand = Readonly<{ id: number; stunt?: { with?: number } }>;
+/** Does one of the two hold the other by the hand, over an edge? Then neither goes for standing before the other: without the one who holds him he hangs from nothing and is pulled up by nobody. */
+export const linked = (one: Hand, other: Hand): boolean => one.stunt?.with === other.id || other.stunt?.with === one.id;
 /** `wide`: half his width and a little, or that of a trunk. Does somebody `tall` metres high who stands at `at` hide the player from the lens? He is in front of him (of a broad tree its near side: he stands behind the boughs long before he has passed the middle), and the line from the lens to his chest goes through him, not over him. */
 export function hides(eye: Readonly<Vec3>, me: Readonly<Vec3>, at: Readonly<Vec3>, tall: number, wide = 0.26): boolean {
   const x = me[0] - eye[0], z = me[2] - eye[2], far = Math.hypot(x, z); if (far < 0.4 || far > 6) return false;

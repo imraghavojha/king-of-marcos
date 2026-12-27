@@ -132,3 +132,92 @@ test('what breaks while it is falling is all there within a tenth of a second', 
   console.log(`all there after ${n} pictures, ${debris.moving} pieces, slowest ${slowest.toFixed(1)} ms`);
   assert.ok(debris.moving > 1000 && n <= 6, `${n} pictures`);
 });
+
+test('each standing panel leaves only when its rubble appears, including delayed upper courses and resets', () => {
+  const world = () => ({ groundHeight: () => 0, raycast: () => null }) as unknown as WorldQuery;
+  const d = new Debris(new THREE.Scene(), new THREE.MeshStandardMaterial(), 'low', world, () => false);
+  const shown: number[] = [];
+  const spawn = () => d.spawn([wall('limestone', [0, 12, 0]), wall('limestone', [0, 1.5, 0])], 12, [0, -1, 0], null, false, false, i => shown.push(i));
+  spawn();
+  d.update(0.01);
+  assert.deepEqual(shown, []);
+  d.update(0.25);
+  assert.deepEqual(shown, [1]);
+  d.clear();
+  d.update(2);
+  assert.deepEqual(shown, [1]);
+  spawn();
+  for (let i = 0; i < 90; i++) d.update(1 / 60);
+  assert.deepEqual(shown, [1, 1, 0]);
+});
+
+test('dust leaves the breach with its stone, slows, and clears the opening', () => {
+  const { debris, run } = drop([], { y: 0 }, 0);
+  const cloud = (debris as unknown as { puffs: THREE.InstancedMesh }).puffs;
+  debris.stoneDust([0, 1, 0], { dx: 8, dz: 0 });
+  debris.stoneDust([0, 1, 0], { dx: -8, dz: 0 });
+  assert.equal(cloud.count, 2);
+  const place = cloud.geometry.attributes.place, age = cloud.geometry.attributes.age;
+  const spread = () => place.getX(0) - place.getX(1);
+  const first = spread();
+  run(0.3);
+  const next = spread();
+  assert.ok(place.getX(0) > 1 && place.getX(1) < -1);
+  run(0.3);
+  assert.ok(spread() > next && spread() - next < next - first);
+  run(1);
+  assert.equal(age.getX(0), 1);
+  assert.equal(age.getX(1), 1);
+});
+
+test('the porch breaks with the arches and clears the entire stopped deck before head height', () => {
+  // Ingram roof and the final deck pose, measured in world metres.
+  const roof = wall('slab', [-652.52, 0.28, 242.71], [2.61, 0.15, 1.5], -2.41319, 'roof');
+  const deck = { at: [0, 0, 0] as Vec3, half: [1.7, 0.08, 2.4] as Vec3 };
+  const c = Math.cos(3.458), s = Math.sin(3.458);
+  const stop = { p: [-651.902, -4.53, 245.716] as Vec3, r: [c, 0, -s, 0, 1, 0, s, 0, c] };
+  for (const [hz, tier] of [[30, 'low'], [60, 'high'], [120, 'medium']] as const) {
+    const world = () => ({ groundHeight: () => -5.1, floorBelow: () => -5.1, raycast: () => null }) as unknown as WorldQuery;
+    const debris = new Debris(new THREE.Scene(), new THREE.MeshStandardMaterial(), tier, world, () => false);
+    let called = 0;
+    debris.porch(roof, deck, stop, 3765164413, 0.1, () => called++);
+    debris.update(0.09);
+    assert.equal(called, 0);
+    assert.equal(lying(debris).length, 0);
+    let pieces = 0;
+    for (let i = 1; i <= hz; i++) {
+      debris.update(1 / hz);
+      if (!called) continue;
+      const all = lying(debris);
+      pieces ||= all.length;
+      assert.ok(pieces > 20 && all.length === pieces && called === 1);
+      if (i === Math.round(hz * 0.3)) {
+        const y = all.map(p => p.y);
+        assert.ok(Math.max(...y) - Math.min(...y) > 0.55);
+      }
+      for (const p of all) {
+        if (i === Math.ceil(0.61 * hz)) assert.ok(p.low < -4.3, 'still overhead');
+        if (p.low > stop.p[1] + 2) continue;
+        const x = p.x - stop.p[0], z = p.z - stop.p[2], radius = Math.hypot(p.ux, p.uy, p.uz);
+        assert.ok(Math.abs(c * x - s * z) > 1.7 + radius || s * x + c * z > 2.4 + radius, 'stone over a rider');
+      }
+    }
+    assert.equal(called, 1);
+  }
+});
+
+test('porch release invalidates both building views before the later collapse', async () => {
+  const { create } = await import('./index.ts');
+  let release: (() => void) | undefined;
+  const house = { tile: 'porch', min: [0, 0, 0], max: [1, 1, 1] };
+  const spot = { pending: new Set([1]), broken: new Set<number>() }, tile = { stale: 0 };
+  const buildings = Object.assign(create(), {
+    index: { buildings: [house] }, tiles: new Map([[house.tile, tile]]),
+    debris: { porch: (...args: Parameters<Debris['porch']>) => { release = args[5]; } },
+  }) as unknown as { shatter: (...args: unknown[]) => Promise<void> };
+  await buildings.shatter(0, spot, [1], { type: 'collapseWarning', seed: 1 }, undefined, {});
+  assert.equal(spot.broken.size, 0);
+  assert.ok(release);
+  release();
+  assert.ok(spot.broken.has(1) && !spot.pending.size && tile.stale);
+});

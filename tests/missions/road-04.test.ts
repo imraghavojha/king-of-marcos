@@ -549,3 +549,20 @@ test('life of the save: without the marker there is a light at every corner, and
   const from = local(locate({ type: 'line', speaker: 'student', id: 'Don’t leave us!' } as never, f).position!);
   assert.ok(Math.hypot(from[0] - 41, from[2] - 47.5) < 2, from.join());
 });
+
+test('way: a late prisoner stays on the east landing until the slope begins', { skip }, () => {
+  const t = game({ people: 0, n: 4 });
+  const h = t.g.runtime.person('ours/4')!;
+  // Four players, seed 3. The map joins the level landing and the ramp below
+  // in a single straight segment, with a second floor beneath the landing.
+  h.position = [1358.0665, -23.11035, -211.9215];
+  for (const p of t.g.s.players) p.position = [1370.5, -35.87, -217.5];
+  Object.assign(t.n(), { 'rd/n': 0, 'rd/at': 0, 'rd/x0': 1346.5, 'rd/y0': -26.769, 'rd/z0': -215.5 });
+  let y = h.position[1];
+  t.stand(1.5, { each: () => {
+    assert.ok(Math.abs(y - h.position[1]) < 0.6, `lost the landing from ${y} to ${h.position[1]}`);
+    y = h.position[1];
+  } });
+  assert.ok(members(t.c).includes(h.id));
+  assert.ok(h.position[0] < 1356, 'walked towards the ramp');
+});

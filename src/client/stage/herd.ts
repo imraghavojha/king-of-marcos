@@ -2,7 +2,7 @@ import type { ClientContext } from '../core/context.ts';
 import type { Vec3 } from '../../shared/types.ts';
 import { stageHorse } from '../characters/army/index.ts';
 import { COUNT, horse, stall, WAYS, type Way } from '../../../content/missions/15-open-gym/herd.ts';
-import { gone, GAP, LENGTH as LONG, RIDE, stands, way } from '../../../content/missions/15-open-gym/ride.ts';
+import { gone, GAP, LENGTH as LONG, RIDE, stable, stands, way } from '../../../content/missions/15-open-gym/ride.ts';
 import type { Frame } from './score.ts';
 
 /** Horses without riders that run with them: metres ahead of the first rider, and to the side. Behind the last one three more. */
@@ -43,7 +43,12 @@ export class Herd {
   }
   /** The ride: the four with saddles until they are vehicles, and those that run with them. */
   private company(f: Frame, ctx: ClientContext, drawn: Set<number>) {
-    if (f.is('stable', 'stampede')) stands.forEach(({ at, yaw }, k) => { drawn.add(60 + k); stageHorse(ctx, 100 + k, { position: at, yaw, speed: 0, graze: 0.15, barding: 'cloth' }); });
+    if (f.is('stable', 'stampede', 'ride')) stands.forEach((_, k) => {
+      if (f.is('ride') && k < f.s.players.length) return;
+      const { at, yaw } = stable(k, f.s.players.length);
+      drawn.add(60 + k);
+      stageHorse(ctx, 100 + k, { position: at, yaw, speed: 0, graze: 0.15, barding: 'cloth' });
+    });
     const go = f.cues.get('ride/go'), t = go === undefined ? 0 : (f.s.tick - 1 + ctx.alpha - go) / 30 - 0.4;
     if (!f.is('ride') && !(go !== undefined && t < RIDE + 6)) return;
     COMPANY.forEach(([ahead, side], k) => {

@@ -165,6 +165,25 @@ test('a hurt truck boils on the chain; whoever lifts the hood is quicker than Wa
   assert.ok(helped.seconds + 5 < alone.seconds, JSON.stringify({ helped, alone }));
   assert.ok(helped.health > alone.health);
 });
+test('the hood is done once somebody has looked under it, also while the truck stands with a slack chain', () => {
+  const g = start(1, 'gate'), c = g.runtime, v = c.vehicle('one')!;
+  stand(g, [2374, -28.1, -362]);
+  hold(g, 1);
+  v.position = [HOOK[0] - 4, -31.3, HOOK[2]]; v.yaw = -Math.PI / 2; v.health = 200;
+  stand(g, [HOOK[0], HOOK[1], HOOK[2] + 1]);
+  hold(g, 0.3);
+  hold(g, 2, Button.use, () => c.counters.towing !== undefined);
+  hold(g, 25, 0, () => c.counters.steam !== undefined);
+  // Those who stand round it keep it from driving off: the chain stays slack.
+  const slack: Vec3 = [HOOK[0] + 0.8, -31.3, HOOK[2]], stuck = () => { v.position = [...slack]; v.speed = 0; return c.counters.cooled !== undefined; };
+  stuck();
+  hold(g, 0.1, 0, stuck);
+  const at = c.prop('hood')!.position;
+  stand(g, [at[0] + 0.5, at[1], at[2] + 1.2]);
+  hold(g, 8, Button.use, stuck);
+  assert.ok(c.used('hood'), 'somebody has looked under it');
+  assert.ok(c.counters.cooled !== undefined && !c.prop('hood')!.active, 'and nobody is sent there again');
+});
 for (const id of ['doors', 'chest', 'gas'] as Load[])
   test('one load and no other: ' + id, () => {
     const g = start(1, 'gate'), c = g.runtime, v = c.vehicle('one')!;
