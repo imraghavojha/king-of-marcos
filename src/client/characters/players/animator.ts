@@ -139,6 +139,7 @@ export class Animator {
   readonly pose = new Pose();
   /** Facing of the body frame. Everything in `pose` is relative to this and to the player's position. */
   yaw = 0;
+  readonly socket = { weapon: '', grip: new Float32Array(3), wrist: new Float64Array(3) };
   readonly mountPosition = new Float32Array(3); readonly mountQuaternion = Float32Array.of(0, 0, 0, 1);
   /** 0..1 bend of elbows, knees and waist for the cloth shader: elbow L, elbow R, knee L, knee R. */
   readonly bends = new Float32Array(4);
@@ -264,6 +265,7 @@ export class Animator {
   /** One picture. However long it took, he lives through it in steps of a sixtieth of a second, on the straight line from where he was to where he is now: no spring, step or
    * fade in here ever sees a longer one, so a slow machine shows the same man less often and not another one. See motion/span.ts. */
   update(dt: number, s: Shown, world: World | null, gunMotion: GunMotion | null) {
+    this.socket.weapon = '';
     if (!this.mover) return this.legacy(dt, s, world, gunMotion);
     const m = this.mover;
     if (m.active && dt <= 0) return;
@@ -329,7 +331,12 @@ export class Animator {
       for (let k=0;k<3;k++) v1[k] += motion.position[k];
     } else v1.set(h);
     rotate(v2,0,turn,0,v1[0],v1[1],v1[2]);
-    for (let k=0;k<3;k++) at[k] = s.position[k]+v0[k]-v2[k];
+    this.socket.weapon = p.weapon;
+    this.socket.grip.set(h);
+    for (let k=0;k<3;k++) {
+      this.socket.wrist[k] = s.position[k]+v0[k];
+      at[k] = this.socket.wrist[k]-v2[k];
+    }
   }
 
   private legacy(dt: number, s: Shown, world: World | null, gunMotion: GunMotion | null) {

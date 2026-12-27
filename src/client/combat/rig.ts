@@ -1,3 +1,4 @@
+import { seatGrip } from './grip.ts';
 import * as T from 'three/webgpu';
 import { kickCurve, shoveCurve, SIGNATURES } from './signatures.ts';
 import { WEAPONS } from '../../shared/constants.ts';
@@ -257,6 +258,7 @@ export class Rig {
     if(empty&&!p.reloading&&t>.16){this.goal[0]+=.05;this.goal[2]+=.2;this.goal[4]-=.02;}
     this.heft.update(dt,this.goal);
     this.recoil(t);
+    seatGrip(this.mount,w,group,this.root,this.v);
     // Slides and bolts are already back on the frame of the shot. Nothing that quick can be seen starting.
     const travel=t<.03?1:Math.max(0,1-(t-.03)/.055);
     const handCycle=this.working(t);
